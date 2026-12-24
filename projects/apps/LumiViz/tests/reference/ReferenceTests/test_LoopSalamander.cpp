@@ -509,7 +509,7 @@ TEST_CASE("Loop Salamander 31d-3 Messung (LUMIVIZ_SALAMANDER)")
             REQUIRE_MESSAGE(std::filesystem::exists(salamanderDatei(ordner, taste, e)), salamanderDatei(ordner, taste, e).string());
 
     const auto start = std::chrono::steady_clock::now();
-    const lumi::kern::Fft& fft = lumi::kern::fft();
+    const lumi::core_models::Fft& fft = lumi::core_models::fft();
     std::vector<std::vector<std::array<KanalMessung, 2>>> messungen(tasten.size());
     std::vector<std::vector<TonKurven>> kurven(tasten.size());  // 7.5.2: je Taste die Ebenen ab `kKurvenEbeneAb`
     std::vector<std::vector<std::array<KanalMessung, 2>>> einzeln(tasten.size());  // 7.5.7: jeder Kanal fuer sich
@@ -525,7 +525,7 @@ TEST_CASE("Loop Salamander 31d-3 Messung (LUMIVIZ_SALAMANDER)")
                 const SalamanderTaste& taste = tasten[i];
                 for (int e = 1; e <= kEbenen; ++e)
                 {
-                    const std::optional<lumi::audio::WavInhalt> wav = lumi::audio::liesWavDatei(salamanderDatei(ordner, taste, e));
+                    const std::optional<lumi::audio::WavContent> wav = lumi::audio::readWavFile(salamanderDatei(ordner, taste, e));
                     if (!wav || wav->rate != 48000)
                     {
                         fehler[i] = salamanderDatei(ordner, taste, e).string() + " nicht zu lesen";
@@ -830,7 +830,7 @@ TEST_CASE("Loop Salamander 31d-3 Modell (LUMIVIZ_31D3_MODELL)")
         {
             const lumi::loop::Klang k = modelltest::ton(holz, midi, stufe);
             const std::filesystem::path wav = ziel / ("modell_" + std::to_string(midi) + "_" + std::to_string(stufe) + ".wav");
-            CHECK(lumi::audio::schreibeWav(QString::fromStdU16String(wav.u16string()), k.daten, rate, lumi::audio::WavTiefe::Gleitkomma32)
+            CHECK(lumi::audio::schreibeWav(QString::fromStdU16String(wav.u16string()), k.daten, rate, lumi::audio::WavDepth::Float32)
                       .geschrieben);
         }
     for (const TastenWerte& w : modell)
@@ -850,7 +850,7 @@ Ergebnis linksGemessen(std::span<const float> stereo, int rate, int midi)
     std::vector<double> summe(links.size());
     for (std::size_t i = 0; i < summe.size(); ++i) summe[i] = links[i] + rechts[i];
     links.resize(endeVorBlende(summe, rate));
-    return miss(links, rate, tastenFrequenz(midi), lumi::kern::fft());
+    return miss(links, rate, tastenFrequenz(midi), lumi::core_models::fft());
 }
 
 struct BildKurve
@@ -972,14 +972,14 @@ TEST_CASE("Loop Salamander 31d-7 Bilder der Huellkurven (LUMIVIZ_31D7_BILD)")
         CAPTURE(midi);
         const std::vector<SalamanderTaste> alle = salamanderTasten();
         const SalamanderTaste& st = *std::find_if(alle.begin(), alle.end(), [midi](const SalamanderTaste& t) { return t.midi == midi; });
-        const std::optional<lumi::audio::WavInhalt> wav = lumi::audio::liesWavDatei(salamanderDatei(ordner, st, kEbene));
+        const std::optional<lumi::audio::WavContent> wav = lumi::audio::readWavFile(salamanderDatei(ordner, st, kEbene));
         REQUIRE(wav.has_value());
         std::vector<BildKurve> kurven{{QStringLiteral("Salamander v%1").arg(kEbene), Qt::black, linksGemessen(wav->stereo, wav->rate, midi)}};
         for (const Einstellung& e : einstellungen)
         {
-            lumi::kern::hammer::HammerSaite saite = lumi::kern::hammer::hammerSaiteVorgabe();
-            saite.polarisationWinkelGrad = {{{lumi::kern::hammer::kTasteMin, e.gammaGrad}, {lumi::kern::hammer::kTasteMax, e.gammaGrad}}, {}};
-            saite.polarisationCent = {{{lumi::kern::hammer::kTasteMin, e.deltaCent}, {lumi::kern::hammer::kTasteMax, e.deltaCent}}, {}};
+            lumi::core_models::hammer::HammerSaite saite = lumi::core_models::hammer::hammerSaiteVorgabe();
+            saite.polarisationWinkelGrad = {{{lumi::core_models::hammer::kTasteMin, e.gammaGrad}, {lumi::core_models::hammer::kTasteMax, e.gammaGrad}}, {}};
+            saite.polarisationCent = {{{lumi::core_models::hammer::kTasteMin, e.deltaCent}, {lumi::core_models::hammer::kTasteMax, e.deltaCent}}, {}};
             const lumi::loop::Instrument instrument = modelltest::fluegel(QStringLiteral("lib:steinway_d"), &saite);
             const lumi::loop::Klang klang = modelltest::ton(instrument, midi, modelltest::stufeVonEbene(kEbene));
             kurven.push_back({e.name, e.farbe, linksGemessen(klang.daten, modelltest::kRate, midi)});
@@ -1011,7 +1011,7 @@ TEST_CASE("Loop Salamander KQ32 zwei Stufen je Ebene (LUMIVIZ_KQ32_TASTE)")
     const std::filesystem::path ordner = salamanderOrdner.toStdU16String();
     for (const int ebene : {6, 12, 16})
     {
-        const std::optional<lumi::audio::WavInhalt> wav = lumi::audio::liesWavDatei(salamanderDatei(ordner, *st, ebene));
+        const std::optional<lumi::audio::WavContent> wav = lumi::audio::readWavFile(salamanderDatei(ordner, *st, ebene));
         REQUIRE(wav.has_value());
         const Ergebnis e = linksGemessen(wav->stereo, wav->rate, midi);
         REQUIRE(e.erkannt);
@@ -1101,7 +1101,7 @@ TEST_CASE("Loop Salamander 31d-7 was die Tiefe im Chor bestimmt (LUMIVIZ_31D7_TI
         CAPTURE(midi);
         const std::vector<SalamanderTaste> alle = salamanderTasten();
         const SalamanderTaste& st = *std::find_if(alle.begin(), alle.end(), [midi](const SalamanderTaste& t) { return t.midi == midi; });
-        const std::optional<lumi::audio::WavInhalt> wav = lumi::audio::liesWavDatei(salamanderDatei(ordner, st, kEbene));
+        const std::optional<lumi::audio::WavContent> wav = lumi::audio::readWavFile(salamanderDatei(ordner, st, kEbene));
         REQUIRE(wav.has_value());
         const BildKurve sal{QStringLiteral("Salamander v%1").arg(kEbene), Qt::black, linksGemessen(wav->stereo, wav->rate, midi)};
         const auto it = std::find_if(salamander.begin(), salamander.end(), [midi](const TastenWerte& w) { return w.midi == midi; });
@@ -1110,14 +1110,14 @@ TEST_CASE("Loop Salamander 31d-7 was die Tiefe im Chor bestimmt (LUMIVIZ_31D7_TI
         std::array<std::vector<BildKurve>, 2> bilder{std::vector<BildKurve>{sal}, std::vector<BildKurve>{sal}};
         for (const Fall& f : faelle)
         {
-            lumi::kern::hammer::HammerSaite saite = lumi::kern::hammer::hammerSaiteVorgabe();
+            lumi::core_models::hammer::HammerSaite saite = lumi::core_models::hammer::hammerSaiteVorgabe();
             const auto ueberall = [](double wert) {
-                return lumi::kern::Kurve{{{lumi::kern::hammer::kTasteMin, wert}, {lumi::kern::hammer::kTasteMax, wert}}, {}};
+                return lumi::core_models::Curve{{{lumi::core_models::hammer::kTasteMin, wert}, {lumi::core_models::hammer::kTasteMax, wert}}, {}};
             };
             saite.polarisationWinkelGrad = ueberall(f.gammaGrad);
             saite.polarisationCent = ueberall(f.deltaCent);
-            for (lumi::kern::NotenWert& p : saite.verstimmungCent.punkte) p.wert *= f.verstimmungFaktor;
-            for (lumi::kern::NotenWert& p : saite.abklingSpaetS.punkte) p.wert *= f.spaetFaktor;
+            for (lumi::core_models::NoteValue& p : saite.verstimmungCent.points) p.value *= f.verstimmungFaktor;
+            for (lumi::core_models::NoteValue& p : saite.abklingSpaetS.points) p.value *= f.spaetFaktor;
             saite.stossLeise = ueberall(f.stoss);
             saite.stossLaut = ueberall(f.stoss);
             const lumi::loop::Instrument instrument = modelltest::fluegel(QStringLiteral("lib:steinway_d"), &saite);
@@ -1177,9 +1177,9 @@ TEST_CASE("Loop Salamander 31d-7 Raster aus Stoss und γ (LUMIVIZ_31D7_RASTER)")
     for (const double u : {0.0, 0.2, 0.4, 0.6})
         for (const double gammaGrad : {0.0, 10.0, 20.0})
         {
-            lumi::kern::hammer::HammerSaite saite = lumi::kern::hammer::hammerSaiteVorgabe();
+            lumi::core_models::hammer::HammerSaite saite = lumi::core_models::hammer::hammerSaiteVorgabe();
             const auto ueberall = [](double wert) {
-                return lumi::kern::Kurve{{{lumi::kern::hammer::kTasteMin, wert}, {lumi::kern::hammer::kTasteMax, wert}}, {}};
+                return lumi::core_models::Curve{{{lumi::core_models::hammer::kTasteMin, wert}, {lumi::core_models::hammer::kTasteMax, wert}}, {}};
             };
             saite.polarisationWinkelGrad = ueberall(gammaGrad);
             saite.polarisationCent = ueberall(gammaGrad > 0.0 ? 2.0 : 0.0);
@@ -1268,7 +1268,7 @@ TEST_CASE("Loop Salamander 31d-7 B die zweite Stufe im Diskant (LUMIVIZ_31D7_DIS
         CAPTURE(midi);
         const std::vector<SalamanderTaste> alle = salamanderTasten();
         const SalamanderTaste& st = *std::find_if(alle.begin(), alle.end(), [midi](const SalamanderTaste& t) { return t.midi == midi; });
-        const std::optional<lumi::audio::WavInhalt> wav = lumi::audio::liesWavDatei(salamanderDatei(ordner, st, kEbene));
+        const std::optional<lumi::audio::WavContent> wav = lumi::audio::readWavFile(salamanderDatei(ordner, st, kEbene));
         REQUIRE(wav.has_value());
         const auto sw = std::find_if(salamander.begin(), salamander.end(), [midi](const TastenWerte& w) { return w.midi == midi; });
         REQUIRE(sw != salamander.end());
@@ -1278,17 +1278,17 @@ TEST_CASE("Loop Salamander 31d-7 B die zweite Stufe im Diskant (LUMIVIZ_31D7_DIS
         zeile(kurven.front().name, kurven.front().messung);
         for (const Fall& f : faelle)
         {
-            lumi::kern::hammer::HammerSaite saite = lumi::kern::hammer::hammerSaiteVorgabe();
+            lumi::core_models::hammer::HammerSaite saite = lumi::core_models::hammer::hammerSaiteVorgabe();
             const auto ueberall = [](double wert) {
-                return lumi::kern::Kurve{{{lumi::kern::hammer::kTasteMin, wert}, {lumi::kern::hammer::kTasteMax, wert}}, {}};
+                return lumi::core_models::Curve{{{lumi::core_models::hammer::kTasteMin, wert}, {lumi::core_models::hammer::kTasteMax, wert}}, {}};
             };
             saite.stossLeise = ueberall(f.stoss);
             saite.stossLaut = ueberall(f.stoss);
-            if (f.spaetWieSalamander) saite.abklingSpaetS.abweichungen = {{midi, sw->t60Spaet.wert}};
-            if (f.fruehWieSalamander) saite.abklingS.abweichungen = {{midi, sw->t60Frueh.wert}};
-            const double cent = lumi::kern::wertAn(saite.verstimmungCent, midi, lumi::kern::Skala::Linear);
-            saite.verstimmungCent.abweichungen = {{midi, f.verstimmungWieSchwebung ? sw->schwebungCent.wert : cent * f.verstimmungFaktor}};
-            bericht << "    (" << f.name.toStdString() << ": Verstimmung " << saite.verstimmungCent.abweichungen.front().wert << " Cent)\n";
+            if (f.spaetWieSalamander) saite.abklingSpaetS.deviations = {{midi, sw->t60Spaet.wert}};
+            if (f.fruehWieSalamander) saite.abklingS.deviations = {{midi, sw->t60Frueh.wert}};
+            const double cent = lumi::core_models::valueAtNote(saite.verstimmungCent, midi, lumi::core_models::Scale::Linear);
+            saite.verstimmungCent.deviations = {{midi, f.verstimmungWieSchwebung ? sw->schwebungCent.wert : cent * f.verstimmungFaktor}};
+            bericht << "    (" << f.name.toStdString() << ": Verstimmung " << saite.verstimmungCent.deviations.front().value << " Cent)\n";
             const lumi::loop::Instrument instrument = modelltest::fluegel(QStringLiteral("lib:steinway_d"), &saite);
             const lumi::loop::Klang klang = modelltest::ton(instrument, midi, modelltest::stufeVonEbene(kEbene));
             kurven.push_back({f.name, f.farbe, linksGemessen(klang.daten, modelltest::kRate, midi)});
@@ -1327,29 +1327,29 @@ TEST_CASE("Loop Salamander 31d-7 B Blindanteil am Steg aus dem Koerper (LUMIVIZ_
     const std::optional<SalamanderWerte> gelesen = liesWerte(kWerteDatei);
     REQUIRE(gelesen.has_value());
     const std::vector<TastenWerte> salamander = tastenWerteAus(*gelesen);
-    const lumi::kern::hammer::HammerSaite& vorgabe = lumi::kern::hammer::hammerSaiteVorgabe();
+    const lumi::core_models::hammer::HammerSaite& vorgabe = lumi::core_models::hammer::hammerSaiteVorgabe();
 
     constexpr int kTeiltoene = 6;
     std::map<int, std::array<std::complex<double>, kTeiltoene>> y;      // je Taste
     std::map<int, std::array<std::complex<double>, kTeiltoene>> terz;   // Mittel von Y ueber das Terzband um den Teilton
     double hoechsteMode = 0.0;
-    for (const lumi::koerper::ModeImKoerper& m : boden->moden) hoechsteMode = std::max(hoechsteMode, m.frequenzHz);
-    for (int midi = lumi::kern::hammer::kTasteMin; midi <= lumi::kern::hammer::kTasteMax; ++midi)
+    for (const lumi::body::ModeInBody& m : boden->moden) hoechsteMode = std::max(hoechsteMode, m.frequencyHz);
+    for (int midi = lumi::core_models::hammer::kTasteMin; midi <= lumi::core_models::hammer::kTasteMax; ++midi)
     {
         const int stegpunkt = lumi::loop::stegpunktVon(boden->koerper, midi);
         if (stegpunkt < 0) continue;
-        const double b = lumi::kern::wertAn(vorgabe.inharmonizitaet, midi, lumi::kern::Skala::Logarithmisch);
+        const double b = lumi::core_models::valueAtNote(vorgabe.inharmonizitaet, midi, lumi::core_models::Scale::Logarithmic);
         const double f0 = tastenFrequenz(midi) / std::sqrt(1.0 + b);
         std::array<std::complex<double>, kTeiltoene> werte{};
         std::array<std::complex<double>, kTeiltoene> band{};
         for (int k = 1; k <= kTeiltoene; ++k)
         {
             const double fk = k * f0 * std::sqrt(1.0 + b * k * k);
-            werte[static_cast<std::size_t>(k - 1)] = lumi::koerper::mobilitaet(boden->moden, static_cast<std::size_t>(stegpunkt), fk);
+            werte[static_cast<std::size_t>(k - 1)] = lumi::body::mobility(boden->moden, static_cast<std::size_t>(stegpunkt), fk);
             // komplexes Mittel ueber das Terzband (Grenzen fk · 10^(±1/20)), 200 Punkte gleich im Logarithmus
             std::complex<double> summe{0.0, 0.0};
             for (int i = 0; i < 200; ++i)
-                summe += lumi::koerper::mobilitaet(boden->moden, static_cast<std::size_t>(stegpunkt),
+                summe += lumi::body::mobility(boden->moden, static_cast<std::size_t>(stegpunkt),
                                                    fk * std::pow(10.0, (-0.05 + 0.1 * (i + 0.5) / 200.0)));
             band[static_cast<std::size_t>(k - 1)] = summe / 200.0;
         }
@@ -1482,21 +1482,21 @@ TEST_CASE("Loop Salamander 31d-7 B Moden gegen Ton (LUMIVIZ_31D7_MODEN)")
         REQUIRE(sw != salamander.end());
         for (const bool nahe : {false, true})
         {
-            lumi::kern::hammer::HammerSaite saite = lumi::kern::hammer::hammerSaiteVorgabe();
+            lumi::core_models::hammer::HammerSaite saite = lumi::core_models::hammer::hammerSaiteVorgabe();
             if (nahe)
             {
                 const auto ueberall = [](double wert) {
-                    return lumi::kern::Kurve{{{lumi::kern::hammer::kTasteMin, wert}, {lumi::kern::hammer::kTasteMax, wert}}, {}};
+                    return lumi::core_models::Curve{{{lumi::core_models::hammer::kTasteMin, wert}, {lumi::core_models::hammer::kTasteMax, wert}}, {}};
                 };
                 saite.stossLeise = ueberall(0.25);
                 saite.stossLaut = ueberall(0.25);
-                if (sw->t60Frueh.anzahl > 0) saite.abklingS.abweichungen = {{midi, sw->t60Frueh.wert}};
-                if (sw->t60Spaet.anzahl > 0) saite.abklingSpaetS.abweichungen = {{midi, sw->t60Spaet.wert}};
-                if (sw->schwebungCent.anzahl > 0) saite.verstimmungCent.abweichungen = {{midi, sw->schwebungCent.wert}};
+                if (sw->t60Frueh.anzahl > 0) saite.abklingS.deviations = {{midi, sw->t60Frueh.wert}};
+                if (sw->t60Spaet.anzahl > 0) saite.abklingSpaetS.deviations = {{midi, sw->t60Spaet.wert}};
+                if (sw->schwebungCent.anzahl > 0) saite.verstimmungCent.deviations = {{midi, sw->schwebungCent.wert}};
             }
             const double dauerS = midi <= 72 ? 12.0 : 8.0;
             const std::vector<double> summe = modelltest::modenTon(saite, midi, kStufe, dauerS, 12);
-            const Ergebnis ausModen = miss(summe, modelltest::kRate, tastenFrequenz(midi), lumi::kern::fft());
+            const Ergebnis ausModen = miss(summe, modelltest::kRate, tastenFrequenz(midi), lumi::core_models::fft());
             const lumi::loop::Instrument instrument = modelltest::fluegel(QStringLiteral("lib:steinway_d"), &saite);
             const lumi::loop::Klang klang = modelltest::ton(instrument, midi, kStufe);
             const Ergebnis ausTon = linksGemessen(klang.daten, modelltest::kRate, midi);
@@ -1527,7 +1527,7 @@ TEST_CASE("Loop Salamander HS-2 Umfang an den Teiltoenen (LUMIVIZ_HS2_SAL_UMFANG
     }
     const std::filesystem::path ordner = ordnerText.toStdU16String();
     const std::vector<SalamanderTaste> tasten = salamanderTasten();
-    const lumi::kern::Fft& fft = lumi::kern::fft();
+    const lumi::core_models::Fft& fft = lumi::core_models::fft();
     struct Ebene
     {
         double ganz[2]{-300, -300}, teile[2]{-300, -300}, t1[2]{-300, -300}, rauschen[2]{-300, -300};
@@ -1542,7 +1542,7 @@ TEST_CASE("Loop Salamander HS-2 Umfang an den Teiltoenen (LUMIVIZ_HS2_SAL_UMFANG
             for (std::size_t i = naechste++; i < tasten.size(); i = naechste++)
                 for (int e = 1; e <= kEbenen; ++e)
                 {
-                    const std::optional<lumi::audio::WavInhalt> wav = lumi::audio::liesWavDatei(salamanderDatei(ordner, tasten[i], e));
+                    const std::optional<lumi::audio::WavContent> wav = lumi::audio::readWavFile(salamanderDatei(ordner, tasten[i], e));
                     if (!wav || wav->rate != 48000)
                     {
                         fehler[i] = salamanderDatei(ordner, tasten[i], e).string() + " nicht zu lesen";
@@ -1659,7 +1659,7 @@ TEST_CASE("Loop Salamander HS4-1 Helligkeit nachgeprueft (LUMIVIZ_HS4_SAL_HELL)"
     for (const SalamanderTaste& t : salamanderTasten())
         if (t.midi == 60 || t.midi == 72 || t.midi == 84 || t.midi == 96 || t.midi == 105) tasten.push_back(t);
     REQUIRE(tasten.size() == 5);
-    const lumi::kern::Fft& fft = lumi::kern::fft();
+    const lumi::core_models::Fft& fft = lumi::core_models::fft();
     // je Taste, Ebene, Kanal: Teilton 1 … 8 (NaN = nicht gefunden) und die Summe
     struct Kanal
     {
@@ -1672,7 +1672,7 @@ TEST_CASE("Loop Salamander HS4-1 Helligkeit nachgeprueft (LUMIVIZ_HS4_SAL_HELL)"
         arbeiter.emplace_back([&, i] {
             for (int e = 1; e <= kEbenen; ++e)
             {
-                const std::optional<lumi::audio::WavInhalt> wav = lumi::audio::liesWavDatei(salamanderDatei(ordner, tasten[i], e));
+                const std::optional<lumi::audio::WavContent> wav = lumi::audio::readWavFile(salamanderDatei(ordner, tasten[i], e));
                 if (!wav) continue;
                 const auto [l, r] = trenne(wav->stereo);
                 for (int k = 0; k < 2; ++k)

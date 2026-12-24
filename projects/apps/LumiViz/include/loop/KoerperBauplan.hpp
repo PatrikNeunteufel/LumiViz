@@ -35,13 +35,13 @@ inline constexpr const char* kKoerperEndung = ".lvinstbody";
 inline constexpr const char* kBauplanFormat = "lumiviz-instrument-body-plan";
 
 /// Der Bauplan als JSON, alle Felder.
-[[nodiscard]] QJsonObject alsJson(const koerper::Bauplan& plan);
+[[nodiscard]] QJsonObject alsJson(const body::BuildPlan& plan);
 /// Liest einen Bauplan. false = kein Bauplan (falsches `format`) oder eine
 /// Fassung, die dieses Programm nicht kennt — dann ist `zuNeu` gesetzt; `plan`
 /// bleibt, wie er war. Ob der Bauplan in sich stimmt, sagt `koerper::pruefe`.
-bool ausJson(const QJsonObject& wurzel, koerper::Bauplan& plan, bool* zuNeu = nullptr);
-bool speichereBauplan(const koerper::Bauplan& plan, const QString& pfad);
-bool ladeBauplan(const QString& pfad, koerper::Bauplan& plan, bool* zuNeu = nullptr);
+bool ausJson(const QJsonObject& wurzel, body::BuildPlan& plan, bool* zuNeu = nullptr);
+bool speichereBauplan(const body::BuildPlan& plan, const QString& pfad);
+bool ladeBauplan(const QString& pfad, body::BuildPlan& plan, bool* zuNeu = nullptr);
 
 /// Der Ordner der mitgelieferten Koerper: `asset/loop/instrument_bodies`.
 /// Leer = nicht gefunden.

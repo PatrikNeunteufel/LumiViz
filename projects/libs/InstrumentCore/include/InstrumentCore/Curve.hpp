@@ -24,7 +24,7 @@
 #include <string>
 #include <vector>
 
-namespace lumi::kern
+namespace lumi::core_models
 {
 
 /// Der groesste Tonumfang einer Kurve (MIDI).
@@ -32,74 +32,74 @@ inline constexpr int kNoteMin = 0;
 inline constexpr int kNoteMax = 127;
 
 /// In welcher Skala eine Groesse zwischen den Stuetzpunkten verlaeuft.
-enum class Skala : int
+enum class Scale : int
 {
     Linear = 0,
     /// in ln(Wert) interpoliert — nur fuer Groessen ueber null
-    Logarithmisch = 1,
+    Logarithmic = 1,
 };
 
 /// Wie belegt eine Kurve ist (AUFTRAG_BAU §7: keine Zahl ohne Herkunft).
-enum class Belegkraft : int
+enum class EvidenceLevel : int
 {
-    Quelle = 0,      ///< aus einer Quelle mit Seite (selbst nachgelesen)
-    Rechnung = 1,    ///< gerechnet, Skript oder Formel im Repo
-    Gemessen = 2,    ///< an einer Aufnahme gemessen und durch das Modell gesetzt
-    Offen = 3,       ///< „offen“: Vorgabe mit Grund, keine Quelle
+    Source = 0,      ///< aus einer Quelle mit Seite (selbst nachgelesen)
+    Calculation = 1,    ///< gerechnet, Skript oder Formel im Repo
+    Measured = 2,    ///< an einer Aufnahme gemessen und durch das Modell gesetzt
+    Open = 3,       ///< „offen“: Vorgabe mit Grund, keine Quelle
 };
 
 /// Ein Wert an einer Note.
-struct NotenWert
+struct NoteValue
 {
     int note = 60;
-    double wert = 0.0;
+    double value = 0.0;
 
-    [[nodiscard]] bool operator==(const NotenWert&) const = default;
+    [[nodiscard]] bool operator==(const NoteValue&) const = default;
 };
 
 /// Eine Groesse ueber den Tonumfang: Stuetzpunkte, Abweichungen je Note, Herkunft.
-struct Kurve
+struct Curve
 {
-    std::vector<NotenWert> punkte;
+    std::vector<NoteValue> points;
     /// eine Note mit eigenem Wert; leer = ueberall die Kurve
-    std::vector<NotenWert> abweichungen;
-    Belegkraft belegkraft = Belegkraft::Offen;
+    std::vector<NoteValue> deviations;
+    EvidenceLevel evidenceLevel = EvidenceLevel::Open;
     /// woher die Werte kommen: Quelle mit Seite, Rechnung, oder Grund der Vorgabe
-    std::string herkunft;
+    std::string origin;
     /// die Schluessel der Quellen im Register (`asset/loop/instrument_quellen.json`, WZ1 a, IK2-12 a); zaehlen wie die
     /// Herkunft nicht zum Klang
-    std::vector<std::string> quellen;
+    std::vector<std::string> sources;
 
     /// gleich heisst: dieselben Werte (die Herkunft zaehlt nicht zum Klang)
-    [[nodiscard]] bool operator==(const Kurve& o) const { return punkte == o.punkte && abweichungen == o.abweichungen; }
+    [[nodiscard]] bool operator==(const Curve& o) const { return points == o.points && deviations == o.deviations; }
 };
 
 /// Der Wert an einer Note: die Abweichung, wenn die Note eine traegt, sonst die Kurve. Ohne Stuetzpunkte 0. Eine
 /// Note ausserhalb gilt als die naechste am Rand.
-[[nodiscard]] double wertAn(const Kurve& kurve, int note, Skala skala);
+[[nodiscard]] double valueAtNote(const Curve& curve, int note, Scale scale);
 
 /// Eine Kurve in ihre Grenzen: Noten auf `noteMin` … `noteMax`, nach Note sortiert, je Note der erste Eintrag,
 /// Werte auf `von` … `bis` (nicht endliche fallen weg). Fehlen alle Stuetzpunkte, gilt `ersatz` mit seiner Belegkraft,
 /// Herkunft und seinen Quellen, ebenso gerichtet (34g: eine Tafel fuer viele Instrumente, KS1 a).
-void richteKurve(Kurve& kurve, double von, double bis, const Kurve& ersatz, int noteMin = kNoteMin, int noteMax = kNoteMax);
+void sanitizeCurve(Curve& curve, double from, double to, const Curve& fallback, int noteMin = kNoteMin, int noteMax = kNoteMax);
 
 /// Eine Kurve aus Punkten mit Herkunft.
-[[nodiscard]] Kurve kurveAusPunkten(std::initializer_list<NotenWert> punkte, Belegkraft belegkraft = Belegkraft::Offen,
-                                    std::string herkunft = {});
+[[nodiscard]] Curve curveFromPoints(std::initializer_list<NoteValue> points, EvidenceLevel evidenceLevel = EvidenceLevel::Open,
+                                    std::string origin = {});
 
 /// Eine flache Kurve (ein Wert ueber den ganzen Umfang).
-[[nodiscard]] Kurve kurveKonstant(double wert, Belegkraft belegkraft, std::string herkunft, int noteMin = kNoteMin,
+[[nodiscard]] Curve constantCurve(double value, EvidenceLevel evidenceLevel, std::string origin, int noteMin = kNoteMin,
                                   int noteMax = kNoteMax);
 
 /// Die Grenzen einer Groesse mit ihrem Beleg (wie SQ2 a beim Fluegel).
-struct Grenzen
+struct Limits
 {
-    double von = 0.0;
-    double bis = 0.0;
-    std::string beleg;
+    double from = 0.0;
+    double to = 0.0;
+    std::string evidence;
 };
 
 /// Wie eine Kurve als Text steht (fuer Berichte und `modell.md`): „n:w n:w …“.
-[[nodiscard]] std::string kurveAlsText(const Kurve& kurve);
+[[nodiscard]] std::string curveAsText(const Curve& curve);
 
 }  // namespace lumi::kern

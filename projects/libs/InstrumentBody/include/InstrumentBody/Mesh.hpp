@@ -32,85 +32,85 @@
 #include <string>
 #include <vector>
 
-namespace lumi::koerper
+namespace lumi::body
 {
 
 /// Was ein Netzgeber vernetzen soll.
-struct NetzAuftrag
+struct MeshJob
 {
-    std::vector<Punkt2> umriss;                    ///< geschlossen, der erste Punkt nicht wiederholt
-    std::vector<std::vector<Punkt2>> zwangslinien;  ///< offene Linienzuege im Umriss; sie duerfen sich kreuzen
+    std::vector<Point2> outline;                    ///< geschlossen, der erste Punkt nicht wiederholt
+    std::vector<std::vector<Point2>> constraintLines;  ///< offene Linienzuege im Umriss; sie duerfen sich kreuzen
     /// Loecher (KQ7 a): je Loch ein geschlossener Innenumriss, ganz im Umriss; im Loch entsteht kein Dreieck
-    std::vector<std::vector<Punkt2>> loecher;
-    double kante = 0.0;                            ///< m: Kantenlaenge der Elemente (gleichseitig gedacht)
-    double kleinsterWinkelGrad = 25.0;             ///< kein Dreieck spitzer — ausser an Ecken der Eingabe
+    std::vector<std::vector<Point2>> holes;
+    double edge = 0.0;                            ///< m: Kantenlaenge der Elemente (gleichseitig gedacht)
+    double smallestAngleDegrees = 25.0;             ///< kein Dreieck spitzer — ausser an Ecken der Eingabe
 };
 
 /// Ein Netz aus Dreiecken. Die Knoten jedes Dreiecks gegen den Uhrzeiger.
-struct Netz
+struct Mesh
 {
-    std::vector<Punkt2> knoten;
-    std::vector<std::array<int, 3>> dreiecke;
+    std::vector<Point2> nodes;
+    std::vector<std::array<int, 3>> triangles;
     /// Kanten auf dem Umriss oder einer Zwangslinie (Knotenpaare, kleinerer zuerst, sortiert)
-    std::vector<std::array<int, 2>> zwangskanten;
+    std::vector<std::array<int, 2>> constraintEdges;
     /// Kanten auf dem Rand eines Lochs (Knotenpaare, kleinerer zuerst, sortiert): Rand der Platte, aber
     /// frei — kein Auflager haelt sie (KQ7 a). Ohne Loecher leer.
-    std::vector<std::array<int, 2>> lochkanten;
-    std::string fehler;  ///< leer = in Ordnung
+    std::vector<std::array<int, 2>> holeEdges;
+    std::string errorText;  ///< leer = in Ordnung
     /// Was der Netzgeber nicht verfeinern konnte (Dreiecke oder Kanten); nur zur Auskunft
-    std::size_t unverfeinert = 0;
+    std::size_t unrefined = 0;
 
-    [[nodiscard]] bool operator==(const Netz&) const = default;
+    [[nodiscard]] bool operator==(const Mesh&) const = default;
 };
 
 /// Die Schnittstelle (BM4 a). Eine Umsetzung ist zustandslos: zwei Aufrufe mit
 /// demselben Auftrag geben dasselbe Netz.
-class Netzgeber
+class MeshProvider
 {
 public:
-    virtual ~Netzgeber() = default;
+    virtual ~MeshProvider() = default;
     [[nodiscard]] virtual std::string name() const = 0;
-    [[nodiscard]] virtual Netz vernetze(const NetzAuftrag& auftrag) const = 0;
+    [[nodiscard]] virtual Mesh createMesh(const MeshJob& job) const = 0;
 };
 
 // --- Pruefgroessen ---------------------------------------------------------------
 
 /// Die Flaeche eines Dreiecks, mit Vorzeichen (positiv = gegen den Uhrzeiger).
-[[nodiscard]] inline double flaeche(const Netz& n, const std::array<int, 3>& d)
+[[nodiscard]] inline double area(const Mesh& n, const std::array<int, 3>& d)
 {
-    const Punkt2 a = n.knoten[d[0]], b = n.knoten[d[1]], c = n.knoten[d[2]];
+    const Point2 a = n.nodes[d[0]], b = n.nodes[d[1]], c = n.nodes[d[2]];
     return ((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)) / 2.0;
 }
 
 /// Die Summe der Dreiecksflaechen.
-[[nodiscard]] inline double flaeche(const Netz& n)
+[[nodiscard]] inline double area(const Mesh& n)
 {
     double s = 0.0;
-    for (const auto& d : n.dreiecke) s += flaeche(n, d);
+    for (const auto& d : n.triangles) s += area(n, d);
     return s;
 }
 
 /// Der kleinste Innenwinkel eines Dreiecks in Grad.
-[[nodiscard]] inline double kleinsterWinkelGrad(const Netz& n, const std::array<int, 3>& d)
+[[nodiscard]] inline double smallestAngleDegrees(const Mesh& n, const std::array<int, 3>& d)
 {
-    double kleinster = 180.0;
+    double smallest = 180.0;
     for (int k = 0; k < 3; ++k)
     {
-        const Punkt2 p = n.knoten[d[k]], a = n.knoten[d[(k + 1) % 3]], b = n.knoten[d[(k + 2) % 3]];
+        const Point2 p = n.nodes[d[k]], a = n.nodes[d[(k + 1) % 3]], b = n.nodes[d[(k + 2) % 3]];
         const double ux = a.x - p.x, uy = a.y - p.y, vx = b.x - p.x, vy = b.y - p.y;
         const double w = std::atan2(std::abs(ux * vy - uy * vx), ux * vx + uy * vy);
-        kleinster = std::min(kleinster, w * 180.0 / std::numbers::pi);
+        smallest = std::min(smallest, w * 180.0 / std::numbers::pi);
     }
-    return kleinster;
+    return smallest;
 }
 
 /// Die laengste Kante eines Dreiecks in m.
-[[nodiscard]] inline double laengsteKante(const Netz& n, const std::array<int, 3>& d)
+[[nodiscard]] inline double longestEdge(const Mesh& n, const std::array<int, 3>& d)
 {
     double l = 0.0;
     for (int k = 0; k < 3; ++k)
     {
-        const Punkt2 a = n.knoten[d[k]], b = n.knoten[d[(k + 1) % 3]];
+        const Point2 a = n.nodes[d[k]], b = n.nodes[d[(k + 1) % 3]];
         l = std::max(l, std::hypot(b.x - a.x, b.y - a.y));
     }
     return l;
@@ -118,67 +118,67 @@ public:
 
 /// Die groesste Flaeche, die ein Dreieck bei der Kante `kante` haben soll: die eines
 /// gleichseitigen Dreiecks dieser Kante.
-[[nodiscard]] inline double groessteFlaeche(double kante)
+[[nodiscard]] inline double largestArea(double edge)
 {
-    return std::sqrt(3.0) / 4.0 * kante * kante;
+    return std::sqrt(3.0) / 4.0 * edge * edge;
 }
 
 /// Liegt die Strecke a–b ganz auf Zwangskanten des Netzes? (Die Kanten duerfen sie in
 /// Stuecke teilen; geprueft wird, dass ihre Laengen auf der Strecke die Strecke fuellen.)
-[[nodiscard]] inline bool aufZwangskanten(const Netz& n, Punkt2 a, Punkt2 b, double toleranz = 1e-9)
+[[nodiscard]] inline bool onConstraintEdges(const Mesh& n, Point2 a, Point2 b, double tolerance = 1e-9)
 {
     const double lx = b.x - a.x, ly = b.y - a.y;
-    const double laenge = std::hypot(lx, ly);
-    if (laenge <= 0.0) return true;
-    double gedeckt = 0.0;
-    for (const auto& k : n.zwangskanten)
+    const double length = std::hypot(lx, ly);
+    if (length <= 0.0) return true;
+    double covered = 0.0;
+    for (const auto& k : n.constraintEdges)
     {
-        const Punkt2 p = n.knoten[k[0]], q = n.knoten[k[1]];
-        const auto abstand = [&](Punkt2 r) { return std::abs((r.x - a.x) * ly - (r.y - a.y) * lx) / laenge; };
-        if (abstand(p) > toleranz * (1.0 + laenge) || abstand(q) > toleranz * (1.0 + laenge)) continue;
-        const double tp = ((p.x - a.x) * lx + (p.y - a.y) * ly) / (laenge * laenge);
-        const double tq = ((q.x - a.x) * lx + (q.y - a.y) * ly) / (laenge * laenge);
+        const Point2 p = n.nodes[k[0]], q = n.nodes[k[1]];
+        const auto distance = [&](Point2 r) { return std::abs((r.x - a.x) * ly - (r.y - a.y) * lx) / length; };
+        if (distance(p) > tolerance * (1.0 + length) || distance(q) > tolerance * (1.0 + length)) continue;
+        const double tp = ((p.x - a.x) * lx + (p.y - a.y) * ly) / (length * length);
+        const double tq = ((q.x - a.x) * lx + (q.y - a.y) * ly) / (length * length);
         const double lo = std::clamp(std::min(tp, tq), 0.0, 1.0), hi = std::clamp(std::max(tp, tq), 0.0, 1.0);
-        gedeckt += (hi - lo) * laenge;
+        covered += (hi - lo) * length;
     }
-    return std::abs(gedeckt - laenge) <= 1e-6 * (1.0 + laenge);
+    return std::abs(covered - length) <= 1e-6 * (1.0 + length);
 }
 
 // --- was aus dem Bauplan vernetzt wird ------------------------------------------
 
 /// Die kuerzeste Biegewelle in m einer orthotropen Platte der Dicke `h` bei `f` Hz,
 /// quer zur Faser (MAESSTRO Gl. 1).
-[[nodiscard]] inline double kuerzesteBiegewelle(const Material& m, double h, double f)
+[[nodiscard]] inline double shortestBendingWave(const Material& m, double h, double f)
 {
-    const Material v = vervollstaendigt(m);
+    const Material v = completed(m);
     const double d = v.ey * h * h * h / 12.0;
-    return std::sqrt(2.0 * std::numbers::pi / f) * std::pow(d / (v.dichte * h), 0.25);
+    return std::sqrt(2.0 * std::numbers::pi / f) * std::pow(d / (v.density * h), 0.25);
 }
 
 /// Die Kantenlaenge fuer Moden bis `fmax` Hz: ein Viertel der kuerzesten Biegewelle
 /// an der duennsten Stelle der Platte (MAESSTRO: l_c ≤ λ_min / 4). 0 = kein Material.
-[[nodiscard]] inline double elementKante(const Bauplan& plan, double fmax)
+[[nodiscard]] inline double elementEdge(const BuildPlan& plan, double fmax)
 {
-    const Material* m = findeMaterial(plan, plan.platte.material);
+    const Material* m = findMaterial(plan, plan.plate.material);
     if (!m || fmax <= 0.0) return 0.0;
-    double h = plan.platte.dicke;
-    for (const double v : plan.platte.dickeRaster.werte)
+    double h = plan.plate.thickness;
+    for (const double v : plan.plate.thicknessGrid.values)
         if (!std::isnan(v)) h = std::min(h, v);
-    return kuerzesteBiegewelle(*m, h, fmax) / 4.0;
+    return shortestBendingWave(*m, h, fmax) / 4.0;
 }
 
 /// Ein Linienzug um `abstand` m nach links (positiv) oder rechts verschoben; je Punkt
 /// die Normale aus den anliegenden Stuecken gemittelt.
-[[nodiscard]] inline std::vector<Punkt2> versetzt(const std::vector<Punkt2>& linie, const std::vector<double>& abstand)
+[[nodiscard]] inline std::vector<Point2> shifted(const std::vector<Point2>& line, const std::vector<double>& distance)
 {
-    std::vector<Punkt2> aus;
-    const std::size_t n = linie.size();
+    std::vector<Point2> out;
+    const std::size_t n = line.size();
     for (std::size_t k = 0; k < n; ++k)
     {
         double nx = 0.0, ny = 0.0;
         for (const std::size_t s : {k == 0 ? k : k - 1, k + 1 < n ? k : k - 1})
         {
-            const double dx = linie[s + 1].x - linie[s].x, dy = linie[s + 1].y - linie[s].y;
+            const double dx = line[s + 1].x - line[s].x, dy = line[s + 1].y - line[s].y;
             const double l = std::hypot(dx, dy);
             if (l > 0.0)
             {
@@ -187,111 +187,111 @@ public:
             }
         }
         const double l = std::hypot(nx, ny);
-        aus.push_back(l > 0.0 ? Punkt2{linie[k].x + abstand[k] * nx / l, linie[k].y + abstand[k] * ny / l} : linie[k]);
+        out.push_back(l > 0.0 ? Point2{line[k].x + distance[k] * nx / l, line[k].y + distance[k] * ny / l} : line[k]);
     }
-    return aus;
+    return out;
 }
 
 /// Die Randkanten eines Netzes (Kanten mit nur einem Dreieck), deren Mitte auf dem Rand eines der
 /// Loecher liegt — Knotenpaare, kleinerer zuerst, sortiert. `toleranz` in m.
-[[nodiscard]] inline std::vector<std::array<int, 2>> lochkantenVon(const Netz& n, const std::vector<std::vector<Punkt2>>& loecher,
-                                                                    double toleranz)
+[[nodiscard]] inline std::vector<std::array<int, 2>> holeEdgesOf(const Mesh& n, const std::vector<std::vector<Point2>>& holes,
+                                                                    double tolerance)
 {
-    std::vector<std::array<int, 2>> aus;
-    if (loecher.empty()) return aus;
-    std::vector<std::array<int, 2>> alle;
-    for (const auto& d : n.dreiecke)
-        for (int r = 0; r < 3; ++r) alle.push_back({std::min(d[r], d[(r + 1) % 3]), std::max(d[r], d[(r + 1) % 3])});
-    std::sort(alle.begin(), alle.end());
-    for (std::size_t k = 0; k < alle.size(); ++k)
+    std::vector<std::array<int, 2>> out;
+    if (holes.empty()) return out;
+    std::vector<std::array<int, 2>> all;
+    for (const auto& d : n.triangles)
+        for (int r = 0; r < 3; ++r) all.push_back({std::min(d[r], d[(r + 1) % 3]), std::max(d[r], d[(r + 1) % 3])});
+    std::sort(all.begin(), all.end());
+    for (std::size_t k = 0; k < all.size(); ++k)
     {
-        const bool doppelt = (k > 0 && alle[k - 1] == alle[k]) || (k + 1 < alle.size() && alle[k + 1] == alle[k]);
-        if (doppelt) continue;
-        const Punkt2 a = n.knoten[alle[k][0]], b = n.knoten[alle[k][1]];
-        const Punkt2 mitte{(a.x + b.x) / 2.0, (a.y + b.y) / 2.0};
-        for (const auto& loch : loecher)
+        const bool doubled = (k > 0 && all[k - 1] == all[k]) || (k + 1 < all.size() && all[k + 1] == all[k]);
+        if (doubled) continue;
+        const Point2 a = n.nodes[all[k][0]], b = n.nodes[all[k][1]];
+        const Point2 center{(a.x + b.x) / 2.0, (a.y + b.y) / 2.0};
+        for (const auto& hole : holes)
         {
-            if (naechsterRandpunkt(loch, mitte).abstand <= toleranz)
+            if (nearestRimPoint(hole, center).distance <= tolerance)
             {
-                aus.push_back(alle[k]);
+                out.push_back(all[k]);
                 break;
             }
         }
     }
-    return aus;
+    return out;
 }
 
 /// Ein Linienzug am Umriss abgeschnitten: zurueck die Stuecke, die innen liegen — mit
 /// `aussenBleibt` die Stuecke, die aussen liegen (so endet eine Leiste am Rand eines Lochs).
-[[nodiscard]] inline std::vector<std::vector<Punkt2>> imUmriss(const std::vector<Punkt2>& linie, const std::vector<Punkt2>& umriss,
-                                                               bool aussenBleibt = false)
+[[nodiscard]] inline std::vector<std::vector<Point2>> insideOutline(const std::vector<Point2>& line, const std::vector<Point2>& outline,
+                                                               bool keepOuter = false)
 {
-    std::vector<std::vector<Punkt2>> stuecke;
-    std::vector<Punkt2> aktuell;
-    const auto schnitt = [&](Punkt2 a, Punkt2 b) {
+    std::vector<std::vector<Point2>> pieces;
+    std::vector<Point2> current;
+    const auto intersection = [&](Point2 a, Point2 b) {
         // der erste Schnittpunkt von a nach b mit dem Umriss
         double tBest = 2.0;
-        for (std::size_t k = 0; k < umriss.size(); ++k)
+        for (std::size_t k = 0; k < outline.size(); ++k)
         {
-            const Punkt2 p = umriss[k], q = umriss[(k + 1) % umriss.size()];
+            const Point2 p = outline[k], q = outline[(k + 1) % outline.size()];
             const double rx = b.x - a.x, ry = b.y - a.y, sx = q.x - p.x, sy = q.y - p.y;
-            const double nenner = rx * sy - ry * sx;
-            if (std::abs(nenner) < 1e-15) continue;
-            const double t = ((p.x - a.x) * sy - (p.y - a.y) * sx) / nenner;
-            const double u = ((p.x - a.x) * ry - (p.y - a.y) * rx) / nenner;
+            const double denominator = rx * sy - ry * sx;
+            if (std::abs(denominator) < 1e-15) continue;
+            const double t = ((p.x - a.x) * sy - (p.y - a.y) * sx) / denominator;
+            const double u = ((p.x - a.x) * ry - (p.y - a.y) * rx) / denominator;
             if (t >= 0.0 && t <= 1.0 && u >= 0.0 && u <= 1.0) tBest = std::min(tBest, t);
         }
-        return Punkt2{a.x + tBest * (b.x - a.x), a.y + tBest * (b.y - a.y)};
+        return Point2{a.x + tBest * (b.x - a.x), a.y + tBest * (b.y - a.y)};
     };
-    for (std::size_t k = 0; k < linie.size(); ++k)
+    for (std::size_t k = 0; k < line.size(); ++k)
     {
-        const bool drin = innen(umriss, linie[k]) != aussenBleibt;
+        const bool inside = inner(outline, line[k]) != keepOuter;
         if (k > 0)
         {
-            const bool vorherDrin = innen(umriss, linie[k - 1]) != aussenBleibt;
-            if (vorherDrin && !drin) aktuell.push_back(schnitt(linie[k - 1], linie[k]));
-            if (!vorherDrin && drin) aktuell.push_back(schnitt(linie[k], linie[k - 1]));
+            const bool previousInside = inner(outline, line[k - 1]) != keepOuter;
+            if (previousInside && !inside) current.push_back(intersection(line[k - 1], line[k]));
+            if (!previousInside && inside) current.push_back(intersection(line[k], line[k - 1]));
         }
-        if (drin) aktuell.push_back(linie[k]);
-        else if (!aktuell.empty())
+        if (inside) current.push_back(line[k]);
+        else if (!current.empty())
         {
-            if (aktuell.size() >= 2) stuecke.push_back(aktuell);
-            aktuell.clear();
+            if (current.size() >= 2) pieces.push_back(current);
+            current.clear();
         }
     }
-    if (aktuell.size() >= 2) stuecke.push_back(aktuell);
-    return stuecke;
+    if (current.size() >= 2) pieces.push_back(current);
+    return pieces;
 }
 
 /// Der Auftrag fuer einen Bauplan: der Umriss der Platte und die beiden Raender jeder
 /// Rippe und jedes Stegs, am Umriss abgeschnitten; Kanten fuer Moden bis `fmax` Hz.
-[[nodiscard]] inline NetzAuftrag netzAuftrag(const Bauplan& plan, double fmax)
+[[nodiscard]] inline MeshJob meshJob(const BuildPlan& plan, double fmax)
 {
-    NetzAuftrag a;
-    a.umriss = plan.platte.umriss;
-    a.kante = elementKante(plan, fmax);
-    for (const auto* leisten : {&plan.rippen, &plan.stege})
+    MeshJob a;
+    a.outline = plan.plate.outline;
+    a.edge = elementEdge(plan, fmax);
+    for (const auto* ribList : {&plan.ribs, &plan.bridges})
     {
-        for (const Leiste& l : *leisten)
+        for (const Rib& l : *ribList)
         {
-            for (const double seite : {0.5, -0.5})
+            for (const double side : {0.5, -0.5})
             {
-                std::vector<double> abstand;
-                for (const double b : l.breite) abstand.push_back(seite * b);
-                std::vector<std::vector<Punkt2>> stuecke = imUmriss(versetzt(l.linie, abstand), plan.platte.umriss);
+                std::vector<double> distance;
+                for (const double b : l.width) distance.push_back(side * b);
+                std::vector<std::vector<Point2>> pieces = insideOutline(shifted(l.line, distance), plan.plate.outline);
                 // an jedem Loch noch einmal: was im Loch liegt, faellt weg
-                for (const auto& loch : plan.platte.loecher)
+                for (const auto& hole : plan.plate.holes)
                 {
-                    std::vector<std::vector<Punkt2>> rest;
-                    for (const auto& stueck : stuecke)
-                        for (auto& teil : imUmriss(stueck, loch, true)) rest.push_back(std::move(teil));
-                    stuecke = std::move(rest);
+                    std::vector<std::vector<Point2>> rest;
+                    for (const auto& piece : pieces)
+                        for (auto& part : insideOutline(piece, hole, true)) rest.push_back(std::move(part));
+                    pieces = std::move(rest);
                 }
-                for (auto& stueck : stuecke) a.zwangslinien.push_back(std::move(stueck));
+                for (auto& piece : pieces) a.constraintLines.push_back(std::move(piece));
             }
         }
     }
-    a.loecher = plan.platte.loecher;
+    a.holes = plan.plate.holes;
     return a;
 }
 

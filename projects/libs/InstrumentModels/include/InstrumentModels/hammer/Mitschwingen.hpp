@@ -46,7 +46,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace lumi::kern::hammer
+namespace lumi::core_models::hammer
 {
 
 /// Die Rate der Rechnung (MS2 a): 6 kHz (48 kHz durch 8).
@@ -86,7 +86,7 @@ struct OffeneStrecke
 {
     std::int64_t von = 0;
     std::int64_t bis = 0;
-    int stufe = kDaempferStufen;  ///< 1 … `kDaempferStufen` (frei)
+    int stufe = kDamperSteps;  ///< 1 … `kDaempferStufen` (frei)
 
     [[nodiscard]] bool operator==(const OffeneStrecke&) const = default;
 };
@@ -126,7 +126,7 @@ public:
     /// `saite` die Kurven des Fluegels, `ungedaempftAb` die erste Taste ohne Daempfer, `koerper` mit 88 Stegpunkten oder
     /// weniger (eine Taste ohne Stegpunkt koppelt nicht). `begrenzt` nach MS2 a (ohne: die Kopplung aus dem Koerper).
     Mitschwingen(const HammerSaite& saite, int ungedaempftAb, const MitschwingKoerper& koerper, int rate = kMitschwingRate,
-                 double grenzeHz = kMitschwingGrenzeHz, bool begrenzt = true, const Steg* steg = nullptr);
+                 double grenzeHz = kMitschwingGrenzeHz, bool begrenzt = true, const Bridge* steg = nullptr);
 
     /// Der Druck an den zwei Hoerorten (Pa, verschraenkt links/rechts) auf die Kraefte `quellen` mit den Strecken `offen`,
     /// hoechstens `hoechstens` Takte; endet frueher, wenn die Kraefte vorbei sind und der Druck ueber 0,5 s um `stilleDb`

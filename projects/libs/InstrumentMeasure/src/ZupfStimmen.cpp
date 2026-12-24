@@ -18,8 +18,8 @@ namespace lumi::messung
 
 Stimmer zupfStimmer()
 {
-    using namespace kern::zupf;
-    return Stimmer{std::string(kKernName), [](const kern::Fabrik&, const kern::Werte& werte, const std::vector<std::string>& namen) {
+    using namespace core_models::zupf;
+    return Stimmer{std::string(kKernName), [](const core_models::Factory&, const core_models::Values& werte, const std::vector<std::string>& namen) {
                        GestimmteWerte aus;
                        const auto gefragt = [&](std::string_view name) { return std::find(namen.begin(), namen.end(), std::string(name)) != namen.end(); };
                        const ZupfSpiel s = spielAus(werte);
@@ -49,7 +49,7 @@ double sekundenSeit(std::chrono::steady_clock::time_point t0)
 }
 
 /// Entwirft eine Saite und haengt den Eintrag an.
-void entwirfSaite(UmlaufTafelEntwurf& e, const std::string& name, const kern::zupf::Tastensaite& s, int taste, int saitenTaste)
+void entwirfSaite(UmlaufTafelEntwurf& e, const std::string& name, const core_models::zupf::Tastensaite& s, int taste, int saitenTaste)
 {
     pruefeAbbruch();
     const std::optional<umlauf::TafelTaste> t = umlauf::entwirfJeTaste(s.werte, s.laenge);
@@ -58,7 +58,7 @@ void entwirfSaite(UmlaufTafelEntwurf& e, const std::string& name, const kern::zu
         e.fehler.push_back(name);
         return;
     }
-    kern::zupf::UmlaufEintrag u;
+    core_models::zupf::UmlaufEintrag u;
     u.taste = taste;
     u.saitenTaste = saitenTaste;
     u.filter.rate = t->filter.rate;  // SU1 a: der Takt des Entwurfs
@@ -70,34 +70,34 @@ void entwirfSaite(UmlaufTafelEntwurf& e, const std::string& name, const kern::zu
 }
 }  // namespace
 
-UmlaufTafelEntwurf entwirfUmlaufJeTaste(int von, int bis, const std::function<std::optional<kern::zupf::Tastensaite>(int)>& saite)
+UmlaufTafelEntwurf entwirfUmlaufJeTaste(int von, int bis, const std::function<std::optional<core_models::zupf::Tastensaite>(int)>& saite)
 {
     const auto t0 = std::chrono::steady_clock::now();
     UmlaufTafelEntwurf e;
     for (int taste = von; taste <= bis; ++taste)
     {
-        const std::optional<kern::zupf::Tastensaite> s = saite(taste);
+        const std::optional<core_models::zupf::Tastensaite> s = saite(taste);
         if (s) entwirfSaite(e, "T" + std::to_string(taste), *s, taste, -1);
     }
     e.sekunden = sekundenSeit(t0);
     return e;
 }
 
-UmlaufTafelEntwurf entwirfUmlaufPedale(const kern::zupf::ZupfSpiel& spiel, int von, int bis)
+UmlaufTafelEntwurf entwirfUmlaufPedale(const core_models::zupf::ZupfSpiel& spiel, int von, int bis)
 {
     const auto t0 = std::chrono::steady_clock::now();
     UmlaufTafelEntwurf e;
-    for (const kern::zupf::Harfensaite& h : kern::zupf::pedalstellungen(spiel))
+    for (const core_models::zupf::Harfensaite& h : core_models::zupf::pedalstellungen(spiel))
     {
         if (h.stamm < von || h.stamm > bis) continue;
-        if (const std::optional<kern::zupf::Tastensaite> s = kern::zupf::tastensaiteAus(spiel, h))
+        if (const std::optional<core_models::zupf::Tastensaite> s = core_models::zupf::tastensaiteAus(spiel, h))
             entwirfSaite(e, "Saite " + std::to_string(h.stamm) + (h.pedal < 0 ? " b" : " #"), *s, h.taste(), h.stamm);
     }
     e.sekunden = sekundenSeit(t0);
     return e;
 }
 
-UmlaufTafelEntwurf entwirfUmlaufJeSaite(const kern::zupf::Saitensatz& satz, int chorVon, int chorBis)
+UmlaufTafelEntwurf entwirfUmlaufJeSaite(const core_models::zupf::Saitensatz& satz, int chorVon, int chorBis)
 {
     const auto t0 = std::chrono::steady_clock::now();
     UmlaufTafelEntwurf e;
@@ -106,8 +106,8 @@ UmlaufTafelEntwurf entwirfUmlaufJeSaite(const kern::zupf::Saitensatz& satz, int 
     for (std::size_t c = von; c < bis; ++c)
         for (std::size_t j = 0; j < satz.choere[c].saiten.size(); ++j)
         {
-            const kern::zupf::Chorsaite& z = satz.choere[c].saiten[j];
-            const kern::zupf::Chorsaite& erste = satz.choere[c].saiten.front();
+            const core_models::zupf::Chorsaite& z = satz.choere[c].saiten[j];
+            const core_models::zupf::Chorsaite& erste = satz.choere[c].saiten.front();
             if (j > 0 && z.oktave == erste.oktave && z.werte == erste.werte) continue;  // im Einklang: die Tafel der ersten
             pruefeAbbruch();
             const std::string name = "Chor " + std::to_string(c + 1) + "." + std::to_string(j + 1);
@@ -117,10 +117,10 @@ UmlaufTafelEntwurf entwirfUmlaufJeSaite(const kern::zupf::Saitensatz& satz, int 
                 e.fehler.push_back(name);
                 continue;
             }
-            kern::zupf::UmlaufEintrag u;
+            core_models::zupf::UmlaufEintrag u;
             u.chor = static_cast<int>(c);
             u.saite = static_cast<int>(j);
-            u.tafel = static_cast<const kern::umlauf::Saitentafel&>(*t);
+            u.tafel = static_cast<const core_models::umlauf::Saitentafel&>(*t);
             u.tafel.buende = 0;  // kommen aus dem Saitensatz
             u.tafel.mensur = 0.0;
             e.eintraege.push_back(std::move(u));

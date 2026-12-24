@@ -79,16 +79,16 @@ void vergissGemerkteAbstaende();
 [[nodiscard]] std::vector<float> rechneStandardprobe(const Instrument& instrument, int rate);
 
 /// Die Standardprobe messen; das Mass fuer den Bezug ist `kurzzeitMaxLufs`.
-[[nodiscard]] audio::Lautheit messeInstrument(const Instrument& instrument, int rate);
+[[nodiscard]] audio::Loudness messeInstrument(const Instrument& instrument, int rate);
 
 /// Einen Schlag messen: der Klang einmal, dahinter eine Sekunde Stille (damit
 /// auch ein kurzer Klang das Fenster von 0,4 s fuellt); das Mass fuer den
 /// Bezug ist `momentanMaxLufs`.
-[[nodiscard]] audio::Lautheit messeSchlag(const Klang& klang, int rate);
+[[nodiscard]] audio::Loudness messeSchlag(const Klang& klang, int rate);
 
 /// Ein Instrument als Drum-Klang: einmal auf C2, `kSpurDauerMs` lang — wie
 /// eine Drum-Spur es spielt — und als Schlag gemessen.
-[[nodiscard]] audio::Lautheit messeDrumInstrument(const Instrument& instrument, int rate);
+[[nodiscard]] audio::Loudness messeDrumInstrument(const Instrument& instrument, int rate);
 
 /// Die Standardprobe fuer Drums (Stufe 27d, Entscheid Patrik LL10 a): `schlag`
 /// auf jedem Viertel, zwei Takte bei 120 BPM, dahinter ein leerer Takt —
@@ -96,6 +96,6 @@ void vergissGemerkteAbstaende();
 /// Gemessen wie die Probe der Instrumente: das Mass ist `kurzzeitMaxLufs`.
 /// So liegt die Kick eines Kits auf derselben Skala wie ein Instrument.
 [[nodiscard]] std::vector<float> rechneDrumProbe(const Klang& schlag, int rate);
-[[nodiscard]] audio::Lautheit messeDrumProbe(const Klang& schlag, int rate);
+[[nodiscard]] audio::Loudness messeDrumProbe(const Klang& schlag, int rate);
 
 }  // namespace lumi::loop

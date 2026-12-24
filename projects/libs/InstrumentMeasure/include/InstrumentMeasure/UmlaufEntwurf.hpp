@@ -51,11 +51,11 @@
 namespace lumi::messung::umlauf
 {
 
-using kern::umlauf::Biquad;
-using kern::umlauf::Saitenwerte;
-using kern::umlauf::Umlauffilter;
+using core_models::umlauf::Biquad;
+using core_models::umlauf::Saitenwerte;
+using core_models::umlauf::Umlauffilter;
 
-using kern::umlauf::Saitentafel;
+using core_models::umlauf::Saitentafel;
 
 /// Der Takt (die Vorgabe des Entwurfs) und die Grenze des Polradius stehen seit 0.7.0 in `InstrumentModels/gemeinsam/Umlauf`
 /// (der Kern braucht sie).
@@ -63,7 +63,7 @@ using kern::umlauf::Saitentafel;
 inline constexpr double kGrenzeAbklingen = 100.0;
 /// UL3-1 a nachgeschaerft (a): angepasst wird bis zu diesem Vielfachen der Grenze.
 inline constexpr double kZugabe = 1.5;
-inline constexpr double kRadiusMax = kern::umlauf::kRadiusMax;
+inline constexpr double kRadiusMax = core_models::umlauf::kRadiusMax;
 /// UL2 a.
 inline constexpr double kCentSchwelle = 3.0;
 /// CE1 a (S225): so genau sucht der Entwurf je Taste die Lage, mit Ketten bis zu so vielen Biquads.
@@ -97,7 +97,7 @@ struct EntwurfOptionen
 {
     Rangverlust rangverlust = Rangverlust::KleinsteNorm;
     /// der Takt des Entwurfs, Hz (SU1 a): die Vorgabe der Takt der Saitenschleife; die Proben S205 rechnen bei 48 kHz
-    double rate = kern::umlauf::kRate;
+    double rate = core_models::umlauf::kRate;
 };
 
 /// Rechenaufwand eines Entwurfs (RZ2 a): Zaehler und Zeiten der Anpassung, die Zeit der Stellen und Bewertungen ist der

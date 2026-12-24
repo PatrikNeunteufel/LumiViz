@@ -9,7 +9,7 @@
 #include <cmath>
 #include <iterator>
 
-namespace lumi::kern::blech
+namespace lumi::core_models::blech
 {
 
 namespace

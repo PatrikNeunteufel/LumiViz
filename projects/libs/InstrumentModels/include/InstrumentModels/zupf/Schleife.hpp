@@ -81,7 +81,7 @@
 #include <utility>
 #include <vector>
 
-namespace lumi::kern::zupf
+namespace lumi::core_models::zupf
 {
 
 /// Der Takt des Kerns nach aussen (Auftrag, Frames der Noten, Ausgang).
@@ -167,7 +167,7 @@ public:
     /// `lageStart`: die Lage am Anschlag (Halbtoene ueber der leeren Saite, mit dem Versatz eines verstimmten Chors);
     /// `vorlaufFrames`: so viele Frames (Takt des Kerns) nach dem Beginn der Note setzt der Ton ein — ab dort laeuft der Weg;
     /// `slideVerlustDb`: der Verlust je Slide (34k-8d-4; 0 = keiner, wie bis 34k-8d-3).
-    Lagelauf(umlauf::Saitentafel tafel, umlauf::Saitenwerte werte, double lageStart, Handweg weg, long long vorlaufFrames,
+    Lagelauf(umlauf::Saitentafel tafel, umlauf::Saitenwerte werte, double lageStart, HandPath weg, long long vorlaufFrames,
              double slideVerlustDb = 0.0);
 
     /// Gilt der Lauf (jede Stelle des Rasters hat einen Grundton und ein Glied)?
@@ -212,7 +212,7 @@ private:
     umlauf::Saitentafel m_tafel;
     umlauf::Saitenwerte m_werte;
     double m_start = 0.0;
-    Handweg m_weg;
+    HandPath m_weg;
     long long m_vorlauf = 0;
     std::vector<Gleitfenster> m_gleiten;
     bool m_glatt = false;
@@ -274,7 +274,7 @@ struct Daempfer
 
 /// GZ5-1 a: die Gewichte des Daempfers aus der Dichte des statistischen Teils und φ_rms senkrecht (wie `daempfer` des
 /// Bezugs: Raster 0,5–4,5 kHz und 5,25–20 kHz in 250 Hz, unter `vonHz` Ziel 0 mit Gewicht 3). Ohne Dichte alle 0.
-[[nodiscard]] Daempfer daempferAn(const Steg::Dichte& dichte, double streuung);
+[[nodiscard]] Daempfer daempferAn(const Bridge::Density& dichte, double streuung);
 
 /// Die Wellenzahl k und die Impedanz z₀ = T k / ω der Saite bei komplexer Kreisfrequenz ω − i s₀ (VL7 a, wie
 /// `wellen_kausal` des Bezugs): k′(T′, EI′) fortgesetzt plus `umlauf::kausalerVerlustAuf(saite, s₀)` — der Verlust
@@ -345,8 +345,8 @@ struct Schleifenauftrag
     std::vector<SchleifenSaite> saiten;  ///< je Saite ihr Stegpunkt (ein Chor: am selben, zusammen gezupft)
     Zupfangabe zupf;                     ///< an jeder Saite mit `gezupft`, ab Frame 0 (wenn `zupfe` leer ist)
     std::vector<Zupfung> zupfe;          ///< BZ1 a: statt `zupf` je Zupf Saite und Beginn (`gezupft` zaehlt dann nicht)
-    const Steg* steg = nullptr;          ///< die Moden und die Dichte
-    std::vector<const Steg::Punkt*> punkte;  ///< die Stegpunkte (verschieden), auf die `SchleifenSaite::punkt` zeigt
+    const Bridge* steg = nullptr;          ///< die Moden und die Dichte
+    std::vector<const Bridge::Point*> punkte;  ///< die Stegpunkte (verschieden), auf die `SchleifenSaite::punkt` zeigt
     std::size_t frames = 0;              ///< im Takt des Kerns (die Schleife rechnet kUeberabtastung-mal so viele)
     double vorlauf = 0.0;                ///< s
     double stossImpuls = 0.0;            ///< Tastenstoss, N s (0 = keiner), am ersten Stegpunkt senkrecht

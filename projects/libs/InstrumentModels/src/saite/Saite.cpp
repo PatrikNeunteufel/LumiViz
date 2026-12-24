@@ -11,7 +11,7 @@
 #include <cmath>
 #include <numbers>
 
-namespace lumi::kern::saite
+namespace lumi::core_models::saite
 {
 
 namespace
@@ -26,14 +26,14 @@ constexpr double kStegFenster = 0.005;
 /// Stahl (Lehrbuch): μ = ρ·π·d²/4 aus dem Durchmesser (CL1 a, S183).
 constexpr double kStahlDichte = 7850.0;
 
-double lin(const Kurve& k, int n)
+double lin(const Curve& k, int n)
 {
-    return wertAn(k, n, Skala::Linear);
+    return valueAtNote(k, n, Scale::Linear);
 }
 
-double logw(const Kurve& k, int n)
+double logw(const Curve& k, int n)
 {
-    return wertAn(k, n, Skala::Logarithmisch);
+    return valueAtNote(k, n, Scale::Logarithmic);
 }
 
 int chorAn(const SaitenSpiel& s, int n)
@@ -122,8 +122,8 @@ std::vector<SMode> abschnitt(const Werte& w, double f0, double laenge, double st
             m.sigmaFrueh = sigmaFrueh;
             m.gewicht = std::abs(e.anteil);
             m.m.lambda = e.lambda;
-            m.m.eingang = (b0 / omegaK) * e.anteil * sinus;
-            m.m.abnahme = sinus / w.chor;
+            m.m.input = (b0 / omegaK) * e.anteil * sinus;
+            m.m.pickupPoint = sinus / w.chor;
             m.tangente = (std::abs(e.anteil) > 0.0 ? (e.anteil / omegaK).real() : 0.0) * (-2.0 / (k * kPi));
             if (magnetisch)
             {
@@ -131,10 +131,10 @@ std::vector<SMode> abschnitt(const Werte& w, double f0, double laenge, double st
                 for (std::size_t i = 0; i < abnehmer.size(); ++i)  // x vom Steg aus
                     summe += (i < gewichte.size() ? gewichte[i] : 1.0) * std::sin(k * kPi * (1.0 - abnehmer[i]));
                 // Geschwindigkeit an den Tonabnehmern, gewichtet mit d² (CL1 a, S183: der Tonabnehmer sieht das Volumen der Saite)
-                m.m.aus = e.lambda * e.anteil * summe * (w.dMm * w.dMm);
+                m.m.out = e.lambda * e.anteil * summe * (w.dMm * w.dMm);
             }
             else
-                m.m.aus = Komplex(k * kPi * t0 / laenge, 0.0);  // Kraft am Steg (Bank 2010 Gl. 16)
+                m.m.out = Complex(k * kPi * t0 / laenge, 0.0);  // Kraft am Steg (Bank 2010 Gl. 16)
             moden.push_back(m);
         }
     }
@@ -196,7 +196,7 @@ void rechneSaitenTon(const SaitenSpiel& s, const SaitenAnschlag& a, std::vector<
                 if (beste < 0 || moden[i].gewicht > moden[static_cast<std::size_t>(beste)].gewicht) beste = static_cast<int>(i);
             }
             if (beste < 0) continue;
-            sb.m.eingang = 0.0;
+            sb.m.input = 0.0;
             moden[static_cast<std::size_t>(beste)].partner = static_cast<int>(partner.size());
             partner.push_back(sb);
         }
@@ -224,7 +224,7 @@ void rechneSaitenTon(const SaitenSpiel& s, const SaitenAnschlag& a, std::vector<
                     if (y.teilton == x.teilton && y.gewicht > x.gewicht) staerkste = false;
                 if (!staerkste) continue;
                 kandidaten.push_back(x);
-                kandidaten.back().m.eingang = 0.0;
+                kandidaten.back().m.input = 0.0;
             }
         }
         std::vector<bool> vergeben(kandidaten.size(), false);
@@ -262,13 +262,13 @@ void rechneSaitenTon(const SaitenSpiel& s, const SaitenAnschlag& a, std::vector<
     if (s.anregung == Anregung::Schlaegel)
     {
         std::vector<double> stoss;
-        const StossMessung st = stosse(bank, s.schlaegel, tempo, stoss, s.ueberabtastung);
+        const ImpulseMeasurement st = applyImpulse(bank, s.schlaegel, tempo, stoss, s.ueberabtastung);
         n = std::min<std::int64_t>(frames, st.frames);
         for (std::int64_t i = 0; i < n; ++i) summe[static_cast<std::size_t>(i)] = stoss[static_cast<std::size_t>(i)];
         if (messung != nullptr)
         {
-            messung->kontaktS = st.kontaktS;
-            messung->kraftSpitzeN = st.kraftSpitzeN;
+            messung->kontaktS = st.contactS;
+            messung->kraftSpitzeN = st.forcePeakN;
         }
     }
     else
@@ -278,61 +278,61 @@ void rechneSaitenTon(const SaitenSpiel& s, const SaitenAnschlag& a, std::vector<
         const double tau = d / std::max(tempo, 1e-6);
         const int u = std::max(1, s.ueberabtastung);
         const double dtFein = dt / u;
-        std::vector<Mode>& m = bank.moden();
-        std::vector<Komplex> polFein(m.size());
+        std::vector<Mode>& m = bank.modes();
+        std::vector<Complex> polFein(m.size());
         for (std::size_t j = 0; j < m.size(); ++j) polFein[j] = std::exp(m[j].lambda * dtFein);
         const auto schritte = static_cast<std::int64_t>(std::ceil(tau / dtFein));
         for (std::int64_t i = 0; i < schritte; ++i)
         {
-            if (i % u == 0 && n < frames) summe[static_cast<std::size_t>(n++)] = bank.ausgang();
+            if (i % u == 0 && n < frames) summe[static_cast<std::size_t>(n++)] = bank.output();
             const double t = (i + 0.5) * dtFein;
             const double beschl = 0.5 * d * (kPi / tau) * (kPi / tau) * std::cos(kPi * t / tau);
-            for (std::size_t j = 0; j < m.size(); ++j) m[j].zustand = polFein[j] * (m[j].zustand + moden[j].tangente * beschl * dtFein);
+            for (std::size_t j = 0; j < m.size(); ++j) m[j].state = polFein[j] * (m[j].state + moden[j].tangente * beschl * dtFein);
         }
         // auf den groben Takt: die Feinschritte bis zum naechsten vollen Takt frei
         const std::int64_t rest = (u - schritte % u) % u;
         for (std::int64_t i = 0; i < rest; ++i)
-            for (std::size_t j = 0; j < m.size(); ++j) m[j].zustand *= polFein[j];
+            for (std::size_t j = 0; j < m.size(); ++j) m[j].state *= polFein[j];
         h = d;
         if (messung != nullptr) messung->kontaktS = tau;
     }
 
     // --- frei: Takt fuer Takt (Paare am Mittelsteg, Daempfer) bis zum Loslassen bzw. zum Ende ---
-    std::vector<Mode>& m = bank.moden();
+    std::vector<Mode>& m = bank.modes();
     const double sigmaD = s.daempfer && a.gedaempft ? kLn1000 / logw(s.daempferT60S, note) : 0.0;
-    std::vector<Komplex> zp(partner.size(), Komplex(0.0, 0.0));
-    std::vector<std::array<Komplex, 4>> paar(m.size()), paarD(m.size());
-    std::vector<Komplex> pol(m.size()), polD(m.size());
+    std::vector<Complex> zp(partner.size(), Complex(0.0, 0.0));
+    std::vector<std::array<Complex, 4>> paar(m.size()), paarD(m.size());
+    std::vector<Complex> pol(m.size()), polD(m.size());
     for (std::size_t j = 0; j < m.size(); ++j)
     {
         pol[j] = std::exp(m[j].lambda * dt);
-        const Komplex ld(std::min(m[j].lambda.real(), -sigmaD), m[j].lambda.imag());
+        const Complex ld(std::min(m[j].lambda.real(), -sigmaD), m[j].lambda.imag());
         polD[j] = std::exp(ld * dt);
         const int p = moden[j].partner;
         if (p < 0) continue;
-        const Komplex c(-s.mittelstegKopplung * moden[j].sigmaFrueh, 0.0);
-        paar[j] = paarSchrittMit(m[j].lambda, partner[static_cast<std::size_t>(p)].m.lambda, c, dt);
-        paarD[j] = paarSchrittMit(ld, partner[static_cast<std::size_t>(p)].m.lambda, c, dt);
+        const Complex c(-s.mittelstegKopplung * moden[j].sigmaFrueh, 0.0);
+        paar[j] = pairStepWith(m[j].lambda, partner[static_cast<std::size_t>(p)].m.lambda, c, dt);
+        paarD[j] = pairStepWith(ld, partner[static_cast<std::size_t>(p)].m.lambda, c, dt);
     }
     // die Paare des Mitschwingens: ohne Partner am Mittelsteg exakt, mit ihm nur die Kopplung (geteilt, s. Kopf)
-    std::vector<Komplex> zm(mit.size(), Komplex(0.0, 0.0));
-    std::vector<Komplex> polM(mit.size());
+    std::vector<Complex> zm(mit.size(), Complex(0.0, 0.0));
+    std::vector<Complex> polM(mit.size());
     for (std::size_t k = 0; k < mit.size(); ++k) polM[k] = std::exp(mit[k].m.lambda * dt);
-    std::vector<std::array<Komplex, 4>> paarM(m.size()), paarMD(m.size());
+    std::vector<std::array<Complex, 4>> paarM(m.size()), paarMD(m.size());
     for (std::size_t j = 0; j < m.size(); ++j)
     {
         const int q = mitIndex[j];
         if (q < 0) continue;
-        const Komplex c(-s.mitschwingKopplung * moden[j].sigmaFrueh, 0.0);
+        const Complex c(-s.mitschwingKopplung * moden[j].sigmaFrueh, 0.0);
         if (moden[j].partner < 0)
         {
-            const Komplex ld(std::min(m[j].lambda.real(), -sigmaD), m[j].lambda.imag());
-            paarM[j] = paarSchrittMit(m[j].lambda, mit[static_cast<std::size_t>(q)].m.lambda, c, dt);
-            paarMD[j] = paarSchrittMit(ld, mit[static_cast<std::size_t>(q)].m.lambda, c, dt);
+            const Complex ld(std::min(m[j].lambda.real(), -sigmaD), m[j].lambda.imag());
+            paarM[j] = pairStepWith(m[j].lambda, mit[static_cast<std::size_t>(q)].m.lambda, c, dt);
+            paarMD[j] = pairStepWith(ld, mit[static_cast<std::size_t>(q)].m.lambda, c, dt);
         }
         else
         {
-            const Komplex ch = std::cosh(c * dt), sh = std::sinh(c * dt);
+            const Complex ch = std::cosh(c * dt), sh = std::sinh(c * dt);
             paarM[j] = paarMD[j] = {ch, sh, sh, ch};
         }
     }
@@ -349,11 +349,11 @@ void rechneSaitenTon(const SaitenSpiel& s, const SaitenAnschlag& a, std::vector<
                 index.push_back(j);
             }
         const ModalBank frei(allein, fs);
-        frei.klingeAus(summe, n, ende, sigmaD > 0.0 ? a.halten : -1, sigmaD);
+        frei.ringOut(summe, n, ende, sigmaD > 0.0 ? a.halten : -1, sigmaD);
         // der Zustand am Ende (fuer das Loslassen des Clavinets): geschlossen fortgeschrieben
         if (clavinet)
             for (std::size_t i = 0; i < index.size(); ++i)
-                m[index[i]].zustand *= std::exp(m[index[i]].lambda * (static_cast<double>(ende - n) * dt));
+                m[index[i]].state *= std::exp(m[index[i]].lambda * (static_cast<double>(ende - n) * dt));
     }
     if (!partner.empty() || !mit.empty())
         for (std::int64_t i = n; i < ende; ++i)
@@ -365,24 +365,24 @@ void rechneSaitenTon(const SaitenSpiel& s, const SaitenAnschlag& a, std::vector<
                 const int p = moden[j].partner;
                 const int q = mitIndex[j];
                 if (p < 0 && q < 0) continue;
-                aus += (m[j].aus * m[j].zustand).imag();
+                aus += (m[j].out * m[j].state).imag();
                 if (p >= 0)
                 {
-                    Komplex& b = zp[static_cast<std::size_t>(p)];
-                    aus += (partner[static_cast<std::size_t>(p)].m.aus * b).imag();
-                    const std::array<Komplex, 4>& e = d ? paarD[j] : paar[j];
-                    const Komplex za = m[j].zustand;
-                    m[j].zustand = e[0] * za + e[1] * b;
+                    Complex& b = zp[static_cast<std::size_t>(p)];
+                    aus += (partner[static_cast<std::size_t>(p)].m.out * b).imag();
+                    const std::array<Complex, 4>& e = d ? paarD[j] : paar[j];
+                    const Complex za = m[j].state;
+                    m[j].state = e[0] * za + e[1] * b;
                     b = e[2] * za + e[3] * b;
                 }
                 if (q >= 0)
                 {
-                    Komplex& b = zm[static_cast<std::size_t>(q)];
-                    aus += (mit[static_cast<std::size_t>(q)].m.aus * b).imag();
-                    const std::array<Komplex, 4>& e = d ? paarMD[j] : paarM[j];
+                    Complex& b = zm[static_cast<std::size_t>(q)];
+                    aus += (mit[static_cast<std::size_t>(q)].m.out * b).imag();
+                    const std::array<Complex, 4>& e = d ? paarMD[j] : paarM[j];
                     if (p >= 0) b *= polM[static_cast<std::size_t>(q)];  // geteilt: die eigene Bewegung, dann die Kopplung
-                    const Komplex za = m[j].zustand;
-                    m[j].zustand = e[0] * za + e[1] * b;
+                    const Complex za = m[j].state;
+                    m[j].state = e[0] * za + e[1] * b;
                     b = e[2] * za + e[3] * b;
                 }
             }
@@ -414,8 +414,8 @@ void rechneSaitenTon(const SaitenSpiel& s, const SaitenAnschlag& a, std::vector<
             for (std::size_t j = 0; j < m.size(); ++j)
             {
                 const double sn = std::sin(moden[j].teilton * kPi * xs / ls);
-                yy += m[j].zustand.imag() * sn;
-                vv += (m[j].lambda * m[j].zustand).imag() * sn;
+                yy += m[j].state.imag() * sn;
+                vv += (m[j].lambda * m[j].state).imag() * sn;
             }
             y[static_cast<std::size_t>(i)] = yy;
             v[static_cast<std::size_t>(i)] = vv;
@@ -438,23 +438,23 @@ void rechneSaitenTon(const SaitenSpiel& s, const SaitenAnschlag& a, std::vector<
             bk *= 2.0 / punkte;
             const double sigma = std::max(sigmaG, w.sigma1) + schieber;
             Mode g;
-            g.lambda = Komplex(-sigma, 2.0 * kPi * fk);
+            g.lambda = Complex(-sigma, 2.0 * kPi * fk);
             // Im(z) = a, Im(λz) = b → z = (b − λ_r·a)/λ_i + i·a
-            g.zustand = Komplex((bk - g.lambda.real() * ak) / g.lambda.imag(), ak);
+            g.state = Complex((bk - g.lambda.real() * ak) / g.lambda.imag(), ak);
             if (magnetisch)
             {
                 double s2 = 0.0;
                 for (std::size_t q = 0; q < s.abnehmerStellen.size(); ++q)
                     s2 += gewichte[q] * std::sin(k * kPi * (ln + (1.0 - s.abnehmerStellen[q]) * ls) / lg);
-                g.aus = g.lambda * s2;
+                g.out = g.lambda * s2;
             }
             else
-                g.aus = Komplex(k * kPi * 4.0 * lg * fg * fg * w.mu, 0.0);
+                g.out = Complex(k * kPi * 4.0 * lg * fg * fg * w.mu, 0.0);
             ganz.push_back(g);
         }
         if (messung != nullptr && !ganz.empty()) messung->hzNachLoslassen = ganz.front().lambda.imag() / (2.0 * kPi);
         const ModalBank frei(ganz, fs);
-        frei.klingeAus(summe, ende, frames);
+        frei.ringOut(summe, ende, frames);
     }
     if (s.verstaerker)
     {
@@ -508,7 +508,7 @@ void rechneSaitenClip(const SaitenSpiel& s, const std::vector<SaitenClipNote>& n
 
 void richteSaitenSpiel(SaitenSpiel& s, const SaitenSpiel& v)
 {
-    const auto r = [&](Kurve& k, double von, double bis, const Kurve& e) { richteKurve(k, von, bis, e, kSaitenUmfangMin, kSaitenUmfangMax); };  // KL4-1 a: der Umfang der Tafel
+    const auto r = [&](Curve& k, double von, double bis, const Curve& e) { sanitizeCurve(k, von, bis, e, kSaitenUmfangMin, kSaitenUmfangMax); };  // KL4-1 a: der Umfang der Tafel
     r(s.laengeM, 0.02, 8.0, v.laengeM);
     r(s.durchmesserMm, 0.05, 5.0, v.durchmesserMm);
     r(s.inharmonizitaet, 1e-7, 0.1, v.inharmonizitaet);

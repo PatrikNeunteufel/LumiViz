@@ -37,7 +37,7 @@ public:
         QString einheit;
         double von = 0.0;  ///< Grenzen eines Punkts nach der Tafel
         double bis = 1.0;
-        kern::Skala skala = kern::Skala::Linear;
+        core_models::Scale skala = core_models::Scale::Linear;
         int noteMin = 21;  ///< der Tastenumfang des Instruments
         int noteMax = 108;
         bool bearbeitbar = true;  ///< false: gestimmte Werte, nur zum Ansehen
@@ -47,14 +47,14 @@ public:
 
     explicit KernKurvenEditor(QWidget* parent = nullptr);
 
-    void setze(const kern::Kurve& kurve, const Angabe& angabe);
+    void setze(const core_models::Curve& kurve, const Angabe& angabe);
     /// Die Kurve, wie sie gezeichnet ist (waehrend eines Zugs die gezogene).
-    [[nodiscard]] const kern::Kurve& kurve() const { return m_kurve; }
+    [[nodiscard]] const core_models::Curve& kurve() const { return m_kurve; }
 
     /// CK2 a: eine zweite Kurve blass dahinter, zum Vergleich der Form — auf ihrer eigenen Skala ueber die Hoehe des Felds;
     /// ohne Punkte keine.
-    void setzeVergleich(const kern::Kurve& kurve, kern::Skala skala, const QString& titel);
-    [[nodiscard]] const kern::Kurve& vergleich() const { return m_vergleich; }
+    void setzeVergleich(const core_models::Curve& kurve, core_models::Scale skala, const QString& titel);
+    [[nodiscard]] const core_models::Curve& vergleich() const { return m_vergleich; }
 
     /// Wo eine Taste und ein Wert im Feld liegen, und zurueck (auch fuer Tests).
     [[nodiscard]] QPointF ortVon(int note, double wert) const;
@@ -74,7 +74,7 @@ public:
 
 Q_SIGNALS:
     /// Die Kurve ist geaendert (nach dem Loslassen).
-    void kurveGeaendert(const lumi::kern::Kurve& kurve);
+    void kurveGeaendert(const lumi::core_models::Curve& kurve);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -98,10 +98,10 @@ private:
     void melde();
     void frageWert(int note, bool eigener);
 
-    kern::Kurve m_kurve;
+    core_models::Curve m_kurve;
     Angabe m_angabe;
-    kern::Kurve m_vergleich;
-    kern::Skala m_vergleichSkala = kern::Skala::Linear;
+    core_models::Curve m_vergleich;
+    core_models::Scale m_vergleichSkala = core_models::Scale::Linear;
     QString m_vergleichTitel;
     double m_unten = 0.0;
     double m_oben = 1.0;

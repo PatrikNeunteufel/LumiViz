@@ -29,10 +29,10 @@ namespace lumi::loop
 struct Schicht;
 
 /// Alle Moden eines Koerpers: die gerechneten und die gezogenen des statistischen Teils (ST1 a).
-[[nodiscard]] std::vector<koerper::ModeImKoerper> alleModen(const koerper::Koerper& koerper);
+[[nodiscard]] std::vector<body::ModeInBody> alleModen(const body::Body& koerper);
 
 /// Der Platz des Stegpunkts der Taste auf dem Steg `steg` (0 = Hauptsteg) im Koerper; −1 = die Taste hat dort keinen.
-[[nodiscard]] int stegpunktVon(const koerper::Koerper& koerper, int taste, int steg = 0);
+[[nodiscard]] int stegpunktVon(const body::Body& koerper, int taste, int steg = 0);
 
 /// Der Vorlauf der Antwort vor t = 0 (VB1 a, S225): die Antwort aus dem Spektrum traegt mit der festen Phase der
 /// Abstrahlung je Mode einen Teil vor dem Anstoss (fast ganz in den 2 ms davor). Er gehoert zu ihr — ohne ihn gilt
@@ -46,27 +46,27 @@ inline constexpr double kBodenVorlaufS = 0.02;
 /// Die Antwort am Hoerort `hoerort` auf eine Kraft am Stegpunkt `stegpunkt`, je Abtastwert in Pa/N:
 /// `bodenVorlauf(rate)` Werte vor t = 0, dann `laengeS` lang (AW1 a, AW2 a: `antwortLaengeS`, bis −60 dB; VB1 a).
 /// Gebildet im Spektrum auf der naechsten Zweierpotenz ueber beidem — zurueck faltet sich nur, was unter −60 dB liegt.
-[[nodiscard]] std::vector<double> bodenAntwort(const std::vector<koerper::ModeImKoerper>& moden, std::size_t stegpunkt,
-                                               std::size_t hoerort, int rate, double laengeS, const kern::Fft& umsetzung = kern::fft());
+[[nodiscard]] std::vector<double> bodenAntwort(const std::vector<body::ModeInBody>& moden, std::size_t stegpunkt,
+                                               std::size_t hoerort, int rate, double laengeS, const core_models::Fft& umsetzung = core_models::fft());
 
 /// Der Schalldruck in Pa: die Kraft eines Tons (in Einheiten von `kHammerKraftBezug` N) gefaltet mit
 /// der Antwort (Pa/N, mit Vorlauf wie `bodenAntwort`), ab dem Beginn des Tons: Laenge Ton plus Antwort weniger
 /// eins weniger Vorlauf (FT1 a, VB1 a). Was die Antwort vor t = 0 traegt, faellt vor dem Ton weg.
 [[nodiscard]] std::vector<double> schalldruck(std::span<const float> kraft, std::span<const double> antwort, int rate,
-                                              const kern::Fft& umsetzung = kern::fft());
+                                              const core_models::Fft& umsetzung = core_models::fft());
 
 // --- im Klang (Schritt 3: AW1 a, FT1 a, PG1 a, SB1 a) -----------------------------------
 
 /// Ein Koerper, bereit fuer den Klang: einmal je Datei geladen und gemerkt.
 struct BodenImKlang
 {
-    koerper::Koerper koerper;
-    std::vector<koerper::ModeImKoerper> moden;  ///< gerechnet und gezogen
+    body::Body koerper;
+    std::vector<body::ModeInBody> moden;  ///< gerechnet und gezogen
     double laengeS = 0.0;                       ///< `antwortLaengeS`
     QString abdruck;                            ///< SHA-256 der Datei (hex; bespannt: der Datei und der Last), Teil des Schluessels im Tonspeicher
     int links = 0;   ///< der Hoerort fuer links: `left`, sonst der erste (SB1 a)
     int rechts = 0;  ///< der Hoerort fuer rechts: `right`, sonst der zweite, bei einem der erste
-    std::shared_ptr<const kern::Steg> steg;  ///< der Koerper am Steg fuer Kerne mit `stegImAuftrag` (34k-7e), einmal je Datei
+    std::shared_ptr<const core_models::Bridge> steg;  ///< der Koerper am Steg fuer Kerne mit `stegImAuftrag` (34k-7e), einmal je Datei
 };
 
 /// Der Koerper zu einem Verweis `lib:<name>` (`asset/loop/instrument_bodies/<name>.lvinstbody`),
@@ -90,7 +90,7 @@ struct BodenImKlang
 /// (`bodenAntwortFuer` bei `rate`), links und rechts, in Einheiten von `kSchalldruckBezug` (PG1 a), ab dem Beginn des
 /// Tons verschraenkt in `stereo` (2 × (Ton + `bodenAusklang`) Werte; VB1 a).
 void falteMitBoden(std::span<const float> kraft, const Klang& antwort, int rate, std::vector<float>& stereo,
-                   const kern::Fft& umsetzung = kern::fft());
+                   const core_models::Fft& umsetzung = core_models::fft());
 
 /// Um so viel macht die Faltung mit `antwort` (bei `rate`) einen Ton laenger: Antwort weniger eins weniger Vorlauf.
 [[nodiscard]] std::int64_t bodenAusklang(const Klang& antwort, int rate);

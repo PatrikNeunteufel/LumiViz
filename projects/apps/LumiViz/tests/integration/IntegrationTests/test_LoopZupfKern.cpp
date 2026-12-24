@@ -117,8 +117,8 @@ TEST_CASE("Loop 34k-8e-1 Saitensatz aus dem Kern (ZG2 a)")
         CAPTURE(f.name);
         Instrument i = zupftest::zupfInstrument(f.name, inst, QStringLiteral("lib:") + QString::fromLatin1(f.name));
         REQUIRE(lumi::loop::saitenVomKern(i));
-        const lumi::kern::KernSaitensatz satz = lumi::loop::kernSaitensatz(i);
-        REQUIRE(satz.istSaitensatz());
+        const lumi::core_models::CoreStringSet satz = lumi::loop::kernSaitensatz(i);
+        REQUIRE(satz.isStringSet());
         CHECK_FALSE(i.saiten.istSaiteninstrument());  // die Hilfe uebernimmt nicht selbst
         i.saiten.capo = 2;
         i.saiten.wahl = lumi::loop::Saitenwahl::Hand;
@@ -126,7 +126,7 @@ TEST_CASE("Loop 34k-8e-1 Saitensatz aus dem Kern (ZG2 a)")
         i.saiten.hebelRunterHt = 2.0;  // ein Hebel, den der Kern nicht hat, faellt weg
         i.saiten.leer = {40, 45};      // was die Datei sonst nennt, geht unter
         lumi::loop::uebernimmKernSaiten(i);
-        CHECK(i.saiten.leer == satz.leer);
+        CHECK(i.saiten.leer == satz.openStrings);
         CHECK(i.saiten.mensurMm == doctest::Approx(f.mensurMm));
         CHECK(i.saiten.bundlos == f.bundlos);
         CHECK(i.saiten.buende == f.buende);
@@ -153,8 +153,8 @@ TEST_CASE("Loop 34k-8e-1 Saitensatz aus dem Kern (ZG2 a)")
         CHECK(gelesen == i);
 
         // greifbar bis zur Grenze des Instruments, gezaehlt ohne Capo; mit Capo 2 bleiben buende − 2 Buende darueber
-        const int hoechste = static_cast<int>(satz.leer.size()) - 1;
-        const int leer = satz.leer.back();
+        const int hoechste = static_cast<int>(satz.openStrings.size()) - 1;
+        const int leer = satz.openStrings.back();
         CHECK(lumi::loop::hoechsterBund(i.saiten) == f.buende - 2);
         CHECK(lumi::loop::greifbarAuf(i.saiten, hoechste, leer + f.buende));
         CHECK_FALSE(lumi::loop::greifbarAuf(i.saiten, hoechste, leer + f.buende + 1));
@@ -172,7 +172,7 @@ TEST_CASE("Loop 34k-8e-1 Saitensatz aus dem Kern (ZG2 a)")
         CAPTURE(name);
         Instrument i = zupftest::zupfInstrument(name, inst, {});
         CHECK_FALSE(lumi::loop::saitenVomKern(i));
-        CHECK_FALSE(lumi::loop::kernSaitensatz(i).istSaitensatz());
+        CHECK_FALSE(lumi::loop::kernSaitensatz(i).isStringSet());
         lumi::loop::uebernimmKernSaiten(i);
         CHECK(i.saiten == Saitensatz{});
     }
@@ -196,30 +196,30 @@ TEST_CASE("Loop 34k-8e-1 Saitensatz aus dem Kern (ZG2 a)")
 
 namespace
 {
-namespace lk = lumi::kern;
+namespace lk = lumi::core_models;
 
 /// Eine Note wie `kern::einzelnote` bei 48 kHz, gehalten `ende` Frames, auf `saite` am `bund`.
-lk::Tonauftrag note(int hoehe, int saite, int bund, lk::Frames ende = 48000, int stufe = 0)
+lk::ToneJob note(int hoehe, int saite, int bund, lk::Frames ende = 48000, int stufe = 0)
 {
-    lk::Tonauftrag a = lk::einzelnote(hoehe, lumi::loop::tonHz(hoehe), stufe, ende, 0, 48000.0);
-    a.noten.front().saite = saite;
-    a.noten.front().bund = bund;
+    lk::ToneJob a = lk::singleNote(hoehe, lumi::loop::tonHz(hoehe), stufe, ende, 0, 48000.0);
+    a.notes.front().stringIndex = saite;
+    a.notes.front().fret = bund;
     return a;
 }
 
 /// Ein gebundenes Glied hinter der letzten Note: die vorige endet bei `beginn`.
-void glied(lk::Tonauftrag& a, lk::Frames beginn, int hoehe, int bund, lk::Bindung bindung)
+void glied(lk::ToneJob& a, lk::Frames beginn, int hoehe, int bund, lk::Slur bindung)
 {
-    lk::KettenNote n = a.noten.back();
-    a.noten.back().ende = beginn;
-    n.beginn = beginn;
+    lk::ChainNote n = a.notes.back();
+    a.notes.back().end = beginn;
+    n.start = beginn;
     n.note = hoehe;
     n.hz = lumi::loop::tonHz(hoehe);
-    n.bund = bund;
-    n.bindung = bindung;
-    n.getippt = false;
-    n.teilton = 1;
-    a.noten.push_back(n);
+    n.fret = bund;
+    n.slur = bindung;
+    n.tapped = false;
+    n.partial = 1;
+    a.notes.push_back(n);
 }
 }  // namespace
 
@@ -247,14 +247,14 @@ TEST_CASE("Loop 34k-8e-2 Auftrag aus der Angabe des Tons (ZG1 a, ZG3 b)")
         CHECK(auftrag(g, 57) == note(57, 3, 2));
         TonAngabe up = g;
         up.richtung = lumi::loop::Richtung::Auf;
-        lk::Tonauftrag e = note(57, 3, 2);
-        e.noten.front().richtung = lk::Anschlagrichtung::Auf;
+        lk::ToneJob e = note(57, 3, 2);
+        e.notes.front().direction = lk::StrokeDirection::Up;
         CHECK(auftrag(up, 57) == e);
         TonAngabe pm = g;
         pm.artikulationen = lumi::loop::kPalmMute | lumi::loop::kTapping;
         e = note(57, 3, 2);
-        e.noten.front().gedaempft = true;
-        e.noten.front().getippt = true;
+        e.notes.front().damped = true;
+        e.notes.front().tapped = true;
         CHECK(auftrag(pm, 57) == e);
     }
     SUBCASE("Flageolett: der Bund zaehlt die gegriffene Stelle")
@@ -263,13 +263,13 @@ TEST_CASE("Loop 34k-8e-2 Auftrag aus der Angabe des Tons (ZG1 a, ZG3 b)")
         h.saite = 5;
         h.hoehe = 76;
         h.teilton = 2;
-        lk::Tonauftrag e = note(76, 5, 0);
-        e.noten.front().teilton = 2;
+        lk::ToneJob e = note(76, 5, 0);
+        e.notes.front().partial = 2;
         CHECK(auftrag(h, 76) == e);
         h.hoehe = 64 + 2 + 19;  // gegriffen am 2. Bund, Teilton 3
         h.teilton = 3;
         e = note(85, 5, 2);
-        e.noten.front().teilton = 3;
+        e.notes.front().partial = 3;
         CHECK(auftrag(h, 85) == e);
     }
     SUBCASE("Kette: Hammer-on, dann Slide zurueck; Stufe; Einsatz; Versatz")
@@ -277,28 +277,28 @@ TEST_CASE("Loop 34k-8e-2 Auftrag aus der Angabe des Tons (ZG1 a, ZG3 b)")
         TonAngabe k = g;
         k.anschlagStufe = -6;
         k.verlauf = {{250, 59, false}, {500, 57, true}, {1200, 60, false}};  // der letzte liegt hinter dem Ende
-        lk::Tonauftrag e = note(57, 3, 2, 48000, -6);
-        glied(e, 12000, 59, 4, lk::Bindung::Legato);
-        glied(e, 24000, 57, 2, lk::Bindung::Slide);
+        lk::ToneJob e = note(57, 3, 2, 48000, -6);
+        glied(e, 12000, 59, 4, lk::Slur::Legato);
+        glied(e, 24000, 57, 2, lk::Slur::Slide);
         CHECK(auftrag(k, 57) == e);
-        CHECK(lk::pruefeAuftrag(auftrag(k, 57)).empty());
+        CHECK(lk::checkJob(auftrag(k, 57)).empty());
         // die Schicht setzt 100 ms spaeter ein: die Wechsel ruecken nach vorn, das Ende zaehlt ab dem Einsatz
         e = note(57, 3, 2, 48000, -6);
-        glied(e, 12000 - 4800, 59, 4, lk::Bindung::Legato);
-        glied(e, 24000 - 4800, 57, 2, lk::Bindung::Slide);
+        glied(e, 12000 - 4800, 59, 4, lk::Slur::Legato);
+        glied(e, 24000 - 4800, 57, 2, lk::Slur::Slide);
         CHECK(auftrag(k, 57, 4800) == e);
         // eine versetzte Schicht: ohne Saite und Bund, die Kette um den Versatz hoeher
         e = note(69, -1, -1, 48000, -6);
-        glied(e, 12000, 71, -1, lk::Bindung::Legato);
-        glied(e, 24000, 69, -1, lk::Bindung::Slide);
+        glied(e, 12000, 71, -1, lk::Slur::Legato);
+        glied(e, 24000, 69, -1, lk::Slur::Slide);
         CHECK(auftrag(k, 69) == e);
         // Palm mute bleibt ueber die Kette liegen, ein getippter Kopf bindet die Glieder nicht an
         k.artikulationen = lumi::loop::kPalmMute | lumi::loop::kTapping;
-        const lk::Tonauftrag mit = auftrag(k, 57);
-        REQUIRE(mit.noten.size() == 3);
-        CHECK(mit.noten[0].getippt);
-        CHECK(mit.noten[1].gedaempft);
-        CHECK_FALSE(mit.noten[1].getippt);
+        const lk::ToneJob mit = auftrag(k, 57);
+        REQUIRE(mit.notes.size() == 3);
+        CHECK(mit.notes[0].tapped);
+        CHECK(mit.notes[1].damped);
+        CHECK_FALSE(mit.notes[1].tapped);
     }
     SUBCASE("Bend und Vibrato als Spuren, Pitch nicht")
     {
@@ -307,9 +307,9 @@ TEST_CASE("Loop 34k-8e-2 Auftrag aus der Angabe des Tons (ZG1 a, ZG3 b)")
         b.vibrato = {{100, 30}};
         b.tonhoehe = {{0, 100}};
         b.kernSpuren = {};
-        lk::Tonauftrag e = note(57, 3, 2);
-        e.spuren.push_back({std::string(lk::spur::kBend), {{0, 0.0}, {9600, 200.0}}});
-        e.spuren.push_back({std::string(lk::spur::kVibrato), {{4800, 30.0}}});
+        lk::ToneJob e = note(57, 3, 2);
+        e.lanes.push_back({std::string(lk::lane::kBend), {{0, 0.0}, {9600, 200.0}}});
+        e.lanes.push_back({std::string(lk::lane::kVibrato), {{4800, 30.0}}});
         CHECK(auftrag(b, 57) == e);
     }
     SUBCASE("Harfe: Saite und Bund liest sie nicht, Spielweise und Kette gibt es nicht")
@@ -323,7 +323,7 @@ TEST_CASE("Loop 34k-8e-2 Auftrag aus der Angabe des Tons (ZG1 a, ZG3 b)")
         a.verlauf = {{250, 59, false}};
         a.biegung = {{0, 0}, {200, 4}};
         CHECK(lumi::loop::auftragAmSteg(harfe, h, 57, lumi::loop::tonHz(57), &a, 48000, 0, 48000, 48000) ==
-              lk::einzelnote(57, lumi::loop::tonHz(57), 0, 48000, 0, 48000.0));
+              lk::singleNote(57, lumi::loop::tonHz(57), 0, 48000, 0, 48000.0));
     }
     SUBCASE("Spuren im Editor nach der Auskunft des Kerns (EX1 a)")
     {
@@ -346,7 +346,7 @@ TEST_CASE("Loop 34k-8e-2 der Ton der App ist der Ton des Kerns (Bit fuer Bit)")
     Instrument gitarre = zupftest::zupfInstrument("classical_guitar", inst, QStringLiteral("lib:classical_guitar"));
     lumi::loop::uebernimmKernSaiten(gitarre);
     const lumi::loop::Schicht& s = gitarre.schichten.front();
-    const std::shared_ptr<const lumi::kern::Tonkern> kern = lumi::loop::tonkernFuer(s);
+    const std::shared_ptr<const lumi::core_models::ToneCore> kern = lumi::loop::tonkernFuer(s);
     REQUIRE(kern != nullptr);
     const std::shared_ptr<const lumi::loop::BodenImKlang> boden = lumi::loop::bodenVon(s.koerper);
     REQUIRE(boden != nullptr);
@@ -372,10 +372,10 @@ TEST_CASE("Loop 34k-8e-2 der Ton der App ist der Ton des Kerns (Bit fuer Bit)")
     {
         CAPTURE(a->hoehe);
         CAPTURE(a->verlauf.size());
-        lumi::kern::Tonauftrag auftrag =
+        lumi::core_models::ToneJob auftrag =
             lumi::loop::auftragAmSteg(gitarre, s, a->hoehe, lumi::loop::tonHz(a->hoehe), a, std::llround(a->dauerMs * kRate / 1000.0), 0, kRate, kRate);
-        auftrag.steg = boden->steg;
-        std::vector<float> soll = lumi::kern::setzeUm(lumi::loop::rechneStegTon(*kern, auftrag, *boden, grenze).stereo, 2, kRate, kRate);
+        auftrag.bridge = boden->steg;
+        std::vector<float> soll = lumi::core_models::resample(lumi::loop::rechneStegTon(*kern, auftrag, *boden, grenze).stereo, 2, kRate, kRate);
         const lumi::loop::Klang ist = lumi::loop::rendereTon(gitarre, *a, kRate);
         REQUIRE(ist.frames() > kRate);
         CHECK(ist.daten == soll);
@@ -444,15 +444,15 @@ TEST_CASE("Loop 34k-8e-3 das Instrument im Programm: Datei, Planung, Rechenkern"
     CHECK(saite.verlauf == std::vector<TonWechsel>{{250, 59, false}, {500, 57, true}});
     // der Auftrag des Kopfs: drei Noten auf der G-Saite, gebunden
     const Schicht& s = geladen.schichten.front();
-    const lumi::kern::Tonauftrag a = auftragAmSteg(geladen, s, 57, tonHz(57), &saite, std::llround(saite.dauerMs * 48.0), 0, 48000, 48000);
-    REQUIRE(a.noten.size() == 3);
-    CHECK(a.noten[1].bindung == lumi::kern::Bindung::Legato);
-    CHECK(a.noten[2].bindung == lumi::kern::Bindung::Slide);
-    for (const lumi::kern::KettenNote& n : a.noten) CHECK(n.saite == 3);
+    const lumi::core_models::ToneJob a = auftragAmSteg(geladen, s, 57, tonHz(57), &saite, std::llround(saite.dauerMs * 48.0), 0, 48000, 48000);
+    REQUIRE(a.notes.size() == 3);
+    CHECK(a.notes[1].slur == lumi::core_models::Slur::Legato);
+    CHECK(a.notes[2].slur == lumi::core_models::Slur::Slide);
+    for (const lumi::core_models::ChainNote& n : a.notes) CHECK(n.stringIndex == 3);
     // C6 liegt auf keiner Saite in 19 Buenden: ohne Saite und Bund an den Kern
-    const lumi::kern::Tonauftrag hoch = auftragAmSteg(geladen, s, 84, tonHz(84), &runde[3], 48000, 0, 48000, 48000);
-    CHECK(hoch.noten.front().saite == -1);
-    CHECK(hoch.noten.front().bund == -1);
+    const lumi::core_models::ToneJob hoch = auftragAmSteg(geladen, s, 84, tonHz(84), &runde[3], 48000, 0, 48000, 48000);
+    CHECK(hoch.notes.front().stringIndex == -1);
+    CHECK(hoch.notes.front().fret == -1);
 
     // die Klaenge wie im Programm: der Ton der Saite ist der Ton der Kette, die Glieder spielen nichts (keine Schicht mit Own note)
     const Ablauf ablauf = plane(loop, 48000, auskunft);
@@ -557,11 +557,11 @@ TEST_CASE("Loop GS-5-1 Schalter-Spuren erreichen den Kern: die Pedale der Harfe 
     CHECK(mitD == 1);  // die Noten an 4 und 8 sind gleich und stehen einmal
     const TonAngabe vorne = tonImClip(loop, mit, 1, 0, 0, a), hinten = tonImClip(loop, mit, 1, 0, 1, a);
     const Schicht& s = harfe.schichten.front();
-    const lumi::kern::Tonauftrag av = auftragAmSteg(harfe, s, 61, tonHz(61), &vorne, 24000, 0, 48000, 48000);
-    const lumi::kern::Tonauftrag ah = auftragAmSteg(harfe, s, 61, tonHz(61), &hinten, 24000, 0, 48000, 48000);
-    const lumi::kern::KernTyp* typ = lumi::kern::kerne().typ("pluckedString");
+    const lumi::core_models::ToneJob av = auftragAmSteg(harfe, s, 61, tonHz(61), &vorne, 24000, 0, 48000, 48000);
+    const lumi::core_models::ToneJob ah = auftragAmSteg(harfe, s, 61, tonHz(61), &hinten, 24000, 0, 48000, 48000);
+    const lumi::core_models::CoreType* typ = lumi::core_models::kerne().type("pluckedString");
     REQUIRE(typ != nullptr);
-    namespace kz = lumi::kern::zupf;
+    namespace kz = lumi::core_models::zupf;
     const kz::ZupfSpiel spiel = kz::spielAus(s.kernWerte);
     CHECK(kz::diagrammAus(spiel, av) == kz::Pedale{1, 0, 0, 0, 0, 0, 0});
     CHECK(kz::diagrammAus(spiel, ah) == kz::Pedale{0, -1, 0, 0, 0, 0, 0});
@@ -626,8 +626,8 @@ TEST_CASE("Loop GS-5-4 Harmonic an der Harfe: die Planung gibt den Teilton 2 (GS
     for (const auto& stimme : ablauf.stimmen) CHECK(stimme.klang >= 0);
     // der Auftrag an den Kern traegt ihn, und der Ton ist ein anderer als C5 gezupft
     const Schicht& s = harfe.schichten.front();
-    CHECK(auftragAmSteg(harfe, s, 72, tonHz(72), &mit, 24000, 0, 48000, 48000).noten.front().teilton == 2);
-    CHECK(auftragAmSteg(harfe, s, 72, tonHz(72), &ohne, 24000, 0, 48000, 48000).noten.front().teilton == 1);
+    CHECK(auftragAmSteg(harfe, s, 72, tonHz(72), &mit, 24000, 0, 48000, 48000).notes.front().partial == 2);
+    CHECK(auftragAmSteg(harfe, s, 72, tonHz(72), &ohne, 24000, 0, 48000, 48000).notes.front().partial == 1);
     CHECK(rendereTon(harfe, mit, 48000).daten != rendereTon(harfe, ohne, 48000).daten);
 }
 
@@ -716,7 +716,7 @@ TEST_CASE("Loop GS-5-5 Let ring an der Harfe: bis zum naechsten Zupf derselben S
         CHECK(harfenSaiteDerNote(mu, i, *a.harfe) == saiten[i]);
     }
     // der Kern waehlt dieselbe Saite (PD3 a)
-    namespace kz = lumi::kern::zupf;
+    namespace kz = lumi::core_models::zupf;
     const kz::ZupfSpiel spiel = kz::spielAus(harfe.schichten.front().kernWerte);
     CHECK(kz::gespielteHarfensaite(spiel, 61, kz::Pedale{0, -1, -1, 0, 0, 0, 0}).stamm == 62);
     CHECK(kz::gespielteHarfensaite(spiel, 61, kz::Pedale{1, 0, 0, 0, 0, 0, 0}).stamm == 60);
@@ -825,7 +825,7 @@ TEST_CASE("Loop 34k-10 die Anschlagstufe am Kern mit Saitensatz: der Ton traegt 
     REQUIRE(toene.size() == 1);
     REQUIRE(toene[0].size() == 1);
     REQUIRE(toene[0][0].size() == 2);
-    const int stufe = lumi::kern::anschlagStufe(0.25);
+    const int stufe = lumi::core_models::velocityLevelOf(0.25);
     REQUIRE(stufe < 0);
     CHECK(toene[0][0][0].anschlagStufe == stufe);
     CHECK(toene[0][0][1].anschlagStufe == 0);
@@ -857,7 +857,7 @@ TEST_CASE("Loop 34k-10 die Anschlagstufe am Kern mit Saitensatz: der Ton traegt 
     const std::size_t eineSekunde = 2 * 48000;  // die laute Note beginnt nach 8 Schritten = 1 s (Stereo)
     const double dbLeise = 20.0 * std::log10(spitze(aus, 0, eineSekunde));
     const double dbLaut = 20.0 * std::log10(spitze(aus, eineSekunde, aus.size()));
-    const double rest = 20.0 * std::log10(lumi::kern::anschlagRest(0.25, stufe));
+    const double rest = 20.0 * std::log10(lumi::core_models::velocityRemainder(0.25, stufe));
     MESSAGE("Stufe " << stufe << ": Klaenge " << klangAbstand << " dB auseinander, Rest " << rest << " dB; im Durchlauf leise " << dbLeise
                      << " dB, laut " << dbLaut << " dB, Unterschied " << dbLaut - dbLeise << " dB");
     CHECK(klangAbstand > 6.0);  // die Stufe steckt im Ton (ohne sie waeren beide Klaenge gleich)
@@ -1038,8 +1038,8 @@ TEST_CASE("Loop GS-5-3 Instrument-Editor: die Spur Pedals der Harfe (GS15 a)")
     CHECK_FALSE(raster->setzePedalWechsel(0.0, des));  // aendert nichts
     // Suggest from notes an 4: D4 und F4 brauchen D ♮
     const std::array<int, 7> vorschlag = raster->pedalVorschlag(4.0);
-    CHECK(lumi::kern::zupf::spielbar(62, vorschlag));
-    CHECK(lumi::kern::zupf::spielbar(65, vorschlag));
+    CHECK(lumi::core_models::zupf::spielbar(62, vorschlag));
+    CHECK(lumi::core_models::zupf::spielbar(65, vorschlag));
     // an 4 nur D ♮: ein Punkt, nur in pedalD
     std::array<int, 7> mitD = des;
     mitD[1] = 0;
@@ -1142,8 +1142,8 @@ TEST_CASE("Loop S304 Manual: von der Note bis zum Ton, stumm ohne Register (RG1 
         TonAngabe zurueckgelesen;
         REQUIRE(zerlegeTon(name, zurueckgelesen));
         CHECK(tonKlang(zurueckgelesen) == name);
-        const lumi::kern::Tonauftrag auftrag = auftragAmSteg(cembalo, cembalo.schichten.front(), 60, tonHz(60), &toene.back(), 24000, 0, 48000, 48000);
-        CHECK(auftrag.noten.front().manual == (i % 2 == 1 ? lumi::kern::Manual::Oben : lumi::kern::Manual::Unten));
+        const lumi::core_models::ToneJob auftrag = auftragAmSteg(cembalo, cembalo.schichten.front(), 60, tonHz(60), &toene.back(), 24000, 0, 48000, 48000);
+        CHECK(auftrag.notes.front().manual == (i % 2 == 1 ? lumi::core_models::Manual::Top : lumi::core_models::Manual::Bottom));
     }
     // die Planung nennt jeden der vier Toene einmal
     CHECK(plane(loop, 48000, auskunft).klangNamen.size() == 4);
@@ -1589,7 +1589,7 @@ TEST_CASE("Loop 34k-8g-1 Messfall: alle Spielweisen ueber den Weg der App (LUMIV
     md << "| Instrument | Spielweise | Töne | LUFS integriert | Momentary max | gegen LU | Spitze dBFS | Spitze gegen Down dB | lautester Ton LUFS (Note) | Rechenzeit s (% der Tondauer) | davon Kern s (%) | Steg s | Ton s | Tondauer s |\n"
           "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n";
     const auto zahl = [](double x, int stellen) {
-        if (!std::isfinite(x) || x <= lumi::audio::kLufsStille) return std::string("—");
+        if (!std::isfinite(x) || x <= lumi::audio::kLufsSilence) return std::string("—");
         std::ostringstream o;
         o << std::fixed << std::setprecision(stellen) << x;
         return o.str();
@@ -1655,7 +1655,7 @@ TEST_CASE("Loop 34k-8g-1 Messfall: alle Spielweisen ueber den Weg der App (LUMIV
         alle.push_back({"Strum Up " + dur->titel.toStdString(), false, griff, {Anschlag{0, Anschlagart::Auf, -1.0}}, {}});
         alle.push_back({"Strum Down, Capo 2", true, griffCapo, {Anschlag{0, Anschlagart::Ab, -1.0}}, {}});
 
-        double downMomentan = lumi::audio::kLufsStille, downSpitze = lumi::audio::kLufsStille, leerMomentan = lumi::audio::kLufsStille;
+        double downMomentan = lumi::audio::kLufsSilence, downSpitze = lumi::audio::kLufsSilence, leerMomentan = lumi::audio::kLufsSilence;
         for (const Spielweise& w : alle)
         {
             CAPTURE(w.name);
@@ -1682,7 +1682,7 @@ TEST_CASE("Loop 34k-8g-1 Messfall: alle Spielweisen ueber den Weg der App (LUMIV
                 klaenge = looptest::klaengeOhneEngine(ablauf);
                 sekunden = std::min(sekunden, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
             }
-            double tondauer = 0.0, lautesterTon = lumi::audio::kLufsStille, kernAllein = 0.0, stegTon = 0.0, nurTon = 0.0;
+            double tondauer = 0.0, lautesterTon = lumi::audio::kLufsSilence, kernAllein = 0.0, stegTon = 0.0, nurTon = 0.0;
             int toene = 0;
             QString lautesterName;
             for (std::size_t k = 0; k < klaenge.size(); ++k)
@@ -1692,7 +1692,7 @@ TEST_CASE("Loop 34k-8g-1 Messfall: alle Spielweisen ueber den Weg der App (LUMIV
                 tondauer += static_cast<double>(klang->frames()) / kRate;
                 ++toene;
                 const QString& kname = ablauf.klangNamen[static_cast<qsizetype>(k)];
-                const double einzeln = lumi::audio::messeLautheit(klang->daten, kRate).momentanMaxLufs;
+                const double einzeln = lumi::audio::measureLoudness(klang->daten, kRate).momentaryMaxLufs;
                 if (einzeln > lautesterTon) lautesterTon = einzeln, lautesterName = kname;
                 // derselbe Auftrag nur am Kern (Aufbau und Schleife ueber die Laenge des Klangs), ohne Faltung mit dem Koerper
                 TonAngabe ta;
@@ -1700,23 +1700,23 @@ TEST_CASE("Loop 34k-8g-1 Messfall: alle Spielweisen ueber den Weg der App (LUMIV
                 if (zerlegeTon(kname, ta) && ta.teil != TonTeil::Eigen && holeInstrument(ta.instrument, geladen))
                 {
                     const Schicht& sk = geladen.schichten.front();
-                    const std::shared_ptr<const lumi::kern::Tonkern> tk = tonkernFuer(sk);
+                    const std::shared_ptr<const lumi::core_models::ToneCore> tk = tonkernFuer(sk);
                     const std::shared_ptr<const BodenImKlang> bk = bodenVon(sk.koerper);
                     if (tk != nullptr && bk != nullptr)
                     {
                         // wie `rechneAmSteg` in Instrument.cpp: bei der festen Rate des Kerns (RU1 a)
-                        const double fest = lumi::kern::kerne().typ(sk.kernName.toStdString())->auskunft.festeRate;
+                        const double fest = lumi::core_models::kerne().type(sk.kernName.toStdString())->info.fixedRate;
                         const int kernRate = fest > 0.0 ? static_cast<int>(fest) : kRate;
-                        lumi::kern::Tonauftrag a = auftragAmSteg(geladen, sk, ta.hoehe, tonHz(ta.hoehe), &ta, std::llround(ta.dauerMs * kRate / 1000.0), 0,
+                        lumi::core_models::ToneJob a = auftragAmSteg(geladen, sk, ta.hoehe, tonHz(ta.hoehe), &ta, std::llround(ta.dauerMs * kRate / 1000.0), 0,
                                                                  kRate, kernRate);
-                        a.steg = bk->steg;
+                        a.bridge = bk->steg;
                         double bester = 1e9;
                         for (int lauf = 0; lauf < 2; ++lauf)
                         {
                             const auto t0 = std::chrono::steady_clock::now();
-                            const std::unique_ptr<lumi::kern::Stegrechnung> r = tk->beginneAmSteg(a);
-                            std::vector<lumi::kern::Stegkraft> kraft;
-                            if (r) r->weiter(klang->frames() * kernRate / kRate, kraft);
+                            const std::unique_ptr<lumi::core_models::BridgeCalculation> r = tk->beginAtBridge(a);
+                            std::vector<lumi::core_models::BridgeForce> kraft;
+                            if (r) r->advance(klang->frames() * kernRate / kRate, kraft);
                             bester = std::min(bester, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
                         }
                         kernAllein += bester;
@@ -1744,26 +1744,26 @@ TEST_CASE("Loop 34k-8g-1 Messfall: alle Spielweisen ueber den Weg der App (LUMIV
             REQUIRE(ablauf.durchlaufFrames > 0);
             std::vector<float> aus(static_cast<std::size_t>(2 * ablauf.durchlaufFrames), 0.0f);
             rechne(ablauf, klaenge, 0, static_cast<int>(ablauf.durchlaufFrames), aus.data());
-            const lumi::audio::Lautheit l = lumi::audio::messeLautheit(aus, kRate);
-            if (w.name == "Down") downMomentan = l.momentanMaxLufs, downSpitze = l.spitzeDb;
-            if (w.name == "Down leer") leerMomentan = l.momentanMaxLufs;
+            const lumi::audio::Loudness l = lumi::audio::measureLoudness(aus, kRate);
+            if (w.name == "Down") downMomentan = l.momentaryMaxLufs, downSpitze = l.peakDb;
+            if (w.name == "Down leer") leerMomentan = l.momentaryMaxLufs;
             const bool flageolett = w.name.rfind("Harmonic", 0) == 0;
             const double bezug = flageolett ? leerMomentan : downMomentan;
-            const double gegen = w.name == "Down" ? std::nan("") : l.momentanMaxLufs - bezug;
+            const double gegen = w.name == "Down" ? std::nan("") : l.momentaryMaxLufs - bezug;
             TonAngabe t;
             const int lautesteHoehe = zerlegeTon(lautesterName, t) ? t.hoehe : -1;
 
-            CHECK(l.momentanMaxLufs > lumi::audio::kLufsStille);
-            CHECK(std::isfinite(l.spitzeDb));
+            CHECK(l.momentaryMaxLufs > lumi::audio::kLufsSilence);
+            CHECK(std::isfinite(l.peakDb));
             CHECK(std::isfinite(sekunden));
-            md << "| " << vorlage << " | " << w.name << " | " << toene << " | " << zahl(l.lufs, 1) << " | " << zahl(l.momentanMaxLufs, 1)
-               << " | " << zahl(gegen, 1) << (flageolett ? " (leer)" : "") << " | " << zahl(l.spitzeDb, 1) << " | "
-               << zahl(w.name == "Down" ? std::nan("") : l.spitzeDb - downSpitze, 1) << " | " << zahl(lautesterTon, 1) << " ("
+            md << "| " << vorlage << " | " << w.name << " | " << toene << " | " << zahl(l.lufs, 1) << " | " << zahl(l.momentaryMaxLufs, 1)
+               << " | " << zahl(gegen, 1) << (flageolett ? " (leer)" : "") << " | " << zahl(l.peakDb, 1) << " | "
+               << zahl(w.name == "Down" ? std::nan("") : l.peakDb - downSpitze, 1) << " | " << zahl(lautesterTon, 1) << " ("
                << lautesteHoehe << ") | " << zahl(sekunden, 2) << " (" << zahl(tondauer > 0.0 ? 100.0 * sekunden / tondauer : std::nan(""), 1)
                << " %) | " << zahl(kernAllein, 2) << " (" << zahl(tondauer > 0.0 ? 100.0 * kernAllein / tondauer : std::nan(""), 1) << " %) | "
                << zahl(stegTon, 2) << " | " << zahl(nurTon, 2) << " | " << zahl(tondauer, 2) << " |\n";
             md.flush();
-            MESSAGE(vorlage << " " << w.name << ": " << toene << " Toene, Momentary max " << l.momentanMaxLufs << " LUFS, Spitze " << l.spitzeDb
+            MESSAGE(vorlage << " " << w.name << ": " << toene << " Toene, Momentary max " << l.momentaryMaxLufs << " LUFS, Spitze " << l.peakDb
                             << " dBFS, " << sekunden << " s fuer " << tondauer << " s Ton");
         }
     }
@@ -1822,8 +1822,8 @@ TEST_CASE("Loop GS-4 Messfall: LU je dB Stufe am Modell (CA3, LUMIVIZ_CA3_MESSUN
                 REQUIRE(ablauf.durchlaufFrames > 0);
                 std::vector<float> aus(static_cast<std::size_t>(2 * ablauf.durchlaufFrames), 0.0f);
                 rechne(ablauf, klaenge, 0, static_cast<int>(ablauf.durchlaufFrames), aus.data());
-                lufs[k] = lumi::audio::messeLautheit(aus, kRate).momentanMaxLufs;
-                CHECK(lufs[k] > lumi::audio::kLufsStille);
+                lufs[k] = lumi::audio::measureLoudness(aus, kRate).momentaryMaxLufs;
+                CHECK(lufs[k] > lumi::audio::kLufsSilence);
             }
             const double faktor = (lufs[0] - lufs[1]) / 10.0;
             faktoren.push_back(faktor);

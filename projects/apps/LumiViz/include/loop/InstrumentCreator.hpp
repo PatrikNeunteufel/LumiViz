@@ -223,7 +223,7 @@ public:
     [[nodiscard]] int gewaehlt() const { return m_gewaehlt; }
     /// Seit 34m-9 (NT1 a, Skizze S273): die Tasten, die das Instrument spielt (`kernSpielbareTasten`; leer = alle). Die
     /// uebrigen sind schraffiert und geben beim Klick keinen Ton; eine Taste mit Naturton traegt seine Nummer.
-    void setSpielbar(std::vector<kern::SpielbareTaste> tasten);
+    void setSpielbar(std::vector<core_models::PlayableKey> tasten);
     [[nodiscard]] bool klingt(int hoehe) const;
     /// Der Tooltip ueber dieser Taste (leer bei einer spielbaren; fuer Tests).
     [[nodiscard]] QString hinweisVon(int hoehe) const;
@@ -242,7 +242,7 @@ private:
     [[nodiscard]] int naturtonVon(int hoehe) const;
     int m_gedrueckt = -1;
     int m_gewaehlt = -1;
-    std::vector<kern::SpielbareTaste> m_spielbar;
+    std::vector<core_models::PlayableKey> m_spielbar;
 };
 
 class InstrumentCreator : public QWidget

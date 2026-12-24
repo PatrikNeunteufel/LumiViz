@@ -25,7 +25,7 @@ namespace lumi::audio
 {
 
 /// Wert fuer „nichts zu messen" (Stille, kein Ton), in LUFS bzw. dBFS.
-inline constexpr double kLufsStille = -200.0;
+inline constexpr double kLufsSilence = -200.0;
 
 /// Ergebnis einer Messung. `lufs` ist die integrierte Lautheit mit beiden
 /// Gates; liegt alles unter dem absoluten Gate (oder ist der Ton kuerzer als
@@ -34,25 +34,25 @@ inline constexpr double kLufsStille = -200.0;
 /// `momentanMaxLufs` und `kurzzeitMaxLufs` sind die Maxima der Momentary- und
 /// der Short-term-Lautheit; `kLufsStille`, solange der Ton kuerzer als das
 /// Fenster ist oder nur Stille traegt.
-struct Lautheit
+struct Loudness
 {
-    double lufs = kLufsStille;
-    double spitzeDb = kLufsStille;
-    bool stille = true;
-    double momentanMaxLufs = kLufsStille;
-    double kurzzeitMaxLufs = kLufsStille;
+    double lufs = kLufsSilence;
+    double peakDb = kLufsSilence;
+    bool silence = true;
+    double momentaryMaxLufs = kLufsSilence;
+    double shortTermMaxLufs = kLufsSilence;
 };
 
 /// Misst Stereo-Samples laufend: `fuettere` beliebig oft, dann `ergebnis`.
 /// So laesst sich ein langer Song stueckweise dekodieren und messen.
-class LautheitsMessung
+class LoudnessMeasurement
 {
 public:
-    explicit LautheitsMessung(int sampleRate);
+    explicit LoudnessMeasurement(int sampleRate);
 
     /// `frames` Stereo-Frames (2 Werte je Frame, links zuerst).
-    void fuettere(const float* stereo, std::size_t frames);
-    [[nodiscard]] Lautheit ergebnis() const;
+    void feed(const float* stereo, std::size_t frames);
+    [[nodiscard]] Loudness result() const;
 
 private:
     /// Ein Filter zweiter Ordnung (Direktform II transponiert).
@@ -60,7 +60,7 @@ private:
     {
         double b0 = 1.0, b1 = 0.0, b2 = 0.0, a1 = 0.0, a2 = 0.0;
         double z1 = 0.0, z2 = 0.0;
-        double schritt(double x)
+        double step(double x)
         {
             const double y = b0 * x + z1;
             z1 = b1 * x - a1 * y + z2;
@@ -72,28 +72,28 @@ private:
     /// Ein gleitendes Rechteckfenster ueber die gefilterten Quadrate (beide
     /// Kanaele summiert): haelt das groesste Mittel, sobald es voll ist. Die
     /// Summe wird nach jedem Umlauf neu gezaehlt, damit sie nicht wegdriftet.
-    struct Fenster
+    struct Window
     {
-        std::vector<double> werte;  ///< Ring, `werte.size()` Frames
-        std::size_t stelle = 0;
-        std::size_t gefuellt = 0;
-        double summe = 0.0;
-        double groesstesMittel = 0.0;
-        void nimm(double quadrat);
+        std::vector<double> values;  ///< Ring, `werte.size()` Frames
+        std::size_t position = 0;
+        std::size_t filled = 0;
+        double sum = 0.0;
+        double largestMean = 0.0;
+        void take(double square);
     };
 
     Biquad m_shelf[2];     ///< K-Filter, Stufe 1 (Hochton-Anhebung), je Kanal
-    Biquad m_hochpass[2];  ///< K-Filter, Stufe 2 (RLB-Hochpass), je Kanal
-    std::size_t m_stueckFrames;      ///< 100 ms
-    std::size_t m_imStueck = 0;      ///< Frames im laufenden Stueck
-    double m_summe = 0.0;            ///< Summe der Quadrate beider Kanaele im laufenden Stueck
-    std::vector<double> m_stuecke;   ///< mittleres Quadrat je fertigem Stueck (Kanaele summiert)
-    float m_spitze = 0.0f;
-    Fenster m_momentan;  ///< 0,4 s
-    Fenster m_kurzzeit;  ///< 3 s
+    Biquad m_highPass[2];  ///< K-Filter, Stufe 2 (RLB-Hochpass), je Kanal
+    std::size_t m_pieceFrames;      ///< 100 ms
+    std::size_t m_inPiece = 0;      ///< Frames im laufenden Stueck
+    double m_sum = 0.0;            ///< Summe der Quadrate beider Kanaele im laufenden Stueck
+    std::vector<double> m_pieces;   ///< mittleres Quadrat je fertigem Stueck (Kanaele summiert)
+    float m_peak = 0.0f;
+    Window m_momentary;  ///< 0,4 s
+    Window m_shortTerm;  ///< 3 s
 };
 
 /// Bequem fuer einen ganzen Puffer.
-[[nodiscard]] Lautheit messeLautheit(const std::vector<float>& stereo, int sampleRate);
+[[nodiscard]] Loudness measureLoudness(const std::vector<float>& stereo, int sampleRate);
 
 }  // namespace lumi::audio

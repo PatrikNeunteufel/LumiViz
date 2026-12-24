@@ -100,7 +100,7 @@ TEST_SUITE("WavDatei")
         SUBCASE("32-bit float: Format 3 mit fact, jeder Wert genau")
         {
             const QString pfad = QDir(tmp.path()).filePath(QStringLiteral("f32.wav"));
-            const WavErgebnis e = schreibeWav(pfad, werte, kRate, WavTiefe::Gleitkomma32);
+            const WavErgebnis e = schreibeWav(pfad, werte, kRate, WavDepth::Float32);
             REQUIRE(e.geschrieben);
             CHECK(e.gekappt == 0);
             CHECK(e.spitze == 1.0f);
@@ -120,16 +120,16 @@ TEST_SUITE("WavDatei")
             CHECK(zahl<quint32>(roh, 46) == frames);
             CHECK(roh.mid(50, 4) == "data");
             CHECK(zahl<quint32>(roh, 54) == frames * 8);
-            const std::optional<WavInhalt> gelesen = liesWav(pfad);
+            const std::optional<WavContent> gelesen = liesWav(pfad);
             REQUIRE(gelesen.has_value());
             CHECK(gelesen->rate == kRate);
-            CHECK(gelesen->tiefe == WavTiefe::Gleitkomma32);
+            CHECK(gelesen->depth == WavDepth::Float32);
             CHECK(gelesen->stereo == werte);
         }
         SUBCASE("24 Bit: PCM, drei Bytes, auf ein halbes LSB")
         {
             const QString pfad = QDir(tmp.path()).filePath(QStringLiteral("p24.wav"));
-            REQUIRE(schreibeWav(pfad, werte, kRate, WavTiefe::Pcm24).geschrieben);
+            REQUIRE(schreibeWav(pfad, werte, kRate, WavDepth::Pcm24).geschrieben);
             const QByteArray roh = inhalt(pfad);
             REQUIRE(roh.size() == 44 + frames * 6);
             CHECK(zahl<quint16>(roh, 20) == 1);
@@ -137,9 +137,9 @@ TEST_SUITE("WavDatei")
             CHECK(zahl<quint16>(roh, 34) == 24);
             // 1 und -1 als groesster und kleinster Wert, 0,5 gerundet
             CHECK((static_cast<qint32>(zahl<quint32>(roh, 44 + 3) << 8) >> 8) == 8388607);
-            const std::optional<WavInhalt> gelesen = liesWav(pfad);
+            const std::optional<WavContent> gelesen = liesWav(pfad);
             REQUIRE(gelesen.has_value());
-            CHECK(gelesen->tiefe == WavTiefe::Pcm24);
+            CHECK(gelesen->depth == WavDepth::Pcm24);
             REQUIRE(gelesen->stereo.size() == werte.size());
             CHECK(gelesen->stereo[1] == 1.0f);
             CHECK(gelesen->stereo[2] == -1.0f);
@@ -148,7 +148,7 @@ TEST_SUITE("WavDatei")
         SUBCASE("16 Bit ohne Dither: PCM, gerundet, auf ein halbes LSB — wie der Schreiber der Aufnahme seit 11b")
         {
             const QString pfad = QDir(tmp.path()).filePath(QStringLiteral("p16.wav"));
-            REQUIRE(schreibeWav(pfad, werte, kRate, WavTiefe::Pcm16).geschrieben);
+            REQUIRE(schreibeWav(pfad, werte, kRate, WavDepth::Pcm16).geschrieben);
             const QByteArray roh = inhalt(pfad);
             REQUIRE(roh.size() == 44 + frames * 4);
             CHECK(zahl<quint16>(roh, 34) == 16);
@@ -161,9 +161,9 @@ TEST_SUITE("WavDatei")
                     break;
                 }
             }
-            const std::optional<WavInhalt> gelesen = liesWav(pfad);
+            const std::optional<WavContent> gelesen = liesWav(pfad);
             REQUIRE(gelesen.has_value());
-            CHECK(gelesen->tiefe == WavTiefe::Pcm16);
+            CHECK(gelesen->depth == WavDepth::Pcm16);
             CHECK(groessteAbweichung(gelesen->stereo, werte) <= 0.5 / 32767.0 + 1e-9);
         }
     }
@@ -174,13 +174,13 @@ TEST_SUITE("WavDatei")
         REQUIRE(tmp.isValid());
         const std::vector<float> werte = {0.25f, 1.5f, -2.0f, 0.9f, 1.0f, -1.0001f};
         const QString f32 = QDir(tmp.path()).filePath(QStringLiteral("f32.wav"));
-        const WavErgebnis frei = schreibeWav(f32, werte, kRate, WavTiefe::Gleitkomma32);
+        const WavErgebnis frei = schreibeWav(f32, werte, kRate, WavDepth::Float32);
         REQUIRE(frei.geschrieben);
         CHECK(frei.gekappt == 0);
         CHECK(frei.spitze == 2.0f);
         CHECK(liesWav(f32)->stereo == werte);
 
-        for (const WavTiefe tiefe : {WavTiefe::Pcm24, WavTiefe::Pcm16})
+        for (const WavDepth tiefe : {WavDepth::Pcm24, WavDepth::Pcm16})
         {
             const QString pfad = QDir(tmp.path()).filePath(QStringLiteral("pcm.wav"));
             const WavErgebnis e = schreibeWav(pfad, werte, kRate, tiefe);
@@ -208,9 +208,9 @@ TEST_SUITE("WavDatei")
         const QString ohne = QDir(tmp.path()).filePath(QStringLiteral("ohne.wav"));
         const QString mit1 = QDir(tmp.path()).filePath(QStringLiteral("mit1.wav"));
         const QString mit2 = QDir(tmp.path()).filePath(QStringLiteral("mit2.wav"));
-        REQUIRE(schreibeWav(ohne, leise, kRate, WavTiefe::Pcm16).geschrieben);
-        REQUIRE(schreibeWav(mit1, leise, kRate, WavTiefe::Pcm16, true).geschrieben);
-        REQUIRE(schreibeWav(mit2, leise, kRate, WavTiefe::Pcm16, true).geschrieben);
+        REQUIRE(schreibeWav(ohne, leise, kRate, WavDepth::Pcm16).geschrieben);
+        REQUIRE(schreibeWav(mit1, leise, kRate, WavDepth::Pcm16, true).geschrieben);
+        REQUIRE(schreibeWav(mit2, leise, kRate, WavDepth::Pcm16, true).geschrieben);
         CHECK(inhalt(mit1) == inhalt(mit2));  // derselbe Startwert: dieselbe Datei
 
         const std::vector<float> nichts = liesWav(ohne)->stereo;
@@ -231,8 +231,8 @@ TEST_SUITE("WavDatei")
         // 24 Bit und 32-bit float kennen keinen Dither — der Schalter aendert dort nichts
         const QString a = QDir(tmp.path()).filePath(QStringLiteral("a.wav"));
         const QString b = QDir(tmp.path()).filePath(QStringLiteral("b.wav"));
-        REQUIRE(schreibeWav(a, leise, kRate, WavTiefe::Pcm24).geschrieben);
-        REQUIRE(schreibeWav(b, leise, kRate, WavTiefe::Pcm24, true).geschrieben);
+        REQUIRE(schreibeWav(a, leise, kRate, WavDepth::Pcm24).geschrieben);
+        REQUIRE(schreibeWav(b, leise, kRate, WavDepth::Pcm24, true).geschrieben);
         CHECK(inhalt(a) == inhalt(b));
     }
 
@@ -241,12 +241,12 @@ TEST_SUITE("WavDatei")
         QTemporaryDir tmp;
         REQUIRE(tmp.isValid());
         const QString pfad = QDir(tmp.path()).filePath(QStringLiteral("x.wav"));
-        CHECK_FALSE(schreibeWav(pfad, std::vector<float>{}, kRate, WavTiefe::Pcm16).geschrieben);
-        CHECK_FALSE(schreibeWav(pfad, std::vector<float>{0.1f}, kRate, WavTiefe::Pcm16).geschrieben);  // kein ganzer Frame
-        CHECK_FALSE(schreibeWav(pfad, std::vector<float>{0.1f, 0.1f}, 0, WavTiefe::Pcm16).geschrieben);
+        CHECK_FALSE(schreibeWav(pfad, std::vector<float>{}, kRate, WavDepth::Pcm16).geschrieben);
+        CHECK_FALSE(schreibeWav(pfad, std::vector<float>{0.1f}, kRate, WavDepth::Pcm16).geschrieben);  // kein ganzer Frame
+        CHECK_FALSE(schreibeWav(pfad, std::vector<float>{0.1f, 0.1f}, 0, WavDepth::Pcm16).geschrieben);
         CHECK_FALSE(QFileInfo::exists(pfad));
         CHECK_FALSE(schreibeWav(QDir(tmp.path()).filePath(QStringLiteral("gibt/es/nicht/x.wav")),
-                                std::vector<float>{0.1f, 0.1f}, kRate, WavTiefe::Gleitkomma32)
+                                std::vector<float>{0.1f, 0.1f}, kRate, WavDepth::Float32)
                         .geschrieben);
         CHECK_FALSE(liesWav(QDir(tmp.path()).filePath(QStringLiteral("fehlt.wav"))).has_value());
 
@@ -274,7 +274,7 @@ TEST_SUITE("WavDatei")
         REQUIRE(datei.open(QIODevice::WriteOnly));
         REQUIRE(datei.write(mono) == mono.size());
         datei.close();
-        const std::optional<WavInhalt> gelesen = liesWav(pfad);
+        const std::optional<WavContent> gelesen = liesWav(pfad);
         REQUIRE(gelesen.has_value());
         CHECK(gelesen->rate == 22050);
         REQUIRE(gelesen->stereo.size() == 4);
@@ -288,19 +288,19 @@ TEST_SUITE("WavDatei")
         QTemporaryDir tmp;
         REQUIRE(tmp.isValid());
         const std::vector<float> werte = probe();
-        for (const WavTiefe tiefe : {WavTiefe::Gleitkomma32, WavTiefe::Pcm24, WavTiefe::Pcm16})
+        for (const WavDepth tiefe : {WavDepth::Float32, WavDepth::Pcm24, WavDepth::Pcm16})
         {
             const QString pfad = QDir(tmp.path()).filePath(QStringLiteral("probe.wav"));
             REQUIRE(schreibeWav(pfad, werte, kRate, tiefe).geschrieben);
-            const std::optional<WavInhalt> mitQt = liesWav(pfad);
-            const std::optional<WavInhalt> ohneQt = liesWavDatei(std::filesystem::path(pfad.toStdU16String()));
+            const std::optional<WavContent> mitQt = liesWav(pfad);
+            const std::optional<WavContent> ohneQt = readWavFile(std::filesystem::path(pfad.toStdU16String()));
             REQUIRE(mitQt.has_value());
             REQUIRE(ohneQt.has_value());
             CHECK(ohneQt->rate == mitQt->rate);
-            CHECK(ohneQt->tiefe == mitQt->tiefe);
+            CHECK(ohneQt->depth == mitQt->depth);
             CHECK(ohneQt->stereo == mitQt->stereo);
         }
-        CHECK_FALSE(liesWavDatei(std::filesystem::path(QDir(tmp.path()).filePath(QStringLiteral("fehlt.wav")).toStdU16String())).has_value());
+        CHECK_FALSE(readWavFile(std::filesystem::path(QDir(tmp.path()).filePath(QStringLiteral("fehlt.wav")).toStdU16String())).has_value());
 
         // von Hand: WAVE_FORMAT_EXTENSIBLE mit PCM 24 Bit, davor ein Abschnitt ungerader Laenge
         std::vector<std::byte> roh;
@@ -336,10 +336,10 @@ TEST_SUITE("WavDatei")
         zahl(0x800001, 3);  // rechts −1
         zahl(0x400000, 3);  // links +0,5
         zahl(0xC00000, 3);  // rechts −0,5 (genau −2^22)
-        const std::optional<WavInhalt> erweitert = liesWavBytes(roh);
+        const std::optional<WavContent> erweitert = readWavBytes(roh);
         REQUIRE(erweitert.has_value());
         CHECK(erweitert->rate == 48000);
-        CHECK(erweitert->tiefe == WavTiefe::Pcm24);
+        CHECK(erweitert->depth == WavDepth::Pcm24);
         REQUIRE(erweitert->stereo.size() == 4);
         CHECK(erweitert->stereo[0] == 1.0f);
         CHECK(erweitert->stereo[1] == -1.0f);
@@ -347,12 +347,12 @@ TEST_SUITE("WavDatei")
         CHECK(erweitert->stereo[3] == doctest::Approx(-4194304.0 / 8388607.0));
 
         // abgeschnitten oder fremd: nichts
-        CHECK_FALSE(liesWavBytes(std::span(roh).first(11)).has_value());
-        CHECK_FALSE(liesWavBytes(std::span(roh).first(60)).has_value());  // ohne data
+        CHECK_FALSE(readWavBytes(std::span(roh).first(11)).has_value());
+        CHECK_FALSE(readWavBytes(std::span(roh).first(60)).has_value());  // ohne data
         std::vector<std::byte> fremd = roh;
         fremd[20] = std::byte{2};  // Format 2 (ADPCM)
         fremd[44] = std::byte{2};  // auch die Unterart
-        CHECK_FALSE(liesWavBytes(fremd).has_value());
+        CHECK_FALSE(readWavBytes(fremd).has_value());
     }
 
     TEST_CASE("WavDatei 30b: die BassEngine liest alle drei Arten (nur mit Ausgabegeraet)")
@@ -372,14 +372,14 @@ TEST_SUITE("WavDatei")
         const std::vector<float> werte = probe();
         const struct
         {
-            WavTiefe tiefe;
+            WavDepth tiefe;
             const char* name;
             double grenze;
         } arten[] = {// BASS liest PCM mit 1/32768 (1/8388608), geschrieben wird mit 32767 (8388607) wie seit
                      // 11b: dazu ein halbes LSB Rundung — zusammen hoechstens anderthalb LSB
-                     {WavTiefe::Gleitkomma32, "f32.wav", 1e-7},
-                     {WavTiefe::Pcm24, "p24.wav", 1.5 / 8388607.0},
-                     {WavTiefe::Pcm16, "p16.wav", 1.5 / 32767.0}};
+                     {WavDepth::Float32, "f32.wav", 1e-7},
+                     {WavDepth::Pcm24, "p24.wav", 1.5 / 8388607.0},
+                     {WavDepth::Pcm16, "p16.wav", 1.5 / 32767.0}};
         for (const auto& art : arten)
         {
             const std::string name = art.name;

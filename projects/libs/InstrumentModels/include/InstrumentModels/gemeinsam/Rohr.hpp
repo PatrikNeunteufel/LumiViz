@@ -41,7 +41,7 @@
 #include <string>
 #include <vector>
 
-namespace lumi::kern
+namespace lumi::core_models
 {
 
 /// Die Luft (20 °C, Meereshoehe) — Lehrbuchwerte, Belegkraft „Rechnung“: ρ = 1,2041 kg/m³, c = 343,2 m/s,
@@ -107,19 +107,19 @@ struct Bohrung
 /// Die Kettenmatrix [p_ein; U_ein] = [[a, b], [c, d]]·[p_aus; U_aus] der Abschnitte (ohne Abschluss) bei f.
 struct Kettenmatrix
 {
-    Komplex a{1.0, 0.0}, b{0.0, 0.0}, c{0.0, 0.0}, d{1.0, 0.0};
+    Complex a{1.0, 0.0}, b{0.0, 0.0}, c{0.0, 0.0}, d{1.0, 0.0};
 };
 [[nodiscard]] Kettenmatrix kettenmatrix(const Bohrung& b, double hz, const Luft& luft = {});
 
 /// Die Abschlussimpedanz am Ende (offen: Levine–Schwinger genaehert; unbeflanscht: Silva u. a. 2009; geschlossen:
 /// unendlich → 1e300; ideal: 0).
-[[nodiscard]] Komplex abschlussImpedanz(const Bohrung& b, double hz, const Luft& luft = {});
+[[nodiscard]] Complex abschlussImpedanz(const Bohrung& b, double hz, const Luft& luft = {});
 
 /// Die Wellenzahl Γ eines Zylinders mit Radius r bei f (mit Wandverlusten, wenn `verluste`).
-[[nodiscard]] Komplex wellenzahl(double radiusM, double hz, const Luft& luft = {}, bool verluste = true);
+[[nodiscard]] Complex wellenzahl(double radiusM, double hz, const Luft& luft = {}, bool verluste = true);
 
 /// Die Eingangsimpedanz Z = p/U [Pa·s/m³] bei f.
-[[nodiscard]] Komplex eingangsImpedanz(const Bohrung& b, double hz, const Luft& luft = {});
+[[nodiscard]] Complex eingangsImpedanz(const Bohrung& b, double hz, const Luft& luft = {});
 
 /// Die Wellenimpedanz ρc/S am Eingang.
 [[nodiscard]] double wellenImpedanz(const Bohrung& b, const Luft& luft = {});
@@ -162,21 +162,21 @@ public:
     [[nodiscard]] std::size_t anzahl() const { return m_pol.size(); }
     /// Ein Ausgang aus den Moden mit komplexen Gewichten je Mode: Σ 2·Re(g_n·z_n) (etwa der abgestrahlte Druck, wenn
     /// g_n das Verhaeltnis p_Abstrahlung/p_Eingang an der Mode ist).
-    [[nodiscard]] double ausgang(const std::vector<Komplex>& gewichte) const;
+    [[nodiscard]] double ausgang(const std::vector<Complex>& gewichte) const;
     /// Die Moden ueberblenden (Griffwechsel, Maestre 2018): die Zustaende bleiben, Pol und Gewicht gehen in
     /// `schritte` Takten linear auf die neuen ueber. Gleiche Zahl der Moden noetig, sonst sofort.
     void blendeAuf(const std::vector<ImpedanzMode>& moden, int schritte);
 
 private:
-    void setze(const std::vector<ImpedanzMode>& moden, std::vector<Komplex>& pol, std::vector<Komplex>& gewicht) const;
+    void setze(const std::vector<ImpedanzMode>& moden, std::vector<Complex>& pol, std::vector<Complex>& gewicht) const;
     double m_rate = 48000.0;
-    std::vector<Komplex> m_zustand;
-    std::vector<Komplex> m_pol;
-    std::vector<Komplex> m_gewicht;  // C·r: so viel bringt u·Δt
-    std::vector<Komplex> m_polZiel;
-    std::vector<Komplex> m_gewichtZiel;
-    std::vector<Komplex> m_polStart;
-    std::vector<Komplex> m_gewichtStart;
+    std::vector<Complex> m_zustand;
+    std::vector<Complex> m_pol;
+    std::vector<Complex> m_gewicht;  // C·r: so viel bringt u·Δt
+    std::vector<Complex> m_polZiel;
+    std::vector<Complex> m_gewichtZiel;
+    std::vector<Complex> m_polStart;
+    std::vector<Complex> m_gewichtStart;
     int m_blende = 0;
     int m_blendeSchritte = 0;
     double m_durchgriff = 0.0;

@@ -70,7 +70,7 @@ Reihe tonhoeheKurz(const std::vector<double>& x, int rate, double fmin, double f
     const auto lagMin = std::max<std::size_t>(1, static_cast<std::size_t>(rate / fmax));
     const std::size_t lagMax = static_cast<std::size_t>(rate / fmin) + 2;
     const std::size_t schritt = std::max<std::size_t>(1, static_cast<std::size_t>(rate) / 500);
-    const std::size_t n = kern::zweierpotenzAb(2 * w);
+    const std::size_t n = core_models::powerOfTwoFrom(2 * w);
     Reihe r;
     std::vector<double> s(n), c(lagMax + 2);
     std::vector<std::complex<double>> f(n / 2 + 1);
@@ -92,9 +92,9 @@ Reihe tonhoeheKurz(const std::vector<double>& x, int rate, double fmin, double f
         r.wert.push_back(0.0);
         if (energie <= 1e-20) continue;
         std::fill(s.begin() + static_cast<std::ptrdiff_t>(w), s.end(), 0.0);
-        kern::fft().vorwaerts(s, f);
+        core_models::fft().forward(s, f);
         for (std::complex<double>& z : f) z = std::norm(z);
-        kern::fft().rueckwaerts(f, s);
+        core_models::fft().backward(f, s);
         // auf die Ueberlappung normiert
         const double r0 = s[0];
         for (std::size_t k = 0; k < c.size(); ++k) c[k] = s[k] / std::max(r0 * static_cast<double>(w - k) / static_cast<double>(w), 1e-30);

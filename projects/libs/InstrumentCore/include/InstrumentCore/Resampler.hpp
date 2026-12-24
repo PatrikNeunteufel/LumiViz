@@ -16,14 +16,14 @@
 #include <span>
 #include <vector>
 
-namespace lumi::kern
+namespace lumi::core_models
 {
 
 /// So viele Frames hat der Ton danach: ⌈frames · nachRate / vonRate⌉.
-[[nodiscard]] std::size_t umgesetzteFrames(std::size_t frames, int vonRate, int nachRate);
+[[nodiscard]] std::size_t resampledFrames(std::size_t frames, int fromRate, int toRate);
 
 /// Setzt `ton` (verschraenkt, `kanaele` je Frame) um. Gleiche Raten: unveraendert. Wirft `std::invalid_argument`, wenn eine Rate
 /// oder die Zahl der Kanaele nicht positiv ist oder die Werte nicht aufgehen.
-[[nodiscard]] std::vector<float> setzeUm(std::span<const float> ton, int kanaele, int vonRate, int nachRate);
+[[nodiscard]] std::vector<float> resample(std::span<const float> tone, int channels, int fromRate, int toRate);
 
 }  // namespace lumi::kern

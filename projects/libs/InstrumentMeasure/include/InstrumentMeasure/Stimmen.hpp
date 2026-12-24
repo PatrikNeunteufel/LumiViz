@@ -35,7 +35,7 @@ namespace lumi::messung
 {
 
 /// Die gestimmten Werte, die ein Stimmer rechnet: je Name der neue Wert — eine Kurve oder (seit 0.6.0, ZK1 a) eine Liste.
-using GestimmteWerte = std::vector<std::pair<std::string, kern::Wert>>;
+using GestimmteWerte = std::vector<std::pair<std::string, core_models::Value>>;
 
 /// Wie ein Kern seine gestimmten Werte rechnet: aus den Werten (nach der Tafel gerichtet) die gestimmten Werte mit den
 /// Namen `namen`, in der Reihenfolge der Tafel (KS2 a) — ein gestimmter Wert davor, der nicht in `namen` steht, gilt, wie
@@ -43,7 +43,7 @@ using GestimmteWerte = std::vector<std::pair<std::string, kern::Wert>>;
 struct Stimmer
 {
     std::string kern;
-    std::function<GestimmteWerte(const kern::Fabrik& fabrik, const kern::Werte& werte, const std::vector<std::string>& namen)> stimme;
+    std::function<GestimmteWerte(const core_models::Factory& fabrik, const core_models::Values& werte, const std::vector<std::string>& namen)> stimme;
 };
 
 /// Die eingebauten Stimmer (IK2-11 a: Klasse 4 `bar` seit 34g, `StabStimmen.hpp`; Klasse 10 in 34j, Klasse 2 in 34k).
@@ -68,17 +68,17 @@ struct StimmBericht
 /// danach — mit `bezug` — den Bezug neu. Fehlt einem Kern mit gestimmten Werten sein Stimmer, steht das in `fehler`.
 /// Steht waehrenddessen `*abbruch` (nullptr = keines), hoert die Rechnung am naechsten Schritt auf: `abgebrochen`, `werte`
 /// wie vorher. Das Signal muss bis zur Rueckkehr leben; ohne es rechnet alles Bit fuer Bit gleich.
-[[nodiscard]] StimmBericht stimmeUndNormiere(const kern::Fabrik& fabrik, const std::vector<Stimmer>& liste, std::string_view kern,
-                                             kern::Werte& werte, bool alle, bool bezug,
+[[nodiscard]] StimmBericht stimmeUndNormiere(const core_models::Factory& fabrik, const std::vector<Stimmer>& liste, std::string_view kern,
+                                             core_models::Values& werte, bool alle, bool bezug,
                                              const std::atomic<bool>* abbruch = nullptr);
 
 /// Was an `werte` veraltet ist, ohne zu rechnen: die gestimmten Werte mit fremdem Abdruck (IK2-11 a). Den Bezug prueft
 /// `bezugVeraltet` (er muss einen Ton rechnen).
-[[nodiscard]] std::vector<std::string> veralteteWerte(const kern::Fabrik& fabrik, std::string_view kern, const kern::Werte& werte);
+[[nodiscard]] std::vector<std::string> veralteteWerte(const core_models::Factory& fabrik, std::string_view kern, const core_models::Values& werte);
 
 /// Der Bezug in `werte` gegen den neu gerechneten: wahr, wenn er abweicht (relativ mehr als `toleranz`). Ein Kern ohne
 /// Bezug ist nie veraltet; `neu` (wenn gegeben) bekommt den gerechneten.
-[[nodiscard]] bool bezugVeraltet(const kern::Fabrik& fabrik, std::string_view kern, const kern::Werte& werte, double toleranz = 1e-12,
+[[nodiscard]] bool bezugVeraltet(const core_models::Factory& fabrik, std::string_view kern, const core_models::Values& werte, double toleranz = 1e-12,
                                  double* neu = nullptr);
 
 }  // namespace lumi::messung

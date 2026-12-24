@@ -38,9 +38,9 @@
 #include <vector>
 
 using namespace lumi::messung;
-using lumi::kern::fft;
-using lumi::kern::kLn1000;
-using lumi::kern::sigmaAusT60;
+using lumi::core_models::fft;
+using lumi::core_models::kLn1000;
+using lumi::core_models::sigmaFromT60;
 
 namespace
 {
@@ -125,7 +125,7 @@ TEST_CASE("InstrumentMeasure 34e B6 Modalfit: drei Moden ohne Reihe mit Rauschen
     for (std::size_t i = 0; i < x.size(); ++i)
     {
         const double t = static_cast<double>(i) / rate;
-        for (int k = 0; k < 3; ++k) x[i] += a[k] * std::exp(-sigmaAusT60(t60[k]) * t) * std::cos(2.0 * kPi * f[k] * t + 0.3 * k);
+        for (int k = 0; k < 3; ++k) x[i] += a[k] * std::exp(-sigmaFromT60(t60[k]) * t) * std::cos(2.0 * kPi * f[k] * t + 0.3 * k);
         x[i] += 1e-3 * z.gauss();
     }
     // das Signal auf 8 kHz unterabgetastet (die Moden liegen darunter) — ESPRIT sieht so mehr Perioden je Zeile
@@ -145,7 +145,7 @@ TEST_CASE("InstrumentMeasure 34e B6 Modalfit: drei Moden ohne Reihe mit Rauschen
 TEST_CASE("InstrumentMeasure 34g B6 Modalfit am Modell: die Moden eines gerechneten Xylophontons wiederfinden (1 : 3 : 9)")
 {
     // aus IC `rechnung/messung/test_messung.cpp:119-149` (`bb7e6d6`, J41) — in 34e zurueckgestellt (er braucht den Stab)
-    namespace stab = lumi::kern::stab;
+    namespace stab = lumi::core_models::stab;
     const stab::StabSpiel s = stab::baueVorgabeXylophon();
     stab::StabAnschlag an;
     an.note = 72;

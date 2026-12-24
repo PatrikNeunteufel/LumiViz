@@ -44,7 +44,7 @@
 #include <string>
 #include <vector>
 
-namespace lumi::kern::zunge
+namespace lumi::core_models::zunge
 {
 
 /// Ein Chor: Fusslage (Halbtoene gegen die Note) und Verstimmung als Schwebung gegen den Grundchor.
@@ -63,16 +63,16 @@ struct ZungenSpiel
     int noteMin = 53;
     int noteMax = 93;
     // --- die Zunge je Taste ---
-    Kurve laengeM;          ///< wirksame Laenge
-    Kurve breiteM;
-    Kurve flaechenmasse;    ///< Masse je wirksamer Flaeche ½·L·W in kg/m² (∝ Dicke); die Masse ist sie mal ½·L·W
-    Kurve zeta;             ///< Daempfungsgrad
-    Kurve ruheM;            ///< Aufbiegung (Ruheoeffnung ueber dem Schlitz)
-    Kurve seitenspaltM;     ///< a
+    Curve laengeM;          ///< wirksame Laenge
+    Curve breiteM;
+    Curve flaechenmasse;    ///< Masse je wirksamer Flaeche ½·L·W in kg/m² (∝ Dicke); die Masse ist sie mal ½·L·W
+    Curve zeta;             ///< Daempfungsgrad
+    Curve ruheM;            ///< Aufbiegung (Ruheoeffnung ueber dem Schlitz)
+    Curve seitenspaltM;     ///< a
     // --- Kanzelle, Kanal, Ventil je Taste ---
-    Kurve kanzelleM3;
-    Kurve kanalLaengeM, kanalFlaecheM2;  ///< L₂, S₂: die Traegheit der Stroemung treibt die Schwingung
-    Kurve ventilFlaecheM2;               ///< die Klappe offen
+    Curve kanzelleM3;
+    Curve kanalLaengeM, kanalFlaecheM2;  ///< L₂, S₂: die Traegheit der Stroemung treibt die Schwingung
+    Curve ventilFlaecheM2;               ///< die Klappe offen
     // --- Wind (ZV2 a): ein Druck fuer alle Tasten ---
     double windMinPa = 200.0, windMaxPa = 1600.0;
     std::vector<Chor> choere{{0, 0.0, 1.0}};  // 8′
@@ -80,17 +80,17 @@ struct ZungenSpiel
     std::vector<Chor> bassChoere;
     double gehaeuseTiefpassHz = 0.0;                   ///< Harmonium/Cassotto (offen); 0 = ohne
     bool bendUeberVentil = false;                      ///< ZV7 a: Akkordeon und Melodica; sonst ohne Bend
-    Kurve eigenfrequenzJeNote;                         ///< f₀ der Zunge je Note (Rechnung, Stimmer)
+    Curve eigenfrequenzJeNote;                         ///< f₀ der Zunge je Note (Rechnung, Stimmer)
     /// ZV8 a: der Bend je Taste am mittleren Druck — die Tonhoehe gegen offen (Cent, ≤ 0) bei den Ventiloeffnungen
     /// `kBendStufen`; unter der Grenze der Taste traegt eine Stufe den Wert der Grenze
-    std::vector<Kurve> bendCentJeStufe = std::vector<Kurve>(7);  // kBendStufen
-    Kurve bendGrenzeOeffnung;  ///< die kleinste Oeffnung (gegen offen), bei der die Zunge noch anspricht; 1 = kein Bend
-    Kurve bendGrenzeCent;      ///< die Tonhoehe dort (Cent gegen offen, ≤ 0)
+    std::vector<Curve> bendCentJeStufe = std::vector<Curve>(7);  // kBendStufen
+    Curve bendGrenzeOeffnung;  ///< die kleinste Oeffnung (gegen offen), bei der die Zunge noch anspricht; 1 = kein Bend
+    Curve bendGrenzeCent;      ///< die Tonhoehe dort (Cent gegen offen, ≤ 0)
     /// ZV10 a: die Staerke (Expression 0 … 1), bei der die Taste um 2, 4 … 20 dB leiser klingt als bei voller Staerke
     /// (`kStaerkeStufen`); leiser als bei Staerke 0 kann sie nicht, dort 0
-    std::vector<Kurve> staerkeJeStufe = std::vector<Kurve>(10);  // kStaerkeStufen
-    Kurve dynamikDb;  ///< BD3 a (S272): wie viel leiser die Taste bei Staerke 0 klingt als bei 1, dB (`gemeinsam/Dynamik`)
-    Kurve nachklangS;  ///< ZV11 a, ZV13 a: der laengste Ausklang nach dem Wind bis −60 dB unter der lautesten Stelle der Note
+    std::vector<Curve> staerkeJeStufe = std::vector<Curve>(10);  // kStaerkeStufen
+    Curve dynamikDb;  ///< BD3 a (S272): wie viel leiser die Taste bei Staerke 0 klingt als bei 1, dB (`gemeinsam/Dynamik`)
+    Curve nachklangS;  ///< ZV11 a, ZV13 a: der laengste Ausklang nach dem Wind bis −60 dB unter der lautesten Stelle der Note
     double ausgangBezug = 1.0;
 };
 
@@ -156,8 +156,8 @@ struct ZungenAnschlag
     /// 34j-7 (ZV3 a): die Verlaeufe ueber die Zeit, in Frames ab dem Beginn des Tons (linear zwischen den Punkten wie
     /// `spurWert`); ohne Punkte gilt der feste Wert oben. `balg`: die Richtung des Balgs 0/1 — an jedem Wechsel (der
     /// Wert geht ueber 0,5) bricht der Druck ein wie bei `balgwechselS`.
-    Spur expressionVerlauf, pitchVerlauf, vibratoVerlauf, balgVerlauf;
-    Spur pegelVerlauf;  ///< XB1 a (S296): der Rest unter der Dynamik ueber die Zeit; leer = `pegel`
+    Lane expressionVerlauf, pitchVerlauf, vibratoVerlauf, balgVerlauf;
+    Lane pegelVerlauf;  ///< XB1 a (S296): der Rest unter der Dynamik ueber die Zeit; leer = `pegel`
 };
 
 /// Die innere Groesse `reedTip`: die Spitze der Auslenkung in der zweiten Haelfte des Haltens; mit `auslenkung` die

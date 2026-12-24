@@ -9,7 +9,7 @@
 #include <cmath>
 #include <numbers>
 
-namespace lumi::kern
+namespace lumi::core_models
 {
 
 namespace

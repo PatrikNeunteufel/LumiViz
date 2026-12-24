@@ -75,9 +75,9 @@ std::vector<float> rechneStandardprobe(const Instrument& instrument, int rate)
     return aus;
 }
 
-audio::Lautheit messeInstrument(const Instrument& instrument, int rate)
+audio::Loudness messeInstrument(const Instrument& instrument, int rate)
 {
-    return audio::messeLautheit(rechneStandardprobe(instrument, rate), rate);
+    return audio::measureLoudness(rechneStandardprobe(instrument, rate), rate);
 }
 
 bool pegelMessbar(const Instrument& instrument)
@@ -92,8 +92,8 @@ bool pegelMessbar(const Instrument& instrument)
 std::optional<double> abstandZumBezug(const Instrument& instrument, int rate)
 {
     if (!pegelMessbar(instrument)) return std::nullopt;
-    const double wert = messeInstrument(instrument, rate).kurzzeitMaxLufs;
-    if (wert <= audio::kLufsStille) return std::nullopt;
+    const double wert = messeInstrument(instrument, rate).shortTermMaxLufs;
+    if (wert <= audio::kLufsSilence) return std::nullopt;
     return wert - kInstrumentBezugLufs;
 }
 
@@ -170,14 +170,14 @@ std::optional<double> lautAufBezug(const Instrument& instrument, int rate)
     return std::clamp(instrument.laut * std::pow(10.0, -*abstand / 20.0), 0.0, kInstrumentLautMax);
 }
 
-audio::Lautheit messeSchlag(const Klang& klang, int rate)
+audio::Loudness messeSchlag(const Klang& klang, int rate)
 {
     std::vector<float> ton = klang.daten;
     ton.resize(ton.size() + 2 * static_cast<std::size_t>(std::max(1, rate)), 0.0f);
-    return audio::messeLautheit(ton, rate);
+    return audio::measureLoudness(ton, rate);
 }
 
-audio::Lautheit messeDrumInstrument(const Instrument& instrument, int rate)
+audio::Loudness messeDrumInstrument(const Instrument& instrument, int rate)
 {
     return messeSchlag(rendereTon(instrument, 36, kSpurDauerMs, rate), rate);
 }
@@ -204,9 +204,9 @@ std::vector<float> rechneDrumProbe(const Klang& schlag, int rate)
     return aus;
 }
 
-audio::Lautheit messeDrumProbe(const Klang& schlag, int rate)
+audio::Loudness messeDrumProbe(const Klang& schlag, int rate)
 {
-    return audio::messeLautheit(rechneDrumProbe(schlag, rate), rate);
+    return audio::measureLoudness(rechneDrumProbe(schlag, rate), rate);
 }
 
 }  // namespace lumi::loop

@@ -75,242 +75,242 @@
 #include <utility>
 #include <vector>
 
-namespace lumi::koerper
+namespace lumi::body
 {
 
 // --- Diagonale plus Rang 1 -----------------------------------------------------------
 
 /// Eigenwerte und Eigenvektoren von diag(d) + alpha · z zᵀ (alpha > 0).
-struct RangEins
+struct RankOne
 {
-    std::vector<double> werte;                 ///< aufsteigend
-    std::vector<std::vector<double>> vektoren;  ///< je Eigenwert ein Vektor der Laenge n, Norm 1
+    std::vector<double> values;                 ///< aufsteigend
+    std::vector<std::vector<double>> vectors;  ///< je Eigenwert ein Vektor der Laenge n, Norm 1
 };
 
-[[nodiscard]] inline RangEins eigenRangEins(const std::vector<double>& d, const std::vector<double>& z, double alpha)
+[[nodiscard]] inline RankOne eigenRankOne(const std::vector<double>& d, const std::vector<double>& z, double alpha)
 {
     const std::size_t n = d.size();
-    RangEins aus;
-    if (n == 0 || z.size() != n) return aus;
+    RankOne out;
+    if (n == 0 || z.size() != n) return out;
 
     // ein Platz = ein Basisvektor aus den urspruenglichen Achsen (nach dem Zusammenlegen gleicher d
     // eine Mischung zweier Achsen)
-    struct Platz
+    struct Slot
     {
         double d = 0.0;
         double z = 0.0;
         std::vector<std::pair<std::size_t, double>> basis;
     };
-    std::vector<Platz> plaetze(n);
-    double groesstes = 0.0, zz = 0.0;
+    std::vector<Slot> slotList(n);
+    double largest = 0.0, zz = 0.0;
     for (std::size_t i = 0; i < n; ++i)
     {
-        plaetze[i] = {d[i], z[i], {{i, 1.0}}};
-        groesstes = std::max(groesstes, std::abs(d[i]));
+        slotList[i] = {d[i], z[i], {{i, 1.0}}};
+        largest = std::max(largest, std::abs(d[i]));
         zz += z[i] * z[i];
     }
-    std::stable_sort(plaetze.begin(), plaetze.end(), [](const Platz& a, const Platz& b) { return a.d < b.d; });
-    const double toleranz = 1e-14 * std::max(groesstes, alpha * zz);
+    std::stable_sort(slotList.begin(), slotList.end(), [](const Slot& a, const Slot& b) { return a.d < b.d; });
+    const double tolerance = 1e-14 * std::max(largest, alpha * zz);
 
     // gleiche d zusammenlegen: (z_i e_i + z_j e_j)/r koppelt mit r, (z_j e_i − z_i e_j)/r gar nicht
-    std::vector<Platz> fertig;  // ohne Kopplung: Eigenwert d, Eigenvektor die Basis
-    std::vector<Platz> aktiv;
-    for (Platz& p : plaetze)
+    std::vector<Slot> done;  // ohne Kopplung: Eigenwert d, Eigenvektor die Basis
+    std::vector<Slot> active;
+    for (Slot& p : slotList)
     {
-        if (alpha * p.z * p.z <= toleranz)
+        if (alpha * p.z * p.z <= tolerance)
         {
-            fertig.push_back(std::move(p));
+            done.push_back(std::move(p));
             continue;
         }
-        if (!aktiv.empty() && p.d - aktiv.back().d <= toleranz)
+        if (!active.empty() && p.d - active.back().d <= tolerance)
         {
-            Platz& a = aktiv.back();
+            Slot& a = active.back();
             const double r = std::hypot(a.z, p.z);
-            Platz frei;
-            frei.d = p.d;
-            for (const auto& [i, c] : a.basis) frei.basis.push_back({i, c * p.z / r});
-            for (const auto& [i, c] : p.basis) frei.basis.push_back({i, -c * a.z / r});
-            std::vector<std::pair<std::size_t, double>> neu;
-            for (const auto& [i, c] : a.basis) neu.push_back({i, c * a.z / r});
-            for (const auto& [i, c] : p.basis) neu.push_back({i, c * p.z / r});
-            a.basis = std::move(neu);
+            Slot free;
+            free.d = p.d;
+            for (const auto& [i, c] : a.basis) free.basis.push_back({i, c * p.z / r});
+            for (const auto& [i, c] : p.basis) free.basis.push_back({i, -c * a.z / r});
+            std::vector<std::pair<std::size_t, double>> fresh;
+            for (const auto& [i, c] : a.basis) fresh.push_back({i, c * a.z / r});
+            for (const auto& [i, c] : p.basis) fresh.push_back({i, c * p.z / r});
+            a.basis = std::move(fresh);
             a.z = r;
-            fertig.push_back(std::move(frei));
+            done.push_back(std::move(free));
             continue;
         }
-        aktiv.push_back(std::move(p));
+        active.push_back(std::move(p));
     }
 
-    struct Paar
+    struct Pair
     {
-        double wert = 0.0;
-        std::vector<double> vektor;
+        double value = 0.0;
+        std::vector<double> vector;
     };
-    std::vector<Paar> paare;
-    for (const Platz& p : fertig)
+    std::vector<Pair> pairs;
+    for (const Slot& p : done)
     {
-        Paar e{p.d, std::vector<double>(n, 0.0)};
-        for (const auto& [i, c] : p.basis) e.vektor[i] += c;
-        paare.push_back(std::move(e));
+        Pair e{p.d, std::vector<double>(n, 0.0)};
+        for (const auto& [i, c] : p.basis) e.vector[i] += c;
+        pairs.push_back(std::move(e));
     }
 
-    const std::size_t m = aktiv.size();
-    double zzAktiv = 0.0;
-    for (const Platz& p : aktiv) zzAktiv += p.z * p.z;
+    const std::size_t m = active.size();
+    double zzActive = 0.0;
+    for (const Slot& p : active) zzActive += p.z * p.z;
     for (std::size_t k = 0; k < m; ++k)
     {
         // die Nullstelle zwischen d_k und d_{k+1} (die letzte: bis d_m + alpha·Σz²)
-        const double luecke = k + 1 < m ? aktiv[k + 1].d - aktiv[k].d : alpha * zzAktiv;
+        const double gap = k + 1 < m ? active[k + 1].d - active[k].d : alpha * zzActive;
         // f(λ) = 1 + alpha Σ z_j² / (d_j − λ), mit λ = d_bezug + versatz; die Differenzen d_j − d_bezug genau
-        const auto f = [&](std::size_t bezug, double versatz) {
-            double summe = 1.0;
-            for (std::size_t j = 0; j < m; ++j) summe += alpha * aktiv[j].z * aktiv[j].z / ((aktiv[j].d - aktiv[bezug].d) - versatz);
-            return summe;
+        const auto f = [&](std::size_t reference, double offset) {
+            double sum = 1.0;
+            for (std::size_t j = 0; j < m; ++j) sum += alpha * active[j].z * active[j].z / ((active[j].d - active[reference].d) - offset);
+            return sum;
         };
         // von dem Pol aus zaehlen, dem die Nullstelle naeher liegt (f waechst in der Luecke von −∞ nach +∞)
-        const bool vonUnten = k + 1 >= m || f(k, luecke / 2.0) > 0.0;
-        const std::size_t bezug = vonUnten ? k : k + 1;
-        double lo = vonUnten ? 0.0 : -luecke / 2.0, hi = vonUnten ? (k + 1 < m ? luecke / 2.0 : luecke) : 0.0;
+        const bool fromBelow = k + 1 >= m || f(k, gap / 2.0) > 0.0;
+        const std::size_t reference = fromBelow ? k : k + 1;
+        double lo = fromBelow ? 0.0 : -gap / 2.0, hi = fromBelow ? (k + 1 < m ? gap / 2.0 : gap) : 0.0;
         for (int i = 0; i < 200; ++i)
         {
-            const double mitte = (lo + hi) / 2.0;
-            if (mitte == lo || mitte == hi) break;
-            if (f(bezug, mitte) > 0.0) hi = mitte;
-            else lo = mitte;
+            const double center = (lo + hi) / 2.0;
+            if (center == lo || center == hi) break;
+            if (f(reference, center) > 0.0) hi = center;
+            else lo = center;
         }
-        const double versatz = (lo + hi) / 2.0;
-        Paar e{aktiv[bezug].d + versatz, std::vector<double>(n, 0.0)};
+        const double offset = (lo + hi) / 2.0;
+        Pair e{active[reference].d + offset, std::vector<double>(n, 0.0)};
         std::vector<double> v(m);
         double norm = 0.0;
         for (std::size_t j = 0; j < m; ++j)
         {
-            v[j] = aktiv[j].z / ((aktiv[j].d - aktiv[bezug].d) - versatz);
+            v[j] = active[j].z / ((active[j].d - active[reference].d) - offset);
             norm += v[j] * v[j];
         }
         norm = std::sqrt(norm);
         for (std::size_t j = 0; j < m; ++j)
-            for (const auto& [i, c] : aktiv[j].basis) e.vektor[i] += c * v[j] / norm;
-        paare.push_back(std::move(e));
+            for (const auto& [i, c] : active[j].basis) e.vector[i] += c * v[j] / norm;
+        pairs.push_back(std::move(e));
     }
-    std::stable_sort(paare.begin(), paare.end(), [](const Paar& a, const Paar& b) { return a.wert < b.wert; });
-    for (Paar& p : paare)
+    std::stable_sort(pairs.begin(), pairs.end(), [](const Pair& a, const Pair& b) { return a.value < b.value; });
+    for (Pair& p : pairs)
     {
-        aus.werte.push_back(p.wert);
-        aus.vektoren.push_back(std::move(p.vektor));
+        out.values.push_back(p.value);
+        out.vectors.push_back(std::move(p.vector));
     }
-    return aus;
+    return out;
 }
 
 // --- der Hohlraum aus dem Bauplan ----------------------------------------------------
 
 /// Die Luft in einem Loch.
-struct LochLuft
+struct HoleAir
 {
-    Punkt2 mitte;           ///< Schwerpunkt des Lochs
-    double flaeche = 0.0;   ///< m²
-    double laenge = 0.0;    ///< m: Plattendicke + Muendungskorrektur · Radius
-    double anteil = 0.0;    ///< ihr Anteil am Volumenfluss aller Loecher (A/L, zusammen 1)
+    Point2 center;           ///< Schwerpunkt des Lochs
+    double area = 0.0;   ///< m²
+    double length = 0.0;    ///< m: Plattendicke + Muendungskorrektur · Radius
+    double share = 0.0;    ///< ihr Anteil am Volumenfluss aller Loecher (A/L, zusammen 1)
     /// Hoehe ueber der Platte in m; 0 = ein Loch der Platte. Eine Oeffnung ausserhalb der Platte (KQ17 a)
     /// traegt hier ihre Lage.
-    double hoehe = 0.0;
+    double height = 0.0;
     /// Ein Loch der Platte liegt in der Schallwand der Platte und strahlt in den Halbraum (ρ/2π); eine
     /// Oeffnung ausserhalb strahlt frei in den ganzen Raum (ρ/4π) — die Schale schattet nicht ab.
-    bool frei = false;
+    bool free = false;
     /// m: Ausdehnung laengs y (Bauplan-Fassung 11, KQ71 a); im Rohr gilt der Druck dann gemittelt ueber diese Laenge.
     /// 0 = der Druck an ihrem Ort.
-    double laengs = 0.0;
+    double longitudinal = 0.0;
     /// Faktor auf den Schall an den Hoerorten (KQ71 a): im Modell `Geometrie` mit Wand √2 — ein Kolben in der Wand
     /// strahlt die doppelte Leistung, die Richtung ist unbekannt, also gleichmaessig; sonst 1.
-    double feld = 1.0;
+    double field = 1.0;
 };
 
 /// Was die Kopplung braucht: α = ρ c² / V und die akustische Masse der Loecher zusammen.
-struct LuftraumGroessen
+struct AirCavityQuantities
 {
     double alpha = 0.0;            ///< Pa/m³
-    double akustischeMasse = 0.0;  ///< kg/m⁴; 0 = kein Loch (der Hohlraum ist zu)
-    std::vector<LochLuft> loecher;
+    double acousticMass = 0.0;  ///< kg/m⁴; 0 = kein Loch (der Hohlraum ist zu)
+    std::vector<HoleAir> holes;
     // der Verlust der Luft (KQ63 a; mit `Geometrie` KQ71 a)
-    double guete = 0.0;      ///< der Luft in den Loechern (`Hohlraum::guete`); 0 = kein Verlust
-    double rohrGuete = 0.0;  ///< der Luft laengs (`Rohr::guete`); 0 = kein Verlust
+    double qFactor = 0.0;      ///< der Luft in den Loechern (`Hohlraum::guete`); 0 = kein Verlust
+    double tubeQFactor = 0.0;  ///< der Luft laengs (`Rohr::guete`); 0 = kein Verlust
     /// KQ71 a: die Oeffnungen aus ihrer Geometrie — Massenmatrix, Strahlungswiderstand als Matrix, innerer Verlust
-    bool geometrie = false;
-    std::vector<double> massen;        ///< kg/m⁴, je Paar von Oeffnungen (zeilenweise); leer = je Loch ρ L / A
-    double strahlung = 1.0;            ///< Faktor auf ρ c k² / 2π (Wand 1, frei 1/2)
-    std::vector<double> innenHz;       ///< der innere Verlust: Stuetzstellen
-    std::vector<double> innenKehrwert; ///< 1/Q je Stuetzstelle (linear ueber f, an den Enden gehalten)
-    double dichte = 0.0;
-    double schall = 0.0;
+    bool geometry = false;
+    std::vector<double> masses;        ///< kg/m⁴, je Paar von Oeffnungen (zeilenweise); leer = je Loch ρ L / A
+    double radiationFactor = 1.0;            ///< Faktor auf ρ c k² / 2π (Wand 1, frei 1/2)
+    std::vector<double> innerHz;       ///< der innere Verlust: Stuetzstellen
+    std::vector<double> innerReciprocal; ///< 1/Q je Stuetzstelle (linear ueber f, an den Enden gehalten)
+    double density = 0.0;
+    double speedOfSound = 0.0;
 
     /// 1/Q des inneren Verlusts bei f; 0 ohne Tafel.
-    [[nodiscard]] double innenBei(double hz) const
+    [[nodiscard]] double innerAt(double hz) const
     {
-        if (innenHz.empty()) return 0.0;
-        if (hz <= innenHz.front()) return innenKehrwert.front();
-        for (std::size_t k = 1; k < innenHz.size(); ++k)
-            if (hz <= innenHz[k])
-                return innenKehrwert[k - 1] + (hz - innenHz[k - 1]) / (innenHz[k] - innenHz[k - 1]) * (innenKehrwert[k] - innenKehrwert[k - 1]);
-        return innenKehrwert.back();
+        if (innerHz.empty()) return 0.0;
+        if (hz <= innerHz.front()) return innerReciprocal.front();
+        for (std::size_t k = 1; k < innerHz.size(); ++k)
+            if (hz <= innerHz[k])
+                return innerReciprocal[k - 1] + (hz - innerHz[k - 1]) / (innerHz[k] - innerHz[k - 1]) * (innerReciprocal[k] - innerReciprocal[k - 1]);
+        return innerReciprocal.back();
     }
 
     /// Die Helmholtz-Frequenz bei starren Waenden in Hz; 0 ohne Loch.
     [[nodiscard]] double helmholtzHz() const
     {
-        return akustischeMasse > 0.0 ? std::sqrt(alpha / akustischeMasse) / (2.0 * std::numbers::pi) : 0.0;
+        return acousticMass > 0.0 ? std::sqrt(alpha / acousticMass) / (2.0 * std::numbers::pi) : 0.0;
     }
 };
 
 /// Der Schwerpunkt eines geschlossenen Umrisses.
-[[nodiscard]] inline Punkt2 schwerpunkt(const std::vector<Punkt2>& umriss)
+[[nodiscard]] inline Point2 centroid(const std::vector<Point2>& outline)
 {
-    double doppelt = 0.0, sx = 0.0, sy = 0.0;
-    const std::size_t n = umriss.size();
+    double doubled = 0.0, sx = 0.0, sy = 0.0;
+    const std::size_t n = outline.size();
     for (std::size_t k = 0; k < n; ++k)
     {
-        const Punkt2& a = umriss[k];
-        const Punkt2& b = umriss[(k + 1) % n];
-        const double kreuz = a.x * b.y - b.x * a.y;
-        doppelt += kreuz;
-        sx += (a.x + b.x) * kreuz;
-        sy += (a.y + b.y) * kreuz;
+        const Point2& a = outline[k];
+        const Point2& b = outline[(k + 1) % n];
+        const double cross = a.x * b.y - b.x * a.y;
+        doubled += cross;
+        sx += (a.x + b.x) * cross;
+        sy += (a.y + b.y) * cross;
     }
-    if (doppelt == 0.0) return n > 0 ? umriss[0] : Punkt2{};
-    return {sx / (3.0 * doppelt), sy / (3.0 * doppelt)};
+    if (doubled == 0.0) return n > 0 ? outline[0] : Point2{};
+    return {sx / (3.0 * doubled), sy / (3.0 * doubled)};
 }
 
 // --- die Oeffnungen aus ihrer Geometrie (KQ71 a) --------------------------------------------
 
 /// Seitenlaenge der Zellen, in die eine Oeffnung fuer die Flaechenintegrale geteilt wird (m).
-inline constexpr double kOeffnungZelle = 0.005;
+inline constexpr double kOpeningCell = 0.005;
 /// ∬∬ dS dS′ / |r − r′| ueber das Einheitsquadrat: 4 ln(1 + √2) − 4 (√2 − 1) / 3.
-inline const double kEigenQuadrat = 4.0 * std::log(1.0 + std::numbers::sqrt2) - 4.0 * (std::numbers::sqrt2 - 1.0) / 3.0;
+inline const double kSelfSquare = 4.0 * std::log(1.0 + std::numbers::sqrt2) - 4.0 * (std::numbers::sqrt2 - 1.0) / 3.0;
 /// Die mitbewegte Luft aussen im freien Raum (ohne Schallwand) gegen die in der Wand: Kreiskolben 0,6133 r gegen
 /// 0,8488 r (Levine & Schwinger 1948; Kinsler et al.) — 0,72.
-inline constexpr double kAussenFreiGegenWand = 0.72;
+inline constexpr double kOuterFreeVersusWall = 0.72;
 
 /// G_ij = ∬∬ dS dS′ / |r − r′| ueber die Oeffnungen i und j, je als Rechteck `laenge` (laengs y) × `flaeche` /
 /// `laenge` (quer x) um ihren Ort, alle in einer Ebene (die Lage `hoehe` und die Kruemmung der Schale sind nicht
 /// nachgebildet — wie die Probe S216). In Zellen von `kOeffnungZelle`; die Zelle mit sich selbst geschlossen.
-[[nodiscard]] inline std::vector<double> oeffnungsIntegrale(const std::vector<Oeffnung>& oe)
+[[nodiscard]] inline std::vector<double> openingIntegrals(const std::vector<Opening>& oe)
 {
-    struct Zellen
+    struct Cells
     {
-        std::vector<Punkt2> mitte;
-        double flaeche = 0.0, hx = 0.0, hy = 0.0;
+        std::vector<Point2> center;
+        double area = 0.0, hx = 0.0, hy = 0.0;
     };
-    std::vector<Zellen> z;
-    for (const Oeffnung& o : oe)
+    std::vector<Cells> z;
+    for (const Opening& o : oe)
     {
-        Zellen c;
-        const double br = o.flaeche / o.laenge;
-        const int ny = std::max(1, static_cast<int>(std::lround(o.laenge / kOeffnungZelle)));
-        const int nx = std::max(1, static_cast<int>(std::lround(br / kOeffnungZelle)));
-        c.hy = o.laenge / ny;
+        Cells c;
+        const double br = o.area / o.length;
+        const int ny = std::max(1, static_cast<int>(std::lround(o.length / kOpeningCell)));
+        const int nx = std::max(1, static_cast<int>(std::lround(br / kOpeningCell)));
+        c.hy = o.length / ny;
         c.hx = br / nx;
-        c.flaeche = c.hx * c.hy;
+        c.area = c.hx * c.hy;
         for (int j = 0; j < ny; ++j)
             for (int i = 0; i < nx; ++i)
-                c.mitte.push_back({o.ort.x - br / 2.0 + (i + 0.5) * c.hx, o.ort.y - o.laenge / 2.0 + (j + 0.5) * c.hy});
+                c.center.push_back({o.place.x - br / 2.0 + (i + 0.5) * c.hx, o.place.y - o.length / 2.0 + (j + 0.5) * c.hy});
         z.push_back(std::move(c));
     }
     const std::size_t n = z.size();
@@ -319,17 +319,17 @@ inline constexpr double kAussenFreiGegenWand = 0.72;
         for (std::size_t j = i; j < n; ++j)
         {
             double s = 0.0;
-            for (std::size_t a = 0; a < z[i].mitte.size(); ++a)
-                for (std::size_t b = 0; b < z[j].mitte.size(); ++b)
+            for (std::size_t a = 0; a < z[i].center.size(); ++a)
+                for (std::size_t b = 0; b < z[j].center.size(); ++b)
                 {
                     if (i == j && a == b) continue;
-                    s += 1.0 / std::hypot(z[i].mitte[a].x - z[j].mitte[b].x, z[i].mitte[a].y - z[j].mitte[b].y);
+                    s += 1.0 / std::hypot(z[i].center[a].x - z[j].center[b].x, z[i].center[a].y - z[j].center[b].y);
                 }
-            s *= z[i].flaeche * z[j].flaeche;
+            s *= z[i].area * z[j].area;
             if (i == j)
             {
                 const double h = std::sqrt(z[i].hx * z[i].hy);
-                s += static_cast<double>(z[i].mitte.size()) * kEigenQuadrat * h * h * h;
+                s += static_cast<double>(z[i].center.size()) * kSelfSquare * h * h * h;
             }
             g[i * n + j] = g[j * n + i] = s;
         }
@@ -340,237 +340,237 @@ inline constexpr double kAussenFreiGegenWand = 0.72;
 /// M_ii = ρ Lippe / A_i + innen ρ G_ii / (2π A_i²) + aussen dasselbe (frei × 0,72), M_ij = κ ρ G_ij / (2π A_i A_j) mit
 /// κ = 1 in der Wand, 1/2 im freien Raum. Innen traegt die Wechselwirkung laengs das Rohr selbst; als Nahfeld bleibt
 /// je Oeffnung ihre eigene Korrektur.
-[[nodiscard]] inline std::vector<double> oeffnungsMassen(const std::vector<Oeffnung>& oe, OeffnungsUmgebung umgebung, double dichte)
+[[nodiscard]] inline std::vector<double> openingMasses(const std::vector<Opening>& oe, OpeningEnvironment environment, double density)
 {
-    const std::vector<double> g = oeffnungsIntegrale(oe);
+    const std::vector<double> g = openingIntegrals(oe);
     const std::size_t n = oe.size();
-    const bool frei = umgebung == OeffnungsUmgebung::Frei;
-    const double kappa = frei ? 0.5 : 1.0, aussen = frei ? kAussenFreiGegenWand : 1.0;
+    const bool free = environment == OpeningEnvironment::Free;
+    const double kappa = free ? 0.5 : 1.0, outer = free ? kOuterFreeVersusWall : 1.0;
     std::vector<double> m(n * n, 0.0);
     for (std::size_t i = 0; i < n; ++i)
         for (std::size_t j = i; j < n; ++j)  // oben gerechnet, gespiegelt: genau symmetrisch
         {
-            const double teil = dichte * g[i * n + j] / (2.0 * std::numbers::pi * oe[i].flaeche * oe[j].flaeche);
-            m[i * n + j] = m[j * n + i] = i == j ? dichte * oe[i].lippe / oe[i].flaeche + (1.0 + aussen) * teil : kappa * teil;
+            const double part = density * g[i * n + j] / (2.0 * std::numbers::pi * oe[i].area * oe[j].area);
+            m[i * n + j] = m[j * n + i] = i == j ? density * oe[i].lip / oe[i].area + (1.0 + outer) * part : kappa * part;
         }
     return m;
 }
 
-[[nodiscard]] inline LuftraumGroessen luftraumGroessen(const Bauplan& plan, double dichte, double schall)
+[[nodiscard]] inline AirCavityQuantities airCavityQuantities(const BuildPlan& plan, double density, double speedOfSound)
 {
-    LuftraumGroessen g;
-    if (!plan.hohlraum.an()) return g;
-    g.alpha = dichte * schall * schall / plan.hohlraum.volumen;
-    g.dichte = dichte;
-    g.schall = schall;
-    g.guete = plan.hohlraum.guete;
-    g.rohrGuete = plan.hohlraum.alsRohr() ? plan.hohlraum.rohr.guete : 0.0;
-    if (plan.hohlraum.ausGeometrie())
+    AirCavityQuantities g;
+    if (!plan.cavity.an()) return g;
+    g.alpha = density * speedOfSound * speedOfSound / plan.cavity.volumeM3;
+    g.density = density;
+    g.speedOfSound = speedOfSound;
+    g.qFactor = plan.cavity.qFactor;
+    g.tubeQFactor = plan.cavity.asTube() ? plan.cavity.tube.qFactor : 0.0;
+    if (plan.cavity.fromGeometry())
     {
         // KQ71 a: die Oeffnungen aus ihrer Geometrie; der innere Verlust kommt mit `rohrGroessen`
-        const Hohlraum& h = plan.hohlraum;
-        g.geometrie = true;
-        g.massen = oeffnungsMassen(h.oeffnungen, h.umgebung, dichte);
-        g.strahlung = h.umgebung == OeffnungsUmgebung::Frei ? 0.5 : 1.0;
-        const std::size_t n = h.oeffnungen.size();
-        double leitwert = 0.0;
+        const Cavity& h = plan.cavity;
+        g.geometry = true;
+        g.masses = openingMasses(h.openings, h.environment, density);
+        g.radiationFactor = h.environment == OpeningEnvironment::Free ? 0.5 : 1.0;
+        const std::size_t n = h.openings.size();
+        double conductance = 0.0;
         for (std::size_t i = 0; i < n; ++i)
         {
-            const Oeffnung& o = h.oeffnungen[i];
-            LochLuft l;
-            l.mitte = o.ort;
-            l.hoehe = o.hoehe;
-            l.frei = true;
-            l.flaeche = o.flaeche;
-            l.laengs = o.laenge;
-            l.feld = h.umgebung == OeffnungsUmgebung::Frei ? 1.0 : std::numbers::sqrt2;
-            l.laenge = g.massen[i * n + i] * o.flaeche / dichte;  // die eigene Masse als wirksame Laenge
-            l.anteil = l.flaeche / l.laenge;
-            leitwert += l.flaeche / (dichte * l.laenge);
-            g.loecher.push_back(l);
+            const Opening& o = h.openings[i];
+            HoleAir l;
+            l.center = o.place;
+            l.height = o.height;
+            l.free = true;
+            l.area = o.area;
+            l.longitudinal = o.length;
+            l.field = h.environment == OpeningEnvironment::Free ? 1.0 : std::numbers::sqrt2;
+            l.length = g.masses[i * n + i] * o.area / density;  // die eigene Masse als wirksame Laenge
+            l.share = l.area / l.length;
+            conductance += l.area / (density * l.length);
+            g.holes.push_back(l);
         }
-        double summe = 0.0;
-        for (const LochLuft& l : g.loecher) summe += l.anteil;
-        for (LochLuft& l : g.loecher) l.anteil /= summe;
-        g.akustischeMasse = leitwert > 0.0 ? 1.0 / leitwert : 0.0;
+        double sum = 0.0;
+        for (const HoleAir& l : g.holes) sum += l.share;
+        for (HoleAir& l : g.holes) l.share /= sum;
+        g.acousticMass = conductance > 0.0 ? 1.0 / conductance : 0.0;
         return g;
     }
-    double leitwert = 0.0;  // Σ A / (ρ L)
-    for (const auto& loch : plan.platte.loecher)
+    double conductance = 0.0;  // Σ A / (ρ L)
+    for (const auto& hole : plan.plate.holes)
     {
-        LochLuft l;
-        l.mitte = schwerpunkt(loch);
-        l.flaeche = flaeche(loch);
-        const double radius = std::sqrt(l.flaeche / std::numbers::pi);
-        l.laenge = plan.platte.dickeBei(l.mitte) + plan.hohlraum.muendung * radius;
-        if (l.flaeche <= 0.0 || l.laenge <= 0.0) continue;
-        l.anteil = l.flaeche / l.laenge;
-        leitwert += l.flaeche / (dichte * l.laenge);
-        g.loecher.push_back(l);
+        HoleAir l;
+        l.center = centroid(hole);
+        l.area = area(hole);
+        const double radius = std::sqrt(l.area / std::numbers::pi);
+        l.length = plan.plate.thicknessAt(l.center) + plan.cavity.mouthOpening * radius;
+        if (l.area <= 0.0 || l.length <= 0.0) continue;
+        l.share = l.area / l.length;
+        conductance += l.area / (density * l.length);
+        g.holes.push_back(l);
     }
     // seit Fassung 5 (KQ17 a): Oeffnungen ausserhalb der Platte, parallel zu den Loechern
-    for (const Oeffnung& o : plan.hohlraum.oeffnungen)
+    for (const Opening& o : plan.cavity.openings)
     {
-        LochLuft l;
-        l.mitte = o.ort;
-        l.hoehe = o.hoehe;
-        l.frei = true;
-        l.flaeche = o.flaeche;
-        const double radius = std::sqrt(std::max(0.0, l.flaeche) / std::numbers::pi);
-        l.laenge = o.lippe + plan.hohlraum.muendung * radius;
-        l.laengs = o.laenge;
-        if (l.flaeche <= 0.0 || l.laenge <= 0.0) continue;
-        l.anteil = l.flaeche / l.laenge;
-        leitwert += l.flaeche / (dichte * l.laenge);
-        g.loecher.push_back(l);
+        HoleAir l;
+        l.center = o.place;
+        l.height = o.height;
+        l.free = true;
+        l.area = o.area;
+        const double radius = std::sqrt(std::max(0.0, l.area) / std::numbers::pi);
+        l.length = o.lip + plan.cavity.mouthOpening * radius;
+        l.longitudinal = o.length;
+        if (l.area <= 0.0 || l.length <= 0.0) continue;
+        l.share = l.area / l.length;
+        conductance += l.area / (density * l.length);
+        g.holes.push_back(l);
     }
-    double summe = 0.0;
-    for (const LochLuft& l : g.loecher) summe += l.anteil;
-    for (LochLuft& l : g.loecher) l.anteil /= summe;
-    g.akustischeMasse = leitwert > 0.0 ? 1.0 / leitwert : 0.0;
+    double sum = 0.0;
+    for (const HoleAir& l : g.holes) sum += l.share;
+    for (HoleAir& l : g.holes) l.share /= sum;
+    g.acousticMass = conductance > 0.0 ? 1.0 / conductance : 0.0;
     return g;
 }
 
 // --- die Kopplung -----------------------------------------------------------------------
 
 /// Eine Mode des gekoppelten Systems.
-struct LuftraumMode
+struct AirCavityMode
 {
-    double frequenzHz = 0.0;
-    std::vector<double> platte;  ///< je Mode der Platte ihr Anteil (die Form ist Σ platte_k · Form_k)
-    double oeffnung = 0.0;       ///< u je Einheit der Mode: das Volumen, das durch alle Loecher nach aussen tritt
-    double luftAnteil = 0.0;     ///< Anteil der Bewegungsenergie in der Luft (Loecher und, im Rohr, laengs), 0 … 1
+    double frequencyHz = 0.0;
+    std::vector<double> plate;  ///< je Mode der Platte ihr Anteil (die Form ist Σ platte_k · Form_k)
+    double opening = 0.0;       ///< u je Einheit der Mode: das Volumen, das durch alle Loecher nach aussen tritt
+    double airShare = 0.0;     ///< Anteil der Bewegungsenergie in der Luft (Loecher und, im Rohr, laengs), 0 … 1
     /// Der Verlustfaktor, den die Luft der Mode gibt (KQ63 a: Anteile / Gueten; KQ71 a: Abstrahlung der Oeffnungen
     /// uᵀ R u / ω plus Anteil der Luft × innerer Verlust) — η der Mode = (1 − luftAnteil) η der Platte + luftVerlust.
-    double luftVerlust = 0.0;
+    double airLoss = 0.0;
     // nur im Rohr (KQ59 a):
-    double rohrAnteil = 0.0;          ///< davon der Anteil der Luft laengs
-    std::vector<double> jeOeffnung;   ///< u_i je Loch und Oeffnung (Reihenfolge `LuftraumGroessen::loecher`)
-    std::vector<double> druck;        ///< P_j je Rohrmode in Pa je Einheit der Mode; p(y) = Σ_j P_j ψ_j(y)
+    double tubeShare = 0.0;          ///< davon der Anteil der Luft laengs
+    std::vector<double> perOpening;   ///< u_i je Loch und Oeffnung (Reihenfolge `LuftraumGroessen::loecher`)
+    std::vector<double> pressure;        ///< P_j je Rohrmode in Pa je Einheit der Mode; p(y) = Σ_j P_j ψ_j(y)
 };
 
 /// Koppelt die Moden der Platte (Frequenzen im Vakuum, `volumen` a_k = ∫ φ_k dS mit M-orthonormalen
 /// Formen) ueber den Hohlraum. Zurueck so viele Moden wie hinein, mit einem Loch eine mehr; aufsteigend.
-[[nodiscard]] inline std::vector<LuftraumMode> koppleLuftraum(const std::vector<double>& frequenzenHz, const std::vector<double>& volumen,
-                                                              const LuftraumGroessen& g)
+[[nodiscard]] inline std::vector<AirCavityMode> coupleAirCavity(const std::vector<double>& frequenciesHz, const std::vector<double>& volumeM3,
+                                                              const AirCavityQuantities& g)
 {
-    std::vector<LuftraumMode> aus;
-    const std::size_t n = frequenzenHz.size();
-    if (volumen.size() != n || g.alpha <= 0.0) return aus;
-    const bool offen = g.akustischeMasse > 0.0;
+    std::vector<AirCavityMode> out;
+    const std::size_t n = frequenciesHz.size();
+    if (volumeM3.size() != n || g.alpha <= 0.0) return out;
+    const bool open = g.acousticMass > 0.0;
     std::vector<double> d, z;
     for (std::size_t k = 0; k < n; ++k)
     {
-        const double omega = 2.0 * std::numbers::pi * frequenzenHz[k];
+        const double omega = 2.0 * std::numbers::pi * frequenciesHz[k];
         d.push_back(omega * omega);
-        z.push_back(volumen[k]);
+        z.push_back(volumeM3[k]);
     }
-    if (offen)
+    if (open)
     {
         d.push_back(0.0);
-        z.push_back(1.0 / std::sqrt(g.akustischeMasse));
+        z.push_back(1.0 / std::sqrt(g.acousticMass));
     }
-    const RangEins e = eigenRangEins(d, z, g.alpha);
-    for (std::size_t m = 0; m < e.werte.size(); ++m)
+    const RankOne e = eigenRankOne(d, z, g.alpha);
+    for (std::size_t m = 0; m < e.values.size(); ++m)
     {
-        LuftraumMode mode;
-        mode.frequenzHz = std::sqrt(std::max(0.0, e.werte[m])) / (2.0 * std::numbers::pi);
-        mode.platte.assign(e.vektoren[m].begin(), e.vektoren[m].begin() + static_cast<std::ptrdiff_t>(n));
-        if (offen)
+        AirCavityMode mode;
+        mode.frequencyHz = std::sqrt(std::max(0.0, e.values[m])) / (2.0 * std::numbers::pi);
+        mode.plate.assign(e.vectors[m].begin(), e.vectors[m].begin() + static_cast<std::ptrdiff_t>(n));
+        if (open)
         {
-            const double y = e.vektoren[m][n];
-            mode.oeffnung = y / std::sqrt(g.akustischeMasse);
-            mode.luftAnteil = y * y;
-            mode.luftVerlust = g.guete > 0.0 ? mode.luftAnteil / g.guete : 0.0;
+            const double y = e.vectors[m][n];
+            mode.opening = y / std::sqrt(g.acousticMass);
+            mode.airShare = y * y;
+            mode.airLoss = g.qFactor > 0.0 ? mode.airShare / g.qFactor : 0.0;
         }
-        aus.push_back(std::move(mode));
+        out.push_back(std::move(mode));
     }
-    return aus;
+    return out;
 }
 
 // --- das Rohr (KQ59 a) ------------------------------------------------------------------
 
 /// Abschnitte je Wellenlaenge an der oberen Grenze des Fensters (die Rohrmoden liegen dort rund 0,4 % zu tief, darunter
 /// mit dem Quadrat der Frequenz weniger) und die Grenzen ihrer Zahl (die Eigenzerlegung ist dicht).
-inline constexpr int kRohrAbschnitteJeWelle = 20;
-inline constexpr int kRohrAbschnitteMin = 64;
-inline constexpr int kRohrAbschnitteMax = 600;
+inline constexpr int kTubeSectionsPerWave = 20;
+inline constexpr int kTubeSectionsMin = 64;
+inline constexpr int kTubeSectionsMax = 600;
 
 /// Die Moden des beidseitig geschlossenen Rohrs bei starren Waenden.
-struct RohrModen
+struct TubeModes
 {
-    double von = 0.0;      ///< y am Anfang des ersten Abschnitts
-    double schritt = 0.0;  ///< m, Laenge eines Abschnitts
-    int abschnitte = 0;
-    std::vector<double> flaeche;            ///< S je Abschnitt in m², so gestellt, dass Σ S Δy = V
+    double from = 0.0;      ///< y am Anfang des ersten Abschnitts
+    double step = 0.0;  ///< m, Laenge eines Abschnitts
+    int sections = 0;
+    std::vector<double> area;            ///< S je Abschnitt in m², so gestellt, dass Σ S Δy = V
     std::vector<double> omega;              ///< je Rohrmode ω in 1/s; omega[0] = 0
     std::vector<std::vector<double>> psi;   ///< je Rohrmode je Abschnitt; psi[0] = 1, Σ S ψ_j² Δy = V
-    bool vollstaendig = true;               ///< die Eigenzerlegung ist zusammengelaufen
+    bool complete = true;               ///< die Eigenzerlegung ist zusammengelaufen
 
-    [[nodiscard]] int abschnittBei(double y) const
+    [[nodiscard]] int sectionAt(double y) const
     {
-        if (abschnitte <= 0 || !(schritt > 0.0)) return 0;
-        return std::clamp(static_cast<int>(std::floor((y - von) / schritt)), 0, abschnitte - 1);
+        if (sections <= 0 || !(step > 0.0)) return 0;
+        return std::clamp(static_cast<int>(std::floor((y - from) / step)), 0, sections - 1);
     }
     /// ω der Rohrmode j in Hz
     [[nodiscard]] double hz(std::size_t j) const { return omega[j] / (2.0 * std::numbers::pi); }
 };
 
 /// Die Rohrmoden bis `bisHz` (KQ62 a) aus finiten Volumen laengs y.
-[[nodiscard]] inline RohrModen rohrModen(const Rohr& rohr, double volumen, double schall, double bisHz)
+[[nodiscard]] inline TubeModes tubeModes(const Tube& tube, double volumeM3, double speedOfSound, double toHz)
 {
-    RohrModen r;
-    if (rohr.querschnitte.size() < 2 || !(volumen > 0.0) || !(schall > 0.0)) return r;
-    r.von = rohr.querschnitte.front().y;
-    const double laenge = rohr.querschnitte.back().y - r.von;
-    if (!(laenge > 0.0)) return r;
-    const double proWelle = static_cast<double>(kRohrAbschnitteJeWelle) * std::max(bisHz, 0.0) / schall;
-    r.abschnitte = std::clamp(static_cast<int>(std::ceil(laenge * proWelle)), kRohrAbschnitteMin, kRohrAbschnitteMax);
-    const int n = r.abschnitte;
-    r.schritt = laenge / n;
-    r.flaeche.resize(static_cast<std::size_t>(n));
+    TubeModes r;
+    if (tube.crossSections.size() < 2 || !(volumeM3 > 0.0) || !(speedOfSound > 0.0)) return r;
+    r.from = tube.crossSections.front().y;
+    const double length = tube.crossSections.back().y - r.from;
+    if (!(length > 0.0)) return r;
+    const double perWave = static_cast<double>(kTubeSectionsPerWave) * std::max(toHz, 0.0) / speedOfSound;
+    r.sections = std::clamp(static_cast<int>(std::ceil(length * perWave)), kTubeSectionsMin, kTubeSectionsMax);
+    const int n = r.sections;
+    r.step = length / n;
+    r.area.resize(static_cast<std::size_t>(n));
     double v = 0.0;
     for (int z = 0; z < n; ++z)
     {
-        r.flaeche[static_cast<std::size_t>(z)] = rohr.flaecheBei(r.von + (z + 0.5) * r.schritt);
-        v += r.flaeche[static_cast<std::size_t>(z)] * r.schritt;
+        r.area[static_cast<std::size_t>(z)] = tube.areaAt(r.from + (z + 0.5) * r.step);
+        v += r.area[static_cast<std::size_t>(z)] * r.step;
     }
-    for (double& s : r.flaeche) s *= volumen / v;
+    for (double& s : r.area) s *= volumeM3 / v;
 
     // K p = ω² m p: zwischen zwei Abschnitten der Leitwert S_grenz / Δy, die Masse S Δy / c²
-    std::vector<double> masse(static_cast<std::size_t>(n));
-    for (int z = 0; z < n; ++z) masse[static_cast<std::size_t>(z)] = r.flaeche[static_cast<std::size_t>(z)] * r.schritt / (schall * schall);
+    std::vector<double> mass(static_cast<std::size_t>(n));
+    for (int z = 0; z < n; ++z) mass[static_cast<std::size_t>(z)] = r.area[static_cast<std::size_t>(z)] * r.step / (speedOfSound * speedOfSound);
     std::vector<double> a(static_cast<std::size_t>(n) * static_cast<std::size_t>(n), 0.0);
-    const auto bei = [&](int i, int j) -> double& { return a[static_cast<std::size_t>(i) * static_cast<std::size_t>(n) + static_cast<std::size_t>(j)]; };
+    const auto at = [&](int i, int j) -> double& { return a[static_cast<std::size_t>(i) * static_cast<std::size_t>(n) + static_cast<std::size_t>(j)]; };
     for (int z = 0; z + 1 < n; ++z)
     {
-        const double g = std::sqrt(r.flaeche[static_cast<std::size_t>(z)] * r.flaeche[static_cast<std::size_t>(z + 1)]) / r.schritt;
-        const double mz = masse[static_cast<std::size_t>(z)], mn = masse[static_cast<std::size_t>(z + 1)];
-        bei(z, z) += g / mz;
-        bei(z + 1, z + 1) += g / mn;
-        bei(z, z + 1) -= g / std::sqrt(mz * mn);
-        bei(z + 1, z) -= g / std::sqrt(mz * mn);
+        const double g = std::sqrt(r.area[static_cast<std::size_t>(z)] * r.area[static_cast<std::size_t>(z + 1)]) / r.step;
+        const double mz = mass[static_cast<std::size_t>(z)], mn = mass[static_cast<std::size_t>(z + 1)];
+        at(z, z) += g / mz;
+        at(z + 1, z + 1) += g / mn;
+        at(z, z + 1) -= g / std::sqrt(mz * mn);
+        at(z + 1, z) -= g / std::sqrt(mz * mn);
     }
-    const kern::SymmetrischeZerlegung e = kern::zerlegeSymmetrisch(n, std::move(a));
-    r.vollstaendig = e.vollstaendig;
+    const core_models::SymmetricDecomposition e = core_models::decomposeSymmetric(n, std::move(a));
+    r.complete = e.complete;
     r.omega.push_back(0.0);
     r.psi.emplace_back(static_cast<std::size_t>(n), 1.0);
-    const double grenze = 2.0 * std::numbers::pi * bisHz;
+    const double limit = 2.0 * std::numbers::pi * toHz;
     for (int j = 1; j < n; ++j)
     {
-        const double w = std::sqrt(std::max(0.0, e.werte[static_cast<std::size_t>(j)]));
-        if (w > grenze) break;
+        const double w = std::sqrt(std::max(0.0, e.values[static_cast<std::size_t>(j)]));
+        if (w > limit) break;
         std::vector<double> psi(static_cast<std::size_t>(n));
         double norm = 0.0;
         for (int z = 0; z < n; ++z)
         {
-            const double v = e.vektoren[static_cast<std::size_t>(z) * static_cast<std::size_t>(n) + static_cast<std::size_t>(j)] /
-                             std::sqrt(masse[static_cast<std::size_t>(z)]);
+            const double v = e.vectors[static_cast<std::size_t>(z) * static_cast<std::size_t>(n) + static_cast<std::size_t>(j)] /
+                             std::sqrt(mass[static_cast<std::size_t>(z)]);
             psi[static_cast<std::size_t>(z)] = v;
-            norm += r.flaeche[static_cast<std::size_t>(z)] * r.schritt * v * v;
+            norm += r.area[static_cast<std::size_t>(z)] * r.step * v * v;
         }
-        const double faktor = (psi[0] < 0.0 ? -1.0 : 1.0) * std::sqrt(volumen / norm);  // am Anfang positiv
-        for (double& v : psi) v *= faktor;
+        const double factor = (psi[0] < 0.0 ? -1.0 : 1.0) * std::sqrt(volumeM3 / norm);  // am Anfang positiv
+        for (double& v : psi) v *= factor;
         r.omega.push_back(w);
         r.psi.push_back(std::move(psi));
     }
@@ -578,22 +578,22 @@ struct RohrModen
 }
 
 /// Unter dieser Frequenz gilt eine gekoppelte Mode des Rohrs als Durchfluss ohne Druck (Frequenz 0) und faellt weg.
-inline constexpr double kRohrDurchflussHz = 1.0;
+inline constexpr double kTubeThroughFlowHz = 1.0;
 
 /// Koppelt die Moden der Platte (im Vakuum, M-orthonormal; `volumenLaengs` je Mode ihr Volumen je Abschnitt des
 /// Rohrs) ueber das Rohr mit seinen Loechern und Oeffnungen (`g.loecher`, jedes fuer sich). Ohne Plattenmoden das
 /// Rohr bei starren Waenden. Zurueck aufsteigend, ohne die Moden der Frequenz 0.
-[[nodiscard]] inline std::vector<LuftraumMode> koppleRohr(const std::vector<double>& frequenzenHz,
-                                                          const std::vector<std::vector<double>>& volumenLaengs,
-                                                          const LuftraumGroessen& g, const RohrModen& r, double dichte)
+[[nodiscard]] inline std::vector<AirCavityMode> coupleTube(const std::vector<double>& frequenciesHz,
+                                                          const std::vector<std::vector<double>>& volumeAlongTube,
+                                                          const AirCavityQuantities& g, const TubeModes& r, double density)
 {
-    std::vector<LuftraumMode> aus;
-    const std::size_t n = frequenzenHz.size();
-    if (volumenLaengs.size() != n || g.alpha <= 0.0 || r.psi.empty()) return aus;
-    const std::size_t no = g.loecher.size();
+    std::vector<AirCavityMode> out;
+    const std::size_t n = frequenciesHz.size();
+    if (volumeAlongTube.size() != n || g.alpha <= 0.0 || r.psi.empty()) return out;
+    const std::size_t no = g.holes.size();
     const std::size_t nj = r.psi.size();  // Rohrmoden mit j = 0
     const std::size_t ns = nj - 1;        // Hilfsgroessen s_j, j ≥ 1
-    const std::size_t gesamt = n + no + ns;
+    const std::size_t total = n + no + ns;
 
     // B_jk = Σ_z b_k(z) ψ_j(z), ψ_j an den Loechern
     std::vector<std::vector<double>> b(nj, std::vector<double>(n, 0.0));
@@ -601,46 +601,46 @@ inline constexpr double kRohrDurchflussHz = 1.0;
         for (std::size_t j = 0; j < nj; ++j)
         {
             double s = 0.0;
-            for (std::size_t z = 0; z < volumenLaengs[k].size() && z < r.psi[j].size(); ++z) s += volumenLaengs[k][z] * r.psi[j][z];
+            for (std::size_t z = 0; z < volumeAlongTube[k].size() && z < r.psi[j].size(); ++z) s += volumeAlongTube[k][z] * r.psi[j][z];
             b[j][k] = s;
         }
-    std::vector<std::vector<double>> psiLoch(nj, std::vector<double>(no, 0.0));
-    std::vector<double> masse(gesamt, 1.0);
+    std::vector<std::vector<double>> psiHole(nj, std::vector<double>(no, 0.0));
+    std::vector<double> mass(total, 1.0);
     for (std::size_t i = 0; i < no; ++i)
     {
-        const LochLuft& l = g.loecher[i];
-        if (l.laengs > 0.0)
+        const HoleAir& l = g.holes[i];
+        if (l.longitudinal > 0.0)
         {
             // KQ71 a: der Druck ueber die Laenge der Oeffnung gemittelt (die Abschnitte, deren Mitte darin liegt)
-            int zahl = 0;
-            for (int z = 0; z < r.abschnitte; ++z)
+            int count = 0;
+            for (int z = 0; z < r.sections; ++z)
             {
-                if (std::abs(r.von + (z + 0.5) * r.schritt - l.mitte.y) > l.laengs / 2.0 + 1e-12) continue;
-                ++zahl;
-                for (std::size_t j = 0; j < nj; ++j) psiLoch[j][i] += r.psi[j][static_cast<std::size_t>(z)];
+                if (std::abs(r.from + (z + 0.5) * r.step - l.center.y) > l.longitudinal / 2.0 + 1e-12) continue;
+                ++count;
+                for (std::size_t j = 0; j < nj; ++j) psiHole[j][i] += r.psi[j][static_cast<std::size_t>(z)];
             }
-            if (zahl > 0)
-                for (std::size_t j = 0; j < nj; ++j) psiLoch[j][i] /= zahl;
+            if (count > 0)
+                for (std::size_t j = 0; j < nj; ++j) psiHole[j][i] /= count;
             else
-                for (std::size_t j = 0; j < nj; ++j) psiLoch[j][i] = r.psi[j][static_cast<std::size_t>(r.abschnittBei(l.mitte.y))];
+                for (std::size_t j = 0; j < nj; ++j) psiHole[j][i] = r.psi[j][static_cast<std::size_t>(r.sectionAt(l.center.y))];
         }
         else
         {
-            const int z = r.abschnittBei(l.mitte.y);
-            for (std::size_t j = 0; j < nj; ++j) psiLoch[j][i] = r.psi[j][static_cast<std::size_t>(z)];
+            const int z = r.sectionAt(l.center.y);
+            for (std::size_t j = 0; j < nj; ++j) psiHole[j][i] = r.psi[j][static_cast<std::size_t>(z)];
         }
-        masse[n + i] = dichte * l.laenge / l.flaeche;
+        mass[n + i] = density * l.length / l.area;
     }
-    for (std::size_t j = 1; j < nj; ++j) masse[n + no + j - 1] = g.alpha / (r.omega[j] * r.omega[j]);
+    for (std::size_t j = 1; j < nj; ++j) mass[n + no + j - 1] = g.alpha / (r.omega[j] * r.omega[j]);
 
     // die Masse der Pfropfen: je Loch ρ L / A oder (KQ71 a) die Matrix; zerlegt M_o = L Lᵀ (Cholesky). Fuer eine
     // Diagonale ist L_ii = √M_ii — Bit fuer Bit wie bis Fassung 10.
     std::vector<double> chol(no * no, 0.0);
     {
         std::vector<double> mo(no * no, 0.0);
-        const bool matrix = g.massen.size() == no * no;
+        const bool matrix = g.masses.size() == no * no;
         for (std::size_t i = 0; i < no; ++i)
-            for (std::size_t k = 0; k < no; ++k) mo[i * no + k] = matrix ? g.massen[i * no + k] : (i == k ? masse[n + i] : 0.0);
+            for (std::size_t k = 0; k < no; ++k) mo[i * no + k] = matrix ? g.masses[i * no + k] : (i == k ? mass[n + i] : 0.0);
         for (std::size_t i = 0; i < no; ++i)
         {
             for (std::size_t k = 0; k <= i; ++k)
@@ -652,7 +652,7 @@ inline constexpr double kRohrDurchflussHz = 1.0;
         }
     }
     // L⁻¹ v (vorwaerts) und L⁻ᵀ v (rueckwaerts)
-    const auto vorwaerts = [&](std::vector<double> v) {
+    const auto forward = [&](std::vector<double> v) {
         for (std::size_t i = 0; i < no; ++i)
         {
             double s = v[i];
@@ -661,7 +661,7 @@ inline constexpr double kRohrDurchflussHz = 1.0;
         }
         return v;
     };
-    const auto rueckwaerts = [&](std::vector<double> v) {
+    const auto backward = [&](std::vector<double> v) {
         for (std::size_t i = no; i-- > 0;)
         {
             double s = v[i];
@@ -672,143 +672,143 @@ inline constexpr double kRohrDurchflussHz = 1.0;
     };
 
     // A = M^{-1/2} (diag(ω_k²) + α Σ_j c_j c_jᵀ) M^{-1/2}; fuer die Pfropfen M^{-1/2} = L⁻¹
-    std::vector<double> wurzel(gesamt);
-    for (std::size_t i = 0; i < gesamt; ++i) wurzel[i] = std::sqrt(masse[i]);
-    std::vector<std::vector<double>> c(nj, std::vector<double>(gesamt, 0.0));
+    std::vector<double> root(total);
+    for (std::size_t i = 0; i < total; ++i) root[i] = std::sqrt(mass[i]);
+    std::vector<std::vector<double>> c(nj, std::vector<double>(total, 0.0));
     for (std::size_t j = 0; j < nj; ++j)
     {
-        for (std::size_t k = 0; k < n; ++k) c[j][k] = b[j][k] / wurzel[k];
-        const std::vector<double> cp = vorwaerts(psiLoch[j]);
+        for (std::size_t k = 0; k < n; ++k) c[j][k] = b[j][k] / root[k];
+        const std::vector<double> cp = forward(psiHole[j]);
         for (std::size_t i = 0; i < no; ++i) c[j][n + i] = cp[i];
-        if (j >= 1) c[j][n + no + j - 1] = -1.0 / wurzel[n + no + j - 1];
+        if (j >= 1) c[j][n + no + j - 1] = -1.0 / root[n + no + j - 1];
     }
-    const int dim = static_cast<int>(gesamt);
-    std::vector<double> a(gesamt * gesamt, 0.0);
+    const int dim = static_cast<int>(total);
+    std::vector<double> a(total * total, 0.0);
     for (std::size_t k = 0; k < n; ++k)
     {
-        const double w = 2.0 * std::numbers::pi * frequenzenHz[k];
-        a[k * gesamt + k] = w * w;
+        const double w = 2.0 * std::numbers::pi * frequenciesHz[k];
+        a[k * total + k] = w * w;
     }
     for (std::size_t j = 0; j < nj; ++j)
-        for (std::size_t p = 0; p < gesamt; ++p)
+        for (std::size_t p = 0; p < total; ++p)
         {
             if (c[j][p] == 0.0) continue;
             const double cp = g.alpha * c[j][p];
-            for (std::size_t q = 0; q < gesamt; ++q) a[p * gesamt + q] += cp * c[j][q];
+            for (std::size_t q = 0; q < total; ++q) a[p * total + q] += cp * c[j][q];
         }
-    const kern::SymmetrischeZerlegung e = kern::zerlegeSymmetrisch(dim, std::move(a));
+    const core_models::SymmetricDecomposition e = core_models::decomposeSymmetric(dim, std::move(a));
 
-    for (std::size_t m = 0; m < gesamt; ++m)
+    for (std::size_t m = 0; m < total; ++m)
     {
-        LuftraumMode mode;
-        mode.frequenzHz = std::sqrt(std::max(0.0, e.werte[m])) / (2.0 * std::numbers::pi);
-        if (mode.frequenzHz < kRohrDurchflussHz) continue;
-        std::vector<double> y(gesamt), x(gesamt);
-        for (std::size_t i = 0; i < gesamt; ++i)
+        AirCavityMode mode;
+        mode.frequencyHz = std::sqrt(std::max(0.0, e.values[m])) / (2.0 * std::numbers::pi);
+        if (mode.frequencyHz < kTubeThroughFlowHz) continue;
+        std::vector<double> y(total), x(total);
+        for (std::size_t i = 0; i < total; ++i)
         {
-            y[i] = e.vektoren[i * gesamt + m];
-            x[i] = y[i] / wurzel[i];
+            y[i] = e.vectors[i * total + m];
+            x[i] = y[i] / root[i];
         }
         {
-            const std::vector<double> u = rueckwaerts(std::vector<double>(y.begin() + static_cast<std::ptrdiff_t>(n),
+            const std::vector<double> u = backward(std::vector<double>(y.begin() + static_cast<std::ptrdiff_t>(n),
                                                                           y.begin() + static_cast<std::ptrdiff_t>(n + no)));
             for (std::size_t i = 0; i < no; ++i) x[n + i] = u[i];
         }
-        mode.platte.assign(y.begin(), y.begin() + static_cast<std::ptrdiff_t>(n));
-        double pfropfen = 0.0, laengs = 0.0;
+        mode.plate.assign(y.begin(), y.begin() + static_cast<std::ptrdiff_t>(n));
+        double plug = 0.0, longitudinal = 0.0;
         for (std::size_t i = 0; i < no; ++i)
         {
-            pfropfen += y[n + i] * y[n + i];
-            mode.jeOeffnung.push_back(x[n + i]);
-            mode.oeffnung += x[n + i];
+            plug += y[n + i] * y[n + i];
+            mode.perOpening.push_back(x[n + i]);
+            mode.opening += x[n + i];
         }
-        for (std::size_t s = 0; s < ns; ++s) laengs += y[n + no + s] * y[n + no + s];
-        mode.luftAnteil = pfropfen + laengs;
-        mode.rohrAnteil = laengs;
-        if (g.geometrie)
+        for (std::size_t s = 0; s < ns; ++s) longitudinal += y[n + no + s] * y[n + no + s];
+        mode.airShare = plug + longitudinal;
+        mode.tubeShare = longitudinal;
+        if (g.geometry)
         {
             // KQ71 a: Abstrahlung der Oeffnungen in erster Ordnung, uᵀ R u / ω mit R_ij = ρ c k² / 2π · sin(k d) / (k d)
             // (Wand; frei die Haelfte), dazu der innere Verlust mit dem Anteil der Luft
-            const double omega = 2.0 * std::numbers::pi * mode.frequenzHz;
-            const double k = omega / g.schall;
-            const double r0 = g.strahlung * g.dichte * g.schall * k * k / (2.0 * std::numbers::pi);
-            double abstrahlung = 0.0;
+            const double omega = 2.0 * std::numbers::pi * mode.frequencyHz;
+            const double k = omega / g.speedOfSound;
+            const double r0 = g.radiationFactor * g.density * g.speedOfSound * k * k / (2.0 * std::numbers::pi);
+            double radiation = 0.0;
             for (std::size_t i = 0; i < no; ++i)
                 for (std::size_t q = 0; q < no; ++q)
                 {
-                    const LochLuft& a = g.loecher[i];
-                    const LochLuft& bq = g.loecher[q];
-                    const double d = std::sqrt((a.mitte.x - bq.mitte.x) * (a.mitte.x - bq.mitte.x) + (a.mitte.y - bq.mitte.y) * (a.mitte.y - bq.mitte.y) +
-                                               (a.hoehe - bq.hoehe) * (a.hoehe - bq.hoehe));
+                    const HoleAir& a = g.holes[i];
+                    const HoleAir& bq = g.holes[q];
+                    const double d = std::sqrt((a.center.x - bq.center.x) * (a.center.x - bq.center.x) + (a.center.y - bq.center.y) * (a.center.y - bq.center.y) +
+                                               (a.height - bq.height) * (a.height - bq.height));
                     const double kd = k * d;
-                    abstrahlung += x[n + i] * x[n + q] * r0 * (kd > 1e-12 ? std::sin(kd) / kd : 1.0);
+                    radiation += x[n + i] * x[n + q] * r0 * (kd > 1e-12 ? std::sin(kd) / kd : 1.0);
                 }
-            mode.luftVerlust = abstrahlung / omega + mode.luftAnteil * g.innenBei(mode.frequenzHz);
+            mode.airLoss = radiation / omega + mode.airShare * g.innerAt(mode.frequencyHz);
         }
         else
             // KQ63 a, in derselben Rechnung wie bis Fassung 10 (Bit fuer Bit)
-            mode.luftVerlust = (g.guete > 0.0 ? (mode.luftAnteil - mode.rohrAnteil) / g.guete : 0.0) +
-                               (g.rohrGuete > 0.0 ? mode.rohrAnteil / g.rohrGuete : 0.0);
+            mode.airLoss = (g.qFactor > 0.0 ? (mode.airShare - mode.tubeShare) / g.qFactor : 0.0) +
+                               (g.tubeQFactor > 0.0 ? mode.tubeShare / g.tubeQFactor : 0.0);
         for (std::size_t j = 0; j < nj; ++j)
         {
             double d = 0.0;
             for (std::size_t k = 0; k < n; ++k) d += b[j][k] * x[k];
-            for (std::size_t i = 0; i < no; ++i) d += psiLoch[j][i] * x[n + i];
+            for (std::size_t i = 0; i < no; ++i) d += psiHole[j][i] * x[n + i];
             if (j >= 1) d -= x[n + no + j - 1];
-            mode.druck.push_back(-g.alpha * d);
+            mode.pressure.push_back(-g.alpha * d);
         }
-        aus.push_back(std::move(mode));
+        out.push_back(std::move(mode));
     }
-    return aus;
+    return out;
 }
 
 /// Wie `lochAbstrahlung`, aber je Loch sein eigenes Volumen (`jeLoch`, Reihenfolge `g.loecher`) — fuer das Rohr.
-[[nodiscard]] inline std::vector<std::complex<double>> lochAbstrahlungJeLoch(const LuftraumGroessen& g, const std::vector<Hoerort>& hoerorte,
-                                                                             Luft luft, double frequenzHz, const std::vector<double>& jeLoch)
+[[nodiscard]] inline std::vector<std::complex<double>> holeRadiationPerHole(const AirCavityQuantities& g, const std::vector<ListeningPoint>& listeningPoints,
+                                                                             Air air, double frequencyHz, const std::vector<double>& perHole)
 {
-    std::vector<std::complex<double>> aus(hoerorte.size(), {0.0, 0.0});
-    const double k = 2.0 * std::numbers::pi * frequenzHz / luft.schall;
-    for (std::size_t h = 0; h < hoerorte.size(); ++h)
+    std::vector<std::complex<double>> out(listeningPoints.size(), {0.0, 0.0});
+    const double k = 2.0 * std::numbers::pi * frequencyHz / air.speedOfSound;
+    for (std::size_t h = 0; h < listeningPoints.size(); ++h)
     {
-        const Hoerort& o = hoerorte[h];
-        for (std::size_t i = 0; i < g.loecher.size() && i < jeLoch.size(); ++i)
+        const ListeningPoint& o = listeningPoints[h];
+        for (std::size_t i = 0; i < g.holes.size() && i < perHole.size(); ++i)
         {
-            const LochLuft& l = g.loecher[i];
-            const double dz = l.frei ? o.hoehe - l.hoehe : o.hoehe;
-            const double r = std::sqrt((l.mitte.x - o.ort.x) * (l.mitte.x - o.ort.x) + (l.mitte.y - o.ort.y) * (l.mitte.y - o.ort.y) + dz * dz);
+            const HoleAir& l = g.holes[i];
+            const double dz = l.free ? o.height - l.height : o.height;
+            const double r = std::sqrt((l.center.x - o.place.x) * (l.center.x - o.place.x) + (l.center.y - o.place.y) * (l.center.y - o.place.y) + dz * dz);
             // ein Loch der Platte strahlt in den Halbraum (ρ/2π), eine Oeffnung ausserhalb in den ganzen Raum (ρ/4π);
             // KQ71 a: in der Wand mit √2 (`LochLuft::feld`), damit die Leistung zum Strahlungswiderstand passt
-            const double faktor = luft.dichte / ((l.frei ? 4.0 : 2.0) * std::numbers::pi) * l.feld;
-            aus[h] += faktor * jeLoch[i] / r * std::complex<double>(std::cos(-k * r), std::sin(-k * r));
+            const double factor = air.density / ((l.free ? 4.0 : 2.0) * std::numbers::pi) * l.field;
+            out[h] += factor * perHole[i] / r * std::complex<double>(std::cos(-k * r), std::sin(-k * r));
         }
     }
-    return aus;
+    return out;
 }
 
 /// Die Groessen fuer das Rohr: wie `luftraumGroessen`, im Modell `Geometrie` (KQ71 a) dazu der innere Verlust. Er
 /// kommt aus den gemessenen Gueten mit nur den Oeffnungen `Hohlraum::innen.offen` offen: das Rohr mit diesen bei starren
 /// Waenden, je Messpunkt die Mode naechster Frequenz, 1/Q_innen = 1/Q_gemessen − ihre Abstrahlung (nicht unter 0).
-[[nodiscard]] inline LuftraumGroessen rohrGroessen(const Bauplan& plan, Luft luft, const RohrModen& r)
+[[nodiscard]] inline AirCavityQuantities tubeQuantities(const BuildPlan& plan, Air air, const TubeModes& r)
 {
-    LuftraumGroessen g = luftraumGroessen(plan, luft.dichte, luft.schall);
-    if (!g.geometrie) return g;
-    const InnererVerlust& v = plan.hohlraum.innen;
-    Bauplan teil = plan;
-    teil.hohlraum.oeffnungen.clear();
-    for (const int i : v.offen) teil.hohlraum.oeffnungen.push_back(plan.hohlraum.oeffnungen[static_cast<std::size_t>(i)]);
-    const LuftraumGroessen gt = luftraumGroessen(teil, luft.dichte, luft.schall);  // ohne inneren Verlust
-    const std::vector<LuftraumMode> moden = koppleRohr({}, {}, gt, r, luft.dichte);
-    for (const GuetePunkt& p : v.punkte)
+    AirCavityQuantities g = airCavityQuantities(plan, air.density, air.speedOfSound);
+    if (!g.geometry) return g;
+    const InnerLoss& v = plan.cavity.inner;
+    BuildPlan part = plan;
+    part.cavity.openings.clear();
+    for (const int i : v.open) part.cavity.openings.push_back(plan.cavity.openings[static_cast<std::size_t>(i)]);
+    const AirCavityQuantities gt = airCavityQuantities(part, air.density, air.speedOfSound);  // ohne inneren Verlust
+    const std::vector<AirCavityMode> modes = coupleTube({}, {}, gt, r, air.density);
+    for (const QFactorPoint& p : v.points)
     {
-        double abstrahlung = 0.0, abstand = -1.0;
-        for (const LuftraumMode& m : moden)
-            if (abstand < 0.0 || std::abs(m.frequenzHz - p.hz) < abstand)
+        double radiation = 0.0, distance = -1.0;
+        for (const AirCavityMode& m : modes)
+            if (distance < 0.0 || std::abs(m.frequencyHz - p.hz) < distance)
             {
-                abstand = std::abs(m.frequenzHz - p.hz);
-                abstrahlung = m.luftVerlust;
+                distance = std::abs(m.frequencyHz - p.hz);
+                radiation = m.airLoss;
             }
-        g.innenHz.push_back(p.hz);
-        g.innenKehrwert.push_back(std::max(0.0, 1.0 / p.q - abstrahlung));
+        g.innerHz.push_back(p.hz);
+        g.innerReciprocal.push_back(std::max(0.0, 1.0 / p.q - radiation));
     }
     return g;
 }
@@ -818,86 +818,86 @@ inline constexpr double kRohrDurchflussHz = 1.0;
 /// Was die Loecher an einem Hoerort beitragen, wenn durch sie das Volumen `oeffnung` (je Einheit der
 /// Mode) nach aussen tritt: je Loch eine kleine Quelle in seinem Schwerpunkt, in derselben Schreibweise
 /// wie das Rayleigh-Integral der Platte, ρ/(2π) · u_j · e^{−ikR}/R.
-[[nodiscard]] inline std::vector<std::complex<double>> lochAbstrahlung(const LuftraumGroessen& g, const std::vector<Hoerort>& hoerorte,
-                                                                       Luft luft, double frequenzHz, double oeffnung)
+[[nodiscard]] inline std::vector<std::complex<double>> holeRadiation(const AirCavityQuantities& g, const std::vector<ListeningPoint>& listeningPoints,
+                                                                       Air air, double frequencyHz, double opening)
 {
-    std::vector<std::complex<double>> aus(hoerorte.size(), {0.0, 0.0});
-    const double k = 2.0 * std::numbers::pi * frequenzHz / luft.schall;
-    for (std::size_t h = 0; h < hoerorte.size(); ++h)
+    std::vector<std::complex<double>> out(listeningPoints.size(), {0.0, 0.0});
+    const double k = 2.0 * std::numbers::pi * frequencyHz / air.speedOfSound;
+    for (std::size_t h = 0; h < listeningPoints.size(); ++h)
     {
-        const Hoerort& o = hoerorte[h];
-        for (const LochLuft& l : g.loecher)
+        const ListeningPoint& o = listeningPoints[h];
+        for (const HoleAir& l : g.holes)
         {
-            if (!l.frei)
+            if (!l.free)
             {
                 // ein Loch der Platte — unveraendert (Bit fuer Bit wie bis Fassung 4)
-                const double r = std::sqrt((l.mitte.x - o.ort.x) * (l.mitte.x - o.ort.x) + (l.mitte.y - o.ort.y) * (l.mitte.y - o.ort.y) + o.hoehe * o.hoehe);
-                aus[h] += luft.dichte / (2.0 * std::numbers::pi) * oeffnung * l.anteil / r * std::complex<double>(std::cos(-k * r), std::sin(-k * r));
+                const double r = std::sqrt((l.center.x - o.place.x) * (l.center.x - o.place.x) + (l.center.y - o.place.y) * (l.center.y - o.place.y) + o.height * o.height);
+                out[h] += air.density / (2.0 * std::numbers::pi) * opening * l.share / r * std::complex<double>(std::cos(-k * r), std::sin(-k * r));
                 continue;
             }
             // eine Oeffnung ausserhalb der Platte (KQ17 a): Punktquelle im freien Raum an ihrem Ort
-            const double dz = o.hoehe - l.hoehe;
-            const double r = std::sqrt((l.mitte.x - o.ort.x) * (l.mitte.x - o.ort.x) + (l.mitte.y - o.ort.y) * (l.mitte.y - o.ort.y) + dz * dz);
-            aus[h] += luft.dichte / (4.0 * std::numbers::pi) * oeffnung * l.anteil / r * std::complex<double>(std::cos(-k * r), std::sin(-k * r));
+            const double dz = o.height - l.height;
+            const double r = std::sqrt((l.center.x - o.place.x) * (l.center.x - o.place.x) + (l.center.y - o.place.y) * (l.center.y - o.place.y) + dz * dz);
+            out[h] += air.density / (4.0 * std::numbers::pi) * opening * l.share / r * std::complex<double>(std::cos(-k * r), std::sin(-k * r));
         }
     }
-    return aus;
+    return out;
 }
 
 /// Die Moden eines Koerpers mit Luftraum.
-struct MitLuftraum
+struct WithAirCavity
 {
-    std::vector<ModeImKoerper> moden;  ///< aufsteigend
-    std::vector<Mode> formen;          ///< dieselben Moden als Form der Platte (ohne die Luft), gleiche Reihenfolge
-    std::vector<double> luftAnteil;    ///< je Mode der Anteil der Bewegungsenergie in der Luft
-    std::vector<double> rohrAnteil;    ///< davon laengs im Rohr (KQ59 a); leer bei einem Druck
-    int rohrModen = 0;                 ///< die Zahl der Rohrmoden j ≥ 1 (KQ62 a); 0 bei einem Druck
+    std::vector<ModeInBody> modes;  ///< aufsteigend
+    std::vector<Mode> shapes;          ///< dieselben Moden als Form der Platte (ohne die Luft), gleiche Reihenfolge
+    std::vector<double> airShare;    ///< je Mode der Anteil der Bewegungsenergie in der Luft
+    std::vector<double> tubeShare;    ///< davon laengs im Rohr (KQ59 a); leer bei einem Druck
+    int tubeModes = 0;                 ///< die Zahl der Rohrmoden j ≥ 1 (KQ62 a); 0 bei einem Druck
 };
 
 /// Der Koerper mit Rohr (KQ59 a): wie `mitLuftraum`, die Luft laengs y.
-[[nodiscard]] inline MitLuftraum mitLuftraumRohr(const Auswertung& auswertung, const Bauplan& plan, Luft luft, const std::vector<Mode>& platte,
-                                                 double bisHz)
+[[nodiscard]] inline WithAirCavity withAirCavityTube(const Evaluation& evaluation, const BuildPlan& plan, Air air, const std::vector<Mode>& plate,
+                                                 double toHz)
 {
-    MitLuftraum aus;
-    double bis = bisHz;
-    if (!(bis > 0.0))
-        for (const Mode& m : platte) bis = std::max(bis, m.frequenzHz);
-    const RohrModen r = rohrModen(plan.hohlraum.rohr, plan.hohlraum.volumen, luft.schall, bis);
-    const LuftraumGroessen g = rohrGroessen(plan, luft, r);
-    aus.rohrModen = static_cast<int>(r.omega.size()) - 1;
+    WithAirCavity out;
+    double to = toHz;
+    if (!(to > 0.0))
+        for (const Mode& m : plate) to = std::max(to, m.frequencyHz);
+    const TubeModes r = tubeModes(plan.cavity.tube, plan.cavity.volumeM3, air.speedOfSound, to);
+    const AirCavityQuantities g = tubeQuantities(plan, air, r);
+    out.tubeModes = static_cast<int>(r.omega.size()) - 1;
     std::vector<double> hz;
-    std::vector<std::vector<double>> laengs;
-    for (const Mode& m : platte)
+    std::vector<std::vector<double>> longitudinal;
+    for (const Mode& m : plate)
     {
-        hz.push_back(m.frequenzHz);
-        laengs.push_back(auswertung.volumenLaengs(m.form, r.von, r.schritt, r.abschnitte));
+        hz.push_back(m.frequencyHz);
+        longitudinal.push_back(evaluation.volumeAlongTube(m.form, r.from, r.step, r.sections));
     }
-    for (const LuftraumMode& lm : koppleRohr(hz, laengs, g, r, luft.dichte))
+    for (const AirCavityMode& lm : coupleTube(hz, longitudinal, g, r, air.density))
     {
         Mode mode;
-        mode.frequenzHz = lm.frequenzHz;
-        mode.form.assign(platte.empty() ? 0 : platte[0].form.size(), 0.0);
-        for (std::size_t k = 0; k < platte.size(); ++k)
+        mode.frequencyHz = lm.frequencyHz;
+        mode.form.assign(plate.empty() ? 0 : plate[0].form.size(), 0.0);
+        for (std::size_t k = 0; k < plate.size(); ++k)
         {
-            const double c = lm.platte[k];
+            const double c = lm.plate[k];
             if (std::abs(c) < 1e-14) continue;
-            for (std::size_t i = 0; i < mode.form.size(); ++i) mode.form[i] += c * platte[k].form[i];
+            for (std::size_t i = 0; i < mode.form.size(); ++i) mode.form[i] += c * plate[k].form[i];
         }
-        ModeImKoerper mk = auswertung.werte(mode);
+        ModeInBody mk = evaluation.values(mode);
         // KQ63 a: die Luft in den Pfropfen traegt die Guete der Oeffnungen, die Luft laengs die des Rohrs; KQ71 a:
         // Abstrahlung der Oeffnungen und innerer Verlust (`LuftraumMode::luftVerlust`)
-        mk.verlustfaktor = (1.0 - lm.luftAnteil) * mk.verlustfaktor + lm.luftVerlust;
-        mk.luftAnteil = lm.luftAnteil;
-        mk.rohrAnteil = lm.rohrAnteil;
-        mk.luftVerlust = lm.luftVerlust;
-        const auto loch = lochAbstrahlungJeLoch(g, plan.hoerorte, luft, lm.frequenzHz, lm.jeOeffnung);
-        for (std::size_t h = 0; h < mk.abstrahlung.size() && h < loch.size(); ++h) mk.abstrahlung[h] += loch[h];
-        aus.moden.push_back(std::move(mk));
-        aus.formen.push_back(std::move(mode));
-        aus.luftAnteil.push_back(lm.luftAnteil);
-        aus.rohrAnteil.push_back(lm.rohrAnteil);
+        mk.lossFactor = (1.0 - lm.airShare) * mk.lossFactor + lm.airLoss;
+        mk.airShare = lm.airShare;
+        mk.tubeShare = lm.tubeShare;
+        mk.airLoss = lm.airLoss;
+        const auto hole = holeRadiationPerHole(g, plan.listeningPoints, air, lm.frequencyHz, lm.perOpening);
+        for (std::size_t h = 0; h < mk.radiation.size() && h < hole.size(); ++h) mk.radiation[h] += hole[h];
+        out.modes.push_back(std::move(mk));
+        out.shapes.push_back(std::move(mode));
+        out.airShare.push_back(lm.airShare);
+        out.tubeShare.push_back(lm.tubeShare);
     }
-    return aus;
+    return out;
 }
 
 /// Koppelt die gerechneten Moden der Platte (im Vakuum, M-orthonormal) ueber den Hohlraum des Bauplans
@@ -905,40 +905,40 @@ struct MitLuftraum
 /// gemischten Form (`Auswertung::werte` bei der neuen Frequenz), dazu die Loecher als Quellen; der
 /// Verlustfaktor ist der der Platte mal ihrem Anteil plus Anteil der Luft / Guete. Ist der Hohlraum ein Rohr
 /// (KQ59 a), rechnet `mitLuftraumRohr` mit allen Rohrmoden bis `bisHz` (0 = bis zur hoechsten Plattenmode).
-[[nodiscard]] inline MitLuftraum mitLuftraum(const Auswertung& auswertung, const Bauplan& plan, Luft luft, const std::vector<Mode>& platte,
-                                             double bisHz = 0.0)
+[[nodiscard]] inline WithAirCavity withAirCavity(const Evaluation& evaluation, const BuildPlan& plan, Air air, const std::vector<Mode>& plate,
+                                             double toHz = 0.0)
 {
-    if (plan.hohlraum.alsRohr()) return mitLuftraumRohr(auswertung, plan, luft, platte, bisHz);
-    MitLuftraum aus;
-    const LuftraumGroessen g = luftraumGroessen(plan, luft.dichte, luft.schall);
-    std::vector<double> hz, volumen;
-    for (const Mode& m : platte)
+    if (plan.cavity.asTube()) return withAirCavityTube(evaluation, plan, air, plate, toHz);
+    WithAirCavity out;
+    const AirCavityQuantities g = airCavityQuantities(plan, air.density, air.speedOfSound);
+    std::vector<double> hz, volumeM3;
+    for (const Mode& m : plate)
     {
-        hz.push_back(m.frequenzHz);
-        volumen.push_back(auswertung.volumen(m.form));
+        hz.push_back(m.frequencyHz);
+        volumeM3.push_back(evaluation.volumeM3(m.form));
     }
-    for (const LuftraumMode& lm : koppleLuftraum(hz, volumen, g))
+    for (const AirCavityMode& lm : coupleAirCavity(hz, volumeM3, g))
     {
         Mode mode;
-        mode.frequenzHz = lm.frequenzHz;
-        mode.form.assign(platte.empty() ? 0 : platte[0].form.size(), 0.0);
-        for (std::size_t k = 0; k < platte.size(); ++k)
+        mode.frequencyHz = lm.frequencyHz;
+        mode.form.assign(plate.empty() ? 0 : plate[0].form.size(), 0.0);
+        for (std::size_t k = 0; k < plate.size(); ++k)
         {
-            const double c = lm.platte[k];
+            const double c = lm.plate[k];
             if (std::abs(c) < 1e-14) continue;
-            for (std::size_t i = 0; i < mode.form.size(); ++i) mode.form[i] += c * platte[k].form[i];
+            for (std::size_t i = 0; i < mode.form.size(); ++i) mode.form[i] += c * plate[k].form[i];
         }
-        ModeImKoerper mk = auswertung.werte(mode);
-        mk.verlustfaktor = (1.0 - lm.luftAnteil) * mk.verlustfaktor + lm.luftVerlust;
-        mk.luftAnteil = lm.luftAnteil;
-        mk.luftVerlust = lm.luftVerlust;
-        const auto loch = lochAbstrahlung(g, plan.hoerorte, luft, lm.frequenzHz, lm.oeffnung);
-        for (std::size_t h = 0; h < mk.abstrahlung.size() && h < loch.size(); ++h) mk.abstrahlung[h] += loch[h];
-        aus.moden.push_back(std::move(mk));
-        aus.formen.push_back(std::move(mode));
-        aus.luftAnteil.push_back(lm.luftAnteil);
+        ModeInBody mk = evaluation.values(mode);
+        mk.lossFactor = (1.0 - lm.airShare) * mk.lossFactor + lm.airLoss;
+        mk.airShare = lm.airShare;
+        mk.airLoss = lm.airLoss;
+        const auto hole = holeRadiation(g, plan.listeningPoints, air, lm.frequencyHz, lm.opening);
+        for (std::size_t h = 0; h < mk.radiation.size() && h < hole.size(); ++h) mk.radiation[h] += hole[h];
+        out.modes.push_back(std::move(mk));
+        out.shapes.push_back(std::move(mode));
+        out.airShare.push_back(lm.airShare);
     }
-    return aus;
+    return out;
 }
 
 }  // namespace lumi::koerper

@@ -16,26 +16,26 @@
 #include <string>
 #include <vector>
 
-namespace lumi::kern
+namespace lumi::core_models
 {
 
-const Fabrik& kerne()
+const Factory& kerne()
 {
-    static const Fabrik eingebaut = [] {
-        Fabrik f;
-        [[maybe_unused]] const std::vector<std::string> fehler = f.registriere(hammer::kernTyp());
+    static const Factory eingebaut = [] {
+        Factory f;
+        [[maybe_unused]] const std::vector<std::string> fehler = f.registerType(hammer::kernTyp());
         assert(fehler.empty());
-        [[maybe_unused]] const std::vector<std::string> fehlerStab = f.registriere(stab::kernTyp());  // 34g: Klasse 4
+        [[maybe_unused]] const std::vector<std::string> fehlerStab = f.registerType(stab::kernTyp());  // 34g: Klasse 4
         assert(fehlerStab.empty());
-        [[maybe_unused]] const std::vector<std::string> fehlerTrommel = f.registriere(trommel::kernTyp());  // 34h: Klasse 5
+        [[maybe_unused]] const std::vector<std::string> fehlerTrommel = f.registerType(trommel::kernTyp());  // 34h: Klasse 5
         assert(fehlerTrommel.empty());
-        [[maybe_unused]] const std::vector<std::string> fehlerSaite = f.registriere(saite::kernTyp());  // 34i: Klasse 1 Rest
+        [[maybe_unused]] const std::vector<std::string> fehlerSaite = f.registerType(saite::kernTyp());  // 34i: Klasse 1 Rest
         assert(fehlerSaite.empty());
-        [[maybe_unused]] const std::vector<std::string> fehlerZunge = f.registriere(zunge::kernTyp());  // 34j: Klasse 10
+        [[maybe_unused]] const std::vector<std::string> fehlerZunge = f.registerType(zunge::kernTyp());  // 34j: Klasse 10
         assert(fehlerZunge.empty());
-        [[maybe_unused]] const std::vector<std::string> fehlerZupf = f.registriere(zupf::kernTyp());  // 34k: Klasse 2
+        [[maybe_unused]] const std::vector<std::string> fehlerZupf = f.registerType(zupf::kernTyp());  // 34k: Klasse 2
         assert(fehlerZupf.empty());
-        [[maybe_unused]] const std::vector<std::string> fehlerBlech = f.registriere(blech::kernTyp());  // 34m: Klasse 7
+        [[maybe_unused]] const std::vector<std::string> fehlerBlech = f.registerType(blech::kernTyp());  // 34m: Klasse 7
         assert(fehlerBlech.empty());
         return f;
     }();

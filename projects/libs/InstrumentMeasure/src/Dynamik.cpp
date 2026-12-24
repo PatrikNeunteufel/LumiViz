@@ -22,9 +22,9 @@ Dynamik messeDynamik(const std::function<double(double)>& pegelDb)
     for (double& x : rel) x -= voll;
     Dynamik d;
     d.dynamikDb = -rel.front();
-    for (int k = 0; k < kern::dynamik::kStufen; ++k)
+    for (int k = 0; k < core_models::dynamik::kStufen; ++k)
     {
-        const double ziel = kern::dynamik::stufeDb(k);
+        const double ziel = core_models::dynamik::stufeDb(k);
         if (ziel <= rel.front())
         {
             d.staerkeJeStufe.push_back(0.0);  // unter der Dynamik der Taste

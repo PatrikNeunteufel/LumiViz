@@ -25,7 +25,7 @@ namespace lumi::messung::umlauf
 
 namespace
 {
-namespace ku = kern::umlauf;
+namespace ku = core_models::umlauf;
 using cplx = std::complex<double>;
 using Vek = std::vector<double>;
 constexpr double kPi = std::numbers::pi;
@@ -139,9 +139,9 @@ struct Pchip
 
 // ------------------------------------------------------------------ Lineare Algebra (klein)
 // seit InstrumentMeasure 0.8.0 in `InstrumentCore/Ausgleich` 0.10.0 (Householder-QR, kleinste Quadrate, NNLS; der Kern rechnet zur Laufzeit damit)
-using kern::Qr;
-using kern::kleinsteQuadrate;
-using kern::nnls;
+using core_models::Qr;
+using core_models::leastSquares;
+using core_models::nnls;
 
 // die Wurzeln eines Polynoms, c[0] zur hoechsten Potenz (np.roots; fuehrende Nullen gestrichen)
 std::vector<cplx> wurzeln(Vek c)
@@ -156,12 +156,12 @@ std::vector<cplx> wurzeln(Vek c)
     std::vector<cplx> w(nullen, 0.0);
     const int n = static_cast<int>(c.size()) - 1;
     if (n < 1) return w;
-    if (n > kern::kKleineMatrixMax) throw std::runtime_error("polynomial degree above the limit of the eigen solver");
-    kern::KleineMatrix a(n);
+    if (n > core_models::kSmallMatrixMax) throw std::runtime_error("polynomial degree above the limit of the eigen solver");
+    core_models::SmallMatrix a(n);
     for (int j = 0; j < n; ++j) a(0, j) = -c[static_cast<std::size_t>(j) + 1] / c[0];
     for (int i = 1; i < n; ++i) a(i, i - 1) = 1.0;
-    const kern::Eigenzerlegung z = kern::zerlegeKlein(a);
-    w.insert(w.end(), z.werte.begin(), z.werte.end());
+    const core_models::EigenDecomposition z = core_models::decomposeSmall(a);
+    w.insert(w.end(), z.values.begin(), z.values.end());
     return w;
 }
 
@@ -260,12 +260,12 @@ Vorgabe vorgabeVon(const Vek& betrag, const Teiltoene& tt, double rate)
         gu[i] = std::max(w, 1e-6);
         spek[i] = std::log(gu[i]);
     }
-    const kern::Fft& fft = kern::fft();
+    const core_models::Fft& fft = core_models::fft();
     Vek c(kNfft);
-    fft.rueckwaerts(spek, c);
+    fft.backward(spek, c);
     for (std::size_t i = 1; i < kNfft / 2; ++i) c[i] *= 2.0;
     for (std::size_t i = kNfft / 2 + 1; i < kNfft; ++i) c[i] = 0.0;
-    fft.vorwaerts(c, spek);
+    fft.forward(c, spek);
     // Phase: unwrap(angle(exp(X))) = Im X, abgewickelt
     std::vector<cplx> e(nh);
     for (std::size_t i = 0; i < nh; ++i) e[i] = std::exp(spek[i]);
@@ -315,7 +315,7 @@ void nenner(const Vorgabe& v, int N, Vek& b, Vek& a)
         rr[k] = (v.hd[k] * sw[k]).real();
         rr[K + k] = (v.hd[k] * sw[k]).imag();
     }
-    const Vek p = kleinsteQuadrate(M, rr);
+    const Vek p = leastSquares(M, rr);
     b.assign(p.begin(), p.begin() + N + 1);
     a.assign(1, 1.0);
     a.insert(a.end(), p.begin() + N + 1, p.end());
@@ -339,10 +339,10 @@ void nenner(const Vorgabe& v, int N, Vek& b, Vek& a)
 // LSI → LDP → NNLS (weg2.py lsi): min ||E x − f|| mit G x ≥ h
 Vek lsi(const Matrix& E, const Vek& f, const Matrix& G, const Vek& h)
 {
-    const std::size_t n = E.spalten;
+    const std::size_t n = E.columns;
     const Qr qr(E);
     Vek f1 = f;
-    qr.qtMal(f1);
+    qr.qtTimes(f1);
     f1.resize(n);
     // Ri = R⁻¹ spaltenweise
     Matrix Ri(n, n);
@@ -350,10 +350,10 @@ Vek lsi(const Matrix& E, const Vek& f, const Matrix& G, const Vek& h)
     {
         Vek e(n, 0.0);
         e[j] = 1.0;
-        const Vek s = qr.rueck(e);
+        const Vek s = qr.back(e);
         for (std::size_t i = 0; i < n; ++i) Ri(i, j) = s[i];
     }
-    const std::size_t m = G.zeilen;
+    const std::size_t m = G.rows;
     Matrix Em(n + 1, m);
     for (std::size_t r = 0; r < m; ++r)
     {
@@ -553,7 +553,7 @@ bool verlustEntwurf(const Vek& betrag, const Teiltoene& tt, double rate, ku::Ver
 // ------------------------------------------------------------------ eine Stelle
 struct Stelle
 {
-    double rate = kern::umlauf::kRate;  // der Takt des Entwurfs
+    double rate = core_models::umlauf::kRate;  // der Takt des Entwurfs
     double lage = 0.0;  // Buende
     double x = 0.0;     // lage / buende
     Saitenwerte saite;  // fuer das Glied am Grundton (`ku::stimmeAmGrundton`)
@@ -812,7 +812,7 @@ struct Svd
 };
 Svd svdMit(const Matrix& A, const Vek& f)
 {
-    const std::size_t m = A.zeilen, n = A.spalten;
+    const std::size_t m = A.rows, n = A.columns;
     std::vector<Vek> c, w;
     Svd out;
     std::vector<std::pair<double, std::size_t>> ord;
@@ -820,7 +820,7 @@ Svd svdMit(const Matrix& A, const Vek& f)
     {
         const Qr qr(A);
         Vek qf = f;
-        qr.qtMal(qf);
+        qr.qtTimes(qf);
         c.assign(n, Vek(n, 0.0));
         for (std::size_t j = 0; j < n; ++j)
             for (std::size_t i = 0; i <= j; ++i) c[j][i] = qr.r(i, j);
@@ -953,10 +953,10 @@ Vek schrittImBereich(std::size_t n, std::size_t m, const Svd& d, double Delta, d
 double quadratisch(const Matrix& J, const Vek& g, const Vek& s, const Vek* dg)
 {
     double q = 0.0;
-    for (std::size_t i = 0; i < J.zeilen; ++i)
+    for (std::size_t i = 0; i < J.rows; ++i)
     {
         double t = 0.0;
-        for (std::size_t j = 0; j < J.spalten; ++j) t += J(i, j) * s[j];
+        for (std::size_t j = 0; j < J.columns; ++j) t += J(i, j) * s[j];
         q += t * t;
     }
     if (dg != nullptr)
@@ -967,24 +967,24 @@ double quadratisch(const Matrix& J, const Vek& g, const Vek& s, const Vek* dg)
 Matrix spaltenMal(const Matrix& J, const Vek& d)
 {
     Matrix out = J;
-    for (std::size_t i = 0; i < J.zeilen; ++i)
-        for (std::size_t j = 0; j < J.spalten; ++j) out(i, j) *= d[j];
+    for (std::size_t i = 0; i < J.rows; ++i)
+        for (std::size_t j = 0; j < J.columns; ++j) out(i, j) *= d[j];
     return out;
 }
 
 Vek gradientVon(const Matrix& J, const Vek& f)
 {
-    Vek g(J.spalten, 0.0);
-    for (std::size_t i = 0; i < J.zeilen; ++i)
-        for (std::size_t j = 0; j < J.spalten; ++j) g[j] += J(i, j) * f[i];
+    Vek g(J.columns, 0.0);
+    for (std::size_t i = 0; i < J.rows; ++i)
+        for (std::size_t j = 0; j < J.columns; ++j) g[j] += J(i, j) * f[i];
     return g;
 }
 
 void jacSkala(const Matrix& J, Vek& skalaInv, bool erstes)
 {
-    Vek s(J.spalten, 0.0);
-    for (std::size_t i = 0; i < J.zeilen; ++i)
-        for (std::size_t j = 0; j < J.spalten; ++j) s[j] += J(i, j) * J(i, j);
+    Vek s(J.columns, 0.0);
+    for (std::size_t i = 0; i < J.rows; ++i)
+        for (std::size_t j = 0; j < J.columns; ++j) s[j] += J(i, j) * J(i, j);
     for (std::size_t j = 0; j < s.size(); ++j)
     {
         s[j] = std::sqrt(s[j]);
@@ -1789,7 +1789,7 @@ bool verlustGebunden(const Saitenwerte& sa, double mensur, int nb, double rate, 
             {
                 Vek y(nB);
                 for (std::size_t i = 0; i < nB; ++i) y[i] = kette[i][k];
-                const Vek x = kleinsteQuadrate(A, y);
+                const Vek x = leastSquares(A, y);
                 for (std::size_t j = 0; j < P1; ++j) c[k * P1 + j] = x[j];
             }
             starts.push_back(std::move(c));

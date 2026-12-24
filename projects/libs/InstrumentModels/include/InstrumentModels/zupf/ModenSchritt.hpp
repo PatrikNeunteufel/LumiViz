@@ -24,7 +24,7 @@
 
 #include <cstddef>
 
-namespace lumi::kern::zupf
+namespace lumi::core_models::zupf
 {
 
 /// Die Felder der Moden (je Feld N Werte; `e` D Zeilen zu N, Zeile d die Formwerte der Richtung d).

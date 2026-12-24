@@ -45,11 +45,11 @@ namespace modelltest
 {
 
 // Der Pool (`parallelJe`, `poolThreads`, hoechstens 11 Threads) steht seit S175 in InstrumentCore/Pool.hpp (KN2 a).
-using lumi::kern::parallelJe;
-using lumi::kern::poolThreads;
+using lumi::core_models::parallelJe;
+using lumi::core_models::poolThreads;
 
 /// Der Fluegel der Probe und der Suche mit der Saite `saite` (Boden `steinway_d`, ungedaempft ab 89 nach D1 a).
-inline lumi::loop::Instrument fluegelMit(const lumi::kern::hammer::HammerSaite& saite)
+inline lumi::loop::Instrument fluegelMit(const lumi::core_models::hammer::HammerSaite& saite)
 {
     lumi::loop::Instrument instrument = fluegel(QStringLiteral("lib:steinway_d"), &saite);
     fluegeltest::setzeUngedaempftAb(instrument.schichten[0], 89);  // D1 a
@@ -84,7 +84,7 @@ inline EbenenMessung messeEbene(const lumi::loop::Instrument& instrument, int mi
     a.anschlagStufe = stufeVonEbene(ebene);
     const lumi::loop::Klang klang = lumi::loop::rendereTon(instrument, a, kRate);
     EbenenMessung m;
-    m.messung = lumi::messung::messeTon(klang.daten, kRate, lumi::messung::tastenFrequenz(midi), lumi::kern::fft(), false, nullptr, nullptr,
+    m.messung = lumi::messung::messeTon(klang.daten, kRate, lumi::messung::tastenFrequenz(midi), lumi::core_models::fft(), false, nullptr, nullptr,
                                         &m.huellen);
     return m;
 }
@@ -103,7 +103,7 @@ inline std::vector<lumi::messung::GroesseJeEbene> groessenAus(const std::vector<
 }
 
 /// Die Groessen des Modells mit der Saite `saite` an einer Taste (drei Ebenen auf dem Pool).
-inline std::vector<lumi::messung::GroesseJeEbene> modellAn(const lumi::kern::hammer::HammerSaite& saite, int midi, const lumi::messung::TonStruktur& struktur)
+inline std::vector<lumi::messung::GroesseJeEbene> modellAn(const lumi::core_models::hammer::HammerSaite& saite, int midi, const lumi::messung::TonStruktur& struktur)
 {
     const lumi::loop::Instrument instrument = fluegelMit(saite);
     const int dauerMs = dauerMsAus(struktur);
@@ -124,13 +124,13 @@ struct Auswertung
 /// zuerst). `sekunden` (wenn gegeben) bekommt die Rechenzeit des ganzen Aufrufs. `threads` 0 = `poolThreads()`; 1 rechnet
 /// auf dem rufenden Thread — so, wenn der Aufruf selbst schon auf einem Pool laeuft (`setzen`, ME3 a: `parallelJe`
 /// verschachtelt sich nicht).
-inline std::vector<Auswertung> werteAus(const std::vector<lumi::kern::hammer::HammerSaite>& saiten, const std::vector<int>& tasten,
+inline std::vector<Auswertung> werteAus(const std::vector<lumi::core_models::hammer::HammerSaite>& saiten, const std::vector<int>& tasten,
                                         const lumi::messung::Strukturen& strukturen, const lumi::messung::Ziele& ziele, double* sekunden = nullptr,
                                         unsigned threads = 0)
 {
     const auto start = std::chrono::steady_clock::now();
     std::vector<lumi::loop::Instrument> instrumente;
-    for (const lumi::kern::hammer::HammerSaite& s : saiten) instrumente.push_back(fluegelMit(s));
+    for (const lumi::core_models::hammer::HammerSaite& s : saiten) instrumente.push_back(fluegelMit(s));
     const auto strukturAn = [&strukturen](int midi) {
         const auto it = strukturen.find(midi);
         return it != strukturen.end() ? it->second : lumi::messung::TonStruktur{};

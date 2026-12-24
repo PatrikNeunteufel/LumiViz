@@ -11,7 +11,7 @@
 #include <cmath>
 #include <numbers>
 
-namespace lumi::kern
+namespace lumi::core_models
 {
 
 namespace
@@ -56,10 +56,10 @@ bool cholesky(int n, const std::vector<double>& a, std::vector<double>& l)
 }
 
 /// K·x = λ·M·x (symmetrisch, M positiv): Werte aufsteigend, Vektoren in Spalten (zeilenweise n × n).
-SymmetrischeZerlegung verallgemeinert(int n, const std::vector<double>& k, const std::vector<double>& mm)
+SymmetricDecomposition verallgemeinert(int n, const std::vector<double>& k, const std::vector<double>& mm)
 {
     std::vector<double> l;
-    SymmetrischeZerlegung leer;
+    SymmetricDecomposition leer;
     if (!cholesky(n, mm, l)) return leer;
     // B = L⁻¹·K·L⁻ᵀ
     std::vector<double> y(static_cast<std::size_t>(n * n), 0.0);  // Y = L⁻¹·K
@@ -84,15 +84,15 @@ SymmetrischeZerlegung verallgemeinert(int n, const std::vector<double>& k, const
             const double m = 0.5 * (b[static_cast<std::size_t>(i * n + j)] + b[static_cast<std::size_t>(j * n + i)]);
             b[static_cast<std::size_t>(i * n + j)] = b[static_cast<std::size_t>(j * n + i)] = m;
         }
-    SymmetrischeZerlegung z = zerlegeSymmetrisch(n, b);
+    SymmetricDecomposition z = decomposeSymmetric(n, b);
     // x = L⁻ᵀ·v
-    std::vector<double> v = z.vektoren;
+    std::vector<double> v = z.vectors;
     for (int c = 0; c < n; ++c)
         for (int i = n - 1; i >= 0; --i)
         {
             double s = v[static_cast<std::size_t>(i * n + c)];
-            for (int j = i + 1; j < n; ++j) s -= l[static_cast<std::size_t>(j * n + i)] * z.vektoren[static_cast<std::size_t>(j * n + c)];
-            z.vektoren[static_cast<std::size_t>(i * n + c)] = s / l[static_cast<std::size_t>(i * n + i)];
+            for (int j = i + 1; j < n; ++j) s -= l[static_cast<std::size_t>(j * n + i)] * z.vectors[static_cast<std::size_t>(j * n + c)];
+            z.vectors[static_cast<std::size_t>(i * n + c)] = s / l[static_cast<std::size_t>(i * n + i)];
         }
     return z;
 }
@@ -253,13 +253,13 @@ Ordnung baueOrdnung(const std::vector<Fell>& felle, const Kessel& kessel, int m,
 }
 
 /// Die Mode `idx` der Ordnung `o` bei ω (mit Luft, wenn `mitLuft`): fertig ausgewertet.
-FellMode werteAus(const std::vector<Fell>& felle, const Ordnung& o, int idx, bool mitLuft, double omegaStart, const SymmetrischeZerlegung& ohneLuft)
+FellMode werteAus(const std::vector<Fell>& felle, const Ordnung& o, int idx, bool mitLuft, double omegaStart, const SymmetricDecomposition& ohneLuft)
 {
     const int n = o.n, nb = o.nb, fz = o.fz, m = o.m;
     const double am = m == 0 ? 2.0 * kPi : kPi;
     double omega = omegaStart;
     std::vector<double> mges = o.mm, rges(static_cast<std::size_t>(n * n), 0.0);
-    SymmetrischeZerlegung z = ohneLuft;
+    SymmetricDecomposition z = ohneLuft;
     for (int runde = 0; mitLuft && runde < 6; ++runde)
     {
         mges = o.mm;
@@ -279,21 +279,21 @@ FellMode werteAus(const std::vector<Fell>& felle, const Ordnung& o, int idx, boo
                 }
         }
         z = verallgemeinert(n, o.kk, mges);
-        if (z.werte.empty()) break;
-        const double neu = std::sqrt(std::max(0.0, z.werte[static_cast<std::size_t>(idx)]));
+        if (z.values.empty()) break;
+        const double neu = std::sqrt(std::max(0.0, z.values[static_cast<std::size_t>(idx)]));
         const bool ruhig = std::abs(neu - omega) < 1e-4 * omega;
         omega = neu;
         if (ruhig) break;
     }
     FellMode fm;
-    if (z.werte.empty()) return fm;
-    omega = std::sqrt(std::max(0.0, z.werte[static_cast<std::size_t>(idx)]));
+    if (z.values.empty()) return fm;
+    omega = std::sqrt(std::max(0.0, z.values[static_cast<std::size_t>(idx)]));
     fm.m = m;
     fm.felle = fz;
     fm.hz = omega / (2.0 * kPi);
     fm.nullen = o.nullen.front();
     fm.koeffizienten.resize(static_cast<std::size_t>(n));
-    for (int i = 0; i < n; ++i) fm.koeffizienten[static_cast<std::size_t>(i)] = z.vektoren[static_cast<std::size_t>(i * n + idx)];
+    for (int i = 0; i < n; ++i) fm.koeffizienten[static_cast<std::size_t>(i)] = z.vectors[static_cast<std::size_t>(i * n + idx)];
     // Normierung: der groesste Betrag der Form auf 1 (positiv)
     const auto form = [&](int r, int f) {
         double w = 0.0;
@@ -382,10 +382,10 @@ std::vector<FellMode> fellModen(const std::vector<Fell>& felle, const Kessel& ke
         // unten (ohne Luft unter `luftBisHz`): kleine Basis mit Luft, je Mode iteriert
         const int nbKlein = std::min(basis, std::max(4, basisBis(felle, m, 1.3 * luftBisHz, basis) + 3));
         const Ordnung klein = baueOrdnung(felle, kessel, m, nbKlein);
-        const SymmetrischeZerlegung z0 = verallgemeinert(klein.n, klein.kk, klein.mm);
-        for (int idx = 0; idx < klein.n && !z0.werte.empty(); ++idx)
+        const SymmetricDecomposition z0 = verallgemeinert(klein.n, klein.kk, klein.mm);
+        for (int idx = 0; idx < klein.n && !z0.values.empty(); ++idx)
         {
-            const double omega = std::sqrt(std::max(0.0, z0.werte[static_cast<std::size_t>(idx)]));
+            const double omega = std::sqrt(std::max(0.0, z0.values[static_cast<std::size_t>(idx)]));
             if (omega / (2.0 * kPi) >= luftBisHz) break;
             FellMode fm = werteAus(felle, klein, idx, true, omega, z0);
             if (fm.hz > 0.0 && fm.hz <= bisHz) aus.push_back(fm);
@@ -394,10 +394,10 @@ std::vector<FellMode> fellModen(const std::vector<Fell>& felle, const Kessel& ke
         if (luftBisHz < bisHz)
         {
             const Ordnung gross = baueOrdnung(felle, kessel, m, std::max(nbGross + 2, 4));
-            const SymmetrischeZerlegung zg = verallgemeinert(gross.n, gross.kk, gross.mm);
-            for (int idx = 0; idx < gross.n && !zg.werte.empty(); ++idx)
+            const SymmetricDecomposition zg = verallgemeinert(gross.n, gross.kk, gross.mm);
+            for (int idx = 0; idx < gross.n && !zg.values.empty(); ++idx)
             {
-                const double omega = std::sqrt(std::max(0.0, zg.werte[static_cast<std::size_t>(idx)]));
+                const double omega = std::sqrt(std::max(0.0, zg.values[static_cast<std::size_t>(idx)]));
                 const double hz = omega / (2.0 * kPi);
                 if (hz < luftBisHz) continue;
                 if (hz > bisHz) break;

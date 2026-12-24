@@ -33,7 +33,7 @@ double db(double amplitude)
     return 20.0 * std::log10(std::max(amplitude, 1e-15));
 }
 
-Spektrum::Spektrum(const lumi::kern::Fft& fft, std::size_t fensterLaenge, std::size_t n)
+Spektrum::Spektrum(const lumi::core_models::Fft& fft, std::size_t fensterLaenge, std::size_t n)
     : m_fft(fft), m_fenster(blackmanHarris(fensterLaenge)), m_zeit(n), m_frei(n / 2 + 1), m_db(n / 2 + 1)
 {
     double summe = 0.0;
@@ -50,7 +50,7 @@ void Spektrum::rechne(std::span<const double> ton, std::ptrdiff_t von)
         if (stelle >= 0 && stelle < static_cast<std::ptrdiff_t>(ton.size()))
             m_zeit[i] = ton[static_cast<std::size_t>(stelle)] * m_fenster[i];
     }
-    m_fft.vorwaerts(m_zeit, m_frei);
+    m_fft.forward(m_zeit, m_frei);
     for (std::size_t i = 0; i < m_frei.size(); ++i) m_db[i] = db(std::abs(m_frei[i]) * m_normierung);
 }
 
@@ -600,7 +600,7 @@ double median(std::vector<double> werte)
 }
 }  // namespace detail
 
-Ergebnis miss(std::span<const double> ton, int rate, double nennFrequenz, const lumi::kern::Fft& fft,
+Ergebnis miss(std::span<const double> ton, int rate, double nennFrequenz, const lumi::core_models::Fft& fft,
                      const Einstellungen& einst)
 {
     Ergebnis e;
@@ -622,7 +622,7 @@ Ergebnis miss(std::span<const double> ton, int rate, double nennFrequenz, const 
     const auto langWunsch = static_cast<std::size_t>(std::max(1.0, 40.0 / nennFrequenz) * rate);
     const std::size_t langLaenge = std::min(verfuegbar, langWunsch);
     if (langLaenge < 1024) return e;
-    const std::size_t langN = 4 * lumi::kern::zweierpotenzAb(langLaenge);
+    const std::size_t langN = 4 * lumi::core_models::powerOfTwoFrom(langLaenge);
     detail::Spektrum lang(fft, langLaenge, langN);
     lang.rechne(ton, langVon);
     std::vector<double> alle(lang.bins());
@@ -702,7 +702,7 @@ Ergebnis miss(std::span<const double> ton, int rate, double nennFrequenz, const 
     // 3. Huellkurven
     const double fensterS = std::clamp(einst.fensterPerioden / e.f0, 0.02, 0.5);
     const auto fensterL = static_cast<std::size_t>(fensterS * rate);
-    const std::size_t kurzN = lumi::kern::zweierpotenzAb(fensterL);
+    const std::size_t kurzN = lumi::core_models::powerOfTwoFrom(fensterL);
     const double kurzBinHz = static_cast<double>(rate) / static_cast<double>(kurzN);
     const auto schritt = static_cast<std::size_t>(std::max(1.0, einst.schrittS * rate));
     const std::size_t rahmen = (ton.size() - einsatz) / schritt;
@@ -974,19 +974,19 @@ std::vector<double> terzMitten()
     return m;
 }
 
-std::vector<double> terzPegel(std::span<const double> ton, int rate, double einsatzS, const lumi::kern::Fft& fft,
+std::vector<double> terzPegel(std::span<const double> ton, int rate, double einsatzS, const lumi::core_models::Fft& fft,
                                      double dauerS)
 {
     const auto von = static_cast<std::size_t>(einsatzS * rate);
     const std::size_t laenge = std::min(ton.size() > von ? ton.size() - von : 0, static_cast<std::size_t>(dauerS * rate));
     std::vector<double> pegel(terzMitten().size(), -300.0);
     if (laenge < 256) return pegel;
-    const std::size_t n = lumi::kern::zweierpotenzAb(laenge);
+    const std::size_t n = lumi::core_models::powerOfTwoFrom(laenge);
     std::vector<double> zeit(n, 0.0);
     for (std::size_t i = 0; i < laenge; ++i)
         zeit[i] = ton[von + i] * (0.5 - 0.5 * std::cos(2.0 * std::numbers::pi * static_cast<double>(i) / static_cast<double>(laenge - 1)));
     std::vector<std::complex<double>> spektrum(n / 2 + 1);
-    fft.vorwaerts(zeit, spektrum);
+    fft.forward(zeit, spektrum);
     const double binHz = static_cast<double>(rate) / static_cast<double>(n);
     const std::vector<double> mitten = terzMitten();
     for (std::size_t b = 0; b < mitten.size(); ++b)
@@ -1000,7 +1000,7 @@ std::vector<double> terzPegel(std::span<const double> ton, int rate, double eins
     return pegel;
 }
 
-std::vector<Phantom> phantome(std::span<const double> ton, int rate, const Ergebnis& e, const lumi::kern::Fft& fft,
+std::vector<Phantom> phantome(std::span<const double> ton, int rate, const Ergebnis& e, const lumi::core_models::Fft& fft,
                                      int bisN, double dauerS)
 {
     std::vector<Phantom> liste;
@@ -1009,7 +1009,7 @@ std::vector<Phantom> phantome(std::span<const double> ton, int rate, const Ergeb
     const std::size_t verfuegbar = ton.size() > static_cast<std::size_t>(von) ? ton.size() - static_cast<std::size_t>(von) : 0;
     const std::size_t laenge = std::min(verfuegbar, static_cast<std::size_t>(dauerS * rate));
     if (laenge < 4096) return liste;
-    const std::size_t n = 2 * lumi::kern::zweierpotenzAb(laenge);
+    const std::size_t n = 2 * lumi::core_models::powerOfTwoFrom(laenge);
     detail::Spektrum spektrum(fft, laenge, n);
     spektrum.rechne(ton, von);
     std::vector<double> alle(spektrum.bins());

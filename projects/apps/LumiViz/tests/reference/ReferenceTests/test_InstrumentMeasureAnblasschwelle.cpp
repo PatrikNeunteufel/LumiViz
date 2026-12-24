@@ -38,8 +38,8 @@
 #include <string>
 #include <vector>
 
-using namespace lumi::kern;
-using namespace lumi::kern::blech;
+using namespace lumi::core_models;
+using namespace lumi::core_models::blech;
 using namespace lumi::messung;
 
 namespace

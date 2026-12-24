@@ -72,8 +72,8 @@
 #include <vector>
 
 using namespace lumi::loop;
-namespace kern = lumi::kern;
-namespace blech = lumi::kern::blech;
+namespace core_models = lumi::core_models;
+namespace blech = lumi::core_models::blech;
 
 namespace
 {
@@ -87,10 +87,10 @@ Instrument posaune()
     for (const blech::Vorlage& x : blech::vorlagen())
         if (x.name == "trombone") v = &x;
     REQUIRE(v != nullptr);
-    kern::Werte w = blech::werteVon(*v);
+    core_models::Values w = blech::werteVon(*v);
     std::ifstream f("projects/apps/LumiViz/tests/common/TestSupport/werte/blech_ic.txt");
     REQUIRE_MESSAGE(f.good(), "werte/blech_ic.txt nicht gefunden — die Test-Exe aus dem Projekt-Root starten");
-    std::map<std::string, kern::Kurve> kurven;
+    std::map<std::string, core_models::Curve> kurven;
     std::string zeile;
     while (std::getline(f, zeile))
     {
@@ -100,16 +100,16 @@ Instrument posaune()
         double wert = 0.0;
         if (!(z >> art >> instrument) || art != "kurve" || instrument != "trombone") continue;
         z >> name >> note >> hex >> wert;
-        kurven[name].punkte.push_back({note, wert});
+        kurven[name].points.push_back({note, wert});
     }
     REQUIRE(kurven.size() == 22);  // seit S272 dazu zehn Stufen und die Dynamik (BD1 a, BD3 a), seit S282 der Anteil der Lippe (ST1-2 a)
     for (auto& [name, k] : kurven)
     {
-        k.belegkraft = kern::Belegkraft::Rechnung;
-        k.herkunft = "werte/blech_ic.txt";
-        w.setze(name, k);
+        k.evidenceLevel = core_models::EvidenceLevel::Calculation;
+        k.origin = "werte/blech_ic.txt";
+        w.set(name, k);
     }
-    w.setze(std::string(blech::kBezug), 1.0);
+    w.set(std::string(blech::kBezug), 1.0);
     Instrument i;
     i.titel = QStringLiteral("Trombone");
     Schicht s;
@@ -190,7 +190,7 @@ Instrument zumSchreiben(const blech::Vorlage& v)
 /// Die Stimmung und der Bezug aus `werte/blech_ic.txt` je Instrument.
 struct BelegBlech
 {
-    std::map<std::string, std::map<std::string, std::vector<kern::NotenWert>>> kurven;
+    std::map<std::string, std::map<std::string, std::vector<core_models::NoteValue>>> kurven;
     std::map<std::string, double> bezug;
 };
 
@@ -271,7 +271,7 @@ TEST_CASE("Loop Blech 34m-9: Posaune, Trompete und Alphorn tragen ihre Vorlage u
         MESSAGE("Demo geschrieben: " << demo.toStdString() << " — danach InstrumentTuneTool <datei> --all --reference");
     }
 
-    const kern::Parametertafel& tafel = blech::kernTyp().tafel;
+    const core_models::ParameterTable& tafel = blech::kernTyp().table;
     for (const std::string& n : mitgeliefert())
     {
         const blech::Vorlage& v = vorlage(n);
@@ -287,45 +287,45 @@ TEST_CASE("Loop Blech 34m-9: Posaune, Trompete und Alphorn tragen ihre Vorlage u
         CHECK(s.kernName == QStringLiteral("lipReed"));
         REQUIRE(ist.tastatur.has_value());
         CHECK(*ist.tastatur == tastaturVon(v.spiel));
-        kern::Werte gerichtet = s.kernWerte;
-        CHECK(kern::richteWerte(tafel, gerichtet).empty());  // vollstaendig gestimmt, mit Bezug
+        core_models::Values gerichtet = s.kernWerte;
+        CHECK(core_models::sanitizeValues(tafel, gerichtet).empty());  // vollstaendig gestimmt, mit Bezug
 
         // die Werte der Vorlage (gerichtet), ohne die gestimmten und den Bezug
-        kern::Werte soll = blech::werteVon(v);
-        (void)kern::richteWerte(tafel, soll);
-        for (const kern::ParameterAngabe& a : tafel.werte)
+        core_models::Values soll = blech::werteVon(v);
+        (void)core_models::sanitizeValues(tafel, soll);
+        for (const core_models::ParameterSpec& a : tafel.values)
         {
-            if (a.gestimmt || a.name == tafel.bezugWert) continue;
+            if (a.tuned || a.name == tafel.referenceValue) continue;
             CAPTURE(a.name);
-            const kern::Wert* w = s.kernWerte.finde(a.name);
+            const core_models::Value* w = s.kernWerte.find(a.name);
             REQUIRE(w != nullptr);
-            CHECK_MESSAGE(*w == *soll.finde(a.name), "veraltet — LUMIVIZ_BLECH_INSTRUMENTE_SCHREIBEN=1, InstrumentTuneTool, instrument_katalog.py");
+            CHECK_MESSAGE(*w == *soll.find(a.name), "veraltet — LUMIVIZ_BLECH_INSTRUMENTE_SCHREIBEN=1, InstrumentTuneTool, instrument_katalog.py");
         }
         // die Stimmung des Werkzeugs gleich der des Stimmers in der Bezugsdatei, Punkt fuer Punkt; der Bezug ebenso
         int gestimmt = 0;
-        for (const kern::ParameterAngabe& a : tafel.werte)
+        for (const core_models::ParameterSpec& a : tafel.values)
         {
-            if (!a.gestimmt) continue;
+            if (!a.tuned) continue;
             CAPTURE(a.name);
             REQUIRE(belegBlech().kurven.count(v.name) == 1);
-            CHECK_MESSAGE(s.kernWerte.kurve(a.name).punkte == belegBlech().kurven.at(v.name).at(a.name), "veraltet — InstrumentTuneTool <datei> --all --reference");
+            CHECK_MESSAGE(s.kernWerte.curve(a.name).points == belegBlech().kurven.at(v.name).at(a.name), "veraltet — InstrumentTuneTool <datei> --all --reference");
             ++gestimmt;
         }
         CHECK(gestimmt == 22);  // seit S282 mit dem Anteil der Lippe (ST1-2 a)
         REQUIRE_MESSAGE(belegBlech().bezug.count(v.name) == 1, "bezugLv fehlt — LUMIVIZ_BLECH_BEZUG_SCHREIBEN=1");
-        CHECK(s.kernWerte.zahl(tafel.bezugWert) == belegBlech().bezug.at(v.name));
+        CHECK(s.kernWerte.number(tafel.referenceValue) == belegBlech().bezug.at(v.name));
     }
 }
 
 TEST_CASE("Loop Blech 34m-9: nicht spielbare Tasten in Auskunft, Creator und Editor (NT1 a)")
 {
     // die Posaune: 34 und 41–74 (LR17 a) — die Luecke 35–40 stumm, ohne Naturtoene
-    const std::vector<kern::SpielbareTaste> p = kernSpielbareTasten(diePosaune());
+    const std::vector<core_models::PlayableKey> p = kernSpielbareTasten(diePosaune());
     REQUIRE(p.size() == 35);
     CHECK(p.front().note == 34);
     CHECK(p[1].note == 41);
     CHECK(p.back().note == 74);
-    CHECK(std::all_of(p.begin(), p.end(), [](const kern::SpielbareTaste& t) { return t.naturton == 0; }));
+    CHECK(std::all_of(p.begin(), p.end(), [](const core_models::PlayableKey& t) { return t.naturalTone == 0; }));
     CHECK(tasteKlingt(p, 34));
     CHECK_FALSE(tasteKlingt(p, 37));
     CHECK_FALSE(tasteKlingt(p, 75));
@@ -333,13 +333,13 @@ TEST_CASE("Loop Blech 34m-9: nicht spielbare Tasten in Auskunft, Creator und Edi
 
     // das Alphorn: 17 Naturtoene 2–18 (BF2 a), die Taste mit ihrer Nummer
     const Instrument alphorn = alphornOhneStimmung();
-    const std::vector<kern::SpielbareTaste> a = kernSpielbareTasten(alphorn);
+    const std::vector<core_models::PlayableKey> a = kernSpielbareTasten(alphorn);
     REQUIRE(a.size() == 17);
     CHECK(a.front().note == 42);
-    CHECK(a.front().naturton == 2);
+    CHECK(a.front().naturalTone == 2);
     CHECK(a.back().note == 80);
-    CHECK(a.back().naturton == 18);
-    CHECK(kern::mittlereSpielbareTaste(blech::kernTyp(), alphorn.schichten[0].kernWerte) == 61);
+    CHECK(a.back().naturalTone == 18);
+    CHECK(core_models::middlePlayableKey(blech::kernTyp(), alphorn.schichten[0].kernWerte) == 61);
 
     // eine ausgeschaltete Schicht zaehlt nicht; eine andere eingeschaltete hebt die Einschraenkung auf; der Versatz verschiebt
     Instrument mitVersatz = alphorn;
@@ -610,12 +610,12 @@ TEST_CASE("Loop Blech 34m-10d-1: Saat je Vorkommen — Auskunft, Planung, Name, 
     Instrument p = diePosaune();
     for (const char* n : {"lipSpreadPp", "lipSpreadMf", "lipSpreadFf", "pressureSpreadPp", "pressureSpreadMf", "pressureSpreadFf", "jetNoisePp",
                           "jetNoiseMf", "jetNoiseFf"})
-        p.schichten.front().kernWerte.setze(n, 0.0);
+        p.schichten.front().kernWerte.set(n, 0.0);
     CHECK_FALSE(auskunftVon(p).zufallJeVorkommen);
     Instrument z = p;
     REQUIRE_FALSE(z.schichten.empty());
-    z.schichten.front().kernWerte.setze("lipSpreadMf", 0.003);
-    for (const char* n : {"jetNoisePp", "jetNoiseMf", "jetNoiseFf"}) z.schichten.front().kernWerte.setze(n, 0.02);  // in jeder Staerke
+    z.schichten.front().kernWerte.set("lipSpreadMf", 0.003);
+    for (const char* n : {"jetNoisePp", "jetNoiseMf", "jetNoiseFf"}) z.schichten.front().kernWerte.set(n, 0.02);  // in jeder Staerke
     const InstrumentAuskunft a = auskunftVon(z);
     REQUIRE(a.zufallJeVorkommen);
 
@@ -1062,7 +1062,7 @@ TEST_CASE("Loop Blech 34m-10 Hoerproben (LUMIVIZ_34M_WAV) — Liste fuer HoerTes
     const auto eintragen = [&](const QString& id, std::vector<float> daten, const QJsonObject& achsen, const QString& fassung) {
         REQUIRE_FALSE(ids.contains(id));
         ids << id;
-        const lumi::audio::Lautheit vorher = lumi::audio::messeLautheit(daten, kRate);
+        const lumi::audio::Loudness vorher = lumi::audio::measureLoudness(daten, kRate);
         const QString datei = QStringLiteral("klaenge/") + id + QStringLiteral(".wav");
         gerechnet.push_back(hoerliste::Klang{id, datei, std::move(daten)});
         klaenge.append(QJsonObject{{QStringLiteral("id"), id}, {QStringLiteral("datei"), datei}, {QStringLiteral("fassung"), fassung},
@@ -1070,7 +1070,7 @@ TEST_CASE("Loop Blech 34m-10 Hoerproben (LUMIVIZ_34M_WAV) — Liste fuer HoerTes
         messwerte.append(QJsonObject{{QStringLiteral("achsen"), achsen},
                                      {QStringLiteral("fassung"), fassung},
                                      {QStringLiteral("werte"), QJsonArray{QJsonObject{{QStringLiteral("name"), QStringLiteral("lufs_vorher")},
-                                                                                      {QStringLiteral("wert"), vorher.stille ? -300.0 : std::round(vorher.lufs * 100.0) / 100.0},
+                                                                                      {QStringLiteral("wert"), vorher.silence ? -300.0 : std::round(vorher.lufs * 100.0) / 100.0},
                                                                                       {QStringLiteral("einheit"), QStringLiteral("LUFS")}}}}});
     };
     const auto achsenVon = [](const Instrument& inst, int hoehe, const QString& staerke, const QString& spielweise) {
@@ -1119,7 +1119,7 @@ TEST_CASE("Loop Blech 34m-10 Hoerproben (LUMIVIZ_34M_WAV) — Liste fuer HoerTes
     for (const std::string& name : {std::string("trombone"), std::string("trumpet"), std::string("alphorn")})
     {
         const Instrument inst = blechAusDatei(name);
-        const std::vector<kern::SpielbareTaste> sp = kernSpielbareTasten(inst);
+        const std::vector<core_models::PlayableKey> sp = kernSpielbareTasten(inst);
         REQUIRE(sp.size() >= 7);
         const int tief = sp[2].note, mitte = sp[sp.size() / 2].note, hoch = sp[sp.size() - 3].note;
         // je Instrument drei Lagen und drei Staerken
@@ -1165,7 +1165,7 @@ TEST_CASE("Loop Blech 34m-10 Hoerproben (LUMIVIZ_34M_WAV) — Liste fuer HoerTes
             m.art = MusterArt::Instrument;
             m.takte = 1;
             m.instrument = inst.name;
-            const auto weiter = std::find_if(sp.begin(), sp.end(), [&](const kern::SpielbareTaste& t) { return t.note >= mitte + 2; });
+            const auto weiter = std::find_if(sp.begin(), sp.end(), [&](const core_models::PlayableKey& t) { return t.note >= mitte + 2; });
             REQUIRE(weiter != sp.end());
             m.noten = {Note{0, 8, mitte, 0.7}, Note{8, 8, weiter->note, 0.7}};
             m.noten[1].artikulationen = kLegato;
@@ -1345,7 +1345,7 @@ TEST_CASE("Loop Blech 34m-10g-3 Vergleich: alte gegen neue Lippe am Alphorn (LUM
                                        {QStringLiteral("achsen"), achsen}});
             messwerte.append(QJsonObject{{QStringLiteral("achsen"), achsen}, {QStringLiteral("fassung"), fassung}, {QStringLiteral("werte"), QJsonArray{QJsonObject{
                                              {QStringLiteral("name"), QStringLiteral("lufs_vorher")},
-                                             {QStringLiteral("wert"), std::round(lumi::audio::messeLautheit(daten, kRate).lufs * 100.0) / 100.0},
+                                             {QStringLiteral("wert"), std::round(lumi::audio::measureLoudness(daten, kRate).lufs * 100.0) / 100.0},
                                              {QStringLiteral("einheit"), QStringLiteral("LUFS")}}}}});
             alle.push_back({kid, datei, std::move(daten)});
         }
@@ -1457,7 +1457,7 @@ TEST_CASE("Loop Blech 34m-10h-5 Hoerproben (LUMIVIZ_BOEGEN_LISTE=<hoerort>): Sol
                                        {QStringLiteral("achsen"), achsen}});
             messwerte.append(QJsonObject{{QStringLiteral("achsen"), achsen}, {QStringLiteral("fassung"), fassung}, {QStringLiteral("werte"), QJsonArray{QJsonObject{
                                              {QStringLiteral("name"), QStringLiteral("lufs_vorher")},
-                                             {QStringLiteral("wert"), std::round(lumi::audio::messeLautheit(daten, kRate).lufs * 100.0) / 100.0},
+                                             {QStringLiteral("wert"), std::round(lumi::audio::measureLoudness(daten, kRate).lufs * 100.0) / 100.0},
                                              {QStringLiteral("einheit"), QStringLiteral("LUFS")}}}}});
             alle.push_back({kid, datei, std::move(daten)});
         }
@@ -1536,7 +1536,7 @@ TEST_CASE("Loop Blech 34m Rechenzeit: Posaune, Trompete und Alphorn ueber den We
     for (const std::string& name : {std::string("trombone"), std::string("trumpet"), std::string("alphorn")})
     {
         const Instrument inst = blechAusDatei(name);
-        const std::vector<kern::SpielbareTaste> sp = kernSpielbareTasten(inst);
+        const std::vector<core_models::PlayableKey> sp = kernSpielbareTasten(inst);
         for (const int hoehe : {sp.front().note, sp[sp.size() / 2].note, sp.back().note})
         {
             TonAngabe t = ton(hoehe, 2000);
@@ -1569,8 +1569,8 @@ TEST_CASE("Loop Blech S304 Messfall: der Kern des Alphorns, von einem und von 15
     // ein leicht anderer Wert je Lauf: ein neuer Abdruck, also nichts gemerkt
     const auto lauf = [&](int threads, double plus) {
         Schicht s = alphorn.schichten.front();
-        const auto wert = std::find_if(s.kernWerte.felder.begin(), s.kernWerte.felder.end(), [](const auto& f) { return f.first == "airTemperature"; });
-        REQUIRE(wert != s.kernWerte.felder.end());
+        const auto wert = std::find_if(s.kernWerte.fields.begin(), s.kernWerte.fields.end(), [](const auto& f) { return f.first == "airTemperature"; });
+        REQUIRE(wert != s.kernWerte.fields.end());
         std::get<double>(wert->second) += plus;
         const auto t0 = std::chrono::steady_clock::now();
         std::vector<std::thread> alle;
@@ -1602,9 +1602,9 @@ TEST_CASE("Loop Blech 34m-10f-3: die Lunge ueber die Auskunft der Blech-Instrume
         const InstrumentAuskunft a = auskunftVon(i);
         REQUIRE(a.fluss.has_value());
         CHECK(a.fluss->atemLinie == QStringLiteral("breath"));
-        const kern::Flussgesetz soll = blech::kernTyp().flussAus(i.schichten.front().kernWerte);
+        const core_models::FlowLaw soll = blech::kernTyp().flowLawFrom(i.schichten.front().kernWerte);
         REQUIRE(soll);
-        for (const kern::SpielbareTaste& t : kernSpielbareTasten(i))
+        for (const core_models::PlayableKey& t : kernSpielbareTasten(i))
             CHECK((*a.fluss->gesetz)(t.note, -9.0, 0.7, 1.0) == soll(t.note, -9.0, 0.7, 1.0));
     }
     // ein anderes Instrument atmet nicht
@@ -1761,7 +1761,7 @@ TEST_CASE("Loop Blech 34m-10f-3 Messfall: die Lunge in den ganzen Stuecken gegen
     {
         const Instrument i = blechAusDatei(z.name);
         const blech::BlechSpiel s = blech::spielAus(i.schichten.front().kernWerte);
-        const kern::Flussgesetz g = blech::kernTyp().flussAus(i.schichten.front().kernWerte);
+        const core_models::FlowLaw g = blech::kernTyp().flowLawFrom(i.schichten.front().kernWerte);
         const std::pair<const char*, double> dyn[] = {{"pp", z.pp}, {"mf", z.mf}, {"ff", 0.0}};
         for (std::size_t k = 0; k < 3; ++k)
         {
@@ -1788,9 +1788,9 @@ TEST_CASE("Loop Blech 34m-10f-5: Spread — je Vorkommen ein fester Versatz auf 
         const InstrumentAuskunft a = auskunftVon(i);
         REQUIRE(a.streuung.has_value());
         CHECK(a.streuung->linie == QStringLiteral("lip"));
-        const kern::Streuungsgesetz soll = blech::kernTyp().streuungAus(i.schichten.front().kernWerte);
+        const core_models::SpreadLaw soll = blech::kernTyp().spreadLawFrom(i.schichten.front().kernWerte);
         REQUIRE(soll);
-        for (const kern::SpielbareTaste& t : kernSpielbareTasten(i)) CHECK((*a.streuung->gesetz)(t.note) == soll(t.note));
+        for (const core_models::PlayableKey& t : kernSpielbareTasten(i)) CHECK((*a.streuung->gesetz)(t.note) == soll(t.note));
     }
     CHECK_FALSE(auskunftVon(Instrument{}).streuung.has_value());
 
@@ -1979,15 +1979,15 @@ TEST_CASE("Loop Blech 34m-10f-5 Messfall: Versatz auf lip gegen die gespielte To
         const auto lang = static_cast<std::int64_t>(3.0 * kRate);
         std::vector<double> anteile, gespielt, noetig, pitchAnteile, gespieltPitch, gespieltA, verhaeltnisA;
         int k = 0;
-        for (const kern::SpielbareTaste& t : kernSpielbareTasten(inst))
+        for (const core_models::PlayableKey& t : kernSpielbareTasten(inst))
         {
             if (k++ % 3 != 0 && t.note != s.noteMax) continue;
             const double sd = blech::streuungCent(s, t.note);
             for (const auto& [staerke, stufe] : {std::pair<const char*, int>{"mf", -9}, {"ff", 0}})
             {
                 const auto grundton = [&](double lippe, std::string_view spurName = blech::kSpurLippe) {
-                    kern::Tonauftrag a = kern::einzelnote(t.note, blech::zieltonHz(s, t.note), stufe, lang, lang, kRate);
-                    if (lippe != 0.0) a.spuren = {kern::Spur{std::string(spurName), {{0, lippe}}}};
+                    core_models::ToneJob a = core_models::singleNote(t.note, blech::zieltonHz(s, t.note), stufe, lang, lang, kRate);
+                    if (lippe != 0.0) a.lanes = {core_models::Lane{std::string(spurName), {{0, lippe}}}};
                     blech::BlechInnen innen;
                     std::vector<float> ton;
                     blech::rechneBlechTon(s, blech::anschlagAus(a, s), ton, lang, &innen);
@@ -2006,7 +2006,7 @@ TEST_CASE("Loop Blech 34m-10f-5 Messfall: Versatz auf lip gegen die gespielte To
                 gespielt.push_back(anteil * sd);
                 noetig.push_back(anteil > 1e-3 ? sd / anteil : 1e9);
                 // Option b: derselbe Versatz auf pitch (Lippe und Zug)
-                const double gp = grundton(sd, kern::spur::kPitch), gm = grundton(-sd, kern::spur::kPitch);
+                const double gp = grundton(sd, core_models::lane::kPitch), gm = grundton(-sd, core_models::lane::kPitch);
                 const double anteilPitch = gp > 0.0 && gm > 0.0 ? (cent(gp, z) - cent(gm, z)) / (2.0 * sd) : 0.0;
                 pitchAnteile.push_back(anteilPitch);
                 gespieltPitch.push_back(anteilPitch * sd);
@@ -2172,7 +2172,7 @@ TEST_CASE("Loop Blech 34m-10g-3 Messfall: Toene der Stuecke, die von ihrer Taste
                 }
                 noten += abschnitte[i].size();
             }
-            lumi::kern::parallelJe(toene.size(), [&](std::size_t i) {
+            lumi::core_models::parallelJe(toene.size(), [&](std::size_t i) {
                 const TonAngabe& t = toene[i];
                 if (!t.biegung.empty() || !t.tonhoehe.empty()) return;
                 const auto messbar = [](const Abschnitt& a) { return !a.gleitet && a.bisMs - a.vonMs >= 120; };
@@ -2889,33 +2889,33 @@ TEST_CASE("Loop Blech 34m-10h-3: der Ton der App mit einer Kette gleicht dem Ker
     const Klang klang = rendereTon(p, ton, kRate);
     REQUIRE(klang.daten.size() > 2 * 2 * static_cast<std::size_t>(kRate));
     // derselbe Auftrag von Hand
-    kern::Tonauftrag auftrag;
+    core_models::ToneJob auftrag;
     auftrag.rate = kRate;
-    auftrag.saat = ton.saat;
-    auftrag.stufe = ton.anschlagStufe;
+    auftrag.seed = ton.saat;
+    auftrag.velocityLevel = ton.anschlagStufe;
     const int noten[] = {58, 54, 58, 62};
-    const kern::Bindung arten[] = {kern::Bindung::Neu, kern::Bindung::Legato, kern::Bindung::Slide, kern::Bindung::Weich};
+    const core_models::Slur arten[] = {core_models::Slur::New, core_models::Slur::Legato, core_models::Slur::Slide, core_models::Slur::Soft};
     for (int i = 0; i < 4; ++i)
     {
-        kern::KettenNote n;
-        n.beginn = i * kRate / 2;
-        n.ende = (i + 1) * kRate / 2;
+        core_models::ChainNote n;
+        n.start = i * kRate / 2;
+        n.end = (i + 1) * kRate / 2;
         n.note = noten[i];
         n.hz = tonHz(noten[i]);
-        n.bindung = arten[i];
-        if (i > 0) n.stufe = stufeDerNote(loop.muster.front().noten[static_cast<std::size_t>(i)], true);
-        auftrag.noten.push_back(n);
+        n.slur = arten[i];
+        if (i > 0) n.velocityLevel = stufeDerNote(loop.muster.front().noten[static_cast<std::size_t>(i)], true);
+        auftrag.notes.push_back(n);
     }
     REQUIRE(ton.schalterVerlauf.size() == 1);
-    kern::Spur atem{"breath", {}};
-    for (const SchalterPunkt& q : ton.schalterVerlauf.front().punkte) atem.punkte.push_back({std::llround(q.ms * static_cast<double>(kRate) / 1000.0), q.wert});
-    auftrag.spuren = {atem};
-    REQUIRE(kern::pruefeAuftrag(auftrag).empty());
-    const std::shared_ptr<const kern::Tonkern> tonkern = tonkernFuer(schicht);
+    core_models::Lane atem{"breath", {}};
+    for (const SchalterPunkt& q : ton.schalterVerlauf.front().punkte) atem.points.push_back({std::llround(q.ms * static_cast<double>(kRate) / 1000.0), q.wert});
+    auftrag.lanes = {atem};
+    REQUIRE(core_models::checkJob(auftrag).empty());
+    const std::shared_ptr<const core_models::ToneCore> tonkern = tonkernFuer(schicht);
     REQUIRE(tonkern);
-    auftrag.frames = static_cast<kern::Frames>(klang.daten.size() / 2);
+    auftrag.frames = static_cast<core_models::Frames>(klang.daten.size() / 2);
     std::vector<float> mono;
-    tonkern->rechne(auftrag, mono);
+    tonkern->compute(auftrag, mono);
     // die Schicht nimmt ihren Pegel mal; sonst ist es derselbe Ton (ohne Anfang und Ende, wo die Huelle blendet)
     const std::size_t von = static_cast<std::size_t>(kRate) / 5, bis = 2 * static_cast<std::size_t>(kRate) - 100;
     double kreuz = 0.0, quadrat = 0.0, groesste = 0.0, rest = 0.0;
@@ -3200,7 +3200,7 @@ TEST_CASE("Loop Blech 34m-10h-4: die Werte gebundener Noten im Creator — Regle
     QApplication app(argc, argv);
     const char* alle[] = {"softTongueDepth", "softTongueWidth", "slideLegatoTongue", "glissandoTime", "slideAcceleration", "valveTime"};
     const auto wertVon = [](const InstrumentCreator& c, const char* name) {
-        return std::get<double>(*c.instrument().schichten.front().kernWerte.finde(name));
+        return std::get<double>(*c.instrument().schichten.front().kernWerte.find(name));
     };
     for (const char* instrument : {"trombone", "trumpet", "alphorn"})
     {
@@ -3292,7 +3292,7 @@ TEST_CASE("Loop Blech S296 XB1 a: die Expression an Blech und Zunge im Ton — P
         REQUIRE(klaenge[0]);
         REQUIRE(klaenge[1]);
         const std::vector<float> x = teil(*klaenge[0]), y = teil(*klaenge[1]);
-        const double unterschied = lumi::audio::messeLautheit(y, kRate).lufs - lumi::audio::messeLautheit(x, kRate).lufs;
+        const double unterschied = lumi::audio::measureLoudness(y, kRate).lufs - lumi::audio::measureLoudness(x, kRate).lufs;
         MESSAGE(std::string(instrument) << ": Expression 0,5 gegen 1 " << unterschied << " LU");
         CHECK(std::abs(unterschied + 12.04) < 1.5);
         // nicht nur leiser: auf gleichen Pegel gebracht ein anderer Ton

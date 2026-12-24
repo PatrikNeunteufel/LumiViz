@@ -19,11 +19,11 @@
 namespace lumi::messung
 {
 
-using kern::Komplex;
-using kern::blech::BlechAnschlag;
-using kern::blech::BlechInnen;
-using kern::blech::BlechSpiel;
-using kern::blech::BlechSteuerung;
+using core_models::Complex;
+using core_models::blech::BlechAnschlag;
+using core_models::blech::BlechInnen;
+using core_models::blech::BlechSpiel;
+using core_models::blech::BlechSteuerung;
 
 namespace
 {
@@ -105,7 +105,7 @@ bool rechneKessel(const BlechSpiel& s, double lippeHz, double zusatzM, double dr
     BlechInnen innen;
     innen.kesselMerken = aussen == nullptr;
     std::vector<float> mono;
-    kern::blech::rechneBlechTonGesteuert(t, a, st, mono, static_cast<std::int64_t>(std::llround(dauerS * kRate)), &innen);
+    core_models::blech::rechneBlechTonGesteuert(t, a, st, mono, static_cast<std::int64_t>(std::llround(dauerS * kRate)), &innen);
     kessel = std::move(innen.kessel);
     if (aussen != nullptr) *aussen = std::move(innen);
     for (const double w : kessel)
@@ -141,7 +141,7 @@ LippeLinear lippeAus(const BlechSpiel& s)
     return l;
 }
 
-AdmittanzRaster rasterAus(const std::function<Komplex(double)>& z, double vonHz, double bisHz, double schrittHz, double gleichZ)
+AdmittanzRaster rasterAus(const std::function<Complex(double)>& z, double vonHz, double bisHz, double schrittHz, double gleichZ)
 {
     AdmittanzRaster r;
     r.vonHz = vonHz;
@@ -155,9 +155,9 @@ AdmittanzRaster rasterAus(const std::function<Komplex(double)>& z, double vonHz,
 
 AdmittanzRaster rasterDerBohrung(const BlechSpiel& s, double zusatzM, double bisHz, double schrittHz)
 {
-    const kern::Luft luft = s.luft();
-    const kern::Bohrung b = kern::blech::ganzeBohrung(s, zusatzM);
-    return rasterAus([&](double hz) { return kern::eingangsImpedanz(b, hz, luft); }, 15.0, bisHz, schrittHz, 0.0);
+    const core_models::Luft luft = s.luft();
+    const core_models::Bohrung b = core_models::blech::ganzeBohrung(s, zusatzM);
+    return rasterAus([&](double hz) { return core_models::eingangsImpedanz(b, hz, luft); }, 15.0, bisHz, schrittHz, 0.0);
 }
 
 std::vector<ImpedanzSpitze> spitzenAus(const AdmittanzRaster& r)
@@ -177,7 +177,7 @@ std::vector<ImpedanzSpitze> spitzenAus(const AdmittanzRaster& r)
 
 Schwelle schwelleBei(const AdmittanzRaster& r, const LippeLinear& l, double lippeHz)
 {
-    const kern::Luft& luft = l.luft;
+    const core_models::Luft& luft = l.luft;
     const double wl = 2.0 * kPi * lippeHz;
     // 34m-10g-2b: die Masse als Gesetz ueber der Lippenfrequenz (ohne Gesetz der feste Wert, Bit fuer Bit)
     const double mu = l.masseBeiHz > 0.0 && l.masseExponent != 0.0 ? l.masseJeFlaeche * std::pow(lippeHz / l.masseBeiHz, l.masseExponent)
@@ -189,7 +189,7 @@ Schwelle schwelleBei(const AdmittanzRaster& r, const LippeLinear& l, double lipp
     const bool quer = l.querStaerke > 0.0;
     // 34m-10g-2e (LQ1 a): a2 als Gesetz ueber der Lippenfrequenz (ohne Gesetz der feste Wert)
     const double a2 = l.querBeiHz > 0.0
-                          ? kern::blech::querGesetz(l.querStaerke, l.querBeiHz, l.querExponent, l.querHoechstens, l.querRundung, lippeHz)
+                          ? core_models::blech::querGesetz(l.querStaerke, l.querBeiHz, l.querExponent, l.querHoechstens, l.querRundung, lippeHz)
                           : l.querStaerke;
     const double w2 = wl * l.querVerhaeltnis;
     const auto ruhe = [&](double pm) {
@@ -208,7 +208,7 @@ Schwelle schwelleBei(const AdmittanzRaster& r, const LippeLinear& l, double lipp
     {
         const double hz = r.vonHz + static_cast<double>(i) * r.schrittHz;
         if (hz > 2.5 * lippeHz) break;
-        const Komplex y = r.y[i];
+        const Complex y = r.y[i];
         const double om = 2.0 * kPi * hz;
         const double d = (wl * wl - om * om) * (wl * wl - om * om) + (om * wl / l.guete) * (om * wl / l.guete);
         double imG = -(om * wl / l.guete) / d / mu, reG = (wl * wl - om * om) / d / mu;
@@ -268,7 +268,7 @@ std::vector<SchwelleDerSpitze> schwelleJeSpitze(const AdmittanzRaster& r, const 
     return je;
 }
 
-Komplex SchleifenImpedanz::bei(double hz) const
+Complex SchleifenImpedanz::bei(double hz) const
 {
     if (z.size() < 2 || binHz <= 0.0) return {};
     const double k = std::clamp(hz / binHz, 0.0, static_cast<double>(z.size() - 1));
@@ -282,17 +282,17 @@ SchleifenImpedanz schleifenImpedanz(const BlechSpiel& s, double zusatzM, int rat
     // die Filter bzw. Pole sind fuer 48 kHz vorbereitet (`bereite`)
     (void)rate;
     BlechSpiel t = s;
-    const kern::Luft luft = t.luft();
-    if (!t.vorbereitet) kern::blech::bereite(t);
-    const kern::blech::BlechVorbereitet& vb = *t.vorbereitet;
-    const bool modal = t.resonator == kern::blech::Resonator::Modal;
-    std::unique_ptr<kern::Wellenschleife> schleife;
-    std::unique_ptr<kern::ModalKern> kernModal;
+    const core_models::Luft luft = t.luft();
+    if (!t.vorbereitet) core_models::blech::bereite(t);
+    const core_models::blech::BlechVorbereitet& vb = *t.vorbereitet;
+    const bool modal = t.resonator == core_models::blech::Resonator::Modal;
+    std::unique_ptr<core_models::Wellenschleife> schleife;
+    std::unique_ptr<core_models::ModalKern> kernModal;
     if (modal)
-        kernModal = std::make_unique<kern::ModalKern>(vb.impedanz);
+        kernModal = std::make_unique<core_models::ModalKern>(vb.impedanz);
     else
     {
-        schleife = std::make_unique<kern::Wellenschleife>(vb.glied, vb.zu.front(), t.bohrung.zylinderLaengeM + zusatzM, kRate, luft);
+        schleife = std::make_unique<core_models::Wellenschleife>(vb.glied, vb.zu.front(), t.bohrung.zylinderLaengeM + zusatzM, kRate, luft);
         if (vb.zusatzGanzM > 0.0)
         {
             schleife->setzeZweitSatz(vb.ganz.front());
@@ -326,7 +326,7 @@ SchleifenImpedanz schleifenImpedanz(const BlechSpiel& s, double zusatzM, int rat
     z.binHz = static_cast<double>(rateKern) / static_cast<double>(kFft);
     z.abgeklungen = std::isfinite(gesamt) && spaet <= 1e-8 * gesamt;
     z.z.resize(kFft / 2 + 1);
-    kern::fft().vorwaerts(h, z.z);
+    core_models::fft().forward(h, z.z);
     z.gleichZ = z.z.front().real();
     return z;
 }

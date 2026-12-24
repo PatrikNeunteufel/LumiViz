@@ -39,11 +39,11 @@ void parallelAbbrechbar(std::size_t anzahl, const std::function<void(std::size_t
     const std::atomic<bool>* signal = t_signal;
     if (signal == nullptr)
     {
-        kern::parallelJe(anzahl, aufgabe, threads);
+        core_models::parallelJe(anzahl, aufgabe, threads);
         return;
     }
     // der Pool wirft die erste Ausnahme erst nach dem Ende aller Threads weiter; die uebrigen Aufgaben enden an der ersten Zeile
-    kern::parallelJe(
+    core_models::parallelJe(
         anzahl,
         [&](std::size_t i) {
             const AbbruchBereich bereich(signal);

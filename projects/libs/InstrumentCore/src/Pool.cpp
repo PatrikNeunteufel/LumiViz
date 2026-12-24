@@ -11,68 +11,68 @@
 #include <thread>
 #include <vector>
 
-namespace lumi::kern
+namespace lumi::core_models
 {
 
 namespace
 {
 // 0 = keine Grenze gesetzt (dann gilt `kPoolHoechstens` nur ohne Angabe, wie vor 0.9.0)
-std::atomic<unsigned>& grenze()
+std::atomic<unsigned>& limit()
 {
     static std::atomic<unsigned> g{0};
     return g;
 }
 }  // namespace
 
-void setzePoolHoechstens(unsigned threads)
+void setPoolMax(unsigned threads)
 {
-    grenze() = threads == 0 ? 0u : std::clamp(threads, 1u, kPoolHoechstens);
+    limit() = threads == 0 ? 0u : std::clamp(threads, 1u, kPoolMax);
 }
 
-unsigned poolHoechstens()
+unsigned poolMax()
 {
-    const unsigned g = grenze();
-    return g == 0 ? kPoolHoechstens : g;
+    const unsigned g = limit();
+    return g == 0 ? kPoolMax : g;
 }
 
 unsigned poolThreads()
 {
-    return std::clamp(std::thread::hardware_concurrency(), 1u, poolHoechstens());
+    return std::clamp(std::thread::hardware_concurrency(), 1u, poolMax());
 }
 
-void parallelJe(std::size_t anzahl, const std::function<void(std::size_t)>& aufgabe, unsigned threads)
+void parallelJe(std::size_t count, const std::function<void(std::size_t)>& task, unsigned threads)
 {
-    if (anzahl == 0) return;
+    if (count == 0) return;
     if (threads == 0) threads = poolThreads();
-    if (const unsigned g = grenze(); g != 0) threads = std::min(threads, g);
-    threads = static_cast<unsigned>(std::min<std::size_t>(threads, anzahl));
+    if (const unsigned g = limit(); g != 0) threads = std::min(threads, g);
+    threads = static_cast<unsigned>(std::min<std::size_t>(threads, count));
     if (threads <= 1)
     {
-        for (std::size_t i = 0; i < anzahl; ++i) aufgabe(i);
+        for (std::size_t i = 0; i < count; ++i) task(i);
         return;
     }
-    std::atomic<std::size_t> naechste{0};
-    std::mutex schutz;
-    std::exception_ptr erste;
+    std::atomic<std::size_t> next{0};
+    std::mutex guard;
+    std::exception_ptr first;
     std::vector<std::thread> pool;
     pool.reserve(threads);
     for (unsigned t = 0; t < threads; ++t)
         pool.emplace_back([&] {
-            for (std::size_t i = naechste++; i < anzahl; i = naechste++)
+            for (std::size_t i = next++; i < count; i = next++)
             {
                 try
                 {
-                    aufgabe(i);
+                    task(i);
                 }
                 catch (...)
                 {
-                    const std::lock_guard<std::mutex> sperre(schutz);
-                    if (!erste) erste = std::current_exception();
+                    const std::lock_guard<std::mutex> lock(guard);
+                    if (!first) first = std::current_exception();
                 }
             }
         });
     for (std::thread& t : pool) t.join();
-    if (erste) std::rethrow_exception(erste);
+    if (first) std::rethrow_exception(first);
 }
 
 }  // namespace lumi::kern

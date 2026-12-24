@@ -16,7 +16,7 @@
 namespace lumi::messung::setzen
 {
 
-using kern::parallelJe;
+using core_models::parallelJe;
 
 namespace
 {

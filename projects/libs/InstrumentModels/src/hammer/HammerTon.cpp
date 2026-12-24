@@ -16,7 +16,7 @@
 #include <limits>
 #include <numbers>
 
-namespace lumi::kern::hammer
+namespace lumi::core_models::hammer
 {
 
 namespace
@@ -75,8 +75,8 @@ struct Werte
 Werte werteAn(const HammerSaite& s, const HammerAnschlag& a)
 {
     const int t = std::clamp(a.taste, kTasteMin, kTasteMax);
-    const auto log = [t](const Kurve& k) { return wertAn(k, t, Skala::Logarithmisch); };
-    const auto lin = [t](const Kurve& k) { return wertAn(k, t, Skala::Linear); };
+    const auto log = [t](const Curve& k) { return valueAtNote(k, t, Scale::Logarithmic); };
+    const auto lin = [t](const Curve& k) { return valueAtNote(k, t, Scale::Linear); };
     Werte w;
     w.b = log(s.inharmonizitaet);
     w.f0 = a.hz / std::sqrt(1.0 + w.b);  // der erste Teilton liegt auf der Tonhoehe
@@ -395,7 +395,7 @@ std::vector<EbenenMode> ebenenModen(const std::vector<double>& omega, double del
     mitte /= n;
     const double hoeher = std::exp2(deltaCent / 1200.0);
     // Stelle 2j + a: Saite j, Eigenrichtung a; um die Mitte verschoben (wie `chorModen`)
-    KleineMatrix a(2 * n);
+    SmallMatrix a(2 * n);
     std::vector<double> senk(static_cast<std::size_t>(2 * n));
     std::vector<double> waag(static_cast<std::size_t>(2 * n));
     for (int j = 0; j < n; ++j)
@@ -413,7 +413,7 @@ std::vector<EbenenMode> ebenenModen(const std::vector<double>& omega, double del
         for (int s = 0; s < 2 * n; ++s)
             a(z, s) -= sigmaV * senk[static_cast<std::size_t>(z)] * senk[static_cast<std::size_t>(s)] +
                        sigmaH * waag[static_cast<std::size_t>(z)] * waag[static_cast<std::size_t>(s)];
-    const Eigenzerlegung zer = zerlegeKlein(a);
+    const EigenDecomposition zer = decomposeSmall(a);
     // der Hammer stoesst senkrecht mit F/N, am Steg zaehlt die Summe der senkrechten Anteile
     std::vector<EbenenMode> moden;
     double groesster = 0.0;
@@ -423,14 +423,14 @@ std::vector<EbenenMode> ebenenModen(const std::vector<double>& omega, double del
         Komplex ein(0.0, 0.0);
         for (int i = 0; i < 2 * n; ++i)
         {
-            aus += senk[static_cast<std::size_t>(i)] * zer.rechts(i, m);
-            ein += zer.links(m, i) * senk[static_cast<std::size_t>(i)] * stoss[static_cast<std::size_t>(i / 2)];
+            aus += senk[static_cast<std::size_t>(i)] * zer.right(i, m);
+            ein += zer.left(m, i) * senk[static_cast<std::size_t>(i)] * stoss[static_cast<std::size_t>(i / 2)];
         }
         EbenenMode mode;
-        mode.lambda = zer.werte[static_cast<std::size_t>(m)] + Komplex(0.0, mitte);
+        mode.lambda = zer.values[static_cast<std::size_t>(m)] + Komplex(0.0, mitte);
         mode.anteil = aus * ein / static_cast<double>(n);
         if (std::abs(aus) > 0.0)
-            for (int i = 0; i < 2 * n; ++i) mode.form.push_back(zer.rechts(i, m) / aus);
+            for (int i = 0; i < 2 * n; ++i) mode.form.push_back(zer.right(i, m) / aus);
         groesster = std::max(groesster, std::abs(mode.anteil));
         moden.push_back(std::move(mode));
     }
@@ -441,8 +441,8 @@ std::vector<EbenenMode> ebenenModen(const std::vector<double>& omega, double del
 double daempferAnteil(int stufe, bool beruehrung)
 {
     if (stufe <= 0) return 1.0;
-    if (stufe >= kDaempferStufen) return 0.0;
-    const double zu = 1.0 - static_cast<double>(stufe) / kDaempferStufen;
+    if (stufe >= kDamperSteps) return 0.0;
+    const double zu = 1.0 - static_cast<double>(stufe) / kDamperSteps;
     return beruehrung ? zu : std::pow(zu, kDaempferExponent);
 }
 
@@ -470,10 +470,10 @@ std::vector<DaempferStueck> daempferStuecke(const HammerAnschlag& anschlag)
     for (std::size_t i = 0; i < wechsel.size(); ++i)
     {
         const std::int64_t ab = wechsel[i].abFrame;
-        const int s = std::clamp(wechsel[i].stufe, 0, kDaempferStufen);
+        const int s = std::clamp(wechsel[i].stufe, 0, kDamperSteps);
         const std::int64_t bis = i + 1 < wechsel.size() ? wechsel[i + 1].abFrame : std::numeric_limits<std::int64_t>::max();
         if (bis <= ab) continue;  // zwei Punkte an einer Stelle: der letzte gilt
-        if (s >= kDaempferStufen)
+        if (s >= kDamperSteps)
         {
             frei = true;
             setze(ab, 0.0);

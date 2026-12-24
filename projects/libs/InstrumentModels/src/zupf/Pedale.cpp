@@ -7,7 +7,7 @@
 
 #include <algorithm>
 
-namespace lumi::kern::zupf
+namespace lumi::core_models::zupf
 {
 
 namespace

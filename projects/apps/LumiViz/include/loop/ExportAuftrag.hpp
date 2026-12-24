@@ -52,7 +52,7 @@ struct ExportWunsch
     double versatzMs = 0.0;               ///< nur `Ausschnitt`: die Stelle im Loop, an der der Clip beginnt
     double laengeMs = 0.0;                ///< nur `Ausschnitt`: die Laenge des Clips
     QString datei;
-    audio::WavTiefe tiefe = audio::WavTiefe::Gleitkomma32;
+    audio::WavDepth tiefe = audio::WavDepth::Float32;
     int rate = 44100;
 };
 
@@ -129,6 +129,6 @@ private:
 [[nodiscard]] QString exportName(const QString& loopName, const ExportWunsch& wunsch);
 
 /// Die Art als Text im Fenster und in der Rueckmeldung: „32-bit float“, „24-bit“, „16-bit“.
-[[nodiscard]] QString tiefeText(audio::WavTiefe tiefe);
+[[nodiscard]] QString tiefeText(audio::WavDepth tiefe);
 
 }  // namespace lumi::loop

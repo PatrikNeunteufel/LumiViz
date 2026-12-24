@@ -17,7 +17,7 @@
 #include <string>
 #include <string_view>
 
-namespace lumi::kern
+namespace lumi::core_models
 {
 
 /// SHA-256 stueckweise (fuer grosse Eingaben).
@@ -25,16 +25,16 @@ class Sha256
 {
 public:
     Sha256();
-    void dazu(const std::uint8_t* daten, std::size_t n);
-    void dazu(std::string_view text);
+    void add(const std::uint8_t* data, std::size_t n);
+    void add(std::string_view text);
     /// Der Abdruck (64 Zeichen hex, klein); danach ist das Objekt verbraucht.
-    [[nodiscard]] std::string fertig();
+    [[nodiscard]] std::string finish();
 
 private:
     std::uint32_t m_h[8];
-    std::uint8_t m_puffer[64];
-    std::size_t m_imPuffer = 0;
-    std::uint64_t m_laenge = 0;
+    std::uint8_t m_buffer[64];
+    std::size_t m_inBuffer = 0;
+    std::uint64_t m_length = 0;
 };
 
 /// SHA-256 (hex) ueber Bytes.
@@ -42,6 +42,6 @@ private:
 /// SHA-256 (hex) ueber die Bytes eines Texts.
 [[nodiscard]] std::string sha256(std::string_view text);
 /// SHA-256 (hex) ueber die float-Werte eines Tons (je Wert die vier Bytes in Little-Endian).
-[[nodiscard]] std::string abdruck(std::span<const float> werte);
+[[nodiscard]] std::string fingerprint(std::span<const float> values);
 
 }  // namespace lumi::kern

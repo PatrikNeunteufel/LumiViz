@@ -23,106 +23,106 @@
 #include <map>
 #include <utility>
 
-namespace lumi::koerper
+namespace lumi::body
 {
 
-class NetzgeberCdt final : public Netzgeber
+class MeshProviderCdt final : public MeshProvider
 {
 public:
     [[nodiscard]] std::string name() const override { return "CDT 2.0.1"; }
 
-    [[nodiscard]] Netz vernetze(const NetzAuftrag& auftrag) const override
+    [[nodiscard]] Mesh createMesh(const MeshJob& job) const override
     {
-        Netz netz;
-        if (auftrag.umriss.size() < 3 || auftrag.kante <= 0.0)
+        Mesh mesh;
+        if (job.outline.size() < 3 || job.edge <= 0.0)
         {
-            netz.fehler = "outline needs three points and the edge length must be positive";
-            return netz;
+            mesh.errorText = "outline needs three points and the edge length must be positive";
+            return mesh;
         }
         try
         {
             // Punkte: gleiche Lage = ein Knoten
-            std::vector<CDT::V2d<double>> punkte;
-            std::map<std::pair<double, double>, CDT::VertInd> schon;
-            const auto knoten = [&](Punkt2 p) {
-                const auto [it, neu] = schon.try_emplace({p.x, p.y}, static_cast<CDT::VertInd>(punkte.size()));
-                if (neu) punkte.emplace_back(p.x, p.y);
+            std::vector<CDT::V2d<double>> points;
+            std::map<std::pair<double, double>, CDT::VertInd> seen;
+            const auto nodes = [&](Point2 p) {
+                const auto [it, fresh] = seen.try_emplace({p.x, p.y}, static_cast<CDT::VertInd>(points.size()));
+                if (fresh) points.emplace_back(p.x, p.y);
                 return it->second;
             };
-            std::vector<CDT::Edge> kanten;
-            const auto zug = [&](const std::vector<Punkt2>& linie, bool geschlossen) {
-                const std::size_t n = linie.size();
-                for (std::size_t k = 0; k + (geschlossen ? 0 : 1) < n; ++k)
+            std::vector<CDT::Edge> edges;
+            const auto addPolyline = [&](const std::vector<Point2>& line, bool closed) {
+                const std::size_t n = line.size();
+                for (std::size_t k = 0; k + (closed ? 0 : 1) < n; ++k)
                 {
-                    const CDT::VertInd a = knoten(linie[k]), b = knoten(linie[(k + 1) % n]);
-                    if (a != b) kanten.emplace_back(a, b);
+                    const CDT::VertInd a = nodes(line[k]), b = nodes(line[(k + 1) % n]);
+                    if (a != b) edges.emplace_back(a, b);
                 }
             };
-            zug(auftrag.umriss, true);
-            for (const auto& loch : auftrag.loecher)
+            addPolyline(job.outline, true);
+            for (const auto& hole : job.holes)
             {
-                if (loch.size() < 3)
+                if (hole.size() < 3)
                 {
-                    netz.fehler = "a hole needs three points";
-                    return netz;
+                    mesh.errorText = "a hole needs three points";
+                    return mesh;
                 }
-                zug(loch, true);
+                addPolyline(hole, true);
             }
-            for (const auto& linie : auftrag.zwangslinien) zug(linie, false);
+            for (const auto& line : job.constraintLines) addPolyline(line, false);
 
             CDT::Triangulation<double> cdt(CDT::VertexInsertionOrder::AsProvided,
-                                           CDT::IntersectingConstraintEdges::TryResolve, auftrag.kante * 1e-6);
-            cdt.insertVertices(punkte);
-            cdt.insertEdges(kanten);
-            CDT::TriIndUSet aussen = cdt.collectOuterTriangles();
+                                           CDT::IntersectingConstraintEdges::TryResolve, job.edge * 1e-6);
+            cdt.insertVertices(points);
+            cdt.insertEdges(edges);
+            CDT::TriIndUSet outer = cdt.collectOuterTriangles();
             // Loecher (KQ7 a): ihr Rand ist Zwangskante, ein Dreieck liegt also ganz drin oder ganz
             // draussen — der Schwerpunkt entscheidet. Sie zaehlen wie die aeusseren: nicht verfeinert,
             // am Ende entfernt.
-            if (!auftrag.loecher.empty())
+            if (!job.holes.empty())
             {
                 for (CDT::TriInd t = 0; t < static_cast<CDT::TriInd>(cdt.triangles.size()); ++t)
                 {
-                    if (aussen.count(t) > 0) continue;
+                    if (outer.count(t) > 0) continue;
                     const auto& v = cdt.triangles[t].vertices;
-                    const Punkt2 mitte{(cdt.vertices[v[0]].x + cdt.vertices[v[1]].x + cdt.vertices[v[2]].x) / 3.0,
+                    const Point2 center{(cdt.vertices[v[0]].x + cdt.vertices[v[1]].x + cdt.vertices[v[2]].x) / 3.0,
                                        (cdt.vertices[v[0]].y + cdt.vertices[v[1]].y + cdt.vertices[v[2]].y) / 3.0};
-                    if (imLoch(auftrag.loecher, mitte)) aussen.insert(t);
+                    if (inHole(job.holes, center)) outer.insert(t);
                 }
             }
-            const auto budget = static_cast<CDT::VertInd>(20.0 * flaecheDesUmrisses(auftrag) / groessteFlaeche(auftrag.kante) + 10000);
-            const double kurz = auftrag.kante * 1e-3;
-            for (int runde = 0; runde < 2; ++runde)
+            const auto budget = static_cast<CDT::VertInd>(20.0 * areaOfOutline(job) / largestArea(job.edge) + 10000);
+            const double shortLength = job.edge * 1e-3;
+            for (int round = 0; round < 2; ++round)
             {
-                cdt.refineTriangles(budget, CDT::RefinementCriterion::LargestArea, groessteFlaeche(auftrag.kante), &aussen, kurz);
+                cdt.refineTriangles(budget, CDT::RefinementCriterion::LargestArea, largestArea(job.edge), &outer, shortLength);
                 const CDT::Unrefined u = cdt.refineTriangles(budget, CDT::RefinementCriterion::SmallestAngle,
-                                                             CDT::degToRad(auftrag.kleinsterWinkelGrad), &aussen, kurz);
-                netz.unverfeinert = u.shortEdgeTriangles + u.circumcenterOutside + u.circumcenterOnVertex + u.sharpFixedCorner +
+                                                             CDT::degToRad(job.smallestAngleDegrees), &outer, shortLength);
+                mesh.unrefined = u.shortEdgeTriangles + u.circumcenterOutside + u.circumcenterOnVertex + u.sharpFixedCorner +
                                     u.shortEdges + u.splitVertexInvalid;
             }
-            cdt.finalizeTriangulation(aussen);
+            cdt.finalizeTriangulation(outer);
 
-            for (const auto& v : cdt.vertices) netz.knoten.push_back({v.x, v.y});
+            for (const auto& v : cdt.vertices) mesh.nodes.push_back({v.x, v.y});
             for (const auto& t : cdt.triangles)
             {
                 std::array<int, 3> d{static_cast<int>(t.vertices[0]), static_cast<int>(t.vertices[1]), static_cast<int>(t.vertices[2])};
-                if (flaeche(netz, d) < 0.0) std::swap(d[1], d[2]);
-                netz.dreiecke.push_back(d);
+                if (area(mesh, d) < 0.0) std::swap(d[1], d[2]);
+                mesh.triangles.push_back(d);
             }
             for (const auto& e : cdt.fixedEdges)
-                netz.zwangskanten.push_back({static_cast<int>(std::min(e.v1(), e.v2())), static_cast<int>(std::max(e.v1(), e.v2()))});
-            std::sort(netz.zwangskanten.begin(), netz.zwangskanten.end());
-            netz.lochkanten = lochkantenVon(netz, auftrag.loecher, auftrag.kante * 1e-6);
+                mesh.constraintEdges.push_back({static_cast<int>(std::min(e.v1(), e.v2())), static_cast<int>(std::max(e.v1(), e.v2()))});
+            std::sort(mesh.constraintEdges.begin(), mesh.constraintEdges.end());
+            mesh.holeEdges = holeEdgesOf(mesh, job.holes, job.edge * 1e-6);
         }
         catch (const std::exception& e)
         {
-            netz = Netz{};
-            netz.fehler = std::string("CDT: ") + e.what();
+            mesh = Mesh{};
+            mesh.errorText = std::string("CDT: ") + e.what();
         }
-        return netz;
+        return mesh;
     }
 
 private:
-    static double flaecheDesUmrisses(const NetzAuftrag& a) { return flaeche(a.umriss); }
+    static double areaOfOutline(const MeshJob& a) { return area(a.outline); }
 };
 
 }  // namespace lumi::koerper

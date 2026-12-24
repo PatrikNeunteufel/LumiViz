@@ -8,7 +8,7 @@
 #include <cmath>
 #include <numbers>
 
-namespace lumi::kern::trommel
+namespace lumi::core_models::trommel
 {
 
 namespace
@@ -92,10 +92,10 @@ void rechneTrommelTon(const TrommelSpiel& s, const TrommelAnschlag& a, std::vect
     for (const FellMode& fm : *s.moden)
     {
         const double phi = formAn(fm, rel, 0);
-        Mode m = modeAus(fm.hz * faktor, fm.t60S / daempfung, fm.masseKg, phi, phi, fm.abstrahlung, Ausgang::Beschleunigung);
+        Mode m = modeFrom(fm.hz * faktor, fm.t60S / daempfung, fm.masseKg, phi, phi, fm.abstrahlung, Output::Acceleration);
         // (−i)^m: die Phase des Fernfelds je Knotendurchmesser
-        const Komplex dreh = std::pow(Komplex(0.0, -1.0), fm.m);
-        m.aus *= dreh;
+        const Complex dreh = std::pow(Complex(0.0, -1.0), fm.m);
+        m.out *= dreh;
         moden.push_back(m);
         masse.push_back(fm.masseKg);
         omega0.push_back(2.0 * kPi * fm.hz * faktor);
@@ -131,7 +131,7 @@ void rechneTrommelTon(const TrommelSpiel& s, const TrommelAnschlag& a, std::vect
     hochBand.setze(std::min(0.45 * fs, s.bisHz * 1.4), 0.8, fs);
     klickBand.setze(2500.0, 1.5, fs);
     double hochHuelle = 0.0, klickHuelle = 0.0, resoVor = 0.0, teppichHuelle = 0.0;
-    std::vector<Komplex> pol(moden.size());
+    std::vector<Complex> pol(moden.size());
     double erstesGleiten = 0.0, spaetesGleiten = 0.0;
     std::size_t naechster = 0;
     for (std::int64_t n = 0; n < frames;)
@@ -139,22 +139,22 @@ void rechneTrommelTon(const TrommelSpiel& s, const TrommelAnschlag& a, std::vect
         if (naechster < treffer.size() && n >= treffer[naechster].ab)
         {
             std::vector<double> stoss;
-            StossMessung sm;
+            ImpulseMeasurement sm;
             if (!reifenAllein)
-                sm = stosse(bank, s.schlaegel, treffer[naechster].tempo, stoss, 8, 0.03, 0.001);
+                sm = applyImpulse(bank, s.schlaegel, treffer[naechster].tempo, stoss, 8, 0.03, 0.001);
             else
             {
                 // Cross-Stick: das Fell nur schwach (der Stock liegt auf, offen)
-                sm = stosse(bank, s.schlaegel, 0.15 * treffer[naechster].tempo, stoss, 8, 0.03, 0.001);
+                sm = applyImpulse(bank, s.schlaegel, 0.15 * treffer[naechster].tempo, stoss, 8, 0.03, 0.001);
             }
             for (std::size_t i = 0; i < stoss.size() && n + static_cast<std::int64_t>(i) < frames; ++i) summe[static_cast<std::size_t>(n) + i] += stoss[i];
             if (naechster == 0 && messung != nullptr)
             {
-                messung->kontaktS = sm.kontaktS;
-                messung->kraftSpitzeN = sm.kraftSpitzeN;
+                messung->kontaktS = sm.contactS;
+                messung->kraftSpitzeN = sm.forcePeakN;
             }
             // die Pegel der Rauschanteile relativ zum normierten Ausgang (`ausgangBezug`): ff-Schlag = 1
-            hochHuelle += s.hochPegel * s.ausgangBezug * sm.kraftSpitzeN / 100.0;
+            hochHuelle += s.hochPegel * s.ausgangBezug * sm.forcePeakN / 100.0;
             if (a.schlag == Schlag::Randschlag || a.schlag == Schlag::Reifen)
                 klickHuelle += s.klickPegel * s.ausgangBezug * treffer[naechster].tempo / s.tempoFf;
             n += std::max<std::int64_t>(1, sm.frames);
@@ -164,15 +164,15 @@ void rechneTrommelTon(const TrommelSpiel& s, const TrommelAnschlag& a, std::vect
         const std::int64_t ende = std::min<std::int64_t>(frames, std::min<std::int64_t>(n + kBlock, naechster < treffer.size() ? treffer[naechster].ab : frames));
         // das Gleiten: die Energie jetzt, die Pole fuer den Block
         double energie = 0.0;
-        auto& bm = bank.moden();
-        for (std::size_t i = 0; i < bm.size(); ++i) energie += 0.5 * masse[i] * omega0[i] * omega0[i] * std::norm(bm[i].zustand);
+        auto& bm = bank.modes();
+        for (std::size_t i = 0; i < bm.size(); ++i) energie += 0.5 * masse[i] * omega0[i] * omega0[i] * std::norm(bm[i].state);
         const double gleit = std::sqrt(1.0 + kGleit * energie / t0);  // √(1 + T_qs/T₀)
         const double t = static_cast<double>(n) / fs;
-        const double gliss = a.pitch.punkte.empty()
+        const double gliss = a.pitch.points.empty()
                                  ? std::exp2(a.glissandoCent / 1200.0 * std::min(1.0, t / std::max(1e-3, static_cast<double>(frames) / fs)))
-                                 : std::exp2(spurWert(a.pitch, n, 0.0) / 1200.0);
+                                 : std::exp2(laneValue(a.pitch, n, 0.0) / 1200.0);
         for (std::size_t i = 0; i < bm.size(); ++i)
-            pol[i] = std::exp(Komplex(bm[i].lambda.real(), bm[i].lambda.imag() * gleit * gliss) / fs);
+            pol[i] = std::exp(Complex(bm[i].lambda.real(), bm[i].lambda.imag() * gleit * gliss) / fs);
         if (messung != nullptr && !bm.empty())
         {
             if (t >= 0.01 && erstesGleiten == 0.0) erstesGleiten = gleit;
@@ -185,11 +185,11 @@ void rechneTrommelTon(const TrommelSpiel& s, const TrommelAnschlag& a, std::vect
             // Bibliothek — viermal langsamer; fuer endliche Werte dieselbe Formel)
             for (std::size_t i = 0; i < bm.size(); ++i)
             {
-                const double zr = bm[i].zustand.real(), zi = bm[i].zustand.imag();
+                const double zr = bm[i].state.real(), zi = bm[i].state.imag();
                 const double pr = pol[i].real(), pi = pol[i].imag();
                 const double nr = zr * pr - zi * pi, ni = zr * pi + zi * pr;
-                bm[i].zustand = Komplex(nr, ni);
-                y += bm[i].aus.real() * ni + bm[i].aus.imag() * nr;
+                bm[i].state = Complex(nr, ni);
+                y += bm[i].out.real() * ni + bm[i].out.imag() * nr;
                 reso += resoMitte[i] * ni;
             }
             // der Teppich: das Resonanzfell entfernt sich von den Draehten → sie schlagen an (Rauschen, offen)

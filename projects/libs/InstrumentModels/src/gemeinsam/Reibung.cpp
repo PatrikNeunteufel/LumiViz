@@ -7,7 +7,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace lumi::kern
+namespace lumi::core_models
 {
 
 double reibwertGalluzzo(double x)

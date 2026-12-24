@@ -65,8 +65,8 @@
 #include <string>
 
 using namespace lumi::loop;
-using namespace lumi::kern::hammer;
-using lumi::kern::anschlagRest;
+using namespace lumi::core_models::hammer;
+using lumi::core_models::velocityRemainder;
 using namespace saitentest;
 
 namespace
@@ -158,7 +158,7 @@ TEST_CASE("Loop Hammer-Ton 31b Teiltoene nach B")
     const double hz = tonHz(taste);
     const Klang klang = ton(instrument, taste, 3000.0, -30);
     REQUIRE(klang.frames() > kSaitenRate);
-    const double b = wertAn(fluegeltest::saiteVon(instrument.schichten[0]).inharmonizitaet, taste, lumi::kern::Skala::Logarithmisch);
+    const double b = valueAtNote(fluegeltest::saiteVon(instrument.schichten[0]).inharmonizitaet, taste, lumi::core_models::Scale::Logarithmic);
     const double f0 = hz / std::sqrt(1.0 + b);
     // der erste Teilton auf der Tonhoehe
     CHECK(std::abs(cent(spitze(klang, hz, 20.0, 0.2, 1.5), hz)) <= 0.75);
@@ -197,7 +197,7 @@ TEST_CASE("Loop Hammer-Ton 31b Abklingen: eine Saite mit Decay, drei zweistufig"
     {
         const int taste = 28;
         const double hz = tonHz(taste);
-        const double t60 = wertAn(fluegeltest::saiteVon(instrument.schichten[0]).abklingS, taste, lumi::kern::Skala::Logarithmisch);
+        const double t60 = valueAtNote(fluegeltest::saiteVon(instrument.schichten[0]).abklingS, taste, lumi::core_models::Scale::Logarithmic);
         const Klang klang = ton(instrument, taste, 4000.0);
         const double fall = pegel(klang, hz, 0.5) - pegel(klang, hz, 3.5);
         MESSAGE("E1: " << fall << " dB in 3 s, soll " << 60.0 * 3.0 / t60);
@@ -251,7 +251,7 @@ TEST_CASE("Loop Hammer-Ton 31b Daempfer und undampedFrom")
         MESSAGE("C7 ohne Daempfer: " << frei << " dB, mit: " << mit << " dB in 0,6 s");
         CHECK(frei < mit - 30.0);
         // ohne Daempfer faellt sie mit der ersten Stufe (Decay) — nicht schneller
-        const double t60 = wertAn(fluegeltest::saiteVon(instrument.schichten[0]).abklingS, taste, lumi::kern::Skala::Logarithmisch);
+        const double t60 = valueAtNote(fluegeltest::saiteVon(instrument.schichten[0]).abklingS, taste, lumi::core_models::Scale::Logarithmic);
         CHECK(frei < 60.0 * 0.6 / t60 * 1.15);
     }
 }
@@ -334,13 +334,13 @@ TEST_CASE("Loop Hammer-Ton 31b-2 Laengsschwingung: Phantomteiltoene wachsen mit 
     const int taste = 28;
     const double hz = tonHz(taste);
     const HammerSaite h = fluegeltest::saiteVon(normal.schichten[0]);
-    const double b = wertAn(h.inharmonizitaet, taste, lumi::kern::Skala::Logarithmisch);
+    const double b = valueAtNote(h.inharmonizitaet, taste, lumi::core_models::Scale::Logarithmic);
     const double f0 = hz / std::sqrt(1.0 + b);
     const auto fk = [&](int k) { return k * f0 * std::sqrt(1.0 + b * k * k); };
     const double phantom = fk(10) + fk(11);
     REQUIRE(fk(21) - phantom > 15.0);
     Instrument steif = normal;
-    const double r = wertAn(h.laengsVerhaeltnis, taste, lumi::kern::Skala::Linear);
+    const double r = valueAtNote(h.laengsVerhaeltnis, taste, lumi::core_models::Scale::Linear);
     HammerSaite hs = h;
     hs.laengsVerhaeltnis = {{{21, 3.0 * r}, {108, 3.0 * r}}, {}};  // ES neunmal
     fluegeltest::setzeSaite(steif.schichten[0], hs);
@@ -427,7 +427,7 @@ TEST_CASE("Loop Hammer-Ton 31b-3 Planung: die Stufe im Namen, der Rest als Pegel
             const double laut = ton.anschlagStufe == 0 ? 1.0 : ton.anschlagStufe == -6 ? 0.5 : 0.3;
             for (const Schlag& schlag : stimme.schlaege)
             {
-                CHECK(schlag.links == doctest::Approx(anschlagRest(laut, ton.anschlagStufe)));
+                CHECK(schlag.links == doctest::Approx(velocityRemainder(laut, ton.anschlagStufe)));
                 CHECK(schlag.links * std::pow(10.0, ton.anschlagStufe / 20.0) == doctest::Approx(laut));
             }
         }
@@ -487,7 +487,7 @@ TEST_CASE("Loop Hammer-Ton 31b-3 Rechenzeit (meldet nur Zahlen)")
     // S306: derselbe Ton mit zehn Stuecken des Daempfers (halbes Pedal, alle 300 ms eine andere Stufe) gegen ihn mit einem
     for (const int taste : {21, 40, 60})
     {
-        lumi::kern::hammer::HammerAnschlag a;
+        lumi::core_models::hammer::HammerAnschlag a;
         a.taste = taste;
         a.hz = tonHz(taste);
         a.halten = kSaitenRate / 2;
@@ -495,10 +495,10 @@ TEST_CASE("Loop Hammer-Ton 31b-3 Rechenzeit (meldet nur Zahlen)")
         const auto misst = [&] {
             std::vector<float> mono;
             const auto anfang = std::chrono::steady_clock::now();
-            lumi::kern::hammer::rechneHammerTon(fluegeltest::saiteVon(instrument.schichten[0]), a, mono, 4 * kSaitenRate);
+            lumi::core_models::hammer::rechneHammerTon(fluegeltest::saiteVon(instrument.schichten[0]), a, mono, 4 * kSaitenRate);
             return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - anfang).count();
         };
-        a.daempfer = {{a.halten, lumi::kern::hammer::kDaempferStufen}};
+        a.daempfer = {{a.halten, lumi::core_models::hammer::kDamperSteps}};
         const double frei = misst();
         a.daempfer.clear();
         for (int i = 0; i < 10; ++i) a.daempfer.push_back({a.halten + i * (3 * kSaitenRate / 10), 14 - i % 2});
@@ -559,7 +559,7 @@ TEST_CASE("Loop Hammer-Ton HU3-1 Stulov: Kontaktzeit je Taste und Helligkeit je 
             std::vector<float> mono;
             rechneHammerTon(h, anschlag(taste, stufe), mono, kSaitenRate);
             const std::vector<double> d(mono.begin(), mono.end());
-            const lumi::messung::KanalMessung m = lumi::messung::messeKanal(d, kSaitenRate, tonHz(taste), lumi::kern::fft(), false);
+            const lumi::messung::KanalMessung m = lumi::messung::messeKanal(d, kSaitenRate, tonHz(taste), lumi::core_models::fft(), false);
             const lumi::messung::TeiltonKurz* t1 = m.erkannt ? m.teilton(1) : nullptr;
             if (t1 == nullptr) continue;
             for (int n = 2; n <= 8; ++n)
@@ -828,7 +828,7 @@ namespace
 {
 
 /// Eine Kurve, die ueberall denselben Wert hat.
-lumi::kern::Kurve ueberall(double wert)
+lumi::core_models::Curve ueberall(double wert)
 {
     return {{{kTasteMin, wert}, {kTasteMax, wert}}, {}};
 }
@@ -964,7 +964,7 @@ TEST_CASE("Loop Hammer-Ton 31d-7 Phantome in der zweiten Stufe aus beiden Ebenen
     HammerSaite h = fluegeltest::saiteVon(fluegel().schichten[0]);
     const int taste = 28;
     const double hz = tonHz(taste);
-    const double b = wertAn(h.inharmonizitaet, taste, lumi::kern::Skala::Logarithmisch);
+    const double b = valueAtNote(h.inharmonizitaet, taste, lumi::core_models::Scale::Logarithmic);
     const double f0 = hz / std::sqrt(1.0 + b);
     const auto fk = [&](int k) { return k * f0 * std::sqrt(1.0 + b * k * k); };
     h.stegWinkelGrad = ueberall(10.0);  // die Laengskraft deutlich ueber dem Leck der Fenster
@@ -1019,8 +1019,8 @@ TEST_CASE("Loop Hammer-Ton 31d-7 das waagrechte Verhaeltnis: wie gerechnet, nie 
     h.polarisationCent = ueberall(3.0);
     // die langsamste Mode des Grundtons, wie der Ton sie rechnet (P3-1 a)
     const auto gerechnet = [&](double verhaeltnis) {
-        const double frueh = wertAn(h.abklingS, taste, lumi::kern::Skala::Logarithmisch);
-        const double spaet = std::max(frueh, wertAn(h.abklingSpaetS, taste, lumi::kern::Skala::Logarithmisch));
+        const double frueh = valueAtNote(h.abklingS, taste, lumi::core_models::Scale::Logarithmic);
+        const double spaet = std::max(frueh, valueAtNote(h.abklingSpaetS, taste, lumi::core_models::Scale::Logarithmic));
         const double sigmaFrueh = std::log(1000.0) / frueh;
         const double sigmaSpaet = std::log(1000.0) / spaet;
         const double sigmaV = sigmaFrueh - sigmaSpaet;

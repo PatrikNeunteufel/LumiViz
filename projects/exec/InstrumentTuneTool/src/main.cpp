@@ -68,7 +68,7 @@ int main(int argc, char* argv[])
             fehlerAus << "--threads needs a number of at least 1\n";
             return 2;
         }
-        lumi::kern::setzePoolHoechstens(static_cast<unsigned>(n));
+        lumi::core_models::setPoolMax(static_cast<unsigned>(n));
     }
     const QString pfad = parser.positionalArguments().front();
     QFile f(pfad);
@@ -86,7 +86,7 @@ int main(int argc, char* argv[])
         return 2;
     }
 
-    const lumi::kern::Fabrik& fabrik = lumi::kern::kerne();
+    const lumi::core_models::Factory& fabrik = lumi::core_models::kerne();
     bool geaendert = false, veraltet = false, fehler = false;
     QJsonArray schichten = instrument.value(QStringLiteral("layers")).toArray();
     for (qsizetype i = 0; i < schichten.size(); ++i)
@@ -94,14 +94,14 @@ int main(int argc, char* argv[])
         QJsonObject schicht = schichten[i].toObject();
         if (!schicht.contains(QStringLiteral("core"))) continue;
         const std::string kern = schicht.value(QStringLiteral("core")).toString().toStdString();
-        const lumi::kern::KernTyp* typ = fabrik.typ(kern);
+        const lumi::core_models::CoreType* typ = fabrik.type(kern);
         if (typ == nullptr)
         {
             fehlerAus << "layer " << i << ": unknown core " << QString::fromStdString(kern) << "\n";
             fehler = true;
             continue;
         }
-        lumi::kern::Werte werte = lumi::loop::werteAusJson(typ->tafel, schicht.value(QStringLiteral("coreParams")).toObject());
+        lumi::core_models::Values werte = lumi::loop::werteAusJson(typ->table, schicht.value(QStringLiteral("coreParams")).toObject());
         if (parser.isSet(pruefOpt))
         {
             for (const std::string& n : lumi::messung::veralteteWerte(fabrik, kern, werte))
@@ -111,7 +111,7 @@ int main(int argc, char* argv[])
             }
             if (lumi::messung::bezugVeraltet(fabrik, kern, werte))
             {
-                aus << "layer " << i << ": " << QString::fromStdString(typ->tafel.bezugWert) << " outdated\n";
+                aus << "layer " << i << ": " << QString::fromStdString(typ->table.referenceValue) << " outdated\n";
                 veraltet = true;
             }
             continue;
@@ -125,9 +125,9 @@ int main(int argc, char* argv[])
         }
         for (const std::string& n : b.gestimmt) aus << "layer " << i << ": tuned " << QString::fromStdString(n) << "\n";
         if (b.mitBezug && parser.isSet(bezugOpt))
-            aus << "layer " << i << ": " << QString::fromStdString(typ->tafel.bezugWert) << " " << b.bezugVorher << " -> " << b.bezug << "\n";
+            aus << "layer " << i << ": " << QString::fromStdString(typ->table.referenceValue) << " " << b.bezugVorher << " -> " << b.bezug << "\n";
         if (!b.geaendert()) continue;
-        schicht[QStringLiteral("coreParams")] = lumi::loop::werteAlsJson(typ->tafel, werte);
+        schicht[QStringLiteral("coreParams")] = lumi::loop::werteAlsJson(typ->table, werte);
         schichten[i] = schicht;
         geaendert = true;
     }

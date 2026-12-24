@@ -43,7 +43,7 @@
 #include <numbers>
 
 using namespace lumi::loop;
-namespace kp = lumi::koerper;
+namespace kp = lumi::body;
 
 namespace
 {
@@ -52,7 +52,7 @@ kp::Material fichte()
 {
     kp::Material m;
     m.name = "spruce";
-    m.dichte = 380.0;
+    m.density = 380.0;
     m.ex = 11.0e9;
     m.ey = 0.65e9;
     m.gxy = 0.66e9;
@@ -62,32 +62,32 @@ kp::Material fichte()
     return m;
 }
 
-kp::PlattenSystem platte(const std::vector<kp::Punkt2>& umriss, double kante, int k, double h, kp::Auflager auflager)
+kp::PlateSystem platte(const std::vector<kp::Point2>& umriss, double kante, int k, double h, kp::SupportType auflager)
 {
-    kp::NetzAuftrag auftrag;
-    auftrag.umriss = umriss;
-    auftrag.kante = kante;
-    const kp::Netz netz = kp::NetzgeberCdt().vernetze(auftrag);
-    REQUIRE(netz.fehler.empty());
+    kp::MeshJob auftrag;
+    auftrag.outline = umriss;
+    auftrag.edge = kante;
+    const kp::Mesh netz = kp::MeshProviderCdt().createMesh(auftrag);
+    REQUIRE(netz.errorText.empty());
     const kp::Material mat = fichte();
-    kp::PlattenSystem s = kp::baueSystem(netz, kp::LagrangeDreieck(k),
-                                         [&](kp::Punkt2) {
-                                             kp::Steife st = kp::gedreht(mat, 0.0);
+    kp::PlateSystem s = kp::buildSystem(netz, kp::LagrangeTriangle(k),
+                                         [&](kp::Point2) {
+                                             kp::Stiffness st = kp::rotated(mat, 0.0);
                                              st.h = h;
                                              return st;
                                          },
                                          auflager);
-    REQUIRE_MESSAGE(s.fehler.empty(), s.fehler);
+    REQUIRE_MESSAGE(s.errorText.empty(), s.errorText);
     return s;
 }
 
 /// Eine Form, die an jedem w den Wert f(Knoten) traegt, sonst 0.
 template <typename F>
-std::vector<double> formAus(const kp::PlattenSystem& s, F f)
+std::vector<double> formAus(const kp::PlateSystem& s, F f)
 {
     std::vector<double> form(static_cast<std::size_t>(s.k.n), 0.0);
-    for (std::size_t q = 0; q < s.knoten.size(); ++q)
-        if (const int g = s.frei[3 * q]; g >= 0) form[static_cast<std::size_t>(g)] = f(s.knoten[q]);
+    for (std::size_t q = 0; q < s.nodes.size(); ++q)
+        if (const int g = s.free[3 * q]; g >= 0) form[static_cast<std::size_t>(g)] = f(s.nodes[q]);
     return form;
 }
 
@@ -95,47 +95,47 @@ std::vector<double> formAus(const kp::PlattenSystem& s, F f)
 
 TEST_CASE("Loop Koerper 31c-5b Daempfung")
 {
-    const kp::Daempfung d;  // RT-0425 Gl. 1: a = 2·10⁻⁵, b = 0,07, c = 0
+    const kp::Damping d;  // RT-0425 Gl. 1: a = 2·10⁻⁵, b = 0,07, c = 0
     CHECK(d.alpha(100.0) == doctest::Approx(0.2 + 7.0));
-    CHECK(d.verlustfaktor(100.0) == doctest::Approx(0.072 / (2.0 * std::numbers::pi)));
-    CHECK(d.verlustfaktor(1000.0) == doctest::Approx(0.09 / (2.0 * std::numbers::pi)));
+    CHECK(d.lossFactor(100.0) == doctest::Approx(0.072 / (2.0 * std::numbers::pi)));
+    CHECK(d.lossFactor(1000.0) == doctest::Approx(0.09 / (2.0 * std::numbers::pi)));
     // im gemessenen Bereich 1–3 % (Ege, Boutillon & Rebillat 2013) von 50 Hz bis 5 kHz
     for (const double f : {50.0, 200.0, 1000.0, 3000.0, 5000.0})
     {
         CAPTURE(f);
-        CHECK(d.verlustfaktor(f) > 0.01);
-        CHECK(d.verlustfaktor(f) < 0.03);
+        CHECK(d.lossFactor(f) > 0.01);
+        CHECK(d.lossFactor(f) < 0.03);
     }
-    CHECK(d.verlustfaktor(0.0) == 0.0);
+    CHECK(d.lossFactor(0.0) == 0.0);
 }
 
 TEST_CASE("Loop Koerper 31c-5b Abtastung")
 {
-    const std::vector<kp::Punkt2> rechteck = {{0.0, 0.0}, {0.3, 0.0}, {0.3, 0.2}, {0.0, 0.2}};
+    const std::vector<kp::Point2> rechteck = {{0.0, 0.0}, {0.3, 0.0}, {0.3, 0.2}, {0.0, 0.2}};
     for (const int k : {1, 2, 3})
     {
         CAPTURE(k);
-        const kp::LagrangeDreieck element(k);
-        const kp::PlattenSystem s = platte(rechteck, 0.05, k, 0.008, kp::Auflager::Frei);
-        REQUIRE(s.elemente.size() > 0);
+        const kp::LagrangeTriangle element(k);
+        const kp::PlateSystem s = platte(rechteck, 0.05, k, 0.008, kp::SupportType::Free);
+        REQUIRE(s.elements.size() > 0);
         // ein Polynom vom Grad k wird genau wiedergegeben
-        const auto f = [k](kp::Punkt2 p) { return 1.0 + 2.0 * p.x - p.y + (k >= 2 ? 3.0 * p.x * p.y : 0.0) + (k >= 3 ? p.y * p.y * p.x : 0.0); };
+        const auto f = [k](kp::Point2 p) { return 1.0 + 2.0 * p.x - p.y + (k >= 2 ? 3.0 * p.x * p.y : 0.0) + (k >= 3 ? p.y * p.y * p.x : 0.0); };
         const std::vector<double> form = formAus(s, f);
-        for (const kp::Punkt2 p : {kp::Punkt2{0.123, 0.071}, kp::Punkt2{0.29, 0.19}, kp::Punkt2{0.01, 0.15}})
+        for (const kp::Point2 p : {kp::Point2{0.123, 0.071}, kp::Point2{0.29, 0.19}, kp::Point2{0.01, 0.15}})
         {
-            const kp::Abtastung a = kp::abtastung(s, element, p);
-            CHECK(a.imNetz);
-            CHECK(kp::wertBei(a, form) == doctest::Approx(f(p)).epsilon(1e-10));
+            const kp::Sampling a = kp::sampling(s, element, p);
+            CHECK(a.inMesh);
+            CHECK(kp::valueAt(a, form) == doctest::Approx(f(p)).epsilon(1e-10));
         }
         // an einem Knoten genau sein Wert
-        const std::size_t q = s.knoten.size() / 2;
-        const kp::Abtastung amKnoten = kp::abtastung(s, element, s.knoten[q]);
-        CHECK(kp::wertBei(amKnoten, form) == doctest::Approx(form[static_cast<std::size_t>(s.frei[3 * q])]).epsilon(1e-10));
+        const std::size_t q = s.nodes.size() / 2;
+        const kp::Sampling amKnoten = kp::sampling(s, element, s.nodes[q]);
+        CHECK(kp::valueAt(amKnoten, form) == doctest::Approx(form[static_cast<std::size_t>(s.free[3 * q])]).epsilon(1e-10));
         // ausserhalb: geklemmt, mit Abstand
-        const kp::Abtastung draussen = kp::abtastung(s, element, {-0.05, 0.1});
-        CHECK_FALSE(draussen.imNetz);
-        CHECK(draussen.abstand == doctest::Approx(0.05).epsilon(1e-9));
-        CHECK(kp::wertBei(draussen, form) == doctest::Approx(f({0.0, 0.1})).epsilon(1e-10));
+        const kp::Sampling draussen = kp::sampling(s, element, {-0.05, 0.1});
+        CHECK_FALSE(draussen.inMesh);
+        CHECK(draussen.distance == doctest::Approx(0.05).epsilon(1e-9));
+        CHECK(kp::valueAt(draussen, form) == doctest::Approx(f({0.0, 0.1})).epsilon(1e-10));
     }
 }
 
@@ -143,7 +143,7 @@ TEST_CASE("Loop Koerper 31c-5b Rayleigh Kolben")
 {
     // eine Scheibe, die sich ganz mit w = 1 bewegt: auf der Achse in der Hoehe z ist
     // ∫ e^{−ikR}/R dS = 2π (e^{−ik√(z²+a²)} − e^{−ikz}) / (−ik), genau (auch im Nahfeld)
-    std::vector<kp::Punkt2> kreis;
+    std::vector<kp::Point2> kreis;
     const int ecken = 256;
     const double radius = 0.1;
     for (int i = 0; i < ecken; ++i)
@@ -151,31 +151,31 @@ TEST_CASE("Loop Koerper 31c-5b Rayleigh Kolben")
         const double w = 2.0 * std::numbers::pi * i / ecken;
         kreis.push_back({radius * std::cos(w), radius * std::sin(w)});
     }
-    const double a = std::sqrt(kp::flaeche(kreis) / std::numbers::pi);  // flaechengleicher Radius
+    const double a = std::sqrt(kp::area(kreis) / std::numbers::pi);  // flaechengleicher Radius
     const int k = 2;
-    const kp::PlattenSystem s = platte(kreis, 0.015, k, 0.008, kp::Auflager::Frei);
-    const kp::Luft luft;
-    std::vector<kp::Hoerort> orte;
+    const kp::PlateSystem s = platte(kreis, 0.015, k, 0.008, kp::SupportType::Free);
+    const kp::Air luft;
+    std::vector<kp::ListeningPoint> orte;
     for (const double z : {0.05, 0.2, 1.0}) orte.push_back({"z" + std::to_string(z), {0.0, 0.0}, z, "Achse"});
-    const kp::Auswertung auswertung(s, kp::LagrangeDreieck(k), {}, orte, luft);
+    const kp::Evaluation auswertung(s, kp::LagrangeTriangle(k), {}, orte, luft);
     kp::Mode mode;
-    mode.form = formAus(s, [](kp::Punkt2) { return 1.0; });
+    mode.form = formAus(s, [](kp::Point2) { return 1.0; });
     for (const double f : {200.0, 2000.0, 8000.0})
     {
-        mode.frequenzHz = f;
-        const kp::ModeImKoerper m = auswertung.werte(mode);
-        REQUIRE(m.abstrahlung.size() == orte.size());
-        const double wellenzahl = 2.0 * std::numbers::pi * f / luft.schall;
+        mode.frequencyHz = f;
+        const kp::ModeInBody m = auswertung.values(mode);
+        REQUIRE(m.radiation.size() == orte.size());
+        const double wellenzahl = 2.0 * std::numbers::pi * f / luft.speedOfSound;
         const std::complex<double> i(0.0, 1.0);
         for (std::size_t h = 0; h < orte.size(); ++h)
         {
-            const double z = orte[h].hoehe;
+            const double z = orte[h].height;
             const std::complex<double> integral =
                 2.0 * std::numbers::pi * (std::exp(-i * wellenzahl * std::sqrt(z * z + a * a)) - std::exp(-i * wellenzahl * z)) / (-i * wellenzahl);
-            const std::complex<double> soll = luft.dichte / (2.0 * std::numbers::pi) * integral;
+            const std::complex<double> soll = luft.density / (2.0 * std::numbers::pi) * integral;
             CAPTURE(f);
             CAPTURE(z);
-            CHECK(std::abs(m.abstrahlung[h] - soll) < 2e-3 * std::abs(soll));
+            CHECK(std::abs(m.radiation[h] - soll) < 2e-3 * std::abs(soll));
         }
     }
 }
@@ -186,7 +186,7 @@ TEST_CASE("Loop Koerper HU4 Rueckseite: Kolben ohne Schallwand")
     // mit Rueckseite kommt je Punkt im Abstand r ein Weg R' = (a − r) + 2h + √(a² + z²) dazu, mit umgekehrtem
     // Vorzeichen: bei tiefer Frequenz (k R' ≪ 1) ist ∫ dS/R' = 2π (C ln(C/c) − a) mit c = 2h + √(a² + z²),
     // C = a + c; ein Schatten weit unter der Frequenz nimmt die Rueckseite wieder heraus.
-    std::vector<kp::Punkt2> kreis;
+    std::vector<kp::Point2> kreis;
     const int ecken = 256;
     const double radius = 0.1;
     for (int i = 0; i < ecken; ++i)
@@ -194,63 +194,63 @@ TEST_CASE("Loop Koerper HU4 Rueckseite: Kolben ohne Schallwand")
         const double w = 2.0 * std::numbers::pi * i / ecken;
         kreis.push_back({radius * std::cos(w), radius * std::sin(w)});
     }
-    const double a = std::sqrt(kp::flaeche(kreis) / std::numbers::pi);
+    const double a = std::sqrt(kp::area(kreis) / std::numbers::pi);
     const int k = 2;
-    const kp::PlattenSystem s = platte(kreis, 0.015, k, 0.008, kp::Auflager::Frei);
-    const kp::Luft luft;
-    const std::vector<kp::Hoerort> orte = {{"z0.05", {0.0, 0.0}, 0.05, "Achse"}, {"z0.2", {0.0, 0.0}, 0.2, "Achse"}};
+    const kp::PlateSystem s = platte(kreis, 0.015, k, 0.008, kp::SupportType::Free);
+    const kp::Air luft;
+    const std::vector<kp::ListeningPoint> orte = {{"z0.05", {0.0, 0.0}, 0.05, "Achse"}, {"z0.2", {0.0, 0.0}, 0.2, "Achse"}};
     kp::Mode mode;
-    mode.form = formAus(s, [](kp::Punkt2) { return 1.0; });
-    mode.frequenzHz = 1.0;  // k R' hoechstens 0,02: die Phasen fallen weg
+    mode.form = formAus(s, [](kp::Point2) { return 1.0; });
+    mode.frequencyHz = 1.0;  // k R' hoechstens 0,02: die Phasen fallen weg
 
-    const kp::Auswertung schallwand(s, kp::LagrangeDreieck(k), {}, orte, luft);
-    const kp::ModeImKoerper vorn = schallwand.werte(mode);
+    const kp::Evaluation schallwand(s, kp::LagrangeTriangle(k), {}, orte, luft);
+    const kp::ModeInBody vorn = schallwand.values(mode);
 
     SUBCASE("Rueckseite aus: wie die Schallwand, Bit fuer Bit")
     {
-        const kp::Auswertung aus(s, kp::LagrangeDreieck(k), {}, orte, luft, {}, nullptr, {}, kreis, kp::Rueckseite{});
-        const kp::ModeImKoerper m = aus.werte(mode);
-        for (std::size_t h = 0; h < orte.size(); ++h) CHECK(m.abstrahlung[h] == vorn.abstrahlung[h]);
+        const kp::Evaluation aus(s, kp::LagrangeTriangle(k), {}, orte, luft, {}, nullptr, {}, kreis, kp::BackSide{});
+        const kp::ModeInBody m = aus.values(mode);
+        for (std::size_t h = 0; h < orte.size(); ++h) CHECK(m.radiation[h] == vorn.radiation[h]);
     }
     SUBCASE("Rueckseite an: der Kurzschluss bei tiefer Frequenz")
     {
         const double hTief = 0.05;
-        const kp::Rueckseite rueck{hTief, 0.0, "Test"};
-        const kp::Auswertung an(s, kp::LagrangeDreieck(k), {}, orte, luft, {}, nullptr, {}, kreis, rueck);
-        const kp::ModeImKoerper m = an.werte(mode);
+        const kp::BackSide rueck{hTief, 0.0, "Test"};
+        const kp::Evaluation an(s, kp::LagrangeTriangle(k), {}, orte, luft, {}, nullptr, {}, kreis, rueck);
+        const kp::ModeInBody m = an.values(mode);
         for (std::size_t h = 0; h < orte.size(); ++h)
         {
-            const double z = orte[h].hoehe;
+            const double z = orte[h].height;
             const double c = 2.0 * hTief + std::sqrt(a * a + z * z);
             const double gross = a + c;
             const double vornSoll = 2.0 * std::numbers::pi * (std::sqrt(z * z + a * a) - z);
             const double hintenSoll = 2.0 * std::numbers::pi * (gross * std::log(gross / c) - a);
-            const double soll = luft.dichte / (2.0 * std::numbers::pi) * (vornSoll - hintenSoll);
+            const double soll = luft.density / (2.0 * std::numbers::pi) * (vornSoll - hintenSoll);
             CAPTURE(z);
             CHECK(hintenSoll > 0.0);
-            CHECK(std::abs(m.abstrahlung[h]) < std::abs(vorn.abstrahlung[h]));  // der Kurzschluss nimmt
-            CHECK(std::abs(m.abstrahlung[h].real() - soll) < 1e-2 * std::abs(soll));
-            CHECK(std::abs(m.abstrahlung[h].imag()) < 1e-2 * std::abs(soll));
+            CHECK(std::abs(m.radiation[h]) < std::abs(vorn.radiation[h]));  // der Kurzschluss nimmt
+            CHECK(std::abs(m.radiation[h].real() - soll) < 1e-2 * std::abs(soll));
+            CHECK(std::abs(m.radiation[h].imag()) < 1e-2 * std::abs(soll));
         }
     }
     SUBCASE("Schatten weit unter der Frequenz: die Rueckseite faellt heraus")
     {
-        const kp::Rueckseite rueck{0.05, 1e-9, "Test"};
-        const kp::Auswertung an(s, kp::LagrangeDreieck(k), {}, orte, luft, {}, nullptr, {}, kreis, rueck);
-        const kp::ModeImKoerper m = an.werte(mode);
+        const kp::BackSide rueck{0.05, 1e-9, "Test"};
+        const kp::Evaluation an(s, kp::LagrangeTriangle(k), {}, orte, luft, {}, nullptr, {}, kreis, rueck);
+        const kp::ModeInBody m = an.values(mode);
         for (std::size_t h = 0; h < orte.size(); ++h)
-            CHECK(std::abs(m.abstrahlung[h] - vorn.abstrahlung[h]) < 1e-6 * std::abs(vorn.abstrahlung[h]));
+            CHECK(std::abs(m.radiation[h] - vorn.radiation[h]) < 1e-6 * std::abs(vorn.radiation[h]));
     }
     SUBCASE("der naechste Randpunkt")
     {
-        const kp::Randpunkt r = kp::naechsterRandpunkt(kreis, {0.03, 0.0});
-        CHECK(std::abs(r.abstand - (radius - 0.03)) < 1e-4);
-        CHECK(std::abs(r.punkt.x - radius) < 1e-4);
-        CHECK(std::abs(r.punkt.y) < 1e-3);
-        const kp::Randpunkt aussen = kp::naechsterRandpunkt({{0.0, 0.0}, {1.0, 0.0}, {1.0, 1.0}, {0.0, 1.0}}, {0.5, 1.5});
-        CHECK(aussen.abstand == doctest::Approx(0.5));
-        CHECK(aussen.punkt.x == doctest::Approx(0.5));
-        CHECK(aussen.punkt.y == doctest::Approx(1.0));
+        const kp::RimPoint r = kp::nearestRimPoint(kreis, {0.03, 0.0});
+        CHECK(std::abs(r.distance - (radius - 0.03)) < 1e-4);
+        CHECK(std::abs(r.point.x - radius) < 1e-4);
+        CHECK(std::abs(r.point.y) < 1e-3);
+        const kp::RimPoint aussen = kp::nearestRimPoint({{0.0, 0.0}, {1.0, 0.0}, {1.0, 1.0}, {0.0, 1.0}}, {0.5, 1.5});
+        CHECK(aussen.distance == doctest::Approx(0.5));
+        CHECK(aussen.point.x == doctest::Approx(0.5));
+        CHECK(aussen.point.y == doctest::Approx(1.0));
     }
 }
 
@@ -259,86 +259,86 @@ TEST_CASE("Loop Koerper 31c-5b erste Mode der Pruefplatte")
     // frei aufliegend 0,3 × 0,2 m, 8 mm Fichte, k = 3: die erste Mode ist sin(πx/a) sin(πy/b),
     // bezueglich M normiert mit der Amplitude √(4/(ρhab)) (die Drehtraegheit aendert das um Promille)
     const double la = 0.3, lb = 0.2, h = 0.008, rho = 380.0;
-    const kp::PlattenSystem s = platte({{0.0, 0.0}, {la, 0.0}, {la, lb}, {0.0, lb}}, 0.04, 3, h, kp::Auflager::GelenkigAchsparallel);
-    const std::vector<kp::Stegpunkt> punkte = {{60, {la / 2, lb / 2}, "Mitte"}, {61, {la / 4, lb / 4}, "Viertel"}};
-    const kp::Hoerort fern{"far", {la / 2, lb / 2}, 20.0, "Fernfeld"};
-    const kp::Auswertung auswertung(s, kp::LagrangeDreieck(3), punkte, {fern});
+    const kp::PlateSystem s = platte({{0.0, 0.0}, {la, 0.0}, {la, lb}, {0.0, lb}}, 0.04, 3, h, kp::SupportType::HingedAxisParallel);
+    const std::vector<kp::BridgePoint> punkte = {{60, {la / 2, lb / 2}, "Mitte"}, {61, {la / 4, lb / 4}, "Viertel"}};
+    const kp::ListeningPoint fern{"far", {la / 2, lb / 2}, 20.0, "Fernfeld"};
+    const kp::Evaluation auswertung(s, kp::LagrangeTriangle(3), punkte, {fern});
 
-    for (const auto& loeser : kp::eigenloeser())
+    for (const auto& loeser : kp::eigenSolvers())
     {
         CAPTURE(loeser->name());
-        kp::EigenAuftrag auftrag;
+        kp::EigenJob auftrag;
         auftrag.k = &s.k;
         auftrag.m = &s.m;
-        auftrag.bisHz = 400.0;  // Navier: f11 rund 300 Hz, f21 rund 500 Hz
-        std::vector<kp::ModeImKoerper> moden;
-        auftrag.jeMode = [&](const kp::Mode& mode) { moden.push_back(auswertung.werte(mode)); };
-        const kp::EigenErgebnis erg = loeser->loese(auftrag);
-        REQUIRE_MESSAGE(erg.fehler.empty(), erg.fehler);
+        auftrag.toHz = 400.0;  // Navier: f11 rund 300 Hz, f21 rund 500 Hz
+        std::vector<kp::ModeInBody> moden;
+        auftrag.jeMode = [&](const kp::Mode& mode) { moden.push_back(auswertung.values(mode)); };
+        const kp::EigenResult erg = loeser->solve(auftrag);
+        REQUIRE_MESSAGE(erg.errorText.empty(), erg.errorText);
         REQUIRE(moden.size() == 1);
-        const kp::ModeImKoerper& m = moden.front();
-        REQUIRE(m.amStegpunkt.size() == 2);
-        CHECK(auswertung.stegpunkte()[0].imNetz);
+        const kp::ModeInBody& m = moden.front();
+        REQUIRE(m.atBridgePoint.size() == 2);
+        CHECK(auswertung.bridgePoints()[0].inMesh);
 
         const double amplitude = std::sqrt(4.0 / (rho * h * la * lb));
-        CHECK(std::abs(m.amStegpunkt[0]) == doctest::Approx(amplitude).epsilon(0.01));
-        CHECK(m.amStegpunkt[1] / m.amStegpunkt[0] == doctest::Approx(0.5).epsilon(1e-3));  // sin²(π/4)
-        CHECK(m.verlustfaktor == doctest::Approx(kp::Daempfung{}.verlustfaktor(m.frequenzHz)));
+        CHECK(std::abs(m.atBridgePoint[0]) == doctest::Approx(amplitude).epsilon(0.01));
+        CHECK(m.atBridgePoint[1] / m.atBridgePoint[0] == doctest::Approx(0.5).epsilon(1e-3));  // sin²(π/4)
+        CHECK(m.lossFactor == doctest::Approx(kp::Damping{}.lossFactor(m.frequencyHz)));
 
         // Fernfeld: G ≈ ρ/(2π) e^{−ikR}/R ∫φ dS, ∫ sin·sin = 4ab/π² (Vorzeichen wie die Mitte)
-        const kp::Luft luft;
-        const double integral = std::copysign(amplitude * 4.0 * la * lb / (std::numbers::pi * std::numbers::pi), m.amStegpunkt[0]);
-        const double wellenzahl = 2.0 * std::numbers::pi * m.frequenzHz / luft.schall;
+        const kp::Air luft;
+        const double integral = std::copysign(amplitude * 4.0 * la * lb / (std::numbers::pi * std::numbers::pi), m.atBridgePoint[0]);
+        const double wellenzahl = 2.0 * std::numbers::pi * m.frequencyHz / luft.speedOfSound;
         const std::complex<double> soll =
-            luft.dichte / (2.0 * std::numbers::pi) * std::exp(std::complex<double>(0.0, -wellenzahl * fern.hoehe)) / fern.hoehe * integral;
-        REQUIRE(m.abstrahlung.size() == 1);
-        CHECK(std::abs(m.abstrahlung[0] - soll) < 0.01 * std::abs(soll));
-        MESSAGE(loeser->name(), ": f1 ", m.frequenzHz, " Hz, phi(Mitte) ", m.amStegpunkt[0], " (Navier ", amplitude, "), |G| ",
-                std::abs(m.abstrahlung[0]), " (", std::abs(soll), ")");
+            luft.density / (2.0 * std::numbers::pi) * std::exp(std::complex<double>(0.0, -wellenzahl * fern.height)) / fern.height * integral;
+        REQUIRE(m.radiation.size() == 1);
+        CHECK(std::abs(m.radiation[0] - soll) < 0.01 * std::abs(soll));
+        MESSAGE(loeser->name(), ": f1 ", m.frequencyHz, " Hz, phi(Mitte) ", m.atBridgePoint[0], " (Navier ", amplitude, "), |G| ",
+                std::abs(m.radiation[0]), " (", std::abs(soll), ")");
     }
 }
 
 TEST_CASE("Loop Koerper 31c-5b Steinway D")
 {
-    kp::Bauplan plan;
+    kp::BuildPlan plan;
     REQUIRE_MESSAGE(ladeBauplan(QStringLiteral("asset/loop/instrument_bodies/steinway_d") + QLatin1String(kBauplanEndung), plan),
                     "die Test-Exe aus dem Projekt-Root starten");
-    REQUIRE(plan.hoerorte.size() == 2);
-    const kp::Netz netz = kp::NetzgeberCdt().vernetze(kp::netzAuftrag(plan, 1000.0));
-    REQUIRE(netz.fehler.empty());
-    const kp::LagrangeDreieck element(2);
-    const kp::PlattenSystem s =
-        kp::baueSystem(netz, element, plan);
-    REQUIRE_MESSAGE(s.fehler.empty(), s.fehler);
+    REQUIRE(plan.listeningPoints.size() == 2);
+    const kp::Mesh netz = kp::MeshProviderCdt().createMesh(kp::meshJob(plan, 1000.0));
+    REQUIRE(netz.errorText.empty());
+    const kp::LagrangeTriangle element(2);
+    const kp::PlateSystem s =
+        kp::buildSystem(netz, element, plan);
+    REQUIRE_MESSAGE(s.errorText.empty(), s.errorText);
     const auto beginn = std::chrono::steady_clock::now();
-    const kp::Auswertung auswertung(s, element, plan.stegpunkte, plan.hoerorte);
+    const kp::Evaluation auswertung(s, element, plan.bridgePoints, plan.listeningPoints);
     const double sekunden = std::chrono::duration<double>(std::chrono::steady_clock::now() - beginn).count();
     int imNetz = 0;
     double groessterAbstand = 0.0;
-    for (const kp::Abtastung& a : auswertung.stegpunkte())
+    for (const kp::Sampling& a : auswertung.bridgePoints())
     {
-        imNetz += a.imNetz ? 1 : 0;
-        groessterAbstand = std::max(groessterAbstand, a.abstand);
+        imNetz += a.inMesh ? 1 : 0;
+        groessterAbstand = std::max(groessterAbstand, a.distance);
     }
-    MESSAGE("Steinway D (Netz bis 1 kHz, k = 2): ", imNetz, " von ", plan.stegpunkte.size(), " Stegpunkten im Netz, groesster Abstand ",
+    MESSAGE("Steinway D (Netz bis 1 kHz, k = 2): ", imNetz, " von ", plan.bridgePoints.size(), " Stegpunkten im Netz, groesster Abstand ",
             groessterAbstand * 1e3, " mm; Vorbereitung ", sekunden, " s");
-    CHECK(imNetz == static_cast<int>(plan.stegpunkte.size()));
+    CHECK(imNetz == static_cast<int>(plan.bridgePoints.size()));
 }
 
 TEST_CASE("Loop Koerper 31c-6 Daempfung je Werkstoff: die Mischung")
 {
-    const kp::Daempfung gesetz;
+    const kp::Damping gesetz;
     const double f = 1234.5;
     // ohne Anteile, ohne eigene Verlustfaktoren: genau das Gesetz, Bit fuer Bit
-    CHECK(kp::verlustfaktorAusAnteilen(gesetz, f, {}, {}) == gesetz.verlustfaktor(f));
-    CHECK(kp::verlustfaktorAusAnteilen(gesetz, f, {0.3, 0.7}, {0.0, 0.0}) == gesetz.verlustfaktor(f));
-    CHECK(kp::verlustfaktorAusAnteilen(gesetz, f, {0.3, 0.7}, {}) == gesetz.verlustfaktor(f));
+    CHECK(kp::lossFactorFromShares(gesetz, f, {}, {}) == gesetz.lossFactor(f));
+    CHECK(kp::lossFactorFromShares(gesetz, f, {0.3, 0.7}, {0.0, 0.0}) == gesetz.lossFactor(f));
+    CHECK(kp::lossFactorFromShares(gesetz, f, {0.3, 0.7}, {}) == gesetz.lossFactor(f));
     // ganz in einem Werkstoff mit eigenem Wert: dieser Wert
-    CHECK(kp::verlustfaktorAusAnteilen(gesetz, f, {0.0, 1.0}, {0.0, 1.0e-3}) == doctest::Approx(1.0e-3).epsilon(1e-12));
+    CHECK(kp::lossFactorFromShares(gesetz, f, {0.0, 1.0}, {0.0, 1.0e-3}) == doctest::Approx(1.0e-3).epsilon(1e-12));
     // gemischt: das Mittel, gewichtet mit den Anteilen
-    const double soll = 0.3 * gesetz.verlustfaktor(f) + 0.7 * 1.0e-3;
-    CHECK(kp::verlustfaktorAusAnteilen(gesetz, f, {0.3, 0.7}, {0.0, 1.0e-3}) == doctest::Approx(soll).epsilon(1e-12));
-    CHECK(kp::verlustfaktorAusAnteilen(gesetz, f, {0.3, 0.7}, {0.02, 1.0e-3}) == doctest::Approx(0.3 * 0.02 + 0.7 * 1.0e-3).epsilon(1e-12));
+    const double soll = 0.3 * gesetz.lossFactor(f) + 0.7 * 1.0e-3;
+    CHECK(kp::lossFactorFromShares(gesetz, f, {0.3, 0.7}, {0.0, 1.0e-3}) == doctest::Approx(soll).epsilon(1e-12));
+    CHECK(kp::lossFactorFromShares(gesetz, f, {0.3, 0.7}, {0.02, 1.0e-3}) == doctest::Approx(0.3 * 0.02 + 0.7 * 1.0e-3).epsilon(1e-12));
 }
 
 TEST_CASE("Loop Koerper 31c-6 Daempfung je Werkstoff: Verformungsenergie an der Pruefplatte")
@@ -346,92 +346,92 @@ TEST_CASE("Loop Koerper 31c-6 Daempfung je Werkstoff: Verformungsenergie an der 
     // frei aufliegend 0,3 × 0,2 m, 8 mm Fichte, k = 3; links von x = 0,15 Werkstoff 0, rechts Werkstoff 1 —
     // beide dieselbe Fichte, nur anders benannt: die Moden bleiben die der Platte
     const double la = 0.3, lb = 0.2, h = 0.008;
-    kp::NetzAuftrag netzAuftrag;
-    netzAuftrag.umriss = {{0.0, 0.0}, {la, 0.0}, {la, lb}, {0.0, lb}};
-    netzAuftrag.kante = 0.04;
-    const kp::Netz netz = kp::NetzgeberCdt().vernetze(netzAuftrag);
-    REQUIRE(netz.fehler.empty());
+    kp::MeshJob netzAuftrag;
+    netzAuftrag.outline = {{0.0, 0.0}, {la, 0.0}, {la, lb}, {0.0, lb}};
+    netzAuftrag.edge = 0.04;
+    const kp::Mesh netz = kp::MeshProviderCdt().createMesh(netzAuftrag);
+    REQUIRE(netz.errorText.empty());
     const kp::Material mat = fichte();
-    const auto steife = [&](kp::Punkt2 p) {
-        kp::Steife st = kp::gedreht(mat, 0.0);
+    const auto steife = [&](kp::Point2 p) {
+        kp::Stiffness st = kp::rotated(mat, 0.0);
         st.h = h;
-        st.werkstoff = p.x < la / 2 ? 0 : 1;
+        st.material = p.x < la / 2 ? 0 : 1;
         return st;
     };
-    const kp::LagrangeDreieck element(3);
-    const kp::PlattenSystem s = kp::baueSystem(netz, element, steife, kp::Auflager::GelenkigAchsparallel);
-    REQUIRE_MESSAGE(s.fehler.empty(), s.fehler);
-    const kp::Verformungsenergie energie(s, element, steife, 2);
-    CHECK(energie.werkstoffe() == 2);
+    const kp::LagrangeTriangle element(3);
+    const kp::PlateSystem s = kp::buildSystem(netz, element, steife, kp::SupportType::HingedAxisParallel);
+    REQUIRE_MESSAGE(s.errorText.empty(), s.errorText);
+    const kp::DeformationEnergy energie(s, element, steife, 2);
+    CHECK(energie.materialCount() == 2);
     const std::vector<double> verlust = {0.0, 1.0e-3};  // rechts „Glas", links das Gesetz
-    const kp::Auswertung mit(s, element, {}, {}, {}, {}, &energie, verlust);
-    const kp::Auswertung ohne(s, element, {}, {}, {}, {}, &energie, {0.0, 0.0});
+    const kp::Evaluation mit(s, element, {}, {}, {}, {}, &energie, verlust);
+    const kp::Evaluation ohne(s, element, {}, {}, {}, {}, &energie, {0.0, 0.0});
 
     std::vector<kp::Mode> moden;
-    kp::EigenAuftrag auftrag;
+    kp::EigenJob auftrag;
     auftrag.k = &s.k;
     auftrag.m = &s.m;
-    auftrag.bisHz = 1500.0;  // die ersten Moden (Navier: f11 rund 300 Hz)
+    auftrag.toHz = 1500.0;  // die ersten Moden (Navier: f11 rund 300 Hz)
     auftrag.jeMode = [&](const kp::Mode& mode) { moden.push_back(mode); };
-    const kp::EigenErgebnis erg = kp::eigenloeser().front()->loese(auftrag);
-    REQUIRE_MESSAGE(erg.fehler.empty(), erg.fehler);
+    const kp::EigenResult erg = kp::eigenSolvers().front()->solve(auftrag);
+    REQUIRE_MESSAGE(erg.errorText.empty(), erg.errorText);
     REQUIRE(moden.size() >= 4);
 
     for (const kp::Mode& mode : moden)
     {
-        CAPTURE(mode.frequenzHz);
+        CAPTURE(mode.frequencyHz);
         // 2 Σ U_m = φᵀ K φ = ω² (die Form ist bezueglich M normiert) — dieselbe Energie wie K
-        const std::vector<double> u = energie.jeWerkstoff(mode.form);
+        const std::vector<double> u = energie.perMaterial(mode.form);
         REQUIRE(u.size() == 2);
-        const double omega = 2.0 * std::numbers::pi * mode.frequenzHz;
+        const double omega = 2.0 * std::numbers::pi * mode.frequencyHz;
         CHECK(2.0 * (u[0] + u[1]) == doctest::Approx(omega * omega).epsilon(1e-6));  // bis auf den Rest des Loesers
         CHECK(u[0] > 0.0);
         CHECK(u[1] > 0.0);
-        const kp::ModeImKoerper m = mit.werte(mode);
-        REQUIRE(m.werkstoffAnteil.size() == 2);
-        CHECK(m.werkstoffAnteil[0] + m.werkstoffAnteil[1] == doctest::Approx(1.0).epsilon(1e-12));
-        CHECK(m.verlustfaktor == doctest::Approx(kp::verlustfaktorAusAnteilen(kp::Daempfung{}, mode.frequenzHz, m.werkstoffAnteil, verlust))
+        const kp::ModeInBody m = mit.values(mode);
+        REQUIRE(m.materialShare.size() == 2);
+        CHECK(m.materialShare[0] + m.materialShare[1] == doctest::Approx(1.0).epsilon(1e-12));
+        CHECK(m.lossFactor == doctest::Approx(kp::lossFactorFromShares(kp::Damping{}, mode.frequencyHz, m.materialShare, verlust))
                                      .epsilon(1e-12));
         // ohne eigene Verlustfaktoren: genau das Gesetz
-        CHECK(ohne.werte(mode).verlustfaktor == kp::Daempfung{}.verlustfaktor(mode.frequenzHz));
+        CHECK(ohne.values(mode).lossFactor == kp::Damping{}.lossFactor(mode.frequencyHz));
     }
     // die erste Mode (sin · sin) liegt symmetrisch zur Mitte: halb links, halb rechts
-    const kp::ModeImKoerper erste = mit.werte(moden.front());
-    CHECK(erste.werkstoffAnteil[0] == doctest::Approx(0.5).epsilon(0.01));
-    const double soll = 0.5 * kp::Daempfung{}.verlustfaktor(moden.front().frequenzHz) + 0.5 * 1.0e-3;
-    CHECK(erste.verlustfaktor == doctest::Approx(soll).epsilon(0.01));
-    MESSAGE("erste Mode ", moden.front().frequenzHz, " Hz: Anteile ", erste.werkstoffAnteil[0], " / ", erste.werkstoffAnteil[1],
-            ", eta ", erste.verlustfaktor, " (Gesetz ", kp::Daempfung{}.verlustfaktor(moden.front().frequenzHz), ")");
+    const kp::ModeInBody erste = mit.values(moden.front());
+    CHECK(erste.materialShare[0] == doctest::Approx(0.5).epsilon(0.01));
+    const double soll = 0.5 * kp::Damping{}.lossFactor(moden.front().frequencyHz) + 0.5 * 1.0e-3;
+    CHECK(erste.lossFactor == doctest::Approx(soll).epsilon(0.01));
+    MESSAGE("erste Mode ", moden.front().frequencyHz, " Hz: Anteile ", erste.materialShare[0], " / ", erste.materialShare[1],
+            ", eta ", erste.lossFactor, " (Gesetz ", kp::Damping{}.lossFactor(moden.front().frequencyHz), ")");
 
     // der statistische Teil nimmt das Mittel der Anteile im Band und dieselben Verlustfaktoren
-    std::vector<kp::ModeImKoerper> ausgewertet;
-    for (const kp::Mode& mode : moden) ausgewertet.push_back(mit.werte(mode));
+    std::vector<kp::ModeInBody> ausgewertet;
+    for (const kp::Mode& mode : moden) ausgewertet.push_back(mit.values(mode));
     while (ausgewertet.size() < 12) ausgewertet.push_back(ausgewertet.back());  // zehn im Band braucht die Schaetzung
-    const kp::StatistischerTeil st =
-        kp::schaetze(ausgewertet, 0.0, 2000.0, 2000.0, 4000.0, kp::Daempfung{}, 7, verlust);
-    REQUIRE(st.werkstoffAnteil.size() == 2);
-    CHECK(st.werkstoffAnteil[0] + st.werkstoffAnteil[1] == doctest::Approx(1.0).epsilon(1e-12));
-    for (const kp::ModeImKoerper& g : kp::ziehe(st))
+    const kp::StatisticalPart st =
+        kp::estimate(ausgewertet, 0.0, 2000.0, 2000.0, 4000.0, kp::Damping{}, 7, verlust);
+    REQUIRE(st.materialShare.size() == 2);
+    CHECK(st.materialShare[0] + st.materialShare[1] == doctest::Approx(1.0).epsilon(1e-12));
+    for (const kp::ModeInBody& g : kp::drawModes(st))
     {
-        CHECK(g.werkstoffAnteil == st.werkstoffAnteil);
-        CHECK(g.verlustfaktor == kp::verlustfaktorAusAnteilen(st.daempfung, g.frequenzHz, st.werkstoffAnteil, verlust));
+        CHECK(g.materialShare == st.materialShare);
+        CHECK(g.lossFactor == kp::lossFactorFromShares(st.damping, g.frequencyHz, st.materialShare, verlust));
     }
 }
 
 TEST_CASE("Loop Koerper 31c-6 Daempfung je Werkstoff: der Steinway D kennt seine Werkstoffe")
 {
-    kp::Bauplan plan;
+    kp::BuildPlan plan;
     REQUIRE_MESSAGE(ladeBauplan(QStringLiteral("asset/loop/instrument_bodies/steinway_d") + QLatin1String(kBauplanEndung), plan),
                     "die Test-Exe aus dem Projekt-Root starten");
-    REQUIRE(plan.materialien.size() >= 2);
+    REQUIRE(plan.materials.size() >= 2);
     // jeder Punkt der Platte hat einen Werkstoff des Bauplans
     int ohne = 0, platte = 0;
     for (double x = 0.05; x < 1.4; x += 0.05)
         for (double y = 0.05; y < 1.9; y += 0.05)
         {
-            const kp::Steife st = kp::steifeBei(plan, {x, y});
-            ohne += st.werkstoff < 0 || st.werkstoff >= static_cast<int>(plan.materialien.size()) ? 1 : 0;
-            platte += plan.materialien[static_cast<std::size_t>(std::max(0, st.werkstoff))].name == plan.platte.material ? 1 : 0;
+            const kp::Stiffness st = kp::stiffnessAt(plan, {x, y});
+            ohne += st.material < 0 || st.material >= static_cast<int>(plan.materials.size()) ? 1 : 0;
+            platte += plan.materials[static_cast<std::size_t>(std::max(0, st.material))].name == plan.plate.material ? 1 : 0;
         }
     CHECK(ohne == 0);
     CHECK(platte > 0);

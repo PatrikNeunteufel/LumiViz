@@ -22,7 +22,7 @@
 
 #include <vector>
 
-namespace lumi::kern
+namespace lumi::core_models
 {
 
 /// Die linearen Teile einer Schleife: Reflexion und Abstrahlung als FIR.
@@ -58,14 +58,14 @@ inline constexpr std::size_t kFestFft = std::size_t{1} << 14;
 
 /// Ein FIR fester Laenge aus seinem Spektrum (n/2 + 1 Werte): die ersten `laenge` Werte der inversen FFT, das letzte
 /// Fuenftel weich ausgeblendet, ohne Kuerzung nach der Energie.
-[[nodiscard]] std::vector<double> firFest(const std::vector<Komplex>& spektrum, std::size_t n, std::size_t laenge);
+[[nodiscard]] std::vector<double> firFest(const std::vector<Complex>& spektrum, std::size_t n, std::size_t laenge);
 
 /// Der Faktor der Abstrahlung ueber ka = 1 (LR26 a, Patrik S269): der Druck in 1 m aus der Leistung ueber alle
 /// Richtungen, |p| = |U_Ende|·√(ρc·Re Z_L/(4π)), statt des Monopols ωρ|U_Ende|/(4π) — als Faktor auf den Monopol mit dem
 /// Betrag √(4πc·Re Z_L/(ρω²)), minimalphasig (reelles Cepstrum), auf n/2 + 1 Bins. Fuer kleine ka 1; mit Daempfer die
 /// Restflaeche als Oeffnung; geschlossen oder ideal ueberall 1. Begruendung und Zahlen:
 /// `docs/modellierung/lippe-rohr/proben/2026-12-13_S269_messfall_34m7a.md` §3, §4.
-[[nodiscard]] std::vector<Komplex> abstrahlFaktor(const Bohrung& b, int rate, std::size_t n = kFestFft, const Luft& luft = {});
+[[nodiscard]] std::vector<Complex> abstrahlFaktor(const Bohrung& b, int rate, std::size_t n = kFestFft, const Luft& luft = {});
 
 /// Die Filter fuer einen Rest `rest` hinter einem Zylinder mit Radius `zylinderRadiusM` je Zylinderlaenge in `laengen`
 /// (die Verluste des Zylinders gehen mit der Laenge ein; die Uebertragung des Rests wird je Frequenz einmal gerechnet,

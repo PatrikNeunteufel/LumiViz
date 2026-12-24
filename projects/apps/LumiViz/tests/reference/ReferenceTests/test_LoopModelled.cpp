@@ -417,7 +417,7 @@ TEST_CASE("Modelled loops 34m-10 Spielweisen des Blechs (AL1 a): jede aendert de
         CAPTURE(name.toStdString());
         Loop loop;
         REQUIRE(ladeLoop(kOrdner + name + QStringLiteral(".lvloop"), loop));
-        const std::vector<lumi::kern::SpielbareTaste> spielbar = kernSpielbareTasten(liesInstrument(name));
+        const std::vector<lumi::core_models::PlayableKey> spielbar = kernSpielbareTasten(liesInstrument(name));
         REQUIRE_FALSE(spielbar.empty());
         for (const Muster& m : loop.muster)
             for (const Note& n : m.noten) CHECK_MESSAGE(tasteKlingt(spielbar, n.hoehe), m.name.toStdString() << " " << n.hoehe);

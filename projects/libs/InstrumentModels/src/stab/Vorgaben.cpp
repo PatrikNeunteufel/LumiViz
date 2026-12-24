@@ -31,7 +31,7 @@
 #include <string>
 #include <utility>
 
-namespace lumi::kern::stab
+namespace lumi::core_models::stab
 {
 
 namespace
@@ -56,7 +56,7 @@ const std::string kRucz = "Rucz & Ulveczki 2021, ICSV27, Tab. 1 S. 5 (nachgelese
 /// Die Schluessel der Quellen je Kurve (WZ1 a) aus der Herkunft, die IC je Groesse fuehrt: eine Tafel von Namen im Text
 /// zu Schluesseln des Registers (`asset/loop/instrument_quellen.json`); eine Kurve ohne genannte Quelle (Rechnung,
 /// Einschaetzung, offen) traegt `lumiviz`. Der Waechter `*Instrument Quellen*` prueft jeden Schluessel.
-void mitQuellen(Kurve& k)
+void mitQuellen(Curve& k)
 {
     static const std::pair<const char*, const char*> kTafel[] = {
         {"Rucz", "rucz2021"},           {"Chapman", "chapman2006"},       {"Falaize", "falaize2015"},
@@ -68,25 +68,25 @@ void mitQuellen(Kurve& k)
     };
     // nicht in der Tafel: La Favre (Torsion „ohne Zahl“) und das Patent (Daempfer „unklar“) — die Werte dort sind
     // Einschaetzungen, nicht aus der Quelle; ebenso Iowa (nur als Ziel einer spaeteren Messung genannt)
-    k.quellen.clear();
+    k.sources.clear();
     for (const auto& [name, schluessel] : kTafel)
-        if (k.herkunft.find(name) != std::string::npos) k.quellen.emplace_back(schluessel);
-    if (k.quellen.empty()) k.quellen.emplace_back("lumiviz");
+        if (k.origin.find(name) != std::string::npos) k.sources.emplace_back(schluessel);
+    if (k.sources.empty()) k.sources.emplace_back("lumiviz");
 }
 
 void mitQuellen(StabSpiel& s)
 {
-    for (Kurve* k : {&s.grundJeNote, &s.verhaeltnis2, &s.verhaeltnis3, &s.t60S, &s.daempfungExponent, &s.masseKg, &s.torsionVerhaeltnis,
+    for (Curve* k : {&s.grundJeNote, &s.verhaeltnis2, &s.verhaeltnis3, &s.t60S, &s.daempfungExponent, &s.masseKg, &s.torsionVerhaeltnis,
                      &s.torsionT60S, &s.abstrahlExponent, &s.partnerVerhaeltnis, &s.partnerXi, &s.kopplungJeKritisch, &s.partnerAbstrahl,
                      &s.anschlagStelle, &s.querVersatz, &s.daempferT60S, &s.abnehmerStelle})
         mitQuellen(*k);
-    for (Kurve& k : s.bogenKraftUnten) mitQuellen(k);
-    for (Kurve& k : s.bogenKraftOben) mitQuellen(k);
+    for (Curve& k : s.bogenKraftUnten) mitQuellen(k);
+    for (Curve& k : s.bogenKraftOben) mitQuellen(k);
 }
 
-Kurve konst(double w, Belegkraft b, const std::string& h, const StabSpiel& s)
+Curve konst(double w, EvidenceLevel b, const std::string& h, const StabSpiel& s)
 {
-    return kurveKonstant(w, b, h, s.noteMin, s.noteMax);
+    return constantCurve(w, b, h, s.noteMin, s.noteMax);
 }
 
 double hzVon(int note)
@@ -96,19 +96,19 @@ double hzVon(int note)
 
 /// T60 bei festem Daempfungsgrad ξ ueber den Umfang: T60 = ln1000/(ξ·2πf); Punkte an Rand und Mitte (in ln T60
 /// linear in der Note — exakt fuer f = 440·2^((n−69)/12)).
-Kurve t60BeiXi(double xi, const StabSpiel& s, Belegkraft b, const std::string& h)
+Curve t60BeiXi(double xi, const StabSpiel& s, EvidenceLevel b, const std::string& h)
 {
-    Kurve k;
-    for (const int n : {s.noteMin, (s.noteMin + s.noteMax) / 2, s.noteMax}) k.punkte.push_back({n, kLn1000 / (xi * 2.0 * kPi * hzVon(n))});
-    k.belegkraft = b;
-    k.herkunft = h;
+    Curve k;
+    for (const int n : {s.noteMin, (s.noteMin + s.noteMax) / 2, s.noteMax}) k.points.push_back({n, kLn1000 / (xi * 2.0 * kPi * hzVon(n))});
+    k.evidenceLevel = b;
+    k.origin = h;
     return k;
 }
 
-Stossanreger ruczSchlaegel()
+ImpulseExciter ruczSchlaegel()
 {
-    Stossanreger a;
-    a.masseKg = kRuczSchlaegelKg;
+    ImpulseExciter a;
+    a.massKg = kRuczSchlaegelKg;
     a.q0 = kRuczSchlaegelK * std::pow(1e-3, 1.5);  // N/m^1,5 → N/mm^1,5
     a.p = 1.5;
     return a;
@@ -150,12 +150,12 @@ double wurlitzerMasseKg(int n)
     return mZunge + mLot / kKragModalAnteil;
 }
 
-Kurve wurlitzerMasse()
+Curve wurlitzerMasse()
 {
-    Kurve k;
-    for (const int n : {1, 7, 14, 15, 20, 21, 27, 33, 39, 42, 43, 50, 51, 57, 64}) k.punkte.push_back({32 + n, wurlitzerMasseKg(n)});
-    k.belegkraft = Belegkraft::Offen;
-    k.herkunft = "Rechnung je Zunge (wurlitzerMasseKg) aus Laenge (DocWurly, Paleophone), Breite und Dicke (Vintage Vibe 200A) — nur "
+    Curve k;
+    for (const int n : {1, 7, 14, 15, 20, 21, 27, 33, 39, 42, 43, 50, 51, 57, 64}) k.points.push_back({32 + n, wurlitzerMasseKg(n)});
+    k.evidenceLevel = EvidenceLevel::Open;
+    k.origin = "Rechnung je Zunge (wurlitzerMasseKg) aus Laenge (DocWurly, Paleophone), Breite und Dicke (Vintage Vibe 200A) — nur "
                  "Bericht — und dem Lot aus f0 (Grundmode nach Pfeifle 2017; Stahl nach dem Service Manual): 3,2 g (A1) … 0,2 g (C7); "
                  "S183 WU1 a, Herleitung 2026-11-09_S183_vorgaben_je_taste.md §2";
     return k;
@@ -169,13 +169,13 @@ constexpr double kChapmanAWurzelF = 0.918;  // m·√Hz
 constexpr double kKalimbaDickeM = 1.2e-3;
 constexpr double kKalimbaBreiteM = 5.0e-3;
 
-Kurve kalimbaMasse(const StabSpiel& s)
+Curve kalimbaMasse(const StabSpiel& s)
 {
-    Kurve k;
+    Curve k;
     for (const int n : {s.noteMin, 62, 74, s.noteMax})
-        k.punkte.push_back({n, kStahlRho * kKalimbaBreiteM * kKalimbaDickeM * kChapmanAWurzelF / std::sqrt(hzVon(n))});
-    k.belegkraft = Belegkraft::Offen;
-    k.herkunft = "Rechnung: m = ρ·w·t·a mit a(f) = 91,8 cm·√Hz/√f aus Chapman 2006 Tab. 1 (nachgelesen S183), Federstahl 1,2 × 5 mm "
+        k.points.push_back({n, kStahlRho * kKalimbaBreiteM * kKalimbaDickeM * kChapmanAWurzelF / std::sqrt(hzVon(n))});
+    k.evidenceLevel = EvidenceLevel::Open;
+    k.origin = "Rechnung: m = ρ·w·t·a mit a(f) = 91,8 cm·√Hz/√f aus Chapman 2006 Tab. 1 (nachgelesen S183), Federstahl 1,2 × 5 mm "
                  "(cmuse, nur Bericht): 3,6 g (D3) … 1,3 g (D6); S183 KA1 a, Herleitung 2026-11-09_S183_vorgaben_je_taste.md §3";
     return k;
 }
@@ -187,35 +187,35 @@ StabSpiel holzStab(const std::string& name, int von, int bis, double r2, double 
     s.name = name;
     s.noteMin = von;
     s.noteMax = bis;
-    s.grundJeNote = konst(1.0, Belegkraft::Rechnung, "der Stab klingt auf seiner ersten Biegemode", s);
-    s.verhaeltnis2 = konst(r2, Belegkraft::Quelle, stimmung, s);
-    s.verhaeltnis3 = konst(r3, Belegkraft::Quelle, stimmung, s);
-    s.t60S = t60BeiXi(kRuczXiStab, s, Belegkraft::Offen,
+    s.grundJeNote = konst(1.0, EvidenceLevel::Calculation, "der Stab klingt auf seiner ersten Biegemode", s);
+    s.verhaeltnis2 = konst(r2, EvidenceLevel::Source, stimmung, s);
+    s.verhaeltnis3 = konst(r3, EvidenceLevel::Source, stimmung, s);
+    s.t60S = t60BeiXi(kRuczXiStab, s, EvidenceLevel::Open,
                       "ξ_1 = 2,57e-4 aus " + kRucz + " (F4, Palisander); ueber den Umfang offen: fester ξ (T60 ∝ 1/f); "
                       "zu setzen an Iowa (M2)");
-    s.daempfungExponent = konst(0.0, Belegkraft::Offen,
+    s.daempfungExponent = konst(0.0, EvidenceLevel::Open,
                                 "offen: fester Verlustfaktor; Rucz S. 7: hoehere Teiltoene „significantly greater“ — erwartet "
                                 "κ > 0; zu setzen an Iowa (M2)", s);
-    s.masseKg = konst(kRuczMasseKg, Belegkraft::Offen, "96,7 g aus " + kRucz + " (F4); ueber den Umfang offen (M4)", s);
-    s.torsionVerhaeltnis = konst(3.0, Belegkraft::Offen,
+    s.masseKg = konst(kRuczMasseKg, EvidenceLevel::Open, "96,7 g aus " + kRucz + " (F4); ueber den Umfang offen (M4)", s);
+    s.torsionVerhaeltnis = konst(3.0, EvidenceLevel::Open,
                                  "offen, Platzhalter ohne Wirkung bei Versatz 0 (La Favre misst die erste Torsion — nur Bericht, "
                                  "ohne Zahl); zu setzen am Modalfit (M1)", s);
     s.torsionT60S = s.t60S;
-    s.torsionT60S.herkunft = "offen: wie die erste Biegemode";
-    s.abstrahlExponent = konst(0.0, Belegkraft::Offen, "offen: alle Moden gleich gewichtet (Ausgang ist q̈, die Hoehen schon ∝ ω²); M3", s);
+    s.torsionT60S.origin = "offen: wie die erste Biegemode";
+    s.abstrahlExponent = konst(0.0, EvidenceLevel::Open, "offen: alle Moden gleich gewichtet (Ausgang ist q̈, die Hoehen schon ∝ ω²); M3", s);
     s.partner = PartnerArt::RohrGeschlossen;
-    s.partnerVerhaeltnis = konst(kRuczRohrHz / kRuczStabHz, Belegkraft::Quelle, "Resonator 349,1 Hz gegen Stab 348,8 Hz, " + kRucz, s);
-    s.partnerXi = konst(kRuczXiRohr, Belegkraft::Quelle, "ξ_a,1 = 8,8e-3, " + kRucz + "; ueber den Umfang offen (M5)", s);
-    s.kopplungJeKritisch = konst(1.2, Belegkraft::Offen,
+    s.partnerVerhaeltnis = konst(kRuczRohrHz / kRuczStabHz, EvidenceLevel::Source, "Resonator 349,1 Hz gegen Stab 348,8 Hz, " + kRucz, s);
+    s.partnerXi = konst(kRuczXiRohr, EvidenceLevel::Source, "ξ_a,1 = 8,8e-3, " + kRucz + "; ueber den Umfang offen (M5)", s);
+    s.kopplungJeKritisch = konst(1.2, EvidenceLevel::Open,
                                  "offen: ueber der kritischen Kopplung (Rucz: T60 des Grundtons 0,7 s = Mittel der Daempfungen, das "
                                  "verlangt κ ≥ κ_c); 1,2 meidet die Entartung bei 1 (L11) und haelt die Schwebung unter 2 Hz; M5", s);
-    s.partnerAbstrahl = konst(1.0, Belegkraft::Rechnung, "gesetzt: +15 dB Pegel mit Rohr an F4 („by as much as 15 dB“, Rucz S. 7)", s);
+    s.partnerAbstrahl = konst(1.0, EvidenceLevel::Calculation, "gesetzt: +15 dB Pegel mit Rohr an F4 („by as much as 15 dB“, Rucz S. 7)", s);
     s.schlaegel = ruczSchlaegel();
-    s.anschlagStelle = konst(0.5, Belegkraft::Offen, "offen: Mitte (messplan M3: „Mitte üblich“, Einschaetzung); Spur Schlaegel-Ort (T3b a)", s);
-    s.querVersatz = konst(0.0, Belegkraft::Offen, "offen: auf der Laengsachse (dann ohne Torsion); M1", s);
+    s.anschlagStelle = konst(0.5, EvidenceLevel::Open, "offen: Mitte (messplan M3: „Mitte üblich“, Einschaetzung); Spur Schlaegel-Ort (T3b a)", s);
+    s.querVersatz = konst(0.0, EvidenceLevel::Open, "offen: auf der Laengsachse (dann ohne Torsion); M1", s);
     s.tempoMax = 5.0;
-    s.daempferT60S = konst(0.2, Belegkraft::Offen, "ohne Daempfer", s);
-    s.abnehmerStelle = konst(0.5, Belegkraft::Offen, "akustisch — ohne Bedeutung", s);
+    s.daempferT60S = konst(0.2, EvidenceLevel::Open, "ohne Daempfer", s);
+    s.abnehmerStelle = konst(0.5, EvidenceLevel::Open, "akustisch — ohne Bedeutung", s);
     return s;
 }
 
@@ -247,15 +247,15 @@ StabSpiel baueVorgabeVibraphon()
 {
     // Umfang C3–F6 wie Iowa MIS (nur Bericht)
     StabSpiel s = holzStab("Vibraphon", 48, 89, 4.0, 4.0 * 5.4039 / 2.7565, "1 : 4 (CCRMA, nur Bericht)");
-    s.verhaeltnis3.belegkraft = Belegkraft::Offen;
-    s.verhaeltnis3.herkunft = "offen: ueber der zweiten Mode der Abstand des gleichfoermigen Balkens (4·5,404/2,757)";
-    s.t60S = t60BeiXi(1e-4, s, Belegkraft::Offen,
+    s.verhaeltnis3.evidenceLevel = EvidenceLevel::Open;
+    s.verhaeltnis3.origin = "offen: ueber der zweiten Mode der Abstand des gleichfoermigen Balkens (4·5,404/2,757)";
+    s.t60S = t60BeiXi(1e-4, s, EvidenceLevel::Open,
                       "offen: ξ = 1e-4 (Aluminium daempft schwaecher als Palisander mit 2,57e-4, Einschaetzung); M2 an Iowa „Sustain“");
-    s.masseKg = konst(kRuczMasseKg, Belegkraft::Offen, "offen: wie der Palisanderstab bei Rucz (keine Masse eines Vibraphonstabs mit Quelle)", s);
-    s.partnerXi.belegkraft = Belegkraft::Offen;
-    s.partnerXi.herkunft = "ξ_a aus " + kRucz + " uebertragen (dort Xylophon); M5";
+    s.masseKg = konst(kRuczMasseKg, EvidenceLevel::Open, "offen: wie der Palisanderstab bei Rucz (keine Masse eines Vibraphonstabs mit Quelle)", s);
+    s.partnerXi.evidenceLevel = EvidenceLevel::Open;
+    s.partnerXi.origin = "ξ_a aus " + kRucz + " uebertragen (dort Xylophon); M5";
     s.daempfer = DaempferArt::Leiste;
-    s.daempferT60S = konst(0.3, Belegkraft::Offen,
+    s.daempferT60S = konst(0.3, EvidenceLevel::Open,
                            "offen: Filzleiste (Patent: „halbe Amplitude in 1,5 s“ — nur Bericht, unklar ob gedaempft); M7 an Iowa „Dampen“", s);
     s.motor = true;
     s.restOeffnung = 0.0;
@@ -274,10 +274,10 @@ StabSpiel baueVorgabeGlockenspiel()
 {
     // Umfang G5–C8 (CCRMA, nur Bericht)
     StabSpiel s = holzStab("Glockenspiel", 79, 108, 2.7565, 5.4039, "gleichfoermiger Stahlstab ohne Unterschnitt: frei–frei 1 : 2,757 : 5,404 (Rechnung, Balken)");
-    s.verhaeltnis2.belegkraft = s.verhaeltnis3.belegkraft = Belegkraft::Rechnung;
-    s.t60S = t60BeiXi(1e-4, s, Belegkraft::Offen, "offen: ξ = 1e-4 (Stahl, Einschaetzung); M2 an Iowa „Bells“");
-    s.daempfungExponent = konst(1.0, Belegkraft::Offen, "offen: CCRMA „All but the lowest transverse mode die out quickly“ (nur Bericht) → κ = 1", s);
-    s.masseKg = konst(0.05, Belegkraft::Offen, "offen: 50 g (Einschaetzung, kleiner Stahlstab); M4", s);
+    s.verhaeltnis2.evidenceLevel = s.verhaeltnis3.evidenceLevel = EvidenceLevel::Calculation;
+    s.t60S = t60BeiXi(1e-4, s, EvidenceLevel::Open, "offen: ξ = 1e-4 (Stahl, Einschaetzung); M2 an Iowa „Bells“");
+    s.daempfungExponent = konst(1.0, EvidenceLevel::Open, "offen: CCRMA „All but the lowest transverse mode die out quickly“ (nur Bericht) → κ = 1", s);
+    s.masseKg = konst(0.05, EvidenceLevel::Open, "offen: 50 g (Einschaetzung, kleiner Stahlstab); M4", s);
     s.partner = PartnerArt::Keiner;
     s.schlaegel = ruczSchlaegel();
     mitQuellen(s);  // der Bezug: kern::normiereNachTafel (IK2-10 a)
@@ -288,16 +288,16 @@ StabSpiel baueVorgabeRoehrenglocken()
 {
     // Umfang C3–F4 wie Freesound sgossner (nur Bericht)
     StabSpiel s = holzStab("Roehrenglocken", 48, 65, 2.7565, 5.4039, "frei–freies Rohr (Biegung wie ein Balken): 1 : 2,757 : 5,404 (Rechnung)");
-    s.verhaeltnis2.belegkraft = s.verhaeltnis3.belegkraft = Belegkraft::Rechnung;
+    s.verhaeltnis2.evidenceLevel = s.verhaeltnis3.evidenceLevel = EvidenceLevel::Calculation;
     const std::vector<double> v = freiFreiVerhaeltnisse(4);
-    s.grundJeNote = konst(2.0 / v[3], Belegkraft::Offen,
+    s.grundJeNote = konst(2.0 / v[3], EvidenceLevel::Open,
                           "gehoert wird eine Oktave unter Mode 4 (CCRMA, nur Bericht): f_1 = 2·f_Note/(f_4/f_1), f_4/f_1 = 8,933 (Rechnung)", s);
-    s.t60S = t60BeiXi(5e-5, s, Belegkraft::Offen, "offen: ξ = 5e-5 (Messingrohr klingt lang, Einschaetzung); M2");
-    s.masseKg = konst(1.0, Belegkraft::Offen, "offen: 1 kg (Einschaetzung, Messingrohr um 1,5 m)", s);
-    s.anschlagStelle = konst(0.02, Belegkraft::Offen, "offen: am oberen Rand (Stopfen, CCRMA nur Bericht)", s);
+    s.t60S = t60BeiXi(5e-5, s, EvidenceLevel::Open, "offen: ξ = 5e-5 (Messingrohr klingt lang, Einschaetzung); M2");
+    s.masseKg = konst(1.0, EvidenceLevel::Open, "offen: 1 kg (Einschaetzung, Messingrohr um 1,5 m)", s);
+    s.anschlagStelle = konst(0.02, EvidenceLevel::Open, "offen: am oberen Rand (Stopfen, CCRMA nur Bericht)", s);
     s.partner = PartnerArt::Keiner;
     s.daempfer = DaempferArt::Leiste;
-    s.daempferT60S = konst(0.5, Belegkraft::Offen, "offen: Pedal-Daempfer (Einschaetzung)", s);
+    s.daempferT60S = konst(0.5, EvidenceLevel::Open, "offen: Pedal-Daempfer (Einschaetzung)", s);
     mitQuellen(s);  // der Bezug: kern::normiereNachTafel (IK2-10 a)
     return s;
 }
@@ -306,22 +306,22 @@ StabSpiel baueVorgabeCelesta()
 {
     // Umfang C4–C8 offen (keine Fachquelle, Entwurf §4)
     StabSpiel s = holzStab("Celesta", 60, 108, 2.7565, 5.4039, "offen: gleichfoermiger Stahlstab (keine Fachquelle)");
-    s.verhaeltnis2.belegkraft = s.verhaeltnis3.belegkraft = Belegkraft::Offen;
-    s.t60S = t60BeiXi(1e-4, s, Belegkraft::Offen, "offen: ξ = 1e-4 (Stahl, Einschaetzung)");
-    s.masseKg = konst(0.03, Belegkraft::Offen, "offen: 30 g (Einschaetzung)", s);
+    s.verhaeltnis2.evidenceLevel = s.verhaeltnis3.evidenceLevel = EvidenceLevel::Open;
+    s.t60S = t60BeiXi(1e-4, s, EvidenceLevel::Open, "offen: ξ = 1e-4 (Stahl, Einschaetzung)");
+    s.masseKg = konst(0.03, EvidenceLevel::Open, "offen: 30 g (Einschaetzung)", s);
     s.partner = PartnerArt::EineMode;  // der Holzkasten je Ton als Luftraum mit einer Mode (T4 a)
-    s.partnerVerhaeltnis = konst(1.0, Belegkraft::Offen, "offen: der Kasten auf den Grundton gestimmt (Entwurf §4: „wie Kalimba oder Rohr“)", s);
-    s.partnerXi = konst(kRuczXiRohr, Belegkraft::Offen, "offen: wie das Rohr bei Rucz", s);
+    s.partnerVerhaeltnis = konst(1.0, EvidenceLevel::Open, "offen: der Kasten auf den Grundton gestimmt (Entwurf §4: „wie Kalimba oder Rohr“)", s);
+    s.partnerXi = konst(kRuczXiRohr, EvidenceLevel::Open, "offen: wie das Rohr bei Rucz", s);
     // der Hammer: Filz nach Stulov & Kartofelev 2009 Gl. 9 (ueber das Vorbild), an der Taste — uebertragen vom Fluegel;
     // ε und Q0 seit HS-3 a (S187) nach Kartofelev & Stulov 2014, der Kontakt 32-fach (τ0 ≈ 1,8 µs, wie der Fluegel)
-    s.schlaegel.masseKg = hammer::stulovHammerMasseG(88 - 20) * 1e-3;
+    s.schlaegel.massKg = hammer::stulovHammerMasseG(88 - 20) * 1e-3;
     s.schlaegel.q0 = hammer::stulovHammerSteife(88 - 20);
     s.schlaegel.p = hammer::stulovHammerExponent(88 - 20);
     s.schlaegel.eps = hammer::stulovHammerHysterese(88 - 20);
     s.schlaegel.tauS = hammer::stulovHammerRelaxationUs(88 - 20) * 1e-6;
     s.ueberabtastung = 32;
     s.daempfer = DaempferArt::Einzeln;
-    s.daempferT60S = konst(0.2, Belegkraft::Offen, "offen: wie der Daempfer des Fluegels im Diskant (Vorbild 0,2 s)", s);
+    s.daempferT60S = konst(0.2, EvidenceLevel::Open, "offen: wie der Daempfer des Fluegels im Diskant (Vorbild 0,2 s)", s);
     s.partnerZielNote = 84;  // KS2 a: der Stimmer setzt den Pegel durch das Modell
     s.partnerZielDb = kRuczResonatorDb;
     // das Ziel +15 dB ist vom Rohr bei Rucz uebertragen (offen) — in IC stand das am gesetzten Pegel
@@ -337,24 +337,24 @@ StabSpiel baueVorgabeKalimba()
     s.noteMax = 86;
     s.kragbalken = true;
     s.anregung = Anregung::Zupfen;
-    s.grundJeNote = konst(1.0, Belegkraft::Rechnung, "die Zunge klingt auf ihrer ersten Mode", s);
+    s.grundJeNote = konst(1.0, EvidenceLevel::Calculation, "die Zunge klingt auf ihrer ersten Mode", s);
     // Chapmans Notennamen sind Klaviernoten: sein „D3“ ist 293,7 Hz = MIDI 62, „D4“ 587,3 Hz = MIDI 74 (bis S182 an 50/62)
-    s.verhaeltnis2 = kurveAusPunkten({{62, 5.86}, {74, 5.30}}, Belegkraft::Quelle,
+    s.verhaeltnis2 = curveFromPoints({{62, 5.86}, {74, 5.30}}, EvidenceLevel::Source,
                                      "Chapman 2006, Tab. 1 S. 27: D3 (293,7 Hz) 5,86, D4 (587,3 Hz) 5,30 (nachgelesen S183)");
-    s.verhaeltnis3 = kurveAusPunkten({{62, 5.86 * 2.8}, {74, 5.30 * 2.8}}, Belegkraft::Offen,
+    s.verhaeltnis3 = curveFromPoints({{62, 5.86 * 2.8}, {74, 5.30 * 2.8}}, EvidenceLevel::Open,
                                      "offen: Abstand des Kragbalkens (β3/β2)² = (7,855/4,694)² = 2,80 (Rechnung)");
-    s.t60S = konst(2.0, Belegkraft::Offen, "offen: 2 s (Chapman: „two exponentially damped sinusoids“ ohne Zahl)", s);
-    s.daempfungExponent = konst(0.0, Belegkraft::Offen, "offen", s);
+    s.t60S = konst(2.0, EvidenceLevel::Open, "offen: 2 s (Chapman: „two exponentially damped sinusoids“ ohne Zahl)", s);
+    s.daempfungExponent = konst(0.0, EvidenceLevel::Open, "offen", s);
     s.masseKg = kalimbaMasse(s);  // KA1 a (S183): je Taste aus Chapmans Laengen, statt 3 g fest
-    s.torsionVerhaeltnis = konst(0.0, Belegkraft::Offen, "ohne Torsion", s);
+    s.torsionVerhaeltnis = konst(0.0, EvidenceLevel::Open, "ohne Torsion", s);
     s.torsionT60S = s.t60S;
-    s.abstrahlExponent = konst(0.0, Belegkraft::Offen, "offen", s);
-    s.anschlagStelle = konst(1.0, Belegkraft::Offen, "an der freien Spitze gezupft", s);
-    s.querVersatz = konst(0.0, Belegkraft::Offen, "auf der Achse", s);
+    s.abstrahlExponent = konst(0.0, EvidenceLevel::Open, "offen", s);
+    s.anschlagStelle = konst(1.0, EvidenceLevel::Open, "an der freien Spitze gezupft", s);
+    s.querVersatz = konst(0.0, EvidenceLevel::Open, "auf der Achse", s);
     s.tempoMax = 5.0;     // ohne Bedeutung beim Zupfen (KA1 a: die Kraft)
     s.zupfKraftN = 3.0;   // offen: ein kraeftiger Daumen (Einschaetzung); der Bezug kuerzt den Betrag heraus, es zaehlt die Form δ ∝ a³
-    s.daempferT60S = konst(0.2, Belegkraft::Offen, "ohne Daempfer", s);
-    s.abnehmerStelle = konst(1.0, Belegkraft::Rechnung, "ohne Bedeutung: die Kraft an der Einspannung (KA1 a)", s);
+    s.daempferT60S = konst(0.2, EvidenceLevel::Open, "ohne Daempfer", s);
+    s.abnehmerStelle = konst(1.0, EvidenceLevel::Calculation, "ohne Bedeutung: die Kraft an der Einspannung (KA1 a)", s);
     // KA1 a (S183): das Brett strahlt, getrieben von der Kraft an der Einspannung — nicht die Beschleunigung der Zunge; bei
     // fester Zupfkraft ist diese Kraft ueber den Umfang eben (Probe S183: 1,3 LU statt 37,4)
     s.abnahme = Abnahme::Steg;
@@ -382,48 +382,48 @@ StabSpiel baueVorgabeRhodes()
     s.noteMin = 28;  // Mark I 73: E1–E7 (offen)
     s.noteMax = 100;
     s.kragbalken = true;
-    s.grundJeNote = konst(1.0, Belegkraft::Rechnung, "die Tine klingt auf ihrer ersten Mode", s);
+    s.grundJeNote = konst(1.0, EvidenceLevel::Calculation, "die Tine klingt auf ihrer ersten Mode", s);
     const std::vector<double> beta = kragBetaL(3);
-    s.verhaeltnis2 = konst(std::pow(beta[1] / beta[0], 2), Belegkraft::Offen,
+    s.verhaeltnis2 = konst(std::pow(beta[1] / beta[0], 2), EvidenceLevel::Open,
                            "offen: Kragbalken (β2/β1)² = 6,267 (Rechnung); die Stimmfeder senkt es (Pfeifle 2017, nur Bericht)", s);
-    s.verhaeltnis3 = konst(std::pow(beta[2] / beta[0], 2), Belegkraft::Offen, "offen: Kragbalken (β3/β1)² = 17,55 (Rechnung)", s);
+    s.verhaeltnis3 = konst(std::pow(beta[2] / beta[0], 2), EvidenceLevel::Open, "offen: Kragbalken (β3/β1)² = 17,55 (Rechnung)", s);
     // Daempfung nach Soenderbo 2024 Tab. 3.1 S. 9 (nur Bericht): σ = σ0 + σ1·β², σ0 = 1e-4 1/s, σ1 = 0,005 m²/s, mit der
     // Laenge der Tine je Note (Rechnung)
-    s.t60S.belegkraft = Belegkraft::Offen;
-    s.t60S.herkunft = "Soenderbo 2024 Tab. 3.1 (nur Bericht): σ = 1e-4 + 0,005·(1,8751/l)², l nach Falaize & Hélie (Rechnung)";
+    s.t60S.evidenceLevel = EvidenceLevel::Open;
+    s.t60S.origin = "Soenderbo 2024 Tab. 3.1 (nur Bericht): σ = 1e-4 + 0,005·(1,8751/l)², l nach Falaize & Hélie (Rechnung)";
     for (const int n : {s.noteMin, 64, s.noteMax})
     {
         const double l = tineLaenge(hzVon(n));
         const double sigma = 1e-4 + 0.005 * std::pow(beta[0] / l, 2);
-        s.t60S.punkte.push_back({n, kLn1000 / sigma});
+        s.t60S.points.push_back({n, kLn1000 / sigma});
     }
-    s.daempfungExponent = konst(0.0, Belegkraft::Rechnung, "σ1·β² ∝ f: fester ξ (Rechnung aus Soenderbo)", s);
-    s.masseKg.belegkraft = Belegkraft::Rechnung;
-    s.masseKg.herkunft = "ρ·π·r²·l mit den Werten von Falaize & Hélie (nur Bericht), l je Note (Rechnung)";
-    for (const int n : {s.noteMin, 64, s.noteMax}) s.masseKg.punkte.push_back({n, 7750.0 * kPi * 0.002 * 0.002 * tineLaenge(hzVon(n))});
-    s.torsionVerhaeltnis = konst(0.0, Belegkraft::Offen, "ohne Torsion (runde Tine)", s);
+    s.daempfungExponent = konst(0.0, EvidenceLevel::Calculation, "σ1·β² ∝ f: fester ξ (Rechnung aus Soenderbo)", s);
+    s.masseKg.evidenceLevel = EvidenceLevel::Calculation;
+    s.masseKg.origin = "ρ·π·r²·l mit den Werten von Falaize & Hélie (nur Bericht), l je Note (Rechnung)";
+    for (const int n : {s.noteMin, 64, s.noteMax}) s.masseKg.points.push_back({n, 7750.0 * kPi * 0.002 * 0.002 * tineLaenge(hzVon(n))});
+    s.torsionVerhaeltnis = konst(0.0, EvidenceLevel::Open, "ohne Torsion (runde Tine)", s);
     s.torsionT60S = s.t60S;
-    s.abstrahlExponent = konst(0.0, Belegkraft::Offen, "ohne Bedeutung (Tonabnehmer)", s);
+    s.abstrahlExponent = konst(0.0, EvidenceLevel::Open, "ohne Bedeutung (Tonabnehmer)", s);
     s.partner = PartnerArt::EineMode;  // die Tonebar
-    s.partnerVerhaeltnis = konst(1.0, Belegkraft::Offen, "offen: Tonebar auf den Grundton gestimmt (Pfeifle 2017: gekoppelt, nur Bericht)", s);
-    s.partnerXi = konst(1e-3, Belegkraft::Offen, "offen: ξ = 1e-3 (Einschaetzung, Messingleiste)", s);
-    s.kopplungJeKritisch = konst(1.2, Belegkraft::Offen, "offen: wie der Resonator", s);
-    s.partnerAbstrahl = konst(0.0, Belegkraft::Rechnung, "die Tonebar wird nicht abgenommen", s);
+    s.partnerVerhaeltnis = konst(1.0, EvidenceLevel::Open, "offen: Tonebar auf den Grundton gestimmt (Pfeifle 2017: gekoppelt, nur Bericht)", s);
+    s.partnerXi = konst(1e-3, EvidenceLevel::Open, "offen: ξ = 1e-3 (Einschaetzung, Messingleiste)", s);
+    s.kopplungJeKritisch = konst(1.2, EvidenceLevel::Open, "offen: wie der Resonator", s);
+    s.partnerAbstrahl = konst(0.0, EvidenceLevel::Calculation, "die Tonebar wird nicht abgenommen", s);
     // der Hammer: Neopren nach Hunt–Crossley, Soenderbo 2024 Tab. 3.2 S. 14 (nur Bericht): M = 0,011 kg, α = 2,8,
     // k = 1,5e11 N/m^2,8, λ = 9e10 (λ/k = 0,6 s/m); v bis 4 m/s
-    s.schlaegel.masseKg = 0.011;
+    s.schlaegel.massKg = 0.011;
     s.schlaegel.p = 2.8;
     s.schlaegel.q0 = 1.5e11 * std::pow(1e-3, 2.8);
     s.schlaegel.huntCrossley = true;
     s.schlaegel.lambdaHc = 0.6 * 1e-3;  // s/mm
     s.tempoMax = 4.0;
     s.ueberabtastung = 32;
-    s.anschlagStelle = konst(2.35 / 7.83, Belegkraft::Offen, "Falaize & Hélie 2015 S. 5: Hammer bei z_h = 2,35 cm von 7,83 cm (nur Bericht)", s);
-    s.querVersatz = konst(0.0, Belegkraft::Offen, "auf der Achse", s);
+    s.anschlagStelle = konst(2.35 / 7.83, EvidenceLevel::Open, "Falaize & Hélie 2015 S. 5: Hammer bei z_h = 2,35 cm von 7,83 cm (nur Bericht)", s);
+    s.querVersatz = konst(0.0, EvidenceLevel::Open, "auf der Achse", s);
     s.daempfer = DaempferArt::Einzeln;
-    s.daempferT60S = konst(0.15, Belegkraft::Offen, "offen: Filzdaempfer (Einschaetzung)", s);
+    s.daempferT60S = konst(0.15, EvidenceLevel::Open, "offen: Filzdaempfer (Einschaetzung)", s);
     s.abnahme = Abnahme::Magnetisch;
-    s.abnehmerStelle = konst(1.0, Belegkraft::Rechnung, "an der Spitze der Tine", s);
+    s.abnehmerStelle = konst(1.0, EvidenceLevel::Calculation, "an der Spitze der Tine", s);
     s.abnehmerAbstandM = 1e-3;  // Falaize & Hélie: „Tonabnehmer 1 mm Abstand“ (nur Bericht)
     s.abnehmerVersatzM = 0.5e-3;  // offen: Voicing — bei 0 fehlte der Grundton (Φ gerade in y)
     // IC-Kennzeichen "ungemessen (Aufnahme nur NC, F-7 c)" (IK2-9: folgt hier aus der Herkunft)
@@ -437,9 +437,9 @@ StabSpiel baueVorgabeWurlitzer()
     s.name = "Wurlitzer";
     s.noteMin = 33;  // 64 Tasten A1–C7 (offen)
     s.noteMax = 96;
-    s.verhaeltnis2.herkunft = "offen: Kragbalken 6,267 (Rechnung); das Lot an der Spitze hebt das Verhaeltnis (Pfeifle 2017: Zunge mit Lot, "
+    s.verhaeltnis2.origin = "offen: Kragbalken 6,267 (Rechnung); das Lot an der Spitze hebt das Verhaeltnis (Pfeifle 2017: Zunge mit Lot, "
                               "ohne Zahl)";
-    s.t60S = t60BeiXi(5e-4, s, Belegkraft::Offen, "offen: ξ = 5e-4 (Einschaetzung)");
+    s.t60S = t60BeiXi(5e-4, s, EvidenceLevel::Open, "offen: ξ = 5e-4 (Einschaetzung)");
     s.masseKg = wurlitzerMasse();  // WU1 a (S183): je Zunge aus den Massen, statt 2 g fest
     s.partner = PartnerArt::Keiner;
     // Hammer (WU2 a, S183): dreilagiger Ahorn mit duennem Filz (Service Manual S. 2), klein und hart — ohne Mass und Steife mit
@@ -447,8 +447,8 @@ StabSpiel baueVorgabeWurlitzer()
     // M8). Bis S182 der Fluegelhammer an C4 (Stulov, 8,3 g, p 4,3), in WU1 a der am Fluegel-Diskant (n = 100, 4,7 g, p 5,2): beide
     // zu schwer und zu weich fuer eine Zunge von 0,2 … 3 g — der Diskant blieb 14 … 21 dB unter der Mitte (Probe S183: 3 g geht,
     // 4 g nicht; ein Filz mit p = 5,2 gibt der leichten Zunge kaum Impuls)
-    s.schlaegel = Stossanreger{};
-    s.schlaegel.masseKg = 0.003;
+    s.schlaegel = ImpulseExciter{};
+    s.schlaegel.massKg = 0.003;
     s.schlaegel.q0 = 300.0;
     s.schlaegel.p = 1.5;
     s.schlaegel.huntCrossley = true;
@@ -457,7 +457,7 @@ StabSpiel baueVorgabeWurlitzer()
     // offen (Einschaetzung, zu setzen an einer Aufnahme M8): Blow distance 1 5/64″ (Service Manual S. 17), die Zunge laeuft im
     // Bass 5 … 8 mm weit — der Schlitz saettigt das, er klemmt nicht (WU1 a)
     s.tempoMax = 1.5;
-    s.anschlagStelle = konst(0.3, Belegkraft::Offen, "offen", s);
+    s.anschlagStelle = konst(0.3, EvidenceLevel::Open, "offen", s);
     // WU1 a, WU2 a (S183): der Tonabnehmer ist ein Ausschnitt der geladenen Platte (Pfeifle 2017 Fig. 2): Breite der Glocke
     // T = 1,5 mm (Plattendicke, Einschaetzung), Arbeitspunkt y0 = 0,5·T (das Service Manual S. 43 biegt bei zu lauten Toenen das
     // Plattenende 1/32″ … 1/16″ auf); Probe S183 mit dem Hammer oben: Spanne 10,8 LU ueber den Umfang statt 34 mit dem
@@ -474,11 +474,11 @@ StabSpiel baueVorgabeSteeldrum()
 {
     StabSpiel s = holzStab("Steeldrum", 60, 88, 2.0, 4.0, "Thomas, Monteil & Touzé 2014: G3 „1:2:2:4:4:6:8“ (nur Bericht, Wortlaut im Bericht)");
     s.festeVerhaeltnisse = {1.0, 2.0, 2.0, 4.0, 4.0, 6.0, 8.0};
-    s.verhaeltnis2.belegkraft = s.verhaeltnis3.belegkraft = Belegkraft::Offen;
-    s.t60S = konst(1.5, Belegkraft::Offen, "offen: 1,5 s (Einschaetzung)", s);
-    s.masseKg = konst(0.05, Belegkraft::Offen, "offen: modale Masse eines Tonfelds (Einschaetzung)", s);
+    s.verhaeltnis2.evidenceLevel = s.verhaeltnis3.evidenceLevel = EvidenceLevel::Open;
+    s.t60S = konst(1.5, EvidenceLevel::Open, "offen: 1,5 s (Einschaetzung)", s);
+    s.masseKg = konst(0.05, EvidenceLevel::Open, "offen: modale Masse eines Tonfelds (Einschaetzung)", s);
     s.partner = PartnerArt::Keiner;
-    s.anschlagStelle = konst(0.3, Belegkraft::Offen, "offen: die Formen sind Platzhalter (Balken statt Schale)", s);
+    s.anschlagStelle = konst(0.3, EvidenceLevel::Open, "offen: die Formen sind Platzhalter (Balken statt Schale)", s);
     s.quadratischeKopplung = 0.0;  // Entscheid nach FRAGEN_KONSOLIDIERT T8 a: ungemessen, Grenze 0 bis zu einer Messung; Deluxe
     // IC-Kennzeichen "Deluxe, ungemessen (Aufnahme nur NC, F-7 c)" (IK2-9: folgt hier aus der Herkunft)
     mitQuellen(s);  // der Bezug: kern::normiereNachTafel (IK2-10 a)
@@ -495,7 +495,7 @@ void richteStabSpiel(StabSpiel& s, const StabSpiel& v)
 {
     // KL4-1 a (S181): auf den Umfang der Tafel, nicht den des Instruments (IC richtet auf `s.noteMin`/`s.noteMax`;
     // die Abdruecke aus IC bleiben Bit fuer Bit, weil keine Vorgabe dort einen Stuetzpunkt im Klang verschiebt)
-    const auto r = [&](Kurve& k, double von, double bis, const Kurve& e) { richteKurve(k, von, bis, e, kStabUmfangMin, kStabUmfangMax); };
+    const auto r = [&](Curve& k, double von, double bis, const Curve& e) { sanitizeCurve(k, von, bis, e, kStabUmfangMin, kStabUmfangMax); };
     r(s.grundJeNote, 0.05, 2.0, v.grundJeNote);
     r(s.verhaeltnis2, 1.5, 20.0, v.verhaeltnis2);
     r(s.verhaeltnis3, 2.0, 60.0, v.verhaeltnis3);
@@ -509,9 +509,9 @@ void richteStabSpiel(StabSpiel& s, const StabSpiel& v)
     r(s.partnerXi, 1e-5, 0.2, v.partnerXi);
     r(s.kopplungJeKritisch, 0.0, 10.0, v.kopplungJeKritisch);
     // die Entartung bei κ = κ_c ausschliessen (L11): 0,95 … 1,05 auf den naechsten Rand
-    for (auto* liste : {&s.kopplungJeKritisch.punkte, &s.kopplungJeKritisch.abweichungen})
-        for (NotenWert& p : *liste)
-            if (p.wert > 0.95 && p.wert < 1.05) p.wert = p.wert < 1.0 ? 0.95 : 1.05;
+    for (auto* liste : {&s.kopplungJeKritisch.points, &s.kopplungJeKritisch.deviations})
+        for (NoteValue& p : *liste)
+            if (p.value > 0.95 && p.value < 1.05) p.value = p.value < 1.0 ? 0.95 : 1.05;
     r(s.partnerAbstrahl, 0.0, 1e6, v.partnerAbstrahl);
     r(s.anschlagStelle, 0.0, 1.0, v.anschlagStelle);
     r(s.querVersatz, -0.5, 0.5, v.querVersatz);

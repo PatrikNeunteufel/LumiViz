@@ -7,7 +7,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace lumi::kern::dynamik
+namespace lumi::core_models::dynamik
 {
 
 std::string stufenName(int k)
@@ -15,14 +15,14 @@ std::string stufenName(int k)
     return "strengthAtLevel" + std::to_string(-stufeDb(k));
 }
 
-AnStufe anStufe(const std::vector<Kurve>& staerkeJeStufe, const Kurve& dynamikDb, int note, double stufe)
+AnStufe anStufe(const std::vector<Curve>& staerkeJeStufe, const Curve& dynamikDb, int note, double stufe)
 {
     AnStufe r;
     if (stufe >= 0.0 || static_cast<int>(staerkeJeStufe.size()) != kStufen ||
-        std::any_of(staerkeJeStufe.begin(), staerkeJeStufe.end(), [](const Kurve& k) { return k.punkte.empty(); }))
+        std::any_of(staerkeJeStufe.begin(), staerkeJeStufe.end(), [](const Curve& k) { return k.points.empty(); }))
         return r;
-    const bool mitDynamik = !dynamikDb.punkte.empty();
-    const double dyn = mitDynamik ? std::max(0.0, wertAn(dynamikDb, note, Skala::Linear)) : 0.0;
+    const bool mitDynamik = !dynamikDb.points.empty();
+    const double dyn = mitDynamik ? std::max(0.0, valueAtNote(dynamikDb, note, Scale::Linear)) : 0.0;
     // BD3 a: unter der Dynamik der Taste Staerke 0, der Rest als Pegel
     if (mitDynamik && stufe <= -dyn)
     {
@@ -36,7 +36,7 @@ AnStufe anStufe(const std::vector<Kurve>& staerkeJeStufe, const Kurve& dynamikDb
     {
         const double db = stufeDb(k);
         if (mitDynamik && db <= -dyn) break;
-        const double st = std::clamp(wertAn(staerkeJeStufe[static_cast<std::size_t>(k)], note, Skala::Linear), 0.0, 1.0);
+        const double st = std::clamp(valueAtNote(staerkeJeStufe[static_cast<std::size_t>(k)], note, Scale::Linear), 0.0, 1.0);
         if (stufe >= db)
         {
             r.staerke = vorS + (stufe - vorDb) / (db - vorDb) * (st - vorS);
@@ -51,11 +51,11 @@ AnStufe anStufe(const std::vector<Kurve>& staerkeJeStufe, const Kurve& dynamikDb
     return r;
 }
 
-AnStufe anStufeMitFaktor(const std::vector<Kurve>& staerkeJeStufe, const Kurve& dynamikDb, int note, double stufe, double faktor)
+AnStufe anStufeMitFaktor(const std::vector<Curve>& staerkeJeStufe, const Curve& dynamikDb, int note, double stufe, double faktor)
 {
     if (faktor == 1.0) return anStufe(staerkeJeStufe, dynamikDb, note, stufe);
     if (static_cast<int>(staerkeJeStufe.size()) != kStufen ||
-        std::any_of(staerkeJeStufe.begin(), staerkeJeStufe.end(), [](const Kurve& k) { return k.punkte.empty(); }))
+        std::any_of(staerkeJeStufe.begin(), staerkeJeStufe.end(), [](const Curve& k) { return k.points.empty(); }))
     {
         AnStufe r;
         r.staerke = std::clamp(faktor, 0.0, 1.0);
@@ -64,23 +64,23 @@ AnStufe anStufeMitFaktor(const std::vector<Kurve>& staerkeJeStufe, const Kurve& 
     return anStufe(staerkeJeStufe, dynamikDb, note, std::min(0.0, stufe + 40.0 * std::log10(std::max(faktor, 1e-4))));
 }
 
-StufenVerlauf stufenVerlauf(const Spur& a, const Spur& b, double rate, const std::function<AnStufe(double faktor)>& anBei)
+StufenVerlauf stufenVerlauf(const Lane& a, const Lane& b, double rate, const std::function<AnStufe(double faktor)>& anBei)
 {
-    const auto bei = [&](Frames f) { return anBei(spurWert(a, f, 1.0) * spurWert(b, f, 1.0)); };
+    const auto bei = [&](Frames f) { return anBei(laneValue(a, f, 1.0) * laneValue(b, f, 1.0)); };
     StufenVerlauf v;
     v.anfang = bei(0);
-    if (a.punkte.size() < 2 && b.punkte.size() < 2) return v;
+    if (a.points.size() < 2 && b.points.size() < 2) return v;
     std::vector<Frames> stellen;
-    for (const SpurPunkt& p : a.punkte) stellen.push_back(p.frame);
-    for (const SpurPunkt& p : b.punkte) stellen.push_back(p.frame);
+    for (const LanePoint& p : a.points) stellen.push_back(p.frame);
+    for (const LanePoint& p : b.points) stellen.push_back(p.frame);
     std::sort(stellen.begin(), stellen.end());
     stellen.erase(std::unique(stellen.begin(), stellen.end()), stellen.end());
     const Frames ms = std::max<Frames>(1, static_cast<Frames>(rate / 1000.0));
-    v.staerke.name = std::string(spur::kExpression);
+    v.staerke.name = std::string(lane::kExpression);
     v.rest.name = "level";  // nur im Kern, keine Spur der App
     const auto dazu = [&](Frames f, const AnStufe& an) {
-        v.staerke.punkte.push_back({f, an.staerke});
-        v.rest.punkte.push_back({f, an.pegel});
+        v.staerke.points.push_back({f, an.staerke});
+        v.rest.points.push_back({f, an.pegel});
     };
     for (std::size_t i = 0; i < stellen.size(); ++i)
     {
@@ -92,11 +92,11 @@ StufenVerlauf stufenVerlauf(const Spur& a, const Spur& b, double rate, const std
         // an einem Sprung (zwei Punkte an derselben Stelle) der Wert davor und danach
         if (i > 0)
             if (const AnStufe davor = bei(f - 1);
-                (davor.staerke != hier.staerke || davor.pegel != hier.pegel) && (v.staerke.punkte.empty() || f - 1 > v.staerke.punkte.back().frame))
+                (davor.staerke != hier.staerke || davor.pegel != hier.pegel) && (v.staerke.points.empty() || f - 1 > v.staerke.points.back().frame))
                 dazu(f - 1, davor);
         dazu(f, hier);
     }
-    if (std::none_of(v.rest.punkte.begin(), v.rest.punkte.end(), [&](const SpurPunkt& p) { return p.wert != v.anfang.pegel; })) v.rest.punkte.clear();
+    if (std::none_of(v.rest.points.begin(), v.rest.points.end(), [&](const LanePoint& p) { return p.value != v.anfang.pegel; })) v.rest.points.clear();
     return v;
 }
 

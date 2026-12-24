@@ -151,7 +151,7 @@ public:
     [[nodiscard]] std::string name() const override { return "TD-PSOLA"; }
     [[nodiscard]] bool behaeltFormanten() const override { return true; }
 
-    [[nodiscard]] std::vector<float> rechne(const std::vector<float>& stereo, int rate, std::int64_t ausFrames,
+    [[nodiscard]] std::vector<float> compute(const std::vector<float>& stereo, int rate, std::int64_t ausFrames,
                                             const std::function<double(std::int64_t)>& halbtoene,
                                             const std::function<double(double)>& karte) const override
     {

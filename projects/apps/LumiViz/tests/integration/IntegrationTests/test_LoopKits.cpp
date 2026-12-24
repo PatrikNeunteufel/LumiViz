@@ -482,8 +482,8 @@ TEST_SUITE("Loop Kits")
                     ton = looptest::liesWav(looptest::mitgelieferteWav(klang.klang));
                 CAPTURE(was.toStdString());
                 REQUIRE_FALSE(ton.daten.empty());
-                zeilen.push_back({kit.name, klang.rolle, was, klang.laut, messeSchlag(ton, kRate).momentanMaxLufs,
-                                  messeDrumProbe(ton, kRate).kurzzeitMaxLufs});
+                zeilen.push_back({kit.name, klang.rolle, was, klang.laut, messeSchlag(ton, kRate).momentaryMaxLufs,
+                                  messeDrumProbe(ton, kRate).shortTermMaxLufs});
             }
         REQUIRE_FALSE(zeilen.empty());
         if (const QString datei = qEnvironmentVariable("LUMIVIZ_KIT_PEGEL_DATEI"); !datei.isEmpty())

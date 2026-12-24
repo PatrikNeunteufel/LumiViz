@@ -35,7 +35,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lumi::kern::zupf
+namespace lumi::core_models::zupf
 {
 
 /// Der Name des Kerns in der Fabrik und in der `.lvinst` (`"core"`, IK2-8 a: nach dem Verfahren).
@@ -46,15 +46,15 @@ inline constexpr int kRechenFassung = 2;
 inline constexpr std::string_view kBezug = "outputReference";
 
 /// Die Art des Kerns: Tafel, Auskunft und `erzeuge`.
-[[nodiscard]] const KernTyp& kernTyp();
+[[nodiscard]] const CoreType& kernTyp();
 
 /// Die Werte eines Spiels in der Reihenfolge der Tafel (ohne Abdruecke).
-[[nodiscard]] Werte werteAus(const ZupfSpiel& spiel);
+[[nodiscard]] Values werteAus(const ZupfSpiel& spiel);
 /// Das Spiel aus gerichteten Werten; fehlt ein Wert, bleibt die Vorgabe von `ZupfSpiel`.
-[[nodiscard]] ZupfSpiel spielAus(const Werte& werte);
+[[nodiscard]] ZupfSpiel spielAus(const Values& werte);
 /// 34k-8b (ZG2 a): der Saitensatz des Spiels fuer die App — je Chor die leere Saite, Mensur, Buende, bundlos; ohne Satz (Harfe,
 /// Cembalo) leer.
-[[nodiscard]] KernSaitensatz saitensatzVon(const ZupfSpiel& spiel);
+[[nodiscard]] CoreStringSet saitensatzVon(const ZupfSpiel& spiel);
 
 /// Eine Vorlage: ein Instrument des Kerns — Name der Datei, Titel, die Werte ohne gestimmte Tafel und Bezug (die setzt
 /// `InstrumentTuneTool`). Die Dateien kommen mit 34k-9.
@@ -64,7 +64,7 @@ struct Vorlage
     std::string titel;
     ZupfSpiel spiel;
     /// QM1 a: die Quellen der Werte ohne Kurve, die nicht die eigene Vorgabe (`lumiviz`) sind
-    QuellenJeWert quellen;
+    SourcesPerValue quellen;
     /// mit Datei unter `asset/loop/instruments/` (wie KL1 a): seit 34k-9 alle fuenf (`test_LoopZupfInstrumente.cpp`)
     bool ausgeliefert = true;
     /// GS-4-2 a (S261): der Koerper unter `asset/loop/instrument_bodies/`, leer = derselbe Name (die Gitarre in D klingt am
@@ -74,10 +74,10 @@ struct Vorlage
 /// Die Vorlagen (Cembalo, Harfe, Gitarre, Gitarre in D, Laute, Oud; GZ1 a, GZ1-1 a, GS-4-1 a).
 [[nodiscard]] const std::vector<Vorlage>& vorlagen();
 /// Die Werte einer Vorlage mit ihren Quellen (QM1 a).
-[[nodiscard]] Werte werteVon(const Vorlage& vorlage);
+[[nodiscard]] Values werteVon(const Vorlage& vorlage);
 
 /// Eine gezupfte Saite hinter `Tonkern`.
-class ZupfKern final : public Tonkern
+class ZupfKern final : public ToneCore
 {
 public:
     explicit ZupfKern(ZupfSpiel spiel);
@@ -85,13 +85,13 @@ public:
     /// Nach dem Ende der Note: Vorlauf, `dampingTime`, die langsamste Mode des Stegs im Auftrag bis −60 dB
     /// (ln 1000 / (π f η)), dazu 20 ms; mit Steg und mitschwingenden Saiten wenigstens bis die langsamste von ihnen ab dem
     /// Ende der Note um 60 dB gefallen ist (`freiBisStille`, NF1 a).
-    [[nodiscard]] Frames nachklang(const Tonauftrag& auftrag, Frames hoechstens) const override;
+    [[nodiscard]] Frames tail(const ToneJob& job, Frames maximum) const override;
     /// Die Summe der Kraefte an den Stegpunkten als Ton (`auftrag.frames` Werte); ohne Note still.
-    void rechne(const Tonauftrag& auftrag, std::vector<float>& ton, Innere* innere = nullptr) const override;
+    void compute(const ToneJob& job, std::vector<float>& tone, InnerQuantities* innerQuantities = nullptr) const override;
     /// Die Kraft je Stegpunkt: der der Note zuerst, dann die der mitschwingenden Saiten (ohne Note eine, Taste −1, still).
-    void rechneAmSteg(const Tonauftrag& auftrag, std::vector<Stegkraft>& kraefte, Innere* innere = nullptr) const override;
+    void computeAtBridge(const ToneJob& job, std::vector<BridgeForce>& forces, InnerQuantities* innerQuantities = nullptr) const override;
     /// Dasselbe in Stuecken, zusammen Bit fuer Bit gleich (NK1 a).
-    [[nodiscard]] std::unique_ptr<Stegrechnung> beginneAmSteg(const Tonauftrag& auftrag) const override;
+    [[nodiscard]] std::unique_ptr<BridgeCalculation> beginAtBridge(const ToneJob& job) const override;
 
     [[nodiscard]] const ZupfSpiel& spiel() const { return m_spiel; }
 

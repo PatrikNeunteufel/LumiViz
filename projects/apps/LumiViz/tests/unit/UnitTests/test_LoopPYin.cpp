@@ -206,7 +206,7 @@ TEST_SUITE("LoopPYin")
         vergissTonhoehenverlaeufe();
         const QString wav = ordner.filePath(QStringLiteral("stimme.wav"));
         const std::vector<float> stereo = ton([](double) { return 247.0; }, 0.5);
-        REQUIRE(lumi::audio::schreibeWav(wav, stereo, kRate, lumi::audio::WavTiefe::Gleitkomma32).geschrieben);
+        REQUIRE(lumi::audio::schreibeWav(wav, stereo, kRate, lumi::audio::WavDepth::Float32).geschrieben);
         int gerufen = 0;
         const Dekodierer dekodierer = [&gerufen](const QString& pfad, int, double) {
             ++gerufen;
@@ -232,7 +232,7 @@ TEST_SUITE("LoopPYin")
         const QString anders = ordner.filePath(QStringLiteral("umbenannt.wav"));
         REQUIRE(QFile::copy(wav, anders));
         CHECK(tonhoehenAbdruck(anders) == abdruck);
-        REQUIRE(lumi::audio::schreibeWav(wav, ton([](double) { return 330.0; }, 0.5), kRate, lumi::audio::WavTiefe::Gleitkomma32).geschrieben);
+        REQUIRE(lumi::audio::schreibeWav(wav, ton([](double) { return 330.0; }, 0.5), kRate, lumi::audio::WavDepth::Float32).geschrieben);
         CHECK(tonhoehenAbdruck(wav) != abdruck);
         (void)tonhoehenverlaufVon(wav, dekodierer, kRate);
         CHECK(gerufen == 2);

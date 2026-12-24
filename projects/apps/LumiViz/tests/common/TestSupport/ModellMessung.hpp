@@ -44,11 +44,11 @@ inline int stufeVonEbene(int e)
 
 /// Der Fluegel des Modells: eine Kern-Schicht `hammerString` (34d), Tastatur wie die Vorgabe, Koerper `koerper`
 /// (`lib:<name>`); `saite` ersetzt die Hammer-Saite, wenn gegeben.
-inline lumi::loop::Instrument fluegel(const QString& koerper, const lumi::kern::hammer::HammerSaite* saite = nullptr)
+inline lumi::loop::Instrument fluegel(const QString& koerper, const lumi::core_models::hammer::HammerSaite* saite = nullptr)
 {
     lumi::loop::Instrument instrument;
     instrument.schichten[0] =
-        fluegeltest::fluegelSchicht(saite != nullptr ? *saite : lumi::kern::hammer::hammerSaiteVorgabe(), koerper);
+        fluegeltest::fluegelSchicht(saite != nullptr ? *saite : lumi::core_models::hammer::hammerSaiteVorgabe(), koerper);
     instrument.tastatur = lumi::loop::Tastatur{};
     return instrument;
 }
@@ -67,7 +67,7 @@ inline lumi::loop::Klang ton(const lumi::loop::Instrument& instrument, int midi,
 inline std::array<lumi::messung::KanalMessung, 2> messe(const lumi::loop::Instrument& instrument, int midi, int stufe)
 {
     const bool phantome = midi <= lumi::messung::kPhantomBis && stufe == 0;
-    return lumi::messung::messeTon(ton(instrument, midi, stufe).daten, kRate, lumi::messung::tastenFrequenz(midi), lumi::kern::fft(),
+    return lumi::messung::messeTon(ton(instrument, midi, stufe).daten, kRate, lumi::messung::tastenFrequenz(midi), lumi::core_models::fft(),
                                    phantome);
 }
 
@@ -90,19 +90,19 @@ inline std::vector<std::vector<std::array<lumi::messung::KanalMessung, 2>>> mess
 
 /// Die Summe der Moden als Ton (SZ3 a): je Teilton bis `teiltoeneMax` die Antwort am Steg auf einen Stoss,
 /// Σ Im(g·e^(λt)) / k — ohne Hammerkontakt, Laengskraft und Boden; in float gerundet wie der Ton.
-inline std::vector<double> modenTon(const lumi::kern::hammer::HammerSaite& saite, int midi, int stufe, double dauerS, int teiltoeneMax)
+inline std::vector<double> modenTon(const lumi::core_models::hammer::HammerSaite& saite, int midi, int stufe, double dauerS, int teiltoeneMax)
 {
-    lumi::kern::hammer::HammerAnschlag a;
+    lumi::core_models::hammer::HammerAnschlag a;
     a.taste = midi;
     a.hz = lumi::messung::tastenFrequenz(midi);
     a.stufe = stufe;
     a.rate = kRate;
     std::vector<double> ton(static_cast<std::size_t>(dauerS * kRate), 0.0);
     const double dt = 1.0 / kRate;
-    for (const lumi::kern::hammer::TeiltonModen& t : lumi::kern::hammer::hammerTeiltonModen(saite, a))
+    for (const lumi::core_models::hammer::TeiltonModen& t : lumi::core_models::hammer::hammerTeiltonModen(saite, a))
     {
         if (t.teilton > teiltoeneMax) break;
-        for (const lumi::kern::hammer::EbenenMode& m : t.moden)
+        for (const lumi::core_models::hammer::EbenenMode& m : t.moden)
         {
             std::complex<double> z = m.anteil / static_cast<double>(t.teilton);
             const std::complex<double> schritt = std::exp(m.lambda * dt);
@@ -119,12 +119,12 @@ inline std::vector<double> modenTon(const lumi::kern::hammer::HammerSaite& saite
 
 /// Die Summe der Moden gemessen und verdichtet wie eine Taste von Salamander: die eine Messung steht fuer alle 16
 /// Ebenen (die Moden haengen an der Stufe nur ueber den Stoss — in Stufe 1 fest, SM1 a).
-inline lumi::messung::TastenWerte modenWerte(const lumi::kern::hammer::HammerSaite& saite, int midi, int stufe, int teiltoeneMax = 30)
+inline lumi::messung::TastenWerte modenWerte(const lumi::core_models::hammer::HammerSaite& saite, int midi, int stufe, int teiltoeneMax = 30)
 {
     const double dauerS = midi <= 72 ? 12.0 : 8.0;
     const std::vector<double> ton = modenTon(saite, midi, stufe, dauerS, teiltoeneMax);
     const lumi::messung::KanalMessung m =
-        lumi::messung::messeKanal(ton, kRate, lumi::messung::tastenFrequenz(midi), lumi::kern::fft(), false);
+        lumi::messung::messeKanal(ton, kRate, lumi::messung::tastenFrequenz(midi), lumi::core_models::fft(), false);
     const std::vector<std::array<lumi::messung::KanalMessung, 2>> ebenen(lumi::messung::kEbenen, {m, m});
     return lumi::messung::verdichte(midi, ebenen);
 }

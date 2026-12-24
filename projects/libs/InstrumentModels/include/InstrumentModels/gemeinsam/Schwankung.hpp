@@ -29,7 +29,7 @@
 
 #include <cstdint>
 
-namespace lumi::kern
+namespace lumi::core_models
 {
 
 /// Eine Zufallsfolge aus einer Saat: gleichverteilt (0, 1) und normalverteilt N(0, 1).

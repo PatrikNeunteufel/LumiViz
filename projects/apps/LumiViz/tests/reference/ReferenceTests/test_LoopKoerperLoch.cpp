@@ -47,14 +47,14 @@
 #include <vector>
 
 using namespace lumi::loop;
-namespace kp = lumi::koerper;
+namespace kp = lumi::body;
 
 namespace
 {
 
-std::vector<kp::Punkt2> vieleck(kp::Punkt2 mitte, double radius, int ecken)
+std::vector<kp::Point2> vieleck(kp::Point2 mitte, double radius, int ecken)
 {
-    std::vector<kp::Punkt2> p;
+    std::vector<kp::Point2> p;
     for (int i = 0; i < ecken; ++i)
     {
         const double w = 2.0 * std::numbers::pi * i / ecken;
@@ -67,27 +67,27 @@ kp::Material aluminium()
 {
     kp::Material m;
     m.name = "aluminium";
-    m.art = kp::MaterialArt::Isotrop;
-    m.dichte = 2700.0;
+    m.art = kp::MaterialArt::Isotropic;
+    m.density = 2700.0;
     m.ex = 70.0e9;
     m.nuxy = 0.3;
     return m;
 }
 
-kp::Bauplan lochPlan()
+kp::BuildPlan lochPlan()
 {
-    kp::Bauplan plan;
-    plan.titel = "Platte mit Loch";
-    plan.materialien = {aluminium()};
-    plan.platte.material = "aluminium";
-    plan.platte.umriss = {{0.0, 0.0}, {1.0, 0.0}, {1.0, 0.5}, {0.0, 0.5}};
-    plan.platte.dicke = 0.004;
-    plan.platte.loecher = {{{0.2, 0.1}, {0.4, 0.1}, {0.4, 0.3}, {0.2, 0.3}}};
+    kp::BuildPlan plan;
+    plan.title = "Platte mit Loch";
+    plan.materials = {aluminium()};
+    plan.plate.material = "aluminium";
+    plan.plate.outline = {{0.0, 0.0}, {1.0, 0.0}, {1.0, 0.5}, {0.0, 0.5}};
+    plan.plate.thickness = 0.004;
+    plan.plate.holes = {{{0.2, 0.1}, {0.4, 0.1}, {0.4, 0.3}, {0.2, 0.3}}};
     return plan;
 }
 
 /// Die kleinsten Eigenfrequenzen in Hz (dicht; nur fuer kleine Systeme).
-std::vector<double> frequenzen(const kp::PlattenSystem& s, int wieviele)
+std::vector<double> frequenzen(const kp::PlateSystem& s, int wieviele)
 {
     const int n = s.k.n;
     Eigen::MatrixXd k = Eigen::MatrixXd::Zero(n, n), m = Eigen::MatrixXd::Zero(n, n);
@@ -95,9 +95,9 @@ std::vector<double> frequenzen(const kp::PlattenSystem& s, int wieviele)
     {
         for (std::int64_t e = s.k.start[i]; e < s.k.start[i + 1]; ++e)
         {
-            const int j = s.k.spalten[static_cast<std::size_t>(e)];
-            k(i, j) = k(j, i) = s.k.werte[static_cast<std::size_t>(e)];
-            m(i, j) = m(j, i) = s.m.werte[static_cast<std::size_t>(e)];
+            const int j = s.k.columns[static_cast<std::size_t>(e)];
+            k(i, j) = k(j, i) = s.k.values[static_cast<std::size_t>(e)];
+            m(i, j) = m(j, i) = s.m.values[static_cast<std::size_t>(e)];
         }
     }
     Eigen::GeneralizedSelfAdjointEigenSolver<Eigen::MatrixXd> loeser(k, m, Eigen::EigenvaluesOnly);
@@ -203,75 +203,75 @@ double ringLambda(int n, double beta, double nu, double ab = 0.5)
 
 TEST_CASE("Loop Koerper 34k-5 Loch Bauplan")
 {
-    const kp::Bauplan plan = lochPlan();
-    CHECK(kp::pruefe(plan).empty());
-    CHECK(kp::flaeche(plan.platte) == doctest::Approx(0.5 - 0.04));
-    CHECK(kp::imLoch(plan.platte.loecher, {0.3, 0.2}));
-    CHECK_FALSE(kp::imLoch(plan.platte.loecher, {0.6, 0.2}));
+    const kp::BuildPlan plan = lochPlan();
+    CHECK(kp::check(plan).empty());
+    CHECK(kp::area(plan.plate) == doctest::Approx(0.5 - 0.04));
+    CHECK(kp::inHole(plan.plate.holes, {0.3, 0.2}));
+    CHECK_FALSE(kp::inHole(plan.plate.holes, {0.6, 0.2}));
     // die Masse ohne das Loch
-    kp::Bauplan ohne = plan;
-    ohne.platte.loecher.clear();
-    CHECK(kp::masse(ohne) == doctest::Approx(0.5 * 0.004 * 2700.0).epsilon(1e-9));
-    CHECK(kp::masse(plan) == doctest::Approx((0.5 - 0.04) * 0.004 * 2700.0).epsilon(1e-9));
+    kp::BuildPlan ohne = plan;
+    ohne.plate.holes.clear();
+    CHECK(kp::mass(ohne) == doctest::Approx(0.5 * 0.004 * 2700.0).epsilon(1e-9));
+    CHECK(kp::mass(plan) == doctest::Approx((0.5 - 0.04) * 0.004 * 2700.0).epsilon(1e-9));
 
-    const auto befundMit = [](const kp::Bauplan& p, const char* stueck) {
-        for (const std::string& b : kp::pruefe(p))
+    const auto befundMit = [](const kp::BuildPlan& p, const char* stueck) {
+        for (const std::string& b : kp::check(p))
             if (b.find(stueck) != std::string::npos) return true;
         return false;
     };
     {
-        kp::Bauplan p = plan;  // ragt ueber den Umriss
-        p.platte.loecher = {{{0.9, 0.1}, {1.1, 0.1}, {1.1, 0.3}, {0.9, 0.3}}};
+        kp::BuildPlan p = plan;  // ragt ueber den Umriss
+        p.plate.holes = {{{0.9, 0.1}, {1.1, 0.1}, {1.1, 0.3}, {0.9, 0.3}}};
         CHECK(befundMit(p, "inside the outline"));
     }
     {
-        kp::Bauplan p = plan;  // alle Ecken innen, aber eine Kante kreuzt den Umriss (einspringende Ecke)
-        p.platte.umriss = {{0.0, 0.0}, {1.0, 0.0}, {1.0, 0.5}, {0.5, 0.2}, {0.0, 0.5}};
-        p.platte.loecher = {{{0.3, 0.1}, {0.7, 0.1}, {0.7, 0.3}, {0.3, 0.3}}};
+        kp::BuildPlan p = plan;  // alle Ecken innen, aber eine Kante kreuzt den Umriss (einspringende Ecke)
+        p.plate.outline = {{0.0, 0.0}, {1.0, 0.0}, {1.0, 0.5}, {0.5, 0.2}, {0.0, 0.5}};
+        p.plate.holes = {{{0.3, 0.1}, {0.7, 0.1}, {0.7, 0.3}, {0.3, 0.3}}};
         CHECK(befundMit(p, "inside the outline"));
     }
     {
-        kp::Bauplan p = plan;  // zwei Loecher uebereinander
-        p.platte.loecher.push_back({{0.3, 0.2}, {0.6, 0.2}, {0.6, 0.4}, {0.3, 0.4}});
+        kp::BuildPlan p = plan;  // zwei Loecher uebereinander
+        p.plate.holes.push_back({{0.3, 0.2}, {0.6, 0.2}, {0.6, 0.4}, {0.3, 0.4}});
         CHECK(befundMit(p, "touches hole"));
     }
     {
-        kp::Bauplan p = plan;  // ein Loch ganz im anderen
-        p.platte.loecher.push_back({{0.25, 0.15}, {0.35, 0.15}, {0.35, 0.25}, {0.25, 0.25}});
+        kp::BuildPlan p = plan;  // ein Loch ganz im anderen
+        p.plate.holes.push_back({{0.25, 0.15}, {0.35, 0.15}, {0.35, 0.25}, {0.25, 0.25}});
         CHECK(befundMit(p, "touches hole"));
     }
     {
-        kp::Bauplan p = plan;
-        p.platte.loecher = {{{0.2, 0.1}, {0.4, 0.1}}};
+        kp::BuildPlan p = plan;
+        p.plate.holes = {{{0.2, 0.1}, {0.4, 0.1}}};
         CHECK(befundMit(p, "three points"));
     }
     {
-        kp::Bauplan p = plan;
-        p.stegpunkte = {{60, {0.3, 0.2}, "Test"}};
+        kp::BuildPlan p = plan;
+        p.bridgePoints = {{60, {0.3, 0.2}, "Test"}};
         CHECK(befundMit(p, "lies in a hole"));
     }
     {
-        kp::Bauplan p = plan;  // zwei getrennte Loecher sind in Ordnung
-        p.platte.loecher.push_back(vieleck({0.7, 0.25}, 0.1, 24));
-        CHECK(kp::pruefe(p).empty());
+        kp::BuildPlan p = plan;  // zwei getrennte Loecher sind in Ordnung
+        p.plate.holes.push_back(vieleck({0.7, 0.25}, 0.1, 24));
+        CHECK(kp::check(p).empty());
     }
 }
 
 TEST_CASE("Loop Koerper 34k-5 Loch Datei")
 {
-    const kp::Bauplan plan = lochPlan();
+    const kp::BuildPlan plan = lochPlan();
     const QJsonObject json = alsJson(plan);
-    CHECK(json.value(QStringLiteral("version")).toInt() == kp::kBauplanFassung);  // `holes` seit Fassung 4
+    CHECK(json.value(QStringLiteral("version")).toInt() == kp::kBuildPlanVersion);  // `holes` seit Fassung 4
     const QJsonObject platte = json.value(QStringLiteral("plate")).toObject();
     REQUIRE(platte.value(QStringLiteral("holes")).toArray().size() == 1);
     CHECK(platte.value(QStringLiteral("holes")).toArray()[0].toArray().size() == 4);
-    kp::Bauplan zurueck;
+    kp::BuildPlan zurueck;
     REQUIRE(ausJson(json, zurueck));
     CHECK(zurueck == plan);
 
     // immer geschrieben, auch leer
-    kp::Bauplan ohne = plan;
-    ohne.platte.loecher.clear();
+    kp::BuildPlan ohne = plan;
+    ohne.plate.holes.clear();
     const QJsonObject jsonOhne = alsJson(ohne);
     CHECK(jsonOhne.value(QStringLiteral("plate")).toObject().contains(QStringLiteral("holes")));
     CHECK(jsonOhne.value(QStringLiteral("plate")).toObject().value(QStringLiteral("holes")).toArray().isEmpty());
@@ -282,7 +282,7 @@ TEST_CASE("Loop Koerper 34k-5 Loch Datei")
     platteDrei.remove(QStringLiteral("holes"));
     drei[QStringLiteral("plate")] = platteDrei;
     drei[QStringLiteral("version")] = 3;
-    kp::Bauplan alt;
+    kp::BuildPlan alt;
     REQUIRE(ausJson(drei, alt));
     CHECK(alt == ohne);
 
@@ -296,7 +296,7 @@ TEST_CASE("Loop Koerper 34k-5 Loch Datei")
     kaputteLoecher.append(kaputtesLoch);
     kaputtePlatte[QStringLiteral("holes")] = kaputteLoecher;
     kaputt[QStringLiteral("plate")] = kaputtePlatte;
-    kp::Bauplan bleibt;
+    kp::BuildPlan bleibt;
     CHECK_FALSE(ausJson(kaputt, bleibt));
 
     // ein Loch aendert den Abdruck
@@ -305,73 +305,73 @@ TEST_CASE("Loop Koerper 34k-5 Loch Datei")
 
 TEST_CASE("Loop Koerper 34k-5 Loch Netz")
 {
-    kp::Bauplan plan = lochPlan();
-    plan.platte.loecher.push_back(vieleck({0.7, 0.25}, 0.1, 24));
+    kp::BuildPlan plan = lochPlan();
+    plan.plate.holes.push_back(vieleck({0.7, 0.25}, 0.1, 24));
     // eine Rippe quer durch beide Loecher, mit Punkten in den Loechern
-    plan.rippen.push_back({"rib", "aluminium", {{0.05, 0.2}, {0.3, 0.2}, {0.55, 0.2}, {0.7, 0.2}, {0.95, 0.2}},
+    plan.ribs.push_back({"rib", "aluminium", {{0.05, 0.2}, {0.3, 0.2}, {0.55, 0.2}, {0.7, 0.2}, {0.95, 0.2}},
                            {0.01, 0.01, 0.01, 0.01, 0.01}, {0.02, 0.02, 0.02, 0.02, 0.02}});
-    REQUIRE(kp::pruefe(plan).empty());
-    kp::NetzAuftrag a = kp::netzAuftrag(plan, 2000.0);
-    a.kante = 0.04;
-    REQUIRE(a.loecher.size() == 2);
+    REQUIRE(kp::check(plan).empty());
+    kp::MeshJob a = kp::meshJob(plan, 2000.0);
+    a.edge = 0.04;
+    REQUIRE(a.holes.size() == 2);
     // keine Zwangslinie hat einen Punkt in einem Loch (auf dem Rand darf er liegen)
-    for (const auto& linie : a.zwangslinien)
+    for (const auto& linie : a.constraintLines)
         for (std::size_t k = 0; k + 1 < linie.size(); ++k)
-            CHECK_FALSE(kp::imLoch(a.loecher, {(linie[k].x + linie[k + 1].x) / 2.0, (linie[k].y + linie[k + 1].y) / 2.0}));
-    CHECK(a.zwangslinien.size() == 6);  // je Rand der Rippe drei Stuecke
+            CHECK_FALSE(kp::inHole(a.holes, {(linie[k].x + linie[k + 1].x) / 2.0, (linie[k].y + linie[k + 1].y) / 2.0}));
+    CHECK(a.constraintLines.size() == 6);  // je Rand der Rippe drei Stuecke
 
-    const double soll = kp::flaeche(plan.platte);
-    for (const auto& geber : kp::netzgeber())
+    const double soll = kp::area(plan.plate);
+    for (const auto& geber : kp::meshProviders())
     {
         CAPTURE(geber->name());
-        const kp::Netz n = geber->vernetze(a);
-        REQUIRE_MESSAGE(n.fehler.empty(), n.fehler);
-        CHECK(kp::flaeche(n) == doctest::Approx(soll).epsilon(1e-12));
+        const kp::Mesh n = geber->createMesh(a);
+        REQUIRE_MESSAGE(n.errorText.empty(), n.errorText);
+        CHECK(kp::area(n) == doctest::Approx(soll).epsilon(1e-12));
         int imLoch = 0, falschHerum = 0;
-        for (const auto& d : n.dreiecke)
+        for (const auto& d : n.triangles)
         {
-            if (kp::flaeche(n, d) <= 0.0) ++falschHerum;
-            const kp::Punkt2 m{(n.knoten[d[0]].x + n.knoten[d[1]].x + n.knoten[d[2]].x) / 3.0,
-                               (n.knoten[d[0]].y + n.knoten[d[1]].y + n.knoten[d[2]].y) / 3.0};
-            if (kp::imLoch(a.loecher, m)) ++imLoch;
+            if (kp::area(n, d) <= 0.0) ++falschHerum;
+            const kp::Point2 m{(n.nodes[d[0]].x + n.nodes[d[1]].x + n.nodes[d[2]].x) / 3.0,
+                               (n.nodes[d[0]].y + n.nodes[d[1]].y + n.nodes[d[2]].y) / 3.0};
+            if (kp::inHole(a.holes, m)) ++imLoch;
         }
         CHECK(imLoch == 0);
         CHECK(falschHerum == 0);
         // der Rand jedes Lochs liegt ganz auf Zwangskanten, und die Lochkanten fuellen ihn genau
         double umfang = 0.0;
-        for (const auto& loch : a.loecher)
+        for (const auto& loch : a.holes)
         {
             for (std::size_t k = 0; k < loch.size(); ++k)
             {
-                const kp::Punkt2 p = loch[k], q = loch[(k + 1) % loch.size()];
-                CHECK(kp::aufZwangskanten(n, p, q, 1e-7));
+                const kp::Point2 p = loch[k], q = loch[(k + 1) % loch.size()];
+                CHECK(kp::onConstraintEdges(n, p, q, 1e-7));
                 umfang += std::hypot(q.x - p.x, q.y - p.y);
             }
         }
         double lochLaenge = 0.0;
-        std::set<std::array<int, 2>> zwang(n.zwangskanten.begin(), n.zwangskanten.end());
-        for (const auto& k : n.lochkanten)
+        std::set<std::array<int, 2>> zwang(n.constraintEdges.begin(), n.constraintEdges.end());
+        for (const auto& k : n.holeEdges)
         {
-            lochLaenge += std::hypot(n.knoten[k[1]].x - n.knoten[k[0]].x, n.knoten[k[1]].y - n.knoten[k[0]].y);
+            lochLaenge += std::hypot(n.nodes[k[1]].x - n.nodes[k[0]].x, n.nodes[k[1]].y - n.nodes[k[0]].y);
             CHECK(zwang.count(k) == 1);
         }
         CHECK(lochLaenge == doctest::Approx(umfang).epsilon(1e-9));
-        CHECK(std::is_sorted(n.lochkanten.begin(), n.lochkanten.end()));
-        MESSAGE(geber->name(), ": ", n.knoten.size(), " Knoten, ", n.dreiecke.size(), " Dreiecke, ", n.lochkanten.size(), " Lochkanten");
-        CHECK(geber->vernetze(a) == n);
+        CHECK(std::is_sorted(n.holeEdges.begin(), n.holeEdges.end()));
+        MESSAGE(geber->name(), ": ", n.nodes.size(), " Knoten, ", n.triangles.size(), " Dreiecke, ", n.holeEdges.size(), " Lochkanten");
+        CHECK(geber->createMesh(a) == n);
 
         // ohne Loecher: keine Lochkanten, die volle Flaeche
-        kp::NetzAuftrag voll = a;
-        voll.loecher.clear();
-        const kp::Netz nv = geber->vernetze(voll);
-        REQUIRE(nv.fehler.empty());
-        CHECK(nv.lochkanten.empty());
-        CHECK(kp::flaeche(nv) == doctest::Approx(0.5).epsilon(1e-12));
+        kp::MeshJob voll = a;
+        voll.holes.clear();
+        const kp::Mesh nv = geber->createMesh(voll);
+        REQUIRE(nv.errorText.empty());
+        CHECK(nv.holeEdges.empty());
+        CHECK(kp::area(nv) == doctest::Approx(0.5).epsilon(1e-12));
 
         // ein Loch mit zwei Punkten gibt es nicht
-        kp::NetzAuftrag kaputt = a;
-        kaputt.loecher = {{{0.2, 0.2}, {0.3, 0.2}}};
-        CHECK_FALSE(geber->vernetze(kaputt).fehler.empty());
+        kp::MeshJob kaputt = a;
+        kaputt.holes = {{{0.2, 0.2}, {0.3, 0.2}}};
+        CHECK_FALSE(geber->createMesh(kaputt).errorText.empty());
     }
 }
 
@@ -386,8 +386,8 @@ TEST_CASE("Loop Koerper 34k-5 Loch Kreisring gegen Kirchhoff")
 
     const kp::Material mat = aluminium();
     const double h = 0.003;
-    const std::vector<kp::Punkt2> aussen = vieleck({0.0, 0.0}, 0.2, 32), innen = vieleck({0.0, 0.0}, 0.06, 16);
-    const double ra = std::sqrt(kp::flaeche(aussen) / std::numbers::pi), ri = std::sqrt(kp::flaeche(innen) / std::numbers::pi);  // flaechengleich
+    const std::vector<kp::Point2> aussen = vieleck({0.0, 0.0}, 0.2, 32), innen = vieleck({0.0, 0.0}, 0.06, 16);
+    const double ra = std::sqrt(kp::area(aussen) / std::numbers::pi), ri = std::sqrt(kp::area(innen) / std::numbers::pi);  // flaechengleich
     const double beta = ri / ra;
     const double d = mat.ex * h * h * h / (12.0 * (1.0 - nu * nu));
     std::vector<double> soll;
@@ -395,28 +395,28 @@ TEST_CASE("Loop Koerper 34k-5 Loch Kreisring gegen Kirchhoff")
     {
         const double lambda = ringLambda(n, beta, nu);
         REQUIRE(lambda > 0.0);
-        const double f = lambda * lambda / (2.0 * std::numbers::pi * ra * ra) * std::sqrt(d / (mat.dichte * h));
+        const double f = lambda * lambda / (2.0 * std::numbers::pi * ra * ra) * std::sqrt(d / (mat.density * h));
         MESSAGE("Kreisring beta = ", beta, ", n = ", n, ": lambda^2 = ", lambda * lambda, ", f = ", f, " Hz");
         soll.push_back(f);
         if (n > 0) soll.push_back(f);  // cos und sin
     }
     std::sort(soll.begin(), soll.end());
 
-    kp::NetzAuftrag a;
-    a.umriss = aussen;
-    a.loecher = {innen};
-    a.kante = 0.04;
-    const auto steife = [&](kp::Punkt2) {
-        kp::Steife s = kp::gedreht(mat, 0.0);
+    kp::MeshJob a;
+    a.outline = aussen;
+    a.holes = {innen};
+    a.edge = 0.04;
+    const auto steife = [&](kp::Point2) {
+        kp::Stiffness s = kp::rotated(mat, 0.0);
         s.h = h;
         return s;
     };
-    const kp::Netz netz = kp::NetzgeberCdt().vernetze(a);
-    REQUIRE_MESSAGE(netz.fehler.empty(), netz.fehler);
-    REQUIRE_FALSE(netz.lochkanten.empty());
-    const kp::PlattenSystem s = kp::baueSystem(netz, kp::LagrangeDreieck(3), steife, kp::Auflager::Eingespannt);
-    REQUIRE_MESSAGE(s.fehler.empty(), s.fehler);
-    CHECK(s.masse == doctest::Approx((kp::flaeche(aussen) - kp::flaeche(innen)) * h * mat.dichte).epsilon(1e-9));
+    const kp::Mesh netz = kp::MeshProviderCdt().createMesh(a);
+    REQUIRE_MESSAGE(netz.errorText.empty(), netz.errorText);
+    REQUIRE_FALSE(netz.holeEdges.empty());
+    const kp::PlateSystem s = kp::buildSystem(netz, kp::LagrangeTriangle(3), steife, kp::SupportType::Clamped);
+    REQUIRE_MESSAGE(s.errorText.empty(), s.errorText);
+    CHECK(s.mass == doctest::Approx((kp::area(aussen) - kp::area(innen)) * h * mat.density).epsilon(1e-9));
     const std::vector<double> f = frequenzen(s, 5);
     REQUIRE(f.size() == soll.size());
     for (std::size_t i = 0; i < soll.size(); ++i)
@@ -427,9 +427,9 @@ TEST_CASE("Loop Koerper 34k-5 Loch Kreisring gegen Kirchhoff")
     }
 
     // Gegenprobe: der Lochrand gehalten (wie jeder Rand vor KQ7 a) — die erste Mode liegt weit hoeher
-    kp::Netz gehalten = netz;
-    gehalten.lochkanten.clear();
-    const kp::PlattenSystem sg = kp::baueSystem(gehalten, kp::LagrangeDreieck(3), steife, kp::Auflager::Eingespannt);
+    kp::Mesh gehalten = netz;
+    gehalten.holeEdges.clear();
+    const kp::PlateSystem sg = kp::buildSystem(gehalten, kp::LagrangeTriangle(3), steife, kp::SupportType::Clamped);
     CHECK(sg.k.n < s.k.n);
     const std::vector<double> fg = frequenzen(sg, 1);
     MESSAGE("Lochrand gehalten: erste Mode ", fg[0], " Hz gegen ", f[0], " Hz");
@@ -440,49 +440,49 @@ TEST_CASE("Loop Koerper 34k-5 Loch Ring-Kolben")
 {
     // ein Ring, der sich ganz mit w = 1 bewegt: auf der Achse die Scheibe aussen minus die Scheibe innen,
     // je ∫ e^{−ikR}/R dS = 2π (e^{−ik√(z²+a²)} − e^{−ikz}) / (−ik)
-    const std::vector<kp::Punkt2> aussen = vieleck({0.0, 0.0}, 0.1, 256), innen = vieleck({0.0, 0.0}, 0.04, 128);
-    const double ra = std::sqrt(kp::flaeche(aussen) / std::numbers::pi), ri = std::sqrt(kp::flaeche(innen) / std::numbers::pi);
-    kp::NetzAuftrag a;
-    a.umriss = aussen;
-    a.loecher = {innen};
-    a.kante = 0.015;
-    const kp::Netz netz = kp::NetzgeberCdt().vernetze(a);
-    REQUIRE_MESSAGE(netz.fehler.empty(), netz.fehler);
+    const std::vector<kp::Point2> aussen = vieleck({0.0, 0.0}, 0.1, 256), innen = vieleck({0.0, 0.0}, 0.04, 128);
+    const double ra = std::sqrt(kp::area(aussen) / std::numbers::pi), ri = std::sqrt(kp::area(innen) / std::numbers::pi);
+    kp::MeshJob a;
+    a.outline = aussen;
+    a.holes = {innen};
+    a.edge = 0.015;
+    const kp::Mesh netz = kp::MeshProviderCdt().createMesh(a);
+    REQUIRE_MESSAGE(netz.errorText.empty(), netz.errorText);
     const kp::Material mat = aluminium();
     const int k = 2;
-    const kp::PlattenSystem s = kp::baueSystem(netz, kp::LagrangeDreieck(k),
-                                               [&](kp::Punkt2) {
-                                                   kp::Steife st = kp::gedreht(mat, 0.0);
+    const kp::PlateSystem s = kp::buildSystem(netz, kp::LagrangeTriangle(k),
+                                               [&](kp::Point2) {
+                                                   kp::Stiffness st = kp::rotated(mat, 0.0);
                                                    st.h = 0.003;
                                                    return st;
                                                },
-                                               kp::Auflager::Frei);
-    REQUIRE_MESSAGE(s.fehler.empty(), s.fehler);
-    const kp::Luft luft;
-    std::vector<kp::Hoerort> orte;
+                                               kp::SupportType::Free);
+    REQUIRE_MESSAGE(s.errorText.empty(), s.errorText);
+    const kp::Air luft;
+    std::vector<kp::ListeningPoint> orte;
     for (const double z : {0.05, 0.2, 1.0}) orte.push_back({"z" + std::to_string(z), {0.0, 0.0}, z, "Achse"});
-    const kp::Auswertung auswertung(s, kp::LagrangeDreieck(k), {}, orte, luft);
+    const kp::Evaluation auswertung(s, kp::LagrangeTriangle(k), {}, orte, luft);
     kp::Mode mode;
     mode.form.assign(static_cast<std::size_t>(s.k.n), 0.0);
-    for (std::size_t q = 0; q < s.knoten.size(); ++q)
-        if (const int g = s.frei[3 * q]; g >= 0) mode.form[static_cast<std::size_t>(g)] = 1.0;
+    for (std::size_t q = 0; q < s.nodes.size(); ++q)
+        if (const int g = s.free[3 * q]; g >= 0) mode.form[static_cast<std::size_t>(g)] = 1.0;
     const std::complex<double> i(0.0, 1.0);
     for (const double f : {200.0, 2000.0, 8000.0})
     {
-        mode.frequenzHz = f;
-        const kp::ModeImKoerper m = auswertung.werte(mode);
-        REQUIRE(m.abstrahlung.size() == orte.size());
-        const double wz = 2.0 * std::numbers::pi * f / luft.schall;
+        mode.frequencyHz = f;
+        const kp::ModeInBody m = auswertung.values(mode);
+        REQUIRE(m.radiation.size() == orte.size());
+        const double wz = 2.0 * std::numbers::pi * f / luft.speedOfSound;
         for (std::size_t o = 0; o < orte.size(); ++o)
         {
-            const double z = orte[o].hoehe;
+            const double z = orte[o].height;
             const auto scheibe = [&](double r) {
                 return 2.0 * std::numbers::pi * (std::exp(-i * wz * std::sqrt(z * z + r * r)) - std::exp(-i * wz * z)) / (-i * wz);
             };
-            const std::complex<double> soll = luft.dichte / (2.0 * std::numbers::pi) * (scheibe(ra) - scheibe(ri));
+            const std::complex<double> soll = luft.density / (2.0 * std::numbers::pi) * (scheibe(ra) - scheibe(ri));
             CAPTURE(f);
             CAPTURE(z);
-            CHECK(std::abs(m.abstrahlung[o] - soll) < 3e-3 * std::abs(soll));
+            CHECK(std::abs(m.radiation[o] - soll) < 3e-3 * std::abs(soll));
         }
     }
 }

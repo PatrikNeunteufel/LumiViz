@@ -56,8 +56,8 @@
 #include <vector>
 
 using namespace lumi::loop;
-namespace kern = lumi::kern;
-namespace trommel = lumi::kern::trommel;
+namespace core_models = lumi::core_models;
+namespace trommel = lumi::core_models::trommel;
 
 namespace
 {
@@ -141,7 +141,7 @@ TEST_CASE("Loop Trommel 34h die mitgelieferten Trommeln tragen ihre Vorlage")
 
     const IcBezug ic = icBezug();
     REQUIRE_MESSAGE(ic.bezug.size() == 7, "werte/trommel_ic.txt fehlt");
-    const kern::Parametertafel& tafel = trommel::kernTyp().tafel;
+    const core_models::ParameterTable& tafel = trommel::kernTyp().table;
     int geprueft = 0;
     for (const trommel::Vorlage& v : trommel::vorlagen())
     {
@@ -157,29 +157,29 @@ TEST_CASE("Loop Trommel 34h die mitgelieferten Trommeln tragen ihre Vorlage")
         CHECK(s.koerper.isEmpty());
         REQUIRE(ist.tastatur.has_value());
         CHECK(*ist.tastatur == tastaturVon(v.spiel));
-        CHECK(kern::ungemessen(tafel, s.kernWerte));
+        CHECK(core_models::isUnmeasured(tafel, s.kernWerte));
         ++geprueft;
 
         // die Werte der Vorlage (gerichtet), ohne den Bezug
-        kern::Werte soll = trommel::werteAus(v.spiel);
-        CHECK(kern::richteWerte(tafel, soll).empty());
-        for (const kern::ParameterAngabe& a : tafel.werte)
+        core_models::Values soll = trommel::werteAus(v.spiel);
+        CHECK(core_models::sanitizeValues(tafel, soll).empty());
+        for (const core_models::ParameterSpec& a : tafel.values)
         {
-            if (a.name == tafel.bezugWert) continue;
+            if (a.name == tafel.referenceValue) continue;
             CAPTURE(a.name);
-            const kern::Wert* w = s.kernWerte.finde(a.name);
+            const core_models::Value* w = s.kernWerte.find(a.name);
             REQUIRE(w != nullptr);
-            CHECK_MESSAGE(*w == *soll.finde(a.name), "veraltet — LUMIVIZ_TROMMEL_INSTRUMENTE_SCHREIBEN=1, InstrumentTuneTool, instrument_katalog.py");
+            CHECK_MESSAGE(*w == *soll.find(a.name), "veraltet — LUMIVIZ_TROMMEL_INSTRUMENTE_SCHREIBEN=1, InstrumentTuneTool, instrument_katalog.py");
         }
 
         // der Bezug Bit fuer Bit wie IC `normiere`, der Ton ff an der Mitte Bit fuer Bit wie der IC-Abdruck
-        CHECK(hexVon(s.kernWerte.zahl(tafel.bezugWert)) == ic.bezug.at(v.spiel.name));
-        const std::shared_ptr<const kern::Tonkern> k = kern::kerne().erzeuge(trommel::kKernName, s.kernWerte);
+        CHECK(hexVon(s.kernWerte.number(tafel.referenceValue)) == ic.bezug.at(v.spiel.name));
+        const std::shared_ptr<const core_models::ToneCore> k = core_models::kerne().create(trommel::kKernName, s.kernWerte);
         REQUIRE(k != nullptr);
         const int note = (v.spiel.note + v.spiel.noteMax) / 2;
         std::vector<float> ton;
-        k->rechne(kern::einzelnote(note, 440.0 * std::exp2((note - 69) / 12.0), 0, 12000, 24000, 48000.0), ton);
-        CHECK(kern::abdruck(ton) == ic.abdruck.at("trommel_" + v.spiel.name + "_ff"));
+        k->compute(core_models::singleNote(note, 440.0 * std::exp2((note - 69) / 12.0), 0, 12000, 24000, 48000.0), ton);
+        CHECK(core_models::fingerprint(ton) == ic.abdruck.at("trommel_" + v.spiel.name + "_ff"));
     }
     CHECK(geprueft == 7);
 }
@@ -401,7 +401,7 @@ TEST_CASE("Loop Trommel 34h-6 Hoerproben (LUMIVIZ_34H_WAV) — Liste fuer HoerTe
         t.anschlagStufe = st.stufe;
         t.kernSpuren = werte;
         Klang k = rendereTon(inst, t, kRate);
-        const lumi::audio::Lautheit vorher = lumi::audio::messeLautheit(k.daten, kRate);
+        const lumi::audio::Loudness vorher = lumi::audio::measureLoudness(k.daten, kRate);
         const QString datei = QStringLiteral("klaenge/") + id + QStringLiteral(".wav");
         gerechnet.push_back(hoerliste::Klang{id, datei, std::move(k.daten)});
         QJsonObject achsen{{QStringLiteral("instrument"), instrument},
@@ -416,7 +416,7 @@ TEST_CASE("Loop Trommel 34h-6 Hoerproben (LUMIVIZ_34H_WAV) — Liste fuer HoerTe
         messwerte.append(QJsonObject{{QStringLiteral("achsen"), achsen},
                                      {QStringLiteral("fassung"), fassung},
                                      {QStringLiteral("werte"), QJsonArray{QJsonObject{{QStringLiteral("name"), QStringLiteral("lufs_vorher")},
-                                                                                      {QStringLiteral("wert"), vorher.stille ? -300.0 : std::round(vorher.lufs * 100.0) / 100.0},
+                                                                                      {QStringLiteral("wert"), vorher.silence ? -300.0 : std::round(vorher.lufs * 100.0) / 100.0},
                                                                                       {QStringLiteral("einheit"), QStringLiteral("LUFS")}}}}});
         return id;
     };
@@ -521,13 +521,13 @@ TEST_CASE("Loop Trommel 34h-6 Rechenzeit: je Trommel der Anteil an der Echtzeit 
     // Meldet nur Zahlen (wie `*34g*` in test_InstrumentModelsStab): je Trommel ff an der Mitte, 2 s, das Beste aus drei
     // Laeufen; die Kennzahl ist das Verhaeltnis zum Fluegel-Kern (A0, Stufe 0, 4 s gehalten, 4,8 s Ton, auf 2 s
     // gerechnet). Die Grenze von 4,6 % prueft Claude von Hand (RZ1-1 a: dreimal allein nach der Taktprobe, Release-clang).
-    const auto anteil = [](const kern::Tonkern& k, const kern::Tonauftrag& a) {
+    const auto anteil = [](const core_models::ToneCore& k, const core_models::ToneJob& a) {
         std::vector<float> ton;
         double best = 1e9;
         for (int i = 0; i < 3; ++i)
         {
             const auto t0 = std::chrono::steady_clock::now();
-            k.rechne(a, ton);
+            k.compute(a, ton);
             best = std::min(best, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
         }
         return best / (static_cast<double>(a.frames) / a.rate);
@@ -537,10 +537,10 @@ TEST_CASE("Loop Trommel 34h-6 Rechenzeit: je Trommel der Anteil an der Echtzeit 
     for (const trommel::Vorlage& v : trommel::vorlagen())
     {
         const Instrument inst = liesInstrument(QString::fromStdString(v.name));
-        const std::shared_ptr<const kern::Tonkern> k = kern::kerne().erzeuge(trommel::kKernName, inst.schichten[0].kernWerte);
+        const std::shared_ptr<const core_models::ToneCore> k = core_models::kerne().create(trommel::kKernName, inst.schichten[0].kernWerte);
         REQUIRE(k != nullptr);
         const int note = (v.spiel.note + v.spiel.noteMax) / 2;
-        const double a = anteil(*k, kern::einzelnote(note, 440.0 * std::exp2((note - 69) / 12.0), 0, 24000, 96000, 48000.0));
+        const double a = anteil(*k, core_models::singleNote(note, 440.0 * std::exp2((note - 69) / 12.0), 0, 24000, 96000, 48000.0));
         MESSAGE(v.name << " ff an " << note << ": " << 100.0 * a << " % der Echtzeit");
         if (a > schwerst)
         {
@@ -548,9 +548,9 @@ TEST_CASE("Loop Trommel 34h-6 Rechenzeit: je Trommel der Anteil an der Echtzeit 
             welcher = v.name;
         }
     }
-    const std::shared_ptr<const kern::Tonkern> f = kern::kerne().erzeuge("hammerString", kern::vorgaben(kern::kerne().typ("hammerString")->tafel));
+    const std::shared_ptr<const core_models::ToneCore> f = core_models::kerne().create("hammerString", core_models::defaults(core_models::kerne().type("hammerString")->table));
     REQUIRE(f != nullptr);
-    const double fl = anteil(*f, kern::einzelnote(21, 27.5, 0, 4 * 48000, static_cast<kern::Frames>(4.8 * 48000), 48000.0));
+    const double fl = anteil(*f, core_models::singleNote(21, 27.5, 0, 4 * 48000, static_cast<core_models::Frames>(4.8 * 48000), 48000.0));
     MESSAGE("schwerster Ton: " << welcher << " " << 100.0 * schwerst << " % der Echtzeit, " << schwerst / fl << " x Fluegel (A0 " << 100.0 * fl << " %)");
     CHECK(schwerst > 0.0);
     CHECK(fl > 0.0);

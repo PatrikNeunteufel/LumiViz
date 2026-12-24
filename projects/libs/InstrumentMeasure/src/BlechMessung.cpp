@@ -14,7 +14,7 @@
 namespace lumi::messung
 {
 
-using kern::Komplex;
+using core_models::Complex;
 
 namespace
 {
@@ -25,15 +25,15 @@ constexpr int kRate = 48000;
 double cent(double a, double b) { return 1200.0 * std::log2(a / b); }
 
 /// Die komplexe Amplitude von x bei hz im Fenster [von, bis] s (Hann, ohne Mittelwert nicht bereinigt).
-Komplex amp(const std::vector<double>& x, double hz, double von, double bis)
+Complex amp(const std::vector<double>& x, double hz, double von, double bis)
 {
     const auto a = static_cast<std::size_t>(std::max(0.0, von) * kRate), b = std::min(x.size(), static_cast<std::size_t>(bis * kRate));
     if (b <= a + 1) return {0.0, 0.0};
-    Komplex s(0.0, 0.0);
+    Complex s(0.0, 0.0);
     double g = 0.0;
     const double dph = 2.0 * kPi * hz / kRate;
-    const Komplex dreh(std::cos(dph), -std::sin(dph));
-    Komplex z(std::cos(dph * static_cast<double>(a)), -std::sin(dph * static_cast<double>(a)));
+    const Complex dreh(std::cos(dph), -std::sin(dph));
+    Complex z(std::cos(dph * static_cast<double>(a)), -std::sin(dph * static_cast<double>(a)));
     const double dw = 2.0 * kPi / static_cast<double>(b - a);
     for (std::size_t i = a; i < b; ++i)
     {
@@ -56,9 +56,9 @@ double aDb(double f)
 /// K-Bewertung (ITU-R BS.1770, Beiwerte fuer 48 kHz) in dB.
 double kDb(double f)
 {
-    const Komplex z = std::exp(Komplex(0.0, -2.0 * kPi * f / 48000.0));
-    const Komplex h1 = (1.53512485958697 - 2.69169618940638 * z + 1.19839281085285 * z * z) / (1.0 - 1.69065929318241 * z + 0.73248077421585 * z * z);
-    const Komplex h2 = (1.0 - 2.0 * z + z * z) / (1.0 - 1.99004745483398 * z + 0.99007225036621 * z * z);
+    const Complex z = std::exp(Complex(0.0, -2.0 * kPi * f / 48000.0));
+    const Complex h1 = (1.53512485958697 - 2.69169618940638 * z + 1.19839281085285 * z * z) / (1.0 - 1.69065929318241 * z + 0.73248077421585 * z * z);
+    const Complex h2 = (1.0 - 2.0 * z + z * z) / (1.0 - 1.99004745483398 * z + 0.99007225036621 * z * z);
     return 20.0 * std::log10(std::max(1e-30, std::abs(h1 * h2)));
 }
 
@@ -73,8 +73,8 @@ double tonhoeheNahe(const std::vector<double>& x, double ziel, double dauerS)
     for (std::size_t i = 0; i < n; ++i)
         h[i] = x[ab + i] * (0.5 - 0.5 * std::cos(2.0 * kPi * static_cast<double>(i) / static_cast<double>(n - 1)));
     const auto betrag = [&](double f) {
-        const Komplex schritt = std::exp(Komplex(0.0, -2.0 * kPi * f / kRate));
-        Komplex z(1.0, 0.0), s(0.0, 0.0);
+        const Complex schritt = std::exp(Complex(0.0, -2.0 * kPi * f / kRate));
+        Complex z(1.0, 0.0), s(0.0, 0.0);
         for (std::size_t i = 0; i < n; ++i)
         {
             s += h[i] * z;
@@ -111,8 +111,8 @@ double grundtonAmEnde(const std::vector<double>& x)
     mittel /= static_cast<double>(n);
     for (std::size_t i = 0; i < n; ++i)
         f[i] = (x[x.size() - n + i] - mittel) * (0.5 - 0.5 * std::cos(2.0 * kPi * static_cast<double>(i) / static_cast<double>(n)));
-    std::vector<Komplex> a(n / 2 + 1);
-    kern::fft().vorwaerts(f, a);
+    std::vector<Complex> a(n / 2 + 1);
+    core_models::fft().forward(f, a);
     std::size_t best = 0;
     double hoch = 0.0;
     for (auto k = static_cast<std::size_t>(25.0 * n / kRate); k < static_cast<std::size_t>(2000.0 * n / kRate); ++k)
@@ -128,7 +128,7 @@ double grundtonAmEnde(const std::vector<double>& x)
     const auto schaerfe = [&](double g) {
         for (int i = 0; i < 4; ++i)
         {
-            const Komplex hinten = amp(x, g, ende - 0.15, ende), vorne = amp(x, g, ende - 0.30, ende - 0.15);
+            const Complex hinten = amp(x, g, ende - 0.15, ende), vorne = amp(x, g, ende - 0.30, ende - 0.15);
             if (std::abs(hinten) == 0.0 || std::abs(vorne) == 0.0) break;
             g += std::arg(hinten / vorne) / (2.0 * kPi * 0.15);
         }
@@ -204,7 +204,7 @@ double halbZeit(const std::vector<double>& x, double hz, double endHub)
 
 }  // namespace
 
-BlechLauf messeLauf(const kern::blech::BlechInnen& innen, double dauerS, double druckPa)
+BlechLauf messeLauf(const core_models::blech::BlechInnen& innen, double dauerS, double druckPa)
 {
     constexpr double fensterS = 0.6;
     BlechLauf m;
@@ -223,22 +223,22 @@ BlechLauf messeLauf(const kern::blech::BlechInnen& innen, double dauerS, double 
     return m;
 }
 
-KernSchwelle schwelleAmTon(const kern::blech::BlechSpiel& s, double lippeHz, double zusatzM, double zielHz, double vonPa, double bisPa,
+KernSchwelle schwelleAmTon(const core_models::blech::BlechSpiel& s, double lippeHz, double zusatzM, double zielHz, double vonPa, double bisPa,
                            double dauerS)
 {
     int note = s.noteMin;
-    while (note < s.noteMax && !kern::blech::spielbar(s, note)) ++note;
+    while (note < s.noteMax && !core_models::blech::spielbar(s, note)) ++note;
     const auto ueber = [&](double druck, double& hz) {
-        kern::blech::BlechAnschlag a;
+        core_models::blech::BlechAnschlag a;
         a.kette = {{0.0, note, lippeHz}};
         a.expression = 0.5;
         a.haltenS = dauerS + 1.0;
         a.rate = kRate;
-        const kern::blech::BlechSteuerung st{{1.0}, {zusatzM}, druck};
-        kern::blech::BlechInnen innen;
+        const core_models::blech::BlechSteuerung st{{1.0}, {zusatzM}, druck};
+        core_models::blech::BlechInnen innen;
         innen.kesselMerken = true;
         std::vector<float> t;
-        kern::blech::rechneBlechTonGesteuert(s, a, st, t, static_cast<std::int64_t>(std::llround(dauerS * kRate)), &innen);
+        core_models::blech::rechneBlechTonGesteuert(s, a, st, t, static_cast<std::int64_t>(std::llround(dauerS * kRate)), &innen);
         const std::vector<double>& k = innen.kessel;
         if (k.size() < static_cast<std::size_t>(dauerS * kRate) - 1) return false;
         for (const double w : k)
@@ -250,11 +250,11 @@ KernSchwelle schwelleAmTon(const kern::blech::BlechSpiel& s, double lippeHz, dou
             double mittel = 0.0;
             for (std::size_t i = i0; i < i1; ++i) mittel += k[i];
             mittel /= static_cast<double>(i1 - i0);
-            Komplex g(0.0, 0.0);
+            Complex g(0.0, 0.0);
             for (std::size_t i = i0; i < i1; ++i)
             {
                 const double w = 0.5 - 0.5 * std::cos(2.0 * kPi * static_cast<double>(i - i0) / static_cast<double>(i1 - i0));
-                g += w * (k[i] - mittel) * std::exp(Komplex(0.0, -2.0 * kPi * zielHz * static_cast<double>(i) / kRate));
+                g += w * (k[i] - mittel) * std::exp(Complex(0.0, -2.0 * kPi * zielHz * static_cast<double>(i) / kRate));
             }
             return g * (4.0 / static_cast<double>(i1 - i0));
         };

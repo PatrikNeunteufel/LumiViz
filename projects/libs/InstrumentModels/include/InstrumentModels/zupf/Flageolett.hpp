@@ -39,7 +39,7 @@
 #include <cstddef>
 #include <vector>
 
-namespace lumi::kern::zupf
+namespace lumi::core_models::zupf
 {
 
 /// So lange rechnet der Rest (s): der Finger nimmt ihm je Umlauf einige dB (ρ 0,3: 5,4 dB bei n = 2).
@@ -55,6 +55,6 @@ inline constexpr double kRestAusblenden = 0.02;
 /// Beginn der Note (der Ton setzt `vorlauf` danach ein), `kRestDauer · kKernRate` Werte. `steg` und `punkt` duerfen null
 /// sein (starrer Steg). Leer, wenn `zupf.teilton` < 2.
 [[nodiscard]] std::vector<double> flageolettRest(const umlauf::Saitenwerte& saite, double laenge, const Zupfangabe& zupf, double touch,
-                                                 const Steg* steg, const Steg::Punkt* punkt, double vorlauf);
+                                                 const Bridge* steg, const Bridge::Point* punkt, double vorlauf);
 
 }  // namespace lumi::kern::zupf

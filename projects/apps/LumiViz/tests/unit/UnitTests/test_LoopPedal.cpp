@@ -472,7 +472,7 @@ TEST_SUITE("LoopPedal")
     {
         // ein Instrument, das 0,5 l/s mal dem Faktor der Spuren blaest
         InstrumentAuskunft a;
-        a.fluss = FlussAuskunft{std::make_shared<const lumi::kern::Flussgesetz>([](int, double, double f, double) { return 0.5 * f; }), {}};
+        a.fluss = FlussAuskunft{std::make_shared<const lumi::core_models::FlowLaw>([](int, double, double f, double) { return 0.5 * f; }), {}};
         const std::vector<Note> vier = {Note{0, 4, 60}, Note{4, 4, 62}, Note{8, 4, 64}, Note{12, 4, 65}};  // je 500 ms, 0,25 l
 
         // aus: nichts; an ohne Fluss: nichts — Bit fuer Bit wie vorher
@@ -537,7 +537,7 @@ TEST_SUITE("LoopPedal")
     TEST_CASE("Loop Atem 34m-10f-4: Breathe from notes — an Luecken ohne Wirkung, in Phrasen nach der laengsten Note (AZ2 a, AZ3 a)")
     {
         InstrumentAuskunft a;
-        a.fluss = FlussAuskunft{std::make_shared<const lumi::kern::Flussgesetz>([](int, double, double f, double) { return 0.5 * f; }), {}};
+        a.fluss = FlussAuskunft{std::make_shared<const lumi::core_models::FlowLaw>([](int, double, double f, double) { return 0.5 * f; }), {}};
         const auto setze = [](Loop& loop, std::vector<Note> noten, int mal, double vorrat) {
             loop = pedalLoop(std::move(noten), mal);
             muster(loop).lunge = Lunge{false, vorrat};  // aus: der Befehl rechnet trotzdem mit Lunge

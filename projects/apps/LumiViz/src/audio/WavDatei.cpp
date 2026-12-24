@@ -35,13 +35,13 @@ void haenge(QByteArray& ziel, T wert)
     ziel.append(reinterpret_cast<const char*>(&klein), sizeof(T));
 }
 
-int bitsVon(WavTiefe tiefe)
+int bitsVon(WavDepth tiefe)
 {
     switch (tiefe)
     {
-    case WavTiefe::Pcm16: return 16;
-    case WavTiefe::Pcm24: return 24;
-    case WavTiefe::Gleitkomma32: break;
+    case WavDepth::Pcm16: return 16;
+    case WavDepth::Pcm24: return 24;
+    case WavDepth::Float32: break;
     }
     return 32;
 }
@@ -63,14 +63,14 @@ private:
 
 }  // namespace
 
-WavErgebnis schreibeWav(const QString& pfad, std::span<const float> stereo, int rate, WavTiefe tiefe, bool dither)
+WavErgebnis schreibeWav(const QString& pfad, std::span<const float> stereo, int rate, WavDepth tiefe, bool dither)
 {
     WavErgebnis ergebnis;
     const std::size_t frames = stereo.size() / 2;
     if (frames == 0 || rate <= 0) return ergebnis;
     const int bits = bitsVon(tiefe);
     const quint16 blockBytes = static_cast<quint16>(kKanaele * bits / 8);
-    const bool alsFloat = tiefe == WavTiefe::Gleitkomma32;
+    const bool alsFloat = tiefe == WavDepth::Float32;
     const quint32 kopf = alsFloat ? 4 + (8 + 18) + (8 + 4) + 8 : 4 + (8 + 16) + 8;
     const std::uint64_t datenBytes = static_cast<std::uint64_t>(frames) * blockBytes;
     if (datenBytes + kopf > std::numeric_limits<quint32>::max()) return ergebnis;
@@ -102,8 +102,8 @@ WavErgebnis schreibeWav(const QString& pfad, std::span<const float> stereo, int 
     if (!datei.open(QIODevice::WriteOnly) || datei.write(daten) != daten.size()) return ergebnis;
 
     Wuerfel wuerfel;
-    const bool mitDither = dither && tiefe == WavTiefe::Pcm16;
-    const double voll = tiefe == WavTiefe::Pcm16 ? 32767.0 : 8388607.0;
+    const bool mitDither = dither && tiefe == WavDepth::Pcm16;
+    const double voll = tiefe == WavDepth::Pcm16 ? 32767.0 : 8388607.0;
     for (std::size_t ab = 0; ab < frames; ab += kBlockFrames)
     {
         const std::size_t n = std::min(kBlockFrames, frames - ab);
@@ -123,7 +123,7 @@ WavErgebnis schreibeWav(const QString& pfad, std::span<const float> stereo, int 
             // TPDF: die Summe zweier gleichverteilter Zahlen, zusammen ±1 LSB
             if (mitDither) wert += wuerfel.naechster() + wuerfel.naechster();
             const auto ganz = static_cast<qint32>(std::clamp<long>(std::lround(wert), static_cast<long>(-voll), static_cast<long>(voll)));
-            if (tiefe == WavTiefe::Pcm16)
+            if (tiefe == WavDepth::Pcm16)
                 haenge<qint16>(daten, static_cast<qint16>(ganz));
             else
             {
@@ -137,12 +137,12 @@ WavErgebnis schreibeWav(const QString& pfad, std::span<const float> stereo, int 
     return ergebnis;
 }
 
-std::optional<WavInhalt> liesWav(const QString& pfad)
+std::optional<WavContent> liesWav(const QString& pfad)
 {
     QFile datei(pfad);
     if (!datei.open(QIODevice::ReadOnly)) return std::nullopt;
     const QByteArray roh = datei.readAll();
-    return liesWavBytes(std::as_bytes(std::span(roh.constData(), static_cast<std::size_t>(roh.size()))));
+    return readWavBytes(std::as_bytes(std::span(roh.constData(), static_cast<std::size_t>(roh.size()))));
 }
 
 }  // namespace lumi::audio

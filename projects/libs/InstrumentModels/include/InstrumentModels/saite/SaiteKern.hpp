@@ -28,7 +28,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lumi::kern::saite
+namespace lumi::core_models::saite
 {
 
 /// Der Name des Kerns in der Fabrik und in der `.lvinst` (`"core"`, KL1 a).
@@ -43,17 +43,17 @@ inline constexpr std::string_view kSpurAbnehmer = "pickupSelection"; ///< 0 … 
 inline constexpr std::string_view kBezug = "outputReference";
 
 /// Die Art des Kerns: Tafel, Auskunft und `erzeuge`.
-[[nodiscard]] const KernTyp& kernTyp();
+[[nodiscard]] const CoreType& kernTyp();
 
 /// Die Werte eines Spiels in der Reihenfolge der Tafel.
-[[nodiscard]] Werte werteAus(const SaitenSpiel& spiel);
+[[nodiscard]] Values werteAus(const SaitenSpiel& spiel);
 /// Das Spiel aus gerichteten Werten; fehlt ein Wert, bleibt die Vorgabe von `SaitenSpiel`.
-[[nodiscard]] SaitenSpiel spielAus(const Werte& werte);
+[[nodiscard]] SaitenSpiel spielAus(const Values& werte);
 
 /// Die Wahl der Tonabnehmer aus dem Wert einer Spur `pickupSelection` (gerundet, auf 0 … 3).
 [[nodiscard]] AbnehmerWahl abnehmerWahlAus(double wert);
 /// Der Anschlag fuer die erste Note eines Auftrags (siehe Kopf).
-[[nodiscard]] SaitenAnschlag anschlagAus(const SaitenSpiel& spiel, const Tonauftrag& auftrag);
+[[nodiscard]] SaitenAnschlag anschlagAus(const SaitenSpiel& spiel, const ToneJob& auftrag);
 
 /// Eine Vorlage: ein mitgeliefertes Instrument des Kerns — Name der Datei, Titel, die Werte ohne Bezug (den setzt
 /// `InstrumentTuneTool`), ob es ausgeliefert wird.
@@ -65,24 +65,24 @@ struct Vorlage
     bool ausgeliefert = true;
     /// QM1 a: die Quellen der Werte ohne Kurve, die nicht die eigene Vorgabe (`lumiviz`) sind (die Kurven tragen ihre in
     /// `spiel`); die Tafel traegt die der ersten Vorlage
-    QuellenJeWert quellen;
+    SourcesPerValue quellen;
 };
 /// Die Vorlagen in der Reihenfolge von IC `test_hammer_rest.cpp`: Clavinet, Hackbrett, Cimbalom (nur das Clavinet
 /// ausgeliefert, KL1 a).
 [[nodiscard]] const std::vector<Vorlage>& vorlagen();
 /// Die Werte einer Vorlage mit ihren Quellen (QM1 a).
-[[nodiscard]] Werte werteVon(const Vorlage& vorlage);
+[[nodiscard]] Values werteVon(const Vorlage& vorlage);
 
 /// Eine angeschlagene Saite hinter `Tonkern`.
-class SaiteKern final : public Tonkern
+class SaiteKern final : public ToneCore
 {
 public:
     explicit SaiteKern(SaitenSpiel spiel);
 
-    [[nodiscard]] Frames nachklang(const Tonauftrag& auftrag, Frames hoechstens) const override;
+    [[nodiscard]] Frames tail(const ToneJob& job, Frames maximum) const override;
     /// Eine Note (Rechenweg Note) mit `auftrag.frames` Werten; ohne Note still. Innere Groessen `contact` (Kontaktzeit
     /// in s, Kraftspitze in N) und `release` (Clavinet: der erste Teilton der ganzen Saite nach dem Loslassen, Hz).
-    void rechne(const Tonauftrag& auftrag, std::vector<float>& ton, Innere* innere = nullptr) const override;
+    void compute(const ToneJob& job, std::vector<float>& tone, InnerQuantities* innerQuantities = nullptr) const override;
 
     [[nodiscard]] const SaitenSpiel& spiel() const { return m_spiel; }
 

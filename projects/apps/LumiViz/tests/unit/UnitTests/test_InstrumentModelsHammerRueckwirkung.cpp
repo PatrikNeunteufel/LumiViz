@@ -16,22 +16,22 @@
 #include <numbers>
 #include <vector>
 
-namespace kh = lumi::kern::hammer;
+namespace kh = lumi::core_models::hammer;
 
 namespace
 {
 
 /// Ein Steg mit einer Mode nahe `hz` und einer weit oben (sie setzt die Grenze); alle Tasten 21 … 108 bewegen sie gleich.
-std::shared_ptr<const lumi::kern::Steg> stegMitMode(double hz, double verlust = 0.015, double form = 0.3)
+std::shared_ptr<const lumi::core_models::Bridge> stegMitMode(double hz, double verlust = 0.015, double form = 0.3)
 {
-    auto steg = std::make_shared<lumi::kern::Steg>();
-    steg->moden = {{hz, verlust, 0.0}, {5000.0, 0.02, 0.0}};
+    auto steg = std::make_shared<lumi::core_models::Bridge>();
+    steg->modes = {{hz, verlust, 0.0}, {5000.0, 0.02, 0.0}};
     for (int t = 21; t <= 108; ++t)
     {
-        lumi::kern::Steg::Punkt p;
-        p.taste = t;
+        lumi::core_models::Bridge::Point p;
+        p.key = t;
         p.form = {form, 0.0};
-        steg->punkte.push_back(p);
+        steg->points.push_back(p);
     }
     return steg;
 }
@@ -47,43 +47,43 @@ double energie(const std::vector<float>& ton, std::size_t bis)
 
 TEST_CASE("InstrumentModels 31i-8 Last der Saiten: jede Mode verliert Summe Z phi^2 durch omega dazu")
 {
-    lumi::koerper::Koerper k;
-    k.stegTasten = {40, 60};
-    lumi::koerper::ModeImKoerper m;
-    m.frequenzHz = 100.0;
-    m.verlustfaktor = 0.015;
-    m.amStegpunkt = {0.2, 0.4};
-    k.moden = {m};
+    lumi::body::Body k;
+    k.bridgeKeys = {40, 60};
+    lumi::body::ModeInBody m;
+    m.frequencyHz = 100.0;
+    m.lossFactor = 0.015;
+    m.atBridgePoint = {0.2, 0.4};
+    k.modes = {m};
 
-    lumi::koerper::Koerper ohne = k;
-    lumi::koerper::bespanne(ohne, {});
-    CHECK(ohne.moden[0].verlustfaktor == 0.015);
-    lumi::koerper::bespanne(ohne, {{50, 10.0}});  // eine Taste ohne Stegpunkt zaehlt nicht
-    CHECK(ohne.moden[0].verlustfaktor == 0.015);
+    lumi::body::Body ohne = k;
+    lumi::body::stringUp(ohne, {});
+    CHECK(ohne.modes[0].lossFactor == 0.015);
+    lumi::body::stringUp(ohne, {{50, 10.0}});  // eine Taste ohne Stegpunkt zaehlt nicht
+    CHECK(ohne.modes[0].lossFactor == 0.015);
 
-    lumi::koerper::bespanne(k, {{40, 6.0}, {60, 8.0}});
+    lumi::body::stringUp(k, {{40, 6.0}, {60, 8.0}});
     const double soll = 0.015 + (6.0 * 0.04 + 8.0 * 0.16) / (2.0 * std::numbers::pi * 100.0);
-    CHECK(k.moden[0].verlustfaktor == doctest::Approx(soll).epsilon(1e-12));
-    CHECK(k.moden[0].frequenzHz == 100.0);
+    CHECK(k.modes[0].lossFactor == doctest::Approx(soll).epsilon(1e-12));
+    CHECK(k.modes[0].frequencyHz == 100.0);
 }
 
 TEST_CASE("InstrumentModels 31i-8 Last der Saiten: der Fluegel nennt sie, 589 kg/s ueber alle Tasten")
 {
     const kh::HammerSaite& saite = kh::hammerSaiteVorgabe();
-    const lumi::kern::KernTyp* typ = lumi::kern::kerne().typ(kh::kKernName);
+    const lumi::core_models::CoreType* typ = lumi::core_models::kerne().type(kh::kKernName);
     REQUIRE(typ != nullptr);
-    REQUIRE(static_cast<bool>(typ->saitenlastAus));
-    const std::vector<lumi::kern::Saitenlast> last = typ->saitenlastAus(kh::werteAus(saite));
+    REQUIRE(static_cast<bool>(typ->stringLoadFrom));
+    const std::vector<lumi::core_models::StringLoad> last = typ->stringLoadFrom(kh::werteAus(saite));
     REQUIRE(last.size() == 88);
-    CHECK(last.front().taste == 21);
-    CHECK(last.back().taste == 108);
+    CHECK(last.front().key == 21);
+    CHECK(last.back().key == 108);
     double summe = 0.0;
-    for (const lumi::kern::Saitenlast& s : last) summe += s.impedanz;
+    for (const lumi::core_models::StringLoad& s : last) summe += s.impedance;
     CHECK(summe == doctest::Approx(589.4).epsilon(0.001));
     // E2: zwei Saiten, 14,3 g/m, 1,378 m
     CHECK(kh::saitenImpedanz(saite, 40) == doctest::Approx(2 * 2.0 * 0.0143 * 1.378 * 82.407).epsilon(1e-4));
     // der Umfang des Instruments begrenzt sie
-    CHECK(typ->saitenlastAus(kh::werteAus(saite, {}, {28, 100})).size() == 73);
+    CHECK(typ->stringLoadFrom(kh::werteAus(saite, {}, {28, 100})).size() == 73);
 }
 
 TEST_CASE("InstrumentModels 31i-8 Rueckwirkung: der Teilton auf der Mode verliert mehr, die uebrigen kaum anders")
@@ -91,7 +91,7 @@ TEST_CASE("InstrumentModels 31i-8 Rueckwirkung: der Teilton auf der Mode verlier
     const kh::HammerSaite& saite = kh::hammerSaiteVorgabe();
     const auto steg = stegMitMode(164.9);
     // die Mobilitaet auf der Mode: phi^2 / (eta omega)
-    CHECK(kh::mobilitaetRe(*steg, steg->punkte.front(), 164.9) ==
+    CHECK(kh::mobilitaetRe(*steg, steg->points.front(), 164.9) ==
           doctest::Approx(0.09 / (0.015 * 2.0 * std::numbers::pi * 164.9)).epsilon(1e-9));
 
     const std::vector<double> b = kh::rueckwirkung(saite, 40, *steg);  // E2: der zweite Teilton liegt bei 164,9 Hz
@@ -101,22 +101,22 @@ TEST_CASE("InstrumentModels 31i-8 Rueckwirkung: der Teilton auf der Mode verlier
     for (std::size_t k = 0; k < b.size(); ++k)
         if (k != 1) CHECK(std::abs(b[k]) < 0.1 * b[1]);
 
-    lumi::kern::Steg leer = *steg;
-    leer.punkte.clear();
+    lumi::core_models::Bridge leer = *steg;
+    leer.points.clear();
     CHECK(kh::rueckwirkung(saite, 40, leer).empty());
 }
 
 TEST_CASE("InstrumentModels 31i-8 Kern: ohne Koerper wie bisher, mit ihm klingt der getroffene Teilton schneller aus")
 {
     const kh::HammerKern kern(kh::hammerSaiteVorgabe(), kh::Pedalwerte{});
-    lumi::kern::Tonauftrag auftrag = lumi::kern::einzelnote(40, 82.407, -12, 48000, 48000, 48000.0);
+    lumi::core_models::ToneJob auftrag = lumi::core_models::singleNote(40, 82.407, -12, 48000, 48000, 48000.0);
     std::vector<float> ohne, direkt, mit, nochmal;
-    kern.rechne(auftrag, ohne);
+    kern.compute(auftrag, ohne);
     kh::rechneHammerTon(kern.saite(), kh::anschlagAus(auftrag, kern.pedale()), direkt, auftrag.frames);
     CHECK(ohne == direkt);
-    auftrag.steg = stegMitMode(164.9);
-    kern.rechne(auftrag, mit);
-    kern.rechne(auftrag, nochmal);  // aus dem Gemerkten
+    auftrag.bridge = stegMitMode(164.9);
+    kern.compute(auftrag, mit);
+    kern.compute(auftrag, nochmal);  // aus dem Gemerkten
     CHECK(mit == nochmal);
     REQUIRE(mit.size() == ohne.size());
     CHECK(energie(mit, 48000) < energie(ohne, 48000));

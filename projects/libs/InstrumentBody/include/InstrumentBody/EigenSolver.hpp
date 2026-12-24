@@ -23,71 +23,71 @@
 #include <string>
 #include <vector>
 
-namespace lumi::koerper
+namespace lumi::body
 {
 
 /// Eine Mode: die Frequenz und die Form, bezueglich M normiert (φᵀMφ = 1), nummeriert wie
 /// K und M (bei der Platte nach `PlattenSystem::frei`). Das Vorzeichen der Form ist frei.
 struct Mode
 {
-    double frequenzHz = 0.0;
+    double frequencyHz = 0.0;
     std::vector<double> form;
 };
 
 /// Was der Loeser rechnen soll.
-struct EigenAuftrag
+struct EigenJob
 {
-    const DuenneMatrix* k = nullptr;
-    const DuenneMatrix* m = nullptr;
-    double vonHz = 0.0;   ///< das Fenster [vonHz, bisHz); 0 = von unten (dann K positiv definit)
-    double bisHz = 0.0;
-    double toleranz = 1e-9;                      ///< relativ, auf den Eigenwert
+    const SparseMatrix* k = nullptr;
+    const SparseMatrix* m = nullptr;
+    double fromHz = 0.0;   ///< das Fenster [vonHz, bisHz); 0 = von unten (dann K positiv definit)
+    double toHz = 0.0;
+    double tolerance = 1e-9;                      ///< relativ, auf den Eigenwert
     std::function<void(const Mode&)> jeMode;      ///< aufsteigend; leer = nur Frequenzen
-    std::function<bool(double anteil)> weiter;    ///< Fortschritt 0 … 1; false = abbrechen; leer = weiter
+    std::function<bool(double share)> keepGoing;    ///< Fortschritt 0 … 1; false = abbrechen; leer = weiter
 };
 
 /// Was herauskommt.
-struct EigenErgebnis
+struct EigenResult
 {
-    std::vector<double> frequenzenHz;  ///< aufsteigend, alle im Fenster
-    int imFenster = -1;                ///< Zahl der Eigenwerte im Fenster, gezaehlt nach Sylvester
-    int faktorisierungen = 0;          ///< fuer den Vergleich alt gegen neu
-    double groessterRest = 0.0;        ///< max ‖Kφ − λMφ‖ / ‖λMφ‖ ueber die gelieferten Moden
-    int nachgeschaerft = 0;            ///< Moden, die erst nachgeschaerft die Grenze des Rests einhielten (RS1 a)
-    double sekunden = 0.0;
-    double sekundenZerlegung = 0.0;    ///< davon in Zerlegungen (soweit die Umsetzung zerlegt)
-    std::string fehler;                ///< leer = in Ordnung
+    std::vector<double> frequenciesHz;  ///< aufsteigend, alle im Fenster
+    int inWindow = -1;                ///< Zahl der Eigenwerte im Fenster, gezaehlt nach Sylvester
+    int factorizations = 0;          ///< fuer den Vergleich alt gegen neu
+    double largestResidual = 0.0;        ///< max ‖Kφ − λMφ‖ / ‖λMφ‖ ueber die gelieferten Moden
+    int refinedCount = 0;            ///< Moden, die erst nachgeschaerft die Grenze des Rests einhielten (RS1 a)
+    double seconds = 0.0;
+    double decompositionSeconds = 0.0;    ///< davon in Zerlegungen (soweit die Umsetzung zerlegt)
+    std::string errorText;                ///< leer = in Ordnung
 };
 
 /// Die Schnittstelle (EG1 a). Eine Umsetzung ist zustandslos: zwei Aufrufe mit demselben
 /// Auftrag geben dieselben Frequenzen.
-class Eigenloeser
+class EigenSolver
 {
 public:
-    virtual ~Eigenloeser() = default;
+    virtual ~EigenSolver() = default;
     [[nodiscard]] virtual std::string name() const = 0;
-    [[nodiscard]] virtual EigenErgebnis loese(const EigenAuftrag& auftrag) const = 0;
+    [[nodiscard]] virtual EigenResult solve(const EigenJob& job) const = 0;
 };
 
 /// λ = ω² zu einer Frequenz, und zurueck.
-[[nodiscard]] inline double eigenwertVon(double frequenzHz)
+[[nodiscard]] inline double eigenvalueOf(double frequencyHz)
 {
-    const double w = 2.0 * std::numbers::pi * frequenzHz;
+    const double w = 2.0 * std::numbers::pi * frequencyHz;
     return w * w;
 }
 
-[[nodiscard]] inline double frequenzVon(double eigenwert)
+[[nodiscard]] inline double frequencyOf(double eigenvalue)
 {
-    return std::sqrt(eigenwert > 0.0 ? eigenwert : 0.0) / (2.0 * std::numbers::pi);
+    return std::sqrt(eigenvalue > 0.0 ? eigenvalue : 0.0) / (2.0 * std::numbers::pi);
 }
 
 /// Was ein Auftrag mindestens braucht; leer = in Ordnung.
-[[nodiscard]] inline std::string pruefeAuftrag(const EigenAuftrag& a)
+[[nodiscard]] inline std::string checkJob(const EigenJob& a)
 {
     if (!a.k || !a.m) return "stiffness and mass matrix are needed";
     if (a.k->n <= 0 || a.k->n != a.m->n) return "stiffness and mass matrix need the same, positive size";
-    if (!(a.bisHz > a.vonHz) || a.vonHz < 0.0) return "the window needs 0 <= from < to";
-    if (!(a.toleranz > 0.0)) return "the tolerance must be positive";
+    if (!(a.toHz > a.fromHz) || a.fromHz < 0.0) return "the window needs 0 <= from < to";
+    if (!(a.tolerance > 0.0)) return "the tolerance must be positive";
     return {};
 }
 

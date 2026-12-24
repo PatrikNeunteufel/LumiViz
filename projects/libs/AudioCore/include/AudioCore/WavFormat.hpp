@@ -21,25 +21,25 @@ namespace lumi::audio
 {
 
 /// Die Art der Abtastwerte in der Datei (WX2 a).
-enum class WavTiefe
+enum class WavDepth
 {
-    Gleitkomma32,  ///< 32-bit float — die Vorgabe, verlustfrei
+    Float32,  ///< 32-bit float — die Vorgabe, verlustfrei
     Pcm24,
     Pcm16,
 };
 
 /// Eine gelesene WAV-Datei: immer Stereo, Werte wie geschrieben (16 und 24 Bit auf ±1).
-struct WavInhalt
+struct WavContent
 {
     std::vector<float> stereo;
     int rate = 0;
-    WavTiefe tiefe = WavTiefe::Gleitkomma32;
+    WavDepth depth = WavDepth::Float32;
 };
 
 /// Den Inhalt einer WAV-Datei zerlegen. Mono kommt auf beide Seiten. Leer = nicht zu lesen.
-[[nodiscard]] std::optional<WavInhalt> liesWavBytes(std::span<const std::byte> roh);
+[[nodiscard]] std::optional<WavContent> readWavBytes(std::span<const std::byte> raw);
 
 /// Eine WAV-Datei vom Datentraeger lesen (`liesWavBytes`). Leer = fehlt oder nicht zu lesen.
-[[nodiscard]] std::optional<WavInhalt> liesWavDatei(const std::filesystem::path& pfad);
+[[nodiscard]] std::optional<WavContent> readWavFile(const std::filesystem::path& filePath);
 
 }  // namespace lumi::audio

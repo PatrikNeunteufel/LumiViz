@@ -33,62 +33,62 @@
 #include <numbers>
 #include <vector>
 
-namespace lumi::koerper
+namespace lumi::body
 {
 
 /// Der Samen der Annahme nach Scherrer (SR1 a, wie der Pruefstand S199).
-inline constexpr std::uint64_t kRichtungSamen = 7;
+inline constexpr std::uint64_t kDirectionSeed = 7;
 
 /// SR1 a: tan θ je Mode nach Scherrer (siehe Kopf), in der Reihenfolge von `hz`.
-[[nodiscard]] inline std::vector<double> richtungNachScherrer(const std::vector<double>& hz, std::uint64_t samen = kRichtungSamen)
+[[nodiscard]] inline std::vector<double> directionByScherrer(const std::vector<double>& hz, std::uint64_t seed = kDirectionSeed)
 {
-    Zufall z(samen);
+    Random z(seed);
     std::vector<double> tan(hz.size());
     for (std::size_t n = 0; n < hz.size(); ++n)
     {
-        const double betrag = std::clamp(0.03 * std::pow(hz[n] / 200.0, 1.27), 0.03, 0.4);
-        tan[n] = betrag * (z.gleich() < 0.5 ? 1.0 : -1.0);
+        const double magnitude = std::clamp(0.03 * std::pow(hz[n] / 200.0, 1.27), 0.03, 0.4);
+        tan[n] = magnitude * (z.uniform() < 0.5 ? 1.0 : -1.0);
     }
     return tan;
 }
 
 /// Ob der Koerper je Mode eine eigene Richtung am Steg traegt (eine Mode mit Winkel ≠ 0).
-[[nodiscard]] inline bool traegtRichtung(const Koerper& k)
+[[nodiscard]] inline bool carriesDirection(const Body& k)
 {
-    return std::any_of(k.moden.begin(), k.moden.end(), [](const ModeImKoerper& m) { return m.stegWinkelGrad != 0.0; });
+    return std::any_of(k.modes.begin(), k.modes.end(), [](const ModeInBody& m) { return m.bridgeAngleDegrees != 0.0; });
 }
 
 /// Der Koerper am Steg (siehe Kopf).
-[[nodiscard]] inline kern::Steg stegAus(const Koerper& k)
+[[nodiscard]] inline core_models::Bridge bridgeFrom(const Body& k)
 {
-    constexpr double kGrad = 180.0 / std::numbers::pi;
-    kern::Steg s;
-    const bool eigene = traegtRichtung(k);
+    constexpr double kDegrees = 180.0 / std::numbers::pi;
+    core_models::Bridge s;
+    const bool own = carriesDirection(k);
     std::vector<double> tan;
-    if (!eigene)
+    if (!own)
     {
         std::vector<double> hz;
-        hz.reserve(k.moden.size());
-        for (const ModeImKoerper& m : k.moden) hz.push_back(m.frequenzHz);
-        tan = richtungNachScherrer(hz);
+        hz.reserve(k.modes.size());
+        for (const ModeInBody& m : k.modes) hz.push_back(m.frequencyHz);
+        tan = directionByScherrer(hz);
     }
-    s.moden.reserve(k.moden.size());
-    for (std::size_t n = 0; n < k.moden.size(); ++n)
-        s.moden.push_back({k.moden[n].frequenzHz, k.moden[n].verlustfaktor, eigene ? k.moden[n].stegWinkelGrad : std::atan(tan[n]) * kGrad});
-    const double cosStatistik = std::cos(k.statistik.stegWinkelGrad / kGrad);
-    for (std::size_t p = 0; p < k.stegTasten.size(); ++p)
+    s.modes.reserve(k.modes.size());
+    for (std::size_t n = 0; n < k.modes.size(); ++n)
+        s.modes.push_back({k.modes[n].frequencyHz, k.modes[n].lossFactor, own ? k.modes[n].bridgeAngleDegrees : std::atan(tan[n]) * kDegrees});
+    const double cosStatistics = std::cos(k.statistics.bridgeAngleDegrees / kDegrees);
+    for (std::size_t p = 0; p < k.bridgeKeys.size(); ++p)
     {
-        kern::Steg::Punkt pk;
-        pk.taste = k.stegTasten[p];
-        pk.steg = k.stegVon(p);
-        pk.form.reserve(k.moden.size());
-        for (std::size_t n = 0; n < k.moden.size(); ++n)
-            pk.form.push_back(eigene ? k.moden[n].amStegpunkt[p] : k.moden[n].amStegpunkt[p] * std::sqrt(1.0 + tan[n] * tan[n]));
-        pk.streuung = p < k.statistik.stegStreuung.size() ? k.statistik.stegStreuung[p] * cosStatistik : 0.0;
-        s.punkte.push_back(std::move(pk));
+        core_models::Bridge::Point pk;
+        pk.key = k.bridgeKeys[p];
+        pk.bridge = k.bridgeOf(p);
+        pk.form.reserve(k.modes.size());
+        for (std::size_t n = 0; n < k.modes.size(); ++n)
+            pk.form.push_back(own ? k.modes[n].atBridgePoint[p] : k.modes[n].atBridgePoint[p] * std::sqrt(1.0 + tan[n] * tan[n]));
+        pk.spread = p < k.statistics.bridgeSpread.size() ? k.statistics.bridgeSpread[p] * cosStatistics : 0.0;
+        s.points.push_back(std::move(pk));
     }
-    if (k.statistik.dichte > 0.0)
-        s.dichte = {k.statistik.vonHz, k.statistik.bisHz, k.statistik.dichte, k.statistik.anstieg};
+    if (k.statistics.density > 0.0)
+        s.density = {k.statistics.fromHz, k.statistics.toHz, k.statistics.density, k.statistics.rise};
     return s;
 }
 

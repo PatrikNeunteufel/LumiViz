@@ -100,7 +100,7 @@ struct MitschwingFenster
     std::int64_t blendeAusAb = 0;
     std::int64_t blendeAus = 0;
     /// je Taste mit Daempfer, deren Saite es anregen kann, ihre Strecken in [0, ende)
-    std::vector<std::pair<int, std::vector<kern::hammer::OffeneStrecke>>> offen;
+    std::vector<std::pair<int, std::vector<core_models::hammer::OffeneStrecke>>> offen;
 
     [[nodiscard]] bool operator==(const MitschwingFenster&) const = default;
 };
@@ -115,10 +115,10 @@ struct MitschwingFenster
 [[nodiscard]] std::optional<MitschwingAuskunft> mitschwingAuskunft(const Instrument& instrument);
 /// Das Modell einer Schicht (gemerkt unter dem Abdruck ihrer Werte und ihres Koerpers); nullptr, wenn sie keine
 /// `hammerString` mit Koerper ist.
-[[nodiscard]] std::shared_ptr<const kern::hammer::Mitschwingen> mitschwingModellFuer(const Schicht& schicht);
+[[nodiscard]] std::shared_ptr<const core_models::hammer::Mitschwingen> mitschwingModellFuer(const Schicht& schicht);
 /// Der Koerper fuer das Mitschwingen: die Moden der Datei, der Formwert senkrecht, die Abstrahlung zu den Hoerorten links
 /// und rechts des Klangs (`BodenImKlang::links`, `rechts`).
-[[nodiscard]] kern::hammer::MitschwingKoerper mitschwingKoerperAus(const BodenImKlang& boden);
+[[nodiscard]] core_models::hammer::MitschwingKoerper mitschwingKoerperAus(const BodenImKlang& boden);
 
 /// Ein Fenster, wie `plane` es braucht.
 struct GeplantesMitschwingen
@@ -136,7 +136,7 @@ struct GeplantesMitschwingen
 /// `hoechstensS`: die groesste Strecke eines Fensters (MS1-4 a); 0 = ohne Grenze (nur Messfall und Test).
 [[nodiscard]] std::vector<GeplantesMitschwingen> mitschwingenImKanal(const Loop& loop, std::size_t kanal, const InstrumentVon& saiten,
                                                                      const Eingefroren& eingefroren = {},
-                                                                     double horizontDb = kern::hammer::kMitschwingSchwelleDb,
+                                                                     double horizontDb = core_models::hammer::kMitschwingSchwelleDb,
                                                                      double hoechstensS = kMitschwingHoechstensS);
 
 /// Die Kraft eines Tons bei 6 kHz ablegen (aus `rendereTon`): `mono` bei `rate` in Einheiten von `kHammerKraftBezug`, ab dem

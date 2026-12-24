@@ -84,8 +84,8 @@ const char* const kGruppeZu = "loop/creatorFolded/";  ///< dahinter der Schluess
 bool mitKoerper(const Schicht& s)
 {
     if (!istKernSchicht(s)) return false;
-    const kern::KernTyp* typ = kern::kerne().typ(s.kernName.toStdString());
-    return typ != nullptr && (typ->auskunft.koerperAnDerSchicht || typ->auskunft.stegImAuftrag);  // 34k-7e
+    const core_models::CoreType* typ = core_models::kerne().type(s.kernName.toStdString());
+    return typ != nullptr && (typ->info.bodyOnLayer || typ->info.bridgeInJob);  // 34k-7e
 }
 
 /// Wird die Stellung der Gruppen gelesen und gemerkt? (Tests schalten es ab.)
@@ -428,7 +428,7 @@ QPoint Tastenleiste::ortVon(int hoehe) const
     return schwarz(hoehe) ? r.center() : QPoint(r.center().x(), r.bottom() - 4);
 }
 
-void Tastenleiste::setSpielbar(std::vector<kern::SpielbareTaste> tasten)
+void Tastenleiste::setSpielbar(std::vector<core_models::PlayableKey> tasten)
 {
     if (tasten == m_spielbar) return;
     m_spielbar = std::move(tasten);
@@ -442,8 +442,8 @@ bool Tastenleiste::klingt(int hoehe) const
 
 int Tastenleiste::naturtonVon(int hoehe) const
 {
-    for (const kern::SpielbareTaste& t : m_spielbar)
-        if (t.note == hoehe) return t.naturton;
+    for (const core_models::PlayableKey& t : m_spielbar)
+        if (t.note == hoehe) return t.naturalTone;
     return 0;
 }
 
@@ -451,7 +451,7 @@ QString Tastenleiste::hinweisVon(int hoehe) const
 {
     if (hoehe < 0 || klingt(hoehe)) return {};
     // NT1 a: am Alphorn (der Kern nennt Naturtoene) eigens, sonst allgemein
-    const bool natur = std::any_of(m_spielbar.begin(), m_spielbar.end(), [](const kern::SpielbareTaste& t) { return t.naturton > 0; });
+    const bool natur = std::any_of(m_spielbar.begin(), m_spielbar.end(), [](const core_models::PlayableKey& t) { return t.naturalTone > 0; });
     return natur ? tr("Not a natural tone of this instrument — this key stays silent")
                  : tr("The core does not play this key — it stays silent");
 }
@@ -563,8 +563,8 @@ struct InstrumentCreator::Stimmung
     std::atomic<bool> fertig{false};
     bool abgebrochen = false;
     std::string kern;
-    kern::Werte vorher;   ///< woraus gestimmt wird
-    kern::Werte nachher;
+    core_models::Values vorher;   ///< woraus gestimmt wird
+    core_models::Values nachher;
     std::vector<std::string> fehler;
 };
 
@@ -1587,7 +1587,7 @@ void InstrumentCreator::setupUI()
         m_kernAnsicht->setzeMarkeHier(false);  // Unmeasured steht neben Type (§6a 2)
         m_kernAnsicht->setVisible(false);
         // 34m-10h-4 (XB2 a), 31g (UF12 a): die Werte des Kerns und der Koerper
-        connect(m_kernAnsicht, &KernAnsicht::wertGeaendert, this, [this](const QString& name, const kern::Wert& wert) {
+        connect(m_kernAnsicht, &KernAnsicht::wertGeaendert, this, [this](const QString& name, const core_models::Value& wert) {
             m_kernAnsicht->setzeStimmung(stimmt());  // eine Meldung vom letzten Retune ist ueberholt
             const auto platz = static_cast<std::size_t>(m_gewaehlt);
             const Schicht* vorlage = platz < m_vorlage.schichten.size() ? &m_vorlage.schichten[platz] : nullptr;
@@ -1689,7 +1689,7 @@ void InstrumentCreator::setupUI()
         reihe->setContentsMargins(0, 0, 0, 0);
         m_stufenRegler = new QSlider(Qt::Horizontal, m_stufenZeile);
         m_stufenRegler->setObjectName(QStringLiteral("creatorPlayAt"));
-        m_stufenRegler->setRange(kern::kAnschlagStufeMin, 0);
+        m_stufenRegler->setRange(core_models::kVelocityLevelMin, 0);
         m_stufenRegler->setPageStep(6);
         m_stufenRegler->setToolTip(tr("How hard a click on a key plays, from pp (-40 dB) to ff (0 dB)"));
         m_stufenWert = new QLabel(m_stufenZeile);
@@ -2173,7 +2173,7 @@ void InstrumentCreator::setzeSpielAls(SpielAls wie)
 
 void InstrumentCreator::setzeSpielStufe(int stufe)
 {
-    m_spielStufe = std::clamp(stufe, kern::kAnschlagStufeMin, 0);
+    m_spielStufe = std::clamp(stufe, core_models::kVelocityLevelMin, 0);
     const QSignalBlocker ruhe(m_stufenRegler);
     m_stufenRegler->setValue(m_spielStufe);
     m_stufenWert->setText(tr("%1 dB").arg(m_spielStufe));
@@ -2188,9 +2188,9 @@ bool InstrumentCreator::stimmeNach()
     m_stimmung->faden = std::thread([stimmung = m_stimmung.get()] {
         try
         {
-            kern::Werte werte = stimmung->vorher;
+            core_models::Values werte = stimmung->vorher;
             messung::StimmBericht bericht =
-                messung::stimmeUndNormiere(kern::kerne(), messung::stimmer(), stimmung->kern, werte, false, true, &stimmung->abbruch);
+                messung::stimmeUndNormiere(core_models::kerne(), messung::stimmer(), stimmung->kern, werte, false, true, &stimmung->abbruch);
             stimmung->nachher = std::move(werte);
             stimmung->abgebrochen = bericht.abgebrochen;
             stimmung->fehler = std::move(bericht.fehler);
@@ -2264,7 +2264,7 @@ Muster InstrumentCreator::vorhoerNoten(int hoehe) const
 {
     // Play at (31g): die Stufe als Lautstaerke der Noten — nur mit einer Kern-Schicht, wie der Regler
     const bool mitKern = std::any_of(m_instrument.schichten.begin(), m_instrument.schichten.end(), istKernSchicht);
-    const double laut = mitKern ? kern::anschlagFaktor(m_spielStufe) : 1.0;
+    const double laut = mitKern ? core_models::velocityFactor(m_spielStufe) : 1.0;
     Muster noten;
     noten.art = MusterArt::Instrument;
     const Saitensatz& saiten = m_instrument.saiten;

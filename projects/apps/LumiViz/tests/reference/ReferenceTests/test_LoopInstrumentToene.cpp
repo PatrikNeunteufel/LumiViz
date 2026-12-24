@@ -286,10 +286,10 @@ TEST_SUITE("LoopInstrumentToene")
             const bool stabspiel = istKernSchicht(instrument.schichten[0]) && instrument.schichten[0].kernName == QStringLiteral("bar");
             if (stabspiel)
             {
-                const lumi::kern::stab::StabSpiel spiel = lumi::kern::stab::spielAus(instrument.schichten[0].kernWerte);
+                const lumi::core_models::stab::StabSpiel spiel = lumi::core_models::stab::spielAus(instrument.schichten[0].kernWerte);
                 const auto ersteMode = [&](const Klang& k, int note) {
                     const double f1 = 440.0 * std::exp2((note - 69) / 12.0) *
-                                      lumi::kern::wertAn(spiel.grundJeNote, std::clamp(note, spiel.noteMin, spiel.noteMax), lumi::kern::Skala::Linear);
+                                      lumi::core_models::valueAtNote(spiel.grundJeNote, std::clamp(note, spiel.noteMin, spiel.noteMax), lumi::core_models::Scale::Linear);
                     double besteF = f1, besterBetrag = -1.0;
                     const std::size_t ab = 2400, n = 16384;
                     for (double f = 0.95 * f1; f <= 1.05 * f1; f *= 1.0005)

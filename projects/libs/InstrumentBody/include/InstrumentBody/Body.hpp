@@ -20,7 +20,7 @@
 #include <string>
 #include <vector>
 
-namespace lumi::koerper
+namespace lumi::body
 {
 
 /// Die Fassung der Datei `.lvinstbody`, die dieses Programm schreibt; eine hoehere liest es nicht.
@@ -50,7 +50,7 @@ namespace lumi::koerper
 /// Fassung 7 liest sich mit 0.
 /// Fassung 9 (S304, GZ12 a, RG1 a): `bridgePointBridges`, je Stegpunkt der Steg (0 = Hauptsteg, 1 = 4'-Steg; immer geschrieben).
 /// Fassung 8 liest sich mit 0.
-inline constexpr int kKoerperFassung = 9;
+inline constexpr int kBodyVersion = 9;
 
 /// Die Fassung des Modalfits fuer gemessene Koerper (`asset/loop/instrument_bodies/make_gitarre.py` traegt dieselbe
 /// Zahl). Hochzaehlen, wenn sich bei gleicher Messung und gleicher Beschreibung ein anderer Koerper ergaebe.
@@ -58,69 +58,69 @@ inline constexpr int kKoerperFassung = 9;
 /// 3 (KQ28 a, S201): die Form je Mode laengs des Stegs an Steg- und Schallkurven gemeinsam gestellt.
 /// 4 (KQ35-1 a, KQ35-2 a, S206): die Modendichte 2,2–5 kHz und darueber nach Elie 2011 aufgefuellt, die Richtung am
 /// Steg je Mode nach Elie 2012 und je Mode eine zweite nur parallel zur Decke.
-inline constexpr int kFitFassung = 4;
+inline constexpr int kFitVersion = 4;
 
 /// Woraus ein Koerper stammt (KQ25 a).
-enum class Herkunft
+enum class Origin
 {
-    Bauplan,  ///< gerechnet: `bauplan`, `bauplanAbdruck`, `rechnung.fassung` gelten
-    Messung,  ///< Modalfit an einer Messung: `messung`, `messungAbdruck`, `fitFassung` gelten
+    BuildPlan,  ///< gerechnet: `bauplan`, `bauplanAbdruck`, `rechnung.fassung` gelten
+    Measurement,  ///< Modalfit an einer Messung: `messung`, `messungAbdruck`, `fitFassung` gelten
 };
 
 /// Die Fassung der Rechnung (Netz, Platte, Loeser, Auswertung, statistischer Teil). Hochzaehlen,
 /// wenn sich bei gleichem Bauplan ein anderer Koerper ergaebe — dann meldet der Waechter jeden
 /// mitgelieferten Koerper als veraltet, bis das Werkzeug ihn neu rechnet.
 /// 2 (S149, DM1 a): Daempfung je Werkstoff nach der Verformungsenergie.
-inline constexpr int kRechenFassung = 2;
+inline constexpr int kAlgorithmVersion = 2;
 
 /// Wie ein Koerper gerechnet wurde.
-struct Rechnung
+struct Calculation
 {
-    int fassung = 0;               ///< kRechenFassung beim Rechnen
-    std::string netzgeber;         ///< Name der Umsetzung
-    std::string loeser;            ///< Name der Umsetzung
-    int ordnung = 0;               ///< k der Elemente
-    double netzFuerHz = 0.0;       ///< die Elementgroesse nach MAESSTRO Gl. 1 fuer diese Frequenz
-    double vonHz = 0.0;            ///< das Fenster der gerechneten Moden
-    double bisHz = 0.0;
-    int freieGroessen = 0;         ///< zur Auskunft
-    double sekunden = 0.0;         ///< zur Auskunft
+    int version = 0;               ///< kRechenFassung beim Rechnen
+    std::string meshProvider;         ///< Name der Umsetzung
+    std::string solver;            ///< Name der Umsetzung
+    int order = 0;               ///< k der Elemente
+    double meshForHz = 0.0;       ///< die Elementgroesse nach MAESSTRO Gl. 1 fuer diese Frequenz
+    double fromHz = 0.0;            ///< das Fenster der gerechneten Moden
+    double toHz = 0.0;
+    int freeQuantities = 0;         ///< zur Auskunft
+    double seconds = 0.0;         ///< zur Auskunft
 
-    [[nodiscard]] bool operator==(const Rechnung&) const = default;
+    [[nodiscard]] bool operator==(const Calculation&) const = default;
 };
 
-struct Koerper
+struct Body
 {
-    std::string titel;
-    std::string beschreibung;
-    std::string bauplan;           ///< der Name der Bauplan-Datei, ohne Ordner
-    std::string bauplanAbdruck;    ///< SHA-256 des Bauplans (wie `loop/Koerper` ihn bildet)
-    Herkunft herkunft = Herkunft::Bauplan;
-    std::string messung;           ///< Herkunft Messung: der Name der Beschreibung `.lvinstbodyfit`, ohne Ordner
-    std::string messungAbdruck;    ///< SHA-256 der Beschreibung (`loop/Koerper`: `messungAbdruck`)
-    int fitFassung = 0;            ///< kFitFassung beim Fit; 0 bei Herkunft Bauplan
-    Rechnung rechnung;
-    std::vector<int> stegTasten;   ///< die Stegpunkte in der Reihenfolge der Werte je Mode (MIDI)
-    std::vector<int> stegNummern;  ///< je Stegpunkt der Steg (Bauplan-Fassung 12); leer = alle auf dem Hauptsteg
-    std::vector<std::string> hoerorte;  ///< die Hoerorte in der Reihenfolge der Gewichte je Mode
-    Luft luft;
-    Daempfung daempfung;
-    std::vector<std::string> werkstoffe;    ///< Reihenfolge der Anteile je Mode (DM1 a)
-    std::vector<double> werkstoffVerlust;   ///< je Werkstoff sein Verlustfaktor, 0 = das Gesetz
-    std::vector<ModeImKoerper> moden;   ///< aufsteigend
-    StatistischerTeil statistik;        ///< dichte = 0: keiner
+    std::string title;
+    std::string description;
+    std::string buildPlan;           ///< der Name der Bauplan-Datei, ohne Ordner
+    std::string buildPlanFingerprint;    ///< SHA-256 des Bauplans (wie `loop/Koerper` ihn bildet)
+    Origin origin = Origin::BuildPlan;
+    std::string measurement;           ///< Herkunft Messung: der Name der Beschreibung `.lvinstbodyfit`, ohne Ordner
+    std::string measurementFingerprint;    ///< SHA-256 der Beschreibung (`loop/Koerper`: `messungAbdruck`)
+    int fitVersion = 0;            ///< kFitFassung beim Fit; 0 bei Herkunft Bauplan
+    Calculation calculation;
+    std::vector<int> bridgeKeys;   ///< die Stegpunkte in der Reihenfolge der Werte je Mode (MIDI)
+    std::vector<int> bridgeIndices;  ///< je Stegpunkt der Steg (Bauplan-Fassung 12); leer = alle auf dem Hauptsteg
+    std::vector<std::string> listeningPoints;  ///< die Hoerorte in der Reihenfolge der Gewichte je Mode
+    Air air;
+    Damping damping;
+    std::vector<std::string> materialNames;    ///< Reihenfolge der Anteile je Mode (DM1 a)
+    std::vector<double> materialLoss;   ///< je Werkstoff sein Verlustfaktor, 0 = das Gesetz
+    std::vector<ModeInBody> modes;   ///< aufsteigend
+    StatisticalPart statistics;        ///< dichte = 0: keiner
 
     /// Der Steg des Stegpunkts `p` (0 = Hauptsteg).
-    [[nodiscard]] int stegVon(std::size_t p) const { return p < stegNummern.size() ? stegNummern[p] : 0; }
+    [[nodiscard]] int bridgeOf(std::size_t p) const { return p < bridgeIndices.size() ? bridgeIndices[p] : 0; }
     /// So viele Stegpunkte liegen auf dem Hauptsteg (sie stehen vorn, S304).
-    [[nodiscard]] std::size_t hauptPunkte() const
+    [[nodiscard]] std::size_t mainPoints() const
     {
         std::size_t p = 0;
-        while (p < stegTasten.size() && stegVon(p) == 0) ++p;
+        while (p < bridgeKeys.size() && bridgeOf(p) == 0) ++p;
         return p;
     }
 
-    [[nodiscard]] bool operator==(const Koerper&) const = default;
+    [[nodiscard]] bool operator==(const Body&) const = default;
 };
 
 }  // namespace lumi::koerper

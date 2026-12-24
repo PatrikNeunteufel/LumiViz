@@ -38,7 +38,7 @@ struct StegTon
 /// Rechnet die Note des Auftrags (Rate des Kerns; `noten.front().ende` ihr Ende, `steg` der Koerper) mit `boden`, hoechstens
 /// `hoechstens` Frames. Kann der Kern nicht in Stuecken (`beginneAmSteg` leer), rechnet er am Stueck bis zur Grenze.
 /// `bisZurGrenze` schaltet das Ende am Druck ab (fuer Tests).
-[[nodiscard]] StegTon rechneStegTon(const kern::Tonkern& kern, kern::Tonauftrag auftrag, const BodenImKlang& boden, std::int64_t hoechstens,
+[[nodiscard]] StegTon rechneStegTon(const core_models::ToneCore& kern, core_models::ToneJob auftrag, const BodenImKlang& boden, std::int64_t hoechstens,
                                     bool bisZurGrenze = false);
 
 }  // namespace lumi::loop

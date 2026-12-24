@@ -18,7 +18,7 @@
 #include <limits>
 #include <numbers>
 
-namespace lumi::kern::hammer
+namespace lumi::core_models::hammer
 {
 
 namespace
@@ -38,13 +38,13 @@ constexpr double kSchwelleJe60 = kMitschwingSchwelleDb / 60.0;
 int stufeBei(const std::vector<OffeneStrecke>& strecken, std::size_t& platz, std::int64_t t)
 {
     while (platz < strecken.size() && strecken[platz].bis <= t) ++platz;
-    return platz < strecken.size() && strecken[platz].von <= t ? std::clamp(strecken[platz].stufe, 0, kDaempferStufen) : 0;
+    return platz < strecken.size() && strecken[platz].von <= t ? std::clamp(strecken[platz].stufe, 0, kDamperSteps) : 0;
 }
 
 }  // namespace
 
 Mitschwingen::Mitschwingen(const HammerSaite& saite, int ungedaempftAb, const MitschwingKoerper& koerper, int rate,
-                           double grenzeHz, bool begrenzt, const Steg* steg)
+                           double grenzeHz, bool begrenzt, const Bridge* steg)
     : m_rate(rate), m_ungedaempftAb(ungedaempftAb)
 {
     const double pi = std::numbers::pi;
@@ -91,17 +91,17 @@ Mitschwingen::Mitschwingen(const HammerSaite& saite, int ungedaempftAb, const Mi
         a.hz = 440.0 * std::exp2((a.taste - 69) / 12.0);
         a.rate = 48000;  // die Teiltoene wie im Ton bei 48 kHz, hier nur bis zur Grenze
         if (steg != nullptr) a.bremsung = rueckwirkung(saite, a.taste, *steg);  // 31i-8: dieselben Moden wie im Ton
-        const double b = wertAn(saite.inharmonizitaet, a.taste, Skala::Logarithmisch);
-        const double laenge = wertAn(saite.saitenLaengeM, a.taste, Skala::Logarithmisch);
-        const double mu = wertAn(saite.saitenMasseGm, a.taste, Skala::Logarithmisch) * 1e-3;
+        const double b = valueAtNote(saite.inharmonizitaet, a.taste, Scale::Logarithmic);
+        const double laenge = valueAtNote(saite.saitenLaengeM, a.taste, Scale::Logarithmic);
+        const double mu = valueAtNote(saite.saitenMasseGm, a.taste, Scale::Logarithmic) * 1e-3;
         const double f0 = a.hz / std::sqrt(1.0 + b);
         const double t0 = 4.0 * laenge * laenge * f0 * f0 * mu;  // Zug aus Laenge, Masse und Grundton
-        const double daempfS = wertAn(saite.daempferS, a.taste, Skala::Logarithmisch);
+        const double daempfS = valueAtNote(saite.daempferS, a.taste, Scale::Logarithmic);
         const double sigmaD = kLn1000 / daempfS;
         m_daempferS.push_back(daempfS);
         m_ruheTakte.push_back(static_cast<std::int64_t>(std::ceil(kSchwelleJe60 * daempfS * rate)));
         const int chor = chorAn(saite, a.taste);
-        const double winkel = wertAn(saite.stegWinkelGrad, a.taste, Skala::Linear) * pi / 180.0;
+        const double winkel = valueAtNote(saite.stegWinkelGrad, a.taste, Scale::Linear) * pi / 180.0;
         double still = 0.0;
         double langsam = std::numeric_limits<double>::infinity();
         for (const TeiltonModen& t : hammerTeiltonModen(saite, a))
@@ -284,7 +284,7 @@ std::vector<float> Mitschwingen::rechne(const std::vector<MitschwingQuelle>& que
     std::vector<std::size_t> platz(kTasten, 0);
     std::vector<int> stand(kTasten, 0);  // 0 ruht, 1 zu und klingt aus, 2 offen (auch halb, `stufe`)
     std::vector<int> stufe(kTasten, 0);  // die Stufe des Daempfers, solange sie offen ist
-    std::array<Stufenpole, kDaempferStufen> halb;  // die Pole der Stufen dazwischen, beim ersten Gebrauch gerechnet
+    std::array<Stufenpole, kDamperSteps> halb;  // die Pole der Stufen dazwischen, beim ersten Gebrauch gerechnet
     std::vector<char> angeregt(kTasten, 0);  // offen gewesen, solange der Koerper Kraft trug (seit sie zuletzt ruhte)
     std::vector<Real> u(static_cast<std::size_t>(kBlock) * kTasten), f(static_cast<std::size_t>(kBlock) * kTasten);
     std::vector<Real> q(static_cast<std::size_t>(kBlock) * M), kraft(kBlock);
@@ -313,10 +313,10 @@ std::vector<float> Mitschwingen::rechne(const std::vector<MitschwingQuelle>& que
         for (int j = 0; j < kTasten; ++j)
         {
             const auto J = static_cast<std::size_t>(j);
-            stufe[J] = kTasteMin + j >= m_ungedaempftAb ? kDaempferStufen : J < offen.size() ? stufeBei(offen[J], platz[J], t0) : 0;
+            stufe[J] = kTasteMin + j >= m_ungedaempftAb ? kDamperSteps : J < offen.size() ? stufeBei(offen[J], platz[J], t0) : 0;
             if (stufe[J] > 0)
             {
-                if (Stufenpole& pole = halb[static_cast<std::size_t>(stufe[J] % kDaempferStufen)]; stufe[J] < kDaempferStufen && pole.re.empty())
+                if (Stufenpole& pole = halb[static_cast<std::size_t>(stufe[J] % kDamperSteps)]; stufe[J] < kDamperSteps && pole.re.empty())
                     pole = poleBei(stufe[J]);
                 stand[J] = 2;
                 ruhtAb[J] = t1 + m_ruheTakte[J];
@@ -408,7 +408,7 @@ std::vector<float> Mitschwingen::rechne(const std::vector<MitschwingQuelle>& que
             {
                 const auto J = static_cast<std::size_t>(j);
                 const bool frei = stand[J] == 2;
-                const Stufenpole* dazwischen = frei && stufe[J] < kDaempferStufen ? &halb[static_cast<std::size_t>(stufe[J])] : nullptr;
+                const Stufenpole* dazwischen = frei && stufe[J] < kDamperSteps ? &halb[static_cast<std::size_t>(stufe[J])] : nullptr;
                 const auto a0 = static_cast<std::size_t>(m_ab[J]), a1 = static_cast<std::size_t>(m_ab[J + 1]);
                 const Real* PR = dazwischen != nullptr ? dazwischen->re.data() : frei ? m_sr.data() : m_dr.data();
                 const Real* PI = dazwischen != nullptr ? dazwischen->im.data() : frei ? m_si.data() : m_di.data();

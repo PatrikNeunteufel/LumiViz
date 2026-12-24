@@ -66,7 +66,7 @@
 #include <string>
 #include <vector>
 
-namespace lumi::kern::stab
+namespace lumi::core_models::stab
 {
 
 /// Partnermoden nur fuer Stabmoden innerhalb dieses Anteils (|f_s − f_p| / f_s) — Schwelle (L4), gesetzt.
@@ -126,32 +126,32 @@ struct StabSpiel
     int noteMax = 96;
     /// Tonhoehe der Note → Frequenz der ersten Biegemode: f_1 = f_Note · `grundJeNote` (1 bei Staeben; bei den
     /// Roehrenglocken liegt der Schlagton unter Mode 4, linear)
-    Kurve grundJeNote;
+    Curve grundJeNote;
     /// Verhaeltnisse f_n/f_1 der Biegemoden 2 und 3 (linear); darueber der Abstand des gleichfoermigen Balkens
-    Kurve verhaeltnis2;
-    Kurve verhaeltnis3;
+    Curve verhaeltnis2;
+    Curve verhaeltnis3;
     /// Statt der Kurven eine feste Liste der Verhaeltnisse (Tonfeld der Steeldrum), leer = die Kurven
     std::vector<double> festeVerhaeltnisse;
     /// Abklingzeit der ersten Biegemode ohne Partner, s (log)
-    Kurve t60S;
+    Curve t60S;
     /// Exponent κ der Daempfung ueber die Frequenz: ξ_n = ξ_1·(f_n/f_1)^κ (linear; 0 = fester Verlustfaktor)
-    Kurve daempfungExponent;
+    Curve daempfungExponent;
     /// Masse des Stabs, kg (log) — modale Masse jeder Mode in den Formen des gleichfoermigen Balkens
-    Kurve masseKg;
+    Curve masseKg;
     /// Erste Torsionsmode im Verhaeltnis zu f_1 (linear, 0 = keine); weitere k·f_t1
-    Kurve torsionVerhaeltnis;
+    Curve torsionVerhaeltnis;
     /// Abklingzeit der Torsionsmoden, s (log)
-    Kurve torsionT60S;
+    Curve torsionT60S;
     /// Lagerung: frei–frei (Stab) oder Kragbalken (Zunge: Rhodes-Tine, Wurlitzer, Kalimba)
     bool kragbalken = false;
     /// Abstrahlgewicht der Biegemoden ueber die Mode (Mode 1 = 1): g_n = n^`abstrahlExponent` (linear)
-    Kurve abstrahlExponent;
+    Curve abstrahlExponent;
     /// --- Partner ---
     PartnerArt partner = PartnerArt::Keiner;
-    Kurve partnerVerhaeltnis;   ///< f_r/f_1 (linear)
-    Kurve partnerXi;            ///< Daempfungsgrad ξ der Partnermoden (log)
-    Kurve kopplungJeKritisch;   ///< κ/κ_c (linear)
-    Kurve partnerAbstrahl;      ///< Abstrahlgewicht des Partners gegen den Stab (log) — gestimmt (KS2 a)
+    Curve partnerVerhaeltnis;   ///< f_r/f_1 (linear)
+    Curve partnerXi;            ///< Daempfungsgrad ξ der Partnermoden (log)
+    Curve kopplungJeKritisch;   ///< κ/κ_c (linear)
+    Curve partnerAbstrahl;      ///< Abstrahlgewicht des Partners gegen den Stab (log) — gestimmt (KS2 a)
     /// das Ziel des gestimmten `partnerAbstrahl` (KS2 a; in IC `setzePartnerAbstrahl(s, note, dB)`): an
     /// `partnerZielNote` ist der Ton mit Partner um `partnerZielDb` lauter als ohne (Effektivwert der ersten 0,5 s bei
     /// Stufe −6). Der Ton liest beides nicht, nur der Stimmer
@@ -159,22 +159,22 @@ struct StabSpiel
     int partnerZielNote = 65;
     /// --- Schlaegel ---
     Anregung anregung = Anregung::Stoss;
-    Stossanreger schlaegel;
-    Kurve anschlagStelle;       ///< x_s/L (linear)
-    Kurve querVersatz;          ///< e/b, der Versatz von der Laengsachse (linear)
+    ImpulseExciter schlaegel;
+    Curve anschlagStelle;       ///< x_s/L (linear)
+    Curve querVersatz;          ///< e/b, der Versatz von der Laengsachse (linear)
     double tempoMax = 5.0;      ///< m/s bei Stufe 0 (Stoss)
     double zupfKraftN = 3.0;    ///< N bei Stufe 0 (Zupfen, KA1 a): q_n(0) = F·φ_n/(m·ω_n²), der Weg δ = F/k folgt aus der Steife
     int ueberabtastung = 64;
     /// --- Daempfer --- (Entscheid nach FRAGEN_KONSOLIDIERT T3b a)
     DaempferArt daempfer = DaempferArt::Keiner;
-    Kurve daempferT60S;         ///< Abklingzeit unter dem Daempfer bei vollem Andruck (log)
+    Curve daempferT60S;         ///< Abklingzeit unter dem Daempfer bei vollem Andruck (log)
     /// --- Motor (nur mit Rohr) --- (Entscheid nach FRAGEN_KONSOLIDIERT T2 a)
     bool motor = false;
     double restOeffnung = 0.0;  ///< r: die Oeffnung, wenn die Klappe zu ist
     double hochlaufS = 0.5;     ///< so lange braucht der Motor von 0 auf die neue Drehzahl
     /// --- Abnahme ---
     Abnahme abnahme = Abnahme::Akustisch;
-    Kurve abnehmerStelle;       ///< x/L am Abnehmer (Spitze der Zunge: 1)
+    Curve abnehmerStelle;       ///< x/L am Abnehmer (Spitze der Zunge: 1)
     double abnehmerAbstandM = 1e-3;  ///< d: Abstand (magnetisch, elektrostatisch) bzw. Breite T der Glocke (Schlitz)
     double abnehmerVersatzM = 0.0;   ///< y0: Versatz der Ruhelage (magnetisch) bzw. Arbeitspunkt (Schlitz)
     double ausgangBezug = 1.0;  ///< der Ausgang, der als 1 ausgegeben wird
@@ -192,7 +192,7 @@ struct StabSpiel
     double bogenVbPp = 0.08;       ///< m/s (wie Klasse 3, Chudy — uebertragen, offen)
     double bogenVbFf = 0.4;
     double bogenAnsatzS = 0.05;    ///< Anstieg und Absetzen der Kraft
-    std::array<Kurve, 3> bogenKraftUnten, bogenKraftOben;  ///< N bei pp, mf (v_B = √(v_pp·v_ff)), ff (log) — gestimmt
+    std::array<Curve, 3> bogenKraftUnten, bogenKraftOben;  ///< N bei pp, mf (v_B = √(v_pp·v_ff)), ff (log) — gestimmt
     /// gestrichen erst ab dieser Note, darunter der Anschlag (KS3 a: IC Einteilung C schliesst die tiefe Lage aus, der
     /// IC-Test prueft die obere Lage ab E♭4 = 63). Der Ton liest es nicht, der Adapter
     int bogenAb = 63;

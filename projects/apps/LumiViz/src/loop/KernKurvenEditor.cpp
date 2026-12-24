@@ -43,20 +43,20 @@ double gerundet3(double wert)
     return QString::number(wert, 'g', 3).toDouble();
 }
 
-std::vector<kern::NotenWert>::iterator suche(std::vector<kern::NotenWert>& liste, int note)
+std::vector<core_models::NoteValue>::iterator suche(std::vector<core_models::NoteValue>& liste, int note)
 {
-    return std::find_if(liste.begin(), liste.end(), [note](const kern::NotenWert& p) { return p.note == note; });
+    return std::find_if(liste.begin(), liste.end(), [note](const core_models::NoteValue& p) { return p.note == note; });
 }
 
-void setzeSortiert(std::vector<kern::NotenWert>& liste, int note, double wert)
+void setzeSortiert(std::vector<core_models::NoteValue>& liste, int note, double wert)
 {
     if (const auto ort = suche(liste, note); ort != liste.end())
     {
-        ort->wert = wert;
+        ort->value = wert;
         return;
     }
-    liste.insert(std::upper_bound(liste.begin(), liste.end(), note, [](int n, const kern::NotenWert& p) { return n < p.note; }),
-                 kern::NotenWert{note, wert});
+    liste.insert(std::upper_bound(liste.begin(), liste.end(), note, [](int n, const core_models::NoteValue& p) { return n < p.note; }),
+                 core_models::NoteValue{note, wert});
 }
 
 }  // namespace
@@ -68,7 +68,7 @@ KernKurvenEditor::KernKurvenEditor(QWidget* parent) : QWidget(parent)
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 }
 
-void KernKurvenEditor::setze(const kern::Kurve& kurve, const Angabe& angabe)
+void KernKurvenEditor::setze(const core_models::Curve& kurve, const Angabe& angabe)
 {
     if (m_zug.note >= 0) return;  // es wird gezogen: der Zug gilt
     m_kurve = kurve;
@@ -79,7 +79,7 @@ void KernKurvenEditor::setze(const kern::Kurve& kurve, const Angabe& angabe)
     update();
 }
 
-void KernKurvenEditor::setzeVergleich(const kern::Kurve& kurve, kern::Skala skala, const QString& titel)
+void KernKurvenEditor::setzeVergleich(const core_models::Curve& kurve, core_models::Scale skala, const QString& titel)
 {
     m_vergleich = kurve;
     m_vergleichSkala = skala;
@@ -95,14 +95,14 @@ QRectF KernKurvenEditor::feld() const
 void KernKurvenEditor::messeBereich()
 {
     const Angabe& a = m_angabe;
-    double klein = kern::wertAn(m_kurve, a.noteMin, a.skala), gross = klein;
+    double klein = core_models::valueAtNote(m_kurve, a.noteMin, a.skala), gross = klein;
     for (int note = a.noteMin; note <= a.noteMax; ++note)
     {
-        const double w = kern::wertAn(m_kurve, note, a.skala);
+        const double w = core_models::valueAtNote(m_kurve, note, a.skala);
         klein = std::min(klein, w);
         gross = std::max(gross, w);
     }
-    if (a.skala == kern::Skala::Logarithmisch && klein > 0.0)
+    if (a.skala == core_models::Scale::Logarithmic && klein > 0.0)
     {
         const double luft = std::max(std::pow(gross / klein, 0.3), 1.5);
         m_unten = klein / luft;
@@ -128,7 +128,7 @@ QPointF KernKurvenEditor::ortVon(int note, double wert) const
 {
     const QRectF f = feld();
     const int spanne = std::max(1, m_angabe.noteMax - m_angabe.noteMin);
-    const bool log = m_angabe.skala == kern::Skala::Logarithmisch && m_unten > 0.0 && wert > 0.0;
+    const bool log = m_angabe.skala == core_models::Scale::Logarithmic && m_unten > 0.0 && wert > 0.0;
     const double u = log ? std::log(wert / m_unten) / std::log(m_oben / m_unten) : (wert - m_unten) / (m_oben - m_unten);
     return {f.left() + f.width() * (note - m_angabe.noteMin) / spanne, f.bottom() - u * f.height()};
 }
@@ -145,7 +145,7 @@ double KernKurvenEditor::wertAnOrt(double y) const
 {
     const QRectF f = feld();
     const double u = f.height() > 0.0 ? std::clamp((f.bottom() - y) / f.height(), 0.0, 1.0) : 0.0;
-    const bool log = m_angabe.skala == kern::Skala::Logarithmisch && m_unten > 0.0;
+    const bool log = m_angabe.skala == core_models::Scale::Logarithmic && m_unten > 0.0;
     const double w = log ? m_unten * std::pow(m_oben / m_unten, u) : m_unten + u * (m_oben - m_unten);
     return std::clamp(gerundet3(w), m_angabe.von, m_angabe.bis);
 }
@@ -154,19 +154,19 @@ KernKurvenEditor::Griff KernKurvenEditor::griffAn(QPointF wo) const
 {
     Griff bester;
     double nah = kGriff;
-    const auto pruefe = [&](const std::vector<kern::NotenWert>& liste, bool eigener) {
-        for (const kern::NotenWert& p : liste)
+    const auto pruefe = [&](const std::vector<core_models::NoteValue>& liste, bool eigener) {
+        for (const core_models::NoteValue& p : liste)
         {
             if (p.note < m_angabe.noteMin || p.note > m_angabe.noteMax) continue;
-            const QPointF d = ortVon(p.note, p.wert) - wo;
+            const QPointF d = ortVon(p.note, p.value) - wo;
             const double weit = std::hypot(d.x(), d.y());
             if (weit > nah || (weit == nah && bester.note >= 0)) continue;
             nah = weit;
             bester = Griff{eigener, p.note};
         }
     };
-    pruefe(m_kurve.abweichungen, true);
-    pruefe(m_kurve.punkte, false);
+    pruefe(m_kurve.deviations, true);
+    pruefe(m_kurve.points, false);
     return bester;
 }
 
@@ -174,22 +174,22 @@ void KernKurvenEditor::melde()
 {
     messeBereich();
     update();
-    Q_EMIT kurveGeaendert(kern::Kurve(m_kurve));  // eine Kopie: der Empfaenger setzt die Kurve neu
+    Q_EMIT kurveGeaendert(core_models::Curve(m_kurve));  // eine Kopie: der Empfaenger setzt die Kurve neu
 }
 
 bool KernKurvenEditor::fuegePunktEin(int note, double wert)
 {
     if (!m_angabe.bearbeitbar) return false;
-    setzeSortiert(m_kurve.punkte, std::clamp(note, m_angabe.noteMin, m_angabe.noteMax), std::clamp(wert, m_angabe.von, m_angabe.bis));
+    setzeSortiert(m_kurve.points, std::clamp(note, m_angabe.noteMin, m_angabe.noteMax), std::clamp(wert, m_angabe.von, m_angabe.bis));
     melde();
     return true;
 }
 
 bool KernKurvenEditor::entfernePunkt(int note)
 {
-    const auto ort = suche(m_kurve.punkte, note);
-    if (!m_angabe.bearbeitbar || ort == m_kurve.punkte.end() || m_kurve.punkte.size() < 2) return false;
-    m_kurve.punkte.erase(ort);
+    const auto ort = suche(m_kurve.points, note);
+    if (!m_angabe.bearbeitbar || ort == m_kurve.points.end() || m_kurve.points.size() < 2) return false;
+    m_kurve.points.erase(ort);
     melde();
     return true;
 }
@@ -197,30 +197,30 @@ bool KernKurvenEditor::entfernePunkt(int note)
 bool KernKurvenEditor::setzeEigenen(int note, double wert)
 {
     if (!m_angabe.bearbeitbar || note < m_angabe.noteMin || note > m_angabe.noteMax) return false;
-    setzeSortiert(m_kurve.abweichungen, note, std::clamp(wert, m_angabe.von, m_angabe.bis));
+    setzeSortiert(m_kurve.deviations, note, std::clamp(wert, m_angabe.von, m_angabe.bis));
     melde();
     return true;
 }
 
 bool KernKurvenEditor::entferneEigenen(int note)
 {
-    const auto ort = suche(m_kurve.abweichungen, note);
-    if (!m_angabe.bearbeitbar || ort == m_kurve.abweichungen.end()) return false;
-    m_kurve.abweichungen.erase(ort);
+    const auto ort = suche(m_kurve.deviations, note);
+    if (!m_angabe.bearbeitbar || ort == m_kurve.deviations.end()) return false;
+    m_kurve.deviations.erase(ort);
     melde();
     return true;
 }
 
 void KernKurvenEditor::frageWert(int note, bool eigener)
 {
-    const auto& liste = eigener ? m_kurve.abweichungen : m_kurve.punkte;
-    const auto ort = std::find_if(liste.begin(), liste.end(), [note](const kern::NotenWert& p) { return p.note == note; });
+    const auto& liste = eigener ? m_kurve.deviations : m_kurve.points;
+    const auto ort = std::find_if(liste.begin(), liste.end(), [note](const core_models::NoteValue& p) { return p.note == note; });
     if (ort == liste.end()) return;
     bool ok = false;
     const QString einheit = m_angabe.einheit.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(m_angabe.einheit);
     const QString text = lumi::ui::frageText(this, tr("Set value"),
                                              tr("Value at %1%2, %3 to %4:").arg(tonName(note), einheit, zahlKurz(m_angabe.von), zahlKurz(m_angabe.bis)),
-                                             QString::number(ort->wert, 'g', 6), &ok);
+                                             QString::number(ort->value, 'g', 6), &ok);
     if (!ok) return;
     const double wert = QString(text).replace(QLatin1Char(','), QLatin1Char('.')).toDouble(&ok);
     if (!ok || !std::isfinite(wert)) return;
@@ -250,10 +250,10 @@ void KernKurvenEditor::mouseMoveEvent(QMouseEvent* event)
         return;
     }
     const double wert = wertAnOrt(event->position().y());
-    std::vector<kern::NotenWert>& liste = m_zug.eigener ? m_kurve.abweichungen : m_kurve.punkte;
+    std::vector<core_models::NoteValue>& liste = m_zug.eigener ? m_kurve.deviations : m_kurve.points;
     const auto ort = suche(liste, m_zug.note);
     if (ort == liste.end()) return;
-    ort->wert = wert;
+    ort->value = wert;
     if (!m_zug.eigener && !(event->modifiers() & Qt::ShiftModifier))
     {
         // bis neben die Nachbarn: die Reihenfolge der Punkte bleibt
@@ -290,14 +290,14 @@ void KernKurvenEditor::contextMenuEvent(QContextMenuEvent* event)
     const Griff griff = griffAn(wo);
     const int note = griff.note >= 0 ? griff.note : noteAn(wo.x());
     const double wert = wertAnOrt(wo.y());
-    const bool hatEigenen = suche(m_kurve.abweichungen, note) != m_kurve.abweichungen.end();
+    const bool hatEigenen = suche(m_kurve.deviations, note) != m_kurve.deviations.end();
     QMenu menue(this);
     if (griff.note >= 0)
         connect(menue.addAction(tr("Set value...")), &QAction::triggered, this, [this, griff] { frageWert(griff.note, griff.eigener); });
     if (griff.note >= 0 && !griff.eigener)
     {
         QAction* weg = menue.addAction(tr("Remove point at %1").arg(tonName(note)));
-        weg->setEnabled(m_kurve.punkte.size() > 1);
+        weg->setEnabled(m_kurve.points.size() > 1);
         connect(weg, &QAction::triggered, this, [this, note] { (void)entfernePunkt(note); });
     }
     if (hatEigenen)
@@ -342,13 +342,13 @@ void KernKurvenEditor::paintEvent(QPaintEvent* /*event*/)
         p.drawText(QRectF(0.0, y - 8.0, kLinks - 5.0, 16.0), Qt::AlignRight | Qt::AlignVCenter, zahlKurz(wertAnOrt(y)));
     }
     // --- die zweite Kurve (CK2 a): blass, zwischen ihrem kleinsten und groessten Wert ueber acht Zehntel der Hoehe
-    if (!m_vergleich.punkte.empty())
+    if (!m_vergleich.points.empty())
     {
         std::vector<double> werte;
         for (int note = m_angabe.noteMin; note <= m_angabe.noteMax; ++note)
         {
-            const double w = kern::wertAn(m_vergleich, note, m_vergleichSkala);
-            werte.push_back(m_vergleichSkala == kern::Skala::Logarithmisch && w > 0.0 ? std::log(w) : w);
+            const double w = core_models::valueAtNote(m_vergleich, note, m_vergleichSkala);
+            werte.push_back(m_vergleichSkala == core_models::Scale::Logarithmic && w > 0.0 ? std::log(w) : w);
         }
         const auto [klein, gross] = std::minmax_element(werte.begin(), werte.end());
         const double unten = *klein, spanne = *gross - *klein;
@@ -367,14 +367,14 @@ void KernKurvenEditor::paintEvent(QPaintEvent* /*event*/)
         p.drawPath(blass);
         p.drawText(f.adjusted(6.0, 3.0, -6.0, 0.0), Qt::AlignLeft | Qt::AlignTop, tr("Dashed: %1 (own scale)").arg(m_vergleichTitel));
     }
-    if (m_kurve.punkte.empty()) return;
+    if (m_kurve.points.empty()) return;
     // --- die Kurve ohne die eigenen Werte, die Punkte, die eigenen Werte als Rauten
-    kern::Kurve ohne = m_kurve;
-    ohne.abweichungen.clear();
+    core_models::Curve ohne = m_kurve;
+    ohne.deviations.clear();
     QPainterPath weg;
     for (int note = m_angabe.noteMin; note <= m_angabe.noteMax; ++note)
     {
-        const QPointF ort = ortVon(note, kern::wertAn(ohne, note, m_angabe.skala));
+        const QPointF ort = ortVon(note, core_models::valueAtNote(ohne, note, m_angabe.skala));
         if (note == m_angabe.noteMin)
             weg.moveTo(ort);
         else
@@ -387,13 +387,13 @@ void KernKurvenEditor::paintEvent(QPaintEvent* /*event*/)
     p.drawPath(weg);
     p.setPen(QPen(palette().color(QPalette::WindowText), 1.5));
     p.setBrush(m_angabe.bearbeitbar ? palette().color(QPalette::Highlight) : palette().color(QPalette::Mid));
-    for (const kern::NotenWert& q : m_kurve.punkte)
-        if (q.note >= m_angabe.noteMin && q.note <= m_angabe.noteMax) p.drawEllipse(ortVon(q.note, q.wert), 4.5, 4.5);
+    for (const core_models::NoteValue& q : m_kurve.points)
+        if (q.note >= m_angabe.noteMin && q.note <= m_angabe.noteMax) p.drawEllipse(ortVon(q.note, q.value), 4.5, 4.5);
     p.setBrush(QColor(240, 170, 60));
-    for (const kern::NotenWert& q : m_kurve.abweichungen)
+    for (const core_models::NoteValue& q : m_kurve.deviations)
     {
         if (q.note < m_angabe.noteMin || q.note > m_angabe.noteMax) continue;
-        const QPointF o = ortVon(q.note, q.wert);
+        const QPointF o = ortVon(q.note, q.value);
         p.drawPolygon(QPolygonF({o + QPointF(0, -6), o + QPointF(6, 0), o + QPointF(0, 6), o + QPointF(-6, 0)}));
     }
     p.restore();
@@ -401,7 +401,7 @@ void KernKurvenEditor::paintEvent(QPaintEvent* /*event*/)
     const int note = m_zug.note >= 0 ? m_zug.note : m_zeiger;
     if (note >= 0)
     {
-        const double wert = kern::wertAn(m_kurve, note, m_angabe.skala);
+        const double wert = core_models::valueAtNote(m_kurve, note, m_angabe.skala);
         const QString text = QStringLiteral("%1 (%2): %3%4").arg(tonName(note)).arg(note).arg(zahlKurz(wert), m_angabe.einheit.isEmpty() ? QString() : QLatin1Char(' ') + m_angabe.einheit);
         p.setPen(palette().color(QPalette::Text));
         p.drawText(f.adjusted(6.0, 3.0, -6.0, 0.0), Qt::AlignRight | Qt::AlignTop, text);

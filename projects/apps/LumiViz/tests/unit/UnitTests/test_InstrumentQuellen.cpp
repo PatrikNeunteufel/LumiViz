@@ -128,16 +128,16 @@ void pruefeInstrument(const Register& r, const std::string& name, const QJsonObj
             pruefeSchluessel(r, wo, quellen, p);
         }
         // QM1 a: die Werte ohne Kurve — jeder Wert der Tafel steht in `coreSources` mit seinen Quellen
-        const lumi::kern::KernTyp* typ = lumi::kern::kerne().typ(kern);
+        const lumi::core_models::CoreType* typ = lumi::core_models::kerne().type(kern);
         if (typ == nullptr)
         {
             p.fehler.push_back(name + ": unbekannter Kern '" + kern + "'");
             continue;
         }
         const QJsonObject quellenJeWert = schicht.value(QStringLiteral("coreSources")).toObject();
-        for (const lumi::kern::ParameterAngabe& a : typ->tafel.werte)
+        for (const lumi::core_models::ParameterSpec& a : typ->table.values)
         {
-            if (a.art == lumi::kern::WertArt::Kurve) continue;
+            if (a.art == lumi::core_models::ValueKind::Curve) continue;
             const std::string wo = name + " " + a.name;
             const QString schluessel = QString::fromStdString(a.name);
             if (!quellenJeWert.contains(schluessel))
@@ -219,8 +219,8 @@ TEST_CASE("Instrument Quellen 34f: der Waechter wird rot bei ND-Quelle, unbekann
     const auto mitQuellen = [](const QJsonArray& quellen, const QString& wert = {}, const QJsonArray& wertQuellen = {}) {
         QJsonObject kurve{{QStringLiteral("points"), QJsonArray{QJsonArray{21, 1.0}}}, {QStringLiteral("sources"), quellen}};
         QJsonObject jeWert;
-        for (const lumi::kern::ParameterAngabe& a : lumi::kern::kerne().typ("hammerString")->tafel.werte)
-            if (a.art != lumi::kern::WertArt::Kurve) jeWert[QString::fromStdString(a.name)] = QJsonArray{QStringLiteral("lumiviz")};
+        for (const lumi::core_models::ParameterSpec& a : lumi::core_models::kerne().type("hammerString")->table.values)
+            if (a.art != lumi::core_models::ValueKind::Curve) jeWert[QString::fromStdString(a.name)] = QJsonArray{QStringLiteral("lumiviz")};
         if (!wert.isEmpty()) jeWert[wert] = wertQuellen;
         QJsonObject schicht{{QStringLiteral("core"), QStringLiteral("hammerString")},
                             {QStringLiteral("coreParams"), QJsonObject{{QStringLiteral("decay"), kurve}}},
@@ -240,7 +240,7 @@ TEST_CASE("Instrument Quellen 34f: der Waechter wird rot bei ND-Quelle, unbekann
     // QM1 a: die Werte ohne Kurve — ND-Quelle, unbekannt, leer, fehlend
     const QJsonArray salamander{QStringLiteral("salamander")};
     const QString ungedaempft = QStringLiteral("undampedFrom");
-    REQUIRE(lumi::kern::findeAngabe(lumi::kern::kerne().typ("hammerString")->tafel, "undampedFrom") != nullptr);
+    REQUIRE(lumi::core_models::findSpec(lumi::core_models::kerne().type("hammerString")->table, "undampedFrom") != nullptr);
     CHECK(fehlerVon(mitQuellen(salamander, ungedaempft, salamander)).empty());
     CHECK(fehlerVon(mitQuellen(salamander, ungedaempft, {QStringLiteral("weinzierl2017")})).find("darf nichts ausgeliefert") != std::string::npos);
     CHECK(fehlerVon(mitQuellen(salamander, ungedaempft, {QStringLiteral("gibt-es-nicht")})).find("nicht im Register") != std::string::npos);
@@ -270,9 +270,9 @@ namespace
 
 /// Die Werte mit den Quellen, die eine mitgelieferte Kern-Datei tragen soll (QM1 a): die der Vorlage gleichen Namens
 /// (`membrane`, `bar`), sonst die Vorgaben der Tafel (der Fluegel).
-lumi::kern::Werte sollVon(const std::string& kern, const std::string& name)
+lumi::core_models::Values sollVon(const std::string& kern, const std::string& name)
 {
-    namespace kn = lumi::kern;
+    namespace kn = lumi::core_models;
     if (kern == kn::trommel::kKernName)
         for (const kn::trommel::Vorlage& v : kn::trommel::vorlagen())
             if (v.name == name) return kn::trommel::werteVon(v);
@@ -295,14 +295,14 @@ lumi::kern::Werte sollVon(const std::string& kern, const std::string& name)
     if (kern == kn::blech::kKernName)  // S273 (34m-9)
         for (const kn::blech::Vorlage& v : kn::blech::vorlagen())
             if (v.name == name) return kn::blech::werteVon(v);
-    return kn::vorgaben(kn::kerne().typ(kern)->tafel);
+    return kn::defaults(kn::kerne().type(kern)->table);
 }
 
 }  // namespace
 
 TEST_CASE("Instrument Quellen QM1 a: die Kern-Dateien tragen die Quellen ihrer Vorlage")
 {
-    namespace kn = lumi::kern;
+    namespace kn = lumi::core_models;
     const bool schreiben = qEnvironmentVariableIntValue("LUMIVIZ_KERN_QUELLEN_SCHREIBEN") == 1;
     const QStringList dateien = QDir(kInstrumente).entryList({QStringLiteral("*.lvinst")}, QDir::Files, QDir::Name);
     REQUIRE_MESSAGE(!dateien.isEmpty(), "asset/loop/instruments nicht gefunden — aus dem Projekt-Root starten");
@@ -321,22 +321,22 @@ TEST_CASE("Instrument Quellen QM1 a: die Kern-Dateien tragen die Quellen ihrer V
             const std::string kern = s.value(QStringLiteral("core")).toString().toStdString();
             const std::string name = QFileInfo(d).completeBaseName().toStdString();
             CAPTURE(name);
-            const kn::KernTyp* typ = kn::kerne().typ(kern);
+            const kn::CoreType* typ = kn::kerne().type(kern);
             REQUIRE(typ != nullptr);
-            const kn::Werte soll = sollVon(kern, name);
+            const kn::Values soll = sollVon(kern, name);
             // ohne neu zu stimmen: nur der Block `coreSources` (die Werte, Abdruecke und der Bezug bleiben, wie sie sind);
             // seit KL4 a (Fassung 24) dazu Werte, die der Datei fehlen, aus der Vorlage (am Fluegel `noteMin`/`noteMax`)
             if (schreiben)
             {
-                s[QStringLiteral("coreSources")] = lumi::loop::quellenAlsJson(typ->tafel, soll);
+                s[QStringLiteral("coreSources")] = lumi::loop::quellenAlsJson(typ->table, soll);
                 QJsonObject werte = s.value(QStringLiteral("coreParams")).toObject();
-                const QJsonObject vorlage = lumi::loop::werteAlsJson(typ->tafel, soll);
+                const QJsonObject vorlage = lumi::loop::werteAlsJson(typ->table, soll);
                 for (auto it = vorlage.begin(); it != vorlage.end(); ++it)
                     if (!werte.contains(it.key())) werte[it.key()] = it.value();
                 s[QStringLiteral("coreParams")] = werte;
             }
             schichten[i] = s;
-            CHECK_MESSAGE(s.value(QStringLiteral("coreSources")).toObject() == lumi::loop::quellenAlsJson(typ->tafel, soll),
+            CHECK_MESSAGE(s.value(QStringLiteral("coreSources")).toObject() == lumi::loop::quellenAlsJson(typ->table, soll),
                           "veraltet — LUMIVIZ_KERN_QUELLEN_SCHREIBEN=1, dann instrument_katalog.py und make_instrument_credits.py");
         }
         if (!kernDatei) continue;
@@ -365,14 +365,14 @@ TEST_CASE("Instrument Quellen QM1 a: die Kern-Dateien tragen die Quellen ihrer V
         for (const lumi::loop::Schicht& s : ist.schichten)
         {
             if (!lumi::loop::istKernSchicht(s)) continue;
-            const kn::Parametertafel& tafel = kn::kerne().typ(s.kernName.toStdString())->tafel;
-            const kn::Werte soll = sollVon(tafel.kern, QFileInfo(d).completeBaseName().toStdString());
-            for (const kn::ParameterAngabe& a : tafel.werte)
+            const kn::ParameterTable& tafel = kn::kerne().type(s.kernName.toStdString())->table;
+            const kn::Values soll = sollVon(tafel.core, QFileInfo(d).completeBaseName().toStdString());
+            for (const kn::ParameterSpec& a : tafel.values)
             {
-                if (a.art == kn::WertArt::Kurve) continue;
+                if (a.art == kn::ValueKind::Curve) continue;
                 CAPTURE(a.name);
-                REQUIRE(s.kernWerte.quellenVon(a.name) != nullptr);
-                CHECK(*s.kernWerte.quellenVon(a.name) == *soll.quellenVon(a.name));
+                REQUIRE(s.kernWerte.sourcesOf(a.name) != nullptr);
+                CHECK(*s.kernWerte.sourcesOf(a.name) == *soll.sourcesOf(a.name));
             }
         }
     }
@@ -381,39 +381,39 @@ TEST_CASE("Instrument Quellen QM1 a: die Kern-Dateien tragen die Quellen ihrer V
 
 TEST_CASE("Instrument Quellen QM1 a: Quellen am Wert — richten, vergleichen, Datei")
 {
-    namespace kn = lumi::kern;
-    const kn::Parametertafel& tafel = kn::trommel::kernTyp().tafel;
+    namespace kn = lumi::core_models;
+    const kn::ParameterTable& tafel = kn::trommel::kernTyp().table;
     const kn::trommel::Vorlage& pauke = kn::trommel::vorlagen()[1];
     REQUIRE(pauke.name == "timpani");
-    kn::Werte w = kn::trommel::werteVon(pauke);
-    REQUIRE(w.quellenVon("shellVolume") != nullptr);
-    CHECK(*w.quellenVon("shellVolume") == std::vector<std::string>{"packer1993"});
+    kn::Values w = kn::trommel::werteVon(pauke);
+    REQUIRE(w.sourcesOf("shellVolume") != nullptr);
+    CHECK(*w.sourcesOf("shellVolume") == std::vector<std::string>{"packer1993"});
     // die Tafel traegt die der ersten Vorlage (Tom): dort ist der Kessel die eigene Vorgabe
-    CHECK(kn::findeAngabe(tafel, "shellVolume")->quellen == std::vector<std::string>{"lumiviz"});
+    CHECK(kn::findSpec(tafel, "shellVolume")->sources == std::vector<std::string>{"lumiviz"});
     // die Quellen zaehlen nicht zum Vergleich (wie die Herkunft einer Kurve)
-    kn::Werte ohne = w;
-    ohne.quellen.clear();
+    kn::Values ohne = w;
+    ohne.sources.clear();
     CHECK(ohne == w);
     // richten: fehlende aus der Tafel, vorhandene bleiben, in der Reihenfolge der Tafel, keine an Kurven und Listeneintraegen
-    ohne.setzeQuellen("velocityMax", {"torin2014"});
-    ohne.setzeQuellen("gibtEsNicht", {"lumiviz"});
-    CHECK(kn::richteWerte(tafel, ohne).empty());  // eine Quelle zu einem unbekannten Namen faellt still weg (kein Wert)
-    REQUIRE(ohne.quellenVon("velocityMax") != nullptr);
-    CHECK(*ohne.quellenVon("velocityMax") == std::vector<std::string>{"torin2014"});
-    CHECK(*ohne.quellenVon("shellVolume") == std::vector<std::string>{"lumiviz"});
-    CHECK(ohne.quellenVon("gibtEsNicht") == nullptr);
+    ohne.setSources("velocityMax", {"torin2014"});
+    ohne.setSources("gibtEsNicht", {"lumiviz"});
+    CHECK(kn::sanitizeValues(tafel, ohne).empty());  // eine Quelle zu einem unbekannten Namen faellt still weg (kein Wert)
+    REQUIRE(ohne.sourcesOf("velocityMax") != nullptr);
+    CHECK(*ohne.sourcesOf("velocityMax") == std::vector<std::string>{"torin2014"});
+    CHECK(*ohne.sourcesOf("shellVolume") == std::vector<std::string>{"lumiviz"});
+    CHECK(ohne.sourcesOf("gibtEsNicht") == nullptr);
     std::size_t ohneKurve = 0;
-    for (const kn::ParameterAngabe& a : tafel.werte) ohneKurve += a.art != kn::WertArt::Kurve ? 1 : 0;
-    CHECK(ohne.quellen.size() == ohneKurve);
-    for (const kn::Werte& e : ohne.liste("heads").eintraege) CHECK(e.quellen.empty());
+    for (const kn::ParameterSpec& a : tafel.values) ohneKurve += a.art != kn::ValueKind::Curve ? 1 : 0;
+    CHECK(ohne.sources.size() == ohneKurve);
+    for (const kn::Values& e : ohne.list("heads").entries) CHECK(e.sources.empty());
     // die Datei: `coreSources` hin und zurueck, auch leer
-    w.setzeQuellen("poisson", {});
+    w.setSources("poisson", {});
     const QJsonObject j = lumi::loop::quellenAlsJson(tafel, w);
     CHECK(j.size() == static_cast<qsizetype>(ohneKurve));
     CHECK(j.value(QStringLiteral("poisson")).toArray().isEmpty());
-    kn::Werte zurueck = kn::trommel::werteAus(pauke.spiel);
+    kn::Values zurueck = kn::trommel::werteAus(pauke.spiel);
     lumi::loop::quellenAusJson(tafel, j, zurueck);
-    CHECK(zurueck.quellen == w.quellen);
+    CHECK(zurueck.sources == w.sources);
 }
 
 TEST_CASE("Instrument Quellen 34j-6: die Vorlagen des Kerns freeReed nennen nur Schluessel aus dem Register")
@@ -423,16 +423,16 @@ TEST_CASE("Instrument Quellen 34j-6: die Vorlagen des Kerns freeReed nennen nur 
     const Register r = liesRegister();
     REQUIRE(!r.empty());
     Pruefung p;
-    for (const lumi::kern::zunge::Vorlage& v : lumi::kern::zunge::vorlagen())
+    for (const lumi::core_models::zunge::Vorlage& v : lumi::core_models::zunge::vorlagen())
     {
-        const lumi::kern::Werte w = lumi::kern::zunge::werteVon(v);
-        for (const auto& [name, wert] : w.felder)
-            if (const auto* k = std::get_if<lumi::kern::Kurve>(&wert); k != nullptr && !k->punkte.empty())
+        const lumi::core_models::Values w = lumi::core_models::zunge::werteVon(v);
+        for (const auto& [name, wert] : w.fields)
+            if (const auto* k = std::get_if<lumi::core_models::Curve>(&wert); k != nullptr && !k->points.empty())
             {
-                if (k->quellen.empty()) p.fehler.push_back(v.name + " " + name + ": nennt keine Quelle");
-                pruefeSchluessel(r, v.name + " " + name, k->quellen, p);
+                if (k->sources.empty()) p.fehler.push_back(v.name + " " + name + ": nennt keine Quelle");
+                pruefeSchluessel(r, v.name + " " + name, k->sources, p);
             }
-        for (const auto& [name, quellen] : w.quellen)
+        for (const auto& [name, quellen] : w.sources)
         {
             if (quellen.empty()) p.fehler.push_back(v.name + " " + name + ": nennt keine Quelle");
             pruefeSchluessel(r, v.name + " " + name, quellen, p);

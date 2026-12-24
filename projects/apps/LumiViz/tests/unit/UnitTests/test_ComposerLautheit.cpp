@@ -44,10 +44,10 @@
 #include <numbers>
 #include <vector>
 
-using lumi::audio::kLufsStille;
-using lumi::audio::Lautheit;
-using lumi::audio::LautheitsMessung;
-using lumi::audio::messeLautheit;
+using lumi::audio::kLufsSilence;
+using lumi::audio::Loudness;
+using lumi::audio::LoudnessMeasurement;
+using lumi::audio::measureLoudness;
 
 namespace
 {
@@ -89,21 +89,21 @@ TEST_SUITE("ComposerLautheit")
         {
             CAPTURE(rate);
             // 1: −23 dBFS, 20 s → −23,0 LUFS
-            CHECK(std::abs(messeLautheit(sinus({{20.0, -23.0}}, rate), rate).lufs + 23.0) <= 0.1);
+            CHECK(std::abs(measureLoudness(sinus({{20.0, -23.0}}, rate), rate).lufs + 23.0) <= 0.1);
             // 2: −33 dBFS, 20 s → −33,0 LUFS
-            CHECK(std::abs(messeLautheit(sinus({{20.0, -33.0}}, rate), rate).lufs + 33.0) <= 0.1);
+            CHECK(std::abs(measureLoudness(sinus({{20.0, -33.0}}, rate), rate).lufs + 33.0) <= 0.1);
             // 3: 10 s −36, 60 s −23, 10 s −36 → −23,0 (das relative Gate nimmt die leisen Teile heraus)
-            CHECK(std::abs(messeLautheit(sinus({{10.0, -36.0}, {60.0, -23.0}, {10.0, -36.0}}, rate), rate).lufs +
+            CHECK(std::abs(measureLoudness(sinus({{10.0, -36.0}, {60.0, -23.0}, {10.0, -36.0}}, rate), rate).lufs +
                            23.0) <= 0.1);
             // 4: dazu je 10 s −72 vorn und hinten → −23,0 (das absolute Gate)
-            CHECK(std::abs(messeLautheit(sinus({{10.0, -72.0}, {10.0, -36.0}, {60.0, -23.0}, {10.0, -36.0},
+            CHECK(std::abs(measureLoudness(sinus({{10.0, -72.0}, {10.0, -36.0}, {60.0, -23.0}, {10.0, -36.0},
                                                 {10.0, -72.0}},
                                                rate),
                                          rate)
                                .lufs +
                            23.0) <= 0.1);
             // 5: 20 s −26, 20,1 s −20, 20 s −26 → −23,0
-            CHECK(std::abs(messeLautheit(sinus({{20.0, -26.0}, {20.1, -20.0}, {20.0, -26.0}}, rate), rate).lufs +
+            CHECK(std::abs(measureLoudness(sinus({{20.0, -26.0}, {20.1, -20.0}, {20.0, -26.0}}, rate), rate).lufs +
                            23.0) <= 0.1);
         }
     }
@@ -119,12 +119,12 @@ TEST_SUITE("ComposerLautheit")
         {
             CAPTURE(rate);
             // 1 und 2: M, S = −23,0 bzw. −33,0 LUFS
-            const Lautheit eins = messeLautheit(sinus({{20.0, -23.0}}, rate), rate);
-            CHECK(std::abs(eins.momentanMaxLufs + 23.0) <= 0.1);
-            CHECK(std::abs(eins.kurzzeitMaxLufs + 23.0) <= 0.1);
-            const Lautheit zwei = messeLautheit(sinus({{20.0, -33.0}}, rate), rate);
-            CHECK(std::abs(zwei.momentanMaxLufs + 33.0) <= 0.1);
-            CHECK(std::abs(zwei.kurzzeitMaxLufs + 33.0) <= 0.1);
+            const Loudness eins = measureLoudness(sinus({{20.0, -23.0}}, rate), rate);
+            CHECK(std::abs(eins.momentaryMaxLufs + 23.0) <= 0.1);
+            CHECK(std::abs(eins.shortTermMaxLufs + 23.0) <= 0.1);
+            const Loudness zwei = measureLoudness(sinus({{20.0, -33.0}}, rate), rate);
+            CHECK(std::abs(zwei.momentaryMaxLufs + 33.0) <= 0.1);
+            CHECK(std::abs(zwei.shortTermMaxLufs + 33.0) <= 0.1);
 
             // 9: (1,34 s bei −20, 1,66 s bei −30) fuenfmal — S = −23,0, gleich nach 3 s, also auch das Maximum
             std::vector<Ton> neun;
@@ -133,7 +133,7 @@ TEST_SUITE("ComposerLautheit")
                 neun.push_back({1.34, -20.0});
                 neun.push_back({1.66, -30.0});
             }
-            CHECK(std::abs(messeLautheit(sinus(neun, rate), rate).kurzzeitMaxLufs + 23.0) <= 0.1);
+            CHECK(std::abs(measureLoudness(sinus(neun, rate), rate).shortTermMaxLufs + 23.0) <= 0.1);
 
             // 12: (0,18 s bei −20, 0,22 s bei −30) 25-mal — M = −23,0 nach 1 s, also auch das Maximum
             std::vector<Ton> zwoelf;
@@ -142,18 +142,18 @@ TEST_SUITE("ComposerLautheit")
                 zwoelf.push_back({0.18, -20.0});
                 zwoelf.push_back({0.22, -30.0});
             }
-            CHECK(std::abs(messeLautheit(sinus(zwoelf, rate), rate).momentanMaxLufs + 23.0) <= 0.1);
+            CHECK(std::abs(measureLoudness(sinus(zwoelf, rate), rate).momentaryMaxLufs + 23.0) <= 0.1);
 
             // 10: je Abschnitt i * 0,15 s Stille, 3 s bei −23, 1 s Stille → Max S = −23,0
             // 13: je Abschnitt i * 20 ms Stille, 400 ms bei −23, 1 s Stille → Max M = −23,0
             for (int i = 0; i < 20; ++i)
             {
                 CAPTURE(i);
-                const Lautheit zehn = messeLautheit(sinus({{i * 0.15, -200.0}, {3.0, -23.0}, {1.0, -200.0}}, rate), rate);
-                CHECK(std::abs(zehn.kurzzeitMaxLufs + 23.0) <= 0.1);
-                const Lautheit dreizehn =
-                    messeLautheit(sinus({{i * 0.02, -200.0}, {0.4, -23.0}, {1.0, -200.0}}, rate), rate);
-                CHECK(std::abs(dreizehn.momentanMaxLufs + 23.0) <= 0.1);
+                const Loudness zehn = measureLoudness(sinus({{i * 0.15, -200.0}, {3.0, -23.0}, {1.0, -200.0}}, rate), rate);
+                CHECK(std::abs(zehn.shortTermMaxLufs + 23.0) <= 0.1);
+                const Loudness dreizehn =
+                    measureLoudness(sinus({{i * 0.02, -200.0}, {0.4, -23.0}, {1.0, -200.0}}, rate), rate);
+                CHECK(std::abs(dreizehn.momentaryMaxLufs + 23.0) <= 0.1);
             }
         }
     }
@@ -162,70 +162,70 @@ TEST_SUITE("ComposerLautheit")
     {
         constexpr int rate = 48000;
         // kuerzer als 3 s: kein Short-term, aber Momentary
-        const Lautheit kurz = messeLautheit(sinus({{1.0, -23.0}}, rate), rate);
-        CHECK(kurz.kurzzeitMaxLufs == kLufsStille);
-        CHECK(std::abs(kurz.momentanMaxLufs + 23.0) <= 0.1);
+        const Loudness kurz = measureLoudness(sinus({{1.0, -23.0}}, rate), rate);
+        CHECK(kurz.shortTermMaxLufs == kLufsSilence);
+        CHECK(std::abs(kurz.momentaryMaxLufs + 23.0) <= 0.1);
         // kuerzer als 0,4 s: keines
-        CHECK(messeLautheit(sinus({{0.3, -10.0}}, rate), rate).momentanMaxLufs == kLufsStille);
+        CHECK(measureLoudness(sinus({{0.3, -10.0}}, rate), rate).momentaryMaxLufs == kLufsSilence);
         // Stille: keines
-        const Lautheit still = messeLautheit(std::vector<float>(2 * rate * 4, 0.0f), rate);
-        CHECK(still.momentanMaxLufs == kLufsStille);
-        CHECK(still.kurzzeitMaxLufs == kLufsStille);
+        const Loudness still = measureLoudness(std::vector<float>(2 * rate * 4, 0.0f), rate);
+        CHECK(still.momentaryMaxLufs == kLufsSilence);
+        CHECK(still.shortTermMaxLufs == kLufsSilence);
         // ein lauter Schlag in langer Stille: das Maximum haengt nicht an der Laenge der Stille
-        const Lautheit schlag = messeLautheit(sinus({{30.0, -200.0}, {0.4, -14.0}, {30.0, -200.0}}, rate), rate);
-        CHECK(std::abs(schlag.momentanMaxLufs + 14.0) <= 0.1);
+        const Loudness schlag = measureLoudness(sinus({{30.0, -200.0}, {0.4, -14.0}, {30.0, -200.0}}, rate), rate);
+        CHECK(std::abs(schlag.momentaryMaxLufs + 14.0) <= 0.1);
         // stueckweise in ungeraden Happen wie am Stueck
         const std::vector<float> ton = sinus({{3.0, -30.0}, {7.0, -18.0}, {2.0, -40.0}}, rate);
-        LautheitsMessung m(rate);
+        LoudnessMeasurement m(rate);
         std::size_t frame = 0;
         for (std::size_t happen = 1; frame < ton.size() / 2; happen = happen * 3 % 4097 + 1)
         {
             const std::size_t n = std::min(happen, ton.size() / 2 - frame);
-            m.fuettere(ton.data() + 2 * frame, n);
+            m.feed(ton.data() + 2 * frame, n);
             frame += n;
         }
-        const Lautheit ganz = messeLautheit(ton, rate);
-        CHECK(m.ergebnis().momentanMaxLufs == doctest::Approx(ganz.momentanMaxLufs).epsilon(1e-9));
-        CHECK(m.ergebnis().kurzzeitMaxLufs == doctest::Approx(ganz.kurzzeitMaxLufs).epsilon(1e-9));
-        CHECK(std::abs(ganz.kurzzeitMaxLufs + 18.0) <= 0.1);
+        const Loudness ganz = measureLoudness(ton, rate);
+        CHECK(m.result().momentaryMaxLufs == doctest::Approx(ganz.momentaryMaxLufs).epsilon(1e-9));
+        CHECK(m.result().shortTermMaxLufs == doctest::Approx(ganz.shortTermMaxLufs).epsilon(1e-9));
+        CHECK(std::abs(ganz.shortTermMaxLufs + 18.0) <= 0.1);
     }
 
     TEST_CASE("Lautheit: Spitze, Stille, kurzer Ton, stueckweise gefuettert")
     {
         constexpr int rate = 48000;
-        const Lautheit halb = messeLautheit(sinus({{2.0, 20.0 * std::log10(0.5)}}, rate), rate);
-        CHECK(halb.spitzeDb == doctest::Approx(20.0 * std::log10(0.5)).epsilon(0.001));
-        CHECK_FALSE(halb.stille);
+        const Loudness halb = measureLoudness(sinus({{2.0, 20.0 * std::log10(0.5)}}, rate), rate);
+        CHECK(halb.peakDb == doctest::Approx(20.0 * std::log10(0.5)).epsilon(0.001));
+        CHECK_FALSE(halb.silence);
 
-        const Lautheit still = messeLautheit(std::vector<float>(2 * rate * 3, 0.0f), rate);
-        CHECK(still.stille);
-        CHECK(still.lufs == kLufsStille);
-        CHECK(still.spitzeDb == kLufsStille);
+        const Loudness still = measureLoudness(std::vector<float>(2 * rate * 3, 0.0f), rate);
+        CHECK(still.silence);
+        CHECK(still.lufs == kLufsSilence);
+        CHECK(still.peakDb == kLufsSilence);
         // alles unter −70 LUFS zaehlt als Stille
-        CHECK(messeLautheit(sinus({{5.0, -80.0}}, rate), rate).stille);
+        CHECK(measureLoudness(sinus({{5.0, -80.0}}, rate), rate).silence);
         // kuerzer als ein Block von 400 ms: keine Lautheit, aber eine Spitze
-        const Lautheit kurz = messeLautheit(sinus({{0.3, -10.0}}, rate), rate);
-        CHECK(kurz.stille);
-        CHECK(kurz.spitzeDb == doctest::Approx(-10.0).epsilon(0.01));
+        const Loudness kurz = measureLoudness(sinus({{0.3, -10.0}}, rate), rate);
+        CHECK(kurz.silence);
+        CHECK(kurz.peakDb == doctest::Approx(-10.0).epsilon(0.01));
 
         // stueckweise in ungeraden Happen wie am Stueck
         const std::vector<float> ton = sinus({{3.0, -30.0}, {7.0, -18.0}, {2.0, -40.0}}, rate);
-        LautheitsMessung m(rate);
+        LoudnessMeasurement m(rate);
         std::size_t frame = 0;
         for (std::size_t happen = 1; frame < ton.size() / 2; happen = happen * 3 % 4097 + 1)
         {
             const std::size_t n = std::min(happen, ton.size() / 2 - frame);
-            m.fuettere(ton.data() + 2 * frame, n);
+            m.feed(ton.data() + 2 * frame, n);
             frame += n;
         }
-        CHECK(m.ergebnis().lufs == doctest::Approx(messeLautheit(ton, rate).lufs).epsilon(1e-9));
+        CHECK(m.result().lufs == doctest::Approx(measureLoudness(ton, rate).lufs).epsilon(1e-9));
     }
 
     TEST_CASE("Lautheit: der Bass zaehlt weniger — ein Sinus bei 50 Hz misst leiser als einer bei 1 kHz")
     {
         constexpr int rate = 48000;
-        const double tief = messeLautheit(sinus({{5.0, -20.0}}, rate, 50.0), rate).lufs;
-        const double mitte = messeLautheit(sinus({{5.0, -20.0}}, rate, 1000.0), rate).lufs;
+        const double tief = measureLoudness(sinus({{5.0, -20.0}}, rate, 50.0), rate).lufs;
+        const double mitte = measureLoudness(sinus({{5.0, -20.0}}, rate, 1000.0), rate).lufs;
         MESSAGE("50 Hz: " << tief << " LUFS, 1 kHz: " << mitte << " LUFS");
         CHECK(mitte - tief > 3.0);
     }
@@ -235,9 +235,9 @@ TEST_SUITE("ComposerLautheit")
         constexpr int rate = 44100;
         const std::vector<float> ton = sinus({{600.0, -14.0}}, rate);
         const auto vorher = std::chrono::steady_clock::now();
-        const Lautheit l = messeLautheit(ton, rate);
+        const Loudness l = measureLoudness(ton, rate);
         const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - vorher).count();
         MESSAGE("zehn Minuten gemessen in " << ms << " ms, " << l.lufs << " LUFS");
-        CHECK_FALSE(l.stille);
+        CHECK_FALSE(l.silence);
     }
 }

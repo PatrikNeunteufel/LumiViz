@@ -12,528 +12,528 @@
 #include <cstdio>
 #include <stdexcept>
 
-namespace lumi::kern
+namespace lumi::core_models
 {
 
 namespace
 {
 
 template <typename T>
-const T& lies(const Werte& werte, std::string_view name, const char* art)
+const T& read(const Values& values, std::string_view name, const char* art)
 {
-    const Wert* w = werte.finde(name);
+    const Value* w = values.find(name);
     if (w == nullptr) throw std::out_of_range("value missing: " + std::string(name));
     const T* t = std::get_if<T>(w);
     if (t == nullptr) throw std::out_of_range("value " + std::string(name) + " is not a " + art);
     return *t;
 }
 
-WertArt artVon(const Wert& w)
+ValueKind kindOf(const Value& w)
 {
     switch (w.index())
     {
-    case 0: return WertArt::Zahl;
-    case 1: return WertArt::Ganzzahl;
-    case 2: return WertArt::Schalter;
-    case 3: return WertArt::Wahl;
-    case 4: return WertArt::Kurve;
-    default: return WertArt::Liste;
+    case 0: return ValueKind::Number;
+    case 1: return ValueKind::Integer;
+    case 2: return ValueKind::Switch;
+    case 3: return ValueKind::Choice;
+    case 4: return ValueKind::Curve;
+    default: return ValueKind::List;
     }
 }
 
-const char* artName(WertArt art)
+const char* artName(ValueKind art)
 {
     switch (art)
     {
-    case WertArt::Zahl: return "number";
-    case WertArt::Ganzzahl: return "integer";
-    case WertArt::Schalter: return "switch";
-    case WertArt::Wahl: return "choice";
-    case WertArt::Kurve: return "curve";
-    case WertArt::Liste: return "list";
+    case ValueKind::Number: return "number";
+    case ValueKind::Integer: return "integer";
+    case ValueKind::Switch: return "switch";
+    case ValueKind::Choice: return "choice";
+    case ValueKind::Curve: return "curve";
+    case ValueKind::List: return "list";
     }
     return "?";
 }
 
-bool darstellungPasst(WertArt art, Darstellung d)
+bool renderingFits(ValueKind art, Rendering d)
 {
     switch (art)
     {
-    case WertArt::Zahl: return d == Darstellung::Regler;
-    case WertArt::Ganzzahl: return d == Darstellung::Regler || d == Darstellung::Auswahl;
-    case WertArt::Schalter: return d == Darstellung::Haken;
-    case WertArt::Wahl: return d == Darstellung::Auswahl;
-    case WertArt::Kurve: return d == Darstellung::Kurve;
-    case WertArt::Liste: return d == Darstellung::Dialog;
+    case ValueKind::Number: return d == Rendering::Control;
+    case ValueKind::Integer: return d == Rendering::Control || d == Rendering::Selection;
+    case ValueKind::Switch: return d == Rendering::CheckBox;
+    case ValueKind::Choice: return d == Rendering::Selection;
+    case ValueKind::Curve: return d == Rendering::Curve;
+    case ValueKind::List: return d == Rendering::Dialog;
     }
     return false;
 }
 
-std::string hexVon(double x)
+std::string hexOf(double x)
 {
     char text[24];
     std::snprintf(text, sizeof text, "%016llx", static_cast<unsigned long long>(std::bit_cast<std::uint64_t>(x)));
     return text;
 }
 
-void pruefeAngaben(const std::vector<ParameterAngabe>& angaben, const std::vector<std::string>* gruppen,
-                   const std::string& wo, int noteMin, int noteMax, std::vector<std::string>& fehler)
+void checkSpecs(const std::vector<ParameterSpec>& specs, const std::vector<std::string>* groups,
+                   const std::string& wo, int noteMin, int noteMax, std::vector<std::string>& errors)
 {
-    for (std::size_t i = 0; i < angaben.size(); ++i)
+    for (std::size_t i = 0; i < specs.size(); ++i)
     {
-        const ParameterAngabe& a = angaben[i];
-        const std::string ort = wo + (a.name.empty() ? "#" + std::to_string(i) : a.name);
-        if (a.name.empty()) fehler.push_back(ort + ": name empty");
+        const ParameterSpec& a = specs[i];
+        const std::string place = wo + (a.name.empty() ? "#" + std::to_string(i) : a.name);
+        if (a.name.empty()) errors.push_back(place + ": name empty");
         for (std::size_t j = 0; j < i; ++j)
-            if (angaben[j].name == a.name)
+            if (specs[j].name == a.name)
             {
-                fehler.push_back(ort + ": name twice");
+                errors.push_back(place + ": name twice");
                 break;
             }
-        if (gruppen != nullptr && std::find(gruppen->begin(), gruppen->end(), a.gruppe) == gruppen->end())
-            fehler.push_back(ort + ": group not listed: " + a.gruppe);
-        if (!darstellungPasst(a.art, a.darstellung)) fehler.push_back(ort + ": display does not fit the kind");
-        if (artVon(a.vorgabe) != a.art)
+        if (groups != nullptr && std::find(groups->begin(), groups->end(), a.group) == groups->end())
+            errors.push_back(place + ": group not listed: " + a.group);
+        if (!renderingFits(a.art, a.rendering)) errors.push_back(place + ": display does not fit the kind");
+        if (kindOf(a.defaultValue) != a.art)
         {
-            fehler.push_back(ort + std::string(": default is not a ") + artName(a.art));
+            errors.push_back(place + std::string(": default is not a ") + artName(a.art));
             continue;
         }
-        const bool mitGrenzen = a.art == WertArt::Zahl || a.art == WertArt::Ganzzahl || a.art == WertArt::Kurve;
-        if (mitGrenzen && !(a.von <= a.bis)) fehler.push_back(ort + ": bounds reversed");
-        if (a.art == WertArt::Zahl)
+        const bool withLimits = a.art == ValueKind::Number || a.art == ValueKind::Integer || a.art == ValueKind::Curve;
+        if (withLimits && !(a.from <= a.to)) errors.push_back(place + ": bounds reversed");
+        if (a.art == ValueKind::Number)
         {
-            const double v = std::get<double>(a.vorgabe);
-            if (!(v >= a.von && v <= a.bis)) fehler.push_back(ort + ": default outside bounds");
+            const double v = std::get<double>(a.defaultValue);
+            if (!(v >= a.from && v <= a.to)) errors.push_back(place + ": default outside bounds");
         }
-        if (a.art == WertArt::Ganzzahl)
+        if (a.art == ValueKind::Integer)
         {
-            const auto v = static_cast<double>(std::get<std::int64_t>(a.vorgabe));
-            if (!(v >= a.von && v <= a.bis)) fehler.push_back(ort + ": default outside bounds");
+            const auto v = static_cast<double>(std::get<std::int64_t>(a.defaultValue));
+            if (!(v >= a.from && v <= a.to)) errors.push_back(place + ": default outside bounds");
         }
-        if (a.art == WertArt::Wahl)
+        if (a.art == ValueKind::Choice)
         {
-            if (a.wahlen.empty()) fehler.push_back(ort + ": no choices");
-            const std::string& v = std::get<std::string>(a.vorgabe);
-            if (std::find(a.wahlen.begin(), a.wahlen.end(), v) == a.wahlen.end())
-                fehler.push_back(ort + ": default not among the choices");
+            if (a.choices.empty()) errors.push_back(place + ": no choices");
+            const std::string& v = std::get<std::string>(a.defaultValue);
+            if (std::find(a.choices.begin(), a.choices.end(), v) == a.choices.end())
+                errors.push_back(place + ": default not among the choices");
         }
-        if (a.art == WertArt::Kurve)
+        if (a.art == ValueKind::Curve)
         {
-            const Kurve& k = std::get<Kurve>(a.vorgabe);
-            if (k.punkte.empty() && !a.gestimmt) fehler.push_back(ort + ": default curve empty");
-            for (const NotenWert& p : k.punkte)
+            const Curve& k = std::get<Curve>(a.defaultValue);
+            if (k.points.empty() && !a.tuned) errors.push_back(place + ": default curve empty");
+            for (const NoteValue& p : k.points)
             {
-                if (p.note < noteMin || p.note > noteMax) fehler.push_back(ort + ": default point outside the keys");
-                if (!(p.wert >= a.von && p.wert <= a.bis)) fehler.push_back(ort + ": default point outside bounds");
+                if (p.note < noteMin || p.note > noteMax) errors.push_back(place + ": default point outside the keys");
+                if (!(p.value >= a.from && p.value <= a.to)) errors.push_back(place + ": default point outside bounds");
             }
-            if (a.skala == Skala::Logarithmisch && !(a.von > 0.0)) fehler.push_back(ort + ": logarithmic needs bounds above 0");
+            if (a.scale == Scale::Logarithmic && !(a.from > 0.0)) errors.push_back(place + ": logarithmic needs bounds above 0");
         }
-        if (a.art == WertArt::Liste)
+        if (a.art == ValueKind::List)
         {
-            if (a.felder.empty()) fehler.push_back(ort + ": list without fields");
-            if (a.eintraegeMin > a.eintraegeMax) fehler.push_back(ort + ": list bounds reversed");
-            const Liste& l = std::get<Liste>(a.vorgabe);
+            if (a.fields.empty()) errors.push_back(place + ": list without fields");
+            if (a.entriesMin > a.entriesMax) errors.push_back(place + ": list bounds reversed");
+            const List& l = std::get<List>(a.defaultValue);
             // 0.8.0 (ZK1 a): eine gestimmte Liste darf leer vorgegeben sein, wie eine gestimmte Kurve
-            if (!(a.gestimmt && l.eintraege.empty()) && (l.eintraege.size() < a.eintraegeMin || l.eintraege.size() > a.eintraegeMax))
-                fehler.push_back(ort + ": default list size outside bounds");
-            pruefeAngaben(a.felder, nullptr, ort + ".", noteMin, noteMax, fehler);
-            for (const ParameterAngabe& f : a.felder)
-                if (f.gestimmt || !f.abhaengigVon.empty()) fehler.push_back(ort + "." + f.name + ": tuning inside a list");
+            if (!(a.tuned && l.entries.empty()) && (l.entries.size() < a.entriesMin || l.entries.size() > a.entriesMax))
+                errors.push_back(place + ": default list size outside bounds");
+            checkSpecs(a.fields, nullptr, place + ".", noteMin, noteMax, errors);
+            for (const ParameterSpec& f : a.fields)
+                if (f.tuned || !f.dependsOn.empty()) errors.push_back(place + "." + f.name + ": tuning inside a list");
         }
-        if (a.gestimmt && a.art != WertArt::Kurve && a.art != WertArt::Liste)
-            fehler.push_back(ort + ": a tuned value must be a curve or a list");
-        if (!a.gestimmt && !a.abhaengigVon.empty()) fehler.push_back(ort + ": dependencies without tuning");
+        if (a.tuned && a.art != ValueKind::Curve && a.art != ValueKind::List)
+            errors.push_back(place + ": a tuned value must be a curve or a list");
+        if (!a.tuned && !a.dependsOn.empty()) errors.push_back(place + ": dependencies without tuning");
     }
 }
 
 /// `mitQuellen`: die Werte eines Instruments (QM1 a); an den Eintraegen einer Liste fallen Quellen weg.
-std::vector<std::string> richteAngaben(const std::vector<ParameterAngabe>& angaben, int noteMin, int noteMax, const std::string& wo,
-                                       Werte& werte, bool mitQuellen)
+std::vector<std::string> sanitizeSpecs(const std::vector<ParameterSpec>& specs, int noteMin, int noteMax, const std::string& wo,
+                                       Values& values, bool withSources)
 {
-    std::vector<std::string> fehler;
-    for (const auto& [name, wert] : werte.felder)
+    std::vector<std::string> errors;
+    for (const auto& [name, value] : values.fields)
     {
-        const bool bekannt = std::any_of(angaben.begin(), angaben.end(), [&](const ParameterAngabe& a) { return a.name == name; });
-        if (!bekannt) fehler.push_back(wo + name + ": unknown");
+        const bool known = std::any_of(specs.begin(), specs.end(), [&](const ParameterSpec& a) { return a.name == name; });
+        if (!known) errors.push_back(wo + name + ": unknown");
     }
-    Werte gerichtet;
-    gerichtet.gestimmtAus = werte.gestimmtAus;
-    for (const ParameterAngabe& a : angaben)
+    Values sanitized;
+    sanitized.tunedFrom = values.tunedFrom;
+    for (const ParameterSpec& a : specs)
     {
-        if (mitQuellen && a.art != WertArt::Kurve)
+        if (withSources && a.art != ValueKind::Curve)
         {
             // QM1 a: die Quellen des Werts; fehlen sie, die der Angabe
-            const std::vector<std::string>* q = werte.quellenVon(a.name);
-            gerichtet.quellen.emplace_back(a.name, q != nullptr ? *q : a.quellen);
+            const std::vector<std::string>* q = values.sourcesOf(a.name);
+            sanitized.sources.emplace_back(a.name, q != nullptr ? *q : a.sources);
         }
-        const std::string ort = wo + a.name;
-        Wert* w = werte.finde(a.name);
+        const std::string place = wo + a.name;
+        Value* w = values.find(a.name);
         if (w == nullptr)
         {
-            fehler.push_back(ort + ": missing");
+            errors.push_back(place + ": missing");
             continue;
         }
         // ein Wert mit Fehler bleibt, wie er ist (gemeldet, nicht verworfen)
-        if (artVon(*w) != a.art)
+        if (kindOf(*w) != a.art)
         {
-            fehler.push_back(ort + std::string(": is not a ") + artName(a.art));
-            gerichtet.felder.emplace_back(a.name, std::move(*w));
+            errors.push_back(place + std::string(": is not a ") + artName(a.art));
+            sanitized.fields.emplace_back(a.name, std::move(*w));
             continue;
         }
         switch (a.art)
         {
-        case WertArt::Zahl:
+        case ValueKind::Number:
         {
             double& v = std::get<double>(*w);
             if (!std::isfinite(v))
-                fehler.push_back(ort + ": not finite");
+                errors.push_back(place + ": not finite");
             else
-                v = std::clamp(v, a.von, a.bis);
+                v = std::clamp(v, a.from, a.to);
             break;
         }
-        case WertArt::Ganzzahl:
+        case ValueKind::Integer:
         {
             auto& v = std::get<std::int64_t>(*w);
-            v = std::clamp(v, static_cast<std::int64_t>(std::ceil(a.von)), static_cast<std::int64_t>(std::floor(a.bis)));
+            v = std::clamp(v, static_cast<std::int64_t>(std::ceil(a.from)), static_cast<std::int64_t>(std::floor(a.to)));
             break;
         }
-        case WertArt::Schalter: break;
-        case WertArt::Wahl:
-            if (std::find(a.wahlen.begin(), a.wahlen.end(), std::get<std::string>(*w)) == a.wahlen.end())
-                fehler.push_back(ort + ": unknown choice " + std::get<std::string>(*w));
+        case ValueKind::Switch: break;
+        case ValueKind::Choice:
+            if (std::find(a.choices.begin(), a.choices.end(), std::get<std::string>(*w)) == a.choices.end())
+                errors.push_back(place + ": unknown choice " + std::get<std::string>(*w));
             break;
-        case WertArt::Kurve:
+        case ValueKind::Curve:
         {
-            Kurve& k = std::get<Kurve>(*w);
-            if (a.gestimmt)
+            Curve& k = std::get<Curve>(*w);
+            if (a.tuned)
             {
                 // eine gestimmte Kurve bekommt keinen Ersatz (IK2-11 a)
-                richteKurve(k, a.von, a.bis, Kurve{}, noteMin, noteMax);
-                if (k.punkte.empty()) fehler.push_back(ort + ": tuned value empty");
+                sanitizeCurve(k, a.from, a.to, Curve{}, noteMin, noteMax);
+                if (k.points.empty()) errors.push_back(place + ": tuned value empty");
             }
             else
-                richteKurve(k, a.von, a.bis, std::get<Kurve>(a.vorgabe), noteMin, noteMax);
+                sanitizeCurve(k, a.from, a.to, std::get<Curve>(a.defaultValue), noteMin, noteMax);
             break;
         }
-        case WertArt::Liste:
+        case ValueKind::List:
         {
-            Liste& l = std::get<Liste>(*w);
-            if (a.gestimmt && l.eintraege.empty() && a.eintraegeMin > 0)  // S304: mit `eintraegeMin` 0 darf sie leer bleiben
-                fehler.push_back(ort + ": tuned value empty");  // IK2-11 a, wie die gestimmte Kurve (0.8.0, ZK1 a)
-            else if (l.eintraege.size() < a.eintraegeMin || l.eintraege.size() > a.eintraegeMax)
-                fehler.push_back(ort + ": " + std::to_string(l.eintraege.size()) + " entries, allowed " + std::to_string(a.eintraegeMin) +
-                                 " ... " + std::to_string(a.eintraegeMax));
-            for (std::size_t i = 0; i < l.eintraege.size(); ++i)
+            List& l = std::get<List>(*w);
+            if (a.tuned && l.entries.empty() && a.entriesMin > 0)  // S304: mit `eintraegeMin` 0 darf sie leer bleiben
+                errors.push_back(place + ": tuned value empty");  // IK2-11 a, wie die gestimmte Kurve (0.8.0, ZK1 a)
+            else if (l.entries.size() < a.entriesMin || l.entries.size() > a.entriesMax)
+                errors.push_back(place + ": " + std::to_string(l.entries.size()) + " entries, allowed " + std::to_string(a.entriesMin) +
+                                 " ... " + std::to_string(a.entriesMax));
+            for (std::size_t i = 0; i < l.entries.size(); ++i)
             {
                 const std::vector<std::string> f =
-                    richteAngaben(a.felder, noteMin, noteMax, ort + "[" + std::to_string(i) + "].", l.eintraege[i], false);
-                fehler.insert(fehler.end(), f.begin(), f.end());
+                    sanitizeSpecs(a.fields, noteMin, noteMax, place + "[" + std::to_string(i) + "].", l.entries[i], false);
+                errors.insert(errors.end(), f.begin(), f.end());
             }
             break;
         }
         }
-        gerichtet.felder.emplace_back(a.name, std::move(*w));
+        sanitized.fields.emplace_back(a.name, std::move(*w));
     }
-    werte = std::move(gerichtet);
-    return fehler;
+    values = std::move(sanitized);
+    return errors;
 }
 
 }  // namespace
 
-bool Liste::operator==(const Liste& o) const
+bool List::operator==(const List& o) const
 {
-    return eintraege == o.eintraege;
+    return entries == o.entries;
 }
 
-const Wert* Werte::finde(std::string_view name) const
+const Value* Values::find(std::string_view name) const
 {
-    for (const auto& [n, w] : felder)
+    for (const auto& [n, w] : fields)
         if (n == name) return &w;
     return nullptr;
 }
 
-Wert* Werte::finde(std::string_view name)
+Value* Values::find(std::string_view name)
 {
-    for (auto& [n, w] : felder)
+    for (auto& [n, w] : fields)
         if (n == name) return &w;
     return nullptr;
 }
 
-void Werte::setze(std::string name, Wert wert)
+void Values::set(std::string name, Value value)
 {
-    if (Wert* w = finde(name))
-        *w = std::move(wert);
+    if (Value* w = find(name))
+        *w = std::move(value);
     else
-        felder.emplace_back(std::move(name), std::move(wert));
+        fields.emplace_back(std::move(name), std::move(value));
 }
 
-double Werte::zahl(std::string_view name) const { return lies<double>(*this, name, "number"); }
-std::int64_t Werte::ganzzahl(std::string_view name) const { return lies<std::int64_t>(*this, name, "integer"); }
-bool Werte::schalter(std::string_view name) const { return lies<bool>(*this, name, "switch"); }
-const std::string& Werte::wahl(std::string_view name) const { return lies<std::string>(*this, name, "choice"); }
-const Kurve& Werte::kurve(std::string_view name) const { return lies<Kurve>(*this, name, "curve"); }
-const Liste& Werte::liste(std::string_view name) const { return lies<Liste>(*this, name, "list"); }
+double Values::number(std::string_view name) const { return read<double>(*this, name, "number"); }
+std::int64_t Values::integer(std::string_view name) const { return read<std::int64_t>(*this, name, "integer"); }
+bool Values::switchValue(std::string_view name) const { return read<bool>(*this, name, "switch"); }
+const std::string& Values::choice(std::string_view name) const { return read<std::string>(*this, name, "choice"); }
+const Curve& Values::curve(std::string_view name) const { return read<Curve>(*this, name, "curve"); }
+const List& Values::list(std::string_view name) const { return read<List>(*this, name, "list"); }
 
-std::string Werte::abdruckVon(std::string_view gestimmt) const
+std::string Values::fingerprintOf(std::string_view tuned) const
 {
-    for (const auto& [n, a] : gestimmtAus)
-        if (n == gestimmt) return a;
+    for (const auto& [n, a] : tunedFrom)
+        if (n == tuned) return a;
     return {};
 }
 
-void Werte::merkeAbdruck(std::string gestimmt, std::string abdruck)
+void Values::rememberFingerprint(std::string tuned, std::string fingerprint)
 {
-    for (auto& [n, a] : gestimmtAus)
-        if (n == gestimmt)
+    for (auto& [n, a] : tunedFrom)
+        if (n == tuned)
         {
-            a = std::move(abdruck);
+            a = std::move(fingerprint);
             return;
         }
-    gestimmtAus.emplace_back(std::move(gestimmt), std::move(abdruck));
+    tunedFrom.emplace_back(std::move(tuned), std::move(fingerprint));
 }
 
-const std::vector<std::string>* Werte::quellenVon(std::string_view name) const
+const std::vector<std::string>* Values::sourcesOf(std::string_view name) const
 {
-    for (const auto& [n, q] : quellen)
+    for (const auto& [n, q] : sources)
         if (n == name) return &q;
     return nullptr;
 }
 
-void Werte::setzeQuellen(std::string name, std::vector<std::string> schluessel)
+void Values::setSources(std::string name, std::vector<std::string> sourceKeys)
 {
-    for (auto& [n, q] : quellen)
+    for (auto& [n, q] : sources)
         if (n == name)
         {
-            q = std::move(schluessel);
+            q = std::move(sourceKeys);
             return;
         }
-    quellen.emplace_back(std::move(name), std::move(schluessel));
+    sources.emplace_back(std::move(name), std::move(sourceKeys));
 }
 
-bool Werte::operator==(const Werte& o) const
+bool Values::operator==(const Values& o) const
 {
-    return felder == o.felder && gestimmtAus == o.gestimmtAus;  // QM1 a: die Quellen zaehlen nicht
+    return fields == o.fields && tunedFrom == o.tunedFrom;  // QM1 a: die Quellen zaehlen nicht
 }
 
-Darstellung darstellungZu(WertArt art)
+Rendering renderingFor(ValueKind art)
 {
     switch (art)
     {
-    case WertArt::Zahl:
-    case WertArt::Ganzzahl: return Darstellung::Regler;
-    case WertArt::Schalter: return Darstellung::Haken;
-    case WertArt::Wahl: return Darstellung::Auswahl;
-    case WertArt::Kurve: return Darstellung::Kurve;
-    case WertArt::Liste: return Darstellung::Dialog;
+    case ValueKind::Number:
+    case ValueKind::Integer: return Rendering::Control;
+    case ValueKind::Switch: return Rendering::CheckBox;
+    case ValueKind::Choice: return Rendering::Selection;
+    case ValueKind::Curve: return Rendering::Curve;
+    case ValueKind::List: return Rendering::Dialog;
     }
-    return Darstellung::Regler;
+    return Rendering::Control;
 }
 
-const ParameterAngabe* findeAngabe(const Parametertafel& tafel, std::string_view name)
+const ParameterSpec* findSpec(const ParameterTable& table, std::string_view name)
 {
-    for (const ParameterAngabe& a : tafel.werte)
+    for (const ParameterSpec& a : table.values)
         if (a.name == name) return &a;
     return nullptr;
 }
 
-std::vector<std::string> pruefeTafel(const Parametertafel& tafel)
+std::vector<std::string> checkTable(const ParameterTable& table)
 {
-    std::vector<std::string> fehler;
-    if (tafel.kern.empty()) fehler.push_back("core name empty");
-    if (tafel.noteMin < kNoteMin || tafel.noteMax > kNoteMax || tafel.noteMin > tafel.noteMax) fehler.push_back("key range invalid");
-    for (std::size_t i = 0; i < tafel.gruppen.size(); ++i)
+    std::vector<std::string> errors;
+    if (table.core.empty()) errors.push_back("core name empty");
+    if (table.noteMin < kNoteMin || table.noteMax > kNoteMax || table.noteMin > table.noteMax) errors.push_back("key range invalid");
+    for (std::size_t i = 0; i < table.groups.size(); ++i)
         for (std::size_t j = 0; j < i; ++j)
-            if (tafel.gruppen[i] == tafel.gruppen[j]) fehler.push_back("group twice: " + tafel.gruppen[i]);
-    pruefeAngaben(tafel.werte, &tafel.gruppen, "", tafel.noteMin, tafel.noteMax, fehler);
-    if (!tafel.bezugWert.empty())
+            if (table.groups[i] == table.groups[j]) errors.push_back("group twice: " + table.groups[i]);
+    checkSpecs(table.values, &table.groups, "", table.noteMin, table.noteMax, errors);
+    if (!table.referenceValue.empty())
     {
-        const ParameterAngabe* b = findeAngabe(tafel, tafel.bezugWert);
-        if (b == nullptr || b->art != WertArt::Zahl || b->gestimmt) fehler.push_back("reference is not a number of the table: " + tafel.bezugWert);
-        if (tafel.bezugRunden < 1) fehler.push_back("reference rounds below 1");
+        const ParameterSpec* b = findSpec(table, table.referenceValue);
+        if (b == nullptr || b->art != ValueKind::Number || b->tuned) errors.push_back("reference is not a number of the table: " + table.referenceValue);
+        if (table.referenceRounds < 1) errors.push_back("reference rounds below 1");
     }
     // KS1 a: der Umfang je Instrument — beide Namen oder keiner, je eine Ganzzahl, Vorgaben im Umfang der Tafel
-    if (tafel.umfangVon.empty() != tafel.umfangBis.empty())
-        fehler.push_back("key range of the instrument needs both names");
-    else if (!tafel.umfangVon.empty())
+    if (table.keyRangeFrom.empty() != table.keyRangeTo.empty())
+        errors.push_back("key range of the instrument needs both names");
+    else if (!table.keyRangeFrom.empty())
     {
-        std::int64_t umfang[2] = {0, 0};
-        bool gut = true;
+        std::int64_t keyRange[2] = {0, 0};
+        bool good = true;
         for (int i = 0; i < 2; ++i)
         {
-            const std::string& name = i == 0 ? tafel.umfangVon : tafel.umfangBis;
-            const ParameterAngabe* b = findeAngabe(tafel, name);
-            if (b == nullptr || b->art != WertArt::Ganzzahl || b->gestimmt || !std::holds_alternative<std::int64_t>(b->vorgabe))
+            const std::string& name = i == 0 ? table.keyRangeFrom : table.keyRangeTo;
+            const ParameterSpec* b = findSpec(table, name);
+            if (b == nullptr || b->art != ValueKind::Integer || b->tuned || !std::holds_alternative<std::int64_t>(b->defaultValue))
             {
-                fehler.push_back("key range of the instrument is not an integer of the table: " + name);
-                gut = false;
+                errors.push_back("key range of the instrument is not an integer of the table: " + name);
+                good = false;
                 continue;
             }
-            umfang[i] = std::get<std::int64_t>(b->vorgabe);
-            if (umfang[i] < tafel.noteMin || umfang[i] > tafel.noteMax)
+            keyRange[i] = std::get<std::int64_t>(b->defaultValue);
+            if (keyRange[i] < table.noteMin || keyRange[i] > table.noteMax)
             {
-                fehler.push_back("key range of the instrument outside the keys: " + name);
-                gut = false;
+                errors.push_back("key range of the instrument outside the keys: " + name);
+                good = false;
             }
         }
-        if (gut && umfang[0] > umfang[1]) fehler.push_back("key range of the instrument reversed");
+        if (good && keyRange[0] > keyRange[1]) errors.push_back("key range of the instrument reversed");
     }
     // KS2 a: eine Abhaengigkeit ist ein nicht gestimmter Wert oder ein gestimmter, der vor dem Wert steht
-    for (std::size_t i = 0; i < tafel.werte.size(); ++i)
+    for (std::size_t i = 0; i < table.values.size(); ++i)
     {
-        const ParameterAngabe& a = tafel.werte[i];
-        for (const std::string& von : a.abhaengigVon)
+        const ParameterSpec& a = table.values[i];
+        for (const std::string& from : a.dependsOn)
         {
-            const auto it = std::find_if(tafel.werte.begin(), tafel.werte.end(), [&](const ParameterAngabe& b) { return b.name == von; });
-            if (it == tafel.werte.end())
-                fehler.push_back(a.name + ": dependency unknown: " + von);
-            else if (it->gestimmt && static_cast<std::size_t>(it - tafel.werte.begin()) >= i)
-                fehler.push_back(a.name + ": dependency is tuned and not before it: " + von);
+            const auto it = std::find_if(table.values.begin(), table.values.end(), [&](const ParameterSpec& b) { return b.name == from; });
+            if (it == table.values.end())
+                errors.push_back(a.name + ": dependency unknown: " + from);
+            else if (it->tuned && static_cast<std::size_t>(it - table.values.begin()) >= i)
+                errors.push_back(a.name + ": dependency is tuned and not before it: " + from);
         }
     }
-    return fehler;
+    return errors;
 }
 
-std::pair<int, int> tastenumfang(const Parametertafel& tafel, const Werte& werte)
+std::pair<int, int> keyRangeOf(const ParameterTable& table, const Values& values)
 {
-    const std::pair<int, int> ganz{tafel.noteMin, tafel.noteMax};
-    if (tafel.umfangVon.empty() || tafel.umfangBis.empty()) return ganz;
-    const Wert* von = werte.finde(tafel.umfangVon);
-    const Wert* bis = werte.finde(tafel.umfangBis);
-    if (von == nullptr || bis == nullptr || !std::holds_alternative<std::int64_t>(*von) || !std::holds_alternative<std::int64_t>(*bis)) return ganz;
-    const auto klemme = [&](std::int64_t n) { return static_cast<int>(std::clamp<std::int64_t>(n, tafel.noteMin, tafel.noteMax)); };
-    const int a = klemme(std::get<std::int64_t>(*von));
-    const int b = klemme(std::get<std::int64_t>(*bis));
-    if (a > b) return ganz;
+    const std::pair<int, int> whole{table.noteMin, table.noteMax};
+    if (table.keyRangeFrom.empty() || table.keyRangeTo.empty()) return whole;
+    const Value* from = values.find(table.keyRangeFrom);
+    const Value* to = values.find(table.keyRangeTo);
+    if (from == nullptr || to == nullptr || !std::holds_alternative<std::int64_t>(*from) || !std::holds_alternative<std::int64_t>(*to)) return whole;
+    const auto clamp = [&](std::int64_t n) { return static_cast<int>(std::clamp<std::int64_t>(n, table.noteMin, table.noteMax)); };
+    const int a = clamp(std::get<std::int64_t>(*from));
+    const int b = clamp(std::get<std::int64_t>(*to));
+    if (a > b) return whole;
     return {a, b};
 }
 
-Werte vorgaben(const Parametertafel& tafel)
+Values defaults(const ParameterTable& table)
 {
-    Werte werte;
-    for (const ParameterAngabe& a : tafel.werte)
+    Values values;
+    for (const ParameterSpec& a : table.values)
     {
-        werte.felder.emplace_back(a.name, a.vorgabe);
-        if (a.art != WertArt::Kurve) werte.quellen.emplace_back(a.name, a.quellen);  // QM1 a
+        values.fields.emplace_back(a.name, a.defaultValue);
+        if (a.art != ValueKind::Curve) values.sources.emplace_back(a.name, a.sources);  // QM1 a
     }
-    return werte;
+    return values;
 }
 
-std::vector<std::string> richteWerte(const Parametertafel& tafel, Werte& werte)
+std::vector<std::string> sanitizeValues(const ParameterTable& table, Values& values)
 {
     // KS1 a: die Kurven richten sich nach dem Umfang des Instruments; ist er verkehrt, ein Fehler und der der Tafel
-    std::vector<std::string> fehler;
-    if (!tafel.umfangVon.empty() && !tafel.umfangBis.empty())
+    std::vector<std::string> errors;
+    if (!table.keyRangeFrom.empty() && !table.keyRangeTo.empty())
     {
-        const Wert* von = werte.finde(tafel.umfangVon);
-        const Wert* bis = werte.finde(tafel.umfangBis);
-        if (von != nullptr && bis != nullptr && std::holds_alternative<std::int64_t>(*von) && std::holds_alternative<std::int64_t>(*bis) &&
-            std::clamp<std::int64_t>(std::get<std::int64_t>(*von), tafel.noteMin, tafel.noteMax) >
-                std::clamp<std::int64_t>(std::get<std::int64_t>(*bis), tafel.noteMin, tafel.noteMax))
-            fehler.push_back(tafel.umfangVon + ", " + tafel.umfangBis + ": key range reversed");
+        const Value* from = values.find(table.keyRangeFrom);
+        const Value* to = values.find(table.keyRangeTo);
+        if (from != nullptr && to != nullptr && std::holds_alternative<std::int64_t>(*from) && std::holds_alternative<std::int64_t>(*to) &&
+            std::clamp<std::int64_t>(std::get<std::int64_t>(*from), table.noteMin, table.noteMax) >
+                std::clamp<std::int64_t>(std::get<std::int64_t>(*to), table.noteMin, table.noteMax))
+            errors.push_back(table.keyRangeFrom + ", " + table.keyRangeTo + ": key range reversed");
     }
     // KL4-1 a (S181): die Kurven nur auf den Umfang der Tafel — der Umfang des Instruments verschiebt keine Stuetzpunkte
     // (sonst aenderte ein kleinerer Umfang den Klang der Tasten darin), er begrenzt Spiel, Bezugsprobe und Ansicht
-    std::vector<std::string> f = richteAngaben(tafel.werte, tafel.noteMin, tafel.noteMax, "", werte, true);
-    fehler.insert(fehler.end(), f.begin(), f.end());
-    return fehler;
+    std::vector<std::string> f = sanitizeSpecs(table.values, table.noteMin, table.noteMax, "", values, true);
+    errors.insert(errors.end(), f.begin(), f.end());
+    return errors;
 }
 
-std::string wertAlsText(const Wert& wert)
+std::string valueAsText(const Value& value)
 {
-    struct Schreiber
+    struct Writer
     {
-        std::string operator()(double x) const { return "d" + hexVon(x); }
+        std::string operator()(double x) const { return "d" + hexOf(x); }
         std::string operator()(std::int64_t x) const { return "i" + std::to_string(x); }
         std::string operator()(bool x) const { return x ? "b1" : "b0"; }
         std::string operator()(const std::string& x) const { return "s" + std::to_string(x.size()) + ":" + x; }
-        std::string operator()(const Kurve& k) const
+        std::string operator()(const Curve& k) const
         {
-            std::string t = "k" + std::to_string(k.punkte.size());
-            for (const NotenWert& p : k.punkte) t += " " + std::to_string(p.note) + "=" + hexVon(p.wert);
-            t += " a" + std::to_string(k.abweichungen.size());
-            for (const NotenWert& p : k.abweichungen) t += " " + std::to_string(p.note) + "=" + hexVon(p.wert);
+            std::string t = "k" + std::to_string(k.points.size());
+            for (const NoteValue& p : k.points) t += " " + std::to_string(p.note) + "=" + hexOf(p.value);
+            t += " a" + std::to_string(k.deviations.size());
+            for (const NoteValue& p : k.deviations) t += " " + std::to_string(p.note) + "=" + hexOf(p.value);
             return t;
         }
-        std::string operator()(const Liste& l) const
+        std::string operator()(const List& l) const
         {
-            std::string t = "l" + std::to_string(l.eintraege.size()) + "[";
-            for (const Werte& e : l.eintraege)
+            std::string t = "l" + std::to_string(l.entries.size()) + "[";
+            for (const Values& e : l.entries)
             {
                 t += "{";
-                for (const auto& [n, w] : e.felder) t += n + ":" + std::visit(*this, w) + ";";
+                for (const auto& [n, w] : e.fields) t += n + ":" + std::visit(*this, w) + ";";
                 t += "}";
             }
             return t + "]";
         }
     };
-    return std::visit(Schreiber{}, wert);
+    return std::visit(Writer{}, value);
 }
 
-std::string eingabenAbdruck(const Parametertafel& tafel, const Werte& werte, std::string_view gestimmt)
+std::string inputsFingerprint(const ParameterTable& table, const Values& values, std::string_view tuned)
 {
-    const ParameterAngabe* ziel = findeAngabe(tafel, gestimmt);
-    if (ziel == nullptr || !ziel->gestimmt) return {};
+    const ParameterSpec* target = findSpec(table, tuned);
+    if (target == nullptr || !target->tuned) return {};
     Sha256 sha;
-    sha.dazu("core " + tafel.kern + "\nfassung " + std::to_string(tafel.rechenFassung) + "\n");
-    bool vorDemZiel = true;  // KS2 a: gestimmte Werte zaehlen, wenn sie vor dem Ziel stehen
-    for (const ParameterAngabe& a : tafel.werte)
+    sha.add("core " + table.core + "\nfassung " + std::to_string(table.algorithmVersion) + "\n");
+    bool beforeTarget = true;  // KS2 a: gestimmte Werte zaehlen, wenn sie vor dem Ziel stehen
+    for (const ParameterSpec& a : table.values)
     {
-        if (&a == ziel) vorDemZiel = false;
-        if (a.gestimmt && !vorDemZiel) continue;
-        if (!a.imAbdruck) continue;  // 34m-10d-1: Werte des Zufalls stimmen nicht mit
-        if (ziel->abhaengigVon.empty() && a.name == tafel.bezugWert) continue;  // 34f-3: der Bezug haengt am Gestimmten
-        if (!ziel->abhaengigVon.empty() &&
-            std::find(ziel->abhaengigVon.begin(), ziel->abhaengigVon.end(), a.name) == ziel->abhaengigVon.end())
+        if (&a == target) beforeTarget = false;
+        if (a.tuned && !beforeTarget) continue;
+        if (!a.inFingerprint) continue;  // 34m-10d-1: Werte des Zufalls stimmen nicht mit
+        if (target->dependsOn.empty() && a.name == table.referenceValue) continue;  // 34f-3: der Bezug haengt am Gestimmten
+        if (!target->dependsOn.empty() &&
+            std::find(target->dependsOn.begin(), target->dependsOn.end(), a.name) == target->dependsOn.end())
             continue;
-        const Wert* w = werte.finde(a.name);
-        sha.dazu(a.name + " " + (w != nullptr ? wertAlsText(*w) : std::string("-")) + "\n");
+        const Value* w = values.find(a.name);
+        sha.add(a.name + " " + (w != nullptr ? valueAsText(*w) : std::string("-")) + "\n");
     }
-    return sha.fertig();
+    return sha.finish();
 }
 
-std::vector<std::string> veralteteGestimmte(const Parametertafel& tafel, const Werte& werte)
+std::vector<std::string> staleTunedValues(const ParameterTable& table, const Values& values)
 {
-    std::vector<std::string> alt;
-    for (const ParameterAngabe& a : tafel.werte)
-        if (a.gestimmt && werte.abdruckVon(a.name) != eingabenAbdruck(tafel, werte, a.name)) alt.push_back(a.name);
-    return alt;
+    std::vector<std::string> old;
+    for (const ParameterSpec& a : table.values)
+        if (a.tuned && values.fingerprintOf(a.name) != inputsFingerprint(table, values, a.name)) old.push_back(a.name);
+    return old;
 }
 
-bool ungemessen(const Parametertafel& tafel, const Werte& werte)
+bool isUnmeasured(const ParameterTable& table, const Values& values)
 {
-    for (const ParameterAngabe& a : tafel.werte)
+    for (const ParameterSpec& a : table.values)
     {
-        if (!a.klangbestimmend) continue;
-        if (a.art == WertArt::Kurve)
+        if (!a.definesSound) continue;
+        if (a.art == ValueKind::Curve)
         {
-            const Wert* w = werte.finde(a.name);
-            const Kurve* k = w != nullptr ? std::get_if<Kurve>(w) : nullptr;
-            if (k == nullptr || k->belegkraft != Belegkraft::Gemessen) return true;
+            const Value* w = values.find(a.name);
+            const Curve* k = w != nullptr ? std::get_if<Curve>(w) : nullptr;
+            if (k == nullptr || k->evidenceLevel != EvidenceLevel::Measured) return true;
         }
-        else if (a.belegkraft != Belegkraft::Gemessen)
+        else if (a.evidenceLevel != EvidenceLevel::Measured)
             return true;
     }
     return false;
 }
 
-std::string_view belegkraftName(Belegkraft belegkraft)
+std::string_view evidenceLevelName(EvidenceLevel evidenceLevel)
 {
-    switch (belegkraft)
+    switch (evidenceLevel)
     {
-    case Belegkraft::Quelle: return "source";
-    case Belegkraft::Rechnung: return "computed";
-    case Belegkraft::Gemessen: return "measured";
-    case Belegkraft::Offen: return "open";
+    case EvidenceLevel::Source: return "source";
+    case EvidenceLevel::Calculation: return "computed";
+    case EvidenceLevel::Measured: return "measured";
+    case EvidenceLevel::Open: return "open";
     }
     return "open";
 }
 
-bool belegkraftAusName(std::string_view name, Belegkraft& belegkraft)
+bool evidenceLevelFromName(std::string_view name, EvidenceLevel& evidenceLevel)
 {
-    for (const Belegkraft b : {Belegkraft::Quelle, Belegkraft::Rechnung, Belegkraft::Gemessen, Belegkraft::Offen})
-        if (belegkraftName(b) == name)
+    for (const EvidenceLevel b : {EvidenceLevel::Source, EvidenceLevel::Calculation, EvidenceLevel::Measured, EvidenceLevel::Open})
+        if (evidenceLevelName(b) == name)
         {
-            belegkraft = b;
+            evidenceLevel = b;
             return true;
         }
     return false;

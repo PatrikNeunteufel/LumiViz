@@ -49,7 +49,7 @@
 #include <string>
 #include <vector>
 
-namespace lumi::kern::saite
+namespace lumi::core_models::saite
 {
 
 /// Der moegliche Umfang aller Instrumente des Kerns (die Tafel, KS1 a): A0 … C8. Auf ihn richten sich die Kurven
@@ -84,23 +84,23 @@ struct SaitenSpiel
     std::string name;
     int noteMin = 36;
     int noteMax = 96;
-    Kurve laengeM;          ///< klingende Laenge (log)
+    Curve laengeM;          ///< klingende Laenge (log)
     /// Durchmesser der Saite, mm (log; CL1 a, S183 — statt der Masse je Meter): μ = ρ_Stahl·π·d²/4, und der magnetische
     /// Tonabnehmer sieht die Saite mit ihrem Volumen, Gewicht ∝ d² (Dipolmoment der Saite ∝ Volumen; Horton & Moore 2009)
-    Kurve durchmesserMm;
-    Kurve inharmonizitaet;  ///< B (log)
-    Kurve t60S;             ///< erste Stufe am ersten Teilton (log)
-    Kurve t60SpaetS;        ///< zweite Stufe (log); kuerzer als t60S gilt als t60S
-    Kurve abklingHoch;      ///< T60(10·f_1)/T60(f_1) (log)
-    Kurve chor;             ///< Saiten je Chor 1 … 5 (linear, gerundet)
-    Kurve verstimmungCent;  ///< aeussere Saiten des Chors (linear)
-    Kurve polarisationWinkelGrad;  ///< γ (linear)
-    Kurve polarisationCent;        ///< δ (linear)
-    Kurve waagrechtVerhaeltnis;    ///< h (linear)
-    Kurve anschlagStelle;   ///< x/L des klingenden Teils, von seinem Ende an der Tangente bzw. am Steg (linear)
+    Curve durchmesserMm;
+    Curve inharmonizitaet;  ///< B (log)
+    Curve t60S;             ///< erste Stufe am ersten Teilton (log)
+    Curve t60SpaetS;        ///< zweite Stufe (log); kuerzer als t60S gilt als t60S
+    Curve abklingHoch;      ///< T60(10·f_1)/T60(f_1) (log)
+    Curve chor;             ///< Saiten je Chor 1 … 5 (linear, gerundet)
+    Curve verstimmungCent;  ///< aeussere Saiten des Chors (linear)
+    Curve polarisationWinkelGrad;  ///< γ (linear)
+    Curve polarisationCent;        ///< δ (linear)
+    Curve waagrechtVerhaeltnis;    ///< h (linear)
+    Curve anschlagStelle;   ///< x/L des klingenden Teils, von seinem Ende an der Tangente bzw. am Steg (linear)
     // --- Anregung ---
     Anregung anregung = Anregung::Schlaegel;
-    Stossanreger schlaegel;
+    ImpulseExciter schlaegel;
     double tempoMax = 4.0;      ///< m/s bei Stufe 0
     int ueberabtastung = 16;
     double tangenteWegMm = 1.0; ///< d: so weit drueckt die Tangente die Saite (offen)
@@ -112,11 +112,11 @@ struct SaitenSpiel
     bool mitschwingen = false;
     double mitschwingKopplung = 0.5;
     // --- Daempfer, Clavinet ---
-    Kurve daempferT60S;         ///< (log)
+    Curve daempferT60S;         ///< (log)
     bool daempfer = true;
     double ganzJeKlingend = 1.0;  ///< L_ganz/L_s (Clavinet 2^(3/12))
-    Kurve garnT60S;             ///< T60 der ganzen Saite nach dem Loslassen (Garn) (log)
-    Kurve schieberT60S;         ///< T60 unter dem Daempferschieber in Stellung 1 (log)
+    Curve garnT60S;             ///< T60 der ganzen Saite nach dem Loslassen (Garn) (log)
+    Curve schieberT60S;         ///< T60 unter dem Daempferschieber in Stellung 1 (log)
     double tastendruckGrenzeCent = 0.0;  ///< F-4-1 a: 0 bis zu einer Messung
     // --- Abnahme ---
     Abnahme abnahme = Abnahme::Steg;

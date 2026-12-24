@@ -89,12 +89,12 @@ constexpr double kZielLufs = -23.0;
 constexpr int kRate = modelltest::kRate;
 
 /// Die Vorgabe vor 31d-4 (Stand 339d40a2): die Groessen, die 31d-4 gesetzt hat, wie sie vorher waren.
-lumi::kern::hammer::HammerSaite vorgabeVor31d()
+lumi::core_models::hammer::HammerSaite vorgabeVor31d()
 {
-    lumi::kern::hammer::HammerSaite s = lumi::kern::hammer::hammerSaiteVorgabe();
-    s.inharmonizitaet.punkte.clear();
+    lumi::core_models::hammer::HammerSaite s = lumi::core_models::hammer::hammerSaiteVorgabe();
+    s.inharmonizitaet.points.clear();
     for (const int m : {21, 33, 45, 57, 69, 81, 93, 105, 108})
-        s.inharmonizitaet.punkte.push_back({m, lumi::kern::hammer::rigaudB(m, lumi::kern::hammer::kRigaudBassSteigung, lumi::kern::hammer::kRigaudBassAchse)});
+        s.inharmonizitaet.points.push_back({m, lumi::core_models::hammer::rigaudB(m, lumi::core_models::hammer::kRigaudBassSteigung, lumi::core_models::hammer::kRigaudBassAchse)});
     s.stegWinkelGrad = {{{21, 2.0}, {108, 2.0}}, {}};
     s.abklingS = {{{21, 25.0}, {33, 20.0}, {45, 15.0}, {57, 10.0}, {69, 6.0}, {81, 3.0}, {93, 1.5}, {105, 0.7}, {108, 0.5}}, {}};
     s.abklingSpaetS = {{{21, 75.0}, {33, 60.0}, {45, 45.0}, {57, 30.0}, {69, 18.0}, {81, 9.0}, {93, 4.5}, {105, 2.1}, {108, 1.5}}, {}};
@@ -127,7 +127,7 @@ double richte(std::vector<float>& stereo, std::size_t frames)
         stereo[2 * i] *= faktor;
         stereo[2 * i + 1] *= faktor;
     }
-    const double lufs = lumi::audio::messeLautheit(stereo, kRate).lufs;
+    const double lufs = lumi::audio::measureLoudness(stereo, kRate).lufs;
     const double db = kZielLufs - lufs;
     const auto faktor = static_cast<float>(std::pow(10.0, db / 20.0));
     for (float& v : stereo) v *= faktor;
@@ -177,7 +177,7 @@ SalamanderTaste taste(int midi)
 std::vector<float> liesEbene(const std::filesystem::path& salamander, int midi, int ebene)
 {
     const std::filesystem::path datei = salamanderDatei(salamander, taste(midi), ebene);
-    const std::optional<lumi::audio::WavInhalt> wav = lumi::audio::liesWavDatei(datei);
+    const std::optional<lumi::audio::WavContent> wav = lumi::audio::readWavFile(datei);
     REQUIRE_MESSAGE(wav.has_value(), datei.string());
     REQUIRE(wav->rate == kRate);
     return wav->stereo;
@@ -223,7 +223,7 @@ std::size_t framesVorBlende(const std::vector<float>& stereo)
 }
 
 /// Eine Kurve, an jeder Taste derselbe Wert.
-lumi::kern::Kurve ueberall(double wert)
+lumi::core_models::Curve ueberall(double wert)
 {
     return {{{21, wert}, {108, wert}}, {}};
 }
@@ -247,13 +247,13 @@ std::string zahl(double wert, int stellen)
 }
 
 /// Der Stoss an einer Stufe wie im Rechenkern (`HammerTon.cpp`, US2 a): leise und laut an ihren Stufen, dazwischen linear.
-double stossBei(const lumi::kern::hammer::HammerSaite& s, int midi, int stufe)
+double stossBei(const lumi::core_models::hammer::HammerSaite& s, int midi, int stufe)
 {
-    const double zwischen = std::clamp(static_cast<double>(stufe - lumi::kern::hammer::kStossStufeLeise) /
-                                           (lumi::kern::hammer::kStossStufeLaut - lumi::kern::hammer::kStossStufeLeise),
+    const double zwischen = std::clamp(static_cast<double>(stufe - lumi::core_models::hammer::kStossStufeLeise) /
+                                           (lumi::core_models::hammer::kStossStufeLaut - lumi::core_models::hammer::kStossStufeLeise),
                                        0.0, 1.0);
-    const double leise = std::clamp(lumi::kern::wertAn(s.stossLeise, midi, lumi::kern::Skala::Linear), 0.0, 1.0);
-    const double laut = std::clamp(lumi::kern::wertAn(s.stossLaut, midi, lumi::kern::Skala::Linear), 0.0, 1.0);
+    const double leise = std::clamp(lumi::core_models::valueAtNote(s.stossLeise, midi, lumi::core_models::Scale::Linear), 0.0, 1.0);
+    const double laut = std::clamp(lumi::core_models::valueAtNote(s.stossLaut, midi, lumi::core_models::Scale::Linear), 0.0, 1.0);
     return leise + zwischen * (laut - leise);
 }
 
@@ -313,7 +313,7 @@ TEST_CASE("Loop Salamander 31d-5 Hoerproben (LUMIVIZ_31D_WAV)")
     REQUIRE_MESSAGE(lumi::loop::bodenVon(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
     lumi::loop::tonspeicher().leere();
 
-    const lumi::kern::hammer::HammerSaite vorSaite = vorgabeVor31d();
+    const lumi::core_models::hammer::HammerSaite vorSaite = vorgabeVor31d();
     lumi::loop::Instrument vor = modelltest::fluegel(QStringLiteral("lib:steinway_d"), &vorSaite);
     fluegeltest::setzeUngedaempftAb(vor.schichten[0], 91);  // die Vorgabe vor D1 a
     const lumi::loop::Instrument nach = modelltest::fluegel(QStringLiteral("lib:steinway_d"));
@@ -355,7 +355,7 @@ TEST_CASE("Loop Salamander 31d-5 Hoerproben (LUMIVIZ_31D_WAV)")
         const double leiser = unterSpitze({&sal, &v, &n});
         const std::string datei = (nr < 10 ? "0" : "") + std::to_string(nr) + "_" + t.name + "_" + t.staerke + ".wav";
         const std::vector<float> f = folge({sal, v, n});
-        REQUIRE(lumi::audio::schreibeWav(QString::fromStdU16String((ziel / datei).u16string()), f, kRate, lumi::audio::WavTiefe::Gleitkomma32)
+        REQUIRE(lumi::audio::schreibeWav(QString::fromStdU16String((ziel / datei).u16string()), f, kRate, lumi::audio::WavDepth::Float32)
                     .geschrieben);
         liste << datei << ": " << t.name << ' ' << t.staerke << " (Stufe " << t.stufe << " dB; Salamander v" << ebene
               << ", Abstand zu v16 wie die Stufe zu 0 dB auf " << bester << " dB), je " << haltenS << " s; Verstaerkung Salamander "
@@ -383,7 +383,7 @@ TEST_CASE("Loop Salamander 31d-5 Hoerproben (LUMIVIZ_31D_WAV)")
     }
     REQUIRE(lumi::audio::schreibeWav(QString::fromStdU16String(
                                          (ziel / ((nr < 10 ? "0" : "") + std::to_string(nr) + "_c4_stufen_salamander.wav")).u16string()),
-                                     folge(salPaare), kRate, lumi::audio::WavTiefe::Gleitkomma32)
+                                     folge(salPaare), kRate, lumi::audio::WavDepth::Float32)
                 .geschrieben);
     ++nr;
     std::vector<std::vector<float>> modellPaare;
@@ -400,7 +400,7 @@ TEST_CASE("Loop Salamander 31d-5 Hoerproben (LUMIVIZ_31D_WAV)")
     }
     REQUIRE(lumi::audio::schreibeWav(QString::fromStdU16String(
                                          (ziel / ((nr < 10 ? "0" : "") + std::to_string(nr) + "_c4_stufen_modell.wav")).u16string()),
-                                     folge(modellPaare), kRate, lumi::audio::WavTiefe::Gleitkomma32)
+                                     folge(modellPaare), kRate, lumi::audio::WavDepth::Float32)
                 .geschrieben);
     liste << "\n\nFrage zum Stufenschritt (UF4 a, HT6 a): bei welchem Abstand unterscheidet man die Klangfarbe nicht mehr?\n";
     std::ofstream(ziel / "liste.txt", std::ios::binary) << liste.str();
@@ -425,7 +425,7 @@ TEST_CASE("Loop Salamander 31d-8 Hoerproben u, gamma, delta (LUMIVIZ_31D8_WAV)")
     REQUIRE_MESSAGE(lumi::loop::bodenVon(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
     lumi::loop::tonspeicher().leere();
 
-    const lumi::kern::hammer::HammerSaite basis = lumi::kern::hammer::hammerSaiteVorgabe();
+    const lumi::core_models::hammer::HammerSaite basis = lumi::core_models::hammer::hammerSaiteVorgabe();
     const lumi::loop::Instrument vorgabe = modelltest::fluegel(QStringLiteral("lib:steinway_d"));
     enum class Groesse
     {
@@ -475,7 +475,7 @@ TEST_CASE("Loop Salamander 31d-8 Hoerproben u, gamma, delta (LUMIVIZ_31D8_WAV)")
         teile.push_back(std::move(sal));
         for (const double w : p.werte)
         {
-            lumi::kern::hammer::HammerSaite saite = basis;
+            lumi::core_models::hammer::HammerSaite saite = basis;
             if (p.groesse == Groesse::Stoss)
             {
                 saite.stossLeise = ueberall(w);
@@ -505,7 +505,7 @@ TEST_CASE("Loop Salamander 31d-8 Hoerproben u, gamma, delta (LUMIVIZ_31D8_WAV)")
         const char* einheit = p.groesse == Groesse::Stoss ? "" : p.groesse == Groesse::Winkel ? " Grad" : " Cent";
         const std::string datei = nummer(nr) + "_" + groesse + "_" + p.name + "_" + p.staerke + ".wav";
         REQUIRE(lumi::audio::schreibeWav(QString::fromStdU16String((ziel / datei).u16string()), folge(teile), kRate,
-                                         lumi::audio::WavTiefe::Gleitkomma32)
+                                         lumi::audio::WavDepth::Float32)
                     .geschrieben);
         liste << datei << ": " << groesse << " an " << p.name << " (MIDI " << p.midi << ") " << p.staerke << " (Stufe " << p.stufe
               << " dB; Salamander v" << ebene << ", auf " << abstand << " dB), je " << haltenS << " s; Modell mit " << groesse << " =";
@@ -558,43 +558,43 @@ TEST_CASE("Loop Salamander HU1 Diagnose (LUMIVIZ_HU1_WAV)")
     };
     const auto schreibe = [&](const std::string& name, std::span<const float> stereo) {
         REQUIRE(lumi::audio::schreibeWav(QString::fromStdU16String((ziel / name).u16string()), stereo, kRate,
-                                         lumi::audio::WavTiefe::Gleitkomma32)
+                                         lumi::audio::WavDepth::Float32)
                     .geschrieben);
     };
-    const lumi::kern::hammer::HammerSaite vorgabe = lumi::kern::hammer::hammerSaiteVorgabe();
+    const lumi::core_models::hammer::HammerSaite vorgabe = lumi::core_models::hammer::hammerSaiteVorgabe();
     constexpr int kStufe = -12;
     std::ostringstream liste;
     liste << std::fixed << std::setprecision(3) << "HU1 a: je Taste k<midi>_<fassung>.wav (Ton wie im Programm, Stereo, Pa in Einheiten von "
-          << lumi::kern::hammer::kSchalldruckBezug << " Pa), k<midi>_<fassung>_kraft.wav (Kraft am Steg ohne Boden, in Einheiten von "
-          << lumi::kern::hammer::kHammerKraftBezug << " N, beide Kanaele gleich), k<midi>_boden.wav (Antwort des Bodens, Pa/N). Stufe " << kStufe
+          << lumi::core_models::hammer::kSchalldruckBezug << " Pa), k<midi>_<fassung>_kraft.wav (Kraft am Steg ohne Boden, in Einheiten von "
+          << lumi::core_models::hammer::kHammerKraftBezug << " N, beide Kanaele gleich), k<midi>_boden.wav (Antwort des Bodens, Pa/N). Stufe " << kStufe
           << ".\n";
     for (const int midi : {21, 36, 60, 84, 108})
     {
         CAPTURE(midi);
         const double haltenS = midi <= 36 ? 18.0 : midi <= 60 ? 12.0 : midi <= 84 ? 6.0 : 3.0;
         const auto frames = static_cast<std::size_t>(haltenS * kRate);
-        const double decayVorgabe = lumi::kern::wertAn(vorgabe.abklingS, midi, lumi::kern::Skala::Logarithmisch);
+        const double decayVorgabe = lumi::core_models::valueAtNote(vorgabe.abklingS, midi, lumi::core_models::Scale::Logarithmic);
         const double spaetS = spaetVon(midi, 7.0 * decayVorgabe);
         const double hochSal = hochVon(midi, 0.0);
-        const auto ueberallWert = [](double wert) { return lumi::kern::Kurve{{{21, wert}, {108, wert}}, {}}; };
-        std::vector<std::pair<std::string, lumi::kern::hammer::HammerSaite>> fassungen;
+        const auto ueberallWert = [](double wert) { return lumi::core_models::Curve{{{21, wert}, {108, wert}}, {}}; };
+        std::vector<std::pair<std::string, lumi::core_models::hammer::HammerSaite>> fassungen;
         fassungen.emplace_back("vorgabe", vorgabe);
         fassungen.emplace_back("vor31d", vorgabeVor31d());
-        lumi::kern::hammer::HammerSaite spaet = vorgabe;
-        spaet.abklingSpaetS.abweichungen = {{midi, spaetS}};
+        lumi::core_models::hammer::HammerSaite spaet = vorgabe;
+        spaet.abklingSpaetS.deviations = {{midi, spaetS}};
         fassungen.emplace_back("spaet_sal", spaet);
-        lumi::kern::hammer::HammerSaite stoss = spaet;
+        lumi::core_models::hammer::HammerSaite stoss = spaet;
         stoss.stossLeise = ueberallWert(0.25);
         stoss.stossLaut = ueberallWert(0.25);
         fassungen.emplace_back("spaet_sal_u25", stoss);
-        lumi::kern::hammer::HammerSaite pol = spaet;
+        lumi::core_models::hammer::HammerSaite pol = spaet;
         pol.polarisationWinkelGrad = ueberallWert(10.0);
         pol.polarisationCent = ueberallWert(3.0);
         fassungen.emplace_back("spaet_sal_pol", pol);
         if (hochSal > 0.0)
         {
-            lumi::kern::hammer::HammerSaite hoch = spaet;
-            hoch.abklingHoch.abweichungen = {{midi, hochSal}};
+            lumi::core_models::hammer::HammerSaite hoch = spaet;
+            hoch.abklingHoch.deviations = {{midi, hochSal}};
             fassungen.emplace_back("spaet_sal_hoch", hoch);
         }
         // die Antwort des Bodens an dieser Taste
@@ -602,23 +602,23 @@ TEST_CASE("Loop Salamander HU1 Diagnose (LUMIVIZ_HU1_WAV)")
         REQUIRE(antwort);
         schreibe("k" + std::to_string(midi) + "_boden.wav", antwort->daten);
         liste << "MIDI " << midi << ": gehalten " << haltenS << " s; Vorgabe decay " << decayVorgabe << " s, lateDecay "
-              << lumi::kern::wertAn(vorgabe.abklingSpaetS, midi, lumi::kern::Skala::Logarithmisch) << " s, highDecay "
-              << lumi::kern::wertAn(vorgabe.abklingHoch, midi, lumi::kern::Skala::Logarithmisch) << ", detune "
-              << lumi::kern::wertAn(vorgabe.verstimmungCent, midi, lumi::kern::Skala::Linear) << " Cent, Saiten "
-              << lumi::kern::hammer::chorAn(vorgabe, midi) << "; Salamander lateDecay " << spaetS << " s, highDecay " << hochSal
+              << lumi::core_models::valueAtNote(vorgabe.abklingSpaetS, midi, lumi::core_models::Scale::Logarithmic) << " s, highDecay "
+              << lumi::core_models::valueAtNote(vorgabe.abklingHoch, midi, lumi::core_models::Scale::Logarithmic) << ", detune "
+              << lumi::core_models::valueAtNote(vorgabe.verstimmungCent, midi, lumi::core_models::Scale::Linear) << " Cent, Saiten "
+              << lumi::core_models::hammer::chorAn(vorgabe, midi) << "; Salamander lateDecay " << spaetS << " s, highDecay " << hochSal
               << "; Antwort des Bodens " << antwort->frames() << " Frames\n";
         for (const auto& [name, saite] : fassungen)
         {
             // die Kraft am Steg (ohne Boden)
-            lumi::kern::hammer::HammerAnschlag a;
+            lumi::core_models::hammer::HammerAnschlag a;
             a.taste = midi;
             a.hz = tastenFrequenz(midi);
             a.stufe = kStufe;
             a.halten = static_cast<std::int64_t>(frames);
-            a.gedaempft = midi < lumi::kern::hammer::kUngedaempftAbVorgabe;
+            a.gedaempft = midi < lumi::core_models::hammer::kUngedaempftAbVorgabe;
             a.rate = kRate;
             std::vector<float> mono;
-            lumi::kern::hammer::rechneHammerTon(saite, a, mono, static_cast<std::int64_t>(frames));
+            lumi::core_models::hammer::rechneHammerTon(saite, a, mono, static_cast<std::int64_t>(frames));
             std::vector<float> kraft(2 * mono.size());
             for (std::size_t i = 0; i < mono.size(); ++i) kraft[2 * i] = kraft[2 * i + 1] = mono[i];
             schreibe("k" + std::to_string(midi) + "_" + name + "_kraft.wav", kraft);
@@ -674,7 +674,7 @@ TEST_CASE("Loop Salamander PV1 Hoerproben Vorgabe und Suche (LUMIVIZ_PV1_WAV)")
     REQUIRE(ziele.has_value());
     REQUIRE_MESSAGE(schwellen.werte.has_value(), schwellen.fehler);
     const std::vector<int> suchTasten{33, 48, 60, 66, 81, 84};  // die Tasten der Probe (ZF8 a), wie im Lauf
-    modelltest::Suchraum raum = modelltest::suchraum(lumi::kern::hammer::hammerSaiteVorgabe(), suchTasten, *strukturen, *optionen);
+    modelltest::Suchraum raum = modelltest::suchraum(lumi::core_models::hammer::hammerSaiteVorgabe(), suchTasten, *strukturen, *optionen);
     (void)modelltest::setzeDetuneAus(ergebnis, raum);
     (void)modelltest::setzeFestAus(ergebnis, raum, "delta");
     REQUIRE(x.size() == raum.zahl());
@@ -683,8 +683,8 @@ TEST_CASE("Loop Salamander PV1 Hoerproben Vorgabe und Suche (LUMIVIZ_PV1_WAV)")
     const std::string text = gelesen.str();
     REQUIRE_MESSAGE(text.find(modelltest::kurvenText(raum, x)) != std::string::npos, "die Kurven weichen vom Abschnitt Kurven der Datei ab");
 
-    const lumi::kern::hammer::HammerSaite& vorgabeSaite = lumi::kern::hammer::hammerSaiteVorgabe();
-    const lumi::kern::hammer::HammerSaite sucheSaite = modelltest::saiteAus(raum, x);
+    const lumi::core_models::hammer::HammerSaite& vorgabeSaite = lumi::core_models::hammer::hammerSaiteVorgabe();
+    const lumi::core_models::hammer::HammerSaite sucheSaite = modelltest::saiteAus(raum, x);
     const lumi::loop::Instrument vorgabe = modelltest::fluegelMit(vorgabeSaite);
     const lumi::loop::Instrument suche = modelltest::fluegelMit(sucheSaite);
 
@@ -729,11 +729,11 @@ TEST_CASE("Loop Salamander PV1 Hoerproben Vorgabe und Suche (LUMIVIZ_PV1_WAV)")
         CHECK(s.summe == doctest::Approx(summeAusDatei(text, t.midi)).epsilon(2e-4));
         REQUIRE(v.groessen.size() == s.groessen.size());
 
-        liste << "\n== " << t.name << " (MIDI " << t.midi << ", " << lumi::kern::hammer::chorAn(vorgabeSaite, t.midi) << " Saiten) ==\n"
+        liste << "\n== " << t.name << " (MIDI " << t.midi << ", " << lumi::core_models::hammer::chorAn(vorgabeSaite, t.midi) << " Saiten) ==\n"
               << "Kurven an der Taste, Vorgabe -> Suche:";
         for (const modelltest::SuchKurve& k : raum.kurven)
-            liste << ' ' << k.name << ' ' << zahl(lumi::kern::wertAn(vorgabeSaite.*k.feld, t.midi, k.skala()), 3) << " -> "
-                  << zahl(lumi::kern::wertAn(sucheSaite.*k.feld, t.midi, k.skala()), 3) << ';';
+            liste << ' ' << k.name << ' ' << zahl(lumi::core_models::valueAtNote(vorgabeSaite.*k.feld, t.midi, k.skala()), 3) << " -> "
+                  << zahl(lumi::core_models::valueAtNote(sucheSaite.*k.feld, t.midi, k.skala()), 3) << ';';
         liste << "\nSumme r^2 Vorgabe " << zahl(v.summe, 1) << ", Suche " << zahl(s.summe, 1) << '\n';
         for (const char* gehoer : {"Laenge", "Nachklang", "Schwebung", "sonst"})
         {
@@ -779,7 +779,7 @@ TEST_CASE("Loop Salamander PV1 Hoerproben Vorgabe und Suche (LUMIVIZ_PV1_WAV)")
             const double leiser = unterSpitze({&sal, &tv, &ts});
             const std::string datei = nummer(nr) + "_" + t.name + "_" + e.staerke + ".wav";
             REQUIRE(lumi::audio::schreibeWav(QString::fromStdU16String((ziel / datei).u16string()), folge({sal, tv, ts}), kRate,
-                                             lumi::audio::WavTiefe::Gleitkomma32)
+                                             lumi::audio::WavDepth::Float32)
                         .geschrieben);
             liste << datei << ": " << t.name << ' ' << e.staerke << " (Salamander v" << e.ebene << ", Stufe " << stufe << " dB), je "
                   << zahl(haltenS, 1) << " s; u an der Stufe Vorgabe " << zahl(stossBei(vorgabeSaite, t.midi, stufe), 3) << ", Suche "
@@ -791,7 +791,7 @@ TEST_CASE("Loop Salamander PV1 Hoerproben Vorgabe und Suche (LUMIVIZ_PV1_WAV)")
             {
                 const std::string einzeln = "einzeln/" + stamm + "_" + fassungen[f] + ".wav";
                 REQUIRE(lumi::audio::schreibeWav(QString::fromStdU16String((ziel / einzeln).u16string()), *teile[f], kRate,
-                                                 lumi::audio::WavTiefe::Gleitkomma32)
+                                                 lumi::audio::WavDepth::Float32)
                             .geschrieben);
                 klaenge.append(QJsonObject{{QStringLiteral("id"), QString::fromStdString(stamm + "_" + fassungen[f])},
                                            {QStringLiteral("datei"), QString::fromStdString(einzeln)},
@@ -860,7 +860,7 @@ TEST_CASE("Loop Salamander 31i Spruenge von Taste zu Taste (LUMIVIZ_31I_SPRUENGE
         const std::array<double, 3> z = huellkurveZeiten(mono, kRate);
         // die erste Sekunde in LUFS, beide Kanaele fuer sich: der Pegel der Summe haengt an der Phase zwischen ihnen
         const std::vector<float> anfang(stereo.begin(), stereo.begin() + static_cast<std::ptrdiff_t>(std::min<std::size_t>(stereo.size(), 2 * kRate)));
-        const double lautheit = lumi::audio::messeLautheit(anfang, kRate).lufs;
+        const double lautheit = lumi::audio::measureLoudness(anfang, kRate).lufs;
         return std::array<double, 5>{pegel(stereo), z[0], z[1], z[2], lautheit};
     };
     constexpr int kVon = 24, kBis = 96, kStufe = -12;
@@ -877,7 +877,7 @@ TEST_CASE("Loop Salamander 31i Spruenge von Taste zu Taste (LUMIVIZ_31I_SPRUENGE
         if (klangOrdner.isEmpty()) return;
         ton.resize(std::min<std::size_t>(ton.size(), 6 * kRate));
         const QString pfad = QDir(klangOrdner).filePath((i < n ? QStringLiteral("heute_%1.wav") : QStringLiteral("suche_%1.wav")).arg(midi));
-        if (lumi::audio::schreibeWav(pfad, ton, kRate, lumi::audio::WavTiefe::Gleitkomma32).geschrieben) ++geschrieben;
+        if (lumi::audio::schreibeWav(pfad, ton, kRate, lumi::audio::WavDepth::Float32).geschrieben) ++geschrieben;
     });
     CHECK(geschrieben == (klangOrdner.isEmpty() ? 0 : static_cast<int>(2 * n)));
     std::ofstream aus(std::filesystem::path(zielDatei.toStdU16String()), std::ios::binary);
@@ -923,14 +923,14 @@ TEST_CASE("Loop Salamander 31i Hoerliste (LUMIVIZ_31I_WAV) - Vorgabe gegen den S
     std::vector<hoerliste::Klang> gerechnet;
     const auto ablegen = [&](const QString& id, std::vector<float> daten, const QString& ton, const QString& staerke, const QString& fassung) {
         const QJsonObject achsen{{QStringLiteral("instrument"), QStringLiteral("Grand Piano")}, {QStringLiteral("ton"), ton}, {QStringLiteral("staerke"), staerke}};
-        const lumi::audio::Lautheit vorher = lumi::audio::messeLautheit(daten, kRate);
+        const lumi::audio::Loudness vorher = lumi::audio::measureLoudness(daten, kRate);
         const QString datei = QStringLiteral("klaenge/") + id + QStringLiteral(".wav");
         gerechnet.push_back(hoerliste::Klang{id, datei, std::move(daten)});
         klaenge.append(QJsonObject{{QStringLiteral("id"), id}, {QStringLiteral("datei"), datei}, {QStringLiteral("fassung"), fassung}, {QStringLiteral("achsen"), achsen}});
         messwerte.append(QJsonObject{{QStringLiteral("achsen"), achsen},
                                      {QStringLiteral("fassung"), fassung},
                                      {QStringLiteral("werte"), QJsonArray{QJsonValue(QJsonObject{{QStringLiteral("name"), QStringLiteral("lufs_vorher")},
-                                                                                      {QStringLiteral("wert"), vorher.stille ? -300.0 : std::round(vorher.lufs * 100.0) / 100.0},
+                                                                                      {QStringLiteral("wert"), vorher.silence ? -300.0 : std::round(vorher.lufs * 100.0) / 100.0},
                                                                                       {QStringLiteral("einheit"), QStringLiteral("LUFS")}})}}});
         return id;
     };

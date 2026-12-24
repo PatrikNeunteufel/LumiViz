@@ -33,7 +33,7 @@
 #include <functional>
 #include <vector>
 
-namespace lumi::kern
+namespace lumi::core_models
 {
 
 /// Ein Pol der Uebertragung.
@@ -41,11 +41,11 @@ struct UebertragungsPol
 {
     double hz = 0.0;           ///< |s|/2π
     double q = 0.0;            ///< −|s|/(2·Re s)
-    Komplex s{0.0, 0.0};       ///< rad/s
+    Complex s{0.0, 0.0};       ///< rad/s
 };
 
 /// Die Uebertragung zum Ende H = 1/(C·Z_L + D) bei f.
-[[nodiscard]] Komplex uebertragungZumEnde(const Bohrung& b, double hz, const Luft& luft = {});
+[[nodiscard]] Complex uebertragungZumEnde(const Bohrung& b, double hz, const Luft& luft = {});
 
 /// Die Pole aus den Spitzen von |H| bis `bisHz` (Raster `rasterHz` ab 15 Hz, siehe Kopf).
 [[nodiscard]] std::vector<UebertragungsPol> poleAusUebertragung(const Bohrung& b, double bisHz, double rasterHz = 0.25,
@@ -55,21 +55,21 @@ struct UebertragungsPol
 struct Modensumme
 {
     int rate = 48000;
-    std::vector<Komplex> pol;      ///< e^{p·Δt}
-    std::vector<Komplex> gewicht;  ///< g_n
+    std::vector<Complex> pol;      ///< e^{p·Δt}
+    std::vector<Complex> gewicht;  ///< g_n
 
     /// Z_d(f).
-    [[nodiscard]] Komplex bei(double hz) const;
+    [[nodiscard]] Complex bei(double hz) const;
     /// D = Δt·Σ 2·Re g_n.
     [[nodiscard]] double durchgriff() const;
 };
 
 /// Die komplexen Gewichte zu den Polen `pole`, angepasst an `ziel` von `vonHz` bis `bisHz` (siehe Kopf).
-[[nodiscard]] Modensumme passeResiduen(const std::vector<UebertragungsPol>& pole, const std::function<Komplex(double)>& ziel,
+[[nodiscard]] Modensumme passeResiduen(const std::vector<UebertragungsPol>& pole, const std::function<Complex(double)>& ziel,
                                        double vonHz, double bisHz, int rate, double schrittHz = 1.0);
 
 /// Das Mittel von Re `ziel` von `vonHz` bis `bisHz` auf dem Raster `schrittHz`.
-[[nodiscard]] double mittlererRealteil(const std::function<Komplex(double)>& ziel, double vonHz, double bisHz, double schrittHz = 5.0);
+[[nodiscard]] double mittlererRealteil(const std::function<Complex(double)>& ziel, double vonHz, double bisHz, double schrittHz = 5.0);
 
 /// Der Hochpass K·s/(s + ω_c) = K − K·ω_c/(s + ω_c) in der abgetasteten Form: K als Pol 0 (ohne Gedaechtnis) und ein
 /// reeller Pol e^{−ω_c·Δt} mit dem Gewicht −K·ω_c/2 (impulsinvariant). Realteil K·ω²/(ω² + ω_c²) ≥ 0.
@@ -81,7 +81,7 @@ struct Modensumme
 /// Residuen werden an Z − H angepasst (vier Durchgaenge). Ein fester Rest statt des Hochpasses (RT3 a, RT3 d) machte die
 /// Summe nicht passiv: er wirkt auch in den Taelern unter dem Band, wo die genaue Re Z viel kleiner ist (Proben
 /// `docs/modellierung/lippe-rohr/proben/2026-12-14_S274_zr1.md` §4). `kOut`: K.
-[[nodiscard]] Modensumme passeResiduenMitHochpass(const std::vector<UebertragungsPol>& pole, const std::function<Komplex(double)>& ziel,
+[[nodiscard]] Modensumme passeResiduenMitHochpass(const std::vector<UebertragungsPol>& pole, const std::function<Complex(double)>& ziel,
                                                   double vonHz, double bisHz, int rate, double restOhm, double fcHz, double* kOut = nullptr);
 
 /// Der kleinste Realteil von Z_d auf dem Raster `vonHz` … `bisHz` (Passivitaet: ≥ 0); `wo` die Frequenz.
@@ -114,13 +114,13 @@ class AbstrahlungJeFluss
 {
 public:
     AbstrahlungJeFluss(const Bohrung& b, int rate, const Luft& luft = {});
-    [[nodiscard]] Komplex operator()(double hz) const;
+    [[nodiscard]] Complex operator()(double hz) const;
 
 private:
     Bohrung m_bohrung;
     Luft m_luft;
     int m_rate;
-    std::vector<Komplex> m_faktor;
+    std::vector<Complex> m_faktor;
 };
 
 /// Der Ausgang einer Bohrung ohne Rueckwirkung (LR27 a, Patrik S269): eine Bank von Moden zu den Polen der Uebertragung
@@ -132,12 +132,12 @@ struct Ausgangsfilter
     Modensumme bank;
     std::vector<double> fir;
     /// Die Antwort bei f (abgetastete Form der Bank plus FIR).
-    [[nodiscard]] Komplex bei(double hz) const;
+    [[nodiscard]] Complex bei(double hz) const;
 };
 
 /// Bank und FIR (`firTakte`) gemeinsam an `ziel` angepasst, kleinste Quadrate relativ gewichtet: 30 Hz–2 kHz in 1 Hz,
 /// darueber bis `bisHz` in 5 Hz (mit √5 gewichtet, damit jedes Hertz gleich zaehlt).
-[[nodiscard]] Ausgangsfilter passeAusgang(const std::vector<UebertragungsPol>& pole, const std::function<Komplex(double)>& ziel,
+[[nodiscard]] Ausgangsfilter passeAusgang(const std::vector<UebertragungsPol>& pole, const std::function<Complex(double)>& ziel,
                                           std::size_t firTakte, int rate, double bisHz = 20000.0);
 
 /// Der Ausgang im Zeitschritt.

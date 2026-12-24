@@ -27,30 +27,30 @@
 #include <numbers>
 #include <vector>
 
-namespace lumi::koerper
+namespace lumi::body
 {
 
 /// H bei `frequenzHz` fuer eine Kraft am Stegpunkt `stegpunkt` und den Druck am Hoerort `hoerort`, Pa/N.
-[[nodiscard]] inline std::complex<double> antwort(const std::vector<ModeImKoerper>& moden, std::size_t stegpunkt,
-                                                  std::size_t hoerort, double frequenzHz)
+[[nodiscard]] inline std::complex<double> response(const std::vector<ModeInBody>& modes, std::size_t bridgePoint,
+                                                  std::size_t listeningPoint, double frequencyHz)
 {
-    const double w = 2.0 * std::numbers::pi * frequenzHz;
-    std::complex<double> summe{0.0, 0.0};
-    for (const ModeImKoerper& m : moden)
+    const double w = 2.0 * std::numbers::pi * frequencyHz;
+    std::complex<double> sum{0.0, 0.0};
+    for (const ModeInBody& m : modes)
     {
-        if (stegpunkt >= m.amStegpunkt.size() || hoerort >= m.abstrahlung.size()) continue;
-        const double wn = 2.0 * std::numbers::pi * m.frequenzHz;
-        summe += m.senkrechtAm(stegpunkt) * m.abstrahlung[hoerort] * (-w * w) /
-                 std::complex<double>(wn * wn - w * w, m.verlustfaktor * wn * w);
+        if (bridgePoint >= m.atBridgePoint.size() || listeningPoint >= m.radiation.size()) continue;
+        const double wn = 2.0 * std::numbers::pi * m.frequencyHz;
+        sum += m.verticalAt(bridgePoint) * m.radiation[listeningPoint] * (-w * w) /
+                 std::complex<double>(wn * wn - w * w, m.lossFactor * wn * w);
     }
-    return summe;
+    return sum;
 }
 
 /// H an den n/2 + 1 Frequenzpunkten einer FFT der Laenge n bei der Abtastrate `rate` (f_k = k·rate/n),
 /// in Pa/N, jede Mode an jedem Punkt — der Bezug fuer `antwortSpektrum` (AW1 a; seit AW3-1 a nur noch
 /// in Tests und zum Vergleich).
-[[nodiscard]] inline std::vector<std::complex<double>> antwortSpektrumExakt(const std::vector<ModeImKoerper>& moden,
-                                                                            std::size_t stegpunkt, std::size_t hoerort,
+[[nodiscard]] inline std::vector<std::complex<double>> responseSpectrumExact(const std::vector<ModeInBody>& modes,
+                                                                            std::size_t bridgePoint, std::size_t listeningPoint,
                                                                             double rate, std::size_t n)
 {
     // Real- und Imaginaerteil getrennt und die Division von Hand: a·(−ω²)/(d_r + j d_i)
@@ -64,18 +64,18 @@ namespace lumi::koerper
         w[k] = dw * static_cast<double>(k);
         w2[k] = w[k] * w[k];
     }
-    for (const ModeImKoerper& m : moden)
+    for (const ModeInBody& m : modes)
     {
-        if (stegpunkt >= m.amStegpunkt.size() || hoerort >= m.abstrahlung.size()) continue;
-        const std::complex<double> a = m.senkrechtAm(stegpunkt) * m.abstrahlung[hoerort];
+        if (bridgePoint >= m.atBridgePoint.size() || listeningPoint >= m.radiation.size()) continue;
+        const std::complex<double> a = m.verticalAt(bridgePoint) * m.radiation[listeningPoint];
         const double ar = a.real(), ai = a.imag();
-        const double wn = 2.0 * std::numbers::pi * m.frequenzHz;
+        const double wn = 2.0 * std::numbers::pi * m.frequencyHz;
         const double wn2 = wn * wn;
-        const double daempfung = m.verlustfaktor * wn;
+        const double damping = m.lossFactor * wn;
         for (std::size_t k = 1; k < bins; ++k)  // bei 0 Hz ist H = 0
         {
             const double dr = wn2 - w2[k];
-            const double di = daempfung * w[k];
+            const double di = damping * w[k];
             const double t = -w2[k] / (dr * dr + di * di);
             re[k] += t * (ar * dr + ai * di);
             im[k] += t * (ai * dr - ar * di);
@@ -87,12 +87,12 @@ namespace lumi::koerper
 }
 
 /// Die Stellgroessen von `antwortSpektrum` (AW3-1 a), in Frequenzpunkten der FFT bzw. Rasterschritten.
-struct RasterAntwort
+struct GridResponse
 {
-    int schritt = 64;       ///< Abstand der Rasterpunkte in Frequenzpunkten
-    double schmalAb = 16.0; ///< schmal = Halbwertsbreite η·f unter so vielen Rasterschritten: der Kern exakt
-    int kern = 32;          ///< halbe Breite des exakten Kerns: so viele Rasterschritte plus zwei Halbwertsbreiten
-    int uebergang = 16;     ///< so viele Rasterschritte geht das Gewicht von 1 auf 0 (Kosinus)
+    int step = 64;       ///< Abstand der Rasterpunkte in Frequenzpunkten
+    double narrowFrom = 16.0; ///< schmal = Halbwertsbreite η·f unter so vielen Rasterschritten: der Kern exakt
+    int core = 32;          ///< halbe Breite des exakten Kerns: so viele Rasterschritte plus zwei Halbwertsbreiten
+    int transition = 16;     ///< so viele Rasterschritte geht das Gewicht von 1 auf 0 (Kosinus)
 };
 
 /// H wie `antwortSpektrumExakt`, schnell (AW3-1 a, S151): die Summe der Moden auf einem Raster je
@@ -100,79 +100,79 @@ struct RasterAntwort
 /// die fuer das Raster zu schmal ist, wird mit einem weichen Gewicht w geteilt: w·H exakt an den feinen
 /// Punkten ihres Kerns, (1 − w)·H aufs Raster — dort ist sie glatt. Breite Resonanzen (die hohen Moden)
 /// kommen ganz aufs Raster. Geprueft gegen die exakte Rechnung (`test_LoopKoerperKlang`).
-[[nodiscard]] inline std::vector<std::complex<double>> antwortSpektrum(const std::vector<ModeImKoerper>& moden,
-                                                                       std::size_t stegpunkt, std::size_t hoerort,
+[[nodiscard]] inline std::vector<std::complex<double>> responseSpectrum(const std::vector<ModeInBody>& modes,
+                                                                       std::size_t bridgePoint, std::size_t listeningPoint,
                                                                        double rate, std::size_t n,
-                                                                       const RasterAntwort& r = {})
+                                                                       const GridResponse& r = {})
 {
     const std::size_t bins = n / 2 + 1;
     const double dw = 2.0 * std::numbers::pi * rate / static_cast<double>(n);
-    const auto s = static_cast<std::size_t>(std::max(1, r.schritt));
+    const auto s = static_cast<std::size_t>(std::max(1, r.step));
     // Rasterpunkte c = −1 … C bei k = c·s; Platz c + 1 — je ein Punkt vor 0 und zwei hinter dem letzten fuer die Interpolation
-    const std::size_t plaetze = (bins - 1) / s + 4;
-    std::vector<double> rr(plaetze, 0.0), ri(plaetze, 0.0), fr(bins, 0.0), fi(bins, 0.0);
-    std::vector<double> wc(plaetze), wc2(plaetze);
-    for (std::size_t p = 0; p < plaetze; ++p)
+    const std::size_t slotList = (bins - 1) / s + 4;
+    std::vector<double> rr(slotList, 0.0), ri(slotList, 0.0), fr(bins, 0.0), fi(bins, 0.0);
+    std::vector<double> wc(slotList), wc2(slotList);
+    for (std::size_t p = 0; p < slotList; ++p)
     {
         wc[p] = dw * static_cast<double>(static_cast<std::ptrdiff_t>(p * s) - static_cast<std::ptrdiff_t>(s));
         wc2[p] = wc[p] * wc[p];
     }
-    const double kernS = static_cast<double>(r.kern) * static_cast<double>(s);
-    const double uebergangS = std::max(1.0, static_cast<double>(r.uebergang) * static_cast<double>(s));
+    const double coreS = static_cast<double>(r.core) * static_cast<double>(s);
+    const double transitionS = std::max(1.0, static_cast<double>(r.transition) * static_cast<double>(s));
     // das Gewicht des Kerns im Abstand d (Frequenzpunkte) von der Resonanz
-    const auto gewicht = [&](double d, double innen) {
-        if (d <= innen) return 1.0;
-        if (d >= innen + uebergangS) return 0.0;
-        return 0.5 * (1.0 + std::cos(std::numbers::pi * (d - innen) / uebergangS));
+    const auto weight = [&](double d, double inner) {
+        if (d <= inner) return 1.0;
+        if (d >= inner + transitionS) return 0.0;
+        return 0.5 * (1.0 + std::cos(std::numbers::pi * (d - inner) / transitionS));
     };
-    for (const ModeImKoerper& m : moden)
+    for (const ModeInBody& m : modes)
     {
-        if (stegpunkt >= m.amStegpunkt.size() || hoerort >= m.abstrahlung.size()) continue;
-        const std::complex<double> a = m.senkrechtAm(stegpunkt) * m.abstrahlung[hoerort];
+        if (bridgePoint >= m.atBridgePoint.size() || listeningPoint >= m.radiation.size()) continue;
+        const std::complex<double> a = m.verticalAt(bridgePoint) * m.radiation[listeningPoint];
         const double ar = a.real(), ai = a.imag();
-        const double wn = 2.0 * std::numbers::pi * m.frequenzHz;
+        const double wn = 2.0 * std::numbers::pi * m.frequencyHz;
         const double wn2 = wn * wn;
-        const double daempfung = m.verlustfaktor * wn;
-        const double breite = daempfung / dw;  // Halbwertsbreite in Frequenzpunkten
+        const double damping = m.lossFactor * wn;
+        const double width = damping / dw;  // Halbwertsbreite in Frequenzpunkten
         const double kn = wn / dw;
         // H einer Mode bei ω (dieselbe Rechnung wie in `antwortSpektrumExakt`)
-        const auto beitrag = [&](double w, double w2, double& re, double& im) {
+        const auto contribution = [&](double w, double w2, double& re, double& im) {
             const double dr = wn2 - w2;
-            const double di = daempfung * w;
+            const double di = damping * w;
             const double t = -w2 / (dr * dr + di * di);
             re = t * (ar * dr + ai * di);
             im = t * (ai * dr - ar * di);
         };
         double re = 0.0, im = 0.0;
-        if (breite >= r.schmalAb * static_cast<double>(s))
+        if (width >= r.narrowFrom * static_cast<double>(s))
         {
-            for (std::size_t p = 0; p < plaetze; ++p)
+            for (std::size_t p = 0; p < slotList; ++p)
             {
-                beitrag(wc[p], wc2[p], re, im);
+                contribution(wc[p], wc2[p], re, im);
                 rr[p] += re;
                 ri[p] += im;
             }
             continue;
         }
         // schmal: der Kern exakt, der Rest aufs Raster
-        const double innen = kernS + 2.0 * breite;
-        for (std::size_t p = 0; p < plaetze; ++p)
+        const double inner = coreS + 2.0 * width;
+        for (std::size_t p = 0; p < slotList; ++p)
         {
-            const double g = 1.0 - gewicht(std::abs(wc[p] / dw - kn), innen);
+            const double g = 1.0 - weight(std::abs(wc[p] / dw - kn), inner);
             if (g == 0.0) continue;
-            beitrag(wc[p], wc2[p], re, im);
+            contribution(wc[p], wc2[p], re, im);
             rr[p] += g * re;
             ri[p] += g * im;
         }
-        const double rand = innen + uebergangS;
-        const auto von = static_cast<std::size_t>(std::max(1.0, std::ceil(kn - rand)));
-        const auto bis = static_cast<std::size_t>(std::min(static_cast<double>(bins - 1), std::floor(kn + rand)));
-        for (std::size_t k = von; k <= bis && k < bins; ++k)
+        const double outerEdge = inner + transitionS;
+        const auto from = static_cast<std::size_t>(std::max(1.0, std::ceil(kn - outerEdge)));
+        const auto to = static_cast<std::size_t>(std::min(static_cast<double>(bins - 1), std::floor(kn + outerEdge)));
+        for (std::size_t k = from; k <= to && k < bins; ++k)
         {
             const double w = dw * static_cast<double>(k);
-            const double g = gewicht(std::abs(static_cast<double>(k) - kn), innen);
+            const double g = weight(std::abs(static_cast<double>(k) - kn), inner);
             if (g == 0.0) continue;
-            beitrag(w, w * w, re, im);
+            contribution(w, w * w, re, im);
             fr[k] += g * re;
             fi[k] += g * im;
         }
@@ -205,15 +205,15 @@ struct RasterAntwort
 /// e^(−η ω_n t / 2)) — ohne Obergrenze (AW2 a, S151: die 8 s aus AW1 a schnitten einen Boden aus Glas
 /// ab, und was ueber die Periode der FFT reichte, faltete sich auf den Anfang zurueck). Eine FFT von
 /// mindestens dieser Laenge laesst nur Reste unter −60 dB zurueckfalten.
-[[nodiscard]] inline double antwortLaengeS(const std::vector<ModeImKoerper>& moden)
+[[nodiscard]] inline double responseLengthS(const std::vector<ModeInBody>& modes)
 {
-    double laengste = 0.0;
-    for (const ModeImKoerper& m : moden)
+    double longest = 0.0;
+    for (const ModeInBody& m : modes)
     {
-        const double sigma = 0.5 * m.verlustfaktor * 2.0 * std::numbers::pi * m.frequenzHz;
-        if (sigma > 0.0) laengste = std::max(laengste, std::log(1000.0) / sigma);
+        const double sigma = 0.5 * m.lossFactor * 2.0 * std::numbers::pi * m.frequencyHz;
+        if (sigma > 0.0) longest = std::max(longest, std::log(1000.0) / sigma);
     }
-    return laengste;
+    return longest;
 }
 
 }  // namespace lumi::koerper

@@ -57,7 +57,7 @@ std::array<double, kSchwellen> schwellenGewichte(double mittel)
 /// ausserhalb von `mono` Stille). d(τ) = r(0) + r_τ(0) − 2 r(τ) (Gl. 3), r ueber die FFT.
 std::vector<double> normierteDifferenz(const std::vector<double>& mono, std::int64_t anfang, std::int64_t halb)
 {
-    const std::size_t laenge = kern::zweierpotenzAb(static_cast<std::size_t>(2 * halb));
+    const std::size_t laenge = core_models::powerOfTwoFrom(static_cast<std::size_t>(2 * halb));
     std::vector<double> a(laenge, 0.0);
     std::vector<double> b(laenge, 0.0);
     const auto n = static_cast<std::int64_t>(mono.size());
@@ -70,11 +70,11 @@ std::vector<double> normierteDifferenz(const std::vector<double>& mono, std::int
     }
     std::vector<std::complex<double>> fa(laenge / 2 + 1);
     std::vector<std::complex<double>> fb(laenge / 2 + 1);
-    kern::fft().vorwaerts(a, fa);
-    kern::fft().vorwaerts(b, fb);
+    core_models::fft().forward(a, fa);
+    core_models::fft().forward(b, fb);
     for (std::size_t k = 0; k < fa.size(); ++k) fa[k] = std::conj(fa[k]) * fb[k];
     std::vector<double> r(laenge, 0.0);
-    kern::fft().rueckwaerts(fa, r);  // r(τ) = Σ_j x_j x_{j+τ}, j < W (Gl. 2)
+    core_models::fft().backward(fa, r);  // r(τ) = Σ_j x_j x_{j+τ}, j < W (Gl. 2)
 
     // die Energie je Fenster der Laenge W ab τ: r_τ(0)
     std::vector<double> quadratSumme(static_cast<std::size_t>(2 * halb + 1), 0.0);

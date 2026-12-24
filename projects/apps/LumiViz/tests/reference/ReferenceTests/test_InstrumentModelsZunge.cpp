@@ -57,8 +57,8 @@
 #include <string>
 #include <vector>
 
-using namespace lumi::kern;
-using namespace lumi::kern::zunge;
+using namespace lumi::core_models;
+using namespace lumi::core_models::zunge;
 
 namespace
 {
@@ -102,7 +102,7 @@ struct Beleg
     std::map<std::string, std::string> abdruck;
     std::map<std::string, std::string> bezugLv;
     /// je Name des Instruments und gestimmtem Wert die Punkte
-    std::map<std::string, std::map<std::string, std::vector<NotenWert>>> kurven;
+    std::map<std::string, std::map<std::string, std::vector<NoteValue>>> kurven;
 };
 
 Beleg liesBeleg()
@@ -126,7 +126,7 @@ Beleg liesBeleg()
             std::string welche, hex;
             int note = 0;
             z >> welche >> note >> hex;
-            r.kurven[name][welche].push_back(NotenWert{note, ausHex(hex)});
+            r.kurven[name][welche].push_back(NoteValue{note, ausHex(hex)});
         }
     }
     return r;
@@ -146,22 +146,22 @@ const Vorlage& vorlage(std::string_view name)
     return vorlagen().front();
 }
 
-Kurve kurveAus(const std::vector<NotenWert>& punkte)
+Curve kurveAus(const std::vector<NoteValue>& punkte)
 {
-    Kurve c;
-    c.punkte = punkte;
-    c.belegkraft = Belegkraft::Rechnung;
-    c.herkunft = "werte/zunge_ic.txt";
+    Curve c;
+    c.points = punkte;
+    c.evidenceLevel = EvidenceLevel::Calculation;
+    c.origin = "werte/zunge_ic.txt";
     return c;
 }
 
 /// Die Werte einer Vorlage mit der Stimmung aus der Datei; mit `mitBezug` der Bezug aus der Datei, sonst 1.
-Werte gestimmteWerte(const Vorlage& v, bool mitBezug)
+Values gestimmteWerte(const Vorlage& v, bool mitBezug)
 {
-    Werte w = werteAus(v.spiel);
-    for (const std::string& n : gestimmteNamen()) w.setze(n, kurveAus(beleg().kurven.at(v.spiel.name).at(n)));
-    w.setze(std::string(kBezug), mitBezug ? ausHex(beleg().bezugLv.at(v.spiel.name)) : 1.0);
-    const std::vector<std::string> f = richteWerte(kernTyp().tafel, w);
+    Values w = werteAus(v.spiel);
+    for (const std::string& n : gestimmteNamen()) w.set(n, kurveAus(beleg().kurven.at(v.spiel.name).at(n)));
+    w.set(std::string(kBezug), mitBezug ? ausHex(beleg().bezugLv.at(v.spiel.name)) : 1.0);
+    const std::vector<std::string> f = sanitizeValues(kernTyp().table, w);
     REQUIRE_MESSAGE(f.empty(), v.name << ": " << (f.empty() ? std::string() : f.front()));
     return w;
 }
@@ -193,7 +193,7 @@ std::string abdruckVon(const ZungenSpiel& s, const ZungenAnschlag& a, std::int64
 {
     std::vector<float> t;
     rechneZungenTon(s, a, t, frames);
-    return abdruck(t);
+    return fingerprint(t);
 }
 
 /// Die Faelle der Abdruecke: Name und Anschlag, je Spiel (Namen wie der IC-Beleg; `_bend` mit −20 Cent).
@@ -231,19 +231,19 @@ std::vector<std::pair<std::string, ZungenAnschlag>> abdruckFaelle(const ZungenSp
 }
 
 /// Ein Ton ueber den Kern (Rechenweg Note, beginn 0) mit den Werten aus der Datei.
-std::string kernAbdruck(std::string_view name, int note, Frames halten, std::vector<Spur> spuren, int stufe = 0)
+std::string kernAbdruck(std::string_view name, int note, Frames halten, std::vector<Lane> spuren, int stufe = 0)
 {
     std::vector<std::string> fehler;
-    const std::shared_ptr<const Tonkern> k = kerne().erzeuge(kKernName, gestimmteWerte(vorlage(name), true), &fehler);
+    const std::shared_ptr<const ToneCore> k = kerne().create(kKernName, gestimmteWerte(vorlage(name), true), &fehler);
     REQUIRE_MESSAGE(k != nullptr, (fehler.empty() ? std::string() : fehler.front()));
-    Tonauftrag a = einzelnote(note, hzVon(note), stufe, halten, kFrames, 48000.0);
-    a.spuren = std::move(spuren);
+    ToneJob a = singleNote(note, hzVon(note), stufe, halten, kFrames, 48000.0);
+    a.lanes = std::move(spuren);
     std::vector<float> t;
-    k->rechne(a, t);
-    return abdruck(t);
+    k->compute(a, t);
+    return fingerprint(t);
 }
 
-Spur spurAm(std::string_view name, double wert) { return Spur{std::string(name), {SpurPunkt{0, wert}}}; }
+Lane spurAm(std::string_view name, double wert) { return Lane{std::string(name), {LanePoint{0, wert}}}; }
 
 double rms(const std::vector<float>& t)
 {
@@ -263,9 +263,9 @@ double band(const std::vector<float>& t, std::size_t ab, std::size_t n, double f
 double centVon(double hz, int note) { return hz > 0.0 ? 1200.0 * std::log2(hz / hzVon(note)) : 0.0; }
 
 /// Die gestimmten Kurven einer Stimmung mit ihren Namen, in der Reihenfolge der Tafel.
-std::vector<std::pair<std::string, Kurve>> gestimmteKurven(const lumi::messung::ZungenStimmung& st)
+std::vector<std::pair<std::string, Curve>> gestimmteKurven(const lumi::messung::ZungenStimmung& st)
 {
-    std::vector<std::pair<std::string, Kurve>> v = {{std::string(kEigenfrequenz), st.eigenfrequenz}};
+    std::vector<std::pair<std::string, Curve>> v = {{std::string(kEigenfrequenz), st.eigenfrequenz}};
     for (int k = 0; k < kBendStufen; ++k) v.emplace_back(bendStufenName(k), st.bendCentJeStufe[static_cast<std::size_t>(k)]);
     v.emplace_back(std::string(kBendGrenzeOeffnung), st.bendGrenzeOeffnung);
     v.emplace_back(std::string(kBendGrenzeCent), st.bendGrenzeCent);
@@ -301,20 +301,20 @@ TEST_CASE("InstrumentModels 34j-6 Kern freeReed: die Bezugsdatei neu schreiben (
         const auto beginn = std::chrono::steady_clock::now();
         const lumi::messung::ZungenStimmung st = lumi::messung::zungenStimmung(v.spiel);
         CHECK_MESSAGE(st.stumm.empty(), v.name << ": spricht am mittleren Druck nicht an " << st.stumm.size() << " Tasten");
-        Werte w = werteAus(v.spiel);
-        for (const auto& [n, k] : gestimmteKurven(st)) w.setze(n, k);
-        REQUIRE(richteWerte(kernTyp().tafel, w).empty());
+        Values w = werteAus(v.spiel);
+        for (const auto& [n, k] : gestimmteKurven(st)) w.set(n, k);
+        REQUIRE(sanitizeValues(kernTyp().table, w).empty());
         std::vector<std::string> fehler;
-        const double bezug = normiereNachTafel(kerne(), kKernName, w, &fehler);
+        const double bezug = normalizeByTable(kerne(), kKernName, w, &fehler);
         REQUIRE_MESSAGE(fehler.empty(), (fehler.empty() ? std::string() : fehler.front()));
-        w.setze(std::string(kBezug), bezug);
+        w.set(std::string(kBezug), bezug);
         ZungenSpiel s = spielAus(w);
         s.name = v.spiel.name;
         for (const auto& [n, k] : gestimmteKurven(st))
-            for (const NotenWert& p : k.punkte)
+            for (const NoteValue& p : k.points)
             {
                 char z[200];
-                std::snprintf(z, sizeof z, "kurve %s %s %d %s %.17g", s.name.c_str(), n.c_str(), p.note, hexVon(p.wert).c_str(), p.wert);
+                std::snprintf(z, sizeof z, "kurve %s %s %d %s %.17g", s.name.c_str(), n.c_str(), p.note, hexVon(p.value).c_str(), p.value);
                 kurven.emplace_back(z);
             }
         char b[160];
@@ -334,28 +334,28 @@ TEST_CASE("InstrumentModels 34j-6 Kern freeReed: die Bezugsdatei neu schreiben (
 
 TEST_CASE("InstrumentModels 34j-2 Kern freeReed: Tafel, Fabrik, Vorlagen, Werte hin und zurueck")
 {
-    const KernTyp& t = kernTyp();
-    const std::vector<std::string> fehler = pruefeTafel(t.tafel);
+    const CoreType& t = kernTyp();
+    const std::vector<std::string> fehler = checkTable(t.table);
     CHECK_MESSAGE(fehler.empty(), (fehler.empty() ? std::string() : fehler.front()));
-    REQUIRE(kerne().typ(kKernName) != nullptr);
-    CHECK(t.tafel.rechenFassung == 2);
-    CHECK(t.tafel.bezugWert == kBezug);
-    CHECK(t.tafel.umfangVon == "noteMin");
-    CHECK(t.tafel.umfangBis == "noteMax");
-    CHECK(t.tafel.gruppen == std::vector<std::string>{"Keys", "Reed", "Chamber", "Wind", "Ranks", "Bass ranks", "Case", "Tunable", "Output"});
-    CHECK(t.auskunft.rechenweg == Rechenweg::Note);
-    CHECK_FALSE(t.auskunft.koerperAnDerSchicht);
-    CHECK(t.auskunft.spuren == std::vector<std::string>{"expression", "pitch", "vibrato", "bellows"});
-    CHECK(t.auskunft.anregungDauernd);
-    CHECK(t.auskunft.innere == std::vector<std::string>{std::string(kInnereSpitze)});
+    REQUIRE(kerne().type(kKernName) != nullptr);
+    CHECK(t.table.algorithmVersion == 2);
+    CHECK(t.table.referenceValue == kBezug);
+    CHECK(t.table.keyRangeFrom == "noteMin");
+    CHECK(t.table.keyRangeTo == "noteMax");
+    CHECK(t.table.groups == std::vector<std::string>{"Keys", "Reed", "Chamber", "Wind", "Ranks", "Bass ranks", "Case", "Tunable", "Output"});
+    CHECK(t.info.computePath == ComputePath::Note);
+    CHECK_FALSE(t.info.bodyOnLayer);
+    CHECK(t.info.lanes == std::vector<std::string>{"expression", "pitch", "vibrato", "bellows"});
+    CHECK(t.info.continuousExcitation);
+    CHECK(t.info.innerQuantities == std::vector<std::string>{std::string(kInnereSpitze)});
     std::vector<std::string> gestimmt, kurven;
-    for (const ParameterAngabe& a : t.tafel.werte)
+    for (const ParameterSpec& a : t.table.values)
     {
         CAPTURE(a.name);
-        CHECK_FALSE(a.quellen.empty());
-        CHECK_FALSE(a.herkunft.empty());
-        if (a.gestimmt) gestimmt.push_back(a.name);
-        else if (a.art == WertArt::Kurve) kurven.push_back(a.name);
+        CHECK_FALSE(a.sources.empty());
+        CHECK_FALSE(a.origin.empty());
+        if (a.tuned) gestimmt.push_back(a.name);
+        else if (a.art == ValueKind::Curve) kurven.push_back(a.name);
     }
     CHECK(gestimmt == gestimmteNamen());
     CHECK(gestimmt == std::vector<std::string>{"reedFrequency", "bendStep1", "bendStep2", "bendStep3", "bendStep4", "bendStep5", "bendStep6",
@@ -373,27 +373,27 @@ TEST_CASE("InstrumentModels 34j-2 Kern freeReed: Tafel, Fabrik, Vorlagen, Werte 
     {
         CAPTURE(v.name);
         // ungestimmt fehlen die gestimmten Werte (IK2-11 a: ein Fehler, kein stiller Ersatz)
-        Werte roh = werteAus(v.spiel);
-        CHECK(richteWerte(t.tafel, roh).size() == gestimmteNamen().size());
+        Values roh = werteAus(v.spiel);
+        CHECK(sanitizeValues(t.table, roh).size() == gestimmteNamen().size());
         // jede Kurve je Taste traegt Stuetzpunkte im Umfang, Herkunft und Quellen
-        for (const ParameterAngabe& a : t.tafel.werte)
-            if (a.art == WertArt::Kurve && !a.gestimmt)
+        for (const ParameterSpec& a : t.table.values)
+            if (a.art == ValueKind::Curve && !a.tuned)
             {
                 CAPTURE(a.name);
-                const Kurve& k = roh.kurve(a.name);
-                REQUIRE_FALSE(k.punkte.empty());
-                CHECK(k.punkte.front().note == v.spiel.noteMin);
-                CHECK(k.punkte.back().note == v.spiel.noteMax);
-                CHECK_FALSE(k.herkunft.empty());
-                CHECK_FALSE(k.quellen.empty());
+                const Curve& k = roh.curve(a.name);
+                REQUIRE_FALSE(k.points.empty());
+                CHECK(k.points.front().note == v.spiel.noteMin);
+                CHECK(k.points.back().note == v.spiel.noteMax);
+                CHECK_FALSE(k.origin.empty());
+                CHECK_FALSE(k.sources.empty());
             }
         // gestimmt: die Vorgaben liegen in den Grenzen, Richten aendert nichts, zurueck ins Spiel und wieder in Werte gleich
-        Werte w = werteAus(v.spiel);
-        const Werte g = gestimmteWerte(v, true);
-        for (const std::string& n : gestimmteNamen()) w.setze(n, *g.finde(n));
-        w.setze(std::string(kBezug), *g.finde(kBezug));
-        const Werte vorher = w;
-        const std::vector<std::string> f = richteWerte(t.tafel, w);
+        Values w = werteAus(v.spiel);
+        const Values g = gestimmteWerte(v, true);
+        for (const std::string& n : gestimmteNamen()) w.set(n, *g.find(n));
+        w.set(std::string(kBezug), *g.find(kBezug));
+        const Values vorher = w;
+        const std::vector<std::string> f = sanitizeValues(t.table, w);
         CHECK_MESSAGE(f.empty(), (f.empty() ? std::string() : f.front()));
         CHECK(w == vorher);
         CHECK(werteAus(spielAus(w)) == w);
@@ -469,9 +469,9 @@ TEST_CASE("InstrumentModels 34j-6 Kern freeReed: die Abdruecke aus werte/zunge_i
         a.pitchCent = pitchCent;
         return abdruckVon(s, a);
     };
-    const auto ueberKern = [&](const Vorlage& v, int n, double e, Frames halten, std::vector<Spur> mehr = {}) {
-        std::vector<Spur> spuren = {spurAm(spur::kExpression, e)};
-        for (Spur& x : mehr) spuren.push_back(std::move(x));
+    const auto ueberKern = [&](const Vorlage& v, int n, double e, Frames halten, std::vector<Lane> mehr = {}) {
+        std::vector<Lane> spuren = {spurAm(lane::kExpression, e)};
+        for (Lane& x : mehr) spuren.push_back(std::move(x));
         return kernAbdruck(v.name, n, halten, std::move(spuren));
     };
     CHECK(ueberKern(vorlage("accordion"), 69, 0.5, 38400) == direkt(vorlage("accordion"), 69, 0.0, 0.5, 0.8));
@@ -488,11 +488,11 @@ TEST_CASE("InstrumentModels 34j-6 Kern freeReed: die Abdruecke aus werte/zunge_i
         }
         // ZV9 a: `pitch` am Beginn ueber die gestimmte Kurve; ohne Bend (Harmonium, Mundharmonika) klingt er wie ohne Spur
         const std::string bend = basis + std::to_string(mitte) + "_bend", ohne = basis + std::to_string(mitte) + "_e05";
-        CHECK(ueberKern(v, mitte, 0.5, 19200, {spurAm(spur::kPitch, -20.0)}) == direkt(v, mitte, 0.0, 0.5, 0.4, -20.0));
+        CHECK(ueberKern(v, mitte, 0.5, 19200, {spurAm(lane::kPitch, -20.0)}) == direkt(v, mitte, 0.0, 0.5, 0.4, -20.0));
         CHECK((b.abdruck.at(bend) == b.abdruck.at(ohne)) == !v.spiel.bendUeberVentil);
         // ZV10 a: die Stufe ueber den Kern wie die Staerke der Kurve; mit Spur beide auf der Stufe (XB1 a)
         CHECK(kernAbdruck(v.name, mitte, 19200, {}, -10) == b.abdruck.at(basis + std::to_string(mitte) + "_stufe10"));
-        CHECK(kernAbdruck(v.name, mitte, 19200, {spurAm(spur::kExpression, 0.5)}, -10) == direkt(v, mitte, -10.0, 0.5, 0.4));
+        CHECK(kernAbdruck(v.name, mitte, 19200, {spurAm(lane::kExpression, 0.5)}, -10) == direkt(v, mitte, -10.0, 0.5, 0.4));
     }
     CHECK(ueberKern(vorlage("accordion"), 40, 0.5, 19200) == direkt(vorlage("accordion"), 40, 0.0, 0.5, 0.4));
     // ohne Spur `expression` die volle Staerke (SK4 a)
@@ -501,7 +501,7 @@ TEST_CASE("InstrumentModels 34j-6 Kern freeReed: die Abdruecke aus werte/zunge_i
     {
         ZungenAnschlag vib = ton(68, 1.0, 0.4);
         vib.vibratoCent = 20.0;
-        CHECK(ueberKern(vorlage("melodica"), 68, 1.0, 19200, {spurAm(spur::kVibrato, 20.0)}) == abdruckVon(spielGestimmt("melodica"), vib));
+        CHECK(ueberKern(vorlage("melodica"), 68, 1.0, 19200, {spurAm(lane::kVibrato, 20.0)}) == abdruckVon(spielGestimmt("melodica"), vib));
     }
 }
 
@@ -511,7 +511,7 @@ TEST_CASE("InstrumentModels 34j-2 Kern freeReed: der Bezug nach der Tafel")
     {
         CAPTURE(v.name);
         std::vector<std::string> fehler;
-        const double lv = normiereNachTafel(kerne(), kKernName, gestimmteWerte(v, false), &fehler);
+        const double lv = normalizeByTable(kerne(), kKernName, gestimmteWerte(v, false), &fehler);
         REQUIRE_MESSAGE(fehler.empty(), (fehler.empty() ? std::string() : fehler.front()));
         CHECK(hexVon(lv) == beleg().bezugLv.at(v.spiel.name));
         MESSAGE(v.name << ": Bezug " << lv);
@@ -521,7 +521,7 @@ TEST_CASE("InstrumentModels 34j-2 Kern freeReed: der Bezug nach der Tafel")
 TEST_CASE("InstrumentModels 34j-2 IC test_zunge: spricht selbst an und schwingt etwas unter f0, klingt nach dem Wind aus")
 {
     const ZungenSpiel& s = akkordeon();
-    const double f0 = wertAn(s.eigenfrequenzJeNote, 60, Skala::Logarithmisch);
+    const double f0 = valueAtNote(s.eigenfrequenzJeNote, 60, Scale::Logarithmic);
     std::vector<double> t;
     const lumi::messung::ZungenTon m = lumi::messung::messeEineZunge(s, f0, 60, ton(60, 0.5), 48000, &t);
     REQUIRE(m.schwingt);
@@ -635,28 +635,28 @@ TEST_CASE("InstrumentModels 34j-2 IC test_zunge: Determinismus ueber Threads, In
     parallelJe(2, [&](std::size_t i) { rechneZungenTon(s, ton(69, 0.5), q[i], 28800); }, 2);
     CHECK(a == q[0]);
     CHECK(a == q[1]);
-    CHECK(abdruck(a) == beleg().abdruck.at("zunge_Akkordeon_m69_mf"));
+    CHECK(fingerprint(a) == beleg().abdruck.at("zunge_Akkordeon_m69_mf"));
     // die innere Groesse ueber den Kern: gleich der Messung der ersten Zunge
     std::vector<std::string> fehler;
-    const std::shared_ptr<const Tonkern> k = kerne().erzeuge(kKernName, gestimmteWerte(vorlage("accordion"), true), &fehler);
+    const std::shared_ptr<const ToneCore> k = kerne().create(kKernName, gestimmteWerte(vorlage("accordion"), true), &fehler);
     REQUIRE(k != nullptr);
-    Tonauftrag auftrag = einzelnote(69, hzVon(69), 0, 38400, 28800, 48000.0);
-    Innere innere;  // ohne Spur: die volle Staerke
-    innere.gewuenscht = {std::string(kInnereSpitze)};
+    ToneJob auftrag = singleNote(69, hzVon(69), 0, 38400, 28800, 48000.0);
+    InnerQuantities innere;  // ohne Spur: die volle Staerke
+    innere.requested = {std::string(kInnereSpitze)};
     std::vector<float> t;
-    k->rechne(auftrag, t, &innere);
-    REQUIRE(innere.ergebnis.size() == 1);
-    REQUIRE(innere.ergebnis.front().werte.size() == 1);
-    CHECK(innere.ergebnis.front().werte.front() == lumi::messung::messeErsteZunge(s, ton(69, 1.0), 28800).amplitudeRel);
-    CHECK(innere.ergebnis.front().werte.front() > 0.02);
+    k->compute(auftrag, t, &innere);
+    REQUIRE(innere.result.size() == 1);
+    REQUIRE(innere.result.front().values.size() == 1);
+    CHECK(innere.result.front().values.front() == lumi::messung::messeErsteZunge(s, ton(69, 1.0), 28800).amplitudeRel);
+    CHECK(innere.result.front().values.front() > 0.02);
     // der Nachklang ist der gestimmte Ausklang der Taste (ZV11 a), hoechstens `hoechstens`; ohne Note still
     const auto ausklang = static_cast<Frames>(std::ceil(nachklangBei(s, 69) * 48000.0));
     CHECK(ausklang > 100);
-    CHECK(k->nachklang(auftrag, 1'000'000) == ausklang);
-    CHECK(k->nachklang(auftrag, 100) == 100);
-    Tonauftrag leer;
+    CHECK(k->tail(auftrag, 1'000'000) == ausklang);
+    CHECK(k->tail(auftrag, 100) == 100);
+    ToneJob leer;
     leer.frames = 10;
-    k->rechne(leer, t);
+    k->compute(leer, t);
     CHECK(t == std::vector<float>(10, 0.0f));
 }
 
@@ -664,28 +664,28 @@ TEST_CASE("InstrumentModels 34j-7 Kern freeReed: laufender Wind — konstante Sp
 {
     // eine Spur mit gleichen Punkten rechnet wie ein fester Wert (34j-7: „konstante Spur Bit fuer Bit wie 34j-6“)
     const Beleg& b = beleg();
-    const auto zwei = [](std::string_view name, double w) { return Spur{std::string(name), {SpurPunkt{0, w}, SpurPunkt{12000, w}}}; };
+    const auto zwei = [](std::string_view name, double w) { return Lane{std::string(name), {LanePoint{0, w}, LanePoint{12000, w}}}; };
     for (const Vorlage& v : vorlagen())
     {
         CAPTURE(v.name);
         const int tief = std::max(v.spiel.noteMin, v.spiel.bassAb), mitte = (tief + v.spiel.noteMax) / 2;
         const std::string basis = "zunge_" + v.spiel.name + "_m" + std::to_string(mitte);
-        CHECK(kernAbdruck(v.name, mitte, 19200, {zwei(spur::kExpression, 1.0)}) == b.abdruck.at(basis + "_e1"));
+        CHECK(kernAbdruck(v.name, mitte, 19200, {zwei(lane::kExpression, 1.0)}) == b.abdruck.at(basis + "_e1"));
         // seit XB1 a (S296) ist Expression 0,5 nicht mehr die Staerke 0,5 des Belegs: gegen den festen Wert
-        const Spur fest = spurAm(spur::kExpression, 0.5);
+        const Lane fest = spurAm(lane::kExpression, 0.5);
         const std::string e05 = kernAbdruck(v.name, mitte, 19200, {fest});
-        CHECK(kernAbdruck(v.name, mitte, 19200, {zwei(spur::kExpression, 0.5)}) == e05);
-        CHECK(kernAbdruck(v.name, mitte, 19200, {zwei(spur::kExpression, 0.5), zwei(spur::kPitch, -20.0)}) ==
-              kernAbdruck(v.name, mitte, 19200, {fest, spurAm(spur::kPitch, -20.0)}));
-        CHECK(kernAbdruck(v.name, mitte, 19200, {zwei(spur::kExpression, 0.5), zwei(kSpurBalg, 0.0)}) == e05);
+        CHECK(kernAbdruck(v.name, mitte, 19200, {zwei(lane::kExpression, 0.5)}) == e05);
+        CHECK(kernAbdruck(v.name, mitte, 19200, {zwei(lane::kExpression, 0.5), zwei(lane::kPitch, -20.0)}) ==
+              kernAbdruck(v.name, mitte, 19200, {fest, spurAm(lane::kPitch, -20.0)}));
+        CHECK(kernAbdruck(v.name, mitte, 19200, {zwei(lane::kExpression, 0.5), zwei(kSpurBalg, 0.0)}) == e05);
     }
     // das Vibrato als konstante Spur gleich dem festen Wert
-    CHECK(kernAbdruck("melodica", 68, 19200, {zwei(spur::kExpression, 0.5), zwei(spur::kVibrato, 20.0)}) ==
-          kernAbdruck("melodica", 68, 19200, {spurAm(spur::kExpression, 0.5), spurAm(spur::kVibrato, 20.0)}));
+    CHECK(kernAbdruck("melodica", 68, 19200, {zwei(lane::kExpression, 0.5), zwei(lane::kVibrato, 20.0)}) ==
+          kernAbdruck("melodica", 68, 19200, {spurAm(lane::kExpression, 0.5), spurAm(lane::kVibrato, 20.0)}));
     // der Balgwechsel als Spur (0 → 1 bei 0,2 s): der Druck bricht ein wie beim festen Wechsel `balgwechselS`, nur an
     // diesem Frame; davor gleich dem Ton ohne Wechsel
     ZungenAnschlag w = ton(69, 0.5, 0.4);
-    w.balgVerlauf = Spur{std::string(kSpurBalg), {SpurPunkt{0, 0.0}, SpurPunkt{9600, 0.0}, SpurPunkt{9600, 1.0}}};
+    w.balgVerlauf = Lane{std::string(kSpurBalg), {LanePoint{0, 0.0}, LanePoint{9600, 0.0}, LanePoint{9600, 1.0}}};
     std::vector<float> mit, ohne, fest;
     rechneZungenTon(akkordeon(), w, mit, kFrames);
     rechneZungenTon(akkordeon(), ton(69, 0.5, 0.4), ohne, kFrames);
@@ -722,7 +722,7 @@ TEST_CASE("InstrumentModels 34j-7 Kern freeReed: die Stufe setzt die Staerke je 
             double vorher = 1.0;
             for (int k = 0; k < kStaerkeStufen; ++k)
             {
-                const double st = wertAn(s.staerkeJeStufe[static_cast<std::size_t>(k)], n, Skala::Linear);
+                const double st = valueAtNote(s.staerkeJeStufe[static_cast<std::size_t>(k)], n, Scale::Linear);
                 CHECK(st >= 0.0);
                 CHECK(st <= 1.0);
                 if (st > vorher + 1e-9) ++nichtMonoton;
@@ -732,7 +732,7 @@ TEST_CASE("InstrumentModels 34j-7 Kern freeReed: die Stufe setzt die Staerke je 
             // zwischen den Stufen linear; BD3 a (S272): unter der Dynamik der Taste Staerke 0 und der Rest als Pegel
             const double s2 = staerkeBei(s, n, -2.0);
             CHECK(staerkeBei(s, n, -1.0) == doctest::Approx(0.5 * (1.0 + s2)).epsilon(1e-12));
-            const double dyn = wertAn(s.dynamikDb, n, Skala::Linear);
+            const double dyn = valueAtNote(s.dynamikDb, n, Scale::Linear);
             CHECK(dyn > 0.0);
             const dynamik::AnStufe unten = stufeBei(s, n, -dyn - 6.0);
             CHECK(unten.staerke == 0.0);
@@ -866,22 +866,22 @@ TEST_CASE("InstrumentModels 34j-6 Waechter freeReed: der Bend je Taste — monot
         for (int n = s.noteMin; n <= s.noteMax; ++n)
         {
             CAPTURE(n);
-            const double grenzeF = wertAn(s.bendGrenzeOeffnung, n, Skala::Logarithmisch);
-            const double grenzeC = wertAn(s.bendGrenzeCent, n, Skala::Linear);
+            const double grenzeF = valueAtNote(s.bendGrenzeOeffnung, n, Scale::Logarithmic);
+            const double grenzeC = valueAtNote(s.bendGrenzeCent, n, Scale::Linear);
             CHECK(grenzeC <= 0.0);
             CHECK(grenzeF <= 1.0);
             // die Kurve faellt mit der Oeffnung (eindeutig umkehrbar — Kipppunkt von ZV7 a), bis zur Grenze
             double vorher = 0.0;
             for (int k = 0; k < kBendStufen && bendStufe(k) > grenzeF; ++k)
             {
-                const double c = wertAn(s.bendCentJeStufe[static_cast<std::size_t>(k)], n, Skala::Linear);
+                const double c = valueAtNote(s.bendCentJeStufe[static_cast<std::size_t>(k)], n, Scale::Linear);
                 if (c > vorher + 0.5) ++nichtMonoton;
                 vorher = c;
             }
             if (grenzeC > vorher + 0.5) ++nichtMonoton;
             // die Umkehrung: −5 / −10 / −20 Cent am mittleren Druck, gemessen gegen offen, auf 2,5 Cent (ZV8 a: Ablage bis 2 Cent)
             if (n % 4 != 1) continue;
-            const double f0 = wertAn(s.eigenfrequenzJeNote, n, Skala::Logarithmisch);
+            const double f0 = valueAtNote(s.eigenfrequenzJeNote, n, Scale::Logarithmic);
             const double offen = lumi::messung::messeZungenTaste(s, f0, n, windMitte(s)).hz;
             for (const double ziel : {-5.0, -10.0, -20.0})
             {
@@ -897,10 +897,10 @@ TEST_CASE("InstrumentModels 34j-6 Waechter freeReed: der Bend je Taste — monot
             CHECK(ventilFuerCent(s, n, 0.0) == 1.0);
         }
         // ZV7 a: an F3 tief (S190 §7: bis −33 Cent bei 0,35; eingegabelt rund −60), ab C♯6 kein Bend
-        CHECK(wertAn(s.bendGrenzeCent, 53, Skala::Linear) < -40.0);
-        if (s.noteMax >= 85) CHECK(wertAn(s.bendGrenzeCent, 85, Skala::Linear) > -2.0);
-        MESSAGE(std::string(name) << ": Grenze an F3 " << wertAn(s.bendGrenzeCent, 53, Skala::Linear) << " Cent bei Oeffnung "
-                     << wertAn(s.bendGrenzeOeffnung, 53, Skala::Logarithmisch) << ", Umkehrung bis " << groessterFehler << " Cent daneben");
+        CHECK(valueAtNote(s.bendGrenzeCent, 53, Scale::Linear) < -40.0);
+        if (s.noteMax >= 85) CHECK(valueAtNote(s.bendGrenzeCent, 85, Scale::Linear) > -2.0);
+        MESSAGE(std::string(name) << ": Grenze an F3 " << valueAtNote(s.bendGrenzeCent, 53, Scale::Linear) << " Cent bei Oeffnung "
+                     << valueAtNote(s.bendGrenzeOeffnung, 53, Scale::Logarithmic) << ", Umkehrung bis " << groessterFehler << " Cent daneben");
         CHECK(nichtMonoton == 0);
         CHECK(groessterFehler < 2.5);
     }
@@ -917,7 +917,7 @@ TEST_CASE("InstrumentModels 34j-6 Stimmer freeReed: Melodica Bit fuer Bit wie di
 {
     const std::vector<std::string> eins = gestimmteNamen();  // alle gestimmten Werte entstehen zusammen
     REQUIRE(lumi::messung::stimmerFuer(lumi::messung::stimmer(), kKernName) != nullptr);
-    Werte w = werteAus(vorlage("melodica").spiel);
+    Values w = werteAus(vorlage("melodica").spiel);
     const auto beginn = std::chrono::steady_clock::now();
     const lumi::messung::StimmBericht b = lumi::messung::stimmeUndNormiere(kerne(), lumi::messung::stimmer(), kKernName, w, true, true);
     const double dauer = std::chrono::duration<double>(std::chrono::steady_clock::now() - beginn).count();
@@ -929,25 +929,25 @@ TEST_CASE("InstrumentModels 34j-6 Stimmer freeReed: Melodica Bit fuer Bit wie di
     for (const std::string& n : eins)
     {
         CAPTURE(n);
-        CHECK(w.kurve(n).punkte == beleg().kurven.at("Melodica").at(n));
+        CHECK(w.curve(n).points == beleg().kurven.at("Melodica").at(n));
     }
-    CHECK(richteWerte(kernTyp().tafel, w).empty());
+    CHECK(sanitizeValues(kernTyp().table, w).empty());
     // der Waechter (IK2-11 a): frisch gestimmt nichts veraltet, der Bezug passt
     CHECK(lumi::messung::veralteteWerte(kerne(), kKernName, w).empty());
     CHECK_FALSE(lumi::messung::bezugVeraltet(kerne(), kKernName, w));
     // absichtlich veraltet: eine Kurve der Zunge geaendert — die gestimmte Kurve meldet sich
-    Werte alt = w;
-    Kurve d = alt.kurve("reedDamping");
-    for (NotenWert& p : d.punkte) p.wert *= 1.5;
-    alt.setze("reedDamping", d);
+    Values alt = w;
+    Curve d = alt.curve("reedDamping");
+    for (NoteValue& p : d.points) p.value *= 1.5;
+    alt.set("reedDamping", d);
     CHECK(lumi::messung::veralteteWerte(kerne(), kKernName, alt) == eins);
     // ein fremder Abdruck an einem gestimmten Wert genuegt
-    Werte fremd = w;
-    fremd.merkeAbdruck(std::string(kEigenfrequenz), "0000");
+    Values fremd = w;
+    fremd.rememberFingerprint(std::string(kEigenfrequenz), "0000");
     CHECK(lumi::messung::veralteteWerte(kerne(), kKernName, fremd) == std::vector<std::string>{std::string(kEigenfrequenz)});
     // ein falscher Bezug faellt auf
-    Werte bezug = w;
-    bezug.setze(std::string(kBezug), b.bezug * 1.01);
+    Values bezug = w;
+    bezug.set(std::string(kBezug), b.bezug * 1.01);
     CHECK(lumi::messung::bezugVeraltet(kerne(), kKernName, bezug));
 }
 
@@ -971,7 +971,7 @@ TEST_CASE("InstrumentModels 34j-6 Stimmer freeReed: alle vier Bit fuer Bit wie d
         for (const auto& [n, k] : gestimmteKurven(st))
         {
             CAPTURE(n);
-            CHECK(k.punkte == beleg().kurven.at(v.spiel.name).at(n));
+            CHECK(k.points == beleg().kurven.at(v.spiel.name).at(n));
         }
     }
     MESSAGE("alle vier in " << gesamt << " s auf " << poolThreads() << " Threads");
@@ -1121,7 +1121,7 @@ TEST_CASE("InstrumentModels ZV12 Messfall freeReed: Klangfarbe ueber dem Druck (
         struct Variante
         {
             const char* name;
-            Kurve ZungenSpiel::* feld;
+            Curve ZungenSpiel::* feld;
             double faktor;
         };
         const Variante varianten[] = {{"wie gestimmt", nullptr, 1.0},
@@ -1141,7 +1141,7 @@ TEST_CASE("InstrumentModels ZV12 Messfall freeReed: Klangfarbe ueber dem Druck (
             const std::size_t vi = k / (kN * 3), ni = (k / 3) % kN, ei = k % 3;
             ZungenSpiel s = basis;
             if (varianten[vi].feld != nullptr)
-                for (NotenWert& p : (s.*varianten[vi].feld).punkte) p.wert *= varianten[vi].faktor;
+                for (NoteValue& p : (s.*varianten[vi].feld).points) p.value *= varianten[vi].faktor;
             r[k] = klangfarbe(s, noten[ni], ei * 0.5, false);
             // die mittlere Lage der Zunge (gegen die Ruheoeffnung; negativ = zum Schlitz hin)
             const ZungeDesChors z = zungeDesChors(s, ersterChor(s, noten[ni]), noten[ni]);
@@ -1202,7 +1202,7 @@ TEST_CASE("InstrumentModels 34j-6 Messfall freeReed: die Zielgroessen von 34j-5 
             const int n = w.noten[i];
             const lumi::messung::ZungenTaste* m[3] = {&w.min[i], &w.mitte[i], &w.max[i]};
             char z[512];
-            std::snprintf(z, sizeof z, "| %d | %+.1f |", n, 1200.0 * std::log2(wertAn(s.eigenfrequenzJeNote, n, Skala::Logarithmisch) / hzVon(n)));
+            std::snprintf(z, sizeof z, "| %d | %+.1f |", n, 1200.0 * std::log2(valueAtNote(s.eigenfrequenzJeNote, n, Scale::Logarithmic) / hzVon(n)));
             o << z;
             bool alle = true;
             for (int j = 0; j < 3; ++j)
@@ -1250,7 +1250,7 @@ TEST_CASE("InstrumentModels 34j-6 Messfall freeReed: die Zielgroessen von 34j-5 
         int still = 0;
         for (std::size_t k = 0; k < l.size(); ++k)
         {
-            if (l[k] <= lumi::audio::kLufsStille + 1.0)
+            if (l[k] <= lumi::audio::kLufsSilence + 1.0)
             {
                 ++still;
                 continue;
@@ -1280,7 +1280,7 @@ TEST_CASE("InstrumentModels 34j-6 Messfall freeReed: die Zielgroessen von 34j-5 
         std::vector<lumi::messung::ZungenTaste> m(noten.size() * faktor.size());
         parallelJe(m.size(), [&](std::size_t k) {
             const int n = noten[k / faktor.size()];
-            m[k] = lumi::messung::messeZungenTaste(s, wertAn(s.eigenfrequenzJeNote, n, Skala::Logarithmisch), n, windMitte(s), faktor[k % faktor.size()]);
+            m[k] = lumi::messung::messeZungenTaste(s, valueAtNote(s.eigenfrequenzJeNote, n, Scale::Logarithmic), n, windMitte(s), faktor[k % faktor.size()]);
         });
         int nichtMonoton = 0;
         for (std::size_t i = 0; i < noten.size(); ++i)
@@ -1320,7 +1320,7 @@ TEST_CASE("InstrumentModels 34j-6 Messfall freeReed: die Zielgroessen von 34j-5 
         std::vector<std::vector<double>> fehler(noten.size(), std::vector<double>(ablagen.size(), 0.0));
         parallelJe(noten.size(), [&](std::size_t i) {
             const int n = noten[i];
-            const double f0 = wertAn(s.eigenfrequenzJeNote, n, Skala::Logarithmisch);
+            const double f0 = valueAtNote(s.eigenfrequenzJeNote, n, Scale::Logarithmic);
             const auto miss = [&](double f) { return lumi::messung::messeZungenTaste(s, f0, n, windMitte(s), f); };
             const double offenHz = miss(1.0).hz;
             std::vector<std::pair<double, double>> wahr = {{1.0, 0.0}};
@@ -1561,7 +1561,7 @@ TEST_CASE("InstrumentModels 34j-6 Messfall freeReed: die Zielgroessen von 34j-5 
                 if (e / block > ref * 1e-6) letzter = k + block;
             }
             gemessen[i] = 1e3 * static_cast<double>(letzter - 24000) / 48000.0;
-            const double f0 = wertAn(s.eigenfrequenzJeNote, n, Skala::Logarithmisch);
+            const double f0 = valueAtNote(s.eigenfrequenzJeNote, n, Scale::Logarithmic);
             formel[i] = 1e3 * 6.9078 / (zungeAn(s, n).zeta * 2.0 * kPi * f0);
         });
         int ueber = 0;
@@ -1699,7 +1699,7 @@ TEST_CASE("InstrumentModels 34j-6 Messfall freeReed: die Zielgroessen von 34j-5 
             for (std::size_t k = i * kH * kS; k < (i + 1) * kH * kS; ++k) m = std::max(m, spitze[k]);
             extraRechnung += m;
             gestimmtSumme += nachklangBei(s, noten[i]);
-            const double f0 = wertAn(s.eigenfrequenzJeNote, noten[i], Skala::Logarithmisch);
+            const double f0 = valueAtNote(s.eigenfrequenzJeNote, noten[i], Scale::Logarithmic);
             const double formel = 6.9078 / (zungeAn(s, noten[i]).zeta * 2.0 * kPi * f0);
             formelSumme += formel;
             formelZuKurz += formel < m ? 1 : 0;

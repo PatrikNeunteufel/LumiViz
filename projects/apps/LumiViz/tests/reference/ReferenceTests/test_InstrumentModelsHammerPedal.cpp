@@ -41,8 +41,8 @@
 #include <string>
 #include <vector>
 
-using namespace lumi::kern;
-using namespace lumi::kern::hammer;
+using namespace lumi::core_models;
+using namespace lumi::core_models::hammer;
 
 namespace
 {
@@ -199,19 +199,19 @@ TEST_CASE("InstrumentModels S307 Una corda im Diskant: Messung (LUMIVIZ_UNA_MESS
 
 TEST_CASE("InstrumentModels 31f Una corda ueber die Spur: am Beginn der Note, nicht getreten wie ohne")
 {
-    const std::shared_ptr<const Tonkern> kern = kerne().erzeuge(kKernName, werteAus(hammerSaiteVorgabe()));
+    const std::shared_ptr<const ToneCore> kern = kerne().create(kKernName, werteAus(hammerSaiteVorgabe()));
     REQUIRE(kern);
-    const Tonauftrag ohne = einzelnote(60, 261.6255653005986, -8, kRate / 2, kRate, kRate);
+    const ToneJob ohne = singleNote(60, 261.6255653005986, -8, kRate / 2, kRate, kRate);
     std::vector<float> normal, ton;
-    kern->rechne(ohne, normal);
-    Tonauftrag nicht = ohne;
-    nicht.spuren.push_back(Spur{std::string(kSpurUnaCorda), {{0, 0.0}}});
-    kern->rechne(nicht, ton);
+    kern->compute(ohne, normal);
+    ToneJob nicht = ohne;
+    nicht.lanes.push_back(Lane{std::string(kSpurUnaCorda), {{0, 0.0}}});
+    kern->compute(nicht, ton);
     CHECK(ton == normal);
-    Tonauftrag una = ohne;
-    una.spuren.push_back(Spur{std::string(kSpurUnaCorda), {{0, 1.0}}});
+    ToneJob una = ohne;
+    una.lanes.push_back(Lane{std::string(kSpurUnaCorda), {{0, 1.0}}});
     CHECK(anschlagAus(una, Pedalwerte{}).unaCorda);
-    kern->rechne(una, ton);
+    kern->compute(una, ton);
     CHECK(ton != normal);
 }
 
@@ -281,7 +281,7 @@ TEST_CASE("InstrumentModels S306 halbes Pedal: die Stuecke des Daempfers (HP7-2 
     CHECK(daempferAnteil(8, true) == 0.5);
     CHECK(daempferAnteil(0, true) == 1.0);
     CHECK(daempferAnteil(0, false) == 1.0);
-    CHECK(daempferAnteil(kDaempferStufen, true) == 0.0);
+    CHECK(daempferAnteil(kDamperSteps, true) == 0.0);
 
     CHECK(stuecke({}) == std::vector<DaempferStueck>{{0, 0.0}, {1000, 1.0}});
     CHECK(stuecke({{1000, 0}}) == stuecke({}));
@@ -317,7 +317,7 @@ TEST_CASE("InstrumentModels S306 halbes Pedal am Ton: Stufe 0 und frei Bit fuer 
         CHECK(ohne == mit);
         CHECK(hammerNachklang(s, a, 30LL * kRate) == nach);
 
-        a.daempfer = {{kRate / 2, kDaempferStufen}};
+        a.daempfer = {{kRate / 2, kDamperSteps}};
         rechneHammerTon(s, a, mit, 2 * kRate);
         const std::int64_t nachFrei = hammerNachklang(s, a, 30LL * kRate);
         a.daempfer.clear();
@@ -327,24 +327,24 @@ TEST_CASE("InstrumentModels S306 halbes Pedal am Ton: Stufe 0 und frei Bit fuer 
         CHECK(hammerNachklang(s, a, 30LL * kRate) == nachFrei);
     }
 
-    const std::shared_ptr<const Tonkern> kern = kerne().erzeuge(kKernName, werteAus(s));
+    const std::shared_ptr<const ToneCore> kern = kerne().create(kKernName, werteAus(s));
     REQUIRE(kern);
-    Tonauftrag auftrag = einzelnote(60, 261.6255653005986, -8, kRate / 2, kRate, kRate);
+    ToneJob auftrag = singleNote(60, 261.6255653005986, -8, kRate / 2, kRate, kRate);
     std::vector<float> normal, ton;
-    kern->rechne(auftrag, normal);
-    const Frames nach = kern->nachklang(auftrag, 30 * kRate);
-    auftrag.spuren = {Spur{std::string(kSpurDaempfer), {{kRate / 2, 0.0}}}};
-    kern->rechne(auftrag, ton);
+    kern->compute(auftrag, normal);
+    const Frames nach = kern->tail(auftrag, 30 * kRate);
+    auftrag.lanes = {Lane{std::string(kSpurDaempfer), {{kRate / 2, 0.0}}}};
+    kern->compute(auftrag, ton);
     CHECK(ton == normal);
-    CHECK(kern->nachklang(auftrag, 30 * kRate) == nach);
+    CHECK(kern->tail(auftrag, 30 * kRate) == nach);
     // der erste Punkt ist das Loslassen: vor dem Ende der Note, der Nachklang zaehlt weiter ab ihrem Ende
-    auftrag.spuren = {Spur{std::string(kSpurDaempfer), {{kRate / 4, 0.0}}}};
+    auftrag.lanes = {Lane{std::string(kSpurDaempfer), {{kRate / 4, 0.0}}}};
     CHECK(anschlagAus(auftrag, Pedalwerte{}).halten == kRate / 4);
-    CHECK(kern->nachklang(auftrag, 30 * kRate) == std::max<Frames>(1, nach - kRate / 4));
+    CHECK(kern->tail(auftrag, 30 * kRate) == std::max<Frames>(1, nach - kRate / 4));
     // die Stufe in 16 Schritten; eine Taste ohne Daempfer hoert nicht auf die Spur
-    auftrag.spuren = {Spur{std::string(kSpurDaempfer), {{kRate / 2, 0.51}}}};
+    auftrag.lanes = {Lane{std::string(kSpurDaempfer), {{kRate / 2, 0.51}}}};
     CHECK(anschlagAus(auftrag, Pedalwerte{}).daempfer == std::vector<DaempferPunkt>{{kRate / 2, 8}});
-    const Daempfergesetz gesetz = kernTyp().daempferAus(werteAus(s));
+    const DamperLaw gesetz = kernTyp().damperLawFrom(werteAus(s));
     CHECK(gesetz(kUngedaempftAbVorgabe, 0) == 0.0);
     CHECK(gesetz(55, 0) < gesetz(55, 8));
     CHECK(gesetz(55, 8) < gesetz(55, 16));

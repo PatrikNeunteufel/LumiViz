@@ -22,7 +22,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lumi::kern::hammer
+namespace lumi::core_models::hammer
 {
 
 /// Die Tasten eines Fluegels als MIDI-Nummern: A0 bis C8. Taste n der Literatur (1 … 88) ist MIDI n + 20.
@@ -43,53 +43,53 @@ inline constexpr int kStossStufeLaut = -4;
 struct HammerSaite
 {
     /// Inharmonicity B (log): f_k = k·f0·√(1 + B·k²). 1e-6 … 0,1.
-    Kurve inharmonizitaet;
+    Curve inharmonizitaet;
     /// Decay (log): so lange, bis der Grundton in der ersten Stufe um 60 dB fiele, in s. 0,05 … 120. Bei einer Saite
     /// im Chor die ganze Abklingzeit.
-    Kurve abklingS;
+    Curve abklingS;
     /// Late decay (log, HT3 a): dasselbe fuer die zweite Stufe (die Gegenlagen des Chors), in s, 0,05 … 120; kuerzer
     /// als *Decay* gilt als *Decay*.
-    Kurve abklingSpaetS;
+    Curve abklingSpaetS;
     /// High decay (log): die Abklingzeit eines Teiltons bei der zehnfachen Frequenz des Grundtons im Verhaeltnis zu
     /// der des Grundtons, 0,001 … 1. Die Verluste wachsen dazwischen mit dem Quadrat der Frequenz (31b).
-    Kurve abklingHoch;
+    Curve abklingHoch;
     /// Strings (linear, gerundet): Saiten im Chor, `kChorMin` … `kChorMax`.
-    Kurve chor;
+    Curve chor;
     /// Detune (linear): so weit liegen die aeusseren Saiten des Chors auseinander, in Cent, 0 … 20.
-    Kurve verstimmungCent;
+    Curve verstimmungCent;
     /// Hammer mass (linear), in g, 1 … 30.
-    Kurve hammerMasseG;
+    Curve hammerMasseG;
     /// Hammer stiffness Q0 (log), in N/mm^p (F = Q0·u^p bei langsamer Last, Stulov Gl. 4), 1 … 1e6.
-    Kurve hammerSteife;
+    Curve hammerSteife;
     /// Hammer exponent p (linear), 1 … 6.
-    Kurve hammerExponent;
+    Curve hammerExponent;
     /// Hammer hysteresis ε (linear, HU3-1 c): der Anteil der Steife, den der Filz mit der Zeit τ abbaut — Stulov 2005 /
     /// Stulov & Kartofelev 2009, Gl. 2: F = F0·[u^p − (ε/τ)·∫u^p(ξ)·e^(−(t−ξ)/τ)dξ] mit F0 = Q0/(1 − ε); 0 … 0,999.
-    Kurve hammerHysterese;
+    Curve hammerHysterese;
     /// Hammer relaxation τ (log), in µs, 0,01 … 1000.
-    Kurve hammerRelaxationUs;
+    Curve hammerRelaxationUs;
     /// Strike position (linear): wo der Hammer trifft, als Anteil der Saite von der Agraffe aus, 0,02 … 0,5.
-    Kurve anschlagStelle;
+    Curve anschlagStelle;
     /// Damper (log): so lange, bis ein Ton unter dem Daempfer um 60 dB gefallen ist, in s, 0,01 … 10.
-    Kurve daempferS;
+    Curve daempferS;
     /// String length (log): die schwingende Laenge, in m, 0,02 … 8.
-    Kurve saitenLaengeM;
+    Curve saitenLaengeM;
     /// String mass (log): die Masse je Laenge µ, in g/m, 0,5 … 500.
-    Kurve saitenMasseGm;
+    Curve saitenMasseGm;
     /// Longitudinal ratio (linear): die Grundfrequenz der Laengsschwingung im Verhaeltnis zum Grundton, 5 … 40.
-    Kurve laengsVerhaeltnis;
+    Curve laengsVerhaeltnis;
     /// Bridge angle (linear, HT4 a): der Winkel der Saite gegen die Ebene am Steg, in Grad, 0 … 10.
-    Kurve stegWinkelGrad;
+    Curve stegWinkelGrad;
     /// Polarization angle γ (linear): die erste Eigenrichtung gegen die Senkrechte, in Grad, 0 … 90.
-    Kurve polarisationWinkelGrad;
+    Curve polarisationWinkelGrad;
     /// Polarization detune δ (linear): so viel hoeher liegt die zweite Eigenrichtung, in Cent, 0 … 20.
-    Kurve polarisationCent;
+    Curve polarisationCent;
     /// Horizontal ratio h (linear, P3-1 a): σ_H = h·σ_V, 0 … 1.
-    Kurve waagrechtVerhaeltnis;
+    Curve waagrechtVerhaeltnis;
     /// Strike unevenness, soft (linear): u bei leisem Anschlag, 0 … 1 (US2 a).
-    Kurve stossLeise;
+    Curve stossLeise;
     /// Strike unevenness, loud (linear): u bei lautem Anschlag, 0 … 1.
-    Kurve stossLaut;
+    Curve stossLaut;
 
     /// gleich heisst: dieselben Werte (die Herkunft zaehlt nicht, `Kurve::operator==`)
     [[nodiscard]] bool operator==(const HammerSaite&) const = default;
@@ -98,12 +98,12 @@ struct HammerSaite
 /// Eine Kurve der Hammer-Saite mit allem, was sie beschreibt.
 struct KurvenAngabe
 {
-    Kurve HammerSaite::*feld;
+    Curve HammerSaite::*feld;
     std::string_view name;    ///< in `coreParams` (wie bis Fassung 20 im Block `hammerString`)
     std::string_view titel;   ///< im Creator
     std::string_view gruppe;  ///< Gruppe der Tafel (§6a)
     std::string_view einheit;
-    Skala skala;
+    Scale skala;
     double von;
     double bis;
 };

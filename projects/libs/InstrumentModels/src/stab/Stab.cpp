@@ -13,7 +13,7 @@
 #include <cmath>
 #include <numbers>
 
-namespace lumi::kern::stab
+namespace lumi::core_models::stab
 {
 
 namespace
@@ -55,14 +55,14 @@ const Formen& formen(bool krag)
     return krag ? kragF : frei;
 }
 
-double lin(const Kurve& k, int n)
+double lin(const Curve& k, int n)
 {
-    return wertAn(k, n, Skala::Linear);
+    return valueAtNote(k, n, Scale::Linear);
 }
 
-double logw(const Kurve& k, int n)
+double logw(const Curve& k, int n)
 {
-    return wertAn(k, n, Skala::Logarithmisch);
+    return valueAtNote(k, n, Scale::Logarithmic);
 }
 
 /// Die Oeffnung der Klappe beim Winkel θ: zwei Perioden je Umdrehung, Restoeffnung r.
@@ -124,7 +124,7 @@ StabModen stabModen(const StabSpiel& s, const StabAnschlag& a)
     const double abnehmer = std::clamp(lin(s.abnehmerStelle, n), 0.0, 1.0);
     const double r2 = lin(s.verhaeltnis2, n);
     const double r3 = lin(s.verhaeltnis3, n);
-    const double xi1 = sigmaAusT60(logw(s.t60S, n)) / (2.0 * kPi * f1);
+    const double xi1 = sigmaFromT60(logw(s.t60S, n)) / (2.0 * kPi * f1);
     const double kappaXi = lin(s.daempfungExponent, n);
     const double gExp = lin(s.abstrahlExponent, n);
     const auto anzahl = s.festeVerhaeltnisse.empty() ? f.moden.size() : std::min(f.moden.size(), s.festeVerhaeltnisse.size());
@@ -202,7 +202,7 @@ StabModen stabModen(const StabSpiel& s, const StabAnschlag& a)
             {
                 StabMode& sm = ergebnis.stab[static_cast<std::size_t>(beste)];
                 sm.partner = static_cast<int>(ergebnis.partner.size());
-                const double kritisch = 0.5 * std::abs(sigmaAusT60(p.t60S) - sigmaAusT60(sm.t60S));
+                const double kritisch = 0.5 * std::abs(sigmaFromT60(p.t60S) - sigmaFromT60(sm.t60S));
                 p.kopplung = kJeKrit * kritisch;
             }
             ergebnis.partner.push_back(p);
@@ -217,13 +217,13 @@ std::int64_t stabNachklang(const StabSpiel& s, const StabAnschlag& a, std::int64
     double sigma = 1e300;
     for (const StabMode& sm : m.stab)
     {
-        double sig = sigmaAusT60(sm.t60S);
+        double sig = sigmaFromT60(sm.t60S);
         if (sm.partner >= 0)
         {
             // gekoppelt: der langsamere der beiden Eigenwerte des Paars
             const PartnerMode& p = m.partner[static_cast<std::size_t>(sm.partner)];
-            const Komplex ls(-sig, 0.0), lp(-sigmaAusT60(p.t60S), 0.0);
-            const Komplex d = std::sqrt(0.25 * (ls - lp) * (ls - lp) - p.kopplung * p.kopplung);
+            const Complex ls(-sig, 0.0), lp(-sigmaFromT60(p.t60S), 0.0);
+            const Complex d = std::sqrt(0.25 * (ls - lp) * (ls - lp) - p.kopplung * p.kopplung);
             sig = -std::max((0.5 * (ls + lp) + d).real(), (0.5 * (ls + lp) - d).real());
         }
         if (std::abs(sm.form) > 1e-9) sigma = std::min(sigma, sig);
@@ -247,8 +247,8 @@ void rechneStabTon(const StabSpiel& s, const StabAnschlag& a, std::vector<float>
     std::vector<Mode> moden;
     for (const StabMode& m : sm.stab)
     {
-        Mode mode = modeAus(m.hz, m.t60S, masse, m.form, m.form, akustisch ? m.abstrahl : m.abnehmer,
-                            akustisch ? Ausgang::Beschleunigung : Ausgang::Auslenkung);
+        Mode mode = modeFrom(m.hz, m.t60S, masse, m.form, m.form, akustisch ? m.abstrahl : m.abnehmer,
+                            akustisch ? Output::Acceleration : Output::Displacement);
         moden.push_back(mode);
     }
     ModalBank bank(moden, fs);
@@ -263,16 +263,16 @@ void rechneStabTon(const StabSpiel& s, const StabAnschlag& a, std::vector<float>
     {
         const double tempo = s.tempoMax * std::pow(10.0, std::clamp(a.stufe, -40, 0) / 20.0);
         std::vector<double> stoss;
-        const StossMessung st = stosse(bank, s.schlaegel, tempo, stoss, s.ueberabtastung);
+        const ImpulseMeasurement st = applyImpulse(bank, s.schlaegel, tempo, stoss, s.ueberabtastung);
         n = std::min<std::int64_t>(frames, st.frames);
         // waehrend des Kontakts nur die Ausgabe der Stabmoden (die Partner sind in 1 ms kaum beteiligt: κ·t ≪ 1);
         // beim Tonabnehmer ist sie die Auslenkung am Abnehmer
         for (std::int64_t i = 0; i < n; ++i) summe[static_cast<std::size_t>(i)] = stoss[static_cast<std::size_t>(i)];
         if (messung != nullptr)
         {
-            messung->kontaktS = st.kontaktS;
-            messung->kraftSpitzeN = st.kraftSpitzeN;
-            messung->kontakte = st.kontakte;
+            messung->kontaktS = st.contactS;
+            messung->kraftSpitzeN = st.forcePeakN;
+            messung->kontakte = st.contacts;
         }
     }
     else
@@ -283,11 +283,11 @@ void rechneStabTon(const StabSpiel& s, const StabAnschlag& a, std::vector<float>
         // drei Oktaven; die Kraft am Steg ist bei fester Kraft ueber den Umfang eben)
         const double kraft = s.zupfKraftN * std::pow(10.0, std::clamp(a.stufe, -40, 0) / 20.0);
         double delta = 0.0;
-        for (Mode& m : bank.moden())
+        for (Mode& m : bank.modes())
         {
-            const double q0 = kraft * m.abnahme / (masse * std::norm(m.lambda));
-            m.zustand = Komplex(0.0, q0);
-            delta += m.abnahme * q0;
+            const double q0 = kraft * m.pickupPoint / (masse * std::norm(m.lambda));
+            m.state = Complex(0.0, q0);
+            delta += m.pickupPoint * q0;
         }
         if (messung != nullptr)
         {
@@ -300,26 +300,26 @@ void rechneStabTon(const StabSpiel& s, const StabAnschlag& a, std::vector<float>
     const Motor motor(a.motor, s.hochlaufS);
     const bool mitMotor = s.motor && !a.motor.empty();
     double theta = a.motorPhaseStart;
-    const double sigmaD = s.daempfer != DaempferArt::Keiner ? sigmaAusT60(logw(s.daempferT60S, note)) * std::clamp(a.andruck, 0.0, 1.0) : 0.0;
-    std::vector<Mode>& bm = bank.moden();
-    std::vector<Komplex> partner(sm.partner.size(), Komplex(0.0, 0.0));
-    std::vector<Komplex> lambdaP;
-    for (const PartnerMode& p : sm.partner) lambdaP.push_back(Komplex(-sigmaAusT60(p.t60S), 2.0 * kPi * p.hz));
-    std::vector<Komplex> pol(bm.size()), polD(bm.size());
+    const double sigmaD = s.daempfer != DaempferArt::Keiner ? sigmaFromT60(logw(s.daempferT60S, note)) * std::clamp(a.andruck, 0.0, 1.0) : 0.0;
+    std::vector<Mode>& bm = bank.modes();
+    std::vector<Complex> partner(sm.partner.size(), Complex(0.0, 0.0));
+    std::vector<Complex> lambdaP;
+    for (const PartnerMode& p : sm.partner) lambdaP.push_back(Complex(-sigmaFromT60(p.t60S), 2.0 * kPi * p.hz));
+    std::vector<Complex> pol(bm.size()), polD(bm.size());
     for (std::size_t i = 0; i < bm.size(); ++i)
     {
         pol[i] = std::exp(bm[i].lambda * dt);
-        polD[i] = std::exp(Komplex(std::min(bm[i].lambda.real(), -sigmaD), bm[i].lambda.imag()) * dt);
+        polD[i] = std::exp(Complex(std::min(bm[i].lambda.real(), -sigmaD), bm[i].lambda.imag()) * dt);
     }
     // feste Paare ohne Motor: die Matrix einmal (mit und ohne Daempfer)
-    std::vector<std::array<Komplex, 4>> paar(bm.size()), paarD(bm.size());
+    std::vector<std::array<Complex, 4>> paar(bm.size()), paarD(bm.size());
     for (std::size_t i = 0; i < bm.size(); ++i)
     {
         const int p = sm.stab[i].partner;
         if (p < 0) continue;
         const double kappa = sm.partner[static_cast<std::size_t>(p)].kopplung;
-        paar[i] = paarSchritt(bm[i].lambda, lambdaP[static_cast<std::size_t>(p)], kappa, dt);
-        paarD[i] = paarSchritt(Komplex(std::min(bm[i].lambda.real(), -sigmaD), bm[i].lambda.imag()), lambdaP[static_cast<std::size_t>(p)], kappa, dt);
+        paar[i] = pairStep(bm[i].lambda, lambdaP[static_cast<std::size_t>(p)], kappa, dt);
+        paarD[i] = pairStep(Complex(std::min(bm[i].lambda.real(), -sigmaD), bm[i].lambda.imag()), lambdaP[static_cast<std::size_t>(p)], kappa, dt);
     }
     const double d = s.abnehmerAbstandM;
     const double y0 = s.abnehmerVersatzM;
@@ -365,8 +365,8 @@ void rechneStabTon(const StabSpiel& s, const StabAnschlag& a, std::vector<float>
     if (gestrichen)
     {
         StabSpiel sb = s;
-        sb.anschlagStelle = kurveAusPunkten({{note, std::clamp(s.bogenStelle, 0.0, 1.0)}});
-        sb.querVersatz = kurveAusPunkten({{note, 0.0}});
+        sb.anschlagStelle = curveFromPoints({{note, std::clamp(s.bogenStelle, 0.0, 1.0)}});
+        sb.querVersatz = curveFromPoints({{note, 0.0}});
         StabAnschlag ab = a;
         ab.stelleOffset = 0.0;
         const StabModen smB = stabModen(sb, ab);
@@ -384,7 +384,7 @@ void rechneStabTon(const StabSpiel& s, const StabAnschlag& a, std::vector<float>
             // die Mitten der Fenster bei pp, mf, ff (fehlt eins, das naechste), stueckweise geometrisch
             std::array<double, 3> mitte = {0.0, 0.0, 0.0};
             for (std::size_t k = 0; k < 3; ++k)
-                if (!s.bogenKraftUnten[k].punkte.empty() && !s.bogenKraftOben[k].punkte.empty())
+                if (!s.bogenKraftUnten[k].points.empty() && !s.bogenKraftOben[k].points.empty())
                     mitte[k] = std::sqrt(logw(s.bogenKraftUnten[k], note) * logw(s.bogenKraftOben[k], note));
             if (mitte[1] <= 0.0) mitte[1] = mitte[0] > 0.0 ? mitte[0] : mitte[2];
             if (mitte[0] <= 0.0) mitte[0] = mitte[1];
@@ -402,11 +402,11 @@ void rechneStabTon(const StabSpiel& s, const StabAnschlag& a, std::vector<float>
             if (i >= halten) huelle *= std::max(0.0, 1.0 - (t - a.haltenS) / ansatz);
             const double fb = fbVoll * huelle;
             double vh = 0.0;
-            for (std::size_t k = 0; k < bm.size(); ++k) vh += phiB[k] * (bm[k].lambda * bm[k].zustand).imag();
+            for (std::size_t k = 0; k < bm.size(); ++k) vh += phiB[k] * (bm[k].lambda * bm[k].state).imag();
             const double f = reibung(vh, vb, fb, 1.0 / durchgriff, s.bogenMuS, haftet, letzte);
             if (fb <= 0.0) haftet = false;
             for (std::size_t k = 0; k < bm.size(); ++k)
-                if (phiB[k] != 0.0) bm[k].zustand += phiB[k] * f * dt / (masse * bm[k].lambda.imag());
+                if (phiB[k] != 0.0) bm[k].state += phiB[k] * f * dt / (masse * bm[k].lambda.imag());
             if (i >= halten / 2 && i < halten && fb > 0.0)
             {
                 ++messZahl;
@@ -428,18 +428,18 @@ void rechneStabTon(const StabSpiel& s, const StabAnschlag& a, std::vector<float>
             std::fill(modalKraft.begin(), modalKraft.end(), 0.0);
             for (const Quadrat& q : quadrate)
             {
-                const double qi = bm[q.i].zustand.imag();
-                const double qj = bm[q.j].zustand.imag();
+                const double qi = bm[q.i].state.imag();
+                const double qj = bm[q.j].state.imag();
                 modalKraft[q.i] -= 2.0 * q.k * qi * qj;
                 modalKraft[q.j] -= q.k * qi * qi;
             }
             for (std::size_t k = 0; k < bm.size(); ++k)
-                bm[k].zustand += modalKraft[k] * dt / (masse * bm[k].lambda.imag());
+                bm[k].state += modalKraft[k] * dt / (masse * bm[k].lambda.imag());
         }
         for (std::size_t k = 0; k < bm.size(); ++k)
         {
             Mode& m = bm[k];
-            const double wert = (m.aus * m.zustand).imag();
+            const double wert = (m.out * m.state).imag();
             if (akustisch)
                 aus += wert;
             else
@@ -447,27 +447,27 @@ void rechneStabTon(const StabSpiel& s, const StabAnschlag& a, std::vector<float>
             const int p = sm.stab[k].partner;
             if (p < 0)
             {
-                m.zustand *= gedaempft ? polD[k] : pol[k];
+                m.state *= gedaempft ? polD[k] : pol[k];
                 continue;
             }
-            Komplex& zp = partner[static_cast<std::size_t>(p)];
+            Complex& zp = partner[static_cast<std::size_t>(p)];
             const PartnerMode& pm = sm.partner[static_cast<std::size_t>(p)];
             if (akustisch)
             {
                 // der Partner strahlt mit seiner Beschleunigung; Gewicht gegen den Stab
-                const Komplex lp = lambdaP[static_cast<std::size_t>(p)];
+                const Complex lp = lambdaP[static_cast<std::size_t>(p)];
                 aus += (pm.abstrahl * w * lp * lp * zp).imag();
             }
-            std::array<Komplex, 4> e;
+            std::array<Complex, 4> e;
             if (mitMotor)
             {
-                const Komplex ls = gedaempft ? Komplex(std::min(m.lambda.real(), -sigmaD), m.lambda.imag()) : m.lambda;
-                e = paarSchritt(ls, lambdaP[static_cast<std::size_t>(p)], pm.kopplung * w, dt);
+                const Complex ls = gedaempft ? Complex(std::min(m.lambda.real(), -sigmaD), m.lambda.imag()) : m.lambda;
+                e = pairStep(ls, lambdaP[static_cast<std::size_t>(p)], pm.kopplung * w, dt);
             }
             else
                 e = gedaempft ? paarD[k] : paar[k];
-            const Komplex zs = m.zustand;
-            m.zustand = e[0] * zs + e[1] * zp;
+            const Complex zs = m.state;
+            m.state = e[0] * zs + e[1] * zp;
             zp = e[2] * zs + e[3] * zp;
         }
         // nicht gekoppelte Partnermoden klingen mit (vom Stab nicht angeregt, bleiben null)

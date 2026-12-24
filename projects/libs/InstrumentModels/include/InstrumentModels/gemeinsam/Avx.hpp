@@ -20,7 +20,7 @@
 #define LUMI_AVX
 #endif
 
-namespace lumi::kern
+namespace lumi::core_models
 {
 
 /// Kann dieser Rechner den AVX-Weg rechnen? (einmal geprueft)

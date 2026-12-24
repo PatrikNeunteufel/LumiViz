@@ -10,31 +10,31 @@
 #include <limits>
 #include <utility>
 
-namespace lumi::kern
+namespace lumi::core_models
 {
 
 namespace
 {
-using Vek = std::vector<double>;
+using Vec = std::vector<double>;
 }  // namespace
 
-std::vector<double> loese(Matrix a, std::vector<double> b)
+std::vector<double> solve(Matrix a, std::vector<double> b)
 {
-    const std::size_t n = a.zeilen;
-    std::vector<std::size_t> reihe(n);
-    for (std::size_t i = 0; i < n; ++i) reihe[i] = i;
-    std::vector<bool> frei(n, false);
-    double groesst = 0.0;
-    for (const double v : a.werte) groesst = std::max(groesst, std::abs(v));
-    const double klein = groesst * 1e-14;
+    const std::size_t n = a.rows;
+    std::vector<std::size_t> order(n);
+    for (std::size_t i = 0; i < n; ++i) order[i] = i;
+    std::vector<bool> free(n, false);
+    double largest = 0.0;
+    for (const double v : a.values) largest = std::max(largest, std::abs(v));
+    const double tiny = largest * 1e-14;
     for (std::size_t k = 0; k < n; ++k)
     {
         std::size_t p = k;
         for (std::size_t i = k + 1; i < n; ++i)
             if (std::abs(a(i, k)) > std::abs(a(p, k))) p = i;
-        if (std::abs(a(p, k)) <= klein)
+        if (std::abs(a(p, k)) <= tiny)
         {
-            frei[k] = true;
+            free[k] = true;
             continue;
         }
         if (p != k)
@@ -53,7 +53,7 @@ std::vector<double> loese(Matrix a, std::vector<double> b)
     std::vector<double> x(n, 0.0);
     for (std::size_t k = n; k-- > 0;)
     {
-        if (frei[k]) continue;
+        if (free[k]) continue;
         double s = b[k];
         for (std::size_t j = k + 1; j < n; ++j) s -= a(k, j) * x[j];
         x[k] = s / a(k, k);
@@ -61,14 +61,14 @@ std::vector<double> loese(Matrix a, std::vector<double> b)
     return x;
 }
 
-Qr::Qr(const Matrix& A) : m(A.zeilen), n(A.spalten), a(A.werte), beta(n, 0.0), v(n)
+Qr::Qr(const Matrix& A) : m(A.rows), n(A.columns), a(A.values), beta(n, 0.0), v(n)
 {
     for (std::size_t k = 0; k < n && k < m; ++k)
     {
         double norm = 0.0;
         for (std::size_t i = k; i < m; ++i) norm += a[i * n + k] * a[i * n + k];
         norm = std::sqrt(norm);
-        Vek vk(m - k, 0.0);
+        Vec vk(m - k, 0.0);
         if (norm == 0.0)
         {
             v[k] = vk;
@@ -91,7 +91,7 @@ Qr::Qr(const Matrix& A) : m(A.zeilen), n(A.spalten), a(A.werte), beta(n, 0.0), v
     }
 }
 
-void Qr::qtMal(Vek& b) const
+void Qr::qtTimes(Vec& b) const
 {
     for (std::size_t k = 0; k < n && k < m; ++k)
     {
@@ -103,9 +103,9 @@ void Qr::qtMal(Vek& b) const
     }
 }
 
-Vek Qr::rueck(const Vek& c) const
+Vec Qr::back(const Vec& c) const
 {
-    Vek x(n, 0.0);
+    Vec x(n, 0.0);
     for (std::size_t ii = n; ii-- > 0;)
     {
         double s = c[ii];
@@ -115,28 +115,28 @@ Vek Qr::rueck(const Vek& c) const
     return x;
 }
 
-Vek kleinsteQuadrate(const Matrix& A, Vek b)
+Vec leastSquares(const Matrix& A, Vec b)
 {
     const Qr qr(A);
-    qr.qtMal(b);
-    b.resize(A.spalten);
-    return qr.rueck(b);
+    qr.qtTimes(b);
+    b.resize(A.columns);
+    return qr.back(b);
 }
 
-Vek nnls(const Matrix& A, const Vek& b, const Vek* ldpLaenge)
+Vec nnls(const Matrix& A, const Vec& b, const Vec* ldpLength)
 {
-    const std::size_t m = A.zeilen, n = A.spalten;
-    Vek x(n, 0.0);
-    std::vector<bool> passiv(n, false);
-    auto rest = [&](const Vek& xx) {
-        Vek r = b;
+    const std::size_t m = A.rows, n = A.columns;
+    Vec x(n, 0.0);
+    std::vector<bool> passive(n, false);
+    auto rest = [&](const Vec& xx) {
+        Vec r = b;
         for (std::size_t i = 0; i < m; ++i)
             for (std::size_t j = 0; j < n; ++j)
                 if (xx[j] != 0.0) r[i] -= A(i, j) * xx[j];
         return r;
     };
-    auto gradientW = [&](const Vek& r) {
-        Vek w(n, 0.0);
+    auto gradientW = [&](const Vec& r) {
+        Vec w(n, 0.0);
         for (std::size_t j = 0; j < n; ++j)
         {
             double s = 0.0;
@@ -148,18 +148,18 @@ Vek nnls(const Matrix& A, const Vek& b, const Vek* ldpLaenge)
     // absolute Schranke wie scipy `nnls` (atol 10 · max(m, n) · ε): eine Schranke mit dem groessten Eintrag von A brach
     // im LDP der Verlustfilter zu frueh ab (A enthaelt R⁻¹; S220 an der Laute |H| = 1,0028)
     const double tol = 10.0 * static_cast<double>(std::max(m, n)) * std::numeric_limits<double>::epsilon();
-    auto loesePassiv = [&]() {
+    auto solvePassive = [&]() {
         std::vector<std::size_t> p;
         for (std::size_t j = 0; j < n; ++j)
-            if (passiv[j]) p.push_back(j);
+            if (passive[j]) p.push_back(j);
         Matrix Ap(m, p.size());
         for (std::size_t i = 0; i < m; ++i)
             for (std::size_t q = 0; q < p.size(); ++q) Ap(i, q) = A(i, p[q]);
-        Vek z(n, 0.0);
+        Vec z(n, 0.0);
         if (p.empty()) return z;
-        Vek zp;
+        Vec zp;
         if (m >= p.size())
-            zp = kleinsteQuadrate(Ap, b);
+            zp = leastSquares(Ap, b);
         else
         {
             // unterbestimmt: kleinste Norm ueber AAᵀ
@@ -171,7 +171,7 @@ Vek nnls(const Matrix& A, const Vek& b, const Vek* ldpLaenge)
                     for (std::size_t q = 0; q < p.size(); ++q) s += Ap(i, q) * Ap(k, q);
                     aat(i, k) = s;
                 }
-            const Vek y = loese(aat, b);
+            const Vec y = solve(aat, b);
             zp.assign(p.size(), 0.0);
             for (std::size_t q = 0; q < p.size(); ++q)
                 for (std::size_t i = 0; i < m; ++i) zp[q] += Ap(i, q) * y[i];
@@ -181,12 +181,12 @@ Vek nnls(const Matrix& A, const Vek& b, const Vek* ldpLaenge)
     };
     for (std::size_t iter = 0; iter < 30 * n + 100; ++iter)
     {
-        const Vek rr = rest(x);
-        const Vek w = gradientW(rr);
+        const Vec rr = rest(x);
+        const Vec w = gradientW(rr);
         std::size_t jmax = n;
         double wmax = 0.0;
         double rn = 0.0, rnorm = 0.0;
-        if (ldpLaenge != nullptr)
+        if (ldpLength != nullptr)
         {
             rn = std::abs(rr[m - 1]);
             for (double t : rr) rnorm += t * t;
@@ -194,40 +194,40 @@ Vek nnls(const Matrix& A, const Vek& b, const Vek* ldpLaenge)
         }
         for (std::size_t j = 0; j < n; ++j)
         {
-            if (passiv[j]) continue;
-            const double schwelle = ldpLaenge == nullptr
+            if (passive[j]) continue;
+            const double threshold = ldpLength == nullptr
                                         ? tol
-                                        : std::max(64.0 * std::numeric_limits<double>::epsilon() * rnorm, 1e-9 * rn / (*ldpLaenge)[j]);
-            if (w[j] > schwelle && w[j] > wmax)
+                                        : std::max(64.0 * std::numeric_limits<double>::epsilon() * rnorm, 1e-9 * rn / (*ldpLength)[j]);
+            if (w[j] > threshold && w[j] > wmax)
             {
                 wmax = w[j];
                 jmax = j;
             }
         }
         if (jmax == n) break;
-        passiv[jmax] = true;
+        passive[jmax] = true;
         for (int inner = 0; inner < static_cast<int>(3 * n); ++inner)
         {
-            Vek z = loesePassiv();
-            bool alleGut = true;
+            Vec z = solvePassive();
+            bool allGood = true;
             for (std::size_t j = 0; j < n; ++j)
-                if (passiv[j] && z[j] <= 0.0) alleGut = false;
-            if (alleGut)
+                if (passive[j] && z[j] <= 0.0) allGood = false;
+            if (allGood)
             {
                 x = std::move(z);
                 break;
             }
             double alpha = 1.0;
             for (std::size_t j = 0; j < n; ++j)
-                if (passiv[j] && z[j] <= 0.0) alpha = std::min(alpha, x[j] / (x[j] - z[j]));
+                if (passive[j] && z[j] <= 0.0) alpha = std::min(alpha, x[j] / (x[j] - z[j]));
             for (std::size_t j = 0; j < n; ++j)
-                if (passiv[j])
+                if (passive[j])
                 {
                     x[j] += alpha * (z[j] - x[j]);
                     if (std::abs(x[j]) <= tol)
                     {
                         x[j] = 0.0;
-                        passiv[j] = false;
+                        passive[j] = false;
                     }
                 }
         }

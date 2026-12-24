@@ -437,7 +437,7 @@ int main(int argc, char** argv)
         // ns-eel selbst? Schlaegt eine Funktion schon hier fehl, ist es der
         // Build und das Werkzeug ist an dieser Stelle blind. Rechnet sie hier
         // richtig und faellt trotzdem im Preset aus, liegt es weiter oben.
-        struct FnProbe { const char* ausdruck; double erwartet; double toleranz; };
+        struct FnProbe { const char* ausdruck; double erwartet; double tolerance; };
         static const FnProbe proben[] = {
             {"r=sin(0.5)",    0.479425538604203, 1e-9},
             {"r=cos(0.5)",    0.877582561890373, 1e-9},
@@ -488,7 +488,7 @@ int main(int argc, char** argv)
             {"t=3;r=exec2(loop(4,t),t)",  3.0,   1e-9},
             {"t=3;r=exec2(t,t)",          3.0,   1e-9},   // ohne Rechnung im Argument
         };
-        int fehler = 0;
+        int errorText = 0;
         for (const FnProbe& probe : proben)
         {
             // VOR dem Compile ausgeben und ausspuelen: faellt der JIT in
@@ -504,24 +504,24 @@ int main(int argc, char** argv)
             {
                 fprintf(stderr, "[eel] %-14s COMPILE-FEHLER: %s\n", probe.ausdruck,
                         last_error_string);
-                ++fehler;
+                ++errorText;
             }
             else
             {
                 char zv[2][2][576] = {};
                 AVS_EEL_IF_Execute((void*)fh, zv);
                 const double abweichung = fabs(*rvar - probe.erwartet);
-                if (abweichung > probe.toleranz)
+                if (abweichung > probe.tolerance)
                 {
                     fprintf(stderr, "[eel] %-14s FALSCH: %.15g statt %.15g\n",
                             probe.ausdruck, *rvar, probe.erwartet);
-                    ++fehler;
+                    ++errorText;
                 }
                 NSEEL_code_free((NSEEL_CODEHANDLE)fh);
             }
             AVS_EEL_IF_VM_free(fvm);
         }
-        fprintf(stderr, "[eel] Funktions-Selbsttest: %d von %d fehlerhaft\n", fehler,
+        fprintf(stderr, "[eel] Funktions-Selbsttest: %d von %d fehlerhaft\n", errorText,
                 (int)(sizeof(proben) / sizeof(proben[0])));
     }
 
@@ -577,9 +577,9 @@ int main(int argc, char** argv)
             lumi::synth::Optionen synthOpt;
             synthOpt.muster = muster;
             synthOpt.geschmack = lumi::synth::Geschmack::Avs;
-            synthOpt.stille = silence;
+            synthOpt.silence = silence;
             SyntheticFrame synth;
-            lumi::synth::erzeuge(frame, synthOpt, synth);
+            lumi::synth::create(frame, synthOpt, synth);
             buildVisData(synth, visdata);
 
             // Rangfolge: ausdrueckliches --beat-period schlaegt alles. Nur so

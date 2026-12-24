@@ -33,65 +33,65 @@
 #include <cstddef>
 #include <vector>
 
-namespace lumi::kern
+namespace lumi::core_models
 {
 
 /// So gross darf eine Matrix hoechstens sein.
 /// Bis S174 in LumiViz 16; 32, damit der Luftraum mit bis zu 15 Kolben (2·(15 + 1) Zustaende) hineinpasst.
-inline constexpr int kKleineMatrixMax = 32;
+inline constexpr int kSmallMatrixMax = 32;
 
 /// Eine kleine quadratische Matrix, zeilenweise.
-struct KleineMatrix
+struct SmallMatrix
 {
     int n = 0;
-    std::vector<std::complex<double>> werte;
+    std::vector<std::complex<double>> values;
 
-    KleineMatrix() = default;
-    explicit KleineMatrix(int groesse) : n(groesse), werte(static_cast<std::size_t>(groesse) * static_cast<std::size_t>(groesse)) {}
+    SmallMatrix() = default;
+    explicit SmallMatrix(int size) : n(size), values(static_cast<std::size_t>(size) * static_cast<std::size_t>(size)) {}
 
-    [[nodiscard]] std::complex<double>& operator()(int zeile, int spalte)
+    [[nodiscard]] std::complex<double>& operator()(int row, int column)
     {
-        return werte[static_cast<std::size_t>(zeile) * static_cast<std::size_t>(n) + static_cast<std::size_t>(spalte)];
+        return values[static_cast<std::size_t>(row) * static_cast<std::size_t>(n) + static_cast<std::size_t>(column)];
     }
-    [[nodiscard]] const std::complex<double>& operator()(int zeile, int spalte) const
+    [[nodiscard]] const std::complex<double>& operator()(int row, int column) const
     {
-        return werte[static_cast<std::size_t>(zeile) * static_cast<std::size_t>(n) + static_cast<std::size_t>(spalte)];
+        return values[static_cast<std::size_t>(row) * static_cast<std::size_t>(n) + static_cast<std::size_t>(column)];
     }
 };
 
 /// A = rechts · diag(werte) · links.
-struct Eigenzerlegung
+struct EigenDecomposition
 {
-    std::vector<std::complex<double>> werte;
+    std::vector<std::complex<double>> values;
     /// Spalte m: der Eigenvektor zu `werte[m]`, euklidisch auf 1 gebracht.
-    KleineMatrix rechts;
+    SmallMatrix right;
     /// Zeile m: der linke Eigenvektor, so dass `links · rechts` die Einheit ist (die Inverse von `rechts`).
-    KleineMatrix links;
+    SmallMatrix left;
     /// Falsch, wenn die QR-Iteration nicht zusammenlief oder `rechts` nicht umkehrbar war (eine
     /// defekte Matrix) — die Werte sind dann nur genaehert.
-    bool vollstaendig = true;
+    bool complete = true;
     /// Der kleinste Abstand zweier Eigenwerte, bezogen auf die Groesse der Matrix (Frobenius-Norm); unendlich bei
     /// einer diagonalen oder 1 × 1-Matrix.
-    double kleinsterAbstand = 0.0;
+    double smallestDistance = 0.0;
     /// Wahr, wenn ein Eigenwert so nah an einem anderen liegt, dass das Nachschaerfen ausfiel (L11).
-    bool entartet = false;
+    bool degenerate = false;
 };
 
 /// Unter diesem Abstand (gegen die Groesse der Matrix) gelten zwei Eigenwerte als entartet (wie im Vorbild:
 /// dort faellt das Nachschaerfen aus).
-inline constexpr double kEntartetAbstand = 1e-8;
+inline constexpr double kDegenerateDistance = 1e-8;
 
 /// Die Eigenzerlegung von `a` (1 … `kKleineMatrixMax`). Eine leere Matrix gibt eine leere Zerlegung.
-[[nodiscard]] Eigenzerlegung zerlegeKlein(const KleineMatrix& a);
+[[nodiscard]] EigenDecomposition decomposeSmall(const SmallMatrix& a);
 
 /// Die Eigenzerlegung einer reellen symmetrischen Matrix (n × n, zeilenweise): Werte aufsteigend, Spalte j von
 /// `vektoren` (zeilenweise n × n) gehoert zu `werte[j]`, euklidisch auf 1.
-struct SymmetrischeZerlegung
+struct SymmetricDecomposition
 {
-    std::vector<double> werte;
-    std::vector<double> vektoren;
-    bool vollstaendig = true;
+    std::vector<double> values;
+    std::vector<double> vectors;
+    bool complete = true;
 };
-[[nodiscard]] SymmetrischeZerlegung zerlegeSymmetrisch(int n, std::vector<double> a);
+[[nodiscard]] SymmetricDecomposition decomposeSymmetric(int n, std::vector<double> a);
 
 }  // namespace lumi::kern

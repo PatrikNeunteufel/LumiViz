@@ -17,7 +17,7 @@
  */
 #pragma once
 
-namespace lumi::kern
+namespace lumi::core_models
 {
 
 /// Galluzzo et al. 2017 Gl. 1: μ ueber |Δv| (m/s).

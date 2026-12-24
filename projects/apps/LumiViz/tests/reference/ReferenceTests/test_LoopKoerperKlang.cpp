@@ -61,8 +61,8 @@
 #include <vector>
 
 using namespace lumi::loop;
-using namespace lumi::kern::hammer;
-namespace kp = lumi::koerper;
+using namespace lumi::core_models::hammer;
+namespace kp = lumi::body;
 
 namespace
 {
@@ -77,12 +77,12 @@ double sekundenSeit(std::chrono::steady_clock::time_point t)
 TEST_CASE("Loop Koerper 31c-7 Antwort: ein Einmassenschwinger")
 {
     // eine Mode bei 100 Hz, η = 2 %, φ = 2, G = 0,5: H = φG·(−ω²)/(ω_n² − ω² + jηω_nω)
-    kp::ModeImKoerper m;
-    m.frequenzHz = 100.0;
-    m.verlustfaktor = 0.02;
-    m.amStegpunkt = {2.0};
-    m.abstrahlung = {std::complex<double>(0.5, 0.0)};
-    const std::vector<kp::ModeImKoerper> moden{m};
+    kp::ModeInBody m;
+    m.frequencyHz = 100.0;
+    m.lossFactor = 0.02;
+    m.atBridgePoint = {2.0};
+    m.radiation = {std::complex<double>(0.5, 0.0)};
+    const std::vector<kp::ModeInBody> moden{m};
     const int rate = 48000;
     const double t = 1.0 / rate;
     const std::vector<double> mitVorlauf = bodenAntwort(moden, 0, 0, rate, 1.0);
@@ -131,10 +131,10 @@ TEST_CASE("Loop Koerper 31c-7 Antwort: ein Einmassenschwinger")
 
 TEST_CASE("Loop Koerper 31c-7 Antwort: Laenge am Steinway")
 {
-    kp::Koerper koerper;
+    kp::Body koerper;
     REQUIRE_MESSAGE(ladeKoerper(QStringLiteral("asset/loop/instrument_bodies/steinway_d.lvinstbody"), koerper),
                     "die Test-Exe aus dem Projekt-Root starten");
-    const double laenge = kp::antwortLaengeS(alleModen(koerper));
+    const double laenge = kp::responseLengthS(alleModen(koerper));
     MESSAGE("Laenge der Antwort am Steinway: ", laenge, " s");
     // bis S160 ueber 4 s (langsamste Mode 38 Hz mit eta 1,1 %); seit HU4-1 a faellt sie mit eta 3 % — rund 1,9 s
     CHECK(laenge > 1.5);
@@ -156,28 +156,28 @@ TEST_CASE("Loop Koerper 31c-8 Antwort schnell gegen exakt (AW3-1 a)")
     for (const QString& name : namen)
     {
         CAPTURE(name.toStdString());
-        kp::Koerper koerper;
+        kp::Body koerper;
         REQUIRE(ladeKoerper(ordner.filePath(name), koerper));
-        const std::vector<kp::ModeImKoerper> moden = alleModen(koerper);
-        const std::size_t n = lumi::kern::zweierpotenzAb(static_cast<std::size_t>(std::ceil(kp::antwortLaengeS(moden) * rate)));
+        const std::vector<kp::ModeInBody> moden = alleModen(koerper);
+        const std::size_t n = lumi::core_models::powerOfTwoFrom(static_cast<std::size_t>(std::ceil(kp::responseLengthS(moden) * rate)));
         double zeitExakt = 0.0, zeitSchnell = 0.0, schlimmster = 0.0;
         // die Tasten 30 und 80, wo der Koerper sie hat (Fluegel); sonst sein erster und letzter Stegpunkt (Oud: 36, 60)
-        REQUIRE_FALSE(koerper.stegTasten.empty());
-        REQUIRE_FALSE(koerper.hoerorte.empty());
+        REQUIRE_FALSE(koerper.bridgeKeys.empty());
+        REQUIRE_FALSE(koerper.listeningPoints.empty());
         const bool beide = stegpunktVon(koerper, 30) >= 0 && stegpunktVon(koerper, 80) >= 0;
-        const int tasten[2] = {beide ? 30 : koerper.stegTasten.front(), beide ? 80 : koerper.stegTasten.back()};
+        const int tasten[2] = {beide ? 30 : koerper.bridgeKeys.front(), beide ? 80 : koerper.bridgeKeys.back()};
         int antworten = 0;
         for (const int taste : tasten)
-            for (std::size_t o = 0; o < std::min<std::size_t>(2, koerper.hoerorte.size()); ++o)
+            for (std::size_t o = 0; o < std::min<std::size_t>(2, koerper.listeningPoints.size()); ++o)
             {
                 REQUIRE(stegpunktVon(koerper, taste) >= 0);
                 ++antworten;
                 const auto j = static_cast<std::size_t>(stegpunktVon(koerper, taste));
                 auto t0 = std::chrono::steady_clock::now();
-                const auto exakt = kp::antwortSpektrumExakt(moden, j, o, rate, n);
+                const auto exakt = kp::responseSpectrumExact(moden, j, o, rate, n);
                 zeitExakt += sekundenSeit(t0);
                 t0 = std::chrono::steady_clock::now();
-                const auto schnell = kp::antwortSpektrum(moden, j, o, rate, n);
+                const auto schnell = kp::responseSpectrum(moden, j, o, rate, n);
                 zeitSchnell += sekundenSeit(t0);
                 REQUIRE(schnell.size() == exakt.size());
                 double spitze = 0.0, fehler = 0.0;
@@ -199,14 +199,14 @@ TEST_CASE("Loop Koerper 31c-8 Antwort: laenger als 8 s (AW2 a)")
 {
     // eine Mode bei 20 Hz, η = 0,5 % (wie die tiefste des duennen Glasbodens): bis −60 dB rund 22 s — die Antwort
     // reicht so weit (keine Grenze 8 s mehr), und am Anfang faltet sich nichts vom Ende zurueck
-    kp::ModeImKoerper m;
-    m.frequenzHz = 20.0;
-    m.verlustfaktor = 0.005;
-    m.amStegpunkt = {2.0};
-    m.abstrahlung = {std::complex<double>(0.5, 0.0)};
-    const std::vector<kp::ModeImKoerper> moden{m};
+    kp::ModeInBody m;
+    m.frequencyHz = 20.0;
+    m.lossFactor = 0.005;
+    m.atBridgePoint = {2.0};
+    m.radiation = {std::complex<double>(0.5, 0.0)};
+    const std::vector<kp::ModeInBody> moden{m};
     const double wn = 2.0 * std::numbers::pi * 20.0, sigma = 0.5 * 0.005 * wn;
-    const double laenge = kp::antwortLaengeS(moden);
+    const double laenge = kp::responseLengthS(moden);
     CHECK(laenge == doctest::Approx(std::log(1000.0) / sigma));
     CHECK(laenge > 20.0);
     const int rate = 8000;  // eine kleine Rate genuegt fuer 20 Hz und haelt den Fall kurz
@@ -249,22 +249,22 @@ TEST_CASE("Loop Koerper Vorlauf der Antwort (VB1 a)")
     for (const QString& name : namen)
     {
         CAPTURE(name.toStdString());
-        kp::Koerper koerper;
+        kp::Body koerper;
         REQUIRE(ladeKoerper(ordner.filePath(name), koerper));
-        const std::vector<kp::ModeImKoerper> moden = alleModen(koerper);
-        const double laengeS = kp::antwortLaengeS(moden);
+        const std::vector<kp::ModeInBody> moden = alleModen(koerper);
+        const double laengeS = kp::responseLengthS(moden);
         const auto frames = static_cast<std::size_t>(std::ceil(laengeS * rate));
-        const std::size_t n = lumi::kern::zweierpotenzAb(frames + raum);
-        REQUIRE_FALSE(koerper.stegTasten.empty());
+        const std::size_t n = lumi::core_models::powerOfTwoFrom(frames + raum);
+        REQUIRE_FALSE(koerper.bridgeKeys.empty());
         const bool beide = stegpunktVon(koerper, 30) >= 0 && stegpunktVon(koerper, 80) >= 0;
-        const int tasten[2] = {beide ? 30 : koerper.stegTasten.front(), beide ? 80 : koerper.stegTasten.back()};
+        const int tasten[2] = {beide ? 30 : koerper.bridgeKeys.front(), beide ? 80 : koerper.bridgeKeys.back()};
         double frueh = 0.0, energieVor = 0.0, summeOhne = 0.0, summeMit = 0.0;
         for (const int taste : tasten)
-            for (std::size_t o = 0; o < std::min<std::size_t>(2, koerper.hoerorte.size()); ++o)
+            for (std::size_t o = 0; o < std::min<std::size_t>(2, koerper.listeningPoints.size()); ++o)
             {
                 const auto j = static_cast<std::size_t>(stegpunktVon(koerper, taste));
                 std::vector<double> zeit(n);
-                lumi::kern::fft().rueckwaerts(kp::antwortSpektrum(moden, j, o, rate, n), zeit);
+                lumi::core_models::fft().backward(kp::responseSpectrum(moden, j, o, rate, n), zeit);
                 double spitze = 0.0, vorher = 0.0, ev = 0.0, en = 0.0;
                 for (std::size_t k = 0; k < frames; ++k) spitze = std::max(spitze, std::abs(zeit[k]));
                 for (std::size_t k = n - raum; k < n - vor; ++k) vorher = std::max(vorher, std::abs(zeit[k]));
@@ -303,8 +303,8 @@ TEST_CASE("Loop Koerper 31c-7 Ton durch den Boden (AW1 a, FT1 a, PG1 a)")
     const int rate = 48000;
     const std::shared_ptr<const BodenImKlang> boden = bodenVon(QStringLiteral("lib:steinway_d"));
     REQUIRE_MESSAGE(boden, "steinway_d.lvinstbody nicht gefunden — die Test-Exe aus dem Projekt-Root starten");
-    CHECK(boden->koerper.hoerorte[static_cast<std::size_t>(boden->links)] == "left");
-    CHECK(boden->koerper.hoerorte[static_cast<std::size_t>(boden->rechts)] == "right");
+    CHECK(boden->koerper.listeningPoints[static_cast<std::size_t>(boden->links)] == "left");
+    CHECK(boden->koerper.listeningPoints[static_cast<std::size_t>(boden->rechts)] == "right");
     CHECK(bodenVon(QStringLiteral("lib:steinway_d")).get() == boden.get());  // einmal geladen
 
     const Klang a = rendereTon(ohne, 60, 500.0, rate);
@@ -316,9 +316,9 @@ TEST_CASE("Loop Koerper 31c-7 Ton durch den Boden (AW1 a, FT1 a, PG1 a)")
     REQUIRE(bespannt);
     CHECK(bodenFuer(mit.schichten[0]).get() == bespannt.get());  // einmal gerechnet
     CHECK(bespannt->abdruck != boden->abdruck);
-    REQUIRE(bespannt->koerper.moden.size() == boden->koerper.moden.size());
-    for (std::size_t i = 0; i < boden->koerper.moden.size(); ++i)
-        REQUIRE(bespannt->koerper.moden[i].verlustfaktor > boden->koerper.moden[i].verlustfaktor);
+    REQUIRE(bespannt->koerper.modes.size() == boden->koerper.modes.size());
+    for (std::size_t i = 0; i < boden->koerper.modes.size(); ++i)
+        REQUIRE(bespannt->koerper.modes[i].lossFactor > boden->koerper.modes[i].lossFactor);
     const std::shared_ptr<const Klang> antwort = bodenAntwortFuer(*bespannt, 60, rate);
     REQUIRE(antwort);
     // ohne Boden die Kraft auf beiden Seiten gleich; mit Boden um die Antwort laenger und Stereo
@@ -335,11 +335,11 @@ TEST_CASE("Loop Koerper 31c-7 Ton durch den Boden (AW1 a, FT1 a, PG1 a)")
     CHECK(spitze < 1.0);
     // links gegen die Faltung von Hand: die Kraft des Kerns, vom Boden gebremst, mit der Antwort links; ohne Boden im Auftrag
     // ist sie die linke Seite des Tons ohne Koerper
-    const std::shared_ptr<const lumi::kern::Tonkern> tonkern = tonkernFuer(ohne.schichten[0]);
+    const std::shared_ptr<const lumi::core_models::ToneCore> tonkern = tonkernFuer(ohne.schichten[0]);
     REQUIRE(tonkern);
-    lumi::kern::Tonauftrag auftrag = lumi::kern::einzelnote(60, tonHz(60), 0, rate / 2, a.frames(), rate);
+    lumi::core_models::ToneJob auftrag = lumi::core_models::singleNote(60, tonHz(60), 0, rate / 2, a.frames(), rate);
     std::vector<float> kraft;
-    tonkern->rechne(auftrag, kraft);
+    tonkern->compute(auftrag, kraft);
     REQUIRE(kraft.size() == static_cast<std::size_t>(a.frames()));
     double ohneBoden = 0.0;
     for (std::size_t i = 0; i < kraft.size(); ++i) ohneBoden = std::max(ohneBoden, static_cast<double>(std::abs(kraft[i] - a.daten[2 * i])));
@@ -354,8 +354,8 @@ TEST_CASE("Loop Koerper 31c-7 Ton durch den Boden (AW1 a, FT1 a, PG1 a)")
     t0 = std::chrono::steady_clock::now();
     CHECK(bodenFuer(mit.schichten[0]) == bespannt);
     MESSAGE("bodenFuer aus dem Gemerkten: ", 1000.0 * sekundenSeit(t0), " ms");
-    auftrag.steg = bespannt->steg;
-    tonkern->rechne(auftrag, kraft);
+    auftrag.bridge = bespannt->steg;
+    tonkern->compute(auftrag, kraft);
     std::vector<double> hLinks(static_cast<std::size_t>(antwort->frames()));
     for (std::size_t i = 0; i < hLinks.size(); ++i) hLinks[i] = antwort->daten[2 * i];
     const std::vector<double> p = schalldruck(kraft, hLinks, rate);
@@ -477,9 +477,9 @@ TEST_CASE("Loop Koerper 31c Hoerproben (LUMIVIZ_31C_WAV)")
         {
             auto boden = std::make_shared<BodenImKlang>();
             REQUIRE_MESSAGE(ladeKoerper(testdaten + QLatin1String(datei) + QStringLiteral(".lvinstbody"), boden->koerper), datei);
-            REQUIRE(boden->koerper.hoerorte.size() == 2);  // left, right wie im Programm
+            REQUIRE(boden->koerper.listeningPoints.size() == 2);  // left, right wie im Programm
             boden->moden = alleModen(boden->koerper);
-            boden->laengeS = kp::antwortLaengeS(boden->moden);
+            boden->laengeS = kp::responseLengthS(boden->moden);
             boden->abdruck = QStringLiteral("test:") + QLatin1String(datei);
             boden->links = 0;
             boden->rechts = 1;
@@ -531,16 +531,16 @@ namespace
 {
 
 /// Der Messteil an einem Koerper: Zeit je Antwort, Ton, Faltung und Schalldruck je Taste.
-void messeKoerper(const kp::Koerper& koerper)
+void messeKoerper(const kp::Body& koerper)
 {
     const int rate = 48000;
     auto t0 = std::chrono::steady_clock::now();
-    const std::vector<kp::ModeImKoerper> moden = alleModen(koerper);
-    MESSAGE("Moden: ", koerper.moden.size(), " gerechnet, ", moden.size() - koerper.moden.size(), " gezogen; Ziehen ",
+    const std::vector<kp::ModeInBody> moden = alleModen(koerper);
+    MESSAGE("Moden: ", koerper.modes.size(), " gerechnet, ", moden.size() - koerper.modes.size(), " gezogen; Ziehen ",
             sekundenSeit(t0), " s");
-    const double laengeS = kp::antwortLaengeS(moden);
+    const double laengeS = kp::responseLengthS(moden);
     const auto frames = static_cast<std::size_t>(std::ceil(laengeS * rate));
-    MESSAGE("Antwort: ", laengeS, " s, ", frames, " Abtastwerte, FFT ", lumi::kern::zweierpotenzAb(frames), "; als float ",
+    MESSAGE("Antwort: ", laengeS, " s, ", frames, " Abtastwerte, FFT ", lumi::core_models::powerOfTwoFrom(frames), "; als float ",
             frames * 4.0 / 1048576.0, " MB je Antwort, 88 x 2 Hoerorte ", 176.0 * frames * 4.0 / 1048576.0, " MB");
 
     // (1) Zeit je Antwort, ein Thread
@@ -638,7 +638,7 @@ TEST_CASE("Loop Koerper 31c-7 Messteil (AW1 a, FT1 a, PG1 a)")
     for (const QString& name : namen)
     {
         MESSAGE("=== ", name.toStdString());
-        kp::Koerper koerper;
+        kp::Body koerper;
         REQUIRE(ladeKoerper(ordner.filePath(name), koerper));
         messeKoerper(koerper);
     }

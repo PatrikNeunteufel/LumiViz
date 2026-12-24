@@ -35,18 +35,18 @@ namespace zupftest
 {
 
 /// Eine Tafel nur mit der gestimmten Liste (bis 34k-7d-4 die Tafel des Kerns sie traegt).
-inline lumi::kern::Parametertafel tafelDerListe()
+inline lumi::core_models::ParameterTable tafelDerListe()
 {
-    lumi::kern::Parametertafel t;
-    t.kern = "pluckedString";
-    t.titel = "Plucked string";
+    lumi::core_models::ParameterTable t;
+    t.core = "pluckedString";
+    t.title = "Plucked string";
     t.noteMin = 21;
     t.noteMax = 108;
-    t.gruppen = {"Tunable"};
-    lumi::kern::ParameterAngabe a = lumi::kern::zupf::umlaufTafelAngabe();
-    a.gruppe = "Tunable";
-    a.gestimmt = true;
-    t.werte.push_back(a);
+    t.groups = {"Tunable"};
+    lumi::core_models::ParameterSpec a = lumi::core_models::zupf::umlaufTafelAngabe();
+    a.group = "Tunable";
+    a.tuned = true;
+    t.values.push_back(a);
     return t;
 }
 
@@ -65,20 +65,20 @@ inline QJsonObject gestimmteInstrumente()
 }
 
 /// Das Spiel der Vorlage `koerper` mit der gestimmten Tafel aus `werte/zupf_umlauf.json` (der Weg des Kerns).
-inline lumi::kern::zupf::ZupfSpiel spielMitTafel(const std::string& koerper, const QJsonObject& instrumente)
+inline lumi::core_models::zupf::ZupfSpiel spielMitTafel(const std::string& koerper, const QJsonObject& instrumente)
 {
-    namespace kz = lumi::kern::zupf;
+    namespace kz = lumi::core_models::zupf;
     const kz::Vorlage* v = nullptr;
     for (const kz::Vorlage& x : kz::vorlagen())
         if (x.name == koerper) v = &x;
     REQUIRE(v != nullptr);
     kz::ZupfSpiel s = v->spiel;
     s.umlauf = kz::umlaufTafelEintraege(
-        lumi::loop::werteAusJson(tafelDerListe(), instrumente.value(QString::fromStdString(koerper)).toObject()).liste(kz::kUmlaufTafel));
+        lumi::loop::werteAusJson(tafelDerListe(), instrumente.value(QString::fromStdString(koerper)).toObject()).list(kz::kUmlaufTafel));
     // S304 (RG1 a): die Tafel des 4' steht in der Datei als eigenes Instrument
     if (const QString vier = QString::fromStdString(koerper) + QStringLiteral("_four_foot"); s.hatRegister && instrumente.contains(vier))
         s.vierUmlauf = kz::umlaufTafelEintraege(
-            lumi::loop::werteAusJson(tafelDerListe(), instrumente.value(vier).toObject()).liste(kz::kUmlaufTafel));
+            lumi::loop::werteAusJson(tafelDerListe(), instrumente.value(vier).toObject()).list(kz::kUmlaufTafel));
     return s;
 }
 
@@ -86,14 +86,14 @@ inline lumi::kern::zupf::ZupfSpiel spielMitTafel(const std::string& koerper, con
 /// uebernimmt es nicht (das tut `lumi::loop::uebernimmKernSaiten`, seit 34k-8e).
 inline lumi::loop::Instrument zupfInstrument(const std::string& name, const QJsonObject& inst, const QString& koerper)
 {
-    namespace kz = lumi::kern::zupf;
+    namespace kz = lumi::core_models::zupf;
     lumi::loop::Instrument i;
     i.schichten.resize(1);
     lumi::loop::Schicht& s = i.schichten.front();
     s.kernName = QStringLiteral("pluckedString");
     kz::ZupfSpiel spiel = spielMitTafel(name, inst);
-    const lumi::kern::Werte w = kz::werteAus(spiel);
-    spiel.ausgangBezug = lumi::kern::normiereNachTafel(lumi::kern::kerne(), "pluckedString", w);
+    const lumi::core_models::Values w = kz::werteAus(spiel);
+    spiel.ausgangBezug = lumi::core_models::normalizeByTable(lumi::core_models::kerne(), "pluckedString", w);
     s.kernWerte = kz::werteAus(spiel);
     s.koerper = koerper;
     lumi::loop::richteSchicht(s);

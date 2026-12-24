@@ -194,7 +194,7 @@ double db(double amplitude);
 class Spektrum
 {
 public:
-    Spektrum(const lumi::kern::Fft& fft, std::size_t fensterLaenge, std::size_t n);
+    Spektrum(const lumi::core_models::Fft& fft, std::size_t fensterLaenge, std::size_t n);
 
     void rechne(std::span<const double> ton, std::ptrdiff_t von);
 
@@ -206,7 +206,7 @@ public:
     [[nodiscard]] std::pair<double, double> spitze(std::size_t von, std::size_t bis) const;
 
 private:
-    const lumi::kern::Fft& m_fft;
+    const lumi::core_models::Fft& m_fft;
     std::vector<double> m_fenster;
     std::vector<double> m_zeit;
     std::vector<std::complex<double>> m_frei;
@@ -283,7 +283,7 @@ double median(std::vector<double> werte);
 }  // namespace detail
 
 /// Einen Ton messen. `nennFrequenz` ist die Tonhoehe der Taste (der erste Teilton liegt nahe).
-Ergebnis miss(std::span<const double> ton, int rate, double nennFrequenz, const lumi::kern::Fft& fft,
+Ergebnis miss(std::span<const double> ton, int rate, double nennFrequenz, const lumi::core_models::Fft& fft,
                      const Einstellungen& einst = {});
 
 /// Die Abklingkurve eines Teiltons nach Schroeder auf festem Raster (SM4 a, K5 a, K6 a; S155).
@@ -350,7 +350,7 @@ std::vector<double> terzMitten();
 /// Der Pegel je Terzband (`terzMitten`) ueber `dauerS` ab dem Einsatz: die Leistung des Spektrums
 /// (Hann) im Band, in dB — fuer die geglaettete Klangfarbe des Bodens (UF6 a). Nur Verhaeltnisse
 /// zaehlen; gleich gerechnet fuer Aufnahme und Modell.
-std::vector<double> terzPegel(std::span<const double> ton, int rate, double einsatzS, const lumi::kern::Fft& fft,
+std::vector<double> terzPegel(std::span<const double> ton, int rate, double einsatzS, const lumi::core_models::Fft& fft,
                                      double dauerS = 1.0);
 
 /// Ein Phantomteilton: die Summe f_(n/2) + f_(n/2) der Laengsschwingung neben dem Querteilton n.
@@ -365,7 +365,7 @@ struct Phantom
 /// Spektrum ueber bis zu `dauerS` ab 50 ms nach dem Einsatz (Blackman-Harris, zweimal aufgefuellt).
 /// Gezaehlt nur, wo beide Spitzen mindestens vier Bins des Fensters auseinander liegen und die
 /// Phantomspitze 10 dB ueber dem Median des Spektrums steht (`bridgeAngle`, Messplan Tabelle A).
-std::vector<Phantom> phantome(std::span<const double> ton, int rate, const Ergebnis& e, const lumi::kern::Fft& fft,
+std::vector<Phantom> phantome(std::span<const double> ton, int rate, const Ergebnis& e, const lumi::core_models::Fft& fft,
                                      int bisN = 20, double dauerS = 4.0);
 
 }  // namespace lumi::messung

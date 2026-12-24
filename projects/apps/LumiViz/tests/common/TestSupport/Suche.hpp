@@ -114,7 +114,7 @@ struct Bewertet
 /// Viele Punkte auf einem Pool ausgewertet (`werteAus`).
 inline std::vector<Bewertet> bewerte(const SuchAufgabe& a, const std::vector<std::vector<double>>& punkte, double* sekunden = nullptr)
 {
-    std::vector<lumi::kern::hammer::HammerSaite> saiten;
+    std::vector<lumi::core_models::hammer::HammerSaite> saiten;
     for (const std::vector<double>& x : punkte) saiten.push_back(saiteAus(a.raum, x));
     const std::vector<Auswertung> aus = werteAus(saiten, a.tasten, a.strukturen, a.ziele, sekunden);
     std::vector<Bewertet> b;
@@ -125,7 +125,7 @@ inline std::vector<Bewertet> bewerte(const SuchAufgabe& a, const std::vector<std
 /// Der Name des Feldes in `HammerSaite` (fuer die Kurven im Format von `baueVorgabe()`).
 inline const char* feldName(KurvenFeld f)
 {
-    using lumi::kern::hammer::HammerSaite;
+    using lumi::core_models::hammer::HammerSaite;
     if (f == &HammerSaite::abklingS) return "abklingS";
     if (f == &HammerSaite::abklingSpaetS) return "abklingSpaetS";
     if (f == &HammerSaite::abklingHoch) return "abklingHoch";
@@ -141,14 +141,14 @@ inline const char* feldName(KurvenFeld f)
 /// Die Kurven der Saite zu `x` im Format von `baueVorgabe()` (direkt einsetzbar), vier gueltige Stellen.
 inline std::string kurvenText(const Suchraum& raum, const std::vector<double>& x)
 {
-    const lumi::kern::hammer::HammerSaite saite = saiteAus(raum, x);
+    const lumi::core_models::hammer::HammerSaite saite = saiteAus(raum, x);
     std::ostringstream s;
     s << std::setprecision(4);
     for (const SuchKurve& k : raum.kurven)
     {
         s << "    // " << k.name << " (" << k.herkunft << ")\n    s." << feldName(k.feld) << " = kurveAusPunkten({";
-        const lumi::kern::Kurve& kurve = saite.*k.feld;
-        for (std::size_t i = 0; i < kurve.punkte.size(); ++i) s << (i ? ", " : "") << '{' << kurve.punkte[i].note << ", " << kurve.punkte[i].wert << '}';
+        const lumi::core_models::Curve& kurve = saite.*k.feld;
+        for (std::size_t i = 0; i < kurve.points.size(); ++i) s << (i ? ", " : "") << '{' << kurve.points[i].note << ", " << kurve.points[i].value << '}';
         s << "});\n";
     }
     return s.str();
@@ -317,10 +317,10 @@ inline std::vector<double> liesX(const std::filesystem::path& pfad)
 
 /// Die Hammer-Saite aus einer Ergebnisdatei der Suche an ihren `tasten` (S307): Zeile `x`, `detune` und δ, wo die Suche sie
 /// festhielt; `optionen` wie im Lauf (ohne Angabe die der Datei, sonst die von 7.5.12). Leer, wenn die Datei nicht passt.
-inline std::optional<lumi::kern::hammer::HammerSaite> saiteAusErgebnis(const std::filesystem::path& pfad, const std::vector<int>& tasten,
+inline std::optional<lumi::core_models::hammer::HammerSaite> saiteAusErgebnis(const std::filesystem::path& pfad, const std::vector<int>& tasten,
                                                                        const lumi::messung::Strukturen& strukturen)
 {
-    Suchraum raum = suchraum(lumi::kern::hammer::hammerSaiteVorgabe(), tasten, strukturen, liesSuchOptionen(pfad).value_or(suchOptionen7512()));
+    Suchraum raum = suchraum(lumi::core_models::hammer::hammerSaiteVorgabe(), tasten, strukturen, liesSuchOptionen(pfad).value_or(suchOptionen7512()));
     (void)setzeDetuneAus(pfad, raum);
     (void)setzeFestAus(pfad, raum, "delta");
     const std::vector<double> x = liesX(pfad);

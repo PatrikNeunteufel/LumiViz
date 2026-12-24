@@ -33,22 +33,22 @@ namespace lumi::composer
 // Messen
 // =============================================================================
 
-std::optional<audio::Lautheit> messeSong(IAudioEngine& engine, const QString& datei, std::int64_t einsatzMs,
+std::optional<audio::Loudness> messeSong(IAudioEngine& engine, const QString& datei, std::int64_t einsatzMs,
                                   std::int64_t dauerMs, int rate, const MessFortschritt& fortschritt)
 {
     if (rate <= 0) return std::nullopt;
-    audio::LautheitsMessung messung(rate);
+    audio::LoudnessMeasurement messung(rate);
     const double gesamt = dauerMs > 0 ? static_cast<double>(dauerMs) * rate / 1000.0 : 0.0;
     double bisher = 0.0;
     const bool fertig = engine.decodeStereoChunks(
         datei, rate, std::max<std::int64_t>(0, einsatzMs), std::max<std::int64_t>(0, dauerMs),
         [&](const float* stereo, std::size_t frames) {
-            messung.fuettere(stereo, frames);
+            messung.feed(stereo, frames);
             bisher += static_cast<double>(frames);
             return !fortschritt || fortschritt(gesamt > 0.0 ? std::min(1.0, bisher / gesamt) : 0.0);
         });
     if (!fertig) return std::nullopt;
-    return messung.ergebnis();
+    return messung.result();
 }
 
 std::shared_ptr<const loop::Programm> bereiteLoopVor(const QString& datei, IAudioEngine& engine, int rate)
@@ -77,7 +77,7 @@ std::shared_ptr<const loop::Programm> bereiteLoopVor(const QString& datei, IAudi
     return programm;
 }
 
-std::optional<audio::Lautheit> messeLoop(const std::shared_ptr<const loop::Programm>& programm, int rate,
+std::optional<audio::Loudness> messeLoop(const std::shared_ptr<const loop::Programm>& programm, int rate,
                                   const MessFortschritt& fortschritt)
 {
     if (programm == nullptr || rate <= 0 || programm->ablauf.durchlaufFrames <= 0) return std::nullopt;
@@ -90,7 +90,7 @@ std::optional<audio::Lautheit> messeLoop(const std::shared_ptr<const loop::Progr
     const std::int64_t durchlauf = programm->ablauf.durchlaufFrames;
     constexpr int kBlock = 1024;
     std::vector<float> block(2 * kBlock);
-    audio::LautheitsMessung messung(rate);
+    audio::LoudnessMeasurement messung(rate);
     for (std::int64_t stelle = 0; stelle < 2 * durchlauf; stelle += kBlock)
     {
         const int frames = static_cast<int>(std::min<std::int64_t>(kBlock, 2 * durchlauf - stelle));
@@ -98,11 +98,11 @@ std::optional<audio::Lautheit> messeLoop(const std::shared_ptr<const loop::Progr
         // der erste Durchlauf klingt nur vor (L3b a); gemessen wird ab dem zweiten
         const std::int64_t abHier = std::max<std::int64_t>(0, durchlauf - stelle);
         if (abHier < frames)
-            messung.fuettere(block.data() + 2 * abHier, static_cast<std::size_t>(frames - abHier));
+            messung.feed(block.data() + 2 * abHier, static_cast<std::size_t>(frames - abHier));
         if (fortschritt && !fortschritt(static_cast<double>(stelle + frames) / static_cast<double>(2 * durchlauf)))
             return std::nullopt;
     }
-    return messung.ergebnis();
+    return messung.result();
 }
 
 // =============================================================================
@@ -144,10 +144,10 @@ SongLautheiten::SongLautheiten(QString datei) : m_datei(std::move(datei))
     for (const QJsonValue& v : wurzel.value(QStringLiteral("songs")).toArray())
     {
         const QJsonObject o = v.toObject();
-        audio::Lautheit l;
-        l.lufs = o.value(QStringLiteral("lufs")).toDouble(audio::kLufsStille);
-        l.spitzeDb = o.value(QStringLiteral("peak")).toDouble(audio::kLufsStille);
-        l.stille = o.value(QStringLiteral("silent")).toBool(true);
+        audio::Loudness l;
+        l.lufs = o.value(QStringLiteral("lufs")).toDouble(audio::kLufsSilence);
+        l.peakDb = o.value(QStringLiteral("peak")).toDouble(audio::kLufsSilence);
+        l.silence = o.value(QStringLiteral("silent")).toBool(true);
         m_werte[o.value(QStringLiteral("key")).toString()] = l;
     }
 }
@@ -166,7 +166,7 @@ QString SongLautheiten::schluessel(const QString& song, std::int64_t einsatzMs, 
         .arg(rate);
 }
 
-std::optional<audio::Lautheit> SongLautheiten::hole(const QString& song, std::int64_t einsatzMs, std::int64_t dauerMs,
+std::optional<audio::Loudness> SongLautheiten::hole(const QString& song, std::int64_t einsatzMs, std::int64_t dauerMs,
                                              int rate) const
 {
     const QString s = schluessel(song, einsatzMs, dauerMs, rate);
@@ -177,7 +177,7 @@ std::optional<audio::Lautheit> SongLautheiten::hole(const QString& song, std::in
 }
 
 void SongLautheiten::merke(const QString& song, std::int64_t einsatzMs, std::int64_t dauerMs, int rate,
-                           const audio::Lautheit& wert)
+                           const audio::Loudness& wert)
 {
     const QString s = schluessel(song, einsatzMs, dauerMs, rate);
     if (s.isEmpty()) return;
@@ -211,8 +211,8 @@ bool SongLautheiten::schreibe()
         QJsonObject o;
         o.insert(QStringLiteral("key"), s);
         o.insert(QStringLiteral("lufs"), l.lufs);
-        o.insert(QStringLiteral("peak"), l.spitzeDb);
-        o.insert(QStringLiteral("silent"), l.stille);
+        o.insert(QStringLiteral("peak"), l.peakDb);
+        o.insert(QStringLiteral("silent"), l.silence);
         songs.append(o);
     }
     QJsonObject wurzel;

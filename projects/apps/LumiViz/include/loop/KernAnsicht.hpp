@@ -59,7 +59,7 @@ class KernKurvenBild : public QWidget
 
 public:
     explicit KernKurvenBild(QWidget* parent = nullptr);
-    void setze(const kern::Kurve& kurve, kern::Skala skala, int noteMin, int noteMax);
+    void setze(const core_models::Curve& kurve, core_models::Scale skala, int noteMin, int noteMax);
     /// Die Werte, wie gezeichnet: je Note des Umfangs einer (fuer Tests).
     [[nodiscard]] const std::vector<double>& werte() const { return m_werte; }
     /// Mit einem Rahmen: diese Kurve steht im Kurveneditor.
@@ -107,12 +107,12 @@ public:
     static constexpr const char* kVonHand = "user";
     /// Einen Wert einer Kern-Schicht von Hand setzen: mit dem Beleg *Set by you* — oder, gleicht er dem der Vorlage, mit
     /// deren Beleg. Ein Umfang bleibt richtig herum.
-    static void setzeVonHand(Schicht& schicht, const QString& name, kern::Wert wert, const Schicht* vorlage);
+    static void setzeVonHand(Schicht& schicht, const QString& name, core_models::Value wert, const Schicht* vorlage);
 
     /// Der Titel des Kerns (aus der Tafel; der Name, wenn es ihn nicht gibt).
     [[nodiscard]] static QString kernTitel(const Schicht& schicht);
     /// Wie eine Belegkraft in der Ansicht heisst: *Measured*, *Source*, *Computed*, *Open*.
-    [[nodiscard]] static QString belegkraftTitel(kern::Belegkraft belegkraft);
+    [[nodiscard]] static QString belegkraftTitel(core_models::EvidenceLevel belegkraft);
     /// Ob eine Kern-Schicht ungemessen ist (Z2 a, IK2-9): ein klangbestimmender Wert ohne *Measured*.
     [[nodiscard]] static bool ungemessen(const Schicht& schicht);
 
@@ -148,7 +148,7 @@ public:
 
 Q_SIGNALS:
     /// Ein Bedienteil steht auf einem neuen Wert (von der Art der Tafel); *Defaults* meldet jeden Wert seiner Gruppe.
-    void wertGeaendert(const QString& name, const lumi::kern::Wert& wert);
+    void wertGeaendert(const QString& name, const lumi::core_models::Value& wert);
     /// Der Koerper ist gewaehlt: `lib:<name>` oder leer.
     void koerperGeaendert(const QString& verweis);
     /// *Retune* ist gedrueckt — oder, solange es laeuft, *Cancel*.
@@ -169,9 +169,9 @@ private:
     void zeigeKurve();
     void zeigeStimmung();
     /// *Edit...* einer Liste: eine Tabelle, je Eintrag eine Zeile, je Feld eine Spalte.
-    void bearbeiteListe(const kern::ParameterAngabe& angabe);
+    void bearbeiteListe(const core_models::ParameterSpec& angabe);
     /// Der Wert der Vorlage oder die Vorgabe der Tafel.
-    [[nodiscard]] const kern::Wert* vorlageWert(const kern::ParameterAngabe& angabe) const;
+    [[nodiscard]] const core_models::Value* vorlageWert(const core_models::ParameterSpec& angabe) const;
     struct Stellwert
     {
         QSlider* schieber = nullptr;

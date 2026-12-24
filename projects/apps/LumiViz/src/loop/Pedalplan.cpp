@@ -81,7 +81,7 @@ struct StufenWechsel
 
 int stufeVon(double wert)
 {
-    return static_cast<int>(std::lround(std::clamp(wert, 0.0, 1.0) * kern::kDaempferStufen));
+    return static_cast<int>(std::lround(std::clamp(wert, 0.0, 1.0) * core_models::kDamperSteps));
 }
 
 /// Die Stufen einer Sustain-Spur ueber den ganzen Clip, gelesen wie `wechselImClip`: nur die Stellen, an denen die Stufe
@@ -109,7 +109,7 @@ std::vector<StufenWechsel> stufenImClip(const std::vector<SpurPunkt>& spur, doub
                 const int richtung = bis > von ? 1 : -1;
                 for (int s = von; s != bis; s += richtung)
                 {
-                    const double grenze = (s + 0.5 * richtung) / kern::kDaempferStufen;
+                    const double grenze = (s + 0.5 * richtung) / core_models::kDamperSteps;
                     const double x = a.stelle + (grenze - a.wert) / (p.wert - a.wert) * (p.stelle - a.stelle);
                     if (x > 0.0) setze(davor + x, s + richtung);
                 }
@@ -216,7 +216,7 @@ std::vector<SchalterPunkt> daempferVerlauf(const Loop& loop, const Muster& muste
     const double schritte = static_cast<double>(muster.takte) * loop.schritteJeTakt();
     const int mal = std::max(1, wiederholungen);
     const std::vector<StufenWechsel> stufen = stufenImClip(muster.zeitspuren.von(Steuerspur::Sustain), schritte, mal);
-    const auto dazwischen = [](int stufe) { return stufe > 0 && stufe < kern::kDaempferStufen; };
+    const auto dazwischen = [](int stufe) { return stufe > 0 && stufe < core_models::kDamperSteps; };
     if (std::none_of(stufen.begin(), stufen.end(), [&](const StufenWechsel& w) { return dazwischen(w.stufe); })) return {};
 
     const Note& n = muster.noten[note];
@@ -270,7 +270,7 @@ std::vector<SchalterPunkt> daempferVerlauf(const Loop& loop, const Muster& muste
     }
     if (std::none_of(punkte.begin(), punkte.end(), [&](const std::pair<int, int>& p) { return dazwischen(p.second); })) return {};
     std::vector<SchalterPunkt> verlauf;
-    for (const auto& [ms, stufe] : punkte) verlauf.push_back({ms, static_cast<double>(stufe) / kern::kDaempferStufen});
+    for (const auto& [ms, stufe] : punkte) verlauf.push_back({ms, static_cast<double>(stufe) / core_models::kDamperSteps});
     return verlauf;
 }
 
@@ -527,7 +527,7 @@ std::vector<SchalterPunkt> stufenImTon(const std::vector<SpurPunkt>& spur, const
 
 int stufeDerNote(const Note& note, bool hammer)
 {
-    return hammer ? kern::anschlagStufe(note.laut) : 0;
+    return hammer ? core_models::velocityLevelOf(note.laut) : 0;
 }
 
 int teiltonDerNote(const Note& note, const InstrumentAuskunft& auskunft)
@@ -577,7 +577,7 @@ int harfenSaiteDerNote(const Muster& muster, std::size_t note, const HarfenAusku
     if (note >= muster.noten.size()) return -1;
     const Note& n = muster.noten[note];
     const int gezupft = n.hoehe - ((n.artikulationen & kHarmonic) != 0 ? 12 : 0);  // GS13 a: die Saite eine Oktave tiefer
-    return kern::zupf::gespielterStamm(gezupft, harfenDiagrammBei(muster, notenAnfang(n), harfe), harfe.noteMin, harfe.noteMax);
+    return core_models::zupf::gespielterStamm(gezupft, harfenDiagrammBei(muster, notenAnfang(n), harfe), harfe.noteMin, harfe.noteMax);
 }
 
 double harfeKlingtBis(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note, const HarfenAuskunft& harfe)
@@ -608,9 +608,9 @@ std::vector<double> harfeKlingtBisAlle(const Loop& loop, const Muster& muster, i
         const Note& note = muster.noten[j];
         anfang[j] = notenAnfang(note);
         const std::array<int, 7> diagramm = harfenDiagrammBei(muster, anfang[j], harfe);
-        stamm[j] = kern::zupf::gespielterStamm(note.hoehe - ((note.artikulationen & kHarmonic) != 0 ? 12 : 0), diagramm, harfe.noteMin,
+        stamm[j] = core_models::zupf::gespielterStamm(note.hoehe - ((note.artikulationen & kHarmonic) != 0 ? 12 : 0), diagramm, harfe.noteMin,
                                                harfe.noteMax);
-        pedal[j] = kern::zupf::pedalVon(stamm[j], diagramm);
+        pedal[j] = core_models::zupf::pedalVon(stamm[j], diagramm);
         anschlaege[stamm[j]].push_back(anfang[j]);
     }
     for (auto& [s, stellen] : anschlaege) std::sort(stellen.begin(), stellen.end());
@@ -785,7 +785,7 @@ std::vector<LungenStand> rechneLunge(const Loop& loop, const Muster& muster, con
     if (!muster.lunge.an || !auskunft.fluss || !auskunft.fluss->gesetz || !*auskunft.fluss->gesetz || muster.noten.empty() ||
         loop.bpm <= 0.0 || loop.schritteJeSchlag <= 0)
         return {};
-    const kern::Flussgesetz& gesetz = *auskunft.fluss->gesetz;
+    const core_models::FlowLaw& gesetz = *auskunft.fluss->gesetz;
     const std::size_t n = muster.noten.size();
     const int mal = std::max(1, clip.wiederholungen);
     const int jeTakt = loop.schritteJeTakt();

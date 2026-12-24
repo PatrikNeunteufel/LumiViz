@@ -32,7 +32,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lumi::kern::zupf
+namespace lumi::core_models::zupf
 {
 
 /// Der Name des gestimmten Werts in der Tafel des Kerns.
@@ -61,11 +61,11 @@ struct UmlaufEintrag
 };
 
 /// Die Angabe der Liste (ohne `gestimmt`, das setzt die Tafel des Kerns).
-[[nodiscard]] ParameterAngabe umlaufTafelAngabe();
+[[nodiscard]] ParameterSpec umlaufTafelAngabe();
 
 /// Die Eintraege als Liste der Parametertafel und zurueck (verlustfrei). Die Liste steht immer nach Taste, Saitentaste,
 /// Chor, Saite geordnet (S244) — der Kern sucht je Eintrag, die Ordnung macht die geschriebene Tafel eindeutig.
-[[nodiscard]] Liste umlaufTafelListe(const std::vector<UmlaufEintrag>& eintraege);
-[[nodiscard]] std::vector<UmlaufEintrag> umlaufTafelEintraege(const Liste& liste);
+[[nodiscard]] List umlaufTafelListe(const std::vector<UmlaufEintrag>& eintraege);
+[[nodiscard]] std::vector<UmlaufEintrag> umlaufTafelEintraege(const List& liste);
 
 }  // namespace lumi::kern::zupf

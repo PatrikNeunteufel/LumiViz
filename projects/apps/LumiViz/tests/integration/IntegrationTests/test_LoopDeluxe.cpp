@@ -237,7 +237,7 @@ TEST_CASE("Loop Stufe 31h Hoerproben (LUMIVIZ_31H_WAV) - Liste fuer HoerTest_Hel
     const auto ablegen = [&](const QString& id, std::vector<float> daten, QJsonObject achsen, const QString& fassung) {
         REQUIRE_MESSAGE(!ids.contains(id), "doppelt: " << id.toStdString());
         ids << id;
-        const lumi::audio::Lautheit vorher = lumi::audio::messeLautheit(daten, kRate);
+        const lumi::audio::Loudness vorher = lumi::audio::measureLoudness(daten, kRate);
         const QString datei = QStringLiteral("klaenge/") + id + QStringLiteral(".wav");
         gerechnet.push_back(hoerliste::Klang{id, datei, std::move(daten)});
         klaenge.append(QJsonObject{{QStringLiteral("id"), id}, {QStringLiteral("datei"), datei}, {QStringLiteral("fassung"), fassung},
@@ -245,7 +245,7 @@ TEST_CASE("Loop Stufe 31h Hoerproben (LUMIVIZ_31H_WAV) - Liste fuer HoerTest_Hel
         messwerte.append(QJsonObject{{QStringLiteral("achsen"), achsen},
                                      {QStringLiteral("fassung"), fassung},
                                      {QStringLiteral("werte"), QJsonArray{QJsonValue(QJsonObject{{QStringLiteral("name"), QStringLiteral("lufs_vorher")},
-                                                                                      {QStringLiteral("wert"), vorher.stille ? -300.0 : std::round(vorher.lufs * 100.0) / 100.0},
+                                                                                      {QStringLiteral("wert"), vorher.silence ? -300.0 : std::round(vorher.lufs * 100.0) / 100.0},
                                                                                       {QStringLiteral("einheit"), QStringLiteral("LUFS")}})}}});
         return id;
     };

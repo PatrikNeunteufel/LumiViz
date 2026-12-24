@@ -26,7 +26,7 @@
 #include <functional>
 #include <vector>
 
-namespace lumi::kern
+namespace lumi::core_models
 {
 
 /// Wie ein Ende gelagert ist.

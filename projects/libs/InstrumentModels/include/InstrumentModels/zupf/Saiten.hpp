@@ -37,7 +37,7 @@
 #include <optional>
 #include <vector>
 
-namespace lumi::kern::zupf
+namespace lumi::core_models::zupf
 {
 
 using umlauf::Saitenwerte;

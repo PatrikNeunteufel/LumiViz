@@ -159,13 +159,13 @@ const std::map<QString, RoundTrip>& roundTrips()
         {QStringLiteral("lvinstbody"),
          [](const QString& from, const QString& to, QStringList&)
          {
-             lumi::koerper::Koerper body;
+             lumi::body::Body body;
              return lp::ladeKoerper(from, body) && lp::speichereKoerper(body, to);
          }},
         {QStringLiteral("lvinstbodyplan"),
          [](const QString& from, const QString& to, QStringList&)
          {
-             lumi::koerper::Bauplan plan;
+             lumi::body::BuildPlan plan;
              return lp::ladeBauplan(from, plan) && lp::speichereBauplan(plan, to);
          }},
         {QStringLiteral("lvcomp"),
@@ -253,18 +253,18 @@ void writeArchive(Writer& writer, const QString& key, const QString& path)
 
 QString text(const std::string& s) { return QString::fromStdString(s); }
 
-void writeParameter(Writer& writer, const QString& key, const lumi::kern::ParameterAngabe& value)
+void writeParameter(Writer& writer, const QString& key, const lumi::core_models::ParameterSpec& value)
 {
     const QString at = key + QLatin1Char('/') + text(value.name);
     QStringList choices, depends;
-    for (const std::string& c : value.wahlen) choices << text(c);
-    for (const std::string& d : value.abhaengigVon) depends << text(d);
-    writer.line(at, QStringList{text(value.titel), text(value.gruppe), text(value.einheit),
-                                QString::number(value.von, 'g', 17), QString::number(value.bis, 'g', 17),
-                                choices.join(QLatin1Char(',')), depends.join(QLatin1Char(',')), text(value.herkunft),
-                                value.gestimmt ? QStringLiteral("tuned") : QString()}
+    for (const std::string& c : value.choices) choices << text(c);
+    for (const std::string& d : value.dependsOn) depends << text(d);
+    writer.line(at, QStringList{text(value.title), text(value.group), text(value.unit),
+                                QString::number(value.from, 'g', 17), QString::number(value.to, 'g', 17),
+                                choices.join(QLatin1Char(',')), depends.join(QLatin1Char(',')), text(value.origin),
+                                value.tuned ? QStringLiteral("tuned") : QString()}
                         .join(QStringLiteral(" | ")));
-    for (const lumi::kern::ParameterAngabe& field : value.felder) writeParameter(writer, at, field);
+    for (const lumi::core_models::ParameterSpec& field : value.fields) writeParameter(writer, at, field);
 }
 
 template <std::size_t... I> void writeNodes(Writer& writer, std::index_sequence<I...>)
@@ -408,16 +408,16 @@ TEST_SUITE("Lang snapshot")
                 QString::fromUtf8(a.label.data(), static_cast<qsizetype>(a.label.size())) + QStringLiteral(" | ") +
                     QString::fromUtf8(a.defaultSequence.data(), static_cast<qsizetype>(a.defaultSequence.size())));
         writeNodes(writer, std::make_index_sequence<std::variant_size_v<me::EffectParams>>{});
-        for (const std::string& name : lumi::kern::kerne().namen())
+        for (const std::string& name : lumi::core_models::kerne().names())
         {
-            const lumi::kern::KernTyp* type = lumi::kern::kerne().typ(name);
+            const lumi::core_models::CoreType* type = lumi::core_models::kerne().type(name);
             REQUIRE(type != nullptr);
             const QString key = QStringLiteral("core ") + text(name);
             writer.line(key,
-                        text(type->tafel.titel) + QStringLiteral(" | ") + QString::number(type->tafel.rechenFassung));
-            for (const std::string& track : type->auskunft.spuren)
+                        text(type->table.title) + QStringLiteral(" | ") + QString::number(type->table.algorithmVersion));
+            for (const std::string& track : type->info.lanes)
                 writer.line(key + QStringLiteral(" track"), text(track));
-            for (const lumi::kern::ParameterAngabe& value : type->tafel.werte) writeParameter(writer, key, value);
+            for (const lumi::core_models::ParameterSpec& value : type->table.values) writeParameter(writer, key, value);
         }
         CHECK(writer.lines() > 1000);
     }

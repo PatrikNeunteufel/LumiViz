@@ -56,8 +56,8 @@
 #include <tuple>
 #include <vector>
 
-using namespace lumi::kern;
-using namespace lumi::kern::zupf;
+using namespace lumi::core_models;
+using namespace lumi::core_models::zupf;
 
 namespace
 {
@@ -68,21 +68,21 @@ constexpr Frames kFrames = 28800;  // 0,6 s bei 48 kHz
 double hzVon(int n) { return 440.0 * std::exp2((n - 69) / 12.0); }
 
 /// Die gestimmte Tafel des Umlauf-Filters je Instrument aus `werte/zupf_umlauf.json` (34k-7d-3).
-const std::map<std::string, Liste>& umlaufTafeln()
+const std::map<std::string, List>& umlaufTafeln()
 {
-    static const std::map<std::string, Liste> m = [] {
-        std::map<std::string, Liste> r;
+    static const std::map<std::string, List> m = [] {
+        std::map<std::string, List> r;
         QFile f(QString::fromStdString((testpfade::ordner() / "werte" / "zupf_umlauf.json").string()));
         if (!f.open(QIODevice::ReadOnly)) return r;
         const QJsonObject inst = QJsonDocument::fromJson(f.readAll()).object().value(QStringLiteral("instruments")).toObject();
         for (const Vorlage& v : vorlagen())
         {
             const QJsonObject o = inst.value(QString::fromStdString(v.name)).toObject();
-            r[v.name] = lumi::loop::werteAusJson(kernTyp().tafel, o).liste(kUmlaufTafel);
+            r[v.name] = lumi::loop::werteAusJson(kernTyp().table, o).list(kUmlaufTafel);
             // S304 (RG1 a): die Tafel des 4' steht in der Datei als eigenes Instrument
             const QString vier = QString::fromStdString(v.name) + QStringLiteral("_four_foot");
             if (inst.contains(vier))
-                r[v.name + "_four_foot"] = lumi::loop::werteAusJson(kernTyp().tafel, inst.value(vier).toObject()).liste(kUmlaufTafel);
+                r[v.name + "_four_foot"] = lumi::loop::werteAusJson(kernTyp().table, inst.value(vier).toObject()).list(kUmlaufTafel);
         }
         return r;
     }();
@@ -98,40 +98,40 @@ const Vorlage& vorlage(std::string_view name)
 }
 
 /// Die Werte einer Vorlage mit der gestimmten Tafel, gerichtet; mit `mitBezug` der Bezug nach der Tafel.
-Werte gestimmteWerte(const Vorlage& v, bool mitBezug = true)
+Values gestimmteWerte(const Vorlage& v, bool mitBezug = true)
 {
-    Werte w = werteVon(v);
+    Values w = werteVon(v);
     REQUIRE(umlaufTafeln().count(v.name) == 1);
-    w.setze(std::string(kUmlaufTafel), umlaufTafeln().at(v.name));
+    w.set(std::string(kUmlaufTafel), umlaufTafeln().at(v.name));
     if (const auto vier = umlaufTafeln().find(v.name + "_four_foot"); vier != umlaufTafeln().end())
-        w.setze(std::string(kVierfussTafel), vier->second);
-    REQUIRE(richteWerte(kernTyp().tafel, w).empty());
+        w.set(std::string(kVierfussTafel), vier->second);
+    REQUIRE(sanitizeValues(kernTyp().table, w).empty());
     if (mitBezug)
     {
         std::vector<std::string> fehler;
-        const double b = normiereNachTafel(kerne(), kKernName, w, &fehler);
+        const double b = normalizeByTable(kerne(), kKernName, w, &fehler);
         REQUIRE(fehler.empty());
-        w.setze(std::string(kBezug), b);
+        w.set(std::string(kBezug), b);
     }
     return w;
 }
 
-std::shared_ptr<const Tonkern> kernVon(std::string_view name, bool mitBezug = true)
+std::shared_ptr<const ToneCore> kernVon(std::string_view name, bool mitBezug = true)
 {
     // S235: ein Kern, den die Fabrik nicht annimmt (etwa eine Kurve ohne Vorgabe), kommt sonst als Absturz an
     std::vector<std::string> fehler;
-    std::shared_ptr<const Tonkern> k = kerne().erzeuge(kKernName, gestimmteWerte(vorlage(name), mitBezug), &fehler);
+    std::shared_ptr<const ToneCore> k = kerne().create(kKernName, gestimmteWerte(vorlage(name), mitBezug), &fehler);
     for (const std::string& f : fehler) MESSAGE(f);
     REQUIRE(k != nullptr);
     return k;
 }
 
-std::vector<float> ton(const Tonkern& k, int note, int stufe, Frames halten, Frames frames = kFrames, int saite = -1)
+std::vector<float> ton(const ToneCore& k, int note, int stufe, Frames halten, Frames frames = kFrames, int saite = -1)
 {
-    Tonauftrag a = einzelnote(note, hzVon(note), stufe, halten, frames, 48000.0);
-    a.noten.front().saite = saite;
+    ToneJob a = singleNote(note, hzVon(note), stufe, halten, frames, 48000.0);
+    a.notes.front().stringIndex = saite;
     std::vector<float> t;
-    k.rechne(a, t);
+    k.compute(a, t);
     return t;
 }
 
@@ -195,64 +195,64 @@ std::filesystem::path abdruckDatei() { return testpfade::ordner() / "werte" / "z
 
 TEST_CASE("InstrumentModels 34k-8b Saitensatz des Kerns pluckedString (ZG2 a)")
 {
-    const KernTyp& typ = kernTyp();
-    CHECK(typ.auskunft.saitensatz);
-    REQUIRE(typ.saitensatzAus);
+    const CoreType& typ = kernTyp();
+    CHECK(typ.info.stringSet);
+    REQUIRE(typ.stringSetFrom);
     // `fretless` steht in der Gruppe der Saiten, aber nicht in den Abhaengigkeiten der Umlauf-Tafel: er stimmt nichts
-    const ParameterAngabe* bundlos = nullptr;
-    const ParameterAngabe* tafel = nullptr;
-    for (const ParameterAngabe& a : typ.tafel.werte)
+    const ParameterSpec* bundlos = nullptr;
+    const ParameterSpec* tafel = nullptr;
+    for (const ParameterSpec& a : typ.table.values)
     {
         if (a.name == "fretless") bundlos = &a;
         if (a.name == kUmlaufTafel) tafel = &a;
     }
     REQUIRE(bundlos != nullptr);
     REQUIRE(tafel != nullptr);
-    CHECK(bundlos->gruppe == "Strings");
-    CHECK(bundlos->art == WertArt::Schalter);
-    CHECK(std::find(tafel->abhaengigVon.begin(), tafel->abhaengigVon.end(), "fretless") == tafel->abhaengigVon.end());
-    CHECK(std::find(tafel->abhaengigVon.begin(), tafel->abhaengigVon.end(), "stringSet") != tafel->abhaengigVon.end());
+    CHECK(bundlos->group == "Strings");
+    CHECK(bundlos->art == ValueKind::Switch);
+    CHECK(std::find(tafel->dependsOn.begin(), tafel->dependsOn.end(), "fretless") == tafel->dependsOn.end());
+    CHECK(std::find(tafel->dependsOn.begin(), tafel->dependsOn.end(), "stringSet") != tafel->dependsOn.end());
 
     for (const Vorlage& v : vorlagen())
     {
         CAPTURE(v.name);
-        const Werte g = gestimmteWerte(v, false);
-        const KernSaitensatz s = typ.saitensatzAus(g);
+        const Values g = gestimmteWerte(v, false);
+        const CoreStringSet s = typ.stringSetFrom(g);
         CHECK(s == saitensatzVon(v.spiel));
         if (!v.spiel.jeSaite())
         {
-            CHECK_FALSE(s.istSaitensatz());  // Harfe, Cembalo
+            CHECK_FALSE(s.isStringSet());  // Harfe, Cembalo
             continue;
         }
-        REQUIRE(s.leer.size() == v.spiel.satz.choere.size());
-        for (std::size_t c = 0; c < s.leer.size(); ++c) CHECK(s.leer[c] == v.spiel.satz.choere[c].leer);
-        CHECK(s.mensur == v.spiel.satz.mensur);
-        CHECK(s.buende == v.spiel.satz.buende);
-        CHECK(s.bundlos == (v.name == "oud"));  // GZ1-1 a
+        REQUIRE(s.openStrings.size() == v.spiel.satz.choere.size());
+        for (std::size_t c = 0; c < s.openStrings.size(); ++c) CHECK(s.openStrings[c] == v.spiel.satz.choere[c].leer);
+        CHECK(s.scaleLength == v.spiel.satz.mensur);
+        CHECK(s.frets == v.spiel.satz.buende);
+        CHECK(s.fretless == (v.name == "oud"));  // GZ1-1 a
         // der Schalter geht hin und zurueck
-        Werte umgestellt = g;
-        umgestellt.setze("fretless", !s.bundlos);
-        CHECK(typ.saitensatzAus(umgestellt).bundlos == !s.bundlos);
+        Values umgestellt = g;
+        umgestellt.set("fretless", !s.fretless);
+        CHECK(typ.stringSetFrom(umgestellt).fretless == !s.fretless);
         // die Umlauf-Tafel veraltet dabei nicht (ihr Abdruck haengt nicht am Schalter)
-        CHECK(eingabenAbdruck(typ.tafel, umgestellt, kUmlaufTafel) == eingabenAbdruck(typ.tafel, g, kUmlaufTafel));
+        CHECK(inputsFingerprint(typ.table, umgestellt, kUmlaufTafel) == inputsFingerprint(typ.table, g, kUmlaufTafel));
     }
-    CHECK(typ.saitensatzAus(gestimmteWerte(vorlage("classical_guitar"), false)).leer == std::vector<int>{40, 45, 50, 55, 59, 64});
+    CHECK(typ.stringSetFrom(gestimmteWerte(vorlage("classical_guitar"), false)).openStrings == std::vector<int>{40, 45, 50, 55, 59, 64});
 }
 
 TEST_CASE("InstrumentModels 34k-7d-4 Kern pluckedString: Tafel, Fabrik, Vorlagen, Werte hin und zurueck")
 {
-    const KernTyp& typ = kernTyp();
-    const std::vector<std::string> pruefung = pruefeTafel(typ.tafel);
+    const CoreType& typ = kernTyp();
+    const std::vector<std::string> pruefung = checkTable(typ.table);
     for (const std::string& p : pruefung) MESSAGE(p);
     CHECK(pruefung.empty());
-    CHECK(typ.tafel.rechenFassung == 2);
-    CHECK(typ.auskunft.stegImAuftrag);
-    REQUIRE(kerne().typ(kKernName) != nullptr);
-    const ParameterAngabe* tafel = nullptr;
-    for (const ParameterAngabe& a : typ.tafel.werte)
+    CHECK(typ.table.algorithmVersion == 2);
+    CHECK(typ.info.bridgeInJob);
+    REQUIRE(kerne().type(kKernName) != nullptr);
+    const ParameterSpec* tafel = nullptr;
+    for (const ParameterSpec& a : typ.table.values)
         if (a.name == kUmlaufTafel) tafel = &a;
     REQUIRE(tafel != nullptr);
-    CHECK(tafel->gestimmt);
+    CHECK(tafel->tuned);
     CHECK(vorlagen().size() == 6u);  // GS-4-1 a (S261): dazu die Gitarre in D
     for (const Vorlage& v : vorlagen())
     {
@@ -261,16 +261,16 @@ TEST_CASE("InstrumentModels 34k-7d-4 Kern pluckedString: Tafel, Fabrik, Vorlagen
         for (const Saitenchor& c : v.spiel.satz.choere)
             CHECK(c.stegTaste == (v.name == "classical_guitar_6d" && &c == &v.spiel.satz.choere.front() ? 40 : c.leer));
         // hin und zurueck
-        const Werte w = werteAus(v.spiel);
+        const Values w = werteAus(v.spiel);
         CHECK(werteAus(spielAus(w)) == w);
         // gerichtet (mit Tafel) bleibt das Spiel, und der Kern entsteht
-        const Werte g = gestimmteWerte(v, false);
+        const Values g = gestimmteWerte(v, false);
         const ZupfSpiel s = spielAus(g);
         CHECK(s.noteMin == v.spiel.noteMin);
         CHECK(s.noteMax == v.spiel.noteMax);
         CHECK(s.jeSaite() == v.spiel.jeSaite());
         CHECK(!s.umlauf.empty());
-        REQUIRE(kerne().erzeuge(kKernName, g) != nullptr);
+        REQUIRE(kerne().create(kKernName, g) != nullptr);
         // die Saiten der Kurven sind die von `zupf/Saiten`
         if (!s.jeSaite())
             for (int t = s.noteMin; t <= s.noteMax; ++t)
@@ -342,8 +342,8 @@ TEST_CASE("InstrumentModels 34k-7d-4 Kern pluckedString: Staerke aus der Stufe, 
     CHECK_FALSE(zupfNote(g, 57, -1, 0, 19200, 44100.0).fehler.empty());  // nur 48 kHz
     // der Nachklang: Vorlauf, dampingTime, 20 ms (ohne Steg)
     const auto k = kernVon("classical_guitar", false);
-    const Tonauftrag a = einzelnote(57, hzVon(57), 0, 19200, kFrames, 48000.0);
-    CHECK(k->nachklang(a, 1 << 20) == static_cast<Frames>(std::ceil((kVorlauf + 0.08 + 0.02) * 48000.0)));
+    const ToneJob a = singleNote(57, hzVon(57), 0, 19200, kFrames, 48000.0);
+    CHECK(k->tail(a, 1 << 20) == static_cast<Frames>(std::ceil((kVorlauf + 0.08 + 0.02) * 48000.0)));
 }
 
 TEST_CASE("InstrumentModels 34k-7d-4 Kern pluckedString: der Daempfer am Notenende (ZN1 a)")
@@ -391,33 +391,33 @@ TEST_CASE("InstrumentModels 34k-7d-4 Kern pluckedString: der Bezug nach der Tafe
     for (const Vorlage& v : vorlagen())
     {
         CAPTURE(v.name);
-        const Werte w = gestimmteWerte(v, true);
-        const double bezug = std::get<double>(*w.finde(kBezug));
+        const Values w = gestimmteWerte(v, true);
+        const double bezug = std::get<double>(*w.find(kBezug));
         CHECK(bezug > 0.0);
         // die Probe des Bezugs (Mitte des Umfangs, Stufe 0, 1 s): Spitze 0,5
-        const auto k = kerne().erzeuge(kKernName, w);
-        const Tonauftrag probe = bezugsProbe(kernTyp().tafel, w);
+        const auto k = kerne().create(kKernName, w);
+        const ToneJob probe = referenceProbe(kernTyp().table, w);
         std::vector<float> t;
-        k->rechne(probe, t);
+        k->compute(probe, t);
         float spitze = 0.0f;
         for (const float x : t) spitze = std::max(spitze, std::abs(x));
         CHECK(spitze == doctest::Approx(0.5).epsilon(1e-3));
         // die Kraft am Steg: eine, an der Taste des Stegpunkts, gleich dem Ton
-        std::vector<Stegkraft> kr;
-        k->rechneAmSteg(probe, kr);
+        std::vector<BridgeForce> kr;
+        k->computeAtBridge(probe, kr);
         REQUIRE(kr.size() == 1u);
-        CHECK(kr.front().kraft == t);
-        CHECK(kr.front().taste >= 0);
+        CHECK(kr.front().force == t);
+        CHECK(kr.front().key >= 0);
     }
     // ohne Note still, Taste −1
     const auto k = kernVon("oud", false);
-    Tonauftrag leer;
+    ToneJob leer;
     leer.frames = 100;
-    std::vector<Stegkraft> kr;
-    k->rechneAmSteg(leer, kr);
+    std::vector<BridgeForce> kr;
+    k->computeAtBridge(leer, kr);
     REQUIRE(kr.size() == 1u);
-    CHECK(kr.front().taste == -1);
-    CHECK(std::all_of(kr.front().kraft.begin(), kr.front().kraft.end(), [](float x) { return x == 0.0f; }));
+    CHECK(kr.front().key == -1);
+    CHECK(std::all_of(kr.front().force.begin(), kr.front().force.end(), [](float x) { return x == 0.0f; }));
 }
 
 TEST_CASE("InstrumentModels 34k-7d-4 Harfe Pedale — Diagramm, Vorschlag, Bisbigliando, Glissando, Spur, nicht spielbar")
@@ -479,22 +479,22 @@ TEST_CASE("InstrumentModels S304 Register des Cembalos: die Saiten des 4' (GZ12 
 
 TEST_CASE("InstrumentModels S304 Register des Cembalos: Schalter, Manuale, Koppel, Lautenzug (RG1 a bis RG3 a)")
 {
-    const std::shared_ptr<const Tonkern> k = kernVon("harpsichord");
-    const KernTyp& typ = kernTyp();
+    const std::shared_ptr<const ToneCore> k = kernVon("harpsichord");
+    const CoreType& typ = kernTyp();
     // nur das Cembalo liest die Schalter
     for (const Vorlage& v : vorlagen())
-        for (const std::string_view name : kRegisterNamen) CHECK(typ.liestSpur(werteVon(v), name) == (v.name == "harpsichord"));
+        for (const std::string_view name : kRegisterNamen) CHECK(typ.readsLane(werteVon(v), name) == (v.name == "harpsichord"));
     // die Pedale liest nur die Harfe
     for (const Vorlage& v : vorlagen())
-        for (const char* pedal : {"pedalC", "pedalB"}) CHECK(typ.liestSpur(werteVon(v), pedal) == (v.name == "concert_harp"));
+        for (const char* pedal : {"pedalC", "pedalB"}) CHECK(typ.readsLane(werteVon(v), pedal) == (v.name == "concert_harp"));
 
     using Stand = std::vector<std::pair<const char*, double>>;
-    const auto spiele = [&](int note, const Stand& stand, Manual manual = Manual::Unten) {
-        Tonauftrag a = einzelnote(note, hzVon(note), 0, 19200, kFrames, 48000.0);
-        a.noten.front().manual = manual;
-        for (const auto& [name, wert] : stand) a.spuren.push_back({name, {{0, wert}}});
+    const auto spiele = [&](int note, const Stand& stand, Manual manual = Manual::Bottom) {
+        ToneJob a = singleNote(note, hzVon(note), 0, 19200, kFrames, 48000.0);
+        a.notes.front().manual = manual;
+        for (const auto& [name, wert] : stand) a.lanes.push_back({name, {{0, wert}}});
         std::vector<float> t;
-        k->rechne(a, t);
+        k->compute(a, t);
         return t;
     };
     const auto spitze = [](const std::vector<float>& t) {
@@ -536,8 +536,8 @@ TEST_CASE("InstrumentModels S304 Register des Cembalos: Schalter, Manuale, Koppe
         CHECK(rest < 1e-5);
 
         // das obere Manual hebt nur das vordere 8'; ohne Koppel spielt das untere es nicht
-        CHECK(spitze(spiele(note, {}, Manual::Oben)) == 0.0);
-        CHECK(spiele(note, {{"eightFront", 1.0}, {"fourFoot", 1.0}}, Manual::Oben) == vorn);
+        CHECK(spitze(spiele(note, {}, Manual::Top)) == 0.0);
+        CHECK(spiele(note, {{"eightFront", 1.0}, {"fourFoot", 1.0}}, Manual::Top) == vorn);
         CHECK(spiele(note, {{"eightFront", 1.0}, {"coupler", 0.0}}) == hinten);
         CHECK(spitze(spiele(note, {{"eightBack", 0.0}, {"eightFront", 1.0}, {"coupler", 0.0}})) == 0.0);
 
@@ -561,13 +561,13 @@ TEST_CASE("InstrumentModels 34k-7d-4 Kern pluckedString: Determinismus auf Threa
 
 TEST_CASE("InstrumentModels 34k-7d-4 Kern pluckedString: die Abdruecke in werte/zupf_ic.txt (ZB1 a)")
 {
-    std::map<std::string, std::shared_ptr<const Tonkern>> kerne_;
+    std::map<std::string, std::shared_ptr<const ToneCore>> kerne_;
     for (const Vorlage& v : vorlagen()) kerne_[v.name] = kernVon(v.name, true);
     const std::vector<AbdruckFall> faelle = abdruckFaelle();
     std::vector<std::string> ist(faelle.size());
     parallelJe(faelle.size(), [&](std::size_t i) {
         const AbdruckFall& f = faelle[i];
-        ist[i] = abdruck(ton(*kerne_.at(f.vorlage), f.note, f.stufe, 19200));
+        ist[i] = fingerprint(ton(*kerne_.at(f.vorlage), f.note, f.stufe, 19200));
     });
     if (const char* s = std::getenv("LUMIVIZ_ZUPF_ABDRUCK_SCHREIBEN"); s != nullptr && std::string(s) == "1")
     {
@@ -697,33 +697,33 @@ namespace
 {
 constexpr Frames kS = 48000;  // eine Sekunde im Takt des Kerns
 
-KettenNote kettenNote(Frames beginn, Frames ende, int note, int saite, int bund, Bindung bindung = Bindung::Neu)
+ChainNote kettenNote(Frames beginn, Frames ende, int note, int saite, int bund, Slur bindung = Slur::New)
 {
-    KettenNote n;
-    n.beginn = beginn;
-    n.ende = ende;
+    ChainNote n;
+    n.start = beginn;
+    n.end = ende;
     n.note = note;
     n.hz = hzVon(note);
-    n.saite = saite;
-    n.bund = bund;
-    n.bindung = bindung;
+    n.stringIndex = saite;
+    n.fret = bund;
+    n.slur = bindung;
     return n;
 }
 
-Tonauftrag ketteAuftrag(std::vector<KettenNote> noten, Frames frames, std::vector<Spur> spuren = {})
+ToneJob ketteAuftrag(std::vector<ChainNote> noten, Frames frames, std::vector<Lane> spuren = {})
 {
-    Tonauftrag a;
+    ToneJob a;
     a.rate = 48000.0;
     a.frames = frames;
-    a.noten = std::move(noten);
-    a.spuren = std::move(spuren);
+    a.notes = std::move(noten);
+    a.lanes = std::move(spuren);
     return a;
 }
 
-std::vector<float> tonVon(const Tonkern& k, const Tonauftrag& a)
+std::vector<float> tonVon(const ToneCore& k, const ToneJob& a)
 {
     std::vector<float> t;
-    k.rechne(a, t);
+    k.compute(a, t);
     return t;
 }
 
@@ -748,7 +748,7 @@ TEST_CASE("InstrumentModels 34k-8c Lagelauf: der Verzug des Glieds zwischen den 
     tafel.buende = s.satz.buende;
     tafel.mensur = s.satz.mensur;
     const umlauf::Saitenwerte& werte = s.satz.choere[5].saiten[0].werte;
-    const Handweg weg(48000.0, 69, {}, {{0, 0.0}, {kS, 1.0}}, false, 20.0);
+    const HandPath weg(48000.0, 69, {}, {{0, 0.0}, {kS, 1.0}}, false, 20.0);
     const Lagelauf lauf(tafel, werte, 5.0, weg, 96);
     REQUIRE(lauf.gilt());
     CHECK(lauf.lageBei(0) == doctest::Approx(5.0));
@@ -781,9 +781,9 @@ TEST_CASE("InstrumentModels 34k-8c Kette am Kern: Bend, Slide, Legato, Vibrato a
     SUBCASE("Bend um zwei Halbtoene: am Ziel ±10 Cent")
     {
         // Saite 1 (Chor 5, E4), Bund 7 (B4), Bend 0,3 … 0,6 s auf +200 Cent
-        const Tonauftrag a = ketteAuftrag({kettenNote(0, 15 * kS / 10, 71, 5, 7)}, lang,
-                                          {Spur{std::string(spur::kBend), {{3 * kS / 10, 0.0}, {6 * kS / 10, 200.0}}}});
-        CHECK(pruefeAuftrag(a).empty());
+        const ToneJob a = ketteAuftrag({kettenNote(0, 15 * kS / 10, 71, 5, 7)}, lang,
+                                          {Lane{std::string(lane::kBend), {{3 * kS / 10, 0.0}, {6 * kS / 10, 200.0}}}});
+        CHECK(checkJob(a).empty());
         const std::vector<float> t = tonVon(*k, a);
         const double vorher = centAm(t, 0.05, 0.2, 71), ziel = centAm(t, 0.9, 0.5, 73);
         const double frisch = centAm(ton(*k, 73, 0, 15 * kS / 10, lang, 5), 0.9, 0.5, 73);
@@ -795,8 +795,8 @@ TEST_CASE("InstrumentModels 34k-8c Kette am Kern: Bend, Slide, Legato, Vibrato a
     SUBCASE("Slide ueber fuenf Buende: am Ziel ±10 Cent")
     {
         // Saite 3 (Chor 3, G3), Bund 2 → 7
-        const Tonauftrag a = ketteAuftrag({kettenNote(0, 3 * kS / 10, 57, 3, 2), kettenNote(3 * kS / 10, 15 * kS / 10, 62, 3, 7, Bindung::Slide)}, lang);
-        CHECK(pruefeAuftrag(a).empty());
+        const ToneJob a = ketteAuftrag({kettenNote(0, 3 * kS / 10, 57, 3, 2), kettenNote(3 * kS / 10, 15 * kS / 10, 62, 3, 7, Slur::Slide)}, lang);
+        CHECK(checkJob(a).empty());
         const std::vector<float> t = tonVon(*k, a);
         const double vorher = centAm(t, 0.03, 0.15, 57), ziel = centAm(t, 0.8, 0.6, 62);
         const double frisch = centAm(ton(*k, 62, 0, 15 * kS / 10, lang, 3), 0.8, 0.6, 62);
@@ -807,7 +807,7 @@ TEST_CASE("InstrumentModels 34k-8c Kette am Kern: Bend, Slide, Legato, Vibrato a
     }
     SUBCASE("Legato: die Hand springt, am Ziel ±10 Cent")
     {
-        const Tonauftrag a = ketteAuftrag({kettenNote(0, 3 * kS / 10, 69, 5, 5), kettenNote(3 * kS / 10, 15 * kS / 10, 71, 5, 7, Bindung::Legato)}, lang);
+        const ToneJob a = ketteAuftrag({kettenNote(0, 3 * kS / 10, 69, 5, 5), kettenNote(3 * kS / 10, 15 * kS / 10, 71, 5, 7, Slur::Legato)}, lang);
         const std::vector<float> t = tonVon(*k, a);
         const double ziel = centAm(t, 0.5, 0.6, 71);
         const double frisch = centAm(ton(*k, 71, 0, 15 * kS / 10, lang, 5), 0.5, 0.6, 71);
@@ -817,7 +817,7 @@ TEST_CASE("InstrumentModels 34k-8c Kette am Kern: Bend, Slide, Legato, Vibrato a
     }
     SUBCASE("Vibrato: die Hoehe schwingt um die Note")
     {
-        const Tonauftrag a = ketteAuftrag({kettenNote(0, 15 * kS / 10, 69, 5, 5)}, lang, {Spur{std::string(spur::kVibrato), {{0, 30.0}}}});
+        const ToneJob a = ketteAuftrag({kettenNote(0, 15 * kS / 10, 69, 5, 5)}, lang, {Lane{std::string(lane::kVibrato), {{0, 30.0}}}});
         const std::vector<float> t = tonVon(*k, a);
         const double mitte = centAm(t, 0.2, 1.0, 69);
         double tief = 1e9, hoch = -1e9;
@@ -834,32 +834,32 @@ TEST_CASE("InstrumentModels 34k-8c Kette am Kern: Bend, Slide, Legato, Vibrato a
     SUBCASE("ohne Bewegung Bit fuer Bit wie die einzelne Note; eine Spur ohne Punkte bewegt nichts")
     {
         const std::vector<float> einzeln = ton(*k, 69, 0, kS / 2, kS, 5);
-        CHECK(tonVon(*k, ketteAuftrag({kettenNote(0, kS / 2, 69, 5, 5)}, kS, {Spur{std::string(spur::kBend), {}}})) == einzeln);
+        CHECK(tonVon(*k, ketteAuftrag({kettenNote(0, kS / 2, 69, 5, 5)}, kS, {Lane{std::string(lane::kBend), {}}})) == einzeln);
         // eine neu angeschlagene zweite Note gehoert nicht zur Kette (der Kern rechnet die erste)
         CHECK(tonVon(*k, ketteAuftrag({kettenNote(0, kS / 2, 69, 5, 5), kettenNote(kS / 4, kS / 2, 71, 5, 7)}, kS)) == einzeln);
     }
     SUBCASE("eine gebundene Note auf einer anderen Saite: still")
     {
         const std::vector<float> t =
-            tonVon(*k, ketteAuftrag({kettenNote(0, 3 * kS / 10, 69, 5, 5), kettenNote(3 * kS / 10, kS, 71, 4, 12, Bindung::Legato)}, kS));
+            tonVon(*k, ketteAuftrag({kettenNote(0, 3 * kS / 10, 69, 5, 5), kettenNote(3 * kS / 10, kS, 71, 4, 12, Slur::Legato)}, kS));
         CHECK(std::all_of(t.begin(), t.end(), [](float x) { return x == 0.0f; }));
     }
     SUBCASE("in Stuecken Bit fuer Bit wie am Stueck (NK1 a)")
     {
-        const Tonauftrag a = ketteAuftrag({kettenNote(0, 3 * kS / 10, 57, 3, 2), kettenNote(3 * kS / 10, kS, 62, 3, 7, Bindung::Slide)}, kS,
-                                          {Spur{std::string(spur::kVibrato), {{0, 20.0}}}});
-        std::vector<Stegkraft> ganz;
-        k->rechneAmSteg(a, ganz);
-        const std::unique_ptr<Stegrechnung> r = k->beginneAmSteg(a);
+        const ToneJob a = ketteAuftrag({kettenNote(0, 3 * kS / 10, 57, 3, 2), kettenNote(3 * kS / 10, kS, 62, 3, 7, Slur::Slide)}, kS,
+                                          {Lane{std::string(lane::kVibrato), {{0, 20.0}}}});
+        std::vector<BridgeForce> ganz;
+        k->computeAtBridge(a, ganz);
+        const std::unique_ptr<BridgeCalculation> r = k->beginAtBridge(a);
         REQUIRE(r);
         std::vector<float> stuecke;
         for (Frames f = 0; f < a.frames; f += 1000)
         {
-            std::vector<Stegkraft> teil;
-            r->weiter(std::min<Frames>(1000, a.frames - f), teil);
-            stuecke.insert(stuecke.end(), teil.front().kraft.begin(), teil.front().kraft.end());
+            std::vector<BridgeForce> teil;
+            r->advance(std::min<Frames>(1000, a.frames - f), teil);
+            stuecke.insert(stuecke.end(), teil.front().force.begin(), teil.front().force.end());
         }
-        CHECK(stuecke == ganz.front().kraft);
+        CHECK(stuecke == ganz.front().force);
     }
 }
 
@@ -875,8 +875,8 @@ TEST_CASE("InstrumentModels 34k-8c Kette am Kern: Laute mit Chor, Oud ohne Buend
         const int note = s.satz.choere[c].leer + 5;
         CAPTURE(c);
         const auto k = kernVon("lute", false);
-        const Tonauftrag a = ketteAuftrag({kettenNote(0, 15 * kS / 10, note, static_cast<int>(c), 5)}, lang,
-                                          {Spur{std::string(spur::kBend), {{3 * kS / 10, 0.0}, {5 * kS / 10, 100.0}}}});
+        const ToneJob a = ketteAuftrag({kettenNote(0, 15 * kS / 10, note, static_cast<int>(c), 5)}, lang,
+                                          {Lane{std::string(lane::kBend), {{3 * kS / 10, 0.0}, {5 * kS / 10, 100.0}}}});
         const std::vector<float> t = tonVon(*k, a);
         const double ziel = centAm(t, 0.8, 0.6, note + 1);
         const double frisch = centAm(ton(*k, note + 1, 0, 15 * kS / 10, lang, static_cast<int>(c)), 0.8, 0.6, note + 1);
@@ -891,7 +891,7 @@ TEST_CASE("InstrumentModels 34k-8c Kette am Kern: Laute mit Chor, Oud ohne Buend
         const int c = 3;
         const int note = s.satz.choere[3].leer + 2;
         const auto k = kernVon("oud", false);
-        const Tonauftrag a = ketteAuftrag({kettenNote(0, 3 * kS / 10, note, c, 2), kettenNote(6 * kS / 10, lang, note + 4, c, 6, Bindung::Slide)}, lang);
+        const ToneJob a = ketteAuftrag({kettenNote(0, 3 * kS / 10, note, c, 2), kettenNote(6 * kS / 10, lang, note + 4, c, 6, Slur::Slide)}, lang);
         const std::vector<float> t = tonVon(*k, a);
         const double ziel = centAm(t, 0.9, 0.6, note + 4);
         MESSAGE("Oud: am Ziel " << ziel << " Cent");
@@ -901,8 +901,8 @@ TEST_CASE("InstrumentModels 34k-8c Kette am Kern: Laute mit Chor, Oud ohne Buend
     {
         const auto k = kernVon("concert_harp", false);
         const std::vector<float> einzeln = tonVon(*k, ketteAuftrag({kettenNote(0, kS / 2, 60, -1, -1)}, kS));
-        CHECK(tonVon(*k, ketteAuftrag({kettenNote(0, kS / 2, 60, -1, -1), kettenNote(kS / 4, kS, 62, -1, -1, Bindung::Legato)}, kS,
-                                      {Spur{std::string(spur::kBend), {{0, 100.0}}}})) == einzeln);
+        CHECK(tonVon(*k, ketteAuftrag({kettenNote(0, kS / 2, 60, -1, -1), kettenNote(kS / 4, kS, 62, -1, -1, Slur::Legato)}, kS,
+                                      {Lane{std::string(lane::kBend), {{0, 100.0}}}})) == einzeln);
     }
 }
 
@@ -911,15 +911,15 @@ TEST_CASE("InstrumentModels 34k-8c Rechenzeit der Kette (nur Zahlen)")
     const auto k = kernVon("classical_guitar", false);
     const Frames lang = 2 * kS;
     // je drei Laeufe, das kleinste; Aufbau (beginneAmSteg) und Schleife getrennt — Sekunden nur im selben Lauf vergleichen
-    const auto zeit = [&](const Tonauftrag& a) {
+    const auto zeit = [&](const ToneJob& a) {
         std::pair<double, double> best{1e9, 1e9};
         for (int r = 0; r < 3; ++r)
         {
             const auto t0 = std::chrono::steady_clock::now();
-            const std::unique_ptr<Stegrechnung> s = k->beginneAmSteg(a);
+            const std::unique_ptr<BridgeCalculation> s = k->beginAtBridge(a);
             const auto t1 = std::chrono::steady_clock::now();
-            std::vector<Stegkraft> kraft;
-            s->weiter(a.frames, kraft);
+            std::vector<BridgeForce> kraft;
+            s->advance(a.frames, kraft);
             const auto t2 = std::chrono::steady_clock::now();
             best.first = std::min(best.first, std::chrono::duration<double>(t1 - t0).count());
             best.second = std::min(best.second, std::chrono::duration<double>(t2 - t1).count());
@@ -927,8 +927,8 @@ TEST_CASE("InstrumentModels 34k-8c Rechenzeit der Kette (nur Zahlen)")
         return best;
     };
     const auto fest = zeit(ketteAuftrag({kettenNote(0, lang, 69, 5, 5)}, lang));
-    const auto bend = zeit(ketteAuftrag({kettenNote(0, lang, 69, 5, 5)}, lang, {Spur{std::string(spur::kBend), {{kS / 4, 0.0}, {kS / 2, 200.0}}}}));
-    const auto vibrato = zeit(ketteAuftrag({kettenNote(0, lang, 69, 5, 5)}, lang, {Spur{std::string(spur::kVibrato), {{0, 30.0}}}}));
+    const auto bend = zeit(ketteAuftrag({kettenNote(0, lang, 69, 5, 5)}, lang, {Lane{std::string(lane::kBend), {{kS / 4, 0.0}, {kS / 2, 200.0}}}}));
+    const auto vibrato = zeit(ketteAuftrag({kettenNote(0, lang, 69, 5, 5)}, lang, {Lane{std::string(lane::kVibrato), {{0, 30.0}}}}));
     const auto zeile = [&](const std::string& was, std::pair<double, double> z) {
         MESSAGE(was << ": Aufbau " << z.first << " s, Schleife " << z.second << " s = " << 100.0 * z.second / 2.0 << " % der Echtzeit");
     };

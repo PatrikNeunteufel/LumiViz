@@ -13,17 +13,17 @@
 #include <string_view>
 #include <utility>
 
-namespace lumi::kern::zupf
+namespace lumi::core_models::zupf
 {
 
 std::optional<Tastensaite> tastensaiteAus(const ZupfSpiel& s, int taste)
 {
-    if (taste < s.noteMin || taste > s.noteMax || s.laenge.punkte.empty()) return std::nullopt;
-    const auto hat = [&](const Kurve& k) {
-        return std::any_of(k.punkte.begin(), k.punkte.end(), [&](const NotenWert& p) { return p.note == taste; });
+    if (taste < s.noteMin || taste > s.noteMax || s.laenge.points.empty()) return std::nullopt;
+    const auto hat = [&](const Curve& k) {
+        return std::any_of(k.points.begin(), k.points.end(), [&](const NoteValue& p) { return p.note == taste; });
     };
     if (!hat(s.laenge)) return std::nullopt;
-    const auto an = [&](const Kurve& k) { return wertAn(k, taste, Skala::Linear); };
+    const auto an = [&](const Curve& k) { return valueAtNote(k, taste, Scale::Linear); };
     Tastensaite t;
     t.werte.zug = an(s.zug);
     t.werte.masse = an(s.masse);
@@ -34,7 +34,7 @@ std::optional<Tastensaite> tastensaiteAus(const ZupfSpiel& s, int taste)
     t.werte.durchmesser = an(s.durchmesser);
     t.werte.dichte = an(s.dichte);
     t.laenge = an(s.laenge);
-    t.zupfort = wertAn(s.zupfort, taste, Skala::Linear);
+    t.zupfort = valueAtNote(s.zupfort, taste, Scale::Linear);
     t.stegTaste = taste;
     return t;
 }
@@ -64,14 +64,14 @@ Harfensaite gespielteHarfensaite(const ZupfSpiel& s, int note, const Pedale& dia
     return {stamm, note - stamm};
 }
 
-Pedale diagrammAus(const ZupfSpiel& s, const Tonauftrag& auftrag)
+Pedale diagrammAus(const ZupfSpiel& s, const ToneJob& auftrag)
 {
     static constexpr std::array<std::string_view, 7> kNamen = {"pedalC", "pedalD", "pedalE", "pedalF", "pedalG", "pedalA", "pedalB"};
     Pedale p = s.pedale;
     if (!s.hatPedale) return p;
     for (std::size_t i = 0; i < kNamen.size(); ++i)
-        if (const Spur* spur = findeSpur(auftrag, kNamen[i]); spur != nullptr && !spur->punkte.empty())
-            p[i] = std::clamp(static_cast<int>(std::lround(spurWert(*spur, 0, static_cast<double>(p[i])))), -1, 1);
+        if (const Lane* spur = findLane(auftrag, kNamen[i]); spur != nullptr && !spur->points.empty())
+            p[i] = std::clamp(static_cast<int>(std::lround(laneValue(*spur, 0, static_cast<double>(p[i])))), -1, 1);
     return p;
 }
 
@@ -96,16 +96,16 @@ std::vector<Harfensaite> pedalstellungen(const ZupfSpiel& s)
     return v;
 }
 
-void setzeSaitenJeTaste(ZupfSpiel& s, const std::function<std::optional<Tastensaite>(int)>& saite, Belegkraft belegkraft,
+void setzeSaitenJeTaste(ZupfSpiel& s, const std::function<std::optional<Tastensaite>(int)>& saite, EvidenceLevel belegkraft,
                         const std::string& herkunft)
 {
-    Kurve* alle[] = {&s.laenge, &s.zug, &s.masse, &s.biegesteife, &s.verlustBiegung, &s.verlustInnen, &s.verlustLuft, &s.durchmesser,
+    Curve* alle[] = {&s.laenge, &s.zug, &s.masse, &s.biegesteife, &s.verlustBiegung, &s.verlustInnen, &s.verlustLuft, &s.durchmesser,
                      &s.dichte, &s.zupfort};
-    for (Kurve* k : alle)
+    for (Curve* k : alle)
     {
-        *k = Kurve{};
-        k->belegkraft = belegkraft;
-        k->herkunft = herkunft;
+        *k = Curve{};
+        k->evidenceLevel = belegkraft;
+        k->origin = herkunft;
     }
     for (int taste = s.noteMin; taste <= s.noteMax; ++taste)
     {
@@ -113,7 +113,7 @@ void setzeSaitenJeTaste(ZupfSpiel& s, const std::function<std::optional<Tastensa
         if (!t) continue;
         const double w[] = {t->laenge, t->werte.zug, t->werte.masse, t->werte.biegesteife, t->werte.verlustBiegung, t->werte.verlustInnen,
                             t->werte.verlustLuft, t->werte.durchmesser, t->werte.dichte, t->zupfort};
-        for (std::size_t i = 0; i < std::size(alle); ++i) alle[i]->punkte.push_back({taste, w[i]});
+        for (std::size_t i = 0; i < std::size(alle); ++i) alle[i]->points.push_back({taste, w[i]});
     }
 }
 
@@ -203,10 +203,10 @@ std::size_t chorDerNote(const Saitensatz& satz, int note, int saite)
 }
 }  // namespace
 
-int capoAus(const ZupfSpiel& s, const KettenNote& n)
+int capoAus(const ZupfSpiel& s, const ChainNote& n)
 {
-    if (!s.jeSaite() || n.saite < 0 || n.bund < 0 || static_cast<std::size_t>(n.saite) >= s.satz.choere.size()) return 0;
-    const int capo = n.note - s.satz.choere[static_cast<std::size_t>(n.saite)].leer - n.bund;
+    if (!s.jeSaite() || n.stringIndex < 0 || n.fret < 0 || static_cast<std::size_t>(n.stringIndex) >= s.satz.choere.size()) return 0;
+    const int capo = n.note - s.satz.choere[static_cast<std::size_t>(n.stringIndex)].leer - n.fret;
     return capo >= 0 && capo <= s.satz.buende ? capo : 0;
 }
 
@@ -251,18 +251,18 @@ std::vector<FreieSaite> freieSaiten(const ZupfSpiel& s, int note, int saite, boo
     return frei;
 }
 
-double freiBisStille(const FreieSaite& saite, const Steg& steg, const Steg::Punkt& punkt)
+double freiBisStille(const FreieSaite& saite, const Bridge& steg, const Bridge::Point& punkt)
 {
     const double f1 = umlauf::grundtonDerSaite(saite.saite.werte, saite.saite.laenge);
-    if (f1 <= 0.0 || punkt.form.size() != steg.moden.size()) return 0.0;
+    if (f1 <= 0.0 || punkt.form.size() != steg.modes.size()) return 0.0;
     const double w = 2.0 * std::numbers::pi * f1;
     std::complex<double> Y = 0.0;
-    for (std::size_t n = 0; n < steg.moden.size(); ++n)
+    for (std::size_t n = 0; n < steg.modes.size(); ++n)
     {
-        const Steg::Mode& m = steg.moden[n];
-        const double phi = punkt.form[n] * std::cos(m.winkelGrad * std::numbers::pi / 180.0);
+        const Bridge::Mode& m = steg.modes[n];
+        const double phi = punkt.form[n] * std::cos(m.angleDegrees * std::numbers::pi / 180.0);
         const double wn = 2.0 * std::numbers::pi * m.hz;
-        Y += phi * phi * std::complex<double>(0.0, w) / std::complex<double>(wn * wn - w * w, m.verlust * wn * w);
+        Y += phi * phi * std::complex<double>(0.0, w) / std::complex<double>(wn * wn - w * w, m.loss * wn * w);
     }
     const double z0 = std::sqrt(saite.saite.werte.zug * saite.saite.werte.masse);
     const double jeUmlauf = umlauf::umlaufDerSaite(saite.saite.werte, saite.saite.laenge, f1).betrag * std::abs((z0 * Y - 1.0) / (z0 * Y + 1.0));
@@ -314,7 +314,7 @@ ZupfNote zupfNote(const ZupfSpiel& s, int note, int saite, double stufe, long lo
         n.saiten = saitenDesChors(s, c, lage, true, n.fehler);
         if (!n.fehler.empty()) return n;
         n.stegTaste = satz.choere[c].stegTaste;  // GS-4-2 a: der Ort der Saite am Steg, nicht ihre Stimmung
-        xp = wertAn(s.zupfort, note, Skala::Linear);
+        xp = valueAtNote(s.zupfort, note, Scale::Linear);
     }
     // der Zupf nach der Stufe (GZ6 a, GZ10 a, ZD1 a, ZD2 a): Auslenkung bzw. Kraft und das Abloesetempo im selben
     // Verhaeltnis, dazu die Neigung ohne Pegel
@@ -323,7 +323,7 @@ ZupfNote zupfNote(const ZupfSpiel& s, int note, int saite, double stufe, long lo
     double d = s.auslenkung * faktor;
     if (s.kraftGegeben)
     {
-        const double F = wertAn(s.kraft, note, Skala::Logarithmisch) * faktor;
+        const double F = valueAtNote(s.kraft, note, Scale::Logarithmic) * faktor;
         d = F * xp * (erste.laenge - xp) / (erste.werte.zug * erste.laenge);
     }
     n.zupf = {xp, d, s.winkelGrad, s.breite, s.tempo * faktor, stufe, s.neigungJeStufe};
@@ -351,11 +351,11 @@ ZupfNote zupfNote(const ZupfSpiel& s, int note, int saite, double stufe, long lo
     return n;
 }
 
-Registerstand registerAus(const ZupfSpiel& s, const Tonauftrag& auftrag)
+Registerstand registerAus(const ZupfSpiel& s, const ToneJob& auftrag)
 {
     const auto an = [&](std::string_view name, bool sonst) {
-        const Spur* spur = findeSpur(auftrag, name);
-        return spur != nullptr && !spur->punkte.empty() ? spurWert(*spur, 0, sonst ? 1.0 : 0.0) >= 0.5 : sonst;
+        const Lane* spur = findLane(auftrag, name);
+        return spur != nullptr && !spur->points.empty() ? laneValue(*spur, 0, sonst ? 1.0 : 0.0) >= 0.5 : sonst;
     };
     return {an(kRegisterNamen[0], s.achtHinten != 0), an(kRegisterNamen[1], s.achtVorn != 0), an(kRegisterNamen[2], s.vierfuss != 0),
             an(kRegisterNamen[3], s.koppel != 0), an(kRegisterNamen[4], s.lautenzug)};
@@ -363,8 +363,8 @@ Registerstand registerAus(const ZupfSpiel& s, const Tonauftrag& auftrag)
 
 std::optional<Tastensaite> vierfussAus(const ZupfSpiel& s, int taste)
 {
-    if (!s.hatRegister || taste < s.noteMin || taste > s.noteMax || s.vierLaenge.punkte.empty()) return std::nullopt;
-    const auto an = [&](const Kurve& k) { return wertAn(k, taste, Skala::Linear); };
+    if (!s.hatRegister || taste < s.noteMin || taste > s.noteMax || s.vierLaenge.points.empty()) return std::nullopt;
+    const auto an = [&](const Curve& k) { return valueAtNote(k, taste, Scale::Linear); };
     Tastensaite t;
     t.werte.zug = an(s.vierZug);
     t.werte.masse = an(s.vierMasse);
@@ -384,7 +384,7 @@ std::vector<RegisterSaite> registerSaiten(const ZupfSpiel& s, const ZupfNote& hi
     std::vector<RegisterSaite> saiten;
     if (!s.hatRegister || !hinten.fehler.empty() || hinten.saiten.empty()) return saiten;
     const SchleifenSaite& basis = hinten.saiten.front();
-    const bool oben = manual == Manual::Oben;
+    const bool oben = manual == Manual::Top;
     const bool nurGezupft = s.mitschwingen != Mitschwingen::Register;
     // eine weitere Saite der Taste: gezupft mit der Kraft `faktor` mal der des hinteren 8', gedaempft zur selben Zeit
     const auto dazu = [&](const std::vector<UmlaufEintrag>& tabelle, const Tastensaite& t, double faktor, int steg, bool gezupft) {
@@ -445,48 +445,48 @@ std::vector<RegisterSaite> registerSaiten(const ZupfSpiel& s, const ZupfNote& hi
     return saiten;
 }
 
-std::size_t kettenGlieder(const Tonauftrag& auftrag)
+std::size_t kettenGlieder(const ToneJob& auftrag)
 {
-    std::size_t g = auftrag.noten.empty() ? 0 : 1;
-    while (g < auftrag.noten.size() && auftrag.noten[g].bindung != Bindung::Neu) ++g;
+    std::size_t g = auftrag.notes.empty() ? 0 : 1;
+    while (g < auftrag.notes.size() && auftrag.notes[g].slur != Slur::New) ++g;
     return g;
 }
 
-std::optional<KettenWeg> kettenWeg(const ZupfSpiel& s, const Tonauftrag& auftrag, std::string& fehler)
+std::optional<KettenWeg> kettenWeg(const ZupfSpiel& s, const ToneJob& auftrag, std::string& fehler)
 {
-    if (!s.jeSaite() || auftrag.noten.empty()) return std::nullopt;
-    const KettenNote& kopf = auftrag.noten.front();
+    if (!s.jeSaite() || auftrag.notes.empty()) return std::nullopt;
+    const ChainNote& kopf = auftrag.notes.front();
     const std::size_t glieder = kettenGlieder(auftrag);
     // die Spuren gegen den Beginn der ersten Note: der Bend in Halbtoenen, das Vibrato als Tiefe in Cent
     const auto punkte = [&](std::string_view name, double faktor) {
         std::vector<std::pair<std::int64_t, double>> p;
-        if (const Spur* spur = findeSpur(auftrag, name))
-            for (const SpurPunkt& q : spur->punkte) p.push_back({q.frame - kopf.beginn, q.wert * faktor});
+        if (const Lane* spur = findLane(auftrag, name))
+            for (const LanePoint& q : spur->points) p.push_back({q.frame - kopf.start, q.value * faktor});
         return p;
     };
-    std::vector<std::pair<std::int64_t, double>> biegung = punkte(spur::kBend, 0.01);
-    const std::vector<std::pair<std::int64_t, double>> vibrato = punkte(spur::kVibrato, 1.0);
+    std::vector<std::pair<std::int64_t, double>> biegung = punkte(lane::kBend, 0.01);
+    const std::vector<std::pair<std::int64_t, double>> vibrato = punkte(lane::kVibrato, 1.0);
     if (glieder == 1 && biegung.empty() && vibrato.empty()) return std::nullopt;
-    std::vector<HandWechsel> wechsel;
+    std::vector<HandChange> wechsel;
     for (std::size_t g = 1; g < glieder; ++g)
     {
-        const KettenNote& n = auftrag.noten[g];
-        if (n.saite >= 0 && n.saite != kopf.saite)
+        const ChainNote& n = auftrag.notes[g];
+        if (n.stringIndex >= 0 && n.stringIndex != kopf.stringIndex)
         {
             fehler = "a bound note lies on another string";
             return std::nullopt;
         }
-        wechsel.push_back({n.beginn - kopf.beginn, n.note, n.bindung == Bindung::Slide});
+        wechsel.push_back({n.start - kopf.start, n.note, n.slur == Slur::Slide});
     }
-    KettenWeg k{Handweg(auftrag.rate, kopf.note, wechsel, std::move(biegung), s.satz.bundlos, s.gleitMsJeHalbton), glieder};
-    if (!vibrato.empty()) k.weg.setzeSpuren(auftrag.rate, {}, vibrato, s.vibratoHz, s.vibratoEinsatzMs);
+    KettenWeg k{HandPath(auftrag.rate, kopf.note, wechsel, std::move(biegung), s.satz.bundlos, s.gleitMsJeHalbton), glieder};
+    if (!vibrato.empty()) k.weg.setLanes(auftrag.rate, {}, vibrato, s.vibratoHz, s.vibratoEinsatzMs);
     return k;
 }
 
 double hoeheUeberBund(const ZupfSpiel& s, int leer, double bund, double von)
 {
-    if (!s.jeSaite() || s.saitenlage.punkte.empty() || !(s.saitenlageBei > 0.0)) return 0.0;
-    const double bezug = wertAn(s.saitenlage, leer, Skala::Linear);
+    if (!s.jeSaite() || s.saitenlage.points.empty() || !(s.saitenlageBei > 0.0)) return 0.0;
+    const double bezug = valueAtNote(s.saitenlage, leer, Scale::Linear);
     const double xr = std::exp2(-s.saitenlageBei / 12.0), xb = std::exp2(-bund / 12.0);  // Anteil der Mensur vom Steg
     const double steg = s.saitenlageSattel + (bezug - s.saitenlageSattel) / (1.0 - xr);
     if (von <= 0.0) return s.saitenlageSattel + (steg - s.saitenlageSattel) * (1.0 - xb);
@@ -511,7 +511,7 @@ std::vector<Ringpunkt> palmMutePunkte(const ZupfSpiel& s, const umlauf::Saitenwe
     return punkte;
 }
 
-bool setzeLagelauf(const ZupfSpiel& s, ZupfNote& n, int taste, int saite, const Handweg& weg, long long halten, double rate)
+bool setzeLagelauf(const ZupfSpiel& s, ZupfNote& n, int taste, int saite, const HandPath& weg, long long halten, double rate)
 {
     if (!s.jeSaite() || !n.fehler.empty()) return n.fehler.empty();
     const Saitensatz& satz = s.satz;
@@ -554,7 +554,7 @@ bool setzeLagelauf(const ZupfSpiel& s, ZupfNote& n, int taste, int saite, const 
     return true;
 }
 
-ZupfClip baueZupfClip(const ZupfSpiel& s, const Steg& steg, const std::vector<ClipNote>& noten, bool daempfen)
+ZupfClip baueZupfClip(const ZupfSpiel& s, const Bridge& steg, const std::vector<ClipNote>& noten, bool daempfen)
 {
     ZupfClip c;
     Schleifenauftrag& a = c.auftrag;
@@ -563,7 +563,7 @@ ZupfClip baueZupfClip(const ZupfSpiel& s, const Steg& steg, const std::vector<Cl
     a.mitschwingenBisHz = s.mitschwingenBisHz;  // LS3-2-1 a
     std::vector<std::vector<std::size_t>> saitenAn;  // je Stegpunkt seine Saiten
     const auto punktVon = [&](int taste) -> std::optional<std::size_t> {
-        const Steg::Punkt* p = steg.punktZu(taste);
+        const Bridge::Point* p = steg.pointFor(taste);
         if (p == nullptr) return std::nullopt;
         const auto da = std::find(a.punkte.begin(), a.punkte.end(), p);
         const auto k = static_cast<std::size_t>(da - a.punkte.begin());

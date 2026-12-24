@@ -428,7 +428,7 @@ TEST_SUITE("Loop Freeze")
         REQUIRE(legeFrozen(a, welle, kRate));
         REQUIRE(legeFrozen(b, std::vector<float>(2000, 0.1f), kRate));
         REQUIRE(legeFrozen(c, std::vector<float>(2000, 0.2f), kRate));
-        CHECK(lumi::audio::liesWav(frozenDatei(a))->tiefe == lumi::audio::WavTiefe::Gleitkomma32);
+        CHECK(lumi::audio::liesWav(frozenDatei(a))->depth == lumi::audio::WavDepth::Float32);
         const std::optional<std::vector<float>> gelesen = holeFrozen(a, kRate);
         REQUIRE(gelesen.has_value());
         CHECK(*gelesen == welle);

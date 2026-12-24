@@ -7,25 +7,25 @@
 #include <algorithm>
 #include <cmath>
 
-namespace lumi::kern
+namespace lumi::core_models
 {
 
-int anschlagStufe(double laut)
+int velocityLevelOf(double loudness)
 {
-    if (!(laut > 0.0)) return kAnschlagStufeMin;
-    const double db = 20.0 * std::log10(laut);
-    const auto stufe = static_cast<int>(std::lround(db / kAnschlagSchrittDb));
-    return std::clamp(stufe, kAnschlagStufeMin, 0);
+    if (!(loudness > 0.0)) return kVelocityLevelMin;
+    const double db = 20.0 * std::log10(loudness);
+    const auto velocityLevel = static_cast<int>(std::lround(db / kVelocityStepDb));
+    return std::clamp(velocityLevel, kVelocityLevelMin, 0);
 }
 
-double anschlagFaktor(int stufe)
+double velocityFactor(int velocityLevel)
 {
-    return std::pow(10.0, std::clamp(stufe, kAnschlagStufeMin, 0) * kAnschlagSchrittDb / 20.0);
+    return std::pow(10.0, std::clamp(velocityLevel, kVelocityLevelMin, 0) * kVelocityStepDb / 20.0);
 }
 
-double anschlagRest(double laut, int stufe)
+double velocityRemainder(double loudness, int velocityLevel)
 {
-    return laut / anschlagFaktor(stufe);
+    return loudness / velocityFactor(velocityLevel);
 }
 
 }  // namespace lumi::kern

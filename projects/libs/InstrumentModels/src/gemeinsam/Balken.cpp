@@ -11,7 +11,7 @@
 #include <cmath>
 #include <numbers>
 
-namespace lumi::kern
+namespace lumi::core_models
 {
 
 namespace
@@ -147,7 +147,7 @@ std::vector<BalkenMode> biegeModen(const Balken& b, int anzahl)
     }
     for (int i = 0; i < n; ++i)
         for (int j = i + 1; j < n; ++j) bei(a, n, i, j) = bei(a, n, j, i) = 0.5 * (beiC(a, n, i, j) + beiC(a, n, j, i));
-    const SymmetrischeZerlegung z = zerlegeSymmetrisch(n, a);
+    const SymmetricDecomposition z = decomposeSymmetric(n, a);
     // die Form φ = L⁻ᵀ·v (rueckwaerts), M-normiert, weil v euklidisch normiert ist
     std::vector<BalkenMode> moden;
     // Starrkoerpermoden: frei–frei zwei (Verschiebung, Drehung), frei–gelenkig eine (Drehung um das Lager)
@@ -156,9 +156,9 @@ std::vector<BalkenMode> biegeModen(const Balken& b, int anzahl)
     const int starr = eingespannt ? 0 : std::max(0, 2 - lagerFest);
     for (int j = starr; j < n && static_cast<int>(moden.size()) < anzahl; ++j)
     {
-        const double omega = std::sqrt(std::max(0.0, z.werte[static_cast<std::size_t>(j)]));
+        const double omega = std::sqrt(std::max(0.0, z.values[static_cast<std::size_t>(j)]));
         std::vector<double> phi(static_cast<std::size_t>(n));
-        for (int i = 0; i < n; ++i) phi[static_cast<std::size_t>(i)] = beiC(z.vektoren, n, i, j);
+        for (int i = 0; i < n; ++i) phi[static_cast<std::size_t>(i)] = beiC(z.vectors, n, i, j);
         for (int i = n - 1; i >= 0; --i)
         {
             double s = phi[static_cast<std::size_t>(i)];

@@ -47,9 +47,9 @@
 #include <string>
 #include <vector>
 
-using namespace lumi::kern;
-using namespace lumi::kern::hammer;
-namespace saite = lumi::kern::saite;
+using namespace lumi::core_models;
+using namespace lumi::core_models::hammer;
+namespace saite = lumi::core_models::saite;
 
 namespace
 {
@@ -103,7 +103,7 @@ double schwerpunkt(const std::vector<float>& t, std::size_t n)
     std::vector<double> x(n, 0.0);
     for (std::size_t i = 0; i < n && i < t.size(); ++i) x[i] = t[i];
     std::vector<std::complex<double>> sp(n / 2 + 1);
-    fft().vorwaerts(x, sp);
+    fft().forward(x, sp);
     double a = 0.0, b = 0.0;
     for (std::size_t k = 1; k < sp.size(); ++k)
     {
@@ -128,7 +128,7 @@ double staerksteHz(const std::vector<float>& x, std::size_t ab, std::size_t n, d
     for (std::size_t i = 0; i < n && ab + i < x.size(); ++i)
         z[i] = x[ab + i] * (0.5 - 0.5 * std::cos(2.0 * std::numbers::pi * static_cast<double>(i) / static_cast<double>(n)));
     std::vector<std::complex<double>> s(lang / 2 + 1);
-    fft().vorwaerts(z, s);
+    fft().forward(z, s);
     std::size_t beste = 0;
     for (std::size_t k = 1; k < s.size(); ++k)
     {
@@ -187,12 +187,12 @@ const saite::Vorlage& saitenVorlage(std::string_view name)
 
 TEST_CASE("InstrumentModels 34i-3 Kern struckString: Tafel, Fabrik, Vorlagen, Werte hin und zurueck")
 {
-    const std::vector<std::string> namen = kerne().namen();
+    const std::vector<std::string> namen = kerne().names();
     CHECK(std::find(namen.begin(), namen.end(), std::string(saite::kKernName)) != namen.end());
-    const KernTyp& t = saite::kernTyp();
-    CHECK(pruefeTafel(t.tafel).empty());
-    CHECK(t.tafel.umfangVon == "noteMin");
-    CHECK(t.tafel.bezugWert == std::string(saite::kBezug));
+    const CoreType& t = saite::kernTyp();
+    CHECK(checkTable(t.table).empty());
+    CHECK(t.table.keyRangeFrom == "noteMin");
+    CHECK(t.table.referenceValue == std::string(saite::kBezug));
     std::vector<std::string> mit;
     for (const saite::Vorlage& v : saite::vorlagen())
         if (v.ausgeliefert) mit.push_back(v.name);
@@ -201,18 +201,18 @@ TEST_CASE("InstrumentModels 34i-3 Kern struckString: Tafel, Fabrik, Vorlagen, We
     for (const saite::Vorlage& v : saite::vorlagen())
     {
         CAPTURE(v.name);
-        Werte w = saite::werteVon(v);
-        CHECK(richteWerte(t.tafel, w).empty());
-        CHECK(tastenumfang(t.tafel, w) == std::pair<int, int>{v.spiel.noteMin, v.spiel.noteMax});
+        Values w = saite::werteVon(v);
+        CHECK(sanitizeValues(t.table, w).empty());
+        CHECK(keyRangeOf(t.table, w) == std::pair<int, int>{v.spiel.noteMin, v.spiel.noteMax});
         // hin und zurueck: Werte → Spiel → Werte
-        Werte zurueck = saite::werteAus(saite::spielAus(w));
-        CHECK(richteWerte(t.tafel, zurueck).empty());
-        for (const auto& [n, wert] : w.felder)
-            if (const Wert* z = zurueck.finde(n); z == nullptr || !(*z == wert)) CHECK_MESSAGE(false, "anders: " << n);
+        Values zurueck = saite::werteAus(saite::spielAus(w));
+        CHECK(sanitizeValues(t.table, zurueck).empty());
+        for (const auto& [n, wert] : w.fields)
+            if (const Value* z = zurueck.find(n); z == nullptr || !(*z == wert)) CHECK_MESSAGE(false, "anders: " << n);
         // jede Kurve traegt eine Quelle (WZ1 a)
-        for (const auto& [n, wert] : w.felder)
-            if (const Kurve* k = std::get_if<Kurve>(&wert); k != nullptr && !k->punkte.empty()) CHECK_MESSAGE(!k->quellen.empty(), n);
-        CHECK(ungemessen(t.tafel, w));
+        for (const auto& [n, wert] : w.fields)
+            if (const Curve* k = std::get_if<Curve>(&wert); k != nullptr && !k->points.empty()) CHECK_MESSAGE(!k->sources.empty(), n);
+        CHECK(isUnmeasured(t.table, w));
     }
 }
 
@@ -230,20 +230,20 @@ TEST_CASE("InstrumentModels 34i-3: Clavinet, Hackbrett, Cimbalom Bit fuer Bit wi
         const saite::SaitenAnschlag a = icSaitenAnschlag(60, -12);
         std::vector<float> direkt;
         saite::rechneSaitenTon(s, a, direkt, 48000);
-        CHECK(abdruck(direkt) == ic.at(abdruckName));
+        CHECK(fingerprint(direkt) == ic.at(abdruckName));
         // der Bezug ueber die Tafel (IK2-10 a) gleich dem aus IC
-        Werte w = saite::werteVon(v);
-        REQUIRE(richteWerte(saite::kernTyp().tafel, w).empty());
+        Values w = saite::werteVon(v);
+        REQUIRE(sanitizeValues(saite::kernTyp().table, w).empty());
         std::vector<std::string> fehler;
-        const double bezug = normiereNachTafel(kerne(), saite::kKernName, w, &fehler);
+        const double bezug = normalizeByTable(kerne(), saite::kKernName, w, &fehler);
         CHECK(fehler.empty());
         CHECK(bezug == s.ausgangBezug);
         // ueber den Kern aus den Werten mit diesem Bezug
-        w.setze(std::string(saite::kBezug), bezug);
-        const std::shared_ptr<const Tonkern> kern = kerne().erzeuge(saite::kKernName, w);
+        w.set(std::string(saite::kBezug), bezug);
+        const std::shared_ptr<const ToneCore> kern = kerne().create(saite::kKernName, w);
         REQUIRE(kern);
         std::vector<float> ueberKern;
-        kern->rechne(einzelnote(60, a.hz, -12, a.halten, 48000, 48000.0), ueberKern);
+        kern->compute(singleNote(60, a.hz, -12, a.halten, 48000, 48000.0), ueberKern);
         CHECK(ueberKern == direkt);
     }
 }
@@ -265,7 +265,7 @@ TEST_CASE("InstrumentModels 34i-3: Hackbrett je Clip — die anderen Choere schw
     double abw = 0.0;
     for (std::size_t i = 0; i < zwei.size(); ++i) abw = std::max(abw, std::abs(double(zwei[i]) - (double(c1[i]) + c2[i])));
     CHECK(abw < 1e-6);
-    CHECK(abdruck(zwei) == icAbdruecke().at("saite_Hackbrett_clip_C4_G4"));
+    CHECK(fingerprint(zwei) == icAbdruecke().at("saite_Hackbrett_clip_C4_G4"));
     // Cimbalom ohne Pedal: die Daempferleiste liegt auf allen Choeren — der Clip ist der Ton
     const saite::SaitenSpiel c = mitIcBezug(saitenVorlage("cimbalom"));
     std::vector<float> cj, cc;
@@ -321,15 +321,15 @@ TEST_CASE("InstrumentModels 34i-3: Clavinet — drei Halbtoene nach dem Loslasse
     CHECK(abwDiff < 1e-5 * sp);
     CHECK(t[1] != t[2]);
     // die Spuren am Kern: Schieber, Tastendruck, Tonabnehmer am Beginn der Note
-    Werte w = saite::werteVon(saitenVorlage("clavinet_modal"));
-    REQUIRE(richteWerte(saite::kernTyp().tafel, w).empty());
-    w.setze(std::string(saite::kBezug), c.ausgangBezug);
-    const std::shared_ptr<const Tonkern> kern = kerne().erzeuge(saite::kKernName, w);
+    Values w = saite::werteVon(saitenVorlage("clavinet_modal"));
+    REQUIRE(sanitizeValues(saite::kernTyp().table, w).empty());
+    w.set(std::string(saite::kBezug), c.ausgangBezug);
+    const std::shared_ptr<const ToneCore> kern = kerne().create(saite::kKernName, w);
     REQUIRE(kern);
-    Tonauftrag auftrag = einzelnote(29, p.hz, -6, p.halten, 48000, 48000.0);
-    auftrag.spuren.push_back(Spur{std::string(saite::kSpurAbnehmer), {{0, 3.0}}});
+    ToneJob auftrag = singleNote(29, p.hz, -6, p.halten, 48000, 48000.0);
+    auftrag.lanes.push_back(Lane{std::string(saite::kSpurAbnehmer), {{0, 3.0}}});
     std::vector<float> ueberKern;
-    kern->rechne(auftrag, ueberKern);
+    kern->compute(auftrag, ueberKern);
     CHECK(ueberKern == t[3]);
 }
 
@@ -345,7 +345,7 @@ TEST_CASE("InstrumentModels 34i-1: die Vorgabe des Fluegels Bit fuer Bit wie IC 
         rechneHammerTon(s, a, ton, a.halten + hammerNachklang(s, a, 48000 * 4));
         const std::string name = "hammer_vorgabe_m" + std::to_string(taste) + "_a-12_d500";
         CAPTURE(name);
-        CHECK(abdruck(ton) == ic.at(name));
+        CHECK(fingerprint(ton) == ic.at(name));
     }
 }
 
@@ -368,20 +368,20 @@ TEST_CASE("InstrumentModels 34i-1: Upright, Honky-tonk, CP-70 Bit fuer Bit wie I
         const HammerAnschlag a = icAnschlag(60, -12, 0.5);
         std::vector<float> direkt;
         rechneHammerTon(v.saite, a, direkt, 48000);
-        CHECK(abdruck(direkt) == ic.at(namen[i].second));
+        CHECK(fingerprint(direkt) == ic.at(namen[i].second));
         // ueber den Kern aus den Werten der Vorlage (gerichtet wie aus der Datei)
-        Werte w = werteVon(v);
-        CHECK(richteWerte(kernTyp().tafel, w).empty());
+        Values w = werteVon(v);
+        CHECK(sanitizeValues(kernTyp().table, w).empty());
         // KL4 a: der Umfang in der Tafel (der CP-70 28–100); KL4-1 a: gerichtet bleiben die Kurven, wie sie sind
-        CHECK(tastenumfang(kernTyp().tafel, w) == v.umfang);
-        for (const KurvenAngabe& k : kurvenAngaben()) CHECK(w.kurve(k.name).punkte == (v.saite.*k.feld).punkte);
-        const std::shared_ptr<const Tonkern> kern = kerne().erzeuge(kKernName, w);
+        CHECK(keyRangeOf(kernTyp().table, w) == v.umfang);
+        for (const KurvenAngabe& k : kurvenAngaben()) CHECK(w.curve(k.name).points == (v.saite.*k.feld).points);
+        const std::shared_ptr<const ToneCore> kern = kerne().create(kKernName, w);
         REQUIRE(kern);
         std::vector<float> ueberKern;
-        kern->rechne(einzelnote(60, a.hz, -12, a.halten, 48000, 48000.0), ueberKern);
+        kern->compute(singleNote(60, a.hz, -12, a.halten, 48000, 48000.0), ueberKern);
         CHECK(ueberKern == direkt);
         // ungemessen: jede Kurve ist hoechstens Rechnung (IK2-9)
-        CHECK(ungemessen(kernTyp().tafel, w));
+        CHECK(isUnmeasured(kernTyp().table, w));
     }
 }
 
@@ -392,21 +392,21 @@ TEST_CASE("InstrumentModels 34i-1: Upright — Bass gekappt auf 1,189 m bei glei
     for (const int t : {24, 30, 36})
     {
         CAPTURE(t);
-        const double lf = wertAn(f.saitenLaengeM, t, Skala::Logarithmisch);
-        const double lu = wertAn(u.saitenLaengeM, t, Skala::Logarithmisch);
+        const double lf = valueAtNote(f.saitenLaengeM, t, Scale::Logarithmic);
+        const double lu = valueAtNote(u.saitenLaengeM, t, Scale::Logarithmic);
         CHECK(lu == doctest::Approx(std::min(lf, 46.8 * 0.0254)).epsilon(1e-9));
         const double faktor = (lf / lu) * (lf / lu);
-        CHECK(wertAn(u.inharmonizitaet, t, Skala::Logarithmisch) ==
-              doctest::Approx(wertAn(f.inharmonizitaet, t, Skala::Logarithmisch) * faktor).epsilon(1e-9));
+        CHECK(valueAtNote(u.inharmonizitaet, t, Scale::Logarithmic) ==
+              doctest::Approx(valueAtNote(f.inharmonizitaet, t, Scale::Logarithmic) * faktor).epsilon(1e-9));
         // T0 = 4L²f0²µ bleibt gleich
-        const double tf = lf * lf * wertAn(f.saitenMasseGm, t, Skala::Logarithmisch);
-        const double tu = lu * lu * wertAn(u.saitenMasseGm, t, Skala::Logarithmisch);
+        const double tf = lf * lf * valueAtNote(f.saitenMasseGm, t, Scale::Logarithmic);
+        const double tu = lu * lu * valueAtNote(u.saitenMasseGm, t, Scale::Logarithmic);
         CHECK(tu == doctest::Approx(tf).epsilon(1e-9));
     }
     // die Quellen: was vom Fluegel kommt, behaelt seine; was gerechnet ist, nennt den U1 dazu
-    CHECK(u.abklingS.quellen == f.abklingS.quellen);
-    CHECK(std::find(u.saitenLaengeM.quellen.begin(), u.saitenLaengeM.quellen.end(), "yamaha-u1") != u.saitenLaengeM.quellen.end());
-    CHECK(u.anschlagStelle.quellen == std::vector<std::string>{"lumiviz"});
+    CHECK(u.abklingS.sources == f.abklingS.sources);
+    CHECK(std::find(u.saitenLaengeM.sources.begin(), u.saitenLaengeM.sources.end(), "yamaha-u1") != u.saitenLaengeM.sources.end());
+    CHECK(u.anschlagStelle.sources == std::vector<std::string>{"lumiviz"});
 }
 
 TEST_CASE("InstrumentModels 34i-1: Upright — Practice leiser und dunkler, Soft mit Faktor 1 Bit fuer Bit wie ohne")
@@ -440,15 +440,15 @@ TEST_CASE("InstrumentModels 34i-2 MESSUNG Kurven des CP-70 auf 28-100 geklemmt (
     const HammerSaite c = baueVorgabeCp70();
     for (const KurvenAngabe& k : kurvenAngaben())
     {
-        Kurve g = c.*k.feld;
-        richteKurve(g, k.von, k.bis, g, 28, 100);
+        Curve g = c.*k.feld;
+        sanitizeCurve(g, k.von, k.bis, g, 28, 100);
         double groesste = 0.0;
         int beiTaste = 0;
         int anders = 0;
         for (int t = 28; t <= 100; ++t)
         {
-            const double a = wertAn(c.*k.feld, t, k.skala);
-            const double b = wertAn(g, t, k.skala);
+            const double a = valueAtNote(c.*k.feld, t, k.skala);
+            const double b = valueAtNote(g, t, k.skala);
             if (a != b) ++anders;
             const double rel = a != 0.0 ? std::abs(b - a) / std::abs(a) : std::abs(b - a);
             if (rel > groesste)
@@ -461,7 +461,7 @@ TEST_CASE("InstrumentModels 34i-2 MESSUNG Kurven des CP-70 auf 28-100 geklemmt (
     }
     // der Ton: ungeklemmt (wie IC) gegen geklemmt, je Taste gleich oder der Unterschied in dB (RMS der Differenz gegen den Ton)
     HammerSaite g = c;
-    for (const KurvenAngabe& k : kurvenAngaben()) richteKurve(g.*k.feld, k.von, k.bis, g.*k.feld, 28, 100);
+    for (const KurvenAngabe& k : kurvenAngaben()) sanitizeCurve(g.*k.feld, k.von, k.bis, g.*k.feld, 28, 100);
     for (const int t : {28, 30, 33, 36, 40, 45, 50, 60, 70, 85, 93, 96, 100})
     {
         const HammerAnschlag a = icAnschlag(t, -12, 0.5);
@@ -477,7 +477,7 @@ TEST_CASE("InstrumentModels 34i-2 MESSUNG Kurven des CP-70 auf 28-100 geklemmt (
 TEST_CASE("InstrumentModels 34i-1: Honky-tonk ±1 Hz bei A4, CP-70 eine Saite bis MIDI 42 (IC test_hammer_rest)")
 {
     const HammerSaite h = baueVorgabeHonkytonk();
-    const double cent = wertAn(h.verstimmungCent, 69, Skala::Linear);
+    const double cent = valueAtNote(h.verstimmungCent, 69, Scale::Linear);
     CHECK(440.0 * (std::exp2(cent / 2400.0) - std::exp2(-cent / 2400.0)) == doctest::Approx(2.0).epsilon(1e-3));
     // die Moden des Chors an A4: zwei Frequenzen 2 Hz auseinander (die Eigenwerte des Chors, Bank 2010)
     const auto t = hammerTeiltonModen(h, icAnschlag(69, -12, 0.5));
@@ -515,11 +515,11 @@ TEST_CASE("InstrumentModels 34i Rechenzeit: der tiefste Ton je Instrument und da
     constexpr double kDauerS = 2.0;
     const auto frames = static_cast<std::int64_t>(kDauerS * 48000);
     // der Fluegel-Kern wie der Bezug der Grenze (`*31b-3 Rechenzeit*`): Taste 21, Stufe 0, 4 s gehalten, 4,8 s Ton
-    const std::shared_ptr<const Tonkern> fluegel = kerne().erzeuge("hammerString", vorgaben(kerne().typ("hammerString")->tafel));
+    const std::shared_ptr<const ToneCore> fluegel = kerne().create("hammerString", defaults(kerne().type("hammerString")->table));
     REQUIRE(fluegel);
     std::vector<float> f;
     constexpr double kFluegelS = 4.8;
-    const double tFluegelGanz = zeit([&] { fluegel->rechne(einzelnote(21, 27.5, 0, 4 * 48000, static_cast<Frames>(kFluegelS * 48000), 48000.0), f); });
+    const double tFluegelGanz = zeit([&] { fluegel->compute(singleNote(21, 27.5, 0, 4 * 48000, static_cast<Frames>(kFluegelS * 48000), 48000.0), f); });
     const double tFluegel = tFluegelGanz / kFluegelS * kDauerS;
     MESSAGE("Fluegel-Kern A0, 4 s gehalten, 4,8 s Ton: " << 100.0 * tFluegelGanz / kFluegelS << " % der Echtzeit");
     for (const Vorlage& v : vorlagen())

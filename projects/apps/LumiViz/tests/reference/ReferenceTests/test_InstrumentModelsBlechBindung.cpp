@@ -44,8 +44,8 @@
 #include <utility>
 #include <vector>
 
-using namespace lumi::kern;
-using namespace lumi::kern::blech;
+using namespace lumi::core_models;
+using namespace lumi::core_models::blech;
 
 namespace
 {
@@ -55,10 +55,10 @@ constexpr int kRate = 48000;
 double cent(double a, double b) { return a > 0.0 && b > 0.0 ? 1200.0 * std::log2(a / b) : 1e9; }
 
 /// Die gestimmten Kurven aus `werte/blech_ic.txt` (Zeilen `kurve <instrument> <wert> <note> <hex> …`).
-const std::map<std::string, std::map<std::string, Kurve>>& gestimmteKurven()
+const std::map<std::string, std::map<std::string, Curve>>& gestimmteKurven()
 {
     static const auto alle = [] {
-        std::map<std::string, std::map<std::string, Kurve>> r;
+        std::map<std::string, std::map<std::string, Curve>> r;
         std::ifstream f(testpfade::ordner() / "werte" / "blech_ic.txt");
         std::string zeile;
         while (std::getline(f, zeile))
@@ -70,10 +70,10 @@ const std::map<std::string, std::map<std::string, Kurve>>& gestimmteKurven()
             const std::uint64_t bits = std::stoull(hex, nullptr, 16);
             double wert = 0.0;
             std::memcpy(&wert, &bits, sizeof wert);
-            Kurve& k = r[name][welche];
-            k.belegkraft = Belegkraft::Rechnung;
-            k.herkunft = "werte/blech_ic.txt";
-            k.punkte.push_back(NotenWert{note, wert});
+            Curve& k = r[name][welche];
+            k.evidenceLevel = EvidenceLevel::Calculation;
+            k.origin = "werte/blech_ic.txt";
+            k.points.push_back(NoteValue{note, wert});
         }
         return r;
     }();
@@ -87,10 +87,10 @@ const BlechSpiel& gestimmt(const std::string& name)
         std::map<std::string, BlechSpiel> r;
         for (const Vorlage& v : vorlagen())
         {
-            Werte w = werteVon(v);
-            for (const auto& [welche, kurve] : gestimmteKurven().at(v.name)) w.setze(welche, kurve);
-            w.setze(std::string(kBezug), 1.0);
-            const std::vector<std::string> f = richteWerte(kernTyp().tafel, w);
+            Values w = werteVon(v);
+            for (const auto& [welche, kurve] : gestimmteKurven().at(v.name)) w.set(welche, kurve);
+            w.set(std::string(kBezug), 1.0);
+            const std::vector<std::string> f = sanitizeValues(kernTyp().table, w);
             REQUIRE_MESSAGE(f.empty(), v.name << ": " << (f.empty() ? std::string() : f.front()));
             r.emplace(v.name, spielAus(w));
         }
@@ -122,28 +122,28 @@ struct AuftragNote
     int note;
     std::optional<int> stufe;
 };
-Tonauftrag ketteAus(const BlechSpiel& s, const std::vector<AuftragNote>& noten, double endeS, int stufe, double dauerS)
+ToneJob ketteAus(const BlechSpiel& s, const std::vector<AuftragNote>& noten, double endeS, int stufe, double dauerS)
 {
-    Tonauftrag a;
+    ToneJob a;
     a.rate = kRate;
-    a.stufe = stufe;
+    a.velocityLevel = stufe;
     a.frames = frames(dauerS);
     for (std::size_t i = 0; i < noten.size(); ++i)
     {
-        KettenNote n;
-        n.beginn = frames(noten[i].abS);
-        n.ende = frames(i + 1 < noten.size() ? noten[i + 1].abS : endeS);
+        ChainNote n;
+        n.start = frames(noten[i].abS);
+        n.end = frames(i + 1 < noten.size() ? noten[i + 1].abS : endeS);
         n.note = noten[i].note;
         n.hz = zieltonHz(s, noten[i].note);
-        n.bindung = i == 0 ? Bindung::Neu : Bindung::Legato;
-        n.stufe = noten[i].stufe;
-        a.noten.push_back(n);
+        n.slur = i == 0 ? Slur::New : Slur::Legato;
+        n.velocityLevel = noten[i].stufe;
+        a.notes.push_back(n);
     }
-    REQUIRE(pruefeAuftrag(a).empty());
+    REQUIRE(checkJob(a).empty());
     return a;
 }
 
-Ton rechneAuftrag(const BlechSpiel& s, const Tonauftrag& a) { return rechne(s, anschlagAus(a, s), static_cast<double>(a.frames) / kRate); }
+Ton rechneAuftrag(const BlechSpiel& s, const ToneJob& a) { return rechne(s, anschlagAus(a, s), static_cast<double>(a.frames) / kRate); }
 
 /// Die Paare der Herleitung S294 (§4): je Instrument, beide Richtungen je Zeile `a>b`.
 const std::map<std::string, std::string>& paareText()
@@ -188,7 +188,7 @@ struct Lauf
 constexpr double kStaerken[] = {0.2, 0.5, 0.9};
 
 /// Jedes Paar mal drei Staerken mit dieser Bindung; die zweite Note gegen dieselbe Note allein (gleich lang).
-std::vector<Lauf> rechnePaare(const BlechSpiel& s, const std::vector<std::pair<int, int>>& paare, Bindung bindung)
+std::vector<Lauf> rechnePaare(const BlechSpiel& s, const std::vector<std::pair<int, int>>& paare, Slur bindung)
 {
     const bool modal = s.resonator == Resonator::Modal;
     const double ab = modal ? 2.5 : 1.5, dauer = modal ? 5.0 : 3.0;
@@ -316,19 +316,19 @@ TEST_CASE("InstrumentModels 34m-10h-1 Kern lipReed: Expression und Atem laufen u
 {
     const BlechSpiel& s = gestimmt("trumpet");
     const double ab = 1.0, dauer = 2.4;
-    const auto mitSpuren = [&](Tonauftrag a, const std::vector<std::pair<double, double>>& expression, const std::vector<std::pair<double, double>>& atem) {
-        for (const auto& [name, punkte] : {std::pair{std::string(spur::kExpression), expression}, std::pair{std::string(kSpurAtem), atem}})
+    const auto mitSpuren = [&](ToneJob a, const std::vector<std::pair<double, double>>& expression, const std::vector<std::pair<double, double>>& atem) {
+        for (const auto& [name, punkte] : {std::pair{std::string(lane::kExpression), expression}, std::pair{std::string(kSpurAtem), atem}})
         {
             if (punkte.empty()) continue;
-            Spur sp{name, {}};
-            for (const auto& [t, w] : punkte) sp.punkte.push_back({frames(t), w});
-            a.spuren.push_back(std::move(sp));
+            Lane sp{name, {}};
+            for (const auto& [t, w] : punkte) sp.points.push_back({frames(t), w});
+            a.lanes.push_back(std::move(sp));
         }
         return a;
     };
     // die Stufen ueber der Dynamik der Tasten (4,7 und 5,2 dB) — darunter waere die Staerke 0 und die Spuren ohne Wirkung
-    const Tonauftrag kette = ketteAus(s, {{0.0, 65, 0}, {ab, 70, -2}}, dauer, 0, dauer);
-    const Tonauftrag allein = ketteAus(s, {{0.0, 70, -2}}, dauer, 0, dauer);
+    const ToneJob kette = ketteAus(s, {{0.0, 65, 0}, {ab, 70, -2}}, dauer, 0, dauer);
+    const ToneJob allein = ketteAus(s, {{0.0, 70, -2}}, dauer, 0, dauer);
     const struct
     {
         const char* name;
@@ -417,7 +417,7 @@ TEST_CASE("InstrumentModels 34m-10h-1 Waechter: die 87 Paare der Herleitung S294
         BlechSpiel s = gestimmt(name);
         s.legatoStossTiefe = 0.0;  // die Schwellen der Herleitung §9 gelten dem Wechsel ohne Zunge; den Stoss der Posaune prueft 34m-10h-2
         const bool modal = s.resonator == Resonator::Modal;
-        const std::vector<Lauf> laeufe = rechnePaare(s, paareAus(paareText().at(name)), Bindung::Legato);
+        const std::vector<Lauf> laeufe = rechnePaare(s, paareAus(paareText().at(name)), Slur::Legato);
         schreibe("Legato ohne Stoss", name, laeufe);
         std::vector<double> anAuf, anAb;
         double anMax = 0.0, sprungMax = -1e9, tonMax = 0.0, pegelMax = 0.0;
@@ -468,8 +468,8 @@ TEST_CASE("InstrumentModels 34m-10h-5 Waechter: leise Ventilbindungen der Trompe
     REQUIRE(paare.size() == 192);
     const double ab = 0.6, dauer = 1.1;
     std::vector<double> mulde(paare.size()), unterMs(paare.size());
-    std::vector<Tonauftrag> auftraege;
-    for (const auto& [a, b] : paare) auftraege.push_back(ketteAus(s, {{0.0, a, {}}, {ab, b, {}}}, dauer, anschlagStufe(0.3), dauer));
+    std::vector<ToneJob> auftraege;
+    for (const auto& [a, b] : paare) auftraege.push_back(ketteAus(s, {{0.0, a, {}}, {ab, b, {}}}, dauer, velocityLevelOf(0.3), dauer));
     parallelJe(paare.size(), [&](std::size_t i) {
         const Ton t = rechneAuftrag(s, auftraege[i]);
         const auto pegel = [&](double von, double bis) {
@@ -513,7 +513,7 @@ TEST_CASE("InstrumentModels 34m-10h-2 Waechter: Soft tongue senkt den Pegel am W
     for (const auto& f : faelle)
     {
         CAPTURE(f.name);
-        const std::vector<Lauf> laeufe = rechnePaare(gestimmt(f.name), paareAus(paareText().at(f.name)), Bindung::Weich);
+        const std::vector<Lauf> laeufe = rechnePaare(gestimmt(f.name), paareAus(paareText().at(f.name)), Slur::Soft);
         schreibe("Soft tongue", f.name, laeufe);
         for (const Lauf& l : laeufe)
         {
@@ -530,16 +530,16 @@ TEST_CASE("InstrumentModels 34m-10h-2 Waechter: Soft tongue senkt den Pegel am W
     }
     // die Posaune im Legato: der Stoss nur, wo der Zug laeuft
     const BlechSpiel& s = gestimmt("trombone");
-    const auto stossVon = [&](int n1, int n2, Bindung b) {
+    const auto stossVon = [&](int n1, int n2, Slur b) {
         BlechAnschlag a;
         a.kette = {{0.0, n1, zieltonHz(s, n1)}, {1.0, n2, zieltonHz(s, n2), false, b}};
         return steuerungAus(s, a).wechsel.at(1).stoss;
     };
-    CHECK(stossVon(58, 54, Bindung::Legato) == 0.3);
-    CHECK(stossVon(58, 54, Bindung::Weich) == 0.5);
-    CHECK(stossVon(58, 62, Bindung::Legato) == 0.0);  // 1 cm Zug
-    CHECK(stossVon(58, 62, Bindung::Weich) == 0.5);
-    const std::vector<Lauf> legato = rechnePaare(s, paareAus(paareText().at("trombone")), Bindung::Legato);
+    CHECK(stossVon(58, 54, Slur::Legato) == 0.3);
+    CHECK(stossVon(58, 54, Slur::Soft) == 0.5);
+    CHECK(stossVon(58, 62, Slur::Legato) == 0.0);  // 1 cm Zug
+    CHECK(stossVon(58, 62, Slur::Soft) == 0.5);
+    const std::vector<Lauf> legato = rechnePaare(s, paareAus(paareText().at("trombone")), Slur::Legato);
     schreibe("Legato der Posaune mit Stoss", "trombone", legato);
     for (const Lauf& l : legato)
     {
@@ -559,11 +559,11 @@ TEST_CASE("InstrumentModels 34m-10h-2 Waechter: Slide der Posaune gleitet ueber 
     const BlechSpiel& s = gestimmt("trombone");
     const auto steuerung = [&](int n1, int n2) {
         BlechAnschlag a;
-        a.kette = {{0.0, n1, zieltonHz(s, n1)}, {1.5, n2, zieltonHz(s, n2), false, Bindung::Slide}};
+        a.kette = {{0.0, n1, zieltonHz(s, n1)}, {1.5, n2, zieltonHz(s, n2), false, Slur::Slide}};
         return steuerungAus(s, a);
     };
     const auto paare = paareAus("58>54,54>58,53>48,48>53,58>56,56>58,62>59,59>62,65>62,62>65,46>41,41>46");
-    const std::vector<Lauf> laeufe = rechnePaare(s, paare, Bindung::Slide);
+    const std::vector<Lauf> laeufe = rechnePaare(s, paare, Slur::Slide);
     schreibe("Slide ueber den Zug", "trombone", laeufe);
     double tief = 0.0, tonGestimmt = 0.0, tonAus = 0.0;
     int ausweichlagen = 0, legato = 0;
@@ -597,14 +597,14 @@ TEST_CASE("InstrumentModels 34m-10h-2 Waechter: Slide der Posaune gleitet ueber 
     // die Dauer: 50 ms je Halbton, am Zug wenigstens die Zeit der Hand, hoechstens die Note davor
     CHECK(steuerung(58, 54).wechsel[1].gleitenS > 0.2);
     BlechAnschlag kurz;
-    kurz.kette = {{0.0, 58, zieltonHz(s, 58)}, {0.1, 54, zieltonHz(s, 54), false, Bindung::Slide}};
+    kurz.kette = {{0.0, 58, zieltonHz(s, 58)}, {0.1, 54, zieltonHz(s, 54), false, Slur::Slide}};
     CHECK(steuerungAus(s, kurz).wechsel[1].gleitenS == doctest::Approx(0.1));
 }
 
 TEST_CASE("InstrumentModels 34m-10h-2 Waechter: Slide an fester Bohrung ist das Lippenglissando, der Abriss in der Tiefe mit Wert (BH3 a)")
 {
     const BlechSpiel& tr = gestimmt("trumpet");
-    const std::vector<Lauf> t = rechnePaare(tr, paareAus("58>70,70>58,65>74,74>65,58>62,62>58,60>62,62>60,62>67,67>62,65>69,69>65,72>74,74>72"), Bindung::Slide);
+    const std::vector<Lauf> t = rechnePaare(tr, paareAus("58>70,70>58,65>74,74>65,58>62,62>58,60>62,62>60,62>67,67>62,65>69,69>65,72>74,74>72"), Slur::Slide);
     schreibe("Slide ueber die Lippe", "trumpet", t);
     for (const Lauf& l : t)
     {
@@ -620,7 +620,7 @@ TEST_CASE("InstrumentModels 34m-10h-2 Waechter: Slide an fester Bohrung ist das 
     }
     MESSAGE("trumpet Slide auf: " << text(uebersicht(t, aufwaerts)) << "; ab: " << text(uebersicht(t, abwaerts)));
     const BlechSpiel& al = gestimmt("alphorn");
-    const std::vector<Lauf> a = rechnePaare(al, paareAus("54>66,66>54,61>70,70>61,49>58,58>49,42>54,54>42,66>68,68>66,70>72,72>70"), Bindung::Slide);
+    const std::vector<Lauf> a = rechnePaare(al, paareAus("54>66,66>54,61>70,70>61,49>58,58>49,42>54,54>42,66>68,68>66,70>72,72>70"), Slur::Slide);
     schreibe("Slide ueber die Lippe", "alphorn", a);
     for (const Lauf& l : a)
     {
@@ -651,19 +651,19 @@ TEST_CASE("InstrumentModels 34m-10h-2 Rechenzeit: eine Kette gegen den gehaltene
         const BlechSpiel& s = gestimmt(name);
         const int n1 = name == "alphorn" ? 66 : 58, n2 = name == "alphorn" ? 68 : name == "trombone" ? 54 : 60;
         // die Expression laeuft wie ueber die App; vier Noten je Sekunde
-        const auto auftrag = [&](bool kette, Bindung b) {
+        const auto auftrag = [&](bool kette, Slur b) {
             std::vector<AuftragNote> noten;
             for (int k = 0; k < (kette ? 16 : 1); ++k) noten.push_back({0.25 * k, k % 2 == 0 ? n1 : n2, {}});
-            Tonauftrag a = ketteAus(s, noten, dauer, -3, dauer);
-            for (std::size_t i = 1; i < a.noten.size(); ++i) a.noten[i].bindung = b;
-            a.spuren.push_back(Spur{std::string(spur::kExpression), {{0, 0.6}, {frames(dauer), 1.0}}});
+            ToneJob a = ketteAus(s, noten, dauer, -3, dauer);
+            for (std::size_t i = 1; i < a.notes.size(); ++i) a.notes[i].slur = b;
+            a.lanes.push_back(Lane{std::string(lane::kExpression), {{0, 0.6}, {frames(dauer), 1.0}}});
             return a;
         };
         // zum Vergleich ein einzelner Ton mit laufendem Pitch: am bewegten Zug rechnet die Schleife zwei Filtersaetze je Takt
-        Tonauftrag pitch = auftrag(false, Bindung::Neu);
-        pitch.spuren.push_back(Spur{std::string(spur::kPitch), {}});
-        for (int k = 0; k <= 16; ++k) pitch.spuren.back().punkte.push_back({frames(0.25 * k), k % 2 == 0 ? 0.0 : -200.0});
-        const Tonauftrag faelle[] = {auftrag(false, Bindung::Neu), auftrag(true, Bindung::Legato), auftrag(true, Bindung::Slide), pitch};
+        ToneJob pitch = auftrag(false, Slur::New);
+        pitch.lanes.push_back(Lane{std::string(lane::kPitch), {}});
+        for (int k = 0; k <= 16; ++k) pitch.lanes.back().points.push_back({frames(0.25 * k), k % 2 == 0 ? 0.0 : -200.0});
+        const ToneJob faelle[] = {auftrag(false, Slur::New), auftrag(true, Slur::Legato), auftrag(true, Slur::Slide), pitch};
         double beste[4] = {1e9, 1e9, 1e9, 1e9};
         for (int runde = 0; runde < 3; ++runde)
             for (std::size_t i = 0; i < 4; ++i)

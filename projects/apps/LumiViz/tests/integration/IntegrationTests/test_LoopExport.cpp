@@ -163,7 +163,7 @@ TEST_SUITE("Loop Export")
         const std::optional<Wellenform> welle =
             rechneClip(loop, echo, kRate, klaengeZu(clipFassung(loop, echo, saiten)->klangNamen(saiten)), saiten);
         REQUIRE(welle.has_value());
-        const std::optional<lumi::audio::WavInhalt> gelesen = lumi::audio::liesWav(wunsch.datei);
+        const std::optional<lumi::audio::WavContent> gelesen = lumi::audio::liesWav(wunsch.datei);
         REQUIRE(gelesen.has_value());
         CHECK(gelesen->rate == kRate);
         CHECK(gelesen->stereo == welle->klang.daten);
@@ -233,14 +233,14 @@ TEST_SUITE("Loop Export")
         wunsch.loop = loop;
         wunsch.ende = LoopEnde::Nahtlos;
         wunsch.durchlaeufe = 2;
-        wunsch.tiefe = lumi::audio::WavTiefe::Pcm16;
+        wunsch.tiefe = lumi::audio::WavDepth::Pcm16;
         wunsch.datei = QDir(tmp.path()).filePath(QStringLiteral("loop.wav"));
         wunsch.rate = kRate;
         const ExportErgebnis e = fuehreAus(wunsch);
         REQUIRE(e.fehler.isEmpty());
         CHECK(e.frames == 2 * durchlauf);
         CHECK(e.wav.gekappt == 0);  // der Limiter hielt alles unter der Decke
-        CHECK(lumi::audio::liesWav(wunsch.datei)->tiefe == lumi::audio::WavTiefe::Pcm16);
+        CHECK(lumi::audio::liesWav(wunsch.datei)->depth == lumi::audio::WavDepth::Pcm16);
     }
 
     TEST_CASE("Loop Export 30c, WX3 a: ein Loop-Clip des Composers — 24 Bit, Versatz und Laenge")
@@ -258,7 +258,7 @@ TEST_SUITE("Loop Export")
         wunsch.loop = loop;
         wunsch.versatzMs = 3000.0;
         wunsch.laengeMs = 7500.0;
-        wunsch.tiefe = lumi::audio::WavTiefe::Pcm24;
+        wunsch.tiefe = lumi::audio::WavDepth::Pcm24;
         wunsch.datei = QDir(tmp.path()).filePath(QStringLiteral("ausschnitt.wav"));
         wunsch.rate = kRate;
         const ExportErgebnis e = fuehreAus(wunsch);
@@ -334,7 +334,7 @@ TEST_SUITE("Loop Export")
         CHECK(exportName(QStringLiteral("effects_demo"), wunsch) == QStringLiteral("effects_demo_1-13.wav"));
         wunsch.art = ExportArt::Loop;
         CHECK(exportName(QStringLiteral("a/b:c?"), wunsch) == QStringLiteral("a_b_c_.wav"));
-        CHECK(tiefeText(lumi::audio::WavTiefe::Pcm24) == QStringLiteral("24-bit"));
+        CHECK(tiefeText(lumi::audio::WavDepth::Pcm24) == QStringLiteral("24-bit"));
     }
 
     TEST_CASE("Loop Export 30c, WX6 a: das Fenster — Wahl, Export, Ergebnis, gemerkt, Abbruch")

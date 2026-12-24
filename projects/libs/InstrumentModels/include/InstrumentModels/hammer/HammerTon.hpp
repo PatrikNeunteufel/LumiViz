@@ -34,7 +34,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace lumi::kern::hammer
+namespace lumi::core_models::hammer
 {
 
 /// So viel feiner rechnet der Kontakt mit dem Hammer. HS-3 a (S187): 32 — mit ε nahe 1 muss der feine Schritt unter
@@ -47,7 +47,7 @@ inline constexpr int kHammerTeiltoeneMax = 400;
 
 // --- das halbe Pedal (S306; HP7-2 a, HP7-3 a; docs/modellierung/hammer-saite/2026-12-23_S305_herleitung_halbes_pedal.md) ---
 /// So viele Stufen hat der Daempfer: 0 liegt ganz an, `kDaempferStufen` ist frei; u = Stufe / `kDaempferStufen`.
-using kern::kDaempferStufen;
+using core_models::kDamperSteps;
 /// Im Nachklingen wirkt vom Verlust des Daempfers der Anteil (1 − u)^`kDaempferExponent`.
 inline constexpr double kDaempferExponent = 2.5;
 /// So lange (s) beruehrt der Daempfer die Saite, wenn er aus der freien Stellung kommt: dort wirkt der Anteil 1 − u

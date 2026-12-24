@@ -29,11 +29,11 @@
 namespace lumi::messung
 {
 
-using kern::Komplex;
-using kern::blech::BlechAnschlag;
-using kern::blech::BlechInnen;
-using kern::blech::BlechSpiel;
-using kern::blech::BlechSteuerung;
+using core_models::Complex;
+using core_models::blech::BlechAnschlag;
+using core_models::blech::BlechInnen;
+using core_models::blech::BlechSpiel;
+using core_models::blech::BlechSteuerung;
 
 BlechTon messeBlechTon(const BlechInnen& innen, const BlechAnschlag& a, std::int64_t frames)
 {
@@ -68,7 +68,7 @@ BlechTon messeBlech(const BlechSpiel& spiel, const BlechAnschlag& a, std::int64_
 {
     std::vector<float> t;
     BlechInnen innen;
-    kern::blech::rechneBlechTon(spiel, a, t, frames, &innen);
+    core_models::blech::rechneBlechTon(spiel, a, t, frames, &innen);
     const BlechTon m = messeBlechTon(innen, a, frames);
     if (ton != nullptr) *ton = std::move(t);
     return m;
@@ -79,7 +79,7 @@ BlechTon messeBlechGesteuert(const BlechSpiel& spiel, const BlechAnschlag& a, co
 {
     std::vector<float> t;
     BlechInnen innen;
-    kern::blech::rechneBlechTonGesteuert(spiel, a, st, t, frames, &innen);
+    core_models::blech::rechneBlechTonGesteuert(spiel, a, st, t, frames, &innen);
     const BlechTon m = messeBlechTon(innen, a, frames);
     if (ton != nullptr) *ton = std::move(t);
     return m;
@@ -124,9 +124,9 @@ Analyse analyse(const BlechSpiel& s, double zusatz, double flVon, double flBis, 
     a.raster = rasterAus(
         [&](double f) {
             pruefeAbbruch();  // je Frequenz: das Raster einer Zuglage rechnet Sekunden
-            return kern::blech::impedanzImKern(s, zusatz, f);
+            return core_models::blech::impedanzImKern(s, zusatz, f);
         },
-        15.0, bisHz, 0.1, kern::blech::impedanzImKern(s, zusatz, 0.0).real());
+        15.0, bisHz, 0.1, core_models::blech::impedanzImKern(s, zusatz, 0.0).real());
     a.spitzen = spitzenAus(a.raster);
     const LippeLinear l = lippeAus(s);
     for (double fl = flVon; fl < flBis; fl *= 1.002)
@@ -224,7 +224,7 @@ Mess miss(const Taste& t, double fl, double druck, double lippeAnfang = 0.0)
     BlechInnen innen;
     innen.kesselMerken = true;
     std::vector<float> ton;
-    kern::blech::rechneBlechTonGesteuert(*t.spiel, a, st, ton, static_cast<std::int64_t>(std::llround(t.dauerS * kRate)), &innen);
+    core_models::blech::rechneBlechTonGesteuert(*t.spiel, a, st, ton, static_cast<std::int64_t>(std::llround(t.dauerS * kRate)), &innen);
     const BlechLauf l = messeLauf(innen, t.dauerS, druck);
     m.lippeMax = innen.lippeMax;
     m.endlich = l.endlich;
@@ -298,7 +298,7 @@ BlechStaerkeBericht feld(const Taste& t, double flVon, double flBis, const std::
     }
     // LR16 a (neu): die groesste Oeffnung im Dauerzustand ueber dem Ruhespalt dieser Lippe — dort beginnt sie im Ton
     const auto oeffnungVon = [&](const Mess& m) {
-        const double h0 = kern::blech::ruhespalt(*t.spiel, m.fl);
+        const double h0 = core_models::blech::ruhespalt(*t.spiel, m.fl);
         return h0 > 0.0 ? std::max(0.0, m.lippeMax) / h0 : 0.0;
     };
     // BS3 a (Patrik S274): die gewaehlte Stelle so pruefen, wie die App sie spielt — mit dem Tonbeginn nach LR16 a (die Lippe
@@ -339,17 +339,17 @@ BlechStimmung blechStimmung(const BlechSpiel& spiel, const std::vector<int>& nur
 {
     // aus dem ungestimmten Spiel (die gestimmten Kurven wirken beim Stimmen nicht)
     BlechSpiel s = spiel;
-    s.lippeJeNote = s.lippeJeNoteLeise = s.lippeJeNoteLaut = s.zugJeNote = s.schwelleJeNote = s.endeJeNote = kern::Kurve{};
-    s.oeffnungJeNote = s.oeffnungJeNoteLeise = s.oeffnungJeNoteLaut = s.nachklangJeNote = s.dynamikDb = kern::Kurve{};
-    s.lippenAnteilJeNote = kern::Kurve{};
-    s.staerkeJeStufe.assign(kern::dynamik::kStufen, kern::Kurve{});
-    if (!s.vorbereitet) kern::blech::bereite(s);
-    const bool modal = s.resonator == kern::blech::Resonator::Modal;
+    s.lippeJeNote = s.lippeJeNoteLeise = s.lippeJeNoteLaut = s.zugJeNote = s.schwelleJeNote = s.endeJeNote = core_models::Curve{};
+    s.oeffnungJeNote = s.oeffnungJeNoteLeise = s.oeffnungJeNoteLaut = s.nachklangJeNote = s.dynamikDb = core_models::Curve{};
+    s.lippenAnteilJeNote = core_models::Curve{};
+    s.staerkeJeStufe.assign(core_models::dynamik::kStufen, core_models::Curve{});
+    if (!s.vorbereitet) core_models::blech::bereite(s);
+    const bool modal = s.resonator == core_models::blech::Resonator::Modal;
     std::vector<int> noten;
     for (int note = s.noteMin; note <= s.noteMax; ++note)
-        if (kern::blech::spielbar(s, note) && (nurTasten.empty() || std::find(nurTasten.begin(), nurTasten.end(), note) != nurTasten.end()))
+        if (core_models::blech::spielbar(s, note) && (nurTasten.empty() || std::find(nurTasten.begin(), nurTasten.end(), note) != nurTasten.end()))
             noten.push_back(note);
-    const double obenHz = kern::blech::zieltonHz(s, s.noteMax);
+    const double obenHz = core_models::blech::zieltonHz(s, s.noteMax);
     const double bisHz = std::min(2500.0, 1.4 * obenHz + 60.0);
     const double lauterMal = s.ffFaktor / s.ppFaktor;
     const std::array<double, 3> mal = {s.ppFaktor, s.ppFaktor * std::sqrt(lauterMal), s.ffFaktor};  // pp, mf, ff (LR14 a)
@@ -371,7 +371,7 @@ BlechStimmung blechStimmung(const BlechSpiel& spiel, const std::vector<int>& nur
         const auto start = std::chrono::steady_clock::now();
         BlechTastenBericht& r = je[ni];
         r.note = noten[ni];
-        r.zielHz = kern::blech::zieltonHz(s, r.note);
+        r.zielHz = core_models::blech::zieltonHz(s, r.note);
         const double ziel = r.zielHz;
         const double flVon = ziel / 3.0, flBis = 1.2 * ziel;
         // 1. Zug bzw. Griff und Register
@@ -423,7 +423,7 @@ BlechStimmung blechStimmung(const BlechSpiel& spiel, const std::vector<int>& nur
         else if (!s.ventilM.empty())
         {
             int griff = -1;
-            for (const kern::blech::Taste& k : s.tasten)
+            for (const core_models::blech::Taste& k : s.tasten)
                 if (k.note == r.note) griff = k.griff;
             if (griff >= 0)
                 for (std::size_t k = 0; k < s.ventilM.size(); ++k)
@@ -558,7 +558,7 @@ BlechStimmung blechStimmung(const BlechSpiel& spiel, const std::vector<int>& nur
             const BlechSteuerung st{{fl[k] / t.ziel}, {t.zusatz}, r.staerke[k].druckPa, r.staerke[k].oeffnung};
             BlechInnen innen;
             std::vector<float> ton;
-            kern::blech::rechneBlechTonGesteuert(s, anschlag, st, ton, static_cast<std::int64_t>(std::llround((t.dauerS + kAusklangBisS) * kRate)),
+            core_models::blech::rechneBlechTonGesteuert(s, anschlag, st, ton, static_cast<std::int64_t>(std::llround((t.dauerS + kAusklangBisS) * kRate)),
                                                  &innen);
             const auto ende = static_cast<std::size_t>(std::llround(t.dauerS * kRate));
             double bezug = 0.0;
@@ -573,12 +573,12 @@ BlechStimmung blechStimmung(const BlechSpiel& spiel, const std::vector<int>& nur
     });
 
     BlechStimmung st;
-    for (kern::Kurve* k : {&st.lippe, &st.lippeLeise, &st.lippeLaut, &st.zug, &st.schwelle, &st.ende, &st.oeffnung, &st.oeffnungLeise,
+    for (core_models::Curve* k : {&st.lippe, &st.lippeLeise, &st.lippeLaut, &st.zug, &st.schwelle, &st.ende, &st.oeffnung, &st.oeffnungLeise,
                            &st.oeffnungLaut, &st.nachklang})
     {
-        k->belegkraft = kern::Belegkraft::Rechnung;
-        k->quellen = {"lumiviz"};  // 34m-9 (WZ1 a, wie die Zunge): gestimmt von LumiViz
-        k->herkunft = "tuned through the model (34m-7d, 34m-8): register and slide or fingering from the threshold analysis at the impedance "
+        k->evidenceLevel = core_models::EvidenceLevel::Calculation;
+        k->sources = {"lumiviz"};  // 34m-9 (WZ1 a, wie die Zunge): gestimmt von LumiViz
+        k->origin = "tuned through the model (34m-7d, 34m-8): register and slide or fingering from the threshold analysis at the impedance "
                       "the lip sees in the core, the threshold where the note at threshold lies on the key (LR14 a), the lip per strength in a "
                       "map of the lip resonance at the steady state, its largest opening there (LR16 a), the end of the characteristic as its "
                       "first drop with the lip starting open, the release time at pp down to -60 dB (BW4 a); one point per key";
@@ -588,22 +588,22 @@ BlechStimmung blechStimmung(const BlechSpiel& spiel, const std::vector<int>& nur
         if (r.schwellePa <= 0.0) continue;
         const double mitte = r.staerke[1].steht ? r.staerke[1].lippe : (r.staerke[0].steht ? r.staerke[0].lippe : r.staerke[2].lippe);
         const auto lippe = [&](std::size_t k) { return r.staerke[k].steht ? r.staerke[k].lippe : (mitte > 0.0 ? mitte : 1.0); };
-        st.lippe.punkte.push_back({r.note, lippe(1)});
-        st.lippeLeise.punkte.push_back({r.note, lippe(0)});
-        st.lippeLaut.punkte.push_back({r.note, lippe(2)});
-        st.zug.punkte.push_back({r.note, r.zusatzM});
-        st.schwelle.punkte.push_back({r.note, r.schwellePa});
-        st.ende.punkte.push_back({r.note, r.endePa});
+        st.lippe.points.push_back({r.note, lippe(1)});
+        st.lippeLeise.points.push_back({r.note, lippe(0)});
+        st.lippeLaut.points.push_back({r.note, lippe(2)});
+        st.zug.points.push_back({r.note, r.zusatzM});
+        st.schwelle.points.push_back({r.note, r.schwellePa});
+        st.ende.points.push_back({r.note, r.endePa});
         const double oMitte = r.staerke[1].steht ? r.staerke[1].oeffnung : (r.staerke[0].steht ? r.staerke[0].oeffnung : r.staerke[2].oeffnung);
         const auto oeffnung = [&](std::size_t k) { return r.staerke[k].steht ? r.staerke[k].oeffnung : oMitte; };
-        st.oeffnung.punkte.push_back({r.note, oeffnung(1)});
-        st.oeffnungLeise.punkte.push_back({r.note, oeffnung(0)});
-        st.oeffnungLaut.punkte.push_back({r.note, oeffnung(2)});
-        st.nachklang.punkte.push_back({r.note, r.nachklangS > 0.0 ? r.nachklangS : 1.0});
+        st.oeffnung.points.push_back({r.note, oeffnung(1)});
+        st.oeffnungLeise.points.push_back({r.note, oeffnung(0)});
+        st.oeffnungLaut.points.push_back({r.note, oeffnung(2)});
+        st.nachklang.points.push_back({r.note, r.nachklangS > 0.0 ? r.nachklangS : 1.0});
     }
     // BD1 a, BD2 a, BD3 a (S272): die zweite Runde mit allen gestimmten Kurven — je Taste Stufe → Staerke und Dynamik am
     // Dauerton (wie ZV10 a an der Zunge)
-    kern::blech::BlechSpiel mit = s;
+    core_models::blech::BlechSpiel mit = s;
     mit.lippeJeNote = st.lippe;
     mit.lippeJeNoteLeise = st.lippeLeise;
     mit.lippeJeNoteLaut = st.lippeLaut;
@@ -621,26 +621,26 @@ BlechStimmung blechStimmung(const BlechSpiel& spiel, const std::vector<int>& nur
     parallelAbbrechbar(gestimmt.size(), [&](std::size_t i) {
         dyn[i] = messeDynamik([&](double e) { return dauertonPegel(mit, gestimmt[i], e); });
     });
-    st.staerkeJeStufe.assign(kern::dynamik::kStufen, kern::Kurve{});
-    for (kern::Kurve* k : {&st.dynamik})
+    st.staerkeJeStufe.assign(core_models::dynamik::kStufen, core_models::Curve{});
+    for (core_models::Curve* k : {&st.dynamik})
     {
-        k->belegkraft = kern::Belegkraft::Rechnung;
-        k->quellen = {"lumiviz"};
-        k->herkunft = "tuned through the model (BD3 a, S272): the steady tone of the key at expression 0 against 1, K-weighted "
+        k->evidenceLevel = core_models::EvidenceLevel::Calculation;
+        k->sources = {"lumiviz"};
+        k->origin = "tuned through the model (BD3 a, S272): the steady tone of the key at expression 0 against 1, K-weighted "
                       "level in 1 m of the last 0.6 s; one point per key";
     }
-    for (kern::Kurve& k : st.staerkeJeStufe)
+    for (core_models::Curve& k : st.staerkeJeStufe)
     {
-        k.belegkraft = kern::Belegkraft::Rechnung;
-        k.quellen = {"lumiviz"};
-        k.herkunft = "tuned through the model (BD1 a, BD2 a, S272): the expression at which the steady tone of the key sounds this "
+        k.evidenceLevel = core_models::EvidenceLevel::Calculation;
+        k.sources = {"lumiviz"};
+        k.origin = "tuned through the model (BD1 a, BD2 a, S272): the expression at which the steady tone of the key sounds this "
                      "many dB quieter than at 1 (messeDynamik, within 0.05 dB); 0 below the dynamics; one point per key";
     }
     for (std::size_t i = 0; i < gestimmt.size(); ++i)
     {
-        st.dynamik.punkte.push_back({gestimmt[i], dyn[i].dynamikDb});
+        st.dynamik.points.push_back({gestimmt[i], dyn[i].dynamikDb});
         for (std::size_t k = 0; k < st.staerkeJeStufe.size(); ++k)
-            st.staerkeJeStufe[k].punkte.push_back({gestimmt[i], dyn[i].staerkeJeStufe[k]});
+            st.staerkeJeStufe[k].points.push_back({gestimmt[i], dyn[i].staerkeJeStufe[k]});
     }
     // ST1-2 a (S282): die dritte Runde — der Anteil der Lippe am gespielten Ton, mit allen gestimmten Kurven
     mit.dynamikDb = st.dynamik;
@@ -650,27 +650,27 @@ BlechStimmung blechStimmung(const BlechSpiel& spiel, const std::vector<int>& nur
     return st;
 }
 
-kern::Kurve lippenAnteilKurve(const kern::blech::BlechSpiel& s, const std::vector<int>& nurTasten)
+core_models::Curve lippenAnteilKurve(const core_models::blech::BlechSpiel& s, const std::vector<int>& nurTasten)
 {
     std::vector<int> noten = nurTasten;
     if (noten.empty())
         for (int note = s.noteMin; note <= s.noteMax; ++note)
-            if (kern::blech::spielbar(s, note)) noten.push_back(note);
+            if (core_models::blech::spielbar(s, note)) noten.push_back(note);
     std::vector<double> anteil(noten.size(), 1.0);
     parallelAbbrechbar(noten.size(), [&](std::size_t i) { anteil[i] = lippenAnteil(s, noten[i]); });
-    kern::Kurve k;
-    k.belegkraft = kern::Belegkraft::Rechnung;
-    k.quellen = {"lumiviz"};
-    k.herkunft = "tuned through the model (ST1-2 a, S282): the steady tone of the key at mf with the lane lip at +10 and -10 cent, "
+    core_models::Curve k;
+    k.evidenceLevel = core_models::EvidenceLevel::Calculation;
+    k.sources = {"lumiviz"};
+    k.origin = "tuned through the model (ST1-2 a, S282): the steady tone of the key at mf with the lane lip at +10 and -10 cent, "
                  "the change of the played pitch over 20 cent (tonhoeheNahe); one point per key";
-    for (std::size_t i = 0; i < noten.size(); ++i) k.punkte.push_back({noten[i], anteil[i]});
+    for (std::size_t i = 0; i < noten.size(); ++i) k.points.push_back({noten[i], anteil[i]});
     return k;
 }
 
-double lippenAnteil(const kern::blech::BlechSpiel& s, int note)
+double lippenAnteil(const core_models::blech::BlechSpiel& s, int note)
 {
-    const double ziel = kern::blech::zieltonHz(s, note);
-    const double dauer = s.resonator == kern::blech::Resonator::Modal ? 12.0 : (ziel < 300.0 ? 6.0 : 4.0);
+    const double ziel = core_models::blech::zieltonHz(s, note);
+    const double dauer = s.resonator == core_models::blech::Resonator::Modal ? 12.0 : (ziel < 300.0 ? 6.0 : 4.0);
     const auto ton = [&](double lippe) {
         pruefeAbbruch();
         BlechAnschlag a;
@@ -681,7 +681,7 @@ double lippenAnteil(const kern::blech::BlechSpiel& s, int note)
         a.lippeCent = lippe;
         BlechInnen innen;
         std::vector<float> t;
-        kern::blech::rechneBlechTon(s, a, t, static_cast<std::int64_t>(dauer * kRate), &innen);
+        core_models::blech::rechneBlechTon(s, a, t, static_cast<std::int64_t>(dauer * kRate), &innen);
         return tonhoeheNahe(innen.summe, ziel, 1.0);
     };
     const double hoch = ton(kLippenAnteilMessCent), tief = ton(-kLippenAnteilMessCent);
@@ -689,11 +689,11 @@ double lippenAnteil(const kern::blech::BlechSpiel& s, int note)
     return cent(hoch, tief) / (2.0 * kLippenAnteilMessCent);
 }
 
-double dauertonPegel(const kern::blech::BlechSpiel& s, int note, double expression)
+double dauertonPegel(const core_models::blech::BlechSpiel& s, int note, double expression)
 {
     pruefeAbbruch();
-    const double ziel = kern::blech::zieltonHz(s, note);
-    const double dauer = s.resonator == kern::blech::Resonator::Modal ? 12.0 : (ziel < 300.0 ? 6.0 : 4.0);
+    const double ziel = core_models::blech::zieltonHz(s, note);
+    const double dauer = s.resonator == core_models::blech::Resonator::Modal ? 12.0 : (ziel < 300.0 ? 6.0 : 4.0);
     BlechAnschlag a;
     a.kette = {{0.0, note, ziel}};
     a.expression = expression;
@@ -702,20 +702,20 @@ double dauertonPegel(const kern::blech::BlechSpiel& s, int note, double expressi
     BlechInnen innen;
     innen.kesselMerken = true;
     std::vector<float> t;
-    kern::blech::rechneBlechTon(s, a, t, static_cast<std::int64_t>(dauer * kRate), &innen);
-    return messeLauf(innen, dauer, kern::blech::blasdruck(s, note, expression)).schall.lk;
+    core_models::blech::rechneBlechTon(s, a, t, static_cast<std::int64_t>(dauer * kRate), &innen);
+    return messeLauf(innen, dauer, core_models::blech::blasdruck(s, note, expression)).schall.lk;
 }
 
 Stimmer blechStimmer()
 {
-    using namespace kern::blech;
-    return Stimmer{std::string(kKernName), [](const kern::Fabrik&, const kern::Werte& werte, const std::vector<std::string>& namen) {
+    using namespace core_models::blech;
+    return Stimmer{std::string(kKernName), [](const core_models::Factory&, const core_models::Values& werte, const std::vector<std::string>& namen) {
                        GestimmteWerte aus;
                        const std::string_view alle[] = {kLippe,     kLippeLeise,    kLippeLaut,    kZug,      kSchwelle,
                                                         kEnde,      kOeffnung,      kOeffnungLeise, kOeffnungLaut, kNachklang,
-                                                        kern::dynamik::kDynamik};
+                                                        core_models::dynamik::kDynamik};
                        bool stufe = false;
-                       for (int k = 0; k < kern::dynamik::kStufen; ++k) stufe = stufe || enthaelt(namen, kern::dynamik::stufenName(k));
+                       for (int k = 0; k < core_models::dynamik::kStufen; ++k) stufe = stufe || enthaelt(namen, core_models::dynamik::stufenName(k));
                        if (!stufe && std::none_of(std::begin(alle), std::end(alle), [&](std::string_view n) { return enthaelt(namen, n); }))
                        {
                            // ST1-2 a: allein der Anteil der Lippe — er steht zuletzt und misst mit den gestimmten Kurven der Werte
@@ -724,7 +724,7 @@ Stimmer blechStimmer()
                        }
                        // alle sechs entstehen zusammen (die Lippe an Zuglage bzw. Griff, Schwelle und Ende der Taste)
                        const BlechStimmung st = blechStimmung(spielAus(werte));
-                       const auto gib = [&](std::string_view name, const kern::Kurve& k) {
+                       const auto gib = [&](std::string_view name, const core_models::Curve& k) {
                            if (enthaelt(namen, name)) aus.emplace_back(std::string(name), k);
                        };
                        gib(kLippe, st.lippe);
@@ -737,9 +737,9 @@ Stimmer blechStimmer()
                        gib(kOeffnungLeise, st.oeffnungLeise);
                        gib(kOeffnungLaut, st.oeffnungLaut);
                        gib(kNachklang, st.nachklang);
-                       for (int k = 0; k < kern::dynamik::kStufen; ++k)
-                           gib(kern::dynamik::stufenName(k), st.staerkeJeStufe[static_cast<std::size_t>(k)]);
-                       gib(kern::dynamik::kDynamik, st.dynamik);
+                       for (int k = 0; k < core_models::dynamik::kStufen; ++k)
+                           gib(core_models::dynamik::stufenName(k), st.staerkeJeStufe[static_cast<std::size_t>(k)]);
+                       gib(core_models::dynamik::kDynamik, st.dynamik);
                        gib(kLippenAnteil, st.lippenAnteil);
                        return aus;
                    }};

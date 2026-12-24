@@ -30,17 +30,17 @@ namespace lumi::messung
 [[nodiscard]] Stimmer stabStimmer();
 
 /// Der Pegel des Partners eines Spiels nach seinem Ziel (siehe Kopf), mit Belegkraft *Rechnung*.
-[[nodiscard]] kern::Kurve stabPartnerPegel(const kern::stab::StabSpiel& spiel);
+[[nodiscard]] core_models::Curve stabPartnerPegel(const core_models::stab::StabSpiel& spiel);
 
 /// Die Fenster der Bogenkraft (unten und oben je pp, mf, ff), mit Belegkraft *Rechnung*; das Spiel traegt seinen Bezug.
 struct BogenFenster
 {
-    std::array<kern::Kurve, 3> unten, oben;
+    std::array<core_models::Curve, 3> unten, oben;
 };
-[[nodiscard]] BogenFenster stabBogenFenster(const kern::stab::StabSpiel& spiel);
+[[nodiscard]] BogenFenster stabBogenFenster(const core_models::stab::StabSpiel& spiel);
 
 /// Die Tonhoehe eines gestrichenen Tons im gehaltenen Teil (Median der stimmhaften Rahmen, YIN 30 … 4000 Hz; wie IC
 /// `StabMessung::spielHz`); 0, wenn er nicht schwingt (weniger als die Haelfte stimmhaft, oder kein gehaltener Teil).
-[[nodiscard]] double stabSpielHz(const kern::stab::StabMessung& messung, int rate);
+[[nodiscard]] double stabSpielHz(const core_models::stab::StabMessung& messung, int rate);
 
 }  // namespace lumi::messung

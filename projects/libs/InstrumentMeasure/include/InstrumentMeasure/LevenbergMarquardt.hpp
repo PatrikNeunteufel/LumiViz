@@ -45,8 +45,8 @@ namespace lumi::messung
 
 /// Eine dichte Matrix, zeilenweise; und a·x = b nach Gauss mit Spaltenpivot (eine Spalte ohne Pivot bekommt x = 0) —
 /// seit 0.8.0 in `InstrumentCore/Ausgleich` (Core 0.10.0; der Kern `pluckedString` rechnet zur Laufzeit damit, 34k-7d-4).
-using kern::Matrix;
-using kern::loese;
+using core_models::Matrix;
+using core_models::solve;
 
 double quadratsumme(const std::vector<double>& r);
 

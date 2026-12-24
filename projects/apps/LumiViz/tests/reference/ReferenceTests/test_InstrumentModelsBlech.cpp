@@ -77,8 +77,8 @@
 #include <tuple>
 #include <vector>
 
-using namespace lumi::kern;
-using namespace lumi::kern::blech;
+using namespace lumi::core_models;
+using namespace lumi::core_models::blech;
 
 namespace
 {
@@ -152,14 +152,14 @@ std::vector<float> spiele(const BlechSpiel& s, double lippeHz, double druckPa, d
 }
 
 /// Die Antwort einer Folge bei f im Fenster [von, bis) s mit Hann-Fenster.
-Komplex fenster(const std::vector<double>& x, double hz, double vonS, double bisS)
+Complex fenster(const std::vector<double>& x, double hz, double vonS, double bisS)
 {
     const auto i0 = static_cast<std::size_t>(vonS * kRate), i1 = std::min(x.size(), static_cast<std::size_t>(bisS * kRate));
-    Komplex s(0.0, 0.0);
+    Complex s(0.0, 0.0);
     for (std::size_t i = i0; i < i1; ++i)
     {
         const double w = 0.5 - 0.5 * std::cos(2.0 * kPi * static_cast<double>(i - i0) / static_cast<double>(i1 - i0));
-        s += w * x[i] * std::exp(Komplex(0.0, -2.0 * kPi * hz * static_cast<double>(i) / kRate));
+        s += w * x[i] * std::exp(Complex(0.0, -2.0 * kPi * hz * static_cast<double>(i) / kRate));
     }
     return s;
 }
@@ -188,7 +188,7 @@ double pegelGegenUebertragung(BlechSpiel s, const Ort& o, double bisHz, std::str
         }
     }
     const AbstrahlungJeFluss ziel(ganzeBohrung(s, 0.0), kRate, s.luft());
-    std::vector<Komplex> uk, pk;
+    std::vector<Complex> uk, pk;
     double groesstU = 0.0;
     for (int k = 1; k * f0 <= bisHz; ++k)
     {
@@ -216,7 +216,7 @@ double schwerpunkt(const std::vector<double>& t, double vonS, std::size_t n)
     std::vector<double> x(n);
     for (std::size_t i = 0; i < n; ++i) x[i] = t[ab + i] * (0.5 - 0.5 * std::cos(2.0 * kPi * static_cast<double>(i) / static_cast<double>(n)));
     std::vector<std::complex<double>> s(n / 2 + 1);
-    fft().vorwaerts(x, s);
+    fft().forward(x, s);
     double a = 0.0, b = 0.0;
     for (std::size_t k = 1; k < s.size(); ++k)
     {
@@ -238,14 +238,14 @@ double rms(const std::vector<double>& t, double vonS, double bisS)
 
 TEST_CASE("InstrumentModels 34m-7b Kern lipReed: Tafel, Fabrik, Vorlagen, Werte hin und zurueck")
 {
-    const std::vector<std::string> namen = kerne().namen();
+    const std::vector<std::string> namen = kerne().names();
     CHECK(std::find(namen.begin(), namen.end(), std::string(kKernName)) != namen.end());
-    const KernTyp& t = kernTyp();
-    CHECK(pruefeTafel(t.tafel).empty());
-    CHECK(t.tafel.rechenFassung == 4);  // S293 (34m-10g-3)
-    CHECK(t.tafel.umfangVon == "noteMin");
-    CHECK(t.tafel.bezugWert == std::string(kBezug));
-    CHECK(t.auskunft.rechenweg == Rechenweg::Kette);
+    const CoreType& t = kernTyp();
+    CHECK(checkTable(t.table).empty());
+    CHECK(t.table.algorithmVersion == 4);  // S293 (34m-10g-3)
+    CHECK(t.table.keyRangeFrom == "noteMin");
+    CHECK(t.table.referenceValue == std::string(kBezug));
+    CHECK(t.info.computePath == ComputePath::Chain);
     REQUIRE(vorlagen().size() == 3);
     CHECK(vorlagen()[0].name == "trombone");
     CHECK(vorlagen()[1].name == "alphorn");
@@ -253,10 +253,10 @@ TEST_CASE("InstrumentModels 34m-7b Kern lipReed: Tafel, Fabrik, Vorlagen, Werte 
     for (const Vorlage& v : vorlagen())
     {
         CAPTURE(v.name);
-        Werte w = werteVon(v);
+        Values w = werteVon(v);
         // ungestimmt: richteWerte meldet genau die leeren gestimmten Kurven (seit 34m-8 zehn: dazu Oeffnung pp / mf / ff, Nachklang;
         // seit S272 21: dazu zehn Stufen und die Dynamik, BD1 a, BD3 a; seit S282 22: dazu der Anteil der Lippe, ST1-2 a)
-        const std::vector<std::string> f = richteWerte(t.tafel, w);
+        const std::vector<std::string> f = sanitizeValues(t.table, w);
         CHECK(f.size() == 22);
         for (const std::string& e : f) CHECK_MESSAGE(e.find("tuned value empty") != std::string::npos, e);
         const BlechSpiel s = spielAus(w);
@@ -328,11 +328,11 @@ TEST_CASE("InstrumentModels 34m-2 IC test_gemeinsam: Rohr — Zylinder offen und
     }
     for (const double f : {echt[0].hz, 0.5 * (echt[0].hz + echt[1].hz)})
     {
-        Komplex s(0.0, 0.0);
-        for (std::size_t i = 0; i < p.size(); ++i) s += p[i] * std::exp(Komplex(0.0, -2.0 * kPi * f * i / 48000.0));
+        Complex s(0.0, 0.0);
+        for (std::size_t i = 0; i < p.size(); ++i) s += p[i] * std::exp(Complex(0.0, -2.0 * kPi * f * i / 48000.0));
         s /= 48000.0;
-        Komplex z(0.0, 0.0);
-        const Komplex sw(0.0, 2.0 * kPi * f);
+        Complex z(0.0, 0.0);
+        const Complex sw(0.0, 2.0 * kPi * f);
         for (const ImpedanzMode& m : echt)
         {
             const double wn = 2.0 * kPi * m.hz;
@@ -407,11 +407,11 @@ TEST_CASE("InstrumentModels 34m-7b Spiel: Tasten, Zielton, Ruhespalt, beta_eff, 
     CHECK(betaWirksam(al, 0.0) == 0.0);
     // LR14 a
     BlechSpiel s = p;
-    s.schwelleJeNote = kurveAusPunkten({{34, 1000.0}, {74, 1000.0}});
+    s.schwelleJeNote = curveFromPoints({{34, 1000.0}, {74, 1000.0}});
     CHECK(blasdruck(s, 58, 0.0) == doctest::Approx(1250.0));
     CHECK(blasdruck(s, 58, 1.0) == doctest::Approx(3400.0));
     CHECK(blasdruck(s, 58, 0.5) == doctest::Approx(1250.0 * std::sqrt(3400.0 / 1250.0)));
-    s.endeJeNote = kurveAusPunkten({{34, 2000.0}, {74, 2000.0}});
+    s.endeJeNote = curveFromPoints({{34, 2000.0}, {74, 2000.0}});
     CHECK(blasdruck(s, 58, 1.0) == doctest::Approx(2000.0));
     // eine nicht spielbare Taste klingt nicht
     BlechAnschlag a;
@@ -480,7 +480,7 @@ TEST_CASE("InstrumentModels 34m-7b Kern gegen die Analyse an je drei Toenen: Ton
 
 namespace
 {
-Werte werteAusBeleg(const Vorlage& v);  // unten, aus werte/blech_ic.txt
+Values werteAusBeleg(const Vorlage& v);  // unten, aus werte/blech_ic.txt
 }
 
 TEST_CASE("InstrumentModels 34m-7b Verhalten: Schmettern, Kette mit Zug, Vibrato, Growl, Daempfer, Wah-Wah")
@@ -629,40 +629,40 @@ TEST_CASE("InstrumentModels 34m-7b Determinismus ueber Threads, innere Groesse m
     parallelJe(2, [&](std::size_t i) { rechne(i, b[i]); }, 2);
     for (std::size_t i = 0; i < 2; ++i) CHECK(a[i] == b[i]);
     // ueber den Kern mit gestimmten Werten (je Kurve ein Punkt: die Lippe am Tal der Analyse, Schwelle der Analyse)
-    Werte w = werteVon(vorlage("trombone"));
+    Values w = werteVon(vorlage("trombone"));
     const int note = 58;
     const auto einPunkt = [&](double x) {
-        Kurve k = kurveAusPunkten({{note, x}});
-        k.belegkraft = Belegkraft::Rechnung;
-        k.herkunft = "Test";
+        Curve k = curveFromPoints({{note, x}});
+        k.evidenceLevel = EvidenceLevel::Calculation;
+        k.origin = "Test";
         return k;
     };
     const double r = op.lippeHz / zieltonHz(p, note);
-    w.setze(std::string(kLippe), einPunkt(r));
-    w.setze(std::string(kLippeLeise), einPunkt(r));
-    w.setze(std::string(kLippeLaut), einPunkt(r));
-    w.setze(std::string(kZug), einPunkt(0.0));
-    w.setze(std::string(kSchwelle), einPunkt(op.druckPa));
-    w.setze(std::string(kEnde), einPunkt(1e5));
+    w.set(std::string(kLippe), einPunkt(r));
+    w.set(std::string(kLippeLeise), einPunkt(r));
+    w.set(std::string(kLippeLaut), einPunkt(r));
+    w.set(std::string(kZug), einPunkt(0.0));
+    w.set(std::string(kSchwelle), einPunkt(op.druckPa));
+    w.set(std::string(kEnde), einPunkt(1e5));
     // 34m-8: die Lippe beginnt in Ruhe (Oeffnung 0, wie vor LR16 a neu), Nachklang 1 s
-    for (const std::string_view n : {kOeffnung, kOeffnungLeise, kOeffnungLaut}) w.setze(std::string(n), einPunkt(0.0));
-    w.setze(std::string(kNachklang), einPunkt(1.0));
+    for (const std::string_view n : {kOeffnung, kOeffnungLeise, kOeffnungLaut}) w.set(std::string(n), einPunkt(0.0));
+    w.set(std::string(kNachklang), einPunkt(1.0));
     // BD1 a, BD3 a (S272): Staerke je Stufe linear, Dynamik 20 dB — der Fall spielt Stufe 0
-    for (int s = 0; s < dynamik::kStufen; ++s) w.setze(dynamik::stufenName(s), einPunkt(1.0 + dynamik::stufeDb(s) / 20.0));
-    w.setze(std::string(dynamik::kDynamik), einPunkt(20.0));
-    w.setze(std::string(kLippenAnteil), einPunkt(1.0));  // ST1-2 a (S282): geht nicht in den Ton ein
-    const std::vector<std::string> f = richteWerte(kernTyp().tafel, w);
+    for (int s = 0; s < dynamik::kStufen; ++s) w.set(dynamik::stufenName(s), einPunkt(1.0 + dynamik::stufeDb(s) / 20.0));
+    w.set(std::string(dynamik::kDynamik), einPunkt(20.0));
+    w.set(std::string(kLippenAnteil), einPunkt(1.0));  // ST1-2 a (S282): geht nicht in den Ton ein
+    const std::vector<std::string> f = sanitizeValues(kernTyp().table, w);
     REQUIRE_MESSAGE(f.empty(), (f.empty() ? std::string() : f.front()));
     std::vector<std::string> fehler;
-    const std::shared_ptr<const Tonkern> k = kerne().erzeuge(kKernName, w, &fehler);
+    const std::shared_ptr<const ToneCore> k = kerne().create(kKernName, w, &fehler);
     REQUIRE_MESSAGE(k != nullptr, (fehler.empty() ? std::string() : fehler.front()));
-    Tonauftrag auftrag = einzelnote(note, zieltonHz(p, note), 0, 19200, 28800, 48000.0);
-    Innere innere;
-    innere.gewuenscht = {std::string(kInnererKessel)};
+    ToneJob auftrag = singleNote(note, zieltonHz(p, note), 0, 19200, 28800, 48000.0);
+    InnerQuantities innere;
+    innere.requested = {std::string(kInnererKessel)};
     std::vector<float> t;
-    k->rechne(auftrag, t, &innere);
-    REQUIRE(innere.ergebnis.size() == 1);
-    const std::vector<double>& kessel = innere.ergebnis.front().werte;
+    k->compute(auftrag, t, &innere);
+    REQUIRE(innere.result.size() == 1);
+    const std::vector<double>& kessel = innere.result.front().values;
     REQUIRE(kessel.size() == 28800);
     const BlechSpiel ps = spielAus(w);
     BlechAnschlag ka = anschlagAus(auftrag, ps);
@@ -689,7 +689,7 @@ struct ZeitFall
     bool gesteuert = true;  ///< false: ueber den Weg der App (Kurven des Spiels, Expression je Frame, 34m-8)
 };
 
-Werte werteAusBeleg(const Vorlage& v);
+Values werteAusBeleg(const Vorlage& v);
 
 std::vector<float> rechneZeitFall(const ZeitFall& f, double dauerS)
 {
@@ -765,15 +765,15 @@ std::vector<ZeitFall> zeitFaelle()
         const int note = tasten[tasten.size() / 2];
         // je Fall die Punkte der Spur Expression: ruhend 0,5 und 1 (ein Punkt), laufend konstant 0,5 (zwei gleiche Punkte:
         // der Rechenweg ohne Aenderung der Physik), laufend Crescendo 0 → 1
-        const std::vector<std::pair<std::string, std::vector<SpurPunkt>>> arten = {
+        const std::vector<std::pair<std::string, std::vector<LanePoint>>> arten = {
             {"ruhend 0,5", {{0, 0.5}}},
             {"ruhend 1", {{0, 1.0}}},
             {"laufend konstant 0,5", {{0, 0.5}, {2 * kRate, 0.5}}},
             {"laufend (Crescendo 0 → 1)", {{0, 0.0}, {2 * kRate, 1.0}}}};
         for (const auto& [art, punkte] : arten)
         {
-            Tonauftrag auf = einzelnote(note, zieltonHz(s, note), 0, static_cast<Frames>(10 * kRate), static_cast<Frames>(10 * kRate), kRate);
-            auf.spuren = {Spur{std::string(spur::kExpression), punkte}};
+            ToneJob auf = singleNote(note, zieltonHz(s, note), 0, static_cast<Frames>(10 * kRate), static_cast<Frames>(10 * kRate), kRate);
+            auf.lanes = {Lane{std::string(lane::kExpression), punkte}};
             ZeitFall f;
             f.name = std::string(namen[i]) + " Taste " + std::to_string(note) + ", Weg der App, Expression " + art;
             f.spiel = &s;
@@ -851,15 +851,15 @@ TEST_CASE("InstrumentModels 34m-7c Skalarprodukt mit AVX Bit fuer Bit wie skalar
     // std::complex mit der Summe der Reihe nach (dieselben Zustaende, die Summe nur in anderer Reihenfolge gerundet)
     for (std::size_t n : {0, 1, 3, 4, 5, 8, 113})
     {
-        std::vector<Komplex> pol(n), gewicht(n);
+        std::vector<Complex> pol(n), gewicht(n);
         for (std::size_t k = 0; k < n; ++k)
         {
             const double r = 0.999 - 0.01 * std::abs(zufall()) / std::exp2(20.0), w = 2.0 * kPi * (0.001 + 0.4 * static_cast<double>(k) / 113.0);
             pol[k] = std::polar(r, w);
-            gewicht[k] = Komplex(zufall(), zufall());
+            gewicht[k] = Complex(zufall(), zufall());
         }
         Polbank bs(pol, gewicht), bv(pol, gewicht);
-        std::vector<Komplex> zust(n, Komplex(0.0, 0.0));
+        std::vector<Complex> zust(n, Complex(0.0, 0.0));
         bool gleich = true, nahe = true;
         for (int t = 0; t < 4000; ++t)
         {
@@ -973,7 +973,7 @@ TEST_CASE("InstrumentModels 34m-7d Stimmer an je zwei Tasten: pp, mf, ff auf ±1
                               << r.staerke[0].cent << " / " << r.staerke[1].cent << " / " << r.staerke[2].cent << ", dB(A) " << r.staerke[0].pegelDbA << " … "
                               << r.staerke[2].pegelDbA << ", Ende " << r.endeMal << " S (" << r.endeGrund << "), " << r.sekunden << " s");
         }
-        for (const Kurve* k : {&st.lippe, &st.lippeLeise, &st.lippeLaut, &st.zug, &st.schwelle, &st.ende}) CHECK(k->punkte.size() == f.tasten.size());
+        for (const Curve* k : {&st.lippe, &st.lippeLeise, &st.lippeLaut, &st.zug, &st.schwelle, &st.ende}) CHECK(k->points.size() == f.tasten.size());
         // die gestimmten Werte spielen den Ton ueber den Kern: mf auf der Taste
         BlechSpiel g = s;
         g.lippeJeNote = st.lippe;
@@ -1022,7 +1022,7 @@ TEST_CASE("InstrumentModels 34m-7d Messfall Stimmer ueber den Umfang (LUMIVIZ_34
         std::vector<lumi::messung::BlechTastenBericht> bericht;
         (void)lumi::messung::blechStimmung(s, {}, &bericht);
         const double sekunden = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-        md << "\n## " << name << "\n\nGestimmt in " << sekunden << " s auf " << kPoolHoechstens << " Threads.\n\n"
+        md << "\n## " << name << "\n\nGestimmt in " << sekunden << " s auf " << kPoolMax << " Threads.\n\n"
            << "| Taste | Hz | Reg. | Zusatz m | Tal Cent | S Pa | pp Cent | mf Cent | ff Cent | pp dB(A) | mf dB(A) | ff dB(A) | halb pp / mf / ff s | Stellen pp / mf / ff | Ende |\n"
            << "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n";
         std::array<int, 3> traegt = {0, 0, 0};
@@ -1111,7 +1111,7 @@ struct Beleg
 {
     std::map<std::string, std::string> abdruck;
     std::map<std::string, std::string> bezugLv;  ///< 34m-9 (NT1 a): je Instrument der Bezug als Hex der 64 Bit
-    std::map<std::string, std::map<std::string, std::vector<NotenWert>>> kurven;
+    std::map<std::string, std::map<std::string, std::vector<NoteValue>>> kurven;
 };
 
 const Beleg& beleg()
@@ -1136,7 +1136,7 @@ const Beleg& beleg()
                 std::string welche, hex;
                 int note = 0;
                 z >> welche >> note >> hex;
-                r.kurven[name][welche].push_back(NotenWert{note, ausHex(hex)});
+                r.kurven[name][welche].push_back(NoteValue{note, ausHex(hex)});
             }
         }
         return r;
@@ -1145,19 +1145,19 @@ const Beleg& beleg()
 }
 
 /// Die Werte einer Vorlage mit der Stimmung aus der Datei (Bezug 1).
-Werte werteAusBeleg(const Vorlage& v)
+Values werteAusBeleg(const Vorlage& v)
 {
-    Werte w = werteVon(v);
+    Values w = werteVon(v);
     for (const std::string& n : gestimmteNamen())
     {
-        Kurve k;
-        k.punkte = beleg().kurven.at(v.name).at(n);
-        k.belegkraft = Belegkraft::Rechnung;
-        k.herkunft = "werte/blech_ic.txt";
-        w.setze(n, k);
+        Curve k;
+        k.points = beleg().kurven.at(v.name).at(n);
+        k.evidenceLevel = EvidenceLevel::Calculation;
+        k.origin = "werte/blech_ic.txt";
+        w.set(n, k);
     }
-    w.setze(std::string(kBezug), 1.0);  // der Bezug kommt mit 34m-9 (Kopf der Datei)
-    const std::vector<std::string> f = richteWerte(kernTyp().tafel, w);
+    w.set(std::string(kBezug), 1.0);  // der Bezug kommt mit 34m-9 (Kopf der Datei)
+    const std::vector<std::string> f = sanitizeValues(kernTyp().table, w);
     REQUIRE_MESSAGE(f.empty(), v.name << ": " << (f.empty() ? std::string() : f.front()));
     return w;
 }
@@ -1210,7 +1210,7 @@ std::vector<std::pair<std::string, BlechAnschlag>> abdruckFaelle(const std::stri
     // BD1 a, BD3 a (S272): die Anschlagstufe ueber den Auftrag — −6 dB ueber der Dynamik, −30 dB darunter (Rest als Pegel)
     for (const int stufe : {-6, -30})
     {
-        const Tonauftrag auf = einzelnote(mitte, zieltonHz(s, mitte), stufe, static_cast<Frames>(0.4 * kRate), static_cast<Frames>(0.4 * kRate), kRate);
+        const ToneJob auf = singleNote(mitte, zieltonHz(s, mitte), stufe, static_cast<Frames>(0.4 * kRate), static_cast<Frames>(0.4 * kRate), kRate);
         f.emplace_back(m + "_stufe" + std::to_string(-stufe), anschlagAus(auf, s));
     }
     if (s.resonator == Resonator::Schleife)
@@ -1232,7 +1232,7 @@ std::string abdruckVon(const BlechSpiel& s, const BlechAnschlag& a)
 {
     std::vector<float> t;
     rechneBlechTon(s, a, t, kAbdruckFrames);
-    return abdruck(t);
+    return fingerprint(t);
 }
 
 }  // namespace
@@ -1250,14 +1250,14 @@ struct Gehoert
 };
 
 /// Die gestimmten Werte einer Vorlage, wie sie der Stimmer liefert (der Weg von `InstrumentTuneTool`).
-Werte gestimmt(const Vorlage& v)
+Values gestimmt(const Vorlage& v)
 {
-    Werte w = werteVon(v);
+    Values w = werteVon(v);
     const std::vector<std::string>& namen = gestimmteNamen();
     const lumi::messung::GestimmteWerte g = lumi::messung::blechStimmer().stimme(kerne(), w, namen);
     REQUIRE(g.size() == namen.size());
-    for (const auto& [name, wert] : g) w.setze(name, wert);
-    const std::vector<std::string> f = richteWerte(kernTyp().tafel, w);
+    for (const auto& [name, wert] : g) w.set(name, wert);
+    const std::vector<std::string> f = sanitizeValues(kernTyp().table, w);
     REQUIRE_MESSAGE(f.empty(), (f.empty() ? std::string() : f.front()));
     return w;
 }
@@ -1330,14 +1330,14 @@ TEST_CASE("InstrumentModels 34m-7e Waechter: jede Taste des Umfangs spricht an (
     for (const Vorlage& v : vorlagen())
     {
         const auto t0 = std::chrono::steady_clock::now();
-        const Werte w = gestimmt(v);
+        const Values w = gestimmt(v);
         const double stimmS = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
         // die Stimmung Bit fuer Bit wie in werte/blech_ic.txt (34m-7f; neu schreiben mit LUMIVIZ_BLECH_BEZUG_SCHREIBEN=1)
         for (const std::string& n : gestimmteNamen())
         {
             INFO(v.name << " " << n);
             REQUIRE(beleg().kurven.count(v.name) == 1);
-            CHECK(std::get<Kurve>(*w.finde(n)).punkte == beleg().kurven.at(v.name).at(n));
+            CHECK(std::get<Curve>(*w.find(n)).points == beleg().kurven.at(v.name).at(n));
         }
         const BlechSpiel s = spielAus(w);
         const std::vector<Gehoert> h = hoereUmfang(s);
@@ -1363,7 +1363,7 @@ TEST_CASE("InstrumentModels 34m-7e Waechter: jede Taste des Umfangs spricht an (
         if (v.name == "trombone") verstimmt = s;
     }
     // rot bei absichtlich verstimmten Werten: die Lippe im mf an jeder Taste der Posaune um 5 % hoeher
-    for (NotenWert& p : verstimmt.lippeJeNote.punkte) p.wert *= 1.05;
+    for (NoteValue& p : verstimmt.lippeJeNote.points) p.value *= 1.05;
     const std::vector<std::pair<int, std::size_t>> rot = befunde(hoereUmfang(verstimmt));
     std::size_t mf = 0;
     for (const auto& [note, staerke] : rot)
@@ -1406,22 +1406,22 @@ TEST_CASE("InstrumentModels 34m-7f Kern lipReed: die Bezugsdatei neu schreiben (
     for (const Vorlage& v : vorlagen())
     {
         const auto beginn = std::chrono::steady_clock::now();
-        Werte w = gestimmt(v);
-        w.setze(std::string(kBezug), 1.0);
+        Values w = gestimmt(v);
+        w.set(std::string(kBezug), 1.0);
         {
             // 34m-9 (NT1 a): der Bezug an der mittleren spielbaren Taste, wie ihn InstrumentTuneTool --reference setzt
             std::vector<std::string> fehler;
-            const double bezug = normiereNachTafel(kerne(), kKernName, w, &fehler);
+            const double bezug = normalizeByTable(kerne(), kKernName, w, &fehler);
             REQUIRE_MESSAGE(fehler.empty(), (fehler.empty() ? std::string() : fehler.front()));
             char z[200];
             std::snprintf(z, sizeof z, "bezugLv %s %s %.17g", v.name.c_str(), hexVon(bezug).c_str(), bezug);
             bezuege.emplace_back(z);
         }
         for (const std::string& n : gestimmteNamen())
-            for (const NotenWert& p : std::get<Kurve>(*w.finde(n)).punkte)
+            for (const NoteValue& p : std::get<Curve>(*w.find(n)).points)
             {
                 char z[200];
-                std::snprintf(z, sizeof z, "kurve %s %s %d %s %.17g", v.name.c_str(), n.c_str(), p.note, hexVon(p.wert).c_str(), p.wert);
+                std::snprintf(z, sizeof z, "kurve %s %s %d %s %.17g", v.name.c_str(), n.c_str(), p.note, hexVon(p.value).c_str(), p.value);
                 kurven.emplace_back(z);
             }
         const BlechSpiel s = spielAus(w);
@@ -1456,23 +1456,23 @@ TEST_CASE("InstrumentModels 34m-7f Kern lipReed: die Abdruecke aus werte/blech_i
     for (const Vorlage& v : vorlagen())
     {
         CAPTURE(v.name);
-        const Werte w = werteAusBeleg(v);
-        CHECK(mittlereSpielbareTaste(kernTyp(), w) == mitte.at(v.name));
+        const Values w = werteAusBeleg(v);
+        CHECK(middlePlayableKey(kernTyp(), w) == mitte.at(v.name));
         REQUIRE_MESSAGE(beleg().bezugLv.count(v.name) == 1, "bezugLv fehlt — LUMIVIZ_BLECH_BEZUG_SCHREIBEN=1");
-        CHECK(hexVon(normiereNachTafel(kerne(), kKernName, w)) == beleg().bezugLv.at(v.name));
+        CHECK(hexVon(normalizeByTable(kerne(), kKernName, w)) == beleg().bezugLv.at(v.name));
     }
     // ueber den Kern: dieselbe Mitte bei Stufe 0 wie direkt (Expression ohne Spur 1, SK4 a)
     const Vorlage& p = vorlage("trombone");
-    const Werte w = werteAusBeleg(p);
+    const Values w = werteAusBeleg(p);
     std::vector<std::string> fehler;
-    const std::shared_ptr<const Tonkern> k = kerne().erzeuge(kKernName, w, &fehler);
+    const std::shared_ptr<const ToneCore> k = kerne().create(kKernName, w, &fehler);
     REQUIRE_MESSAGE(k != nullptr, (fehler.empty() ? std::string() : fehler.front()));
     const BlechSpiel s = spielAus(w);
-    Tonauftrag auftrag = einzelnote(58, zieltonHz(s, 58), 0, 19200, kAbdruckFrames, 48000.0);
+    ToneJob auftrag = singleNote(58, zieltonHz(s, 58), 0, 19200, kAbdruckFrames, 48000.0);
     std::vector<float> ueberKern, direkt;
-    k->rechne(auftrag, ueberKern);
+    k->compute(auftrag, ueberKern);
     rechneBlechTon(s, anschlagAus(auftrag, s), direkt, kAbdruckFrames);
-    CHECK(abdruck(ueberKern) == abdruck(direkt));
+    CHECK(fingerprint(ueberKern) == fingerprint(direkt));
 }
 
 namespace
@@ -1566,7 +1566,7 @@ TEST_CASE("InstrumentModels 34m-7f Messfall Zielgroessen aus 34m-6 am gebauten K
         {
             const int note = t[i].note;
             const double hz = zieltonHz(s, note);
-            const double sPa = wertAn(s.schwelleJeNote, note, Skala::Logarithmisch), endePa = wertAn(s.endeJeNote, note, Skala::Logarithmisch);
+            const double sPa = valueAtNote(s.schwelleJeNote, note, Scale::Logarithmic), endePa = valueAtNote(s.endeJeNote, note, Scale::Logarithmic);
             double mess = 0.0;
             if (v.name == "trombone") mess = loglog(kGilbert, hz);
             if (v.name == "trumpet") mess = loglog(kDoc, hz);
@@ -1681,10 +1681,10 @@ namespace
 {
 
 /// Ein Auftrag mit einer Note an der Taste, gehalten `haltenS`, `frames` Werte, dazu Spuren.
-Tonauftrag auftragMit(const BlechSpiel& s, int note, double haltenS, std::int64_t frames, std::vector<Spur> spuren = {})
+ToneJob auftragMit(const BlechSpiel& s, int note, double haltenS, std::int64_t frames, std::vector<Lane> spuren = {})
 {
-    Tonauftrag a = einzelnote(note, zieltonHz(s, note), 0, static_cast<Frames>(haltenS * kRate), frames, kRate);
-    a.spuren = std::move(spuren);
+    ToneJob a = singleNote(note, zieltonHz(s, note), 0, static_cast<Frames>(haltenS * kRate), frames, kRate);
+    a.lanes = std::move(spuren);
     return a;
 }
 
@@ -1713,20 +1713,20 @@ TEST_CASE("InstrumentModels 34m-8 Kern lipReed: eine Spur, die nicht laeuft, gib
         const BlechSpiel s = spielAus(werteAusBeleg(vorlage(name)));
         const int mitte = mittlereTaste(s);
         // zwei Punkte gleichen Werts: der Kern liest sie je Frame (Weg der laufenden Spur) und muss den festen Wert treffen
-        const std::vector<Spur> laufend = {{std::string(spur::kExpression), {{0, 0.7}, {kAbdruckFrames, 0.7}}},
-                                           {std::string(spur::kPitch), {{0, -20.0}, {kAbdruckFrames, -20.0}}},
-                                           {std::string(spur::kVibrato), {{0, 15.0}, {kAbdruckFrames, 15.0}}}};
-        const std::vector<Spur> fest = {{std::string(spur::kExpression), {{0, 0.7}}},
-                                        {std::string(spur::kPitch), {{0, -20.0}}},
-                                        {std::string(spur::kVibrato), {{0, 15.0}}}};
+        const std::vector<Lane> laufend = {{std::string(lane::kExpression), {{0, 0.7}, {kAbdruckFrames, 0.7}}},
+                                           {std::string(lane::kPitch), {{0, -20.0}, {kAbdruckFrames, -20.0}}},
+                                           {std::string(lane::kVibrato), {{0, 15.0}, {kAbdruckFrames, 15.0}}}};
+        const std::vector<Lane> fest = {{std::string(lane::kExpression), {{0, 0.7}}},
+                                        {std::string(lane::kPitch), {{0, -20.0}}},
+                                        {std::string(lane::kVibrato), {{0, 15.0}}}};
         const BlechAnschlag aL = anschlagAus(auftragMit(s, mitte, 0.4, kAbdruckFrames, laufend), s);
         const BlechAnschlag aF = anschlagAus(auftragMit(s, mitte, 0.4, kAbdruckFrames, fest), s);
-        CHECK_FALSE(aL.expressionVerlauf.punkte.empty());
-        CHECK(aF.expressionVerlauf.punkte.empty());
+        CHECK_FALSE(aL.expressionVerlauf.points.empty());
+        CHECK(aF.expressionVerlauf.points.empty());
         std::vector<float> l, f;
         rechneBlechTon(s, aL, l, kAbdruckFrames);
         rechneBlechTon(s, aF, f, kAbdruckFrames);
-        CHECK(abdruck(l) == abdruck(f));
+        CHECK(fingerprint(l) == fingerprint(f));
     }
 }
 
@@ -1740,8 +1740,8 @@ TEST_CASE("InstrumentModels 34m-8 Kern lipReed: ein Crescendo am gehaltenen Ton 
         const BlechSpiel s = spielAus(werteAusBeleg(vorlage(name)));
         const int note = mittlereTaste(s);
         const auto frames = static_cast<std::int64_t>(3.0 * kRate);
-        const Tonauftrag auf = auftragMit(s, note, 3.0, frames,
-                                          {{std::string(spur::kExpression), {{0, 0.5}, {static_cast<Frames>(1.5 * kRate), 0.5},
+        const ToneJob auf = auftragMit(s, note, 3.0, frames,
+                                          {{std::string(lane::kExpression), {{0, 0.5}, {static_cast<Frames>(1.5 * kRate), 0.5},
                                                                              {static_cast<Frames>(2.5 * kRate), 1.0}}}});
         const std::vector<double> p = summeVon(s, anschlagAus(auf, s), frames);
         const double hz = zieltonHz(s, note);
@@ -1749,7 +1749,7 @@ TEST_CASE("InstrumentModels 34m-8 Kern lipReed: ein Crescendo am gehaltenen Ton 
         const lumi::messung::BlechSchall ff = lumi::messung::blechSchall(p, hz, 2.6, 2.95);
         // dieselben Fenster mit festem mf bzw. ff (Lippe und Druck folgen der Expression)
         const auto fest = [&](double e, double von, double bis) {
-            const Tonauftrag f = auftragMit(s, note, 3.0, frames, {{std::string(spur::kExpression), {{0, e}}}});
+            const ToneJob f = auftragMit(s, note, 3.0, frames, {{std::string(lane::kExpression), {{0, e}}}});
             return lumi::messung::blechSchall(summeVon(s, anschlagAus(f, s), frames), hz, von, bis);
         };
         const lumi::messung::BlechSchall mfFest = fest(0.5, 1.1, 1.45), ffFest = fest(1.0, 2.6, 2.95);
@@ -1766,8 +1766,8 @@ TEST_CASE("InstrumentModels 34m-8 Kern lipReed: ein Crescendo am gehaltenen Ton 
         const BlechSpiel s = spielAus(werteAusBeleg(vorlage("trombone")));
         const int note = mittlereTaste(s);
         const auto frames = static_cast<std::int64_t>(2.5 * kRate);
-        const Tonauftrag auf = auftragMit(s, note, 2.5, frames,
-                                          {{std::string(spur::kPitch), {{0, 0.0}, {static_cast<Frames>(0.5 * kRate), 0.0},
+        const ToneJob auf = auftragMit(s, note, 2.5, frames,
+                                          {{std::string(lane::kPitch), {{0, 0.0}, {static_cast<Frames>(0.5 * kRate), 0.0},
                                                                         {static_cast<Frames>(1.0 * kRate), -100.0}}}});
         std::vector<double> p = summeVon(s, anschlagAus(auf, s), frames);
         p.resize(static_cast<std::size_t>(2.45 * kRate));
@@ -1779,32 +1779,32 @@ TEST_CASE("InstrumentModels 34m-8 Kern lipReed: ein Crescendo am gehaltenen Ton 
 
 TEST_CASE("InstrumentModels 34m-10e Kern lipReed: die Linien Atem und Lippe — Auskunft, ohne Punkte Bit fuer Bit, Atem mal Expression (AT3-1 a, AT3-2 a)")
 {
-    const KernTyp& typ = kernTyp();
+    const CoreType& typ = kernTyp();
     for (const std::string_view n : {kSpurAtem, kSpurLippe})
-        CHECK(std::find(typ.auskunft.spuren.begin(), typ.auskunft.spuren.end(), std::string(n)) != typ.auskunft.spuren.end());
-    CHECK(typ.auskunft.linien == std::vector<KernLinie>{KernLinie{std::string(kSpurAtem), 0.0, kAtemMax, 1.0, ""},  // SB1 a
-                                                       KernLinie{std::string(kSpurLippe), -kLippeCentMax, kLippeCentMax, 0.0, "cent"}});
+        CHECK(std::find(typ.info.lanes.begin(), typ.info.lanes.end(), std::string(n)) != typ.info.lanes.end());
+    CHECK(typ.info.lines == std::vector<CoreLine>{CoreLine{std::string(kSpurAtem), 0.0, kAtemMax, 1.0, ""},  // SB1 a
+                                                       CoreLine{std::string(kSpurLippe), -kLippeCentMax, kLippeCentMax, 0.0, "cent"}});
     for (const char* name : {"trombone", "trumpet", "alphorn"})
     {
         CAPTURE(name);
         const BlechSpiel s = spielAus(werteAusBeleg(vorlage(name)));
         const int mitte = mittlereTaste(s);
-        const auto ton = [&](std::vector<Spur> spuren) {
+        const auto ton = [&](std::vector<Lane> spuren) {
             std::vector<float> t;
             rechneBlechTon(s, anschlagAus(auftragMit(s, mitte, 0.4, kAbdruckFrames, std::move(spuren)), s), t, kAbdruckFrames);
-            return abdruck(t);
+            return fingerprint(t);
         };
-        const Spur ex07{std::string(spur::kExpression), {{0, 0.7}}};
+        const Lane ex07{std::string(lane::kExpression), {{0, 0.7}}};
         // ohne Punkte: nichts anders als ohne die Linien
-        CHECK(ton({ex07, Spur{std::string(kSpurAtem), {}}, Spur{std::string(kSpurLippe), {}}}) == ton({ex07}));
+        CHECK(ton({ex07, Lane{std::string(kSpurAtem), {}}, Lane{std::string(kSpurLippe), {}}}) == ton({ex07}));
         // AT3-2 a: Atem 0,5 ohne Expression ist Expression 0,5; Expression 0,8 mal Atem 0,5 ist Expression 0,4 — Bit fuer Bit
-        CHECK(ton({Spur{std::string(kSpurAtem), {{0, 0.5}}}}) == ton({Spur{std::string(spur::kExpression), {{0, 0.5}}}}));
-        CHECK(ton({Spur{std::string(spur::kExpression), {{0, 0.8}}}, Spur{std::string(kSpurAtem), {{0, 0.5}}}}) ==
-              ton({Spur{std::string(spur::kExpression), {{0, 0.4}}}}));
+        CHECK(ton({Lane{std::string(kSpurAtem), {{0, 0.5}}}}) == ton({Lane{std::string(lane::kExpression), {{0, 0.5}}}}));
+        CHECK(ton({Lane{std::string(lane::kExpression), {{0, 0.8}}}, Lane{std::string(kSpurAtem), {{0, 0.5}}}}) ==
+              ton({Lane{std::string(lane::kExpression), {{0, 0.4}}}}));
         // die Lippe fest und als Linie gleichen Werts: derselbe Ton
-        CHECK(ton({ex07, Spur{std::string(kSpurLippe), {{0, 30.0}}}}) ==
-              ton({ex07, Spur{std::string(kSpurLippe), {{0, 30.0}, {kAbdruckFrames, 30.0}}}}));
-        CHECK(ton({ex07, Spur{std::string(kSpurLippe), {{0, 30.0}}}}) != ton({ex07}));
+        CHECK(ton({ex07, Lane{std::string(kSpurLippe), {{0, 30.0}}}}) ==
+              ton({ex07, Lane{std::string(kSpurLippe), {{0, 30.0}, {kAbdruckFrames, 30.0}}}}));
+        CHECK(ton({ex07, Lane{std::string(kSpurLippe), {{0, 30.0}}}}) != ton({ex07}));
     }
 }
 
@@ -1814,14 +1814,14 @@ TEST_CASE("InstrumentModels 34m-10e Kern lipReed: ein laufender Atem klingt wie 
     const BlechSpiel s = spielAus(werteAusBeleg(vorlage("trumpet")));
     const int note = mittlereTaste(s);
     const auto frames = static_cast<std::int64_t>(3.0 * kRate);
-    const std::vector<SpurPunkt> rampe = {{0, 0.5}, {static_cast<Frames>(1.5 * kRate), 0.5}, {static_cast<Frames>(2.5 * kRate), 1.0}};
+    const std::vector<LanePoint> rampe = {{0, 0.5}, {static_cast<Frames>(1.5 * kRate), 0.5}, {static_cast<Frames>(2.5 * kRate), 1.0}};
     const double hz = zieltonHz(s, note);
     const auto schall = [&](const std::string& spurName, double von, double bis) {
-        const Tonauftrag auf = auftragMit(s, note, 3.0, frames, {{spurName, rampe}});
+        const ToneJob auf = auftragMit(s, note, 3.0, frames, {{spurName, rampe}});
         return lumi::messung::blechSchall(summeVon(s, anschlagAus(auf, s), frames), hz, von, bis);
     };
-    const lumi::messung::BlechSchall mfE = schall(std::string(spur::kExpression), 1.1, 1.45);
-    const lumi::messung::BlechSchall ffE = schall(std::string(spur::kExpression), 2.6, 2.95);
+    const lumi::messung::BlechSchall mfE = schall(std::string(lane::kExpression), 1.1, 1.45);
+    const lumi::messung::BlechSchall ffE = schall(std::string(lane::kExpression), 2.6, 2.95);
     const lumi::messung::BlechSchall mfA = schall(std::string(kSpurAtem), 1.1, 1.45);
     const lumi::messung::BlechSchall ffA = schall(std::string(kSpurAtem), 2.6, 2.95);
     MESSAGE("Trompete Taste " << note << ": mf " << mfE.lk << " / " << mfA.lk << " dB(K), ff " << ffE.lk << " / " << ffA.lk
@@ -1835,14 +1835,14 @@ TEST_CASE("InstrumentModels 34m-10e Kern lipReed: ein laufender Atem klingt wie 
     const BlechSpiel p = spielAus(werteAusBeleg(vorlage("trombone")));
     const int taste = mittlereTaste(p);
     const auto lang = static_cast<std::int64_t>(2.0 * kRate);
-    const auto grundton = [&](std::vector<Spur> spuren) {
+    const auto grundton = [&](std::vector<Lane> spuren) {
         std::vector<double> x = summeVon(p, anschlagAus(auftragMit(p, taste, 2.0, lang, std::move(spuren)), p), lang);
         x.resize(static_cast<std::size_t>(1.95 * kRate));
         return cent(lumi::messung::grundtonAmEnde(x), zieltonHz(p, taste));
     };
     const double ohne = grundton({});
     const double lippe = grundton({{std::string(kSpurLippe), {{0, -200.0}}}});
-    const double zug = grundton({{std::string(spur::kPitch), {{0, -200.0}}}});
+    const double zug = grundton({{std::string(lane::kPitch), {{0, -200.0}}}});
     MESSAGE("Posaune Taste " << taste << ": ohne " << ohne << " Cent, Lippe -200 " << lippe << " Cent, Pitch -200 " << zug << " Cent");
     CHECK(lippe < ohne - 1.0);
     CHECK(lippe > zug + 50.0);
@@ -1856,7 +1856,7 @@ TEST_CASE("InstrumentModels 34m-10f-7 SB1 Messfall: Varianten des Schubs an pp, 
     {
         const BlechSpiel s = spielAus(werteAusBeleg(vorlage(name)));
         const int note = mittlereTaste(s);
-        const Flussgesetz g = kernTyp().flussAus(werteAusBeleg(vorlage(name)));
+        const FlowLaw g = kernTyp().flowLawFrom(werteAusBeleg(vorlage(name)));
         for (const double stufe : {-22.0, -12.0, -6.0})
             for (const double atem : {1.0, 1.5, 2.0})
             {
@@ -1910,9 +1910,9 @@ TEST_CASE("InstrumentModels 34m-10f-7 SB1-1 a: der Atem ueber 1 als Schub auf de
         CHECK(stufeMitFaktor(s, note, -12.0, 2.0).staerke == 1.0);  // −12 + 12,04 dB: an ff gekappt
         CHECK(stufeMitFaktor(s, note, -12.0, 2.0).pegel == 1.0);
         // der Anschlag: ein fester Atem ueber 1
-        const auto anschlag = [&](double stufeDb, std::vector<Spur> spuren) {
-            Tonauftrag a = auftragMit(s, note, 0.4, kAbdruckFrames, std::move(spuren));
-            a.stufe = stufeDb;
+        const auto anschlag = [&](double stufeDb, std::vector<Lane> spuren) {
+            ToneJob a = auftragMit(s, note, 0.4, kAbdruckFrames, std::move(spuren));
+            a.velocityLevel = stufeDb;
             return anschlagAus(a, s);
         };
         const BlechAnschlag ohne = anschlag(-12.0, {});
@@ -1920,41 +1920,41 @@ TEST_CASE("InstrumentModels 34m-10f-7 SB1-1 a: der Atem ueber 1 als Schub auf de
         CHECK(schub.expression == stufeBei(s, note, schubStufe(-12.0, 1.5)).staerke);
         CHECK(schub.pegel == stufeBei(s, note, schubStufe(-12.0, 1.5)).pegel);
         CHECK(schub.expression > ohne.expression);  // auch an Trompete und Alphorn, wo −12 dB die Staerke 0 hat (S283)
-        CHECK(schub.pegelVerlauf.punkte.empty());
+        CHECK(schub.pegelVerlauf.points.empty());
         MESSAGE(std::string(name) << " Taste " << note << " −12 dB: Staerke " << ohne.expression << ", Rest " << ohne.pegel
                                   << " → mit Atem 1,5 " << schub.expression << ", Rest " << schub.pegel);
         // Expression und Atem zusammen: der Faktor ist ihr Produkt (0,5 × 2 = 1: wie ohne beide)
-        const BlechAnschlag halb = anschlag(-12.0, {{std::string(spur::kExpression), {{0, 0.5}}}, {std::string(kSpurAtem), {{0, 2.0}}}});
+        const BlechAnschlag halb = anschlag(-12.0, {{std::string(lane::kExpression), {{0, 0.5}}}, {std::string(kSpurAtem), {{0, 2.0}}}});
         CHECK(halb.expression == doctest::Approx(ohne.expression).epsilon(1e-12));
         CHECK(halb.pegel == ohne.pegel);
         // ein fester Atem unter 1 auf der Stufe (XB1 a), kein Verlauf
         const BlechAnschlag unter = anschlag(-6.0, {{std::string(kSpurAtem), {{0, 0.8}}}});
         CHECK(unter.expression == doctest::Approx(stufeBei(s, note, schubStufe(-6.0, 0.8)).staerke).epsilon(1e-12));
         CHECK(unter.pegel == doctest::Approx(stufeBei(s, note, schubStufe(-6.0, 0.8)).pegel).epsilon(1e-12));
-        CHECK(unter.pegelVerlauf.punkte.empty());
+        CHECK(unter.pegelVerlauf.points.empty());
         // ein laufender Schub 1 → 2 aus der Stufe −22 dB: Staerke und Rest folgen, am Ende ff
         const BlechAnschlag rampe =
             anschlag(-22.0, {{std::string(kSpurAtem), {{0, 1.0}, {kAbdruckFrames / 2, 2.0}, {kAbdruckFrames, 2.0}}}});
-        REQUIRE_FALSE(rampe.expressionVerlauf.punkte.empty());
+        REQUIRE_FALSE(rampe.expressionVerlauf.points.empty());
         CHECK(rampe.expression == stufeBei(s, note, -22.0).staerke);
         CHECK(rampe.pegel == stufeBei(s, note, -22.0).pegel);
-        CHECK(rampe.expressionVerlauf.punkte.back().wert == stufeBei(s, note, schubStufe(-22.0, 2.0)).staerke);
-        for (const SpurPunkt& p : rampe.expressionVerlauf.punkte) CHECK(p.wert <= 1.0);
+        CHECK(rampe.expressionVerlauf.points.back().value == stufeBei(s, note, schubStufe(-22.0, 2.0)).staerke);
+        for (const LanePoint& p : rampe.expressionVerlauf.points) CHECK(p.value <= 1.0);
         if (stufeBei(s, note, -22.0).pegel < 1.0)
         {
-            REQUIRE_FALSE(rampe.pegelVerlauf.punkte.empty());
-            CHECK(rampe.pegelVerlauf.punkte.back().wert == stufeBei(s, note, schubStufe(-22.0, 2.0)).pegel);
+            REQUIRE_FALSE(rampe.pegelVerlauf.points.empty());
+            CHECK(rampe.pegelVerlauf.points.back().value == stufeBei(s, note, schubStufe(-22.0, 2.0)).pegel);
         }
         // der Ton: ff mit Atem 2 Bit fuer Bit wie ff; der Schub klingt
-        const auto ton = [&](double stufeDb, std::vector<Spur> spuren) {
+        const auto ton = [&](double stufeDb, std::vector<Lane> spuren) {
             std::vector<float> t;
             rechneBlechTon(s, anschlag(stufeDb, std::move(spuren)), t, kAbdruckFrames);
-            return abdruck(t);
+            return fingerprint(t);
         };
         CHECK(ton(0.0, {{std::string(kSpurAtem), {{0, 2.0}}}}) == ton(0.0, {}));
         CHECK(ton(-12.0, {{std::string(kSpurAtem), {{0, 1.5}}}}) != ton(-12.0, {}));
         // das Flussgesetz: der Schub auf der Stufe, an ff gekappt
-        const Flussgesetz g = kernTyp().flussAus(werteAusBeleg(vorlage(name)));
+        const FlowLaw g = kernTyp().flowLawFrom(werteAusBeleg(vorlage(name)));
         REQUIRE(g);
         CHECK(g(note, -12.0, 1.5, 1.0) == doctest::Approx(g(note, schubStufe(-12.0, 1.5), 1.0, 1.0)).epsilon(1e-12));
         CHECK(g(note, -12.0, 1.5, 1.0) > g(note, -12.0, 1.0, 1.0));
@@ -1966,14 +1966,14 @@ TEST_CASE("InstrumentModels 34m-10f-7 SB1-1 a: der Atem ueber 1 als Schub auf de
 
 TEST_CASE("InstrumentModels 34m-8 Kern lipReed: Daempfer, Wah, Fall, Doit und Growl ueber den Auftrag wie direkt (BW1 a bis BW3 a)")
 {
-    const KernTyp& typ = kernTyp();
-    CHECK(typ.auskunft.anregungDauernd);
+    const CoreType& typ = kernTyp();
+    CHECK(typ.info.continuousExcitation);
     for (const std::string_view n : {kSpurDaempfer, kSpurWah})
     {
-        CHECK(std::find(typ.auskunft.spuren.begin(), typ.auskunft.spuren.end(), std::string(n)) != typ.auskunft.spuren.end());
-        const ParameterAngabe* a = findeAngabe(typ.tafel, n);
+        CHECK(std::find(typ.info.lanes.begin(), typ.info.lanes.end(), std::string(n)) != typ.info.lanes.end());
+        const ParameterSpec* a = findSpec(typ.table, n);
         REQUIRE(a != nullptr);
-        CHECK(a->art == (n == kSpurDaempfer ? WertArt::Ganzzahl : WertArt::Zahl));
+        CHECK(a->art == (n == kSpurDaempfer ? ValueKind::Integer : ValueKind::Number));
     }
     const BlechSpiel s = spielAus(werteAusBeleg(vorlage("trombone")));
     REQUIRE(s.daempfer.size() >= 3);
@@ -1981,10 +1981,10 @@ TEST_CASE("InstrumentModels 34m-8 Kern lipReed: Daempfer, Wah, Fall, Doit und Gr
     const auto direkt = [&](const BlechAnschlag& a) {
         std::vector<float> t;
         rechneBlechTon(s, a, t, kAbdruckFrames);
-        return abdruck(t);
+        return fingerprint(t);
     };
-    const auto ueberAuftrag = [&](const Tonauftrag& auf) { return direkt(anschlagAus(auf, s)); };
-    const Tonauftrag basis = auftragMit(s, note, 0.4, kAbdruckFrames);
+    const auto ueberAuftrag = [&](const ToneJob& auf) { return direkt(anschlagAus(auf, s)); };
+    const ToneJob basis = auftragMit(s, note, 0.4, kAbdruckFrames);
     const BlechAnschlag a0 = anschlagAus(basis, s);
     CHECK(a0.daempfer == -1);
     CHECK(a0.wah.empty());
@@ -2002,27 +2002,27 @@ TEST_CASE("InstrumentModels 34m-8 Kern lipReed: Daempfer, Wah, Fall, Doit und Gr
         BlechAnschlag w = a0;
         w.daempfer = 2;
         w.wah = {{0.0, 1.0}, {0.2, 0.0}, {0.4, 1.0}};
-        const Tonauftrag auf = auftragMit(s, note, 0.4, kAbdruckFrames,
+        const ToneJob auf = auftragMit(s, note, 0.4, kAbdruckFrames,
                                           {{std::string(kSpurDaempfer), {{0, 3.0}}},
                                            {std::string(kSpurWah), {{0, 1.0}, {9600, 0.0}, {19200, 1.0}}}});
         CHECK(ueberAuftrag(auf) == direkt(w));
         CHECK(ueberAuftrag(auf) != ueberAuftrag(auftragMit(s, note, 0.4, kAbdruckFrames, {{std::string(kSpurDaempfer), {{0, 3.0}}}})));
     }
     // BW1 a: Fall und Doit an der Note, die die Kette beendet
-    for (const Endgeste g : {Endgeste::Fall, Endgeste::Doit})
+    for (const EndGesture g : {EndGesture::Fall, EndGesture::Doit})
     {
-        Tonauftrag auf = basis;
-        auf.noten.back().endgeste = g;
-        CHECK(pruefeAuftrag(auf).empty());
+        ToneJob auf = basis;
+        auf.notes.back().endGesture = g;
+        CHECK(checkJob(auf).empty());
         BlechAnschlag e = a0;
-        e.ende = g == Endgeste::Fall ? Endart::Fall : Endart::Doit;
+        e.ende = g == EndGesture::Fall ? Endart::Fall : Endart::Doit;
         CHECK(ueberAuftrag(auf) == direkt(e));
         CHECK(ueberAuftrag(auf) != direkt(a0));
     }
     // BW2 a: Growl je Note
     {
-        Tonauftrag auf = basis;
-        auf.noten.front().growl = true;
+        ToneJob auf = basis;
+        auf.notes.front().growl = true;
         BlechAnschlag g = a0;
         g.kette.front().growl = true;
         CHECK(ueberAuftrag(auf) == direkt(g));
@@ -2072,7 +2072,7 @@ TEST_CASE("InstrumentModels 34m-8 Messfall: Ausklang am Kern je Taste und Staerk
         for (std::size_t i = 0; i < tasten.size(); ++i)
         {
             const double gestimmt =
-                s.nachklangJeNote.punkte.empty() ? -1.0 : wertAn(s.nachklangJeNote, tasten[i], Skala::Logarithmisch);
+                s.nachklangJeNote.points.empty() ? -1.0 : valueAtNote(s.nachklangJeNote, tasten[i], Scale::Logarithmic);
             md << "| " << v.name << " | " << tasten[i] << " | " << zeit[i][0] << " | " << zeit[i][1] << " | " << zeit[i][2] << " | " << gestimmt
                << " |\n";
             for (const double z : zeit[i]) hoechst = std::max(hoechst, z);
@@ -2087,15 +2087,15 @@ TEST_CASE("InstrumentModels 34m-8 Kern lipReed: der Nachklang reicht, bis der To
     for (const Vorlage& v : vorlagen())
     {
         CAPTURE(v.name);
-        const Werte w = werteAusBeleg(v);
+        const Values w = werteAusBeleg(v);
         std::vector<std::string> fehler;
-        const std::shared_ptr<const Tonkern> k = kerne().erzeuge(kKernName, w, &fehler);
+        const std::shared_ptr<const ToneCore> k = kerne().create(kKernName, w, &fehler);
         REQUIRE(k != nullptr);
         const BlechSpiel s = spielAus(w);
         const int mitte = mittlereTaste(s);
         const auto halten = static_cast<Frames>(0.5 * kRate);
-        Tonauftrag auf = einzelnote(mitte, zieltonHz(s, mitte), 0, halten, halten, kRate);
-        const Frames nach = k->nachklang(auf, 20 * static_cast<Frames>(kRate));
+        ToneJob auf = singleNote(mitte, zieltonHz(s, mitte), 0, halten, halten, kRate);
+        const Frames nach = k->tail(auf, 20 * static_cast<Frames>(kRate));
         MESSAGE(v.name << ": Nachklang " << static_cast<double>(nach) / kRate << " s (Absetzen " << s.absetzenS << " s)");
         CHECK(nach > static_cast<Frames>(s.absetzenS * kRate));
         CHECK(nach < 8 * static_cast<Frames>(kRate));
@@ -2306,7 +2306,7 @@ TEST_CASE("InstrumentModels 34m-8 Kern lipReed: die Anschlagstufe setzt die Stae
         const BlechSpiel s = spielAus(werteAusBeleg(v));
         REQUIRE(static_cast<int>(s.staerkeJeStufe.size()) == dynamik::kStufen);
         const int note = mittlereTaste(s);
-        const double dyn = wertAn(s.dynamikDb, note, Skala::Linear);
+        const double dyn = valueAtNote(s.dynamikDb, note, Scale::Linear);
         MESSAGE(v.name << ": Dynamik der Taste " << note << " " << dyn << " dB");
         REQUIRE(dyn > 2.0);
         const double voll = lumi::messung::dauertonPegel(s, note, 1.0);
@@ -2332,22 +2332,22 @@ TEST_CASE("InstrumentModels 34m-8 Kern lipReed: die Anschlagstufe setzt die Stae
         {
             CAPTURE(stufe);
             const dynamik::AnStufe d = stufeBei(s, note, stufe);
-            Tonauftrag auf = einzelnote(note, zieltonHz(s, note), stufe, halten, halten, kRate);
+            ToneJob auf = singleNote(note, zieltonHz(s, note), stufe, halten, halten, kRate);
             const BlechAnschlag a = anschlagAus(auf, s);
             CHECK(a.expression == d.staerke);
             CHECK(a.pegel == d.pegel);
-            auf.spuren = {Spur{std::string(spur::kExpression), {{0, 0.5}, {halten, 1.0}}}};
+            auf.lanes = {Lane{std::string(lane::kExpression), {{0, 0.5}, {halten, 1.0}}}};
             const BlechAnschlag b = anschlagAus(auf, s);
             const dynamik::AnStufe halb = stufeMitFaktor(s, note, stufe, 0.5);
             CHECK(b.expression == doctest::Approx(halb.staerke).epsilon(1e-12));
             CHECK(b.pegel == doctest::Approx(halb.pegel).epsilon(1e-12));
-            REQUIRE(b.expressionVerlauf.punkte.size() > 2);
-            CHECK(b.expressionVerlauf.punkte.back().wert == doctest::Approx(d.staerke).epsilon(1e-12));
-            REQUIRE_FALSE(b.pegelVerlauf.punkte.empty());
-            CHECK(b.pegelVerlauf.punkte.back().wert == doctest::Approx(d.pegel).epsilon(1e-12));
+            REQUIRE(b.expressionVerlauf.points.size() > 2);
+            CHECK(b.expressionVerlauf.points.back().value == doctest::Approx(d.staerke).epsilon(1e-12));
+            REQUIRE_FALSE(b.pegelVerlauf.points.empty());
+            CHECK(b.pegelVerlauf.points.back().value == doctest::Approx(d.pegel).epsilon(1e-12));
         }
         // Stufe 0 Bit fuer Bit wie ohne Stufe
-        const Tonauftrag null = einzelnote(note, zieltonHz(s, note), 0, halten, halten, kRate);
+        const ToneJob null = singleNote(note, zieltonHz(s, note), 0, halten, halten, kRate);
         const BlechAnschlag n0 = anschlagAus(null, s);
         CHECK(n0.expression == 1.0);
         CHECK(n0.pegel == 1.0);
@@ -2369,7 +2369,7 @@ TEST_CASE("InstrumentModels 34m-8 Messfall: Pruefsummen der Toene mit laufender 
         if (!f.gesteuert)
         {
             const std::vector<float> t = rechneZeitFall(f, 2.0);
-            aus << f.name << "\t" << abdruck(t) << "\n";
+            aus << f.name << "\t" << fingerprint(t) << "\n";
         }
     REQUIRE(aus.good());
 }
@@ -2383,7 +2383,7 @@ TEST_CASE("InstrumentModels 34m-8 Messfall: Anteile je Frame der laufenden Expre
         return;
     }
     constexpr int kN = 96000;
-    const Spur sp{std::string(spur::kExpression), {{0, 0.5}, {2 * kRate, 0.5}}};
+    const Lane sp{std::string(lane::kExpression), {{0, 0.5}, {2 * kRate, 0.5}}};
     const BlechSpiel s = spielAus(werteAusBeleg(vorlage("trombone")));
     volatile double senke = 0.0;
     const auto miss = [&](const char* name, auto&& f) {
@@ -2399,7 +2399,7 @@ TEST_CASE("InstrumentModels 34m-8 Messfall: Anteile je Frame der laufenden Expre
         }
         MESSAGE(name << ": " << 1e9 * best / kN << " ns je Frame, " << 100.0 * best / 2.0 << " % der Echtzeit fuer 2 s");
     };
-    miss("spurWert", [&](int n) { return spurWert(sp, n, 0.5); });
+    miss("spurWert", [&](int n) { return laneValue(sp, n, 0.5); });
     miss("pow", [&](int n) { return std::pow(2.72, 0.5 + 1e-9 * n); });
     miss("blasdruck (Kurven je Frame)", [&](int n) { return blasdruck(s, 57, 0.5 + 1e-9 * n); });
     miss("ruhespalt", [&](int n) { return ruhespalt(s, 100.0 + 1e-6 * n); });
@@ -2577,7 +2577,7 @@ double nebenDb(const BlechSpiel& s, int note, std::size_t staerke)
     std::vector<double> x(n);
     for (std::size_t i = 0; i < n; ++i) x[i] = stueck[i] * (0.5 - 0.5 * std::cos(2.0 * kPi * static_cast<double>(i) / static_cast<double>(n)));
     std::vector<std::complex<double>> spektrum(n / 2 + 1);
-    fft().vorwaerts(x, spektrum);
+    fft().forward(x, spektrum);
     const double breite = std::max(0.02 * f0, 4.0);
     double teil = 0.0, neben = 0.0;
     for (std::size_t k = 30; k < n / 2; ++k)
@@ -2757,7 +2757,7 @@ double zwischenDenTeiltoenenDb(const std::vector<float>& ton, double f0, double 
     for (std::size_t i = 0; i < n; ++i)
         x[i] = ton[von + i] * (0.5 - 0.5 * std::cos(2.0 * kPi * static_cast<double>(i) / static_cast<double>(n)));
     std::vector<std::complex<double>> X(n / 2 + 1);
-    fft().vorwaerts(x, X);
+    fft().forward(x, X);
     double alle = 0.0, zwischen = 0.0;
     for (std::size_t k = 1; k < X.size(); ++k)
     {
@@ -2795,45 +2795,45 @@ TEST_CASE("InstrumentModels 34m-10d-1 Kern lipReed: ohne Saat Bit fuer Bit wie o
     }
     // die Saat kommt ueber den Auftrag in den Anschlag
     const BlechSpiel s = spielAus(werteAusBeleg(vorlage("trumpet")));
-    Tonauftrag auftrag = auftragMit(s, mittlereTaste(s), 0.4, kAbdruckFrames);
-    auftrag.saat = 12345;
+    ToneJob auftrag = auftragMit(s, mittlereTaste(s), 0.4, kAbdruckFrames);
+    auftrag.seed = 12345;
     CHECK(anschlagAus(auftrag, s).saat == 12345u);
 }
 
 TEST_CASE("InstrumentModels 34m-10d-1 Tafel: die Werte des Zufalls stehen in der Gruppe Breath und lassen nichts Gestimmtes veralten")
 {
-    const Parametertafel& t = kernTyp().tafel;
+    const ParameterTable& t = kernTyp().table;
     for (const char* n : {"lipSpreadPp", "lipSpreadMf", "lipSpreadFf", "pressureSpreadPp", "pressureSpreadMf", "pressureSpreadFf",
                           "spreadCornerPp", "spreadCornerMf", "spreadCornerFf", "jetNoisePp", "jetNoiseMf", "jetNoiseFf", "jetNoiseQ",
                           "jetNoisePerVelocity"})
     {
         CAPTURE(n);
-        const ParameterAngabe* a = findeAngabe(t, n);
+        const ParameterSpec* a = findSpec(t, n);
         REQUIRE(a != nullptr);
-        CHECK(a->gruppe == "Breath");
-        CHECK_FALSE(a->imAbdruck);
+        CHECK(a->group == "Breath");
+        CHECK_FALSE(a->inFingerprint);
     }
-    const Werte vorgabe = werteAusBeleg(vorlage("trumpet"));
-    REQUIRE(kernTyp().zufallJeVorkommenAus);
-    CHECK(kernTyp().zufallJeVorkommenAus(vorgabe));  // 34m-10d-2: die Vorgaben tragen Zufall
-    Werte w0 = vorgabe;
+    const Values vorgabe = werteAusBeleg(vorlage("trumpet"));
+    REQUIRE(kernTyp().randomPerOccurrenceFrom);
+    CHECK(kernTyp().randomPerOccurrenceFrom(vorgabe));  // 34m-10d-2: die Vorgaben tragen Zufall
+    Values w0 = vorgabe;
     for (const char* n : {"lipSpreadPp", "lipSpreadMf", "lipSpreadFf", "pressureSpreadPp", "pressureSpreadMf", "pressureSpreadFf", "jetNoisePp",
                           "jetNoiseMf", "jetNoiseFf"})
-        w0.setze(n, 0.0);
-    Werte w1 = w0;
-    w1.setze("lipSpreadMf", 0.002);
-    w1.setze("jetNoiseMf", 0.01);
-    for (const std::string& g : gestimmteNamen()) CHECK(eingabenAbdruck(t, w1, g) == eingabenAbdruck(t, w0, g));
+        w0.set(n, 0.0);
+    Values w1 = w0;
+    w1.set("lipSpreadMf", 0.002);
+    w1.set("jetNoiseMf", 0.01);
+    for (const std::string& g : gestimmteNamen()) CHECK(inputsFingerprint(t, w1, g) == inputsFingerprint(t, w0, g));
     // ein Wert, mit dem gestimmt wird, aendert den Abdruck weiter
-    Werte w2 = w0;
-    w2.setze("lipQ", 13.0);
-    CHECK(eingabenAbdruck(t, w2, std::string(kLippe)) != eingabenAbdruck(t, w0, std::string(kLippe)));
+    Values w2 = w0;
+    w2.set("lipQ", 13.0);
+    CHECK(inputsFingerprint(t, w2, std::string(kLippe)) != inputsFingerprint(t, w0, std::string(kLippe)));
     // Zufall je Vorkommen erst mit einer Streuung oder dem Strahlrauschen ueber 0 (SA1 a)
-    CHECK_FALSE(kernTyp().zufallJeVorkommenAus(w0));
-    CHECK(kernTyp().zufallJeVorkommenAus(w1));
-    Werte w3 = w0;
-    w3.setze("spreadCornerMf", 3.0);  // eine Ecke allein ist kein Zufall
-    CHECK_FALSE(kernTyp().zufallJeVorkommenAus(w3));
+    CHECK_FALSE(kernTyp().randomPerOccurrenceFrom(w0));
+    CHECK(kernTyp().randomPerOccurrenceFrom(w1));
+    Values w3 = w0;
+    w3.set("spreadCornerMf", 3.0);  // eine Ecke allein ist kein Zufall
+    CHECK_FALSE(kernTyp().randomPerOccurrenceFrom(w3));
 }
 
 TEST_CASE("InstrumentModels 34m-10d-1 Kern lipReed: Schwankung und Strahlrauschen durch die Messkette wie in der Probe S279")
@@ -3334,32 +3334,32 @@ TEST_CASE("InstrumentModels 34m-10f-1 Flussgesetz: die Messpunkte des Berichts S
 
 TEST_CASE("InstrumentModels 34m-10f-1 Tafel und Auskunft: airFlow in Breath mit Quelle, ausserhalb des Abdrucks, Fluss je Taste und Stufe")
 {
-    const Parametertafel& t = kernTyp().tafel;
-    const ParameterAngabe* a = findeAngabe(t, "airFlow");
+    const ParameterTable& t = kernTyp().table;
+    const ParameterSpec* a = findSpec(t, "airFlow");
     REQUIRE(a != nullptr);
-    CHECK(a->gruppe == "Breath");
-    CHECK(a->art == WertArt::Liste);
-    CHECK(a->belegkraft == Belegkraft::Quelle);
-    CHECK_FALSE(a->klangbestimmend);
-    CHECK_FALSE(a->imAbdruck);
-    CHECK(a->felder.size() == 4);
+    CHECK(a->group == "Breath");
+    CHECK(a->art == ValueKind::List);
+    CHECK(a->evidenceLevel == EvidenceLevel::Source);
+    CHECK_FALSE(a->definesSound);
+    CHECK_FALSE(a->inFingerprint);
+    CHECK(a->fields.size() == 4);
 
     // die Quellen je Vorlage (QM1 a)
     for (const auto& [name, quelle] : {std::pair<const char*, const char*>{"trumpet", "freour2010"}, {"trombone", "freour2013"},
                                        {"alphorn", "freour2013"}})
     {
         CAPTURE(name);
-        const Werte w = werteVon(vorlage(name));
-        const std::vector<std::string>* q = w.quellenVon("airFlow");
+        const Values w = werteVon(vorlage(name));
+        const std::vector<std::string>* q = w.sourcesOf("airFlow");
         REQUIRE(q != nullptr);
         CHECK(*q == std::vector<std::string>{quelle});
     }
 
     // ein anderes Gesetz laesst nichts Gestimmtes veralten
-    const Werte vorgabe = werteAusBeleg(vorlage("trumpet"));
-    Werte anders = vorgabe;
-    anders.setze("airFlow", Liste{});
-    for (const std::string& g : gestimmteNamen()) CHECK(eingabenAbdruck(t, anders, g) == eingabenAbdruck(t, vorgabe, g));
+    const Values vorgabe = werteAusBeleg(vorlage("trumpet"));
+    Values anders = vorgabe;
+    anders.set("airFlow", List{});
+    for (const std::string& g : gestimmteNamen()) CHECK(inputsFingerprint(t, anders, g) == inputsFingerprint(t, vorgabe, g));
 
     // Werte ↔ Spiel: das Gesetz kommt durch
     const BlechSpiel spiel = spielAus(vorgabe);
@@ -3367,8 +3367,8 @@ TEST_CASE("InstrumentModels 34m-10f-1 Tafel und Auskunft: airFlow in Breath mit 
     CHECK(flussLs(spiel, 74, 0.5) == flussLs(vorlage("trumpet").spiel, 74, 0.5));
 
     // die Auskunft: Staerke wie im Ton — Stufe an der Taste (gestimmt) mal Faktor der Spuren
-    REQUIRE(kernTyp().flussAus);
-    const Flussgesetz gesetz = kernTyp().flussAus(vorgabe);
+    REQUIRE(kernTyp().flowLawFrom);
+    const FlowLaw gesetz = kernTyp().flowLawFrom(vorgabe);
     REQUIRE(gesetz);
     for (const int n : {54, 58, 66, 74, 82})
         for (const double stufe : {0.0, -6.0, -14.0})
@@ -3387,24 +3387,24 @@ TEST_CASE("InstrumentModels 34m-10f-1 Tafel und Auskunft: airFlow in Breath mit 
     CHECK(gesetz(50, 0.0, 1.0, 1.0) == 0.0);
     CHECK(gesetz(58, -14.0, 1.0, 1.0) < gesetz(58, 0.0, 1.0, 1.0));  // leiser blaest weniger Luft
     // ohne Tafel die Staerke des Kerns (wie 34m-10f-1)
-    Werte ohneTafel = vorgabe;
-    ohneTafel.setze("dynamicLevels", Liste{});
-    const Flussgesetz ohne = kernTyp().flussAus(ohneTafel);
+    Values ohneTafel = vorgabe;
+    ohneTafel.set("dynamicLevels", List{});
+    const FlowLaw ohne = kernTyp().flowLawFrom(ohneTafel);
     REQUIRE(ohne);
     CHECK(ohne(66, -10.0, 0.8, 1.0) == flussLs(spiel, 66, stufeBei(spiel, 66, -10.0).staerke * 0.8));
     // ohne Gesetz atmet das Instrument nicht
-    CHECK_FALSE(kernTyp().flussAus(anders));
+    CHECK_FALSE(kernTyp().flowLawFrom(anders));
 }
 
 TEST_CASE("InstrumentModels 34m-10f-3 FS1 a: der Pegel eines Tons und die Staerke des Flusses aus der gespielten Dynamik")
 {
-    const Parametertafel& t = kernTyp().tafel;
-    const ParameterAngabe* a = findeAngabe(t, "dynamicLevels");
+    const ParameterTable& t = kernTyp().table;
+    const ParameterSpec* a = findSpec(t, "dynamicLevels");
     REQUIRE(a != nullptr);
-    CHECK(a->gruppe == "Breath");
-    CHECK(a->art == WertArt::Liste);
-    CHECK_FALSE(a->klangbestimmend);
-    CHECK_FALSE(a->imAbdruck);
+    CHECK(a->group == "Breath");
+    CHECK(a->art == ValueKind::List);
+    CHECK_FALSE(a->definesSound);
+    CHECK_FALSE(a->inFingerprint);
 
     const BlechSpiel spiel = spielAus(werteAusBeleg(vorlage("trumpet")));
     REQUIRE(spiel.dynamikTafel.size() == 29);
@@ -3430,7 +3430,7 @@ TEST_CASE("InstrumentModels 34m-10f-3 FS1 a: der Pegel eines Tons und die Staerk
     // zwischen zwei Tasten linear, ausserhalb die naechste
     CHECK(flussStaerkeBeiPegel(spiel, 50, -10.0) == flussStaerkeBeiPegel(spiel, 54, -10.0));
     // eine mf-Note der Tafel blaest den gemessenen mf-Fluss (die Luecke, die FS1 a schliesst: ueber e nur 27–84 %)
-    const Flussgesetz g = kernTyp().flussAus(werteAusBeleg(vorlage("trumpet")));
+    const FlowLaw g = kernTyp().flowLawFrom(werteAusBeleg(vorlage("trumpet")));
     REQUIRE(g);
     CHECK(g(58, -8.9, 1.0, 1.0) == doctest::Approx(0.347).epsilon(1e-9));
     CHECK(g(74, -9.0, 1.0, 1.0) == doctest::Approx(0.197).epsilon(1e-9));
@@ -3449,27 +3449,27 @@ TEST_CASE("InstrumentModels 34m-10f-3 FS1 a: der Pegel eines Tons und die Staerk
 
 TEST_CASE("InstrumentModels 34m-10f-5 ST1-1 a: Teilton je Taste aus Grundton und gestimmtem Zug, Streuung nach Bertsch 1998")
 {
-    const Parametertafel& t = kernTyp().tafel;
+    const ParameterTable& t = kernTyp().table;
     // die Tafel: der Grundton in Bore, die Streuung als Liste in Breath — beide gehen nicht in den Ton ein
-    const ParameterAngabe* grund = findeAngabe(t, "openPipeFundamental");
+    const ParameterSpec* grund = findSpec(t, "openPipeFundamental");
     REQUIRE(grund != nullptr);
-    CHECK(grund->gruppe == "Bore");
-    CHECK_FALSE(grund->klangbestimmend);
-    CHECK_FALSE(grund->imAbdruck);
-    const ParameterAngabe* a = findeAngabe(t, "intonationSpread");
+    CHECK(grund->group == "Bore");
+    CHECK_FALSE(grund->definesSound);
+    CHECK_FALSE(grund->inFingerprint);
+    const ParameterSpec* a = findSpec(t, "intonationSpread");
     REQUIRE(a != nullptr);
-    CHECK(a->gruppe == "Breath");
-    CHECK(a->art == WertArt::Liste);
-    CHECK(a->belegkraft == Belegkraft::Quelle);
-    CHECK_FALSE(a->klangbestimmend);
-    CHECK_FALSE(a->imAbdruck);
-    CHECK(a->felder.size() == 2);
-    CHECK(kernTyp().auskunft.streuLinie == std::string(kSpurLippe));
+    CHECK(a->group == "Breath");
+    CHECK(a->art == ValueKind::List);
+    CHECK(a->evidenceLevel == EvidenceLevel::Source);
+    CHECK_FALSE(a->definesSound);
+    CHECK_FALSE(a->inFingerprint);
+    CHECK(a->fields.size() == 2);
+    CHECK(kernTyp().info.spreadLine == std::string(kSpurLippe));
     for (const std::string name : {"trumpet", "trombone", "alphorn"})
     {
         CAPTURE(name);
-        const Werte w = werteVon(vorlage(name));  // q zeigt in w: w muss leben (S282, ein Zeiger in ein temporaeres Werte war rot)
-        const std::vector<std::string>* q = w.quellenVon("intonationSpread");
+        const Values w = werteVon(vorlage(name));  // q zeigt in w: w muss leben (S282, ein Zeiger in ein temporaeres Werte war rot)
+        const std::vector<std::string>* q = w.sourcesOf("intonationSpread");
         REQUIRE(q != nullptr);
         CHECK(*q == std::vector<std::string>{"bertsch1998"});
         const std::vector<StreuPunkt>& s = vorlage(name).spiel.streuung;
@@ -3480,11 +3480,11 @@ TEST_CASE("InstrumentModels 34m-10f-5 ST1-1 a: Teilton je Taste aus Grundton und
         CHECK(s.back().cent == 8.3);
     }
     // ein anderer Grundton oder eine andere Streuung laesst nichts Gestimmtes veralten
-    const Werte trompeteW = werteAusBeleg(vorlage("trumpet"));
-    Werte anders = trompeteW;
-    anders.setze("intonationSpread", Liste{});
-    anders.setze("openPipeFundamental", 100.0);
-    for (const std::string& g : gestimmteNamen()) CHECK(eingabenAbdruck(t, anders, g) == eingabenAbdruck(t, trompeteW, g));
+    const Values trompeteW = werteAusBeleg(vorlage("trumpet"));
+    Values anders = trompeteW;
+    anders.set("intonationSpread", List{});
+    anders.set("openPipeFundamental", 100.0);
+    for (const std::string& g : gestimmteNamen()) CHECK(inputsFingerprint(t, anders, g) == inputsFingerprint(t, trompeteW, g));
 
     // der Teilton je Taste mit der gestimmten Zusatzlaenge (Kipppunkt ST1-1 a: eindeutig, die Posaune bleibt ueberall unter
     // einem halben Teilton Rest)
@@ -3534,23 +3534,23 @@ TEST_CASE("InstrumentModels 34m-10f-5 ST1-1 a: Teilton je Taste aus Grundton und
     // ST1-2 a: die SD auf der Lippe ist die Streuung durch den Betrag des gestimmten Anteils, hoechstens 50 Cent; ohne Stimmung
     // gleich der Streuung
     BlechSpiel anteil = trompete;
-    anteil.lippenAnteilJeNote = Kurve{};
+    anteil.lippenAnteilJeNote = Curve{};
     CHECK(streuungAufLippe(anteil, 66) == streuungCent(anteil, 66));
-    anteil.lippenAnteilJeNote.punkte = {{54, 0.5}, {66, 0.5}, {72, -0.25}, {80, 0.05}};
+    anteil.lippenAnteilJeNote.points = {{54, 0.5}, {66, 0.5}, {72, -0.25}, {80, 0.05}};
     CHECK(streuungAufLippe(anteil, 66) == doctest::Approx(2.0 * 7.4));
     CHECK(streuungAufLippe(anteil, 72) == doctest::Approx(4.0 * 6.7));
     CHECK(streuungAufLippe(anteil, 80) == kStreuungLippeMaxCent);
     CHECK(streuungAufLippe(anteil, 38) == 0.0);
     // der gestimmte Anteil liegt im Beleg fuer jede spielbare Taste
-    REQUIRE_FALSE(trompete.lippenAnteilJeNote.punkte.empty());
-    CHECK(trompete.lippenAnteilJeNote.punkte.size() == trompete.tasten.size());
+    REQUIRE_FALSE(trompete.lippenAnteilJeNote.points.empty());
+    CHECK(trompete.lippenAnteilJeNote.points.size() == trompete.tasten.size());
 
     // die Auskunft des Kerns: dasselbe Gesetz aus den Werten (die SD auf der Lippe); ohne Tafel keines
-    REQUIRE(kernTyp().streuungAus);
-    const Streuungsgesetz g = kernTyp().streuungAus(trompeteW);
+    REQUIRE(kernTyp().spreadLawFrom);
+    const SpreadLaw g = kernTyp().spreadLawFrom(trompeteW);
     REQUIRE(g);
     for (int n = 50; n <= 85; ++n) CHECK(g(n) == streuungAufLippe(trompete, n));
-    CHECK_FALSE(kernTyp().streuungAus(anders));
+    CHECK_FALSE(kernTyp().spreadLawFrom(anders));
 }
 
 // --- 34m-10g (LB1-1 a, S286): die zweite Schwingung der Lippe (Cullen u. a. 2000) ---------------------------------------
@@ -3587,7 +3587,7 @@ TEST_CASE("InstrumentModels 34m-10g Kern lipReed: die zweite Schwingung der Lipp
     CHECK(ton(s, -150.0).first == ton(ohne, -150.0).first);
     // die Spitze der Bohrung unter dem Ton
     const lumi::messung::AdmittanzRaster raster =
-        lumi::messung::rasterAus([&](double f) { return impedanzImKern(s, wertAn(s.zugJeNote, note, Skala::Linear), f); }, 15.0, 600.0, 0.1);
+        lumi::messung::rasterAus([&](double f) { return impedanzImKern(s, valueAtNote(s.zugJeNote, note, Scale::Linear), f); }, 15.0, 600.0, 0.1);
     double spitze = 0.0;
     for (const lumi::messung::ImpedanzSpitze& sp : lumi::messung::spitzenAus(raster))
         if (sp.hz < ziel) spitze = sp.hz;
@@ -3615,7 +3615,7 @@ TEST_CASE("InstrumentModels 34m-10g Kern lipReed: die zweite Schwingung der Lipp
     CHECK(cent(unten.hz, spitze) < -40.0);
     // die Analyse kennt die zweite Schwingung: an einer Lippe 300 Cent unter der gestimmten liegt der Ton an der Schwelle
     // unter der Spitze (mit einer Schwingung darueber)
-    const double fl = ziel * wertAn(s.lippeJeNote, note, Skala::Linear) * std::exp2(-300.0 / 1200.0);
+    const double fl = ziel * valueAtNote(s.lippeJeNote, note, Scale::Linear) * std::exp2(-300.0 / 1200.0);
     const lumi::messung::Schwelle a1 = lumi::messung::schwelleBei(raster, lumi::messung::lippeAus(s), fl);
     const lumi::messung::Schwelle a2 = lumi::messung::schwelleBei(raster, lumi::messung::lippeAus(zwei), fl);
     REQUIRE(a1.druckPa > 0.0);
@@ -3896,7 +3896,7 @@ TEST_CASE("InstrumentModels 34m-10g Messfall: die zweite Schwingung gestimmt geg
                 if (r.staerke[k].steht) l.neben[k] = nebenDb(s, r.note, k);
         });
         // --- der Bericht
-        md << "\n## " << name << "\n\nGestimmt in " << sekunden << " s auf " << kPoolHoechstens << " Threads.\n\n"
+        md << "\n## " << name << "\n\nGestimmt in " << sekunden << " s auf " << kPoolMax << " Threads.\n\n"
            << "| Taste | Reg. | Zusatz m | Spitze Cent | S Pa | pp / mf / ff Cent | pp / mf / ff dB(A) | halb s pp / mf / ff | lip ab (bei) | lip auf (bei) | "
               "Steigung ab / auf | neben dB pp / mf / ff |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n";
         std::array<int, 3> traegt = {0, 0, 0};
@@ -4307,7 +4307,7 @@ TEST_CASE("InstrumentModels 34m-10g-2c Messfall: Blasdruck pp und ff an der Lipp
             const std::size_t i = k / 2, j = k % 2;
             if (bericht[i].schwellePa <= 0.0) return;
             const int note = bericht[i].note;
-            const lumi::kern::dynamik::AnStufe an = stufeBei(s, note, -3.0);
+            const lumi::core_models::dynamik::AnStufe an = stufeBei(s, note, -3.0);
             const double halten = j == 0 ? 0.5 : 2.0;
             BlechAnschlag a;
             a.kette = {{0.0, note, zieltonHz(s, note)}};
@@ -4319,7 +4319,7 @@ TEST_CASE("InstrumentModels 34m-10g-2c Messfall: Blasdruck pp und ff an der Lipp
             rechneBlechTon(s, a, t, static_cast<std::int64_t>((halten + 1.0) * kRate));
             std::vector<float> stereo(2 * t.size());
             for (std::size_t x = 0; x < t.size(); ++x) stereo[2 * x] = stereo[2 * x + 1] = t[x];
-            lufs[i][j] = lumi::audio::messeLautheit(stereo, kRate).momentanMaxLufs;
+            lufs[i][j] = lumi::audio::measureLoudness(stereo, kRate).momentaryMaxLufs;
         });
         // --- 3. die Kennlinie: je Taste ueber dem Blasdruck, dazu ein Punkt am Deckel, wo ff darueber laege
         struct Punkt
@@ -4411,7 +4411,7 @@ TEST_CASE("InstrumentModels 34m-10g-2c Messfall: Blasdruck pp und ff an der Lipp
         const double sekundenAlles = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
         // --- der Bericht
         char z[600];
-        md << "\n## " << name << "\n\nGestimmt in " << sekunden << " s, alles in " << sekundenAlles << " s auf " << kPoolHoechstens << " Threads.\n\n"
+        md << "\n## " << name << "\n\nGestimmt in " << sekunden << " s, alles in " << sekundenAlles << " s auf " << kPoolMax << " Threads.\n\n"
            << "| Taste | Hz | Reg. | S Pa | Ende Pa | Ende · S | Grund | Druck pp / mf / ff kPa | Cent pp / mf / ff | dB(A) pp / mf / ff | "
               "dB(K) e 0 / 0,5 / 1 | Dynamik dB(K) | dynamicRange dB | LUFS −3 dB 0,5 s | 2 s |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n";
         for (std::size_t i = 0; i < n; ++i)
@@ -4436,8 +4436,8 @@ TEST_CASE("InstrumentModels 34m-10g-2c Messfall: Blasdruck pp und ff an der Lipp
                << c3("%+.1f", [](const lumi::messung::BlechStaerkeBericht& b) { return b.cent; }) << " | "
                << c3("%.1f", [](const lumi::messung::BlechStaerkeBericht& b) { return b.pegelDbA; }) << " | ";
             double dynamikKurve = 0.0;
-            for (const auto& p : g.dynamik.punkte)
-                if (static_cast<int>(std::lround(p.note)) == r.note) dynamikKurve = p.wert;
+            for (const auto& p : g.dynamik.points)
+                if (static_cast<int>(std::lround(p.note)) == r.note) dynamikKurve = p.value;
             std::snprintf(z, sizeof z, "%.1f / %.1f / %.1f | %.1f | %.1f | %.1f | %.1f |\n", lk[i][0], lk[i][1], lk[i][2], lk[i][2] - lk[i][0], dynamikKurve,
                           lufs[i][0], lufs[i][1]);
             md << z;

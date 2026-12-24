@@ -67,7 +67,7 @@ int Abgleich::lauteste() const
     for (std::size_t i = 0; i < m_zeilen.size(); ++i)
     {
         const auto& m = m_zeilen[i].messung;
-        if (!m.has_value() || m->stille) continue;
+        if (!m.has_value() || m->silence) continue;
         if (beste < 0 || m->lufs > m_zeilen[static_cast<std::size_t>(beste)].messung->lufs) beste = static_cast<int>(i);
     }
     return beste;
@@ -77,13 +77,13 @@ std::optional<double> Abgleich::vorschlag(int zeile) const
 {
     if (zeile < 0 || zeile >= static_cast<int>(m_zeilen.size())) return std::nullopt;
     const auto& eigen = m_zeilen[static_cast<std::size_t>(zeile)].messung;
-    if (!eigen.has_value() || eigen->stille) return std::nullopt;
+    if (!eigen.has_value() || eigen->silence) return std::nullopt;
     double bezug = m_festLufs;
     if (m_ziel >= 0)
     {
         if (zeile == m_ziel) return 0.0;  // der Bezugsclip bekommt 0 dB
         const auto& z = m_zeilen[static_cast<std::size_t>(m_ziel)].messung;
-        if (!z.has_value() || z->stille) return std::nullopt;
+        if (!z.has_value() || z->silence) return std::nullopt;
         bezug = z->lufs;
     }
     const double roh = bezug - eigen->lufs;
@@ -95,7 +95,7 @@ std::optional<double> Abgleich::spitzeMitVorschlag(int zeile) const
 {
     const std::optional<double> v = vorschlag(zeile);
     if (!v.has_value()) return std::nullopt;
-    return m_zeilen[static_cast<std::size_t>(zeile)].messung->spitzeDb + *v;
+    return m_zeilen[static_cast<std::size_t>(zeile)].messung->peakDb + *v;
 }
 
 int Abgleich::uebernimmVorschlaege()

@@ -49,7 +49,7 @@
 #include <string>
 #include <vector>
 
-using namespace lumi::kern;
+using namespace lumi::core_models;
 
 namespace
 {
@@ -173,23 +173,23 @@ Abweichung schleifeGegenGenau(const Schleife& s, double zusatz, double bisHz, st
 }
 
 /// Die Antwort einer Folge bei f (DFT an einer Stelle).
-Komplex dft(const std::vector<double>& x, double hz)
+Complex dft(const std::vector<double>& x, double hz)
 {
-    Komplex s(0.0, 0.0);
-    for (std::size_t i = 0; i < x.size(); ++i) s += x[i] * std::exp(Komplex(0.0, -2.0 * kPi * hz * static_cast<double>(i) / kRate));
+    Complex s(0.0, 0.0);
+    for (std::size_t i = 0; i < x.size(); ++i) s += x[i] * std::exp(Complex(0.0, -2.0 * kPi * hz * static_cast<double>(i) / kRate));
     return s;
 }
 
 /// Die abgetastete Form einer Modensumme, deren Impulsantwort nach `n` Takten abgeschnitten ist (geometrische Reihe je
 /// Pol: Σ_{k<n} (e^{pΔt}·z⁻¹)^k = (1 − (e^{pΔt}·z⁻¹)^n)/(1 − e^{pΔt}·z⁻¹)) — der Vergleich mit dem Zeitschritt haengt so
 /// nicht an langsam abklingenden Moden.
-Komplex abgeschnitten(const Modensumme& m, double hz, std::size_t n)
+Complex abgeschnitten(const Modensumme& m, double hz, std::size_t n)
 {
-    const Komplex z = std::exp(Komplex(0.0, -2.0 * kPi * hz / m.rate));
-    Komplex s(0.0, 0.0);
+    const Complex z = std::exp(Complex(0.0, -2.0 * kPi * hz / m.rate));
+    Complex s(0.0, 0.0);
     for (std::size_t i = 0; i < m.pol.size(); ++i)
     {
-        const Komplex a = m.pol[i] * z, b = std::conj(m.pol[i]) * z;
+        const Complex a = m.pol[i] * z, b = std::conj(m.pol[i]) * z;
         s += m.gewicht[i] * (1.0 - std::pow(a, static_cast<double>(n))) / (1.0 - a) +
              std::conj(m.gewicht[i]) * (1.0 - std::pow(b, static_cast<double>(n))) / (1.0 - b);
     }
@@ -217,7 +217,7 @@ struct SchwellenVergleich
 };
 
 /// Die Schwelle der Analyse an A (genau) und B (Probe) je Naturton 2–21, am Tal je Spitze, Lippe D.
-SchwellenVergleich schwellenBA(const std::function<Komplex(double)>& za, const std::function<Komplex(double)>& zb)
+SchwellenVergleich schwellenBA(const std::function<Complex(double)>& za, const std::function<Complex(double)>& zb)
 {
     namespace m = lumi::messung;
     const m::LippeLinear l = lippeD();
@@ -271,10 +271,10 @@ TEST_CASE("InstrumentModels 34m-7a Abschluss ohne Flansch nach Silva u. a. 2009"
         return abschlussImpedanz(b, ka * luft.schall / (2.0 * kPi * 0.01), luft) / zc;
     };
     // kleine ka: wie die Naeherung Levine–Schwinger
-    const Komplex klein = zBei(Abschluss::Unbeflanscht, 0.01), alt = zBei(Abschluss::Offen, 0.01);
+    const Complex klein = zBei(Abschluss::Unbeflanscht, 0.01), alt = zBei(Abschluss::Offen, 0.01);
     CHECK(std::abs(klein - alt) < 1e-3 * std::abs(alt));
     // die Werte der Probe S252 (…_S252_abschluss_schleife.txt, Grenzfaelle Z / Z_c, auf drei Stellen gedruckt)
-    const auto gleich = [](Komplex z, double re, double im) { return std::abs(z.real() - re) < 6e-4 && std::abs(z.imag() - im) < 6e-4; };
+    const auto gleich = [](Complex z, double re, double im) { return std::abs(z.real() - re) < 6e-4 && std::abs(z.imag() - im) < 6e-4; };
     CHECK(gleich(zBei(Abschluss::Unbeflanscht, 0.1), 0.00250, 0.06130));
     CHECK(gleich(zBei(Abschluss::Unbeflanscht, 1.0), 0.240, 0.562));
     CHECK(gleich(zBei(Abschluss::Unbeflanscht, 3.0), 1.053, 0.314));
@@ -348,7 +348,7 @@ TEST_CASE("InstrumentModels 34m-7a Wellenschleife im Zeitschritt gleich der Rech
         double groesste = 0.0;
         for (const double f : frequenzen)
         {
-            const Komplex zt = dft(p, f), zf = schleifenImpedanz(s.glied, s.a, s.b, w, zylL, f, kRate);
+            const Complex zt = dft(p, f), zf = schleifenImpedanz(s.glied, s.a, s.b, w, zylL, f, kRate);
             groesste = std::max(groesste, std::abs(zt / zf - 1.0));
         }
         MESSAGE("Mischung " << w << ", Zylinder " << zylL << " m: groesste relative Abweichung Zeitschritt gegen Frequenzbereich " << groesste);
@@ -494,7 +494,7 @@ TEST_CASE("InstrumentModels 34m-7a Alphorn: Pole aus der Uebertragung, komplexe 
         double groesste = 0.0;
         for (const double f : {92.4, 740.0, 2000.0, 4500.0, 9000.0, 15000.0})
         {
-            const Komplex form = abgeschnitten(aus.bank, f, y.size()) + firAntwort(aus.fir, f, kRate);
+            const Complex form = abgeschnitten(aus.bank, f, y.size()) + firAntwort(aus.fir, f, kRate);
             groesste = std::max(groesste, std::abs(dft(y, f) / form - 1.0));
         }
         MESSAGE("Rohrausgang gegen die abgetastete Form: groesste relative Abweichung " << groesste);
@@ -507,7 +507,7 @@ TEST_CASE("InstrumentModels 34m-7a Abstrahlfilter nach LR26 a: Leistung ueber al
     const Luft luft;
     // der Faktor: bei kleinem ka 1, geschlossen ueberall 1, nie ueber 1 (die Leistung waechst langsamer als der Monopol)
     const Bohrung posaune = blech::posauneConn88H().rest;
-    const std::vector<Komplex> f = abstrahlFaktor(posaune, kRate);
+    const std::vector<Complex> f = abstrahlFaktor(posaune, kRate);
     const auto bin = [&](double hz) { return f[static_cast<std::size_t>(std::lround(hz * static_cast<double>(kFestFft) / kRate))]; };
     MESSAGE("|Faktor| Posaune bei 0,1 / 1 / 2 / 4 / 8 kHz: " << std::abs(bin(100.0)) << " / " << std::abs(bin(1000.0)) << " / " << std::abs(bin(2000.0))
                                                              << " / " << std::abs(bin(4000.0)) << " / " << std::abs(bin(8000.0)));
@@ -515,24 +515,24 @@ TEST_CASE("InstrumentModels 34m-7a Abstrahlfilter nach LR26 a: Leistung ueber al
     CHECK(20.0 * std::log10(std::abs(bin(4000.0))) == doctest::Approx(-12.05).epsilon(0.01));
     Bohrung zu = posaune;
     zu.ende = Abschluss::Geschlossen;
-    for (const Komplex& x : abstrahlFaktor(zu, kRate)) CHECK(x == Komplex(1.0, 0.0));
+    for (const Complex& x : abstrahlFaktor(zu, kRate)) CHECK(x == Complex(1.0, 0.0));
 
     // das FIR 512 gegen das Ziel iωρ/(4π)·U_Ende·Faktor je p⁺, Teiltoene 1-40 von B♭2 und F3 bis 7 kHz
     for (const auto& [name, g] : {std::pair<std::string, GeteilteBohrung>{"Posaune", blech::posauneConn88H()}, {"Trompete", blech::trompeteSmithWatkins()}})
     {
         const SchleifenFilter sf = schleifenFilterFest(g.rest, g.zylinderRadiusM, g.zylinderLaengeM, kRate, 2048, 512);
-        const std::vector<Komplex> faktor = abstrahlFaktor(g.rest, kRate);
+        const std::vector<Complex> faktor = abstrahlFaktor(g.rest, kRate);
         const double zc = luft.dichte * luft.schall / (kPi * g.zylinderRadiusM * g.zylinderRadiusM);
         const auto zielBei = [&](double hz) {
             const Kettenmatrix km = kettenmatrix(g.rest, hz, luft);
-            const Komplex zl = abschlussImpedanz(g.rest, hz, luft);
-            const Komplex z = (km.a * zl + km.b) / (km.c * zl + km.d);
-            const Komplex refl = (z - zc) / (z + zc);
-            const Komplex gw = wellenzahl(g.zylinderRadiusM, hz, luft, true) - Komplex(0.0, 2.0 * kPi * hz / luft.schall);
-            const Komplex uEnde = (-km.c * (1.0 + refl) + km.a * (1.0 - refl) / zc) * std::exp(-gw * g.zylinderLaengeM);
+            const Complex zl = abschlussImpedanz(g.rest, hz, luft);
+            const Complex z = (km.a * zl + km.b) / (km.c * zl + km.d);
+            const Complex refl = (z - zc) / (z + zc);
+            const Complex gw = wellenzahl(g.zylinderRadiusM, hz, luft, true) - Complex(0.0, 2.0 * kPi * hz / luft.schall);
+            const Complex uEnde = (-km.c * (1.0 + refl) + km.a * (1.0 - refl) / zc) * std::exp(-gw * g.zylinderLaengeM);
             const double x = hz * static_cast<double>(kFestFft) / kRate;
             const auto k = static_cast<std::size_t>(x);
-            return Komplex(0.0, 2.0 * kPi * hz) * luft.dichte / (4.0 * kPi) * uEnde *
+            return Complex(0.0, 2.0 * kPi * hz) * luft.dichte / (4.0 * kPi) * uEnde *
                    (faktor[k] + (x - static_cast<double>(k)) * (faktor[k + 1] - faktor[k]));
         };
         double fehler = 0.0;
@@ -595,7 +595,7 @@ TEST_CASE("InstrumentModels 34m-7a Messfall Abschluss, Ausgangsbank, Abstrahlung
 
     // --- 2. Ausgangsbank (Silva): Pole bis g, angepasst bis f
     const Bohrung b = blech::alphorn();
-    const auto ueb = [&](double f) { return Komplex(0.0, 2.0 * kPi * f) * luft.dichte / (4.0 * kPi) * uebertragungZumEnde(b, f, luft); };
+    const auto ueb = [&](double f) { return Complex(0.0, 2.0 * kPi * f) * luft.dichte / (4.0 * kPi) * uebertragungZumEnde(b, f, luft); };
     md << "\n## 2. Ausgangsbank p(1 m)/U = iωρ/(4π)·H, Abschluss nach Silva\n\n"
        << "| Pole bis | angepasst bis | Moden | Teiltoene ≤ 5 kHz | Teiltoene ≤ 8 kHz | Raster 40–5000 Hz rms / groesster | ueber der Anpassung bis 12 kHz | 12–23 kHz |\n"
        << "|---|---|---|---|---|---|---|---|\n";
@@ -674,21 +674,21 @@ TEST_CASE("InstrumentModels 34m-7a Messfall Abschluss, Ausgangsbank, Abstrahlung
         /// U_Ende je p⁺ mit den Verlusten des Zylinders, je Abschluss.
         const auto uEnde = [&](const Bohrung& rest, double hz) {
             const Kettenmatrix km = kettenmatrix(rest, hz, luft);
-            const Komplex zl = abschlussImpedanz(rest, hz, luft);
-            const Komplex z = (km.a * zl + km.b) / (km.c * zl + km.d);
-            const Komplex refl = (z - zc) / (z + zc);
-            const Komplex p1 = 1.0 + refl, u1 = (1.0 - refl) / zc;
-            const Komplex gw = wellenzahl(g.zylinderRadiusM, hz, luft, true) - Komplex(0.0, 2.0 * kPi * hz / luft.schall);
+            const Complex zl = abschlussImpedanz(rest, hz, luft);
+            const Complex z = (km.a * zl + km.b) / (km.c * zl + km.d);
+            const Complex refl = (z - zc) / (z + zc);
+            const Complex p1 = 1.0 + refl, u1 = (1.0 - refl) / zc;
+            const Complex gw = wellenzahl(g.zylinderRadiusM, hz, luft, true) - Complex(0.0, 2.0 * kPi * hz / luft.schall);
             return (-km.c * p1 + km.a * u1) * std::exp(-gw * g.zylinderLaengeM);
         };
         Bohrung heute = g.rest;
         heute.ende = Abschluss::Offen;
-        const std::vector<Komplex> faktor = abstrahlFaktor(g.rest, kRate);
-        std::vector<Komplex> mono(n / 2 + 1), alt(n / 2 + 1), leistung(n / 2 + 1);
+        const std::vector<Complex> faktor = abstrahlFaktor(g.rest, kRate);
+        std::vector<Complex> mono(n / 2 + 1), alt(n / 2 + 1), leistung(n / 2 + 1);
         for (std::size_t k = 0; k <= n / 2; ++k)
         {
             const double hz = std::max(1e-3, static_cast<double>(k) * kRate / static_cast<double>(n));
-            const Komplex iw(0.0, 2.0 * kPi * hz * luft.dichte / (4.0 * kPi));
+            const Complex iw(0.0, 2.0 * kPi * hz * luft.dichte / (4.0 * kPi));
             mono[k] = iw * uEnde(g.rest, hz);
             alt[k] = iw * uEnde(heute, hz);
             leistung[k] = mono[k] * faktor[k];
@@ -698,12 +698,12 @@ TEST_CASE("InstrumentModels 34m-7a Messfall Abschluss, Ausgangsbank, Abstrahlung
             (*x)[0] = 0.0;
             (*x)[n / 2] = (*x)[n / 2].real();
         }
-        const auto amBin = [&](const std::vector<Komplex>& s, double hz) {
+        const auto amBin = [&](const std::vector<Complex>& s, double hz) {
             const double x = hz * static_cast<double>(n) / kRate;
             const auto k = static_cast<std::size_t>(x);
             return s[k] + (x - static_cast<double>(k)) * (s[k + 1] - s[k]);
         };
-        for (const auto& [zname, s] : {std::pair<const char*, const std::vector<Komplex>*>{"Monopol (Silva)", &mono}, {"Leistung (Silva)", &leistung}})
+        for (const auto& [zname, s] : {std::pair<const char*, const std::vector<Complex>*>{"Monopol (Silva)", &mono}, {"Leistung (Silva)", &leistung}})
         {
             const std::vector<double> h = firFest(*s, n, 512);
             double fehler = 0.0;
@@ -743,7 +743,7 @@ TEST_CASE("InstrumentModels 34m-7a Messfall Abschluss, Ausgangsbank, Abstrahlung
     const AbstrahlungJeFluss leistungAlp(b, kRate, luft);
     for (const bool alsLeistung : {false, true})
     {
-        const std::function<Komplex(double)> zielAlp = alsLeistung ? std::function<Komplex(double)>(std::cref(leistungAlp)) : std::function<Komplex(double)>(ueb);
+        const std::function<Complex(double)> zielAlp = alsLeistung ? std::function<Complex(double)>(std::cref(leistungAlp)) : std::function<Complex(double)>(ueb);
         for (const std::size_t taps : {std::size_t{256}, std::size_t{512}, std::size_t{1024}})
         {
             const Ausgangsfilter aus = passeAusgang(bank, zielAlp, taps, kRate);
@@ -790,7 +790,7 @@ TEST_CASE("InstrumentModels 34m-7b Messfall Ladezeit des Alphorns (LUMIVIZ_34M7B
         Ausgangsfilter aus;
     };
     const auto lauf = [&](unsigned threads) {
-        setzePoolHoechstens(threads);
+        setPoolMax(threads);
         Lauf l;
         auto t = std::chrono::steady_clock::now();
         const auto bisher = [&] {
@@ -809,13 +809,13 @@ TEST_CASE("InstrumentModels 34m-7b Messfall Ladezeit des Alphorns (LUMIVIZ_34M7B
         const AbstrahlungJeFluss ziel(b, kRate);
         l.aus = passeAusgang(pole, std::cref(ziel), 1024, kRate);
         l.ausgang = bisher();
-        setzePoolHoechstens(0);
+        setPoolMax(0);
         return l;
     };
-    const Lauf eins = lauf(1), viele = lauf(kPoolHoechstens);
+    const Lauf eins = lauf(1), viele = lauf(kPoolMax);
     MESSAGE("Ladezeit Alphorn auf 1 Thread: Pole " << eins.pole << " s, Residuen " << eins.residuen << " s, Ausgang " << eins.ausgang << " s, zusammen "
                                                  << eins.pole + eins.residuen + eins.ausgang << " s");
-    MESSAGE("auf " << kPoolHoechstens << " Threads: Pole " << viele.pole << " s, Residuen " << viele.residuen << " s, Ausgang " << viele.ausgang
+    MESSAGE("auf " << kPoolMax << " Threads: Pole " << viele.pole << " s, Residuen " << viele.residuen << " s, Ausgang " << viele.ausgang
                    << " s, zusammen " << viele.pole + viele.residuen + viele.ausgang << " s");
     CHECK(eins.z.gewicht == viele.z.gewicht);
     CHECK(eins.aus.bank.gewicht == viele.aus.bank.gewicht);

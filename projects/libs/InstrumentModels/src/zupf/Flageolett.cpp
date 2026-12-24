@@ -12,7 +12,7 @@
 #include <numbers>
 #include <utility>
 
-namespace lumi::kern::zupf
+namespace lumi::core_models::zupf
 {
 
 namespace
@@ -62,8 +62,8 @@ std::pair<cplx, cplx> kette(cplx k, cplx z, double L, const std::vector<std::pai
 }
 }  // namespace
 
-std::vector<double> flageolettRest(const umlauf::Saitenwerte& saite, double laenge, const Zupfangabe& zupf, double touch, const Steg* steg,
-                                   const Steg::Punkt* punkt, double vorlauf)
+std::vector<double> flageolettRest(const umlauf::Saitenwerte& saite, double laenge, const Zupfangabe& zupf, double touch, const Bridge* steg,
+                                   const Bridge::Point* punkt, double vorlauf)
 {
     if (zupf.teilton < 2) return {};
     const std::size_t n = kRestLaenge;
@@ -84,7 +84,7 @@ std::vector<double> flageolettRest(const umlauf::Saitenwerte& saite, double laen
         std::vector<double> gedaempft(nh);
         for (std::size_t t = 0; t < nh; ++t) gedaempft[t] = (*h)[t] * std::exp(-s0 * static_cast<double>(t) / kSchleifenRate);
         std::vector<cplx> fein(nh / 2 + 1);
-        fft().vorwaerts(gedaempft, fein);
+        fft().forward(gedaempft, fein);
         std::copy(fein.begin(), fein.begin() + static_cast<std::ptrdiff_t>(filter.size()), filter.begin());
     }
     // die Moden am Punkt je Richtung und der Daempfer (nur senkrecht, mit sp = pp = 0), als Felder: Y = i ω Σ e e / D mit
@@ -100,13 +100,13 @@ std::vector<double> flageolettRest(const umlauf::Saitenwerte& saite, double laen
     };
     if (steg != nullptr && punkt != nullptr)
     {
-        for (std::size_t i = 0; i < steg->moden.size() && i < punkt->form.size(); ++i)
+        for (std::size_t i = 0; i < steg->modes.size() && i < punkt->form.size(); ++i)
         {
-            const Steg::Mode& mo = steg->moden[i];
-            const double a = mo.winkelGrad * kPi / 180.0, es = punkt->form[i] * std::cos(a), ep = punkt->form[i] * std::sin(a);
-            mode(mo.hz, mo.verlust, es * es, es * ep, ep * ep);
+            const Bridge::Mode& mo = steg->modes[i];
+            const double a = mo.angleDegrees * kPi / 180.0, es = punkt->form[i] * std::cos(a), ep = punkt->form[i] * std::sin(a);
+            mode(mo.hz, mo.loss, es * es, es * ep, ep * ep);
         }
-        const Daempfer daempfer = daempferAn(steg->dichte, punkt->streuung);
+        const Daempfer daempfer = daempferAn(steg->density, punkt->spread);
         for (std::size_t j = 0; j < kDaempferMitten.size(); ++j)
             if (daempfer.gewichte[j] > 0.0) mode(kDaempferMitten[j], kDaempferVerlust, daempfer.gewichte[j], 0.0, 0.0);
     }
@@ -160,7 +160,7 @@ std::vector<double> flageolettRest(const umlauf::Saitenwerte& saite, double laen
         spektrum[q] = F * hp * std::exp(-kI * w * vorlauf);
     }
     std::vector<double> zeit(n);
-    fft().rueckwaerts(spektrum, zeit);
+    fft().backward(spektrum, zeit);
     const auto frames = std::min(n, static_cast<std::size_t>(std::llround(kRestDauer * kKernRate)));
     std::vector<double> rest(frames, 0.0);
     for (std::size_t t = 0; t < frames; ++t) rest[t] = zeit[t] * rate * std::exp(s0 * static_cast<double>(t) / rate);

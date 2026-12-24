@@ -30,7 +30,7 @@
 #include <utility>
 #include <vector>
 
-namespace lumi::kern::hammer
+namespace lumi::core_models::hammer
 {
 
 /// Der Name des Kerns in der Fabrik und in der `.lvinst` (`"core"`).
@@ -65,16 +65,16 @@ struct Pedalwerte
 };
 
 /// Die Art des Kerns: Tafel, Auskunft und `erzeuge`.
-[[nodiscard]] const KernTyp& kernTyp();
+[[nodiscard]] const CoreType& kernTyp();
 
 /// Die Werte einer Hammer-Saite (der Umfang `noteMin`/`noteMax` nach KL4 a, alle Kurven, dazu die Pedalwerte) in der
 /// Reihenfolge der Tafel.
-[[nodiscard]] Werte werteAus(const HammerSaite& saite, const Pedalwerte& pedale = {},
+[[nodiscard]] Values werteAus(const HammerSaite& saite, const Pedalwerte& pedale = {},
                              std::pair<int, int> umfang = {kTasteMin, kTasteMax});
 /// Die Hammer-Saite aus gerichteten Werten (`richteWerte` ohne Fehler); fehlt eine Kurve, bleibt sie leer.
-[[nodiscard]] HammerSaite saiteAus(const Werte& werte);
+[[nodiscard]] HammerSaite saiteAus(const Values& werte);
 /// Die Pedalwerte aus gerichteten Werten; fehlt einer, gilt die Vorgabe.
-[[nodiscard]] Pedalwerte pedalwerteAus(const Werte& werte);
+[[nodiscard]] Pedalwerte pedalwerteAus(const Values& werte);
 
 /// Eine Vorlage: ein mitgeliefertes Instrument des Kerns neben dem Fluegel (34i, KL2 a) — Name der Datei, Titel, Saite
 /// und Pedalwerte, ob es ausgeliefert wird. Der Fluegel selbst ist die Tafel (`hammerSaiteVorgabe`), keine Vorlage.
@@ -89,41 +89,41 @@ struct Vorlage
     bool ausgeliefert = true;
     /// QM1 a: die Quellen der Werte ohne Kurve, die nicht die eigene Vorgabe (`lumiviz`) sind (die Kurven tragen ihre
     /// in `saite`)
-    QuellenJeWert quellen;
+    SourcesPerValue quellen;
 };
 /// Die Vorlagen aus IC `VorgabenRest.cpp` in dessen Reihenfolge: Upright, Honky-tonk, CP-70 (34i-1).
 [[nodiscard]] const std::vector<Vorlage>& vorlagen();
 /// Die Werte einer Vorlage mit ihren Quellen (QM1 a): `werteAus(saite, pedale)`, dazu je Wert ohne Kurve die Quellen
 /// der Vorlage, sonst `lumiviz`.
-[[nodiscard]] Werte werteVon(const Vorlage& vorlage);
+[[nodiscard]] Values werteVon(const Vorlage& vorlage);
 
 /// Der Anschlag fuer die erste Note eines Auftrags: Taste, Tonhoehe, Stufe, Haltezeit (Ende − Beginn), Daempfer nach
 /// `ungedaempftAb`, Rate; Soft, Practice und Una corda aus den Spuren am Beginn der Note.
-[[nodiscard]] HammerAnschlag anschlagAus(const Tonauftrag& auftrag, const Pedalwerte& pedale);
+[[nodiscard]] HammerAnschlag anschlagAus(const ToneJob& auftrag, const Pedalwerte& pedale);
 
 /// Der Fluegel hinter `Tonkern`.
-class HammerKern final : public Tonkern
+class HammerKern final : public ToneCore
 {
 public:
     HammerKern(HammerSaite saite, Pedalwerte pedale);
 
-    [[nodiscard]] Frames nachklang(const Tonauftrag& auftrag, Frames hoechstens) const override;
+    [[nodiscard]] Frames tail(const ToneJob& job, Frames maximum) const override;
     /// Eine Note (Rechenweg Note): der Ton von `rechneHammerTon` mit `auftrag.frames` Werten, in Einheiten von
     /// `kHammerKraftBezug` Newton am Steg. Ohne Note bleibt er still. Innere Groesse `contact`: Kontaktzeit in s und
     /// Kraftspitze in N. Mit einem Koerper im Auftrag (`Tonauftrag::steg`) bremst er die Saite (31i-8, `rueckwirkung`).
-    void rechne(const Tonauftrag& auftrag, std::vector<float>& ton, Innere* innere = nullptr) const override;
+    void compute(const ToneJob& job, std::vector<float>& tone, InnerQuantities* innerQuantities = nullptr) const override;
 
     [[nodiscard]] const HammerSaite& saite() const { return m_saite; }
     [[nodiscard]] const Pedalwerte& pedale() const { return m_pedale; }
 
 private:
     /// Die Bremsung einer Taste durch diesen Koerper, je Koerper und Taste einmal gerechnet und gemerkt.
-    [[nodiscard]] std::vector<double> bremsungFuer(const std::shared_ptr<const Steg>& steg, int taste) const;
+    [[nodiscard]] std::vector<double> bremsungFuer(const std::shared_ptr<const Bridge>& steg, int taste) const;
 
     HammerSaite m_saite;
     Pedalwerte m_pedale;
     mutable std::mutex m_schutz;
-    mutable std::map<std::pair<std::shared_ptr<const Steg>, int>, std::vector<double>> m_bremsung;
+    mutable std::map<std::pair<std::shared_ptr<const Bridge>, int>, std::vector<double>> m_bremsung;
 };
 
 }  // namespace lumi::kern::hammer

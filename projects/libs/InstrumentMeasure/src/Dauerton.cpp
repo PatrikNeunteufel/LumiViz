@@ -43,7 +43,7 @@ std::vector<double> binLeistung(std::span<const double> x, const std::vector<dou
         sw += w[i] * w[i];
     }
     std::vector<std::complex<double>> X(M / 2 + 1);
-    lumi::kern::fft().vorwaerts(z, X);
+    lumi::core_models::fft().forward(z, X);
     std::vector<double> c(X.size());
     for (std::size_t k = 0; k < X.size(); ++k) c[k] = 2.0 * std::norm(X[k]) / (static_cast<double>(M) * sw);
     return c;
@@ -83,7 +83,7 @@ std::vector<double> effektivJeBand(const std::vector<double>& r, double schrittS
     std::vector<double> x(n);
     for (std::size_t i = 0; i < n; ++i) x[i] = r[i] - m;
     std::vector<std::complex<double>> X(n / 2 + 1);
-    lumi::kern::fft().vorwaerts(x, X);
+    lumi::core_models::fft().forward(x, X);
     const double df = 1.0 / (static_cast<double>(n) * schrittS);
     for (std::size_t k = 1; k < X.size(); ++k)
     {

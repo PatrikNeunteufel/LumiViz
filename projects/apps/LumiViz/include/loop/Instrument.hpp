@@ -244,8 +244,8 @@ inline constexpr double kPitchRangeMax = 24.0;
 /// Wert der mitgelieferten Instrumente, gezaehlt S140).
 inline constexpr double kVibratoHzVorgabe = 5.5;
 inline constexpr double kGleitMsVorgabe = 20.0;
-inline constexpr double kGleitMsMin = kern::kGleitMsMin;  // ZG3 b: aus dem Core
-inline constexpr double kGleitMsMax = kern::kGleitMsMax;
+inline constexpr double kGleitMsMin = core_models::kGlideMsMin;  // ZG3 b: aus dem Core
+inline constexpr double kGleitMsMax = core_models::kGlideMsMax;
 /// Legato level (Stufe 25c, S-L11 a): bemessen am Messfall (Achtel bei 100 BPM,
 /// Hammer-on und Pull-off ueber 1 bis 3 Halbtoene auf A3): Sprung im Median +3 dB —
 /// 0,375 bei Extended KS, 0,374 bei Waveguide (test_LoopSpielweiseKlang „25c Legato“).
@@ -426,7 +426,7 @@ struct Schicht
     /// nicht.
     QString kernName;
     /// Die Werte des Kerns nach seiner Tafel (`coreParams`), gerichtet (`richteSchicht`).
-    kern::Werte kernWerte;
+    core_models::Values kernWerte;
     /// Der Koerper, durch den die App den Ton faltet (FU1 a, `body`): `lib:<name>` =
     /// `asset/loop/instrument_bodies/<name>.lvinstbody`; leer = ohne. Fehlt die Datei, klingt der Ton ohne Koerper
     /// und der Tonauftrag meldet „Body not found“.
@@ -563,15 +563,15 @@ struct Instrument
 /// ausgeschaltet, damit die Planung beim Stummschalten bleibt), deren Kern einen Saitensatz kann
 /// (`kern::KernAuskunft::saitensatz`) und ihn aus seinen Werten nennt (`saitensatzAus`). Leer = keiner: die Saiten stehen
 /// dann in der Datei (Saiten-Schicht), oder das Instrument hat keine.
-[[nodiscard]] kern::KernSaitensatz kernSaitensatz(const Instrument& instrument);
+[[nodiscard]] core_models::CoreStringSet kernSaitensatz(const Instrument& instrument);
 /// Seit 34m-9 (NT1 a, Konzept §6a „Nicht spielbare Tasten“): die Tasten, auf denen das Instrument klingt, wenn jede
 /// eingeschaltete Schicht eine Kern-Schicht ist und wenigstens ein Kern seine Tasten nennt (`kern::spielbareTasten`) — die
 /// Vereinigung ueber die Schichten, um den Versatz der Schicht verschoben (die Note, die die Schicht auf der Taste des Kerns
 /// spielt); der Naturton der ersten Schicht, die ihn nennt. Leer = keine Einschraenkung (eine andere Schicht klingt ueberall,
 /// oder kein Kern nennt Tasten).
-[[nodiscard]] std::vector<kern::SpielbareTaste> kernSpielbareTasten(const Instrument& instrument);
+[[nodiscard]] std::vector<core_models::PlayableKey> kernSpielbareTasten(const Instrument& instrument);
 /// Klingt die Note auf dem Instrument (`kernSpielbareTasten` leer oder die Note darin)?
-[[nodiscard]] bool tasteKlingt(const std::vector<kern::SpielbareTaste>& tasten, int note);
+[[nodiscard]] bool tasteKlingt(const std::vector<core_models::PlayableKey>& tasten, int note);
 /// Traegt das Instrument einen Saitensatz aus seinem Kern (`kernSaitensatz`)?
 [[nodiscard]] bool saitenVomKern(const Instrument& instrument);
 /// Seit 34k-8e (ZG2 a): uebernimmt leere Saiten, Mensur, bundlos und die Grenze der Buende aus dem Kern, der Hebel ist 0;
@@ -586,12 +586,12 @@ void uebernimmKernSaiten(Instrument& instrument);
 /// Richtung, Palm mute, Tapping und Teilton (der Bund eines Flageoletts zaehlt die gegriffene Stelle), jeder Wechsel des
 /// Verlaufs eine gebundene Note (Legato oder Slide) auf derselben Saite, und Bend (Viertelton = 50 Cent) und Vibrato gehen als
 /// Spuren mit, wenn der Kern sie liest. Ohne Angabe eine Note wie `kern::einzelnote`.
-[[nodiscard]] kern::Tonauftrag auftragAmSteg(const Instrument& instrument, const Schicht& schicht, int ton, double hz, const TonAngabe* angabe,
+[[nodiscard]] core_models::ToneJob auftragAmSteg(const Instrument& instrument, const Schicht& schicht, int ton, double hz, const TonAngabe* angabe,
                                              std::int64_t ende, std::int64_t einsatz, int rate, int kernRate);
 
 /// Der Kern einer Kern-Schicht, vorbereitet fuer ihre Werte — einmal je Kern und Werte gerechnet und gemerkt (IK2-3 a:
 /// unter dem Abdruck der Werte). `nullptr` fuer eine andere Schicht oder einen unbekannten Kern.
-[[nodiscard]] std::shared_ptr<const kern::Tonkern> tonkernFuer(const Schicht& schicht);
+[[nodiscard]] std::shared_ptr<const core_models::ToneCore> tonkernFuer(const Schicht& schicht);
 
 /// Ist die Schicht eine Kern-Schicht, deren Kern dauernd anregt (`kern::KernAuskunft::anregungDauernd`, 34j-7, ZV3 a)?
 /// Dann ist die Expression die Staerke der Anregung: sie geht mit Pitch und Vibrato als Spur in den Auftrag und wirkt
@@ -604,11 +604,11 @@ void uebernimmKernSaiten(Instrument& instrument);
 /// (34j-7): eine Expression allein mit ihren Punkten, beide zusammen als Produkt an den Punkten beider und dazwischen je
 /// Millisekunde; an einem Sprung der Wert davor einen Frame vorher. Vibrato vor dem ersten Punkt der Spur
 /// (`kVibratoDerSchicht`) wird `vibratoDerSchicht` Cent (SV1 a).
-void haengeVerlaeufeAn(const TonAngabe& ton, int rate, std::int64_t einsatz, kern::Tonauftrag& auftrag,
+void haengeVerlaeufeAn(const TonAngabe& ton, int rate, std::int64_t einsatz, core_models::ToneJob& auftrag,
                        double vibratoDerSchicht = 0.0);
 /// S306 (HP7-3 a): der Verlauf des Daempfers eines Tons (`TonAngabe::schalterVerlauf` mit dem Namen `daempferSpur`) als Spur
 /// des Kerns, in Frames ab dem Einsatz der Schicht; ohne ihn (oder mit leerem Namen) bleibt der Auftrag, wie er ist.
-void haengeDaempferAn(const TonAngabe& ton, const std::string& daempferSpur, int rate, std::int64_t einsatz, kern::Tonauftrag& auftrag);
+void haengeDaempferAn(const TonAngabe& ton, const std::string& daempferSpur, int rate, std::int64_t einsatz, core_models::ToneJob& auftrag);
 /// Der Verlauf Vibrato eines Tons mit der Tiefe der Schicht dort, wo die Spur noch keinen Punkt hatte
 /// (`TonPunkt::cent` < 0, `kVibratoDerSchicht`; SV1 a).
 [[nodiscard]] std::vector<TonPunkt> vibratoMitSchicht(const std::vector<TonPunkt>& vibrato, double schichtCent);

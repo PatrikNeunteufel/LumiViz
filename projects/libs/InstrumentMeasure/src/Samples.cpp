@@ -59,15 +59,15 @@ std::string sha256Datei(const std::filesystem::path& datei)
 {
     std::ifstream ein(datei, std::ios::binary);
     if (!ein) return {};
-    kern::Sha256 h;
+    core_models::Sha256 h;
     std::vector<char> puffer(1 << 20);
     while (ein)
     {
         ein.read(puffer.data(), static_cast<std::streamsize>(puffer.size()));
         const auto n = static_cast<std::size_t>(ein.gcount());
-        if (n > 0) h.dazu(reinterpret_cast<const std::uint8_t*>(puffer.data()), n);
+        if (n > 0) h.add(reinterpret_cast<const std::uint8_t*>(puffer.data()), n);
     }
-    return h.fertig();
+    return h.finish();
 }
 
 bool pruefeDatei(const std::filesystem::path& datei, const std::string& sha256)

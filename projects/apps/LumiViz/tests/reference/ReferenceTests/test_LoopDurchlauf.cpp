@@ -30,10 +30,10 @@
 #include <numbers>
 #include <vector>
 
-using lumi::audio::kLufsStille;
-using lumi::audio::Lautheit;
-using lumi::audio::LautheitsMessung;
-using lumi::audio::messeLautheit;
+using lumi::audio::kLufsSilence;
+using lumi::audio::Loudness;
+using lumi::audio::LoudnessMeasurement;
+using lumi::audio::measureLoudness;
 
 namespace
 {
@@ -88,16 +88,16 @@ TEST_SUITE("LoopDurchlauf")
             float abweichung = 0.0f;
             for (std::size_t i = 0; i < zweiter.size(); ++i)
                 abweichung = std::max(abweichung, std::abs(zweiter[i] - dritter[i]));
-            const Lautheit l1 = messeLautheit(erster, rate);
-            const Lautheit l2 = messeLautheit(zweiter, rate);
-            const Lautheit l3 = messeLautheit(dritter, rate);
+            const Loudness l1 = measureLoudness(erster, rate);
+            const Loudness l2 = measureLoudness(zweiter, rate);
+            const Loudness l3 = measureLoudness(dritter, rate);
             MESSAGE(wurzel.relativeFilePath(pfad).toStdString()
                     << ": 1. " << l1.lufs << ", 2. " << l2.lufs << ", 3. " << l3.lufs
                     << " LUFS; groesste Abweichung 2./3. " << abweichung);
             ++geprueft;
             if (abweichung == 0.0f) ++bitgleich;
             // fuer den Abgleich genuegt: zweiter und dritter messen gleich laut
-            if (!l2.stille) CHECK(std::abs(l2.lufs - l3.lufs) <= 0.05);
+            if (!l2.silence) CHECK(std::abs(l2.lufs - l3.lufs) <= 0.05);
         }
         MESSAGE(geprueft << " Loops, davon " << bitgleich << " mit bitgleichem 2. und 3. Durchlauf");
         CHECK(geprueft > 10);

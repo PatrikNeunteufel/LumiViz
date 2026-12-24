@@ -31,7 +31,7 @@ namespace lumi::loop
 namespace
 {
 
-namespace km = kern::hammer;
+namespace km = core_models::hammer;
 
 constexpr int kRate = km::kMitschwingRate;
 constexpr int kTasten = km::kTasteMax - km::kTasteMin + 1;
@@ -65,18 +65,18 @@ std::vector<km::OffeneStrecke> vereinige(const std::vector<km::OffeneStrecke>& s
     for (const km::OffeneStrecke& x : s)
     {
         if (x.bis <= x.von || x.stufe <= 0) continue;
-        raender.push_back({x.von, std::min(x.stufe, kern::kDaempferStufen), 1});
-        raender.push_back({x.bis, std::min(x.stufe, kern::kDaempferStufen), -1});
+        raender.push_back({x.von, std::min(x.stufe, core_models::kDamperSteps), 1});
+        raender.push_back({x.bis, std::min(x.stufe, core_models::kDamperSteps), -1});
     }
     std::sort(raender.begin(), raender.end(), [](const Rand& a, const Rand& b) { return a.takt < b.takt; });
     std::vector<km::OffeneStrecke> aus;
-    std::array<int, kern::kDaempferStufen + 1> offen{};  // so viele Strecken liegen gerade auf jeder Stufe
+    std::array<int, core_models::kDamperSteps + 1> offen{};  // so viele Strecken liegen gerade auf jeder Stufe
     for (std::size_t i = 0; i < raender.size();)
     {
         const std::int64_t ab = raender[i].takt;
         for (; i < raender.size() && raender[i].takt == ab; ++i) offen[static_cast<std::size_t>(raender[i].stufe)] += raender[i].dazu;
         if (i == raender.size()) break;
-        int stufe = kern::kDaempferStufen;
+        int stufe = core_models::kDamperSteps;
         while (stufe > 0 && offen[static_cast<std::size_t>(stufe)] == 0) --stufe;
         if (stufe == 0) continue;
         if (!aus.empty() && aus.back().bis == ab && aus.back().stufe == stufe)
@@ -108,7 +108,7 @@ QString mitschwingKlang(const MitschwingFenster& fenster)
     {
         QStringList s;
         for (const km::OffeneStrecke& x : strecken)
-            s << QStringLiteral("%1-%2").arg(x.von).arg(x.bis) + (x.stufe < kern::kDaempferStufen ? QStringLiteral("s%1").arg(x.stufe) : QString());
+            s << QStringLiteral("%1-%2").arg(x.von).arg(x.bis) + (x.stufe < core_models::kDamperSteps ? QStringLiteral("s%1").arg(x.stufe) : QString());
         teile << QStringLiteral("O%1:").arg(taste) + s.join(QLatin1Char(','));
     }
     return teile.join(QLatin1Char('|'));
@@ -166,7 +166,7 @@ bool zerlegeMitschwingKlang(const QString& klang, MitschwingFenster& fenster)
                 const qsizetype stufeAb = s.indexOf(QLatin1Char('s'), strich);
                 km::OffeneStrecke x{s.left(strich).toLongLong(&v), s.mid(strich + 1, stufeAb < 0 ? -1 : stufeAb - strich - 1).toLongLong(&w)};
                 if (stufeAb >= 0) x.stufe = s.mid(stufeAb + 1).toInt(&u);
-                if (!v || !w || !u || x.stufe < 1 || x.stufe > kern::kDaempferStufen) return false;
+                if (!v || !w || !u || x.stufe < 1 || x.stufe > core_models::kDamperSteps) return false;
                 strecken.push_back(x);
             }
             f.offen.emplace_back(taste, std::move(strecken));
@@ -195,19 +195,19 @@ km::MitschwingKoerper mitschwingKoerperAus(const BodenImKlang& boden)
     km::MitschwingKoerper k;
     // nur der Hauptsteg: der Fluegel hat je Taste einen Punkt (GZ12 a: ein zweiter Steg traegt dieselben Tasten noch einmal)
     std::vector<std::size_t> haupt;
-    for (std::size_t p = 0; p < boden.koerper.stegTasten.size(); ++p)
-        if (boden.koerper.stegVon(p) == 0) haupt.push_back(p);
-    for (const std::size_t p : haupt) k.stegTasten.push_back(boden.koerper.stegTasten[p]);
-    k.moden.reserve(boden.koerper.moden.size());
-    for (const koerper::ModeImKoerper& m : boden.koerper.moden)
+    for (std::size_t p = 0; p < boden.koerper.bridgeKeys.size(); ++p)
+        if (boden.koerper.bridgeOf(p) == 0) haupt.push_back(p);
+    for (const std::size_t p : haupt) k.stegTasten.push_back(boden.koerper.bridgeKeys[p]);
+    k.moden.reserve(boden.koerper.modes.size());
+    for (const body::ModeInBody& m : boden.koerper.modes)
     {
         km::MitschwingKoerper::Mode mode;
-        mode.hz = m.frequenzHz;
-        mode.verlust = m.verlustfaktor;
+        mode.hz = m.frequencyHz;
+        mode.verlust = m.lossFactor;
         mode.form.reserve(haupt.size());
-        for (const std::size_t p : haupt) mode.form.push_back(m.senkrechtAm(p));
+        for (const std::size_t p : haupt) mode.form.push_back(m.verticalAt(p));
         const auto hoerort = [&](int h) {
-            return h >= 0 && static_cast<std::size_t>(h) < m.abstrahlung.size() ? m.abstrahlung[static_cast<std::size_t>(h)] : std::complex<double>{};
+            return h >= 0 && static_cast<std::size_t>(h) < m.radiation.size() ? m.radiation[static_cast<std::size_t>(h)] : std::complex<double>{};
         };
         mode.abstrahlung = {hoerort(boden.links), hoerort(boden.rechts)};
         k.moden.push_back(std::move(mode));
@@ -222,14 +222,14 @@ std::shared_ptr<const km::Mitschwingen> mitschwingModellFuer(const Schicht& schi
     const std::shared_ptr<const BodenImKlang> boden = bodenFuer(schicht);  // 31i-8: der bespannte
     if (boden == nullptr) return nullptr;
     // gemerkt unter dem Abdruck der Werte und des Koerpers (wie `tonkernFuer`)
-    kern::Sha256 sha;
-    sha.dazu(schicht.kernName.toStdString() + "\n");
-    for (const auto& [name, wert] : schicht.kernWerte.felder) sha.dazu(name + " " + kern::wertAlsText(wert) + "\n");
-    sha.dazu("body " + boden->abdruck.toStdString() + "\n");
-    const std::string abdruck = sha.fertig();
+    core_models::Sha256 sha;
+    sha.add(schicht.kernName.toStdString() + "\n");
+    for (const auto& [name, wert] : schicht.kernWerte.fields) sha.add(name + " " + core_models::valueAsText(wert) + "\n");
+    sha.add("body " + boden->abdruck.toStdString() + "\n");
+    const std::string abdruck = sha.finish();
     static EinmalJe<std::string, km::Mitschwingen> gemerkt(64);
     return gemerkt.hole(abdruck, [&]() -> std::shared_ptr<const km::Mitschwingen> {
-        const std::shared_ptr<const kern::Tonkern> tonkern = tonkernFuer(schicht);
+        const std::shared_ptr<const core_models::ToneCore> tonkern = tonkernFuer(schicht);
         const auto* hammer = dynamic_cast<const km::HammerKern*>(tonkern.get());
         if (hammer == nullptr) return nullptr;
         return std::make_shared<const km::Mitschwingen>(hammer->saite(), hammer->pedale().ungedaempftAb, mitschwingKoerperAus(*boden),
@@ -336,7 +336,7 @@ std::vector<GeplantesMitschwingen> mitschwingenImKanal(const Loop& loop, std::si
                                       note.versatzAnfang * achse.schrittFramesBei(schritt, kRate);
                 const std::int64_t takt = std::llround(stelle);
                 const double faktor =
-                    (auskunft.stufeImNamen ? kern::anschlagRest(note.laut, stufeDerNote(note, true)) : note.laut) * muster->laut;
+                    (auskunft.stufeImNamen ? core_models::velocityRemainder(note.laut, stufeDerNote(note, true)) : note.laut) * muster->laut;
                 for (const TonAngabe& ton : toeneImClip(loop, *muster, clip.wiederholungen, runde, noteNr, auskunft, harfenEnden,
                                                         clip.startTakt, grund, lunge, bindungen, &clip))
                 {
@@ -344,9 +344,9 @@ std::vector<GeplantesMitschwingen> mitschwingenImKanal(const Loop& loop, std::si
                     const int taste = std::clamp(ton.hoehe + ma.versatz, 0, 127);
                     const auto halten = std::max<std::int64_t>(1, std::llround(std::max(1.0, ton.dauerMs - ma.einsatzMs) * kRate / 1000.0));
                     const std::int64_t einsatz = std::llround(ma.einsatzMs * kRate / 1000.0);
-                    kern::Tonauftrag auftrag = kern::einzelnote(taste, tonHz(taste), ton.anschlagStufe, halten, 0, kRate);
+                    core_models::ToneJob auftrag = core_models::singleNote(taste, tonHz(taste), ton.anschlagStufe, halten, 0, kRate);
                     haengeDaempferAn(ton, std::string(km::kSpurDaempfer), kRate, einsatz, auftrag);  // S306: halbes Pedal
-                    const std::int64_t nach = ma.tonkern->nachklang(auftrag, static_cast<std::int64_t>(kTonMaxSekunden * kRate));
+                    const std::int64_t nach = ma.tonkern->tail(auftrag, static_cast<std::int64_t>(kTonMaxSekunden * kRate));
                     const std::int64_t laenge = std::min<std::int64_t>(einsatz + halten + nach + std::llround(kKraftZuschlagS * kRate),
                                                                        static_cast<std::int64_t>((kTonMaxSekunden + kKraftZuschlagS) * kRate));
                     gruppe->toene.push_back({tonKlang(ton), takt, takt + laenge, faktor, clipNr, muster->name + QLatin1Char('|') + tonKlang(ton)});
@@ -489,7 +489,7 @@ void legeKraftAb(const Instrument& instrument, const TonAngabe& ton, int rate, s
     std::vector<float> roh(static_cast<std::size_t>(std::max<std::int64_t>(einsatz, 0)) + mono.size(), 0.0f);
     std::copy(mono.begin(), mono.end(), roh.begin() + static_cast<std::ptrdiff_t>(roh.size() - mono.size()));
     auto kraft = std::make_shared<Klang>();
-    kraft->daten = kern::setzeUm(roh, 1, rate, kRate);
+    kraft->daten = core_models::resample(roh, 1, rate, kRate);
     std::shared_ptr<const Klang> geteilt = std::move(kraft);
     t_letzteKraft = geteilt;
     const QByteArray abdruck = t_abdruck != nullptr ? *t_abdruck : instrumentAbdruck(instrument);
@@ -568,7 +568,7 @@ Klang rendereMitschwingen(const Instrument& instrument, const QByteArray& abdruc
         if (taste >= km::kTasteMin && taste <= km::kTasteMax) offen[static_cast<std::size_t>(taste - km::kTasteMin)] = strecken;
     const std::vector<float> druck = modell->rechne(quellen, offen, fenster.ende, stilleDb);
     if (druck.empty()) return klang;
-    klang.daten = kern::setzeUm(druck, 2, kRate, rate);
+    klang.daten = core_models::resample(druck, 2, kRate, rate);
     // in Einheiten von `kSchalldruckBezug`, mal Lautstaerke des Instruments und Pan der Schicht (wie `rendereTon`)
     const double laut = std::clamp(instrument.laut, 0.0, kInstrumentLautMax) / km::kSchalldruckBezug;
     const double pan = std::clamp(schicht.pan, -1.0, 1.0);

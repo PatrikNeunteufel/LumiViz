@@ -25,7 +25,7 @@
 
 #include <cstddef>
 
-namespace lumi::kern
+namespace lumi::core_models
 {
 
 /// Ein Skalarprodukt in 16 Teilsummen fester Reihenfolge (E1 a: dieselbe Reihenfolge bei jedem Aufruf und auf jedem

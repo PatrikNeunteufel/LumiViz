@@ -64,8 +64,8 @@
 #include <vector>
 
 using namespace lumi::loop;
-namespace kern = lumi::kern;
-namespace zunge = lumi::kern::zunge;
+namespace core_models = lumi::core_models;
+namespace zunge = lumi::core_models::zunge;
 
 namespace
 {
@@ -152,7 +152,7 @@ std::string hexVon(double x)
 struct Beleg
 {
     std::map<std::string, std::string> abdruck, bezugLv;
-    std::map<std::string, std::map<std::string, std::vector<kern::NotenWert>>> kurven;
+    std::map<std::string, std::map<std::string, std::vector<core_models::NoteValue>>> kurven;
 };
 
 Beleg liesBeleg()
@@ -172,7 +172,7 @@ Beleg liesBeleg()
             std::string welche, hex;
             int note = 0;
             z >> welche >> note >> hex;
-            r.kurven[name][welche].push_back(kern::NotenWert{note, ausHex(hex)});
+            r.kurven[name][welche].push_back(core_models::NoteValue{note, ausHex(hex)});
         }
     }
     return r;
@@ -259,7 +259,7 @@ TEST_CASE("Loop Zunge 34j-8 die mitgelieferten Zungeninstrumente tragen ihre Vor
 
     const Beleg b = liesBeleg();
     REQUIRE_MESSAGE(b.bezugLv.size() == 4, "werte/zunge_ic.txt fehlt");
-    const kern::Parametertafel& tafel = zunge::kernTyp().tafel;
+    const core_models::ParameterTable& tafel = zunge::kernTyp().table;
     int geprueft = 0;
     for (const zunge::Vorlage& v : zunge::vorlagen())
     {
@@ -272,36 +272,36 @@ TEST_CASE("Loop Zunge 34j-8 die mitgelieferten Zungeninstrumente tragen ihre Vor
         CHECK(s.koerper.isEmpty());
         REQUIRE(ist.tastatur.has_value());
         CHECK(*ist.tastatur == tastaturVon(v.spiel));
-        CHECK(kern::ungemessen(tafel, s.kernWerte));
-        kern::Werte gerichtet = s.kernWerte;
-        CHECK(kern::richteWerte(tafel, gerichtet).empty());  // vollstaendig gestimmt, mit Bezug
+        CHECK(core_models::isUnmeasured(tafel, s.kernWerte));
+        core_models::Values gerichtet = s.kernWerte;
+        CHECK(core_models::sanitizeValues(tafel, gerichtet).empty());  // vollstaendig gestimmt, mit Bezug
         ++geprueft;
 
         // die Werte der Vorlage (gerichtet), ohne die gestimmten und den Bezug
-        kern::Werte soll = zunge::werteVon(v);
-        (void)kern::richteWerte(tafel, soll);  // meldet die leeren gestimmten — die stimmt das Werkzeug
-        for (const kern::ParameterAngabe& a : tafel.werte)
+        core_models::Values soll = zunge::werteVon(v);
+        (void)core_models::sanitizeValues(tafel, soll);  // meldet die leeren gestimmten — die stimmt das Werkzeug
+        for (const core_models::ParameterSpec& a : tafel.values)
         {
-            if (a.gestimmt || a.name == tafel.bezugWert) continue;
+            if (a.tuned || a.name == tafel.referenceValue) continue;
             CAPTURE(a.name);
-            const kern::Wert* w = s.kernWerte.finde(a.name);
+            const core_models::Value* w = s.kernWerte.find(a.name);
             REQUIRE(w != nullptr);
-            CHECK_MESSAGE(*w == *soll.finde(a.name), "veraltet — LUMIVIZ_ZUNGE_INSTRUMENTE_SCHREIBEN=1, InstrumentTuneTool, instrument_katalog.py");
+            CHECK_MESSAGE(*w == *soll.find(a.name), "veraltet — LUMIVIZ_ZUNGE_INSTRUMENTE_SCHREIBEN=1, InstrumentTuneTool, instrument_katalog.py");
         }
         // die Stimmung des Werkzeugs gleich der des Stimmers in der Bezugsdatei, Punkt fuer Punkt; der Bezug ebenso
         for (const std::string& n : zunge::gestimmteNamen())
         {
             CAPTURE(n);
-            CHECK_MESSAGE(s.kernWerte.kurve(n).punkte == b.kurven.at(v.spiel.name).at(n), "veraltet — InstrumentTuneTool <datei> --all --reference");
+            CHECK_MESSAGE(s.kernWerte.curve(n).points == b.kurven.at(v.spiel.name).at(n), "veraltet — InstrumentTuneTool <datei> --all --reference");
         }
-        CHECK(hexVon(s.kernWerte.zahl(tafel.bezugWert)) == b.bezugLv.at(v.spiel.name));
+        CHECK(hexVon(s.kernWerte.number(tafel.referenceValue)) == b.bezugLv.at(v.spiel.name));
         // der Ton ueber den Kern aus den Werten der Datei: ff an der Mitte, 0,4 s gehalten, wie der Abdruck `_e1`
-        const std::shared_ptr<const kern::Tonkern> k = kern::kerne().erzeuge(zunge::kKernName, s.kernWerte);
+        const std::shared_ptr<const core_models::ToneCore> k = core_models::kerne().create(zunge::kKernName, s.kernWerte);
         REQUIRE(k != nullptr);
         const int tief = std::max(v.spiel.noteMin, v.spiel.bassAb), mitte = (tief + v.spiel.noteMax) / 2;
         std::vector<float> ton;
-        k->rechne(kern::einzelnote(mitte, 440.0 * std::exp2((mitte - 69) / 12.0), 0, 19200, 28800, 48000.0), ton);
-        CHECK(kern::abdruck(ton) == b.abdruck.at("zunge_" + v.spiel.name + "_m" + std::to_string(mitte) + "_e1"));
+        k->compute(core_models::singleNote(mitte, 440.0 * std::exp2((mitte - 69) / 12.0), 0, 19200, 28800, 48000.0), ton);
+        CHECK(core_models::fingerprint(ton) == b.abdruck.at("zunge_" + v.spiel.name + "_m" + std::to_string(mitte) + "_e1"));
     }
     CHECK(geprueft == 4);
 }
@@ -331,7 +331,7 @@ TEST_CASE("Loop Zunge 34j-7: die Expression ist der Wind, kein Pegel (ZV3 a, SK4
     CHECK(unterschied < -10.5);
     CHECK(unterschied > -13.5);
     // eine Schicht ohne dauernde Anregung behaelt den Pegel (SK12 a) — der Kern `bar` mit Bogen ist nicht betroffen
-    CHECK_FALSE(kern::kerne().typ("bar")->auskunft.anregungDauernd);
+    CHECK_FALSE(core_models::kerne().type("bar")->info.continuousExcitation);
 }
 
 TEST_CASE("Loop Zunge 34j-7: ein Crescendo am gehaltenen Ton wird lauter und heller")
@@ -426,7 +426,7 @@ TEST_CASE("Loop Zunge 34j-9 Hoerproben (LUMIVIZ_34J_WAV) — Liste fuer HoerTest
     const auto eintragen = [&](const QString& id, std::vector<float> daten, const QJsonObject& achsen, const QString& fassung) {
         REQUIRE_FALSE(ids.contains(id));
         ids << id;
-        const lumi::audio::Lautheit vorher = lumi::audio::messeLautheit(daten, kRate);
+        const lumi::audio::Loudness vorher = lumi::audio::measureLoudness(daten, kRate);
         const QString datei = QStringLiteral("klaenge/") + id + QStringLiteral(".wav");
         gerechnet.push_back(hoerliste::Klang{id, datei, std::move(daten)});
         klaenge.append(QJsonObject{{QStringLiteral("id"), id}, {QStringLiteral("datei"), datei}, {QStringLiteral("fassung"), fassung},
@@ -434,7 +434,7 @@ TEST_CASE("Loop Zunge 34j-9 Hoerproben (LUMIVIZ_34J_WAV) — Liste fuer HoerTest
         messwerte.append(QJsonObject{{QStringLiteral("achsen"), achsen},
                                      {QStringLiteral("fassung"), fassung},
                                      {QStringLiteral("werte"), QJsonArray{QJsonObject{{QStringLiteral("name"), QStringLiteral("lufs_vorher")},
-                                                                                      {QStringLiteral("wert"), vorher.stille ? -300.0 : std::round(vorher.lufs * 100.0) / 100.0},
+                                                                                      {QStringLiteral("wert"), vorher.silence ? -300.0 : std::round(vorher.lufs * 100.0) / 100.0},
                                                                                       {QStringLiteral("einheit"), QStringLiteral("LUFS")}}}}});
     };
     const auto achsenVon = [](const Instrument& inst, int hoehe, const QString& staerke, const QString& spielweise) {
@@ -504,13 +504,13 @@ TEST_CASE("Loop Zunge 34j-9 Hoerproben (LUMIVIZ_34J_WAV) — Liste fuer HoerTest
     // der Balgwechsel ueber den Kern (der Loop kennt die Spur erst mit 31g): 1 s ziehen, dann schieben
     {
         const int hoehe = 69;
-        const std::shared_ptr<const kern::Tonkern> k = kern::kerne().erzeuge(zunge::kKernName, akk.schichten[0].kernWerte);
+        const std::shared_ptr<const core_models::ToneCore> k = core_models::kerne().create(zunge::kKernName, akk.schichten[0].kernWerte);
         REQUIRE(k != nullptr);
-        kern::Tonauftrag a = kern::einzelnote(hoehe, 440.0, -9, 2 * kRate, 0, kRate);
-        a.frames = 2 * kRate + k->nachklang(a, 4 * kRate);
-        a.spuren.push_back(kern::Spur{std::string(zunge::kSpurBalg), {{0, 0.0}, {kRate - 1, 0.0}, {kRate, 1.0}}});
+        core_models::ToneJob a = core_models::singleNote(hoehe, 440.0, -9, 2 * kRate, 0, kRate);
+        a.frames = 2 * kRate + k->tail(a, 4 * kRate);
+        a.lanes.push_back(core_models::Lane{std::string(zunge::kSpurBalg), {{0, 0.0}, {kRate - 1, 0.0}, {kRate, 1.0}}});
         std::vector<float> mono;
-        k->rechne(a, mono);
+        k->compute(a, mono);
         std::vector<float> stereo(2 * mono.size());
         for (std::size_t i = 0; i < mono.size(); ++i) stereo[2 * i] = stereo[2 * i + 1] = mono[i];
         const QString id = akk.name + QStringLiteral("_69_a-9_balgwechsel");
@@ -525,12 +525,12 @@ TEST_CASE("Loop Zunge 34j-9 Hoerproben (LUMIVIZ_34J_WAV) — Liste fuer HoerTest
     Instrument einChor = akk;
     einChor.name = QStringLiteral("accordion_ein_chor");
     {
-        kern::Wert* w = einChor.schichten[0].kernWerte.finde("ranks");
+        core_models::Value* w = einChor.schichten[0].kernWerte.find("ranks");
         REQUIRE(w != nullptr);
-        auto* liste = std::get_if<kern::Liste>(w);
+        auto* liste = std::get_if<core_models::List>(w);
         REQUIRE(liste != nullptr);
-        REQUIRE(liste->eintraege.size() == 2);
-        liste->eintraege.resize(1);
+        REQUIRE(liste->entries.size() == 2);
+        liste->entries.resize(1);
     }
     int paare = 0;
     for (const int hoehe : {57, 69})
@@ -597,13 +597,13 @@ TEST_CASE("Loop Zunge 34j-9 Rechenzeit: Akkordeon (Musette und Bass-Seite) und d
     // Meldet nur Zahlen (wie `*34h-6 Rechenzeit*`): je Ton ff, 2 s gehalten, das Beste aus drei Laeufen; dazu das Verhaeltnis
     // zum Fluegel-Kern (A0, Stufe 0, 4 s gehalten, 4,8 s Ton). Die Grenze von 4,6 % prueft Claude von Hand (RZ1-1 a: dreimal
     // allein nach der Taktprobe, Release-clang) — ausgesetzt, bis die Kuehlung getauscht ist (S181).
-    const auto anteil = [](const kern::Tonkern& k, const kern::Tonauftrag& a) {
+    const auto anteil = [](const core_models::ToneCore& k, const core_models::ToneJob& a) {
         std::vector<float> t;
         double best = 1e9;
         for (int i = 0; i < 3; ++i)
         {
             const auto t0 = std::chrono::steady_clock::now();
-            k.rechne(a, t);
+            k.compute(a, t);
             best = std::min(best, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
         }
         return best / (static_cast<double>(a.frames) / a.rate);
@@ -612,10 +612,10 @@ TEST_CASE("Loop Zunge 34j-9 Rechenzeit: Akkordeon (Musette und Bass-Seite) und d
     std::string welcher;
     const auto miss = [&](const std::string& name, int note, const std::string& was) {
         const Instrument inst = instrumentVon(name);
-        const std::shared_ptr<const kern::Tonkern> k = kern::kerne().erzeuge(zunge::kKernName, inst.schichten[0].kernWerte);
+        const std::shared_ptr<const core_models::ToneCore> k = core_models::kerne().create(zunge::kKernName, inst.schichten[0].kernWerte);
         REQUIRE(k != nullptr);
-        kern::Tonauftrag a = kern::einzelnote(note, 440.0 * std::exp2((note - 69) / 12.0), 0, 2 * kRate, 0, kRate);
-        a.frames = 2 * kRate + k->nachklang(a, 4 * kRate);
+        core_models::ToneJob a = core_models::singleNote(note, 440.0 * std::exp2((note - 69) / 12.0), 0, 2 * kRate, 0, kRate);
+        a.frames = 2 * kRate + k->tail(a, 4 * kRate);
         const double x = anteil(*k, a);
         MESSAGE(name << " " << was << " an " << note << ": " << 100.0 * x << " % der Echtzeit");
         if (x > schwerst)
@@ -632,9 +632,9 @@ TEST_CASE("Loop Zunge 34j-9 Rechenzeit: Akkordeon (Musette und Bass-Seite) und d
         const zunge::ZungenSpiel& s = vorlage(name).spiel;
         miss(name, (s.noteMin + s.noteMax) / 2, "Mitte");
     }
-    const std::shared_ptr<const kern::Tonkern> f = kern::kerne().erzeuge("hammerString", kern::vorgaben(kern::kerne().typ("hammerString")->tafel));
+    const std::shared_ptr<const core_models::ToneCore> f = core_models::kerne().create("hammerString", core_models::defaults(core_models::kerne().type("hammerString")->table));
     REQUIRE(f != nullptr);
-    const double fl = anteil(*f, kern::einzelnote(21, 27.5, 0, 4 * kRate, static_cast<kern::Frames>(4.8 * kRate), kRate));
+    const double fl = anteil(*f, core_models::singleNote(21, 27.5, 0, 4 * kRate, static_cast<core_models::Frames>(4.8 * kRate), kRate));
     MESSAGE("schwerster Ton: " << welcher << " " << 100.0 * schwerst << " % der Echtzeit, " << schwerst / fl << " x Fluegel (A0 " << 100.0 * fl << " %)");
     CHECK(schwerst > 0.0);
     CHECK(fl > 0.0);

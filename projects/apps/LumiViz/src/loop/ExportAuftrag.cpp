@@ -186,7 +186,7 @@ void ExportAuftrag::arbeite()
     ergebnis.clipFrames = welle->clipFrames;
     ergebnis.nachklangGekappt = welle->nachklangGekappt;
     ergebnis.wav = audio::schreibeWav(m_wunsch.datei, welle->klang.daten, m_wunsch.rate, m_wunsch.tiefe,
-                                      m_wunsch.tiefe == audio::WavTiefe::Pcm16);
+                                      m_wunsch.tiefe == audio::WavDepth::Pcm16);
     if (!ergebnis.wav.geschrieben)
     {
         ergebnis.fehler = text("The file could not be written.");
@@ -222,13 +222,13 @@ QString exportName(const QString& loopName, const ExportWunsch& wunsch)
     return loop + QStringLiteral(".wav");
 }
 
-QString tiefeText(audio::WavTiefe tiefe)
+QString tiefeText(audio::WavDepth tiefe)
 {
     switch (tiefe)
     {
-    case audio::WavTiefe::Gleitkomma32: return text("32-bit float");
-    case audio::WavTiefe::Pcm24: return text("24-bit");
-    case audio::WavTiefe::Pcm16: return text("16-bit");
+    case audio::WavDepth::Float32: return text("32-bit float");
+    case audio::WavDepth::Pcm24: return text("24-bit");
+    case audio::WavDepth::Pcm16: return text("16-bit");
     }
     return {};
 }

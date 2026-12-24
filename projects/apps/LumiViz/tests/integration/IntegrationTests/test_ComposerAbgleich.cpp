@@ -54,10 +54,10 @@
 #include <functional>
 
 using namespace lumi::composer;
-using lumi::audio::kLufsStille;
-using lumi::audio::Lautheit;
-using lumi::audio::LautheitsMessung;
-using lumi::audio::messeLautheit;
+using lumi::audio::kLufsSilence;
+using lumi::audio::Loudness;
+using lumi::audio::LoudnessMeasurement;
+using lumi::audio::measureLoudness;
 
 namespace
 {
@@ -89,12 +89,12 @@ Clip clipVon(const QString& datei, std::int64_t start, std::int64_t ende)
     return c;
 }
 
-Lautheit lautheit(double lufs, double spitze)
+Loudness lautheit(double lufs, double spitze)
 {
-    Lautheit l;
+    Loudness l;
     l.lufs = lufs;
-    l.spitzeDb = spitze;
-    l.stille = false;
+    l.peakDb = spitze;
+    l.silence = false;
     return l;
 }
 
@@ -177,7 +177,7 @@ TEST_SUITE("ComposerAbgleich")
         a.zeilen()[1].messung = lautheit(-60.0, -50.0);
         CHECK(*a.vorschlag(1) == doctest::Approx(kGainMaxDb));
         // still oder nicht gemessen: kein Vorschlag; ein stilles Ziel: keiner fuer alle
-        Lautheit still;
+        Loudness still;
         a.zeilen()[1].messung = still;
         CHECK_FALSE(a.vorschlag(1).has_value());
         a.setzeZiel(1);
@@ -398,7 +398,7 @@ TEST_SUITE("ComposerAbgleich")
         CHECK(a.zeilen()[0].messung->lufs == doctest::Approx(-14.0).epsilon(0.01));
         CHECK(a.zeilen()[1].messung->lufs == doctest::Approx(-23.0).epsilon(0.01));
         CHECK(a.zeilen()[2].loop);
-        CHECK_FALSE(a.zeilen()[2].messung->stille);
+        CHECK_FALSE(a.zeilen()[2].messung->silence);
         MESSAGE("effects_demo im Dialog: " << a.zeilen()[2].messung->lufs << " LUFS");
         CHECK(a.ziel() == a.lauteste());  // L3 a: zuerst der lauteste
         const int dekodiertBeimErstenMal = engine->dekodiert.load();

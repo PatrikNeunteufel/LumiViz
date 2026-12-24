@@ -34,7 +34,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lumi::kern::zunge
+namespace lumi::core_models::zunge
 {
 
 /// Der Name des Kerns in der Fabrik und in der `.lvinst` (`"core"`, IK2-8 a: nach dem Verfahren).
@@ -60,15 +60,15 @@ inline constexpr std::string_view kBezug = "outputReference";
 inline constexpr std::string_view kInnereSpitze = "reedTip";
 
 /// Die Art des Kerns: Tafel, Auskunft und `erzeuge`.
-[[nodiscard]] const KernTyp& kernTyp();
+[[nodiscard]] const CoreType& kernTyp();
 
 /// Die Werte eines Spiels in der Reihenfolge der Tafel (ohne Abdruecke).
-[[nodiscard]] Werte werteAus(const ZungenSpiel& spiel);
+[[nodiscard]] Values werteAus(const ZungenSpiel& spiel);
 /// Das Spiel aus gerichteten Werten; fehlt ein Wert, bleibt die Vorgabe von `ZungenSpiel`.
-[[nodiscard]] ZungenSpiel spielAus(const Werte& werte);
+[[nodiscard]] ZungenSpiel spielAus(const Values& werte);
 
 /// Der Anschlag fuer die erste Note eines Auftrags (siehe Kopf); die Stufe ueber die gestimmten Kurven des Spiels.
-[[nodiscard]] ZungenAnschlag anschlagAus(const ZungenSpiel& spiel, const Tonauftrag& auftrag);
+[[nodiscard]] ZungenAnschlag anschlagAus(const ZungenSpiel& spiel, const ToneJob& auftrag);
 
 /// Eine Vorlage: ein Instrument des Kerns — Name der Datei, Titel, die Werte ohne gestimmte Werte und Bezug (die setzt
 /// `InstrumentTuneTool`). Die Dateien kommen mit 34j-8 (IK2-8 a), soweit 34j-5 sie traegt.
@@ -79,24 +79,24 @@ struct Vorlage
     ZungenSpiel spiel;
     /// QM1 a: die Quellen der Werte ohne Kurve, die nicht die eigene Vorgabe (`lumiviz`) sind; die Tafel traegt die der
     /// ersten Vorlage; die Kurven tragen ihre Quellen selbst (34j-6)
-    QuellenJeWert quellen;
+    SourcesPerValue quellen;
 };
 /// Die vier Vorlagen in der Reihenfolge der IC-Vorgaben (Akkordeon, Harmonium, Melodica, Mundharmonika).
 [[nodiscard]] const std::vector<Vorlage>& vorlagen();
 /// Die Werte einer Vorlage mit ihren Quellen (QM1 a): `werteAus(spiel)`, dazu je Wert ohne Kurve die Quellen der
 /// Vorlage, sonst `lumiviz`.
-[[nodiscard]] Werte werteVon(const Vorlage& vorlage);
+[[nodiscard]] Values werteVon(const Vorlage& vorlage);
 
 /// Eine Zunge hinter `Tonkern`.
-class ZungeKern final : public Tonkern
+class ZungeKern final : public ToneCore
 {
 public:
     explicit ZungeKern(ZungenSpiel spiel);
 
     /// Der gestimmte Ausklang der gespielten Taste (`releaseTime`, ZV11 a), hoechstens `hoechstens`.
-    [[nodiscard]] Frames nachklang(const Tonauftrag& auftrag, Frames hoechstens) const override;
+    [[nodiscard]] Frames tail(const ToneJob& job, Frames maximum) const override;
     /// Eine Note (Rechenweg Note) mit `auftrag.frames` Werten; ohne Note still. Innere Groesse `reedTip`.
-    void rechne(const Tonauftrag& auftrag, std::vector<float>& ton, Innere* innere = nullptr) const override;
+    void compute(const ToneJob& job, std::vector<float>& tone, InnerQuantities* innerQuantities = nullptr) const override;
 
     [[nodiscard]] const ZungenSpiel& spiel() const { return m_spiel; }
 

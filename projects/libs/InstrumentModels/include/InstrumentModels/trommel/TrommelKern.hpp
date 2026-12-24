@@ -27,7 +27,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lumi::kern::trommel
+namespace lumi::core_models::trommel
 {
 
 /// Der Name des Kerns in der Fabrik und in der `.lvinst` (`"core"`, TM4 a).
@@ -42,17 +42,17 @@ inline constexpr std::string_view kSpurOhneTeppich = "snaresOff";  ///< 0/1 am B
 inline constexpr std::string_view kBezug = "outputReference";
 
 /// Die Art des Kerns: Tafel, Auskunft und `erzeuge`.
-[[nodiscard]] const KernTyp& kernTyp();
+[[nodiscard]] const CoreType& kernTyp();
 
 /// Die Werte eines Spiels in der Reihenfolge der Tafel (ohne Abdruecke).
-[[nodiscard]] Werte werteAus(const TrommelSpiel& spiel);
+[[nodiscard]] Values werteAus(const TrommelSpiel& spiel);
 /// Das Spiel aus gerichteten Werten (ohne `bereite`); fehlt ein Wert, bleibt die Vorgabe von `TrommelSpiel`.
-[[nodiscard]] TrommelSpiel spielAus(const Werte& werte);
+[[nodiscard]] TrommelSpiel spielAus(const Values& werte);
 
 /// Der Schlag einer Spur `stroke` (gerundet, auf 0 … 5).
 [[nodiscard]] Schlag schlagAus(double wert);
 /// Der Anschlag fuer die erste Note eines Auftrags (siehe Kopf).
-[[nodiscard]] TrommelAnschlag anschlagAus(const TrommelSpiel& spiel, const Tonauftrag& auftrag);
+[[nodiscard]] TrommelAnschlag anschlagAus(const TrommelSpiel& spiel, const ToneJob& auftrag);
 
 /// Eine Vorlage: ein mitgeliefertes Instrument des Kerns (TM4 a) — Name der Datei, Titel, die Werte ohne Bezug (den
 /// setzt `InstrumentTuneTool --reference`).
@@ -63,24 +63,24 @@ struct Vorlage
     TrommelSpiel spiel;
     /// QM1 a: die Quellen der Werte ohne Kurve, die nicht die eigene Vorgabe (`lumiviz`) sind; die Tafel traegt die der
     /// ersten Vorlage
-    QuellenJeWert quellen;
+    SourcesPerValue quellen;
 };
 /// Die sieben Vorlagen in der Reihenfolge der IC-Vorgaben (Tom, Pauke, Bassdrum, Snare, Tabla, Conga, Bongo).
 [[nodiscard]] const std::vector<Vorlage>& vorlagen();
 /// Die Werte einer Vorlage mit ihren Quellen (QM1 a): `werteAus(spiel)`, dazu je Wert ohne Kurve die Quellen der
 /// Vorlage, sonst `lumiviz`.
-[[nodiscard]] Werte werteVon(const Vorlage& vorlage);
+[[nodiscard]] Values werteVon(const Vorlage& vorlage);
 
 /// Eine Trommel hinter `Tonkern` (bereitet ihre Moden beim Bau, `bereite`).
-class TrommelKern final : public Tonkern
+class TrommelKern final : public ToneCore
 {
 public:
     explicit TrommelKern(TrommelSpiel spiel);
 
-    [[nodiscard]] Frames nachklang(const Tonauftrag& auftrag, Frames hoechstens) const override;
+    [[nodiscard]] Frames tail(const ToneJob& job, Frames maximum) const override;
     /// Eine Note (Rechenweg Note) mit `auftrag.frames` Werten; ohne Note still. Innere Groessen `contact` (Kontaktzeit in
     /// s, Kraftspitze in N) und `glide` (das Gleiten der tiefsten Mode in Cent).
-    void rechne(const Tonauftrag& auftrag, std::vector<float>& ton, Innere* innere = nullptr) const override;
+    void compute(const ToneJob& job, std::vector<float>& tone, InnerQuantities* innerQuantities = nullptr) const override;
 
     [[nodiscard]] const TrommelSpiel& spiel() const { return m_spiel; }
 

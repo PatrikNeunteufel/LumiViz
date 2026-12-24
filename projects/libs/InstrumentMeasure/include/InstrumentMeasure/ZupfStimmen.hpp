@@ -40,7 +40,7 @@ namespace lumi::messung
 /// Bewertung je Stelle nach UL2 a.
 struct UmlaufTafelEntwurf
 {
-    std::vector<kern::zupf::UmlaufEintrag> eintraege;
+    std::vector<core_models::zupf::UmlaufEintrag> eintraege;
     /// je Stelle ein Name (`T60`, `Chor 1.2 Buende` …) und ihre Bewertung; je Saite vier: an den Buenden, auf halbem Weg,
     /// an Achteln, an fremden Stellen
     std::vector<std::pair<std::string, umlauf::Bewertung>> bewertungen;
@@ -50,13 +50,13 @@ struct UmlaufTafelEntwurf
 
 /// Je Taste `von` … `bis` (Harfe, Cembalo); Tasten ohne Saite (`std::nullopt`) fehlen in der Tafel.
 [[nodiscard]] UmlaufTafelEntwurf entwirfUmlaufJeTaste(int von, int bis,
-                                                     const std::function<std::optional<kern::zupf::Tastensaite>(int)>& saite);
+                                                     const std::function<std::optional<core_models::zupf::Tastensaite>(int)>& saite);
 /// Die Saiten der Harfe in den Stellungen, die nicht die Saite ihrer Taste sind (PD4 a; `pedalstellungen`), nur die weissen
 /// Tasten `von` … `bis`.
-[[nodiscard]] UmlaufTafelEntwurf entwirfUmlaufPedale(const kern::zupf::ZupfSpiel& spiel, int von, int bis);
+[[nodiscard]] UmlaufTafelEntwurf entwirfUmlaufPedale(const core_models::zupf::ZupfSpiel& spiel, int von, int bis);
 /// Je Saite des Satzes (Gitarre, Laute, Oud); eine Saite im Einklang mit der ersten des Chors bekommt keine eigene Tafel
 /// (ihre Verstimmung ist eine Lage auf derselben). Nur die Choere `chorVon` … `chorBis` (Index im Satz von der tiefsten
 /// an; −1 = bis zum letzten) — ein langer Entwurf laesst sich so in Stuecke teilen.
-[[nodiscard]] UmlaufTafelEntwurf entwirfUmlaufJeSaite(const kern::zupf::Saitensatz& satz, int chorVon = 0, int chorBis = -1);
+[[nodiscard]] UmlaufTafelEntwurf entwirfUmlaufJeSaite(const core_models::zupf::Saitensatz& satz, int chorVon = 0, int chorBis = -1);
 
 }  // namespace lumi::messung

@@ -38,7 +38,7 @@
 #include <string>
 #include <vector>
 
-namespace lumi::kern::trommel
+namespace lumi::core_models::trommel
 {
 
 enum class Schlag
@@ -75,7 +75,7 @@ struct TrommelSpiel
     std::vector<Belag> belaege;       ///< je Fell der Belag als Werte (kuerzer = ohne); `belag` der Felle folgt ihm
     Kessel kessel;
     double schlagstelleRel = 0.4;     ///< r/a (Pauke ¼ Radius vom Rand: 0,75 — nur Bericht)
-    Stossanreger schlaegel;
+    ImpulseExciter schlaegel;
     double tempoPp = 1.0, tempoFf = 8.0;  ///< m/s (Dahl: Akzent ≈ doppelte Geschwindigkeit; Torin 5 m/s; offen)
     double bisHz = 4000.0;
     // --- Gleiten (Marogna et al. 2010): E·h, ν des Fells ---
@@ -103,7 +103,7 @@ struct TrommelAnschlag
     Schlag schlag = Schlag::Normal;
     int note = 0;             ///< Pauke: die Note; sonst egal
     double glissandoCent = 0.0;  ///< Pauke: Pedal ueber die Dauer (F-5 a, Pitch-Spur)
-    Spur pitch;               ///< mit Punkten (Cent, Frames ab dem Schlag) statt `glissandoCent` (34h-3)
+    Lane pitch;               ///< mit Punkten (Cent, Frames ab dem Schlag) statt `glissandoCent` (34h-3)
     double wirbelS = 0.0;     ///< > 0: Wirbel ueber diese Dauer (F-4 a)
     bool ohneTeppich = false; ///< Snare: Teppich ab
     int rate = 48000;

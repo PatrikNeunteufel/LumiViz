@@ -64,11 +64,11 @@ struct BlechLauf
 };
 
 /// Misst einen Lauf von `dauerS` (48 kHz) bei Blasdruck `druckPa`.
-[[nodiscard]] BlechLauf messeLauf(const kern::blech::BlechInnen& innen, double dauerS, double druckPa);
+[[nodiscard]] BlechLauf messeLauf(const core_models::blech::BlechInnen& innen, double dauerS, double druckPa);
 
 /// Die Schwelle am Ton (siehe Kopf) bei Lippenfrequenz `lippeHz` und Zusatzlaenge `zusatzM`, gesucht zwischen `vonPa` und
 /// `bisPa` mit Laeufen von `dauerS`.
-[[nodiscard]] KernSchwelle schwelleAmTon(const kern::blech::BlechSpiel& s, double lippeHz, double zusatzM, double zielHz, double vonPa,
+[[nodiscard]] KernSchwelle schwelleAmTon(const core_models::blech::BlechSpiel& s, double lippeHz, double zusatzM, double zielHz, double vonPa,
                                          double bisPa, double dauerS = 12.0);
 
 }  // namespace lumi::messung

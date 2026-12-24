@@ -232,7 +232,7 @@ void NotenRaster::setSaiten(const Saitensatz& saiten)
 
 // --- Stumme Tasten (34m-9, NT1 a; Skizze gebilligt, Patrik S273) ---------------------
 
-void NotenRaster::setzeSpielbar(std::vector<kern::SpielbareTaste> tasten)
+void NotenRaster::setzeSpielbar(std::vector<core_models::PlayableKey> tasten)
 {
     if (tasten == m_spielbar) return;
     m_spielbar = std::move(tasten);
@@ -248,17 +248,17 @@ QString NotenRaster::stummHinweis(int hoehe) const
 {
     if (hoehe < 0 || tasteKlingtHier(hoehe)) return {};
     // die beiden naechsten spielbaren Tasten, darunter und darueber
-    const kern::SpielbareTaste* unten = nullptr;
-    const kern::SpielbareTaste* oben = nullptr;
-    for (const kern::SpielbareTaste& t : m_spielbar)
+    const core_models::PlayableKey* unten = nullptr;
+    const core_models::PlayableKey* oben = nullptr;
+    for (const core_models::PlayableKey& t : m_spielbar)
     {
         if (t.note < hoehe) unten = &t;
         else if (oben == nullptr) oben = &t;
     }
-    const auto name = [](const kern::SpielbareTaste& t) {
-        return t.naturton > 0 ? QStringLiteral("%1 (%2)").arg(tonName(t.note)).arg(t.naturton) : tonName(t.note);
+    const auto name = [](const core_models::PlayableKey& t) {
+        return t.naturalTone > 0 ? QStringLiteral("%1 (%2)").arg(tonName(t.note)).arg(t.naturalTone) : tonName(t.note);
     };
-    const bool natur = std::any_of(m_spielbar.begin(), m_spielbar.end(), [](const kern::SpielbareTaste& t) { return t.naturton > 0; });
+    const bool natur = std::any_of(m_spielbar.begin(), m_spielbar.end(), [](const core_models::PlayableKey& t) { return t.naturalTone > 0; });
     QString text = natur ? tr("This instrument plays only its natural tones — this note stays silent.")
                          : tr("The core does not play this key — this note stays silent.");
     if (unten != nullptr && oben != nullptr) text += QLatin1Char(' ') + tr("Nearest: %1 or %2").arg(name(*unten), name(*oben));
@@ -1967,8 +1967,8 @@ void NotenRaster::paintEvent(QPaintEvent*)
         p.setPen(QColor(120, 120, 120));
         p.drawLine(0, y + zeilenHoehe() - 1, kTastenBreite - 1, y + zeilenHoehe() - 1);
         int naturton = 0;
-        for (const kern::SpielbareTaste& t : m_spielbar)
-            if (t.note == hoehe) naturton = t.naturton;
+        for (const core_models::PlayableKey& t : m_spielbar)
+            if (t.note == hoehe) naturton = t.naturalTone;
         if (hoehe % 12 == 0 || naturton > 0)
         {
             p.setPen(schwarz && klingt ? QColor(232, 232, 228) : QColor(40, 40, 44));
@@ -3712,7 +3712,7 @@ void InstrumentEditor::zeigeAlles()
             m_raster->setzeAtmet(false);
         }
         // 34m-9 (NT1 a, Skizze S273): die Tasten, die der Kern nicht spielt, schraffiert; Noten dort rot mit „!"
-        m_raster->setzeSpielbar(gefunden ? kernSpielbareTasten(instrument) : std::vector<kern::SpielbareTaste>{});
+        m_raster->setzeSpielbar(gefunden ? kernSpielbareTasten(instrument) : std::vector<core_models::PlayableKey>{});
         m_saitenWahlName->setVisible(mitSaiten);
         m_saitenWahl->setVisible(mitSaiten);
         m_saitenHinweis->setVisible(mitSaiten);

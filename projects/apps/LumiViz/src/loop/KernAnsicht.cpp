@@ -43,9 +43,9 @@ namespace lumi::loop
 namespace
 {
 
-const kern::KernTyp* typVon(const Schicht& schicht)
+const core_models::CoreType* typVon(const Schicht& schicht)
 {
-    return istKernSchicht(schicht) ? kern::kerne().typ(schicht.kernName.toStdString()) : nullptr;
+    return istKernSchicht(schicht) ? core_models::kerne().type(schicht.kernName.toStdString()) : nullptr;
 }
 
 QString qs(const std::string& text)
@@ -68,15 +68,15 @@ QString mitEinheit(const QString& wert, const std::string& einheit)
 }
 
 /// Die Farbe einer Marke der Belegkraft: gemessen gruen, Quelle blau, Rechnung grau, offen bernstein.
-QColor belegFarbe(kern::Belegkraft b, const QPalette& farben)
+QColor belegFarbe(core_models::EvidenceLevel b, const QPalette& farben)
 {
     const bool dunkel = farben.color(QPalette::Window).lightness() < 128;
     switch (b)
     {
-    case kern::Belegkraft::Gemessen: return dunkel ? QColor(110, 200, 120) : QColor(30, 130, 50);
-    case kern::Belegkraft::Quelle: return dunkel ? QColor(120, 170, 240) : QColor(30, 90, 190);
-    case kern::Belegkraft::Rechnung: return farben.color(QPalette::PlaceholderText);
-    case kern::Belegkraft::Offen: return dunkel ? QColor(240, 180, 80) : QColor(170, 100, 0);
+    case core_models::EvidenceLevel::Measured: return dunkel ? QColor(110, 200, 120) : QColor(30, 130, 50);
+    case core_models::EvidenceLevel::Source: return dunkel ? QColor(120, 170, 240) : QColor(30, 90, 190);
+    case core_models::EvidenceLevel::Calculation: return farben.color(QPalette::PlaceholderText);
+    case core_models::EvidenceLevel::Open: return dunkel ? QColor(240, 180, 80) : QColor(170, 100, 0);
     }
     return farben.color(QPalette::WindowText);
 }
@@ -93,38 +93,38 @@ void leere(QLayout* layout)
 }
 
 /// Der Wert eines Reglers als Text (34m-10h-4): ein Anteil 0 … 1 in Prozent, Zeiten in ms, sonst mit der Einheit der Tafel.
-QString stellText(double wert, const kern::ParameterAngabe& a)
+QString stellText(double wert, const core_models::ParameterSpec& a)
 {
-    if (a.einheit.empty() && a.von == 0.0 && a.bis == 1.0) return QStringLiteral("%1 %").arg(std::lround(100.0 * wert));
-    if (a.einheit == "s") return QStringLiteral("%1 ms").arg(std::lround(1000.0 * wert));
-    return mitEinheit(zahlText(wert), a.einheit);
+    if (a.unit.empty() && a.from == 0.0 && a.to == 1.0) return QStringLiteral("%1 %").arg(std::lround(100.0 * wert));
+    if (a.unit == "s") return QStringLiteral("%1 ms").arg(std::lround(1000.0 * wert));
+    return mitEinheit(zahlText(wert), a.unit);
 }
 
 /// Die Stelle eines Werts auf seinem Regler und zurueck, auf der Skala der Tafel.
-int stelleVon(double wert, const kern::ParameterAngabe& a)
+int stelleVon(double wert, const core_models::ParameterSpec& a)
 {
-    const double w = std::clamp(wert, a.von, a.bis);
-    const double u = a.skala == kern::Skala::Logarithmisch && a.von > 0.0 ? std::log(w / a.von) / std::log(a.bis / a.von) : (w - a.von) / (a.bis - a.von);
+    const double w = std::clamp(wert, a.from, a.to);
+    const double u = a.scale == core_models::Scale::Logarithmic && a.from > 0.0 ? std::log(w / a.from) / std::log(a.to / a.from) : (w - a.from) / (a.to - a.from);
     return static_cast<int>(std::lround(u * KernAnsicht::kReglerSchritte));
 }
 
-double wertAnStelle(int stelle, const kern::ParameterAngabe& a)
+double wertAnStelle(int stelle, const core_models::ParameterSpec& a)
 {
     const double u = static_cast<double>(stelle) / KernAnsicht::kReglerSchritte;
-    const double w = a.skala == kern::Skala::Logarithmisch && a.von > 0.0 ? a.von * std::pow(a.bis / a.von, u) : a.von + u * (a.bis - a.von);
+    const double w = a.scale == core_models::Scale::Logarithmic && a.from > 0.0 ? a.from * std::pow(a.to / a.from, u) : a.from + u * (a.to - a.from);
     // auf drei gueltige Stellen, wie er dasteht
-    return std::clamp(QString::number(w, 'g', 3).toDouble(), a.von, a.bis);
+    return std::clamp(QString::number(w, 'g', 3).toDouble(), a.from, a.to);
 }
 
-double zahlVon(const kern::Wert* w, double sonst)
+double zahlVon(const core_models::Value* w, double sonst)
 {
     const auto* d = w != nullptr ? std::get_if<double>(w) : nullptr;
     return d != nullptr ? *d : sonst;
 }
 
-bool hatEinstellbare(const kern::Parametertafel& tafel, const std::string& gruppe)
+bool hatEinstellbare(const core_models::ParameterTable& tafel, const std::string& gruppe)
 {
-    return std::any_of(tafel.werte.begin(), tafel.werte.end(), [&](const kern::ParameterAngabe& a) { return a.einstellbar && a.gruppe == gruppe; });
+    return std::any_of(tafel.values.begin(), tafel.values.end(), [&](const core_models::ParameterSpec& a) { return a.adjustable && a.group == gruppe; });
 }
 
 QString tastenText(int note)
@@ -149,26 +149,26 @@ protected:
 };
 
 /// Setzt diesen Wert ein Mensch? Nicht die gestimmten und den Bezug (beide setzt *Retune*).
-bool vonHandSetzbar(const kern::Parametertafel& tafel, const kern::ParameterAngabe& a)
+bool vonHandSetzbar(const core_models::ParameterTable& tafel, const core_models::ParameterSpec& a)
 {
-    return !a.gestimmt && a.name != tafel.bezugWert;
+    return !a.tuned && a.name != tafel.referenceValue;
 }
 
 /// Traegt er schon den Schluessel von Hand?
-bool istVonHand(const kern::Werte& werte, const kern::ParameterAngabe& a)
+bool istVonHand(const core_models::Values& werte, const core_models::ParameterSpec& a)
 {
     const auto traegt = [](const std::vector<std::string>& q) { return std::find(q.begin(), q.end(), KernAnsicht::kVonHand) != q.end(); };
-    const kern::Wert* w = werte.finde(a.name);
+    const core_models::Value* w = werte.find(a.name);
     if (w == nullptr) return false;
-    if (const auto* k = std::get_if<kern::Kurve>(w)) return traegt(k->quellen);
-    if (a.einstellbar) return *w != a.vorgabe;  // XB2 a: an der Vorgabe gemessen
-    const std::vector<std::string>* q = werte.quellenVon(a.name);
+    if (const auto* k = std::get_if<core_models::Curve>(w)) return traegt(k->sources);
+    if (a.adjustable) return *w != a.defaultValue;  // XB2 a: an der Vorgabe gemessen
+    const std::vector<std::string>* q = werte.sourcesOf(a.name);
     return q != nullptr && traegt(*q);
 }
 
 /// Ein Feld eines Eintrags als Zelle der Tabelle: Schalter ein Haken, Wahl eine Liste, Zahlen als Text; was sich so nicht
 /// schreiben laesst (eine Kurve, eine Liste im Eintrag), nur als Kurzform.
-void setzeZelle(QTableWidget& tabelle, int zeile, int spalte, const kern::Wert& wert, const kern::ParameterAngabe& feld)
+void setzeZelle(QTableWidget& tabelle, int zeile, int spalte, const core_models::Value& wert, const core_models::ParameterSpec& feld)
 {
     auto* zelle = new QTableWidgetItem;
     tabelle.setItem(zeile, spalte, zelle);
@@ -184,21 +184,21 @@ void setzeZelle(QTableWidget& tabelle, int zeile, int spalte, const kern::Wert& 
     else if (const auto* t = std::get_if<std::string>(&wert))
     {
         auto* wahl = new QComboBox(&tabelle);
-        for (const std::string& w : feld.wahlen) wahl->addItem(qs(w));
+        for (const std::string& w : feld.choices) wahl->addItem(qs(w));
         wahl->setCurrentIndex(wahl->findText(qs(*t)));
         tabelle.setCellWidget(zeile, spalte, wahl);
     }
     else
     {
-        const auto* l = std::get_if<kern::Liste>(&wert);
-        zelle->setText(l != nullptr ? KernAnsicht::tr("%1 entries").arg(l->eintraege.size()) : KernAnsicht::tr("curve"));
+        const auto* l = std::get_if<core_models::List>(&wert);
+        zelle->setText(l != nullptr ? KernAnsicht::tr("%1 entries").arg(l->entries.size()) : KernAnsicht::tr("curve"));
         zelle->setFlags(zelle->flags() & ~Qt::ItemIsEditable);
     }
 }
 
 /// Die Zelle zurueck in den Wert (`wert` traegt den alten und seine Art); was keine Zahl ist, laesst ihn stehen. Eine Zahl
 /// kommt in die Grenzen des Felds — unveraenderter Text laesst sie Bit fuer Bit.
-void liesZelle(const QTableWidget& tabelle, int zeile, int spalte, kern::Wert& wert, const kern::ParameterAngabe& feld)
+void liesZelle(const QTableWidget& tabelle, int zeile, int spalte, core_models::Value& wert, const core_models::ParameterSpec& feld)
 {
     const QTableWidgetItem* zelle = tabelle.item(zeile, spalte);
     if (zelle == nullptr) return;
@@ -207,11 +207,11 @@ void liesZelle(const QTableWidget& tabelle, int zeile, int spalte, kern::Wert& w
     ok = ok && std::isfinite(zahl);
     if (auto* d = std::get_if<double>(&wert))
     {
-        if (ok && zelle->text() != QString::number(*d, 'g', 12)) *d = std::clamp(zahl, feld.von, feld.bis);
+        if (ok && zelle->text() != QString::number(*d, 'g', 12)) *d = std::clamp(zahl, feld.from, feld.to);
     }
     else if (auto* g = std::get_if<std::int64_t>(&wert))
     {
-        if (ok) *g = std::llround(std::clamp(zahl, feld.von, feld.bis));
+        if (ok) *g = std::llround(std::clamp(zahl, feld.from, feld.to));
     }
     else if (auto* b = std::get_if<bool>(&wert))
         *b = zelle->checkState() == Qt::Checked;
@@ -236,14 +236,14 @@ KernKurvenBild::KernKurvenBild(QWidget* parent) : QWidget(parent)
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 }
 
-void KernKurvenBild::setze(const kern::Kurve& kurve, kern::Skala skala, int noteMin, int noteMax)
+void KernKurvenBild::setze(const core_models::Curve& kurve, core_models::Scale skala, int noteMin, int noteMax)
 {
     m_werte.clear();
     m_eigene.clear();
     for (int note = noteMin; note <= noteMax; ++note)
     {
-        m_werte.push_back(kern::wertAn(kurve, note, skala));
-        if (std::any_of(kurve.abweichungen.begin(), kurve.abweichungen.end(), [note](const kern::NotenWert& a) { return a.note == note; }))
+        m_werte.push_back(core_models::valueAtNote(kurve, note, skala));
+        if (std::any_of(kurve.deviations.begin(), kurve.deviations.end(), [note](const core_models::NoteValue& a) { return a.note == note; }))
             m_eigene.push_back(note - noteMin);
     }
     update();
@@ -387,39 +387,39 @@ KernAnsicht::KernAnsicht(QWidget* parent) : QWidget(parent)
     feld->addWidget(m_kurvenHerkunft);
     m_kurvenFeld->setVisible(false);
     aussen->addWidget(m_kurvenFeld);
-    connect(m_editor, &KernKurvenEditor::kurveGeaendert, this, [this](const kern::Kurve& kurve) {
-        if (!m_kurve.isEmpty()) Q_EMIT wertGeaendert(QString(m_kurve), kern::Wert(kurve));
+    connect(m_editor, &KernKurvenEditor::kurveGeaendert, this, [this](const core_models::Curve& kurve) {
+        if (!m_kurve.isEmpty()) Q_EMIT wertGeaendert(QString(m_kurve), core_models::Value(kurve));
     });
     connect(m_kurveZurueck, &QPushButton::clicked, this, [this] {
-        const kern::KernTyp* typ = typVon(m_schicht);
-        const kern::ParameterAngabe* a = typ != nullptr ? kern::findeAngabe(typ->tafel, m_kurve.toStdString()) : nullptr;
+        const core_models::CoreType* typ = typVon(m_schicht);
+        const core_models::ParameterSpec* a = typ != nullptr ? core_models::findSpec(typ->table, m_kurve.toStdString()) : nullptr;
         if (a == nullptr) return;
-        if (const kern::Wert* w = vorlageWert(*a)) Q_EMIT wertGeaendert(QString(m_kurve), kern::Wert(*w));
+        if (const core_models::Value* w = vorlageWert(*a)) Q_EMIT wertGeaendert(QString(m_kurve), core_models::Value(*w));
     });
 }
 
 QString KernAnsicht::kernTitel(const Schicht& schicht)
 {
-    if (const kern::KernTyp* typ = typVon(schicht)) return qs(typ->tafel.titel);
+    if (const core_models::CoreType* typ = typVon(schicht)) return qs(typ->table.title);
     return schicht.kernName;
 }
 
-QString KernAnsicht::belegkraftTitel(kern::Belegkraft belegkraft)
+QString KernAnsicht::belegkraftTitel(core_models::EvidenceLevel belegkraft)
 {
     switch (belegkraft)
     {
-    case kern::Belegkraft::Gemessen: return tr("Measured");
-    case kern::Belegkraft::Quelle: return tr("Source");
-    case kern::Belegkraft::Rechnung: return tr("Computed");
-    case kern::Belegkraft::Offen: return tr("Open");
+    case core_models::EvidenceLevel::Measured: return tr("Measured");
+    case core_models::EvidenceLevel::Source: return tr("Source");
+    case core_models::EvidenceLevel::Calculation: return tr("Computed");
+    case core_models::EvidenceLevel::Open: return tr("Open");
     }
     return tr("Open");
 }
 
 bool KernAnsicht::ungemessen(const Schicht& schicht)
 {
-    const kern::KernTyp* typ = typVon(schicht);
-    return typ != nullptr && kern::ungemessen(typ->tafel, schicht.kernWerte);
+    const core_models::CoreType* typ = typVon(schicht);
+    return typ != nullptr && core_models::isUnmeasured(typ->table, schicht.kernWerte);
 }
 
 QString KernAnsicht::kopf() const
@@ -503,46 +503,46 @@ void KernAnsicht::setzeVorlage(std::optional<Schicht> vorlage)
     m_vorlage = std::move(vorlage);
 }
 
-const kern::Wert* KernAnsicht::vorlageWert(const kern::ParameterAngabe& angabe) const
+const core_models::Value* KernAnsicht::vorlageWert(const core_models::ParameterSpec& angabe) const
 {
     if (m_vorlage && m_vorlage->kernName == m_schicht.kernName)
-        if (const kern::Wert* w = m_vorlage->kernWerte.finde(angabe.name)) return w;
-    return &angabe.vorgabe;
+        if (const core_models::Value* w = m_vorlage->kernWerte.find(angabe.name)) return w;
+    return &angabe.defaultValue;
 }
 
-void KernAnsicht::setzeVonHand(Schicht& schicht, const QString& name, kern::Wert wert, const Schicht* vorlage)
+void KernAnsicht::setzeVonHand(Schicht& schicht, const QString& name, core_models::Value wert, const Schicht* vorlage)
 {
-    const kern::KernTyp* typ = typVon(schicht);
+    const core_models::CoreType* typ = typVon(schicht);
     const std::string schluessel = name.toStdString();
-    const kern::ParameterAngabe* a = typ != nullptr ? kern::findeAngabe(typ->tafel, schluessel) : nullptr;
+    const core_models::ParameterSpec* a = typ != nullptr ? core_models::findSpec(typ->table, schluessel) : nullptr;
     if (a == nullptr) return;
     // ein Umfang bleibt richtig herum: ein Ende schiebt das andere nicht, es haelt vor ihm an
     if (auto* g = std::get_if<std::int64_t>(&wert))
     {
-        const auto anderes = [&](const std::string& n) { return std::get_if<std::int64_t>(schicht.kernWerte.finde(n)); };
-        if (schluessel == typ->tafel.umfangVon)
-            if (const auto* bis = anderes(typ->tafel.umfangBis)) *g = std::min(*g, *bis);
-        if (schluessel == typ->tafel.umfangBis)
-            if (const auto* von = anderes(typ->tafel.umfangVon)) *g = std::max(*g, *von);
+        const auto anderes = [&](const std::string& n) { return std::get_if<std::int64_t>(schicht.kernWerte.find(n)); };
+        if (schluessel == typ->table.keyRangeFrom)
+            if (const auto* bis = anderes(typ->table.keyRangeTo)) *g = std::min(*g, *bis);
+        if (schluessel == typ->table.keyRangeTo)
+            if (const auto* von = anderes(typ->table.keyRangeFrom)) *g = std::max(*g, *von);
     }
-    const kern::Wert* alt = vorlage != nullptr && vorlage->kernName == schicht.kernName ? vorlage->kernWerte.finde(schluessel) : nullptr;
+    const core_models::Value* alt = vorlage != nullptr && vorlage->kernName == schicht.kernName ? vorlage->kernWerte.find(schluessel) : nullptr;
     if (alt != nullptr && *alt == wert)
     {
         // wieder wie in der Vorlage: samt ihrem Beleg
-        schicht.kernWerte.setze(schluessel, *alt);
-        if (const std::vector<std::string>* q = vorlage->kernWerte.quellenVon(schluessel)) schicht.kernWerte.setzeQuellen(schluessel, *q);
+        schicht.kernWerte.set(schluessel, *alt);
+        if (const std::vector<std::string>* q = vorlage->kernWerte.sourcesOf(schluessel)) schicht.kernWerte.setSources(schluessel, *q);
         return;
     }
-    if (auto* k = std::get_if<kern::Kurve>(&wert))
+    if (auto* k = std::get_if<core_models::Curve>(&wert))
     {
-        k->belegkraft = kern::Belegkraft::Offen;
-        k->herkunft = "set by hand in the Instrument Creator";
-        k->quellen = {kVonHand};
-        schicht.kernWerte.setze(schluessel, std::move(wert));
+        k->evidenceLevel = core_models::EvidenceLevel::Open;
+        k->origin = "set by hand in the Instrument Creator";
+        k->sources = {kVonHand};
+        schicht.kernWerte.set(schluessel, std::move(wert));
         return;
     }
-    schicht.kernWerte.setze(schluessel, std::move(wert));
-    if (!a->einstellbar) schicht.kernWerte.setzeQuellen(schluessel, {kVonHand});
+    schicht.kernWerte.set(schluessel, std::move(wert));
+    if (!a->adjustable) schicht.kernWerte.setSources(schluessel, {kVonHand});
 }
 
 void KernAnsicht::setzeStimmung(bool laeuft, const QString& meldung)
@@ -559,15 +559,15 @@ QString KernAnsicht::stimmHinweis() const
 
 void KernAnsicht::zeigeStimmung()
 {
-    const kern::KernTyp* typ = typVon(m_schicht);
+    const core_models::CoreType* typ = typVon(m_schicht);
     if (typ == nullptr || m_teil != Teil::Kern)
     {
         m_stimmZeile->setVisible(false);
         return;
     }
     QStringList veraltet;
-    for (const std::string& n : kern::veralteteGestimmte(typ->tafel, m_schicht.kernWerte))
-        if (const kern::ParameterAngabe* a = kern::findeAngabe(typ->tafel, n)) veraltet << qs(a->titel);
+    for (const std::string& n : core_models::staleTunedValues(typ->table, m_schicht.kernWerte))
+        if (const core_models::ParameterSpec* a = core_models::findSpec(typ->table, n)) veraltet << qs(a->title);
     QString text = m_stimmMeldung;
     if (m_stimmtGerade)
     {
@@ -576,12 +576,12 @@ void KernAnsicht::zeigeStimmung()
     else if (!veraltet.isEmpty())
     {
         QStringList geaendert;
-        for (const kern::ParameterAngabe& a : typ->tafel.werte)
+        for (const core_models::ParameterSpec& a : typ->table.values)
         {
-            if (a.gestimmt || !a.imAbdruck || a.name == typ->tafel.bezugWert) continue;
-            const kern::Wert* w = m_schicht.kernWerte.finde(a.name);
-            const kern::Wert* v = vorlageWert(a);
-            if (w != nullptr && v != nullptr && *w != *v) geaendert << qs(a.titel);
+            if (a.tuned || !a.inFingerprint || a.name == typ->table.referenceValue) continue;
+            const core_models::Value* w = m_schicht.kernWerte.find(a.name);
+            const core_models::Value* v = vorlageWert(a);
+            if (w != nullptr && v != nullptr && *w != *v) geaendert << qs(a.title);
         }
         text = geaendert.isEmpty() ? tr("The tuned values no longer fit: %1").arg(veraltet.join(QStringLiteral(", ")))
                                    : tr("%1 changed — the tuned values no longer fit: %2").arg(geaendert.join(QStringLiteral(", ")), veraltet.join(QStringLiteral(", ")));
@@ -594,43 +594,43 @@ void KernAnsicht::zeigeStimmung()
     m_stimmZeile->setVisible(!text.isEmpty());
 }
 
-void KernAnsicht::bearbeiteListe(const kern::ParameterAngabe& angabe)
+void KernAnsicht::bearbeiteListe(const core_models::ParameterSpec& angabe)
 {
-    const kern::Wert* w = m_schicht.kernWerte.finde(angabe.name);
-    const auto* liste = w != nullptr ? std::get_if<kern::Liste>(w) : nullptr;
+    const core_models::Value* w = m_schicht.kernWerte.find(angabe.name);
+    const auto* liste = w != nullptr ? std::get_if<core_models::List>(w) : nullptr;
     if (liste == nullptr) return;
-    kern::Liste neu = *liste;
+    core_models::List neu = *liste;
 
     QDialog dialog(this);
     dialog.setObjectName(QStringLiteral("creatorCoreListDialog"));
-    dialog.setWindowTitle(tr("Edit %1").arg(qs(angabe.titel)));
+    dialog.setWindowTitle(tr("Edit %1").arg(qs(angabe.title)));
     auto* aufbau = new QVBoxLayout(&dialog);
     auto* tabelle = new QTableWidget(&dialog);
     tabelle->setObjectName(QStringLiteral("creatorCoreListTable"));
     tabelle->setSelectionBehavior(QAbstractItemView::SelectRows);
     tabelle->setSelectionMode(QAbstractItemView::SingleSelection);
-    const int spalten = static_cast<int>(angabe.felder.size());
+    const int spalten = static_cast<int>(angabe.fields.size());
     tabelle->setColumnCount(spalten);
     for (int s = 0; s < spalten; ++s)
     {
-        const kern::ParameterAngabe& feld = angabe.felder[static_cast<std::size_t>(s)];
-        auto* kopf = new QTableWidgetItem(feld.einheit.empty() ? qs(feld.titel) : QStringLiteral("%1 (%2)").arg(qs(feld.titel), qs(feld.einheit)));
-        if (feld.art == kern::WertArt::Zahl || feld.art == kern::WertArt::Ganzzahl)
-            kopf->setToolTip(tr("%1 to %2").arg(zahlText(feld.von), zahlText(feld.bis)));
+        const core_models::ParameterSpec& feld = angabe.fields[static_cast<std::size_t>(s)];
+        auto* kopf = new QTableWidgetItem(feld.unit.empty() ? qs(feld.title) : QStringLiteral("%1 (%2)").arg(qs(feld.title), qs(feld.unit)));
+        if (feld.art == core_models::ValueKind::Number || feld.art == core_models::ValueKind::Integer)
+            kopf->setToolTip(tr("%1 to %2").arg(zahlText(feld.from), zahlText(feld.to)));
         tabelle->setHorizontalHeaderItem(s, kopf);
     }
     const auto fuelle = [&] {
         tabelle->setRowCount(0);
-        tabelle->setRowCount(static_cast<int>(neu.eintraege.size()));
+        tabelle->setRowCount(static_cast<int>(neu.entries.size()));
         for (int z = 0; z < tabelle->rowCount(); ++z)
             for (int s = 0; s < spalten; ++s)
-                if (const kern::ParameterAngabe& feld = angabe.felder[static_cast<std::size_t>(s)]; const kern::Wert* v = neu.eintraege[static_cast<std::size_t>(z)].finde(feld.name))
+                if (const core_models::ParameterSpec& feld = angabe.fields[static_cast<std::size_t>(s)]; const core_models::Value* v = neu.entries[static_cast<std::size_t>(z)].find(feld.name))
                     setzeZelle(*tabelle, z, s, *v, feld);
     };
     const auto lies = [&] {
         for (int z = 0; z < tabelle->rowCount(); ++z)
             for (int s = 0; s < spalten; ++s)
-                if (const kern::ParameterAngabe& feld = angabe.felder[static_cast<std::size_t>(s)]; kern::Wert* v = neu.eintraege[static_cast<std::size_t>(z)].finde(feld.name))
+                if (const core_models::ParameterSpec& feld = angabe.fields[static_cast<std::size_t>(s)]; core_models::Value* v = neu.entries[static_cast<std::size_t>(z)].find(feld.name))
                     liesZelle(*tabelle, z, s, *v, feld);
     };
     fuelle();
@@ -643,19 +643,19 @@ void KernAnsicht::bearbeiteListe(const kern::ParameterAngabe& angabe)
     auto* weg = new QPushButton(tr("Remove"), &dialog);
     weg->setObjectName(QStringLiteral("creatorCoreListRemove"));
     const auto knoepfe = [&] {
-        dazu->setEnabled(neu.eintraege.size() < angabe.eintraegeMax);
-        weg->setEnabled(neu.eintraege.size() > angabe.eintraegeMin);
+        dazu->setEnabled(neu.entries.size() < angabe.entriesMax);
+        weg->setEnabled(neu.entries.size() > angabe.entriesMin);
     };
     const auto gewaehlt = [&] { return tabelle->currentRow() >= 0 ? tabelle->currentRow() : tabelle->rowCount() - 1; };
     connect(dazu, &QPushButton::clicked, &dialog, [&] {
         lies();
         const int z = gewaehlt();
-        kern::Werte eintrag;
+        core_models::Values eintrag;
         if (z >= 0)
-            eintrag = neu.eintraege[static_cast<std::size_t>(z)];
+            eintrag = neu.entries[static_cast<std::size_t>(z)];
         else
-            for (const kern::ParameterAngabe& feld : angabe.felder) eintrag.setze(feld.name, feld.vorgabe);
-        neu.eintraege.insert(neu.eintraege.begin() + (z + 1), std::move(eintrag));
+            for (const core_models::ParameterSpec& feld : angabe.fields) eintrag.set(feld.name, feld.defaultValue);
+        neu.entries.insert(neu.entries.begin() + (z + 1), std::move(eintrag));
         fuelle();
         tabelle->setCurrentCell(z + 1, 0);
         knoepfe();
@@ -664,7 +664,7 @@ void KernAnsicht::bearbeiteListe(const kern::ParameterAngabe& angabe)
         const int z = gewaehlt();
         if (z < 0) return;
         lies();
-        neu.eintraege.erase(neu.eintraege.begin() + z);
+        neu.entries.erase(neu.entries.begin() + z);
         fuelle();
         knoepfe();
     });
@@ -682,16 +682,16 @@ void KernAnsicht::bearbeiteListe(const kern::ParameterAngabe& angabe)
 
     if (lumi::ui::fuehreDialogAus(dialog) != QDialog::Accepted) return;
     lies();
-    if (!(neu == *liste)) Q_EMIT wertGeaendert(qs(angabe.name), kern::Wert(std::move(neu)));
+    if (!(neu == *liste)) Q_EMIT wertGeaendert(qs(angabe.name), core_models::Value(std::move(neu)));
 }
 
 void KernAnsicht::zeigeKurve()
 {
-    const kern::KernTyp* typ = typVon(m_schicht);
+    const core_models::CoreType* typ = typVon(m_schicht);
     if (typ == nullptr || m_teil != Teil::Kern) return;
-    const kern::ParameterAngabe* a = kern::findeAngabe(typ->tafel, m_kurve.toStdString());
-    const kern::Wert* w = a != nullptr ? m_schicht.kernWerte.finde(a->name) : nullptr;
-    const auto* k = w != nullptr ? std::get_if<kern::Kurve>(w) : nullptr;
+    const core_models::ParameterSpec* a = core_models::findSpec(typ->table, m_kurve.toStdString());
+    const core_models::Value* w = a != nullptr ? m_schicht.kernWerte.find(a->name) : nullptr;
+    const auto* k = w != nullptr ? std::get_if<core_models::Curve>(w) : nullptr;
     m_editor->setVisible(k != nullptr);
     m_kurveZurueck->setVisible(k != nullptr);
     m_kurvenHilfe->setVisible(k != nullptr);
@@ -701,42 +701,42 @@ void KernAnsicht::zeigeKurve()
         m_kurvenTitel->setText(tr("One sound for the whole instrument"));
         return;
     }
-    const bool frei = vonHandSetzbar(typ->tafel, *a);
-    const auto [von, bis] = kern::tastenumfang(typ->tafel, m_schicht.kernWerte);
-    m_kurvenTitel->setText(a->einheit.empty() ? qs(a->titel) : QStringLiteral("%1 (%2)").arg(qs(a->titel), qs(a->einheit)));
-    m_editor->setze(*k, KernKurvenEditor::Angabe{qs(a->einheit), a->von, a->bis, a->skala, von, bis, frei});
-    const kern::ParameterAngabe* zweite = m_vergleich.isEmpty() ? nullptr : kern::findeAngabe(typ->tafel, m_vergleich.toStdString());
-    const kern::Wert* z = zweite != nullptr ? m_schicht.kernWerte.finde(zweite->name) : nullptr;
-    const auto* zk = z != nullptr ? std::get_if<kern::Kurve>(z) : nullptr;
-    m_editor->setzeVergleich(zk != nullptr ? *zk : kern::Kurve{}, zweite != nullptr ? zweite->skala : kern::Skala::Linear,
-                             zweite != nullptr ? qs(zweite->titel) : QString());
+    const bool frei = vonHandSetzbar(typ->table, *a);
+    const auto [von, bis] = core_models::keyRangeOf(typ->table, m_schicht.kernWerte);
+    m_kurvenTitel->setText(a->unit.empty() ? qs(a->title) : QStringLiteral("%1 (%2)").arg(qs(a->title), qs(a->unit)));
+    m_editor->setze(*k, KernKurvenEditor::Angabe{qs(a->unit), a->from, a->to, a->scale, von, bis, frei});
+    const core_models::ParameterSpec* zweite = m_vergleich.isEmpty() ? nullptr : core_models::findSpec(typ->table, m_vergleich.toStdString());
+    const core_models::Value* z = zweite != nullptr ? m_schicht.kernWerte.find(zweite->name) : nullptr;
+    const auto* zk = z != nullptr ? std::get_if<core_models::Curve>(z) : nullptr;
+    m_editor->setzeVergleich(zk != nullptr ? *zk : core_models::Curve{}, zweite != nullptr ? zweite->scale : core_models::Scale::Linear,
+                             zweite != nullptr ? qs(zweite->title) : QString());
     m_kurvenHilfe->setText(frei ? tr("Drag a point · double-click adds one · right-click a key to give it its own value · Ctrl+click another curve to compare")
                                 : tr("Tuned by the program — Retune calculates it from the other values · Ctrl+click another curve to compare"));
-    const kern::Wert* v = vorlageWert(*a);
-    m_kurveZurueck->setEnabled(frei && v != nullptr && *v != *w && !std::get<kern::Kurve>(*v).punkte.empty());
-    const QString beleg = belegkraftTitel(k->belegkraft);
-    m_kurvenHerkunft->setText(k->herkunft.empty() ? beleg : beleg + QStringLiteral(": ") + qs(k->herkunft));
+    const core_models::Value* v = vorlageWert(*a);
+    m_kurveZurueck->setEnabled(frei && v != nullptr && *v != *w && !std::get<core_models::Curve>(*v).points.empty());
+    const QString beleg = belegkraftTitel(k->evidenceLevel);
+    m_kurvenHerkunft->setText(k->origin.empty() ? beleg : beleg + QStringLiteral(": ") + qs(k->origin));
 }
 
 void KernAnsicht::zeigeWerte()
 {
-    const kern::KernTyp* typ = typVon(m_schicht);
+    const core_models::CoreType* typ = typVon(m_schicht);
     if (typ == nullptr) return;
-    const auto [noteMin, noteMax] = kern::tastenumfang(typ->tafel, m_schicht.kernWerte);
-    for (const kern::ParameterAngabe& a : typ->tafel.werte)
+    const auto [noteMin, noteMax] = core_models::keyRangeOf(typ->table, m_schicht.kernWerte);
+    for (const core_models::ParameterSpec& a : typ->table.values)
     {
         const auto ort = m_stellwerte.constFind(qs(a.name));
         if (ort == m_stellwerte.constEnd()) continue;
         const Stellwert& stell = *ort;
-        const kern::Wert* w = m_schicht.kernWerte.finde(a.name);
-        const std::string grund = a.einstellbar && typ->ohneWirkung ? typ->ohneWirkung(m_schicht.kernWerte, a.name) : std::string();
+        const core_models::Value* w = m_schicht.kernWerte.find(a.name);
+        const std::string grund = a.adjustable && typ->withoutEffect ? typ->withoutEffect(m_schicht.kernWerte, a.name) : std::string();
         const bool eigen = istVonHand(m_schicht.kernWerte, a);
         QString text = tr("missing");
-        kern::Belegkraft beleg = a.belegkraft;
-        QString herkunft = qs(a.herkunft);
-        if (a.einstellbar)
+        core_models::EvidenceLevel beleg = a.evidenceLevel;
+        QString herkunft = qs(a.origin);
+        if (a.adjustable)
         {
-            const double wert = zahlVon(w, zahlVon(&a.vorgabe, a.von));
+            const double wert = zahlVon(w, zahlVon(&a.defaultValue, a.from));
             text = grund.empty() ? stellText(wert, a) : qs(grund);
             if (stell.schieber != nullptr)
             {
@@ -748,26 +748,26 @@ void KernAnsicht::zeigeWerte()
         }
         else if (w != nullptr)
         {
-            if (const auto* k = std::get_if<kern::Kurve>(w))
+            if (const auto* k = std::get_if<core_models::Curve>(w))
             {
-                beleg = k->belegkraft;
-                herkunft = qs(k->herkunft);
+                beleg = k->evidenceLevel;
+                herkunft = qs(k->origin);
                 double klein = 0.0;
                 double gross = 0.0;
                 for (int note = noteMin; note <= noteMax; ++note)
                 {
-                    const double v = kern::wertAn(*k, note, a.skala);
+                    const double v = core_models::valueAtNote(*k, note, a.scale);
                     klein = note == noteMin ? v : std::min(klein, v);
                     gross = note == noteMin ? v : std::max(gross, v);
                 }
-                text = klein == gross ? mitEinheit(zahlText(klein), a.einheit)
-                                      : mitEinheit(QStringLiteral("%1 … %2").arg(zahlText(klein), zahlText(gross)), a.einheit);
-                if (!k->abweichungen.empty()) text += tr(" · %1 own").arg(k->abweichungen.size());
-                if (stell.bild != nullptr) stell.bild->setze(*k, a.skala, noteMin, noteMax);
+                text = klein == gross ? mitEinheit(zahlText(klein), a.unit)
+                                      : mitEinheit(QStringLiteral("%1 … %2").arg(zahlText(klein), zahlText(gross)), a.unit);
+                if (!k->deviations.empty()) text += tr(" · %1 own").arg(k->deviations.size());
+                if (stell.bild != nullptr) stell.bild->setze(*k, a.scale, noteMin, noteMax);
             }
             else if (const auto* d = std::get_if<double>(w))
             {
-                text = mitEinheit(zahlText(*d), a.einheit);
+                text = mitEinheit(zahlText(*d), a.unit);
                 if (stell.schieber != nullptr && !stell.schieber->isSliderDown())
                 {
                     const QSignalBlocker ruhe(stell.schieber);
@@ -776,7 +776,7 @@ void KernAnsicht::zeigeWerte()
             }
             else if (const auto* g = std::get_if<std::int64_t>(w))
             {
-                text = a.einheit == "MIDI" ? tastenText(static_cast<int>(*g)) : mitEinheit(QString::number(*g), a.einheit);
+                text = a.unit == "MIDI" ? tastenText(static_cast<int>(*g)) : mitEinheit(QString::number(*g), a.unit);
                 if (stell.zahl != nullptr)
                 {
                     const QSignalBlocker ruhe(stell.zahl);
@@ -801,8 +801,8 @@ void KernAnsicht::zeigeWerte()
                     stell.wahl->setCurrentIndex(stell.wahl->findText(text));
                 }
             }
-            else if (const auto* l = std::get_if<kern::Liste>(w))
-                text = tr("%1 entries").arg(l->eintraege.size());
+            else if (const auto* l = std::get_if<core_models::List>(w))
+                text = tr("%1 entries").arg(l->entries.size());
         }
         const QString belegText = !grund.empty() ? QString() : eigen ? tr("Set by you") : belegkraftTitel(beleg);
         // der Tooltip einer von Hand gesetzten Zahl nennt weiter, woher ihre Vorgabe kommt
@@ -818,7 +818,7 @@ void KernAnsicht::zeigeWerte()
                 if (teil != nullptr) teil->setToolTip(hilfe);
         }
         if (stell.zeile < m_zeilen.size())
-            m_zeilen[stell.zeile] = QStringLiteral("%1 / %2: %3 [%4]").arg(qs(a.gruppe), qs(a.titel), text, belegText);
+            m_zeilen[stell.zeile] = QStringLiteral("%1 / %2: %3 [%4]").arg(qs(a.group), qs(a.title), text, belegText);
     }
 }
 
@@ -842,13 +842,13 @@ void KernAnsicht::zeige(const Schicht& schicht, Teil teil)
     }
     if (m_schicht.kernName != schicht.kernName) m_stimmMeldung.clear();
     // hat der Kern Werte zum Stellen, stehen sie oben, und die uebrigen Gruppen sind zuerst zu
-    if (const kern::KernTyp* typ = typVon(schicht); typ != nullptr && !m_gefaltet.contains(schicht.kernName) &&
-                                                    std::any_of(typ->tafel.gruppen.begin(), typ->tafel.gruppen.end(),
-                                                                [&](const std::string& g) { return hatEinstellbare(typ->tafel, g); }))
+    if (const core_models::CoreType* typ = typVon(schicht); typ != nullptr && !m_gefaltet.contains(schicht.kernName) &&
+                                                    std::any_of(typ->table.groups.begin(), typ->table.groups.end(),
+                                                                [&](const std::string& g) { return hatEinstellbare(typ->table, g); }))
     {
         m_gefaltet.insert(schicht.kernName);
-        for (const std::string& g : typ->tafel.gruppen)
-            if (!hatEinstellbare(typ->tafel, g)) m_zu.insert(qs(g));
+        for (const std::string& g : typ->table.groups)
+            if (!hatEinstellbare(typ->table, g)) m_zu.insert(qs(g));
     }
     m_schicht = schicht;
     m_teil = teil;
@@ -876,18 +876,18 @@ void KernAnsicht::zeigeKoerper()
         m_koerperOrte->setText(tr("—"));
         return;
     }
-    const std::vector<std::string>& orte = boden->koerper.hoerorte;
+    const std::vector<std::string>& orte = boden->koerper.listeningPoints;
     const auto ort = [&orte](int i) { return i >= 0 && i < static_cast<int>(orte.size()) ? qs(orte[static_cast<std::size_t>(i)]) : QString(); };
     m_koerperOrte->setText(boden->links == boden->rechts ? ort(boden->links) : tr("%1 · %2").arg(ort(boden->links), ort(boden->rechts)));
 }
 
 void KernAnsicht::zeigeKopf()
 {
-    const kern::KernTyp* typ = typVon(m_schicht);
+    const core_models::CoreType* typ = typVon(m_schicht);
     if (typ == nullptr) return;
-    const kern::Parametertafel& tafel = typ->tafel;
+    const core_models::ParameterTable& tafel = typ->table;
     // die Marke steht im Creator neben Type (§6a 2); hier nur, wo die Ansicht allein steht
-    m_ungemessen->setVisible(m_markeHier && m_teil == Teil::Kern && kern::ungemessen(tafel, m_schicht.kernWerte));
+    m_ungemessen->setVisible(m_markeHier && m_teil == Teil::Kern && core_models::isUnmeasured(tafel, m_schicht.kernWerte));
     if (m_teil == Teil::Koerper)
     {
         // FU1 a: der Koerper an der Schicht — die App faltet die Kraft des Kerns mit seiner Antwort
@@ -895,24 +895,24 @@ void KernAnsicht::zeigeKopf()
         m_unterzeile->setText(tr("The resonance body the force of the core sounds through, heard at two places above it"));
         return;
     }
-    m_kopf->setText(tr("Core · %1").arg(qs(tafel.titel)));
+    m_kopf->setText(tr("Core · %1").arg(qs(tafel.title)));
     // KS1 a: der Umfang des Instruments, wo der Kern vielen dient (sonst der der Tafel)
-    const auto [noteMin, noteMax] = kern::tastenumfang(tafel, m_schicht.kernWerte);
+    const auto [noteMin, noteMax] = core_models::keyRangeOf(tafel, m_schicht.kernWerte);
     // NT1 a (Skizze S273): nennt der Kern seine Tasten, die Zahl der spielbaren, am Alphorn mit den Naturtoenen
-    const std::vector<kern::SpielbareTaste> spielbar = kern::spielbareTasten(*typ, m_schicht.kernWerte);
+    const std::vector<core_models::PlayableKey> spielbar = core_models::playableKeys(*typ, m_schicht.kernWerte);
     const bool luecken = static_cast<int>(spielbar.size()) != noteMax - noteMin + 1;
     if (!luecken)
-        m_unterzeile->setText(tr("Core %1 · keys %2 to %3").arg(qs(tafel.kern), tastenText(noteMin), tastenText(noteMax)));
-    else if (!spielbar.empty() && spielbar.front().naturton > 0 && spielbar.back().naturton > 0)
+        m_unterzeile->setText(tr("Core %1 · keys %2 to %3").arg(qs(tafel.core), tastenText(noteMin), tastenText(noteMax)));
+    else if (!spielbar.empty() && spielbar.front().naturalTone > 0 && spielbar.back().naturalTone > 0)
         m_unterzeile->setText(tr("Core %1 · natural tones %2–%3 on keys %4 to %5 · %6 playable keys")
-                                  .arg(qs(tafel.kern))
-                                  .arg(spielbar.front().naturton)
-                                  .arg(spielbar.back().naturton)
+                                  .arg(qs(tafel.core))
+                                  .arg(spielbar.front().naturalTone)
+                                  .arg(spielbar.back().naturalTone)
                                   .arg(tastenText(noteMin), tastenText(noteMax))
                                   .arg(static_cast<int>(spielbar.size())));
     else
         m_unterzeile->setText(tr("Core %1 · keys %2 to %3 · %4 playable keys")
-                                  .arg(qs(tafel.kern), tastenText(noteMin), tastenText(noteMax))
+                                  .arg(qs(tafel.core), tastenText(noteMin), tastenText(noteMax))
                                   .arg(static_cast<int>(spielbar.size())));
 }
 
@@ -925,7 +925,7 @@ void KernAnsicht::baue()
     m_stellwerte.clear();
     m_koerperWahl = nullptr;
     m_koerperOrte = nullptr;
-    const kern::KernTyp* typ = typVon(m_schicht);
+    const core_models::CoreType* typ = typVon(m_schicht);
     const Schicht& s = m_schicht;
 
     if (typ == nullptr)
@@ -937,11 +937,11 @@ void KernAnsicht::baue()
         m_stimmZeile->setVisible(false);
         return;
     }
-    const kern::Parametertafel& tafel = typ->tafel;
+    const core_models::ParameterTable& tafel = typ->table;
     zeigeKopf();
     m_hinweis->setVisible(m_teil == Teil::Kern);
     // 34m-10h-4 (XB2 a): die Gruppen zum Stellen zuerst
-    std::vector<std::string> gruppen = tafel.gruppen;
+    std::vector<std::string> gruppen = tafel.groups;
     std::stable_partition(gruppen.begin(), gruppen.end(), [&](const std::string& g) { return hatEinstellbare(tafel, g); });
 
     if (m_teil == Teil::Koerper)
@@ -972,11 +972,11 @@ void KernAnsicht::baue()
         return;
     }
     // eine Kurve steht immer im Editor: die gewaehlte, sonst die erste, die sich aendern laesst
-    if (const kern::ParameterAngabe* a = kern::findeAngabe(tafel, m_kurve.toStdString()); a == nullptr || a->art != kern::WertArt::Kurve)
+    if (const core_models::ParameterSpec* a = core_models::findSpec(tafel, m_kurve.toStdString()); a == nullptr || a->art != core_models::ValueKind::Curve)
     {
         m_kurve.clear();
-        for (const kern::ParameterAngabe& w : tafel.werte)
-            if (w.art == kern::WertArt::Kurve && (m_kurve.isEmpty() || (vonHandSetzbar(tafel, w) && !vonHandSetzbar(tafel, *kern::findeAngabe(tafel, m_kurve.toStdString())))))
+        for (const core_models::ParameterSpec& w : tafel.values)
+            if (w.art == core_models::ValueKind::Curve && (m_kurve.isEmpty() || (vonHandSetzbar(tafel, w) && !vonHandSetzbar(tafel, *core_models::findSpec(tafel, m_kurve.toStdString())))))
                 m_kurve = qs(w.name);
     }
 
@@ -1006,15 +1006,15 @@ void KernAnsicht::baue()
             vorgaben->setObjectName(QStringLiteral("creatorCoreDefaults"));
             vorgaben->setToolTip(tr("Set the values of this group back to those of the core"));
             connect(vorgaben, &QPushButton::clicked, this, [this, gruppeStd, typ] {
-                for (const kern::ParameterAngabe& a : typ->tafel.werte)
-                    if (a.einstellbar && a.gruppe == gruppeStd) Q_EMIT wertGeaendert(qs(a.name), kern::Wert(zahlVon(&a.vorgabe, a.von)));
+                for (const core_models::ParameterSpec& a : typ->table.values)
+                    if (a.adjustable && a.group == gruppeStd) Q_EMIT wertGeaendert(qs(a.name), core_models::Value(zahlVon(&a.defaultValue, a.from)));
             });
             m_gitter->addWidget(vorgaben, zeile, 2, Qt::AlignRight);
         }
         ++zeile;
-        for (const kern::ParameterAngabe& a : tafel.werte)
+        for (const core_models::ParameterSpec& a : tafel.values)
         {
-            if (a.gruppe != gruppeStd) continue;
+            if (a.group != gruppeStd) continue;
             // Text, Marke und Stellung setzt `zeigeWerte`
             Stellwert stell;
             stell.zeile = m_zeilen.size();
@@ -1025,13 +1025,13 @@ void KernAnsicht::baue()
                 continue;
             }
             const std::string& name = a.name;
-            stell.name = new QLabel(qs(a.titel), m_inhalt);
+            stell.name = new QLabel(qs(a.title), m_inhalt);
             stell.wert = new QLabel(m_inhalt);
             stell.wert->setObjectName(QStringLiteral("creatorCoreValue_") + qs(name));
             stell.marke = new QLabel(m_inhalt);
             stell.marke->setObjectName(QStringLiteral("creatorCoreEvidence_") + qs(name));
             QWidget* teil = nullptr;  // was sich bedienen laesst
-            if (a.art == kern::WertArt::Kurve)
+            if (a.art == core_models::ValueKind::Curve)
             {
                 stell.bild = new KernKurvenBild(m_inhalt);
                 stell.bild->setObjectName(QStringLiteral("creatorCoreCurve_") + qs(name));
@@ -1048,59 +1048,59 @@ void KernAnsicht::baue()
             {
                 // nur Text: der Bezug des Ausgangs, gestimmte Listen
             }
-            else if (a.art == kern::WertArt::Liste)
+            else if (a.art == core_models::ValueKind::List)
             {
                 auto* knopf = new QPushButton(tr("Edit..."), m_inhalt);
                 knopf->setObjectName(QStringLiteral("creatorCoreList_") + qs(name));
                 connect(knopf, &QPushButton::clicked, this, [this, angabe = &a] { bearbeiteListe(*angabe); });
                 teil = knopf;
             }
-            else if (a.art == kern::WertArt::Zahl)
+            else if (a.art == core_models::ValueKind::Number)
             {
                 stell.schieber = new QSlider(Qt::Horizontal, m_inhalt);
                 stell.schieber->setObjectName(QStringLiteral("creatorCoreSlider_") + qs(name));
                 stell.schieber->setRange(0, kReglerSchritte);
                 stell.schieber->setPageStep(kReglerSchritte / 20);
                 stell.schieber->setMinimumWidth(120);
-                stell.schieber->setToolTip(a.herkunft.empty() ? belegkraftTitel(a.belegkraft) : belegkraftTitel(a.belegkraft) + QStringLiteral(": ") + qs(a.herkunft));
+                stell.schieber->setToolTip(a.origin.empty() ? belegkraftTitel(a.evidenceLevel) : belegkraftTitel(a.evidenceLevel) + QStringLiteral(": ") + qs(a.origin));
                 // klangbestimmende Werte rechnen Bilder und Pegel neu: gemeldet beim Loslassen, der Text laeuft mit
-                stell.schieber->setTracking(a.einstellbar);
+                stell.schieber->setTracking(a.adjustable);
                 connect(stell.schieber, &QSlider::sliderMoved, this, [this, angabe = &a](int stelle) {
                     if (QLabel* text = m_stellwerte.value(qs(angabe->name)).wert) text->setText(stellText(wertAnStelle(stelle, *angabe), *angabe));
                 });
                 connect(stell.schieber, &QSlider::valueChanged, this,
-                        [this, angabe = &a](int stelle) { Q_EMIT wertGeaendert(qs(angabe->name), kern::Wert(wertAnStelle(stelle, *angabe))); });
+                        [this, angabe = &a](int stelle) { Q_EMIT wertGeaendert(qs(angabe->name), core_models::Value(wertAnStelle(stelle, *angabe))); });
                 stell.wert->setMinimumWidth(stell.wert->fontMetrics().horizontalAdvance(QStringLiteral("0000 m/s²")));
                 teil = stell.schieber;
             }
-            else if (a.art == kern::WertArt::Ganzzahl)
+            else if (a.art == core_models::ValueKind::Integer)
             {
-                stell.zahl = a.einheit == "MIDI" ? new TastenZahl(m_inhalt) : new QSpinBox(m_inhalt);
+                stell.zahl = a.unit == "MIDI" ? new TastenZahl(m_inhalt) : new QSpinBox(m_inhalt);
                 stell.zahl->setObjectName(QStringLiteral("creatorCoreNumber_") + qs(name));
-                stell.zahl->setRange(static_cast<int>(a.von), static_cast<int>(a.bis));
+                stell.zahl->setRange(static_cast<int>(a.from), static_cast<int>(a.to));
                 stell.zahl->setKeyboardTracking(false);
-                if (a.einheit != "MIDI" && !a.einheit.empty()) stell.zahl->setSuffix(QLatin1Char(' ') + qs(a.einheit));
+                if (a.unit != "MIDI" && !a.unit.empty()) stell.zahl->setSuffix(QLatin1Char(' ') + qs(a.unit));
                 connect(stell.zahl, &QSpinBox::valueChanged, this, [this, angabe = &a](int wert) {
-                    Q_EMIT wertGeaendert(qs(angabe->name), kern::Wert(static_cast<std::int64_t>(wert)));
+                    Q_EMIT wertGeaendert(qs(angabe->name), core_models::Value(static_cast<std::int64_t>(wert)));
                     zeigeWerte();  // hielt ein Umfang vor seinem anderen Ende an, steht das Feld sonst daneben
                 });
                 teil = stell.zahl;
             }
-            else if (a.art == kern::WertArt::Schalter)
+            else if (a.art == core_models::ValueKind::Switch)
             {
                 stell.haken = new QCheckBox(m_inhalt);
                 stell.haken->setObjectName(QStringLiteral("creatorCoreCheck_") + qs(name));
-                connect(stell.haken, &QCheckBox::toggled, this, [this, angabe = &a](bool an) { Q_EMIT wertGeaendert(qs(angabe->name), kern::Wert(an)); });
+                connect(stell.haken, &QCheckBox::toggled, this, [this, angabe = &a](bool an) { Q_EMIT wertGeaendert(qs(angabe->name), core_models::Value(an)); });
                 teil = stell.haken;
             }
             else
             {
                 stell.wahl = new QComboBox(m_inhalt);
                 stell.wahl->setObjectName(QStringLiteral("creatorCoreChoice_") + qs(name));
-                for (const std::string& w : a.wahlen) stell.wahl->addItem(qs(w));
+                for (const std::string& w : a.choices) stell.wahl->addItem(qs(w));
                 connect(stell.wahl, &QComboBox::currentIndexChanged, this, [this, angabe = &a](int platz) {
-                    if (platz >= 0 && platz < static_cast<int>(angabe->wahlen.size()))
-                        Q_EMIT wertGeaendert(qs(angabe->name), kern::Wert(angabe->wahlen[static_cast<std::size_t>(platz)]));
+                    if (platz >= 0 && platz < static_cast<int>(angabe->choices.size()))
+                        Q_EMIT wertGeaendert(qs(angabe->name), core_models::Value(angabe->choices[static_cast<std::size_t>(platz)]));
                 });
                 teil = stell.wahl;
             }
@@ -1110,7 +1110,7 @@ void KernAnsicht::baue()
             {
                 auto* spalte = new QHBoxLayout;
                 // Zahlenfeld, Haken und Auswahl zeigen ihren Wert selbst
-                const bool nennt = stell.schieber != nullptr || stell.bild != nullptr || a.art == kern::WertArt::Liste;
+                const bool nennt = stell.schieber != nullptr || stell.bild != nullptr || a.art == core_models::ValueKind::List;
                 spalte->addWidget(teil, stell.schieber != nullptr || stell.bild != nullptr ? 1 : 0);
                 spalte->addWidget(stell.wert);
                 if (!nennt)

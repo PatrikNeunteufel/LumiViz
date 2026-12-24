@@ -48,45 +48,45 @@
 #include <utility>
 #include <vector>
 
-namespace lumi::koerper
+namespace lumi::body
 {
 
-inline constexpr double kSchubKorrektur = 5.0 / 6.0;
+inline constexpr double kShearCorrection = 5.0 / 6.0;
 
 // --- Werkstoff am Punkt -----------------------------------------------------------
 
 /// Was die Platte an einem Punkt traegt.
-struct Steife
+struct Stiffness
 {
     double h = 0.0;                 ///< Dicke gesamt, m
     double rho = 0.0;               ///< kg/m³
     std::array<double, 6> q{};      ///< Q̄ symmetrisch: 11, 12, 16, 22, 26, 66 (Pa)
     std::array<double, 3> g{};      ///< Ḡ symmetrisch: xz, (xz,yz), yz (Pa)
-    int werkstoff = -1;             ///< Platz in `Bauplan::materialien`; −1 = unbekannt (DM1 a)
+    int material = -1;             ///< Platz in `Bauplan::materialien`; −1 = unbekannt (DM1 a)
 };
 
 /// Der Platz eines Werkstoffs in `plan.materialien`; −1 = nicht dort.
-[[nodiscard]] inline int werkstoffPlatz(const Bauplan& plan, const Material* m)
+[[nodiscard]] inline int materialSlot(const BuildPlan& plan, const Material* m)
 {
-    if (m == nullptr || plan.materialien.empty()) return -1;
-    const auto platz = m - plan.materialien.data();
-    return platz >= 0 && platz < static_cast<std::ptrdiff_t>(plan.materialien.size()) ? static_cast<int>(platz) : -1;
+    if (m == nullptr || plan.materials.empty()) return -1;
+    const auto slot = m - plan.materials.data();
+    return slot >= 0 && slot < static_cast<std::ptrdiff_t>(plan.materials.size()) ? static_cast<int>(slot) : -1;
 }
 
 /// Die ebene Steifigkeit und der Querschub eines Werkstoffs, um `winkelGrad` gegen
 /// die x-Achse gedreht (die Faser = Achse 1). Formeln nach R. M. Jones, *Mechanics of
 /// Composite Materials* (Q̄ der Lamina).
-[[nodiscard]] inline Steife gedreht(const Material& material, double winkelGrad)
+[[nodiscard]] inline Stiffness rotated(const Material& material, double angleDegrees)
 {
-    const Material m = vervollstaendigt(material);
+    const Material m = completed(material);
     const double nu21 = m.nuxy * m.ey / m.ex;
-    const double nenner = 1.0 - m.nuxy * nu21;
-    const double q11 = m.ex / nenner, q22 = m.ey / nenner, q12 = m.nuxy * m.ey / nenner, q66 = m.gxy;
-    const double w = winkelGrad * std::numbers::pi / 180.0;
+    const double denominator = 1.0 - m.nuxy * nu21;
+    const double q11 = m.ex / denominator, q22 = m.ey / denominator, q12 = m.nuxy * m.ey / denominator, q66 = m.gxy;
+    const double w = angleDegrees * std::numbers::pi / 180.0;
     const double c = std::cos(w), s = std::sin(w);
     const double c2 = c * c, s2 = s * s, c4 = c2 * c2, s4 = s2 * s2, sc = s * c;
-    Steife st;
-    st.rho = m.dichte;
+    Stiffness st;
+    st.rho = m.density;
     st.q[0] = q11 * c4 + 2.0 * (q12 + 2.0 * q66) * s2 * c2 + q22 * s4;                     // 11
     st.q[1] = (q11 + q22 - 4.0 * q66) * s2 * c2 + q12 * (s4 + c4);                          // 12
     st.q[2] = (q11 - q12 - 2.0 * q66) * sc * c2 + (q12 - q22 + 2.0 * q66) * sc * s2;        // 16
@@ -101,30 +101,30 @@ struct Steife
 }
 
 /// Wo ein Punkt auf einer Leiste liegt: Hoehe und Richtung dort; `drauf` = in ihrer Breite.
-struct AufLeiste
+struct OnRib
 {
-    bool drauf = false;
-    double hoehe = 0.0;
-    double richtungGrad = 0.0;
+    bool isOnRib = false;
+    double height = 0.0;
+    double directionDegrees = 0.0;
 };
 
-[[nodiscard]] inline AufLeiste aufLeiste(const Leiste& l, Punkt2 p)
+[[nodiscard]] inline OnRib onRib(const Rib& l, Point2 p)
 {
-    AufLeiste best;
-    double bestAbstand = std::numeric_limits<double>::infinity();
-    for (std::size_t k = 0; k + 1 < l.linie.size(); ++k)
+    OnRib best;
+    double bestDistance = std::numeric_limits<double>::infinity();
+    for (std::size_t k = 0; k + 1 < l.line.size(); ++k)
     {
-        const Punkt2 a = l.linie[k], b = l.linie[k + 1];
+        const Point2 a = l.line[k], b = l.line[k + 1];
         const double dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
         if (l2 <= 0.0) continue;
         const double t = std::clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / l2, 0.0, 1.0);
         const double d = std::hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
-        if (d >= bestAbstand) continue;
-        const double breite = l.breite[k] + t * (l.breite[k + 1] - l.breite[k]);
-        bestAbstand = d;
-        best.drauf = d <= breite / 2.0;
-        best.hoehe = l.hoehe[k] + t * (l.hoehe[k + 1] - l.hoehe[k]);
-        best.richtungGrad = std::atan2(dy, dx) * 180.0 / std::numbers::pi;
+        if (d >= bestDistance) continue;
+        const double width = l.width[k] + t * (l.width[k + 1] - l.width[k]);
+        bestDistance = d;
+        best.isOnRib = d <= width / 2.0;
+        best.height = l.height[k] + t * (l.height[k + 1] - l.height[k]);
+        best.directionDegrees = std::atan2(dy, dx) * 180.0 / std::numbers::pi;
     }
     return best;
 }
@@ -134,107 +134,107 @@ struct AufLeiste
 /// Dicke ist die der Platte plus die Hoehe der Leiste (der Steg geht vor). Liegen an `p` mehrere
 /// Leisten uebereinander, entscheidet `plan.leistenUebereinander` (KQ31-1 a): nur die erste zaehlt, oder
 /// die Hoehen aller zaehlen zusammen mit Werkstoff und Richtung der ersten.
-[[nodiscard]] inline Steife steifeBei(const Bauplan& plan, Punkt2 p)
+[[nodiscard]] inline Stiffness stiffnessAt(const BuildPlan& plan, Point2 p)
 {
-    const double platte = plan.platte.dickeBei(p);
-    const bool addieren = plan.leistenUebereinander == LeistenUebereinander::Addieren;
-    bool gefunden = false;
-    Steife s;
-    for (const auto* leisten : {&plan.stege, &plan.rippen})
+    const double plate = plan.plate.thicknessAt(p);
+    const bool addUp = plan.ribStacking == RibStacking::Add;
+    bool found = false;
+    Stiffness s;
+    for (const auto* ribList : {&plan.bridges, &plan.ribs})
     {
-        for (const Leiste& l : *leisten)
+        for (const Rib& l : *ribList)
         {
-            const AufLeiste a = aufLeiste(l, p);
-            if (!a.drauf) continue;
-            const Material* m = findeMaterial(plan, l.material);
+            const OnRib a = onRib(l, p);
+            if (!a.isOnRib) continue;
+            const Material* m = findMaterial(plan, l.material);
             if (!m) continue;
-            if (gefunden)
+            if (found)
             {
-                s.h += a.hoehe;
+                s.h += a.height;
                 continue;
             }
-            s = gedreht(*m, a.richtungGrad);
-            s.h = platte + a.hoehe;
-            s.werkstoff = werkstoffPlatz(plan, m);
-            if (!addieren) return s;
-            gefunden = true;
+            s = rotated(*m, a.directionDegrees);
+            s.h = plate + a.height;
+            s.material = materialSlot(plan, m);
+            if (!addUp) return s;
+            found = true;
         }
     }
-    if (gefunden) return s;
-    const Material* m = findeMaterial(plan, plan.platte.material);
-    s = m ? gedreht(*m, plan.platte.faserWinkelGrad) : Steife{};
-    s.h = platte;
-    s.werkstoff = werkstoffPlatz(plan, m);
+    if (found) return s;
+    const Material* m = findMaterial(plan, plan.plate.material);
+    s = m ? rotated(*m, plan.plate.grainAngleDegrees) : Stiffness{};
+    s.h = plate;
+    s.material = materialSlot(plan, m);
     return s;
 }
 
 /// Zwei Leisten, die sich ueberdecken (KQ31-1 a): `oben` ist an der Stelle die erste des Bauplans (Stege
 /// vor Rippen), `unten` eine weitere dort. Mit `NurDieErste` fehlt `volumen` in der Rechnung, mit
 /// `Addieren` zaehlt es mit dem Werkstoff von `oben`.
-struct Ueberlagerung
+struct Overlay
 {
-    std::string oben;
-    std::string unten;
-    double flaeche = 0.0;  ///< m², auf der beide liegen
-    double volumen = 0.0;  ///< m³ von `unten` auf dieser Flaeche
-    bool gleicherWerkstoff = true;
+    std::string top;
+    std::string bottom;
+    double area = 0.0;  ///< m², auf der beide liegen
+    double volumeM3 = 0.0;  ///< m³ von `unten` auf dieser Flaeche
+    bool sameMaterial = true;
 
-    [[nodiscard]] bool operator==(const Ueberlagerung&) const = default;
+    [[nodiscard]] bool operator==(const Overlay&) const = default;
 };
 
 /// Wo im Bauplan Leisten uebereinander liegen: jede Leiste wird laengs ihrer Linie abgetastet (`laengs`
 /// Meter laengs, `quer` Meter quer); gezaehlt wird, wo sie die erste ist und eine weitere Leiste mit Hoehe
 /// dort liegt. Leer = keine Leiste liegt auf einer anderen. Die Flaechen sind auf das Raster genau.
-[[nodiscard]] inline std::vector<Ueberlagerung> ueberlagerungen(const Bauplan& plan, double laengs = 0.002, double quer = 0.001)
+[[nodiscard]] inline std::vector<Overlay> overlays(const BuildPlan& plan, double longitudinal = 0.002, double transverse = 0.001)
 {
-    std::vector<const Leiste*> alle;
-    for (const auto* leisten : {&plan.stege, &plan.rippen})
-        for (const Leiste& l : *leisten)
-            if (l.hoehe.size() == l.linie.size() && l.breite.size() == l.linie.size()) alle.push_back(&l);
-    std::vector<Ueberlagerung> aus;
-    if (laengs <= 0.0 || quer <= 0.0) return aus;
-    const double zelle = laengs * quer;
-    for (std::size_t i = 0; i < alle.size(); ++i)
+    std::vector<const Rib*> all;
+    for (const auto* ribList : {&plan.bridges, &plan.ribs})
+        for (const Rib& l : *ribList)
+            if (l.height.size() == l.line.size() && l.width.size() == l.line.size()) all.push_back(&l);
+    std::vector<Overlay> out;
+    if (longitudinal <= 0.0 || transverse <= 0.0) return out;
+    const double cellArea = longitudinal * transverse;
+    for (std::size_t i = 0; i < all.size(); ++i)
     {
-        const Leiste& l = *alle[i];
-        std::vector<Ueberlagerung> paare(alle.size());
-        for (std::size_t k = 0; k + 1 < l.linie.size(); ++k)
+        const Rib& l = *all[i];
+        std::vector<Overlay> pairs(all.size());
+        for (std::size_t k = 0; k + 1 < l.line.size(); ++k)
         {
-            const Punkt2 a = l.linie[k], b = l.linie[k + 1];
-            const double lang = std::hypot(b.x - a.x, b.y - a.y);
-            if (lang <= 0.0) continue;
-            const double ex = (b.x - a.x) / lang, ey = (b.y - a.y) / lang;
-            for (double s = laengs / 2.0; s < lang; s += laengs)
+            const Point2 a = l.line[k], b = l.line[k + 1];
+            const double longLength = std::hypot(b.x - a.x, b.y - a.y);
+            if (longLength <= 0.0) continue;
+            const double ex = (b.x - a.x) / longLength, ey = (b.y - a.y) / longLength;
+            for (double s = longitudinal / 2.0; s < longLength; s += longitudinal)
             {
-                const double w = l.breite[k] + s / lang * (l.breite[k + 1] - l.breite[k]);
-                for (double q = -w / 2.0 + quer / 2.0; q < w / 2.0; q += quer)
+                const double w = l.width[k] + s / longLength * (l.width[k + 1] - l.width[k]);
+                for (double q = -w / 2.0 + transverse / 2.0; q < w / 2.0; q += transverse)
                 {
-                    const Punkt2 p{a.x + s * ex - q * ey, a.y + s * ey + q * ex};
+                    const Point2 p{a.x + s * ex - q * ey, a.y + s * ey + q * ex};
                     // nur wo `l` hier selbst gilt (naechstes Stueck seiner Linie) und keine fruehere davor liegt
-                    if (!aufLeiste(l, p).drauf) continue;
-                    bool verdeckt = false;
-                    for (std::size_t v = 0; v < i && !verdeckt; ++v) verdeckt = aufLeiste(*alle[v], p).drauf;
-                    if (verdeckt) continue;
-                    for (std::size_t j = i + 1; j < alle.size(); ++j)
+                    if (!onRib(l, p).isOnRib) continue;
+                    bool covered = false;
+                    for (std::size_t v = 0; v < i && !covered; ++v) covered = onRib(*all[v], p).isOnRib;
+                    if (covered) continue;
+                    for (std::size_t j = i + 1; j < all.size(); ++j)
                     {
-                        const AufLeiste u = aufLeiste(*alle[j], p);
-                        if (!u.drauf || u.hoehe <= 0.0) continue;
-                        paare[j].flaeche += zelle;
-                        paare[j].volumen += zelle * u.hoehe;
+                        const OnRib u = onRib(*all[j], p);
+                        if (!u.isOnRib || u.height <= 0.0) continue;
+                        pairs[j].area += cellArea;
+                        pairs[j].volumeM3 += cellArea * u.height;
                     }
                 }
             }
         }
-        for (std::size_t j = i + 1; j < alle.size(); ++j)
+        for (std::size_t j = i + 1; j < all.size(); ++j)
         {
-            if (paare[j].flaeche <= 0.0) continue;
-            paare[j].oben = l.name;
-            paare[j].unten = alle[j]->name;
-            paare[j].gleicherWerkstoff = l.material == alle[j]->material;
-            aus.push_back(std::move(paare[j]));
+            if (pairs[j].area <= 0.0) continue;
+            pairs[j].top = l.name;
+            pairs[j].bottom = all[j]->name;
+            pairs[j].sameMaterial = l.material == all[j]->material;
+            out.push_back(std::move(pairs[j]));
         }
     }
-    return aus;
+    return out;
 }
 
 // --- Integration -----------------------------------------------------------------
@@ -242,7 +242,7 @@ struct Ueberlagerung
 /// Gauss-Legendre auf [0, 1]: Stellen und Gewichte, n Punkte (Newton auf P_n).
 [[nodiscard]] inline std::vector<std::pair<double, double>> gaussLegendre01(int n)
 {
-    std::vector<std::pair<double, double>> aus;
+    std::vector<std::pair<double, double>> out;
     for (int i = 1; i <= n; ++i)
     {
         double x = std::cos(std::numbers::pi * (i - 0.25) / (n + 0.5));
@@ -262,20 +262,20 @@ struct Ueberlagerung
             x -= dx;
             if (std::abs(dx) < 1e-15) break;
         }
-        aus.push_back({(1.0 + x) / 2.0, 1.0 / ((1.0 - x * x) * dp * dp)});  // Gewicht auf [0,1]: 2/(…)/2
+        out.push_back({(1.0 + x) / 2.0, 1.0 / ((1.0 - x * x) * dp * dp)});  // Gewicht auf [0,1]: 2/(…)/2
     }
-    return aus;
+    return out;
 }
 
 /// Punkte (ξ, η, Gewicht) auf dem Bezugsdreieck (0,0), (1,0), (0,1) — Gauss auf dem
 /// zusammengeklappten Quadrat; genau fuer Polynome bis zum Grad 2n − 2.
-[[nodiscard]] inline std::vector<std::array<double, 3>> dreiecksPunkte(int n)
+[[nodiscard]] inline std::vector<std::array<double, 3>> trianglePoints(int n)
 {
     const auto g = gaussLegendre01(n);
-    std::vector<std::array<double, 3>> aus;
+    std::vector<std::array<double, 3>> out;
     for (const auto& [u, wu] : g)
-        for (const auto& [v, wv] : g) aus.push_back({u, v * (1.0 - u), wu * wv * (1.0 - u)});
-    return aus;
+        for (const auto& [v, wv] : g) out.push_back({u, v * (1.0 - u), wu * wv * (1.0 - u)});
+    return out;
 }
 
 // --- Elemente ----------------------------------------------------------------------
@@ -283,34 +283,34 @@ struct Ueberlagerung
 /// Die kleine Schnittstelle der Bauart eines Elements (EL1 a). Die Knoten eines
 /// Elements in fester Ordnung: zuerst die drei Ecken, dann je Kante (0–1, 1–2, 2–0)
 /// ihre inneren Knoten von der ersten zur zweiten Ecke, dann die im Inneren.
-class Plattenelement
+class PlateElement
 {
 public:
-    virtual ~Plattenelement() = default;
+    virtual ~PlateElement() = default;
     [[nodiscard]] virtual std::string name() const = 0;
-    [[nodiscard]] virtual int ordnung() const = 0;
+    [[nodiscard]] virtual int order() const = 0;
     /// Knoten je Kante ohne die Ecken, und im Inneren.
-    [[nodiscard]] int knotenJeKante() const { return ordnung() - 1; }
-    [[nodiscard]] int knotenInnen() const { return (ordnung() - 1) * (ordnung() - 2) / 2; }
-    [[nodiscard]] int knoten() const { return 3 + 3 * knotenJeKante() + knotenInnen(); }
+    [[nodiscard]] int nodesPerEdge() const { return order() - 1; }
+    [[nodiscard]] int innerNodes() const { return (order() - 1) * (order() - 2) / 2; }
+    [[nodiscard]] int nodes() const { return 3 + 3 * nodesPerEdge() + innerNodes(); }
     /// Lage der Knoten in Bezugskoordinaten (ξ, η), in der Ordnung oben.
-    [[nodiscard]] virtual std::vector<std::array<double, 2>> lage() const = 0;
+    [[nodiscard]] virtual std::vector<std::array<double, 2>> placement() const = 0;
     /// Die Ansatzfunktionen und ihre Ableitungen nach ξ und η an (ξ, η), je Knoten in der Ordnung oben.
     virtual void basis(double xi, double eta, std::vector<double>& n, std::vector<double>& dxi, std::vector<double>& deta) const = 0;
     /// Element-Steifigkeit und -Masse (je (3·knoten())², zeilenweise; Groessen je Knoten
     /// w, φx, φy) eines Dreiecks mit diesen Ecken; `steife` liefert den Werkstoff an
     /// einem Punkt. Zurueck die Masse ∫ρh des Elements.
-    virtual double matrizen(const std::array<Punkt2, 3>& ecken, const std::function<Steife(Punkt2)>& steife,
+    virtual double matrices(const std::array<Point2, 3>& corners, const std::function<Stiffness(Point2)>& stiffness,
                             std::vector<double>& k, std::vector<double>& m) const = 0;
     /// Die Integrationspunkte von `matrizen` im Bezugsdreieck: (ξ, η, Gewicht).
-    [[nodiscard]] virtual const std::vector<std::array<double, 3>>& integrationsPunkte() const = 0;
+    [[nodiscard]] virtual const std::vector<std::array<double, 3>>& integrationPoints() const = 0;
 };
 
 /// Lagrange-Dreieck der Ordnung k (1 … 6) fuer w, φx und φy (EL1 a).
-class LagrangeDreieck final : public Plattenelement
+class LagrangeTriangle final : public PlateElement
 {
 public:
-    explicit LagrangeDreieck(int ordnung) : m_k(std::clamp(ordnung, 1, 6))
+    explicit LagrangeTriangle(int order) : m_k(std::clamp(order, 1, 6))
     {
         // die Knoten als Mehrfachindex (a, b, c), a + b + c = k, in der Ordnung der Schnittstelle
         const int k = m_k;
@@ -320,17 +320,17 @@ public:
         for (int i = 1; i < k; ++i) m_index.push_back({i, 0, k - i});  // Kante 2–0
         for (int b = 1; b < k; ++b)
             for (int c = 1; b + c < k; ++c) m_index.push_back({k - b - c, b, c});
-        m_punkte = dreiecksPunkte(k + 2);
+        m_points = trianglePoints(k + 2);
     }
 
     [[nodiscard]] std::string name() const override { return "Lagrange P" + std::to_string(m_k); }
-    [[nodiscard]] int ordnung() const override { return m_k; }
+    [[nodiscard]] int order() const override { return m_k; }
 
-    [[nodiscard]] std::vector<std::array<double, 2>> lage() const override
+    [[nodiscard]] std::vector<std::array<double, 2>> placement() const override
     {
-        std::vector<std::array<double, 2>> aus;
-        for (const auto& i : m_index) aus.push_back({static_cast<double>(i[1]) / m_k, static_cast<double>(i[2]) / m_k});
-        return aus;
+        std::vector<std::array<double, 2>> out;
+        for (const auto& i : m_index) out.push_back({static_cast<double>(i[1]) / m_k, static_cast<double>(i[2]) / m_k});
+        return out;
     }
 
     void basis(double xi, double eta, std::vector<double>& n, std::vector<double>& dxi, std::vector<double>& deta) const override
@@ -344,7 +344,7 @@ public:
         for (std::size_t i = 0; i < z; ++i)
         {
             double f[3], df[3];
-            for (int r = 0; r < 3; ++r) faktor(m_index[i][r], l[r], f[r], df[r]);
+            for (int r = 0; r < 3; ++r) factor(m_index[i][r], l[r], f[r], df[r]);
             n[i] = f[0] * f[1] * f[2];
             for (int r = 0; r < 3; ++r)
             {
@@ -355,10 +355,10 @@ public:
         }
     }
 
-    double matrizen(const std::array<Punkt2, 3>& e, const std::function<Steife(Punkt2)>& steife, std::vector<double>& k,
+    double matrices(const std::array<Point2, 3>& e, const std::function<Stiffness(Point2)>& stiffness, std::vector<double>& k,
                     std::vector<double>& m) const override
     {
-        const int nk = knoten(), nd = 3 * nk;
+        const int nk = nodes(), nd = 3 * nk;
         k.assign(static_cast<std::size_t>(nd) * nd, 0.0);
         m.assign(static_cast<std::size_t>(nd) * nd, 0.0);
         // affin: x = e0 + J (ξ, η)
@@ -366,8 +366,8 @@ public:
         const double det = j11 * j22 - j12 * j21;
         const double i11 = j22 / det, i12 = -j12 / det, i21 = -j21 / det, i22 = j11 / det;  // J⁻¹
         std::vector<double> n, dxi, deta, nx(static_cast<std::size_t>(nk)), ny(static_cast<std::size_t>(nk));
-        double masse = 0.0;
-        for (const auto& [xi, eta, gw] : m_punkte)
+        double mass = 0.0;
+        for (const auto& [xi, eta, gw] : m_points)
         {
             basis(xi, eta, n, dxi, deta);
             for (int i = 0; i < nk; ++i)
@@ -375,14 +375,14 @@ public:
                 nx[i] = dxi[i] * i11 + deta[i] * i21;  // ∂N/∂x = ∂N/∂ξ·∂ξ/∂x + ∂N/∂η·∂η/∂x
                 ny[i] = dxi[i] * i12 + deta[i] * i22;
             }
-            const Punkt2 p{e[0].x + j11 * xi + j12 * eta, e[0].y + j21 * xi + j22 * eta};
-            const Steife s = steife(p);
+            const Point2 p{e[0].x + j11 * xi + j12 * eta, e[0].y + j21 * xi + j22 * eta};
+            const Stiffness s = stiffness(p);
             const double w = gw * std::abs(det);
             const double h3 = s.h * s.h * s.h / 12.0;
             const double d11 = h3 * s.q[0], d12 = h3 * s.q[1], d16 = h3 * s.q[2], d22 = h3 * s.q[3], d26 = h3 * s.q[4], d66 = h3 * s.q[5];
-            const double s11 = kSchubKorrektur * s.h * s.g[0], s12 = kSchubKorrektur * s.h * s.g[1], s22 = kSchubKorrektur * s.h * s.g[2];
+            const double s11 = kShearCorrection * s.h * s.g[0], s12 = kShearCorrection * s.h * s.g[1], s22 = kShearCorrection * s.h * s.g[2];
             const double mw = s.rho * s.h, mr = s.rho * h3;
-            masse += mw * w;
+            mass += mw * w;
             for (int a = 0; a < nk; ++a)
             {
                 // B-Spalten des Knotens a: Kruemmung (κ1, κ2, κ6) und Schub (γx, γy) je Groesse (w, φx, φy)
@@ -402,8 +402,8 @@ public:
                             const double db2 = d16 * kb[0][v] + d26 * kb[1][v] + d66 * kb[2][v];
                             const double sb0 = s11 * gb[0][v] + s12 * gb[1][v];
                             const double sb1 = s12 * gb[0][v] + s22 * gb[1][v];
-                            const double wert = ka[0][u] * db0 + ka[1][u] * db1 + ka[2][u] * db2 + ga[0][u] * sb0 + ga[1][u] * sb1;
-                            k[static_cast<std::size_t>(3 * a + u) * nd + 3 * b + v] += w * wert;
+                            const double value = ka[0][u] * db0 + ka[1][u] * db1 + ka[2][u] * db2 + ga[0][u] * sb0 + ga[1][u] * sb1;
+                            k[static_cast<std::size_t>(3 * a + u) * nd + 3 * b + v] += w * value;
                         }
                     }
                     const double nn = n[a] * n[b] * w;
@@ -413,14 +413,14 @@ public:
                 }
             }
         }
-        return masse;
+        return mass;
     }
 
-    [[nodiscard]] const std::vector<std::array<double, 3>>& integrationsPunkte() const override { return m_punkte; }
+    [[nodiscard]] const std::vector<std::array<double, 3>>& integrationPoints() const override { return m_points; }
 
 private:
     /// f(L) = Π_{m<a} (kL − m)/(m + 1) und f'(L).
-    void faktor(int a, double l, double& f, double& df) const
+    void factor(int a, double l, double& f, double& df) const
     {
         f = 1.0;
         df = 0.0;
@@ -435,69 +435,69 @@ private:
 
     int m_k;
     std::vector<std::array<int, 3>> m_index;
-    std::vector<std::array<double, 3>> m_punkte;
+    std::vector<std::array<double, 3>> m_points;
 };
 
 // --- das System ---------------------------------------------------------------------
 
-enum class Auflager : int
+enum class SupportType : int
 {
-    Eingespannt = 0,       ///< w = φx = φy = 0 am ganzen Rand
-    GelenkigAchsparallel,  ///< w = 0, Drehung laengs des Randes = 0; nur achsparallele Raender
-    Frei,                  ///< nichts gehalten (K hat dann Starrkoerpermoden; fuer Pruefungen der Auswertung)
+    Clamped = 0,       ///< w = φx = φy = 0 am ganzen Rand
+    HingedAxisParallel,  ///< w = 0, Drehung laengs des Randes = 0; nur achsparallele Raender
+    Free,                  ///< nichts gehalten (K hat dann Starrkoerpermoden; fuer Pruefungen der Auswertung)
     /// w = 0 am ganzen Rand, beide Drehungen frei („weich gelenkig“; S197) — fuer beliebig liegende Raender;
     /// die untere Schranke zu `Eingespannt`, wenn der Rand eines Bodens nachgibt. Bisher nur als Probe im Werkzeug.
-    Gestuetzt,
+    Supported,
 };
 
 /// Steifigkeit und Masse der Platte, nur die freien Groessen.
-struct PlattenSystem
+struct PlateSystem
 {
     std::string element;              ///< Name der Bauart
-    int ordnung = 0;
-    std::vector<Punkt2> knoten;       ///< alle Knoten des Systems (Ecken, Kanten, Inneres)
-    std::vector<int> frei;            ///< je Groesse (3 je Knoten: w, φx, φy) ihr Platz in K und M; −1 = gehalten
+    int order = 0;
+    std::vector<Point2> nodes;       ///< alle Knoten des Systems (Ecken, Kanten, Inneres)
+    std::vector<int> free;            ///< je Groesse (3 je Knoten: w, φx, φy) ihr Platz in K und M; −1 = gehalten
     /// je Dreieck des Netzes (gleiche Reihenfolge) seine Knoten in der Ordnung von `Plattenelement` —
     /// die ersten drei sind die Ecken
-    std::vector<std::vector<int>> elemente;
-    DuenneMatrix k, m;
-    double masse = 0.0;               ///< ∫ ρh ueber die ganze Platte, kg
-    std::string fehler;
+    std::vector<std::vector<int>> elements;
+    SparseMatrix k, m;
+    double mass = 0.0;               ///< ∫ ρh ueber die ganze Platte, kg
+    std::string errorText;
 };
 
 /// Die Federn eines Randabschnitts (KQ20 a): gegen w in N/m², gegen die Drehung um die Randlinie in N.
-struct RandFedern
+struct RimSprings
 {
-    double weg = 0.0;
-    double dreh = 0.0;
+    double displacement = 0.0;
+    double rotation = 0.0;
 };
 
 /// Gauss-Legendre auf [0, 1]: `zahl` Punkte (Ort, Gewicht), genau bis zum Grad 2·zahl − 1.
-[[nodiscard]] inline std::vector<std::array<double, 2>> gaussAufStrecke(int zahl)
+[[nodiscard]] inline std::vector<std::array<double, 2>> gaussOnStretch(int count)
 {
-    std::vector<std::array<double, 2>> aus;
+    std::vector<std::array<double, 2>> out;
     const double pi = 3.14159265358979323846;
-    for (int i = 0; i < zahl; ++i)
+    for (int i = 0; i < count; ++i)
     {
-        double x = std::cos(pi * (i + 0.75) / (zahl + 0.5));  // Startwert der Nullstelle von P_zahl auf [−1, 1]
+        double x = std::cos(pi * (i + 0.75) / (count + 0.5));  // Startwert der Nullstelle von P_zahl auf [−1, 1]
         double dp = 1.0;
-        for (int schritt = 0; schritt < 50; ++schritt)
+        for (int step = 0; step < 50; ++step)
         {
             double p0 = 1.0, p1 = x;
-            for (int n = 2; n <= zahl; ++n)
+            for (int n = 2; n <= count; ++n)
             {
                 const double p2 = ((2.0 * n - 1.0) * x * p1 - (n - 1.0) * p0) / n;
                 p0 = p1;
                 p1 = p2;
             }
-            dp = zahl * (x * p1 - p0) / (x * x - 1.0);
+            dp = count * (x * p1 - p0) / (x * x - 1.0);
             const double dx = p1 / dp;
             x -= dx;
             if (std::abs(dx) < 1e-15) break;
         }
-        aus.push_back({0.5 * (x + 1.0), 1.0 / ((1.0 - x * x) * dp * dp)});
+        out.push_back({0.5 * (x + 1.0), 1.0 / ((1.0 - x * x) * dp * dp)});
     }
-    return aus;
+    return out;
 }
 
 /// Baut K und M einer Platte auf einem Netz. `steife` liefert den Werkstoff je Punkt.
@@ -511,201 +511,201 @@ struct RandFedern
 /// einem Abschnitt mit eigenem Halt — ihre Auslenkung ist nicht gehalten, K bekommt ∫ k_w w² ds + ∫ k_d φ_n² ds.
 /// Ein Knoten, der auch an einer Randkante ausserhalb der Abschnitte liegt, ist gehalten wie diese. Leer = keine
 /// Abschnitte.
-[[nodiscard]] inline PlattenSystem baueSystem(const Netz& netz, const Plattenelement& element,
-                                              const std::function<Steife(Punkt2)>& steife, Auflager auflager,
-                                              const std::function<double(Punkt2)>& drehfederAmRand = {},
-                                              const std::function<std::optional<RandFedern>(Punkt2)>& abschnittAmRand = {})
+[[nodiscard]] inline PlateSystem buildSystem(const Mesh& mesh, const PlateElement& element,
+                                              const std::function<Stiffness(Point2)>& stiffness, SupportType supportType,
+                                              const std::function<double(Point2)>& torsionSpringAtRim = {},
+                                              const std::function<std::optional<RimSprings>(Point2)>& sectionAtRim = {})
 {
-    PlattenSystem sys;
+    PlateSystem sys;
     sys.element = element.name();
-    sys.ordnung = element.ordnung();
-    if (netz.dreiecke.empty())
+    sys.order = element.order();
+    if (mesh.triangles.empty())
     {
-        sys.fehler = "no triangles";
+        sys.errorText = "no triangles";
         return sys;
     }
-    const int k = element.ordnung(), proKante = element.knotenJeKante(), innen = element.knotenInnen(), nk = element.knoten();
-    const int nv = static_cast<int>(netz.knoten.size());
+    const int k = element.order(), perEdge = element.nodesPerEdge(), inner = element.innerNodes(), nk = element.nodes();
+    const int nv = static_cast<int>(mesh.nodes.size());
 
     // Kanten zaehlen: einmal = Rand
-    std::map<std::pair<int, int>, int> kanten;  // (kleiner, groesser) → Zahl der Dreiecke
-    for (const auto& d : netz.dreiecke)
-        for (int r = 0; r < 3; ++r) ++kanten[{std::min(d[r], d[(r + 1) % 3]), std::max(d[r], d[(r + 1) % 3])}];
-    std::map<std::pair<int, int>, int> kantenBasis;
-    int naechster = nv;
-    for (auto& [kante, zahl] : kanten)
+    std::map<std::pair<int, int>, int> edges;  // (kleiner, groesser) → Zahl der Dreiecke
+    for (const auto& d : mesh.triangles)
+        for (int r = 0; r < 3; ++r) ++edges[{std::min(d[r], d[(r + 1) % 3]), std::max(d[r], d[(r + 1) % 3])}];
+    std::map<std::pair<int, int>, int> edgeBase;
+    int next = nv;
+    for (auto& [edge, count] : edges)
     {
-        kantenBasis[kante] = naechster;
-        naechster += proKante;
+        edgeBase[edge] = next;
+        next += perEdge;
     }
-    const int innenBasis = naechster;
-    const int knotenGesamt = innenBasis + innen * static_cast<int>(netz.dreiecke.size());
+    const int innerBase = next;
+    const int totalNodes = innerBase + inner * static_cast<int>(mesh.triangles.size());
 
     // je Element die Knoten des Systems und ihre Lage
-    sys.knoten.assign(static_cast<std::size_t>(knotenGesamt), {});
-    for (int v = 0; v < nv; ++v) sys.knoten[v] = netz.knoten[v];
-    const auto lage = element.lage();
-    std::vector<std::vector<int>> elementKnoten(netz.dreiecke.size());
-    std::vector<char> amRand(static_cast<std::size_t>(knotenGesamt), 0);
-    std::vector<char> randWaagrecht(static_cast<std::size_t>(knotenGesamt), 0), randSenkrecht(static_cast<std::size_t>(knotenGesamt), 0);
-    std::vector<std::array<int, 2>> randKanten;  // (Dreieck, Kante r) des aeusseren Rands — fuer die Drehfeder
-    struct AbschnittKante
+    sys.nodes.assign(static_cast<std::size_t>(totalNodes), {});
+    for (int v = 0; v < nv; ++v) sys.nodes[v] = mesh.nodes[v];
+    const auto placement = element.placement();
+    std::vector<std::vector<int>> elementNodes(mesh.triangles.size());
+    std::vector<char> atRim(static_cast<std::size_t>(totalNodes), 0);
+    std::vector<char> rimHorizontal(static_cast<std::size_t>(totalNodes), 0), rimVertical(static_cast<std::size_t>(totalNodes), 0);
+    std::vector<std::array<int, 2>> rimEdges;  // (Dreieck, Kante r) des aeusseren Rands — fuer die Drehfeder
+    struct SectionEdge
     {
-        int dreieck = 0, kante = 0;
-        RandFedern federn;
+        int triangle = 0, edge = 0;
+        RimSprings springs;
     };
-    std::vector<AbschnittKante> abschnittKanten;  // Randkanten mit eigenem Halt (KQ20 a)
-    for (std::size_t t = 0; t < netz.dreiecke.size(); ++t)
+    std::vector<SectionEdge> sectionEdges;  // Randkanten mit eigenem Halt (KQ20 a)
+    for (std::size_t t = 0; t < mesh.triangles.size(); ++t)
     {
-        const auto& d = netz.dreiecke[t];
-        auto& ek = elementKnoten[t];
+        const auto& d = mesh.triangles[t];
+        auto& ek = elementNodes[t];
         ek.assign(d.begin(), d.end());
         for (int r = 0; r < 3; ++r)
         {
             const int a = d[r], b = d[(r + 1) % 3];
-            const auto schluessel = std::make_pair(std::min(a, b), std::max(a, b));
-            const int basis = kantenBasis[schluessel];
+            const auto key = std::make_pair(std::min(a, b), std::max(a, b));
+            const int basis = edgeBase[key];
             for (int i = 1; i < k; ++i)
                 ek.push_back(basis + (a < b ? i - 1 : k - i - 1));  // vom kleineren Knoten aus gezaehlt
         }
-        for (int i = 0; i < innen; ++i) ek.push_back(innenBasis + static_cast<int>(t) * innen + i);
-        const Punkt2 e0 = netz.knoten[d[0]], e1 = netz.knoten[d[1]], e2 = netz.knoten[d[2]];
+        for (int i = 0; i < inner; ++i) ek.push_back(innerBase + static_cast<int>(t) * inner + i);
+        const Point2 e0 = mesh.nodes[d[0]], e1 = mesh.nodes[d[1]], e2 = mesh.nodes[d[2]];
         for (int i = 0; i < nk; ++i)
         {
-            const double xi = lage[i][0], eta = lage[i][1];
-            sys.knoten[ek[i]] = {e0.x + (e1.x - e0.x) * xi + (e2.x - e0.x) * eta, e0.y + (e1.y - e0.y) * xi + (e2.y - e0.y) * eta};
+            const double xi = placement[i][0], eta = placement[i][1];
+            sys.nodes[ek[i]] = {e0.x + (e1.x - e0.x) * xi + (e2.x - e0.x) * eta, e0.y + (e1.y - e0.y) * xi + (e2.y - e0.y) * eta};
         }
         // Randknoten: die Ecken und Kantenknoten einer Kante, die nur ein Dreieck hat
         for (int r = 0; r < 3; ++r)
         {
             const int a = d[r], b = d[(r + 1) % 3];
-            if (kanten[{std::min(a, b), std::max(a, b)}] != 1) continue;
+            if (edges[{std::min(a, b), std::max(a, b)}] != 1) continue;
             // der Rand eines Lochs ist frei (KQ7 a): kein Auflager haelt ihn
-            if (!netz.lochkanten.empty() &&
-                std::binary_search(netz.lochkanten.begin(), netz.lochkanten.end(), std::array<int, 2>{std::min(a, b), std::max(a, b)}))
+            if (!mesh.holeEdges.empty() &&
+                std::binary_search(mesh.holeEdges.begin(), mesh.holeEdges.end(), std::array<int, 2>{std::min(a, b), std::max(a, b)}))
                 continue;
-            const Punkt2 pa = netz.knoten[a], pb = netz.knoten[b];
-            const bool waagrecht = std::abs(pa.y - pb.y) <= 1e-12 * (1.0 + std::abs(pa.x - pb.x));
-            const bool senkrecht = std::abs(pa.x - pb.x) <= 1e-12 * (1.0 + std::abs(pa.y - pb.y));
-            if (auflager == Auflager::GelenkigAchsparallel && !waagrecht && !senkrecht)
+            const Point2 pa = mesh.nodes[a], pb = mesh.nodes[b];
+            const bool horizontal = std::abs(pa.y - pb.y) <= 1e-12 * (1.0 + std::abs(pa.x - pb.x));
+            const bool vertical = std::abs(pa.x - pb.x) <= 1e-12 * (1.0 + std::abs(pa.y - pb.y));
+            if (supportType == SupportType::HingedAxisParallel && !horizontal && !vertical)
             {
-                sys.fehler = "simply supported needs axis-parallel edges";
+                sys.errorText = "simply supported needs axis-parallel edges";
                 return sys;
             }
-            if (abschnittAmRand)
+            if (sectionAtRim)
             {
-                if (const auto federn = abschnittAmRand({0.5 * (pa.x + pb.x), 0.5 * (pa.y + pb.y)}))
+                if (const auto springs = sectionAtRim({0.5 * (pa.x + pb.x), 0.5 * (pa.y + pb.y)}))
                 {
-                    abschnittKanten.push_back({static_cast<int>(t), r, *federn});
+                    sectionEdges.push_back({static_cast<int>(t), r, *springs});
                     continue;  // nicht gehalten; ein Knoten, der auch am uebrigen Rand liegt, wird dort gehalten
                 }
             }
-            randKanten.push_back({static_cast<int>(t), r});
-            std::vector<int> aufKante = {a, b};
-            for (int i = 0; i < proKante; ++i) aufKante.push_back(ek[3 + r * proKante + i]);
-            for (const int q : aufKante)
+            rimEdges.push_back({static_cast<int>(t), r});
+            std::vector<int> onEdge = {a, b};
+            for (int i = 0; i < perEdge; ++i) onEdge.push_back(ek[3 + r * perEdge + i]);
+            for (const int q : onEdge)
             {
-                amRand[q] = 1;
-                if (waagrecht) randWaagrecht[q] = 1;
-                if (senkrecht) randSenkrecht[q] = 1;
+                atRim[q] = 1;
+                if (horizontal) rimHorizontal[q] = 1;
+                if (vertical) rimVertical[q] = 1;
             }
         }
     }
 
     // freie Groessen
-    sys.frei.assign(static_cast<std::size_t>(3 * knotenGesamt), -1);
-    int nFrei = 0;
-    for (int q = 0; q < knotenGesamt; ++q)
+    sys.free.assign(static_cast<std::size_t>(3 * totalNodes), -1);
+    int freeCount = 0;
+    for (int q = 0; q < totalNodes; ++q)
     {
         for (int g = 0; g < 3; ++g)
         {
-            bool gehalten = false;
-            if (amRand[q] && auflager != Auflager::Frei)
+            bool held = false;
+            if (atRim[q] && supportType != SupportType::Free)
             {
-                if (auflager == Auflager::Eingespannt) gehalten = true;
-                else if (auflager == Auflager::Gestuetzt) gehalten = (g == 0);  // nur w, beide Drehungen frei
-                else if (g == 0) gehalten = true;                       // w
-                else if (g == 1 && randWaagrecht[q]) gehalten = true;   // φx laengs eines waagrechten Randes
-                else if (g == 2 && randSenkrecht[q]) gehalten = true;   // φy laengs eines senkrechten Randes
+                if (supportType == SupportType::Clamped) held = true;
+                else if (supportType == SupportType::Supported) held = (g == 0);  // nur w, beide Drehungen frei
+                else if (g == 0) held = true;                       // w
+                else if (g == 1 && rimHorizontal[q]) held = true;   // φx laengs eines waagrechten Randes
+                else if (g == 2 && rimVertical[q]) held = true;   // φy laengs eines senkrechten Randes
             }
-            if (!gehalten) sys.frei[static_cast<std::size_t>(3 * q + g)] = nFrei++;
+            if (!held) sys.free[static_cast<std::size_t>(3 * q + g)] = freeCount++;
         }
     }
 
     // Muster
     {
-        std::vector<std::vector<int>> zeilen(static_cast<std::size_t>(nFrei));
-        for (const auto& ek : elementKnoten)
+        std::vector<std::vector<int>> rows(static_cast<std::size_t>(freeCount));
+        for (const auto& ek : elementNodes)
         {
             std::vector<int> f;
             for (const int q : ek)
                 for (int g = 0; g < 3; ++g)
-                    if (const int i = sys.frei[static_cast<std::size_t>(3 * q + g)]; i >= 0) f.push_back(i);
+                    if (const int i = sys.free[static_cast<std::size_t>(3 * q + g)]; i >= 0) f.push_back(i);
             for (const int i : f)
                 for (const int j : f)
-                    if (j >= i) zeilen[static_cast<std::size_t>(i)].push_back(j);
+                    if (j >= i) rows[static_cast<std::size_t>(i)].push_back(j);
         }
-        std::vector<std::vector<int>> kopie = zeilen;
-        sys.k.setzeMuster(nFrei, zeilen);
-        sys.m.setzeMuster(nFrei, kopie);
+        std::vector<std::vector<int>> copy = rows;
+        sys.k.setPattern(freeCount, rows);
+        sys.m.setPattern(freeCount, copy);
     }
 
     // Werte
     std::vector<double> ke, me;
-    for (std::size_t t = 0; t < netz.dreiecke.size(); ++t)
+    for (std::size_t t = 0; t < mesh.triangles.size(); ++t)
     {
-        const auto& d = netz.dreiecke[t];
-        sys.masse += element.matrizen({netz.knoten[d[0]], netz.knoten[d[1]], netz.knoten[d[2]]}, steife, ke, me);
-        const auto& ek = elementKnoten[t];
+        const auto& d = mesh.triangles[t];
+        sys.mass += element.matrices({mesh.nodes[d[0]], mesh.nodes[d[1]], mesh.nodes[d[2]]}, stiffness, ke, me);
+        const auto& ek = elementNodes[t];
         const int nd = 3 * nk;
         for (int a = 0; a < nd; ++a)
         {
-            const int i = sys.frei[static_cast<std::size_t>(3 * ek[a / 3] + a % 3)];
+            const int i = sys.free[static_cast<std::size_t>(3 * ek[a / 3] + a % 3)];
             if (i < 0) continue;
             for (int b = 0; b < nd; ++b)
             {
-                const int j = sys.frei[static_cast<std::size_t>(3 * ek[b / 3] + b % 3)];
+                const int j = sys.free[static_cast<std::size_t>(3 * ek[b / 3] + b % 3)];
                 if (j < i) continue;
-                sys.k.addiere(i, j, ke[static_cast<std::size_t>(a) * nd + b]);
-                sys.m.addiere(i, j, me[static_cast<std::size_t>(a) * nd + b]);
+                sys.k.add(i, j, ke[static_cast<std::size_t>(a) * nd + b]);
+                sys.m.add(i, j, me[static_cast<std::size_t>(a) * nd + b]);
             }
         }
     }
     // die Drehfeder am aeusseren Rand (KQ18 a): ∫ k_d φ_n² ds je Randkante, mit den Ansatzfunktionen des Elements
-    if (drehfederAmRand)
+    if (torsionSpringAtRim)
     {
-        const double ecke[3][2] = {{0.0, 0.0}, {1.0, 0.0}, {0.0, 1.0}};
-        const auto punkte = gaussAufStrecke(k + 2);
+        const double corner[3][2] = {{0.0, 0.0}, {1.0, 0.0}, {0.0, 1.0}};
+        const auto points = gaussOnStretch(k + 2);
         std::vector<double> n, dxi, deta;
-        for (const auto& [t, r] : randKanten)
+        for (const auto& [t, r] : rimEdges)
         {
-            const auto& d = netz.dreiecke[static_cast<std::size_t>(t)];
-            const auto& ek = elementKnoten[static_cast<std::size_t>(t)];
-            const Punkt2 pa = netz.knoten[d[r]], pb = netz.knoten[d[(r + 1) % 3]];
-            const double lang = std::hypot(pb.x - pa.x, pb.y - pa.y);
-            if (lang <= 0.0) continue;
-            const double normal[2] = {(pb.y - pa.y) / lang, -(pb.x - pa.x) / lang};
-            for (const auto& [s, gewicht] : punkte)
+            const auto& d = mesh.triangles[static_cast<std::size_t>(t)];
+            const auto& ek = elementNodes[static_cast<std::size_t>(t)];
+            const Point2 pa = mesh.nodes[d[r]], pb = mesh.nodes[d[(r + 1) % 3]];
+            const double longLength = std::hypot(pb.x - pa.x, pb.y - pa.y);
+            if (longLength <= 0.0) continue;
+            const double normal[2] = {(pb.y - pa.y) / longLength, -(pb.x - pa.x) / longLength};
+            for (const auto& [s, weight] : points)
             {
-                const double xi = ecke[r][0] + (ecke[(r + 1) % 3][0] - ecke[r][0]) * s;
-                const double eta = ecke[r][1] + (ecke[(r + 1) % 3][1] - ecke[r][1]) * s;
+                const double xi = corner[r][0] + (corner[(r + 1) % 3][0] - corner[r][0]) * s;
+                const double eta = corner[r][1] + (corner[(r + 1) % 3][1] - corner[r][1]) * s;
                 element.basis(xi, eta, n, dxi, deta);
-                const double feder = drehfederAmRand({pa.x + (pb.x - pa.x) * s, pa.y + (pb.y - pa.y) * s});
-                if (!(feder > 0.0)) continue;
-                const double w = feder * gewicht * lang;
+                const double spring = torsionSpringAtRim({pa.x + (pb.x - pa.x) * s, pa.y + (pb.y - pa.y) * s});
+                if (!(spring > 0.0)) continue;
+                const double w = spring * weight * longLength;
                 for (int a = 0; a < nk; ++a)
                 {
                     if (n[a] == 0.0) continue;
                     for (int u = 0; u < 2; ++u)
                     {
-                        const int i = sys.frei[static_cast<std::size_t>(3 * ek[a] + 1 + u)];
+                        const int i = sys.free[static_cast<std::size_t>(3 * ek[a] + 1 + u)];
                         if (i < 0) continue;
                         for (int b = 0; b < nk; ++b)
                             for (int v = 0; v < 2; ++v)
                             {
-                                const int j = sys.frei[static_cast<std::size_t>(3 * ek[b] + 1 + v)];
+                                const int j = sys.free[static_cast<std::size_t>(3 * ek[b] + 1 + v)];
                                 if (j < i) continue;
-                                sys.k.addiere(i, j, w * n[a] * normal[u] * n[b] * normal[v]);
+                                sys.k.add(i, j, w * n[a] * normal[u] * n[b] * normal[v]);
                             }
                     }
                 }
@@ -713,74 +713,74 @@ struct RandFedern
         }
     }
     // die Abschnitte des Rands (KQ20 a): ∫ k_w w² ds + ∫ k_d φ_n² ds je Kante
-    if (!abschnittKanten.empty())
+    if (!sectionEdges.empty())
     {
-        const double ecke[3][2] = {{0.0, 0.0}, {1.0, 0.0}, {0.0, 1.0}};
-        const auto punkte = gaussAufStrecke(k + 2);
+        const double corner[3][2] = {{0.0, 0.0}, {1.0, 0.0}, {0.0, 1.0}};
+        const auto points = gaussOnStretch(k + 2);
         std::vector<double> n, dxi, deta;
-        for (const AbschnittKante& ak : abschnittKanten)
+        for (const SectionEdge& ak : sectionEdges)
         {
-            const int r = ak.kante;
-            const auto& d = netz.dreiecke[static_cast<std::size_t>(ak.dreieck)];
-            const auto& ek = elementKnoten[static_cast<std::size_t>(ak.dreieck)];
-            const Punkt2 pa = netz.knoten[d[r]], pb = netz.knoten[d[(r + 1) % 3]];
-            const double lang = std::hypot(pb.x - pa.x, pb.y - pa.y);
-            if (lang <= 0.0) continue;
-            const double normal[2] = {(pb.y - pa.y) / lang, -(pb.x - pa.x) / lang};
-            for (const auto& [s, gewicht] : punkte)
+            const int r = ak.edge;
+            const auto& d = mesh.triangles[static_cast<std::size_t>(ak.triangle)];
+            const auto& ek = elementNodes[static_cast<std::size_t>(ak.triangle)];
+            const Point2 pa = mesh.nodes[d[r]], pb = mesh.nodes[d[(r + 1) % 3]];
+            const double longLength = std::hypot(pb.x - pa.x, pb.y - pa.y);
+            if (longLength <= 0.0) continue;
+            const double normal[2] = {(pb.y - pa.y) / longLength, -(pb.x - pa.x) / longLength};
+            for (const auto& [s, weight] : points)
             {
-                const double xi = ecke[r][0] + (ecke[(r + 1) % 3][0] - ecke[r][0]) * s;
-                const double eta = ecke[r][1] + (ecke[(r + 1) % 3][1] - ecke[r][1]) * s;
+                const double xi = corner[r][0] + (corner[(r + 1) % 3][0] - corner[r][0]) * s;
+                const double eta = corner[r][1] + (corner[(r + 1) % 3][1] - corner[r][1]) * s;
                 element.basis(xi, eta, n, dxi, deta);
-                const double ww = ak.federn.weg * gewicht * lang, wd = ak.federn.dreh * gewicht * lang;
+                const double ww = ak.springs.displacement * weight * longLength, wd = ak.springs.rotation * weight * longLength;
                 for (int a = 0; a < nk; ++a)
                 {
                     if (n[a] == 0.0) continue;
                     if (ww > 0.0)
                     {
-                        const int i = sys.frei[static_cast<std::size_t>(3 * ek[a])];
+                        const int i = sys.free[static_cast<std::size_t>(3 * ek[a])];
                         if (i >= 0)
                             for (int b = 0; b < nk; ++b)
                             {
-                                const int j = sys.frei[static_cast<std::size_t>(3 * ek[b])];
-                                if (j >= i) sys.k.addiere(i, j, ww * n[a] * n[b]);
+                                const int j = sys.free[static_cast<std::size_t>(3 * ek[b])];
+                                if (j >= i) sys.k.add(i, j, ww * n[a] * n[b]);
                             }
                     }
                     if (!(wd > 0.0)) continue;
                     for (int u = 0; u < 2; ++u)
                     {
-                        const int i = sys.frei[static_cast<std::size_t>(3 * ek[a] + 1 + u)];
+                        const int i = sys.free[static_cast<std::size_t>(3 * ek[a] + 1 + u)];
                         if (i < 0) continue;
                         for (int b = 0; b < nk; ++b)
                             for (int v = 0; v < 2; ++v)
                             {
-                                const int j = sys.frei[static_cast<std::size_t>(3 * ek[b] + 1 + v)];
+                                const int j = sys.free[static_cast<std::size_t>(3 * ek[b] + 1 + v)];
                                 if (j < i) continue;
-                                sys.k.addiere(i, j, wd * n[a] * normal[u] * n[b] * normal[v]);
+                                sys.k.add(i, j, wd * n[a] * normal[u] * n[b] * normal[v]);
                             }
                     }
                 }
             }
         }
     }
-    sys.elemente = std::move(elementKnoten);
+    sys.elements = std::move(elementNodes);
     return sys;
 }
 
 // --- ein Punkt im System --------------------------------------------------------------
 
 /// Wo ein Punkt im System liegt: welche freien Groessen w ihn mit welchem Gewicht tragen.
-struct Abtastung
+struct Sampling
 {
     int element = -1;            ///< −1 = kein Element
-    bool imNetz = false;         ///< false = ausserhalb, auf das naechste Element geklemmt
-    double abstand = 0.0;        ///< m, vom Punkt zum Netz (0 im Netz)
-    std::vector<int> groessen;   ///< Plaetze in K und M (nur w, nur freie)
-    std::vector<double> gewichte;
+    bool inMesh = false;         ///< false = ausserhalb, auf das naechste Element geklemmt
+    double distance = 0.0;        ///< m, vom Punkt zum Netz (0 im Netz)
+    std::vector<int> sizes;   ///< Plaetze in K und M (nur w, nur freie)
+    std::vector<double> weights;
 };
 
 /// Die Lage von `p` im Dreieck mit diesen Ecken in Bezugskoordinaten (ξ, η).
-[[nodiscard]] inline std::array<double, 2> bezug(const std::array<Punkt2, 3>& e, Punkt2 p)
+[[nodiscard]] inline std::array<double, 2> reference(const std::array<Point2, 3>& e, Point2 p)
 {
     const double j11 = e[1].x - e[0].x, j12 = e[2].x - e[0].x, j21 = e[1].y - e[0].y, j22 = e[2].y - e[0].y;
     const double det = j11 * j22 - j12 * j21;
@@ -790,21 +790,21 @@ struct Abtastung
 
 /// Wie `p` aus den freien Groessen w des Systems folgt. Liegt `p` in keinem Element, gilt das
 /// naechste (der Punkt auf seinen Rand geklemmt; `imNetz` = false, `abstand` > 0).
-[[nodiscard]] inline Abtastung abtastung(const PlattenSystem& s, const Plattenelement& element, Punkt2 p)
+[[nodiscard]] inline Sampling sampling(const PlateSystem& s, const PlateElement& element, Point2 p)
 {
-    Abtastung a;
-    double bestAbstand = std::numeric_limits<double>::infinity();
+    Sampling a;
+    double bestDistance = std::numeric_limits<double>::infinity();
     std::array<double, 2> bestXiEta{};
-    for (std::size_t t = 0; t < s.elemente.size(); ++t)
+    for (std::size_t t = 0; t < s.elements.size(); ++t)
     {
-        const auto& ek = s.elemente[t];
-        const std::array<Punkt2, 3> e{s.knoten[ek[0]], s.knoten[ek[1]], s.knoten[ek[2]]};
-        auto [xi, eta] = bezug(e, p);
-        constexpr double kSpiel = 1e-12;
-        if (xi >= -kSpiel && eta >= -kSpiel && xi + eta <= 1.0 + kSpiel)
+        const auto& ek = s.elements[t];
+        const std::array<Point2, 3> e{s.nodes[ek[0]], s.nodes[ek[1]], s.nodes[ek[2]]};
+        auto [xi, eta] = reference(e, p);
+        constexpr double kSlack = 1e-12;
+        if (xi >= -kSlack && eta >= -kSlack && xi + eta <= 1.0 + kSlack)
         {
             a.element = static_cast<int>(t);
-            bestAbstand = 0.0;
+            bestDistance = 0.0;
             bestXiEta = {xi, eta};
             break;
         }
@@ -813,41 +813,41 @@ struct Abtastung
         eta = std::max(0.0, eta);
         if (xi + eta > 1.0)
         {
-            const double summe = xi + eta;
-            xi /= summe;
-            eta /= summe;
+            const double sum = xi + eta;
+            xi /= sum;
+            eta /= sum;
         }
-        const Punkt2 q{e[0].x + (e[1].x - e[0].x) * xi + (e[2].x - e[0].x) * eta,
+        const Point2 q{e[0].x + (e[1].x - e[0].x) * xi + (e[2].x - e[0].x) * eta,
                        e[0].y + (e[1].y - e[0].y) * xi + (e[2].y - e[0].y) * eta};
         const double d = std::hypot(q.x - p.x, q.y - p.y);
-        if (d < bestAbstand)
+        if (d < bestDistance)
         {
-            bestAbstand = d;
+            bestDistance = d;
             bestXiEta = {xi, eta};
             a.element = static_cast<int>(t);
         }
     }
     if (a.element < 0) return a;
-    a.imNetz = bestAbstand == 0.0;
-    a.abstand = bestAbstand;
+    a.inMesh = bestDistance == 0.0;
+    a.distance = bestDistance;
     std::vector<double> n, dxi, deta;
     element.basis(bestXiEta[0], bestXiEta[1], n, dxi, deta);
-    const auto& ek = s.elemente[static_cast<std::size_t>(a.element)];
+    const auto& ek = s.elements[static_cast<std::size_t>(a.element)];
     for (std::size_t i = 0; i < ek.size(); ++i)
     {
-        const int g = s.frei[static_cast<std::size_t>(3 * ek[i])];  // w des Knotens
+        const int g = s.free[static_cast<std::size_t>(3 * ek[i])];  // w des Knotens
         if (g < 0 || n[i] == 0.0) continue;
-        a.groessen.push_back(g);
-        a.gewichte.push_back(n[i]);
+        a.sizes.push_back(g);
+        a.weights.push_back(n[i]);
     }
     return a;
 }
 
 /// Der Wert einer Form (nummeriert wie K und M) an der abgetasteten Stelle.
-[[nodiscard]] inline double wertBei(const Abtastung& a, const std::vector<double>& form)
+[[nodiscard]] inline double valueAt(const Sampling& a, const std::vector<double>& form)
 {
     double w = 0.0;
-    for (std::size_t i = 0; i < a.groessen.size(); ++i) w += a.gewichte[i] * form[static_cast<std::size_t>(a.groessen[i])];
+    for (std::size_t i = 0; i < a.sizes.size(); ++i) w += a.weights[i] * form[static_cast<std::size_t>(a.sizes[i])];
     return w;
 }
 
@@ -859,46 +859,46 @@ struct Abtastung
 /// An einer schubweichen Platte (Reissner-Mindlin) gibt eine Punktkraft unter sich eine Auslenkung, die mit
 /// feinerem Netz langsam waechst: die Feder wird mit dem Netz etwas weicher. An den Netzen der Koerper ist das
 /// klein (der Test „KQ46 Punktfedern“ misst es gegen die Rechnung im Modenraum).
-inline void setzePunktfedern(PlattenSystem& s, const Plattenelement& element, const std::vector<Punktfeder>& federn)
+inline void setPointSprings(PlateSystem& s, const PlateElement& element, const std::vector<PointSpring>& springs)
 {
-    for (const Punktfeder& f : federn)
+    for (const PointSpring& f : springs)
     {
-        if (!(f.steife > 0.0)) continue;
-        const Abtastung a = abtastung(s, element, f.ort);
-        for (std::size_t i = 0; i < a.groessen.size(); ++i)
-            for (std::size_t j = 0; j < a.groessen.size(); ++j)
-                if (a.groessen[j] >= a.groessen[i]) s.k.addiere(a.groessen[i], a.groessen[j], f.steife * a.gewichte[i] * a.gewichte[j]);
+        if (!(f.stiffness > 0.0)) continue;
+        const Sampling a = sampling(s, element, f.place);
+        for (std::size_t i = 0; i < a.sizes.size(); ++i)
+            for (std::size_t j = 0; j < a.sizes.size(); ++j)
+                if (a.sizes[j] >= a.sizes[i]) s.k.add(a.sizes[i], a.sizes[j], f.stiffness * a.weights[i] * a.weights[j]);
     }
 }
 
-[[nodiscard]] inline PlattenSystem baueSystemOhnePunktfedern(const Netz& netz, const Plattenelement& element, const Bauplan& plan);
+[[nodiscard]] inline PlateSystem buildSystemWithoutPointSprings(const Mesh& mesh, const PlateElement& element, const BuildPlan& plan);
 
 /// K und M der Platte eines Bauplans, mit seinem Rand (`Bauplan::rand`, KQ18 a): eingespannt, oder in w
 /// gehalten mit der Drehfeder des Bauplans; die Abschnitte des Rands (KQ20 a) mit ihren eigenen Federn; dazu
 /// die Federn an Punkten (`Bauplan::punktfedern`, KQ46 a).
-[[nodiscard]] inline PlattenSystem baueSystem(const Netz& netz, const Plattenelement& element, const Bauplan& plan)
+[[nodiscard]] inline PlateSystem buildSystem(const Mesh& mesh, const PlateElement& element, const BuildPlan& plan)
 {
-    PlattenSystem sys = baueSystemOhnePunktfedern(netz, element, plan);
-    if (sys.fehler.empty() && !plan.punktfedern.empty()) setzePunktfedern(sys, element, plan.punktfedern);
+    PlateSystem sys = buildSystemWithoutPointSprings(mesh, element, plan);
+    if (sys.errorText.empty() && !plan.pointSprings.empty()) setPointSprings(sys, element, plan.pointSprings);
     return sys;
 }
 
 /// Wie `baueSystem(netz, element, plan)`, ohne die Federn an Punkten — fuer Vergleiche und Proben.
-[[nodiscard]] inline PlattenSystem baueSystemOhnePunktfedern(const Netz& netz, const Plattenelement& element, const Bauplan& plan)
+[[nodiscard]] inline PlateSystem buildSystemWithoutPointSprings(const Mesh& mesh, const PlateElement& element, const BuildPlan& plan)
 {
-    const auto steife = [&plan](Punkt2 p) { return steifeBei(plan, p); };
-    std::function<std::optional<RandFedern>(Punkt2)> abschnitt;
-    if (!plan.rand.abschnitte.empty())
-        abschnitt = [&plan](Punkt2 mitte) -> std::optional<RandFedern> {
-            const Randabschnitt* a = abschnittDerKante(plan.rand, naechsteUmrissKante(plan.platte.umriss, mitte));
+    const auto stiffness = [&plan](Point2 p) { return stiffnessAt(plan, p); };
+    std::function<std::optional<RimSprings>(Point2)> section;
+    if (!plan.rim.sections.empty())
+        section = [&plan](Point2 center) -> std::optional<RimSprings> {
+            const RimSection* a = sectionOfEdge(plan.rim, nearestOutlineEdge(plan.plate.outline, center));
             if (a == nullptr) return std::nullopt;
-            return RandFedern{a->wegfeder, a->drehfeder};
+            return RimSprings{a->translationSpring, a->torsionSpring};
         };
-    if (!plan.rand.elastisch()) return baueSystem(netz, element, steife, Auflager::Eingespannt, {}, abschnitt);
-    const double feder = plan.rand.drehfeder;
-    return baueSystem(netz, element, steife, Auflager::Gestuetzt,
-                      feder > 0.0 ? std::function<double(Punkt2)>([feder](Punkt2) { return feder; }) : std::function<double(Punkt2)>(),
-                      abschnitt);
+    if (!plan.rim.isElastic()) return buildSystem(mesh, element, stiffness, SupportType::Clamped, {}, section);
+    const double spring = plan.rim.torsionSpring;
+    return buildSystem(mesh, element, stiffness, SupportType::Supported,
+                      spring > 0.0 ? std::function<double(Point2)>([spring](Point2) { return spring; }) : std::function<double(Point2)>(),
+                      section);
 }
 
 }  // namespace lumi::koerper

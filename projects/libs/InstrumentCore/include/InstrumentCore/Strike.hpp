@@ -12,20 +12,20 @@
  */
 #pragma once
 
-namespace lumi::kern
+namespace lumi::core_models
 {
 
 /// Der Abstand der Stufen in dB — bis 31d ihn festlegt.
-inline constexpr double kAnschlagSchrittDb = 1.0;
+inline constexpr double kVelocityStepDb = 1.0;
 /// Die leiseste Stufe (−40 dB); darunter wird nur der Pegel leiser.
-inline constexpr int kAnschlagStufeMin = -40;
+inline constexpr int kVelocityLevelMin = -40;
 
 /// Die Stufe einer Note mit dieser Lautstaerke: round(20·lg laut / Schritt), auf `kAnschlagStufeMin` … 0.
 /// Lautstaerke 0 oder weniger: die leiseste.
-[[nodiscard]] int anschlagStufe(double laut);
+[[nodiscard]] int velocityLevelOf(double loudness);
 /// Der Faktor einer Stufe: 10^(stufe·Schritt/20), die Stufe auf `kAnschlagStufeMin` … 0.
-[[nodiscard]] double anschlagFaktor(int stufe);
+[[nodiscard]] double velocityFactor(int velocityLevel);
 /// Der Pegel, der den Unterschied zwischen Note und Stufe genau ausgleicht: laut / `anschlagFaktor(stufe)`.
-[[nodiscard]] double anschlagRest(double laut, int stufe);
+[[nodiscard]] double velocityRemainder(double loudness, int velocityLevel);
 
 }  // namespace lumi::kern

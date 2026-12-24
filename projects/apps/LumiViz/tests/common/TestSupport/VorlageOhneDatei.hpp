@@ -35,7 +35,7 @@ inline lumi::loop::Instrument wieAusDerDatei(lumi::loop::Instrument roh, const Q
     for (lumi::loop::Schicht& s : roh.schichten)
     {
         if (!lumi::loop::istKernSchicht(s)) continue;
-        const lumi::messung::StimmBericht b = lumi::messung::stimmeUndNormiere(lumi::kern::kerne(), lumi::messung::stimmer(),
+        const lumi::messung::StimmBericht b = lumi::messung::stimmeUndNormiere(lumi::core_models::kerne(), lumi::messung::stimmer(),
                                                                                s.kernName.toStdString(), s.kernWerte, true, true);
         for (const std::string& e : b.fehler) FAIL_CHECK(name.toStdString() << ": " << e);
     }

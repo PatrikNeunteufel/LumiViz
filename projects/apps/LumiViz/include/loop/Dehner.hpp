@@ -47,12 +47,12 @@ public:
     [[nodiscard]] std::vector<float> rechne(const std::vector<float>& stereo, int rate, std::int64_t ausFrames,
                                             const std::function<double(std::int64_t)>& halbtoene) const
     {
-        return rechne(stereo, rate, ausFrames, halbtoene, {});
+        return compute(stereo, rate, ausFrames, halbtoene, {});
     }
     /// Wie oben, mit einer **Zeitkarte** (SPT3-1 a): `karte(o)` ist die Stelle der Eingabe (Abtastwerte ab ihrem
     /// Anfang, mit Bruchteil) unter Abtastwert `o` des Ergebnisses, steigend, `karte(0)` = 0, `karte(ausFrames)` =
     /// Laenge der Eingabe. Das Verhaeltnis wechselt blockweise. Leer = gleichmaessig, genau wie ohne Karte.
-    [[nodiscard]] virtual std::vector<float> rechne(const std::vector<float>& stereo, int rate, std::int64_t ausFrames,
+    [[nodiscard]] virtual std::vector<float> compute(const std::vector<float>& stereo, int rate, std::int64_t ausFrames,
                                                     const std::function<double(std::int64_t)>& halbtoene,
                                                     const std::function<double(double)>& karte) const = 0;
 };

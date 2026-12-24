@@ -33,24 +33,24 @@
 #include <random>
 #include <vector>
 
-using namespace lumi::kern::hammer;
-using lumi::kern::Eigenzerlegung;
-using lumi::kern::KleineMatrix;
-using lumi::kern::zerlegeKlein;
+using namespace lumi::core_models::hammer;
+using lumi::core_models::EigenDecomposition;
+using lumi::core_models::SmallMatrix;
+using lumi::core_models::decomposeSmall;
 
 namespace
 {
 
 using Komplex = std::complex<double>;
 
-double normF(const KleineMatrix& a)
+double normF(const SmallMatrix& a)
 {
     double summe = 0.0;
-    for (const Komplex& w : a.werte) summe += std::norm(w);
+    for (const Komplex& w : a.values) summe += std::norm(w);
     return std::sqrt(summe);
 }
 
-Eigen::MatrixXcd alsEigen(const KleineMatrix& a)
+Eigen::MatrixXcd alsEigen(const SmallMatrix& a)
 {
     Eigen::MatrixXcd m(a.n, a.n);
     for (int z = 0; z < a.n; ++z)
@@ -59,29 +59,29 @@ Eigen::MatrixXcd alsEigen(const KleineMatrix& a)
 }
 
 /// Groesster Betrag von A·v − λ·v ueber alle Eigenpaare.
-double residuum(const KleineMatrix& a, const Eigenzerlegung& z)
+double residuum(const SmallMatrix& a, const EigenDecomposition& z)
 {
     double groesstes = 0.0;
     for (int m = 0; m < a.n; ++m)
         for (int r = 0; r < a.n; ++r)
         {
             Komplex summe(0.0, 0.0);
-            for (int s = 0; s < a.n; ++s) summe += a(r, s) * z.rechts(s, m);
-            groesstes = std::max(groesstes, std::abs(summe - z.werte[static_cast<std::size_t>(m)] * z.rechts(r, m)));
+            for (int s = 0; s < a.n; ++s) summe += a(r, s) * z.right(s, m);
+            groesstes = std::max(groesstes, std::abs(summe - z.values[static_cast<std::size_t>(m)] * z.right(r, m)));
         }
     return groesstes;
 }
 
 /// Groesste Abweichung von links · rechts gegen die Einheit.
-double gegenEinheit(const Eigenzerlegung& z)
+double gegenEinheit(const EigenDecomposition& z)
 {
-    const int n = z.rechts.n;
+    const int n = z.right.n;
     double groesste = 0.0;
     for (int i = 0; i < n; ++i)
         for (int j = 0; j < n; ++j)
         {
             Komplex summe(0.0, 0.0);
-            for (int k = 0; k < n; ++k) summe += z.links(i, k) * z.rechts(k, j);
+            for (int k = 0; k < n; ++k) summe += z.left(i, k) * z.right(k, j);
             groesste = std::max(groesste, std::abs(summe - (i == j ? Komplex(1.0, 0.0) : Komplex(0.0, 0.0))));
         }
     return groesste;
@@ -89,14 +89,14 @@ double gegenEinheit(const Eigenzerlegung& z)
 
 /// Die Eigenwerte wie Eigen: jeder eigene dem naechsten noch freien von Eigen zugeordnet (Sortieren
 /// taeugt nicht — bei gleichem Imaginaerteil vertauscht das Rauschen die Reihenfolge).
-double gegenEigenWerte(const KleineMatrix& a, const Eigenzerlegung& z)
+double gegenEigenWerte(const SmallMatrix& a, const EigenDecomposition& z)
 {
     Eigen::ComplexEigenSolver<Eigen::MatrixXcd> loeser(alsEigen(a));
     REQUIRE(loeser.info() == Eigen::Success);
     std::vector<Komplex> bezug(loeser.eigenvalues().data(), loeser.eigenvalues().data() + a.n);
     std::vector<bool> frei(bezug.size(), true);
     double groesste = 0.0;
-    for (const Komplex& eigener : z.werte)
+    for (const Komplex& eigener : z.values)
     {
         std::size_t beste = bezug.size();
         for (std::size_t i = 0; i < bezug.size(); ++i)
@@ -109,9 +109,9 @@ double gegenEigenWerte(const KleineMatrix& a, const Eigenzerlegung& z)
 }
 
 /// c·(z − A)⁻¹·b aus den Moden: Σ (c·v_m)(w_m·b) / (z − λ_m).
-Komplex uebertragungModal(const Eigenzerlegung& zer, const std::vector<Komplex>& c, const std::vector<Komplex>& b, Komplex z)
+Komplex uebertragungModal(const EigenDecomposition& zer, const std::vector<Komplex>& c, const std::vector<Komplex>& b, Komplex z)
 {
-    const int n = zer.rechts.n;
+    const int n = zer.right.n;
     Komplex summe(0.0, 0.0);
     for (int m = 0; m < n; ++m)
     {
@@ -119,16 +119,16 @@ Komplex uebertragungModal(const Eigenzerlegung& zer, const std::vector<Komplex>&
         Komplex ein(0.0, 0.0);
         for (int i = 0; i < n; ++i)
         {
-            aus += c[static_cast<std::size_t>(i)] * zer.rechts(i, m);
-            ein += zer.links(m, i) * b[static_cast<std::size_t>(i)];
+            aus += c[static_cast<std::size_t>(i)] * zer.right(i, m);
+            ein += zer.left(m, i) * b[static_cast<std::size_t>(i)];
         }
-        summe += aus * ein / (z - zer.werte[static_cast<std::size_t>(m)]);
+        summe += aus * ein / (z - zer.values[static_cast<std::size_t>(m)]);
     }
     return summe;
 }
 
 /// Dasselbe direkt geloest (Eigen).
-Komplex uebertragungDirekt(const KleineMatrix& a, const std::vector<Komplex>& c, const std::vector<Komplex>& b, Komplex z)
+Komplex uebertragungDirekt(const SmallMatrix& a, const std::vector<Komplex>& c, const std::vector<Komplex>& b, Komplex z)
 {
     const Eigen::MatrixXcd m = Eigen::MatrixXcd::Identity(a.n, a.n) * z - alsEigen(a);
     Eigen::VectorXcd bv(a.n);
@@ -145,11 +145,11 @@ Komplex uebertragungDirekt(const KleineMatrix& a, const std::vector<Komplex>& c,
 /// Die Matrix eines Teiltons mit N Saiten in zwei Ebenen (P2 a): Saite j, Ebene a = 0, 1 an
 /// Stelle 2j + a; die erste Eigenrichtung um γ gegen die Senkrechte gedreht; der Steg nimmt
 /// senkrecht σ_V und waagrecht σ_H auf die Summe.
-KleineMatrix zweiEbenen(const std::vector<double>& omega, double delta, double gamma, double sigmaSaite, double sigmaV,
+SmallMatrix zweiEbenen(const std::vector<double>& omega, double delta, double gamma, double sigmaSaite, double sigmaV,
                         double sigmaH)
 {
     const int n = static_cast<int>(omega.size());
-    KleineMatrix a(2 * n);
+    SmallMatrix a(2 * n);
     std::vector<double> senk(static_cast<std::size_t>(2 * n));
     std::vector<double> waag(static_cast<std::size_t>(2 * n));
     for (int j = 0; j < n; ++j)
@@ -184,23 +184,23 @@ std::vector<Komplex> senkrecht(int saiten, double gamma)
 
 TEST_CASE("Loop KleinEigen 31d-7 eine diagonale Matrix bleibt, wie sie ist")
 {
-    KleineMatrix a(3);
+    SmallMatrix a(3);
     a(0, 0) = Komplex(-0.25, 1643.7);
     a(1, 1) = Komplex(-0.5, 1644.1);
     a(2, 2) = Komplex(-1.0 / 3.0, 1642.9);
-    const Eigenzerlegung z = zerlegeKlein(a);
-    REQUIRE(z.werte.size() == 3);
-    CHECK(z.vollstaendig);
+    const EigenDecomposition z = decomposeSmall(a);
+    REQUIRE(z.values.size() == 3);
+    CHECK(z.complete);
     for (int i = 0; i < 3; ++i)
     {
-        CHECK(z.werte[static_cast<std::size_t>(i)] == a(i, i));  // Bit fuer Bit
+        CHECK(z.values[static_cast<std::size_t>(i)] == a(i, i));  // Bit fuer Bit
         for (int j = 0; j < 3; ++j)
         {
-            CHECK(z.rechts(i, j) == Komplex(i == j ? 1.0 : 0.0, 0.0));
-            CHECK(z.links(i, j) == Komplex(i == j ? 1.0 : 0.0, 0.0));
+            CHECK(z.right(i, j) == Komplex(i == j ? 1.0 : 0.0, 0.0));
+            CHECK(z.left(i, j) == Komplex(i == j ? 1.0 : 0.0, 0.0));
         }
     }
-    CHECK(zerlegeKlein(KleineMatrix{}).werte.empty());
+    CHECK(decomposeSmall(SmallMatrix{}).values.empty());
 }
 
 TEST_CASE("Loop KleinEigen 31d-7 zufaellige Matrizen wie Eigen")
@@ -212,11 +212,11 @@ TEST_CASE("Loop KleinEigen 31d-7 zufaellige Matrizen wie Eigen")
         {
             CAPTURE(n);
             CAPTURE(runde);
-            KleineMatrix a(n);
-            for (Komplex& w : a.werte) w = Komplex(gleich(zufall), gleich(zufall));
-            const Eigenzerlegung z = zerlegeKlein(a);
-            REQUIRE(z.werte.size() == static_cast<std::size_t>(n));
-            CHECK(z.vollstaendig);
+            SmallMatrix a(n);
+            for (Komplex& w : a.values) w = Komplex(gleich(zufall), gleich(zufall));
+            const EigenDecomposition z = decomposeSmall(a);
+            REQUIRE(z.values.size() == static_cast<std::size_t>(n));
+            CHECK(z.complete);
             const double groesse = normF(a);
             CHECK(gegenEigenWerte(a, z) < 1e-12 * groesse);
             CHECK(residuum(a, z) < 1e-12 * groesse);
@@ -236,12 +236,12 @@ TEST_CASE("Loop KleinEigen 31d-7 der Chor in einer Ebene wie chorModen")
             CAPTURE(cent);
             std::vector<double> omegas;
             for (int j = 0; j < n; ++j) omegas.push_back(omega * std::exp2((j - (n - 1) / 2.0) * cent / ((n - 1) * 1200.0)));
-            KleineMatrix a(n);
+            SmallMatrix a(n);
             for (int z = 0; z < n; ++z)
                 for (int s = 0; s < n; ++s)
                     a(z, s) = Komplex(z == s ? -sigmaSaite : 0.0, z == s ? omegas[static_cast<std::size_t>(z)] : 0.0) - sigmaSteg;
-            const Eigenzerlegung z = zerlegeKlein(a);
-            REQUIRE(z.vollstaendig);
+            const EigenDecomposition z = decomposeSmall(a);
+            REQUIRE(z.complete);
             const auto moden = chorModen(omegas, sigmaSaite, sigmaSteg);
             REQUIRE(moden.size() == static_cast<std::size_t>(n));
             const double groesse = normF(a);
@@ -250,16 +250,16 @@ TEST_CASE("Loop KleinEigen 31d-7 der Chor in einer Ebene wie chorModen")
             {
                 int beste = 0;
                 for (int k = 1; k < n; ++k)
-                    if (std::abs(z.werte[static_cast<std::size_t>(k)] - m.lambda) <
-                        std::abs(z.werte[static_cast<std::size_t>(beste)] - m.lambda))
+                    if (std::abs(z.values[static_cast<std::size_t>(k)] - m.lambda) <
+                        std::abs(z.values[static_cast<std::size_t>(beste)] - m.lambda))
                         beste = k;
-                CHECK(std::abs(z.werte[static_cast<std::size_t>(beste)] - m.lambda) < 1e-12 * groesse);
+                CHECK(std::abs(z.values[static_cast<std::size_t>(beste)] - m.lambda) < 1e-12 * groesse);
                 Komplex aus(0.0, 0.0);
                 Komplex ein(0.0, 0.0);
                 for (int i = 0; i < n; ++i)
                 {
-                    aus += z.rechts(i, beste);
-                    ein += z.links(beste, i);
+                    aus += z.right(i, beste);
+                    ein += z.left(beste, i);
                 }
                 CHECK(std::abs(aus * ein / static_cast<double>(n) - m.anteil) < 1e-9);
             }
@@ -270,10 +270,10 @@ TEST_CASE("Loop KleinEigen 31d-7 zwei Ebenen: zusammenfallend und eng verstimmt"
 {
     const double omega = 2.0 * std::numbers::pi * 261.6;
     const double gamma = 0.3;
-    const auto pruefe = [&](const KleineMatrix& a, int saiten) {
-        const Eigenzerlegung z = zerlegeKlein(a);
-        REQUIRE(z.werte.size() == static_cast<std::size_t>(a.n));
-        CHECK(z.vollstaendig);
+    const auto pruefe = [&](const SmallMatrix& a, int saiten) {
+        const EigenDecomposition z = decomposeSmall(a);
+        REQUIRE(z.values.size() == static_cast<std::size_t>(a.n));
+        CHECK(z.complete);
         const double groesse = normF(a);
         CHECK(gegenEigenWerte(a, z) < 1e-12 * groesse);
         CHECK(residuum(a, z) < 1e-12 * groesse);
@@ -291,10 +291,10 @@ TEST_CASE("Loop KleinEigen 31d-7 zwei Ebenen: zusammenfallend und eng verstimmt"
         const Eigen::MatrixXcd wEigen = vEigen.inverse();
         for (int m = 0; m < a.n; ++m)
         {
-            const Komplex lambda = z.werte[static_cast<std::size_t>(m)];
+            const Komplex lambda = z.values[static_cast<std::size_t>(m)];
             double abstand = 1e300;
             for (int k = 0; k < a.n; ++k)
-                if (k != m) abstand = std::min(abstand, std::abs(z.werte[static_cast<std::size_t>(k)] - lambda));
+                if (k != m) abstand = std::min(abstand, std::abs(z.values[static_cast<std::size_t>(k)] - lambda));
             if (abstand < 1e-6 * groesse) continue;
             int e = 0;
             for (int k = 1; k < a.n; ++k)
@@ -302,7 +302,7 @@ TEST_CASE("Loop KleinEigen 31d-7 zwei Ebenen: zusammenfallend und eng verstimmt"
             double groesste = 0.0;
             for (int i = 0; i < a.n; ++i)
                 for (int j = 0; j < a.n; ++j)
-                    groesste = std::max(groesste, std::abs(z.rechts(i, m) * z.links(m, j) - vEigen(i, e) * wEigen(e, j)));
+                    groesste = std::max(groesste, std::abs(z.right(i, m) * z.left(m, j) - vEigen(i, e) * wEigen(e, j)));
             CHECK(groesste < 1e-9);
         }
     };

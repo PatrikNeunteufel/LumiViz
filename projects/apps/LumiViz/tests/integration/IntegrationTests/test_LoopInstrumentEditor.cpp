@@ -1933,7 +1933,7 @@ TEST_SUITE("LoopInstrumentEditor")
         const Instrument fluegel = *gefunden;
         REQUIRE(fluegel.schichten.size() == 1);
         REQUIRE(istKernSchicht(fluegel.schichten[0]));
-        const lumi::kern::Parametertafel& tafel = lumi::kern::kerne().typ("hammerString")->tafel;
+        const lumi::core_models::ParameterTable& tafel = lumi::core_models::kerne().type("hammerString")->table;
 
         InstrumentCreator creator;  // nicht gezeigt: kein Fenster
         creator.oeffne(fluegel);
@@ -1976,21 +1976,21 @@ TEST_SUITE("LoopInstrumentEditor")
         CAPTURE(steife->text().toStdString());
         CHECK(steife->text().contains(QStringLiteral("7961")));  // gerundet, nicht 7960.62 (HS-3 a, S187; vorher 9600)
         QStringList gruppen;
-        for (const std::string& g : tafel.gruppen) gruppen << QString::fromStdString(g);
+        for (const std::string& g : tafel.groups) gruppen << QString::fromStdString(g);
         CHECK(ansicht->gruppen() == gruppen);
-        CHECK(ansicht->zeilen().size() == static_cast<qsizetype>(tafel.werte.size()));
+        CHECK(ansicht->zeilen().size() == static_cast<qsizetype>(tafel.values.size()));
         CHECK(ansicht->zeilen().contains(QStringLiteral("Pedals / Undamped from: F6 (89) [Source]")));
         // eine Kurve als kleine Form: je Taste der Wert, wie der Kern ihn liest
         auto* abklingen = ansicht->findChild<KernKurvenBild*>(QStringLiteral("creatorCoreCurve_decay"));
         REQUIRE(abklingen != nullptr);
-        const lumi::kern::Kurve& decay = fluegel.schichten[0].kernWerte.kurve("decay");
+        const lumi::core_models::Curve& decay = fluegel.schichten[0].kernWerte.curve("decay");
         REQUIRE(abklingen->werte().size() == static_cast<std::size_t>(tafel.noteMax - tafel.noteMin + 1));
         for (int note = tafel.noteMin; note <= tafel.noteMax; ++note)
             CHECK(abklingen->werte()[static_cast<std::size_t>(note - tafel.noteMin)] ==
-                  lumi::kern::wertAn(decay, note, lumi::kern::Skala::Logarithmisch));
+                  lumi::core_models::valueAtNote(decay, note, lumi::core_models::Scale::Logarithmic));
         auto* beleg = ansicht->findChild<QLabel*>(QStringLiteral("creatorCoreEvidence_decay"));
         REQUIRE(beleg != nullptr);
-        CHECK(beleg->text() == KernAnsicht::belegkraftTitel(decay.belegkraft));
+        CHECK(beleg->text() == KernAnsicht::belegkraftTitel(decay.evidenceLevel));
         CHECK_FALSE(beleg->toolTip().isEmpty());  // die Herkunft
         // einklappen: die Zeilen bleiben gezaehlt, ihre Widgets sind weg
         ansicht->setzeGruppeZu(QStringLiteral("Hammer"), true);
@@ -2091,11 +2091,11 @@ TEST_SUITE("LoopInstrumentEditor")
         // die Tafel: Gruppen, Wahl, Haken, Ganzzahl mit Taste, Kurven ueber den Umfang des Instruments
         KernAnsicht* ansicht = creator.kernAnsicht();
         REQUIRE(ansicht != nullptr);
-        const lumi::kern::Parametertafel& tafel = lumi::kern::kerne().typ("bar")->tafel;
+        const lumi::core_models::ParameterTable& tafel = lumi::core_models::kerne().type("bar")->table;
         QStringList gruppen;
-        for (const std::string& g : tafel.gruppen) gruppen << QString::fromStdString(g);
+        for (const std::string& g : tafel.groups) gruppen << QString::fromStdString(g);
         CHECK(ansicht->gruppen() == gruppen);
-        CHECK(ansicht->zeilen().size() == static_cast<qsizetype>(tafel.werte.size()));
+        CHECK(ansicht->zeilen().size() == static_cast<qsizetype>(tafel.values.size()));
         CHECK(ansicht->zeilen().contains(QStringLiteral("Partner / Partner: closedTube [Open]")));
         CHECK(ansicht->zeilen().contains(QStringLiteral("Motor / Motor: on [Open]")));
         CHECK(ansicht->zeilen().contains(QStringLiteral("Bow / Bowed from key: D#4 (63) [Computed]")));
@@ -2148,7 +2148,7 @@ TEST_SUITE("LoopInstrumentEditor")
             ~Zurueck() { setzeEigenenInstrumentOrdnerFuerTests(QString()); }
         } zurueck;
 
-        const lumi::kern::Parametertafel& tafel = lumi::kern::kerne().typ("hammerString")->tafel;
+        const lumi::core_models::ParameterTable& tafel = lumi::core_models::kerne().type("hammerString")->table;
         for (const auto& [name, tiefste, zahl] : {std::tuple{QStringLiteral("upright_piano"), QStringLiteral("Keys / Lowest key: A0 (21) [Open]"), 88},
                                                   std::tuple{QStringLiteral("electric_grand_piano"), QStringLiteral("Keys / Lowest key: E1 (28) [Open]"), 73}})
         {
@@ -2175,7 +2175,7 @@ TEST_SUITE("LoopInstrumentEditor")
             KernAnsicht* ansicht = creator.kernAnsicht();
             REQUIRE(ansicht != nullptr);
             QStringList gruppen;
-            for (const std::string& g : tafel.gruppen) gruppen << QString::fromStdString(g);
+            for (const std::string& g : tafel.groups) gruppen << QString::fromStdString(g);
             CHECK(ansicht->gruppen() == gruppen);
             CHECK(ansicht->zeilen().contains(tiefste));
             auto* b = ansicht->findChild<KernKurvenBild*>(QStringLiteral("creatorCoreCurve_inharmonicity"));
@@ -2248,16 +2248,16 @@ TEST_SUITE("LoopInstrumentEditor")
 
         KernAnsicht* ansicht = creator.kernAnsicht();
         REQUIRE(ansicht != nullptr);
-        const lumi::kern::Parametertafel& tafel = lumi::kern::kerne().typ("freeReed")->tafel;
+        const lumi::core_models::ParameterTable& tafel = lumi::core_models::kerne().type("freeReed")->table;
         QStringList gruppen;
-        for (const std::string& g : tafel.gruppen) gruppen << QString::fromStdString(g);
+        for (const std::string& g : tafel.groups) gruppen << QString::fromStdString(g);
         CHECK(ansicht->gruppen() == gruppen);
-        CHECK(ansicht->zeilen().size() == static_cast<qsizetype>(tafel.werte.size()));
+        CHECK(ansicht->zeilen().size() == static_cast<qsizetype>(tafel.values.size()));
         const auto zeileVon = [&](const char* name) {
-            for (const lumi::kern::ParameterAngabe& a : tafel.werte)
+            for (const lumi::core_models::ParameterSpec& a : tafel.values)
                 if (a.name == name)
                 {
-                    const QString kopf = QString::fromStdString(a.gruppe) + QStringLiteral(" / ") + QString::fromStdString(a.titel) + QStringLiteral(": ");
+                    const QString kopf = QString::fromStdString(a.group) + QStringLiteral(" / ") + QString::fromStdString(a.title) + QStringLiteral(": ");
                     for (const QString& z : ansicht->zeilen())
                         if (z.startsWith(kopf)) return z;
                 }
@@ -2273,9 +2273,9 @@ TEST_SUITE("LoopInstrumentEditor")
         // ist die Staerke einer Stufe 0 (ZV10 a) — beim Akkordeon bei −18 und −20 dB an jeder Taste, bei −16 dB an 55 von 65
         // (werte/zunge_ic.txt); nicht nur 0 muessen die Stufe −2 dB, der Nachklang und die Grenze des Bends sein
         int gestimmt = 0;
-        for (const lumi::kern::ParameterAngabe& a : tafel.werte)
+        for (const lumi::core_models::ParameterSpec& a : tafel.values)
         {
-            if (a.gruppe != "Tunable") continue;
+            if (a.group != "Tunable") continue;
             CAPTURE(a.name);
             auto* bild = ansicht->findChild<KernKurvenBild*>(QStringLiteral("creatorCoreCurve_") + QString::fromStdString(a.name));
             REQUIRE(bild != nullptr);
@@ -2354,9 +2354,9 @@ TEST_SUITE("LoopInstrumentEditor")
         KernAnsicht* ansicht = creator.kernAnsicht();
         REQUIRE(ansicht != nullptr);
         CHECK(ansicht->unterzeile() == QStringLiteral("Core lipReed · keys A#1 (34) to D5 (74) · 35 playable keys"));
-        const lumi::kern::Parametertafel& tafel = lumi::kern::kerne().typ("lipReed")->tafel;
+        const lumi::core_models::ParameterTable& tafel = lumi::core_models::kerne().type("lipReed")->table;
         QStringList gruppen;
-        for (const std::string& g : tafel.gruppen) gruppen << QString::fromStdString(g);
+        for (const std::string& g : tafel.groups) gruppen << QString::fromStdString(g);
         // 34m-10h-4 (XB2 a): die Gruppe zum Stellen steht oben, die uebrigen sind zuerst zu
         gruppen.move(gruppen.indexOf(QStringLiteral("Bound notes")), 0);
         CHECK(ansicht->gruppen() == gruppen);
@@ -2365,12 +2365,12 @@ TEST_SUITE("LoopInstrumentEditor")
             CHECK(ansicht->gruppeZu(g) == (g != QStringLiteral("Bound notes")));
             ansicht->setzeGruppeZu(g, false);
         }
-        CHECK(ansicht->zeilen().size() == static_cast<qsizetype>(tafel.werte.size()));
+        CHECK(ansicht->zeilen().size() == static_cast<qsizetype>(tafel.values.size()));
         const auto zeileVon = [&](const char* name) {
-            for (const lumi::kern::ParameterAngabe& a : tafel.werte)
+            for (const lumi::core_models::ParameterSpec& a : tafel.values)
                 if (a.name == name)
                 {
-                    const QString kopf = QString::fromStdString(a.gruppe) + QStringLiteral(" / ") + QString::fromStdString(a.titel) + QStringLiteral(": ");
+                    const QString kopf = QString::fromStdString(a.group) + QStringLiteral(" / ") + QString::fromStdString(a.title) + QStringLiteral(": ");
                     for (const QString& z : ansicht->zeilen())
                         if (z.startsWith(kopf)) return z;
                 }
@@ -2382,9 +2382,9 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(zeileVon("noteMax").contains(QStringLiteral("D5 (74)")));
         // die gestimmten Werte (Gruppe Tunable): je Taste des Umfangs ein Wert, keiner fehlt
         int gestimmt = 0;
-        for (const lumi::kern::ParameterAngabe& a : tafel.werte)
+        for (const lumi::core_models::ParameterSpec& a : tafel.values)
         {
-            if (!a.gestimmt) continue;
+            if (!a.tuned) continue;
             CAPTURE(a.name);
             auto* bild = ansicht->findChild<KernKurvenBild*>(QStringLiteral("creatorCoreCurve_") + QString::fromStdString(a.name));
             REQUIRE(bild != nullptr);
@@ -2458,16 +2458,16 @@ TEST_SUITE("LoopInstrumentEditor")
 
         KernAnsicht* ansicht = creator.kernAnsicht();
         REQUIRE(ansicht != nullptr);
-        const lumi::kern::Parametertafel& tafel = lumi::kern::kerne().typ("pluckedString")->tafel;
+        const lumi::core_models::ParameterTable& tafel = lumi::core_models::kerne().type("pluckedString")->table;
         QStringList gruppen;
-        for (const std::string& g : tafel.gruppen) gruppen << QString::fromStdString(g);
+        for (const std::string& g : tafel.groups) gruppen << QString::fromStdString(g);
         CHECK(ansicht->gruppen() == gruppen);
-        CHECK(ansicht->zeilen().size() == static_cast<qsizetype>(tafel.werte.size()));
+        CHECK(ansicht->zeilen().size() == static_cast<qsizetype>(tafel.values.size()));
         const auto zeileVon = [&](const char* name) {
-            for (const lumi::kern::ParameterAngabe& a : tafel.werte)
+            for (const lumi::core_models::ParameterSpec& a : tafel.values)
                 if (a.name == name)
                 {
-                    const QString kopf = QString::fromStdString(a.gruppe) + QStringLiteral(" / ") + QString::fromStdString(a.titel) + QStringLiteral(": ");
+                    const QString kopf = QString::fromStdString(a.group) + QStringLiteral(" / ") + QString::fromStdString(a.title) + QStringLiteral(": ");
                     for (const QString& z : ansicht->zeilen())
                         if (z.startsWith(kopf)) return z;
                 }
@@ -2645,11 +2645,11 @@ TEST_SUITE("LoopInstrumentEditor")
 
         KernAnsicht* ansicht = creator.kernAnsicht();
         REQUIRE(ansicht != nullptr);
-        const lumi::kern::Parametertafel& tafel = lumi::kern::kerne().typ("membrane")->tafel;
+        const lumi::core_models::ParameterTable& tafel = lumi::core_models::kerne().type("membrane")->table;
         QStringList gruppen;
-        for (const std::string& g : tafel.gruppen) gruppen << QString::fromStdString(g);
+        for (const std::string& g : tafel.groups) gruppen << QString::fromStdString(g);
         CHECK(ansicht->gruppen() == gruppen);
-        CHECK(ansicht->zeilen().size() == static_cast<qsizetype>(tafel.werte.size()));
+        CHECK(ansicht->zeilen().size() == static_cast<qsizetype>(tafel.values.size()));
         CHECK(ansicht->zeilen().contains(QStringLiteral("Heads / Heads: 2 entries [Open]")));
         CHECK(ansicht->zeilen().contains(QStringLiteral("Snares / Snares: on [Open]")));
         CHECK(ansicht->zeilen().contains(QStringLiteral("Keys / Lowest key: D2 (38) [Open]")));

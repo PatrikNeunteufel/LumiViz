@@ -9,7 +9,7 @@
 #include <immintrin.h>
 #endif
 
-namespace lumi::kern
+namespace lumi::core_models
 {
 
 namespace

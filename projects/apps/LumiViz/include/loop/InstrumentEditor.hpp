@@ -461,8 +461,8 @@ public:
     [[nodiscard]] bool pedalSpielbar(int platz) const;
     /// Seit 34m-9 (NT1 a, Skizze S273): die Tasten, die das Instrument spielt (`kernSpielbareTasten`; leer = alle). Die
     /// Zeilen der uebrigen sind schraffiert, ihre Tasten grau; eine Note dort ist rot umrandet mit „!" (wie GS15 a).
-    void setzeSpielbar(std::vector<lumi::kern::SpielbareTaste> tasten);
-    [[nodiscard]] const std::vector<lumi::kern::SpielbareTaste>& spielbar() const { return m_spielbar; }
+    void setzeSpielbar(std::vector<lumi::core_models::PlayableKey> tasten);
+    [[nodiscard]] const std::vector<lumi::core_models::PlayableKey>& spielbar() const { return m_spielbar; }
     /// Klingt die Taste? Ohne Angabe jede.
     [[nodiscard]] bool tasteKlingtHier(int hoehe) const;
     /// Der Tooltip einer Note auf einer stummen Taste, mit den beiden naechsten spielbaren (leer, wenn sie klingt).
@@ -732,7 +732,7 @@ private:
     /// das Kreuz, auf der Klaviatur die Hand.
     void zeigeZeiger(QPoint ort);
     Saitensatz m_saiten;  ///< Stufe 23f: die Saiten des Instruments; leer = keine
-    std::vector<lumi::kern::SpielbareTaste> m_spielbar;  ///< 34m-9 (NT1 a): leer = jede Taste klingt
+    std::vector<lumi::core_models::PlayableKey> m_spielbar;  ///< 34m-9 (NT1 a): leer = jede Taste klingt
     double m_bpm = 120.0;  ///< Stufe 24e: fuer den Versatz der Akkordnoten
     double m_schrittBreite = kSchrittBreite;  ///< E-Z1 a: der Zoom der Zeit (mit Bruchteil, damit er nicht wandert)
     int m_zeilenProzent = 100;                ///< E-Z1 a: der Zoom der Hoehe

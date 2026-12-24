@@ -121,7 +121,7 @@ modelltest::SuchAufgabe aufgabe(const std::vector<int>& tasten, const modelltest
     a.tasten = tasten;
     a.strukturen = *strukturen;
     a.ziele = *ziele;
-    a.raum = modelltest::suchraum(lumi::kern::hammer::hammerSaiteVorgabe(), tasten, a.strukturen, optionen);
+    a.raum = modelltest::suchraum(lumi::core_models::hammer::hammerSaiteVorgabe(), tasten, a.strukturen, optionen);
     return a;
 }
 
@@ -211,7 +211,7 @@ TEST_CASE("Loop Salamander 7.5.10 Suche: Levenberg-Marquardt an Aufgaben von Han
 {
     // ein Abklingen y = a·exp(−t/b) an 51 Punkten mit fest gezogenem Rauschen (SplitMix64, σ = 0,01)
     {
-        lumi::koerper::Zufall zufall(7);
+        lumi::body::Random zufall(7);
         std::vector<double> t, y;
         for (int i = 0; i <= 50; ++i)
         {
@@ -270,7 +270,7 @@ TEST_CASE("Loop Salamander 7.5.10 Suche: Levenberg-Marquardt an Aufgaben von Han
         a(0, 1) = 2.0;
         a(1, 0) = 4.0;
         a(1, 1) = 1.0;
-        const std::vector<double> x = loese(a, {4.0, 9.0, 0.0});
+        const std::vector<double> x = solve(a, {4.0, 9.0, 0.0});
         CHECK(x[0] == doctest::Approx(1.75));
         CHECK(x[1] == doctest::Approx(2.0));
         CHECK(x[2] == 0.0);
@@ -377,14 +377,14 @@ TEST_CASE("Loop Salamander 7.5.10 Suche: Jacobi je Kurve gegen einzeln")
     const Matrix einzeln = jacobiEinzeln(viele, x, r, h);
     double groesst = 0.0, abstand = 0.0;
     int verschieden = 0;
-    for (std::size_t i = 0; i < gruppe.werte.size(); ++i)
+    for (std::size_t i = 0; i < gruppe.values.size(); ++i)
     {
-        groesst = std::max(groesst, std::abs(einzeln.werte[i]));
-        abstand = std::max(abstand, std::abs(gruppe.werte[i] - einzeln.werte[i]));
-        verschieden += gruppe.werte[i] != einzeln.werte[i] ? 1 : 0;
+        groesst = std::max(groesst, std::abs(einzeln.values[i]));
+        abstand = std::max(abstand, std::abs(gruppe.values[i] - einzeln.values[i]));
+        verschieden += gruppe.values[i] != einzeln.values[i] ? 1 : 0;
     }
     MESSAGE("Jacobi am Ton an 33 und 60: " << auswertungen << " Auswertungen in " << sekundenSeit(anfang) << " s; " << verschieden << " von "
-                                           << gruppe.werte.size() << " Eintraegen verschieden, groesster Abstand " << abstand << " bei groesstem Eintrag "
+                                           << gruppe.values.size() << " Eintraegen verschieden, groesster Abstand " << abstand << " bei groesstem Eintrag "
                                            << groesst);
     CHECK(abstand <= 1e-9 * std::max(1.0, groesst));
 }
@@ -841,7 +841,7 @@ LmRaum teilRaum(const LmRaum& raum, const std::vector<std::size_t>& j)
 TEST_CASE("Loop Salamander 7.5.12 Suche je Block: gleich der Suche je Block allein")
 {
     // drei unabhaengige Bloecke: das Abklingen mit Rauschen, atan ab 3 (Marquardt-Daempfung), Rosenbrock mit Grenze
-    lumi::koerper::Zufall zufall(7);
+    lumi::body::Random zufall(7);
     std::vector<double> t, y;
     for (int i = 0; i <= 50; ++i)
     {
@@ -1009,7 +1009,7 @@ TEST_CASE("Loop Salamander 7.5.12 Suchraum: delta an allen Tasten frei, detune f
     const std::vector<int> tasten = modelltest::salamanderMidi();
     const modelltest::SuchAufgabe alt = aufgabe(tasten);
     const modelltest::SuchAufgabe neu = aufgabe(tasten, modelltest::suchOptionen7512());
-    const lumi::kern::hammer::HammerSaite& vorgabe = lumi::kern::hammer::hammerSaiteVorgabe();
+    const lumi::core_models::hammer::HammerSaite& vorgabe = lumi::core_models::hammer::hammerSaiteVorgabe();
 
     // die Vorgabe {} ist der Raum von 7.5.9 (im Einzelnen prueft ihn „7.5.9 Ziel: Kurven der Suche“)
     CHECK(alt.raum.zahl() == 5 * 30 + 3 * 26 + 4);
@@ -1039,7 +1039,7 @@ TEST_CASE("Loop Salamander 7.5.12 Suchraum: delta an allen Tasten frei, detune f
         if (frei != detuneAlt.tasten.end())
             CHECK(detune.festWerte[i] == detuneAlt.start[static_cast<std::size_t>(frei - detuneAlt.tasten.begin())]);  // Start nach SG3 a
         else
-            CHECK(detune.festWerte[i] == lumi::kern::wertAn(vorgabe.verstimmungCent, t, lumi::kern::Skala::Linear));
+            CHECK(detune.festWerte[i] == lumi::core_models::valueAtNote(vorgabe.verstimmungCent, t, lumi::core_models::Scale::Linear));
     }
     // die uebrigen Kurven gleich
     for (std::size_t k = 0; k < alt.raum.kurven.size(); ++k)
@@ -1056,7 +1056,7 @@ TEST_CASE("Loop Salamander 7.5.12 Suchraum: delta an allen Tasten frei, detune f
         CHECK(a.festWerte == n.festWerte);
     }
     // die Saite aus Startpunkt 1 traegt detune am Start nach SG3 a
-    CHECK(lumi::kern::wertAn(modelltest::saiteAus(neu.raum, modelltest::startpunkt(neu.raum, 1)).verstimmungCent, 60, lumi::kern::Skala::Linear) ==
+    CHECK(lumi::core_models::valueAtNote(modelltest::saiteAus(neu.raum, modelltest::startpunkt(neu.raum, 1)).verstimmungCent, 60, lumi::core_models::Scale::Linear) ==
           doctest::Approx(*modelltest::festWert(neu.raum, "detune", 60)));
     // die A4-Wege (S165): δ fest mit dem Start, δ startet unten, der Start von detune setzbar, die Zeile der Optionen
     {
@@ -1159,16 +1159,16 @@ TEST_CASE("Loop Salamander 7.5.12 Suchraum: keine Entartung an 84 mit delta 0,01
     // dazu −σ_V·s·sᵀ − σ_H·w·wᵀ am Steg. ‖a‖_F ist hier aus den Eigenwerten geschaetzt (√Σ|λ − i·Mitte|², fuer eine
     // nahezu normale Matrix gleich, sonst eine untere Grenze — der Faktor also eher zu gross).
     const double relativDelta = std::exp2(0.01 / 1200.0) - 1.0;
-    lumi::kern::hammer::HammerAnschlag anschlag;
+    lumi::core_models::hammer::HammerAnschlag anschlag;
     anschlag.taste = 84;
     anschlag.hz = tastenFrequenz(84);
-    const lumi::kern::hammer::HammerSaite saite = modelltest::saiteAus(a.raum, punkt(0.01, 1.0));
+    const lumi::core_models::hammer::HammerSaite saite = modelltest::saiteAus(a.raum, punkt(0.01, 1.0));
     double kleinsterFaktor = std::numeric_limits<double>::infinity();
-    for (const lumi::kern::hammer::TeiltonModen& t : lumi::kern::hammer::hammerTeiltonModen(saite, anschlag))
+    for (const lumi::core_models::hammer::TeiltonModen& t : lumi::core_models::hammer::hammerTeiltonModen(saite, anschlag))
     {
         if (t.teilton > 3 || t.moden.size() < 2) continue;
         double mitte = 0.0;
-        for (const lumi::kern::hammer::EbenenMode& m : t.moden) mitte += m.lambda.imag();
+        for (const lumi::core_models::hammer::EbenenMode& m : t.moden) mitte += m.lambda.imag();
         mitte /= static_cast<double>(t.moden.size());
         double norm = 0.0;
         double abstand = std::numeric_limits<double>::infinity();
@@ -2169,7 +2169,7 @@ TEST_CASE("Loop Salamander 7.5.12 Schwebung am Ergebnis (LUMIVIZ_75_G_AM)")
         modelltest::DetuneTaste d;
         d.taste = t;
         const auto z = a.strukturen.find(t);
-        d.gesetzt = lumi::kern::hammer::chorAn(a.raum.basis, t) >= 2 && z != a.strukturen.end() && modelltest::schwebtImZiel(z->second);
+        d.gesetzt = lumi::core_models::hammer::chorAn(a.raum.basis, t) >= 2 && z != a.strukturen.end() && modelltest::schwebtImZiel(z->second);
         if (z != a.strukturen.end()) d.zielHz = modelltest::schwebungsHz(z->second);
         liste.push_back(d);
     }
@@ -2199,10 +2199,10 @@ TEST_CASE("Loop Salamander 31i Zwischentasten (LUMIVIZ_31I_ZWISCHEN)")
     REQUIRE(x.size() == a.raum.zahl());
 
     // je Saite: mit allen Punkten, ohne die geraden, ohne die ungeraden Stuetztasten (in den Kurven der Suche)
-    using lumi::kern::hammer::HammerSaite;
+    using lumi::core_models::hammer::HammerSaite;
     const auto ohne = [&](HammerSaite s, std::size_t rest) {
         for (const modelltest::SuchKurve& k : a.raum.kurven)
-            std::erase_if((s.*k.feld).punkte, [&](const lumi::kern::NotenWert& p) {
+            std::erase_if((s.*k.feld).points, [&](const lumi::core_models::NoteValue& p) {
                 const auto it = std::find(tasten.begin(), tasten.end(), p.note);
                 const auto i = static_cast<std::size_t>(it - tasten.begin());
                 return it != tasten.end() && i > 0 && i + 1 < tasten.size() && i % 2 == rest;
@@ -2210,7 +2210,7 @@ TEST_CASE("Loop Salamander 31i Zwischentasten (LUMIVIZ_31I_ZWISCHEN)")
         return s;
     };
     const HammerSaite neu = modelltest::saiteAus(a.raum, x);
-    const HammerSaite& heute = lumi::kern::hammer::hammerSaiteVorgabe();
+    const HammerSaite& heute = lumi::core_models::hammer::hammerSaiteVorgabe();
     const std::vector<modelltest::Auswertung> w =
         modelltest::werteAus({heute, neu, ohne(heute, 0), ohne(heute, 1), ohne(neu, 0), ohne(neu, 1)}, tasten, a.strukturen, a.ziele);
     const HoerschwellenGelesen schwellen = liesHoerschwellen(kHoerschwellenDatei);
@@ -2286,7 +2286,7 @@ TEST_CASE("Loop Salamander 7.5.12 Probe (LUMIVIZ_75_PROBE12)")
     // die Nullprobe der Vorgabe an denselben Tasten
     double sekunden = 0.0;
     const std::vector<modelltest::Auswertung> null =
-        modelltest::werteAus({lumi::kern::hammer::hammerSaiteVorgabe()}, tasten, a.strukturen, a.ziele, &sekunden);
+        modelltest::werteAus({lumi::core_models::hammer::hammerSaiteVorgabe()}, tasten, a.strukturen, a.ziele, &sekunden);
     const HoerZahlen zVorgabe = hoerZahlen(h, null.front().tasten);
     const HoerZahlen zBester = hoerZahlen(h, bester);
 

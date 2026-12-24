@@ -13,7 +13,7 @@
 #include <cmath>
 #include <numbers>
 
-namespace lumi::kern::umlauf
+namespace lumi::core_models::umlauf
 {
 
 namespace
@@ -54,7 +54,7 @@ std::vector<double> gefaltetesCepstrum(const Saitenwerte& s)
     for (std::size_t j = 0; j < spektrum.size(); ++j)
         spektrum[j] = wellenzahlOhneDispersion(s, 2.0 * kPi * std::max(static_cast<double>(j) * df, 1.0)).imag();
     std::vector<double> c(N);
-    kern::fft().rueckwaerts(spektrum, c);
+    core_models::fft().backward(spektrum, c);
     for (std::size_t q = 1; q < N / 2; ++q) c[q] *= 2.0;
     for (std::size_t q = N / 2 + 1; q < N; ++q) c[q] = 0.0;
     return c;
@@ -66,7 +66,7 @@ KausalerVerlust rechneKausal(const Saitenwerte& s)
     const std::size_t N = kVerlustFein;
     const double df = kVerlustRate / static_cast<double>(N);
     std::vector<std::complex<double>> spektrum(N / 2 + 1);
-    kern::fft().vorwaerts(gefaltetesCepstrum(s), spektrum);
+    core_models::fft().forward(gefaltetesCepstrum(s), spektrum);
     KausalerVerlust v;
     v.schritt = df * static_cast<double>(kVerlustAblage);
     v.dk.resize(spektrum.size() / kVerlustAblage + 1);
@@ -83,7 +83,7 @@ KausalerVerlustAufGerade rechneAufGerade(const Saitenwerte& s, double s0)
     std::vector<double> c = gefaltetesCepstrum(s);
     for (std::size_t q = 0; q < N; ++q) c[q] *= std::exp(-s0 * static_cast<double>(q) / kVerlustRate);
     std::vector<std::complex<double>> G(N / 2 + 1);
-    kern::fft().vorwaerts(c, G);
+    core_models::fft().forward(c, G);
     KausalerVerlustAufGerade v;
     v.s0 = s0;
     v.schritt = df * static_cast<double>(kVerlustAblage);

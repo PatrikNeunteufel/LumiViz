@@ -29,7 +29,7 @@
 #include <numbers>
 #include <vector>
 
-using namespace lumi::kern;
+using namespace lumi::core_models;
 
 namespace
 {
@@ -62,7 +62,7 @@ std::vector<double> direkteFaltung(const std::vector<double>& a, const std::vect
 
 TEST_CASE("Loop Fft 31c-7 hin und zurueck")
 {
-    for (const auto& u : fftUmsetzungen())
+    for (const auto& u : fftImplementations())
     {
         CAPTURE(u->name());
         for (const std::size_t n : {1u, 2u, 7u, 8u, 1000u, 1024u, 65536u})
@@ -70,9 +70,9 @@ TEST_CASE("Loop Fft 31c-7 hin und zurueck")
             CAPTURE(n);
             const std::vector<double> x = zufall(n, n);
             std::vector<std::complex<double>> spektrum(n / 2 + 1);
-            u->vorwaerts(x, spektrum);
+            u->forward(x, spektrum);
             std::vector<double> zurueck(n);
-            u->rueckwaerts(spektrum, zurueck);
+            u->backward(spektrum, zurueck);
             double groesste = 0.0;
             for (std::size_t t = 0; t < n; ++t) groesste = std::max(groesste, std::abs(zurueck[t] - x[t]));
             CHECK(groesste < 1e-12);
@@ -82,7 +82,7 @@ TEST_CASE("Loop Fft 31c-7 hin und zurueck")
 
 TEST_CASE("Loop Fft 31c-7 gegen die direkte DFT")
 {
-    for (const auto& u : fftUmsetzungen())
+    for (const auto& u : fftImplementations())
     {
         CAPTURE(u->name());
         for (const std::size_t n : {16u, 15u, 64u})
@@ -90,7 +90,7 @@ TEST_CASE("Loop Fft 31c-7 gegen die direkte DFT")
             CAPTURE(n);
             const std::vector<double> x = zufall(n, 100 + n);
             std::vector<std::complex<double>> spektrum(n / 2 + 1);
-            u->vorwaerts(x, spektrum);
+            u->forward(x, spektrum);
             for (std::size_t k = 0; k <= n / 2; ++k)
             {
                 std::complex<double> soll{0.0, 0.0};
@@ -104,11 +104,11 @@ TEST_CASE("Loop Fft 31c-7 gegen die direkte DFT")
 
 TEST_CASE("Loop Fft 31c-7 Faltung")
 {
-    for (const auto& u : fftUmsetzungen())
+    for (const auto& u : fftImplementations())
     {
         CAPTURE(u->name());
         // ein Bezugswert von Hand: (1, 2, 3) * (0, 1, 0,5) = (0, 1, 2,5, 4, 1,5)
-        const std::vector<double> hand = falte(*u, std::vector<double>{1.0, 2.0, 3.0}, std::vector<double>{0.0, 1.0, 0.5});
+        const std::vector<double> hand = convolve(*u, std::vector<double>{1.0, 2.0, 3.0}, std::vector<double>{0.0, 1.0, 0.5});
         const std::vector<double> sollHand{0.0, 1.0, 2.5, 4.0, 1.5};
         REQUIRE(hand.size() == sollHand.size());
         for (std::size_t i = 0; i < hand.size(); ++i) CHECK(hand[i] == doctest::Approx(sollHand[i]).epsilon(1e-12));
@@ -119,7 +119,7 @@ TEST_CASE("Loop Fft 31c-7 Faltung")
                 CAPTURE(la);
                 CAPTURE(lb);
                 const std::vector<double> a = zufall(la, la), b = zufall(lb, 1000 + lb);
-                const std::vector<double> ist = falte(*u, a, b), soll = direkteFaltung(a, b);
+                const std::vector<double> ist = convolve(*u, a, b), soll = direkteFaltung(a, b);
                 REQUIRE(ist.size() == soll.size());
                 double groesste = 0.0;
                 for (std::size_t i = 0; i < ist.size(); ++i) groesste = std::max(groesste, std::abs(ist[i] - soll[i]));
@@ -127,21 +127,21 @@ TEST_CASE("Loop Fft 31c-7 Faltung")
             }
         // der Impuls laesst ein Signal, wie es ist; leer bleibt leer
         const std::vector<double> x = zufall(500, 7);
-        const std::vector<double> gleich = falte(*u, x, std::vector<double>{1.0});
+        const std::vector<double> gleich = convolve(*u, x, std::vector<double>{1.0});
         REQUIRE(gleich.size() == x.size());
         for (std::size_t i = 0; i < x.size(); ++i) CHECK(gleich[i] == doctest::Approx(x[i]).epsilon(1e-12));
-        CHECK(falte(*u, x, std::vector<double>{}).empty());
+        CHECK(convolve(*u, x, std::vector<double>{}).empty());
     }
-    CHECK(fft().name() == fftUmsetzungen().front()->name());
+    CHECK(fft().name() == fftImplementations().front()->name());
 }
 
 TEST_CASE("Loop Fft 31c-7 zweierpotenzAb")
 {
-    CHECK(zweierpotenzAb(0) == 1);
-    CHECK(zweierpotenzAb(1) == 1);
-    CHECK(zweierpotenzAb(2) == 2);
-    CHECK(zweierpotenzAb(3) == 4);
-    CHECK(zweierpotenzAb(1024) == 1024);
-    CHECK(zweierpotenzAb(1025) == 2048);
-    CHECK(zweierpotenzAb(48000 * 9) == 524288);
+    CHECK(powerOfTwoFrom(0) == 1);
+    CHECK(powerOfTwoFrom(1) == 1);
+    CHECK(powerOfTwoFrom(2) == 2);
+    CHECK(powerOfTwoFrom(3) == 4);
+    CHECK(powerOfTwoFrom(1024) == 1024);
+    CHECK(powerOfTwoFrom(1025) == 2048);
+    CHECK(powerOfTwoFrom(48000 * 9) == 524288);
 }

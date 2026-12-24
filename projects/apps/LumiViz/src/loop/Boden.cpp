@@ -24,17 +24,17 @@
 namespace lumi::loop
 {
 
-std::vector<koerper::ModeImKoerper> alleModen(const koerper::Koerper& koerper)
+std::vector<body::ModeInBody> alleModen(const body::Body& koerper)
 {
-    std::vector<koerper::ModeImKoerper> alle = koerper.moden;
-    for (koerper::ModeImKoerper& m : koerper::ziehe(koerper.statistik, koerper.hauptPunkte())) alle.push_back(std::move(m));
+    std::vector<body::ModeInBody> alle = koerper.modes;
+    for (body::ModeInBody& m : body::drawModes(koerper.statistics, koerper.mainPoints())) alle.push_back(std::move(m));
     return alle;
 }
 
-int stegpunktVon(const koerper::Koerper& koerper, int taste, int steg)
+int stegpunktVon(const body::Body& koerper, int taste, int steg)
 {
-    for (std::size_t j = 0; j < koerper.stegTasten.size(); ++j)
-        if (koerper.stegTasten[j] == taste && koerper.stegVon(j) == steg) return static_cast<int>(j);
+    for (std::size_t j = 0; j < koerper.bridgeKeys.size(); ++j)
+        if (koerper.bridgeKeys[j] == taste && koerper.bridgeOf(j) == steg) return static_cast<int>(j);
     return -1;
 }
 
@@ -43,16 +43,16 @@ std::size_t bodenVorlauf(int rate)
     return static_cast<std::size_t>(std::llround(kBodenVorlaufS * rate));
 }
 
-std::vector<double> bodenAntwort(const std::vector<koerper::ModeImKoerper>& moden, std::size_t stegpunkt,
-                                 std::size_t hoerort, int rate, double laengeS, const kern::Fft& umsetzung)
+std::vector<double> bodenAntwort(const std::vector<body::ModeInBody>& moden, std::size_t stegpunkt,
+                                 std::size_t hoerort, int rate, double laengeS, const core_models::Fft& umsetzung)
 {
     const auto frames = static_cast<std::size_t>(std::ceil(laengeS * rate));
     if (frames == 0) return {};
     const std::size_t vor = bodenVorlauf(rate);
-    const std::size_t n = kern::zweierpotenzAb(frames + vor);
-    const std::vector<std::complex<double>> h = koerper::antwortSpektrum(moden, stegpunkt, hoerort, rate, n);
+    const std::size_t n = core_models::powerOfTwoFrom(frames + vor);
+    const std::vector<std::complex<double>> h = body::responseSpectrum(moden, stegpunkt, hoerort, rate, n);
     std::vector<double> zeit(n);
-    umsetzung.rueckwaerts(h, zeit);
+    umsetzung.backward(h, zeit);
     // die periodische Antwort: was vor t = 0 liegt, steht an ihrem Ende (VB1 a)
     std::vector<double> antwort(vor + frames);
     std::copy(zeit.end() - static_cast<std::ptrdiff_t>(vor), zeit.end(), antwort.begin());
@@ -60,11 +60,11 @@ std::vector<double> bodenAntwort(const std::vector<koerper::ModeImKoerper>& mode
     return antwort;
 }
 
-std::vector<double> schalldruck(std::span<const float> kraft, std::span<const double> antwort, int rate, const kern::Fft& umsetzung)
+std::vector<double> schalldruck(std::span<const float> kraft, std::span<const double> antwort, int rate, const core_models::Fft& umsetzung)
 {
     std::vector<double> f(kraft.size());
-    for (std::size_t i = 0; i < kraft.size(); ++i) f[i] = static_cast<double>(kraft[i]) * kern::hammer::kHammerKraftBezug;
-    std::vector<double> p = kern::falte(umsetzung, f, antwort);
+    for (std::size_t i = 0; i < kraft.size(); ++i) f[i] = static_cast<double>(kraft[i]) * core_models::hammer::kHammerKraftBezug;
+    std::vector<double> p = core_models::convolve(umsetzung, f, antwort);
     const std::size_t vor = std::min(bodenVorlauf(rate), p.size());
     p.erase(p.begin(), p.begin() + static_cast<std::ptrdiff_t>(vor));
     return p;
@@ -74,11 +74,11 @@ namespace
 {
 
 /// Der Hoerort dieses Namens, sonst `ersatz` (in den Grenzen der vorhandenen).
-int hoerortNamens(const koerper::Koerper& koerper, const char* name, int ersatz)
+int hoerortNamens(const body::Body& koerper, const char* name, int ersatz)
 {
-    for (std::size_t h = 0; h < koerper.hoerorte.size(); ++h)
-        if (koerper.hoerorte[h] == name) return static_cast<int>(h);
-    return std::min(ersatz, static_cast<int>(koerper.hoerorte.size()) - 1);
+    for (std::size_t h = 0; h < koerper.listeningPoints.size(); ++h)
+        if (koerper.listeningPoints[h] == name) return static_cast<int>(h);
+    return std::min(ersatz, static_cast<int>(koerper.listeningPoints.size()) - 1);
 }
 
 std::shared_ptr<const BodenImKlang> ladeBoden(const QString& pfad)
@@ -90,13 +90,13 @@ std::shared_ptr<const BodenImKlang> ladeBoden(const QString& pfad)
     const QJsonDocument doc = QJsonDocument::fromJson(inhalt, &fehler);
     if (fehler.error != QJsonParseError::NoError || !doc.isObject()) return nullptr;
     auto boden = std::make_shared<BodenImKlang>();
-    if (!ausJson(doc.object(), boden->koerper) || boden->koerper.hoerorte.empty()) return nullptr;
+    if (!ausJson(doc.object(), boden->koerper) || boden->koerper.listeningPoints.empty()) return nullptr;
     boden->moden = alleModen(boden->koerper);
-    boden->laengeS = koerper::antwortLaengeS(boden->moden);
+    boden->laengeS = body::responseLengthS(boden->moden);
     boden->abdruck = QString::fromLatin1(QCryptographicHash::hash(inhalt, QCryptographicHash::Sha256).toHex());
     boden->links = hoerortNamens(boden->koerper, "left", 0);
     boden->rechts = hoerortNamens(boden->koerper, "right", 1);
-    boden->steg = std::make_shared<const kern::Steg>(koerper::stegAus(boden->koerper));
+    boden->steg = std::make_shared<const core_models::Bridge>(body::bridgeFrom(boden->koerper));
     return boden;
 }
 
@@ -123,20 +123,20 @@ std::shared_ptr<const BodenImKlang> bodenVon(const QString& verweis)
 std::shared_ptr<const BodenImKlang> bodenFuer(const Schicht& schicht)
 {
     const std::shared_ptr<const BodenImKlang> blank = bodenVon(schicht.koerper);
-    const kern::KernTyp* typ = blank ? kern::kerne().typ(schicht.kernName.toStdString()) : nullptr;
-    if (typ == nullptr || !typ->saitenlastAus) return blank;
-    const std::vector<kern::Saitenlast> last = typ->saitenlastAus(schicht.kernWerte);
+    const core_models::CoreType* typ = blank ? core_models::kerne().type(schicht.kernName.toStdString()) : nullptr;
+    if (typ == nullptr || !typ->stringLoadFrom) return blank;
+    const std::vector<core_models::StringLoad> last = typ->stringLoadFrom(schicht.kernWerte);
     QCryptographicHash hash(QCryptographicHash::Sha256);
     hash.addData(blank->abdruck.toLatin1());
-    for (const kern::Saitenlast& s : last) hash.addData(QByteArray::number(s.taste) + ':' + QByteArray::number(s.impedanz, 'g', 17) + ' ');
+    for (const core_models::StringLoad& s : last) hash.addData(QByteArray::number(s.key) + ':' + QByteArray::number(s.impedance, 'g', 17) + ' ');
     const QString abdruck = QString::fromLatin1(hash.result().toHex());
     static EinmalJe<QString, BodenImKlang> gemerkt(16);
     return gemerkt.hole(abdruck, [&]() -> std::shared_ptr<const BodenImKlang> {
         auto boden = std::make_shared<BodenImKlang>(*blank);
-        koerper::bespanne(boden->koerper, last);
+        body::stringUp(boden->koerper, last);
         boden->moden = alleModen(boden->koerper);
-        boden->laengeS = koerper::antwortLaengeS(boden->moden);
-        boden->steg = std::make_shared<const kern::Steg>(koerper::stegAus(boden->koerper));
+        boden->laengeS = body::responseLengthS(boden->moden);
+        boden->steg = std::make_shared<const core_models::Bridge>(body::bridgeFrom(boden->koerper));
         boden->abdruck = abdruck;
         return boden;
     });
@@ -168,7 +168,7 @@ std::int64_t bodenAusklang(const Klang& antwort, int rate)
     return std::max<std::int64_t>(0, antwort.frames() - 1 - static_cast<std::int64_t>(bodenVorlauf(rate)));
 }
 
-void falteMitBoden(std::span<const float> kraft, const Klang& antwort, int rate, std::vector<float>& stereo, const kern::Fft& umsetzung)
+void falteMitBoden(std::span<const float> kraft, const Klang& antwort, int rate, std::vector<float>& stereo, const core_models::Fft& umsetzung)
 {
     const auto lang = static_cast<std::size_t>(antwort.frames());
     const std::size_t vor = bodenVorlauf(rate);
@@ -178,22 +178,22 @@ void falteMitBoden(std::span<const float> kraft, const Klang& antwort, int rate,
         return;
     }
     const std::size_t laenge = kraft.size() + lang - 1;  // die ganze Faltung, ab dem Vorlauf der Antwort
-    const std::size_t n = kern::zweierpotenzAb(laenge);
+    const std::size_t n = core_models::powerOfTwoFrom(laenge);
     // die Kraft einmal ins Spektrum, je Seite die Antwort (FT1 a)
     std::vector<double> zeit(n, 0.0);
-    for (std::size_t i = 0; i < kraft.size(); ++i) zeit[i] = static_cast<double>(kraft[i]) * kern::hammer::kHammerKraftBezug;
+    for (std::size_t i = 0; i < kraft.size(); ++i) zeit[i] = static_cast<double>(kraft[i]) * core_models::hammer::kHammerKraftBezug;
     std::vector<std::complex<double>> f(n / 2 + 1), h(n / 2 + 1);
-    umsetzung.vorwaerts(zeit, f);
+    umsetzung.forward(zeit, f);
     const std::size_t aus = laenge - vor;  // ab dem Beginn des Tons (VB1 a)
     stereo.assign(2 * aus, 0.0f);
     for (std::size_t seite = 0; seite < 2; ++seite)
     {
         std::fill(zeit.begin(), zeit.end(), 0.0);
         for (std::size_t i = 0; i < lang; ++i) zeit[i] = antwort.daten[2 * i + seite];
-        umsetzung.vorwaerts(zeit, h);
+        umsetzung.forward(zeit, h);
         for (std::size_t k = 0; k < h.size(); ++k) h[k] *= f[k];
-        umsetzung.rueckwaerts(h, zeit);
-        for (std::size_t i = 0; i < aus; ++i) stereo[2 * i + seite] = static_cast<float>(zeit[vor + i] / kern::hammer::kSchalldruckBezug);
+        umsetzung.backward(h, zeit);
+        for (std::size_t i = 0; i < aus; ++i) stereo[2 * i + seite] = static_cast<float>(zeit[vor + i] / core_models::hammer::kSchalldruckBezug);
     }
 }
 

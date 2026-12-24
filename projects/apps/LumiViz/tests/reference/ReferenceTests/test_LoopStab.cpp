@@ -56,8 +56,8 @@
 #include <vector>
 
 using namespace lumi::loop;
-namespace kern = lumi::kern;
-namespace stab = lumi::kern::stab;
+namespace core_models = lumi::core_models;
+namespace stab = lumi::core_models::stab;
 
 namespace
 {
@@ -101,7 +101,7 @@ Instrument instrumentVon(const stab::Vorlage& v)
 struct IcBezug
 {
     std::map<std::string, std::string> abdruck;
-    std::map<std::string, std::vector<kern::NotenWert>> fenster;
+    std::map<std::string, std::vector<core_models::NoteValue>> fenster;
 };
 
 IcBezug icBezug()
@@ -147,7 +147,7 @@ TEST_CASE("Loop Stab 34g die mitgelieferten Stabspiele tragen ihre Vorlage")
     const std::map<std::string, std::string>& ic = icb.abdruck;
     REQUIRE_MESSAGE(ic.size() == 11, "werte/stab_ic.txt fehlt");
     REQUIRE(icb.fenster.size() == 6);
-    const kern::Parametertafel& tafel = stab::kernTyp().tafel;
+    const core_models::ParameterTable& tafel = stab::kernTyp().table;
     int geprueft = 0;
     for (const stab::Vorlage& v : stab::vorlagen())
     {
@@ -169,19 +169,19 @@ TEST_CASE("Loop Stab 34g die mitgelieferten Stabspiele tragen ihre Vorlage")
         CHECK(s.koerper.isEmpty());
         REQUIRE(ist.tastatur.has_value());
         CHECK(*ist.tastatur == tastaturVon(v.spiel));
-        CHECK(kern::ungemessen(tafel, s.kernWerte));
+        CHECK(core_models::isUnmeasured(tafel, s.kernWerte));
         ++geprueft;
 
         // die Werte der Vorlage (gerichtet), ohne die gestimmten und den Bezug
-        kern::Werte soll = stab::werteAus(v.spiel);
-        (void)kern::richteWerte(tafel, soll);  // meldet die leeren gestimmten — die stimmt das Werkzeug
-        for (const kern::ParameterAngabe& a : tafel.werte)
+        core_models::Values soll = stab::werteAus(v.spiel);
+        (void)core_models::sanitizeValues(tafel, soll);  // meldet die leeren gestimmten — die stimmt das Werkzeug
+        for (const core_models::ParameterSpec& a : tafel.values)
         {
-            if (a.gestimmt || a.name == tafel.bezugWert) continue;
+            if (a.tuned || a.name == tafel.referenceValue) continue;
             CAPTURE(a.name);
-            const kern::Wert* w = s.kernWerte.finde(a.name);
+            const core_models::Value* w = s.kernWerte.find(a.name);
             REQUIRE(w != nullptr);
-            CHECK_MESSAGE(*w == *soll.finde(a.name), "veraltet — LUMIVIZ_STAB_INSTRUMENTE_SCHREIBEN=1, InstrumentTuneTool, instrument_katalog.py");
+            CHECK_MESSAGE(*w == *soll.find(a.name), "veraltet — LUMIVIZ_STAB_INSTRUMENTE_SCHREIBEN=1, InstrumentTuneTool, instrument_katalog.py");
         }
 
         // die Fenster des Bogens, vom Werkzeug am Modell gestimmt, Bit fuer Bit wie IC `Stimmung.inc` (KS3 a)
@@ -190,7 +190,7 @@ TEST_CASE("Loop Stab 34g die mitgelieferten Stabspiele tragen ihre Vorlage")
             for (const auto& [name, punkte] : icb.fenster)
             {
                 CAPTURE(name);
-                CHECK(s.kernWerte.kurve(name).punkte == punkte);
+                CHECK(s.kernWerte.curve(name).points == punkte);
             }
 
         // der Ton aus den Werten der Datei Bit fuer Bit wie IC (wie test_InstrumentModelsStab: Mitte, Stufe −12)
@@ -201,7 +201,7 @@ TEST_CASE("Loop Stab 34g die mitgelieferten Stabspiele tragen ihre Vorlage")
         if (spiel.motor) n.motor = {{0.0, 3.0}};
         std::vector<float> ton;
         stab::rechneStabTon(spiel, n, ton, stab::stabNachklang(spiel, n, 48000 * 3));
-        CHECK(kern::abdruck(ton) == ic.at("stab_" + v.spiel.name + "_mitte_a-12"));
+        CHECK(core_models::fingerprint(ton) == ic.at("stab_" + v.spiel.name + "_mitte_a-12"));
     }
     CHECK(geprueft == 9);
 }
@@ -257,7 +257,7 @@ TEST_CASE("Loop Stab 34g Hoerproben (LUMIVIZ_34G_WAV) — Liste fuer HoerTest_He
         t.dauerMs = kHaltenMs;
         t.anschlagStufe = st.stufe;
         Klang k = rendereTon(inst, t, kRate);
-        const lumi::audio::Lautheit vorher = lumi::audio::messeLautheit(k.daten, kRate);
+        const lumi::audio::Loudness vorher = lumi::audio::measureLoudness(k.daten, kRate);
         const QString datei = QStringLiteral("klaenge/") + id + QStringLiteral(".wav");
         gerechnet.push_back(hoerliste::Klang{id, datei, std::move(k.daten)});
         const QJsonObject achsen{{QStringLiteral("instrument"), instrument},
@@ -271,7 +271,7 @@ TEST_CASE("Loop Stab 34g Hoerproben (LUMIVIZ_34G_WAV) — Liste fuer HoerTest_He
         messwerte.append(QJsonObject{{QStringLiteral("achsen"), achsen},
                                      {QStringLiteral("fassung"), fassung},
                                      {QStringLiteral("werte"), QJsonArray{QJsonObject{{QStringLiteral("name"), QStringLiteral("lufs_vorher")},
-                                                                                      {QStringLiteral("wert"), vorher.stille ? -300.0 : std::round(vorher.lufs * 100.0) / 100.0},
+                                                                                      {QStringLiteral("wert"), vorher.silence ? -300.0 : std::round(vorher.lufs * 100.0) / 100.0},
                                                                                       {QStringLiteral("einheit"), QStringLiteral("LUFS")}}}}});
         return id;
     };

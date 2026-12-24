@@ -58,8 +58,8 @@
 #include <vector>
 
 using namespace lumi::loop;
-namespace kern = lumi::kern;
-namespace zupf = lumi::kern::zupf;
+namespace core_models = lumi::core_models;
+namespace zupf = lumi::core_models::zupf;
 
 namespace
 {
@@ -121,12 +121,12 @@ Instrument liesDatei(const zupf::Vorlage& v)
 }
 
 /// Ein Ton ueber den Kern aus den Werten: Stufe 0 an der Mitte, 0,4 s gehalten, starrer Steg.
-std::vector<float> tonVon(const kern::Werte& werte, int note)
+std::vector<float> tonVon(const core_models::Values& werte, int note)
 {
-    const std::shared_ptr<const kern::Tonkern> k = kern::kerne().erzeuge(zupf::kKernName, werte);
+    const std::shared_ptr<const core_models::ToneCore> k = core_models::kerne().create(zupf::kKernName, werte);
     REQUIRE(k != nullptr);
     std::vector<float> ton;
-    k->rechne(kern::einzelnote(note, 440.0 * std::exp2((note - 69) / 12.0), 0, 19200, 28800, 48000.0), ton);
+    k->compute(core_models::singleNote(note, 440.0 * std::exp2((note - 69) / 12.0), 0, 19200, 28800, 48000.0), ton);
     return ton;
 }
 
@@ -173,9 +173,9 @@ TonAngabe gehalten(const Instrument& inst, int hoehe, int dauerMs, int stufe)
 }
 
 /// Einen Wert der Kern-Schicht setzen.
-void setzeKernWert(Instrument& inst, const char* name, const kern::Wert& wert)
+void setzeKernWert(Instrument& inst, const char* name, const core_models::Value& wert)
 {
-    kern::Wert* w = inst.schichten[0].kernWerte.finde(name);
+    core_models::Value* w = inst.schichten[0].kernWerte.find(name);
     REQUIRE_MESSAGE(w != nullptr, name);
     *w = wert;
 }
@@ -229,7 +229,7 @@ TEST_CASE("Loop Zupf 34k-9 die mitgelieferten Zupfinstrumente tragen ihre Vorlag
         }
 
     const QJsonObject gestimmt = zupftest::gestimmteInstrumente();
-    const kern::Parametertafel& tafel = zupf::kernTyp().tafel;
+    const core_models::ParameterTable& tafel = zupf::kernTyp().table;
     int geprueft = 0;
     for (const zupf::Vorlage& v : zupf::vorlagen())
     {
@@ -255,31 +255,31 @@ TEST_CASE("Loop Zupf 34k-9 die mitgelieferten Zupfinstrumente tragen ihre Vorlag
             CHECK(*ist.tastatur == tastaturVon(v.spiel));
             CHECK_FALSE(ist.saiten.istSaiteninstrument());
         }
-        kern::Werte gerichtet = s.kernWerte;
-        CHECK(kern::richteWerte(tafel, gerichtet).empty());               // vollstaendig gestimmt, mit Bezug
-        CHECK_MESSAGE(kern::veralteteGestimmte(tafel, s.kernWerte).empty(), "veraltet — InstrumentTuneTool <datei> --all --reference");
+        core_models::Values gerichtet = s.kernWerte;
+        CHECK(core_models::sanitizeValues(tafel, gerichtet).empty());               // vollstaendig gestimmt, mit Bezug
+        CHECK_MESSAGE(core_models::staleTunedValues(tafel, s.kernWerte).empty(), "veraltet — InstrumentTuneTool <datei> --all --reference");
         ++geprueft;
 
         // jeder Wert gleich dem des Instruments der Tests (Vorlage, Tafel aus werte/zupf_umlauf.json, Bezug nach der Tafel)
         const Instrument soll = zupftest::zupfInstrument(v.name, gestimmt, koerperVon(v));
-        const kern::Werte& w = soll.schichten.front().kernWerte;
-        for (const kern::ParameterAngabe& a : tafel.werte)
+        const core_models::Values& w = soll.schichten.front().kernWerte;
+        for (const core_models::ParameterSpec& a : tafel.values)
         {
             CAPTURE(a.name);
-            const kern::Wert* ws = w.finde(a.name);
-            const kern::Wert* wi = s.kernWerte.finde(a.name);
+            const core_models::Value* ws = w.find(a.name);
+            const core_models::Value* wi = s.kernWerte.find(a.name);
             REQUIRE(ws != nullptr);
             REQUIRE(wi != nullptr);
             if (a.name == zupf::kUmlaufTafel || a.name == zupf::kVierfussTafel)
                 CHECK_MESSAGE(*wi == *ws, "die Tafel des Werkzeugs weicht von werte/zupf_umlauf.json ab (UT1 a) — Ursache klaeren");
-            else if (a.name == tafel.bezugWert)
+            else if (a.name == tafel.referenceValue)
                 CHECK_MESSAGE(*wi == *ws, "Bezug veraltet — InstrumentTuneTool <datei> --reference");
             else
                 CHECK_MESSAGE(*wi == *ws, "veraltet — LUMIVIZ_ZUPF_INSTRUMENTE_SCHREIBEN=1, InstrumentTuneTool, instrument_katalog.py");
         }
         // der Ton ueber den Kern aus den Werten der Datei wie aus denen der Tests
         const int mitte = (v.spiel.noteMin + v.spiel.noteMax) / 2;
-        CHECK(kern::abdruck(tonVon(s.kernWerte, mitte)) == kern::abdruck(tonVon(w, mitte)));
+        CHECK(core_models::fingerprint(tonVon(s.kernWerte, mitte)) == core_models::fingerprint(tonVon(w, mitte)));
     }
     CHECK(geprueft == 6);  // GS-4-1 a (S261): dazu die Gitarre in D
 }
@@ -315,7 +315,7 @@ TEST_CASE("Loop Zupf 34k-10 Hoerproben (LUMIVIZ_34K_WAV) — Liste fuer HoerTest
     const auto eintragen = [&](const QString& id, std::vector<float> daten, const QJsonObject& achsen, const QString& fassung) {
         REQUIRE_MESSAGE(!ids.contains(id), "doppelt: " << id.toStdString());
         ids << id;
-        const lumi::audio::Lautheit vorher = lumi::audio::messeLautheit(daten, kRate);
+        const lumi::audio::Loudness vorher = lumi::audio::measureLoudness(daten, kRate);
         const QString datei = QStringLiteral("klaenge/") + id + QStringLiteral(".wav");
         gerechnet.push_back(hoerliste::Klang{id, datei, std::move(daten)});
         klaenge.append(QJsonObject{{QStringLiteral("id"), id}, {QStringLiteral("datei"), datei}, {QStringLiteral("fassung"), fassung},
@@ -323,7 +323,7 @@ TEST_CASE("Loop Zupf 34k-10 Hoerproben (LUMIVIZ_34K_WAV) — Liste fuer HoerTest
         messwerte.append(QJsonObject{{QStringLiteral("achsen"), achsen},
                                      {QStringLiteral("fassung"), fassung},
                                      {QStringLiteral("werte"), QJsonArray{QJsonObject{{QStringLiteral("name"), QStringLiteral("lufs_vorher")},
-                                                                                      {QStringLiteral("wert"), vorher.stille ? -300.0 : std::round(vorher.lufs * 100.0) / 100.0},
+                                                                                      {QStringLiteral("wert"), vorher.silence ? -300.0 : std::round(vorher.lufs * 100.0) / 100.0},
                                                                                       {QStringLiteral("einheit"), QStringLiteral("LUFS")}}}}});
     };
     const auto achsenVon = [](const Instrument& inst, int hoehe, const QString& staerke, const QString& spielweise) {
@@ -376,13 +376,13 @@ TEST_CASE("Loop Zupf 34k-10 Hoerproben (LUMIVIZ_34K_WAV) — Liste fuer HoerTest
     {
         const Instrument& c = inst.at("harpsichord");
         Instrument lautenzug = mitName(c, "_buff_stop");
-        setzeKernWert(lautenzug, "buffStop", kern::Wert{std::string("on")});
+        setzeKernWert(lautenzug, "buffStop", core_models::Value{std::string("on")});
         for (const int hoehe : {48, 65})
             paar(ablegen(lautenzug, gehalten(lautenzug, hoehe, kHaltenMs, -9), QStringLiteral("a-9"), QStringLiteral("lautenzug"), QStringLiteral("lautenzug")),
                  ablegen(c, gehalten(c, hoehe, kHaltenMs, -9), QStringLiteral("a-9"), QStringLiteral("vorgabe")),
                  QStringLiteral("Welcher klingt nach einem Cembalo mit Lautenzug (gedaempft, kurz, wie gezupft)?"));
         Instrument ohneStoss = mitName(c, "_no_knock");
-        setzeKernWert(ohneStoss, "knockImpulse", kern::Wert{0.0});
+        setzeKernWert(ohneStoss, "knockImpulse", core_models::Value{0.0});
         paar(ablegen(c, gehalten(c, 60, 600, 0), QStringLiteral("a0"), QStringLiteral("vorgabe"), QStringLiteral("kurz")),
              ablegen(ohneStoss, gehalten(ohneStoss, 60, 600, 0), QStringLiteral("a0"), QStringLiteral("ohne_stoss"), QStringLiteral("kurz")),
              QStringLiteral("Welcher klingt mehr nach einem echten Cembalo (mit Tastenstoss: ein dumpfer Schlag beim Anschlag)?"));
@@ -404,7 +404,7 @@ TEST_CASE("Loop Zupf 34k-10 Hoerproben (LUMIVIZ_34K_WAV) — Liste fuer HoerTest
     {
         const Instrument& i = inst.at(n);
         Instrument ohne = mitName(i, "_no_sympathetic");
-        setzeKernWert(ohne, "sympatheticStrings", kern::Wert{std::string("none")});
+        setzeKernWert(ohne, "sympatheticStrings", core_models::Value{std::string("none")});
         paar(ablegen(i, gehalten(i, hoehe, 800, -9), QStringLiteral("a-9"), QStringLiteral("vorgabe"), QStringLiteral("kurz")),
              ablegen(ohne, gehalten(ohne, hoehe, 800, -9), QStringLiteral("a-9"), QStringLiteral("ohne_mitschwingen"), QStringLiteral("kurz")),
              QStringLiteral("Welcher klingt natuerlicher (mit mitschwingenden Saiten: ein leiser Nachhall nach dem Abdaempfen)?"));
@@ -413,14 +413,14 @@ TEST_CASE("Loop Zupf 34k-10 Hoerproben (LUMIVIZ_34K_WAV) — Liste fuer HoerTest
     {
         const Instrument& l = inst.at("lute");
         Instrument eine = mitName(l, "_single_course");
-        kern::Wert* w = eine.schichten[0].kernWerte.finde("stringSet");
+        core_models::Value* w = eine.schichten[0].kernWerte.find("stringSet");
         REQUIRE(w != nullptr);
-        auto* liste = std::get_if<kern::Liste>(w);
+        auto* liste = std::get_if<core_models::List>(w);
         REQUIRE(liste != nullptr);
         bool erste = false;
-        const auto vorher = liste->eintraege.size();
-        std::erase_if(liste->eintraege, [&](const kern::Werte& e) {
-            const kern::Wert* c = e.finde("course");
+        const auto vorher = liste->entries.size();
+        std::erase_if(liste->entries, [&](const core_models::Values& e) {
+            const core_models::Value* c = e.find("course");
             const auto* chor = c != nullptr ? std::get_if<std::int64_t>(c) : nullptr;
             if (chor == nullptr || *chor != 5) return false;
             if (!erste)
@@ -430,7 +430,7 @@ TEST_CASE("Loop Zupf 34k-10 Hoerproben (LUMIVIZ_34K_WAV) — Liste fuer HoerTest
             }
             return true;
         });
-        REQUIRE(liste->eintraege.size() == vorher - 1);
+        REQUIRE(liste->entries.size() == vorher - 1);
         uebernimmKernSaiten(eine);
         paar(ablegen(l, gehalten(l, 57, kHaltenMs, -9), QStringLiteral("a-9"), QStringLiteral("vorgabe"), QStringLiteral("doppelchor")),
              ablegen(eine, gehalten(eine, 57, kHaltenMs, -9), QStringLiteral("a-9"), QStringLiteral("eine_saite"), QStringLiteral("eine_saite")),

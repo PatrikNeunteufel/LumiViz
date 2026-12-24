@@ -21,7 +21,7 @@
 #define LUMI_XSAVE
 #endif
 
-namespace lumi::kern
+namespace lumi::core_models
 {
 
 namespace

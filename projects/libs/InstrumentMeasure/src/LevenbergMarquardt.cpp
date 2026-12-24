@@ -18,18 +18,18 @@ double quadratsumme(const std::vector<double>& r)
 
 std::vector<double> diagonaleJtJ(const Matrix& j)
 {
-    std::vector<double> d(j.spalten, 0.0);
-    for (std::size_t i = 0; i < j.zeilen; ++i)
-        for (std::size_t k = 0; k < j.spalten; ++k) d[k] += j(i, k) * j(i, k);
+    std::vector<double> d(j.columns, 0.0);
+    for (std::size_t i = 0; i < j.rows; ++i)
+        for (std::size_t k = 0; k < j.columns; ++k) d[k] += j(i, k) * j(i, k);
     return d;
 }
 
 std::vector<double> lmSchritt(const Matrix& j, const std::vector<double>& r, double lambda)
 {
-    const std::size_t n = j.spalten;
+    const std::size_t n = j.columns;
     Matrix a(n, n);
     std::vector<double> g(n, 0.0);
-    for (std::size_t i = 0; i < j.zeilen; ++i)
+    for (std::size_t i = 0; i < j.rows; ++i)
         for (std::size_t p = 0; p < n; ++p)
         {
             const double jp = j(i, p);
@@ -45,19 +45,19 @@ std::vector<double> lmSchritt(const Matrix& j, const std::vector<double>& r, dou
     }
     const double boden = groesst > 0.0 ? groesst * 1e-12 : 1e-12;
     for (std::size_t p = 0; p < n; ++p) a(p, p) += lambda * std::max(a(p, p), boden);
-    return loese(std::move(a), std::move(g));
+    return solve(std::move(a), std::move(g));
 }
 
 std::vector<double> lmSchritt(const Matrix& j, const std::vector<double>& r, double lambda, const std::vector<bool>& frei)
 {
     std::vector<std::size_t> spalten;
-    for (std::size_t p = 0; p < j.spalten; ++p)
+    for (std::size_t p = 0; p < j.columns; ++p)
         if (frei[p]) spalten.push_back(p);
-    if (spalten.size() == j.spalten) return lmSchritt(j, r, lambda);
-    std::vector<double> delta(j.spalten, 0.0);
+    if (spalten.size() == j.columns) return lmSchritt(j, r, lambda);
+    std::vector<double> delta(j.columns, 0.0);
     if (spalten.empty()) return delta;
-    Matrix jf(j.zeilen, spalten.size());
-    for (std::size_t i = 0; i < j.zeilen; ++i)
+    Matrix jf(j.rows, spalten.size());
+    for (std::size_t i = 0; i < j.rows; ++i)
         for (std::size_t q = 0; q < spalten.size(); ++q) jf(i, q) = j(i, spalten[q]);
     const std::vector<double> d = lmSchritt(jf, r, lambda);
     for (std::size_t q = 0; q < spalten.size(); ++q) delta[spalten[q]] = d[q];

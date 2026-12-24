@@ -54,7 +54,7 @@ std::array<double, 3> huellkurveZeiten(std::span<const double> ton, int rate)
     return zeiten;
 }
 
-KanalMessung messeKanal(std::span<const double> ton, int rate, double nennFrequenz, const lumi::kern::Fft& fft,
+KanalMessung messeKanal(std::span<const double> ton, int rate, double nennFrequenz, const lumi::core_models::Fft& fft,
                                bool mitPhantomen, std::vector<Teilton>* huellen)
 {
     KanalMessung m;
@@ -147,7 +147,7 @@ const Teilton* teiltonK(const std::vector<Teilton>& v, int k)
 }
 
 std::array<KanalMessung, 2> messeTon(std::span<const float> stereo, int rate, double nennFrequenz,
-                                            const lumi::kern::Fft& fft, bool mitPhantomen, TonKurven* kurven,
+                                            const lumi::core_models::Fft& fft, bool mitPhantomen, TonKurven* kurven,
                                             std::array<KanalMessung, 2>* einzeln, TonHuellen* huellen)
 {
     auto [links, rechts] = trenne(stereo);

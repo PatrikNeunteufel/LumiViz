@@ -55,9 +55,9 @@
 #include <vector>
 
 using namespace lumi::loop;
-namespace kern = lumi::kern;
-namespace hammer = lumi::kern::hammer;
-namespace saite = lumi::kern::saite;
+namespace core_models = lumi::core_models;
+namespace hammer = lumi::core_models::hammer;
+namespace saite = lumi::core_models::saite;
 
 namespace
 {
@@ -95,7 +95,7 @@ Tastatur tastaturVon(const std::string& name)
 }
 
 /// Das Instrument einer Vorlage, wie es das Programm schreibt.
-Instrument instrumentVon(const std::string& titel, std::string_view kernName, const kern::Werte& werte, const std::string& name)
+Instrument instrumentVon(const std::string& titel, std::string_view kernName, const core_models::Values& werte, const std::string& name)
 {
     Instrument i;
     i.titel = QString::fromStdString(titel);
@@ -176,7 +176,7 @@ TEST_CASE("Loop Klasse1 34i die mitgelieferten Instrumente der Klasse 1 tragen i
     // die drei auf dem Kern des Fluegels: Werte wie die Vorlage, der Ton an Taste 60 Bit fuer Bit wie IC
     const std::map<std::string, std::string> hammerNamen = {
         {"upright_piano", "klasse1_Upright_m60_a-12"}, {"honky_tonk_piano", "klasse1_Honkytonk_m60_a-12"}, {"electric_grand_piano", "klasse1_CP70_m60_a-12"}};
-    const kern::Parametertafel& htafel = hammer::kernTyp().tafel;
+    const core_models::ParameterTable& htafel = hammer::kernTyp().table;
     for (const hammer::Vorlage& v : hammer::vorlagen())
     {
         CAPTURE(v.name);
@@ -187,17 +187,17 @@ TEST_CASE("Loop Klasse1 34i die mitgelieferten Instrumente der Klasse 1 tragen i
         CHECK(s.kernName == QStringLiteral("hammerString"));
         REQUIRE(ist.tastatur.has_value());
         CHECK(*ist.tastatur == tastaturVon(v.name));
-        CHECK(kern::ungemessen(htafel, s.kernWerte));
-        kern::Werte soll = hammer::werteVon(v);
-        REQUIRE(kern::richteWerte(htafel, soll).empty());
-        for (const kern::ParameterAngabe& a : htafel.werte)
+        CHECK(core_models::isUnmeasured(htafel, s.kernWerte));
+        core_models::Values soll = hammer::werteVon(v);
+        REQUIRE(core_models::sanitizeValues(htafel, soll).empty());
+        for (const core_models::ParameterSpec& a : htafel.values)
         {
             CAPTURE(a.name);
-            const kern::Wert* w = s.kernWerte.finde(a.name);
+            const core_models::Value* w = s.kernWerte.find(a.name);
             REQUIRE(w != nullptr);
-            CHECK_MESSAGE(*w == *soll.finde(a.name), "veraltet — LUMIVIZ_KLASSE1_INSTRUMENTE_SCHREIBEN=1, instrument_katalog.py");
+            CHECK_MESSAGE(*w == *soll.find(a.name), "veraltet — LUMIVIZ_KLASSE1_INSTRUMENTE_SCHREIBEN=1, instrument_katalog.py");
         }
-        CHECK(kern::tastenumfang(htafel, s.kernWerte) == v.umfang);
+        CHECK(core_models::keyRangeOf(htafel, s.kernWerte) == v.umfang);
         hammer::HammerAnschlag a;
         a.taste = 60;
         a.hz = 440.0 * std::exp2((60 - 69) / 12.0);
@@ -206,12 +206,12 @@ TEST_CASE("Loop Klasse1 34i die mitgelieferten Instrumente der Klasse 1 tragen i
         a.gedaempft = 60 < hammer::pedalwerteAus(s.kernWerte).ungedaempftAb;
         std::vector<float> ton;
         hammer::rechneHammerTon(hammer::saiteAus(s.kernWerte), a, ton, 48000);
-        CHECK(kern::abdruck(ton) == ic.at(hammerNamen.at(v.name)));
+        CHECK(core_models::fingerprint(ton) == ic.at(hammerNamen.at(v.name)));
         ++geprueft;
     }
 
     // das Clavinet auf `struckString`: der Bezug der Datei gleich IC `normiere`, der Ton wie IC
-    const kern::Parametertafel& stafel = saite::kernTyp().tafel;
+    const core_models::ParameterTable& stafel = saite::kernTyp().table;
     for (const saite::Vorlage& v : saite::vorlagen())
     {
         CAPTURE(v.name);
@@ -227,16 +227,16 @@ TEST_CASE("Loop Klasse1 34i die mitgelieferten Instrumente der Klasse 1 tragen i
         CHECK(s.kernName == QStringLiteral("struckString"));
         REQUIRE(ist.tastatur.has_value());
         CHECK(*ist.tastatur == tastaturVon(v.name));
-        CHECK(kern::ungemessen(stafel, s.kernWerte));
-        kern::Werte soll = saite::werteVon(v);
-        (void)kern::richteWerte(stafel, soll);
-        for (const kern::ParameterAngabe& a : stafel.werte)
+        CHECK(core_models::isUnmeasured(stafel, s.kernWerte));
+        core_models::Values soll = saite::werteVon(v);
+        (void)core_models::sanitizeValues(stafel, soll);
+        for (const core_models::ParameterSpec& a : stafel.values)
         {
-            if (a.name == stafel.bezugWert) continue;
+            if (a.name == stafel.referenceValue) continue;
             CAPTURE(a.name);
-            const kern::Wert* w = s.kernWerte.finde(a.name);
+            const core_models::Value* w = s.kernWerte.find(a.name);
             REQUIRE(w != nullptr);
-            CHECK_MESSAGE(*w == *soll.finde(a.name), "veraltet — LUMIVIZ_KLASSE1_INSTRUMENTE_SCHREIBEN=1, InstrumentTuneTool, instrument_katalog.py");
+            CHECK_MESSAGE(*w == *soll.find(a.name), "veraltet — LUMIVIZ_KLASSE1_INSTRUMENTE_SCHREIBEN=1, InstrumentTuneTool, instrument_katalog.py");
         }
         const saite::SaitenSpiel spiel = saite::spielAus(s.kernWerte);
         CHECK(spiel.ausgangBezug == icBezug(v.spiel));
@@ -247,7 +247,7 @@ TEST_CASE("Loop Klasse1 34i die mitgelieferten Instrumente der Klasse 1 tragen i
         a.halten = 24000;
         std::vector<float> ton;
         saite::rechneSaitenTon(spiel, a, ton, 48000);
-        CHECK(kern::abdruck(ton) == ic.at("klasse1_Clavinet_m60_a-12"));
+        CHECK(core_models::fingerprint(ton) == ic.at("klasse1_Clavinet_m60_a-12"));
         ++geprueft;
     }
     CHECK(geprueft == 4);
@@ -291,7 +291,7 @@ TEST_CASE("Loop Klasse1 34i Hoerproben (LUMIVIZ_34I_WAV) — Liste fuer HoerTest
     QStringList ids;
     std::vector<hoerliste::Klang> gerechnet;
     const auto eintragen = [&](const QString& id, std::vector<float> daten, const QJsonObject& achsen, const QString& fassung) {
-        const lumi::audio::Lautheit vorher = lumi::audio::messeLautheit(daten, kRate);
+        const lumi::audio::Loudness vorher = lumi::audio::measureLoudness(daten, kRate);
         const QString datei = QStringLiteral("klaenge/") + id + QStringLiteral(".wav");
         gerechnet.push_back(hoerliste::Klang{id, datei, std::move(daten)});
         klaenge.append(QJsonObject{{QStringLiteral("id"), id}, {QStringLiteral("datei"), datei}, {QStringLiteral("fassung"), fassung},
@@ -299,7 +299,7 @@ TEST_CASE("Loop Klasse1 34i Hoerproben (LUMIVIZ_34I_WAV) — Liste fuer HoerTest
         messwerte.append(QJsonObject{{QStringLiteral("achsen"), achsen},
                                      {QStringLiteral("fassung"), fassung},
                                      {QStringLiteral("werte"), QJsonArray{QJsonObject{{QStringLiteral("name"), QStringLiteral("lufs_vorher")},
-                                                                                      {QStringLiteral("wert"), vorher.stille ? -300.0 : std::round(vorher.lufs * 100.0) / 100.0},
+                                                                                      {QStringLiteral("wert"), vorher.silence ? -300.0 : std::round(vorher.lufs * 100.0) / 100.0},
                                                                                       {QStringLiteral("einheit"), QStringLiteral("LUFS")}}}}});
     };
     const auto ablegen = [&](const Instrument& inst, const QString& instrument, int hoehe, const Staerke& st, const QString& fassung,

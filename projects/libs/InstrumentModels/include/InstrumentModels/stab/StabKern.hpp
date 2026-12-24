@@ -27,7 +27,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lumi::kern::stab
+namespace lumi::core_models::stab
 {
 
 /// Der Name des Kerns in der Fabrik und in der `.lvinst` (`"core"`, KS4 a).
@@ -47,15 +47,15 @@ inline constexpr std::string_view kBogenOben[3] = {"bowForceHighPp", "bowForceHi
 inline constexpr std::string_view kBezug = "outputReference";
 
 /// Die Art des Kerns: Tafel, Auskunft und `erzeuge`.
-[[nodiscard]] const KernTyp& kernTyp();
+[[nodiscard]] const CoreType& kernTyp();
 
 /// Die Werte eines Spiels in der Reihenfolge der Tafel (ohne Abdruecke).
-[[nodiscard]] Werte werteAus(const StabSpiel& spiel);
+[[nodiscard]] Values werteAus(const StabSpiel& spiel);
 /// Das Spiel aus gerichteten Werten; fehlt ein Wert, bleibt die Vorgabe von `StabSpiel`.
-[[nodiscard]] StabSpiel spielAus(const Werte& werte);
+[[nodiscard]] StabSpiel spielAus(const Values& werte);
 
 /// Der Anschlag fuer die erste Note eines Auftrags (siehe Kopf).
-[[nodiscard]] StabAnschlag anschlagAus(const StabSpiel& spiel, const Tonauftrag& auftrag);
+[[nodiscard]] StabAnschlag anschlagAus(const StabSpiel& spiel, const ToneJob& auftrag);
 
 /// Eine Vorlage: ein mitgeliefertes Instrument des Kerns (KS4 a) — Name der Datei, Titel, die Werte ohne gestimmte Werte
 /// und Bezug (die setzt `InstrumentTuneTool`), ob es ausgeliefert wird.
@@ -67,24 +67,24 @@ struct Vorlage
     bool ausgeliefert = true;
     /// QM1 a: die Quellen der Werte ohne Kurve, die nicht die eigene Vorgabe (`lumiviz`) sind (die Kurven tragen ihre in
     /// `spiel`); die Tafel traegt die der ersten Vorlage
-    QuellenJeWert quellen;
+    SourcesPerValue quellen;
 };
 /// Die zehn Vorlagen in der Reihenfolge von IC `alleStabSpiele` (die Steeldrum nicht ausgeliefert, KS4 a).
 [[nodiscard]] const std::vector<Vorlage>& vorlagen();
 /// Die Werte einer Vorlage mit ihren Quellen (QM1 a): `werteAus(spiel)`, dazu je Wert ohne Kurve die Quellen der
 /// Vorlage, sonst `lumiviz`.
-[[nodiscard]] Werte werteVon(const Vorlage& vorlage);
+[[nodiscard]] Values werteVon(const Vorlage& vorlage);
 
 /// Ein Stabspiel hinter `Tonkern`.
-class StabKern final : public Tonkern
+class StabKern final : public ToneCore
 {
 public:
     explicit StabKern(StabSpiel spiel);
 
-    [[nodiscard]] Frames nachklang(const Tonauftrag& auftrag, Frames hoechstens) const override;
+    [[nodiscard]] Frames tail(const ToneJob& job, Frames maximum) const override;
     /// Eine Note (Rechenweg Note) mit `auftrag.frames` Werten; ohne Note still. Innere Groesse `contact`: Kontaktzeit
     /// in s und Kraftspitze in N.
-    void rechne(const Tonauftrag& auftrag, std::vector<float>& ton, Innere* innere = nullptr) const override;
+    void compute(const ToneJob& job, std::vector<float>& tone, InnerQuantities* innerQuantities = nullptr) const override;
 
     [[nodiscard]] const StabSpiel& spiel() const { return m_spiel; }
 

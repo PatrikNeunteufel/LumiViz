@@ -40,7 +40,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lumi::kern::blech
+namespace lumi::core_models::blech
 {
 
 /// Der Name des Kerns in der Fabrik und in der `.lvinst` (`"core"`, IK2-8 a: nach dem Verfahren).
@@ -86,15 +86,15 @@ inline constexpr double kLippeCentMax = 1200.0;
 inline constexpr std::array<std::string_view, 6> kDaempferArten = {"straight", "cup", "harmon", "plunger", "bucket", "practice"};
 
 /// Die Art des Kerns: Tafel, Auskunft und `erzeuge`.
-[[nodiscard]] const KernTyp& kernTyp();
+[[nodiscard]] const CoreType& kernTyp();
 
 /// Die Werte eines Spiels in der Reihenfolge der Tafel (ohne Abdruecke).
-[[nodiscard]] Werte werteAus(const BlechSpiel& spiel);
+[[nodiscard]] Values werteAus(const BlechSpiel& spiel);
 /// Das Spiel aus gerichteten Werten, vorbereitet (`bereite`); fehlt ein Wert, bleibt die Vorgabe von `BlechSpiel`.
-[[nodiscard]] BlechSpiel spielAus(const Werte& werte);
+[[nodiscard]] BlechSpiel spielAus(const Values& werte);
 
 /// Der Anschlag fuer die Noten eines Auftrags (siehe Kopf); der Zielton je Note aus dem Spiel (`zieltonHz`).
-[[nodiscard]] BlechAnschlag anschlagAus(const Tonauftrag& auftrag, const BlechSpiel& spiel);
+[[nodiscard]] BlechAnschlag anschlagAus(const ToneJob& auftrag, const BlechSpiel& spiel);
 
 /// Eine Vorlage: ein Instrument des Kerns — Name der Datei, Titel, die Werte ohne gestimmte Werte und Bezug (die setzt
 /// `InstrumentTuneTool`). Die Dateien kommen mit 34m-9 (IK2-8 a), soweit 34m-6 sie traegt.
@@ -105,25 +105,25 @@ struct Vorlage
     BlechSpiel spiel;
     /// QM1 a: die Quellen der Werte ohne Kurve, die nicht die eigene Vorgabe (`lumiviz`) sind; die Tafel traegt die der
     /// ersten Vorlage. In 34m-2 leer: die Quellen der Klasse kommen mit 34m-5 und 34m-7 ins Register
-    QuellenJeWert quellen;
+    SourcesPerValue quellen;
 };
 /// Die drei Vorlagen in der Reihenfolge der IC-Vorgaben (Posaune, Alphorn, Trompete).
 [[nodiscard]] const std::vector<Vorlage>& vorlagen();
 /// Die Werte einer Vorlage mit ihren Quellen (QM1 a): `werteAus(spiel)`, dazu je Wert ohne Kurve die Quellen der
 /// Vorlage, sonst `lumiviz`.
-[[nodiscard]] Werte werteVon(const Vorlage& vorlage);
+[[nodiscard]] Values werteVon(const Vorlage& vorlage);
 
 /// Ein Blechblasinstrument hinter `Tonkern`.
-class BlechKern final : public Tonkern
+class BlechKern final : public ToneCore
 {
 public:
     explicit BlechKern(BlechSpiel spiel);
 
     /// BW4 a: der gestimmte Ausklang der letzten Note (`releaseTime`, im pp bis −60 dB, das Absetzen eingeschlossen); ohne
     /// Stimmung 1 s.
-    [[nodiscard]] Frames nachklang(const Tonauftrag& auftrag, Frames hoechstens) const override;
+    [[nodiscard]] Frames tail(const ToneJob& job, Frames maximum) const override;
     /// Die Kette (Rechenweg Kette) mit `auftrag.frames` Werten; ohne Note still. Innere Groesse `mouthpiecePressure`.
-    void rechne(const Tonauftrag& auftrag, std::vector<float>& ton, Innere* innere = nullptr) const override;
+    void compute(const ToneJob& job, std::vector<float>& tone, InnerQuantities* innerQuantities = nullptr) const override;
 
     [[nodiscard]] const BlechSpiel& spiel() const { return m_spiel; }
 

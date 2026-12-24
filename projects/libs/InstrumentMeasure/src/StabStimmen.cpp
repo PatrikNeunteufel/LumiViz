@@ -20,9 +20,9 @@
 namespace lumi::messung
 {
 
-using namespace kern::stab;
-using kern::Belegkraft;
-using kern::Kurve;
+using namespace core_models::stab;
+using core_models::EvidenceLevel;
+using core_models::Curve;
 
 namespace
 {
@@ -45,10 +45,10 @@ double dB(double x)
     return x > 0.0 ? 20.0 * std::log10(x) : -300.0;
 }
 
-Kurve konstant(double wert, std::string herkunft, std::vector<std::string> quellen, const StabSpiel& s)
+Curve konstant(double wert, std::string herkunft, std::vector<std::string> quellen, const StabSpiel& s)
 {
-    Kurve k = kern::kurveKonstant(wert, Belegkraft::Rechnung, std::move(herkunft), s.noteMin, s.noteMax);
-    k.quellen = std::move(quellen);
+    Curve k = core_models::constantCurve(wert, EvidenceLevel::Calculation, std::move(herkunft), s.noteMin, s.noteMax);
+    k.sources = std::move(quellen);
     return k;
 }
 
@@ -59,7 +59,7 @@ bool enthaelt(const std::vector<std::string>& namen, std::string_view name)
 
 }  // namespace
 
-Kurve stabPartnerPegel(const StabSpiel& spiel)
+Curve stabPartnerPegel(const StabSpiel& spiel)
 {
     if (spiel.partner == PartnerArt::Keiner || (spiel.abnahme != Abnahme::Akustisch && spiel.abnahme != Abnahme::Steg))
         return konstant(1.0, "without effect: no acoustic partner", {"lumiviz"}, spiel);
@@ -149,7 +149,7 @@ BogenFenster stabBogenFenster(const StabSpiel& s)
             for (std::int64_t k = frames / 2; k < frames; ++k) e += double(ton[static_cast<std::size_t>(k)]) * ton[static_cast<std::size_t>(k)];
             pegel[i] = e;
             const double spielHz = stabSpielHz(m, a.rate);
-            if (spielHz > 0.0) cent[i] = 1200.0 * std::log2(spielHz / (a.hz * kern::wertAn(s.grundJeNote, note, kern::Skala::Linear)));
+            if (spielHz > 0.0) cent[i] = 1200.0 * std::log2(spielHz / (a.hz * core_models::valueAtNote(s.grundJeNote, note, core_models::Scale::Linear)));
             haft[i] = m.haftAnteil;
         }
         std::vector<bool> spielt(raster.size(), false);
@@ -184,14 +184,14 @@ BogenFenster stabBogenFenster(const StabSpiel& s)
     for (std::size_t stufe = 0; stufe < 3; ++stufe)
         for (int q = 0; q < 2; ++q)
         {
-            Kurve k;
-            k.belegkraft = Belegkraft::Rechnung;
-            k.herkunft = "window of the bow force at the model (tuner): starts (+20 dB), +-15 cent at f_1, sticking 5-98 %";
-            k.quellen = {"lumiviz"};
+            Curve k;
+            k.evidenceLevel = EvidenceLevel::Calculation;
+            k.origin = "window of the bow force at the model (tuner): starts (+20 dB), +-15 cent at f_1, sticking 5-98 %";
+            k.sources = {"lumiviz"};
             for (std::size_t j = 0; j < noten.size(); ++j)
             {
                 const double w = fenster[3 * j + stufe][static_cast<std::size_t>(q)];
-                if (w > 0.0) k.punkte.push_back({noten[j], w});
+                if (w > 0.0) k.points.push_back({noten[j], w});
             }
             (q == 0 ? aus.unten : aus.oben)[stufe] = k;
         }
@@ -200,7 +200,7 @@ BogenFenster stabBogenFenster(const StabSpiel& s)
 
 Stimmer stabStimmer()
 {
-    return Stimmer{std::string(kKernName), [](const kern::Fabrik& fabrik, const kern::Werte& werte, const std::vector<std::string>& namen) {
+    return Stimmer{std::string(kKernName), [](const core_models::Factory& fabrik, const core_models::Values& werte, const std::vector<std::string>& namen) {
                        StabSpiel s = spielAus(werte);
                        GestimmteWerte aus;
                        // KS2 a: zuerst der Pegel des Partners, die Fenster nehmen ihn
@@ -215,16 +215,16 @@ Stimmer stabStimmer()
                        // IC: die Fenster nach normiere — mit dem Bezug des Spiels, der zu diesem Pegel gehoert
                        if (s.bogen)
                        {
-                           kern::Werte w = werte;
-                           w.setze(std::string(kPartnerPegel), s.partnerAbstrahl);
+                           core_models::Values w = werte;
+                           w.set(std::string(kPartnerPegel), s.partnerAbstrahl);
                            // die Probe des Bezugs ist angeschlagen: die Fenster wirken dort nicht — fehlen sie (beim
                            // ersten Stimmen), steht ein Platzhalter, damit die Tafel die Werte annimmt
                            for (int i = 0; i < 3; ++i)
                                for (const std::string_view n : {kBogenUnten[i], kBogenOben[i]})
-                                   if (const kern::Wert* alt = w.finde(n); alt == nullptr || !std::holds_alternative<Kurve>(*alt) ||
-                                                                           std::get<Kurve>(*alt).punkte.empty())
-                                       w.setze(std::string(n), konstant(1.0, "placeholder", {"lumiviz"}, s));
-                           const double bezug = kern::normiereNachTafel(fabrik, kKernName, w);
+                                   if (const core_models::Value* alt = w.find(n); alt == nullptr || !std::holds_alternative<Curve>(*alt) ||
+                                                                           std::get<Curve>(*alt).points.empty())
+                                       w.set(std::string(n), konstant(1.0, "placeholder", {"lumiviz"}, s));
+                           const double bezug = core_models::normalizeByTable(fabrik, kKernName, w);
                            s.ausgangBezug = bezug > 0.0 ? bezug : 1.0;
                        }
                        const BogenFenster f = stabBogenFenster(s);

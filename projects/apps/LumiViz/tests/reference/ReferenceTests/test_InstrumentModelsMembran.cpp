@@ -43,8 +43,8 @@
 #include <string>
 #include <vector>
 
-using namespace lumi::kern;
-using namespace lumi::kern::trommel;
+using namespace lumi::core_models;
+using namespace lumi::core_models::trommel;
 
 namespace
 {
@@ -138,18 +138,18 @@ const Vorlage& vorlage(std::string_view name)
 }
 
 /// Die Werte einer Vorlage mit Bezug — wie `InstrumentTuneTool --reference` (einmal je Lauf).
-const Werte& normierteWerte(std::string_view name)
+const Values& normierteWerte(std::string_view name)
 {
     static std::mutex sperre;
-    static std::map<std::string, Werte, std::less<>> fertig;
+    static std::map<std::string, Values, std::less<>> fertig;
     const std::lock_guard<std::mutex> g(sperre);
     if (const auto it = fertig.find(name); it != fertig.end()) return it->second;
-    Werte w = werteAus(vorlage(name).spiel);
+    Values w = werteAus(vorlage(name).spiel);
     std::vector<std::string> fehler;
-    const double bezug = normiereNachTafel(kerne(), kKernName, w, &fehler);
+    const double bezug = normalizeByTable(kerne(), kKernName, w, &fehler);
     REQUIRE_MESSAGE(fehler.empty(), name << ": " << (fehler.empty() ? std::string() : fehler.front()));
-    w.setze(std::string(kBezug), bezug);
-    const std::vector<std::string> f = richteWerte(kernTyp().tafel, w);
+    w.set(std::string(kBezug), bezug);
+    const std::vector<std::string> f = sanitizeValues(kernTyp().table, w);
     REQUIRE_MESSAGE(f.empty(), name << ": " << (f.empty() ? std::string() : f.front()));
     return fertig.emplace(std::string(name), std::move(w)).first->second;
 }
@@ -172,19 +172,19 @@ const TrommelSpiel& pauke()
 }
 
 /// Ein Ton ueber den Kern (Rechenweg Note, beginn 0).
-std::vector<float> kernTon(std::string_view name, int note, int stufe, Frames halten, Frames frames, std::vector<Spur> spuren = {})
+std::vector<float> kernTon(std::string_view name, int note, int stufe, Frames halten, Frames frames, std::vector<Lane> spuren = {})
 {
     std::vector<std::string> fehler;
-    const std::shared_ptr<const Tonkern> k = kerne().erzeuge(kKernName, normierteWerte(name), &fehler);
+    const std::shared_ptr<const ToneCore> k = kerne().create(kKernName, normierteWerte(name), &fehler);
     REQUIRE_MESSAGE(k != nullptr, (fehler.empty() ? std::string() : fehler.front()));
-    Tonauftrag a = einzelnote(note, 440.0 * std::exp2((note - 69) / 12.0), stufe, halten, frames, 48000.0);
-    a.spuren = std::move(spuren);
+    ToneJob a = singleNote(note, 440.0 * std::exp2((note - 69) / 12.0), stufe, halten, frames, 48000.0);
+    a.lanes = std::move(spuren);
     std::vector<float> ton;
-    k->rechne(a, ton);
+    k->compute(a, ton);
     return ton;
 }
 
-Spur spurAm(std::string_view name, double wert) { return Spur{std::string(name), {SpurPunkt{0, wert}}}; }
+Lane spurAm(std::string_view name, double wert) { return Lane{std::string(name), {LanePoint{0, wert}}}; }
 
 }  // namespace
 
@@ -229,22 +229,22 @@ TEST_CASE("InstrumentModels 34h-1 Membran: Nullstellen von J_m und die Form der 
 
 TEST_CASE("InstrumentModels 34h-3 Kern membrane: Tafel, Fabrik, Vorlagen, Werte hin und zurueck")
 {
-    const KernTyp& t = kernTyp();
-    const std::vector<std::string> fehler = pruefeTafel(t.tafel);
+    const CoreType& t = kernTyp();
+    const std::vector<std::string> fehler = checkTable(t.table);
     CHECK_MESSAGE(fehler.empty(), (fehler.empty() ? std::string() : fehler.front()));
-    REQUIRE(kerne().typ(kKernName) != nullptr);
-    CHECK(t.tafel.bezugWert == kBezug);
-    CHECK(t.tafel.bezugRunden == 2);
-    CHECK(t.tafel.umfangVon == "noteMin");
-    CHECK(t.auskunft.rechenweg == Rechenweg::Note);
-    CHECK_FALSE(t.auskunft.koerperAnDerSchicht);
+    REQUIRE(kerne().type(kKernName) != nullptr);
+    CHECK(t.table.referenceValue == kBezug);
+    CHECK(t.table.referenceRounds == 2);
+    CHECK(t.table.keyRangeFrom == "noteMin");
+    CHECK(t.info.computePath == ComputePath::Note);
+    CHECK_FALSE(t.info.bodyOnLayer);
     // keine gestimmten Werte, keine Kurven (ein Ton fuer das ganze Instrument)
-    for (const ParameterAngabe& a : t.tafel.werte)
+    for (const ParameterSpec& a : t.table.values)
     {
         CAPTURE(a.name);
-        CHECK_FALSE(a.gestimmt);
-        CHECK(a.art != WertArt::Kurve);
-        CHECK_FALSE(a.quellen.empty());
+        CHECK_FALSE(a.tuned);
+        CHECK(a.art != ValueKind::Curve);
+        CHECK_FALSE(a.sources.empty());
     }
     // TM4 a: die sieben Vorlagen in der Reihenfolge der IC-Vorgaben
     std::vector<std::string> namen;
@@ -253,14 +253,14 @@ TEST_CASE("InstrumentModels 34h-3 Kern membrane: Tafel, Fabrik, Vorlagen, Werte 
     for (const Vorlage& v : vorlagen())
     {
         CAPTURE(v.name);
-        Werte w = werteAus(v.spiel);
-        const Werte vorher = w;
-        const std::vector<std::string> f = richteWerte(t.tafel, w);
+        Values w = werteAus(v.spiel);
+        const Values vorher = w;
+        const std::vector<std::string> f = sanitizeValues(t.table, w);
         CHECK_MESSAGE(f.empty(), (f.empty() ? std::string() : f.front()));
         // die Vorgaben liegen in den Grenzen: Richten aendert nichts, und zurueck ins Spiel und wieder in Werte gleich
         CHECK(w == vorher);
         CHECK(werteAus(spielAus(w)) == w);
-        CHECK(ungemessen(t.tafel, w));
+        CHECK(isUnmeasured(t.table, w));
         const TrommelSpiel s = spielAus(w);
         CHECK(s.felle.size() == v.spiel.felle.size());
         CHECK(s.stimmbar == v.spiel.stimmbar);
@@ -274,7 +274,7 @@ TEST_CASE("InstrumentModels 34h-3 Kern membrane: der Bezug nach der Tafel gleich
     for (const Vorlage& v : vorlagen())
     {
         CAPTURE(v.name);
-        const double b = std::get<double>(*normierteWerte(v.name).finde(kBezug));
+        const double b = std::get<double>(*normierteWerte(v.name).find(kBezug));
         CHECK(hexVon(b) == icBezug().bezug.at(icName(v)));
     }
 }
@@ -286,7 +286,7 @@ TEST_CASE("InstrumentModels 34h-3 Kern membrane: Abdruecke wie IC — ueber den 
     {
         CAPTURE(v.name);
         const int note = (v.spiel.note + v.spiel.noteMax) / 2;
-        CHECK(abdruck(kernTon(v.name, note, 0, 12000, 24000)) == icBezug().abdruck.at("trommel_" + icName(v) + "_ff"));
+        CHECK(fingerprint(kernTon(v.name, note, 0, 12000, 24000)) == icBezug().abdruck.at("trommel_" + icName(v) + "_ff"));
     }
     // die Spielweisen der Snare ueber die Spuren (TM2 a)
     const struct
@@ -297,20 +297,20 @@ TEST_CASE("InstrumentModels 34h-3 Kern membrane: Abdruecke wie IC — ueber den 
     for (const auto& x : schlaege)
     {
         CAPTURE(x.ic);
-        CHECK(abdruck(kernTon("snare_drum", 38, 0, 12000, 24000, {spurAm(kSpurSchlag, x.stroke)})) ==
+        CHECK(fingerprint(kernTon("snare_drum", 38, 0, 12000, 24000, {spurAm(kSpurSchlag, x.stroke)})) ==
               icBezug().abdruck.at(std::string("trommel_Snare_") + x.ic + "_ff"));
     }
-    CHECK(abdruck(kernTon("snare_drum", 38, 0, 12000, 24000, {spurAm(kSpurOhneTeppich, 1.0)})) == icBezug().abdruck.at("trommel_Snare_ohneTeppich_ff"));
+    CHECK(fingerprint(kernTon("snare_drum", 38, 0, 12000, 24000, {spurAm(kSpurOhneTeppich, 1.0)})) == icBezug().abdruck.at("trommel_Snare_ohneTeppich_ff"));
     // der Wirbel ueber die Laenge der Note (0,8 s)
-    CHECK(abdruck(kernTon("snare_drum", 38, 0, 38400, 48000, {spurAm(kSpurWirbel, 1.0)})) == icBezug().abdruck.at("trommel_Snare_wirbel_ff"));
+    CHECK(fingerprint(kernTon("snare_drum", 38, 0, 38400, 48000, {spurAm(kSpurWirbel, 1.0)})) == icBezug().abdruck.at("trommel_Snare_wirbel_ff"));
     // die zwei IC-Abdruecke (mf, staerke 0,5) ueber den direkten Aufruf
     std::vector<float> t;
     rechneTrommelTon(bereitet("low_tom"), TrommelAnschlag{}, t, 24000);
-    CHECK(abdruck(t) == icBezug().abdruck.at("trommel_Tom_mf"));
+    CHECK(fingerprint(t) == icBezug().abdruck.at("trommel_Tom_mf"));
     TrommelAnschlag p;
     p.note = 52;
     rechneTrommelTon(pauke(), p, t, 24000);
-    CHECK(abdruck(t) == icBezug().abdruck.at("trommel_Pauke_m52_mf"));
+    CHECK(fingerprint(t) == icBezug().abdruck.at("trommel_Pauke_m52_mf"));
 }
 
 TEST_CASE("InstrumentModels 34h-3 Pauke gegen Packer 1993 Tab. 7.1 (IC test_trommel): (2,1) : (3,1) : (4,1) zu (1,1) = 1,50 : 1,97 : 2,44")
@@ -400,9 +400,9 @@ TEST_CASE("InstrumentModels 34h-3 Pauke (IC test_trommel): die Note waehlt die S
     // 34h-3: die Spur pitch mit zwei Punkten ist die IC-Rampe (dieselben Toene bis auf die Rundung der Rampe), eine Spur
     // bei 0 Cent laesst den Ton, wie er ist
     const std::vector<float> ohne = kernTon("timpani", 48, -6, 12000, 48000);
-    const std::vector<float> null = kernTon("timpani", 48, -6, 12000, 48000, {spurAm(spur::kPitch, 0.0)});
+    const std::vector<float> null = kernTon("timpani", 48, -6, 12000, 48000, {spurAm(lane::kPitch, 0.0)});
     CHECK(ohne == null);
-    Spur rampe{std::string(spur::kPitch), {SpurPunkt{0, 0.0}, SpurPunkt{48000, 400.0}}};
+    Lane rampe{std::string(lane::kPitch), {LanePoint{0, 0.0}, LanePoint{48000, 400.0}}};
     const std::vector<float> mit = kernTon("timpani", 48, -6, 12000, 48000, {rampe});
     CHECK(mit != ohne);
     // am Ende 400 Cent hoeher: die (1,1) liegt eine grosse Terz hoeher (E3 statt C3) — staerker als auf C3
@@ -471,7 +471,7 @@ TEST_CASE("InstrumentModels 34h-3 Kern membrane: der Adapter — Stufe in dB (TM
     MESSAGE("Tom Stufe -20 gegen 0: " << abstand << " dB");
     CHECK(abstand < -17.0);
     CHECK(abstand > -24.0);
-    CHECK(spitze(ff) == doctest::Approx(kNormSpitze).epsilon(0.05));
+    CHECK(spitze(ff) == doctest::Approx(kNormPeak).epsilon(0.05));
     // die Spur stroke rundet und klemmt
     CHECK(schlagAus(-1.0) == Schlag::Normal);
     CHECK(schlagAus(3.4) == Schlag::Randschlag);
@@ -484,26 +484,26 @@ TEST_CASE("InstrumentModels 34h-3 Kern membrane: der Adapter — Stufe in dB (TM
     for (const Vorlage& v : vorlagen())
     {
         CAPTURE(v.name);
-        const std::shared_ptr<const Tonkern> k = kerne().erzeuge(kKernName, normierteWerte(v.name));
+        const std::shared_ptr<const ToneCore> k = kerne().create(kKernName, normierteWerte(v.name));
         REQUIRE(k != nullptr);
         const int note = (v.spiel.note + v.spiel.noteMax) / 2;
-        Tonauftrag a = einzelnote(note, 440.0 * std::exp2((note - 69) / 12.0), 0, 12000, 0, 48000.0);
-        const Frames rest = k->nachklang(a, 48000 * 20);
+        ToneJob a = singleNote(note, 440.0 * std::exp2((note - 69) / 12.0), 0, 12000, 0, 48000.0);
+        const Frames rest = k->tail(a, 48000 * 20);
         CHECK(rest > 4800);
         CHECK(rest < 48000 * 20);
         a.frames = 12000 + rest;
         std::vector<float> ton;
-        k->rechne(a, ton);
+        k->compute(a, ton);
         const std::span<const float> schluss = std::span<const float>(ton).subspan(ton.size() - 4800, 4800);
         CHECK(dB(rms(schluss) / spitze(ton)) < -50.0);
     }
     // innere Groessen
-    const std::shared_ptr<const Tonkern> k = kerne().erzeuge(kKernName, normierteWerte("snare_drum"));
-    Innere innere;
-    innere.gewuenscht = {"contact", "glide"};
+    const std::shared_ptr<const ToneCore> k = kerne().create(kKernName, normierteWerte("snare_drum"));
+    InnerQuantities innere;
+    innere.requested = {"contact", "glide"};
     std::vector<float> ton;
-    k->rechne(einzelnote(38, 73.4, 0, 12000, 48000, 48000.0), ton, &innere);
-    REQUIRE(innere.ergebnis.size() == 2);
-    CHECK(innere.ergebnis[0].werte[0] > 0.0);
-    CHECK(innere.ergebnis[1].werte[0] > 0.0);
+    k->compute(singleNote(38, 73.4, 0, 12000, 48000, 48000.0), ton, &innere);
+    REQUIRE(innere.result.size() == 2);
+    CHECK(innere.result[0].values[0] > 0.0);
+    CHECK(innere.result[1].values[0] > 0.0);
 }

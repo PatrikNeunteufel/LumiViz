@@ -98,8 +98,8 @@ TEST_CASE("Loop Leiser Anschlag LV6 a (LUMIVIZ_LV6A_MESSUNG) — Kontakt und Nac
         MESSAGE("LUMIVIZ_LV6A_MESSUNG=<datei.md> misst Kontakt und Nachklang je Taste und Stufe");
         return;
     }
-    namespace hammer = lumi::kern::hammer;
-    namespace stab = lumi::kern::stab;
+    namespace hammer = lumi::core_models::hammer;
+    namespace stab = lumi::core_models::stab;
     const int stufen[] = {-40, -36, -30, -24, -18, -12, -6, 0};
     std::ostringstream t;
     t << "| Instrument | Taste | Stufe | v m/s | Kontakt ms | Periode ms | Kontakt/Periode | Kraft N | Pegel dB | Nachklang dB | Kontakte |\n"
@@ -119,7 +119,7 @@ TEST_CASE("Loop Leiser Anschlag LV6 a (LUMIVIZ_LV6A_MESSUNG) — Kontakt und Nac
     for (const double eps : {0.9, 0.99, 0.997})
     {
         hammer::HammerSaite s = hammer::hammerSaiteVorgabe();
-        for (auto& p : s.hammerHysterese.punkte) p.wert = eps;
+        for (auto& p : s.hammerHysterese.points) p.value = eps;
         std::ostringstream n;
         n << "grand eps " << eps;
         saiten.emplace_back(n.str(), s);
@@ -176,7 +176,7 @@ TEST_CASE("Loop Leiser Anschlag LV6 a (LUMIVIZ_LV6A_MESSUNG) — Kontakt und Nac
 namespace
 {
 
-namespace hammer = lumi::kern::hammer;
+namespace hammer = lumi::core_models::hammer;
 
 /// Ein Satz von Hammerwerten fuer HS-1: ein Name und was er an der Vorgabe des Fluegels aendert.
 struct Satz
@@ -222,7 +222,7 @@ std::pair<double, double> ganzUndTeiltoene(const hammer::HammerSaite& s, int tas
     std::vector<float> mono;
     hammer::rechneHammerTon(s, a, mono, kRate);
     const std::vector<double> d(mono.begin(), mono.end());
-    const lumi::messung::KanalMessung m = lumi::messung::messeKanal(d, kRate, hz(taste), lumi::kern::fft(), false);
+    const lumi::messung::KanalMessung m = lumi::messung::messeKanal(d, kRate, hz(taste), lumi::core_models::fft(), false);
     if (!m.erkannt) return {-300.0, -300.0};
     double summe = 0.0;
     for (const lumi::messung::TeiltonKurz& t : m.teiltoene)
@@ -295,23 +295,23 @@ TEST_CASE("Loop Leiser Anschlag HS-1 Saetze (LUMIVIZ_HS1_MESSUNG) — Hammerwert
     std::vector<Satz> saetze{
         // seit HS-3 a (S187) ist die Vorgabe S2; der Satz von vorher (HU3-1 c) hier von Hand
         {"vor HS-3 (Stulov Gl. 9, eps mit Minus)", [](hammer::HammerSaite& s) {
-             for (auto& p : s.hammerHysterese.punkte) p.wert = 0.9894 - 8.8e-5 * (p.note - 20) * (p.note - 20);
-             for (auto& p : s.hammerSteife.punkte) p.wert = 183.0 * std::exp(0.045 * (p.note - 20));
+             for (auto& p : s.hammerHysterese.points) p.value = 0.9894 - 8.8e-5 * (p.note - 20) * (p.note - 20);
+             for (auto& p : s.hammerSteife.points) p.value = 183.0 * std::exp(0.045 * (p.note - 20));
          }},
         {"Probe eps = 0,997 fest", [](hammer::HammerSaite& s) {
-             for (auto& p : s.hammerHysterese.punkte) p.wert = 0.997;
+             for (auto& p : s.hammerHysterese.points) p.value = 0.997;
          }},
         // Kartofelev & Stulov 2014 (Acta Mechanica; Dissertation Kartofelev 2014, S. 73, Gl. 4–7, am Bild gelesen S186):
         // γ = 0,9894 + 0,000088 N (0,9895 … 0,9972) — das n² im Druck von 2009 ist der Druckfehler
         {"S1: eps = 0,9894 + 0,000088 n, Q0 nach 2009", [](hammer::HammerSaite& s) {
-             for (auto& p : s.hammerHysterese.punkte) p.wert = 0.9894 + 0.000088 * (p.note - 20);
+             for (auto& p : s.hammerHysterese.points) p.value = 0.9894 + 0.000088 * (p.note - 20);
          }},
         {"S2: eps linear, Q0 = F0·(1 − eps), F0 = 15500·e^(0,059 n)", [](hammer::HammerSaite& s) {
-             for (auto& p : s.hammerHysterese.punkte) p.wert = 0.9894 + 0.000088 * (p.note - 20);
-             for (auto& p : s.hammerSteife.punkte)
+             for (auto& p : s.hammerHysterese.points) p.value = 0.9894 + 0.000088 * (p.note - 20);
+             for (auto& p : s.hammerSteife.points)
              {
                  const int n = p.note - 20;
-                 p.wert = 15500.0 * std::exp(0.059 * n) * (1.0 - (0.9894 + 0.000088 * n));
+                 p.value = 15500.0 * std::exp(0.059 * n) * (1.0 - (0.9894 + 0.000088 * n));
              }
          }},
     };
@@ -325,12 +325,12 @@ TEST_CASE("Loop Leiser Anschlag HS-1 Saetze (LUMIVIZ_HS1_MESSUNG) — Hammerwert
         const auto s2 = saetze[3].setze;
         saetze.push_back({name.str(), [s2, faktor](hammer::HammerSaite& s) {
                               s2(s);
-                              for (std::size_t i = 0; i < s.hammerHysterese.punkte.size(); ++i)
+                              for (std::size_t i = 0; i < s.hammerHysterese.points.size(); ++i)
                               {
-                                  auto& p = s.hammerHysterese.punkte[i];
+                                  auto& p = s.hammerHysterese.points[i];
                                   const double tau = hammer::stulovHammerRelaxationUs(p.note - 20);
-                                  const double alpha = p.wert * tau / (1.0 - p.wert);
-                                  p.wert = faktor * alpha / (tau + faktor * alpha);
+                                  const double alpha = p.value * tau / (1.0 - p.value);
+                                  p.value = faktor * alpha / (tau + faktor * alpha);
                               }
                           }});
     }
@@ -343,9 +343,9 @@ TEST_CASE("Loop Leiser Anschlag HS-1 Saetze (LUMIVIZ_HS1_MESSUNG) — Hammerwert
         const auto s2 = saetze[3].setze;
         saetze.push_back({name.str(), [s2, dp](hammer::HammerSaite& s) {
                               s2(s);
-                              for (std::size_t i = 0; i < s.hammerExponent.punkte.size(); ++i)
-                                  s.hammerExponent.punkte[i].wert += dp;
-                              for (auto& p : s.hammerSteife.punkte) p.wert *= std::pow(0.5, -dp);
+                              for (std::size_t i = 0; i < s.hammerExponent.points.size(); ++i)
+                                  s.hammerExponent.points[i].value += dp;
+                              for (auto& p : s.hammerSteife.points) p.value *= std::pow(0.5, -dp);
                           }});
     }
     if (const QString nur = qEnvironmentVariable("LUMIVIZ_HS1_NUR"); !nur.isEmpty())
@@ -452,7 +452,7 @@ TEST_CASE("Loop Leiser Anschlag HS-1 Saetze (LUMIVIZ_HS1_MESSUNG) — Hammerwert
                 std::vector<float> mono;
                 hammer::rechneHammerTon(s, a, mono, kRate);
                 const std::vector<double> d(mono.begin(), mono.end());
-                const lumi::messung::KanalMessung m = lumi::messung::messeKanal(d, kRate, hz(taste), lumi::kern::fft(), false);
+                const lumi::messung::KanalMessung m = lumi::messung::messeKanal(d, kRate, hz(taste), lumi::core_models::fft(), false);
                 const lumi::messung::TeiltonKurz* t1 = m.erkannt ? m.teilton(1) : nullptr;
                 if (t1 == nullptr) continue;
                 // HS4-1 a: `LUMIVIZ_HS1_HELL_SUMME=1` misst je dB der Summe der Teiltoene 1 … 8 statt je dB Teilton 1
@@ -604,15 +604,15 @@ TEST_CASE("Loop Leiser Anschlag HS-2 Diagnose (LUMIVIZ_HS2_MESSUNG) — Helligke
     };
     const std::vector<Fall> faelle{
         {"vor HS-3 (eps mit Minus)", [](hammer::HammerSaite& s) {
-             for (auto& p : s.hammerHysterese.punkte) p.wert = 0.9894 - 8.8e-5 * (p.note - 20) * (p.note - 20);
-             for (auto& p : s.hammerSteife.punkte) p.wert = 183.0 * std::exp(0.045 * (p.note - 20));
+             for (auto& p : s.hammerHysterese.points) p.value = 0.9894 - 8.8e-5 * (p.note - 20) * (p.note - 20);
+             for (auto& p : s.hammerSteife.points) p.value = 183.0 * std::exp(0.045 * (p.note - 20));
          }},
         {"S2 (Kartofelev & Stulov 2014)", [epsN](hammer::HammerSaite& s) {
-             for (auto& p : s.hammerHysterese.punkte) p.wert = 0.9894 + epsN * (p.note - 20);
-             for (auto& p : s.hammerSteife.punkte)
+             for (auto& p : s.hammerHysterese.points) p.value = 0.9894 + epsN * (p.note - 20);
+             for (auto& p : s.hammerSteife.points)
              {
                  const int n = p.note - 20;
-                 p.wert = 15500.0 * std::exp(0.059 * n) * (1.0 - (0.9894 + epsN * n));
+                 p.value = 15500.0 * std::exp(0.059 * n) * (1.0 - (0.9894 + epsN * n));
              }
          }},
     };
@@ -645,7 +645,7 @@ TEST_CASE("Loop Leiser Anschlag HS-2 Diagnose (LUMIVIZ_HS2_MESSUNG) — Helligke
                     std::vector<float> mono;
                     hammer::rechneHammerTon(s, a, mono, kRate, &m);
                     const std::vector<double> d(mono.begin(), mono.end());
-                    const lumi::messung::KanalMessung km = lumi::messung::messeKanal(d, kRate, hz(taste), lumi::kern::fft(), false);
+                    const lumi::messung::KanalMessung km = lumi::messung::messeKanal(d, kRate, hz(taste), lumi::core_models::fft(), false);
                     const lumi::messung::TeiltonKurz* t1 = km.erkannt ? km.teilton(1) : nullptr;
                     const double dtFein = 1.0 / (static_cast<double>(kRate) * ueber);
                     const double p1 = pulsDb(m.kraftN, dtFein, hz(taste));

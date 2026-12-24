@@ -44,10 +44,10 @@ struct WavErgebnis
 /// `stereo` (links und rechts im Wechsel) nach `pfad` schreiben. `dither` gilt nur fuer
 /// 16 Bit. Die Datei entsteht erst, wenn alles geschrieben ist (`QSaveFile`); was ueber
 /// die Grenze von RIFF (4 GB) ginge, wird nicht geschrieben.
-[[nodiscard]] WavErgebnis schreibeWav(const QString& pfad, std::span<const float> stereo, int rate, WavTiefe tiefe,
+[[nodiscard]] WavErgebnis schreibeWav(const QString& pfad, std::span<const float> stereo, int rate, WavDepth tiefe,
                                       bool dither = false);
 
 /// Lesen, was `schreibeWav` schreibt (auch Mono), ueber `liesWavBytes`. Leer = nicht zu lesen.
-[[nodiscard]] std::optional<WavInhalt> liesWav(const QString& pfad);
+[[nodiscard]] std::optional<WavContent> liesWav(const QString& pfad);
 
 }  // namespace lumi::audio

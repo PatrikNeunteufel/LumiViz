@@ -37,7 +37,7 @@
 #include <cmath>
 #include <vector>
 
-namespace lumi::kern::umlauf
+namespace lumi::core_models::umlauf
 {
 
 /// Die Werte einer Saite (SI). Durchmesser > 0: monofil (Luft nach Stokes), sonst Valette mit η_F und η_A.

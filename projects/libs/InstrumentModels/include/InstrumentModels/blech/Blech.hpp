@@ -84,7 +84,7 @@
 #include <string>
 #include <vector>
 
-namespace lumi::kern::blech
+namespace lumi::core_models::blech
 {
 
 /// Ein Daempfer als Satz (T3b a): ein Helmholtz-Resonator am Schallstueck.
@@ -233,23 +233,23 @@ struct BlechSpiel
     double beta = 1.2;                   ///< (γ + 1)/2; β_eff = β · V (LR13 a); 0 = linear
     double schmetternEckHz = 2.0;        ///< Tiefpass des Gleichanteils (LR12 a)
     // --- je Note gestimmt ---
-    Kurve lippeJeNote;                   ///< f_L/f_Note bei mf (linear)
-    Kurve lippeJeNoteLeise;              ///< … bei pp
-    Kurve lippeJeNoteLaut;               ///< … bei ff
-    Kurve zugJeNote;                     ///< Zusatzlaenge des Zylinders, m (linear)
-    Kurve schwelleJeNote;                ///< Schwelle des Modells am gestimmten Ton, Pa (log)
-    Kurve endeJeNote;                    ///< Ende der Kennlinie, Pa (log); leer = ohne Grenze
+    Curve lippeJeNote;                   ///< f_L/f_Note bei mf (linear)
+    Curve lippeJeNoteLeise;              ///< … bei pp
+    Curve lippeJeNoteLaut;               ///< … bei ff
+    Curve zugJeNote;                     ///< Zusatzlaenge des Zylinders, m (linear)
+    Curve schwelleJeNote;                ///< Schwelle des Modells am gestimmten Ton, Pa (log)
+    Curve endeJeNote;                    ///< Ende der Kennlinie, Pa (log); leer = ohne Grenze
     /// LR16 a (neu, S271): die groesste Oeffnung der Lippe im Dauerzustand ueber dem Ruhespalt (y_max / H0, linear) bei mf,
     /// pp, ff — dort steht die Lippe beim Loesen der Zunge; leer = in Ruhe
-    Kurve oeffnungJeNote;
-    Kurve oeffnungJeNoteLeise;
-    Kurve oeffnungJeNoteLaut;
-    Kurve nachklangJeNote;               ///< BW4 a: Ausklang nach dem Ende des Haltens im pp bis −60 dB, s (log)
+    Curve oeffnungJeNote;
+    Curve oeffnungJeNoteLeise;
+    Curve oeffnungJeNoteLaut;
+    Curve nachklangJeNote;               ///< BW4 a: Ausklang nach dem Ende des Haltens im pp bis −60 dB, s (log)
     /// BD1 a (S272): die Expression, bei der die Taste am Dauerton 2, 4 … 20 dB leiser klingt als bei 1 (`dynamik::kStufen`)
-    std::vector<Kurve> staerkeJeStufe = std::vector<Kurve>(10);
-    Kurve dynamikDb;                     ///< BD3 a: wie viel leiser die Taste am Dauerton bei Expression 0 klingt als bei 1, dB
+    std::vector<Curve> staerkeJeStufe = std::vector<Curve>(10);
+    Curve dynamikDb;                     ///< BD3 a: wie viel leiser die Taste am Dauerton bei Expression 0 klingt als bei 1, dB
     /// ST1-2 a (S282): gespielte Cent je Cent Versatz der Lippe bei mf (linear); leer = 1. Geht nicht in den Ton ein
-    Kurve lippenAnteilJeNote;
+    Curve lippenAnteilJeNote;
     // --- Schwankung und Geraeusch (34m-10d-1; AT1-1 a, AT1-2 a, AT2-1 a; wirken nur mit einer Saat, SA1 a) ---
     /// Lippenfrequenz mal (1 + s_L · x_L) bei pp, mf, ff (x_L ein Ornstein-Uhlenbeck-Prozess mit Varianz 1); dazwischen wie
     /// die Lippe (`zwischenStaerken`); 0 = keine
@@ -303,7 +303,7 @@ struct Glied
     int note = 60;
     double hz = 261.63;
     bool growl = false;  ///< 34m-8 (BW2 a): Growl an dieser Note
-    Bindung bindung = Bindung::Legato;  ///< 34m-10h-2: an die vorige; am ersten Glied ohne Wirkung
+    Slur bindung = Slur::Legato;  ///< 34m-10h-2: an die vorige; am ersten Glied ohne Wirkung
 };
 
 /// Die Art einer Note am Ende (T3c a).
@@ -319,7 +319,7 @@ struct Gliedstaerke
 {
     double expression = 0.5;
     double pegel = 1.0;
-    Spur expressionVerlauf, pegelVerlauf;  ///< Frames ab dem Beginn der Kette; leer = der feste Wert
+    Lane expressionVerlauf, pegelVerlauf;  ///< Frames ab dem Beginn der Kette; leer = der feste Wert
 };
 
 /// 34m-10h-1: so lange geht der Blasdruck ueber einen Wechsel der Kette, Mitte am Wechsel (Logie 2012 Abb. 4.3, Horn).
@@ -341,11 +341,11 @@ struct BlechAnschlag
     /// 34m-8 (ZV3 a wie die Zunge): laufende Spuren in Frames ab dem Beginn der ersten Note; ohne Punkte gilt der feste Wert
     /// oben (Bit fuer Bit wie 34m-7). `expressionVerlauf` 0 … 1 waehlt Blasdruck und Lippe je Frame (LR14 a),
     /// `pitchVerlauf` und `vibratoVerlauf` in Cent
-    Spur expressionVerlauf, pitchVerlauf, vibratoVerlauf;
+    Lane expressionVerlauf, pitchVerlauf, vibratoVerlauf;
     /// 34m-10e (AT3 a): die Linie *Lippe* — die Abweichung der Lippenfrequenz von der gestimmten in Cent, fest und als Verlauf
     /// wie oben; der Zug folgt ihr nicht. Der *Atem* steckt in `expression` und `expressionVerlauf` (AT3-2 a).
     double lippeCent = 0.0;
-    Spur lippeVerlauf;
+    Lane lippeVerlauf;
     Endart ende = Endart::Normal;   ///< am Ende der Kette (BW1 a); Tiefe und Laenge aus dem Spiel
     double vokal = 0.0;             ///< Spur „Vokal“ 0 … 1 (nur mit Vokaltrakt)
     int daempfer = -1;              ///< Index in `BlechSpiel::daempfer`, −1 = offen
@@ -355,7 +355,7 @@ struct BlechAnschlag
     double pegel = 1.0;             ///< BD3 a: der Faktor am Ausgang (der Rest einer Stufe unter der Dynamik der Taste)
     /// SB1-1 a (S284): der Rest ueber die Zeit, wenn ein laufender Schub (Faktor ueber 1) ihn aendert, in Frames ab dem Beginn
     /// der ersten Note; leer = `pegel` fest (Bit fuer Bit wie vorher)
-    Spur pegelVerlauf;
+    Lane pegelVerlauf;
     int rate = 48000;
     /// 34m-10d-1 (SA1 a): die Saat von Schwankung und Strahlrauschen; 0 = ohne (Stimmer, Bezug, Messung: Bit fuer Bit wie
     /// ohne die Werte des Zufalls)
@@ -487,7 +487,7 @@ void rechneBlechTonGesteuert(const BlechSpiel& s, const BlechAnschlag& a, const 
 
 /// Die Impedanz, die die Lippe sieht, bei Zusatzlaenge `zusatzM` (Schleife: an den abgetasteten Filtern, gemischt wie im
 /// Ton; modal: die Modensumme) — fuer die Analyse am Kern.
-[[nodiscard]] Komplex impedanzImKern(const BlechSpiel& s, double zusatzM, double hz, int daempfer = -1);
+[[nodiscard]] Complex impedanzImKern(const BlechSpiel& s, double zusatzM, double hz, int daempfer = -1);
 
 /// Filter, Eingangsglied bzw. Pole, Residuen und Ausgang vorab rechnen (nach jeder Aenderung an Bohrung oder Daempfern;
 /// 48 kHz).

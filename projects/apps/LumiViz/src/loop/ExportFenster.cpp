@@ -64,13 +64,13 @@ QString groesseText(qint64 bytes)
     return QStringLiteral("%1 MB").arg(static_cast<double>(bytes) / (1024.0 * 1024.0), 0, 'f', 1);
 }
 
-QString formatSchluessel(audio::WavTiefe tiefe)
+QString formatSchluessel(audio::WavDepth tiefe)
 {
     switch (tiefe)
     {
-    case audio::WavTiefe::Pcm24: return QStringLiteral("pcm24");
-    case audio::WavTiefe::Pcm16: return QStringLiteral("pcm16");
-    case audio::WavTiefe::Gleitkomma32: break;
+    case audio::WavDepth::Pcm24: return QStringLiteral("pcm24");
+    case audio::WavDepth::Pcm16: return QStringLiteral("pcm16");
+    case audio::WavDepth::Float32: break;
     }
     return QStringLiteral("float32");
 }
@@ -278,9 +278,9 @@ ExportWunsch ExportFenster::wunschJetzt() const
     QString datei = QDir::fromNativeSeparators(m_datei->text().trimmed());
     if (!datei.endsWith(QLatin1String(".wav"), Qt::CaseInsensitive)) datei += QStringLiteral(".wav");
     wunsch.datei = datei;
-    wunsch.tiefe = m_pcm24->isChecked()   ? audio::WavTiefe::Pcm24
-                   : m_pcm16->isChecked() ? audio::WavTiefe::Pcm16
-                                          : audio::WavTiefe::Gleitkomma32;
+    wunsch.tiefe = m_pcm24->isChecked()   ? audio::WavDepth::Pcm24
+                   : m_pcm16->isChecked() ? audio::WavDepth::Pcm16
+                                          : audio::WavDepth::Float32;
     if (m_vorlage.art == ExportArt::Loop)
     {
         wunsch.ende = m_mitNachklang->isChecked() ? LoopEnde::Nachklang : LoopEnde::Nahtlos;

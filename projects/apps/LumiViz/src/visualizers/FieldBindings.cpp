@@ -16,8 +16,8 @@ namespace
 constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
 
 // Zugriff ueber std::get<T>(p).member: ein umbenanntes Feld bricht den Build.
-#define LV_FELD(T, member, json, name, alias, skala, art, klasse, lo, hi)      \
-    Feld{json, name, alias, skala, Art::art, Klasse::klasse, lo, hi,           \
+#define LV_FELD(T, member, json, name, alias, scale, art, klasse, lo, hi)      \
+    Feld{json, name, alias, scale, Art::art, Klasse::klasse, lo, hi,           \
          [](const EffectParams& p) { return lese(std::get<T>(p).member); },   \
          [](EffectParams& p, double v) { setze(std::get<T>(p).member, v); }}
 

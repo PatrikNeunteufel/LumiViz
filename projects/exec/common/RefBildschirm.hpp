@@ -76,7 +76,7 @@ struct RefMonitor
 
 namespace detail
 {
-inline BOOL CALLBACK refMonitorSammeln(HMONITOR mon, HDC, LPRECT, LPARAM ziel)
+inline BOOL CALLBACK refMonitorSammeln(HMONITOR mon, HDC, LPRECT, LPARAM target)
 {
     MONITORINFOEXA info;
     ZeroMemory(&info, sizeof(info));
@@ -89,7 +89,7 @@ inline BOOL CALLBACK refMonitorSammeln(HMONITOR mon, HDC, LPRECT, LPARAM ziel)
         m.monitor = info.rcMonitor;
         m.arbeit = info.rcWork;
         m.primaer = (info.dwFlags & MONITORINFOF_PRIMARY) != 0;
-        reinterpret_cast<std::vector<RefMonitor>*>(ziel)->push_back(m);
+        reinterpret_cast<std::vector<RefMonitor>*>(target)->push_back(m);
     }
     return TRUE;
 }
@@ -105,10 +105,10 @@ inline std::string refGross(std::string s)
 /// Alle Monitore in Aufzählungsreihenfolge
 inline std::vector<RefMonitor> refMonitore()
 {
-    std::vector<RefMonitor> liste;
+    std::vector<RefMonitor> list;
     EnumDisplayMonitors(nullptr, nullptr, detail::refMonitorSammeln,
-                        reinterpret_cast<LPARAM>(&liste));
-    return liste;
+                        reinterpret_cast<LPARAM>(&list));
+    return list;
 }
 
 /**
@@ -119,34 +119,34 @@ inline std::vector<RefMonitor> refMonitore()
  */
 inline bool refBildschirmSuchen(RefMonitor& treffer, const char* werkzeug)
 {
-    const char* roh = std::getenv(kRefBildschirmVar);
-    if (roh == nullptr || *roh == '\0') return false;
+    const char* raw = std::getenv(kRefBildschirmVar);
+    if (raw == nullptr || *raw == '\0') return false;
 
-    const std::string wunsch = detail::refGross(roh);
-    const std::vector<RefMonitor> liste = refMonitore();
-    for (const RefMonitor& m : liste)
+    const std::string wunsch = detail::refGross(raw);
+    const std::vector<RefMonitor> list = refMonitore();
+    for (const RefMonitor& m : list)
         if (detail::refGross(m.name) == wunsch)
         {
             treffer = m;
             std::printf("%s Bildschirm %s (%s=%s)\n", werkzeug, m.name.c_str(),
-                        kRefBildschirmVar, roh);
+                        kRefBildschirmVar, raw);
             return true;
         }
     // Rückfall Index — nur wenn der Wert ganz aus Ziffern besteht
-    char* ende = nullptr;
-    const long idx = std::strtol(roh, &ende, 10);
-    if (ende != roh && *ende == '\0' && idx >= 0 && idx < static_cast<long>(liste.size()))
+    char* end = nullptr;
+    const long idx = std::strtol(raw, &end, 10);
+    if (end != raw && *end == '\0' && idx >= 0 && idx < static_cast<long>(list.size()))
     {
-        treffer = liste[static_cast<size_t>(idx)];
+        treffer = list[static_cast<size_t>(idx)];
         std::printf("%s Bildschirm %s (%s=%s, Index)\n", werkzeug, treffer.name.c_str(),
-                    kRefBildschirmVar, roh);
+                    kRefBildschirmVar, raw);
         return true;
     }
     std::fprintf(stderr, "%s WARNUNG: %s=%s passt auf keinen Monitor — Standardort. "
-                         "Vorhanden:\n", werkzeug, kRefBildschirmVar, roh);
-    for (size_t i = 0; i < liste.size(); ++i)
-        std::fprintf(stderr, "  [%d] %s%s\n", static_cast<int>(i), liste[i].name.c_str(),
-                     liste[i].primaer ? " (primaer)" : "");
+                         "Vorhanden:\n", werkzeug, kRefBildschirmVar, raw);
+    for (size_t i = 0; i < list.size(); ++i)
+        std::fprintf(stderr, "  [%d] %s%s\n", static_cast<int>(i), list[i].name.c_str(),
+                     list[i].primaer ? " (primaer)" : "");
     return false;
 }
 

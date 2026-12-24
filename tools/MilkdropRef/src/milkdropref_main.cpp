@@ -132,7 +132,7 @@ bool initD3d(HWND hwnd, int width, int height)
 void buildPcm(int frame, const lumi::synth::Optionen& opt, unsigned char* left,
               unsigned char* right)
 {
-    if (opt.stille)
+    if (opt.silence)
     {
         // Stille = 0 (Zweierkomplement, s. unten). Bis S80 stand hier 128 —
         // der Kern las das als −128, also volles negatives Gleichsignal.
@@ -141,7 +141,7 @@ void buildPcm(int frame, const lumi::synth::Optionen& opt, unsigned char* left,
         return;
     }
     static lumi::synth::Frame klang;
-    lumi::synth::erzeuge(frame, opt, klang);
+    lumi::synth::create(frame, opt, klang);
     // BEFUND S80: Winamp liefert VORZEICHENBEHAFTETE 8-bit-Werte (das obere
     // Byte der 16-bit-Samples, `VIS.cpp:766/774`), und der Kern wandelt mit
     // `(pcm ^ 128) - 128` (pluginshell.cpp:1668) — er erwartet Zweierkomplement.
@@ -396,7 +396,7 @@ static int zufallTexturenSchreiben()
         {
             if (wcscmp(t.texname, kNamen[i]) != 0 || t.texptr == nullptr) continue;
             const lumi::zufall::Rauschbild& b = bilder[static_cast<size_t>(i)];
-            const int n = b.groesse;
+            const int n = b.size;
             // RGBA (LumiViz, Byte 0 = R) -> A8R8G8B8 im Speicher: B, G, R, A
             const auto kopiere = [&](unsigned char* dst, const unsigned char* src,
                                      int pixel) {
@@ -465,7 +465,7 @@ int main(int argc, char** argv)
     int width = 640, height = 480;
     bool silence = false;
     bool show = false;
-    unsigned int saat = lumi::saat::kSeedAus;  // Vorgabe: wie bisher ohne Saat
+    unsigned int seed = lumi::saat::kSeedAus;  // Vorgabe: wie bisher ohne Saat
     bool zufallLumiviz = false;  // S80: Zufallsdaten wie LumiViz (s. oben)
     int meshX = 0;               // S80: 0 = Kern-Vorgabe (64x64)
     int meshY = 0;
@@ -500,7 +500,7 @@ int main(int argc, char** argv)
         {
             // Startwert des Feedback-Puffers; 0 = aus (Bestandsverhalten).
             // Basis 0 => "0x..." wird als hex gelesen, wie auf unserer Seite.
-            saat = static_cast<unsigned int>(std::strtoul(argv[++i], nullptr, 0));
+            seed = static_cast<unsigned int>(std::strtoul(argv[++i], nullptr, 0));
         }
         else if (arg == "--audio-muster" && i + 1 < argc)
         {
@@ -715,8 +715,8 @@ int main(int argc, char** argv)
         // liest die Saat wie bei LumiViz. Sonst haengt am Zaehler nur
         // ClearErrors in LoadPreset (> 4, plugin.cpp:7206) — kein Einfluss aufs
         // Bild.
-        const bool saatOk = saatEinspeisen(saat, saatW, saatH);
-        if (saat != lumi::saat::kSeedAus)
+        const bool saatOk = saatEinspeisen(seed, saatW, saatH);
+        if (seed != lumi::saat::kSeedAus)
         {
             if (!saatOk)
             {
@@ -726,8 +726,8 @@ int main(int argc, char** argv)
             g_plugin.m_nFramesSinceResize = 1;
         }
         std::printf("[MilkdropRef] Feedback-Puffer: %dx%d (Fenster %dx%d), "
-                    "Saat 0x%X%s\n", saatW, saatH, width, height, saat,
-                    saat != lumi::saat::kSeedAus ? " eingespeist" : "");
+                    "Saat 0x%X%s\n", saatW, saatH, width, height, seed,
+                    seed != lumi::saat::kSeedAus ? " eingespeist" : "");
         std::fflush(stdout);
 
         int uiKipp = 0;
@@ -745,7 +745,7 @@ int main(int argc, char** argv)
             lumi::synth::Optionen synthOpt;
             synthOpt.muster = muster;
             synthOpt.geschmack = lumi::synth::Geschmack::Milkdrop;
-            synthOpt.stille = silence;
+            synthOpt.silence = silence;
             buildPcm(f, synthOpt, pcmL, pcmR);
             if (zufallLumiviz) zufallZustandSetzen(ladungsSeed);
             const unsigned int zuegeVorher = lumi_rand_zaehler;

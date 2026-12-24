@@ -28,7 +28,7 @@
 #include <cstddef>
 #include <vector>
 
-namespace lumi::kern
+namespace lumi::core_models
 {
 
 class Polbank
@@ -36,7 +36,7 @@ class Polbank
 public:
     Polbank() = default;
     /// Je Pol ein Gewicht (gleich viele).
-    Polbank(const std::vector<Komplex>& pol, const std::vector<Komplex>& gewicht);
+    Polbank(const std::vector<Complex>& pol, const std::vector<Complex>& gewicht);
 
     /// Den Eingang dieses Takts eintragen; liefert Σ 2 · Re(g · z) mit den neuen Zustaenden.
     double schritt(double eingang);

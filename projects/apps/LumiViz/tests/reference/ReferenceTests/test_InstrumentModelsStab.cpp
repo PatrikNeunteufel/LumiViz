@@ -46,8 +46,8 @@
 #include <string>
 #include <vector>
 
-using namespace lumi::kern;
-using namespace lumi::kern::stab;
+using namespace lumi::core_models;
+using namespace lumi::core_models::stab;
 
 namespace
 {
@@ -56,7 +56,7 @@ namespace
 struct IcBezug
 {
     std::map<std::string, std::string> abdruck;
-    std::map<std::string, Kurve> fenster;
+    std::map<std::string, Curve> fenster;
 };
 
 const IcBezug& icBezug()
@@ -75,12 +75,12 @@ const IcBezug& icBezug()
                 z >> r.abdruck[name];
             else if (art == "fenster")
             {
-                Kurve k;
+                Curve k;
                 std::string paar;
                 while (z >> paar)
                 {
                     const auto gleich = paar.find('=');
-                    k.punkte.push_back({std::stoi(paar.substr(0, gleich)), std::strtod(paar.c_str() + gleich + 1, nullptr)});
+                    k.points.push_back({std::stoi(paar.substr(0, gleich)), std::strtod(paar.c_str() + gleich + 1, nullptr)});
                 }
                 r.fenster[name] = k;
             }
@@ -102,7 +102,7 @@ bool vollStimmen()
 lumi::messung::Stimmer testStimmer()
 {
     if (vollStimmen()) return lumi::messung::stabStimmer();
-    return lumi::messung::Stimmer{std::string(kKernName), [](const Fabrik& f, const Werte& w, const std::vector<std::string>& namen) {
+    return lumi::messung::Stimmer{std::string(kKernName), [](const Factory& f, const Values& w, const std::vector<std::string>& namen) {
                                       const bool bogen = spielAus(w).bogen;
                                       std::vector<std::string> ohneFenster;
                                       for (const std::string& n : namen)
@@ -112,9 +112,9 @@ lumi::messung::Stimmer testStimmer()
                                           for (const std::string& n : namen)
                                               if (n != kPartnerPegel)
                                               {
-                                                  Kurve k = icBezug().fenster.at(n);
-                                                  k.belegkraft = Belegkraft::Rechnung;
-                                                  k.quellen = {"lumiviz"};
+                                                  Curve k = icBezug().fenster.at(n);
+                                                  k.evidenceLevel = EvidenceLevel::Calculation;
+                                                  k.sources = {"lumiviz"};
                                                   aus.emplace_back(n, k);
                                               }
                                       return aus;
@@ -122,24 +122,24 @@ lumi::messung::Stimmer testStimmer()
 }
 
 /// Die Werte einer Vorlage, gestimmt und mit Bezug — wie `InstrumentTuneTool --all --reference` (einmal je Lauf).
-const Werte& fertigeWerte(const std::string& name)
+const Values& fertigeWerte(const std::string& name)
 {
     static std::mutex sperre;
-    static std::map<std::string, Werte> fertig;
+    static std::map<std::string, Values> fertig;
     const std::lock_guard<std::mutex> g(sperre);
     if (const auto it = fertig.find(name); it != fertig.end()) return it->second;
     for (const Vorlage& v : vorlagen())
         if (v.name == name)
         {
-            Werte w = werteAus(v.spiel);
+            Values w = werteAus(v.spiel);
             const lumi::messung::StimmBericht b = lumi::messung::stimmeUndNormiere(kerne(), {testStimmer()}, kKernName, w, true, true);
             REQUIRE_MESSAGE(b.fehler.empty(), name << ": " << (b.fehler.empty() ? std::string() : b.fehler.front()));
-            const std::vector<std::string> f = richteWerte(kernTyp().tafel, w);
+            const std::vector<std::string> f = sanitizeValues(kernTyp().table, w);
             REQUIRE_MESSAGE(f.empty(), name << ": " << (f.empty() ? std::string() : f.front()));
             return fertig.emplace(name, std::move(w)).first->second;
         }
     FAIL("keine Vorlage " << name);
-    static const Werte leer;
+    static const Values leer;
     return leer;
 }
 
@@ -184,11 +184,11 @@ double spitze(const std::vector<float>& t)
 /// Der Betrag der DFT bei f ueber einen Ausschnitt (Hann-Fenster) — wie IC `test_stab.cpp`.
 double bandBetrag(const std::vector<float>& x, std::size_t ab, std::size_t n, double f, double fs)
 {
-    Komplex s(0.0, 0.0);
+    Complex s(0.0, 0.0);
     for (std::size_t i = 0; i < n && ab + i < x.size(); ++i)
     {
         const double w = 0.5 - 0.5 * std::cos(2.0 * std::numbers::pi * i / n);
-        s += w * x[ab + i] * std::exp(Komplex(0.0, -2.0 * std::numbers::pi * f * (ab + i) / fs));
+        s += w * x[ab + i] * std::exp(Complex(0.0, -2.0 * std::numbers::pi * f * (ab + i) / fs));
     }
     return std::abs(s);
 }
@@ -298,18 +298,18 @@ TEST_CASE("InstrumentModels 34g Reibung: Galluzzo, Haften mit Hysterese, Gleitpu
 
 TEST_CASE("InstrumentModels 34g Kern bar: Tafel, Fabrik, Vorlagen, Werte hin und zurueck")
 {
-    const KernTyp& t = kernTyp();
-    const std::vector<std::string> fehler = pruefeTafel(t.tafel);
+    const CoreType& t = kernTyp();
+    const std::vector<std::string> fehler = checkTable(t.table);
     CHECK_MESSAGE(fehler.empty(), (fehler.empty() ? std::string() : fehler.front()));
-    REQUIRE(kerne().typ(kKernName) != nullptr);
-    CHECK(kerne().namen() == std::vector<std::string>{"hammerString", "bar", "membrane", "struckString", "freeReed", "pluckedString", "lipReed"});  // 34m: lipReed
-    CHECK(t.tafel.bezugWert == kBezug);
-    CHECK(t.tafel.umfangVon == "noteMin");
-    CHECK(t.auskunft.rechenweg == Rechenweg::Note);
+    REQUIRE(kerne().type(kKernName) != nullptr);
+    CHECK(kerne().names() == std::vector<std::string>{"hammerString", "bar", "membrane", "struckString", "freeReed", "pluckedString", "lipReed"});  // 34m: lipReed
+    CHECK(t.table.referenceValue == kBezug);
+    CHECK(t.table.keyRangeFrom == "noteMin");
+    CHECK(t.info.computePath == ComputePath::Note);
     // die gestimmten Werte: der Pegel des Partners vor den Fenstern (KS2 a)
     std::vector<std::string> gestimmt;
-    for (const ParameterAngabe& a : t.tafel.werte)
-        if (a.gestimmt) gestimmt.push_back(a.name);
+    for (const ParameterSpec& a : t.table.values)
+        if (a.tuned) gestimmt.push_back(a.name);
     CHECK(gestimmt == std::vector<std::string>{"partnerGain", "bowForceLowPp", "bowForceHighPp", "bowForceLowMf", "bowForceHighMf",
                                                "bowForceLowFf", "bowForceHighFf"});
 
@@ -329,19 +329,19 @@ TEST_CASE("InstrumentModels 34g Kern bar: Tafel, Fabrik, Vorlagen, Werte hin und
         // hin und zurueck Bit fuer Bit (Werte → Spiel → Werte), an gerichteten Werten: der Wurlitzer erbt die
         // konstanten Kurven des Rhodes mit Punkten bei 28 und 100 — sie bleiben dort, auch ausserhalb seines Umfangs
         // 33 … 96 (KL4-1 a: der Umfang des Instruments verschiebt keine Stuetzpunkte)
-        const Werte w = werteAus(v.spiel);
-        Werte gerichtet = fertigeWerte(v.name);
-        gerichtet.gestimmtAus.clear();
-        Werte zurueck = werteAus(spielAus(gerichtet));
-        CHECK(richteWerte(t.tafel, zurueck).empty());  // in die Reihenfolge der Tafel
+        const Values w = werteAus(v.spiel);
+        Values gerichtet = fertigeWerte(v.name);
+        gerichtet.tunedFrom.clear();
+        Values zurueck = werteAus(spielAus(gerichtet));
+        CHECK(sanitizeValues(t.table, zurueck).empty());  // in die Reihenfolge der Tafel
         CHECK(zurueck == gerichtet);
-        for (const auto& [n, wert] : gerichtet.felder)
-            if (const Wert* z = zurueck.finde(n); z == nullptr || !(*z == wert)) CHECK_MESSAGE(false, "anders: " << n << " " << wertAlsText(wert) << " / " << (z ? wertAlsText(*z) : std::string("-")));
+        for (const auto& [n, wert] : gerichtet.fields)
+            if (const Value* z = zurueck.find(n); z == nullptr || !(*z == wert)) CHECK_MESSAGE(false, "anders: " << n << " " << valueAsText(wert) << " / " << (z ? valueAsText(*z) : std::string("-")));
         // der Umfang des Instruments (KS1 a)
-        CHECK(tastenumfang(t.tafel, w) == std::pair<int, int>{v.spiel.noteMin, v.spiel.noteMax});
+        CHECK(keyRangeOf(t.table, w) == std::pair<int, int>{v.spiel.noteMin, v.spiel.noteMax});
         // jede Kurve traegt eine Quelle (WZ1 a)
-        for (const auto& [n, wert] : w.felder)
-            if (const Kurve* k = std::get_if<Kurve>(&wert); k != nullptr && !k->punkte.empty()) CHECK_MESSAGE(!k->quellen.empty(), n);
+        for (const auto& [n, wert] : w.fields)
+            if (const Curve* k = std::get_if<Curve>(&wert); k != nullptr && !k->points.empty()) CHECK_MESSAGE(!k->sources.empty(), n);
     }
 }
 
@@ -357,17 +357,17 @@ TEST_CASE("InstrumentModels 34g Kern bar: gestimmt und normiert Bit fuer Bit wie
         const std::vector<float> ton = mitteTon(s);
         CHECK(spitze(ton) > 0.0);
         CHECK(std::isfinite(rms(ton)));
-        CHECK(abdruck(ton) == ic.abdruck.at("stab_" + v.spiel.name + "_mitte_a-12"));
+        CHECK(fingerprint(ton) == ic.abdruck.at("stab_" + v.spiel.name + "_mitte_a-12"));
     }
     // die Fenster des Bogens, am Modell gestimmt (nur mit LUMIVIZ_34G_STIMMEN=1, sonst die aus IC), gegen die aus IC
     if (!vollStimmen()) MESSAGE("die Fenster des Bogens aus IC — am Modell gestimmt nur mit LUMIVIZ_34G_STIMMEN=1 (rund 150 s)");
-    const Werte& vib = fertigeWerte("vibraphone");
+    const Values& vib = fertigeWerte("vibraphone");
     for (const auto& [name, kurve] : ic.fenster)
     {
         CAPTURE(name);
-        const Kurve& k = vib.kurve(name);
-        CHECK(k.punkte == kurve.punkte);
-        CHECK(k.belegkraft == Belegkraft::Rechnung);
+        const Curve& k = vib.curve(name);
+        CHECK(k.points == kurve.points);
+        CHECK(k.evidenceLevel == EvidenceLevel::Calculation);
     }
     // der gestrichene Ton mit den Fenstern aus IC (unabhaengig davon, ob die eigenen gleich sind)
     StabSpiel mitIc = spielAus(vib);
@@ -378,9 +378,9 @@ TEST_CASE("InstrumentModels 34g Kern bar: gestimmt und normiert Bit fuer Bit wie
     }
     std::vector<float> g;
     rechneStabTon(mitIc, gestrichen(72, 0.5), g, 48000);
-    CHECK(abdruck(g) == ic.abdruck.at("stab_Vibraphon_gestrichen_m72_mf"));
+    CHECK(fingerprint(g) == ic.abdruck.at("stab_Vibraphon_gestrichen_m72_mf"));
     rechneStabTon(spielAus(vib), gestrichen(72, 0.5), g, 48000);
-    CHECK(abdruck(g) == ic.abdruck.at("stab_Vibraphon_gestrichen_m72_mf"));
+    CHECK(fingerprint(g) == ic.abdruck.at("stab_Vibraphon_gestrichen_m72_mf"));
 }
 
 TEST_CASE("InstrumentModels 34g Stab: Moden aus den Kurven — 1 : 4 : 10 (Marimba), 1 : 3 : 9 (Xylophon), darueber der Balken")
@@ -415,7 +415,7 @@ TEST_CASE("InstrumentModels 34g Stab gegen Rucz & Ulveczki 2021: T60 ohne Rohr �
     CHECK(m.stab[0].t60S == doctest::Approx(kLn1000 / (2.57e-4 * 2 * std::numbers::pi * 348.8)).epsilon(2e-3));
     CHECK(m.stab[0].t60S > 9.0);
     CHECK(m.stab[0].t60S < 13.0);
-    const double sigmaPaar = 0.5 * (sigmaAusT60(m.stab[0].t60S) + sigmaAusT60(m.partner[0].t60S));
+    const double sigmaPaar = 0.5 * (sigmaFromT60(m.stab[0].t60S) + sigmaFromT60(m.partner[0].t60S));
     CHECK(kLn1000 / sigmaPaar == doctest::Approx(0.7).epsilon(0.03));
     std::vector<float> ton;
     rechneStabTon(s, a, ton, 48000);
@@ -461,13 +461,13 @@ TEST_CASE("InstrumentModels 34g Stab: Konvergenz des Kontakts, Rhodes-Tine nach 
 
     StabSpiel g = instrument("Marimba");
     const StabSpiel v = g;
-    g.verhaeltnis2 = kurveAusPunkten({{60, 100.0}});
-    g.kopplungJeKritisch = kurveAusPunkten({{60, 1.0}});
-    g.t60S = Kurve{};
+    g.verhaeltnis2 = curveFromPoints({{60, 100.0}});
+    g.kopplungJeKritisch = curveFromPoints({{60, 1.0}});
+    g.t60S = Curve{};
     g.ueberabtastung = 0;
     richteStabSpiel(g, v);
-    CHECK(wertAn(g.verhaeltnis2, 60, Skala::Linear) == 20.0);
-    CHECK(wertAn(g.kopplungJeKritisch, 60, Skala::Linear) == 1.05);
+    CHECK(valueAtNote(g.verhaeltnis2, 60, Scale::Linear) == 20.0);
+    CHECK(valueAtNote(g.kopplungJeKritisch, 60, Scale::Linear) == 1.05);
     CHECK(g.t60S == v.t60S);
     CHECK(g.ueberabtastung == 1);
 }
@@ -488,11 +488,11 @@ TEST_CASE("InstrumentModels 34g Stab: Motor, Daempferleiste, Tonabnehmer, Hellig
         huelle.push_back(s);
     }
     const auto amp = [&](double f) {
-        Komplex s(0.0, 0.0);
+        Complex s(0.0, 0.0);
         double mittel = 0.0;
         for (const double h : huelle) mittel += h;
         mittel /= static_cast<double>(huelle.size());
-        for (std::size_t i = 0; i < huelle.size(); ++i) s += (huelle[i] - mittel) * std::exp(Komplex(0.0, -2.0 * std::numbers::pi * f * i * 240.0 / 48000.0));
+        for (std::size_t i = 0; i < huelle.size(); ++i) s += (huelle[i] - mittel) * std::exp(Complex(0.0, -2.0 * std::numbers::pi * f * i * 240.0 / 48000.0));
         return std::abs(s);
     };
     CHECK(amp(8.0) > 3.0 * amp(5.0));
@@ -530,7 +530,7 @@ TEST_CASE("InstrumentModels 34g Stab: Motor, Daempferleiste, Tonabnehmer, Hellig
         std::vector<double> x(8192, 0.0);
         for (std::size_t i = 0; i < x.size() && i < t.size(); ++i) x[i] = t[i];
         std::vector<std::complex<double>> sp(x.size() / 2 + 1);
-        fft().vorwaerts(x, sp);
+        fft().forward(x, sp);
         double a1 = 0.0, b1 = 0.0;
         for (std::size_t k = 1; k < sp.size(); ++k)
         {
@@ -586,53 +586,53 @@ TEST_CASE("InstrumentModels 34g Vibraphon gestrichen (KS3 a): obere Lage bei pp 
 
 TEST_CASE("InstrumentModels 34g Kern bar: der Adapter — Daempfer am Ende der Note, Spuren, gestrichen ab bowedFrom, Nachklang")
 {
-    const Werte& w = fertigeWerte("vibraphone");
-    const std::shared_ptr<const Tonkern> k = kerne().erzeuge(kKernName, w);
+    const Values& w = fertigeWerte("vibraphone");
+    const std::shared_ptr<const ToneCore> k = kerne().create(kKernName, w);
     REQUIRE(k);
     const StabSpiel s = spielAus(w);
-    CHECK(ungemessen(kernTyp().tafel, w));
+    CHECK(isUnmeasured(kernTyp().table, w));
     // eine Note: wie rechneStabTon mit dem Daempfer am Ende der Note
-    const Tonauftrag auftrag = einzelnote(69, 440.0, -6, 24000, 48000, 48000.0);
+    const ToneJob auftrag = singleNote(69, 440.0, -6, 24000, 48000, 48000.0);
     std::vector<float> ueber, direkt;
-    k->rechne(auftrag, ueber);
+    k->compute(auftrag, ueber);
     StabAnschlag a = anschlag(69, -6);
     a.daempferAb = 24000;
     rechneStabTon(s, a, direkt, 48000);
     CHECK(ueber == direkt);
     // gestrichen: die Spur `bowed` ab bowedFrom (63); darunter angeschlagen
-    Tonauftrag bogen = einzelnote(72, 440.0 * std::exp2(3.0 / 12.0), 0, 48000, 48000, 48000.0);
-    bogen.spuren.push_back(Spur{std::string(kSpurGestrichen), {{0, 1.0}}});
-    bogen.spuren.push_back(Spur{std::string(spur::kExpression), {{0, 0.5}}});
+    ToneJob bogen = singleNote(72, 440.0 * std::exp2(3.0 / 12.0), 0, 48000, 48000, 48000.0);
+    bogen.lanes.push_back(Lane{std::string(kSpurGestrichen), {{0, 1.0}}});
+    bogen.lanes.push_back(Lane{std::string(lane::kExpression), {{0, 0.5}}});
     std::vector<float> g;
-    k->rechne(bogen, g);
+    k->compute(bogen, g);
     std::vector<float> gd;
     rechneStabTon(s, gestrichen(72, 0.5), gd, 48000);
     CHECK(g == gd);
-    Tonauftrag tief = bogen;
-    tief.noten.front().note = 60;
-    tief.noten.front().hz = 440.0 * std::exp2((60 - 69) / 12.0);
+    ToneJob tief = bogen;
+    tief.notes.front().note = 60;
+    tief.notes.front().hz = 440.0 * std::exp2((60 - 69) / 12.0);
     std::vector<float> gt, at;
-    k->rechne(tief, gt);
+    k->compute(tief, gt);
     StabAnschlag ta = anschlag(60, 0);
     ta.daempferAb = 48000;
     rechneStabTon(s, ta, at, 48000);
     CHECK(gt == at);
     // der Motor ueber die Spur
-    Tonauftrag mitMotor = auftrag;
-    mitMotor.spuren.push_back(Spur{std::string(kSpurMotor), {{0, 4.0}}});
+    ToneJob mitMotor = auftrag;
+    mitMotor.lanes.push_back(Lane{std::string(kSpurMotor), {{0, 4.0}}});
     std::vector<float> mm, md;
-    k->rechne(mitMotor, mm);
+    k->compute(mitMotor, mm);
     a.motor = {{0.0, 4.0}};
     rechneStabTon(s, a, md, 48000);
     CHECK(mm == md);
     // Nachklang nach dem Ende der Note: unter der Daempferleiste hoechstens ihre Abklingzeit (0,3 s)
-    const Frames n = k->nachklang(auftrag, 48000 * 10);
+    const Frames n = k->tail(auftrag, 48000 * 10);
     CHECK(n >= 1);
     CHECK(n <= static_cast<Frames>(std::ceil(0.3 * 48000.0)) + 1);
     // die Kalimba ohne Daempfer klingt laenger nach
-    const std::shared_ptr<const Tonkern> kal = kerne().erzeuge(kKernName, fertigeWerte("kalimba"));
+    const std::shared_ptr<const ToneCore> kal = kerne().create(kKernName, fertigeWerte("kalimba"));
     REQUIRE(kal);
-    CHECK(kal->nachklang(einzelnote(62, 293.66, 0, 4800, 48000, 48000.0), 48000 * 10) > 48000);
+    CHECK(kal->tail(singleNote(62, 293.66, 0, 4800, 48000, 48000.0), 48000 * 10) > 48000);
 }
 
 TEST_CASE("InstrumentModels 34g Rechenzeit: der schwerste Ton je Instrument und das Verhaeltnis zum Fluegel (meldet nur Zahlen)")
@@ -655,11 +655,11 @@ TEST_CASE("InstrumentModels 34g Rechenzeit: der schwerste Ton je Instrument und 
     const auto frames = static_cast<std::int64_t>(kDauerS * 48000);
     // der Fluegel-Kern (ohne Boden) wie der Bezug der Grenze (`*31b-3 Rechenzeit*`, RZ1-1 a): Taste 21, Stufe 0, 4 s
     // gehalten, 4,8 s Ton — kuerzer schlaegt seine Vorbereitung je Ton durch (gemessen S178: 2 s gaben 4,2 … 5,8 %)
-    const std::shared_ptr<const Tonkern> fluegel = kerne().erzeuge("hammerString", vorgaben(kerne().typ("hammerString")->tafel));
+    const std::shared_ptr<const ToneCore> fluegel = kerne().create("hammerString", defaults(kerne().type("hammerString")->table));
     REQUIRE(fluegel);
     std::vector<float> f;
     constexpr double kFluegelS = 4.8;
-    const double tFluegelGanz = zeit([&] { fluegel->rechne(einzelnote(21, 27.5, 0, 4 * 48000, static_cast<Frames>(kFluegelS * 48000), 48000.0), f); });
+    const double tFluegelGanz = zeit([&] { fluegel->compute(singleNote(21, 27.5, 0, 4 * 48000, static_cast<Frames>(kFluegelS * 48000), 48000.0), f); });
     const double tFluegel = tFluegelGanz / kFluegelS * kDauerS;  // auf 2 s Ton gerechnet: das Verhaeltnis der Anteile
     MESSAGE("Fluegel-Kern A0, 4 s gehalten, 4,8 s Ton: " << 100.0 * tFluegelGanz / kFluegelS << " % der Echtzeit");
     for (const Vorlage& v : vorlagen())
@@ -685,26 +685,26 @@ TEST_CASE("InstrumentModels 34g Rechenzeit: der schwerste Ton je Instrument und 
 
 TEST_CASE("InstrumentModels 34g Kern bar: gestimmte Werte veralten in Reihenfolge — die Masse macht Pegel und Fenster alt")
 {
-    Werte w = fertigeWerte("vibraphone");
+    Values w = fertigeWerte("vibraphone");
     CHECK(lumi::messung::veralteteWerte(kerne(), kKernName, w).empty());
     CHECK_FALSE(lumi::messung::bezugVeraltet(kerne(), kKernName, w));
     // eine Groesse des Klangs: alle gestimmten Werte veralten
-    Kurve masse = w.kurve("mass");
-    masse.punkte.front().wert *= 1.01;
-    Werte geaendert = w;
-    geaendert.setze("mass", masse);
+    Curve masse = w.curve("mass");
+    masse.points.front().value *= 1.01;
+    Values geaendert = w;
+    geaendert.set("mass", masse);
     CHECK(lumi::messung::veralteteWerte(kerne(), kKernName, geaendert).size() == 7);
     // nur der Pegel des Partners von Hand: die Fenster veralten (sie haengen an ihm), er selbst nicht
-    Werte pegel = w;
-    Kurve p = pegel.kurve("partnerGain");
-    p.punkte.front().wert *= 1.01;
-    pegel.setze("partnerGain", p);
+    Values pegel = w;
+    Curve p = pegel.curve("partnerGain");
+    p.points.front().value *= 1.01;
+    pegel.set("partnerGain", p);
     const std::vector<std::string> alt = lumi::messung::veralteteWerte(kerne(), kKernName, pegel);
     CHECK(alt.size() == 6);
     CHECK(std::find(alt.begin(), alt.end(), "partnerGain") == alt.end());
     // der Bezug haengt nicht am Abdruck, wohl am Ton
-    Werte bezug = w;
-    bezug.setze(std::string(kBezug), w.zahl(std::string(kBezug)) * 1.01);
+    Values bezug = w;
+    bezug.set(std::string(kBezug), w.number(std::string(kBezug)) * 1.01);
     CHECK(lumi::messung::veralteteWerte(kerne(), kKernName, bezug).empty());
     CHECK(lumi::messung::bezugVeraltet(kerne(), kKernName, bezug));
 }

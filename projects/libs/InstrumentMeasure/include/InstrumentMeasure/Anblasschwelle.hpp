@@ -66,27 +66,27 @@ struct LippeLinear
     double querHoechstens = 5.0;
     double querRundung = 0.0;  ///< 34m-10g-2d (S292): `BlechSpiel::lippeQuerRundung`; 0 = harter Knick
     /// 34m-10g-2a (LF1 a, S287): die Luft am Spalt (Dichte in der Stroemung nach Bernoulli); `lippeAus` nimmt die des Spiels
-    kern::Luft luft;
+    core_models::Luft luft;
 };
 
 /// Die Lippe eines Spiels.
-[[nodiscard]] LippeLinear lippeAus(const kern::blech::BlechSpiel& s);
+[[nodiscard]] LippeLinear lippeAus(const core_models::blech::BlechSpiel& s);
 
 /// Die Admittanz Y = 1/Z auf einem Raster (vonHz + i·schrittHz) und der Gleichanteil der Impedanz.
 struct AdmittanzRaster
 {
     double vonHz = 15.0;
     double schrittHz = 0.1;
-    std::vector<kern::Komplex> y;
+    std::vector<core_models::Complex> y;
     double gleichZ = 0.0;  ///< Z bei 0 Hz, Pa·s/m³ (die genaue Bohrung: 0)
 };
 
 /// Das Raster aus einer Impedanz z(f) (mit allem, was die Lippe sieht).
-[[nodiscard]] AdmittanzRaster rasterAus(const std::function<kern::Komplex(double)>& z, double vonHz, double bisHz,
+[[nodiscard]] AdmittanzRaster rasterAus(const std::function<core_models::Complex(double)>& z, double vonHz, double bisHz,
                                         double schrittHz = 0.1, double gleichZ = 0.0);
 
 /// Das Raster der genauen Bohrung eines Spiels bei Zusatzlaenge `zusatzM` (das Mundstueck ist Teil der Bohrung).
-[[nodiscard]] AdmittanzRaster rasterDerBohrung(const kern::blech::BlechSpiel& s, double zusatzM, double bisHz = 1400.0,
+[[nodiscard]] AdmittanzRaster rasterDerBohrung(const core_models::blech::BlechSpiel& s, double zusatzM, double bisHz = 1400.0,
                                                double schrittHz = 0.1);
 
 /// Eine Spitze von |Z|.
@@ -124,15 +124,15 @@ struct SchwelleDerSpitze
 /// Die Impedanz, die die Lippe im Kern sieht (siehe Kopf), auf `rate` Hz.
 struct SchleifenImpedanz
 {
-    std::vector<kern::Komplex> z;  ///< je Bin der FFT
+    std::vector<core_models::Complex> z;  ///< je Bin der FFT
     double binHz = 0.0;
     double gleichZ = 0.0;          ///< Z bei 0 Hz (die Summe der Antwort)
     bool abgeklungen = true;       ///< falsch: die Antwort klingt in der Messzeit nicht ab (die Schleife allein ist nicht passiv)
     int rate = 48000;
     /// Z bei f (linear zwischen den Bins)
-    [[nodiscard]] kern::Komplex bei(double hz) const;
+    [[nodiscard]] core_models::Complex bei(double hz) const;
 };
-[[nodiscard]] SchleifenImpedanz schleifenImpedanz(const kern::blech::BlechSpiel& s, double zusatzM, int rate = 48000);
+[[nodiscard]] SchleifenImpedanz schleifenImpedanz(const core_models::blech::BlechSpiel& s, double zusatzM, int rate = 48000);
 
 /// Die Schwelle des Kerns im Zeitbereich bei Lippenfrequenz `lippeHz` (siehe Kopf), gesucht zwischen `vonPa` und `bisPa`.
 struct KernSchwelle
@@ -141,11 +141,11 @@ struct KernSchwelle
     double hz = 0.0;       ///< Ton knapp ueber der Schwelle (Nulldurchgaenge im Kessel)
     bool unterVon = false; ///< schon bei `vonPa` ueber der Schwelle
 };
-[[nodiscard]] KernSchwelle kernSchwelle(const kern::blech::BlechSpiel& s, double lippeHz, double zusatzM, double vonPa,
+[[nodiscard]] KernSchwelle kernSchwelle(const core_models::blech::BlechSpiel& s, double lippeHz, double zusatzM, double vonPa,
                                         double bisPa, int schritte = 10);
 
 /// Dasselbe nach dem Mass des Stimmers (Schwankung ≥ 0,3 nach 0,4 s); ohne Ton.
-[[nodiscard]] KernSchwelle stimmerSchwelle(const kern::blech::BlechSpiel& s, double lippeHz, double zusatzM, double vonPa,
+[[nodiscard]] KernSchwelle stimmerSchwelle(const core_models::blech::BlechSpiel& s, double lippeHz, double zusatzM, double vonPa,
                                            double bisPa, int schritte = 10);
 
 /// Ein Lauf des Kerns bei festem Druck (fuer Messfaelle): Wachstum σ (1/s) zwischen den Fenstern, Spitze–Spitze im
@@ -159,10 +159,10 @@ struct KernLauf
     bool endlich = true;
     [[nodiscard]] bool ueberSchwelle() const { return endlich && (wachstum > 0.0 || schwankung > 0.1); }
 };
-[[nodiscard]] KernLauf kernLauf(const kern::blech::BlechSpiel& s, double lippeHz, double zusatzM, double druckPa);
+[[nodiscard]] KernLauf kernLauf(const core_models::blech::BlechSpiel& s, double lippeHz, double zusatzM, double druckPa);
 
 /// Der Druck im Kessel je Frame bei festem Druck wie in `kernLauf` (fuer Bilder in Messfaellen), `dauerS` lang.
-[[nodiscard]] std::vector<double> kesselVerlauf(const kern::blech::BlechSpiel& s, double lippeHz, double zusatzM, double druckPa,
+[[nodiscard]] std::vector<double> kesselVerlauf(const core_models::blech::BlechSpiel& s, double lippeHz, double zusatzM, double druckPa,
                                                 double dauerS);
 
 }  // namespace lumi::messung

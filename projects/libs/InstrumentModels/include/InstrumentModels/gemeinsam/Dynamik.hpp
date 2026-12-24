@@ -25,7 +25,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lumi::kern::dynamik
+namespace lumi::core_models::dynamik
 {
 
 /// Die Stufen der Kurven Stufe → Staerke: −2, −4 … −20 dB.
@@ -45,22 +45,22 @@ struct AnStufe
 
 /// Die Stufe `stufeDb` (≤ 0) an der Taste `note` (schon auf den Umfang geklemmt) aus den Kurven (siehe Kopf). Ohne
 /// gestimmte Kurven Staerke und Pegel 1 (die Stufe wirkt nicht); ohne Dynamik kein Rest (unter −20 dB der Wert dort).
-[[nodiscard]] AnStufe anStufe(const std::vector<Kurve>& staerkeJeStufe, const Kurve& dynamikDb, int note, double stufeDb);
+[[nodiscard]] AnStufe anStufe(const std::vector<Curve>& staerkeJeStufe, const Curve& dynamikDb, int note, double stufeDb);
 
 /// Seit 0.60.0 (S296, XB1 a): dieselbe Stufe mit einem Faktor der Spuren (Expression, am Blech mal dem Atem): er wirkt auf der
 /// Stufe in dB — Stufe + 40 · lg Faktor (der Pegel e² der Expression, SK9 a), hoechstens 0 dB —, unter der Dynamik der Taste
 /// bleibt der Rest als Pegel (BD3 a). So folgt die Lautheit der gezeichneten Kurve und die Klangfarbe der Anregung. Faktor 1:
 /// genau `anStufe`. Ohne gestimmte Kurven (die Stufe wirkt dort nicht) die Staerke mal dem Faktor, hoechstens 1.
-[[nodiscard]] AnStufe anStufeMitFaktor(const std::vector<Kurve>& staerkeJeStufe, const Kurve& dynamikDb, int note, double stufeDb, double faktor);
+[[nodiscard]] AnStufe anStufeMitFaktor(const std::vector<Curve>& staerkeJeStufe, const Curve& dynamikDb, int note, double stufeDb, double faktor);
 
 /// Seit 0.60.0 (XB1 a): Staerke und Rest ueber die Zeit aus einer oder zwei Spuren, deren Produkt der Faktor ist.
 struct StufenVerlauf
 {
     AnStufe anfang;      ///< am Frame 0
-    Spur staerke, rest;  ///< leer, wo nichts laeuft (es gilt `anfang`); sonst je Millisekunde und an jedem Punkt
+    Lane staerke, rest;  ///< leer, wo nichts laeuft (es gilt `anfang`); sonst je Millisekunde und an jedem Punkt
 };
 /// `a` und `b` in Frames ab dem Beginn des Tons (leer = 1); `anBei` die Stufe zum Faktor (`anStufeMitFaktor`). Tragen beide hoechstens
 /// einen Punkt, laeuft nichts.
-[[nodiscard]] StufenVerlauf stufenVerlauf(const Spur& a, const Spur& b, double rate, const std::function<AnStufe(double faktor)>& anBei);
+[[nodiscard]] StufenVerlauf stufenVerlauf(const Lane& a, const Lane& b, double rate, const std::function<AnStufe(double faktor)>& anBei);
 
 }  // namespace lumi::kern::dynamik

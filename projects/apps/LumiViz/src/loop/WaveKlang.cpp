@@ -325,7 +325,7 @@ Klang rechneWave(const WaveKlang& k, const std::vector<float>& datei, int rate, 
     const std::vector<double> korrektur = mitAutotune ? autotuneKorrektur(k.autotune, *verlauf) : std::vector<double>{};
     if (!k.tonhoehe.empty() || mitAutotune || gedehnt)
         stueck = (k.stimme ? dehnerStimme() : dehner())
-                     .rechne(stueck, rate, b - a, [&k, &korrektur, &dateiSekunde, verlauf, mitAutotune, a, rate](std::int64_t i) {
+                     .compute(stueck, rate, b - a, [&k, &korrektur, &dateiSekunde, verlauf, mitAutotune, a, rate](std::int64_t i) {
                          const double spur = k.tonhoehe.empty() ? 0.0 : kurveBei(k.tonhoehe, 1000.0 * static_cast<double>(a + i) / rate, 0.0);
                          const double gezogen = mitAutotune ? autotuneBei(korrektur, *verlauf, dateiSekunde(i)) : 0.0;
                          return spur + gezogen;

@@ -17,7 +17,7 @@
 #include <numbers>
 #include <stdexcept>
 
-namespace lumi::kern::zupf
+namespace lumi::core_models::zupf
 {
 
 namespace
@@ -164,11 +164,11 @@ double leitwertFuerAbklingen(double z0, double umlaeufe, double sekunden)
     return 0.5 * (lo + hi) / z0;
 }
 
-Daempfer daempferAn(const Steg::Dichte& dichte, double streuung)
+Daempfer daempferAn(const Bridge::Density& dichte, double streuung)
 {
     Daempfer d;
     d.streuung = streuung;
-    if (dichte.dichte <= 0.0) return d;
+    if (dichte.density <= 0.0) return d;
     std::vector<double> f;
     for (double x = 500.0; x <= 4500.0; x += 250.0) f.push_back(x);
     for (double x = 5250.0; x <= 20000.0; x += 250.0) f.push_back(x);
@@ -177,8 +177,8 @@ Daempfer daempferAn(const Steg::Dichte& dichte, double streuung)
     std::vector<double> b(f.size());
     for (std::size_t i = 0; i < f.size(); ++i)
     {
-        const double ziel = f[i] >= dichte.vonHz ? (dichte.dichte + dichte.anstieg * (f[i] - dichte.vonHz)) * streuung * streuung / 4.0 : 0.0;
-        const double gew = f[i] < dichte.vonHz ? 3.0 : 1.0;
+        const double ziel = f[i] >= dichte.fromHz ? (dichte.density + dichte.rise * (f[i] - dichte.fromHz)) * streuung * streuung / 4.0 : 0.0;
+        const double gew = f[i] < dichte.fromHz ? 3.0 : 1.0;
         const double w = 2.0 * kPi * f[i];
         for (std::size_t j = 0; j < n; ++j)
         {
@@ -230,13 +230,13 @@ std::shared_ptr<const std::vector<double>> quellfilterKausal(double neigungDb)
         spektrum[k] = db / 20.0 * std::numbers::ln10;  // ln |H|
     }
     std::vector<double> c(N);
-    fft().rueckwaerts(spektrum, c);
+    fft().backward(spektrum, c);
     for (std::size_t q = 1; q < N / 2; ++q) c[q] *= 2.0;
     for (std::size_t q = N / 2 + 1; q < N; ++q) c[q] = 0.0;
-    fft().vorwaerts(c, spektrum);
+    fft().forward(c, spektrum);
     for (cplx& x : spektrum) x = std::exp(x);
     std::vector<double> h(N);
-    fft().rueckwaerts(spektrum, h);
+    fft().backward(spektrum, h);
     h.resize(kQuelleLaenge);
     auto fertig = std::make_shared<const std::vector<double>>(std::move(h));
     const std::lock_guard<std::mutex> l(sperre);
@@ -285,7 +285,7 @@ std::vector<double> quelleImTakt(const umlauf::Saitenwerte& saite, double laenge
         const std::shared_ptr<const std::vector<double>> h = quellfilterKausal(zupf.neigung * zupf.kipp);
         std::vector<double> gedaempft(n);
         for (std::size_t t = 0; t < n; ++t) gedaempft[t] = (*h)[t] * std::exp(-s0 * static_cast<double>(t) / kSchleifenRate);
-        fft().vorwaerts(gedaempft, filter);
+        fft().forward(gedaempft, filter);
     }
     // RK2 a (S232): die Merkwerte des Verlusts einmal je Saite (vorher je Frequenz, unter einer Sperre aus einer Map)
     const std::shared_ptr<const umlauf::KausalerVerlustAufGerade> verlust = umlauf::kausalerVerlustAuf(saite, s0);
@@ -297,7 +297,7 @@ std::vector<double> quelleImTakt(const umlauf::Saitenwerte& saite, double laenge
         spektrum[k] = quelleBei(saite, laenge, zupf, w, filter[k], sattelWiderstand, sattelAbstand, *verlust, angepasst) * std::exp(-kI * w * vorlauf);
     }
     std::vector<double> zeit(n);
-    fft().rueckwaerts(spektrum, zeit);
+    fft().backward(spektrum, zeit);
     std::vector<double> g(frames, 0.0);
     for (std::size_t t = 0; t < std::min(frames, n / 2); ++t)
         g[t] = zeit[t] * kSchleifenRate * std::exp(s0 * static_cast<double>(t) / kSchleifenRate);
@@ -306,7 +306,7 @@ std::vector<double> quelleImTakt(const umlauf::Saitenwerte& saite, double laenge
 
 // ---------------------------------------------------------------- 34k-8c: die Lage ueber die Zeit (ZG3 b)
 
-Lagelauf::Lagelauf(umlauf::Saitentafel tafel, umlauf::Saitenwerte werte, double lageStart, Handweg weg, long long vorlaufFrames,
+Lagelauf::Lagelauf(umlauf::Saitentafel tafel, umlauf::Saitenwerte werte, double lageStart, HandPath weg, long long vorlaufFrames,
                    double slideVerlustDb)
     : m_tafel(std::move(tafel)), m_werte(werte), m_start(lageStart), m_weg(std::move(weg)), m_vorlauf(vorlaufFrames)
 {
@@ -314,8 +314,8 @@ Lagelauf::Lagelauf(umlauf::Saitentafel tafel, umlauf::Saitenwerte werte, double 
     // das Raster ueber alle Lagen, die der Weg erreicht, eine Stelle Rand zu jeder Seite — vor den Gleitfenstern: ihre Suche
     // liest den Umlauf aus ihm (UB1 a, S238)
     {
-        const double unten = m_start + 12.0 * std::log2(m_weg.tiefstes()) - kLageRaster;
-        const double oben = m_start + 12.0 * std::log2(m_weg.hoechstes()) + kLageRaster;
+        const double unten = m_start + 12.0 * std::log2(m_weg.lowest()) - kLageRaster;
+        const double oben = m_start + 12.0 * std::log2(m_weg.highest()) + kLageRaster;
         m_von = std::floor(unten / kLageRaster) * kLageRaster;
         const auto stellen = static_cast<std::size_t>(std::ceil((oben - m_von) / kLageRaster)) + 1;
         for (std::size_t i = 0; i < stellen; ++i)
@@ -334,14 +334,14 @@ Lagelauf::Lagelauf(umlauf::Saitentafel tafel, umlauf::Saitenwerte werte, double 
     }
     // 34k-8d-4 (ZG8 a, GW1 a): je Slide ein Fenster ueber die Gleitdauer, die Spitze auf den Verlust gesucht
     const long long ue = static_cast<long long>(kUeberabtastung);
-    for (const Handweg::Abschnitt& ab : m_weg.abschnitte())
+    for (const HandPath::Section& ab : m_weg.sections())
     {
-        if (!ab.gleitet || ab.ankunft <= ab.start) continue;
-        m_glatt = m_glatt || m_weg.bundlos();
+        if (!ab.glides || ab.arrival <= ab.start) continue;
+        m_glatt = m_glatt || m_weg.fretless();
         if (!(slideVerlustDb > 0.0)) continue;
         Gleitfenster g;
         g.von = (ab.start + m_vorlauf) * ue;
-        g.bis = (ab.ankunft + m_vorlauf) * ue;
+        g.bis = (ab.arrival + m_vorlauf) * ue;
         // GW2 a: wenigstens ein Umlauf vor der Ankunft — kuerzer trifft der Widerstand nur den Teil der Welle, der gerade am
         // Ende vorbeikommt (E2, ein Bund in 5 ms: im Mittel ueber die Phase +0,06 statt −2 dB); S136 misst die 2 dB schon bei 5 ms
         g.von = std::min(g.von, g.bis - static_cast<long long>(std::ceil(umlaufBei(g.bis))));
@@ -411,7 +411,7 @@ long long Lagelauf::frameBei(long long takt) const
     return std::max<long long>(0, takt / static_cast<long long>(kUeberabtastung) - m_vorlauf);
 }
 
-double Lagelauf::griffBei(long long takt) const { return m_start + m_weg.tonBei(frameBei(takt)) - m_weg.kopf(); }
+double Lagelauf::griffBei(long long takt) const { return m_start + m_weg.toneAt(frameBei(takt)) - m_weg.headPitch(); }
 
 double Lagelauf::gleitDaempfung(long long takt) const
 {
@@ -442,8 +442,8 @@ bool Lagelauf::gleitetGlattBei(long long takt) const
 {
     if (!m_glatt) return false;
     const long long frame = frameBei(takt);
-    for (const Handweg::Abschnitt& ab : m_weg.abschnitte())
-        if (ab.gleitet && ab.ankunft > ab.start && frame > ab.start && frame <= ab.ankunft) return true;
+    for (const HandPath::Section& ab : m_weg.sections())
+        if (ab.glides && ab.arrival > ab.start && frame > ab.start && frame <= ab.arrival) return true;
     return false;
 }
 
@@ -452,11 +452,11 @@ double Lagelauf::gleitMass(long long takt) const
     if (!m_glatt) return 0.0;
     const long long frame = frameBei(takt);
     double halbtoene = 0.0;
-    for (const Handweg::Abschnitt& ab : m_weg.abschnitte())
+    for (const HandPath::Section& ab : m_weg.sections())
     {
-        if (!ab.gleitet || ab.ankunft <= ab.start || frame <= ab.start) continue;
-        const double w = frame >= ab.ankunft ? 1.0 : Handweg::anteil(ab, frame);
-        halbtoene += m_weg.gleite(ab.von, ab.nach, w) - static_cast<double>(ab.von);
+        if (!ab.glides || ab.arrival <= ab.start || frame <= ab.start) continue;
+        const double w = frame >= ab.arrival ? 1.0 : HandPath::share(ab, frame);
+        halbtoene += m_weg.glide(ab.from, ab.to, w) - static_cast<double>(ab.from);
     }
     return halbtoene * std::log(2.0) / 12.0;
 }
@@ -472,7 +472,7 @@ void ruheInDieMitte(std::vector<double>& ring, std::size_t stelle, std::size_t a
     for (std::size_t i = 0; i < mehr; ++i) ring[(stelle + r - neu + haelfte + i) % r] = 0.0;
 }
 
-double Lagelauf::lageBei(long long takt) const { return m_start + m_weg.halbtoeneBei(frameBei(takt)); }
+double Lagelauf::lageBei(long long takt) const { return m_start + m_weg.semitonesAt(frameBei(takt)); }
 
 std::optional<umlauf::Umlauffilter> Lagelauf::filterAn(double lage) const
 {
@@ -575,10 +575,10 @@ Schleife::Zustand::Zustand(const Schleifenauftrag& a)
 {
     if (a.saiten.empty() || a.steg == nullptr || a.punkte.empty())
         throw std::invalid_argument("plucked string loop: strings, bridge and bridge points are required");
-    for (const Steg::Punkt* p : a.punkte)
-        if (p == nullptr || p->form.size() != a.steg->moden.size())
+    for (const Bridge::Point* p : a.punkte)
+        if (p == nullptr || p->form.size() != a.steg->modes.size())
             throw std::invalid_argument("plucked string loop: a bridge point does not carry a value for every mode");
-    S = a.saiten.size(), P = 2 * S, K = a.punkte.size(), D = 2 * K, N = a.steg->moden.size();
+    S = a.saiten.size(), P = 2 * S, K = a.punkte.size(), D = 2 * K, N = a.steg->modes.size();
     for (const SchleifenSaite& s : a.saiten)
     {
         if (s.filter.verzugGanz < 1) throw std::invalid_argument("plucked string loop: the loop filter needs an integer delay of at least 1");
@@ -605,19 +605,19 @@ Schleife::Zustand::Zustand(const Schleifenauftrag& a)
         if (z.saite >= S || z.beginn < 0) throw std::invalid_argument("plucked string loop: a pluck without a string or before the start");
     saiten = a.saiten;
     vorlauf = a.vorlauf;
-    for (std::size_t k = 0; k < K; ++k) daempfer.push_back(daempferAn(a.steg->dichte, a.punkte[k]->streuung));
+    for (std::size_t k = 0; k < K; ++k) daempfer.push_back(daempferAn(a.steg->density, a.punkte[k]->spread));
 
     // die Moden der Datei, je Feld hintereinander; die Formwerte je Richtung d (2 · Punkt: senkrecht, + 1: parallel)
     for (std::vector<double>* feld : {&polR, &polI, &b0R, &b0I, &b1R, &b1I, &zR, &zI, &ef}) feld->assign(N, 0.0);
     e.assign(N * D, 0.0);
     for (std::size_t n = 0; n < N; ++n)
     {
-        const Steg::Mode& m = a.steg->moden[n];
-        const TaktMode t = taktMode(m.hz, m.verlust);
+        const Bridge::Mode& m = a.steg->modes[n];
+        const TaktMode t = taktMode(m.hz, m.loss);
         polR[n] = t.pol.real(), polI[n] = t.pol.imag();
         b0R[n] = t.b0.real(), b0I[n] = t.b0.imag();
         b1R[n] = t.b1.real(), b1I[n] = t.b1.imag();
-        const double winkel = m.winkelGrad * kPi / 180.0;
+        const double winkel = m.angleDegrees * kPi / 180.0;
         for (std::size_t k = 0; k < K; ++k)
         {
             e[2 * k * N + n] = a.punkte[k]->form[n] * std::cos(winkel);
@@ -627,7 +627,7 @@ Schleife::Zustand::Zustand(const Schleifenauftrag& a)
     // LS3-2 a, LS3-2-1 a: an Punkten ohne gezupfte Saite die Formwerte ueber der Grenze null (vor dem Durchgriff, der dieselben
     // Formen traegt), die Zeile endet nach dem letzten Wert ungleich null — auf ein Vielfaches von 4 gerundet, sonst N
     zeilenLaenge.assign(D, N);
-    if (std::any_of(a.steg->moden.begin(), a.steg->moden.end(), [&](const Steg::Mode& m) { return m.hz > a.mitschwingenBisHz; }))
+    if (std::any_of(a.steg->modes.begin(), a.steg->modes.end(), [&](const Bridge::Mode& m) { return m.hz > a.mitschwingenBisHz; }))
     {
         std::vector<bool> gezupftAn(K, false);
         if (a.zupfe.empty())
@@ -643,7 +643,7 @@ Schleife::Zustand::Zustand(const Schleifenauftrag& a)
             if (gezupftAn[k]) continue;
             std::size_t letzte = 0;  // eins hinter dem letzten Wert ungleich null
             for (std::size_t n = 0; n < N; ++n)
-                if (a.steg->moden[n].hz > a.mitschwingenBisHz)
+                if (a.steg->modes[n].hz > a.mitschwingenBisHz)
                     e[2 * k * N + n] = e[(2 * k + 1) * N + n] = 0.0;
                 else if (e[2 * k * N + n] != 0.0 || e[(2 * k + 1) * N + n] != 0.0)
                     letzte = n + 1;
@@ -683,7 +683,7 @@ Schleife::Zustand::Zustand(const Schleifenauftrag& a)
     {
         std::vector<double> eins(P, 0.0);
         eins[q] = 1.0;
-        const std::vector<double> x = loese(IMZ, eins);
+        const std::vector<double> x = solve(IMZ, eins);
         std::copy(x.begin(), x.end(), A.begin() + static_cast<std::ptrdiff_t>(q * P));
     }
 

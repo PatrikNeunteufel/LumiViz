@@ -77,32 +77,32 @@ struct BlechTon
 };
 
 /// Misst einen gerechneten Ton aus seinen inneren Groessen wie IC: `a` und `frames` wie beim Rechnen.
-[[nodiscard]] BlechTon messeBlechTon(const kern::blech::BlechInnen& innen, const kern::blech::BlechAnschlag& a, std::int64_t frames);
+[[nodiscard]] BlechTon messeBlechTon(const core_models::blech::BlechInnen& innen, const core_models::blech::BlechAnschlag& a, std::int64_t frames);
 
 /// Einen Ton rechnen (`rechneBlechTon`) und messen; mit `ton` der Ton dazu.
-[[nodiscard]] BlechTon messeBlech(const kern::blech::BlechSpiel& spiel, const kern::blech::BlechAnschlag& a, std::int64_t frames,
+[[nodiscard]] BlechTon messeBlech(const core_models::blech::BlechSpiel& spiel, const core_models::blech::BlechAnschlag& a, std::int64_t frames,
                                   std::vector<float>* ton = nullptr);
 
 /// Dasselbe mit vorgegebener Steuerung (`rechneBlechTonGesteuert`) — der Weg des Stimmers.
-[[nodiscard]] BlechTon messeBlechGesteuert(const kern::blech::BlechSpiel& spiel, const kern::blech::BlechAnschlag& a,
-                                           const kern::blech::BlechSteuerung& st, std::int64_t frames, std::vector<float>* ton = nullptr);
+[[nodiscard]] BlechTon messeBlechGesteuert(const core_models::blech::BlechSpiel& spiel, const core_models::blech::BlechAnschlag& a,
+                                           const core_models::blech::BlechSteuerung& st, std::int64_t frames, std::vector<float>* ton = nullptr);
 
 /// Die gestimmten Kurven eines Spiels (Belegkraft *Rechnung*, je spielbare Taste ein Stuetzpunkt).
 struct BlechStimmung
 {
-    kern::Kurve lippe;       ///< `lipRatio` (mf)
-    kern::Kurve lippeLeise;  ///< `lipRatioPp`
-    kern::Kurve lippeLaut;   ///< `lipRatioFf`
-    kern::Kurve zug;         ///< `slideExtension`
-    kern::Kurve schwelle;    ///< `blowingThreshold`
-    kern::Kurve ende;        ///< `blowingEnd`
-    kern::Kurve oeffnung;       ///< `lipOpening` (LR16 a neu, S271)
-    kern::Kurve oeffnungLeise;  ///< `lipOpeningPp`
-    kern::Kurve oeffnungLaut;   ///< `lipOpeningFf`
-    kern::Kurve nachklang;      ///< `releaseTime` (BW4 a)
-    std::vector<kern::Kurve> staerkeJeStufe;  ///< `strengthAtLevel2` … `strengthAtLevel20` (BD1 a, S272)
-    kern::Kurve dynamik;                      ///< `dynamicRange` (BD3 a)
-    kern::Kurve lippenAnteil;                 ///< `lipPitchShare` (ST1-2 a, S282)
+    core_models::Curve lippe;       ///< `lipRatio` (mf)
+    core_models::Curve lippeLeise;  ///< `lipRatioPp`
+    core_models::Curve lippeLaut;   ///< `lipRatioFf`
+    core_models::Curve zug;         ///< `slideExtension`
+    core_models::Curve schwelle;    ///< `blowingThreshold`
+    core_models::Curve ende;        ///< `blowingEnd`
+    core_models::Curve oeffnung;       ///< `lipOpening` (LR16 a neu, S271)
+    core_models::Curve oeffnungLeise;  ///< `lipOpeningPp`
+    core_models::Curve oeffnungLaut;   ///< `lipOpeningFf`
+    core_models::Curve nachklang;      ///< `releaseTime` (BW4 a)
+    std::vector<core_models::Curve> staerkeJeStufe;  ///< `strengthAtLevel2` … `strengthAtLevel20` (BD1 a, S272)
+    core_models::Curve dynamik;                      ///< `dynamicRange` (BD3 a)
+    core_models::Curve lippenAnteil;                 ///< `lipPitchShare` (ST1-2 a, S282)
 };
 
 /// ST1-2 a (S282): so weit wird die Lippe zum Messen des Anteils versetzt (± Cent) — fest, damit der Anteil nicht an der Tafel
@@ -111,9 +111,9 @@ inline constexpr double kLippenAnteilMessCent = 10.0;
 /// ST1-2 a (S282): der Anteil eines Versatzes der Lippe am gespielten Ton an einer Taste — der Dauerton bei mf (Expression
 /// 0,5, gehalten wie `dauertonPegel`) mit *lip* auf ±`kLippenAnteilMessCent`, die Tonhoehe nahe am Ziel (`tonhoeheNahe`) der
 /// letzten 1 s; gespielte Cent je Cent. Steht kein Ton: 1 (wie ohne Stimmung).
-[[nodiscard]] double lippenAnteil(const kern::blech::BlechSpiel& spiel, int note);
+[[nodiscard]] double lippenAnteil(const core_models::blech::BlechSpiel& spiel, int note);
 /// … als Kurve `lipPitchShare` ueber die Tasten `nurTasten` (leer: jede spielbare), auf dem Pool.
-[[nodiscard]] kern::Kurve lippenAnteilKurve(const kern::blech::BlechSpiel& spiel, const std::vector<int>& nurTasten = {});
+[[nodiscard]] core_models::Curve lippenAnteilKurve(const core_models::blech::BlechSpiel& spiel, const std::vector<int>& nurTasten = {});
 
 /// Was der Stimmer an einer Staerke einer Taste findet.
 struct BlechStaerkeBericht
@@ -152,9 +152,9 @@ struct BlechTastenBericht
 /// in `spiel` wirken dabei nicht.
 /// Der Pegel des Dauertons einer Taste bei einer Expression (BD2 a): K-bewertet in 1 m ueber die letzten 0,6 s, gehalten
 /// wie der Waechter (am modalen Resonator 12 s, sonst unter 300 Hz 6 s, darueber 4 s), aus den gestimmten Kurven von `spiel`.
-[[nodiscard]] double dauertonPegel(const kern::blech::BlechSpiel& spiel, int note, double expression);
+[[nodiscard]] double dauertonPegel(const core_models::blech::BlechSpiel& spiel, int note, double expression);
 
-[[nodiscard]] BlechStimmung blechStimmung(const kern::blech::BlechSpiel& spiel, const std::vector<int>& nurTasten = {},
+[[nodiscard]] BlechStimmung blechStimmung(const core_models::blech::BlechSpiel& spiel, const std::vector<int>& nurTasten = {},
                                           std::vector<BlechTastenBericht>* bericht = nullptr);
 
 /// Der Stimmer des Kerns `lipReed`.

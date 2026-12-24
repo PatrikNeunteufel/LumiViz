@@ -14,19 +14,19 @@
 #include <stdexcept>
 #include <utility>
 
-namespace lumi::kern
+namespace lumi::core_models
 {
 
 namespace
 {
 constexpr double kPi = std::numbers::pi;
-constexpr double kDaempfungDb = 130.0;
+constexpr double kAttenuationDb = 130.0;
 
 /// Die Faktoren je Phase: `phasen` Zeilen zu `breite` Werten; die Zeile zu Phase p gehoert zur Stelle p / phasen nach einem
 /// Eingangswert i und reicht ueber die Eingangswerte i − halb + 1 … i + halb.
-struct Faktoren
+struct Factors
 {
-    std::size_t phasen = 1, breite = 0, halb = 0;
+    std::size_t phases = 1, width = 0, half = 0;
     std::vector<double> h;
 };
 
@@ -43,75 +43,75 @@ double i0(double x)
     return s;
 }
 
-std::shared_ptr<const Faktoren> faktorenFuer(int vonRate, int nachRate)
+std::shared_ptr<const Factors> factorsFor(int fromRate, int toRate)
 {
-    static std::mutex sperre;
-    static std::map<std::pair<int, int>, std::shared_ptr<const Faktoren>> merk;
-    const std::pair<int, int> schluessel{vonRate, nachRate};
+    static std::mutex guard;
+    static std::map<std::pair<int, int>, std::shared_ptr<const Factors>> remembered;
+    const std::pair<int, int> key{fromRate, toRate};
     {
-        const std::lock_guard<std::mutex> l(sperre);
-        if (const auto it = merk.find(schluessel); it != merk.end()) return it->second;
+        const std::lock_guard<std::mutex> l(guard);
+        if (const auto it = remembered.find(key); it != remembered.end()) return it->second;
     }
-    const double f = 0.5 * std::min(vonRate, nachRate);
-    const double durchlass = std::min(20000.0, 0.907 * f);
-    const double grenze = (durchlass + f) / vonRate;  // die Mitte in Halben der Eingangsrate: 2 f_c / vonRate
-    const double breiteRad = 2.0 * kPi * (f - durchlass) / vonRate;
-    const double halbWerte = 0.5 * (kDaempfungDb - 7.95) / (2.285 * breiteRad);
-    const double beta = 0.1102 * (kDaempfungDb - 8.7);
-    auto k = std::make_shared<Faktoren>();
-    k->phasen = static_cast<std::size_t>(nachRate / std::gcd(vonRate, nachRate));
-    k->halb = static_cast<std::size_t>(std::ceil(halbWerte));
-    k->breite = 2 * k->halb;
-    k->h.resize(k->phasen * k->breite);
+    const double f = 0.5 * std::min(fromRate, toRate);
+    const double passband = std::min(20000.0, 0.907 * f);
+    const double limit = (passband + f) / fromRate;  // die Mitte in Halben der Eingangsrate: 2 f_c / vonRate
+    const double widthRad = 2.0 * kPi * (f - passband) / fromRate;
+    const double halfValues = 0.5 * (kAttenuationDb - 7.95) / (2.285 * widthRad);
+    const double beta = 0.1102 * (kAttenuationDb - 8.7);
+    auto k = std::make_shared<Factors>();
+    k->phases = static_cast<std::size_t>(toRate / std::gcd(fromRate, toRate));
+    k->half = static_cast<std::size_t>(std::ceil(halfValues));
+    k->width = 2 * k->half;
+    k->h.resize(k->phases * k->width);
     const double norm = i0(beta);
-    for (std::size_t p = 0; p < k->phasen; ++p)
-        for (std::size_t j = 0; j < k->breite; ++j)
+    for (std::size_t p = 0; p < k->phases; ++p)
+        for (std::size_t j = 0; j < k->width; ++j)
         {
             // Abstand der Stelle vom Eingangswert i − halb + 1 + j
-            const double x = static_cast<double>(p) / static_cast<double>(k->phasen) + static_cast<double>(k->halb) - 1.0 - static_cast<double>(j);
-            const double u = x / halbWerte;
+            const double x = static_cast<double>(p) / static_cast<double>(k->phases) + static_cast<double>(k->half) - 1.0 - static_cast<double>(j);
+            const double u = x / halfValues;
             if (std::abs(u) >= 1.0) continue;
-            const double arg = kPi * grenze * x;
+            const double arg = kPi * limit * x;
             const double sinc = std::abs(arg) < 1e-12 ? 1.0 : std::sin(arg) / arg;
-            k->h[p * k->breite + j] = grenze * sinc * i0(beta * std::sqrt(1.0 - u * u)) / norm;
+            k->h[p * k->width + j] = limit * sinc * i0(beta * std::sqrt(1.0 - u * u)) / norm;
         }
-    std::shared_ptr<const Faktoren> fertig = std::move(k);
-    const std::lock_guard<std::mutex> l(sperre);
-    return merk.emplace(schluessel, std::move(fertig)).first->second;
+    std::shared_ptr<const Factors> done = std::move(k);
+    const std::lock_guard<std::mutex> l(guard);
+    return remembered.emplace(key, std::move(done)).first->second;
 }
 }  // namespace
 
-std::size_t umgesetzteFrames(std::size_t frames, int vonRate, int nachRate)
+std::size_t resampledFrames(std::size_t frames, int fromRate, int toRate)
 {
-    if (vonRate <= 0 || nachRate <= 0) throw std::invalid_argument("resampler: the rates must be positive");
-    return (frames * static_cast<std::size_t>(nachRate) + static_cast<std::size_t>(vonRate) - 1) / static_cast<std::size_t>(vonRate);
+    if (fromRate <= 0 || toRate <= 0) throw std::invalid_argument("resampler: the rates must be positive");
+    return (frames * static_cast<std::size_t>(toRate) + static_cast<std::size_t>(fromRate) - 1) / static_cast<std::size_t>(fromRate);
 }
 
-std::vector<float> setzeUm(std::span<const float> ton, int kanaele, int vonRate, int nachRate)
+std::vector<float> resample(std::span<const float> tone, int channels, int fromRate, int toRate)
 {
-    if (kanaele <= 0 || vonRate <= 0 || nachRate <= 0 || ton.size() % static_cast<std::size_t>(kanaele) != 0)
+    if (channels <= 0 || fromRate <= 0 || toRate <= 0 || tone.size() % static_cast<std::size_t>(channels) != 0)
         throw std::invalid_argument("resampler: rates and channels must be positive and the samples complete");
-    if (vonRate == nachRate) return {ton.begin(), ton.end()};
-    const auto k = static_cast<std::size_t>(kanaele);
-    const std::size_t ein = ton.size() / k, aus = umgesetzteFrames(ein, vonRate, nachRate);
-    const std::shared_ptr<const Faktoren> f = faktorenFuer(vonRate, nachRate);
-    const auto schritt = static_cast<std::size_t>(vonRate / std::gcd(vonRate, nachRate));
-    std::vector<float> o(aus * k, 0.0f);
-    std::vector<double> summe(k);
-    for (std::size_t m = 0; m < aus; ++m)
+    if (fromRate == toRate) return {tone.begin(), tone.end()};
+    const auto k = static_cast<std::size_t>(channels);
+    const std::size_t in = tone.size() / k, out = resampledFrames(in, fromRate, toRate);
+    const std::shared_ptr<const Factors> f = factorsFor(fromRate, toRate);
+    const auto step = static_cast<std::size_t>(fromRate / std::gcd(fromRate, toRate));
+    std::vector<float> o(out * k, 0.0f);
+    std::vector<double> sum(k);
+    for (std::size_t m = 0; m < out; ++m)
     {
-        const std::size_t stelle = m * schritt, i = stelle / f->phasen, p = stelle % f->phasen;
-        const double* h = f->h.data() + p * f->breite;
+        const std::size_t position = m * step, i = position / f->phases, p = position % f->phases;
+        const double* h = f->h.data() + p * f->width;
         // der erste Eingangswert der Zeile ist i − halb + 1
-        const std::size_t ab = i + 1 >= f->halb ? 0 : f->halb - 1 - i;
-        std::fill(summe.begin(), summe.end(), 0.0);
-        for (std::size_t j = ab; j < f->breite; ++j)
+        const std::size_t ab = i + 1 >= f->half ? 0 : f->half - 1 - i;
+        std::fill(sum.begin(), sum.end(), 0.0);
+        for (std::size_t j = ab; j < f->width; ++j)
         {
-            const std::size_t q = i + 1 + j - f->halb;
-            if (q >= ein) break;
-            for (std::size_t c = 0; c < k; ++c) summe[c] += h[j] * static_cast<double>(ton[q * k + c]);
+            const std::size_t q = i + 1 + j - f->half;
+            if (q >= in) break;
+            for (std::size_t c = 0; c < k; ++c) sum[c] += h[j] * static_cast<double>(tone[q * k + c]);
         }
-        for (std::size_t c = 0; c < k; ++c) o[m * k + c] = static_cast<float>(summe[c]);
+        for (std::size_t c = 0; c < k; ++c) o[m * k + c] = static_cast<float>(sum[c]);
     }
     return o;
 }

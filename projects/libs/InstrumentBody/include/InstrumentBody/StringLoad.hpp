@@ -25,32 +25,32 @@
 #include <numbers>
 #include <vector>
 
-namespace lumi::koerper
+namespace lumi::body
 {
 
 /// Gibt den gerechneten Moden von `k` den Verlust an die Saiten `last` dazu (siehe Kopf). Eine Taste ohne Stegpunkt auf dem
 /// Hauptsteg zaehlt nicht; ohne Last bleibt der Koerper Bit fuer Bit.
-inline void bespanne(Koerper& k, const std::vector<kern::Saitenlast>& last)
+inline void stringUp(Body& k, const std::vector<core_models::StringLoad>& last)
 {
-    struct Ort
+    struct Place
     {
-        std::size_t punkt;
+        std::size_t point;
         double z;
     };
-    std::vector<Ort> orte;
-    for (const kern::Saitenlast& s : last)
-        for (std::size_t p = 0; p < k.stegTasten.size(); ++p)
-            if (k.stegTasten[p] == s.taste && k.stegVon(p) == 0 && s.impedanz > 0.0) orte.push_back({p, s.impedanz});
-    if (orte.empty()) return;
-    for (ModeImKoerper& m : k.moden)
+    std::vector<Place> places;
+    for (const core_models::StringLoad& s : last)
+        for (std::size_t p = 0; p < k.bridgeKeys.size(); ++p)
+            if (k.bridgeKeys[p] == s.key && k.bridgeOf(p) == 0 && s.impedance > 0.0) places.push_back({p, s.impedance});
+    if (places.empty()) return;
+    for (ModeInBody& m : k.modes)
     {
-        double summe = 0.0;
-        for (const Ort& o : orte)
+        double sum = 0.0;
+        for (const Place& o : places)
         {
-            const double phi = m.senkrechtAm(o.punkt);
-            summe += o.z * phi * phi;
+            const double phi = m.verticalAt(o.point);
+            sum += o.z * phi * phi;
         }
-        m.verlustfaktor += summe / (2.0 * std::numbers::pi * m.frequenzHz);
+        m.lossFactor += sum / (2.0 * std::numbers::pi * m.frequencyHz);
     }
 }
 

@@ -10,7 +10,7 @@
 #include <cstring>
 #include <vector>
 
-namespace lumi::kern
+namespace lumi::core_models
 {
 
 namespace
@@ -25,7 +25,7 @@ constexpr std::array<std::uint32_t, 64> kK = {
     0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208,
     0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2};
 
-std::uint32_t dreh(std::uint32_t x, int n)
+std::uint32_t rotate(std::uint32_t x, int n)
 {
     return (x >> n) | (x << (32 - n));
 }
@@ -38,17 +38,17 @@ void block(std::array<std::uint32_t, 8>& h, const std::uint8_t* p)
                (static_cast<std::uint32_t>(p[4 * i + 2]) << 8) | static_cast<std::uint32_t>(p[4 * i + 3]);
     for (int i = 16; i < 64; ++i)
     {
-        const std::uint32_t s0 = dreh(w[i - 15], 7) ^ dreh(w[i - 15], 18) ^ (w[i - 15] >> 3);
-        const std::uint32_t s1 = dreh(w[i - 2], 17) ^ dreh(w[i - 2], 19) ^ (w[i - 2] >> 10);
+        const std::uint32_t s0 = rotate(w[i - 15], 7) ^ rotate(w[i - 15], 18) ^ (w[i - 15] >> 3);
+        const std::uint32_t s1 = rotate(w[i - 2], 17) ^ rotate(w[i - 2], 19) ^ (w[i - 2] >> 10);
         w[i] = w[i - 16] + s0 + w[i - 7] + s1;
     }
     std::uint32_t a = h[0], b = h[1], c = h[2], d = h[3], e = h[4], f = h[5], g = h[6], hh = h[7];
     for (int i = 0; i < 64; ++i)
     {
-        const std::uint32_t s1 = dreh(e, 6) ^ dreh(e, 11) ^ dreh(e, 25);
+        const std::uint32_t s1 = rotate(e, 6) ^ rotate(e, 11) ^ rotate(e, 25);
         const std::uint32_t ch = (e & f) ^ (~e & g);
         const std::uint32_t t1 = hh + s1 + ch + kK[i] + w[i];
-        const std::uint32_t s0 = dreh(a, 2) ^ dreh(a, 13) ^ dreh(a, 22);
+        const std::uint32_t s0 = rotate(a, 2) ^ rotate(a, 13) ^ rotate(a, 22);
         const std::uint32_t maj = (a & b) ^ (a & c) ^ (b & c);
         const std::uint32_t t2 = s0 + maj;
         hh = g;
@@ -75,81 +75,81 @@ void block(std::array<std::uint32_t, 8>& h, const std::uint8_t* p)
 std::string sha256(std::span<const std::uint8_t> bytes)
 {
     std::array<std::uint32_t, 8> h = {0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19};
-    const std::size_t ganz = bytes.size() / 64;
-    for (std::size_t i = 0; i < ganz; ++i) block(h, bytes.data() + 64 * i);
+    const std::size_t whole = bytes.size() / 64;
+    for (std::size_t i = 0; i < whole; ++i) block(h, bytes.data() + 64 * i);
     std::array<std::uint8_t, 128> rest{};
-    const std::size_t r = bytes.size() - 64 * ganz;
-    if (r > 0) std::memcpy(rest.data(), bytes.data() + 64 * ganz, r);
+    const std::size_t r = bytes.size() - 64 * whole;
+    if (r > 0) std::memcpy(rest.data(), bytes.data() + 64 * whole, r);
     rest[r] = 0x80;
-    const std::size_t laenge = r + 1 + 8 <= 64 ? 64 : 128;
+    const std::size_t length = r + 1 + 8 <= 64 ? 64 : 128;
     const std::uint64_t bits = static_cast<std::uint64_t>(bytes.size()) * 8;
-    for (int i = 0; i < 8; ++i) rest[laenge - 1 - i] = static_cast<std::uint8_t>((bits >> (8 * i)) & 0xff);
+    for (int i = 0; i < 8; ++i) rest[length - 1 - i] = static_cast<std::uint8_t>((bits >> (8 * i)) & 0xff);
     block(h, rest.data());
-    if (laenge == 128) block(h, rest.data() + 64);
-    static const char* ziffern = "0123456789abcdef";
+    if (length == 128) block(h, rest.data() + 64);
+    static const char* digits = "0123456789abcdef";
     std::string hex;
     for (const std::uint32_t w : h)
-        for (int i = 7; i >= 0; --i) hex.push_back(ziffern[(w >> (4 * i)) & 0xf]);
+        for (int i = 7; i >= 0; --i) hex.push_back(digits[(w >> (4 * i)) & 0xf]);
     return hex;
 }
 
-Sha256::Sha256() : m_h{0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19}, m_puffer{} {}
+Sha256::Sha256() : m_h{0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19}, m_buffer{} {}
 
-void Sha256::dazu(const std::uint8_t* daten, std::size_t n)
+void Sha256::add(const std::uint8_t* data, std::size_t n)
 {
     std::array<std::uint32_t, 8> h;
     std::copy(m_h, m_h + 8, h.begin());
-    m_laenge += n;
+    m_length += n;
     while (n > 0)
     {
-        const std::size_t nimm = std::min(n, 64 - m_imPuffer);
-        std::memcpy(m_puffer + m_imPuffer, daten, nimm);
-        m_imPuffer += nimm;
-        daten += nimm;
-        n -= nimm;
-        if (m_imPuffer == 64)
+        const std::size_t take = std::min(n, 64 - m_inBuffer);
+        std::memcpy(m_buffer + m_inBuffer, data, take);
+        m_inBuffer += take;
+        data += take;
+        n -= take;
+        if (m_inBuffer == 64)
         {
-            block(h, m_puffer);
-            m_imPuffer = 0;
+            block(h, m_buffer);
+            m_inBuffer = 0;
         }
     }
     std::copy(h.begin(), h.end(), m_h);
 }
 
-std::string Sha256::fertig()
+std::string Sha256::finish()
 {
     std::array<std::uint32_t, 8> h;
     std::copy(m_h, m_h + 8, h.begin());
     std::array<std::uint8_t, 128> rest{};
-    std::memcpy(rest.data(), m_puffer, m_imPuffer);
-    rest[m_imPuffer] = 0x80;
-    const std::size_t laenge = m_imPuffer + 1 + 8 <= 64 ? 64 : 128;
-    const std::uint64_t bits = m_laenge * 8;
-    for (int i = 0; i < 8; ++i) rest[laenge - 1 - static_cast<std::size_t>(i)] = static_cast<std::uint8_t>((bits >> (8 * i)) & 0xff);
+    std::memcpy(rest.data(), m_buffer, m_inBuffer);
+    rest[m_inBuffer] = 0x80;
+    const std::size_t length = m_inBuffer + 1 + 8 <= 64 ? 64 : 128;
+    const std::uint64_t bits = m_length * 8;
+    for (int i = 0; i < 8; ++i) rest[length - 1 - static_cast<std::size_t>(i)] = static_cast<std::uint8_t>((bits >> (8 * i)) & 0xff);
     block(h, rest.data());
-    if (laenge == 128) block(h, rest.data() + 64);
-    static const char* ziffern = "0123456789abcdef";
+    if (length == 128) block(h, rest.data() + 64);
+    static const char* digits = "0123456789abcdef";
     std::string hex;
     for (const std::uint32_t w : h)
-        for (int i = 7; i >= 0; --i) hex.push_back(ziffern[(w >> (4 * i)) & 0xf]);
+        for (int i = 7; i >= 0; --i) hex.push_back(digits[(w >> (4 * i)) & 0xf]);
     return hex;
 }
 
-std::string abdruck(std::span<const float> werte)
+std::string fingerprint(std::span<const float> values)
 {
-    std::vector<std::uint8_t> bytes(werte.size() * 4);
-    for (std::size_t i = 0; i < werte.size(); ++i)
+    std::vector<std::uint8_t> bytes(values.size() * 4);
+    for (std::size_t i = 0; i < values.size(); ++i)
     {
         std::uint32_t b = 0;
-        std::memcpy(&b, &werte[i], 4);
+        std::memcpy(&b, &values[i], 4);
         for (int k = 0; k < 4; ++k) bytes[4 * i + static_cast<std::size_t>(k)] = static_cast<std::uint8_t>((b >> (8 * k)) & 0xff);
     }
     return sha256(bytes);
 }
 
-void Sha256::dazu(std::string_view text)
+void Sha256::add(std::string_view text)
 {
-    dazu(reinterpret_cast<const std::uint8_t*>(text.data()), text.size());
+    add(reinterpret_cast<const std::uint8_t*>(text.data()), text.size());
 }
 
 std::string sha256(std::string_view text)

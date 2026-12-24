@@ -56,7 +56,7 @@
 #include <string>
 #include <vector>
 
-namespace lumi::kern::zupf
+namespace lumi::core_models::zupf
 {
 
 /// Der Vorlauf der Note in der Schleife: was vor dem Loslassen liegt (Vorschwinger des Tiefpasses der Fingerbreite und der
@@ -82,14 +82,14 @@ struct ZupfSpiel
     int noteMin = 40;
     int noteMax = 84;
     // --- Saiten je Taste (Harfe, Cembalo); an jeder Taste ein Stuetzpunkt ---
-    Kurve laenge, zug, masse, biegesteife, verlustBiegung, verlustInnen, verlustLuft, durchmesser, dichte;
+    Curve laenge, zug, masse, biegesteife, verlustBiegung, verlustInnen, verlustLuft, durchmesser, dichte;
     // --- oder ein Saitensatz (Gitarre, Laute, Oud) ---
     Saitensatz satz;
     // --- Zupf ---
-    Kurve zupfort;                 ///< m vom Steg, je Taste
+    Curve zupfort;                 ///< m vom Steg, je Taste
     bool kraftGegeben = false;     ///< Cembalo: die Kraft beim Abloesen statt der Auslenkung
     double auslenkung = 0.004;     ///< m bei Stufe 0
-    Kurve kraft;                   ///< N bei Stufe 0, je Taste (nur mit `kraftGegeben`)
+    Curve kraft;                   ///< N bei Stufe 0, je Taste (nur mit `kraftGegeben`)
     double pegelJeStufe = 1.0;     ///< dB der Auslenkung bzw. Kraft je dB Stufe
     double neigungJeStufe = 0.0;   ///< k, dB je Oktave um 1 kHz je dB Stufe
     double winkelGrad = 30.0;
@@ -110,7 +110,7 @@ struct ZupfSpiel
     double flageolettKuppe = 0.010;  ///< Breite der Fingerkuppe, m: Tiefpass der Bilder (ZG5 a (3), Annahme)
     /// Saitenlage (ZG9 a): je leerer Saite (Taste) die Hoehe ueber der Bundebene an der Lage `saitenlageBei` (Halbtoene vom
     /// Sattel), am Sattel `saitenlageSattel`; dazwischen und bis zum Steg eine Gerade in der Laenge
-    Kurve saitenlage;
+    Curve saitenlage;
     double saitenlageSattel = 0.00041;
     double saitenlageBei = 12.0;
     /// *Legato level*: der Finger beim Hammer-on, m/s (ZG11 a, LI4 a: am Kern an der Stegkraft angepasst am Messfall S136 —
@@ -143,8 +143,8 @@ struct ZupfSpiel
     double filzAbstand = 0.0005;         ///< m vom Sattel
     // --- Register des Cembalos (S304; GZ12 a, RG1 a, RG2 a, RG3 a) ---
     bool hatRegister = false;            ///< zweites 8' und 4' an derselben Taste, zwei Manuale
-    Kurve vierLaenge, vierZug, vierMasse, vierBiegesteife, vierVerlustBiegung, vierDurchmesser, vierDichte;  ///< die Saiten des 4'
-    Kurve vierZupfort;                   ///< m vom 4'-Steg
+    Curve vierLaenge, vierZug, vierMasse, vierBiegesteife, vierVerlustBiegung, vierDurchmesser, vierDichte;  ///< die Saiten des 4'
+    Curve vierZupfort;                   ///< m vom 4'-Steg
     double vierKraftDb = -6.4;           ///< die Kraft des 4' gegen die des 8' derselben Taste (RG3 a)
     double vornVersatz = 0.029;          ///< m: so viel weiter vom Sattel zupft das vordere 8' (zwei Springerreihen, Annahme)
     double vornCent = -2.0;              ///< das vordere 8' gegen das hintere, Cent (Annahme)
@@ -183,7 +183,7 @@ struct Harfensaite
 [[nodiscard]] Harfensaite gespielteHarfensaite(const ZupfSpiel& spiel, int note, const Pedale& diagramm);
 /// GS-5-2 (GS12 a): das Diagramm eines Auftrags — die Spuren `pedalC` … `pedalB` am Frame 0 (gerundet, −1 … 1), wo sie fehlen
 /// die Stellung der Tafel. Ohne Pedale (`hatPedale` falsch) immer das der Tafel.
-[[nodiscard]] Pedale diagrammAus(const ZupfSpiel& spiel, const Tonauftrag& auftrag);
+[[nodiscard]] Pedale diagrammAus(const ZupfSpiel& spiel, const ToneJob& auftrag);
 /// Die Werte der Saite in ihrer Stellung: die Saite der Taste aus den Kurven, sonst aus den Kurven ihrer weissen Taste, die
 /// Laenge und der Zupfort um 2^(−Pedal / 12) (PD4 a), der Stegpunkt der weissen Taste.
 [[nodiscard]] std::optional<Tastensaite> tastensaiteAus(const ZupfSpiel& spiel, const Harfensaite& saite);
@@ -192,7 +192,7 @@ struct Harfensaite
 
 /// Die Kurven der Saiten je Taste aus einer Funktion der Saite (die Vorgaben bauen so ihre Kurven, Belegkraft und
 /// Herkunft wie angegeben); Tasten ohne Saite bekommen keinen Stuetzpunkt.
-void setzeSaitenJeTaste(ZupfSpiel& spiel, const std::function<std::optional<Tastensaite>(int)>& saite, Belegkraft belegkraft,
+void setzeSaitenJeTaste(ZupfSpiel& spiel, const std::function<std::optional<Tastensaite>(int)>& saite, EvidenceLevel belegkraft,
                         const std::string& herkunft);
 
 /// Was eine Note braucht, ausser dem Steg.
@@ -219,17 +219,17 @@ struct ZupfNote
 /// hat; `fehler`, wenn eine gebundene Note auf einer anderen Saite liegt.
 struct KettenWeg
 {
-    Handweg weg;
+    HandPath weg;
     std::size_t glieder = 1;
 };
-[[nodiscard]] std::optional<KettenWeg> kettenWeg(const ZupfSpiel& spiel, const Tonauftrag& auftrag, std::string& fehler);
+[[nodiscard]] std::optional<KettenWeg> kettenWeg(const ZupfSpiel& spiel, const ToneJob& auftrag, std::string& fehler);
 /// Wie viele Noten die Kette am Anfang des Auftrags hat (die erste und die gebundenen danach).
-[[nodiscard]] std::size_t kettenGlieder(const Tonauftrag& auftrag);
+[[nodiscard]] std::size_t kettenGlieder(const ToneJob& auftrag);
 
 /// 34k-8c: gibt den gezupften Saiten der Note (`note.saiten`, der Chor der Note an Gitarre, Laute, Oud) ihren `Lagelauf` auf
 /// dem Weg, das Filter am Anfang des Wegs und den Daempfer des Notenendes an der Lage, die der Weg am Ende `halten` erreicht.
 /// Falsch mit `note.fehler`, wenn eine Saite keinen gueltigen Lauf hat.
-bool setzeLagelauf(const ZupfSpiel& spiel, ZupfNote& note, int taste, int saite, const Handweg& weg, long long halten, double rate);
+bool setzeLagelauf(const ZupfSpiel& spiel, ZupfNote& note, int taste, int saite, const HandPath& weg, long long halten, double rate);
 
 /// 34k-8d (ZG7 a): die Punkte der Hand bei *Palm mute* an einer Saite — die Auflage `palmMuteVon` … `palmMuteBis` in drei
 /// gleiche Teile, je ein Punkt in der Mitte, auf ganze Takte der Schleife gerundet mit c₀ = √(T / m) (wenigstens 1), je ein
@@ -259,11 +259,11 @@ struct FreieSaite
 
 /// Das Capo aus der Note: der Bund zaehlt ab dem Capo (`KettenNote::bund`, ZK2 a), die Lage ab dem Sattel — der Unterschied
 /// ist das Capo. 0 ohne Bund, ohne Saitensatz oder wenn es nicht passt.
-[[nodiscard]] int capoAus(const ZupfSpiel& spiel, const KettenNote& note);
+[[nodiscard]] int capoAus(const ZupfSpiel& spiel, const ChainNote& note);
 
 /// Wie lange eine frei schwingende Saite bis −60 dB klingt, s: ihr Verlust je Umlauf am Grundton mal dem Betrag der
 /// Reflexion am Steg (z₀ Y − 1) / (z₀ Y + 1) mit der Admittanz senkrecht an ihrem Punkt; 0 ohne Grundton.
-[[nodiscard]] double freiBisStille(const FreieSaite& saite, const Steg& steg, const Steg::Punkt& punkt);
+[[nodiscard]] double freiBisStille(const FreieSaite& saite, const Bridge& steg, const Bridge::Point& punkt);
 
 // --- mehrere Noten in einer Schleife (BZ1 a; Bezug der Tests fuer die Linearitaet, GZ3 a) ---
 /// Eine Note eines Clips.
@@ -288,7 +288,7 @@ struct ZupfClip
     std::vector<std::size_t> noteVonZupf;   ///< je Eintrag in `auftrag.zupfe`
     std::string fehler;
 };
-[[nodiscard]] ZupfClip baueZupfClip(const ZupfSpiel& spiel, const Steg& steg, const std::vector<ClipNote>& noten, bool daempfen);
+[[nodiscard]] ZupfClip baueZupfClip(const ZupfSpiel& spiel, const Bridge& steg, const std::vector<ClipNote>& noten, bool daempfen);
 /// Der Clip gerechnet: die Kraft je Stegpunkt, `frames` Werte, ohne den Bezug des Ausgangs.
 [[nodiscard]] Schleifenkraft rechneZupfClip(const ZupfClip& clip, std::size_t frames);
 
@@ -304,7 +304,7 @@ struct Registerstand
     [[nodiscard]] bool operator==(const Registerstand&) const = default;
 };
 /// Der Stand eines Auftrags: die Schalter-Spuren am Frame 0 (an ab 0,5), wo sie fehlen die Werte des Spiels.
-[[nodiscard]] Registerstand registerAus(const ZupfSpiel& spiel, const Tonauftrag& auftrag);
+[[nodiscard]] Registerstand registerAus(const ZupfSpiel& spiel, const ToneJob& auftrag);
 
 /// Die Saite des 4' einer Taste aus den Kurven; `std::nullopt` ohne Register oder ausserhalb des Umfangs.
 [[nodiscard]] std::optional<Tastensaite> vierfussAus(const ZupfSpiel& spiel, int taste);

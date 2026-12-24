@@ -16,23 +16,23 @@
 #include <string>
 #include <vector>
 
-namespace lumi::koerper
+namespace lumi::body
 {
 
 /// Jeder Netzgeber; der erste ist die Vorgabe.
-[[nodiscard]] inline std::vector<std::unique_ptr<Netzgeber>> netzgeber()
+[[nodiscard]] inline std::vector<std::unique_ptr<MeshProvider>> meshProviders()
 {
-    std::vector<std::unique_ptr<Netzgeber>> alle;
-    alle.push_back(std::make_unique<NetzgeberCdt>());
-    return alle;
+    std::vector<std::unique_ptr<MeshProvider>> all;
+    all.push_back(std::make_unique<MeshProviderCdt>());
+    return all;
 }
 
 /// Jeder Eigenloeser; der erste ist die Vorgabe.
-[[nodiscard]] inline std::vector<std::unique_ptr<Eigenloeser>> eigenloeser()
+[[nodiscard]] inline std::vector<std::unique_ptr<EigenSolver>> eigenSolvers()
 {
-    std::vector<std::unique_ptr<Eigenloeser>> alle;
-    alle.push_back(std::make_unique<EigenloeserSpectra>());
-    return alle;
+    std::vector<std::unique_ptr<EigenSolver>> all;
+    all.push_back(std::make_unique<EigenSolverSpectra>());
+    return all;
 }
 
 }  // namespace lumi::koerper

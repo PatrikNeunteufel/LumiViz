@@ -17,7 +17,7 @@
 #include <cmath>
 #include <numbers>
 
-namespace lumi::kern::trommel
+namespace lumi::core_models::trommel
 {
 
 namespace
@@ -26,20 +26,20 @@ namespace
 constexpr double kPi = std::numbers::pi;
 
 /// Der Stock (Snare, Tom): Masse und Kontakt offen — gesetzt an die Kontaktzeit 5–8 ms (Dahl) bzw. 3–6 ms (Wagner).
-Stossanreger stock()
+ImpulseExciter stock()
 {
-    Stossanreger s;
-    s.masseKg = 0.05;  // offen
+    ImpulseExciter s;
+    s.massKg = 0.05;  // offen
     s.q0 = 60.0;       // N/mm^1,5 (offen, an die Kontaktzeit gesetzt)
     s.p = 1.5;
     return s;
 }
 
 /// Der Paukenschlaegel nach Bilbao et al. (nur Bericht): 0,028 kg, K = 1,6·10⁸ N/m^2,54 = 4,0 N/mm^2,54.
-Stossanreger paukenschlaegel()
+ImpulseExciter paukenschlaegel()
 {
-    Stossanreger s;
-    s.masseKg = 0.028;
+    ImpulseExciter s;
+    s.massKg = 0.028;
     s.q0 = 1.6e8 * std::pow(1e-3, 2.54);
     s.p = 2.54;
     return s;
@@ -105,8 +105,8 @@ TrommelSpiel baueVorgabeBassdrum()
     s.felle = {fell(0.279, 1200.0), fell(0.279, 1000.0)};
     s.kessel.volumenM3 = kPi * 0.279 * 0.279 * 0.4;
     s.schlagstelleRel = 0.15;
-    Stossanreger filz;
-    filz.masseKg = 0.12;  // offen
+    ImpulseExciter filz;
+    filz.massKg = 0.12;  // offen
     filz.q0 = 2.0;
     filz.p = 2.0;
     s.schlaegel = filz;
@@ -152,8 +152,8 @@ TrommelSpiel baueVorgabeTabla()
     s.belaege = {syahi};
     s.kessel.volumenM3 = kPi * 0.07 * 0.07 * 0.25;
     s.schlagstelleRel = 0.7;
-    Stossanreger finger;
-    finger.masseKg = 0.01;  // offen
+    ImpulseExciter finger;
+    finger.massKg = 0.01;  // offen
     finger.q0 = 3.0;
     finger.p = 1.5;
     s.schlaegel = finger;
@@ -176,8 +176,8 @@ TrommelSpiel baueVorgabeConga()
     f.innenLuft = 0.5;
     s.felle = {f};
     s.schlagstelleRel = 0.8;
-    Stossanreger hand;
-    hand.masseKg = 0.3;  // offen
+    ImpulseExciter hand;
+    hand.massKg = 0.3;  // offen
     hand.q0 = 6.0;
     hand.p = 1.5;
     s.schlaegel = hand;
@@ -194,7 +194,7 @@ TrommelSpiel baueVorgabeBongo()
     s.note = 60;
     s.noteMax = 60;
     s.felle.front().radiusM = 0.089;  // 7″ (Haendler)
-    s.schlaegel.masseKg = 0.15;       // offen
+    s.schlaegel.massKg = 0.15;       // offen
     // der Bezug: kern::normiereNachTafel (IK2-10 a); die Moden rechnet `bereite` (der Kern beim Bau)
     return s;
 }

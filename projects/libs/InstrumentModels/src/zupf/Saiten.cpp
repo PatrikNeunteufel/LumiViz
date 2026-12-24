@@ -10,7 +10,7 @@
 #include <cmath>
 #include <numbers>
 
-namespace lumi::kern::zupf
+namespace lumi::core_models::zupf
 {
 
 namespace

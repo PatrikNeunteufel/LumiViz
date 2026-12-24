@@ -15,13 +15,13 @@ namespace lumi::messung
 {
 
 // die Bausteine aus IC rechnen gegen dieselben Namen wie dort, jetzt in lumi::kern (34c, ME2 a)
-using kern::Eigenzerlegung;
-using kern::Fft;
-using kern::KleineMatrix;
-using kern::SymmetrischeZerlegung;
-using kern::zerlegeKlein;
-using kern::zerlegeSymmetrisch;
-using kern::zweierpotenzAb;
+using core_models::EigenDecomposition;
+using core_models::Fft;
+using core_models::SmallMatrix;
+using core_models::SymmetricDecomposition;
+using core_models::decomposeSmall;
+using core_models::decomposeSymmetric;
+using core_models::powerOfTwoFrom;
 
 namespace
 {
@@ -78,7 +78,7 @@ std::vector<Spitze> spitzen(std::span<const double> x, std::size_t ab, std::size
     std::vector<double> z(nfft, 0.0);
     for (std::size_t i = 0; i < n && ab + i < x.size(); ++i) z[i] = x[ab + i] * w[i];
     std::vector<std::complex<double>> s(nfft / 2 + 1);
-    fft.vorwaerts(z, s);
+    fft.forward(z, s);
     std::vector<double> db(s.size());
     double groesste = -300.0;
     for (std::size_t k = 0; k < s.size(); ++k)
@@ -121,11 +121,11 @@ std::vector<ModalfitMode> modalfit(std::span<const double> signal, int rate, std
             for (std::size_t t = 0; t < l; ++t) s += x[t + static_cast<std::size_t>(i)] * x[t + static_cast<std::size_t>(j)];
             r[static_cast<std::size_t>(i * m + j)] = r[static_cast<std::size_t>(j * m + i)] = s;
         }
-    const SymmetrischeZerlegung z = zerlegeSymmetrisch(m, r);
+    const SymmetricDecomposition z = decomposeSymmetric(m, r);
     // der Signalraum: die p groessten (aufsteigend sortiert → die letzten)
     std::vector<double> u(static_cast<std::size_t>(m) * p);
     for (int i = 0; i < m; ++i)
-        for (int j = 0; j < p; ++j) u[static_cast<std::size_t>(i * p + j)] = z.vektoren[static_cast<std::size_t>(i * m + (m - p + j))];
+        for (int j = 0; j < p; ++j) u[static_cast<std::size_t>(i * p + j)] = z.vectors[static_cast<std::size_t>(i * m + (m - p + j))];
     // Φ = (U1ᵀU1)⁻¹·U1ᵀU2
     std::vector<double> a(static_cast<std::size_t>(p) * p, 0.0), c(static_cast<std::size_t>(p) * p, 0.0);
     for (int i = 0; i < p; ++i)
@@ -140,7 +140,7 @@ std::vector<ModalfitMode> modalfit(std::span<const double> signal, int rate, std
             a[static_cast<std::size_t>(i * p + j)] = s1;
             c[static_cast<std::size_t>(i * p + j)] = s2;
         }
-    KleineMatrix phi(p);
+    SmallMatrix phi(p);
     for (int j = 0; j < p; ++j)
     {
         std::vector<double> spalte(static_cast<std::size_t>(p));
@@ -148,9 +148,9 @@ std::vector<ModalfitMode> modalfit(std::span<const double> signal, int rate, std
         if (!loese(a, spalte, p)) return moden;
         for (int i = 0; i < p; ++i) phi(i, j) = spalte[static_cast<std::size_t>(i)];
     }
-    const Eigenzerlegung e = zerlegeKlein(phi);
+    const EigenDecomposition e = decomposeSmall(phi);
     std::vector<std::complex<double>> pole;
-    for (const std::complex<double>& w : e.werte)
+    for (const std::complex<double>& w : e.values)
         if (w.imag() > 1e-9 && std::abs(w) > 0.0) pole.push_back(w);
     const int k = static_cast<int>(pole.size());
     if (k == 0) return moden;
@@ -197,7 +197,7 @@ Verfolgung verfolgeTeiltoene(std::span<const double> signal, int rate, const Fft
     v.fensterS = fensterS;
     const auto n = static_cast<std::size_t>(std::llround(fensterS * rate));
     const auto schritt = std::max<std::size_t>(1, static_cast<std::size_t>(std::llround(schrittS * rate)));
-    const std::size_t nfft = 4 * zweierpotenzAb(n);
+    const std::size_t nfft = 4 * powerOfTwoFrom(n);
     const std::vector<double> w = hann(n);
     double wSumme = 0.0;
     for (const double x : w) wSumme += x;
@@ -445,7 +445,7 @@ Baender baenderUeberZeit(std::span<const double> signal, int rate, const Fft& ff
     b.schrittS = schrittS;
     b.mitten = terzMitten();
     const auto n = static_cast<std::size_t>(std::llround(fensterS * rate));
-    const std::size_t nfft = zweierpotenzAb(n);
+    const std::size_t nfft = powerOfTwoFrom(n);
     const auto schritt = std::max<std::size_t>(1, static_cast<std::size_t>(std::llround(schrittS * rate)));
     const std::vector<double> w = hann(n);
     std::vector<double> z(nfft);
@@ -454,7 +454,7 @@ Baender baenderUeberZeit(std::span<const double> signal, int rate, const Fft& ff
     {
         std::fill(z.begin(), z.end(), 0.0);
         for (std::size_t i = 0; i < n; ++i) z[i] = signal[ab + i] * w[i];
-        fft.vorwaerts(z, s);
+        fft.forward(z, s);
         std::vector<double> pegel(b.mitten.size(), 0.0);
         double a = 0.0, e = 0.0;
         for (std::size_t k = 1; k < s.size(); ++k)

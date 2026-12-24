@@ -31,63 +31,63 @@
 #include <string>
 #include <vector>
 
-namespace lumi::kern
+namespace lumi::core_models
 {
 
 /// Der Koerper am Steg.
-struct Steg
+struct Bridge
 {
     /// Eine Mode des Koerpers.
     struct Mode
     {
         double hz = 0.0;
-        double verlust = 0.0;     ///< Verlustfaktor η
-        double winkelGrad = 0.0;  ///< die Richtung, in der sie den Steg bewegt, gegen die Senkrechte der Decke
+        double loss = 0.0;     ///< Verlustfaktor η
+        double angleDegrees = 0.0;  ///< die Richtung, in der sie den Steg bewegt, gegen die Senkrechte der Decke
 
         [[nodiscard]] bool operator==(const Mode&) const = default;
     };
 
     /// Ein Stegpunkt: wo eine Saite (oder ein Chor) auf dem Steg liegt.
-    struct Punkt
+    struct Point
     {
-        int taste = -1;            ///< die Taste des Stegpunkts im Koerper (MIDI, `stegTasten` der Koerperdatei)
+        int key = -1;            ///< die Taste des Stegpunkts im Koerper (MIDI, `stegTasten` der Koerperdatei)
         std::vector<double> form;  ///< je Mode der Formwert laengs ihrer Richtung, 1/√kg
-        double streuung = 0.0;     ///< φ_rms der Formwerte im statistischen Teil, 1/√kg; 0 = keiner
-        int steg = 0;              ///< auf welchem Steg (S304, GZ12 a): 0 der Hauptsteg, 1 der 4'-Steg des Cembalos
+        double spread = 0.0;     ///< φ_rms der Formwerte im statistischen Teil, 1/√kg; 0 = keiner
+        int bridge = 0;              ///< auf welchem Steg (S304, GZ12 a): 0 der Hauptsteg, 1 der 4'-Steg des Cembalos
 
-        [[nodiscard]] bool operator==(const Punkt&) const = default;
+        [[nodiscard]] bool operator==(const Point&) const = default;
     };
 
     /// Die Dichte des statistischen Teils ueber den Moden der Datei: n(f) = dichte + anstieg · (f − vonHz) fuer
     /// vonHz ≤ f < bisHz. `dichte` 0 = keiner.
-    struct Dichte
+    struct Density
     {
-        double vonHz = 0.0;
-        double bisHz = 0.0;
-        double dichte = 0.0;   ///< Moden je Hz bei `vonHz`
-        double anstieg = 0.0;  ///< Moden je Hz², ≥ 0
+        double fromHz = 0.0;
+        double toHz = 0.0;
+        double density = 0.0;   ///< Moden je Hz bei `vonHz`
+        double rise = 0.0;  ///< Moden je Hz², ≥ 0
 
-        [[nodiscard]] double bei(double f) const
+        [[nodiscard]] double at(double f) const
         {
-            return f < vonHz || f >= bisHz ? 0.0 : dichte + anstieg * (f - vonHz);
+            return f < fromHz || f >= toHz ? 0.0 : density + rise * (f - fromHz);
         }
 
-        [[nodiscard]] bool operator==(const Dichte&) const = default;
+        [[nodiscard]] bool operator==(const Density&) const = default;
     };
 
-    std::vector<Mode> moden;     ///< aufsteigend nach Frequenz
-    std::vector<Punkt> punkte;   ///< je Steg und Taste hoechstens einer
-    Dichte dichte;
+    std::vector<Mode> modes;     ///< aufsteigend nach Frequenz
+    std::vector<Point> points;   ///< je Steg und Taste hoechstens einer
+    Density density;
 
     /// Der Stegpunkt dieser Taste auf dem Steg `steg`, oder `nullptr` (genau gesucht wie `stegpunktVon` der App, KQ22 a).
-    [[nodiscard]] const Punkt* punktZu(int taste, int steg = 0) const;
+    [[nodiscard]] const Point* pointFor(int key, int bridge = 0) const;
 
-    [[nodiscard]] bool operator==(const Steg&) const = default;
+    [[nodiscard]] bool operator==(const Bridge&) const = default;
 };
 
 /// Was an einem Steg nicht stimmt (leer = gut): eine Mode mit Frequenz ≤ 0, Verlust ≤ 0 oder Winkel ausserhalb ±90, die
 /// Moden nicht aufsteigend, ein Stegpunkt mit Taste ausserhalb 0 … 127 oder doppelt, mit einer anderen Zahl Formwerte als
 /// Moden, mit einem Wert, der keine Zahl ist, oder mit negativer Streuung; eine Dichte < 0 oder mit `bisHz` ≤ `vonHz`.
-[[nodiscard]] std::vector<std::string> pruefeSteg(const Steg& steg);
+[[nodiscard]] std::vector<std::string> checkBridge(const Bridge& bridge);
 
 }  // namespace lumi::kern

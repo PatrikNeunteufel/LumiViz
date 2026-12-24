@@ -136,20 +136,20 @@ std::unique_ptr<Anbindung> Anbindung::lade(const QString& version, QString* grun
         if (grund != nullptr) *grund = warum;
         return nullptr;
     }
-    std::unique_ptr<Anbindung> neu(new Anbindung);
-    neu->m->steuerung = std::move(steuerung);
-    BasicLogger::logInfo("Sichttest: control DLL " + neu->dllFassung().toStdString() + " loaded from " +
+    std::unique_ptr<Anbindung> fresh(new Anbindung);
+    fresh->m->steuerung = std::move(steuerung);
+    BasicLogger::logInfo("Sichttest: control DLL " + fresh->dllFassung().toStdString() + " loaded from " +
                          dll.toStdString());
-    neu->m->root = wurzel(exeOrdner);
-    if (neu->m->root.isEmpty())
+    fresh->m->root = wurzel(exeOrdner);
+    if (fresh->m->root.isEmpty())
     {
         // ohne Projektdatei: relative Dateien gelten ab dem Ordner der Exe
-        neu->m->root = exeOrdner;
+        fresh->m->root = exeOrdner;
         BasicLogger::logWarning("Sichttest: no .sichttest/sichttest.projekt.json above " +
                                 QDir::toNativeSeparators(exeOrdner).toStdString() +
                                 " — relative files are looked up next to the exe");
     }
-    return neu;
+    return fresh;
 #else
     (void)version;
     (void)ordner;

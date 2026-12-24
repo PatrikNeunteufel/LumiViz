@@ -25,7 +25,7 @@
 #include <functional>
 #include <vector>
 
-namespace lumi::kern
+namespace lumi::core_models
 {
 
 /// Ein Fell.

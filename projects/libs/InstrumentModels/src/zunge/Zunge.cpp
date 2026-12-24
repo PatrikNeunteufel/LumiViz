@@ -9,7 +9,7 @@
 #include <cmath>
 #include <numbers>
 
-namespace lumi::kern::zunge
+namespace lumi::core_models::zunge
 {
 
 namespace
@@ -24,30 +24,30 @@ double hzVon(double note)
     return 440.0 * std::exp2((note - 69.0) / 12.0);
 }
 
-double an(const Kurve& k, int note)
+double an(const Curve& k, int note)
 {
-    return wertAn(k, note, Skala::Logarithmisch);
+    return valueAtNote(k, note, Scale::Logarithmic);
 }
 
 /// Eine Spur vorwaerts lesen, Frame fuer Frame — dieselben Werte wie `spurWert`, ohne jedes Mal zu suchen.
 class SpurLeser
 {
 public:
-    explicit SpurLeser(const Spur& s) : m_p(s.punkte) {}
+    explicit SpurLeser(const Lane& s) : m_p(s.points) {}
     double bei(Frames f)
     {
         if (m_p.empty()) return 0.0;
-        if (f <= m_p.front().frame) return m_p.front().wert;
-        if (f >= m_p.back().frame) return m_p.back().wert;
+        if (f <= m_p.front().frame) return m_p.front().value;
+        if (f >= m_p.back().frame) return m_p.back().value;
         while (m_i + 1 < m_p.size() && m_p[m_i + 1].frame <= f) ++m_i;  // m_p[m_i].frame <= f < m_p[m_i + 1].frame
-        const SpurPunkt& x = m_p[m_i];
-        const SpurPunkt& y = m_p[m_i + 1];
+        const LanePoint& x = m_p[m_i];
+        const LanePoint& y = m_p[m_i + 1];
         const double u = static_cast<double>(f - x.frame) / static_cast<double>(y.frame - x.frame);
-        return x.wert + u * (y.wert - x.wert);
+        return x.value + u * (y.value - x.value);
     }
 
 private:
-    const std::vector<SpurPunkt>& m_p;
+    const std::vector<LanePoint>& m_p;
     std::size_t m_i = 0;
 };
 
@@ -89,19 +89,19 @@ double bendStufe(int k)
 BendDerTaste bendAn(const ZungenSpiel& s, int note)
 {
     BendDerTaste b;
-    if (!s.bendUeberVentil || s.bendGrenzeOeffnung.punkte.empty() || s.bendGrenzeCent.punkte.empty() ||
+    if (!s.bendUeberVentil || s.bendGrenzeOeffnung.points.empty() || s.bendGrenzeCent.points.empty() ||
         static_cast<int>(s.bendCentJeStufe.size()) != kBendStufen)
         return b;
     const int n = std::clamp(note, s.noteMin, s.noteMax);
-    const double grenzeF = std::clamp(wertAn(s.bendGrenzeOeffnung, n, Skala::Logarithmisch), 1e-6, 1.0);
-    const double grenzeC = std::min(0.0, wertAn(s.bendGrenzeCent, n, Skala::Linear));
+    const double grenzeF = std::clamp(valueAtNote(s.bendGrenzeOeffnung, n, Scale::Logarithmic), 1e-6, 1.0);
+    const double grenzeC = std::min(0.0, valueAtNote(s.bendGrenzeCent, n, Scale::Linear));
     b.bendet = grenzeC < 0.0;
     b.oeffnung.push_back(1.0);
     b.cent.push_back(0.0);
     for (int k = 0; k < kBendStufen && bendStufe(k) > grenzeF; ++k)
     {
         b.oeffnung.push_back(bendStufe(k));
-        b.cent.push_back(std::min(0.0, wertAn(s.bendCentJeStufe[static_cast<std::size_t>(k)], n, Skala::Linear)));
+        b.cent.push_back(std::min(0.0, valueAtNote(s.bendCentJeStufe[static_cast<std::size_t>(k)], n, Scale::Linear)));
     }
     b.oeffnung.push_back(grenzeF);
     b.cent.push_back(grenzeC);
@@ -146,8 +146,8 @@ double staerkeBei(const ZungenSpiel& s, int note, double stufeDb)
 
 double nachklangBei(const ZungenSpiel& s, int note)
 {
-    if (s.nachklangS.punkte.empty()) return 1.0;
-    return std::max(0.0, wertAn(s.nachklangS, std::clamp(note, s.noteMin, s.noteMax), Skala::Logarithmisch));
+    if (s.nachklangS.points.empty()) return 1.0;
+    return std::max(0.0, valueAtNote(s.nachklangS, std::clamp(note, s.noteMin, s.noteMax), Scale::Logarithmic));
 }
 
 void rechneEineZunge(const ZungenSpiel& s, double f0, int zungenNote, const ZungenAnschlag& a, std::vector<double>& aus, std::int64_t frames,
@@ -174,10 +174,10 @@ void rechneEineZunge(const ZungenSpiel& s, double f0, int zungenNote, const Zung
     std::vector<double> summe(static_cast<std::size_t>(frames), 0.0);
     std::vector<double>* spur = messung != nullptr ? messung->auslenkung : nullptr;
     // 34j-7 (ZV3 a): die Verlaeufe, je Ausgangswert gelesen (die vier Schritte dazwischen halten ihn)
-    const bool expressionLaeuft = a.druckPa <= 0.0 && !a.expressionVerlauf.punkte.empty();
-    const bool pitchLaeuft = a.ventilFaktor <= 0.0 && !a.pitchVerlauf.punkte.empty();
-    const bool vibratoLaeuft = !a.vibratoVerlauf.punkte.empty();
-    const bool balgLaeuft = !a.balgVerlauf.punkte.empty();
+    const bool expressionLaeuft = a.druckPa <= 0.0 && !a.expressionVerlauf.points.empty();
+    const bool pitchLaeuft = a.ventilFaktor <= 0.0 && !a.pitchVerlauf.points.empty();
+    const bool vibratoLaeuft = !a.vibratoVerlauf.points.empty();
+    const bool balgLaeuft = !a.balgVerlauf.points.empty();
     const BendDerTaste bend = pitchLaeuft ? bendAn(s, a.note) : BendDerTaste{};
     SpurLeser eLeser(a.expressionVerlauf), pLeser(a.pitchVerlauf), vLeser(a.vibratoVerlauf), bLeser(a.balgVerlauf);
     double vibratoCent = a.vibratoCent;
@@ -245,7 +245,7 @@ ZungeDesChors zungeDesChors(const ZungenSpiel& s, const Chor& c, int note)
     const double ziel = hzVon(n) + c.schwebungA4Hz * std::sqrt(hzVon(n) / 440.0);
     // f₀ aus der Stimmung der Note, um die Schwebung verschoben (offen: f₀ ∝ Spielfrequenz in der Naehe)
     const int n0 = std::clamp(static_cast<int>(n), s.noteMin, s.noteMax);
-    const double verh = s.eigenfrequenzJeNote.punkte.empty() ? 1.02 : wertAn(s.eigenfrequenzJeNote, n0, Skala::Logarithmisch) / hzVon(n0);
+    const double verh = s.eigenfrequenzJeNote.points.empty() ? 1.02 : valueAtNote(s.eigenfrequenzJeNote, n0, Scale::Logarithmic) / hzVon(n0);
     return ZungeDesChors{ziel * verh, ziel, n0};
 }
 
@@ -258,7 +258,7 @@ void rechneZungenTon(const ZungenSpiel& s, const ZungenAnschlag& a, std::vector<
     std::vector<double> summe(static_cast<std::size_t>(frames), 0.0), ton;
     // das Ventil der Taste oeffnet fuer alle ihre Zungen gleich: der Bend aus der Kurve der gespielten Note (ZV9 a)
     ZungenAnschlag b = a;
-    if (b.ventilFaktor <= 0.0 && a.pitchVerlauf.punkte.empty()) b.ventilFaktor = ventilFuerCent(s, a.note, a.pitchCent);
+    if (b.ventilFaktor <= 0.0 && a.pitchVerlauf.points.empty()) b.ventilFaktor = ventilFuerCent(s, a.note, a.pitchCent);
     bool erster = true;
     for (const Chor& c : choere)
     {
@@ -279,7 +279,7 @@ void rechneZungenTon(const ZungenSpiel& s, const ZungenAnschlag& a, std::vector<
     for (std::int64_t i = 0; i < frames; ++i)
     {
         // BD3 a: 1 ausser unter der Dynamik; XB1 a (S296): mit laufender Expression ueber die Zeit
-        const double pegel = a.pegelVerlauf.punkte.empty() ? a.pegel : restLeser.bei(i);
+        const double pegel = a.pegelVerlauf.points.empty() ? a.pegel : restLeser.bei(i);
         double w = summe[static_cast<std::size_t>(i)] / s.ausgangBezug * pegel;
         const std::int64_t rest = frames - 1 - i;
         if (rest < blende) w *= static_cast<double>(rest) / static_cast<double>(blende);

@@ -20,7 +20,7 @@
 
 #include "InstrumentModels/gemeinsam/Wellenschleife.hpp"
 
-namespace lumi::kern::blech
+namespace lumi::core_models::blech
 {
 
 /// Die Posaune Conn 88H, Zug zu (die erste Lage); der Zug verlaengert den Zylinder um bis zu `kZugConn88HM` (hin und

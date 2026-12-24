@@ -29,16 +29,16 @@ namespace lumi::loop
 inline constexpr const char* kKoerperFormat = "lumiviz-instrument-body";
 
 /// Der Koerper als JSON, alle Felder.
-[[nodiscard]] QJsonObject alsJson(const koerper::Koerper& koerper);
+[[nodiscard]] QJsonObject alsJson(const body::Body& koerper);
 /// Liest einen Koerper. false = kein Koerper (falsches `format`, kaputte Felder) oder eine Fassung,
 /// die dieses Programm nicht kennt — dann ist `zuNeu` gesetzt; `koerper` bleibt, wie er war.
-bool ausJson(const QJsonObject& wurzel, koerper::Koerper& koerper, bool* zuNeu = nullptr);
-bool speichereKoerper(const koerper::Koerper& koerper, const QString& pfad);
-bool ladeKoerper(const QString& pfad, koerper::Koerper& koerper, bool* zuNeu = nullptr);
+bool ausJson(const QJsonObject& wurzel, body::Body& koerper, bool* zuNeu = nullptr);
+bool speichereKoerper(const body::Body& koerper, const QString& pfad);
+bool ladeKoerper(const QString& pfad, body::Body& koerper, bool* zuNeu = nullptr);
 
 /// Der Abdruck eines Bauplans: SHA-256 (hex) ueber sein JSON in kompakter Form — gleich, solange
 /// sich am Bauplan nichts aendert, was in der Datei steht.
-[[nodiscard]] QString bauplanAbdruck(const koerper::Bauplan& plan);
+[[nodiscard]] QString bauplanAbdruck(const body::BuildPlan& plan);
 
 /// `format` in der Beschreibung eines Modalfits `.lvinstbodyfit` (KQ25 a): woraus ein gemessener Koerper stammt
 /// (Datensatz, Kanaele, Lage von Schlag und Aufnehmern, Einstellungen des Fits, Stegpunkte, Hoerorte, Annahmen).

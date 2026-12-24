@@ -55,7 +55,7 @@
 #include <psapi.h>
 #endif
 
-namespace kp = lumi::koerper;
+namespace kp = lumi::body;
 
 namespace
 {
@@ -77,45 +77,45 @@ double seit(std::chrono::steady_clock::time_point t)
 /// Der Bericht des Pruefsteins (31c-6, PS1 a, KV1 a): je Stegpunkt das Mittel nach MAESSTRO Gl. 12,
 /// je Terzband 100 Hz – 5 kHz die Modendichte (gerechnete Moden) und die mittlere Mobilitaet ueber
 /// alle Stegpunkte und ueber den Diskant. Die Mobilitaet aus den gerechneten und den gezogenen Moden.
-bool schreibeBericht(const kp::Koerper& koerper, const QString& pfad)
+bool schreibeBericht(const kp::Body& koerper, const QString& pfad)
 {
-    std::vector<kp::ModeImKoerper> alle = koerper.moden;
-    for (kp::ModeImKoerper& m : kp::ziehe(koerper.statistik, koerper.hauptPunkte())) alle.push_back(std::move(m));
+    std::vector<kp::ModeInBody> alle = koerper.modes;
+    for (kp::ModeInBody& m : kp::drawModes(koerper.statistics, koerper.mainPoints())) alle.push_back(std::move(m));
     QFile datei(pfad);
     if (!datei.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) return false;
     QTextStream aus(&datei);
     aus.setRealNumberPrecision(6);
-    aus << "# " << QString::fromStdString(koerper.titel) << ": " << koerper.moden.size() << " computed modes up to "
-        << koerper.rechnung.bisHz << " Hz (order " << koerper.rechnung.ordnung << "), " << alle.size() - koerper.moden.size()
+    aus << "# " << QString::fromStdString(koerper.title) << ": " << koerper.modes.size() << " computed modes up to "
+        << koerper.calculation.toHz << " Hz (order " << koerper.calculation.order << "), " << alle.size() - koerper.modes.size()
         << " drawn above\n";
     aus << "# mean mobility per bridge point, MAESSTRO eq. 12 (geometric mean of |Y| 25-5000 Hz, 1 Hz steps), dB re 1 s/kg\n";
     aus << "key\tbridge\tmean_dB\n";
     double summeDb = 0.0;
-    for (std::size_t j = 0; j < koerper.stegTasten.size(); ++j)
+    for (std::size_t j = 0; j < koerper.bridgeKeys.size(); ++j)
     {
-        const double db = kp::mittlereMobilitaetDb(alle, j);
+        const double db = kp::meanMobilityDb(alle, j);
         summeDb += db;
-        aus << koerper.stegTasten[j] << '\t' << koerper.stegVon(j) << '\t' << db << '\n';
+        aus << koerper.bridgeKeys[j] << '\t' << koerper.bridgeOf(j) << '\t' << db << '\n';
     }
-    std::printf("Mean mobility (eq. 12) over all %zu bridge points: %.2f dB re 1 s/kg\n", koerper.stegTasten.size(),
-                summeDb / static_cast<double>(std::max<std::size_t>(1, koerper.stegTasten.size())));
+    std::printf("Mean mobility (eq. 12) over all %zu bridge points: %.2f dB re 1 s/kg\n", koerper.bridgeKeys.size(),
+                summeDb / static_cast<double>(std::max<std::size_t>(1, koerper.bridgeKeys.size())));
     std::vector<std::size_t> allePunkte, diskant;
-    for (std::size_t j = 0; j < koerper.stegTasten.size(); ++j)
+    for (std::size_t j = 0; j < koerper.bridgeKeys.size(); ++j)
     {
         allePunkte.push_back(j);
-        if (koerper.stegTasten[j] >= kp::kDiskantAb) diskant.push_back(j);
+        if (koerper.bridgeKeys[j] >= kp::kTrebleFrom) diskant.push_back(j);
     }
     aus << "# third-octave bands (IEC 61260, base 10): modal density of the computed modes, mean mobility (geometric, dB re 1 s/kg)"
            " over all bridge points and over the treble (key >= "
-        << kp::kDiskantAb << ")\n";
+        << kp::kTrebleFrom << ")\n";
     aus << "centre_Hz\tfrom_Hz\tto_Hz\tdensity_per_Hz\tall_dB\ttreble_dB\n";
-    for (const kp::Terzband& band : kp::terzbaender(100.0, 5000.0))
+    for (const kp::ThirdOctaveBand& band : kp::thirdOctaveBands(100.0, 5000.0))
     {
-        const double dichte = kp::bandDichte(koerper.moden, band);
-        const double alleDb = kp::bandMobilitaetDb(alle, allePunkte, band);
-        const double diskantDb = kp::bandMobilitaetDb(alle, diskant, band);
-        aus << band.mitteHz << '\t' << band.vonHz << '\t' << band.bisHz << '\t' << dichte << '\t' << alleDb << '\t' << diskantDb << '\n';
-        std::printf("  %7.0f Hz  density %.4f /Hz  all %.2f dB  treble %.2f dB\n", band.mitteHz, dichte, alleDb, diskantDb);
+        const double dichte = kp::bandDensity(koerper.modes, band);
+        const double alleDb = kp::bandMobilityDb(alle, allePunkte, band);
+        const double diskantDb = kp::bandMobilityDb(alle, diskant, band);
+        aus << band.centerHz << '\t' << band.fromHz << '\t' << band.toHz << '\t' << dichte << '\t' << alleDb << '\t' << diskantDb << '\n';
+        std::printf("  %7.0f Hz  density %.4f /Hz  all %.2f dB  treble %.2f dB\n", band.centerHz, dichte, alleDb, diskantDb);
     }
     return true;
 }
@@ -194,8 +194,8 @@ int main(int argc, char* argv[])
                        formenOpt, freiOpt, gestuetztOpt, federOpt, federEndeOpt, neuSchreibenOpt});
     parser.process(app);
 
-    const auto geberListe = kp::netzgeber();
-    const auto loeserListe = kp::eigenloeser();
+    const auto geberListe = kp::meshProviders();
+    const auto loeserListe = kp::eigenSolvers();
     if (parser.isSet(listeOpt))
     {
         std::printf("Meshers:\n");
@@ -217,7 +217,7 @@ int main(int argc, char* argv[])
             std::fprintf(stderr, "A body needs --report <file> or --rewrite.\n");
             return 2;
         }
-        kp::Koerper koerper;
+        kp::Body koerper;
         bool neuer = false;
         if (!lumi::loop::ladeKoerper(parser.positionalArguments().front(), koerper, &neuer))
         {
@@ -233,7 +233,7 @@ int main(int argc, char* argv[])
                 std::fprintf(stderr, "Could not write %s\n", qPrintable(ziel));
                 return 1;
             }
-            std::printf("Rewritten in version %d: %s\n", kp::kKoerperFassung, qPrintable(ziel));
+            std::printf("Rewritten in version %d: %s\n", kp::kBodyVersion, qPrintable(ziel));
             if (!parser.isSet(berichtOpt)) return 0;
         }
         const auto start = std::chrono::steady_clock::now();
@@ -245,8 +245,8 @@ int main(int argc, char* argv[])
         std::printf("Report: %s (%.1f s)\n", qPrintable(parser.value(berichtOpt)), seit(start));
         return 0;
     }
-    const kp::Netzgeber* geber = waehle(geberListe, parser.value(geberOpt));
-    const kp::Eigenloeser* loeser = waehle(loeserListe, parser.value(loeserOpt));
+    const kp::MeshProvider* geber = waehle(geberListe, parser.value(geberOpt));
+    const kp::EigenSolver* loeser = waehle(loeserListe, parser.value(loeserOpt));
     if (!geber || !loeser)
     {
         std::fprintf(stderr, "Unknown mesher or eigensolver; --list shows them.\n");
@@ -258,7 +258,7 @@ int main(int argc, char* argv[])
     const int ordnung = parser.value(ordnungOpt).toInt();
 
     const auto beginn = std::chrono::steady_clock::now();
-    kp::Bauplan plan;
+    kp::BuildPlan plan;
     bool zuNeu = false;
     if (!lumi::loop::ladeBauplan(parser.positionalArguments().front(), plan, &zuNeu))
     {
@@ -268,121 +268,121 @@ int main(int argc, char* argv[])
     std::printf("Plan: %s\n", qPrintable(parser.positionalArguments().front()));
     // KQ31-1 a (S206): Leisten uebereinander — der Bauplan sagt, wie sie zaehlen; was verdeckt ist, wird gemeldet
     {
-        const bool addieren = plan.leistenUebereinander == kp::LeistenUebereinander::Addieren;
-        for (const kp::Ueberlagerung& u : kp::ueberlagerungen(plan))
+        const bool addieren = plan.ribStacking == kp::RibStacking::Add;
+        for (const kp::Overlay& u : kp::overlays(plan))
         {
             if (addieren)
                 std::printf("Bars on top of each other (KQ31-1 a, plan: add): '%s' over '%s' on %.1f cm2, heights add (%.1f cm3)%s\n",
-                            u.oben.c_str(), u.unten.c_str(), u.flaeche * 1e4, u.volumen * 1e6,
-                            u.gleicherWerkstoff ? "" : "; DIFFERENT MATERIALS: material and grain of the first count");
+                            u.top.c_str(), u.bottom.c_str(), u.area * 1e4, u.volumeM3 * 1e6,
+                            u.sameMaterial ? "" : "; DIFFERENT MATERIALS: material and grain of the first count");
             else
                 std::printf("WARNING, bars on top of each other (KQ31-1 a, plan: first): '%s' hides '%s' on %.1f cm2 — %.1f cm3 of it "
                             "are not in the computation\n",
-                            u.oben.c_str(), u.unten.c_str(), u.flaeche * 1e4, u.volumen * 1e6);
+                            u.top.c_str(), u.bottom.c_str(), u.area * 1e4, u.volumeM3 * 1e6);
         }
     }
 
     auto t = std::chrono::steady_clock::now();
-    const kp::Netz netz = geber->vernetze(kp::netzAuftrag(plan, netzHz));
-    if (!netz.fehler.empty())
+    const kp::Mesh netz = geber->createMesh(kp::meshJob(plan, netzHz));
+    if (!netz.errorText.empty())
     {
-        std::fprintf(stderr, "Mesh: %s\n", netz.fehler.c_str());
+        std::fprintf(stderr, "Mesh: %s\n", netz.errorText.c_str());
         return 1;
     }
-    std::printf("Mesh (%s, for %.0f Hz): %zu nodes, %zu triangles, %.2f s\n", geber->name().c_str(), netzHz, netz.knoten.size(),
-                netz.dreiecke.size(), seit(t));
+    std::printf("Mesh (%s, for %.0f Hz): %zu nodes, %zu triangles, %.2f s\n", geber->name().c_str(), netzHz, netz.nodes.size(),
+                netz.triangles.size(), seit(t));
 
     t = std::chrono::steady_clock::now();
-    const kp::LagrangeDreieck element(ordnung);
+    const kp::LagrangeTriangle element(ordnung);
     // Probe (KQ18): Drehfeder am Rand, am kleinsten y `--rim-spring`, am groessten `--rim-spring-end`, 1/Feder linear in y
-    std::function<double(kp::Punkt2)> feder;
+    std::function<double(kp::Point2)> feder;
     if (parser.isSet(federOpt))
     {
         const double f0 = parser.value(federOpt).toDouble();
         const double f1 = parser.isSet(federEndeOpt) ? parser.value(federEndeOpt).toDouble() : f0;
         double y0 = 0.0, y1 = 0.0;
-        for (std::size_t i = 0; i < plan.platte.umriss.size(); ++i)
+        for (std::size_t i = 0; i < plan.plate.outline.size(); ++i)
         {
-            const double y = plan.platte.umriss[i].y;
+            const double y = plan.plate.outline[i].y;
             if (i == 0 || y < y0) y0 = y;
             if (i == 0 || y > y1) y1 = y;
         }
         if (f0 > 0.0 && f1 > 0.0)
-            feder = [=](kp::Punkt2 p) {
+            feder = [=](kp::Point2 p) {
                 const double anteil = y1 > y0 ? std::clamp((p.y - y0) / (y1 - y0), 0.0, 1.0) : 0.0;
                 return 1.0 / ((1.0 - anteil) / f0 + anteil / f1);
             };
     }
     // ohne Probe-Schalter gilt der Rand des Bauplans (`rim`, KQ18 a)
     const bool probeRand = parser.isSet(freiOpt) || parser.isSet(gestuetztOpt);
-    const kp::PlattenSystem s = probeRand ? kp::baueSystem(netz, element, [&](kp::Punkt2 p) { return kp::steifeBei(plan, p); },
-                                                           parser.isSet(freiOpt) ? kp::Auflager::Frei : kp::Auflager::Gestuetzt, feder)
-                                          : kp::baueSystem(netz, element, plan);
-    if (!probeRand && plan.rand.elastisch())
-        std::printf("Rim elastic (KQ18 a): held in w, rotational spring %g N\n", plan.rand.drehfeder);
+    const kp::PlateSystem s = probeRand ? kp::buildSystem(netz, element, [&](kp::Point2 p) { return kp::stiffnessAt(plan, p); },
+                                                           parser.isSet(freiOpt) ? kp::SupportType::Free : kp::SupportType::Supported, feder)
+                                          : kp::buildSystem(netz, element, plan);
+    if (!probeRand && plan.rim.isElastic())
+        std::printf("Rim elastic (KQ18 a): held in w, rotational spring %g N\n", plan.rim.torsionSpring);
     if (!probeRand)
-        for (const kp::Randabschnitt& a : plan.rand.abschnitte)
+        for (const kp::RimSection& a : plan.rim.sections)
             std::printf("Rim section '%s' (KQ20 a): outline edges %d to %d, spring %g N/m2 against w, %g N against the slope\n",
-                        a.name.c_str(), a.kanteVon, a.kanteBis, a.wegfeder, a.drehfeder);
+                        a.name.c_str(), a.edgeFrom, a.edgeTo, a.translationSpring, a.torsionSpring);
     if (parser.isSet(freiOpt)) std::printf("Rim free (--free-rim): a probe, not a body for the program\n");
     if (parser.isSet(gestuetztOpt)) std::printf("Rim supported (--supported-rim): a probe, not a body for the program\n");
     if (feder)
         std::printf("Rim spring (--rim-spring): %g N at the smallest y, %g N at the largest: a probe, not a body for the program\n",
                     feder({0.0, -1e30}), feder({0.0, 1e30}));
-    if (!s.fehler.empty())
+    if (!s.errorText.empty())
     {
-        std::fprintf(stderr, "Plate: %s\n", s.fehler.c_str());
+        std::fprintf(stderr, "Plate: %s\n", s.errorText.c_str());
         return 1;
     }
     std::printf("Plate (%s): %d unknowns, %lld entries per matrix, mass %.3f kg, %.2f s, peak %.0f MB\n", s.element.c_str(), s.k.n,
-                static_cast<long long>(s.k.eintraege()), s.masse, seit(t), spitzeMB());
+                static_cast<long long>(s.k.entries()), s.mass, seit(t), spitzeMB());
 
     // je Mode: Wert an den Stegpunkten, Daempfung, Abstrahlgewicht je Hoerort (31c-5b); die Daempfung
     // je Werkstoff nach dem Anteil der Verformungsenergie (31c-6, DM1 a)
     t = std::chrono::steady_clock::now();
     std::vector<double> werkstoffVerlust;
-    for (const kp::Material& m : plan.materialien) werkstoffVerlust.push_back(m.verlustfaktor);
-    const kp::Verformungsenergie energie(s, element, [&](kp::Punkt2 p) { return kp::steifeBei(plan, p); },
-                                         static_cast<int>(plan.materialien.size()));
-    kp::Auswertung auswertung(s, element, plan.stegpunkte, plan.hoerorte, {}, plan.daempfung, &energie, werkstoffVerlust,
-                              plan.platte.umriss, plan.rueckseite);
+    for (const kp::Material& m : plan.materials) werkstoffVerlust.push_back(m.lossFactor);
+    const kp::DeformationEnergy energie(s, element, [&](kp::Point2 p) { return kp::stiffnessAt(plan, p); },
+                                         static_cast<int>(plan.materials.size()));
+    kp::Evaluation auswertung(s, element, plan.bridgePoints, plan.listeningPoints, {}, plan.damping, &energie, werkstoffVerlust,
+                              plan.plate.outline, plan.backSide);
     // KQ46 a, KQ49 a (S210): Federn an Punkten — in K gesetzt von `baueSystem`, hier ihr Anteil an der Daempfung
-    if (!probeRand && !plan.punktfedern.empty())
+    if (!probeRand && !plan.pointSprings.empty())
     {
-        auswertung.setzePunktfedern(s, element, plan.punktfedern);
+        auswertung.setPointSprings(s, element, plan.pointSprings);
         double summe = 0.0, mitVerlust = 0.0;
-        for (const kp::Punktfeder& f : plan.punktfedern)
+        for (const kp::PointSpring& f : plan.pointSprings)
         {
-            summe += f.steife;
-            if (f.verlustfaktor > 0.0) mitVerlust += 1.0;
+            summe += f.stiffness;
+            if (f.lossFactor > 0.0) mitVerlust += 1.0;
         }
         std::printf("Point springs (KQ46 a): %zu, %.4g N/m in sum, %.0f with a loss factor of their own (KQ49 a)\n",
-                    plan.punktfedern.size(), summe, mitVerlust);
+                    plan.pointSprings.size(), summe, mitVerlust);
     }
-    std::printf("Damping law (plan): alpha = %g f^2 + %g f + %g 1/s (eta %.2f %% at 40 Hz, %.2f %% at 1 kHz)\n", plan.daempfung.a,
-                plan.daempfung.b, plan.daempfung.c, 100.0 * plan.daempfung.verlustfaktor(40.0), 100.0 * plan.daempfung.verlustfaktor(1000.0));
+    std::printf("Damping law (plan): alpha = %g f^2 + %g f + %g 1/s (eta %.2f %% at 40 Hz, %.2f %% at 1 kHz)\n", plan.damping.a,
+                plan.damping.b, plan.damping.c, 100.0 * plan.damping.lossFactor(40.0), 100.0 * plan.damping.lossFactor(1000.0));
     int ausserhalb = 0;
-    for (const kp::Abtastung& a : auswertung.stegpunkte()) ausserhalb += a.imNetz ? 0 : 1;
-    std::printf("Evaluation prepared: %zu bridge points (%d outside the mesh), %zu listening points, %.2f s\n", plan.stegpunkte.size(),
-                ausserhalb, plan.hoerorte.size(), seit(t));
-    if (plan.rueckseite.an())
-        std::printf("Backside on (HU4 a): rim depth %.3f m, shadow from %.1f Hz\n", plan.rueckseite.randtiefe, plan.rueckseite.schattenHz);
+    for (const kp::Sampling& a : auswertung.bridgePoints()) ausserhalb += a.inMesh ? 0 : 1;
+    std::printf("Evaluation prepared: %zu bridge points (%d outside the mesh), %zu listening points, %.2f s\n", plan.bridgePoints.size(),
+                ausserhalb, plan.listeningPoints.size(), seit(t));
+    if (plan.backSide.an())
+        std::printf("Backside on (HU4 a): rim depth %.3f m, shadow from %.1f Hz\n", plan.backSide.rimDepth, plan.backSide.shadowHz);
     else
         std::printf("Backside off: plate in a baffle (BM6 a)\n");
-    std::vector<kp::ModeImKoerper> moden;
+    std::vector<kp::ModeInBody> moden;
     double sekundenAuswertung = 0.0;
 
-    kp::EigenAuftrag auftrag;
+    kp::EigenJob auftrag;
     auftrag.k = &s.k;
     auftrag.m = &s.m;
-    auftrag.vonHz = vonHz;
-    auftrag.bisHz = bisHz;
+    auftrag.fromHz = vonHz;
+    auftrag.toHz = bisHz;
     // die Formen (--shapes): je Mode w an den Knoten des Netzes (die Ecken der Dreiecke), gehalten = 0
     const bool mitFormen = parser.isSet(formenOpt);
     std::vector<std::vector<double>> formen;
     std::vector<double> formenHz;
     // mit Hohlraum (F-K1 a): erst alle Moden der Platte sammeln, dann ueber den Luftraum koppeln
-    const bool mitHohlraum = plan.hohlraum.an();
+    const bool mitHohlraum = plan.cavity.an();
     std::vector<kp::Mode> plattenModen;
     auftrag.jeMode = [&](const kp::Mode& mode) {
         const auto start = std::chrono::steady_clock::now();
@@ -393,17 +393,17 @@ int main(int argc, char* argv[])
         }
         if (mitFormen)
         {
-            std::vector<double> w(netz.knoten.size(), 0.0);
+            std::vector<double> w(netz.nodes.size(), 0.0);
             for (std::size_t q = 0; q < w.size(); ++q)
-                if (const int g = s.frei[3 * q]; g >= 0) w[q] = mode.form[static_cast<std::size_t>(g)];
+                if (const int g = s.free[3 * q]; g >= 0) w[q] = mode.form[static_cast<std::size_t>(g)];
             formen.push_back(std::move(w));
-            formenHz.push_back(mode.frequenzHz);
+            formenHz.push_back(mode.frequencyHz);
         }
-        moden.push_back(auswertung.werte(mode));
+        moden.push_back(auswertung.values(mode));
         sekundenAuswertung += seit(start);
     };
     int gemeldet = -1;
-    auftrag.weiter = [&](double anteil) {
+    auftrag.keepGoing = [&](double anteil) {
         const int prozent = static_cast<int>(anteil * 100.0);
         if (prozent / 5 != gemeldet / 5)
         {
@@ -413,52 +413,52 @@ int main(int argc, char* argv[])
         }
         return true;
     };
-    const kp::EigenErgebnis erg = loeser->loese(auftrag);
-    if (!erg.fehler.empty())
+    const kp::EigenResult erg = loeser->solve(auftrag);
+    if (!erg.errorText.empty())
     {
-        std::fprintf(stderr, "Eigensolver: %s\n", erg.fehler.c_str());
+        std::fprintf(stderr, "Eigensolver: %s\n", erg.errorText.c_str());
         return 1;
     }
     std::printf("Modes (%s, %.0f to %.0f Hz): %zu (counted %d), %d factorizations (%.1f s), largest residual %.2e "
                 "(%d sharpened), %.1f s, peak %.0f MB\n",
-                loeser->name().c_str(), vonHz, bisHz, erg.frequenzenHz.size(), erg.imFenster, erg.faktorisierungen,
-                erg.sekundenZerlegung, erg.groessterRest, erg.nachgeschaerft, erg.sekunden, spitzeMB());
+                loeser->name().c_str(), vonHz, bisHz, erg.frequenciesHz.size(), erg.inWindow, erg.factorizations,
+                erg.decompositionSeconds, erg.largestResidual, erg.refinedCount, erg.seconds, spitzeMB());
     if (mitHohlraum)
     {
         t = std::chrono::steady_clock::now();
-        std::sort(plattenModen.begin(), plattenModen.end(), [](const kp::Mode& a, const kp::Mode& b) { return a.frequenzHz < b.frequenzHz; });
-        const kp::LuftraumGroessen g = kp::luftraumGroessen(plan, kp::Luft{}.dichte, kp::Luft{}.schall);
-        kp::MitLuftraum ml = kp::mitLuftraum(auswertung, plan, kp::Luft{}, plattenModen, bisHz);
-        if (plan.hohlraum.ausGeometrie())
+        std::sort(plattenModen.begin(), plattenModen.end(), [](const kp::Mode& a, const kp::Mode& b) { return a.frequencyHz < b.frequencyHz; });
+        const kp::AirCavityQuantities g = kp::airCavityQuantities(plan, kp::Air{}.density, kp::Air{}.speedOfSound);
+        kp::WithAirCavity ml = kp::withAirCavity(auswertung, plan, kp::Air{}, plattenModen, bisHz);
+        if (plan.cavity.fromGeometry())
             // KQ71 a: die Massen der Oeffnungen sind eine Matrix — die Helmholtz-Frequenz aus ihrer Diagonale saege nichts
             std::printf("Cavity (F-K1 a): volume %.4g m^3, %zu openings from their geometry (KQ71 a: pistons in a %s, mass and "
                         "radiation as matrices, inner loss from %zu measured points)",
-                        plan.hohlraum.volumen, g.loecher.size(), plan.hohlraum.umgebung == kp::OeffnungsUmgebung::Frei ? "free field" : "wall",
-                        plan.hohlraum.innen.punkte.size());
+                        plan.cavity.volumeM3, g.holes.size(), plan.cavity.environment == kp::OpeningEnvironment::Free ? "free field" : "wall",
+                        plan.cavity.inner.points.size());
         else
             std::printf("Cavity (F-K1 a): volume %.4g m^3, %zu holes and openings, Helmholtz with rigid walls %.1f Hz (single pressure)",
-                        plan.hohlraum.volumen, g.loecher.size(), g.helmholtzHz());
-        if (plan.hohlraum.alsRohr())
-            std::printf("; as a tube along y (KQ59 a) with %d longitudinal modes up to %.0f Hz", ml.rohrModen, bisHz);
+                        plan.cavity.volumeM3, g.holes.size(), g.helmholtzHz());
+        if (plan.cavity.asTube())
+            std::printf("; as a tube along y (KQ59 a) with %d longitudinal modes up to %.0f Hz", ml.tubeModes, bisHz);
         std::printf("; plate modes in vacuo:");
-        for (std::size_t i = 0; i < std::min<std::size_t>(plattenModen.size(), 5); ++i) std::printf(" %.1f", plattenModen[i].frequenzHz);
-        std::printf(" Hz; coupled %zu modes, %.2f s\n", ml.moden.size(), seit(t));
-        for (std::size_t i = 0; i < std::min<std::size_t>(ml.moden.size(), 6); ++i)
+        for (std::size_t i = 0; i < std::min<std::size_t>(plattenModen.size(), 5); ++i) std::printf(" %.1f", plattenModen[i].frequencyHz);
+        std::printf(" Hz; coupled %zu modes, %.2f s\n", ml.modes.size(), seit(t));
+        for (std::size_t i = 0; i < std::min<std::size_t>(ml.modes.size(), 6); ++i)
         {
-            std::printf("  coupled %8.2f Hz  air share %.3f", ml.moden[i].frequenzHz, ml.luftAnteil[i]);
-            if (i < ml.rohrAnteil.size()) std::printf(" (along the tube %.3f)", ml.rohrAnteil[i]);
+            std::printf("  coupled %8.2f Hz  air share %.3f", ml.modes[i].frequencyHz, ml.airShare[i]);
+            if (i < ml.tubeShare.size()) std::printf(" (along the tube %.3f)", ml.tubeShare[i]);
             std::printf("\n");
         }
-        moden = std::move(ml.moden);
+        moden = std::move(ml.modes);
         if (mitFormen)
         {
-            for (const kp::Mode& mode : ml.formen)
+            for (const kp::Mode& mode : ml.shapes)
             {
-                std::vector<double> w(netz.knoten.size(), 0.0);
+                std::vector<double> w(netz.nodes.size(), 0.0);
                 for (std::size_t q = 0; q < w.size(); ++q)
-                    if (const int gr = s.frei[3 * q]; gr >= 0) w[q] = mode.form[static_cast<std::size_t>(gr)];
+                    if (const int gr = s.free[3 * q]; gr >= 0) w[q] = mode.form[static_cast<std::size_t>(gr)];
                 formen.push_back(std::move(w));
-                formenHz.push_back(mode.frequenzHz);
+                formenHz.push_back(mode.frequencyHz);
             }
         }
     }
@@ -466,31 +466,31 @@ int main(int argc, char* argv[])
 
     // der statistische Teil darueber (31c-5c, ST1 a): Groessen aus der oberen Haelfte des Fensters
     const double statBis = parser.value(statOpt).toDouble();
-    kp::StatistischerTeil st;
+    kp::StatisticalPart st;
     if (statBis > bisHz)
     {
         const double bandVon = std::max(vonHz, bisHz / 2.0);
-        st = kp::schaetze(moden, bandVon, bisHz, bisHz, statBis, plan.daempfung, parser.value(samenOpt).toULongLong(),
+        st = kp::estimate(moden, bandVon, bisHz, bisHz, statBis, plan.damping, parser.value(samenOpt).toULongLong(),
                           werkstoffVerlust);
-        const auto gezogen = kp::ziehe(st);
+        const auto gezogen = kp::drawModes(st);
         double stegMittel = 0.0;
-        for (const double v : st.stegStreuung) stegMittel += v / static_cast<double>(std::max<std::size_t>(1, st.stegStreuung.size()));
+        for (const double v : st.bridgeSpread) stegMittel += v / static_cast<double>(std::max<std::size_t>(1, st.bridgeSpread.size()));
         std::printf("Statistical part %.0f to %.0f Hz from %d modes in %.0f to %.0f Hz: density %.3f /Hz rising %.2e /Hz^2, "
                     "%zu modes drawn (seed %llu); mean spread at the bridge points %.3g",
-                    st.vonHz, st.bisHz, st.bandModen, st.bandVonHz, st.bandBisHz, st.dichte, st.anstieg, gezogen.size(),
-                    static_cast<unsigned long long>(st.samen), stegMittel);
-        for (std::size_t h = 0; h < st.hoerBetrag.size(); ++h) std::printf(", |G| %s %.4g", plan.hoerorte[h].name.c_str(), st.hoerBetrag[h]);
+                    st.fromHz, st.toHz, st.bandModes, st.bandFromHz, st.bandToHz, st.density, st.rise, gezogen.size(),
+                    static_cast<unsigned long long>(st.seed), stegMittel);
+        for (std::size_t h = 0; h < st.listeningMagnitude.size(); ++h) std::printf(", |G| %s %.4g", plan.listeningPoints[h].name.c_str(), st.listeningMagnitude[h]);
         std::printf("\n");
     }
     for (std::size_t i = 0; i < std::min<std::size_t>(moden.size(), 5); ++i)
     {
-        const kp::ModeImKoerper& m = moden[i];
-        std::printf("  %8.2f Hz  eta %.4f", m.frequenzHz, m.verlustfaktor);
-        for (std::size_t w = 0; w < m.werkstoffAnteil.size(); ++w)
-            std::printf("  %s %.3f", plan.materialien[w].name.c_str(), m.werkstoffAnteil[w]);
-        if (m.federAnteil > 0.0) std::printf("  springs %.3f", m.federAnteil);
-        for (std::size_t h = 0; h < m.abstrahlung.size(); ++h)
-            std::printf("  |G| %s %.4g", plan.hoerorte[h].name.c_str(), std::abs(m.abstrahlung[h]));
+        const kp::ModeInBody& m = moden[i];
+        std::printf("  %8.2f Hz  eta %.4f", m.frequencyHz, m.lossFactor);
+        for (std::size_t w = 0; w < m.materialShare.size(); ++w)
+            std::printf("  %s %.3f", plan.materials[w].name.c_str(), m.materialShare[w]);
+        if (m.springShare > 0.0) std::printf("  springs %.3f", m.springShare);
+        for (std::size_t h = 0; h < m.radiation.size(); ++h)
+            std::printf("  |G| %s %.4g", plan.listeningPoints[h].name.c_str(), std::abs(m.radiation[h]));
         std::printf("\n");
     }
 
@@ -504,7 +504,7 @@ int main(int argc, char* argv[])
         }
         QTextStream aus(&datei);
         aus.setRealNumberPrecision(12);
-        for (const double f : erg.frequenzenHz) aus << f << '\n';
+        for (const double f : erg.frequenciesHz) aus << f << '\n';
         std::printf("Frequencies: %s\n", qPrintable(parser.value(freqOpt)));
     }
     if (mitFormen)
@@ -520,10 +520,10 @@ int main(int argc, char* argv[])
         QTextStream aus(&datei);
         aus.setRealNumberPrecision(9);
         aus << "lumiviz-body-shapes 1\n";
-        aus << "nodes " << netz.knoten.size() << '\n';
-        for (const kp::Punkt2& p : netz.knoten) aus << p.x << ' ' << p.y << '\n';
-        aus << "triangles " << netz.dreiecke.size() << '\n';
-        for (const auto& d : netz.dreiecke) aus << d[0] << ' ' << d[1] << ' ' << d[2] << '\n';
+        aus << "nodes " << netz.nodes.size() << '\n';
+        for (const kp::Point2& p : netz.nodes) aus << p.x << ' ' << p.y << '\n';
+        aus << "triangles " << netz.triangles.size() << '\n';
+        for (const auto& d : netz.triangles) aus << d[0] << ' ' << d[1] << ' ' << d[2] << '\n';
         aus << "modes " << formen.size() << '\n';
         std::vector<std::size_t> folge(formen.size());
         for (std::size_t i = 0; i < folge.size(); ++i) folge[i] = i;
@@ -534,7 +534,7 @@ int main(int argc, char* argv[])
             for (const double w : formen[i]) aus << w << ' ';
             aus << '\n';
         }
-        std::printf("Shapes: %s (%zu modes, %zu nodes)\n", qPrintable(parser.value(formenOpt)), formen.size(), netz.knoten.size());
+        std::printf("Shapes: %s (%zu modes, %zu nodes)\n", qPrintable(parser.value(formenOpt)), formen.size(), netz.nodes.size());
     }
 
     // der Koerper (31c-5d): neben den Bauplan oder nach --out
@@ -544,23 +544,23 @@ int main(int argc, char* argv[])
         const QFileInfo info(parser.positionalArguments().front());
         ziel = info.absoluteDir().filePath(info.completeBaseName() + QLatin1String(lumi::loop::kKoerperEndung));
     }
-    kp::Koerper koerper;
-    koerper.titel = plan.titel;
-    koerper.beschreibung = "Computed by InstrumentBodyTool from " + plan.titel + ": modes of the plate up to " +
+    kp::Body koerper;
+    koerper.title = plan.title;
+    koerper.description = "Computed by InstrumentBodyTool from " + plan.title + ": modes of the plate up to " +
                            std::to_string(static_cast<int>(bisHz)) + " Hz, above them a statistical part.";
-    koerper.bauplan = QFileInfo(parser.positionalArguments().front()).fileName().toStdString();
-    koerper.bauplanAbdruck = lumi::loop::bauplanAbdruck(plan).toStdString();
-    koerper.rechnung = {kp::kRechenFassung, geber->name(), loeser->name(), ordnung, netzHz, vonHz, bisHz, s.k.n, seit(beginn)};
-    for (const kp::Stegpunkt& sp : plan.stegpunkte) koerper.stegTasten.push_back(sp.taste);
+    koerper.buildPlan = QFileInfo(parser.positionalArguments().front()).fileName().toStdString();
+    koerper.buildPlanFingerprint = lumi::loop::bauplanAbdruck(plan).toStdString();
+    koerper.calculation = {kp::kAlgorithmVersion, geber->name(), loeser->name(), ordnung, netzHz, vonHz, bisHz, s.k.n, seit(beginn)};
+    for (const kp::BridgePoint& sp : plan.bridgePoints) koerper.bridgeKeys.push_back(sp.key);
     // GZ12 a (S304): leer, wenn alle auf dem Hauptsteg liegen (wie `ausJson` es liest)
-    if (std::any_of(plan.stegpunkte.begin(), plan.stegpunkte.end(), [](const kp::Stegpunkt& sp) { return sp.steg != 0; }))
-        for (const kp::Stegpunkt& sp : plan.stegpunkte) koerper.stegNummern.push_back(sp.steg);
-    for (const kp::Hoerort& h : plan.hoerorte) koerper.hoerorte.push_back(h.name);
-    for (const kp::Material& m : plan.materialien) koerper.werkstoffe.push_back(m.name);
-    koerper.werkstoffVerlust = werkstoffVerlust;
-    koerper.daempfung = plan.daempfung;
-    koerper.moden = std::move(moden);
-    koerper.statistik = st;
+    if (std::any_of(plan.bridgePoints.begin(), plan.bridgePoints.end(), [](const kp::BridgePoint& sp) { return sp.bridge != 0; }))
+        for (const kp::BridgePoint& sp : plan.bridgePoints) koerper.bridgeIndices.push_back(sp.bridge);
+    for (const kp::ListeningPoint& h : plan.listeningPoints) koerper.listeningPoints.push_back(h.name);
+    for (const kp::Material& m : plan.materials) koerper.materialNames.push_back(m.name);
+    koerper.materialLoss = werkstoffVerlust;
+    koerper.damping = plan.damping;
+    koerper.modes = std::move(moden);
+    koerper.statistics = st;
     if (!lumi::loop::speichereKoerper(koerper, ziel))
     {
         std::fprintf(stderr, "Could not write %s\n", qPrintable(ziel));

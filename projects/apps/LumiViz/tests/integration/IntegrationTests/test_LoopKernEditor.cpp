@@ -52,7 +52,7 @@
 #include <variant>
 
 using namespace lumi::loop;
-namespace kern = lumi::kern;
+namespace core_models = lumi::core_models;
 
 namespace
 {
@@ -91,7 +91,7 @@ void rechts(QWidget& ziel, QPointF ort, const QString& eintrag)
     CHECK(gefunden);
 }
 
-const kern::Werte& werte(const InstrumentCreator& c)
+const core_models::Values& werte(const InstrumentCreator& c)
 {
     return c.instrument().schichten.front().kernWerte;
 }
@@ -130,10 +130,10 @@ TEST_CASE("Loop Kern-Editor 31g: der Fluegel — Regler, Zahlenfeld, Kurvenedito
     // --- eine Zahl: der Regler, die Marke, zurueck auf den alten Wert mit dem alten Beleg
     QSlider* weich = ansicht->reglerVon(QStringLiteral("softFactor"));
     REQUIRE(weich != nullptr);
-    const double weichVorher = werte(creator).zahl("softFactor");
+    const double weichVorher = werte(creator).number("softFactor");
     const QString belegVorher = marke(*ansicht, "softFactor");
     weich->setValue(weich->value() > 500 ? 200 : 800);
-    CHECK(werte(creator).zahl("softFactor") != weichVorher);
+    CHECK(werte(creator).number("softFactor") != weichVorher);
     CHECK(marke(*ansicht, "softFactor") == QStringLiteral("Set by you"));
     CHECK(ansicht->reglerVon(QStringLiteral("softFactor")) == weich);  // nicht neu gebaut
     CHECK(creator.geaendert());
@@ -144,7 +144,7 @@ TEST_CASE("Loop Kern-Editor 31g: der Fluegel — Regler, Zahlenfeld, Kurvenedito
     CHECK(ab->value() == 89);
     CHECK(ab->text() == QStringLiteral("F6 (89)"));
     ab->setValue(91);
-    CHECK(werte(creator).ganzzahl("undampedFrom") == 91);
+    CHECK(werte(creator).integer("undampedFrom") == 91);
     creator.setzeZurueck();
     CHECK_FALSE(creator.geaendert());
     CHECK(ab->value() == 89);
@@ -159,64 +159,64 @@ TEST_CASE("Loop Kern-Editor 31g: der Fluegel — Regler, Zahlenfeld, Kurvenedito
     CHECK_FALSE(ansicht->kurvenFeld()->isHidden());
     KernKurvenEditor* editor = ansicht->kurvenEditor();
     editor->resize(600, 260);
-    const kern::Kurve vorher = werte(creator).kurve("decay");
-    REQUIRE(vorher.punkte.size() >= 3);
+    const core_models::Curve vorher = werte(creator).curve("decay");
+    REQUIRE(vorher.points.size() >= 3);
     CHECK(editor->kurve() == vorher);
-    const kern::ParameterAngabe& angabe = *kern::findeAngabe(kern::kerne().typ("hammerString")->tafel, "decay");
+    const core_models::ParameterSpec& angabe = *core_models::findSpec(core_models::kerne().type("hammerString")->table, "decay");
 
     // ein Zug an einem Punkt mit Shift: nur der Wert; gemeldet beim Loslassen
-    const kern::NotenWert punkt = vorher.punkte[1];
-    const QPointF ort = editor->ortVon(punkt.note, punkt.wert);
+    const core_models::NoteValue punkt = vorher.points[1];
+    const QPointF ort = editor->ortVon(punkt.note, punkt.value);
     CHECK(editor->noteAn(ort.x()) == punkt.note);
     ziehe(*editor, ort, ort + QPointF(80, -30), Qt::ShiftModifier);
-    const kern::Kurve gezogen = werte(creator).kurve("decay");
-    REQUIRE(gezogen.punkte.size() == vorher.punkte.size());
-    CHECK(gezogen.punkte[1].note == punkt.note);
-    CHECK(gezogen.punkte[1].wert > punkt.wert);
-    CHECK(gezogen.punkte[0] == vorher.punkte[0]);
-    CHECK(gezogen.belegkraft == kern::Belegkraft::Offen);
+    const core_models::Curve gezogen = werte(creator).curve("decay");
+    REQUIRE(gezogen.points.size() == vorher.points.size());
+    CHECK(gezogen.points[1].note == punkt.note);
+    CHECK(gezogen.points[1].value > punkt.value);
+    CHECK(gezogen.points[0] == vorher.points[0]);
+    CHECK(gezogen.evidenceLevel == core_models::EvidenceLevel::Open);
     CHECK(marke(*ansicht, "decay") == QStringLiteral("Set by you"));
     auto* herkunft = creator.findChild<QLabel*>(QStringLiteral("creatorCoreCurveOrigin"));
     REQUIRE(herkunft != nullptr);
     CHECK(herkunft->text().contains(QStringLiteral("by hand")));
 
     // waagrecht haelt ein Punkt vor seinem Nachbarn an
-    const kern::NotenWert hier = gezogen.punkte[1];
-    ziehe(*editor, editor->ortVon(hier.note, hier.wert), {editor->width() - 1.0, 60.0});
-    CHECK(werte(creator).kurve("decay").punkte[1].note == vorher.punkte[2].note - 1);
-    CHECK(werte(creator).kurve("decay").punkte.size() == vorher.punkte.size());
+    const core_models::NoteValue hier = gezogen.points[1];
+    ziehe(*editor, editor->ortVon(hier.note, hier.value), {editor->width() - 1.0, 60.0});
+    CHECK(werte(creator).curve("decay").points[1].note == vorher.points[2].note - 1);
+    CHECK(werte(creator).curve("decay").points.size() == vorher.points.size());
 
     // Doppelklick: ein neuer Punkt; Rechtsklick: ihn entfernen, einer Taste einen eigenen Wert geben und nehmen
     auto* zurueck = creator.findChild<QPushButton*>(QStringLiteral("creatorCoreCurveReset"));
     REQUIRE(zurueck != nullptr);
     CHECK(zurueck->isEnabled());
     zurueck->click();
-    CHECK(werte(creator).kurve("decay") == vorher);
-    CHECK(werte(creator).kurve("decay").belegkraft == vorher.belegkraft);
-    CHECK(werte(creator).kurve("decay").quellen == vorher.quellen);
+    CHECK(werte(creator).curve("decay") == vorher);
+    CHECK(werte(creator).curve("decay").evidenceLevel == vorher.evidenceLevel);
+    CHECK(werte(creator).curve("decay").sources == vorher.sources);
     CHECK_FALSE(zurueck->isEnabled());
     CHECK_FALSE(creator.geaendert());
     int frei = 40;  // eine Taste ohne Punkt weit genug daneben
     const auto nah = [&](int note) {
-        return std::any_of(vorher.punkte.begin(), vorher.punkte.end(), [note](const kern::NotenWert& p) { return std::abs(p.note - note) < 3; });
+        return std::any_of(vorher.points.begin(), vorher.points.end(), [note](const core_models::NoteValue& p) { return std::abs(p.note - note) < 3; });
     };
     while (nah(frei)) ++frei;
-    const QPointF neben = editor->ortVon(frei, kern::wertAn(vorher, frei, angabe.skala)) + QPointF(0, -25);
+    const QPointF neben = editor->ortVon(frei, core_models::valueAtNote(vorher, frei, angabe.scale)) + QPointF(0, -25);
     maus(*editor, QEvent::MouseButtonDblClick, neben, Qt::LeftButton, Qt::LeftButton);
-    REQUIRE(werte(creator).kurve("decay").punkte.size() == vorher.punkte.size() + 1);
-    rechts(*editor, editor->ortVon(frei, kern::wertAn(werte(creator).kurve("decay"), frei, angabe.skala)), QStringLiteral("Remove point"));
-    CHECK(werte(creator).kurve("decay") == vorher);
+    REQUIRE(werte(creator).curve("decay").points.size() == vorher.points.size() + 1);
+    rechts(*editor, editor->ortVon(frei, core_models::valueAtNote(werte(creator).curve("decay"), frei, angabe.scale)), QStringLiteral("Remove point"));
+    CHECK(werte(creator).curve("decay") == vorher);
     rechts(*editor, neben, QStringLiteral("Give"));
-    REQUIRE(werte(creator).kurve("decay").abweichungen.size() == vorher.abweichungen.size() + 1);
-    CHECK(kern::wertAn(werte(creator).kurve("decay"), frei, angabe.skala) > kern::wertAn(vorher, frei, angabe.skala));
-    CHECK(kern::wertAn(werte(creator).kurve("decay"), frei + 1, angabe.skala) == kern::wertAn(vorher, frei + 1, angabe.skala));
+    REQUIRE(werte(creator).curve("decay").deviations.size() == vorher.deviations.size() + 1);
+    CHECK(core_models::valueAtNote(werte(creator).curve("decay"), frei, angabe.scale) > core_models::valueAtNote(vorher, frei, angabe.scale));
+    CHECK(core_models::valueAtNote(werte(creator).curve("decay"), frei + 1, angabe.scale) == core_models::valueAtNote(vorher, frei + 1, angabe.scale));
 
     // CK2 a: Ctrl+Klick legt eine zweite Kurve blass dahinter, noch einmal nimmt sie weg
     auto* steife = ansicht->findChild<KernKurvenBild*>(QStringLiteral("creatorCoreCurve_hammerStiffness"));
     REQUIRE(steife != nullptr);
     maus(*steife, QEvent::MouseButtonPress, {5, 5}, Qt::LeftButton, Qt::LeftButton, Qt::ControlModifier);
     CHECK(ansicht->gewaehlteKurve() == QStringLiteral("decay"));
-    CHECK(editor->vergleich() == werte(creator).kurve("hammerStiffness"));
+    CHECK(editor->vergleich() == werte(creator).curve("hammerStiffness"));
 
     if (const QString ziel = qEnvironmentVariable("LUMIVIZ_KERN_EDITOR_BILD"); !ziel.isEmpty())
     {
@@ -234,14 +234,14 @@ TEST_CASE("Loop Kern-Editor 31g: der Fluegel — Regler, Zahlenfeld, Kurvenedito
 
     maus(*ansicht->findChild<KernKurvenBild*>(QStringLiteral("creatorCoreCurve_hammerStiffness")), QEvent::MouseButtonPress, {5, 5},
          Qt::LeftButton, Qt::LeftButton, Qt::ControlModifier);
-    CHECK(editor->vergleich().punkte.empty());
+    CHECK(editor->vergleich().points.empty());
 
     // --- Save as: der eigene Wert und sein Beleg stehen in der Datei; der Ton der Taste ist ein anderer
     REQUIRE(creator.speichereAlsEigenes(QStringLiteral("Mein Fluegel")));
     Instrument gelesen;
     REQUIRE(ladeInstrument(creator.datei(), gelesen));
     CHECK(gelesen.schichten == creator.instrument().schichten);
-    CHECK(gelesen.schichten[0].kernWerte.kurve("decay").quellen == std::vector<std::string>{KernAnsicht::kVonHand});
+    CHECK(gelesen.schichten[0].kernWerte.curve("decay").sources == std::vector<std::string>{KernAnsicht::kVonHand});
     CHECK(rendereTon(gelesen, frei, 300.0, 48000).daten != rendereTon(fluegel, frei, 300.0, 48000).daten);
     CHECK(rendereTon(gelesen, frei + 1, 300.0, 48000).daten == rendereTon(fluegel, frei + 1, 300.0, 48000).daten);
 
@@ -268,7 +268,7 @@ TEST_CASE("Loop Kern-Editor 31g: der Fluegel — Regler, Zahlenfeld, Kurvenedito
     CHECK_FALSE(stufe->parentWidget()->isHidden());
     CHECK(creator.vorhoerNoten(60).noten.front().laut == 1.0);
     stufe->setValue(-12);
-    CHECK(kern::anschlagStufe(creator.vorhoerNoten(60).noten.front().laut) == -12);
+    CHECK(core_models::velocityLevelOf(creator.vorhoerNoten(60).noten.front().laut) == -12);
 }
 
 TEST_CASE("Loop Kern-Editor 31g: Retune an der Harfe — Cancel, anderes Instrument, Schliessen und Ende in unter 2 s, die Werte bleiben")
@@ -283,21 +283,21 @@ TEST_CASE("Loop Kern-Editor 31g: Retune an der Harfe — Cancel, anderes Instrum
     REQUIRE(holeInstrument(QStringLiteral("marimba"), marimba));
     auto creator = std::make_unique<InstrumentCreator>();
     // eine Kurve, aus der die Tafel gestimmt wird, ein wenig anders: ihr Entwurf dauerte rund eine Stunde
-    const kern::Parametertafel& tafel = kern::kerne().typ("pluckedString")->tafel;
+    const core_models::ParameterTable& tafel = core_models::kerne().type("pluckedString")->table;
     const auto veralte = [&] {
         creator->oeffne(harfe);
-        const kern::ParameterAngabe* gestimmt = kern::findeAngabe(tafel, "loopFilterTable");
+        const core_models::ParameterSpec* gestimmt = core_models::findSpec(tafel, "loopFilterTable");
         REQUIRE(gestimmt != nullptr);
-        for (const kern::ParameterAngabe& a : tafel.werte)
+        for (const core_models::ParameterSpec& a : tafel.values)
         {
-            const bool davon = !a.gestimmt && (gestimmt->abhaengigVon.empty() || std::find(gestimmt->abhaengigVon.begin(), gestimmt->abhaengigVon.end(), a.name) != gestimmt->abhaengigVon.end());
-            const auto* k = std::get_if<kern::Kurve>(werte(*creator).finde(a.name));
-            if (!davon || k == nullptr || k->punkte.size() < 2) continue;
-            const kern::NotenWert p = k->punkte[1];
+            const bool davon = !a.tuned && (gestimmt->dependsOn.empty() || std::find(gestimmt->dependsOn.begin(), gestimmt->dependsOn.end(), a.name) != gestimmt->dependsOn.end());
+            const auto* k = std::get_if<core_models::Curve>(werte(*creator).find(a.name));
+            if (!davon || k == nullptr || k->points.size() < 2) continue;
+            const core_models::NoteValue p = k->points[1];
             creator->kernAnsicht()->waehleKurve(QString::fromStdString(a.name));
-            if (creator->kernAnsicht()->kurvenEditor()->fuegePunktEin(p.note, 1.01 * p.wert) && creator->geaendert()) break;
+            if (creator->kernAnsicht()->kurvenEditor()->fuegePunktEin(p.note, 1.01 * p.value) && creator->geaendert()) break;
         }
-        REQUIRE_FALSE(kern::veralteteGestimmte(tafel, werte(*creator)).empty());
+        REQUIRE_FALSE(core_models::staleTunedValues(tafel, werte(*creator)).empty());
         REQUIRE(creator->stimmeNach());
         std::this_thread::sleep_for(std::chrono::milliseconds(1500));  // mitten in den Entwurf
         REQUIRE(creator->stimmt());
@@ -309,7 +309,7 @@ TEST_CASE("Loop Kern-Editor 31g: Retune an der Harfe — Cancel, anderes Instrum
     };
 
     veralte();
-    const kern::Werte vorher = werte(*creator);
+    const core_models::Values vorher = werte(*creator);
     auto* knopf = creator->kernAnsicht()->findChild<QPushButton*>(QStringLiteral("creatorCoreRetune"));
     REQUIRE(knopf != nullptr);
     const double cancel = sekunden([&] {
@@ -357,7 +357,7 @@ TEST_CASE("Loop Kern-Editor 31g: die Felle der Snare — Edit..., Zahl, Add, Rem
     InstrumentCreator creator;
     creator.oeffne(snare);
     KernAnsicht* ansicht = creator.kernAnsicht();
-    const kern::ParameterAngabe& angabe = *kern::findeAngabe(kern::kerne().typ("membrane")->tafel, "heads");
+    const core_models::ParameterSpec& angabe = *core_models::findSpec(core_models::kerne().type("membrane")->table, "heads");
     auto* knopf = ansicht->findChild<QPushButton*>(QStringLiteral("creatorCoreList_heads"));
     REQUIRE(knopf != nullptr);
 
@@ -373,22 +373,22 @@ TEST_CASE("Loop Kern-Editor 31g: die Felle der Snare — Edit..., Zahl, Add, Rem
         lumi::ui::setzeDialogBeobachterFuerTests({});
     };
     int spalte = 0;  // die erste Zahl
-    while (angabe.felder[static_cast<std::size_t>(spalte)].art != kern::WertArt::Zahl) ++spalte;
-    const kern::ParameterAngabe& feld = angabe.felder[static_cast<std::size_t>(spalte)];
+    while (angabe.fields[static_cast<std::size_t>(spalte)].art != core_models::ValueKind::Number) ++spalte;
+    const core_models::ParameterSpec& feld = angabe.fields[static_cast<std::size_t>(spalte)];
     mit(QDialog::Accepted, [&](QDialog&, QTableWidget& t) {
         CHECK(t.rowCount() == 2);
-        CHECK(t.columnCount() == static_cast<int>(angabe.felder.size()));
+        CHECK(t.columnCount() == static_cast<int>(angabe.fields.size()));
     });
     CHECK_FALSE(creator.geaendert());
-    const double alt = snare.schichten.front().kernWerte.liste("heads").eintraege[0].zahl(feld.name);
-    const double neu = std::clamp(1.02 * alt, feld.von, feld.bis);
+    const double alt = snare.schichten.front().kernWerte.list("heads").entries[0].number(feld.name);
+    const double neu = std::clamp(1.02 * alt, feld.from, feld.to);
     REQUIRE(neu != alt);
     mit(QDialog::Rejected, [&](QDialog&, QTableWidget& t) { t.item(0, spalte)->setText(QString::number(neu)); });
     CHECK_FALSE(creator.geaendert());
 
     mit(QDialog::Accepted, [&](QDialog&, QTableWidget& t) { t.item(0, spalte)->setText(QString::number(neu, 'g', 12)); });
-    CHECK(werte(creator).liste("heads").eintraege[0].zahl(feld.name) == doctest::Approx(neu));
-    CHECK(werte(creator).liste("heads").eintraege[1] == snare.schichten.front().kernWerte.liste("heads").eintraege[1]);
+    CHECK(werte(creator).list("heads").entries[0].number(feld.name) == doctest::Approx(neu));
+    CHECK(werte(creator).list("heads").entries[1] == snare.schichten.front().kernWerte.list("heads").entries[1]);
     CHECK(marke(*ansicht, "heads") == QStringLiteral("Set by you"));
     creator.setzeZurueck();
     CHECK_FALSE(creator.geaendert());
@@ -399,8 +399,8 @@ TEST_CASE("Loop Kern-Editor 31g: die Felle der Snare — Edit..., Zahl, Add, Rem
         auto* dazu = d.findChild<QPushButton*>(QStringLiteral("creatorCoreListAdd"));
         REQUIRE(weg != nullptr);
         REQUIRE(dazu != nullptr);
-        CHECK(dazu->isEnabled() == (angabe.eintraegeMax > 2));
-        REQUIRE(angabe.eintraegeMin == 1);
+        CHECK(dazu->isEnabled() == (angabe.entriesMax > 2));
+        REQUIRE(angabe.entriesMin == 1);
         weg->click();
         CHECK(t.rowCount() == 1);
         CHECK_FALSE(weg->isEnabled());  // eines muss bleiben
@@ -437,7 +437,7 @@ TEST_CASE("Loop Kern-Editor 31g: die Marimba — Liste und Haken, veraltete gest
     REQUIRE(kontakt != nullptr);
     CHECK_FALSE(kontakt->isChecked());
     kontakt->setChecked(true);
-    CHECK(werte(creator).schalter("malletHuntCrossley"));
+    CHECK(werte(creator).switchValue("malletHuntCrossley"));
     kontakt->setChecked(false);
     CHECK_FALSE(creator.geaendert());
     auto* daempfer = ansicht->findChild<QComboBox*>(QStringLiteral("creatorCoreChoice_damper"));
@@ -445,15 +445,15 @@ TEST_CASE("Loop Kern-Editor 31g: die Marimba — Liste und Haken, veraltete gest
     CHECK(daempfer->currentText() == QStringLiteral("none"));
     REQUIRE(daempfer->count() > 1);
     daempfer->setCurrentIndex(1);
-    CHECK(werte(creator).wahl("damper") == daempfer->itemText(1).toStdString());
+    CHECK(werte(creator).choice("damper") == daempfer->itemText(1).toStdString());
     creator.setzeZurueck();
     CHECK(daempfer->currentText() == QStringLiteral("none"));
     CHECK(ansicht->stimmHinweis().isEmpty());
 
     // eine Groesse, aus der gestimmt wird: der Hinweis nennt sie, Retune rechnet im Hintergrund
-    const kern::Kurve gestimmt = werte(creator).kurve("partnerGain");
+    const core_models::Curve gestimmt = werte(creator).curve("partnerGain");
     ansicht->reglerVon(QStringLiteral("partnerGainDb"))->setValue(300);
-    const double ziel = werte(creator).zahl("partnerGainDb");
+    const double ziel = werte(creator).number("partnerGainDb");
     CHECK(ziel != 15.0);
     CAPTURE(ansicht->stimmHinweis().toStdString());
     CHECK(ansicht->stimmHinweis().contains(QStringLiteral("no longer fit")));
@@ -474,10 +474,10 @@ TEST_CASE("Loop Kern-Editor 31g: die Marimba — Liste und Haken, veraltete gest
     CHECK(nach->text() == QStringLiteral("Cancel"));
     creator.warteAufStimmen();
     CHECK_FALSE(creator.stimmt());
-    CHECK(werte(creator).zahl("partnerGainDb") == ziel);
-    CHECK_FALSE(werte(creator).kurve("partnerGain") == gestimmt);
+    CHECK(werte(creator).number("partnerGainDb") == ziel);
+    CHECK_FALSE(werte(creator).curve("partnerGain") == gestimmt);
     CHECK(ansicht->stimmHinweis() == QStringLiteral("Tuned values fit"));
-    CHECK(kern::veralteteGestimmte(kern::kerne().typ("bar")->tafel, werte(creator)).empty());
+    CHECK(core_models::staleTunedValues(core_models::kerne().type("bar")->table, werte(creator)).empty());
 
     CHECK(nach->text() == QStringLiteral("Retune"));
 
@@ -485,7 +485,7 @@ TEST_CASE("Loop Kern-Editor 31g: die Marimba — Liste und Haken, veraltete gest
     ansicht->reglerVon(QStringLiteral("partnerGainDb"))->setValue(500);
     REQUIRE(creator.stimmeNach());
     ansicht->reglerVon(QStringLiteral("partnerGainDb"))->setValue(600);
-    const kern::Werte dazwischen = werte(creator);
+    const core_models::Values dazwischen = werte(creator);
     creator.warteAufStimmen();
     CHECK(werte(creator) == dazwischen);
     CHECK(ansicht->stimmHinweis().contains(QStringLiteral("dropped")));
@@ -496,6 +496,6 @@ TEST_CASE("Loop Kern-Editor 31g: die Marimba — Liste und Haken, veraltete gest
     tief->setValue(48);
     CHECK(ansicht->unterzeile().contains(QStringLiteral("C3 (48)")));
     tief->setValue(tief->maximum());
-    CHECK(werte(creator).ganzzahl("noteMin") == 96);
+    CHECK(werte(creator).integer("noteMin") == 96);
     CHECK(tief->value() == 96);
 }

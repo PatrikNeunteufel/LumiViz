@@ -20,10 +20,10 @@
 namespace lumi::messung
 {
 
-using kern::zunge::Chor;
-using kern::zunge::ZungenAnschlag;
-using kern::zunge::ZungenMessung;
-using kern::zunge::ZungenSpiel;
+using core_models::zunge::Chor;
+using core_models::zunge::ZungenAnschlag;
+using core_models::zunge::ZungenMessung;
+using core_models::zunge::ZungenSpiel;
 
 namespace
 {
@@ -75,7 +75,7 @@ ZungenTon messeEineZunge(const ZungenSpiel& spiel, double f0, int zungenNote, co
 {
     std::vector<double> t;
     ZungenMessung k;
-    kern::zunge::rechneEineZunge(spiel, f0, zungenNote, a, t, frames, &k);
+    core_models::zunge::rechneEineZunge(spiel, f0, zungenNote, a, t, frames, &k);
     const ZungenTon m = messeZungenTon(t, a.haltenS, a.rate, k.amplitudeRel);
     if (ton != nullptr) *ton = std::move(t);
     return m;
@@ -86,7 +86,7 @@ ZungenTon messeErsteZunge(const ZungenSpiel& spiel, const ZungenAnschlag& a, std
     const bool bass = spiel.bassAb > 0 && a.note < spiel.bassAb;
     const std::vector<Chor>& choere = bass ? spiel.bassChoere : spiel.choere;
     if (choere.empty() || frames <= 0 || a.rate <= 0) return ZungenTon{};
-    const kern::zunge::ZungeDesChors z = kern::zunge::zungeDesChors(spiel, choere.front(), a.note);
+    const core_models::zunge::ZungeDesChors z = core_models::zunge::zungeDesChors(spiel, choere.front(), a.note);
     return messeEineZunge(spiel, z.f0, z.note, a, frames);
 }
 
@@ -103,8 +103,8 @@ ZungenTaste messeZungenTaste(const ZungenSpiel& spiel, double f0, int zungenNote
     std::vector<double> aus, y;
     ZungenMessung k;
     k.auslenkung = &y;
-    kern::zunge::rechneEineZunge(spiel, f0, zungenNote, a, aus, kFrames, &k);
-    const kern::zunge::ZungeAnDerTaste z = kern::zunge::zungeAn(spiel, zungenNote);
+    core_models::zunge::rechneEineZunge(spiel, f0, zungenNote, a, aus, kFrames, &k);
+    const core_models::zunge::ZungeAnDerTaste z = core_models::zunge::zungeAn(spiel, zungenNote);
     ZungenTaste m;
     const auto ende = static_cast<std::size_t>(kHaltenS * kRate);
     const std::size_t viertel = kRate / 4;
@@ -145,9 +145,9 @@ ZungenTaste messeZungenTaste(const ZungenSpiel& spiel, double f0, int zungenNote
         const std::size_t fenster = kRate * 2 / 5;
         std::vector<float> stereo(2 * fenster, 0.0f);
         for (std::size_t i = 0; i < fenster; ++i) stereo[2 * i] = static_cast<float>(aus[ende - fenster + i]);
-        audio::LautheitsMessung l(kRate);
-        l.fuettere(stereo.data(), fenster);
-        m.lufs = l.ergebnis().momentanMaxLufs;
+        audio::LoudnessMeasurement l(kRate);
+        l.feed(stereo.data(), fenster);
+        m.lufs = l.result().momentaryMaxLufs;
     }
     // Einschwingen am Schall: Spitze je 5 ms
     {
@@ -201,7 +201,7 @@ ZungenBend messeBend(const ZungenSpiel& spiel, double f0, int zungenNote, double
     const auto cent = [&](const ZungenTaste& x) { return std::min(0.0, 1200.0 * std::log2(x.hz / offen.hz)); };
     if (!offen.spricht || offen.hz <= 0.0)
     {
-        b.centJeStufe.assign(kern::zunge::kBendStufen, 0.0);
+        b.centJeStufe.assign(core_models::zunge::kBendStufen, 0.0);
         return b;
     }
     // das Raster bis zur ersten Oeffnung, die nicht mehr anspricht (unter dem Raster weiter in Vierteln, hoechstens 2^(−4))
@@ -209,7 +209,7 @@ ZungenBend messeBend(const ZungenSpiel& spiel, double f0, int zungenNote, double
     std::vector<double> raster;
     for (int k = 0; k < 16; ++k)
     {
-        const double f = kern::zunge::bendStufe(k);
+        const double f = core_models::zunge::bendStufe(k);
         const ZungenTaste x = miss(f);
         if (!x.spricht || x.hz <= 0.0)
         {
@@ -218,7 +218,7 @@ ZungenBend messeBend(const ZungenSpiel& spiel, double f0, int zungenNote, double
         }
         gutF = f;
         gutC = cent(x);
-        if (k < kern::zunge::kBendStufen) raster.push_back(gutC);
+        if (k < core_models::zunge::kBendStufen) raster.push_back(gutC);
     }
     for (int r = 0; r < 12 && erste > 0.0 && gutF / erste > 1.01; ++r)
     {
@@ -235,7 +235,7 @@ ZungenBend messeBend(const ZungenSpiel& spiel, double f0, int zungenNote, double
     b.grenzeOeffnung = gutF;
     b.grenzeCent = gutC;
     b.centJeStufe = raster;
-    b.centJeStufe.resize(kern::zunge::kBendStufen, gutC);
+    b.centJeStufe.resize(core_models::zunge::kBendStufen, gutC);
     return b;
 }
 
@@ -248,14 +248,14 @@ double tonLautheit(const ZungenSpiel& s, int note, double staerke)
     a.haltenS = kHaltenS;
     a.rate = kRate;
     std::vector<float> t;
-    kern::zunge::rechneZungenTon(s, a, t, kFrames);
+    core_models::zunge::rechneZungenTon(s, a, t, kFrames);
     // Momentary (0,4 s) ueber das Ende des Haltens, auf beiden Kanaelen
     const std::size_t fenster = kRate * 2 / 5, ende = static_cast<std::size_t>(kHaltenS * kRate);
     std::vector<float> stereo(2 * fenster, 0.0f);
     for (std::size_t i = 0; i < fenster; ++i) stereo[2 * i] = stereo[2 * i + 1] = t[ende - fenster + i];
-    audio::LautheitsMessung l(kRate);
-    l.fuettere(stereo.data(), fenster);
-    return l.ergebnis().momentanMaxLufs;
+    audio::LoudnessMeasurement l(kRate);
+    l.feed(stereo.data(), fenster);
+    return l.result().momentaryMaxLufs;
 }
 
 Dynamik messeDynamik(const ZungenSpiel& s, int note)
@@ -286,7 +286,7 @@ double messeNachklang(const ZungenSpiel& s, int note, double haltenS, double sta
     for (;;)
     {
         pruefeAbbruch();
-        kern::zunge::rechneZungenTon(s, a, t, static_cast<std::int64_t>(ende) + static_cast<std::int64_t>(nachS * kRate));
+        core_models::zunge::rechneZungenTon(s, a, t, static_cast<std::int64_t>(ende) + static_cast<std::int64_t>(nachS * kRate));
         // die Bloecke ab dem Beginn des Tons; der lauteste ueber die ganze Note, auch nach dem Wind (ZV13 a)
         bloecke.clear();
         for (std::size_t k = 0; k + block <= t.size(); k += block)
@@ -311,7 +311,7 @@ ZungenStimmung zungenStimmung(const ZungenSpiel& s)
     std::vector<double> f0(anzahl, 0.0);
     std::vector<char> ok(anzahl, 0);
     std::vector<ZungenBend> bend(anzahl);
-    const double druck = kern::zunge::windMitte(s);
+    const double druck = core_models::zunge::windMitte(s);
     parallelAbbrechbar(anzahl, [&](std::size_t i) {
         bool spricht = false;
         const int note = s.noteMin + static_cast<int>(i);
@@ -320,29 +320,29 @@ ZungenStimmung zungenStimmung(const ZungenSpiel& s)
         if (s.bendUeberVentil && spricht)
             bend[i] = messeBend(s, f0[i], note, druck);
         else
-            bend[i].centJeStufe.assign(kern::zunge::kBendStufen, 0.0);
+            bend[i].centJeStufe.assign(core_models::zunge::kBendStufen, 0.0);
     });
     const auto gestimmt = [](std::string herkunft) {
-        kern::Kurve k;
-        k.belegkraft = kern::Belegkraft::Rechnung;
-        k.herkunft = std::move(herkunft);
-        k.quellen = {"lumiviz"};
+        core_models::Curve k;
+        k.evidenceLevel = core_models::EvidenceLevel::Calculation;
+        k.origin = std::move(herkunft);
+        k.sources = {"lumiviz"};
         return k;
     };
     ZungenStimmung st;
     st.eigenfrequenz = gestimmt("tuned through the model: f0 of the reed so that it plays the key at the middle wind, within 0.05 cent "
                                 "(ZV5 a; zungenStimmung)");
     const std::string bendHerkunft = s.bendUeberVentil ? "tuned through the model (ZV8 a; messeBend at the middle wind)" : "no bend (ZV7 a)";
-    for (int k = 0; k < kern::zunge::kBendStufen; ++k) st.bendCentJeStufe.push_back(gestimmt(bendHerkunft));
+    for (int k = 0; k < core_models::zunge::kBendStufen; ++k) st.bendCentJeStufe.push_back(gestimmt(bendHerkunft));
     st.bendGrenzeOeffnung = gestimmt(bendHerkunft);
     st.bendGrenzeCent = gestimmt(bendHerkunft);
     for (std::size_t i = 0; i < anzahl; ++i)
     {
         const int note = s.noteMin + static_cast<int>(i);
-        st.eigenfrequenz.punkte.push_back({note, f0[i]});
-        for (std::size_t k = 0; k < st.bendCentJeStufe.size(); ++k) st.bendCentJeStufe[k].punkte.push_back({note, bend[i].centJeStufe[k]});
-        st.bendGrenzeOeffnung.punkte.push_back({note, bend[i].grenzeOeffnung});
-        st.bendGrenzeCent.punkte.push_back({note, bend[i].grenzeCent});
+        st.eigenfrequenz.points.push_back({note, f0[i]});
+        for (std::size_t k = 0; k < st.bendCentJeStufe.size(); ++k) st.bendCentJeStufe[k].points.push_back({note, bend[i].centJeStufe[k]});
+        st.bendGrenzeOeffnung.points.push_back({note, bend[i].grenzeOeffnung});
+        st.bendGrenzeCent.points.push_back({note, bend[i].grenzeCent});
         if (ok[i] == 0) st.stumm.push_back(note);
     }
     // die zweite Runde am ganzen Ton (ZV10 a, ZV11 a): mit der gestimmten f₀ aller Noten — die Fusslagen einer Taste
@@ -368,7 +368,7 @@ ZungenStimmung zungenStimmung(const ZungenSpiel& s)
     for (std::size_t i = 0; i < anzahl; ++i)
         nachklang[i] = *std::max_element(ausklang.begin() + static_cast<std::ptrdiff_t>(i * kH * kS),
                                          ausklang.begin() + static_cast<std::ptrdiff_t>((i + 1) * kH * kS));
-    for (int k = 0; k < kern::zunge::kStaerkeStufen; ++k)
+    for (int k = 0; k < core_models::zunge::kStaerkeStufen; ++k)
         st.staerkeJeStufe.push_back(gestimmt("tuned through the model (ZV10 a; messeDynamik: the whole tone of the key, within 0.05 LU)"));
     st.dynamik = gestimmt("tuned through the model (BD3 a; messeDynamik: the whole tone of the key at strength 0 against 1)");
     st.nachklang = gestimmt("tuned through the model (ZV11 a, ZV13 a; messeNachklang: the longest release over six hold times and three "
@@ -376,9 +376,9 @@ ZungenStimmung zungenStimmung(const ZungenSpiel& s)
     for (std::size_t i = 0; i < anzahl; ++i)
     {
         const int note = s.noteMin + static_cast<int>(i);
-        for (std::size_t k = 0; k < st.staerkeJeStufe.size(); ++k) st.staerkeJeStufe[k].punkte.push_back({note, dynamik[i].staerkeJeStufe[k]});
-        st.nachklang.punkte.push_back({note, nachklang[i]});
-        st.dynamik.punkte.push_back({note, dynamik[i].dynamikDb});
+        for (std::size_t k = 0; k < st.staerkeJeStufe.size(); ++k) st.staerkeJeStufe[k].points.push_back({note, dynamik[i].staerkeJeStufe[k]});
+        st.nachklang.points.push_back({note, nachklang[i]});
+        st.dynamik.points.push_back({note, dynamik[i].dynamikDb});
     }
     return st;
 }
@@ -391,11 +391,11 @@ ZungenWindbereich messeWindbereich(const ZungenSpiel& s)
     w.min.resize(anzahl);
     w.mitte.resize(anzahl);
     w.max.resize(anzahl);
-    const double druck[3] = {s.windMinPa, kern::zunge::windMitte(s), s.windMaxPa};
+    const double druck[3] = {s.windMinPa, core_models::zunge::windMitte(s), s.windMaxPa};
     parallelAbbrechbar(3 * anzahl, [&](std::size_t k) {
         const std::size_t i = k / 3;
         const int note = w.noten[i];
-        const double f0 = kern::wertAn(s.eigenfrequenzJeNote, note, kern::Skala::Logarithmisch);
+        const double f0 = core_models::valueAtNote(s.eigenfrequenzJeNote, note, core_models::Scale::Logarithmic);
         const ZungenTaste m = messeZungenTaste(s, f0, note, druck[k % 3]);
         (k % 3 == 0 ? w.min : k % 3 == 1 ? w.mitte : w.max)[i] = m;
     });
@@ -404,14 +404,14 @@ ZungenWindbereich messeWindbereich(const ZungenSpiel& s)
 
 Stimmer zungeStimmer()
 {
-    using namespace kern::zunge;
-    return Stimmer{std::string(kKernName), [](const kern::Fabrik&, const kern::Werte& werte, const std::vector<std::string>& namen) {
+    using namespace core_models::zunge;
+    return Stimmer{std::string(kKernName), [](const core_models::Factory&, const core_models::Values& werte, const std::vector<std::string>& namen) {
                        GestimmteWerte aus;
                        const std::vector<std::string> alle = gestimmteNamen();
                        if (std::none_of(alle.begin(), alle.end(), [&](const std::string& n) { return enthaelt(namen, n); })) return aus;
                        // alle entstehen zusammen (der Bend an der gestimmten f₀)
                        const ZungenStimmung st = zungenStimmung(spielAus(werte));
-                       const auto gib = [&](const std::string& name, const kern::Kurve& k) {
+                       const auto gib = [&](const std::string& name, const core_models::Curve& k) {
                            if (enthaelt(namen, name)) aus.emplace_back(name, k);
                        };
                        gib(std::string(kEigenfrequenz), st.eigenfrequenz);
@@ -419,7 +419,7 @@ Stimmer zungeStimmer()
                        gib(std::string(kBendGrenzeOeffnung), st.bendGrenzeOeffnung);
                        gib(std::string(kBendGrenzeCent), st.bendGrenzeCent);
                        for (int k = 0; k < kStaerkeStufen; ++k) gib(staerkeStufenName(k), st.staerkeJeStufe[static_cast<std::size_t>(k)]);
-                       gib(std::string(kern::dynamik::kDynamik), st.dynamik);
+                       gib(std::string(core_models::dynamik::kDynamik), st.dynamik);
                        gib(std::string(kNachklang), st.nachklang);
                        return aus;
                    }};

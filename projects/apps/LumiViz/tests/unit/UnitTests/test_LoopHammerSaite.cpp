@@ -45,18 +45,18 @@
 #include <cmath>
 
 using namespace lumi::loop;
-using namespace lumi::kern::hammer;
-using lumi::kern::anschlagRest;
-using lumi::kern::anschlagStufe;
-using lumi::kern::kAnschlagStufeMin;
+using namespace lumi::core_models::hammer;
+using lumi::core_models::velocityRemainder;
+using lumi::core_models::velocityLevelOf;
+using lumi::core_models::kVelocityLevelMin;
 
 namespace
 {
 
-lumi::kern::Kurve kurve(std::initializer_list<lumi::kern::NotenWert> punkte)
+lumi::core_models::Curve kurve(std::initializer_list<lumi::core_models::NoteValue> punkte)
 {
-    lumi::kern::Kurve k;
-    k.punkte.assign(punkte.begin(), punkte.end());
+    lumi::core_models::Curve k;
+    k.points.assign(punkte.begin(), punkte.end());
     return k;
 }
 
@@ -145,57 +145,57 @@ TEST_CASE("Loop Hammer-Saite 31a Kurve")
 {
     SUBCASE("Randwert, Abweichung, ohne Punkte")
     {
-        const lumi::kern::Kurve k = kurve({{40, 2.0}, {80, 4.0}});
-        CHECK(wertAn(k, 21, lumi::kern::Skala::Linear) == doctest::Approx(2.0));
-        CHECK(wertAn(k, 108, lumi::kern::Skala::Linear) == doctest::Approx(4.0));
-        CHECK(wertAn(k, 60, lumi::kern::Skala::Linear) == doctest::Approx(3.0));  // zwei Punkte: die Gerade
-        lumi::kern::Kurve mit = k;
-        mit.abweichungen = {{60, 9.0}};
-        CHECK(wertAn(mit, 60, lumi::kern::Skala::Linear) == doctest::Approx(9.0));
-        CHECK(wertAn(mit, 61, lumi::kern::Skala::Linear) == doctest::Approx(3.05));
-        CHECK(wertAn(lumi::kern::Kurve{}, 60, lumi::kern::Skala::Linear) == 0.0);
+        const lumi::core_models::Curve k = kurve({{40, 2.0}, {80, 4.0}});
+        CHECK(valueAtNote(k, 21, lumi::core_models::Scale::Linear) == doctest::Approx(2.0));
+        CHECK(valueAtNote(k, 108, lumi::core_models::Scale::Linear) == doctest::Approx(4.0));
+        CHECK(valueAtNote(k, 60, lumi::core_models::Scale::Linear) == doctest::Approx(3.0));  // zwei Punkte: die Gerade
+        lumi::core_models::Curve mit = k;
+        mit.deviations = {{60, 9.0}};
+        CHECK(valueAtNote(mit, 60, lumi::core_models::Scale::Linear) == doctest::Approx(9.0));
+        CHECK(valueAtNote(mit, 61, lumi::core_models::Scale::Linear) == doctest::Approx(3.05));
+        CHECK(valueAtNote(lumi::core_models::Curve{}, 60, lumi::core_models::Scale::Linear) == 0.0);
     }
     SUBCASE("monoton kubisch: trifft die Punkte, schwingt nicht ueber")
     {
         // ein Sprung mit flachen Stuecken davor und danach — ein gewoehnlicher Spline
         // schwaenge hier ueber 1 und unter 0
-        const lumi::kern::Kurve k = kurve({{21, 0.0}, {40, 0.0}, {45, 1.0}, {108, 1.0}});
-        for (const lumi::kern::NotenWert& p : k.punkte) CHECK(wertAn(k, p.note, lumi::kern::Skala::Linear) == doctest::Approx(p.wert));
+        const lumi::core_models::Curve k = kurve({{21, 0.0}, {40, 0.0}, {45, 1.0}, {108, 1.0}});
+        for (const lumi::core_models::NoteValue& p : k.points) CHECK(valueAtNote(k, p.note, lumi::core_models::Scale::Linear) == doctest::Approx(p.value));
         double vorher = -1.0;
         for (int t = 21; t <= 108; ++t)
         {
-            const double w = wertAn(k, t, lumi::kern::Skala::Linear);
+            const double w = valueAtNote(k, t, lumi::core_models::Scale::Linear);
             CHECK(w >= 0.0);
             CHECK(w <= 1.0);
             CHECK(w >= vorher - 1e-12);  // steigt nur
             vorher = w;
         }
         // glatt: zwischen 40 und 45 kein gerader Weg
-        CHECK(wertAn(k, 41, lumi::kern::Skala::Linear) < 0.2);
-        CHECK(wertAn(k, 44, lumi::kern::Skala::Linear) > 0.8);
+        CHECK(valueAtNote(k, 41, lumi::core_models::Scale::Linear) < 0.2);
+        CHECK(valueAtNote(k, 44, lumi::core_models::Scale::Linear) > 0.8);
     }
     SUBCASE("logarithmisch: eine Exponentialfunktion aus wenigen Punkten genau")
     {
         // eine Exponentialfunktion (wie Q0 bei Stulov) ist in ln eine Gerade — monoton kubisch gibt
         // sie genau wieder
         const auto exponentiell = [](int n) { return 183.0 * std::exp(0.045 * n); };
-        const lumi::kern::Kurve k = kurve({{21, exponentiell(1)}, {69, exponentiell(49)}, {108, exponentiell(88)}});
+        const lumi::core_models::Curve k = kurve({{21, exponentiell(1)}, {69, exponentiell(49)}, {108, exponentiell(88)}});
         for (int t = 21; t <= 108; t += 7)
-            CHECK(wertAn(k, t, lumi::kern::Skala::Logarithmisch) == doctest::Approx(exponentiell(t - 20)).epsilon(1e-9));
+            CHECK(valueAtNote(k, t, lumi::core_models::Scale::Logarithmic) == doctest::Approx(exponentiell(t - 20)).epsilon(1e-9));
         // in den Werten selbst dagegen laege sie dazwischen zu hoch (gemessen: gut 6 %)
-        CHECK(wertAn(k, 45, lumi::kern::Skala::Linear) > exponentiell(25) * 1.05);
+        CHECK(valueAtNote(k, 45, lumi::core_models::Scale::Linear) > exponentiell(25) * 1.05);
     }
     SUBCASE("richten: sortiert, je Taste einmal, Grenzen, Ersatz")
     {
-        lumi::kern::Kurve k = kurve({{80, 5.0}, {10, 1.0}, {80, 7.0}, {60, std::nan("")}, {200, 50.0}});
-        richteKurve(k, 0.0, 10.0, kurve({{21, 3.0}}), kTasteMin, kTasteMax);  // der Umfang des Fluegels, nicht MIDI
-        REQUIRE(k.punkte.size() == 3);
-        CHECK(k.punkte[0] == lumi::kern::NotenWert{21, 1.0});
-        CHECK(k.punkte[1] == lumi::kern::NotenWert{80, 5.0});  // der erste an 80 bleibt
-        CHECK(k.punkte[2] == lumi::kern::NotenWert{108, 10.0});
-        lumi::kern::Kurve leer;
-        richteKurve(leer, 0.0, 10.0, kurve({{21, 3.0}}), kTasteMin, kTasteMax);
-        CHECK(leer.punkte == std::vector<lumi::kern::NotenWert>{{21, 3.0}});
+        lumi::core_models::Curve k = kurve({{80, 5.0}, {10, 1.0}, {80, 7.0}, {60, std::nan("")}, {200, 50.0}});
+        sanitizeCurve(k, 0.0, 10.0, kurve({{21, 3.0}}), kTasteMin, kTasteMax);  // der Umfang des Fluegels, nicht MIDI
+        REQUIRE(k.points.size() == 3);
+        CHECK(k.points[0] == lumi::core_models::NoteValue{21, 1.0});
+        CHECK(k.points[1] == lumi::core_models::NoteValue{80, 5.0});  // der erste an 80 bleibt
+        CHECK(k.points[2] == lumi::core_models::NoteValue{108, 10.0});
+        lumi::core_models::Curve leer;
+        sanitizeCurve(leer, 0.0, 10.0, kurve({{21, 3.0}}), kTasteMin, kTasteMax);
+        CHECK(leer.points == std::vector<lumi::core_models::NoteValue>{{21, 3.0}});
     }
 }
 
@@ -232,21 +232,21 @@ TEST_CASE("Loop Hammer-Saite 31a Vorgaben")
     const HammerSaite& v = hammerSaiteVorgabe();
     for (const int taste : {21, 27, 33, 39, 45, 51, 57, 63, 69, 75, 81, 87, 93, 99, 105, 108})
     {
-        CHECK(wertAn(v.hammerMasseG, taste, lumi::kern::Skala::Linear) == doctest::Approx(stulovHammerMasseG(taste - 20)));
-        CHECK(wertAn(v.hammerExponent, taste, lumi::kern::Skala::Linear) == doctest::Approx(stulovHammerExponent(taste - 20)));
-        CHECK(wertAn(v.hammerSteife, taste, lumi::kern::Skala::Logarithmisch) == doctest::Approx(stulovHammerSteife(taste - 20)));
-        CHECK(wertAn(v.hammerHysterese, taste, lumi::kern::Skala::Linear) == doctest::Approx(stulovHammerHysterese(taste - 20)));
-        CHECK(wertAn(v.hammerRelaxationUs, taste, lumi::kern::Skala::Logarithmisch) == doctest::Approx(stulovHammerRelaxationUs(taste - 20)));
+        CHECK(valueAtNote(v.hammerMasseG, taste, lumi::core_models::Scale::Linear) == doctest::Approx(stulovHammerMasseG(taste - 20)));
+        CHECK(valueAtNote(v.hammerExponent, taste, lumi::core_models::Scale::Linear) == doctest::Approx(stulovHammerExponent(taste - 20)));
+        CHECK(valueAtNote(v.hammerSteife, taste, lumi::core_models::Scale::Logarithmic) == doctest::Approx(stulovHammerSteife(taste - 20)));
+        CHECK(valueAtNote(v.hammerHysterese, taste, lumi::core_models::Scale::Linear) == doctest::Approx(stulovHammerHysterese(taste - 20)));
+        CHECK(valueAtNote(v.hammerRelaxationUs, taste, lumi::core_models::Scale::Logarithmic) == doctest::Approx(stulovHammerRelaxationUs(taste - 20)));
     }
     // zwischen den Stuetzpunkten: p genau (eine Gerade), Q0 genau (eine Gerade in ln), Masse, ε und τ nah (Parabeln), B nah
     for (int taste = 21; taste <= 108; ++taste)
     {
-        CHECK(wertAn(v.hammerMasseG, taste, lumi::kern::Skala::Linear) == doctest::Approx(stulovHammerMasseG(taste - 20)).epsilon(0.01));
-        CHECK(wertAn(v.hammerExponent, taste, lumi::kern::Skala::Linear) == doctest::Approx(stulovHammerExponent(taste - 20)).epsilon(0.001));
-        CHECK(wertAn(v.hammerSteife, taste, lumi::kern::Skala::Logarithmisch) == doctest::Approx(stulovHammerSteife(taste - 20)).epsilon(0.005));
-        CHECK(wertAn(v.hammerHysterese, taste, lumi::kern::Skala::Linear) == doctest::Approx(stulovHammerHysterese(taste - 20)).epsilon(0.01));
-        CHECK(wertAn(v.hammerRelaxationUs, taste, lumi::kern::Skala::Logarithmisch) == doctest::Approx(stulovHammerRelaxationUs(taste - 20)).epsilon(0.02));
-        CHECK(wertAn(v.inharmonizitaet, taste, lumi::kern::Skala::Logarithmisch) ==
+        CHECK(valueAtNote(v.hammerMasseG, taste, lumi::core_models::Scale::Linear) == doctest::Approx(stulovHammerMasseG(taste - 20)).epsilon(0.01));
+        CHECK(valueAtNote(v.hammerExponent, taste, lumi::core_models::Scale::Linear) == doctest::Approx(stulovHammerExponent(taste - 20)).epsilon(0.001));
+        CHECK(valueAtNote(v.hammerSteife, taste, lumi::core_models::Scale::Logarithmic) == doctest::Approx(stulovHammerSteife(taste - 20)).epsilon(0.005));
+        CHECK(valueAtNote(v.hammerHysterese, taste, lumi::core_models::Scale::Linear) == doctest::Approx(stulovHammerHysterese(taste - 20)).epsilon(0.01));
+        CHECK(valueAtNote(v.hammerRelaxationUs, taste, lumi::core_models::Scale::Logarithmic) == doctest::Approx(stulovHammerRelaxationUs(taste - 20)).epsilon(0.02));
+        CHECK(valueAtNote(v.inharmonizitaet, taste, lumi::core_models::Scale::Logarithmic) ==
               doctest::Approx(rigaudB(taste, kRigaudBassSteigung, kRigaudBassAchse)).epsilon(0.1));
     }
     // die Saiten an Tasten, die keine Stuetzpunkte sind, gegen RT-0425 Anhang A (L, d, ρ, T0):
@@ -262,13 +262,13 @@ TEST_CASE("Loop Hammer-Saite 31a Vorgaben")
     {
         CAPTURE(z.taste);
         const double flaeche = 3.141592653589793 * std::pow(z.dMm * 1e-3, 2) / 4.0;
-        CHECK(wertAn(v.saitenLaengeM, z.taste, lumi::kern::Skala::Logarithmisch) == doctest::Approx(z.laenge).epsilon(0.02));
-        CHECK(wertAn(v.saitenMasseGm, z.taste, lumi::kern::Skala::Logarithmisch) ==
+        CHECK(valueAtNote(v.saitenLaengeM, z.taste, lumi::core_models::Scale::Logarithmic) == doctest::Approx(z.laenge).epsilon(0.02));
+        CHECK(valueAtNote(v.saitenMasseGm, z.taste, lumi::core_models::Scale::Logarithmic) ==
               doctest::Approx(z.rho * flaeche * 1e3).epsilon(0.02));
-        CHECK(wertAn(v.laengsVerhaeltnis, z.taste, lumi::kern::Skala::Linear) ==
+        CHECK(valueAtNote(v.laengsVerhaeltnis, z.taste, lumi::core_models::Scale::Linear) ==
               doctest::Approx(std::sqrt(2.02e11 * flaeche / z.t0)).epsilon(0.02));
     }
-    CHECK(wertAn(v.anschlagStelle, 60, lumi::kern::Skala::Linear) == doctest::Approx(0.12));
+    CHECK(valueAtNote(v.anschlagStelle, 60, lumi::core_models::Scale::Linear) == doctest::Approx(0.12));
     // der Chor (vorlaeufig): eine, zwei, drei Saiten
     CHECK(chorAn(v, 21) == 1);
     CHECK(chorAn(v, 30) == 1);
@@ -286,7 +286,7 @@ TEST_CASE("Loop Hammer-Saite 34d Datei")
     {
         Instrument instrument = fluegel();
         HammerSaite h = fluegeltest::saiteVon(instrument.schichten[0]);
-        h.verstimmungCent.abweichungen = {{60, 3.5}};
+        h.verstimmungCent.deviations = {{60, 3.5}};
         h.chor = kurve({{21, 2.0}, {108, 3.0}});
         h.stossLeise = kurve({{21, 0.1}, {108, 0.4}});  // hin und zurueck nicht die Vorgabe
         h.stossLaut = kurve({{21, 0.3}, {108, 0.2}});
@@ -308,14 +308,14 @@ TEST_CASE("Loop Hammer-Saite 34d Datei")
         }
         // jeder Wert der Tafel, in ihrer Reihenfolge; jede Kurve mit Belegkraft und Herkunft
         const QJsonObject werte = schicht.value(QStringLiteral("coreParams")).toObject();
-        const lumi::kern::Parametertafel& tafel = kernTyp().tafel;
-        CHECK(werte.size() == static_cast<qsizetype>(tafel.werte.size()));
-        for (const lumi::kern::ParameterAngabe& a : tafel.werte)
+        const lumi::core_models::ParameterTable& tafel = kernTyp().table;
+        CHECK(werte.size() == static_cast<qsizetype>(tafel.values.size()));
+        for (const lumi::core_models::ParameterSpec& a : tafel.values)
         {
             CAPTURE(a.name);
             const QJsonValue w = werte.value(QString::fromStdString(a.name));
             REQUIRE_FALSE(w.isUndefined());
-            if (a.art != lumi::kern::WertArt::Kurve) continue;
+            if (a.art != lumi::core_models::ValueKind::Curve) continue;
             const QJsonObject k = w.toObject();
             CHECK(k.value(QStringLiteral("points")).isArray());
             CHECK(k.value(QStringLiteral("overrides")).isArray());  // auch leer
@@ -448,22 +448,22 @@ TEST_CASE("Loop Hammer-Saite 34d Datei")
 
 TEST_CASE("Loop Hammer-Saite 31a Anschlag")
 {
-    CHECK(anschlagStufe(1.0) == 0);
-    CHECK(anschlagStufe(0.5) == -6);   // −6,02 dB
-    CHECK(anschlagStufe(0.1) == -20);
-    CHECK(anschlagStufe(0.001) == kAnschlagStufeMin);  // −60 dB: die leiseste
-    CHECK(anschlagStufe(0.0) == kAnschlagStufeMin);
-    CHECK(anschlagStufe(1.5) == 0);
+    CHECK(velocityLevelOf(1.0) == 0);
+    CHECK(velocityLevelOf(0.5) == -6);   // −6,02 dB
+    CHECK(velocityLevelOf(0.1) == -20);
+    CHECK(velocityLevelOf(0.001) == kVelocityLevelMin);  // −60 dB: die leiseste
+    CHECK(velocityLevelOf(0.0) == kVelocityLevelMin);
+    CHECK(velocityLevelOf(1.5) == 0);
     CHECK(hammerTempo(0) == doctest::Approx(5.0));
     CHECK(hammerTempo(-20) == doctest::Approx(0.5));
-    CHECK(hammerTempo(kAnschlagStufeMin) == doctest::Approx(0.05));
+    CHECK(hammerTempo(kVelocityLevelMin) == doctest::Approx(0.05));
     // der Rest gleicht genau aus: Stufe mal Rest ist die Lautstaerke der Note
     for (const double laut : {1.0, 0.8, 0.5, 0.3, 0.07, 0.001})
     {
         CAPTURE(laut);
-        const int stufe = anschlagStufe(laut);
-        CHECK(anschlagRest(laut, stufe) * std::pow(10.0, stufe / 20.0) == doctest::Approx(laut));
-        if (laut >= 0.01) CHECK(std::abs(20.0 * std::log10(anschlagRest(laut, stufe))) <= 0.5 + 1e-9);
+        const int stufe = velocityLevelOf(laut);
+        CHECK(velocityRemainder(laut, stufe) * std::pow(10.0, stufe / 20.0) == doctest::Approx(laut));
+        if (laut >= 0.01) CHECK(std::abs(20.0 * std::log10(velocityRemainder(laut, stufe))) <= 0.5 + 1e-9);
     }
 
     SUBCASE("im Namen des Tons")

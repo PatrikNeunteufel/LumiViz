@@ -7,7 +7,7 @@
 #include <cmath>
 #include <numbers>
 
-namespace lumi::kern
+namespace lumi::core_models
 {
 
 namespace
@@ -112,12 +112,12 @@ Eingangsglied eingangsglied(const Bohrung& eingang, double zylinderRadiusM, int 
 {
     const std::size_t n = kFestFft;
     const double zc = luft.dichte * luft.schall / (kPi * zylinderRadiusM * zylinderRadiusM);
-    std::vector<Komplex> xzz(n / 2 + 1), xzr(n / 2 + 1), xtu(n / 2 + 1), xrr(n / 2 + 1);
+    std::vector<Complex> xzz(n / 2 + 1), xzr(n / 2 + 1), xtu(n / 2 + 1), xrr(n / 2 + 1);
     for (std::size_t k = 0; k <= n / 2; ++k)
     {
         const double hz = std::max(1e-3, static_cast<double>(k) * rate / static_cast<double>(n));
         const Kettenmatrix m = kettenmatrix(eingang, hz, luft);
-        const Komplex nenner = zc * m.c + m.d;
+        const Complex nenner = zc * m.c + m.d;
         xzz[k] = (zc * m.a + m.b) / nenner;
         xzr[k] = 2.0 / nenner;
         xtu[k] = zc / nenner;
@@ -137,20 +137,20 @@ Eingangsglied eingangsglied(const Bohrung& eingang, double zylinderRadiusM, int 
     return g;
 }
 
-Komplex firAntwort(const std::vector<double>& h, double hz, int rate)
+Complex firAntwort(const std::vector<double>& h, double hz, int rate)
 {
     const double w = 2.0 * kPi * hz / rate;
-    Komplex s(0.0, 0.0);
-    for (std::size_t j = 0; j < h.size(); ++j) s += h[j] * Komplex(std::cos(w * static_cast<double>(j)), -std::sin(w * static_cast<double>(j)));
+    Complex s(0.0, 0.0);
+    for (std::size_t j = 0; j < h.size(); ++j) s += h[j] * Complex(std::cos(w * static_cast<double>(j)), -std::sin(w * static_cast<double>(j)));
     return s;
 }
 
-Komplex schleifenImpedanz(const Eingangsglied& glied, const SchleifenFilter& a, const SchleifenFilter& b, double w, double zylinderLaengeM,
+Complex schleifenImpedanz(const Eingangsglied& glied, const SchleifenFilter& a, const SchleifenFilter& b, double w, double zylinderLaengeM,
                           double hz, int rate, const Luft& luft)
 {
-    Komplex r = firAntwort(a.reflexion, hz, rate);
+    Complex r = firAntwort(a.reflexion, hz, rate);
     if (!b.reflexion.empty() && w != 0.0) r = (1.0 - w) * r + w * firAntwort(b.reflexion, hz, rate);
-    const Komplex g = r * std::exp(Komplex(0.0, -2.0 * kPi * hz * 2.0 * zylinderLaengeM / luft.schall));
+    const Complex g = r * std::exp(Complex(0.0, -2.0 * kPi * hz * 2.0 * zylinderLaengeM / luft.schall));
     return firAntwort(glied.zz, hz, rate) +
            firAntwort(glied.zr, hz, rate) * g * firAntwort(glied.tu, hz, rate) / (1.0 - firAntwort(glied.rr, hz, rate) * g);
 }

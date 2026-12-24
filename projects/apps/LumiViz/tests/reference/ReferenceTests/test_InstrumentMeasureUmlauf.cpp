@@ -51,8 +51,8 @@
 
 namespace
 {
-namespace ku = lumi::kern::umlauf;
-namespace kz = lumi::kern::zupf;
+namespace ku = lumi::core_models::umlauf;
+namespace kz = lumi::core_models::zupf;
 namespace mu = lumi::messung::umlauf;
 
 /// Die Proben S205 und S220 rechnen bei 48 kHz: die Faelle, die den Entwurf gegen sie halten, entwerfen in diesem Takt

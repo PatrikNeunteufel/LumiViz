@@ -34,7 +34,7 @@
 #include <string>
 #include <vector>
 
-namespace lumi::koerper
+namespace lumi::body
 {
 
 /// Die Fassung des Bauplans, die dieses Programm schreibt; eine hoehere liest es nicht.
@@ -59,21 +59,21 @@ namespace lumi::koerper
 /// innerer Verlust statt Muendungskorrektur und Gueten. Fassung 10 bleibt lesbar (Muendungskorrektur und Gueten).
 /// 12 (S304, GZ12 a, RG1 a): je Stegpunkt der Steg (`bridge`, 0 = der Hauptsteg, 1 = der 4'-Steg des Cembalos); eine Taste kann
 /// auf jedem Steg einen Punkt haben. Fassung 1 bis 11 bleiben lesbar (alle Punkte auf Steg 0).
-inline constexpr int kBauplanFassung = 12;
+inline constexpr int kBuildPlanVersion = 12;
 
 /// Ein Punkt der Ebene in Metern.
-struct Punkt2
+struct Point2
 {
     double x = 0.0;
     double y = 0.0;
 
-    [[nodiscard]] bool operator==(const Punkt2&) const = default;
+    [[nodiscard]] bool operator==(const Point2&) const = default;
 };
 
 enum class MaterialArt : int
 {
-    Orthotrop = 0,  ///< Holz: Faser (x) und quer dazu (y) verschieden
-    Isotrop,        ///< in jeder Richtung gleich: Glas, Acryl, Metall
+    Orthotropic = 0,  ///< Holz: Faser (x) und quer dazu (y) verschieden
+    Isotropic,        ///< in jeder Richtung gleich: Glas, Acryl, Metall
 };
 
 /// Ein Werkstoff. Bei `Isotrop` gelten nur `dichte`, `ex` (E) und `nuxy` (ν);
@@ -81,8 +81,8 @@ enum class MaterialArt : int
 struct Material
 {
     std::string name;  ///< wie die Teile es nennen; im Bauplan eindeutig
-    MaterialArt art = MaterialArt::Orthotrop;
-    double dichte = 0.0;  ///< kg/m³
+    MaterialArt art = MaterialArt::Orthotropic;
+    double density = 0.0;  ///< kg/m³
     double ex = 0.0;      ///< Pa, in Faserrichtung
     double ey = 0.0;      ///< Pa, quer zur Faser in der Ebene
     double gxy = 0.0;     ///< Pa, Schub in der Ebene
@@ -91,16 +91,16 @@ struct Material
     double nuxy = 0.0;    ///< Querzahl
     /// Verlustfaktor η des Werkstoffs; 0 = keine Angabe (dann gilt, was die
     /// Rechnung fuer den Koerper festlegt).
-    double verlustfaktor = 0.0;
-    std::string quelle;  ///< woher die Werte stammen
+    double lossFactor = 0.0;
+    std::string source;  ///< woher die Werte stammen
 
     [[nodiscard]] bool operator==(const Material&) const = default;
 };
 
 /// Ein isotroper Werkstoff mit allen Groessen: G = E / (2 (1 + ν)).
-[[nodiscard]] inline Material vervollstaendigt(Material m)
+[[nodiscard]] inline Material completed(Material m)
 {
-    if (m.art != MaterialArt::Isotrop) return m;
+    if (m.art != MaterialArt::Isotropic) return m;
     m.ey = m.ex;
     m.gxy = m.ex / (2.0 * (1.0 + m.nuxy));
     m.gxz = m.gxy;
@@ -110,32 +110,32 @@ struct Material
 
 /// Werte auf einem gleichmaessigen Raster, zeilenweise (x innen, y aussen).
 /// NaN = an dieser Stelle kein Wert (ausserhalb des Umrisses).
-struct Raster
+struct Grid
 {
-    Punkt2 ursprung;       ///< die Mitte der Zelle (0, 0)
-    double schritt = 0.0;  ///< m
+    Point2 originPoint;       ///< die Mitte der Zelle (0, 0)
+    double step = 0.0;  ///< m
     int nx = 0;
     int ny = 0;
-    std::vector<double> werte;  ///< nx·ny Werte
+    std::vector<double> values;  ///< nx·ny Werte
 
-    [[nodiscard]] bool leer() const { return nx <= 0 || ny <= 0 || werte.empty(); }
-    [[nodiscard]] double an(int i, int j) const { return werte[static_cast<std::size_t>(j) * nx + i]; }
+    [[nodiscard]] bool isEmpty() const { return nx <= 0 || ny <= 0 || values.empty(); }
+    [[nodiscard]] double an(int i, int j) const { return values[static_cast<std::size_t>(j) * nx + i]; }
 
     /// Der Wert an `p`, bilinear zwischen den vier Nachbarn; fehlt einer (NaN),
     /// zaehlen nur die vorhandenen. NaN = kein Nachbar hat einen Wert oder `p`
     /// liegt mehr als eine Zelle ausserhalb.
-    [[nodiscard]] double wertBei(Punkt2 p) const
+    [[nodiscard]] double valueAt(Point2 p) const
     {
-        if (leer() || schritt <= 0.0) return std::numeric_limits<double>::quiet_NaN();
-        const double fx = (p.x - ursprung.x) / schritt;
-        const double fy = (p.y - ursprung.y) / schritt;
+        if (isEmpty() || step <= 0.0) return std::numeric_limits<double>::quiet_NaN();
+        const double fx = (p.x - originPoint.x) / step;
+        const double fy = (p.y - originPoint.y) / step;
         if (fx < -1.0 || fy < -1.0 || fx > nx || fy > ny) return std::numeric_limits<double>::quiet_NaN();
         const int i0 = static_cast<int>(std::floor(fx));
         const int j0 = static_cast<int>(std::floor(fy));
         const double tx = fx - i0;
         const double ty = fy - j0;
-        double summe = 0.0;
-        double gewichte = 0.0;
+        double sum = 0.0;
+        double weights = 0.0;
         for (int dj = 0; dj <= 1; ++dj)
         {
             for (int di = 0; di <= 1; ++di)
@@ -145,87 +145,87 @@ struct Raster
                 const double w = (di ? tx : 1.0 - tx) * (dj ? ty : 1.0 - ty);
                 const double v = an(i, j);
                 if (std::isnan(v) || w <= 0.0) continue;
-                summe += w * v;
-                gewichte += w;
+                sum += w * v;
+                weights += w;
             }
         }
-        return gewichte > 0.0 ? summe / gewichte : std::numeric_limits<double>::quiet_NaN();
+        return weights > 0.0 ? sum / weights : std::numeric_limits<double>::quiet_NaN();
     }
 
-    [[nodiscard]] bool operator==(const Raster& o) const
+    [[nodiscard]] bool operator==(const Grid& o) const
     {
         // NaN ist nie gleich NaN — fuer den Vergleich der Datei zaehlt „beide leer"
-        if (!(ursprung == o.ursprung) || schritt != o.schritt || nx != o.nx || ny != o.ny) return false;
-        if (werte.size() != o.werte.size()) return false;
-        for (std::size_t k = 0; k < werte.size(); ++k)
+        if (!(originPoint == o.originPoint) || step != o.step || nx != o.nx || ny != o.ny) return false;
+        if (values.size() != o.values.size()) return false;
+        for (std::size_t k = 0; k < values.size(); ++k)
         {
-            if (std::isnan(werte[k]) && std::isnan(o.werte[k])) continue;
-            if (werte[k] != o.werte[k]) return false;
+            if (std::isnan(values[k]) && std::isnan(o.values[k])) continue;
+            if (values[k] != o.values[k]) return false;
         }
         return true;
     }
 };
 
 /// Die Platte: Umriss, Material, Faserrichtung, Dicke.
-struct Platte
+struct Plate
 {
     std::string material;
     /// Winkel der Faser gegen die x-Achse, Grad, gegen den Uhrzeiger.
-    double faserWinkelGrad = 0.0;
+    double grainAngleDegrees = 0.0;
     /// Geschlossener Umriss (der erste Punkt wird nicht wiederholt).
-    std::vector<Punkt2> umriss;
+    std::vector<Point2> outline;
     /// Dicke in m, wo das Raster keinen Wert hat (oder ohne Raster ueberall).
-    double dicke = 0.0;
-    Raster dickeRaster;  ///< leer = ueberall `dicke`
+    double thickness = 0.0;
+    Grid thicknessGrid;  ///< leer = ueberall `dicke`
     /// Loecher (seit Fassung 4, KQ7 a): je Loch ein geschlossener Innenumriss (der erste Punkt wird
     /// nicht wiederholt), ganz im Umriss, keines beruehrt ein anderes. Im Loch gibt es keine Platte:
     /// das Netz spart es aus, sein Rand ist frei, es strahlt nicht und wiegt nichts. Leisten enden
     /// am Lochrand.
-    std::vector<std::vector<Punkt2>> loecher;
+    std::vector<std::vector<Point2>> holes;
 
     /// Die Dicke an `p` in m.
-    [[nodiscard]] double dickeBei(Punkt2 p) const
+    [[nodiscard]] double thicknessAt(Point2 p) const
     {
-        const double v = dickeRaster.wertBei(p);
-        return std::isnan(v) ? dicke : v;
+        const double v = thicknessGrid.valueAt(p);
+        return std::isnan(v) ? thickness : v;
     }
 
-    [[nodiscard]] bool operator==(const Platte&) const = default;
+    [[nodiscard]] bool operator==(const Plate&) const = default;
 };
 
 /// Eine Leiste auf der Platte: Rippe oder Steg.
-struct Leiste
+struct Rib
 {
     std::string name;
     std::string material;
-    std::vector<Punkt2> linie;   ///< die Mittellinie, mindestens zwei Punkte
-    std::vector<double> hoehe;   ///< m, je Punkt der Linie, ueber der Platte
-    std::vector<double> breite;  ///< m, je Punkt der Linie
+    std::vector<Point2> line;   ///< die Mittellinie, mindestens zwei Punkte
+    std::vector<double> height;   ///< m, je Punkt der Linie, ueber der Platte
+    std::vector<double> width;  ///< m, je Punkt der Linie
 
-    [[nodiscard]] bool operator==(const Leiste&) const = default;
+    [[nodiscard]] bool operator==(const Rib&) const = default;
 };
 
 /// Wo die Saiten einer Taste den Steg treffen.
-struct Stegpunkt
+struct BridgePoint
 {
-    int taste = 0;  ///< MIDI-Nummer (A0 = 21 … C8 = 108)
-    Punkt2 ort;
-    std::string quelle;  ///< etwa „RT-0425 Anhang A" oder „verlaengert"
-    int steg = 0;        ///< auf welchem Steg (Stelle in `Bauplan::stege`): 0 der Hauptsteg, 1 der 4'-Steg (GZ12 a)
+    int key = 0;  ///< MIDI-Nummer (A0 = 21 … C8 = 108)
+    Point2 place;
+    std::string source;  ///< etwa „RT-0425 Anhang A" oder „verlaengert"
+    int bridge = 0;        ///< auf welchem Steg (Stelle in `Bauplan::stege`): 0 der Hauptsteg, 1 der 4'-Steg (GZ12 a)
 
-    [[nodiscard]] bool operator==(const Stegpunkt&) const = default;
+    [[nodiscard]] bool operator==(const BridgePoint&) const = default;
 };
 
 /// Ein Ort, an dem der Koerper gehoert wird (BM6 a): je Hoerort traegt der Koerper ein
 /// Abstrahlgewicht je Mode — die Ausgaenge nach KB1 a.
-struct Hoerort
+struct ListeningPoint
 {
     std::string name;  ///< im Bauplan eindeutig, etwa „left"
-    Punkt2 ort;        ///< m, im Bezugssystem des Bodens
-    double hoehe = 0.0;  ///< m, z ueber der Mittelflaeche der Platte (die Ebene, in der die Rechnung sie nimmt)
-    std::string quelle;  ///< wie die Lage zustande kam
+    Point2 place;        ///< m, im Bezugssystem des Bodens
+    double height = 0.0;  ///< m, z ueber der Mittelflaeche der Platte (die Ebene, in der die Rechnung sie nimmt)
+    std::string source;  ///< wie die Lage zustande kam
 
-    [[nodiscard]] bool operator==(const Hoerort&) const = default;
+    [[nodiscard]] bool operator==(const ListeningPoint&) const = default;
 };
 
 /// Die Rueckseite der Platte im Rayleigh-Integral (HU4 a, S160): ohne Schallwand strahlt auch die
@@ -234,129 +234,129 @@ struct Hoerort
 /// Frequenzen loescht sie die fernen Anteile der Vorderseite aus (akustischer Kurzschluss); oberhalb
 /// `schattenHz` wird sie mit 1/(1 + j f/schattenHz) abgeschattet (Beugung ueber den Rand).
 /// `randtiefe` 0 = keine Rueckseite, wie die Platte in der Schallwand (BM6 a).
-struct Rueckseite
+struct BackSide
 {
-    double randtiefe = 0.0;   ///< m, Tiefe des Rands (der Zarge) unter der Platte; 0 = aus
-    double schattenHz = 0.0;  ///< Hz, ab hier faellt die Rueckseite mit erster Ordnung; 0 = kein Schatten
-    std::string quelle;       ///< wie die Werte zustande kamen
+    double rimDepth = 0.0;   ///< m, Tiefe des Rands (der Zarge) unter der Platte; 0 = aus
+    double shadowHz = 0.0;  ///< Hz, ab hier faellt die Rueckseite mit erster Ordnung; 0 = kein Schatten
+    std::string source;       ///< wie die Werte zustande kamen
 
-    [[nodiscard]] bool an() const { return randtiefe > 0.0; }
-    [[nodiscard]] bool operator==(const Rueckseite&) const = default;
+    [[nodiscard]] bool an() const { return rimDepth > 0.0; }
+    [[nodiscard]] bool operator==(const BackSide&) const = default;
 };
 
 /// Eine Oeffnung des Hohlraums, die nicht in der Platte liegt (seit Fassung 5; KQ17 a, S197) — etwa die
 /// Oeffnungen in der Schale einer Harfe. Sie ist in der Platte nicht ausgespart; ihre Luft tritt wie die
 /// eines Lochs der Platte nach aussen.
-struct Oeffnung
+struct Opening
 {
-    Punkt2 ort;             ///< Lage in der Ebene der Platte, m
-    double hoehe = 0.0;     ///< m ueber der Platte (wie beim Hoerort); negativ = hinter der Platte
-    double flaeche = 0.0;   ///< m²
-    double lippe = 0.0;     ///< m: Laenge der Oeffnung durch die Wand (ohne Muendungskorrektur)
-    std::string quelle;
+    Point2 place;             ///< Lage in der Ebene der Platte, m
+    double height = 0.0;     ///< m ueber der Platte (wie beim Hoerort); negativ = hinter der Platte
+    double area = 0.0;   ///< m²
+    double lip = 0.0;     ///< m: Laenge der Oeffnung durch die Wand (ohne Muendungskorrektur)
+    std::string source;
     /// m: Ausdehnung laengs y (seit Fassung 11, KQ71 a); die Oeffnung ist dann ein Rechteck `laenge` × `flaeche` /
     /// `laenge` (quer). 0 = nicht angegeben (das Modell `Geometrie` braucht sie; im Rohr gilt der Druck dann an ihrem Ort).
-    double laenge = 0.0;
+    double length = 0.0;
 
-    [[nodiscard]] bool operator==(const Oeffnung&) const = default;
+    [[nodiscard]] bool operator==(const Opening&) const = default;
 };
 
 /// Wie die Luft in den Oeffnungen gerechnet wird (seit Fassung 11; KQ71 a, S218).
-enum class OeffnungsModell : int
+enum class OpeningModel : int
 {
     /// je Loch und Oeffnung eine eigene Masse mit `Hohlraum::muendung`, Verlust nach Anteilen mit `Hohlraum::guete`
     /// und `Rohr::guete` (KQ63 a) — wie bis Fassung 10
-    Muendung = 0,
+    MouthOpening = 0,
     /// die Oeffnungen als Kolben aus ihrer Geometrie: die mitbewegte Luft aussen als Matrix (sie belasten sich
     /// gegenseitig), der Strahlungswiderstand als Matrix, dazu `Hohlraum::innen` (Harfenbericht §24.2, §25.6; Probe
     /// `proben/2026-11-23_S218_harfe_matrix_koerper.py`). Nur im Rohr und nur mit Oeffnungen ausserhalb der Platte.
-    Geometrie,
+    Geometry,
 };
 
 /// Wohin die Oeffnungen strahlen, im Modell `Geometrie` (seit Fassung 11; KQ71 a).
-enum class OeffnungsUmgebung : int
+enum class OpeningEnvironment : int
 {
-    Wand = 0,  ///< Kolben in einer grossen Wand (der Kasten selbst; Bell 1988: Helmholtz frei 187, im Sand 190 Hz)
-    Frei,      ///< Kolben im freien Raum (ohne Schallwand)
+    Wall = 0,  ///< Kolben in einer grossen Wand (der Kasten selbst; Bell 1988: Helmholtz frei 187, im Sand 190 Hz)
+    Free,      ///< Kolben im freien Raum (ohne Schallwand)
 };
 
 /// Eine gemessene Guete (seit Fassung 11).
-struct GuetePunkt
+struct QFactorPoint
 {
     double hz = 0.0;
     double q = 0.0;
 
-    [[nodiscard]] bool operator==(const GuetePunkt&) const = default;
+    [[nodiscard]] bool operator==(const QFactorPoint&) const = default;
 };
 
 /// Der innere Verlust der Luft (Reibung, Waerme, nachgiebige Waende) im Modell `Geometrie` (seit Fassung 11; KQ71 a):
 /// gemessene Gueten der Luftmoden mit nur den Oeffnungen `offen` (Indizes in `Hohlraum::oeffnungen`) offen. Die
 /// Rechnung zieht davon die Abstrahlung dieser Oeffnungen im Modell ab; der Rest (1/Q, linear ueber f, an den Enden
 /// gehalten) traegt jede Mode mit ihrem Anteil der Luft.
-struct InnererVerlust
+struct InnerLoss
 {
-    std::vector<int> offen;
-    std::vector<GuetePunkt> punkte;  ///< nach f aufsteigend
-    std::string quelle;
+    std::vector<int> open;
+    std::vector<QFactorPoint> points;  ///< nach f aufsteigend
+    std::string source;
 
-    [[nodiscard]] bool operator==(const InnererVerlust&) const = default;
+    [[nodiscard]] bool operator==(const InnerLoss&) const = default;
 };
 
 /// Wie die Luft im Hohlraum gerechnet wird (seit Fassung 10; KQ59 a, S215).
-enum class HohlraumArt : int
+enum class CavityKind : int
 {
-    EinDruck = 0,  ///< ein Druck fuer den ganzen Hohlraum (Helmholtz) — wie bis Fassung 9
-    Rohr,          ///< der Druck laengs y wie in einem Rohr mit veraenderlichem Querschnitt, beide Enden zu
+    SinglePressure = 0,  ///< ein Druck fuer den ganzen Hohlraum (Helmholtz) — wie bis Fassung 9
+    Tube,          ///< der Druck laengs y wie in einem Rohr mit veraenderlichem Querschnitt, beide Enden zu
 };
 
 /// Ein Querschnitt des Rohrs an der Stelle y (seit Fassung 10; KQ61 a).
-struct Querschnitt
+struct CrossSection
 {
     double y = 0.0;        ///< m, im Bezugssystem der Platte
-    double flaeche = 0.0;  ///< m²
+    double area = 0.0;  ///< m²
 
-    [[nodiscard]] bool operator==(const Querschnitt&) const = default;
+    [[nodiscard]] bool operator==(const CrossSection&) const = default;
 };
 
 /// Die Luft des Hohlraums als Rohr laengs y (seit Fassung 10; KQ59 a, KQ61 a, KQ63 a, S215). Zwischen zwei
 /// Querschnitten linear; das Rohr reicht vom ersten bis zum letzten, beide Enden sind zu. Das Integral der Flaeche
 /// ueber y ist das Volumen des Hohlraums (auf 1 %). Ein Rohr kennt keine Quermoden: es gilt, solange die Wellenlaenge
 /// gross gegen die Breite ist.
-struct Rohr
+struct Tube
 {
-    std::vector<Querschnitt> querschnitte;  ///< nach y aufsteigend, mindestens zwei
+    std::vector<CrossSection> crossSections;  ///< nach y aufsteigend, mindestens zwei
     /// Guete der Luft laengs im Rohr (Reibung und Waerme an den Waenden): ihr Anteil am Verlustfaktor einer Mode ist
     /// Anteil der Bewegungsenergie der Luft laengs / Guete (KQ63 a); die Luft in den Oeffnungen traegt `Hohlraum::guete`.
-    double guete = 30.0;
-    std::string quelle;  ///< wie die Werte zustande kamen
+    double qFactor = 30.0;
+    std::string source;  ///< wie die Werte zustande kamen
 
-    [[nodiscard]] bool operator==(const Rohr&) const = default;
+    [[nodiscard]] bool operator==(const Tube&) const = default;
 
     /// Das Volumen aus den Querschnitten (Trapez).
-    [[nodiscard]] double volumen() const
+    [[nodiscard]] double volumeM3() const
     {
         double v = 0.0;
-        for (std::size_t k = 1; k < querschnitte.size(); ++k)
-            v += 0.5 * (querschnitte[k].flaeche + querschnitte[k - 1].flaeche) * (querschnitte[k].y - querschnitte[k - 1].y);
+        for (std::size_t k = 1; k < crossSections.size(); ++k)
+            v += 0.5 * (crossSections[k].area + crossSections[k - 1].area) * (crossSections[k].y - crossSections[k - 1].y);
         return v;
     }
 
     /// Die Flaeche an der Stelle y (linear; vor dem ersten und nach dem letzten Querschnitt dessen Flaeche).
-    [[nodiscard]] double flaecheBei(double y) const
+    [[nodiscard]] double areaAt(double y) const
     {
-        if (querschnitte.empty()) return 0.0;
-        if (y <= querschnitte.front().y) return querschnitte.front().flaeche;
-        for (std::size_t k = 1; k < querschnitte.size(); ++k)
+        if (crossSections.empty()) return 0.0;
+        if (y <= crossSections.front().y) return crossSections.front().area;
+        for (std::size_t k = 1; k < crossSections.size(); ++k)
         {
-            if (y <= querschnitte[k].y)
+            if (y <= crossSections[k].y)
             {
-                const Querschnitt& a = querschnitte[k - 1];
-                const Querschnitt& b = querschnitte[k];
+                const CrossSection& a = crossSections[k - 1];
+                const CrossSection& b = crossSections[k];
                 const double t = (y - a.y) / (b.y - a.y);
-                return a.flaeche + t * (b.flaeche - a.flaeche);
+                return a.area + t * (b.area - a.area);
             }
         }
-        return querschnitte.back().flaeche;
+        return crossSections.back().area;
     }
 };
 
@@ -364,31 +364,31 @@ struct Rohr
 /// der Schale, die ueber die Loecher der Platte und ueber die `oeffnungen` (seit Fassung 5) nach aussen
 /// tritt. `volumen` 0 = keiner — dann rechnet die Platte allein wie bis Fassung 3. Die Rechnung steht in
 /// `Luftraum.hpp`.
-struct Hohlraum
+struct Cavity
 {
-    double volumen = 0.0;   ///< m³; 0 = aus
+    double volumeM3 = 0.0;   ///< m³; 0 = aus
     /// Muendungskorrektur je Loch in Radien des flaechengleichen Kreises, innen und aussen zusammen
     /// (ein Loch in einer duennen grossen Wand: 2 · 8/(3π) ≈ 1,7).
-    double muendung = 1.7;
+    double mouthOpening = 1.7;
     /// Guete der Luft in den Loechern und Oeffnungen (Verlust durch Reibung und Abstrahlung): ihr Anteil am
     /// Verlustfaktor einer Mode ist Anteil der Bewegungsenergie in dieser Luft / Guete.
-    double guete = 30.0;
-    std::string quelle;     ///< wie die Werte zustande kamen
+    double qFactor = 30.0;
+    std::string source;     ///< wie die Werte zustande kamen
     /// Oeffnungen ausserhalb der Platte (seit Fassung 5, KQ17 a); dieselbe Muendungskorrektur wie die Loecher.
-    std::vector<Oeffnung> oeffnungen;
+    std::vector<Opening> openings;
     /// seit Fassung 10 (KQ59 a); Vorgabe ein Druck wie bis Fassung 9
-    HohlraumArt art = HohlraumArt::EinDruck;
-    Rohr rohr;  ///< seit Fassung 10; gilt nur mit `art` Rohr
+    CavityKind art = CavityKind::SinglePressure;
+    Tube tube;  ///< seit Fassung 10; gilt nur mit `art` Rohr
     /// seit Fassung 11 (KQ71 a); Vorgabe die Muendungskorrektur wie bis Fassung 10. Mit `Geometrie` gelten
     /// `muendung`, `guete` und `rohr.guete` nicht.
-    OeffnungsModell modell = OeffnungsModell::Muendung;
-    OeffnungsUmgebung umgebung = OeffnungsUmgebung::Wand;  ///< seit Fassung 11; gilt nur mit `Geometrie`
-    InnererVerlust innen;                                  ///< seit Fassung 11; gilt nur mit `Geometrie`
+    OpeningModel model = OpeningModel::MouthOpening;
+    OpeningEnvironment environment = OpeningEnvironment::Wall;  ///< seit Fassung 11; gilt nur mit `Geometrie`
+    InnerLoss inner;                                  ///< seit Fassung 11; gilt nur mit `Geometrie`
 
-    [[nodiscard]] bool an() const { return volumen > 0.0; }
-    [[nodiscard]] bool alsRohr() const { return an() && art == HohlraumArt::Rohr; }
-    [[nodiscard]] bool ausGeometrie() const { return alsRohr() && modell == OeffnungsModell::Geometrie; }
-    [[nodiscard]] bool operator==(const Hohlraum&) const = default;
+    [[nodiscard]] bool an() const { return volumeM3 > 0.0; }
+    [[nodiscard]] bool asTube() const { return an() && art == CavityKind::Tube; }
+    [[nodiscard]] bool fromGeometry() const { return asTube() && model == OpeningModel::Geometry; }
+    [[nodiscard]] bool operator==(const Cavity&) const = default;
 };
 
 /// Die modale Daempfung α(f) = a f² + b f + c in 1/s, f in Hz (RT-0425 Gl. 1, gelesen als Polynom in f —
@@ -396,21 +396,21 @@ struct Hohlraum
 /// tiefsten Moden die an Resonanzboeden gemessenen 1–3 % erreichen (Ege, Boutillon & Rebillat 2013, Mittel
 /// 2,3 %) — RT-0425 mit c = 0 gibt dort 1,1 %. Fuer einen Werkstoff mit eigenem Verlustfaktor (> 0) gilt
 /// sein Wert statt des Gesetzes (DM1 a, `verlustfaktorAusAnteilen`).
-struct Daempfung
+struct Damping
 {
     double a = 2.0e-5;
     double b = 0.07;
     double c = 0.0;
-    std::string quelle;  ///< wie die Werte zustande kamen
+    std::string source;  ///< wie die Werte zustande kamen
 
-    [[nodiscard]] double alpha(double frequenzHz) const { return a * frequenzHz * frequenzHz + b * frequenzHz + c; }
+    [[nodiscard]] double alpha(double frequencyHz) const { return a * frequencyHz * frequencyHz + b * frequencyHz + c; }
     /// Verlustfaktor η = α / (2π f).
-    [[nodiscard]] double verlustfaktor(double frequenzHz) const
+    [[nodiscard]] double lossFactor(double frequencyHz) const
     {
-        return frequenzHz > 0.0 ? alpha(frequenzHz) / (2.0 * std::numbers::pi * frequenzHz) : 0.0;
+        return frequencyHz > 0.0 ? alpha(frequencyHz) / (2.0 * std::numbers::pi * frequencyHz) : 0.0;
     }
 
-    [[nodiscard]] bool operator==(const Daempfung&) const = default;
+    [[nodiscard]] bool operator==(const Damping&) const = default;
 };
 
 /// Der aeussere Rand der Platte (seit Fassung 6; KQ18 a, S198). `Eingespannt`: w und beide Drehungen
@@ -423,33 +423,33 @@ struct Daempfung
 /// Auslenkung nicht gehalten; gegen sie haelt die `wegfeder`, gegen die Drehung um die Randlinie die
 /// `drehfeder` (beide 0 = das Stueck ist frei). Der Rest des Rands traegt `halt`. Ein Knoten, an dem ein
 /// Abschnitt an den uebrigen Rand stoesst, ist gehalten wie der uebrige Rand.
-struct Randabschnitt
+struct RimSection
 {
     std::string name;
     /// Kanten des Umrisses, beide eingeschlossen: Kante k laeuft vom Punkt k zum Punkt k + 1 (die letzte
     /// zurueck zum Punkt 0)
-    int kanteVon = 0, kanteBis = 0;
-    double wegfeder = 0.0;   ///< N/m² (= N/m je m Rand), gegen w
-    double drehfeder = 0.0;  ///< N (= N m/rad je m Rand), gegen die Drehung um die Randlinie
-    std::string quelle;
+    int edgeFrom = 0, edgeTo = 0;
+    double translationSpring = 0.0;   ///< N/m² (= N/m je m Rand), gegen w
+    double torsionSpring = 0.0;  ///< N (= N m/rad je m Rand), gegen die Drehung um die Randlinie
+    std::string source;
 
-    [[nodiscard]] bool operator==(const Randabschnitt&) const = default;
+    [[nodiscard]] bool operator==(const RimSection&) const = default;
 };
 
-struct Rand
+struct Rim
 {
-    enum class Halt : int
+    enum class Support : int
     {
-        Eingespannt = 0,
-        Elastisch,
+        Clamped = 0,
+        Elastic,
     };
-    Halt halt = Halt::Eingespannt;
-    double drehfeder = 0.0;  ///< N; nur mit `Elastisch`
-    std::string quelle;      ///< wie der Wert zustande kam
-    std::vector<Randabschnitt> abschnitte;  ///< seit Fassung 7; leer = der ganze Rand traegt `halt`
+    Support support = Support::Clamped;
+    double torsionSpring = 0.0;  ///< N; nur mit `Elastisch`
+    std::string source;      ///< wie der Wert zustande kam
+    std::vector<RimSection> sections;  ///< seit Fassung 7; leer = der ganze Rand traegt `halt`
 
-    [[nodiscard]] bool elastisch() const { return halt == Halt::Elastisch; }
-    [[nodiscard]] bool operator==(const Rand&) const = default;
+    [[nodiscard]] bool isElastic() const { return support == Support::Elastic; }
+    [[nodiscard]] bool operator==(const Rim&) const = default;
 };
 
 /// Wie Leisten zaehlen, die an einem Punkt uebereinander liegen (seit Fassung 8; KQ31-1 a, S206). Die
@@ -458,72 +458,72 @@ struct Rand
 /// eine weitere Leiste dort ist verdeckt, ihre Hoehe fehlt in Steife und Masse der Rechnung.
 /// `Addieren`: die Hoehen aller Leisten an dem Punkt zaehlen zusammen; Werkstoff und Faserrichtung sind die
 /// der ersten (so liegen bei der Harfe Deck- und Zugleiste beidseits des Bodens auf derselben Linie).
-enum class LeistenUebereinander : int
+enum class RibStacking : int
 {
-    NurDieErste = 0,
-    Addieren,
+    OnlyFirst = 0,
+    Add,
 };
 
 /// Eine Feder an einem Punkt der Platte gegen ihre Auslenkung w (seit Fassung 9; KQ46 a, S210) — etwa die
 /// Laengssteife einer Saite an ihrer Oese (Harfe: der Koerper ist die besaitete Harfe). Die Feder haelt den
 /// Punkt gegen festen Grund; sie hat keine Masse. `verlustfaktor` (KQ49 a): der Anteil der Verformungsenergie
 /// einer Mode, der in der Feder steckt, traegt diesen Verlustfaktor statt den der Platte; 0 = ohne Verlust.
-struct Punktfeder
+struct PointSpring
 {
-    Punkt2 ort;                  ///< m, im Umriss und in keinem Loch
-    double steife = 0.0;         ///< N/m
-    double verlustfaktor = 0.0;  ///< η der Feder; 0 = ohne Verlust
-    std::string quelle;          ///< wie die Werte zustande kamen
+    Point2 place;                  ///< m, im Umriss und in keinem Loch
+    double stiffness = 0.0;         ///< N/m
+    double lossFactor = 0.0;  ///< η der Feder; 0 = ohne Verlust
+    std::string source;          ///< wie die Werte zustande kamen
 
-    [[nodiscard]] bool operator==(const Punktfeder&) const = default;
+    [[nodiscard]] bool operator==(const PointSpring&) const = default;
 };
 
-struct Bauplan
+struct BuildPlan
 {
-    std::string titel;
-    std::string beschreibung;
-    std::string quelle;
-    std::vector<Material> materialien;
-    Platte platte;
-    std::vector<Leiste> rippen;
-    std::vector<Leiste> stege;
-    std::vector<Stegpunkt> stegpunkte;  ///< Steg fuer Steg, darin nach Taste aufsteigend
-    std::vector<Hoerort> hoerorte;      ///< seit Fassung 2; leer = keiner
-    Rueckseite rueckseite;              ///< seit Fassung 3; Vorgabe aus (Schallwand)
-    Daempfung daempfung;                ///< seit Fassung 3; Vorgabe RT-0425 Gl. 1 (c = 0)
-    Hohlraum hohlraum;                  ///< seit Fassung 4; Vorgabe aus (die Platte allein)
-    Rand rand;                          ///< seit Fassung 6; Vorgabe eingespannt
+    std::string title;
+    std::string description;
+    std::string source;
+    std::vector<Material> materials;
+    Plate plate;
+    std::vector<Rib> ribs;
+    std::vector<Rib> bridges;
+    std::vector<BridgePoint> bridgePoints;  ///< Steg fuer Steg, darin nach Taste aufsteigend
+    std::vector<ListeningPoint> listeningPoints;      ///< seit Fassung 2; leer = keiner
+    BackSide backSide;              ///< seit Fassung 3; Vorgabe aus (Schallwand)
+    Damping damping;                ///< seit Fassung 3; Vorgabe RT-0425 Gl. 1 (c = 0)
+    Cavity cavity;                  ///< seit Fassung 4; Vorgabe aus (die Platte allein)
+    Rim rim;                          ///< seit Fassung 6; Vorgabe eingespannt
     /// seit Fassung 8; Vorgabe nur die erste (wie bis Fassung 7)
-    LeistenUebereinander leistenUebereinander = LeistenUebereinander::NurDieErste;
-    std::vector<Punktfeder> punktfedern;  ///< seit Fassung 9; leer = keine
+    RibStacking ribStacking = RibStacking::OnlyFirst;
+    std::vector<PointSpring> pointSprings;  ///< seit Fassung 9; leer = keine
 
-    [[nodiscard]] bool operator==(const Bauplan&) const = default;
+    [[nodiscard]] bool operator==(const BuildPlan&) const = default;
 };
 
 /// Der naechste Punkt des geschlossenen Umrisses zu `p` und sein Abstand (auf den Kanten des Polygons).
-struct Randpunkt
+struct RimPoint
 {
-    Punkt2 punkt;
-    double abstand = 0.0;
+    Point2 point;
+    double distance = 0.0;
 };
 
 /// Die Kante des geschlossenen Umrisses, die `p` am naechsten liegt (Kante k: Punkt k → k + 1); −1 ohne Umriss.
-[[nodiscard]] inline int naechsteUmrissKante(const std::vector<Punkt2>& umriss, Punkt2 p)
+[[nodiscard]] inline int nearestOutlineEdge(const std::vector<Point2>& outline, Point2 p)
 {
     int best = -1;
-    double abstand = std::numeric_limits<double>::infinity();
-    const std::size_t n = umriss.size();
+    double distance = std::numeric_limits<double>::infinity();
+    const std::size_t n = outline.size();
     for (std::size_t k = 0; k < n; ++k)
     {
-        const Punkt2& a = umriss[k];
-        const Punkt2& b = umriss[(k + 1) % n];
+        const Point2& a = outline[k];
+        const Point2& b = outline[(k + 1) % n];
         const double dx = b.x - a.x, dy = b.y - a.y;
-        const double laenge2 = dx * dx + dy * dy;
-        const double t = laenge2 > 0.0 ? std::clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / laenge2, 0.0, 1.0) : 0.0;
+        const double length2 = dx * dx + dy * dy;
+        const double t = length2 > 0.0 ? std::clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / length2, 0.0, 1.0) : 0.0;
         const double d = std::hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
-        if (d < abstand)
+        if (d < distance)
         {
-            abstand = d;
+            distance = d;
             best = static_cast<int>(k);
         }
     }
@@ -531,28 +531,28 @@ struct Randpunkt
 }
 
 /// Der Abschnitt des Rands, zu dem die Kante `kante` des Umrisses gehoert; nullptr = keiner.
-[[nodiscard]] inline const Randabschnitt* abschnittDerKante(const Rand& rand, int kante)
+[[nodiscard]] inline const RimSection* sectionOfEdge(const Rim& rim, int edge)
 {
-    for (const Randabschnitt& a : rand.abschnitte)
-        if (kante >= a.kanteVon && kante <= a.kanteBis) return &a;
+    for (const RimSection& a : rim.sections)
+        if (edge >= a.edgeFrom && edge <= a.edgeTo) return &a;
     return nullptr;
 }
 
-[[nodiscard]] inline Randpunkt naechsterRandpunkt(const std::vector<Punkt2>& umriss, Punkt2 p)
+[[nodiscard]] inline RimPoint nearestRimPoint(const std::vector<Point2>& outline, Point2 p)
 {
-    Randpunkt best{p, std::numeric_limits<double>::infinity()};
-    const std::size_t n = umriss.size();
+    RimPoint best{p, std::numeric_limits<double>::infinity()};
+    const std::size_t n = outline.size();
     for (std::size_t k = 0; k < n; ++k)
     {
-        const Punkt2& a = umriss[k];
-        const Punkt2& b = umriss[(k + 1) % n];
+        const Point2& a = outline[k];
+        const Point2& b = outline[(k + 1) % n];
         const double dx = b.x - a.x, dy = b.y - a.y;
-        const double laenge2 = dx * dx + dy * dy;
-        double t = laenge2 > 0.0 ? ((p.x - a.x) * dx + (p.y - a.y) * dy) / laenge2 : 0.0;
+        const double length2 = dx * dx + dy * dy;
+        double t = length2 > 0.0 ? ((p.x - a.x) * dx + (p.y - a.y) * dy) / length2 : 0.0;
         t = std::clamp(t, 0.0, 1.0);
-        const Punkt2 q{a.x + t * dx, a.y + t * dy};
+        const Point2 q{a.x + t * dx, a.y + t * dy};
         const double d = std::sqrt((p.x - q.x) * (p.x - q.x) + (p.y - q.y) * (p.y - q.y));
-        if (d < best.abstand) best = {q, d};
+        if (d < best.distance) best = {q, d};
     }
     return best;
 }
@@ -560,9 +560,9 @@ struct Randpunkt
 // --- Geometrie -------------------------------------------------------------------
 
 /// Der Werkstoff dieses Namens; nullptr = gibt es nicht.
-[[nodiscard]] inline const Material* findeMaterial(const Bauplan& plan, const std::string& name)
+[[nodiscard]] inline const Material* findMaterial(const BuildPlan& plan, const std::string& name)
 {
-    for (const Material& m : plan.materialien)
+    for (const Material& m : plan.materials)
     {
         if (m.name == name) return &m;
     }
@@ -570,155 +570,155 @@ struct Randpunkt
 }
 
 /// Die Flaeche eines geschlossenen Umrisses (Gausssche Trapezformel), immer positiv.
-[[nodiscard]] inline double flaeche(const std::vector<Punkt2>& umriss)
+[[nodiscard]] inline double area(const std::vector<Point2>& outline)
 {
-    double doppelt = 0.0;
-    const std::size_t n = umriss.size();
+    double doubled = 0.0;
+    const std::size_t n = outline.size();
     for (std::size_t k = 0; k < n; ++k)
     {
-        const Punkt2& a = umriss[k];
-        const Punkt2& b = umriss[(k + 1) % n];
-        doppelt += a.x * b.y - b.x * a.y;
+        const Point2& a = outline[k];
+        const Point2& b = outline[(k + 1) % n];
+        doubled += a.x * b.y - b.x * a.y;
     }
-    return std::abs(doppelt) / 2.0;
+    return std::abs(doubled) / 2.0;
 }
 
 /// Liegt `p` im geschlossenen Umriss? (gerade-ungerade-Regel)
-[[nodiscard]] inline bool innen(const std::vector<Punkt2>& umriss, Punkt2 p)
+[[nodiscard]] inline bool inner(const std::vector<Point2>& outline, Point2 p)
 {
-    bool drin = false;
-    const std::size_t n = umriss.size();
+    bool inside = false;
+    const std::size_t n = outline.size();
     for (std::size_t k = 0, l = n - 1; k < n; l = k++)
     {
-        const Punkt2& a = umriss[k];
-        const Punkt2& b = umriss[l];
-        if ((a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) drin = !drin;
+        const Point2& a = outline[k];
+        const Point2& b = outline[l];
+        if ((a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) inside = !inside;
     }
-    return drin;
+    return inside;
 }
 
 /// Liegt `p` in einem der Loecher?
-[[nodiscard]] inline bool imLoch(const std::vector<std::vector<Punkt2>>& loecher, Punkt2 p)
+[[nodiscard]] inline bool inHole(const std::vector<std::vector<Point2>>& holes, Point2 p)
 {
-    for (const auto& loch : loecher)
+    for (const auto& hole : holes)
     {
-        if (innen(loch, p)) return true;
+        if (inner(hole, p)) return true;
     }
     return false;
 }
 
 /// Die Flaeche der Platte in m²: der Umriss ohne die Loecher.
-[[nodiscard]] inline double flaeche(const Platte& platte)
+[[nodiscard]] inline double area(const Plate& plate)
 {
-    double f = flaeche(platte.umriss);
-    for (const auto& loch : platte.loecher) f -= flaeche(loch);
+    double f = area(plate.outline);
+    for (const auto& hole : plate.holes) f -= area(hole);
     return f;
 }
 
 /// Schneiden sich die Strecken a–b und c–d (auch nur in einem Endpunkt)?
-[[nodiscard]] inline bool schneidenSich(Punkt2 a, Punkt2 b, Punkt2 c, Punkt2 d)
+[[nodiscard]] inline bool intersect(Point2 a, Point2 b, Point2 c, Point2 d)
 {
-    const auto seite = [](Punkt2 p, Punkt2 q, Punkt2 r) { return (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x); };
-    const double s1 = seite(a, b, c), s2 = seite(a, b, d), s3 = seite(c, d, a), s4 = seite(c, d, b);
+    const auto side = [](Point2 p, Point2 q, Point2 r) { return (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x); };
+    const double s1 = side(a, b, c), s2 = side(a, b, d), s3 = side(c, d, a), s4 = side(c, d, b);
     if (((s1 > 0.0 && s2 < 0.0) || (s1 < 0.0 && s2 > 0.0)) && ((s3 > 0.0 && s4 < 0.0) || (s3 < 0.0 && s4 > 0.0))) return true;
-    const auto dazwischen = [](Punkt2 p, Punkt2 q, Punkt2 r) {
+    const auto between = [](Point2 p, Point2 q, Point2 r) {
         return std::min(p.x, q.x) <= r.x && r.x <= std::max(p.x, q.x) && std::min(p.y, q.y) <= r.y && r.y <= std::max(p.y, q.y);
     };
-    return (s1 == 0.0 && dazwischen(a, b, c)) || (s2 == 0.0 && dazwischen(a, b, d)) || (s3 == 0.0 && dazwischen(c, d, a)) ||
-           (s4 == 0.0 && dazwischen(c, d, b));
+    return (s1 == 0.0 && between(a, b, c)) || (s2 == 0.0 && between(a, b, d)) || (s3 == 0.0 && between(c, d, a)) ||
+           (s4 == 0.0 && between(c, d, b));
 }
 
 /// Schneiden oder beruehren sich zwei geschlossene Umrisse an ihren Kanten?
-[[nodiscard]] inline bool kantenSchneidenSich(const std::vector<Punkt2>& u, const std::vector<Punkt2>& v)
+[[nodiscard]] inline bool edgesIntersect(const std::vector<Point2>& u, const std::vector<Point2>& v)
 {
     for (std::size_t k = 0; k < u.size(); ++k)
     {
         for (std::size_t l = 0; l < v.size(); ++l)
         {
-            if (schneidenSich(u[k], u[(k + 1) % u.size()], v[l], v[(l + 1) % v.size()])) return true;
+            if (intersect(u[k], u[(k + 1) % u.size()], v[l], v[(l + 1) % v.size()])) return true;
         }
     }
     return false;
 }
 
 /// Der kuerzeste Abstand von `p` zu einem Linienzug, in m; unendlich bei leerem Zug.
-[[nodiscard]] inline double abstandZurLinie(Punkt2 p, const std::vector<Punkt2>& linie)
+[[nodiscard]] inline double distanceToLine(Point2 p, const std::vector<Point2>& line)
 {
     double best = std::numeric_limits<double>::infinity();
-    if (linie.size() == 1) return std::hypot(p.x - linie[0].x, p.y - linie[0].y);
-    for (std::size_t k = 0; k + 1 < linie.size(); ++k)
+    if (line.size() == 1) return std::hypot(p.x - line[0].x, p.y - line[0].y);
+    for (std::size_t k = 0; k + 1 < line.size(); ++k)
     {
-        const Punkt2& a = linie[k];
-        const Punkt2& b = linie[k + 1];
+        const Point2& a = line[k];
+        const Point2& b = line[k + 1];
         const double dx = b.x - a.x;
         const double dy = b.y - a.y;
-        const double laenge2 = dx * dx + dy * dy;
-        const double t = laenge2 > 0.0 ? std::clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / laenge2, 0.0, 1.0) : 0.0;
+        const double length2 = dx * dx + dy * dy;
+        const double t = length2 > 0.0 ? std::clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / length2, 0.0, 1.0) : 0.0;
         best = std::min(best, std::hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy)));
     }
     return best;
 }
 
 /// Die Laenge eines Linienzugs in m.
-[[nodiscard]] inline double laenge(const std::vector<Punkt2>& linie)
+[[nodiscard]] inline double length(const std::vector<Point2>& line)
 {
-    double summe = 0.0;
-    for (std::size_t k = 0; k + 1 < linie.size(); ++k) summe += std::hypot(linie[k + 1].x - linie[k].x, linie[k + 1].y - linie[k].y);
-    return summe;
+    double sum = 0.0;
+    for (std::size_t k = 0; k + 1 < line.size(); ++k) sum += std::hypot(line[k + 1].x - line[k].x, line[k + 1].y - line[k].y);
+    return sum;
 }
 
 /// Die Masse einer Leiste in kg: je Stueck Laenge mal mittlerer Querschnitt mal Dichte.
-[[nodiscard]] inline double masse(const Leiste& leiste, double dichte)
+[[nodiscard]] inline double mass(const Rib& rib, double density)
 {
-    double summe = 0.0;
-    for (std::size_t k = 0; k + 1 < leiste.linie.size(); ++k)
+    double sum = 0.0;
+    for (std::size_t k = 0; k + 1 < rib.line.size(); ++k)
     {
-        const double l = std::hypot(leiste.linie[k + 1].x - leiste.linie[k].x, leiste.linie[k + 1].y - leiste.linie[k].y);
-        const double q0 = leiste.hoehe[k] * leiste.breite[k];
-        const double q1 = leiste.hoehe[k + 1] * leiste.breite[k + 1];
-        summe += l * (q0 + q1) / 2.0;
+        const double l = std::hypot(rib.line[k + 1].x - rib.line[k].x, rib.line[k + 1].y - rib.line[k].y);
+        const double q0 = rib.height[k] * rib.width[k];
+        const double q1 = rib.height[k + 1] * rib.width[k + 1];
+        sum += l * (q0 + q1) / 2.0;
     }
-    return summe * dichte;
+    return sum * density;
 }
 
 /// Die Masse der Platte in kg: die Dicke auf einem Raster von `schritt` Metern
 /// ueber den Umriss summiert.
-[[nodiscard]] inline double plattenMasse(const Bauplan& plan, double schritt = 0.005)
+[[nodiscard]] inline double plateMass(const BuildPlan& plan, double step = 0.005)
 {
-    const Material* m = findeMaterial(plan, plan.platte.material);
-    if (!m || plan.platte.umriss.size() < 3 || schritt <= 0.0) return 0.0;
-    double xmin = plan.platte.umriss[0].x, xmax = xmin, ymin = plan.platte.umriss[0].y, ymax = ymin;
-    for (const Punkt2& p : plan.platte.umriss)
+    const Material* m = findMaterial(plan, plan.plate.material);
+    if (!m || plan.plate.outline.size() < 3 || step <= 0.0) return 0.0;
+    double xmin = plan.plate.outline[0].x, xmax = xmin, ymin = plan.plate.outline[0].y, ymax = ymin;
+    for (const Point2& p : plan.plate.outline)
     {
         xmin = std::min(xmin, p.x);
         xmax = std::max(xmax, p.x);
         ymin = std::min(ymin, p.y);
         ymax = std::max(ymax, p.y);
     }
-    double volumen = 0.0;
-    for (double y = ymin + schritt / 2.0; y < ymax; y += schritt)
+    double volumeM3 = 0.0;
+    for (double y = ymin + step / 2.0; y < ymax; y += step)
     {
-        for (double x = xmin + schritt / 2.0; x < xmax; x += schritt)
+        for (double x = xmin + step / 2.0; x < xmax; x += step)
         {
-            if (innen(plan.platte.umriss, {x, y}) && !imLoch(plan.platte.loecher, {x, y}))
-                volumen += plan.platte.dickeBei({x, y}) * schritt * schritt;
+            if (inner(plan.plate.outline, {x, y}) && !inHole(plan.plate.holes, {x, y}))
+                volumeM3 += plan.plate.thicknessAt({x, y}) * step * step;
         }
     }
-    return volumen * m->dichte;
+    return volumeM3 * m->density;
 }
 
 /// Die Masse des ganzen Bodens in kg: Platte, Rippen, Stege.
-[[nodiscard]] inline double masse(const Bauplan& plan)
+[[nodiscard]] inline double mass(const BuildPlan& plan)
 {
-    double summe = plattenMasse(plan);
-    for (const auto* leisten : {&plan.rippen, &plan.stege})
+    double sum = plateMass(plan);
+    for (const auto* ribList : {&plan.ribs, &plan.bridges})
     {
-        for (const Leiste& l : *leisten)
+        for (const Rib& l : *ribList)
         {
-            if (const Material* m = findeMaterial(plan, l.material)) summe += masse(l, m->dichte);
+            if (const Material* m = findMaterial(plan, l.material)) sum += mass(l, m->density);
         }
     }
-    return summe;
+    return sum;
 }
 
 /// Was an einem Bauplan nicht stimmt, je Befund ein Satz; leer = in Ordnung.
@@ -728,205 +728,205 @@ struct Randpunkt
 /// wie Punkte (alle positiv), Stegpunkte nach Taste aufsteigend und jede Taste einmal,
 /// Hoerorte mit eindeutigem Namen und ueber der Platte; Loecher mit Flaeche, ganz im Umriss, keines
 /// beruehrt ein anderes, kein Stegpunkt in einem Loch.
-[[nodiscard]] inline std::vector<std::string> pruefe(const Bauplan& plan)
+[[nodiscard]] inline std::vector<std::string> check(const BuildPlan& plan)
 {
-    std::vector<std::string> befunde;
-    for (std::size_t k = 0; k < plan.materialien.size(); ++k)
+    std::vector<std::string> findings;
+    for (std::size_t k = 0; k < plan.materials.size(); ++k)
     {
-        const Material m = vervollstaendigt(plan.materialien[k]);
-        if (m.name.empty()) befunde.push_back("material without name");
-        for (std::size_t l = k + 1; l < plan.materialien.size(); ++l)
+        const Material m = completed(plan.materials[k]);
+        if (m.name.empty()) findings.push_back("material without name");
+        for (std::size_t l = k + 1; l < plan.materials.size(); ++l)
         {
-            if (plan.materialien[l].name == m.name) befunde.push_back("material '" + m.name + "' twice");
+            if (plan.materials[l].name == m.name) findings.push_back("material '" + m.name + "' twice");
         }
-        if (m.dichte <= 0.0 || m.ex <= 0.0 || m.ey <= 0.0 || m.gxy <= 0.0 || m.gxz <= 0.0 || m.gyz <= 0.0)
-            befunde.push_back("material '" + m.name + "': density and moduli must be positive");
+        if (m.density <= 0.0 || m.ex <= 0.0 || m.ey <= 0.0 || m.gxy <= 0.0 || m.gxz <= 0.0 || m.gyz <= 0.0)
+            findings.push_back("material '" + m.name + "': density and moduli must be positive");
         // isotrop: 0 ≤ ν < 0,5; orthotrop in der Ebene: 1 − ν_xy·ν_yx > 0 mit ν_yx = ν_xy·Ey/Ex
-        const bool nuGut = m.art == MaterialArt::Isotrop
+        const bool nuGood = m.art == MaterialArt::Isotropic
                                ? m.nuxy >= 0.0 && m.nuxy < 0.5
                                : m.nuxy >= 0.0 && m.ex > 0.0 && m.nuxy * m.nuxy * m.ey / m.ex < 1.0;
-        if (!nuGut) befunde.push_back("material '" + m.name + "': poisson ratio out of range");
-        if (m.verlustfaktor < 0.0) befunde.push_back("material '" + m.name + "': loss factor negative");
+        if (!nuGood) findings.push_back("material '" + m.name + "': poisson ratio out of range");
+        if (m.lossFactor < 0.0) findings.push_back("material '" + m.name + "': loss factor negative");
     }
-    if (!findeMaterial(plan, plan.platte.material)) befunde.push_back("plate: material '" + plan.platte.material + "' unknown");
-    if (plan.platte.umriss.size() < 3 || flaeche(plan.platte.umriss) <= 0.0) befunde.push_back("plate: outline needs three points and an area");
-    if (plan.platte.dicke <= 0.0) befunde.push_back("plate: thickness must be positive");
-    const Raster& r = plan.platte.dickeRaster;
-    if (!r.leer() && (r.schritt <= 0.0 || r.werte.size() != static_cast<std::size_t>(r.nx) * r.ny))
-        befunde.push_back("plate: thickness grid has the wrong size");
-    for (const double v : r.werte)
+    if (!findMaterial(plan, plan.plate.material)) findings.push_back("plate: material '" + plan.plate.material + "' unknown");
+    if (plan.plate.outline.size() < 3 || area(plan.plate.outline) <= 0.0) findings.push_back("plate: outline needs three points and an area");
+    if (plan.plate.thickness <= 0.0) findings.push_back("plate: thickness must be positive");
+    const Grid& r = plan.plate.thicknessGrid;
+    if (!r.isEmpty() && (r.step <= 0.0 || r.values.size() != static_cast<std::size_t>(r.nx) * r.ny))
+        findings.push_back("plate: thickness grid has the wrong size");
+    for (const double v : r.values)
     {
         if (!std::isnan(v) && v <= 0.0)
         {
-            befunde.push_back("plate: thickness grid has a value that is not positive");
+            findings.push_back("plate: thickness grid has a value that is not positive");
             break;
         }
     }
-    for (std::size_t k = 0; k < plan.platte.loecher.size(); ++k)
+    for (std::size_t k = 0; k < plan.plate.holes.size(); ++k)
     {
-        const auto& loch = plan.platte.loecher[k];
-        const std::string wer = "plate: hole " + std::to_string(k + 1);
-        if (loch.size() < 3 || flaeche(loch) <= 0.0)
+        const auto& hole = plan.plate.holes[k];
+        const std::string who = "plate: hole " + std::to_string(k + 1);
+        if (hole.size() < 3 || area(hole) <= 0.0)
         {
-            befunde.push_back(wer + " needs three points and an area");
+            findings.push_back(who + " needs three points and an area");
             continue;
         }
-        bool drin = !kantenSchneidenSich(loch, plan.platte.umriss);
-        for (const Punkt2& p : loch) drin = drin && innen(plan.platte.umriss, p);
-        if (!drin) befunde.push_back(wer + " must lie inside the outline");
-        for (std::size_t l = k + 1; l < plan.platte.loecher.size(); ++l)
+        bool inside = !edgesIntersect(hole, plan.plate.outline);
+        for (const Point2& p : hole) inside = inside && inner(plan.plate.outline, p);
+        if (!inside) findings.push_back(who + " must lie inside the outline");
+        for (std::size_t l = k + 1; l < plan.plate.holes.size(); ++l)
         {
-            const auto& anderes = plan.platte.loecher[l];
-            if (anderes.size() < 3) continue;
-            if (kantenSchneidenSich(loch, anderes) || innen(anderes, loch[0]) || innen(loch, anderes[0]))
-                befunde.push_back(wer + " touches hole " + std::to_string(l + 1));
+            const auto& otherOne = plan.plate.holes[l];
+            if (otherOne.size() < 3) continue;
+            if (edgesIntersect(hole, otherOne) || inner(otherOne, hole[0]) || inner(hole, otherOne[0]))
+                findings.push_back(who + " touches hole " + std::to_string(l + 1));
         }
     }
-    for (const Stegpunkt& s : plan.stegpunkte)
+    for (const BridgePoint& s : plan.bridgePoints)
     {
-        if (imLoch(plan.platte.loecher, s.ort))
+        if (inHole(plan.plate.holes, s.place))
         {
-            befunde.push_back("bridge points: key " + std::to_string(s.taste) + " lies in a hole");
+            findings.push_back("bridge points: key " + std::to_string(s.key) + " lies in a hole");
             break;
         }
     }
-    const auto pruefeLeisten = [&](const std::vector<Leiste>& leisten, const std::string& art) {
-        for (const Leiste& l : leisten)
+    const auto checkRibs = [&](const std::vector<Rib>& ribList, const std::string& art) {
+        for (const Rib& l : ribList)
         {
-            const std::string wer = art + " '" + l.name + "'";
-            if (!findeMaterial(plan, l.material)) befunde.push_back(wer + ": material '" + l.material + "' unknown");
-            if (l.linie.size() < 2) befunde.push_back(wer + ": line needs two points");
-            if (l.hoehe.size() != l.linie.size() || l.breite.size() != l.linie.size())
+            const std::string who = art + " '" + l.name + "'";
+            if (!findMaterial(plan, l.material)) findings.push_back(who + ": material '" + l.material + "' unknown");
+            if (l.line.size() < 2) findings.push_back(who + ": line needs two points");
+            if (l.height.size() != l.line.size() || l.width.size() != l.line.size())
             {
-                befunde.push_back(wer + ": height and width need one value per point");
+                findings.push_back(who + ": height and width need one value per point");
                 continue;
             }
-            for (std::size_t k = 0; k < l.linie.size(); ++k)
+            for (std::size_t k = 0; k < l.line.size(); ++k)
             {
-                if (l.hoehe[k] < 0.0 || l.breite[k] <= 0.0)
+                if (l.height[k] < 0.0 || l.width[k] <= 0.0)
                 {
-                    befunde.push_back(wer + ": height must not be negative, width must be positive");
+                    findings.push_back(who + ": height must not be negative, width must be positive");
                     break;
                 }
             }
         }
     };
-    pruefeLeisten(plan.rippen, "rib");
-    pruefeLeisten(plan.stege, "bridge");
-    for (std::size_t k = 1; k < plan.stegpunkte.size(); ++k)
+    checkRibs(plan.ribs, "rib");
+    checkRibs(plan.bridges, "bridge");
+    for (std::size_t k = 1; k < plan.bridgePoints.size(); ++k)
     {
-        const Stegpunkt &vor = plan.stegpunkte[k - 1], &da = plan.stegpunkte[k];
-        if (da.steg < vor.steg || (da.steg == vor.steg && da.taste <= vor.taste))
+        const BridgePoint &before = plan.bridgePoints[k - 1], &da = plan.bridgePoints[k];
+        if (da.bridge < before.bridge || (da.bridge == before.bridge && da.key <= before.key))
         {
-            befunde.push_back("bridge points: bridge by bridge, keys must ascend, each once");
+            findings.push_back("bridge points: bridge by bridge, keys must ascend, each once");
             break;
         }
     }
-    for (const Stegpunkt& s : plan.stegpunkte)
-        if (s.steg < 0 || (s.steg > 0 && static_cast<std::size_t>(s.steg) >= plan.stege.size()))
+    for (const BridgePoint& s : plan.bridgePoints)
+        if (s.bridge < 0 || (s.bridge > 0 && static_cast<std::size_t>(s.bridge) >= plan.bridges.size()))
         {
-            befunde.push_back("bridge points: key " + std::to_string(s.taste) + " lies on bridge " + std::to_string(s.steg) + ", which is missing");
+            findings.push_back("bridge points: key " + std::to_string(s.key) + " lies on bridge " + std::to_string(s.bridge) + ", which is missing");
             break;
         }
-    for (std::size_t k = 0; k < plan.hoerorte.size(); ++k)
+    for (std::size_t k = 0; k < plan.listeningPoints.size(); ++k)
     {
-        const Hoerort& h = plan.hoerorte[k];
-        if (h.name.empty()) befunde.push_back("listening point without name");
-        for (std::size_t l = k + 1; l < plan.hoerorte.size(); ++l)
+        const ListeningPoint& h = plan.listeningPoints[k];
+        if (h.name.empty()) findings.push_back("listening point without name");
+        for (std::size_t l = k + 1; l < plan.listeningPoints.size(); ++l)
         {
-            if (plan.hoerorte[l].name == h.name) befunde.push_back("listening point '" + h.name + "' twice");
+            if (plan.listeningPoints[l].name == h.name) findings.push_back("listening point '" + h.name + "' twice");
         }
         // auf der Platte oder darunter gibt es kein Rayleigh-Integral (Halbraum ueber der Platte)
-        if (!(h.hoehe > 0.0)) befunde.push_back("listening point '" + h.name + "': must lie above the plate");
+        if (!(h.height > 0.0)) findings.push_back("listening point '" + h.name + "': must lie above the plate");
     }
-    if (plan.rueckseite.randtiefe < 0.0) befunde.push_back("backside: rim depth must not be negative");
-    if (plan.rueckseite.schattenHz < 0.0) befunde.push_back("backside: shadow frequency must not be negative");
-    if (plan.daempfung.a < 0.0 || plan.daempfung.b < 0.0 || plan.daempfung.c < 0.0)
-        befunde.push_back("damping: a, b and c must not be negative");
-    if (plan.hohlraum.volumen < 0.0) befunde.push_back("cavity: volume must not be negative");
-    if (plan.hohlraum.muendung < 0.0) befunde.push_back("cavity: end correction must not be negative");
-    if (!(plan.hohlraum.guete > 0.0)) befunde.push_back("cavity: quality factor must be positive");
-    for (const Oeffnung& o : plan.hohlraum.oeffnungen)
+    if (plan.backSide.rimDepth < 0.0) findings.push_back("backside: rim depth must not be negative");
+    if (plan.backSide.shadowHz < 0.0) findings.push_back("backside: shadow frequency must not be negative");
+    if (plan.damping.a < 0.0 || plan.damping.b < 0.0 || plan.damping.c < 0.0)
+        findings.push_back("damping: a, b and c must not be negative");
+    if (plan.cavity.volumeM3 < 0.0) findings.push_back("cavity: volume must not be negative");
+    if (plan.cavity.mouthOpening < 0.0) findings.push_back("cavity: end correction must not be negative");
+    if (!(plan.cavity.qFactor > 0.0)) findings.push_back("cavity: quality factor must be positive");
+    for (const Opening& o : plan.cavity.openings)
     {
-        if (!(o.flaeche > 0.0)) befunde.push_back("cavity: the area of an opening must be positive");
-        if (o.lippe < 0.0) befunde.push_back("cavity: the lip length of an opening must not be negative");
+        if (!(o.area > 0.0)) findings.push_back("cavity: the area of an opening must be positive");
+        if (o.lip < 0.0) findings.push_back("cavity: the lip length of an opening must not be negative");
     }
-    if (!plan.hohlraum.an() && !plan.hohlraum.oeffnungen.empty()) befunde.push_back("cavity: openings need a volume");
-    if (plan.hohlraum.art == HohlraumArt::Rohr)
+    if (!plan.cavity.an() && !plan.cavity.openings.empty()) findings.push_back("cavity: openings need a volume");
+    if (plan.cavity.art == CavityKind::Tube)
     {
         // KQ59 a, KQ61 a: das Rohr laengs y
-        const Rohr& r = plan.hohlraum.rohr;
-        if (!plan.hohlraum.an()) befunde.push_back("cavity: a tube needs a volume");
-        if (!(r.guete > 0.0)) befunde.push_back("cavity tube: quality factor must be positive");
-        if (r.querschnitte.size() < 2) befunde.push_back("cavity tube: needs two sections");
-        bool gut = true;
-        for (std::size_t k = 0; k < r.querschnitte.size(); ++k)
+        const Tube& r = plan.cavity.tube;
+        if (!plan.cavity.an()) findings.push_back("cavity: a tube needs a volume");
+        if (!(r.qFactor > 0.0)) findings.push_back("cavity tube: quality factor must be positive");
+        if (r.crossSections.size() < 2) findings.push_back("cavity tube: needs two sections");
+        bool good = true;
+        for (std::size_t k = 0; k < r.crossSections.size(); ++k)
         {
-            if (!(r.querschnitte[k].flaeche > 0.0)) gut = false;
-            if (k > 0 && !(r.querschnitte[k].y > r.querschnitte[k - 1].y)) gut = false;
+            if (!(r.crossSections[k].area > 0.0)) good = false;
+            if (k > 0 && !(r.crossSections[k].y > r.crossSections[k - 1].y)) good = false;
         }
-        if (!gut) befunde.push_back("cavity tube: sections need ascending y and a positive area");
-        else if (r.querschnitte.size() >= 2 && plan.hohlraum.an() && std::abs(r.volumen() / plan.hohlraum.volumen - 1.0) > 0.01)
-            befunde.push_back("cavity tube: the sections must hold the volume of the cavity (within 1 %)");
-        if (gut && r.querschnitte.size() >= 2)
+        if (!good) findings.push_back("cavity tube: sections need ascending y and a positive area");
+        else if (r.crossSections.size() >= 2 && plan.cavity.an() && std::abs(r.volumeM3() / plan.cavity.volumeM3 - 1.0) > 0.01)
+            findings.push_back("cavity tube: the sections must hold the volume of the cavity (within 1 %)");
+        if (good && r.crossSections.size() >= 2)
         {
-            const double von = r.querschnitte.front().y, bis = r.querschnitte.back().y;
-            for (const Oeffnung& o : plan.hohlraum.oeffnungen)
-                if (o.ort.y < von || o.ort.y > bis) befunde.push_back("cavity tube: an opening lies outside the tube");
+            const double from = r.crossSections.front().y, to = r.crossSections.back().y;
+            for (const Opening& o : plan.cavity.openings)
+                if (o.place.y < from || o.place.y > to) findings.push_back("cavity tube: an opening lies outside the tube");
         }
     }
-    for (const Oeffnung& o : plan.hohlraum.oeffnungen)
-        if (o.laenge < 0.0) befunde.push_back("cavity: the length of an opening must not be negative");
-    if (plan.hohlraum.modell == OeffnungsModell::Geometrie)
+    for (const Opening& o : plan.cavity.openings)
+        if (o.length < 0.0) findings.push_back("cavity: the length of an opening must not be negative");
+    if (plan.cavity.model == OpeningModel::Geometry)
     {
         // KQ71 a: Kolben aus der Geometrie — nur im Rohr, nur Oeffnungen ausserhalb der Platte, jede mit Laenge
-        const Hohlraum& h = plan.hohlraum;
-        if (h.art != HohlraumArt::Rohr) befunde.push_back("cavity: the opening model 'geometry' needs a tube");
-        if (!plan.platte.loecher.empty()) befunde.push_back("cavity: the opening model 'geometry' takes no holes in the plate");
-        if (h.oeffnungen.empty()) befunde.push_back("cavity: the opening model 'geometry' needs openings");
-        for (const Oeffnung& o : h.oeffnungen)
-            if (!(o.laenge > 0.0)) befunde.push_back("cavity: the opening model 'geometry' needs the length of each opening");
-        const InnererVerlust& v = h.innen;
-        if (v.offen.empty() || v.punkte.empty()) befunde.push_back("cavity inner loss: needs open openings and measured points");
-        for (const int i : v.offen)
-            if (i < 0 || i >= static_cast<int>(h.oeffnungen.size())) befunde.push_back("cavity inner loss: an open opening does not exist");
-        for (std::size_t k = 0; k < v.punkte.size(); ++k)
-            if (!(v.punkte[k].hz > 0.0 && v.punkte[k].q > 0.0) || (k > 0 && !(v.punkte[k].hz > v.punkte[k - 1].hz)))
-                befunde.push_back("cavity inner loss: points need ascending frequency and a positive Q");
+        const Cavity& h = plan.cavity;
+        if (h.art != CavityKind::Tube) findings.push_back("cavity: the opening model 'geometry' needs a tube");
+        if (!plan.plate.holes.empty()) findings.push_back("cavity: the opening model 'geometry' takes no holes in the plate");
+        if (h.openings.empty()) findings.push_back("cavity: the opening model 'geometry' needs openings");
+        for (const Opening& o : h.openings)
+            if (!(o.length > 0.0)) findings.push_back("cavity: the opening model 'geometry' needs the length of each opening");
+        const InnerLoss& v = h.inner;
+        if (v.open.empty() || v.points.empty()) findings.push_back("cavity inner loss: needs open openings and measured points");
+        for (const int i : v.open)
+            if (i < 0 || i >= static_cast<int>(h.openings.size())) findings.push_back("cavity inner loss: an open opening does not exist");
+        for (std::size_t k = 0; k < v.points.size(); ++k)
+            if (!(v.points[k].hz > 0.0 && v.points[k].q > 0.0) || (k > 0 && !(v.points[k].hz > v.points[k - 1].hz)))
+                findings.push_back("cavity inner loss: points need ascending frequency and a positive Q");
     }
-    if (plan.rand.drehfeder < 0.0) befunde.push_back("rim: rotational stiffness must not be negative");
-    if (!plan.rand.elastisch() && plan.rand.drehfeder != 0.0) befunde.push_back("rim: a rotational stiffness needs the support 'elastic'");
+    if (plan.rim.torsionSpring < 0.0) findings.push_back("rim: rotational stiffness must not be negative");
+    if (!plan.rim.isElastic() && plan.rim.torsionSpring != 0.0) findings.push_back("rim: a rotational stiffness needs the support 'elastic'");
     {
-        const int kanten = static_cast<int>(plan.platte.umriss.size());
-        std::vector<char> belegt(static_cast<std::size_t>(std::max(kanten, 0)), 0);
-        for (const Randabschnitt& a : plan.rand.abschnitte)
+        const int edges = static_cast<int>(plan.plate.outline.size());
+        std::vector<char> occupied(static_cast<std::size_t>(std::max(edges, 0)), 0);
+        for (const RimSection& a : plan.rim.sections)
         {
-            const std::string wer = "rim section '" + a.name + "': ";
-            if (a.wegfeder < 0.0 || a.drehfeder < 0.0) befunde.push_back(wer + "stiffness must not be negative");
-            if (a.kanteVon < 0 || a.kanteBis < a.kanteVon || a.kanteBis >= kanten)
+            const std::string who = "rim section '" + a.name + "': ";
+            if (a.translationSpring < 0.0 || a.torsionSpring < 0.0) findings.push_back(who + "stiffness must not be negative");
+            if (a.edgeFrom < 0 || a.edgeTo < a.edgeFrom || a.edgeTo >= edges)
             {
-                befunde.push_back(wer + "edges outside the outline");
+                findings.push_back(who + "edges outside the outline");
                 continue;
             }
-            for (int k = a.kanteVon; k <= a.kanteBis; ++k)
+            for (int k = a.edgeFrom; k <= a.edgeTo; ++k)
             {
-                if (belegt[static_cast<std::size_t>(k)]) befunde.push_back(wer + "overlaps another section");
-                belegt[static_cast<std::size_t>(k)] = 1;
+                if (occupied[static_cast<std::size_t>(k)]) findings.push_back(who + "overlaps another section");
+                occupied[static_cast<std::size_t>(k)] = 1;
             }
         }
-        if (kanten > 0 && std::all_of(belegt.begin(), belegt.end(), [](char b) { return b != 0; }))
-            befunde.push_back("rim: the sections must leave a part of the rim held");
+        if (edges > 0 && std::all_of(occupied.begin(), occupied.end(), [](char b) { return b != 0; }))
+            findings.push_back("rim: the sections must leave a part of the rim held");
     }
-    for (std::size_t k = 0; k < plan.punktfedern.size(); ++k)
+    for (std::size_t k = 0; k < plan.pointSprings.size(); ++k)
     {
-        const Punktfeder& f = plan.punktfedern[k];
-        const std::string wer = "point spring " + std::to_string(k + 1) + ": ";
-        if (!(f.steife >= 0.0)) befunde.push_back(wer + "stiffness must not be negative");
-        if (!(f.verlustfaktor >= 0.0)) befunde.push_back(wer + "loss factor must not be negative");
-        if (plan.platte.umriss.size() >= 3 && !innen(plan.platte.umriss, f.ort)) befunde.push_back(wer + "must lie inside the outline");
-        else if (imLoch(plan.platte.loecher, f.ort)) befunde.push_back(wer + "lies in a hole");
+        const PointSpring& f = plan.pointSprings[k];
+        const std::string who = "point spring " + std::to_string(k + 1) + ": ";
+        if (!(f.stiffness >= 0.0)) findings.push_back(who + "stiffness must not be negative");
+        if (!(f.lossFactor >= 0.0)) findings.push_back(who + "loss factor must not be negative");
+        if (plan.plate.outline.size() >= 3 && !inner(plan.plate.outline, f.place)) findings.push_back(who + "must lie inside the outline");
+        else if (inHole(plan.plate.holes, f.place)) findings.push_back(who + "lies in a hole");
     }
-    return befunde;
+    return findings;
 }
 
 }  // namespace lumi::koerper

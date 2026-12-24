@@ -31,31 +31,31 @@ const Stimmer* stimmerFuer(const std::vector<Stimmer>& liste, std::string_view k
 
 namespace
 {
-StimmBericht rechneStimmung(const kern::Fabrik& fabrik, const std::vector<Stimmer>& liste, std::string_view kern, kern::Werte& werte,
+StimmBericht rechneStimmung(const core_models::Factory& fabrik, const std::vector<Stimmer>& liste, std::string_view kern, core_models::Values& werte,
                             bool alle, bool bezug)
 {
     StimmBericht b;
-    const kern::KernTyp* typ = fabrik.typ(kern);
+    const core_models::CoreType* typ = fabrik.type(kern);
     if (typ == nullptr)
     {
         b.fehler.push_back("unknown core: " + std::string(kern));
         return b;
     }
-    const kern::Parametertafel& tafel = typ->tafel;
+    const core_models::ParameterTable& tafel = typ->table;
     std::vector<std::string> zuStimmen;
-    for (const kern::ParameterAngabe& a : tafel.werte)
-        if (a.gestimmt) zuStimmen.push_back(a.name);
+    for (const core_models::ParameterSpec& a : tafel.values)
+        if (a.tuned) zuStimmen.push_back(a.name);
     if (!alle)
     {
         // KS2 a: wird ein gestimmter Wert neu gestimmt, auch jeder spaetere, der von ihm abhaengt (in Reihenfolge)
-        const std::vector<std::string> alt = kern::veralteteGestimmte(tafel, werte);
+        const std::vector<std::string> alt = core_models::staleTunedValues(tafel, werte);
         zuStimmen.clear();
-        for (const kern::ParameterAngabe& a : tafel.werte)
+        for (const core_models::ParameterSpec& a : tafel.values)
         {
-            if (!a.gestimmt) continue;
+            if (!a.tuned) continue;
             bool mit = std::find(alt.begin(), alt.end(), a.name) != alt.end();
             for (const std::string& vorher : zuStimmen)
-                if (a.abhaengigVon.empty() || std::find(a.abhaengigVon.begin(), a.abhaengigVon.end(), vorher) != a.abhaengigVon.end()) mit = true;
+                if (a.dependsOn.empty() || std::find(a.dependsOn.begin(), a.dependsOn.end(), vorher) != a.dependsOn.end()) mit = true;
             if (mit) zuStimmen.push_back(a.name);
         }
     }
@@ -76,25 +76,25 @@ StimmBericht rechneStimmung(const kern::Fabrik& fabrik, const std::vector<Stimme
                 b.fehler.push_back("tuner gave no value: " + name);
                 continue;
             }
-            werte.setze(name, it->second);
+            werte.set(name, it->second);
             b.gestimmt.push_back(name);
         }
         // die Abdruecke erst, wenn alle gesetzt sind: ein spaeterer haengt an den neuen Kurven der frueheren (KS2 a; der
         // Stimmer rechnet die Kette selbst in der Reihenfolge der Tafel)
-        for (const std::string& name : b.gestimmt) werte.merkeAbdruck(name, kern::eingabenAbdruck(tafel, werte, name));
+        for (const std::string& name : b.gestimmt) werte.rememberFingerprint(name, core_models::inputsFingerprint(tafel, werte, name));
     }
-    if (!tafel.bezugWert.empty())
+    if (!tafel.referenceValue.empty())
     {
         b.mitBezug = true;
-        if (const kern::Wert* w = werte.finde(tafel.bezugWert); w != nullptr && std::holds_alternative<double>(*w)) b.bezugVorher = std::get<double>(*w);
+        if (const core_models::Value* w = werte.find(tafel.referenceValue); w != nullptr && std::holds_alternative<double>(*w)) b.bezugVorher = std::get<double>(*w);
         b.bezug = b.bezugVorher;
         if (bezug)
         {
             pruefeAbbruch();
-            const double neu = kern::normiereNachTafel(fabrik, kern, werte, &b.fehler);
+            const double neu = core_models::normalizeByTable(fabrik, kern, werte, &b.fehler);
             if (neu > 0.0)
             {
-                werte.setze(tafel.bezugWert, neu);
+                werte.set(tafel.referenceValue, neu);
                 b.bezug = neu;
             }
         }
@@ -103,14 +103,14 @@ StimmBericht rechneStimmung(const kern::Fabrik& fabrik, const std::vector<Stimme
 }
 }  // namespace
 
-StimmBericht stimmeUndNormiere(const kern::Fabrik& fabrik, const std::vector<Stimmer>& liste, std::string_view kern, kern::Werte& werte,
+StimmBericht stimmeUndNormiere(const core_models::Factory& fabrik, const std::vector<Stimmer>& liste, std::string_view kern, core_models::Values& werte,
                                bool alle, bool bezug, const std::atomic<bool>* abbruch)
 {
     if (abbruch == nullptr) return rechneStimmung(fabrik, liste, kern, werte, alle, bezug);
     const AbbruchBereich bereich(abbruch);
     try
     {
-        kern::Werte neu = werte;  // erst das ganze Ergebnis kommt in die Werte
+        core_models::Values neu = werte;  // erst das ganze Ergebnis kommt in die Werte
         StimmBericht b = rechneStimmung(fabrik, liste, kern, neu, alle, bezug);
         pruefeAbbruch();
         werte = std::move(neu);
@@ -124,19 +124,19 @@ StimmBericht stimmeUndNormiere(const kern::Fabrik& fabrik, const std::vector<Sti
     }
 }
 
-std::vector<std::string> veralteteWerte(const kern::Fabrik& fabrik, std::string_view kern, const kern::Werte& werte)
+std::vector<std::string> veralteteWerte(const core_models::Factory& fabrik, std::string_view kern, const core_models::Values& werte)
 {
-    const kern::KernTyp* typ = fabrik.typ(kern);
-    return typ != nullptr ? kern::veralteteGestimmte(typ->tafel, werte) : std::vector<std::string>{};
+    const core_models::CoreType* typ = fabrik.type(kern);
+    return typ != nullptr ? core_models::staleTunedValues(typ->table, werte) : std::vector<std::string>{};
 }
 
-bool bezugVeraltet(const kern::Fabrik& fabrik, std::string_view kern, const kern::Werte& werte, double toleranz, double* neu)
+bool bezugVeraltet(const core_models::Factory& fabrik, std::string_view kern, const core_models::Values& werte, double toleranz, double* neu)
 {
-    const kern::KernTyp* typ = fabrik.typ(kern);
-    if (typ == nullptr || typ->tafel.bezugWert.empty()) return false;
-    const double gerechnet = kern::normiereNachTafel(fabrik, kern, werte);
+    const core_models::CoreType* typ = fabrik.type(kern);
+    if (typ == nullptr || typ->table.referenceValue.empty()) return false;
+    const double gerechnet = core_models::normalizeByTable(fabrik, kern, werte);
     if (neu != nullptr) *neu = gerechnet;
-    const kern::Wert* w = werte.finde(typ->tafel.bezugWert);
+    const core_models::Value* w = werte.find(typ->table.referenceValue);
     if (w == nullptr || !std::holds_alternative<double>(*w)) return true;
     const double ist = std::get<double>(*w);
     return std::abs(ist - gerechnet) > toleranz * std::max(std::abs(gerechnet), 1e-300);

@@ -7,158 +7,158 @@
 #include <algorithm>
 #include <cmath>
 
-namespace lumi::kern
+namespace lumi::core_models
 {
 
-void Tonkern::rechneAmSteg(const Tonauftrag& auftrag, std::vector<Stegkraft>& kraefte, Innere* innere) const
+void ToneCore::computeAtBridge(const ToneJob& job, std::vector<BridgeForce>& forces, InnerQuantities* innerQuantities) const
 {
-    kraefte.assign(1, Stegkraft{});
-    rechne(auftrag, kraefte.front().kraft, innere);
+    forces.assign(1, BridgeForce{});
+    compute(job, forces.front().force, innerQuantities);
 }
 
-std::unique_ptr<Stegrechnung> Tonkern::beginneAmSteg(const Tonauftrag&) const
+std::unique_ptr<BridgeCalculation> ToneCore::beginAtBridge(const ToneJob&) const
 {
     return nullptr;
 }
 
-std::vector<std::string> Fabrik::registriere(KernTyp typ)
+std::vector<std::string> Factory::registerType(CoreType type)
 {
-    std::vector<std::string> fehler = pruefeTafel(typ.tafel);
-    if (!typ.erzeuge) fehler.push_back("no create function");
-    if (typ.auskunft.saitensatz && !typ.saitensatzAus) fehler.push_back("string set announced without saitensatzAus");
-    if (!typ.auskunft.saitensatz && typ.saitensatzAus) fehler.push_back("saitensatzAus without string set in the information");
-    if (!typ.tafel.kern.empty() && this->typ(typ.tafel.kern) != nullptr) fehler.push_back("core registered twice: " + typ.tafel.kern);
-    if (fehler.empty()) m_typen.push_back(std::move(typ));
-    return fehler;
+    std::vector<std::string> errors = checkTable(type.table);
+    if (!type.create) errors.push_back("no create function");
+    if (type.info.stringSet && !type.stringSetFrom) errors.push_back("string set announced without saitensatzAus");
+    if (!type.info.stringSet && type.stringSetFrom) errors.push_back("saitensatzAus without string set in the information");
+    if (!type.table.core.empty() && this->type(type.table.core) != nullptr) errors.push_back("core registered twice: " + type.table.core);
+    if (errors.empty()) m_types.push_back(std::move(type));
+    return errors;
 }
 
-const KernTyp* Fabrik::typ(std::string_view name) const
+const CoreType* Factory::type(std::string_view name) const
 {
-    for (const KernTyp& t : m_typen)
-        if (t.tafel.kern == name) return &t;
+    for (const CoreType& t : m_types)
+        if (t.table.core == name) return &t;
     return nullptr;
 }
 
-std::vector<std::string> Fabrik::namen() const
+std::vector<std::string> Factory::names() const
 {
     std::vector<std::string> n;
-    n.reserve(m_typen.size());
-    for (const KernTyp& t : m_typen) n.push_back(t.tafel.kern);
+    n.reserve(m_types.size());
+    for (const CoreType& t : m_types) n.push_back(t.table.core);
     return n;
 }
 
-std::shared_ptr<const Tonkern> Fabrik::erzeuge(std::string_view name, Werte werte, std::vector<std::string>* fehler) const
+std::shared_ptr<const ToneCore> Factory::create(std::string_view name, Values values, std::vector<std::string>* errors) const
 {
-    const KernTyp* t = typ(name);
+    const CoreType* t = type(name);
     if (t == nullptr)
     {
-        if (fehler != nullptr) fehler->push_back("unknown core: " + std::string(name));
+        if (errors != nullptr) errors->push_back("unknown core: " + std::string(name));
         return nullptr;
     }
-    std::vector<std::string> f = richteWerte(t->tafel, werte);
+    std::vector<std::string> f = sanitizeValues(t->table, values);
     if (!f.empty())
     {
-        if (fehler != nullptr) fehler->insert(fehler->end(), f.begin(), f.end());
+        if (errors != nullptr) errors->insert(errors->end(), f.begin(), f.end());
         return nullptr;
     }
-    return t->erzeuge(werte);
+    return t->create(values);
 }
 
-double normiere(const Fabrik& fabrik, std::string_view kern, Werte werte, std::string_view bezugName, const Tonauftrag& probe,
-                int runden, std::vector<std::string>* fehler)
+double normalize(const Factory& factory, std::string_view core, Values values, std::string_view referenceName, const ToneJob& probe,
+                int rounds, std::vector<std::string>* errors)
 {
-    const KernTyp* t = fabrik.typ(kern);
-    const ParameterAngabe* angabe = t != nullptr ? findeAngabe(t->tafel, bezugName) : nullptr;
-    if (t != nullptr && (angabe == nullptr || angabe->art != WertArt::Zahl))
+    const CoreType* t = factory.type(core);
+    const ParameterSpec* spec = t != nullptr ? findSpec(t->table, referenceName) : nullptr;
+    if (t != nullptr && (spec == nullptr || spec->art != ValueKind::Number))
     {
-        if (fehler != nullptr) fehler->push_back("reference is not a number of the table: " + std::string(bezugName));
+        if (errors != nullptr) errors->push_back("reference is not a number of the table: " + std::string(referenceName));
         return 0.0;
     }
-    double bezug = 1.0;
-    for (int runde = 0; runde < std::max(1, runden); ++runde)
+    double reference = 1.0;
+    for (int round = 0; round < std::max(1, rounds); ++round)
     {
-        werte.setze(std::string(bezugName), bezug);
-        const std::shared_ptr<const Tonkern> k = fabrik.erzeuge(kern, werte, fehler);
+        values.set(std::string(referenceName), reference);
+        const std::shared_ptr<const ToneCore> k = factory.create(core, values, errors);
         if (!k) return 0.0;
-        std::vector<float> ton;
-        k->rechne(probe, ton);
-        double spitze = 0.0;
-        for (const float x : ton) spitze = std::max(spitze, static_cast<double>(std::abs(x)));
-        const double roh = spitze * bezug;
-        bezug = roh > 0.0 ? roh / kNormSpitze : 1.0;
+        std::vector<float> tone;
+        k->compute(probe, tone);
+        double peak = 0.0;
+        for (const float x : tone) peak = std::max(peak, static_cast<double>(std::abs(x)));
+        const double raw = peak * reference;
+        reference = raw > 0.0 ? raw / kNormPeak : 1.0;
     }
-    return bezug;
+    return reference;
 }
 
-Tonauftrag bezugsProbe(const Parametertafel& tafel)
+ToneJob referenceProbe(const ParameterTable& table)
 {
-    return bezugsProbe(tafel, Werte{});
+    return referenceProbe(table, Values{});
 }
 
 namespace
 {
 
-Tonauftrag probeAn(int note)
+ToneJob probeAn(int note)
 {
     constexpr double kRate = 48000.0;
     const double hz = 440.0 * std::exp2((note - 69) / 12.0);
-    return einzelnote(note, hz, 0, static_cast<Frames>(kRate), static_cast<Frames>(kRate), kRate);
+    return singleNote(note, hz, 0, static_cast<Frames>(kRate), static_cast<Frames>(kRate), kRate);
 }
 
 }
 
-Tonauftrag bezugsProbe(const Parametertafel& tafel, const Werte& werte)
+ToneJob referenceProbe(const ParameterTable& table, const Values& values)
 {
-    const auto [noteMin, noteMax] = tastenumfang(tafel, werte);
+    const auto [noteMin, noteMax] = keyRangeOf(table, values);
     return probeAn((noteMin + noteMax) / 2);
 }
 
-std::vector<SpielbareTaste> spielbareTasten(const KernTyp& typ, const Werte& werte)
+std::vector<PlayableKey> playableKeys(const CoreType& type, const Values& values)
 {
-    const auto [noteMin, noteMax] = tastenumfang(typ.tafel, werte);
-    std::vector<SpielbareTaste> tasten;
-    if (typ.spielbareTastenAus) tasten = typ.spielbareTastenAus(werte);
-    if (tasten.empty())
+    const auto [noteMin, noteMax] = keyRangeOf(type.table, values);
+    std::vector<PlayableKey> keys;
+    if (type.playableKeysFrom) keys = type.playableKeysFrom(values);
+    if (keys.empty())
     {
-        for (int n = noteMin; n <= noteMax; ++n) tasten.push_back({n, 0});
-        return tasten;
+        for (int n = noteMin; n <= noteMax; ++n) keys.push_back({n, 0});
+        return keys;
     }
-    std::erase_if(tasten, [&](const SpielbareTaste& t) { return t.note < noteMin || t.note > noteMax; });
-    std::stable_sort(tasten.begin(), tasten.end(), [](const SpielbareTaste& a, const SpielbareTaste& b) { return a.note < b.note; });
-    tasten.erase(std::unique(tasten.begin(), tasten.end(), [](const SpielbareTaste& a, const SpielbareTaste& b) { return a.note == b.note; }),
-                 tasten.end());
-    return tasten;
+    std::erase_if(keys, [&](const PlayableKey& t) { return t.note < noteMin || t.note > noteMax; });
+    std::stable_sort(keys.begin(), keys.end(), [](const PlayableKey& a, const PlayableKey& b) { return a.note < b.note; });
+    keys.erase(std::unique(keys.begin(), keys.end(), [](const PlayableKey& a, const PlayableKey& b) { return a.note == b.note; }),
+                 keys.end());
+    return keys;
 }
 
-int mittlereSpielbareTaste(const KernTyp& typ, const Werte& werte)
+int middlePlayableKey(const CoreType& type, const Values& values)
 {
-    const auto [noteMin, noteMax] = tastenumfang(typ.tafel, werte);
-    const int mitte = (noteMin + noteMax) / 2;
-    int beste = -1;
-    for (const SpielbareTaste& t : spielbareTasten(typ, werte))
-        if (beste < 0 || std::abs(t.note - mitte) < std::abs(beste - mitte)) beste = t.note;  // aufsteigend: bei Gleichstand die tiefere
-    return beste;
+    const auto [noteMin, noteMax] = keyRangeOf(type.table, values);
+    const int center = (noteMin + noteMax) / 2;
+    int best = -1;
+    for (const PlayableKey& t : playableKeys(type, values))
+        if (best < 0 || std::abs(t.note - center) < std::abs(best - center)) best = t.note;  // aufsteigend: bei Gleichstand die tiefere
+    return best;
 }
 
-Tonauftrag bezugsProbe(const KernTyp& typ, const Werte& werte)
+ToneJob referenceProbe(const CoreType& type, const Values& values)
 {
-    const int note = mittlereSpielbareTaste(typ, werte);
-    if (note < 0) return bezugsProbe(typ.tafel, werte);
+    const int note = middlePlayableKey(type, values);
+    if (note < 0) return referenceProbe(type.table, values);
     return probeAn(note);
 }
 
-double normiereNachTafel(const Fabrik& fabrik, std::string_view kern, const Werte& werte, std::vector<std::string>* fehler)
+double normalizeByTable(const Factory& factory, std::string_view core, const Values& values, std::vector<std::string>* errors)
 {
-    const KernTyp* t = fabrik.typ(kern);
-    if (t == nullptr || t->tafel.bezugWert.empty())
+    const CoreType* t = factory.type(core);
+    if (t == nullptr || t->table.referenceValue.empty())
     {
-        if (fehler != nullptr) fehler->push_back(t == nullptr ? "unknown core: " + std::string(kern) : "core has no reference: " + std::string(kern));
+        if (errors != nullptr) errors->push_back(t == nullptr ? "unknown core: " + std::string(core) : "core has no reference: " + std::string(core));
         return 0.0;
     }
     // NT1 a: an der mittleren spielbaren Taste — die Werte gerichtet, damit der Kern seine Tasten nennen kann
-    Werte gerichtet = werte;
-    if (!richteWerte(t->tafel, gerichtet).empty()) gerichtet = werte;
-    return normiere(fabrik, kern, werte, t->tafel.bezugWert, bezugsProbe(*t, gerichtet), t->tafel.bezugRunden, fehler);
+    Values sanitized = values;
+    if (!sanitizeValues(t->table, sanitized).empty()) sanitized = values;
+    return normalize(factory, core, values, t->table.referenceValue, referenceProbe(*t, sanitized), t->table.referenceRounds, errors);
 }
 
 }  // namespace lumi::kern

@@ -316,7 +316,7 @@ Ablauf plane(const Loop& loop, int rate, const InstrumentVon& saiten, const Eing
                         const double stelle = frameBei(schritt) + (versetzt ? swingFramesBei(*muster, schritt) : 0.0) +
                                               strumFrames + note.versatzAnfang * schrittFramesBei(schritt);
                         const double laut =
-                            (hammer ? kern::anschlagRest(note.laut, stufeDerNote(note, true)) : note.laut) * lautMuster;
+                            (hammer ? core_models::velocityRemainder(note.laut, stufeDerNote(note, true)) : note.laut) * lautMuster;
                         const auto schlage = [&](const QString& name) {
                             const int klang = klangVon.value(name, -1);
                             const auto [ort, neu] = tonStimmeVon.try_emplace({muster, klang}, ablauf.stimmen.size());
@@ -428,7 +428,7 @@ Ablauf plane(const Loop& loop, int rate, const InstrumentVon& saiten, const Eing
             stimme.klang = klangVon.value(fenster.name, -1);
             stimme.schneidet = false;
             Schlag schlag;
-            schlag.frame = std::llround(static_cast<double>(fenster.takt) * rate / kern::hammer::kMitschwingRate);
+            schlag.frame = std::llround(static_cast<double>(fenster.takt) * rate / core_models::hammer::kMitschwingRate);
             schlag.links = static_cast<float>(c.laut * std::min(1.0, 1.0 - c.pan));
             schlag.rechts = static_cast<float>(c.laut * std::min(1.0, 1.0 + c.pan));
             schlag.bus = c.bus;

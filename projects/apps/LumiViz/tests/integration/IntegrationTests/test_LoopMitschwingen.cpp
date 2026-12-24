@@ -53,7 +53,7 @@
 #include <vector>
 
 using namespace lumi::loop;
-namespace km = lumi::kern::hammer;
+namespace km = lumi::core_models::hammer;
 
 namespace
 {

@@ -9,143 +9,143 @@
 #include <cstdlib>
 #include <numbers>
 
-namespace lumi::kern
+namespace lumi::core_models
 {
 
-Handweg::Handweg(double rate, int kopfTon, const std::vector<HandWechsel>& wechsel, std::vector<std::pair<std::int64_t, double>> biegung,
-                 bool bundlos, double msJeHalbton)
-    : m_bundlos(bundlos), m_kopf(kopfTon), m_biegung(std::move(biegung))
+HandPath::HandPath(double rate, int headTone, const std::vector<HandChange>& changes, std::vector<std::pair<std::int64_t, double>> bend,
+                 bool fretless, double msPerSemitone)
+    : m_fretless(fretless), m_headPitch(headTone), m_bend(std::move(bend))
 {
-    const double jeHalbton = std::clamp(msJeHalbton, kGleitMsMin, kGleitMsMax);
-    int vorher = kopfTon;
-    std::int64_t vorigerWechsel = 0;
-    for (const HandWechsel& w : wechsel)
+    const double perSemitone = std::clamp(msPerSemitone, kGlideMsMin, kGlideMsMax);
+    int previous = headTone;
+    std::int64_t previousChange = 0;
+    for (const HandChange& w : changes)
     {
-        const int ton = w.ton;
-        Abschnitt ab;
-        ab.ankunft = std::max<std::int64_t>(vorigerWechsel, w.ankunft);
-        ab.von = vorher;
-        ab.nach = ton;
-        ab.gleitet = w.gleitet;
-        ab.start = ab.ankunft;
-        if (w.gleitet)
+        const int tone = w.tone;
+        Section ab;
+        ab.arrival = std::max<std::int64_t>(previousChange, w.arrival);
+        ab.from = previous;
+        ab.to = tone;
+        ab.glides = w.glides;
+        ab.start = ab.arrival;
+        if (w.glides)
         {
-            const auto dauer = std::llround(std::abs(ton - vorher) * jeHalbton * rate / 1000.0);
-            ab.start = std::max<std::int64_t>(vorigerWechsel, ab.ankunft - dauer);
+            const auto duration = std::llround(std::abs(tone - previous) * perSemitone * rate / 1000.0);
+            ab.start = std::max<std::int64_t>(previousChange, ab.arrival - duration);
         }
-        m_abschnitte.push_back(ab);
-        vorher = ton;
-        vorigerWechsel = ab.ankunft;
+        m_sections.push_back(ab);
+        previous = tone;
+        previousChange = ab.arrival;
     }
 }
 
-void Handweg::setzeSpuren(double rate, std::vector<std::pair<std::int64_t, double>> tonhoehe,
-                          const std::vector<std::pair<std::int64_t, double>>& vibratoCent, double vibratoHz, double einsatzMs)
+void HandPath::setLanes(double rate, std::vector<std::pair<std::int64_t, double>> pitch,
+                          const std::vector<std::pair<std::int64_t, double>>& vibratoCent, double vibratoHz, double onsetMs)
 {
-    for (auto& p : tonhoehe) m_spurTon.push_back(p);
-    for (const auto& [frame, cent] : vibratoCent) m_spurVibrato.push_back({frame, std::max(0.0, cent)});
-    m_vibratoSchritt = 2.0 * std::numbers::pi * vibratoHz / rate;
-    m_vibratoEinsatz = std::max(1.0, einsatzMs * rate / 1000.0);
+    for (auto& p : pitch) m_pitchLane.push_back(p);
+    for (const auto& [frame, cent] : vibratoCent) m_vibratoLane.push_back({frame, std::max(0.0, cent)});
+    m_vibratoStep = 2.0 * std::numbers::pi * vibratoHz / rate;
+    m_vibratoOnset = std::max(1.0, onsetMs * rate / 1000.0);
 }
 
-std::size_t Handweg::begonnen(std::int64_t t) const
+std::size_t HandPath::begun(std::int64_t t) const
 {
     std::size_t k = 0;
-    while (k < m_abschnitte.size() && m_abschnitte[k].start <= t) ++k;
+    while (k < m_sections.size() && m_sections[k].start <= t) ++k;
     return k;
 }
 
-double Handweg::anteil(const Abschnitt& ab, std::int64_t t)
+double HandPath::share(const Section& ab, std::int64_t t)
 {
-    return static_cast<double>(t - ab.start) / static_cast<double>(ab.ankunft - ab.start);
+    return static_cast<double>(t - ab.start) / static_cast<double>(ab.arrival - ab.start);
 }
 
-double Handweg::tonBei(std::int64_t t) const
+double HandPath::toneAt(std::int64_t t) const
 {
-    const std::size_t k = begonnen(t);
-    if (k == 0) return m_kopf;
-    const Abschnitt& ab = m_abschnitte[k - 1];
-    return t < ab.ankunft ? gleite(ab.von, ab.nach, anteil(ab, t)) : ab.nach;
+    const std::size_t k = begun(t);
+    if (k == 0) return m_headPitch;
+    const Section& ab = m_sections[k - 1];
+    return t < ab.arrival ? glide(ab.from, ab.to, share(ab, t)) : ab.to;
 }
 
-double Handweg::biegungBei(std::int64_t t) const
+double HandPath::bendAt(std::int64_t t) const
 {
-    if (m_biegung.empty()) return 0.0;
-    if (t <= m_biegung.front().first) return m_biegung.front().second;
-    for (std::size_t i = 1; i < m_biegung.size(); ++i)
+    if (m_bend.empty()) return 0.0;
+    if (t <= m_bend.front().first) return m_bend.front().second;
+    for (std::size_t i = 1; i < m_bend.size(); ++i)
     {
-        const auto& [ta, ha] = m_biegung[i - 1];
-        const auto& [tb, hb] = m_biegung[i];
+        const auto& [ta, ha] = m_bend[i - 1];
+        const auto& [tb, hb] = m_bend[i];
         if (t < tb) return tb > ta ? ha + (hb - ha) * static_cast<double>(t - ta) / static_cast<double>(tb - ta) : hb;
     }
-    return m_biegung.back().second;
+    return m_bend.back().second;
 }
 
-double Handweg::verhaeltnis(std::int64_t t) const
+double HandPath::ratio(std::int64_t t) const
 {
-    return std::exp2((tonBei(t) + biegungBei(t) + spurBei(t) - m_kopf) / 12.0);
+    return std::exp2((toneAt(t) + bendAt(t) + laneAt(t) - m_headPitch) / 12.0);
 }
 
-double Handweg::spurBei(std::int64_t t) const
+double HandPath::laneAt(std::int64_t t) const
 {
     double cent = 0.0;
-    if (!m_spurVibrato.empty())
+    if (!m_vibratoLane.empty())
     {
-        const double tiefe = linear(m_spurVibrato, t) * std::min(1.0, static_cast<double>(t) / m_vibratoEinsatz);
-        cent = tiefe * std::sin(m_vibratoSchritt * static_cast<double>(t));
+        const double depth = linear(m_vibratoLane, t) * std::min(1.0, static_cast<double>(t) / m_vibratoOnset);
+        cent = depth * std::sin(m_vibratoStep * static_cast<double>(t));
     }
-    return linear(m_spurTon, t) + cent / 100.0;
+    return linear(m_pitchLane, t) + cent / 100.0;
 }
 
-double Handweg::hoechstes() const
+double HandPath::highest() const
 {
-    double ton = m_kopf;
-    for (const Abschnitt& ab : m_abschnitte) ton = std::max(ton, static_cast<double>(ab.nach));
-    double biegung = 0.0;
-    for (const auto& punkt : m_biegung) biegung = std::max(biegung, punkt.second);
-    double spur = 0.0;
-    for (const auto& punkt : m_spurTon) spur = std::max(spur, punkt.second);
+    double tone = m_headPitch;
+    for (const Section& ab : m_sections) tone = std::max(tone, static_cast<double>(ab.to));
+    double bend = 0.0;
+    for (const auto& point : m_bend) bend = std::max(bend, point.second);
+    double lane = 0.0;
+    for (const auto& point : m_pitchLane) lane = std::max(lane, point.second);
     double vibrato = 0.0;
-    for (const auto& punkt : m_spurVibrato) vibrato = std::max(vibrato, punkt.second);
-    return std::exp2((ton + biegung + spur - m_kopf) / 12.0 + vibrato / 1200.0);
+    for (const auto& point : m_vibratoLane) vibrato = std::max(vibrato, point.second);
+    return std::exp2((tone + bend + lane - m_headPitch) / 12.0 + vibrato / 1200.0);
 }
 
-double Handweg::tiefstes() const
+double HandPath::lowest() const
 {
-    double ton = m_kopf;
-    for (const Abschnitt& ab : m_abschnitte) ton = std::min(ton, static_cast<double>(ab.nach));
-    double biegung = 0.0;
-    for (const auto& punkt : m_biegung) biegung = std::min(biegung, punkt.second);
-    double spur = 0.0;
-    for (const auto& punkt : m_spurTon) spur = std::min(spur, punkt.second);
+    double tone = m_headPitch;
+    for (const Section& ab : m_sections) tone = std::min(tone, static_cast<double>(ab.to));
+    double bend = 0.0;
+    for (const auto& point : m_bend) bend = std::min(bend, point.second);
+    double lane = 0.0;
+    for (const auto& point : m_pitchLane) lane = std::min(lane, point.second);
     double vibrato = 0.0;
-    for (const auto& punkt : m_spurVibrato) vibrato = std::max(vibrato, punkt.second);
-    return std::exp2((ton + biegung + spur - m_kopf) / 12.0 - vibrato / 1200.0);
+    for (const auto& point : m_vibratoLane) vibrato = std::max(vibrato, point.second);
+    return std::exp2((tone + bend + lane - m_headPitch) / 12.0 - vibrato / 1200.0);
 }
 
-double Handweg::gleite(int von, int nach, double w) const
+double HandPath::glide(int from, int to, double w) const
 {
-    const int schritte = std::abs(nach - von);
-    if (m_bundlos || schritte == 0) return von + (nach - von) * w;
-    const double richtung = nach > von ? 1.0 : -1.0;
-    const double stelle = std::clamp(w, 0.0, 1.0) * schritte;
-    const double bund = std::min(std::floor(stelle), static_cast<double>(schritte - 1));
-    const double innen = stelle - bund;
-    const double weiter = innen < kBundHalt ? 0.0 : (innen - kBundHalt) / (1.0 - kBundHalt);
-    return von + richtung * (bund + weiter);
+    const int steps = std::abs(to - from);
+    if (m_fretless || steps == 0) return from + (to - from) * w;
+    const double direction = to > from ? 1.0 : -1.0;
+    const double position = std::clamp(w, 0.0, 1.0) * steps;
+    const double fret = std::min(std::floor(position), static_cast<double>(steps - 1));
+    const double inner = position - fret;
+    const double further = inner < kFretHold ? 0.0 : (inner - kFretHold) / (1.0 - kFretHold);
+    return from + direction * (fret + further);
 }
 
-double Handweg::linear(const std::vector<std::pair<std::int64_t, double>>& punkte, std::int64_t t)
+double HandPath::linear(const std::vector<std::pair<std::int64_t, double>>& points, std::int64_t t)
 {
-    if (punkte.empty()) return 0.0;
-    if (t <= punkte.front().first) return punkte.front().second;
-    for (std::size_t i = 1; i < punkte.size(); ++i)
+    if (points.empty()) return 0.0;
+    if (t <= points.front().first) return points.front().second;
+    for (std::size_t i = 1; i < points.size(); ++i)
     {
-        const auto& [ta, wa] = punkte[i - 1];
-        const auto& [tb, wb] = punkte[i];
+        const auto& [ta, wa] = points[i - 1];
+        const auto& [tb, wb] = points[i];
         if (t < tb) return tb > ta ? wa + (wb - wa) * static_cast<double>(t - ta) / static_cast<double>(tb - ta) : wb;
     }
-    return punkte.back().second;
+    return points.back().second;
 }
 
 }  // namespace lumi::kern

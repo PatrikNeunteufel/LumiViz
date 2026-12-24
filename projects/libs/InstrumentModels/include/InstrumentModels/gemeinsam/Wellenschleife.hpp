@@ -56,7 +56,7 @@
 #include <string>
 #include <vector>
 
-namespace lumi::kern
+namespace lumi::core_models
 {
 
 /// Eine Bohrung, geteilt fuer die Schleife: Eingangsglied (Lippe bis Anfang des Zylinders), Zylinder, Rest.
@@ -88,11 +88,11 @@ struct Eingangsglied
 
 /// Die Eingangsimpedanz, die die Lippe an der Schleife sieht, im Frequenzbereich an den abgetasteten Filtern:
 /// Z = H_zz + H_zr·G·H_tu/(1 − H_rr·G), G = R(ω)·e^(−2iωL/c), R gemischt (1 − w)·R_a + w·R_b (§2.2). `b` darf leer sein.
-[[nodiscard]] Komplex schleifenImpedanz(const Eingangsglied& glied, const SchleifenFilter& a, const SchleifenFilter& b, double w,
+[[nodiscard]] Complex schleifenImpedanz(const Eingangsglied& glied, const SchleifenFilter& a, const SchleifenFilter& b, double w,
                                         double zylinderLaengeM, double hz, int rate, const Luft& luft = {});
 
 /// Die Antwort eines FIR bei f.
-[[nodiscard]] Komplex firAntwort(const std::vector<double>& h, double hz, int rate);
+[[nodiscard]] Complex firAntwort(const std::vector<double>& h, double hz, int rate);
 
 /// Die Schleife im Zeitbereich.
 class Wellenschleife

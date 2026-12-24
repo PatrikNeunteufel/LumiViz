@@ -96,10 +96,10 @@ void refBildschirmAnwenden(QWindow& window)
 #ifdef _WIN32
     lumi::werkzeug::RefMonitor mon;
     if (!lumi::werkzeug::refBildschirmSuchen(mon, "[Standalone]")) return;
-    const QPoint ecke(mon.monitor.left, mon.monitor.top);
+    const QPoint corner(mon.monitor.left, mon.monitor.top);
     for (QScreen* screen : QGuiApplication::screens())
     {
-        if (screen->geometry().topLeft() != ecke) continue;
+        if (screen->geometry().topLeft() != corner) continue;
         window.setScreen(screen);
         // ohne Fokus (Entscheid Patrik S129, F1 a): der Lauf soll die Arbeit am
         // anderen Bildschirm nicht stoeren; das Werkzeug nimmt keine Tasten an.
@@ -112,7 +112,7 @@ void refBildschirmAnwenden(QWindow& window)
         return;
     }
     std::fprintf(stderr, "[Standalone] WARNUNG: kein QScreen an (%d,%d) — Standardort\n",
-                 ecke.x(), ecke.y());
+                 corner.x(), corner.y());
 #else
     (void)window;
 #endif

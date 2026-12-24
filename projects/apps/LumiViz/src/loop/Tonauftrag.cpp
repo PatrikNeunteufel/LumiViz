@@ -135,7 +135,7 @@ void Tonauftrag::setzeFolge(const std::vector<double>& rangJeName)
         {
             std::int64_t spanne = 0;
             for (const MitschwingTon& t : fenster.toene) spanne = std::max(spanne, t.bis);
-            rang[einer] += static_cast<double>(spanne) * m_rate / kern::hammer::kMitschwingRate;
+            rang[einer] += static_cast<double>(spanne) * m_rate / core_models::hammer::kMitschwingRate;
         }
     std::stable_sort(m_folge.begin(), m_folge.end(), [&rang](std::size_t a, std::size_t b) { return rang[a] < rang[b]; });
 }
@@ -429,11 +429,11 @@ namespace
 int kerne()
 {
 #if defined(_WIN32)
-    DWORD laenge = 0;
-    (void)GetLogicalProcessorInformation(nullptr, &laenge);
-    if (laenge == 0) return 0;
-    std::vector<SYSTEM_LOGICAL_PROCESSOR_INFORMATION> info(laenge / sizeof(SYSTEM_LOGICAL_PROCESSOR_INFORMATION));
-    if (!GetLogicalProcessorInformation(info.data(), &laenge)) return 0;
+    DWORD length = 0;
+    (void)GetLogicalProcessorInformation(nullptr, &length);
+    if (length == 0) return 0;
+    std::vector<SYSTEM_LOGICAL_PROCESSOR_INFORMATION> info(length / sizeof(SYSTEM_LOGICAL_PROCESSOR_INFORMATION));
+    if (!GetLogicalProcessorInformation(info.data(), &length)) return 0;
     int zahl = 0;
     for (const SYSTEM_LOGICAL_PROCESSOR_INFORMATION& i : info)
         if (i.Relationship == RelationProcessorCore) ++zahl;

@@ -37,8 +37,8 @@
 #include <memory>
 #include <vector>
 
-using namespace lumi::kern;
-using namespace lumi::kern::hammer;
+using namespace lumi::core_models;
+using namespace lumi::core_models::hammer;
 
 namespace
 {
@@ -95,7 +95,7 @@ const Szenario& vierNoten()
             HammerAnschlag a;
             a.taste = n.taste;
             a.hz = 440.0 * std::exp2((n.taste - 69) / 12.0);
-            a.stufe = anschlagStufe(n.laut);
+            a.stufe = velocityLevelOf(n.laut);
             a.halten = std::max<std::int64_t>(1, std::llround(std::round(n.bis - n.an) / 1000.0 * kRate));
             a.gedaempft = n.taste < kUngedaempftAbVorgabe;
             a.rate = kRate;
@@ -106,7 +106,7 @@ const Szenario& vierNoten()
             MitschwingQuelle q;
             q.taste = n.taste;
             q.start = std::llround(n.an / 1000.0 * kR);
-            q.kraft = setzeUm(kraft, 1, kRate, kR);
+            q.kraft = resample(kraft, 1, kRate, kR);
             z.laenge = std::max<std::int64_t>(z.laenge, q.start + static_cast<std::int64_t>(q.kraft.size()));
             z.quellen.push_back(std::move(q));
         }
@@ -258,7 +258,7 @@ TEST_CASE("InstrumentModels S306 Mitschwingen mit halbem Pedal: die Saiten kling
         vorigeWeite = weite;
     }
     // die Stufe steht nur in den Strecken: ohne Angabe ist eine frei
-    CHECK(OffeneStrecke{0, 10} == OffeneStrecke{0, 10, kDaempferStufen});
+    CHECK(OffeneStrecke{0, 10} == OffeneStrecke{0, 10, kDamperSteps});
     // der Name eines Fensters traegt die Stufe nur halb getreten
     lumi::loop::MitschwingFenster f;
     f.instrument = QStringLiteral("probe");

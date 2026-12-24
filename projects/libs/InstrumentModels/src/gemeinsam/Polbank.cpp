@@ -8,7 +8,7 @@
 #include <immintrin.h>
 #endif
 
-namespace lumi::kern
+namespace lumi::core_models
 {
 
 namespace
@@ -65,7 +65,7 @@ LUMI_AVX double avx(const Felder& f, double e)
 
 }  // namespace
 
-Polbank::Polbank(const std::vector<Komplex>& pol, const std::vector<Komplex>& gewicht) : m_echt(pol.size())
+Polbank::Polbank(const std::vector<Complex>& pol, const std::vector<Complex>& gewicht) : m_echt(pol.size())
 {
     const std::size_t n = (m_echt + 3) / 4 * 4;
     m_pr.assign(n, 0.0);

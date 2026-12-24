@@ -88,8 +88,8 @@ inline Pegel gleicheAn(std::vector<Klang>& klaenge, int rate, double zielHoechst
             k.daten.resize(kurz, 0.0f);
             p.aufgefuellt << k.id;
         }
-        const lumi::audio::Lautheit l = lumi::audio::messeLautheit(k.daten, rate);
-        if (l.stille)
+        const lumi::audio::Loudness l = lumi::audio::measureLoudness(k.daten, rate);
+        if (l.silence)
         {
             p.stille << k.id;
             continue;
@@ -116,7 +116,7 @@ inline Pegel gleicheAn(std::vector<Klang>& klaenge, int rate, double zielHoechst
             {
                 const double faktor = std::pow(10.0, (ziel - ist) / 20.0);
                 for (float& x : laut[i].daten) x = static_cast<float>(x * faktor);
-                ist = lumi::audio::messeLautheit(laut[i].daten, rate).lufs;
+                ist = lumi::audio::measureLoudness(laut[i].daten, rate).lufs;
             }
             CHECK_MESSAGE(std::abs(ist - ziel) <= 0.05, laut[i].datei.toStdString() << ": " << ist << " statt " << ziel << " LUFS");
             hoechste = std::max(hoechste, spitzeVon(laut[i].daten));
@@ -314,7 +314,7 @@ inline QStringList schreibeKlaenge(const QDir& ort, const std::vector<Klang>& kl
         QFile geschrieben(ort.filePath(k.datei));
         REQUIRE(geschrieben.open(QIODevice::ReadOnly));
         const QByteArray bytes = geschrieben.readAll();
-        summen << QString::fromStdString(lumi::kern::sha256(std::span<const std::uint8_t>(
+        summen << QString::fromStdString(lumi::core_models::sha256(std::span<const std::uint8_t>(
                       reinterpret_cast<const std::uint8_t*>(bytes.constData()), static_cast<std::size_t>(bytes.size())))) +
                       QStringLiteral("  ") + k.datei;
     }

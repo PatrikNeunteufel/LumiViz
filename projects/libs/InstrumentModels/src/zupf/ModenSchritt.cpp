@@ -18,7 +18,7 @@
 #include <immintrin.h>
 #endif
 
-namespace lumi::kern::zupf
+namespace lumi::core_models::zupf
 {
 
 namespace

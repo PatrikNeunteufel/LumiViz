@@ -68,7 +68,7 @@ struct Verfolgung
 /// Spitzen ueber `schwelleDb` (gegen die groesste des Rahmens), je Rahmen; eine Spur setzt sich fort, wenn eine Spitze
 /// innerhalb `sprungCent` liegt, sonst endet sie; neue Spitzen beginnen eine Spur. Spuren unter `mindestRahmen` fallen
 /// weg.
-[[nodiscard]] Verfolgung verfolgeTeiltoene(std::span<const double> signal, int rate, const lumi::kern::Fft& fft, double fensterS = 0.046,
+[[nodiscard]] Verfolgung verfolgeTeiltoene(std::span<const double> signal, int rate, const lumi::core_models::Fft& fft, double fensterS = 0.046,
                                            double schrittS = 0.01, double schwelleDb = -60.0, double sprungCent = 50.0,
                                            std::size_t mindestRahmen = 5);
 
@@ -113,7 +113,7 @@ struct Rest
 
 /// Der Rest nach Abzug der Resynthese aus der Verfolgung (Phasen durch Integration der Frequenz, Amplituden linear
 /// zwischen den Rahmen; die Phase je Spur so gewaehlt, dass sie im ersten Rahmen zum Signal passt).
-[[nodiscard]] Rest rest(std::span<const double> signal, int rate, const Verfolgung& v, const lumi::kern::Fft& fft);
+[[nodiscard]] Rest rest(std::span<const double> signal, int rate, const Verfolgung& v, const lumi::core_models::Fft& fft);
 
 // --- B5 Einschwingen ---------------------------------------------------------------------------------------
 
@@ -131,7 +131,7 @@ struct Baender
     std::vector<double> schwerpunktHz;        ///< je Rahmen
 };
 
-[[nodiscard]] Baender baenderUeberZeit(std::span<const double> signal, int rate, const lumi::kern::Fft& fft, double fensterS = 0.02,
+[[nodiscard]] Baender baenderUeberZeit(std::span<const double> signal, int rate, const lumi::core_models::Fft& fft, double fensterS = 0.02,
                                        double schrittS = 0.01);
 
 // --- B8 Gleiten --------------------------------------------------------------------------------------------

@@ -79,7 +79,7 @@ struct HarfenAuskunft
 /// dasselbe Gesetz (derselbe Zeiger) und dieselbe Linie.
 struct FlussAuskunft
 {
-    std::shared_ptr<const kern::Flussgesetz> gesetz;
+    std::shared_ptr<const core_models::FlowLaw> gesetz;
     QString atemLinie;  ///< leer = keine (der Faktor ist dann die Expression allein)
 
     [[nodiscard]] bool operator==(const FlussAuskunft& o) const { return gesetz == o.gesetz && atemLinie == o.atemLinie; }
@@ -90,7 +90,7 @@ struct FlussAuskunft
 /// auf die der Versatz je Vorkommen geht. Gleich heisst: dasselbe Gesetz (derselbe Zeiger) und dieselbe Linie.
 struct StreuAuskunft
 {
-    std::shared_ptr<const kern::Streuungsgesetz> gesetz;
+    std::shared_ptr<const core_models::SpreadLaw> gesetz;
     QString linie;
 
     [[nodiscard]] bool operator==(const StreuAuskunft& o) const { return gesetz == o.gesetz && linie == o.linie; }
@@ -102,7 +102,7 @@ struct DaempferAuskunft
 {
     /// So lange (s bis −60 dB) klingt eine gespielte Hoehe auf einer Stufe — die laengste der Schichten mit Daempfer, ihr
     /// Versatz eingerechnet; 0 = kein Daempfer an dieser Taste.
-    std::shared_ptr<const kern::Daempfergesetz> gesetz;
+    std::shared_ptr<const core_models::DamperLaw> gesetz;
     QString spur;  ///< die Spur des Kerns (`kern::KernAuskunft::daempferSpur`)
     /// Klingen daneben Schichten ohne Daempfer? Die haelt das Pedal wie bisher ab `kPedalSchwelle` (SK6 a).
     bool andereSchichten = false;
@@ -115,7 +115,7 @@ struct DaempferAuskunft
 
 }  // namespace lumi::loop
 
-namespace lumi::kern::hammer
+namespace lumi::core_models::hammer
 {
 class Mitschwingen;
 }
@@ -128,8 +128,8 @@ namespace lumi::loop
 /// Gleich heisst: dasselbe Modell und derselbe Kern (dieselben Zeiger), dieselbe Schicht.
 struct MitschwingAuskunft
 {
-    std::shared_ptr<const kern::hammer::Mitschwingen> modell;
-    std::shared_ptr<const kern::Tonkern> tonkern;
+    std::shared_ptr<const core_models::hammer::Mitschwingen> modell;
+    std::shared_ptr<const core_models::ToneCore> tonkern;
     int versatz = 0;         ///< Halbtoene der Schicht
     double einsatzMs = 0.0;  ///< ihr Einsatz
 

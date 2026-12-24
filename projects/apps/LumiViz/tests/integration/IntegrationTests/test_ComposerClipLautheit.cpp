@@ -41,10 +41,10 @@
 #include <vector>
 
 using namespace lumi::composer;
-using lumi::audio::kLufsStille;
-using lumi::audio::Lautheit;
-using lumi::audio::LautheitsMessung;
-using lumi::audio::messeLautheit;
+using lumi::audio::kLufsSilence;
+using lumi::audio::Loudness;
+using lumi::audio::LoudnessMeasurement;
+using lumi::audio::measureLoudness;
 
 namespace
 {
@@ -105,10 +105,10 @@ TEST_SUITE("ComposerClipLautheit")
         REQUIRE(schreibeWav(anderer, 0.0, 1.0, -20.0));
         const QString cache = ordner.filePath(QStringLiteral("cache/composer_loudness.json"));
 
-        Lautheit wert;
+        Loudness wert;
         wert.lufs = -14.25;
-        wert.spitzeDb = -0.5;
-        wert.stille = false;
+        wert.peakDb = -0.5;
+        wert.silence = false;
         {
             SongLautheiten s(cache);
             CHECK_FALSE(s.hole(song, 0, 1000, kRate).has_value());
@@ -120,11 +120,11 @@ TEST_SUITE("ComposerClipLautheit")
         }
         {
             SongLautheiten s(cache);  // nach einem Neustart
-            const std::optional<Lautheit> da = s.hole(song, 0, 1000, kRate);
+            const std::optional<Loudness> da = s.hole(song, 0, 1000, kRate);
             REQUIRE(da.has_value());
             CHECK(da->lufs == doctest::Approx(-14.25));
-            CHECK(da->spitzeDb == doctest::Approx(-0.5));
-            CHECK_FALSE(da->stille);
+            CHECK(da->peakDb == doctest::Approx(-0.5));
+            CHECK_FALSE(da->silence);
             // ein anderer Ausschnitt, eine andere Rate: nicht gemessen
             CHECK_FALSE(s.hole(song, 500, 1000, kRate).has_value());
             CHECK_FALSE(s.hole(song, 0, 2000, kRate).has_value());
@@ -169,7 +169,7 @@ TEST_SUITE("ComposerClipLautheit")
             std::make_shared<const lumi::loop::Klaenge>(looptest::klaengeOhneEngine(ablauf));
 
         // von Hand: zwei Durchlaeufe am Stueck, gemessen der zweite
-        Lautheit erwartet;
+        Loudness erwartet;
         {
             lumi::loop::Klangerzeuger erzeuger;
             erzeuger.setzeProgramm(lumi::loop::baueProgramm(loop, kRate, klaenge));
@@ -177,14 +177,14 @@ TEST_SUITE("ComposerClipLautheit")
             std::vector<float> zwei(frames * 4);
             for (std::size_t stelle = 0; stelle < 2 * frames; stelle += 441)
                 erzeuger.render(zwei.data() + 2 * stelle, static_cast<int>(std::min<std::size_t>(441, 2 * frames - stelle)));
-            erwartet = messeLautheit(std::vector<float>(zwei.begin() + static_cast<std::ptrdiff_t>(2 * frames), zwei.end()),
+            erwartet = measureLoudness(std::vector<float>(zwei.begin() + static_cast<std::ptrdiff_t>(2 * frames), zwei.end()),
                                      kRate);
         }
-        REQUIRE_FALSE(erwartet.stille);
+        REQUIRE_FALSE(erwartet.silence);
 
         double zuletzt = -1.0;
         int meldungen = 0;
-        const std::optional<Lautheit> gemessen =
+        const std::optional<Loudness> gemessen =
             messeLoop(lumi::loop::baueProgramm(loop, kRate, klaenge), kRate, [&](double anteil) {
                 CHECK(anteil >= zuletzt);
                 zuletzt = anteil;
@@ -193,10 +193,10 @@ TEST_SUITE("ComposerClipLautheit")
             });
         REQUIRE(gemessen.has_value());
         CHECK(gemessen->lufs == doctest::Approx(erwartet.lufs).epsilon(1e-6));
-        CHECK(gemessen->spitzeDb == doctest::Approx(erwartet.spitzeDb).epsilon(1e-6));
+        CHECK(gemessen->peakDb == doctest::Approx(erwartet.peakDb).epsilon(1e-6));
         CHECK(zuletzt == doctest::Approx(1.0));
         CHECK(meldungen > 10);
-        MESSAGE("effects_demo: " << gemessen->lufs << " LUFS, Spitze " << gemessen->spitzeDb << " dB");
+        MESSAGE("effects_demo: " << gemessen->lufs << " LUFS, Spitze " << gemessen->peakDb << " dB");
 
         // abgebrochen: kein Ergebnis
         int bis = 0;
@@ -229,24 +229,24 @@ TEST_SUITE("ComposerClipLautheit")
 
         // nur der Ton
         double zuletzt = 0.0;
-        const std::optional<Lautheit> ton = messeSong(engine, song, 5000, 5000, rate, [&](double a) {
+        const std::optional<Loudness> ton = messeSong(engine, song, 5000, 5000, rate, [&](double a) {
             zuletzt = a;
             return true;
         });
         REQUIRE(ton.has_value());
-        CHECK_FALSE(ton->stille);
+        CHECK_FALSE(ton->silence);
         CHECK(ton->lufs == doctest::Approx(-23.0).epsilon(0.005));  // ±0,1 LU
-        CHECK(ton->spitzeDb == doctest::Approx(-23.0).epsilon(0.01));
+        CHECK(ton->peakDb == doctest::Approx(-23.0).epsilon(0.01));
         CHECK(zuletzt == doctest::Approx(1.0).epsilon(0.01));
         // nur die Stille
-        const std::optional<Lautheit> still = messeSong(engine, song, 0, 4000, rate, {});
+        const std::optional<Loudness> still = messeSong(engine, song, 0, 4000, rate, {});
         REQUIRE(still.has_value());
-        CHECK(still->stille);
+        CHECK(still->silence);
         // bis zum Ende (Dauer 0): die Stille liegt unter dem Gate, gemessen wird
         // der Ton — dazu die Bloecke von 400 ms ueber der Grenze von Stille zu
         // Ton; sie liegen ueber beiden Gates und ziehen leicht nach unten
         // (gemessen −23,12 LUFS, so rechnet R128)
-        const std::optional<Lautheit> ganz = messeSong(engine, song, 0, 0, rate, {});
+        const std::optional<Loudness> ganz = messeSong(engine, song, 0, 0, rate, {});
         REQUIRE(ganz.has_value());
         CHECK(ganz->lufs < ton->lufs);
         CHECK(ganz->lufs > ton->lufs - 0.2);
@@ -275,10 +275,10 @@ TEST_SUITE("ComposerClipLautheit")
         {
             QElapsedTimer uhr;
             uhr.start();
-            const std::optional<Lautheit> l = messeSong(bass, song, 0, 0, rate, {});
+            const std::optional<Loudness> l = messeSong(bass, song, 0, 0, rate, {});
             const qint64 ms = uhr.elapsed();
             REQUIRE(l.has_value());
-            MESSAGE("Lauf " << lauf << ": " << ms << " ms — " << l->lufs << " LUFS, Spitze " << l->spitzeDb << " dB");
+            MESSAGE("Lauf " << lauf << ": " << ms << " ms — " << l->lufs << " LUFS, Spitze " << l->peakDb << " dB");
         }
     }
 }
