@@ -1,16 +1,16 @@
 /**
  ****************************************************************************************
- * @file   test_LoopEditorSaiten.cpp
- * @brief  Saiteninstrumente, Stufe 23f: der Instrument-Editor zeigt die Saiten
- *         (docs/audio/Saiten_Konzept.md §3; Skizze gebilligt, Patrik S133: S-U2 a, S-U2b a)
+ * @file   test_LoopEditorStrings.cpp
+ * @brief  String instruments, stage 23f: the instrument editor shows the strings
+ *         (docs/audio/Saiten_Konzept.md §3; sketch approved, Patrik S133: S-U2 a, S-U2b a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton und ohne gezeigtes Fenster; das Instrument liegt als Datei in einem
- * Wegwerf-Ordner. Das Menue der Noten faengt `setzeMenueBeobachterFuerTests`.
- * `LUMIVIZ_EDITOR_SAITEN_BILD=<datei.png>` legt ein Bild des Editors ab.
+ * Without sound and without a shown window; the instrument is a file in a
+ * throwaway folder. The menu of the notes is caught by `setMenuObserverForTests`.
+ * `LUMIVIZ_EDITOR_SAITEN_BILD=<datei.png>` stores an image of the editor.
  ****************************************************************************************
  */
 
@@ -46,8 +46,8 @@ struct Application
     QApplication app{argc, argv};
 };
 
-/// Ein Loop mit einem Muster „Mel" fuer dieses Instrument: ein Akkord E2 A2 D3 am Anfang,
-/// ein C2 (auf keiner Saite greifbar), ein E3 auf der D-Saite (selbst gesetzt), ein E2 allein.
+/// A loop with a pattern "Mel" for this instrument: a chord E2 A2 D3 at the start,
+/// a C2 (not reachable on any string), an E3 on the D string (set by hand), an E2 alone.
 Loop probe(const QString& instrument)
 {
     Loop loop;
@@ -84,7 +84,7 @@ TEST_CASE("Loop instrument editor strings: String choice; the numbers; pin; out 
     const QString file = QDir(folder.path()).filePath(QStringLiteral("nylon.lvinst"));
     REQUIRE(saveInstrument(guitar, file));
 
-    InstrumentEditor editor;  // nicht gezeigt: kein Fenster
+    InstrumentEditor editor;  // not shown: no window
     Loop loop = probe(file);
     QStringList reported;
     QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
@@ -99,36 +99,36 @@ TEST_CASE("Loop instrument editor strings: String choice; the numbers; pin; out 
     REQUIRE(choice != nullptr);
     REQUIRE(hint != nullptr);
 
-    // A und G: mit Saiten stehen String choice und die Hinweiszeile da
+    // A and G: with strings, String choice and the hint line are there
     CHECK_FALSE(choice->isHidden());
     CHECK_FALSE(hint->isHidden());
     CHECK(choice->currentText() == QStringLiteral("Per chord"));
     CHECK(grid->strings().count() == 6);
 
-    // C: die Nummern — gezaehlt wie am Instrument, die hohe E-Saite ist 1 (S-U2b a)
+    // C: the numbers — counted as on the instrument, the high E string is 1 (S-U2b a)
     CHECK(NoteGrid::stringNumber(grid->strings(), 5) == 1);
     CHECK(NoteGrid::stringNumber(grid->strings(), 0) == 6);
     const Pattern& mel = *loop.findPattern(QStringLiteral("Mel"));
     std::vector<Handle> grips = grid->grips();
     REQUIRE(grips.size() == mel.notes.size());
-    // der Akkord E2 A2 D3: drei leere Saiten 6, 5, 4
+    // the chord E2 A2 D3: three open strings 6, 5, 4
     CHECK(NoteGrid::stringNumber(grid->strings(), grips[static_cast<std::size_t>(slotOf(mel, 0, 40))].stringIndex) == 6);
     CHECK(NoteGrid::stringNumber(grid->strings(), grips[static_cast<std::size_t>(slotOf(mel, 0, 45))].stringIndex) == 5);
-    // E: C2 liegt unter der tiefsten Saite — nicht greifbar
+    // E: C2 lies below the lowest string — not reachable
     CHECK_FALSE(grips[static_cast<std::size_t>(slotOf(mel, 4, 36))].playable);
-    // D: E3 auf der D-Saite (Stelle 2), selbst gesetzt: Saite 4, Bund 2
+    // D: E3 on the D string (position 2), set by hand: string 4, fret 2
     const Handle isSet = grips[static_cast<std::size_t>(slotOf(mel, 8, 52))];
     CHECK(isSet.playable);
     CHECK(isSet.stringIndex == 2);
     CHECK(isSet.fret == 2);
 
-    // A: String choice stellt die Regel dieses Musters (mit Undo)
+    // A: String choice sets the rule of this pattern (with undo)
     choice->setCurrentIndex(choice->findData(static_cast<int>(StringChoice::Hand)));
     Q_EMIT choice->activated(choice->currentIndex());
     CHECK(loop.findPattern(QStringLiteral("Mel"))->stringChoice == StringChoice::Hand);
     CHECK(reported.back() == QStringLiteral("Change string choice"));
 
-    // F: das Menue String an der einzelnen E2 (Schritt 12)
+    // F: the menu String at the single E2 (step 12)
     grid->resize(NoteGrid::kKeyboardWidth + 64 * NoteGrid::kStepWidth,
                    NoteGrid::kHeaderHeight + 20 * NoteGrid::kRowHeight + NoteGrid::kLoudnessHeight);
     grid->showPitch(45);
@@ -158,15 +158,15 @@ TEST_CASE("Loop instrument editor strings: String choice; the numbers; pin; out 
     CHECK(entries.front() == QStringLiteral("Auto (now 6)"));
     CHECK(autoChecked);
     CHECK(entries[1] == QString::fromUtf8("1 · E4 (not playable)"));
-    CHECK(locked == 5);  // E2 geht nur auf der tiefen E-Saite
-    // gewaehlt: Saite 6 — die Note traegt sie jetzt selbst
+    CHECK(locked == 5);  // E2 only works on the low E string
+    // selected: string 6 — the note now carries it itself
     const auto stringOfE2 = [&] {
         const Pattern& now = *loop.findPattern(QStringLiteral("Mel"));
         return now.notes[static_cast<std::size_t>(slotOf(now, 12, 40))].stringIndex;
     };
     CHECK(stringOfE2() == 0);
     CHECK(reported.back() == QStringLiteral("String 6"));
-    // und zurueck auf Auto
+    // and back to Auto
     CHECK(grid->setString(-1));
     CHECK(stringOfE2() == -1);
 
@@ -176,7 +176,7 @@ TEST_CASE("Loop instrument editor strings: String choice; the numbers; pin; out 
         REQUIRE(shown.showState(probe(file), QStringLiteral("Mel")));
         shown.setAttribute(Qt::WA_DontShowOnScreen);
         shown.resize(1280, 520);
-        shown.show();  // das Layout steht erst nach dem Zeigen; auf den Bildschirm kommt nichts
+        shown.show();  // the layout is only settled after showing; nothing appears on the screen
         QCoreApplication::processEvents();
         shown.grid()->showPitch(46);
         QCoreApplication::processEvents();
@@ -199,7 +199,7 @@ TEST_CASE("Loop instrument editor strings: without strings everything stays as b
     CHECK(editor.findChild<QComboBox*>(QStringLiteral("instrumentStringChoice"))->isHidden());
     CHECK(editor.findChild<QLabel*>(QStringLiteral("instrumentStringHint"))->isHidden());
     CHECK_FALSE(editor.grid()->strings().isStringInstrument());
-    // im Menue kein String
+    // no String in the menu
     NoteGrid* grid = editor.grid();
     grid->resize(NoteGrid::kKeyboardWidth + 64 * NoteGrid::kStepWidth,
                    NoteGrid::kHeaderHeight + 20 * NoteGrid::kRowHeight + NoteGrid::kLoudnessHeight);
@@ -217,7 +217,7 @@ TEST_CASE("Loop instrument editor strings: without strings everything stays as b
     CHECK_FALSE(hasString);
     CHECK_FALSE(grid->setString(0));
 
-    // die Zeile Tuning: jedes Feld nennt seine Nummer, die erste Saite der Liste ist die hoechste Nummer
+    // the row Tuning: each field names its number, the first string of the list is the highest number
     StringRow row;
     row.showState(StringSet{{40, 45, 50, 55, 59, 64}, 0, StringChoice::PerSound, 648.0});
     CHECK(row.findChild<ToneField*>(QStringLiteral("creatorString1"))->toolTip().startsWith(QStringLiteral("String 6")));

@@ -1,14 +1,14 @@
 /**
  ****************************************************************************************
  * @file   test_Screenshot.cpp
- * @brief  Gates fuer die Screenshot-Ablage (S52): Ordnername je Lauf,
- *         Dateiname aus dem Preset-Pfad, Kollisionsfolge
+ * @brief  Gates for the screenshot store (S52): folder name per run,
+ *         file name from the preset path, collision sequence
  *
- * Geprueft wird das, was ohne Fenster pruefbar ist — die drei reinen Regeln.
- * Aufnehmen selbst braucht einen GL-Kontext und bleibt Sichttest.
+ * Checked is what can be checked without a window — the three pure rules.
+ * Capturing itself needs a GL context and remains a visual test.
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  ****************************************************************************************
  */
 
@@ -30,18 +30,18 @@ TEST_SUITE("Screenshot")
         CHECK(ScreenshotManager::sessionFolderName(t) ==
               QStringLiteral("2026-07-27_11-47-57"));
 
-        // Alphabetisch = chronologisch: sonst findet man den letzten Lauf nicht.
+        // Alphabetical = chronological: otherwise the last run cannot be found.
         const QDateTime later(QDate(2026, 7, 27), QTime(11, 48, 0));
         CHECK(ScreenshotManager::sessionFolderName(t) <
               ScreenshotManager::sessionFolderName(later));
-        // Keine Doppelpunkte — unter Windows in Pfaden verboten.
+        // No colons — forbidden in paths on Windows.
         CHECK_FALSE(ScreenshotManager::sessionFolderName(t).contains(QLatin1Char(':')));
     }
 
     TEST_CASE("File name keeps the extension as part of the name")
     {
-        // S45: .avs und sein .lvfx-Zwilling teilen den Basisnamen — ohne die
-        // Endung im Namen ueberschreibt der zweite den Screenshot des ersten.
+        // S45: an .avs and its .lvfx twin share the base name — without the
+        // extension in the name the second one overwrites the screenshot of the first.
         CHECK(ScreenshotManager::shotBaseName(
                   QStringLiteral("C:/presets/Alien Alloy.avs")) ==
               QStringLiteral("Alien Alloy_avs"));
@@ -51,14 +51,14 @@ TEST_SUITE("Screenshot")
         CHECK(ScreenshotManager::shotBaseName(QStringLiteral("C:/p/a.b.milk")) ==
               QStringLiteral("a_b_milk"));
 
-        // Ohne Preset (eigene Kette) trotzdem ein brauchbarer Name.
+        // A usable name even without a preset (own chain).
         CHECK(ScreenshotManager::shotBaseName(QString()) == QStringLiteral("visual"));
     }
 
     TEST_CASE("File name can be written even with raw preset names")
     {
-        // AVS-Presetnamen tragen regelmaessig Zeichen, die Windows in
-        // Dateinamen ablehnt — ohne Ersetzung schluege das Speichern still fehl.
+        // AVS preset names regularly contain characters that Windows rejects in
+        // file names — without replacement, saving would fail silently.
         const QString name =
             ScreenshotManager::shotBaseName(QStringLiteral("C:/p/Whacko: V?.avs"));
         for (const QChar c : QStringLiteral("<>:\"/\\|?*"))
@@ -85,7 +85,7 @@ TEST_SUITE("Screenshot")
         present.insert(base + "_2");
         CHECK(ScreenshotManager::uniqueBaseName(base, exists) == base + "_3");
 
-        // Ein anderes Preset bleibt vom Zaehler unberuehrt.
+        // Another preset stays untouched by the counter.
         CHECK(ScreenshotManager::uniqueBaseName(QStringLiteral("Andere_avs"), exists) ==
               QStringLiteral("Andere_avs"));
     }

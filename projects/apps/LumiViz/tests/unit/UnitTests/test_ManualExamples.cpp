@@ -1,28 +1,28 @@
 /**
  ****************************************************************************************
- * @file   test_HandbuchBeispiele.cpp
- * @brief  Pruefer: die Skriptbeispiele des Benutzerhandbuchs
+ * @file   test_ManualExamples.cpp
+ * @brief  Checker: the script examples of the user manual
  *
  * @details
- * Session 92 (Entscheid Patrik a). In S90 und S91 stand je einmal ein
- * Skriptbeispiel im Handbuch, das nie gelaufen war bzw. dessen Wirkung kein
- * Test pruefte — bemerkt erst vor dem Commit, von Hand. Dieser Test macht das
- * zur Regel, in zwei Stufen:
+ * Session 92 (decision Patrik a). In S90 and in S91 the manual each time contained one
+ * script example that had never been run, or whose effect no
+ * test checked — noticed only before the commit, by hand. This test turns that
+ * into a rule, in two stages:
  *
- * 1. **Uebersetzen:** jedes Code-Stueck des Handbuchs, das wie ein Skript
- *    aussieht (Zuweisung und Semikolon — Inline-Code und Code-Bloecke), geht
- *    durch den EEL-Transpiler. Ein Syntaxfehler laesst den Test scheitern.
- * 2. **Einordnen:** jedes Beispiel steht in der Liste unten — entweder als
- *    **belegt** (es laeuft woertlich in der genannten Testdatei; das wird
- *    nachgesehen) oder ausdruecklich als **nur uebersetzt** (mit Grund).
+ * 1. **Translate:** every piece of code in the manual that looks like a script
+ *    (assignment and semicolon — inline code and code blocks) goes
+ *    through the EEL transpiler. A syntax error makes the test fail.
+ * 2. **Classify:** every example is in the list below — either as
+ *    **evidenced** (it runs verbatim in the named test file; this is
+ *    looked up) or explicitly as **translated only** (with a reason).
  *
- * Ein neues Beispiel ohne Eintrag laesst den Test scheitern und nennt die
- * Zeile im Handbuch; ein Eintrag, den es im Handbuch nicht mehr gibt, ebenso.
+ * A new example without an entry makes the test fail and names the
+ * line in the manual; so does an entry that no longer exists in the manual.
  *
- * Grenze: „belegt" heisst, dass das Beispiel in einem Test LAEUFT — ob dessen
- * Pruefungen treffen, was der Satz im Handbuch behauptet, sieht dieser Test
- * nicht. Uebersetzt wird nur die Syntax; ein vertippter Variablenname ist in
- * EEL eine neue Variable und faellt erst in einem belegenden Test auf.
+ * Limit: "evidenced" means that the example RUNS in a test — whether its
+ * checks match what the sentence in the manual claims, this test does
+ * not see. Only the syntax is translated; a mistyped variable name is a
+ * new variable in EEL and is noticed only in an evidencing test.
  ****************************************************************************************
  */
 
@@ -45,24 +45,24 @@ namespace
 {
 enum class Art
 {
-    Verified,         ///< laeuft woertlich in der genannten Testdatei
-    CompiledOnly   ///< nur die Syntax ist geprueft — der Grund steht dabei
+    Verified,         ///< runs verbatim in the named test file
+    CompiledOnly   ///< only the syntax is checked — the reason is given
 };
 
 struct Entry
 {
-    const char* code;  ///< das Beispiel, Leerraum auf je ein Leerzeichen gebracht
+    const char* code;  ///< the example, whitespace reduced to one space each
     Art art;
-    const char* wo;    ///< Belegt: Testdatei · NurUebersetzt: warum nicht mehr
+    const char* wo;    ///< Evidenced: test file · CompiledOnly: why not more
 };
 
-// Die Liste. Reihenfolge wie im Handbuch.
+// The list. Order as in the manual.
 const Entry kExamples[] = {
-    // §11 Lyrics — Felder Line und Word
+    // §11 Lyrics — fields Line and Word
     {"yshift = -6 - rand(8);", Art::Verified, "test_FieldControlGl.cpp"},
     {"halign = line % 3;", Art::Verified, "test_FieldControlGl.cpp"},
     {"yshift = -6 - word;", Art::Verified, "test_FieldControlGl.cpp"},
-    // §11 Lyrics — unsynchronen Text per Skript weiterruecken
+    // §11 Lyrics — advancing unsynchronized text by script
     {"linetrigger = 1;", Art::Verified, "test_FieldControlGl.cpp"},
     {"wordtrigger = 1;", Art::Verified, "test_FieldControlGl.cpp"},
     {"linetrigger = b;", Art::Verified, "test_FieldControlGl.cpp"},
@@ -71,26 +71,26 @@ const Entry kExamples[] = {
      "test_FieldControlGl.cpp"},
     {"wordtrigger = b;", Art::Verified, "test_FieldControlGl.cpp"},
     {"wordtrigger = if(below(word, wordcount), b, 0);", Art::Verified, "test_FieldControlGl.cpp"},
-    // §11 Lyrics — Puls auf den Beat
+    // §11 Lyrics — pulse on the beat
     {"ref = fontheight; p = 0;", Art::Verified, "test_FieldControlGl.cpp"},
     {"p = if(b, 1, p * 0.93); fontheight = ref * (1 + p);", Art::Verified,
      "test_FieldControlGl.cpp"},
-    // §11 Lyrics Trail — Feld Line
+    // §11 Lyrics Trail — field Line
     {"xshift = rand(21) - 10; yshift = -6 - rand(8);", Art::Verified, "test_FieldControlGl.cpp"},
     {"blendstrength = if(line % 2, 100, 50);", Art::Verified, "test_FieldControlGl.cpp"},
-    // §11 Shape — die Regler aus Beat und Frame, das Feld Point
+    // §11 Shape — the controls from Beat and Frame, the field Point
     {"harmonics = 3;", Art::Verified, "test_ShapeNodes.cpp"},
     {"harmonics = harmonics + (64 - harmonics) * 0.06;", Art::Verified, "test_ShapeNodes.cpp"},
     {"r = 1 + v * 0.35; x = x * r; y = y * r;", Art::Verified, "test_ShapeNodes.cpp"},
     {"skip = above(i, 0.5);", Art::Verified, "test_ShapeNodes.cpp"},
-    // §11 XY Scope — Gain im Takt, das Feld Point
+    // §11 XY Scope — gain in time with the music, the field Point
     {"gain = 2.5;", Art::Verified, "test_XyScopeNode.cpp"},
     {"gain = gain + (1 - gain) * 0.12;", Art::Verified, "test_XyScopeNode.cpp"},
     {"y = x; x = i * 2 - 1;", Art::Verified, "test_XyScopeNode.cpp"},
-    // Song-Feld: ein Muster mit frei erfundenen Variablen, keine Wirkung zu pruefen
+    // Song field: a pattern with freely invented variables, no effect to check
     {"farbe = rand(6); zaehler = 0;", Art::CompiledOnly,
      "Muster fuer das Song-Feld mit eigenen Variablen — zeigt nur die Schreibweise"},
-    // Milkdrop-Node, Drift: vier Einzeiler fuer das Frame-Feld
+    // MilkDrop node, drift: four one-liners for the frame field
     {"drift_dir = time * 0.5;", Art::CompiledOnly,
      "Drift des Milkdrop-Nodes: Wirkung nur im Bild pruefbar, kein Test dafuer (offen)"},
     {"drift_ang = 1.5708 + bass_att * 0.8;", Art::CompiledOnly,
@@ -104,7 +104,7 @@ const Entry kExamples[] = {
      "Host Switcher: nextgroup ist getestet, dieses Beispiel woertlich nicht (offen)"},
 };
 
-/// Ordner der App (`projects/apps/LumiViz`) — vom Quelltext dieses Tests aufwaerts.
+/// Folder of the app (`projects/apps/LumiViz`) — upward from the source code of this test.
 std::filesystem::path appFolder()
 {
     std::filesystem::path p(__FILE__);
@@ -131,16 +131,16 @@ struct FoundItem
     QString code;
 };
 
-/// Sieht das Stueck wie ein Skript aus? Eine Zuweisung und ein Semikolon.
+/// Does the piece look like a script? An assignment and a semicolon.
 bool isScript(const QString& code)
 {
     static const QRegularExpression assignment(QStringLiteral("[A-Za-z_0-9\\)\\]]\\s*=[^=]"));
     return code.contains(QLatin1Char(';')) && assignment.match(code).hasMatch();
 }
 
-/// Die Skriptbeispiele eines Markdown-Texts: Code-Bloecke zeilenweise (ein
-/// Vorsatz wie „Song:" und ein `//`-Kommentar fallen weg), Inline-Code auch
-/// ueber EINEN Zeilenumbruch (umbrochener Fliesstext).
+/// The script examples of a Markdown text: code blocks line by line (a
+/// prefix such as "Song:" and a `//` comment are dropped), inline code also
+/// across ONE line break (wrapped running text).
 std::vector<FoundItem> collect(QString text)
 {
     std::vector<FoundItem> findings;
@@ -163,7 +163,7 @@ std::vector<FoundItem> collect(QString text)
             code = code.simplified();
             if (isScript(code)) findings.push_back({first + i, code});
         }
-        // den Block herausnehmen, die Zeilenzahl lassen
+        // take the block out, keep the number of lines
         text.replace(m.capturedStart(0), m.capturedLength(0),
                      QString(m.captured(0).count(QLatin1Char('\n')), QLatin1Char('\n')));
     }
@@ -192,15 +192,15 @@ TEST_CASE("Manual examples S92: the collector finds inline code and blocks and n
         "Danach `f = 5;`.\n");
     const std::vector<FoundItem> f = collect(probe);
     REQUIRE(f.size() == 4);
-    // Bloecke zuerst, dann Inline — jeweils mit der Zeile im Text
+    // blocks first, then inline — each with its line in the text
     CHECK(f[0].code == QStringLiteral("d = 3; e = 4;"));
-    CHECK(f[0].row == 6);  // der umbrochene Inline-Code davor belegt zwei Zeilen
+    CHECK(f[0].row == 6);  // the wrapped inline code before it takes up two lines
     CHECK(f[1].code == QStringLiteral("a = 1;"));
     CHECK(f[1].row == 1);
     CHECK(f[2].code == QStringLiteral("b = if(c, 1, 2);"));
     CHECK(f[2].row == 2);
     CHECK(f[3].code == QStringLiteral("f = 5;"));
-    CHECK(f[3].row == 9);  // der herausgenommene Block laesst die Zeilenzahl stehen
+    CHECK(f[3].row == 9);  // the removed block leaves the number of lines as it is
 }
 
 TEST_CASE("Manual examples S92: every script example compiles and is classified")
@@ -210,14 +210,14 @@ TEST_CASE("Manual examples S92: every script example compiles and is classified"
     const QString manual = read(app / "docs" / "Benutzerhandbuch.md");
     REQUIRE_FALSE(manual.isEmpty());
     const std::vector<FoundItem> findings = collect(manual);
-    // Gegenprobe gegen einen stummen Sammler: es gibt deutlich mehr als eine Handvoll
+    // Counter-check against a silent collector: there are clearly more than a handful
     REQUIRE(findings.size() >= 15);
 
     std::map<QString, const Entry*> list;
     for (const Entry& e : kExamples) list[QString::fromUtf8(e.code)] = &e;
-    REQUIRE(list.size() == std::size(kExamples));  // kein Beispiel doppelt in der Liste
+    REQUIRE(list.size() == std::size(kExamples));  // no example twice in the list
 
-    // --- Stufe 1 und 2: uebersetzen, einordnen
+    // --- stages 1 and 2: translate, classify
     std::map<QString, int> seen;
     for (const FoundItem& f : findings)
     {
@@ -236,7 +236,7 @@ TEST_CASE("Manual examples S92: every script example compiles and is classified"
                              "CompiledOnly with a reason");
     }
 
-    // --- kein Eintrag ohne Beispiel (das Handbuch hat sich geaendert)
+    // --- no entry without an example (the manual has changed)
     for (const Entry& e : kExamples)
     {
         CAPTURE(e.code);
@@ -244,7 +244,7 @@ TEST_CASE("Manual examples S92: every script example compiles and is classified"
                       "entry in kExamples that the manual does not contain (any more)");
     }
 
-    // --- „belegt" heisst: das Beispiel steht woertlich in der genannten Testdatei
+    // --- "evidenced" means: the example is verbatim in the named test file
     static const QRegularExpression concatenation(QStringLiteral("\"\\s*\\n\\s*\""));
     std::map<std::string, QString> files;
     int occupied = 0;
@@ -253,7 +253,7 @@ TEST_CASE("Manual examples S92: every script example compiles and is classified"
         if (e.art != Art::Verified)
         {
             CAPTURE(e.code);
-            CHECK(std::string(e.wo).size() > 10);  // ein Grund, kein Platzhalter
+            CHECK(std::string(e.wo).size() > 10);  // a reason, not a placeholder
             continue;
         }
         ++occupied;
@@ -262,7 +262,7 @@ TEST_CASE("Manual examples S92: every script example compiles and is classified"
             std::filesystem::path file = app / "tests" / "unit" / "UnitTests" / e.wo;
             if (!std::filesystem::exists(file)) file = app / "tests" / "integration" / "IntegrationTests" / e.wo;
             QString source = read(file);
-            source.remove(concatenation);  // "a " ⏎ "b" ist im Programm ein String
+            source.remove(concatenation);  // "a " ⏎ "b" is one string in the program
             files[e.wo] = source;
         }
         CAPTURE(e.code);

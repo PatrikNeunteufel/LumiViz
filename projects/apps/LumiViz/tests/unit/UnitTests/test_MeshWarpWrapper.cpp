@@ -1,10 +1,10 @@
 /**
  ****************************************************************************************
  * @file   test_MeshWarpWrapper.cpp
- * @brief  Unit-Tests fuer den Mesh-Warp-Wrapper (Strang G1, Session 69):
- *         Vertex-Wrapper-Vertrag (#line, Identitaets-Fallback), Gitter-
- *         Erzeugung (Vertex-/Index-Zahlen, Randwerte, Windung) und der
- *         Serializer-Roundtrip des neuen Knotens
+ * @brief  Unit tests for the mesh warp wrapper (track G1, Session 69):
+ *         vertex wrapper contract (#line, identity fallback), lattice
+ *         creation (vertex/index counts, border values, winding) and the
+ *         serializer round trip of the new node
  *
  * @author Patrik Neunteufel
  * @date   August 2026
@@ -37,7 +37,7 @@ TEST_CASE("MeshWarp: wrapper carries #line 1 before the user code")
     REQUIRE(line1 != std::string::npos);
     REQUIRE(user != std::string::npos);
     CHECK(line1 < user);
-    // Nutzer-Code VOR dem Wrapper-main (Epilog markiert sich mit #line 100000)
+    // User code BEFORE the wrapper main (the epilogue marks itself with #line 100000)
     CHECK(user < wrapped.find("#line 100000"));
     CHECK(wrapped.find("void main()") != std::string::npos);
     CHECK(wrapped.rfind("#version 330 core", 0) == 0);
@@ -71,7 +71,7 @@ TEST_CASE("MeshWarp: starter defines warp() and uses audio")
 }
 
 // =============================================================================
-// Gitter-Erzeugung
+// Lattice creation
 // =============================================================================
 
 TEST_CASE("MeshWarp: grid numbers are right ((gx+1)*(gy+1) points; 6*gx*gy indices)")
@@ -81,28 +81,28 @@ TEST_CASE("MeshWarp: grid numbers are right ((gx+1)*(gy+1) points; 6*gx*gy indic
     const std::vector<unsigned int> idx = buildGridIndices(gx, gy);
     CHECK(v.size() == static_cast<std::size_t>((gx + 1) * (gy + 1) * 2));
     CHECK(idx.size() == static_cast<std::size_t>(gx * gy * 6));
-    // Eckwerte: erster Punkt (0,0), letzter (1,1)
+    // Corner values: first point (0,0), last one (1,1)
     CHECK(v.front() == doctest::Approx(0.0f));
     CHECK(v[1] == doctest::Approx(0.0f));
     CHECK(v[v.size() - 2] == doctest::Approx(1.0f));
     CHECK(v.back() == doctest::Approx(1.0f));
-    // Jeder Index zeigt auf einen existierenden Punkt
+    // Every index points to an existing point
     const auto points = static_cast<unsigned int>((gx + 1) * (gy + 1));
     for (const unsigned int i : idx) CHECK(i < points);
 }
 
 TEST_CASE("MeshWarp: minimal grid and invalid values")
 {
-    CHECK(buildGridVertices(1, 1).size() == 8);   // 4 Punkte
-    CHECK(buildGridIndices(1, 1).size() == 6);    // 2 Dreiecke
+    CHECK(buildGridVertices(1, 1).size() == 8);   // 4 points
+    CHECK(buildGridIndices(1, 1).size() == 6);    // 2 triangles
     CHECK(buildGridVertices(0, 4).empty());
     CHECK(buildGridIndices(4, 0).empty());
 }
 
 TEST_CASE("MeshWarp: triangle winding is consistent (first quad)")
 {
-    // Beide Dreiecke eines Quads muessen dieselbe Windung haben — sonst
-    // wuerde Face-Culling (falls je aktiv) die Haelfte des Bilds fressen.
+    // Both triangles of a quad must have the same winding — otherwise
+    // face culling (if ever active) would swallow half of the image.
     const std::vector<float> v = buildGridVertices(2, 2);
     const std::vector<unsigned int> idx = buildGridIndices(2, 2);
     const auto signedArea = [&](unsigned int a, unsigned int b, unsigned int c) {
@@ -163,7 +163,7 @@ TEST_CASE("MeshWarp: reader clamps grid and mix")
     root.params = ListParams{};
     ChainNode child;
     MeshWarpParams p;
-    p.gridX = 9999;   // Serialisieren schreibt roh …
+    p.gridX = 9999;   // Serializing writes raw …
     p.gridY = -5;
     p.mixAmount = 7.0;
     child.params = p;
@@ -171,7 +171,7 @@ TEST_CASE("MeshWarp: reader clamps grid and mix")
     const ChainNode back = nodeFromJson(nodeToJson(root), nullptr);
     const auto* q = std::get_if<MeshWarpParams>(&back.children[0].params);
     REQUIRE(q != nullptr);
-    // … der Leser klemmt auf die Wrapper-Grenzen
+    // … the reader clamps to the wrapper limits
     CHECK(q->gridX == kMaxGridX);
     CHECK(q->gridY == kMinGrid);
     CHECK(q->mixAmount == doctest::Approx(1.0));

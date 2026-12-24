@@ -1,10 +1,10 @@
 /**
- * @file PaketBestand.hpp
- * @brief Publish: der Bestand der Tests zu Sammler, Packen und Import — eigene
- *        Instrumente, Samples, Kits und Formen in Wegwerf-Ordnern, dazu ein
- *        Loop wie Titanium (Instrument neben sich, Samples auf der Platte,
- *        Mitgeliefertes, eine fehlende Datei); seit Stufe 30i derselbe Loop mit
- *        zwei eingefrorenen Clips (`FrozenBestand`)
+ * @file PackageInventory.hpp
+ * @brief Publish: the inventory for the tests of collector, packing and import — own
+ *        instruments, samples, kits and shapes in throwaway folders, plus a
+ *        loop like Titanium (an instrument beside it, samples on the disk,
+ *        bundled items, a missing file); since stage 30i the same loop with
+ *        two frozen clips (`FrozenInventory`)
  */
 #pragma once
 
@@ -42,7 +42,7 @@ struct PublishApp
     QCoreApplication app{argc, argv};
 };
 
-/// Ein Benutzerordner in einem Wegwerf-Ordner, dazu `frei/` und `loops/`.
+/// A user folder in a throwaway folder, plus `frei/` and `loops/`.
 struct Store
 {
     QTemporaryDir tmp;
@@ -103,15 +103,15 @@ lp::Track lane(const QString& name, const QString& sound, const QString& instrum
     return s;
 }
 
-/// Der Titanium-Fall und mehr: ein Loop, der eigene Dinge, Dateien neben sich
-/// und auf der Platte, Mitgeliefertes und etwas Fehlendes nennt.
+/// The Titanium case and more: a loop that names own items, files beside itself
+/// and on the disk, bundled items and something missing.
 struct Inventory : Store
 {
     QString loopFile, pumpFile, snareFile, freeKick;
 
     Inventory()
     {
-        // eigene: das Sample kick, die Form herz, das Instrument bass (nennt beide), das Kit mein
+        // own: the sample kick, the shape herz, the instrument bass (names both), the kit mein
         place(QDir(samples).filePath(QStringLiteral("kick.wav")), "eigener kick");
         lumi::shape::Drawing heart;
         heart.title = QStringLiteral("Herz");
@@ -121,7 +121,7 @@ struct Inventory : Store
         bass.layers = {sampleLayer(QStringLiteral("user:kick")), shapeLayer(QStringLiteral("user:herz"))};
         REQUIRE(lp::saveInstrument(bass, QDir(instruments).filePath(QStringLiteral("bass.lvinst"))));
 
-        // an freiem Ort: zwei Samples auf der Platte, ein Instrument neben dem Loop
+        // in a free location: two samples on the disk, an instrument next to the loop
         snareFile = QDir(free).filePath(QStringLiteral("Snare Hit.wav"));
         place(snareFile, "snare");
         freeKick = QDir(free).filePath(QStringLiteral("kick.wav"));
@@ -139,7 +139,7 @@ struct Inventory : Store
         k1.sound = QStringLiteral("user:kick");
         lp::KitSound k2;
         k2.role = QStringLiteral("snare");
-        k2.sound = QStringLiteral("kit:snare");  // steht neben dem Instrument, spielt nicht
+        k2.sound = QStringLiteral("kit:snare");  // is next to the instrument, does not play
         k2.instrument = QStringLiteral("user:bass");
         kit.sounds = {k1, k2};
         REQUIRE(lp::saveKit(QDir(kits).filePath(QStringLiteral("mein.lvkit")), kit));
@@ -169,7 +169,7 @@ struct Inventory : Store
     }
 };
 
-/// Die eigenen Ordner des Empfaengers; solange er lebt, gelten sie.
+/// The receiver's own folders; they apply as long as this object lives.
 struct Receiver
 {
     QString instruments, samples, kits, contours, loops;
@@ -197,7 +197,7 @@ struct Receiver
     }
 };
 
-/// Packt den Loop des Bestands; zurueck: der Pfad des Pakets.
+/// Packs the loop of the inventory; returns the path of the package.
 [[maybe_unused]] QString packTitan(const Inventory& b)
 {
     const pb::FoundItem foundItem = pb::collect(b.loopFile);
@@ -207,11 +207,11 @@ struct Receiver
     return target;
 }
 
-// --- eingefrorene Clips (Stufe 30i) ------------------------------------------------------
+// --- frozen clips (stage 30i) -------------------------------------------------------------
 
 [[maybe_unused]] constexpr int kFreezeRate = 44100;
 
-/// Eigene Einstellungen (`LumiVizTest` / `PublishFreeze`) — die Grenze des Ordners `frozen`.
+/// Own settings (`LumiVizTest` / `PublishFreeze`) — the limit of the folder `frozen`.
 struct FreezeSettings
 {
     QString org = QCoreApplication::organizationName();
@@ -230,7 +230,7 @@ struct FreezeSettings
     }
 };
 
-/// Solange er lebt, ist `pfad` der Ordner `frozen`.
+/// As long as this object lives, `filePath` is the folder `frozen`.
 struct FrozenFolder
 {
     QString filePath;
@@ -238,7 +238,7 @@ struct FrozenFolder
     ~FrozenFolder() { lp::setFrozenFolderForTests({}); }
 };
 
-/// Packt den Loop mit den Wellenformen zu `abdruecke` (aus dem Ordner `frozen`, der gerade gilt).
+/// Packs the loop with the waveforms for `fingerprints` (from the folder `frozen` currently in effect).
 [[maybe_unused]] QString packWith(const Inventory& b, const std::vector<QByteArray>& fingerprints, const QString& name,
                                   pb::PackResult* result = nullptr)
 {
@@ -251,17 +251,17 @@ struct FrozenFolder
     return target;
 }
 
-/// Eine Wellenform von `n` Abtastwerten je Kanal mit dem Wert `wert`.
+/// A waveform of `n` samples per channel with the value `value`.
 [[maybe_unused]] std::vector<float> waveform(float value, std::size_t n = 1000)
 {
     return std::vector<float>(2 * n, value);
 }
 
-/// Der Bestand mit Kanaelen: Bass (Muster B, ab Takt 5) und Drums (Muster D) eingefroren,
-/// Piano (Muster P) live. Die Wellenformen liegen noch nicht.
+/// The inventory with channels: bass (pattern B, from bar 5) and drums (pattern D) frozen,
+/// piano (pattern P) live. The waveforms are not there yet.
 struct FrozenInventory : Inventory
 {
-    QByteArray bass, drums;  ///< die Abdruecke beim Absender
+    QByteArray bass, drums;  ///< the fingerprints at the sender
     QString sender = QDir(tmp.path()).filePath(QStringLiteral("frozen_absender"));
     QString receiver = QDir(tmp.path()).filePath(QStringLiteral("frozen_empfaenger"));
 

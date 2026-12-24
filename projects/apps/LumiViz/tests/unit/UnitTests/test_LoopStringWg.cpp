@@ -1,30 +1,30 @@
 /**
  ****************************************************************************************
- * @file   test_LoopSaiteWg.cpp
- * @brief  Saiteninstrumente, Stufe 23d (erster Teil): die Saite *Waveguide*, die Mensur
- *         und die Tonabnehmer als Abtaststellen — gemessen am gerechneten Ton
- *         (docs/audio/Saiten_Konzept.md; Entscheide Patrik S132: S-K1 a, S-K5 a, S-U3 a)
+ * @file   test_LoopStringWg.cpp
+ * @brief  String instruments, stage 23d (first part): the *Waveguide* string, the scale length
+ *         and the pickups as sampling positions — measured on the computed tone
+ *         (docs/audio/Saiten_Konzept.md; decisions by Patrik S132: S-K1 a, S-K5 a, S-U3 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton, ohne Engine, ohne Qt-Anwendung. Die Resonanz der Tonabnehmer mit dem Kabel
- * kommt im zweiten Teil von 23d. Gemessen: Tonhoehe und Ring time wie bei *Extended KS*;
- * die Anschlagstelle und die Lage eines Tonabnehmers loeschen je die Teiltoene mit
- * einem Knoten dort; ein Humbucker (zwei Spulen, 18 mm) nimmt die Teiltoene, deren halbe
- * Wellenlaenge 18 mm ist; *Pickup select*; der Piezo-Hochpass (106 Hz).
- * `LUMIVIZ_23D_WAV=<Ordner>` legt Hoerproben ab.
+ * Without audio, without engine, without a Qt application. The resonance of the pickups with the cable
+ * comes in the second part of 23d. Measured: pitch and ring time as for *Extended KS*;
+ * the pluck position and the placement of a pickup each cancel the partials with
+ * a node there; a humbucker (two coils, 18 mm) takes away the partials whose half
+ * wavelength is 18 mm; *Pickup select*; the piezo high-pass (106 Hz).
+ * `LUMIVIZ_23D_WAV=<folder>` writes listening samples.
  ****************************************************************************************
  */
 
 #include <doctest.h>
 
-#include "loop/Recording.hpp"  // schreibeWav
+#include "loop/Recording.hpp"  // writeWav
 #include "loop/Instrument.hpp"
 #include "loop/StringSets.hpp"
 
-#include "StringMeasurement.hpp"  // betrag, spitze, cent, db, teilton
+#include "StringMeasurement.hpp"  // magnitude, peak, cent, dB, partial
 
 #include <QDir>
 #include <QJsonArray>
@@ -82,7 +82,7 @@ TEST_CASE("Loop string WG: the file — Waveguide; pickup; scale length")
     REQUIRE(fromJson(json, loaded));
     CHECK(loaded == wg);
 
-    // Extended KS traegt keine Tonabnehmer; eine Mensur von 0 steht nicht in der Datei
+    // Extended KS carries no pickups; a scale length of 0 is not in the file
     Instrument ks = wg;
     ks.layers[0].stringModel = StringModel::ExtendedKs;
     ks.strings.scaleLengthMm = 0.0;
@@ -90,7 +90,7 @@ TEST_CASE("Loop string WG: the file — Waveguide; pickup; scale length")
     CHECK_FALSE(ksJson.value(QStringLiteral("layers")).toArray().at(0).toObject().contains(QStringLiteral("pickupNeck")));
     CHECK_FALSE(ksJson.value(QStringLiteral("strings")).toObject().contains(QStringLiteral("scale")));
     CHECK(scaleLengthOf(ks.strings) == kScaleLengthDefaultMm);
-    // Grenzen
+    // Limits
     StringSet wild = wg.strings;
     wild.scaleLengthMm = 5000.0;
     sanitizeStrings(wild);
@@ -118,12 +118,12 @@ TEST_CASE("Loop string WG: pitch and Ring time as Extended KS")
 TEST_CASE("Loop string WG: the pluck point and the placement of the pickup cancel their partials")
 {
     const double f0 = toneHz(45);
-    // angeschlagen bei einem Viertel, abgenommen am Steg: der vierte Teilton fehlt
+    // plucked at a quarter, picked up at the bridge: the fourth partial is missing
     const Sound quarter = renderTone(wgString([](Layer& s) { s.pluckPosition = 0.25; }), 45, 1000.0, kRate);
     const double a = db(partial(quarter, f0, 4) / partial(quarter, f0, 3));
     MESSAGE("Waveguide, pluck 1/4: partial 4 against 3 " << a << " dB");
     CHECK(a < -15.0);
-    // ein Single coil bei einem Fuenftel der Mensur (vom Steg): der fuenfte fehlt, angeschlagen woanders
+    // a single coil at a fifth of the scale length (from the bridge): the fifth is missing, plucked elsewhere
     const Sound pickup = renderTone(wgString([](Layer& s) {
                                           s.pluckPosition = 0.13;
                                           s.pickupBridge = Pickup{PickupKind::SingleCoil, 648.0 / 5.0};
@@ -132,14 +132,14 @@ TEST_CASE("Loop string WG: the pluck point and the placement of the pickup cance
     const double b = db(partial(pickup, f0, 5) / partial(pickup, f0, 4));
     MESSAGE("Single coil at 1/5: partial 5 against 4 " << b << " dB");
     CHECK(b < -15.0);
-    // dieselbe Saite ohne Tonabnehmer hat den fuenften
+    // the same string without a pickup has the fifth
     const Sound acoustic = renderTone(wgString([](Layer& s) { s.pluckPosition = 0.13; }), 45, 1000.0, kRate);
     CHECK(db(partial(acoustic, f0, 5) / partial(acoustic, f0, 4)) > -10.0);
 }
 
 TEST_CASE("Loop string WG: a humbucker takes away the partials whose half wavelength is 18 mm")
 {
-    // E2 auf 648 mm: der Teilton n hat eine halbe Wellenlaenge von 648/n mm; bei n = 36 sind es 18 mm
+    // E2 on 648 mm: partial n has a half wavelength of 648/n mm; at n = 36 that is 18 mm
     const double f0 = toneHz(40);
     const auto tone = [](PickupKind art) {
         return renderTone(wgString([&](Layer& s) {
@@ -153,7 +153,7 @@ TEST_CASE("Loop string WG: a humbucker takes away the partials whose half wavele
     const double gap = db(partial(doubled, f0, 36) / partial(simple, f0, 36));
     const double low = db(partial(doubled, f0, 3) / partial(simple, f0, 3));
     MESSAGE("Humbucker against Single coil: partial 3 " << low << " dB, partial 36 " << gap << " dB");
-    // beide sind auf denselben Pegel bemessen: die tiefen Teiltoene liegen nah beieinander
+    // both are scaled to the same level: the low partials lie close together
     CHECK(std::abs(low) < 3.0);
     CHECK(gap < -12.0);
 }
@@ -177,10 +177,10 @@ TEST_CASE("Loop string WG: Pickup select — Neck; Bridge; Both; one at None")
     for (std::size_t i = 0; i < both.data.size(); ++i)
         deviation = std::max(deviation, std::abs(static_cast<double>(both.data[i]) -
                                                    0.5 * (static_cast<double>(neck.data[i]) + bridge.data[i])));
-    CHECK(deviation < 1e-5);  // Both ist die Haelfte von jedem
-    // steht der Hals auf None, gilt Neck fuer den Steg
+    CHECK(deviation < 1e-5);  // Both is half of each
+    // if the neck is set to None, Neck means the bridge
     CHECK(tone(PickupSelection::Neck, PickupKind::None).data == bridge.data);
-    // der Steg-Tonabnehmer klingt heller als der am Hals (mehr hohe Teiltoene)
+    // the bridge pickup sounds brighter than the one at the neck (more high partials)
     const double f0 = toneHz(45);
     const auto bright = [&](const Sound& k) { return db(partial(k, f0, 9) / partial(k, f0, 1)); };
     MESSAGE("partial 9 against 1: Neck " << bright(neck) << " dB, Bridge " << bright(bridge) << " dB");
@@ -189,7 +189,7 @@ TEST_CASE("Loop string WG: Pickup select — Neck; Bridge; Both; one at None")
 
 TEST_CASE("Loop string WG: the piezo takes the force at the bridge through its high-pass at 106 Hz")
 {
-    // E1 (41,2 Hz): der Hochpass laesst |H| = f / sqrt(f^2 + 106^2) durch, rund −8,7 dB
+    // E1 (41.2 Hz): the high-pass lets |H| = f / sqrt(f^2 + 106^2) through, about −8.7 dB
     const double f0 = toneHz(28);
     const auto tone = [](PickupKind art) {
         return renderTone(wgString([&](Layer& s) { s.pickupBridge = Pickup{art, 0.0}; }), 28, 2000.0, kRate);
@@ -200,30 +200,30 @@ TEST_CASE("Loop string WG: the piezo takes the force at the bridge through its h
     const double target = db(f0 / std::sqrt(f0 * f0 + 106.0 * 106.0));
     MESSAGE("Piezo against acoustic at the fundamental E1: " << reason << " dB (first-order high-pass: " << target << " dB)");
     CHECK(reason == doctest::Approx(target).epsilon(0.15));
-    // hoch oben laesst er fast alles
+    // far up it lets almost everything through
     CHECK(db(partial(piezo, f0, 30) / partial(acoustic, f0, 30)) > -1.0);
 }
 
 TEST_CASE("Loop string WG: Cable — the resonance of a magnetic pickup from measured values")
 {
-    // die Bezugswerte (Saiten_Konzept §6b): Single coil 3,5 kHz bei 600 pF, +4 dB; Humbucker 3 kHz bei 450 pF, Q 1,83
+    // the reference values (Saiten_Konzept §6b): single coil 3.5 kHz at 600 pF, +4 dB; humbucker 3 kHz at 450 pF, Q 1.83
     const Resonance single = pickupResonance(PickupKind::SingleCoil, 600.0);
     CHECK(single.hz == doctest::Approx(3500.0));
     CHECK(db(single.qFactor) == doctest::Approx(4.0));
     const Resonance humbucker = pickupResonance(PickupKind::Humbucker, 450.0);
     CHECK(humbucker.hz == doctest::Approx(3000.0));
     CHECK(humbucker.qFactor == doctest::Approx(1.83));
-    // viermal die Kapazitaet: die halbe Frequenz (f ∝ 1/√C), die Guete bleibt
+    // four times the capacitance: half the frequency (f ∝ 1/√C), the Q factor stays
     CHECK(pickupResonance(PickupKind::Humbucker, 1800.0).hz == doctest::Approx(1500.0));
     CHECK(pickupResonance(PickupKind::Humbucker, 1800.0).qFactor == doctest::Approx(1.83));
-    // Piezo und None haben keine
+    // Piezo and None have none
     CHECK(pickupResonance(PickupKind::Piezo, 500.0).hz == 0.0);
     CHECK(pickupResonance(PickupKind::None, 500.0).hz == 0.0);
-    // Grenzen: das Kabel wird auf kKabelMinPf … kKabelMaxPf begrenzt
+    // Limits: the cable is clamped to kCableMinPf … kCableMaxPf
     CHECK(pickupResonance(PickupKind::SingleCoil, 1.0).hz == doctest::Approx(3500.0 * std::sqrt(600.0 / kCableMinPf)));
     CHECK(pickupResonance(PickupKind::SingleCoil, 1e6).hz == doctest::Approx(3500.0 * std::sqrt(600.0 / kCableMaxPf)));
 
-    // im Ton: ein kurzes Kabel laesst um 5 kHz deutlich mehr durch als ein langes
+    // in the tone: a short cable lets clearly more through around 5 kHz than a long one
     const double f0 = toneHz(52);
     const auto bright = [&](double pf) {
         const Sound tone = renderTone(wgString([&](Layer& s) {
@@ -238,7 +238,7 @@ TEST_CASE("Loop string WG: Cable — the resonance of a magnetic pickup from mea
     const double longLength = bright(1500.0);
     MESSAGE("Single coil, partial around 5 kHz against the fundamental: 300 pF " << brief << " dB, 1500 pF " << longLength << " dB");
     CHECK(brief > longLength + 10.0);
-    // die Datei traegt Cable
+    // the file carries Cable
     Instrument withCable = wgString([](Layer& s) { s.cablePf = 820.0; });
     Instrument loaded;
     REQUIRE(fromJson(alsJson(withCable), loaded));
@@ -293,7 +293,7 @@ TEST_CASE("Loop string WG: a magnetic pickup is as loud as acoustic and the peak
         {"Single Bridge", {PickupKind::SingleCoil, 41.0}},
         {"Humbucker Bridge", {PickupKind::Humbucker, 41.0}},
     };
-    // die Vorgaben der Schicht (Anschlag, Hoehendaempfung, Steife), wie im Programm
+    // the defaults of the layer (pluck, high damping, stiffness), as in the program
     const auto defaultValue = [](Layer& s) {
         const Layer empty;
         s.pluckPosition = empty.pluckPosition;
@@ -321,7 +321,7 @@ TEST_CASE("Loop string WG: a magnetic pickup is as loud as acoustic and the peak
                                                             height, 600.0, kRate),
                                                 peak);
             CHECK(peak <= 0.9f + 1e-4f);
-            // nie lauter als akustisch; ab E3 (52) greift die Grenze der Spitze nicht mehr
+            // never louder than acoustic; from E3 (52) the limit of the peak no longer applies
             CHECK(db(level / acoustic) <= 0.5);
             if (height >= 52) CHECK(std::abs(db(level / acoustic)) <= 1.0);
         }
@@ -330,9 +330,9 @@ TEST_CASE("Loop string WG: a magnetic pickup is as loud as acoustic and the peak
 
 TEST_CASE("Loop string WG: measurement — the scaling of the pickups against the acoustic pickup point")
 {
-    // meldet nur Zahlen (S133, S-P2 a): je Tonabnehmer und Note der fertige Ton gegen den akustischen,
-    // im ersten Zehntel (dort wird bemessen) und ueber den ganzen Ton; dazu die Spitze, die ein
-    // reiner Abgleich des Effektivwerts im ersten Zehntel ergaebe
+    // only reports numbers (S133, S-P2 a): per pickup and note the finished tone against the acoustic one,
+    // in the first tenth (that is where it is scaled) and over the whole tone; plus the peak that a
+    // pure matching of the RMS value in the first tenth would give
     const auto defaultValue = [](Layer& s) {
         const Layer empty;
         s.pluckPosition = empty.pluckPosition;
@@ -384,7 +384,7 @@ TEST_CASE("Loop string WG: measurement — the scaling of the pickups against th
         for (std::size_t k = 1; k < kinds.size(); ++k)
         {
             const Values w = miss(renderTone(kinds[k].instrument, height, 2000.0, kRate));
-            const double matching = acoustic.rmsStart / w.rmsStart;  // was ein reiner RMS-Abgleich noch draufgaebe
+            const double matching = acoustic.rmsStart / w.rmsStart;  // what a pure RMS matching would add on top
             row << "\n    " << kinds[k].name << ": Anfang " << db(w.rmsStart / acoustic.rmsStart) << " dB, ganz "
                   << db(w.rmsWhole / acoustic.rmsWhole) << " dB, Spitze " << db(w.peak) << " dBFS"
                   << " | RMS-Abgleich: +" << db(matching) << " dB, Spitze dann " << db(w.peak * matching) << " dBFS ("

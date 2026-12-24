@@ -1,34 +1,34 @@
 /**
  ****************************************************************************************
- * @file   test_LoopSpielweiseKlang.cpp
- * @brief  Spielweisen, Stufe 24c: der Klang — Up stroke, Palm mute, Tapping, Harmonic an
- *         den Saiten *Extended KS* und *Waveguide*, gemessen am gerechneten Ton
- *         (docs/audio/Saiten_Konzept.md §5o; Entscheide Patrik S134: S-W6 a, S-W7 a, S-W8 a)
+ * @file   test_LoopArticulationSound.cpp
+ * @brief  Articulations, stage 24c: the sound: Up stroke, Palm mute, Tapping, Harmonic on
+ *         the strings *Extended KS* and *Waveguide*, measured on the computed tone
+ *         (docs/audio/Saiten_Konzept.md §5o; decisions Patrik S134: S-W6 a, S-W7 a, S-W8 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton, ohne Engine, ohne Qt-Anwendung. Gemessen: ohne Spielweise Bit fuer Bit derselbe
- * Ton; Up dreht das Vorzeichen um und nimmt *Up level*; Palm mute verkuerzt die Klingdauer
- * wie ein Punktdaempfer 40 mm vor dem Steg (die Formel aus dem Recherche-Bericht S134, §1.4)
- * und die Hoehen mehr als den Grundton; ein Flageolett laesst nur die Vielfachen von n
- * klingen, n = 5 rund 14 Cent unter der gleichstufigen Note; Tapping ist weicher und nimmt
- * *Tap level*. Andere Schichten bleiben, wie sie sind. `LUMIVIZ_24C_WAV=<Ordner>` legt
- * Hoerproben ab.
+ * Without sound, without an engine, without a Qt application. Measured: without an articulation the same
+ * tone bit for bit; Up flips the sign and takes *Up level*; Palm mute shortens the ringing time
+ * like a point damper 40 mm in front of the bridge (the formula from the research report S134, §1.4)
+ * and the highs more than the fundamental; a flageolet lets only the multiples of n
+ * sound, n = 5 about 14 cents below the equal-tempered note; Tapping is softer and takes
+ * *Tap level*. Other layers stay as they are. `LUMIVIZ_24C_WAV=<Ordner>` stores
+ * listening samples.
  ****************************************************************************************
  */
 
 #include <doctest.h>
 
-#include "loop/Recording.hpp"  // schreibeWav
+#include "loop/Recording.hpp"  // writeWav
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
 #include "loop/StringSets.hpp"
-#include "loop/Sample.hpp"  // merkeSampleDaten
+#include "loop/Sample.hpp"  // rememberSampleData
 
-#include "LoopWithoutEngine.hpp"  // repoWurzel
-#include "StringMeasurement.hpp"   // betrag, spitze, cent, db, teilton
+#include "LoopWithoutEngine.hpp"  // repoRoot
+#include "StringMeasurement.hpp"   // magnitude, peak, cent, db, partial
 
 #include <QDir>
 
@@ -44,7 +44,7 @@ namespace
 
 constexpr int kRate = kStringRate;
 
-/// Eine Gitarre (Standardstimmung, 648 mm) mit einer Saiten-Schicht des Verfahrens.
+/// A guitar (standard tuning, 648 mm) with one string layer of the method.
 Instrument stringIndex(StringModel model)
 {
     Instrument instrument;
@@ -72,7 +72,7 @@ ToneSpec tone(int height, int stringIndex, int durationMs = 2000)
     return t;
 }
 
-/// Die Abklingrate des Betrags bei `hz` zwischen zwei Fenstern, als T60 in Sekunden.
+/// The decay rate of the magnitude at `hz` between two windows, as T60 in seconds.
 double t60(const Sound& sound, double hz, double fromS, double toS, double longS = 0.1)
 {
     const double a = magnitude(sound, hz, fromS, longS);
@@ -108,7 +108,7 @@ TEST_SUITE("LoopArticulationSound")
             instrument.layers[0].upstrokeLevel = 0.5;
             const ToneSpec ab = tone(57, 2, 800);
             const Sound without = renderTone(instrument, ab, kRate);
-            // dieselbe Rechnung wie bis Stufe 24b: die Tonhoehe allein, mit derselben Saite
+            // the same calculation as up to stage 24b: the pitch alone, with the same string
             ToneSpec withoutString = ab;
             withoutString.stringIndex = -1;
             CHECK(renderTone(instrument, withoutString, kRate).data == renderTone(instrument, 57, 800, kRate).data);
@@ -123,7 +123,7 @@ TEST_SUITE("LoopArticulationSound")
             CHECK(deviation < 1e-6);
         }
 
-        // --- eine Schicht, die keine Saite Extended KS / Waveguide ist, bleibt, wie sie ist (S-W6 a)
+        // --- a layer that is not an Extended KS / Waveguide string stays as it is (S-W6 a)
         Instrument sinus;
         sinus.layers[0].oscillation = Oscillation::Sinus;
         ToneSpec all = tone(57, -1, 500);
@@ -140,7 +140,7 @@ TEST_SUITE("LoopArticulationSound")
         {
             CAPTURE(static_cast<int>(model));
             const Instrument instrument = stringIndex(model);
-            // A3 auf der D-Saite (7. Bund): schwingend 648 · 2^(−7/12) = 432,5 mm
+            // A3 on the D string (7th fret): vibrating 648 · 2^(−7/12) = 432.5 mm
             const ToneSpec normal = tone(57, 2);
             ToneSpec damped = normal;
             damped.articulations = kPalmMute;
@@ -148,7 +148,7 @@ TEST_SUITE("LoopArticulationSound")
             const Sound mute = renderTone(instrument, damped, kRate);
             const double f1 = toneHz(57);
 
-            // die Formel (Bericht §1.4): T60 = 6,91 / (6,91/Ring time + 2 f1 rho sin²(pi x/L)), rho = Mute²
+            // the formula (report §1.4): T60 = 6.91 / (6.91/Ring time + 2 f1 rho sin²(pi x/L)), rho = Mute²
             const double x = 40.0 / (648.0 * std::exp2(-7.0 / 12.0));
             const double rho = 0.6 * 0.6;
             const double expected = 6.91 / (6.91 / 3.2 + 2.0 * f1 * rho * std::pow(std::sin(kPi * x), 2));
@@ -157,26 +157,26 @@ TEST_SUITE("LoopArticulationSound")
                                           << " s)");
             CHECK(t60(open, f1, 0.1, 1.0) == doctest::Approx(3.2).epsilon(0.1));
             CHECK(measured == doctest::Approx(expected).epsilon(0.2));
-            // die Hoehen zuerst: der vierte Teilton verliert in derselben Zeit mehr als der Grundton
+            // the highs first: the fourth partial loses more than the fundamental in the same time
             const double partialFour = db(magnitude(mute, 4.0 * f1, 0.25, 0.1) / magnitude(mute, 4.0 * f1, 0.05, 0.1));
             const double reason = db(magnitude(mute, f1, 0.25, 0.1) / magnitude(mute, f1, 0.05, 0.1));
             CHECK(partialFour < reason - 6.0);
-            // der Anschlag bleibt: die ersten 20 ms in der gemessenen Spanne gegen ohne (−4 … +6 dB,
-            // IDMT-SMT-Guitar, Bericht S134 §1.2) — die Hand nimmt das Ausklingen, nicht den Anschlag
+            // the stroke stays: the first 20 ms within the measured span against without (−4 … +6 dB,
+            // IDMT-SMT-Guitar, report S134 §1.2); the hand takes the decay, not the stroke
             const double stroke = db(effective(mute, 0.0, 0.02) / effective(open, 0.0, 0.02));
             MESSAGE("the first 20 ms with palm mute: " << stroke << " dB");
             CHECK(stroke > -4.0);
             CHECK(stroke < 6.0);
         }
 
-        // --- Mute 0: kein Daempfer, derselbe Ton
+        // --- Mute 0: no damper, the same tone
         Instrument withoutHand = stringIndex(StringModel::Waveguide);
         withoutHand.layers[0].handDamping = 0.0;
         ToneSpec damped = tone(57, 2, 500);
         damped.articulations = kPalmMute;
         CHECK(renderTone(withoutHand, damped, kRate).data == renderTone(withoutHand, tone(57, 2, 500), kRate).data);
 
-        // --- ein Bass klingt gedaempft laenger als eine Gitarre (S-W6 a): A1 auf 864 mm gegen A3 auf 648 mm
+        // --- a muted bass sounds longer than a guitar (S-W6 a): A1 at 864 mm against A3 at 648 mm
         Instrument bass = stringIndex(StringModel::Waveguide);
         bass.strings = StringSet{{28, 33, 38, 43}, 0, StringChoice::PerSound, 864.0};
         ToneSpec low = tone(33, 1);
@@ -197,7 +197,7 @@ TEST_SUITE("LoopArticulationSound")
             const Instrument instrument = stringIndex(model);
             const double e2 = toneHz(40);
 
-            // E3 als Flageolett n = 2 der tiefen E-Saite: der Grundton E2 ist nach 0,2 s fort, E3 klingt
+            // E3 as flageolet n = 2 of the low E string: the fundamental E2 is gone after 0.2 s, E3 sounds
             ToneSpec flageolet = tone(52, 0);
             flageolet.partial = 2;
             const Sound h = renderTone(instrument, flageolet, kRate);
@@ -207,9 +207,9 @@ TEST_SUITE("LoopArticulationSound")
             MESSAGE("E2 against E3 after 0.3 s: flageolet " << fundamentalRest << " dB, open string " << fundamentalOpen << " dB");
             CHECK(fundamentalRest < -40.0);
             CHECK(fundamentalOpen > -20.0);
-            CHECK(magnitude(h, 2.0 * e2, 0.3, 0.2) > 0.1 * magnitude(empty, 2.0 * e2, 0.3, 0.2));  // E3 bleibt
+            CHECK(magnitude(h, 2.0 * e2, 0.3, 0.2) > 0.1 * magnitude(empty, 2.0 * e2, 0.3, 0.2));  // E3 stays
 
-            // n = 5: G#4 klingt als fuenfter Teilton von E2 — 13,7 Cent unter der gleichstufigen Note
+            // n = 5: G#4 sounds as the fifth partial of E2, 13.7 cents below the equal-tempered note
             ToneSpec five = tone(68, 0);
             five.partial = 5;
             const Sound g = renderTone(instrument, five, kRate);
@@ -217,7 +217,7 @@ TEST_SUITE("LoopArticulationSound")
             MESSAGE("n = 5: " << measured << " cents against G#4");
             CHECK(measured == doctest::Approx(-13.7).epsilon(0.1));
 
-            // Touch 0: kein Finger — der Ton der leeren Saite
+            // Touch 0: no finger: the tone of the open string
             Instrument withoutFinger = instrument;
             withoutFinger.layers[0].nodePressure = 0.0;
             CHECK(renderTone(withoutFinger, flageolet, kRate).data == renderTone(withoutFinger, tone(40, 0), kRate).data);
@@ -236,8 +236,8 @@ TEST_SUITE("LoopArticulationSound")
             tapped.articulations = kTapping;
             const Sound t = renderTone(instrument, tapped, kRate);
             const double f1 = toneHz(57);
-            // am Bund und weich: gegen einen harten Zupfton an derselben Stelle (am Ende der Saite)
-            // bleibt der Grundton, der achte Teilton (1,76 kHz) faellt um den Tiefpass bei 640 Hz
+            // at the fret and soft: against a hard plucked tone at the same position (at the end of the string)
+            // the fundamental stays, the eighth partial (1.76 kHz) falls by the low-pass at 640 Hz
             Instrument atEnd = instrument;
             atEnd.layers[0].pluckPosition = kPluckPositionMin;
             const Sound p = renderTone(atEnd, plucked, kRate);
@@ -245,7 +245,7 @@ TEST_SUITE("LoopArticulationSound")
             const double brightTapped = db(partial(t, f1, 8) / partial(t, f1, 1));
             MESSAGE("8th partial against fundamental: plucked at the end " << brightPlucked << " dB, tapped " << brightTapped << " dB");
             CHECK(brightTapped < brightPlucked - 10.0);
-            // nicht an der Anschlagstelle der Schicht: der Ort von Pluck position wirkt beim Tapping nicht
+            // not at the stroke position of the layer: the place of Pluck position has no effect when tapping
             Instrument elsewhere = instrument;
             elsewhere.layers[0].pluckPosition = 0.25;
             CHECK(renderTone(elsewhere, tapped, kRate).data == t.data);
@@ -256,7 +256,7 @@ TEST_SUITE("LoopArticulationSound")
             double deviation = 0.0;
             for (std::size_t i = 0; i < t.data.size(); ++i) deviation = std::max(deviation, std::abs(half.data[i] - 0.5 * t.data[i]));
             CHECK(deviation < 1e-6);
-            // ein getippter Ton hat keine Richtung
+            // a tapped tone has no direction
             ToneSpec tappedOn = tapped;
             tappedOn.direction = Direction::Up;
             CHECK(renderTone(instrument, tappedOn, kRate).data == half.data);
@@ -265,16 +265,16 @@ TEST_SUITE("LoopArticulationSound")
 
     TEST_CASE("Loop articulation sound: Tapping — Tap level applies at 220 Hz; louder when lower (S-W18 a)")
     {
-        // der Faktor: Tap level · √(220 Hz / f1), hoechstens 1,5
+        // the factor: Tap level · √(220 Hz / f1), at most 1.5
         CHECK(tappingFactor(0.75, 220.0) == doctest::Approx(0.75));
         CHECK(tappingFactor(0.75, 110.0) == doctest::Approx(0.75 * std::sqrt(2.0)));
         CHECK(tappingFactor(0.75, 440.0) == doctest::Approx(0.75 / std::sqrt(2.0)));
-        CHECK(tappingFactor(1.0, toneHz(28)) == doctest::Approx(kTappingFactorMax));  // E1: 2,31 ohne Grenze
+        CHECK(tappingFactor(1.0, toneHz(28)) == doctest::Approx(kTappingFactorMax));  // E1: 2.31 without the limit
         CHECK(tappingFactor(0.0, 55.0) == 0.0);
         CHECK(tappingFactor(2.0, 220.0) == doctest::Approx(1.0));  // Tap level in 0 … 1
 
-        // im gerechneten Ton: am Bass E1 liegen Tap level 0,9 und 1,0 beide an der Grenze — derselbe
-        // Ton; an A3 (220 Hz) nicht. So wirkt die Tonhoehe der Saite, nicht nur Tap level.
+        // in the computed tone: on the bass E1, Tap level 0.9 and 1.0 are both at the limit: the same
+        // tone; on A3 (220 Hz) not. So the pitch of the string has an effect, not only Tap level.
         for (const StringModel model : {StringModel::ExtendedKs, StringModel::Waveguide})
         {
             CAPTURE(static_cast<int>(model));
@@ -295,11 +295,11 @@ TEST_SUITE("LoopArticulationSound")
             guitar.layers[0].tappingLevel = 0.9;
             CHECK(renderTone(guitar, a3, kRate).data != a3Full.data);
 
-            // A2 (110 Hz) mit Tap level 0,5: der Faktor 0,707 — so laut wie mit 0,707 bei 1 mal 0,707
+            // A2 (110 Hz) with Tap level 0.5: the factor 0.707, as loud as with 0.707 at 1 times 0.707
             Instrument center = stringIndex(model);
             ToneSpec a2 = tone(45, 1, 500);
             a2.articulations = kTapping;
-            center.layers[0].tappingLevel = 1.0 / std::sqrt(2.0);  // Faktor 1
+            center.layers[0].tappingLevel = 1.0 / std::sqrt(2.0);  // factor 1
             const Sound one = renderTone(center, a2, kRate);
             center.layers[0].tappingLevel = 0.5;
             const Sound half = renderTone(center, a2, kRate);
@@ -313,13 +313,13 @@ TEST_SUITE("LoopArticulationSound")
 
     TEST_CASE("Loop articulation sound 25c: Legato — one tone; the pitch jumps; the string is excited anew")
     {
-        // der Sprung: der lauteste Effektivwert (10 ms) in den 40 ms nach dem Wechsel gegen die 10 ms davor
+        // the jump: the loudest RMS value (10 ms) in the 40 ms after the change against the 10 ms before it
         const auto jump = [](const Sound& k, double changeS) {
             double after = 0.0;
             for (double s = changeS; s < changeS + 0.04; s += 0.002) after = std::max(after, effective(k, s, 0.01));
             return db(after / effective(k, changeS - 0.01, 0.01));
         };
-        // Achtel bei 100 BPM: der Wechsel 300 ms nach dem Anschlag; A3 auf der D-Saite (7. Bund)
+        // eighths at 100 BPM: the change 300 ms after the stroke; A3 on the D string (7th fret)
         const auto legato = [](int from, int to) {
             ToneSpec t = tone(from, 2, 600);
             t.contour = {ToneChange{300, to, false}};
@@ -329,18 +329,18 @@ TEST_SUITE("LoopArticulationSound")
         {
             CAPTURE(static_cast<int>(model));
             Instrument instrument = stringIndex(model);
-            // --- die Tonhoehe: vorher A3, nachher B3 — ein Ton, kein zweiter Anschlag
+            // --- the pitch: A3 before, B3 after: one tone, no second stroke
             const Sound h = renderTone(instrument, legato(57, 59), kRate);
             CHECK(std::abs(cent(peak(h, toneHz(59), 60.0, 0.36, 0.2), toneHz(59))) < 3.0);
             CHECK(std::abs(cent(peak(h, toneHz(57), 60.0, 0.1, 0.18), toneHz(57))) < 3.0);
 
-            // --- ohne Anregung (Legato level 0) springt der Pegel nicht: nur die Laenge aendert sich
+            // --- without excitation (Legato level 0) the level does not jump: only the length changes
             instrument.layers[0].legatoLevel = 0.0;
             const double without = jump(renderTone(instrument, legato(57, 59), kRate), 0.3);
             CHECK(std::abs(without) < 1.5);
 
-            // --- die Bemessung (S-L11 a): Hammer-on 1, 2, 3 Halbtoene, Pull-off ebenso — der Median
-            // des Sprungs bei der Vorgabe ist +3 dB (Untergrenze aus Mitsou 2023, Recherche 25 §1)
+            // --- the dimensioning (S-L11 a): hammer-on 1, 2, 3 semitones, pull-off likewise; the median
+            // of the jump at the default is +3 dB (lower limit from Mitsou 2023, research 25 §1)
             const auto median = [&](double loudness) {
                 instrument.layers[0].legatoLevel = loudness;
                 std::vector<double> jumps;
@@ -355,7 +355,7 @@ TEST_SUITE("LoopArticulationSound")
                 return 0.5 * (jumps[2] + jumps[3]);
             };
             CHECK(median(kLegatoLevelDefault) == doctest::Approx(3.0).epsilon(0.1));
-            CHECK(median(1.0) > median(0.2) + 4.0);  // der Regler wirkt
+            CHECK(median(1.0) > median(0.2) + 4.0);  // the control has an effect
         }
     }
 
@@ -365,21 +365,21 @@ TEST_SUITE("LoopArticulationSound")
         {
             CAPTURE(static_cast<int>(model));
             Instrument instrument = stringIndex(model);
-            // --- Slide A3 -> D4 (5 Halbtoene), Ankunft bei 500 ms: mit 20 ms je Halbton ab 400 ms
+            // --- slide A3 -> D4 (5 semitones), arrival at 500 ms: with 20 ms per semitone from 400 ms
             ToneSpec glide = tone(57, 2, 900);
             glide.contour = {ToneChange{500, 62, true}};
             const Sound s = renderTone(instrument, glide, kRate);
             CHECK(std::abs(cent(peak(s, toneHz(57), 60.0, 0.15, 0.2), toneHz(57))) < 3.0);
             CHECK(std::abs(cent(peak(s, toneHz(62), 60.0, 0.55, 0.25), toneHz(62))) < 3.0);
-            // bis zum Beginn des Gleitens derselbe Ton wie ohne Slide
+            // up to the start of the glide the same tone as without the slide
             const Sound even = renderTone(instrument, tone(57, 2, 900), kRate);
             double previous = 0.0;
             for (std::size_t i = 0; i < static_cast<std::size_t>(2 * 0.39 * kRate); ++i)
                 previous = std::max(previous, std::abs(static_cast<double>(s.data[i] - even.data[i])));
             CHECK(previous < 1e-6);
-            // kein Pegelgewinn ueber den Slide (S-L8 a: Auslenkungswellen g = 1, dazu der Mehrverlust)
+            // no level gain over the slide (S-L8 a: displacement waves g = 1, plus the additional loss)
             CHECK(effective(s, 0.52, 0.05) < effective(s, 0.33, 0.05));
-            // ohne Buende glatt — im Slide ein anderer Verlauf, davor gleich
+            // smooth without frets: a different contour during the slide, the same before it
             Instrument fretless = instrument;
             fretless.strings.fretless = true;
             const Sound smooth = renderTone(fretless, glide, kRate);
@@ -388,25 +388,25 @@ TEST_SUITE("LoopArticulationSound")
                 imSlide = std::max(imSlide, std::abs(static_cast<double>(s.data[i] - smooth.data[i])));
             CHECK(imSlide > 1e-4);
 
-            // --- Bend um einen Ganzton: Anstieg 200 … 290 ms, dann gehalten — B3, und fast gleich laut
+            // --- bend by a whole tone: rise 200 … 290 ms, then held: B3, and almost equally loud
             ToneSpec bend = tone(57, 2, 900);
             bend.bend = {ToneBend{200, 0}, ToneBend{290, 8}};
             const Sound b = renderTone(instrument, bend, kRate);
             CHECK(std::abs(cent(peak(b, toneHz(59), 60.0, 0.4, 0.3), toneHz(59))) < 5.0);
             const double louder = db(effective(b, 0.4, 0.2) / effective(even, 0.4, 0.2));
             MESSAGE("Bend by a whole tone: " << louder << " dB against the tone without a bend (derived +0.5 dB, measured −0.3 dB)");
-            // die Ring time im Halten (S-L14 a, S137): gebogen wie gegriffen auf derselben Hoehe
+            // the ring time while holding (S-L14 a, S137): bent as if fretted at the same pitch
             const Sound fretted = renderTone(instrument, tone(59, 2, 900), kRate);
             const double bentT60 = t60(b, toneHz(59), 0.4, 0.8);
             const double frettedT60 = t60(fretted, toneHz(59), 0.4, 0.8);
             MESSAGE("T60 while holding: bent " << bentT60 << " s, B3 fretted " << frettedT60 << " s, A3 "
                                             << t60(even, toneHz(57), 0.4, 0.8) << " s");
             CHECK(bentT60 == doctest::Approx(frettedT60).epsilon(0.03));
-            // ... und rund −0,5 dB: das Gesetz √(Verzoegerung) allein (S-L8 a)
+            // ... and about −0.5 dB: the law √(delay) alone (S-L8 a)
             CHECK(louder > -0.8);
             CHECK(louder < -0.2);
 
-            // --- S-L15 b: bis zwei Ganztoene — C#4 im Halten, die Ring time wie gegriffen
+            // --- S-L15 b: up to two whole tones: C#4 while holding, the ring time as if fretted
             ToneSpec farEnd = tone(57, 2, 900);
             farEnd.bend = {ToneBend{200, 0}, ToneBend{290, 16}};
             const Sound w = renderTone(instrument, farEnd, kRate);
@@ -422,7 +422,7 @@ TEST_SUITE("LoopArticulationSound")
 
     TEST_CASE("Loop articulation sound 25c-4: Follow string — every kind of oscillation goes along with Legato and Bend; Own note stays")
     {
-        // eine Aufnahme fuer die Sample-Schicht: ein Sinus bei A3, eine Sekunde
+        // a recording for the sample layer: a sine at A3, one second
         const QString recording = QStringLiteral("user:folgt_probe");
         {
             std::vector<float> sinus(static_cast<std::size_t>(2 * kRate));
@@ -430,7 +430,7 @@ TEST_SUITE("LoopArticulationSound")
                 sinus[2 * i] = sinus[2 * i + 1] = static_cast<float>(0.5 * std::sin(2.0 * 3.14159265358979323846 * toneHz(57) * i / kRate));
             rememberSampleData(recording, kRate, std::move(sinus));
         }
-        // Achtel bei 100 BPM: der Wechsel 300 ms nach dem Anschlag
+        // eighths at 100 BPM: the change 300 ms after the stroke
         ToneSpec legato = tone(57, 2, 600);
         legato.contour = {ToneChange{300, 59, false}};
         ToneSpec bend = tone(57, 2, 900);
@@ -442,7 +442,7 @@ TEST_SUITE("LoopArticulationSound")
                                      Oscillation::String})
         {
             CAPTURE(static_cast<int>(art));
-            Instrument instrument = stringIndex(StringModel::Classic);  // Classic: eine uebrige Schicht
+            Instrument instrument = stringIndex(StringModel::Classic);  // Classic: a remaining layer
             Layer& s = instrument.layers[0];
             s.oscillation = art;
             s.form = QStringLiteral("circle");
@@ -450,26 +450,26 @@ TEST_SUITE("LoopArticulationSound")
             s.rootNote = 57;
             s.hold = 1.0;
             s.stringDamping = 0.9999;
-            // --- Own note (Vorgabe): Legato und Bend aendern nichts, Bit fuer Bit
+            // --- Own note (default): legato and bend change nothing, bit for bit
             REQUIRE_FALSE(s.followsString);
             const Sound flat = renderTone(instrument, even, kRate);
             CHECK(renderTone(instrument, legato, kRate).data == flat.data);
             CHECK(renderTone(instrument, bend, kRate).data == renderTone(instrument, straightLong, kRate).data);
-            // --- Follow string ohne Verlauf: derselbe Ton wie bisher
+            // --- Follow string without a contour: the same tone as before
             s.followsString = true;
             CHECK(renderTone(instrument, even, kRate).data == flat.data);
-            // --- mit Legato: vorher A3, nachher B3, ein Ton (die Bandgrenze richtet sich nach dem
-            // hoechsten Griff — davor deshalb nicht Bit fuer Bit)
+            // --- with legato: A3 before, B3 after, one tone (the band limit depends on the
+            // highest fretted note; therefore not bit for bit before it)
             const Sound l = renderTone(instrument, legato, kRate);
             REQUIRE(l.data.size() == flat.data.size());
             CHECK(std::abs(cent(peak(l, toneHz(57), 60.0, 0.1, 0.18), toneHz(57))) < 5.0);
             CHECK(std::abs(cent(peak(l, toneHz(59), 60.0, 0.32, 0.2), toneHz(59))) < 5.0);
-            // --- mit Bend um einen Ganzton: B3 im Halten
+            // --- with a bend by a whole tone: B3 while holding
             const Sound b = renderTone(instrument, bend, kRate);
             CHECK(std::abs(cent(peak(b, toneHz(59), 60.0, 0.4, 0.3), toneHz(59))) < 5.0);
         }
 
-        // --- Rauschen hat keine Tonhoehe: ohne Filter bleibt es, mit Filter folgt der Filter
+        // --- noise has no pitch: without a filter it stays, with a filter the filter follows
         Instrument whiteNoise = stringIndex(StringModel::Classic);
         whiteNoise.layers[0].oscillation = Oscillation::WhiteNoise;
         whiteNoise.layers[0].followsString = true;
@@ -498,19 +498,19 @@ TEST_SUITE("LoopArticulationSound")
 
         ToneSpec chain = tone(57, 2, 600);
         chain.contour = {ToneChange{300, 59, false}};
-        // --- der Ton der Saite (`:p1`): die Saite und der Sinus — wie ein Instrument aus beiden allein
+        // --- the tone of the string (`:p1`): the string and the sine, like an instrument of the two alone
         ToneSpec stringTone = chain;
         stringTone.part = TonePart::Following;
         Instrument both = three;
         both.layers.pop_back();
         CHECK(renderTone(three, stringTone, kRate).data == renderTone(both, chain, kRate).data);
-        // --- der Ton der Note (`:p2`): nur die Saege, und sie spielt ihre Note, ohne Verlauf
+        // --- the tone of the note (`:p2`): only the sawtooth, and it plays its note, without a contour
         ToneSpec noteTone = chain;
         noteTone.part = TonePart::Own;
         Instrument ownOnly = three;
         ownOnly.layers = {own};
         CHECK(renderTone(three, noteTone, kRate).data == renderTone(ownOnly, tone(57, 2, 600), kRate).data);
-        // --- folgt keine Schicht ausser der Saite, ist der Ton der Saite die Saite allein (wie 25c-3b)
+        // --- if no layer except the string follows, the tone of the string is the string alone (as in 25c-3b)
         Instrument withoutFollowing = three;
         withoutFollowing.layers[1].followsString = false;
         Instrument stringOnly = three;
@@ -546,7 +546,7 @@ TEST_SUITE("LoopArticulationSound")
             REQUIRE(loadInstrument(instruments.filePath(QLatin1String(name) + QStringLiteral(".lvinst")), instrument));
             for (const Art& art : kinds)
             {
-                // auf der tiefen E-Saite die Flageoletts, sonst die D-Saite
+                // on the low E string the flageolets, otherwise the D string
                 ToneSpec t = tone(art.height, art.partial > 1 ? 0 : 2, 1500);
                 t.direction = art.direction;
                 t.articulations = art.articulations;

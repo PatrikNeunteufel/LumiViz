@@ -1,15 +1,15 @@
 /**
- * @file test_ShapeKnoten.cpp
- * @brief Klang aus einer Form, Stufe 19b: der Knoten Shape der Effect Chain
- *        (docs/audio/Shape_Konzept.md §10; Entscheide Patrik S121: V1 a bis V4 a)
+ * @file test_ShapeNodes.cpp
+ * @brief Sound from a shape, stage 19b: the node Shape of the effect chain
+ *        (docs/audio/Shape_Konzept.md §10; decisions by Patrik S121: V1 a to V4 a)
  *
- * Der erste Fall misst nur: was ein Feld Per point und was die Form selbst je
- * Bild kosten. Er meldet Zahlen und prueft nur, dass es traegt. Danach die
- * aufbereitete Zeichnung (`shape/Zeichenform.hpp`, ohne Qt-Anwendung), der
- * Knoten in der Datei, und zwei Faelle mit einem GL-Kontext ohne Fenster: der
- * Knoten im Bild — mit eigenen Zeichnungen in einem Wegwerf-Ordner — und die
- * mitgelieferten Presets aus `asset/nodepresets/shape`.
- * `LUMIVIZ_SHAPE_KNOTEN_BILD=<datei.png>` legt je Preset ein Bild auf ein Blatt.
+ * The first case only measures: what a field Per point and what the shape itself cost
+ * per frame. It reports numbers and only checks that it is bearable. Then the
+ * prepared drawing (`shape/DrawShape.hpp`, without a Qt application), the
+ * node in the file, and two cases with a GL context without a window: the
+ * node in the image — with own drawings in a throwaway folder — and the
+ * bundled presets from `asset/nodepresets/shape`.
+ * `LUMIVIZ_SHAPE_KNOTEN_BILD=<datei.png>` puts one image per preset on a sheet.
  */
 
 #include <doctest.h>
@@ -54,8 +54,8 @@ using namespace lumi::multieffect;
 namespace
 {
 
-/// Eine feste Rechenarbeit, gegen die sich eine Messung vergleichen laesst:
-/// drosselt der Rechner, dauert auch sie laenger (S106).
+/// A fixed amount of computing against which a measurement can be compared:
+/// if the computer throttles, it takes longer as well (S106).
 double clockProbeMs()
 {
     const auto start = std::chrono::steady_clock::now();
@@ -75,9 +75,9 @@ QPainterPath square(double left = 0.0, double top = 0.0, double edge = 100.0)
     return filePath;
 }
 
-/// Zwei Quadrate nebeneinander: links Kennung 1 (blau), rechts Kennung 2 (rot).
-/// Der Rahmen ist 300 breit und 100 hoch — eingepasst liegt das linke um
-/// x = −2/3, das rechte um x = +2/3, beide mit der Kante 2/3.
+/// Two squares side by side: id 1 on the left (blue), id 2 on the right (red).
+/// The frame is 300 wide and 100 high — fitted in, the left one lies around
+/// x = −2/3, the right one around x = +2/3, both with an edge of 2/3.
 Drawing twoSquares()
 {
     Drawing z;
@@ -87,7 +87,7 @@ Drawing twoSquares()
     return z;
 }
 
-/// Der Ordner der eigenen Zeichnungen fuer einen Fall; danach wieder der echte.
+/// The folder of the own drawings for one case; afterwards the real one again.
 struct OwnFolder
 {
     QTemporaryDir tmp;
@@ -99,7 +99,7 @@ struct OwnFolder
     ~OwnFolder() { setOwnContourFolderForTests(QString()); }
 };
 
-/// Ein GL-Kontext ohne Fenster; `ok` = false, wo es keinen gibt (dann meldet der Fall es).
+/// A GL context without a window; `ok` = false where there is none (the case then reports it).
 struct GlWithoutWindow
 {
     QOpenGLContext ctx;
@@ -126,7 +126,7 @@ double bright(const QImage& image, int x, int y)
     return std::max({c.redF(), c.greenF(), c.blueF()});
 }
 
-/// Wie viele Pixel des Ausschnitts leuchten.
+/// How many pixels of the section are lit.
 int litPixels(const QImage& image, int x0, int y0, int x1, int y1)
 {
     int number = 0;
@@ -137,10 +137,10 @@ int litPixels(const QImage& image, int x0, int y0, int x1, int y1)
 }
 int litPixels(const QImage& image) { return litPixels(image, 0, 0, image.width(), image.height()); }
 
-/// Leuchtet es in der Naehe dieser Stelle (ein Pixel Spiel fuer die Linienbreite)?
+/// Is it lit near this position (one pixel of play for the line width)?
 bool glowsAt(const QImage& image, int x, int y) { return litPixels(image, x - 2, y - 2, x + 3, y + 3) > 0; }
 
-/// Die Kette Clear -> Shape.
+/// The chain Clear -> Shape.
 ChainNode chain(const ShapeParams& shape)
 {
     ChainNode root;
@@ -154,7 +154,7 @@ ChainNode chain(const ShapeParams& shape)
     return root;
 }
 
-/// Die kuerzeste von drei Messungen, mit der laengsten Taktprobe daneben.
+/// The shortest of three measurements, with the longest clock probe next to it.
 template <typename Work>
 void measure(const std::string& name, Work&& work)
 {
@@ -175,8 +175,8 @@ void measure(const std::string& name, Work&& work)
 
 TEST_CASE("Shape node measurement: Per point and the shape per frame")
 {
-    // --- Per point: das Skript von Wave Outline und Rainbow Outline zusammen, je Punkt
-    //     vier Werte hinein und sechs heraus — wie es der Knoten taete
+    // --- Per point: the script of Wave Outline and Rainbow Outline together, per point
+    //     four values in and six out — as the node would do it
     ScriptSlotHost host("shape", {}, ScriptSlotHost::Dialect::Avs);
     host.setSource(Slot::Point, "r=1+v*0.3; x=x*r; y=y*r; red=0.5+0.5*sin(i*6.283); "
                                 "green=0.5+0.5*sin(i*6.283+2.094); blue=0.5+0.5*sin(i*6.283+4.189);");
@@ -207,7 +207,7 @@ TEST_CASE("Shape node measurement: Per point and the shape per frame")
         measure("Per point, " + std::to_string(points) + " Punkte", [&] { support += perPoint(points); });
     CHECK(std::isfinite(support));
 
-    // --- die Form: umriss rechnet je Punkt jede Harmonische
+    // --- the shape: umriss computes every harmonic per point
     const Series r = series(normalized(sample(square())));
     REQUIRE(r.harmonics() == kHarmonicsMax);
     std::size_t pointsTotal = 0;
@@ -225,7 +225,7 @@ TEST_CASE("Shape draw shape: fitted together — which contour is meant — outl
     DrawShape form = drawShape(drawing);
     REQUIRE(form.contours.size() == 2);
 
-    // --- alle Konturen liegen gemeinsam in −1 … 1, jede an ihrer Stelle
+    // --- all contours lie together in −1 … 1, each in its place
     const auto frame = [](const DrawContour& k) {
         double l = 9.0, r = -9.0, u = 9.0, o = -9.0;
         for (const Point& p : k.points)
@@ -245,25 +245,25 @@ TEST_CASE("Shape draw shape: fitted together — which contour is meant — outl
     CHECK(right[1] == doctest::Approx(1.0));
     CHECK(left[2] == doctest::Approx(-1.0 / 3.0));
     CHECK(left[3] == doctest::Approx(1.0 / 3.0));
-    // die Farbe kommt aus der Datei
+    // the color comes from the file
     CHECK(form.contours[0].blue == doctest::Approx(1.0f));
     CHECK(form.contours[0].red == doctest::Approx(0.0f));
     CHECK(form.contours[1].red == doctest::Approx(1.0f));
 
-    // --- welche Kontur gemeint ist: 0 = jede mit Haken, sonst die eine Kennung
+    // --- which contour is meant: 0 = every checked one, otherwise the one id
     CHECK(addressedContours(form, 0) == std::vector<std::size_t>{0, 1});
     CHECK(addressedContours(form, 2) == std::vector<std::size_t>{1});
     CHECK(addressedContours(form, 7).empty());
     drawing.contours[1].selected = false;
     DrawShape withoutCheckBox = drawShape(drawing);
     CHECK(addressedContours(withoutCheckBox, 0) == std::vector<std::size_t>{0});
-    CHECK(addressedContours(withoutCheckBox, 2) == std::vector<std::size_t>{1});  // beim Namen genannt: auch ohne Haken
-    // ohne Haken steht die andere trotzdem, wo sie stand
+    CHECK(addressedContours(withoutCheckBox, 2) == std::vector<std::size_t>{1});  // called by its name: even when not checked
+    // when not checked, the other one is still where it was
     CHECK(frame(withoutCheckBox.contours[0])[0] == doctest::Approx(-1.0));
-    // eine leere Zeichnung ergibt eine leere Form
+    // an empty drawing yields an empty shape
     CHECK(drawShape(Drawing{}).empty());
 
-    // --- der Umriss: mit vielen Teiltoenen das Quadrat an seiner Stelle
+    // --- the outline: with many partials the square in its place
     DrawContour& k = form.contours[1];
     const std::vector<Point>& fine = outlineOf(k, 512.0, 256);
     REQUIRE(fine.size() == 256);
@@ -275,20 +275,20 @@ TEST_CASE("Shape draw shape: fitted together — which contour is meant — outl
     }
     CHECK(l == doctest::Approx(1.0 / 3.0).epsilon(0.02));
     CHECK(r == doctest::Approx(1.0).epsilon(0.02));
-    // gemerkt: dieselben Werte, dieselbe Liste; ein anderer Wert rechnet neu
+    // remembered: the same values, the same list; another value computes anew
     const Point* before = fine.data();
     CHECK(outlineOf(k, 512.0, 256).data() == before);
     const Point first = fine.front();
     CHECK(outlineOf(k, 1.0, 256).front() != first);
     CHECK(outlineOf(k, 1.0, 64).size() == 64);
-    // mit einem Teilton ist das Quadrat ein Kreis um seine Mitte
+    // with one partial the square is a circle around its center
     const std::vector<Point>& circle = outlineOf(k, 1.0, 64);
     const Point center{2.0 / 3.0, 0.0};
     const double radius = std::abs(circle.front() - center);
     CHECK(radius > 0.3);
     for (const Point& p : circle) CHECK(std::abs(p - center) == doctest::Approx(radius).epsilon(0.001));
 
-    // --- die Kreise: jeder sitzt auf dem vorigen, die Spitze ist der Punkt des Umrisses
+    // --- the circles: each sits on the previous one, the tip is the point of the outline
     for (const double roundTrip : {0.0, 0.3, 0.77})
     {
         const PhasorImage image = phasorImage(k, roundTrip, 8.0);
@@ -302,7 +302,7 @@ TEST_CASE("Shape draw shape: fitted together — which contour is meant — outl
         }
         CHECK(std::abs(image.arms.back() - value(k.series, roundTrip, 8.0, true)) < 1.0e-9);
     }
-    // Harmonics laeuft weich: bei 2,5 spielt das dritte Paar halb mit
+    // Harmonics runs smoothly: at 2.5 the third pair takes part by half
     const PhasorImage half = phasorImage(k, 0.1, 2.5);
     const PhasorImage whole = phasorImage(k, 0.1, 3.0);
     REQUIRE(half.circles.size() == 6);
@@ -360,7 +360,7 @@ TEST_CASE("Shape node: the file — defaults; there and back; limits; the field 
     CHECK(p.beatCode == "size=100");
     CHECK(p.pointCode == "x=x*2");
 
-    // --- was ausserhalb liegt, kommt in seine Grenzen; was fehlt, ist die Vorgabe
+    // --- what lies outside is brought within its limits; what is missing is the default
     {
         QJsonObject file = chainToJson(root);
         QJsonObject rootNode = file.value(QStringLiteral("root")).toObject();
@@ -389,7 +389,7 @@ TEST_CASE("Shape node: the file — defaults; there and back; limits; the field 
         CHECK(q.shape == ShapeParams{}.shape);
     }
 
-    // --- die Feldtabelle: eigener Skript-Host, jeder Regler ist Skriptvariable
+    // --- the field table: own script host, every control is a script variable
     const fieldtable::Type* type = fieldtable::type(EffectParams{ShapeParams{}});
     REQUIRE(type != nullptr);
     CHECK(type->carrier == fieldtable::Carrier::OwnHost);
@@ -401,7 +401,7 @@ TEST_CASE("Shape node: the file — defaults; there and back; limits; the field 
                                     [name](const fieldtable::Field& f) { return f.name == name; });
         CHECK(da);
     }
-    // aus dem Feld Frame steuerbar: kein Feld baut etwas Teures neu
+    // controllable from the field Frame: no field rebuilds anything expensive
     for (const fieldtable::Field& f : type->fields) CHECK(f.fieldClass == fieldtable::FieldClass::Live);
 }
 
@@ -418,7 +418,7 @@ TEST_CASE("Shape node in the image: placement; size; rotation; color; Contour; t
         return;
     }
 
-    // Zwei eigene Zeichnungen im Wegwerf-Ordner: ein rotes Quadrat, zwei Quadrate nebeneinander
+    // Two own drawings in the throwaway folder: a red square, two squares side by side
     OwnFolder folder;
     {
         Drawing one;
@@ -442,7 +442,7 @@ TEST_CASE("Shape node in the image: placement; size; rotation; color; Contour; t
         return vis.debugGrabRootSurface();
     };
 
-    // Das Quadrat fuellt eingepasst −1 … 1; mit Size 50 liegen seine Kanten bei 32 und 96.
+    // Fitted in, the square fills −1 … 1; with Size 50 its edges lie at 32 and 96.
     ShapeParams reason;
     reason.shape = "user:quadrat";
     reason.size = 50.0f;
@@ -454,11 +454,11 @@ TEST_CASE("Shape node in the image: placement; size; rotation; color; Contour; t
     CHECK(glowsAt(image, 32, 64));
     CHECK(glowsAt(image, 64, 32));
     CHECK(glowsAt(image, 64, 96));
-    CHECK(glowsAt(image, 96, 96));  // die Ecke
-    CHECK_FALSE(glowsAt(image, 64, 64));  // ein Umriss, keine Flaeche
+    CHECK(glowsAt(image, 96, 96));  // the corner
+    CHECK_FALSE(glowsAt(image, 64, 64));  // an outline, not an area
     CHECK_FALSE(glowsAt(image, 10, 10));
     {
-        // die Farbe der Kontur aus der Datei: rot
+        // the color of the contour from the file: red
         double rot = 0.0, blue = 0.0;
         for (int x = 92; x <= 100; ++x)
         {
@@ -469,7 +469,7 @@ TEST_CASE("Shape node in the image: placement; size; rotation; color; Contour; t
         CHECK(blue < 0.1);
     }
 
-    // --- Harmonics: mit einem Teilton ein Kreis — die Ecke bleibt dunkel
+    // --- Harmonics: with one partial a circle — the corner stays dark
     {
         ShapeParams p = reason;
         p.harmonics = 1.0f;
@@ -477,7 +477,7 @@ TEST_CASE("Shape node in the image: placement; size; rotation; color; Contour; t
         CHECK(litPixels(circle) > 50);
         CHECK_FALSE(glowsAt(circle, 96, 96));
     }
-    // --- Rotation 45°: eine Spitze zeigt nach rechts, die Kantenmitte ist leer
+    // --- Rotation 45°: one tip points to the right, the middle of the edge is empty
     {
         ShapeParams p = reason;
         p.rotation = 45.0f;
@@ -485,7 +485,7 @@ TEST_CASE("Shape node in the image: placement; size; rotation; color; Contour; t
         CHECK(glowsAt(rotated, 109, 64));
         CHECK_FALSE(glowsAt(rotated, 96, 64));
     }
-    // --- X shift 10 %: ein Zehntel der Breite nach rechts
+    // --- X shift 10 %: one tenth of the width to the right
     {
         ShapeParams p = reason;
         p.xShift = 10.0f;
@@ -493,7 +493,7 @@ TEST_CASE("Shape node in the image: placement; size; rotation; color; Contour; t
         CHECK(glowsAt(shifted, 109, 64));
         CHECK_FALSE(glowsAt(shifted, 96, 64));
     }
-    // --- Y shift negativ: nach oben
+    // --- Y shift negative: upwards
     {
         ShapeParams p = reason;
         p.yShift = -20.0f;
@@ -515,14 +515,14 @@ TEST_CASE("Shape node in the image: placement; size; rotation; color; Contour; t
         CHECK(g > 0.8);
         CHECK(r < 0.1);
     }
-    // --- eine Zeichnung, die es nicht gibt: nichts, und nichts stuerzt
+    // --- a drawing that does not exist: nothing, and nothing crashes
     {
         ShapeParams p = reason;
         p.shape = "user:gibt_es_nicht";
         CHECK(litPixels(imageOf(p)) == 0);
     }
 
-    // --- Contour: 0 zeichnet beide, eine Kennung nur die eine, eine fremde nichts
+    // --- Contour: 0 draws both, an id only that one, a foreign one nothing
     ShapeParams two = reason;
     two.shape = "user:zwei";
     {
@@ -538,18 +538,18 @@ TEST_CASE("Shape node in the image: placement; size; rotation; color; Contour; t
         CHECK(litPixels(imageOf(p)) == 0);
     }
 
-    // --- Frame: ein Skript setzt einen Regler
+    // --- Frame: a script sets a control
     {
         ShapeParams p = reason;
         p.frameCode = "size=25";
         const QImage tiny = imageOf(p);
         CHECK(glowsAt(tiny, 80, 64));
         CHECK_FALSE(glowsAt(tiny, 96, 64));
-        // Script active aus: der Regler gilt
-        const QImage without = imageOf(p, /*skripteAn=*/false);
+        // Script active off: the control applies
+        const QImage without = imageOf(p, /*scriptsOn=*/false);
         CHECK(glowsAt(without, 96, 64));
     }
-    // --- Init laeuft einmal, Frame schreibt fort: Harmonics waechst weich aus dem Kreis
+    // --- Init runs once, Frame carries on: Harmonics grows smoothly out of the circle
     {
         ShapeParams p = reason;
         p.initCode = "harmonics=1";
@@ -566,7 +566,7 @@ TEST_CASE("Shape node in the image: placement; size; rotation; color; Contour; t
         vis.setBeatPeriodOverride(0);
         CHECK(glowsAt(rotated, 109, 64));
     }
-    // --- Point: x und y je Punkt, y nach unten wie bei SuperScope
+    // --- Point: x and y per point, y downwards as with SuperScope
     {
         ShapeParams p = reason;
         p.pointCode = "x=x*0.5";
@@ -579,22 +579,22 @@ TEST_CASE("Shape node in the image: placement; size; rotation; color; Contour; t
         CHECK(litPixels(top, 0, 0, kImage, 60) > litPixels(top, 0, 68, kImage, kImage));
         p.pointCode = "skip=1";
         CHECK(litPixels(imageOf(p)) == 0);
-        p.pointCode = "skip = above(i, 0.5);";  // Beispiel im Handbuch §11
+        p.pointCode = "skip = above(i, 0.5);";  // example in the manual §11
         const int half = litPixels(imageOf(p));
         CHECK(half > 50);
         CHECK(half < litPixels(image) * 3 / 4);
     }
-    // --- die Beispiele des Handbuchs (§11 Shape), woertlich
+    // --- the examples of the manual (§11 Shape), verbatim
     {
-        // Beat laesst die Form zusammenfallen, Frame laesst sie wieder scharf werden
+        // Beat lets the shape collapse, Frame lets it become sharp again
         ShapeParams p = reason;
         p.beatCode = "harmonics = 3;";
         p.frameCode = "harmonics = harmonics + (64 - harmonics) * 0.06;";
         vis.setBeatPeriodOverride(1);
-        CHECK_FALSE(glowsAt(imageOf(p, true, 5), 96, 96));  // jeder Beat: drei Teiltoene, die Ecke fehlt
+        CHECK_FALSE(glowsAt(imageOf(p, true, 5), 96, 96));  // every beat: three partials, the corner is missing
         vis.setBeatPeriodOverride(0);
-        CHECK(glowsAt(imageOf(p, true, 200), 96, 96));  // ohne Beat waechst es auf 64
-        // die Wellenform schiebt jeden Punkt nach aussen: mit v = 1 um 35 %
+        CHECK(glowsAt(imageOf(p, true, 200), 96, 96));  // without a beat it grows to 64
+        // the waveform pushes every point outwards: with v = 1 by 35 %
         ShapeParams q = reason;
         q.pointCode = "r = 1 + v * 0.35; x = x * r; y = y * r;";
         const std::vector<float> spectrum(2 * 512, 0.0f);
@@ -608,7 +608,7 @@ TEST_CASE("Shape node in the image: placement; size; rotation; color; Contour; t
         const std::vector<float> still(2 * 512, 0.0f);
         vis.updateAudioStereo(spectrum.data(), 512, still.data(), 512, 2);
     }
-    // --- Point: `contour` nennt die Kontur, die gerade gezeichnet wird — und die Wahl bleibt
+    // --- Point: `contour` names the contour that is being drawn — and the selection stays
     {
         ShapeParams p = two;
         p.pointCode = "red=if(equal(contour,2),0,1); green=if(equal(contour,2),1,0); blue=0;";
@@ -628,7 +628,7 @@ TEST_CASE("Shape node in the image: placement; size; rotation; color; Contour; t
         CHECK(rightGreen > 0.8);
         CHECK(rightRed < 0.1);
     }
-    // --- Show circles: Kreise und Arme kommen dazu, der erste Arm beginnt in der Mitte
+    // --- Show circles: circles and arms are added, the first arm starts at the center
     {
         ShapeParams p = reason;
         p.harmonics = 8.0f;
@@ -652,8 +652,8 @@ TEST_CASE("Shape node: the nine bundled presets load and compile and draw")
     QGuiApplication app(argc, argv);
 
     const auto entries = nodepresets::list(QStringLiteral("shape"));
-    // Entscheid V3 a (Patrik S121): Heart, Epicycles, Harmonics Sweep, Beat Harmonics, Beat Pulse,
-    // Bass Spin, Wave Outline, Rainbow Outline, Contour Switch — wer eines dazulegt, stellt die Zahl nach
+    // decision V3 a (Patrik S121): Heart, Epicycles, Harmonics Sweep, Beat Harmonics, Beat Pulse,
+    // Bass Spin, Wave Outline, Rainbow Outline, Contour Switch — whoever adds one adjusts the number
     REQUIRE(entries.size() == 9);
 
     std::vector<std::pair<QString, ShapeParams>> presets;
@@ -664,11 +664,11 @@ TEST_CASE("Shape node: the nine bundled presets load and compile and draw")
         QStringList report;
         REQUIRE(nodepresets::load(e.path, QStringLiteral("shape"), params, &report));
         const ShapeParams& p = std::get<ShapeParams>(params);
-        // die Form gibt es, und die genannte Kontur auch
+        // the shape exists, and so does the named contour
         Drawing drawing;
         REQUIRE(getDrawing(QString::fromStdString(p.shape), drawing));
         if (p.contour != 0) CHECK(drawing.find(p.contour) != nullptr);
-        // jedes Skriptfeld uebersetzt
+        // every script field compiles
         ScriptSlotHost host("shape", {}, ScriptSlotHost::Dialect::Avs);
         host.setSource(Slot::Init, p.initCode);
         host.setSource(Slot::Frame, p.frameCode);
@@ -690,7 +690,7 @@ TEST_CASE("Shape node: the nine bundled presets load and compile and draw")
     vis.initialize();
     vis.resize(QSize(kTile, kTile));
     gl.ctx.functions()->glViewport(0, 0, kTile, kTile);
-    vis.setBeatPeriodOverride(12);  // ein Beat alle zwoelf Bilder
+    vis.setBeatPeriodOverride(12);  // one beat every twelve frames
     QImage leaf(3 * kTile, 3 * kTile, QImage::Format_RGB32);
     leaf.fill(Qt::black);
     QPainter painter(&leaf);

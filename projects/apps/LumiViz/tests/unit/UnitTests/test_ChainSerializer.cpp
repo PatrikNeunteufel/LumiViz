@@ -1,10 +1,10 @@
 /**
  ****************************************************************************************
  * @file   test_ChainSerializer.cpp
- * @brief  Round-Trip-Tests fuer die Multieffekt-Ketten-JSON-Persistenz (Roadmap 5.6)
+ * @brief  Round-trip tests for the JSON persistence of multi-effect chains (roadmap 5.6)
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  ****************************************************************************************
  */
 
@@ -131,7 +131,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(p.outAdjustAlpha == 99);
         CHECK(p.crossfadeSeconds == doctest::Approx(3.5));
         CHECK(p.sourceFile == "presets/alt.lvfx");
-        // children der Gruppe ueberleben (Container wie eine Liste)
+        // children of the group survive (container like a list)
         REQUIRE(g.children.size() == 1);
         CHECK(std::holds_alternative<SuperScopeParams>(g.children[0].params));
     }
@@ -160,10 +160,10 @@ TEST_SUITE("ChainSerializer")
         }
         CHECK(warned);
         const ChainNode& restoredInner = root.children[0].children[0];
-        REQUIRE(restoredInner.isList());  // degradiert, nicht geloescht
+        REQUIRE(restoredInner.isList());  // degraded, not deleted
         const auto& asList = std::get<ListParams>(restoredInner.params);
         CHECK(asList.blendOut == BlendMode::Maximum);  // blendOut zog um
-        REQUIRE(restoredInner.children.size() == 1);   // Kinder bleiben
+        REQUIRE(restoredInner.children.size() == 1);   // children stay
     }
 
     TEST_CASE("SuperScope color fields survive the round trip")
@@ -324,11 +324,11 @@ TEST_SUITE("ChainSerializer")
 
     TEST_CASE("Default contract: a preset WITHOUT the S53 keys stays as it was")
     {
-        // Knoten_Parameter_Konzept §2: ein neuer Parameter darf bei Default das
-        // Bild nicht bewegen. S60: die Vorgaben der drei Zeichner sind BEWUSST
-        // auf die AVS-Referenz umgeankert worden (exakte r_rotstar-/r_oscstar-
-        // Ports, Flaechen-Befunde) — der Vertrag pinnt seither die
-        // REFERENZ-Werte, nicht mehr die alten Naeherungs-Literale.
+        // Knoten_Parameter_Konzept §2: a new parameter at its default must not
+        // move the image. S60: the defaults of the three drawers were DELIBERATELY
+        // re-anchored to the AVS reference (exact r_rotstar/r_oscstar
+        // ports, area findings) — since then the contract pins the
+        // REFERENCE values, no longer the old approximation literals.
         QJsonObject doc;
         QJsonObject rootObj;
         rootObj["type"] = "list";
@@ -336,7 +336,7 @@ TEST_SUITE("ChainSerializer")
         for (const char* key : {"rotatingStars", "oscStar", "oscRing"})
         {
             QJsonObject k;
-            k["type"] = key;  // NUR der Typ — wie eine Datei von vor S53
+            k["type"] = key;  // ONLY the type — like a file from before S53
             kids.append(k);
         }
         rootObj["children"] = kids;
@@ -345,7 +345,7 @@ TEST_SUITE("ChainSerializer")
         const ChainNode r = chainFromJson(doc, nullptr);
         REQUIRE(r.children.size() == 3);
         const auto& a = std::get<RotatingStarsParams>(r.children[0].params);
-        CHECK(a.points == 5);                              // Pentagramm
+        CHECK(a.points == 5);                              // pentagram
         CHECK(a.skip == 2);
         CHECK(a.stars == 2);
         CHECK(a.rotSpeed == doctest::Approx(0.1f));     // r_rotstar: r1 += 0.1
@@ -373,7 +373,7 @@ TEST_SUITE("ChainSerializer")
         for (const char* key : {"metaballs3d", "tentacles3d", "fyrewurx", "triangle"})
         {
             QJsonObject k;
-            k["type"] = key;  // NUR der Typ — wie eine Datei von vor S53
+            k["type"] = key;  // ONLY the type — like a file from before S53
             kids.append(k);
         }
         rootObj["children"] = kids;
@@ -394,7 +394,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(f.hueDrift == doctest::Approx(0.6f));
         CHECK(f.burstSpread == doctest::Approx(1.0f));
         const auto& tri = std::get<TriangleParams>(r.children[3].params);
-        CHECK(tri.filled);  // GEFUELLT ist der Referenzzustand (S51)
+        CHECK(tri.filled);  // FILLED is the reference state (S51)
         CHECK(tri.lineWidth == doctest::Approx(1.0f));
     }
 
@@ -427,7 +427,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(std::get<OscRingParams>(r.children[2].params).frameCode ==
               "segments=40+vol*100");
 
-        // Opt-in: ohne Schluessel bleiben die Felder leer, es laeuft kein Skript.
+        // Opt-in: without the key the fields stay empty, no script runs.
         QJsonObject doc;
         QJsonObject rootObj;
         rootObj["type"] = "list";
@@ -546,19 +546,19 @@ TEST_SUITE("ChainSerializer")
         CHECK(std::get<MultiDelayParams>(r.children[11].params).frameCode ==
               "delay=4+vol*20");
 
-        // Fadeout und VideoDelay wurden von Aggregat-Init auf Blockform
-        // umgestellt — ihre uebrigen Felder muessen weiter durchkommen.
+        // Fadeout and VideoDelay were converted from aggregate init to block
+        // form — their other fields must still come through.
         CHECK(std::get<FadeoutParams>(r.children[6].params).fadeLen == 16);
         CHECK(std::get<VideoDelayParams>(r.children[10].params).delay == 10);
     }
 
     TEST_CASE("Strand D: EVERY node with script fields keeps them in the round trip")
     {
-        // Block 2 (S53) — die restlichen Trans-/Bild-Effekte. `Movement`
-        // fehlt bewusst: es baut eine statische Tabelle, ein Skript koennte
-        // dort nichts bewegen (Befund movement3b.lvfx, S53). Ein Feld, das der
-        // Serializer verliert, waere ein stiller Blindgaenger: der Editor zeigt
-        // es, das Preset merkt es sich nicht.
+        // Block 2 (S53) — the remaining trans/image effects. `Movement`
+        // is missing deliberately: it builds a static table, a script could
+        // not move anything there (finding movement3b.lvfx, S53). A field that the
+        // serializer loses would be a silent dud: the editor shows
+        // it, the preset does not remember it.
         ChainNode root; root.params = ListParams{};
         auto push = [&root](EffectParams p) {
             ChainNode n; n.params = std::move(p); root.children.push_back(std::move(n));
@@ -602,8 +602,8 @@ TEST_SUITE("ChainSerializer")
                         return nullptr;
                 },
                 child.params);
-            REQUIRE(code != nullptr);   // Typ hat das Feld gar nicht → Fehler
-            CHECK(*code == kCode);      // …oder der Serializer verliert es
+            REQUIRE(code != nullptr);   // type does not have the field at all → error
+            CHECK(*code == kCode);      // …or the serializer loses it
             ++seen;
         }
         CHECK(seen == 22);
@@ -611,9 +611,9 @@ TEST_SUITE("ChainSerializer")
 
     TEST_CASE("Default contract CLASS A: the defaults are the reference values")
     {
-        // Diese drei Knoten bilden Referenz-Quelltext zeilengenau nach; ihre
-        // Vorgaben MUESSEN die Originalwerte sein (r_dotpln/r_bspin/r_parts),
-        // sonst weicht jedes importierte Preset stillschweigend ab.
+        // These three nodes replicate reference source code line by line; their
+        // defaults MUST be the original values (r_dotpln/r_bspin/r_parts),
+        // otherwise every imported preset deviates silently.
         QJsonObject doc;
         QJsonObject rootObj;
         rootObj["type"] = "list";
@@ -634,15 +634,15 @@ TEST_SUITE("ChainSerializer")
         CHECK(dp.settle == doctest::Approx(0.15f));
         const auto& bs = std::get<BassSpinParams>(r.children[1].params);
         CHECK(bs.smoothing == doctest::Approx(0.7f));
-        // EXAKT der Original-Ausdruck, nicht das mathematische pi/6 — die
-        // beiden trennen 4,7e-7, was sich ueber die Frames aufsummiert.
+        // EXACTLY the original expression, not the mathematical pi/6 — the
+        // two are 4.7e-7 apart, which adds up over the frames.
         CHECK(bs.spinStep == 3.14159f / 6.0f);
         const auto& mp = std::get<MovingParticleParams>(r.children[2].params);
         CHECK(mp.spring == doctest::Approx(0.004f));
         CHECK(mp.damping == doctest::Approx(0.991f));
 
-        // Und ohne Skript: kein Skript. Der Editor weist bei diesen drei
-        // Knoten darauf hin, dass ein Skript die Referenz verlaesst.
+        // And without a script: no script. On these three nodes the editor
+        // points out that a script leaves the reference.
         CHECK(dp.frameCode.empty());
         CHECK(bs.frameCode.empty());
         CHECK(mp.frameCode.empty());
@@ -700,7 +700,7 @@ TEST_SUITE("ChainSerializer")
         MovementParams mp;
         mp.builtinRemap = 7;   // blocky partial out
         mp.blend = true;
-        mp.subpixel = false;   // r_trans schliesst 1/2/7 vom Subpixel aus
+        mp.subpixel = false;   // r_trans excludes 1/2/7 from subpixel
         mp.sourceMapped = 2;
         leaf.params = mp;
         root.children.push_back(std::move(leaf));
@@ -833,7 +833,7 @@ TEST_SUITE("ChainSerializer")
         root.params = ListParams{};
         ChainNode leaf;
         VideoSourceParams vp;
-        vp.source = 99;    // Serialisieren schreibt roh …
+        vp.source = 99;    // Serializing writes raw …
         vp.speed = 1000.0;
         vp.fit = -3;
         vp.blend = 7;
@@ -842,7 +842,7 @@ TEST_SUITE("ChainSerializer")
         root.children.push_back(std::move(leaf));
         const ChainNode restored = chainFromJson(chainToJson(root), nullptr);
         const auto& v = std::get<VideoSourceParams>(restored.children[0].params);
-        // … der Leser klemmt auf die videosource-Grenzen (SSOT EffectChain.hpp)
+        // … the reader clamps to the videosource limits (SSOT EffectChain.hpp)
         CHECK(v.source == vs::kSourceMax);
         CHECK(v.speed == doctest::Approx(vs::kMaxSpeed));
         CHECK(v.fit == 0);
@@ -1183,7 +1183,7 @@ TEST_SUITE("ChainSerializer")
         REQUIRE(ps.colors.size() == 2);
         CHECK(ps.colors[1] == 0x00FF00u);
 
-        // Alt-Dokument (vor S48): source/drawMode werden auf mode gemappt.
+        // Old document (before S48): source/drawMode are mapped to mode.
         QJsonObject legacy;
         legacy["type"] = "simpleScope";
         legacy["source"] = 1;    // waveform
@@ -1494,18 +1494,18 @@ TEST_SUITE("ChainSerializer")
         CHECK(p.text.find("'vol' -> 'vol_p'") != std::string::npos);
         CHECK(p.text.find("Import: test.avs") == 0);
         CHECK(effectTypeKey(EffectParams{ImportNotesParams{}}) == "importNotes");
-        // Eigener Typ, nicht als Comment gespeichert — sonst waere das Protokoll
-        // beim Laden ein editierbarer Kommentar.
+        // A type of its own, not stored as Comment — otherwise the log would be
+        // an editable comment after loading.
         CHECK(effectTypeKey(EffectParams{CommentParams{}}) != "importNotes");
     }
 
     TEST_CASE("Set Render Mode: node switch and override are independent")
     {
-        // Bis S51 schrieb der Params-Visitor sein Override-Flag unter denselben
-        // Schluessel "enabled" wie der Knoten und ueberschrieb ihn dabei — der
-        // Auge-Zustand ging beim Speichern verloren. Der alte Test sah das nicht,
-        // weil er nur das Params-Flag prueft (dieselbe Luecke wie beim
-        // Texer-II-Decoder). Alle vier Kombinationen einzeln.
+        // Up to S51 the params visitor wrote its override flag under the same
+        // key "enabled" as the node and overwrote it — the
+        // eye state was lost when saving. The old test did not see that
+        // because it checks only the params flag (the same gap as with the
+        // Texer II decoder). All four combinations individually.
         for (const bool nodeOn : {false, true})
         {
             for (const bool overrideOn : {false, true})
@@ -1528,11 +1528,11 @@ TEST_SUITE("ChainSerializer")
             }
         }
 
-        // Altbestand: dort trug "enabled" das Override-Flag (und ueberschrieb den
-        // Knoten-Schalter). Es muss weiter gelesen werden, sonst kippen
-        // bestehende .lvfx auf den Default. Das Alt-Layout wird aus echtem JSON
-        // rekonstruiert, damit der Fall nicht an einem unvollstaendigen
-        // Handaufbau vorbeiprueft.
+        // Old files: there "enabled" carried the override flag (and overwrote the
+        // node switch). It must still be read, otherwise
+        // existing .lvfx flip to the default. The old layout is reconstructed from real
+        // JSON, so that the case does not miss the point through an incomplete
+        // hand-built document.
         ChainNode legacyRoot;
         legacyRoot.params = ListParams{};
         ChainNode legacyLeaf;
@@ -1547,7 +1547,7 @@ TEST_SUITE("ChainSerializer")
         REQUIRE(kids.size() == 1);
         QJsonObject kid = kids[0].toObject();
         kid.remove("overrideBlend");
-        kid["enabled"] = false;  // so schrieb es der alte Serializer
+        kid["enabled"] = false;  // this is how the old serializer wrote it
         kids[0] = kid;
         legacyRootObj["children"] = kids;
         legacy["root"] = legacyRootObj;
@@ -1586,7 +1586,7 @@ TEST_SUITE("ChainSerializer")
         bp.threshold = 0.25f;
         bp.vignette = true;
         bp.vignetteStrength = 0.4f;
-        bp.post = false;  // Nicht-Default — muss den Roundtrip ueberleben
+        bp.post = false;  // non-default — must survive the round trip
         leaf.params = bp;
         root.children.push_back(std::move(leaf));
 
@@ -1600,7 +1600,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(p.vignette == true);
         CHECK(p.vignetteStrength == doctest::Approx(0.4f));
         CHECK(p.post == false);
-        CHECK(BloomParams{}.post == true);  // Default: Anzeige-only (S48)
+        CHECK(BloomParams{}.post == true);  // default: display-only (S48)
         CHECK(effectTypeKey(EffectParams{BloomParams{}}) == "bloom");
     }
 
@@ -1851,7 +1851,7 @@ TEST_SUITE("ChainSerializer")
         const ChainNode restored = chainFromJson(json, &report);
         CHECK(report.isEmpty());
 
-        // Struktur
+        // structure
         REQUIRE(restored.isList());
         REQUIRE(restored.children.size() == 3);
         CHECK(std::get<ListParams>(restored.params).clearEveryFrame == true);
@@ -1872,7 +1872,7 @@ TEST_SUITE("ChainSerializer")
         CHECK(s.lineWidth == doctest::Approx(3.5f));
         CHECK(s.audioChannel == 1);
 
-        // Verschachtelte Liste + Blend + Code
+        // nested list + blend + code
         REQUIRE(restored.children[2].isList());
         const auto& nl = std::get<ListParams>(restored.children[2].params);
         CHECK(nl.blendIn == BlendMode::Buffer);
@@ -1991,7 +1991,7 @@ TEST_SUITE("MilkdropNode")
         CHECK(rp->preset.perPixel == "rot=rot+q1*0.02;");
         CHECK(rp->preset.warpShaderText ==
               "shader_body { ret = 1 - tex2D(sampler_main, uv).xyz; }");
-        // Klassifikation wird beim Laden NEU abgeleitet (SSOT = Shader-Text)
+        // The classification is derived ANEW when loading (SSOT = shader text)
         CHECK(rp->preset.warpInfo.shaderClass == lumi::milk::ShaderClass::Custom);
         REQUIRE(rp->preset.waves.size() == 1);
         CHECK(rp->preset.waves[0].enabled);
@@ -2006,10 +2006,10 @@ TEST_SUITE("MilkdropNode")
 
     TEST_CASE("Image embedding (S43): referenced ones stay and orphaned ones are dropped")
     {
-        // Entscheid Patrik S43: beim Speichern werden genau die aktuell
-        // referenzierten Bilder eingebettet (Datei bevorzugt, sonst die
-        // vorhandene Einbettung); nicht mehr referenzierte Alt-Eintraege
-        // verschwinden dabei automatisch.
+        // Decision Patrik S43: when saving, exactly the currently
+        // referenced images are embedded (file preferred, otherwise the
+        // existing embedding); old entries that are no longer referenced
+        // disappear automatically.
         ChainNode root;
         root.params = ListParams{};
         MilkdropNodeParams mp;
@@ -2021,12 +2021,12 @@ TEST_SUITE("MilkdropNode")
         mp.preset.compShaderText =
             "sampler sampler_lines2;\n"
             "shader_body { ret = tex2D(sampler_lines2, uv).xyz; }";
-        // presetDir zeigt ins Leere -> Datei nicht auffindbar, die VORHANDENE
-        // Einbettung muss uebernommen werden; 'verwaist' ist nicht referenziert
+        // presetDir points nowhere -> file cannot be found, the EXISTING
+        // embedding must be kept; 'verwaist' is not referenced
         mp.presetDir = "C:/gibt/es/nicht";
         mp.embeddedImages["triangle.png"] = "U3ByaXRl";  // "Sprite" (Base64)
         mp.embeddedImages["lines2"] = "VGV4dHVy";        // "Textur"
-        mp.embeddedImages["verwaist"] = "QWx0";          // nicht referenziert
+        mp.embeddedImages["verwaist"] = "QWx0";          // not referenced
         ChainNode milk;
         milk.params = std::move(mp);
         root.children.push_back(std::move(milk));
@@ -2083,9 +2083,9 @@ TEST_SUITE("MilkdropNode")
         CHECK(!mp->preset.warpShaderText.empty());
         CHECK(mp->revision == 1);
         CHECK(!mp->presetDir.empty());
-        CHECK(root.children[0].nodeId != 0);  // setChain hat kompiliert
+        CHECK(root.children[0].nodeId != 0);  // setChain has compiled
 
-        // Import-Report hat Paritaet zum alten Standalone-Pfad (Transpile-Note)
+        // The import report is on par with the old standalone path (transpile note)
         bool hasTranspileNote = false;
         for (const QString& line : report)
         {
@@ -2102,7 +2102,7 @@ TEST_SUITE("MilkdropNode")
         mp.preset.name = "wechsel";
         mp.pufferWechsel = BufferSwap::Fading;
         mp.pufferFading = 0.25;
-        mp.changeCounter = 7;   // transient — darf NICHT mitreisen
+        mp.changeCounter = 7;   // transient — must NOT travel along
         mp.changeInherited = 0.25;
         ChainNode n;
         n.params = std::move(mp);
@@ -2120,7 +2120,7 @@ TEST_SUITE("MilkdropNode")
         CHECK(rp->changeInherited == doctest::Approx(1.0));
         CHECK(rp->changeFadeOutSec == doctest::Approx(0.0));
 
-        // Ausblenden-Roundtrip (S66): Modus + Dauer reisen mit
+        // Fade-out round trip (S66): mode + duration travel along
         {
             ChainNode root2;
             root2.params = ListParams{};
@@ -2139,7 +2139,7 @@ TEST_SUITE("MilkdropNode")
             CHECK(rp2->pufferAusblendSek == doctest::Approx(5.5));
         }
 
-        // Migration: Dokument OHNE die Felder ⇒ AppEinstellung + 0.5
+        // Migration: document WITHOUT the fields ⇒ AppSetting + 0.5
         QJsonObject o = chainToJson(root);
         QJsonObject rootObj = o.value("root").toObject();
         QJsonArray children = rootObj.value("children").toArray();
@@ -2172,7 +2172,7 @@ TEST_SUITE("MilkdropNode")
             CHECK(mp->changeCounter == 0);
         }
 
-        // Zweites Laden = In-Place-Tausch. App-Default Behalten ⇒ Erbe 1.0
+        // Second load = in-place swap. App default Keep ⇒ inherited 1.0
         REQUIRE(host.loadMilkFile(path, nullptr));
         {
             const auto* mp =
@@ -2183,7 +2183,7 @@ TEST_SUITE("MilkdropNode")
             CHECK(mp->revision == 2);
         }
 
-        // App-Default Loeschen greift bei Node-Einstellung AppEinstellung
+        // App default Delete takes effect with the node setting AppSetting
         host.setMilkdropBufferChangeDefault(BufferSwap::Delete, 0.5);
         REQUIRE(host.loadMilkFile(path, nullptr));
         {
@@ -2194,7 +2194,7 @@ TEST_SUITE("MilkdropNode")
             CHECK(mp->changeInherited == doctest::Approx(0.0));
         }
 
-        // Node-Einstellung Fading uebersteuert den App-Default
+        // node setting Fading overrides the app default
         {
             auto* mp =
                 std::get_if<MilkdropNodeParams>(&host.chain().children[0].params);
@@ -2209,12 +2209,12 @@ TEST_SUITE("MilkdropNode")
             REQUIRE(mp != nullptr);
             CHECK(mp->changeCounter == 3);
             CHECK(mp->changeInherited == doctest::Approx(0.3));
-            // die Node-Einstellung selbst ueberlebt den Preset-Tausch
+            // the node setting itself survives the preset swap
             CHECK(mp->pufferWechsel == BufferSwap::Fading);
             CHECK(mp->pufferFading == doctest::Approx(0.3));
         }
 
-        // Ausblenden (S66): Erbe bleibt (1.0), Dauer wird transportiert
+        // Fade-out (S66): inherited value stays (1.0), duration is passed on
         {
             auto* mp =
                 std::get_if<MilkdropNodeParams>(&host.chain().children[0].params);
@@ -2232,7 +2232,7 @@ TEST_SUITE("MilkdropNode")
             CHECK(mp->changeFadeOutSec == doctest::Approx(3.5));
         }
 
-        // ... und ein Folgewechsel mit Fading raeumt die Ausblend-Dauer wieder ab
+        // ... and a subsequent change with Fading clears the fade-out duration again
         {
             auto* mp =
                 std::get_if<MilkdropNodeParams>(&host.chain().children[0].params);
@@ -2250,8 +2250,8 @@ TEST_SUITE("MilkdropNode")
     }
 }
 
-// „Preset as Group" (S82): Preset-Datei → Baum ohne die laufende Kette, und
-// daraus der Inhalt einer Host-Gruppe (Entscheid Patrik S82: Kopie, 1a/2a)
+// "Preset as Group" (S82): preset file → tree without the running chain, and
+// from it the content of a host group (decision Patrik S82: copy, 1a/2a)
 TEST_SUITE("PresetAsGroup")
 {
     namespace
@@ -2302,9 +2302,9 @@ TEST_SUITE("PresetAsGroup")
 
         ChainNode tree;
         REQUIRE(MultiEffectVisualizer::buildPresetTree(filePath, tree));
-        CHECK_FALSE(hasRenderScale(tree));  // wirkt global — nicht in eine Gruppe
+        CHECK_FALSE(hasRenderScale(tree));  // acts globally — not into a group
 
-        // Paritaet: loadAvsFile = derselbe Baum + genau ein Render-Scale vorn
+        // Parity: loadAvsFile = the same tree + exactly one Render Scale in front
         MultiEffectVisualizer host;
         (void)host.loadAvsFile(filePath);
         REQUIRE(host.chain().children.size() == tree.children.size() + 1);
@@ -2318,7 +2318,7 @@ TEST_SUITE("PresetAsGroup")
 
     TEST_CASE(".lvfx: a root with its own settings stays as an inner list")
     {
-        const ChainNode source = buildRichChain();  // clearEveryFrame, kompiliert
+        const ChainNode source = buildRichChain();  // clearEveryFrame, compiled
         const std::filesystem::path file =
             std::filesystem::temp_directory_path() / "lumiviz_preset_als_gruppe.lvfx";
         const QString filePath = QString::fromStdWString(file.wstring());
@@ -2329,12 +2329,12 @@ TEST_SUITE("PresetAsGroup")
         std::filesystem::remove(file);
 
         const auto content = MultiEffectVisualizer::presetGroupChildren(std::move(tree));
-        REQUIRE(content.size() == 1);  // die Wurzel als EINE Liste
+        REQUIRE(content.size() == 1);  // the root as ONE list
         const auto* lp = std::get_if<ListParams>(&content[0].params);
         REQUIRE(lp != nullptr);
         CHECK(lp->clearEveryFrame);
         CHECK(content[0].children.size() == source.children.size());
-        CHECK(allIdsZero(content[0]));  // compileChain vergibt neue
+        CHECK(allIdsZero(content[0]));  // compileChain assigns new ones
     }
 
     TEST_CASE("Unknown extension or missing file: false and the target unchanged")
@@ -2348,7 +2348,7 @@ TEST_SUITE("PresetAsGroup")
     }
 }
 
-// Block F, F4 (S85): Modulationen am Knoten — nur wenn belegt in der Datei
+// Block F, F4 (S85): modulations at the node — in the file only when assigned
 TEST_SUITE("Modulation F4")
 {
     TEST_CASE("Round trip: source; depth; rate; smoothing; check mark; node switch")
@@ -2374,7 +2374,7 @@ TEST_SUITE("Modulation F4")
         CHECK_FALSE(j.value("modulationActive").toBool(true));
         const QJsonObject jb = j.value("mods").toArray().at(1).toObject();
         CHECK(jb.value("source").toString() == QStringLiteral("beatEnvelope"));
-        CHECK_FALSE(jb.contains("rateHz"));  // Rate nur bei LFOs
+        CHECK_FALSE(jb.contains("rateHz"));  // rate only for LFOs
 
         const ChainNode r = nodeFromJson(j, nullptr);
         REQUIRE(r.mods.size() == 2);
@@ -2405,7 +2405,7 @@ TEST_SUITE("Modulation F4")
         QStringList report;
         const ChainNode r = nodeFromJson(broken, &report);
         REQUIRE(r.mods.size() == 1);
-        CHECK(r.mods[0].source == ModSource::LfoSinus);  // Vorgabe bleibt
+        CHECK(r.mods[0].source == ModSource::LfoSinus);  // default stays
         CHECK(report.join(QStringLiteral(" | ")).contains(QStringLiteral("unknown source")));
     }
 
@@ -2423,8 +2423,8 @@ TEST_SUITE("Modulation F4")
     }
 }
 
-// Presetverweis (S82): Host-Gruppe mit `verweis` — die Kette speichert nur
-// den Pfad, der Inhalt kommt beim Laden frisch aus der Datei
+// Preset link (S82): host group with `link` — the chain stores only
+// the path, the content comes fresh from the file when loading
 TEST_SUITE("PresetReference")
 {
     namespace
@@ -2461,7 +2461,7 @@ TEST_SUITE("PresetReference")
         ChainNode g = linkTo("irgendwo/intro.lvfx");
         ChainNode clear;
         clear.params = ClearParams{};
-        g.children.push_back(std::move(clear));  // geladener Inhalt
+        g.children.push_back(std::move(clear));  // loaded content
         const ChainNode root = chain({std::move(g)});
 
         const QJsonObject json = nodeToJson(root.children[0]);
@@ -2473,14 +2473,14 @@ TEST_SUITE("PresetReference")
     TEST_CASE("Load: a relative reference gets its content from the neighboring file")
     {
         std::filesystem::create_directories(tempFile(""));
-        // Quelle: zwei Knoten, neutrale Wurzel
+        // source: two nodes, neutral root
         ChainNode fade;
         fade.params = FadeoutParams{};
         ChainNode clear;
         clear.params = ClearParams{};
         const ChainNode source = chain({std::move(fade), std::move(clear)});
         REQUIRE(saveChainToFile(source, q(tempFile("intro.lvfx"))));
-        // Kette mit Verweis per RELATIVEM Pfad
+        // chain with a link via a RELATIVE path
         const ChainNode withLink = chain({linkTo("intro.lvfx")});
         REQUIRE(saveChainToFile(withLink, q(tempFile("show.lvfx"))));
 
@@ -2490,15 +2490,15 @@ TEST_SUITE("PresetReference")
                                                        &report));
         REQUIRE(loaded.children.size() == 1);
         CHECK(loaded.children[0].isReference());
-        CHECK(loaded.children[0].children.size() == 2);  // frisch aus intro.lvfx
+        CHECK(loaded.children[0].children.size() == 2);  // fresh from intro.lvfx
         CHECK(report.isEmpty());
         std::filesystem::remove_all(tempFile(""));
     }
 
-    // S85: loadChainFromFile vergab die IDs VOR dem Aufloesen — der Inhalt der
-    // Verweise kam mit nodeId 0 an, alle seine Knoten teilten sich eine
-    // Laufzeit (Presets liefen zu schnell/zu langsam, bis ein Panel-Klick
-    // recompileChain ausloeste). Zwei Verweise auf dieselbe Datei wie in
+    // S85: loadChainFromFile assigned the ids BEFORE resolving — the content of the
+    // links arrived with nodeId 0, all its nodes shared one
+    // runtime (presets ran too fast/too slow until a panel click
+    // triggered recompileChain). Two links to the same file as in
     // asset/effectchain/list.lvfx2.
     TEST_CASE("Load: resolved references carry unique ids other than 0")
     {
@@ -2526,15 +2526,15 @@ TEST_SUITE("PresetReference")
             for (const ChainNode& c : n.children) collect(c);
         };
         collect(loaded);
-        CHECK(nodes == 7);  // Wurzel + 2 Gruppen + je 2 Knoten
+        CHECK(nodes == 7);  // root + 2 groups + 2 nodes each
         CHECK(ids.size() == static_cast<std::size_t>(nodes));
         std::filesystem::remove_all(tempFile(""));
     }
 
-    // S87, Befund Patrik: einen Verweis entfernt, einen neuen an die Stelle
-    // gezogen — gezeigt wurde weiter das alte Preset. Die Ids wurden als
-    // `max + 1` vergeben, der neue Knoten erbte also die Id des entfernten
-    // und damit dessen Laufzeit.
+    // S87, finding Patrik: a link removed, a new one dragged to its
+    // place — the old preset was still shown. The ids were assigned as
+    // `max + 1`, so the new node inherited the id of the removed one
+    // and with it its runtime.
     TEST_CASE("Remove + insert: a new node never gets the id of a removed one")
     {
         ChainNode a;
@@ -2546,7 +2546,7 @@ TEST_SUITE("PresetReference")
         const std::uint64_t old = vis.chain().children[1].nodeId;
         REQUIRE(old != 0);
 
-        // entfernen, kompilieren, einfuegen (wie zwei Panel-Schritte)
+        // remove, compile, insert (like two panel steps)
         vis.chain().children.pop_back();
         vis.recompileChain();
         ChainNode fresh;
@@ -2557,7 +2557,7 @@ TEST_SUITE("PresetReference")
         CHECK(second != 0);
         CHECK(second != old);
 
-        // und noch einmal: auch die zweite Id kommt nicht wieder
+        // and once more: the second id does not come back either
         vis.chain().children.pop_back();
         ChainNode third;
         third.params = FadeoutParams{};
@@ -2595,19 +2595,19 @@ TEST_SUITE("PresetReference")
         std::get<HostGroupParams>(g.params).verweis = true;
         CHECK(g.isReference());
         CHECK_FALSE(g.acceptsChildren());
-        CHECK(g.isContainer());  // Laufzeit und Kompilieren sehen ihn weiter als Container
+        CHECK(g.isContainer());  // runtime and compiling still see it as a container
     }
 }
 
-// S89 (Auftrag Patrik): vor jedem Laden und beim Schliessen wird gefragt, ob
-// ungespeicherte Aenderungen verloren gehen duerfen. Grundlage ist der
-// Vergleich „wie wuerde es gespeichert" gegen den gemerkten Stand.
+// S89 (job from Patrik): before every load and when closing, the user is asked whether
+// unsaved changes may be lost. The basis is the
+// comparison "how would it be saved" against the remembered state.
 TEST_SUITE("Unsaved changes")
 {
     TEST_CASE("Chain: freshly set is unchanged; an edit is changed; there and back is unchanged")
     {
         MultiEffectVisualizer vis;
-        CHECK_FALSE(vis.chainChanged());  // die eingebaute Startkette
+        CHECK_FALSE(vis.chainChanged());  // the built-in start chain
 
         ChainNode root;
         root.params = ListParams{};
@@ -2620,18 +2620,18 @@ TEST_SUITE("Unsaved changes")
         CHECK_FALSE(vis.chainChanged());
         CHECK_FALSE(vis.chainProbablyChanged());
 
-        // Edit wie aus dem Panel: Feld aendern, neu uebersetzen
+        // Edit as from the panel: change a field, recompile
         std::get<ClearParams>(vis.chain().children[0].params).color = 0x445566;
         (void)vis.recompileChain();
         CHECK(vis.chainProbablyChanged());
         CHECK(vis.chainChanged());
 
-        // hin und zurueck ist keine Aenderung
+        // back and forth is not a change
         std::get<ClearParams>(vis.chain().children[0].params).color = 0x112233;
         (void)vis.recompileChain();
         CHECK_FALSE(vis.chainChanged());
 
-        // Struktur: ein Knoten mehr, das Auge, der Name
+        // Structure: one node more, the eye, the name
         vis.chain().children.push_back(clear);
         (void)vis.recompileChain();
         CHECK(vis.chainChanged());
@@ -2644,17 +2644,17 @@ TEST_SUITE("Unsaved changes")
         (void)vis.recompileChain();
         CHECK(vis.chainChanged());
 
-        // „gespeichert": der Aufrufer merkt den Stand
+        // "saved": the caller remembers the state
         vis.rememberChainRevision();
         CHECK_FALSE(vis.chainChanged());
         CHECK_FALSE(vis.chainProbablyChanged());
 
-        // nur neu uebersetzen (ohne Aenderung) macht nichts geaendert —
-        // auch nicht in der billigen Fassung
+        // merely recompiling (without a change) marks nothing as changed —
+        // not in the cheap version either
         (void)vis.recompileChain();
         CHECK_FALSE(vis.chainProbablyChanged());
 
-        // die genaue Fassung sieht auch eine Aenderung OHNE recompileChain
+        // the exact version also sees a change WITHOUT recompileChain
         vis.chain().children[0].displayName = "Anders";
         CHECK(vis.chainChanged());
     }
@@ -2669,7 +2669,7 @@ TEST_SUITE("Unsaved changes")
         (void)a.recompileChain();
         CHECK(a.chainChanged());
         REQUIRE(a.saveChainFile(file));
-        CHECK(a.chainChanged());  // saveChainFile ist const — der Aufrufer merkt
+        CHECK(a.chainChanged());  // saveChainFile is const — the caller remembers
         a.rememberChainRevision();
         CHECK_FALSE(a.chainChanged());
 
@@ -2679,8 +2679,8 @@ TEST_SUITE("Unsaved changes")
         CHECK_FALSE(b.chainChanged());
     }
 
-    // Entscheid Patrik S89 (3a): Save ueberschreibt still nur eine EIGENE
-    // .lvfx/.lvfx2 — sonst verhaelt es sich wie Save As.
+    // Decision Patrik S89 (3a): Save silently overwrites only the user's OWN
+    // .lvfx/.lvfx2 — otherwise it behaves like Save As.
     TEST_CASE("Save against Save As: silent only into the own file with a matching extension")
     {
         using lumi::ui::silentlySavable;
@@ -2705,26 +2705,26 @@ TEST_SUITE("Unsaved changes")
 
         CHECK(silentlySavable(flat, false, protectedFolders));
         CHECK(silentlySavable(stack, true, protectedFolders));
-        // neue Kette: kein laufendes Preset
+        // new chain: no current preset
         CHECK_FALSE(silentlySavable(QString(), false, protectedFolders));
-        // importiert: keine eigene Kette
+        // imported: not a chain of the user's own
         CHECK_FALSE(silentlySavable(avs, false, protectedFolders));
         CHECK_FALSE(silentlySavable(milk, false, protectedFolders));
-        // die Endung muesste wechseln (Host-Gruppe dazu / weg)
+        // the extension would have to change (host group added / removed)
         CHECK_FALSE(silentlySavable(flat, true, protectedFolders));
         CHECK_FALSE(silentlySavable(stack, false, protectedFolders));
-        // mitgeliefert: nie still, auch nicht in Unterordnern und bei anderer Schreibweise
+        // bundled: never silently, not in subfolders or with different spelling either
         CHECK_FALSE(silentlySavable(example, false, protectedFolders));
         CHECK_FALSE(silentlySavable(low, false, protectedFolders));
         CHECK_FALSE(silentlySavable(example.toUpper(), false, protectedFolders));
-        // ein Ordner mit gleichem Namensanfang ist NICHT geschuetzt
+        // a folder with the same beginning of the name is NOT protected
         CHECK(silentlySavable(flat, false, {own.path().chopped(1)}));
-        // die Datei gibt es nicht mehr: lieber fragen
+        // the file no longer exists: better ask
         CHECK_FALSE(silentlySavable(own.filePath(QStringLiteral("weg.lvfx")), false, protectedFolders));
 
         CHECK(lumi::ui::chainExtension(true) == QStringLiteral(".lvfx2"));
         CHECK(lumi::ui::chainExtension(false) == QStringLiteral(".lvfx"));
-        // der Programmordner gilt immer als mitgeliefert
+        // the program folder always counts as bundled
         CHECK(lumi::ui::bundledFolders().contains(QCoreApplication::applicationDirPath()));
     }
 
@@ -2739,10 +2739,10 @@ TEST_SUITE("Unsaved changes")
         std::get<LyricsParams>(vis.karaokeChain().children[0].params).yShift = -40;
         (void)vis.recompileKaraoke();
         CHECK(vis.karaokeChanged());
-        // das selbsttaetige Schreiben der Ablage ist KEIN Speichern
+        // the automatic writing of the store is NOT saving
         REQUIRE(vis.saveKaraokeFile(file));
         CHECK(vis.karaokeChanged());
-        vis.rememberKaraokeRevision();  // unter einem Namen gespeichert
+        vis.rememberKaraokeRevision();  // saved under a name
         CHECK_FALSE(vis.karaokeChanged());
 
         vis.setKaraokeDefaults();
@@ -2750,7 +2750,7 @@ TEST_SUITE("Unsaved changes")
         REQUIRE(vis.loadKaraokeFile(file));
         CHECK_FALSE(vis.karaokeChanged());
         CHECK(std::get<LyricsParams>(vis.karaokeChain().children[0].params).yShift == -40);
-        // die Kette bleibt von alledem unberuehrt
+        // the chain stays untouched by all of this
         CHECK_FALSE(vis.chainChanged());
     }
 }

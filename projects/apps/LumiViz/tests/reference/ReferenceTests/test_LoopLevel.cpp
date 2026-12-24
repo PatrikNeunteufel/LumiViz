@@ -1,24 +1,24 @@
 /**
  ****************************************************************************************
- * @file   test_LoopPegel.cpp
- * @brief  Loop, Stufe 27b: die Standardprobe und die Messung der Instrumente und
- *         Drum-Klaenge nach EBU R128 (docs/audio/Loop_Konzept.md §4n, LL2 a, LL4 a)
+ * @file   test_LoopLevel.cpp
+ * @brief  Loop, stage 27b: the standard probe and the measurement of the instruments and
+ *         drum sounds after EBU R128 (docs/audio/Loop_Konzept.md §4n, LL2 a, LL4 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton, ohne Fenster, ohne Audio-Engine; die Instrumente aus dem Repo (die
- * Test-Exe aus dem Projekt-Root starten).
+ * Without sound, without a window, without the audio engine; the instruments from the repo (start the
+ * test exe from the project root).
  *
- * - Die Standardprobe: Aufbau, Grundton je Art, Laenge.
- * - Die Messung folgt der Lautstaerke des Instruments (halbe Lautstaerke = 6,02 dB
- *   leiser), auch an einem Saiteninstrument.
- * - Messung (meldet nur Zahlen, prueft nichts ausser, dass gemessen wurde): jedes
- *   mitgelieferte Instrument mit der Standardprobe (Short-term-Maximum), die Drums
- *   mit einem Schlag (Momentary-Maximum), dazu je mitgeliefertem Kit jede Rolle mit
- *   Volume und ihr Abstand zur Kick. `LUMIVIZ_PEGEL_DATEI=<datei.tsv>` legt die Werte
- *   fuer die Skripte von 27c und 27d ab.
+ * - The standard probe: structure, fundamental per kind, length.
+ * - The measurement follows the volume of the instrument (half the volume = 6.02 dB
+ *   softer), also on a string instrument.
+ * - Measurement (reports only numbers, checks nothing except that it was measured): every
+ *   bundled instrument with the standard probe (short-term maximum), the drums
+ *   with one strike (momentary maximum), plus per bundled kit every role with
+ *   Volume and its distance to the kick. `LUMIVIZ_PEGEL_DATEI=<datei.tsv>` stores the values
+ *   for the scripts of 27c and 27d.
  ****************************************************************************************
  */
 
@@ -81,8 +81,8 @@ double median(std::vector<double> values)
     return values.size() % 2 == 1 ? values[center] : (values[center - 1] + values[center]) / 2.0;
 }
 
-/// Ein Klang des Kits als Schlag: das Instrument auf seiner Note und Laenge,
-/// sonst die WAV-Datei; mit dem Volume der Rolle. `kLufsStille`, wenn er fehlt.
+/// A sound of the kit as a strike: the instrument on its note and length,
+/// otherwise the WAV file; with the Volume of the role. `kLufsSilence` if it is missing.
 double strikeOfKit(const KitSound& k)
 {
     Sound sound;
@@ -121,7 +121,7 @@ TEST_SUITE("LoopLevel")
               })->height == 60);
         CHECK(probe.loudness == 1.0);
         CHECK(probe.passMs() == doctest::Approx(8000.0));
-        // der Akkord: vier Noten am selben Schritt, einen Takt lang
+        // the chord: four notes at the same step, one bar long
         int inChord = 0;
         for (const Note& n : m.notes)
             if (n.length == 16) ++inChord;
@@ -149,18 +149,18 @@ TEST_SUITE("LoopLevel")
             MESSAGE(name << ": " << full.shortTermMaxLufs << " LUFS at Volume 1, " << half.shortTermMaxLufs << " at 0.5");
             CHECK(std::abs(full.shortTermMaxLufs - half.shortTermMaxLufs - 20.0 * std::log10(2.0)) <= 0.05);
         }
-        // eine Probe ist acht Sekunden, Stereo
+        // a probe is eight seconds, stereo
         Instrument organ;
         REQUIRE(holeInstrument(QStringLiteral("organ"), organ));
         CHECK(computeStandardProbe(organ, kRate).size() == static_cast<std::size_t>(8 * kRate * 2));
     }
 
-    // Stufe 27c (LL2 a): die mitgelieferten Instrumente stehen auf dem Bezug. Wer eines im Klang
-    // aendert, misst neu und laesst asset/loop/instrument_pegel.py --messung laufen.
+    // Stage 27c (LL2 a): the bundled instruments are at the reference. Whoever changes the sound
+    // of one measures anew and runs asset/loop/instrument_levels.py --messung.
     TEST_CASE("Loop level 27c: every bundled instrument except the drums lies on the reference (±1 LU)")
     {
         const LevelApp app;
-        // derselbe Bezug im Programm und im Skript
+        // the same reference in the program and in the script
         QFile script(looptest::repoRoot().filePath(QStringLiteral("asset/loop/instrument_pegel.py")));
         REQUIRE(script.open(QIODevice::ReadOnly));
         const QRegularExpressionMatch matches =
@@ -184,20 +184,21 @@ TEST_SUITE("LoopLevel")
         CHECK(checked > 80);
     }
 
-    // S182 (LP3 a): die Standardprobe misst in einer Lage — ein Gefaelle ueber die Tastatur sieht 27c nicht
-    // (docs/modellierung/anbindung-ic/2026-11-09_S182_pegel_ueber_den_umfang.md). Je Instrument mit Kern alle 3
-    // Halbtoene ueber den Umfang ein Ton (Staerke 0,7, 500 ms), gemessen als Schlag (Momentary-Maximum): die Spanne
-    // hoechstens 15 LU. Die bekannten Ausnahmen stehen mit ihrer heutigen Spanne unten; jede muss noch noetig sein —
-    // haelt ein Instrument die Grenze von selbst ein, ist der Fall rot, bis die Ausnahme entfernt ist.
+    // S182 (LP3 a): the standard probe measures in one register — a slope over the keyboard is not seen by 27c
+    // (docs/modellierung/anbindung-ic/2026-11-09_S182_pegel_ueber_den_umfang.md). Per instrument with a core one tone
+    // every 3 semitones over the key range (strength 0.7, 500 ms), measured as a strike (momentary maximum): the span
+    // at most 15 LU. The known exceptions are listed with their present span below; each must still be necessary —
+    // if an instrument keeps the limit by itself, the case is red until the exception is removed.
     TEST_CASE("Loop level LP3 a: the loudness over the key range — span at most 15 LU per instrument with a core")
     {
         const LevelApp app;
         constexpr double kLimitLu = 15.0;
-        // Einbruch ganz oben, Ursache noch nicht geprueft: Glockenspiel (Taste 103), Xylophon (Taste 107). Wurlitzer, Kalimba
-        // und Clavinet waren bis S182 Ausnahmen (Bauwerte fest ueber den Umfang) — seit S183 (LP2 b: WU1 a, WU2 a, KA1 a, CL1 a)
-        // je Taste hergeleitet; Wurlitzer und Kalimba laufen unter der Grenze mit, das Clavinet bleibt Ausnahme (CL2 a): der
-        // Diskant steigt ∝ f aus festem Tangentenweg und Geschwindigkeit am Tonabnehmer, Saitenlaengen und Abstaende der
-        // Tonabnehmer je Taste sind ohne Quelle (Herleitung docs/modellierung/anbindung-ic/2026-11-09_S183_vorgaben_je_taste.md §6)
+        // Dip at the very top, cause not yet checked: glockenspiel (key 103), xylophone (key 107). Wurlitzer, kalimba
+        // and clavinet were exceptions until S182 (build values fixed over the key range) — since S183 (LP2 b: WU1 a,
+        // WU2 a, KA1 a, CL1 a) derived per key; Wurlitzer and kalimba now run under the limit, the clavinet stays an
+        // exception (CL2 a): the treble rises ∝ f from a fixed tangent travel and the velocity at the pickup, string
+        // lengths and distances of the pickups per key are without a source (derivation
+        // docs/modellierung/anbindung-ic/2026-11-09_S183_vorgaben_je_taste.md §6)
         const std::map<QString, QString> exceptions = {
             {QStringLiteral("clavinet_modal"),
              QStringLiteral("Diskant ∝ f aus festem Tangentenweg und Geschwindigkeit am Tonabnehmer; Saitenlaengen und Tonabnehmer-Abstaende je Taste "
@@ -205,28 +206,30 @@ TEST_SUITE("LoopLevel")
             {QStringLiteral("glockenspiel"), QStringLiteral("Einbruch an Taste 103, offen")},
             {QStringLiteral("grand_piano_glass"), QStringLiteral("Einbruch nur an Taste 108: der dicke Glasboden hat dort wenige Moden (S302)")},
             {QStringLiteral("xylophone"), QStringLiteral("Einbruch an Taste 107, offen")},
-            // bis S292 das Alphorn (27,0 LU, LA1-1 a); seit Rechenfassung 4 (S293, 34m-10g-3) 15,9 LU, unter der Grenze 22
+            // until S292 the alphorn (27.0 LU, LA1-1 a); since algorithm version 4 (S293, 34m-10g-3) 15.9 LU, below the
+            // limit 22
         };
-        // LA1-1 a (S274): bekannte Abweichungen mit Wert — rot, wenn die Spanne sich um mehr als 0,5 LU aendert
-        const std::map<QString, double> spanWithValue = {{QStringLiteral("grand_piano_glass"), 16.4}};  // S307 (31i-8, bespannter Boden; S302: 19,1)
-        // LA1-1 a (S274): langsam ansprechende Instrumente mit laengeren Toenen (das Alphorn: der 2. Naturton in 0,6-0,8 s)
+        // LA1-1 a (S274): known deviations with value — red if the span changes by more than 0.5 LU
+        const std::map<QString, double> spanWithValue = {{QStringLiteral("grand_piano_glass"), 16.4}};  // S307 (31i-8, strung soundboard; S302: 19.1)
+        // LA1-1 a (S274): slowly speaking instruments with longer tones (the alphorn: the 2nd natural tone in 0.6-0.8 s)
         const std::map<QString, int> durationPer = {{QStringLiteral("alphorn"), 2000}};
-        // eigene Grenze ab einer Taste (LP4 a, S244, nach KQ34 a): die Harfe ab D2 hoechstens 22 LU — gemessen an der
-        // reflexionsarmen TU-Harfe ab D2 22,0 LU ueber 32 Mikrofone, an einem 23,6 LU im Median; darunter faellt sie ab wie das
-        // Instrument. Die Spanne ueber den vollen Umfang steht in der Meldung.
+        // own limit from a key on (LP4 a, S244, after KQ34 a): the harp from D2 at most 22 LU — measured on the
+        // TU harp in low-reflection surroundings from D2 22.0 LU over 32 microphones, at a single one 23.6 LU in the
+        // median; below that it falls off like the instrument. The span over the full key range is in the message.
         struct Limit
         {
             int ab;
             double lu;
         };
-        // LR21 a (S252, Klasse 7): die Blechblaeser hoechstens 22 LU ueber den ganzen Umfang — gemessenes Gefaelle des Pegels,
-        // Fletcher & Tarnopolsky 1999 Abb. 1
+        // LR21 a (S252, family 7): the brass instruments at most 22 LU over the whole key range — measured slope of the
+        // level, Fletcher & Tarnopolsky 1999 Fig. 1
         const std::map<QString, Limit> ownLimit = {{QStringLiteral("concert_harp"), Limit{38, 22.0}},
                                                        {QStringLiteral("trombone"), Limit{0, 22.0}},
                                                        {QStringLiteral("alphorn"), Limit{0, 22.0}},
                                                        {QStringLiteral("trumpet"), Limit{0, 22.0}}};
-        const bool perKey = qEnvironmentVariableIntValue("LUMIVIZ_LP3_JE_TASTE") == 1;  // die Lautheit jeder gemessenen Taste
-        // Messhilfe (LA1 a, S274): die Dauer je Ton in ms (Vorgabe 500), etwa 2000 fuer langsam ansprechende Instrumente
+        const bool perKey = qEnvironmentVariableIntValue("LUMIVIZ_LP3_JE_TASTE") == 1;  // the loudness of every measured key
+        // Measurement aid (LA1 a, S274): the duration per tone in ms (default 500), about 2000 for slowly speaking
+        // instruments
         const int durationMs = qEnvironmentVariableIsSet("LUMIVIZ_LP3_DAUER_MS") ? qEnvironmentVariableIntValue("LUMIVIZ_LP3_DAUER_MS") : 500;
         int checked = 0;
         std::set<QString> seen;
@@ -249,7 +252,7 @@ TEST_SUITE("LoopLevel")
             };
             const int from = whole("noteMin");
             const int to = whole("noteMax");
-            if (to - from < 3) continue;  // eine Trommel mit einer Tonhoehe
+            if (to - from < 3) continue;  // a drum with one pitch
             CAPTURE(instrument.name.toStdString());
             Note note;
             note.loudness = 0.7;
@@ -257,11 +260,11 @@ TEST_SUITE("LoopLevel")
             int lowAt = from, highAt = from;
             const auto own = ownLimit.find(instrument.name);
             const int ab = own != ownLimit.end() ? std::max(from, own->second.ab) : from;
-            // NT1 a (34m-9): Tasten, die der Kern nicht spielt (die Luecke der Posaune), misst der Waechter nicht
+            // NT1 a (34m-9): keys that the core does not play (the gap of the trombone) are not measured by the guard
             const std::vector<lumi::core_models::PlayableKey> playable = corePlayableKeys(instrument);
             const double limit = own != ownLimit.end() ? own->second.lu : kLimitLu;
             double lowestFull = 1e9, highestFull = -1e9;
-            const int start = ab - 3 * ((ab - from) / 3);  // das Raster trifft die erste gepruefte Taste
+            const int start = ab - 3 * ((ab - from) / 3);  // the grid hits the first checked key
             for (int h = start; h <= to; h += 3)
             {
                 if (!keyIsSounding(playable, h)) continue;
@@ -310,7 +313,7 @@ TEST_SUITE("LoopLevel")
         {
             QString name;
             QString art;
-            double value;  // Short-term-Maximum, bei Drums Momentary-Maximum
+            double value;  // Short-term maximum, for drums momentary maximum
             double loudness;
         };
         std::vector<Row> rows;
@@ -336,7 +339,7 @@ TEST_SUITE("LoopLevel")
                                << " LUFS, Median " << median(withoutDrums));
         CHECK(rows.size() > 100);
 
-        // die Kits: je Rolle der Schlag mit Volume und der Abstand zur Kick
+        // the kits: per role the strike with Volume and the distance to the kick
         struct KitRow
         {
             QString kit;

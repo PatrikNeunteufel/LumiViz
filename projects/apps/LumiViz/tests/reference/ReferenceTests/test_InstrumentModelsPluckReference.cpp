@@ -1,48 +1,51 @@
 /**
  ****************************************************************************************
- * @file   test_InstrumentModelsZupfBezug.cpp
- * @brief  Stufe 34k-7d: der Kern `pluckedString` Rechenfassung 2 gegen die Bezugsdatei des Pruefstands
- *         (`werte/zupf_pruefstand.txt`, geschrieben von `docs/modellierung/gezupfte-saite/proben/2026-11-26_S222_bezug_zupf.py`;
- *         docs/audio/Instrumente_IC_Konzept.md Schnittfolge 34k-7d)
+ * @file   test_InstrumentModelsPluckReference.cpp
+ * @brief  Stage 34k-7d: the core `pluckedString` algorithm version 2 against the reference file of the test bench
+ *         (`werte/zupf_pruefstand.txt`, written by `docs/modellierung/gezupfte-saite/proben/2026-11-26_S222_bezug_zupf.py`;
+ *         docs/audio/Instrumente_IC_Konzept.md step sequence 34k-7d)
  *
  * @author Patrik Neunteufel
  * @date   November 2026
  *
  * @details
- * Ohne Qt-Anwendung, ohne Ton.
+ * Without a Qt application, without sound.
  *
- * - 34k-7d-3: die Saiten der Vorgaben (`InstrumentModels/zupf/Saiten`) — je Fall der Bezugsdatei die Werte jeder Saite
- *   und ihre schwingende Laenge, auf 1e-12 relativ.
- * - 34k-7d-3: die Tafel des Umlauf-Filters als Liste (`InstrumentModels/zupf/UmlaufTafel`) hin und zurueck, als
- *   gestimmter Wert gerichtet und durch `coreParams`; das Filter daraus gleich dem des Entwurfs.
- * - Schreiber `LUMIVIZ_ZUPF_UMLAUF_SCHREIBEN=alle` oder `<instrument>[:<von>-<bis>],…` (`harpsichord`, `concert_harp`:
- *   Tasten; `classical_guitar`, `lute`, `oud`: Choere ab 1 von der tiefsten an): entwirft die Tafel und schreibt
- *   `werte/zupf_umlauf.json` (je Instrument die Liste wie in `coreParams`) nach jeder Taste bzw. jedem Chor, eine Zeile je
- *   Stelle ungepuffert nach stderr (S222: ein Absturz des Rechners mitten im Lauf liess nichts uebrig). Alle fuenf rund 2 h.
- *   Der Fall „Tafel aus werte/zupf_umlauf.json“ misst jede Stelle daraus nach UL2 a.
- * - 34k-7d-4 (b): der Koerper am Steg (`InstrumentBody/KoerperAmSteg`, `stegAus`) fuer alle fuenf gezupften Koerper —
- *   senkrecht wie die Datei, die Annahme nach Scherrer (SR1 a) an Stichmoden gegen den Pruefstand.
- * - 34k-7d-4 (a), (c): die Saitenschleife (`InstrumentModels/zupf/Schleife`) an allen 22 Faellen der Bezugsdatei samt
- *   Choeren — der Koerper aus `asset/loop/instrument_bodies/<koerper>.lvinstbody` ueber `stegAus`, die Note wie der Kern sie
- *   baut (`zupfNote` aus der Vorlage mit der Tafel aus `werte/zupf_umlauf.json`; Saiten, Stegpunkt und Zupf gleich den
- *   Zeilen `saite` und `zupf` des Bezugs); geprueft die Gewichte des Daempfers, die Teiltoene der
- *   Stegkraft senkrecht (gemessen wie `teiltoene` des Kandidaten S200; Lage, Pegel frueh, Abklingen nach UL2 a) und ihr
- *   Pegel im Band 20 Hz – 20 kHz (PK1 a, Zeile `kraftband`); der Pegel ueber das ganze Band nur als Meldung.
- *   `LUMIVIZ_34K7D4_TEILTOENE=1` meldet je Fall die Teiltoene und die Baender 1–3 s. Rund 3 s.
- * - 34k-7d-4 (d): Hoerort und Lautheit an allen 22 Faellen — die Note durch den Kern mit dem Koerper im Auftrag
- *   (`ZupfKern::rechneAmSteg`), gefaltet mit der Antwort des Bodens (`loop::bodenAntwort`) an allen Hoerorten des
- *   Koerpers, das Momentary-Maximum und der Pegel 1–2 s gegen 0–0,4 s. GH1 a (S225): gegen den Bezug geprueft mit
- *   geglaetteter Abstrahlung (|H|² ueber 1/3 Oktave, Zeile `hoerortglatt`); der Weg des Programms am genauen Hoerort gegen
- *   die genaue Rechnung an derselben Kraft; der Wert am genauen Hoerort gegen den Bezug (Zeile `hoerort`) nur als Meldung.
- * - VL1 a (S224): der Vorlauf der Note — die Quelle mit 2 ms (`kVorlauf`) gegen 20 ms Vorlauf je Instrument tief, mitte,
- *   hoch bei Stufe 0 und −40, vor dem Einsatz ≤ −80 dB (seit VL2 a, VL5 a, VL7 a kausal: gemessen ≤ −101,7 dB);
- *   `LUMIVIZ_VL1_MESSUNG=1` misst dazu die Vorlaeufer gegen 0,3 s und die Kraft einer Note von 6,5 s je 100 ms.
- * - 34k-7e (S229): blockweise Bit fuer Bit (NK1 a), Linearitaet des Clips (BZ1 a), Capo, der Ton am Steg in der App (Faltung je
- *   Stegpunkt, Ende am Druck, feste Rate RU1 a, Abdruck des Koerpers).
- * - HM2 a (S229): Messfall `LUMIVIZ_HM2_MESSUNG=<ordner>` — Toene der Harfe im Bass, Nachklang, Rechenzeit.
- * - 34k-7f (S230): Messfall `LUMIVIZ_34K_MESSUNG=<datei.md>` — die Zielgroessen je Taste am gebauten Kern.
- * - VL3 a (S224): eine Note laenger als die Quelle (12 s) klingt ohne Sprung aus (Pegel im Band je 100 ms ab 1 s ≤ +3 dB).
- ****************************************************************************************
+ * - 34k-7d-3: the strings of the defaults (`InstrumentModels/zupf/Saiten`) — per case of the reference file the values
+ *   of every string and its vibrating length, to 1e-12 relative.
+ * - 34k-7d-3: the table of the round-trip filter as a list (`InstrumentModels/zupf/UmlaufTafel`) there and back,
+ *   sanitized as a tuned value and through `coreParams`; the filter from it equal to that of the design.
+ * - Writer `LUMIVIZ_ZUPF_UMLAUF_SCHREIBEN=alle` or `<instrument>[:<from>-<to>],…` (`harpsichord`, `concert_harp`:
+ *   keys; `classical_guitar`, `lute`, `oud`: courses from 1, counted from the lowest): designs the table and writes
+ *   `werte/zupf_umlauf.json` (per instrument the list as in `coreParams`) after every key or course, one line per
+ *   position unbuffered to stderr (S222: a crash of the computer in the middle of the run left nothing behind). All
+ *   five about 2 h. The case "Tafel aus werte/zupf_umlauf.json" measures every position from it after UL2 a.
+ * - 34k-7d-4 (b): the body at the bridge (`InstrumentBody/KoerperAmSteg`, `bridgeFrom`) for all five plucked bodies —
+ *   vertical as in the file, the assumption after Scherrer (SR1 a) at sample modes against the test bench.
+ * - 34k-7d-4 (a), (c): the string loop (`InstrumentModels/zupf/Schleife`) on all 22 cases of the reference file including
+ *   courses — the body from `asset/loop/instrument_bodies/<koerper>.lvinstbody` through `bridgeFrom`, the note as the core
+ *   builds it (`pluckNote` from the preset with the table from `werte/zupf_umlauf.json`; strings, bridge point and
+ *   pluck equal to the lines `stringIndex` and `pluck` of the reference); checked are the weights of the damper, the
+ *   partials of the vertical bridge force (measured like `partials` of the candidate S200; position, early level, decay
+ *   after UL2 a) and their level in the band 20 Hz – 20 kHz (PK1 a, line `forceBand`); the level over the whole band
+ *   only as a message. `LUMIVIZ_34K7D4_TEILTOENE=1` reports per case the partials and the bands 1–3 s. About 3 s.
+ * - 34k-7d-4 (d): listening point and loudness on all 22 cases — the note through the core with the body in the job
+ *   (`PluckCore::computeAtBridge`), convolved with the response of the soundboard (`loop::soundboardResponse`) at all
+ *   listening points of the body, the momentary maximum and the level 1–2 s against 0–0.4 s. GH1 a (S225): checked
+ *   against the reference with
+ *   smoothed radiation (|H|² over 1/3 octave, line `hoerortglatt`); the path of the program at the exact listening point against
+ *   the exact calculation on the same force; the value at the exact listening point against the reference (line
+ *   `listeningPoint`) only as a message.
+ * - VL1 a (S224): the pre-roll of the note — the source with 2 ms (`kPreRoll`) against 20 ms of pre-roll per instrument
+ *   low, middle, high at level 0 and −40, before the onset ≤ −80 dB (causal since VL2 a, VL5 a, VL7 a: measured ≤
+ *   −101.7 dB); `LUMIVIZ_VL1_MESSUNG=1` additionally measures the precursors against 0.3 s and the force of a note of
+ *   6.5 s per 100 ms.
+ * - 34k-7e (S229): block by block bit for bit (NK1 a), linearity of the clip (BZ1 a), capo, the tone at the bridge in
+ *   the app (convolution per bridge point, end at the pressure, fixed rate RU1 a, fingerprint of the body).
+ * - HM2 a (S229): measurement case `LUMIVIZ_HM2_MESSUNG=<ordner>` — tones of the harp in the bass, tail, compute time.
+ * - 34k-7f (S230): measurement case `LUMIVIZ_34K_MESSUNG=<datei.md>` — the target quantities per key on the built core.
+ * - VL3 a (S224): a note longer than the source (12 s) decays without a jump (level in the band per 100 ms from 1 s ≤
+ * +3 dB). ****************************************************************************************
  */
 
 #include <doctest.h>
@@ -71,7 +74,8 @@
 #include "loop/Body.hpp"
 #include "loop/BridgeTone.hpp"
 #include "loop/ToneCache.hpp"
-#include "PluckInstrument.hpp"  // seit 34k-8e: Tafel, Spiel und Instrument der Vorlagen, geteilt mit test_LoopZupfKern
+#include "PluckInstrument.hpp"  // since 34k-8e: table, performance and instrument of the presets, shared with
+                                // test_LoopZupfKern
 
 #include <QFile>
 #include <QJsonArray>
@@ -101,41 +105,43 @@
 #include <vector>
 
 #if defined(__x86_64__) || defined(_M_X64)
-#include <immintrin.h>  // LS3 Messfall: der Modenschritt in float als Probe
+#include <immintrin.h>  // LS3 measurement case: the mode step in float as a probe
 #endif
 
 namespace
 {
 namespace kz = lumi::core_models::pluck;
 
-/// Ein Fall der Bezugsdatei (was 34k-7d-3 davon liest).
+/// A case of the reference file (what 34k-7d-3 reads from it).
 struct Fall
 {
     std::string name, instrument;
     int key = 0, bridgePoint = 0;
     double velocityLevel = 0.0;
-    /// je Saite die Felder der Zeile `saite` (Name → Zahl)
+    /// per string the fields of the line `stringIndex` (name → number)
     std::vector<std::map<std::string, double>> strings;
-    /// die Zeile `zupf` (Name → Zahl)
+    /// the line `pluck` (name → number)
     std::map<std::string, double> pluck;
-    /// `daempfer`: φ_rms senkrecht und φ² je Mitte
+    /// `damper`: φ_rms vertical and φ² per center
     double spread = 0.0;
     std::vector<double> damper;
-    /// je Teilton (Hz, Pegel frueh, Pegel spaet) der Stegkraft senkrecht
+    /// per partial (Hz, early level, late level) of the vertical bridge force
     std::vector<std::array<double, 3>> partials;
-    /// TL1 a (S231): dieselben mit dem Filter der Tafel statt des genauen Umlaufs — Laute und Oud mit zwei Saiten im Chor
+    /// TL1 a (S231): the same with the filter of the table instead of the exact round trip — lute and oud with two
+    /// strings in the course
     std::vector<std::array<double, 3>> partialsFilter;
-    /// Pegel der Stegkraft 0–0,1 / 0–1 / 1–3 s ab dem Vorlauf, dB re 1 N
+    /// level of the bridge force 0–0.1 / 0–1 / 1–3 s from the pre-roll on, dB re 1 N
     std::array<double, 3> force{};
-    /// dieselben im Band 20 Hz – 20 kHz (S224, PK1 a)
+    /// the same in the band 20 Hz – 20 kHz (S224, PK1 a)
     std::array<double, 3> forceBand{};
-    /// 0,02–0,42 s in den Baendern 4–8 / 8–12 / 12–20 kHz (S225, ZT1 a)
+    /// 0.02–0.42 s in the bands 4–8 / 8–12 / 12–20 kHz (S225, ZT1 a)
     std::array<double, 3> forceTop{};
     bool hasForceTop = false;
-    /// `hoerort`: Momentary-Maximum (LUFS, alle Hoerorte des Koerpers) und Pegel 1–2 s gegen 0–0,4 s ab dem Vorlauf (dB)
+    /// `listeningPoint`: momentary maximum (LUFS, all listening points of the body) and level 1–2 s against 0–0.4 s
+    /// from the pre-roll on (dB)
     std::array<double, 2> listeningPoint{};
     bool hasListeningPoint = false;
-    /// dieselben mit geglaetteter Abstrahlung (S225, GH1 a)
+    /// the same with smoothed radiation (S225, GH1 a)
     std::array<double, 2> listeningPointSmooth{};
     bool hasListeningPointSmooth = false;
 };
@@ -232,7 +238,7 @@ std::vector<Fall> readReference()
     return cases;
 }
 
-/// Die Saiten eines Falls aus den Vorgaben: Werte und schwingende Laenge, in der Reihenfolge der Bezugsdatei.
+/// The strings of a case from the defaults: values and vibrating length, in the order of the reference file.
 struct StringSpec
 {
     kz::StringValues values;
@@ -260,7 +266,7 @@ std::vector<StringSpec> stringsOf(const Fall& f, int& bridgePoint)
         const kz::StringSet set = f.instrument == "gitarre" ? kz::guitarStringSet()
                                   : f.instrument == "laute" ? kz::luteStringSet()
                                                             : kz::oudStringSet();
-        // ohne Angabe der Saite: die hoechste, deren leere Taste nicht ueber der Note liegt (wie der Pruefstand)
+        // without a spec of the string: the highest one whose open key is not above the note (like the test bench)
         std::size_t c = 0;
         for (std::size_t i = 0; i < set.courses.size(); ++i)
             if (set.courses[i].openNote <= f.key) c = i;
@@ -300,7 +306,7 @@ TEST_CASE("InstrumentModels 34k-7d-3 the strings of the defaults against the ref
             same(s.mass, b.at("m"), "m");
             same(s.bendingStiffness, b.at("EI"), "EI");
             same(s.lossBending, b.at("etaB"), "etaB");
-            // monofil (Durchmesser, Dichte) oder nach Valette (η_F, η_A) — was die Bezugsdatei nicht nennt, ist 0
+            // monofilament (diameter, density) or after Valette (η_F, η_A) — what the reference file does not name is 0
             same(s.diameter, b.count("d") ? b.at("d") : 0.0, "d");
             same(s.density, b.count("rho") ? b.at("rho") : 0.0, "rho");
             same(s.lossInner, b.count("etaF") ? b.at("etaF") : 0.0, "etaF");
@@ -321,16 +327,17 @@ using lumi::core_models::Values;
 using plucktest::tableOfList;
 using plucktest::roundTripFile;
 
-/// Die Instrumente in der Reihenfolge der Vorlagen: je Taste (Umfang) oder je Saite (Saitensatz).
+/// The instruments in the order of the presets: per key (key range) or per string (string set).
 struct Instrument
 {
     std::string name;
-    int from = 0, to = -1;  ///< je Taste
+    int from = 0, to = -1;  ///< per key
     std::function<std::optional<kz::KeyString>(int)> stringIndex;
-    std::function<kz::StringSet()> set;  ///< je Saite
+    std::function<kz::StringSet()> set;  ///< per string
 };
 
-/// S304: der Bezug (`werte/zupf_*.txt`) kennt nur das hintere 8' — ohne die mitschwingenden Saiten der stummen Register.
+/// S304: the reference (`werte/zupf_*.txt`) knows only the back 8' — without the sympathetic strings of the silent
+/// registers.
 kz::PluckPerformance performanceLikeReference(const std::string& name, const QJsonObject& inst)
 {
     kz::PluckPerformance s = plucktest::performanceWithTable(name, inst);
@@ -344,7 +351,8 @@ const std::vector<Instrument>& instruments()
         {"harpsichord", 29, 89, [](int t) { return std::optional<kz::KeyString>(kz::harpsichordString(t)); }, {}},
         {"harpsichord_four_foot", 29, 89, [](int t) { return std::optional<kz::KeyString>(kz::harpsichordFourFoot(t)); }, {}},  // S304
         {"concert_harp", 25, 104, [](int t) { return kz::harpString(t); }, {}},
-        {"concert_harp_pedals", 26, 103, {}, {}},  // PD4 a: nur der Schreiber (je weisse Taste die Stellungen ohne eigene Taste)
+        {"concert_harp_pedals", 26, 103, {}, {}},  // PD4 a: the writer only (per white key the positions without a key
+                                                   // of their own)
         {"classical_guitar", 0, -1, {}, [] { return kz::guitarStringSet(); }},
         {"classical_guitar_6d", 0, -1, {}, [] { return kz::guitar6DStringSet(); }},  // GS-4-1 a (S261)
         {"lute", 0, -1, {}, [] { return kz::luteStringSet(); }},
@@ -357,7 +365,7 @@ const std::vector<Instrument>& instruments()
 
 TEST_CASE("InstrumentModels 34k-7d-3 table of the round-trip filter as a list: there and back; sanitized; through coreParams")
 {
-    // je Taste: zwei Tasten der Harfe aus dem Entwurf (je rund eine Sekunde)
+    // per key: two keys of the harp from the design (about one second each)
     const lumi::measure::RoundTripTableDesign e = lumi::measure::designRoundTripPerKey(46, 47, [](int t) { return kz::harpString(t); });
     REQUIRE(e.entries.size() == 2);
     CHECK(e.errorText.empty());
@@ -366,7 +374,7 @@ TEST_CASE("InstrumentModels 34k-7d-3 table of the round-trip filter as a list: t
         CAPTURE(name);
         CHECK(b.holds());
     }
-    // je Saite: eine Tafel von Hand (den Entwurf je Saite, Minuten, rechnet der Schreiber)
+    // per string: a table by hand (the design per string, minutes, is computed by the writer)
     kz::RoundTripEntry s;
     s.course = 2;
     s.string = 1;
@@ -375,27 +383,28 @@ TEST_CASE("InstrumentModels 34k-7d-3 table of the round-trip filter as a list: t
     s.table.angleSeries = {{-2.0, 0.1, 0.02, -0.01}, {-0.5, -0.2, 0.3, 0.0}};
     s.table.lossLevel = {-0.01, 0.002, 0.0, 0.0001};
     s.table.loss = {{{-2.0, 0.1, 0.0, 0.0}, {0.5, 0.02, 0.0, 0.0}, {-2.1, 0.1, 0.01, 0.0}, {0.6, 0.02, 0.0, 0.0}}};
-    // in der Ordnung der Liste (S244, InstrumentModels 0.32.1: Taste, Saitentaste, Chor, Saite — je Saite mit Taste −1 zuerst)
+    // in the order of the list (S244, InstrumentModels 0.32.1: key, string key, course, string — per string with key −1
+    // first)
     std::vector<kz::RoundTripEntry> entries{s};
     entries.insert(entries.end(), e.entries.begin(), e.entries.end());
     constexpr std::size_t kFirstKey = 1;
 
     const List l = kz::roundTripTableList(entries);
     CHECK(kz::roundTripTableEntries(l) == entries);
-    // in anderer Folge uebergeben: dieselbe Liste
+    // passed in another sequence: the same list
     std::vector<kz::RoundTripEntry> reversed(entries.rbegin(), entries.rend());
     CHECK(kz::roundTripTableList(reversed) == l);
-    // als gestimmter Wert gerichtet (0.8.0: eine gestimmte Liste)
+    // sanitized as a tuned value (0.8.0: a tuned list)
     const ParameterTable t = tableOfList();
     REQUIRE(lumi::core_models::checkTable(t).empty());
     Values w;
     w.set(std::string(kz::kRoundTripTable), l);
     CHECK(lumi::core_models::sanitizeValues(t, w).empty());
     CHECK(kz::roundTripTableEntries(w.list(kz::kRoundTripTable)) == entries);
-    // durch `coreParams` der .lvinst und zurueck
+    // through `coreParams` of the .lvinst and back
     const Values z = lumi::loop::valuesFromJson(t, lumi::loop::valuesToJson(t, w));
     CHECK(z.fields == w.fields);
-    // je Taste: der Kern stimmt das Glied aus der Liste — es haelt UL2 a wie im Entwurf
+    // per key: the core tunes the term from the list — it holds UL2 a as in the design
     for (std::size_t i = 0; i < 2; ++i)
     {
         const auto stringIndex = kz::harpString(46 + static_cast<int>(i));
@@ -420,7 +429,8 @@ TEST_CASE("InstrumentModels 34k-7d-3 writer of the table (LUMIVIZ_ZUPF_UMLAUF_SC
                 "written after every key or every course (all five together about 2 h)");
         return;
     }
-    // die Auswahl: je Instrument ein Bereich (je Taste Tasten, je Saite Choere ab 1); ohne Bereich das ganze Instrument
+    // the selection: one range per instrument (per key keys, per string courses from 1); without a range the whole
+    // instrument
     struct Piece
     {
         const Instrument* instrument;
@@ -452,14 +462,15 @@ TEST_CASE("InstrumentModels 34k-7d-3 writer of the table (LUMIVIZ_ZUPF_UMLAUF_SC
         }
     }
     REQUIRE_MESSAGE(!pieces.empty(), "unknown selection: " << was);
-    // S222: weniger Threads gegen die Waerme (der Rechner stuerzte unter 11 ab); die Ergebnisse haengen nicht daran
+    // S222: fewer threads against the heat (the computer crashed with 11); the results do not depend on it
     if (const char* n = std::getenv("LUMIVIZ_POOL_THREADS"); n != nullptr && *n != '\0')
         lumi::core_models::setPoolMax(static_cast<unsigned>(std::stoul(n)));
     std::fprintf(stderr, "Threads: at most %u\n", lumi::core_models::poolMax());
     const ParameterTable t = tableOfList();
     const QString filePath = QString::fromStdString(roundTripFile().string());
 
-    // je Taste bzw. Chor: entwerfen, in die Tafel des Instruments mischen (eine Stelle ersetzt dieselbe), sofort schreiben
+    // per key or course: design, merge into the table of the instrument (a position replaces the same one), write
+    // immediately
     const auto mix = [&](const std::string& instrument, const std::vector<kz::RoundTripEntry>& fresh) {
         QJsonObject all;
         {
@@ -476,16 +487,16 @@ TEST_CASE("InstrumentModels 34k-7d-3 writer of the table (LUMIVIZ_ZUPF_UMLAUF_SC
             std::erase_if(entries, [&](const kz::RoundTripEntry& x) { return x.key == u.key && x.stringKey == u.stringKey && x.course == u.course && x.string == u.string; });
             entries.push_back(u);
         }
-        Values w;  // umlaufTafelListe ordnet nach Taste, Saitentaste, Chor, Saite (S244)
+        Values w;  // roundTripTableList orders by key, string key, course, string (S244)
         w.set(std::string(kz::kRoundTripTable), kz::roundTripTableList(entries));
         REQUIRE(lumi::core_models::sanitizeValues(t, w).empty());
         inst.insert(key, lumi::loop::valuesToJson(t, w));
-        all.insert(QStringLiteral("format"), 2);  // VF1 a (S225): der Verlust als Abschnitte bzw. Reihen
+        all.insert(QStringLiteral("format"), 2);  // VF1 a (S225): the loss as sections or series
         all.insert(QStringLiteral("written by"),
                     QStringLiteral("test_InstrumentModelsZupfBezug.cpp, LUMIVIZ_ZUPF_UMLAUF_SCHREIBEN (34k-7d-3) - do not edit by hand"));
         all.insert(QStringLiteral("instruments"), inst);
-        // erst ganz geschrieben, dann ersetzt: ein Absturz laesst die alte Datei stehen. S225: das Ersetzen schlug nach 42 min
-        // einmal fehl (ein anderer Prozess hielt die Datei kurz offen) — bis zu 20 Versuche im Abstand von 0,5 s
+        // written completely first, then replaced: a crash leaves the old file in place. S225: the replacing failed
+        // once after 42 min (another process briefly held the file open) — up to 20 attempts 0.5 s apart
         const QByteArray text = QJsonDocument(all).toJson(QJsonDocument::Indented);
         bool written = false;
         QString errorText;
@@ -513,13 +524,13 @@ TEST_CASE("InstrumentModels 34k-7d-3 writer of the table (LUMIVIZ_ZUPF_UMLAUF_SC
             const lumi::measure::RoundTripTableDesign e = pedals ? lumi::measure::designRoundTripPedals(kz::buildDefaultHarp(), k, k)
                                                         : i.set ? lumi::measure::designRoundTripPerString(i.set(), k - 1, k - 1)
                                                                  : lumi::measure::designRoundTripPerKey(k, k, i.stringIndex);
-            if (e.entries.empty() && e.errorText.empty()) continue;  // eine Taste ohne Saite
+            if (e.entries.empty() && e.errorText.empty()) continue;  // a key without a string
             std::string row = i.name + (i.set ? " Chor " : " T") + std::to_string(k) + ": " + std::to_string(e.seconds) + " s";
             for (const auto& [name, b] : e.ratings)
                 row += " | " + name + (b.holds() ? " haelt " : " NICHT ") + std::to_string(b.centLargest) + " Cent " +
                          std::to_string(b.decayLargest) + " %";
             if (!e.errorText.empty()) row += " | OHNE ENTWURF";
-            std::fprintf(stderr, "%s\n", row.c_str());  // ungepuffert: nach einem Absturz steht da, wie weit es kam
+            std::fprintf(stderr, "%s\n", row.c_str());  // unbuffered: after a crash it shows how far it got
             std::fflush(stderr);
             CHECK(e.errorText.empty());
             mix(pedals ? std::string("concert_harp") : i.name, e.entries);
@@ -539,7 +550,7 @@ TEST_CASE("InstrumentModels 34k-7d-3 table from werte/zupf_umlauf.json: every po
     const ParameterTable t = tableOfList();
     for (const Instrument& i : instruments())
     {
-        if (i.name == "concert_harp_pedals") continue;  // bei der Harfe
+        if (i.name == "concert_harp_pedals") continue;  // on the harp
         CAPTURE(i.name);
         if (!inst.contains(QString::fromStdString(i.name)))
         {
@@ -551,7 +562,7 @@ TEST_CASE("InstrumentModels 34k-7d-3 table from werte/zupf_umlauf.json: every po
         int positions = 0;
         if (!i.set)
         {
-            // je Taste: jede Taste mit Saite hat einen Eintrag, und das Filter daraus haelt UL2 a
+            // per key: every key with a string has an entry, and the filter from it holds UL2 a
             for (int key = i.from; key <= i.to; ++key)
             {
                 CAPTURE(key);
@@ -565,7 +576,7 @@ TEST_CASE("InstrumentModels 34k-7d-3 table from werte/zupf_umlauf.json: every po
                 CHECK(mu::rate(stringIndex->values, stringIndex->length, f).holds());
                 ++positions;
             }
-            // PD4 a: an der Harfe dazu je Saite die Stellungen, die nicht die Saite ihrer Taste sind
+            // PD4 a: on the harp additionally per string the positions that are not the string of their key
             if (i.name == "concert_harp")
             {
                 const kz::PluckPerformance harp = kz::buildDefaultHarp();
@@ -590,7 +601,7 @@ TEST_CASE("InstrumentModels 34k-7d-3 table from werte/zupf_umlauf.json: every po
         }
         else
         {
-            // je Saite: an jedem Bund und auf halbem Weg
+            // per string: at every fret and halfway
             const kz::StringSet set = i.set();
             for (const kz::RoundTripEntry& u : entries)
             {
@@ -610,11 +621,12 @@ TEST_CASE("InstrumentModels 34k-7d-3 table from werte/zupf_umlauf.json: every po
                     REQUIRE(f);
                     mu::RoundTripFilter g = *f;
                     const mu::Rating b = mu::rate(values, set.scaleLength * std::exp2(-placement / 12.0), g);
-                    CHECK(b.holds());  // seit SU1 a (96 kHz) ohne Ausnahme; bei 48 kHz verfehlte Laute Chor 8.1 (G4) bis 12,3 Cent
+                    CHECK(b.holds());  // since SU1 a (96 kHz) without exception; at 48 kHz lute course 8.1 (G4) was off
+                                       // by up to 12.3 cents
                     ++positions;
                 }
             }
-            // jede Saite des Satzes hat eine Tafel (im Einklang die der ersten)
+            // every string of the set has a table (in unison that of the first)
             for (std::size_t c = 0; c < set.courses.size(); ++c)
                 CHECK(std::any_of(entries.begin(), entries.end(), [&](const kz::RoundTripEntry& u) { return u.course == static_cast<int>(c) && u.string == 0; }));
         }
@@ -622,23 +634,27 @@ TEST_CASE("InstrumentModels 34k-7d-3 table from werte/zupf_umlauf.json: every po
     }
 }
 
-// ---------------------------------------------------------------- 34k-7d-4 (a): die Schleife gegen den Bezug
+// ---------------------------------------------------------------- 34k-7d-4 (a): the loop against the reference
 
 namespace
 {
-constexpr double kFs = lumi::core_models::pluck::kCoreRate;      // der Takt des Kerns und des Bezugs
-constexpr double kClockRate = lumi::core_models::pluck::kLoopRate;  // der Takt der Schleife (SU1 a): Quelle und Umlauf-Filter
-constexpr double kPreRoll = 0.02;                         // der Bezug beginnt den Ton bei 0,02 s (Pruefstand VORLAUF)
-constexpr std::size_t kFrames = 180000;                   // 3,75 s wie `zeit` des Pruefstands (4 s ohne das letzte Viertel)
-/// PK1 a: Pegel der Stegkraft im Band 20 Hz – 20 kHz gegen den Bezug, 0–0,1 / 0–1 / 1–3 s (je Fenster ohne Mittelwert mit
-/// Hann-Fenster, `bandDb`). Gemessen S224 an allen 17 Faellen ≤ 0,08 / 0,08 / 0,40 dB (Oud 62 1–3 s).
+constexpr double kFs = lumi::core_models::pluck::kCoreRate;      // the rate of the core and of the reference
+constexpr double kClockRate = lumi::core_models::pluck::kLoopRate;  // the rate of the loop (SU1 a): source and
+                                                                    // round-trip filter
+constexpr double kPreRoll = 0.02;                         // the reference starts the tone at 0.02 s (test bench VORLAUF)
+constexpr std::size_t kFrames = 180000;                   // 3.75 s like `time` of the test bench (4 s without the last
+                                                          // quarter)
+/// PK1 a: level of the bridge force in the band 20 Hz – 20 kHz against the reference, 0–0.1 / 0–1 / 1–3 s (per window
+/// without the mean with a Hann window, `bandDb`). Measured S224 on all 17 cases ≤ 0.08 / 0.08 / 0.40 dB (oud 62 1–3 s).
 constexpr std::array<double, 3> kBandLimitDb = {0.1, 0.1, 0.5};
-/// ZT1 a (S225): die Baender der Zeile `kraftoben` (Hz) und ihre Grenze gegen den Bezug, frueh 0,02–0,42 s; geprueft, wo
-/// das Band im Bezug hoechstens kObenAbstandDb unter dem Band 20 Hz – 20 kHz (0–1 s) liegt.
+/// ZT1 a (S225): the bands of the line `forceTop` (Hz) and their limit against the reference, early 0.02–0.42 s;
+/// checked where the band in the reference lies at most kTopDistanceDb below the band 20 Hz – 20 kHz (0–1 s).
 constexpr std::array<std::array<double, 2>, 3> kTopBands = {{{4000.0, 8000.0}, {8000.0, 12000.0}, {12000.0, 20000.0}}};
-constexpr double kTopLimitDb = 0.3;  // S225 bei 96 kHz (SU1 a): gemessen ≤ 0,20 dB (Cembalo 84), mit ZT1 a bei 48 kHz galt 0,6
+constexpr double kTopLimitDb = 0.3;  // S225 at 96 kHz (SU1 a): measured ≤ 0.20 dB (harpsichord 84), with ZT1 a at 48
+                                     // kHz 0.6 applied
 constexpr double kTopDistanceDb = 60.0;
-/// GH1 a (S225): der Weg des Programms (Faltung mit `bodenAntwort`) gegen die genaue Rechnung an derselben Kraft.
+/// GH1 a (S225): the path of the program (convolution with `soundboardResponse`) against the exact calculation on the
+/// same force.
 constexpr double kPathLimitLu = 0.005;
 
 std::filesystem::path repoRoot()
@@ -648,7 +664,7 @@ std::filesystem::path repoRoot()
     return p;
 }
 
-/// Der Koerper eines Instruments der Bezugsdatei (wie `KOERPER` des Bezugs).
+/// The body of an instrument of the reference file (like `KOERPER` of the reference).
 std::string bodyName(const std::string& instrument)
 {
     if (instrument == "gitarre") return "classical_guitar";
@@ -673,8 +689,9 @@ std::vector<double> hann(std::size_t m)
     return w;
 }
 
-/// Je Teilton Frequenz (Hann-Spektrum 0,1–1,1 s auf 2²⁰ Werten, Gipfel parabolisch im Logarithmus) und Pegel frueh
-/// (0,05–0,45 s) und spaet (1–2 s) an dieser Frequenz — wie `teiltoene` des Kandidaten S200, mit dem der Bezug misst.
+/// Per partial the frequency (Hann spectrum 0.1–1.1 s on 2²⁰ values, peak parabolic in the logarithm) and the level early
+/// (0.05–0.45 s) and late (1–2 s) at this frequency — like `partials` of the candidate S200 with which the reference
+/// measures.
 std::vector<std::array<double, 3>> partials(const std::vector<double>& x, double f0, int count = 12)
 {
     const std::size_t a = static_cast<std::size_t>(0.1 * kFs), e = static_cast<std::size_t>(1.1 * kFs), N = std::size_t{1} << 20;
@@ -719,9 +736,9 @@ std::vector<std::array<double, 3>> partials(const std::vector<double>& x, double
     return out;
 }
 
-/// Der Pegel im Fenster von … bis (s) im Band unten … oben (Vorgabe 20 Hz – 20 kHz): das Stueck ohne seinen Mittelwert
-/// mit Hann-Fenster (die Leistung auf das Mittel des Fensters im Quadrat bezogen), eine FFT ueber das Stueck, ausserhalb
-/// null (wie `band_db` des Bezugs; PK1 a, S224 — die statische Kraft und ihre Auslaeufer zaehlen nicht).
+/// The level in the window from … to (s) in the band low … high (default 20 Hz – 20 kHz): the piece without its mean
+/// with a Hann window (the power relative to the squared mean of the window), one FFT over the piece, zero
+/// outside (like `band_db` of the reference; PK1 a, S224 — the static force and its tails do not count).
 double bandDb(const std::vector<double>& x, double from, double to, double bottom = 20.0, double top = 20000.0)
 {
     const std::size_t a = static_cast<std::size_t>(from * kFs), e = static_cast<std::size_t>(to * kFs), n = e - a;
@@ -749,7 +766,7 @@ double bandDb(const std::vector<double>& x, double from, double to, double botto
     return 10.0 * std::log10(q / ww + 1e-300);
 }
 
-/// Der Zeitverlauf nur mit von ≤ f ≤ bis (bzw. < bis), ueber eine FFT auf 2¹⁸ Werten (Meldung je Band).
+/// The time course only with from ≤ f ≤ to (or < to), through an FFT on 2¹⁸ values (message per band).
 std::vector<double> imBand(const std::vector<double>& x, double from = 20.0, double to = 20000.0, bool toOpen = false)
 {
     const std::size_t N = std::size_t{1} << 18;
@@ -775,14 +792,14 @@ double rmsDb(const std::vector<double>& x, double from, double to)
     return 10.0 * std::log10(s / static_cast<double>(e - a) + 1e-300);
 }
 
-// --- 34k-7d-4 (d): der Druck an den Hoerorten, gemessen wie der Bezug ---------------------------------------------
+// --- 34k-7d-4 (d): the pressure at the listening points, measured like the reference ---------------------------------------------
 
 using plucktest::performanceWithTable;
 
-/// Das Momentary-Maximum wie `momentary_max` des Pruefstands S199: K-Filter nach BS.1770 mit den festen Werten fuer
-/// 48 kHz (zwei Abschnitte wie `scipy.signal.sosfilt`), die Quadrate aller Kanaele summiert, Fenster 0,4 s in Schritten
-/// von 0,1 s ab dem ersten Wert. Nicht `AudioCore/Lautheit`: das misst Stereo und gleitet je Wert (Tech 3341) — der Bezug
-/// misst anders, und verglichen wird mit derselben Messkette.
+/// The momentary maximum like `momentary_max` of the test bench S199: K filter after BS.1770 with the fixed values for
+/// 48 kHz (two sections like `scipy.signal.sosfilt`), the squares of all channels summed, window 0.4 s in steps
+/// of 0.1 s from the first value on. Not `AudioCore/Lautheit`: that measures stereo and slides per value (Tech 3341) —
+/// the reference measures differently, and the comparison uses the same measurement chain.
 double momentaryMaxLikeReference(const std::vector<std::vector<double>>& channels)
 {
     struct Section
@@ -818,7 +835,7 @@ double momentaryMaxLikeReference(const std::vector<std::vector<double>>& channel
     return -0.691 + 10.0 * std::log10(largest);
 }
 
-/// Der Pegel ueber alle Kanaele wie `rms_db` des Pruefstands: Mittel ueber die Werte der Summe der Quadrate, dB.
+/// The level over all channels like `rms_db` of the test bench: mean over the values of the sum of the squares, dB.
 double rmsDbChannels(const std::vector<std::vector<double>>& channels, double from, double to)
 {
     const std::size_t a = static_cast<std::size_t>(from * kFs), e = static_cast<std::size_t>(to * kFs);
@@ -831,7 +848,7 @@ double rmsDbChannels(const std::vector<std::vector<double>>& channels, double fr
 
 TEST_CASE("InstrumentModels 34k-7d-4 bridge from the body file (SR1 a)")
 {
-    // die Annahme nach Scherrer gegen `richtung_von` des Pruefstands S199 (Python, S224): je Koerper Index, f, tan θ
+    // the assumption after Scherrer against `richtung_von` of the test bench S199 (Python, S224): per body index, f, tan θ
     struct Sample
     {
         const char* body;
@@ -841,7 +858,7 @@ TEST_CASE("InstrumentModels 34k-7d-4 bridge from the body file (SR1 a)")
     const Sample samplings[] = {{"harpsichord", 0, 0.03},          {"harpsichord", 2, -0.03},          {"harpsichord", 388, -0.4},
                             {"concert_harp", 1, 0.03334454192021048}, {"concert_harp", 2, -0.039690973676496905},
                             {"concert_harp", 3, -0.0562553695605329}, {"concert_harp", 166, -0.4},
-                            // die Laute seit LK6 a (S232): 87 Moden, der letzte Index ist die letzte Mode der Datei
+                            // the lute since LK6 a (S232): 87 modes, the last index is the last mode of the file
                             {"lute", 1, 0.042686550927442966}, {"lute", 3, -0.0918193934803805}, {"lute", 86, -0.4},
                             {"oud", 2, -0.044893574066026336}, {"oud", 97, -0.4},              {"oud", 193, 0.4}};
     for (const char* name : {"classical_guitar", "lute", "oud", "concert_harp", "harpsichord"})
@@ -859,7 +876,7 @@ TEST_CASE("InstrumentModels 34k-7d-4 bridge from the body file (SR1 a)")
         {
             CAPTURE(p);
             CHECK(s.points[p].key == k.bridgeKeys[p]);
-            // senkrecht wie die Datei (der Formwert senkrecht zur Decke), parallel φ · tan θ
+            // vertical as in the file (the shape value perpendicular to the top plate), parallel φ · tan θ
             for (std::size_t n = 0; n < s.modes.size(); ++n)
             {
                 const double w = s.modes[n].angleDegrees * std::numbers::pi / 180.0;
@@ -901,7 +918,7 @@ TEST_CASE("InstrumentModels 34k-7d-4 loop against the reference: all cases")
         if (!bridges.count(body))
         {
             bridges[body] = lumi::body::bridgeFrom(loadBodyFile(body));
-            // das Spiel der Vorlage mit der gestimmten Tafel (34k-7d-4 (c): der Weg des Kerns, `zupfNote`)
+            // the performance of the preset with the tuned table (34k-7d-4 (c): the path of the core, `pluckNote`)
             play[body] = performanceWithTable(body, inst);
         }
         const lumi::core_models::Bridge& bridge = bridges[body];
@@ -910,8 +927,8 @@ TEST_CASE("InstrumentModels 34k-7d-4 loop against the reference: all cases")
         const std::vector<StringSpec> strings = stringsOf(f, bridgeKey);
         REQUIRE(strings.size() == f.strings.size());
 
-        // die Note, wie der Kern sie baut (gehalten ueber den ganzen Ton: ohne Daempfer); ihre Saiten, ihr Stegpunkt und ihr
-        // Zupf gleich den Eingaben des Bezugs
+        // the note as the core builds it (held over the whole tone: without a damper); its strings, its bridge point
+        // and its pluck equal to the inputs of the reference
         const kz::PluckNote note = kz::pluckNote(performance, f.key, -1, static_cast<int>(f.velocityLevel), static_cast<long long>(kFrames), kFs);
         REQUIRE_MESSAGE(note.errorText.empty(), note.errorText);
         REQUIRE(note.strings.size() == strings.size());
@@ -934,7 +951,7 @@ TEST_CASE("InstrumentModels 34k-7d-4 loop against the reference: all cases")
         kz::LoopJob a;
         a.strings = note.strings;
         a.pluck = note.pluck;
-        double detune = 0.0;  // Cent zwischen den Saiten eines im Einklang verstimmten Chors
+        double detune = 0.0;  // cents between the strings of a course detuned within its unison
         if (performance.perString() && strings.size() == 2)
         {
             std::size_t c = 0;
@@ -952,7 +969,7 @@ TEST_CASE("InstrumentModels 34k-7d-4 loop against the reference: all cases")
         const kz::LoopForce k = kz::computeLoop(a);
         const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
 
-        // der Daempfer: dieselbe Streuung und dieselben Gewichte wie der Bezug (scipy nnls)
+        // the damper: the same spread and the same weights as the reference (scipy nnls)
         CHECK(k.points.front().damper.spread == doctest::Approx(f.spread).epsilon(1e-12));
         REQUIRE(f.damper.size() == k.points.front().damper.weights.size());
         double largestWeight = 0.0;
@@ -963,23 +980,24 @@ TEST_CASE("InstrumentModels 34k-7d-4 loop against the reference: all cases")
             CHECK(std::abs(k.points.front().damper.weights[j] - f.damper[j]) <= 1e-9 * largestWeight);
         }
 
-        // die Teiltoene der Stegkraft senkrecht
+        // the partials of the vertical bridge force
         const double f0 = 440.0 * std::exp2((f.key - 69) / 12.0);
         const std::vector<std::array<double, 3>> tt = partials(k.points.front().vertical, f0);
         REQUIRE(tt.size() == f.partials.size());
-        // Gezaehlt werden Teiltoene bis 60 dB unter dem staerksten (frueh) — darunter liegt der Rauschboden der Messung
-        // (Gitarre 83: Teilton 12 bei −168 dB, 156 dB unter dem Grundton).
-        // - Lage ≤ 1 Cent (UL2 a erlaubt 3; gemessen S224 ≤ 0,91); in einem im Einklang verstimmten Chor dazu die Verstimmung:
-        //   an hohen Teiltoenen trennt die Messung die zwei Gipfel und greift einen davon (Laute 65 Teilton 10: 4,36 Cent bei
-        //   4 Cent Verstimmung).
-        // - Pegel frueh bis 40 dB unter dem staerksten ≤ 1 dB, darunter ≤ 2 dB (der Kandidat S200 mit genauem Umlauf traf die
-        //   Gitarre pp an Teilton 11, 51 dB darunter, auf 1,53 dB).
-        // - Abklingen nach UL2 a: der Abfall frueh → spaet (Mitten 0,25 / 1,5 s) im Verhaeltnis zum Bezug in −30,1 … +26,2 %
-        //   (HW1 a), wo der Bezug spaet nicht mehr als 60 dB unter frueh liegt (wie `gegen_zeitschritt` des Bezugs). Gemessen
-        //   S224 hoechstens Cembalo 84 an den hohen Teiltoenen (+1,2 … +2,7 dB spaet, rund 6 % langsamer).
-        // TL1 a (S231): wo der Bezug die Rechnung mit dem Filter der Tafel traegt (Laute, Oud mit zwei Saiten im Chor), gelten
-        // die Teiltoene dieser Rechnung — die zwei Saiten haengen an Zehntel-Cent (laute_39 Teilton 11: ±0,15 Cent bewegen ihn
-        // im Bezug um 37 dB); der Abstand zum genauen Umlauf nur als Meldung
+        // Partials are counted down to 60 dB below the strongest (early) — below that lies the noise floor of the
+        // measurement (guitar 83: partial 12 at −168 dB, 156 dB below the fundamental).
+        // - Position ≤ 1 cent (UL2 a allows 3; measured S224 ≤ 0.91); in a course detuned within its unison plus the
+        //   detune: at high partials the measurement separates the two peaks and picks one of them (lute 65 partial 10:
+        //   4.36 cents at 4 cents of detune).
+        // - Early level down to 40 dB below the strongest ≤ 1 dB, below that ≤ 2 dB (the candidate S200 with the exact
+        //   round trip hit the guitar pp at partial 11, 51 dB below, to 1.53 dB).
+        // - Decay after UL2 a: the falloff early → late (centers 0.25 / 1.5 s) in relation to the reference within
+        //   −30.1 … +26.2 % (HW1 a), where the reference late is not more than 60 dB below early (like
+        //   `gegen_zeitschritt` of the reference). Measured S224 at most harpsichord 84 at the high partials (+1.2 …
+        // +2.7 dB late, about 6 % slower). TL1 a (S231): where the reference carries the calculation with the filter of
+        // the table (lute, oud with two strings in the course), the partials of that calculation apply — the two
+        // strings depend on tenths of a cent (laute_39 partial 11: ±0.15 cents move it in the reference by 37 dB); the
+        // distance to the exact round trip only as a message
         const bool withFilter = !f.partialsFilter.empty();
         const std::vector<std::array<double, 3>>& bt = withFilter ? f.partialsFilter : f.partials;
         REQUIRE(bt.size() == tt.size());
@@ -1009,9 +1027,10 @@ TEST_CASE("InstrumentModels 34k-7d-4 loop against the reference: all cases")
             }
         }
         if (withFilter) MESSAGE(f.name << ": partials against the exact round trip (report only) " << centExact << " cents, early " << earlyExact << " dB");
-        // Der Pegel der Kraft (PK1 a, S224): ueber das ganze Band traegt ihn im Bezug die statische Last unter 20 Hz (die
-        // Gerade ω − i s₀; an der Gitarre 1–3 s 21–40 dB ueber dem Band 20 Hz – 20 kHz), auch der Kandidat S200 lag dort 2–13 dB
-        // daneben bei gleicher Lautheit am Hoerort — nur als Meldung. Geprueft wird der Pegel im Band.
+        // The level of the force (PK1 a, S224): over the whole band it is carried in the reference by the static load
+        // below 20 Hz (the straight line ω − i s₀; on the guitar 1–3 s 21–40 dB above the band 20 Hz – 20 kHz), the
+        // candidate S200 too was off by 2–13 dB there with equal loudness at the listening point — only as a message.
+        // What is checked is the level in the band.
         const double v = kPreRoll;
         const std::array<double, 3> force = {rmsDb(k.points.front().vertical, v, v + 0.1), rmsDb(k.points.front().vertical, v, v + 1.0), rmsDb(k.points.front().vertical, 1.0, 3.0)};
         const std::array<double, 3> forceBand = {bandDb(k.points.front().vertical, v, v + 0.1), bandDb(k.points.front().vertical, v, v + 1.0), bandDb(k.points.front().vertical, 1.0, 3.0)};
@@ -1020,7 +1039,8 @@ TEST_CASE("InstrumentModels 34k-7d-4 loop against the reference: all cases")
             CAPTURE(j);
             CHECK(std::abs(forceBand[j] - f.forceBand[j]) <= kBandLimitDb[j]);
         }
-        // ZT1 a: ueber 4 kHz frueh — dort lag die Kraft mit z(ω) in der Quelle und festem z am Steg bis +2 dB daneben
+        // ZT1 a: above 4 kHz early — there the force with z(ω) in the source and a fixed z at the bridge was off by up
+        // to +2 dB
         REQUIRE(f.hasForceTop);
         std::ostringstream top;
         for (std::size_t j = 0; j < kTopBands.size(); ++j)
@@ -1060,20 +1080,24 @@ TEST_CASE("InstrumentModels 34k-7d-4 loop against the reference: all cases")
     CHECK(computed == 22);
 }
 
-// ---------------------------------------------------------------- 34k-7d-4 (d): Hoerort und Lautheit
+// ---------------------------------------------------------------- 34k-7d-4 (d): listening point and loudness
 
 TEST_CASE("InstrumentModels 34k-7d-4 listening point and loudness against the reference")
 {
-    // Der Weg des Programms bis zum Druck: der Kern rechnet die Note mit dem Koerper im Auftrag (`ZupfKern::rechneAmSteg`,
-    // Steg aus der Koerperdatei ueber `stegAus`), die Kraft wird mit der Antwort des Bodens gefaltet (`loop::alleModen`,
-    // `loop::bodenAntwort`: alle Moden samt gezogenem statistischem Teil, bis −60 dB, mit Vorlauf VB1 a). Die Note beginnt 18 ms nach dem
-    // Anfang, so setzt der Ton mit `kz::kVorlauf` (2 ms) bei 20 ms ein wie im Bezug. Gemessen wie der Bezug
-    // (`momentaryMaxWieBezug`) an allen Hoerorten des Koerpers — das Programm hoert davon links und rechts (SB1 a).
-    // GH1 a (S225): der Druck dazu genau auf ω − i s₀ wie der Bezug, einmal mit der Abstrahlung des Hoerorts (dagegen der Weg des
-    // Programms: dieselbe Kraft, also prueft es nur die Antwort des Bodens und die Faltung) und einmal mit der ueber 1/3 Oktave
-    // geglaetteten (dagegen der Bezug: prueft die Kraft). Am genauen Hoerort haengt die Lautheit an Bruchteilen eines Cents — der
-    // Bezug selbst aendert sie am Cembalo 84 um bis 0,95 LU, wenn die Saite um 2 Cent verstimmt wird
-    // (`proben/2026-11-28_S225_empfindlichkeit.txt`). `LUMIVIZ_34K7D4_HOERORT=1` meldet dazu das Umlauf-Filter je Band.
+    // The path of the program up to the pressure: the core computes the note with the body in the job
+    // (`PluckCore::computeAtBridge`, bridge from the body file through `bridgeFrom`), the force is convolved with the
+    // response of the soundboard (`loop::allModes`, `loop::soundboardResponse`: all modes including the drawn
+    // statistical part, down to −60 dB, with pre-roll VB1 a). The note starts 18 ms after the beginning, so the tone
+    // with `kz::kPreRoll` (2 ms) sets in at 20 ms as in the reference. Measured like the reference
+    // (`momentaryMaxLikeReference`) at all listening points of the body — the program hears left and right of them (SB1
+    // a).
+    // GH1 a (S225): additionally the pressure exactly on ω − i s₀ like the reference, once with the radiation of the
+    // listening point (against it the path of the program: the same force, so it checks only the response of the
+    // soundboard and the convolution) and once with the one smoothed over 1/3 octave (against it the reference: checks
+    // the force). At the exact listening point the loudness depends on fractions of a cent — the reference itself
+    // changes it on harpsichord 84 by up to 0.95 LU when the string is detuned by 2 cents
+    // (`proben/2026-11-28_S225_empfindlichkeit.txt`). `LUMIVIZ_34K7D4_HOERORT=1` additionally reports the round-trip
+    // filter per band.
     QFile file(QString::fromStdString(roundTripFile().string()));
     REQUIRE(file.open(QIODevice::ReadOnly));
     const QJsonObject inst = QJsonDocument::fromJson(file.readAll()).object().value(QStringLiteral("instruments")).toObject();
@@ -1088,7 +1112,7 @@ TEST_CASE("InstrumentModels 34k-7d-4 listening point and loudness against the re
     };
     std::map<std::string, BodyParts> parts;
     const auto offset = static_cast<lumi::core_models::Frames>(std::llround((kPreRoll - kz::kPreRoll) * kFs));
-    REQUIRE(offset + std::llround(kz::kPreRoll * kFs) == std::llround(kPreRoll * kFs));  // 864 + 96 = 960 Werte
+    REQUIRE(offset + std::llround(kz::kPreRoll * kFs) == std::llround(kPreRoll * kFs));  // 864 + 96 = 960 values
     int computed = 0;
     for (const Fall& f : readReference())
     {
@@ -1104,15 +1128,17 @@ TEST_CASE("InstrumentModels 34k-7d-4 listening point and loudness against the re
             t.modes = lumi::loop::allModes(t.body);
             t.lengthS = lumi::body::responseLengthS(t.modes);
             kz::PluckPerformance performance = performanceWithTable(name, inst);
-            performance.sympatheticResonance = kz::SympatheticResonance::None;  // der Bezug dieser Faelle rechnet die gespielte(n) Saite(n) allein
-            performance.impulseMomentum = 0.0;                       // ohne Tastenstoss (34k-7d-6 prueft ihn eigens)
+            performance.sympatheticResonance = kz::SympatheticResonance::None;  // the reference of these cases computes
+                                                                                // the played StringSpec(s) alone
+            performance.impulseMomentum = 0.0;                       // without the key impulse (34k-7d-6 checks it
+                                                                     // separately)
             t.outputReference = performance.outputReference > 0.0 ? performance.outputReference : 1.0;
             t.core = std::make_unique<kz::PluckCore>(performance);
             parts.emplace(name, std::move(t));
         }
         const BodyParts& t = parts.at(name);
 
-        // die Note, gehalten ueber den ganzen Ton (ohne Daempfer wie der Bezug)
+        // the note, held over the whole tone (without a damper like the reference)
         lumi::core_models::ToneJob job = lumi::core_models::singleNote(f.key, 440.0 * std::exp2((f.key - 69) / 12.0), static_cast<int>(f.velocityLevel),
                                                                 static_cast<lumi::core_models::Frames>(kFrames), static_cast<lumi::core_models::Frames>(kFrames), kFs);
         job.notes.front().start = offset;
@@ -1128,11 +1154,11 @@ TEST_CASE("InstrumentModels 34k-7d-4 listening point and loudness against the re
         std::vector<double> force(forces.front().force.size());
         for (std::size_t i = 0; i < force.size(); ++i) force[i] = static_cast<double>(forces.front().force[i]) * t.outputReference;
 
-        // der Druck je Hoerort
+        // the pressure per listening point
         std::vector<std::vector<double>> pressure;
         for (std::size_t h = 0; h < t.body.listeningPoints.size(); ++h)
         {
-            // die Antwort mit ihrem Vorlauf (VB1 a): die Faltung ab dem Beginn der Kraft
+            // the response with its pre-roll (VB1 a): the convolution from the start of the force
             const std::vector<double> response = lumi::loop::soundboardResponse(t.modes, static_cast<std::size_t>(point), h, static_cast<int>(kFs), t.lengthS);
             std::vector<double> p = lumi::core_models::convolve(lumi::core_models::fft(), force, response);
             p.erase(p.begin(), p.begin() + static_cast<std::ptrdiff_t>(lumi::loop::soundboardPreRoll(static_cast<int>(kFs))));
@@ -1141,12 +1167,14 @@ TEST_CASE("InstrumentModels 34k-7d-4 listening point and loudness against the re
         }
         if (const char* folder = std::getenv("LUMIVIZ_34K7D4_KRAFT"))
         {
-            // die Stegkraft des Kerns (N, 48 kHz, ab dem Anfang wie der Bezug) als Rohdatei <fall>.f64 fuer Proben in Python
+            // the bridge force of the core (N, 48 kHz, from the beginning like the reference) as a raw file <fall>.f64
+            // for probes in Python
             std::ofstream out(std::filesystem::path(folder) / (f.name + ".f64"), std::ios::binary);
             REQUIRE(out.good());
             out.write(reinterpret_cast<const char*>(force.data()), static_cast<std::streamsize>(force.size() * sizeof(double)));
         }
-        // der Druck genau im Spektrum auf der Geraden ω − i s₀ (4 s, s₀ = 2 1/s), ohne Raster und ohne Kuerzen der Antwort
+        // the pressure exactly in the spectrum on the straight line ω − i s₀ (4 s, s₀ = 2 1/s), without a grid and
+        // without shortening the response
         std::vector<std::vector<double>> precision, smooth;
         {
             const std::size_t N = static_cast<std::size_t>(4.0 * kFs);
@@ -1179,7 +1207,7 @@ TEST_CASE("InstrumentModels 34k-7d-4 listening point and loudness against the re
                         }
                     }
                 });
-                // GH1 a: |H| als Leistungsmittel ueber die Werte von f · 2^(−1/6) bis f · 2^(1/6), nullphasig (wie `glatte_abstrahlung`)
+                // GH1 a: |H| as a power mean over the values from f · 2^(−1/6) to f · 2^(1/6), zero-phase (like `glatte_abstrahlung`)
                 std::vector<double> sum(X.size() + 1, 0.0);
                 for (std::size_t k = 0; k < X.size(); ++k) sum[k + 1] = sum[k] + std::norm(H[k]);
                 std::vector<std::complex<double>> P(X.size()), G(X.size());
@@ -1197,8 +1225,8 @@ TEST_CASE("InstrumentModels 34k-7d-4 listening point and loudness against the re
         if (std::getenv("LUMIVIZ_34K7D4_HOERORT") != nullptr)
         {
             {
-                // der Betrag des Umlauf-Filters der ersten Saite gegen den genauen Umlauf, je Band: dB je Umlauf und
-                // aufsummiert ueber 0,4 s (f₀ · 0,4 Umlaeufe) — positiv = das Filter verliert weniger
+                // the magnitude of the round-trip filter of the first string against the exact round trip, per band: dB
+                // per round trip and summed over 0.4 s (f₀ · 0.4 round trips) — positive = the filter loses less
                 const kz::PluckNote note = kz::pluckNote(performanceWithTable(name, inst), f.key, -1, static_cast<int>(f.velocityLevel), static_cast<long long>(kFrames), kFs);
                 REQUIRE(note.errorText.empty());
                 const kz::LoopString& sa = note.strings.front();
@@ -1212,7 +1240,8 @@ TEST_CASE("InstrumentModels 34k-7d-4 listening point and loudness against the re
                     b << " " << hz << ": " << db << " / " << db * f0 * 0.4;
                 }
                 MESSAGE("    Round-trip filter against exact (dB per round trip / in 0.4 s), f0 " << f0 << " Hz:" << b.str());
-                // je Saite der Verlust je Umlauf an den Teiltoenen 1-12: Filter gegen genau in Prozent (positiv = verliert mehr)
+                // per string the loss per round trip at the partials 1-12: filter against exact in percent (positive =
+                // loses more)
                 for (std::size_t s = 0; s < note.strings.size(); ++s)
                 {
                     const kz::LoopString& stringIndex = note.strings[s];
@@ -1243,16 +1272,16 @@ TEST_CASE("InstrumentModels 34k-7d-4 listening point and loudness against the re
     CHECK(computed == 22);
 }
 
-// ---------------------------------------------------------------- 34k-7d-5: Mitschwingen
+// ---------------------------------------------------------------- 34k-7d-5: sympathetic resonance
 
 namespace
 {
-/// Ein Fall von `werte/zupf_mitschwingen.txt` (`proben/2026-11-30_S227_bezug_mitschwingen.py`).
+/// A case of `werte/zupf_mitschwingen.txt` (`proben/2026-11-30_S227_bezug_mitschwingen.py`).
 struct SympatheticCase
 {
     std::string name, instrument;
     int key = 0, plucked = 0;
-    kz::Pedals pedals{0, 0, 0, 0, 0, 0, 0};  ///< nur `zupf_pedale.txt`
+    kz::Pedals pedals{0, 0, 0, 0, 0, 0, 0};  ///< only `zupf_pedale.txt`
     struct Free
     {
         int bridgePoint = 0;
@@ -1263,8 +1292,9 @@ struct SympatheticCase
     {
         int key = 0;
         std::array<double, 2> band{};   ///< 0–1 / 1–3 s
-        std::array<double, 3> top{};   ///< 4–8 / 8–12 / 12–20 kHz frueh
-        std::array<double, 2> filter{}; ///< wie `band`, mit dem Filter der Tafel statt des genauen Umlaufs (`zupf_pedale.txt`)
+        std::array<double, 3> top{};   ///< 4–8 / 8–12 / 12–20 kHz early
+        std::array<double, 2> filter{}; ///< like `band`, with the filter of the table instead of the exact round trip
+                                        ///< (`zupf_pedale.txt`)
     };
     bool hasFilter = false;
     std::vector<Point> points;
@@ -1336,12 +1366,13 @@ std::vector<SympatheticCase> readSympatheticResonance(const char* name)
 
 TEST_CASE("InstrumentModels 34k-7d-5 sympathetic resonance against the reference")
 {
-    // Der Weg des Programms bis zur Kraft je Stegpunkt (`ZupfKern::rechneAmSteg` mit dem Koerper im Auftrag), gegen den Bezug mit
-    // denselben mitschwingenden Saiten (GZ3 a, GZ8 a): die Auswahl der Saiten, die Kraft an jedem Punkt, die Teiltoene am
-    // gespielten Punkt, die Lautheit am Hoerort mit geglaetteter Abstrahlung (GH1 a; je Punkt und Hoerort ein Kanal).
-    // Schwellen wie in 7d-4; an den Punkten der mitschwingenden Saiten 0,3 statt 0,1 dB in 0-1 s (gemessen S227 ≤ 0,25 dB, Harfe 72
-    // am Punkt 84, 26 dB unter dem gespielten: eine leere Saite antwortet auf Teiltoene, die fast ihre eigenen treffen, dort
-    // haengt sie staerker an Lage und Verlust des Umlauf-Filters); Punkte mehr als 40 dB unter dem lautesten sind nur Meldung.
+    // The path of the program up to the force per bridge point (`PluckCore::computeAtBridge` with the body in the job),
+    // against the reference with the same sympathetic strings (GZ3 a, GZ8 a): the selection of the strings, the force
+    // at every point, the partials at the played point, the loudness at the listening point with smoothed radiation
+    // (GH1 a; one channel per point and listening point). Thresholds as in 7d-4; at the points of the sympathetic
+    // strings 0.3 instead of 0.1 dB in 0-1 s (measured S227 ≤ 0.25 dB, harp 72 at point 84, 26 dB below the played one:
+    // an open string responds to partials that almost hit its own, there it depends more strongly on position and loss
+    // of the round-trip filter); points more than 40 dB below the loudest are only a message.
     QFile file(QString::fromStdString(roundTripFile().string()));
     REQUIRE(file.open(QIODevice::ReadOnly));
     const QJsonObject inst = QJsonDocument::fromJson(file.readAll()).object().value(QStringLiteral("instruments")).toObject();
@@ -1349,7 +1380,7 @@ TEST_CASE("InstrumentModels 34k-7d-5 sympathetic resonance against the reference
     int computed = 0;
     std::vector<SympatheticCase> cases = readSympatheticResonance("zupf_mitschwingen.txt");
     REQUIRE(cases.size() == 6u);
-    // 34k-7d-6 (PD1 a bis PD4 a): dazu die Harfe mit Pedalstellungen (`proben/2026-11-30_S228_bezug_pedale.py`)
+    // 34k-7d-6 (PD1 a to PD4 a): additionally the harp with pedal positions (`proben/2026-11-30_S228_bezug_pedale.py`)
     for (SympatheticCase& f : readSympatheticResonance("zupf_pedale.txt")) cases.push_back(std::move(f));
     for (const SympatheticCase& f : cases)
     {
@@ -1363,7 +1394,7 @@ TEST_CASE("InstrumentModels 34k-7d-5 sympathetic resonance against the reference
         const kz::PluckCore core(performance);
         const double reference = performance.outputReference > 0.0 ? performance.outputReference : 1.0;
 
-        // die Auswahl der mitschwingenden Saiten
+        // the selection of the sympathetic strings
         const std::vector<kz::FreeString> free = kz::freeStrings(performance, f.key, -1);
         REQUIRE(free.size() == f.free.size());
         for (std::size_t i = 0; i < free.size(); ++i)
@@ -1394,7 +1425,7 @@ TEST_CASE("InstrumentModels 34k-7d-5 sympathetic resonance against the reference
             for (std::size_t i = 0; i < k.force.size(); ++i) force.back()[i] = static_cast<double>(k.force[i]) * reference;
         }
 
-        // die Kraft je Stegpunkt
+        // the force per bridge point
         double loudest = -1e300;
         for (const SympatheticCase::Point& p : f.points) loudest = std::max(loudest, p.band[0]);
         std::array<double, 2> largest{}, largestFilter{};
@@ -1408,9 +1439,10 @@ TEST_CASE("InstrumentModels 34k-7d-5 sympathetic resonance against the reference
             const bool counts = f.points[p].band[0] >= loudest - 40.0;
             if (counts)
             {
-                // S228: mit Pedalen koennen zwei Saiten im Einklang haengen — ihre Punkte bewegen sich mit Zehntel-Cent um dB. Die
-                // Abweichung vom genauen Umlauf ist die des Filters (`proben/2026-11-30_S228_pedale_einklang.txt`); geprueft wird dort
-                // die Schleife gegen die geschlossene Rechnung mit dem Filter der Tafel
+                // S228: with pedals two strings can be coupled in unison — their points move by several dB with tenths
+                // of a cent. The deviation from the exact round trip is that of the filter
+                // (`proben/2026-11-30_S228_pedale_einklang.txt`); there the loop is checked against the closed
+                // calculation with the filter of the table
                 if (p == 0 || !f.hasFilter)
                 {
                     CHECK(std::abs(d[0]) <= (p == 0 ? kBandLimitDb[1] : 0.3));
@@ -1435,7 +1467,7 @@ TEST_CASE("InstrumentModels 34k-7d-5 sympathetic resonance against the reference
             }
         }
 
-        // die Teiltoene am gespielten Punkt
+        // the partials at the played point
         const std::vector<std::array<double, 3>> tt = partials(force.front(), 440.0 * std::exp2((f.key - 69) / 12.0));
         REQUIRE(tt.size() == f.partials.size());
         double strongest = -1e300, cent = 0.0, early = 0.0, late = 0.0;
@@ -1452,7 +1484,7 @@ TEST_CASE("InstrumentModels 34k-7d-5 sympathetic resonance against the reference
             if (f.partials[n][2] > f.partials[n][1] - 60.0) late = std::max(late, std::abs(tt[n][2] - f.partials[n][2]));
         }
 
-        // der Druck auf ω − i s₀ wie in 7d-4 (d): genau (alle Punkte zusammen, nur Meldung) und geglaettet je Punkt
+        // the pressure on ω − i s₀ as in 7d-4 (d): exact (all points together, only a message) and smoothed per point
         constexpr std::size_t N = 192000;
         const double s0 = 2.0;
         const std::size_t places = body.listeningPoints.size();
@@ -1525,7 +1557,7 @@ TEST_CASE("InstrumentModels 34k-7d-5 sympathetic resonance: selection per instru
     const QJsonObject inst = QJsonDocument::fromJson(file.readAll()).object().value(QStringLiteral("instruments")).toObject();
     const kz::PluckPerformance harp = performanceWithTable("concert_harp", inst), guitar = performanceWithTable("classical_guitar", inst);
     CHECK(kz::freeStrings(performanceWithTable("harpsichord", inst), 60, -1).empty());
-    // die Harfe (PD2 a): an C♯ liegt in C-Dur keine Saite im Einklang, in der Quinte oder der Quarte
+    // the harp (PD2 a): at C♯ no string lies in unison, in the fifth or the fourth in C major
     const auto keys = [](const std::vector<kz::FreeString>& f) {
         std::vector<int> t;
         for (const kz::FreeString& x : f) t.push_back(x.bridgeKey);
@@ -1540,11 +1572,11 @@ TEST_CASE("InstrumentModels 34k-7d-5 sympathetic resonance: selection per instru
         CHECK((half == 0 || half == 5 || half == 7));  // C, F, G
         CHECK(t != 60);
     }
-    // die Gitarre: alle Saiten ausser der gespielten, auch wenn die Note eine andere Saite nennt (ZK2 a)
+    // the guitar: all strings except the played one, even if the note names another string (ZK2 a)
     CHECK(keys(kz::freeStrings(guitar, 57, -1)) == std::vector<int>{40, 45, 50, 59, 64});
     CHECK(keys(kz::freeStrings(guitar, 57, 2)) == std::vector<int>{40, 45, 55, 59, 64});
 
-    // ohne Steg: eine Kraft, wie ohne Mitschwingen; mit Steg: je Punkt eine, `rechne` gibt die Summe
+    // without a bridge: one force, as without sympathetic resonance; with a bridge: one per point, `compute` gives the sum
     kz::PluckPerformance alone = guitar;
     alone.sympatheticResonance = kz::SympatheticResonance::None;
     const kz::PluckCore with(guitar), without(alone);
@@ -1568,8 +1600,8 @@ TEST_CASE("InstrumentModels 34k-7d-5 sympathetic resonance: selection per instru
     for (const lumi::core_models::BridgeForce& k : kWith)
         for (std::size_t i = 0; i < sum.size(); ++i) sum[i] += k.force[i];
     CHECK(tone == sum);
-    // NF1 a: nach dem Ende der Note (0,2 s, gedaempft in 80 ms) traegt die Kraft der freien Saiten noch, die der gespielten
-    // faellt; der Nachklang reicht entsprechend weiter
+    // NF1 a: after the end of the note (0.2 s, damped in 80 ms) the force of the free strings still carries on, that of
+    // the played one falls; the tail reaches further accordingly
     const auto level = [&](const std::vector<float>& k, double from) {
         std::vector<double> d(k.begin(), k.end());
         return bandDb(d, from, from + 0.2);
@@ -1595,7 +1627,7 @@ TEST_CASE("InstrumentModels 34k-7d-6 pedals: played string; sympathetic resonanc
     CHECK(harp.hasPedals);
     for (const kz::Preset& v : kz::templates()) CHECK(v.performance.hasPedals == (v.name == "concert_harp"));
 
-    // C-Dur: jede Taste spielt die Saite der Taste (wie vor den Pedalen, KQ22 a)
+    // C major: every key plays the string of the key (as before the pedals, KQ22 a)
     for (int t = harp.noteMin; t <= harp.noteMax; ++t)
     {
         CAPTURE(t);
@@ -1612,22 +1644,22 @@ TEST_CASE("InstrumentModels 34k-7d-6 pedals: played string; sympathetic resonanc
         CHECK(n.errorText.empty());
         CHECK(n.bridgeKey == t);
     }
-    // PD3 a: ♮ vor ♯ vor ♭; unspielbar: die Saite der Taste mit eigenem Pedal
+    // PD3 a: ♮ before ♯ before ♭; unplayable: the string of the key with its own pedal
     harp.pedals = {-1, -1, -1, -1, -1, -1, -1};
     CHECK(kz::playedHarpString(harp, 59) == HS{60, -1});
-    CHECK(kz::playedHarpString(harp, 60) == HS{60, 0});  // unter Ces-Dur nicht spielbar
+    CHECK(kz::playedHarpString(harp, 60) == HS{60, 0});  // not playable in C-flat major
     CHECK(kz::playedHarpString(harp, 61) == HS{62, -1});
     CHECK(kz::pluckNote(harp, 59, -1, 0, 1000, kFs).bridgeKey == 60);
     harp.pedals = {0, 1, -1, 1, -1, 0, 1};
     CHECK(kz::playedHarpString(harp, 63) == HS{62, 1});
     CHECK(kz::playedHarpString(harp, 60) == HS{60, 0});
-    // PD2 a: die Saite im Einklang (E♭ zu D♯) schwingt mit, an ihrem eigenen Stegpunkt
+    // PD2 a: the string in unison (E♭ to D♯) resonates, at its own bridge point
     std::vector<int> points;
     for (const kz::FreeString& f : kz::freeStrings(harp, 63, -1)) points.push_back(f.bridgeKey);
     CHECK(std::find(points.begin(), points.end(), 64) != points.end());
     CHECK(std::find(points.begin(), points.end(), 63) == points.end());
 
-    // jede Taste in jedem der 2187 Diagramme: die Saite gibt den Ton, und die Tafel hat ihren Eintrag
+    // every key in each of the 2187 diagrams: the string gives the tone, and the table has its entry
     std::map<std::pair<int, int>, bool> da;
     for (const kz::RoundTripEntry& u : harp.roundTrip) da[{u.key, u.stringKey}] = true;
     int wrongButton = 0, missing = 0;
@@ -1644,12 +1676,12 @@ TEST_CASE("InstrumentModels 34k-7d-6 pedals: played string; sympathetic resonanc
     CHECK(wrongButton == 0);
     CHECK(missing == 0);
 
-    // die Werte hin und zurueck durch die Tafel des Kerns
+    // the values there and back through the table of the core
     harp.pedals = {-1, 0, 1, 1, 0, -1, 0};
     const kz::PluckPerformance z = kz::performanceFrom(kz::valuesFrom(harp));
     CHECK(z.hasPedals);
     CHECK(z.pedals == harp.pedals);
-    // ohne Mechanik (die anderen) wirkt ein Diagramm nicht
+    // without a mechanism (the others) a diagram has no effect
     kz::PluckPerformance cembalo = performanceWithTable("harpsichord", inst), altered = cembalo;
     altered.pedals = {1, 1, 1, 1, 1, 1, 1};
     const kz::PluckNote a = kz::pluckNote(cembalo, 60, -1, 0, 1000, kFs), b = kz::pluckNote(altered, 60, -1, 0, 1000, kFs);
@@ -1661,9 +1693,9 @@ TEST_CASE("InstrumentModels 34k-7d-6 pedals: played string; sympathetic resonanc
 
 TEST_CASE("InstrumentModels GS-5-2 diagram from the job as from the table (GS12 a)")
 {
-    // Das Diagramm ueber die Spuren `pedalC` … `pedalB` des Auftrags rechnet Bit fuer Bit wie dasselbe Diagramm in der Tafel —
-    // an den Faellen von `zupf_pedale.txt` (Harfe in Es-Dur, Ces-Dur, vermindert, Ganzton, C-Dur), mit Koerper und
-    // mitschwingenden Saiten; eine Spur ohne Punkte oder ein fehlendes Pedal laesst die Stellung der Tafel.
+    // The diagram through the lanes `pedalC` … `pedalB` of the job computes bit for bit like the same diagram in the
+    // table — on the cases of `zupf_pedale.txt` (harp in E-flat major, C-flat major, diminished, whole tone, C major),
+    // with body and sympathetic strings; a lane without points or a missing pedal leaves the position of the table.
     QFile file(QString::fromStdString(roundTripFile().string()));
     REQUIRE(file.open(QIODevice::ReadOnly));
     const QJsonObject inst = QJsonDocument::fromJson(file.readAll()).object().value(QStringLiteral("instruments")).toObject();
@@ -1671,7 +1703,7 @@ TEST_CASE("InstrumentModels GS-5-2 diagram from the job as from the table (GS12 
     const lumi::body::Body body = loadBodyFile(bodyName("concert_harp"));
     const auto bridge = std::make_shared<const lumi::core_models::Bridge>(lumi::body::bridgeFrom(body));
     static constexpr std::array<const char*, 7> kNames = {"pedalC", "pedalD", "pedalE", "pedalF", "pedalG", "pedalA", "pedalB"};
-    const auto frames = static_cast<lumi::core_models::Frames>(kFs / 2);  // 0,5 s: Auswahl und Schleife, nicht der Nachklang
+    const auto frames = static_cast<lumi::core_models::Frames>(kFs / 2);  // 0.5 s: selection and loop, not the tail
     const std::vector<SympatheticCase> cases = readSympatheticResonance("zupf_pedale.txt");
     REQUIRE(cases.size() == 5u);
     for (const SympatheticCase& f : cases)
@@ -1679,7 +1711,7 @@ TEST_CASE("InstrumentModels GS-5-2 diagram from the job as from the table (GS12 
         CAPTURE(f.name);
         kz::PluckPerformance withTable = table;
         withTable.pedals = f.pedals;
-        const kz::PluckCore fromTable(withTable), fromLane(table);  // die zweite Harfe steht in der Tafel auf C-Dur
+        const kz::PluckCore fromTable(withTable), fromLane(table);  // the second harp is set to C major in the table
         const auto jobOf = [&](bool lanes) {
             lumi::core_models::ToneJob a = lumi::core_models::singleNote(f.key, 440.0 * std::exp2((f.key - 69) / 12.0), 0, frames, frames, kFs);
             a.bridge = bridge;
@@ -1703,7 +1735,7 @@ TEST_CASE("InstrumentModels GS-5-2 diagram from the job as from the table (GS12 
         }
         CHECK(fromTable.tail(jobOf(false), 1'000'000'000) == fromLane.tail(withLane, 1'000'000'000));
     }
-    // ein fehlendes Pedal und eine Spur ohne Punkte: die Stellung der Tafel; Werte ausserhalb auf −1 … 1
+    // a missing pedal and a lane without points: the position of the table; values outside to −1 … 1
     kz::PluckPerformance es = table;
     es.pedals = {0, -1, -1, 0, 0, -1, -1};
     lumi::core_models::ToneJob part = lumi::core_models::singleNote(60, 261.6, 0, 100, 100, kFs);
@@ -1711,23 +1743,24 @@ TEST_CASE("InstrumentModels GS-5-2 diagram from the job as from the table (GS12 
     part.lanes.push_back({"pedalF", {{0, 3.0}}});
     part.lanes.push_back({"pedalG", {}});
     CHECK(kz::diagramFrom(es, part) == kz::Pedals{0, -1, -1, 1, 0, 0, -1});
-    // ohne Pedalmechanik (die anderen Instrumente des Kerns) wirken die Spuren nicht
+    // without a pedal mechanism (the other instruments of the core) the lanes have no effect
     const kz::PluckPerformance guitar = performanceWithTable("classical_guitar", inst);
     CHECK(kz::diagramFrom(guitar, part) == guitar.pedals);
-    // die Auskunft nennt die sieben Spuren
+    // the info names the seven lanes
     const lumi::core_models::CoreType* type = lumi::core_models::cores().type("pluckedString");
     REQUIRE(type != nullptr);
     for (const char* n : kNames) CHECK(std::find(type->info.lanes.begin(), type->info.lanes.end(), n) != type->info.lanes.end());
 }
 
-// ---------------------------------------------------------------- 34k-7d-6: Tastenstoss
+// ---------------------------------------------------------------- 34k-7d-6: key impulse
 
 TEST_CASE("InstrumentModels 34k-7d-6 key impulse against the reference")
 {
-    // GZ10 a, KQ30 a: der Weg des Programms bis zur Kraft am Stegpunkt, das Cembalo mit Tastenstoss gegen
-    // `werte/zupf_tastenstoss.txt` (`proben/2026-11-30_S228_bezug_tastenstoss.py`): die ganze Kraft, die Kraft der Saite aus
-    // dem Stoss allein (mit minus ohne minus der Stoss selbst — die Schleife ist linear), die Lautheit und das Band 30-300 Hz
-    // mit geglaetteter Abstrahlung (GH1 a). Schwellen wie in 7d-4, vor der Messung gesetzt; `rueck` 0,5 dB.
+    // GZ10 a, KQ30 a: the path of the program up to the force at the bridge point, the harpsichord with the key impulse
+    // against `werte/zupf_tastenstoss.txt` (`proben/2026-11-30_S228_bezug_tastenstoss.py`): the whole force, the force
+    // of the string from the impulse alone (with minus without minus the impulse itself — the loop is linear), the
+    // loudness and the band 30-300 Hz with smoothed radiation (GH1 a). Thresholds as in 7d-4, set before the
+    // measurement; `back` 0.5 dB.
     struct ImpulseCase
     {
         std::string name;
@@ -1792,7 +1825,7 @@ TEST_CASE("InstrumentModels 34k-7d-6 key impulse against the reference")
         job.notes.front().start = offset;
         job.notes.front().end = offset + static_cast<lumi::core_models::Frames>(kFrames);
 
-        // ohne Koerper kein Stoss: Bit fuer Bit dieselbe Kraft
+        // no impulse without a body: bit for bit the same force
         std::vector<lumi::core_models::BridgeForce> a, b;
         if (f.velocityLevel < 0.0)
         {
@@ -1824,7 +1857,7 @@ TEST_CASE("InstrumentModels 34k-7d-6 key impulse against the reference")
         for (std::size_t j = 0; j < 3; ++j) CHECK(std::abs(dK[j]) <= kBandLimitDb[j]);
         for (const double d : dR) CHECK(std::abs(d) <= 0.5);
 
-        // der Druck auf ω − i s₀, genau (nur Meldung) und geglaettet
+        // the pressure on ω − i s₀, exact (only a message) and smoothed
         constexpr std::size_t N = 192000;
         const double s0 = 2.0;
         const int point = lumi::loop::bridgePointOf(body, a.front().key);
@@ -1883,7 +1916,7 @@ TEST_CASE("InstrumentModels 34k-7d-6 key impulse against the reference")
                        << " dB | smoothed " << dLufs << " LU, falloff " << dFalloff << " dB, 30-300 Hz " << dLow << " dB | exact (report only) "
                        << momentaryMaxLikeReference(precision) - f.listeningPoint[0] << " LU");
     }
-    // nur das Cembalo hat einen Tastenstoss
+    // only the harpsichord has a key impulse
     for (const kz::Preset& templateValue : kz::templates())
     {
         CAPTURE(templateValue.name);
@@ -1891,14 +1924,15 @@ TEST_CASE("InstrumentModels 34k-7d-6 key impulse against the reference")
     }
 }
 
-// ---------------------------------------------------------------- 34k-7d-6: Lautenzug
+// ---------------------------------------------------------------- 34k-7d-6: buff stop
 
 namespace
 {
-/// GH1 a: der Druck an jedem Hoerort mit geglaetteter Abstrahlung (je Drittel-Oktave der Leistung, wie `glatte_abstrahlung` des
-/// Bezugs) aus der Kraft am Stegpunkt `punkt`, `kFrames` Werte. Die geglaettete Abstrahlung traegt keine Phase: ihre Antwort
-/// liegt symmetrisch um null und reicht vor den Stoss (S239, LI1 a) — fuer Pegel ueber den Ton, nicht fuer Fenster um einen
-/// Wechsel. `glatt = false` rechnet mit der genauen Uebertragung der Moden (kausal).
+/// GH1 a: the pressure at every listening point with smoothed radiation (per third octave of the power, like
+/// `glatte_abstrahlung` of the reference) from the force at the bridge point `point`, `kFrames` values. The smoothed
+/// radiation carries no phase: its response lies symmetrically around zero and reaches before the impulse (S239, LI1 a)
+/// — for levels over the tone, not for windows around a change. `smooth = false` computes with the exact transfer of
+/// the modes (causal).
 std::vector<std::vector<double>> smoothListeningPoint(const std::vector<double>& force, const std::vector<lumi::body::ModeInBody>& modes, int point,
                                                 std::size_t places, bool smooth = true)
 {
@@ -1952,9 +1986,9 @@ std::vector<std::vector<double>> smoothListeningPoint(const std::vector<double>&
 
 TEST_CASE("InstrumentModels 34k-7d-6 buff stop against the reference")
 {
-    // GZ11 a: der Weg des Programms bis zur Kraft am Stegpunkt, das Cembalo mit Lautenzug (ohne Tastenstoss) gegen
-    // `werte/zupf_lautenzug.txt` (`proben/2026-11-30_S228_bezug_lautenzug.py`, der geschlossene Sattel). Schwellen wie in 7d-4,
-    // vor der Messung gesetzt.
+    // GZ11 a: the path of the program up to the force at the bridge point, the harpsichord with the buff stop (without
+    // the key impulse) against `werte/zupf_lautenzug.txt` (`proben/2026-11-30_S228_bezug_lautenzug.py`, the closed-form
+    // nut). Thresholds as in 7d-4, set before the measurement.
     struct BuffStopCase
     {
         std::string name;
@@ -2007,7 +2041,7 @@ TEST_CASE("InstrumentModels 34k-7d-6 buff stop against the reference")
     const auto bridge = std::make_shared<const lumi::core_models::Bridge>(lumi::body::bridgeFrom(body));
     const std::vector<lumi::body::ModeInBody> modes = lumi::loop::allModes(body);
     kz::PluckPerformance performance = performanceLikeReference("harpsichord", inst);
-    CHECK_FALSE(performance.buffStop);  // aus, bis er gezogen ist
+    CHECK_FALSE(performance.buffStop);  // off until it is pulled
     performance.impulseMomentum = 0.0;
     performance.buffStop = true;
     const kz::PluckCore with(performance);
@@ -2054,7 +2088,7 @@ TEST_CASE("InstrumentModels 34k-7d-6 buff stop against the reference")
             early = std::max(early, df);
         }
 
-        // der Druck mit geglaetteter Abstrahlung (GH1 a)
+        // the pressure with smoothed radiation (GH1 a)
         const int point = lumi::loop::bridgePointOf(body, k.front().key);
         REQUIRE(point >= 0);
         const std::vector<std::vector<double>> smooth = smoothListeningPoint(force, modes, point, places);
@@ -2070,7 +2104,7 @@ TEST_CASE("InstrumentModels 34k-7d-6 buff stop against the reference")
 
 TEST_CASE("InstrumentModels 34k-7d-6 buff stop: passive at every key; stable; without felt as before")
 {
-    // der Kipppunkt von GZ11 a und ZN1 a: |ρ| ≤ 1 auf dem Einheitskreis, fuer alle Tasten und weit um die Vorgabe herum
+    // the tipping point of GZ11 a and ZN1 a: |ρ| ≤ 1 on the unit circle, for all keys and far around the default
     const auto magnitude = [](const kz::NutFilter& f, double omega) {
         const std::complex<double> zi = std::exp(std::complex<double>(0.0, -omega));
         return std::abs((f.b0 + f.b1 * zi) / (1.0 + f.a1 * zi) * (f.g + zi) / (1.0 + f.g * zi));
@@ -2087,7 +2121,7 @@ TEST_CASE("InstrumentModels 34k-7d-6 buff stop: passive at every key; stable; wi
             }
     CHECK(largest <= 1.0 + 1e-12);
 
-    // ohne Filz ist die Reflexion genau −1, im Takt nah an der geschlossenen
+    // without felt the reflection is exactly −1, in the tick close to the closed form
     CHECK(kz::nutAt({1.0, 0.0}, {0.5, 0.0}, 0.0, 5e-4) == std::complex<double>(-1.0, 0.0));
 
     QFile file(QString::fromStdString(roundTripFile().string()));
@@ -2101,7 +2135,7 @@ TEST_CASE("InstrumentModels 34k-7d-6 buff stop: passive at every key; stable; wi
     for (const int key : {29, 60, 89})
     {
         CAPTURE(key);
-        // eine Note, die 1 s klingt und dann am Sattel gedaempft wird (ZN1 a): faellt, mit Lautenzug schneller als ohne
+        // a note that sounds for 1 s and is then damped at the nut (ZN1 a): falls, faster with the buff stop than without
         lumi::core_models::ToneJob job = lumi::core_models::singleNote(key, 440.0 * std::exp2((key - 69) / 12.0), 0, 48000, 144000, kFs);
         job.bridge = bridge;
         std::vector<lumi::core_models::BridgeForce> a, b;
@@ -2121,12 +2155,12 @@ TEST_CASE("InstrumentModels 34k-7d-6 buff stop: passive at every key; stable; wi
     for (const kz::Preset& templateValue : kz::templates()) CHECK_FALSE(templateValue.performance.buffStop);
 }
 
-// ---------------------------------------------------------------- S304: die Register des Cembalos am Koerper
+// ---------------------------------------------------------------- S304: the registers of the harpsichord on the body
 
 TEST_CASE("InstrumentModels S304 Stops of the harpsichord at the body: second bridge; sympathetic resonance; compute time (GZ8 a; RG1 a)")
 {
-    // Mit dem Koerper im Auftrag: das 4' an seinem eigenen Stegpunkt, die stummen Saiten der gehobenen Springer schwingen mit
-    // und werden mit der Note gedaempft. Die Rechenzeit meldet der Fall nur.
+    // With the body in the job: the 4' at its own bridge point, the silent strings of the lifted jacks resonate
+    // and are damped with the note. The case only reports the compute time.
     QFile file(QString::fromStdString(roundTripFile().string()));
     REQUIRE(file.open(QIODevice::ReadOnly));
     const QJsonObject inst = QJsonDocument::fromJson(file.readAll()).object().value(QStringLiteral("instruments")).toObject();
@@ -2171,14 +2205,15 @@ TEST_CASE("InstrumentModels S304 Stops of the harpsichord at the body: second br
             CHECK((*k)[1].key == key);
             CHECK((*k)[1].bridge == 1);
         }
-        CHECK(top.size() == 1u);  // das obere Manual hebt nur das vordere 8'
+        CHECK(top.size() == 1u);  // the upper manual lifts only the front 8'
         const double p8 = level(back[0].force, 0.0, 0.5), p4 = level(back[1].force, 0.0, 0.5), v8 = level(four[0].force, 0.0, 0.5),
                      v4 = level(four[1].force, 0.0, 0.5);
-        CHECK(p4 < p8 - 15.0);  // die stumme Saite schwingt mit, weit unter der gezupften
-        CHECK(v8 < v4 - 5.0);  // Taste 89 (74 mm): 5,5 dB, sonst 15 und mehr
+        CHECK(p4 < p8 - 15.0);  // the silent string resonates, far below the plucked one
+        CHECK(v8 < v4 - 5.0);  // key 89 (74 mm): 5.5 dB, otherwise 15 and more
         CHECK(p4 > p8 - 120.0);
-        CHECK(std::abs(level(without[0].force, 0.0, 0.5) - p8) < 2.0);  // Taste 89: 1,5 dB (zwei gleiche Saiten an einem Punkt), sonst unter 1
-        // nach dem Loslassen (1 s) sind auch die mitschwingenden gedaempft
+        CHECK(std::abs(level(without[0].force, 0.0, 0.5) - p8) < 2.0);  // key 89: 1.5 dB (two equal strings at one
+                                                                        // point), otherwise below 1
+        // after the release (1 s) the sympathetic ones are damped too
         for (const auto* k : {&back, &four, &all})
             for (const lumi::core_models::BridgeForce& f : *k) CHECK(level(f.force, 1.5, 1.9) < level((*k)[0].force, 0.0, 0.5) - 40.0);
         MESSAGE("Key ", key, ": 8' ", p8, " dB, resonating 4' ", p4, " | 4' plucked ", v4, ", resonating 8' ", v8, " | all ",
@@ -2189,8 +2224,9 @@ TEST_CASE("InstrumentModels S304 Stops of the harpsichord at the body: second br
 
 TEST_CASE("InstrumentModels S304 Stops of the harpsichord at the listening point against the test bench (RG3 a)")
 {
-    // Der Weg des Programms (Kern, Kraft je Stegpunkt, Faltung mit dem Boden) gegen `proben/2026-12-22_S304_cembalo_register.txt`,
-    // das in Python ohne diesen Kern gerechnet ist: die Lautheit gegen das hintere 8' allein. Das 4' dort mit −4,9 dB, hier ebenso.
+    // The path of the program (core, force per bridge point, convolution with the soundboard) against
+    // `proben/2026-12-22_S304_cembalo_register.txt`, which is computed in Python without this core: the loudness
+    // against the back 8' alone. The 4' there with −4.9 dB, here likewise.
     QFile file(QString::fromStdString(roundTripFile().string()));
     REQUIRE(file.open(QIODevice::ReadOnly));
     const QJsonObject inst = QJsonDocument::fromJson(file.readAll()).object().value(QStringLiteral("instruments")).toObject();
@@ -2206,7 +2242,7 @@ TEST_CASE("InstrumentModels S304 Stops of the harpsichord at the listening point
     struct Row
     {
         int key;
-        double bothEight, withFour, all, resonating;  // LU gegen das hintere 8' allein
+        double bothEight, withFour, all, resonating;  // LU against the back 8' alone
     };
     const Row rows[] = {{29, 3.8, 4.2, 6.1, -0.4}, {41, 4.9, 3.7, 6.5, -0.2}, {53, 4.3, 5.0, 6.8, -0.3},
                             {65, 4.0, 0.6, 4.4, -1.3}, {77, 3.4, 2.8, 4.5, -0.3}, {89, 3.0, 2.2, 4.1, -0.4}};
@@ -2238,20 +2274,21 @@ TEST_CASE("InstrumentModels S304 Stops of the harpsichord at the listening point
     }
 }
 
-// ---------------------------------------------------------------- 34k-7d-4: Vorlauf der Note (VL1 a)
+// ---------------------------------------------------------------- 34k-7d-4: pre-roll of the note (VL1 a)
 
 TEST_CASE("InstrumentModels 34k-7d-4 pre-roll of the note (VL1 a)")
 {
-    // Die Quelle aus der Frequenzantwort ist nicht ganz kausal; was vor dem Loslassen liegt, braucht Platz vor dem Einsatz
-    // (`kVorlauf` 2 ms im Kern, 20 ms im Bezug). Je Instrument tief, mitte und hoch, bei Stufe 0 und der kleinsten Stufe:
-    // (1) was die Quelle mit 20 ms Vorlauf frueher als 2 ms vor dem Einsatz traegt, (2) der groesste Unterschied der Quelle
-    // mit 2 ms gegen die mit 20 ms (verschoben) — beide gegen die Spitze, ≤ −80 dB (VL1 a). Seit S224 kausal: die Neigung
-    // (VL2 a), die Bandgrenze (VL5 a) und der Verlust der Saite (VL7 a); gemessen S224 hoechstens −101,7 dB vor dem Einsatz
-    // (vor VL7 a an Laute und Oud bis −68,3 dB, vor VL2 a bei Stufe −40 bis −8 dB).
+    // The source from the frequency response is not entirely causal; what lies before the release needs room before the
+    // onset (`kPreRoll` 2 ms in the core, 20 ms in the reference). Per instrument low, middle and high, at level 0 and
+    // the smallest level: (1) what the source with 20 ms of pre-roll carries earlier than 2 ms before the onset, (2)
+    // the largest difference of the source with 2 ms against that with 20 ms (shifted) — both against the peak, ≤ −80
+    // dB (VL1 a). Causal since S224: the tilt (VL2 a), the band limit (VL5 a) and the loss of the string (VL7 a);
+    // measured S224 at most −101.7 dB before the onset (before VL7 a on lute and oud up to −68.3 dB, before VL2 a at
+    // level −40 up to −8 dB).
     QFile file(QString::fromStdString(roundTripFile().string()));
     REQUIRE(file.open(QIODevice::ReadOnly));
     const QJsonObject inst = QJsonDocument::fromJson(file.readAll()).object().value(QStringLiteral("instruments")).toObject();
-    // die Quelle im Takt der Schleife (SU1 a)
+    // the source at the rate of the loop (SU1 a)
     const auto offset = static_cast<std::size_t>(std::llround((kPreRoll - kz::kPreRoll) * kClockRate));
     const std::size_t bars = kFrames * kz::kOversampling;
     double worstBefore = -1e300, worstDiff = -1e300;
@@ -2263,7 +2300,7 @@ TEST_CASE("InstrumentModels 34k-7d-4 pre-roll of the note (VL1 a)")
         for (const int request : {s.noteMin, (s.noteMin + s.noteMax) / 2, s.noteMax})
             for (const int velocityLevel : {0, lumi::core_models::kVelocityLevelMin})
             {
-                // die naechste spielbare Taste abwaerts (ein Saitensatz endet am letzten Bund)
+                // the next playable key downwards (a string set ends at the last fret)
                 kz::PluckNote note;
                 int key = request;
                 for (; key >= s.noteMin; --key)
@@ -2274,8 +2311,9 @@ TEST_CASE("InstrumentModels 34k-7d-4 pre-roll of the note (VL1 a)")
                 REQUIRE(note.errorText.empty());
                 if (std::getenv("LUMIVIZ_VL1_MESSUNG") != nullptr)
                 {
-                    // wie weit die Quelle vor dem Loslassen reicht: gegen 0,3 s Vorlauf je Vorlauf V die Spitze und die Energie
-                    // vor −V; dazu eine Note von 6 s (laenger als 2¹⁸ Werte): die Spitze in den letzten 50 ms vor 2¹⁸
+                    // how far the source reaches before the release: against 0.3 s of pre-roll, per pre-roll V the peak
+                    // and the energy before −V; plus a note of 6 s (longer than 2¹⁸ values): the peak in the last 50 ms
+                    // before 2¹⁸
                     const kz::LoopString& sa = note.strings.front();
                     const std::size_t longLength = static_cast<std::size_t>(6.0 * kClockRate);
                     const std::vector<double> ref = kz::sourceInTick(sa.values, sa.length, note.pluck, longLength, 0.3);
@@ -2303,7 +2341,7 @@ TEST_CASE("InstrumentModels 34k-7d-4 pre-roll of the note (VL1 a)")
                     for (std::size_t t = n - static_cast<std::size_t>(0.05 * kClockRate); t < n; ++t) end = std::max(end, std::abs(g6[t]));
                     MESSAGE("VL1 " << v.name << " key " << key << " velocity level " << velocityLevel << ": lost before −V (peak / energy dB)" << b.str()
                                    << " | note 6 s: last 50 ms before half the FFT " << 20.0 * std::log10(end / s6 + 1e-300) << " dB");
-                    // die Kraft am Steg einer gehaltenen Note von 6,5 s: Pegel im Band je 100 ms von 4,8 bis 6,4 s
+                    // the force at the bridge of a held note of 6.5 s: level in the band per 100 ms from 4.8 to 6.4 s
                     const lumi::core_models::Bridge bridge = lumi::body::bridgeFrom(loadBodyFile(v.body.empty() ? v.name : v.body));  // GS-4-2 a
                     const kz::PluckNote longNote = kz::pluckNote(s, key, -1, velocityLevel, static_cast<long long>(6.5 * kFs), kFs);
                     kz::LoopJob a;
@@ -2344,10 +2382,11 @@ TEST_CASE("InstrumentModels 34k-7d-4 pre-roll of the note (VL1 a)")
 
 TEST_CASE("InstrumentModels 34k-7d-4 note longer than the source (VL3 a)")
 {
-    // Bis S224 reichte die FFT der Quelle ueber die Note (hoechstens 2¹⁸ Werte, s₀ = 2): an einer Note ueber 5,4 s faltete
-    // sie den Teil vor dem Loslassen ans Ende und hob ihn um e^(s₀ n) ≈ 95 dB — die Kraft sprang bei 5,4 s um 20–90 dB.
-    // Hier je Instrument eine mittlere Taste bei Stufe 0 und −40, 12 s gehalten: der Pegel der Kraft im Band je 100 ms
-    // (`bandDb`) steigt ab 1 s nirgends um mehr als 3 dB gegen das Fenster davor (Schwebungen im Chor und am Koerper).
+    // Until S224 the FFT of the source spanned the note (at most 2¹⁸ values, s₀ = 2): on a note above 5.4 s it wrapped
+    // the part before the release to the end and raised it by e^(s₀ n) ≈ 95 dB — the force jumped by 20–90 dB at 5.4 s.
+    // Here per instrument a middle key at level 0 and −40, held for 12 s: the level of the force in the band per 100 ms
+    // (`bandDb`) rises from 1 s on nowhere by more than 3 dB against the window before it (beating in the course and at
+    // the body).
     QFile file(QString::fromStdString(roundTripFile().string()));
     REQUIRE(file.open(QIODevice::ReadOnly));
     const QJsonObject inst = QJsonDocument::fromJson(file.readAll()).object().value(QStringLiteral("instruments")).toObject();
@@ -2438,7 +2477,7 @@ TEST_CASE("InstrumentModels 34k-7e block by block bit for bit as in one piece (N
             CHECK(horizontalSum[p].force == whole[p].force);
             for (const float v : whole[p].force) peak = std::max(peak, std::abs(static_cast<double>(v)));
         }
-        CHECK(peak > 0.01);  // zwei stille Laeufe belegen nichts
+        CHECK(peak > 0.01);  // two silent runs prove nothing
         CHECK(lumi::core_models::cores().type("pluckedString")->info.fixedRate == kFs);
     }
 }
@@ -2464,11 +2503,11 @@ TEST_CASE("InstrumentModels 34k-7e linearity: clip against the sum of the notes 
     {
         CAPTURE(fall.name);
         kz::PluckPerformance performance = performanceLikeReference(fall.name, inst);
-        // S254 (LS3-2-1 a): mit der Grenze koppelt ein Punkt je nach dem, ob dort in diesem Auftrag gezupft wird — die Noten
-        // einzeln begrenzen andere Punkte als der Clip; die Linearitaet der Schleife gilt ohne Grenze
+        // S254 (LS3-2-1 a): with the limit a point couples depending on whether a string is plucked there in this job —
+        // the notes individually limit other points than the clip; the linearity of the loop holds without the limit
         performance.sympatheticToHz = kz::kSympatheticAllHz;
         const lumi::core_models::Bridge bridge = lumi::body::bridgeFrom(loadBodyFile(fall.name));
-        // ohne Daempfer, gleicher Saitensatz: die Schleife ist linear
+        // without dampers, same string set: the loop is linear
         const kz::PluckClip clip = kz::buildPluckClip(performance, bridge, fall.notes, false);
         REQUIRE_MESSAGE(clip.errorText.empty(), clip.errorText);
         REQUIRE(clip.noteOfPluck.size() == clip.job.plucks.size());
@@ -2496,8 +2535,8 @@ TEST_CASE("InstrumentModels 34k-7e linearity: clip against the sum of the notes 
         const double db = 20.0 * std::log10(diff / whole + 1e-30);
         CHECK(db <= -120.0);
 
-        // wie weit die Summe der App (je Note ihre eigenen Saiten und ihr Notenende) vom vollen Clip mit Daempfern abliegt —
-        // nur Bericht, die Abweichung ist gewollt (GZ3 a, NF1 a)
+        // how far the sum of the app (per note its own strings and its end of note) is from the full clip with dampers —
+        // report only, the deviation is intended (GZ3 a, NF1 a)
         const kz::PluckClip with = kz::buildPluckClip(performance, bridge, fall.notes, true);
         const kz::LoopForce clipWith = kz::computePluckClip(with, kLong);
         std::map<int, std::vector<double>> app;
@@ -2554,11 +2593,11 @@ TEST_CASE("InstrumentModels 34k-7e capo: the open strings resonate with it")
         n.fret = fret;
         return n;
     };
-    CHECK(kz::capoFrom(guitar, note(52, 2, 2)) == 0);   // D-Saite, zweiter Bund, ohne Capo
-    CHECK(kz::capoFrom(guitar, note(55, 2, 2)) == 3);   // dieselbe Griffstelle mit Capo am dritten Bund
+    CHECK(kz::capoFrom(guitar, note(52, 2, 2)) == 0);   // D string, second fret, without a capo
+    CHECK(kz::capoFrom(guitar, note(55, 2, 2)) == 3);   // the same fingering position with a capo at the third fret
     CHECK(kz::capoFrom(guitar, note(55, -1, -1)) == 0);
     CHECK(kz::capoFrom(guitar, note(55, 2, -1)) == 0);
-    CHECK(kz::capoFrom(guitar, note(50, 2, 3)) == 0);   // passt nicht
+    CHECK(kz::capoFrom(guitar, note(50, 2, 3)) == 0);   // does not fit
     CHECK(kz::capoFrom(harp, note(48, 0, 0)) == 0);
     const std::vector<kz::FreeString> without = kz::freeStrings(guitar, 55, 2), with = kz::freeStrings(guitar, 55, 2, true, 3);
     REQUIRE(without.size() == 5u);
@@ -2568,7 +2607,7 @@ TEST_CASE("InstrumentModels 34k-7e capo: the open strings resonate with it")
         CHECK(with[i].bridgeKey == without[i].bridgeKey);
         CHECK(with[i].stringIndex.length == doctest::Approx(without[i].stringIndex.length * std::exp2(-3.0 / 12.0)).epsilon(1e-12));
     }
-    // ohne Capo ist alles wie vorher, mit Capo aendert sich die Kraft der freien Saiten
+    // without a capo everything is as before, with a capo the force of the free strings changes
     const kz::PluckCore core(guitar);
     lumi::core_models::ToneJob a = lumi::core_models::singleNote(55, 196.0, 0, 9600, 24000, kFs);
     a.bridge = std::make_shared<const lumi::core_models::Bridge>(lumi::body::bridgeFrom(loadBodyFile("classical_guitar")));
@@ -2601,7 +2640,8 @@ TEST_CASE("Loop 34k-7e the tone at the bridge: convolution per bridge point; end
         const kz::PluckCore core(performanceWithTable(name, inst));
         lumi::core_models::ToneJob a = lumi::core_models::singleNote(note, 440.0 * std::exp2((note - 69) / 12.0), 0, 24000, 0, kFs);
         a.bridge = noiseFloor->bridge;
-        // bis zur Grenze: wie die Kraft am Stueck, je Punkt mit `falteMitBoden` und summiert (dort ab dem Anfang, ohne Blende)
+        // up to the limit: like the force in one piece, per point with `convolveWithSoundboard` and summed (there from
+        // the beginning, without a fade)
         constexpr std::int64_t kLimit = 60000;
         const lumi::loop::BridgeTone whole = lumi::loop::computeBridgeTone(core, a, *noiseFloor, kLimit, true);
         REQUIRE(whole.stereo.size() == static_cast<std::size_t>(2 * kLimit));
@@ -2620,7 +2660,7 @@ TEST_CASE("Loop 34k-7e the tone at the bridge: convolution per bridge point; end
             for (std::size_t i = 0; i < target.size() && i < stereo.size(); ++i) target[i] += static_cast<double>(stereo[i]);
         }
         double diff = 0.0, peak = 0.0;
-        const std::size_t to = target.size() - static_cast<std::size_t>(2 * 2400);  // davor blendet nichts
+        const std::size_t to = target.size() - static_cast<std::size_t>(2 * 2400);  // nothing fades before it
         for (std::size_t i = 0; i < to; ++i)
         {
             diff = std::max(diff, std::abs(target[i] - static_cast<double>(whole.stereo[i])));
@@ -2629,7 +2669,8 @@ TEST_CASE("Loop 34k-7e the tone at the bridge: convolution per bridge point; end
         REQUIRE(peak > 1e-5);
         CHECK(20.0 * std::log10(diff / peak + 1e-30) <= -110.0);
 
-        // das Ende am Druck: gegen denselben Ton bis zur Grenze — bis zur Blende gleich, und was wegfaellt, ist leise
+        // the end at the pressure: against the same tone up to the limit — equal up to the fade, and what is dropped is
+        // soft
         constexpr std::int64_t kLong = 30 * 48000;
         const lumi::loop::BridgeTone tone = lumi::loop::computeBridgeTone(core, a, *noiseFloor, kLong);
         CHECK(tone.still);
@@ -2679,14 +2720,14 @@ TEST_CASE("Loop 34k-7e an instrument with pluckedString sounds at every rate (RU
     REQUIRE(peak(a) > 1e-4);
     CHECK(power(b, 44100) == doctest::Approx(power(a, 48000)).epsilon(0.002));
     CHECK(a.data.back() == 0.0f);
-    // derselbe Ton bei 44,1 kHz ist der umgesetzte
+    // the same tone at 44.1 kHz is the resampled one
     const std::vector<float> um = lumi::core_models::resample(a.data, 2, 48000, 44100);
     double diff = 0.0;
     for (std::size_t i = 0; i < std::min(um.size(), b.data.size()) - 2 * 4410; ++i)
         diff = std::max(diff, std::abs(static_cast<double>(um[i]) - static_cast<double>(b.data[i])));
     CHECK(20.0 * std::log10(diff / peak(a) + 1e-30) <= -100.0);
 
-    // ohne Koerper: der Ton des Kerns, beide Seiten gleich; ein Koerper, den es nicht gibt, klingt so
+    // without a body: the tone of the core, both sides equal; a body that does not exist sounds like that
     const Sound dry = lumi::loop::renderTone(pluckInstrument("classical_guitar", inst, {}), 57, 500.0, 44100);
     REQUIRE(peak(dry) > 0.05);
     bool same = true;
@@ -2694,10 +2735,11 @@ TEST_CASE("Loop 34k-7e an instrument with pluckedString sounds at every rate (RU
     CHECK(same);
     CHECK(lumi::loop::renderTone(pluckInstrument("classical_guitar", inst, QStringLiteral("lib:gibt_es_nicht")), 57, 500.0, 44100).data == dry.data);
 
-    // eine Note von 40 s bleibt in der Grenze eines Tons
+    // a note of 40 s stays within the limit of a tone
     CHECK(lumi::loop::renderTone(guitar, 57, 40000.0, 8000).frames() <= static_cast<std::int64_t>(lumi::loop::kToneMaxSeconds * 8000));
 
-    // der Abdruck traegt den Inhalt des Koerpers: derselbe Verweis, andere Datei, andere Abdruecke — hier an zwei Koerpern
+    // the fingerprint carries the content of the body: the same reference, another file, other fingerprints — here on
+    // two bodies
     const QByteArray withGuitar = lumi::loop::instrumentFingerprint(guitar);
     CHECK(withGuitar == lumi::loop::instrumentFingerprint(pluckInstrument("classical_guitar", inst, QStringLiteral("lib:classical_guitar"))));
     CHECK(withGuitar != lumi::loop::instrumentFingerprint(pluckInstrument("classical_guitar", inst, QStringLiteral("lib:lute"))));
@@ -2713,9 +2755,10 @@ TEST_CASE("Loop 34k-7e an instrument with pluckedString sounds at every rate (RU
 
 TEST_CASE("InstrumentModels HM2 a measurement case harp: decay at the tone; tail; compute time (LUMIVIZ_HM2_MESSUNG)")
 {
-    // Schreibt je Taste den Ton am ersten Hoerort (12 s gehalten, alle Stegpunkte durch die Antwort des Bodens) als float32 bei
-    // 48 kHz nach <ordner>/harfe_<taste>.f32 — gelesen von `proben/2026-12-01_S229_harfe_metallsaiten/edc.py` wie die Aufnahmen —
-    // und meldet je Taste den Nachklang (NF1 a) und die Rechenzeit je Sekunde Ton.
+    // Writes per key the tone at the first listening point (held for 12 s, all bridge points through the response of
+    // the soundboard) as float32 at 48 kHz to <ordner>/harfe_<taste>.f32 — read by
+    // `proben/2026-12-01_S229_harfe_metallsaiten/edc.py` like the recordings — and reports per key the tail (NF1 a) and
+    // the compute time per second of tone.
     const char* folder = std::getenv("LUMIVIZ_HM2_MESSUNG");
     if (folder == nullptr || *folder == '\0')
     {
@@ -2760,7 +2803,8 @@ TEST_CASE("InstrumentModels HM2 a measurement case harp: decay at the tone; tail
         MESSAGE("Key " << key << ": " << forces.size() << " points, compute time " << seconds << " s for 12 s tone, tail "
                          << static_cast<double>(core.tail(a, 120 * 48000)) / kFs << " s");
     }
-    // kurze Noten (0,1 / 0,5 / 2 / 5 s): wie der Pegel am Hoerort danach faellt (dB gegen das lauteste Fenster von 0,4 s, Fenster 0,4 s)
+    // short notes (0.1 / 0.5 / 2 / 5 s): how the level at the listening point falls afterwards (dB against the loudest
+    // window of 0.4 s, window 0.4 s)
     std::vector<std::pair<int, double>> shortTones;
     for (const int key : {28, 36, 41, 43, 48, 52, 55, 60, 64, 72, 84, 96})
         for (const double hold : {0.1, 0.5, 2.0, 5.0}) shortTones.emplace_back(key, hold);
@@ -2788,7 +2832,7 @@ TEST_CASE("InstrumentModels HM2 a measurement case harp: decay at the tone; tail
             double s = 0.0;
             for (std::size_t j = i; j < i + f; ++j) s += pressure[j] * pressure[j];
             db.push_back(10.0 * std::log10(s / static_cast<double>(f) + 1e-300));
-            double q = 0.0;  // dazu die Leistung der Stegkraft ueber alle Punkte
+            double q = 0.0;  // plus the power of the bridge force over all points
             for (std::size_t j = i; j < i + f; ++j) q += forcePower[j];
             dbForce.push_back(10.0 * std::log10(q / static_cast<double>(f) + 1e-300));
         }
@@ -2828,19 +2872,22 @@ TEST_CASE("InstrumentModels HM2 a measurement case harp: decay at the tone; tail
 
 TEST_CASE("InstrumentModels 34k-7f measurement case: pitch; loudness; decay; compute time per key (LUMIVIZ_34K_MESSUNG)")
 {
-    // Die Zielgroessen der Herleitung §11 am gebauten Kern, je Instrument ueber den ganzen Umfang (Saite wie ohne Angabe, Stufe 0,
-    // 3,75 s gehalten wie der Pruefstand, mit Mitschwingen, Tastenstoss und Tafel — der Weg des Programms):
-    // - Tonhoehe: `grundtonAusTeiltoenen` ueber 0,1–0,5 s gegen die gleichstufige Stimmung — am starren Steg, an der Stegkraft
-    //   des gespielten Punkts und am Druck des ersten Hoerorts (GZ9 a: aus den Teiltoenen, gehaltener Ton); dazu die Saite allein
-    //   (sqrt(T/m)/2L ihrer Werte, beim Chor die erste).
-    // - Lautheit (KQ34 a, KQ36 a): Momentary-Maximum wie der Pruefstand und die TU-Tabelle (`momentaryMaxWieBezug`) als
-    //   Leistungsmittel ueber die Orte ab dem zweiten (Pruefkoerper, 16 Orte in 2,06 m) bzw. die Summe ueber alle Hoerorte eines
-    //   Koerpers mit hoechstens zwei; `AudioCore` (gleitend je Wert) an denselben zwei Kanaelen als Gegenprobe.
-    // - Abklingen: Pegel 1–2 s gegen 0–0,4 s ab dem Einsatz, ueber dieselben Orte.
-    // - Rechenzeit: an fuenf Tasten allein auf einem Thread: 3,75 s gehalten, und 0,5 s gehalten bis −60 dB am Druck (App, NK1 a).
-    // `LUMIVIZ_34K_NUR=<koerper,…>`, `LUMIVIZ_34K_KOERPER=<ordner>` (Pruefkoerper `<name>.lvinstbody`; fehlt einer, der
-    // mitgelieferte), `LUMIVIZ_POOL_THREADS`. Neben `<datei.md>` je Instrument `<datei>_<koerper>.tsv` (Taste, Mittel, Orte …) wie
-    // `proben/2026-11-19_S207_tu_auswerten.py` sie liest (dort ohne die dritte Spalte, den ersten Ort).
+    // The target quantities of the derivation §11 on the built core, per instrument over the whole key range (string as
+    // without a spec, level 0, held for 3.75 s like the test bench, with sympathetic resonance, key impulse and table —
+    // the path of the program):
+    // - Pitch: `fundamentalFromPartials` over 0.1–0.5 s against the equal-tempered tuning — at the rigid bridge, on the
+    //   bridge force of the played point and on the pressure of the first listening point (GZ9 a: from the partials,
+    //   held tone); plus the string alone (sqrt(T/m)/2L of its values, for a course the first one).
+    // - Loudness (KQ34 a, KQ36 a): momentary maximum like the test bench and the TU table (`momentaryMaxLikeReference`)
+    //   as a power mean over the points from the second on (test body, 16 points at 2.06 m) or the sum over all
+    //   listening points of a body with at most two; `AudioCore` (sliding per value) on the same two channels as a
+    //   counter-check.
+    // - Decay: level 1–2 s against 0–0.4 s from the onset, over the same points.
+    // - Compute time: at five keys alone on one thread: held for 3.75 s, and held for 0.5 s until −60 dB at the
+    // pressure (app, NK1 a). `LUMIVIZ_34K_NUR=<koerper,…>`, `LUMIVIZ_34K_KOERPER=<ordner>` (test bodies
+    // `<name>.lvinstbody`; if one is missing, the bundled one), `LUMIVIZ_POOL_THREADS`. Next to `<datei.md>` per
+    // instrument `<file>_<body>.tsv` (key, mean, points …) as `proben/2026-11-19_S207_tu_auswerten.py` reads it (there
+    // without the third column, the first point).
     const char* target = std::getenv("LUMIVIZ_34K_MESSUNG");
     if (target == nullptr || *target == '\0')
     {
@@ -2879,7 +2926,7 @@ TEST_CASE("InstrumentModels 34k-7f measurement case: pitch; loudness; decay; com
         struct Row
         {
             double stringIndex = 0.0, starr = 0.0, force = 0.0, pressure = 0.0, loudness = 0.0, falloff = 0.0, crossCheck = 0.0;
-            double parts = 0.0, reason = 0.0;  // Stegkraft: Median der Teiltoene 2-4 und Grundton gegen ihn
+            double parts = 0.0, reason = 0.0;  // Bridge force: median of partials 2-4, and the fundamental against it
             std::vector<double> perPlace;
             int points = 0;
             std::string errorText;
@@ -2926,7 +2973,8 @@ TEST_CASE("InstrumentModels 34k-7f measurement case: pitch; loudness; decay; com
                     y.force = pitch(force);
                     const double b = std::numbers::pi * std::numbers::pi * s0.values.bendingStiffness / (s0.values.tension * s0.length * s0.length);
                     const std::vector<std::array<double, 3>> tt = partials(force, target, 4);
-                    std::vector<double> d;  // gegen n f (gleichstufig, der erste Teilton der steifen Saite auf der Note)
+                    std::vector<double> d;  // against n f (equal-tempered, the first partial of the stiff string on the
+                                            // note)
                     for (std::size_t n = 0; n < tt.size(); ++n)
                     {
                         const double k2 = static_cast<double>((n + 1) * (n + 1));
@@ -2956,7 +3004,7 @@ TEST_CASE("InstrumentModels 34k-7f measurement case: pitch; loudness; decay; com
             for (const std::vector<double>& p : pressure) y.perPlace.push_back(momentaryMaxLikeReference({p}));
             y.loudness = momentaryMaxLikeReference(measured) - (ab > 0 ? 10.0 * std::log10(static_cast<double>(measured.size())) : 0.0);
             y.falloff = rmsDbChannels(measured, kPreRoll + 1.0, kPreRoll + 2.0) - rmsDbChannels(measured, kPreRoll, kPreRoll + 0.4);
-            // Gegenprobe AudioCore an den ersten zwei gemessenen Orten (einer: auf beiden Seiten)
+            // Cross-check AudioCore at the first two measured points (one: on both sides)
             const std::vector<double>& l = measured.front();
             const std::vector<double>& r = measured.size() > 1 ? measured[1] : l;
             std::vector<float> stereo(2 * kFrames);
@@ -2970,7 +3018,7 @@ TEST_CASE("InstrumentModels 34k-7f measurement case: pitch; loudness; decay; com
             y.crossCheck = lumi::audio::measureLoudness(stereo, static_cast<int>(kFs)).momentaryMaxLufs + 20.0 * std::log10(2.0 * peak) -
                            momentaryMaxLikeReference({l, r});
         });
-        // die Rechenzeit, allein auf einem Thread
+        // the compute time, alone on one thread
         std::ostringstream times;
         std::shared_ptr<const lumi::loop::SoundboardInSound> noiseFloor = lumi::loop::soundboardOf(QStringLiteral("lib:") + QString::fromStdString(name));
         REQUIRE(noiseFloor != nullptr);
@@ -2996,8 +3044,8 @@ TEST_CASE("InstrumentModels 34k-7f measurement case: pitch; loudness; decay; com
             }
             times << "| " << note << " | " << longLength << " | " << 100.0 * longLength / 3.75 << " | " << brief << " | " << shortS << " |\n";
         }
-        // Kennzahlen
-        const int from = name == "concert_harp" ? 38 : performance.noteMin;  // KQ34 a: die Harfe ab D2
+        // Key figures
+        const int from = name == "concert_harp" ? 38 : performance.noteMin;  // KQ34 a: the harp from D2
         double high = -1e9, low = 1e9, largest = 0.0;
         int largestA = 0, largestB = 0;
         std::vector<double> jumps;
@@ -3085,10 +3133,11 @@ TEST_CASE("InstrumentModels 34k-7f measurement case: pitch; loudness; decay; com
 
 TEST_CASE("InstrumentModels RK2 a: the modes scalar and with AVX the same bit for bit")
 {
-    // RK2 a (S232): `ModenSchritt` rechnet die Moden der Schleife skalar oder mit AVX. Beide Wege muessen Bit fuer Bit gleich
-    // rechnen, sonst hinge der Klang vom Prozessor ab. Je Instrument die Schleife einer Note mit dem Koerper (ein Punkt,
-    // D = 2; die Zahl der Moden ist an keinem Koerper ein Vielfaches von 4 — der Rest laeuft mit) und die Note wie im
-    // Programm (Mitschwingen: mehrere Punkte), jeweils die Kraft als double bzw. als Ausgabe des Kerns.
+    // RK2 a (S232): `ModenSchritt` computes the modes of the loop in scalar code or with AVX. Both paths must compute
+    // bit for bit the same, otherwise the sound would depend on the processor. Per instrument the loop of one note with
+    // the body (one point, D = 2; the number of modes is a multiple of 4 on no body — the remainder runs along) and the
+    // note as in the program (sympathetic resonance: several points), each time the force as double or as the output of
+    // the core.
     QFile file(QString::fromStdString(roundTripFile().string()));
     REQUIRE(file.open(QIODevice::ReadOnly));
     const QJsonObject inst = QJsonDocument::fromJson(file.readAll()).object().value(QStringLiteral("instruments")).toObject();
@@ -3153,13 +3202,14 @@ TEST_CASE("InstrumentModels RK2 a: the modes scalar and with AVX the same bit fo
 
 TEST_CASE("InstrumentModels RK1 measurement case: compute time per part — setup; loop; body; sympathetic resonance (LUMIVIZ_RK1_MESSUNG)")
 {
-    // RK1 (S232): wo die Rechenzeit einer Note liegt. Je Instrument an drei Tasten (tiefste, mittlere, hoechste), 3,75 s
-    // gehalten wie der Messfall 34k-7f, ein Thread, je Teil das Kleinste aus `LUMIVIZ_RK1_MAL` Laeufen (Vorgabe 3):
-    // - Aufbau: `beginneAmSteg` (Note, Quellen per FFT, Durchgriff), Schleife: `weiter` ueber die ganze Note;
-    // - drei Fassungen: wie im Programm (Koerper, Mitschwingen), Koerper ohne Mitschwingen („eine Saite“, GZ8 a), starrer Steg;
-    // - eine Quelle allein (`quelleImTakt` der ersten gezupften Saite);
-    // - Zaehler: gezupfte und mitschwingende Saiten, Stegpunkte, Moden der Datei im Steg.
-    // Ergebnis als Tabelle nach `<datei.md>`; `LUMIVIZ_34K_NUR` waehlt Instrumente wie im Messfall 34k-7f.
+    // RK1 (S232): where the compute time of a note lies. Per instrument at three keys (lowest, middle, highest), held
+    // 3.75 s like the measurement case 34k-7f, one thread, per part the smallest of `LUMIVIZ_RK1_MAL` runs (default 3):
+    // - setup: `beginAtBridge` (note, sources by FFT, pass-through), loop: `advance` over the whole note;
+    // - three versions: as in the program (body, sympathetic resonance), body without sympathetic resonance ("one
+    //   string", GZ8 a), rigid bridge;
+    // - one source alone (`sourceInTick` of the first plucked string);
+    // - counters: plucked and sympathetic strings, bridge points, modes of the file in the bridge.
+    // Result as a table to `<datei.md>`; `LUMIVIZ_34K_NUR` selects instruments as in the measurement case 34k-7f.
     const char* target = std::getenv("LUMIVIZ_RK1_MESSUNG");
     if (target == nullptr || *target == '\0')
     {
@@ -3182,7 +3232,7 @@ TEST_CASE("InstrumentModels RK1 measurement case: compute time per part — setu
         return std::chrono::duration<double>(std::chrono::steady_clock::now() - s).count();
     };
     {
-        // RK2: eine FFT der Laenge der Quelle allein (die Quelle rechnet eine vorwaerts fuer das Filter und eine rueckwaerts)
+        // RK2: one FFT of the length of the source alone (the source computes one forward for the filter and one backward)
         std::vector<double> x(kz::kSourceLength, 0.0);
         x[1] = 1.0;
         std::vector<std::complex<double>> X(kz::kSourceLength / 2 + 1);
@@ -3225,7 +3275,8 @@ TEST_CASE("InstrumentModels RK1 measurement case: compute time per part — setu
                     const auto& s0 = zn.strings.front();
                     (void)kz::sourceInTick(s0.values, s0.length, zn.pluck, kz::kSourceLength / 2, kz::kPreRoll);
                 }));
-            // RK2: die Merkwerte, die `welleBei` je Frequenz der Quelle holt (kQuelleLaenge / 2 + 1 mal je Saite)
+            // RK2: the cached values that `waveAt` fetches per frequency of the source (kSourceLength / 2 + 1 times per
+            // string)
             double featureValues = 1e9;
             for (int m = 0; m < round; ++m)
                 featureValues = std::min(featureValues, seconds([&] {
@@ -3256,7 +3307,7 @@ TEST_CASE("InstrumentModels RK1 measurement case: compute time per part — setu
             const auto [pa, ps] = measure(core, bridge);
             const auto [aa, as] = measure(coreAlone, bridge);
             const auto [sa, ss] = measure(coreAlone, nullptr);
-            // RK2 (S232): der Koerper mit der ersten Haelfte seiner Moden und ohne die Daempfer des statistischen Teils
+            // RK2 (S232): the body with the first half of its modes and without the dampers of the statistical part
             auto half = std::make_shared<lumi::core_models::Bridge>(*bridge);
             half->modes.resize(bridge->modes.size() / 2);
             for (lumi::core_models::Bridge::Point& p : half->points) p.form.resize(half->modes.size());
@@ -3275,13 +3326,13 @@ TEST_CASE("InstrumentModels RK1 measurement case: compute time per part — setu
 
 TEST_CASE("InstrumentModels VL7 a wavenumber causal against the reference")
 {
-    // Zug und Biegesteife je Saite und Laenge (`umlauf::kausalAngepasst`) gegen `kausal_angepasst` des Bezugs
-    // (`proben/2026-11-26_S222_bezug_zupf.py`, S224 mit Python 3.12 gerechnet, S231 nach EK1 a neu): Cembalo T29 (Draht,
-    // monofil), Harfe T46 (Darm).
-    // VK1 a (S231): geprueft wird die Wirkung, nicht die Faktoren — an Cembalo T29 hat die Anpassung ein flaches Tal (der Bezug
-    // springt bei Zug ·(1 ± 10⁻¹⁵) um 10⁻⁹ / 10⁻⁷ in den Faktoren, der Rest um 10⁻⁶ Cent). Die Lage der Teiltoene 1–30 der steifen
-    // Saite mit T′ und EI′ des Kerns gegen die mit den Faktoren des Bezugs und der Rest gegen den des Bezugs je ≤ 10⁻³ Cent; die
-    // Faktoren nur gemeldet
+    // Tension and bending stiffness per string and length (`roundTrip::causallyFitted`) against `kausal_angepasst` of
+    // the reference (`proben/2026-11-26_S222_bezug_zupf.py`, computed in S224 with Python 3.12, S231 anew after EK1 a):
+    // harpsichord T29 (wire, monofilament), harp T46 (gut).
+    // VK1 a (S231): what is checked is the effect, not the factors — at harpsichord T29 the fit has a flat valley (at
+    // tension ·(1 ± 10⁻¹⁵) the reference jumps by 10⁻⁹ / 10⁻⁷ in the factors, the remainder by 10⁻⁶ cents). The
+    // position of partials 1–30 of the stiff string with T′ and EI′ of the core against that with the factors of the
+    // reference, and the remainder against that of the reference, each ≤ 10⁻³ cents; the factors are only reported
     auto checkEffect = [](const kz::StringValues& w, double L, const lumi::core_models::roundtrip::CausallyFitted& a, double tension, double stiffness, double rest) {
         auto placement = [&](double zf, double sf, int n) {
             const double T = w.tension * zf, EI = w.bendingStiffness * sf;
@@ -3317,7 +3368,7 @@ TEST_CASE("InstrumentModels VL7 a wavenumber causal against the reference")
         checkEffect(s->values, s->length, a, st.tension, st.stiffness, st.rest);
         CHECK(std::isfinite(lumi::core_models::roundtrip::wavenumber(s->values, s->length, 2.0 * std::numbers::pi * 1000.0).real()));
     }
-    // Laute 38 (Chor 1, Oktavsaite und Grundsaite): die Saiten aus der Note wie der Kern
+    // Lute 38 (course 1, octave string and fundamental string): the strings from the note as in the core
     const std::array<std::array<double, 3>, 2> lute = {std::array{1.0413077123818064, 1.0939958477835081, 2.29005858611776},
                                                         std::array{1.022193464471286, 1.06266389396794, 0.5017354587070623}};
     const kz::Preset* v = nullptr;
@@ -3345,17 +3396,17 @@ TEST_CASE("InstrumentModels VL7 a wavenumber causal against the reference")
     }
 }
 
-// ---------------------------------------------------------------- 34k-8d: Artikulationen
+// ---------------------------------------------------------------- 34k-8d: articulations
 
 namespace
 {
-/// Ein Fall aus `werte/zupf_artikulationen.txt` (`proben/2026-12-03_S235_bezug_artikulationen.py`).
+/// One case from `werte/zupf_artikulationen.txt` (`proben/2026-12-03_S235_bezug_artikulationen.py`).
 struct ArticulationCase
 {
     std::string name;
     int key = 0;
-    std::map<std::string, double> specs;               ///< aus der Zeile `fall`: Name, Wert
-    std::vector<std::pair<std::size_t, double>> points;  ///< Palm mute: Takte, rho
+    std::map<std::string, double> specs;               ///< from the line `fall`: name, value
+    std::vector<std::pair<std::size_t, double>> points;  ///< Palm mute: ticks, rho
     std::array<double, 3> force{}, top{}, counterpart{};
     std::array<double, 2> smooth{}, area{}, empty{};
     std::array<double, 4> precision{};
@@ -3416,19 +3467,20 @@ std::vector<ArticulationCase> readArticulations(const std::string& prefix)
     return cases;
 }
 
-/// Wie weit unter dem fruehen Band (0-0,1 s) das spaete (1-3 s) noch geprueft wird. Darunter liegt der Boden der Bandmessung:
-/// die Stegkraft der Gitarre traegt einen langsam abklingenden Gleichanteil (S235 gemessen: Mittel 1,4 in 0-0,1 s, 0,28 in
-/// 1-3 s, mit und ohne Hand, mit Koerper und am starren Steg gleich — seit 34k-7d, am Hoerort ohne Wirkung, der Druck folgt
-/// der Beschleunigung), der im Band ab 20 Hz rund 97 dB unter dem Anfang als Boden leckt. Bei 80 dB liegt er 17 dB darunter.
+/// How far below the early band (0-0.1 s) the late one (1-3 s) is still checked. Below that lies the floor of the band
+/// measurement: the bridge force of the guitar carries a slowly decaying DC component (measured in S235: mean 1.4 in
+/// 0-0.1 s, 0.28 in 1-3 s, the same with and without the hand, with body and at the rigid bridge — since 34k-7d,
+/// without effect at the listening point, the pressure follows the acceleration), which in the band from 20 Hz leaks as
+/// a floor about 97 dB below the beginning. At 80 dB it lies 17 dB below.
 constexpr double kLateDistanceDb = 80.0;
-/// Teiltoene bis so weit unter dem staerksten mit hoechstens 1 Cent, darunter bis 60 dB mit hoechstens 3 Cent: unter Palm mute
-/// klingen sie in einigen hundert ms ab, ihr Gipfel ist dann mehrere Cent breit (S235, Taste 69 Teilton 2: −51 dB, 95 dB
-/// Abfall frueh → spaet, 2,1 Cent). Gesetzt nach der ersten Messung.
+/// Partials down to this far below the strongest with at most 1 cent, below that down to 60 dB with at most 3 cents:
+/// under palm mute they decay within a few hundred ms, their peak is then several cents wide (S235, key 69 partial 2:
+/// −51 dB, 95 dB falloff early → late, 2.1 cents). Set after the first measurement.
 constexpr double kCentDistanceDb = 40.0;
 
-/// Die Kraft des Kerns am Stegpunkt der Note gegen einen Fall des Bezugs: Baender, ueber 4 kHz, Teiltoene, geglaetteter
-/// Hoerort — die Schwellen wie beim Lautenzug (34k-7d-6), dazu `kSpaetAbstandDb` und `kCentAbstandDb`. `f0`: der Grundton,
-/// an dem der Bezug die Teiltoene misst.
+/// The force of the core at the bridge point of the note against one case of the reference: bands, above 4 kHz,
+/// partials, smoothed listening point — the thresholds as for the buff stop (34k-7d-6), plus `kLateDistanceDb` and
+/// `kCentDistanceDb`. `f0`: the fundamental at which the reference measures the partials.
 void checkAgainstReference(const ArticulationCase& f, const std::vector<lumi::core_models::BridgeForce>& k, double reference, const lumi::body::Body& body,
                       const std::vector<lumi::body::ModeInBody>& modes, double f0)
 {
@@ -3481,8 +3533,8 @@ QJsonObject roundTripInstruments()
 
 TEST_CASE("InstrumentModels 34k-8d-1 Palm mute against the reference (ZG7 a)")
 {
-    // Die Gitarre mit Koerper, die Hand 20-60 mm vom Steg, Mute 0,6, gegen `werte/zupf_artikulationen.txt` — dort genau das
-    // Modell des Kerns (drei Punkte auf ganzen Takten, Streuung), geschlossen je Frequenz
+    // The guitar with body, the hand 20-60 mm from the bridge, Mute 0.6, against `werte/zupf_artikulationen.txt` —
+    // there exactly the model of the core (three points on whole ticks, scattering), in closed form per frequency
     const std::vector<ArticulationCase> cases = readArticulations("palmmute_");
     REQUIRE(cases.size() == 5u);
     const QJsonObject inst = roundTripInstruments();
@@ -3498,7 +3550,7 @@ TEST_CASE("InstrumentModels 34k-8d-1 Palm mute against the reference (ZG7 a)")
         same(performance.palmMute, f.specs.at("mute"), "mute");
         same(performance.palmMuteFrom, f.specs.at("von"), "von");
         same(performance.palmMuteTo, f.specs.at("bis"), "bis");
-        // die Punkte des Kerns an der Saite der Note wie der Bezug
+        // the points of the core on the string of the note like the reference
         const kz::PluckNote note = kz::pluckNote(performance, f.key, -1, 0, static_cast<long long>(kFrames), kFs);
         REQUIRE(note.errorText.empty());
         REQUIRE(note.strings.size() == 1u);
@@ -3515,7 +3567,7 @@ TEST_CASE("InstrumentModels 34k-8d-1 Palm mute against the reference (ZG7 a)")
         job.notes.front().end = offset + static_cast<lumi::core_models::Frames>(kFrames);
         job.notes.front().damped = true;
         job.bridge = bridge;
-        // ohne die mitschwingenden Saiten: der Bezug rechnet die gespielte allein
+        // without the sympathetic strings: the reference computes the played one alone
         kz::PluckPerformance alone = performance;
         alone.sympatheticResonance = kz::SympatheticResonance::None;
         std::vector<lumi::core_models::BridgeForce> k;
@@ -3524,7 +3576,7 @@ TEST_CASE("InstrumentModels 34k-8d-1 Palm mute against the reference (ZG7 a)")
         checkAgainstReference(f, k, reference, body, modes, 440.0 * std::exp2((f.key - 69) / 12.0));
         MESSAGE(f.name << " (reference): against without the hand " << f.counterpart[0] << " LU, falloff times " << f.counterpart[1] << ", " << f.counterpart[2]
                        << " cents | three points against the area " << f.area[0] << " LU, " << f.area[1] << " Cent");
-        CHECK(std::abs(f.area[0]) <= 0.06);  // ZG7 a: drei Punkte gegen die genaue Flaeche (Bezug)
+        CHECK(std::abs(f.area[0]) <= 0.06);  // ZG7 a: three points against the exact area (reference)
         CHECK(std::abs(f.area[1]) <= 0.12);
     }
 }
@@ -3534,11 +3586,12 @@ TEST_CASE("InstrumentModels 34k-8d-1 Palm mute: passive with pass-through; point
     const QJsonObject inst = roundTripInstruments();
     SUBCASE("passive: guitar; lute; oud with body; every course open and at the 7th and 12th fret; Mute 0.6 / 1 / 2")
     {
-        // der Kipppunkt von ZG7 a: die Punkte im Ring mit dem Durchgriff am Steg ueber alle Stegpunkte (DSP1 a). Je Note 4 s
-        // gehalten: ohne mitschwingende Saiten endlich und am Ende mindestens 10 dB unter 0,25-0,5 s; mit ihnen in der Summe nicht
-        // ueber dem Ton ohne Hand, und nach 2 s mindestens 30 dB darunter — die Hand daempft auch die mitschwingenden Saiten
-        // (ZG10 a; S235 gemessen mit allen Saiten −52 … −89 dB, mit nur der Note −0,4 … −42 dB). Gemessen im Band
-        // 20 Hz - 20 kHz (der Gleichanteil der Stegkraft klingt langsam ab und haengt nicht an der Hand, `kSpaetAbstandDb`)
+        // the tipping point of ZG7 a: the points in the ring with the pass-through at the bridge over all bridge points
+        // (DSP1 a). Per note held 4 s: without sympathetic strings finite and at the end at least 10 dB below 0.25-0.5
+        // s; with them in sum not above the tone without the hand, and after 2 s at least 30 dB below — the hand also
+        // damps the sympathetic strings (ZG10 a; measured in S235 with all strings −52 … −89 dB, with only the note
+        // −0.4 … −42 dB). Measured in the band 20 Hz - 20 kHz (the DC component of the bridge force decays slowly and
+        // does not depend on the hand, `kLateDistanceDb`)
         for (const auto& [name, bodyName] : {std::pair<const char*, const char*>{"classical_guitar", "classical_guitar"}, {"lute", "lute"}, {"oud", "oud"}})
         {
             CAPTURE(name);
@@ -3554,7 +3607,8 @@ TEST_CASE("InstrumentModels 34k-8d-1 Palm mute: passive with pass-through; point
                 for (const int fret : {0, 7, 12})
                     for (const double mute : {0.6, 1.0, 2.0}) cases.push_back({performance.stringSet.courses[c].openNote + fret, static_cast<int>(c), mute});
             constexpr lumi::core_models::Frames kLong = 4 * 48000;
-            std::vector<std::array<double, 5>> result(cases.size());  // endlich, frueh dB, spaet dB, Summe gegen ohne dB, 2-3,5 s gegen ohne dB
+            std::vector<std::array<double, 5>> result(cases.size());  // finite, early dB, late dB, sum against without
+                                                                      // dB, 2-3.5 s against without dB
             lumi::core_models::parallelJe(cases.size(), [&](std::size_t i) {
                 const Fall& f = cases[i];
                 kz::PluckPerformance s = performance;
@@ -3611,7 +3665,7 @@ TEST_CASE("InstrumentModels 34k-8d-1 Palm mute: passive with pass-through; point
         }
         CHECK(rho == doctest::Approx(0.36).epsilon(1e-12));
         s.palmMuteFrom = 0.0;
-        s.palmMuteTo = 1e-5;  // alle drei auf einem Takt (wenigstens 1)
+        s.palmMuteTo = 1e-5;  // all three on one tick (at least 1)
         const std::vector<kz::RingPoint> q = kz::palmMutePoints(s, e4);
         REQUIRE(q.size() == 1u);
         CHECK(q.front().ticks == 1u);
@@ -3663,7 +3717,7 @@ TEST_CASE("InstrumentModels 34k-8d-1 Palm mute: passive with pass-through; point
 
 namespace
 {
-/// Ein Flageolett an der Gitarre: die klingende Note, Teilton `n`, ohne Saite (der Kern greift wie der Bezug).
+/// A flageolet on the guitar: the sounding note, partial `n`, without a string (the core frets like the reference).
 lumi::core_models::ToneJob flageoletJob(int sounding, int n, lumi::core_models::Frames offset, std::shared_ptr<const lumi::core_models::Bridge> bridge)
 {
     lumi::core_models::ToneJob a = lumi::core_models::singleNote(sounding, 440.0 * std::exp2((sounding - 69) / 12.0), 0, static_cast<lumi::core_models::Frames>(kFrames),
@@ -3678,8 +3732,9 @@ lumi::core_models::ToneJob flageoletJob(int sounding, int n, lumi::core_models::
 
 TEST_CASE("InstrumentModels 34k-8d-2 flageolet against the reference (ZG5 a)")
 {
-    // Die Gitarre mit Koerper, Saiten 6 / 3 / 1 leer, Teilton 2 / 3 / 5, gegen `werte/zupf_artikulationen.txt` — dort das Modell
-    // des Kerns geschlossen: die Bilder der Zupfkraft an der Saite ohne Finger, der Rest an der Saite mit Finger
+    // The guitar with body, strings 6 / 3 / 1 open, partial 2 / 3 / 5, against `werte/zupf_artikulationen.txt` — there
+    // the model of the core in closed form: the images of the plucking force on the string without the finger, the rest
+    // on the string with the finger
     const std::vector<ArticulationCase> cases = readArticulations("flageolett_");
     REQUIRE(cases.size() == 9u);
     const QJsonObject inst = roundTripInstruments();
@@ -3687,7 +3742,7 @@ TEST_CASE("InstrumentModels 34k-8d-2 flageolet against the reference (ZG5 a)")
     const auto bridge = std::make_shared<const lumi::core_models::Bridge>(lumi::body::bridgeFrom(body));
     const std::vector<lumi::body::ModeInBody> modes = lumi::loop::allModes(body);
     kz::PluckPerformance performance = performanceWithTable("classical_guitar", inst);
-    performance.sympatheticResonance = kz::SympatheticResonance::None;  // der Bezug rechnet die gespielte Saite allein
+    performance.sympatheticResonance = kz::SympatheticResonance::None;  // the reference computes the played string alone
     const kz::PluckCore core(performance);
     const double reference = performance.outputReference > 0.0 ? performance.outputReference : 1.0;
     const auto offset = static_cast<lumi::core_models::Frames>(std::llround((kPreRoll - kz::kPreRoll) * kFs));
@@ -3704,7 +3759,8 @@ TEST_CASE("InstrumentModels 34k-8d-2 flageolet against the reference (ZG5 a)")
         checkAgainstReference(f, k, reference, body, modes, n * 440.0 * std::exp2((fretted - 69) / 12.0));
         MESSAGE(f.name << " (reference): against the string with a finger without a fingertip " << f.precision[0] << " LU, " << f.precision[1] << " / " << f.precision[2] << " / " << f.precision[3]
                        << " dB | against the open string energy 0.5 s " << f.empty[0] << " dB, " << f.empty[1] << " LU");
-        // ZG5 a: das Modell trifft die Saite mit Finger am gehaltenen Ton; der Unterschied ist die Kuppe (Annahme 10 mm)
+        // ZG5 a: the model hits the string with the finger on the held tone; the difference is the fingertip
+        // (assumption 10 mm)
         CHECK(std::abs(f.precision[0]) <= 0.5);
     }
 }
@@ -3759,7 +3815,7 @@ TEST_CASE("InstrumentModels 34k-8d-2 flageolet: in pieces; partial 1 as so far; 
 
 namespace
 {
-/// Der Betrag der Stegkraft bei `hz` im Fenster `von` … `bis` (s), mit Hann-Fenster (eine Stelle der DFT).
+/// The magnitude of the bridge force at `hz` in the window `from` … `to` (s), with a Hann window (one bin of the DFT).
 double magnitudeAt(const std::vector<float>& x, double hz, double from, double to)
 {
     const auto a = static_cast<std::size_t>(from * kFs), b = std::min(x.size(), static_cast<std::size_t>(to * kFs));
@@ -3777,16 +3833,17 @@ double magnitudeAt(const std::vector<float>& x, double hz, double from, double t
 
 TEST_CASE("InstrumentModels GS-5-4 flageolet on the harp (GS13 a)")
 {
-    // Die Harfe spielt das Flageolett wie Gitarre und Laute (ZG5 a): die Note ist die klingende Hoehe, gezupft ist die Saite eine
-    // Oktave tiefer unter dem Diagramm, der Handballen liegt an ihrer Mitte. Gegen aussen geprueft: dieselbe Saite (Stegpunkt) wie
-    // der normale Zupf eine Oktave tiefer, und an ihr der Grundton gegen den zweiten Teilton um wenigstens 20 dB tiefer als beim
-    // normalen Zupf (der Knoten des zweiten Teiltons liegt unter der Hand, der Grundton hat dort einen Bauch).
+    // The harp plays the flageolet like guitar and lute (ZG5 a): the note is the sounding pitch, the plucked string is
+    // the one an octave lower below the diagram, the ball of the hand lies at its middle. Checked against the outside:
+    // the same string (bridge point) as the normal pluck an octave lower, and on it the fundamental against the second
+    // partial at least 20 dB lower than in the normal pluck (the node of the second partial lies under the hand, the
+    // fundamental has an antinode there).
     const QJsonObject inst = roundTripInstruments();
     const kz::PluckPerformance harp = performanceWithTable("concert_harp", inst);
     REQUIRE(harp.hasPedals);
     const kz::PluckCore core(harp);
     const auto frames = static_cast<lumi::core_models::Frames>(kFs / 2);
-    for (const int stringIndex : {48, 60, 67})  // C3, C4, G4: die gezupften Saiten
+    for (const int stringIndex : {48, 60, 67})  // C3, C4, G4: the plucked strings
     {
         CAPTURE(stringIndex);
         const double f1 = 440.0 * std::exp2((stringIndex - 69) / 12.0);
@@ -3798,7 +3855,7 @@ TEST_CASE("InstrumentModels GS-5-4 flageolet on the harp (GS13 a)")
         core.computeAtBridge(flag, f);
         REQUIRE_FALSE(n.empty());
         REQUIRE_FALSE(f.empty());
-        CHECK(f.front().key == n.front().key);  // dieselbe Saite
+        CHECK(f.front().key == n.front().key);  // the same string
         const auto distanceDb = [&](const std::vector<float>& x) {
             return 20.0 * std::log10(magnitudeAt(x, f1, 0.1, 0.5) / magnitudeAt(x, 2.0 * f1, 0.1, 0.5));
         };
@@ -3806,7 +3863,7 @@ TEST_CASE("InstrumentModels GS-5-4 flageolet on the harp (GS13 a)")
         MESSAGE("Harp string " << stringIndex << ": fundamental against partial 2, normal " << normalDb << " dB, flageolet " << flagDb << " dB");
         CHECK(flagDb <= normalDb - 20.0);
     }
-    // Teilton 1 rechnet an der Harfe Bit fuer Bit wie die Note ohne Teilton
+    // On the harp partial 1 computes bit for bit like the note without a partial
     lumi::core_models::ToneJob one = lumi::core_models::singleNote(60, 261.63, 0, 24000, 24000, kFs), without = one;
     one.notes.front().partial = 1;
     std::vector<lumi::core_models::BridgeForce> a, b;
@@ -3818,8 +3875,8 @@ TEST_CASE("InstrumentModels GS-5-4 flageolet on the harp (GS13 a)")
 
 TEST_CASE("InstrumentModels 34k-8d-2 setup of the flageolet (numbers only; tipping point ZG5 a)")
 {
-    // ZG5 a kippt auf b, wenn der Aufbau einer Note mit Flageolett ueber rund 30 ms mehr braucht als ohne. Je das kleinste aus drei
-    // Laeufen; Sekunden nur im selben Lauf vergleichen
+    // ZG5 a tips to b if the setup of a note with flageolet takes more than about 30 ms longer than without. Each time
+    // the smallest of three runs; compare seconds only within the same run
     const QJsonObject inst = roundTripInstruments();
     const auto bridge = std::make_shared<const lumi::core_models::Bridge>(lumi::body::bridgeFrom(loadBodyFile("classical_guitar")));
     const kz::PluckCore guitar(performanceWithTable("classical_guitar", inst));
@@ -3848,8 +3905,9 @@ TEST_CASE("InstrumentModels 34k-8d-2 setup of the flageolet (numbers only; tippi
 
 TEST_CASE("InstrumentModels 34k-8d-3 Tapping and Pull-off against the reference (ZG8 a; ZG9 a)")
 {
-    // Die Gitarre mit Koerper ohne mitschwingende Saiten, gegen `werte/zupf_artikulationen.txt`: Tapping auf die leere Saite (das
-    // Saitenende um die Hoehe ueber dem Bund), die Quelle des Pull-off allein (ein Zupf am alten Bund auf der neuen Laenge)
+    // The guitar with body without sympathetic strings, against `werte/zupf_artikulationen.txt`: tapping on the open
+    // string (the end of the string by the height above the fret), the source of the pull-off alone (a pluck at the old
+    // fret on the new length)
     const QJsonObject inst = roundTripInstruments();
     const lumi::body::Body body = loadBodyFile("classical_guitar");
     const auto bridge = std::make_shared<const lumi::core_models::Bridge>(lumi::body::bridgeFrom(body));
@@ -3919,12 +3977,13 @@ TEST_CASE("InstrumentModels 34k-8d-3 Tapping and Pull-off against the reference 
 
 TEST_CASE("InstrumentModels 34k-8d-3 jump after Hammer-on and Pull-off against the measurement S136 (ZG8 a)")
 {
-    // Wie S136 an den Aufnahmen (Mitsou 2023, verzerrt, Untergrenze): der Pegel 0-40 ms nach dem Wechsel gegen 10 ms davor, die
-    // Kette am Kern mit Koerper, gezupft bei Stufe 0 und −9, der Wechsel nach 250 ms. Gemessen Hammer-on Median +3,3 dB
-    // (P10 +0,6, P90 +7,2), Pull-off +2,7 dB (+0,9 … +6,9); der Pruefstand S234 schaetzte mit Leistungen +3,6 / +2,7 dB.
-    // LI2 a (S239): gemessen an der Stegkraft im Band ab 20 Hz — S136 mass an E-Gitarren, also an der Saite. Der geglaettete
-    // Hoerort (bis S238) traegt keine Phase und legt Energie der neuen Quelle vor den Wechsel; ohne jede Quelle streute der Sprung
-    // dort an der Laute um −14,6 … +10,4 dB (`proben/2026-12-04_S239_linke_hand_stegkraft.md`)
+    // As S136 did on the recordings (Mitsou 2023, distorted, lower bound): the level 0-40 ms after the change against
+    // 10 ms before it, the chain on the core with body, plucked at velocity level 0 and −9, the change after 250 ms.
+    // Measured hammer-on median +3.3 dB (P10 +0.6, P90 +7.2), pull-off +2.7 dB (+0.9 … +6.9); the test bench S234
+    // estimated +3.6 / +2.7 dB using powers. LI2 a (S239): measured at the bridge force in the band from 20 Hz — S136
+    // measured electric guitars, that is, at the string. The smoothed listening point (until S238) carries no phase and
+    // puts energy of the new source before the change; without any source the jump there scattered on the lute by −14.6
+    // … +10.4 dB (`proben/2026-12-04_S239_linke_hand_stegkraft.md`)
     const QJsonObject inst = roundTripInstruments();
     const lumi::body::Body body = loadBodyFile("classical_guitar");
     const auto bridge = std::make_shared<const lumi::core_models::Bridge>(lumi::body::bridgeFrom(body));
@@ -3965,7 +4024,8 @@ TEST_CASE("InstrumentModels 34k-8d-3 jump after Hammer-on and Pull-off against t
             for (const int velocityLevel : {0, -9}) out.push_back(jumpWith(core, empty, from, fret, velocityLevel));
         return out;
     };
-    // Messfall (S235): `LUMIVIZ_8D3_ANPASSUNG=1` — der Median am Kern ueber das Tempo des Hammer-on und die Tiefe des Pull-off
+    // Measurement case (S235): `LUMIVIZ_8D3_ANPASSUNG=1` — the median at the core over the speed of the hammer-on and
+    // the depth of the pull-off
     if (std::getenv("LUMIVIZ_8D3_ANPASSUNG") != nullptr)
     {
         for (const double v : {2.0, 2.4, 2.5, 2.6, 2.7, 2.8, 3.0, 4.0, 5.0, 6.0, 8.0})
@@ -4000,11 +4060,11 @@ TEST_CASE("InstrumentModels 34k-8d-3 rest in the middle of the ring; string acti
 {
     SUBCASE("restIntoCenter: the older samples to the back and zero in between")
     {
-        // der Ring mit 12 Plaetzen, geschrieben wird an 10, gelesen 6 dahinter (an 4): unterwegs 4 5 6 7 8 9 (aelteste zuerst)
+        // the ring with 12 slots, written at 10, read 6 behind (at 4): under way are 4 5 6 7 8 9 (oldest first)
         std::vector<double> ring(12);
         for (std::size_t i = 0; i < ring.size(); ++i) ring[i] = static_cast<double>(i);
         kz::restIntoCenter(ring, 10, 6, 9);
-        // gelesen wird jetzt 9 dahinter (an 1): die drei aeltesten, drei Nullen, die drei neuesten
+        // now read 9 behind (at 1): the three oldest, three zeros, the three newest
         const std::vector<double> target = {4, 5, 6, 0, 0, 0, 7, 8, 9};
         for (std::size_t i = 0; i < target.size(); ++i) CHECK(ring[(1 + i) % 12] == target[i]);
         CHECK_THROWS_AS(kz::restIntoCenter(ring, 10, 9, 9), std::invalid_argument);
@@ -4016,7 +4076,8 @@ TEST_CASE("InstrumentModels 34k-8d-3 rest in the middle of the ring; string acti
         const kz::PluckPerformance g = performanceWithTable("classical_guitar", inst);
         CHECK(kz::heightAboveFret(g, 55, 12, 0) == doctest::Approx(0.0033).epsilon(1e-12));
         CHECK(kz::heightAboveFret(g, 55, 0, 0) == doctest::Approx(0.00041).epsilon(1e-12));
-        // gegriffen bei 5, ueber Bund 7: die Gerade von der Bundebene am 5. Bund zur Hoehe am Steg (2 · 3,3 − 0,41 mm)
+        // fretted at 5, above fret 7: the straight line from the fret plane at the 5th fret to the height at the bridge
+        // (2 · 3.3 − 0.41 mm)
         const double bridge = 2.0 * 0.0033 - 0.00041;
         CHECK(kz::heightAboveFret(g, 55, 7, 5) == doctest::Approx(bridge * (1.0 - std::exp2(-7.0 / 12.0) / std::exp2(-5.0 / 12.0))).epsilon(1e-12));
         const kz::PluckPerformance l = performanceWithTable("lute", inst);
@@ -4030,8 +4091,8 @@ TEST_CASE("InstrumentModels 34k-8d-3 rest in the middle of the ring; string acti
     }
     SUBCASE("Pull-off without a pluck: when lengthening the new piece is at rest (the energy does not jump as in the ring from 34k-8c)")
     {
-        // starrer Steg, G-Saite 7 → 5; der Pruefstand S234 (`legato_sprung`): die Saite gegen vor dem Sprung +0,13 … +0,15 dB, der
-        // Ring aus 34k-8c im Mittel 0,2 … 0,3 dB darunter
+        // rigid bridge, G string 7 → 5; the test bench S234 (`legato_sprung`): the string against before the jump +0.13
+        // … +0.15 dB, the ring from 34k-8c on average 0.2 … 0.3 dB below that
         kz::PluckPerformance s = performanceWithTable("classical_guitar", inst);
         s.sympatheticResonance = kz::SympatheticResonance::None;
         s.pullOffDepth = 0.0;
@@ -4050,9 +4111,9 @@ TEST_CASE("InstrumentModels 34k-8d-3 rest in the middle of the ring; string acti
         std::vector<double> x(k.front().force.begin(), k.front().force.end());
         const double t = kz::kPreRoll + 0.25;
         const double before = bandDb(x, t - 0.05, t), to = bandDb(x, t + 0.01, t + 0.06);
-        // S235: mit der Ruhe +0,93 dB, ohne sie +0,26 dB — das ruhende Stueck gibt der Welle eine Kante, die im breiten Band
-        // traegt (die Probe S234 zaehlt nur die Teiltoene 1-12); die Mechanik prueft `ruheInDieMitte` oben, hier nur, dass nichts
-        // waechst
+        // S235: with the rest +0.93 dB, without it +0.26 dB — the resting piece gives the wave an edge that carries in
+        // the wide band (the probe S234 counts only partials 1-12); the mechanics are checked by `restIntoCenter`
+        // above, here only that nothing grows
         MESSAGE("Pull-off without a pluck, G 7 → 5: 50 ms after against 50 ms before the change " << to - before << " dB");
         CHECK(std::isfinite(to - before));
         CHECK(to - before <= 3.0);
@@ -4076,9 +4137,10 @@ TEST_CASE("InstrumentModels 34k-8d-3 rest in the middle of the ring; string acti
 
 namespace
 {
-/// 34k-8d-4 (GW3 a): der Pegel des Teiltons n (Grundton etwa `f0`) im Fenster von … bis (s), hochgerechnet auf den Zeitpunkt
-/// `auf` — die Frequenz am Gipfel des Hann-Spektrums ueber das ganze Fenster (2¹⁸ Werte, parabolisch im Logarithmus), der Pegel
-/// an ihr in vier gleichen Stuecken (Hann), eine Gerade durch die vier (das Abklingen), ausgewertet bei `auf`.
+/// 34k-8d-4 (GW3 a): the level of partial n (fundamental about `f0`) in the window from … to (s), extrapolated to the time
+/// `isOpen` — the frequency at the peak of the Hann spectrum over the whole window (2¹⁸ values, parabolic in the
+/// logarithm), the level at it in four equal pieces (Hann), a straight line through the four (the decay), evaluated at
+/// `isOpen`.
 double partialOn(const std::vector<double>& x, double f0, int n, double from, double to, double isOpen)
 {
     const auto a = static_cast<std::size_t>(from * kFs), e = static_cast<std::size_t>(to * kFs);
@@ -4120,7 +4182,8 @@ double partialOn(const std::vector<double>& x, double f0, int n, double from, do
     return (sy - slope * st) / kPieces + slope * isOpen;
 }
 
-/// 34k-8d-4: zwei Noten derselben Saite, die zweite mit `bindung` ab `wechsel` Frames; Stegkraft am ersten Punkt.
+/// 34k-8d-4: two notes on the same string, the second with `slur` from `changes` frames on; bridge force at the first
+/// point.
 std::vector<double> chainAtBridge(const kz::PluckCore& core, int course, int empty, int from, int to, lumi::core_models::Slur slur, lumi::core_models::Frames changes,
                                 lumi::core_models::Frames frames, std::shared_ptr<const lumi::core_models::Bridge> bridge = nullptr)
 {
@@ -4143,8 +4206,9 @@ std::vector<double> chainAtBridge(const kz::PluckCore& core, int course, int emp
 
 TEST_CASE("InstrumentModels 34k-8d-4 Slide: loss per slide; smooth gliding (ZG8 a; GW1 a)")
 {
-    // Starrer Steg. Der Pegel im Band ab 20 Hz (`bandDb`, die Stegkraft traegt einen Gleichanteil) 20–120 ms nach der Ankunft des
-    // Slide gegen denselben Weg mit anderem Wert — alles andere ist gleich, die Differenz ist allein, was 8d-4 dazu tut
+    // Rigid bridge. The level in the band from 20 Hz (`bandDb`, the bridge force carries a DC component) 20–120 ms
+    // after the arrival of the slide against the same path with another value — everything else is the same, the
+    // difference is only what 8d-4 adds
     const QJsonObject inst = roundTripInstruments();
     constexpr lumi::core_models::Frames kChange = 12000, kFramesChain = 36000;
     const double arrival = kz::kPreRoll + static_cast<double>(kChange) / kFs;
@@ -4167,9 +4231,10 @@ TEST_CASE("InstrumentModels 34k-8d-4 Slide: loss per slide; smooth gliding (ZG8 
                     CAPTURE(ms);
                     CAPTURE(empty);
                     CAPTURE(extent);
-                    // Ist das Fenster kuerzer als rund ein Umlauf, trifft der Widerstand nur den Teil der Welle, der gerade am Ende
-                    // vorbeikommt — der Verlust haengt dann an der Phase des Beginns (S136 streut bei 5–10 ms −1,7 … −2,6 dB); gesucht
-                    // ist die Spitze am Mittel ueber die Phase. Darum dort das Mittel ueber acht Lagen des Beginns in einer Periode
+                    // If the window is shorter than about one round trip, the resistance hits only the part of the wave
+                    // that is just passing the end — the loss then depends on the phase of the beginning (S136 scatters
+                    // at 5–10 ms by −1.7 … −2.6 dB); what is wanted is the peak at the mean over the phase. Hence the
+                    // mean there over eight positions of the beginning within one period
                     const double period = kFs / (440.0 * std::exp2((empty + 2 - 69) / 12.0));
                     const bool brief = ms * extent / 1000.0 < 1.5 * period / kFs;
                     const int placements = brief ? 8 : 1;
@@ -4188,9 +4253,10 @@ TEST_CASE("InstrumentModels 34k-8d-4 Slide: loss per slide; smooth gliding (ZG8 
                     largest = std::max(largest, std::abs(d + 2.0));
                     if (brief) MESSAGE("Guitar " << empty << ", " << extent << " frets, " << ms << " ms: mean over the phase " << d << " dB (" << lo << " … " << hi << ")");
                     else MESSAGE("Guitar " << empty << ", " << extent << " frets, " << ms << " ms: " << d << " dB");
-                    // S237 nach GW5 a gemessen (GW6 a): ab 20 ms je Halbton −2,00 … −2,04 dB, bei 5 ms −1,70 … −2,20 dB (S136 streut
-                    // dort −1,7 … −2,6 dB; je Phase −1,0 … −3,0 dB, mit 32 statt 8 Phasen auf 0,003 dB dasselbe Mittel). Bis S236
-                    // stand hier 0,2 dB bei −1,84 … −2,17 dB — der Wert trug das Pumpen des Umlauffilters (GW4 a)
+                    // S237 measured after GW5 a (GW6 a): from 20 ms per semitone −2.00 … −2.04 dB, at 5 ms −1.70 …
+                    // −2.20 dB (S136 scatters there by −1.7 … −2.6 dB; per phase −1.0 … −3.0 dB, with 32 instead of 8
+                    // phases the same mean to 0.003 dB). Until S236 this said 0.2 dB at −1.84 … −2.17 dB — the value
+                    // carried the pumping of the round-trip filter (GW4 a)
                     CHECK(std::abs(d + 2.0) <= (ms < 10.0 ? 0.35 : 0.05));
                 }
         }
@@ -4198,16 +4264,18 @@ TEST_CASE("InstrumentModels 34k-8d-4 Slide: loss per slide; smooth gliding (ZG8 
     }
     SUBCASE("smooth: per partial against L0 / L1 (GW3 a; GW7 a); on the oud −2 dB per slide")
     {
-        // GW3 a: je Teilton auf demselben Ton — das Abklingen 0,24 s vor dem Beginn und 0,24 s nach der Ankunft je fuer sich
-        // angepasst und beide auf die Mitte des Slide hochgerechnet; ihr Abstand ist, was das Gleiten tut, der Verlust der Saite
-        // kommt darin nicht vor. Langsam gegen den Umlauf bleibt je Teilton E / ω (Pakarinen u. a. 2005), die Schnelle waechst wie
-        // 1 / L: 20 lg(L0 / L1). Die Saite mit bewegtem Ende nach d'Alembert trifft das ohne Verlust auf 0,015 dB
-        // (`proben/2026-12-04_S236_slide_glatt.txt`), ein Abbild des Rings mit Faktor und ohne Ruhe auf 0,11 dB. Die Ruhe beim
-        // Verlaengern zusammen mit dem Faktor laege abwaerts doppelt, der Faktor mit dem Verzug des Rings statt des Umlaufs wirkte zu
-        // 70 %; ein Vergleich mit einer gehaltenen Note liegt um das andere Abklingen der Lagen daneben (S236: bis 3,4 dB)
-        // Gemessen an einer einzelnen Saite: an der Oud schweben die zwei Saiten eines Chors, die Teiltoene schwanken in 0,24 s um
-        // bis 10 dB und tragen keine Gerade (S236). Die G-Saite der Gitarre, hier ohne Buende gesetzt — `bundlos`, `Lagelauf` und
-        // der Faktor sind fuer jeden Saitensatz dieselben; der Verlust je Slide dazu an der Oud selbst
+        // GW3 a: per partial on the same tone — the decay 0.24 s before the beginning and 0.24 s after the arrival,
+        // each fitted on its own and both extrapolated to the middle of the slide; their distance is what the gliding
+        // does, the loss of the string does not occur in it. Slow against the round trip, E / ω stays per partial
+        // (Pakarinen et al. 2005), the velocity grows like 1 / L: 20 lg(L0 / L1). The string with a moving end after
+        // d'Alembert hits this without loss to 0.015 dB (`proben/2026-12-04_S236_slide_glatt.txt`), a replica of the
+        // ring with the factor and without the rest to 0.11 dB. The rest when lengthening together with the factor
+        // would count double downward, the factor with the delay of the ring instead of the round trip would act at 70
+        // %; a comparison with a held note is off by the different decay of the positions (S236: up to 3.4 dB) Measured
+        // on a single string: on the oud the two strings of a course beat, the partials fluctuate within 0.24 s by up
+        // to 10 dB and do not carry a straight line (S236). The G string of the guitar, here set without frets —
+        // `fretless`, `PlacementRun`
+        // and the factor are the same for every string set; the loss per slide in addition on the oud itself
         kz::PluckPerformance smooth = performanceWithTable("classical_guitar", inst);
         smooth.sympatheticResonance = kz::SympatheticResonance::None;
         smooth.stringSet.fretless = true;
@@ -4235,11 +4303,11 @@ TEST_CASE("InstrumentModels 34k-8d-4 Slide: loss per slide; smooth gliding (ZG8 
             const std::vector<double> x = chainAtBridge(kg, static_cast<int>(c), empty, from, to, lumi::core_models::Slur::Slide, kArrival, kAll);
             const double f0 = 440.0 * std::exp2((empty + from - 69) / 12.0), f1 = 440.0 * std::exp2((empty + to - 69) / 12.0);
             const double target = 20.0 * std::log10(std::exp2((to - from) / 12.0));
-            // GW4 a (S236 / S237): bis S236 lag schon der Grundton bis 3,5 dB daneben, die Teiltoene 2–6 bis 25 dB — das
-            // Umlauffilter behielt beim Umstimmen seinen Zustand (transponierte Direktform II) und gab je Umstimmen einen Stoss.
-            // Seit GW5 a (Direktform I, das Glied liest im Ring) gemessen: Grundton <= 0,05 dB, Teiltoene 2–6 <= 0,95 dB.
-            // GW7 a: Grundton 0,1 dB, Teiltoene 2–6 1,2 dB (an Teiltoenen 37–46 dB unter dem Grundton weicht schon die exakte
-            // Saite um bis 2,2 dB ab, `proben/2026-12-04_S237_slide_je_teilton.txt`)
+            // GW4 a (S236 / S237): until S236 even the fundamental was off by up to 3.5 dB, partials 2–6 by up to 25 dB
+            // — the round-trip filter kept its state when retuning (transposed direct form II) and gave one impulse per
+            // retuning. Measured since GW5 a (direct form I, the term reads in the ring): fundamental <= 0.05 dB,
+            // partials 2–6 <= 0.95 dB. GW7 a: fundamental 0.1 dB, partials 2–6 1.2 dB (on partials 37–46 dB below the
+            // fundamental even the exact string deviates by up to 2.2 dB, `proben/2026-12-04_S237_slide_je_teilton.txt`)
             std::ostringstream row;
             for (int n = 1; n <= 6; ++n)
             {
@@ -4273,8 +4341,8 @@ TEST_CASE("InstrumentModels 34k-8d-4 Slide: loss per slide; smooth gliding (ZG8 
     }
     SUBCASE("passive: with body there and back over an octave and the note does not grow")
     {
-        // ein Slide eine Oktave hinauf und wieder hinab (der Faktor hebt sich auf, zweimal der Verlust): der Pegel 1,0–1,2 s liegt
-        // unter dem der gehaltenen Note
+        // a slide one octave up and down again (the factor cancels out, twice the loss): the level 1.0–1.2 s lies
+        // below that of the held note
         for (const std::string name : {"classical_guitar", "oud"})
         {
             CAPTURE(name);
@@ -4317,13 +4385,13 @@ TEST_CASE("InstrumentModels 34k-8d-4 Slide: loss per slide; smooth gliding (ZG8 
 
 TEST_CASE("InstrumentModels 34k-8d-4 tracking: Bend there and back and Vibrato against the held note (GW4 a; GW5 a)")
 {
-    // GW4 a (S237): eine Groesse mit bekanntem Wert am Kern. Ein Bend hinauf und wieder zurueck endet an derselben Lage wie die
-    // gehaltene Note — gleiche Saite, gleiches Abklingen; langsam gegen den Umlauf bleibt je Teilton E / ω, hin und zurueck also
-    // 0 dB je Teilton. Was der Kern dagegen zeigt, kommt aus dem Nachfuehren des Rings (Verzug, Glied, Kette, Verlust), nicht aus
-    // der Saite. Ebenso ein Vibrato: im Mittel dieselbe Lage. Starrer Steg, G der Gitarre am 2. Bund
-    // Bis S236 (Zustand der transponierten Direktform II bleibt beim Umstimmen): Bend 100 / 200 / 400 Cent im Band +0,35 / +1,40 /
-    // +2,18 dB, Teiltoene bis 13 dB, Vibrato +6,10 dB. Seit GW5 a: Band −0,00 / −0,02 / −0,06 dB, Grundton <= 0,03 dB, Teiltoene
-    // 2–6 <= 0,73 dB, Vibrato −0,08 dB. Schwellen GW7 a
+    // GW4 a (S237): a quantity with a known value at the core. A bend up and back again ends at the same position as the
+    // held note — same string, same decay; slow against the round trip, E / ω stays per partial, so there and back
+    // 0 dB per partial. What the core shows against that comes from tracking the ring (delay, term, chain, loss), not from
+    // the string. A vibrato likewise: on average the same position. Rigid bridge, G of the guitar at the 2nd fret
+    // Until S236 (the state of the transposed direct form II stays when retuning): bend 100 / 200 / 400 cents in the
+    // band +0.35 / +1.40 / +2.18 dB, partials up to 13 dB, vibrato +6.10 dB. Since GW5 a: band −0.00 / −0.02 / −0.06
+    // dB, fundamental <= 0.03 dB, partials 2–6 <= 0.73 dB, vibrato −0.08 dB. Thresholds GW7 a
     const QJsonObject inst = roundTripInstruments();
     kz::PluckPerformance s = performanceWithTable("classical_guitar", inst);
     s.sympatheticResonance = kz::SympatheticResonance::None;
@@ -4363,22 +4431,24 @@ TEST_CASE("InstrumentModels 34k-8d-4 tracking: Bend there and back and Vibrato a
     };
     for (const double cent : {100.0, 200.0, 400.0})
     {
-        // 40 ms je Halbton hinauf ab 0,3 s, gleich wieder zurueck
+        // 40 ms per semitone up from 0.3 s, back again at once
         const auto path = static_cast<lumi::core_models::Frames>(cent / 100.0 * 0.040 * kFs);
         const lumi::core_models::Frames ab = 14400;
         notify("Bend " + std::to_string(static_cast<int>(cent)) + " Cent hin und zurueck",
               compute({lumi::core_models::Lane{std::string(lumi::core_models::lane::kBend), {{ab, 0.0}, {ab + path, cent}, {ab + 2 * path, 0.0}}}}), 0.1, true);
     }
-    // Vibrato bis 0,6 s, dann keines: das Band, die Teiltoene nur gemeldet (das Vibrato endet an beliebiger Stelle seiner Schwingung)
+    // Vibrato until 0.6 s, then none: the band; the partials only reported (the vibrato ends at an arbitrary point of
+    // its oscillation)
     notify("Vibrato 30 Cent bis 0,6 s", compute({lumi::core_models::Lane{std::string(lumi::core_models::lane::kVibrato), {{0, 30.0}, {28799, 30.0}, {28800, 0.0}}}}),
           0.15, false);
 }
 
 TEST_CASE("InstrumentModels 34k-8d-5 Up against the reference (ZG6 a; UD1 a)")
 {
-    // Gitarre, Laute, Oud mit Koerper ohne mitschwingende Saiten, gegen `werte/zupf_artikulationen.txt`: Up spiegelt den Winkel des
-    // Zupfs, *Up level* versetzt die Stufe. Dazu je Fall der Teilton mit dem groessten Unterschied Up gegen Down (Stufe 0) im Bezug —
-    // der Kern muss ihn ebenso zeigen, sonst bestuende der Vergleich auch ohne Spiegeln
+    // Guitar, lute, oud with body without sympathetic strings, against `werte/zupf_artikulationen.txt`: Up mirrors the
+    // angle of the pluck, *Up level* shifts the velocity level. In addition, per case, the partial with the largest
+    // difference Up against Down (velocity level 0) in the reference — the core must show it as well, otherwise the
+    // comparison would pass even without mirroring
     const std::vector<ArticulationCase> cases = readArticulations("up_");
     REQUIRE(cases.size() == 8u);
     const QJsonObject inst = roundTripInstruments();
@@ -4427,13 +4497,13 @@ TEST_CASE("InstrumentModels 34k-8d-5 Up against the reference (ZG6 a; UD1 a)")
         };
         const std::vector<lumi::core_models::BridgeForce> isOpen = compute(lumi::core_models::StrokeDirection::Up);
         checkAgainstReference(f, isOpen, reference, t.body, t.modes, f0);
-        // der Unterschied zu Down am Teilton des Bezugs
+        // the difference to Down at the partial of the reference
         const auto asForce = [&](const std::vector<lumi::core_models::BridgeForce>& k) {
             std::vector<double> x(kFrames);
             for (std::size_t i = 0; i < kFrames; ++i) x[i] = static_cast<double>(k.front().force[i]) * reference;
             return x;
         };
-        performance.toLevelDb = 0.0;  // Down ohne Versatz (der Wert gilt nur fuer Up)
+        performance.toLevelDb = 0.0;  // Down without an offset (the value applies only to Up)
         const std::vector<std::array<double, 3>> tu = partials(asForce(isOpen), f0), td = partials(asForce(compute(lumi::core_models::StrokeDirection::Ab)), f0);
         const auto n = static_cast<std::size_t>(f.counterpart[1]) - 1;
         REQUIRE(n < tu.size());
@@ -4443,13 +4513,15 @@ TEST_CASE("InstrumentModels 34k-8d-5 Up against the reference (ZG6 a; UD1 a)")
         CHECK(std::abs(core - f.counterpart[2]) <= 0.5);
         if (f.specs.at("uplevel") == 0.0) largestDifference = std::max(largestDifference, std::abs(f.counterpart[2]));
     }
-    CHECK(largestDifference >= 2.0);  // S234: Gitarre 57 Grundton −4,7 dB — Up klingt an einzelnen Teiltoenen anders als Down
+    CHECK(largestDifference >= 2.0);  // S234: guitar 57 fundamental −4.7 dB — Up sounds different from Down at
+                                      // individual partials
 }
 
 TEST_CASE("InstrumentModels 34k-8d-5 Up at the rigid bridge; harp and harpsichord without; as so far without a spec (ZG6 a)")
 {
-    // Am starren Steg sieht die senkrechte Kraft nur cos(±a): Up und Down Bit fuer Bit gleich (ohne *Up level*). Harfe und Cembalo
-    // lesen keine Richtung, auch mit *Up level*. Up mit *Up level* −6 dB am starren Steg: der fruehe Pegel −6 dB plus die Neigung
+    // At the rigid bridge the vertical force sees only cos(±a): Up and Down bit for bit the same (without *Up level*).
+    // Harp and harpsichord read no direction, not even with *Up level*. Up with *Up level* −6 dB at the rigid bridge:
+    // the early level −6 dB plus the tilt
     const QJsonObject inst = roundTripInstruments();
     const auto offset = static_cast<lumi::core_models::Frames>(std::llround((kPreRoll - kz::kPreRoll) * kFs));
     const auto compute = [&](const kz::PluckPerformance& performance, int key, lumi::core_models::StrokeDirection r, std::shared_ptr<const lumi::core_models::Bridge> bridge) {
@@ -4471,7 +4543,7 @@ TEST_CASE("InstrumentModels 34k-8d-5 Up at the rigid bridge; harp and harpsichor
         const auto ab = compute(performance, 57, lumi::core_models::StrokeDirection::Ab, nullptr);
         CHECK(compute(performance, 57, lumi::core_models::StrokeDirection::Up, nullptr) == ab);
         performance.toLevelDb = -6.0;
-        CHECK(compute(performance, 57, lumi::core_models::StrokeDirection::Ab, nullptr) == ab);  // *Up level* gilt nur fuer Up
+        CHECK(compute(performance, 57, lumi::core_models::StrokeDirection::Ab, nullptr) == ab);  // *Up level* applies only to Up
         const auto softer = compute(performance, 57, lumi::core_models::StrokeDirection::Up, nullptr);
         std::vector<double> x(kFrames), y(kFrames);
         for (std::size_t i = 0; i < kFrames; ++i)
@@ -4480,12 +4552,12 @@ TEST_CASE("InstrumentModels 34k-8d-5 Up at the rigid bridge; harp and harpsichor
             y[i] = static_cast<double>(softer[i]);
         }
         const double v = kPreRoll;
-        // um 1 kHz wirkt die Neigung nicht: dort −6 dB; daruber kommt sie dazu (−0,96 dB je Oktave)
+        // around 1 kHz the tilt has no effect: −6 dB there; above that it adds (−0.96 dB per octave)
         const double center = bandDb(y, v, v + 0.4, 800.0, 1250.0) - bandDb(x, v, v + 0.4, 800.0, 1250.0);
         const double top = bandDb(y, v, v + 0.4, 4000.0, 8000.0) - bandDb(x, v, v + 0.4, 4000.0, 8000.0);
         MESSAGE("Up level −6 dB at the rigid bridge: 0.8–1.25 kHz " << center << " dB, 4–8 kHz " << top << " dB");
         CHECK(std::abs(center + 6.0) <= 0.5);
-        CHECK(top < center - 1.0);  // GZ6 a: leiser wird dunkler (0,16 dB je Oktave um 1 kHz je dB)
+        CHECK(top < center - 1.0);  // GZ6 a: softer becomes darker (0.16 dB per octave around 1 kHz per dB)
     }
     SUBCASE("Harp and harpsichord read no direction")
     {
@@ -4496,7 +4568,7 @@ TEST_CASE("InstrumentModels 34k-8d-5 Up at the rigid bridge; harp and harpsichor
             const auto bridge = std::make_shared<const lumi::core_models::Bridge>(lumi::body::bridgeFrom(body));
             kz::PluckPerformance performance = performanceWithTable(name, inst);
             performance.toLevelDb = -6.0;
-            // mit den mitschwingenden Saiten: je Stegpunkt eine Kraft
+            // with the sympathetic strings: one force per bridge point
             const auto all = [&](lumi::core_models::StrokeDirection r) {
                 lumi::core_models::ToneJob a = lumi::core_models::singleNote(60, 440.0 * std::exp2((60 - 69) / 12.0), 0, static_cast<lumi::core_models::Frames>(kFrames),
                                                                   static_cast<lumi::core_models::Frames>(kFrames), kFs);
@@ -4522,15 +4594,17 @@ TEST_CASE("InstrumentModels 34k-8d-5 Up at the rigid bridge; harp and harpsichor
 
 TEST_CASE("InstrumentModels 34k-8d-6 measurement case: articulations with body; loudness and compute time (LUMIVIZ_8D6_MESSUNG)")
 {
-    // 8d-6 (M8d6 a, S238): alle Artikulationen im Weg des Programms — Gitarre, Laute, Oud mit Koerper, mitschwingenden Saiten und
-    // Tafel, Stufe 0, 3,75 s. Je Instrument drei Saiten (die tiefste, eine mittlere, die hoechste), die Note am 2. Bund (Ketten
-    // 2 → 4 bzw. 4 → 2, der Wechsel nach 250 ms). Je Artikulation:
-    // - Lautheit: Momentary-Maximum wie der Bezug, Leistungsmittel ueber die Hoerorte (ab dem zweiten, wenn es mehr als zwei sind;
-    //   wie der Messfall 34k-7f), und gegen Down an derselben Note (das Flageolett gegen die leere Saite);
-    // - Energie 0–0,5 s gegen dieselbe Vergleichsnote (die Groesse des Pruefstands S234 fuer Flageolett und Palm mute);
-    // - Abklingen: Pegel 1–2 s gegen 0–0,4 s; bei Ketten der Sprung 0–40 ms nach dem Wechsel gegen 10 ms davor (wie S136);
-    // - Rechenzeit: `beginneAmSteg` (Aufbau) und `weiter` (Schleife), das Kleinste aus `LUMIVIZ_8D6_MAL` Laeufen (Vorgabe 3).
-    // Ergebnis als Tabelle nach `<datei.md>`; `LUMIVIZ_34K_NUR` waehlt Instrumente. Ohne Variable nur diese Meldung.
+    // 8d-6 (M8d6 a, S238): all articulations along the path of the program — guitar, lute, oud with body, sympathetic
+    // strings and table, velocity level 0, 3.75 s. Per instrument three strings (the lowest, a middle one, the
+    // highest), the note at the 2nd fret (chains 2 → 4 or 4 → 2, the change after 250 ms). Per articulation:
+    // - loudness: momentary maximum like the reference, power mean over the listening points (from the second on if
+    //   there are more than two; like the measurement case 34k-7f), and against Down on the same note (the flageolet
+    //   against the open string);
+    // - energy 0–0.5 s against the same comparison note (the quantity of the test bench S234 for flageolet and palm mute);
+    // - decay: level 1–2 s against 0–0.4 s; for chains the jump 0–40 ms after the change against 10 ms before it (like
+    //   S136);
+    // - compute time: `beginAtBridge` (setup) and `advance` (loop), the smallest of `LUMIVIZ_8D6_MAL` runs (default 3).
+    // Result as a table to `<datei.md>`; `LUMIVIZ_34K_NUR` selects instruments. Without the variable only this message.
     const char* target = std::getenv("LUMIVIZ_8D6_MESSUNG");
     if (target == nullptr || *target == '\0')
     {
@@ -4578,7 +4652,8 @@ TEST_CASE("InstrumentModels 34k-8d-6 measurement case: articulations with body; 
         softer.toLevelDb = -6.0;
         const kz::PluckCore core(performance), coreSofter(softer);
         const std::size_t places = body.listeningPoints.size(), ab = places > 2 ? 1 : 0;
-        std::map<std::pair<int, std::size_t>, std::vector<double>> responses;  // (Stegpunkt, Ort) → Antwort des Bodens
+        std::map<std::pair<int, std::size_t>, std::vector<double>> responses;  // (bridge point, listening point) →
+                                                                               // response of the soundboard
         const auto pressureFrom = [&](const std::vector<lumi::core_models::BridgeForce>& forces) {
             std::vector<std::vector<double>> pressure(places, std::vector<double>(kFrames, 0.0));
             for (const lumi::core_models::BridgeForce& k : forces)
@@ -4620,7 +4695,7 @@ TEST_CASE("InstrumentModels 34k-8d-6 measurement case: articulations with body; 
             e.falloff = rmsDbChannels(p, kPreRoll + 1.0, kPreRoll + 2.0) - rmsDbChannels(p, kPreRoll, kPreRoll + 0.4);
             if (chain)
             {
-                // LI2 a (S239): an der Stegkraft der Note im Band ab 20 Hz, nicht am Hoerort
+                // LI2 a (S239): at the bridge force of the note in the band from 20 Hz, not at the listening point
                 const double t = kPreRoll + static_cast<double>(kChange) / kFs;
                 const std::vector<double> force(forces.front().force.begin(), forces.front().force.end());
                 e.jump = bandDb(force, t, t + 0.04) - bandDb(force, t - 0.01, t);
@@ -4710,12 +4785,13 @@ TEST_CASE("InstrumentModels 34k-8d-6 measurement case: articulations with body; 
 
 TEST_CASE("InstrumentModels 34k-8d-6 left hand per instrument against S136 (LUMIVIZ_8D6_HAND; numbers only)")
 {
-    // S238: im Messfall 8d-6 lag die linke Hand an Laute und Oud weit ueber S136. Wie der Fall 8d-3 (Sprung 0–40 ms nach dem
-    // Wechsel gegen 10 ms davor am geglaetteten Hoerort, mit Koerper, ohne Mitschwingen, Stufe 0 und −9, Wechsel nach 250 ms),
-    // je Instrument an drei Saiten: Hammer-on 5 → 7, 0 → 2, 7 → 9; Pull-off 7 → 5, 2 → 0; dazu Tapping am 5. Bund gegen den Zupf
-    // derselben Note (Lautheit am geglaetteten Hoerort, LU). Verstellt: das Tempo des Fingers (Hammer-on, Tapping) und die
-    // Auslenkung des Zupfs (an Laute und Oud uebertragen, 2 mm). S136 (E-Gitarren, Untergrenze): Hammer-on Median +3,3 dB
-    // (P10 +0,6, P90 +7,2), Pull-off +2,7 dB (+0,9 … +6,9)
+    // S238: in the measurement case 8d-6 the left hand on lute and oud was far above S136. Like the case 8d-3 (jump
+    // 0–40 ms after the change against 10 ms before it at the smoothed listening point, with body, without sympathetic
+    // resonance, velocity levels 0 and −9, change after 250 ms), per instrument on three strings: hammer-on 5 → 7, 0 →
+    // 2, 7 → 9; pull-off 7 → 5, 2 → 0; plus tapping at the 5th fret against the pluck of the same note (loudness at the
+    // smoothed listening point, LU). Varied: the speed of the finger (hammer-on, tapping) and the displacement of the
+    // pluck (carried over to lute and oud, 2 mm). S136 (electric guitars, lower bound): hammer-on median +3.3 dB (P10
+    // +0.6, P90 +7.2), pull-off +2.7 dB (+0.9 … +6.9)
     if (std::getenv("LUMIVIZ_8D6_HAND") == nullptr)
     {
         MESSAGE("LUMIVIZ_8D6_HAND=1 measures the left hand per instrument against S136");
@@ -4772,7 +4848,8 @@ TEST_CASE("InstrumentModels 34k-8d-6 left hand per instrument against S136 (LUMI
                 for (const auto& [from, to] : {std::pair{5, 7}, std::pair{0, 2}, std::pair{7, 9}, std::pair{7, 5}, std::pair{2, 0}})
                     for (const int velocityLevel : {0, -9})
                     {
-                        // LI2 a (S239): der Sprung an der Stegkraft im Band ab 20 Hz, nicht am geglaetteten Hoerort
+                        // LI2 a (S239): the jump at the bridge force in the band from 20 Hz, not at the smoothed
+                        // listening point
                         std::vector<lumi::core_models::BridgeForce> k;
                         core.computeAtBridge(job(c, {{from, lumi::core_models::Slur::New}, {to, lumi::core_models::Slur::Legato}}, velocityLevel, false), k);
                         REQUIRE_FALSE(k.empty());
@@ -4789,8 +4866,9 @@ TEST_CASE("InstrumentModels 34k-8d-6 left hand per instrument against S136 (LUMI
             return o.str();
         };
         MESSAGE(name << " as given (tempo " << basis.legatoTempo << " m/s, pluck " << basis.displacement * 1000.0 << " mm): " << miss(basis));
-        // S242 (LI3 neu, Bericht 40): `LUMIVIZ_8D6_HAND_MM=<mm,mm,…>` misst an Laute und Oud nur diese Auslenkungen,
-        // `LUMIVIZ_8D6_HAND_KRAFT=<N>` dazu den Zupf mit gegebener Kraft je Saite (Pluck by force, d = F x (L − x) / (T L))
+        // S242 (LI3 new, report 40): `LUMIVIZ_8D6_HAND_MM=<mm,mm,…>` measures only these displacements on lute and oud,
+        // `LUMIVIZ_8D6_HAND_KRAFT=<N>` adds the pluck with a given force per string (Pluck by force, d = F x (L − x) /
+        // (T L))
         const char* mmOnly = std::getenv("LUMIVIZ_8D6_HAND_MM");
         const char* forceOnly = std::getenv("LUMIVIZ_8D6_HAND_KRAFT");
         if (mmOnly != nullptr || forceOnly != nullptr)
@@ -4840,11 +4918,12 @@ TEST_CASE("InstrumentModels 34k-8d-6 left hand per instrument against S136 (LUMI
 
 TEST_CASE("InstrumentModels 34k-8d-6 left hand split per string (LUMIVIZ_LI1_MESSUNG; numbers only)")
 {
-    // S239 (LI1 a): der Sprung des Falls `LUMIVIZ_8D6_HAND` je Saite zerlegt, in eine Datei. Je Wechsel die Hoehe h der Stufe am
-    // Saitenende (Hammer-on) bzw. die Tiefe des Pull-off gegen die Auslenkung d des Zupfs, das Abklingen vor dem Wechsel (10 ms
-    // davor gegen die ersten 40 ms der Note), der Sprung gegen 10 ms und gegen 50 ms davor, der Pegel nach dem Wechsel gegen die
-    // ersten 40 ms derselben Note frisch gezupft. Varianten: ohne Quelle (Saitenlage 0, Pull-off 0 — was das Mass allein
-    // zeigt), an Laute und Oud der Zupf 4 mm, die Saitenlage mit der Hoehe am Steg der Gitarre, beides
+    // S239 (LI1 a): the jump of the case `LUMIVIZ_8D6_HAND` split per string, into a file. Per change the height h of
+    // the step at the end of the string (hammer-on) or the depth of the pull-off against the displacement d of the
+    // pluck, the decay before the change (10 ms before it against the first 40 ms of the note), the jump against 10 ms
+    // and against 50 ms before it, the level after the change against the first 40 ms of the same note freshly plucked.
+    // Variants: without a source (string action 0, pull-off 0 — what the measure alone shows), on lute and oud the
+    // pluck 4 mm, the string action with the height at the bridge of the guitar, both
     const char* target = std::getenv("LUMIVIZ_LI1_MESSUNG");
     if (target == nullptr)
     {
@@ -4904,7 +4983,7 @@ TEST_CASE("InstrumentModels 34k-8d-6 left hand split per string (LUMIVIZ_LI1_MES
             }
             return a;
         };
-        // die Saitenlage so, dass die Hoehe am Steg `bass` … `diskant` betraegt (die Gitarre: 6,99 … 5,39 mm)
+        // the string action such that the height at the bridge is `bass` … `treble` (the guitar: 6.99 … 5.39 mm)
         const auto withBridge = [](kz::PluckPerformance s, double bass, double treble) {
             const double xr = std::exp2(-s.stringActionAt / 12.0);
             const int a = s.stringAction.points.front().note, e = s.stringAction.points.back().note;
@@ -4917,9 +4996,10 @@ TEST_CASE("InstrumentModels 34k-8d-6 left hand split per string (LUMIVIZ_LI1_MES
         };
         if (const char* part = std::getenv("LUMIVIZ_LI1_TEIL"); part != nullptr && (std::string(part) == "2" || std::string(part) == "3"))
         {
-            // Teil 2: der Sprung ohne die Phase der geglaetteten Abstrahlung — an der Stegkraft (im Band ab 20 Hz; S136 mass an
-            // E-Gitarren, also an der Saite) und am genauen Hoerort (kausal), je Tempo des Fingers; Tapping gegen den Zupf.
-            // Teil 3: dasselbe an Laute und Oud mit dem Zupf 4 mm und der Hoehe am Steg der Gitarre
+            // Part 2: the jump without the phase of the smoothed radiation — at the bridge force (in the band from 20
+            // Hz; S136 measured electric guitars, that is, at the string) and at the exact listening point (causal),
+            // per speed of the finger; tapping against the pluck. Part 3: the same on lute and oud with the pluck 4 mm
+            // and the height at the bridge of the guitar
             const bool three = std::string(part) == "3";
             if (three && name == "classical_guitar") continue;
             std::vector<std::pair<std::string, kz::PluckPerformance>> parts;
@@ -4959,7 +5039,8 @@ TEST_CASE("InstrumentModels 34k-8d-6 left hand split per string (LUMIVIZ_LI1_MES
             for (const auto& [was, s] : parts)
             {
                 const kz::PluckCore core(s);
-                std::array<std::array<std::vector<double>, 6>, 2> x;  // [auf / ab][Stegkraft 10, 50, genau 10, 50, glatt 10, 50]
+                std::array<std::array<std::vector<double>, 6>, 2> x;  // [up / down][bridge force 10, 50, exact 10, 50,
+                                                                      // smooth 10, 50]
                 std::ostringstream tapping;
                 const auto forceOf = [&](const lumi::core_models::ToneJob& a, int& key) {
                     std::vector<lumi::core_models::BridgeForce> k;
@@ -5082,8 +5163,9 @@ TEST_CASE("InstrumentModels 34k-8d-6 left hand split per string (LUMIVIZ_LI1_MES
 
 TEST_CASE("InstrumentModels 34k-8d-6 fundamental of the string searched by halving as one after the other")
 {
-    // `grundtonDerSaite` sucht seit S238 die erste Stelle mit Verzug > 2π halbiert; der Reihe nach (wie bis S237) muss dieselbe
-    // Zahl kommen, Bit fuer Bit — an jeder Saite der fuenf Instrumente (Taste bzw. leere Saite und zwoelf Lagen darueber)
+    // Since S238 `fundamentalOfString` finds the first position with delay > 2π by bisection; one after the other (as
+    // until S237) must give the same number, bit for bit — on every string of the five instruments (key or open string
+    // and twelve positions above it)
     const auto series = [](const lumi::core_models::roundtrip::StringValues& s, double length) {
         using namespace lumi::core_models::roundtrip;
         const double x = 2.0 * std::numbers::pi;
@@ -5125,9 +5207,10 @@ TEST_CASE("InstrumentModels 34k-8d-6 fundamental of the string searched by halvi
 
 TEST_CASE("InstrumentModels 34k-8d-6 compute time of the slide per part (LUMIVIZ_8D6_ZEIT; numbers only)")
 {
-    // S238: im Messfall 8d-6 brauchte der glatte Slide der Oud 2 → 4 bis 156 % der Echtzeit (Oud 60), der Aufbau eines Slide bis
-    // 1,8 s. Hier je ein Teil abgeschaltet, starrer Steg, ohne Mitschwingen, das Kleinste aus drei Laeufen: Verlust je Slide
-    // (`slideLoss` 0: kein Gleitfenster), Buende (glatt gegen stufig), Gleitdauer, Hoehe der Saite; Gitarre zum Vergleich bundlos
+    // S238: in the measurement case 8d-6 the smooth slide of the oud 2 → 4 took up to 156 % of real time (oud 60), the
+    // setup of a slide up to 1.8 s. Here one part switched off at a time, rigid bridge, without sympathetic resonance,
+    // the smallest of three runs: loss per slide (`slideLoss` 0: no gliding window), frets (smooth against stepped),
+    // glide duration, height of the string; guitar fretless for comparison
     if (std::getenv("LUMIVIZ_8D6_ZEIT") == nullptr)
     {
         MESSAGE("LUMIVIZ_8D6_ZEIT=1 measures the compute time of the slide per part");
@@ -5198,7 +5281,7 @@ TEST_CASE("InstrumentModels 34k-8d-6 compute time of the slide per part (LUMIVIZ
     row("Gitarre 64 Slide 2 → 4 bundlos", miss(guitar, 5, 2, 4, lumi::core_models::Slur::Slide));
 }
 
-// ---------------------------------------------------------------- LS3 (S253): Wege zur Rechenzeit der Harfe
+// ---------------------------------------------------------------- LS3 (S253): ways to the compute time of the harp
 
 namespace
 {
@@ -5208,7 +5291,7 @@ namespace
 #else
 #define LS3_AVX2
 #endif
-/// Weg 4 als Probe: der Modenschritt in float mit FMA, acht Moden je Befehl (sonst wie `zupf/ModenSchritt.cpp`).
+/// Way 4 as a probe: the mode step in float with FMA, eight modes per instruction (otherwise like `pluck/ModeStep.cpp`).
 struct ModesFloat
 {
     std::vector<float> zR, zI, ef, polR, polI, b0R, b0I, b1R, b1I, e;
@@ -5271,25 +5354,27 @@ LS3_AVX2 void backwardFloat(ModesFloat& f, const float* force)
 
 TEST_CASE("InstrumentModels LS3 measurement case: ways to the compute time of the harp (LUMIVIZ_LS3_MESSUNG)")
 {
-    // LS3 a (S253, Spielweisen_Konzept.md §4.2): die Harfe rechnet an Tasten mit mitschwingenden Saiten rund 44 % der Echtzeit, fast
-    // alles in der Kopplung der Stegpunkte an die Moden. Je Weg der Ton gegen heute:
-    // - Ton: die Stegkraefte des Kerns ueber die genaue Uebertragung der Moden (kausal) an den ersten zwei Hoerorten summiert
-    //   (der Koerper fuer den Klang immer ganz; der Weg aendert nur die Kopplung im Kern); 3,75 s, Taste gezupft bei Stufe 0;
-    // - Abstand: Energie des Unterschieds gegen die Energie heute in dB; Lautheit: Momentary-Maximum (wie der Bezug) gegen heute;
-    //   Nachklang: Pegel der letzten Sekunde gegen heute;
-    // - Rechenzeit: die Schleife wie im Programm, ein Thread; Weg 2 und 3 geschaetzt aus dem Anteil der Kopplungen, die bleiben
-    //   (der dichte Modenschritt ueberspringt keine Nullen): starr + (heute − starr) · Anteil.
-    // Weg 2: je Stegpunkt nur Moden mit |Form| ≥ t · groesste Form dort. Weg 3: die mitschwingenden Saiten nur an Moden bis f_g.
-    // Weg 4: der Modenschritt allein (D und N wie an der Taste) in double wie heute gegen float mit FMA, Zeit je Takt, und der
-    // Fehler der Moden in float frei schwingend (ein Stoss auf alle Punkte, 3,75 s) gegen double. Ohne Variable nur eine Meldung.
+    // LS3 a (S253, Spielweisen_Konzept.md §4.2): at keys with sympathetic strings the harp computes at about 44 % of
+    // real time, almost all of it in the coupling of the bridge points to the modes. Per way the tone against today:
+    // - tone: the bridge forces of the core summed via the exact transfer of the modes (causal) at the first two
+    //   listening points (the body always whole for the sound; the way changes only the coupling in the core); 3.75 s,
+    //   key plucked at velocity level 0;
+    // - distance: energy of the difference against the energy today in dB; loudness: momentary maximum (like the
+    //   reference) against today; tail: level of the last second against today;
+    // - compute time: the loop as in the program, one thread; ways 2 and 3 estimated from the share of the couplings
+    //   that remain (the dense mode step skips no zeros): rigid + (today − rigid) · share.
+    // Way 2: per bridge point only modes with |shape| ≥ t · largest shape there. Way 3: the sympathetic strings only at modes up to f_g.
+    // Way 4: the mode step alone (D and N as at the key) in double as today against float with FMA, time per tick, and the
+    // error of the modes in float oscillating freely (one impulse on all points, 3.75 s) against double. Without the
+    // variable only a message.
     const char* target = std::getenv("LUMIVIZ_LS3_MESSUNG");
     if (target == nullptr || *target == '\0')
     {
         MESSAGE("LUMIVIZ_LS3_MESSUNG=<datei.md> computes the ways to the compute time of the harp (LS3 a)");
         return;
     }
-    // S254 (LS3-2): dazu Gitarre, Laute, Oud (dort schwingen die leeren Saiten mit) — `LUMIVIZ_LS3_NUR=<name,…>` waehlt aus;
-    // Weg 2 und Weg 4 nur an der Harfe
+    // S254 (LS3-2): plus guitar, lute, oud (there the open strings vibrate along) — `LUMIVIZ_LS3_NUR=<name,…>` selects;
+    // way 2 and way 4 only on the harp
     std::vector<std::string> names = {"concert_harp", "classical_guitar", "lute", "oud"};
     if (const char* only = std::getenv("LUMIVIZ_LS3_NUR"); only != nullptr && *only != '\0')
     {
@@ -5316,7 +5401,7 @@ TEST_CASE("InstrumentModels LS3 measurement case: ways to the compute time of th
     const lumi::body::Body body = loadBodyFile(name);
     const auto bridge = std::make_shared<const lumi::core_models::Bridge>(lumi::body::bridgeFrom(body));
     const std::vector<lumi::body::ModeInBody> modes = lumi::loop::allModes(body);
-    // S254 (LS3-2-2 a): „heute“ = alle Moden; „gebaut“ = die Grenze der Vorlage, gemessen (nicht geschaetzt)
+    // S254 (LS3-2-2 a): "today" = all modes; "built" = the limit of the preset, measured (not estimated)
     kz::PluckPerformance performance = performanceWithTable(name, inst);
     const kz::PluckPerformance builtPerformance = performance;
     performance.sympatheticToHz = kz::kSympatheticAllHz;
@@ -5327,7 +5412,8 @@ TEST_CASE("InstrumentModels LS3 measurement case: ways to the compute time of th
     const double s0 = 2.0;
     const std::size_t Q = kN / 2 + 1;
 
-    // die Uebertragung je Stegpunkt und Hoerort (kausal, wie `glatterHoerort` mit glatt = false), einmal je Punkt
+    // the transfer per bridge point and listening point (causal, like `smoothListeningPoint` with smooth = false), once
+    // per point
     std::map<int, std::vector<std::vector<std::complex<double>>>> transfer;
     const auto H = [&](int point) -> const std::vector<std::vector<std::complex<double>>>& {
         auto da = transfer.find(point);
@@ -5348,7 +5434,7 @@ TEST_CASE("InstrumentModels LS3 measurement case: ways to the compute time of th
         });
         return transfer.emplace(point, std::move(h)).first->second;
     };
-    // der Druck an den Hoerorten aus allen Stegkraeften
+    // the pressure at the listening points from all bridge forces
     const auto pressure = [&](const std::vector<lumi::core_models::BridgeForce>& forces) {
         std::vector<std::vector<std::complex<double>>> P(places, std::vector<std::complex<double>>(Q));
         std::vector<double> x(kN);
@@ -5453,7 +5539,7 @@ TEST_CASE("InstrumentModels LS3 measurement case: ways to the compute time of th
             const Run built = compute(coreBuilt, bridge, note);
             row("gebaut: bis " + number(builtPerformance.sympatheticToHz / 1000.0, 0) + " kHz, Zeit gemessen", std::nan(""), built.loop, built);
         }
-        // die Kopplungen heute: alle Punkte des Tons mal alle Moden
+        // the couplings today: all points of the tone times all modes
         const auto pointsOfTone = [&](const lumi::core_models::Bridge& s) {
             std::vector<std::size_t> p;
             std::vector<int> keys = {zn.bridgeKey};
@@ -5464,7 +5550,7 @@ TEST_CASE("InstrumentModels LS3 measurement case: ways to the compute time of th
         };
         const std::vector<std::size_t> itsPoints = pointsOfTone(*bridge);
         const double all = static_cast<double>(itsPoints.size() * bridge->modes.size());
-        // Weg 2: duenne Formen (nur an der Harfe, LS3-2 a verwirft ihn)
+        // Way 2: thin shapes (only on the harp, LS3-2 a rejects it)
         for (const double t : {0.01, 0.03, 0.1})
         {
             if (name != "concert_harp") break;
@@ -5483,8 +5569,8 @@ TEST_CASE("InstrumentModels LS3 measurement case: ways to the compute time of th
             const Run l = compute(core, s, note);
             row("2: |Form| ≥ " + number(t, 2) + " · größte", share, starr.loop + (today.loop - starr.loop) * share, l);
         }
-        // Weg 3: die mitschwingenden Saiten nur an Moden bis f_g; S254 dazu: Saiten im Einklang (bzw. Einklang und Oktaven) mit
-        // der Note an allen Moden — die Taste des Stegpunkts einer freien Saite ist ihr Ton leer
+        // Way 3: the sympathetic strings only at modes up to f_g; S254 in addition: strings in unison (or unison and
+        // octaves) with the note at all modes — the key of the bridge point of a free string is its open tone
         enum class Full
         {
             None,
@@ -5515,7 +5601,7 @@ TEST_CASE("InstrumentModels LS3 measurement case: ways to the compute time of th
     }
 
 #if defined(__x86_64__) || defined(_M_X64)
-    // Weg 4: der Modenschritt allein, D und N wie an Taste 64 der Harfe
+    // Way 4: the mode step alone, D and N as at key 64 of the harp
     if (std::find(names.begin(), names.end(), "concert_harp") != names.end())
     {
         const auto bridge = std::make_shared<const lumi::core_models::Bridge>(lumi::body::bridgeFrom(loadBodyFile("concert_harp")));
@@ -5530,7 +5616,7 @@ TEST_CASE("InstrumentModels LS3 measurement case: ways to the compute time of th
             return o.str();
         };
         const auto percent = [](double s) { return 100.0 * s / (static_cast<double>(kFrames) / kFs); };
-        // D: zwei Richtungen je Stegpunkt (senkrecht, parallel), an Taste 64 neunzehn Punkte
+        // D: two directions per bridge point (vertical, parallel), at key 64 nineteen points
         const std::size_t N = bridge->modes.size(), D = 38;
         const std::size_t bars = static_cast<std::size_t>(3.75 * kClockRate);
         std::vector<double> zR(N, 0.0), zI(N, 0.0), ef(N, 0.0), polR(N), polI(N), b0R(N), b0I(N), b1R(N), b1I(N), e(D * N), uf(D), force(D, 0.0);
@@ -5580,7 +5666,7 @@ TEST_CASE("InstrumentModels LS3 measurement case: ways to the compute time of th
                 forwardFloat(f, ufF.data());
             }
         });
-        // der Fehler in float: beide noch einmal nebeneinander, Takt fuer Takt verglichen
+        // the error in float: both once more side by side, compared tick by tick
         std::fill(zR.begin(), zR.end(), 0.0), std::fill(zI.begin(), zI.end(), 0.0), std::fill(ef.begin(), ef.end(), 0.0);
         std::fill(f.zR.begin(), f.zR.end(), 0.0f), std::fill(f.zI.begin(), f.zI.end(), 0.0f), std::fill(f.ef.begin(), f.ef.end(), 0.0f);
         double errorLate = 0.0, signalLate = 0.0;
@@ -5615,9 +5701,10 @@ TEST_CASE("InstrumentModels LS3 measurement case: ways to the compute time of th
 
 TEST_CASE("InstrumentModels LS3-2 time: all modes against the limit of the preset — alternating (LUMIVIZ_LS3_ZEIT)")
 {
-    // S254 (LS3-2 a, Kipppunkt: spart der Bau unter 20 % der Schleife, gilt c): die Schleife wie im Programm auf einem Thread,
-    // je Taste „heute“ (alle Moden) und „gebaut“ (Grenze der Vorlage) abwechselnd `LUMIVIZ_LS3_ZEIT` Mal (Vorgabe 7) — so trifft
-    // die Waerme beide gleich; gemeldet das Kleinste und der Median in % der Echtzeit. Ohne Variable nur eine Meldung.
+    // S254 (LS3-2 a, tipping point: if the build saves less than 20 % of the loop, c applies): the loop as in the
+    // program on one thread, per key "today" (all modes) and "built" (limit of the preset) alternating
+    // `LUMIVIZ_LS3_ZEIT` times (default 7) — so the heat hits both alike; reported are the smallest and the median in %
+    // of real time. Without the variable only a message.
     const char* round = std::getenv("LUMIVIZ_LS3_ZEIT");
     if (round == nullptr || *round == '\0')
     {

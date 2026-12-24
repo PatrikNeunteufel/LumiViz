@@ -1,12 +1,12 @@
 /**
  ****************************************************************************************
  * @file   test_ColorGradientModule.cpp
- * @brief  Unit-Tests für das ColorGradientModule (Sicherheitsnetz für Phase 4:
- *         Gradient-Verhalten und -Serialisierung müssen über den Config-Pipeline-
- *         Umbau hinweg stabil bleiben)
+ * @brief  Unit tests for the ColorGradientModule (safety net for phase 4:
+ *         gradient behavior and serialization must stay stable across the
+ *         rebuild of the config pipeline)
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  ****************************************************************************************
  */
 
@@ -51,7 +51,7 @@ TEST_CASE("ColorGradientModule: clearStops holds the minimum stops invariant (>=
 {
     ColorGradientModule g;
     g.clearStops();
-    // ensureMinimumStops(): ein Gradient hat nie weniger als 2 Stops
+    // ensureMinimumStops(): a gradient never has fewer than 2 stops
     CHECK(g.stopCount() == 2);
 }
 
@@ -59,7 +59,7 @@ TEST_CASE("ColorGradientModule: linear gradient interpolates between the stops")
 {
     ColorGradientModule g;
     g.setMode(GradientMode::Linear);
-    g.clearStops(); // laesst 2 Default-Stops zurueck -> per updateStop ersetzen
+    g.clearStops(); // leaves 2 default stops -> replace via updateStop
     g.updateStop(0, 0.0f, red());
     g.updateStop(1, 1.0f, blue());
     REQUIRE(g.stopCount() == 2);
@@ -72,7 +72,7 @@ TEST_CASE("ColorGradientModule: linear gradient interpolates between the stops")
     CHECK(end[0] == Approx(0.0f));
     CHECK(end[2] == Approx(1.0f));
 
-    auto mid = g.sample(0.5f); // Default-Midpoint 0.5 -> lineare Mitte
+    auto mid = g.sample(0.5f); // default midpoint 0.5 -> linear middle
     CHECK(mid[0] == Approx(0.5f).epsilon(0.05));
     CHECK(mid[2] == Approx(0.5f).epsilon(0.05));
 }
@@ -80,7 +80,7 @@ TEST_CASE("ColorGradientModule: linear gradient interpolates between the stops")
 TEST_CASE("ColorGradientModule: stops are kept sorted by position")
 {
     ColorGradientModule g;
-    g.clearStops(); // 2 Default-Stops an 0.0 und 1.0
+    g.clearStops(); // 2 default stops at 0.0 and 1.0
     g.addStop(0.5f, Color4f{0.0f, 1.0f, 0.0f, 1.0f});
 
     const auto& stops = g.stops();
@@ -102,7 +102,7 @@ TEST_CASE("ColorGradientModule: midpoint round trip (set/get)")
 }
 
 // =============================================================================
-// Serialisierung — das Herzstueck fuer Phase 4
+// Serialization — the centerpiece for phase 4
 // =============================================================================
 
 TEST_CASE("ColorGradientModule: toJson/fromJson round trip keeps the configuration")
@@ -130,7 +130,7 @@ TEST_CASE("ColorGradientModule: toJson/fromJson round trip keeps the configurati
     CHECK(restored.stops()[1].color[3] == Approx(0.5f));
     CHECK(restored.midpoint(0) == Approx(0.3f));
 
-    // Semantik-Check: identisches Sampling
+    // Semantics check: identical sampling
     for (float t : {0.0f, 0.35f, 0.7f, 1.0f})
     {
         auto a = original.sample(t);
@@ -149,13 +149,13 @@ TEST_CASE("ColorGradientModule: getParam returns a value for every declared para
         ParamValue v;
         CAPTURE(desc.id);
         CHECK(g.getParam(desc.id, v));
-        // Roundtrip: denselben Wert setzen muss akzeptiert werden
+        // Round trip: setting the same value must be accepted
         CHECK(g.setParam(desc.id, v));
     }
 }
 
 // =============================================================================
-// Presets (User-Preset-Verzeichnis auf Temp umgebogen!)
+// Presets (user preset directory redirected to temp!)
 // =============================================================================
 
 TEST_CASE("ColorGradientModule: save/load/delete a user preset")

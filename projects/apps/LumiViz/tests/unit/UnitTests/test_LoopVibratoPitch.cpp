@@ -1,26 +1,26 @@
 /**
  ****************************************************************************************
  * @file   test_LoopVibratoPitch.cpp
- * @brief  Loop, Stufe 28c-1b: die Spuren Vibrato und Pitch im Ton einer Synth-Schicht
- *         (docs/audio/Spielweisen_Konzept.md §3, Entscheide Patrik S139/S140: SF4 a,
+ * @brief  Loop, stage 28c-1b: the lanes Vibrato and Pitch in the tone of a synth layer
+ *         (docs/audio/Spielweisen_Konzept.md §3, decisions by Patrik S139/S140: SF4 a,
  *         SK3 a, SK10 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton, ohne Fenster, ohne Engine, ohne Dateien aus dem Repo: die Toene rechnet ein
- * Sinus-Instrument, das der Test baut; gemessen wird an den Nulldurchgaengen.
+ * Without audio, without a window, without engine, without files from the repo: the tones are computed by a
+ * sine instrument that the test builds; measured at the zero crossings.
  *
- * - Der Name: `:q` und `:w` mit ms und Cent (auch negativ), hin und zurueck; ohne Spuren
- *   der Name wie bis Stufe 27.
- * - Die Planung: die Spuren ueber dem Ton in ms ab dem Anschlag, ueber die Naht, hinter
- *   dem Clip der Wert dort.
- * - Pitch: die Tonhoehe folgt der Spur bis *Pitch range* (SK3 a), gemessen.
- * - Vibrato: ohne eigene Rate 5,5 Hz (SK10 a) mit der Tiefe der Spur, gemessen; die Spur
- *   auf 0 schaltet das Vibrato der Schicht ab (SF4 a).
- * - Die Datei: `pitchRange` an jeder Schicht, immer, Fassung 14.
- * - Rechenzeit: Toene je Vorkommen gegen Toene je Tonhoehe (meldet nur Zahlen).
+ * - The name: `:q` and `:w` with ms and cents (negative too), round trip; without lanes
+ *   the name as up to stage 27.
+ * - The planning: the lanes over the tone in ms from the onset, across the seam, past
+ *   the clip the value there.
+ * - Pitch: the pitch follows the lane up to *Pitch range* (SK3 a), measured.
+ * - Vibrato: without a rate of its own 5.5 Hz (SK10 a) with the depth of the lane, measured; the lane
+ *   at 0 switches off the vibrato of the layer (SF4 a).
+ * - The file: `pitchRange` on every layer, always, version 14.
+ * - Compute time: tones per occurrence against tones per pitch (only reports numbers).
  ****************************************************************************************
  */
 
@@ -46,8 +46,8 @@ namespace
 
 constexpr int kRate = 44100;
 
-/// Ein Takt (16 Schritte, 120 BPM: ein Schritt 125 ms) des Instruments „probe" mit
-/// diesen Noten, als Clip mit `mal` Wiederholungen.
+/// One bar (16 steps, 120 BPM: one step 125 ms) of the instrument "probe" with
+/// these notes, as a clip with `times` repeats.
 Loop laneLoop(std::vector<Note> notes, int times = 1, int bars = 1)
 {
     Loop loop;
@@ -64,7 +64,7 @@ Loop laneLoop(std::vector<Note> notes, int times = 1, int bars = 1)
     return loop;
 }
 
-/// Ein Sinus ohne Huellkurve, die stoert: sofort voll, gehalten.
+/// A sine without an envelope that interferes: full at once, held.
 Instrument sinus(double rangeHt = kPitchRangeDefault, double vibratoHz = 0.0, double vibratoCent = 0.0)
 {
     Instrument instrument;
@@ -80,7 +80,7 @@ Instrument sinus(double rangeHt = kPitchRangeDefault, double vibratoHz = 0.0, do
     return instrument;
 }
 
-/// Die Abstaende der steigenden Nulldurchgaenge links, als Frequenzen, zwischen zwei Stellen in ms.
+/// The distances of the rising zero crossings on the left, as frequencies, between two positions in ms.
 std::vector<double> frequencies(const Sound& sound, double fromMs, double toMs)
 {
     std::vector<double> hz;
@@ -93,7 +93,7 @@ std::vector<double> frequencies(const Sound& sound, double fromMs, double toMs)
         const float b = sound.data[static_cast<std::size_t>(2 * f)];
         if (a < 0.0f && b >= 0.0f)
         {
-            const double position = static_cast<double>(f - 1) + a / (a - b);  // linear zwischen den Werten
+            const double position = static_cast<double>(f - 1) + a / (a - b);  // linear between the values
             if (previous >= 0.0) hz.push_back(kRate / (position - previous));
             previous = position;
         }
@@ -133,12 +133,12 @@ TEST_SUITE("LoopVibratoPitch")
 
     TEST_CASE("Loop Vibrato Pitch 28c-1b: the planning — the lanes above the tone; across the seam; past the clip")
     {
-        // ohne Spuren: derselbe Ton wie bis Stufe 27
+        // without lanes: the same tone as up to stage 27
         Loop without = laneLoop({Note{0, 16, 69}});
         CHECK_FALSE(playsPerOccurrence(without.pattern.front()));
         CHECK(toneSound(toneInClip(without, without.pattern.front(), 1, 0, 0)) == toneSound(QStringLiteral("probe"), 69, 2000));
 
-        // Pitch: 0 bei 0, −1 Halbton bei 8 — ueber eine Note von 16 Schritten (2000 ms)
+        // Pitch: 0 at 0, −1 semitone at 8 — over a note of 16 steps (2000 ms)
         Loop loop = laneLoop({Note{0, 16, 69}});
         loop.pattern.front().timeLanes.from(ControlLane::Pitch) = {{0.0, 0.0}, {8.0, -1.0}};
         loop.sanitize();
@@ -148,30 +148,30 @@ TEST_SUITE("LoopVibratoPitch")
         CHECK(tone.pitch == std::vector<TonePoint>{{0, 0}, {1000, -100}, {2000, -100}});
         CHECK(tone.vibrato.empty());
 
-        // eine Note ueber die Naht (Pedal haelt sie) — dort gilt bis zum ersten Punkt die Vorgabe (SV1 a, SPT-1):
-        // die Tiefe der Schicht (`kVibratoDerSchicht`, −1), am ersten Punkt ein Sprung
+        // a note across the seam (the pedal holds it) — there the default applies up to the first point (SV1 a, SPT-1):
+        // the depth of the layer (`kVibratoOfLayer`, −1), at the first point a jump
         Loop seam = laneLoop({Note{12, 4, 69}}, 2);
         seam.pattern.front().timeLanes.from(ControlLane::Vibrato) = {{4.0, 20.0}, {12.0, 60.0}};
         seam.pattern.front().timeLanes.from(ControlLane::Sustain) = {{0.0, 1.0}};
         seam.sanitize();
         const ToneSpec oversampling = toneInClip(seam, seam.pattern.front(), 2, 0, 0);
-        CHECK(oversampling.durationMs == 2000);  // gehalten bis zum neuen Anschlag bei 28
-        // ab 12: 60; an der Naht (16, 500 ms) 60, dann die Schicht; bei 20 (1000 ms) Sprung auf 20, bei 28 (2000 ms) 60
+        CHECK(oversampling.durationMs == 2000);  // held until the new onset at 28
+        // from 12: 60; at the seam (16, 500 ms) 60, then the layer; at 20 (1000 ms) a jump to 20, at 28 (2000 ms) 60
         CHECK(oversampling.vibrato == std::vector<TonePoint>{{0, 60}, {500, 60}, {500, -1}, {1000, -1}, {1000, 20}, {2000, 60}});
-        // die Schicht setzt dort ihre Tiefe ein
+        // the layer puts in its depth there
         CHECK(vibratoWithLayer(oversampling.vibrato, 35.0) ==
               std::vector<TonePoint>{{0, 60}, {500, 60}, {500, 35}, {1000, 35}, {1000, 20}, {2000, 60}});
-        // die letzte Wiederholung: hinter dem Clip (32) der Wert dort
+        // the last repeat: past the clip (32) the value there
         const ToneSpec last = toneInClip(seam, seam.pattern.front(), 2, 1, 0);
         CHECK(last.vibrato.back().cent == 60);
 
-        // eine Spur Pitch, die ueberall 0 ist, faellt weg
+        // a Pitch lane that is 0 everywhere is dropped
         Loop null = laneLoop({Note{0, 4, 69}});
         null.pattern.front().timeLanes.from(ControlLane::Pitch) = {{0.0, 0.0}};
         null.sanitize();
         CHECK(toneInClip(null, null.pattern.front(), 1, 0, 0).pitch.empty());
 
-        // Namen und Planung passen zusammen
+        // names and planning match
         const Procedure procedure = plane(loop, kRate);
         REQUIRE(procedure.soundNames.size() == 1);
         CHECK(procedure.soundNames.front() == toneSound(tone));
@@ -185,19 +185,19 @@ TEST_SUITE("LoopVibratoPitch")
         tone.height = 69;  // 440 Hz
         tone.durationMs = 1000;
         const double a4 = 440.0;
-        // ohne Spur
+        // without a lane
         CHECK(mean(frequencies(renderTone(sinus(), tone, kRate), 100.0, 900.0)) == doctest::Approx(a4).epsilon(1e-3));
-        // +1 Halbton, in der Spanne
+        // +1 semitone, within the span
         tone.pitch = {{0, 100}};
         CHECK(mean(frequencies(renderTone(sinus(), tone, kRate), 100.0, 900.0)) ==
               doctest::Approx(a4 * std::exp2(1.0 / 12.0)).epsilon(1e-3));
-        // +7 Halbtoene: mit der Vorgabe ±2 gekappt, mit ±12 ganz
+        // +7 semitones: capped with the default ±2, complete with ±12
         tone.pitch = {{0, 700}};
         CHECK(mean(frequencies(renderTone(sinus(2.0), tone, kRate), 100.0, 900.0)) ==
               doctest::Approx(a4 * std::exp2(2.0 / 12.0)).epsilon(1e-3));
         CHECK(mean(frequencies(renderTone(sinus(12.0), tone, kRate), 100.0, 900.0)) ==
               doctest::Approx(a4 * std::exp2(7.0 / 12.0)).epsilon(1e-3));
-        // ein Fall: von 0 auf −2 Halbtoene zwischen 500 und 900 ms
+        // a fall: from 0 to −2 semitones between 500 and 900 ms
         tone.pitch = {{0, 0}, {500, 0}, {900, -200}};
         const Sound fall = renderTone(sinus(), tone, kRate);
         CHECK(mean(frequencies(fall, 100.0, 450.0)) == doctest::Approx(a4).epsilon(1e-3));
@@ -216,21 +216,21 @@ TEST_SUITE("LoopVibratoPitch")
         const double high = *std::max_element(hz.begin(), hz.end());
         const double low = *std::min_element(hz.begin(), hz.end());
         MESSAGE("Vibrato 50 ct: " << low << " to " << high << " Hz");
-        // die Messung je Periode mittelt ueber eine Schwingung: etwas weniger als die volle Tiefe
+        // the measurement per period averages over one oscillation: slightly less than the full depth
         CHECK(1200.0 * std::log2(high / 440.0) == doctest::Approx(50.0).epsilon(0.05));
         CHECK(1200.0 * std::log2(440.0 / low) == doctest::Approx(50.0).epsilon(0.05));
-        // die Rate: so oft geht die Frequenz in 1,7 s durch 440 Hz nach oben
+        // the rate: that is how often the frequency passes 440 Hz upward in 1.7 s
         int crossings = 0;
         for (std::size_t i = 1; i < hz.size(); ++i)
             if (hz[i - 1] < 440.0 && hz[i] >= 440.0) ++crossings;
         CHECK(crossings / 1.7 == doctest::Approx(kVibratoHzDefault).epsilon(0.1));
 
-        // eine Schicht mit eigenem Vibrato (30 ct, 6 Hz): die Spur auf 0 schaltet es ab (SF4 a)
+        // a layer with its own vibrato (30 ct, 6 Hz): the lane at 0 switches it off (SF4 a)
         ToneSpec still = tone;
         still.vibrato = {{0, 0}};
         const std::vector<double> quiet = frequencies(renderTone(sinus(2.0, 6.0, 30.0), still, kRate), 200.0, 1900.0);
         CHECK(*std::max_element(quiet.begin(), quiet.end()) == doctest::Approx(440.0).epsilon(1e-3));
-        // ohne Spur klingt ihr eigenes
+        // without a lane its own one sounds
         ToneSpec own = tone;
         own.vibrato.clear();
         const std::vector<double> isOscillating = frequencies(renderTone(sinus(2.0, 6.0, 30.0), own, kRate), 200.0, 1900.0);
@@ -242,14 +242,15 @@ TEST_SUITE("LoopVibratoPitch")
     {
         Instrument instrument = sinus(7.0);
         const QJsonObject json = alsJson(instrument);
-        CHECK(json.value(QStringLiteral("version")).toInt() == kInstrumentFormatVersion);  // pitchRange seit 14; geschrieben wird die juengste
+        CHECK(json.value(QStringLiteral("version")).toInt() == kInstrumentFormatVersion);  // pitchRange since 14; the latest one is
+                                                                                           // written
         const QJsonObject layer = json.value(QStringLiteral("layers")).toArray().at(0).toObject();
         REQUIRE(layer.contains(QStringLiteral("pitchRange")));
         CHECK(layer.value(QStringLiteral("pitchRange")).toDouble() == 7.0);
         Instrument loaded;
         REQUIRE(fromJson(json, loaded));
         CHECK(loaded.layers.front().pitchRangeHt == 7.0);
-        // auch die Vorgabe steht da (Memory „Datei-Felder immer schreiben"); fehlt es, gilt ±2
+        // the default is there too (memory "Datei-Felder immer schreiben"); if it is missing, ±2 applies
         CHECK(alsJson(Instrument{}).value(QStringLiteral("layers")).toArray().at(0).toObject().contains(QStringLiteral("pitchRange")));
         QJsonObject without = json;
         QJsonArray layers = without.value(QStringLiteral("layers")).toArray();
@@ -264,7 +265,7 @@ TEST_SUITE("LoopVibratoPitch")
 
     TEST_CASE("Loop Vibrato Pitch 28c-1b: compute time — tones per occurrence against per pitch (reports numbers only)")
     {
-        // 4 Takte, 16 Achtelnoten auf vier Tonhoehen, 4 Wiederholungen
+        // 4 bars, 16 eighth notes on four pitches, 4 repeats
         std::vector<Note> notes;
         for (int i = 0; i < 16; ++i) notes.push_back(Note{i * 4, 4, 60 + 2 * (i % 4)});
         Loop flat = laneLoop(notes, 4, 4);
@@ -290,7 +291,7 @@ TEST_SUITE("LoopVibratoPitch")
         const auto [curvedTones, curvedMs] = measure(curved);
         MESSAGE("without lanes: " << flatTones << " tones in " << flatMs << " ms; with Pitch and Vibrato: " << curvedTones
                                 << " tones in " << curvedMs << " ms");
-        CHECK(flatTones == 4);    // je Tonhoehe einer
-        CHECK(curvedTones == 16);  // je Note einer — die Wiederholungen spielen dieselben
+        CHECK(flatTones == 4);    // one per pitch
+        CHECK(curvedTones == 16);  // one per note — the repeats play the same ones
     }
 }

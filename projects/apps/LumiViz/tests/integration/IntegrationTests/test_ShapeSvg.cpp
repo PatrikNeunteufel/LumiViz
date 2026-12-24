@@ -1,13 +1,13 @@
 /**
  * @file test_ShapeSvg.cpp
- * @brief Klang aus einer Form, Stufe 20b: Konturen aus einem SVG
- *        (shape/SvgKonturen.hpp) und Open SVG... im Fenster Edit shape
- *        (docs/audio/Shape_Konzept.md §8, §8a; Entscheide Patrik S1 a, S120,
- *        O1 a und O2 a, S122)
+ * @brief Sound from a shape, stage 20b: contours from an SVG
+ *        (shape/SvgContours.hpp) and Open SVG... in the window Edit shape
+ *        (docs/audio/Shape_Konzept.md §8, §8a; decisions by Patrik S1 a, S120,
+ *        O1 a and O2 a, S122)
  *
- * Ohne Ton und ohne gezeigtes Fenster. Die kleinen SVG stehen im Test; der
- * letzte Fall liest Patriks Proben unter `asset/shapes` (vom Arbeitsordner
- * aus — die Test-Exe aus dem Projekt-Root starten) und meldet, was ankommt.
+ * Without sound and without a shown window. The small SVGs are in the test; the
+ * last case reads Patrik's samples under `asset/shapes` (from the working folder
+ * — start the test exe from the project root) and reports what arrives.
  */
 
 #include <doctest.h>
@@ -40,12 +40,12 @@ QByteArray svg(const char* svgBody, const char* viewBox = "0 0 100 100")
     return QByteArray("<svg xmlns='http://www.w3.org/2000/svg' viewBox='") + viewBox + "'>" + svgBody + "</svg>";
 }
 
-/// Wie potrace schreibt: eine Gruppe mit y nach oben, ein Pfad mit Umriss und Loch.
+/// As potrace writes: a group with y upwards, one path with outline and hole.
 const char* const kPotrace =
     "<g transform='translate(0,100) scale(0.1,-0.1)' fill='#000000' stroke='none'>"
     "<path d='M100 100 L900 100 L900 900 L100 900 Z M300 300 L700 300 L700 700 L300 700 Z'/></g>";
 
-/// `zahl` Quadrate, jedes groesser als das vorige.
+/// `number` squares, each larger than the previous one.
 QByteArray squares(int number)
 {
     std::string svgBody;
@@ -73,7 +73,7 @@ TEST_CASE("Shape SVG: subpaths become contours — placement; holes; open lines;
     char* argv[2] = {arg0, nullptr};
     QApplication app{argc, argv};
 
-    // --- ein Pfad mit Kurven (wie shape-heart.svg in asset/shapes): eine Kontur, Kurven bleiben Kurven
+    // --- a path with curves (like shape-heart.svg in asset/shapes): one contour, curves stay curves
     const shape::SvgContours heart = shape::svgContours(svg(
         "<path d='M438.82 41.18c-54.9-54.9-143.92-54.9-198.82 0-54.9-54.9-143.92-54.9-198.82 0-54.9 54.9-54.9 143.92 0 198.82L240 "
         "438.82 438.82 240c54.9-54.9 54.9-143.92 0-198.82Z' fill='#808'></path>",
@@ -81,7 +81,7 @@ TEST_CASE("Shape SVG: subpaths become contours — placement; holes; open lines;
     REQUIRE(heart.loaded);
     REQUIRE(heart.parts.size() == 1);
     CHECK(heart.frame == QRectF(0.0, 0.0, 480.0, 438.82));
-    CHECK(heart.parts[0].color.isEmpty());  // eine Farbe fuer alle: die der Reihe (O3 a)
+    CHECK(heart.parts[0].color.isEmpty());  // one color for all: that of the series (O3 a)
     CHECK_FALSE(heart.parts[0].open);
     CHECK(heart.parts[0].selected);
     const QRectF placement = heart.parts[0].path.boundingRect();
@@ -93,7 +93,7 @@ TEST_CASE("Shape SVG: subpaths become contours — placement; holes; open lines;
         curve = curve || heart.parts[0].path.elementAt(i).type == QPainterPath::CurveToElement;
     CHECK(curve);
 
-    // --- wie potrace: y nach oben in einer Gruppe, Umriss und Loch in einem Pfad — zwei Konturen, an ihrer Stelle
+    // --- like potrace: y upwards in a group, outline and hole in one path — two contours, in their place
     const shape::SvgContours potrace = shape::svgContours(svg(kPotrace));
     REQUIRE(potrace.parts.size() == 2);
     CHECK(potrace.parts[0].path.boundingRect() == QRectF(10.0, 10.0, 80.0, 80.0));
@@ -101,16 +101,16 @@ TEST_CASE("Shape SVG: subpaths become contours — placement; holes; open lines;
     CHECK(potrace.parts[0].length == doctest::Approx(320.0));
     CHECK(potrace.parts[1].length == doctest::Approx(160.0));
     CHECK(potrace.parts[0].selected);
-    CHECK(potrace.parts[1].selected);  // hoechstens acht: alle mit Haken (O2 a)
-    CHECK(potrace.parts[0].color.isEmpty());  // beide schwarz: die Farben der Reihe (O3 a)
+    CHECK(potrace.parts[1].selected);  // at most eight: all checked (O2 a)
+    CHECK(potrace.parts[0].color.isEmpty());  // both black: the colors of the series (O3 a)
     CHECK(potrace.parts[1].color.isEmpty());
 
-    // --- eine offene Linie (nur Strich) wird mit einer Strecke geschlossen; Rechteck und Kreis kommen an
+    // --- an open line (stroke only) is closed with a segment; rectangle and circle arrive
     const shape::SvgContours mixed = shape::svgContours(svg(
         "<polyline points='10,10 50,10 50,50' fill='none' stroke='#ffff00'/>"
         "<rect x='10' y='60' width='30' height='10' fill='#00ff00'/>"
         "<circle cx='70' cy='70' r='10' fill='#0000ff'/>"
-        "<path d='M0 0 L10 0 L10 10 Z' fill='none'/>"));  // unsichtbar: faellt weg
+        "<path d='M0 0 L10 0 L10 10 Z' fill='none'/>"));  // invisible: is dropped
     REQUIRE(mixed.parts.size() == 3);
     CHECK(mixed.parts[0].open);
     CHECK(mixed.parts[0].color == QStringLiteral("#ffff00"));
@@ -120,14 +120,14 @@ TEST_CASE("Shape SVG: subpaths become contours — placement; holes; open lines;
     CHECK(mixed.parts[2].path.boundingRect().center().x() == doctest::Approx(70.0));
     CHECK(mixed.parts[2].color == QStringLiteral("#0000ff"));
 
-    // --- kein SVG, oder nichts zu sehen
+    // --- not an SVG, or nothing to see
     CHECK_FALSE(shape::svgContours(QByteArray("kein svg")).loaded);
     CHECK_FALSE(shape::svgContours(QByteArray()).loaded);
     const shape::SvgContours emptyDrawing = shape::svgContours(svg("<g></g>"));
     CHECK(emptyDrawing.loaded);
     CHECK(emptyDrawing.parts.empty());
-    // eine Farbe ueber eine CSS-Variable (wie die Dateien `-raw` unter asset/shapes/2) kennt Qt Svg nicht:
-    // der Pfad ist unsichtbar und kommt nicht an
+    // Qt Svg does not know a color through a CSS variable (like the files `-raw` under asset/shapes/2):
+    // the path is invisible and does not arrive
     const shape::SvgContours variable = shape::svgContours(svg("<path d='M0 0 L10 0 L10 10' fill='none' stroke='var(--x, currentColor)'/>"));
     CHECK(variable.loaded);
     CHECK(variable.parts.empty());
@@ -144,7 +144,7 @@ TEST_CASE("Shape SVG: more than 64 — the longest stay in their order; the chec
     const shape::SvgContours seventy = shape::svgContours(squares(70));
     REQUIRE(seventy.parts.size() == static_cast<std::size_t>(shape::kContoursMax));
     CHECK(seventy.dropped == 6);
-    // die sechs kleinsten (die ersten sechs der Datei) sind weg, die Reihenfolge bleibt
+    // the six smallest (the first six of the file) are gone, the order stays
     CHECK(seventy.parts.front().length == doctest::Approx(4.0 * 7.0));
     CHECK(seventy.parts.back().length == doctest::Approx(4.0 * 70.0));
     int checked = 0;
@@ -185,22 +185,22 @@ TEST_CASE("Shape SVG in the window: Open SVG... replaces or adds — fitted; one
     ShapeWindow window;
     window.area()->resize(400, 400);
     CHECK(window.findChild<QPushButton*>(QStringLiteral("shapeOpenSvg"))->isEnabled());
-    CHECK(window.findChild<QPushButton*>(QStringLiteral("shapeOpenImage"))->isEnabled());  // seit 20c
+    CHECK(window.findChild<QPushButton*>(QStringLiteral("shapeOpenImage"))->isEnabled());  // since 20c
 
-    // --- in eine leere Zeichnung: in den eigenen Massen, die Herkunft wird SVG — auch wenn Add verlangt ist
+    // --- into an empty drawing: in its own dimensions, the origin becomes SVG — even if Add is requested
     REQUIRE(window.takeSvg(potrace, ShapeWindow::InsertMode::Add) == 2);
     const shape::Drawing& z = window.drawing();
     CHECK(z.origin.art == shape::OriginKind::Svg);
     CHECK(z.origin.source == QStringLiteral("potrace.svg"));
     CHECK(z.contours[0].path.boundingRect() == QRectF(10.0, 10.0, 80.0, 80.0));
-    CHECK(z.contours[0].color == shape::contourColor(z.contours[0].id));  // schwarz in der Datei: die Reihe (O3 a)
+    CHECK(z.contours[0].color == shape::contourColor(z.contours[0].id));  // black in the file: the series (O3 a)
     CHECK(z.contours[1].color == shape::contourColor(z.contours[1].id));
     CHECK(z.contours[0].color != z.contours[1].color);
     CHECK(window.area()->view().contains(QRectF(10.0, 10.0, 80.0, 80.0)));
     CHECK(window.current() == 1);
     CHECK(window.form() != nullptr);
 
-    // --- Add: ans Ende, eingepasst in den Ausschnitt ohne seinen Rand; die Herkunft bleibt
+    // --- Add: to the end, fitted into the visible section without its margin; the origin stays
     const QRectF view = window.area()->view();
     REQUIRE(window.takeSvg(two, ShapeWindow::InsertMode::Add) == 2);
     REQUIRE(z.contours.size() == 4);
@@ -213,18 +213,18 @@ TEST_CASE("Shape SVG in the window: Open SVG... replaces or adds — fitted; one
     CHECK(z.contours[3].path.boundingRect().center().x() == doctest::Approx(view.center().x()));
     CHECK(window.current() == z.contours[2].id);
 
-    // --- ein Schritt fuer Undo
+    // --- one step for Undo
     REQUIRE(window.undo());
     CHECK(window.drawing().contours.size() == 2);
 
-    // --- Replace: die bisherigen fallen weg, die Kennungen laufen weiter
+    // --- Replace: the previous ones are dropped, the ids continue
     REQUIRE(window.takeSvg(two, ShapeWindow::InsertMode::Replace) == 2);
     REQUIRE(z.contours.size() == 2);
     CHECK(z.contours[0].id > 2);
     CHECK(z.origin.source == QStringLiteral("zwei.svg"));
-    CHECK(z.contours[0].path.boundingRect() == QRectF(0.0, 0.0, 1000.0, 500.0));  // in den eigenen Massen
+    CHECK(z.contours[0].path.boundingRect() == QRectF(0.0, 0.0, 1000.0, 500.0));  // in its own dimensions
 
-    // --- mehr als 64: die Zeile unter der Liste
+    // --- more than 64: the line below the list
     auto* row = window.findChild<QLabel*>(QStringLiteral("shapeLeftOut"));
     REQUIRE(row != nullptr);
     CHECK(row->text().isEmpty());
@@ -234,13 +234,13 @@ TEST_CASE("Shape SVG in the window: Open SVG... replaces or adds — fitted; one
     int checked = 0;
     for (const shape::Contour& k : z.contours) checked += k.selected ? 1 : 0;
     CHECK(checked == 1);
-    // eine volle Zeichnung nimmt nichts mehr — die neuen zaehlen zu den weggefallenen
+    // a full drawing takes nothing more — the new ones count among the dropped ones
     CHECK(window.takeSvg(two, ShapeWindow::InsertMode::Add) == 0);
     CHECK(z.contours.size() == 64);
     CHECK(window.dropped() == 8);
 
-    // --- nichts zu sehen, oder kein SVG: nichts geschieht, auch kein Schritt fuer Undo
-    REQUIRE(window.undo());  // zurueck vor das volle Hinzufuegen
+    // --- nothing to see, or not an SVG: nothing happens, no step for Undo either
+    REQUIRE(window.undo());  // back to before the full Add
     const std::size_t previous = window.drawing().contours.size();
     CHECK(window.takeSvg(emptyDrawing, ShapeWindow::InsertMode::Add) == 0);
     CHECK(window.takeSvg(broken, ShapeWindow::InsertMode::Add) == -1);
@@ -249,7 +249,7 @@ TEST_CASE("Shape SVG in the window: Open SVG... replaces or adds — fitted; one
     REQUIRE(window.undo());
     CHECK(window.drawing().origin.source == QStringLiteral("zwei.svg"));
 
-    // --- eine neue Zeichnung beginnt ohne weggefallene
+    // --- a new drawing starts without dropped ones
     window.beginNew();
     CHECK(window.dropped() == 0);
     CHECK(row->text().isEmpty());
@@ -271,7 +271,7 @@ TEST_CASE("Shape SVG: Patrik's samples under asset/shapes — each one read; at 
     int upToEight = 0;
     int withDropped = 0;
     int openContours = 0;
-    int without = 0;  ///< Dateien ohne Kontur (Farben ueber CSS-Variablen)
+    int without = 0;  ///< files without a contour (colors through CSS variables)
     qint64 slowestMs = 0;
     QString slowest;
     QDirIterator search(root, {QStringLiteral("*.svg")}, QDir::Files, QDirIterator::Subdirectories);
@@ -291,7 +291,7 @@ TEST_CASE("Shape SVG: Patrik's samples under asset/shapes — each one read; at 
         CHECK(svg.loaded);
         CHECK(svg.parts.size() <= static_cast<std::size_t>(shape::kContoursMax));
         ++files;
-        // leer darf nur sein, was seine Farben ueber CSS-Variablen nennt (Qt Svg kennt sie nicht)
+        // only what names its colors through CSS variables may be empty (Qt Svg does not know them)
         QFile raw(file);
         REQUIRE(raw.open(QIODevice::ReadOnly));
         const bool cssVariables = raw.readAll().contains("var(--");
@@ -306,7 +306,7 @@ TEST_CASE("Shape SVG: Patrik's samples under asset/shapes — each one read; at 
                     << " ms (" << slowest.toStdString() << ")");
     CHECK(files > 0);
 
-    // `LUMIVIZ_SHAPE_SVG_BILD=<datei.png>`: drei Proben im Fenster, je ein Bild (`_1` bis `_3`)
+    // `LUMIVIZ_SHAPE_SVG_BILD=<datei.png>`: three samples in the window, one image each (`_1` to `_3`)
     if (const QString target = qEnvironmentVariable("LUMIVIZ_SHAPE_SVG_BILD"); !target.isEmpty())
     {
         const QStringList probes = {QStringLiteral("1/1299642.svg"), QStringLiteral("1/rocketship8.svg"),
@@ -315,7 +315,7 @@ TEST_CASE("Shape SVG: Patrik's samples under asset/shapes — each one read; at 
         {
             ShapeWindow window;
             window.setAttribute(Qt::WA_DontShowOnScreen);
-            window.show();  // das Layout steht erst nach dem Zeigen; auf den Bildschirm kommt nichts
+            window.show();  // the layout is only settled after showing; nothing reaches the screen
             QCoreApplication::processEvents();
             CHECK(window.takeSvg(QDir(root).filePath(probes[i]), ShapeWindow::InsertMode::Replace) > 0);
             QCoreApplication::processEvents();

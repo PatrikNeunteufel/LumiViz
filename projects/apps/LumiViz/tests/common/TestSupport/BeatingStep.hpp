@@ -1,21 +1,21 @@
 /**
  ****************************************************************************************
- * @file   Schwebungsstufe.hpp
- * @brief  7.5.12 (V2 a, A4): `detune` je Taste vor der Suche an die Schwebungsfrequenz von *Salamander* gesetzt, dann
- *         fest (docs/audio/Spielweisen_Konzept.md §4.1, „Teilplan nach V2 a“; Bauauftrag 7.5.12 §5)
+ * @file   BeatingStep.hpp
+ * @brief  7.5.12 (V2 a, A4): `detune` per key set to the beating frequency of *Salamander* before the search, then
+ *         fixed (docs/audio/Spielweisen_Konzept.md §4.1, "partial plan per V2 a"; build order 7.5.12 §5)
  *
  * @details
- * Probe 7.5.11 (S163): das Ziel ueber `detune` ist wellig (2–4 Minima, Kanten) — Levenberg–Marquardt findet dort nicht
- * das globale Minimum. Deshalb wird `detune` vorher je Taste eindimensional gesetzt. Messgroesse ist die
- * Schwebungsfrequenz des Modells je Teilton k = 1…3, gemessen mit derselben Kette wie das Ziel (`strukturAus` je Ebene
- * der Suche am Kanalmittel, `verdichteStruktur` ueber die Ebenen). Ziel (Lesart S164): g = Σ_k (ln f_Modell,k /
- * f_Salamander,k)² ueber die Teiltoene mit Schwebung im Ziel; ein Teilton, der im Ziel schwebt, im Modell nicht, zaehlt
- * (ln 3)². Verfahren: 15 Rasterpunkte ueber den Bereich, dann Goldener Schnitt im Intervall der Nachbarn des besten
- * Rasterpunkts, bis die halbe Breite unter 0,01 Cent liegt oder nach hoechstens 8 Schritten; zum Schluss die Mitte des
- * letzten Intervalls — der beste ausgewertete Punkt gilt (`minimiere1D`, reines C++). Alle Tasten gehen je Schritt in
- * einen Aufruf: eine „Spalte“ ist eine Saite, die an jeder Taste ihren eigenen Wert traegt (eine Taste haengt nur an
- * ihrem Stuetzpunkt, Lesart S161). Gesetzt werden die Tasten mit Chor ab zwei Saiten und Schwebung im Ziel; die
- * uebrigen behalten den Start nach SG3 a.
+ * Probe 7.5.11 (S163): the target over `detune` is wavy (2–4 minima, edges) — Levenberg–Marquardt does not find
+ * the global minimum there. `detune` is therefore set one-dimensionally per key beforehand. The measured quantity is the
+ * beating frequency of the model per partial k = 1…3, measured with the same chain as the target (`structureFrom` per layer
+ * of the search at the channel mean, `condenseStructure` over the layers). Target (reading S164): g = Σ_k (ln f_Modell,k /
+ * f_Salamander,k)² over the partials with beating in the target; a partial that beats in the target but not in the
+ * model counts (ln 3)². Method: 15 grid points over the range, then golden section in the interval of the neighbors of
+ * the best grid point, until the half width is below 0.01 cents or after at most 8 steps; finally the center of the
+ * last interval — the best evaluated point counts (`minimize1D`, pure C++). All keys go into one call per
+ * step: a "column" is a string that carries its own value at every key (a key depends only on
+ * its control point, reading S161). Set are the keys with a course of two or more strings and beating in the target; the
+ * others keep the start per SG3 a.
  ****************************************************************************************
  */
 
@@ -45,9 +45,9 @@
 namespace modeltest
 {
 
-// ---- der eindimensionale Loeser (ohne Ton) ------------------------------------------------------------------------
+// ---- the one-dimensional solver (without tone) ----------------------------------------------------------------------
 
-/// Viele Aufgaben zugleich: `spalten[s][i]` ist der Wert fuer Aufgabe i in der Spalte s; zurueck g in derselben Form.
+/// Many tasks at once: `columns[s][i]` is the value for task i in column s; returns g in the same form.
 using Target1DColumns = std::function<std::vector<std::vector<double>>(const std::vector<std::vector<double>>& columns)>;
 
 struct Minimum1D
@@ -57,8 +57,8 @@ struct Minimum1D
     int evaluations = 0;
 };
 
-/// Je Aufgabe i das Minimum von g ueber [unten[i], oben[i]] (s. Dateikopf). `aufrufe` (wenn gegeben) zaehlt die
-/// Aufrufe von `ziel`.
+/// Per task i the minimum of g over [unten[i], oben[i]] (see file header). `callCount` (if given) counts the
+/// calls of `target`.
 inline std::vector<Minimum1D> minimize1D(const std::vector<double>& bottom, const std::vector<double>& top, const Target1DColumns& target,
                                           int gridPoints = 15, double precision = 0.01, int maxSteps = 8, int* callCount = nullptr)
 {
@@ -78,7 +78,7 @@ inline std::vector<Minimum1D> minimize1D(const std::vector<double>& bottom, cons
         }
     };
 
-    // das Raster
+    // the grid
     std::vector<std::vector<double>> grid(static_cast<std::size_t>(gridPoints), std::vector<double>(n));
     for (int s = 0; s < gridPoints; ++s)
         for (std::size_t i = 0; i < n; ++i)
@@ -96,7 +96,7 @@ inline std::vector<Minimum1D> minimize1D(const std::vector<double>& bottom, cons
         b[i] = grid[std::min(best + 1, grid.size() - 1)][i];
     }
 
-    // der Goldene Schnitt in [a, b]
+    // the golden section in [a, b]
     const double phi = (std::sqrt(5.0) - 1.0) / 2.0;
     std::vector<double> c(n), d(n), gc(n), gd(n);
     for (std::size_t i = 0; i < n; ++i)
@@ -149,7 +149,7 @@ inline std::vector<Minimum1D> minimize1D(const std::vector<double>& bottom, cons
         }
     }
 
-    // die Mitte des letzten Intervalls
+    // the center of the last interval
     std::vector<double> center(n);
     for (std::size_t i = 0; i < n; ++i) center[i] = (a[i] + b[i]) / 2.0;
     const std::vector<double> g = callTarget({center}).front();
@@ -157,10 +157,10 @@ inline std::vector<Minimum1D> minimize1D(const std::vector<double>& bottom, cons
     return m;
 }
 
-// ---- die Schwebung des Modells -------------------------------------------------------------------------------
+// ---- the beating of the model -------------------------------------------------------------------------------
 
-/// Je Saite und Taste die Struktur des Modells (Teiltoene 1–3), gemessen wie das Ziel: `strukturAus` je Ebene der
-/// Suche am Kanalmittel, `verdichteStruktur` ueber die Ebenen. Alle Toene auf einem Pool, die laengsten zuerst.
+/// Per string and key the structure of the model (partials 1–3), measured like the target: `structureFrom` per layer of the
+/// search at the channel mean, `condenseStructure` over the layers. All tones on one pool, the longest first.
 inline std::vector<std::vector<lumi::measure::ToneStructure>> structuresOfModel(const std::vector<lumi::core_models::hammer::HammerString>& strings,
                                                                                  const std::vector<int>& keys,
                                                                                  const lumi::measure::Structures& structures)
@@ -199,7 +199,7 @@ inline std::vector<std::vector<lumi::measure::ToneStructure>> structuresOfModel(
     return all;
 }
 
-/// Hat das Ziel an der Taste Schwebung (mindestens ein Teilton 1–3)?
+/// Does the target have beating at the key (at least one partial 1–3)?
 inline bool beatsInTarget(const lumi::measure::ToneStructure& target)
 {
     for (const lumi::measure::PartialStructure& s : target)
@@ -207,10 +207,10 @@ inline bool beatsInTarget(const lumi::measure::ToneStructure& target)
     return false;
 }
 
-/// Der Fehlbetrag eines Teiltons, der im Ziel schwebt und im Modell nicht (Lesart S164, wie r = 10 in 7.5.9).
+/// The penalty of a partial that beats in the target and not in the model (reading S164, like r = 10 in 7.5.9).
 inline const double kBeatingMissing = std::log(3.0) * std::log(3.0);
 
-/// g = Σ_k (ln f_Modell,k / f_Ziel,k)² ueber die Teiltoene mit Schwebung im Ziel (s. Dateikopf).
+/// g = Σ_k (ln f_Modell,k / f_Ziel,k)² over the partials with beating in the target (see file header).
 inline double beatingDistance(const lumi::measure::ToneStructure& model, const lumi::measure::ToneStructure& target)
 {
     double g = 0.0;
@@ -228,32 +228,32 @@ inline double beatingDistance(const lumi::measure::ToneStructure& model, const l
     return g;
 }
 
-// ---- die Stufe ------------------------------------------------------------------------------------------------
+// ---- the step ------------------------------------------------------------------------------------------------
 
-/// Je Taste, was die Stufe getan hat; die Frequenzen je Teilton 1–3 (0 = keine Schwebung).
+/// Per key, what the step has done; the frequencies per partial 1–3 (0 = no beating).
 struct DetuneKey
 {
     int key = 0;
-    bool isSet = false;   ///< Chor ab zwei Saiten und Schwebung im Ziel
-    std::string reason;      ///< warum nicht gesetzt
-    double previous = 0.0;    ///< Cent, am Start nach SG3 a
+    bool isSet = false;   ///< Course of two or more strings and beating in the target
+    std::string reason;      ///< why not set
+    double previous = 0.0;    ///< cents, at the start per SG3 a
     double after = 0.0;   ///< Cent
     double gBefore = 0.0;
     double gAfter = 0.0;
     std::array<double, lumi::measure::kCurvePartials> targetHz{};
     std::array<double, lumi::measure::kCurvePartials> modelBeforeHz{};
     std::array<double, lumi::measure::kCurvePartials> modelAfterHz{};
-    bool withDelta = false;  ///< A4-Weg 2 (S165): δ gemeinsam mit detune gesetzt
+    bool withDelta = false;  ///< A4 way 2 (S165): δ set together with detune
     double deltaBefore = 0.0;
     double deltaAfter = 0.0;
 };
 
 struct DetuneStep
 {
-    SearchSpace space;  ///< mit `detune` je Taste gesetzt
+    SearchSpace space;  ///< set per key with `detune`
     std::vector<DetuneKey> keys;
     int callCount = 0;
-    int evaluations = 0;  ///< Saiten × gesetzte Tasten
+    int evaluations = 0;  ///< strings × keys that were set
     double seconds = 0.0;
 };
 
@@ -264,15 +264,15 @@ inline std::array<double, lumi::measure::kCurvePartials> beatingHz(const lumi::m
     return hz;
 }
 
-/// Die Saite zu `x` im Raum `raum` mit `detune` an den Tasten `tasten` auf `werte` gesetzt.
+/// The string for `x` in the space `space` with `detune` set to `values` at the keys `keys`.
 inline lumi::core_models::hammer::HammerString stringWithDetune(SearchSpace space, const std::vector<double>& x, const std::vector<int>& keys, const std::vector<double>& values)
 {
     for (std::size_t i = 0; i < keys.size(); ++i) setFixed(space, "detune", keys[i], values[i]);
     return stringFrom(space, x);
 }
 
-/// A4: `detune` je Taste der Aufgabe gesetzt, die uebrigen Parameter am Punkt `x` (Startpunkt der Suche). Der Raum der
-/// Aufgabe muss `detune` fest tragen (`SuchOptionen::detuneFest`).
+/// A4: `detune` set per key of the task, the other parameters at the point `x` (starting point of the search). The
+/// space of the task must have `detune` fixed (`SearchOptions::detuneFixed`).
 inline DetuneStep stepDetune(const SearchTask& a, const std::vector<double>& x)
 {
     const auto startTime = std::chrono::steady_clock::now();
@@ -305,7 +305,7 @@ inline DetuneStep stepDetune(const SearchTask& a, const std::vector<double>& x)
     }
     if (!isSet.empty())
     {
-        // je Spalte eine Saite; die erste Spalte des Rasteraufrufs ist zugleich der Start (g vorher)
+        // one string per column; the first column of the grid call is also the start (g before)
         std::vector<lumi::measure::ToneStructure> amStart;
         bool startOpen = true;
         const Target1DColumns g = [&](const std::vector<std::vector<double>>& columns) {
@@ -336,13 +336,13 @@ inline DetuneStep stepDetune(const SearchTask& a, const std::vector<double>& x)
             if (!d.isSet) continue;
             d.gBefore = beatingDistance(amStart[i], target[i]);
             d.modelBeforeHz = beatingHz(amStart[i]);
-            // der Start bleibt, wenn er nicht schlechter ist als das Gefundene
+            // the start stays if it is no worse than what was found
             if (min[i].g < d.gBefore) d.after = min[i].x;
             d.gAfter = std::min(min[i].g, d.gBefore);
             setFixed(st.space, "detune", d.key, d.after);
             ++i;
         }
-        // die Frequenzen des Modells am Ergebnis (fuer den Bericht)
+        // the frequencies of the model at the result (for the report)
         const auto m = structuresOfModel({stringFrom(st.space, x)}, isSet, a.structures);
         st.evaluations += static_cast<int>(isSet.size());
         ++st.callCount;
@@ -354,7 +354,7 @@ inline DetuneStep stepDetune(const SearchTask& a, const std::vector<double>& x)
     return st;
 }
 
-/// Die Schwebung am Punkt `x` je Taste der Aufgabe gemessen (nach der Suche, nur Bericht): g und die Frequenzen.
+/// The beating at the point `x` measured per key of the task (after the search, report only): g and the frequencies.
 inline std::vector<DetuneKey> beatingAt(const SearchTask& a, const std::vector<double>& x, const std::vector<DetuneKey>& afterStep)
 {
     std::vector<int> isSet;
@@ -374,7 +374,7 @@ inline std::vector<DetuneKey> beatingAt(const SearchTask& a, const std::vector<d
     return end;
 }
 
-// ---- die Datei a4_<start>.txt ---------------------------------------------------------------------------------
+// ---- the file a4_<start>.txt ---------------------------------------------------------------------------------
 
 inline std::string stepText(const std::vector<DetuneKey>& keys)
 {
@@ -392,7 +392,7 @@ inline std::string stepText(const std::vector<DetuneKey>& keys)
     return s.str();
 }
 
-/// Liest, was `stufeText` geschrieben hat (Wiederaufnahme: A4 wird nicht neu gerechnet).
+/// Reads what `stepText` has written (resume: A4 is not computed again).
 inline std::optional<std::vector<DetuneKey>> readStep(const std::filesystem::path& filePath)
 {
     std::ifstream in(filePath, std::ios::binary);
@@ -434,7 +434,7 @@ inline std::optional<std::vector<DetuneKey>> readStep(const std::filesystem::pat
     return keys;
 }
 
-/// Der Raum mit `detune` (und δ, wo gemeinsam gesetzt) wie in der Stufe.
+/// The space with `detune` (and δ, where set together) as in the step.
 inline SearchSpace spaceAfterStep(SearchSpace space, const std::vector<DetuneKey>& keys)
 {
     for (const DetuneKey& d : keys)
@@ -446,8 +446,8 @@ inline SearchSpace spaceAfterStep(SearchSpace space, const std::vector<DetuneKey
     return space;
 }
 
-/// A4-Weg 1 (S165): `detune` startet am Ergebnis der Stufe und bleibt frei — der Raum `frei` (detune frei) bekommt die
-/// Starts.
+/// A4 way 1 (S165): `detune` starts at the result of the step and stays free — the space `free` (detune free) receives the
+/// starts.
 inline SearchSpace spaceWithStartFromStep(SearchSpace free, const std::vector<DetuneKey>& keys)
 {
     for (const DetuneKey& d : keys)
@@ -455,11 +455,11 @@ inline SearchSpace spaceWithStartFromStep(SearchSpace free, const std::vector<De
     return free;
 }
 
-/// A4-Weg 2 (S165): `detune` und δ je Taste gemeinsam an die Schwebung, dann beide fest. Lesart S165: ein Raster 7 × 7
-/// ueber beide Bereiche (detune 0 bis 6 bzw. 7,5 Cent, δ von der Untergrenze bis 8 Cent), dann zwei Runden
-/// abwechselnd je Koordinate `minimiere1D` (5 Rasterpunkte, Goldener Schnitt) im Intervall ± einem Rasterschritt um den
-/// besten Punkt, in der zweiten Runde ± einem Viertel; der Start bleibt, wenn er nicht schlechter ist. Der Raum muss
-/// `detune` und δ fest tragen (`SuchOptionen::detuneFest`, `deltaFest`).
+/// A4 way 2 (S165): `detune` and δ together per key to the beating, then both fixed. Reading S165: a 7 × 7 grid
+/// over both ranges (detune 0 to 6 or 7.5 cents, δ from the lower limit to 8 cents), then two rounds
+/// alternating per coordinate `minimize1D` (5 grid points, golden section) in the interval ± one grid step around the
+/// best point, in the second round ± a quarter; the start stays if it is no worse. The space must
+/// have `detune` and δ fixed (`SearchOptions::detuneFixed`, `deltaFixed`).
 inline DetuneStep stepDetuneDelta(const SearchTask& a, const std::vector<double>& x)
 {
     const auto startTime = std::chrono::steady_clock::now();
@@ -488,7 +488,7 @@ inline DetuneStep stepDetuneDelta(const SearchTask& a, const std::vector<double>
             isSet.push_back(t);
             dLower.push_back(0.0);
             dUpper.push_back(detuneUpperCent(t));
-            pLower.push_back(0.01);  // die Untergrenze von A1
+            pLower.push_back(0.01);  // the lower limit of A1
             pUpper.push_back(8.0);
             target.push_back(z->second);
         }
@@ -509,7 +509,7 @@ inline DetuneStep stepDetuneDelta(const SearchTask& a, const std::vector<double>
         }
         return stringFrom(r, x);
     };
-    // je Spalte ein Paar (detune, δ) je Taste; zurueck g je Spalte und Taste
+    // per column a pair (detune, δ) per key; returns g per column and key
     const auto values = [&](const std::vector<std::vector<double>>& detune, const std::vector<std::vector<double>>& delta) {
         std::vector<lumi::core_models::hammer::HammerString> strings;
         for (std::size_t s = 0; s < detune.size(); ++s) strings.push_back(stringIndex(detune[s], delta[s]));
@@ -529,7 +529,7 @@ inline DetuneStep stepDetuneDelta(const SearchTask& a, const std::vector<double>
             startP.push_back(d.deltaBefore);
         }
 
-    // das Raster 7 × 7 und der Start in einem Aufruf
+    // the 7 × 7 grid and the start in one call
     constexpr int kGrid = 7;
     std::vector<std::vector<double>> rd, rp;
     rd.push_back(startD);
@@ -557,7 +557,7 @@ inline DetuneStep stepDetuneDelta(const SearchTask& a, const std::vector<double>
         bestP[i] = rp[b][i];
         bestG[i] = gr[b][i];
     }
-    // zwei Runden je Koordinate
+    // two rounds per coordinate
     for (int round = 0; round < 2; ++round)
     {
         const double share = round == 0 ? 1.0 : 0.25;
@@ -604,7 +604,7 @@ inline DetuneStep stepDetuneDelta(const SearchTask& a, const std::vector<double>
         setFixed(st.space, "delta", d.key, d.deltaAfter);
         ++i;
     }
-    // die Frequenzen am Start und am Ergebnis (fuer den Bericht)
+    // the frequencies at the start and at the result (for the report)
     {
         std::vector<double> nd, np;
         for (const DetuneKey& d : st.keys)
@@ -629,4 +629,4 @@ inline DetuneStep stepDetuneDelta(const SearchTask& a, const std::vector<double>
     return st;
 }
 
-}  // namespace modelltest
+}  // namespace modeltest

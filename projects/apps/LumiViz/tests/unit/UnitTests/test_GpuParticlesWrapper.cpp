@@ -1,10 +1,10 @@
 /**
  ****************************************************************************************
  * @file   test_GpuParticlesWrapper.cpp
- * @brief  Unit-Tests fuer den GPU-Partikel-Wrapper (Strang G2, Session 69):
- *         Shader-Vertraege (Uniform-Satz, #line, Kraftfeld-Injektion,
- *         gemeinsames Praeludium beider Paesse), Zustands-Zeilen-Rechnung
- *         und der Serializer-Roundtrip des neuen Knotens
+ * @brief  Unit tests for the GPU particle wrapper (strand G2, Session 69):
+ *         shader contracts (uniform set, #line, force field injection,
+ *         shared prelude of both passes), state row calculation
+ *         and the serializer round trip of the new node
  *
  * @author Patrik Neunteufel
  * @date   August 2026
@@ -24,7 +24,7 @@
 using namespace lumi::gpuparticles;
 
 // =============================================================================
-// Shader-Bausteine
+// Shader building blocks
 // =============================================================================
 
 TEST_CASE("GpuParticles: force field injection carries #line 1; empty = zero force")
@@ -41,13 +41,13 @@ TEST_CASE("GpuParticles: force field injection carries #line 1; empty = zero for
     const std::string without = updateFragment("");
     CHECK(without.find("vec2 kraft(vec2 pos, vec2 vel, float alter) { return vec2(0.0); }") !=
           std::string::npos);
-    CHECK(without.find("#line 1\n") == std::string::npos);  // kein Nutzer-Code
+    CHECK(without.find("#line 1\n") == std::string::npos);  // no user code
 }
 
 TEST_CASE("GpuParticles: both passes share the prelude (age formulas)")
 {
-    // Update und Render muessen dieselbe Lebenslauf-Rechnung sehen — sonst
-    // springt der Respawn zu einem anderen Zeitpunkt, als der Draw ausblendet.
+    // Update and render must see the same life cycle calculation — otherwise
+    // the respawn jumps to a different point in time than the one at which the draw fades out.
     const std::string up = updateFragment("");
     const std::string rv = renderVertex();
     for (const char* effectBlock : {"_lumiHash(", "_lumiLeben(", "_lumiPhase(",
@@ -69,7 +69,7 @@ TEST_CASE("GpuParticles: render vertex uses instance id + state fetch")
     const std::string rv = renderVertex();
     CHECK(rv.find("gl_InstanceID") != std::string::npos);
     CHECK(rv.find("texelFetch(uState") != std::string::npos);
-    // Ecke kommt vom geteilten Fullscreen-Quad (aPos an Location 0)
+    // the corner comes from the shared fullscreen quad (aPos at location 0)
     CHECK(rv.find("layout(location = 0) in vec2 aPos;") != std::string::npos);
 }
 
@@ -82,7 +82,7 @@ TEST_CASE("GpuParticles: the starter defines kraft() and uses audio")
 }
 
 // =============================================================================
-// Zustands-Layout
+// State layout
 // =============================================================================
 
 TEST_CASE("GpuParticles: stateRows rounds up to whole rows")

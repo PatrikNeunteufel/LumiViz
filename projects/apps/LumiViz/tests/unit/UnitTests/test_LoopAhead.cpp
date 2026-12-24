@@ -1,14 +1,15 @@
 /**
- * @file test_LoopVorab.cpp
- * @brief Loop: frueher spielen, waehrend Toene rechnen (S253, Spielweisen_Konzept.md §4.2 — LS1 a, LS1-1 a, LS2 a, LS2-1 a)
+ * @file test_LoopAhead.cpp
+ * @brief Loop: playing earlier while tones are being computed (S253, Spielweisen_Konzept.md §4.2 — LS1 a, LS1-1 a, LS2
+ *        a, LS2-1 a)
  *
- * - `Tonstand`: der Anteil eines Tons und der Abbruch seines Auftrags am rechnenden Thread;
- * - `Tonauftrag`: die Folge nach dem ersten Einsatz, die Schaetzung waehrend des Rechnens (Anteil nach Rechenzeit, Ende je
- *   Name, Restzeit), die Klaenge, die schon fertig sind;
- * - `Klangerzeuger`: haelt an der Grenze des Programms an (still, die Stelle steht) und laeuft mit einem neuen Programm
- *   weiter.
+ * - `ToneState`: the share of a tone and the cancelling of its job on the computing thread;
+ * - `ToneJob`: the order by first onset, the estimate during computing (share by compute time, end per
+ *   name, remaining time), the sounds that are already done;
+ * - `SoundGenerator`: stops at the limit of the program (silent, the position stays put) and continues with a new
+ *   program.
  *
- * Ohne Ton, ohne Engine, ohne Qt-Anwendung.
+ * Without audio, without engine, without a Qt application.
  */
 
 #include <doctest.h>
@@ -53,7 +54,7 @@ TEST_SUITE("Loop ahead")
 {
     TEST_CASE("Loop ahead LS1 a: tone state on the thread")
     {
-        // ohne Stand: ins Leere, nie abgebrochen
+        // without a state: into the void, never cancelled
         reportToneShare(0.5);
         CHECK_FALSE(toneCancelled());
 
@@ -65,16 +66,16 @@ TEST_SUITE("Loop ahead")
             reportToneShare(0.4);
             CHECK(status.share.load() == doctest::Approx(0.4));
             reportToneShare(1.7);
-            CHECK(status.share.load() == doctest::Approx(1.0));  // geklemmt
+            CHECK(status.share.load() == doctest::Approx(1.0));  // clamped
             CHECK_FALSE(toneCancelled());
             cancel = true;
             CHECK(toneCancelled());
-            // ein anderer Thread hat seinen eigenen Stand (keinen)
+            // another thread has its own state (none)
             bool onOtherThread = true;
             std::thread([&] { onOtherThread = toneCancelled(); }).join();
             CHECK_FALSE(onOtherThread);
         }
-        CHECK_FALSE(toneCancelled());  // abgehaengt
+        CHECK_FALSE(toneCancelled());  // detached
     }
 
     TEST_CASE("Loop ahead LS2 a: sequence by the first onset")
@@ -87,7 +88,7 @@ TEST_SUITE("Loop ahead")
             names << QDir(folder.path()).filePath(QStringLiteral("k%1.wav").arg(i));
             REQUIRE(write(names.back()));
         }
-        names << names[3];  // doppelt: der kleinere Rang gilt
+        names << names[3];  // duplicate: the smaller rank applies
         std::mutex lock;
         QStringList series;
         const Decoder decoder = [&](const QString& file, int rate, double) {
@@ -101,7 +102,7 @@ TEST_SUITE("Loop ahead")
         job.computeHere();
         CHECK(series == QStringList{QStringLiteral("k4.wav"), QStringLiteral("k3.wav"), QStringLiteral("k2.wav"),
                                    QStringLiteral("k1.wav"), QStringLiteral("k0.wav")});
-        // ohne Folge: die Reihenfolge der Namen
+        // without a sequence: the order of the names
         toneCache().clear();
         series.clear();
         ToneJob without(names, kRate, decoder);
@@ -126,11 +127,11 @@ TEST_SUITE("Loop ahead")
         std::atomic<bool> inside{false};
         const Decoder decoder = [&](const QString&, int rate, double) {
             if (counter++ == 0)
-                std::this_thread::sleep_for(std::chrono::milliseconds(60));  // der erste: 60 ms
+                std::this_thread::sleep_for(std::chrono::milliseconds(60));  // the first one: 60 ms
             else
             {
                 inside = true;
-                while (!free) std::this_thread::yield();  // der zweite haelt
+                while (!free) std::this_thread::yield();  // the second one holds
             }
             return silence(rate);
         };
@@ -139,14 +140,15 @@ TEST_SUITE("Loop ahead")
         {
             const ToneJob::Estimate previous = job.estimate();
             CHECK(previous.share == doctest::Approx(0.0));
-            CHECK_FALSE(previous.restS.has_value());  // nichts zu schaetzen
+            CHECK_FALSE(previous.restS.has_value());  // nothing to estimate
             REQUIRE(previous.endS.size() == 4);
             for (const auto& e : previous.endS) CHECK_FALSE(e.has_value());
         }
         job.start(1);
         while (!inside) std::this_thread::yield();
         {
-            // der erste ist fertig (60 ms), der zweite rechnet, zwei warten — je wie der fertige derselben Art
+            // the first is done (60 ms), the second is computing, two are waiting — each like the finished one of the
+            // same kind
             const ToneJob::Estimate s = job.estimate();
             REQUIRE(s.endS.size() == 4);
             REQUIRE(s.endS[0].has_value());
@@ -154,7 +156,7 @@ TEST_SUITE("Loop ahead")
             REQUIRE(s.endS[1].has_value());
             REQUIRE(s.endS[2].has_value());
             REQUIRE(s.endS[3].has_value());
-            CHECK(*s.endS[2] > *s.endS[1]);  // ein Thread: nacheinander
+            CHECK(*s.endS[2] > *s.endS[1]);  // one thread: one after the other
             CHECK(*s.endS[3] > *s.endS[2]);
             CHECK(*s.endS[3] - *s.endS[2] == doctest::Approx(*s.endS[2] - *s.endS[1]).epsilon(1e-9));
             REQUIRE(s.restS.has_value());
@@ -168,7 +170,8 @@ TEST_SUITE("Loop ahead")
             CHECK(soFar[3] == nullptr);
         }
         {
-            // S304: der zweite rechnet laengst ueber den Mittelwert — er ist trotzdem nicht fertig (0 s hiesse „da“)
+            // S304: the second has long been computing beyond the mean — it is not done nevertheless (0 s would mean
+            // "there")
             std::this_thread::sleep_for(std::chrono::milliseconds(200));
             const ToneJob::Estimate s = job.estimate();
             REQUIRE(s.endS[1].has_value());
@@ -217,19 +220,19 @@ TEST_SUITE("Loop ahead")
         generator.render(out.data(), 256);
         CHECK(out[0] != 0.0f);
         CHECK(out[2 * 99] != 0.0f);
-        CHECK(out[2 * 100] == 0.0f);  // ab der Grenze still
+        CHECK(out[2 * 100] == 0.0f);  // silent from the limit on
         CHECK(out[2 * 255 + 1] == 0.0f);
-        CHECK(generator.position() == 100);  // die Stelle steht an der Grenze
+        CHECK(generator.position() == 100);  // the position stays at the limit
 
         std::fill(out.begin(), out.end(), -1.0f);
         generator.render(out.data(), 256);
         for (const float w : out) CHECK(w == 0.0f);
         CHECK(generator.position() == 100);
 
-        // ein neues Programm mit spaeterer Grenze: es geht dort weiter, wo es stand
+        // a new program with a later limit: it continues where it stopped
         generator.setProgram(with(std::numeric_limits<std::int64_t>::max()));
         generator.render(out.data(), 256);
-        CHECK(out[0] == doctest::Approx(0.5f));  // der Klang an Frame 100
+        CHECK(out[0] == doctest::Approx(0.5f));  // the sound at frame 100
         CHECK(generator.position() == 356);
     }
 }

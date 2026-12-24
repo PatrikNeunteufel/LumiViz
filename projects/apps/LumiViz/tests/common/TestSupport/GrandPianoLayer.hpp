@@ -1,13 +1,13 @@
 /**
  ****************************************************************************************
- * @file   FluegelSchicht.hpp
- * @brief  Tests: eine Kern-Schicht des Fluegels bauen und lesen (Stufe 34d, IK2-4 a, FU1 a, FU2 a)
+ * @file   GrandPianoLayer.hpp
+ * @brief  Tests: build and read a core layer of the grand piano (stage 34d, IK2-4 a, FU1 a, FU2 a)
  *
  * @details
- * Bis S175 trug eine Schicht `hammerSaite` (mit dem Boden darin) und die Tastatur `ungedaempftAb`. Seit 34d ist der
- * Fluegel der Kern `hammerString`: die Werte stehen in `Schicht::kernWerte` (Tafel des Kerns), der Koerper in
- * `Schicht::koerper`. Diese Hilfen bauen eine solche Schicht aus einer `HammerSaite` und lesen sie zurueck — ein Test,
- * der die Saite aendert, schreibt sie mit `setzeSaite` zurueck.
+ * Until S175 a layer carried `hammerSaite` (with the soundboard in it) and the keyboard `undampedFrom`. Since 34d the
+ * grand piano is the core `hammerString`: the values are in `Layer::coreValues` (parameter table of the core), the body in
+ * `Layer::body`. These helpers build such a layer from a `HammerString` and read it back — a test
+ * that changes the string writes it back with `setString`.
  ****************************************************************************************
  */
 #pragma once
@@ -23,19 +23,19 @@ namespace grandpianotest
 using lumi::core_models::hammer::HammerString;
 using lumi::core_models::hammer::PedalValues;
 
-/// Die Pedalwerte einer Kern-Schicht des Fluegels (Vorgaben, wenn ein Wert fehlt).
+/// The pedal values of a core layer of the grand piano (defaults where a value is missing).
 inline PedalValues pedalsOf(const lumi::loop::Layer& s)
 {
     return lumi::core_models::hammer::pedalValuesFrom(s.coreValues);
 }
 
-/// Die Hammer-Saite einer Kern-Schicht des Fluegels.
+/// The hammer string of a core layer of the grand piano.
 inline HammerString stringOf(const lumi::loop::Layer& s)
 {
     return lumi::core_models::hammer::stringFrom(s.coreValues);
 }
 
-/// Die Hammer-Saite in die Schicht schreiben (die Pedalwerte bleiben), gerichtet.
+/// Writes the hammer string into the layer (the pedal values stay), sanitized.
 inline void setString(lumi::loop::Layer& s, const HammerString& stringIndex)
 {
     s.coreName = QString::fromUtf8(lumi::core_models::hammer::kCoreName.data(), static_cast<qsizetype>(lumi::core_models::hammer::kCoreName.size()));
@@ -43,7 +43,7 @@ inline void setString(lumi::loop::Layer& s, const HammerString& stringIndex)
     lumi::loop::sanitizeLayer(s);
 }
 
-/// Die erste Taste ohne Daempfer setzen (bis 34d `Tastatur::ungedaempftAb`, seit FU2 a in der Tafel).
+/// Sets the first key without a damper (until 34d `Keyboard::undampedFrom`, since FU2 a in the parameter table).
 inline void setUndampedFrom(lumi::loop::Layer& s, int key)
 {
     PedalValues p = pedalsOf(s);
@@ -52,8 +52,8 @@ inline void setUndampedFrom(lumi::loop::Layer& s, int key)
     lumi::loop::sanitizeLayer(s);
 }
 
-/// Eine Kern-Schicht des Fluegels: die Saite (Vorgabe ohne Angabe), der Koerper (leer = ohne), die erste Taste ohne
-/// Daempfer.
+/// A core layer of the grand piano: the string (default if not given), the body (empty = none), the first key without a
+/// damper.
 inline lumi::loop::Layer grandPianoLayer(const HammerString& stringIndex = lumi::core_models::hammer::defaultHammerString(),
                                           const QString& body = {},
                                           int undampedFrom = lumi::core_models::hammer::kDefaultUndampedFrom)
@@ -68,4 +68,4 @@ inline lumi::loop::Layer grandPianoLayer(const HammerString& stringIndex = lumi:
     return s;
 }
 
-}  // namespace fluegeltest
+}  // namespace grandpianotest

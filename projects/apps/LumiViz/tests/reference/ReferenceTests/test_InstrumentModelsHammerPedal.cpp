@@ -1,25 +1,25 @@
 /**
  ****************************************************************************************
  * @file   test_InstrumentModelsHammerPedal.cpp
- * @brief  Kern `hammerString`, Stufe 31f: Una corda, Sostenuto und halbes Pedal am Fluegel
+ * @brief  Core `hammerString`, stage 31f: una corda, sostenuto and half pedal on the grand piano
  *         (docs/audio/Spielweisen_Konzept.md §4.1, UF10 a, UF11 a)
  *
  * @author Patrik Neunteufel
  * @date   December 2026
  *
  * @details
- * Ohne Ton, ohne Engine.
+ * Without sound, without an engine.
  *
- * - Una corda: die erste Saite des Chors bekommt keinen Stoss, der Hammer sieht N − 1 Saiten (Σ Anteil · Auslenkung
- *   der getroffenen = 1/(N − 1)); eine Einzelsaite und eine Spur, die nicht getreten ist, Bit fuer Bit wie ohne.
- * - Am Ton: Anschlag leiser und laenger im Kontakt, der Nachklang staerker (Weinreich 1977; Tan u. a. ICA 2019).
- * - Ueber die Planung der App: die Spur `unaCorda` setzt den Zustand je Anschlag, der Klang heisst anders.
- * - Sostenuto: die beim Treten gehaltene Note klingt ungedaempft weiter, die spaetere wird gedaempft.
- * - Halbes Pedal (S306, HP7-2 a, HP7-3 a): Stufe 0 und frei Bit fuer Bit wie ohne Verlauf; die Abklingzeiten an G3 gegen
- *   Lehtonen, Askenfelt u. Vaelimaeki 2009, Abb. 3, gemessen wie dort
+ * - Una corda: the first string of the course gets no impulse, the hammer sees N − 1 strings (Σ share · displacement
+ *   of those hit = 1/(N − 1)); a single string and a lane that is not pressed, bit for bit as without.
+ * - On the tone: strike softer and longer in contact, the tail stronger (Weinreich 1977; Tan et al. ICA 2019).
+ * - Through the scheduling of the app: the lane `unaCorda` sets the state per stroke, the sound has another name.
+ * - Sostenuto: the note held when pressing keeps sounding undamped, the later one is damped.
+ * - Half pedal (S306, HP7-2 a, HP7-3 a): level 0 and free bit for bit as without a contour; the decay times at G3 against
+ *   Lehtonen, Askenfelt and Välimäki 2009, Fig. 3, measured as there
  *   (`docs/modellierung/hammer-saite/proben/2026-12-23_S305_halbpedal_abklingzeiten.py`).
- * - `LUMIVIZ_UNA_MESSUNG=1` (S307, 31i-4): Kontakt, Kraft und Teiltoene mit und ohne Una corda im Diskant, nur Zahlen.
- ****************************************************************************************
+ * - `LUMIVIZ_UNA_MESSUNG=1` (S307, 31i-4): contact, force and partials with and without una corda in the treble,
+ * numbers only. ****************************************************************************************
  */
 
 #include <doctest.h>
@@ -69,7 +69,7 @@ double levelDb(const std::vector<float>& x, double fromS, double toS)
     return 10.0 * std::log10(sum / static_cast<double>(to - from) + 1e-30);
 }
 
-/// Ein Takt des Fluegels, 120 BPM: ein Schritt sind 125 ms.
+/// One bar of the grand piano, 120 BPM: one step is 125 ms.
 lumi::loop::Loop grandPianoLoop(std::vector<lumi::loop::Note> notes)
 {
     using namespace lumi::loop;
@@ -120,15 +120,15 @@ TEST_CASE("InstrumentModels 31f Una corda: the hammer hits N - 1 strings and see
                     hammer += m.share * struckDisplacement(m, n, gamma);
                     bridge += m.share;
                 }
-                CHECK(std::abs(hammer - 1.0 / (n - 1)) < 1e-3);  // die Masse von N − 1 Saiten
-                CHECK(std::abs(bridge - 1.0) < 1e-3);              // die ganze Kraft des Hammers erreicht den Steg
+                CHECK(std::abs(hammer - 1.0 / (n - 1)) < 1e-3);  // the mass of N − 1 strings
+                CHECK(std::abs(bridge - 1.0) < 1e-3);              // the whole force of the hammer reaches the bridge
             }
 }
 
 TEST_CASE("InstrumentModels 31f Una corda at the tone: softer in the strike and stronger in the tail")
 {
     const HammerString& s = defaultHammerString();
-    // eine Einzelsaite: Bit fuer Bit wie ohne
+    // a single string: bit for bit as without
     REQUIRE(courseAt(s, 24) == 1);
     HammerStrike bass = strike(24);
     std::vector<float> without, with;
@@ -166,7 +166,7 @@ TEST_CASE("InstrumentModels S307 Una corda in the treble: measurement (LUMIVIZ_U
         return;
     }
     const HammerString& s = defaultHammerString();
-    // Betrag des Spektrums bei f ueber die ersten `n` Werte, dB
+    // magnitude of the spectrum at f over the first `n` values, dB
     const auto magnitude = [](const auto& x, std::size_t n, double hz, double rate) {
         std::complex<double> z(0.0, 0.0);
         n = std::min(n, x.size());
@@ -218,7 +218,7 @@ TEST_CASE("InstrumentModels 31f Una corda through the lane: at the start of the 
 namespace
 {
 
-/// Der Pegel je 20 ms ab dem Loslassen in dB gegen die 20 ms davor, ohne Gleichanteil.
+/// The level per 20 ms from the release on in dB against the 20 ms before it, without the DC component.
 std::vector<double> levelAfterRelease(const std::vector<float>& x, std::int64_t los, double durationS)
 {
     const auto width = static_cast<std::size_t>(kRate / 50);
@@ -235,7 +235,8 @@ std::vector<double> levelAfterRelease(const std::vector<float>& x, std::int64_t 
     return level;
 }
 
-/// Die Zeit fuer 60 dB aus der Ausgleichsgeraden zwischen `von` und `bis` (s nach dem Loslassen), hoechstens bis `boden` dB.
+/// The time for 60 dB from the least-squares line between `from` and `to` (s after the release), at most down to
+/// `noiseFloor` dB.
 double timeFor60(const std::vector<double>& level, double from, double to, double noiseFloor = -1e9)
 {
     double n = 0.0, st = 0.0, sp = 0.0, stt = 0.0, stp = 0.0;
@@ -254,7 +255,7 @@ double timeFor60(const std::vector<double>& level, double from, double to, doubl
     return -60.0 / ((n * stp - st * sp) / (n * stt - st * st));
 }
 
-/// G3 bei Stufe −8, 1 s gehalten, dann der Daempfer auf `stufe`; 2,5 s danach.
+/// G3 at level −8, held for 1 s, then the damper at `velocityLevel`; 2.5 s afterwards.
 std::vector<float> halfPedal(int velocityLevel)
 {
     HammerStrike a = strike(55);
@@ -287,16 +288,16 @@ TEST_CASE("InstrumentModels S306 half pedal: the pieces of the damper (HP7-2 a)"
     CHECK(pieces({{1000, 0}}) == pieces({}));
     CHECK(pieces({{1000, 16}}) == std::vector<DamperPiece>{{0, 0.0}});
     CHECK(pieces({{1000, 8}}) == std::vector<DamperPiece>{{0, 0.0}, {1000, 0.5}, {1000 + b, half}});
-    // die Stufe von davor gilt ab dem Loslassen
+    // the level from before applies from the release on
     CHECK(pieces({{0, 8}}) == pieces({{1000, 8}}));
-    // ein Wechsel zwischen zwei Stufen unter frei beginnt keine Beruehrung, einer in ihr aendert ihren Anteil
+    // a change between two levels below free starts no contact, one within it changes its share
     CHECK(pieces({{1000, 8}, {40000, 4}}).back() == DamperPiece{40000, damperShare(4, false)});
     CHECK(pieces({{1000, 8}, {2000, 4}}) ==
           std::vector<DamperPiece>{{0, 0.0}, {1000, 0.5}, {2000, 0.75}, {1000 + b, damperShare(4, false)}});
-    // frei und wieder darunter: eine neue Beruehrung
+    // free and below again: a new contact
     CHECK(pieces({{1000, 8}, {40000, 16}, {50000, 8}}) ==
           std::vector<DamperPiece>{{0, 0.0}, {1000, 0.5}, {1000 + b, half}, {40000, 0.0}, {50000, 0.5}, {50000 + b, half}});
-    // ohne Daempfer immer frei
+    // without a damper always free
     a.damped = false;
     CHECK(pieces({{1000, 0}}) == std::vector<DamperPiece>{{0, 0.0}});
 }
@@ -337,11 +338,11 @@ TEST_CASE("InstrumentModels S306 half pedal at the tone: step 0 and free bit for
     core->compute(job, tone);
     CHECK(tone == normal);
     CHECK(core->tail(job, 30 * kRate) == to);
-    // der erste Punkt ist das Loslassen: vor dem Ende der Note, der Nachklang zaehlt weiter ab ihrem Ende
+    // the first point is the release: before the end of the note, the tail still counts from its end
     job.lanes = {Lane{std::string(kLaneMute), {{kRate / 4, 0.0}}}};
     CHECK(strokeFrom(job, PedalValues{}).hold == kRate / 4);
     CHECK(core->tail(job, 30 * kRate) == std::max<Frames>(1, to - kRate / 4));
-    // die Stufe in 16 Schritten; eine Taste ohne Daempfer hoert nicht auf die Spur
+    // the level in 16 steps; a key without a damper does not listen to the lane
     job.lanes = {Lane{std::string(kLaneMute), {{kRate / 2, 0.51}}}};
     CHECK(strokeFrom(job, PedalValues{}).dampers == std::vector<DamperPoint>{{kRate / 2, 8}});
     const DamperLaw law = coreType().damperLawFrom(valuesFrom(s));
@@ -384,7 +385,7 @@ TEST_CASE("Loop 31f Una corda in the planning: the state per strike and in the n
     using namespace lumi::loop;
     const InstrumentInfo info = infoOf(grandPiano());
     CHECK(std::any_of(info.switches.begin(), info.switches.end(), [](const CoreSwitch& k) { return k.name == QStringLiteral("unaCorda"); }));
-    // zwei gleiche Noten, das Pedal ab Schritt 8
+    // two equal notes, the pedal from step 8
     Loop loop = grandPianoLoop({Note{0, 4, 60}, Note{8, 4, 60}});
     loop.pattern.front().timeLanes.switchControl = {SwitchLane{QStringLiteral("unaCorda"), {{8.0, 1.0}}}};
     loop.sanitize();
@@ -400,7 +401,8 @@ TEST_CASE("Loop 31f Sostenuto on the grand piano: the note held when the pedal g
     using namespace lumi::loop;
     const Instrument instrument = grandPiano();
     const InstrumentInfo info = infoOf(instrument);
-    // C4 klingt beim Treten (Schritt 2), G4 kommt danach; beide 2 Schritte nach ihrem Anfang bzw. bei 4 losgelassen
+    // C4 is sounding when the pedal is pressed (step 2), G4 comes afterwards; both released 2 steps after their start
+    // or at 4
     Loop loop = grandPianoLoop({Note{0, 4, 60}, Note{4, 2, 67}});
     std::vector<lumi::loop::LanePoint> pedalPress{{2.0, 1.0}, {12.0, 0.0}};
     stepToLine(pedalPress);
@@ -412,7 +414,7 @@ TEST_CASE("Loop 31f Sostenuto on the grand piano: the note held when the pedal g
     CHECK(held.durationMs == 1500);
     CHECK(later.durationMs == 250);
 
-    // am Klang: das C4 faellt zwischen 0,6 s und 1,4 s nur wie eine freie Saite, das gedaempfte G4 ist da still
+    // on the sound: between 0.6 s and 1.4 s the C4 only falls like a free string, the damped G4 is silent there
     const auto left = [&](const ToneSpec& tone) {
         const Sound k = renderTone(instrument, tone, kRate);
         std::vector<float> x(k.data.size() / 2);
@@ -423,6 +425,6 @@ TEST_CASE("Loop 31f Sostenuto on the grand piano: the note held when the pedal g
     const std::vector<float> c = left(held);
     const std::vector<float> g = left(later);
     CHECK(levelDb(c, 1.2, 1.4) - levelDb(c, 0.3, 0.5) > -20.0);
-    CHECK(levelDb(c, 1.85, 1.95) - levelDb(c, 1.2, 1.4) < -30.0);  // nach dem Loslassen gedaempft
+    CHECK(levelDb(c, 1.85, 1.95) - levelDb(c, 1.2, 1.4) < -30.0);  // damped after the release
     CHECK(levelDb(g, 1.2, 1.4) - levelDb(g, 0.05, 0.2) < -60.0);
 }

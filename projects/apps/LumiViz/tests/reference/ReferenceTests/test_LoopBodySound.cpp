@@ -1,35 +1,36 @@
 /**
  ****************************************************************************************
- * @file   test_LoopKoerperKlang.cpp
- * @brief  Loop, Stufe 31c-7: die Antwort des Bodens und der Messteil (docs/audio/
- *         Spielweisen_Konzept.md §4.1, Entscheide Patrik S149/S150: AW1 a, FT1 a, PG1 a)
+ * @file   test_LoopBodySound.cpp
+ * @brief  Loop, stage 31c-7: the response of the soundboard and the measurement part (docs/audio/
+ *         Spielweisen_Konzept.md §4.1, decisions Patrik S149/S150: AW1 a, FT1 a, PG1 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton, ohne Engine, ohne Qt-Anwendung; der Steinway wird vom Arbeitsordner aus gelesen (die
- * Test-Exe aus dem Projekt-Root starten).
+ * Without sound, without the engine, without a Qt application; the Steinway is read from the working directory (start the
+ * test exe from the project root).
  *
- * - Ein Einmassenschwinger: die Antwort als Zeitreihe gegen die geschlossene Loesung
- *   a·(g''(t) + δ(t)), g(t) = e^(−σt) sin(ω_d t)/ω_d; der Weg Kraft → Druck.
- * - Die Laenge der Antwort am Steinway (AW1 a: tiefste Mode 38 Hz, η 1,1 % → rund 5 s); eine Mode, die 22 s
- *   klingt (AW2 a, S151: keine Grenze 8 s mehr); die schnelle Antwort auf dem Raster gegen die exakte (AW3-1 a,
- *   S151) an jedem mitgelieferten Koerper, unter −80 dB der Spitze.
- * - Der Vorlauf der Antwort (VB1 a, S225): 20 ms vor t = 0 gehoeren zu ihr; davor bleibt sie an jedem mitgelieferten
- *   Koerper unter −60 dB der Spitze, und mit ihm ist ihre Summe (die Antwort auf eine statische Kraft) klein.
- * - Ein Ton durch den Boden (Schritt 3): um die Antwort laenger, Stereo (Hoerorte `left`/`right`),
- *   links gleich der Faltung von Hand, die Antwort beim zweiten Ton aus dem Tonspeicher, ein
- *   fehlender Koerper aendert nichts. Leert den Tonspeicher vorher und nachher.
- * - „Body not found“ (SB1 a): ein Instrument in einem Wegwerf-Ordner, dessen Koerper es nicht gibt —
- *   der Bericht des Tonauftrags sagt es einmal, der Ton klingt ohne Boden.
- * - `LUMIVIZ_31C_WAV=<Ordner>` legt Hoerproben ab (ZA1 a, VA1 a: A0, C2, C4, C6, C8 bei mf, C4 bei pp/mf/ff;
- *   Familie Steinway ohne Boden, mit Boden und mit den zwei Glasboeden durch das Instrument; Familie MAESSTRO
- *   RP gegen MP1–MP3 ueber die Bausteine) mit einer Liste `liste.txt` — Patrik hoert sie gesammelt spaeter.
- * - **Messteil** nur mit `LUMIVIZ_31C7_MESSUNG=1` (Release-clang, einige Minuten): Zeit und Speicher je
- *   Antwort, Rechenzeit der Faltung je Ton, Schalldruck am Hoerort fuer alle 88 Tasten bei der
- *   hoechsten Anschlagstufe → der Wert von `kSchalldruckBezug` (PG1 a). Meldet nur Zahlen. Seit S151 (31c-8)
- *   fuer jeden mitgelieferten Koerper, mit dem lautesten Ton in dBFS beim festen Bezug (Kipppunkt von PG1 a).
+ * - A single-mass oscillator: the response as a time series against the closed-form solution
+ *   a·(g''(t) + δ(t)), g(t) = e^(−σt) sin(ω_d t)/ω_d; the path force → pressure.
+ * - The length of the response on the Steinway (AW1 a: lowest mode 38 Hz, η 1.1 % → about 5 s); a mode that sounds for 22 s
+ *   (AW2 a, S151: no limit of 8 s any more); the fast response on the grid against the exact one (AW3-1 a,
+ *   S151) on every bundled body, below −80 dB of the peak.
+ * - The pre-roll of the response (VB1 a, S225): 20 ms before t = 0 belong to it; before that it stays on every bundled
+ *   body below −60 dB of the peak, and with it its sum (the response to a static force) is small.
+ * - A tone through the soundboard (step 3): longer by the response, stereo (listening points `left`/`right`),
+ *   left equal to the convolution by hand, the response from the tone cache for the second tone, a
+ *   missing body changes nothing. Empties the tone cache before and after.
+ * - "Body not found" (SB1 a): an instrument in a throwaway folder whose body does not exist —
+ *   the report of the tone job says so once, the tone sounds without the soundboard.
+ * - `LUMIVIZ_31C_WAV=<Ordner>` stores listening samples (ZA1 a, VA1 a: A0, C2, C4, C6, C8 at mf, C4 at pp/mf/ff;
+ *   family Steinway without soundboard, with soundboard and with the two glass soundboards through the instrument;
+ *   family MAESSTRO RP against MP1–MP3 via the building blocks) with a list `liste.txt` — Patrik listens to them
+ *   together later.
+ * - **Measurement part** only with `LUMIVIZ_31C7_MESSUNG=1` (Release-clang, a few minutes): time and memory per
+ *   response, compute time of the convolution per tone, sound pressure at the listening point for all 88 keys at the
+ *   highest velocity level → the value of `kSoundPressureReference` (PG1 a). Reports only numbers. Since S151 (31c-8)
+ *   for every bundled body, with the loudest tone in dBFS at the fixed reference (tipping point of PG1 a).
  ****************************************************************************************
  */
 
@@ -40,7 +41,7 @@
 #include "InstrumentModels/hammer/HammerTone.hpp"
 #include "InstrumentModels/hammer/BackReaction.hpp"
 #include "loop/Instrument.hpp"
-#include "loop/Recording.hpp"  // schreibeWav
+#include "loop/Recording.hpp"  // writeWav
 #include "loop/Kit.hpp"
 #include "loop/Body.hpp"
 #include "loop/Loop.hpp"
@@ -76,7 +77,7 @@ double secondsSince(std::chrono::steady_clock::time_point t)
 
 TEST_CASE("Loop body 31c-7 response: a single-mass oscillator")
 {
-    // eine Mode bei 100 Hz, η = 2 %, φ = 2, G = 0,5: H = φG·(−ω²)/(ω_n² − ω² + jηω_nω)
+    // one mode at 100 Hz, η = 2 %, φ = 2, G = 0.5: H = φG·(−ω²)/(ω_n² − ω² + jηω_nω)
     kp::ModeInBody m;
     m.frequencyHz = 100.0;
     m.lossFactor = 0.02;
@@ -89,17 +90,17 @@ TEST_CASE("Loop body 31c-7 response: a single-mass oscillator")
     const std::size_t before = soundboardPreRoll(rate);
     REQUIRE(before == 960);  // 20 ms (VB1 a)
     REQUIRE(withPreRoll.size() == before + static_cast<std::size_t>(rate));
-    // mit reellem G ist die Antwort kausal: vor t = 0 nur das Nachschwingen des Sprungs (unter 1 % des ersten Werts)
+    // with real G the response is causal: before t = 0 only the ringing of the jump (below 1 % of the first value)
     double previous = 0.0;
     for (std::size_t k = 0; k + 1 < before; ++k) previous = std::max(previous, std::abs(withPreRoll[k]));
     MESSAGE("Single-mass oscillator before t = 0: largest value ", previous, " (without the last one before the jump)");
     CHECK(previous < 0.01);
     const std::vector<double> h(withPreRoll.begin() + static_cast<std::ptrdiff_t>(before), withPreRoll.end());
-    // geschlossen: g'' = e^(−σt)·((σ² − ω_d²) sin ω_d t − 2σω_d cos ω_d t)/ω_d, je Abtastwert mal T
+    // closed form: g'' = e^(−σt)·((σ² − ω_d²) sin ω_d t − 2σω_d cos ω_d t)/ω_d, per sample times T
     const double wn = 2.0 * std::numbers::pi * 100.0, sigma = 0.5 * 0.02 * wn, wd = wn * std::sqrt(1.0 - 0.0001);
-    // g'' springt bei t = 0 um 2σ; das bandbegrenzte Signal gibt den Sprung mit einem Nachschwingen wieder,
-    // das wie 1/k abklingt (bei k = 1 rund 0,6 % des groessten Werts) — verglichen wird ab 1 ms, dort
-    // rund 10⁻⁴; die ersten Werte werden berichtet
+    // g'' jumps by 2σ at t = 0; the band-limited signal reproduces the jump with a ringing
+    // that decays like 1/k (at k = 1 about 0.6 % of the largest value) — compared from 1 ms on, there
+    // about 10⁻⁴; the first values are reported
     double largest = 0.0, errorText = 0.0, errorStart = 0.0;
     std::size_t wo = 0;
     for (std::size_t k = 1; k < 4800; ++k)
@@ -119,9 +120,9 @@ TEST_CASE("Loop body 31c-7 response: a single-mass oscillator")
     MESSAGE("Single-mass oscillator: largest error from 1 ms on ", errorText / largest, " of the largest value (at k = ", wo,
             "), before that ", errorStart / largest);
     CHECK(errorText < 1e-3 * largest);
-    // der Stoss traegt a·δ: der erste Wert ist rund φG = 1
+    // the impulse carries a·δ: the first value is about φG = 1
     CHECK(h[0] == doctest::Approx(1.0).epsilon(0.01));
-    // Kraft → Druck: ein Impuls von einer Einheit (kHammerKraftBezug N) gibt die Antwort mal 200
+    // force → pressure: an impulse of one unit (kHammerForceReference N) gives the response times 200
     std::vector<float> impulse(10, 0.0f);
     impulse[0] = 1.0f;
     const std::vector<double> p = soundPressure(impulse, withPreRoll, rate);
@@ -136,7 +137,7 @@ TEST_CASE("Loop body 31c-7 response: length on the Steinway")
                     "start the test exe from the project root");
     const double length = kp::responseLengthS(allModes(body));
     MESSAGE("Length of the response on the Steinway: ", length, " s");
-    // bis S160 ueber 4 s (langsamste Mode 38 Hz mit eta 1,1 %); seit HU4-1 a faellt sie mit eta 3 % — rund 1,9 s
+    // until S160 over 4 s (slowest mode 38 Hz with eta 1.1 %); since HU4-1 a it falls with eta 3 % — about 1.9 s
     CHECK(length > 1.5);
     CHECK(length <= 4.0);
     CHECK(bridgePointOf(body, 21) == 0);
@@ -146,9 +147,9 @@ TEST_CASE("Loop body 31c-7 response: length on the Steinway")
 
 TEST_CASE("Loop body 31c-8 response fast against exact (AW3-1 a)")
 {
-    // das Raster mit exaktem Kern schmaler Resonanzen gegen jede Mode an jedem Punkt — an jedem mitgelieferten Koerper,
-    // je an zwei Stegpunkten und beiden Hoerorten, mit der vollen Laenge und den gezogenen Moden wie in der App:
-    // groesster Fehler unter −80 dB der Spitze
+    // the grid with the exact core of narrow resonances against every mode at every point — on every bundled body,
+    // at two bridge points and both listening points each, with the full length and the drawn modes as in the app:
+    // largest error below −80 dB of the peak
     const QDir folder(QStringLiteral("asset/loop/instrument_bodies"));
     const QStringList names = folder.entryList({QStringLiteral("*.lvinstbody")}, QDir::Files, QDir::Name);
     REQUIRE_MESSAGE(names.size() >= 3, "start the test exe from the project root");
@@ -161,7 +162,7 @@ TEST_CASE("Loop body 31c-8 response fast against exact (AW3-1 a)")
         const std::vector<kp::ModeInBody> modes = allModes(body);
         const std::size_t n = lumi::core_models::powerOfTwoFrom(static_cast<std::size_t>(std::ceil(kp::responseLengthS(modes) * rate)));
         double timeExact = 0.0, timeFast = 0.0, worst = 0.0;
-        // die Tasten 30 und 80, wo der Koerper sie hat (Fluegel); sonst sein erster und letzter Stegpunkt (Oud: 36, 60)
+        // the keys 30 and 80 where the body has them (grand piano); otherwise its first and last bridge point (oud: 36, 60)
         REQUIRE_FALSE(body.bridgeKeys.empty());
         REQUIRE_FALSE(body.listeningPoints.empty());
         const bool both = bridgePointOf(body, 30) >= 0 && bridgePointOf(body, 80) >= 0;
@@ -190,15 +191,15 @@ TEST_CASE("Loop body 31c-8 response fast against exact (AW3-1 a)")
             }
         MESSAGE(name.toStdString(), ": FFT ", n, ", largest error ", 20.0 * std::log10(worst), " dB of the peak; exact ",
                 timeExact / responses, " s, fast ", timeFast / responses, " s per response (", timeExact / timeFast, "x)");
-        CHECK(worst > 0.0);  // eine Antwort aus lauter Nullen prueft nichts
+        CHECK(worst > 0.0);  // a response of nothing but zeros checks nothing
         CHECK(worst < 1e-4);
     }
 }
 
 TEST_CASE("Loop body 31c-8 response: longer than 8 s (AW2 a)")
 {
-    // eine Mode bei 20 Hz, η = 0,5 % (wie die tiefste des duennen Glasbodens): bis −60 dB rund 22 s — die Antwort
-    // reicht so weit (keine Grenze 8 s mehr), und am Anfang faltet sich nichts vom Ende zurueck
+    // one mode at 20 Hz, η = 0.5 % (like the lowest of the thin glass soundboard): down to −60 dB about 22 s — the response
+    // reaches that far (no limit of 8 s any more), and at the beginning nothing wraps around from the end
     kp::ModeInBody m;
     m.frequencyHz = 20.0;
     m.lossFactor = 0.005;
@@ -209,13 +210,13 @@ TEST_CASE("Loop body 31c-8 response: longer than 8 s (AW2 a)")
     const double length = kp::responseLengthS(modes);
     CHECK(length == doctest::Approx(std::log(1000.0) / sigma));
     CHECK(length > 20.0);
-    const int rate = 8000;  // eine kleine Rate genuegt fuer 20 Hz und haelt den Fall kurz
+    const int rate = 8000;  // a small rate is enough for 20 Hz and keeps the case short
     const double t = 1.0 / rate;
     const std::vector<double> withPreRoll = soundboardResponse(modes, 0, 0, rate, length);
     const std::size_t before = soundboardPreRoll(rate);
     REQUIRE(withPreRoll.size() == before + static_cast<std::size_t>(std::ceil(length * rate)));
     const std::vector<double> h(withPreRoll.begin() + static_cast<std::ptrdiff_t>(before), withPreRoll.end());
-    // gegen die geschlossene Loesung (wie beim Einmassenschwinger) in der ersten Sekunde und um 8 s, ab 1 ms
+    // against the closed-form solution (as for the single-mass oscillator) in the first second and around 8 s, from 1 ms on
     const double wd = wn * std::sqrt(1.0 - 0.005 * 0.005 / 4.0);
     double largest = 0.0, errorText = 0.0;
     for (const auto& [from, to] : {std::pair{8, rate}, std::pair{8 * rate - 400, 8 * rate + 400}})
@@ -229,7 +230,7 @@ TEST_CASE("Loop body 31c-8 response: longer than 8 s (AW2 a)")
         }
     MESSAGE("Response ", length, " s; largest error against the closed-form solution ", errorText / largest, " of the largest value");
     CHECK(errorText < 1e-3 * largest);
-    // um 8 s klingt sie noch deutlich (rund −22 dB des Anfangs) — frueher endete sie dort
+    // around 8 s it still sounds clearly (about −22 dB of the beginning) — it used to end there
     double um8 = 0.0;
     for (int k = 8 * rate - 400; k < 8 * rate + 400; ++k) um8 = std::max(um8, std::abs(h[static_cast<std::size_t>(k)]));
     CHECK(um8 > 0.05 * largest);
@@ -237,9 +238,10 @@ TEST_CASE("Loop body 31c-8 response: longer than 8 s (AW2 a)")
 
 TEST_CASE("Loop body pre-roll of the response (VB1 a)")
 {
-    // an jedem mitgelieferten Koerper, je an zwei Stegpunkten und beiden Hoerorten: die Antwort auf 0,5 s mehr gerechnet —
-    // was vor t = 0 liegt, steht am Ende der periodischen Antwort. Vor −20 ms (dem Vorlauf) bleibt sie unter −60 dB der
-    // Spitze; die Summe der Antwort mit Vorlauf (= H(0), die Antwort auf eine statische Kraft) ist klein gegen die ohne
+    // on every bundled body, at two bridge points and both listening points each: the response computed over 0.5 s more —
+    // what lies before t = 0 is at the end of the periodic response. Before −20 ms (the pre-roll) it stays below −60 dB
+    // of the peak; the sum of the response with pre-roll (= H(0), the response to a static force) is small against the
+    // one without
     const QDir folder(QStringLiteral("asset/loop/instrument_bodies"));
     const QStringList names = folder.entryList({QStringLiteral("*.lvinstbody")}, QDir::Files, QDir::Name);
     REQUIRE_MESSAGE(names.size() >= 3, "start the test exe from the project root");
@@ -272,7 +274,7 @@ TEST_CASE("Loop body pre-roll of the response (VB1 a)")
                 for (std::size_t k = 0; k < before; ++k) en += time[k] * time[k];
                 early = std::max(early, previous / peak);
                 energyBefore = std::max(energyBefore, ev / en);
-                // die Antwort, wie das Programm sie nimmt: mit Vorlauf, und ohne ihn (bis S224)
+                // the response as the program takes it: with pre-roll, and without it (until S224)
                 const std::vector<double> h = soundboardResponse(modes, j, o, rate, lengthS);
                 REQUIRE(h.size() == before + frames);
                 double without = 0.0, with = 0.0;
@@ -294,7 +296,7 @@ TEST_CASE("Loop body pre-roll of the response (VB1 a)")
 
 TEST_CASE("Loop body 31c-7 tone through the soundboard (AW1 a; FT1 a; PG1 a)")
 {
-    toneCache().clear();  // die Antwort liegt im Tonspeicher des ganzen Programms
+    toneCache().clear();  // the response lies in the tone cache of the whole program
     Instrument without;
     without.layers[0] = grandpianotest::grandPianoLayer();
     without.keyboard = Keyboard{};
@@ -305,23 +307,23 @@ TEST_CASE("Loop body 31c-7 tone through the soundboard (AW1 a; FT1 a; PG1 a)")
     REQUIRE_MESSAGE(noiseFloor, "steinway_d.lvinstbody not found — start the test exe from the project root");
     CHECK(noiseFloor->body.listeningPoints[static_cast<std::size_t>(noiseFloor->left)] == "left");
     CHECK(noiseFloor->body.listeningPoints[static_cast<std::size_t>(noiseFloor->right)] == "right");
-    CHECK(soundboardOf(QStringLiteral("lib:steinway_d")).get() == noiseFloor.get());  // einmal geladen
+    CHECK(soundboardOf(QStringLiteral("lib:steinway_d")).get() == noiseFloor.get());  // loaded once
 
     const Sound a = renderTone(without, 60, 500.0, rate);
     auto t0 = std::chrono::steady_clock::now();
     const Sound b = renderTone(with, 60, 500.0, rate);
     MESSAGE("Tone with soundboard: ", secondsSince(t0), " s (with building the response)");
-    // 31i-8 (LT2 a): der Ton klingt durch den bespannten Boden, die Datei bleibt der blanke
+    // 31i-8 (LT2 a): the tone sounds through the strung soundboard, the file stays the bare one
     const std::shared_ptr<const SoundboardInSound> strung = soundboardFor(with.layers[0]);
     REQUIRE(strung);
-    CHECK(soundboardFor(with.layers[0]).get() == strung.get());  // einmal gerechnet
+    CHECK(soundboardFor(with.layers[0]).get() == strung.get());  // computed once
     CHECK(strung->fingerprint != noiseFloor->fingerprint);
     REQUIRE(strung->body.modes.size() == noiseFloor->body.modes.size());
     for (std::size_t i = 0; i < noiseFloor->body.modes.size(); ++i)
         REQUIRE(strung->body.modes[i].lossFactor > noiseFloor->body.modes[i].lossFactor);
     const std::shared_ptr<const Sound> response = soundboardResponseFor(*strung, 60, rate);
     REQUIRE(response);
-    // ohne Boden die Kraft auf beiden Seiten gleich; mit Boden um die Antwort laenger und Stereo
+    // without soundboard the force is equal on both sides; with soundboard longer by the response and stereo
     REQUIRE(b.frames() == a.frames() + soundboardReleaseTail(*response, rate));
     REQUIRE(soundboardReleaseTail(*response, rate) == response->frames() - 1 - static_cast<std::int64_t>(soundboardPreRoll(rate)));
     double difference = 0.0, peak = 0.0;
@@ -333,8 +335,8 @@ TEST_CASE("Loop body 31c-7 tone through the soundboard (AW1 a; FT1 a; PG1 a)")
     MESSAGE("Peak left ", 20.0 * std::log10(peak), " dBFS, largest difference left/right ", difference);
     CHECK(difference > 0.01 * peak);
     CHECK(peak < 1.0);
-    // links gegen die Faltung von Hand: die Kraft des Kerns, vom Boden gebremst, mit der Antwort links; ohne Boden im Auftrag
-    // ist sie die linke Seite des Tons ohne Koerper
+    // left against the convolution by hand: the force of the core, braked by the soundboard, with the response left;
+    // without a soundboard in the job it is the left side of the tone without a body
     const std::shared_ptr<const lumi::core_models::ToneCore> toneCore = toneCoreFor(without.layers[0]);
     REQUIRE(toneCore);
     lumi::core_models::ToneJob job = lumi::core_models::singleNote(60, toneHz(60), 0, rate / 2, a.frames(), rate);
@@ -344,7 +346,7 @@ TEST_CASE("Loop body 31c-7 tone through the soundboard (AW1 a; FT1 a; PG1 a)")
     double withoutSoundboard = 0.0;
     for (std::size_t i = 0; i < force.size(); ++i) withoutSoundboard = std::max(withoutSoundboard, static_cast<double>(std::abs(force[i] - a.data[2 * i])));
     CHECK(withoutSoundboard < 1e-6);
-    // die Bremsung je Taste rechnet der Kern einmal je Instrument (nur Zahlen)
+    // the core computes the braking per key once per instrument (numbers only)
     for (const int key : {21, 40, 60, 84})
     {
         t0 = std::chrono::steady_clock::now();
@@ -364,12 +366,12 @@ TEST_CASE("Loop body 31c-7 tone through the soundboard (AW1 a; FT1 a; PG1 a)")
     for (std::size_t i = 0; i < p.size(); ++i) errorText = std::max(errorText, std::abs(p[i] / kSoundPressureReference - b.data[2 * i]));
     MESSAGE("left against the convolution by hand: ", errorText / peak, " of the peak");
     CHECK(errorText < 1e-5 * peak);
-    // der zweite Ton nimmt die Antwort aus dem Tonspeicher und gleicht dem ersten Bit fuer Bit
+    // the second tone takes the response from the tone cache and equals the first bit for bit
     const std::uint64_t previous = toneCache().status().matches;
     const Sound c = renderTone(with, 60, 500.0, rate);
     CHECK(toneCache().status().matches > previous);
     CHECK(c.data == b.data);
-    // einen Koerper, den es nicht gibt, hat der Ton nicht: er klingt wie ohne Boden
+    // a body that does not exist, the tone does not have: it sounds as without a soundboard
     Instrument wrongButton = without;
     wrongButton.layers[0].bodyRef = QStringLiteral("lib:gibt_es_nicht");
     CHECK(soundboardOf(QStringLiteral("lib:gibt_es_nicht")) == nullptr);
@@ -379,7 +381,7 @@ TEST_CASE("Loop body 31c-7 tone through the soundboard (AW1 a; FT1 a; PG1 a)")
 
 TEST_CASE("Loop Koerper 31c-7 Body not found (SB1 a)")
 {
-    // ein Instrument, dessen Koerper es nicht gibt: der Ton klingt ohne Boden, der Bericht sagt es einmal
+    // an instrument whose body does not exist: the tone sounds without a soundboard, the report says so once
     toneCache().clear();
     QTemporaryDir tmp;
     REQUIRE(tmp.isValid());
@@ -400,10 +402,10 @@ TEST_CASE("Loop Koerper 31c-7 Body not found (SB1 a)")
 
 TEST_CASE("Loop body 31c listening samples (LUMIVIZ_31C_WAV)")
 {
-    // ZA1 a, VA1 a: je Koerper A0, C2, C4, C6, C8 bei mf, dazu C4 bei pp, mf, ff, Stereo; je Familie gegen ihre
-    // Grundlage — der Steinway ohne Boden, mit Boden, mit den zwei Glasboeden (wie im Programm, `rendereTon`);
-    // der MAESSTRO-Pruefstein RP gegen MP1–MP3 (Testdaten, nicht ueber `lib:` erreichbar — ueber die Bausteine
-    // des Programms: Kraft der Hammer-Saite, Antwort aus dem Tonspeicher, Faltung)
+    // ZA1 a, VA1 a: per body A0, C2, C4, C6, C8 at mf, plus C4 at pp, mf, ff, stereo; per family against its
+    // base — the Steinway without soundboard, with soundboard, with the two glass soundboards (as in the program,
+    // `renderTone`); the MAESSTRO touchstone RP against MP1–MP3 (test data, not reachable via `lib:` — via the building
+    // blocks of the program: force of the hammer string, response from the tone cache, convolution)
     const QString folder = qEnvironmentVariable("LUMIVIZ_31C_WAV");
     if (folder.isEmpty())
     {
@@ -415,7 +417,7 @@ TEST_CASE("Loop body 31c listening samples (LUMIVIZ_31C_WAV)")
     const int rate = 48000;
     const std::vector<std::pair<int, int>> mf{{21, -12}, {36, -12}, {60, -12}, {84, -12}, {108, -12}};
     const std::vector<std::pair<int, int>> c4{{60, -26}, {60, -12}, {60, 0}};
-    // je Ton 1,2 s gehalten, alle 2,5 s einer; der Nachklang laeuft ueber den naechsten
+    // each tone held 1.2 s, one every 2.5 s; the tail runs over the next one
     const auto distance = static_cast<std::size_t>(2.5 * rate);
     const auto write = [&](const QString& name, const std::vector<float>& sequence) {
         float peak = 0.0f;
@@ -437,7 +439,7 @@ TEST_CASE("Loop body 31c listening samples (LUMIVIZ_31C_WAV)")
         write(name, sequence);
     };
 
-    // Familie Steinway: durch das Instrument wie im Programm
+    // Family Steinway: through the instrument as in the program
     Instrument without;
     without.layers[0] = grandpianotest::grandPianoLayer();
     without.keyboard = Keyboard{};
@@ -468,8 +470,8 @@ TEST_CASE("Loop body 31c listening samples (LUMIVIZ_31C_WAV)")
                  set);
         }
 
-    // Familie MAESSTRO: die Kraft der Hammer-Saite (wie `rendereTon`: gehalten 1,2 s, Daempfer unter
-    // `ungedaempftAb`), gefaltet mit der Antwort des Koerpers je Hoerort
+    // Family MAESSTRO: the force of the hammer string (like `renderTone`: held 1.2 s, damper below
+    // `undampedFrom`), convolved with the response of the body per listening point
     const QString testData = QStringLiteral("projects/apps/LumiViz/tests/common/TestSupport/koerper/");
     const int undampedFrom = kDefaultUndampedFrom;
     for (const auto& [part, set] : {std::pair{QStringLiteral("mf"), mf}, std::pair{QStringLiteral("c4_pp_mf_ff"), c4}})
@@ -477,7 +479,7 @@ TEST_CASE("Loop body 31c listening samples (LUMIVIZ_31C_WAV)")
         {
             auto noiseFloor = std::make_shared<SoundboardInSound>();
             REQUIRE_MESSAGE(loadBody(testData + QLatin1String(file) + QStringLiteral(".lvinstbody"), noiseFloor->body), file);
-            REQUIRE(noiseFloor->body.listeningPoints.size() == 2);  // left, right wie im Programm
+            REQUIRE(noiseFloor->body.listeningPoints.size() == 2);  // left, right as in the program
             noiseFloor->modes = allModes(noiseFloor->body);
             noiseFloor->lengthS = kp::responseLengthS(noiseFloor->modes);
             noiseFloor->fingerprint = QStringLiteral("test:") + QLatin1String(file);
@@ -530,7 +532,7 @@ TEST_CASE("Loop body 31c listening samples (LUMIVIZ_31C_WAV)")
 namespace
 {
 
-/// Der Messteil an einem Koerper: Zeit je Antwort, Ton, Faltung und Schalldruck je Taste.
+/// The measurement part on one body: time per response, tone, convolution and sound pressure per key.
 void measureBody(const kp::Body& body)
 {
     const int rate = 48000;
@@ -543,7 +545,7 @@ void measureBody(const kp::Body& body)
     MESSAGE("Response: ", lengthS, " s, ", frames, " samples, FFT ", lumi::core_models::powerOfTwoFrom(frames), "; als float ",
             frames * 4.0 / 1048576.0, " MB per response, 88 x 2 listening points ", 176.0 * frames * 4.0 / 1048576.0, " MB");
 
-    // (1) Zeit je Antwort, ein Thread
+    // (1) time per response, one thread
     for (const int key : {21, 40, 41, 60, 88, 108})
     {
         t0 = std::chrono::steady_clock::now();
@@ -551,7 +553,7 @@ void measureBody(const kp::Body& body)
         MESSAGE("Response key ", key, ": ", secondsSince(t0), " s");
     }
 
-    // (2) Ton, Faltung und Schalldruck je Taste bei der hoechsten Anschlagstufe (0), eine Sekunde gehalten
+    // (2) tone, convolution and sound pressure per key at the highest velocity level (0), held one second
     const HammerString& stringIndex = defaultHammerString();
     const int undampedFrom = kDefaultUndampedFrom;
     struct Result
@@ -592,7 +594,7 @@ void measureBody(const kp::Body& body)
     };
     t0 = std::chrono::steady_clock::now();
     std::vector<Result> all;
-    for (int from = 21; from <= 108; from += 8)  // je acht zugleich — eine Taste braucht rund 70 MB
+    for (int from = 21; from <= 108; from += 8)  // eight at a time — one key takes about 70 MB
     {
         std::vector<std::future<Result>> running;
         for (int key = from; key < from + 8 && key <= 108; ++key) running.push_back(std::async(std::launch::async, compute, key));
@@ -631,7 +633,7 @@ TEST_CASE("Loop body 31c-7 measuring part (AW1 a; FT1 a; PG1 a)")
         MESSAGE("LUMIVIZ_31C7_MESSUNG not set — the measuring part does not run");
         return;
     }
-    // jeder mitgelieferte Koerper (S151, 31c-8: PG1 a kippt, wenn eine Variante beim festen Bezug ueber 0 dBFS geht)
+    // every bundled body (S151, 31c-8: PG1 a tips if a variant goes above 0 dBFS at the fixed reference)
     const QDir folder(QStringLiteral("asset/loop/instrument_bodies"));
     const QStringList names = folder.entryList({QStringLiteral("*.lvinstbody")}, QDir::Files, QDir::Name);
     REQUIRE_MESSAGE(!names.isEmpty(), "start the test exe from the project root");

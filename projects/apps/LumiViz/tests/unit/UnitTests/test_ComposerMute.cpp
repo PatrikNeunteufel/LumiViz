@@ -1,17 +1,17 @@
 /**
  ****************************************************************************************
  * @file   test_ComposerMute.cpp
- * @brief  Composer: Mute fuer spontane Durchsagen — das Mute-Profil, sein
- *         Verlauf ueber der Zeit und die Profile als Dateien
- *         (Vorgabe Patrik S101; docs/ui/Composer_Konzept.md §4)
+ * @brief  Composer: mute for spontaneous announcements — the mute profile, its
+ *         course over time and the profiles as files
+ *         (requirement Patrik S101; docs/ui/Composer_Konzept.md §4)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Nur das Modell: kein Ton, kein Fenster. Die Zeit reicht der Test herein.
+ * Only the model: no sound, no window. The test passes in the time.
  *
- * Rueckbau (Konzept §12): diese Datei loeschen, Zeile in Source.cmake nehmen.
+ * Removal (concept §12): delete this file, take the line out of Source.cmake.
  ****************************************************************************************
  */
 
@@ -63,12 +63,12 @@ TEST_SUITE("ComposerMute")
         MuteContour v;
         v.setProfile(p);
 
-        // am Anfang: voll, nichts blendet
+        // at the beginning: full, nothing is fading
         CHECK_FALSE(v.muted());
         CHECK(v.factorAt(0) == doctest::Approx(1.0));
         CHECK_FALSE(v.isFading(0));
 
-        // stumm: linear in 400 ms von 1 auf 0,2 — und dort bleibt es
+        // muted: linearly from 1 to 0.2 in 400 ms — and there it stays
         v.toggle(true, 10000);
         CHECK(v.muted());
         CHECK(v.factorAt(10000) == doctest::Approx(1.0));
@@ -79,11 +79,11 @@ TEST_SUITE("ComposerMute")
         CHECK_FALSE(v.isFading(10400));
         CHECK(v.factorAt(99999) == doctest::Approx(0.2));
 
-        // derselbe Zustand noch einmal: nichts beginnt neu
+        // the same state once more: nothing starts anew
         v.toggle(true, 50000);
         CHECK(v.factorAt(50000) == doctest::Approx(0.2));
 
-        // zurueck: in 1000 ms von 0,2 auf 1
+        // back: from 0.2 to 1 in 1000 ms
         v.toggle(false, 60000);
         CHECK_FALSE(v.muted());
         CHECK(v.factorAt(60000) == doctest::Approx(0.2));
@@ -103,7 +103,7 @@ TEST_SUITE("ComposerMute")
 
         v.toggle(true, 0);
         CHECK(v.factorAt(100) == doctest::Approx(0.75));
-        // nach einem Viertel des Wegs wieder zurueck: von 0,75 aus, ein Viertel der Einblendzeit
+        // back again after a quarter of the way: from 0.75, a quarter of the fade-in time
         v.toggle(false, 100);
         CHECK(v.factorAt(100) == doctest::Approx(0.75));
         CHECK(v.factorAt(225) == doctest::Approx(0.875));
@@ -111,11 +111,11 @@ TEST_SUITE("ComposerMute")
         CHECK(v.factorAt(350) == doctest::Approx(1.0));
         CHECK_FALSE(v.isFading(350));
 
-        // und umgekehrt: mitten im Einblenden wieder stumm
+        // and the other way round: muted again in the middle of the fade-in
         v.toggle(true, 1000);
-        v.toggle(false, 1400);  // ganz unten
+        v.toggle(false, 1400);  // all the way down
         CHECK(v.factorAt(1900) == doctest::Approx(0.5));
-        v.toggle(true, 1900);  // von 0,5 hinunter: die halbe Ausblendzeit
+        v.toggle(true, 1900);  // down from 0.5: half the fade-out time
         CHECK(v.factorAt(1900) == doctest::Approx(0.5));
         CHECK(v.factorAt(2000) == doctest::Approx(0.25));
         CHECK(v.factorAt(2100) == doctest::Approx(0.0));
@@ -132,17 +132,17 @@ TEST_SUITE("ComposerMute")
         MuteContour v;
         v.setProfile(soft);
         v.toggle(true, 0);
-        // die S-Kurve: am Anfang langsamer als die Gerade, in der Mitte gleich, am Ende wieder langsamer
+        // the S-curve: slower than the straight line at the beginning, equal in the middle, slower again at the end
         CHECK(v.factorAt(100) > 0.9);
         CHECK(v.factorAt(500) == doctest::Approx(0.5));
         CHECK(v.factorAt(900) < 0.1);
-        // die Ausblendung liest ihre Form rueckwaerts — wie am Clip
+        // the fade-out reads its shape backward — as on the clip
         CHECK(v.factorAt(250) == doctest::Approx(fadeLevel(soft.fadeOutShape, 0.25, true)));
         v.toggle(false, 5000);
         CHECK(v.factorAt(5250) == doctest::Approx(fadeLevel(soft.fadeInShape, 0.25, false)));
-        CHECK(v.factorAt(5500) < 0.5);  // Ease in: kommt spaet
+        CHECK(v.factorAt(5500) < 0.5);  // Ease in: comes late
 
-        // ein hartes Profil, mitten im Lauf gesetzt: die laufende Blende laeuft zu Ende
+        // a hard profile, set in the middle of the run: the running fade runs to its end
         MuteProfile hard;
         hard.fadeOutMs = 0;
         hard.fadeInMs = 0;
@@ -150,14 +150,14 @@ TEST_SUITE("ComposerMute")
         v.setProfile(hard);
         CHECK(v.isFading(5500));
         CHECK(v.factorAt(6000) == doctest::Approx(1.0));
-        // ab dem naechsten Umschalten gilt es: sofort unten, sofort oben
+        // from the next switching on it applies: down at once, up at once
         v.toggle(true, 7000);
         CHECK(v.factorAt(7000) == doctest::Approx(0.0));
         CHECK_FALSE(v.isFading(7000));
         v.toggle(false, 7001);
         CHECK(v.factorAt(7001) == doctest::Approx(1.0));
 
-        // „nur leiser": Zielpegel 100 % aendert nichts
+        // "only quieter": a target level of 100 % changes nothing
         MuteProfile nothing;
         nothing.targetLevel = 1.0;
         v.setProfile(nothing);
@@ -188,13 +188,13 @@ TEST_SUITE("ComposerMute")
         CHECK(loaded.fadeInMs == 2500);
         CHECK(loaded.fadeInShape.points.front().form == CurveShape::Bezier);
 
-        // etwas anderes ist kein Profil — das Ziel bleibt, wie es war
+        // anything else is not a profile — the target stays as it was
         QJsonObject foreign = json;
         foreign.insert(QStringLiteral("format"), QStringLiteral("lumiviz-curve"));
         MuteProfile untouched = p;
         CHECK_FALSE(profileFromJson(foreign, untouched));
         CHECK(same(untouched, p));
-        // ohne Formen: linear
+        // without shapes: linear
         QJsonObject tight;
         tight.insert(QStringLiteral("format"), QStringLiteral("lumiviz-mute"));
         tight.insert(QStringLiteral("level"), 0.5);
@@ -222,7 +222,7 @@ TEST_SUITE("ComposerMute")
         CHECK(same(loaded, p));
         CHECK_FALSE(muteprofile::save(QStringLiteral("   "), p));
 
-        // ein mitgeliefertes, von Hand in den Asset-Ordner der Test-Wurzel
+        // a bundled one, by hand into the asset folder of the test root
         const QString asset = muteprofile::assetFolder();
         REQUIRE(QDir().mkpath(asset));
         {
@@ -236,21 +236,21 @@ TEST_SUITE("ComposerMute")
             REQUIRE(g.open(QIODevice::WriteOnly));
             g.write(QJsonDocument(profileToJson(hard)).toJson());
         }
-        // das eigene verdraengt das gleichnamige mitgelieferte
+        // the user's own displaces the bundled one of the same name
         CHECK(names() == QStringList{QStringLiteral("[Hart]"), QStringLiteral("Meine Ansage")});
         const muteprofile::Entry hard = muteprofile::find(QStringLiteral("HART"));
         REQUIRE(hard.bundled);
         CHECK_FALSE(muteprofile::deleteKit(hard));
         CHECK(QFile::exists(hard.filePath));
 
-        // unlesbar: abgelehnt
+        // unreadable: rejected
         QFile broken(QDir(asset).filePath(QStringLiteral("Kaputt.lvmute")));
         REQUIRE(broken.open(QIODevice::WriteOnly));
         broken.write("{ kein json");
         broken.close();
         CHECK_FALSE(muteprofile::load(broken.fileName(), loaded));
 
-        // das gewaehlte Profil ueber den Neustart: der Name; fehlt es, gilt die Vorgabe
+        // the selected profile across the restart: the name; if it is missing, the default applies
         const QString org = QCoreApplication::organizationName();
         const QString app = QCoreApplication::applicationName();
         QCoreApplication::setOrganizationName(QStringLiteral("LumiVizTest"));
@@ -268,9 +268,9 @@ TEST_SUITE("ComposerMute")
         QCoreApplication::setOrganizationName(org);
         QCoreApplication::setApplicationName(app);
 
-        // loeschen
+        // delete
         CHECK(muteprofile::deleteKit(muteprofile::find(QStringLiteral("Meine Ansage"))));
-        // das eigene ist weg, das mitgelieferte gleichen Namens wieder zu sehen
+        // the user's own is gone, the bundled one of the same name visible again
         CHECK_FALSE(names().contains(QStringLiteral("Meine Ansage")));
         CHECK(names().contains(QStringLiteral("[meine ansage]")));
     }
@@ -310,7 +310,7 @@ TEST_SUITE("ComposerMute")
             muteprofile::setSelected(QStringLiteral("Ansage"));
 
             CHECK(MuteSwitch::present() == nullptr);
-            CHECK(muteFactorForVisuals() == 1.0f);  // ohne Schalter: nichts wird angefasst
+            CHECK(muteFactorForVisuals() == 1.0f);  // without a switch: nothing is touched
             MuteSwitch& switchControl = MuteSwitch::instance();
             CHECK(MuteSwitch::present() == &switchControl);
             std::int64_t time = 0;
@@ -321,7 +321,7 @@ TEST_SUITE("ComposerMute")
             int reported = 0;
             QObject::connect(&switchControl, &MuteSwitch::toggled, &app, [&reported](bool) { ++reported; });
 
-            // stumm: der Pegel des Players geht nach dem Profil hinunter
+            // muted: the level of the player goes down according to the profile
             switchControl.toggle(true);
             CHECK(switchControl.muted());
             CHECK(reported == 1);
@@ -331,13 +331,13 @@ TEST_SUITE("ComposerMute")
             time = 400;
             switchControl.bar();
             CHECK(player.p == doctest::Approx(0.2f));
-            // die Visuals sehen davon nichts (Vorgabe des Profils)
+            // the visuals see nothing of it (default of the profile)
             CHECK(switchControl.factorForVisuals() == 1.0);
             CHECK(muteFactorForVisuals() == 1.0f);
-            switchControl.toggle(true);  // derselbe Zustand: nichts geschieht
+            switchControl.toggle(true);  // the same state: nothing happens
             CHECK(reported == 1);
 
-            // und wieder hinauf
+            // and up again
             switchControl.toggle(false);
             CHECK(reported == 2);
             time = 900;
@@ -347,8 +347,8 @@ TEST_SUITE("ComposerMute")
             switchControl.bar();
             CHECK(player.p == doctest::Approx(1.0f));
 
-            // ein Profil mit „Visuals follow": Spektrum und Wellenform gehen mit —
-            // die ganze Absenkung lang, auch waehrend der Ton zurueckkommt
+            // a profile with "Visuals follow": spectrum and waveform go along —
+            // for the whole reduction, also while the sound is coming back
             profile.visualsFollow = true;
             REQUIRE(muteprofile::save(QStringLiteral("Ansage"), profile));
             switchControl.loadProfile();
@@ -365,7 +365,7 @@ TEST_SUITE("ComposerMute")
             time = 7000;
             CHECK(switchControl.factorForVisuals() == doctest::Approx(1.0));
 
-            // ein Player, der spaeter dazukommt, bekommt den Pegel, der gerade gilt
+            // a player that joins later gets the level that currently applies
             switchControl.toggle(true);
             time = 9000;
             LevelPlayer later;
@@ -375,7 +375,7 @@ TEST_SUITE("ComposerMute")
             switchControl.setClockForTests(nullptr);
             QSettings().clear();
         }
-        // mit der QApplication geht auch der Schalter
+        // the switch goes away with the QApplication
         CHECK(MuteSwitch::present() == nullptr);
         QCoreApplication::setOrganizationName(org);
         QCoreApplication::setApplicationName(name);
@@ -394,12 +394,12 @@ TEST_SUITE("ComposerMute")
             MuteProfile profile;
             REQUIRE(muteprofile::load(e.filePath, profile));
             CHECK(profile.targetLevel >= 0.0);
-            CHECK(profile.targetLevel < 1.0);  // sonst taete der Knopf nichts
+            CHECK(profile.targetLevel < 1.0);  // otherwise the button would do nothing
             CHECK(profile.fadeOutShape.value(1.0) == doctest::Approx(1.0));
             CHECK(profile.fadeInShape.value(1.0) == doctest::Approx(1.0));
         }
         CHECK(bundled == 3);
-        // die drei, mit ihren Werten
+        // the three, with their values
         MuteProfile announcement;
         REQUIRE(muteprofile::load(muteprofile::find(QStringLiteral("Announcement")).filePath, announcement));
         CHECK(announcement.targetLevel == doctest::Approx(0.2));

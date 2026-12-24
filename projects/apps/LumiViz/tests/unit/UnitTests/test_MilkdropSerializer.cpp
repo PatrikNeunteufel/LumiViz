@@ -1,12 +1,12 @@
 /**
  ****************************************************************************************
  * @file   test_MilkdropSerializer.cpp
- * @brief  Tests fuer die .lvfx-Schwester-Persistenz des Milkdrop-Hosts (M6):
- *         Voll-Roundtrip (Scalars, Code, Shader, Waves/Shapes, Blur), Defaults
- *         bei fehlenden Feldern, Typ-Erkennung, Korpus-Roundtrip-Gate
+ * @brief  Tests for the .lvfx sister persistence of the Milkdrop host (M6):
+ *         full round trip (scalars, code, shaders, waves/shapes, blur), defaults
+ *         for missing fields, type detection, corpus round trip gate
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  ****************************************************************************************
  */
 
@@ -38,7 +38,7 @@ std::filesystem::path repoRoot()
     return p;
 }
 
-/// Synthetisches Preset mit allen Baustein-Arten (Wave, Shape, Shader, Blur)
+/// Synthetic preset with all kinds of building blocks (wave, shape, shader, blur)
 PresetState makeFullState()
 {
     const auto r = parse(
@@ -123,7 +123,7 @@ TEST_CASE("MilkdropSerializer: full round trip keeps all fields")
     CHECK(b.psVersion == a.psVersion);
     CHECK(b.name == a.name);
 
-    // Klassifikation wird aus dem Shader-Text neu abgeleitet (SSOT)
+    // The classification is derived anew from the shader text (SSOT)
     CHECK(b.compInfo.shaderClass == a.compInfo.shaderClass);
     CHECK(b.compInfo.shaderClass == lumi::milk::ShaderClass::Md1Plus);
     CHECK(b.compInfo.gain == doctest::Approx(a.compInfo.gain));
@@ -154,7 +154,7 @@ TEST_CASE("MilkdropSerializer: missing fields -> CState defaults and no hard fai
     header["type"] = "milkdrop";
     QJsonObject doc;
     doc["header"] = header;
-    doc["preset"] = QJsonObject();  // leer
+    doc["preset"] = QJsonObject();  // empty
 
     QStringList report;
     const PresetState s = presetFromJson(doc, &report);
@@ -164,7 +164,7 @@ TEST_CASE("MilkdropSerializer: missing fields -> CState defaults and no hard fai
     CHECK(s.waves.empty());
     CHECK(s.warpInfo.shaderClass == lumi::milk::ShaderClass::None);
 
-    // ganz ohne preset-Objekt: Defaults + Report-Notiz
+    // entirely without a preset object: defaults + report note
     QJsonObject broken;
     broken["header"] = header;
     QStringList report2;
@@ -189,7 +189,7 @@ TEST_CASE("MilkdropSerializer: file round trip + type detection")
     CHECK(b.name == a.name);
     CHECK(b.compInfo.shaderClass == lumi::milk::ShaderClass::Md1Plus);
 
-    // Fremdformat wird sauber abgelehnt (MultiEffect-Chain hat keinen Milk-Typ)
+    // A foreign format is rejected cleanly (a MultiEffect chain has no Milk type)
     const QString chainPath = tmp.filePath("chain.lvfx");
     {
         QFile f(chainPath);
@@ -242,7 +242,7 @@ TEST_CASE("MilkdropSerializer: sprite round trip (MilkDrop2077 sections)")
     PresetState s;
     lumi::milkdrop::SpriteState sp;
     sp.index = 3;
-    sp.enabled = false;  // LumiViz-Erweiterung S76 (Default true)
+    sp.enabled = false;  // LumiViz extension S76 (default true)
     sp.imageName = "sprites\\Jello1.png";
     sp.colorKey = 0x102030u;
     sp.layer = 2;
@@ -282,9 +282,9 @@ TEST_CASE("MilkdropSerializer: sprite round trip (MilkDrop2077 sections)")
     CHECK(b.code == "x=0.5+0.1*sin(time);");
 }
 
-// S76: Basis-Welle und Kaltstart-Saat schaltbar (LumiViz-Erweiterungen) —
-// Bestands-Dokumente ohne die Felder laden mit eingeschalteter Welle bzw.
-// Rausch-Saat (= bisheriges Verhalten).
+// S76: base wave and cold start seed switchable (LumiViz extensions) —
+// legacy documents without the fields load with the wave switched on or with the
+// noise seed respectively (= previous behavior).
 TEST_CASE("MilkdropSerializer: basicWaveEnabled/coldStartSeed make the round trip; missing = on")
 {
     PresetState a;
@@ -304,8 +304,8 @@ TEST_CASE("MilkdropSerializer: basicWaveEnabled/coldStartSeed make the round tri
     CHECK(old.coldStartSeed);
 }
 
-// Strang R (S65), Waechter R2: Regelwerk-Felder roundtrippen; fehlende Felder
-// migrieren auf Legacy + Auto (alle Bestands-Dokumente laden unveraendert).
+// Track R (S65), guard R2: ruleset fields make the round trip; missing fields
+// migrate to Legacy + Auto (all legacy documents load unchanged).
 TEST_CASE("MilkdropSerializer: ruleset round trip (fields set)")
 {
     using lumi::milkdrop::PsOverride;
@@ -329,7 +329,7 @@ TEST_CASE("MilkdropSerializer: ruleset round trip (fields set)")
     CHECK(b.psWarp == PsOverride::PS3);
     CHECK(b.psComp == PsOverride::ForceMD1);
 
-    // Modern roundtrippt ebenso (Schalter-Rohfelder bleiben erhalten)
+    // Modern makes the round trip as well (the raw switch fields are preserved)
     PresetState m;
     m.ruleset = Ruleset::Modern;
     const PresetState m2 = presetFromJson(presetToJson(m), nullptr);
@@ -350,7 +350,7 @@ TEST_CASE("MilkdropSerializer: ruleset migration (missing/unknown fields)")
     SUBCASE("existing document without ruleset fields -> Legacy + Auto")
     {
         QJsonObject preset;
-        preset["decay"] = 0.95;  // ein Alt-Feld, sonst nichts
+        preset["decay"] = 0.95;  // one old field, nothing else
         QJsonObject doc;
         doc["header"] = header;
         doc["preset"] = preset;

@@ -1,9 +1,9 @@
 /**
- * @file test_LoopMenues.cpp
- * @brief Die Menues des Rechtsklicks, die kleinen Dialoge (Rename, Tags) und die
- *        Schieber im Loop (S125, Offene_Punkte §6 Loop: „ohne Test") — ueber
- *        `lumi::ui::zeigeMenue` und `fuehreDialogAus`: der Test bekommt Menue und
- *        Dialog statt der Anzeige, es erscheint kein Fenster.
+ * @file test_LoopMenus.cpp
+ * @brief The right-click menus, the small dialogs (Rename, Tags) and the
+ *        sliders in the loop (S125, Offene_Punkte §6 Loop: "without a test"), through
+ *        `lumi::ui::showMenu` and `executeDialog`: the test gets the menu and
+ *        the dialog instead of the display, no window appears.
  */
 
 #include <doctest.h>
@@ -11,7 +11,7 @@
 #include "UI/widgets/OperationHelp.hpp"
 #include "loop/DrumEditor.hpp"
 #include "loop/InstrumentEditor.hpp"
-#include "loop/InstrumentPalette.hpp"  // der Editor haelt sie in einem QPointer
+#include "loop/InstrumentPalette.hpp"  // the editor holds them in a QPointer
 #include "loop/KitWindow.hpp"
 #include "loop/Loop.hpp"
 #include "loop/LoopPanel.hpp"
@@ -43,15 +43,15 @@ using namespace lumi::loop;
 namespace
 {
 
-/// Faengt Menues und Dialoge, solange er lebt.
+/// Catches menus and dialogs as long as it lives.
 struct Capture
 {
-    QStringList texts;     ///< die Eintraege des letzten Menues (ohne Trenner)
-    QStringList gray;      ///< die grauen darunter
-    QString select;        ///< diesen Eintrag waehlen; leer = keinen
+    QStringList texts;     ///< the entries of the last menu (without separators)
+    QStringList gray;      ///< the gray ones among them
+    QString select;        ///< select this entry; empty = none
     int menus = 0;
     QString dialogTitle;
-    QString dialogText;    ///< bei einer Textfrage: was vorbelegt war
+    QString dialogText;    ///< for a text prompt: what was prefilled
     std::function<int(QDialog&)> dialog = [](QDialog&) { return static_cast<int>(QDialog::Rejected); };
 
     Capture()
@@ -83,7 +83,7 @@ struct Capture
     }
 };
 
-/// Eine Textfrage beantworten.
+/// Answer a text prompt.
 std::function<int(QDialog&)> answer(const QString& text)
 {
     return [text](QDialog& d) {
@@ -98,7 +98,7 @@ void right(QWidget& target, QPoint place)
     QCoreApplication::sendEvent(&target, &event);
 }
 
-/// Wie in test_LoopArrangement: A (4 Takte) und B (8), Drums: A 0–8, B 8–16; Perc: A 4–8.
+/// As in test_LoopArrangement: A (4 bars) and B (8), Drums: A 0–8, B 8–16; Perc: A 4–8.
 Loop arrangement()
 {
     Loop loop;
@@ -114,8 +114,8 @@ Loop arrangement()
     return loop;
 }
 
-/// Wie in test_LoopDrumEditor: die Basis Grund mit Kick und Snare, zuletzt mit dem Kit 808
-/// (dann bietet Add track die Rollen an, die fehlen).
+/// As in test_LoopDrumEditor: the base Grund with Kick and Snare, most recently with the kit 808
+/// (then Add track offers the roles that are missing).
 Loop drums()
 {
     Loop loop;
@@ -163,7 +163,7 @@ TEST_SUITE("Loop menus")
         QApplication app{argc, argv};
         Capture capture;
 
-        BarRuler axis;  // nicht gezeigt
+        BarRuler axis;  // not shown
         axis.resize(900, 260);
         axis.setLoop(arrangement(), true);
         int changes = 0;
@@ -176,7 +176,7 @@ TEST_SUITE("Loop menus")
         const int drumsY = axis.clipRectangle(0, 0).center().y();
         const int percY = axis.clipRectangle(1, 0).center().y();
 
-        // --- auf einem Clip: die Eintraege, Rename base... fragt mit dem Namen der Basis
+        // --- on a clip: the entries, Rename base... prompts with the name of the base
         right(axis, axis.clipRectangle(0, 0).center());
         for (const char* text :
              {"Edit base", "Make new base and edit", "Effects...", "Export audio...", "Freeze clip", "Duplicate",
@@ -185,7 +185,7 @@ TEST_SUITE("Loop menus")
             CAPTURE(text);
             CHECK(capture.texts.contains(QString::fromLatin1(text)));
         }
-        // grau nur Clear expression (Stufe 28e): der Clip hat keine Kurve
+        // only Clear expression is gray (stage 28e): the clip has no curve
         CHECK(capture.gray == QStringList{QStringLiteral("Clear expression")});
         capture.select = QStringLiteral("Rename base...");
         capture.dialog = answer(QStringLiteral("Neu"));
@@ -195,7 +195,7 @@ TEST_SUITE("Loop menus")
         CHECK(changes == 1);
         CHECK(last.channels[0].clips[0].pattern == QStringLiteral("Neu"));
 
-        // --- am Kanalnamen: abgebrochen geschieht nichts
+        // --- on the channel name: when cancelled, nothing happens
         capture.select = QStringLiteral("Rename channel...");
         capture.dialog = [](QDialog&) { return static_cast<int>(QDialog::Rejected); };
         right(axis, QPoint(10, percY));
@@ -203,12 +203,12 @@ TEST_SUITE("Loop menus")
                                         QStringLiteral("Move channel down"), QStringLiteral("Turn channel off"),
                                         QStringLiteral("Delete channel"), QStringLiteral("Export track..."),
                                         QStringLiteral("Export track as MIDI...")});
-        CHECK(capture.gray == QStringList{QStringLiteral("Move channel down")});  // Perc ist der letzte
+        CHECK(capture.gray == QStringList{QStringLiteral("Move channel down")});  // Perc is the last one
         CHECK(capture.dialogTitle == QStringLiteral("Rename channel"));
         CHECK(capture.dialogText == QStringLiteral("Perc"));
         CHECK(changes == 1);
 
-        // --- an einer freien Stelle: ein neuer Clip
+        // --- at a free position: a new clip
         capture.select = QStringLiteral("New drumkit clip");
         const QPoint free(axis.xOfBar(17) + 4, drumsY);
         right(axis, free);
@@ -220,7 +220,7 @@ TEST_SUITE("Loop menus")
         CHECK(changes == 2);
         CHECK(last.channels[0].clips.size() == 3);
 
-        // --- alle markiert: Duplicate und Delete fuer alle, die Basis grau
+        // --- all marked: Duplicate and Delete for all, the base entries gray
         capture.select = QStringLiteral("Select all clips");
         right(axis, QPoint(axis.xOfBar(19) + 4, percY));
         capture.select.clear();
@@ -230,7 +230,7 @@ TEST_SUITE("Loop menus")
         CHECK(capture.gray.contains(QStringLiteral("Edit base")));
         CHECK(capture.gray.contains(QStringLiteral("Rename base...")));
 
-        // --- im Lineal: nur der Zoom
+        // --- in the ruler: only the zoom
         right(axis, QPoint(axis.xOfBar(2), 5));
         CHECK_FALSE(capture.texts.isEmpty());
         CHECK_FALSE(capture.texts.contains(QStringLiteral("Delete")));
@@ -246,7 +246,7 @@ TEST_SUITE("Loop menus")
         OwnSettings settings;
         Capture capture;
 
-        DrumEditor editor;  // nicht gezeigt
+        DrumEditor editor;  // not shown
         int changes = 0;
         QString mostRecent;
         Loop last = drums();
@@ -259,7 +259,7 @@ TEST_SUITE("Loop menus")
         REQUIRE(editor.showPattern(drums(), QStringLiteral("Grund")));
         const auto reason = [&last]() -> const Pattern& { return last.pattern[0]; };
 
-        // --- ein gesetzter Schritt: Clear this step
+        // --- a set step: Clear this step
         StepGrid& grid = *editor.grid();
         capture.select = QStringLiteral("Clear this step");
         right(grid, QPoint(grid.xFromStep(0) + 3, grid.yFromTrack(0) + 5));
@@ -268,7 +268,7 @@ TEST_SUITE("Loop menus")
         CHECK(changes == 1);
         CHECK(reason().rows[0][0] == 0.0);
 
-        // --- die Spur: Rename track...
+        // --- the track: Rename track...
         capture.select = QStringLiteral("Rename track...");
         capture.dialog = answer(QStringLiteral("Snare 2"));
         editor.trackMenu(1, QPoint());
@@ -276,7 +276,7 @@ TEST_SUITE("Loop menus")
         CHECK(capture.dialogText == QStringLiteral("Snare"));
         CHECK(reason().lanes[1].name == QStringLiteral("Snare 2"));
 
-        // --- das Etikett Role: ein Menue mit den Rollen und No role
+        // --- the label Role: a menu with the roles and No role
         capture.select = QStringLiteral("snare");
         auto* role = editor.findChild<QToolButton*>(QStringLiteral("drumTrackRole1"));
         REQUIRE(role != nullptr);
@@ -285,7 +285,7 @@ TEST_SUITE("Loop menus")
         CHECK(capture.texts.contains(QStringLiteral("No role")));
         CHECK(reason().lanes[1].role == QStringLiteral("snare"));
 
-        // --- Add track: die Rollen des Kits, die fehlen, darunter Empty track
+        // --- Add track: the roles of the kit that are missing, below them Empty track
         capture.select = QStringLiteral("Empty track");
         auto* fresh = editor.findChild<QPushButton*>(QStringLiteral("drumAddTrack"));
         REQUIRE(fresh != nullptr);
@@ -294,7 +294,7 @@ TEST_SUITE("Loop menus")
         CHECK(capture.texts.contains(QStringLiteral("Clap \u2014 from 808")));
         CHECK(reason().lanes.size() == 3);
 
-        // --- die Schieber: beim Ziehen nichts, beim Loslassen ein Schritt; ein Klick ohne Ziehen sofort
+        // --- the sliders: nothing while dragging, one step on release; a click without dragging at once
         const int previous = changes;
         auto* loudness = editor.findChild<QSlider*>(QStringLiteral("drumTrackVolume0"));
         auto* pan = editor.findChild<QSlider*>(QStringLiteral("drumTrackPan0"));
@@ -329,11 +329,11 @@ TEST_SUITE("Loop menus")
         loop.pattern = {mel};
         loop.channels = {{QStringLiteral("Lead"), true, {{QStringLiteral("Mel"), 0, 1}}}};
         loop.sanitize();
-        InstrumentEditor editor;  // nicht gezeigt
+        InstrumentEditor editor;  // not shown
         REQUIRE(editor.showState(loop, QStringLiteral("Mel")));
         NoteGrid& grid = *editor.grid();
         grid.resize(900, 400);
-        // gleich unter der Zeile der Takte: welche Tonhoehe dort liegt, haengt am Ausschnitt
+        // just below the bar row: which pitch lies there depends on the visible section
         right(grid, QPoint(grid.xFromStep(2) + 3, NoteGrid::kHeaderHeight + 4));
         CHECK(capture.menus == 1);
         CHECK(capture.texts == QStringList{QStringLiteral("Copy"), QStringLiteral("Cut"), QStringLiteral("Paste here"),
@@ -361,7 +361,7 @@ TEST_SUITE("Loop menus")
 
         ServiceContainer services;
         services.registerSingleton<IEventBus>([](ServiceContainer&) { return std::make_unique<EventBus>(); });
-        LoopPanel panel(services);  // nicht gezeigt
+        LoopPanel panel(services);  // not shown
         REQUIRE(panel.load(filePath));
 
         QStringList seen;
@@ -378,11 +378,11 @@ TEST_SUITE("Loop menus")
         CHECK(capture.dialogTitle == QStringLiteral("Loop tags"));
         REQUIRE(seen.size() == 6);  // Title, Artist, Album, Year, Genre, Track
         CHECK(seen[1] == QStringLiteral("Patrik"));
-        CHECK(panel.loop().tags.title == QStringLiteral("Mein Beat"));  // getrimmt
+        CHECK(panel.loop().tags.title == QStringLiteral("Mein Beat"));  // trimmed
         CHECK(panel.loop().tags.artist == QStringLiteral("Patrik"));
         CHECK(panel.loop().tags.text == QStringLiteral("la la"));
 
-        // abgebrochen: nichts
+        // cancelled: nothing
         capture.dialog = [](QDialog& d) {
             if (auto* f = d.findChild<QLineEdit*>()) f->setText(QStringLiteral("anders"));
             return static_cast<int>(QDialog::Rejected);
@@ -399,7 +399,7 @@ TEST_SUITE("Loop menus")
         REQUIRE(shiftChannel(loop, 0, 1));
         CHECK(loop.channels[0].name == QStringLiteral("Perc"));
         CHECK(loop.channels[1].name == QStringLiteral("Drums"));
-        CHECK(loop.channels[1].clips.size() == 2);  // die Clips gehen mit
+        CHECK(loop.channels[1].clips.size() == 2);  // the clips move along
 
         Loop strike = drums();
         strike.pattern[0].lanes.push_back({QStringLiteral("Hat"), QStringLiteral("kit:hat"), 0.5, 0.0, false});
@@ -409,12 +409,12 @@ TEST_SUITE("Loop menus")
         const Pattern& m = strike.pattern[0];
         CHECK(m.lanes[0].name == QStringLiteral("Hat"));
         CHECK(m.lanes[1].name == QStringLiteral("Kick"));
-        CHECK(m.rows[0][3] == doctest::Approx(0.7));  // die Schritte gehen mit
+        CHECK(m.rows[0][3] == doctest::Approx(0.7));  // the steps move along
         CHECK(m.rows[1][0] == doctest::Approx(1.0));
         CHECK_FALSE(moveTrack(strike, QStringLiteral("Grund"), 0, 3));
         CHECK_FALSE(moveTrack(strike, QStringLiteral("Gibts nicht"), 0, 1));
 
-        // der Platz anderer nach einem Verschieben von 1 nach 3 (und zurueck)
+        // the place of others after a move from 1 to 3 (and back)
         CHECK(slotAfterMove(1, 1, 3) == 3);
         CHECK(slotAfterMove(2, 1, 3) == 1);
         CHECK(slotAfterMove(3, 1, 3) == 2);
@@ -432,7 +432,7 @@ TEST_SUITE("Loop menus")
         QApplication app{argc, argv};
         Capture capture;
 
-        BarRuler axis;  // nicht gezeigt
+        BarRuler axis;  // not shown
         axis.resize(900, 260);
         Loop three = arrangement();
         three.channels.push_back({QStringLiteral("Bass"), true, {}});
@@ -444,7 +444,7 @@ TEST_SUITE("Loop menus")
             was = w;
             axis.showEdited(fresh);
         });
-        // die Mitte einer Zeile — einmal am Anfang gemessen (nach dem Umsortieren hat Kanal 0 keinen Clip mehr)
+        // the center of a row, measured once at the start (after reordering, channel 0 has no clip any more)
         const int y0 = axis.clipRectangle(0, 0).center().y();
         const int row = axis.clipRectangle(1, 0).center().y() - y0;
         const auto center = [&](int channel) { return y0 + channel * row; };
@@ -453,9 +453,9 @@ TEST_SUITE("Loop menus")
             QCoreApplication::sendEvent(&axis, &e);
         };
 
-        // ein Clip in Drums markiert: er folgt seinem Kanal
+        // a clip in Drums marked: it follows its channel
         axis.select(0, 1);
-        // --- Drums am Namen ganz nach unten ziehen: ein Strich, beim Loslassen ein Schritt
+        // --- drag Drums by its name to the very bottom: a line, one step on release
         mouse(QEvent::MouseButtonPress, QPoint(10, center(0)), Qt::LeftButton);
         CHECK(axis.draggedChannel() == 0);
         mouse(QEvent::MouseMove, QPoint(10, center(2)), Qt::LeftButton);
@@ -468,11 +468,11 @@ TEST_SUITE("Loop menus")
         CHECK(last.channels[0].name == QStringLiteral("Perc"));
         CHECK(last.channels[1].name == QStringLiteral("Bass"));
         CHECK(last.channels[2].name == QStringLiteral("Drums"));
-        CHECK(axis.selectedChannel() == 2);  // die Auswahl ist mitgegangen
+        CHECK(axis.selectedChannel() == 2);  // the selection moved along
         CHECK(axis.selection() != nullptr);
         CHECK(axis.selection()->pattern == QStringLiteral("B"));
 
-        // --- ein Klick ohne Bewegung verschiebt nichts; Esc bricht ab
+        // --- a click without motion moves nothing; Esc aborts
         was.clear();
         mouse(QEvent::MouseButtonPress, QPoint(10, center(0)), Qt::LeftButton);
         mouse(QEvent::MouseButtonRelease, QPoint(10, center(0)), Qt::NoButton);
@@ -485,7 +485,7 @@ TEST_SUITE("Loop menus")
         mouse(QEvent::MouseButtonRelease, QPoint(10, center(2)), Qt::NoButton);
         CHECK(was.isEmpty());
 
-        // --- Rechtsklick: oben ist Move channel up grau; Move channel down legt ihn eins tiefer
+        // --- right click: at the top Move channel up is gray; Move channel down puts it one lower
         right(axis, QPoint(10, center(0)));
         CHECK(capture.gray == QStringList{QStringLiteral("Move channel up")});
         capture.select = QStringLiteral("Move channel down");
@@ -510,7 +510,7 @@ TEST_SUITE("Loop menus")
         Loop strike = drums();
         strike.pattern[0].lanes.push_back({QStringLiteral("Hat"), QStringLiteral("kit:hat"), 0.5, 0.0, false});
         strike.sanitize();
-        DrumEditor editor;  // gelegt, aber nicht auf dem Bildschirm: die Zeilen brauchen ihre Lage
+        DrumEditor editor;  // laid out, but not on the screen: the rows need their position
         Loop last = strike;
         QString was;
         QObject::connect(&editor, &DrumEditor::edited, &editor, [&](const Loop& fresh, const QString& w) {
@@ -539,7 +539,7 @@ TEST_SUITE("Loop menus")
         REQUIRE(name(0) != nullptr);
         CHECK(name(0)->cursor().shape() == Qt::OpenHandCursor);
 
-        // --- Kick (0) ans Ende ziehen; die gewaehlte Spur geht mit
+        // --- drag Kick (0) to the end; the selected track moves along
         mouse(0, QEvent::MouseButtonPress, 0, Qt::LeftButton);
         CHECK(editor.draggedTrack() == 0);
         mouse(0, QEvent::MouseMove, 2, Qt::LeftButton);
@@ -552,11 +552,11 @@ TEST_SUITE("Loop menus")
         mouse(0, QEvent::MouseButtonRelease, 2, Qt::NoButton);
         CHECK(was == QStringLiteral("Move track"));
         CHECK(names() == QStringList{QStringLiteral("Snare"), QStringLiteral("Hat"), QStringLiteral("Kick")});
-        CHECK(last.pattern[0].rows[2][0] == doctest::Approx(1.0));  // die Schritte der Kick gingen mit
+        CHECK(last.pattern[0].rows[2][0] == doctest::Approx(1.0));  // the steps of the kick moved along
         CHECK(editor.grid()->track() == 2);
         CHECK(tick->isHidden());
 
-        // --- Esc bricht ab
+        // --- Esc aborts
         was.clear();
         mouse(0, QEvent::MouseButtonPress, 0, Qt::LeftButton);
         mouse(0, QEvent::MouseMove, 2, Qt::LeftButton);
@@ -566,7 +566,7 @@ TEST_SUITE("Loop menus")
         mouse(0, QEvent::MouseButtonRelease, 2, Qt::NoButton);
         CHECK(was.isEmpty());
 
-        // --- Rechtsklick: unten ist Move track down grau; Move track up
+        // --- right click: at the bottom Move track down is gray; Move track up
         editor.trackMenu(2, QPoint());
         CHECK(capture.gray == QStringList{QStringLiteral("Move track down")});
         CHECK(capture.texts.contains(QStringLiteral("Move track up")));

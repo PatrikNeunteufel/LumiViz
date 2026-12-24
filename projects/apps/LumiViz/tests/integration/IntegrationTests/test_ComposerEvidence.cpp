@@ -1,20 +1,20 @@
 /**
  ****************************************************************************************
- * @file   test_ComposerBelege.cpp
- * @brief  Composer, Stufe C0: Belege zum Renderweg ueber Host-Gruppen
- *         (docs/ui/Composer_Konzept.md §5, Entscheid C3)
+ * @file   test_ComposerEvidence.cpp
+ * @brief  Composer, stage C0: evidence on the render path via host groups
+ *         (docs/ui/Composer_Konzept.md §5, decision C3)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Diese Tests bauen NICHTS am Composer. Sie halten fest, was die Host-Gruppen
- * heute koennen und was nicht — die vier Luecken aus dem Konzept §5 (Pegel
- * von aussen, Mischart mit Pegel, Laden nach Bedarf, Tiefenregel). Wo ein
- * Test eine LUECKE festnagelt, steht das am Test: er wird mit der Naht, die
- * die Luecke schliesst, bewusst umgeschrieben.
+ * These tests build NOTHING on the Composer. They record what the host groups
+ * can and cannot do today — the four gaps from the concept §5 (level
+ * from outside, blend mode with level, loading on demand, depth rule). Where a
+ * test pins down a GAP, the test says so: it is deliberately rewritten with the
+ * seam that closes the gap.
  *
- * Rueckbau (Konzept §12): diese Datei loeschen, Zeile in Source.cmake nehmen.
+ * Removal (concept §12): delete this file, take the line out of Source.cmake.
  ****************************************************************************************
  */
 
@@ -47,7 +47,7 @@ namespace
 
 constexpr int kSize = 64;
 
-/// Host-Gruppe, die ihr Bild einfarbig fuellt.
+/// Host group that fills its image with a single color.
 ChainNode colorGroup(const std::string& name, uint32_t color, BlendMode blend,
                      double crossfadeSeconds = 0.0, bool an = true)
 {
@@ -73,7 +73,7 @@ ChainNode rootNode()
     return root;
 }
 
-/// GL-Kontext fuer einen Testfall; `gut` = false ohne GL (Headless).
+/// GL context for a test case; `good` = false without GL (headless).
 struct Gl
 {
     int argc = 1;
@@ -97,7 +97,7 @@ struct Gl
     }
 };
 
-/// Kette `frames` Bilder laufen lassen, Farbe der Bildmitte.
+/// Runs the chain for `frames` frames, returns the color of the image center.
 QColor run(MultiEffectVisualizer& vis, int frames, int size = kSize)
 {
     vis.initialize();
@@ -115,7 +115,7 @@ QString colorText(const QColor& c)
         .arg(c.redF(), 0, 'f', 3).arg(c.greenF(), 0, 'f', 3).arg(c.blueF(), 0, 'f', 3);
 }
 
-/// Mitgelieferte Presets (asset/presets), vom Ort dieser Datei aus.
+/// Bundled presets (asset/presets), relative to the location of this file.
 QStringList bundledFiles(int maximum)
 {
     const QString folder = QDir::cleanPath(QFileInfo(QString::fromUtf8(__FILE__)).absolutePath() +
@@ -205,8 +205,8 @@ TEST_SUITE("ComposerEvidence")
             vis.setChain(std::move(root));
             const QColor c = run(vis, 3);
             MESSAGE("Additive, level 64: " << colorText(c).toStdString());
-            // LUECKE (Naht N2): der Pegel wirkt nur bei Adjustable — Additive
-            // legt Blau VOLL dazu, obwohl 64 von 255 verlangt sind.
+            // GAP (seam N2): the level only acts with Adjustable — Additive
+            // adds the FULL blue although 64 of 255 is requested.
             CHECK(c.blueF() > 0.95);
             CHECK(c.redF() == doctest::Approx(0.5).epsilon(0.05));
         }
@@ -222,20 +222,20 @@ TEST_SUITE("ComposerEvidence")
                 const QColor c = run(vis, 60);
                 MESSAGE("Fade in over a standing group, blend mode "
                         << static_cast<int>(blend) << ", half time: " << colorText(c).toStdString());
-                // BELEG: das Gewicht (hier 0,5 nach halber Zeit) wirkt als Pegel
-                // UEBER dem, was darunter steht — genau die Ueberlagerung.
+                // EVIDENCE: the weight (here 0.5 after half the time) acts as a level
+                // ABOVE what lies below — exactly the overlay.
                 CHECK(c.blueF() == doctest::Approx(0.5).epsilon(0.05));
                 CHECK(c.redF() == doctest::Approx(0.25).epsilon(0.08));
-                // LUECKE (Naht N2): fuer Replace und Additive dasselbe Bild — unter
-                // vollem Gewicht wird immer ueberblendet, die Mischart gilt nicht.
-                // LUECKE (Naht N1): das Gewicht laeuft mit der ZEIT auf sein Ziel;
-                // setzen laesst es sich nicht.
+                // GAP (seam N2): the same image for Replace and Additive — below
+                // full weight it always crossfades, the blend mode does not apply.
+                // GAP (seam N1): the weight moves to its target with TIME;
+                // it cannot be set.
             }
         }
         SUBCASE("Change A -> B (A off; B on; 2 s; after 1 s)")
         {
-            // Beide starten mit Gewicht 0 bzw. laufen auf ihr Ziel: A war nie an,
-            // deshalb zuerst 3 Bilder mit A an, dann umschalten.
+            // Both start with weight 0 and move to their target: A was never on,
+            // so first 3 frames with A on, then switch over.
             ChainNode root = rootNode();
             root.children.push_back(colorGroup("Rot", 0xFF0000, BlendMode::Replace, 2.0));
             root.children.push_back(colorGroup("Blau", 0x0000FF, BlendMode::Replace, 2.0, false));
@@ -243,8 +243,8 @@ TEST_SUITE("ComposerEvidence")
             vis.setChain(std::move(root));
             vis.initialize();
             vis.resize(QSize(kSize, kSize));
-            for (int i = 0; i < 180; ++i) vis.render(1.0f / 60.0f);  // A voll da
-            // umschalten wie das Auge im Panel: an Ort und Stelle, ohne neue Kette
+            for (int i = 0; i < 180; ++i) vis.render(1.0f / 60.0f);  // A fully there
+            // switch over like the eye in the panel: in place, without a new chain
             vis.chain().children[0].enabled = false;
             vis.chain().children[1].enabled = true;
             for (int i = 0; i < 60; ++i) vis.render(1.0f / 60.0f);
@@ -252,7 +252,7 @@ TEST_SUITE("ComposerEvidence")
             REQUIRE(!img.isNull());
             const QColor c = img.pixelColor(kSize / 2, kSize / 2);
             MESSAGE("Change A->B, half time: " << colorText(c).toStdString());
-            // BELEG: der Uebergang zweier Gruppen ist ein exakter 50/50-Mix
+            // EVIDENCE: the transition of two groups is an exact 50/50 mix
             CHECK(c.redF() == doctest::Approx(0.5).epsilon(0.05));
             CHECK(c.blueF() == doctest::Approx(0.5).epsilon(0.05));
         }
@@ -267,7 +267,7 @@ TEST_SUITE("ComposerEvidence")
             return;
         }
 
-        // Eine Kette, wie ein .lvfx2 sie traegt: Switcher + zwei Gruppen
+        // A chain as an .lvfx2 carries it: Switcher + two groups
         ChainNode stack = rootNode();
         {
             ChainNode sw;
@@ -316,10 +316,10 @@ TEST_SUITE("ComposerEvidence")
                 if (std::holds_alternative<ListParams>(k.params)) ++lists;
                 if (std::holds_alternative<HostSwitcherParams>(k.params)) ++switcher;
             }
-            // LUECKE (Tiefenregel): die Gruppen der Datei werden zu Effect Lists,
-            // der Switcher findet nichts mehr zu schalten, und weil er die
-            // Gruppen zur Laufzeit einschaltete, ruhen die Listen — schwarz,
-            // und der Bericht sagt nichts dazu.
+            // GAP (depth rule): the groups of the file become Effect Lists,
+            // the Switcher finds nothing left to switch, and because it used to
+            // turn the groups on at runtime, the lists rest — black,
+            // and the report says nothing about it.
             CHECK(groups == 0);
             CHECK(lists == 2);
             CHECK(switcher == 1);
@@ -348,7 +348,7 @@ TEST_SUITE("ComposerEvidence")
         }
         constexpr int kImage = 640;
 
-        // Jedes Preset einmal als Baum (das tut ein Presetverweis beim Laden)
+        // Every preset once as a tree (a preset link does this when loading)
         std::vector<ChainNode> clips;
         QElapsedTimer clock;
         clock.start();
@@ -361,7 +361,7 @@ TEST_SUITE("ComposerEvidence")
             hp.crossfadeSeconds = 0.0;
             clip.params = hp;
             clip.displayName = QFileInfo(p).completeBaseName().toStdString();
-            clip.enabled = false;  // ruht
+            clip.enabled = false;  // rests
             clip.children = MultiEffectVisualizer::presetGroupChildren(std::move(tree));
             clips.push_back(std::move(clip));
         }
@@ -401,17 +401,17 @@ TEST_SUITE("ComposerEvidence")
         };
         const std::size_t single = measure(1, 1);
         CHECK(single > 0);
-        // BELEG: ein ruhender Clip legt keine Laufzeit an — nichts wird
-        // kompiliert, bis er laeuft. Viele Clips kosten nur das Lesen.
+        // EVIDENCE: a resting clip creates no runtime — nothing is
+        // compiled until it runs. Many clips cost only the reading.
         CHECK(measure(8, 0) == 0);
         CHECK(measure(32, 0) == 0);
         CHECK(measure(8, 1) == single);
         measure(8, 2);
-        // BELEG: die Zahl der ruhenden Clips aendert nichts an den laufenden
+        // EVIDENCE: the number of resting clips changes nothing about the running ones
         CHECK(measure(32, 2) == measure(8, 2));
 
-        // LUECKE (Naht N3, Entladen): was ein Clip angelegt hat, bleibt nach
-        // seinem Ende liegen — ueber ein langes Programm waechst der Bestand.
+        // GAP (seam N3, unloading): what a clip has created stays around after
+        // its end — over a long program the stock grows.
         {
             const int count = std::min<int>(8, static_cast<int>(clips.size()));
             ChainNode root = rootNode();
@@ -435,21 +435,21 @@ TEST_SUITE("ComposerEvidence")
 }
 
 // =============================================================================
-// C0b — der andere Renderweg (Konzept C3 b / C11 c): je Kanal ein EIGENER
-// Renderer, darueber ein Mischer. Die Frage hier: laufen mehrere Renderer
-// nebeneinander, ohne einander zu stoeren?
+// C0b — the other render path (concept C3 b / C11 c): one renderer of its OWN
+// per channel, with a mixer above. The question here: do several renderers run
+// side by side without disturbing each other?
 // =============================================================================
 
 namespace
 {
 
-/// Kette mit eigenem Zustand: Balken, die wandern, und ein Feedback darueber.
+/// Chain with state of its own: moving bars with feedback over them.
 ChainNode stateChain(uint32_t color, bool withFeedback)
 {
     ChainNode root = rootNode();
     ChainNode clear;
     ClearParams cp;
-    cp.onlyFirst = withFeedback;  // mit Feedback bleibt das Bild stehen
+    cp.onlyFirst = withFeedback;  // with feedback the image stays
     clear.params = cp;
     ChainNode beam;
     beam.params = DebugBarsParams{color, -2.5f};
@@ -463,7 +463,7 @@ ChainNode stateChain(uint32_t color, bool withFeedback)
     return root;
 }
 
-/// Preset ueber den Ladeweg seiner Endung.
+/// Preset via the loading path of its extension.
 bool loadPreset(MultiEffectVisualizer& vis, const QString& filePath)
 {
     const QString extension = QFileInfo(filePath).suffix().toLower();
@@ -480,7 +480,7 @@ void prepare(MultiEffectVisualizer& vis, int size)
     QOpenGLContext::currentContext()->functions()->glViewport(0, 0, size, size);
 }
 
-/// Zahl der Pixel, in denen sich zwei Bilder unterscheiden (-1 = Groesse verschieden).
+/// Number of pixels in which two images differ (-1 = different size).
 int different(const QImage& a, const QImage& b)
 {
     if (a.size() != b.size()) return -1;
@@ -520,7 +520,7 @@ TEST_SUITE("ComposerEvidenceB")
             const QImage a0 = alone(ka);
             const QImage b0 = alone(kb);
             REQUIRE(!a0.isNull());
-            REQUIRE(different(a0, b0) > 0);  // die Ketten zeigen Verschiedenes
+            REQUIRE(different(a0, b0) > 0);  // the chains show different things
 
             MultiEffectVisualizer va, vb;
             va.setChain(ka);
@@ -535,7 +535,7 @@ TEST_SUITE("ComposerEvidenceB")
             const int da = different(a0, va.debugGrabRootSurface());
             const int db = different(b0, vb.debugGrabRootSurface());
             MESSAGE("two renderers, own chains: deviating pixels A " << da << ", B " << db);
-            // BELEG: jeder Renderer haelt seinen Zustand fuer sich — bitgleich
+            // EVIDENCE: every renderer keeps its state to itself — bit-identical
             CHECK(da == 0);
             CHECK(db == 0);
         }
@@ -557,7 +557,7 @@ TEST_SUITE("ComposerEvidenceB")
             for (int p = 0; p + 1 < presets.size(); p += 2)
             {
                 const QImage a0 = alone(presets[p]);
-                const QImage a0b = alone(presets[p]);  // Wiederholbarkeit allein
+                const QImage a0b = alone(presets[p]);  // Repeatability alone
                 const QImage b0 = alone(presets[p + 1]);
                 MultiEffectVisualizer va, vb;
                 REQUIRE(loadPreset(va, presets[p]));
@@ -576,7 +576,7 @@ TEST_SUITE("ComposerEvidenceB")
                         << ": alone twice " << different(a0, a0b) << ", side by side A "
                         << da << ", B " << db << " of " << kImage * kImage << " pixels");
                 CAPTURE(presets[p].toStdString());
-                // BELEG: auch echte Presets (Skripte, Zufall, Feedback) — bitgleich
+                // EVIDENCE: real presets as well (scripts, randomness, feedback) — bit-identical
                 CHECK(different(a0, a0b) == 0);
                 CHECK(da == 0);
                 CHECK(db == 0);
@@ -630,11 +630,11 @@ TEST_SUITE("ComposerEvidenceB")
         }
         MESSAGE("Mix file in its own renderer: " << colorText(center(mix)).toStdString()
                 << " | beside it: " << colorText(center(other)).toStdString());
-        CHECK(center(mix).redF() == doctest::Approx(0x40 / 255.0).epsilon(0.1));  // Switcher: Grau
+        CHECK(center(mix).redF() == doctest::Approx(0x40 / 255.0).epsilon(0.1));  // Switcher: gray
         CHECK(center(other).redF() > 0.95);
         CHECK(center(other).blueF() < 0.05);
 
-        // Der Songwechsel ist geteilter Zustand: er erreicht JEDEN Renderer
+        // The song change is shared state: it reaches EVERY renderer
         MultiEffectVisualizer::notifySongChanged();
         for (int i = 0; i < 3; ++i)
         {
@@ -642,7 +642,7 @@ TEST_SUITE("ComposerEvidenceB")
             other.render(1.0f / 60.0f);
         }
         MESSAGE("after song change: " << colorText(center(mix)).toStdString());
-        CHECK(center(mix).redF() > 0.9);  // weitergeschaltet auf Hell
+        CHECK(center(mix).redF() > 0.9);  // switched on to bright
     }
 
     TEST_CASE("C0b GL: shared state — every renderer draws the karaoke layer itself")
@@ -675,10 +675,10 @@ TEST_SUITE("ComposerEvidenceB")
         MESSAGE("Karaoke layer: renderer A draws " << va.debugKaraokeDrawn() << " ("
                 << pa << " Pixel), Renderer B " << vb.debugKaraokeDrawn() << " (" << pb
                 << " Pixel)");
-        // BEFUND: der Schalter ist geteilt, also legt JEDER Renderer den
-        // Songtext ueber sein Bild. Ein Mischer ueber mehreren Renderern
-        // bekaeme ihn mehrfach — die Ebene muss dort der Mischer zeichnen,
-        // und die Renderer der Kanaele muessen sie auslassen koennen.
+        // FINDING: the switch is shared, so EVERY renderer puts the
+        // lyrics over its image. A mixer above several renderers
+        // would get them several times — there the mixer must draw the layer,
+        // and the renderers of the channels must be able to leave it out.
         CHECK(va.debugKaraokeDrawn());
         CHECK(vb.debugKaraokeDrawn());
         CHECK(pa > 0);

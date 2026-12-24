@@ -1,18 +1,18 @@
 /**
  ****************************************************************************************
- * @file   Modellton.hpp
- * @brief  7.5.9 (SM4 b): der Ton des Modells fuer die Suche — je Taste die drei Ebenen v6, v10, v16 gerechnet wie im
- *         Programm, an der Struktur des Ziels gemessen und gegen Ziel und Toleranz verglichen
- *         (docs/audio/Spielweisen_Konzept.md §4.1; Entscheide Patrik S155/S156/S161: K4 a, K5 a, D1 a, SG1 a, ZF5 a)
+ * @file   ModelTone.hpp
+ * @brief  7.5.9 (SM4 b): the tone of the model for the search — per key the three layers v6, v10, v16 computed as in the
+ *         program, measured against the structure of the target and compared with target and tolerance
+ *         (docs/audio/Spielweisen_Konzept.md §4.1; decisions Patrik S155/S156/S161: K4 a, K5 a, D1 a, SG1 a, ZF5 a)
  *
  * @details
- * Eine Auswertung ist ein Satz Kurven (eine `HammerSaite`) an allen Tasten: je Taste drei Toene an den Stufen der Ebenen
- * v6, v10, v16 (−20, −12, 0 dB; SG1 a), gehalten so lang, wie die Struktur von *Salamander* an der Taste reicht, und
- * 1,5 s mehr (K5 a, mindestens 2 s), gemessen mit `messeTon` (Kanalmittel, `huellen`) und an der Struktur
- * (`modellGroessen`), verglichen mit `vergleiche` (`Zielsumme.hpp`). `werteAus` rechnet viele Auswertungen zugleich:
- * alle Toene aller Saiten auf einem Pool, die laengsten zuerst — jeder Ton rechnet fuer sich, das Ergebnis ist dasselbe
- * wie nacheinander (`kern::parallelJe`, InstrumentCore). Hoechstens `kern::kPoolHoechstens` Threads: der Prozessor steht an der Waermegrenze, mehr machen die
- * Rechnung langsamer (S156, `LUMIVIZ_75_ZEIT`).
+ * An evaluation is a set of curves (one `HammerString`) at all keys: per key three tones at the velocity levels of the
+ * layers v6, v10, v16 (−20, −12, 0 dB; SG1 a), held for as long as the structure of *Salamander* extends at the key, plus
+ * 1.5 s (K5 a, at least 2 s), measured with `measureTone` (channel mean, `envelopes`) and against the structure
+ * (`modelQuantities`), compared with `compare` (`TargetSum.hpp`). `valuesFrom` computes many evaluations at once:
+ * all tones of all strings on one pool, the longest first — each tone computes on its own, the result is the same
+ * as one after the other (`core::parallelJe`, InstrumentCore). At most `core::kPoolMax` threads: the processor is at its
+ * thermal limit, more of them make the calculation slower (S156, `LUMIVIZ_75_ZEIT`).
  ****************************************************************************************
  */
 
@@ -44,11 +44,12 @@
 namespace modeltest
 {
 
-// Der Pool (`parallelJe`, `poolThreads`, hoechstens 11 Threads) steht seit S175 in InstrumentCore/Pool.hpp (KN2 a).
+// The pool (`parallelJe`, `poolThreads`, at most 11 threads) has been in InstrumentCore/Pool.hpp since S175 (KN2 a).
 using lumi::core_models::parallelJe;
 using lumi::core_models::poolThreads;
 
-/// Der Fluegel der Probe und der Suche mit der Saite `saite` (Boden `steinway_d`, ungedaempft ab 89 nach D1 a).
+/// The grand piano of the probe and the search with the string `stringIndex` (soundboard `steinway_d`, undamped from 89
+/// per D1 a).
 inline lumi::loop::Instrument grandPianoWith(const lumi::core_models::hammer::HammerString& stringIndex)
 {
     lumi::loop::Instrument instrument = grandPiano(QStringLiteral("lib:steinway_d"), &stringIndex);
@@ -56,10 +57,10 @@ inline lumi::loop::Instrument grandPianoWith(const lumi::core_models::hammer::Ha
     return instrument;
 }
 
-/// Die Ebenen der Suche (SG1 a): v6, v10, v16.
+/// The layers of the search (SG1 a): v6, v10, v16.
 inline constexpr std::array<int, 3> kSearchLayers{6, 10, 16};
 
-/// So lange wird ein Ton der Suche gehalten (K5 a): das groesste Ende der Teilton-Strukturen und 1,5 s, mindestens 2 s.
+/// How long a tone of the search is held (K5 a): the latest end of the partial structures plus 1.5 s, at least 2 s.
 inline int durationMsFrom(const lumi::measure::ToneStructure& structure)
 {
     std::size_t to = 0;
@@ -69,7 +70,7 @@ inline int durationMsFrom(const lumi::measure::ToneStructure& structure)
     return std::max(ms, 2000);
 }
 
-/// Ein Ton des Modells gemessen wie *Salamander* (Kanalmittel und Huellen, ohne Phantome).
+/// A tone of the model measured like *Salamander* (channel mean and envelopes, without phantom partials).
 struct LayerMeasurement
 {
     lumi::measure::ToneEnvelopes envelopes;
@@ -89,7 +90,7 @@ inline LayerMeasurement measureLayer(const lumi::loop::Instrument& instrument, i
     return m;
 }
 
-/// Die Groessen des Modells an einer Taste aus ihren drei Ebenen.
+/// The quantities of the model at a key from its three layers.
 inline std::vector<lumi::measure::QuantityPerLayer> quantitiesFrom(const std::vector<LayerMeasurement>& layers, const lumi::measure::ToneStructure& structure)
 {
     std::vector<lumi::measure::ToneEnvelopes> h;
@@ -102,7 +103,7 @@ inline std::vector<lumi::measure::QuantityPerLayer> quantitiesFrom(const std::ve
     return lumi::measure::modelQuantities(h, m, structure);
 }
 
-/// Die Groessen des Modells mit der Saite `saite` an einer Taste (drei Ebenen auf dem Pool).
+/// The quantities of the model with the string `stringIndex` at a key (three layers on the pool).
 inline std::vector<lumi::measure::QuantityPerLayer> modelAt(const lumi::core_models::hammer::HammerString& stringIndex, int midi, const lumi::measure::ToneStructure& structure)
 {
     const lumi::loop::Instrument instrument = grandPianoWith(stringIndex);
@@ -113,17 +114,17 @@ inline std::vector<lumi::measure::QuantityPerLayer> modelAt(const lumi::core_mod
     return quantitiesFrom(layers, structure);
 }
 
-/// Eine Auswertung: je Taste die Summe, dazu Σ r² ueber alle Tasten.
+/// An evaluation: the sum per key, plus Σ r² over all keys.
 struct Evaluation
 {
     std::vector<lumi::measure::KeySum> keys;
     double sum = 0.0;
 };
 
-/// Viele Auswertungen zugleich: je Saite alle `tasten` an den Ebenen der Suche, alle Toene auf einem Pool (die laengsten
-/// zuerst). `sekunden` (wenn gegeben) bekommt die Rechenzeit des ganzen Aufrufs. `threads` 0 = `poolThreads()`; 1 rechnet
-/// auf dem rufenden Thread — so, wenn der Aufruf selbst schon auf einem Pool laeuft (`setzen`, ME3 a: `parallelJe`
-/// verschachtelt sich nicht).
+/// Many evaluations at once: per string all `keys` at the layers of the search, all tones on one pool (the longest
+/// first). `seconds` (if given) receives the compute time of the whole call. `threads` 0 = `poolThreads()`; 1 computes
+/// on the calling thread — for when the call itself already runs on a pool (`fitting`, ME3 a: `parallelJe`
+/// does not nest).
 inline std::vector<Evaluation> valuesFrom(const std::vector<lumi::core_models::hammer::HammerString>& strings, const std::vector<int>& keys,
                                         const lumi::measure::Structures& structures, const lumi::measure::Targets& targets, double* seconds = nullptr,
                                         unsigned threads = 0)
@@ -138,7 +139,7 @@ inline std::vector<Evaluation> valuesFrom(const std::vector<lumi::core_models::h
     std::vector<int> duration;
     for (const int m : keys) duration.push_back(durationMsFrom(structureAt(m)));
 
-    // je Ton (Saite, Taste, Ebene) ein Auftrag; die laengsten zuerst, damit der Pool am Ende nicht auf einen wartet
+    // one job per tone (string, key, layer); the longest first, so that the pool does not wait for a single one at the end
     const std::size_t je = kSearchLayers.size();
     const std::size_t number = strings.size() * keys.size() * je;
     std::vector<std::size_t> series(number);
@@ -169,7 +170,7 @@ inline std::vector<Evaluation> valuesFrom(const std::vector<lumi::core_models::h
     return all;
 }
 
-/// Die 30 Tasten von *Salamander* als MIDI-Nummern.
+/// The 30 keys of *Salamander* as MIDI numbers.
 inline std::vector<int> salamanderMidi()
 {
     std::vector<int> m;
@@ -177,4 +178,4 @@ inline std::vector<int> salamanderMidi()
     return m;
 }
 
-}  // namespace modelltest
+}  // namespace modeltest

@@ -1,17 +1,17 @@
 /**
  ****************************************************************************************
- * @file   test_LoopEffekte.cpp
- * @brief  Loop: die Effekte am Clip als Rechenbausteine — Verzerrer, Echo, Hall
- *         (docs/audio/Loop_Konzept.md §4g, Entscheid G1 b)
+ * @file   test_LoopEffects.cpp
+ * @brief  Loop: the effects on the clip as computing blocks — distortion, echo, reverb
+ *         (docs/audio/Loop_Konzept.md §4g, decision G1 b)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton und ohne Fenster: die Bausteine rechnen Bloecke um, die Faelle
- * zaehlen die Werte nach. Der letzte Fall misst, wie lange das Rechnen dauert
- * — er meldet Zahlen und prueft nur, dass die Kette schneller rechnet, als der
- * Ton laeuft. `LUMIVIZ_EFFEKT_MESSUNG_S=<Sekunden>` misst an mehr Ton.
+ * Without sound and without a window: the building blocks convert blocks, the cases
+ * recount the values. The last case measures how long the computing takes
+ * — it reports numbers and only checks that the chain computes faster than the
+ * audio runs. `LUMIVIZ_EFFEKT_MESSUNG_S=<Sekunden>` measures on more audio.
  ****************************************************************************************
  */
 
@@ -40,7 +40,7 @@ namespace
 
 constexpr int kEffectRate = 44100;
 
-/// Rauschen, immer dasselbe: Stereo, Betrag bis `spitze`.
+/// Noise, always the same: stereo, magnitude up to `peak`.
 std::vector<float> whiteNoise(int frames, float peak = 0.5f)
 {
     std::vector<float> values(2 * static_cast<std::size_t>(frames));
@@ -53,7 +53,7 @@ std::vector<float> whiteNoise(int frames, float peak = 0.5f)
     return values;
 }
 
-/// Ein Schlag am Anfang, danach Stille.
+/// One beat at the start, then silence.
 std::vector<float> strike(int frames)
 {
     std::vector<float> values(2 * static_cast<std::size_t>(frames), 0.0f);
@@ -62,7 +62,7 @@ std::vector<float> strike(int frames)
     return values;
 }
 
-/// Mittlere Leistung der linken Seite in einem Stueck, in dB.
+/// Mean power of the left side in a segment, in dB.
 double levelDb(const std::vector<float>& values, double fromSec, double toSec)
 {
     const auto from = static_cast<std::size_t>(fromSec * kEffectRate);
@@ -72,8 +72,8 @@ double levelDb(const std::vector<float>& values, double fromSec, double toSec)
     return 10.0 * std::log10(sum / static_cast<double>(std::max<std::size_t>(1, to - from)) + 1.0e-30);
 }
 
-/// Eine feste Rechenarbeit, gegen die sich eine Messung vergleichen laesst:
-/// drosselt der Rechner, dauert auch sie laenger.
+/// A fixed amount of computing work against which a measurement can be compared:
+/// if the computer throttles, it takes longer too.
 double clockProbeMs()
 {
     const auto start = std::chrono::steady_clock::now();
@@ -90,7 +90,7 @@ TEST_CASE("Loop effects: without an effect switched on the tone stays as it is")
     std::vector<float> values = previous;
     ClipEffectChain chain;
     ClipEffects effects;
-    effects.hole<ClipHall>().seconds = 5.0;  // eingestellt, aber aus
+    effects.hole<ClipHall>().seconds = 5.0;  // set, but off
     chain.setUp(effects, kEffectRate, 120.0);
     CHECK(!chain.an());
     chain.compute(values.data(), 4000);
@@ -113,12 +113,12 @@ TEST_CASE("Loop effects: the distortion raises soft parts and leaves the peak at
     Distortion distortion;
     distortion.setUp({true, 0.5, 1.0, 1.0}, kEffectRate);
 
-    // ein Gleichwert von 0,5 landet bei tanh(8 * 0,5 * 0,5) / tanh(8 * 0,5)
+    // a DC value of 0.5 lands at tanh(8 * 0.5 * 0.5) / tanh(8 * 0.5)
     std::vector<float> same(2 * 2000, 0.5f);
     distortion.compute(same.data(), 2000);
     CHECK(same[2 * 1999] == doctest::Approx(std::tanh(2.0) / std::tanh(4.0)).epsilon(0.001));
 
-    // ein Sinus mit Spitze 1 bleibt bei 1
+    // a sine with peak 1 stays at 1
     distortion.clear();
     std::vector<float> sinus(2 * 4410);
     for (int f = 0; f < 4410; ++f)
@@ -132,7 +132,7 @@ TEST_CASE("Loop effects: the distortion raises soft parts and leaves the peak at
 
 TEST_CASE("Loop effects: the echo repeats in the note value and every repeat is softer by Feedback")
 {
-    // 120 BPM, eine Viertel: 0,5 s = 22050 Abtastwerte
+    // 120 BPM, one quarter: 0.5 s = 22050 samples
     EchoEffect echo;
     echo.setUp({true, EchoTime::Quarter, 0.5, 0.0, 0.5}, kEffectRate, 120.0);
     REQUIRE(echo.delay() == 22050);
@@ -140,11 +140,11 @@ TEST_CASE("Loop effects: the echo repeats in the note value and every repeat is 
     const int frames = 4 * 22050;
     std::vector<float> values = strike(frames);
     echo.compute(values.data(), frames);
-    CHECK(values[0] == doctest::Approx(0.5));               // der Schlag selbst, Mix 50 %
-    CHECK(values[2 * 22050] == doctest::Approx(0.5));       // die erste Wiederholung
-    CHECK(values[2 * 44100] == doctest::Approx(0.25));      // um Feedback leiser
-    CHECK(values[2 * 66150 + 1] == doctest::Approx(0.125)); // rechts wie links
-    // dazwischen ist Stille
+    CHECK(values[0] == doctest::Approx(0.5));               // the beat itself, mix 50 %
+    CHECK(values[2 * 22050] == doctest::Approx(0.5));       // the first repeat
+    CHECK(values[2 * 44100] == doctest::Approx(0.25));      // quieter by Feedback
+    CHECK(values[2 * 66150 + 1] == doctest::Approx(0.125)); // right as left
+    // silence in between
     float beside = 0.0f;
     for (int f = 1; f < frames; ++f)
         if (f % 22050 != 0) beside = std::max(beside, std::abs(values[2 * static_cast<std::size_t>(f)]));
@@ -153,7 +153,7 @@ TEST_CASE("Loop effects: the echo repeats in the note value and every repeat is 
     SUBCASE("the time follows the tempo and the note value")
     {
         echo.setUp({true, EchoTime::DottedEighth, 0.5, 0.0, 0.5}, kEffectRate, 100.0);
-        CHECK(echo.delay() == 19845);  // 0,75 Schlaege * 0,6 s * 44100
+        CHECK(echo.delay() == 19845);  // 0.75 beats * 0.6 s * 44100
         echo.setUp({false, EchoTime::Quarter, 0.5, 0.0, 0.5}, kEffectRate, 120.0);
         CHECK(echo.delay() == 0);
     }
@@ -162,7 +162,7 @@ TEST_CASE("Loop effects: the echo repeats in the note value and every repeat is 
         echo.setUp({true, EchoTime::Quarter, 0.5, 0.8, 0.5}, kEffectRate, 120.0);
         std::vector<float> damped = strike(frames);
         echo.compute(damped.data(), frames);
-        CHECK(damped[2 * 22050] == doctest::Approx(0.5));  // die erste kommt noch ungefiltert
+        CHECK(damped[2 * 22050] == doctest::Approx(0.5));  // the first still comes unfiltered
         CHECK(std::abs(damped[2 * 44100]) < 0.2f);
     }
 }
@@ -184,7 +184,7 @@ TEST_CASE("Loop effects: the reverb falls by 60 dB in the time that is set")
         const int frames = 3 * kEffectRate;
         std::vector<float> tone = strike(frames);
         hall.compute(tone.data(), frames);
-        // zwei Fenster im Abstand von 2 s: dazwischen liegen 60 dB
+        // two windows 2 s apart: 60 dB lie between them
         const double early = levelDb(tone, 0.2, 0.5);
         const double late = levelDb(tone, 2.2, 2.5);
         MESSAGE("Size " << size << ": " << early << " dB at 0.2 to 0.5 s, " << late
@@ -209,7 +209,7 @@ TEST_CASE("Loop effects: no matter in which blocks it is computed the result is 
     std::vector<float> a = tone;
     inOnePiece.compute(a.data(), frames);
 
-    // dieselben Groessen, die der Mixer im Beleg aus Stufe 2 holte: 3 bis 8167
+    // the same sizes that the mixer fetched in the evidence from stage 2: 3 to 8167
     ClipEffectChain inPieces;
     inPieces.setUp(effects, kEffectRate, 128.0);
     std::vector<float> b = tone;
@@ -242,22 +242,22 @@ TEST_CASE("Loop effects: how long a clip rings on")
 {
     ClipEffects effects;
     CHECK(tailSeconds(effects, 120.0) == 0.0);
-    effects.hole<ClipDistortion>().an = true;  // ein Verzerrer klingt nicht nach
+    effects.hole<ClipDistortion>().an = true;  // a distortion has no tail
     CHECK(tailSeconds(effects, 120.0) == 0.0);
     effects.hole<ClipHall>().an = true;
     effects.hole<ClipHall>().seconds = 1.8;
     CHECK(tailSeconds(effects, 120.0) == doctest::Approx(1.8));
-    // Viertel bei 120 BPM = 0,5 s; Feedback 0,5 braucht zehn Wiederholungen bis -60 dB
+    // quarters at 120 BPM = 0.5 s; Feedback 0.5 needs ten repeats down to -60 dB
     effects.hole<ClipEcho>() = {true, EchoTime::Quarter, 0.5, 0.0, 0.5};
     CHECK(tailSeconds(effects, 120.0) == doctest::Approx(0.5 * 11 + 1.8));
 }
 
-// --- Die Ketten im Klangerzeuger (12b Teil 2) ---
+// --- The chains in the sound generator (12b part 2) ---
 //
-// Der kleine Loop: ein Schlag je Takt, 120 BPM — ein Muster von vier Takten
-// dauert 88200 Abtastwerte. Kanal K spielt „M" (ein Schlag am Anfang, mit
-// den Effekten) und danach „L" (leer): ein Durchlauf ist 176400 lang. Der
-// Klang ist 2000 Abtastwerte lang und hat ueberall den Wert 0,5.
+// The small loop: one beat per bar, 120 BPM — a pattern of four bars
+// lasts 88200 samples. Channel K plays "M" (one beat at the start, with
+// the effects) and then "L" (empty): one pass is 176400 long. The
+// sound is 2000 samples long and has the value 0.5 everywhere.
 
 namespace
 {
@@ -288,7 +288,7 @@ std::shared_ptr<const Sounds> effectSound()
     return std::make_shared<const Sounds>(Sounds{std::make_shared<const Sound>(std::move(sound))});
 }
 
-/// `frames` Abtastwerte aus dem Klangerzeuger holen, in Bloecken wie der Mixer.
+/// Fetch `frames` samples from the sound generator, in blocks like the mixer.
 std::vector<float> play(SoundGenerator& generator, int frames, int block = 441)
 {
     std::vector<float> values(2 * static_cast<std::size_t>(frames));
@@ -329,7 +329,7 @@ TEST_CASE("Loop effects in the sound generator: a clip with effects sounds like 
     generator.setProgram(program);
     const std::vector<float> played = play(generator, frames);
 
-    // dasselbe von Hand: der Ton ohne Effekte, dann die Kette darueber
+    // the same by hand: the audio without effects, then the chain over it
     std::vector<float> byHand(2 * static_cast<std::size_t>(frames));
     compute(program->procedure, *sounds, 0, frames, byHand.data());
     const std::vector<float> dry = byHand;
@@ -341,7 +341,7 @@ TEST_CASE("Loop effects in the sound generator: a clip with effects sounds like 
     for (std::size_t i = 0; i < played.size(); ++i) distance = std::max(distance, std::abs(played[i] - byHand[i]));
     MESSAGE("largest distance between sound generator and chain by hand: " << distance << " (peak "
                                                                             << largestMagnitude(played) << ")");
-    // nicht null: der Klangerzeuger hoert auf zu rechnen, wenn ein Clip um 60 dB verklungen ist
+    // not zero: the sound generator stops computing when a clip has decayed by 60 dB
     CHECK(distance < 0.001f);
     CHECK(played != dry);
 }
@@ -353,7 +353,7 @@ TEST_CASE("Loop effects in the sound generator: the effects hit only their clip 
 
     SUBCASE("a second clip of the same base without effects stays as it is")
     {
-        // der Verzerrer klingt nicht nach: beim zweiten Clip ist der erste vorbei
+        // the distortion has no tail: at the second clip the first is over
         ClipEffects distorted;
         distorted.hole<ClipDistortion>() = {true, 0.8, 0.5, 1.0};
         Loop loop = effectLoop(distorted);
@@ -365,7 +365,7 @@ TEST_CASE("Loop effects in the sound generator: the effects hit only their clip 
         const std::vector<float> played = play(generator, 100000);
         std::vector<float> dry(2 * 100000);
         compute(program->procedure, *sounds, 0, 100000, dry.data());
-        // der erste Clip (Schlag bei 0) ist verzerrt, der zweite (Schlag bei 88200) auf den Wert gleich
+        // the first clip (beat at 0) is distorted, the second (beat at 88200) equal in value
         CHECK(played[2 * 1000] != dry[2 * 1000]);
         CHECK(std::equal(played.begin() + 2 * 88000, played.end(), dry.begin() + 2 * 88000));
         CHECK(dry[2 * 88300] == 0.5f);
@@ -375,8 +375,8 @@ TEST_CASE("Loop effects in the sound generator: the effects hit only their clip 
         const auto program = buildProgram(effectLoop(echoOnly(0.8)), kEffectRate, sounds);
         generator.setProgram(program);
         const std::vector<float> played = play(generator, 100000);
-        // der Clip endet bei 88200; die vierte Wiederholung kommt genau dort:
-        // Mix 0,5 * Klang 0,5 * Feedback 0,8 hoch 3
+        // the clip ends at 88200; the fourth repeat comes exactly there:
+        // mix 0.5 * sound 0.5 * feedback 0.8 to the power of 3
         CHECK(played[2 * 88300] == doctest::Approx(0.128));
         std::vector<float> dry(2 * 100000);
         compute(program->procedure, *sounds, 0, 100000, dry.data());
@@ -386,16 +386,16 @@ TEST_CASE("Loop effects in the sound generator: the effects hit only their clip 
 
 TEST_CASE("Loop effects in the sound generator: after a far jump the tail starts anew but not after a short one")
 {
-    // Entscheid Patrik S113, G1 b; die Grenze von 200 ms ist von Claude gesetzt
+    // Decision Patrik S113, G1 b; the limit of 200 ms was set by Claude
     const auto sounds = effectSound();
     const auto program = buildProgram(effectLoop(echoOnly(0.8)), kEffectRate, sounds);
     SoundGenerator generator;
     generator.setProgram(program);
-    (void)play(generator, 30000);  // der Schlag und seine erste Wiederholung (bei 22050) sind durch
+    (void)play(generator, 30000);  // the beat and its first repeat (at 22050) are through
 
     SUBCASE("far: the second repeat does not come as with a fresh sound generator")
     {
-        generator.setPosition(44000);  // 14000 weiter als erwartet = 317 ms
+        generator.setPosition(44000);  // 14000 further than expected = 317 ms
         const std::vector<float> after = play(generator, 20000);
         CHECK(largestMagnitude(after) == 0.0f);
     }
@@ -403,7 +403,7 @@ TEST_CASE("Loop effects in the sound generator: after a far jump the tail starts
     {
         generator.setPosition(30000 + 4410);  // 100 ms
         const std::vector<float> after = play(generator, 20000);
-        // die zweite Wiederholung: 22050 Abtastwerte nach der ersten, gezaehlt in gerechneten Bloecken
+        // the second repeat: 22050 samples after the first, counted in computed blocks
         CHECK(after[2 * (44100 - 30000 + 100)] == doctest::Approx(0.2));
     }
     SUBCASE("the same without a jump")
@@ -420,7 +420,7 @@ TEST_CASE("Loop effects in the sound generator: a new program takes the tail alo
     const auto first = buildProgram(effectLoop(echoOnly(0.8)), kEffectRate, sounds);
     generator.setProgram(first);
     (void)play(generator, 30000);
-    const std::size_t second = 2 * (44100 - 30000 + 100);  // die zweite Wiederholung, nach 30000 gespielten
+    const std::size_t second = 2 * (44100 - 30000 + 100);  // the second repeat, after 30000 played
 
     SUBCASE("the step in the pattern is deleted: what was already sounding rings out")
     {
@@ -451,8 +451,8 @@ TEST_CASE("Loop effects in the sound generator: a new program takes the tail alo
     }
     SUBCASE("the sound generator gives a replaced program back")
     {
-        // der Ton-Thread laesst es nicht selbst los, sondern gibt es ab; das
-        // naechste setzeProgramm raeumt es weg
+        // the audio thread does not release it itself but hands it over; the
+        // next setProgram cleans it up
         generator.setProgram(buildProgram(effectLoop(echoOnly(0.8)), kEffectRate, sounds));
         (void)play(generator, 441);
         CHECK(first.use_count() > 1);
@@ -463,14 +463,14 @@ TEST_CASE("Loop effects in the sound generator: a new program takes the tail alo
 
 TEST_CASE("Loop effects measurement: the compute time of a chain against the duration of the tone")
 {
-    // Drei Laeufe je Stellung, davor und danach die Taktprobe: dauert sie
-    // laenger als sonst, hat der Rechner gedrosselt und die Zahl gilt nicht.
+    // Three runs per setting, with the clock probe before and after: if it takes
+    // longer than usual, the computer has throttled and the number does not count.
     bool ok = false;
     int seconds = qEnvironmentVariableIntValue("LUMIVIZ_EFFEKT_MESSUNG_S", &ok);
     if (!ok || seconds <= 0) seconds = 5;
     const int frames = seconds * kEffectRate;
     const std::vector<float> tone = whiteNoise(frames);
-    constexpr int kBlock = 441;  // 10 ms, wie der spielende Mixer sie holt (Beleg §6)
+    constexpr int kBlock = 441;  // 10 ms, as the playing mixer fetches them (evidence §6)
 
     ClipEffects reverbOnly;
     reverbOnly.hole<ClipHall>() = {true, 0.5, 1.8, 0.4, 0.25};
@@ -501,19 +501,19 @@ TEST_CASE("Loop effects measurement: the compute time of a chain against the dur
     };
     const double hall = measure("nur Hall", reverbOnly);
     const double chain = measure("Verzerrer, Echo und Hall", all);
-    // die einzige Pruefung: eine Kette rechnet schneller, als der Ton laeuft —
-    // sonst koennte der Ton-Thread sie nicht tragen
+    // the only check: a chain computes faster than the audio runs —
+    // otherwise the audio thread could not carry it
     CHECK(hall < 1000.0);
     CHECK(chain < 1000.0);
 }
 
 TEST_CASE("Loop effects measurement: many clips with effects in the sound generator (S127; Loop odds and ends 4)")
 {
-    // Je Kanal ein Clip ueber den ganzen Durchlauf mit Verzerrer, Echo und Hall,
-    // auf jedem Schlag ein Schlag: alle Ketten rechnen die ganze Zeit. Gemessen
-    // wird der Klangerzeuger in Bloecken wie der Mixer; meldet nur Zahlen —
-    // aussagekraeftig unter Release-clang (Testing-MSVC rechnet die Reihe
-    // dreissig- bis vierzigmal langsamer).
+    // Per channel a clip over the whole pass with distortion, echo and reverb,
+    // a strike on every beat: all chains compute the whole time. What is measured
+    // is the sound generator in blocks like the mixer; reports only numbers —
+    // meaningful under Release-clang (Testing-MSVC computes the chain
+    // thirty to forty times slower).
     bool ok = false;
     int seconds = qEnvironmentVariableIntValue("LUMIVIZ_EFFEKT_MESSUNG_S", &ok);
     if (!ok || seconds <= 0) seconds = 5;
@@ -534,7 +534,7 @@ TEST_CASE("Loop effects measurement: many clips with effects in the sound genera
         m.name = QStringLiteral("M");
         m.lanes = {{QStringLiteral("A"), QStringLiteral("a.wav"), 1.0, 0.0, false}};
         m.rows = {std::vector<double>(16, 0.0)};
-        for (std::size_t s = 0; s < 16; s += 4) m.rows[0][s] = 1.0;  // jeder Schlag
+        for (std::size_t s = 0; s < 16; s += 4) m.rows[0][s] = 1.0;  // every beat
         loop.pattern = {m};
         for (int k = 0; k < channels; ++k)
             loop.channels.push_back({QStringLiteral("K%1").arg(k), true, {LoopClip{QStringLiteral("M"), 0, 2, all}}});
@@ -568,6 +568,6 @@ TEST_CASE("Loop effects measurement: many clips with effects in the sound genera
     }
     for (const auto& [channels, ms] : results)
         MESSAGE("worst run, " << channels << " Clips: " << ms << " ms per second");
-    // gemeldet, nicht gefordert: ab welcher Zahl der Ton-Thread nicht mehr mitkommt
+    // reported, not required: from which number on the audio thread can no longer keep up
     CHECK(results.front().second < 1000.0);
 }

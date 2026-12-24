@@ -1,24 +1,24 @@
 /**
  ****************************************************************************************
- * @file   test_LoopSpurenBeispiel.cpp
- * @brief  Loop, Stufe 28f: das Beispiel `lanes_demo` (asset/loop/make_spuren_loops.py)
- *         — jede Spur und die Kurve am Clip tun darin etwas
+ * @file   test_LoopLanesExample.cpp
+ * @brief  Loop, stage 28f: the example `lanes_demo` (asset/loop/make_lane_loops.py):
+ *         every lane and the curve on the clip do something in it
  *         (docs/audio/Spielweisen_Konzept.md §3)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Liest das Beispiel aus dem Repo (vom Arbeitsordner aus, wie test_LoopSaiten); ohne Ton,
- * ohne Fenster, ohne Engine.
+ * Reads the example from the repo (from the working directory, like test_LoopSaiten); without sound,
+ * without a window, without an engine.
  *
- * - Die Datei: Fassung 12 mit allen Feldern dieser Fassung (seit S144 schreibt das Programm 13 —
- *   das Beispiel bleibt eine Datei der Fassung 12); das Programm liest und schreibt sie ohne
- *   Verlust.
- * - Die Spuren: Sustain an den Keys, Expression am Pad mit Kurve am Clip, Vibrato und Pitch
- *   am Lead, Expression an der Gitarre, Pitch am Bass.
- * - Die Planung wie im Programm (`instrumentAuskunft`): das Pedal haelt die Keys, das Pad
- *   bekommt seinen Verlauf im Rechenkern, die Toene der Gitarre tragen Expression (28c-2b).
+ * - The file: version 12 with all fields of that version (since S144 the program writes 13;
+ *   the example stays a file of version 12); the program reads and writes it without
+ *   loss.
+ * - The lanes: Sustain on the Keys, Expression on the Pad with a curve on the clip, Vibrato and Pitch
+ *   on the Lead, Expression on the guitar, Pitch on the bass.
+ * - The planning as in the program (`instrumentInfo`): the pedal holds the Keys, the Pad
+ *   gets its contour in the compute core, the tones of the guitar carry Expression (28c-2b).
  ****************************************************************************************
  */
 
@@ -29,7 +29,7 @@
 #include "loop/PedalPlan.hpp"
 #include "loop/ComputeCore.hpp"
 
-#include "LoopWithoutEngine.hpp"  // mitgelieferteLoops
+#include "LoopWithoutEngine.hpp"  // bundledLoops
 
 #include <QFile>
 #include <QFileInfo>
@@ -47,9 +47,9 @@ TEST_SUITE("LoopLanesExample")
         QString filePath;
         for (const QString& p : looptest::bundledLoops())
             if (QFileInfo(p).fileName() == QStringLiteral("lanes_demo.lvloop")) filePath = p;
-        REQUIRE_FALSE(filePath.isEmpty());  // mitgeliefert: es steht in asset/Asset.cmake (*_demo)
+        REQUIRE_FALSE(filePath.isEmpty());  // bundled: it is in asset/Asset.cmake (*_demo)
 
-        // --- die Datei: Fassung 12 mit allen Feldern, die das Programm in dieser Fassung immer schreibt
+        // --- the file: version 12 with all fields the program always writes in that version
         QFile file(filePath);
         REQUIRE(file.open(QIODevice::ReadOnly));
         const QJsonObject root = QJsonDocument::fromJson(file.readAll()).object();
@@ -76,13 +76,13 @@ TEST_SUITE("LoopLanesExample")
         REQUIRE(loadLoop(copy, again));
         CHECK(again == loop);
 
-        // --- jede Spur tut etwas
+        // --- every lane does something
         const auto lane = [&loop](const char* pattern, ControlLane s) -> const std::vector<LanePoint>& {
             const Pattern* m = loop.findPattern(QString::fromLatin1(pattern));
             REQUIRE(m != nullptr);
             return m->timeLanes.from(s);
         };
-        // acht Stufen in der Datei (Fassung 12); seit Fassung 19 als Linie gelesen: sieben Spruenge, 15 Punkte (SPT-1)
+        // eight steps in the file (version 12); read as a line since version 19: seven jumps, 15 points (SPT-1)
         CHECK(lane("Keys", ControlLane::Sustain).size() == 15);
         CHECK_FALSE(lane("Pad", ControlLane::Expression).empty());
         CHECK_FALSE(lane("Lead", ControlLane::Vibrato).empty());
@@ -96,7 +96,7 @@ TEST_SUITE("LoopLanesExample")
         REQUIRE(pad->clips.size() == 1);
         CHECK(pad->clips.front().expression == std::vector<LanePoint>{{0.0, 0.2}, {2.0, 1.0}});
 
-        // --- jedes Instrument traegt die Spuren, die es bekommt (SF6 a, SF7 a)
+        // --- every instrument carries the lanes it gets (SF6 a, SF7 a)
         const auto carries = [](const char* name, ControlLane s) {
             Instrument instrument;
             REQUIRE(holeInstrument(QString::fromLatin1(name), instrument));
@@ -105,21 +105,21 @@ TEST_SUITE("LoopLanesExample")
         CHECK(carries("piano", ControlLane::Sustain));
         CHECK(carries("warm_pad", ControlLane::Expression));
         CHECK(carries("lead", ControlLane::Vibrato));
-        CHECK(carries("clean_guitar", ControlLane::Expression));  // ueber den Tonabnehmer
+        CHECK(carries("clean_guitar", ControlLane::Expression));  // through the pickup
         CHECK(carries("round_bass", ControlLane::Pitch));
 
-        // --- die Planung wie im Programm
+        // --- the planning as in the program
         const InstrumentLookup strings = instrumentInfo();
         const Pattern* keys = loop.findPattern(QStringLiteral("Keys"));
         REQUIRE(keys != nullptr);
-        CHECK(heldMs(loop, *keys, 2, 0, 0) > loop.noteMs(keys->notes.front()));  // das Pedal haelt
+        CHECK(heldMs(loop, *keys, 2, 0, 0) > loop.noteMs(keys->notes.front()));  // the pedal holds
         const QStringList names = loop.soundNames(strings);
         bool guitarWithExpression = false;
         for (const QString& name : names)
             if (name.contains(QStringLiteral("clean_guitar")) && name.contains(QStringLiteral(":x"))) guitarWithExpression = true;
         CHECK(guitarWithExpression);
         const Procedure procedure = plane(loop, 44100, strings);
-        CHECK_FALSE(procedure.expressions.empty());  // das Pad (und die Keys, der Lead) im Rechenkern
+        CHECK_FALSE(procedure.expressions.empty());  // the Pad (and the Keys, the Lead) in the compute core
         for (const Voice& voice : procedure.voices) CHECK(voice.sound >= 0);
     }
 }

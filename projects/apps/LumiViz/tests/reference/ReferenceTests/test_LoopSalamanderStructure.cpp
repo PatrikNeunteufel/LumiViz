@@ -1,24 +1,24 @@
 /**
  ****************************************************************************************
- * @file   test_LoopSalamanderStruktur.cpp
- * @brief  Loop, 7.5.8 (SM4 b): die Messung an der Struktur des Ziels
- *         (docs/audio/Spielweisen_Konzept.md §4.1; Entscheide Patrik S156/S161: ZF2 a, ZF3 a, ZF4 a, ZF7 a)
+ * @file   test_LoopSalamanderStructure.cpp
+ * @brief  Loop, 7.5.8 (SM4 b): the measurement on the structure of the target
+ *         (docs/audio/Spielweisen_Konzept.md §4.1; decisions Patrik S156/S161: ZF2 a, ZF3 a, ZF4 a, ZF7 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton, ohne Engine, ohne Qt-Anwendung (`Strukturmessung.hpp`, reines C++).
+ * Without sound, without the engine, without a Qt application (`StructureMeasurement.hpp`, pure C++).
  *
- * - Die Struktur aus einer Ebene an einem Teilton von Hand (zwei Stufen mit Knick, Schwebung) und die Verdichtung
- *   ueber Ebenen (Knick und Schwebung nur, wo mindestens die Haelfte sie erkennt).
- * - Die Messung an fremder Struktur ist stetig: ein Teilton mit Knick bei 2 s, gemessen an Strukturen mit Knick
- *   1,5 … 2,5 s, aendert die spaete Stufe und die Tiefe des Knicks glatt; eine Schwebung von 1 Hz, gemessen bei
- *   0,8 … 1,2 Hz, hat ihren groessten Anteil bei 1 Hz und faellt glatt ab; ohne Knick in der Struktur eine Gerade,
- *   ohne Schwebung kein Anteil.
- * - Die Dateien hin und zurueck (`salamander_struktur.txt`, `salamander_ziel.txt`), in einem Wegwerf-Ordner.
- * - Die mitgelieferten Dateien: 30 Tasten, je Groesse der Bericht (Ziel, Toleranz, wie oft die Kanaele die
- *   Toleranz bestimmen, wie oft die Toleranz den Wert erreicht) — liest vom Arbeitsordner aus.
+ * - The structure from one layer on a partial by hand (two stages with a kink, beating) and the condensing
+ *   over layers (kink and beating only where at least half of them detect it).
+ * - The measurement on a foreign structure is continuous: a partial with a kink at 2 s, measured on structures with a
+ *   kink at 1.5 … 2.5 s, changes the late stage and the depth of the kink smoothly; a beating of 1 Hz, measured at
+ *   0.8 … 1.2 Hz, has its largest share at 1 Hz and falls off smoothly; without a kink in the structure a straight line,
+ *   without beating no share.
+ * - The files there and back (`salamander_struktur.txt`, `salamander_ziel.txt`), in a throwaway folder.
+ * - The bundled files: 30 keys, per quantity the report (target, tolerance, how often the channels determine the
+ *   tolerance, how often the tolerance reaches the value) — reads from the working directory.
  ****************************************************************************************
  */
 
@@ -44,8 +44,8 @@ namespace
 const std::filesystem::path kStructureFile = "projects/apps/LumiViz/tests/common/TestSupport/werte/salamander_struktur.txt";
 const std::filesystem::path kTargetFile = "projects/apps/LumiViz/tests/common/TestSupport/werte/salamander_ziel.txt";
 
-/// Ein Teilton von Hand: zwei Stufen (T60 `t1` bis `knickS`, dann `t2`) in dB, darueber eine Schwebung `fHz` mit
-/// `tiefeDb` Spitze zu Spitze, `dauerS` lang im Schritt 10 ms; der Boden tief unten, der Bereich der ganze Ton.
+/// A partial by hand: two stages (T60 `t1` until `kinkS`, then `t2`) in dB, on top a beating `fHz` with
+/// `depthDb` peak to peak, `durationS` long in steps of 10 ms; the floor far below, the range the whole tone.
 Partial synthetic(double t1, double t2, double kinkS, double depthDb, double fHz, double durationS, double stepS = 0.01)
 {
     Partial t;
@@ -84,7 +84,7 @@ PartialStructure structure(std::size_t from, std::size_t to, double kinkS, doubl
 
 TEST_CASE("Loop Salamander 7.5.8 structure from layers (ZF3 a)")
 {
-    // zwei Stufen 2 s / 10 s mit Knick bei 1,5 s, Schwebung 1 Hz mit 6 dB, 8 s lang
+    // two stages 2 s / 10 s with a kink at 1.5 s, beating 1 Hz with 6 dB, 8 s long
     const Partial t = synthetic(2.0, 10.0, 1.5, 6.0, 1.0, 8.0);
     const PartialStructure s = structureFrom(t, 220.0);
     REQUIRE(s.da);
@@ -95,51 +95,51 @@ TEST_CASE("Loop Salamander 7.5.8 structure from layers (ZF3 a)")
     CHECK(s.isBeating);
     CHECK(s.beatingHz == doctest::Approx(1.0).epsilon(0.03));
 
-    // eine Gerade ohne Schwebung: kein Knick, keine Schwebung
+    // a straight line without beating: no kink, no beating
     const PartialStructure g = structureFrom(synthetic(3.0, 3.0, 0.0, 0.0, 1.0, 8.0), 220.0);
     REQUIRE(g.da);
     CHECK_FALSE(g.kink);
     CHECK_FALSE(g.isBeating);
 
-    // zu kurz oder ohne Bereich: nicht da
+    // too short or without a range: not there
     Partial brief = synthetic(2.0, 10.0, 1.5, 6.0, 1.0, 0.2);
     CHECK_FALSE(structureFrom(brief, 220.0).da);
     brief.rangeFrom = brief.rangeTo = 0;
     CHECK_FALSE(structureFrom(brief, 220.0).da);
 
-    // die Verdichtung: Knick und Schwebung, wo mindestens die Haelfte der Ebenen sie erkennt
+    // the condensing: kink and beating where at least half of the layers detect them
     std::vector<PartialStructure> layers;
     for (int e = 0; e < 5; ++e) layers.push_back(structure(10 + static_cast<std::size_t>(e), 700 + 20 * static_cast<std::size_t>(e), e < 3 ? 1.4 + 0.1 * e : 0.0, e < 2 ? 1.0 + 0.1 * e : 0.0));
-    layers.push_back(PartialStructure{});  // eine Ebene ohne Bereich zaehlt nicht
+    layers.push_back(PartialStructure{});  // a layer without a range does not count
     const PartialStructure v = condenseStructure(layers);
     REQUIRE(v.da);
     CHECK(v.layers == 5);
     CHECK(v.from == 12);
     CHECK(v.to == 740);
-    CHECK(v.kink);  // 3 von 5
+    CHECK(v.kink);  // 3 of 5
     CHECK(v.kinkS == doctest::Approx(1.5));
     CHECK(v.withKink == 3);
-    CHECK_FALSE(v.isBeating);  // 2 von 5
+    CHECK_FALSE(v.isBeating);  // 2 of 5
     CHECK(v.withBeating == 2);
     CHECK_FALSE(condenseStructure({PartialStructure{}, PartialStructure{}}).da);
 
-    // die hoechste gesuchte Schwebung wie `miss`: 8 Hz, im Bass die halbe Fensterrate
+    // the highest beating searched for as in `miss`: 8 Hz, in the bass half the window rate
     CHECK(beatingToHz(440.0) == doctest::Approx(8.0));
     CHECK(beatingToHz(27.5) == doctest::Approx(0.5 / std::clamp(8.0 / 27.5, 0.02, 0.5)));
 }
 
 TEST_CASE("Loop Salamander 7.5.8 measurement on a foreign structure is continuous (ZF3 a)")
 {
-    // das "Modell": Knick bei 2,0 s, Stufen 2 s / 10 s, Schwebung 1 Hz mit 6 dB, 10 s lang
+    // the "model": kink at 2.0 s, stages 2 s / 10 s, beating 1 Hz with 6 dB, 10 s long
     const Partial model = synthetic(2.0, 10.0, 2.0, 6.0, 1.0, 10.0);
 
-    // an der eigenen Struktur: die Groessen treffen die Vorgabe
+    // on its own structure: the quantities hit the given values
     const StructureValues own = measureAtStructure(model, structure(0, 1000, 2.0, 1.0));
     REQUIRE(own.measured);
     CHECK(own.forward.detected);
     CHECK(own.forward.kinkDetected);
-    // die erste Stufe ueber 0,5 s ab der Spitze: die Vorgabe — die Schwebung von 6 dB bei 1 Hz (3 dB Amplitude gegen
-    // 15 dB Abfall in der halben Periode) verschiebt die Spitze nicht und hebt sich ueber die halbe Periode auf
+    // the first stage over 0.5 s from the peak: the given value — the beating of 6 dB at 1 Hz (3 dB amplitude against
+    // 15 dB falloff in half the period) does not shift the peak and cancels out over half the period
     CHECK(own.forward.t60 == doctest::Approx(2.0).epsilon(0.1));
     const StructureValues withoutBeating = measureAtStructure(synthetic(2.0, 10.0, 2.0, 0.0, 1.0, 10.0), structure(0, 1000, 2.0, 0.0));
     CHECK(withoutBeating.forward.t60 == doctest::Approx(2.0).epsilon(0.05));
@@ -149,7 +149,7 @@ TEST_CASE("Loop Salamander 7.5.8 measurement on a foreign structure is continuou
     CHECK(own.beatingDb == doctest::Approx(6.0).epsilon(0.2));
     CHECK(own.dipDb == doctest::Approx(6.0).epsilon(0.2));
 
-    // der Knick der Struktur wandert 1,5 … 2,5 s: spaete Stufe und Tiefe des Knicks aendern sich glatt
+    // the kink of the structure moves 1.5 … 2.5 s: late stage and depth of the kink change smoothly
     std::vector<double> late, depth;
     for (double kink = 1.5; kink <= 2.51; kink += 0.1)
     {
@@ -168,14 +168,14 @@ TEST_CASE("Loop Salamander 7.5.8 measurement on a foreign structure is continuou
     MESSAGE(report.str());
     for (std::size_t i = 0; i + 1 < late.size(); ++i)
     {
-        CHECK(std::abs(late[i + 1] - late[i]) < 1.0);   // kein Sprung: je 0,1 s Knick hoechstens 1 s
-        CHECK(std::abs(depth[i + 1] - depth[i]) < 3.5);   // und hoechstens 3,5 dB (die fruehe Stufe faellt 3 dB je 0,1 s)
-        CHECK(depth[i + 1] < depth[i]);                   // ein spaeterer Knick laesst weniger Energie dahinter
+        CHECK(std::abs(late[i + 1] - late[i]) < 1.0);   // no jump: at most 1 s per 0.1 s of kink
+        CHECK(std::abs(depth[i + 1] - depth[i]) < 3.5);   // and at most 3.5 dB (the early stage falls 3 dB per 0.1 s)
+        CHECK(depth[i + 1] < depth[i]);                   // a later kink leaves less energy behind it
     }
     for (const double s : late) CHECK(s == doctest::Approx(10.0).epsilon(0.35));
 
-    // die Frequenz der Struktur wandert 0,8 … 1,2 Hz in Schritten von 0,02 Hz: der Anteil ist bei 1 Hz am groessten und
-    // faellt glatt (die Fensterfunktion ueber 10 s hat Nullstellen bei 0,9 und 1,1 Hz — die Groesse bleibt stetig)
+    // the frequency of the structure moves 0.8 … 1.2 Hz in steps of 0.02 Hz: the share is largest at 1 Hz and
+    // falls smoothly (the window function over 10 s has zeros at 0.9 and 1.1 Hz — the quantity stays continuous)
     std::vector<double> share;
     for (double f = 0.8; f <= 1.2001; f += 0.02)
     {
@@ -191,12 +191,12 @@ TEST_CASE("Loop Salamander 7.5.8 measurement on a foreign structure is continuou
     REQUIRE(share.size() == 21);
     const std::size_t center = 10;  // 1,0 Hz
     CHECK(share[center] == *std::max_element(share.begin(), share.end()));
-    // je 0,02 Hz hoechstens 2 dB (die Hauptkeule der Fensterfunktion steigt von 0,9 bis 1,0 Hz um rund 6 dB)
+    // at most 2 dB per 0.02 Hz (the main lobe of the window function rises by about 6 dB from 0.9 to 1.0 Hz)
     for (std::size_t i = 0; i + 1 < share.size(); ++i) CHECK(std::abs(share[i + 1] - share[i]) < 2.0);
     CHECK(share.front() < 0.5 * share[center]);
     CHECK(share.back() < 0.5 * share[center]);
 
-    // ohne Knick in der Struktur: eine Gerade ueber den Bereich, keine Tiefe des Knicks
+    // without a kink in the structure: a straight line over the range, no depth of the kink
     const StructureValues one = measureAtStructure(synthetic(3.0, 3.0, 0.0, 0.0, 1.0, 8.0), structure(0, 800, 0.0, 0.0));
     REQUIRE(one.measured);
     CHECK(one.late);
@@ -204,12 +204,12 @@ TEST_CASE("Loop Salamander 7.5.8 measurement on a foreign structure is continuou
     CHECK_FALSE(one.forward.kinkDetected);
     CHECK_FALSE(one.beating);
 
-    // ohne Schwebung im Ton, Struktur mit 1 Hz: ein kleiner Anteil
+    // without beating in the tone, structure with 1 Hz: a small share
     const StructureValues still = measureAtStructure(synthetic(2.0, 10.0, 2.0, 0.0, 1.0, 10.0), structure(0, 1000, 2.0, 1.0));
     REQUIRE(still.beating);
     CHECK(still.beatingDb < 0.5);
 
-    // die Struktur reicht weiter als der Ton: gekuerzt auf den Ton; ohne Struktur oder zu kurz: nicht gemessen
+    // the structure reaches farther than the tone: shortened to the tone; without a structure or too short: not measured
     const StructureValues brief = measureAtStructure(synthetic(2.0, 10.0, 2.0, 6.0, 1.0, 5.0), structure(0, 1000, 2.0, 1.0));
     CHECK(brief.measured);
     CHECK(brief.late);
@@ -219,7 +219,7 @@ TEST_CASE("Loop Salamander 7.5.8 measurement on a foreign structure is continuou
 
 TEST_CASE("Loop Salamander 7.5.8 quantities on the structure per layer and the files")
 {
-    // drei Ebenen: das Kanalmittel wie der linke Kanal, der rechte mit laengerer spaeter Stufe und tieferer Schwebung
+    // three layers: the channel mean like the left channel, the right one with a longer late stage and deeper beating
     std::vector<ToneEnvelopes> envelopes;
     for (int e = 0; e < 3; ++e)
     {
@@ -251,8 +251,9 @@ TEST_CASE("Loop Salamander 7.5.8 quantities on the structure per layer and the f
     CHECK(beatingQuantity.scale == Scale::Decibel);
     REQUIRE(beatingQuantity.layers[1].channels[1].has_value());
     CHECK(*beatingQuantity.layers[1].channels[1] - *beatingQuantity.layers[1].channels[0] == doctest::Approx(3.0).epsilon(0.1));
-    CHECK_FALSE(find("vorwaerts_t60_2").layers[0].mean.has_value());  // Teilton 2 ohne Struktur
-    // Ziel und Toleranz daraus: die Kanaele bestimmen die Toleranz der spaeten Stufe (Faktor 1,5 gegen 1,1 je Ebene)
+    CHECK_FALSE(find("vorwaerts_t60_2").layers[0].mean.has_value());  // Partial 2 without a structure
+    // Target and tolerance from it: the channels determine the tolerance of the late stage (factor 1.5 against 1.1 per
+    // layer)
     const KeyTargets z = targets(sizes);
     REQUIRE(z.count("t60_spaet") == 1);
     CHECK(z.at("t60_spaet").target.count == 3);
@@ -260,7 +261,7 @@ TEST_CASE("Loop Salamander 7.5.8 quantities on the structure per layer and the f
     CHECK(z.at("t60_spaet").tolerance.channels > z.at("t60_spaet").tolerance.layers);
     CHECK(z.count("vorwaerts_t60_2") == 0);
 
-    // die Dateien hin und zurueck
+    // the files there and back
     const std::filesystem::path folder =
         std::filesystem::temp_directory_path() / ("lumiviz_struktur_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     REQUIRE(std::filesystem::create_directories(folder));
@@ -291,7 +292,7 @@ TEST_CASE("Loop Salamander 7.5.8 quantities on the structure per layer and the f
     Targets all;
     all[60] = z;
     all[66]["tiefe_db_2"] = TargetQuantity{Scale::Decibel, {7.5, 11}, Tolerance{Scale::Decibel, 1.25, 0.5, 10, 11}};
-    all[66]["leer"] = TargetQuantity{};  // ohne Ziel: nicht geschrieben
+    all[66]["leer"] = TargetQuantity{};  // without a target: not written
     REQUIRE(writeTargets(folder / "ziel.txt", all));
     const std::optional<Targets> zg = readTargets(folder / "ziel.txt");
     REQUIRE(zg.has_value());
@@ -317,7 +318,7 @@ TEST_CASE("Loop Salamander 7.5.8 bundled structure; target and tolerance (ZF1 a;
     REQUIRE(structures->size() == salamanderKeys().size());
     REQUIRE(targets->size() == salamanderKeys().size());
 
-    // die Struktur: je Taste wenigstens ein Teilton mit Bereich; Knick und Schwebung sind von der Mehrzahl getragen
+    // the structure: per key at least one partial with a range; kink and beating are carried by the majority
     int partials = 0, withKink = 0, withBeating = 0;
     for (const auto& [midi, tone] : *structures)
     {
@@ -350,7 +351,7 @@ TEST_CASE("Loop Salamander 7.5.8 bundled structure; target and tolerance (ZF1 a;
     }
     MESSAGE("Structure: " << partials << " partials with a range, " << withKink << " with a kink, " << withBeating << " with beating");
 
-    // Ziel und Toleranz je Groesse: Skala wie `strukturGroessen`, endlich; der Bericht
+    // Target and tolerance per quantity: scale like `structureQuantities`, finite; the report
     std::vector<std::string> names;
     for (const auto& [midi, je] : *targets)
         for (const auto& [name, z] : je)
@@ -393,7 +394,7 @@ TEST_CASE("Loop Salamander 7.5.8 bundled structure; target and tolerance (ZF1 a;
     for (const auto& [midi, je] : *targets)
     {
         CAPTURE(midi);
-        // der ganze Ton bis -20 dB und die erste Stufe von Teilton 1 oder 2 tragen an jeder Taste ein Ziel
+        // the whole tone down to -20 dB and the first stage of partial 1 or 2 carry a target at every key
         CHECK(je.count("huelle_20_s") > 0);
         CHECK((je.count("vorwaerts_t60") > 0 || je.count("vorwaerts_t60_2") > 0));
     }

@@ -1,13 +1,13 @@
 /**
  ****************************************************************************************
- * @file   test_LoopGeraeusche.cpp
- * @brief  Loop, S303: Loslass- und Pedalgeraeusche des Fluegels (docs/audio/Spielweisen_Konzept.md §4.1, UF10 a, GR2 a)
+ * @file   test_LoopNoises.cpp
+ * @brief  Loop, S303: release and pedal noises of the grand piano (docs/audio/Spielweisen_Konzept.md §4.1, UF10 a, GR2 a)
  *
  * @author Patrik Neunteufel
  * @date   December 2026
  *
  * @details
- * Ohne Ton, ohne Engine; die Dateien aus `asset/loop` (die Test-Exe aus dem Projekt-Root starten).
+ * Without sound, without an engine; the files from `asset/loop` (start the test exe from the project root).
  ****************************************************************************************
  */
 
@@ -48,7 +48,7 @@ struct WithApp
     QCoreApplication app{argc, argv};
 };
 
-/// Zwei Takte zu 16 Schritten (125 ms); das Pedal getreten in den Schritten 0–6 und 8–14.
+/// Two bars of 16 steps (125 ms); the pedal pressed in steps 0–6 and 8–14.
 Loop pianoLoop(int repeats = 1)
 {
     Loop loop;
@@ -66,7 +66,7 @@ Loop pianoLoop(int repeats = 1)
     return loop;
 }
 
-/// Name -> Schlaege der Geraeusche eines Ablaufs.
+/// Name -> strikes of the noises of a procedure.
 std::map<QString, std::vector<Strike>> noises(const Procedure& procedure)
 {
     std::map<QString, std::vector<Strike>> out;
@@ -93,7 +93,7 @@ TEST_SUITE("LoopNoises")
     {
         Keyboard t;
         CHECK(t.noises == KeyNoises::None);
-        CHECK(keyboardToJson(t).value(QStringLiteral("noises")).toString() == QStringLiteral("none"));  // immer geschrieben
+        CHECK(keyboardToJson(t).value(QStringLiteral("noises")).toString() == QStringLiteral("none"));  // always written
         t.noises = KeyNoises::GrandPiano;
         QJsonObject o = keyboardToJson(t);
         CHECK(o.value(QStringLiteral("noises")).toString() == QStringLiteral("grand"));
@@ -139,16 +139,16 @@ TEST_SUITE("LoopNoises")
             return place->second.front().frame;
         };
         const auto step = [&](double s) { return std::llround(s * procedure.stepFrames); };
-        // die Taste geht am Ende der Note hoch, auch wenn das Pedal den Ton haelt
+        // the key goes up at the end of the note, even if the pedal holds the tone
         CHECK(frame("rel_048") == step(4));
         CHECK(frame("rel_064") == step(8));
-        CHECK(frame("rel_060") == procedure.passFrames - 1);  // am Ende des Durchlaufs: noch in ihm
+        CHECK(frame("rel_060") == procedure.passFrames - 1);  // at the end of the pass: still inside it
         CHECK(frame("pedal_down_1") == 0);
         CHECK(frame("pedal_up_1") == step(6));
         CHECK(frame("pedal_down_2") == step(8));
         CHECK(frame("pedal_up_2") == step(14));
 
-        // der Clip allein plant dieselben (Sanduhr, Freeze, Bounce)
+        // the clip alone plans the same ones (hourglass, freeze, bounce)
         const std::optional<Loop> version = clipVersion(loop, {0, 0}, strings);
         REQUIRE(version.has_value());
         const auto alone = noises(plane(*version, kRate, strings));
@@ -159,7 +159,7 @@ TEST_SUITE("LoopNoises")
             CHECK(alone.at(name).size() == beats.size());
         }
 
-        // eingefroren und stumm: keine; zweimal wiederholt: doppelt so viele
+        // frozen and muted: none; repeated twice: twice as many
         CHECK(noisesInChannel(loop, 0, strings, {{{0, 0}, QStringLiteral("x")}}).empty());
         Loop muted = loop;
         muted.pattern[0].muted = true;
@@ -229,7 +229,7 @@ TEST_SUITE("LoopNoises")
         WithApp app;
         const InstrumentLookup strings = instrumentInfo();
         Loop loop = pianoLoop();
-        loop.pattern[0].notes.clear();  // nur das Pedal
+        loop.pattern[0].notes.clear();  // only the pedal
         loop.sanitize();
         const Procedure procedure = plane(loop, kRate, strings);
         const Sounds sounds = looptest::soundsWithoutEngine(procedure);
@@ -244,7 +244,7 @@ TEST_SUITE("LoopNoises")
         float target = 0.0f;
         for (const float v : ab.data) target = std::max(target, std::abs(v));
         CHECK(peak(0.0, 0.5) == doctest::Approx(target * pedalFactor(*strings(QStringLiteral("grand_piano")).noises, true)).epsilon(0.01));
-        CHECK(peak(0.51, 0.74) == 0.0);  // zwischen Treten (0 s, 0,5 s lang) und Loslassen (0,75 s) nichts
+        CHECK(peak(0.51, 0.74) == 0.0);  // nothing between pressing (0 s, 0.5 s long) and releasing (0.75 s)
         CHECK(peak(0.75, 1.0) > 0.0);
     }
 
@@ -260,13 +260,13 @@ TEST_SUITE("LoopNoises")
         REQUIRE(grandPiano != nullptr);
         REQUIRE(piano != nullptr);
         REQUIRE(harp != nullptr);
-        InstrumentCreator creator;  // nicht gezeigt: kein Fenster
+        InstrumentCreator creator;  // not shown: no window
         auto* checkBox = creator.findChild<QCheckBox*>(QStringLiteral("creatorNoises"));
         REQUIRE(checkBox != nullptr);
         creator.openInstrument(*grandPiano);
         CHECK_FALSE(checkBox->isHidden());
         CHECK(checkBox->isChecked());
-        CHECK(creator.instrument() == *grandPiano);  // Oeffnen aendert nichts
+        CHECK(creator.instrument() == *grandPiano);  // opening changes nothing
         checkBox->setChecked(false);
         CHECK(creator.instrument().keyboard->noises == KeyNoises::None);
         checkBox->setChecked(true);
@@ -274,9 +274,9 @@ TEST_SUITE("LoopNoises")
         creator.openInstrument(*piano);
         CHECK_FALSE(checkBox->isHidden());
         CHECK_FALSE(checkBox->isChecked());
-        creator.openInstrument(*harp);  // das einfache Piano hat keine Tastatur
+        creator.openInstrument(*harp);  // the simple piano has no keyboard
         CHECK(checkBox->isHidden());
-        // `LUMIVIZ_CREATOR_NOISES_BILD=<datei.png>` legt ein Bild ab
+        // `LUMIVIZ_CREATOR_NOISES_BILD=<datei.png>` stores an image
         if (const QString target = qEnvironmentVariable("LUMIVIZ_CREATOR_NOISES_BILD"); !target.isEmpty())
         {
             creator.openInstrument(*grandPiano);

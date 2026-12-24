@@ -1,39 +1,40 @@
 /**
  ****************************************************************************************
- * @file   test_LoopSalamanderHoerproben.cpp
- * @brief  Loop, Stufe 31d-5: Hoerproben gegen Salamander, gleich laut nach EBU R128
- *         (docs/audio/Spielweisen_Konzept.md §4.1; Entscheide Patrik S151: UF4 a, UF7 a)
+ * @file   test_LoopSalamanderListeningSamples.cpp
+ * @brief  Loop, stage 31d-5: listening samples against Salamander, equally loud after EBU R128
+ *         (docs/audio/Spielweisen_Konzept.md §4.1; decisions Patrik S151: UF4 a, UF7 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * `LUMIVIZ_31D_WAV=<Ordner>` zusammen mit `LUMIVIZ_SALAMANDER=<Ordner>` legt die Proben ab
- * (Patrik hoert sie gesammelt spaeter); ohne die beiden meldet der Fall das und prueft nichts.
+ * `LUMIVIZ_31D_WAV=<Ordner>` together with `LUMIVIZ_SALAMANDER=<Ordner>` stores the samples
+ * (Patrik listens to them together later); without the two the case reports that and checks nothing.
  *
- * UF7 a: A0, C2, C4, C6, C8 bei mf und C4 bei pp und ff; je Ton hintereinander Salamander, das
- * Modell vor 31d (die Vorgabe vor 31d-4, hier ausgeschrieben) und das Modell nach 31d (die
- * Vorgabe); jede Fassung auf −23 LUFS integriert (`audio/Lautheit`); die Schicht von Salamander
- * ordnet die Messung zu (Pegel zu Beginn gegen v16 wie die Stufe gegen 0 dB am Modell); gehalten
- * so lang wie die Aufnahme vor ihrer Blende, dann geschnitten (50 ms ausgeblendet). UF4 a: an C4
- * benachbarte Ebenen von Salamander und Stufen des Modells mit 1, 2, 3 und 6 dB Abstand, je Paar
- * gleich laut — fuer den Stufenschritt nach Patriks Urteil. `liste.txt` mit Nennung CC BY 3.0.
+ * UF7 a: A0, C2, C4, C6, C8 at mf and C4 at pp and ff; per tone one after the other Salamander, the
+ * model before 31d (the default before 31d-4, written out here) and the model after 31d (the
+ * default); every version at −23 LUFS integrated (`audio/Lautheit`); the layer of Salamander
+ * is assigned by the measurement (level at the beginning against v16 like the velocity level against 0 dB in the
+ * model); held as long as the recording before its fade, then cut (50 ms fade-out). UF4 a: at C4
+ * adjacent layers of Salamander and velocity levels of the model 1, 2, 3 and 6 dB apart, equally
+ * loud per pair — for the step of the velocity levels by Patrik's verdict. `liste.txt` with attribution CC BY 3.0.
  *
- * 31d-8 (S157, SP1 a, Schritt 8.5): `LUMIVIZ_31D8_WAV=<Ordner>` mit `LUMIVIZ_SALAMANDER` legt die
- * Proben fuer u (Stoss je Saite) an 33, 60, 84 bei mf und ff, γ und δ an 24 und 27 ab (Salamander
- * hat nur kleine Terzen; γ wirkt nur mit δ, δ nur an Tasten mit einer Saite) — je Datei Salamander
- * und vier Werte innerhalb SQ2 a; Patrik waehlt nach Gehoer (8.6).
+ * 31d-8 (S157, SP1 a, step 8.5): `LUMIVIZ_31D8_WAV=<Ordner>` with `LUMIVIZ_SALAMANDER` stores the
+ * samples for u (impulse per string) at 33, 60, 84 at mf and ff, γ and δ at 24 and 27 (Salamander
+ * has only minor thirds; γ acts only with δ, δ only at keys with one string) — per file Salamander
+ * and four values within SQ2 a; Patrik chooses by ear (8.6).
  *
- * PV1 a (S164, ZZ1 a; gebaut S166): `LUMIVIZ_PV1_WAV=<Ordner>` mit `LUMIVIZ_SALAMANDER` legt je Taste 33, 60, 84 und
- * Ebene der Suche (v6, v10, v16) Salamander | Vorgabe | Suche 7.5.12 "ohne A4" ab (der Punkt aus
- * `proben/S165_suche2_probe_ohne_a4/ergebnis_1.txt`, nur Vorschlag fuer das Ohr), dazu in `liste.txt` je Taste die
- * Groessen des Ziels gegen beide Fassungen, nach Laenge, Nachklang und Schwebung — Patrik setzt u, γ, δ nach Gehoer.
+ * PV1 a (S164, ZZ1 a; built S166): `LUMIVIZ_PV1_WAV=<Ordner>` with `LUMIVIZ_SALAMANDER` stores per key 33, 60, 84 and
+ * layer of the search (v6, v10, v16) Salamander | default | search 7.5.12 "ohne A4" (the point from
+ * `proben/S165_suche2_probe_ohne_a4/ergebnis_1.txt`, only a suggestion for the ear), plus in `liste.txt` per key the
+ * quantities of the target against both versions, by length, tail and beating — Patrik sets u, γ, δ by ear.
  *
- * 31i-5 (S307, FW1 a): `LUMIVIZ_31I_WAV=<…\cmake\hoerproben\LumiViz\fluegel_31i>` mit `LUMIVIZ_31I_NEU=<grand_piano_31i.lvinst>` und
- * `LUMIVIZ_SALAMANDER` schreibt die blinde Liste fuer HoerTest_Helper: Vorgabe gegen den Satz der Suche an gemessenen Tasten,
- * an Tasten dazwischen, in Tonleitern und in Musik, dazu beide gegen die Aufnahme.
- * `LUMIVIZ_31I_SPRUENGE=<datei.tsv>` misst dieselben Fassungen chromatisch (Pegel, Laenge, Lautheit je Taste), mit
- * `LUMIVIZ_31I_OHNE_BODEN=1` ohne Resonanzboden, mit `LUMIVIZ_31I_KLAENGE=<ordner>` je Taste auch 3 s als WAV; Auswertung `proben/S307_suche30/spruenge.py`.
+ * 31i-5 (S307, FW1 a): `LUMIVIZ_31I_WAV=<…\cmake\hoerproben\LumiViz\fluegel_31i>` with
+ * `LUMIVIZ_31I_NEU=<grand_piano_31i.lvinst>` and `LUMIVIZ_SALAMANDER` writes the blind list for HoerTest_Helper:
+ * default against the set of the search at measured keys, at keys in between, in scales and in music, plus both against
+ * the recording. `LUMIVIZ_31I_SPRUENGE=<datei.tsv>` measures the same versions chromatically (level, length, loudness
+ * per key), with `LUMIVIZ_31I_OHNE_BODEN=1` without the soundboard, with `LUMIVIZ_31I_KLAENGE=<ordner>` per key also 3
+ * s as WAV; evaluation `proben/S307_suche30/spruenge.py`.
  ****************************************************************************************
  */
 
@@ -88,7 +89,7 @@ namespace
 constexpr double kTargetLufs = -23.0;
 constexpr int kRate = modeltest::kRate;
 
-/// Die Vorgabe vor 31d-4 (Stand 339d40a2): die Groessen, die 31d-4 gesetzt hat, wie sie vorher waren.
+/// The default before 31d-4 (state 339d40a2): the quantities that 31d-4 set, as they were before.
 lumi::core_models::hammer::HammerString defaultsBefore31d()
 {
     lumi::core_models::hammer::HammerString s = lumi::core_models::hammer::defaultHammerString();
@@ -103,7 +104,7 @@ lumi::core_models::hammer::HammerString defaultsBefore31d()
     return s;
 }
 
-/// Der Pegel zu Beginn eines Stereotons (beide Kanaele zusammen), in dB.
+/// The level at the beginning of a stereo tone (both channels together), in dB.
 double level(const std::vector<float>& stereo)
 {
     auto [l, r] = separate(stereo);
@@ -115,7 +116,7 @@ double level(const std::vector<float>& stereo)
     return levelAtStart(l, kRate, static_cast<double>(onset) / kRate);
 }
 
-/// Auf `frames` geschnitten, die letzten 50 ms ausgeblendet, auf `kZielLufs` gestellt; zurueck die Verstaerkung in dB.
+/// Cut to `frames`, the last 50 ms faded out, set to `kTargetLufs`; returns the gain in dB.
 double normalizeLoudness(std::vector<float>& stereo, std::size_t frames)
 {
     stereo.resize(2 * std::min(frames, stereo.size() / 2));
@@ -141,8 +142,8 @@ double peakDb(const std::vector<float>& stereo)
     return 20.0 * std::log10(std::max(s, 1e-9f));
 }
 
-/// Die Fassungen gemeinsam so weit leiser, dass die hoechste Spitze bei −1 dBFS liegt (untereinander bleiben
-/// sie gleich laut); zurueck die Absenkung in dB (0, wenn keine noetig).
+/// The versions together softer until the highest peak lies at −1 dBFS (among each other they stay
+/// equally loud); returns the reduction in dB (0 if none is needed).
 double belowPeak(std::vector<std::vector<float>*> versions)
 {
     double peak = -300.0;
@@ -154,7 +155,7 @@ double belowPeak(std::vector<std::vector<float>*> versions)
     return peak + 1.0;
 }
 
-/// Teile hintereinander mit einer Sekunde Stille dazwischen.
+/// Parts one after the other with one second of silence in between.
 std::vector<float> sequence(const std::vector<std::vector<float>>& parts)
 {
     std::vector<float> f;
@@ -173,7 +174,7 @@ SalamanderKey key(int midi)
     return SalamanderKey{};
 }
 
-/// Eine Ebene von Salamander als Stereo (48 kHz).
+/// A layer of Salamander as stereo (48 kHz).
 std::vector<float> readLayer(const std::filesystem::path& salamander, int midi, int layer)
 {
     const std::filesystem::path file = salamanderFile(salamander, key(midi), layer);
@@ -183,7 +184,7 @@ std::vector<float> readLayer(const std::filesystem::path& salamander, int midi, 
     return wav->stereo;
 }
 
-/// Ein Ton des Modells, `halten` s gehalten, wie im Programm.
+/// A tone of the model, held `hold` s, as in the program.
 std::vector<float> compute(const lumi::loop::Instrument& instrument, int midi, int velocityLevel, double hold)
 {
     lumi::loop::ToneSpec spec;
@@ -193,8 +194,8 @@ std::vector<float> compute(const lumi::loop::Instrument& instrument, int midi, i
     return lumi::loop::renderTone(instrument, spec, kRate).data;
 }
 
-/// Die Ebene von Salamander zur Stufe des Modells: ihr Pegel zu Beginn liegt gegen v16 so wie die Stufe
-/// gegen 0 dB am Modell `modell`; `abstand` bekommt die Abweichung in dB.
+/// The layer of Salamander for the velocity level of the model: its level at the beginning lies against v16 as the
+/// velocity level lies against 0 dB in the model `model`; `distance` receives the deviation in dB.
 int matchingLayer(const std::filesystem::path& salamander, const lumi::loop::Instrument& model, int midi, int velocityLevel,
                   double& distance)
 {
@@ -214,7 +215,7 @@ int matchingLayer(const std::filesystem::path& salamander, const lumi::loop::Ins
     return layer;
 }
 
-/// Wie lange Salamander an dieser Ebene klingt, bevor die Aufnahme ausblendet (Frames).
+/// How long Salamander sounds at this layer before the recording fades out (frames).
 std::size_t framesBeforeFade(const std::vector<float>& stereo)
 {
     std::vector<double> sum(stereo.size() / 2);
@@ -222,7 +223,7 @@ std::size_t framesBeforeFade(const std::vector<float>& stereo)
     return endBeforeFade(sum, kRate);
 }
 
-/// Eine Kurve, an jeder Taste derselbe Wert.
+/// A curve, the same value at every key.
 lumi::core_models::Curve everywhere(double value)
 {
     return {{{21, value}, {108, value}}, {}};
@@ -236,7 +237,7 @@ std::string number(int nr)
 const std::filesystem::path kStructureFile = "projects/apps/LumiViz/tests/common/TestSupport/werte/salamander_struktur.txt";
 const std::filesystem::path kTargetFile = "projects/apps/LumiViz/tests/common/TestSupport/werte/salamander_ziel.txt";
 const std::filesystem::path kHearingThresholdsFile = "projects/apps/LumiViz/tests/common/TestSupport/werte/hoerschwellen.txt";
-/// Der Weg "ohne A4" der Suche 7.5.12 (S165): hoerbar getroffen 60 von 104 an den sechs Tasten (PV1 a).
+/// The way "ohne A4" of the search 7.5.12 (S165): audibly hit 60 of 104 at the six keys (PV1 a).
 const std::filesystem::path kSearchWithoutA4 = "projects/apps/LumiViz/docs/modellierung/hammer-saite/proben/S165_suche2_probe_ohne_a4";
 
 std::string decimal(double value, int positions)
@@ -246,7 +247,8 @@ std::string decimal(double value, int positions)
     return s.str();
 }
 
-/// Der Stoss an einer Stufe wie im Rechenkern (`HammerTon.cpp`, US2 a): leise und laut an ihren Stufen, dazwischen linear.
+/// The impulse at a velocity level as in the compute core (`HammerTone.cpp`, US2 a): soft and loud at their velocity
+/// levels, linear in between.
 double impulseAt(const lumi::core_models::hammer::HammerString& s, int midi, int velocityLevel)
 {
     const double interpolated = std::clamp(static_cast<double>(velocityLevel - lumi::core_models::hammer::kImpulseLevelSoft) /
@@ -257,7 +259,7 @@ double impulseAt(const lumi::core_models::hammer::HammerString& s, int midi, int
     return soft + interpolated * (loudness - soft);
 }
 
-/// Worauf eine Groesse des Ziels hoert: Laenge (Huelle vorwaerts), Nachklang (spaete Stufe, Knick) oder Schwebung.
+/// What a quantity of the target listens to: length (envelope forward), tail (late stage, kink) or beating.
 const char* hearingGroupOf(const std::string& size)
 {
     if (size.rfind("vorwaerts_t60", 0) == 0 || size.rfind("huelle_", 0) == 0) return "Laenge";
@@ -266,9 +268,9 @@ const char* hearingGroupOf(const std::string& size)
     return "sonst";
 }
 
-/// Die Fragen des Hoertests PV1 (S166, Wunsch Patrik): je Klang auf 1–5, links und rechts die Pole. Sie zielen auf
-/// das, was 8.6 und 31d-7 C brauchen — Klangfarbe und das hohle, sinusartige ("hoelele", Patrik S166), Laenge und
-/// Nachklang (HW4 a), Schwebung (u, γ, δ).
+/// The questions of the listening test PV1 (S166, request Patrik): per sound on 1–5, the poles left and right. They aim at
+/// what 8.6 and 31d-7 C need — timbre and the hollow, sine-like quality ("hoelele", Patrik S166), length and
+/// tail (HW4 a), beating (u, γ, δ).
 QJsonArray hoertestQuestions()
 {
     const auto prompt = [](const char* id, const char* text, const char* left, const char* right) {
@@ -285,7 +287,7 @@ QJsonArray hoertestQuestions()
                       prompt("schwebung", "Schwebung: Wabern, Pulsieren", "ruhig", "stark")};
 }
 
-/// Σ r² einer Taste aus dem Abschnitt "Je Taste und Groesse" einer Ergebnisdatei der Suche; ohne die Zeile −1.
+/// Σ r² of a key from the section "Je Taste und Groesse" of a result file of the search; −1 without the line.
 double sumFromFile(const std::string& text, int midi)
 {
     const std::size_t section = text.find("## Je Taste und Groesse");
@@ -315,7 +317,7 @@ TEST_CASE("Loop Salamander 31d-5 listening samples (LUMIVIZ_31D_WAV)")
 
     const lumi::core_models::hammer::HammerString beforeString = defaultsBefore31d();
     lumi::loop::Instrument before = modeltest::grandPiano(QStringLiteral("lib:steinway_d"), &beforeString);
-    grandpianotest::setUndampedFrom(before.layers[0], 91);  // die Vorgabe vor D1 a
+    grandpianotest::setUndampedFrom(before.layers[0], 91);  // the default before D1 a
     const lumi::loop::Instrument to = modeltest::grandPiano(QStringLiteral("lib:steinway_d"));
     const auto readLayer = [&](int midi, int layer) { return ::readLayer(salamander, midi, layer); };
 
@@ -328,7 +330,7 @@ TEST_CASE("Loop Salamander 31d-5 listening samples (LUMIVIZ_31D_WAV)")
           << "Je Datei hintereinander, mit einer Sekunde Stille: Salamander | Modell vor 31d | Modell nach 31d-4\n"
           << "(nach der Nacharbeit 31d-6 kommt eine vierte Fassung dazu).\n\n";
 
-    // UF7 a: die Toene
+    // UF7 a: the tones
     const struct
     {
         int midi;
@@ -341,7 +343,8 @@ TEST_CASE("Loop Salamander 31d-5 listening samples (LUMIVIZ_31D_WAV)")
     for (const auto& t : tones)
     {
         CAPTURE(t.midi);
-        // die Schicht von Salamander: Pegel zu Beginn gegen v16 wie die Stufe gegen 0 dB am Modell (nach 31d)
+        // the layer of Salamander: level at the beginning against v16 like the velocity level against 0 dB in the model
+        // (after 31d)
         double best = 0.0;
         const int layer = matchingLayer(salamander, to, t.midi, t.velocityLevel, best);
         std::vector<float> sal = readLayer(t.midi, layer);
@@ -367,7 +370,7 @@ TEST_CASE("Loop Salamander 31d-5 listening samples (LUMIVIZ_31D_WAV)")
         ++nr;
     }
 
-    // UF4 a: benachbarte Stufen an C4, je Paar gleich laut, je 3 s
+    // UF4 a: adjacent velocity levels at C4, equally loud per pair, 3 s each
     const auto frames3 = static_cast<std::size_t>(3 * kRate);
     std::vector<std::vector<float>> salPairs;
     list << "\n" << (nr < 10 ? "0" : "") << nr << "_c4_stufen_salamander.wav: Paare benachbarter Ebenen, je Paar gleich laut, A und B mit 1 s Stille, ebenso zwischen den Paaren:";
@@ -409,9 +412,9 @@ TEST_CASE("Loop Salamander 31d-5 listening samples (LUMIVIZ_31D_WAV)")
 
 TEST_CASE("Loop Salamander 31d-8 listening samples u; gamma; delta (LUMIVIZ_31D8_WAV)")
 {
-    // 31d-8, Schritt 8.5 (SP1 a): u, γ und δ hat keine Quelle gemessen (SQ2 a: nur Grenzen) — Patrik waehlt sie
-    // nach Gehoer. Je Datei zuerst Salamander, dann das Modell mit vier Werten der einen Groesse, alles andere die
-    // Vorgabe; jede Fassung auf −23 LUFS, gemeinsam unter −1 dBFS; gehalten wie Salamander, hoechstens 12 s.
+    // 31d-8, step 8.5 (SP1 a): no source has measured u, γ and δ (SQ2 a: only limits) — Patrik chooses them
+    // by ear. Per file first Salamander, then the model with four values of the one quantity, everything else the
+    // default; every version at −23 LUFS, together below −1 dBFS; held like Salamander, at most 12 s.
     const QString targetVariable = qEnvironmentVariable("LUMIVIZ_31D8_WAV");
     const QString salamanderVariable = qEnvironmentVariable("LUMIVIZ_SALAMANDER");
     if (targetVariable.isEmpty() || salamanderVariable.isEmpty())
@@ -445,8 +448,8 @@ TEST_CASE("Loop Salamander 31d-8 listening samples u; gamma; delta (LUMIVIZ_31D8
         {Quantity::Impulse, 33, "a1", "mf", -12, {0.0, 0.15, 0.3, 0.5}},  {Quantity::Impulse, 33, "a1", "ff", 0, {0.0, 0.15, 0.3, 0.5}},
         {Quantity::Impulse, 60, "c4", "mf", -12, {0.0, 0.15, 0.3, 0.5}},  {Quantity::Impulse, 60, "c4", "ff", 0, {0.0, 0.15, 0.3, 0.5}},
         {Quantity::Impulse, 84, "c6", "mf", -12, {0.0, 0.15, 0.3, 0.5}},  {Quantity::Impulse, 84, "c6", "ff", 0, {0.0, 0.15, 0.3, 0.5}},
-        // γ wirkt nur mit δ (S157 gemessen: an 24, 33, 60, 84 mit δ = 0 sind alle vier Fassungen Bit fuer Bit
-        // gleich) — δ ist nur an Tasten mit einer Saite gesetzt, also γ dort, mit δ = 3 Cent (Mitte nach Tan 2017)
+        // γ acts only with δ (measured S157: at 24, 33, 60, 84 with δ = 0 all four versions are bit for bit
+        // the same) — δ is set only at keys with one string, so γ there, with δ = 3 cents (middle after Tan 2017)
         {Quantity::Angle, 24, "c1", "mf", -12, {0.0, 5.0, 10.0, 20.0}}, {Quantity::Angle, 27, "ds1", "mf", -12, {0.0, 5.0, 10.0, 20.0}},
         {Quantity::Planes, 24, "c1", "mf", -12, {0.0, 2.0, 4.0, 6.0}},   {Quantity::Planes, 27, "ds1", "mf", -12, {0.0, 2.0, 4.0, 6.0}},
     };
@@ -521,10 +524,11 @@ TEST_CASE("Loop Salamander 31d-8 listening samples u; gamma; delta (LUMIVIZ_31D8
 
 TEST_CASE("Loop Salamander HU1 diagnosis (LUMIVIZ_HU1_WAV)")
 {
-    // HU1 a (S159): die Glieder des Rechenwegs einzeln ablegen, damit ein Skript daneben die Huellkurve vorwaerts
-    // und die Teiltoene misst — je Taste die Kraft am Steg (ohne Boden), die Antwort des Bodens und der Ton wie im
-    // Programm, in Fassungen der Hammer-Saite: Vorgabe, vor 31d, Late decay wie Salamander (Teilton 1, sonst 2,
-    // sonst 3), dazu u = 0,25, dazu gamma 10 Grad / delta 3 Cent, dazu High decay wie Salamander. Stufe -12 (mf).
+    // HU1 a (S159): store the links of the computation path individually, so that a script beside it can measure the
+    // envelope forward and the partials — per key the force at the bridge (without soundboard), the response of the
+    // soundboard and the tone as in the program, in versions of the hammer string: default, before 31d, Late decay like
+    // Salamander (partial 1, else 2, else 3), plus u = 0.25, plus gamma 10 degrees / delta 3 cents, plus High decay
+    // like Salamander. Velocity level -12 (mf).
     const QString targetVariable = qEnvironmentVariable("LUMIVIZ_HU1_WAV");
     if (targetVariable.isEmpty())
     {
@@ -597,7 +601,7 @@ TEST_CASE("Loop Salamander HU1 diagnosis (LUMIVIZ_HU1_WAV)")
             high.decayHigh.deviations = {{midi, highSal}};
             versions.emplace_back("spaet_sal_hoch", high);
         }
-        // die Antwort des Bodens an dieser Taste
+        // the response of the soundboard at this key
         const std::shared_ptr<const lumi::loop::Sound> response = lumi::loop::soundboardResponseFor(*noiseFloor, midi, kRate);
         REQUIRE(response);
         write("k" + std::to_string(midi) + "_boden.wav", response->data);
@@ -609,7 +613,7 @@ TEST_CASE("Loop Salamander HU1 diagnosis (LUMIVIZ_HU1_WAV)")
               << "; Antwort des Bodens " << response->frames() << " Frames\n";
         for (const auto& [name, stringIndex] : versions)
         {
-            // die Kraft am Steg (ohne Boden)
+            // the force at the bridge (without soundboard)
             lumi::core_models::hammer::HammerStrike a;
             a.key = midi;
             a.hz = keyFrequency(midi);
@@ -622,7 +626,7 @@ TEST_CASE("Loop Salamander HU1 diagnosis (LUMIVIZ_HU1_WAV)")
             std::vector<float> force(2 * mono.size());
             for (std::size_t i = 0; i < mono.size(); ++i) force[2 * i] = force[2 * i + 1] = mono[i];
             write("k" + std::to_string(midi) + "_" + name + "_kraft.wav", force);
-            // der Ton wie im Programm, auf die gehaltene Laenge geschnitten
+            // the tone as in the program, cut to the held length
             const lumi::loop::Instrument instrument = modeltest::grandPiano(QStringLiteral("lib:steinway_d"), &stringIndex);
             std::vector<float> tone = compute(instrument, midi, kStep, holdS);
             tone.resize(2 * std::min(frames, tone.size() / 2));
@@ -635,12 +639,13 @@ TEST_CASE("Loop Salamander HU1 diagnosis (LUMIVIZ_HU1_WAV)")
 
 TEST_CASE("Loop Salamander PV1 listening samples default and search (LUMIVIZ_PV1_WAV)")
 {
-    // PV1 a (S164): die Probe 7.5.12 ist verfehlt, ZZ1 a gilt — Patrik setzt u, γ und δ nach Gehoer an 33, 60, 84. Je
-    // Taste und Ebene der Suche (v6, v10, v16 an den Stufen −20, −12, 0; SG1 a, V1 a) hintereinander Salamander, die
-    // Vorgabe und der Punkt der Suche "ohne A4" (Vorschlag fuer das Ohr, kein gesetzter Wert), wie in der Suche im
-    // Fluegel `fluegelMit`; jede Fassung auf −23 LUFS, gemeinsam unter −1 dBFS, gehalten wie Salamander vor der Blende,
-    // hoechstens 30 s. Die Liste stellt je Taste die Groessen des Ziels gegen beide Fassungen, gemessen wie in der Suche;
-    // Σ r² der Suche muss die Ergebnisdatei wiedergeben, sonst ist der Raum falsch gebaut.
+    // PV1 a (S164): the probe 7.5.12 has missed, ZZ1 a applies — Patrik sets u, γ and δ by ear at 33, 60, 84. Per
+    // key and layer of the search (v6, v10, v16 at velocity levels −20, −12, 0; SG1 a, V1 a) one after the other
+    // Salamander, the default and the point of the search "ohne A4" (suggestion for the ear, not a set value), as in
+    // the search in the grand piano `grandPianoWith`; every version at −23 LUFS, together below −1 dBFS, held like
+    // Salamander before the fade, at most 30 s. The list compares per key the quantities of the target against both
+    // versions, measured as in the search; Σ r² of the search must reproduce the result file, otherwise the space is
+    // built wrongly.
     const QString targetVariable = qEnvironmentVariable("LUMIVIZ_PV1_WAV");
     const QString salamanderVariable = qEnvironmentVariable("LUMIVIZ_SALAMANDER");
     if (targetVariable.isEmpty() || salamanderVariable.isEmpty())
@@ -654,8 +659,8 @@ TEST_CASE("Loop Salamander PV1 listening samples default and search (LUMIVIZ_PV1
     REQUIRE_MESSAGE(lumi::loop::soundboardOf(QStringLiteral("lib:steinway_d")), "steinway_d not found — start from the project root");
     lumi::loop::toneCache().clear();
 
-    // der Punkt der Suche und ihr Raum; ergebnis_1.txt traegt die Zeile `optionen` nicht (sie steht in
-    // ergebnis_bester.txt, dort ist der beste je Taste Startpunkt 1 — derselbe Punkt)
+    // the point of the search and its space; ergebnis_1.txt does not carry the line `options` (it is in
+    // ergebnis_bester.txt, there the best per key is starting point 1 — the same point)
     const std::filesystem::path result = kSearchWithoutA4 / "ergebnis_1.txt";
     const std::filesystem::path best = kSearchWithoutA4 / "ergebnis_bester.txt";
     const std::vector<double> x = modeltest::readX(result);
@@ -673,7 +678,7 @@ TEST_CASE("Loop Salamander PV1 listening samples default and search (LUMIVIZ_PV1
     REQUIRE(structures.has_value());
     REQUIRE(targets.has_value());
     REQUIRE_MESSAGE(thresholds.values.has_value(), thresholds.errorText);
-    const std::vector<int> searchKeys{33, 48, 60, 66, 81, 84};  // die Tasten der Probe (ZF8 a), wie im Lauf
+    const std::vector<int> searchKeys{33, 48, 60, 66, 81, 84};  // the keys of the probe (ZF8 a), as in the run
     modeltest::SearchSpace space = modeltest::searchSpace(lumi::core_models::hammer::defaultHammerString(), searchKeys, *structures, *options);
     (void)modeltest::setDetuneFrom(result, space);
     (void)modeltest::setFixedFrom(result, space, "delta");
@@ -713,9 +718,9 @@ TEST_CASE("Loop Salamander PV1 listening samples default and search (LUMIVIZ_PV1
         int layer;
         const char* strength;
     } layers[] = {{modeltest::kSearchLayers[0], "p"}, {modeltest::kSearchLayers[1], "mf"}, {modeltest::kSearchLayers[2], "ff"}};
-    // fuer den Hoertest (tools/hoertest): jede Fassung einzeln unter einzeln/, dazu hoertest.json mit den Paaren
-    // Salamander–Vorgabe, Vorgabe–Suche, Salamander–Suche je Taste und Staerke und je Taste einem Kontrollpaar (zweimal
-    // derselbe Klang)
+    // for the listening test (tools/hoertest): every version individually under einzeln/, plus hoertest.json with the pairs
+    // Salamander–default, default–search, Salamander–search per key and strength and per key one control pair (twice
+    // the same sound)
     std::filesystem::create_directories(target / "einzeln");
     QJsonArray sounds;
     QJsonArray pairs;
@@ -812,7 +817,8 @@ TEST_CASE("Loop Salamander PV1 listening samples default and search (LUMIVIZ_PV1
             pair(0, 2, false);
             if (std::string(e.strength) == "mf")
             {
-                const int same = t.midi == 33 ? 1 : t.midi == 60 ? 2 : 0;  // Kontrolle an mf: A1 Vorgabe, C4 Suche, C6 Salamander
+                const int same = t.midi == 33 ? 1 : t.midi == 60 ? 2 : 0;  // Control at mf: A1 default, C4 search, C6
+                                                                           // Salamander
                 pair(same, same, true);
             }
             ++nr;
@@ -850,7 +856,7 @@ TEST_CASE("Loop Salamander 31i jumps from key to key (LUMIVIZ_31I_SPRUENGE)")
     lumi::loop::Instrument versions[2];
     REQUIRE(lumi::loop::loadInstrument(QStringLiteral("asset/loop/instruments/grand_piano.lvinst"), versions[0]));
     REQUIRE(lumi::loop::loadInstrument(newFile, versions[1]));
-    // Gegenprobe: ohne Boden bleibt nur, was Saite und Hammer von Taste zu Taste aendern
+    // Cross-check: without the soundboard only what string and hammer change from key to key remains
     if (qEnvironmentVariable("LUMIVIZ_31I_OHNE_BODEN") == QStringLiteral("1"))
         for (lumi::loop::Instrument& f : versions) f.layers[0].bodyRef.clear();
     const auto measure = [](const std::vector<float>& stereo) {
@@ -858,7 +864,7 @@ TEST_CASE("Loop Salamander 31i jumps from key to key (LUMIVIZ_31I_SPRUENGE)")
         for (std::size_t i = 0; i < mono.size(); ++i) mono[i] = 0.5 * (static_cast<double>(stereo[2 * i]) + stereo[2 * i + 1]);
         mono.resize(std::min(mono.size(), endBeforeFade(mono, kRate)));
         const std::array<double, 3> z = envelopeTimes(mono, kRate);
-        // die erste Sekunde in LUFS, beide Kanaele fuer sich: der Pegel der Summe haengt an der Phase zwischen ihnen
+        // the first second in LUFS, both channels on their own: the level of the sum depends on the phase between them
         const std::vector<float> start(stereo.begin(), stereo.begin() + static_cast<std::ptrdiff_t>(std::min<std::size_t>(stereo.size(), 2 * kRate)));
         const double loudness = lumi::audio::measureLoudness(start, kRate).lufs;
         return std::array<double, 5>{level(stereo), z[0], z[1], z[2], loudness};
@@ -866,7 +872,7 @@ TEST_CASE("Loop Salamander 31i jumps from key to key (LUMIVIZ_31I_SPRUENGE)")
     constexpr int kFrom = 24, kTo = 96, kStep = -12;
     const std::size_t n = kTo - kFrom + 1;
     std::vector<std::array<double, 5>> values(2 * n);
-    // die ersten 3 s je Taste als WAV (`<fassung>_<taste>.wav`), fuer Rechnungen ausserhalb (31i-8)
+    // the first 3 s per key as WAV (`<version>_<key>.wav`), for calculations outside (31i-8)
     const QString soundFolder = qEnvironmentVariable("LUMIVIZ_31I_KLAENGE");
     if (!soundFolder.isEmpty()) REQUIRE(QDir().mkpath(soundFolder));
     std::atomic<int> written{0};
@@ -911,8 +917,8 @@ TEST_CASE("Loop Salamander 31i listening list (LUMIVIZ_31I_WAV) - default agains
 
     struct Version
     {
-        QString name;     ///< in der Liste
-        QString soundRef;  ///< im Muster
+        QString name;     ///< in the list
+        QString soundRef;  ///< in the pattern
         Instrument instrument;
     };
     Version versions[] = {{QStringLiteral("vorgabe"), QStringLiteral("grand_piano"), {}}, {QStringLiteral("suche"), QStringLiteral("user:grand_piano_31i"), {}}};
@@ -940,13 +946,13 @@ TEST_CASE("Loop Salamander 31i listening list (LUMIVIZ_31I_WAV) - default agains
                                   {QStringLiteral("klaenge"), QJsonArray{a, b}},
                                   {QStringLiteral("vorzug"), QString::fromUtf8(prompt)}});
     };
-    /// Auf `frames` geschnitten, die letzten 50 ms ausgeblendet.
+    /// Cut to `frames`, the last 50 ms faded out.
     const auto cut = [](std::vector<float> stereo, std::size_t frames) {
-        (void)normalizeLoudness(stereo, frames);  // der Pegel wird am Ende ueber die ganze Liste gestellt
+        (void)normalizeLoudness(stereo, frames);  // the level is set at the end over the whole list
         return stereo;
     };
 
-    // (A) gemessene Tasten: Vorgabe gegen Suche, dazu beide gegen die Aufnahme; hoechstens 8 s
+    // (A) measured keys: default against search, plus both against the recording; at most 8 s
     constexpr double kToneS = 8.0;
     const struct
     {
@@ -971,7 +977,7 @@ TEST_CASE("Loop Salamander 31i listening list (LUMIVIZ_31I_WAV) - default agains
             const QString real = storeLine(naturalNote + QStringLiteral("salamander"), cut(std::move(recording), frames), toneName(t.midi), strength, QStringLiteral("salamander"));
             for (const QString& id : ids) pair(real, id, "Welcher ist die Aufnahme eines echten Flügels?");
         }
-    // (B) Tasten zwischen den gemessenen: dort steht der Satz nur interpoliert
+    // (B) keys between the measured ones: there the set is only interpolated
     for (const int midi : {31, 47, 59, 67, 79})
     {
         QString ids[2];
@@ -982,7 +988,7 @@ TEST_CASE("Loop Salamander 31i listening list (LUMIVIZ_31I_WAV) - default agains
         pair(ids[0], ids[1], "Welcher Ton klingt mehr nach einem echten Flügel?");
     }
 
-    /// Die ersten `schritte` eines Loops, gerechnet wie im Programm.
+    /// The first `steps` of a loop, computed as in the program.
     const auto render = [&](const Loop& loop, double steps) {
         const Procedure procedure = plane(loop, kRate, instrumentInfo());
         const Sounds tones = looptest::soundsWithoutEngine(procedure);
@@ -991,14 +997,14 @@ TEST_CASE("Loop Salamander 31i listening list (LUMIVIZ_31I_WAV) - default agains
         lumi::loop::compute(procedure, tones, 0, static_cast<int>(frames), out.data());
         return cut(std::move(out), frames);
     };
-    // (C) chromatisch ueber eine Oktave: Spruenge von Taste zu Taste
+    // (C) chromatically over one octave: jumps from key to key
     for (const int from : {33, 45, 57, 72})
     {
         QString ids[2];
         for (int f = 0; f < 2; ++f)
         {
             Loop loop;
-            loop.bpm = 120.0;  // ein Schritt = 125 ms
+            loop.bpm = 120.0;  // one step = 125 ms
             Pattern m;
             m.name = QStringLiteral("Scale");
             m.art = PatternKind::Instrument;
@@ -1013,7 +1019,7 @@ TEST_CASE("Loop Salamander 31i listening list (LUMIVIZ_31I_WAV) - default agains
         }
         pair(ids[0], ids[1], "Welche Tonleiter klingt gleichmäßiger, ohne dass einzelne Tasten herausfallen?");
     }
-    // (D) Musik: der Anfang dreier Stuecke
+    // (D) music: the beginning of three pieces
     const struct
     {
         const char* file;
@@ -1033,7 +1039,7 @@ TEST_CASE("Loop Salamander 31i listening list (LUMIVIZ_31I_WAV) - default agains
             const double end = static_cast<double>(piece.bars) * loop.stepsPerBar();
             Pattern& m = loop.pattern.front();
             m.instrument = versions[f].soundRef;
-            // nur, was im Ausschnitt klingt — das ganze Stueck zu rechnen braucht Minuten
+            // only what sounds in the excerpt — computing the whole piece takes minutes
             std::erase_if(m.notes, [end](const Note& n) { return n.step >= end; });
             loop.sanitize();
             ids[f] = storeLine(QString::fromUtf8(piece.name) + QLatin1Char('_') + versions[f].name, render(loop, end), QString::fromUtf8(piece.name), QStringLiteral("loop"),

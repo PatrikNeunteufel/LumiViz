@@ -1,18 +1,18 @@
 /**
- * @file test_ShapeBelege.cpp
- * @brief Klang aus einer Form: zwei Belege vor dem Bau (docs/audio/
- *        Shape_Konzept.md §7 und §8; Entscheide Patrik S120: D4 b, S1 a)
+ * @file test_ShapeEvidence.cpp
+ * @brief Sound from a shape: two pieces of evidence before building (docs/audio/
+ *        Shape_Konzept.md §7 and §8; decisions by Patrik S120: D4 b, S1 a)
  *
- * 1. **SVG (S1 a):** Qt Svg gibt die Pfade eines SVG nicht heraus, zeichnet
- *    sie aber. Der Beleg laesst `QSvgRenderer` auf ein eigenes Zeichengeraet
- *    zeichnen, das nichts malt und jeden Aufruf mitschreibt — und prueft, dass
- *    Kurven als Kurven ankommen, an der richtigen Stelle, mit ihrer Farbe.
- *    Faellt er durch, gilt S1 b (die Datei selbst lesen).
- * 2. **Pfade ohne Anwendung (D4 b):** `QPainterPath` traegt Strecken und
- *    Kurven und rechnet sie zu Punkten um, ohne dass eine Qt-Anwendung laeuft
- *    — die Tests des Loop-Kerns laufen ohne.
+ * 1. **SVG (S1 a):** Qt Svg does not hand out the paths of an SVG, but it draws
+ *    them. The proof lets `QSvgRenderer` draw onto a paint device of its own
+ *    that paints nothing and records every call — and checks that curves arrive
+ *    as curves, in the right place, with their color.
+ *    If it fails, S1 b applies (read the file itself).
+ * 2. **Paths without an application (D4 b):** `QPainterPath` carries segments and
+ *    curves and converts them to points without a running Qt application
+ *    — the tests of the loop core run without one.
  *
- * Kein Fenster, kein Ton. Der erste Fall braucht eine `QApplication`.
+ * No window, no sound. The first case needs a `QApplication`.
  */
 
 #include <doctest.h>
@@ -39,13 +39,13 @@
 namespace
 {
 
-/// Ein Aufruf, wie er beim Zeichengeraet ankam — der Pfad schon an seiner Stelle.
+/// A call as it arrived at the paint device — the path already in its place.
 struct Drawn
 {
     QPainterPath filePath;
-    QColor fillColor;  ///< ungueltig = nicht gefuellt
-    QColor tick;    ///< ungueltig = ohne Strich
-    std::string path;  ///< ueber welchen Aufruf er kam
+    QColor fillColor;  ///< invalid = not filled
+    QColor tick;    ///< invalid = without a stroke
+    std::string path;  ///< through which call it came
 };
 
 bool hasCurve(const QPainterPath& filePath)
@@ -55,7 +55,7 @@ bool hasCurve(const QPainterPath& filePath)
     return false;
 }
 
-/// Malt nichts: schreibt mit, was gezeichnet werden soll.
+/// Paints nothing: records what is to be drawn.
 class Writer : public QPaintEngine
 {
 public:
@@ -164,8 +164,8 @@ TEST_CASE("Shape evidence SVG: Qt Svg draws on a recording device — curves; pl
     char* argv[2] = {arg0, nullptr};
     QApplication app{argc, argv};
 
-    // ein Pfad mit einer Kurve; ein verschobenes Rechteck; ein Kreis in einer
-    // verschobenen und vergroesserten Gruppe; eine offene Linie nur mit Strich
+    // a path with a curve; a shifted rectangle; a circle in a
+    // shifted and enlarged group; an open line with a stroke only
     const QByteArray svg = R"svg(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">
   <path d="M 10 10 C 40 0, 60 40, 90 10 L 90 50 Z" fill="#ff0000"/>
   <rect x="0" y="0" width="20" height="10" fill="#00ff00" transform="translate(100,20)"/>
@@ -183,7 +183,7 @@ TEST_CASE("Shape evidence SVG: Qt Svg draws on a recording device — curves; pl
     }
     const std::vector<Drawn>& all = device.writer.all;
 
-    // was ankam, in Zahlen — der Beleg soll es nennen, nicht nur bestehen
+    // what arrived, in numbers — the evidence should state it, not just pass
     std::map<std::string, int> paths;
     for (const Drawn& entry : all) ++paths[entry.path];
     std::string report = std::to_string(all.size()) + " Aufrufe:";
@@ -191,11 +191,11 @@ TEST_CASE("Shape evidence SVG: Qt Svg draws on a recording device — curves; pl
     MESSAGE(report);
     REQUIRE(all.size() >= 4);
 
-    // der Pfad: seine Kurve ist eine Kurve geblieben, er liegt, wo er steht, und ist geschlossen
+    // the path: its curve has stayed a curve, it lies where it should, and is closed
     const Drawn* rot = withColor(all, QColor(0xff, 0x00, 0x00));
     REQUIRE(rot != nullptr);
     CHECK(hasCurve(rot->filePath));
-    CHECK(rot->filePath.elementCount() <= 8);  // nicht in viele Strecken zerlegt
+    CHECK(rot->filePath.elementCount() <= 8);  // not split into many segments
     CHECK(rot->filePath.elementAt(0).x == doctest::Approx(10.0));
     CHECK(rot->filePath.elementAt(0).y == doctest::Approx(10.0));
     CHECK(rot->filePath.boundingRect().right() == doctest::Approx(90.0).epsilon(0.01));
@@ -207,7 +207,7 @@ TEST_CASE("Shape evidence SVG: Qt Svg draws on a recording device — curves; pl
     }
     CHECK_FALSE(rot->tick.isValid());
 
-    // das Rechteck: an seiner verschobenen Stelle
+    // the rectangle: at its shifted place
     const Drawn* green = withColor(all, QColor(0x00, 0xff, 0x00));
     REQUIRE(green != nullptr);
     CHECK(green->filePath.boundingRect().left() == doctest::Approx(100.0));
@@ -215,7 +215,7 @@ TEST_CASE("Shape evidence SVG: Qt Svg draws on a recording device — curves; pl
     CHECK(green->filePath.boundingRect().width() == doctest::Approx(20.0));
     CHECK(green->filePath.boundingRect().height() == doctest::Approx(10.0));
 
-    // der Kreis: Verschiebung und Vergroesserung der Gruppe sind angewandt, und er ist rund
+    // the circle: shift and enlargement of the group are applied, and it is round
     const Drawn* blue = withColor(all, QColor(0x00, 0x00, 0xff));
     REQUIRE(blue != nullptr);
     CHECK(hasCurve(blue->filePath));
@@ -224,7 +224,7 @@ TEST_CASE("Shape evidence SVG: Qt Svg draws on a recording device — curves; pl
     CHECK(blue->filePath.boundingRect().width() == doctest::Approx(40.0).epsilon(0.01));
     CHECK(blue->filePath.boundingRect().height() == doctest::Approx(40.0).epsilon(0.01));
 
-    // die offene Linie: ohne Fuellung, mit ihrem Strich, und nicht geschlossen
+    // the open line: without a fill, with its stroke, and not closed
     const Drawn* yellow = withColor(all, QColor(0xff, 0xff, 0x00));
     REQUIRE(yellow != nullptr);
     CHECK_FALSE(yellow->fillColor.isValid());
@@ -246,16 +246,16 @@ TEST_CASE("Shape evidence SVG: Qt Svg draws on a recording device — curves; pl
 
 TEST_CASE("Shape evidence path: QPainterPath carries lines and curves and becomes points without a Qt application")
 {
-    REQUIRE(QCoreApplication::instance() == nullptr);  // hier laeuft keine
+    REQUIRE(QCoreApplication::instance() == nullptr);  // none is running here
 
     QPainterPath filePath;
     filePath.moveTo(0.0, 0.0);
     filePath.lineTo(100.0, 0.0);
-    filePath.cubicTo(150.0, 0.0, 150.0, 100.0, 100.0, 100.0);  // ein Bogen nach rechts
+    filePath.cubicTo(150.0, 0.0, 150.0, 100.0, 100.0, 100.0);  // an arc to the right
     filePath.lineTo(0.0, 100.0);
     filePath.closeSubpath();
 
-    // die Stuecke stehen im Pfad, wie sie hineinkamen: so liest und schreibt sie die Datei
+    // the pieces are in the path as they went in: that is how the file reads and writes them
     int stretches = 0;
     int curves = 0;
     for (int i = 0; i < filePath.elementCount(); ++i)
@@ -263,21 +263,21 @@ TEST_CASE("Shape evidence path: QPainterPath carries lines and curves and become
         if (filePath.elementAt(i).type == QPainterPath::LineToElement) ++stretches;
         if (filePath.elementAt(i).type == QPainterPath::CurveToElement) ++curves;
     }
-    CHECK(stretches == 3);  // zwei eigene und die schliessende
+    CHECK(stretches == 3);  // two own ones and the closing one
     CHECK(curves == 1);
 
-    // zu Punkten: ein geschlossener Zug, der Bogen in mehrere Strecken zerlegt
+    // to points: one closed polyline, the arc split into several segments
     const QList<QPolygonF> tensions = filePath.toSubpathPolygons();
     REQUIRE(tensions.size() == 1);
     CHECK(tensions[0].size() > 6);
     CHECK(tensions[0].isClosed());
     double right = 0.0;
     for (const QPointF& point : tensions[0]) right = std::max(right, point.x());
-    CHECK(right == doctest::Approx(137.5).epsilon(0.01));  // der Scheitel des Bogens
+    CHECK(right == doctest::Approx(137.5).epsilon(0.01));  // the apex of the arc
 
-    // gleich weit entfernte Punkte entlang des Pfads — die Abtastung nach Bogenlaenge
+    // equally spaced points along the path — sampling by arc length
     const double length = filePath.length();
-    CHECK(length > 400.0);  // drei Strecken zu 100 und der Bogen
+    CHECK(length > 400.0);  // three segments of 100 and the arc
     CHECK(length < 470.0);
     const QPointF start = filePath.pointAtPercent(0.0);
     const QPointF end = filePath.pointAtPercent(1.0);

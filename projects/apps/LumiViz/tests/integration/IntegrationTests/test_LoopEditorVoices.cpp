@@ -1,21 +1,21 @@
 /**
  ****************************************************************************************
- * @file   test_LoopEditorStimmen.cpp
- * @brief  Loop, 31g: die Stimmen im Instrument-Editor (docs/audio/Spielweisen_Konzept.md
- *         HD2 a; Skizze gebilligt, Patrik S304)
+ * @file   test_LoopEditorVoices.cpp
+ * @brief  Loop, 31g: the voices in the instrument editor (docs/audio/Spielweisen_Konzept.md
+ *         HD2 a; sketch approved, Patrik S304)
  *
  * @author Patrik Neunteufel
  * @date   December 2026
  *
  * @details
- * Ohne Ton und ohne gezeigtes Fenster. `LUMIVIZ_EDITOR_STIMMEN_BILD=<datei.png>` legt drei
- * Bilder ab: vier Stimmen mit einer ausgeblendeten, zehn Stimmen (`_viele`), ein Muster ohne
- * Stimmen (`_ohne`).
+ * Without sound and without a shown window. `LUMIVIZ_EDITOR_STIMMEN_BILD=<datei.png>` stores three
+ * images: four voices with one hidden, ten voices (`_viele`), a pattern without
+ * voices (`_ohne`).
  *
- * - Die Regeln ohne Fenster: Zahl, Namen, Farben, anlegen, benennen, entfernen.
- * - Durch den Editor wie im Programm: der Haken *Voices*, die Zeile, das Menue einer Stimme, das
- *   Untermenue *Voice* an der Note; je Aenderung ein Schritt fuer Undo, im Loop angekommen.
- * - Ausgeblendete Noten lassen sich nicht treffen, markieren oder ueberschreiben.
+ * - The rules without a window: count, names, colors, creating, naming, removing.
+ * - Through the editor as in the program: the check box *Voices*, the row, the menu of a voice, the
+ *   submenu *Voice* at the note; one step for undo per change, arrived in the loop.
+ * - Hidden notes cannot be hit, marked or overwritten.
  ****************************************************************************************
  */
 
@@ -62,7 +62,7 @@ Note note(int step, int height, int voice, double loudness = 1.0)
     return n;
 }
 
-/// Ein Loop mit einem Muster „Mel"; ohne Instrument-Datei.
+/// A loop with a pattern "Mel"; without an instrument file.
 Loop probe(std::vector<Note> notes, const QStringList& voices)
 {
     Loop loop;
@@ -90,13 +90,13 @@ void click(QWidget* target, QPoint place)
     mouse(target, QEvent::MouseButtonRelease, place, Qt::NoButton);
 }
 
-/// Die Mitte des Schritts auf dieser Tonhoehe.
+/// The center of the step at this pitch.
 QPoint position(NoteGrid* grid, int step, int height)
 {
     return {grid->xFromStep(step) + grid->stepWidth() / 2, grid->yOfPitch(height) + grid->rowHeight() / 2};
 }
 
-/// Im Menue (oder dem Untermenue mit diesem Namen) den Eintrag mit diesem Text waehlen; er schreibt alle Eintraege mit.
+/// Select the entry with this text in the menu (or the submenu with this name); it also records all entries.
 void selectInMenu(const QString& submenu, const QString& text, QStringList* all = nullptr)
 {
     lumi::ui::setMenuObserverForTests([=](QMenu& menu) -> QAction* {
@@ -149,7 +149,7 @@ TEST_SUITE("LoopEditorVoices")
         CHECK(voiceName(m, 0) == QStringLiteral("No voice"));
         m.voices = {QStringLiteral("Left")};
         m.notes = {note(0, 40, 1), note(2, 60, 3), note(4, 62, 0)};
-        CHECK(voiceCount(m) == 3);  // eine Note traegt mehr, als benannt ist
+        CHECK(voiceCount(m) == 3);  // a note carries more than has been named
         CHECK(voiceName(m, 1) == QStringLiteral("Left"));
         CHECK(voiceName(m, 3) == QStringLiteral("Voice 3"));
 
@@ -158,7 +158,7 @@ TEST_SUITE("LoopEditorVoices")
         CHECK(renameVoice(m, 3, QStringLiteral("Right")));
         CHECK_FALSE(renameVoice(m, 5, QStringLiteral("x")));
 
-        // entfernen: die Noten bleiben ohne Stimme, die hoeheren ruecken nach
+        // removing: the notes are left without a voice, the higher ones move up
         CHECK(removeVoice(m, 1));
         CHECK(m.notes.size() == 3);
         CHECK(m.notes[0].voice == 0);
@@ -166,7 +166,7 @@ TEST_SUITE("LoopEditorVoices")
         CHECK(voiceName(m, 2) == QStringLiteral("Right"));
         CHECK_FALSE(removeVoice(m, 9));
 
-        // acht Farben, danach dieselben mit Streifen; keine ist das Rot der nicht spielbaren Noten
+        // eight colors, after that the same ones with stripes; none is the red of the notes that cannot be played
         std::set<QRgb> colors;
         for (int nr = 1; nr <= kVoiceColors; ++nr) colors.insert(voiceColor(nr).rgb());
         CHECK(colors.size() == static_cast<std::size_t>(kVoiceColors));
@@ -176,7 +176,7 @@ TEST_SUITE("LoopEditorVoices")
         CHECK_FALSE(voiceWithStrip(8));
         CHECK(voiceWithStrip(9));
 
-        // mehr als sechzehn gibt es nicht
+        // there are no more than sixteen
         while (voiceCount(m) < kVoicesMax) REQUIRE(createVoice(m, QString()) > 0);
         CHECK(createVoice(m, QStringLiteral("zu viel")) == 0);
     }
@@ -191,7 +191,7 @@ TEST_SUITE("LoopEditorVoices")
         QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
             reported.push_back(was);
             mostRecent = fresh;
-            editor.setLoop(fresh);  // wie das Loop-Panel
+            editor.setLoop(fresh);  // like the loop panel
         });
         REQUIRE(editor.showState(loop, QStringLiteral("Mel")));
         editor.setAttribute(Qt::WA_DontShowOnScreen);
@@ -203,40 +203,40 @@ TEST_SUITE("LoopEditorVoices")
         VoiceRow* row = editor.voiceRow();
         const auto notes = [&]() -> const std::vector<Note>& { return mostRecent.pattern.front().notes; };
 
-        // das Muster traegt Stimmen: der Haken ist an, die erste ist gewaehlt, Noten ohne Stimme haben ihr Feld
+        // the pattern carries voices: the check box is on, the first is selected, notes without a voice have their field
         CHECK(editor.voicesCheckBox()->isChecked());
         CHECK_FALSE(row->isHidden());
         CHECK(row->numbers() == std::vector<int>{1, 2, 0});
         CHECK(row->button(1)->text() == QStringLiteral("1 Right hand"));
         CHECK(grid->activeVoice() == 1);
 
-        // eine neue Note bekommt die gewaehlte Stimme
+        // a new note gets the selected voice
         row->button(2)->click();
         CHECK(grid->activeVoice() == 2);
         click(grid, position(grid, 12, 65));
         REQUIRE(notes().size() == 4);
         CHECK(notes()[3].voice == 2);
 
-        // ausblenden: nichts am Muster aendert sich, die Note ist nicht zu treffen und nicht zu markieren
+        // hiding: nothing changes at the pattern, the note cannot be hit and cannot be marked
         const std::size_t previous = reported.size();
         row->eye(2)->click();
         CHECK(reported.size() == previous);
         CHECK(grid->covered(notes()[1]));
-        CHECK(grid->activeVoice() == 0);  // in eine ausgeblendete Stimme kommt keine neue Note
+        CHECK(grid->activeVoice() == 0);  // no new note goes into a hidden voice
         grid->markAll();
         CHECK(grid->marked().size() == 2);
-        // ein Klick auf den Umriss setzt nichts und sagt, warum
+        // a click on the outline sets nothing and says why
         click(grid, position(grid, 4, 64));
         CHECK(notes().size() == 4);
         CHECK(reported.size() == previous);
         CHECK(grid->message().contains(QStringLiteral("hidden")));
-        // auch ueber eine andere Note laesst sie sich nicht ersetzen: 60 auf Schritt 0 nach 64 auf Schritt 4
+        // nor can it be replaced through another note: 60 on step 0 to 64 on step 4
         grid->mark({{0, 60}});
         CHECK_FALSE(grid->shift(4, 4));
         CHECK(mostRecent.pattern.front().notes.size() == 4);
         CHECK(reported.size() == previous);
 
-        // das Menue einer Stimme
+        // the menu of a voice
         QStringList entries;
         voiceMenu(row, 1, QStringLiteral("Show only this voice"), &entries);
         CHECK(entries == QStringList{QStringLiteral("Select its notes"), QStringLiteral("Show only this voice"),
@@ -249,7 +249,7 @@ TEST_SUITE("LoopEditorVoices")
         voiceMenu(row, 2, QStringLiteral("Select its notes"));
         CHECK(grid->marked().size() == 2);
 
-        // Rechtsklick auf eine der markierten Noten: Voice > ... fuer alle zugleich
+        // Right click on one of the marked notes: Voice > ... for all at once
         entries.clear();
         selectInMenu(QStringLiteral("instrumentVoiceMenu"), QStringLiteral("1 Right hand"), &entries);
         rightClick(grid, position(grid, 4, 64));
@@ -259,10 +259,10 @@ TEST_SUITE("LoopEditorVoices")
         CHECK(reported.size() == previous + 1);
         CHECK(notes()[1].voice == 1);
         CHECK(notes()[3].voice == 1);
-        // eine Stimme ohne Noten bleibt
+        // a voice without notes stays
         CHECK(row->numbers() == std::vector<int>{1, 2, 0});
 
-        // New voice... an der Note: anlegen und zuweisen in einem Schritt, der Name kommt in den Loop
+        // New voice... at the note: creating and assigning in one step, the name goes into the loop
         grid->mark({{8, 67}});
         answer(QStringLiteral("Solo & more"));
         selectInMenu(QStringLiteral("instrumentVoiceMenu"), QStringLiteral("New voice..."));
@@ -272,9 +272,9 @@ TEST_SUITE("LoopEditorVoices")
         CHECK(mostRecent.pattern.front().voices.value(2) == QStringLiteral("Solo & more"));
         CHECK(notes()[2].voice == 3);
         CHECK(grid->activeVoice() == 3);
-        CHECK(row->numbers() == std::vector<int>{1, 2, 3});  // keine Note mehr ohne Stimme
+        CHECK(row->numbers() == std::vector<int>{1, 2, 3});  // no note without a voice any more
 
-        // umbenennen und entfernen
+        // renaming and removing
         answer(QStringLiteral("Bass"));
         voiceMenu(row, 2, QStringLiteral("Rename..."));
         lumi::ui::setDialogObserverForTests({});
@@ -286,7 +286,7 @@ TEST_SUITE("LoopEditorVoices")
         CHECK(grid->activeVoice() == 2);
         CHECK(mostRecent.pattern.front().voices == QStringList{QStringLiteral("Bass"), QStringLiteral("Solo & more")});
 
-        // Haken aus: alles greifbar wie ohne Stimmen, neue Noten ohne Stimme
+        // check box off: everything can be grabbed as without voices, new notes without a voice
         row->eye(2)->click();
         editor.voicesCheckBox()->setChecked(false);
         CHECK(row->isHidden());
@@ -316,7 +316,7 @@ TEST_SUITE("LoopEditorVoices")
         editor.voiceRow()->fresh()->click();
         CHECK(mostRecent.pattern.front().voices == QStringList{QStringLiteral("Voice 1")});
         CHECK(editor.grid()->activeVoice() == 1);
-        // die Note ohne Stimme ausblenden, dann die Stimme zuruecknehmen: sie ist wieder zu sehen
+        // hide the note without a voice, then take the voice back: it is visible again
         editor.voiceRow()->eye(0)->click();
         CHECK(editor.grid()->covered(loop.pattern.front().notes.front()));
         editor.setLoop(loop);
@@ -324,7 +324,7 @@ TEST_SUITE("LoopEditorVoices")
         CHECK_FALSE(editor.grid()->covered(loop.pattern.front().notes.front()));
         CHECK(editor.grid()->activeVoice() == 0);
 
-        // bis sechzehn; ab sieben Feldern nur die Nummer
+        // up to sixteen; from seven fields on only the number
         for (int i = 0; i < kVoicesMax; ++i) editor.voiceRow()->fresh()->click();
         CHECK(mostRecent.pattern.front().voices.size() == kVoicesMax);
         CHECK_FALSE(editor.voiceRow()->fresh()->isEnabled());
@@ -353,8 +353,8 @@ TEST_SUITE("LoopEditorVoices")
         const int left = grid->xFromStep(4) + 2;
         const QColor first = color(left + 1);
         const QColor second = color(left + width - 2);
-        CHECK(first.blue() > first.red());    // Stimme 1: blau
-        CHECK(second.red() > second.blue());  // Stimme 2: orange
+        CHECK(first.blue() > first.red());    // voice 1: blue
+        CHECK(second.red() > second.blue());  // voice 2: orange
     }
 
     TEST_CASE("Loop editor voices 31g: images of the editor")

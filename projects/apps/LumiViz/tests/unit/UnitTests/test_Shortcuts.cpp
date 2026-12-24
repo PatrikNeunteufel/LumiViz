@@ -1,17 +1,17 @@
 /**
  ****************************************************************************************
  * @file   test_Shortcuts.cpp
- * @brief  Gates fuer die Hotkey-Schicht (S51): Registry-Vertrag,
- *         Reservierungs-Regel und die Blaetter-Logik des Import-Browsers
+ * @brief  Gates for the hotkey layer (S51): registry contract,
+ *         reservation rule and the browsing logic of the import browser
  *
- * Konzept: docs/ui/Hotkey_Konzept.md. Geprueft wird das, was ohne Fenster
- * pruefbar ist — die Tabelle (SSOT der Belegung), die Reservierung der
- * Transporttasten und die Auswahl der naechsten Preset-Zeile. Der
- * Ereignisfilter selbst braucht einen laufenden qApp mit Fokus und bleibt
- * Sichttest.
+ * Concept: docs/ui/Hotkey_Konzept.md. Checked is what can be checked without
+ * a window — the table (SSOT of the assignment), the reservation of the
+ * transport keys and the selection of the next preset row. The
+ * event filter itself needs a running qApp with focus and remains a
+ * visual test.
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  ****************************************************************************************
  */
 
@@ -37,27 +37,27 @@ TEST_SUITE("Shortcuts")
         std::set<std::string> sequences;
         for (const ShortcutAction& a : shortcutActions())
         {
-            CHECK(ids.insert(std::string(a.id)).second);  // kein doppelter Name
+            CHECK(ids.insert(std::string(a.id)).second);  // no duplicate name
             CHECK_FALSE(a.id.empty());
             CHECK_FALSE(a.label.empty());
             if (!a.defaultSequence.empty())
             {
-                // Zwei Aktionen mit derselben Vorbelegung waeren ein Konflikt,
-                // den der Nutzer nie aufloesen koennte.
+                // Two actions with the same default binding would be a conflict
+                // that the user could never resolve.
                 CHECK(sequences.insert(std::string(a.defaultSequence)).second);
             }
-            // Bezeichner sind punktiert (Kategorie.aktion) — haelt sie sortierbar.
+            // Identifiers are dotted (category.action) — that keeps them sortable.
             CHECK(a.id.find('.') != std::string_view::npos);
         }
     }
 
     TEST_CASE("Registry: every default binding can be read by Qt")
     {
-        // Der Fund aus Session 52: "PageDown" SIEHT richtig aus, ist aber kein
-        // QKeySequence-Name (Qt kennt "PgDown"). Ein solcher Text ergibt
-        // Key_unknown — die Vorbelegung ist tot, und zwei tote Vorbelegungen
-        // sind sogar gleich. Ein Vergleich des Strings mit sich selbst kann das
-        // nie sehen; nur der Weg durch Qt und zurueck.
+        // The find from Session 52: "PageDown" LOOKS right but is not a
+        // QKeySequence name (Qt knows "PgDown"). Such a text gives
+        // Key_unknown — the default binding is dead, and two dead default bindings
+        // are even equal. Comparing the string with itself can never
+        // see that; only the way through Qt and back can.
         for (const ShortcutAction& a : shortcutActions())
         {
             if (a.defaultSequence.empty()) continue;
@@ -67,8 +67,8 @@ TEST_SUITE("Shortcuts")
             CAPTURE(a.id.data());
             REQUIRE(seq.count() == 1);
             CHECK((seq[0].key() != Qt::Key_unknown));
-            // Rueckweg: nur so ist die Tabelle auch die Schreibweise, die der
-            // Editor spaeter in QSettings ablegt und wieder einliest.
+            // Way back: only then is the table also the notation that the
+            // editor later stores in QSettings and reads back.
             CHECK(seq.toString(QKeySequence::PortableText) == text);
         }
     }
@@ -81,18 +81,18 @@ TEST_SUITE("Shortcuts")
             if (a.category == ShortcutCategory::Transport)
             {
                 sawTransport = true;
-                CHECK(a.reserved);  // §2: dauerhaft dem Player
-                CHECK(a.wired);     // Stufe 2: verdrahtet an IAudioPlayer
+                CHECK(a.reserved);  // §2: permanently for the player
+                CHECK(a.wired);     // Stage 2: wired to IAudioPlayer
             }
             if (a.category == ShortcutCategory::Preset)
             {
-                // Space gehoert dem Transport — eine Preset-Taste darf ihn nicht
-                // haben, auch nicht als Vorbelegung (§2).
+                // Space belongs to the transport — a preset key must not have
+                // it, not even as a default binding (§2).
                 CHECK(a.defaultSequence != "Space");
             }
         }
         CHECK(sawTransport);
-        // Die Stufe-1-Aktionen muessen existieren und verdrahtet sein.
+        // The stage 1 actions must exist and be wired.
         const ShortcutAction* next = shortcutAction("preset.next");
         REQUIRE(next != nullptr);
         CHECK(next->wired);
@@ -106,13 +106,13 @@ TEST_SUITE("Shortcuts")
 
     TEST_CASE("Reservation rule: a foreign category is turned away")
     {
-        // Space haelt transport.playPause und ist reserviert.
+        // Space holds transport.playPause and is reserved.
         CHECK(shortcutSequenceReservedFor("Space", "preset.next"));
-        // Innerhalb des Transports ist Umbelegen erlaubt (dort gehoert sie hin).
+        // Within the transport, reassigning is allowed (that is where it belongs).
         CHECK_FALSE(shortcutSequenceReservedFor("Space", "transport.next"));
-        // Die haltende Aktion selbst darf ihre eigene Taste behalten.
+        // The holding action itself may keep its own key.
         CHECK_FALSE(shortcutSequenceReservedFor("Space", "transport.playPause"));
-        // Nicht reservierte und leere Sequenzen sind frei.
+        // Non-reserved and empty sequences are free.
         CHECK_FALSE(shortcutSequenceReservedFor("PgDown", "view.fullscreen"));
         CHECK_FALSE(shortcutSequenceReservedFor("", "preset.next"));
     }
@@ -120,29 +120,29 @@ TEST_SUITE("Shortcuts")
     TEST_CASE("Import browser: the next preset row skips folders")
     {
         using P = ImportBrowserPanel;
-        // ".." , Ordner, Ordner, AVS, LVFX, MilkDrop
+        // ".." , folder, folder, AVS, LVFX, MilkDrop
         const QList<int> types{P::Type_Up, P::Type_Dir, P::Type_Dir, P::Type_Avs,
                                P::Type_Lvfx, P::Type_Milk};
 
-        // Ohne Auswahl faengt es am jeweiligen Ende an, damit der erste
-        // Tastendruck etwas laedt.
+        // Without a selection it starts at the respective end, so that the first
+        // key press loads something.
         CHECK(P::nextPresetRow(types, -1, 1) == 3);
         CHECK(P::nextPresetRow(types, -1, -1) == 5);
 
         CHECK(P::nextPresetRow(types, 3, 1) == 4);
         CHECK(P::nextPresetRow(types, 4, 1) == 5);
         CHECK(P::nextPresetRow(types, 5, -1) == 4);
-        // Aus einem Ordner heraus vorwaerts: erstes Preset danach.
+        // Forward from a folder: the first preset after it.
         CHECK(P::nextPresetRow(types, 1, 1) == 3);
-        // Am Ende umlaufen (Entscheid Patrik S60, §9.3): vor dem ersten Preset
-        // kommt das letzte, nach dem letzten das erste — Ordner bleiben aussen vor.
+        // Wrap around at the end (decision Patrik S60, §9.3): before the first preset
+        // comes the last, after the last the first — folders are left out.
         CHECK(P::nextPresetRow(types, 3, -1) == 5);
         CHECK(P::nextPresetRow(types, 5, 1) == 3);
-        // delta 0 bewegt nichts; leere Liste ergibt nichts.
+        // delta 0 moves nothing; an empty list gives nothing.
         CHECK(P::nextPresetRow(types, 3, 0) == -1);
         CHECK(P::nextPresetRow({}, -1, 1) == -1);
-        // Groessere Schrittweite wirkt wie ein Schritt in ihre Richtung — die
-        // Zeilen sind keine gleichmaessige Skala.
+        // A larger step size acts like one step in its direction — the
+        // rows are not a uniform scale.
         CHECK(P::nextPresetRow(types, 3, 5) == 4);
     }
 
@@ -154,14 +154,14 @@ TEST_SUITE("Shortcuts")
         CHECK(P::nextPresetRow(foldersOnly, -1, -1) == -1);
         CHECK(P::nextPresetRow(foldersOnly, 1, 1) == -1);
 
-        // Auswahl ausserhalb des Bereichs (Liste hat sich geaendert) darf nicht
-        // abstuerzen, sondern faengt am Ende an.
+        // A selection outside the range (the list has changed) must not
+        // crash but starts at the end.
         const QList<int> withPreset{P::Type_Up, P::Type_Avs};
         CHECK(P::nextPresetRow(withPreset, 99, -1) == 1);
         CHECK(P::nextPresetRow(withPreset, 99, 1) == 1);
 
-        // Das einzige Preset ist schon gewaehlt: kein Umlauf auf sich selbst —
-        // es wird nicht noch einmal geladen.
+        // The only preset is already selected: no wrapping around to itself —
+        // it is not loaded once more.
         CHECK(P::nextPresetRow(withPreset, 1, 1) == -1);
         CHECK(P::nextPresetRow(withPreset, 1, -1) == -1);
     }

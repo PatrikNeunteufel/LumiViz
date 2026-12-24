@@ -1,13 +1,13 @@
 /**
  ****************************************************************************************
- * @file   ZupfInstrument.hpp
- * @brief  Tests: ein Instrument mit dem Kern `pluckedString` aus einer Vorlage, mit der gestimmten Tafel
- *         aus `werte/zupf_umlauf.json` (Stufe 34k-7d, 34k-7e; seit 34k-8e geteilt)
+ * @file   PluckInstrument.hpp
+ * @brief  Tests: an instrument with the core `pluckedString` from a preset, with the tuned table
+ *         from `werte/zupf_umlauf.json` (stage 34k-7d, 34k-7e; shared since 34k-8e)
  *
  * @details
- * Bis 34k-8e standen diese Hilfen in `test_InstrumentModelsZupfBezug.cpp`. Die Faelle der App zu 34k-8e
- * (`test_LoopZupfKern.cpp`) bauen dasselbe Instrument: eine Kern-Schicht `pluckedString` aus der Vorlage, die Tafel des
- * Umlauf-Filters aus der Datei der Tests, der Bezug des Ausgangs nach der Tafel.
+ * Until 34k-8e these helpers were in `test_InstrumentModelsPluckReference.cpp`. The app cases for 34k-8e
+ * (`test_LoopPluckCore.cpp`) build the same instrument: a core layer `pluckedString` from the preset, the table of the
+ * round-trip filter from the file of the tests, the reference of the output after the table.
  ****************************************************************************************
  */
 #pragma once
@@ -34,7 +34,7 @@
 namespace plucktest
 {
 
-/// Eine Tafel nur mit der gestimmten Liste (bis 34k-7d-4 die Tafel des Kerns sie traegt).
+/// A table with only the tuned list (until 34k-7d-4, when the table of the core carries it).
 inline lumi::core_models::ParameterTable tableOfList()
 {
     lumi::core_models::ParameterTable t;
@@ -50,13 +50,13 @@ inline lumi::core_models::ParameterTable tableOfList()
     return t;
 }
 
-/// Die Datei der gestimmten Tafel aller fuenf Instrumente.
+/// The file of the tuned table of all five instruments.
 inline std::filesystem::path roundTripFile()
 {
     return testpaths::folder() / "werte" / "zupf_umlauf.json";
 }
 
-/// Die Tafeln je Instrument aus `umlaufDatei` (der Block `instruments`).
+/// The tables per instrument from `roundTripFile` (the block `instruments`).
 inline QJsonObject tunedInstruments()
 {
     QFile file(QString::fromStdString(roundTripFile().string()));
@@ -64,7 +64,7 @@ inline QJsonObject tunedInstruments()
     return QJsonDocument::fromJson(file.readAll()).object().value(QStringLiteral("instruments")).toObject();
 }
 
-/// Das Spiel der Vorlage `koerper` mit der gestimmten Tafel aus `werte/zupf_umlauf.json` (der Weg des Kerns).
+/// The performance of the preset `body` with the tuned table from `werte/zupf_umlauf.json` (the path of the core).
 inline lumi::core_models::pluck::PluckPerformance performanceWithTable(const std::string& body, const QJsonObject& instruments)
 {
     namespace kz = lumi::core_models::pluck;
@@ -75,15 +75,15 @@ inline lumi::core_models::pluck::PluckPerformance performanceWithTable(const std
     kz::PluckPerformance s = v->performance;
     s.roundTrip = kz::roundTripTableEntries(
         lumi::loop::valuesFromJson(tableOfList(), instruments.value(QString::fromStdString(body)).toObject()).list(kz::kRoundTripTable));
-    // S304 (RG1 a): die Tafel des 4' steht in der Datei als eigenes Instrument
+    // S304 (RG1 a): the table of the 4' is in the file as an instrument of its own
     if (const QString four = QString::fromStdString(body) + QStringLiteral("_four_foot"); s.hasRegisters && instruments.contains(four))
         s.fourRoundTrip = kz::roundTripTableEntries(
             lumi::loop::valuesFromJson(tableOfList(), instruments.value(four).toObject()).list(kz::kRoundTripTable));
     return s;
 }
 
-/// Ein Instrument mit einer Kern-Schicht `pluckedString` aus der Vorlage mit gestimmter Tafel und Bezug. Den Saitensatz
-/// uebernimmt es nicht (das tut `lumi::loop::uebernimmKernSaiten`, seit 34k-8e).
+/// An instrument with a core layer `pluckedString` from the preset with tuned table and reference. It does not adopt
+/// the string set (`lumi::loop::adoptCoreStrings` does that, since 34k-8e).
 inline lumi::loop::Instrument pluckInstrument(const std::string& name, const QJsonObject& inst, const QString& body)
 {
     namespace kz = lumi::core_models::pluck;
@@ -100,4 +100,4 @@ inline lumi::loop::Instrument pluckInstrument(const std::string& name, const QJs
     return i;
 }
 
-}  // namespace zupftest
+}  // namespace plucktest

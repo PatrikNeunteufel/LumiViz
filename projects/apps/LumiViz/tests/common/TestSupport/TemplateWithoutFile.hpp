@@ -1,16 +1,16 @@
 /**
  ****************************************************************************************
- * @file   VorlageOhneDatei.hpp
- * @brief  Tests: eine Vorlage ohne mitgelieferte Datei (Deluxe) wie eine Datei des Programms (S186, LG1 a)
+ * @file   TemplateWithoutFile.hpp
+ * @brief  Tests: a preset without a bundled file (Deluxe) like a file of the program (S186, LG1 a)
  *
  * @author Patrik Neunteufel
  * @date   November 2026
  *
  * @details
- * Hackbrett, Cimbalom (`struckString`, KL1 a) und die Steeldrum (`bar`, KS4 a) gehen nicht mit, kommen aber in die
- * Hoerlisten von LumiViz (LG1 a). `wieAusDerDatei` macht aus dem Instrument, das der Schreiber des Tests baut (ohne
- * gestimmte Werte und Bezug), dasselbe, was `InstrumentTuneTool <datei> --all --reference` daraus macht, und laedt es
- * ueber `alsJson`/`ausJson` wie das Programm eine Datei — die Klaenge sind die einer Datei, die es nicht gibt.
+ * Hammered dulcimer, cimbalom (`struckString`, KL1 a) and the steel drum (`bar`, KS4 a) are not shipped, but enter the
+ * listening lists of LumiViz (LG1 a). `asFromFile` turns the instrument that the writer of the test builds (without
+ * tuned values and reference) into what `InstrumentTuneTool <file> --all --reference` makes of it, and loads it
+ * via `alsJson`/`fromJson` as the program loads a file — the sounds are those of a file that does not exist.
  ****************************************************************************************
  */
 #pragma once
@@ -29,7 +29,7 @@
 namespace preset
 {
 
-/// Das Instrument gestimmt und mit Bezug, wie aus einer Datei gelesen; `name` wird sein Name (Kennung der Klaenge).
+/// The instrument tuned and with reference, as if read from a file; `name` becomes its name (id of the sounds).
 inline lumi::loop::Instrument asFromFile(lumi::loop::Instrument raw, const QString& name)
 {
     for (lumi::loop::Layer& s : raw.layers)
@@ -45,4 +45,4 @@ inline lumi::loop::Instrument asFromFile(lumi::loop::Instrument raw, const QStri
     return i;
 }
 
-}  // namespace vorlage
+}  // namespace preset

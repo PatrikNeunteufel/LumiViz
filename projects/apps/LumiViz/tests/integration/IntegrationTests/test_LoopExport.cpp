@@ -1,19 +1,19 @@
 /**
  ****************************************************************************************
  * @file   test_LoopExport.cpp
- * @brief  Loop: *Export audio…* — der Auftrag, das Fenster, der Weg ueber Loop-Panel
- *         und Composer (docs/audio/Spielweisen_Konzept.md §4.4, Stufe 30c; Entscheide
- *         WX2 a bis WX9 a)
+ * @brief  Loop: *Export audio…* — the job, the window, the way through loop panel
+ *         and composer (docs/audio/Spielweisen_Konzept.md §4.4, stage 30c; decisions
+ *         WX2 a to WX9 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton und ohne gezeigtes Fenster; die Klaenge der Dateien liest ein
- * Dekodierer ohne Engine (`looptest::liesWav`), die Dateien entstehen in
- * Wegwerf-Ordnern, die Einstellungen in `LumiVizTest` / `LoopExport`. Der
- * Tonspeicher wird zu Beginn und am Ende jedes Falls geleert (er gilt fuer das
- * ganze Programm). Gerechnet an `effects_demo` und `tabs_demo`.
+ * Without sound and without a shown window; the sounds of the files are read by a
+ * decoder without an engine (`looptest::readWav`), the files are created in
+ * throwaway folders, the settings in `LumiVizTest` / `LoopExport`. The
+ * tone cache is cleared at the start and at the end of each case (it applies to the
+ * whole program). Computed on `effects_demo` and `tabs_demo`.
  ****************************************************************************************
  */
 
@@ -78,15 +78,15 @@ struct OwnSettings
     }
 };
 
-/// Leert den Tonspeicher zu Beginn und am Ende — Klaenge aus diesem Dekodierer sollen
-/// keinem anderen Fall begegnen.
+/// Clears the tone cache at the start and at the end — sounds from this decoder must
+/// not meet any other case.
 struct EmptyCache
 {
     EmptyCache() { toneCache().clear(); }
     ~EmptyCache() { toneCache().clear(); }
 };
 
-/// Dateien ohne Engine lesen (die Kit-WAVs sind 44,1 kHz).
+/// Read files without an engine (the kit WAVs are 44.1 kHz).
 Decoder withoutEngine()
 {
     return [](const QString& file, int, double) { return looptest::readWav(file).data; };
@@ -105,7 +105,7 @@ Loop example(const char* file)
     return loop;
 }
 
-/// Die Klaenge zu Namen, ohne Engine — wie der Auftrag sie laedt.
+/// The sounds for names, without an engine — as the job loads them.
 std::shared_ptr<const Sounds> soundsFor(const QStringList& names)
 {
     ToneJob job(names, kRate, withoutEngine());
@@ -144,7 +144,7 @@ TEST_SUITE("Loop Export")
         QTemporaryDir tmp;
         REQUIRE(tmp.isValid());
         const Loop loop = example("effects_demo.lvloop");
-        const ClipPlace echo{2, 4};  // Keys, Piano stabs mit Echo
+        const ClipPlace echo{2, 4};  // Keys, Piano stabs with echo
 
         ExportRequest request;
         request.art = ExportArt::Clip;
@@ -155,7 +155,7 @@ TEST_SUITE("Loop Export")
         const ExportResult e = execute(request);
         REQUIRE(e.errorText.isEmpty());
         CHECK(e.wav.written);
-        CHECK(e.frames > e.clipFrames);  // mit Nachklang
+        CHECK(e.frames > e.clipFrames);  // with tail
         CHECK(e.bytes == 58 + e.frames * 8);
         CHECK(e.report.isEmpty());
 
@@ -168,7 +168,7 @@ TEST_SUITE("Loop Export")
         CHECK(loaded->rate == kRate);
         CHECK(loaded->stereo == waveform->sound.data);
 
-        // ein zweiter Export laedt alles aus dem Tonspeicher
+        // a second export loads everything from the tone cache
         request.file = QDir(tmp.path()).filePath(QStringLiteral("clip2.wav"));
         ExportJob second(request, withoutEngine());
         second.wait();
@@ -188,7 +188,7 @@ TEST_SUITE("Loop Export")
         const InstrumentLookup strings = instrumentInfo();
         const std::int64_t pass = plane(loop, kRate, strings).passFrames;
 
-        // --- nahtlos, zwei Durchlaeufe: genau so lang, unter der Decke, beide gleich
+        // --- seamless, two passes: exactly that long, below the ceiling, both the same
         const auto seamlessSounds = soundsFor(loopSoundNames(loop, LoopEnd::Seamless, 2, strings));
         const std::optional<Waveform> seamless = computeLoop(loop, LoopEnd::Seamless, 2, kRate, seamlessSounds, strings);
         REQUIRE(seamless.has_value());
@@ -204,12 +204,12 @@ TEST_SUITE("Loop Export")
                                                                      seamless->sound.data[static_cast<std::size_t>(i + 2 * pass)])));
         MESSAGE("seamless: largest deviation between the two passes " << distance << ", peak " << peak);
         CHECK(distance < 1e-3);
-        // der erste Durchlauf eines Exports aus der Stille klingt am Anfang anders: ihm fehlt der Nachklang
+        // the first pass of an export from silence sounds different at the start: it lacks the tail
         const std::optional<Waveform> single = computeLoop(loop, LoopEnd::Seamless, 1, kRate, seamlessSounds, strings);
         REQUIRE(single.has_value());
         CHECK(single->sound.frames() == pass);
 
-        // --- mit Nachklang: die Clips dreimal hintereinander, dahinter Platz
+        // --- with tail: the clips three times in a row, room behind them
         const std::optional<Loop> version = loopVersion(loop, 3);
         REQUIRE(version.has_value());
         REQUIRE(version->channels.size() == loop.channels.size() + 1);
@@ -225,7 +225,7 @@ TEST_SUITE("Loop Export")
         CHECK_FALSE(withTail->tailTruncated);
         MESSAGE("with tail: " << (withTail->sound.frames() - withTail->clipFrames) * 1000 / kRate << " ms after two passes");
 
-        // --- der Auftrag schreibt 16 Bit: genau die Durchlaeufe
+        // --- the job writes 16 bit: exactly the passes
         QTemporaryDir tmp;
         REQUIRE(tmp.isValid());
         ExportRequest request;
@@ -239,7 +239,7 @@ TEST_SUITE("Loop Export")
         const ExportResult e = execute(request);
         REQUIRE(e.errorText.isEmpty());
         CHECK(e.frames == 2 * pass);
-        CHECK(e.wav.truncated == 0);  // der Limiter hielt alles unter der Decke
+        CHECK(e.wav.truncated == 0);  // the limiter kept everything below the ceiling
         CHECK(lumi::audio::readWav(request.file)->depth == lumi::audio::WavDepth::Pcm16);
     }
 
@@ -290,7 +290,7 @@ TEST_SUITE("Loop Export")
 
         ExportRequest request;
         request.art = ExportArt::Loop;
-        request.loop = example("tabs_demo.lvloop");  // viele Saitentoene: das Laden dauert
+        request.loop = example("tabs_demo.lvloop");  // many string tones: loading takes time
         request.end = LoopEnd::Tail;
         request.file = QDir(tmp.path()).filePath(QStringLiteral("abgebrochen.wav"));
         request.rate = kRate;
@@ -312,7 +312,7 @@ TEST_SUITE("Loop Export")
         CHECK(wrongButton.status().phase == ExportPhase::Error);
         CHECK(wrongButton.result()->errorText == QStringLiteral("The file could not be written."));
 
-        request.clip = ClipPlace{2, 5};  // dort liegt keiner
+        request.clip = ClipPlace{2, 5};  // there is none there
         ExportJob withoutClip(request, withoutEngine());
         withoutClip.wait();
         CHECK(withoutClip.status().phase == ExportPhase::Error);
@@ -363,7 +363,7 @@ TEST_SUITE("Loop Export")
             CHECK(window.findChild<QLabel*>(QStringLiteral("exportClip"))->text() == QStringLiteral("Keys · Piano stabs, bars 5–8"));
             CHECK(window.findChild<QLabel*>(QStringLiteral("exportContains"))->text() ==
                   QStringLiteral("the clip with its effects, expression and tail — without channel fader and loop volume"));
-            CHECK(window.findChild<QSpinBox*>(QStringLiteral("exportPasses")) == nullptr);  // nur beim ganzen Loop
+            CHECK(window.findChild<QSpinBox*>(QStringLiteral("exportPasses")) == nullptr);  // only for the whole loop
             auto* file = window.findChild<QLineEdit*>(QStringLiteral("exportFile"));
             REQUIRE(file != nullptr);
             CHECK(file->text().endsWith(QStringLiteral("effects_demo_Piano stabs_bar5.wav")));
@@ -372,7 +372,7 @@ TEST_SUITE("Loop Export")
             file->setText(QDir::toNativeSeparators(target));
             window.findChild<QRadioButton*>(QStringLiteral("exportFormat24"))->setChecked(true);
             REQUIRE(window.start());
-            CHECK_FALSE(window.start());  // solange der Auftrag da ist, beginnt kein zweiter
+            CHECK_FALSE(window.start());  // as long as the job exists, no second one starts
             window.waitForEnd();
             REQUIRE(window.exportResult().has_value());
             CHECK(window.exportResult()->errorText.isEmpty());
@@ -389,7 +389,7 @@ TEST_SUITE("Loop Export")
             folder->click();
             CHECK(shown == QStringList{QDir::toNativeSeparators(target)});
         }
-        // --- gemerkt: Format und Ordner; die Datei gibt es schon
+        // --- remembered: format and folder; the file already exists
         CHECK(QSettings().value(QStringLiteral("loop/exportFormat")).toString() == QStringLiteral("pcm24"));
         {
             ExportWindow again(clip, QStringLiteral("effects_demo"), QString(), withoutEngine());
@@ -401,7 +401,7 @@ TEST_SUITE("Loop Export")
                   QStringLiteral("This file exists and will be replaced."));
         }
 
-        // --- der ganze Loop: Ending und Passes, mit Nachklang dreimal
+        // --- the whole loop: Ending and Passes, with tail three times
         ExportRequest whole = clip;
         whole.art = ExportArt::Loop;
         {
@@ -425,13 +425,13 @@ TEST_SUITE("Loop Export")
             window.waitForEnd();
             REQUIRE(window.exportResult().has_value());
             CHECK(window.exportResult()->errorText.isEmpty());
-            CHECK(QFileInfo::exists(QDir(tmp.path()).filePath(QStringLiteral("ganz.wav"))));  // .wav kommt dazu
+            CHECK(QFileInfo::exists(QDir(tmp.path()).filePath(QStringLiteral("ganz.wav"))));  // .wav is added
             CHECK(window.findChild<QLabel*>(QStringLiteral("exportStatus"))->text().contains(QStringLiteral("(tail ")));
         }
         CHECK(QSettings().value(QStringLiteral("loop/exportEnding")).toString() == QStringLiteral("tail"));
         CHECK(QSettings().value(QStringLiteral("loop/exportPasses")).toInt() == 3);
 
-        // --- Cancel waehrend des Exports: das Fenster bleibt, geschrieben wird nichts
+        // --- Cancel during the export: the window stays, nothing is written
         toneCache().clear();
         ExportRequest longLength = whole;
         longLength.loop = example("tabs_demo.lvloop");
@@ -458,7 +458,7 @@ TEST_SUITE("Loop Export")
         QApplication app{argc, argv};
         OwnSettings settings;
         EmptyCache memory;
-        // jedes Fenster Export audio wird gefangen und nicht gezeigt
+        // every window Export audio is caught and not shown
         QStringList clips;
         QStringList contained;
         lumi::ui::setDialogObserverForTests([&](QDialog& d) {
@@ -470,15 +470,15 @@ TEST_SUITE("Loop Export")
             return static_cast<int>(QDialog::Rejected);
         });
 
-        // --- das Loop-Panel: der Knopf in der Datei-Zeile und der Eintrag am Clip
+        // --- the loop panel: the button in the file row and the entry at the clip
         ServiceContainer services;
         {
-            LoopPanel panel(services);  // nicht gezeigt
+            LoopPanel panel(services);  // not shown
             panel.resize(900, 300);
             auto* button = panel.findChild<QPushButton*>(QStringLiteral("loopExportAudio"));
             REQUIRE(button != nullptr);
             CHECK(button->text() == QStringLiteral("Export audio..."));
-            CHECK_FALSE(panel.openExport());  // noch kein Loop
+            CHECK_FALSE(panel.openExport());  // no loop yet
             REQUIRE(panel.load(examplePath("effects_demo.lvloop")));
             button->click();
             CHECK(clips == QStringList{QStringLiteral("effects_demo")});
@@ -496,7 +496,7 @@ TEST_SUITE("Loop Export")
             CHECK(contained.back().startsWith(QStringLiteral("the clip with its effects")));
         }
 
-        // --- der Composer: der Eintrag am Loop-Clip, auch ohne Edit, und das Fenster dazu
+        // --- the composer: the entry at the loop clip, even without Edit, and the window for it
         using namespace lumi::composer;
         Composition k = newComposition();
         REQUIRE(insertChannel(k, {}, ChannelKind::Audio) == 1);
@@ -525,7 +525,7 @@ TEST_SUITE("Loop Export")
         CHECK(clips.back().startsWith(QStringLiteral("effects_demo in ")));
         CHECK(contained.back() ==
               QStringLiteral("the loop from 0:00 for 0:20, with its faders — without the composition's gain, fades and limiter"));
-        CHECK_FALSE(panel.openLoopExport(0, 0));  // kein Audio-Kanal
+        CHECK_FALSE(panel.openLoopExport(0, 0));  // not an audio channel
         lumi::ui::setMenuObserverForTests({});
         lumi::ui::setDialogObserverForTests({});
     }

@@ -1,26 +1,26 @@
 /**
  ****************************************************************************************
- * @file   test_LoopKoerperDatei.cpp
- * @brief  Loop, Stufe 31c-5d: der gerechnete Koerper `.lvinstbody` und sein Waechter
- *         (docs/audio/Spielweisen_Konzept.md §4.1, Entscheide Patrik S147/S148: BM3 a, BM5 a,
+ * @file   test_LoopBodyFile.cpp
+ * @brief  Loop, stage 31c-5d: the computed body `.lvinstbody` and its guard
+ *         (docs/audio/Spielweisen_Konzept.md §4.1, decisions by Patrik S147/S148: BM3 a, BM5 a,
  *         PL31c-5 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton, ohne Engine, ohne Qt-Anwendung.
+ * Without audio, without engine, without a Qt application.
  *
- * - Die Datei: Hin- und Rueckweg gleich (Zahlen genau), jedes Feld geschrieben, der Samen als
- *   Text auch mit 64 Bit; falsches Format, zu neue Fassung und kaputte Moden abgewiesen.
- * - Der Abdruck des Bauplans: gleich bei gleichem Bauplan, anders, sobald sich etwas aendert.
- * - Der Waechter (vom Arbeitsordner aus, die Test-Exe aus dem Projekt-Root starten): jeder
- *   mitgelieferte Koerper unter `asset/loop/instrument_bodies/` passt zu seinem Bauplan und
- *   zur Fassung der Rechnung (`kRechenFassung`) — sonst `InstrumentBodyTool` neu laufen
- *   lassen; Stegpunkte und Hoerorte wie im Bauplan, Moden aufsteigend im Fenster, der
- *   statistische Teil schliesst an, die Datei unter rund 10 MB (Kipppunkt von BM3 c). Mit Hohlraum
- *   (F-K1 a) traegt jede Mode ihren Anteil der Luft; die Daempfung ist die der Platte mal ihrem
- *   Anteil plus Anteil der Luft / Guete, die Anteile der Luft summieren sich zu hoechstens 1.
+ * - The file: round trip identical (numbers exact), every field written, the seed as
+ *   text even with 64 bits; wrong format, too new a version and broken modes rejected.
+ * - The fingerprint of the build plan: equal for an equal build plan, different as soon as something changes.
+ * - The guard (from the working folder, start the test exe from the project root): every
+ *   bundled body under `asset/loop/instrument_bodies/` matches its build plan and
+ *   the version of the calculation (`kAlgorithmVersion`) — otherwise run `InstrumentBodyTool`
+ *   again; bridge points and listening points as in the build plan, modes ascending in the window, the
+ *   statistical part joins on, the file below about 10 MB (tipping point of BM3 c). With a cavity
+ *   (F-K1 a) every mode carries its share of the air; the damping is that of the plate times its
+ *   share plus share of the air / Q factor, the shares of the air add up to at most 1.
  ****************************************************************************************
  */
 
@@ -63,7 +63,7 @@ kp::Body smallBody()
     for (int i = 0; i < 2; ++i)
     {
         kp::ModeInBody m;
-        m.frequencyHz = 100.0 + 0.1 * i + 1.0 / 3.0;  // nicht in wenigen Stellen darstellbar
+        m.frequencyHz = 100.0 + 0.1 * i + 1.0 / 3.0;  // not representable in a few digits
         m.lossFactor = 0.0113;
         m.airShare = i == 0 ? 2.0 / 3.0 : 0.0;
         m.materialShare = {1.0 / 3.0, 2.0 / 3.0};
@@ -81,12 +81,12 @@ kp::Body smallBody()
     k.statistics.listeningMagnitude = {0.0067, 0.0069};
     k.statistics.bridgeAngleDegrees = 12.0 + 2.0 / 3.0;  // KQ35-2 a
     k.statistics.parallelShare = 0.4 + 1.0 / 300.0;  // KQ35-1 a
-    k.statistics.seed = 0x8000000000000005ull;  // passt nicht in eine JSON-Zahl
+    k.statistics.seed = 0x8000000000000005ull;  // does not fit into a JSON number
     k.statistics.bandFromHz = 2500.0;
     k.statistics.bandToHz = 5000.0;
     k.statistics.bandModes = 528;
     k.statistics.materialShare = {0.25, 0.75};
-    k.statistics.materialLoss = k.materialLoss;  // die Datei traegt sie einmal, am Koerper
+    k.statistics.materialLoss = k.materialLoss;  // the file carries it once, on the body
     return k;
 }
 
@@ -101,7 +101,7 @@ TEST_CASE("Loop body 31c-5d File")
     for (const char* field : {"title", "description", "units", "origin", "plan", "measurement", "computation", "bridgePoints",
                              "listeningPoints", "air", "damping", "materials", "modes", "statistical"})
         CHECK_MESSAGE(json.contains(QLatin1String(field)), field);
-    // S304 (RG1 a, Fassung 9): der Steg je Stegpunkt; ohne Angabe der Hauptsteg
+    // S304 (RG1 a, version 9): the bridge per bridge point; without a spec the main bridge
     {
         CHECK(k.bridgeOf(1) == 0);
         kp::Body two = k;
@@ -114,7 +114,7 @@ TEST_CASE("Loop body 31c-5d File")
         CHECK(bridgePointOf(loaded, 60) == 0);
         CHECK(bridgePointOf(loaded, 60, 1) == 2);
     }
-    // KQ25 a (Fassung 4): die Herkunft steht immer in der Datei; ein gerechneter Koerper nennt `plan`
+    // KQ25 a (version 4): the origin is always in the file; a computed body names `plan`
     CHECK(json.value(QStringLiteral("origin")).toString() == QStringLiteral("plan"));
     {
         kp::Body measured = k;
@@ -132,11 +132,11 @@ TEST_CASE("Loop body 31c-5d File")
         REQUIRE(fromJson(mj, mz));
         CHECK(mz == measured);
         CHECK(mz.origin == kp::Origin::Measurement);
-        // eine unbekannte Herkunft macht die Datei unlesbar
+        // an unknown origin makes the file unreadable
         QJsonObject foreignOrigin = mj;
         foreignOrigin[QStringLiteral("origin")] = QStringLiteral("guess");
         CHECK_FALSE(fromJson(foreignOrigin, mz));
-        // Fassung 3 (vor KQ25 a): ohne `origin` und `measurement` — ein Koerper aus einem Bauplan
+        // Version 3 (before KQ25 a): without `origin` and `measurement` — a body from a build plan
         QJsonObject three = json;
         three[QStringLiteral("version")] = 3;
         three.remove(QStringLiteral("origin"));
@@ -144,7 +144,7 @@ TEST_CASE("Loop body 31c-5d File")
         kp::Body fromThree;
         REQUIRE(fromJson(three, fromThree));
         CHECK(fromThree == k);
-        // der Abdruck einer Beschreibung haengt nicht an den Zeilenenden
+        // the fingerprint of a description does not depend on the line endings
         CHECK(measurementFingerprint(QByteArray("{\n \"a\": 1\n}\n")) == measurementFingerprint(QByteArray("{\r\n \"a\": 1\r\n}\r\n")));
         CHECK(measurementFingerprint(QByteArray("{\n \"a\": 1\n}\n")) != measurementFingerprint(QByteArray("{\n \"a\": 2\n}\n")));
     }
@@ -155,7 +155,7 @@ TEST_CASE("Loop body 31c-5d File")
     REQUIRE(fromJson(json, back));
     CHECK(back == k);
 
-    // KQ35-2 a (Fassung 5): die Richtung am Steg steht immer in der Datei, je Mode und im statistischen Teil
+    // KQ35-2 a (version 5): the direction at the bridge is always in the file, per mode and in the statistical part
     {
         const QJsonObject stJson = json.value(QStringLiteral("statistical")).toObject();
         CHECK(stJson.contains(QStringLiteral("bridgeAngle")));
@@ -168,7 +168,7 @@ TEST_CASE("Loop body 31c-5d File")
             o.remove(QStringLiteral("bridgeAngle"));
             without.append(o);
         }
-        // Fassung 4: ohne die Felder — jede Mode senkrecht, keine Moden parallel zur Decke
+        // Version 4: without the fields — every mode vertical, no modes parallel to the top plate
         QJsonObject four = json;
         four[QStringLiteral("version")] = 4;
         four[QStringLiteral("modes")] = without;
@@ -183,7 +183,7 @@ TEST_CASE("Loop body 31c-5d File")
         vertical.statistics.bridgeAngleDegrees = 0.0;
         vertical.statistics.parallelShare = 0.0;
         CHECK(fromFour == vertical);
-        // ein Winkel ueber 90 Grad macht die Datei unlesbar
+        // an angle above 90 degrees makes the file unreadable
         QJsonArray skewed = json.value(QStringLiteral("modes")).toArray();
         QJsonObject first = skewed[0].toObject();
         first[QStringLiteral("bridgeAngle")] = 91.0;
@@ -194,7 +194,7 @@ TEST_CASE("Loop body 31c-5d File")
         CHECK_FALSE(fromJson(brokenAngle, rejected));
     }
 
-    // KQ53 a (Fassung 6): der Anteil der Federn steht immer in der Datei, je Mode
+    // KQ53 a (version 6): the share of the springs is always in the file, per mode
     {
         QJsonArray without;
         for (const QJsonValue& e : json.value(QStringLiteral("modes")).toArray())
@@ -204,7 +204,7 @@ TEST_CASE("Loop body 31c-5d File")
             o.remove(QStringLiteral("springShare"));
             without.append(o);
         }
-        // Fassung 5: ohne das Feld — keine Federn
+        // Version 5: without the field — no springs
         QJsonObject five = json;
         five[QStringLiteral("version")] = 5;
         five[QStringLiteral("modes")] = without;
@@ -213,7 +213,7 @@ TEST_CASE("Loop body 31c-5d File")
         kp::Body withoutSprings = k;
         for (kp::ModeInBody& m : withoutSprings.modes) m.springShare = 0.0;
         CHECK(fromFive == withoutSprings);
-        // ein Anteil ueber 1 macht die Datei unlesbar
+        // a share above 1 makes the file unreadable
         QJsonArray tooMuch = json.value(QStringLiteral("modes")).toArray();
         QJsonObject first = tooMuch[0].toObject();
         first[QStringLiteral("springShare")] = 1.5;
@@ -224,7 +224,7 @@ TEST_CASE("Loop body 31c-5d File")
         CHECK_FALSE(fromJson(brokenShare, rejected));
     }
 
-    // ein leerer Koerper geht auch hin und zurueck
+    // an empty body also makes the round trip
     kp::Body empty;
     REQUIRE(fromJson(alsJson(kp::Body{}), empty));
     CHECK(empty == kp::Body{});
@@ -239,7 +239,7 @@ TEST_CASE("Loop body 31c-5d File")
     newer[QStringLiteral("version")] = kp::kBodyVersion + 1;
     CHECK_FALSE(fromJson(newer, stays, &tooNew));
     CHECK(tooNew);
-    // eine Mode mit zu wenigen Werten am Steg
+    // a mode with too few values at the bridge
     QJsonObject broken = json;
     QJsonArray modes = json.value(QStringLiteral("modes")).toArray();
     QJsonObject mode = modes[0].toObject();
@@ -248,7 +248,7 @@ TEST_CASE("Loop body 31c-5d File")
     broken[QStringLiteral("modes")] = modes;
     CHECK_FALSE(fromJson(broken, stays));
     CHECK(stays == smallBody());
-    // Anteile, die nicht zu den Werkstoffen passen
+    // shares that do not match the materials
     QJsonObject brokenShareStat = json;
     modes = json.value(QStringLiteral("modes")).toArray();
     mode = modes[0].toObject();
@@ -257,7 +257,7 @@ TEST_CASE("Loop body 31c-5d File")
     brokenShareStat[QStringLiteral("modes")] = modes;
     CHECK_FALSE(fromJson(brokenShareStat, stays));
 
-    // Fassung 1 (vor DM1 a): ohne Werkstoffe und Anteile — bleibt lesbar
+    // Version 1 (before DM1 a): without materials and shares — stays readable
     QJsonObject old = json;
     old[QStringLiteral("version")] = 1;
     old.remove(QStringLiteral("materials"));
@@ -280,7 +280,7 @@ TEST_CASE("Loop body 31c-5d File")
     CHECK(fromOld.modes[0].lossFactor == k.modes[0].lossFactor);
     CHECK(fromOld.statistics.materialShare.empty());
 
-    // Fassung 2 (vor F-K1 a): ohne den Anteil der Luft — bleibt lesbar, der Anteil ist 0
+    // Version 2 (before F-K1 a): without the share of the air — stays readable, the share is 0
     for (const QJsonValue& e : json.value(QStringLiteral("modes")).toArray()) CHECK(e.toObject().contains(QStringLiteral("airShare")));
     QJsonObject two = json;
     two[QStringLiteral("version")] = 2;
@@ -297,7 +297,7 @@ TEST_CASE("Loop body 31c-5d File")
     CHECK(fromTwo.modes[0].airShare == 0.0);
     CHECK(fromTwo.modes[0].lossFactor == k.modes[0].lossFactor);
 
-    // ueber eine Datei
+    // via a file
     const QString filePath = QDir::temp().filePath(QStringLiteral("lumiviz_test_koerper") + QLatin1String(kBodyExtension));
     REQUIRE(saveBody(k, filePath));
     kp::Body loaded;
@@ -334,7 +334,7 @@ TEST_CASE("Loop body 31c-5d Guard")
     CHECK(body.contains(QStringLiteral("lute") + QLatin1String(kBodyExtension)));
     CHECK(body.contains(QStringLiteral("harpsichord") + QLatin1String(kBodyExtension)));
     CHECK(body.contains(QStringLiteral("concert_harp") + QLatin1String(kBodyExtension)));
-    CHECK(body.contains(QStringLiteral("classical_guitar") + QLatin1String(kBodyExtension)));  // gemessen (KQ25 a)
+    CHECK(body.contains(QStringLiteral("classical_guitar") + QLatin1String(kBodyExtension)));  // measured (KQ25 a)
     for (const QString& name : body)
     {
         CAPTURE(name.toStdString());
@@ -343,8 +343,8 @@ TEST_CASE("Loop body 31c-5d Guard")
         REQUIRE(loadBody(filePath, k));
         if (k.origin == kp::Origin::Measurement)
         {
-            // KQ25 a: ein gemessener Koerper haengt an seiner Beschreibung `.lvinstbodyfit` und an der Fassung des
-            // Fits. Sonst neu schreiben: python asset/loop/instrument_bodies/make_gitarre.py <Messdatei>
+            // KQ25 a: a measured body depends on its description `.lvinstbodyfit` and on the version of the
+            // fit. Otherwise write it again: python asset/loop/instrument_bodies/make_guitar.py <measurement file>
             QFile fitFile(folder.filePath(QString::fromStdString(k.measurement)));
             REQUIRE_MESSAGE(fitFile.open(QIODevice::ReadOnly), "description ", k.measurement, " missing");
             const QByteArray content = fitFile.readAll();
@@ -366,7 +366,7 @@ TEST_CASE("Loop body 31c-5d Guard")
             REQUIRE(static_cast<std::size_t>(places.size()) == k.listeningPoints.size());
             for (int i = 0; i < places.size(); ++i)
                 CHECK(places[i].toObject().value(QStringLiteral("name")).toString().toStdString() == k.listeningPoints[static_cast<std::size_t>(i)]);
-            // kein Bauplan, keine Werkstoffe: die Daempfung ist je Mode gemessen
+            // no build plan, no materials: the damping is measured per mode
             CHECK(k.buildPlan.empty());
             CHECK(k.materialNames.empty());
             REQUIRE_FALSE(k.modes.empty());
@@ -378,13 +378,13 @@ TEST_CASE("Loop body 31c-5d Guard")
                 wrong += (i == 0 || m.frequencyHz >= k.modes[i - 1].frequencyHz) ? 0 : 1;
                 wrong += (m.lossFactor > 0.0 && m.lossFactor < 0.5) ? 0 : 1;
                 wrong += (m.materialShare.empty() && m.airShare == 0.0) ? 0 : 1;
-                // KQ35-1 a: eine Mode nur parallel zur Decke strahlt nicht ab
+                // KQ35-1 a: a mode only parallel to the top plate does not radiate
                 if (std::abs(m.bridgeAngleDegrees) == 90.0)
                     for (const std::complex<double>& g : m.radiation) wrong += g == std::complex<double>{0.0, 0.0} ? 0 : 1;
             }
             CHECK(wrong == 0);
-            // KQ26 a: ein statistischer Teil schliesst an, seine Groessen stammen aus der Messung. Die Beschreibung
-            // nennt die Moden, mit denen das Skript den Pegel gestellt hat — es muessen die von `ziehe` sein.
+            // KQ26 a: a statistical part joins on, its quantities come from the measurement. The description
+            // names the modes with which the script set the level — they must be those of `drag`.
             if (k.statistics.density > 0.0)
             {
                 CHECK(k.statistics.fromHz == k.calculation.toHz);
@@ -412,19 +412,19 @@ TEST_CASE("Loop body 31c-5d Guard")
         kp::BuildPlan plan;
         REQUIRE_MESSAGE(loadBuildPlan(folder.filePath(QString::fromStdString(k.buildPlan)), plan), "build plan ", k.buildPlan, " missing");
 
-        // passt der Koerper zu seinem Bauplan und zur Rechnung? Sonst neu rechnen:
-        //   InstrumentBodyTool asset/loop/instrument_bodies/<name>.lvinstbodyplan --to <bis>
+        // does the body match its build plan and the calculation? Otherwise compute it again:
+        //   InstrumentBodyTool asset/loop/instrument_bodies/<name>.lvinstbodyplan --to <to>
         CHECK_MESSAGE(k.buildPlanFingerprint == buildPlanFingerprint(plan).toStdString(),
                       "the build plan has changed — run InstrumentBodyTool again");
         CHECK_MESSAGE(k.calculation.version == kp::kAlgorithmVersion, "the calculation has changed (kAlgorithmVersion) — run InstrumentBodyTool again");
 
-        // Stegpunkte und Hoerorte wie im Bauplan
+        // Bridge points and listening points as in the build plan
         REQUIRE(k.bridgeKeys.size() == plan.bridgePoints.size());
         for (std::size_t i = 0; i < k.bridgeKeys.size(); ++i) CHECK(k.bridgeKeys[i] == plan.bridgePoints[i].key);
         REQUIRE(k.listeningPoints.size() == plan.listeningPoints.size());
         for (std::size_t i = 0; i < k.listeningPoints.size(); ++i) CHECK(k.listeningPoints[i] == plan.listeningPoints[i].name);
 
-        // die Werkstoffe wie im Bauplan, mit ihrem Verlustfaktor (DM1 a)
+        // the materials as in the build plan, with their loss factor (DM1 a)
         REQUIRE(k.materialNames.size() == plan.materials.size());
         REQUIRE(k.materialLoss.size() == plan.materials.size());
         for (std::size_t w = 0; w < k.materialNames.size(); ++w)
@@ -433,11 +433,11 @@ TEST_CASE("Loop body 31c-5d Guard")
             CHECK(k.materialLoss[w] == plan.materials[w].lossFactor);
         }
 
-        // Moden aufsteigend im Fenster, je Mode Anteile je Werkstoff (Summe 1), die Daempfung daraus
-        // (DM1 a); der statistische Teil schliesst an
+        // Modes ascending in the window, per mode shares per material (sum 1), the damping from them
+        // (DM1 a); the statistical part joins on
         REQUIRE_FALSE(k.modes.empty());
-        // KQ49 a, KQ53 a: mit Federn an Punkten traegt jede Mode den Anteil der Federn; deren Verlust liegt zwischen
-        // dem kleinsten und dem groessten Verlustfaktor der Federn (genau, wenn alle denselben tragen)
+        // KQ49 a, KQ53 a: with springs at points every mode carries the share of the springs; their loss lies between
+        // the smallest and the largest loss factor of the springs (exactly, if all carry the same one)
         double springLossFrom = 0.0, springLossTo = 0.0;
         for (std::size_t f = 0; f < plan.pointSprings.size(); ++f)
         {
@@ -458,16 +458,16 @@ TEST_CASE("Loop body 31c-5d Guard")
             const double etaPlate = kp::lossFactorFromShares(k.damping, m.frequencyHz, m.materialShare, k.materialLoss);
             wrong += m.springShare >= 0.0 && m.springShare < 1.0 && (!plan.pointSprings.empty() || m.springShare == 0.0) ? 0 : 1;
             withSprings += m.springShare > 0.0 ? 1 : 0;
-            // mit Federn (KQ49 a): die Platte mal ihrem Anteil plus der Verlust der Federn; mit Hohlraum (F-K1 a): das
-            // mal dem Anteil der Platte plus Anteil der Luft / Guete
+            // with springs (KQ49 a): the plate times its share plus the loss of the springs; with a cavity (F-K1 a): that
+            // times the share of the plate plus share of the air / Q factor
             double etaFrom = (1.0 - m.springShare) * etaPlate + m.springShare * springLossFrom;
             double etaTo = (1.0 - m.springShare) * etaPlate + m.springShare * springLossTo;
             wrong += m.airShare >= 0.0 && m.airShare <= 1.0 && (plan.cavity.an() || m.airShare == 0.0) ? 0 : 1;
-            // KQ59 a, KQ63 a: im Rohr ist ein Teil der Luft laengs, mit eigener Guete; sonst 0
+            // KQ59 a, KQ63 a: in the tube a part of the air is longitudinal, with its own Q factor; otherwise 0
             wrong += m.tubeShare >= 0.0 && m.tubeShare <= m.airShare + 1e-12 && (plan.cavity.asTube() || m.tubeShare == 0.0) ? 0 : 1;
-            // KQ71 a (Fassung 8): der Verlust der Luft steht je Mode in der Datei; mit Muendungskorrektur und Gueten
-            // (KQ63 a) muss er zu den Anteilen passen, mit den Oeffnungen aus ihrer Geometrie mindestens den inneren
-            // Verlust tragen (positiv mit Luft)
+            // KQ71 a (version 8): the loss of the air is in the file per mode; with mouth correction and Q factors
+            // (KQ63 a) it must match the shares, with the openings from their geometry it must carry at least the inner
+            // loss (positive with air)
             wrong += plan.cavity.an() || m.airLoss == 0.0 ? 0 : 1;
             if (plan.cavity.an())
             {
@@ -486,10 +486,10 @@ TEST_CASE("Loop body 31c-5d Guard")
             wrong += m.lossFactor > etaFrom - 1e-12 && m.lossFactor < etaTo + 1e-12 ? 0 : 1;
         }
         CHECK(wrong == 0);
-        // ein Bauplan mit Federn gibt (fast) jeder Mode einen Anteil — sonst ist der Koerper ohne sie gerechnet
+        // a build plan with springs gives (almost) every mode a share — otherwise the body was computed without them
         if (!plan.pointSprings.empty()) CHECK(withSprings > static_cast<int>(k.modes.size()) / 2);
-        // die Luft in den Loechern ist ein Freiheitsgrad: ueber alle Moden hoechstens 1, im Fenster fast alles; im Rohr
-        // (KQ59 a) ist es einer je Loch und Oeffnung, ohne die Moden der Frequenz 0 (Durchfluss ohne Druck)
+        // the air in the holes is one degree of freedom: over all modes at most 1, almost everything in the window; in
+        // the tube (KQ59 a) it is one per hole and opening, without the modes of frequency 0 (flow without pressure)
         if (plan.cavity.an())
         {
             const double limit =

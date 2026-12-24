@@ -1,13 +1,13 @@
 /**
  ****************************************************************************************
- * @file   ModellMessung.hpp
- * @brief  Stufe 31d: den gerechneten Fluegel an den Tasten von Salamander messen — wie im
- *         Programm (`rendereTon`), mit derselben Messung (`Fluegelmessung.hpp`, UF3 a)
+ * @file   ModelMeasurement.hpp
+ * @brief  Stage 31d: measure the computed grand piano at the keys of Salamander — as in the
+ *         program (`renderTone`), with the same measurement (`GrandPianoMeasurement.hpp`, UF3 a)
  *
  * @details
- * Gemeinsam fuer den Vergleich (31d-3 Teil 2) und das Setzen (31d-4, S1 a). Die Anschlagstufen
- * −30 … 0 dB in Schritten von 2 stehen an der Stelle der Ebenen v1 … v16 (V1 a). Gehalten wird
- * 12 s (bis C5) bzw. 8 s: gemessen wird vor dem Loslassen. Acht Threads ueber die Tasten.
+ * Shared by the comparison (31d-3 part 2) and the fitting (31d-4, S1 a). The velocity levels
+ * −30 … 0 dB in steps of 2 stand in for the layers v1 … v16 (V1 a). The tone is held for
+ * 12 s (up to C5) or 8 s: measuring takes place before the release. Eight threads across the keys.
  ****************************************************************************************
  */
 
@@ -36,14 +36,14 @@ namespace modeltest
 
 inline constexpr int kRate = 48000;
 
-/// Die Stufe an der Stelle der Ebene e (1 … 16).
+/// The velocity level that stands in for layer e (1 … 16).
 inline int velocityLevelOfLayer(int e)
 {
     return -30 + 2 * (e - 1);
 }
 
-/// Der Fluegel des Modells: eine Kern-Schicht `hammerString` (34d), Tastatur wie die Vorgabe, Koerper `koerper`
-/// (`lib:<name>`); `saite` ersetzt die Hammer-Saite, wenn gegeben.
+/// The grand piano of the model: a core layer `hammerString` (34d), keyboard as in the default, body `body`
+/// (`lib:<name>`); `stringIndex` replaces the hammer string if given.
 inline lumi::loop::Instrument grandPiano(const QString& body, const lumi::core_models::hammer::HammerString* stringIndex = nullptr)
 {
     lumi::loop::Instrument instrument;
@@ -53,7 +53,7 @@ inline lumi::loop::Instrument grandPiano(const QString& body, const lumi::core_m
     return instrument;
 }
 
-/// Ein Ton des Modells, wie im Programm.
+/// A tone of the model, as in the program.
 inline lumi::loop::Sound tone(const lumi::loop::Instrument& instrument, int midi, int velocityLevel)
 {
     lumi::loop::ToneSpec spec;
@@ -63,7 +63,7 @@ inline lumi::loop::Sound tone(const lumi::loop::Instrument& instrument, int midi
     return lumi::loop::renderTone(instrument, spec, kRate);
 }
 
-/// Ein Ton gemessen (Phantome nur im Bass bei voller Staerke).
+/// A tone measured (phantom partials only in the bass at full strength).
 inline std::array<lumi::measure::ChannelMeasurement, 2> measure(const lumi::loop::Instrument& instrument, int midi, int velocityLevel)
 {
     const bool phantoms = midi <= lumi::measure::kPhantomTo && velocityLevel == 0;
@@ -71,7 +71,7 @@ inline std::array<lumi::measure::ChannelMeasurement, 2> measure(const lumi::loop
                                    phantoms);
 }
 
-/// Alle Tasten mit allen 16 Stufen gemessen, je Taste wie die Ebenen von Salamander.
+/// All keys measured at all 16 velocity levels, per key like the layers of Salamander.
 inline std::vector<std::vector<std::array<lumi::measure::ChannelMeasurement, 2>>> measureKeys(const lumi::loop::Instrument& instrument,
                                                                                         const std::vector<int>& keys)
 {
@@ -88,8 +88,8 @@ inline std::vector<std::vector<std::array<lumi::measure::ChannelMeasurement, 2>>
     return measurements;
 }
 
-/// Die Summe der Moden als Ton (SZ3 a): je Teilton bis `teiltoeneMax` die Antwort am Steg auf einen Stoss,
-/// Σ Im(g·e^(λt)) / k — ohne Hammerkontakt, Laengskraft und Boden; in float gerundet wie der Ton.
+/// The sum of the modes as a tone (SZ3 a): per partial up to `partialsMax` the response at the bridge to an impulse,
+/// Σ Im(g·e^(λt)) / k — without hammer contact, longitudinal force and soundboard; rounded in float like the tone.
 inline std::vector<double> modeTone(const lumi::core_models::hammer::HammerString& stringIndex, int midi, int velocityLevel, double durationS, int partialsMax)
 {
     lumi::core_models::hammer::HammerStrike a;
@@ -117,8 +117,8 @@ inline std::vector<double> modeTone(const lumi::core_models::hammer::HammerStrin
     return tone;
 }
 
-/// Die Summe der Moden gemessen und verdichtet wie eine Taste von Salamander: die eine Messung steht fuer alle 16
-/// Ebenen (die Moden haengen an der Stufe nur ueber den Stoss — in Stufe 1 fest, SM1 a).
+/// The sum of the modes measured and condensed like a key of Salamander: the one measurement stands for all 16
+/// layers (the modes depend on the velocity level only via the impulse — fixed in stage 1, SM1 a).
 inline lumi::measure::KeyValues modeValues(const lumi::core_models::hammer::HammerString& stringIndex, int midi, int velocityLevel, int partialsMax = 30)
 {
     const double durationS = midi <= 72 ? 12.0 : 8.0;
@@ -129,7 +129,7 @@ inline lumi::measure::KeyValues modeValues(const lumi::core_models::hammer::Hamm
     return lumi::measure::condense(midi, layers);
 }
 
-/// Verdichtet je Taste, mit den Pegeln gegen das Mittel der Tastatur.
+/// Condenses per key, with the levels against the mean of the keyboard.
 inline std::vector<lumi::measure::KeyValues> condenseAll(const std::vector<int>& keys,
                                                              const std::vector<std::vector<std::array<lumi::measure::ChannelMeasurement, 2>>>& m)
 {
@@ -139,4 +139,4 @@ inline std::vector<lumi::measure::KeyValues> condenseAll(const std::vector<int>&
     return values;
 }
 
-}  // namespace modelltest
+}  // namespace modeltest

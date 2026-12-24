@@ -1,18 +1,18 @@
 /**
  ****************************************************************************************
  * @file   test_Hoerlisten.cpp
- * @brief  Hoerlisten (S182, AU3-1 a): die Liste im Repo und am Hoerort sind gleich
+ * @brief  Listening lists (S182, AU3-1 a): the list in the repo and at the listening place are the same
  *
  * @author Patrik Neunteufel
  * @date   November 2026
  *
  * @details
- * Je Liste im Repo (`hoertest/listen/<liste>/liste.json`, IC unter `hoertest/listen/ic/<liste>/`) die Liste und die
- * Abdruecke am Hoerort (`…\cmake\hoerproben\<LumiViz|IC>\<liste>\`, HoerlisteAblage.hpp) Byte fuer Byte.
- * Fehlt der Hoerort (abgeschlossen und archiviert, oder nicht auf diesem Rechner), meldet der Fall das nur. Listen im
- * Format des Behelfs (ohne `liste.json`, etwa `pv1`) zaehlen nicht.
+ * Per list in the repo (`hoertest/listen/<liste>/liste.json`, IC under `hoertest/listen/ic/<list>/`) the list and the
+ * fingerprints at the listening place (`…\cmake\hoerproben\<LumiViz|IC>\<list>\`, HoerlisteStore.hpp) byte for byte.
+ * If the listening place is missing (finished and archived, or not on this computer), the case only reports that. Lists
+ * in the format of the makeshift (without `liste.json`, such as `pv1`) do not count.
  *
- * Liest vom Arbeitsordner aus — die Test-Exe aus dem Projekt-Root starten.
+ * Reads from the working directory — start the test exe from the project root.
  ****************************************************************************************
  */
 
@@ -65,10 +65,10 @@ TEST_CASE("Listening lists AU3-1 a: the list in the repo and the one at the list
         }
     }
     MESSAGE(lists << " lists in the repo, " << compared << " compared at the listening point");
-    // S182: drei von LumiViz (stab_34g, membran_34h, klasse1_34i), elf aus IC; S186 (LG1 a): IC 01, 04, 05 durch die
-    // drei von LumiViz abgeloest, aus dem Repo entfernt (am Hoerort mit `abgeloest.txt`) — bleiben acht aus IC; S192 (34j-9):
-    // IC 10 durch `zunge_34j` abgeloest — vier von LumiViz, sieben aus IC; S299 (34l-3): IC 02 durch `zupf_34k`, IC 07 durch
-    // `blech_34m` abgeloest — neun von LumiViz, fuenf aus IC
+    // S182: three from LumiViz (stab_34g, membran_34h, klasse1_34i), eleven from IC; S186 (LG1 a): IC 01, 04, 05
+    // replaced by the three from LumiViz, removed from the repo (at the listening place with `abgeloest.txt`) — eight
+    // from IC remain; S192 (34j-9): IC 10 replaced by `zunge_34j` — four from LumiViz, seven from IC; S299 (34l-3): IC
+    // 02 replaced by `zupf_34k`, IC 07 by `blech_34m` — nine from LumiViz, five from IC
     CHECK(lists >= 11);
     for (const char* replaced : {"01_hammer_saite", "02_zupf_saite", "04_platte_stab", "05_membran", "07_lippe_rohr", "10_zunge"})
         CHECK_MESSAGE(!QDir(hoerliste::repo().absoluteFilePath(QStringLiteral("hoertest/listen/ic/") + QLatin1String(replaced))).exists(),

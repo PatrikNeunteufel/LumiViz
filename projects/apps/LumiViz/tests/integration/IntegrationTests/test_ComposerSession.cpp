@@ -1,20 +1,20 @@
 /**
  ****************************************************************************************
- * @file   test_ComposerSitzung.cpp
- * @brief  Composer, Stufe C2b: die Sitzung — geladen ist nicht an, Transport,
- *         das Ende, der Stand ueber den Neustart
+ * @file   test_ComposerSession.cpp
+ * @brief  Composer, stage C2b: the session — loaded is not on, transport,
+ *         the end, the status across the restart
  *         (docs/ui/Composer_Konzept.md §7, §8)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Alles ueber die echte Fassade (`VisualizerWidget` mit Render-Thread und
- * Fenster): nur so zeigt sich, ob das Bild wirklich von der Komposition bzw.
- * wieder von der Kette kommt. Die Einstellungen liegen in einem eigenen
- * QSettings-Bereich und werden am Ende geloescht.
+ * Everything via the real facade (`VisualizerWidget` with render thread and
+ * window): only this shows whether the image really comes from the composition or
+ * from the chain again. The settings are in a QSettings area of their
+ * own and are deleted at the end.
  *
- * Rueckbau (Konzept §12): diese Datei loeschen, Zeile in Source.cmake nehmen.
+ * Removal (concept §12): delete this file, take the line out of Source.cmake.
  ****************************************************************************************
  */
 
@@ -54,7 +54,7 @@ using namespace lumi::composer;
 namespace
 {
 
-/// Eigener QSettings-Bereich fuer die Dauer des Tests, danach leer.
+/// Own QSettings area for the duration of the test, empty afterwards.
 struct OwnSettings
 {
     QString org = QCoreApplication::organizationName();
@@ -158,7 +158,7 @@ TEST_SUITE("ComposerSession")
         const auto center = [&]() {
             return recording.pixelColor(recording.width() / 2, recording.height() / 2);
         };
-        // sicher ein Bild NACH dem letzten Eingriff
+        // certainly a frame AFTER the last intervention
         const auto imageNow = [&]() {
             REQUIRE(captureFrame());
             REQUIRE(captureFrame());
@@ -174,13 +174,13 @@ TEST_SUITE("ComposerSession")
         CHECK(Session::find(widget) == nullptr);
         Session& session = Session::forWidget(widget);
         CHECK(Session::find(widget) == &session);
-        CHECK(&Session::forWidget(widget) == &session);  // eine je Fenster
+        CHECK(&Session::forWidget(widget) == &session);  // one per window
         int changes = 0;
         QObject::connect(&session, &Session::changed, &app, [&] { ++changes; });
 
         SUBCASE("loaded is not on; Composer on shows the remembered position paused")
         {
-            // ohne Komposition tut nichts etwas
+            // without a composition nothing does anything
             session.setAn(true);
             session.play();
             CHECK_FALSE(session.an());
@@ -194,13 +194,13 @@ TEST_SUITE("ComposerSession")
             CHECK_FALSE(isCompositionRunning(widget));
             CHECK(session.lengthMs() == 60000);
             CHECK(session.composition().channels.size() == 1);
-            CHECK(imageNow() != kRed);  // die Kette liefert das Bild
+            CHECK(imageNow() != kRed);  // the chain delivers the image
 
-            // vorbereiten bei ausgeschaltetem Composer: die Stelle wird gemerkt
+            // prepare with the Composer off: the position is remembered
             session.jumpTo(20000);
             CHECK(session.positionMs() == 20000);
             session.jumpTo(999999);
-            CHECK(session.positionMs() == 60000);  // geklemmt
+            CHECK(session.positionMs() == 60000);  // clamped
             session.jumpTo(20000);
 
             session.setAn(true);
@@ -209,11 +209,11 @@ TEST_SUITE("ComposerSession")
             CHECK_FALSE(session.running());
             CHECK(session.positionMs() == 20000);
             CHECK(imageNow() == kRed);
-            CHECK(session.positionMs() == 20000);  // steht
+            CHECK(session.positionMs() == 20000);  // stopped
 
-            // Play, Pause, Sprung im Lauf, Stopp
+            // Play, Pause, jump while running, Stop
             session.play();
-            CHECK(session.running());  // sofort, nicht erst nach dem naechsten Bild
+            CHECK(session.running());  // at once, not only after the next frame
             REQUIRE(wait([&] { return session.positionMs() > 20050; }));
             session.pause();
             CHECK_FALSE(session.running());
@@ -227,9 +227,9 @@ TEST_SUITE("ComposerSession")
             session.stop();
             CHECK_FALSE(session.running());
             CHECK(session.positionMs() == 0);
-            CHECK(session.an());  // Stopp schaltet nicht aus
+            CHECK(session.an());  // Stop does not switch off
 
-            // Composer aus: die Kette liefert wieder das Bild, die Stelle bleibt
+            // Composer off: the chain delivers the image again, the position stays
             session.jumpTo(31000);
             session.setAn(false);
             CHECK_FALSE(session.an());
@@ -237,7 +237,7 @@ TEST_SUITE("ComposerSession")
             CHECK(session.positionMs() == 31000);
             CHECK(imageNow() != kRed);
 
-            // Play bei ausgeschaltetem Composer schaltet ihn ein
+            // Play with the Composer off switches it on
             session.play();
             CHECK(session.an());
             CHECK(session.running());
@@ -247,12 +247,12 @@ TEST_SUITE("ComposerSession")
             CHECK_FALSE(session.an());
             CHECK_FALSE(session.loaded());
             CHECK(session.file().isEmpty());
-            session.unload();  // zweimal schadet nicht
+            session.unload();  // doing it twice does no harm
         }
 
         SUBCASE("C3a edit: the changed version continues at the same position; saving goes to the file")
         {
-            // ohne Komposition gibt es nichts zu bearbeiten
+            // without a composition there is nothing to edit
             Composition empty;
             session.applyComposition(empty);
             CHECK_FALSE(session.loaded());
@@ -266,12 +266,12 @@ TEST_SUITE("ComposerSession")
             int edited = 0;
             QObject::connect(&session, &Session::compositionEdited, &app, [&] { ++edited; });
 
-            // dieselbe Fassung noch einmal: nichts geschieht
+            // the same version once more: nothing happens
             session.applyComposition(session.composition());
             CHECK(edited == 0);
             CHECK_FALSE(session.unsaved());
 
-            // der Clip endet frueher: laeuft weiter, die Stelle bleibt, die Laenge folgt
+            // the clip ends earlier: keeps running, the position stays, the length follows
             Composition shorter = session.composition();
             shorter.channels[0].clips[0].endMs = 40000;
             session.applyComposition(shorter);
@@ -282,22 +282,22 @@ TEST_SUITE("ComposerSession")
             CHECK(session.lengthMs() == 40000);
             CHECK(session.positionMs() >= 20000);
             CHECK(session.positionMs() < 30000);
-            CHECK(session.loadCount() == loadCount);  // bearbeitet ist nicht neu geladen
+            CHECK(session.loadCount() == loadCount);  // edited is not loaded anew
             CHECK(imageNow() == kRed);
 
-            // kuerzer als die Stelle: die Uhr steht am neuen Ende
+            // shorter than the position: the clock is stopped at the new end
             shorter.channels[0].clips[0].endMs = 5000;
             session.applyComposition(shorter);
             CHECK(session.positionMs() == 5000);
             CHECK_FALSE(session.running());
 
-            // zurueck auf die Fassung der Datei: nichts mehr offen
+            // back to the version of the file: nothing unsaved any more
             Composition asLong;
             REQUIRE(loadComposition(longLength, asLong));
             session.applyComposition(asLong);
             CHECK_FALSE(session.unsaved());
 
-            // speichern unter anderem Namen: das ist danach die geladene Datei
+            // save under another name: that is the loaded file afterwards
             session.applyComposition(shorter);
             const QString copy = dir.filePath(QStringLiteral("kopie.lvcomp"));
             REQUIRE(session.saveTo(copy));
@@ -307,9 +307,9 @@ TEST_SUITE("ComposerSession")
             REQUIRE(loadComposition(copy, loaded));
             CHECK(loaded.channels[0].clips[0].endMs == 5000);
             REQUIRE(loadComposition(longLength, loaded));
-            CHECK(loaded.channels[0].clips[0].endMs == 60000);  // die alte Datei blieb
+            CHECK(loaded.channels[0].clips[0].endMs == 60000);  // the old file stayed
 
-            // bei ausgeschaltetem Composer: die gemerkte Stelle bleibt im Clip
+            // with the Composer off: the remembered position stays in the clip
             session.setAn(false);
             session.jumpTo(4000);
             shorter.channels[0].clips[0].endMs = 2000;
@@ -321,7 +321,7 @@ TEST_SUITE("ComposerSession")
 
         SUBCASE("C3c Sync on Effect Chain: at the clicked clip or else at rest — and never at something that no longer exists")
         {
-            // Der Bus der App: Effect Chain und Visualizer Config folgen diesem Ereignis.
+            // The bus of the app: Effect Chain and Visualizer Config follow this event.
             struct ScopedBus
             {
                 EventBus bus;
@@ -336,7 +336,7 @@ TEST_SUITE("ComposerSession")
                 return static_cast<void*>(static_cast<IVisualizer*>(r));
             };
 
-            // CH1: Rot 0–30 s, Blau 30–60 s
+            // CH1: red 0–30 s, blue 30–60 s
             const QString blue = colorPreset(dir, QStringLiteral("Blau.lvfx"), 0x0000FF);
             Composition k;
             Channel channel;
@@ -354,25 +354,25 @@ TEST_SUITE("ComposerSession")
             const QString two = dir.filePath(QStringLiteral("zwei.lvcomp"));
             REQUIRE(saveComposition(k, two));
 
-            // geladen, Composer aus: Effect Chain bleibt an der Kette — nichts wird gemeldet
+            // loaded, Composer off: Effect Chain stays with the chain — nothing is reported
             REQUIRE(session.load(two));
             CHECK(session.slur() == Session::Slur::Chain);
             CHECK(reported.empty());
 
-            // Composer an, Sync aus: Effect Chain ruht (zuletzt gemeldet: nichts)
+            // Composer on, Sync off: Effect Chain rests (most recently reported: nothing)
             CHECK_FALSE(session.sync());
             session.setAn(true);
             CHECK(session.slur() == Session::Slur::Idle);
             REQUIRE(reported.size() == 2);
-            CHECK(reported[0] == chain);  // erst die Kette — Visualizer Config uebergeht „nichts"
+            CHECK(reported[0] == chain);  // the chain first — Visualizer Config ignores "nothing"
             CHECK(reported[1] == nullptr);
 
-            // Sync an, aber kein Clip angeklickt: ruht weiter
+            // Sync on, but no clip clicked: still rests
             session.setSync(true);
             CHECK(QSettings().value(QStringLiteral("composer/syncEffectChain")).toBool());
             CHECK(session.slur() == Session::Slur::Idle);
 
-            // ein Clip angeklickt: Effect Chain haengt an seinem Renderer
+            // a clip clicked: Effect Chain is attached to its renderer
             session.selectClip(0, 0);
             REQUIRE(wait([&] { return session.slur() == Session::Slur::Clip; }));
             MultiEffectVisualizer* const first = session.boundRenderer();
@@ -381,7 +381,7 @@ TEST_SUITE("ComposerSession")
             CHECK(reported.back() != chain);
             CHECK(imageNow() == kRed);
 
-            // seine Kette aendern, wie es Effect Chain tut: sofort im Bild — auch bei stehender Uhr
+            // change its chain as Effect Chain does: in the image at once — even with the clock stopped
             CHECK_FALSE(session.running());
             const QColor kGreen(0, 255, 0);
             {
@@ -397,8 +397,8 @@ TEST_SUITE("ComposerSession")
             }
             CHECK(imageNow() == kGreen);
 
-            // die Komposition bearbeiten (der Clip wird kuerzer, der andere rueckt vor):
-            // derselbe Renderer, die geaenderte Kette bleibt, nichts wird neu gemeldet
+            // edit the composition (the clip gets shorter, the other one moves up):
+            // the same renderer, the changed chain stays, nothing is reported anew
             const auto messages = reported.size();
             Composition edited = session.composition();
             edited.channels[0].clips[0].endMs = 20000;
@@ -411,13 +411,13 @@ TEST_SUITE("ComposerSession")
             CHECK(session.boundRenderer() == first);
             CHECK(reported.size() == messages);
 
-            // der Clip zieht an einen anderen Platz (hinter den zweiten): die Auswahl nennt ihn
-            // unter seiner neuen Nummer — immer noch derselbe Renderer
+            // the clip moves to another slot (after the second one): the selection names it
+            // under its new number — still the same renderer
             Composition swapped = session.composition();
             swapped.channels[0].clips[0].startMs = 70000;
             swapped.channels[0].clips[0].endMs = 90000;
-            session.selectClip(0, 1);  // wie das Panel: erst die Auswahl,
-            session.applyComposition(swapped);  // dann die neue Fassung
+            session.selectClip(0, 1);  // like the panel: first the selection,
+            session.applyComposition(swapped);  // then the new version
             for (int i = 0; i < 12; ++i) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
             REQUIRE(captureFrame());
             CHECK(session.composition().channels[0].clips[1].file == red);
@@ -425,8 +425,8 @@ TEST_SUITE("ComposerSession")
             CHECK(session.boundRenderer() == first);
             CHECK(reported.size() == messages);
 
-            // ein anderer Clip angeklickt: erst zurueck an die Kette, dann an den neuen
-            session.selectClip(0, 0);  // Blau
+            // another clip clicked: first back to the chain, then to the new one
+            session.selectClip(0, 0);  // Blue
             REQUIRE(wait([&] {
                 return session.slur() == Session::Slur::Clip && session.boundRenderer() != first;
             }));
@@ -436,8 +436,8 @@ TEST_SUITE("ComposerSession")
             CHECK(reported[reported.size() - 2] == chain);
             CHECK(reported.back() == asMessage(second));
 
-            // der angeklickte Clip wird geloescht: Effect Chain ruht — der Zeiger, den sie
-            // bis dahin hielt, blieb gueltig (hier: der Lauf endet nicht in einem Absturz)
+            // the clicked clip is deleted: Effect Chain rests — the pointer it
+            // held until then stayed valid (here: the run does not end in a crash)
             Composition without = session.composition();
             without.channels[0].clips.erase(without.channels[0].clips.begin());
             session.selectClip(-1, -1);
@@ -446,13 +446,13 @@ TEST_SUITE("ComposerSession")
             CHECK(reported.back() == nullptr);
             CHECK(reported[reported.size() - 2] == chain);
 
-            // wieder der verbliebene Clip (Rot mit der geaenderten Kette — sie ging mit dem
-            // Abwaehlen verloren: er laedt neu aus seiner Datei)
+            // the remaining clip again (red with the changed chain — which was lost on
+            // deselecting: it loads anew from its file)
             session.selectClip(0, 0);
             REQUIRE(wait([&] { return session.slur() == Session::Slur::Clip; }));
             CHECK(session.boundRenderer() != nullptr);
 
-            // Sync aus: ruht; Composer aus: zurueck an die Kette der App
+            // Sync off: rests; Composer off: back to the chain of the app
             session.setSync(false);
             CHECK(session.slur() == Session::Slur::Idle);
             CHECK(reported.back() == nullptr);
@@ -463,7 +463,7 @@ TEST_SUITE("ComposerSession")
             CHECK(reported.back() == chain);
             CHECK(imageNow() != kGreen);
 
-            // ohne Bus (das Composer-Panel gab es nie): nichts wird gemeldet, nichts gebunden
+            // without a bus (the Composer panel never existed): nothing is reported, nothing bound
             Session::setBus(nullptr);
             const auto previous = reported.size();
             session.setAn(true);
@@ -488,7 +488,7 @@ TEST_SUITE("ComposerSession")
                 }
             } cleanUp;
 
-            // die Karaoke-Ebene gibt es nur am Multi Effect (das Fenster beginnt mit Pulsing)
+            // the karaoke layer exists only on the Multi Effect (the window starts with Pulsing)
             REQUIRE(widget.setVisualizer(QStringLiteral("multieffect")));
             REQUIRE(captureFrame());
             auto* const chain = dynamic_cast<MultiEffectVisualizer*>(widget.visualizer());
@@ -498,7 +498,7 @@ TEST_SUITE("ComposerSession")
                 return std::get<LyricsParams>(r->karaokeChain().children[0].params).yShift;
             };
             const int defaultValue = yShiftOf(chain);
-            // zwei Karaoke-Presets, am Feld „Y shift" zu unterscheiden
+            // two karaoke presets, distinguishable by the field "Y shift"
             const auto presetWith = [&](const QString& name, int yShift) {
                 MultiEffectVisualizer v;
                 std::get<LyricsParams>(v.karaokeChain().children[0].params).yShift = yShift;
@@ -509,7 +509,7 @@ TEST_SUITE("ComposerSession")
             const QString one = presetWith(QStringLiteral("Eins.lvkar"), defaultValue - 20);
             const QString two = presetWith(QStringLiteral("Zwei.lvkar"), defaultValue - 40);
 
-            // ein Bus fuer Panel und Composer, wie in der App
+            // one bus for panel and Composer, as in the app
             ServiceContainer panelServices;
             panelServices.registerInstance<IEventBus>(std::make_unique<EventBus>());
             IEventBus* const bus = panelServices.tryResolve<IEventBus>();
@@ -522,16 +522,16 @@ TEST_SUITE("ComposerSession")
                                                 &widget.renderMutex()));
             QCoreApplication::processEvents();
 
-            // Composer aus: laden geht, wie immer
+            // Composer off: loading works as always
             REQUIRE(panel.loadFile(one));
             CHECK(yShiftOf(chain) == defaultValue - 20);
 
-            // Composer an, Sync aus: Effect Chain ruht — das Karaoke-Panel nicht
+            // Composer on, Sync off: Effect Chain rests — the Karaoke panel does not
             REQUIRE(session.load(longLength));
             session.setAn(true);
             CHECK(session.slur() == Session::Slur::Idle);
-            // die Ebene an: der Composer rechnet sie in einem eigenen Renderer
-            // (dem Traeger) — er zeigt die Ebene der App
+            // the layer on: the Composer computes it in a renderer of its own
+            // (the carrier) — it shows the layer of the app
             MultiEffectVisualizer::setKaraokeLayer(true);
             const auto yShiftCarrier = [&]() {
                 QMutexLocker support(&widget.renderMutex());
@@ -544,19 +544,19 @@ TEST_SUITE("ComposerSession")
 
             CHECK(panel.loadFile(two));
             CHECK(yShiftOf(chain) == defaultValue - 40);
-            CHECK(wait([&] { return yShiftCarrier() == defaultValue - 40; }));  // der Composer zieht nach
+            CHECK(wait([&] { return yShiftCarrier() == defaultValue - 40; }));  // the Composer follows
 
-            // eine Einstellung, wie sie der Editor des Panels macht — ohne Datei
+            // a setting as the editor of the panel makes it — without a file
             {
                 QMutexLocker support(&widget.renderMutex());
                 std::get<LyricsParams>(chain->karaokeChain().children[0].params).yShift = defaultValue - 60;
                 (void)chain->recompileKaraoke();
-                chain->rememberKaraokeRevision();  // sonst fragt das naechste Laden nach dem Ungespeicherten
+                chain->rememberKaraokeRevision();  // otherwise the next load asks about the unsaved changes
             }
             CHECK(wait([&] { return yShiftCarrier() == defaultValue - 60; }));
 
-            // Sync an einem Clip: Effect Chain haengt an seinem Renderer — das
-            // Karaoke-Panel weiter an der Ebene der App
+            // Sync on a clip: Effect Chain is attached to its renderer — the
+            // Karaoke panel still to the layer of the app
             session.setSync(true);
             session.selectClip(0, 0);
             REQUIRE(wait([&] { return session.slur() == Session::Slur::Clip; }));
@@ -564,8 +564,8 @@ TEST_SUITE("ComposerSession")
             CHECK(yShiftOf(chain) == defaultValue - 20);
             CHECK(wait([&] { return yShiftCarrier() == defaultValue - 20; }));
 
-            // Ebene aus und wieder an: der neue Traeger beginnt mit der Ebene
-            // der App, nicht mit dem Stand der Ablage
+            // Layer off and on again: the new carrier starts with the layer
+            // of the app, not with the status of the store
             {
                 QMutexLocker support(&widget.renderMutex());
                 std::get<LyricsParams>(chain->karaokeChain().children[0].params).yShift = defaultValue - 80;
@@ -592,7 +592,7 @@ TEST_SUITE("ComposerSession")
             int reported = 0;
             scopedBus.bus.subscribe<VisualizerChangedEvent>([&](const VisualizerChangedEvent&) { ++reported; });
 
-            // dreimal dasselbe Preset: CH1 0–10 s und 20–30 s, CH2 0–10 s
+            // the same preset three times: CH1 0–10 s and 20–30 s, CH2 0–10 s
             Composition k;
             Channel one;
             one.name = QStringLiteral("CH1");
@@ -612,7 +612,7 @@ TEST_SUITE("ComposerSession")
             REQUIRE(saveComposition(k, file));
             REQUIRE(session.load(file));
 
-            // ohne gebundenen Clip gibt es nichts zu speichern
+            // without a bound clip there is nothing to save
             const QString greenFile = dir.filePath(QStringLiteral("Gruen.lvfx"));
             CHECK(session.boundFile().isEmpty());
             CHECK(session.otherClipsWithFile().empty());
@@ -632,7 +632,7 @@ TEST_SUITE("ComposerSession")
             CHECK(other[0] == std::pair<int, int>{0, 1});
             CHECK(other[1] == std::pair<int, int>{1, 0});
 
-            // die Kette gruen machen (wie in Effect Chain)
+            // make the chain green (as in Effect Chain)
             {
                 ChainNode root;
                 root.params = ListParams{};
@@ -643,27 +643,27 @@ TEST_SUITE("ComposerSession")
                 root.children.push_back(std::move(fillNode));
                 QMutexLocker support(&widget.renderMutex());
                 (void)renderer->setChain(std::move(root));
-                // (`setChain` merkt den Stand selbst als gespeichert — ob die
-                // Kette als geaendert gilt, prueft dieser Test darum nicht)
+                // (`setChain` itself remembers the status as saved — so this test
+                // does not check whether the chain counts as changed)
             }
 
-            // ueber das Original geht es nicht
+            // overwriting the original is not possible
             CHECK_FALSE(session.saveClipChain(red));
             CHECK(QFileInfo(session.boundFile()) == QFileInfo(red));
 
-            // unter neuem Namen: dieser Clip und der in CH2 wechseln, der zweite in CH1 nicht
+            // under a new name: this clip and the one in CH2 change, the second one in CH1 does not
             const int messages = reported;
             REQUIRE(session.saveClipChain(greenFile, {{1, 0}}));
             const auto& channels = session.composition().channels;
             CHECK(QFileInfo(channels[0].clips[0].file) == QFileInfo(greenFile));
             CHECK(QFileInfo(channels[1].clips[0].file) == QFileInfo(greenFile));
             CHECK(QFileInfo(channels[0].clips[1].file) == QFileInfo(red));
-            CHECK(session.unsaved());  // die Komposition verweist jetzt anders
+            CHECK(session.unsaved());  // the composition now refers to something else
             {
                 QMutexLocker support(&widget.renderMutex());
-                CHECK_FALSE(renderer->chainChanged());  // die Kette gilt als gespeichert
+                CHECK_FALSE(renderer->chainChanged());  // the chain counts as saved
             }
-            // die neue Datei traegt die geaenderte Kette, das Original die alte
+            // the new file carries the changed chain, the original the old one
             ChainNode loaded;
             QStringList report;
             REQUIRE(loadChainFromFile(greenFile, loaded, &report));
@@ -672,15 +672,15 @@ TEST_SUITE("ComposerSession")
             REQUIRE(loadChainFromFile(red, loaded, &report));
             CHECK(std::get<ClearParams>(loaded.children[0].params).color == 0xFF0000);
 
-            // Effect Chain haengt weiter am selben Renderer — nichts wurde neu gemeldet
+            // Effect Chain is still attached to the same renderer — nothing was reported anew
             for (int i = 0; i < 12; ++i) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
             CHECK(session.slur() == Session::Slur::Clip);
             CHECK(session.boundRenderer() == renderer);
             CHECK(reported == messages);
-            CHECK(session.otherClipsWithFile().size() == 1);  // jetzt: der Clip in CH2
-            // im Bild: CH1 gruen, darueber CH2 — auch gruen, neu geladen aus der neuen Datei
+            CHECK(session.otherClipsWithFile().size() == 1);  // now: the clip in CH2
+            // in the image: CH1 green, above it CH2 — green too, loaded anew from the new file
             CHECK(imageNow() == QColor(0, 255, 0));
-            // an der Stelle des zweiten CH1-Clips laeuft weiter das Original
+            // at the position of the second CH1 clip the original still runs
             session.jumpTo(25000);
             CHECK(imageNow() == kRed);
             session.unload();
@@ -700,7 +700,7 @@ TEST_SUITE("ComposerSession")
             CHECK(session.positionMs() == 0);
             CHECK(imageNow() == kRed);
 
-            // keine Komposition: es bleibt alles, wie es war
+            // no composition: everything stays as it was
             CHECK_FALSE(session.openFile(red));
             CHECK(session.an());
             CHECK(session.file() == QFileInfo(longLength).absoluteFilePath());
@@ -714,8 +714,8 @@ TEST_SUITE("ComposerSession")
             CHECK(session.an());
             CHECK(session.positionMs() == 300);
             REQUIRE(captureFrame());
-            CHECK(session.an());  // bleibt an
-            session.play();     // am Ende: von vorn
+            CHECK(session.an());  // stays on
+            session.play();     // at the end: from the start
             CHECK(session.running());
             CHECK(session.positionMs() < 300);
 
@@ -727,11 +727,11 @@ TEST_SUITE("ComposerSession")
             Session::setAtEnd(AtEnd::ComposerOff);
             session.play();
             REQUIRE(wait([&] { return !session.an(); }));
-            CHECK(session.loaded());  // die Komposition bleibt im Panel
+            CHECK(session.loaded());  // the composition stays in the panel
             CHECK(session.positionMs() == 0);
             CHECK(imageNow() != kRed);
 
-            // Schleife: laeuft ueber das Ende hinweg weiter, auch bei „Composer aus"
+            // Loop: continues across the end, even with "Composer off"
             session.setLoop(true);
             CHECK(QSettings().value(QStringLiteral("composer/loop")).toBool());
             session.play();
@@ -741,7 +741,7 @@ TEST_SUITE("ComposerSession")
             CHECK(session.an());
             CHECK(session.running());
             CHECK(session.positionMs() < 300);
-            // Schleife aus im Lauf: haelt wieder am Ende — hier: Composer aus
+            // Loop off while running: stops at the end again — here: Composer off
             session.setLoop(false);
             REQUIRE(wait([&] { return !session.an(); }));
         }
@@ -749,14 +749,14 @@ TEST_SUITE("ComposerSession")
         SUBCASE("the restart: without Resume into the panel with Composer off — with Resume the status from quitting")
         {
             CHECK_FALSE(Session::resumeAn());
-            CHECK_FALSE(session.redo());  // es gab nie eine
+            CHECK_FALSE(session.redo());  // there never was one
 
             REQUIRE(session.openFile(longLength));
             session.jumpTo(25000);
-            session.saveState();  // wie bei aboutToQuit
-            session.unload();       // „neu gestartet"
+            session.saveState();  // as with aboutToQuit
+            session.unload();       // "restarted"
 
-            // Resume aus: die Komposition liegt im Panel, die Kette laeuft
+            // Resume off: the composition is in the panel, the chain runs
             REQUIRE(session.redo());
             CHECK(session.loaded());
             CHECK(session.file() == QFileInfo(longLength).absoluteFilePath());
@@ -764,7 +764,7 @@ TEST_SUITE("ComposerSession")
             CHECK(session.positionMs() == 0);
             CHECK(imageNow() != kRed);
 
-            // Resume an: lief sie, laeuft sie von der Stelle an weiter
+            // Resume on: if it was running, it continues from the position
             Session::setResume(true);
             session.unload();
             REQUIRE(session.redo());
@@ -774,7 +774,7 @@ TEST_SUITE("ComposerSession")
             CHECK(session.positionMs() < 40000);
             CHECK(imageNow() == kRed);
 
-            // angehalten beendet: an der Stelle, angehalten
+            // quit while paused: at the position, paused
             session.pause();
             session.jumpTo(12000);
             session.saveState();
@@ -784,7 +784,7 @@ TEST_SUITE("ComposerSession")
             CHECK_FALSE(session.running());
             CHECK(session.positionMs() == 12000);
 
-            // Composer aus beendet: geladen, aus, die Stelle gemerkt
+            // quit with the Composer off: loaded, off, the position remembered
             session.setAn(false);
             session.saveState();
             session.unload();
@@ -792,12 +792,12 @@ TEST_SUITE("ComposerSession")
             CHECK_FALSE(session.an());
             CHECK(session.positionMs() == 12000);
 
-            // ohne Komposition beendet: der fruehere Stand bleibt nicht stehen
+            // quit without a composition: the earlier status does not remain
             session.unload();
             session.saveState();
             CHECK_FALSE(session.redo());
 
-            // der Weg des Starts (Naht N4) ueber die Fassade
+            // the path of the start (seam N4) via the facade
             REQUIRE(session.openFile(longLength));
             session.saveState();
             session.unload();

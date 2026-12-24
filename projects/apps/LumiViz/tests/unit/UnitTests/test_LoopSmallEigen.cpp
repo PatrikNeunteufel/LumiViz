@@ -1,21 +1,21 @@
 /**
  ****************************************************************************************
- * @file   test_LoopKleinEigen.cpp
- * @brief  Loop, Stufe 31d-7: der kleine komplexe Eigenloeser (`kern::zerlegeKlein`, InstrumentCore) gegen
- *         Eigen und gegen die Moden des Chors (docs/audio/Spielweisen_Konzept.md §4.1,
- *         Entscheide Patrik S153: P6 a, P8 a)
+ * @file   test_LoopSmallEigen.cpp
+ * @brief  Loop, stage 31d-7: the small complex eigensolver (`core::decomposeSmall`, InstrumentCore) against
+ *         Eigen and against the modes of the course (docs/audio/Spielweisen_Konzept.md §4.1,
+ *         decisions Patrik S153: P6 a, P8 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Qt-Anwendung, ohne Dateien. Eigen ist nur hier gebunden, nicht an die App.
+ * Without a Qt application, without files. Eigen is linked only here, not to the app.
  *
- * - Eine diagonale Matrix bleibt Bit fuer Bit, wie sie ist.
- * - Zufaellige Matrizen 1 … 8: Eigenwerte wie Eigen, Residuum, links · rechts = Einheit.
- * - Der Chor in einer Ebene: dieselben Eigenwerte und Anteile wie `chorModen`.
- * - Zwei Ebenen ohne Verstimmung (zusammenfallende Eigenwerte) und eng verstimmt: die
- *   Uebertragung c·(z − A)⁻¹·b aus den Moden, die Projektoren der isolierten Eigenwerte wie Eigen.
+ * - A diagonal matrix stays bit for bit as it is.
+ * - Random matrices 1 … 8: eigenvalues like Eigen, residual, left · right = identity.
+ * - The course in one plane: the same eigenvalues and shares as `courseModes`.
+ * - Two planes without detuning (coinciding eigenvalues) and closely detuned: the
+ *   transfer c·(z − A)⁻¹·b from the modes, the projectors of the isolated eigenvalues like Eigen.
  ****************************************************************************************
  */
 
@@ -58,7 +58,7 @@ Eigen::MatrixXcd asEigen(const SmallMatrix& a)
     return m;
 }
 
-/// Groesster Betrag von A·v − λ·v ueber alle Eigenpaare.
+/// Largest magnitude of A·v − λ·v over all eigenpairs.
 double residual(const SmallMatrix& a, const EigenDecomposition& z)
 {
     double largest = 0.0;
@@ -72,7 +72,7 @@ double residual(const SmallMatrix& a, const EigenDecomposition& z)
     return largest;
 }
 
-/// Groesste Abweichung von links · rechts gegen die Einheit.
+/// Largest deviation of left · right from the identity.
 double againstIdentity(const EigenDecomposition& z)
 {
     const int n = z.right.n;
@@ -87,8 +87,8 @@ double againstIdentity(const EigenDecomposition& z)
     return largest;
 }
 
-/// Die Eigenwerte wie Eigen: jeder eigene dem naechsten noch freien von Eigen zugeordnet (Sortieren
-/// taeugt nicht — bei gleichem Imaginaerteil vertauscht das Rauschen die Reihenfolge).
+/// The eigenvalues like Eigen: each of our own assigned to the nearest still free one of Eigen (sorting
+/// is no good — with equal imaginary parts the noise swaps the order).
 double againstEigenvalues(const SmallMatrix& a, const EigenDecomposition& z)
 {
     Eigen::ComplexEigenSolver<Eigen::MatrixXcd> solver(asEigen(a));
@@ -108,7 +108,7 @@ double againstEigenvalues(const SmallMatrix& a, const EigenDecomposition& z)
     return largest;
 }
 
-/// c·(z − A)⁻¹·b aus den Moden: Σ (c·v_m)(w_m·b) / (z − λ_m).
+/// c·(z − A)⁻¹·b from the modes: Σ (c·v_m)(w_m·b) / (z − λ_m).
 Complex transferModal(const EigenDecomposition& zer, const std::vector<Complex>& c, const std::vector<Complex>& b, Complex z)
 {
     const int n = zer.right.n;
@@ -127,7 +127,7 @@ Complex transferModal(const EigenDecomposition& zer, const std::vector<Complex>&
     return sum;
 }
 
-/// Dasselbe direkt geloest (Eigen).
+/// The same solved directly (Eigen).
 Complex transferDirect(const SmallMatrix& a, const std::vector<Complex>& c, const std::vector<Complex>& b, Complex z)
 {
     const Eigen::MatrixXcd m = Eigen::MatrixXcd::Identity(a.n, a.n) * z - asEigen(a);
@@ -142,9 +142,9 @@ Complex transferDirect(const SmallMatrix& a, const std::vector<Complex>& c, cons
     return cv.transpose() * x;
 }
 
-/// Die Matrix eines Teiltons mit N Saiten in zwei Ebenen (P2 a): Saite j, Ebene a = 0, 1 an
-/// Stelle 2j + a; die erste Eigenrichtung um γ gegen die Senkrechte gedreht; der Steg nimmt
-/// senkrecht σ_V und waagrecht σ_H auf die Summe.
+/// The matrix of one partial with N strings in two planes (P2 a): string j, plane a = 0, 1 at
+/// position 2j + a; the first principal direction rotated by γ against the vertical; the bridge takes
+/// σ_V vertically and σ_H horizontally on the sum.
 SmallMatrix twoPlanes(const std::vector<double>& omega, double delta, double gamma, double sigmaString, double sigmaV,
                         double sigmaH)
 {
@@ -168,7 +168,7 @@ SmallMatrix twoPlanes(const std::vector<double>& omega, double delta, double gam
     return a;
 }
 
-/// Der senkrechte Anteil je Stelle (Anregung und Abnahme am Steg).
+/// The vertical share per position (excitation and pickup at the bridge).
 std::vector<Complex> vertical(int strings, double gamma)
 {
     std::vector<Complex> v;
@@ -193,7 +193,7 @@ TEST_CASE("Loop SmallEigen 31d-7 a diagonal matrix stays as it is")
     CHECK(z.complete);
     for (int i = 0; i < 3; ++i)
     {
-        CHECK(z.values[static_cast<std::size_t>(i)] == a(i, i));  // Bit fuer Bit
+        CHECK(z.values[static_cast<std::size_t>(i)] == a(i, i));  // Bit for bit
         for (int j = 0; j < 3; ++j)
         {
             CHECK(z.right(i, j) == Complex(i == j ? 1.0 : 0.0, 0.0));
@@ -245,7 +245,7 @@ TEST_CASE("Loop SmallEigen 31d-7 the course in one plane as courseModes")
             const auto modes = courseModes(omegas, sigmaString, sigmaBridge);
             REQUIRE(modes.size() == static_cast<std::size_t>(n));
             const double size = normF(a);
-            // je Mode des Chors die naechste der Zerlegung: derselbe Eigenwert und Anteil (1·v)(w·1)/N
+            // per mode of the course the nearest one of the decomposition: the same eigenvalue and share (1·v)(w·1)/N
             for (const CourseMode& m : modes)
             {
                 int best = 0;
@@ -278,14 +278,14 @@ TEST_CASE("Loop SmallEigen 31d-7 two planes: coinciding and closely detuned")
         CHECK(againstEigenvalues(a, z) < 1e-12 * size);
         CHECK(residual(a, z) < 1e-12 * size);
         CHECK(againstIdentity(z) < 1e-9);
-        // die Uebertragung vom Hammer (senkrecht) zum Steg (senkrecht) an einigen Stellen nahe den Polen
+        // the transfer from the hammer (vertical) to the bridge (vertical) at a few positions near the poles
         const std::vector<Complex> s = vertical(strings, gamma);
         for (const Complex position : {Complex(0.1, omega), Complex(-0.2, omega * 1.0001), Complex(1.0, omega * 0.9999)})
         {
             const Complex direct = transferDirect(a, s, s, position);
             CHECK(std::abs(transferModal(z, s, s, position) - direct) < 1e-9 * std::abs(direct));
         }
-        // die Projektoren v_m·w_m der isolierten Eigenwerte wie Eigen
+        // the projectors v_m·w_m of the isolated eigenvalues as in Eigen
         Eigen::ComplexEigenSolver<Eigen::MatrixXcd> solver(asEigen(a));
         const Eigen::MatrixXcd vEigen = solver.eigenvectors();
         const Eigen::MatrixXcd wEigen = vEigen.inverse();

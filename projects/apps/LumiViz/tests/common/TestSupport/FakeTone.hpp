@@ -1,18 +1,18 @@
 /**
  ****************************************************************************************
- * @file   PappTon.hpp
- * @brief  Composer-Tests, Stufe C5: ein Player und eine Audio-Engine aus Pappe
+ * @file   FakeTone.hpp
+ * @brief  Composer tests, stage C5: a fake player and a fake audio engine
  *
  * @details
- * Kein Ton, keine Datei: beide kennen nur die Laenge ihrer „Dateien", schreiben
- * mit, was man ihnen sagt, und laufen nur weiter, wenn der Test es will.
+ * No audio, no file: both know only the length of their "files", log
+ * what they are told, and only move on when the test wants them to.
  *
- * - `PappPlayer` steht fuer den Player der App (`IAudioPlayer`) — gegen ihn
- *   laufen die Fuehrung und die Sitzung.
- * - `PappEngine` steht fuer BASS (`IAudioEngine`) — mit ihr laeuft der ECHTE
- *   `AudioPlayer`, um die Naehte in ihm zu belegen.
+ * - `FakePlayer` stands for the player of the app (`IAudioPlayer`) — the
+ *   routing and the session run against it.
+ * - `FakeEngine` stands for BASS (`IAudioEngine`) — the REAL
+ *   `AudioPlayer` runs with it, to prove the seams inside it.
  *
- * Rueckbau (Konzept §12): diese Datei loeschen (nur die Composer-Tests benutzen sie).
+ * Removal (concept §12): delete this file (only the Composer tests use it).
  ****************************************************************************************
  */
 
@@ -34,15 +34,15 @@
 namespace fake
 {
 
-/// Ein Player aus Pappe: kennt die Laenge seiner „Dateien", schreibt mit, was
-/// er tun soll, und laeuft nur, wenn der Test `vor` ruft.
+/// A fake player: knows the length of its "files", logs what
+/// it is told to do, and only runs when the test calls `before`.
 class FakePlayer : public IAudioPlayer
 {
 public:
-    QMap<QString, int> lengths;  ///< was sich laden laesst, und wie lang es ist
-    QStringList log;       ///< die Aufrufe, in ihrer Reihenfolge
+    QMap<QString, int> lengths;  ///< what can be loaded, and how long it is
+    QStringList log;       ///< the calls, in their order
 
-    /// Die Zeit weiterdrehen: ein spielender Song rueckt vor und haelt an seinem Ende.
+    /// Advances the time: a playing song moves forward and stops at its end.
     void before(int ms)
     {
         if (m_state != PlaybackState::Playing) return;
@@ -50,7 +50,7 @@ public:
         if (m_pos >= m_track.durationMs)
         {
             m_pos = m_track.durationMs;
-            m_state = PlaybackState::Stopped;  // wie der echte Player ohne Playlist
+            m_state = PlaybackState::Stopped;  // like the real player without a playlist
         }
     }
     [[nodiscard]] int number(const QString& start) const
@@ -106,8 +106,8 @@ public:
     }
     void seekFraction(float) override {}
     void seekRelative(int) override {}
-    float loudness = 1.0f;   ///< was `volume()` nennt — der Test stellt es
-    bool muted = false;  ///< was `isMuted()` nennt
+    float loudness = 1.0f;   ///< what `volume()` returns — the test sets it
+    bool muted = false;  ///< what `isMuted()` returns
     [[nodiscard]] float volume() const override { return loudness; }
     void setVolume(float) override { log << QStringLiteral("volume"); }
     [[nodiscard]] bool isMuted() const override { return muted; }
@@ -139,13 +139,13 @@ private:
     IPlaylist* m_playlist = nullptr;
 };
 
-/// Eine Audio-Engine aus Pappe: jeder Stream ist ein Eintrag mit Stelle,
-/// Lautstaerke und „spielt". `beende` laesst einen Song zu Ende gehen.
+/// A fake audio engine: every stream is an entry with position,
+/// volume and "playing". `finish` lets a song run to its end.
 class FakeEngine : public IAudioEngine
 {
 public:
-    QMap<QString, int> lengths;  ///< was sich oeffnen laesst, und wie lang es ist
-    QStringList opened;       ///< die Dateien, in der Reihenfolge von `createStream`
+    QMap<QString, int> lengths;  ///< what can be opened, and how long it is
+    QStringList opened;       ///< the files, in the order of `createStream`
 
     struct Stream
     {
@@ -158,9 +158,9 @@ public:
         bool free = false;
     };
     [[nodiscard]] const Stream& stream(AudioStreamHandle h) const { return m_streams[h - 1]; }
-    /// Der zuletzt geoeffnete Stream.
+    /// The most recently opened stream.
     [[nodiscard]] AudioStreamHandle last() const { return static_cast<AudioStreamHandle>(m_streams.size()); }
-    /// Der Song ist aus: er spielt nicht mehr und steht an seinem Ende.
+    /// The song is over: it no longer plays and is at its end.
     void finish(AudioStreamHandle h)
     {
         m_streams[h - 1].isPlaying = false;
@@ -219,7 +219,7 @@ public:
     }
     [[nodiscard]] int getDurationMs(AudioStreamHandle h) const override { return m_streams[h - 1].duration; }
     [[nodiscard]] int probeDurationMs(const QString& filePath) override { return lengths.value(filePath, 0); }
-    /// Eine gleichmaessige Huellkurve, halbe Hoehe — genug, um eine Wellenform zu sehen.
+    /// An even envelope, half height — enough to see a waveform.
     [[nodiscard]] std::vector<float> probePeaks(const QString& filePath, int msPerValue,
                                                 const std::atomic<bool>* = nullptr) override
     {
@@ -240,12 +240,12 @@ public:
     [[nodiscard]] QString getLastError() const override { return QStringLiteral("not found"); }
     [[nodiscard]] int getLastErrorCode() const override { return 0; }
 
-    /// Wie laut eine „Datei" dekodiert klingt (S127, G5): ein Sinus von 1 kHz
-    /// mit dieser Spitze in dBFS, beide Kanaele gleich (−23 dBFS misst −23
-    /// LUFS). Was hier fehlt, laesst sich nicht dekodieren. Nur vor dem Messen
-    /// setzen — gelesen wird auch aus dem Thread des Dialogs.
+    /// How loud a "file" sounds when decoded (S127, G5): a 1 kHz sine
+    /// with this peak in dBFS, both channels equal (−23 dBFS measures −23
+    /// LUFS). What is missing here cannot be decoded. Set only before
+    /// measuring — it is also read from the thread of the dialog.
     QMap<QString, double> levelDbfs;
-    std::atomic<int> decoded{0};  ///< so oft wurde dekodiert
+    std::atomic<int> decoded{0};  ///< how many times decoding took place
     bool decodeStereoChunks(const QString& filePath, int sampleRate, std::int64_t startMs, std::int64_t lengthMs,
                             const DecodeChunk& take) override
     {
@@ -275,21 +275,21 @@ protected:
     std::vector<Stream> m_streams;
 };
 
-/// Die Engine aus Pappe mit einem Mixer (Naht N12, Stufe C5b): Quellen sind
-/// Streams, die `haelt` tragen, solange sie angehalten sind. Die Zeit dreht
-/// der Test mit `vor` weiter — nur wenn der Mixer spielt, und nur fuer
-/// Quellen, die laufen. `PappEngine` selbst bleibt ohne Mixer.
+/// The fake engine with a mixer (seam N12, stage C5b): sources are
+/// streams that carry `holds` while they are paused. The test advances the
+/// time with `before` — only if the mixer plays, and only for
+/// sources that are running. `FakeEngine` itself stays without a mixer.
 class FakeMixEngine : public FakeEngine
 {
 public:
-    QStringList log;  ///< was an Quellen und Mixer geschah, in seiner Reihenfolge
+    QStringList log;  ///< what happened to sources and mixer, in order
     [[nodiscard]] int number(const QString& start) const
     {
         return static_cast<int>(std::count_if(log.begin(), log.end(),
                                               [&](const QString& z) { return z.startsWith(start); }));
     }
-    AudioStreamHandle mixer = INVALID_STREAM;  ///< der zuletzt angelegte Mixer
-    /// Die Quelle im Mixer, die diese Datei spielt; INVALID_STREAM = keine.
+    AudioStreamHandle mixer = INVALID_STREAM;  ///< the most recently created mixer
+    /// The source in the mixer that plays this file; INVALID_STREAM = none.
     [[nodiscard]] AudioStreamHandle source(const QString& file) const
     {
         for (const AudioStreamHandle h : m_sources)
@@ -297,8 +297,8 @@ public:
         return INVALID_STREAM;
     }
     [[nodiscard]] int sourceCount() const { return static_cast<int>(m_sources.size()); }
-    /// Alle Quellen im Mixer, die diese Datei spielen — im Fenster einer
-    /// Schleife mit Ueberlappung koennen es zwei sein (S99).
+    /// All sources in the mixer that play this file — in the window of a
+    /// loop with overlap there can be two (S99).
     [[nodiscard]] std::vector<AudioStreamHandle> sourcesOf(const QString& file) const
     {
         std::vector<AudioStreamHandle> all;
@@ -306,7 +306,7 @@ public:
             if (m_streams[h - 1].file == file) all.push_back(h);
         return all;
     }
-    /// Die Zeit weiterdrehen: laufende Quellen ruecken vor und halten an ihrem Ende.
+    /// Advances the time: running sources move forward and stop at their end.
     void before(int ms)
     {
         if (mixer == INVALID_STREAM || !m_streams[mixer - 1].isPlaying) return;
@@ -316,7 +316,7 @@ public:
             if (!s.holds) s.pos = std::min(s.duration, s.pos + ms);
         }
     }
-    /// Eine Quelle laeuft der Uhr davon (oder bleibt zurueck).
+    /// A source runs ahead of the clock (or falls behind).
     void move(AudioStreamHandle h, int ms) { m_streams[h - 1].pos += ms; }
 
     [[nodiscard]] AudioStreamHandle createMixer() override
@@ -333,7 +333,7 @@ public:
         log << QStringLiteral("add ") + filePath;
         const AudioStreamHandle h = createStream(filePath);
         if (h == INVALID_STREAM) return h;
-        m_streams[h - 1].holds = true;  // kommt angehalten
+        m_streams[h - 1].holds = true;  // arrives paused
         m_sources.push_back(h);
         return h;
     }
@@ -369,12 +369,12 @@ public:
         if (h == mixer)
         {
             log << QStringLiteral("free mixer");
-            limiterAn = false;  // mit dem Mixer geht sein Limiter
+            limiterAn = false;  // its limiter goes with the mixer
         }
         FakeEngine::freeStream(h);
     }
-    /// Der Limiter am Mixer (S127): jeder Aufruf in `limiterAufrufe` (nicht im
-    /// `protokoll` — Tests vergleichen es teils als Ganzes), der Stand in `limiterAn`.
+    /// The limiter at the mixer (S127): every call in `limiterCalls` (not in
+    /// `log` — some tests compare it as a whole), the status in `limiterAn`.
     std::vector<bool> limiterCalls;
     bool limiterAn = false;
     bool setMixerLimiter(AudioStreamHandle m, bool an) override
@@ -389,4 +389,4 @@ private:
     std::vector<AudioStreamHandle> m_sources;
 };
 
-}  // namespace papp
+}  // namespace fake

@@ -1,22 +1,22 @@
 /**
  ****************************************************************************************
- * @file   test_LoopTonauftrag.cpp
- * @brief  Loop: die Klaenge im Hintergrund laden (docs/audio/Spielweisen_Konzept.md
- *         §4.5, Stufe 29c; Entscheide H1 a, TV3 a)
+ * @file   test_LoopToneJob.cpp
+ * @brief  Loop: loading the sounds in the background (docs/audio/Spielweisen_Konzept.md
+ *         §4.5, stage 29c; decisions H1 a, TV3 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton und ohne Fenster. Der erste Fall laedt dieselben Namen einmal auf dem
- * rufenden Thread und einmal auf mehreren Threads — mit Instrumenten (eines mit
- * einer Sample-Schicht), doppelten Namen, einer Klangdatei, einem fehlenden
- * Instrument und einer fehlenden Datei, in einem Wegwerf-Ordner — und verlangt
- * dieselben Klaenge Bit fuer Bit und denselben Bericht. Der zweite haelt einen
- * Auftrag an, waehrend sein einziger Thread im Dekodierer wartet. Der dritte
- * dekodiert mit der BassEngine die mitgelieferten Samples auf mehreren Threads zugleich
- * und vergleicht mit dem Dekodieren nacheinander (TV3 a: die BASS-Hilfe sagt das
- * nicht ausdruecklich zu); ohne Ausgabegeraet meldet er das und prueft nichts.
+ * Without sound and without a window. The first case loads the same names once on the
+ * calling thread and once on several threads (with instruments, one of them with
+ * a sample layer, duplicate names, a sound file, a missing
+ * instrument and a missing file, in a throwaway folder) and requires
+ * the same sounds bit for bit and the same report. The second one stops a
+ * job while its only thread is waiting in the decoder. The third one
+ * decodes the bundled samples with the BassEngine on several threads at once
+ * and compares with decoding one after the other (TV3 a: the BASS help does not
+ * guarantee that explicitly); without an output device it reports so and checks nothing.
  ****************************************************************************************
  */
 
@@ -62,7 +62,7 @@ struct JobApp
     }
 };
 
-/// Ein Sinus von 440 Hz, eine Sekunde, Stereo — was der Dekodierer aus Pappe aus jeder vorhandenen Datei macht.
+/// A sine of 440 Hz, one second, stereo: what the fake decoder makes of every existing file.
 std::vector<float> sinus(int rate)
 {
     std::vector<float> values;
@@ -104,7 +104,7 @@ TEST_SUITE("Loop tone job")
         const QString wav = d.filePath(QStringLiteral("klopf.wav"));
         REQUIRE(write(wav, QByteArray(64, 'x')));
 
-        // drei Instrumente: zwei gerechnet, eines aus der Aufnahme
+        // three instruments: two computed, one from the recording
         QStringList paths;
         for (int i = 0; i < 2; ++i)
         {
@@ -126,7 +126,7 @@ TEST_SUITE("Loop tone job")
         for (const QString& filePath : paths)
             for (const int height : {48, 55, 60, 67, 72})
                 names << toneSound(filePath, height, 300);
-        names << toneSound(paths[0], 60, 300) << wav << toneSound(paths[1], 48, 300);  // der erste und der letzte doppelt
+        names << toneSound(paths[0], 60, 300) << wav << toneSound(paths[1], 48, 300);  // the first and the last twice
         names << toneSound(d.filePath(QStringLiteral("fehlt.lvinst")), 60, 300) << d.filePath(QStringLiteral("fehlt.wav"));
 
         std::atomic<int> decoded{0};
@@ -135,22 +135,22 @@ TEST_SUITE("Loop tone job")
             return QFileInfo::exists(file) ? sinus(rate) : std::vector<float>{};
         };
 
-        // --- auf dem rufenden Thread
+        // --- on the calling thread
         toneCache().clear();
         forgetSampleData();
         ToneJob here(names, kRate, decoder);
-        CHECK(here.total() == names.size() - 2);  // die zwei doppelten einmal
+        CHECK(here.total() == names.size() - 2);  // the two duplicates once
         here.computeHere();
         CHECK(here.done());
         const Sounds front = here.sounds();
         const QStringList frontReport = here.report();
         CHECK(frontReport == QStringList{QStringLiteral("Instrument not found: ") + QDir::toNativeSeparators(d.filePath(QStringLiteral("fehlt.lvinst"))),
                                          QStringLiteral("Sound not loaded: ") + QDir::toNativeSeparators(d.filePath(QStringLiteral("fehlt.wav")))});
-        CHECK(decoded == 3);  // das Sample einmal, die Klangdatei, die fehlende Datei
+        CHECK(decoded == 3);  // the sample once, the sound file, the missing file
         REQUIRE(front.size() == static_cast<std::size_t>(names.size()));
-        CHECK(front[15].get() == front[2].get());  // ein doppelter Name: derselbe Klang
+        CHECK(front[15].get() == front[2].get());  // a duplicate name: the same sound
 
-        // --- im Hintergrund, ohne Speicher: alles neu gerechnet, auf vier Threads
+        // --- in the background, without the cache: everything computed anew, on four threads
         toneCache().clear();
         forgetSampleData();
         decoded = 0;
@@ -163,7 +163,7 @@ TEST_SUITE("Loop tone job")
         CHECK(same(back.sounds(), front));
         CHECK(back.report() == frontReport);
         CHECK(decoded == 3);
-        CHECK(toneCache().status().stored == static_cast<std::uint64_t>(back.total() - 2));  // ohne die zwei fehlenden
+        CHECK(toneCache().status().stored == static_cast<std::uint64_t>(back.total() - 2));  // without the two missing ones
         toneCache().clear();
         forgetSampleData();
     }
@@ -200,7 +200,7 @@ TEST_SUITE("Loop tone job")
         CHECK(sounds[0] != nullptr);
         for (std::size_t i = 1; i < sounds.size(); ++i) CHECK(sounds[i] == nullptr);
 
-        // der Destruktor haelt an und wartet — auch, wenn niemand `warte` ruft
+        // the destructor stops and waits, even if nobody calls `wait`
         {
             free = false;
             inside = false;
@@ -222,7 +222,7 @@ TEST_SUITE("Loop tone job")
             MESSAGE("no output device: nothing checked (" << engine.getLastError().toStdString() << ")");
             return;
         }
-        // die mitgelieferten Samples: viele Dateien, viele Threads zugleich in BASS
+        // the bundled samples: many files, many threads in BASS at once
         const QDir samples(looptest::repoRoot().filePath(QStringLiteral("asset/loop/samples")));
         QStringList names;
         for (const QString& file : samples.entryList({QStringLiteral("*.wav")}, QDir::Files, QDir::Name))

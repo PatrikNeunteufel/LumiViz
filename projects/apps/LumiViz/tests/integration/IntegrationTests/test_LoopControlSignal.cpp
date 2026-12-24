@@ -1,19 +1,19 @@
 /**
  ****************************************************************************************
- * @file   test_LoopSteuersignal.cpp
- * @brief  Loop: das Steuersignal aus einem Kanal und der Baustein Sidechain
- *         (docs/audio/Loop_Konzept.md §4p, Stufe 15l; Entscheide Patrik WV5 a, ST1 a, ST2 a)
+ * @file   test_LoopControlSignal.cpp
+ * @brief  Loop: the control signal from a channel and the effect block Sidechain
+ *         (docs/audio/Loop_Konzept.md §4p, stage 15l; decisions Patrik WV5 a, ST1 a, ST2 a)
  *
  * @author Patrik Neunteufel
  * @date   November 2026
  *
  * @details
- * Ohne Ton und ohne Engine: der kleine Loop hat einen Kanal Pad (ein gehaltener Ton 0,5 ueber
- * das ganze Muster, mit einem Sidechain) und einen Kanal Kick (0,8 fuer 100 ms am Anfang).
- * Die Faelle pruefen die Kennung der Kanaele und die Datei (Fassung 17), den Kreis, die
- * Rechnung im Klangerzeuger gegen eine Huelle von Hand, Freeze und Abdruck, den Austausch
- * und das Fenster *Clip effects*. `LUMIVIZ_SIDECHAIN_BILD=<datei.png>` legt ein Bild des
- * Fensters mit dem Baustein Sidechain ab.
+ * Without sound and without an engine: the small loop has a channel Pad (a held tone 0.5 over
+ * the whole pattern, with a sidechain) and a channel Kick (0.8 for 100 ms at the start).
+ * The cases check the id of the channels and the file (version 17), the cycle, the
+ * calculation in the sound generator against an envelope done by hand, freeze and fingerprint, the exchange
+ * and the window *Clip effects*. `LUMIVIZ_SIDECHAIN_BILD=<datei.png>` stores an image of the
+ * window with the effect block Sidechain.
  ****************************************************************************************
  */
 
@@ -48,7 +48,7 @@ namespace
 {
 
 constexpr int kRate = 44100;
-constexpr int kPass = 88200;  ///< vier Takte zu einem Schlag bei 120 BPM
+constexpr int kPass = 88200;  ///< four bars of one beat at 120 BPM
 constexpr int kKickFrames = 4410;  ///< 100 ms
 constexpr float kKick = 0.8f;
 constexpr float kPad = 0.5f;
@@ -62,7 +62,7 @@ Pattern drumPattern(const QString& name, const QString& sound)
     return m;
 }
 
-/// Pad (Kanal 0) mit einem Sidechain, der Kick (Kanal 1) nennt; Lautstaerke des Loops 1.
+/// Pad (channel 0) with a sidechain that names Kick (channel 1); volume of the loop 1.
 Loop controlLoop(double depthDb = 12.0)
 {
     Loop loop;
@@ -101,7 +101,7 @@ std::shared_ptr<const Sounds> soundsFor(const QStringList& names)
     return std::make_shared<const Sounds>(std::move(all));
 }
 
-/// Einen Durchlauf aus dem Klangerzeuger, in Bloecken wie der Mixer.
+/// One pass from the sound generator, in blocks like the mixer.
 std::vector<float> play(const Loop& loop, int block = 441, int frames = kPass)
 {
     SoundGenerator generator;
@@ -112,8 +112,8 @@ std::vector<float> play(const Loop& loop, int block = 441, int frames = kPass)
     return values;
 }
 
-/// Der Faktor des Sidechains je Abtastwert, von Hand: die Huelle folgt der Spitze des Kicks
-/// mit Attack und Release (Tiefpaesse erster Ordnung), der Ton faellt um Tiefe mal Huelle dB.
+/// The factor of the sidechain per sample, by hand: the envelope follows the peak of the kick
+/// with attack and release (first-order low-passes), the tone falls by depth times envelope dB.
 std::vector<double> factorByHand(double depthDb, double attackMs, double releaseMs, int frames = kPass)
 {
     const double a = 1.0 - std::exp(-1000.0 / (attackMs * kRate));
@@ -210,11 +210,11 @@ TEST_CASE("Loop control signal 15l: id per channel; file version 17; the effect 
     {
         Channel copy = loop.channels[1];
         copy.name = QStringLiteral("Kick 2");
-        loop.channels.push_back(copy);  // dieselbe Kennung 2
+        loop.channels.push_back(copy);  // the same id 2
         Channel without;
         without.name = QStringLiteral("Neu");
         loop.channels.push_back(without);
-        sidechainIn(loop, 0).channel = 7;  // ein Verweis auf einen geloeschten Kanal
+        sidechainIn(loop, 0).channel = 7;  // a link to a deleted channel
         loop.sanitize();
         CHECK(loop.channels[1].id == 2);
         CHECK(loop.channels[2].id == 8);
@@ -246,7 +246,7 @@ TEST_CASE("Loop control signal 15l: a circle gives no signal and is in the repor
         loop.sanitize(&report);
         CHECK(report.contains(QStringLiteral("Sidechain in a loop: Pad from Kick")));
         CHECK(report.contains(QStringLiteral("Sidechain in a loop: Kick from Pad")));
-        // und es klingt wie ohne Sidechain
+        // and it sounds as without a sidechain
         CHECK(plane(loop, kRate).taps.empty());
     }
     SUBCASE("a channel that does not exist")
@@ -272,7 +272,7 @@ TEST_CASE("Loop control signal 15l: the sound generator lowers the pad with the 
         CHECK(plane(out, kRate).taps.empty());
         const std::vector<float> a = play(without);
         const std::vector<float> b = play(out);
-        // ohne eingeschalteten Baustein hat der Clip keinen Bus und der Kick keinen Abgriff
+        // without an enabled effect block the clip has no bus and the kick no tap
         CHECK(largestDistance(a, b, a.size()) == 0.0);
         CHECK(a[2 * 1000] == kKick + kPad);
         CHECK(a[2 * 10000] == kPad);
@@ -284,7 +284,7 @@ TEST_CASE("Loop control signal 15l: the sound generator lowers the pad with the 
         const Procedure procedure = plane(loop, kRate);
         REQUIRE(procedure.taps.size() == 1u);
         CHECK(procedure.taps[0].channel == 1);
-        CHECK(procedure.taps[0].factor == 0.0f);  // er klingt nicht, er steuert
+        CHECK(procedure.taps[0].factor == 0.0f);  // it does not sound, it controls
         REQUIRE(procedure.buses.size() == 1u);
         CHECK(procedure.buses[0].controller == std::vector<int>{0});
         const std::vector<float> played = play(loop);
@@ -293,7 +293,7 @@ TEST_CASE("Loop control signal 15l: the sound generator lowers the pad with the 
             distance = std::max(distance, std::abs(played[2 * static_cast<std::size_t>(f)] - kPad * factor[static_cast<std::size_t>(f)]));
         MESSAGE("largest distance to the envelope by hand: " << distance);
         CHECK(distance < 1.0e-5);
-        // auf dem Plateau: Huelle 0,8, also 12 · 0,8 = 9,6 dB leiser
+        // on the plateau: envelope 0.8, so 12 · 0.8 = 9.6 dB softer
         CHECK(played[2 * 3000] == doctest::Approx(kPad * std::pow(10.0, -9.6 / 20.0)).epsilon(1.0e-4));
         CHECK(played[2 * 30000] == doctest::Approx(kPad).epsilon(1.0e-6));
 
@@ -322,7 +322,7 @@ TEST_CASE("Loop control signal 15l: the sound generator lowers the pad with the 
     SUBCASE("the sequence: the named channel computes first even when it stands further down and is controlled itself")
     {
         Loop loop = controlLoop();
-        // Hat (Kanal 2, aus) steuert Kick; Kick (Kanal 1) steuert Pad (Kanal 0)
+        // Hat (channel 2, off) controls Kick; Kick (channel 1) controls Pad (channel 0)
         loop.channels.push_back({QStringLiteral("Hat"), false, {LoopClip{QStringLiteral("Hat"), 0, 1}}});
         loop.sanitize();
         loop.channels[1].clips[0].effects.series = {ClipSidechain{true, loop.channels[2].id, 0.0, 5.0, 100.0}};
@@ -330,10 +330,10 @@ TEST_CASE("Loop control signal 15l: the sound generator lowers the pad with the 
         loop.channels[1].an = false;
         const Procedure procedure = plane(loop, kRate);
         REQUIRE(procedure.taps.size() == 2u);
-        CHECK(procedure.taps[0].channel == 2);  // Hat zuerst — Kick braucht ihn
+        CHECK(procedure.taps[0].channel == 2);  // Hat first: Kick needs it
         CHECK(procedure.taps[1].channel == 1);
         CHECK(procedure.taps[1].buses.size() == 1u);
-        // Tiefe 0: der Kick bleibt, wie er ist — der Pad wie im Fall oben
+        // depth 0: the kick stays as it is, the pad as in the case above
         const std::vector<float> played = play(loop);
         CHECK(played[2 * 3000] == doctest::Approx(kPad * std::pow(10.0, -9.6 / 20.0)).epsilon(1.0e-4));
     }
@@ -342,14 +342,14 @@ TEST_CASE("Loop control signal 15l: the sound generator lowers the pad with the 
 TEST_CASE("Loop control signal 15l: Freeze takes the named channel along and the fingerprint follows it")
 {
     Loop loop = controlLoop();
-    loop.channels[1].an = false;  // live: nur der Pad klingt
+    loop.channels[1].an = false;  // live: only the pad sounds
     const ClipPlace pad{0, 0};
 
     SUBCASE("the version: the named channel switched off without fader; computed as live")
     {
         const std::optional<Loop> version = clipVersion(loop, pad, {});
         REQUIRE(version.has_value());
-        REQUIRE(version->channels.size() == 3u);  // Pad, Kick, Platz fuer den Nachklang
+        REQUIRE(version->channels.size() == 3u);  // pad, kick, room for the tail
         CHECK(version->channels[1].name == QStringLiteral("Kick"));
         CHECK_FALSE(version->channels[1].an);
         CHECK(version->findPattern(QStringLiteral("Kick")) != nullptr);
@@ -370,28 +370,28 @@ TEST_CASE("Loop control signal 15l: Freeze takes the named channel along and the
         renamed.pattern[1].name = QStringLiteral("Bum");
         renamed.channels[1].clips[0].pattern = QStringLiteral("Bum");
         renamed.sanitize();
-        CHECK(fingerprint(renamed) == reason);  // Namen klingen nicht
+        CHECK(fingerprint(renamed) == reason);  // names do not sound
         Loop switchControl = loop;
         switchControl.channels[1].an = true;
         switchControl.channels[1].gainDb = -9.0;
-        CHECK(fingerprint(switchControl) == reason);  // Schalter und Fader des genannten Kanals auch nicht
+        CHECK(fingerprint(switchControl) == reason);  // neither do switch and fader of the named channel
         Loop id = loop;
         id.channels[1].id = 40;
         sidechainIn(id, 0).channel = 40;
-        CHECK(fingerprint(id) == reason);  // die Kennung auch nicht
+        CHECK(fingerprint(id) == reason);  // nor does the id
 
         Loop otherKick = loop;
-        otherKick.pattern[1].rows[0][8] = 1.0;  // ein zweiter Schlag
+        otherKick.pattern[1].rows[0][8] = 1.0;  // a second strike
         CHECK(fingerprint(otherKick) != reason);
         Loop lower = loop;
         sidechainIn(lower, 0).depthDb = 6.0;
         CHECK(fingerprint(lower) != reason);
-        // mit Steuersignal klingt, wo der Clip zum Kick liegt
+        // with a control signal it matters where the clip lies relative to the kick
         Loop later = loop;
         later.channels[0].clips[0].startBar = 4;
         later.sanitize();
         CHECK(clipFingerprint(later, ClipPlace{0, 4}, kRate, {}) != reason);
-        // ohne wirksamen Sidechain nicht (der Clip allein auf Takt 0, wie bis 15k)
+        // without an effective sidechain it does not (the clip alone at bar 0, as up to 15k)
         Loop without = loop;
         sidechainIn(without, 0).an = false;
         Loop withoutLater = later;
@@ -408,7 +408,7 @@ TEST_CASE("Loop control signal 15l: exchange — a link out of the file becomes 
     {
         const std::optional<Loop> part = clipFile(loop, 0, 0);
         REQUIRE(part.has_value());
-        Loop target = controlLoop();  // Kanal 1 hat Kennung 2 — wie Kick in der Quelle, aber ein anderer Loop
+        Loop target = controlLoop();  // channel 1 has id 2, like Kick in the source, but another loop
         const Insertion e = insertInto(target, *part, ExchangeKind::Clip, -1, 8);
         CHECK(e.withoutControlSignal == 1);
         REQUIRE(e.channel >= 0);
@@ -427,7 +427,7 @@ TEST_CASE("Loop control signal 15l: exchange — a link out of the file becomes 
         const Channel& fresh = target.channels[static_cast<std::size_t>(e.channel)];
         CHECK(fresh.id == 3);
         CHECK(std::get<ClipSidechain>(fresh.clips[0].effects.series[0]).channel == 3);
-        // der Pad nennt weiter den alten Kick
+        // the pad still names the old kick
         CHECK(controlChannel(target, 0, target.channels[0].clips[0].effects.series[0]) == 1);
     }
 }
@@ -441,7 +441,7 @@ TEST_CASE("Loop control signal 15l: the window Clip effects — Add Sidechain; C
 
     Loop loop = controlLoop();
     loop.channels[0].clips[0].effects.series.clear();
-    ClipEffectWindow window;  // nicht gezeigt
+    ClipEffectWindow window;  // not shown
     QObject::connect(&window, &ClipEffectWindow::edited, &window, [&](const Loop& fresh, const QString&) {
         loop = fresh;
         window.showState(loop, window.places());
@@ -457,10 +457,10 @@ TEST_CASE("Loop control signal 15l: the window Clip effects — Add Sidechain; C
     window.showState(loop, {{0, 0}});
     REQUIRE(window.newEffectBlock(ClipSidechain{}));
     REQUIRE(loop.channels[0].clips[0].effects.series.size() == 1u);
-    CHECK(sides->currentIndex() == 5);  // die Seite Sidechain
+    CHECK(sides->currentIndex() == 5);  // the Sidechain page
     CHECK(window.signalPath()->boxes()[1].title == QStringLiteral("Sidechain"));
     CHECK(window.signalPath()->boxes()[1].value == QString::fromUtf8("no channel · -12 dB"));
-    // None und jeder Kanal ausser dem eigenen
+    // None and every channel except its own
     REQUIRE(channel->count() == 2);
     CHECK(channel->itemText(0) == QStringLiteral("None"));
     CHECK(channel->itemText(1) == QStringLiteral("Kick"));

@@ -1,23 +1,24 @@
 /**
  ****************************************************************************************
- * @file   test_LoopTrommel.cpp
- * @brief  Loop, Stufe 34h: die mitgelieferten Instrumente des Kerns `membrane` (Klasse 5, Membran)
+ * @file   test_LoopDrum.cpp
+ * @brief  Loop, stage 34h: the bundled instruments of the core `membrane` (family 5, membrane)
  *         (docs/audio/Instrumente_IC_Konzept.md 34h-4, TM1 a, TM4 a)
  *
  * @author Patrik Neunteufel
  * @date   November 2026
  *
  * @details
- * Liest vom Arbeitsordner aus — die Test-Exe aus dem Projekt-Root starten.
+ * Reads from the working directory — start the test exe from the project root.
  *
- * - **Schreiben** (Muster `test_LoopStab.cpp`): `LUMIVIZ_TROMMEL_INSTRUMENTE_SCHREIBEN=1` schreibt die sieben Vorlagen
- *   (TM4 a) als `asset/loop/instruments/<name>.lvinst` mit dem Schreiber des Programms — ohne Bezug. Danach je Datei
- *   `InstrumentTuneTool <datei> --reference` (setzt den Bezug, zwei Runden) und `python asset/loop/instrument_katalog.py`.
- * - **Waechter**: jede Datei lesbar, Kern `membrane`, ihre Werte die der Vorlage (bis auf den Bezug), die Tastatur nach dem
- *   Umfang, der Bezug Bit fuer Bit wie IC `normiere` und der Ton aus den Werten der Datei Bit fuer Bit wie der IC-Abdruck
- *   (`werte/trommel_ic.txt`: ff an der Mitte des Umfangs, ueber den Kern bei Stufe 0).
- * - **Spielweise** (34h-5, TM2 a): feste Werte der Spuren des Kerns an Drum-Spur und Kit-Rolle — im Namen des Tons
- *   (`:k…`), in `.lvloop` Fassung 18 und `.lvkit` Fassung 2 (`coreTracks`), im Kitwechsel und im Klang.
+ * - **Writing** (pattern `test_LoopToneBar.cpp`): `LUMIVIZ_TROMMEL_INSTRUMENTE_SCHREIBEN=1` writes the seven presets
+ *   (TM4 a) as `asset/loop/instruments/<name>.lvinst` with the writer of the program — without reference. Then per file
+ *   `InstrumentTuneTool <file> --reference` (sets the reference, two rounds) and `python asset/loop/instrument_catalog.py`.
+ * - **Guard**: every file readable, core `membrane`, its values those of the preset (except for the reference), the
+ *   keyboard according to the key range, the reference bit for bit like IC `normalize` and the tone from the values of
+ *   the file bit for bit like the IC fingerprint (`werte/trommel_ic.txt`: ff at the middle of the key range, through
+ *   the core at velocity level 0).
+ * - **Articulation** (34h-5, TM2 a): fixed values of the core's lanes on drum track and kit role — in the name of the tone
+ *   (`:k…`), in `.lvloop` version 18 and `.lvkit` version 2 (`coreTracks`), in the kit change and in the sound.
  ****************************************************************************************
  */
 
@@ -67,7 +68,7 @@ QString fileOf(const drum::Preset& v)
     return QStringLiteral("asset/loop/instruments/") + QString::fromStdString(v.name) + QStringLiteral(".lvinst");
 }
 
-/// Ohne Pedale (eine Trommel hat keinen Daempfer; den Umfang traegt seit KL4 a die Tafel).
+/// Without pedals (a drum has no damper; since KL4 a the parameter table carries the key range).
 Keyboard keyboardOf(const drum::DrumPerformance& s)
 {
     Keyboard t;
@@ -79,7 +80,7 @@ Keyboard keyboardOf(const drum::DrumPerformance& s)
     return t;
 }
 
-/// Das Instrument einer Vorlage, wie es das Programm schreibt.
+/// The instrument of a preset as the program writes it.
 Instrument instrumentOf(const drum::Preset& v)
 {
     Instrument i;
@@ -87,7 +88,7 @@ Instrument instrumentOf(const drum::Preset& v)
     Layer s;
     s.name = QString::fromStdString(v.title);
     s.coreName = QString::fromUtf8(drum::kCoreName.data(), static_cast<qsizetype>(drum::kCoreName.size()));
-    s.coreValues = drum::valuesOf(v);  // mit den Quellen der Vorlage (QM1 a)
+    s.coreValues = drum::valuesOf(v);  // with the sources of the preset (QM1 a)
     std::vector<std::string> errorText;
     sanitizeLayer(s, &errorText);
     i.layers[0] = s;
@@ -160,7 +161,7 @@ TEST_CASE("Loop drum 34h the bundled drums carry their preset")
         CHECK(core_models::isUnmeasured(table, s.coreValues));
         ++checked;
 
-        // die Werte der Vorlage (gerichtet), ohne den Bezug
+        // the values of the preset (sanitized), without the reference
         core_models::Values target = drum::valuesFrom(v.performance);
         CHECK(core_models::sanitizeValues(table, target).empty());
         for (const core_models::ParameterSpec& a : table.values)
@@ -172,7 +173,7 @@ TEST_CASE("Loop drum 34h the bundled drums carry their preset")
             CHECK_MESSAGE(*w == *target.find(a.name), "stale — LUMIVIZ_TROMMEL_INSTRUMENTE_SCHREIBEN=1, InstrumentTuneTool, instrument_catalog.py");
         }
 
-        // der Bezug Bit fuer Bit wie IC `normiere`, der Ton ff an der Mitte Bit fuer Bit wie der IC-Abdruck
+        // the reference bit for bit like IC `normalize`, the tone ff at the middle bit for bit like the IC fingerprint
         CHECK(hexOf(s.coreValues.number(table.referenceValue)) == ic.reference.at(v.performance.name));
         const std::shared_ptr<const core_models::ToneCore> k = core_models::cores().create(drum::kCoreName, s.coreValues);
         REQUIRE(k != nullptr);
@@ -208,19 +209,19 @@ TEST_CASE("Loop drum 34h-5 articulation: the name of the tone carries the fixed 
     t.height = 38;
     t.durationMs = 250;
     const QString without = toneSound(t);
-    CHECK(without == QStringLiteral("inst:snare_drum:38:250"));  // ohne Werte derselbe Name wie bisher
+    CHECK(without == QStringLiteral("inst:snare_drum:38:250"));  // without values the same name as before
     t.coreTracks = {CoreLaneValue{QStringLiteral("stroke"), 4.0}, CoreLaneValue{QStringLiteral("roll"), 1.0}};
     t.velocityLevel = -6;
     t.endMs = 900;
     const QString name = toneSound(t);
-    CHECK(name == QStringLiteral("inst:snare_drum:38:250:kroll=1,stroke=4:a-6:e900"));  // geordnet, vor Stufe und Ende
+    CHECK(name == QStringLiteral("inst:snare_drum:38:250:kroll=1,stroke=4:a-6:e900"));  // ordered, before velocity level and end
     ToneSpec back;
     REQUIRE(parseTone(name, back));
     CHECK(back.coreTracks == sanitizeCoreLanes(t.coreTracks));
     CHECK(back.velocityLevel == -6);
     CHECK(back.endMs == 900);
     CHECK(toneSound(back) == name);
-    // richten: geordnet, der letzte gilt, nur Buchstaben, nur endliche Zahlen
+    // sanitize: ordered, the last one counts, only letters, only finite numbers
     const std::vector<CoreLaneValue> sanitized = sanitizeCoreLanes({{QStringLiteral("stroke"), 1.0},
                                                                   {QStringLiteral("roll"), 1.0},
                                                                   {QStringLiteral("stroke"), 3.0},
@@ -228,7 +229,7 @@ TEST_CASE("Loop drum 34h-5 articulation: the name of the tone carries the fixed 
                                                                   {QStringLiteral("x1"), 1.0},
                                                                   {QStringLiteral("nan"), std::nan("")}});
     CHECK(sanitized == std::vector<CoreLaneValue>{{QStringLiteral("roll"), 1.0}, {QStringLiteral("stroke"), 3.0}});
-    // eine Drum-Spur spielt mit ihnen
+    // a drum track plays with them
     Track s{QStringLiteral("Rim"), QString(), 0.8, 0.0, false};
     s.instrument = QStringLiteral("snare_drum");
     s.height = 38;
@@ -259,8 +260,8 @@ TEST_CASE("Loop drum 34h-5 articulation in the file: .lvloop version 18 and .lvk
     CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);
     const QJsonArray lanes = json.value(QStringLiteral("patterns")).toArray().at(0).toObject().value(QStringLiteral("tracks")).toArray();
     REQUIRE(lanes.size() == 3);
-    CHECK_FALSE(lanes.at(0).toObject().contains(QStringLiteral("coreTracks")));  // ohne Instrument nicht
-    REQUIRE(lanes.at(1).toObject().value(QStringLiteral("coreTracks")).isObject());  // mit Instrument immer, auch leer
+    CHECK_FALSE(lanes.at(0).toObject().contains(QStringLiteral("coreTracks")));  // not without an instrument
+    REQUIRE(lanes.at(1).toObject().value(QStringLiteral("coreTracks")).isObject());  // always with an instrument, even if empty
     CHECK(lanes.at(1).toObject().value(QStringLiteral("coreTracks")).toObject().isEmpty());
     CHECK(lanes.at(2).toObject().value(QStringLiteral("coreTracks")).toObject() == QJsonObject{{QStringLiteral("stroke"), 4.0}});
     Loop loaded;
@@ -268,7 +269,7 @@ TEST_CASE("Loop drum 34h-5 articulation in the file: .lvloop version 18 and .lvk
     CHECK(loaded == loop);
     CHECK(loaded.soundNames().contains(QStringLiteral("inst:snare_drum:38:250:kstroke=4")));
 
-    // das Kit
+    // the kit
     DrumKit kit;
     kit.title = QStringLiteral("Probe");
     KitSound k;
@@ -288,7 +289,7 @@ TEST_CASE("Loop drum 34h-5 articulation in the file: .lvloop version 18 and .lvk
     DrumKit back;
     REQUIRE(fromJson(kj, back, QString()));
     CHECK(back.sounds == kit.sounds);
-    // eine Datei der Fassung 1 (ohne coreTracks) bleibt lesbar: ohne Spielweise
+    // a file of version 1 (without coreTracks) stays readable: without articulation
     QJsonObject old = kj;
     old[QStringLiteral("version")] = 1;
     QJsonArray without = old.value(QStringLiteral("roles")).toArray();
@@ -342,12 +343,12 @@ TEST_CASE("Loop drum 34h-5 articulation in the sound: the core plays the rim sho
     rim.coreTracks = {CoreLaneValue{QStringLiteral("stroke"), 4.0}};
     const Sound hoop = renderTone(snare, rim, 48000);
     CHECK(hoop.data != normal.data);
-    CHECK(renderTone(snare, rim, 48000).data == hoop.data);  // fest
-    // ein unbekannter Name aendert am Ton nichts (der Kern liest ihn nicht)
+    CHECK(renderTone(snare, rim, 48000).data == hoop.data);  // fixed
+    // an unknown name changes nothing in the tone (the core does not read it)
     ToneSpec foreign = t;
     foreign.coreTracks = {CoreLaneValue{QStringLiteral("motor"), 3.0}};
     CHECK(renderTone(snare, foreign, 48000).data == normal.data);
-    // der Wirbel ueber die Laenge der Note (0,8 s): laenger als der eine Schlag und spaet noch laut
+    // the roll over the length of the note (0.8 s): longer than the single strike and still loud late on
     ToneSpec roll = t;
     roll.coreTracks = {CoreLaneValue{QStringLiteral("roll"), 1.0}};
     const Sound w = renderTone(snare, roll, 48000);
@@ -361,12 +362,13 @@ TEST_CASE("Loop drum 34h-5 articulation in the sound: the core plays the rim sho
 
 TEST_CASE("Loop drum 34h-6 listening samples (LUMIVIZ_34H_WAV) — list for HoerTest_Helper: per drum three strengths; articulations; IC against synth")
 {
-    // Werkzeug (Teilplan 34h-6): schreibt die Liste der Trommeln im Format von HoerTest_Helper (dessen Konzept §11, §12,
-    // Schema 1; Muster `hoertest/listen/stab_34g`) in den Ordner der Variable — der Hoerort `…\cmake\hoerproben\LumiViz\membran_34h` (AU3, S182; Liste
-    // und Abdruecke danach auch versioniert unter `hoertest/listen/membran_34h`, AU3-1 a):
-    // `liste.json`, `klaenge/` (gitignored) und `klaenge.sha256`. Gerechnet wie im Programm (rendereTon aus der Datei),
-    // 1,5 s gehalten; je Klang auf einen gemeinsamen Pegel (hoechstens −23 LUFS, ohne Spitze ueber 0,89). Die Staerken
-    // a-18, a-9, a0 sind die Geschwindigkeiten pp, mf, ff von IC (TM1 a: tempoFf · 10^(Stufe/20); tempoPp = tempoFf/8).
+    // Tool (partial plan 34h-6): writes the list of the drums in the format of HoerTest_Helper (its concept §11, §12,
+    // schema 1; pattern `hoertest/listen/stab_34g`) into the folder of the variable — the listening place
+    // `…\cmake\hoerproben\LumiViz\membran_34h` (AU3, S182; list and fingerprints afterwards also versioned under
+    // `hoertest/listen/membran_34h`, AU3-1 a): `liste.json`, `klaenge/` (gitignored) and `sounds.sha256`. Computed as
+    // in the program (renderTone from the file), held 1.5 s; every sound at a common level (at most −23 LUFS, no peak
+    // above 0.89). The strengths a-18, a-9, a0 are the velocities pp, mf, ff of IC (TM1 a: tempoFf · 10^(velocity
+    // level/20); tempoPp = tempoFf/8).
     const QString folder = qEnvironmentVariable("LUMIVIZ_34H_WAV");
     if (folder.isEmpty())
     {
@@ -438,7 +440,7 @@ TEST_CASE("Loop drum 34h-6 listening samples (LUMIVIZ_34H_WAV) — list for Hoer
                 single(storeLine(inst, inst.title, height, st, QString(), {}, QStringLiteral("ic")),
                         QStringLiteral("Klingt es nach %1 (ungemessen)? Farbe ueber die Staerke glaubhaft?").arg(inst.title));
     }
-    // die Spielweisen der Snare und des Toms (TM2 a) bei mf
+    // the articulations of the snare and the tom (TM2 a) at mf
     const Instrument snare = readInstrument(QStringLiteral("snare_drum"));
     const struct
     {
@@ -457,7 +459,7 @@ TEST_CASE("Loop drum 34h-6 listening samples (LUMIVIZ_34H_WAV) — list for Hoer
     const Instrument tom = readInstrument(QStringLiteral("low_tom"));
     single(storeLine(tom, tom.title, 45, strengths[1], QStringLiteral("muted"), {CoreLaneValue{QStringLiteral("stroke"), 5}}, QStringLiteral("ic")),
             QStringLiteral("Klingt der Tom gedaempft glaubhaft?"));
-    // blind: die Conga aus IC gegen die Nachbildung (IK2-8 a: nach dem Hoeren entscheidet Patrik)
+    // blind: the conga from IC against the replica (IK2-8 a: Patrik decides after listening)
     const Instrument ic = readInstrument(QStringLiteral("conga"));
     const Instrument synth = readInstrument(QStringLiteral("synth_conga"));
     int pairs = 0;
@@ -471,8 +473,9 @@ TEST_CASE("Loop drum 34h-6 listening samples (LUMIVIZ_34H_WAV) — list for Hoer
                                   {QStringLiteral("vorzug"), QStringLiteral("Welcher klingt mehr nach einer Conga?")}});
         ++pairs;
     }
-    // der gemeinsame Pegel, jeder Klang nachgeregelt (in Runden, S179: die Bassdrum pp), stille nicht in der Liste
-    // (PN1 a, PN2 a, KZ1 a); ohne Ton und gleich klingend heraus (LV6-3 a, LV6-1 a — bei den Trommeln keiner)
+    // the common level, every sound readjusted (in rounds, S179: the bass drum pp), silent ones not in the list
+    // (PN1 a, PN2 a, KZ1 a); those without tone and those sounding the same are taken out (LV6-3 a, LV6-1 a — none
+    // among the drums)
     const hoerliste::Cleaned cleaned = hoerliste::clean(sounds, measuredValues, points, computed, kRate);
     CHECK_MESSAGE(cleaned.withoutTone.isEmpty(), cleaned.withoutTone.join(QStringLiteral(", ")).toStdString());
     CHECK_MESSAGE(cleaned.same.isEmpty(), cleaned.same.join(QStringLiteral(", ")).toStdString());
@@ -508,19 +511,20 @@ TEST_CASE("Loop drum 34h-6 listening samples (LUMIVIZ_34H_WAV) — list for Hoer
     for (const QString& z : sums) text += z.toUtf8() + '\n';
     REQUIRE(checksumFile.write(text) > 0);
     checksumFile.close();
-    hoerliste::storeInRepo(dir);  // AU3-1 a: Liste und Abdruecke auch versioniert unter hoertest/listen/<liste>
+    hoerliste::storeInRepo(dir);  // AU3-1 a: list and fingerprints also versioned under hoertest/listen/<liste>
     MESSAGE(sounds.size() << " sounds, " << points.size() << " points (of these " << pairs << " pairs IC against synth) under " << folder.toStdString());
     MESSAGE("Level " << target << " LUFS; " << silence.size() << " silent (below −70 LUFS, not in the list, PN2 a): "
                      << silence.join(QStringLiteral(", ")).toStdString());
     CHECK(pairs == 3);
-    CHECK(sounds.size() + silence.size() == 6 * 3 + 3 * 3 + 7 + 1 + 3);  // sechs feste Trommeln, die Pauke in drei Lagen, Spielweisen, Synth
+    CHECK(sounds.size() + silence.size() == 6 * 3 + 3 * 3 + 7 + 1 + 3);  // six fixed drums, the timpani in three
+                                                                         // registers, articulations, synth
 }
 
 TEST_CASE("Loop drum 34h-6 compute time: per drum the share of real time and the ratio to the grand piano")
 {
-    // Meldet nur Zahlen (wie `*34g*` in test_InstrumentModelsStab): je Trommel ff an der Mitte, 2 s, das Beste aus drei
-    // Laeufen; die Kennzahl ist das Verhaeltnis zum Fluegel-Kern (A0, Stufe 0, 4 s gehalten, 4,8 s Ton, auf 2 s
-    // gerechnet). Die Grenze von 4,6 % prueft Claude von Hand (RZ1-1 a: dreimal allein nach der Taktprobe, Release-clang).
+    // Reports only numbers (like `*34g*` in test_InstrumentModelsStab): per drum ff at the middle, 2 s, the best of three
+    // runs; the key figure is the ratio to the grand piano core (A0, velocity level 0, held 4 s, 4.8 s tone, scaled to
+    // 2 s). Claude checks the limit of 4.6 % by hand (RZ1-1 a: three times alone after the clock probe, Release-clang).
     const auto share = [](const core_models::ToneCore& k, const core_models::ToneJob& a) {
         std::vector<float> tone;
         double best = 1e9;

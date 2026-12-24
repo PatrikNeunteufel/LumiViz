@@ -1,25 +1,25 @@
 /**
  ****************************************************************************************
- * @file   test_LoopSaiteExpression.cpp
- * @brief  Loop, Stufe 28c-2b: Expression an einem Instrument mit Saiten
- *         (docs/audio/Spielweisen_Konzept.md §3, Entscheide Patrik S140/S141: SF6 a,
+ * @file   test_LoopStringExpression.cpp
+ * @brief  Loop, stage 28c-2b: Expression on an instrument with strings
+ *         (docs/audio/Spielweisen_Konzept.md §3, decisions by Patrik S140/S141: SF6 a,
  *         SF7 a, SK4 a, SK8 a, SK9 a, SK12 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton, ohne Engine, ohne Dateien aus dem Repo; gemessen an gerechneten Toenen.
+ * Without audio, without engine, without files from the repo; measured on computed tones.
  *
- * - Der Name: `:x…` (Spur des Musters) und `:y…` (Kurve am Clip), Tausendstel 0 … 1000,
- *   zerlegt sich wieder; ohne Expression derselbe Name wie vorher.
- * - Die Saite: mit Tonabnehmer e = 0,5 → −12 dB; ohne Tonabnehmer und *Extended KS* Bit
- *   fuer Bit wie ohne (SF6 a). Mit Drive sitzt der Pegel davor (SK12 a): der Ton wird
- *   weniger leise als e².
- * - Jede andere Schicht nimmt Expression immer (SF7 a), auch im Ausklang.
- * - Die Planung: die Toene tragen Spur und Kurve ab ihrem Anschlag bis zum Ende des Clips
- *   oder ihrem eigenen; zwei Clips mit verschiedenen Kurven haben verschiedene Toene; der
- *   Rechenkern legt bei Saiten keinen zweiten Pegel darueber.
+ * - The name: `:x…` (lane of the pattern) and `:y…` (curve on the clip), thousandths 0 … 1000,
+ *   can be split again; without Expression the same name as before.
+ * - The string: with a pickup e = 0.5 → −12 dB; without a pickup and *Extended KS* bit
+ *   for bit as without (SF6 a). With Drive the level sits before it (SK12 a): the tone becomes
+ *   softer by less than e².
+ * - Every other layer always takes Expression (SF7 a), in the release tail too.
+ * - The planning: the tones carry lane and curve from their onset to the end of the clip
+ *   or to their own; two clips with different curves have different tones; for strings the
+ *   compute core puts no second level on top.
  ****************************************************************************************
  */
 
@@ -31,7 +31,7 @@
 #include "loop/StringSets.hpp"
 #include "loop/StringPlan.hpp"
 
-#include "StringMeasurement.hpp"  // kSaitenRate
+#include "StringMeasurement.hpp"  // kStringRate
 
 #include <QSet>
 
@@ -57,7 +57,7 @@ StringSet guitar()
     return set;
 }
 
-/// Eine Gitarre mit einer Saite *Waveguide*, mit einem Single coil am Steg oder akustisch.
+/// A guitar with a *Waveguide* string, with a single coil at the bridge or acoustic.
 Instrument waveform(bool pickup, double drive = 0.0)
 {
     Instrument instrument;
@@ -77,7 +77,7 @@ Instrument waveform(bool pickup, double drive = 0.0)
     return instrument;
 }
 
-/// Eine Gitarre mit einer Saite *Extended KS*.
+/// A guitar with an *Extended KS* string.
 Instrument ks()
 {
     Instrument instrument = waveform(false);
@@ -85,7 +85,7 @@ Instrument ks()
     return instrument;
 }
 
-/// Ein Instrument mit Saiten und einer Sinus-Schicht, die nach dem Loslassen lange ausklingt.
+/// An instrument with strings and a sine layer that rings on for a long time after the release.
 Instrument sinus()
 {
     Instrument instrument;
@@ -108,7 +108,7 @@ ToneSpec tone(int height, int stringIndex, int durationMs = 1500)
     return t;
 }
 
-/// Der Effektivwert der linken Seite ab `vonS`, `langS` lang.
+/// The RMS value of the left side from `fromS`, `longS` long.
 double effective(const Sound& sound, double fromS, double longS)
 {
     const auto from = static_cast<std::int64_t>(fromS * kRate);
@@ -150,9 +150,9 @@ TEST_SUITE("LoopStringExpression")
         ToneSpec loaded;
         REQUIRE(parseTone(name, loaded));
         CHECK(loaded == a);
-        // ausserhalb von 0 … 1000 ist es kein Ton
+        // outside 0 … 1000 it is not a tone
         CHECK_FALSE(parseTone(QStringLiteral("inst:probe:64:500:x0=1001"), loaded));
-        // ohne Expression derselbe Name wie bis Stufe 28c-2a
+        // without Expression the same name as up to stage 28c-2a
         CHECK(without == QStringLiteral("inst:probe:64:500:s5"));
     }
 
@@ -160,14 +160,14 @@ TEST_SUITE("LoopStringExpression")
     {
         ToneSpec half = tone(64, 5);
         half.patternExpression = {{0, 500}};
-        // mit Tonabnehmer: der Pegel e² = 0,25, Wert fuer Wert (ohne Drive ist die Reihe linear)
+        // with a pickup: the level e² = 0.25, value for value (without Drive the chain is linear)
         const Sound full = renderTone(waveform(true), tone(64, 5), kRate);
         const Sound soft = renderTone(waveform(true), half, kRate);
         REQUIRE(full.frames() == soft.frames());
         const double ratio = effective(soft, 0.0, 1.0) / effective(full, 0.0, 1.0);
         MESSAGE("pickup, e = 0.5: " << db(ratio) << " dB");
         CHECK(ratio == doctest::Approx(0.25).epsilon(1e-4));
-        // akustisch und Extended KS: die Saite ueberhoert Expression, Bit fuer Bit
+        // acoustic and Extended KS: the string ignores Expression, bit for bit
         CHECK(renderTone(waveform(false), half, kRate).data == renderTone(waveform(false), tone(64, 5), kRate).data);
         CHECK(renderTone(ks(), half, kRate).data == renderTone(ks(), tone(64, 5), kRate).data);
     }
@@ -180,14 +180,14 @@ TEST_SUITE("LoopStringExpression")
         const Sound soft = renderTone(waveform(true, 0.75), half, kRate);
         const double ratio = effective(soft, 0.0, 1.0) / effective(full, 0.0, 1.0);
         MESSAGE("pickup with Drive 0.75, e = 0.5: " << db(ratio) << " dB");
-        // der Drive drueckt den lauten Ton mehr als den leisen: weniger leise als −12 dB
+        // Drive compresses the loud tone more than the soft one: softer by less than −12 dB
         CHECK(ratio > 0.255);
         CHECK(ratio < 1.0);
     }
 
     TEST_CASE("Loop string Expression 28c-2b: every other layer always; also in the release tail")
     {
-        // eine Sinus-Schicht neben der akustischen Saite: nur sie wird leiser
+        // a sine layer next to the acoustic string: only the layer becomes softer
         Instrument both = waveform(false);
         Layer s = sinus().layers[0];
         s.onsetMs = 0.0;
@@ -209,8 +209,8 @@ TEST_SUITE("LoopStringExpression")
         MESSAGE("string + 0.25 · sine, largest deviation: " << deviation);
         CHECK(deviation < 1e-5);
 
-        // im Ausklang: die Kurve am Clip faellt von 1 auf 0 ueber zwei Sekunden, die Note ist
-        // nach 0,3 s zu Ende — bei 1,0 s ist e = 0,5 und der Ausklang ein Viertel so laut
+        // in the release tail: the curve on the clip falls from 1 to 0 over two seconds, the note is
+        // over after 0.3 s — at 1.0 s e = 0.5 and the release tail is a quarter as loud
         ToneSpec brief = tone(69, 4, 300);
         ToneSpec falling = brief;
         falling.clipExpression = {{0, 1000}, {2000, 0}};
@@ -224,7 +224,7 @@ TEST_SUITE("LoopStringExpression")
     TEST_CASE("Loop string Expression 28c-2b: the planning — lane and curve above every tone")
     {
         Loop loop;
-        // E2 nur auf der tiefsten Saite, E4 auf einer anderen: keiner daempft den anderen im Clip
+        // E2 only on the lowest string, E4 on another one: neither damps the other in the clip
         Pattern m = guitarPattern({Note{0, 8, 40}, Note{8, 8, 64}});
         m.timeLanes.from(ControlLane::Expression) = {{0.0, 1.0}, {8.0, 0.5}};
         loop.pattern = {m};
@@ -241,15 +241,15 @@ TEST_SUITE("LoopStringExpression")
         const PlannedTone& first = tones[0][0][0];
         REQUIRE(first.stringIndex != tones[0][0][1].stringIndex);
         REQUIRE(first.offsetMs == 0.0);
-        REQUIRE(first.endMs >= 2000);  // die Saite wird im Clip nicht wieder angeschlagen
+        REQUIRE(first.endMs >= 2000);  // the string is not struck again in the clip
         REQUIRE(tones[0][0][1].endMs >= 1000);
-        // ein Schritt = 125 ms, der Clip ist 2000 ms lang
+        // one step = 125 ms, the clip is 2000 ms long
         CHECK(first.patternExpression == std::vector<LevelPoint>{{0, 1000}, {1000, 500}, {2000, 500}});
         CHECK(first.clipExpression == std::vector<LevelPoint>{{0, 1000}, {2000, 0}});
         const PlannedTone& second = tones[0][0][1];
         CHECK(second.patternExpression == std::vector<LevelPoint>{{0, 500}, {1000, 500}});
         CHECK(second.clipExpression == std::vector<LevelPoint>{{0, 500}, {1000, 0}});
-        // der zweite Clip hat keine Kurve: nur die Spur, und andere Toene
+        // the second clip has no curve: only the lane, and different tones
         const PlannedTone& withoutCurve = tones[1][0][0];
         CHECK(withoutCurve.clipExpression.empty());
         CHECK(withoutCurve.patternExpression == first.patternExpression);
@@ -257,13 +257,13 @@ TEST_SUITE("LoopStringExpression")
         const QStringList names = loop.soundNames(strings);
         CHECK(names.contains(toneSound(first)));
         CHECK(names.contains(toneSound(withoutCurve)));
-        // der Rechenkern legt bei Saiten keinen zweiten Pegel darueber
+        // for strings the compute core puts no second level on top
         const Procedure procedure = plane(loop, kRate, strings);
         CHECK(procedure.expressions.empty());
         for (const Voice& voice : procedure.voices)
             for (const Strike& strike : voice.strikes) CHECK(strike.expression < 0);
 
-        // ohne Spur und Kurve: kein Verlauf, derselbe Name wie vorher
+        // without lane and curve: no contour, the same name as before
         Loop without = loop;
         without.pattern.front().timeLanes = TimeLanes{};
         without.channels.front().clips.front().expression.clear();
@@ -271,7 +271,7 @@ TEST_SUITE("LoopStringExpression")
         CHECK(simple[0][0][0].patternExpression.empty());
         CHECK(simple[0][0][0].clipExpression.empty());
         CHECK_FALSE(toneSound(simple[0][0][0]).contains(QStringLiteral(":x")));
-        // eine Spur, die ueberall 1 ist, aendert den Namen nicht
+        // a lane that is 1 everywhere does not change the name
         Loop one = without;
         one.pattern.front().timeLanes.from(ControlLane::Expression) = {{0.0, 1.0}, {4.0, 1.0}};
         CHECK(toneSound(tonesInChannel(one, 0, strings)[0][0][0]) == toneSound(simple[0][0][0]));
@@ -279,7 +279,7 @@ TEST_SUITE("LoopStringExpression")
 
     TEST_CASE("Loop string Expression 28c-2b: a tone with an end carries the contour only up to there")
     {
-        // zweimal dieselbe Tonhoehe: dieselbe Saite, der erste Ton endet beim zweiten Anschlag
+        // twice the same pitch: the same string, the first tone ends at the second onset
         Loop loop;
         Pattern m = guitarPattern({Note{0, 2, 64}, Note{4, 2, 64}});
         m.timeLanes.from(ControlLane::Expression) = {{0.0, 1.0}, {15.0, 0.0}};
@@ -292,10 +292,10 @@ TEST_SUITE("LoopStringExpression")
         REQUIRE(first.endMs == 500);
         REQUIRE_FALSE(first.patternExpression.empty());
         CHECK(first.patternExpression.back().ms == 500);
-        // linear von 1 bei Schritt 0 auf 0 bei Schritt 15: bei Schritt 4 4/15 weniger
+        // linear from 1 at step 0 to 0 at step 15: at step 4, 4/15 less
         CHECK(first.patternExpression.back().thousandths == 733);
 
-        // Rechenzeit: ein Muster von 16 Noten mit Spur gegen ohne (meldet nur Zahlen)
+        // Compute time: a pattern of 16 notes with a lane against one without (only reports numbers)
         std::vector<Note> sixteen;
         for (int i = 0; i < 16; ++i) sixteen.push_back(Note{i, 1, 52 + (i % 4) * 5});
         Loop dense;

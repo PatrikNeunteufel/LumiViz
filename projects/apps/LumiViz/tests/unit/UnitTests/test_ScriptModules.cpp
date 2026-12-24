@@ -1,11 +1,11 @@
 /**
  ****************************************************************************************
  * @file   test_ScriptModules.cpp
- * @brief  Tests fuer die skriptbaren Feld-Module (Import-Phase Roadmap 4.2):
- *         ScriptGridModule (pro Gitterknoten) und ScriptLutModule (pro LUT-Eintrag)
+ * @brief  Tests for the scriptable field modules (import phase roadmap 4.2):
+ *         ScriptGridModule (per grid node) and ScriptLutModule (per LUT entry)
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  ****************************************************************************************
  */
 
@@ -76,25 +76,25 @@ TEST_CASE("ScriptGridModule: Polar mode (AVS default) — d manipulation")
 {
     ScriptGridModule grid;
     grid.setGridSize(3, 3);
-    // Radius halbieren: klassisches "Zoom-In"-Movement
+    // Halve the radius: classic "zoom in" movement
     grid.setPointCode("d=d*0.5");
     grid.execute(100.0f, 100.0f, false, 0.016f);
     CHECK(grid.lastScriptError().empty());
 
-    // Ecke (-1,-1): d=sqrt(2) -> 0.7071..., Richtung bleibt 225 Grad
+    // Corner (-1,-1): d=sqrt(2) -> 0.7071..., the direction stays 225 degrees
     const GridNode& corner = grid.node(0, 0);
     CHECK(corner.u == doctest::Approx(-0.5f).epsilon(0.001));
     CHECK(corner.v == doctest::Approx(-0.5f).epsilon(0.001));
-    // Zentrum bleibt im Zentrum
+    // The center stays at the center
     CHECK(grid.node(1, 1).u == doctest::Approx(0.0f));
     CHECK(grid.node(1, 1).v == doctest::Approx(0.0f));
 }
 
 TEST_CASE("ScriptGridModule: absolute d uses AVS normalization (corner=1)")
 {
-    // AVS-Builtin #15 "psychotic beaming": d=0.15 setzt den Radius absolut.
-    // Neue Konvention: d ist auf die Ecke (=1) normiert, zurueck * sqrt(2) ->
-    // die Ecke landet bei cos(225°)*0.15*sqrt(2) = -0.15 (alt waere -0.106).
+    // AVS builtin #15 "psychotic beaming": d=0.15 sets the radius absolutely.
+    // New convention: d is normalized to the corner (=1), back * sqrt(2) ->
+    // the corner ends up at cos(225°)*0.15*sqrt(2) = -0.15 (the old one would be -0.106).
     ScriptGridModule grid;
     grid.setGridSize(3, 3);
     grid.setPointCode("d = 0.15");
@@ -113,9 +113,9 @@ TEST_CASE("ScriptGridModule: rotation by 90 degrees in Polar mode")
     grid.setPointCode("r=r+$PI/2");
     grid.execute(100.0f, 100.0f, false, 0.016f);
 
-    // Punkt rechts (1, 0) wandert im AVS-SCREEN-Raum nach unten (S46,
-    // Befund A: Skript-Rand spiegelt y — GL v=-1; vorher drehten
-    // Rotations-Skripte spiegelverkehrt und das Gate erwartete +1)
+    // The point on the right (1, 0) moves down in AVS SCREEN space (S46,
+    // finding A: the script border mirrors y — GL v=-1; before that,
+    // rotation scripts turned mirror-inverted and the gate expected +1)
     const GridNode& right = grid.node(2, 1);
     CHECK(right.u == doctest::Approx(0.0f).epsilon(0.001));
     CHECK(right.v == doctest::Approx(-1.0f).epsilon(0.001));
@@ -123,11 +123,11 @@ TEST_CASE("ScriptGridModule: rotation by 90 degrees in Polar mode")
 
 TEST_CASE("ScriptGridModule: d/r in PIXEL space on a non-square area (S2)")
 {
-    // r_dmove.cpp:324-332 / r_trans.cpp:459-464: d = Pixel-Abstand / halbe
-    // Diagonale, r = atan2 ueber Pixel-Offsets. Flaeche 200x100: halfW=100,
-    // halfH=50, maxD=sqrt(100^2+50^2)=111.8034. Reine d-Skalierung ist in
-    // beiden Konventionen identisch — diskriminierend sind Rotation und
-    // absolute d-Werte.
+    // r_dmove.cpp:324-332 / r_trans.cpp:459-464: d = pixel distance / half
+    // the diagonal, r = atan2 over pixel offsets. Area 200x100: halfW=100,
+    // halfH=50, maxD=sqrt(100^2+50^2)=111.8034. Pure d scaling is identical in
+    // both conventions — the discriminating ones are rotation and
+    // absolute d values.
     ScriptGridModule grid;
     grid.setGridSize(3, 3);
 
@@ -145,8 +145,8 @@ TEST_CASE("ScriptGridModule: d/r in PIXEL space on a non-square area (S2)")
         grid.execute(200.0f, 100.0f, false, 0.016f);
         const GridNode& right = grid.node(2, 1);
         CHECK(right.u == doctest::Approx(0.0f).epsilon(0.001));
-        // NDC-Bug lieferte hier 1.0 (Rotation im normierten Quadrat);
-        // S46 Befund A: AVS dreht im Screen-Raum (y+ unten) -> GL v=-2
+        // The NDC bug gave 1.0 here (rotation in the normalized square);
+        // S46 finding A: AVS rotates in screen space (y+ down) -> GL v=-2
         CHECK(right.v == doctest::Approx(-2.0f).epsilon(0.001));
     }
 
@@ -200,11 +200,11 @@ TEST_CASE("ScriptGridModule: a shared context connects the grid and other carrie
 
 TEST_CASE("SuperscopeModule: shared context — scope reads and writes reg")
 {
-    // AVS haelt reg00..reg99 GLOBAL. Der Scope-Host bekam frueher KEINEN
-    // Kontext und damit einen eigenen, isolierten Satz: jedes reg las 0
-    // (Befund S50). In "Mister Santa" holen sich saemtliche Scopes die
-    // Kamera-Matrix aus reg00..reg11 einer Dynamic Movement — der komplette
-    // Vordergrund blieb deshalb unsichtbar, waehrend der Hintergrund stimmte.
+    // AVS keeps reg00..reg99 GLOBAL. The scope host used to get NO
+    // context and thus an isolated set of its own: every reg read 0
+    // (finding S50). In "Mister Santa" all scopes fetch the
+    // camera matrix from reg00..reg11 of a Dynamic Movement — the complete
+    // foreground therefore stayed invisible while the background was right.
     static const std::vector<float> kSilence(576, 0.0f);
     auto ctx = std::make_shared<ScriptContext>();
     ctx->setReg(7, 0.5);
@@ -218,11 +218,11 @@ TEST_CASE("SuperscopeModule: shared context — scope reads and writes reg")
                                    kSilence.data(), static_cast<int>(kSilence.size()),
                                    100, 100, false, 0.016f);
     REQUIRE(pts.size() >= 1);
-    CHECK(pts[0].x == doctest::Approx(0.5f));      // gelesen
-    CHECK(ctx->reg(8) == doctest::Approx(0.25));   // und zurueckgeschrieben
+    CHECK(pts[0].x == doctest::Approx(0.5f));      // read
+    CHECK(ctx->reg(8) == doctest::Approx(0.25));   // and written back
 
-    // Ohne Kontext bleibt der Scope unter sich — die eigenstaendigen
-    // LumiViz-Visualizer teilen bewusst nichts.
+    // Without a context the scope stays by itself — the standalone
+    // LumiViz visualizers deliberately share nothing.
     SuperscopeModule solo;
     solo.setLuaMode(true);
     solo.setAspectCorrection(false);
@@ -242,13 +242,13 @@ TEST_CASE("ScriptGridModule: syntax error -> identity + error message")
     grid.setPointCode("d=((");
     grid.execute(100.0f, 100.0f, false, 0.016f);
     CHECK_FALSE(grid.lastScriptError().empty());
-    CHECK(grid.node(0, 0).u == doctest::Approx(-1.0f));   // Identitaet
+    CHECK(grid.node(0, 0).u == doctest::Approx(-1.0f));   // Identity
 }
 
 TEST_CASE("ScriptGridModule: Frame runs BEFORE Beat (r_dmove.cpp:297-298; S47)")
 {
-    // AVS-Reihenfolge: Frame-Code rechnet mit den Beat-Werten des VORHERIGEN
-    // Frames — Beat-vor-Frame liess jede Beat-Wirkung einen Frame zu frueh los.
+    // AVS order: frame code computes with the beat values of the PREVIOUS
+    // frame — beat before frame triggered every beat effect one frame too early.
     ScriptGridModule grid;
     grid.setGridSize(3, 3);
     grid.setRectCoords(true);
@@ -257,16 +257,16 @@ TEST_CASE("ScriptGridModule: Frame runs BEFORE Beat (r_dmove.cpp:297-298; S47)")
     grid.setPointCode("x=x+t; y=y");
     grid.execute(100.0f, 100.0f, true, 0.016f);   // Beat-Frame 0
     CHECK(grid.lastScriptError().empty());
-    CHECK(grid.node(1, 1).u == doctest::Approx(0.0f));    // t noch 0 (ti nachher)
+    CHECK(grid.node(1, 1).u == doctest::Approx(0.0f));    // t still 0 (ti afterwards)
     grid.execute(100.0f, 100.0f, false, 0.016f);
-    CHECK(grid.node(1, 1).u == doctest::Approx(-0.5f));   // jetzt t = -ti
+    CHECK(grid.node(1, 1).u == doctest::Approx(-0.5f));   // now t = -ti
 }
 
 TEST_CASE("ScriptGridModule: visdata BEFORE the first compile reaches the frame 0 beat (S47)")
 {
-    // Regressionsgate: setVisData() vor dem ersten execute() verpuffte (kein
-    // Skript-Host) — Beat/Init des allerersten Frames sahen Null-Audio und
-    // getspec lieferte 0 (der Wormhole verpasste so seinen Frame-0-Beat).
+    // Regression gate: setVisData() before the first execute() had no effect (no
+    // script host) — beat/init of the very first frame saw zero audio and
+    // getspec returned 0 (that is how the Wormhole missed its frame 0 beat).
     std::array<unsigned char, 576 * 4> vis{};
     for (int i = 0; i < 576 * 2; ++i) vis[i] = 200;   // Spektrum L/R
     ScriptGridModule grid;
@@ -274,7 +274,7 @@ TEST_CASE("ScriptGridModule: visdata BEFORE the first compile reaches the frame 
     grid.setRectCoords(true);
     grid.setBeatCode("amp=getspec(0.5,1,0)");
     grid.setPointCode("x=x; y=y; alpha=amp");
-    grid.setVisData(vis.data(), 0.0);                 // VOR dem ersten execute()
+    grid.setVisData(vis.data(), 0.0);                 // BEFORE the first execute()
     grid.execute(100.0f, 100.0f, true, 0.016f);
     CHECK(grid.lastScriptError().empty());
     CHECK(grid.node(1, 1).alpha == doctest::Approx(200.0f / 255.0f).epsilon(0.01));
@@ -309,10 +309,10 @@ TEST_CASE("ScriptLutModule: channels independent and values clamped")
     ScriptLutModule lut;
     lut.setLevelCode("red=red*2; green=0.5; blue=blue-10");
     lut.execute(false, 0.016f);
-    CHECK(lut.lut(0, 255) == doctest::Approx(1.0f));    // 2.0 geklemmt
+    CHECK(lut.lut(0, 255) == doctest::Approx(1.0f));    // 2.0 clamped
     CHECK(lut.lut(0, 64) == doctest::Approx(128.0f / 255.0f).epsilon(0.01));
     CHECK(lut.lut(1, 200) == doctest::Approx(0.5f));
-    CHECK(lut.lut(2, 100) == doctest::Approx(0.0f));    // negativ geklemmt
+    CHECK(lut.lut(2, 100) == doctest::Approx(0.0f));    // negative clamped
 }
 
 TEST_CASE("ScriptLutModule: recompute=false computes once and true every frame")
@@ -324,10 +324,10 @@ TEST_CASE("ScriptLutModule: recompute=false computes once and true every frame")
 
     SUBCASE("once (default)")
     {
-        lut.execute(false, 0.016f);   // gain=0.5, LUT gebaut
+        lut.execute(false, 0.016f);   // gain=0.5, LUT built
         const float first = lut.lut(0, 255);
         CHECK(first == doctest::Approx(0.5f));
-        lut.execute(false, 0.016f);   // gain=0.25, LUT bleibt
+        lut.execute(false, 0.016f);   // gain=0.25, LUT stays
         CHECK(lut.lut(0, 255) == doctest::Approx(first));
     }
 
@@ -352,7 +352,7 @@ TEST_CASE("ScriptLutModule: Beat script affects the next recomputation")
     lut.execute(false, 0.016f);
     CHECK(lut.lut(0, 128) == doctest::Approx(128.0f / 255.0f));
     lut.execute(true, 0.016f);   // Beat: boost=2
-    CHECK(lut.lut(0, 128) == doctest::Approx(1.0f));   // geklemmt bei 2*0.502
+    CHECK(lut.lut(0, 128) == doctest::Approx(1.0f));   // clamped at 2*0.502
 }
 
 TEST_CASE("ScriptLutModule: a shared context feeds the Level script")
@@ -366,14 +366,14 @@ TEST_CASE("ScriptLutModule: a shared context feeds the Level script")
 }
 
 // =============================================================================
-// SuperscopeModule — Basisfarbe wird vor dem Point-Code vorbelegt (AVS r_sscope)
+// SuperscopeModule — the base color is preset before the point code (AVS r_sscope)
 // =============================================================================
 
 TEST_CASE("SuperscopeModule: Frame BEFORE Beat + visdata at the first compile (S47)")
 {
-    // r_sscope.cpp:271-273: Init einmal, dann FRAME, dann Beat. Und: visdata,
-    // das VOR dem ersten execute() gesetzt wurde, muss den Frame-0-Beat
-    // erreichen (getspec > 0) — beides zusammen ist das Wormhole-Gate.
+    // r_sscope.cpp:271-273: Init once, then FRAME, then Beat. And: visdata
+    // set BEFORE the first execute() must reach the frame 0 beat
+    // (getspec > 0) — both together are the Wormhole gate.
     std::array<unsigned char, 576 * 4> vis{};
     for (int i = 0; i < 576 * 2; ++i) vis[i] = 200;   // Spektrum L/R
     const std::vector<float> silence(576, 0.0f);
@@ -384,15 +384,15 @@ TEST_CASE("SuperscopeModule: Frame BEFORE Beat + visdata at the first compile (S
     ss.setBeatCode("ti=getspec(0.5,1,0)");
     ss.setFrameCode("t=t-ti");
     ss.setPointCode("x=i*2-1; y=t");
-    ss.setVisData(vis.data(), 0.0);                   // VOR dem ersten execute()
+    ss.setVisData(vis.data(), 0.0);                   // BEFORE the first execute()
     auto pts = ss.execute(silence.data(), silence.data(), silence.data(),
                           silence.data(), 576, 100, 100, true, 0.016f);
     REQUIRE(!pts.empty());
-    CHECK(pts[0].y == doctest::Approx(0.0f));         // Frame vor Beat: t noch 0
+    CHECK(pts[0].y == doctest::Approx(0.0f));         // Frame before beat: t still 0
     pts = ss.execute(silence.data(), silence.data(), silence.data(),
                      silence.data(), 576, 100, 100, false, 0.016f);
     REQUIRE(!pts.empty());
-    // t = -ti mit ti = getspec = 200/255 (Vorzeichen je nach y-Konvention)
+    // t = -ti with ti = getspec = 200/255 (sign depending on the y convention)
     CHECK(std::abs(pts[0].y) == doctest::Approx(200.0f / 255.0f).epsilon(0.01));
 }
 
@@ -403,7 +403,7 @@ TEST_CASE("SuperscopeModule: the base color of the table is preset; code can mod
         SuperscopeModule ss;
         ss.setLuaMode(true);
         ss.setPointCount(4);
-        ss.setColorTable({0x00FF0000u});  // reine Rot-Tabelle
+        ss.setColorTable({0x00FF0000u});  // pure red table
         ss.setColorBlend(1);              // Table only
         ss.setPointCode(point);
         return ss.execute(silence.data(), silence.data(), silence.data(),

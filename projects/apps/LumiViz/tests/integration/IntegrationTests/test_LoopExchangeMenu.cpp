@@ -1,17 +1,17 @@
 /**
  ****************************************************************************************
- * @file   test_LoopAustauschMenue.cpp
- * @brief  Loop, Stufe 33d: Export und Import von Mustern, Clips und Spuren ueber die
- *         Menues der Taktachse (docs/audio/Loop_Konzept.md §4o; PE1, PE3 b, LC1 a)
+ * @file   test_LoopExchangeMenu.cpp
+ * @brief  Loop, stage 33d: export and import of patterns, clips and tracks through the
+ *         menus of the bar ruler (docs/audio/Loop_Konzept.md §4o; PE1, PE3 b, LC1 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Durch das Fenster wie im Programm: Rechtsklick, Menue (ueber den Menuebeobachter),
- * Dateiwahl (ersetzt, `Taktachse::setzeDateiwahlFuerTests`), Meldung (ueber den
- * Dialogbeobachter). Der Benutzerordner liegt in einem Wegwerf-Ordner. Die Taktachse wird
- * nicht gezeigt. `LUMIVIZ_AUSTAUSCH_BILD=<datei.png>` legt ein Bild nach den Importen ab.
+ * Through the window as in the program: right click, menu (through the menu observer),
+ * file choice (replaced, `BarRuler::setFileChoiceForTests`), message (through the
+ * dialog observer). The user folder is in a throwaway folder. The bar ruler is
+ * not shown. `LUMIVIZ_AUSTAUSCH_BILD=<datei.png>` stores an image after the imports.
  ****************************************************************************************
  */
 
@@ -37,15 +37,15 @@ using namespace lumi::loop;
 namespace
 {
 
-/// Faengt Menues, Meldungen und die Dateiwahl, solange er lebt.
+/// Catches menus, messages and the file choice for as long as it lives.
 struct Capture
 {
-    QString select;          ///< diesen Eintrag waehlen; leer = keinen
-    QStringList texts;       ///< die Eintraege des letzten Menues
-    QString response;         ///< was die Dateiwahl zurueckgibt (leer = abgebrochen)
-    QString suggestion;       ///< was die Dateiwahl vorschlug
+    QString select;          ///< select this entry; empty = none
+    QStringList texts;       ///< the entries of the last menu
+    QString response;         ///< what the file choice returns (empty = cancelled)
+    QString suggestion;       ///< what the file choice suggested
     bool saving = false;
-    QStringList messages;   ///< Text jeder Meldung
+    QStringList messages;   ///< text of each message
 
     Capture()
     {
@@ -85,7 +85,7 @@ void right(QWidget& target, QPoint place)
     QCoreApplication::sendEvent(&target, &event);
 }
 
-/// A (4 Takte) und B (8), Drums: A 0–8, B 8–16; Perc: A 4–8 — wie in test_LoopMenues.
+/// A (4 bars) and B (8), Drums: A 0–8, B 8–16; Perc: A 4–8 — as in test_LoopMenues.
 Loop arrangement()
 {
     Loop loop;
@@ -121,7 +121,7 @@ TEST_CASE("Loop exchange 33d: export and import through the menus of the bar rul
     const QDir patterns(folder.filePath(QStringLiteral("patterns")));
     const QDir tracks(folder.filePath(QStringLiteral("tracks")));
 
-    BarRuler axis;  // nicht gezeigt
+    BarRuler axis;  // not shown
     axis.resize(1400, 300);
     axis.setLoop(arrangement(), true);
     Loop last = arrangement();
@@ -131,13 +131,13 @@ TEST_CASE("Loop exchange 33d: export and import through the menus of the bar rul
         was = w;
         axis.showEdited(fresh);
     });
-    // Orte: die Mitte eines Clips; ein freier Takt in einer Zeile
-    const QRect perc = axis.clipRectangle(1, 0);  // A, Takte 4–8
+    // Places: the center of a clip; a free bar in a row
+    const QRect perc = axis.clipRectangle(1, 0);  // A, bars 4–8
     const auto atBar = [&](int channel, int t) {
         return QPoint(axis.xOfBar(t) + 4, axis.clipRectangle(channel, 0).center().y());
     };
 
-    // --- Export pattern... an B: vorgeschlagen im Benutzerordner als b.lvpattern
+    // --- Export pattern... on B: suggested in the user folder as b.lvpattern
     capture.select = QStringLiteral("Export pattern...");
     capture.response = patterns.filePath(QStringLiteral("mein_b.lvpattern"));
     right(axis, axis.clipRectangle(0, 1).center());
@@ -148,7 +148,7 @@ TEST_CASE("Loop exchange 33d: export and import through the menus of the bar rul
     REQUIRE(loadExchange(capture.response, ExchangeKind::Pattern, loaded));
     CHECK(loaded.pattern[0] == *arrangement().findPattern(QStringLiteral("B")));
 
-    // --- Export clip... am ersten Clip (A mit Hall, zwei Wiederholungen); ohne Endung angehaengt
+    // --- Export clip... on the first clip (A with reverb, two repeats); appended without an extension
     capture.select = QStringLiteral("Export clip...");
     capture.response = tracks.filePath(QStringLiteral("hall"));
     right(axis, axis.clipRectangle(0, 0).center());
@@ -157,17 +157,17 @@ TEST_CASE("Loop exchange 33d: export and import through the menus of the bar rul
     CHECK(loaded.channels[0].clips[0].repeats == 2);
     CHECK(loaded.channels[0].clips[0].effects.anyOn());
 
-    // --- Export track... am Namen von Perc
+    // --- Export track... on the name of Perc
     capture.select = QStringLiteral("Export track...");
     capture.response = tracks.filePath(QStringLiteral("perc.lvtrack"));
     right(axis, QPoint(10, perc.center().y()));
     CHECK(QFileInfo(capture.suggestion) == QFileInfo(tracks.filePath(QStringLiteral("perc.lvtrack"))));
     REQUIRE(loadExchange(capture.response, ExchangeKind::Lane, loaded));
     CHECK(loaded.channels[0].gainDb == -6.0);
-    CHECK(was.isEmpty());  // Exportieren aendert den Loop nicht
+    CHECK(was.isEmpty());  // Exporting does not change the loop
     CHECK(capture.messages.isEmpty());
 
-    // --- Import pattern... auf einen freien Takt in Perc: ein Clip B ab Takt 9, ohne Meldung
+    // --- Import pattern... on a free bar in Perc: a clip B from bar 9, without a message
     capture.select = QStringLiteral("Import pattern...");
     capture.response = patterns.filePath(QStringLiteral("mein_b.lvpattern"));
     right(axis, atBar(1, 9));
@@ -177,13 +177,13 @@ TEST_CASE("Loop exchange 33d: export and import through the menus of the bar rul
     CHECK(was == QStringLiteral("Import pattern"));
     REQUIRE(last.channels[1].clips.size() == 2);
     CHECK(last.channels[1].clips[1] == LoopClip(QStringLiteral("B"), 9, 1));
-    CHECK(last.pattern.size() == 2);  // B mitbenutzt
+    CHECK(last.pattern.size() == 2);  // B shared
     CHECK(capture.messages.isEmpty());
     CHECK(axis.selectedChannel() == 1);
     REQUIRE(axis.selection() != nullptr);
     CHECK(axis.selection()->startBar == 9);
 
-    // --- Import clip... auf Takt 2 in Perc: A mit zwei Wiederholungen reicht in Takt 4 — ein neuer Kanal
+    // --- Import clip... on bar 2 in Perc: A with two repeats reaches into bar 4 — a new channel
     capture.select = QStringLiteral("Import clip...");
     capture.response = tracks.filePath(QStringLiteral("hall.lvclip"));
     right(axis, atBar(1, 2));
@@ -196,7 +196,7 @@ TEST_CASE("Loop exchange 33d: export and import through the menus of the bar rul
     REQUIRE(capture.messages.size() == 1);
     CHECK(capture.messages[0].contains(QStringLiteral("new channel")));
 
-    // --- Import track...: Perc als vierter Kanal, die Clips an ihren Takten, Fader mit
+    // --- Import track...: Perc as the fourth channel, the clips at their bars, the fader too
     capture.select = QStringLiteral("Import track...");
     capture.response = tracks.filePath(QStringLiteral("perc.lvtrack"));
     right(axis, atBar(1, 20));
@@ -209,7 +209,7 @@ TEST_CASE("Loop exchange 33d: export and import through the menus of the bar rul
 
     if (const QString image = qEnvironmentVariable("LUMIVIZ_AUSTAUSCH_BILD"); !image.isEmpty()) CHECK(axis.grab().save(image));
 
-    // --- abgebrochen: nichts; eine Datei der falschen Art: eine Meldung, nichts
+    // --- cancelled: nothing; a file of the wrong kind: a message, nothing
     was.clear();
     capture.response.clear();
     right(axis, atBar(1, 20));

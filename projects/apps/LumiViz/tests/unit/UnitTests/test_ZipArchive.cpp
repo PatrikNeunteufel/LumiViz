@@ -1,11 +1,11 @@
 /**
- * @file test_ZipArchiv.cpp
- * @brief Ein Zip schreiben und wieder lesen (docs/core-services/
- *        Datenablage_Konzept.md, Stufe A4) — ohne App, in einem Wegwerf-Ordner.
+ * @file test_ZipArchive.cpp
+ * @brief Writing a zip and reading it again (docs/core-services/
+ *        Datenablage_Konzept.md, stage A4) — without the app, in a throwaway folder.
  *
- * `LUMIVIZ_ZIP_PROBE=<datei.zip>` legt das Archiv des ersten Falls ab, damit
- * ein fremdes Werkzeug es entpacken kann (der Beleg, dass es ein Zip ist und
- * nicht nur etwas, das wir selbst wieder lesen).
+ * `LUMIVIZ_ZIP_PROBE=<datei.zip>` stores the archive of the first case so that
+ * a foreign tool can unpack it (the evidence that it is a zip and
+ * not just something that only we can read back).
  */
 
 #include <doctest.h>
@@ -24,9 +24,9 @@ using lumi::core::ZipEntry;
 std::vector<ZipEntry> probe()
 {
     QByteArray large;
-    for (int i = 0; i < 20000; ++i) large += "LumiViz ";  // 160 000 Byte, gut zu packen
+    for (int i = 0; i < 20000; ++i) large += "LumiViz ";  // 160 000 bytes, easy to pack
     QByteArray binary;
-    for (int i = 0; i < 4096; ++i) binary += static_cast<char>((i * 37 + 11) & 0xFF);  // auch Nullen
+    for (int i = 0; i < 4096; ++i) binary += static_cast<char>((i * 37 + 11) & 0xFF);  // zeros too
     const QDateTime time(QDate(2026, 10, 3), QTime(14, 30, 20));
     return {
         {QStringLiteral("manifest.json"), QByteArray(R"({"format":"lumiviz-data"})"), time},
@@ -45,7 +45,7 @@ TEST_CASE("ZipArchive: writing and reading gives the same entries — names; byt
     const QByteArray zip = lumi::core::alsZip(intoSegment, &errorText);
     REQUIRE_MESSAGE(!zip.isEmpty(), errorText.toStdString());
     CHECK(errorText.isEmpty());
-    // gepackt: deutlich kleiner als die 160 000 Byte des grossen Eintrags
+    // packed: clearly smaller than the 160 000 bytes of the large entry
     CHECK(zip.size() < 20000);
     CHECK(zip.startsWith("PK"));
 
@@ -57,7 +57,7 @@ TEST_CASE("ZipArchive: writing and reading gives the same entries — names; byt
         CAPTURE(intoSegment[i].name.toStdString());
         CHECK(extracted[i].name == intoSegment[i].name);
         CHECK(extracted[i].data == intoSegment[i].data);
-        // ein Zip haelt die Zeit auf zwei Sekunden genau
+        // a zip keeps the time to an accuracy of two seconds
         CHECK(qAbs(extracted[i].changed.secsTo(intoSegment[i].changed)) <= 2);
     }
 
@@ -82,7 +82,7 @@ TEST_CASE("ZipArchive: into a file and back; also with umlauts in the path")
     std::vector<ZipEntry> extracted;
     REQUIRE_MESSAGE(lumi::core::readZip(filePath, extracted, &errorText), errorText.toStdString());
     CHECK(extracted == [] {
-        // die Zeit kommt auf zwei Sekunden gerundet zurueck: die Probe hat eine gerade Sekunde
+        // the time comes back rounded to two seconds: the probe has an even second
         return probe();
     }());
 }
@@ -108,7 +108,7 @@ TEST_CASE("ZipArchive: what is no zip is rejected and reported — the list stay
     CHECK_FALSE(lumi::core::fromZip(QByteArray(), extracted, &errorText));
     CHECK(extracted.size() == 1);
 
-    // ein abgeschnittenes Archiv: das Verzeichnis am Ende fehlt
+    // a truncated archive: the directory at the end is missing
     const QByteArray whole = lumi::core::alsZip(probe());
     REQUIRE(whole.size() > 100);
     CHECK_FALSE(lumi::core::fromZip(whole.left(whole.size() / 2), extracted, &errorText));
@@ -122,8 +122,8 @@ TEST_CASE("ZipArchive: what is no zip is rejected and reported — the list stay
 
 TEST_CASE("ZipArchive: a damaged entry is noticed when unpacking")
 {
-    // ein Byte mitten in den gepackten Daten des grossen Eintrags umdrehen:
-    // die Pruefsumme des Eintrags stimmt dann nicht mehr
+    // flip a byte in the middle of the packed data of the large entry:
+    // the checksum of the entry then no longer matches
     QByteArray zip = lumi::core::alsZip(probe());
     REQUIRE(zip.size() > 400);
     zip[200] = static_cast<char>(zip[200] ^ 0x5A);

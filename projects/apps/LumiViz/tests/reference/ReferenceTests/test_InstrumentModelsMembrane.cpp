@@ -1,21 +1,21 @@
 /**
  ****************************************************************************************
- * @file   test_InstrumentModelsMembran.cpp
- * @brief  InstrumentModels, Stufe 34h: Klasse 5 (Membran) — der geteilte Baustein Membran und der Kern `membrane`
+ * @file   test_InstrumentModelsMembrane.cpp
+ * @brief  InstrumentModels, stage 34h: class 5 (membrane) — the shared building block membrane and the core `membrane`
  *         (docs/audio/Instrumente_IC_Konzept.md 34h, TM1 a, TM2 a, TM4 a)
  *
  * @author Patrik Neunteufel
  * @date   November 2026
  *
  * @details
- * Ohne Qt-Anwendung, ohne Ton, ohne Engine.
+ * Without a Qt application, without sound, without an engine.
  *
- * - Membran (34h-1): der Fall „ohne Luft die Bessel-Verhaeltnisse“ aus IC `rechnung/klassen/05_membran/test_trommel.cpp`
- *   (`bb7e6d6`) mit den IC-Grenzen, dazu die Nullstellen von J_m und die Form an der Stelle.
- * - Kern `membrane` (34h-3): Tafel, Fabrik, Werte hin und zurueck; der Bezug nach der Tafel gleich IC Bit fuer Bit; die
- *   Abdruecke aus `werte/trommel_ic.txt` (IC-Quellen, `docs/modellierung/anbindung-ic/abdruck_trommel.cpp`) ueber den Kern
- *   bei Stufe 0 und ueber den direkten Aufruf mit `staerke` 0,5; die IC-Faelle aus `test_trommel.cpp` mit den IC-Grenzen;
- *   der Adapter (Stufe, Spuren, Nachklang).
+ * - Membrane (34h-1): the case "without air the Bessel ratios" from IC `rechnung/klassen/05_membran/test_trommel.cpp`
+ *   (`bb7e6d6`) with the IC limits, plus the zeros of J_m and the shape at the position.
+ * - Core `membrane` (34h-3): table, factory, values there and back; the reference by the table equal to IC bit for bit; the
+ *   fingerprints from `werte/trommel_ic.txt` (IC sources, `docs/modellierung/anbindung-ic/abdruck_trommel.cpp`) through
+ *   the core at level 0 and through the direct call with `strength` 0.5; the IC cases from `test_trommel.cpp` with the
+ *   IC limits; the adapter (level, lanes, tail).
  ****************************************************************************************
  */
 
@@ -99,7 +99,7 @@ std::string hexOf(double x)
     return t;
 }
 
-/// Die Bezuege aus IC (`werte/trommel_ic.txt`): Abdruecke der Toene und die Bezuege als Bits.
+/// The references from IC (`werte/trommel_ic.txt`): fingerprints of the tones and the references as bits.
 struct IcReference
 {
     std::map<std::string, std::string> fingerprint;
@@ -126,7 +126,7 @@ const IcReference& icReference()
     return b;
 }
 
-/// Der IC-Name einer Vorlage (TM4 a: die Dateinamen sind englisch, die IC-Namen deutsch).
+/// The IC name of a preset (TM4 a: the file names are English, the IC names German).
 std::string icName(const Preset& v) { return v.performance.name; }
 
 const Preset& templateValue(std::string_view name)
@@ -137,7 +137,7 @@ const Preset& templateValue(std::string_view name)
     return templates().front();
 }
 
-/// Die Werte einer Vorlage mit Bezug — wie `InstrumentTuneTool --reference` (einmal je Lauf).
+/// The values of a preset with its reference — like `InstrumentTuneTool --reference` (once per run).
 const Values& normalizedValues(std::string_view name)
 {
     static std::mutex lock;
@@ -154,8 +154,8 @@ const Values& normalizedValues(std::string_view name)
     return done.emplace(std::string(name), std::move(w)).first->second;
 }
 
-/// Das Spiel einer Vorlage, normiert und bereitet; `tempoPp` aus der Vorgabe (TM1 a: nicht in der Tafel — der Weg ueber
-/// `staerke` der IC-Faelle braucht ihn).
+/// The performance of a preset, normalized and prepared; `tempoPp` from the default (TM1 a: not in the table — the path
+/// through `strength` of the IC cases needs it).
 DrumPerformance preparedDrum(std::string_view name)
 {
     DrumPerformance s = performanceFrom(normalizedValues(name));
@@ -171,7 +171,7 @@ const DrumPerformance& timpani()
     return p;
 }
 
-/// Ein Ton ueber den Kern (Rechenweg Note, beginn 0).
+/// A tone through the core (computing path note, start 0).
 std::vector<float> coreTone(std::string_view name, int note, int velocityLevel, Frames hold, Frames frames, std::vector<Lane> lanes = {})
 {
     std::vector<std::string> errorText;
@@ -204,7 +204,7 @@ TEST_CASE("InstrumentModels 34h-1 membrane: without air the Bessel ratios of the
 
 TEST_CASE("InstrumentModels 34h-1 membrane: zeros of J_m and the shape of the mode")
 {
-    // Tabellenwerte (Abramowitz & Stegun Tab. 9.5): j_01, j_02, j_11, j_21
+    // Table values (Abramowitz & Stegun Tab. 9.5): j_01, j_02, j_11, j_21
     CHECK(besselNull(0, 1) == doctest::Approx(2.404825557695773).epsilon(1e-12));
     CHECK(besselNull(0, 2) == doctest::Approx(5.520078110286311).epsilon(1e-12));
     CHECK(besselNull(1, 1) == doctest::Approx(3.831705970207512).epsilon(1e-12));
@@ -216,7 +216,7 @@ TEST_CASE("InstrumentModels 34h-1 membrane: zeros of J_m and the shape of the mo
     {
         CAPTURE(x.m);
         CAPTURE(x.n);
-        // am Rand still; m > 0 in der Mitte still; die Form ist auf den groessten Betrag 1 normiert
+        // silent at the rim; m > 0 silent in the center; the shape is normalized to the largest magnitude 1
         CHECK(std::abs(formAn(x, 1.0)) < 1e-9);
         if (x.m > 0) CHECK(std::abs(formAn(x, 0.0)) < 1e-12);
         double largest = 0.0;
@@ -238,7 +238,7 @@ TEST_CASE("InstrumentModels 34h-3 core membrane: table; factory; presets; values
     CHECK(t.table.keyRangeFrom == "noteMin");
     CHECK(t.info.computePath == ComputePath::Note);
     CHECK_FALSE(t.info.bodyOnLayer);
-    // keine gestimmten Werte, keine Kurven (ein Ton fuer das ganze Instrument)
+    // no tuned values, no curves (one tone for the whole instrument)
     for (const ParameterSpec& a : t.table.values)
     {
         CAPTURE(a.name);
@@ -246,7 +246,7 @@ TEST_CASE("InstrumentModels 34h-3 core membrane: table; factory; presets; values
         CHECK(a.art != ValueKind::Curve);
         CHECK_FALSE(a.sources.empty());
     }
-    // TM4 a: die sieben Vorlagen in der Reihenfolge der IC-Vorgaben
+    // TM4 a: the seven presets in the order of the IC defaults
     std::vector<std::string> names;
     for (const Preset& v : templates()) names.push_back(v.name);
     CHECK(names == std::vector<std::string>{"low_tom", "timpani", "bass_drum", "snare_drum", "tabla", "conga", "bongo"});
@@ -257,7 +257,8 @@ TEST_CASE("InstrumentModels 34h-3 core membrane: table; factory; presets; values
         const Values previous = w;
         const std::vector<std::string> f = sanitizeValues(t.table, w);
         CHECK_MESSAGE(f.empty(), (f.empty() ? std::string() : f.front()));
-        // die Vorgaben liegen in den Grenzen: Richten aendert nichts, und zurueck ins Spiel und wieder in Werte gleich
+        // the defaults lie within the limits: sanitizing changes nothing, and back into the performance and into values
+        // again is the same
         CHECK(w == previous);
         CHECK(valuesFrom(performanceFrom(w)) == w);
         CHECK(isUnmeasured(t.table, w));
@@ -281,14 +282,14 @@ TEST_CASE("InstrumentModels 34h-3 core membrane: the reference after the table e
 
 TEST_CASE("InstrumentModels 34h-3 core membrane: fingerprints like IC — through the core at velocity level 0 and directly at mf")
 {
-    // ff an der Mitte des Umfangs ueber den Kern (TM1 a: Stufe 0 = tempoFf)
+    // ff at the middle of the key range through the core (TM1 a: level 0 = tempoFf)
     for (const Preset& v : templates())
     {
         CAPTURE(v.name);
         const int note = (v.performance.note + v.performance.noteMax) / 2;
         CHECK(fingerprint(coreTone(v.name, note, 0, 12000, 24000)) == icReference().fingerprint.at("trommel_" + icName(v) + "_ff"));
     }
-    // die Spielweisen der Snare ueber die Spuren (TM2 a)
+    // the articulations of the snare through the lanes (TM2 a)
     const struct
     {
         const char* ic;
@@ -301,9 +302,9 @@ TEST_CASE("InstrumentModels 34h-3 core membrane: fingerprints like IC — throug
               icReference().fingerprint.at(std::string("trommel_Snare_") + x.ic + "_ff"));
     }
     CHECK(fingerprint(coreTone("snare_drum", 38, 0, 12000, 24000, {laneAt(kLaneWithoutSnares, 1.0)})) == icReference().fingerprint.at("trommel_Snare_ohneTeppich_ff"));
-    // der Wirbel ueber die Laenge der Note (0,8 s)
+    // the roll over the length of the note (0.8 s)
     CHECK(fingerprint(coreTone("snare_drum", 38, 0, 38400, 48000, {laneAt(kLaneRoll, 1.0)})) == icReference().fingerprint.at("trommel_Snare_wirbel_ff"));
-    // die zwei IC-Abdruecke (mf, staerke 0,5) ueber den direkten Aufruf
+    // the two IC fingerprints (mf, strength 0.5) through the direct call
     std::vector<float> t;
     computeDrumTone(preparedDrum("low_tom"), DrumStrike{}, t, 24000);
     CHECK(fingerprint(t) == icReference().fingerprint.at("trommel_Tom_mf"));
@@ -397,15 +398,15 @@ TEST_CASE("InstrumentModels 34h-3 timpani (IC test_trommel): the note selects th
     g.glissandoCent = 0.0;
     computeDrumTone(timpani(), g, b, 48000);
     CHECK(a != b);
-    // 34h-3: die Spur pitch mit zwei Punkten ist die IC-Rampe (dieselben Toene bis auf die Rundung der Rampe), eine Spur
-    // bei 0 Cent laesst den Ton, wie er ist
+    // 34h-3: the lane pitch with two points is the IC ramp (the same tones except for the rounding of the ramp), a lane
+    // at 0 cents leaves the tone as it is
     const std::vector<float> without = coreTone("timpani", 48, -6, 12000, 48000);
     const std::vector<float> null = coreTone("timpani", 48, -6, 12000, 48000, {laneAt(lane::kPitch, 0.0)});
     CHECK(without == null);
     Lane ramp{std::string(lane::kPitch), {LanePoint{0, 0.0}, LanePoint{48000, 400.0}}};
     const std::vector<float> with = coreTone("timpani", 48, -6, 12000, 48000, {ramp});
     CHECK(with != without);
-    // am Ende 400 Cent hoeher: die (1,1) liegt eine grosse Terz hoeher (E3 statt C3) — staerker als auf C3
+    // 400 cents higher at the end: the (1,1) lies a major third higher (E3 instead of C3) — stronger than at C3
     const double c3 = 440.0 * std::exp2((48 - 69) / 12.0), e3 = c3 * std::exp2(4.0 / 12.0);
     CHECK(band(with, 36000, 8192, e3) > band(with, 36000, 8192, c3));
 }
@@ -464,7 +465,7 @@ TEST_CASE("InstrumentModels 34h-3 drum: determinism on threads")
 
 TEST_CASE("InstrumentModels 34h-3 core membrane: the adapter — velocity level in dB (TM1 a); lanes; tail")
 {
-    // TM1 a: die Geschwindigkeit folgt der Stufe in dB; der Ton wird um rund so viel leiser (S179 gemessen: Tom −20,3 dB)
+    // TM1 a: the velocity follows the level in dB; the tone gets softer by about as much (S179 measured: tom −20.3 dB)
     const std::vector<float> ff = coreTone("low_tom", 45, 0, 12000, 48000);
     const std::vector<float> soft = coreTone("low_tom", 45, -20, 12000, 48000);
     const double distance = dB(rms(soft) / rms(ff));
@@ -472,15 +473,15 @@ TEST_CASE("InstrumentModels 34h-3 core membrane: the adapter — velocity level 
     CHECK(distance < -17.0);
     CHECK(distance > -24.0);
     CHECK(peak(ff) == doctest::Approx(kNormPeak).epsilon(0.05));
-    // die Spur stroke rundet und klemmt
+    // the lane stroke rounds and clamps
     CHECK(strikeFrom(-1.0) == Strike::Normal);
     CHECK(strikeFrom(3.4) == Strike::Rimshot);
     CHECK(strikeFrom(9.0) == Strike::Damped);
-    // ohne Wirbel ist die Laenge der Note gleich (kein Daempfer): derselbe Ton bei kurzer und langer Note
+    // without a roll the length of the note does not matter (no damper): the same tone for a short and a long note
     CHECK(coreTone("low_tom", 45, -6, 1200, 24000) == coreTone("low_tom", 45, -6, 24000, 24000));
-    // die feste Trommel spielt auf jeder Note denselben Ton (die Rolle im Kit, Note 36)
+    // the fixed drum plays the same tone on every note (the role in the kit, note 36)
     CHECK(coreTone("low_tom", 36, -6, 1200, 24000) == coreTone("low_tom", 45, -6, 1200, 24000));
-    // der Nachklang: danach ist der Ton um mindestens 50 dB unter seiner Spitze
+    // the tail: after it the tone is at least 50 dB below its peak
     for (const Preset& v : templates())
     {
         CAPTURE(v.name);
@@ -497,7 +498,7 @@ TEST_CASE("InstrumentModels 34h-3 core membrane: the adapter — velocity level 
         const std::span<const float> ending = std::span<const float>(tone).subspan(tone.size() - 4800, 4800);
         CHECK(dB(rms(ending) / peak(tone)) < -50.0);
     }
-    // innere Groessen
+    // inner quantities
     const std::shared_ptr<const ToneCore> k = cores().create(kCoreName, normalizedValues("snare_drum"));
     InnerQuantities innerQuantities;
     innerQuantities.requested = {"contact", "glide"};

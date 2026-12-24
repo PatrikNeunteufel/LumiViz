@@ -1,15 +1,16 @@
 /**
  ****************************************************************************************
- * @file   test_LoopBlech.cpp
- * @brief  Stufe 34m-8: der Kern `lipReed` im Ton der App — Schalter-Spuren ueber die Zeit (BW5 a), Fall, Doit und Growl
- *         an der Note (BW1 a, BW2 a), der Daempfer als Spur `mute` (BW3 a) (docs/audio/Instrumente_IC_Konzept.md 34m-8)
+ * @file   test_LoopBrass.cpp
+ * @brief  Stage 34m-8: the core `lipReed` in the sound of the app — switch lanes over time (BW5 a), fall, doit and growl
+ *         at the note (BW1 a, BW2 a), the mute as lane `mute` (BW3 a) (docs/audio/Instrumente_IC_Konzept.md 34m-8)
  *
  * @author Patrik Neunteufel
- * @date   Dezember 2026
+ * @date   December 2026
  *
  * @details
- * Ohne Qt-Anwendung, ohne Ton, ohne Engine. Die Posaune als Kern-Schicht mit der Stimmung aus `werte/blech_ic.txt` (die
- * `.lvinst` kommen mit 34m-9). Liest vom Arbeitsordner aus — die Test-Exe aus dem Projekt-Root starten.
+ * Without a Qt application, without sound, without an engine. The trombone as a core layer with the tuning from
+ * `werte/blech_ic.txt` (the `.lvinst` files come with 34m-9). Reads from the working folder — start the test exe from the
+ * project root.
  ****************************************************************************************
  */
 
@@ -21,9 +22,9 @@
 #include "InstrumentCore/Pool.hpp"
 #include "InstrumentModels/Cores.hpp"
 #include "LoopWithoutEngine.hpp"
-#include "UI/widgets/OperationHelp.hpp"  // setzeDialogBeobachterFuerTests (34m-10f-6b)
+#include "UI/widgets/OperationHelp.hpp"  // setDialogObserverForTests (34m-10f-6b)
 #include "InstrumentModels/brass/BrassCore.hpp"
-#include "InstrumentMeasure/BrassMeasurement.hpp"  // tonhoeheNahe (34m-10f-5 Messfall)
+#include "InstrumentMeasure/BrassMeasurement.hpp"  // pitchNear (34m-10f-5 measurement case)
 #include "loop/Info.hpp"
 #include "loop/Editing.hpp"
 #include "loop/Instrument.hpp"
@@ -80,7 +81,7 @@ namespace
 
 constexpr int kRate = 48000;
 
-/// Die Posaune als Kern-Schicht: die Vorlage mit den gestimmten Kurven aus `werte/blech_ic.txt` und Bezug 1.
+/// The trombone as a core layer: the preset with the tuned curves from `werte/blech_ic.txt` and reference 1.
 Instrument trombone()
 {
     const brass::Preset* v = nullptr;
@@ -102,7 +103,8 @@ Instrument trombone()
         z >> name >> note >> hex >> value;
         curves[name].points.push_back({note, value});
     }
-    REQUIRE(curves.size() == 22);  // seit S272 dazu zehn Stufen und die Dynamik (BD1 a, BD3 a), seit S282 der Anteil der Lippe (ST1-2 a)
+    REQUIRE(curves.size() == 22);  // since S272 also ten steps and the dynamics (BD1 a, BD3 a), since S282 the share of
+                                   // the lip (ST1-2 a)
     for (auto& [name, k] : curves)
     {
         k.evidenceLevel = core_models::EvidenceLevel::Calculation;
@@ -138,11 +140,12 @@ ToneSpec tone(int height, int durationMs)
     return t;
 }
 
-// --- 34m-9: die mitgelieferten Dateien (LR11-1 a: Posaune und Trompete; das Alphorn wartet auf die Herleitung) ---------
+// --- 34m-9: the bundled files (LR11-1 a: trombone and trumpet; the alphorn waits for the derivation) ---------
 
 const std::vector<std::string>& bundled()
 {
-    static const std::vector<std::string> n = {"trombone", "trumpet", "alphorn"};  // das Alphorn seit S274 (LR11-2 a, RT3 e, BS3 a)
+    static const std::vector<std::string> n = {"trombone", "trumpet", "alphorn"};  // the alphorn since S274 (LR11-2 a, RT3 e,
+                                                                                   // BS3 a)
     return n;
 }
 
@@ -159,7 +162,7 @@ QString fileOf(const brass::Preset& v)
     return QStringLiteral("asset/loop/instruments/") + QString::fromStdString(v.name) + QStringLiteral(".lvinst");
 }
 
-/// Ohne Pedale (ein Blech hat keinen Daempfer im Sinne der Tastatur; den Umfang traegt die Tafel, KL4 a).
+/// Without pedals (a brass instrument has no damper in the sense of the keyboard; the table carries the key range, KL4 a).
 Keyboard keyboardOf(const brass::BrassPerformance& s)
 {
     Keyboard t;
@@ -171,7 +174,7 @@ Keyboard keyboardOf(const brass::BrassPerformance& s)
     return t;
 }
 
-/// Das Instrument einer Vorlage, wie es das Programm schreibt — ohne gestimmte Werte und Bezug (die setzt das Werkzeug).
+/// The instrument of a preset, as the program writes it — without tuned values and reference (the tool sets those).
 Instrument forWriting(const brass::Preset& v)
 {
     Instrument i;
@@ -179,15 +182,15 @@ Instrument forWriting(const brass::Preset& v)
     Layer s;
     s.name = i.title;
     s.coreName = QString::fromUtf8(brass::kCoreName.data(), static_cast<qsizetype>(brass::kCoreName.size()));
-    s.coreValues = brass::valuesOf(v);  // mit den Quellen der Vorlage (QM1 a)
+    s.coreValues = brass::valuesOf(v);  // with the sources of the preset (QM1 a)
     std::vector<std::string> errorText;
-    sanitizeLayer(s, &errorText);  // meldet die leeren gestimmten — die stimmt das Werkzeug
+    sanitizeLayer(s, &errorText);  // reports the empty tuned ones — the tool tunes them
     i.layers[0] = s;
     i.keyboard = keyboardOf(v.performance);
     return i;
 }
 
-/// Die Stimmung und der Bezug aus `werte/blech_ic.txt` je Instrument.
+/// The tuning and the reference from `werte/blech_ic.txt` per instrument.
 struct EvidenceBrass
 {
     std::map<std::string, std::map<std::string, std::vector<core_models::NoteValue>>> curves;
@@ -230,7 +233,7 @@ const EvidenceBrass& evidenceBrass()
     return b;
 }
 
-/// Das Alphorn als Kern-Schicht aus der Vorlage (ohne Stimmung: die spielbaren Tasten haengen nur an der Liste).
+/// The alphorn as a core layer from the preset (without tuning: the playable keys depend only on the list).
 Instrument alphornWithoutTuning()
 {
     Instrument i;
@@ -247,7 +250,7 @@ Instrument alphornWithoutTuning()
 
 TEST_CASE("Loop brass 34m-9: trombone and trumpet and alphorn carry their preset and their tuning (LUMIVIZ_BLECH_INSTRUMENTE_SCHREIBEN)")
 {
-    // LUMIVIZ_BLECH_INSTRUMENTE_SCHREIBEN=1 schreibt alle, =<name>[,<name>…] nur diese (S274: das Alphorn allein)
+    // LUMIVIZ_BLECH_INSTRUMENTE_SCHREIBEN=1 writes all, =<name>[,<name>…] only these (S274: the alphorn alone)
     const QString write = qEnvironmentVariable("LUMIVIZ_BLECH_INSTRUMENTE_SCHREIBEN");
     if (!write.isEmpty())
         for (const std::string& n : bundled())
@@ -259,7 +262,7 @@ TEST_CASE("Loop brass 34m-9: trombone and trumpet and alphorn carry their preset
             REQUIRE(out.write(QJsonDocument(alsJson(forWriting(v))).toJson(QJsonDocument::Indented)) > 0);
             MESSAGE(v.name << ".lvinst written — then InstrumentTuneTool <file> --all --reference, then instrument_catalog.py");
         }
-    // Zwischenstand zum Ausprobieren (S273, nicht mitgeliefert, LR11-1 a): das Alphorn als Datei ausserhalb des Repos
+    // Interim state for trying out (S273, not bundled, LR11-1 a): the alphorn as a file outside the repo
     if (const QString demo = qEnvironmentVariable("LUMIVIZ_BLECH_DEMO_ALPHORN"); !demo.isEmpty())
     {
         Instrument i = forWriting(templateValue("alphorn"));
@@ -288,9 +291,9 @@ TEST_CASE("Loop brass 34m-9: trombone and trumpet and alphorn carry their preset
         REQUIRE(actual.keyboard.has_value());
         CHECK(*actual.keyboard == keyboardOf(v.performance));
         core_models::Values sanitized = s.coreValues;
-        CHECK(core_models::sanitizeValues(table, sanitized).empty());  // vollstaendig gestimmt, mit Bezug
+        CHECK(core_models::sanitizeValues(table, sanitized).empty());  // completely tuned, with reference
 
-        // die Werte der Vorlage (gerichtet), ohne die gestimmten und den Bezug
+        // the values of the preset (sanitized), without the tuned ones and the reference
         core_models::Values target = brass::valuesOf(v);
         (void)core_models::sanitizeValues(table, target);
         for (const core_models::ParameterSpec& a : table.values)
@@ -301,7 +304,7 @@ TEST_CASE("Loop brass 34m-9: trombone and trumpet and alphorn carry their preset
             REQUIRE(w != nullptr);
             CHECK_MESSAGE(*w == *target.find(a.name), "stale — LUMIVIZ_BLECH_INSTRUMENTE_SCHREIBEN=1, InstrumentTuneTool, instrument_catalog.py");
         }
-        // die Stimmung des Werkzeugs gleich der des Stimmers in der Bezugsdatei, Punkt fuer Punkt; der Bezug ebenso
+        // the tuning of the tool equals that of the tuner in the reference file, point by point; the reference too
         int tuned = 0;
         for (const core_models::ParameterSpec& a : table.values)
         {
@@ -311,7 +314,7 @@ TEST_CASE("Loop brass 34m-9: trombone and trumpet and alphorn carry their preset
             CHECK_MESSAGE(s.coreValues.curve(a.name).points == evidenceBrass().curves.at(v.name).at(a.name), "stale — InstrumentTuneTool <file> --all --reference");
             ++tuned;
         }
-        CHECK(tuned == 22);  // seit S282 mit dem Anteil der Lippe (ST1-2 a)
+        CHECK(tuned == 22);  // since S282 with the share of the lip (ST1-2 a)
         REQUIRE_MESSAGE(evidenceBrass().reference.count(v.name) == 1, "bezugLv missing — LUMIVIZ_BLECH_BEZUG_SCHREIBEN=1");
         CHECK(s.coreValues.number(table.referenceValue) == evidenceBrass().reference.at(v.name));
     }
@@ -319,7 +322,7 @@ TEST_CASE("Loop brass 34m-9: trombone and trumpet and alphorn carry their preset
 
 TEST_CASE("Loop brass 34m-9: keys that cannot be played in info and Creator and editor (NT1 a)")
 {
-    // die Posaune: 34 und 41–74 (LR17 a) — die Luecke 35–40 stumm, ohne Naturtoene
+    // the trombone: 34 and 41–74 (LR17 a) — the gap 35–40 muted, without natural tones
     const std::vector<core_models::PlayableKey> p = corePlayableKeys(theTrombone());
     REQUIRE(p.size() == 35);
     CHECK(p.front().note == 34);
@@ -329,9 +332,9 @@ TEST_CASE("Loop brass 34m-9: keys that cannot be played in info and Creator and 
     CHECK(keyIsSounding(p, 34));
     CHECK_FALSE(keyIsSounding(p, 37));
     CHECK_FALSE(keyIsSounding(p, 75));
-    CHECK(keyIsSounding({}, 37));  // ohne Angabe klingt jede Taste
+    CHECK(keyIsSounding({}, 37));  // without a spec every key sounds
 
-    // das Alphorn: 17 Naturtoene 2–18 (BF2 a), die Taste mit ihrer Nummer
+    // the alphorn: 17 natural tones 2–18 (BF2 a), the key with its number
     const Instrument alphorn = alphornWithoutTuning();
     const std::vector<core_models::PlayableKey> a = corePlayableKeys(alphorn);
     REQUIRE(a.size() == 17);
@@ -341,7 +344,7 @@ TEST_CASE("Loop brass 34m-9: keys that cannot be played in info and Creator and 
     CHECK(a.back().naturalTone == 18);
     CHECK(core_models::middlePlayableKey(brass::coreType(), alphorn.layers[0].coreValues) == 61);
 
-    // eine ausgeschaltete Schicht zaehlt nicht; eine andere eingeschaltete hebt die Einschraenkung auf; der Versatz verschiebt
+    // a layer that is switched off does not count; another one switched on lifts the restriction; the offset shifts
     Instrument withOffset = alphorn;
     withOffset.layers[0].offsetSemitones = 12;
     CHECK(corePlayableKeys(withOffset).front().note == 30);
@@ -355,7 +358,7 @@ TEST_CASE("Loop brass 34m-9: keys that cannot be played in info and Creator and 
     std::unique_ptr<QApplication> own;
     if (QApplication::instance() == nullptr) own = std::make_unique<QApplication>(argc, argv);
 
-    // Creator: die Klaviatur C3–C5 — am Alphorn klingen nur die Naturtoene, eine stumme Taste gibt keinen Ton
+    // Creator: the keyboard C3–C5 — on the alphorn only the natural tones sound, a muted key gives no tone
     KeyStrip bar;
     bar.resize(300, 48);
     bar.setPlayable(a);
@@ -378,7 +381,7 @@ TEST_CASE("Loop brass 34m-9: keys that cannot be played in info and Creator and 
     click(54);
     CHECK(requested == 54);
 
-    // Editor: eine Note auf G4 (67) ist stumm, der Hinweis nennt die beiden naechsten Naturtoene
+    // Editor: a note on G4 (67) is muted, the hint names the two nearest natural tones
     NoteGrid grid;
     grid.setPlayable(a);
     CHECK(grid.keySoundsHere(66));
@@ -388,7 +391,7 @@ TEST_CASE("Loop brass 34m-9: keys that cannot be played in info and Creator and 
     grid.setPlayable(p);
     CHECK(grid.mutedHint(37) == QStringLiteral("The core does not play this key — this note stays silent. Nearest: A#1 or F2"));
 
-    // Bild fuer die Sichtpruefung (wie die Skizze): LUMIVIZ_EDITOR_BLECH_BILD=<datei.png> legt dazu <datei>_stumm.png ab
+    // Image for the visual check (like the sketch): LUMIVIZ_EDITOR_BLECH_BILD=<file.png> also stores <file>_stumm.png
     if (const QString image = qEnvironmentVariable("LUMIVIZ_EDITOR_BLECH_BILD"); !image.isEmpty())
     {
         Pattern m;
@@ -428,7 +431,7 @@ TEST_CASE("Loop brass 34m-8: info; name of the tone and planning of the switch l
     CHECK(k("mute").defaultValue == 0.0);
     CHECK(k("wah").defaultValue == 1.0);
 
-    // der Name traegt Verlauf und Spielweise und zerlegt sich wieder
+    // the name carries contour and articulation and can be parsed again
     ToneSpec t = tone(58, 800);
     t.articulations = kFall | kGrowl;
     t.switchContour = {{QStringLiteral("mute"), {{0, 3.0}}}, {QStringLiteral("wah"), {{0, 1.0}, {200, 1.0}, {200, 0.0}, {400, 0.0}, {400, 1.0}}}};
@@ -440,8 +443,8 @@ TEST_CASE("Loop brass 34m-8: info; name of the tone and planning of the switch l
     REQUIRE(parseTone(name, back));
     CHECK(back == t);
 
-    // die Planung: ein Takt bei 120 bpm (125 ms je Schritt), eine Note ueber den ganzen Takt, Wah ab Schritt 4 zu, ab 8 offen,
-    // dazu Fall und Growl an der Note; die Spur mute erst ab Schritt 2 — davor der Wert ohne Spur
+    // the planning: one bar at 120 bpm (125 ms per step), one note over the whole bar, wah closed from step 4, open from 8,
+    // plus fall and growl at the note; the lane mute only from step 2 — before that the value without a lane
     Loop loop;
     loop.bpm = 120.0;
     loop.stepsPerBeat = 4;
@@ -454,14 +457,14 @@ TEST_CASE("Loop brass 34m-8: info; name of the tone and planning of the switch l
     m.timeLanes.switchControl = {SwitchLane{QStringLiteral("mute"), {{2.0, 3.0}}},
                              SwitchLane{QStringLiteral("wah"), {{4.0, 0.0}, {8.0, 1.0}}}};
     const ToneSpec planned = toneInClip(loop, m, 1, 0, 0, a);
-    CHECK(planned.articulations == (kFall | kGrowl));  // Palm mute liest der Kern nicht
+    CHECK(planned.articulations == (kFall | kGrowl));  // the core does not read Palm mute
     CHECK(planned.coreTracks.empty());
     REQUIRE(planned.switchContour.size() == 2);
     CHECK(planned.switchContour[0] == SwitchContour{QStringLiteral("mute"), {{0, 0.0}, {250, 0.0}, {250, 3.0}}});
     CHECK(planned.switchContour[1] == SwitchContour{QStringLiteral("wah"), {{0, 1.0}, {500, 1.0}, {500, 0.0}, {1000, 0.0}, {1000, 1.0}}});
 
-    // SR2 a (S273): durch die Datei (Schreiben, Lesen, Richten) bleiben Harmon (3) und ein halb offenes Wah (0,5) — bis S273
-    // rundete das Richten jeden Schalter auf −1 … 1
+    // SR2 a (S273): through the file (writing, reading, sanitizing) harmon (3) and a half-open wah (0.5) are kept —
+    // until S273 sanitizing rounded every switch to −1 … 1
     {
         Loop withFile = loop;
         Pattern d = m;
@@ -479,7 +482,7 @@ TEST_CASE("Loop brass 34m-8: info; name of the tone and planning of the switch l
         CHECK(fromFile.switchContour[1] == SwitchContour{QStringLiteral("wah"), {{0, 1.0}, {500, 1.0}, {500, 0.5}}});
     }
 
-    // ohne dauernde Anregung (Harfe, Pedale): weiter der Wert am Anschlag
+    // without continuous excitation (harp, pedals): still the value at the onset
     InstrumentInfo without = a;
     without.switchesOverTime = false;
     without.blown = false;
@@ -494,7 +497,7 @@ TEST_CASE("Loop brass 34m-8: wah; mute; fall and growl reach the core through th
     ToneSpec open = tone(58, 800);
     const Sound k0 = renderTone(p, open, kRate);
     REQUIRE_FALSE(k0.data.empty());
-    // der Harmon (3) mit der Hand: zu ab 200 ms, offen ab 400 ms — anders als der Harmon ohne Hand
+    // the harmon (3) with the hand: closed from 200 ms, open from 400 ms — different from the harmon without the hand
     ToneSpec harmon = open;
     harmon.switchContour = {{QStringLiteral("mute"), {{0, 3.0}}}};
     ToneSpec wah = open;
@@ -502,7 +505,7 @@ TEST_CASE("Loop brass 34m-8: wah; mute; fall and growl reach the core through th
     const Sound kh = renderTone(p, harmon, kRate), kw = renderTone(p, wah, kRate);
     CHECK(kh.data != k0.data);
     CHECK(kw.data != kh.data);
-    // Fall und Growl an der Note
+    // fall and growl at the note
     for (const int bit : {kFall, kDoit, kGrowl})
     {
         CAPTURE(bit);
@@ -516,13 +519,13 @@ TEST_CASE("Loop brass 34m-10e: the lines breath and lip — info; file; planning
 {
     const InstrumentInfo a = infoOf(theTrombone());
     REQUIRE(a.lines.size() == 2);
-    CHECK(a.lines[0] == CoreLineSpec{QStringLiteral("breath"), 0.0, 2.0, 1.0, QString()});  // SB1 a: bis 2
+    CHECK(a.lines[0] == CoreLineSpec{QStringLiteral("breath"), 0.0, 2.0, 1.0, QString()});  // SB1 a: up to 2
     CHECK(a.lines[1] == CoreLineSpec{QStringLiteral("lip"), -brass::kLipCentMax, brass::kLipCentMax, 0.0, QStringLiteral("cent")});
-    // die Linien sind keine Schalter
+    // the lines are not switches
     for (const CoreSwitch& s : a.switches) CHECK((s.name != QLatin1String("breath") && s.name != QLatin1String("lip")));
 
-    // ein Takt bei 120 bpm (125 ms je Schritt), eine Note ueber den Takt; Atem ab Schritt 4 von 1 auf 0,6 bis Schritt 12,
-    // Lippe −30 Cent ab dem Anfang
+    // one bar at 120 bpm (125 ms per step), one note over the bar; breath from step 4 from 1 to 0.6 until step 12,
+    // lip −30 cents from the start
     Loop loop;
     loop.bpm = 120.0;
     loop.stepsPerBeat = 4;
@@ -537,7 +540,7 @@ TEST_CASE("Loop brass 34m-10e: the lines breath and lip — info; file; planning
     loop.pattern = {m};
     loop.channels = {{m.name, true, {{m.name, 0, 1}}}};
 
-    // die Datei: `lines` steht immer da (auch leer), Fassung 21, und kommt unverändert zurueck
+    // the file: `lines` is always there (even empty), version 21, and comes back unchanged
     {
         const QJsonObject json = alsJson(loop);
         CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);
@@ -551,14 +554,15 @@ TEST_CASE("Loop brass 34m-10e: the lines breath and lip — info; file; planning
         const QJsonObject lanes =
             empty.value(QStringLiteral("patterns")).toArray().first().toObject().value(QStringLiteral("lanes")).toObject();
         CHECK(lanes.contains(QStringLiteral("lines")));
-        // Wiederholen beim Verlaengern nimmt die Linien mit
+        // repeating when lengthening takes the lines along
         Loop longer = loop;
         REQUIRE(setPatternBars(longer, QStringLiteral("Notes"), 2, true));
         REQUIRE(longer.pattern.front().timeLanes.lines.size() == 2);
         CHECK(longer.pattern.front().timeLanes.lines[0].points.size() == 4);
     }
 
-    // die Planung: ueber die ganze Dauer (dauernde Anregung), auf der Bahn der Schalter — die Vorgabe 1 bis Schritt 4
+    // the planning: over the whole duration (continuous excitation), on the path of the switches — the default 1 until
+    // step 4
     const ToneSpec planned = toneInClip(loop, m, 1, 0, 0, a);
     CHECK(planned.coreTracks.empty());
     REQUIRE(planned.switchContour.size() == 2);
@@ -568,25 +572,25 @@ TEST_CASE("Loop brass 34m-10e: the lines breath and lip — info; file; planning
           planned.switchContour[0].points.end());
     CHECK(planned.switchContour[1].name == QLatin1String("lip"));
     CHECK(planned.switchContour[1].points.front() == SwitchPoint{0, -30.0});
-    // der Name traegt beide und zerlegt sich wieder
+    // the name carries both and can be parsed again
     const QString name = toneSound(planned);
     CHECK(name.contains(QStringLiteral(":zbreath@0=1")));
     CHECK(name.contains(QStringLiteral("/lip@0=-30")));
     ToneSpec back;
     REQUIRE(parseTone(name, back));
     CHECK(back.switchContour == planned.switchContour);
-    // geklemmt nach dem Kern: Lippe −5000 Cent wird −1200
+    // clamped according to the core: lip −5000 cents becomes −1200
     Pattern farEnd = m;
     farEnd.timeLanes.lines = {LineLane{QStringLiteral("lip"), {{0.0, -5000.0}}}};
     CHECK(toneInClip(loop, farEnd, 1, 0, 0, a).switchContour.front().points.front().value == -brass::kLipCentMax);
-    // ohne dauernde Anregung: der Wert am Anschlag
+    // without continuous excitation: the value at the onset
     InstrumentInfo atOnset = a;
     atOnset.switchesOverTime = false;
     const ToneSpec fixed = toneInClip(loop, m, 1, 0, 0, atOnset);
     CHECK(fixed.switchContour.empty());
     CHECK(fixed.coreTracks == std::vector<CoreLaneValue>{{QStringLiteral("breath"), 1.0}, {QStringLiteral("lip"), -30.0}});
 
-    // der Ton der App: Atem und Lippe erreichen den Kern
+    // the sound of the app: breath and lip reach the core
     const Instrument& p = theTrombone();
     ToneSpec open = tone(58, 800);
     const Sound k0 = renderTone(p, open, kRate);
@@ -596,7 +600,7 @@ TEST_CASE("Loop brass 34m-10e: the lines breath and lip — info; file; planning
     lip.switchContour = {{QStringLiteral("lip"), {{0, -30.0}}}};
     CHECK(renderTone(p, breath, kRate).data != k0.data);
     CHECK(renderTone(p, lip, kRate).data != k0.data);
-    // eine Linie, die ueberall die Vorgabe traegt, aendert nichts
+    // a line that carries the default everywhere changes nothing
     ToneSpec defaultValue = open;
     defaultValue.switchContour = {{QStringLiteral("breath"), {{0, 1.0}}}, {QStringLiteral("lip"), {{0, 0.0}}}};
     CHECK(renderTone(p, defaultValue, kRate).data == k0.data);
@@ -604,7 +608,7 @@ TEST_CASE("Loop brass 34m-10e: the lines breath and lip — info; file; planning
 
 TEST_CASE("Loop brass 34m-10d-1: seed per occurrence — info; planning; name; version of a clip; tone (SA1 a)")
 {
-    // seit 34m-10d-2 tragen die Vorgaben Schwankung und Rauschen; die Posaune ohne Zufall setzt sie auf 0
+    // since 34m-10d-2 the defaults carry fluctuation and noise; the trombone without randomness sets them to 0
     REQUIRE_FALSE(theTrombone().layers.empty());
     CHECK(infoOf(theTrombone()).randomPerOccurrence);
     Instrument p = theTrombone();
@@ -615,11 +619,11 @@ TEST_CASE("Loop brass 34m-10d-1: seed per occurrence — info; planning; name; v
     Instrument z = p;
     REQUIRE_FALSE(z.layers.empty());
     z.layers.front().coreValues.set("lipSpreadMf", 0.003);
-    for (const char* n : {"jetNoisePp", "jetNoiseMf", "jetNoiseFf"}) z.layers.front().coreValues.set(n, 0.02);  // in jeder Staerke
+    for (const char* n : {"jetNoisePp", "jetNoiseMf", "jetNoiseFf"}) z.layers.front().coreValues.set(n, 0.02);  // at every strength
     const InstrumentInfo a = infoOf(z);
     REQUIRE(a.randomPerOccurrence);
 
-    // zwei Kanaele mit demselben Muster, je zwei Durchlaeufe zu zwei Noten
+    // two channels with the same pattern, two passes of two notes each
     Loop loop;
     loop.bpm = 120.0;
     loop.stepsPerBeat = 4;
@@ -644,7 +648,7 @@ TEST_CASE("Loop brass 34m-10d-1: seed per occurrence — info; planning; name; v
             {
                 const ToneSpec t = toneInClip(loop, mu, 2, r, i, a, {}, 0, reason);
                 CHECK(t.seed != 0u);
-                CHECK(toneInClip(loop, mu, 2, r, i, a, {}, 0, reason) == t);  // bei jedem Planen dieselbe
+                CHECK(toneInClip(loop, mu, 2, r, i, a, {}, 0, reason) == t);  // the same at every planning
                 const QString name = toneSound(t);
                 CHECK(name.contains(QStringLiteral(":r%1").arg(t.seed)));
                 ToneSpec back;
@@ -656,14 +660,14 @@ TEST_CASE("Loop brass 34m-10d-1: seed per occurrence — info; planning; name; v
     std::vector<std::uint32_t> different = seeds;
     std::sort(different.begin(), different.end());
     different.erase(std::unique(different.begin(), different.end()), different.end());
-    CHECK(different.size() == seeds.size());  // je Kanal, Durchlauf und Note eine andere
-    // ohne Zufall keine Saat, derselbe Name wie bisher
+    CHECK(different.size() == seeds.size());  // a different one per channel, pass and note
+    // without randomness no seed, the same name as before
     const ToneSpec without = toneInClip(loop, mu, 2, 0, 0, infoOf(p), {}, 0, seedBaseOf(loop.channels[0], loop.channels[0].clips.front()));
     CHECK(without.seed == 0u);
     CHECK_FALSE(toneSound(without).contains(QStringLiteral(":r")));
 
-    // die Fassung eines Clips (Freeze, Sanduhr, Bounce) nennt dieselben Klaenge wie der ganze Loop — sie setzt Kennung und
-    // Anfang neu, der Grund der Saat kommt mit (`LoopClip::saatImLoop`)
+    // the version of a clip (freeze, hourglass, bounce) names the same sounds as the whole loop — it sets id and
+    // start anew, the base of the seed comes along (`LoopClip::seedInLoop`)
     const InstrumentLookup from = [&](const QString&) { return a; };
     const QStringList all = loop.soundNames(from);
     QStringList perChannel[2];
@@ -681,7 +685,7 @@ TEST_CASE("Loop brass 34m-10d-1: seed per occurrence — info; planning; name; v
     }
     for (const QString& name : perChannel[0]) CHECK_FALSE(perChannel[1].contains(name));
 
-    // der Ton: ohne Saat wie ohne Zufall, mit Saat wiederholbar und je Saat anders
+    // the tone: without a seed as without randomness, with a seed repeatable and different per seed
     const ToneSpec t0 = tone(58, 600);
     const Sound k0 = renderTone(p, t0, kRate);
     REQUIRE_FALSE(k0.data.empty());
@@ -715,7 +719,7 @@ TEST_CASE("Loop brass 34m-8: the editor after the sketch — lanes mute and wah;
     grid.resize(NoteGrid::kKeyboardWidth + 20 * NoteGrid::kStepWidth, 600);
     CHECK(grid.playsBlown());
 
-    // die Zeile Lanes bietet beide Schalter an; mute in Stufen bis Harmon, wah von 0 bis 1
+    // the row Lanes offers both switches; mute in steps up to harmon, wah from 0 to 1
     const NoteGrid::StripLane mute{ControlLane::Sustain, QStringLiteral("mute")}, wah{ControlLane::Sustain, QStringLiteral("wah")};
     const std::vector<NoteGrid::StripLane> offered = grid.offeredLanes();
     CHECK(std::find(offered.begin(), offered.end(), mute) != offered.end());
@@ -726,7 +730,7 @@ TEST_CASE("Loop brass 34m-8: the editor after the sketch — lanes mute and wah;
     CHECK(grid.laneValueText(mute, 3.0) == QStringLiteral("Harmon"));
     CHECK(grid.laneValueText(wah, 0.25) == QStringLiteral("0.25"));
 
-    // Fall, Doit, Growl an der markierten Note; Fall und Doit schliessen sich aus
+    // fall, doit, growl at the marked note; fall and doit exclude each other
     grid.markAll();
     REQUIRE(grid.toggleArticulation(kFall));
     REQUIRE(grid.toggleArticulation(kGrowl));
@@ -734,7 +738,7 @@ TEST_CASE("Loop brass 34m-8: the editor after the sketch — lanes mute and wah;
     REQUIRE(grid.toggleArticulation(kDoit));
     CHECK(grid.pattern().notes[0].articulations == (kDoit | kGrowl));
     CHECK(NoteGrid::articulationAbbreviation(kDoit | kGrowl) == QString::fromUtf8("Gr ↗"));
-    // an einem Instrument ohne geblasene Spielweise nicht
+    // not on an instrument without a blown articulation
     NoteGrid without;
     without.setPattern(m, 4, 4);
     without.markAll();
@@ -750,8 +754,8 @@ TEST_CASE("Loop brass 34m-8: the editor after the sketch — lanes mute and wah;
 
 TEST_CASE("Loop brass 34m-10e: breath and lip in the instrument editor after the sketch — through the editor (LUMIVIZ_EDITOR_ATEM_BILD)")
 {
-    // wie im Programm: das Raster meldet, der Editor baut die neue Fassung des Loops, sie kommt mit setLoop zurueck; die
-    // Posaune ist die mitgelieferte (`trombone.lvinst`)
+    // as in the program: the grid reports, the editor builds the new version of the loop, it comes back with setLoop; the
+    // trombone is the bundled one (`trombone.lvinst`)
     int argc = 1;
     char arg0[] = "UnitTests";
     char* argv[] = {arg0, nullptr};
@@ -786,7 +790,7 @@ TEST_CASE("Loop brass 34m-10e: breath and lip in the instrument editor after the
         QCoreApplication::sendEvent(&target, &los);
     };
 
-    // die Zeile Lanes: breath und lip nach den Steuer-Spuren, vor den Schaltern des Kerns
+    // the row Lanes: breath and lip after the controller lanes, before the switches of the core
     const NoteGrid::StripLane breath{ControlLane::Sustain, {}, false, QStringLiteral("breath")};
     const NoteGrid::StripLane lip{ControlLane::Sustain, {}, false, QStringLiteral("lip")};
     const NoteGrid::StripLane mute{ControlLane::Sustain, QStringLiteral("mute")};
@@ -799,16 +803,16 @@ TEST_CASE("Loop brass 34m-10e: breath and lip in the instrument editor after the
     REQUIRE(checkBox.size() == offered.size());
     CHECK(checkBox[static_cast<std::size_t>(slot(breath))]->text() == QStringLiteral("breath"));
     CHECK(checkBox[static_cast<std::size_t>(slot(lip))]->text() == QStringLiteral("lip"));
-    CHECK(checkBox[static_cast<std::size_t>(slot(breath))]->toolTip().isEmpty());  // die Posaune traegt sie
-    // Bereich, Vorgabe, Wert als Text
-    CHECK(grid->laneRange(breath) == std::pair<double, double>{0.0, 2.0});  // SB1 a: bis 2
+    CHECK(checkBox[static_cast<std::size_t>(slot(breath))]->toolTip().isEmpty());  // the trombone carries them
+    // range, default, value as text
+    CHECK(grid->laneRange(breath) == std::pair<double, double>{0.0, 2.0});  // SB1 a: up to 2
     CHECK(grid->laneRange(lip) == std::pair<double, double>{-brass::kLipCentMax, brass::kLipCentMax});
     CHECK(grid->defaultOfLane(breath) == 1.0);
     CHECK(grid->defaultOfLane(lip) == 0.0);
     CHECK(grid->laneValueText(lip, -35.0) == QStringLiteral("-35 cents"));
     CHECK(grid->laneValueText(breath, 0.6) == QStringLiteral("0.60"));
 
-    // breath und lip einblenden; ein Klick in die leere Spur breath legt sie im Muster an
+    // show breath and lip; a click into the empty lane breath creates it in the pattern
     checkBox[static_cast<std::size_t>(slot(breath))]->setChecked(true);
     checkBox[static_cast<std::size_t>(slot(lip))]->setChecked(true);
     REQUIRE(grid->visibleLanes().size() == 2);
@@ -822,7 +826,7 @@ TEST_CASE("Loop brass 34m-10e: breath and lip in the instrument editor after the
     REQUIRE(notes().timeLanes.lines[0].points.size() == 1);
     CHECK(notes().timeLanes.lines[0].points[0].position == 4.0);
     CHECK(notes().timeLanes.lines[0].points[0].value == doctest::Approx(0.6).epsilon(0.05));
-    // lip: in ganzen Cent, um die Mittellinie
+    // lip: in whole cents, around the center line
     click(*grid, QPoint(grid->xOfPosition(8.0), grid->yOfValue(1, -300.0)));
     REQUIRE(notes().timeLanes.lines.size() == 2);
     const LineLane& l = notes().timeLanes.lines[1];
@@ -831,12 +835,13 @@ TEST_CASE("Loop brass 34m-10e: breath and lip in the instrument editor after the
     CHECK(l.points[0].value == std::round(l.points[0].value));
     CHECK(l.points[0].value < -200.0);
     CHECK(l.points[0].value > -400.0);
-    // der Loop klingt mit beiden: die Planung gibt sie in den Ton
+    // the loop sounds with both: the planning passes them into the tone
     const ToneSpec planned = toneInClip(loop, notes(), 1, 0, 0, infoOf(theTrombone()));
     REQUIRE(planned.switchContour.size() == 2);
     CHECK(planned.switchContour[0].name == QStringLiteral("breath"));
 
-    // 34m-8 nachgezogen (S280): auch ein Schalter des Kerns, den das Muster noch nicht traegt, entsteht beim ersten Punkt
+    // 34m-8 added later (S280): a switch of the core that the pattern does not carry yet is also created with the first
+    // point
     checkBox[static_cast<std::size_t>(slot(mute))]->setChecked(true);
     const int nr = static_cast<int>(grid->visibleLanes().size()) - 1;
     REQUIRE(grid->visibleLanes()[static_cast<std::size_t>(nr)] == mute);
@@ -845,7 +850,7 @@ TEST_CASE("Loop brass 34m-10e: breath and lip in the instrument editor after the
     CHECK(notes().timeLanes.switchControl[0].art == QStringLiteral("mute"));
     CHECK(notes().timeLanes.switchControl[0].points == std::vector<LanePoint>{{2.0, 3.0}});
 
-    // nach dem Schliessen und Oeffnen: die Linien mit Werten sind eingeblendet (SK1 a)
+    // after closing and opening: the lines with values are shown (SK1 a)
     InstrumentEditor again;
     REQUIRE(again.showState(loop, m.name));
     const std::vector<NoteGrid::StripLane> visible = again.grid()->visibleLanes();
@@ -874,7 +879,7 @@ TEST_CASE("Loop brass 34m-10f-6a: the row Breath in the instrument editor after 
     char arg0[] = "UnitTests";
     char* argv[] = {arg0, nullptr};
     QApplication app(argc, argv);
-    // die mitgelieferte Alphorn-Demo ohne Atmung: dieselben Noten wie alphorn_breath_demo (S283)
+    // the bundled alphorn demo without breathing: the same notes as alphorn_breath_demo (S283)
     Loop loop;
     REQUIRE(loadLoop(QStringLiteral("asset/loop/modelled_instruments/alphorn_demo.lvloop"), loop));
     const QString name = QStringLiteral("Alphorn 1");
@@ -889,7 +894,7 @@ TEST_CASE("Loop brass 34m-10f-6a: the row Breath in the instrument editor after 
     REQUIRE(editor.showState(loop, name));
     const auto alphorn = [&]() -> const Pattern& { return *loop.findPattern(name); };
 
-    // die Zeile steht da, Lungs aus, Spread aus, Vorrat 4 l
+    // the row is there, Lungs off, Spread off, air supply 4 l
     REQUIRE(editor.breathRow() != nullptr);
     CHECK_FALSE(editor.breathRow()->isHidden());
     CHECK_FALSE(editor.lungsCheckBox()->isChecked());
@@ -899,11 +904,12 @@ TEST_CASE("Loop brass 34m-10f-6a: the row Breath in the instrument editor after 
     CHECK(editor.breathSum()->text() == QStringLiteral("off – sounds as before"));
     CHECK(editor.breathButton()->isEnabled());
 
-    // Lungs an: ein Schritt; ohne Atemzeichen wird der Vorrat leer (die Demo braucht ein Zeichen je Alphorn; bis S295 zwei, mit der Expression nach XB1 a zehren leise Noten weniger)
+    // Lungs on: one step; without breath marks the air supply runs empty (the demo needs one mark per alphorn; two
+    // until S295, with the expression according to XB1 a soft notes use less)
     editor.lungsCheckBox()->click();
     REQUIRE(reported == QStringList{QStringLiteral("Lungs on")});
     CHECK(alphorn().lungs.an);
-    CHECK(editor.breathSum()->text().startsWith(QStringLiteral("Lungs 4.0 l · ")));  // die Summe rechnet noch
+    CHECK(editor.breathSum()->text().startsWith(QStringLiteral("Lungs 4.0 l · ")));  // the sum is still computing
     editor.waitForBreath();
     const QString without = editor.breathSum()->text();
     MESSAGE("without breath marks: " << without.toStdString());
@@ -911,10 +917,10 @@ TEST_CASE("Loop brass 34m-10f-6a: the row Breath in the instrument editor after 
     CHECK_FALSE(without.endsWith(QStringLiteral("· 0 empty")));
     CHECK(editor.breathSum()->styleSheet().contains(QStringLiteral("color")));
 
-    // Breathe from notes…: im Hintergrund, dann ein Schritt; dieselben Zeichen wie in der mitgelieferten Fassung
+    // Breathe from notes…: in the background, then one step; the same marks as in the bundled version
     REQUIRE(editor.breatheFromNotes());
     CHECK_FALSE(editor.breathButton()->isEnabled());
-    CHECK_FALSE(editor.breatheFromNotes());  // laeuft schon
+    CHECK_FALSE(editor.breatheFromNotes());  // already running
     editor.waitForBreath();
     CHECK_FALSE(editor.isStillBreathing());
     CHECK(editor.breathButton()->isEnabled());
@@ -928,12 +934,12 @@ TEST_CASE("Loop brass 34m-10f-6a: the row Breath in the instrument editor after 
     CHECK(with.endsWith(QStringLiteral("· 0 empty")));
     CHECK(editor.breathSum()->styleSheet().isEmpty());
     CHECK(editor.findChild<QLabel*>(QStringLiteral("editorBreathMessage"))->text().startsWith(QStringLiteral("1 breath marks set")));
-    // noch einmal: die Zeichen stehen schon, nichts aendert sich, kein Schritt
+    // once more: the marks are already there, nothing changes, no step
     REQUIRE(editor.breatheFromNotes());
     editor.waitForBreath();
     CHECK(reported.size() == 2);
 
-    // Vorrat und Spread
+    // air supply and Spread
     editor.airSupplyField()->setValue(3.0);
     REQUIRE(reported.size() == 3);
     CHECK(reported.back() == QStringLiteral("Lung capacity 3.0 l"));
@@ -948,10 +954,10 @@ TEST_CASE("Loop brass 34m-10f-6a: the row Breath in the instrument editor after 
     CHECK(reported.back() == QStringLiteral("Lungs off"));
     CHECK(editor.breathSum()->text() == QStringLiteral("off – sounds as before"));
 
-    // die Summe rechnet ein eigener Faden: am laengsten Stueck mit Lunge (Kuehreihen, 734 Noten) haelt eine Aenderung
-    // den Editor nicht auf (S283: synchron 124 ms je Aenderung)
+    // a thread of its own computes the sum: on the longest piece with lungs (Kuehreihen, 734 notes) a change does not
+    // hold up the editor (S283: synchronously 124 ms per change)
     Loop kueh;
-    // seit 6E-1 a (S284) atmet das Stueck selbst
+    // since 6E-1 a (S284) the piece breathes by itself
     REQUIRE(loadLoop(QStringLiteral("asset/loop/modelled_instruments/full/kuehreihen_appenzeller_demo.lvloop"), kueh));
     InstrumentEditor longEditor;
     REQUIRE(longEditor.showState(kueh, QStringLiteral("Alphorn")));
@@ -963,7 +969,7 @@ TEST_CASE("Loop brass 34m-10f-6a: the row Breath in the instrument editor after 
     for (int i = 0; i < 3; ++i)
     {
         Loop l = kueh;
-        l.pattern.front().loudness = 0.5 + 0.1 * i;  // eine Aenderung, die die Summe neu rechnen laesst
+        l.pattern.front().loudness = 0.5 + 0.1 * i;  // a change that makes the sum compute anew
         const auto t1 = std::chrono::steady_clock::now();
         longEditor.setLoop(l);
         setLoopMs = std::min(setLoopMs, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t1).count());
@@ -974,7 +980,7 @@ TEST_CASE("Loop brass 34m-10f-6a: the row Breath in the instrument editor after 
     CHECK(setLoopMs < 60.0);
     CHECK(longEditor.breathSum()->text().endsWith(QStringLiteral("· 0 empty")));
 
-    // ein Instrument, das nicht atmet: keine Zeile
+    // an instrument that does not breathe: no row
     Loop piano;
     Pattern k;
     k.art = PatternKind::Instrument;
@@ -1004,7 +1010,7 @@ TEST_CASE("Loop brass 34m-10f-6a: the row Breath in the instrument editor after 
 namespace
 {
 
-/// 34m-10: ein mitgeliefertes Blech-Instrument, wie das Programm es liest.
+/// 34m-10: a bundled brass instrument, as the program reads it.
 Instrument brassFromFile(const std::string& name)
 {
     QFile file(fileOf(templateValue(name)));
@@ -1015,7 +1021,7 @@ Instrument brassFromFile(const std::string& name)
     return i;
 }
 
-/// Ein Muster aus Noten, ueber Planung (mit der Auskunft der Instrumente) und Rechenkern gerechnet — wie im Programm.
+/// A pattern of notes, computed through planning (with the info of the instruments) and tone core — as in the program.
 std::vector<float> brassAsInProgram(const Pattern& m, double bpm)
 {
     Loop loop;
@@ -1034,13 +1040,15 @@ std::vector<float> brassAsInProgram(const Pattern& m, double bpm)
 
 TEST_CASE("Loop brass 34m-10 listening samples (LUMIVIZ_34M_WAV) — list for HoerTest_Helper: trombone; trumpet and alphorn; placement; strength; articulations")
 {
-    // Werkzeug (Teilplan 34m-10, AL1 a, Muster `Loop Zunge 34j-9 Hoerproben`): schreibt die Liste im Format von
-    // HoerTest_Helper (Schema 1) in den Ordner der Variable — der Hoerort `…\cmake\hoerproben\LumiViz\blech_34m` (AU3), Liste
-    // und Abdruecke danach auch unter `hoertest/listen/blech_34m` (AU3-1 a). Sie loest IC `07_lippe_rohr` ab (LG1 a). Gerechnet
-    // wie im Programm (rendereTon aus der Datei, Legato ueber Planung und Rechenkern), jeder Klang auf einen gemeinsamen Pegel.
-    // Je Instrument tief / mitte / hoch auf spielbaren Tasten (NT1 a) bei −18 / −9 / 0 (2 s), Crescendo ueber die Expression
-    // (der Blasdruck, 0 → 1 in 2,5 s), Vibrato (20 Cent), Fall, Doit, Growl, Legato; an der Posaune die Daempfer und das Wah.
-    // Das Alphorn seit S274 (LR11-2 a), dazu sein 2. Naturton leise und laut. Pruefen: `Hoertest.exe --liste-pruefen <ordner>/liste.json`.
+    // Tool (sub-plan 34m-10, AL1 a, modeled on `Loop Zunge 34j-9 Hoerproben`): writes the list in the format of
+    // HoerTest_Helper (schema 1) to the folder of the variable — the listening folder
+    // `…\cmake\hoerproben\LumiViz\blech_34m` (AU3), list and fingerprints afterwards also under
+    // `hoertest/listen/blech_34m` (AU3-1 a). It replaces IC `07_lippe_rohr` (LG1 a). Computed as in the program
+    // (renderTone from the file, legato through planning and tone core), each sound at a common level. Per instrument
+    // low / middle / high on playable keys (NT1 a) at −18 / −9 / 0 (2 s), crescendo through the expression (the blowing
+    // pressure, 0 → 1 in 2.5 s), vibrato (20 cents), fall, doit, growl, legato; on the trombone the mutes and the wah.
+    // The alphorn since S274 (LR11-2 a), plus its 2nd natural tone soft and loud. Check: `Hoertest.exe --liste-pruefen
+    // <ordner>/liste.json`.
     const QString folder = qEnvironmentVariable("LUMIVIZ_34M_WAV");
     if (folder.isEmpty())
     {
@@ -1079,8 +1087,8 @@ TEST_CASE("Loop brass 34m-10 listening samples (LUMIVIZ_34M_WAV) — list for Ho
         if (!articulation.isEmpty()) a[QStringLiteral("spielweise")] = articulation;
         return a;
     };
-    // 34m-10d-4: jeder Ton mit einer festen Saat aus seiner Kennung wie ein Vorkommen im Programm (SA1 a) — ohne sie
-    // klingen Schwankung und Geraeusch nicht; `atem = false` rechnet ohne Saat (der Vergleich im Paar)
+    // 34m-10d-4: each tone with a fixed seed from its id like an occurrence in the program (SA1 a) — without it
+    // fluctuation and noise do not sound; `breath = false` computes without a seed (the comparison in the pair)
     const auto seedFrom = [](const QString& id) {
         std::uint32_t h = 2166136261u;  // FNV-1a
         for (const QChar c : id)
@@ -1122,7 +1130,7 @@ TEST_CASE("Loop brass 34m-10 listening samples (LUMIVIZ_34M_WAV) — list for Ho
         const std::vector<core_models::PlayableKey> sp = corePlayableKeys(inst);
         REQUIRE(sp.size() >= 7);
         const int low = sp[2].note, center = sp[sp.size() / 2].note, high = sp[sp.size() - 3].note;
-        // je Instrument drei Lagen und drei Staerken
+        // three registers and three strengths per instrument
         for (const int height : {low, center, high})
             for (const Strength& st : strengths)
             {
@@ -1130,7 +1138,7 @@ TEST_CASE("Loop brass 34m-10 listening samples (LUMIVIZ_34M_WAV) — list for Ho
                        QStringLiteral("Klingt es nach %1 (ungemessen)? Farbe ueber die Staerke glaubhaft?").arg(inst.title));
                 ++planned;
             }
-        // 34m-10d-4: Schwankung und Geraeusch (AT1-1 a, AT2-3 a) — derselbe Ton mit und ohne Atem, in mf und ff
+        // 34m-10d-4: fluctuation and noise (AT1-1 a, AT2-3 a) — the same tone with and without breath, in mf and ff
         for (const Strength& st : {strengths[1], strengths[2]})
         {
             const QString with = storeLine(inst, tone(center, 3000), st, QStringLiteral("atem"), QStringLiteral("atem"));
@@ -1138,7 +1146,7 @@ TEST_CASE("Loop brass 34m-10 listening samples (LUMIVIZ_34M_WAV) — list for Ho
             pair(with, without, QStringLiteral("Welcher klingt natuerlicher gespielt (Schwankung, Atemgeraeusch)?"));
             planned += 2;
         }
-        // der Blasdruck: Crescendo und Vibrato an der Mitte
+        // the blowing pressure: crescendo and vibrato at the middle
         ToneSpec c = tone(center, 3000);
         c.patternExpression = {{0, 0}, {2500, 1000}};
         single(storeLine(inst, c, strengths[2], QStringLiteral("blasdruck"), QStringLiteral("crescendo")),
@@ -1148,7 +1156,7 @@ TEST_CASE("Loop brass 34m-10 listening samples (LUMIVIZ_34M_WAV) — list for Ho
         single(storeLine(inst, v, strengths[1], QStringLiteral("blasdruck"), QStringLiteral("vibrato")),
                QStringLiteral("Klingt das Vibrato (Lippe, 5,5 Hz) glaubhaft?"));
         planned += 2;
-        // Fall, Doit, Growl an der Note (BW1 a, BW2 a)
+        // fall, doit, growl at the note (BW1 a, BW2 a)
         const std::pair<int, const char*> gestures[] = {{kFall, "fall"}, {kDoit, "doit"}, {kGrowl, "growl"}};
         for (const auto& [art, word] : gestures)
         {
@@ -1158,7 +1166,7 @@ TEST_CASE("Loop brass 34m-10 listening samples (LUMIVIZ_34M_WAV) — list for Ho
                    QStringLiteral("Klingt der %1 glaubhaft?").arg(QString::fromLatin1(word)));
             ++planned;
         }
-        // Legato ueber Planung und Rechenkern: eine Sekunde, dann die naechste spielbare Taste darueber gebunden
+        // legato through planning and tone core: one second, then the next playable key above it slurred
         {
             Pattern m;
             m.name = QStringLiteral("Legato");
@@ -1175,7 +1183,7 @@ TEST_CASE("Loop brass 34m-10 listening samples (LUMIVIZ_34M_WAV) — list for Ho
             single(id, QStringLiteral("Klingt der gebundene Wechsel (ohne neuen Anstoss) glaubhaft?"));
             ++planned;
         }
-        // an der Posaune die Daempfer (BW3 a) und das Wah mit dem Harmon
+        // on the trombone the mutes (BW3 a) and the wah with the harmon
         if (name == "trombone")
         {
             const char* damper[] = {"", "straight", "cup", "harmon"};
@@ -1194,7 +1202,7 @@ TEST_CASE("Loop brass 34m-10 listening samples (LUMIVIZ_34M_WAV) — list for Ho
                    QStringLiteral("Klingt das Wah (Harmon, die Hand zu, auf, halb) glaubhaft?"));
             ++planned;
         }
-        // am Alphorn der 2. Naturton (LR11-2 a: Kessel als Napf, Verlaengerung in Kegel 1) leise und laut
+        // on the alphorn the 2nd natural tone (LR11-2 a: cup as a bowl, extension in cone 1) soft and loud
         if (name == "alphorn")
         {
             for (const Strength& st : {strengths[0], strengths[2]})
@@ -1247,7 +1255,7 @@ TEST_CASE("Loop brass 34m-10 listening samples (LUMIVIZ_34M_WAV) — list for Ho
     MESSAGE("Level " << level.target << " LUFS; " << level.muted.size() << " still: " << level.muted.join(QStringLiteral(", ")).toStdString());
     MESSAGE("without tone (LV6-3 a): " << cleaned.withoutTone.join(QStringLiteral(", ")).toStdString()
                                    << "; sounding the same (LV6-1 a): " << cleaned.same.join(QStringLiteral(", ")).toStdString());
-    CHECK(planned == 3 * (9 + 4 + 2 + 3 + 1) + 4 + 2);  // 34m-10d-4: je Instrument zwei Paare mit / ohne Atem
+    CHECK(planned == 3 * (9 + 4 + 2 + 3 + 1) + 4 + 2);  // 34m-10d-4: two pairs with / without breath per instrument
     CHECK(cleaned.withoutTone.isEmpty());
     CHECK(level.muted.isEmpty());
 }
@@ -1255,13 +1263,13 @@ TEST_CASE("Loop brass 34m-10 listening samples (LUMIVIZ_34M_WAV) — list for Ho
 namespace
 {
 
-/// 34m-10g-3 (S293): die Klaenge des Vergleichs alte gegen neue Lippe am Alphorn — in jeder Fassung dieselben Toene mit
-/// derselben Saat, dazu drei Loops ganz.
+/// 34m-10g-3 (S293): the sounds of the comparison of the old and the new lip on the alphorn — the same tones with
+/// the same seed in each version, plus three whole loops.
 struct ComparisonTone
 {
     int height;
     int velocityLevel;
-    const char* art;  ///< "" = gehalten, "crescendo"
+    const char* art;  ///< "" = held, "crescendo"
 };
 constexpr ComparisonTone kComparisonTones[] = {{42, -9, ""}, {54, -9, ""}, {61, -18, ""}, {61, -9, ""}, {61, 0, ""}, {66, -18, ""},
                                               {66, -9, ""}, {66, 0, ""}, {73, -18, ""}, {73, -9, ""}, {73, 0, ""}, {78, -9, ""},
@@ -1277,9 +1285,9 @@ QString comparisonId(const ComparisonTone& v)
 
 TEST_CASE("Loop brass 34m-10g-3 comparison: old against new lip on the alphorn (LUMIVIZ_LIPPE_VERGLEICH_KLAENGE; …_LISTE)")
 {
-    // Werkzeug (S293; Anlass: ein Alphornspieler nannte Rechenfassung 3 „noch ziemlich synthetisch“, Offene_Punkte §7).
-    // LUMIVIZ_LIPPE_VERGLEICH_KLAENGE=<ordner> rechnet Toene und Loops mit dem gebauten Kern und der Datei im Repo.
-    // LUMIVIZ_LIPPE_VERGLEICH_LISTE=<hoerort> stellt aus zwei solchen Ordnern (…_ALT, …_NEU) die Liste aus Paaren zusammen.
+    // Tool (S293; reason: an alphorn player called algorithm version 3 "still rather synthetic", Offene_Punkte §7).
+    // LUMIVIZ_LIPPE_VERGLEICH_KLAENGE=<folder> computes tones and loops with the built core and the file in the repo.
+    // LUMIVIZ_LIPPE_VERGLEICH_LISTE=<listening folder> assembles the list of pairs from two such folders (…_ALT, …_NEU).
     const QString folder = qEnvironmentVariable("LUMIVIZ_LIPPE_VERGLEICH_KLAENGE");
     const QString list = qEnvironmentVariable("LUMIVIZ_LIPPE_VERGLEICH_LISTE");
     if (folder.isEmpty() && list.isEmpty())
@@ -1299,7 +1307,7 @@ TEST_CASE("Loop brass 34m-10g-3 comparison: old against new lip on the alphorn (
         const auto add = [&](const QString& id, std::vector<float> data) {
             const float peak = hoerliste::peakOf(data);
             REQUIRE_MESSAGE(peak > 0.0f, id.toStdString() << " is silent");
-            for (float& x : data) x *= 0.8f / peak;  // 16 Bit; der Pegel der Liste kommt beim Zusammenstellen
+            for (float& x : data) x *= 0.8f / peak;  // 16 bit; the level of the list comes when assembling
             computed.push_back({id, QStringLiteral("klaenge/") + id + QStringLiteral(".wav"), std::move(data)});
         };
         std::uint32_t seed = 293u;
@@ -1389,8 +1397,8 @@ TEST_CASE("Loop brass 34m-10g-3 comparison: old against new lip on the alphorn (
 
 TEST_CASE("Loop brass 34m-10h-5 listening samples (LUMIVIZ_BOEGEN_LISTE=<hoerort>): solo voices of the whole pieces slurred against tongued")
 {
-    // Werkzeug (S297): Ausschnitte der drei Solostimmen aus den mitgelieferten Dateien, je Paar dieselben Noten mit den Boegen der
-    // Vorlage und ohne jede Bindung; die Stellen in Schritten des Loops. Ohne Begleitung — sie verdeckt den Wechsel.
+    // Tool (S297): excerpts of the three solo voices from the bundled files, per pair the same notes with the slurs of the
+    // score and without any slur; the positions in steps of the loop. Without accompaniment — it masks the change.
     const QString list = qEnvironmentVariable("LUMIVIZ_BOEGEN_LISTE");
     if (list.isEmpty())
     {
@@ -1433,7 +1441,7 @@ TEST_CASE("Loop brass 34m-10h-5 listening samples (LUMIVIZ_BOEGEN_LISTE=<hoerort
             REQUIRE(loop.channels.size() == 1);
             for (Pattern& m : loop.pattern)
             {
-                // nur die Noten des Ausschnitts (und was davor noch klingt) rechnen
+                // compute only the notes of the excerpt (and what still sounds before it)
                 std::erase_if(m.notes, [&](const Note& n) { return n.step < a.from - 32.0 || n.step >= a.to; });
                 if (!slurred)
                     for (Note& n : m.notes) n.articulations &= ~kSlurred;
@@ -1500,17 +1508,17 @@ TEST_CASE("Loop brass 34m-10h-5 listening samples (LUMIVIZ_BOEGEN_LISTE=<hoerort
 
 TEST_CASE("Loop brass 34m compute time: trombone; trumpet and alphorn through the path of the app; share of real time (numbers only)")
 {
-    // Meldet nur Zahlen (wie `*34j-9 Rechenzeit*`): je Ton 2 s gehalten ueber rendereTon (Planung des Kerns, Ton, Nachklang),
-    // bei Stufe 0, mit laufendem Crescendo und an der Posaune mit Harmon und Wah (vier Saetze je Takt, der schwerste Fall);
-    // das Beste aus drei Laeufen. Die Grenze von 4,6 % prueft Claude von Hand mit der Taktprobe (RZ1-1 a); den Kern allein
-    // misst `LUMIVIZ_34M7C_ZEIT`.
+    // Only reports numbers (like `*34j-9 ComputeTime*`): per tone 2 s held through renderTone (planning of the core,
+    // tone, tail), at step 0, with a running crescendo and on the trombone with harmon and wah (four sets per tick, the
+    // heaviest case); the best of three runs. The limit of 4.6 % is checked by Claude by hand with the clock probe
+    // (RZ1-1 a); the core alone is measured by `LUMIVIZ_34M7C_ZEIT`.
     double heaviest = 0.0;
     std::string which;
     const auto miss = [&](const Instrument& inst, const ToneSpec& t, const std::string& was) {
         double best = 1e9;
         std::size_t frames = 0;
-        // 34m-10d-4: mit Saat wie ein Vorkommen im Programm (Schwankung und Geraeusch, SA1 a); abwechselnd ohne Saat
-        // gemessen, damit der Anteil des Zufalls nicht an der Waerme haengt
+        // 34m-10d-4: with a seed like an occurrence in the program (fluctuation and noise, SA1 a); measured alternately
+        // without a seed, so that the share of the randomness does not depend on the heat
         ToneSpec withSeed = t;
         withSeed.seed = 7u;
         double without = 1e9;
@@ -1566,7 +1574,7 @@ TEST_CASE("Loop brass S304 measurement case: the core of the alphorn requested b
         return;
     }
     const Instrument alphorn = brassFromFile("alphorn");
-    // ein leicht anderer Wert je Lauf: ein neuer Abdruck, also nichts gemerkt
+    // a slightly different value per run: a new fingerprint, so nothing is remembered
     const auto run = [&](int threads, double plus) {
         Layer s = alphorn.layers.front();
         const auto value = std::find_if(s.coreValues.fields.begin(), s.coreValues.fields.end(), [](const auto& f) { return f.first == "airTemperature"; });
@@ -1594,7 +1602,7 @@ TEST_CASE("Loop brass S304 measurement case: the core of the alphorn requested b
 
 TEST_CASE("Loop brass 34m-10f-3: the lungs through the info of the brass instruments — law; breath line; planning")
 {
-    // die Auskunft traegt das Gesetz des Kerns aus den Werten der Datei und die Atem-Linie `breath`
+    // the info carries the law of the core from the values of the file and the breath line `breath`
     for (const std::string& name : bundled())
     {
         CAPTURE(name);
@@ -1607,10 +1615,10 @@ TEST_CASE("Loop brass 34m-10f-3: the lungs through the info of the brass instrum
         for (const core_models::PlayableKey& t : corePlayableKeys(i))
             CHECK((*a.flow->law)(t.note, -9.0, 0.7, 1.0) == target(t.note, -9.0, 0.7, 1.0));
     }
-    // ein anderes Instrument atmet nicht
+    // a different instrument does not breathe
     CHECK_FALSE(infoOf(Instrument{}).flow.has_value());
 
-    // die Trompete haelt einen langen ff-Ton mit 0,5 l nicht ganz: Atem und Stufe gehen in den Fluss ein
+    // the trumpet cannot quite hold a long ff tone with 0.5 l: breath and step enter the flow
     const Instrument trumpet = brassFromFile("trumpet");
     const InstrumentInfo a = infoOf(trumpet);
     Loop loop;
@@ -1621,7 +1629,7 @@ TEST_CASE("Loop brass 34m-10f-3: the lungs through the info of the brass instrum
     m.name = QStringLiteral("Lang");
     m.bars = 2;
     m.instrument = QStringLiteral("trumpet");
-    m.notes = {Note{0, 16, 58}, Note{16, 16, 58}};  // je 4 s, ohne Luecke
+    m.notes = {Note{0, 16, 58}, Note{16, 16, 58}};  // 4 s each, without a gap
     m.lungs = Lungs{true, 0.5};
     loop.pattern = {m};
     loop.channels = {{m.name, true, {{m.name, 0, 1}}}};
@@ -1631,17 +1639,17 @@ TEST_CASE("Loop brass 34m-10f-3: the lungs through the info of the brass instrum
     REQUIRE(end.size() == 2);
     CHECK(end[0] > 0);
     CHECK(end[0] < 4000);
-    // leer setzt der Spieler ab — die Luecke bis zur naechsten Note reicht zum Atmen: sie klingt gleich lang
+    // when empty the player stops — the gap to the next note is enough to breathe: it sounds equally long
     CHECK(end[1] == end[0]);
-    // ein Atem von 0 auf der Linie blaest pp: weniger Luft, der Ton haelt laenger
+    // a breath of 0 on the line blows pp: less air, the tone holds longer
     Loop soft = loop;
     soft.pattern[0].timeLanes.lines = {LineLane{QStringLiteral("breath"), {{0.0, 0.0}}}};
     soft.sanitize();
     const std::vector<int> endSoft = lungsInClip(soft, soft.pattern[0], soft.channels[0].clips[0], a);
     REQUIRE(endSoft.size() == 2);
     CHECK((endSoft[0] < 0 || endSoft[0] > end[0]));
-    // ohne Luecke (zwei Noten zu 3 s hintereinander): die zweite bekommt keinen Atem und endet, sobald der Rest verbraucht ist;
-    // die Planung ueber die Auskunft spielt beide
+    // without a gap (two notes of 3 s one after the other): the second gets no breath and ends as soon as the rest is
+    // used up; the planning through the info plays both
     Loop dense = loop;
     dense.pattern[0].notes = {Note{0, 12, 58}, Note{12, 12, 58}};
     dense.pattern[0].lungs = Lungs{true, 1.5};
@@ -1650,8 +1658,8 @@ TEST_CASE("Loop brass 34m-10f-3: the lungs through the info of the brass instrum
     REQUIRE(endDense.size() == 2);
     CAPTURE(endDense[0]);
     CAPTURE(endDense[1]);
-    CHECK(endDense[0] == -1);  // 3 s ff kosten rund 1,4 l
-    CHECK(endDense[1] > 0);    // die zweite wird leer
+    CHECK(endDense[0] == -1);  // 3 s ff cost about 1.4 l
+    CHECK(endDense[1] > 0);    // the second one runs empty
     const InstrumentLookup from = [&](const QString&) { return a; };
     std::size_t beats = 0;
     for (const Voice& s : plane(dense, kRate, from).voices) beats += s.strikes.size();
@@ -1684,8 +1692,8 @@ TEST_CASE("Loop brass 34m-10f-3 measurement case: the lungs in the whole pieces 
                 if (m.art != PatternKind::Instrument) continue;
                 const InstrumentInfo a = from(m.instrument);
                 if (!a.flow) continue;
-                m.lungs.an = true;  // der Massstab der Dynamik bleibt der des Stuecks (FS1-1 a)
-                m.timeLanes.breath.clear();  // seit 6e (S284) tragen die Stuecke Atemzeichen; gemessen wird ohne sie
+                m.lungs.an = true;  // the scale of the dynamics stays that of the piece (FS1-1 a)
+                m.timeLanes.breath.clear();  // since 6e (S284) the pieces carry breath marks; measured is without them
                 m.lungs.airSupplyL = airSupply;
                 for (const Channel& k : loop.channels)
                     for (const LoopClip& c : k.clips)
@@ -1712,7 +1720,7 @@ TEST_CASE("Loop brass 34m-10f-3 measurement case: the lungs in the whole pieces 
             out << "| " << file << " | " << airSupply << " | " << air << " | " << notes << " | " << inhale << " | " << emptyEnd
                 << " | " << muted << " |\n";
         }
-    // 34m-10f-4 (AZ2 a, AZ3 a): Breathe from notes an jedem Stueck mit 4 l, danach die Lunge noch einmal
+    // 34m-10f-4 (AZ2 a, AZ3 a): Breathe from notes on each piece with 4 l, then the lungs once more
     out << "\n| Stueck | Zeichen an Luecken | Zeichen in Phrasen | ohne Abhilfe | danach leer endend | danach stumm | Zeit s |\n"
            "|---|---|---|---|---|---|---|\n";
     for (const char* file : {"arban_fantaisie_brillante_demo", "guilmant_morceau_op88_demo", "kuehreihen_appenzeller_demo"})
@@ -1746,8 +1754,8 @@ TEST_CASE("Loop brass 34m-10f-3 measurement case: the lungs in the whole pieces 
         out << "| " << file << " | " << gaps << " | " << phrases << " | " << without << " | " << emptyEnd << " | " << muted << " | " << s
             << " |\n";
     }
-    // die Staerke e des Kerns an der Stufe der Tafel (Iowa / TU, `make_ganze_stuecke.py` STUFEN_*) und der Fluss dort gegen
-    // den Fluss bei pp / mf / ff des Gesetzes
+    // the strength e of the core at the step of the table (Iowa / TU, `make_whole_pieces.py` STUFEN_*) and the flow
+    // there against the flow at pp / mf / ff of the law
     out << "\n| Instrument | Taste | Dynamik | Stufe dB | e des Kerns | Fluss ueber e l/s | Fluss ueber den Pegel (FS1 a) l/s | Fluss der "
            "Dynamik l/s |\n|---|---|---|---|---|---|---|---|\n";
     const struct
@@ -1780,7 +1788,7 @@ TEST_CASE("Loop brass 34m-10f-3 measurement case: the lungs in the whole pieces 
 
 TEST_CASE("Loop brass 34m-10f-5: Spread — a fixed offset on lip per occurrence; two channels differ; off is bit for bit (ST1 a)")
 {
-    // die Auskunft traegt das Gesetz des Kerns aus den Werten der Datei und die Linie `lip`
+    // the info carries the law of the core from the values of the file and the line `lip`
     for (const std::string& name : bundled())
     {
         CAPTURE(name);
@@ -1794,7 +1802,8 @@ TEST_CASE("Loop brass 34m-10f-5: Spread — a fixed offset on lip per occurrence
     }
     CHECK_FALSE(infoOf(Instrument{}).spread.has_value());
 
-    // der Versatz: normalverteilt mit der Standardabweichung, auf 0,1 Cent; ohne Streuung 0; dieselbe Stelle, derselbe Wert
+    // the offset: normally distributed with the standard deviation, to 0.1 cent; without spread 0; the same position,
+    // the same value
     {
         double sum = 0.0, squares = 0.0;
         constexpr int kDraws = 20000;
@@ -1814,7 +1823,7 @@ TEST_CASE("Loop brass 34m-10f-5: Spread — a fixed offset on lip per occurrence
         CHECK(intonationImClip(8.0, seedBase(3, 0), 1, 2) == intonationImClip(8.0, seedBase(3, 0), 1, 2));
     }
 
-    // zwei Kanaele mit demselben Muster der Trompete
+    // two channels with the same pattern of the trumpet
     const Instrument trumpet = brassFromFile("trumpet");
     const InstrumentInfo a = infoOf(trumpet);
     Loop loop;
@@ -1846,14 +1855,14 @@ TEST_CASE("Loop brass 34m-10f-5: Spread — a fixed offset on lip per occurrence
             if (w.name == QStringLiteral("lip")) return w.value;
         return std::nullopt;
     };
-    // aus: kein Versatz — die Toene wie ohne das Feld
+    // off: no offset — the tones as without the field
     const std::vector<ToneSpec> fromA = tones(loop, 0);
     for (const ToneSpec& t : fromA) CHECK_FALSE(lip(t).has_value());
 
     Loop an = loop;
     an.pattern[0].spread = true;
     an.sanitize();
-    // *Spread* meldet „je Vorkommen“ selbst (das Blech plant ohnehin je Vorkommen wegen seines Zufalls, SA1 a)
+    // *Spread* reports "per occurrence" itself (the brass plans per occurrence anyway because of its randomness, SA1 a)
     InstrumentInfo withoutRandom = a;
     withoutRandom.randomPerOccurrence = false;
     CHECK_FALSE(playsPerOccurrence(loop.pattern[0], withoutRandom));
@@ -1874,18 +1883,18 @@ TEST_CASE("Loop brass 34m-10f-5: Spread — a fixed offset on lip per occurrence
         CHECK(lip(anA[i]).value_or(0.0) == expectedA);
         CHECK(lip(anB[i]).value_or(0.0) == expectedB);
         if (expectedA != expectedB) ++different;
-        // nur die Lippe aendert sich: ohne Versatz waeren die Toene gleich
+        // only the lip changes: without an offset the tones would be the same
         ToneSpec without = anA[i];
         std::erase_if(without.coreTracks, [](const CoreLaneValue& w) { return w.name == QStringLiteral("lip"); });
         CHECK(without == fromA[i]);
-        // im Namen: der Versatz ist Teil des Klangs
+        // in the name: the offset is part of the sound
         if (expectedA != 0.0) CHECK(toneSound(anA[i]).contains(QStringLiteral(":klip=")));
     }
     CHECK(different >= 7);
-    // die zweite Wiederholung zieht anders als die erste
+    // the second repeat draws differently from the first
     CHECK(lip(anA[0]) != lip(anA[4]));
 
-    // mit Punkten auf lip: der Versatz kommt dazu, ueber die ganze Dauer
+    // with points on lip: the offset is added, over the whole duration
     Loop withLine = an;
     withLine.pattern[0].timeLanes.lines = {LineLane{QStringLiteral("lip"), {{0.0, -30.0}, {16.0, 20.0}}}};
     withLine.sanitize();
@@ -1913,7 +1922,7 @@ TEST_CASE("Loop brass 34m-10f-5: Spread — a fixed offset on lip per occurrence
         }
     }
 
-    // die Datei: `spread` steht immer da und kommt zurueck
+    // the file: `spread` is always there and comes back
     {
         const QJsonObject json = alsJson(an);
         const QJsonObject pattern = json.value(QStringLiteral("patterns")).toArray().first().toObject();
@@ -1935,7 +1944,7 @@ TEST_CASE("Loop brass 34m-10f-5: Spread — a fixed offset on lip per occurrence
         CHECK_FALSE(withoutField.pattern.front().spread);
     }
 
-    // die Planung ueber die Auskunft: beide Kanaele spielen, ihre Klaenge unterscheiden sich
+    // the planning through the info: both channels play, their sounds differ
     const InstrumentLookup from = [&](const QString&) { return a; };
     const QStringList names = an.soundNames(from);
     std::size_t withLip = 0;
@@ -1945,10 +1954,11 @@ TEST_CASE("Loop brass 34m-10f-5: Spread — a fixed offset on lip per occurrence
 
 TEST_CASE("Loop brass 34m-10f-5 measurement case: offset on lip against the played pitch; two channels (LUMIVIZ_STREUUNG_MESSUNG=<datei.md>)")
 {
-    // Messfall, ohne Variable nur eine Meldung. Teil A: je Instrument und Taste der Kern allein (ohne Saat, 3 s gehalten, mf
-    // = Stufe −9 dB und ff = 0), die Linie lip fest auf 0, +SD, −SD (SD nach dem Teilton, `streuungCent`); gemessen der
-    // Grundton am Ende (`grundtonAmEnde`). Teil B: zwei Kanaele mit demselben Muster der Trompete (acht Noten zu 1 s, mf) ueber
-    // Planung und Rechenkern, jeder allein gerechnet, mit und ohne *Spread*; je Note der Grundton in 0,56–0,9 s.
+    // Measurement case, without the variable only a message. Part A: per instrument and key the core alone (without a
+    // seed, 3 s held, mf = step −9 dB and ff = 0), the line lip fixed at 0, +SD, −SD (SD by partial, `spreadCent`);
+    // measured is the fundamental at the end (`fundamentalAtEnd`). Part B: two channels with the same pattern of the
+    // trumpet (eight notes of 1 s, mf) through planning and tone core, each computed alone, with and without *Spread*;
+    // per note the fundamental in 0.56–0.9 s.
     const QString target = qEnvironmentVariable("LUMIVIZ_STREUUNG_MESSUNG");
     if (target.isEmpty())
     {
@@ -1956,8 +1966,8 @@ TEST_CASE("Loop brass 34m-10f-5 measurement case: offset on lip against the play
         return;
     }
     const auto cent = [](double a, double b) { return 1200.0 * std::log2(a / b); };
-    // die Tonhoehe nahe am Ziel (`tonhoeheNahe`, ST1-2 a): `grundtonAmEnde` sprang im ersten Lauf S282 an tiefen Toenen auf
-    // Oktaven und Obertoene
+    // the pitch near the target (`pitchNear`, ST1-2 a): in the first run of S282 `fundamentalAtEnd` jumped to
+    // octaves and overtones on low tones
     const auto toneNear = [](const std::vector<double>& x, double target, double durationS) { return lumi::measure::pitchNear(x, target, durationS); };
     std::ostringstream md;
     md.setf(std::ios::fixed);
@@ -2005,13 +2015,13 @@ TEST_CASE("Loop brass 34m-10f-5 measurement case: offset on lip against the play
                 shares.push_back(share);
                 played.push_back(share * sd);
                 needed.push_back(share > 1e-3 ? sd / share : 1e9);
-                // Option b: derselbe Versatz auf pitch (Lippe und Zug)
+                // option b: the same offset on pitch (lip and slide)
                 const double gp = rootNote(sd, core_models::lane::kPitch), gm = rootNote(-sd, core_models::lane::kPitch);
                 const double sharePitch = gp > 0.0 && gm > 0.0 ? (cent(gp, z) - cent(gm, z)) / (2.0 * sd) : 0.0;
                 pitchShares.push_back(sharePitch);
                 playedPitch.push_back(sharePitch * sd);
-                // ST1-2 a: mit dem gestimmten Anteil — die SD auf lip ist streuungAufLippe; gemessen, was bei ±dieser SD gespielt
-                // ankommt (nicht hochgerechnet: der Kern ist an manchen Tasten nicht linear)
+                // ST1-2 a: with the tuned share — the SD on lip is spreadOnLip; measured is what arrives when played
+                // with ±this SD (not extrapolated: at some keys the core is not linear)
                 const double onLip = brass::spreadOnLip(s, t.note);
                 const double ap = rootNote(onLip), am = rootNote(-onLip);
                 const double withShare = ap > 0.0 && am > 0.0 ? 0.5 * (cent(ap, z) - cent(am, z)) : 0.0;
@@ -2115,15 +2125,16 @@ TEST_CASE("Loop brass 34m-10f-5 measurement case: offset on lip against the play
     f << md.str();
     MESSAGE(md.str());
     REQUIRE(dWith.size() >= 6);
-    CHECK(sdOf(dWith) > 2.0 * sdOf(dWithout));  // zwei Kanaele mit demselben Muster messbar verschieden
+    CHECK(sdOf(dWith) > 2.0 * sdOf(dWithout));  // two channels with the same pattern measurably different
 }
 
 TEST_CASE("Loop brass 34m-10g-3 measurement case: tones of the pieces that flip off their key (LUMIVIZ_KIPPER_MESSUNG=<datei.md>)")
 {
-    // Werkzeug (S293): je Stueck des Blechs jeder geplante Ton (mit Streuung, Schwankung, Spuren) allein gerechnet; gekippt ist er,
-    // wenn sein Grundton ueber 40–100 % der Dauer mehr als 60 Cent neben der Taste liegt. Spur Pitch, Bend und Noten unter
-    // 120 ms zaehlen nicht. Seit S297 (34m-10h-5) auch die gebundenen: eine Kette wird als ein Ton gerechnet, jede ihrer Noten
-    // an ihrem Abschnitt gemessen (nicht die vor einem Slide, die schon gleitet). LUMIVIZ_KIPPER_NUR=<teil des Namens>.
+    // Tool (S293): per brass piece, each planned tone (with spread, fluctuation, lanes) computed alone; it has flipped
+    // if its fundamental is more than 60 cents off the key over 40–100 % of the duration. Lane Pitch, bend and notes below
+    // 120 ms do not count. Since S297 (34m-10h-5) the slurred ones too: a chain is computed as one tone, each of its notes
+    // measured in its section (not the one before a slide, which is already gliding). LUMIVIZ_KIPPER_NUR=<part of the
+    // name>.
     const QString target = qEnvironmentVariable("LUMIVIZ_KIPPER_MESSUNG");
     if (target.isEmpty())
     {
@@ -2152,7 +2163,7 @@ TEST_CASE("Loop brass 34m-10g-3 measurement case: tones of the pieces that flip 
                 if (parseTone(name, t) && t.instrument == inst.name) tones.push_back(t);
             }
             if (tones.empty()) continue;
-            // je Ton seine Noten: eine, in einer Kette jede ab ihrem Wechsel
+            // the notes per tone: one, in a chain each from its change
             struct Section
             {
                 int fromMs = 0, toMs = 0, height = 60;
@@ -2234,13 +2245,13 @@ TEST_CASE("Loop brass 34m-10f-7 SB1-1 a: a push on the line breath above 1 drain
         x.timeLanes.lines = {LineLane{QStringLiteral("breath"), {{0.0, breath}}}};
         const std::vector<LungsState> st = lungsStatesInClip(loop, x, clip, a);
         REQUIRE_FALSE(st.empty());
-        return st.front().previous - st.front().after;  // die erste Note
+        return st.front().previous - st.front().after;  // the first note
     };
     const double one = consumed(1.0);
     const double shear = consumed(1.5);
     MESSAGE("first note: " << one << " l with breath 1, " << shear << " l with breath 1.5");
     CHECK(shear > one);
-    // die App klemmt die Linie nach dem Bereich des Kerns (0 … 2): 3 zehrt wie 2
+    // the app clamps the line to the range of the core (0 … 2): 3 uses as much as 2
     CHECK(consumed(3.0) == doctest::Approx(consumed(2.0)));
 }
 
@@ -2252,18 +2263,19 @@ TEST_CASE("Loop brass 34m-10f-8 EA1 a: breath marks with amount; the filling as 
     const Pattern* m = loop.findPattern(name);
     REQUIRE(m != nullptr);
     REQUIRE(m->lungs.an);
-    REQUIRE(m->timeLanes.breath.size() >= 1);  // bis S295 zwei; mit der Expression nach XB1 a genuegt eines
-    for (const BreathMark& a : m->timeLanes.breath) CHECK(a.amount == 1.0);  // die Datei atmet ganz
+    REQUIRE(m->timeLanes.breath.size() >= 1);  // two until S295; with the expression according to XB1 a one is enough
+    for (const BreathMark& a : m->timeLanes.breath) CHECK(a.amount == 1.0);  // the file breathes fully
     const InstrumentInfo a = instrumentInfo()(m->instrument);
     REQUIRE(a.flow);
-    const LoopClip clip = loop.channels.front().clips.front();  // mit seiner Expression: ohne sie ist der Vorrat am Zeichen leer
+    const LoopClip clip = loop.channels.front().clips.front();  // with its expression: without it the air supply is
+                                                                // empty at the mark
     REQUIRE(clip.pattern == name);
     const double full = m->lungs.airSupplyL;
     const std::vector<LungsState> whole = lungsStatesInClip(loop, *m, clip, a);
     REQUIRE(whole.size() == m->notes.size());
 
-    // mit 100 % fuellt jedes Zeichen ganz (wie Fassung 22); die Rampe liegt vor dem Anschlag, hoechstens so lang wie der Atem,
-    // nicht vor dem Ende der Note davor; eine Luecke ohne Zeichen springt am Anschlag
+    // with 100 % each mark fills completely (like version 22); the ramp lies before the onset, at most as long as the
+    // breath, not before the end of the previous note; a gap without a mark jumps at the onset
     int ramps = 0;
     for (std::size_t k = 1; k < whole.size(); ++k)
     {
@@ -2285,7 +2297,7 @@ TEST_CASE("Loop brass 34m-10f-8 EA1 a: breath marks with amount; the filling as 
     MESSAGE("Ramps at breath marks in Alphorn 1: " << ramps);
     CHECK(ramps >= 1);
 
-    // mit 40 %: an jedem Zeichen der Vorrat davor plus 40 % des vollen, hoechstens voll
+    // with 40 %: at each mark the air supply before it plus 40 % of the full one, at most full
     Pattern half = *m;
     for (BreathMark& z : half.timeLanes.breath) z.amount = 0.4;
     const std::vector<LungsState> part = lungsStatesInClip(loop, half, clip, a);
@@ -2303,7 +2315,7 @@ TEST_CASE("Loop brass 34m-10f-8 EA1 a: breath marks with amount; the filling as 
     for (std::size_t k = 0; k < part.size(); ++k) less += whole[k].previous - part[k].previous;
     CHECK(less > 0.0);
 
-    // die Datei: ein Tripel [Schritt, Dauer, Menge]; ein Paar (Fassung 22) atmet ganz; Grenzen beim Richten
+    // the file: a triple [step, duration, amount]; a pair (version 22) breathes fully; limits when sanitizing
     TimeLanes z;
     z.breath = {{4.0, 0.3, 0.4}};
     const QJsonObject o = timeLanesToJson(z);
@@ -2311,7 +2323,7 @@ TEST_CASE("Loop brass 34m-10f-8 EA1 a: breath marks with amount; the filling as 
     CHECK(o.value(QStringLiteral("breaths")).toArray()[0].toArray().size() == 3);
     CHECK(timeLanesFromJson(o).breath == z.breath);
     QJsonObject pair;
-    QJsonArray pairs;  // verschachtelt mit append: QJsonArray{QJsonArray{…}} liest MSVC als Kopie
+    QJsonArray pairs;  // nested with append: MSVC reads QJsonArray{QJsonArray{…}} as a copy
     pairs.append(QJsonArray{8.0, 0.5});
     pair[QStringLiteral("breaths")] = pairs;
     REQUIRE(timeLanesFromJson(pair).breath.size() == 1);
@@ -2333,7 +2345,7 @@ TEST_CASE("Loop brass 34m-10f-6b: the lane Breath marks in the instrument editor
     Loop loop;
     REQUIRE(loadLoop(QStringLiteral("asset/loop/modelled_instruments/alphorn_breath_demo.lvloop"), loop));
     const QString name = QStringLiteral("Alphorn 1");
-    // eigene Zeichen: die der Datei setzt "Breathe from notes" seit 34m-10h-3 anders (nicht in eine Bindung)
+    // own marks: since 34m-10h-3 "Breathe from notes" sets those of the file differently (not inside a slur)
     for (Pattern& x : loop.pattern)
         if (x.name == name) x.timeLanes.breath = {{28.0, 0.3}, {64.0, 0.3}, {96.0, 0.3}};
     InstrumentEditor editor;
@@ -2353,7 +2365,7 @@ TEST_CASE("Loop brass 34m-10f-6b: the lane Breath marks in the instrument editor
         QCoreApplication::sendEvent(grid, &e);
     };
 
-    // die Spur steht zwischen Tab und Noten, nur weil das Alphorn atmet
+    // the lane is between tab and notes only because the alphorn breathes
     REQUIRE(grid->breathes());
     CHECK(grid->breathHeight() == NoteGrid::kBreathHeight);
     CHECK(grid->gridTop() == grid->breathTop() + NoteGrid::kBreathHeight);
@@ -2363,7 +2375,7 @@ TEST_CASE("Loop brass 34m-10f-6b: the lane Breath marks in the instrument editor
     CHECK(grid->breathMarkAt(QPoint(grid->xOfPosition(28.0) + 2, grid->gridTop() + 3)) == -1);
     CHECK(grid->laneGesture(QPoint(grid->xOfPosition(28.0), y)).startsWith(QStringLiteral("Drag: move the breath mark")));
 
-    // der gekuerzte Teil: eine Note, die bis in den Atem vor 28 klingt, endet um 0,3 s davor (66 bpm, 4 Schritte je Schlag)
+    // the shortened part: a note that sounds into the breath before 28 ends 0.3 s before it (66 bpm, 4 steps per beat)
     const Pattern& m = *loop.findPattern(name);
     const double breathSteps = 0.3 * 66.0 / 60.0 * 4.0;
     int shortened = 0;
@@ -2376,7 +2388,8 @@ TEST_CASE("Loop brass 34m-10f-6b: the lane Breath marks in the instrument editor
         if (withBreath < end - 1e-9)
         {
             ++shortened;
-            // es endet vor einem der Zeichen um die Dauer des Atems (oder am Ende des Durchlaufs vor dem Zeichen bei 0)
+            // it ends before one of the marks by the duration of the breath (or at the end of the pass before the mark
+            // at 0)
             const bool fits = std::any_of(breath().begin(), breath().end(), [&](const BreathMark& a) {
                 return std::abs(withBreath - (a.position - breathSteps)) < 1e-6;
             });
@@ -2386,7 +2399,7 @@ TEST_CASE("Loop brass 34m-10f-6b: the lane Breath marks in the instrument editor
     MESSAGE("shortened notes in Alphorn 1: " << shortened);
     CHECK(shortened >= 1);
 
-    // Klick an einer freien Stelle: ein Zeichen mit 0,3 s; Ziehen verschiebt es; je ein Schritt
+    // Click at a free position: a mark of 0.3 s; dragging moves it; one step each
     const QPoint free(grid->xOfPosition(40.0) + 1, y);
     mouse(QEvent::MouseButtonPress, free, Qt::LeftButton);
     mouse(QEvent::MouseButtonRelease, free, Qt::NoButton);
@@ -2398,13 +2411,13 @@ TEST_CASE("Loop brass 34m-10f-6b: the lane Breath marks in the instrument editor
     REQUIRE(reported.size() == 2);
     CHECK(reported.back() == QStringLiteral("Move breath mark"));
     CHECK(breath()[1].position == 44.0);
-    // greifen ohne ziehen aendert nichts; auf ein anderes Zeichen zieht man nicht
+    // grabbing without dragging changes nothing; dragging onto another mark is not possible
     mouse(QEvent::MouseButtonPress, QPoint(grid->xOfPosition(44.0), y), Qt::LeftButton);
     mouse(QEvent::MouseMove, QPoint(grid->xOfPosition(64.0), y), Qt::LeftButton);
     mouse(QEvent::MouseButtonRelease, QPoint(grid->xOfPosition(64.0), y), Qt::NoButton);
     CHECK(reported.size() == 2);
 
-    // Doppelklick: Dauer und Menge (34m-10f-8, EA1 a) in einem Dialog, ein Schritt
+    // Double click: duration and amount (34m-10f-8, EA1 a) in one dialog, one step
     QString title;
     lumi::ui::setDialogObserverForTests([&](QDialog& d) {
         auto* duration = d.findChild<QDoubleSpinBox*>(QStringLiteral("breathDuration"));
@@ -2426,14 +2439,14 @@ TEST_CASE("Loop brass 34m-10f-6b: the lane Breath marks in the instrument editor
     CHECK(reported.back() == QStringLiteral("Breath mark 0.5 s, 40 %"));
     CHECK(breath()[1].duration == doctest::Approx(0.5));
     CHECK(breath()[1].amount == doctest::Approx(0.4));
-    // nur die Dauer: die Menge bleibt
+    // only the duration: the amount stays
     CHECK(grid->setBreathDuration(1, 0.6));
     CHECK(breath()[1].amount == doctest::Approx(0.4));
     CHECK(reported.back() == QStringLiteral("Breath mark 0.6 s, 40 %"));
     CHECK_FALSE(grid->setBreathMark(1, 0.6, 0.4));
     REQUIRE(reported.size() == 4);
 
-    // Rechtsklick loescht; an einer freien Stelle der Spur geschieht nichts
+    // Right click deletes; at a free position of the lane nothing happens
     const QPoint onSign(grid->xOfPosition(44.0), y);
     QContextMenuEvent right(QContextMenuEvent::Mouse, onSign, grid->mapToGlobal(onSign));
     QCoreApplication::sendEvent(grid, &right);
@@ -2445,7 +2458,7 @@ TEST_CASE("Loop brass 34m-10f-6b: the lane Breath marks in the instrument editor
     QCoreApplication::sendEvent(grid, &rightClickEmpty);
     CHECK(reported.size() == 5);
 
-    // ein Instrument, das nicht atmet: keine Spur, die Noten beginnen direkt unter den Tab-Linien
+    // an instrument that does not breathe: no lane, the notes start directly below the tab lines
     Loop piano;
     Pattern k;
     k.art = PatternKind::Instrument;
@@ -2468,7 +2481,7 @@ TEST_CASE("Loop brass 34m-10f-6b: the lane Breath marks in the instrument editor
         shown.waitForBreath();
         shown.resize(1300, 760);
         shown.setAttribute(Qt::WA_DontShowOnScreen);
-        shown.show();  // erst gezeigt hat das Raster seine Groesse, dann sitzt der Ausschnitt
+        shown.show();  // the grid only has its size once shown, then the excerpt fits
         QCoreApplication::processEvents();
         shown.grid()->showPitch(64);
         shown.grid()->setScroll(16 * NoteGrid::kStepWidth, shown.grid()->rollY());
@@ -2484,7 +2497,7 @@ TEST_CASE("Loop brass 34m-10f-6c: the lane Lungs in the instrument editor after 
     char arg0[] = "UnitTests";
     char* argv[] = {arg0, nullptr};
     QApplication app(argc, argv);
-    // die Alphorn-Demo mit Lunge an, aber ohne Atemzeichen: zwei Stellen mit leerem Vorrat (6a)
+    // the alphorn demo with lungs on but without breath marks: two positions with an empty air supply (6a)
     Loop loop;
     REQUIRE(loadLoop(QStringLiteral("asset/loop/modelled_instruments/alphorn_demo.lvloop"), loop));
     const QString name = QStringLiteral("Alphorn 1");
@@ -2499,13 +2512,13 @@ TEST_CASE("Loop brass 34m-10f-6c: the lane Lungs in the instrument editor after 
     NoteGrid* grid = editor.grid();
     grid->resize(NoteGrid::kKeyboardWidth + 130 * NoteGrid::kStepWidth, 760);
 
-    // Lungs aus: die Spur steht da, ausgegraut, ohne Staende
+    // Lungs off: the lane is there, grayed out, without levels
     CHECK(grid->lungsHeight() == NoteGrid::kLungsHeight);
     CHECK(grid->loudnessTop() == grid->lungsTop() - NoteGrid::kLoudnessHeight);
     CHECK_FALSE(grid->lungsDisplay().an);
     CHECK(grid->airSupplyAt(10.0) < 0.0);
 
-    // Lungs an: nach dem Faden je Note ein Stand; der Vorrat beginnt voll und sinkt
+    // Lungs on: after the thread, one level per note; the air supply starts full and falls
     editor.lungsCheckBox()->click();
     editor.waitForBreath();
     const Pattern& m = *loop.findPattern(name);
@@ -2515,7 +2528,7 @@ TEST_CASE("Loop brass 34m-10f-6c: the lane Lungs in the instrument editor after 
     REQUIRE(a.ends.size() == m.notes.size());
     CHECK(grid->airSupplyAt(0.0) == doctest::Approx(4.0));
     CHECK(grid->airSupplyAt(4.0) < 4.0);
-    // zwei Noten werden leer (wie die Summe sagt), sie sind rot und enden frueher
+    // two notes run empty (as the sum says), they are red and end earlier
     int empty = 0;
     for (int i = 0; i < static_cast<int>(m.notes.size()); ++i)
     {
@@ -2532,7 +2545,7 @@ TEST_CASE("Loop brass 34m-10f-6c: the lane Lungs in the instrument editor after 
     CHECK(empty == 2);
     CHECK(editor.breathSum()->text().endsWith(QStringLiteral("· 2 empty")));
 
-    // Breathe from notes…: danach wird nichts mehr leer, und an jedem Atemzeichen fuellt sich der Vorrat wieder
+    // Breathe from notes…: after that nothing runs empty any more, and at each breath mark the air supply fills again
     REQUIRE(editor.breatheFromNotes());
     editor.waitForBreath();
     REQUIRE(grid->lungsDisplay().states.size() == m.notes.size());
@@ -2540,7 +2553,7 @@ TEST_CASE("Loop brass 34m-10f-6c: the lane Lungs in the instrument editor after 
     for (const BreathMark& z : loop.findPattern(name)->timeLanes.breath)
         CHECK(grid->airSupplyAt(z.position + 0.01) > grid->airSupplyAt(z.position - 0.5));
 
-    // Lungs aus: wieder ausgegraut
+    // Lungs off: grayed out again
     editor.lungsCheckBox()->click();
     CHECK_FALSE(grid->lungsDisplay().an);
     CHECK_FALSE(grid->lungsEmptyAt(0));
@@ -2557,7 +2570,7 @@ TEST_CASE("Loop brass 34m-10f-6c: the lane Lungs in the instrument editor after 
         shown.show();
         QCoreApplication::processEvents();
         shown.waitForBreath();
-        QCoreApplication::processEvents();  // die Summe hat neuen Text: das Layout zieht nach
+        QCoreApplication::processEvents();  // the sum has new text: the layout follows
         shown.grid()->showPitch(66);
         shown.grid()->setScroll(16 * NoteGrid::kStepWidth, shown.grid()->rollY());
         CHECK(shown.grab().save(QString::fromLocal8Bit(image)));
@@ -2567,17 +2580,17 @@ TEST_CASE("Loop brass 34m-10f-6c: the lane Lungs in the instrument editor after 
 
 namespace
 {
-// S283 (A1 a, A2 a): die Fassungen „mit Atmung und Lippe“ zweier Blech-Loops — je Muster eines Instruments, das atmet:
-// Vorrat 4 l (der Massstab der Dynamik bleibt der des Stuecks, FS1-1 a), *Breathe from notes* (AZ2 a, AZ3 a), *Lungs* an,
-// *Spread* an (ST1-2 a). Die Linien *breath* und *lip* bleiben leer, die Expression am Clip bleibt.
+// S283 (A1 a, A2 a): the versions "with breathing and lip" of two brass loops — per pattern of an instrument that breathes:
+// air supply 4 l (the scale of the dynamics stays that of the piece, FS1-1 a), *Breathe from notes* (AZ2 a, AZ3 a),
+// *Lungs* on, *Spread* on (ST1-2 a). The lines *breath* and *lip* stay empty, the expression at the clip stays.
 struct BreathDemo
 {
-    const char* templateValue;  // relativ zu asset/loop/modelled_instruments, ohne .lvloop
+    const char* templateValue;  // relative to asset/loop/modelled_instruments, without .lvloop
     const char* target;
     const char* title;
-    double loudness;  // Lautstaerke des Loops (LV1 a); < 0 = die der Vorlage
+    double loudness;  // Volume of the loop (LV1 a); < 0 = that of the original
 };
-// Seit 6E-1 a (S284) atmet der Kuehreihen selbst (Fall 34m-10f-6e); die eigene Fassung mit Atmung entfaellt.
+// Since 6E-1 a (S284) the Kuehreihen breathes by itself (case 34m-10f-6e); the separate version with breathing is dropped.
 constexpr BreathDemo kBreathDemos[] = {
     {"alphorn_demo", "alphorn_breath_demo", "Alphorn demo (breath and lip)", -1.0},
 };
@@ -2591,7 +2604,7 @@ Loop breathDemoFrom(const BreathDemo& d, BreathDemoReport& b)
 {
     Loop loop;
     REQUIRE(loadLoop(QStringLiteral("asset/loop/modelled_instruments/%1.lvloop").arg(QLatin1String(d.templateValue)), loop));
-    if (d.title != nullptr) loop.tags.title = QString::fromUtf8(d.title);  // ohne Titel der des Stuecks (6e)
+    if (d.title != nullptr) loop.tags.title = QString::fromUtf8(d.title);  // without a title that of the piece (6e)
     if (d.loudness >= 0.0) loop.loudness = d.loudness;
     const InstrumentLookup from = instrumentInfo();
     for (Pattern& m : loop.pattern)
@@ -2625,10 +2638,10 @@ Loop breathDemoFrom(const BreathDemo& d, BreathDemoReport& b)
 TEST_CASE("Loop brass 34m-10f-6e: the whole pieces of the brass breathe — every file as its writer "
           "(LUMIVIZ_BLECH_GANZE_ATEM_SCHREIBEN=1)")
 {
-    // S284 (6E-1 a, 6E-2 a): nach `make_ganze_stuecke.py` setzt dieser Schritt an jedem Muster eines Instruments, das atmet,
-    // *Breathe from notes* mit 4 l, *Lungs* an und *Spread* an (wie A1 a); Titel und Lautstaerke bleiben die des
-    // Python-Schreibers. Er ist ein Fixpunkt: auf die mitgelieferte Datei angewandt aendert er nichts — laeuft der
-    // Python-Schreiber neu, fehlen die Zeichen, und dieser Fall wird rot, bis der Schritt wieder gelaufen ist.
+    // S284 (6E-1 a, 6E-2 a): after `make_whole_pieces.py` this step sets, at each pattern of an instrument that breathes,
+    // *Breathe from notes* with 4 l, *Lungs* on and *Spread* on (like A1 a); title and volume stay those of the
+    // Python writer. It is a fixed point: applied to the bundled file it changes nothing — if the Python writer
+    // runs again, the marks are missing, and this case turns red until the step has run again.
     const bool write = qEnvironmentVariableIsSet("LUMIVIZ_BLECH_GANZE_ATEM_SCHREIBEN");
     constexpr BreathDemo kPieces[] = {
         {"full/arban_fantaisie_brillante_demo", "full/arban_fantaisie_brillante_demo", nullptr, -1.0},
@@ -2693,7 +2706,7 @@ TEST_CASE("Loop brass 34m-10f-6e: the whole pieces of the brass breathe — ever
     }
 }
 
-// Der Kuehreihen mit Atmung als eigene Datei entfaellt mit 6E-1 a (S284): das Stueck selbst atmet.
+// The Kuehreihen with breathing as a file of its own is dropped with 6E-1 a (S284): the piece itself breathes.
 
 TEST_CASE("Loop brass S283 breath demos: alphorn_breath_demo as its writer "
           "(LUMIVIZ_BLECH_ATEM_DEMOS_SCHREIBEN=1)")
@@ -2716,7 +2729,7 @@ TEST_CASE("Loop brass S283 breath demos: alphorn_breath_demo as its writer "
             REQUIRE(saveLoop(fresh, filePath));
             continue;
         }
-        // die Datei ist die Ausgabe des Schreibers (FA1 a): einmal durch den Text, dann gegen die mitgelieferte
+        // the file is the output of the writer (FA1 a): once through the text, then against the bundled one
         Loop throughText;
         REQUIRE(fromJson(QJsonDocument::fromJson(loopFileText(alsJson(fresh))).object(), throughText));
         Loop delivered;
@@ -2725,12 +2738,12 @@ TEST_CASE("Loop brass S283 breath demos: alphorn_breath_demo as its writer "
     }
 }
 
-// --- 34m-10h-3 (S295): gebundene geblasene Noten in der App ---------------------------------------------------------------
+// --- 34m-10h-3 (S295): slurred blown notes in the app ---------------------------------------------------------------
 
 namespace
 {
 
-/// Ein Loop mit einem Muster von `takte` Takten (4/4, vier Schritte je Schlag, 120 bpm: 125 ms je Schritt) und einem Clip.
+/// A loop with one pattern of `bars` bars (4/4, four steps per beat, 120 bpm: 125 ms per step) and one clip.
 Loop slurLoop(const QString& instrument, std::vector<Note> notes, int bars = 2)
 {
     Loop loop;
@@ -2755,7 +2768,7 @@ Note slurredNote(int step, int length, int height, int bits, double loudness = 1
     return n;
 }
 
-/// Die Toene eines Vorkommens wie `plane` und `Loop::klangNamen`.
+/// The tones of an occurrence like `plane` and `Loop::soundNames`.
 std::vector<ToneSpec> tonesOf(const Loop& loop, std::size_t note, const InstrumentInfo& a, int round = 0)
 {
     const Pattern& m = loop.pattern.front();
@@ -2773,26 +2786,26 @@ TEST_CASE("Loop brass 34m-10h-3: which notes slur — voice; rest; breath mark; 
     CHECK_FALSE(a.ownLayers);
     CHECK(a.soundingKeys.size() == 35);
     const auto slurs = [&](const Loop& l) { return slursInPattern(l, l.pattern.front(), a); };
-    // ohne Bindung leer; je Art eine Bindung an die vorige
+    // empty without a slur; one slur to the previous note per kind
     CHECK(slurs(slurLoop(QStringLiteral("trombone"), {Note{0, 4, 58}, Note{4, 4, 60}})).empty());
     for (const int bit : {kLegato, kSlide, kSoft})
         CHECK(slurs(slurLoop(QStringLiteral("trombone"), {Note{0, 4, 58}, slurredNote(4, 4, 60, bit)})) == std::vector<int>{-1, 0});
-    // Growl oder Fall allein binden nicht
+    // growl or fall alone do not slur
     CHECK(slurs(slurLoop(QStringLiteral("trombone"), {Note{0, 4, 58}, slurredNote(4, 4, 60, kGrowl | kFall)})).empty());
-    // eine Pause von einem Schritt bindet nicht, ein gekuerztes Ende schon (N1 a); die erste Note hat keine vorige
+    // a rest of one step does not slur, a shortened end does (N1 a); the first note has no previous one
     CHECK(slurs(slurLoop(QStringLiteral("trombone"), {Note{0, 3, 58}, slurredNote(4, 4, 60, kLegato)})).empty());
     Loop shortened = slurLoop(QStringLiteral("trombone"), {Note{0, 4, 58}, slurredNote(4, 4, 60, kLegato)});
     shortened.pattern.front().notes[0].endOffset = -0.4;
     CHECK(slurs(shortened) == std::vector<int>{-1, 0});
     CHECK(slurs(slurLoop(QStringLiteral("trombone"), {slurredNote(0, 4, 58, kLegato)})).empty());
-    // ein Atemzeichen dazwischen loest, eines danach nicht
+    // a breath mark in between breaks it, one after it does not
     Loop breath = slurLoop(QStringLiteral("trombone"), {Note{0, 4, 58}, slurredNote(4, 4, 60, kLegato), slurredNote(8, 4, 62, kLegato)});
     breath.pattern.front().timeLanes.breath = {BreathMark{4.0, 0.3}};
     CHECK(slurs(breath) == std::vector<int>{-1, -1, 1});
-    // nach einem Fall und an einer stummen Taste (37) nicht
+    // not after a fall and not at a muted key (37)
     CHECK(slurs(slurLoop(QStringLiteral("trombone"), {slurredNote(0, 4, 58, kFall), slurredNote(4, 4, 60, kLegato)})).empty());
     CHECK(slurs(slurLoop(QStringLiteral("trombone"), {Note{0, 4, 37}, slurredNote(4, 4, 41, kLegato)})).empty());
-    // zwei Stimmen: jede fuer sich
+    // two voices: each on its own
     Loop voices = slurLoop(QStringLiteral("trombone"), {Note{0, 4, 46}, Note{0, 4, 58}, slurredNote(4, 4, 48, kLegato), slurredNote(4, 4, 60, kLegato)});
     {
         std::vector<Note>& n = voices.pattern.front().notes;
@@ -2800,10 +2813,10 @@ TEST_CASE("Loop brass 34m-10h-3: which notes slur — voice; rest; breath mark; 
         n[1].voice = n[3].voice = 2;
     }
     CHECK(slurs(voices) == std::vector<int>{-1, -1, 0, 1});
-    // zwei Noten zugleich ohne Stimme: die naechste in der Tonhoehe, jede einmal
+    // two notes at once without a voice: the nearest in pitch, each once
     CHECK(slurs(slurLoop(QStringLiteral("trombone"), {Note{0, 4, 46}, Note{0, 4, 58}, slurredNote(4, 4, 48, kLegato), slurredNote(4, 4, 60, kLegato)})) ==
           std::vector<int>{-1, -1, 0, 1});
-    // ein Instrument, dessen Kern nicht bindet, bleibt wie es war
+    // an instrument whose core does not slur stays as it was
     InstrumentInfo without = a;
     without.slurs = false;
     const Loop l = slurLoop(QStringLiteral("trombone"), {Note{0, 4, 58}, slurredNote(4, 4, 60, kLegato)});
@@ -2821,30 +2834,30 @@ TEST_CASE("Loop brass 34m-10h-3: the chain in the tone — contour; velocity lev
     REQUIRE(header.size() == 1);
     const ToneSpec& k = header.front();
     CHECK(k.height == 58);
-    CHECK(k.durationMs == 2000);  // bis zum Ende der letzten gebundenen Note
+    CHECK(k.durationMs == 2000);  // until the end of the last slurred note
     CHECK(k.articulations == kFall);
     CHECK(k.part == TonePart::All);
     REQUIRE(k.contour.size() == 3);
     CHECK(k.contour[0] == ToneChange{500, 62, false, false, velocityLevelOfNote(loop.pattern.front().notes[1], true), false});
     CHECK(k.contour[1] == ToneChange{1000, 60, false, true, 0, true});
     CHECK(k.contour[2] == ToneChange{1250, 58, true, false, velocityLevelOfNote(loop.pattern.front().notes[3], true), false});
-    for (const std::size_t i : {1u, 2u, 3u}) CHECK(tonesOf(loop, i, a).empty());  // sie klingen im Ton des Kopfes
+    for (const std::size_t i : {1u, 2u, 3u}) CHECK(tonesOf(loop, i, a).empty());  // they sound in the tone of the head
     REQUIRE(tonesOf(loop, 4, a).size() == 1);
     CHECK(tonesOf(loop, 4, a).front().contour.empty());
-    // der Name hin und zurueck
+    // the name there and back
     const QString name = toneSound(k);
     CHECK(name.contains(QStringLiteral(":v500l62a-6,1000w60a0g,1250g58a-3")));
     ToneSpec back;
     REQUIRE(parseTone(name, back));
     CHECK(back == k);
-    // die Datei behaelt Soft tongue
+    // the file keeps Soft tongue
     const QJsonObject json = alsJson(loop);
     CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);
     Loop loaded;
     REQUIRE(fromJson(json, loaded));
     loaded.sanitize();
     CHECK(loaded.pattern.front().notes == loop.pattern.front().notes);
-    // die Planung nennt dieselben Klaenge wie der Loop, jeder wird angeschlagen
+    // the planning names the same sounds as the loop, each one gets an onset
     const InstrumentLookup from = [&](const QString&) { return a; };
     const Procedure procedure = plane(loop, kRate, from);
     QStringList names = loop.soundNames(from);
@@ -2853,7 +2866,7 @@ TEST_CASE("Loop brass 34m-10h-3: the chain in the tone — contour; velocity lev
     for (const Voice& s : procedure.voices) beats += s.strikes.size();
     CHECK(beats == 2);
     CHECK(names.contains(name));
-    // eine Kette ueber 26 s setzt neu an
+    // a chain of more than 26 s starts afresh
     std::vector<Note> longLength{Note{0, 64, 58}};
     for (int i = 1; i < 5; ++i) longLength.push_back(slurredNote(64 * i, 64, i % 2 == 0 ? 58 : 60, kLegato));
     const Loop longLoop = slurLoop(QStringLiteral("trombone"), longLength, 20);  // je Note 8 s
@@ -2862,7 +2875,7 @@ TEST_CASE("Loop brass 34m-10h-3: the chain in the tone — contour; velocity lev
     CHECK(tonesOf(longLoop, 2, a).empty());
     REQUIRE(tonesOf(longLoop, 3, a).size() == 1);
     CHECK(tonesOf(longLoop, 3, a).front().durationMs == 16000);
-    // klingt neben dem Kern eine Schicht, die nicht folgt, spielt sie jede Note fuer sich
+    // if a layer that does not follow sounds beside the core, it plays each note on its own
     InstrumentInfo mixed = a;
     mixed.ownLayers = true;
     const std::vector<ToneSpec> two = tonesOf(loop, 0, mixed);
@@ -2888,7 +2901,7 @@ TEST_CASE("Loop brass 34m-10h-3: the tone of the app with a chain equals the cor
     ToneSpec tone = tones.front();
     const Sound sound = renderTone(p, tone, kRate);
     REQUIRE(sound.data.size() > 2 * 2 * static_cast<std::size_t>(kRate));
-    // derselbe Auftrag von Hand
+    // the same job by hand
     core_models::ToneJob job;
     job.rate = kRate;
     job.seed = tone.seed;
@@ -2916,7 +2929,7 @@ TEST_CASE("Loop brass 34m-10h-3: the tone of the app with a chain equals the cor
     job.frames = static_cast<core_models::Frames>(sound.data.size() / 2);
     std::vector<float> mono;
     toneCore->compute(job, mono);
-    // die Schicht nimmt ihren Pegel mal; sonst ist es derselbe Ton (ohne Anfang und Ende, wo die Huelle blendet)
+    // the layer multiplies by its level; otherwise it is the same tone (without start and end, where the envelope fades)
     const std::size_t from = static_cast<std::size_t>(kRate) / 5, to = 2 * static_cast<std::size_t>(kRate) - 100;
     double cross = 0.0, square = 0.0, largest = 0.0, rest = 0.0;
     for (std::size_t i = from; i < to; ++i)
@@ -2932,7 +2945,7 @@ TEST_CASE("Loop brass 34m-10h-3: the tone of the app with a chain equals the cor
     }
     MESSAGE("Factor of the layer " << factor << ", largest deviation " << rest / largest << " of the peak");
     CHECK(rest <= 1e-6 * largest);
-    // gebunden klingt anders als einzeln gestossen
+    // slurred sounds different from tongued separately
     ToneSpec alone = tone;
     alone.contour.clear();
     CHECK(renderTone(p, alone, kRate).data != sound.data);
@@ -2942,7 +2955,7 @@ TEST_CASE("Loop brass 34m-10h-3: lungs and breath marks and spread across the ch
 {
     const InstrumentInfo a = infoOf(theTrombone());
     REQUIRE(a.flow);
-    // sechs Noten zu je einer Sekunde, alle gebunden; ein Vorrat, der in der vierten leer wird
+    // six notes of one second each, all slurred; an air supply that runs empty in the fourth
     std::vector<Note> notes{slurredNote(0, 8, 58, 0)};
     for (int i = 1; i < 6; ++i) notes.push_back(slurredNote(8 * i, 8, i % 2 == 0 ? 58 : 60, kLegato));
     Loop loop = slurLoop(QStringLiteral("trombone"), notes, 4);
@@ -2963,27 +2976,27 @@ TEST_CASE("Loop brass 34m-10h-3: lungs and breath marks and spread across the ch
     REQUIRE(empty < ends.size());
     REQUIRE(empty > 0);
     CHECK(ends[empty] > 0);
-    for (std::size_t i = empty + 1; i < ends.size(); ++i) CHECK(ends[i] == 0);  // gebunden: kein Atem mehr
+    for (std::size_t i = empty + 1; i < ends.size(); ++i) CHECK(ends[i] == 0);  // slurred: no breath any more
     const std::vector<ToneSpec> header = tonesOf(loop, 0, a);
     REQUIRE(header.size() == 1);
     CHECK(header.front().durationMs == static_cast<int>(empty) * 1000 + ends[empty]);
     CHECK(header.front().contour.size() == empty);
-    // ein Atemzeichen vor der vierten teilt die Kette und fuellt den Vorrat
+    // a breath mark before the fourth splits the chain and fills the air supply
     m.timeLanes.breath = {BreathMark{24.0, 0.3}};
     REQUIRE(tonesOf(loop, 3, a).size() == 1);
     CHECK(tonesOf(loop, 0, a).front().contour.size() == 2);
-    CHECK(tonesOf(loop, 0, a).front().durationMs == 2700);  // vor dem Atem endet der Ton
+    CHECK(tonesOf(loop, 0, a).front().durationMs == 2700);  // the tone ends before the breath
     CHECK(lungsStatesInClip(loop, m, clip, a)[3].inhaled);
-    // eine Luecke unter einem Schritt ist keine Pause — auch im langsamen Tempo atmet dort niemand
+    // a gap below one step is not a rest — nobody breathes there at a slow tempo either
     m.timeLanes.breath.clear();
     m.lungs.airSupplyL = kLungsMaxL;
     Loop slow = loop;
-    slow.bpm = 30.0;  // 500 ms je Schritt
+    slow.bpm = 30.0;  // 500 ms per step
     slow.pattern.front().notes[0].endOffset = -0.9;
     CHECK_FALSE(lungsStatesInClip(slow, slow.pattern.front(), clip, a)[1].inhaled);
     CHECK(lungsStatesInClip(slow, slow.pattern.front(), clip, a)[0].durationMs == 4000.0);
 
-    // Breathe from notes loest lieber keine Bindung: vier Paare, zwischen den Paaren eine neue Note
+    // Breathe from notes prefers not to break a slur: four pairs, a new note between the pairs
     std::vector<Note> pairs;
     for (int i = 0; i < 8; ++i) pairs.push_back(slurredNote(8 * i, 8, i % 2 == 0 ? 58 : 60, i % 2 == 0 ? 0 : kLegato));
     Loop phrases = slurLoop(QStringLiteral("trombone"), pairs, 4);
@@ -2996,7 +3009,7 @@ TEST_CASE("Loop brass 34m-10h-3: lungs and breath marks and spread across the ch
         CHECK(static_cast<int>(z.position) % 16 == 0);
     }
 
-    // Spread: je Note der Kette ihr Versatz, als Stufen auf lip — dieselben Werte wie einzeln gespielt
+    // Spread: per note of the chain its offset, as steps on lip — the same values as played separately
     m.lungs.an = false;
     m.spread = true;
     REQUIRE(a.spread);
@@ -3013,7 +3026,7 @@ TEST_CASE("Loop brass 34m-10h-3: lungs and breath marks and spread across the ch
             if (q.ms <= ms) actual = q.value;
         CHECK(actual == doctest::Approx(target));
     }
-    // ueber einer gezeichneten Linie kommt er dazu
+    // above a drawn line it is added
     m.timeLanes.lines = {LineLane{QStringLiteral("lip"), {{0.0, 0.0}, {48.0, 60.0}}}};
     const ToneSpec oversampling = tonesOf(loop, 0, a).front();
     const auto line = std::find_if(oversampling.switchContour.begin(), oversampling.switchContour.end(), [](const SwitchContour& v) { return v.name == QLatin1String("lip"); });
@@ -3022,13 +3035,13 @@ TEST_CASE("Loop brass 34m-10h-3: lungs and breath marks and spread across the ch
     for (const SwitchPoint& q : line->points)
         if (q.ms <= 3000) at3 = q.value;
     CHECK(at3 == doctest::Approx(30.0 + intonationImClip((*a.spread->law)(m.notes[3].height), reason, 0, 3)));
-    // der Name traegt alles
+    // the name carries everything
     ToneSpec back;
     REQUIRE(parseTone(toneSound(oversampling), back));
     CHECK(toneSound(back) == toneSound(oversampling));
 }
 
-// --- S296: 34m-10h-4 (XB2 a) der Editor und der Creator, XB1 a die Expression im Ton -------------------------------------------
+// --- S296: 34m-10h-4 (XB2 a) the editor and the Creator, XB1 a the expression in the tone -------------------------------------------
 
 TEST_CASE("Loop brass 34m-10h-4: slurred notes in the instrument editor after the sketch XB2 a — through the editor (LUMIVIZ_EDITOR_BINDUNG_BILD)")
 {
@@ -3036,7 +3049,7 @@ TEST_CASE("Loop brass 34m-10h-4: slurred notes in the instrument editor after th
     char arg0[] = "UnitTests";
     char* argv[] = {arg0, nullptr};
     QApplication app(argc, argv);
-    // G4 A4 C5 | G4 G4 F4 | E4 B4 | nach einer Pause A4 — wie die Skizze
+    // G4 A4 C5 | G4 G4 F4 | E4 B4 | A4 after a rest — like the sketch
     Loop loop = slurLoop(QStringLiteral("trumpet"),
                              {Note{0, 4, 67}, Note{4, 4, 69}, Note{8, 4, 72}, Note{13, 3, 67}, Note{16, 3, 67}, Note{19, 3, 65}, Note{23, 4, 64}, Note{27, 3, 71},
                               Note{32, 4, 69}, Note{36, 4, 67}},
@@ -3081,7 +3094,7 @@ TEST_CASE("Loop brass 34m-10h-4: slurred notes in the instrument editor after th
         QCoreApplication::sendEvent(grid, &pressure);
     };
 
-    // das Menue: die Ueberschrift, vier Wahlen mit ihren Tasten (gestossen gilt), dann Fall, Doit, Growl; die Wahl Legato
+    // the menu: the heading, four choices with their keys (tongued is active), then fall, doit, growl; the choice Legato
     QStringList entries;
     mark({4, 8});
     lumi::ui::setMenuObserverForTests([&](QMenu& menu) -> QAction* {
@@ -3097,7 +3110,7 @@ TEST_CASE("Loop brass 34m-10h-4: slurred notes in the instrument editor after th
     CHECK(kindOf(8) == kLegato);
     CHECK(grid->slurs().previous[static_cast<std::size_t>(slotAt(8))] == slotAt(4));
 
-    // Soft tongue und Slide ueber das Menue; eines schliesst das andere aus, Tongued nimmt alle weg
+    // Soft tongue and Slide through the menu; one excludes the other, Tongued removes all
     const auto select = [&](int step, int bit) {
         mark({step});
         lumi::ui::setMenuObserverForTests([bit](QMenu& menu) -> QAction* { return menu.findChild<QAction*>(QStringLiteral("instrumentBind%1").arg(bit)); });
@@ -3112,7 +3125,7 @@ TEST_CASE("Loop brass 34m-10h-4: slurred notes in the instrument editor after th
     CHECK(reported.back() == QStringLiteral("Tongued"));
     lumi::ui::setMenuObserverForTests({});
 
-    // die Tasten: T an zwei Noten, S am Slide, L schaltet an und aus
+    // the keys: T on two notes, S on the slide, L switches on and off
     mark({16, 19});
     pianoKey(Qt::Key_T);
     CHECK(kindOf(16) == kSoft);
@@ -3129,7 +3142,7 @@ TEST_CASE("Loop brass 34m-10h-4: slurred notes in the instrument editor after th
     CHECK(reported.back() == QStringLiteral("Legato off"));
     pianoKey(Qt::Key_L);
 
-    // was bindet und warum nicht: nach der Pause keine Bindung; Kuerzel und Tooltip
+    // what slurs and why not: no slur after the rest; shortcut and tooltip
     const Slurs b = grid->slurs();
     CHECK(b.previous[static_cast<std::size_t>(slotAt(32))] == -1);
     CHECK(b.obstacle[static_cast<std::size_t>(slotAt(32))] == SlurObstacle::Pause);
@@ -3140,7 +3153,7 @@ TEST_CASE("Loop brass 34m-10h-4: slurred notes in the instrument editor after th
     CHECK(NoteGrid::brassAbbreviation(kLegato, true).isEmpty());
     CHECK(NoteGrid::brassAbbreviation(kLegato, false) == QStringLiteral("L"));
     CHECK(NoteGrid::brassAbbreviation(kSoft | kGrowl, true) == QStringLiteral("ST Gr"));
-    // Atemzeichen, Fall davor, stumme Tasten, erste Note
+    // breath mark, fall before it, muted keys, first note
     {
         Pattern m = *loop.findPattern(name);
         const InstrumentInfo a = instrumentInfo()(QStringLiteral("trumpet"));
@@ -3163,7 +3176,7 @@ TEST_CASE("Loop brass 34m-10h-4: slurred notes in the instrument editor after th
         CHECK(reason(16) == SlurObstacle::Muted);
         CHECK(reason(19) == SlurObstacle::PreviousMuted);
     }
-    // die Hinweiszeile steht da; an einem Klavier nicht, und dort schalten die Tasten nichts
+    // the hint line is there; not on a piano, and the keys switch nothing there
     auto* hint = editor.findChild<QLabel*>(QStringLiteral("instrumentBindHint"));
     REQUIRE(hint != nullptr);
     CHECK_FALSE(hint->isHidden());
@@ -3226,7 +3239,7 @@ TEST_CASE("Loop brass 34m-10h-4: the values of slurred notes in the Creator — 
         }
         CHECK(view->sliderOf(QStringLiteral("lipQ")) == nullptr);
         CHECK_FALSE(creator.changed());
-        // ein Zug am Regler aendert den Wert der Schicht, der Regler bleibt derselbe (er wird nicht neu gebaut)
+        // a drag at the control changes the value of the layer, the control stays the same one (it is not rebuilt)
         QSlider* depth = view->sliderOf(QStringLiteral("softTongueDepth"));
         depth->setValue(800);
         CHECK(valueOf(creator, "softTongueDepth") == doctest::Approx(0.8));
@@ -3236,8 +3249,8 @@ TEST_CASE("Loop brass 34m-10h-4: the values of slurred notes in the Creator — 
                           [](const QString& z) { return z == QStringLiteral("Bound notes / Soft tongue depth: 80 % [Set by you]"); }));
         view->sliderOf(QStringLiteral("glissandoTime"))->setValue(0);
         CHECK(valueOf(creator, "glissandoTime") == doctest::Approx(0.025));
-        // der Ton: eine weich gestossene Bindung klingt mit dem tieferen Stoss anders, ein einzelner Ton Bit fuer Bit gleich; die
-        // Stimmung veraltet nicht
+        // the tone: a softly tongued slur sounds different with the deeper tonguing, a single tone is the same bit for
+        // bit; the tuning does not become stale
         ToneSpec single = tone(instrument == std::string("alphorn") ? 54 : 58, 500);
         single.instrument = inst.name;
         ToneSpec slurred = single;
@@ -3252,7 +3265,7 @@ TEST_CASE("Loop brass 34m-10h-4: the values of slurred notes in the Creator — 
             QCoreApplication::processEvents();
             CHECK(creator.grab().save(target));
         }
-        // Defaults: wieder die Werte des Kerns
+        // Defaults: the values of the core again
         auto* defaults = creator.findChild<QPushButton*>(QStringLiteral("creatorCoreDefaults"));
         REQUIRE(defaults != nullptr);
         defaults->click();
@@ -3274,9 +3287,9 @@ TEST_CASE("Loop brass S296 XB1 a: the expression on brass and reed in the tone �
         const InstrumentInfo a = from(m.instrument);
         REQUIRE(expressionInTone(a));
         const Procedure procedure = plane(loop, kRate, from);
-        CHECK(procedure.expressions.empty());  // kein Pegel mehr hinter dem Ton
+        CHECK(procedure.expressions.empty());  // no level behind the tone any more
         REQUIRE(procedure.soundNames.size() == 2);
-        for (const Voice& s : procedure.voices) CHECK(s.sound >= 0);  // `klangNamen` und `plane` nennen dieselben Toene
+        for (const Voice& s : procedure.voices) CHECK(s.sound >= 0);  // `soundNames` and `plane` name the same tones
         ToneSpec loudness, soft;
         REQUIRE(parseTone(procedure.soundNames[0], loudness));
         REQUIRE(parseTone(procedure.soundNames[1], soft));
@@ -3284,7 +3297,7 @@ TEST_CASE("Loop brass S296 XB1 a: the expression on brass and reed in the tone �
         REQUIRE_FALSE(soft.patternExpression.empty());
         CHECK(soft.patternExpression.front().thousandths == 500);
         CHECK(soft.patternExpression.back().ms <= soft.durationMs);
-        // Lautheit wie e² (−12 dB), die Klangfarbe dunkler
+        // loudness like e² (−12 dB), the timbre darker
         const Sounds sounds = looptest::soundsWithoutEngine(procedure);
         const auto part = [&](const Sound& k) {
             return std::vector<float>(k.data.begin() + kRate, k.data.begin() + 3 * kRate);  // 0,5 … 1,5 s
@@ -3295,7 +3308,7 @@ TEST_CASE("Loop brass S296 XB1 a: the expression on brass and reed in the tone �
         const double difference = lumi::audio::measureLoudness(y, kRate).lufs - lumi::audio::measureLoudness(x, kRate).lufs;
         MESSAGE(std::string(instrument) << ": Expression 0.5 against 1 " << difference << " LU");
         CHECK(std::abs(difference + 12.04) < 1.5);
-        // nicht nur leiser: auf gleichen Pegel gebracht ein anderer Ton
+        // not just softer: brought to the same level a different tone
         double cross = 0.0, xx = 0.0, yy = 0.0;
         for (std::size_t i = 0; i < x.size(); ++i)
         {
@@ -3304,7 +3317,7 @@ TEST_CASE("Loop brass S296 XB1 a: the expression on brass and reed in the tone �
             yy += static_cast<double>(y[i]) * y[i];
         }
         CHECK(std::abs(cross) / std::sqrt(xx * yy) < 0.999);
-        // nur die Kurve am Clip: auch dann je Vorkommen
+        // only the curve at the clip: per occurrence then too
         Loop clipOnly = loop;
         clipOnly.pattern.front().timeLanes.from(ControlLane::Expression).clear();
         clipOnly.channels.front().clips.front().expression = {{0.0, 1.0}, {2.0, 0.2}};
@@ -3313,7 +3326,7 @@ TEST_CASE("Loop brass S296 XB1 a: the expression on brass and reed in the tone �
         CHECK(b.expressions.empty());
         CHECK(b.soundNames.size() == 2);
         for (const Voice& s : b.voices) CHECK(s.sound >= 0);
-        // eine Expression, die ueberall 1 ist, aendert nichts
+        // an expression that is 1 everywhere changes nothing
         Loop one = clipOnly, without = clipOnly;
         one.channels.front().clips.front().expression = {{0.0, 1.0}};
         without.channels.front().clips.front().expression.clear();

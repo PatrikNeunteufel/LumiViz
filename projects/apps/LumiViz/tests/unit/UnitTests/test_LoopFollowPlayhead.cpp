@@ -1,15 +1,15 @@
 /**
  ****************************************************************************************
- * @file   test_LoopMitlaufen.cpp
- * @brief  Loop, S127: die Marke laeuft mit — Stelle im Arrangement → Stelle im
- *         Muster, und die Regel des Mitrollens (Entscheide Patrik W1 a, W3 a)
+ * @file   test_LoopFollowPlayhead.cpp
+ * @brief  Loop, S127: the marker follows — position in the arrangement → position in the
+ *         pattern, and the rule of the follow scrolling (decisions by Patrik W1 a, W3 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Qt-Anwendung, ohne Ton. Was Panel und Composer daraus machen, pruefen
- * die Faelle „S127 W…" in `test_LoopSpieler.cpp`.
+ * Without a Qt application, without audio. What panel and composer make of it is checked by
+ * the cases "S127 W…" in `test_LoopLoopPlayer.cpp`.
  ****************************************************************************************
  */
 
@@ -23,9 +23,9 @@ using namespace lumi::loop;
 namespace
 {
 
-/// Zwei Muster: A (2 Takte), B (1 Takt); 4 Schlaege zu 4 Schritten, 120 BPM.
-/// K1: A ab Takt 0 zweimal (Takt 0–3), B ab Takt 6; K2: B ab Takt 1;
-/// K3 (aus): A ab Takt 4.
+/// Two patterns: A (2 bars), B (1 bar); 4 beats of 4 steps, 120 BPM.
+/// K1: A from bar 0 twice (bars 0–3), B from bar 6; K2: B from bar 1;
+/// K3 (off): A from bar 4.
 Loop arrangement()
 {
     Loop loop;
@@ -50,53 +50,53 @@ TEST_SUITE("LoopFollowPlayhead")
     {
         const Loop loop = arrangement();
         REQUIRE(loop.stepsPerBar() == 16);
-        // A spielt zweimal: Takt 0 bis 3; die Stelle im Muster laeuft zweimal von vorn
+        // A plays twice: bars 0 to 3; the position in the pattern runs from the front twice
         CHECK(loop.positionInPattern(0.0, QStringLiteral("A")) == doctest::Approx(0.0));
         CHECK(loop.positionInPattern(20.5, QStringLiteral("A")) == doctest::Approx(20.5));
-        CHECK(loop.positionInPattern(32.0 + 5.25, QStringLiteral("A")) == doctest::Approx(5.25));  // zweite Wiederholung
-        // B liegt in K2 ab Takt 1 und in K1 ab Takt 6
+        CHECK(loop.positionInPattern(32.0 + 5.25, QStringLiteral("A")) == doctest::Approx(5.25));  // second repeat
+        // B lies in K2 from bar 1 and in K1 from bar 6
         CHECK(loop.positionInPattern(16.0 + 7.0, QStringLiteral("B")) == doctest::Approx(7.0));
         CHECK(loop.positionInPattern(96.0 + 2.0, QStringLiteral("B")) == doctest::Approx(2.0));
-        CHECK(loop.positionInPattern(40.0, QStringLiteral("B")) == -1.0);  // Takt 2: B spielt dort nicht
-        // A in einem ausgeschalteten Kanal: gezeigt, wenn sonst keiner dort liegt
+        CHECK(loop.positionInPattern(40.0, QStringLiteral("B")) == -1.0);  // Bar 2: B does not play there
+        // A in a channel that is switched off: shown if no other one lies there
         CHECK(loop.positionInPattern(64.0 + 3.0, QStringLiteral("A")) == doctest::Approx(3.0));
-        // hinter dem Ende, vor dem Anfang, ein Muster, das es nicht gibt
+        // past the end, before the start, a pattern that does not exist
         CHECK(loop.positionInPattern(200.0, QStringLiteral("A")) == -1.0);
         CHECK(loop.positionInPattern(-1.0, QStringLiteral("A")) == -1.0);
         CHECK(loop.positionInPattern(0.0, QStringLiteral("C")) == -1.0);
 
-        // ein eingeschalteter Kanal geht einem ausgeschalteten vor
+        // a channel that is switched on takes priority over one that is switched off
         Loop both = loop;
-        both.channels[2].clips[0].startBar = 0;  // A auch im ausgeschalteten K3 ab Takt 0, einmal
-        both.channels[0].clips[0].startBar = 1;  // A in K1 jetzt ab Takt 1
+        both.channels[2].clips[0].startBar = 0;  // A also in the switched-off K3 from bar 0, once
+        both.channels[0].clips[0].startBar = 1;  // A in K1 now from bar 1
         both.sanitize();
-        CHECK(both.positionInPattern(16.0 + 4.0, QStringLiteral("A")) == doctest::Approx(4.0));  // K1, nicht K3 (dort 20)
+        CHECK(both.positionInPattern(16.0 + 4.0, QStringLiteral("A")) == doctest::Approx(4.0));  // K1, not K3 (20 there)
 
-        // S130, W8-2 a: dasselbe Muster zugleich in zwei eingeschalteten Kanaelen — beide Stellen,
-        // der zuletzt begonnene zuerst (wie im Sichttest: Drums Grund ab Takt 0, Percussion Grund ab Takt 1)
+        // S130, W8-2 a: the same pattern in two switched-on channels at the same time — both positions,
+        // the one started last first (as in the sichttest: Drums Grund from bar 0, Percussion Grund from bar 1)
         Loop doubled = loop;
         doubled.channels.push_back({QStringLiteral("K4"), true, {{QStringLiteral("A"), 1, 1}}});  // A in K4 ab Takt 1
         doubled.sanitize();
         const std::vector<double> two = doubled.positionsInPattern(16.0 + 5.0, QStringLiteral("A"));
         REQUIRE(two.size() == 2);
-        CHECK(two[0] == doctest::Approx(5.0));         // K4, eben begonnen: Takt 0 im Muster
-        CHECK(two[1] == doctest::Approx(16.0 + 5.0));  // K1, seit Takt 0: Takt 1 im Muster
+        CHECK(two[0] == doctest::Approx(5.0));         // K4, just started: bar 0 in the pattern
+        CHECK(two[1] == doctest::Approx(16.0 + 5.0));  // K1, since bar 0: bar 1 in the pattern
         CHECK(doubled.positionInPattern(16.0 + 5.0, QStringLiteral("A")) == doctest::Approx(5.0));
-        // vor dem Einsatz in K4 nur K1
+        // before the onset in K4 only K1
         CHECK(doubled.positionsInPattern(5.0, QStringLiteral("A")) == std::vector<double>{5.0});
-        // gleicher Anfang: der obere Kanal vorn — K1 spielt A zweimal, K4 einmal: in Takt 2
-        // steht K1 wieder am Anfang des Musters, K4 ist vorbei
+        // same start: the upper channel in front — K1 plays A twice, K4 once: in bar 2
+        // K1 is at the start of the pattern again, K4 is over
         Loop same = loop;
         same.channels.push_back({QStringLiteral("K4"), true, {{QStringLiteral("A"), 0, 1}}});
         same.sanitize();
         CHECK(same.positionsInPattern(3.0, QStringLiteral("A")) == std::vector<double>{3.0, 3.0});
         CHECK(same.positionsInPattern(32.0 + 1.0, QStringLiteral("A")) == std::vector<double>{1.0});
-        // ein ausgeschalteter Kanal kommt nur, wenn kein eingeschalteter dort liegt — und dann nur einer
+        // a switched-off channel comes only if no switched-on one lies there — and then only one
         CHECK(both.positionsInPattern(16.0 + 4.0, QStringLiteral("A")) == std::vector<double>{4.0});
         CHECK(loop.positionsInPattern(64.0 + 3.0, QStringLiteral("A")) == std::vector<double>{3.0});
         CHECK(loop.positionsInPattern(40.0, QStringLiteral("B")).empty());
 
-        // Millisekunden als Schritte: ein Durchlauf ist 7 Takte, bei 120 BPM 14 s
+        // Milliseconds as steps: one pass is 7 bars, 14 s at 120 BPM
         CHECK(loop.passSteps() == 112);
         CHECK(loop.passMs() == doctest::Approx(14000.0));
         CHECK(loop.stepsFromMs(7000.0) == doctest::Approx(56.0));
@@ -109,14 +109,14 @@ TEST_SUITE("LoopFollowPlayhead")
     TEST_CASE("S127 W3 Axis: the rule of scrolling along for every scrolling view")
     {
         using lumi::ui::Axis;
-        // stetig: die Marke in der Mitte (geklemmt wird vom Aufrufer)
+        // continuous: the marker in the center (clamping is done by the caller)
         CHECK(Axis::scrollForMarker(Axis::FollowPlayhead::Continuous, 500, 200, 0) == 400);
         CHECK(Axis::scrollForMarker(Axis::FollowPlayhead::Continuous, 50, 200, 0) == -50);
-        // seitenweise: nur wenn die Marke den Ausschnitt verlaesst, dann steht sie links
+        // page by page: only when the marker leaves the excerpt, then it is at the left
         CHECK(Axis::scrollForMarker(Axis::FollowPlayhead::PageWise, 150, 200, 0) == 0);
         CHECK(Axis::scrollForMarker(Axis::FollowPlayhead::PageWise, 200, 200, 0) == 200);
         CHECK(Axis::scrollForMarker(Axis::FollowPlayhead::PageWise, 50, 200, 100) == 50);
-        // aus: bleiben
+        // off: stay
         CHECK(Axis::scrollForMarker(Axis::FollowPlayhead::Off, 900, 200, 30) == 30);
     }
 }

@@ -1,12 +1,12 @@
 /**
  * @file test_LoopDeluxe.cpp
- * @brief Loop: die Marke *Deluxe* (docs/audio/Spielweisen_Konzept.md UF16 a, Stufe 31h-2) und die zwei gedachten
- *        Glasfluegel (UF14 a, 31h-1) — ohne Ton, ohne gezeigtes Fenster.
+ * @brief Loop: the marker *Deluxe* (docs/audio/Spielweisen_Konzept.md UF16 a, stage 31h-2) and the two imagined
+ *        glass grand pianos (UF14 a, 31h-1) — without sound, without a shown window.
  *
- * Die Dateien liest der erste Fall vom Arbeitsordner aus (Projekt-Root). `LUMIVIZ_DELUXE_BILD=<datei.png>` legt ein Bild
- * des Fensters *Instruments* ab.
+ * The first case reads the files from the working folder (project root). `LUMIVIZ_DELUXE_BILD=<datei.png>` stores an image
+ * of the window *Instruments*.
  *
- * Dazu der Schreiber der Hoerliste der Stufe 31 (UF17 a): `LUMIVIZ_31H_WAV=<…\cmake\hoerproben\LumiViz\stufe_31h>`.
+ * Also the writer of the listening list of stage 31 (UF17 a): `LUMIVIZ_31H_WAV=<…\cmake\hoerproben\LumiViz\stufe_31h>`.
  */
 #include <doctest.h>
 
@@ -53,7 +53,7 @@ Instrument read(const QString& name)
     return i;
 }
 
-/// Das Blatt eines Instruments unter seiner Art im Baum des Fensters.
+/// The leaf of an instrument below its kind in the tree of the window.
 QTreeWidgetItem* leafOf(const InstrumentPalette& window, const QString& title)
 {
     const auto* tree = window.findChild<QTreeWidget*>(QStringLiteral("instrumentPaletteTree"));
@@ -78,7 +78,8 @@ TEST_CASE("Loop deluxe 31h-1 the glass grand pianos: the grand piano with the gl
         CHECK(glass.description.startsWith(QStringLiteral("Imagined instrument")));
         REQUIRE(glass.layers.size() == 1);
         CHECK(glass.layers[0].bodyRef == QLatin1String(body));
-        // Saiten, Hammer, Pedale: Wert fuer Wert die des Fluegels — aendert er sich, sind die Glasfluegel neu zu schreiben
+        // strings, hammer, pedals: value for value those of the grand piano — if it changes, the glass grand pianos
+        // have to be written anew
         glass.layers[0].bodyRef = wood.layers[0].bodyRef;
         CHECK_MESSAGE(glass.layers == wood.layers, "stale: take the layer from grand_piano.lvinst, measure the level again");
         CHECK(glass.keyboard == wood.keyboard);
@@ -87,14 +88,14 @@ TEST_CASE("Loop deluxe 31h-1 the glass grand pianos: the grand piano with the gl
 
 TEST_CASE("Loop deluxe 31h-2 derived from what the file computes")
 {
-    // DX1 a (S302): dazu die gezupften Saiten mit Koerper
+    // DX1 a (S302): also the plucked strings with a body
     for (const char* name : {"grand_piano", "grand_piano_glass", "grand_piano_glass_thin", "concert_harp", "lute", "oud",
                              "classical_guitar", "classical_guitar_6d", "harpsichord"})
     {
         CAPTURE(name);
         CHECK(deluxeOf(read(QLatin1String(name))) != nullptr);
     }
-    // eine Hammer-Saite ohne Koerper, das einfache Klavier, ein anderer Kern
+    // a hammer string without a body, the simple piano, a different core
     for (const char* name : {"upright_piano", "electric_grand_piano", "piano", "marimba", "trumpet", "nylon_guitar", "harp"})
     {
         CAPTURE(name);
@@ -102,13 +103,13 @@ TEST_CASE("Loop deluxe 31h-2 derived from what the file computes")
     }
 
     Instrument i = read(QStringLiteral("grand_piano"));
-    i.layers[0].an = false;  // eine stumme Schicht rechnet nichts
+    i.layers[0].an = false;  // a muted layer computes nothing
     CHECK(deluxeOf(i) == nullptr);
     i.layers[0].an = true;
     i.layers[0].bodyRef.clear();
     CHECK(deluxeOf(i) == nullptr);
 
-    // jedes Verfahren sagt, was es rechnet und warum es dauert
+    // every method says what it computes and why it takes long
     REQUIRE_FALSE(deluxeMethods().empty());
     for (const DeluxeMethod& v : deluxeMethods())
     {
@@ -147,7 +148,7 @@ TEST_CASE("Loop deluxe 31h-2 the marker in the window Instruments")
         CHECK(simple->text(1).isEmpty());
         CHECK(simple->toolTip(1).isEmpty());
 
-        // unten hinter Art und Genres, mit demselben Hinweis
+        // at the bottom after kind and genres, with the same hint
         const auto* title = window.findChild<QLabel*>(QStringLiteral("instrumentPaletteTitle"));
         REQUIRE(title != nullptr);
         REQUIRE(window.select(QStringLiteral("grand_piano_glass")));
@@ -162,7 +163,7 @@ TEST_CASE("Loop deluxe 31h-2 the marker in the window Instruments")
         CHECK_FALSE(title->text().contains(deluxeTitle()));
         CHECK(title->toolTip().isEmpty());
 
-        // die Suche findet die Marke
+        // the search finds the marker
         window.setSearch(QStringLiteral("deluxe"));
         CHECK(window.below(QStringLiteral("Keys")).contains(QStringLiteral("grand_piano")));
         CHECK_FALSE(window.below(QStringLiteral("Keys")).contains(QStringLiteral("piano")));
@@ -175,9 +176,9 @@ TEST_CASE("Loop deluxe 31h-2 the marker in the window Instruments")
 
 TEST_CASE("Loop stage 31h listening samples (LUMIVIZ_31H_WAV) - list for HoerTest_Helper: grand piano; glass grand piano; una corda; noises; stops of the harpsichord")
 {
-    // Werkzeug (UF17 a, Muster `Loop Zupf 34k-10 Hoerproben`): schreibt die Liste an den Hoerort
-    // `…\cmake\hoerproben\LumiViz\stufe_31h` und legt sie ins Repo (AU3-1 a). Jeder Klang ueber Planung und Rechenkern wie im
-    // Programm, auf einen gemeinsamen Pegel (hoechstens −23 LUFS, Spitze hoechstens 0,89). Ohne die Variable nur eine Meldung.
+    // Tool (UF17 a, modeled on `Loop Zupf 34k-10 Hoerproben`): writes the list to the listening folder
+    // `…\cmake\hoerproben\LumiViz\stufe_31h` and places it in the repo (AU3-1 a). Each sound through planning and tone
+    // core as in the program, at a common level (at most −23 LUFS, peak at most 0.89). Without the variable only a message.
     const QString folder = qEnvironmentVariable("LUMIVIZ_31H_WAV");
     if (folder.isEmpty())
     {
@@ -198,7 +199,7 @@ TEST_CASE("Loop stage 31h listening samples (LUMIVIZ_31H_WAV) - list for HoerTes
         REQUIRE(saveInstrument(without, QDir(own.path()).filePath(QStringLiteral("no_noises.lvinst"))));
     }
 
-    /// Ein Ausschnitt eines Loops in Schritten, gerechnet wie im Programm.
+    /// An excerpt of a loop in steps, computed as in the program.
     const auto render = [&](const Loop& loop, double fromStep, double steps) {
         const Procedure procedure = plane(loop, kRate, instrumentInfo());
         const Sounds sounds = looptest::soundsWithoutEngine(procedure);
@@ -208,16 +209,16 @@ TEST_CASE("Loop stage 31h listening samples (LUMIVIZ_31H_WAV) - list for HoerTes
         std::vector<float> all(2 * (from + number), 0.0f);
         compute(procedure, sounds, 0, static_cast<int>(from + number), all.data());
         std::vector<float> out(all.begin() + static_cast<std::ptrdiff_t>(2 * from), all.end());
-        // 10 ms ausblenden: ein Ausschnitt endet sonst mit einem Knack
+        // fade out over 10 ms: otherwise an excerpt ends with a click
         const std::size_t ramp = std::min<std::size_t>(number, kRate / 100);
         for (std::size_t i = 0; i < ramp; ++i)
             for (std::size_t c = 0; c < 2; ++c) out[2 * (number - 1 - i) + c] *= static_cast<float>(i) / static_cast<float>(ramp);
         return out;
     };
-    /// Eine Note, 2 s gehalten, dazu der Nachklang (zusammen 4 s).
+    /// A note, held for 2 s, plus the tail (4 s in total).
     const auto note = [&](const QString& instrument, int key, int strengthDb, bool unaCorda) {
         Loop loop;
-        loop.bpm = 120.0;  // ein Schritt = 125 ms
+        loop.bpm = 120.0;  // one step = 125 ms
         Pattern m;
         m.name = QStringLiteral("Note");
         m.art = PatternKind::Instrument;
@@ -275,7 +276,7 @@ TEST_CASE("Loop stage 31h listening samples (LUMIVIZ_31H_WAV) - list for HoerTes
     const std::pair<QString, QString> glassVariants[] = {{QStringLiteral("grand_piano_glass"), QStringLiteral("glas")},
                                                    {QStringLiteral("grand_piano_glass_thin"), QStringLiteral("glas_duenn")}};
 
-    // (A) der Fluegel in drei Lagen und drei Staerken
+    // (A) the grand piano in three registers and three strengths
     for (const int key : {33, 60, 84})
         for (const int db : {-24, -10, 0})
         {
@@ -284,13 +285,13 @@ TEST_CASE("Loop stage 31h listening samples (LUMIVIZ_31H_WAV) - list for HoerTes
                            axes(read(wood).title, toneName(key), strength), defaultValue),
                    QStringLiteral("Klingt es nach einem Fluegel? Farbe ueber die Staerke glaubhaft?"));
         }
-    // (B) die Glasfluegel gegen ihn, Ton fuer Ton (UF14 a: auf c kippt es, wenn sie nicht vorzeigbar sind)
+    // (B) the glass grand pianos against it, tone by tone (UF14 a: it tips over to c if they are not presentable)
     for (const auto& [name, version] : glassVariants)
         for (const int key : {33, 60, 84})
             pair(storeLine(QStringLiteral("%1_%2_a-10").arg(name).arg(key), note(name, key, -10, false),
                          axes(read(name).title, toneName(key), QStringLiteral("a-10")), version),
                  QStringLiteral("grand_piano_%1_a-10").arg(key), QStringLiteral("Welcher Ton klingt mehr nach einem Fluegel?"));
-    // (C) zwei Takte des Beispiels: Holz, Glas, duennes Glas, ohne Geraeusche der Mechanik
+    // (C) two bars of the example: wood, glass, thin glass, without noises of the mechanics
     Loop demo;
     REQUIRE(loadLoop(QStringLiteral("asset/loop/modelled_instruments/grand_piano_demo.lvloop"), demo));
     REQUIRE(demo.pattern.size() == 1);
@@ -312,7 +313,7 @@ TEST_CASE("Loop stage 31h listening samples (LUMIVIZ_31H_WAV) - list for HoerTes
          storeLine(QStringLiteral("demo_grand_piano_no_noises"), example(QStringLiteral("user:no_noises")), axes(read(wood).title, piece, imLoop),
                  QStringLiteral("ohne_geraeusche")),
          QStringLiteral("Welcher klingt natuerlicher (mit leisen Geraeuschen von Taste und Pedal)?"));
-    // (D) Una corda, auf gleiche Lautheit gebracht: es bleibt die Farbe und der laengere Nachklang
+    // (D) Una corda, brought to equal loudness: what remains is the color and the longer tail
     for (const int key : {55, 72, 84})
     {
         const QString with = storeLine(QStringLiteral("grand_piano_%1_a-10_una_corda").arg(key), note(wood, key, -10, true),
@@ -322,7 +323,7 @@ TEST_CASE("Loop stage 31h listening samples (LUMIVIZ_31H_WAV) - list for HoerTes
                                                    axes(read(wood).title, toneName(key), QStringLiteral("a-10")), defaultValue);
         pair(with, without, QStringLiteral("Welcher klingt nach getretenem linken Pedal (weicher, laenger singend)?"));
     }
-    // (E) die Registrierungen des Cembalos aus seinem Loop, je ein Dreiklang (RG1 a bis RG3 a)
+    // (E) the registrations of the harpsichord from its loop, one triad each (RG1 a to RG3 a)
     {
         Loop cembalo;
         REQUIRE(loadLoop(QStringLiteral("asset/loop/modelled_instruments/harpsichord.lvloop"), cembalo));
@@ -350,11 +351,11 @@ TEST_CASE("Loop stage 31h listening samples (LUMIVIZ_31H_WAV) - list for HoerTes
         }
         pair(QStringLiteral("harpsichord_8_back"), QStringLiteral("harpsichord_8_front"), QStringLiteral("Welches 8' klingt heller und naeselnder?"));
     }
-    // (F) das halbe Pedal an G3 (S306): 1 s gehalten, das Pedal kommt vor dem Loslassen
+    // (F) the half pedal at G3 (S306): held for 1 s, the pedal comes before the release
     {
         const auto withPedal = [&](double pedalPosition) {
             Loop loop;
-            loop.bpm = 120.0;  // ein Schritt = 125 ms
+            loop.bpm = 120.0;  // one step = 125 ms
             Pattern m;
             m.name = QStringLiteral("Note");
             m.art = PatternKind::Instrument;

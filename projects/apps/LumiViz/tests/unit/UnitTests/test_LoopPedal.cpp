@@ -1,27 +1,27 @@
 /**
  ****************************************************************************************
  * @file   test_LoopPedal.cpp
- * @brief  Loop, Stufe 28b: Sustain und Sostenuto halten Noten in der Planung
- *         (docs/audio/Spielweisen_Konzept.md §3, Entscheide Patrik S140: SK5 a, SK6 a,
+ * @brief  Loop, stage 28b: sustain and sostenuto hold notes in the planning
+ *         (docs/audio/Spielweisen_Konzept.md §3, decisions by Patrik S140: SK5 a, SK6 a,
  *         SF6 a, SF7 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton, ohne Fenster, ohne Engine, ohne Dateien aus dem Repo: die Toene rechnet
- * ein Instrument, das der Test selbst baut.
+ * Without audio, without a window, without engine, without files from the repo: the tones are computed by
+ * an instrument that the test builds itself.
  *
- * - Die Regel: Sustain haelt bis zum Loslassen, an der Naht nur mit einem gedrueckten
- *   Punkt am Anfang, am Ende des Clips nie weiter; die Schwelle 0,5 (SK6 a); Sostenuto
- *   faengt nur, was beim Treten klingt; derselbe Ton nimmt den gehaltenen ab.
- * - Die Namen: ohne Pedal wie bis Stufe 27, mit Pedal je Vorkommen; `plane` findet
- *   jeden Klang, den `klangNamen` nennt.
- * - Der Klang: hinter dem Ende der Note klingt der gehaltene Ton weiter, der andere
- *   ist still — gemessen an gerechneten Toenen.
- * - Halbes Pedal an der Hammer-Saite (S306, HP7-3 a, HP7-4 a): 0 und 1 wie bisher, dazwischen der Verlauf im Ton.
- * - Mit Saiten: die Saite haelt nicht (SF6 a); die Schichten mit Own note halten als
- *   eigener Ton (SF7 a).
+ * - The rule: sustain holds until the release, across the seam only with a pressed
+ *   point at the start, never beyond the end of the clip; the threshold 0.5 (SK6 a); sostenuto
+ *   catches only what sounds when it is pressed; the same tone takes over from the held one.
+ * - The names: without pedal as up to stage 27, with pedal per occurrence; `plane` finds
+ *   every sound that `soundNames` names.
+ * - The sound: past the end of the note the held tone goes on sounding, the other one
+ *   is silent — measured on computed tones.
+ * - Half pedal on the hammer string (S306, HP7-3 a, HP7-4 a): 0 and 1 as before, in between the contour in the tone.
+ * - With strings: the string does not hold (SF6 a); the layers with Own note hold as a
+ *   tone of their own (SF7 a).
  ****************************************************************************************
  */
 
@@ -50,8 +50,8 @@ namespace
 
 constexpr int kRate = 44100;
 
-/// Ein Takt (16 Schritte) des Instruments „probe" mit diesen Noten, als Clip mit `mal`
-/// Wiederholungen; 120 BPM — ein Schritt sind 125 ms.
+/// One bar (16 steps) of the instrument "probe" with these notes, as a clip with `times`
+/// repeats; 120 BPM — one step is 125 ms.
 Loop pedalLoop(std::vector<Note> notes, int times = 1)
 {
     Loop loop;
@@ -73,8 +73,8 @@ Pattern& pattern(Loop& loop)
     return loop.pattern.front();
 }
 
-/// SPT-1: ein Pedal als Stufe gedacht (ein Wert gilt bis zum naechsten) — seit Fassung 19 als Linie mit
-/// Spruengen geschrieben, wie eine aeltere Datei beim Lesen umgestellt wird.
+/// SPT-1: a pedal thought of as steps (a value applies until the next one) — since version 19 written as a line with
+/// jumps, the way an older file is converted when it is read.
 std::vector<LanePoint> asStep(std::vector<LanePoint> points)
 {
     stepToLine(points);
@@ -86,7 +86,7 @@ double to(const Loop& loop, int round, std::size_t note)
     return heldUntil(loop, loop.pattern.front(), loop.channels.front().clips.front().repeats, round, note);
 }
 
-/// Ein Sinus ohne Saiten, mit kurzem Ausklang.
+/// A sine without strings, with a short release tail.
 Instrument probe()
 {
     Instrument instrument;
@@ -95,7 +95,7 @@ Instrument probe()
     return instrument;
 }
 
-/// Der Durchlauf, gerechnet: die Klaenge rechnet `probe()` aus ihren Namen.
+/// The pass, computed: `probe()` computes the sounds from their names.
 std::vector<float> computeLoop(const Loop& loop)
 {
     const Procedure procedure = plane(loop, kRate);
@@ -111,7 +111,7 @@ std::vector<float> computeLoop(const Loop& loop)
     return out;
 }
 
-/// Der Effektivwert links zwischen zwei Stellen in ms.
+/// The RMS value on the left between two positions in ms.
 double effective(const std::vector<float>& out, double fromMs, double toMs)
 {
     const auto from = static_cast<std::size_t>(fromMs * kRate / 1000.0);
@@ -127,54 +127,54 @@ TEST_SUITE("LoopPedal")
 {
     TEST_CASE("Loop pedal 28b: Sustain holds until the release — seam; clip end; threshold; the same tone")
     {
-        // ohne Pedal: das Ende der Note
+        // without pedal: the end of the note
         Loop loop = pedalLoop({Note{0, 4, 60}, Note{14, 2, 64}}, 2);
         CHECK_FALSE(hasPedal(pattern(loop)));
         CHECK(to(loop, 0, 0) == 4.0);
 
-        // gedrueckt bei 2, los bei 10: die Note (Ende 4) haelt bis 10
+        // pressed at 2, released at 10: the note (end 4) holds until 10
         pattern(loop).timeLanes.from(ControlLane::Sustain) = asStep({{2.0, 1.0}, {10.0, 0.0}});
         CHECK(hasPedal(pattern(loop)));
         CHECK(to(loop, 0, 0) == 10.0);
-        CHECK(to(loop, 1, 0) == 26.0);  // in der zweiten Wiederholung genauso
+        CHECK(to(loop, 1, 0) == 26.0);  // just the same in the second repeat
 
-        // nie losgelassen, aber kein Punkt am Anfang: an der Naht ist es oben (SK5 a)
+        // never released, but no point at the start: at the seam it is up (SK5 a)
         pattern(loop).timeLanes.from(ControlLane::Sustain) = asStep({{2.0, 1.0}});
         CHECK(to(loop, 0, 1) == 16.0);
-        // ein gedrueckter Punkt am Anfang: die Note haelt ueber die Naht, bis derselbe Ton neu anschlaegt
+        // a pressed point at the start: the note holds across the seam until the same tone is struck again
         pattern(loop).timeLanes.from(ControlLane::Sustain) = {{0.0, 1.0}};
-        CHECK(to(loop, 0, 1) == 30.0);  // die 64 schlaegt bei 16 + 14 wieder an
-        CHECK(to(loop, 0, 0) == 16.0);  // die 60 schlaegt bei 16 wieder an
-        // am letzten Ende des Clips wird es losgelassen
+        CHECK(to(loop, 0, 1) == 30.0);  // the 64 is struck again at 16 + 14
+        CHECK(to(loop, 0, 0) == 16.0);  // the 60 is struck again at 16
+        // at the last end of the clip it is released
         CHECK(to(loop, 1, 1) == 32.0);
         CHECK(to(loop, 1, 0) == 32.0);
 
-        // die Schwelle an einer Synth-Schicht (SK6 a): 0,4 haelt nicht, 0,5 haelt
+        // the threshold on a synth layer (SK6 a): 0.4 does not hold, 0.5 holds
         pattern(loop).timeLanes.from(ControlLane::Sustain) = asStep({{2.0, 0.4}, {10.0, 0.0}});
         CHECK(to(loop, 0, 0) == 4.0);
         pattern(loop).timeLanes.from(ControlLane::Sustain) = asStep({{2.0, 0.5}, {10.0, 0.0}});
         CHECK(to(loop, 0, 0) == 10.0);
 
-        // losgelassen genau am Ende der Note: nicht gehalten
+        // released exactly at the end of the note: not held
         pattern(loop).timeLanes.from(ControlLane::Sustain) = asStep({{2.0, 1.0}, {4.0, 0.0}});
         CHECK(to(loop, 0, 0) == 4.0);
     }
 
     TEST_CASE("Loop pedal 28b: Sostenuto catches only what sounds when it is pressed")
     {
-        // A klingt beim Treten (2), D schlaegt im selben Moment an, C erst danach
+        // A sounds when the pedal is pressed (2), D is struck at the same moment, C only afterwards
         Loop loop = pedalLoop({Note{0, 4, 60}, Note{2, 2, 72}, Note{3, 2, 67}});
         pattern(loop).timeLanes.from(ControlLane::Sostenuto) = asStep({{2.0, 1.0}, {12.0, 0.0}});
         loop.sanitize();
-        // nach `richte` nach Schritt, dann Tonhoehe sortiert: 60 (0), 72 (2), 67 (3)
+        // after `sanitize` sorted by step, then pitch: 60 (0), 72 (2), 67 (3)
         REQUIRE(pattern(loop).notes[1].height == 72);
         CHECK(to(loop, 0, 0) == 12.0);
         CHECK(to(loop, 0, 1) == 12.0);
         CHECK(to(loop, 0, 2) == 5.0);
-        // Sustain und Sostenuto zusammen: das laengere Halten gilt
+        // sustain and sostenuto together: the longer hold applies
         pattern(loop).timeLanes.from(ControlLane::Sustain) = asStep({{4.5, 1.0}, {14.0, 0.0}});
         CHECK(to(loop, 0, 2) == 14.0);
-        CHECK(to(loop, 0, 0) == 12.0);  // endet bei 4, Sustain kommt erst bei 4,5
+        CHECK(to(loop, 0, 0) == 12.0);  // ends at 4, sustain comes only at 4.5
     }
 
     TEST_CASE("Loop pedal 28b: names and planning — without a pedal as before; with a pedal per occurrence")
@@ -186,13 +186,13 @@ TEST_SUITE("LoopPedal")
         Loop with = without;
         pattern(with).timeLanes.from(ControlLane::Sustain) = asStep({{0.0, 1.0}, {8.0, 0.0}});
         with.sanitize();
-        // 0 bis 8 Schritte = 1000 ms; in beiden Wiederholungen dasselbe, also ein Name
+        // 0 to 8 steps = 1000 ms; the same in both repeats, so one name
         CHECK(heldMs(with, with.pattern.front(), 2, 0, 0) == 1000);
         CHECK(with.soundNames() == QStringList{toneSound(QStringLiteral("probe"), 60, 1000)});
 
-        // die Planung findet jeden Klang, den die Namen nennen — eine Note ab Schritt 2, das Pedal
-        // immer gedrueckt: in der ersten Wiederholung bis zum neuen Anschlag (16 Schritte), in der
-        // zweiten bis zum Ende des Clips (14) — zwei Dauern
+        // the planning finds every sound that the names name — one note from step 2, the pedal
+        // always pressed: in the first repeat until the new onset (16 steps), in the
+        // second until the end of the clip (14) — two durations
         Loop two = pedalLoop({Note{2, 4, 60}}, 2);
         pattern(two).timeLanes.from(ControlLane::Sustain) = {{0.0, 1.0}};
         two.sanitize();
@@ -209,24 +209,24 @@ TEST_SUITE("LoopPedal")
 
     TEST_CASE("Loop pedal 28b: measured — past the end of the note only the held tone sounds")
     {
-        // eine Note von 4 Schritten (500 ms), das Pedal bis Schritt 12 (1500 ms)
+        // a note of 4 steps (500 ms), the pedal until step 12 (1500 ms)
         Loop without = pedalLoop({Note{0, 4, 69}});
         Loop with = without;
         pattern(with).timeLanes.from(ControlLane::Sustain) = asStep({{0.0, 1.0}, {12.0, 0.0}});
         with.sanitize();
         const std::vector<float> dry = computeLoop(without);
         const std::vector<float> held = computeLoop(with);
-        // vor dem Ende der Note gleich (derselbe Ton, nur laenger gehalten)
+        // equal before the end of the note (the same tone, only held longer)
         const double front = effective(dry, 100.0, 400.0);
         REQUIRE(front > 0.0);
         CHECK(effective(held, 100.0, 400.0) == doctest::Approx(front).epsilon(0.01));
-        // zwischen dem Ende des Ausklangs (500 + 50 ms) und dem Loslassen
+        // between the end of the release tail (500 + 50 ms) and the release
         const double still = effective(dry, 700.0, 1400.0);
         const double isPlaying = effective(held, 700.0, 1400.0);
         MESSAGE("RMS value: front " << front << ", 700 to 1400 ms without pedal " << still << ", with " << isPlaying);
         CHECK(still < 0.01 * front);
         CHECK(isPlaying > 0.5 * front);
-        // nach dem Loslassen (1500 ms) und dem Ausklang still
+        // silent after the release (1500 ms) and the release tail
         CHECK(effective(held, 1700.0, 1990.0) < 0.01 * front);
     }
 
@@ -245,17 +245,17 @@ TEST_SUITE("LoopPedal")
         REQUIRE(tones.size() == 1);
         REQUIRE(tones[0].size() == 1);
         const PlannedTone& held = tones[0][0][0];
-        CHECK(held.part == TonePart::Following);  // die Saite und was ihr folgt
+        CHECK(held.part == TonePart::Following);  // the string and what follows it
         CHECK(held.durationMs == loop.noteMs(pattern(loop).notes[0]));
         REQUIRE(held.extra.size() == 1);
         CHECK(held.extra[0].part == TonePart::Own);
-        CHECK(held.extra[0].durationMs == 875);  // 7 Schritte zu 125 ms
-        CHECK(held.extra[0].endMs == 0);     // keine Saite daempft sie
-        const PlannedTone& free = tones[0][0][1];  // endet bei 10, das Pedal ist oben
+        CHECK(held.extra[0].durationMs == 875);  // 7 steps of 125 ms
+        CHECK(held.extra[0].endMs == 0);     // no string damps it
+        const PlannedTone& free = tones[0][0][1];  // ends at 10, the pedal is up
         CHECK(free.part == TonePart::All);
         CHECK(free.extra.empty());
 
-        // die Namen und die Planung passen zusammen
+        // the names and the planning match
         const QStringList names = loop.soundNames(strings);
         CHECK(names.contains(toneSound(held.extra[0])));
         const Procedure procedure = plane(loop, kRate, strings);
@@ -264,26 +264,26 @@ TEST_SUITE("LoopPedal")
 
     TEST_CASE("Loop pedal SPT-1: the pedal as a line — a ramp switches where it crosses the threshold and a jump at once")
     {
-        // eine Note bis Schritt 3; das Pedal faellt von 1 (Schritt 0) auf 0 (Schritt 8): unter 0,5 ab Schritt 4 (SK6 a)
+        // a note until step 3; the pedal falls from 1 (step 0) to 0 (step 8): below 0.5 from step 4 (SK6 a)
         Loop ramp = pedalLoop({Note{0, 3, 60}});
         pattern(ramp).timeLanes.from(ControlLane::Sustain) = {{0.0, 1.0}, {8.0, 0.0}};
         ramp.sanitize();
         CHECK(to(ramp, 0, 0) == doctest::Approx(4.0));
 
-        // steigt die Rampe erst ab Schritt 4 bis 12 an, kreuzt sie bei 8 — die Note (Ende 3) faellt vorher, kein Halten
+        // if the ramp rises only from step 4 to 12, it crosses at 8 — the note (end 3) falls before that, no hold
         Loop late = pedalLoop({Note{0, 3, 60}});
         pattern(late).timeLanes.from(ControlLane::Sustain) = {{4.0, 0.0}, {12.0, 1.0}};
         late.sanitize();
         CHECK(to(late, 0, 0) == doctest::Approx(3.0));
 
-        // ein Sprung: an Schritt 6 von 1 auf 0 — gehalten bis genau dort
+        // a jump: at step 6 from 1 to 0 — held until exactly there
         Loop jump = pedalLoop({Note{0, 3, 60}});
         pattern(jump).timeLanes.from(ControlLane::Sustain) = {{0.0, 1.0}, {6.0, 1.0}, {6.0, 0.0}};
         jump.sanitize();
         CHECK(to(jump, 0, 0) == doctest::Approx(6.0));
 
-        // vor dem ersten Punkt die Vorgabe (oben, SV1 a): ein erster Punkt bei 2 mit 1 haelt die Note bis 3 nicht
-        // ueber ihr Ende hinaus, wohl aber eine, die bei 2 noch klingt
+        // before the first point the default (up, SV1 a): a first point at 2 with 1 does not hold the note until 3
+        // beyond its end, but does hold one that still sounds at 2
         Loop defaultValue = pedalLoop({Note{0, 1, 60}, Note{0, 4, 62}});
         pattern(defaultValue).timeLanes.from(ControlLane::Sustain) = {{2.0, 1.0}, {10.0, 1.0}, {10.0, 0.0}};
         defaultValue.sanitize();
@@ -300,14 +300,14 @@ TEST_SUITE("LoopPedal")
         REQUIRE(info.damper);
         CHECK(info.damper->lane == QStringLiteral("damper"));
         CHECK_FALSE(info.damper->otherLayers);
-        // keine eigene Spur im Editor
+        // no lane of its own in the editor
         CHECK(info.lines.empty());
         CHECK(std::none_of(info.switches.begin(), info.switches.end(), [](const CoreSwitch& k) { return k.name == QStringLiteral("damper"); }));
-        InstrumentInfo previous = info;  // wie vor S306: das Pedal schaltet nur
+        InstrumentInfo previous = info;  // as before S306: the pedal only switches
         previous.damper.reset();
         const auto names = [](const Loop& loop, const InstrumentInfo& a) { return loop.soundNames([a](const QString&) { return a; }); };
 
-        // eine Spur mit 0 und 1: dieselben Namen und dieselben Strecken
+        // a lane with 0 and 1: the same names and the same stretches
         Loop loop = pedalLoop({Note{0, 4, 60}, Note{2, 3, 55}, Note{9, 3, 60}}, 2);
         for (const std::vector<LanePoint>& lane : {std::vector<LanePoint>{{2.0, 1.0}, {10.0, 0.0}, {10.5, 1.0}}, std::vector<LanePoint>{{0.0, 1.0}}})
         {
@@ -320,7 +320,7 @@ TEST_SUITE("LoopPedal")
             for (std::size_t i = 0; i < steps.size(); ++i) CHECK(steps[i] == SustainStretch{pressed[i].first, pressed[i].second, 16});
         }
 
-        // 0,5 ab Schritt 2 bis 14: die Note (Ende 4) wird bei 500 ms losgelassen und traegt den Verlauf
+        // 0.5 from step 2 to 14: the note (end 4) is released at 500 ms and carries the contour
         Loop half = pedalLoop({Note{0, 4, 60}});
         pattern(half).timeLanes.from(ControlLane::Sustain) = asStep({{2.0, 0.5}, {14.0, 0.0}});
         half.sanitize();
@@ -336,18 +336,18 @@ TEST_SUITE("LoopPedal")
         CHECK(names(half, info) == QStringList{toneSound(tone)});
         const Procedure procedure = plane(half, kRate, [&](const QString&) { return info; });
         for (const Voice& voice : procedure.voices) CHECK(voice.sound >= 0);
-        // das Pedal kommt erst, wenn die gedaempfte Taste still ist: wie bisher
+        // the pedal comes only when the damped key is silent: as before
         Loop late = pedalLoop({Note{0, 1, 84}});
         pattern(late).timeLanes.from(ControlLane::Sustain) = asStep({{12.0, 0.5}});
         late.sanitize();
         CHECK(toneInClip(late, pattern(late), 1, 0, 0, info).switchContour.empty());
-        // eine Taste ohne Daempfer: wie bisher
+        // a key without a damper: as before
         Loop high = pedalLoop({Note{0, 4, 96}});
         pattern(high).timeLanes.from(ControlLane::Sustain) = asStep({{2.0, 0.5}, {14.0, 0.0}});
         high.sanitize();
         CHECK(names(high, info) == names(high, previous));
 
-        // derselbe Ton schlaegt neu an: dort liegt der Daempfer ganz an; Sostenuto haelt die Taste
+        // the same tone is struck again: there the damper rests fully; sostenuto holds the key
         Loop fresh = pedalLoop({Note{0, 4, 60}, Note{8, 2, 60}});
         pattern(fresh).timeLanes.from(ControlLane::Sustain) = asStep({{0.0, 0.75}});
         fresh.sanitize();
@@ -356,7 +356,7 @@ TEST_SUITE("LoopPedal")
         fresh.sanitize();
         CHECK(damperContour(fresh, pattern(fresh), 1, 0, 0, *info.damper) == std::vector<SwitchPoint>{{750, 0.75}, {1000, 0.0}});
 
-        // eine Rampe von 1 auf 0 zwischen Schritt 4 und 12 gibt Stufen, wo sie eine halbe kreuzt (62,5 ms je Stufe)
+        // a ramp from 1 to 0 between steps 4 and 12 gives levels where it crosses a half one (62.5 ms per level)
         Loop ramp = pedalLoop({Note{0, 4, 48}});
         pattern(ramp).timeLanes.from(ControlLane::Sustain) = {{0.0, 1.0}, {4.0, 1.0}, {12.0, 0.0}};
         ramp.sanitize();
@@ -370,7 +370,7 @@ TEST_SUITE("LoopPedal")
         }
         CHECK(sustainSteps(ramp, pattern(ramp), 1).size() == 16);
 
-        // neben einer Synth-Schicht haelt das Pedal sie weiter ab der Schwelle (SK6 a), der Kern laesst die Taste frueher los
+        // next to a synth layer the pedal still holds it from the threshold up (SK6 a), the core releases the key earlier
         grandPiano.layers.push_back(probe().layers[0]);
         const InstrumentInfo both = infoOf(grandPiano);
         REQUIRE(both.damper);
@@ -403,53 +403,53 @@ TEST_SUITE("LoopPedal")
 
     TEST_CASE("Loop breath 34m-10f-2: a breath mark shortens the note before it by its duration (AZ1 a)")
     {
-        // 120 BPM, ein Schritt 125 ms. Ohne Atemzeichen genau wie bisher
+        // 120 BPM, one step 125 ms. Without breath marks exactly as before
         Loop without = pedalLoop({Note{0, 4, 60}, Note{4, 4, 62}, Note{8, 8, 64}}, 2);
         const Pattern& m0 = without.pattern.front();
         for (std::size_t i = 0; i < 3; ++i) CHECK(heldMs(without, m0, 2, 0, i) == without.noteMs(m0.notes[i]));
         CHECK_FALSE(playsPerOccurrence(m0));
 
-        // ein Zeichen an Schritt 4 (0,3 s): die Note 0 … 4 endet 300 ms vor ihm, die bei 4 bleibt
+        // a mark at step 4 (0.3 s): the note 0 … 4 ends 300 ms before it, the one at 4 stays
         Loop a = without;
         pattern(a).timeLanes.breath = {{4.0, 0.3}};
         a.sanitize();
         CHECK(playsPerOccurrence(pattern(a)));
         CHECK(heldMs(a, pattern(a), 2, 0, 0) == 200);
         CHECK(heldMs(a, pattern(a), 2, 0, 1) == 500);
-        CHECK(heldMs(a, pattern(a), 2, 1, 0) == 200);  // in jeder Wiederholung
+        CHECK(heldMs(a, pattern(a), 2, 1, 0) == 200);  // in every repeat
         CHECK(toneInClip(a, pattern(a), 2, 0, 0, false, 0).durationMs == 200);
-        // die Note ueber ein Zeichen hinweg endet vor ihm (8 … 16, Zeichen bei 12 mit 0,25 s)
+        // the note across a mark ends before it (8 … 16, mark at 12 with 0.25 s)
         pattern(a).timeLanes.breath = {{12.0, 0.25}};
         a.sanitize();
         CHECK(heldMs(a, pattern(a), 2, 0, 2) == 250);
-        CHECK(heldMs(a, pattern(a), 2, 0, 0) == 500);  // endet lange vor dem Atem: bleibt
+        CHECK(heldMs(a, pattern(a), 2, 0, 0) == 500);  // ends long before the breath: stays
 
-        // ein Zeichen am Anfang des Musters gilt am Ende der vorigen Wiederholung und am Ende des Clips
+        // a mark at the start of the pattern applies at the end of the previous repeat and at the end of the clip
         Loop start = pedalLoop({Note{12, 4, 60}}, 2);
         pattern(start).timeLanes.breath = {{0.0, 0.3}};
         start.sanitize();
         CHECK(heldMs(start, pattern(start), 2, 0, 0) == 200);
         CHECK(heldMs(start, pattern(start), 2, 1, 0) == 200);
 
-        // die Note klingt nur zum Teil in den Atem: sie endet 300 ms vor dem Zeichen (375 → 200)
+        // the note sounds only partly into the breath: it ends 300 ms before the mark (375 → 200)
         Loop part = pedalLoop({Note{0, 3, 60}});
         pattern(part).timeLanes.breath = {{4.0, 0.3}};
         part.sanitize();
         CHECK(heldMs(part, pattern(part), 1, 0, 0) == 200);
-        // kuerzer als der Atem: der Anschlag bleibt mit kAtemNoteMinMs
+        // shorter than the breath: the onset stays with kBreathNoteMinMs
         Loop brief = pedalLoop({Note{0, 1, 60}});
         pattern(brief).timeLanes.breath = {{1.0, 0.3}};
         brief.sanitize();
         CHECK(heldMs(brief, pattern(brief), 1, 0, 0) == kBreathNoteMinMs);
 
-        // auch mit Pedal: gehalten, aber vor dem Atem zu Ende
+        // with pedal too: held, but over before the breath
         Loop pedal = pedalLoop({Note{0, 2, 60}});
         pattern(pedal).timeLanes.from(ControlLane::Sustain) = asStep({{0.0, 1.0}, {10.0, 0.0}});
         pattern(pedal).timeLanes.breath = {{8.0, 0.5}};
         pedal.sanitize();
         CHECK(heldMs(pedal, pattern(pedal), 1, 0, 0) == 500);
 
-        // Namen und Planung: jeder Klang, den die Planung nennt, steht in den Namen, die Dauer ist gekuerzt
+        // names and planning: every sound that the planning names is in the names, the duration is shortened
         Loop plan = pedalLoop({Note{0, 4, 60}, Note{4, 4, 62}}, 2);
         pattern(plan).timeLanes.breath = {{4.0, 0.3}};
         plan.sanitize();
@@ -470,12 +470,12 @@ TEST_SUITE("LoopPedal")
 
     TEST_CASE("Loop lungs 34m-10f-3: the air supply sinks with the flow and refills at gaps and breath marks; when empty the tone ends (LV1 a)")
     {
-        // ein Instrument, das 0,5 l/s mal dem Faktor der Spuren blaest
+        // an instrument that blows 0.5 l/s times the factor of the lanes
         InstrumentInfo a;
         a.flow = FlowInfo{std::make_shared<const lumi::core_models::FlowLaw>([](int, double, double f, double) { return 0.5 * f; }), {}};
         const std::vector<Note> four = {Note{0, 4, 60}, Note{4, 4, 62}, Note{8, 4, 64}, Note{12, 4, 65}};  // je 500 ms, 0,25 l
 
-        // aus: nichts; an ohne Fluss: nichts — Bit fuer Bit wie vorher
+        // off: nothing; on without flow: nothing — bit for bit as before
         Loop out = pedalLoop(four, 2);
         CHECK(lungsInClip(out, pattern(out), out.channels[0].clips[0], a).empty());
         CHECK_FALSE(playsPerOccurrence(pattern(out), a));
@@ -485,8 +485,8 @@ TEST_SUITE("LoopPedal")
         CHECK(lungsInClip(an, pattern(an), an.channels[0].clips[0], InstrumentInfo{}).empty());
         CHECK(playsPerOccurrence(pattern(an), a));
 
-        // 0,9 l: die vierte Note bekommt noch 0,15 l (300 ms); in der zweiten Wiederholung nach 200 ms Luecke kein Atem —
-        // die erste Note stumm, vor der zweiten (700 ms Luecke) voll, dann reicht es
+        // 0.9 l: the fourth note still gets 0.15 l (300 ms); in the second repeat no breath after a 200 ms gap —
+        // the first note silent, full before the second (700 ms gap), then it is enough
         const LoopClip& clip = an.channels[0].clips[0];
         CHECK(lungsInClip(an, pattern(an), clip, a) == std::vector<int>{-1, -1, -1, 300, 0, -1, -1, -1});
         const std::vector<LungsState> st = lungsStatesInClip(an, pattern(an), clip, a);
@@ -497,12 +497,12 @@ TEST_SUITE("LoopPedal")
         CHECK(st[3].after == doctest::Approx(0.0));
         CHECK(st[4].endMs == 0.0);
         CHECK(st[5].previous == doctest::Approx(0.9));
-        // der Ton: gekuerzt, stumm
+        // the tone: shortened, silent
         const std::vector<int> lungs = lungsInClip(an, pattern(an), clip, a);
         CHECK(toneInClip(an, pattern(an), 2, 0, 3, a, {}, 0, 0, &lungs).durationMs == 300);
         CHECK(toneInClip(an, pattern(an), 2, 1, 0, a, {}, 0, 0, &lungs).durationMs == 0);
         CHECK(toneInClip(an, pattern(an), 2, 0, 0, a, {}, 0, 0, &lungs).durationMs == 500);
-        // die Planung laesst den stummen Ton weg, Namen und Planung stimmen ueberein
+        // the planning leaves out the silent tone, names and planning agree
         const InstrumentLookup from = [&](const QString&) { return a; };
         const Procedure procedure = plane(an, kRate, from);
         std::size_t beats = 0;
@@ -515,18 +515,18 @@ TEST_SUITE("LoopPedal")
         const QStringList names = an.soundNames(from);
         for (const QString& n : procedure.soundNames) CHECK(names.contains(n));
 
-        // ein Atemzeichen fuellt auch ohne lange Luecke (0,6 l, Zeichen bei 8 mit 0,1 s)
+        // a breath mark fills even without a long gap (0.6 l, mark at 8 with 0.1 s)
         Loop character = pedalLoop(four, 1);
         pattern(character).lungs = Lungs{true, 0.6};
         pattern(character).timeLanes.breath = {{8.0, 0.1}};
         character.sanitize();
         CHECK(lungsInClip(character, pattern(character), character.channels[0].clips[0], a) == std::vector<int>{-1, -1, -1, -1});
-        // ohne das Zeichen: die dritte Note nach 200 ms leer, vor der vierten 300 ms Luecke — voll
+        // without the mark: the third note empty after 200 ms, a 300 ms gap before the fourth — full
         pattern(character).timeLanes.breath.clear();
         character.sanitize();
         CHECK(lungsInClip(character, pattern(character), character.channels[0].clips[0], a) == std::vector<int>{-1, -1, 200, -1});
 
-        // der Faktor: Expression 0,6 blaest 0,3 l/s — mit 0,5 l haelt der Vorrat bis 167 ms in die vierte Note
+        // the factor: Expression 0.6 blows 0.3 l/s — with 0.5 l the supply lasts until 167 ms into the fourth note
         Loop soft = pedalLoop(four, 1);
         pattern(soft).lungs = Lungs{true, 0.5};
         pattern(soft).timeLanes.from(ControlLane::Expression) = {{0.0, 0.6}};
@@ -540,11 +540,11 @@ TEST_SUITE("LoopPedal")
         a.flow = FlowInfo{std::make_shared<const lumi::core_models::FlowLaw>([](int, double, double f, double) { return 0.5 * f; }), {}};
         const auto set = [](Loop& loop, std::vector<Note> notes, int times, double airSupply) {
             loop = pedalLoop(std::move(notes), times);
-            pattern(loop).lungs = Lungs{false, airSupply};  // aus: der Befehl rechnet trotzdem mit Lunge
+            pattern(loop).lungs = Lungs{false, airSupply};  // off: the command computes with lungs nevertheless
             loop.sanitize();
         };
 
-        // Luecken von 500 ms vor der zweiten Note und bis zum Ende des Clips: zwei Zeichen, kein Ton aendert sich
+        // gaps of 500 ms before the second note and up to the end of the clip: two marks, no tone changes
         Loop gaps;
         set(gaps, {Note{0, 4, 60}, Note{8, 4, 62}}, 2, 4.0);
         const BreathPrefill l = breathFromNotes(gaps, QStringLiteral("P"), a);
@@ -559,8 +559,8 @@ TEST_SUITE("LoopPedal")
         for (int r = 0; r < 2; ++r)
             for (std::size_t i = 0; i < 2; ++i) CHECK(heldMs(with, pattern(with), 2, r, i) == heldMs(gaps, pattern(gaps), 2, r, i));
 
-        // eine Phrase von 2 s (1,0 l) bei 0,9 l: nach der laengsten Note in der zweiten Haelfte — der ersten, 1 s lang (AZ2 a);
-        // so spaet wie moeglich waere vor der letzten (Schritt 12)
+        // a phrase of 2 s (1.0 l) at 0.9 l: after the longest note in the second half — the first one, 1 s long (AZ2 a);
+        // as late as possible would be before the last one (step 12)
         Loop phrase;
         set(phrase, {Note{0, 8, 60}, Note{8, 2, 62}, Note{10, 2, 64}, Note{12, 4, 65}}, 1, 0.9);
         const BreathPrefill p = breathFromNotes(phrase, QStringLiteral("P"), a);
@@ -569,28 +569,28 @@ TEST_SUITE("LoopPedal")
         REQUIRE(p.breath.size() == 1);
         CHECK(p.breath[0].position == 8.0);
         CHECK(p.breath[0].duration == kDefaultBreathDurationS);
-        // danach reicht der Vorrat: kein Ton endet leer
+        // after that the supply is enough: no tone ends empty
         Loop healed = phrase;
         pattern(healed).timeLanes.breath = p.breath;
         pattern(healed).lungs.an = true;
         healed.sanitize();
         for (const int e : lungsInClip(healed, pattern(healed), healed.channels[0].clips[0], a)) CHECK(e < 0);
 
-        // nur wenn die Haelfte verbraucht ist: bei kurzen Noten am Anfang die laengste danach
+        // only when half is used up: with short notes at the start the longest one after that
         Loop late;
         set(late, {Note{0, 4, 60}, Note{4, 2, 62}, Note{6, 6, 64}, Note{12, 4, 65}}, 1, 0.9);
         const BreathPrefill s = breathFromNotes(late, QStringLiteral("P"), a);
         REQUIRE(s.breath.size() == 1);
         CHECK(s.breath[0].position == 12.0);
 
-        // eine Note, die allein mehr braucht als der volle Vorrat: kein Zeichen hilft
+        // a note that alone needs more than the full supply: no mark helps
         Loop longLength;
         set(longLength, {Note{0, 16, 60}}, 1, 0.9);
         const BreathPrefill o = breathFromNotes(longLength, QStringLiteral("P"), a);
         CHECK(o.withoutRemedy == 1);
         CHECK(o.inPhrases == 0);
 
-        // ein Instrument, das nicht atmet: nichts; vorhandene Zeichen bleiben
+        // an instrument that does not breathe: nothing; existing marks stay
         Loop foreign;
         set(foreign, {Note{0, 4, 60}, Note{8, 4, 62}}, 1, 4.0);
         pattern(foreign).timeLanes.breath = {{4.0, 0.2}};
@@ -603,7 +603,7 @@ TEST_SUITE("LoopPedal")
     TEST_CASE("Loop breath 34m-10f-2: file; sanitize; repeat and grid take the breath marks along")
     {
         Loop old = pedalLoop({Note{0, 4, 60}, Note{4, 4, 62}});
-        // richten: hinter dem Ende weg, je Stelle eines (das spaetere), die Dauer in ihren Grenzen
+        // sanitizing: past the end dropped, one per position (the later one), the duration within its limits
         pattern(old).timeLanes.breath = {{4.0, 9.0}, {16.0, 0.3}, {2.0, 0.3}, {2.0, 0.01}};
         old.sanitize();
         REQUIRE(pattern(old).timeLanes.breath.size() == 2);
@@ -613,7 +613,7 @@ TEST_SUITE("LoopPedal")
         CHECK(pattern(old).timeLanes.breath[1].duration == kBreathDurationMaxS);
         CHECK_FALSE(pattern(old).timeLanes.empty());
 
-        // die Datei: `breaths` in `lanes`, immer geschrieben, hin und zurueck gleich
+        // the file: `breaths` in `lanes`, always written, round trip equal
         pattern(old).timeLanes.breath = {{4.0, 0.3}};
         old.sanitize();
         const QJsonObject json = alsJson(old);
@@ -625,7 +625,7 @@ TEST_SUITE("LoopPedal")
         const QJsonObject lanes = empty.value(QStringLiteral("patterns")).toArray().at(0).toObject().value(QStringLiteral("lanes")).toObject();
         CHECK(lanes.contains(QStringLiteral("breaths")));
         CHECK(lanes.value(QStringLiteral("breaths")).toArray().isEmpty());
-        // 34m-10f-3: die Lunge, immer geschrieben, hin und zurueck gleich, in ihren Grenzen
+        // 34m-10f-3: the lungs, always written, round trip equal, within their limits
         const QJsonObject lungsEmpty = empty.value(QStringLiteral("patterns")).toArray().at(0).toObject().value(QStringLiteral("lungs")).toObject();
         CHECK(lungsEmpty.value(QStringLiteral("on")).toBool(true) == false);
         CHECK(lungsEmpty.value(QStringLiteral("capacity")).toDouble() == kLungsDefaultL);
@@ -639,12 +639,12 @@ TEST_SUITE("LoopPedal")
         withLungs.sanitize();
         CHECK(pattern(withLungs).lungs.airSupplyL == kLungsMaxL);
 
-        // Verlaengern mit Wiederholen: das Zeichen wiederholt sich mit den Noten
+        // lengthening with repeating: the mark repeats with the notes
         Loop longLength = old;
         REQUIRE(setPatternBars(longLength, QStringLiteral("P"), 2, true));
         REQUIRE(pattern(longLength).timeLanes.breath.size() == 2);
         CHECK(pattern(longLength).timeLanes.breath[1].position == 20.0);
-        // ein anderes Raster: das Zeichen bleibt an derselben Stelle im Schlag (4 Schritte je Schlag → 2)
+        // a different grid: the mark stays at the same position in the beat (4 steps per beat → 2)
         Loop grid = old;
         REQUIRE(setGrid(grid, 4, 2));
         REQUIRE(pattern(grid).timeLanes.breath.size() == 1);

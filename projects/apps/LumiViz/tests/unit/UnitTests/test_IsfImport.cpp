@@ -1,20 +1,20 @@
 /**
  ****************************************************************************************
  * @file   test_IsfImport.cpp
- * @brief  Tests fuer den ISF-Kopf-Leser des isfFilter-Knotens (S72)
+ * @brief  Tests for the ISF header reader of the isfFilter node (S72)
  *
- * Zwei Ebenen, absichtlich beide:
- *   1. **Fixtures** (`asset/testdata/isf/`) — von Hand gegen die Spec
- *      geschrieben, decken jede Sorte ab (Filter, Generator, Uebergang, alle
- *      INPUT-Typen, .vs-Begleiter) und laufen IMMER, auch ohne Klon.
- *   2. **Korpus** gegen die echte Bibliothek unter `../ref/isf` (Vidvox,
- *      MIT) — dieselbe Bauart wie der AvsParser-Korpus. Fehlt der Ordner,
- *      meldet der Fall das und ist gruen; nichts Fremdes liegt im Repo.
+ * Two levels, both on purpose:
+ *   1. **Fixtures** (`asset/testdata/isf/`) — written by hand against the spec,
+ *      covering every sort (filter, generator, transition, all
+ *      INPUT types, .vs companions), and they ALWAYS run, even without a clone.
+ *   2. **Corpus** against the real library under `../ref/isf` (Vidvox,
+ *      MIT) — the same design as the AvsParser corpus. If the folder is missing,
+ *      the case reports that and is green; nothing foreign lies in the repo.
  *
- * KERNZUSAGE seit dem Entscheid Patrik S72 (eigener Knoten statt Abbildung
- * auf den pixelFilter): **es wird nichts mehr abgelehnt und nichts mehr
- * umgeschrieben.** Sorte, Geometrie und Zahl der Bildquellen sind
- * Eigenschaften, keine Ausschlussgruende — genau das pruefen die Faelle hier.
+ * CORE GUARANTEE since the decision Patrik S72 (a node of its own instead of a mapping
+ * to the pixelFilter): **nothing is rejected and nothing is
+ * rewritten any more.** Sort, geometry and number of image sources are
+ * properties, not grounds for exclusion — exactly that is what the cases here check.
  *
  * @author Patrik Neunteufel
  * @date   August 2026
@@ -43,7 +43,7 @@ using lumi::multieffect::IsfFilterParams;
 
 namespace {
 
-/// Repo-Wurzel aus dem Pfad DIESER Datei (Muster: test_FieldInventory).
+/// Repo root from the path of THIS file (pattern: test_FieldInventory).
 [[nodiscard]] QString repoRoot()
 {
     std::filesystem::path p(__FILE__);
@@ -58,7 +58,7 @@ namespace {
     return QString::fromUtf8(f.readAll());
 }
 
-/// Die Fixtures im Repo — deterministisch, lizenzfrei, immer da.
+/// The fixtures in the repo — deterministic, license-free, always there.
 [[nodiscard]] QString fixture(const QString& name)
 {
     return readFile(repoRoot() + QStringLiteral("/asset/testdata/isf/") + name);
@@ -74,23 +74,23 @@ TEST_CASE("IsfImport: filter — one image input and the code unchanged")
     const auto r = lumi::isf::importIsf(source, QStringLiteral("posterize"));
     REQUIRE_MESSAGE(r.ok, r.error.toStdString());
 
-    // EIN Bild-Eingang => Filter.
+    // ONE image input => filter.
     REQUIRE(r.imageInputs.size() == 1);
     CHECK(r.imageInputs.first() == QStringLiteral("inputImage"));
     CHECK(lumi::isf::kindName(1).contains(QStringLiteral("Filter")));
 
-    // Der Code wird DURCHGEREICHT, nicht uebersetzt: das ISF-Vokabular bleibt
-    // stehen (der Wrapper stellt es bereit), der JSON-Kopf ist ab.
+    // The code is PASSED THROUGH, not translated: the ISF vocabulary stays
+    // in place (the wrapper provides it), the JSON header is off.
     CHECK(r.fragCode.contains(QStringLiteral("void main")));
     CHECK(r.fragCode.contains(QStringLiteral("IMG_THIS_PIXEL(inputImage)")));
     CHECK(r.fragCode.contains(QStringLiteral("gl_FragColor")));
     CHECK_FALSE(r.fragCode.contains(QStringLiteral("\"INPUTS\"")));
     CHECK_FALSE(r.fragCode.startsWith(QStringLiteral("/*")));
-    // Kein .vs mitgegeben => leer, nicht etwa geraten.
+    // No .vs supplied => empty, not guessed.
     CHECK(r.vertexCode.isEmpty());
 
-    // Regler mit Bereich; Herkunft aus CREDIT + Dateiname (ISF hat kein
-    // Titelfeld) — Lizenz-Pflicht S72.
+    // Control with a range; origin from CREDIT + file name (ISF has no
+    // title field) — license obligation S72.
     REQUIRE(r.parameter.size() == 1);
     CHECK(r.parameter.first().name == QStringLiteral("levels"));
     CHECK(r.parameter.first().type == IsfType::Float);
@@ -98,24 +98,24 @@ TEST_CASE("IsfImport: filter — one image input and the code unchanged")
     CHECK(r.parameter.first().min == doctest::Approx(2.0));
     CHECK(r.parameter.first().max == doctest::Approx(30.0));
     CHECK(r.origin.name == "posterize");
-    // Ein fuehrendes "by " aus CREDIT faellt weg — das Panel setzt selbst
-    // ein "von" davor, sonst laese sich "von by zoidberg" (Sichttest S72).
+    // A leading "by " from CREDIT is dropped — the panel itself puts
+    // a "von" in front, otherwise it would read "von by zoidberg" (visual test S72).
     CHECK(r.origin.author == "zoidberg");
-    // Keine Lizenz im Kopf — das Panel zeigt dafuer „Lizenz: unbekannt";
-    // eine zusaetzliche Dialog-Meldung gibt es bewusst NICHT.
+    // No license in the header — the panel shows "Lizenz: unbekannt" for it;
+    // there is deliberately NO additional dialog message.
     CHECK(r.origin.license.empty());
     CHECK(r.report.isEmpty());
 }
 
 TEST_CASE("IsfImport: generator and transition are ACCEPTED and not rejected")
 {
-    // Genau die Faelle, die die Vorfassung (Abbildung auf den pixelFilter)
-    // zurueckweisen MUSSTE. Mit eigenem Knoten sind sie normale Sorten.
+    // Exactly the cases that the previous version (mapping to the pixelFilter)
+    // HAD to reject. With a node of its own they are normal sorts.
     const QString gen = fixture(QStringLiteral("generator.fs"));
     REQUIRE(!gen.isEmpty());
     const auto rg = lumi::isf::importIsf(gen, QStringLiteral("generator"));
     REQUIRE_MESSAGE(rg.ok, rg.error.toStdString());
-    CHECK(rg.imageInputs.isEmpty());  // null Quellen = Generator
+    CHECK(rg.imageInputs.isEmpty());  // zero sources = generator
     CHECK(lumi::isf::kindName(0).contains(QStringLiteral("Generator")));
     CHECK_FALSE(rg.fragCode.isEmpty());
 
@@ -123,11 +123,11 @@ TEST_CASE("IsfImport: generator and transition are ACCEPTED and not rejected")
     REQUIRE(!transition.isEmpty());
     const auto ru = lumi::isf::importIsf(transition, QStringLiteral("uebergang"));
     REQUIRE_MESSAGE(ru.ok, ru.error.toStdString());
-    REQUIRE(ru.imageInputs.size() == 2);  // zwei Quellen = Uebergang
+    REQUIRE(ru.imageInputs.size() == 2);  // two sources = transition
     CHECK(ru.imageInputs.at(0) == QStringLiteral("startImage"));
     CHECK(ru.imageInputs.at(1) == QStringLiteral("endImage"));
     CHECK(lumi::isf::kindName(2).contains(QStringLiteral("Transition")));
-    // `progress` ist ein gewoehnlicher Regler, kein Sonderfall.
+    // `progress` is an ordinary control, not a special case.
     const bool hasProgress =
         std::any_of(ru.parameter.begin(), ru.parameter.end(),
                     [](const lumi::isf::IsfParam& p) {
@@ -135,22 +135,22 @@ TEST_CASE("IsfImport: generator and transition are ACCEPTED and not rejected")
                     });
     CHECK(hasProgress);
 
-    // Der Report bleibt dem vorbehalten, was der Nutzer SONST nicht sieht
-    // (Entscheid Patrik S72). Sorte und Lizenz stehen im Panel als eigene
-    // Zeile bzw. Feld — im Dialog waeren sie nur Laerm. Eine gewoehnliche
-    // Datei ohne Besonderheit meldet deshalb GAR NICHTS.
+    // The report remains reserved for what the user would NOT see OTHERWISE
+    // (decision Patrik S72). Sort and license are in the panel as a line
+    // and a field of their own — in the dialog they would be mere noise. An ordinary
+    // file without peculiarities therefore reports NOTHING AT ALL.
     CHECK(ru.report.isEmpty());
 }
 
 TEST_CASE("IsfImport: only what is no ISF at all is turned away")
 {
-    // Kein Kopf.
+    // No header.
     const auto rk = lumi::isf::importIsf(
         QStringLiteral("void main() { gl_FragColor = vec4(1.0); }"));
     CHECK_FALSE(rk.ok);
     CHECK(rk.error.contains(QStringLiteral("JSON header")));
 
-    // Kopf da, aber kaputtes JSON.
+    // Header present, but broken JSON.
     const auto rj = lumi::isf::importIsf(
         QStringLiteral("/*{ \"INPUTS\": [ }*/\nvoid main(){}"));
     CHECK_FALSE(rj.ok);
@@ -164,7 +164,7 @@ TEST_CASE("IsfImport: all INPUT types arrive with the right type")
     const auto r = lumi::isf::importIsf(source, QStringLiteral("alle_typen"));
     REQUIRE_MESSAGE(r.ok, r.error.toStdString());
 
-    // Zwei Bild-Eingaenge => zwei Quell-Zeilen im Panel, KEIN Sonderfall.
+    // Two image inputs => two source rows in the panel, NOT a special case.
     REQUIRE(r.imageInputs.size() == 2);
     CHECK(r.imageInputs.at(0) == QStringLiteral("inputImage"));
     CHECK(r.imageInputs.at(1) == QStringLiteral("zweitesBild"));
@@ -187,7 +187,7 @@ TEST_CASE("IsfImport: all INPUT types arrive with the right type")
     REQUIRE(search("ausloeser") != r.parameter.end());
     CHECK(search("ausloeser")->type == IsfType::Event);
 
-    // `long` mit LABELS/VALUES wird ein Klartext-Dropdown (Parameter-Baum).
+    // `long` with LABELS/VALUES becomes a plain-text dropdown (parameter tree).
     const auto mode = search("modus");
     REQUIRE(mode != r.parameter.end());
     CHECK(mode->type == IsfType::Long);
@@ -195,9 +195,9 @@ TEST_CASE("IsfImport: all INPUT types arrive with the right type")
     CHECK(mode->selectionLabels.at(1) == QStringLiteral("Mittel"));
     CHECK(mode->selectionValues.size() == 3);
 
-    // Audio-Inputs sind in ISF gewoehnliche SAMPLER, keine Regler — sie
-    // landen in der Quellen-Liste (Befund S72 aus dem GL-Smoke: ohne ihre
-    // Sampler-Deklaration bricht der Shader mit "undeclared identifier" ab).
+    // Audio inputs are ordinary SAMPLERS in ISF, not controls — they
+    // end up in the source list (finding S72 from the GL smoke: without their
+    // sampler declaration the shader aborts with "undeclared identifier").
     REQUIRE(r.audioWaveInputs.size() == 1);
     CHECK(r.audioWaveInputs.first() == QStringLiteral("tonspur"));
     CHECK(r.audioFftInputs.isEmpty());
@@ -206,8 +206,8 @@ TEST_CASE("IsfImport: all INPUT types arrive with the right type")
                                 return p.type == IsfType::Audio ||
                                        p.type == IsfType::AudioFft;
                             }));
-    // Sie zaehlen NICHT zur Sorte: ein Filter mit Audio-Eingang bleibt ein
-    // Filter (zwei BILD-Eingaenge hat diese Fixture, s. oben).
+    // They do NOT count toward the sort: a filter with an audio input stays a
+    // filter (this fixture has two IMAGE inputs, see above).
     const auto sources = lumi::isf::asImageSources(r.imageInputs, r.audioWaveInputs,
                                                    r.audioFftInputs);
     REQUIRE(sources.size() == 3);
@@ -217,9 +217,9 @@ TEST_CASE("IsfImport: all INPUT types arrive with the right type")
 
 TEST_CASE("IsfImport: the .vs stays a shader of its OWN")
 {
-    // Bis zum Entscheid S72 wurde der Vertex-Shader in die Filterfunktion
-    // gefaltet — das erzwang Ablehnungen fuer alles Geometrische. Jetzt ist
-    // er ein eigenes Feld und kommt unveraendert an.
+    // Up to the decision S72 the vertex shader was folded into the filter
+    // function — that forced rejections for everything geometric. Now it
+    // is a field of its own and arrives unchanged.
     const QString fs = fixture(QStringLiteral("kanten.fs"));
     const QString vs = fixture(QStringLiteral("kanten.vs"));
     REQUIRE(!fs.isEmpty());
@@ -229,13 +229,13 @@ TEST_CASE("IsfImport: the .vs stays a shader of its OWN")
     REQUIRE_MESSAGE(r.ok, r.error.toStdString());
     CHECK(r.vertexCode.contains(QStringLiteral("isf_vertShaderInit")));
     CHECK(r.vertexCode.contains(QStringLiteral("left_coord = ")));
-    // Die Varying-Deklarationen bleiben, wo sie hingehoeren: `out` im
-    // Vertex-, `in` im Fragment-Shader. Nichts wird gespiegelt oder entfernt.
+    // The varying declarations stay where they belong: `out` in the
+    // vertex, `in` in the fragment shader. Nothing is mirrored or removed.
     CHECK(r.vertexCode.contains(QStringLiteral("out vec2 left_coord;")));
     CHECK(r.fragCode.contains(QStringLiteral("in vec2 left_coord;")));
 
-    // OHNE .vs kommt der Fragment-Teil trotzdem an (der Nutzer kann den
-    // Vertex-Teil auch von Hand schreiben) — kein Abbruch mehr.
+    // WITHOUT a .vs the fragment part arrives all the same (the user can also
+    // write the vertex part by hand) — no abort any more.
     const auto without = lumi::isf::importIsf(fs, QStringLiteral("kanten"));
     CHECK(without.ok);
     CHECK(without.vertexCode.isEmpty());
@@ -243,14 +243,14 @@ TEST_CASE("IsfImport: the .vs stays a shader of its OWN")
 
 TEST_CASE("IsfImport: PASSES are read and size expressions computed")
 {
-    // Multipass ist die Klasse von Effekten, die in EINEM Durchgang
-    // grundsaetzlich nicht geht (separabler Blur, Bloom, Auto-Levels). Vor
-    // dem Ausbau scheiterten daran 76 der 327 Vidvox-Dateien.
-    // Zwei Fallstricke in einer Zeile: QString::fromUtf8 statt QStringLiteral,
-    // weil der Rohstring KOMMAS enthaelt und ein funktionsaehnliches Makro sie
-    // zu Argumenten zerlegte — und ein EIGENER Begrenzer `ISF`, weil
-    // `"floor($HEIGHT/8)"` die Sequenz `)"` enthaelt und den Rohstring sonst
-    // vorzeitig beendet.
+    // Multipass is the class of effects that is fundamentally impossible in
+    // ONE pass (separable blur, bloom, auto levels). Before
+    // the extension 76 of the 327 Vidvox files failed because of it.
+    // Two pitfalls in one line: QString::fromUtf8 instead of QStringLiteral,
+    // because the raw string contains COMMAS and a function-like macro would split them
+    // into arguments — and a delimiter of our OWN, `ISF`, because
+    // `"floor($HEIGHT/8)"` contains the sequence `)"` and would otherwise end the raw string
+    // early.
     const QString source = QString::fromUtf8(R"ISF(/*{
     "INPUTS": [ { "NAME": "inputImage", "TYPE": "image" } ],
     "PASSES": [
@@ -270,24 +270,24 @@ void main() { gl_FragColor = IMG_THIS_PIXEL(reduziert); }
     CHECK(r.passes[0].persistent);
     CHECK(r.passes[1].target == "zwischen");
     CHECK_FALSE(r.passes[1].floatingPoint);
-    // Der LETZTE Durchgang hat kein Ziel — er schreibt aufs Kettenbild.
+    // The LAST pass has no target — it writes to the chain image.
     CHECK(r.passes[2].target.empty());
 
-    // Die Groessen-AUSDRUECKE sind der Kern: daran haengen die
-    // Reduktionsstufen eines Histogramms.
+    // The size EXPRESSIONS are the core of it: the reduction stages of a
+    // histogram depend on them.
     CHECK(lumi::isf::passSize(r.passes[0].width, 1920, 1920, 1080) == 120);
     CHECK(lumi::isf::passSize(r.passes[0].height, 1080, 1920, 1080) == 135);
-    // Ohne Ausdruck: volle Bildgroesse.
+    // Without an expression: full image size.
     CHECK(lumi::isf::passSize("", 1920, 1920, 1080) == 1920);
-    // Was NICHT aufgeht, faellt auf Vollbild zurueck — ein zu grosser Puffer
-    // rechnet langsamer, aber richtig; ein geratener lieferte stumm falsche
-    // Bilder.
+    // What does NOT work out falls back to full size — a buffer that is too large
+    // computes more slowly, but correctly; a guessed one would silently deliver wrong
+    // images.
     CHECK(lumi::isf::passSize("$WIDTH/0", 1920, 1920, 1080) == 1920);
     CHECK(lumi::isf::passSize("kaputt(", 1920, 1920, 1080) == 1920);
     CHECK(lumi::isf::passSize("$UNBEKANNT", 1920, 1920, 1080) == 1920);
-    // Nach oben geklemmt, damit ein Ausdruck nicht den Grafikspeicher sprengt.
+    // Clamped at the top, so that an expression does not blow the graphics memory.
     CHECK(lumi::isf::passSize("$WIDTH*100", 1920, 1920, 1080) == 8192);
-    // min/max und Klammern gehen ebenfalls.
+    // min/max and parentheses work as well.
     CHECK(lumi::isf::passSize("max(2, min($WIDTH, 64))", 1920, 1920, 1080) == 64);
 }
 
@@ -295,18 +295,18 @@ TEST_CASE("IsfImport: isIsf detects the format strictly")
 {
     CHECK(lumi::isf::isIsf(QStringLiteral("/*{ \"INPUTS\": [] }*/\nvoid main(){}")));
     CHECK(lumi::isf::isIsf(QStringLiteral("\n\n  /*{}*/\nvoid main(){}")));
-    // Ein gewoehnlicher Kommentar ist kein ISF-Kopf …
+    // An ordinary comment is not an ISF header …
     CHECK_FALSE(lumi::isf::isIsf(
         QStringLiteral("/* nur ein Kommentar */\nvoid main(){}")));
-    // … und kaputtes JSON auch nicht.
+    // … and neither is broken JSON.
     CHECK_FALSE(lumi::isf::isIsf(QStringLiteral("/*{ \"A\": }*/\nvoid main(){}")));
     CHECK_FALSE(lumi::isf::isIsf(QStringLiteral("void main(){}")));
 }
 
 TEST_CASE("IsfImport: source rows get the AVS default")
 {
-    // AVS-Konvention (Entscheid Patrik S72): nichts ausgewaehlt = normale
-    // Pipeline, also das Ketten-Bild.
+    // AVS convention (decision Patrik S72): nothing selected = normal
+    // pipeline, that is, the chain image.
     const auto q = lumi::isf::asImageSources(
         {QStringLiteral("startImage"), QStringLiteral("endImage")});
     REQUIRE(q.size() == 2);
@@ -356,8 +356,8 @@ TEST_CASE("ParamGroup: round trip with nesting and all types")
         w.text = "hallo";
         root.values.push_back(w);
     }
-    // Verschachtelung ist von Anfang an dabei (Entwurf Patrik) — genau
-    // deshalb wird sie hier auch geprueft und nicht erst spaeter.
+    // Nesting is included from the start (design Patrik) — which is exactly
+    // why it is checked here too and not only later.
     ParamGroup below;
     below.key = "farben";
     below.label = "Farben";
@@ -406,8 +406,8 @@ TEST_CASE("ParamGroup: round trip with nesting and all types")
     CHECK(q->parameter.groups[0].values[0].vector[1] == doctest::Approx(0.5));
     CHECK(q->parameter.groups[0].values[1].vector[0] == doctest::Approx(0.25));
 
-    // Leere Ablage schreibt KEINEN Schluessel — deshalb taucht sie im
-    // Feld-Inventar nicht auf, das einen Vorgabe-Knoten serialisiert.
+    // An empty store writes NO key — that is why it does not show up in the
+    // field inventory, which serializes a default node.
     ChainNode emptyNode;
     emptyNode.params = IsfFilterParams{};
     CHECK_FALSE(lumi::multieffect::nodeToJson(emptyNode).contains("parameter"));
@@ -418,10 +418,10 @@ TEST_CASE("ParamGroup: the reader clamps broken values")
     using namespace lumi::multieffect;
     QJsonObject value;
     value["key"] = "x";
-    value["typ"] = 99;      // gibt es nicht
-    value["zahl"] = 500.0;  // weit ausserhalb
+    value["typ"] = 99;      // does not exist
+    value["zahl"] = 500.0;  // far outside
     value["min"] = 10.0;
-    value["max"] = 1.0;  // verdreht
+    value["max"] = 1.0;  // reversed
     QJsonArray values;
     values.append(value);
     QJsonObject tree;
@@ -436,8 +436,8 @@ TEST_CASE("ParamGroup: the reader clamps broken values")
     REQUIRE(q != nullptr);
     REQUIRE(q->parameter.values.size() == 1);
     const ParamValue& w = q->parameter.values[0];
-    // Typ auf die Aufzaehlung geklemmt (sonst waehlt das Panel einen Editor,
-    // den es nicht gibt), Grenzen entdreht, Wert hineingeklemmt.
+    // Type clamped to the enumeration (otherwise the panel chooses an editor
+    // that does not exist), limits put in order, value clamped into them.
     CHECK(static_cast<int>(w.type) <= static_cast<int>(ParamType::Selection));
     CHECK(w.min == doctest::Approx(1.0));
     CHECK(w.max == doctest::Approx(10.0));
@@ -479,8 +479,8 @@ TEST_CASE("isfFilter: node makes the round trip incl. sources and geometry")
     CHECK(q->mixAmount == doctest::Approx(0.5));
     CHECK(q->origin.author == "Vidvox");
 
-    // Klemmen: Geometrie, Gitter und Bindung duerfen nie ausserhalb landen —
-    // der Renderer waehlt sonst eine Bauart oder einen Slot, den es nicht gibt.
+    // Clamping: geometry, grid and binding must never land outside —
+    // otherwise the renderer chooses a primitive or a slot that does not exist.
     QJsonObject o;
     o["type"] = "isfFilter";
     o["geometrie"] = 99;
@@ -504,8 +504,8 @@ TEST_CASE("isfFilter: node makes the round trip incl. sources and geometry")
 
 TEST_CASE("IsfImport: reference corpus (Vidvox ISF files)")
 {
-    // Muster des AvsParser-Korpus: die Bibliothek liegt AUSSERHALB des Repos
-    // (`../ref/isf`, MIT-Lizenz). Fehlt sie, ist der Fall gruen und sagt das.
+    // Pattern of the AvsParser corpus: the library lies OUTSIDE the repo
+    // (`../ref/isf`, MIT license). If it is missing, the case is green and says so.
     const QString dir = repoRoot() + QStringLiteral("/../ref/isf/ISF");
     if (!QFileInfo(dir).isDir())
     {
@@ -537,8 +537,8 @@ TEST_CASE("IsfImport: reference corpus (Vidvox ISF files)")
         if (!vs.isEmpty()) ++withVs;
 
         const auto r = lumi::isf::importIsf(content, fi.completeBaseName(), vs);
-        // KERNZUSAGE: jede Datei der Bibliothek wird ANGENOMMEN. Ein Fehler
-        // hier heisst, dass der Kopf-Leser eine echte ISF-Datei nicht versteht.
+        // CORE GUARANTEE: every file of the library is ACCEPTED. An error
+        // here means that the header reader does not understand a real ISF file.
         if (!r.ok)
         {
             if (errorText.size() < 10)
@@ -552,13 +552,13 @@ TEST_CASE("IsfImport: reference corpus (Vidvox ISF files)")
             case 2: ++transition; break;
             default: ++multiple; break;
         }
-        // Der Kopf muss ab sein, der Code da.
+        // The header must be off, the code there.
         if (r.fragCode.isEmpty() || r.fragCode.contains(QStringLiteral("\"ISFVSN\"")))
         {
             if (errorText.size() < 10)
                 errorText << (fi.fileName() + QStringLiteral(": Kopf nicht sauber getrennt"));
         }
-        // Ein vorhandener .vs muss auch ankommen.
+        // An existing .vs must arrive too.
         if (!vs.isEmpty() && r.vertexCode.isEmpty())
         {
             if (errorText.size() < 10)

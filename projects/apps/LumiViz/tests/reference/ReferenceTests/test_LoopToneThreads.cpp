@@ -1,21 +1,21 @@
 /**
  ****************************************************************************************
- * @file   test_LoopTonThreads.cpp
- * @brief  Loop: Toene auf mehreren Threads gleichzeitig gerechnet, Bit fuer Bit
- *         wie allein (docs/audio/Spielweisen_Konzept.md §4.5, Stufe 29a)
+ * @file   test_LoopToneThreads.cpp
+ * @brief  Loop: tones computed on several threads at once, bit for bit
+ *         as on their own (docs/audio/Spielweisen_Konzept.md §4.5, stage 29a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton, ohne Fenster, ohne Audio-Engine. Die Toene sind die, die das
- * Programm rechnen wuerde: alle Tonnamen der mitgelieferten Loops ohne die
- * ganzen Stuecke (geplant mit der Auskunft ueber die Saiten, wie im Programm)
- * und je mitgeliefertem Instrument eine Probe. Zuerst rechnet ein Thread jeden Ton allein und haelt
- * eine Pruefsumme fest; dann holen mehrere Threads die Toene aus einer
- * gemeinsamen Liste, jeder holt sein Instrument selbst (`holeInstrument`) —
- * nach `vergissTonformen`, damit auch die Formen der Shape-Schichten auf
- * mehreren Threads zugleich entstehen. Jede Pruefsumme muss gleich sein.
+ * Without sound, without a window, without the audio engine. The tones are those the
+ * program would compute: all tone names of the bundled loops without the
+ * whole pieces (planned with the info about the strings, as in the program)
+ * and one probe per bundled instrument. First one thread computes every tone alone and records
+ * a checksum; then several threads fetch the tones from a
+ * shared list, each fetching its instrument itself (`holeInstrument`) —
+ * after `forgetToneShapes`, so that the shapes of the shape layers are also created on
+ * several threads at once. Every checksum must be the same.
  ****************************************************************************************
  */
 
@@ -50,7 +50,7 @@ struct ThreadApp
     QCoreApplication app{argc, argv};
 };
 
-/// Zahl der Abtastwerte und FNV-1a ueber ihre Bytes.
+/// Number of samples and FNV-1a over their bytes.
 struct Fingerprint
 {
     std::int64_t frames = -1;
@@ -78,7 +78,7 @@ Fingerprint fingerprint(const Sound& sound)
     return a;
 }
 
-/// Ein Ton wie im Programm: das Instrument holen, dann rechnen. Nicht gefunden = −1 Frames.
+/// A tone as in the program: fetch the instrument, then compute. Not found = −1 frames.
 Fingerprint compute(const ToneSpec& tone)
 {
     Instrument instrument;
@@ -86,13 +86,13 @@ Fingerprint compute(const ToneSpec& tone)
     return fingerprint(renderTone(instrument, tone, kRate));
 }
 
-/// Alle Toene: die der mitgelieferten Loops ohne die ganzen Stuecke und je Instrument eine Probe (C4, 400 ms).
+/// All tones: those of the bundled loops without the whole pieces and one probe per instrument (C4, 400 ms).
 std::vector<ToneSpec> allTones()
 {
     std::vector<ToneSpec> tones;
     QStringList seen;
     const InstrumentLookup strings = instrumentInfo();
-    // nie die ganzen Stuecke (S304): dieselben Kerne wie in den uebrigen Loops, auf einem Thread kosteten sie 3,5 h
+    // never the whole pieces (S304): the same cores as in the other loops, on one thread they took 3.5 h
     for (const QString& filePath : looptest::bundledLoops())
     {
         if (looptest::isWholePiece(filePath)) continue;
@@ -124,16 +124,16 @@ TEST_CASE("Loop tone threads 29a: on several threads as alone")
 {
     ThreadApp app;
     const std::vector<ToneSpec> tones = allTones();
-    REQUIRE(tones.size() > instruments().size());  // die Loops tragen Toene bei
+    REQUIRE(tones.size() > instruments().size());  // the loops contribute tones
     for (const Instrument& instrument : instruments()) looptest::rememberSamplesWithoutEngine(instrument);
 
     std::vector<Fingerprint> alone;
     alone.reserve(tones.size());
     for (const ToneSpec& tone : tones) alone.push_back(compute(tone));
     const auto computed = std::count_if(alone.begin(), alone.end(), [](const Fingerprint& a) { return a.frames > 0; });
-    REQUIRE(computed == static_cast<std::ptrdiff_t>(tones.size()));  // jedes Instrument gefunden
+    REQUIRE(computed == static_cast<std::ptrdiff_t>(tones.size()));  // every instrument found
 
-    lumi::shape::forgetToneShapes();  // die Formen entstehen gleich neu, auf mehreren Threads
+    lumi::shape::forgetToneShapes();  // the shapes are about to be created anew, on several threads
     const unsigned number = std::clamp(std::thread::hardware_concurrency(), 4u, 8u);
     std::vector<Fingerprint> horizontalSum(tones.size());
     std::atomic<std::size_t> next{0};

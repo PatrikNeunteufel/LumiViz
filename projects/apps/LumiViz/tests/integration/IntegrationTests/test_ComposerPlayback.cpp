@@ -1,24 +1,24 @@
 /**
  ****************************************************************************************
- * @file   test_ComposerWiedergabe.cpp
- * @brief  Composer, Stufe C1b: Datenmodell, Datei `.lvcomp`, Uhr und Wiedergabe
- *         ohne Panel (docs/ui/Composer_Konzept.md §4–§6)
+ * @file   test_ComposerPlayback.cpp
+ * @brief  Composer, stage C1b: data model, file `.lvcomp`, clock and playback
+ *         without a panel (docs/ui/Composer_Konzept.md §4–§6)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Der Kern der Stufe: an einer Stelle der Zeitachse zeigt das Bild die
- * erwarteten Clips mit den erwarteten Pegeln — beim Durchlauf wie nach einem
- * Sprung. Dazu Vorwaermen, Entladen und die Karaoke-Ebene einmal darueber.
+ * The core of the stage: at a position of the timeline the image shows the
+ * expected clips at the expected levels — in a pass as well as after a
+ * jump. Plus prewarming, unloading and the karaoke layer once on top.
  *
- * Rueckbau (Konzept §12): diese Datei loeschen, Zeile in Source.cmake nehmen.
+ * Removal (concept §12): delete this file, take the line out of Source.cmake.
  ****************************************************************************************
  */
 
 #include <doctest.h>
 
-#include "composer/Editing.hpp"  // fuegeKanalEin, loescheKanal (Kanalfarben S100)
+#include "composer/Editing.hpp"  // insertChannel, deleteChannel (channel colors S100)
 #include "composer/Composition.hpp"
 #include "composer/Clock.hpp"
 #include "composer/Playback.hpp"
@@ -72,7 +72,7 @@ struct Gl
     }
 };
 
-/// Preset-Datei, die das Bild einfarbig fuellt.
+/// Preset file that fills the image with a single color.
 QString colorPreset(const QTemporaryDir& dir, const QString& name, uint32_t color)
 {
     ChainNode root;
@@ -87,7 +87,7 @@ QString colorPreset(const QTemporaryDir& dir, const QString& name, uint32_t colo
     return filePath;
 }
 
-/// Preset-Datei mit eigenem Zustand: wandernde Balken und Feedback.
+/// Preset file with state of its own: moving bars and feedback.
 QString barPreset(const QTemporaryDir& dir, const QString& name, uint32_t color)
 {
     ChainNode root;
@@ -141,24 +141,24 @@ int different(const QImage& a, const QImage& b)
 TEST_SUITE("ComposerPlayback")
 {
     // -------------------------------------------------------------------------
-    // Modell (ohne GL)
+    // Model (without GL)
     // -------------------------------------------------------------------------
     TEST_CASE("C1b Model: level curve — full without points; between points by the curve shape; fades")
     {
         VisualClip c = clip(QStringLiteral("x.lvfx"), 1000, 5000);
         CHECK(c.durationMs() == 4000);
-        CHECK(c.levelAt(0) == doctest::Approx(1.0));     // keine Kurve = voller Pegel
+        CHECK(c.levelAt(0) == doctest::Approx(1.0));     // no curve = full level
         CHECK(c.levelAt(2500) == doctest::Approx(1.0));
 
-        // eine Punktliste, wie alte Dateien sie tragen
+        // a point list as old files carry it
         fromOldPoints(c, {{1000, 0.2, CurveShape::Linear}, {3000, 0.8, CurveShape::Linear}});
-        CHECK(c.levelAt(0) == doctest::Approx(0.2));      // vor dem ersten Punkt: dessen Pegel
+        CHECK(c.levelAt(0) == doctest::Approx(0.2));      // before the first point: its level
         CHECK(c.levelAt(1000) == doctest::Approx(0.2));
-        CHECK(c.levelAt(2000) == doctest::Approx(0.5));   // linear in der Mitte
+        CHECK(c.levelAt(2000) == doctest::Approx(0.5));   // linear in the middle
         CHECK(c.levelAt(3000) == doctest::Approx(0.8));
-        CHECK(c.levelAt(4000) == doctest::Approx(0.8));   // nach dem letzten: der letzte
+        CHECK(c.levelAt(4000) == doctest::Approx(0.8));   // after the last one: the last one
 
-        // die Formen: gleiche Endpunkte, anderer Weg
+        // the shapes: same end points, different path
         CHECK(curveValue(CurveShape::Linear, 0.5) == doctest::Approx(0.5));
         CHECK(curveValue(CurveShape::SCurve, 0.5) == doctest::Approx(0.5));
         CHECK(curveValue(CurveShape::SCurve, 0.25) < 0.25);
@@ -173,10 +173,10 @@ TEST_SUITE("ComposerPlayback")
             CHECK(curveValue(static_cast<CurveShape>(f), 1.0) == doctest::Approx(1.0));
         }
         fromOldPoints(c, {{0, 0.0, CurveShape::EaseIn}, {2000, 1.0, CurveShape::Linear}});
-        CHECK(c.in.durationMs == 2000);  // das Muster einer Einblendung
+        CHECK(c.in.durationMs == 2000);  // the pattern of a fade-in
         CHECK(c.levelAt(1000) == doctest::Approx(0.25));
 
-        // Ein- und Ausblenden
+        // Fade in and out
         c.setFades(1000, 2000);
         CHECK(c.levelAt(0) == doctest::Approx(0.0));
         CHECK(c.levelAt(500) == doctest::Approx(0.5));
@@ -184,39 +184,39 @@ TEST_SUITE("ComposerPlayback")
         CHECK(c.levelAt(1500) == doctest::Approx(1.0));
         CHECK(c.levelAt(3000) == doctest::Approx(0.5));
         CHECK(c.levelAt(4000) == doctest::Approx(0.0));
-        c.setFades(0, 1000);  // nur ausblenden
+        c.setFades(0, 1000);  // only fade out
         CHECK(c.levelAt(0) == doctest::Approx(1.0));
         CHECK(c.levelAt(3500) == doctest::Approx(0.5));
-        c.setFades(3000, 3000);  // laenger als der Clip: treffen sich in der Mitte
+        c.setFades(3000, 3000);  // longer than the clip: they meet in the middle
         CHECK(c.levelAt(2000) == doctest::Approx(1.0));
         CHECK(c.levelAt(1000) == doctest::Approx(0.5));
         CHECK(c.levelAt(3000) == doctest::Approx(0.5));
         c.setFades(0, 0);
         CHECK(c.isFullLevel());
 
-        // Befund Patrik S99 („unsichtbar einfahren, spaeter einblenden, oben bleiben"),
-        // Beleg S100: das geht mit EINEM Stueck am Clip-Anfang, dessen Form unten
-        // beginnt — es haelt den Pegel auf null und hebt ihn dann auf den Grundpegel;
-        // dahinter gilt der Grundpegel, die Ausblendung wirkt wie gewohnt. Ohne Flipped.
+        // Finding Patrik S99 ("move in invisibly, fade in later, stay up"),
+        // evidence S100: this works with ONE segment at the clip start whose shape begins
+        // at the bottom — it holds the level at zero and then raises it to the base level;
+        // after it the base level applies, the fade-out acts as usual. Without Flipped.
         Clip late = clip(QStringLiteral("a.lvfx"), 5000, 25000);  // 20 s
         ClipSegment moveIn;
         moveIn.extentMs = 10000;
-        moveIn.placement = 0.25;  // Mitte bei 5 s: das Stueck liegt auf [0, 10 s)
+        moveIn.placement = 0.25;  // Center at 5 s: the segment lies on [0, 10 s)
         moveIn.form.art = FormArt::Piece;
         moveIn.form.points = {ShapePoint{0.0, 0.0}, ShapePoint{0.6, 0.0}, ShapePoint{1.0, 1.0}};
         moveIn.form.sanitize();
         REQUIRE(moveIn.form.points.size() == 3);
-        CHECK(moveIn.form.points.front().y == doctest::Approx(0.0));  // `richte` laesst das Ende unten
+        CHECK(moveIn.form.points.front().y == doctest::Approx(0.0));  // `sanitize` leaves the end at the bottom
         late.pieces.push_back(moveIn);
         late.out.durationMs = 2000;
-        CHECK(late.levelAt(0) == doctest::Approx(0.0));      // der Clip laeuft, unsichtbar
+        CHECK(late.levelAt(0) == doctest::Approx(0.0));      // the clip is running, invisible
         CHECK(late.levelAt(3000) == doctest::Approx(0.0));
         CHECK(late.levelAt(6000) == doctest::Approx(0.0));
-        CHECK(late.levelAt(8000) == doctest::Approx(0.5));   // spaeter einblenden
+        CHECK(late.levelAt(8000) == doctest::Approx(0.5));   // fade in later
         CHECK(late.levelAt(10000) == doctest::Approx(1.0));
-        CHECK(late.levelAt(15000) == doctest::Approx(1.0));  // oben bleiben
-        CHECK(late.levelAt(19000) == doctest::Approx(0.5));  // die Ausblendung wie gewohnt
-        // die Datei traegt die Form unveraendert
+        CHECK(late.levelAt(15000) == doctest::Approx(1.0));  // stay up
+        CHECK(late.levelAt(19000) == doctest::Approx(0.5));  // the fade-out as usual
+        // the file carries the shape unchanged
         Composition withLate;
         withLate.channels.push_back(visualChannel(QStringLiteral("CH1"), {late}));
         Composition loaded;
@@ -235,27 +235,27 @@ TEST_SUITE("ComposerPlayback")
                                          clip(QStringLiteral("c.lvfx"), 9000, 9000)}));
         k.channels[0].clips[0].baseLevel = 2.0;
         k.channels[0].clips[0].in.durationMs = -5;
-        k.channels[0].clips[0].out.durationMs = 9999;  // laenger als der Clip: bleibt, wie eingestellt
+        k.channels[0].clips[0].out.durationMs = 9999;  // longer than the clip: stays as set
         k.channels[0].clips[0].pieces = {ClipSegment{3.0, -100, false, LevelShape{}}};
         QStringList report;
         k.sanitize(&report);
         const auto& v = k.channels[0].clips;
         REQUIRE(v.size() == 3);
-        CHECK(v[0].file == QStringLiteral("a.lvfx"));  // nach Start sortiert
+        CHECK(v[0].file == QStringLiteral("a.lvfx"));  // sorted by start
         CHECK(v[1].file == QStringLiteral("b.lvfx"));
-        CHECK(v[1].startMs == 4000);                    // beginnt, wo a endet
+        CHECK(v[1].startMs == 4000);                    // starts where a ends
         CHECK(v[1].endMs == 6000);
-        CHECK(v[2].endMs == 10000);                    // ohne Laenge: eine Sekunde
-        CHECK(v[1].baseLevel == doctest::Approx(1.0));  // geklemmt
+        CHECK(v[2].endMs == 10000);                    // without a length: one second
+        CHECK(v[1].baseLevel == doctest::Approx(1.0));  // clamped
         CHECK(v[1].in.durationMs == 0);
         CHECK(v[1].out.durationMs == 9999);
         REQUIRE(v[1].pieces.size() == 1);
         CHECK(v[1].pieces[0].placement == doctest::Approx(1.0));
         CHECK(v[1].pieces[0].extentMs == 0);
         CHECK(v[1].pieces[0].form.art == FormArt::Piece);
-        CHECK(v[1].pieces[0].form.points.size() == 2);  // eine leere Form bekommt ihre Enden
+        CHECK(v[1].pieces[0].form.points.size() == 2);  // an empty shape gets its ends
         CHECK(report.size() == 2);
-        CHECK(k.length() == 10000);                     // Ende des letzten Clips
+        CHECK(k.length() == 10000);                     // End of the last clip
         k.lengthMs = 60000;
         CHECK(k.length() == 60000);
     }
@@ -264,7 +264,7 @@ TEST_SUITE("ComposerPlayback")
     {
         Composition k;
         k.channels.push_back(visualChannel(QStringLiteral("CH1"), {clip(QStringLiteral("a.lvfx"), 0, 60000)}));
-        // Vorgabe: nichts ueberlappt, nichts blendet
+        // Default: nothing overlaps, nothing fades
         CHECK(k.overlap() == 0);
         CHECK(k.roundTripMs() == 60000);
         CHECK(k.endPositionFor(0) == -1);
@@ -272,32 +272,32 @@ TEST_SUITE("ComposerPlayback")
         CHECK(k.fadeAt(60000) == doctest::Approx(1.0));
         CHECK(k.songsOverlap);
         CHECK_FALSE(k.visualsOverlap);
-        // ohne die Werte sieht die Datei aus wie bisher
+        // without the values the file looks as before
         CHECK_FALSE(alsJson(k).contains(QStringLiteral("loop")));
         CHECK_FALSE(alsJson(k).contains(QStringLiteral("fade")));
 
-        // 10 s Ueberlappung: der Umlauf ist 50 s; die ersten 10 s laufen mit den letzten 10 s
+        // 10 s overlap: the cycle is 50 s; the first 10 s run together with the last 10 s
         k.overlapMs = 10000;
         CHECK(k.overlap() == 10000);
         CHECK(k.roundTripMs() == 50000);
         CHECK(k.endPositionFor(0) == 50000);
         CHECK(k.endPositionFor(9999) == 59999);
-        CHECK(k.endPositionFor(10000) == -1);  // hinter dem vorderen Fenster
+        CHECK(k.endPositionFor(10000) == -1);  // after the front window
         CHECK(k.endPositionFor(-1) == -1);
-        // mehr als die halbe Laenge wirkt nicht: die Fenster beruehren sich, kreuzen sich nie —
-        // der eingestellte Wert bleibt
+        // more than half the length has no effect: the windows touch, they never cross —
+        // the value that was set stays
         k.overlapMs = 45000;
         CHECK(k.overlap() == 30000);
         CHECK(k.roundTripMs() == 30000);
         CHECK(k.endPositionFor(29999) == 59999);
         CHECK(k.overlapMs == 45000);
-        // ein festes Ende zaehlt als Laenge
+        // a fixed end counts as the length
         k.lengthMs = 100000;
         CHECK(k.overlap() == 45000);
         CHECK(k.roundTripMs() == 55000);
         k.lengthMs = 0;
 
-        // Blende der ganzen Komposition: linear, am Anfang herauf, am Ende herunter
+        // Fade of the whole composition: linear, up at the start, down at the end
         k.fadeInMs = 4000;
         k.fadeOutMs = 8000;
         CHECK(k.fadeAt(0) == doctest::Approx(0.0));
@@ -307,15 +307,15 @@ TEST_SUITE("ComposerPlayback")
         CHECK(k.fadeAt(52000) == doctest::Approx(1.0));
         CHECK(k.fadeAt(56000) == doctest::Approx(0.5));
         CHECK(k.fadeAt(60000) == doctest::Approx(0.0));
-        // ueberdecken sie sich, teilen sie den Platz wie am Clip (S100; bis S99 galt
-        // der kleinere Wert): jede bekommt die halbe Laenge
+        // if they overlap, they share the room as on a clip (S100; until S99 the
+        // smaller value applied): each gets half the length
         k.fadeInMs = 60000;
         k.fadeOutMs = 60000;
         CHECK(k.fadeAt(15000) == doctest::Approx(0.5));
         CHECK(k.fadeAt(45000) == doctest::Approx(0.5));
         CHECK(k.fadeAt(30000) == doctest::Approx(1.0));
 
-        // die Datei traegt alle fuenf Werte, und Unsinn wird gerichtet
+        // the file carries all five values, and nonsense is sanitized
         k.overlapMs = 7000;
         k.fadeInMs = 1500;
         k.fadeOutMs = 2500;
@@ -333,7 +333,7 @@ TEST_SUITE("ComposerPlayback")
         CHECK(alsJson(k) == alsJson(g));
         Composition h = k;
         h.overlapMs = 7001;
-        CHECK_FALSE(alsJson(k) == alsJson(h));  // eine Aenderung zaehlt fuer Undo (`gleich` vergleicht das JSON)
+        CHECK_FALSE(alsJson(k) == alsJson(h));  // a change counts for undo (`same` compares the JSON)
         h.overlapMs = -5;
         h.fadeInMs = -1;
         h.fadeOutMs = -1;
@@ -345,8 +345,8 @@ TEST_SUITE("ComposerPlayback")
 
     TEST_CASE("Channel colors S100 Model: two series and the color belongs to the channel — and the file")
     {
-        // ein neuer Kanal bekommt die naechste freie Farbe der Reihe seiner Art:
-        // Bild kuehl, Ton warm (Entscheid Patrik K1 b)
+        // a new channel gets the next free color of the series of its kind:
+        // image cool, audio warm (decision Patrik K1 b)
         Composition k;
         REQUIRE(insertChannel(k) == 0);
         REQUIRE(insertChannel(k, {}, ChannelKind::Audio) == 1);
@@ -356,9 +356,9 @@ TEST_SUITE("ComposerPlayback")
         CHECK(k.channels[1].color == seriesColor(ChannelKind::Audio, 0));
         CHECK(k.channels[2].color == seriesColor(ChannelKind::Visual, 1));
         CHECK(k.channels[3].color == seriesColor(ChannelKind::Audio, 1));
-        CHECK(k.channels[0].color == 0x5785A5);  // CH1 wie bisher
-        CHECK(k.channels[1].color == 0x967855);  // der Ton aller Audio-Clips bis S99
-        // jede Farbe einer Reihe ist eine andere, und die Reihen teilen keine
+        CHECK(k.channels[0].color == 0x5785A5);  // CH1 as before
+        CHECK(k.channels[1].color == 0x967855);  // the shade of all audio clips until S99
+        // every color of a series is different, and the series share none
         for (int a = 0; a < kSeriesColors; ++a)
         {
             for (int b = 0; b < kSeriesColors; ++b)
@@ -368,18 +368,18 @@ TEST_SUITE("ComposerPlayback")
                 CHECK(seriesColor(ChannelKind::Visual, a) != seriesColor(ChannelKind::Audio, b));
             }
         }
-        CHECK(seriesColor(ChannelKind::Visual, kSeriesColors) == seriesColor(ChannelKind::Visual, 0));  // laeuft um
+        CHECK(seriesColor(ChannelKind::Visual, kSeriesColors) == seriesColor(ChannelKind::Visual, 0));  // wraps around
 
-        // die Farbe gehoert dem Kanal: wird der erste geloescht, behalten die anderen ihre
+        // the color belongs to the channel: if the first one is deleted, the others keep theirs
         const std::int32_t secondImage = k.channels[2].color;
         REQUIRE(deleteChannel(k, 0));
         CHECK(k.channels[1].color == secondImage);
         CHECK(k.colorOf(1) == secondImage);
-        // und ein neuer bekommt die frei gewordene
+        // and a new one gets the one that became free
         const int fresh = insertChannel(k);
         CHECK(k.channels[static_cast<std::size_t>(fresh)].color == seriesColor(ChannelKind::Visual, 0));
 
-        // die Datei traegt die Farbe als "#rrggbb"
+        // the file carries the color as "#rrggbb"
         k.channels[0].color = 0x0A1B2C;
         const QJsonObject json = alsJson(k);
         CHECK(json.value(QStringLiteral("channels")).toArray().at(0).toObject().value(QStringLiteral("color")).toString() ==
@@ -389,8 +389,8 @@ TEST_SUITE("ComposerPlayback")
         CHECK(g.channels[0].color == 0x0A1B2C);
         CHECK(alsJson(g) == json);
 
-        // eine Datei ohne Farben (bis S99): keine vergeben — gezeichnet wird nach dem Platz
-        // unter den Kanaelen der Art, und `vergibFarben` schreibt genau das fest
+        // a file without colors (until S99): none assigned — drawing goes by the slot
+        // among the channels of the kind, and `assignColors` writes down exactly that
         Composition old;
         old.channels.push_back(visualChannel(QStringLiteral("CH1"), {}));
         old.channels.push_back(visualChannel(QStringLiteral("CH2"), {}));
@@ -410,7 +410,7 @@ TEST_SUITE("ComposerPlayback")
         CHECK(loaded.channels[0].color == seriesColor(ChannelKind::Visual, 0));
         CHECK(loaded.channels[1].color == seriesColor(ChannelKind::Visual, 1));
         CHECK(loaded.channels[2].color == seriesColor(ChannelKind::Audio, 0));
-        // eine gesetzte Farbe bleibt dabei
+        // a color that is set stays
         loaded.channels[1].color = 0x123456;
         loaded.assignColors();
         CHECK(loaded.channels[1].color == 0x123456);
@@ -428,27 +428,27 @@ TEST_SUITE("ComposerPlayback")
             return all.join(QLatin1Char(' '));
         };
         const std::int32_t colorCh1 = k.channels[0].color;
-        // nach unten: die dazwischen ruecken auf
+        // downward: those in between move up
         REQUIRE(moveChannel(k, 0, 2));
         CHECK(names() == QStringLiteral("A1 CH2 CH1 CH3"));
-        CHECK(k.channels[2].color == colorCh1);  // die Farbe geht mit dem Kanal
+        CHECK(k.channels[2].color == colorCh1);  // the color goes with the channel
         CHECK(slotAfterMove(0, 0, 2) == 2);
         CHECK(slotAfterMove(1, 0, 2) == 0);
         CHECK(slotAfterMove(2, 0, 2) == 1);
         CHECK(slotAfterMove(3, 0, 2) == 3);
-        // nach oben
+        // upward
         REQUIRE(moveChannel(k, 3, 0));
         CHECK(names() == QStringLiteral("CH3 A1 CH2 CH1"));
         CHECK(slotAfterMove(3, 3, 0) == 0);
         CHECK(slotAfterMove(0, 3, 0) == 1);
         CHECK(slotAfterMove(2, 3, 0) == 3);
-        CHECK(slotAfterMove(-1, 3, 0) == -1);  // keine Auswahl bleibt keine
-        // was es nicht gibt, aendert nichts
+        CHECK(slotAfterMove(-1, 3, 0) == -1);  // no selection stays none
+        // what does not exist changes nothing
         CHECK_FALSE(moveChannel(k, 1, 1));
         CHECK_FALSE(moveChannel(k, -1, 2));
         CHECK_FALSE(moveChannel(k, 0, 4));
         CHECK(names() == QStringLiteral("CH3 A1 CH2 CH1"));
-        // die Datei traegt die neue Reihenfolge — sie ist der Stapel der Bild-Kanaele, unten zuerst
+        // the file carries the new order — it is the stack of the image channels, bottom first
         Composition g;
         REQUIRE(fromJson(alsJson(k), g));
         REQUIRE(g.channels.size() == 4);
@@ -456,21 +456,21 @@ TEST_SUITE("ComposerPlayback")
         CHECK(g.channels[3].name == QStringLiteral("CH1"));
         CHECK(g.channels[3].color == colorCh1);
 
-        // nach Art ordnen (Entscheid Patrik S1 a): innerhalb der Art bleibt die Reihenfolge —
-        // der Stapel der Bild-Kanaele (CH3, CH2, CH1) aendert sich nicht
+        // arrange by kind (decision Patrik S1 a): the order within a kind stays —
+        // the stack of the image channels (CH3, CH2, CH1) does not change
         (void)insertChannel(k, QStringLiteral("A2"), ChannelKind::Audio);  // CH3 A1 CH2 CH1 A2
         CHECK_FALSE(isSortedByKind(k, true));
         CHECK_FALSE(isSortedByKind(k, false));
         const std::vector<int> imageFirst = sortByKind(k, true);
         CHECK(names() == QStringLiteral("CH3 CH2 CH1 A1 A2"));
-        CHECK(imageFirst == std::vector<int>{0, 3, 1, 2, 4});  // je altem Platz der neue
+        CHECK(imageFirst == std::vector<int>{0, 3, 1, 2, 4});  // per old slot the new one
         CHECK(isSortedByKind(k, true));
         CHECK(sortByKind(k, true).empty());  // lag schon so
         const std::vector<int> audioFirst = sortByKind(k, false);
         CHECK(names() == QStringLiteral("A1 A2 CH3 CH2 CH1"));
         CHECK(audioFirst == std::vector<int>{2, 3, 4, 0, 1});
         CHECK(isSortedByKind(k, false));
-        // nur eine Art: liegt in beiden Richtungen schon richtig
+        // only one kind: is already right in both directions
         Composition imageOnly = newComposition();
         (void)insertChannel(imageOnly);
         CHECK(isSortedByKind(imageOnly, true));
@@ -484,7 +484,7 @@ TEST_SUITE("ComposerPlayback")
         CHECK_FALSE(k.hasCurve());
         CHECK_FALSE(alsJson(k).contains(QStringLiteral("level")));
 
-        // eine Blende mit Form: derselbe Wert wie die Blende eines Clips
+        // a fade with a shape: the same value as the fade of a clip
         k.fadeInMs = 4000;
         k.fadeInShape = simpleFade(CurveShape::SCurve);
         Clip comparison = clip(QStringLiteral("a.lvfx"), 0, 60000);
@@ -492,16 +492,16 @@ TEST_SUITE("ComposerPlayback")
         CHECK(k.hasCurve());
         CHECK(k.fadeAt(0) == doctest::Approx(0.0));
         CHECK(k.fadeAt(1000) == doctest::Approx(comparison.levelAt(1000)));
-        CHECK(k.fadeAt(1000) < 0.25);  // nicht mehr linear
+        CHECK(k.fadeAt(1000) < 0.25);  // no longer linear
         CHECK(k.fadeAt(2000) == doctest::Approx(0.5));
         CHECK(k.fadeAt(4000) == doctest::Approx(1.0));
 
-        // der Grundpegel gilt zwischen den Teilen, die Blende laeuft bis zu ihm
+        // the base level applies between the parts, the fade runs up to it
         k.baseLevel = 0.8;
         CHECK(k.fadeAt(30000) == doctest::Approx(0.8));
         CHECK(k.fadeAt(2000) == doctest::Approx(0.4));
 
-        // ein Stueck an fester Zeit: Delle um 30 s, 10 s weit — in der Mitte auf null
+        // a segment at a fixed time: dip around 30 s, 10 s wide — down to zero in the middle
         TotalSegment dipAt30;
         dipAt30.centerMs = 30000;
         dipAt30.extentMs = 10000;
@@ -509,17 +509,17 @@ TEST_SUITE("ComposerPlayback")
         CHECK(k.fadeAt(24999) == doctest::Approx(0.8));
         CHECK(k.fadeAt(30000) == doctest::Approx(0.0));
         CHECK(k.fadeAt(35001) == doctest::Approx(0.8));
-        // gekippt hebt es vom Grundpegel auf voll
+        // flipped, it raises from the base level to full
         k.totalSegments[0].flipped = true;
         CHECK(k.fadeAt(30000) == doctest::Approx(1.0));
         k.totalSegments[0].flipped = false;
 
-        // die Laenge aendert sich: das Stueck bleibt an seiner Stelle (F7-1 a)
+        // the length changes: the segment stays at its position (F7-1 a)
         k.channels[0].clips.push_back(clip(QStringLiteral("b.lvfx"), 60000, 180000));
         CHECK(k.length() == 180000);
         CHECK(k.fadeAt(30000) == doctest::Approx(0.0));
-        CHECK(k.fadeAt(90000) == doctest::Approx(0.8));  // dort laege es als Anteil
-        // kuerzer als seine Stelle: es wirkt nicht — und bleibt gespeichert
+        CHECK(k.fadeAt(90000) == doctest::Approx(0.8));  // that is where it would lie as a share
+        // shorter than its position: it has no effect — and stays saved
         k.channels[0].clips.pop_back();
         k.channels[0].clips[0].endMs = 20000;
         CHECK(k.length() == 20000);
@@ -529,11 +529,11 @@ TEST_SUITE("ComposerPlayback")
         std::vector<int> origin;
         CHECK(k.curveAsClip(&origin).pieces.empty());
         CHECK(origin.empty());
-        // wird sie wieder laenger, ist es wieder da
+        // if it gets longer again, it is back
         k.channels[0].clips[0].endMs = 60000;
         CHECK(k.fadeAt(30000) == doctest::Approx(0.0));
 
-        // als Clip und zurueck: nichts aendert sich — auch ein Stueck hinter dem Ende bleibt
+        // as a clip and back: nothing changes — a segment after the end stays too
         TotalSegment back;
         back.centerMs = 90000;
         back.extentMs = 4000;
@@ -549,7 +549,7 @@ TEST_SUITE("ComposerPlayback")
         CHECK(restored.totalSegments.size() == 2);
         for (const std::int64_t position : {0, 1000, 2000, 27000, 30000, 33000, 59000})
             CHECK(restored.fadeAt(position) == doctest::Approx(k.fadeAt(position)));
-        // bearbeitet: das Stueck im Clip auf drei Viertel geschoben = 45 s
+        // edited: the segment moved to three quarters in the clip = 45 s
         Clip edited = alsClip;
         edited.pieces[0].placement = 0.75;
         edited.baseLevel = 1.0;
@@ -557,17 +557,17 @@ TEST_SUITE("ComposerPlayback")
         CHECK(restored.baseLevel == doctest::Approx(1.0));
         CHECK(restored.fadeAt(45000) == doctest::Approx(0.0));
         CHECK(restored.fadeAt(30000) == doctest::Approx(1.0));
-        // ganz ans Ende geschoben: die Mitte bleibt vor dem Ende, das Stueck verschwindet nicht
+        // moved all the way to the end: the center stays before the end, the segment does not disappear
         edited.pieces[0].placement = 1.0;
         restored.setCurveFromClip(edited);
         CHECK(restored.curveAsClip().pieces.size() == 1);
 
-        // die Datei: Formen, Grundpegel und Stuecke (als feste Zeit), Roundtrip
+        // the file: shapes, base level and segments (as a fixed time), round trip
         k.fadeOutMs = 8000;
         const QJsonObject json = alsJson(k);
         const QJsonObject fade = json.value(QStringLiteral("fade")).toObject();
         CHECK(fade.contains(QStringLiteral("inShape")));
-        CHECK_FALSE(fade.contains(QStringLiteral("outShape")));  // linear: wie bisher
+        CHECK_FALSE(fade.contains(QStringLiteral("outShape")));  // linear: as before
         const QJsonObject level = json.value(QStringLiteral("level")).toObject();
         CHECK(level.value(QStringLiteral("base")).toDouble() == doctest::Approx(0.8));
         REQUIRE(level.value(QStringLiteral("shapes")).toArray().size() == 2);
@@ -579,7 +579,7 @@ TEST_SUITE("ComposerPlayback")
         for (const std::int64_t position : {0, 1000, 30000, 56000, 60000})
             CHECK(g.fadeAt(position) == doctest::Approx(k.fadeAt(position)));
 
-        // eine Datei aus S99 (nur Dauern): lineare Blenden, kein Grundpegel, keine Stuecke
+        // a file from S99 (durations only): linear fades, no base level, no segments
         QJsonObject old = alsJson(Composition{});
         QJsonObject durationsOnly;
         durationsOnly.insert(QStringLiteral("in"), 4000.0);
@@ -592,7 +592,7 @@ TEST_SUITE("ComposerPlayback")
         CHECK(a.baseLevel == doctest::Approx(1.0));
         CHECK(a.totalSegments.empty());
 
-        // Unsinn wird gerichtet
+        // Nonsense is sanitized
         Composition u = k;
         u.baseLevel = 3.0;
         u.totalSegments[0].centerMs = -5;
@@ -607,32 +607,32 @@ TEST_SUITE("ComposerPlayback")
     {
         Composition k;
         k.lengthMs = 60000;
-        // ohne Kurven: genau 1 — Bild und Ton wie bisher
+        // without curves: exactly 1 — image and audio as before
         CHECK(k.visualLevelAt(30000) == 1.0);
         CHECK(k.audioLevelAt(30000) == 1.0);
         CHECK_FALSE(k.hasCurve(MasterArt::Image));
         CHECK_FALSE(k.hasCurve(MasterArt::Audio));
 
-        // der Audio-Master auf halbem Grundpegel: nur der Ton
+        // the audio master at half base level: only the audio
         k.audioCurve.baseLevel = 0.5;
         CHECK(k.audioLevelAt(30000) == doctest::Approx(0.5));
         CHECK(k.visualLevelAt(30000) == 1.0);
         CHECK(k.fadeAt(30000) == 1.0);
         CHECK(k.hasCurve(MasterArt::Audio));
-        CHECK_FALSE(k.hasCurve());  // die Kurve der Komposition (MASTER) ist eine andere
+        CHECK_FALSE(k.hasCurve());  // the curve of the composition (MASTER) is a different one
 
-        // der Visual-Master blendet 4 s ein: nur das Bild
+        // the visual master fades in over 4 s: only the image
         k.visualCurve.fadeInMs = 4000;
         CHECK(k.visualLevelAt(1000) == doctest::Approx(0.25));
         CHECK(k.audioLevelAt(1000) == doctest::Approx(0.5));
 
-        // MASTER dazu: malgenommen, wie Clip mal MASTER
+        // MASTER added: multiplied, like clip times MASTER
         k.baseLevel = 0.8;
         CHECK(k.visualLevelAt(1000) == doctest::Approx(0.2));
         CHECK(k.visualLevelAt(30000) == doctest::Approx(0.8));
         CHECK(k.audioLevelAt(30000) == doctest::Approx(0.4));
 
-        // ein Stueck im Audio-Master an fester Zeit (eine geplante Durchsage): dort ist der Ton weg
+        // a segment in the audio master at a fixed time (a planned announcement): the audio is gone there
         TotalSegment announcement;
         announcement.centerMs = 30000;
         announcement.extentMs = 10000;
@@ -641,7 +641,7 @@ TEST_SUITE("ComposerPlayback")
         CHECK(k.audioLevelAt(20000) == doctest::Approx(0.4));
         CHECK(k.visualLevelAt(30000) == doctest::Approx(0.8));
 
-        // als Clip und zurueck — wie die Kurve der Komposition, aber in die eigene Kurve
+        // as a clip and back — like the curve of the composition, but into its own curve
         std::vector<int> origin;
         Clip alsClip = k.curveAsClip(&origin, MasterArt::Audio);
         CHECK(alsClip.durationMs() == 60000);
@@ -653,30 +653,30 @@ TEST_SUITE("ComposerPlayback")
         restored.setCurveFromClip(alsClip, MasterArt::Audio);
         REQUIRE(restored.audioCurve.pieces.size() == 1);
         CHECK(restored.audioCurve.pieces[0].centerMs == 45000);
-        CHECK(restored.totalSegments.empty());  // MASTER und VISUAL bleiben
+        CHECK(restored.totalSegments.empty());  // MASTER and VISUAL stay
         CHECK(restored.baseLevel == doctest::Approx(0.8));
         CHECK(restored.visualCurve.fadeInMs == 4000);
         CHECK(k.curveAsClip(nullptr, MasterArt::Image).in.durationMs == 4000);
 
-        // die Karaoke-Kurve (Entscheid Patrik KS1: a) steht fuer sich: weder MASTER noch
-        // VISUAL nehmen den Songtext mit, und sie laesst Bild und Ton in Ruhe
+        // the karaoke curve (decision Patrik KS1: a) stands on its own: neither MASTER nor
+        // VISUAL take the lyrics along, and it leaves image and audio alone
         CHECK(k.karaokeLevelAt(1000) == 1.0);
         CHECK_FALSE(k.hasCurve(MasterArt::Karaoke));
         k.karaokeCurve.fadeOutMs = 10000;
         CHECK(k.karaokeLevelAt(55000) == doctest::Approx(0.5));
-        CHECK(k.karaokeLevelAt(30000) == doctest::Approx(1.0));  // nicht mal MASTER (0,8)
+        CHECK(k.karaokeLevelAt(30000) == doctest::Approx(1.0));  // not times MASTER (0.8)
         CHECK(k.visualLevelAt(55000) == doctest::Approx(0.8));
         CHECK(k.curveAsClip(nullptr, MasterArt::Karaoke).out.durationMs == 10000);
         CHECK(alsJson(k).value(QStringLiteral("karaokeMaster")).toObject().value(QStringLiteral("out")).toDouble() ==
               10000);
         CHECK_FALSE(alsJson(Composition{}).contains(QStringLiteral("karaokeMaster")));
 
-        // die Datei: je ein Objekt, Roundtrip
+        // the file: one object each, round trip
         const QJsonObject json = alsJson(k);
         const QJsonObject image = json.value(QStringLiteral("visualMaster")).toObject();
         const QJsonObject tone = json.value(QStringLiteral("audioMaster")).toObject();
         CHECK(image.value(QStringLiteral("in")).toDouble() == 4000);
-        CHECK_FALSE(image.contains(QStringLiteral("inShape")));  // linear: nicht geschrieben
+        CHECK_FALSE(image.contains(QStringLiteral("inShape")));  // linear: not written
         CHECK_FALSE(image.contains(QStringLiteral("base")));
         CHECK(tone.value(QStringLiteral("base")).toDouble() == doctest::Approx(0.5));
         REQUIRE(tone.value(QStringLiteral("shapes")).toArray().size() == 1);
@@ -691,7 +691,7 @@ TEST_SUITE("ComposerPlayback")
             CHECK(loaded.audioLevelAt(position) == doctest::Approx(k.audioLevelAt(position)));
         }
 
-        // ohne die zwei Kurven sieht die Datei aus wie bisher — und eine solche Datei liest sich ohne sie
+        // without the two curves the file looks as before — and such a file is read without them
         const QJsonObject without = alsJson(Composition{});
         CHECK_FALSE(without.contains(QStringLiteral("visualMaster")));
         CHECK_FALSE(without.contains(QStringLiteral("audioMaster")));
@@ -700,7 +700,7 @@ TEST_SUITE("ComposerPlayback")
         CHECK_FALSE(old.hasCurve(MasterArt::Image));
         CHECK_FALSE(old.hasCurve(MasterArt::Audio));
 
-        // Unsinn wird gerichtet
+        // Nonsense is sanitized
         Composition u = k;
         u.audioCurve.baseLevel = 3.0;
         u.audioCurve.pieces[0].centerMs = -5;
@@ -730,7 +730,7 @@ TEST_SUITE("ComposerPlayback")
         VisualClip a = clip(inner, 1000, 9000, MixMode::Additive);
         a.baseLevel = 0.75;
         a.in = {2000, simpleFade(CurveShape::SCurve)};
-        a.out = {12000, simpleFade(CurveShape::Hold)};  // laenger als der Clip: bleibt so in der Datei
+        a.out = {12000, simpleFade(CurveShape::Hold)};  // longer than the clip: stays that way in the file
         a.pieces = {ClipSegment{0.25, 1500, true, dip()}};
         k.channels.push_back(visualChannel(QStringLiteral("CH1"), {a}));
         Channel two = visualChannel(QStringLiteral("CH2"), {clip(outer, 5000, 7000, MixMode::Xor)});
@@ -739,7 +739,7 @@ TEST_SUITE("ComposerPlayback")
         Channel audio;
         audio.art = ChannelKind::Audio;
         audio.name = QStringLiteral("Audio");
-        // ein Ton-Clip (C5): Start und Ende wie ein Bild-Clip, dazu Einsatz, Song-Laenge und Pegelkurve
+        // an audio clip (C5): start and end like an image clip, plus song start, song length and level curve
         Clip song = clip(inner, 2000, 62000);
         song.onsetMs = 15000;
         song.quellMs = 200000;
@@ -750,7 +750,7 @@ TEST_SUITE("ComposerPlayback")
         const QString filePath = dir.filePath(QStringLiteral("Programm.lvcomp"));
         REQUIRE(saveComposition(k, filePath));
 
-        // in der Datei: darunter relativ, ausserhalb absolut
+        // in the file: relative below it, absolute outside
         QFile f(filePath);
         REQUIRE(f.open(QIODevice::ReadOnly));
         const QJsonObject root = QJsonDocument::fromJson(f.readAll()).object();
@@ -777,7 +777,7 @@ TEST_SUITE("ComposerPlayback")
         CHECK(ga.baseLevel == doctest::Approx(0.75));
         CHECK(ga.in.durationMs == 2000);
         CHECK(ga.in.form.points.front().form == CurveShape::SCurve);
-        CHECK(ga.out.durationMs == 12000);  // die eingestellte Dauer, nicht die gestauchte
+        CHECK(ga.out.durationMs == 12000);  // the duration that was set, not the compressed one
         CHECK(ga.out.form.points.front().form == CurveShape::Hold);
         REQUIRE(ga.pieces.size() == 1);
         CHECK(ga.pieces[0].placement == doctest::Approx(0.25));
@@ -796,18 +796,18 @@ TEST_SUITE("ComposerPlayback")
         CHECK(g.channels[2].clips[0].out.durationMs == 4000);
         CHECK(g.channels[2].clips[0].out.form.points.front().form == CurveShape::EaseOut);
         CHECK(g.channels[2].clips[0].songPosition(1000) == 16000);
-        // Einsatz und Song-Laenge gibt es nur am Ton — am Bild stehen sie nicht in der Datei
+        // song start and song length exist only for audio — for an image they are not in the file
         CHECK(channels[2].toObject().value(QStringLiteral("clips")).toArray()[0].toObject()
                   .contains(QStringLiteral("offset")));
         CHECK_FALSE(channels[0].toObject().value(QStringLiteral("clips")).toArray()[0].toObject()
                         .contains(QStringLiteral("offset")));
         CHECK_FALSE(channels[2].toObject().value(QStringLiteral("clips")).toArray()[0].toObject()
                         .contains(QStringLiteral("blend")));
-        // die fehlende Datei ist gemeldet, der Clip bleibt
+        // the missing file is reported, the clip stays
         REQUIRE(report.size() == 1);
         CHECK(report[0].contains(QStringLiteral("Aussen.avs")));
 
-        // etwas anderes ist keine Komposition
+        // anything else is not a composition
         Composition h;
         CHECK_FALSE(fromJson(QJsonObject{{QStringLiteral("format"), QStringLiteral("anders")}}, h));
         CHECK_FALSE(loadComposition(dir.filePath(QStringLiteral("fehlt.lvcomp")), h));
@@ -815,12 +815,12 @@ TEST_SUITE("ComposerPlayback")
 
     TEST_CASE("C1b Clock: start; stop; jump; end — time runs only while it is running")
     {
-        std::int64_t now = 500000;  // die Zeitquelle des Tests
+        std::int64_t now = 500000;  // the time source of the test
         Clock clock([&now] { return now; });
         CHECK_FALSE(clock.running());
         CHECK(clock.positionMs() == 0);
         now += 3000;
-        CHECK(clock.positionMs() == 0);  // steht
+        CHECK(clock.positionMs() == 0);  // stopped
 
         clock.start();
         CHECK(clock.running());
@@ -828,22 +828,22 @@ TEST_SUITE("ComposerPlayback")
         CHECK(clock.positionMs() == 1500);
         clock.stop();
         now += 9000;
-        CHECK(clock.positionMs() == 1500);  // angehalten bleibt die Stelle
+        CHECK(clock.positionMs() == 1500);  // the position stays while paused
 
-        clock.jumpTo(10000);  // Sprung im Stand
+        clock.jumpTo(10000);  // Jump while stopped
         CHECK(clock.positionMs() == 10000);
         CHECK_FALSE(clock.running());
         clock.start();
         now += 250;
         CHECK(clock.positionMs() == 10250);
-        clock.jumpTo(2000);  // Sprung im Lauf: laeuft von dort weiter
+        clock.jumpTo(2000);  // Jump while running: continues from there
         CHECK(clock.running());
         now += 100;
         CHECK(clock.positionMs() == 2100);
         clock.jumpTo(-50);
         CHECK(clock.positionMs() == 0);
 
-        // Ende: die Uhr haelt dort; ein neuer Start beginnt von vorn
+        // End: the clock stops there; a new start begins from the front
         clock.setLengthMs(5000);
         now += 4000;
         CHECK(clock.positionMs() == 4000);
@@ -860,7 +860,7 @@ TEST_SUITE("ComposerPlayback")
         clock.toStart();
         CHECK(clock.positionMs() == 0);
 
-        Clock wallClock;  // die Vorgabe-Zeitquelle: steht, bis man sie startet
+        Clock wallClock;  // the default time source: stopped until it is started
         CHECK(wallClock.positionMs() == 0);
     }
 
@@ -873,7 +873,7 @@ TEST_SUITE("ComposerPlayback")
         CHECK(clock.overlapMs() == 10000);
         CHECK(clock.roundTripMs() == 50000);
 
-        // ohne Schleife wirkt die Ueberlappung nicht: die Uhr laeuft bis ans Ende und haelt
+        // without the loop the overlap has no effect: the clock runs to the end and stops
         clock.start();
         now += 55000;
         CHECK(clock.positionMs() == 55000);
@@ -884,14 +884,14 @@ TEST_SUITE("ComposerPlayback")
         clock.stop();
         clock.toStart();
 
-        // Schleife: die erste Runde hat noch kein Ende, das hineinspielt
+        // Loop: the first round has no end yet that plays into it
         clock.setLoop(true);
         clock.start();
         now += 4000;
         CHECK(clock.positionMs() == 4000);
         CHECK(clock.secondPositionMs() == -1);
         CHECK_FALSE(clock.wrapped());
-        // nach 50 s beginnt der Anfang — das Ende laeuft daneben weiter
+        // after 50 s the start begins — the end keeps running beside it
         now += 46000;
         CHECK(clock.positionMs() == 0);
         CHECK(clock.secondPositionMs() == 50000);
@@ -899,17 +899,17 @@ TEST_SUITE("ComposerPlayback")
         now += 9999;
         CHECK(clock.positionMs() == 9999);
         CHECK(clock.secondPositionMs() == 59999);
-        // hinter dem Fenster nur noch eine Stelle
+        // after the window only one position again
         now += 1;
         CHECK(clock.positionMs() == 10000);
         CHECK(clock.secondPositionMs() == -1);
-        // die naechste Runde schlaegt wieder nach 50 s um
-        now += 43000;  // 53000 → 3000 im Fenster
+        // the next round wraps after 50 s again
+        now += 43000;  // 53000 → 3000 in the window
         CHECK(clock.positionMs() == 3000);
         CHECK(clock.secondPositionMs() == 53000);
         CHECK(clock.running());
 
-        // Halt im Fenster: beide Stellen bleiben — und laufen nach Play zusammen weiter
+        // Pausing in the window: both positions stay — and continue together after Play
         clock.stop();
         now += 7000;
         CHECK(clock.positionMs() == 3000);
@@ -920,20 +920,20 @@ TEST_SUITE("ComposerPlayback")
         CHECK(clock.positionMs() == 5000);
         CHECK(clock.secondPositionMs() == 55000);
 
-        // ein Sprung ins vordere Fenster: kein Ende, das hineinspielt
+        // a jump into the front window: no end that plays into it
         clock.jumpTo(2000);
         CHECK(clock.positionMs() == 2000);
         CHECK(clock.secondPositionMs() == -1);
-        // ein Sprung ins hintere Fenster: beide
+        // a jump into the rear window: both
         clock.jumpTo(56000);
         CHECK(clock.positionMs() == 6000);
         CHECK(clock.secondPositionMs() == 56000);
-        // ein Sprung dazwischen: eine
+        // a jump in between: one
         clock.jumpTo(30000);
         CHECK(clock.positionMs() == 30000);
         CHECK(clock.secondPositionMs() == -1);
 
-        // Schleife aus im Fenster: die Komposition spielt ihr Ende aus und haelt
+        // Loop off in the window: the composition plays out its end and stops
         clock.jumpTo(57000);
         CHECK(clock.positionMs() == 7000);
         clock.setLoop(false);
@@ -944,7 +944,7 @@ TEST_SUITE("ComposerPlayback")
         CHECK(clock.positionMs() == 60000);
         CHECK_FALSE(clock.running());
 
-        // Schleife an im hinteren Bereich: der Anfang kommt dazu
+        // Loop on in the rear range: the start is added
         clock.stop();
         clock.jumpTo(52000);
         clock.setLoop(true);
@@ -952,16 +952,16 @@ TEST_SUITE("ComposerPlayback")
         CHECK(clock.positionMs() == 2000);
         CHECK(clock.secondPositionMs() == 52000);
 
-        // die Ueberlappung aendern im Fenster: die hintere Stelle bleibt
-        clock.setOverlapMs(20000);  // Umlauf 40 s
+        // change the overlap in the window: the rear position stays
+        clock.setOverlapMs(20000);  // Cycle 40 s
         CHECK(clock.roundTripMs() == 40000);
         CHECK(clock.secondPositionMs() == 52000);
         CHECK(clock.positionMs() == 12000);
-        // mehr als die halbe Laenge wirkt nicht
+        // more than half the length has no effect
         clock.setOverlapMs(45000);
         CHECK(clock.overlapMs() == 30000);
         CHECK(clock.roundTripMs() == 30000);
-        // ohne Ueberlappung ist alles wie bisher
+        // without overlap everything is as before
         clock.setOverlapMs(0);
         CHECK(clock.roundTripMs() == 60000);
         CHECK(clock.positionMs() == 52000);
@@ -975,19 +975,19 @@ TEST_SUITE("ComposerPlayback")
         clock.setLengthMs(5000);
         clock.setLoop(true);
         CHECK(clock.loop());
-        CHECK_FALSE(clock.running());  // die Schleife startet nichts
+        CHECK_FALSE(clock.running());  // the loop starts nothing
 
         clock.start();
         now += 4000;
         CHECK(clock.positionMs() == 4000);
-        now += 2500;  // ueber das Ende: von vorn
+        now += 2500;  // past the end: from the front
         CHECK(clock.running());
         CHECK(clock.positionMs() == 1500);
-        now += 12000;  // mehr als zwei Runden weiter
+        now += 12000;  // more than two rounds further
         CHECK(clock.running());
         CHECK(clock.positionMs() == 3500);
 
-        // angehalten bleibt die Stelle der Runde, nicht die rohe Zeit
+        // while paused the position of the round stays, not the raw time
         clock.stop();
         now += 9000;
         CHECK(clock.positionMs() == 3500);
@@ -995,14 +995,14 @@ TEST_SUITE("ComposerPlayback")
         now += 500;
         CHECK(clock.positionMs() == 4000);
 
-        // Sprung im Lauf, dann ueber das Ende
+        // Jump while running, then past the end
         clock.jumpTo(4800);
         now += 300;
         CHECK(clock.positionMs() == 100);
 
-        // Schleife aus, mitten in einer spaeteren Runde: die Stelle bleibt,
-        // und am Ende haelt die Uhr wieder
-        now += 11000;  // 100 + 11000 = zwei Runden und 1100
+        // Loop off in the middle of a later round: the position stays,
+        // and at the end the clock stops again
+        now += 11000;  // 100 + 11000 = two rounds and 1100
         CHECK(clock.positionMs() == 1100);
         clock.setLoop(false);
         CHECK(clock.running());
@@ -1013,7 +1013,7 @@ TEST_SUITE("ComposerPlayback")
         CHECK(clock.positionMs() == 5000);
         CHECK_FALSE(clock.running());
 
-        // am Ende stehend die Schleife einschalten: steht weiter; Start von vorn
+        // switch the loop on while stopped at the end: stays stopped; start from the front
         clock.setLoop(true);
         CHECK_FALSE(clock.running());
         CHECK(clock.positionMs() == 5000);
@@ -1021,7 +1021,7 @@ TEST_SUITE("ComposerPlayback")
         now += 200;
         CHECK(clock.positionMs() == 200);
 
-        // ohne Laenge gibt es kein Ende und keine Schleife
+        // without a length there is no end and no loop
         Clock endless([&now] { return now; });
         endless.setLoop(true);
         endless.start();
@@ -1031,7 +1031,7 @@ TEST_SUITE("ComposerPlayback")
     }
 
     // -------------------------------------------------------------------------
-    // Wiedergabe (GL)
+    // Playback (GL)
     // -------------------------------------------------------------------------
     TEST_CASE("C1b GL: at every position the image shows the expected clips with the expected levels — also after a jump")
     {
@@ -1048,8 +1048,8 @@ TEST_SUITE("ComposerPlayback")
         const QString green = colorPreset(dir, QStringLiteral("Gruen.lvfx"), 0x00FF00);
         const QSize size(64, 64);
 
-        // CH1: Rot 0–4 s, 1 s ein, 1 s aus · Luecke · Gruen 6–8 s
-        // CH2: Blau 2–5 s additiv, haelt halben Pegel, steigt in der letzten Sekunde auf voll
+        // CH1: red 0–4 s, 1 s in, 1 s out · gap · green 6–8 s
+        // CH2: blue 2–5 s additive, holds half level, rises to full in the last second
         Composition k;
         VisualClip cRed = clip(red, 0, 4000);
         cRed.setFades(1000, 1000);
@@ -1061,7 +1061,7 @@ TEST_SUITE("ComposerPlayback")
 
         Playback w;
         w.setComposition(k);
-        w.setPreRollMs(0);  // hier zaehlt nur das Bild
+        w.setPreRollMs(0);  // only the image counts here
         const auto at = [&](std::int64_t position) {
             REQUIRE(w.render(position, 1.0f / 60.0f, size));
             return w.mixer().image().pixelColor(32, 32);
@@ -1075,15 +1075,15 @@ TEST_SUITE("ComposerPlayback")
             int clips;
         };
         const std::vector<Expectation> target = {
-            {0, 0, 0, 0, 1},             // Rot beginnt bei Pegel 0
-            {500, 96, 0, 0, 1},          // halb eingeblendet
-            {1500, 192, 0, 0, 1},        // voll
-            {2500, 192, 0, 64, 2},       // + Blau additiv auf halbem Pegel
-            {3500, 96, 0, 64, 2},        // Rot blendet aus, Blau haelt
-            {4500, 0, 0, 96, 1},         // nur Blau, steigt (0,75 von 128)
-            {5500, 0, 0, 0, 0},          // Luecke: schwarz
-            {7000, 0, 255, 0, 1},        // Gruen
-            {8000, 0, 0, 0, 0},          // Ende ist ausschliesslich
+            {0, 0, 0, 0, 1},             // Red starts at level 0
+            {500, 96, 0, 0, 1},          // half faded in
+            {1500, 192, 0, 0, 1},        // full
+            {2500, 192, 0, 64, 2},       // + blue additive at half level
+            {3500, 96, 0, 64, 2},        // Red fades out, blue holds
+            {4500, 0, 0, 96, 1},         // only blue, rising (0.75 of 128)
+            {5500, 0, 0, 0, 0},          // Gap: black
+            {7000, 0, 255, 0, 1},        // Green
+            {8000, 0, 0, 0, 0},          // The end is exclusive
         };
         for (const Expectation& e : target)
         {
@@ -1094,7 +1094,7 @@ TEST_SUITE("ComposerPlayback")
             CHECK(nearest(c.blue(), e.b));
             CHECK(w.mixedClips() == e.clips);
         }
-        // --- dieselben Stellen in anderer Reihenfolge (Spruenge): dasselbe Bild
+        // --- the same positions in a different order (jumps): the same image
         for (const std::int64_t position : {7000, 500, 4500, 2500, 5500, 1500})
         {
             const auto it = std::find_if(target.begin(), target.end(),
@@ -1106,7 +1106,7 @@ TEST_SUITE("ComposerPlayback")
             CHECK(nearest(c.blue(), it->b));
         }
 
-        // --- ein ausgeschalteter Kanal faellt weg
+        // --- a channel that is switched off is left out
         Composition without = k;
         without.channels[1].an = false;
         w.setComposition(without);
@@ -1115,15 +1115,15 @@ TEST_SUITE("ComposerPlayback")
         CHECK(nearest(c.blue(), 0));
         CHECK(w.mixedClips() == 1);
 
-        // --- S101, Visual-Master: wirkt auf das Bild — der Audio-Master nicht
+        // --- S101, visual master: acts on the image — the audio master does not
         Composition master = without;
-        master.audioCurve.baseLevel = 0.1;  // nur der Ton
+        master.audioCurve.baseLevel = 0.1;  // only the audio
         w.setComposition(master);
         CHECK(nearest(at(2500).red(), 192));
         master.visualCurve.baseLevel = 0.5;
         w.setComposition(master);
         CHECK(nearest(at(2500).red(), 96));
-        master.baseLevel = 0.5;  // MASTER dazu: malgenommen
+        master.baseLevel = 0.5;  // MASTER added: multiplied
         w.setComposition(master);
         CHECK(nearest(at(2500).red(), 48));
     }
@@ -1150,29 +1150,29 @@ TEST_SUITE("ComposerPlayback")
         CHECK(w.preRollMs() == 2000);
         const auto at = [&](std::int64_t position) { REQUIRE(w.render(position, 1.0f / 60.0f, size)); };
 
-        at(0);  // weit vor allem
+        at(0);  // far before everything
         CHECK(w.rendererCount() == 0);
         CHECK(w.mixedClips() == 0);
-        at(3500);  // im Vorlauf von A: angelegt, aber nicht gemischt
+        at(3500);  // in the pre-roll of A: created, but not mixed
         CHECK(w.hasRenderer(0, 0));
         CHECK(w.mixedClips() == 0);
         CHECK(w.mixer().image().pixelColor(32, 32) == QColor(0, 0, 0));
-        at(6000);  // A laeuft
+        at(6000);  // A is running
         CHECK(w.hasRenderer(0, 0));
         CHECK(w.mixedClips() == 1);
         CHECK(w.mixer().image().pixelColor(32, 32).red() > 250);
-        at(9000);  // A vorbei, B noch fern: entladen
+        at(9000);  // A over, B still far: unloaded
         CHECK(w.rendererCount() == 0);
-        at(19000);  // im Vorlauf von B
+        at(19000);  // in the pre-roll of B
         CHECK(w.hasRenderer(0, 1));
         CHECK_FALSE(w.hasRenderer(0, 0));
-        at(6000);  // Sprung zurueck: B geht, A kommt frisch
+        at(6000);  // Jump back: B goes, A comes fresh
         CHECK(w.hasRenderer(0, 0));
         CHECK_FALSE(w.hasRenderer(0, 1));
         CHECK(w.rendererCount() == 1);
 
-        // eine Datei, die es nicht gibt: gemeldet, schwarz, kein Absturz —
-        // und nicht in jedem Bild neu versucht
+        // a file that does not exist: reported, black, no crash —
+        // and not tried again in every frame
         CHECK(w.report().isEmpty());
         at(30500);
         at(30600);
@@ -1203,9 +1203,9 @@ TEST_SUITE("ComposerPlayback")
         Playback w;
         w.setComposition(k);
         REQUIRE(w.render(5000, 1.0f / 60.0f, size));
-        CHECK(w.mixer().image().pixelColor(32, 32).blue() > 250);  // CH2 liegt oben
+        CHECK(w.mixer().image().pixelColor(32, 32).blue() > 250);  // CH2 lies on top
 
-        // CH2 aus: das Rote darunter, und der blaue Clip hat keinen Renderer mehr
+        // CH2 off: the red below it, and the blue clip no longer has a renderer
         k.channels[1].clips[0].an = false;
         w.setComposition(k);
         REQUIRE(w.render(5033, 1.0f / 60.0f, size));
@@ -1213,11 +1213,11 @@ TEST_SUITE("ComposerPlayback")
         CHECK(w.mixer().image().pixelColor(32, 32).blue() < 5);
         CHECK(w.mixedClips() == 1);
         CHECK_FALSE(w.hasRenderer(1, 0));
-        // auch nicht im Vorlauf
+        // not in the pre-roll either
         REQUIRE(w.render(0, 1.0f / 60.0f, size));
         CHECK_FALSE(w.hasRenderer(1, 0));
 
-        // beide aus: schwarz, wie eine Luecke
+        // both off: black, like a gap
         k.channels[0].clips[0].an = false;
         w.setComposition(k);
         REQUIRE(w.render(5066, 1.0f / 60.0f, size));
@@ -1242,7 +1242,7 @@ TEST_SUITE("ComposerPlayback")
         const QSize size(64, 64);
         const auto nearest = [](int actual, int target) { return std::abs(actual - target) <= 3; };
 
-        // Laenge 10 s, Ueberlappung 2 s: Rot blendet am Anfang ein, Blau am Ende aus — im selben Kanal
+        // Length 10 s, overlap 2 s: red fades in at the start, blue out at the end — in the same channel
         VisualClip start = clip(red, 0, 4000);
         start.setFades(2000, 0);
         VisualClip end = clip(blue, 6000, 10000);
@@ -1254,15 +1254,15 @@ TEST_SUITE("ComposerPlayback")
         w.setComposition(k);
         const auto center = [&] { return w.mixer().image().pixelColor(32, 32); };
 
-        // erste Runde, Stelle 1 s: nur der Anfang (halb eingeblendet)
+        // first round, position 1 s: only the start (half faded in)
         REQUIRE(w.render(1000, 1.0f / 60.0f, size));
         CHECK(w.mixedClips() == 1);
         CHECK(nearest(center().red(), 128));
         CHECK(center().blue() == 0);
         CHECK_FALSE(w.hasRenderer(0, 1));
 
-        // im Fenster: vorn 1 s, hinten 9 s — beide Clips laufen; das Ende liegt unten, der
-        // Anfang darueber: Rot 0,5 ueber (Blau 0,5 ueber Schwarz) = Rot 128, Blau 64
+        // in the window: front 1 s, rear 9 s — both clips are running; the end lies below, the
+        // start above it: red 0.5 over (blue 0.5 over black) = red 128, blue 64
         Playback::LoopPlacement window;
         window.secondMs = k.endPositionFor(1000);
         REQUIRE(window.secondMs == 9000);
@@ -1272,32 +1272,32 @@ TEST_SUITE("ComposerPlayback")
         CHECK(w.hasRenderer(0, 1));
         CHECK(nearest(center().red(), 128));
         CHECK(nearest(center().blue(), 64));
-        // hinter dem Fenster wieder einer
+        // one again after the window
         REQUIRE(w.render(2500, 1.0f / 60.0f, size));
         CHECK(w.mixedClips() == 1);
         CHECK_FALSE(w.hasRenderer(0, 1));
 
-        // --- Vorwaermen ueber den Umschlag: 1 s vor dem Umschlag (Stelle 7 s, Umlauf 8 s)
-        //     bekommt der erste Clip der naechsten Runde seinen Renderer
+        // --- prewarming across the wrap: 1 s before the wrap (position 7 s, cycle 8 s)
+        //     the first clip of the next round gets its renderer
         REQUIRE(w.render(7000, 1.0f / 60.0f, size));
-        CHECK_FALSE(w.hasRenderer(0, 0));  // ohne Schleife: der Anfang ist fern
+        CHECK_FALSE(w.hasRenderer(0, 0));  // without the loop: the start is far
         Playback::LoopPlacement beforeWrap;
         beforeWrap.wrapInMs = k.roundTripMs() - 7000;
         REQUIRE(w.render(7000, 1.0f / 60.0f, size, false, beforeWrap));
-        CHECK(w.hasRenderer(0, 0));        // angelegt ...
-        CHECK(w.mixedClips() == 1);    // ... aber nicht gemischt: es laeuft nur Blau
+        CHECK(w.hasRenderer(0, 0));        // created ...
+        CHECK(w.mixedClips() == 1);    // ... but not mixed: only blue is running
         CHECK(center().red() == 0);
-        // weit vor dem Umschlag nicht
+        // not far before the wrap
         Playback::LoopPlacement farthest;
         farthest.wrapInMs = 5000;
         REQUIRE(w.render(3000, 1.0f / 60.0f, size, false, farthest));
-        CHECK(w.hasRenderer(0, 0));  // Rot laeuft hier selbst (0–4 s)
+        CHECK(w.hasRenderer(0, 0));  // Red is running here itself (0–4 s)
         REQUIRE(w.render(5000, 1.0f / 60.0f, size, false, Playback::LoopPlacement{-1, 3000}));
-        CHECK(w.rendererCount() == 1);  // nur Blau im Vorlauf (ab 6 s), Rot ist entladen
+        CHECK(w.rendererCount() == 1);  // only blue in the pre-roll (from 6 s), red is unloaded
         CHECK(w.hasRenderer(0, 1));
 
-        // --- ein Clip in BEIDEN Fenstern (ueber die ganze Laenge): er laeuft einmal, mit
-        //     einem Renderer, und im Fenster gilt der hoehere der zwei Pegel
+        // --- a clip in BOTH windows (over the whole length): it runs once, with
+        //     one renderer, and in the window the higher of the two levels applies
         VisualClip whole = clip(green, 0, 10000);
         whole.setFades(2000, 2000);
         Composition g;
@@ -1306,32 +1306,32 @@ TEST_SUITE("ComposerPlayback")
         Playback v;
         v.setComposition(g);
         Playback::LoopPlacement both;
-        both.secondMs = g.endPositionFor(500);  // vorn 0,5 s (Pegel 0,25), hinten 8,5 s (Pegel 0,75)
+        both.secondMs = g.endPositionFor(500);  // front 0.5 s (level 0.25), rear 8.5 s (level 0.75)
         REQUIRE(both.secondMs == 8500);
         REQUIRE(v.render(500, 1.0f / 60.0f, size, false, both));
         CHECK(v.mixedClips() == 1);
         CHECK(v.rendererCount() == 1);
         CHECK(nearest(v.mixer().image().pixelColor(32, 32).green(), 191));
-        both.secondMs = g.endPositionFor(1500);  // vorn 0,75, hinten 0,25
+        both.secondMs = g.endPositionFor(1500);  // front 0.75, rear 0.25
         REQUIRE(v.render(1500, 1.0f / 60.0f, size, false, both));
         CHECK(nearest(v.mixer().image().pixelColor(32, 32).green(), 191));
-        // ohne Fenster an derselben Stelle: der Pegel der Einblendung allein
+        // without a window at the same position: the level of the fade-in alone
         REQUIRE(v.render(500, 1.0f / 60.0f, size));
         CHECK(nearest(v.mixer().image().pixelColor(32, 32).green(), 64));
 
-        // --- Visuals overlap themselves: derselbe Clip, im Fenster mit ZWEI Exemplaren
+        // --- Visuals overlap themselves: the same clip, with TWO instances in the window
         Composition d = g;
         d.visualsOverlap = true;
         Playback z;
         z.setComposition(d);
         const auto greenOf = [&] { return z.mixer().image().pixelColor(32, 32).green(); };
-        // mitten in der Runde: ein Exemplar
+        // in the middle of the round: one instance
         REQUIRE(z.render(5000, 1.0f / 60.0f, size, false, Playback::LoopPlacement{-1, 3000}));
         CHECK(z.rendererCount() == 1);
         MultiEffectVisualizer* const oldRenderer = z.rendererOf(0, 0);
         REQUIRE(oldRenderer != nullptr);
         CHECK(z.secondRendererOf(0, 0) == nullptr);
-        // eine halbe Sekunde vor dem Umschlag: das frische ist vorgewaermt, gemischt wird eines
+        // half a second before the wrap: the fresh one is prewarmed, one is mixed
         REQUIRE(z.render(7500, 1.0f / 60.0f, size, false, Playback::LoopPlacement{-1, 500}));
         CHECK(z.rendererCount() == 2);
         MultiEffectVisualizer* const freshRenderer = z.secondRendererOf(0, 0);
@@ -1340,8 +1340,8 @@ TEST_SUITE("ComposerPlayback")
         CHECK(z.rendererOf(0, 0) == oldRenderer);
         CHECK(z.mixedClips() == 1);
         CHECK(greenOf() == 255);
-        // im Fenster: beide gemischt — das alte spielt das Ende (hinten 8,5 s, Pegel 0,75), das
-        // frische darueber den Anfang (vorn 0,5 s, Pegel 0,25): 0,25 + 0,75 · 0,75 = 0,8125 → 207
+        // in the window: both mixed — the old one plays the end (rear 8.5 s, level 0.75), the
+        // fresh one above it the start (front 0.5 s, level 0.25): 0.25 + 0.75 · 0.75 = 0.8125 → 207
         Playback::LoopPlacement inWindow;
         inWindow.secondMs = d.endPositionFor(500);
         inWindow.wrapInMs = d.roundTripMs() - 500;
@@ -1351,31 +1351,31 @@ TEST_SUITE("ComposerPlayback")
         CHECK(z.rendererOf(0, 0) == oldRenderer);
         CHECK(z.secondRendererOf(0, 0) == freshRenderer);
         CHECK(nearest(greenOf(), 207));
-        // hinter dem Fenster laeuft das FRISCHE weiter, das alte ist weg
+        // after the window the FRESH one keeps running, the old one is gone
         REQUIRE(z.render(2500, 1.0f / 60.0f, size, false, Playback::LoopPlacement{-1, 5500}));
         CHECK(z.rendererCount() == 1);
         CHECK(z.rendererOf(0, 0) == freshRenderer);
         CHECK(z.secondRendererOf(0, 0) == nullptr);
         CHECK(z.mixedClips() == 1);
         CHECK(greenOf() == 255);
-        // „Loop aus" im Fenster: die Uhr steht dann an der hinteren Stelle — das ALTE laeuft weiter
+        // "Loop off" in the window: the clock is then at the rear position — the OLD one keeps running
         REQUIRE(z.render(7500, 1.0f / 60.0f, size, false, Playback::LoopPlacement{-1, 500}));
         inWindow.secondMs = d.endPositionFor(600);
         REQUIRE(z.render(600, 1.0f / 60.0f, size, false, inWindow));
         REQUIRE(z.rendererCount() == 2);
         MultiEffectVisualizer* const theOldOne = z.rendererOf(0, 0);
-        CHECK(theOldOne == freshRenderer);  // was eben nachrueckte, ist jetzt das alte
-        REQUIRE(z.render(8700, 1.0f / 60.0f, size));  // keine Schleife mehr, Stelle im Ende
+        CHECK(theOldOne == freshRenderer);  // the one that just moved up is now the old one
+        REQUIRE(z.render(8700, 1.0f / 60.0f, size));  // no loop any more, position in the end
         CHECK(z.rendererCount() == 1);
         CHECK(z.rendererOf(0, 0) == theOldOne);
-        // ohne Vorwaermen (Sprung mitten ins hintere Fenster): das frische entsteht im Fenster
+        // without prewarming (jump into the middle of the rear window): the fresh one is created in the window
         Playback y;
         y.setComposition(d);
         inWindow.secondMs = d.endPositionFor(500);
         REQUIRE(y.render(500, 1.0f / 60.0f, size, false, inWindow));
         CHECK(y.rendererCount() == 2);
         CHECK(y.mixedClips() == 2);
-        // der festgehaltene Clip (Effect Chain haengt an ihm) laeuft immer nur einmal
+        // the pinned clip (Effect Chain is attached to it) always runs only once
         Playback x;
         x.setComposition(d);
         x.setPinned(0, 0);
@@ -1383,8 +1383,8 @@ TEST_SUITE("ComposerPlayback")
         CHECK(x.rendererCount() == 1);
         CHECK(x.mixedClips() == 1);
 
-        // --- die Blende der GANZEN Komposition: Clips auf vollem Pegel, die Komposition
-        //     blendet 2 s ein und 2 s aus — auch ohne Schleife
+        // --- the fade of the WHOLE composition: clips at full level, the composition
+        //     fades in over 2 s and out over 2 s — without the loop too
         Composition b;
         b.fadeInMs = 2000;
         b.fadeOutMs = 2000;
@@ -1394,13 +1394,13 @@ TEST_SUITE("ComposerPlayback")
         u.setComposition(b);
         const auto color = [&] { return u.mixer().image().pixelColor(32, 32); };
         REQUIRE(u.render(1000, 1.0f / 60.0f, size));
-        CHECK(nearest(color().red(), 128));  // halb eingeblendet
+        CHECK(nearest(color().red(), 128));  // half faded in
         REQUIRE(u.render(3000, 1.0f / 60.0f, size));
-        CHECK(color().red() == 255);     // dahinter voll
+        CHECK(color().red() == 255);     // full after it
         REQUIRE(u.render(9500, 1.0f / 60.0f, size));
-        CHECK(nearest(color().blue(), 64));  // eine halbe Sekunde vor dem Ende: ein Viertel
-        // im Fenster der Schleife ergeben beide eine Ueberblendung: vorn 0,5 s (Rot 0,25),
-        // hinten 8,5 s (Blau 0,75) — Rot 0,25 ueber Blau 0,75 = Rot 64, Blau 143
+        CHECK(nearest(color().blue(), 64));  // half a second before the end: a quarter
+        // in the window of the loop the two make a crossfade: front 0.5 s (red 0.25),
+        // rear 8.5 s (blue 0.75) — red 0.25 over blue 0.75 = red 64, blue 143
         Playback::LoopPlacement cross;
         cross.secondMs = b.endPositionFor(500);
         REQUIRE(cross.secondMs == 8500);
@@ -1432,7 +1432,7 @@ TEST_SUITE("ComposerPlayback")
         for (int i = 0; i < kFrames; ++i) lAlone.render(alone, 1.0f / 60.0f, size);
         const QImage target = lAlone.image();
 
-        // --- Clip ab Stelle 0: kein Vorwaermen moeglich, dieselben 30 Bilder
+        // --- clip from position 0: no prewarming possible, the same 30 frames
         Composition k;
         k.channels.push_back(visualChannel(QStringLiteral("CH1"), {clip(preset, 0, 60000)}));
         Playback w;
@@ -1440,22 +1440,22 @@ TEST_SUITE("ComposerPlayback")
         for (int i = 0; i < kFrames; ++i) REQUIRE(w.render(i * 1000 / 60, 1.0f / 60.0f, size));
         CHECK(different(w.mixer().image(), target) == 0);
 
-        // --- Clip ab 1 s mit Vorwaermen: hat beim Start ein Bild hinter sich
+        // --- clip from 1 s with prewarming: has one frame behind it at the start
         Composition late;
         late.channels.push_back(visualChannel(QStringLiteral("CH1"), {clip(preset, 1000, 60000)}));
         Playback v;
         v.setComposition(late);
-        REQUIRE(v.render(500, 1.0f / 60.0f, size));  // vorwaermen
+        REQUIRE(v.render(500, 1.0f / 60.0f, size));  // prewarm
         CHECK(v.hasRenderer(0, 0));
         for (int i = 0; i < kFrames; ++i) REQUIRE(v.render(1000 + i * 1000 / 60, 1.0f / 60.0f, size));
         const int deviation = different(v.mixer().image(), target);
         MESSAGE("warmed-up clip after " << kFrames << " frames against the run alone: "
                 << deviation << " of " << size.width() * size.height() << " pixels different");
-        // BELEG: das Vorwaerm-Bild (Delta 0) verstellt den Zustand dieses
-        // Presets nicht — der Clip beginnt wie ohne Vorwaermen.
+        // EVIDENCE: the prewarm frame (delta 0) does not alter the state of this
+        // preset — the clip starts as without prewarming.
         CHECK(deviation == 0);
 
-        // --- ohne Vorwaermen (Vorlauf 0): wieder bitgleich
+        // --- without prewarming (pre-roll 0): bit-identical again
         Playback o;
         o.setComposition(late);
         o.setPreRollMs(0);
@@ -1483,7 +1483,7 @@ TEST_SUITE("ComposerPlayback")
         k.channels.push_back(visualChannel(QStringLiteral("CH1"), {clip(a, 0, 4000)}));
         k.channels.push_back(visualChannel(QStringLiteral("CH2"), {clip(b, 0, 4000, MixMode::Additive)}));
 
-        // ohne Ebene: das Bild der beiden Clips
+        // without the layer: the image of the two clips
         MultiEffectVisualizer::setKaraokeLayer(false);
         Playback without;
         without.setComposition(k);
@@ -1497,9 +1497,9 @@ TEST_SUITE("ComposerPlayback")
         MultiEffectVisualizer::setKaraokeLayer(true);
         MultiEffectVisualizer::notifyPlayPosition(11000);
 
-        // ein Renderer allein mit demselben Songtext ueber einem der beiden
-        // Presets: so viele Pixel Text (ueber der Vorgabe-Kette eines leeren
-        // Renderers waeren es andere — der Grund dort ist nicht einfarbig)
+        // a renderer alone with the same lyrics over one of the two
+        // presets: this many pixels of text (over the default chain of an empty
+        // renderer they would differ — the background there is not a single color)
         MultiEffectVisualizer alone;
         REQUIRE(alone.loadChainFile(a));
         alone.initialize();
@@ -1517,11 +1517,11 @@ TEST_SUITE("ComposerPlayback")
         CHECK(with.karaokeOverlaid());
         const int text = different(with.mixer().image(), imageWithout);
         MESSAGE("Karaoke over two clips: " << text << " pixels, one renderer alone: " << textAlone);
-        // einmal, nicht je Clip: genau so viele Pixel wie bei einem Renderer allein
+        // once, not per clip: exactly as many pixels as with one renderer alone
         CHECK(text == textAlone);
 
-        // --- S101, die Zeile KARAOKE (Entscheid Patrik KS1: a): ihr Pegel bestimmt, wie
-        //     stark die Ebene aufliegt — VISUAL und MASTER blenden den Songtext nicht mit
+        // --- S101, the row KARAOKE (decision Patrik KS1: a): its level determines how
+        //     strongly the layer lies on top — VISUAL and MASTER do not fade the lyrics along
         const auto distance = [&imageWithout](const QImage& image) {
             const QImage a = image.convertToFormat(QImage::Format_ARGB32);
             const QImage b = imageWithout.convertToFormat(QImage::Format_ARGB32);
@@ -1559,12 +1559,12 @@ TEST_SUITE("ComposerPlayback")
         for (int i = 0; i < 3; ++i) REQUIRE(with.render(1000, 1.0f / 60.0f, size));
         CHECK(with.karaokeOverlaid());
 
-        // in der Luecke: schwarz mit Songtext
+        // in the gap: black with lyrics
         for (int i = 0; i < 3; ++i) REQUIRE(with.render(9000, 1.0f / 60.0f, size));
         CHECK(with.mixedClips() == 0);
         CHECK(with.karaokeOverlaid());
 
-        // Ebene aus: sofort weg
+        // Layer off: gone at once
         MultiEffectVisualizer::setKaraokeLayer(false);
         REQUIRE(with.render(1000, 1.0f / 60.0f, size));
         CHECK_FALSE(with.karaokeOverlaid());
@@ -1587,7 +1587,7 @@ TEST_SUITE("ComposerPlayback")
         const QString blue = colorPreset(dir, QStringLiteral("Blau.lvfx"), 0x0000FF);
         const QSize size(64, 64);
 
-        // CH1: Balken 0–10 s, Blau 20–30 s · CH2: noch einmal Balken 0–10 s
+        // CH1: bars 0–10 s, blue 20–30 s · CH2: bars again 0–10 s
         Composition k;
         k.channels.push_back(visualChannel(QStringLiteral("CH1"),
                                         {clip(beam, 0, 10000), clip(blue, 20000, 30000)}));
@@ -1600,12 +1600,12 @@ TEST_SUITE("ComposerPlayback")
         REQUIRE(bottom != nullptr);
         REQUIRE(top != nullptr);
         CHECK(bottom != top);
-        CHECK(w.rendererOf(0, 1) == nullptr);  // Blau laeuft noch nicht
+        CHECK(w.rendererOf(0, 1) == nullptr);  // Blue is not running yet
         CHECK(w.rendererOf(5, 0) == nullptr);
         CHECK(w.rendererCount() == 2);
         const auto startUps = w.startUps().size();
 
-        // --- ein anderer Clip wird verschoben: beide Renderer bleiben, nichts legt sich neu an
+        // --- another clip is moved: both renderers stay, nothing is created anew
         k.channels[0].clips[1].startMs = 40000;
         k.channels[0].clips[1].endMs = 50000;
         w.replaceComposition(k);
@@ -1616,31 +1616,31 @@ TEST_SUITE("ComposerPlayback")
         CHECK(w.startUps().size() == startUps);
         CHECK(w.composition().channels[0].clips[1].startMs == 40000);
 
-        // --- der laufende Clip selbst wird laenger: er behaelt seinen Renderer
+        // --- the running clip itself gets longer: it keeps its renderer
         k.channels[0].clips[0].endMs = 15000;
         w.replaceComposition(k);
         CHECK(w.rendererOf(0, 0) == bottom);
 
-        // --- der Clip aus CH1 zieht nach CH2 um: sein Renderer folgt ihm,
-        //     der Clip, der dort schon lag, behaelt den seinen
+        // --- the clip from CH1 moves to CH2: its renderer follows it,
+        //     the clip that was already there keeps its own
         Composition relocated = k;
         relocated.channels[1].clips.push_back(clip(beam, 12000, 27000));
         relocated.channels[0].clips.erase(relocated.channels[0].clips.begin());
         w.replaceComposition(relocated);
         CHECK(w.rendererOf(1, 0) == top);
         CHECK(w.rendererOf(1, 1) == bottom);
-        CHECK(w.rendererOf(0, 0) == nullptr);  // dort liegt jetzt Blau, das nicht laeuft
+        CHECK(w.rendererOf(0, 0) == nullptr);  // blue is there now, which is not running
         CHECK(w.rendererCount() == 2);
         CHECK(w.startUps().size() == startUps);
 
-        // --- ein Clip verschwindet: sein Renderer geht
+        // --- a clip disappears: its renderer goes
         Composition without = relocated;
-        without.channels[1].clips.erase(without.channels[1].clips.begin());  // der mit `oben`
+        without.channels[1].clips.erase(without.channels[1].clips.begin());  // the one with `top`
         w.replaceComposition(without);
         CHECK(w.rendererCount() == 1);
-        CHECK(w.rendererOf(1, 0) == bottom);  // der verbliebene ist nachgerueckt
+        CHECK(w.rendererOf(1, 0) == bottom);  // the remaining one has moved up
 
-        // --- ein Clip bekommt eine andere Datei: der alte Renderer geht, ein neuer legt sich an
+        // --- a clip gets a different file: the old renderer goes, a new one is created
         Composition other = without;
         other.channels[1].clips[0] = clip(blue, 0, 27000);
         w.replaceComposition(other);
@@ -1649,7 +1649,7 @@ TEST_SUITE("ComposerPlayback")
         CHECK(w.rendererOf(1, 0) != nullptr);
         CHECK(w.startUps().size() == startUps + 1);
 
-        // --- eine NEUE Komposition (setKomposition) entlaedt dagegen alles
+        // --- a NEW composition (setComposition), by contrast, unloads everything
         w.setComposition(k);
         CHECK(w.rendererCount() == 0);
     }

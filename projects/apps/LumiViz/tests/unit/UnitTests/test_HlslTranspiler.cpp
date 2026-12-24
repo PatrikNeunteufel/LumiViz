@@ -1,12 +1,12 @@
 /**
  ****************************************************************************************
  * @file   test_HlslTranspiler.cpp
- * @brief  Tests fuer den HLSL→GLSL-Transpiler (Stufe C1): Ausdruecke, Swizzles,
- *         Intrinsics, Typ-Promotions, if/ternary, globale Deklarationen,
- *         C3-Grenzen (Loops/tex3D/Arrays) + Korpus-Messung ueber beide Packs
+ * @brief  Tests for the HLSL→GLSL transpiler (stage C1): expressions, swizzles,
+ *         intrinsics, type promotions, if/ternary, global declarations,
+ *         C3 limits (loops/tex3D/arrays) + corpus measurement over both packs
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  ****************************************************************************************
  */
 
@@ -32,7 +32,7 @@ std::filesystem::path repoRoot()
     return p;
 }
 
-/// shader_body-Wrapper fuer kompakte Fixtures
+/// shader_body wrapper for compact fixtures
 std::string body(const std::string& code)
 {
     return "shader_body\n{\n" + code + "\n}\n";
@@ -46,7 +46,7 @@ std::string body(const std::string& code)
 } // namespace
 
 // =============================================================================
-// Grundlagen
+// Basics
 // =============================================================================
 
 TEST_CASE("HlslTranspiler: basic assignment with tex2D -> texture")
@@ -101,21 +101,21 @@ TEST_CASE("HlslTranspiler: pow promotes a scalar exponent to a vector")
 
 TEST_CASE("HlslTranspiler: implicit HLSL narrowing in compound assignment (S43)")
 {
-    // GreatWho-Sichttest-Befund: fxc kuerzt breitere RHS-Vektoren bei += -= *=
-    // stillschweigend auf die LHS-Breite — GLSL lehnt das ab (Kompilierfehler
-    // -> stiller MD1-Fallback). Muster aus 'In The Spotlight V1/V2'.
+    // GreatWho visual test finding: with += -= *= fxc silently truncates wider RHS vectors
+    // to the LHS width — GLSL rejects that (compile error
+    // -> silent MD1 fallback). Pattern from 'In The Spotlight V1/V2'.
     const HlslResult r = transpile(
         body("ret.xy *= 1 - GetBlur1(uv * sin(bass));\n"
              "ret -= tex2D(sampler_main, uv);"),
         ShaderKind::Comp);
     REQUIRE(r.ok);
-    CHECK(contains(r.glslBody, ").xy;"));   // vec3-RHS auf vec2 gekuerzt
-    CHECK(contains(r.glslBody, ").xyz;"));  // vec4-RHS (tex2D) auf vec3 gekuerzt
+    CHECK(contains(r.glslBody, ").xy;"));   // vec3 RHS truncated to vec2
+    CHECK(contains(r.glslBody, ").xyz;"));  // vec4 RHS (tex2D) truncated to vec3
 }
 
 TEST_CASE("HlslTranspiler: log10 -> log(x) * 1/ln(10)")
 {
-    // GreatWho - Addicted log10: GLSL 330 hat kein log10 (komponentenweise)
+    // GreatWho - Addicted log10: GLSL 330 has no log10 (component-wise)
     const HlslResult r = transpile(body("ret = log10(ret + 1);"), ShaderKind::Comp);
     REQUIRE(r.ok);
     CHECK(contains(r.glslBody, "log("));
@@ -124,10 +124,10 @@ TEST_CASE("HlslTranspiler: log10 -> log(x) * 1/ln(10)")
 
 TEST_CASE("HlslTranspiler: division -> _div (D3D9 legacy float; S64)")
 {
-    // Rainbow Attack NEON: `3*q22/cross` mit q22=cross=0 — D3D9 liefert 0
-    // (0*rcp=0), IEEE-GLSL NaN, und `ret += NaN` schwaerzt das Vollbild.
-    // Nicht beweisbare Nenner laufen ueber das _div des Host-Geruests;
-    // Literal-Nenner bleiben rohe Division.
+    // Rainbow Attack NEON: `3*q22/cross` with q22=cross=0 — D3D9 returns 0
+    // (0*rcp=0), IEEE GLSL NaN, and `ret += NaN` blackens the full screen.
+    // Denominators that cannot be proven run through the _div of the host scaffold;
+    // literal denominators stay a raw division.
     const HlslResult r = transpile(body("float a = ret.x / q22;\n"
                                         "float b = ret.x / 2;\n"
                                         "ret = ret / uv.x;\n"
@@ -143,8 +143,8 @@ TEST_CASE("HlslTranspiler: division -> _div (D3D9 legacy float; S64)")
 
 TEST_CASE("HlslTranspiler: d3d9Div=false emits raw division (strand R; S65)")
 {
-    // Modern-Regelwerk: derselbe Fixture-Code wie oben, aber OHNE den
-    // Divisionsvertrag — kein einziges _div in der Emission (IEEE pur).
+    // Modern rule set: the same fixture code as above, but WITHOUT the
+    // division contract — not a single _div in the emission (pure IEEE).
     lumi::hlsl::TranspileOptions opts;
     opts.d3d9Div = false;
     const HlslResult r = transpile(body("float a = ret.x / q22;\n"
@@ -159,7 +159,7 @@ TEST_CASE("HlslTranspiler: d3d9Div=false emits raw division (strand R; S65)")
     CHECK(contains(r.glslBody, "(ret.x / 2.0)"));
     CHECK(contains(r.glslBody, "ret /= "));
 
-    // Default-Optionen == Legacy-Verhalten (Bestands-Aufrufer unveraendert)
+    // Default options == legacy behavior (existing callers unchanged)
     CHECK(lumi::hlsl::TranspileOptions{}.d3d9Div);
 }
 
@@ -167,7 +167,7 @@ TEST_CASE("HlslTranspiler: referenceSpace reads through the helper functions of 
 {
     const std::string code = body("ret = tex2D(sampler_main, uv).xyz;\n"
                                   "ret += tex2Dlod(sampler_blur1, float4(uv, 0, 0)).xyz;");
-    // aus (Standard): unveraendert texture / textureLod — die Goldens bleiben gueltig
+    // off (default): unchanged texture / textureLod — the goldens stay valid
     CHECK_FALSE(lumi::hlsl::TranspileOptions{}.referenceSpace);
     const HlslResult soFar = transpile(code, ShaderKind::Warp);
     INFO(soFar.error);
@@ -175,7 +175,7 @@ TEST_CASE("HlslTranspiler: referenceSpace reads through the helper functions of 
     CHECK(contains(soFar.glslBody, "texture(sampler_main, uv)"));
     CHECK(contains(soFar.glslBody, "textureLod(sampler_blur1"));
     CHECK_FALSE(contains(soFar.glslBody, "lv_tex2D"));
-    // an: lv_tex2D / lv_tex2Dlod, kein direktes texture mehr
+    // on: lv_tex2D / lv_tex2Dlod, no direct texture any more
     lumi::hlsl::TranspileOptions opts;
     opts.referenceSpace = true;
     const HlslResult fresh = transpile(code, ShaderKind::Warp, opts);
@@ -189,7 +189,7 @@ TEST_CASE("HlslTranspiler: referenceSpace reads through the helper functions of 
 
 TEST_CASE("HlslTranspiler C3: while loop with int counter and n++ (S43)")
 {
-    // Muster aus 'martin + Stahlregen - martin in da mash 12b'
+    // Pattern from 'martin + Stahlregen - martin in da mash 12b'
     const HlslResult r = transpile(
         std::string("float3 ret1, neu;\n") +
             body("int anz = 7;\n"
@@ -230,7 +230,7 @@ TEST_CASE("HlslTranspiler C3: tex3D on noisevol (also redeclared as 'sampler')")
     REQUIRE(r.ok);
     CHECK(r.usesTex3d);
     CHECK(contains(r.glslBody, "texture(sampler_noisevol_hq, "));
-    CHECK(r.customSamplers.empty());  // Builtin — kein Custom-Sampler
+    CHECK(r.customSamplers.empty());  // builtin — not a custom sampler
 }
 
 TEST_CASE("HlslTranspiler C3: include.fx constants + alias #define to a function")
@@ -290,25 +290,25 @@ TEST_CASE("HlslTranspiler: mul() becomes * (for matrices as well)")
         ShaderKind::Warp);
     REQUIRE(r.ok);
     CHECK(contains(r.glslBody, "mat2 m = mat2("));
-    CHECK(contains(r.glslBody, "((uv - 0.5) * m)"));  // vec2 - float ist in GLSL gueltig
+    CHECK(contains(r.glslBody, "((uv - 0.5) * m)"));  // vec2 - float is valid in GLSL
 }
 
 TEST_CASE("HlslTranspiler: square matrices by row as in HLSL (LumiViz S131; S2 a)")
 {
-    // HLSL fuellt float2x2(a,b,c,d) zeilenweise, GLSL mat2(a,b,c,d) spaltenweise:
-    // ohne Umordnung ist die Matrix transponiert (Sonden M_comp_* gegen die Referenz)
+    // HLSL fills float2x2(a,b,c,d) row by row, GLSL mat2(a,b,c,d) column by column:
+    // without reordering the matrix is transposed (probes M_comp_* against the reference)
     const std::string code = body("float2x2 m = float2x2(0.1, 0.2, 0.3, 0.4);\n"
                                   "float2x2 z = float2x2(float2(0.1, 0.2), float2(0.3, 0.4));\n"
                                   "float3x3 d = float3x3(0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9);\n"
                                   "float2x2 k = float2x2(m);\n"
                                   "ret = float3(mul(uv, m) + mul(z, uv), mul(float3(uv, 1), d).x);");
-    // aus (Standard): unveraendert — der Look bis S129
+    // off (default): unchanged — the look up to S129
     CHECK_FALSE(lumi::hlsl::TranspileOptions{}.squareMatrixRowWise);
     const HlslResult soFar = transpile(code, ShaderKind::Comp);
     INFO(soFar.error);
     REQUIRE(soFar.ok);
     CHECK(contains(soFar.glslBody, "mat2(0.1, 0.2, 0.3, 0.4)"));
-    // an: Spalte fuer Spalte aus den HLSL-Zeilen
+    // on: column by column from the HLSL rows
     lumi::hlsl::TranspileOptions opts;
     opts.squareMatrixRowWise = true;
     const HlslResult fresh = transpile(code, ShaderKind::Comp, opts);
@@ -316,9 +316,9 @@ TEST_CASE("HlslTranspiler: square matrices by row as in HLSL (LumiViz S131; S2 a
     REQUIRE(fresh.ok);
     CHECK(contains(fresh.glslBody, "mat2(0.1, 0.3, 0.2, 0.4)"));
     CHECK(contains(fresh.glslBody, "mat3(0.1, 0.4, 0.7, 0.2, 0.5, 0.8, 0.3, 0.6, 0.9)"));
-    // aus Zeilen-Vektoren: die Komponenten spaltenweise
+    // from row vectors: the components column by column
     CHECK(contains(fresh.glslBody, "mat2((vec2(0.1, 0.2)).x, (vec2(0.3, 0.4)).x, (vec2(0.1, 0.2)).y, (vec2(0.3, 0.4)).y)"));
-    // eine Umwandlung aus EINEM Argument bleibt
+    // a conversion from ONE argument stays
     CHECK(contains(fresh.glslBody, "mat2(m)"));
 }
 
@@ -337,8 +337,8 @@ TEST_CASE("HlslTranspiler: global sampler/texsize declarations -> features")
 
 TEST_CASE("HlslTranspiler: global variables — declaration global and init at the start of main")
 {
-    // GLSL-Global-Initialisierer muessen konstant sein (q1 & Co. sind Uniforms)
-    // → Deklaration mit Null-Init global, Zuweisung als erstes Body-Statement
+    // GLSL global initializers must be constant (q1 & co. are uniforms)
+    // → declaration with zero init globally, assignment as the first body statement
     const HlslResult r = transpile("float scale = 3.5;\nfloat2 d, e;\n" +
                                        body("ret = ret * scale + d.x + e.y;"),
                                    ShaderKind::Comp);
@@ -374,7 +374,7 @@ TEST_CASE("HlslTranspiler: comma operator and initializer list")
 }
 
 // =============================================================================
-// C3-Grenzen: sauberer Fehler statt Falschuebersetzung
+// C3 limits: a clean error instead of a wrong translation
 // =============================================================================
 
 TEST_CASE("HlslTranspiler C3 rest: arrays; do/while; #if; q shadow copy")
@@ -402,7 +402,7 @@ TEST_CASE("HlslTranspiler C3 rest: arrays; do/while; #if; q shadow copy")
     CHECK(contains(pp.glslBody, "ret = vec3(1.0)"));
     CHECK_FALSE(contains(pp.glslBody, "ret = vec3(0.0)"));
 
-    // Preset schreibt eine q-Uniform -> lokale Schattenkopie im Prolog
+    // The preset writes a q uniform -> local shadow copy in the prologue
     const HlslResult qs = transpile(body("q5 = q5 * 2;\nret = q5;"), ShaderKind::Comp);
     INFO(qs.error);
     REQUIRE(qs.ok);
@@ -420,12 +420,12 @@ TEST_CASE("HlslTranspiler C3 rest: float2x3 + mul forms (glassworks pattern)")
     INFO(r.error);
     REQUIRE(r.ok);
     CHECK(contains(r.glslBody, "mat3x2("));  // HLSL float2x3 = GLSL mat3x2
-    CHECK(contains(r.glslBody, "dot("));     // mul(vec, vec) = Skalarprodukt
+    CHECK(contains(r.glslBody, "dot("));     // mul(vec, vec) = dot product
 }
 
 TEST_CASE("HlslTranspiler C3 rest: bool arithmetic + out parameters")
 {
-    // `x * (a > b)` — beliebtes Gate-Muster (fxc: bool implizit numerisch)
+    // `x * (a > b)` — popular gate pattern (fxc: bool implicitly numeric)
     const HlslResult ba = transpile(
         body("float2 dz = uv;\n"
              "dz *= GetBlur1(uv).x > 0.06;\n"
@@ -454,14 +454,14 @@ TEST_CASE("HlslTranspiler: unknown identifier -> error with line")
 }
 
 // =============================================================================
-// Rotationsmatrizen (S52): 24 Builtins vom Typ float4x3
+// Rotation matrices (S52): 24 builtins of type float4x3
 // =============================================================================
 
 TEST_CASE("HlslTranspiler: rot_* matrices are known")
 {
-    // Der Befund aus dem Fehler-Log: "unbekannter Bezeichner 'rot_f3'" — die
-    // 24 Matrizen (plugin.cpp:3241-3264) waren gar nicht deklariert, das ganze
-    // Preset fiel deshalb auf MD1 zurueck.
+    // The finding from the error log: "unbekannter Bezeichner 'rot_f3'" — the
+    // 24 matrices (plugin.cpp:3241-3264) were not declared at all, which is why the
+    // whole preset fell back to MD1.
     for (const char* group : {"s", "d", "f", "vf", "uf", "rand"})
     {
         for (int i = 1; i <= 4; ++i)
@@ -473,7 +473,7 @@ TEST_CASE("HlslTranspiler: rot_* matrices are known")
                 transpile(body("ret = mul(float4(uv,0,1), " + name + ");"),
                           ShaderKind::Comp);
             CHECK_MESSAGE(r.ok, r.error);
-            // HLSL float4x3 -> GLSL mat3x4; mul(Zeilenvektor, M) wird `v * M`
+            // HLSL float4x3 -> GLSL mat3x4; mul(row vector, M) becomes `v * M`
             CHECK(contains(r.glslBody, name));
         }
     }
@@ -481,21 +481,21 @@ TEST_CASE("HlslTranspiler: rot_* matrices are known")
 
 TEST_CASE("HlslTranspiler: M[i] is the HLSL ROW and not the GLSL column")
 {
-    // So benutzen alle neun rot_*-Presets des Packs die Matrizen — keines
-    // ueber mul(). Ohne diesen Zweig blieb es bei "Index auf Nicht-Array".
+    // This is how all nine rot_* presets of the pack use the matrices — none
+    // via mul(). Without this branch it stayed at "Index auf Nicht-Array".
     const HlslResult r =
         transpile(body("float3 v = rot_f3[0] * .1;\nret = v;"), ShaderKind::Warp);
     REQUIRE_MESSAGE(r.ok, r.error);
-    // Unsere GLSL-Matrix ist die transponierte HLSL-Matrix — ohne transpose()
-    // laege hier eine Spalte (vec4) statt der Zeile (vec3).
+    // Our GLSL matrix is the transposed HLSL matrix — without transpose()
+    // there would be a column (vec4) here instead of the row (vec3).
     CHECK(contains(r.glslBody, "transpose(rot_f3)"));
 
-    // Zeilenbreite = Spaltenzahl der HLSL-Matrix: float4x3 -> float3
+    // Row width = number of columns of the HLSL matrix: float4x3 -> float3
     const HlslResult bad =
         transpile(body("float4 v = rot_f3[0];\nret = v.xyz;"), ShaderKind::Warp);
     CHECK_FALSE(bad.ok);
 
-    // Quadratisch ebenso (float3x3 -> float3), und mit laufendem Index
+    // Square ones likewise (float3x3 -> float3), and with a running index
     const HlslResult sq = transpile(
         body("float3x3 m;\nfloat3 v = m[1];\nret = v;"), ShaderKind::Warp);
     CHECK_MESSAGE(sq.ok, sq.error);
@@ -507,15 +507,15 @@ TEST_CASE("HlslTranspiler: M[i] is the HLSL ROW and not the GLSL column")
 
 TEST_CASE("HlslTranspiler: float4x3 is mat3x4 and yields float3")
 {
-    // GLSL benennt matSPALTENxZEILEN, HLSL floatZEILENxSPALTEN — die
-    // Verwechslung waere ein lautloser Kompilierfehler erst zur Laufzeit.
+    // GLSL names matCOLUMNSxROWS, HLSL floatROWSxCOLUMNS — mixing them
+    // up would be a silent compile error only at runtime.
     const HlslResult r = transpile(
         body("float3 p = mul(float4(uv,0,1), rot_s1);\nret = p;"), ShaderKind::Comp);
     REQUIRE_MESSAGE(r.ok, r.error);
     CHECK(contains(r.glslBody, "vec3 p"));
 
-    // Ergebnisbreite: mul(float4, float4x3) ist float3, nicht float4 —
-    // eine Zuweisung an float4 muss auffallen.
+    // Result width: mul(float4, float4x3) is float3, not float4 —
+    // an assignment to float4 must be noticed.
     const HlslResult bad =
         transpile(body("float4 p = mul(float4(uv,0,1), rot_s1);\nret = p.xyz;"),
                   ShaderKind::Comp);
@@ -523,15 +523,15 @@ TEST_CASE("HlslTranspiler: float4x3 is mat3x4 and yields float3")
 }
 
 // =============================================================================
-// Kalibrier-Satz c1: MUSS parser-warnungsfrei sein und vollstaendig transpiliern
-// (Patrik testet Sicht nur mit dialogfreien Presets — Session-40-Vereinbarung)
+// Calibration set c1: MUST be free of parser warnings and transpile completely
+// (Patrik does visual tests only with dialog-free presets — Session 40 agreement)
 // =============================================================================
 
 TEST_CASE("HlslTranspiler: calibration set c1 — without warnings + 100% compiled")
 {
     const std::filesystem::path dir =
         repoRoot() / "asset" / "calibration" / "milkdrop" / "c1";
-    REQUIRE(std::filesystem::exists(dir));  // committeter Pflicht-Korpus
+    REQUIRE(std::filesystem::exists(dir));  // committed mandatory corpus
     int files = 0;
     for (const auto& entry : std::filesystem::directory_iterator(dir))
     {
@@ -555,7 +555,7 @@ TEST_CASE("HlslTranspiler: calibration set c1 — without warnings + 100% compil
 }
 
 // =============================================================================
-// Korpus-Messung (falls lokal vorhanden) — C1-Abdeckung ueber beide Packs
+// Corpus measurement (if present locally) — C1 coverage over both packs
 // =============================================================================
 
 TEST_CASE("HlslTranspiler: corpus coverage warp/comp (statistics gate C1)")
@@ -576,7 +576,7 @@ TEST_CASE("HlslTranspiler: corpus coverage warp/comp (statistics gate C1)")
     int compOk = 0;
     std::map<std::string, int> errorKinds;
     std::string firstError;
-    std::vector<std::string> samples;  // Diagnose: erste Fehlschlag-Schnipsel
+    std::vector<std::string> samples;  // Diagnosis: first failure snippets
 
     const auto run = [&](const std::filesystem::path& dir) {
         for (const auto& entry : std::filesystem::recursive_directory_iterator(dir))
@@ -627,8 +627,8 @@ TEST_CASE("HlslTranspiler: corpus coverage warp/comp (statistics gate C1)")
             (firstError.empty() ? std::string() : "; 1st error: " + firstError), kinds);
     for (const std::string& s : samples) MESSAGE("SAMPLE >>> ", s);
 
-    // Messwerte Session 40 (C1): warp 462/574 (80 %), comp 409/598 (68 %) —
-    // der Rest ist ueberwiegend Stufe C3 (Loops/tex3D/Arrays/#if) + Langschwanz.
+    // Measured values Session 40 (C1): warp 462/574 (80 %), comp 409/598 (68 %) —
+    // the rest is mostly stage C3 (loops/tex3D/arrays/#if) + long tail.
     CHECK(warpTotal >= 570);
     CHECK(compTotal >= 590);
     CHECK(warpOk >= 460);

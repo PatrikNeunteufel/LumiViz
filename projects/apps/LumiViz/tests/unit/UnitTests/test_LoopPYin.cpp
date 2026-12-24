@@ -1,27 +1,27 @@
 /**
  ****************************************************************************************
  * @file   test_LoopPYin.cpp
- * @brief  Loop, Stufe 15g: der Tonhoehenverlauf mit pYIN (Mauch & Dixon 2014) und sein Speicher
- *         (docs/audio/Loop_Konzept.md §4p, Entscheide Patrik WV6 a, WV8 a, GA1 a)
+ * @brief  Loop, stage 15g: the pitch contour with pYIN (Mauch & Dixon 2014) and its cache
+ *         (docs/audio/Loop_Konzept.md §4p, decisions by Patrik WV6 a, WV8 a, GA1 a)
  *
  * @author Patrik Neunteufel
  * @date   November 2026
  *
  * @details
- * Gemessen an gerechneten Toenen mit bekanntem Verlauf (drei Teiltoene, damit es nach Stimme
- * klingt und YIN arbeiten muss): ein gehaltener Ton zwischen Stille, Gleiten ueber eine Oktave,
- * Vibrato, ein Ton mit schwachem Grundton (Oktavfehler), dieselben Zeiten bei 48 kHz, zweimal
- * gleich. Der Speicher: Datei hin und zurueck, je Datei einmal gemessen, ein geaenderter
- * Inhalt misst neu. Die Rechenzeit meldet nur Zahlen.
+ * Measured on computed tones with a known contour (three partials, so that it sounds like a voice
+ * and YIN has to work): a held tone between silence, gliding over an octave,
+ * vibrato, a tone with a weak fundamental (octave errors), the same times at 48 kHz, equal
+ * twice. The cache: file round trip, measured once per file, changed
+ * content is measured anew. The compute time only reports numbers.
  *
- * **Messfall an echtem Gesang (GA1 a):** mit `LUMIVIZ_VOCADITO=<Ordner von vocadito>` misst
- * pYIN alle 40 Ausschnitte mit den drei Verteilungen des Papers gegen die beschriftete
- * Tonhoehe und schreibt den Bericht nach
- * `docs/modellierung/wave-clips/proben/S170_pyin_vocadito.md` (seit PY2 a; der Stand davor in
- * `S169_pyin_vocadito.md`). Ohne die Variable meldet er das und prueft nichts.
+ * **Measurement case on real singing (GA1 a):** with `LUMIVIZ_VOCADITO=<folder of vocadito>` pYIN
+ * measures all 40 excerpts with the three distributions of the paper against the annotated
+ * pitch and writes the report to
+ * `docs/modellierung/wave-clips/proben/S170_pyin_vocadito.md` (since PY2 a; the status before in
+ * `S169_pyin_vocadito.md`). Without the variable it reports that and checks nothing.
  *
- * **Talregel (PY2 a, S170):** ein gerechneter Klang, dessen halbe Periode ueber dem HMM liegt
- * (Sopran bei 440 Hz), wird gesungen erkannt.
+ * **Dip rule (PY2 a, S170):** a computed sound whose half period lies above the HMM
+ * (soprano at 440 Hz) is detected as sung.
  ****************************************************************************************
  */
 
@@ -54,8 +54,8 @@ namespace
 
 constexpr int kRate = 44100;
 
-/// Ein Ton nach einem Verlauf der Frequenz (`hz(t)` in s), drei Teiltoene mit `teile`, in
-/// beiden Kanaelen; davor und danach `stille` Sekunden Stille.
+/// A tone following a contour of the frequency (`hz(t)` in s), three partials with `parts`, in
+/// both channels; before and after it `silence` seconds of silence.
 std::vector<float> tone(const std::function<double(double)>& hz, double seconds, int rate = kRate,
                        std::array<double, 3> parts = {1.0, 0.5, 0.3}, double silence = 0.0)
 {
@@ -78,7 +78,8 @@ double cent(double actual, double target)
     return 1200.0 * std::log2(actual / target);
 }
 
-/// Die Fehler in Cent ueber die Rahmen mit Zeit in [von, bis), gegen `soll(t)`; Rahmen ohne Ton zaehlen in `fehlt`.
+/// The errors in cents over the frames with time in [from, to), against `target(t)`; frames without a tone count in
+/// `missing`.
 struct Deviation
 {
     std::vector<double> cent;
@@ -122,7 +123,7 @@ TEST_SUITE("LoopPYin")
         CHECK(std::abs(cent(best->hz, 220.0)) < 2.0);
         double sum = 0.0;
         for (const auto& c : k) sum += c.p;
-        CHECK(sum > 0.9);  // ein klarer Ton: fast alles stimmhaft
+        CHECK(sum > 0.9);  // a clear tone: almost everything voiced
         CHECK(sum <= 1.0 + 1e-9);
         CHECK(pyinStepHz(0) == doctest::Approx(55.0));
         CHECK(pyinStepHz(479) == doctest::Approx(55.0 * std::pow(2.0, 479.0 / 120.0)));
@@ -136,11 +137,11 @@ TEST_SUITE("LoopPYin")
         CHECK(v.step == 256);
         CHECK(v.hz.size() == static_cast<std::size_t>((stereo.size() / 2 + 255) / 256));
         CHECK(v.timeS(172) == doctest::Approx(172.0 * 256.0 / kRate));
-        // im Ton (ein Rahmen Abstand zu den Raendern): gesungen, auf wenige Cent
+        // within the tone (one frame distance to the edges): sung, to a few cents
         const Deviation im = deviation(v, 0.55, 1.45, [](double) { return 196.0; });
         CHECK(im.missing == 0);
         CHECK(im.largest() < 5.0);
-        // in der Stille: nicht gesungen
+        // in the silence: not sung
         int loudness = 0;
         for (std::size_t k = 0; k < v.hz.size(); ++k)
             if ((v.timeS(k) < 0.45 || v.timeS(k) > 1.55) && v.hz[k] > 0.0f) ++loudness;
@@ -149,14 +150,14 @@ TEST_SUITE("LoopPYin")
 
     TEST_CASE("Loop PYin 15g Gliding and vibrato: the contour follows")
     {
-        // eine Oktave in 1 s, gleichmaessig in Cent
+        // one octave in 1 s, uniform in cents
         const auto glide = [](double t) { return 220.0 * std::pow(2.0, std::clamp(t - 0.25, 0.0, 1.0)); };
         const PitchContour g = measurePitchContour(tone(glide, 1.5), kRate);
         const Deviation ag = deviation(g, 0.1, 1.4, glide);
         CHECK(ag.missing == 0);
         CHECK(ag.median() < 5.0);
         CHECK(ag.largest() < 30.0);
-        // Vibrato: ±50 Cent mit 5,5 Hz um 330 Hz
+        // Vibrato: ±50 cents at 5.5 Hz around 330 Hz
         const auto vibrato = [](double t) { return 330.0 * std::pow(2.0, 0.5 / 12.0 * std::sin(2.0 * std::numbers::pi * 5.5 * t)); };
         const PitchContour vb = measurePitchContour(tone(vibrato, 1.5), kRate);
         const Deviation av = deviation(vb, 0.1, 1.4, vibrato);
@@ -167,7 +168,7 @@ TEST_SUITE("LoopPYin")
 
     TEST_CASE("Loop PYin 15g Octave: a weak fundamental stays the fundamental")
     {
-        // der zweite Teilton dreimal so stark wie der erste
+        // the second partial three times as strong as the first
         const std::vector<float> stereo = tone([](double) { return 150.0; }, 1.0, kRate, {0.3, 1.0, 0.5});
         const PitchContour v = measurePitchContour(stereo, kRate);
         const Deviation a = deviation(v, 0.1, 0.9, [](double) { return 150.0; });
@@ -177,8 +178,8 @@ TEST_SUITE("LoopPYin")
 
     TEST_CASE("Loop PYin PY2 a Valley rule: the half period above the HMM does not mute the frame")
     {
-        // 440 Hz, der zweite Teilton zehnmal so stark: d′ hat ein tiefes Tal bei der halben Periode
-        // (880 Hz, ueber der obersten Stufe 875 Hz) — ab τ = 2 gesucht galt jeder Rahmen als stumm
+        // 440 Hz, the second partial ten times as strong: d′ has a deep dip at half the period
+        // (880 Hz, above the topmost level 875 Hz) — searched from τ = 2, every frame counted as unvoiced
         const std::vector<float> stereo = tone([](double) { return 440.0; }, 1.0, kRate, {0.1, 1.0, 0.0});
         const PitchContour v = measurePitchContour(stereo, kRate);
         const Deviation a = deviation(v, 0.1, 0.9, [](double) { return 440.0; });
@@ -190,7 +191,7 @@ TEST_SUITE("LoopPYin")
     {
         const auto glide = [](double t) { return 180.0 * std::pow(2.0, 0.5 * t); };
         const PitchContour a = measurePitchContour(tone(glide, 1.0, 48000), 48000);
-        CHECK(a.step == 279);  // 256 · 48 000 / 44 100, gerundet
+        CHECK(a.step == 279);  // 256 · 48 000 / 44 100, rounded
         const Deviation ab = deviation(a, 0.1, 0.9, glide);
         CHECK(ab.missing == 0);
         CHECK(ab.median() < 5.0);
@@ -217,18 +218,18 @@ TEST_SUITE("LoopPYin")
         REQUIRE(first.has_value());
         CHECK(called == 1);
         CHECK(*first == measurePitchContour(stereo, kRate));
-        // die Datei im Ordner pitch, unter dem Abdruck
+        // the file in the folder pitch, under the fingerprint
         const QByteArray fingerprint = pitchFingerprint(wav);
         CHECK(fingerprint.size() == 40);
         const QString rememberedFile = QDir(folder.filePath(QStringLiteral("pitch"))).filePath(QString::fromLatin1(fingerprint) + QStringLiteral(".lvpitch"));
         CHECK(QFileInfo::exists(rememberedFile));
         CHECK(readPitchContour(rememberedFile) == first);
-        // noch einmal: aus dem Arbeitsspeicher, dann (nach dem Vergessen) aus der Datei
+        // once more: from memory, then (after forgetting) from the file
         CHECK(pitchContourOf(wav, decoder, kRate) == first);
         forgetPitchContours();
         CHECK(pitchContourOf(wav, decoder, kRate) == first);
         CHECK(called == 1);
-        // umbenannt: derselbe Inhalt, kein neues Messen; geaendert: neu
+        // renamed: the same content, no new measuring; changed: anew
         const QString different = folder.filePath(QStringLiteral("umbenannt.wav"));
         REQUIRE(QFile::copy(wav, different));
         CHECK(pitchFingerprint(different) == fingerprint);
@@ -236,7 +237,7 @@ TEST_SUITE("LoopPYin")
         CHECK(pitchFingerprint(wav) != fingerprint);
         (void)pitchContourOf(wav, decoder, kRate);
         CHECK(called == 2);
-        // eine kaputte Datei gilt nicht
+        // a broken file does not count
         QFile broken(rememberedFile);
         REQUIRE(broken.open(QIODevice::WriteOnly | QIODevice::Truncate));
         broken.write("LVPITCHxx");
@@ -368,7 +369,7 @@ TEST_SUITE("LoopPYin")
         for (std::size_t m = 0; m < mean.size(); ++m)
         {
             const Number& z = total[m];
-            // wie im Paper (§3.1, Mass 100 Cent): Praezision = richtig unter allen als gesungen erkannten, F = 2PR / (P + R)
+            // as in the paper (§3.1, measure 100 cents): precision = correct among all detected as sung, F = 2PR / (P + R)
             const double precision = share(z.hit100, z.detected + z.falseAlarm);
             const double recall = share(z.hit100, z.sung);
             const double f = precision + recall > 0.0 ? 2.0 * precision * recall / (precision + recall) : 0.0;

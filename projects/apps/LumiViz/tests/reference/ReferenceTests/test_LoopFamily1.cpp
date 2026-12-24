@@ -1,23 +1,24 @@
 /**
  ****************************************************************************************
- * @file   test_LoopKlasse1.cpp
- * @brief  Loop, Stufe 34i: die mitgelieferten Instrumente der Klasse 1 ohne Fluegel — `upright_piano`,
- *         `honky_tonk_piano`, `electric_grand_piano` (Kern `hammerString`) und `clavinet_modal` (Kern `struckString`)
+ * @file   test_LoopFamily1.cpp
+ * @brief  Loop, stage 34i: the bundled instruments of family 1 without the grand piano — `upright_piano`,
+ *         `honky_tonk_piano`, `electric_grand_piano` (core `hammerString`) and `clavinet_modal` (core `struckString`)
  *         (docs/audio/Instrumente_IC_Konzept.md 34i-4, KL1 a, KL2 a, KL4 a)
  *
  * @author Patrik Neunteufel
  * @date   November 2026
  *
  * @details
- * Liest vom Arbeitsordner aus — die Test-Exe aus dem Projekt-Root starten.
+ * Reads from the working directory — start the test exe from the project root.
  *
- * - **Schreiben** (Muster `test_LoopStab.cpp`): `LUMIVIZ_KLASSE1_INSTRUMENTE_SCHREIBEN=1` schreibt die vier
- *   ausgelieferten Vorlagen als `asset/loop/instruments/<name>.lvinst` mit dem Schreiber des Programms. Danach
- *   `InstrumentTuneTool asset/loop/instruments/clavinet_modal.lvinst --reference` (der Bezug des Clavinets; der Kern
- *   des Fluegels hat keinen) und `python asset/loop/instrument_katalog.py`.
- * - **Waechter** (ohne zu stimmen): jede Datei lesbar, ihr Kern, ihre Werte die der Vorlage (bis auf den Bezug), die
- *   Tastatur nach IC `tastaturUpright`/`tastaturCp70`, ungemessen; der Ton aus den Werten der Datei Bit fuer Bit gleich
- *   dem IC-Abdruck (`werte/klasse1_ic.txt`), beim Clavinet mit dem Bezug der Datei gleich dem aus IC `normiere`.
+ * - **Writing** (pattern `test_LoopToneBar.cpp`): `LUMIVIZ_KLASSE1_INSTRUMENTE_SCHREIBEN=1` writes the four
+ *   shipped presets as `asset/loop/instruments/<name>.lvinst` with the writer of the program. Then
+ *   `InstrumentTuneTool asset/loop/instruments/clavinet_modal.lvinst --reference` (the reference of the clavinet; the core
+ *   of the grand piano has none) and `python asset/loop/instrument_catalog.py`.
+ * - **Guard** (without tuning): every file readable, its core, its values those of the preset (except for the
+ *   reference), the keyboard after IC `tastaturUpright`/`tastaturCp70`, unmeasured; the tone from the values of the
+ *   file bit for bit equal to the IC fingerprint (`werte/klasse1_ic.txt`), for the clavinet with the reference of the
+ * file equal to the one from IC `normalize`.
  ****************************************************************************************
  */
 
@@ -67,8 +68,8 @@ QString fileOf(const std::string& name)
     return QStringLiteral("asset/loop/instruments/") + QString::fromStdString(name) + QStringLiteral(".lvinst");
 }
 
-/// Die Tastatur nach IC: das Upright (und Honky-tonk) links *Soft*, Mitte *Practice*, rechts *Sustain* (F-2 a); der
-/// CP-70 nur *Sustain*; das Clavinet ohne Pedal (das Garn daempft, IC `daempfer = false`).
+/// The keyboard after IC: the upright (and honky-tonk) left *Soft*, middle *Practice*, right *Sustain* (F-2 a); the
+/// CP-70 only *Sustain*; the clavinet without a pedal (the yarn damps, IC `damper = false`).
 Keyboard keyboardOf(const std::string& name)
 {
     Keyboard t;
@@ -94,7 +95,7 @@ Keyboard keyboardOf(const std::string& name)
     return t;
 }
 
-/// Das Instrument einer Vorlage, wie es das Programm schreibt.
+/// The instrument of a preset, as the program writes it.
 Instrument instrumentOf(const std::string& title, std::string_view coreName, const core_models::Values& values, const std::string& name)
 {
     Instrument i;
@@ -102,9 +103,9 @@ Instrument instrumentOf(const std::string& title, std::string_view coreName, con
     Layer s;
     s.name = QString::fromStdString(title);
     s.coreName = QString::fromUtf8(coreName.data(), static_cast<qsizetype>(coreName.size()));
-    s.coreValues = values;  // mit den Quellen der Vorlage (QM1 a)
+    s.coreValues = values;  // with the sources of the preset (QM1 a)
     std::vector<std::string> errorText;
-    sanitizeLayer(s, &errorText);  // der Bezug des Clavinets fehlt noch — den setzt das Werkzeug
+    sanitizeLayer(s, &errorText);  // the reference of the clavinet is still missing — the tool sets it
     i.layers[0] = s;
     i.keyboard = keyboardOf(name);
     return i;
@@ -125,7 +126,7 @@ std::map<std::string, std::string> icFingerprints()
     return r;
 }
 
-/// Der Bezug wie IC `SaitenVorgaben.cpp` `normiere` (siehe test_InstrumentModelsKlasse1.cpp).
+/// The reference like IC `SaitenVorgaben.cpp` `normalize` (see test_InstrumentModelsFamily1.cpp).
 double icReference(struckstring::StringPerformance s)
 {
     s.outputReference = 1.0;
@@ -173,7 +174,7 @@ TEST_CASE("Loop family 1 34i the bundled instruments of family 1 carry their pre
     REQUIRE_MESSAGE(ic.size() == 12, "werte/klasse1_ic.txt missing");
     int checked = 0;
 
-    // die drei auf dem Kern des Fluegels: Werte wie die Vorlage, der Ton an Taste 60 Bit fuer Bit wie IC
+    // the three on the core of the grand piano: values like the preset, the tone at key 60 bit for bit like IC
     const std::map<std::string, std::string> hammerNames = {
         {"upright_piano", "klasse1_Upright_m60_a-12"}, {"honky_tonk_piano", "klasse1_Honkytonk_m60_a-12"}, {"electric_grand_piano", "klasse1_CP70_m60_a-12"}};
     const core_models::ParameterTable& htafel = hammer::coreType().table;
@@ -210,14 +211,14 @@ TEST_CASE("Loop family 1 34i the bundled instruments of family 1 carry their pre
         ++checked;
     }
 
-    // das Clavinet auf `struckString`: der Bezug der Datei gleich IC `normiere`, der Ton wie IC
+    // the clavinet on `struckString`: the reference of the file equal to IC `normalize`, the tone like IC
     const core_models::ParameterTable& stringTable = struckstring::coreType().table;
     for (const struckstring::Preset& v : struckstring::templates())
     {
         CAPTURE(v.name);
         if (!v.shipped)
         {
-            CHECK_FALSE(QFile::exists(fileOf(v.name)));  // KL1 a: Hackbrett und Cimbalom gehen nicht mit
+            CHECK_FALSE(QFile::exists(fileOf(v.name)));  // KL1 a: hammered dulcimer and cimbalom do not come along
             continue;
         }
         const Instrument actual = readFile(v.name);
@@ -255,15 +256,16 @@ TEST_CASE("Loop family 1 34i the bundled instruments of family 1 carry their pre
 
 TEST_CASE("Loop family 1 34i listening samples (LUMIVIZ_34I_WAV) — list for HoerTest_Helper: per instrument three placements and three strengths; pairs")
 {
-    // Werkzeug (Teilplan 34i-6, Muster `Loop Stab 34g Hoerproben`): schreibt die Liste im Format von HoerTest_Helper
-    // (dessen Konzept §11, §12, Schema 1) in den Ordner der Variable — der Hoerort `…\cmake\hoerproben\LumiViz\klasse1_34i` (AU3, S182; Liste
-    // und Abdruecke danach auch versioniert unter `hoertest/listen/klasse1_34i`, AU3-1 a):
-    // `liste.json`, `klaenge/` (gitignored) und `klaenge.sha256`. Gerechnet wie im Programm (rendereTon aus der Datei),
-    // 2 s gehalten, jeder Klang auf einen gemeinsamen Pegel (hoechstens −23 LUFS, ohne Spitze ueber 0,89). Paare:
-    // `clavinet_modal` gegen `clavinet` (IK2-8 a: das bessere behaelt den Namen), das Upright gegen `grand_piano`,
-    // Practice am Upright (Spur `practice`), die Tonabnehmer des Clavinets (Steg gegen Mitte). Dazu Hackbrett und Cimbalom
-    // ohne Datei (Deluxe, LG1 a: die Liste von LumiViz loest IC 01 ab). Ohne die Variable meldet er
-    // das und prueft nichts. Pruefen: `Hoertest.exe --liste-pruefen <ordner>/liste.json`.
+    // Tool (sub-plan 34i-6, pattern `Loop Stab 34g Hoerproben`): writes the list in the format of HoerTest_Helper
+    // (its concept §11, §12, schema 1) into the folder of the variable — the listening location
+    // `…\cmake\hoerproben\LumiViz\klasse1_34i` (AU3, S182; list and fingerprints afterwards also versioned under
+    // `hoertest/listen/klasse1_34i`, AU3-1 a): `liste.json`, `klaenge/` (gitignored) and `sounds.sha256`. Computed as
+    // in the program (renderTone from the file), held 2 s, every sound at one common level (at most −23 LUFS, without a
+    // peak above 0.89). Pairs: `clavinet_modal` against `clavinet` (IK2-8 a: the better one keeps the name), the
+    // upright against `grand_piano`, Practice on the upright (lane `practice`), the pickups of the clavinet (bridge
+    // against middle). Plus hammered dulcimer and cimbalom without a file (Deluxe, LG1 a: the list of LumiViz replaces
+    // IC 01). Without the variable it reports that and checks nothing. Checking: `Hoertest.exe --liste-pruefen
+    // <ordner>/liste.json`.
     const QString folder = qEnvironmentVariable("LUMIVIZ_34I_WAV");
     if (folder.isEmpty())
     {
@@ -336,7 +338,7 @@ TEST_CASE("Loop family 1 34i listening samples (LUMIVIZ_34I_WAV) — list for Ho
                                   {QStringLiteral("klaenge"), QJsonArray{a, b}},
                                   {QStringLiteral("vorzug"), prompt}});
     };
-    // je Instrument drei Lagen und drei Staerken
+    // per instrument three registers and three strengths
     std::map<QString, std::pair<int, int>> keyRange;
     for (const hammer::Preset& v : hammer::templates()) keyRange[QString::fromStdString(v.name)] = v.keyRange;
     for (const struckstring::Preset& v : struckstring::templates())
@@ -350,7 +352,7 @@ TEST_CASE("Loop family 1 34i listening samples (LUMIVIZ_34I_WAV) — list for Ho
             for (const Strength& st : strengths) single(storeLine(inst, inst.title, height, st, QStringLiteral("ic")), inst.title);
     }
     int pairs = 0;
-    // blind: das Clavinet aus IC gegen das heutige (IK2-8 a) und das Upright gegen den Fluegel
+    // blind: the clavinet from IC against today's (IK2-8 a) and the upright against the grand piano
     const Instrument modal = read(QStringLiteral("clavinet_modal"));
     const Instrument waveguide = read(QStringLiteral("clavinet"));
     for (const int height : {41, 58, 76})
@@ -369,7 +371,7 @@ TEST_CASE("Loop family 1 34i listening samples (LUMIVIZ_34I_WAV) — list for Ho
              QStringLiteral("Welcher klingt mehr nach einem Upright (Klavier) als nach einem Fluegel?"));
         ++pairs;
     }
-    // Practice am Upright (der Filz des Moderators) und die Tonabnehmer des Clavinets
+    // Practice on the upright (the felt of the practice mute) and the pickups of the clavinet
     pair(storeLine(upright, upright.title, 60, strengths[1], QStringLiteral("ic")),
          storeLine(upright, upright.title, 60, strengths[1], QStringLiteral("practice"), QStringLiteral("_practice"),
                  {CoreLaneValue{QStringLiteral("practice"), 1.0}}),
@@ -382,9 +384,10 @@ TEST_CASE("Loop family 1 34i listening samples (LUMIVIZ_34I_WAV) — list for Ho
          QStringLiteral("Welcher klingt heller (Tonabnehmer am Steg)?"));
     ++pairs;
 
-    // Deluxe (LG1 a, S186): Hackbrett und Cimbalom gehen nicht mit (KL1 a), werden aber gehoert (am Ende, damit die Kennungen der uebrigen Punkte bleiben) — aus dem Kern von
-    // LumiViz, gestimmt wie vom Werkzeug; dazu je eine Folge je Clip mit und ohne Mitschwingen der anderen Choere (wie IC
-    // `hoerproben.cpp`: C4 E4 G4 C5 im Abstand 0,25 s, Stufe −12, ohne Daempfer, 4 s)
+    // Deluxe (LG1 a, S186): hammered dulcimer and cimbalom do not come along (KL1 a) but are listened to (at the end,
+    // so that the IDs of the other items stay) — from the core of LumiViz, tuned as by the tool; plus one sequence each
+    // per clip with and without sympathetic resonance of the other courses (like IC `hoerproben.cpp`: C4 E4 G4 C5 at a
+    // distance of 0.25 s, velocity level −12, without damper, 4 s)
     int deluxe = 0;
     for (const struckstring::Preset& v : struckstring::templates())
     {
@@ -436,15 +439,15 @@ TEST_CASE("Loop family 1 34i listening samples (LUMIVIZ_34I_WAV) — list for Ho
         ++pairs;
         ++deluxe;
     }
-    // LV6-2 a (S186): das Honky-tonk auch an der ersten verstimmten Saite (MIDI 41, `hammer/Vorgaben.cpp`) — an seiner
-    // tiefen Lage 26 ist es nach Vorgabe das Upright (dort faellt es nach LV6-1 a heraus); am Ende, damit die Kennungen bleiben
+    // LV6-2 a (S186): the honky-tonk also at the first detuned string (MIDI 41, `hammer/Defaults.cpp`) — at its
+    // low register 26 it is by default the upright (there it drops out after LV6-1 a); at the end, so that the IDs stay
     {
         const Instrument honky = read(QStringLiteral("honky_tonk_piano"));
         for (const Strength& st : strengths) single(storeLine(honky, honky.title, 41, st, QStringLiteral("ic")), honky.title);
     }
 
-    // der gemeinsame Pegel, jeder Klang nachgeregelt, stille nicht in der Liste (wie 34g; PN1 a, PN2 a, KZ1 a); vorher
-    // ohne Ton und gleich klingend heraus (LV6-3 a, LV6-1 a)
+    // the common level, every sound readjusted, silent ones not in the list (like 34g; PN1 a, PN2 a, KZ1 a); before that
+    // those without a tone and those sounding the same are taken out (LV6-3 a, LV6-1 a)
     const qsizetype pointsPlanned = points.size();
     const hoerliste::Cleaned cleaned = hoerliste::clean(sounds, measuredValues, points, computed, kRate);
     const hoerliste::Level level = hoerliste::match(computed, kRate, kTargetMax, kPeakMax);
@@ -485,7 +488,7 @@ TEST_CASE("Loop family 1 34i listening samples (LUMIVIZ_34I_WAV) — list for Ho
     for (const QString& z : sums) text += z.toUtf8() + '\n';
     REQUIRE(checksumFile.write(text) > 0);
     checksumFile.close();
-    hoerliste::storeInRepo(dir);  // AU3-1 a: Liste und Abdruecke auch versioniert unter hoertest/listen/<liste>
+    hoerliste::storeInRepo(dir);  // AU3-1 a: list and fingerprints also versioned under hoertest/listen/<liste>
     MESSAGE(sounds.size() << " sounds, " << points.size() << " points (of these " << pairs << " pairs) under " << folder.toStdString());
     MESSAGE("Level " << target << " LUFS; " << silence.size() << " silent (below −70 LUFS, not in the list, PN2 a): "
                      << silence.join(QStringLiteral(", ")).toStdString());
@@ -494,8 +497,8 @@ TEST_CASE("Loop family 1 34i listening samples (LUMIVIZ_34I_WAV) — list for Ho
     CHECK(deluxe == 2);
     CHECK(pairs == 8 + 2);
     CHECK(pointsPlanned == 36 + 18 + 8 + 2 + 3);
-    // LV6-3 a: bis HS-3 a kam im Diskant bei a-30 nur ein Puls (Upright und Honky-tonk 103, CP-70 95); mit dem Hammer
-    // nach Kartofelev & Stulov 2014 (S187) klingen sie. LV6-1 a: das Honky-tonk 26 ist das Upright 26
+    // LV6-3 a: until HS-3 a only a pulse came in the treble at a-30 (upright and honky-tonk 103, CP-70 95); with the hammer
+    // after Kartofelev & Stulov 2014 (S187) they sound. LV6-1 a: the honky-tonk 26 is the upright 26
     CHECK(cleaned.withoutTone.isEmpty());
     CHECK(cleaned.same == QStringList{QStringLiteral("honky_tonk_piano_26_a-30"), QStringLiteral("honky_tonk_piano_26_a-12"),
                                           QStringLiteral("honky_tonk_piano_26_a0")});

@@ -1,11 +1,11 @@
 /**
  ****************************************************************************************
  * @file   test_EffectChain.cpp
- * @brief  Tests fuer das GL-freie Ketten-Datenmodell des Multieffekt-Hosts
- *         (Import-Phase Roadmap 5.1) — Baumaufbau, Compile-Pass, Zaehlung
+ * @brief  Tests for the GL-free chain data model of the multi-effect host
+ *         (import phase roadmap 5.1) — tree construction, compile pass, counting
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  ****************************************************************************************
  */
 
@@ -89,7 +89,7 @@ TEST_SUITE("EffectChain")
         root.children.push_back(std::move(leaf));
 
         const CompileResult result = compileChain(root);
-        CHECK(result.ok);  // Warnung, kein Hard-Fail (AVS-Philosophie)
+        CHECK(result.ok);  // warning, no hard fail (AVS philosophy)
         REQUIRE(result.warnings.size() == 1);
         CHECK(result.warnings[0].path == "root/1");
         CHECK(result.warnings[0].text.find("Invert") != std::string::npos);
@@ -116,7 +116,7 @@ TEST_SUITE("EffectChain")
         root.children.push_back(makeLeaf(ClearParams{}));
 
         REQUIRE(compileChain(root).ok);
-        CHECK(nodeCount(root) == 4);  // Liste + 2 Kinder + Clear
+        CHECK(nodeCount(root) == 4);  // list + 2 children + Clear
     }
 
     TEST_CASE("nested warning paths are correct")
@@ -175,8 +175,8 @@ TEST_SUITE("EffectChain")
 
     TEST_CASE("The complete blend set compiles without warnings")
     {
-        // Batch 2: jeder frueher exotische Modus wird jetzt gerendert -> keine
-        // Fallback-Warnung mehr, egal ob als In- oder Out-Blend.
+        // Batch 2: every formerly exotic mode is now rendered -> no
+        // fallback warning any more, whether as in or out blend.
         for (int m = 0; m <= 13; ++m)
         {
             ChainNode root = makeList();
@@ -283,7 +283,7 @@ TEST_SUITE("EffectChain")
         CHECK(ofl.variation == 4);
     }
 
-    // --- 5.3: neue Transform-Effekte -----------------------------------------
+    // --- 5.3: new transform effects ------------------------------------------
 
     TEST_CASE("new effect types return correct display names")
     {
@@ -334,7 +334,7 @@ TEST_SUITE("EffectChain")
         CHECK(std::get<OnBeatClearParams>(root.children[1].params).everyNBeats == 1);
     }
 
-    // --- 5.4: Skript-Modul-Effekte -------------------------------------------
+    // --- 5.4: script module effects ------------------------------------------
 
     TEST_CASE("5.4 effect types return correct display names")
     {
@@ -351,7 +351,7 @@ TEST_SUITE("EffectChain")
 
         REQUIRE(compileChain(root).ok);
         const auto& d = std::get<DynamicMovementParams>(root.children[0].params);
-        CHECK(d.xres == 256);  // AVS-Grenze (r_dmove.cpp:235-238), S49
+        CHECK(d.xres == 256);  // AVS limit (r_dmove.cpp:235-238), S49
         CHECK(d.yres == 2);
     }
 
@@ -400,7 +400,7 @@ TEST_SUITE("EffectChain")
         const auto& s = std::get<BufferSaveParams>(root.children[0].params);
         CHECK(s.slot == 7);
         CHECK(s.adjustAlpha == 255);
-        CHECK(result.warnings.empty());  // XOR ist seit Batch 2 implementiert
+        CHECK(result.warnings.empty());  // XOR has been implemented since batch 2
     }
 
     TEST_CASE("SuperScope: display name + parameter clamps")
@@ -421,7 +421,7 @@ TEST_SUITE("EffectChain")
         CHECK(s.pointCount == 4096);
         CHECK(s.renderMode == 2);
         CHECK(s.audioChannel == 4);
-        CHECK(s.lineWidth == doctest::Approx(100.0f));  // clamp jetzt 1..255 (AVS linesize)
+        CHECK(s.lineWidth == doctest::Approx(100.0f));  // clamp now 1..255 (AVS linesize)
         CHECK(s.dotSize == doctest::Approx(1.0f));
     }
 
@@ -447,12 +447,12 @@ TEST_SUITE("EffectChain")
         CHECK(innerId != invertId);
         CHECK(invertId != clearId);
 
-        // Bestehende IDs bleiben ueber einen erneuten Compile stabil ...
+        // Existing ids stay stable across another compile ...
         compileChain(root);
         CHECK(root.nodeId == rootId);
         CHECK(root.children[0].nodeId == innerId);
 
-        // ... und ein neuer Knoten bekommt eine frische, kollisionsfreie ID.
+        // ... and a new node gets a fresh, collision-free id.
         root.children.push_back(makeLeaf(FadeoutParams{}));
         REQUIRE(compileChain(root).ok);
         const uint64_t freshId = root.children[2].nodeId;

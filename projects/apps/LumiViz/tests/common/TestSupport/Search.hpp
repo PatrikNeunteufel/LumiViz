@@ -1,18 +1,18 @@
 /**
  ****************************************************************************************
- * @file   Suche.hpp
- * @brief  7.5.10 (SM4 b): die Suche ueber die Stuetzpunkte — Residuen am Ton, Jacobi-Matrix je Kurve, Dateien je
- *         Iteration (docs/audio/Spielweisen_Konzept.md §4.1; Entscheide Patrik S156/S157/S161: ZF5 a, ZF6 a, SP2 a,
+ * @file   Search.hpp
+ * @brief  7.5.10 (SM4 b): the search over the control points — residuals at the tone, Jacobian per curve, files per
+ *         iteration (docs/audio/Spielweisen_Konzept.md §4.1; decisions Patrik S156/S157/S161: ZF5 a, ZF6 a, SP2 a,
  *         SP3 a, SG1 a)
  *
  * @details
- * Verbindet die Kurven der Suche (`Suchkurven.hpp`), den Ton des Modells (`Modellton.hpp`), das Ziel
- * (`Zielsumme.hpp`) und Levenberg–Marquardt (`LevenbergMarquardt.hpp`). Die Residuen liegen Taste fuer Taste, je Taste
- * in der Reihenfolge der Groessen ihres Ziels; ein Stuetzpunkt einer Taste wirkt nur auf deren Zeilen
- * (`zeilenJeParameter`), deshalb genuegt je Kurve eine Auswertung mit allen ihren Stuetzpunkten ausgelenkt
- * (`gruppenJeKurve`, Lesart Claude S161). Schritt der finiten Differenz und Ende der Suche: 1 % der Groesse (log 0,01,
- * linear 1 % des Bereichs). Je Iteration eine Datei mit den Parametern (Zeile `x`, voll genau, zur Wiederaufnahme),
- * den Kurven im Format von `baueVorgabe()`, dem Rest je Taste und der Diagonale von JᵀJ je Stuetzpunkt.
+ * Connects the curves of the search (`SearchCurves.hpp`), the tone of the model (`ModelTone.hpp`), the target
+ * (`TargetSum.hpp`) and Levenberg–Marquardt (`LevenbergMarquardt.hpp`). The residuals are stored key by key, per key
+ * in the order of the quantities of its target; a control point of a key affects only that key's rows
+ * (`rowsPerParameter`), so per curve one evaluation with all its control points displaced is enough
+ * (`groupsPerCurve`, Claude's reading S161). Step of the finite difference and end of the search: 1 % of the quantity
+ * (log 0.01, linear 1 % of the range). Per iteration one file with the parameters (line `x`, at full precision, for
+ * resuming), the curves in the format of `buildDefaults()`, the residual per key and the diagonal of JᵀJ per control point.
  ****************************************************************************************
  */
 
@@ -39,7 +39,7 @@
 namespace modeltest
 {
 
-/// Was eine Suche braucht: Kurven, Tasten, Struktur und Ziel.
+/// What a search needs: curves, keys, structure and target.
 struct SearchTask
 {
     SearchSpace space;
@@ -48,7 +48,7 @@ struct SearchTask
     lumi::measure::Targets targets;
 };
 
-/// Grenzen und Ende in der Koordinate der Suche; das Ende ist zugleich der Schritt der finiten Differenz.
+/// Limits and end in the coordinate of the search; the end is also the step of the finite difference.
 inline lumi::measure::LmSpace lmSpace(const SearchSpace& space)
 {
     lumi::measure::LmSpace l;
@@ -62,7 +62,7 @@ inline lumi::measure::LmSpace lmSpace(const SearchSpace& space)
     return l;
 }
 
-/// Je Kurve ihre Parameter.
+/// Per curve its parameters.
 inline std::vector<std::vector<std::size_t>> groupsPerCurve(const SearchSpace& space)
 {
     std::vector<std::vector<std::size_t>> g;
@@ -75,7 +75,7 @@ inline std::vector<std::vector<std::size_t>> groupsPerCurve(const SearchSpace& s
     return g;
 }
 
-/// Die Zeilen der Residuen je Taste (Taste fuer Taste, je Taste so viele wie ihr Ziel Groessen hat).
+/// The rows of the residuals per key (key by key, per key as many as its target has quantities).
 inline std::vector<std::vector<std::size_t>> rowsPerKey(const SearchTask& a)
 {
     std::vector<std::vector<std::size_t>> z;
@@ -90,7 +90,7 @@ inline std::vector<std::vector<std::size_t>> rowsPerKey(const SearchTask& a)
     return z;
 }
 
-/// Die Zeilen, auf die ein Parameter wirkt: die seiner Taste.
+/// The rows a parameter affects: those of its key.
 inline std::vector<std::vector<std::size_t>> rowsPerParameter(const SearchTask& a)
 {
     const std::vector<std::vector<std::size_t>> perKey = rowsPerKey(a);
@@ -104,14 +104,14 @@ inline std::vector<std::vector<std::size_t>> rowsPerParameter(const SearchTask& 
     return z;
 }
 
-/// Ein Punkt der Suche ausgewertet: Residuen und je Taste die Summe.
+/// A point of the search evaluated: residuals and the sum per key.
 struct Rated
 {
     std::vector<double> r;
     std::vector<lumi::measure::KeySum> keys;
 };
 
-/// Viele Punkte auf einem Pool ausgewertet (`werteAus`).
+/// Many points evaluated on one pool (`valuesFrom`).
 inline std::vector<Rated> rate(const SearchTask& a, const std::vector<std::vector<double>>& points, double* seconds = nullptr)
 {
     std::vector<lumi::core_models::hammer::HammerString> strings;
@@ -122,7 +122,7 @@ inline std::vector<Rated> rate(const SearchTask& a, const std::vector<std::vecto
     return b;
 }
 
-/// Der Name des Feldes in `HammerSaite` (fuer die Kurven im Format von `baueVorgabe()`).
+/// The name of the field in `HammerString` (for the curves in the format of `buildDefaults()`).
 inline const char* fieldName(CurveField f)
 {
     using lumi::core_models::hammer::HammerString;
@@ -138,7 +138,7 @@ inline const char* fieldName(CurveField f)
     return "?";
 }
 
-/// Die Kurven der Saite zu `x` im Format von `baueVorgabe()` (direkt einsetzbar), vier gueltige Stellen.
+/// The curves of the string for `x` in the format of `buildDefaults()` (can be pasted directly), four significant digits.
 inline std::string curveText(const SearchSpace& space, const std::vector<double>& x)
 {
     const lumi::core_models::hammer::HammerString stringIndex = stringFrom(space, x);
@@ -154,9 +154,9 @@ inline std::string curveText(const SearchSpace& space, const std::vector<double>
     return s.str();
 }
 
-/// Wie stark die Residuen auf einen Stuetzpunkt ueber seinen ganzen Bereich antworten: √diag(JᵀJ) · Bereich, in
-/// Toleranzen. Unter `kNichtAufgeloest` gilt er als von der Aufnahme nicht aufgeloest (SP3 a; Lesart Claude S162) —
-/// seit 7.5.12 (A3) dieselbe Schwelle, unter der `levenbergMarquardtJeBlock` keinen Schritt macht.
+/// How strongly the residuals respond to a control point over its whole range: √diag(JᵀJ) · range, in
+/// tolerances. Below `kUnresolved` it counts as not resolved by the recording (SP3 a; Claude's reading S162) —
+/// since 7.5.12 (A3) the same threshold below which `levenbergMarquardtJeBlock` takes no step.
 inline constexpr double kUnresolved = lumi::measure::LmSettings{}.minEffect;
 
 inline std::string diagonalText(const SearchSpace& space, const std::vector<double>& diagonal)
@@ -174,7 +174,7 @@ inline std::string diagonalText(const SearchSpace& space, const std::vector<doub
     return s.str();
 }
 
-/// Die Parameter an einer Grenze als „Kurve Taste unten|oben“.
+/// The parameters at a limit as "curve key unten|oben".
 inline std::string limitText(const SearchSpace& space, const lumi::measure::LmSpace& l, const std::vector<double>& x)
 {
     std::ostringstream s;
@@ -195,7 +195,8 @@ inline std::filesystem::path iterationFile(const std::filesystem::path& folder, 
     return folder / ("iteration_" + std::to_string(start) + "_" + std::to_string(number) + ".txt");
 }
 
-/// Die Datei einer Iteration: Kopf mit Zahlen, `x` voll genau, die Kurven, der Rest je Taste, die Grenzen, die Diagonale.
+/// The file of an iteration: header with numbers, `x` at full precision, the curves, the residual per key, the limits,
+/// the diagonal.
 inline bool writeIteration(const std::filesystem::path& folder, int start, const lumi::measure::LmIteration& it, const SearchTask& a,
                               const std::vector<lumi::measure::KeySum>& keys, double durationS)
 {
@@ -216,7 +217,7 @@ inline bool writeIteration(const std::filesystem::path& folder, int start, const
     return static_cast<bool>(out);
 }
 
-/// Die festen Werte der Kurve `name` je Taste als eine Zeile `<name>_fest<Tab>taste=wert…` (7.5.12, A4), voll genau.
+/// The fixed values of the curve `name` per key as one line `<name>_fest<Tab>key=value…` (7.5.12, A4), at full precision.
 inline std::string fixedLine(const SearchSpace& space, const std::string& name)
 {
     std::ostringstream s;
@@ -232,7 +233,7 @@ inline std::string detuneLine(const SearchSpace& space)
     return fixedLine(space, "detune");
 }
 
-/// Liest die Zeile `<name>_fest` einer Datei und setzt die Werte in `raum`; falsch ohne die Zeile.
+/// Reads the line `<name>_fest` of a file and sets the values in `space`; false without the line.
 inline bool setFixedFrom(const std::filesystem::path& filePath, SearchSpace& space, const std::string& name)
 {
     std::ifstream in(filePath, std::ios::binary);
@@ -241,7 +242,7 @@ inline bool setFixedFrom(const std::filesystem::path& filePath, SearchSpace& spa
     while (std::getline(in, row))
     {
         if (!row.empty() && row.back() == '\r') row.pop_back();
-        if (row != header && row.rfind(header + '\t', 0) != 0) continue;  // ohne feste Taste ohne Tab
+        if (row != header && row.rfind(header + '\t', 0) != 0) continue;  // without a fixed key, no tab
         std::istringstream s(row.size() > header.size() ? row.substr(header.size() + 1) : std::string());
         std::string part;
         while (std::getline(s, part, '\t'))
@@ -259,7 +260,7 @@ inline bool setDetuneFrom(const std::filesystem::path& filePath, SearchSpace& sp
     return setFixedFrom(filePath, space, "detune");
 }
 
-/// Die Optionen des Suchraums als Zeile `optionen<Tab>…` (S165: SCHNITT_X und PROBE12 bauen damit denselben Raum).
+/// The options of the search space as a line `options<Tab>…` (S165: SCHNITT_X and PROBE12 build the same space with it).
 inline std::string optionsLine(const SearchOptions& o)
 {
     std::ostringstream s;
@@ -268,7 +269,7 @@ inline std::string optionsLine(const SearchOptions& o)
     return s.str();
 }
 
-/// Die Optionen aus der Zeile `optionen` einer Datei; ohne die Zeile `std::nullopt` (Dateien vor den A4-Wegen).
+/// The options from the line `options` of a file; `std::nullopt` without the line (files from before the A4 ways).
 inline std::optional<SearchOptions> readSearchOptions(const std::filesystem::path& filePath)
 {
     std::ifstream in(filePath, std::ios::binary);
@@ -297,7 +298,7 @@ inline std::optional<SearchOptions> readSearchOptions(const std::filesystem::pat
     return std::nullopt;
 }
 
-/// Die Zeile `x` einer Datei (Iteration oder Ergebnis), voll genau.
+/// The line `x` of a file (iteration or result), at full precision.
 inline std::vector<double> readX(const std::filesystem::path& filePath)
 {
     std::ifstream in(filePath, std::ios::binary);
@@ -315,8 +316,9 @@ inline std::vector<double> readX(const std::filesystem::path& filePath)
     return x;
 }
 
-/// Die Hammer-Saite aus einer Ergebnisdatei der Suche an ihren `tasten` (S307): Zeile `x`, `detune` und δ, wo die Suche sie
-/// festhielt; `optionen` wie im Lauf (ohne Angabe die der Datei, sonst die von 7.5.12). Leer, wenn die Datei nicht passt.
+/// The hammer string from a result file of the search at its `keys` (S307): line `x`, `detune` and δ where the search
+/// held them fixed; `options` as in the run (if not given, those of the file, otherwise those of 7.5.12). Empty if the
+/// file does not fit.
 inline std::optional<lumi::core_models::hammer::HammerString> stringFromResult(const std::filesystem::path& filePath, const std::vector<int>& keys,
                                                                        const lumi::measure::Structures& structures)
 {
@@ -328,8 +330,8 @@ inline std::optional<lumi::core_models::hammer::HammerString> stringFromResult(c
     return stringFrom(space, x);
 }
 
-/// Die Diagonale ueber alle Parameter aus den Bloecken (7.5.12): je aktivem Block die dieser Iteration, sonst bleibt
-/// der Wert in `diagonale` (aus einer frueheren Iteration).
+/// The diagonal over all parameters from the blocks (7.5.12): per active block that of this iteration, otherwise
+/// the value in `diagonal` stays (from an earlier iteration).
 inline void diagonalFromBlocks(const std::vector<lumi::measure::LmBlock>& blocks, const lumi::measure::LmIterationBlocks& it,
                                  std::vector<double>& diagonal)
 {
@@ -338,7 +340,7 @@ inline void diagonalFromBlocks(const std::vector<lumi::measure::LmBlock>& blocks
             for (std::size_t q = 0; q < blocks[b].parameter.size(); ++q) diagonal[blocks[b].parameter[q]] = it.blocks[b].diagonal[q];
 }
 
-/// Die Stuetzpunkte ohne Wirkung (A3) als „Kurve Taste;“.
+/// The control points without effect (A3) as "curve key;".
 inline std::string withoutEffectText(const SearchSpace& space, const std::vector<std::size_t>& parameter)
 {
     std::ostringstream s;
@@ -358,9 +360,9 @@ inline std::string withoutEffectText(const SearchSpace& space, const std::vector
     return std::to_string(parameter.size()) + (parameter.empty() ? std::string() : ":" + s.str());
 }
 
-/// Die Datei einer Iteration der Suche je Taste (7.5.12): wie `schreibeIteration`, dazu je Taste λ, Ende und
-/// Iterationen (Zeilen `lambda_je_taste`, `ende_je_taste`, `iterationen_je_taste` in der Reihenfolge der Tasten, fuer die
-/// Wiederaufnahme; ein aktiver Block steht als „aktiv“), die Stuetzpunkte ohne Wirkung und `detune_fest`.
+/// The file of an iteration of the search per key (7.5.12): like `writeIteration`, plus λ, end and
+/// iterations per key (lines `lambda_je_taste`, `ende_je_taste`, `iterationen_je_taste` in the order of the keys, for
+/// resuming; an active block is written as "aktiv"), the control points without effect and `detune_fest`.
 inline bool writeIterationBlocks(const std::filesystem::path& folder, int start, const lumi::measure::LmIterationBlocks& it,
                                      const lumi::measure::LmResultBlocks& status, const SearchTask& a,
                                      const std::vector<lumi::measure::KeySum>& keys, const std::vector<double>& diagonal, double durationS)
@@ -415,8 +417,8 @@ inline bool writeIterationBlocks(const std::filesystem::path& folder, int start,
     return static_cast<bool>(out);
 }
 
-/// Die letzte geschriebene Iteration eines Startpunkts: Nummer, x und λ — zur Wiederaufnahme; seit 7.5.12 auch je Taste
-/// (leer bei Dateien der Suche 7.5.10).
+/// The last written iteration of a starting point: number, x and λ — for resuming; since 7.5.12 also per key
+/// (empty for files of the search 7.5.10).
 struct LastIteration
 {
     int number = 0;
@@ -424,7 +426,7 @@ struct LastIteration
     double lambda = 0.0;
     std::string end;
     std::vector<double> lambdaPerKey;
-    std::vector<std::string> endPerKey;  ///< leer = aktiv
+    std::vector<std::string> endPerKey;  ///< empty = active
     std::vector<int> iterationsPerKey;
 };
 
@@ -459,4 +461,4 @@ inline std::optional<LastIteration> readLastIteration(const std::filesystem::pat
     return l;
 }
 
-}  // namespace modelltest
+}  // namespace modeltest

@@ -1,30 +1,30 @@
 /**
  ****************************************************************************************
- * @file   test_ComposerMessung.cpp
- * @brief  Composer, Stufe C2a: Messlauf einer Komposition im echten Render-Thread
- *         (docs/ui/Composer_Konzept.md §9c „geht nach C2": Zeiten im
- *         Release-Build, Bildspeicher gemessen)
+ * @file   test_ComposerMeasurement.cpp
+ * @brief  Composer, stage C2a: measurement run of a composition in the real render thread
+ *         (docs/ui/Composer_Konzept.md §9c "goes to C2": times in the
+ *         release build, image memory measured)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Kein Test im engeren Sinn: der Fall laeuft nur, wenn
- * `LUMIVIZ_COMPOSER_MESSUNG=<datei.lvcomp>` gesetzt ist, sonst endet er sofort
- * (ohne Skip). Er faehrt die Komposition einmal von Anfang bis Ende — am
- * echten Fenster, im echten Render-Thread, ohne Bildbremse (Unlimited), mit
- * kuenstlichen Audiodaten — und gibt die Messung der Bildquelle samt der
- * Bildrate des Threads aus.
+ * Not a test in the strict sense: the case only runs if
+ * `LUMIVIZ_COMPOSER_MESSUNG=<datei.lvcomp>` is set, otherwise it ends at once
+ * (without a skip). It runs the composition once from start to end — on the
+ * real window, in the real render thread, without a frame limit (Unlimited), with
+ * artificial audio data — and prints the measurement of the image source together with the
+ * frame rate of the thread.
  *
- *  - `LUMIVIZ_COMPOSER_MESSUNG_GROESSE=1920x1080` (Vorgabe) — Bildgroesse in
- *    physischen Pixeln
- *  - `LUMIVIZ_COMPOSER_MESSUNG_AUS=<datei.txt>` — die Zeilen zusaetzlich in
- *    eine Datei
+ *  - `LUMIVIZ_COMPOSER_MESSUNG_GROESSE=1920x1080` (default) — image size in
+ *    physical pixels
+ *  - `LUMIVIZ_COMPOSER_MESSUNG_AUS=<datei.txt>` — the lines additionally into
+ *    a file
  *
- * Auf welcher GPU gemessen wird, bestimmt der Windows-Eintrag der Exe
- * (UserGpuPreferences); die erste Zeile der Messung nennt sie.
+ * Which GPU is measured is determined by the Windows entry of the exe
+ * (UserGpuPreferences); the first line of the measurement names it.
  *
- * Rueckbau (Konzept §12): diese Datei loeschen, Zeile in Source.cmake nehmen.
+ * Removal (concept §12): delete this file, take the line out of Source.cmake.
  ****************************************************************************************
  */
 
@@ -57,7 +57,7 @@ using namespace lumi::composer;
 namespace
 {
 
-/// Der „eine Visualizer" neben der Bildquelle — der Thread braucht ihn.
+/// The "one visualizer" beside the image source — the thread needs it.
 struct EmptyVisualizer : IVisualizer
 {
     std::atomic<bool> created{false};
@@ -88,8 +88,8 @@ TEST_CASE("C2a Measurement run: a composition in the render thread (only with LU
     char* argv[2] = {arg0, nullptr};
     QGuiApplication app{argc, argv};
 
-    // Movement-Tabelle: wie die App in Scheiben (LUMIVIZ_MOVEMENT_SCHEIBE_MS,
-    // Vorgabe hier 0 = sofort wie in allen Tests); der Speicher beginnt leer
+    // Movement table: in slices like the app (LUMIVIZ_MOVEMENT_SCHEIBE_MS,
+    // default here 0 = at once as in all tests); the cache starts empty
     struct Slice
     {
         ~Slice()
@@ -128,11 +128,11 @@ TEST_CASE("C2a Measurement run: a composition in the render thread (only with LU
                      [&](double fps) { frameRates.push_back(fps); });
     thread.start();
 
-    // Fenstergroesse in logischen Pixeln, damit das Bild die gewuenschten
-    // physischen hat
+    // Window size in logical pixels, so that the image has the requested
+    // physical ones
     window.setFlags(Qt::FramelessWindowHint);
     window.setPosition(0, 0);
-    testwindow::placeWindow(window);  // erst der Bildschirm, dann dessen Skalierung
+    testwindow::placeWindow(window);  // first the screen, then its scaling
     const qreal dpr = window.devicePixelRatio();
     window.resize(static_cast<int>(std::lround(size.width() / dpr)),
                    static_cast<int>(std::lround(size.height() / dpr)));
@@ -149,8 +149,8 @@ TEST_CASE("C2a Measurement run: a composition in the render thread (only with LU
     q->clock().start();
     thread.setImageSource(q, nullptr);
 
-    // Kuenstliche Audiodaten, etwa 60-mal je Sekunde: ein wandernder Ton mit
-    // einem Schlag alle halbe Sekunde
+    // Artificial audio data, about 60 times per second: a moving tone with
+    // a beat every half second
     std::vector<float> spectrum(256), waveform(576);
     QElapsedTimer run;
     run.start();

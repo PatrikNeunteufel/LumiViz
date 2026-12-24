@@ -1,11 +1,10 @@
 /**
  * @file test_LoopInstrumentPalette.cpp
- * @brief Loop: das Fenster „Instruments" und sein Weg in den Instrument-Editor
- *        (docs/audio/Loop_Konzept.md §4h, Stufe 14c) — ohne Ton und ohne
- *        gezeigtes Fenster; eigene Einstellungen, eigene Instrumente in einem
- *        Wegwerf-Ordner.
+ * @brief Loop: the window "Instruments" and its way into the instrument editor
+ *        (docs/audio/Loop_Konzept.md §4h, stage 14c), without sound and without
+ *        a shown window; own settings, own instruments in a throwaway folder.
  *
- * `LUMIVIZ_INSTRUMENT_PALETTE_BILD=<datei.png>` legt ein Bild des Fensters ab.
+ * `LUMIVIZ_INSTRUMENT_PALETTE_BILD=<datei.png>` stores an image of the window.
  */
 
 #include <doctest.h>
@@ -39,8 +38,8 @@ using namespace lumi::loop;
 namespace
 {
 
-/// Eigene Einstellungen und ein eigener Ordner fuer eigene Instrumente —
-/// nach dem Fall ist alles wieder, wie es war.
+/// Own settings and an own folder for own instruments;
+/// after the case everything is as it was before.
 struct Environment
 {
     int argc = 1;
@@ -68,7 +67,7 @@ struct Environment
     }
 };
 
-/// Ein Loop mit zwei Instrument-Mustern: „Mel" (piano) und „Bass" (bass).
+/// A loop with two instrument patterns: "Mel" (piano) and "Bass" (bass).
 Loop probe()
 {
     Loop loop;
@@ -101,7 +100,7 @@ QString headerText(const InstrumentPalette& window, const QString& beginning)
 TEST_CASE("Loop Instruments window: the tree by kind — select; audition; use; favorites")
 {
     Environment u;
-    InstrumentPalette window;  // nicht gezeigt: kein Fenster
+    InstrumentPalette window;  // not shown: no window
     QStringList tones;
     QObject::connect(&window, &InstrumentPalette::toneRequested, &window,
                      [&](const QString& soundRef, int height) { tones << QStringLiteral("%1 %2").arg(soundRef).arg(height); });
@@ -111,28 +110,34 @@ TEST_CASE("Loop Instruments window: the tree by kind — select; audition; use; 
 
     CHECK(window.windowTitle() == QStringLiteral("Instruments"));
 
-    // --- die acht Arten mit ihrer Zahl; Favorites und Recently used gibt es noch nicht;
-    //     „My files" steht da und sagt, wie man es fuellt
+    // --- the eight kinds with their number; Favorites and Recently used do not exist yet;
+    //     "My files" is there and says how to fill it
     const QStringList rows = window.rows();
     CHECK(rows.first() == QStringLiteral("[Keys]"));
     CHECK_FALSE(rows.contains(QStringLiteral("[Favorites]")));
     CHECK_FALSE(rows.contains(QStringLiteral("[Recently used]")));
     CHECK(rows.last() == QStringLiteral("[My files]"));
-    // (S123: aus Formen, aus Samples und Drums dazu — wer Instrumente dazulegt, stellt die Zahlen nach,
-    // wie in test_LoopInstrument)
-    CHECK(window.below(QStringLiteral("Keys")).size() == 22);  // S302 (31h-1): zwei Glasfluegel; S244 (34k-9): harpsichord; S192 (34j-8): accordion, harmonium; S181 (34i): vier aus Klasse 1; S178 (34g): drei aus dem Kern bar; S157 (31d-8): grand_piano; S133 (Stufe 23g): die alten als <name>_old
+    // (S123: plus those from shapes, from samples and drums; whoever adds instruments adjusts the numbers,
+    // as in test_LoopInstrument)
+    CHECK(window.below(QStringLiteral("Keys")).size() == 22);  // S302 (31h-1): two glass grand pianos; S244 (34k-9):
+                                                               // harpsichord; S192 (34j-8): accordion, harmonium; S181
+                                                               // (34i): four from family 1; S178 (34g): three from the
+                                                               // core bar; S157 (31d-8): grand_piano; S133 (stage 23g):
+                                                               // the old ones as <name>_old
     CHECK(window.below(QStringLiteral("Bass")).size() == 15);
     CHECK(window.below(QStringLiteral("Lead")).size() == 7);
     CHECK(window.below(QStringLiteral("Pads and strings")).size() == 9);
     CHECK(window.below(QStringLiteral("Plucked")).size() == 27);  // S262 (GS-4): classical_guitar_6d; S244 (34k-9): concert_harp, classical_guitar, lute, oud
     CHECK(window.below(QStringLiteral("Wind")).size() == 12);  // S274 (34m-9): alphorn; S273 (34m-9): trombone, trumpet; S192 (34j-8): melodica, harmonica
-    CHECK(window.below(QStringLiteral("Percussion")).size() == 20);  // S179 (34h): vier aus dem Kern membrane; S178 (34g): sechs aus bar
-    CHECK(window.below(QStringLiteral("Drums")).size() == 23);  // S179 (34h): drei aus membrane; Stufe 11f, S123, drei Besen S124
+    CHECK(window.below(QStringLiteral("Percussion")).size() == 20);  // S179 (34h): four from the core membrane; S178
+                                                                     // (34g): six from bar
+    CHECK(window.below(QStringLiteral("Drums")).size() == 23);  // S179 (34h): three from membrane; stage 11f, S123,
+                                                                // three brushes S124
     CHECK(window.below(QStringLiteral("Unusual")).size() == 8);
     CHECK(window.below(QStringLiteral("My files")).isEmpty());
     CHECK(headerText(window, QStringLiteral("Bass")) == QStringLiteral("Bass  (15)"));
     CHECK(headerText(window, QStringLiteral("My files")) == QStringLiteral("My files"));
-    // unter einer Art stehen sie nach Titel
+    // under a kind they are ordered by title
     CHECK(window.below(QStringLiteral("Wind")) ==
           QStringList{QStringLiteral("alphorn"), QStringLiteral("alto_flute"), QStringLiteral("alto_sax"), QStringLiteral("brass"),
                       QStringLiteral("shape_flower_flute"), QStringLiteral("flute"), QStringLiteral("harmonica"),
@@ -152,8 +157,8 @@ TEST_CASE("Loop Instruments window: the tree by kind — select; audition; use; 
     REQUIRE(play != nullptr);
     REQUIRE(favorite != nullptr);
 
-    // --- das Fenster auf eine Art stellen (K3 a: aus einer Drum-Spur steht es auf Drums): ihr Kopf
-    //     klappt auf; eine Art, unter der nichts steht, hat keinen Kopf
+    // --- set the window to a kind (K3 a: from a drum track it is set to Drums): its header
+    //     expands; a kind with nothing under it has no header
     {
         auto* tree = window.findChild<QTreeWidget*>(QStringLiteral("instrumentPaletteTree"));
         REQUIRE(tree != nullptr);
@@ -167,10 +172,10 @@ TEST_CASE("Loop Instruments window: the tree by kind — select; audition; use; 
         window.setSearch(QStringLiteral("gibt es ganz sicher nicht"));
         CHECK_FALSE(window.showKind(QStringLiteral("bass")));
         window.setSearch(QString());
-        CHECK(window.selected().isEmpty());  // stellen waehlt nichts
+        CHECK(window.selected().isEmpty());  // setting it selects nothing
     }
 
-    // --- nichts gewaehlt, kein Muster offen
+    // --- nothing selected, no pattern open
     CHECK(window.selected().isEmpty());
     CHECK_FALSE(play->isEnabled());
     CHECK_FALSE(use->isEnabled());
@@ -178,7 +183,7 @@ TEST_CASE("Loop Instruments window: the tree by kind — select; audition; use; 
     CHECK_FALSE(window.audition());
     CHECK_FALSE(window.useSelected());
 
-    // --- waehlen: unten Titel, Art, Genres und der Satz; ein Bass spielt tief
+    // --- selecting: title, kind, genres and the sentence at the bottom; a bass plays low
     CHECK_FALSE(window.select(QStringLiteral("tuba")));
     REQUIRE(window.select(QStringLiteral("slap_bass")));
     CHECK(window.selected() == QStringLiteral("slap_bass"));
@@ -189,10 +194,10 @@ TEST_CASE("Loop Instruments window: the tree by kind — select; audition; use; 
     CHECK(InstrumentPalette::pitchForKind(QString()) == 60);
     CHECK(window.previewPitch() == 36);
     CHECK(play->isEnabled());
-    CHECK_FALSE(use->isEnabled());  // weiter ohne Muster
-    CHECK(tones.isEmpty());         // waehlen allein spielt nicht — das tut der Klick
+    CHECK_FALSE(use->isEnabled());  // still without a pattern
+    CHECK(tones.isEmpty());         // selecting alone does not play; the click does
 
-    // --- anspielen: Play und die gewaehlte Tonhoehe; ein anderes Instrument stellt sie zurueck
+    // --- auditioning: Play and the selected pitch; another instrument resets it
     play->click();
     CHECK(tones == QStringList{QStringLiteral("slap_bass 36")});
     window.setPreviewPitch(48);
@@ -200,12 +205,12 @@ TEST_CASE("Loop Instruments window: the tree by kind — select; audition; use; 
     CHECK(tones.last() == QStringLiteral("slap_bass 48"));
     REQUIRE(window.select(QStringLiteral("piano")));
     CHECK(window.previewPitch() == 60);
-    // ein Instrument ohne Genre: nur Art (bis S136 die Guitar — seither steht sie in strum_demo, Folk)
+    // an instrument without a genre: only the kind (the guitar until S136; since then it is in strum_demo, Folk)
     REQUIRE(window.select(QStringLiteral("violin")));
     CHECK(title->text() == QStringLiteral("<b>Violin</b> · Pads and strings"));
     CHECK(set->text().endsWith(QStringLiteral(" 1 layer.")));
 
-    // --- verwenden: nur mit einem Muster; es rueckt in Recently used, die Wahl bleibt
+    // --- using: only with a pattern; it moves into Recently used, the selection stays
     REQUIRE(window.select(QStringLiteral("piano")));
     window.setTarget(QStringLiteral("Mel"));
     CHECK(target->text() == QStringLiteral("For pattern: Mel"));
@@ -218,17 +223,17 @@ TEST_CASE("Loop Instruments window: the tree by kind — select; audition; use; 
     REQUIRE(window.select(QStringLiteral("strings")));
     REQUIRE(window.useSelected());
     REQUIRE(window.select(QStringLiteral("piano")));
-    REQUIRE(window.useSelected());  // noch einmal: rueckt nach vorn, steht nicht doppelt
+    REQUIRE(window.useSelected());  // once more: moves to the front, is not listed twice
     CHECK(window.mostRecent() == QStringList{QStringLiteral("piano"), QStringLiteral("strings")});
 
-    // --- Favoriten
+    // --- favorites
     CHECK_FALSE(favorite->isChecked());
     favorite->click();
     CHECK(window.isFavorite(QStringLiteral("piano")));
     CHECK(window.below(QStringLiteral("Favorites")) == QStringList{QStringLiteral("piano")});
     CHECK(window.rows().first() == QStringLiteral("[Favorites]"));
     CHECK(favorite->isChecked());
-    // Knopf und Ueberschrift tragen den Stern, wie in der Effect Palette (S116)
+    // button and heading carry the star, as in the Effect Palette (S116)
     CHECK(favorite->text() == QString::fromUtf8("★"));
     {
         auto* tree = window.findChild<QTreeWidget*>(QStringLiteral("instrumentPaletteTree"));
@@ -243,7 +248,7 @@ TEST_CASE("Loop Instruments window: the tree by kind — select; audition; use; 
     window.setFavorite(false);
     CHECK(window.favorites() == QStringList{QStringLiteral("piano")});
 
-    // --- die App merkt beides: ein neues Fenster zeigt es wieder
+    // --- the app remembers both: a new window shows it again
     {
         InstrumentPalette second;
         CHECK(second.favorites() == QStringList{QStringLiteral("piano")});
@@ -251,7 +256,7 @@ TEST_CASE("Loop Instruments window: the tree by kind — select; audition; use; 
         CHECK(second.below(QStringLiteral("Favorites")) == QStringList{QStringLiteral("piano")});
     }
 
-    // --- Recently used traegt hoechstens acht
+    // --- Recently used holds at most eight
     for (const char* name : {"bass", "guitar", "lead", "organ", "violin", "bell", "flute", "sax", "brass"})
     {
         REQUIRE(window.select(QString::fromLatin1(name)));
@@ -259,7 +264,7 @@ TEST_CASE("Loop Instruments window: the tree by kind — select; audition; use; 
     }
     CHECK(window.mostRecent().size() == InstrumentPalette::kMostRecentMax);
     CHECK(window.mostRecent().first() == QStringLiteral("brass"));
-    CHECK_FALSE(window.mostRecent().contains(QStringLiteral("piano")));  // das aelteste fiel heraus
+    CHECK_FALSE(window.mostRecent().contains(QStringLiteral("piano")));  // the oldest one dropped out
 
     if (const QString image = qEnvironmentVariable("LUMIVIZ_INSTRUMENT_PALETTE_BILD"); !image.isEmpty())
     {
@@ -275,34 +280,36 @@ TEST_CASE("Loop Instruments window: search and genre — what does not fit disap
     InstrumentPalette window;
     auto* genre = window.findChild<QComboBox*>(QStringLiteral("instrumentPaletteGenre"));
     REQUIRE(genre != nullptr);
-    // „All" und die Genres, die die Instrumente tragen
+    // "All" and the genres the instruments carry
     CHECK(genre->itemText(0) == QStringLiteral("All"));
     CHECK(genre->count() == knownGenres().size() + 1);
-    CHECK(knownGenres().size() == 32);  // S261: Ragtime (die Rags von Joplin); S123: Chillout, Electronica, Jazz, World aus make_showcase.py; S133: Classical (pizzicato_demo); S136: Folk (strum_demo); S182: Fusion (make_modelled_loops.py)
+    CHECK(knownGenres().size() == 32);  // S261: Ragtime (the rags by Joplin); S123: Chillout, Electronica, Jazz, World
+                                        // from make_showcase.py; S133: Classical (pizzicato_demo); S136: Folk
+                                        // (strum_demo); S182: Fusion (make_modelled_loops.py)
     CHECK(knownGenres().contains(QStringLiteral("Funk")));
 
-    // --- Genre: die vier aus dem Funk-Loop, je unter ihrer Art
+    // --- genre: the four from the funk loop, each under its kind
     window.setGenre(QStringLiteral("Funk"));
     CHECK(window.rows() ==
           QStringList{QStringLiteral("[Keys]"), QStringLiteral("clavinet"), QStringLiteral("[Bass]"),
                       QStringLiteral("slap_bass"), QStringLiteral("[Plucked]"), QStringLiteral("muted_guitar"),
                       QStringLiteral("[Wind]"), QStringLiteral("brass")});
     CHECK(headerText(window, QStringLiteral("Bass")) == QStringLiteral("Bass  (1)"));
-    // ein weggefiltertes laesst sich nicht waehlen
+    // one that is filtered out cannot be selected
     CHECK_FALSE(window.select(QStringLiteral("piano")));
     REQUIRE(window.select(QStringLiteral("slap_bass")));
 
-    // --- dazu die Suche: beides muss passen
+    // --- the search in addition: both must match
     window.setSearch(QStringLiteral("string"));
     CHECK(window.rows().contains(QStringLiteral("slap_bass")));   // „A plucked string …"
     CHECK(window.rows().contains(QStringLiteral("clavinet")));
     CHECK_FALSE(window.rows().contains(QStringLiteral("brass")));
     window.setSearch(QStringLiteral("brass"));
     CHECK(window.rows() == QStringList{QStringLiteral("[Wind]"), QStringLiteral("brass")});
-    // das gewaehlte ist jetzt weggefiltert: nichts ist gewaehlt
+    // the selected one is now filtered out: nothing is selected
     CHECK(window.selected().isEmpty());
 
-    // --- nur die Suche: Titel, Art, Genre, Beschreibung; mehrere Worte muessen alle vorkommen
+    // --- the search only: title, kind, genre, description; several words must all occur
     window.setGenre(QString());
     window.setSearch(QStringLiteral("PLUCK"));
     const QStringList plucked = window.rows();
@@ -312,12 +319,12 @@ TEST_CASE("Loop Instruments window: search and genre — what does not fit disap
         CHECK(plucked.contains(QString::fromLatin1(da)));
     }
     CHECK_FALSE(plucked.contains(QStringLiteral("piano")));
-    CHECK_FALSE(plucked.contains(QStringLiteral("[My files]")));  // gefiltert und leer: der Kopf ist weg
+    CHECK_FALSE(plucked.contains(QStringLiteral("[My files]")));  // filtered and empty: the header is gone
     window.setSearch(QStringLiteral("bass sub"));
     CHECK(window.rows().contains(QStringLiteral("sub_bass")));
     CHECK(window.rows().contains(QStringLiteral("reese_bass")));
     CHECK_FALSE(window.rows().contains(QStringLiteral("slap_bass")));
-    window.setSearch(QStringLiteral("trance"));  // ein Genre als Suchwort
+    window.setSearch(QStringLiteral("trance"));  // a genre as a search word
     CHECK(window.rows().contains(QStringLiteral("super_saw")));
     window.setSearch(QStringLiteral("gibt es nicht"));
     CHECK(window.rows().isEmpty());
@@ -337,9 +344,9 @@ TEST_CASE("Loop Instruments window: My files — your own from the user folder; 
     InstrumentPalette window;
     CHECK(window.below(QStringLiteral("My files")) == QStringList{QStringLiteral("user:mein_bass")});
     CHECK(headerText(window, QStringLiteral("My files")) == QStringLiteral("My files  (1)"));
-    // ein eigenes steht nur dort, nicht unter seiner Art — auch wenn es Bass ist
+    // an own one is listed only there, not under its kind, even if it is Bass
     CHECK(window.below(QStringLiteral("Bass")).size() == 15);
-    // sein Genre steht im Filter, und der Filter gilt auch fuer es
+    // its genre is in the filter, and the filter applies to it too
     auto* genre = window.findChild<QComboBox*>(QStringLiteral("instrumentPaletteGenre"));
     CHECK(genre->findData(QStringLiteral("Garage")) > 0);
     window.setGenre(QStringLiteral("Garage"));
@@ -355,16 +362,16 @@ TEST_CASE("Loop Instruments window: My files — your own from the user folder; 
     REQUIRE(window.useSelected());
     CHECK(window.below(QStringLiteral("Favorites")) == QStringList{QStringLiteral("user:mein_bass")});
 
-    // ein zweites kommt dazu, waehrend das Fenster offen ist
+    // a second one is added while the window is open
     Instrument two = bass;
     two.title = QStringLiteral("Anderer");
     REQUIRE(saveOwn(two, QStringLiteral("anderer")));
     window.reread();
     CHECK(window.below(QStringLiteral("My files")) ==
           QStringList{QStringLiteral("user:anderer"), QStringLiteral("user:mein_bass")});
-    CHECK(window.selected() == QStringLiteral("user:mein_bass"));  // die Wahl bleibt
+    CHECK(window.selected() == QStringLiteral("user:mein_bass"));  // the selection stays
 
-    // --- loeschen: nur ein eigenes; es verschwindet auch aus Favorites und Recently used
+    // --- deleting: only an own one; it also disappears from Favorites and Recently used
     REQUIRE(window.select(QStringLiteral("piano")));
     CHECK_FALSE(window.deleteSelected());
     REQUIRE(window.select(QStringLiteral("user:mein_bass")));
@@ -380,13 +387,13 @@ TEST_CASE("Loop Instruments window: My files — your own from the user folder; 
 TEST_CASE("Loop Instruments window in the editor: Browse opens it for the base — Use sets the instrument")
 {
     Environment u;
-    InstrumentEditor editor;  // nicht gezeigt: kein Fenster
+    InstrumentEditor editor;  // not shown: no window
     Loop loop = probe();
     QStringList reported;
     QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
         reported << was;
         loop = fresh;
-        editor.setLoop(loop);  // wie das Panel: die Fassung gilt
+        editor.setLoop(loop);  // like the panel: the version counts
     });
     QStringList tones;
     QObject::connect(&editor, &InstrumentEditor::instrumentToneRequested, &editor,
@@ -398,7 +405,7 @@ TEST_CASE("Loop Instruments window in the editor: Browse opens it for the base �
     CHECK(row->text() == QStringLiteral("Piano"));
     CHECK(editor.palette() == nullptr);
 
-    // --- Browse: das Fenster waehlt fuer diese Basis, ihr Instrument ist gewaehlt — ohne Ton
+    // --- Browse: the window chooses for this base, its instrument is selected, without sound
     editor.openPalette(false);
     InstrumentPalette* window = editor.palette();
     REQUIRE(window != nullptr);
@@ -406,7 +413,7 @@ TEST_CASE("Loop Instruments window in the editor: Browse opens it for the base �
     CHECK(window->selected() == QStringLiteral("piano"));
     CHECK(tones.isEmpty());
 
-    // --- anspielen geht ueber den Editor hinaus; Use setzt das Instrument, ein Schritt fuer Undo
+    // --- auditioning goes out through the editor; Use sets the instrument, one step for Undo
     REQUIRE(window->select(QStringLiteral("strings")));
     REQUIRE(window->audition());
     CHECK(tones == QStringList{QStringLiteral("strings 60")});
@@ -414,10 +421,10 @@ TEST_CASE("Loop Instruments window in the editor: Browse opens it for the base �
     CHECK(reported == QStringList{QStringLiteral("Change instrument")});
     CHECK(loop.pattern[0].instrument == QStringLiteral("strings"));
     CHECK(row->text() == QStringLiteral("Strings"));
-    REQUIRE(window->useSelected());  // dasselbe noch einmal: am Loop aendert sich nichts
+    REQUIRE(window->useSelected());  // the same once more: nothing changes in the loop
     CHECK(reported.size() == 1);
 
-    // --- ein eigenes: in der Zeile steht „(My files)"
+    // --- an own one: the row says "(My files)"
     Instrument bass = *findInstrument(QStringLiteral("slap_bass"));
     bass.title = QStringLiteral("Mein Bass");
     REQUIRE(saveOwn(bass, QStringLiteral("mein_bass")));
@@ -427,27 +434,27 @@ TEST_CASE("Loop Instruments window in the editor: Browse opens it for the base �
     CHECK(loop.pattern[0].instrument == QStringLiteral("user:mein_bass"));
     CHECK(row->text() == QStringLiteral("Mein Bass (My files)"));
 
-    // --- der Editor zeigt eine andere Basis: das Fenster folgt
+    // --- the editor shows another base: the window follows
     REQUIRE(editor.showState(loop, QStringLiteral("Bass")));
     CHECK(window->target() == QStringLiteral("Bass"));
     editor.openPalette(false);
     CHECK(window->selected() == QStringLiteral("bass"));
-    CHECK(editor.palette() == window);  // dasselbe Fenster, kein zweites
+    CHECK(editor.palette() == window);  // the same window, not a second one
 }
 
 TEST_CASE("Loop Instruments window in the panel: Ctrl+Z and Ctrl+Y work in the window — Undo and Redo of the program")
 {
-    // Befund Patrik S115 (Liste 10, P5): nach Use ist das Fenster das aktive, das
-    // Kuerzel von Edit → Undo im Hauptfenster kam dort nicht an. Entscheid Z1 a.
-    // Ohne gezeigtes Fenster: geprueft ist der Weg vom Kuerzel bis zum Loop, nicht
-    // die Taste selbst.
+    // Finding Patrik S115 (list 10, P5): after Use this window is the active one, and the
+    // shortcut of Edit → Undo in the main window did not arrive there. Decision Z1 a.
+    // Without a shown window: the way from the shortcut to the loop is checked, not
+    // the key itself.
     Environment u;
     ServiceContainer services;
     services.registerSingleton<ICommandBus>([](ServiceContainer&) { return std::make_unique<CommandBus>(); });
     ICommandBus* bus = services.tryResolve<ICommandBus>();
     REQUIRE(bus != nullptr);
 
-    LoopPanel panel(services);  // nicht gezeigt: kein Fenster
+    LoopPanel panel(services);  // not shown: no window
     panel.fresh();
     panel.setLoop(probe());
     REQUIRE(panel.openEditor(QStringLiteral("Mel"), false));
@@ -465,7 +472,7 @@ TEST_CASE("Loop Instruments window in the panel: Ctrl+Z and Ctrl+Y work in the w
     CHECK(instrument() == QStringLiteral("strings"));
     CHECK(bus->undoDescription() == "Change instrument");
 
-    // --- zurueck und wieder vor, vom Fenster aus
+    // --- back and forward again, from the window
     window->undo();
     CHECK(instrument() == QStringLiteral("piano"));
     CHECK(row->text() == QStringLiteral("Piano"));
@@ -473,7 +480,7 @@ TEST_CASE("Loop Instruments window in the panel: Ctrl+Z and Ctrl+Y work in the w
     CHECK(instrument() == QStringLiteral("strings"));
     CHECK(row->text() == QStringLiteral("Strings"));
 
-    // --- die beiden Kuerzel am Fenster: Ctrl+Z und Ctrl+Y, sie loesen dasselbe aus
+    // --- the two shortcuts on the window: Ctrl+Z and Ctrl+Y, they trigger the same
     auto* back = window->findChild<QShortcut*>(QStringLiteral("instrumentPaletteUndo"));
     auto* before = window->findChild<QShortcut*>(QStringLiteral("instrumentPaletteRedo"));
     REQUIRE(back != nullptr);
@@ -485,7 +492,7 @@ TEST_CASE("Loop Instruments window in the panel: Ctrl+Z and Ctrl+Y work in the w
     Q_EMIT before->activated();
     CHECK(instrument() == QStringLiteral("strings"));
 
-    // --- nichts mehr zurueckzunehmen: es geschieht nichts
+    // --- nothing left to take back: nothing happens
     window->undo();
     window->undo();
     window->undo();

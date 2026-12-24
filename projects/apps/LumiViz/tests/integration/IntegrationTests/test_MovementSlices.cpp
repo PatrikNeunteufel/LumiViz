@@ -1,22 +1,22 @@
 /**
  ****************************************************************************************
- * @file   test_MovementScheiben.cpp
- * @brief  Movement-Tabelle in Scheiben (S94): dieselbe Tabelle, ueber mehrere
- *         Bilder verteilt gebaut, dazu der gemeinsame Tabellen-Speicher
+ * @file   test_MovementSlices.cpp
+ * @brief  Movement table in slices (S94): the same table, built over several
+ *         frames, plus the shared table cache
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Der Knoten Movement wertet sein Skript je Pixel aus (r_trans). In einem
- * Stueck steht das Bild dafuer in Full HD rund eine halbe Sekunde. Belegt wird:
- *  - Die in Scheiben gebaute Tabelle ist Eintrag fuer Eintrag die Tabelle aus
- *    einem Stueck — auch bei einem Skript, das Zustand von Pixel zu Pixel traegt.
- *  - Im Renderer: Vorgabe „sofort" wie immer; im Scheiben-Betrieb ist das Bild
- *    nach dem Bau bitgleich mit dem Bild aus dem Sofort-Betrieb; der zweite
- *    Renderer nimmt die fertige Tabelle aus dem Speicher; ein Skript, das den
- *    gemeinsamen Zustand liest, baut auch in Scheiben, teilt seine Tabelle
- *    aber nicht (Entscheid Patrik S94).
+ * The Movement node evaluates its script per pixel (r_trans). In one
+ * piece this freezes the image for about half a second in Full HD. Shown here:
+ *  - The table built in slices is entry by entry the table from
+ *    one piece, even with a script that carries state from pixel to pixel.
+ *  - In the renderer: default "immediate" as always; in slice mode the image
+ *    after the build is bit-identical to the image from immediate mode; the second
+ *    renderer takes the finished table from the cache; a script that reads the
+ *    shared state also builds in slices, but does not share its
+ *    table (decision Patrik S94).
  ****************************************************************************************
  */
 
@@ -44,7 +44,7 @@ using lumi::modules::ScriptGridModule;
 namespace
 {
 
-/// Tabelle in Scheiben mit kleinstem Budget (eine Zeile je Aufruf).
+/// Table in slices with the smallest budget (one line per call).
 std::vector<int> inSlices(ScriptGridModule& grid, int w, int h, bool wrap, bool subpixel,
                             int* calls)
 {
@@ -92,7 +92,7 @@ int different(const QImage& a, const QImage& b)
     return n;
 }
 
-/// Stellt die prozessweite Vorgabe am Ende wieder her — auch nach einem REQUIRE.
+/// Restores the process-wide default at the end, even after a REQUIRE.
 struct SliceGuard
 {
     ~SliceGuard()
@@ -106,12 +106,12 @@ struct SliceGuard
 
 TEST_SUITE("MovementSlices")
 {
-    // Kein Test im engeren Sinn: laeuft nur mit LUMIVIZ_MOVEMENT_PROBE=<preset>
-    // und rendert das Preset einmal sofort und einmal in Scheiben, je
-    // LUMIVIZ_MOVEMENT_PROBE_BILDER Bilder (Vorgabe 300) bei 1280 x 720, ohne
-    // Audio und mit festem Takt. Schreibt `sofort.png` und `scheiben.png` nach
-    // LUMIVIZ_MOVEMENT_PROBE_AUS und nennt den Unterschied der Endbilder —
-    // fuer Befunde wie „sieht in der App anders aus" (Sichttest S94, F7).
+    // Not a test in the strict sense: runs only with LUMIVIZ_MOVEMENT_PROBE=<preset>
+    // and renders the preset once immediately and once in slices,
+    // LUMIVIZ_MOVEMENT_PROBE_BILDER frames each (default 300) at 1280 x 720, without
+    // audio and with a fixed clock. Writes `sofort.png` and `scheiben.png` to
+    // LUMIVIZ_MOVEMENT_PROBE_AUS and states the difference of the final images,
+    // for findings like "looks different in the app" (sichttest S94, F7).
     TEST_CASE("Probe: a preset at once against in slices (only with LUMIVIZ_MOVEMENT_PROBE)")
     {
         const QString preset = qEnvironmentVariable("LUMIVIZ_MOVEMENT_PROBE");
@@ -149,8 +149,8 @@ TEST_SUITE("MovementSlices")
                                  : extension == QLatin1String("milk") ? vis.loadMilkFile(preset)
                                                                    : vis.loadChainFile(preset);
             REQUIRE(loaded);
-            // fester Beat und kuenstliche Audiodaten, in beiden Laeufen dieselben —
-            // ohne sie arbeiten viele Presets gar nicht (Listen „on beat")
+            // fixed beat and artificial audio data, the same in both runs;
+            // without them many presets do not work at all (lists "on beat")
             vis.setBeatPeriodOverride(30);
             vis.initialize();
             vis.resize(size);
@@ -169,7 +169,7 @@ TEST_SUITE("MovementSlices")
                 vis.updateSpectrum(spectrum.data(), static_cast<int>(spectrum.size()));
                 vis.updateWaveform(waveform.data(), static_cast<int>(waveform.size()));
                 image.render(vis, 1.0f / 60.0f, size);
-                if (vis.movementTableBuilding()) doneFrom[mode] = i + 1;  // letztes Bau-Bild + 1
+                if (vis.movementTableBuilding()) doneFrom[mode] = i + 1;  // last build frame + 1
             }
             end[mode] = image.image().convertToFormat(QImage::Format_RGB32);
             if (!out.isEmpty())
@@ -211,10 +211,10 @@ TEST_SUITE("MovementSlices")
             {"r = cos(r * 3)", false, true, true},
             {"x=x+0.25;y=y+0.25", true, false, false},
             {"y = (r*6)/($PI); x = d;", true, true, false},
-            // traegt Zustand von Pixel zu Pixel: nur in derselben Reihenfolge gleich
+            // carries state from pixel to pixel: only equal in the same order
             {"n = n + 1; x = x + sin(n * 0.001) * 0.1;", true, false, true},
         };
-        constexpr int w = 97, h = 61;  // ungerade: w/2 und h/2 runden
+        constexpr int w = 97, h = 61;  // odd: w/2 and h/2 round
         for (const Fall& f : cases)
         {
             CAPTURE(f.code);
@@ -229,7 +229,7 @@ TEST_SUITE("MovementSlices")
             piece.setRectCoords(f.rect);
             int calls = 0;
             const std::vector<int> actual = inSlices(piece, w, h, f.wrap, f.subpixel, &calls);
-            CHECK(calls == h);  // eine Zeile je Aufruf
+            CHECK(calls == h);  // one line per call
             REQUIRE(actual.size() == target.size());
             CHECK(actual == target);
         }
@@ -241,14 +241,14 @@ TEST_SUITE("MovementSlices")
         ScriptGridModule grid;
         grid.setPointCode("x=x*0.9");
         grid.setRectCoords(true);
-        CHECK(grid.continueTransTable(1.0) == ScriptGridModule::TransBuild::Error);  // nichts begonnen
+        CHECK(grid.continueTransTable(1.0) == ScriptGridModule::TransBuild::Error);  // nothing begun
 
         REQUIRE(grid.beginTransTable(w, h, false, true));
         CHECK(grid.transTableProgress() == doctest::Approx(0.0));
         CHECK(grid.continueTransTable(1.0e-9) == ScriptGridModule::TransBuild::Running);
         CHECK(grid.transTableProgress() == doctest::Approx(1.0 / h));
 
-        // Neubeginn verwirft den halben Bau; ohne Grenze geht er in einem Stueck durch
+        // starting anew discards the half-finished build; without a limit it goes through in one piece
         REQUIRE(grid.beginTransTable(w, h, false, true));
         CHECK(grid.continueTransTable(0.0) == ScriptGridModule::TransBuild::Done);
         const std::vector<int> a = grid.takeTransTable();
@@ -286,15 +286,15 @@ TEST_SUITE("MovementSlices")
             return;
         }
         SliceGuard guard;
-        CHECK(MultiEffectVisualizer::movementSliceMs() == doctest::Approx(0.0));  // Vorgabe
+        CHECK(MultiEffectVisualizer::movementSliceMs() == doctest::Approx(0.0));  // default
         MultiEffectVisualizer::clearMovementCache();
 
         const QSize size(96, 64);
         const std::string code = "x = x + (cos(y * 18) * .02); y = y + (sin(x * 14) * .03);";
-        constexpr int kFrames = 80;  // mehr als Zeilen: der Bau ist sicher fertig
+        constexpr int kFrames = 80;  // more than the lines: the build is certainly done
         constexpr float kDelta = 0.02f;
 
-        // --- sofort: die Tabelle steht im ersten Bild ------------------------
+        // --- immediate: the table is there in the first frame ----------------
         std::vector<QImage> target;
         {
             MultiEffectVisualizer vis;
@@ -310,11 +310,11 @@ TEST_SUITE("MovementSlices")
             }
             vis.cleanup();
         }
-        CHECK(MultiEffectVisualizer::movementTablesInCache() == 0);  // sofort teilt nichts
-        CHECK(different(target[0], target[kFrames - 1]) > 0);               // die Balken wandern
+        CHECK(MultiEffectVisualizer::movementTablesInCache() == 0);  // immediate shares nothing
+        CHECK(different(target[0], target[kFrames - 1]) > 0);               // the bars move
 
-        // --- in Scheiben: erst Gitter, nach dem Bau dieselben Bilder ---------
-        MultiEffectVisualizer::setMovementSliceMs(1.0e-9);  // eine Zeile je Bild
+        // --- in slices: the grid first, after the build the same images ------
+        MultiEffectVisualizer::setMovementSliceMs(1.0e-9);  // one line per frame
         int doneFrom = -1;
         {
             MultiEffectVisualizer vis;
@@ -327,7 +327,7 @@ TEST_SUITE("MovementSlices")
                 image.render(vis, kDelta, size);
                 if (vis.movementTableBuilding())
                 {
-                    CHECK(doneFrom < 0);  // einmal fertig, immer fertig
+                    CHECK(doneFrom < 0);  // once done, always done
                 }
                 else
                 {
@@ -338,12 +338,12 @@ TEST_SUITE("MovementSlices")
             }
             vis.cleanup();
         }
-        // kleinstes Budget: eine Zeile beim Besuch des Knotens, eine im Frame-Takt
+        // smallest budget: one line when the node is visited, one in the frame tick
         CHECK(doneFrom > 1);
         CHECK(doneFrom <= size.height());
         CHECK(MultiEffectVisualizer::movementTablesInCache() == 1);
 
-        // --- zweiter Renderer: die Tabelle kommt aus dem Speicher ------------
+        // --- second renderer: the table comes from the cache -----------------
         {
             MultiEffectVisualizer vis;
             vis.setChain(movementChain(code, true));
@@ -356,18 +356,18 @@ TEST_SUITE("MovementSlices")
                 CHECK_FALSE(vis.movementTableBuilding());
                 CHECK(different(image.image(), target[static_cast<size_t>(i)]) == 0);
             }
-            // andere Groesse = andere Tabelle: wieder ein Bau
+            // another size = another table: a build again
             const QSize large(128, 80);
             vis.resize(large);
             image.render(vis, kDelta, large);
             CHECK(vis.movementTableBuilding());
             vis.cleanup();
         }
-        CHECK(MultiEffectVisualizer::movementTablesInCache() == 1);  // der halbe Bau zaehlt nicht
+        CHECK(MultiEffectVisualizer::movementTablesInCache() == 1);  // the half-finished build does not count
 
-        // --- liest den gemeinsamen Zustand (Entscheid Patrik S94: a): baut
-        //     auch in Scheiben, wird aber nicht geteilt. reg00 ist hier nie
-        //     gesetzt (0), die Tabelle also dieselbe wie im Sofort-Betrieb.
+        // --- reads the shared state (decision Patrik S94: a): also builds
+        //     in slices, but is not shared. reg00 is never set
+        //     here (0), so the table is the same as in immediate mode.
         const std::string impure = "x = x + reg00 * 0.01 + 0.05;";
         QImage impureExpected;
         {
@@ -391,20 +391,20 @@ TEST_SUITE("MovementSlices")
             vis.resize(size);
             lumi::composer::Canvas image;
             image.render(vis, kDelta, size);
-            CHECK(vis.movementTableBuilding());  // auch der zweite Lauf baut selbst
+            CHECK(vis.movementTableBuilding());  // the second run also builds by itself
             for (int i = 1; i < kFrames; ++i) image.render(vis, kDelta, size);
             CHECK_FALSE(vis.movementTableBuilding());
             CHECK(different(image.image(), impureExpected) == 0);
             vis.cleanup();
         }
-        CHECK(MultiEffectVisualizer::movementTablesInCache() == 1);  // nichts dazugekommen
+        CHECK(MultiEffectVisualizer::movementTablesInCache() == 1);  // nothing added
     }
 
     TEST_CASE("Renderer: the build goes on every frame even when the node only gets its turn on the beat")
     {
-        // Befund Patrik S94 (Sichttest F7, „pixeliger"): ein Movement in einer
-        // Liste, die nur beim Beat rechnet, bekam eine Scheibe je Beat — das
-        // Gitter-Bild blieb viele Sekunden stehen.
+        // Finding Patrik S94 (sichttest F7, "more pixelated"): a Movement in a
+        // list that only computes on the beat got one slice per beat; the
+        // grid image stayed for many seconds.
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
@@ -429,9 +429,9 @@ TEST_SUITE("MovementSlices")
         }
         SliceGuard guard;
         MultiEffectVisualizer::clearMovementCache();
-        MultiEffectVisualizer::setMovementSliceMs(1.0e-9);  // eine Zeile je Scheibe
+        MultiEffectVisualizer::setMovementSliceMs(1.0e-9);  // one line per slice
 
-        // Wurzel → Liste „nur beim Beat, ein Bild lang" → Movement
+        // root → list "only on the beat, for one frame" → Movement
         ChainNode root;
         root.params = ListParams{};
         ChainNode clear;
@@ -451,10 +451,10 @@ TEST_SUITE("MovementSlices")
         beatList.children = {move};
         root.children = {clear, beam, beatList};
 
-        const QSize size(96, 64);  // 64 Zeilen
+        const QSize size(96, 64);  // 64 lines
         MultiEffectVisualizer vis;
         vis.setChain(root);
-        vis.setBeatPeriodOverride(30);  // Beat auf Bild 0, 30, 60, 90 …
+        vis.setBeatPeriodOverride(30);  // beat on frame 0, 30, 60, 90 …
         vis.initialize();
         vis.resize(size);
         lumi::composer::Canvas image;
@@ -464,9 +464,9 @@ TEST_SUITE("MovementSlices")
             image.render(vis, 0.02f, size);
             if (vis.movementTableBuilding()) ++buildFrames;
         }
-        // Vier Besuche des Knotens haetten allein vier Zeilen ergeben; mit dem
-        // Bau je Bild steht die Tabelle nach gut 64 Bildern und ist beim Beat
-        // auf Bild 90 uebernommen (und liegt im Speicher).
+        // Four visits of the node alone would have given four lines; with the
+        // build per frame the table is there after a good 64 frames and has been
+        // adopted at the beat on frame 90 (and is in the cache).
         CHECK(buildFrames > 30);
         CHECK(buildFrames < 70);
         CHECK_FALSE(vis.movementTableBuilding());

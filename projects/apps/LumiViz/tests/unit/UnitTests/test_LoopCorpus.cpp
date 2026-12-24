@@ -1,31 +1,31 @@
 /**
  ****************************************************************************************
- * @file   test_LoopKorpus.cpp
- * @brief  Saiteninstrumente: der Korpus — das gekoppelte Modell aus Decke, Boden und Luft
- *         nach Christensen/Vistisen; Parlor mit den Werten aus Hess (2013), Tab. 1,
- *         Classical guitar mit Wrights Satz TOP26 (1996, S. 138–140)
- *         (docs/audio/Saiten_Konzept.md; Entscheide Patrik S132: S-K4 a, S-K7 a, S-K8 a;
+ * @file   test_LoopCorpus.cpp
+ * @brief  String instruments: the body — the coupled model of top plate, back plate and air
+ *         after Christensen/Vistisen; Parlor with the values from Hess (2013), Tab. 1,
+ *         Classical guitar with Wright's set TOP26 (1996, pp. 138–140)
+ *         (docs/audio/Saiten_Konzept.md; decisions by Patrik S132: S-K4 a, S-K7 a, S-K8 a;
  *         S133: S-K10 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton, ohne Engine, ohne Qt-Anwendung. Der Beleg: das Modell hat seine beiden
- * gekoppelten Spitzen dort, wo Hess sie an der Gitarre gemessen hat (116 und 219 Hz,
- * S. 3) — eingegeben sind nur die entkoppelten Werte (Decke rund 211 Hz, Luft 130 Hz);
- * die Classical guitar hat ihre sieben Spitzen dort, wo Wright sie nennt (Abb. 7.1).
- * `LUMIVIZ_KORPUS_WAV=<Ordner>` legt Hoerproben ab.
+ * Without audio, without engine, without a Qt application. The evidence: the model has its two
+ * coupled peaks where Hess measured them on the guitar (116 and 219 Hz,
+ * p. 3) — only the uncoupled values are entered (top plate about 211 Hz, air 130 Hz);
+ * the Classical guitar has its seven peaks where Wright gives them (Fig. 7.1).
+ * `LUMIVIZ_KORPUS_WAV=<folder>` writes listening samples.
  ****************************************************************************************
  */
 
 #include <doctest.h>
 
-#include "loop/Recording.hpp"  // schreibeWav
+#include "loop/Recording.hpp"  // writeWav
 #include "loop/Instrument.hpp"
 #include "loop/StringSets.hpp"
 
-#include "StringMeasurement.hpp"  // betrag, spitze, db, teilton
+#include "StringMeasurement.hpp"  // magnitude, peak, dB, partial
 
 #include <QDir>
 #include <QJsonArray>
@@ -46,7 +46,7 @@ namespace
 
 constexpr int kRate = kStringRate;
 
-/// Der Betrag der Impulsantwort bei `hz` (ueber die ganze Antwort, ohne Fenster).
+/// The magnitude of the impulse response at `hz` (over the whole response, without a window).
 double responseAt(const std::vector<double>& response, double hz)
 {
     double re = 0.0;
@@ -60,7 +60,7 @@ double responseAt(const std::vector<double>& response, double hz)
     return std::sqrt(re * re + im * im);
 }
 
-/// Eine Saite *Extended KS* (oder Waveguide), mit oder ohne Korpus.
+/// One string *Extended KS* (or Waveguide), with or without body.
 template <class F>
 Instrument stringWith(F position)
 {
@@ -81,7 +81,7 @@ TEST_CASE("Loop string body: Parlor — the coupled peaks lie where Hess measure
     CHECK(bodyImpulseResponse(BodyKind::None, kRate, 100).empty());
     const std::vector<double> response = bodyImpulseResponse(BodyKind::Parlor, kRate, 2 * kRate);
     REQUIRE(response.size() == static_cast<std::size_t>(2 * kRate));
-    // die beiden groessten Spitzen zwischen 60 und 400 Hz, in Schritten von 0,5 Hz
+    // the two largest peaks between 60 and 400 Hz, in steps of 0.5 Hz
     std::vector<double> hz;
     std::vector<double> value;
     for (double f = 60.0; f <= 400.0; f += 0.5)
@@ -89,7 +89,7 @@ TEST_CASE("Loop string body: Parlor — the coupled peaks lie where Hess measure
         hz.push_back(f);
         value.push_back(responseAt(response, f));
     }
-    std::vector<std::pair<double, double>> peaks;  // (Betrag, Frequenz)
+    std::vector<std::pair<double, double>> peaks;  // (magnitude, frequency)
     for (std::size_t i = 1; i + 1 < value.size(); ++i)
         if (value[i] > value[i - 1] && value[i] >= value[i + 1]) peaks.emplace_back(value[i], hz[i]);
     REQUIRE(peaks.size() >= 2);
@@ -99,7 +99,7 @@ TEST_CASE("Loop string body: Parlor — the coupled peaks lie where Hess measure
     MESSAGE("Parlor: coupled peaks at " << low << " Hz and " << high << " Hz (Hess measured: 116 and 219 Hz)");
     CHECK(low == doctest::Approx(116.0).epsilon(0.05));
     CHECK(high == doctest::Approx(219.0).epsilon(0.05));
-    // und die zweite Spitze ist die staerkere (Hess Abb. 1a: rund 86 gegen 79 dB/N)
+    // and the second peak is the stronger one (Hess Fig. 1a: about 86 against 79 dB/N)
     const double difference = db(responseAt(response, high) / responseAt(response, low));
     MESSAGE("Parlor: second against first peak " << difference << " dB (read from Hess Fig. 1a: about +7 dB)");
     CHECK(difference > 0.0);
@@ -107,10 +107,10 @@ TEST_CASE("Loop string body: Parlor — the coupled peaks lie where Hess measure
 
 TEST_CASE("Loop string body: Classical guitar — the coupled peaks lie where Wright names them for TOP26")
 {
-    // eine halbe Sekunde reicht: die langsamste Mode (Luft, Q 30 bei 133 Hz) ist nach 72 ms auf 1/e
+    // half a second is enough: the slowest mode (air, Q 30 at 133 Hz) is down to 1/e after 72 ms
     const std::vector<double> response = bodyImpulseResponse(BodyKind::Classical, kRate, kRate / 2);
     REQUIRE(response.size() == static_cast<std::size_t>(kRate / 2));
-    // der Betrag bei hz nach Goertzel (eine Multiplikation je Abtastwert)
+    // the magnitude at hz after Goertzel (one multiplication per sample)
     const auto magnitudeAt = [&](double hz) {
         const double k = 2.0 * std::cos(2.0 * kPi * hz / kRate);
         double s1 = 0.0;
@@ -123,7 +123,7 @@ TEST_CASE("Loop string body: Classical guitar — the coupled peaks lie where Wr
         }
         return std::sqrt(std::max(0.0, s1 * s1 + s2 * s2 - k * s1 * s2));
     };
-    // die groesste Spitze im Fenster ±5 % um das Ziel, in Schritten von 0,25 Hz
+    // the largest peak in the window ±5 % around the target, in steps of 0.25 Hz
     const auto peakAround = [&](double target) {
         std::vector<double> hz;
         std::vector<double> value;
@@ -132,13 +132,13 @@ TEST_CASE("Loop string body: Classical guitar — the coupled peaks lie where Wr
             hz.push_back(f);
             value.push_back(magnitudeAt(f));
         }
-        std::pair<double, double> best{0.0, 0.0};  // (Betrag, Frequenz)
+        std::pair<double, double> best{0.0, 0.0};  // (magnitude, frequency)
         for (std::size_t i = 1; i + 1 < value.size(); ++i)
             if (value[i] > value[i - 1] && value[i] >= value[i + 1] && value[i] > best.first) best = {value[i], hz[i]};
         return best;
     };
-    // Wright S. 139, Abb. 7.1: „T(1,1)1 112 Hz, T(1,1)2 195 Hz, T(1,1)3 215 Hz, T(1,2) 435 Hz,
-    // T(3,1) 505 Hz, T(1,3) 674 Hz, T(5,1) 880 Hz“ — eingegeben sind nur die entkoppelten Werte
+    // Wright p. 139, Fig. 7.1: "T(1,1)1 112 Hz, T(1,1)2 195 Hz, T(1,1)3 215 Hz, T(1,2) 435 Hz,
+    // T(3,1) 505 Hz, T(1,3) 674 Hz, T(5,1) 880 Hz" — only the uncoupled values are entered
     constexpr std::array<double, 7> targets = {112.0, 195.0, 215.0, 435.0, 505.0, 674.0, 880.0};
     std::array<std::pair<double, double>, 7> found{};
     for (std::size_t i = 0; i < targets.size(); ++i)
@@ -152,7 +152,7 @@ TEST_CASE("Loop string body: Classical guitar — the coupled peaks lie where Wr
     for (std::size_t i = 0; i < targets.size(); ++i)
         row << " " << found[i].second << " Hz (" << db(found[i].first / found[1].first) << " dB)";
     MESSAGE("Classical: peaks" << row.str() << " — Wright Fig. 7.1: 112 195 215 435 505 674 880 Hz");
-    // die zweite des Tripletts ist die staerkste (Abb. 7.1: rund 85 dB, alle anderen darunter)
+    // the second of the triplet is the strongest (Fig. 7.1: about 85 dB, all others below)
     for (std::size_t i = 0; i < targets.size(); ++i)
         if (i != 1) CHECK(found[i].first < found[1].first);
 }
@@ -178,7 +178,7 @@ TEST_CASE("Loop string body: the file — Body and Body amount")
     Instrument readClassical;
     REQUIRE(fromJson(jsonClassical, readClassical));
     CHECK(readClassical == classical);
-    // ein Korpus, den das Programm nicht kennt: keiner
+    // a body that the program does not know: none
     QJsonObject foreign = layer;
     foreign[QStringLiteral("body")] = QStringLiteral("dreadnought");
     QJsonObject root = json;
@@ -189,7 +189,7 @@ TEST_CASE("Loop string body: the file — Body and Body amount")
 
 TEST_CASE("Loop string body: in the tone — it raises what lies around its peaks; Body amount 0 and a pickup leave it out")
 {
-    // A2 (110 Hz) liegt nah an der ersten Spitze: mit Korpus steigt der Grundton gegen den fuenften Teilton
+    // A2 (110 Hz) lies close to the first peak: with the body the fundamental rises against the fifth partial
     const double f0 = toneHz(45);
     const auto ratio = [&](const Instrument& instrument) {
         const Sound tone = renderTone(instrument, 45, 1200.0, kRate);
@@ -203,7 +203,7 @@ TEST_CASE("Loop string body: in the tone — it raises what lies around its peak
     MESSAGE("fundamental against partial 5: without body " << without << " dB, with Parlor " << with << " dB");
     CHECK(with > without + 3.0);
 
-    // Body amount 0: die Saite allein, Bit fuer Bit
+    // Body amount 0: the string alone, bit for bit
     const Sound alone = renderTone(stringWith([](Layer&) {}), 45, 600.0, kRate);
     CHECK(renderTone(stringWith([](Layer& s) {
                          s.body = BodyKind::Parlor;
@@ -211,7 +211,7 @@ TEST_CASE("Loop string body: in the tone — it raises what lies around its peak
                      }),
                      45, 600.0, kRate)
               .data == alone.data);
-    // ein magnetischer Tonabnehmer nimmt die Saite selbst ab: der Korpus wirkt nicht
+    // a magnetic pickup senses the string itself: the body has no effect
     const auto waveguide = [](BodyKind body) {
         return stringWith([&](Layer& s) {
             s.stringModel = StringModel::Waveguide;

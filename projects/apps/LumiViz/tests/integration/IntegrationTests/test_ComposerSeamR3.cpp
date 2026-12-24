@@ -1,25 +1,25 @@
 /**
  ****************************************************************************************
- * @file   test_ComposerNahtR3.cpp
- * @brief  Composer, Stufe C2a: die Composer-Naht R3 im Render-Thread — eine
- *         Bildquelle neben dem einen Visualizer (docs/ui/Composer_Konzept.md §12.2)
+ * @file   test_ComposerSeamR3.cpp
+ * @brief  Composer, stage C2a: the Composer seam R3 in the render thread — an
+ *         image source beside the one visualizer (docs/ui/Composer_Konzept.md §12.2)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Der Vergleichslauf und die uebrigen Unit-Tests beruehren den Render-Thread
- * nicht — dieser Test ist der Beleg fuer R3. Er faehrt den echten Thread an
- * einem echten Fenster, mit zaehlenden Visualizern ohne eigenes GL:
- *  - Platz leer („Composer aus"): der eine Visualizer wird angelegt, bekommt
- *    Audiodaten und rechnet jedes Bild.
- *  - Platz besetzt: die Bildquelle rechnet, der Visualizer ruht, beide bekommen
- *    Audiodaten und Groesse.
- *  - Wegnehmen: die Bildquelle wird auf dem Render-Thread aufgeraeumt und
- *    geloescht, der Visualizer rechnet weiter.
- *  - Herunterfahren mit besetztem Platz: beide werden aufgeraeumt.
+ * The comparison run and the other unit tests do not touch the render thread —
+ * this test is the evidence for R3. It runs the real thread on
+ * a real window, with counting visualizers without GL of their own:
+ *  - Slot empty ("Composer off"): the one visualizer is created, receives
+ *    audio data and computes every frame.
+ *  - Slot occupied: the image source computes, the visualizer rests, both receive
+ *    audio data and size.
+ *  - Removal: the image source is cleaned up and deleted on the render thread,
+ *    the visualizer continues to compute.
+ *  - Shutdown with the slot occupied: both are cleaned up.
  *
- * Rueckbau (Konzept §12): diese Datei loeschen, Zeile in Source.cmake nehmen.
+ * Removal (concept §12): delete this file, take the line out of Source.cmake.
  ****************************************************************************************
  */
 
@@ -47,7 +47,7 @@ std::atomic<int> g_deleted{0};
 std::atomic<int> g_cleanedUpBeforeDelete{0};
 std::atomic<QThread*> g_deleteThread{nullptr};
 
-/// Visualizer ohne eigenes GL: zaehlt, was der Render-Thread mit ihm tut.
+/// Visualizer without GL of its own: counts what the render thread does with it.
 struct Counter : IVisualizer
 {
     std::atomic<bool> created{false};
@@ -88,8 +88,8 @@ struct Counter : IVisualizer
     void updateSpectrum(const float*, int) override { ++spectra; }
 };
 
-/// Warten, bis die Bedingung gilt — die Ereignisschleife laeuft dabei weiter
-/// (das Fenster braucht sie fuer Expose und Resize).
+/// Wait until the condition holds — the event loop keeps running meanwhile
+/// (the window needs it for expose and resize).
 bool wait(const std::function<bool()>& condition, int maxMs = 5000)
 {
     QElapsedTimer clock;
@@ -145,18 +145,18 @@ TEST_CASE("Composer R3: image source in the render thread — empty as always; o
 
     SUBCASE("Procedure")
     {
-        // --- Platz leer: der eine Visualizer wie immer -----------------------
+        // --- slot empty: the one visualizer as always -----------------------
         CHECK(chain.creates == 1);
         CHECK(chain.createThread.load() == &thread);
         CHECK(chain.cleanUps == 0);
         thread.updateAudio(spectrum, 4, nullptr, 0);
         CHECK(wait([&] { return chain.spectra == 1; }));
-        // ein Snapshot wird genau einmal gereicht, nicht je Bild
+        // a snapshot is passed on exactly once, not per frame
         const int framesBefore = chain.images;
         CHECK(wait([&] { return chain.images >= framesBefore + 5; }));
         CHECK(chain.spectra == 1);
 
-        // --- Platz besetzt: die Bildquelle rechnet, die Kette ruht -----------
+        // --- slot occupied: the image source computes, the chain rests -----------
         auto source = std::make_unique<Counter>();
         source->reportDelete = true;
         Counter* q = source.get();
@@ -164,19 +164,19 @@ TEST_CASE("Composer R3: image source in the render thread — empty as always; o
         REQUIRE(wait([&] { return q->images >= 1; }));
         CHECK(q->creates == 1);
         CHECK(q->createThread.load() == &thread);
-        CHECK(q->sizes >= 1);  // bekommt beim Anlegen die Fenstergroesse
+        CHECK(q->sizes >= 1);  // receives the window size on creation
 
         const int chainBefore = chain.images;
         const int sourceBefore = q->images;
         CHECK(wait([&] { return q->images >= sourceBefore + 5; }));
         CHECK(chain.images == chainBefore);
-        CHECK(chain.cleanUps == 0);  // bleibt angelegt
+        CHECK(chain.cleanUps == 0);  // stays created
 
-        // Audiodaten an beide
+        // audio data to both
         thread.updateAudio(spectrum, 4, nullptr, 0);
         CHECK(wait([&] { return q->spectra == 1 && chain.spectra == 2; }));
 
-        // Groesse an beide
+        // size to both
         const int chainResizes = chain.sizes;
         const int sourceResizes = q->sizes;
         window.resize(200, 150);
@@ -184,7 +184,7 @@ TEST_CASE("Composer R3: image source in the render thread — empty as always; o
             return chain.sizes > chainResizes && q->sizes > sourceResizes;
         }));
 
-        // --- Wegnehmen: aufraeumen und loeschen auf dem Render-Thread --------
+        // --- removal: clean up and delete on the render thread --------
         g_deleted = 0;
         thread.setImageSource(nullptr, std::move(source));
         REQUIRE(wait([&] { return g_deleted == 1; }));
@@ -193,11 +193,11 @@ TEST_CASE("Composer R3: image source in the render thread — empty as always; o
 
         const int chainAfter = chain.images;
         CHECK(wait([&] { return chain.images >= chainAfter + 5; }));
-        CHECK(chain.creates == 1);  // nie neu angelegt
+        CHECK(chain.creates == 1);  // never created again
         CHECK(chain.cleanUps == 0);
 
-        // --- Herunterfahren mit besetztem Platz ------------------------------
-        Counter second;  // gehoert dem Test wie sonst der Fassade
+        // --- shutdown with the slot occupied ------------------------------
+        Counter second;  // belongs to the test, as otherwise to the facade
         thread.setImageSource(&second, nullptr);
         REQUIRE(wait([&] { return second.images >= 1; }));
         thread.stopAndWait();
@@ -212,9 +212,9 @@ TEST_CASE("Composer R3: image source in the render thread — empty as always; o
         Counter* q = source.get();
         g_deleted = 0;
         {
-            // Unter dem Render-Mutex steht der Thread vor dem naechsten Bild —
-            // beide Kommandos liegen dann sicher im selben Durchlauf oder das
-            // erste wurde noch nicht angefasst.
+            // Under the render mutex the thread stands before the next frame —
+            // both commands are then certain to be in the same pass, or the
+            // first one has not been touched yet.
             QMutexLocker support(&renderMutex);
             thread.setImageSource(q, nullptr);
             thread.setImageSource(nullptr, std::move(source));

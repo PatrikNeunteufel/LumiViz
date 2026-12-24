@@ -1,18 +1,18 @@
 /**
  ****************************************************************************************
  * @file   test_IsfGlSmoke.cpp
- * @brief  GL-Smoke-Test des ISF-Filters (S72): kompiliert und LINKT das
- *         Programm-Paar in einem echten 3.3-Core-Kontext
+ * @brief  GL smoke test of the ISF filter (S72): compiles and LINKS the
+ *         program pair in a real 3.3 core context
  *
- * Der Wrapper-Test prueft den TEXT. Ob der Treiber ihn auch annimmt, sagt nur
- * ein echter Kontext — und genau dort schlagen die Dinge zu, die man im Text
- * nicht sieht: `gl_FragColor` gibt es in 330 Core nicht mehr, `#define main`
- * muss sauber aufgehen, und ein Fragment-Shader linkt nur, wenn die Varyings
- * der Vertex-Stufe wirklich passen (Befund S70: `filter` ist reserviert und
- * fiel erst am Treiber auf).
+ * The wrapper test checks the TEXT. Whether the driver accepts it as well, only a
+ * real context can tell — and that is exactly where the things strike that cannot
+ * be seen in the text: `gl_FragColor` no longer exists in 330 core, `#define main`
+ * has to expand cleanly, and a fragment shader only links if the varyings of the
+ * vertex stage really match (finding S70: `filter` is reserved and only surfaced
+ * at the driver).
  *
- * Zwei Ebenen wie beim Kopf-Leser: Fixtures aus dem Repo (laufen immer) und
- * der Vidvox-Korpus unter `../ref/isf`, falls geklont.
+ * Two layers as with the header reader: fixtures from the repo (always run) and
+ * the Vidvox corpus under `../ref/isf`, if cloned.
  *
  * @author Patrik Neunteufel
  * @date   August 2026
@@ -52,8 +52,8 @@ std::filesystem::path repoRoot()
     return QString::fromUtf8(f.readAll());
 }
 
-/// Uebersetzt eine ISF-Datei und linkt das Programm-Paar. Leerer Rueckgabe-
-/// wert = alles gut, sonst der Treiber-Log.
+/// Compiles an ISF file and links the program pair. Empty return value = all
+/// good, otherwise the driver log.
 [[nodiscard]] std::string linkIsf(const QString& fsContent, const QString& name,
                                    const QString& vsContent)
 {
@@ -102,8 +102,8 @@ TEST_CASE("IsfGlSmoke: the prelude links in the 3.3 core context")
     REQUIRE(surface.isValid());
     REQUIRE(ctx.makeCurrent(&surface));
 
-    // (1) Leerer Knoten — ein frisch eingefuegter muss linken, sonst haette
-    //     der Nutzer sofort einen Fehler im Panel stehen.
+    // (1) Empty node — a freshly inserted one must link, otherwise the user
+    //     would have an error in the panel right away.
     {
         QOpenGLShaderProgram empty;
         CHECK(empty.addShaderFromSourceCode(
@@ -114,7 +114,7 @@ TEST_CASE("IsfGlSmoke: the prelude links in the 3.3 core context")
         CHECK_MESSAGE(empty.link(), empty.log().toStdString());
     }
 
-    // (2) Der Starter-Shader des Knotens.
+    // (2) The starter shader of the node.
     {
         const std::vector<lumi::multieffect::IsfImageSource> q = {
             {"inputImage", lumi::multieffect::isffilter::kSourceChain}};
@@ -128,7 +128,7 @@ TEST_CASE("IsfGlSmoke: the prelude links in the 3.3 core context")
         CHECK_MESSAGE(st.link(), st.log().toStdString());
     }
 
-    // (3) Die Fixtures — je eine Sorte, inkl. .vs-Begleiter.
+    // (3) The fixtures — one of each kind, incl. .vs companions.
     const QString fixDir =
         QString::fromStdString((repoRoot() / "asset" / "testdata" / "isf").string());
     for (const char* name : {"posterize", "generator", "uebergang", "alle_typen"})
@@ -144,8 +144,8 @@ TEST_CASE("IsfGlSmoke: the prelude links in the 3.3 core context")
         const QString vs = readFile(fixDir + QStringLiteral("/kanten.vs"));
         REQUIRE(!fs.isEmpty());
         REQUIRE(!vs.isEmpty());
-        // Der .vs bleibt eine EIGENE Stufe — hier zeigt sich, ob die Varyings
-        // zwischen beiden Stufen wirklich zusammenpassen.
+        // The .vs stays a stage of its OWN — this shows whether the varyings
+        // between the two stages really match.
         const std::string log = linkIsf(fs, QStringLiteral("kanten"), vs);
         CHECK_MESSAGE(log.empty(), "edges: ", log);
     }
@@ -211,12 +211,12 @@ TEST_CASE("IsfGlSmoke: reference corpus links (Vidvox ISF files)")
     MESSAGE("ISF-GL-Smoke: ", ok, " of ", total, " files compiled and linked");
     for (const auto& f : errorText) MESSAGE("  ", f);
     CHECK(total > 0);
-    // Kein 100-%-Anspruch, aber eine SCHARFE Untergrenze: mit dem
-    // Multipass-Ausbau (S72) stieg die Quote von 251 auf 321 von 327 (98 %).
-    // Die verbleibenden brauchen Dinge, die es bei uns nicht gibt —
-    // `cursorImage` (VDMX-Mauszeiger) — oder haben eigene GLSL-Dialekt-
-    // Fehler (`uint` gegen `int`). 95 % faengt einen Rueckschritt, ohne
-    // einen unehrlichen Vollstaendigkeits-Anspruch zu behaupten.
+    // No claim of 100 %, but a SHARP lower limit: with the multipass extension
+    // (S72) the rate rose from 251 to 321 of 327 (98 %).
+    // The remaining ones need things we do not have —
+    // `cursorImage` (VDMX mouse cursor) — or have GLSL dialect errors of their
+    // own (`uint` against `int`). 95 % catches a regression without
+    // making a dishonest claim of completeness.
     CHECK(ok * 100 / total >= 95);
     ctx.doneCurrent();
 }

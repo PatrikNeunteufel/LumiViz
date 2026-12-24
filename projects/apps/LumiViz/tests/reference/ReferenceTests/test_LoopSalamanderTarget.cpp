@@ -1,18 +1,18 @@
 /**
  ****************************************************************************************
- * @file   test_LoopSalamanderZiel.cpp
- * @brief  Loop, Stufe 31d-7 B, 7.5.9: das Ziel der Suche — Verhaeltnis zur Toleranz mit Untergrenze, Summe je Taste,
- *         die Kurven der Suche und der Ton des Modells an den Ebenen v6, v10, v16 (docs/audio/Spielweisen_Konzept.md
- *         §4.1; Entscheide Patrik S156/S157/S161: ZF1 a, ZF5 a, ZF6 a, SP2 a, SG1 a–SG3 a, UG1 a)
+ * @file   test_LoopSalamanderTarget.cpp
+ * @brief  Loop, stage 31d-7 B, 7.5.9: the target of the search — ratio to the tolerance with a lower limit, sum per key,
+ *         the curves of the search and the tone of the model at the layers v6, v10, v16 (docs/audio/Spielweisen_Konzept.md
+ *         §4.1; decisions Patrik S156/S157/S161: ZF1 a, ZF5 a, ZF6 a, SP2 a, SG1 a–SG3 a, UG1 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * `LUMIVIZ_75_NULLPROBE=<Ordner>` wertet das heutige Modell einmal aus — die reine Vorgabe, Startpunkt 1 und
- * Startpunkt 2 der Suche — und legt `nullprobe.txt` in den Ordner; ohne die Variable meldet der Fall das und prueft
- * nichts. Der Fall „Salamander gegen sich selbst“ misst *Salamander* an Taste 60 und braucht `LUMIVIZ_SALAMANDER`.
- ****************************************************************************************
+ * `LUMIVIZ_75_NULLPROBE=<Ordner>` evaluates today's model once — the pure default, starting point 1 and
+ * starting point 2 of the search — and stores `nullprobe.txt` in the folder; without the variable the case reports that
+ * and checks nothing. The case "Salamander gegen sich selbst" measures *Salamander* at key 60 and needs
+ * `LUMIVIZ_SALAMANDER`. ****************************************************************************************
  */
 
 #include <doctest.h>
@@ -63,7 +63,7 @@ const char* compilerName()
 #endif
 }
 
-/// Eine Groesse mit den Werten am Kanalmittel je Ebene.
+/// A quantity with the values at the channel mean per layer.
 QuantityPerLayer size(const std::string& name, Scale scale, const std::vector<double>& mean)
 {
     QuantityPerLayer g{name, scale, {}};
@@ -93,25 +93,25 @@ const Deviation& deviation(const KeySum& t, const std::string& name)
 
 TEST_CASE("Loop Salamander 7.5.9 target: lower limit and ratio")
 {
-    // UG1 a: die Messgenauigkeit — 3 % bei Zeiten, 0,5 dB, 2 % des Ziels bei Cent
+    // UG1 a: the measurement accuracy — 3 % for times, 0.5 dB, 2 % of the target for cents
     CHECK(lowerLimit(Scale::Factor, 2.0) == doctest::Approx(std::log(1.03)));
     CHECK(lowerLimit(Scale::Decibel, -12.0) == doctest::Approx(0.5));
     CHECK(lowerLimit(Scale::Cent, 5.0) == doctest::Approx(0.1));
     CHECK(lowerLimit(Scale::Cent, -5.0) == doctest::Approx(0.1));
 
     KeyTargets target;
-    target["vorwaerts_t60"] = targetQuantity(Scale::Factor, 2.0, 0.2);   // Toleranz ueber der Untergrenze
-    target["knick_tiefe_db"] = targetQuantity(Scale::Decibel, -3.0, 0.1);  // darunter: auf 0,5 dB angehoben
-    target["schwebung_db_1"] = targetQuantity(Scale::Decibel, 4.0, 1.0);   // das Modell gibt sie nicht her
+    target["vorwaerts_t60"] = targetQuantity(Scale::Factor, 2.0, 0.2);   // Tolerance above the lower limit
+    target["knick_tiefe_db"] = targetQuantity(Scale::Decibel, -3.0, 0.1);  // below: raised to 0.5 dB
+    target["schwebung_db_1"] = targetQuantity(Scale::Decibel, 4.0, 1.0);   // the model does not yield it
     const std::vector<QuantityPerLayer> model{size("vorwaerts_t60", Scale::Factor, {2.3, 2.4, 2.5}),
                                              size("knick_tiefe_db", Scale::Decibel, {-2.0, -4.0, -1.0}),
-                                             size("t60_spaet", Scale::Factor, {9.0})};  // ohne Ziel: zaehlt nicht
+                                             size("t60_spaet", Scale::Factor, {9.0})};  // without a target: does not count
     const KeySum t = compare(60, target, model);
     CHECK(t.midi == 60);
     REQUIRE(t.quantities.size() == 3);
 
     const Deviation& v = deviation(t, "vorwaerts_t60");
-    CHECK(v.model == doctest::Approx(2.4));  // der Median der Ebenen
+    CHECK(v.model == doctest::Approx(2.4));  // the median of the layers
     CHECK(v.tolerance == doctest::Approx(0.2));
     CHECK(v.ratio == doctest::Approx(std::log(1.2) / 0.2));
     CHECK(v.hit);
@@ -121,7 +121,7 @@ TEST_CASE("Loop Salamander 7.5.9 target: lower limit and ratio")
     CHECK(k.model == doctest::Approx(-2.0));
     CHECK(k.tolerance == doctest::Approx(0.5));
     CHECK(k.ratio == doctest::Approx(2.0));
-    CHECK(k.residual == doctest::Approx(2.0));  // das Modell liegt ueber dem Ziel
+    CHECK(k.residual == doctest::Approx(2.0));  // the model lies above the target
     CHECK(v.residual == doctest::Approx(std::log(1.2) / 0.2));
     CHECK_FALSE(k.hit);
 
@@ -135,7 +135,8 @@ TEST_CASE("Loop Salamander 7.5.9 target: lower limit and ratio")
     CHECK(t.missingCount == 1);
     CHECK_FALSE(t.done);
 
-    // eine Taste, an der alles trifft, ist fertig; ein Ziel von null in Cent hat die Untergrenze null — das Modell fehlt dann
+    // a key at which everything hits is done; a target of zero in cents has the lower limit zero — the model is then
+    // missing
     KeyTargets onlyOne;
     onlyOne["vorwaerts_t60"] = targetQuantity(Scale::Factor, 2.0, 0.2);
     CHECK(compare(63, onlyOne, model).done);
@@ -143,7 +144,7 @@ TEST_CASE("Loop Salamander 7.5.9 target: lower limit and ratio")
     null["schwebung_cent_1"] = TargetQuantity{Scale::Cent, Value{0.0, 11}, Tolerance{Scale::Cent, 0.0, 0.0, 10, 11}};
     CHECK(compare(63, null, {size("schwebung_cent_1", Scale::Cent, {0.0})}).quantities.front().missing);
 
-    // gesamt: Ausreisser ueber dem Dreifachen des Mittels der Tastensummen (SP2 a)
+    // total: outliers above three times the mean of the key sums (SP2 a)
     std::vector<KeySum> keys(4);
     for (int i = 0; i < 4; ++i)
     {
@@ -198,7 +199,7 @@ TEST_CASE("Loop Salamander 7.5.9 target: Salamander against itself (LUMIVIZ_SALA
     for (QuantityPerLayer& g : envelopeQuantities(measurements, single)) sizes.push_back(std::move(g));
     const KeyTargets& target = targets->at(key.midi);
 
-    // alle Ebenen zusammen: der Median ist das Ziel selbst (die Datei haelt sechs Stellen)
+    // all layers together: the median is the target itself (the file keeps six digits)
     const KeySum whole = compare(key.midi, target, sizes);
     CHECK(whole.missingCount == 0);
     for (const Deviation& a : whole.quantities)
@@ -207,8 +208,8 @@ TEST_CASE("Loop Salamander 7.5.9 target: Salamander against itself (LUMIVIZ_SALA
         CHECK(a.ratio < 1e-3);
     }
 
-    // je Ebene fuer sich (Lesart Claude S162): die Toleranz ist die eigene Streuung — der Median der r liegt bei
-    // hoechstens 1
+    // each layer on its own (reading Claude S162): the tolerance is its own spread — the median of the r lies at
+    // most at 1
     std::vector<double> r;
     for (std::size_t e = 0; e < envelopes.size(); ++e)
     {
@@ -234,7 +235,7 @@ TEST_CASE("Loop Salamander 7.5.9 target: curves of the search")
     REQUIRE(keys.size() == 30);
     const modeltest::SearchSpace space = modeltest::searchSpace(defaultValue, keys, *structures);
 
-    // neun Kurven; im Chor ab zwei Saiten liegen 26 Tasten (ab 33), bei einer Saite 4 (21–30)
+    // nine curves; in the course from two strings on lie 26 keys (from 33), with one string 4 (21–30)
     const std::vector<std::string> names{"decay", "lateDecay", "highDecay", "detune", "u leise", "u laut", "gamma", "delta", "h"};
     REQUIRE(space.curves.size() == names.size());
     for (std::size_t k = 0; k < names.size(); ++k)
@@ -263,8 +264,8 @@ TEST_CASE("Loop Salamander 7.5.9 target: curves of the search")
         return static_cast<std::size_t>(std::find(k.keys.begin(), k.keys.end(), key) - k.keys.begin());
     };
 
-    // Grenzen und Start nach der Tabelle: decay Faktor 3 um die Vorgabe, gamma 0–45 mit Start 30, u Start 0,25 (die
-    // Vorgabe ist 0), detune bis 6 Cent (ab 90 bis 7,5), h 0–1 mit Start 0
+    // Limits and start after the table: decay factor 3 around the default, gamma 0–45 with start 30, u start 0.25 (the
+    // default is 0), detune up to 6 cents (from 90 up to 7.5), h 0–1 with start 0
     const modeltest::SearchCurve& decay = find("decay");
     const double d60 = lumi::core_models::valueAtNote(defaultValue.decayS, 60, lumi::core_models::Scale::Logarithmic);
     CHECK(decay.start[index(decay, 60)] == doctest::Approx(d60));
@@ -288,8 +289,8 @@ TEST_CASE("Loop Salamander 7.5.9 target: curves of the search")
     CHECK(high.bottom[index(high, 60)] == doctest::Approx(hu));
     CHECK(high.top[index(high, 60)] == doctest::Approx(ho));
 
-    // detune an 60 (SG3 a): der Median ueber die Teiltoene mit Schwebung von 1200·log₂(1 + f / (k·f_Taste)) — Median wie
-    // ueberall in der Messung (`detail::median`): bei gerader Zahl der obere der beiden mittleren Werte
+    // detune at 60 (SG3 a): the median over the partials with beating of 1200·log₂(1 + f / (k·f_key)) — median as
+    // everywhere in the measurement (`detail::median`): for an even number the upper of the two middle values
     {
         std::vector<double> cent;
         const ToneStructure& s = structures->at(60);
@@ -303,7 +304,7 @@ TEST_CASE("Loop Salamander 7.5.9 target: curves of the search")
                                        << lumi::core_models::valueAtNote(defaultValue.detuneCent, 60, lumi::core_models::Scale::Linear));
     }
 
-    // Startpunkt 2: log × 1,6, linear + 0,25 des Bereichs, in den Grenzen
+    // Starting point 2: log × 1.6, linear + 0.25 of the range, within the limits
     const std::vector<double> x1 = modeltest::startPoint(space, 1);
     const std::vector<double> x2 = modeltest::startPoint(space, 2);
     REQUIRE(x1.size() == space.number());
@@ -318,8 +319,8 @@ TEST_CASE("Loop Salamander 7.5.9 target: curves of the search")
         CHECK(x2[u] == doctest::Approx(0.5));
     }
 
-    // die Saite aus Startpunkt 1: an jeder gemessenen Taste der Start bzw. die Vorgabe; keine Abweichungen; die spaete
-    // Stufe nie kuerzer als die fruehe
+    // the string from starting point 1: at every measured key the start or the default; no deviations; the late
+    // stage never shorter than the early one
     const HammerString stringIndex = modeltest::stringFrom(space, x1);
     for (const modeltest::SearchCurve& k : space.curves)
     {
@@ -338,7 +339,7 @@ TEST_CASE("Loop Salamander 7.5.9 target: curves of the search")
               lumi::core_models::valueAtNote(stringIndex.decayS, t, lumi::core_models::Scale::Logarithmic) * (1.0 - 1e-12));
     CHECK(lumi::core_models::valueAtNote(stringIndex.polarizationCent, 33, lumi::core_models::Scale::Linear) == doctest::Approx(0.0).epsilon(1e-12));
 
-    // ein Stuetzpunkt wirkt an den gemessenen Tasten nur auf seine Taste (die Grundlage der Jacobi-Matrix je Kurve, 7.5.10)
+    // a support point acts at the measured keys only on its own key (the basis of the Jacobian per curve, 7.5.10)
     std::vector<double> x = x1;
     x[space.ab(0) + index(decay, 60)] += 0.1;
     const HammerString different = modeltest::stringFrom(space, x);
@@ -362,7 +363,7 @@ TEST_CASE("Loop Salamander 7.5.9 target: model tone at key 60")
     const std::vector<QuantityPerLayer> sizes = modeltest::modelAt(lumi::core_models::hammer::defaultHammerString(), 60, structures->at(60));
     const double duration = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
 
-    // 18 Groessen, jede mit drei Ebenen; jede Groesse des Ziels ist da oder als fehlend benannt
+    // 18 quantities, each with three layers; every quantity of the target is there or named as missing
     REQUIRE(sizes.size() == 18);
     for (const QuantityPerLayer& g : sizes) CHECK(g.layers.size() == modeltest::kSearchLayers.size());
     const KeySum t = compare(60, targets->at(60), sizes);
@@ -420,7 +421,7 @@ TEST_CASE("Loop Salamander 7.5.9 null probe (LUMIVIZ_75_NULLPROBE)")
         MESSAGE(std::string(title[s]) << ": sum r^2 " << g.sum << ", hit " << g.hit << " / " << g.quantities << ", missing " << g.missingCount
                          << ", finished keys " << g.done);
     }
-    // je Groesse ueber die Tasten: wie viele getroffen, Median r — welche Groessen das Modell heute trifft
+    // per quantity over the keys: how many hit, median r — which quantities the model hits today
     b << "\n## Je Groesse ueber die Tasten (getroffen / mit Ziel, fehlend, Median r)\n";
     for (std::size_t s = 0; s < strings.size(); ++s)
     {

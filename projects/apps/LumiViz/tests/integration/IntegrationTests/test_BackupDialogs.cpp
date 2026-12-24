@@ -1,12 +1,12 @@
 /**
- * @file test_DatensicherungDialoge.cpp
- * @brief Die Dialoge fuer Export und Import der eigenen Daten
- *        (docs/core-services/Datenablage_Konzept.md §4a, Stufe A4b) — ohne
- *        gezeigtes Fenster, in Wegwerf-Ordnern, die Einstellungen in einer
- *        Ini-Datei.
+ * @file test_BackupDialogs.cpp
+ * @brief The dialogs for export and import of the user's own data
+ *        (docs/core-services/Datenablage_Konzept.md §4a, stage A4b) — without
+ *        a shown window, in throwaway folders, the settings in an
+ *        INI file.
  *
- * Bilder zum Ansehen: `LUMIVIZ_EXPORT_DIALOG_BILD`, `LUMIVIZ_IMPORT_DIALOG_BILD`
- * und `LUMIVIZ_IMPORT_WAHL_BILD=<datei.png>`.
+ * Images to look at: `LUMIVIZ_EXPORT_DIALOG_BILD`, `LUMIVIZ_IMPORT_DIALOG_BILD`
+ * and `LUMIVIZ_IMPORT_WAHL_BILD=<datei.png>`.
  */
 
 #include <doctest.h>
@@ -106,7 +106,7 @@ TEST_CASE("Data backup dialog Export: areas with number; lyrics and settings off
     DataExportDialog dialog(a.source, nullptr, &a.settings);
     CHECK(dialog.windowTitle() == QStringLiteral("Export your data"));
 
-    // je Bereich eine Zeile; anfangs an ist alles Eigene mit Namen
+    // one row per area; everything own that has a name is on at first
     for (const ds::Area& range : ds::areas())
     {
         CAPTURE(range.id.toStdString());
@@ -122,10 +122,10 @@ TEST_CASE("Data backup dialog Export: areas with number; lyrics and settings off
     auto* button = dialog.findChild<QPushButton*>(QStringLiteral("dataExportRun"));
     REQUIRE(sum != nullptr);
     REQUIRE(button != nullptr);
-    // 3 + 2 + 1 + 1 + 1 Dateien in fuenf Bereichen (ohne die Songtexte)
+    // 3 + 2 + 1 + 1 + 1 files in five areas (without the lyrics)
     CHECK(sum->text() == QStringLiteral("8 file(s) in 5 group(s)"));
     CHECK(button->isEnabled());
-    // der vorgeschlagene Name traegt das Datum und die Endung
+    // the suggested name carries the date and the extension
     CHECK(QFileInfo(dialog.target()).fileName().startsWith(QStringLiteral("LumiViz_20")));
     CHECK(dialog.target().endsWith(QStringLiteral(".lvdata")));
 
@@ -134,7 +134,7 @@ TEST_CASE("Data backup dialog Export: areas with number; lyrics and settings off
     CHECK(sum->text() == QStringLiteral("10 file(s) in 6 group(s), and settings"));
     image(dialog, "LUMIVIZ_EXPORT_DIALOG_BILD");
 
-    // Select none: nichts zu exportieren, der Knopf ist aus; Select all holt alles
+    // Select none: nothing to export, the button is off; Select all gets everything
     dialog.findChild<QPushButton*>(QStringLiteral("dataExportNone"))->click();
     CHECK(sum->text() == QStringLiteral("0 file(s) in 0 group(s)"));
     CHECK_FALSE(button->isEnabled());
@@ -144,7 +144,7 @@ TEST_CASE("Data backup dialog Export: areas with number; lyrics and settings off
     CHECK(dialog.choice().settings);
     CHECK(button->isEnabled());
 
-    // ohne Ziel kein Export
+    // no export without a target
     dialog.setTarget(QString());
     CHECK_FALSE(button->isEnabled());
 }
@@ -162,7 +162,7 @@ TEST_CASE("Data backup dialog Export: writes the file; remembers the folder; app
     DataExportDialog dialog(a.source, nullptr, &a.settings);
     dialog.setOn(QStringLiteral("settings"), true);
     dialog.setOn(QStringLiteral("composer"), false);
-    // ohne Endung getippt
+    // typed without an extension
     dialog.setTarget(QDir(a.tmp.path()).filePath(QStringLiteral("sicherung")));
     const ds::ExportResult result = dialog.execute();
     REQUIRE_MESSAGE(result.ok, result.errorText.toStdString());
@@ -191,11 +191,11 @@ TEST_CASE("Data backup dialog Import: only what is in the file; numbers and equa
     {
         DataExportDialog exportDialog(a.source, nullptr, &a.settings);
         exportDialog.setOn(QStringLiteral("settings"), true);
-        exportDialog.setOn(QStringLiteral("composer"), false);  // steckt dann nicht in der Datei
+        exportDialog.setOn(QStringLiteral("composer"), false);  // is then not in the file
         exportDialog.setTarget(a.file);
         REQUIRE(exportDialog.execute().ok);
     }
-    // am Ziel: zwei Namen vergeben, eine Datei gleich
+    // at the target: two names taken, one file the same
     place(a.target, QStringLiteral("presets/visuals/equalizer/Neon bars.json"), "meine fassung");
     place(a.target, QStringLiteral("presets/gradients/Sunset.json"), "mein abend");
     place(a.target, QStringLiteral("presets/gradients/Ice.json"), "ice");
@@ -209,12 +209,12 @@ TEST_CASE("Data backup dialog Import: only what is in the file; numbers and equa
     auto* header = dialog.findChild<QLabel*>(QStringLiteral("dataImportHead"));
     REQUIRE(header != nullptr);
     CHECK(header->text().startsWith(QStringLiteral("sicherung.lvdata · exported with LumiViz ")));
-    // davor das Datei-Icon des Exports (S120)
+    // in front of it the file icon of the export (S120)
     auto* headIcon = dialog.findChild<QLabel*>(QStringLiteral("dataImportHeadIcon"));
     REQUIRE(headIcon != nullptr);
     CHECK_FALSE(headIcon->pixmap().isNull());
 
-    // nur die Bereiche aus der Datei: kein Composer, keine Songtexte, keine leeren
+    // only the areas from the file: no Composer, no lyrics, no empty ones
     for (const char* da : {"visuals", "gradients", "nodepresets", "karaoke", "settings"})
     {
         CAPTURE(da);
@@ -226,7 +226,7 @@ TEST_CASE("Data backup dialog Import: only what is in the file; numbers and equa
         CHECK(dialog.findChild<QCheckBox*>(QStringLiteral("dataImport_") + QLatin1String(missing)) == nullptr);
     }
     CHECK(dialog.isOn(QStringLiteral("visuals")));
-    CHECK_FALSE(dialog.isOn(QStringLiteral("settings")));  // anfangs aus: sie ersetzen
+    CHECK_FALSE(dialog.isOn(QStringLiteral("settings")));  // off at first: they replace
 
     auto* hint = dialog.findChild<QLabel*>(QStringLiteral("dataImportHint"));
     REQUIRE(hint != nullptr);
@@ -241,19 +241,19 @@ TEST_CASE("Data backup dialog Import: only what is in the file; numbers and equa
     }
     image(dialog, "LUMIVIZ_IMPORT_DIALOG_BILD");
 
-    // ein Bereich abgewaehlt: seine Namen zaehlen nicht mehr
+    // one area deselected: its names no longer count
     dialog.setOn(QStringLiteral("gradients"), false);
     CHECK(dialog.takenCount() == 1);
     CHECK(hint->text() == QStringLiteral("1 name(s) already exist"));
     dialog.setOn(QStringLiteral("visuals"), false);
     CHECK(hint->text() == QStringLiteral("No name exists yet"));
     CHECK_FALSE(dialog.findChild<QRadioButton*>(QStringLiteral("dataImportReplace"))->isEnabled());
-    // gar nichts gewaehlt: Import ist aus
+    // nothing at all selected: Import is off
     dialog.setOn(QStringLiteral("nodepresets"), false);
     dialog.setOn(QStringLiteral("karaoke"), false);
     CHECK_FALSE(dialog.findChild<QPushButton*>(QStringLiteral("dataImportRun"))->isEnabled());
 
-    // alles wieder an, „Replace mine", dazu die Einstellungen
+    // everything on again, "Replace mine", plus the settings
     for (const char* id : {"visuals", "gradients", "nodepresets", "karaoke", "settings"})
         dialog.setOn(QLatin1String(id), true);
     dialog.setRule(ds::Rule::Replace);
@@ -327,28 +327,28 @@ TEST_CASE("Data backup dialog Per file: one row per equal name; the check marks 
     const QString spiral = QStringLiteral("presets/visuals/superscope/Spiral 3.json");
     const QString sunset = QStringLiteral("presets/gradients/Sunset.json");
     for (const QString& rel : {neon, warm, spiral, sunset}) place(a.target, rel, "meine fassung");
-    place(a.target, QStringLiteral("presets/gradients/Ice.json"), "ice");  // gleich: keine Zeile
+    place(a.target, QStringLiteral("presets/gradients/Ice.json"), "ice");  // the same: no row
 
     const ds::Content content = ds::openFile(a.file, a.target);
     REQUIRE(content.ok);
     DataPerFileDialog list(content.areas);
     CHECK(list.rows() == 4);
     CHECK(list.windowTitle() == QStringLiteral("4 name(s) already exist"));
-    // anfangs bleibt ueberall die eigene
+    // at first the own one stays everywhere
     CHECK(list.sum() == QStringLiteral("Keeps 4 of yours, replaces 0, adds 0 under a new name"));
     for (const auto& [rel, was] : list.choice()) CHECK(was == ds::Choice::Mine);
 
-    list.set(neon, false, true);    // die importierte nehmen
-    list.set(warm, true, true);     // beide
-    list.set(spiral, false, false);  // beide aus: die eigene bleibt
+    list.set(neon, false, true);    // take the imported one
+    list.set(warm, true, true);     // both
+    list.set(spiral, false, false);  // both off: the own one stays
     CHECK(list.sum() == QStringLiteral("Keeps 2 of yours, replaces 1, adds 1 under a new name"));
     const auto choice = list.choice();
     CHECK(choice.at(neon) == ds::Choice::Imported);
     CHECK(choice.at(warm) == ds::Choice::Both);
     CHECK(choice.at(spiral) == ds::Choice::Mine);
     CHECK(choice.at(sunset) == ds::Choice::Mine);
-    // S120: eine Zeile traegt das Icon ihrer Dateiart, wo es eines gibt — der
-    // Verlauf das seines Bereichs, ein Visualizer-Preset (`.json`) keins
+    // S120: a row carries the icon of its file type where there is one — the
+    // history that of its area, a visualizer preset (`.json`) none
     {
         auto* tree = list.findChild<QTreeWidget*>(QStringLiteral("dataDecideList"));
         REQUIRE(tree != nullptr);
@@ -356,8 +356,8 @@ TEST_CASE("Data backup dialog Per file: one row per equal name; the check marks 
         int withoutIcon = 0;
         for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it)
         {
-            if ((*it)->childCount() > 0) continue;  // eine Kopfzeile
-            // ohne Icon steht ein leeres da, damit die Namen untereinander stehen
+            if ((*it)->childCount() > 0) continue;  // a header row
+            // without an icon there is an empty one, so that the names line up
             REQUIRE_FALSE((*it)->icon(0).isNull());
             const QImage icon = (*it)->icon(0).pixmap(16, 16).toImage().convertToFormat(QImage::Format_ARGB32);
             bool has = false;
@@ -372,7 +372,7 @@ TEST_CASE("Data backup dialog Per file: one row per equal name; the check marks 
     }
     image(list, "LUMIVIZ_IMPORT_WAHL_BILD");
 
-    // die Wahl durch den Import-Dialog: genau das geschieht
+    // the choice through the import dialog: exactly that happens
     DataImportDialog dialog(a.file, a.target, nullptr, &a.settings);
     dialog.setRule(ds::Rule::PerFile);
     dialog.setPerFile(choice);
@@ -387,7 +387,7 @@ TEST_CASE("Data backup dialog Per file: one row per equal name; the check marks 
     CHECK(read(a.target, QStringLiteral("presets/visuals/equalizer/Warm glow_2.json")) == "warm");
     CHECK(read(a.target, spiral) == "meine fassung");
 
-    // die drei Knoepfe ueber der Liste setzen ganze Spalten
+    // the three buttons above the list set whole columns
     list.findChild<QPushButton*>(QStringLiteral("dataDecideAllImported"))->click();
     CHECK(list.sum() == QStringLiteral("Keeps 0 of yours, replaces 4, adds 0 under a new name"));
     list.findChild<QPushButton*>(QStringLiteral("dataDecideAllBoth"))->click();

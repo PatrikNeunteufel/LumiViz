@@ -1,12 +1,12 @@
 /**
  ****************************************************************************************
  * @file   test_PulsingMigration.cpp
- * @brief  Unit-Tests fuer die Pulsing-Key-Migration (Phase 4 Schritt 5.2):
- *         Alias-Map alt->neu, PulseShapeModule-paramDescs, Roundtrip Alt-Preset ->
- *         Soll-Keys -> Save/Load im neuen Schema (Parameter_Key_Migration.md §2)
+ * @brief  Unit tests for the Pulsing key migration (phase 4 step 5.2):
+ *         alias map old->new, PulseShapeModule paramDescs, round trip old preset ->
+ *         target keys -> save/load in the new schema (Parameter_Key_Migration.md §2)
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  ****************************************************************************************
  */
 
@@ -29,15 +29,15 @@ using lumi::modules::PulseShapeModule;
 namespace
 {
 
-/// Alt-Schema-Preset (formatVersion 1) mit Vertretern aller Key-Familien aus §2
+/// Old-schema preset (formatVersion 1) with representatives of all key families from §2
 VisualizerPreset makeLegacyPreset()
 {
     VisualizerPreset p;
     p.name = "LegacyPulse";
     p.visualizerId = "pulsing";
     p.formatVersion = 1;
-    p.parameters["audio.gain"] = 1.5f;                    // Stufe 1, unveraendert
-    p.parameters["audio.bands"] = 32;                     // bleibt bei Pulsing (E2)
+    p.parameters["audio.gain"] = 1.5f;                    // Stage 1, unchanged
+    p.parameters["audio.bands"] = 32;                     // stays with Pulsing (E2)
     p.parameters["shape.type"] = 1;                       // -> render.type (Ring)
     p.parameters["shape.sides"] = 8;                      // -> render.sides
     p.parameters["shape.innerRadius"] = 0.25f;            // -> render.innerRadius
@@ -54,7 +54,7 @@ VisualizerPreset makeLegacyPreset()
 
 TEST_CASE("Pulsing 5.2: alias map is registered on instantiation")
 {
-    PulsingVisualizer viz;  // Konstruktor registriert die Alias-Map (einmalig)
+    PulsingVisualizer viz;  // The constructor registers the alias map (once)
 
     CHECK(VisualizerPresetManager::translateLegacyKey("pulsing", "shape.type")
           == "render.type");
@@ -64,7 +64,7 @@ TEST_CASE("Pulsing 5.2: alias map is registered on instantiation")
           == "color.main.angle");
     CHECK(VisualizerPresetManager::translateLegacyKey("pulsing", "shape.color.beatBrightness")
           == "color.main.beatBrightness");
-    // Identitaet: audio.* bleibt — inkl. audio.bands (E2 gilt nur fuer den Equalizer)
+    // Identity: audio.* stays — incl. audio.bands (E2 applies only to the Equalizer)
     CHECK(VisualizerPresetManager::translateLegacyKey("pulsing", "audio.gain")
           == "audio.gain");
     CHECK(VisualizerPresetManager::translateLegacyKey("pulsing", "audio.bands")
@@ -85,7 +85,7 @@ TEST_CASE("Pulsing 5.2: PulseShapeModule returns its own paramDescs")
     CHECK(descs[4].id == "maxSize");
     CHECK(descs[5].id == "rotation");
 
-    // float-fuer-int-Vertrag: Enum/Int-Params akzeptieren float (JSON-Loader)
+    // float-for-int contract: enum/int params accept float (JSON loader)
     CHECK(shape.setParam("type", 3.0f));  // Star als float
     ParamValue v;
     REQUIRE(shape.getParam("type", v));
@@ -104,7 +104,7 @@ TEST_CASE("Pulsing 5.2: paramDescs only target keys and every stage set")
     for (const auto& desc : viz.paramDescs())
     {
         CAPTURE(desc.id);
-        CHECK(desc.id.rfind("shape.", 0) != 0);  // Alt-Schema komplett weg
+        CHECK(desc.id.rfind("shape.", 0) != 0);  // Old schema completely gone
         CHECK(desc.stage != PipelineStage::None);
 
         sawRenderType |= (desc.id == "render.type");
@@ -158,7 +158,7 @@ TEST_CASE("Pulsing 5.2: capture/save/load round trip only in the new schema")
     REQUIRE(mgr.applyPreset(&viz, makeLegacyPreset()));
     VisualizerPreset captured = mgr.capturePreset(&viz, "Migriert");
 
-    // Gespeichert wird ausschliesslich im neuen Schema (kein Dual-Write, §9)
+    // Saved only in the new schema (no dual write, §9)
     for (const auto& [key, value] : captured.parameters)
     {
         CAPTURE(key);

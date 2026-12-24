@@ -1,45 +1,45 @@
 /**
  ****************************************************************************************
- * @file   test_LoopDehnerPruefstein.cpp
- * @brief  Loop, Stufe 15h: TD-PSOLA und der Pruefstein der Dehner an gerechneten Stimmen
- *         (docs/audio/Loop_Konzept.md §4p, Entscheid Patrik WV6 a)
+ * @file   test_LoopTimeStretcherBenchmark.cpp
+ * @brief  Loop, stage 15h: TD-PSOLA and the benchmark of the time stretchers on computed voices
+ *         (docs/audio/Loop_Konzept.md §4p, decision Patrik WV6 a)
  *
  * @author Patrik Neunteufel
  * @date   November 2026
  *
  * @details
- * Ohne Ton, ohne Engine, ohne Qt-Anwendung. **Gerechnete Stimmen** mit bekannten Formanten: ein
- * Rosenberg-Puls (Rosenberg 1971, Oeffnen 40 %, Schliessen 16 % der Periode), abgeleitet (die
- * Abstrahlung am Mund), durch drei Resonatoren in Reihe (F1–F3 nach Peterson & Barney 1952,
- * Mittelwerte Maenner und Frauen; Bandbreite 50 Hz + 6 % der Frequenz — von Claude gesetzt).
+ * Without sound, without the engine, without a Qt application. **Computed voices** with known formants: a
+ * Rosenberg pulse (Rosenberg 1971, opening 40 %, closing 16 % of the period), differentiated (the
+ * radiation at the mouth), through three resonators in series (F1–F3 after Peterson & Barney 1952,
+ * means of men and women; bandwidth 50 Hz + 6 % of the frequency — set by Claude).
  *
- * Gemessen je Stimme, Tonhoehe und Umsetzung — **ohne pYIN**, damit der Pruefstein nicht misst,
- * was er an PSOLA prueft:
- * - **Fehler der Zieltonhoehe** in Cent: alle 20 ms der Grundton am Ergebnis gegen den am Klang mal
- *   β, beide als Summe der Teiltoene im Spektrum (2048 Werte, ±100 Cent um den bekannten Ton), der
- *   Median des Betrags in der Mitte.
- * - **Huelle:** die Pegel der Teiltoene (Leistung im Band ±f0/4, eine Sekunde, Hann) bis 4,5 kHz
- *   gegen die Huelle des Klangs an derselben Frequenz (linear zwischen seinen Teiltoenen), ohne den
- *   mittleren Versatz — Effektivwert in dB.
- * - **Formantlage** F1 und F2: der hoechste Teilton zwischen den Mitten zu den Nachbarformanten,
- *   parabolisch verfeinert, am Ergebnis gegen den Klang in Prozent (nur an einem Gipfel).
- * - **Pegel** gegen den Klang, und **Pegel gegen die Huelle** (die Leistung der neuen Teiltoene
- *   gegen die, die die Huelle des Klangs dort vorhersagt), in dB.
- * - **Nebengeraeusch:** Leistung ausserhalb der Baender um die Teiltoene gegen die ganze, in dB.
- * - **Rechenzeit** in Prozent der Echtzeit.
+ * Measured per voice, pitch and conversion — **without pYIN**, so that the benchmark does not measure with
+ * what it checks in PSOLA:
+ * - **Error of the target pitch** in cents: every 20 ms the fundamental in the result against that in the sound times
+ *   β, both as the sum of the partials in the spectrum (2048 values, ±100 cents around the known tone), the
+ *   median of the magnitude in the middle.
+ * - **Envelope:** the levels of the partials (power in the band ±f0/4, one second, Hann) up to 4.5 kHz
+ *   against the envelope of the sound at the same frequency (linear between its partials), without the
+ *   mean offset — RMS value in dB.
+ * - **Formant position** F1 and F2: the highest partial between the midpoints to the neighboring formants,
+ *   refined parabolically, in the result against the sound in percent (only at a peak).
+ * - **Level** against the sound, and **level against the envelope** (the power of the new partials
+ *   against the one that the envelope of the sound predicts there), in dB.
+ * - **Side noise:** power outside the bands around the partials against the whole, in dB.
+ * - **Compute time** in percent of real time.
  *
- * Der dauerhafte Fall prueft PSOLA an zwei Stimmen und ±5 Halbtoenen und dass der Pruefstein
- * Signalsmith ohne Formanterhalt als solchen erkennt. **Der volle Pruefstein** mit
- * `LUMIVIZ_PRUEFSTEIN_15H=<Ordner>`: acht Stimmen, sechs Tonhoehen und eine Dehnung, jede
- * Umsetzung, dazu Signalsmith mit Formanterhalt (`dehnerSignalsmithFormanten`); schreibt `pruefstein.md` und die Hoerproben dorthin; mit
- * `LUMIVIZ_VOCADITO=<Ordner von vocadito>` dazu zwei echte Stimmen als Hoerproben.
- ****************************************************************************************
+ * The permanent case checks PSOLA on two voices and ±5 semitones, and that the benchmark
+ * recognizes Signalsmith without formant preservation as such. **The full benchmark** with
+ * `LUMIVIZ_PRUEFSTEIN_15H=<Ordner>`: eight voices, six pitches and one stretch, every
+ * conversion, plus Signalsmith with formant preservation (`timeStretcherSignalsmithFormants`); writes `pruefstein.md`
+ * and the listening samples there; with `LUMIVIZ_VOCADITO=<Ordner von vocadito>` two real voices as listening samples
+ * in addition. ****************************************************************************************
  */
 
 #include <doctest.h>
 
 #include "audio/WavFile.hpp"
-#include "loop/Recording.hpp"  // schreibeWav
+#include "loop/Recording.hpp"  // writeWav
 #include "loop/TimeStretcher.hpp"
 #include "InstrumentCore/Fft.hpp"
 #include "loop/PYin.hpp"
@@ -75,11 +75,11 @@ struct Voice
     const char* name;
     double f0;
     std::array<double, 3> formants;
-    double vibratoCent = 0.0;  ///< Ausschlag, 5,5 Hz
+    double vibratoCent = 0.0;  ///< Excursion, 5.5 Hz
 };
 
-/// Peterson & Barney 1952, Tab. II (Mittelwerte): Maenner /a/ 730, 1090, 2440; /i/ 270, 2290,
-/// 3010; Frauen /a/ 850, 1220, 2810; /u/ 370, 950, 2670.
+/// Peterson & Barney 1952, Tab. II (means): men /a/ 730, 1090, 2440; /i/ 270, 2290,
+/// 3010; women /a/ 850, 1220, 2810; /u/ 370, 950, 2670.
 const std::array<Voice, 8> kVoices{{
     {"man_a_110", 110.0, {730.0, 1090.0, 2440.0}},
     {"man_i_130", 130.0, {270.0, 2290.0, 3010.0}},
@@ -91,7 +91,7 @@ const std::array<Voice, 8> kVoices{{
     {"man_a_165_vibrato", 165.0, {730.0, 1090.0, 2440.0}, 40.0},
 }};
 
-/// Der Anteil der Rahmen, die pYIN gesungen findet (die Stimme singt durchgehend).
+/// The share of frames that pYIN finds sung (the voice sings throughout).
 double sungPercent(const std::vector<float>& d)
 {
     const PitchContour v = measurePitchContour(d, kRate);
@@ -100,11 +100,11 @@ double sungPercent(const std::vector<float>& d)
     return v.hz.empty() ? 0.0 : 100.0 * static_cast<double>(sung) / static_cast<double>(v.hz.size());
 }
 
-/// Die Stimme, `frames` lang, Mono auf beiden Seiten, Gipfel 0,5.
+/// The voice, `frames` long, mono on both sides, peak 0.5.
 std::vector<float> voice(const Voice& s, std::int64_t frames)
 {
     std::vector<double> x(static_cast<std::size_t>(frames));
-    double phase = 0.0;  // in Perioden
+    double phase = 0.0;  // in periods
     double previous = 0.0;
     for (std::int64_t i = 0; i < frames; ++i)
     {
@@ -112,7 +112,7 @@ std::vector<float> voice(const Voice& s, std::int64_t frames)
         const double f = s.f0 * std::pow(2.0, s.vibratoCent / 1200.0 * std::sin(2.0 * std::numbers::pi * 5.5 * t));
         phase += f / kRate;
         const double p = phase - std::floor(phase);
-        double flow = 0.0;  // Rosenberg: oeffnen 0 … 0,4, schliessen 0,4 … 0,56
+        double flow = 0.0;  // Rosenberg: opening 0 … 0.4, closing 0.4 … 0.56
         if (p < 0.4)
             flow = 0.5 * (1.0 - std::cos(std::numbers::pi * p / 0.4));
         else if (p < 0.56)
@@ -124,7 +124,7 @@ std::vector<float> voice(const Voice& s, std::int64_t frames)
     {
         const double r = std::exp(-std::numbers::pi * (50.0 + 0.06 * fz) / kRate);
         const double c = 2.0 * r * std::cos(2.0 * std::numbers::pi * fz / kRate);
-        const double g = 1.0 - c + r * r;  // 1 bei 0 Hz
+        const double g = 1.0 - c + r * r;  // 1 at 0 Hz
         double y1 = 0.0;
         double y2 = 0.0;
         for (double& w : x)
@@ -151,14 +151,14 @@ double median(std::vector<double> w)
     return w[w.size() / 2];
 }
 
-/// Das Leistungsspektrum von `laenge` Abtastwerten ab `von` (links), Hann, aufgefuellt auf
-/// `punkte`; Bin k bei k · rate / punkte.
+/// The power spectrum of `length` samples from `from` on (left), Hann, padded to
+/// `points`; bin k at k · rate / points.
 struct Spectrum
 {
     std::vector<double> power;
     double binHz = 0.0;
 
-    /// Die Leistung zwischen zwei Frequenzen (Bins einschliesslich).
+    /// The power between two frequencies (bins inclusive).
     [[nodiscard]] double band(double fromHz, double toHz) const
     {
         const auto a = static_cast<std::size_t>(std::max(0.0, std::ceil(fromHz / binHz)));
@@ -167,7 +167,7 @@ struct Spectrum
         for (std::size_t k = a; k <= b; ++k) s += power[k];
         return s;
     }
-    /// Der Betrag an `hz`, zwischen den Bins linear (fuer die Suche nach dem Grundton).
+    /// The magnitude at `hz`, linear between the bins (for the search for the fundamental).
     [[nodiscard]] double magnitudeAt(double hz) const
     {
         const double k = hz / binHz;
@@ -196,9 +196,9 @@ Spectrum spectrum(const std::vector<float>& d, std::int64_t from, std::int64_t l
     return sp;
 }
 
-/// Der Grundton nahe `schaetzung`: die Summe der Betraege der Teiltoene bis 3 kHz, gesucht ±100
-/// Cent in Schritten von 0,5 Cent, parabolisch verfeinert. Unabhaengig von pYIN — der Pruefstein
-/// soll nicht messen, was er an PSOLA prueft.
+/// The fundamental near `estimate`: the sum of the magnitudes of the partials up to 3 kHz, searched ±100
+/// cents in steps of 0.5 cents, refined parabolically. Independent of pYIN — the benchmark
+/// must not measure with what it checks in PSOLA.
 double fundamentalAt(const Spectrum& sp, double estimate)
 {
     const auto sum = [&sp](double f0) {
@@ -228,15 +228,15 @@ double fundamentalAt(const Spectrum& sp, double estimate)
     return estimate * std::pow(2.0, (best + offset) / 2400.0);
 }
 
-/// Der Grundton der Stimme bei Abtastwert t des Klangs (bekannt, mit Vibrato).
+/// The fundamental of the voice at sample t of the sound (known, with vibrato).
 double expectedF0(const Voice& s, double t)
 {
     return s.f0 * std::pow(2.0, s.vibratoCent / 1200.0 * std::sin(2.0 * std::numbers::pi * 5.5 * t / kRate));
 }
 
-/// Der Fehler der Zieltonhoehe in Cent: je 20 ms in der Mitte der Grundton am Ergebnis gegen den
-/// am Klang mal β (beide mit `grundtonBei` ueber 2048 Abtastwerte), Median des Betrags. Bei
-/// Dehnung liegt Abtastwert t des Ergebnisses bei t · Verhaeltnis im Klang.
+/// The error of the target pitch in cents: every 20 ms in the middle the fundamental in the result against that
+/// in the sound times β (both with `fundamentalAt` over 2048 samples), median of the magnitude. When
+/// stretching, sample t of the result lies at t · ratio in the sound.
 double centError(const Voice& s, const std::vector<float>& in, const std::vector<float>& out, double beta)
 {
     const auto n = static_cast<std::int64_t>(in.size() / 2);
@@ -253,8 +253,8 @@ double centError(const Voice& s, const std::vector<float>& in, const std::vector
     return median(errorText);
 }
 
-/// Die Teiltoene einer Sekunde ab `von`: je Teilton Frequenz und Amplitude aus der Leistung im Band
-/// ±f0/4 (unempfindlich gegen ein wenig Fehler im Grundton).
+/// The partials of one second from `from` on: per partial frequency and amplitude from the power in the band
+/// ±f0/4 (insensitive to a little error in the fundamental).
 struct Partial
 {
     double hz;
@@ -273,7 +273,7 @@ double db(double a)
     return 20.0 * std::log10(std::max(a, 1e-12));
 }
 
-/// Die Huelle (dB) an `hz`, linear zwischen den Teiltoenen; ausserhalb NaN.
+/// The envelope (dB) at `hz`, linear between the partials; NaN outside.
 double envelopeAt(const std::vector<Partial>& t, double hz)
 {
     for (std::size_t i = 1; i < t.size(); ++i)
@@ -285,9 +285,9 @@ double envelopeAt(const std::vector<Partial>& t, double hz)
     return std::nan("");
 }
 
-/// Wie weit der Pegel von dem abweicht, den die Huelle des Klangs vorhersagt: die Leistung der
-/// Teiltoene des Ergebnisses gegen die Leistung der Huelle an ihren Frequenzen, in dB. Bei 0 dB
-/// folgt ein Pegelverlust allein daraus, dass die neuen Teiltoene anders unter den Formanten liegen.
+/// How far the level deviates from the one the envelope of the sound predicts: the power of the
+/// partials of the result against the power of the envelope at their frequencies, in dB. At 0 dB
+/// a loss of level follows only from the new partials lying differently under the formants.
 double levelAgainstEnvelope(const std::vector<Partial>& in, const std::vector<Partial>& out)
 {
     double actual = 0.0;
@@ -302,7 +302,7 @@ double levelAgainstEnvelope(const std::vector<Partial>& in, const std::vector<Pa
     return target > 0.0 ? 10.0 * std::log10(actual / target) : std::nan("");
 }
 
-/// Der Fehler der Huelle in dB: Effektivwert ohne mittleren Versatz.
+/// The error of the envelope in dB: RMS value without the mean offset.
 double envelopeError(const std::vector<Partial>& in, const std::vector<Partial>& out)
 {
     std::vector<double> d;
@@ -320,9 +320,9 @@ double envelopeError(const std::vector<Partial>& in, const std::vector<Partial>&
     return std::sqrt(sum / static_cast<double>(d.size()));
 }
 
-/// Die Lage des Formanten i: der hoechste Teilton zwischen den Mitten zu den Nachbarformanten
-/// (unter F1 ab 0,6 · F1), parabolisch in dB ueber seine Nachbarn. 0 = nicht zu messen (kein
-/// Gipfel: der hoechste ist kleiner als ein Nachbar ausserhalb des Bereichs, oder ohne Nachbarn).
+/// The position of formant i: the highest partial between the midpoints to the neighboring formants
+/// (below F1 from 0.6 · F1), parabolic in dB over its neighbors. 0 = cannot be measured (no
+/// peak: the highest is smaller than a neighbor outside the range, or without neighbors).
 double formant(const std::vector<Partial>& t, const std::array<double, 3>& f, std::size_t i)
 {
     const double bottom = i == 0 ? 0.6 * f[0] : 0.5 * (f[i - 1] + f[i]);
@@ -347,7 +347,7 @@ double effective(const std::vector<float>& d, std::int64_t from, std::int64_t to
     return std::sqrt(sum / static_cast<double>(to - from));
 }
 
-/// Leistung ausserhalb der Baender ±f0/4 um die Teiltoene gegen die ganze, in dB, bis 20 kHz.
+/// Power outside the bands ±f0/4 around the partials against the whole, in dB, up to 20 kHz.
 double sideNoise(const Spectrum& sp, double f0)
 {
     double part = 0.0;
@@ -356,7 +356,7 @@ double sideNoise(const Spectrum& sp, double f0)
     return 10.0 * std::log10(std::max(all - part, all * 1e-9) / all);
 }
 
-/// Ein Ergebnis des Pruefsteins.
+/// One result of the benchmark.
 struct Measurement
 {
     double cent = 0.0;
@@ -366,13 +366,13 @@ struct Measurement
     double f1Hz = 0.0;
     double f2Hz = 0.0;
     double levelDb = 0.0;
-    double levelEnvelopeDb = std::nan("");  ///< `pegelGegenHuelle`
-    double secondaryDb = 0.0;   ///< des Ergebnisses
-    double sideInDb = 0.0;  ///< des Klangs
+    double levelEnvelopeDb = std::nan("");  ///< `levelAgainstEnvelope`
+    double secondaryDb = 0.0;   ///< of the result
+    double sideInDb = 0.0;  ///< of the sound
     double ms = 0.0;
 };
 
-/// Eine Stimme durch eine Umsetzung, `ht` Halbtoene, Laenge mal `dehnung`; gemessen in der Mitte.
+/// One voice through one conversion, `ht` semitones, length times `stretch`; measured in the middle.
 Measurement miss(const TimeStretcher& u, const Voice& s, const std::vector<float>& in, double ht, double stretch,
              std::vector<float>* output = nullptr)
 {
@@ -412,7 +412,7 @@ Measurement miss(const TimeStretcher& u, const Voice& s, const std::vector<float
     return m;
 }
 
-/// Kurzname einer Umsetzung fuer Dateien und Tabellen.
+/// Short name of a conversion for files and tables.
 std::string brief(const TimeStretcher& u)
 {
     if (u.name().rfind("TD-PSOLA", 0) == 0) return "psola";
@@ -435,7 +435,7 @@ TEST_SUITE("LoopTimeStretcherBenchmark")
         std::vector<double> mono(in.size() / 2);
         for (std::size_t i = 0; i < mono.size(); ++i) mono[i] = in[2 * i];
         const std::vector<PsolaMarker> markers = psolaMarkers(mono, kRate, measurePitchContour(in, kRate));
-        // in der Mitte gesungen, Abstand eine Periode (auf 3 %) bei 95 % der Marken
+        // sung in the middle, distance one period (to 3 %) at 95 % of the marks
         int good = 0;
         int all = 0;
         for (std::size_t i = 1; i < markers.size(); ++i)
@@ -448,13 +448,13 @@ TEST_SUITE("LoopTimeStretcherBenchmark")
         }
         CHECK(all == doctest::Approx(s.f0).epsilon(0.02));
         CHECK(good >= 0.95 * all);
-        // Stille hat Marken alle 5 ms und ist nicht gesungen
+        // silence has marks every 5 ms and is not sung
         const std::vector<double> still(static_cast<std::size_t>(kRate / 10), 0.0);
         const std::vector<PsolaMarker> empty = psolaMarkers(still, kRate, measurePitchContour(std::vector<float>(kRate / 5, 0.0f), kRate));
         REQUIRE(empty.size() == 20);
         CHECK(empty[1] == PsolaMarker{240, false});
 
-        // ohne Aenderung: die Koerner ergeben den Klang wieder (zwischen der ersten und letzten Marke)
+        // without a change: the grains give the sound again (between the first and the last mark)
         const std::vector<float> out = timeStretcherPsola()->compute(in, kRate, 2 * kRate, {});
         double largest = 0.0;
         for (std::int64_t i = kRate / 10; i < 2 * kRate - kRate / 10; ++i)
@@ -481,7 +481,7 @@ TEST_SUITE("LoopTimeStretcherBenchmark")
                 CHECK(p.cent < 5.0);
                 CHECK(p.envelopeDb < 3.0);
                 CHECK(std::abs(p.levelDb) < 3.0);
-                // ohne Formanterhalt wandert die Huelle mit: der Pruefstein muss das sehen
+                // without formant preservation the envelope moves along: the benchmark must see that
                 const Measurement g = miss(*signalsmith, *s, in, ht, 1.0);
                 CHECK(g.cent < 5.0);
                 CHECK(g.envelopeDb > 2.0 * p.envelopeDb);
@@ -499,7 +499,7 @@ TEST_SUITE("LoopTimeStretcherBenchmark")
         }
         REQUIRE(QDir().mkpath(folder));
         std::vector<std::unique_ptr<TimeStretcher>> all = timeStretcherImplementations();
-        // zum Vergleich: Signalsmith mit Formanterhalt (der Gegenkandidat)
+        // for comparison: Signalsmith with formant preservation (the rival candidate)
         all.insert(all.begin() + 1, timeStretcherSignalsmithFormants());
         const std::array<double, 6> pitches{-12.0, -7.0, -3.0, 3.0, 7.0, 12.0};
         QString text;
@@ -549,7 +549,7 @@ TEST_SUITE("LoopTimeStretcherBenchmark")
         t << "## Rechenzeit (Release oder Testing, wie gebaut)\n\n| Umsetzung | % der Echtzeit |\n|---|---|\n";
         for (const auto& [name, ms] : msJe) t << "| " << QString::fromStdString(name) << " | " << number(ms / 10.0 / secondsPer[name], 2) << " |\n";
 
-        // echte Stimmen (vocadito, CC BY 4.0) nur als Hoerproben
+        // real voices (vocadito, CC BY 4.0) only as listening samples
         const QString vocadito = qEnvironmentVariable("LUMIVIZ_VOCADITO");
         if (!vocadito.isEmpty())
             for (const int nr : {2, 4})

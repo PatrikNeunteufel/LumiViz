@@ -1,19 +1,19 @@
 /**
  ****************************************************************************************
- * @file   test_LoopAkkordFenster.cpp
- * @brief  Tabs und Akkorde, Stufe 26e-2: das Fenster *Chords* — Baum, Galerie, Leiste,
- *         Anhoeren in vier Spielarten, Favoriten, *Recently used*, *unusual*, und der Weg
- *         ueber den Instrument-Editor: *Chords...*, **Use**, Ziehen ins Raster
- *         (docs/audio/Saiten_Konzept.md S-T8 a bis S-T12 b)
+ * @file   test_LoopChordWindow.cpp
+ * @brief  Tabs and chords, stage 26e-2: the window *Chords* — tree, gallery, bar,
+ *         preview in four playing styles, favorites, *Recently used*, *unusual*, and the way
+ *         through the instrument editor: *Chords...*, **Use**, dragging into the grid
+ *         (docs/audio/Saiten_Konzept.md S-T8 a to S-T12 b)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton und ohne gezeigtes Fenster; eigene Einstellungen (`LumiVizTest` /
- * `LoopAkkordFenster`). Die Spielart merkt die Test-Exe nicht (Zeile unten). Die
- * mitgelieferten Akkorde vom Arbeitsordner aus — die Test-Exe aus dem Projekt-Root starten.
- * `LUMIVIZ_CHORD_WINDOW_BILD=<datei.png>` legt ein Bild des Fensters ab.
+ * Without sound and without a shown window; own settings (`LumiVizTest` /
+ * `LoopAkkordFenster`). The test exe does not remember the playing style (line below). The
+ * bundled chords from the working folder — start the test exe from the project root.
+ * `LUMIVIZ_CHORD_WINDOW_BILD=<datei.png>` stores an image of the window.
  ****************************************************************************************
  */
 
@@ -48,7 +48,7 @@ using namespace lumi::loop;
 namespace
 {
 
-// die Test-Exe merkt die Spielart nicht (S-T10 a) — sonst hinge der Ausgang am Programm
+// the test exe does not remember the playing style (S-T10 a) — otherwise the outcome would depend on the program
 const bool kDoNotRememberPlayingStyle = [] {
     ChordWindow::setRememberPlayingStyle(false);
     return true;
@@ -92,8 +92,8 @@ std::vector<int> pitches(const Pattern& m)
 
 }  // namespace
 
-// Messung (S158, Patrik: Chords und Edit instrument dauern beim Fluegel „ewig“): die Zeit fuer das Oeffnen von
-// Editor, Chords und Creator je Instrument; meldet nur Zahlen, laeuft nur mit LUMIVIZ_OEFFNEN_MESSUNG=1
+// Measurement (S158, Patrik: Chords and Edit instrument take "forever" with the grand piano): the time for opening
+// the editor, Chords and the Creator per instrument; only reports numbers, runs only with LUMIVIZ_OEFFNEN_MESSUNG=1
 TEST_CASE("Loop chord window S158: time to open per instrument (LUMIVIZ_OEFFNEN_MESSUNG)")
 {
     if (qEnvironmentVariableIntValue("LUMIVIZ_OEFFNEN_MESSUNG") != 1)
@@ -124,7 +124,7 @@ TEST_CASE("Loop chord window S158: time to open per instrument (LUMIVIZ_OEFFNEN_
         const qint64 chords2 = clock.restart();
         const bool creator = editor.openCreator(false);
         const qint64 edit = clock.restart();
-        // was der Creator ueber seinen Takt (m_messTakt) danach im Vordergrund misst
+        // what the Creator then measures in the foreground through its timer (m_measurementTimer)
         Instrument instrument;
         REQUIRE(holeInstrument(mel.instrument, instrument));
         clock.restart();
@@ -150,14 +150,14 @@ TEST_CASE("Loop chord window 26e-2: audition in four playing styles; foreign ton
 
     const Pattern ab = chordForListening(c, standard(), strum, ChordPlayingStyle::Ab, 4);
     CHECK(pitches(ab) == std::vector<int>{48, 52, 55, 60, 64});
-    CHECK(ab.notes.front() == Note{0, 8, 48, 1.0, 1});  // auf ihrer Saite, zwei Schlaege lang
+    CHECK(ab.notes.front() == Note{0, 8, 48, 1.0, 1});  // on their string, two beats long
     CHECK(ab.strokes == std::vector<Stroke>{Stroke{0, StrokeKind::Ab}});
     CHECK(ab.strum.spreadMs == 12.0);
     CHECK(chordForListening(c, standard(), strum, ChordPlayingStyle::Up, 4).strokes ==
           std::vector<Stroke>{Stroke{0, StrokeKind::Up}});
     CHECK(chordForListening(c, standard(), strum, ChordPlayingStyle::Together, 4).strokes ==
           std::vector<Stroke>{Stroke{0, StrokeKind::Together}});
-    // Down-up: Down, eine halbe Zaehlzeit spaeter Up
+    // Down-up: down, up half a beat later
     const Pattern downUp = chordForListening(c, standard(), strum, ChordPlayingStyle::DownUp, 4);
     REQUIRE(downUp.notes.size() == 10);
     CHECK(downUp.notes[0].step == 0);
@@ -165,27 +165,27 @@ TEST_CASE("Loop chord window 26e-2: audition in four playing styles; foreign ton
     CHECK(downUp.notes[5].step == 2);
     CHECK(downUp.strokes == std::vector<Stroke>{Stroke{0, StrokeKind::Ab}, Stroke{2, StrokeKind::Up}});
     CHECK(chordForListening(c, standard(), strum, ChordPlayingStyle::DownUp, 3).strokes.back().step == 1);
-    // mit Capo zwei: alles zwei Halbtoene hoeher, dieselben Saiten
+    // with capo two: everything two semitones higher, the same strings
     StringSet capo = standard();
     capo.capo = 2;
     CHECK(pitches(chordForListening(c, capo, strum, ChordPlayingStyle::Ab, 4)) == std::vector<int>{50, 54, 57, 62, 66});
-    // eine andere Stimmung: nichts
+    // a different tuning: nothing
     StringSet dropD = standard();
     dropD.openNote[0] = 38;
     CHECK(chordForListening(c, dropD, strum, ChordPlayingStyle::Ab, 4).notes.empty());
 
-    // die Lage, wie die Galerie sie nennt
+    // the position, as the gallery names it
     CHECK(placementText(c) == QStringLiteral("open"));
     Chord barre = c;
     barre.frets = {-1, 3, 5, 5, 5, 3};
     CHECK(placementText(barre) == QStringLiteral("fr 3"));
 
-    // fremde Toene (S-T12 b): chords-db bb_6_4 spielt C#, F#, A zu Bb6
+    // foreign tones (S-T12 b): chords-db bb_6_4 plays C#, F#, A for Bb6
     CHECK(foreignPitchClasses(c) == std::vector<int>{});
     CHECK(foreignPitchClasses(getOrEmpty(QStringLiteral("guitar/bb_6_4"))) == std::vector<int>{1, 6, 9});
-    // ein Slash: der Bass gehoert dazu (A/G#)
+    // a slash: the bass belongs to it (A/G#)
     CHECK(foreignPitchClasses(getOrEmpty(QStringLiteral("guitar/a_over_ab_1"))) == std::vector<int>{});
-    // alt: unbekannt, kein Urteil
+    // alt: unknown, no verdict
     for (const Chord& a : bundledChords())
         if (a.art == QLatin1String("alt"))
         {
@@ -206,7 +206,7 @@ TEST_CASE("Loop chord window 26e-2: tree; gallery; bar; playing style; favorites
     std::vector<Chord> used;
     QObject::connect(&window, &ChordWindow::useRequested, &window, [&](const Chord& a) { used.push_back(a); });
 
-    // C: der Baum — oben Favoriten und Zuletzt, dann die Grundtoene der Gitarre (nur sie: die Stimmung)
+    // C: the tree — favorites and recently used at the top, then the root notes of the guitar (only it: the tuning)
     const QStringList tree = window.treeRows();
     REQUIRE(tree.size() > 14);
     CHECK(tree[0] == QString::fromUtf8("★ Favorites (0)"));
@@ -214,43 +214,43 @@ TEST_CASE("Loop chord window 26e-2: tree; gallery; bar; playing style; favorites
     CHECK(tree[2].startsWith(QStringLiteral("C (")));
     CHECK(tree[3] == QStringLiteral("  major (4)"));
     CHECK(tree.back() == QStringLiteral("Your chords (0)"));
-    CHECK(window.folder() == QStringLiteral("root:0"));  // zu Beginn C
+    CHECK(window.folder() == QStringLiteral("root:0"));  // C at the start
 
-    // D: die Galerie zu „C major" — die vier Lagen der Gitarre, keine von Drop D
+    // D: the gallery for "C major" — the four positions of the guitar, none of Drop D
     REQUIRE(window.selectFolder(QStringLiteral("root:0:major")));
     CHECK(window.galleryRows() == QStringList{QStringLiteral("[C major · 4]"), QStringLiteral("guitar/c_major_1"),
                                                  QStringLiteral("guitar/c_major_2"), QStringLiteral("guitar/c_major_3"),
                                                  QStringLiteral("guitar/c_major_4")});
-    // C allein: alle Arten unter Koepfen, Dur und Moll vorn
+    // C alone: all kinds below headers, major and minor first
     REQUIRE(window.selectFolder(QStringLiteral("root:0")));
     const QStringList all = window.galleryRows();
     CHECK(all.front() == QStringLiteral("[C major · 4]"));
     CHECK(all.indexOf(QStringLiteral("[C minor · 4]")) == 5);
     CHECK(std::any_of(all.begin(), all.end(), [](const QString& z) { return z.startsWith(QStringLiteral("[C/E · ")); }));
 
-    // E: waehlen zeigt Titel und Toene; F: verschieben
+    // E: selecting shows title and tones; F: shifting
     REQUIRE(window.select(QStringLiteral("guitar/c_major_1")));
     CHECK(window.detailText() == QStringLiteral("Notes: C3 E3 G3 C4 E4"));
     CHECK(window.field()->chord().frets == std::vector<int>{-1, 3, 2, 0, 1, 0});
     REQUIRE(window.shiftFrets(2));
     CHECK(window.detailText() == QStringLiteral("Notes: D3 F#3 A3 D4 F#4"));
     CHECK(window.field()->chord().frets == std::vector<int>{-1, 5, 4, 2, 3, 2});
-    CHECK_FALSE(window.shiftFrets(-3));  // unter den Sattel nicht
+    CHECK_FALSE(window.shiftFrets(-3));  // not below the nut
     CHECK(window.shift() == 2);
 
-    // G: anhoeren — zu Beginn Down; die Spielart bleibt fuer den naechsten Klick
+    // G: preview — Down at the start; the playing style stays for the next click
     CHECK(window.playingStyle() == ChordPlayingStyle::Ab);
     REQUIRE(window.audition());
     REQUIRE(heard.size() == 1);
     CHECK(heard.back().strokes == std::vector<Stroke>{Stroke{0, StrokeKind::Ab}});
-    CHECK(pitches(heard.back()) == std::vector<int>{50, 54, 57, 62, 66});  // die verschobene Lage
+    CHECK(pitches(heard.back()) == std::vector<int>{50, 54, 57, 62, 66});  // the shifted position
     auto* downUp = window.findChild<QToolButton*>(QStringLiteral("chordPlayDownUp"));
     REQUIRE(downUp != nullptr);
     downUp->click();
     CHECK(window.playingStyle() == ChordPlayingStyle::DownUp);
     REQUIRE(heard.size() == 2);
     CHECK(heard.back().strokes.size() == 2);
-    // ein Klick auf ein anderes Bild der Galerie: waehlt (Verschiebung 0) und spielt Down-up
+    // a click on another image of the gallery: selects (shift 0) and plays Down-up
     window.resize(680, 620);
     window.gallery()->resize(470, window.gallery()->minimumHeight());
     const QRect cell = window.gallery()->cell(QStringLiteral("guitar/c_major_2"));
@@ -262,10 +262,10 @@ TEST_CASE("Loop chord window 26e-2: tree; gallery; bar; playing style; favorites
     CHECK(window.shift() == 0);
     REQUIRE(heard.size() == 3);
     CHECK(heard.back().strokes == std::vector<Stroke>{Stroke{0, StrokeKind::Ab}, Stroke{2, StrokeKind::Up}});
-    // nicht gemerkt in der Test-Exe
+    // not remembered in the test exe
     CHECK_FALSE(QSettings().contains(QStringLiteral("chordWindow/playAs")));
 
-    // ★ und Recently used
+    // ★ and Recently used
     window.setFavorite(true);
     CHECK(window.favorites() == QStringList{QStringLiteral("guitar/c_major_2")});
     CHECK(window.treeRows().front() == QString::fromUtf8("★ Favorites (1)"));
@@ -275,13 +275,13 @@ TEST_CASE("Loop chord window 26e-2: tree; gallery; bar; playing style; favorites
     CHECK(window.mostRecent() == QStringList{QStringLiteral("guitar/c_major_2")});
     REQUIRE(window.selectFolder(QStringLiteral("recent")));
     CHECK(window.galleryRows() == QStringList{QStringLiteral("[Recently used]"), QStringLiteral("guitar/c_major_2")});
-    // gemerkt in den Einstellungen; ein neues Fenster liest sie
+    // remembered in the settings; a new window reads them
     ChordWindow second;
     second.setTarget(QStringLiteral("Mel"), QStringLiteral("Steel"), standard(), strum, 4);
     CHECK(second.favorites() == QStringList{QStringLiteral("guitar/c_major_2")});
     CHECK(second.mostRecent() == QStringList{QStringLiteral("guitar/c_major_2")});
 
-    // B: suchen ueber alle Grundtoene, die Art filtert
+    // B: searching across all root notes, the kind filters
     window.setSearch(QStringLiteral("Cm7"));
     CHECK(window.galleryRows().contains(QStringLiteral("guitar/c_m7_1")));
     CHECK_FALSE(window.galleryRows().contains(QStringLiteral("guitar/c_major_1")));
@@ -298,17 +298,17 @@ TEST_CASE("Loop chord window 26e-2: tree; gallery; bar; playing style; favorites
     REQUIRE(window.select(QStringLiteral("guitar/c_major_1")));
     CHECK(window.unusualText().isEmpty());
 
-    // S-T4 a: computed bei einer anderen Stimmung — Drop D
+    // S-T4 a: computed for a different tuning — Drop D
     StringSet dropD = standard();
     dropD.openNote[0] = 38;
     window.setTarget(QStringLiteral("Mel"), QStringLiteral("Drop D"), dropD, strum, 4);
-    CHECK(window.selected().isEmpty());  // c_major_1 der Gitarre gibt es hier nicht
+    CHECK(window.selected().isEmpty());  // c_major_1 of the guitar does not exist here
     REQUIRE(window.select(QStringLiteral("drop_d/d_major_1")));
     auto* computed = window.findChild<QLabel*>(QStringLiteral("chordComputed"));
     REQUIRE(computed != nullptr);
     CHECK(computed->isVisibleTo(&window));
 
-    // ohne Muster: Use ist aus
+    // without a pattern: Use is off
     window.setTarget(QString(), QString(), dropD, strum, 4);
     CHECK_FALSE(window.useSelected());
 
@@ -343,7 +343,8 @@ TEST_CASE("Loop chord window 26e-2: through the editor — Chords...; Use at the
     mel.name = QStringLiteral("Mel");
     mel.art = PatternKind::Instrument;
     mel.instrument = file;
-    mel.notes = {Note{4, 2, 40, 1.0, 0}, Note{4, 2, 55, 1.0, 3}};  // E2 auf der tiefen E-Saite und G3 auf der G-Saite an Schritt 4
+    mel.notes = {Note{4, 2, 40, 1.0, 0}, Note{4, 2, 55, 1.0, 3}};  // E2 on the low E string and G3 on the G string at
+                                                                   // step 4
     loop.pattern = {mel};
     loop.channels = {{QStringLiteral("Lead"), true, {{QStringLiteral("Mel"), 0, 1}}}};
     loop.sanitize();
@@ -361,7 +362,7 @@ TEST_CASE("Loop chord window 26e-2: through the editor — Chords...; Use at the
     REQUIRE(editor.showState(loop, QStringLiteral("Mel")));
     const auto* button = editor.findChild<QPushButton*>(QStringLiteral("instrumentChords"));
     REQUIRE(button != nullptr);
-    CHECK_FALSE(button->isHidden());  // ein Saiteninstrument
+    CHECK_FALSE(button->isHidden());  // a string instrument
 
     editor.openChords(false);
     ChordWindow* window = editor.chordWindow();
@@ -370,9 +371,9 @@ TEST_CASE("Loop chord window 26e-2: through the editor — Chords...; Use at the
           QStringLiteral("For: Steel · Mel — E2 A2 D3 G3 B3 E4, capo 0"));
     REQUIRE(window->select(QStringLiteral("guitar/c_major_1")));
     REQUIRE(window->audition());
-    CHECK(auditioned == QStringList{file});  // mit dem Instrument des Musters
+    CHECK(auditioned == QStringList{file});  // with the instrument of the pattern
 
-    // Use an die Einfuegemarke (Schritt 4): was dort auf seinen Saiten liegt, weicht — E2 auf der freien Saite bleibt
+    // Use at the insertion marker (step 4): what lies there on its strings gives way — E2 on the free string stays
     NoteGrid* grid = editor.grid();
     grid->setInsertMarker(4);
     REQUIRE(window->useSelected());
@@ -380,14 +381,14 @@ TEST_CASE("Loop chord window 26e-2: through the editor — Chords...; Use at the
     CHECK(reported.back() == QStringLiteral("Chord C"));
     const Pattern* now = loop.findPattern(QStringLiteral("Mel"));
     REQUIRE(now != nullptr);
-    std::vector<std::pair<int, int>> atFour;  // (Hoehe, Saite)
+    std::vector<std::pair<int, int>> atFour;  // (pitch, string)
     for (const Note& n : now->notes)
         if (n.step == 4) atFour.emplace_back(n.height, n.stringIndex);
     std::sort(atFour.begin(), atFour.end());
     CHECK(atFour == std::vector<std::pair<int, int>>{{40, 0}, {48, 1}, {52, 2}, {55, 3}, {60, 4}, {64, 5}});
     CHECK(grid->marked().size() == 5);
 
-    // ziehen: ein Griffbild landet am Schritt unter der Maus, mit seiner Verschiebung
+    // dragging: a chord diagram lands at the step below the mouse, with its shift
     grid->resize(NoteGrid::kKeyboardWidth + 32 * NoteGrid::kStepWidth, 600);
     QMimeData data;
     data.setData(QLatin1String(ChordWindow::kMimeType), QByteArrayLiteral("guitar/c_major_1\n2"));
@@ -403,15 +404,15 @@ TEST_CASE("Loop chord window 26e-2: through the editor — Chords...; Use at the
     for (const Note& n : now->notes)
         if (n.step == 10) atTen.push_back(n.height);
     std::sort(atTen.begin(), atTen.end());
-    CHECK(atTen == std::vector<int>{50, 54, 57, 62, 66});  // D-Dur: zwei Buende hoeher
-    // etwas anderes laesst das Raster fallen
+    CHECK(atTen == std::vector<int>{50, 54, 57, 62, 66});  // D major: two frets higher
+    // the grid drops anything else
     QMimeData foreign;
     foreign.setText(QStringLiteral("C"));
     QDragEnterEvent different(place.toPoint(), Qt::CopyAction, &foreign, Qt::LeftButton, Qt::NoModifier);
     QCoreApplication::sendEvent(grid, &different);
     CHECK_FALSE(different.isAccepted());
 
-    // ohne Saiten: der Knopf bleibt, das Fenster zeigt Voicings (26f, S-T14 a)
+    // without strings: the button stays, the window shows voicings (26f, S-T14 a)
     Instrument flat;
     flat.title = QStringLiteral("Pad");
     const QString flatFile = QDir(folder.path()).filePath(QStringLiteral("pad.lvinst"));

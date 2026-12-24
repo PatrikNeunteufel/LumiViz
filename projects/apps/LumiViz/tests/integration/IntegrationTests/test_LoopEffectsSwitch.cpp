@@ -1,11 +1,11 @@
 /**
- * @file test_LoopEffekteSchalter.cpp
- * @brief Loop, S124: der Schalter der Effekte je Clip (Entscheid Patrik E1 a) —
- *        der Bezugsclip der Editoren, Play pattern mit Effekten, FX, die matte
- *        Marke, Fassung 7 der `.lvloop`
+ * @file test_LoopEffectsSwitch.cpp
+ * @brief Loop, S124: the switch for the effects per clip (decision Patrik E1 a) —
+ *        the reference clip of the editors, Play pattern with effects, FX, the dimmed
+ *        marker, version 7 of the `.lvloop`
  *
- * Ohne Ton und ohne gezeigtes Fenster. `LUMIVIZ_FX_SCHALTER_BILD=<datei.png>`
- * legt ein Bild der Taktachse ab: ein Clip mit Effekten an, einer aus.
+ * Without sound and without a shown window. `LUMIVIZ_FX_SCHALTER_BILD=<datei.png>`
+ * stores an image of the bar ruler: one clip with effects on, one off.
  */
 
 #include <doctest.h>
@@ -28,7 +28,7 @@ using namespace lumi::loop;
 namespace
 {
 
-/// „Grund" (4 Takte) in Drums bei Takt 1 (mit Echo) und Takt 5 (ohne Effekte), in Perc bei Takt 9 (mit Hall).
+/// "Grund" (4 bars) in Drums at bar 1 (with echo) and bar 5 (without effects), in Perc at bar 9 (with reverb).
 Loop probe()
 {
     Loop loop;
@@ -59,26 +59,26 @@ TEST_SUITE("LoopEffectsSwitch")
     TEST_CASE("Loop FX switch: reference clip; switch; loop core; file; solo version (E1 a)")
     {
         Loop loop = probe();
-        // --- der Bezugsclip: der markierte, wenn er das Muster spielt — sonst der erste
+        // --- the reference clip: the marked one if it plays the pattern — otherwise the first
         CHECK(referenceClip(loop, QStringLiteral("Grund"), std::nullopt) == ClipPlace{0, 0});
         CHECK(referenceClip(loop, QStringLiteral("Grund"), ClipPlace{1, 8}) == ClipPlace{1, 8});
-        CHECK(referenceClip(loop, QStringLiteral("Grund"), ClipPlace{0, 99}) == ClipPlace{0, 0});  // gibt es nicht
+        CHECK(referenceClip(loop, QStringLiteral("Grund"), ClipPlace{0, 99}) == ClipPlace{0, 0});  // does not exist
         CHECK_FALSE(referenceClip(loop, QStringLiteral("Gibt es nicht"), std::nullopt).has_value());
         CHECK(clipText(loop, {1, 8}) == QStringLiteral("Perc, bar 9"));
 
-        // --- der Schalter: aus = trocken, die Reihe bleibt
+        // --- the switch: off = dry, the chain stays
         CHECK(plane(loop, 48000).buses.size() == 2u);
         REQUIRE(setEffectsOn(loop, {0, 0}, false));
-        CHECK_FALSE(setEffectsOn(loop, {0, 0}, false));  // stand schon so
-        CHECK_FALSE(setEffectsOn(loop, {0, 99}, true));   // gibt es nicht
+        CHECK_FALSE(setEffectsOn(loop, {0, 0}, false));  // was already set that way
+        CHECK_FALSE(setEffectsOn(loop, {0, 99}, true));   // does not exist
         CHECK_FALSE(clipAt(loop, {0, 0}).effectsOn);
         CHECK_FALSE(clipAt(loop, {0, 0}).effectsActive());
-        CHECK(clipAt(loop, {0, 0}).effects.anyOn());     // die Reihe ist noch da
-        CHECK(plane(loop, 48000).buses.size() == 1u);       // nur der Hall in Perc
+        CHECK(clipAt(loop, {0, 0}).effects.anyOn());     // the chain is still there
+        CHECK(plane(loop, 48000).buses.size() == 1u);       // only the reverb in Perc
 
-        // --- die Datei: Fassung 7, `fxOn` nur am abgeschalteten Clip
+        // --- the file: version 7, `fxOn` only at the clip switched off
         const QJsonObject json = alsJson(loop);
-        CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);  // fxOn seit 7; geschrieben wird die juengste
+        CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);  // fxOn since 7; the latest one is written
         const QJsonArray drums = json.value(QStringLiteral("channels")).toArray().at(0).toObject().value(QStringLiteral("clips")).toArray();
         CHECK(drums.at(0).toObject().value(QStringLiteral("fxOn")) == QJsonValue(false));
         CHECK_FALSE(drums.at(1).toObject().contains(QStringLiteral("fxOn")));
@@ -86,7 +86,7 @@ TEST_SUITE("LoopEffectsSwitch")
         REQUIRE(fromJson(json, loaded));
         CHECK(loaded == loop);
 
-        // --- Play pattern: der Solo-Loop traegt die Effekte und den Schalter des Bezugsclips
+        // --- Play pattern: the solo loop carries the effects and the switch of the reference clip
         const Loop withoutMarker = soloVersion(loop, QStringLiteral("Grund"), std::nullopt);
         REQUIRE(withoutMarker.channels.size() == 1u);
         REQUIRE(withoutMarker.channels[0].clips.size() == 1u);
@@ -107,7 +107,7 @@ TEST_SUITE("LoopEffectsSwitch")
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
 
-        // --- Drum-Editor: FX gilt dem Bezugsclip
+        // --- drum editor: FX applies to the reference clip
         DrumEditor editor;
         QString mostRecent;
         QObject::connect(&editor, &DrumEditor::edited, &editor, [&](const Loop& freshOutput, const QString& was) {
@@ -126,22 +126,22 @@ TEST_SUITE("LoopEffectsSwitch")
         CHECK_FALSE(clipAt(editor.loop(), {0, 0}).effectsOn);
         CHECK_FALSE(fx->isChecked());
         CHECK(fx->toolTip().contains(QStringLiteral(": off")));
-        // ein anderer Clip derselben Basis markiert: er ist der Bezugsclip
+        // a different clip of the same base marked: it is the reference clip
         editor.setMarkedClip(ClipPlace{1, 8});
         CHECK(editor.referenceClip() == ClipPlace{1, 8});
         CHECK(fx->isChecked());
-        // einer ohne Effekte: FX ist grau
+        // one without effects: FX is gray
         editor.setMarkedClip(ClipPlace{0, 4});
         CHECK_FALSE(fx->isEnabled());
         CHECK(fx->toolTip().contains(QStringLiteral("none")));
-        CHECK_FALSE(editor.setEffectsOn(true));  // nichts zu schalten: der Schalter steht schon an
+        CHECK_FALSE(editor.setEffectsOn(true));  // nothing to switch: the switch is already on
 
-        // --- Instrument-Editor: derselbe Knopf
+        // --- instrument editor: the same button
         InstrumentEditor instrument;
         CHECK(instrument.findChild<QPushButton*>(QStringLiteral("instrumentFx")) != nullptr);
 
-        // --- Clip effects: der Haken Effects on fuer alle markierten Clips, halb bei verschiedenen
-        Loop loop = editor.loop();  // Drums Takt 1 aus, Perc Takt 9 an
+        // --- Clip effects: the check box Effects on for all marked clips, partial if they differ
+        Loop loop = editor.loop();  // Drums bar 1 off, Perc bar 9 on
         ClipEffectWindow window;
         QObject::connect(&window, &ClipEffectWindow::edited, &window, [&](const Loop& freshOutput, const QString& was) {
             mostRecent = was;
@@ -154,7 +154,7 @@ TEST_SUITE("LoopEffectsSwitch")
         CHECK(clipAt(loop, {0, 0}).effectsOn);
         CHECK(window.effectsOnState() == Qt::Checked);
 
-        // `LUMIVIZ_FX_SCHALTER_BILD=<datei.png>`: die Taktachse mit einer hellen und einer matten Marke fx
+        // `LUMIVIZ_FX_SCHALTER_BILD=<datei.png>`: the bar ruler with one bright and one dimmed marker fx
         if (const QString image = qEnvironmentVariable("LUMIVIZ_FX_SCHALTER_BILD"); !image.isEmpty())
         {
             Loop two = probe();

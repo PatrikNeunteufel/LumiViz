@@ -1,23 +1,23 @@
 /**
  ****************************************************************************************
- * @file   test_ComposerNahtMixer.cpp
- * @brief  Composer, Naht N12: der Mixer in der Engine
- *         (docs/ui/Composer_Konzept.md §4 und §12.2, Stufe C5b)
+ * @file   test_ComposerSeamMixer.cpp
+ * @brief  Composer, seam N12: the mixer in the engine
+ *         (docs/ui/Composer_Konzept.md §4 and §12.2, stage C5b)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Belegt die Mixer-Aufrufe von `IAudioEngine` an der echten `BassEngine`:
- * Quellen kommen angehalten in den Mixer, jede hat ihre Stelle und ihren
- * Pegel, laesst sich fuer sich halten und wegnehmen — und das Spektrum des
- * Mixers ist die Summe dessen, was zu hoeren ist. Dazu: eine Engine, die den
- * Mixer nicht kennt, meldet das, statt etwas zu tun.
+ * Proves the mixer calls of `IAudioEngine` on the real `BassEngine`:
+ * sources enter the mixer paused, each has its position and its
+ * level, can be paused and removed on its own — and the spectrum of the
+ * mixer is the sum of what can be heard. In addition: an engine that does not
+ * know the mixer reports that instead of doing something.
  *
- * Der Fall mit Geraet spielt etwa zwei Sekunden sehr leisen Ton. Ohne
- * Ausgabegeraet meldet er das und prueft nichts.
+ * The case with a device plays about two seconds of very soft audio. Without
+ * an output device it reports that and checks nothing.
  *
- * Rueckbau (Konzept §12): diese Datei loeschen, Zeile in Source.cmake nehmen.
+ * Removal (concept §12): delete this file, take the line out of Source.cmake.
  ****************************************************************************************
  */
 
@@ -26,7 +26,7 @@
 #include "FakeTone.hpp"
 #include "audio/BassEngine.hpp"
 
-#include <bass.h>  // Beleg G4: ein DSP am Mixer
+#include <bass.h>  // Evidence G4: a DSP on the mixer
 
 #include <QCoreApplication>
 #include <QDataStream>
@@ -48,10 +48,10 @@ constexpr int kRate = 44100;
 constexpr double kPi = 3.14159265358979323846;
 constexpr float kFreqA = 1000.0f;
 constexpr float kFreqB = 3000.0f;
-constexpr float kSoft = 0.03f;  ///< Lautstaerke des Mixers im Test
+constexpr float kSoft = 0.03f;  ///< Volume of the mixer in the test
 constexpr int kFft = 2048;
 
-/// Sinus als WAV: 16 Bit, Stereo, beide Kanaele gleich.
+/// Sine as WAV: 16 bit, stereo, both channels equal.
 bool writeSine(const QString& file, float freq, float amp, int seconds)
 {
     QFile f(file);
@@ -88,7 +88,7 @@ struct App
     }
 };
 
-/// Groesster Wert des Spektrums um `freq`, gelesen ueber die Engine.
+/// Largest value of the spectrum around `freq`, read via the engine.
 float peakAt(IAudioEngine& engine, AudioStreamHandle stream, float freq)
 {
     std::vector<float> fft(kFft / 2);
@@ -108,7 +108,7 @@ TEST_CASE("Seam N12: an engine without a mixer reports it and does nothing")
     engine.lengths.insert(QStringLiteral("a.mp3"), 180000);
     CHECK(engine.createMixer() == INVALID_STREAM);
     CHECK(engine.mixerAddSource(1, QStringLiteral("a.mp3")) == INVALID_STREAM);
-    CHECK(engine.opened.isEmpty());  // nichts geoeffnet
+    CHECK(engine.opened.isEmpty());  // nothing opened
     engine.mixerRemoveSource(1);
     CHECK(engine.getSourcePositionMs(1) == 0);
     CHECK(!engine.setSourcePositionMs(1, 1000));
@@ -132,13 +132,13 @@ TEST_CASE("Seam N12: the mixer of the BassEngine — sources; position; level; s
         MESSAGE("no output device: nothing checked (" << bass.getLastError().toStdString() << ")");
         return;
     }
-    IAudioEngine& engine = bass;  // nur ueber die Schnittstelle
+    IAudioEngine& engine = bass;  // only via the interface
 
     const AudioStreamHandle mixer = engine.createMixer();
     REQUIRE(mixer != INVALID_STREAM);
     engine.setVolume(mixer, kSoft);
 
-    // --- eine Datei, die es nicht gibt, kommt nicht hinein
+    // --- a file that does not exist does not get in
     CHECK(engine.mixerAddSource(mixer, folder.filePath(QStringLiteral("fehlt.wav"))) == INVALID_STREAM);
 
     const AudioStreamHandle a = engine.mixerAddSource(mixer, fileA);
@@ -147,7 +147,7 @@ TEST_CASE("Seam N12: the mixer of the BassEngine — sources; position; level; s
     REQUIRE(b != INVALID_STREAM);
     CHECK(engine.getDurationMs(a) == doctest::Approx(3000).epsilon(0.01));
 
-    // --- der Mixer laeuft, die Quellen kommen angehalten
+    // --- the mixer is running, the sources arrive paused
     REQUIRE(engine.play(mixer));
     QThread::msleep(250);
     CHECK(engine.isPlaying(mixer));
@@ -157,7 +157,7 @@ TEST_CASE("Seam N12: the mixer of the BassEngine — sources; position; level; s
     CHECK(peakAt(engine, mixer, kFreqA) < 0.005f);
     CHECK(peakAt(engine, mixer, kFreqB) < 0.005f);
 
-    // --- A laeuft allein
+    // --- A runs alone
     REQUIRE(engine.setSourcePaused(a, false));
     QThread::msleep(250);
     CHECK(engine.isSourcePlaying(a));
@@ -167,8 +167,8 @@ TEST_CASE("Seam N12: the mixer of the BassEngine — sources; position; level; s
     const float onlyA = peakAt(engine, mixer, kFreqA);
     CHECK(onlyA > 0.3f);
     CHECK(peakAt(engine, mixer, kFreqB) < onlyA / 50.0f);
-    // ... und alles, was `MainWindow::onAudioUpdate` an einem Stream liest
-    // (Naht N13), liefert auch der Mixer: Wellenform, Kanalzahl, Spektrum je Kanal
+    // ... and everything `MainWindow::onAudioUpdate` reads from a stream
+    // (seam N13), the mixer delivers too: waveform, channel count, spectrum per channel
     {
         std::vector<float> waveform(1024, 0.0f);
         CHECK(engine.getWaveformData(mixer, waveform.data(), 1024));
@@ -180,21 +180,21 @@ TEST_CASE("Seam N12: the mixer of the BassEngine — sources; position; level; s
         CHECK(engine.getFFTDataStereo(mixer, perChannel.data(), 1024));
     }
 
-    // --- B dazu: an eigener Stelle, mit halbem Pegel — die Summe mit den Pegeln
+    // --- B added: at its own position, at half level — the sum with the levels
     REQUIRE(engine.setSourcePositionMs(b, 1000));
     REQUIRE(engine.setVolume(b, 0.5f));
     REQUIRE(engine.setSourcePaused(b, false));
     QThread::msleep(250);
     CHECK(engine.getSourcePositionMs(b) >= 1000);
     CHECK(engine.getSourcePositionMs(b) < 1600);
-    CHECK(engine.getSourcePositionMs(a) > posA);  // A lief weiter
+    CHECK(engine.getSourcePositionMs(a) > posA);  // A kept running
     const float aInSum = peakAt(engine, mixer, kFreqA);
     const float bInSum = peakAt(engine, mixer, kFreqB);
     MESSAGE("Sum: 1000 Hz " << std::to_string(aInSum) << ", 3000 Hz " << std::to_string(bInSum));
     CHECK(aInSum == doctest::Approx(onlyA).epsilon(0.1));
-    CHECK(bInSum == doctest::Approx(onlyA * 0.5f).epsilon(0.2));  // gleiche Datei-Amplitude, halber Pegel
+    CHECK(bInSum == doctest::Approx(onlyA * 0.5f).epsilon(0.2));  // same file amplitude, half level
 
-    // --- A haelt: aus der Summe, seine Stelle steht, B laeuft weiter
+    // --- A pauses: out of the sum, its position stands still, B keeps running
     REQUIRE(engine.setSourcePaused(a, true));
     QThread::msleep(200);
     CHECK(!engine.isSourcePlaying(a));
@@ -204,14 +204,14 @@ TEST_CASE("Seam N12: the mixer of the BassEngine — sources; position; level; s
     CHECK(peakAt(engine, mixer, kFreqA) < onlyA / 50.0f);
     CHECK(peakAt(engine, mixer, kFreqB) > 0.1f);
 
-    // --- B wegnehmen: der Mixer laeuft ohne Quellen weiter und spielt Stille
+    // --- remove B: the mixer keeps running without sources and plays silence
     engine.mixerRemoveSource(b);
     QThread::msleep(200);
     CHECK(engine.isPlaying(mixer));
     CHECK(peakAt(engine, mixer, kFreqB) < 0.005f);
 
-    // --- das Ende einer Quelle: sie schweigt und steht an ihrem Ende, bleibt
-    //     aber im Mixer — zurueckgesetzt spielt sie von selbst wieder
+    // --- the end of a source: it is silent and stands at its end, but stays
+    //     in the mixer — when set back it plays again by itself
     REQUIRE(engine.setSourcePositionMs(a, 2800));
     REQUIRE(engine.setSourcePaused(a, false));
     QThread::msleep(500);
@@ -232,7 +232,7 @@ TEST_CASE("Seam N12: the mixer of the BassEngine — sources; position; level; s
 namespace
 {
 
-/// Ein ID3v2.3-Rahmen mit Latin-1-Text.
+/// An ID3v2.3 frame with Latin-1 text.
 QByteArray id3Frame(const char* id, const QByteArray& content)
 {
     QByteArray r(id, 4);
@@ -243,8 +243,8 @@ QByteArray id3Frame(const char* id, const QByteArray& content)
     return r + content;
 }
 
-/// Eine MP3 aus stillen Rahmen (MPEG-1 Layer III, 128 kbit/s, 44,1 kHz) mit
-/// ID3v2.3-Kopf: Titel, Kuenstler, Album, Jahr und ein Songtext (USLT).
+/// An MP3 made of silent frames (MPEG-1 Layer III, 128 kbit/s, 44.1 kHz) with
+/// an ID3v2.3 header: title, artist, album, year and lyrics (USLT).
 bool writeMp3WithTags(const QString& file)
 {
     QByteArray frame;
@@ -258,7 +258,7 @@ bool writeMp3WithTags(const QString& file)
     header.append(static_cast<char>((n >> 21) & 0x7F)).append(static_cast<char>((n >> 14) & 0x7F));
     header.append(static_cast<char>((n >> 7) & 0x7F)).append(static_cast<char>(n & 0x7F));
 
-    QByteArray still(417, '\0');  // 144 * 128000 / 44100, ohne Padding
+    QByteArray still(417, '\0');  // 144 * 128000 / 44100, without padding
     still[0] = static_cast<char>(0xFF);
     still[1] = static_cast<char>(0xFB);
     still[2] = static_cast<char>(0x90);
@@ -267,7 +267,7 @@ bool writeMp3WithTags(const QString& file)
     QFile f(file);
     if (!f.open(QIODevice::WriteOnly)) return false;
     f.write(header + frame);
-    for (int i = 0; i < 120; ++i) f.write(still);  // etwa drei Sekunden
+    for (int i = 0; i < 120; ++i) f.write(still);  // about three seconds
     return f.error() == QFile::NoError;
 }
 
@@ -275,11 +275,11 @@ bool writeMp3WithTags(const QString& file)
 
 TEST_CASE("Measurement: how far a source of the mixer is off the clock after entry and jump and start")
 {
-    // Befund im Hoertest S98 (Log): die Fuehrung setzte Quellen etwa eine Sekunde nach einem
-    // Einstieg um rund 280 ms nach. Hier gemessen, woher das kommt: wie lange das Oeffnen und
-    // das Setzen dauern, und wie die Stelle, die die Engine meldet, danach gegen die Wanduhr
-    // laeuft. Prueft nichts, meldet Zahlen. Mit LUMIVIZ_BELEG_SONG=<Datei> an einem echten
-    // Song, sonst an einem Sinus von 20 s.
+    // Finding in the Hoertest S98 (log): the routing repositioned sources by around 280 ms about one
+    // second after an entry. Measured here is where that comes from: how long opening and
+    // setting take, and how the position the engine reports then runs against the wall
+    // clock. Checks nothing, reports numbers. With LUMIVIZ_BELEG_SONG=<Datei> on a real
+    // song, otherwise on a sine of 20 s.
     App app;
     QTemporaryDir folder;
     REQUIRE(folder.isValid());
@@ -306,7 +306,7 @@ TEST_CASE("Measurement: how far a source of the mixer is off the clock after ent
 
     QElapsedTimer clock;
 
-    // --- 1) kalter Einstieg: oeffnen, setzen, laufen lassen — wie ein Sprung mitten in einen Clip
+    // --- 1) cold entry: open, set, let it run — like a jump into the middle of a clip
     clock.start();
     const AudioStreamHandle a = engine.mixerAddSource(mixer, file);
     const qint64 msOpen = clock.elapsed();
@@ -330,13 +330,13 @@ TEST_CASE("Measurement: how far a source of the mixer is off the clock after ent
     };
     measure("kalter Einstieg", target);
 
-    // --- 2) Sprung bei laufender Quelle
+    // --- 2) jump with the source running
     REQUIRE(engine.setSourcePositionMs(a, target + 30000 > engine.getDurationMs(a) ? 1000 : target + 30000));
     const int afterJump = target + 30000 > engine.getDurationMs(a) ? 1000 : target + 30000;
     clock.restart();
     measure("Sprung im Lauf", afterJump);
 
-    // --- 3) der Mixer haelt und laeuft wieder (Pause, Play)
+    // --- 3) the mixer pauses and runs again (Pause, Play)
     REQUIRE(engine.pause(mixer));
     QThread::msleep(500);
     const int held = engine.getSourcePositionMs(a);
@@ -344,7 +344,7 @@ TEST_CASE("Measurement: how far a source of the mixer is off the clock after ent
     clock.restart();
     measure("nach Pause und Play", held);
 
-    // --- 4) gesetzt bei haltendem Mixer, dann Play (Klick ins Lineal bei stehender Uhr)
+    // --- 4) set with the mixer paused, then Play (click into the ruler with the clock stopped)
     REQUIRE(engine.pause(mixer));
     QThread::msleep(300);
     REQUIRE(engine.setSourcePositionMs(a, target));
@@ -360,8 +360,8 @@ TEST_CASE("Measurement: how far a source of the mixer is off the clock after ent
 
 TEST_CASE("Seam N12: the engine also reads tags and lyrics from a source of the mixer")
 {
-    // Beleg vor C5b Schritt 2: der laufende Song der Komposition bekommt seine
-    // Tags von der Quelle — dieselben, die ein Stream des Players traegt.
+    // Evidence before C5b step 2: the running song of the composition gets its
+    // tags from the source — the same ones a stream of the player carries.
     App app;
     QTemporaryDir folder;
     REQUIRE(folder.isValid());
@@ -376,7 +376,7 @@ TEST_CASE("Seam N12: the engine also reads tags and lyrics from a source of the 
     }
     IAudioEngine& engine = bass;
 
-    // Voraussetzung: am Stream des Players stehen die Tags
+    // Precondition: the tags are on the stream of the player
     const AudioStreamHandle stream = engine.createStream(file);
     REQUIRE(stream != INVALID_STREAM);
     QString title, artist, album, year, genre, number, lrc, text;
@@ -390,7 +390,7 @@ TEST_CASE("Seam N12: the engine also reads tags and lyrics from a source of the 
     const int duration = engine.getDurationMs(stream);
     engine.freeStream(stream);
 
-    // dieselbe Datei als Quelle im Mixer: dasselbe
+    // the same file as a source in the mixer: the same
     const AudioStreamHandle mixer = engine.createMixer();
     REQUIRE(mixer != INVALID_STREAM);
     const AudioStreamHandle source = engine.mixerAddSource(mixer, file);
@@ -415,7 +415,7 @@ TEST_CASE("Seam N12: the engine also reads tags and lyrics from a source of the 
 namespace
 {
 
-/// Ein DSP, der alles mit einem Faktor malnimmt (Fliesskomma, wie der Mixer).
+/// A DSP that multiplies everything by a factor (floating point, like the mixer).
 void CALLBACK halve(HDSP, DWORD, void* buffer, DWORD length, void* factor)
 {
     auto* values = static_cast<float*>(buffer);
@@ -425,17 +425,17 @@ void CALLBACK halve(HDSP, DWORD, void* buffer, DWORD length, void* factor)
 
 }  // namespace
 
-// Beleg vor G4 (Composer_Konzept §9g, L4 a): sehen die Visuals das Signal
-// VOR oder NACH einem Baustein (DSP) am Mixer? Sie lesen Wellenform und
-// Spektrum am Mixer (`MainWindow::onAudioUpdate`). Ausserdem: kommt das Gain
-// einer Quelle (BASS_ATTRIB_VOL, auch ueber 1) VOR dem DSP an?
+// Evidence before G4 (Composer_Konzept §9g, L4 a): do the visuals see the signal
+// BEFORE or AFTER an effect block (DSP) on the mixer? They read waveform and
+// spectrum at the mixer (`MainWindow::onAudioUpdate`). Also: does the gain
+// of a source (BASS_ATTRIB_VOL, above 1 too) act BEFORE the DSP?
 TEST_CASE("Evidence G4: waveform and spectrum of the mixer show the signal behind a DSP on the mixer")
 {
     App app;
     QTemporaryDir folder;
     REQUIRE(folder.isValid());
     const QString file = folder.filePath(QStringLiteral("a_1000.wav"));
-    REQUIRE(writeSine(file, kFreqA, 0.25f, 8));  // laenger als der ganze Fall
+    REQUIRE(writeSine(file, kFreqA, 0.25f, 8));  // longer than the whole case
 
     BassEngine bass;
     if (!bass.initialize())
@@ -465,7 +465,7 @@ TEST_CASE("Evidence G4: waveform and spectrum of the mixer show the signal behin
     MESSAGE("without DSP: peak of the waveform " << previous << ", spectrum " << spectrumBefore);
     CHECK(previous == doctest::Approx(0.25f).epsilon(0.1));
 
-    // ein DSP am Mixer, der halbiert
+    // a DSP on the mixer that halves
     static float factor = 0.5f;
     const HDSP dsp = BASS_ChannelSetDSP(static_cast<HSTREAM>(mixer), &halve, &factor, 0);
     REQUIRE(dsp != 0);
@@ -476,9 +476,9 @@ TEST_CASE("Evidence G4: waveform and spectrum of the mixer show the signal behin
     CHECK(withDsp == doctest::Approx(previous * 0.5f).epsilon(0.1));
     CHECK(spectrumWithDsp == doctest::Approx(spectrumBefore * 0.5f).epsilon(0.15));
 
-    // das Gain der Quelle ueber 1 kommt vor dem DSP an: ×4 an der Quelle, ×0,5 am Mixer = ×2
+    // the gain of the source above 1 acts before the DSP: ×4 at the source, ×0.5 at the mixer = ×2
     REQUIRE(engine.setVolume(a, 4.0f));
-    CHECK(engine.getVolume(a) == doctest::Approx(4.0f));  // bis S126 bei 1 geklemmt
+    CHECK(engine.getVolume(a) == doctest::Approx(4.0f));  // clamped at 1 until S126
     REQUIRE(engine.setVolume(a, 100.0f));
     CHECK(engine.getVolume(a) == doctest::Approx(kMaxVolume));
     REQUIRE(engine.setVolume(a, 4.0f));
@@ -489,7 +489,7 @@ TEST_CASE("Evidence G4: waveform and spectrum of the mixer show the signal behin
 
     REQUIRE(BASS_ChannelRemoveDSP(static_cast<HSTREAM>(mixer), dsp) != 0);
 
-    // --- G4: der Limiter der Engine am Mixer. Quelle ×8: die Summe stuende bei 2,0
+    // --- G4: the limiter of the engine on the mixer. Source ×8: the sum would be at 2.0
     REQUIRE(engine.setVolume(a, 8.0f));
     QThread::msleep(400);
     const float withoutLimiter = wavePeak();
@@ -497,7 +497,7 @@ TEST_CASE("Evidence G4: waveform and spectrum of the mixer show the signal behin
     CHECK(withoutLimiter == doctest::Approx(2.0f).epsilon(0.1));
     CHECK(engine.mixerLimiterFrames(mixer) == -1);
     REQUIRE(engine.setMixerLimiter(mixer, true));
-    REQUIRE(engine.setMixerLimiter(mixer, true));  // zweimal an: einer
+    REQUIRE(engine.setMixerLimiter(mixer, true));  // on twice: one
     QThread::msleep(400);
     const float withLimiter = wavePeak();
     MESSAGE("source x8, with limiter: peak " << withLimiter << ", limited frames "
@@ -505,7 +505,7 @@ TEST_CASE("Evidence G4: waveform and spectrum of the mixer show the signal behin
     CHECK(withLimiter <= 0.99f);
     CHECK(withLimiter > 0.9f);
     CHECK(engine.mixerLimiterFrames(mixer) > 0);
-    // unter der Decke greift er nicht: Quelle ×1 (0,25) — nach dem Rueckweg wie ohne
+    // below the ceiling it does not act: source ×1 (0.25) — after its release the same as without
     REQUIRE(engine.setVolume(a, 1.0f));
     QThread::msleep(1600);
     CHECK(wavePeak() == doctest::Approx(previous).epsilon(0.02));
@@ -517,7 +517,7 @@ TEST_CASE("Evidence G4: waveform and spectrum of the mixer show the signal behin
 
     engine.mixerRemoveSource(a);
     REQUIRE(engine.setMixerLimiter(mixer, true));
-    engine.freeStream(mixer);  // nimmt den Limiter mit
+    engine.freeStream(mixer);  // takes the limiter with it
     CHECK(engine.mixerLimiterFrames(mixer) == -1);
 }
 

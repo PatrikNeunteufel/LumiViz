@@ -1,32 +1,32 @@
 /**
  ****************************************************************************************
- * @file   test_LoopKoerperEigen.cpp
- * @brief  Loop, Stufe 31c-4: der Eigenloeser des Instrumentkoerpers
- *         (docs/audio/Spielweisen_Konzept.md §4.1, Entscheide Patrik S147/S148: BM5-1 a, EG1 a,
+ * @file   test_LoopBodyEigen.cpp
+ * @brief  Loop, stage 31c-4: the eigen solver of the instrument body
+ *         (docs/audio/Spielweisen_Konzept.md §4.1, decisions by Patrik S147/S148: BM5-1 a, EG1 a,
  *         EG2 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Gegen die Schnittstelle (`lumi::koerper::Eigenloeser`), nicht gegen Spectra: `eigenloeser()`
- * aus `Umsetzungen.hpp` liefert jede Umsetzung, die es gibt — kommt ein eigener Loeser dazu,
- * laufen dieselben Faelle fuer ihn (BM5-1 a, Zusatz). Ohne Ton, ohne Engine; nur der Steinway liest seinen Bauplan.
+ * Against the interface (`lumi::body::EigenSolver`), not against Spectra: `eigenSolvers()`
+ * from `Conversions.hpp` returns every implementation that exists — if our own solver is added,
+ * the same cases run for it (BM5-1 a, addendum). Without audio, without engine; only the Steinway reads its build plan.
  *
- * - Eine Kette aus linearen Elementen (K, M dreibandig) mit geschlossener Loesung: jede Mode im
- *   Fenster, keine doppelt, aufsteigend, bezueglich M orthonormal, kleiner Rest; von unten und
- *   ein Fenster mitten im Spektrum.
- * - Zwei gleiche Ketten ohne Kopplung: jeder Eigenwert doppelt — beide muessen kommen.
- * - Eine frei aufliegende Pruefplatte (k = 3): gegen den dichten Loeser von Eigen (nur im Test)
- *   und gegen Navier; ein Fenster mitten im Spektrum.
- * - Bezugswerte der Pruefplatte (Frequenzen, Form an Stuetzpunkten) in
- *   `werte/eigen_pruefplatte.txt` — neu mit `LUMIVIZ_EIGEN_WERTE_SCHREIBEN=1`.
- * - Nachschaerfen (RS1 a, S151, nur die Umsetzung mit Spectra): grobe Toleranz, weites Fenster, strenge
- *   Grenze des Rests — die Moden werden nachgeschaerft statt abzubrechen, auch doppelte; mit der Vorgabe
- *   schaerft die Pruefplatte nichts nach.
- * - Fehler und Abbruch.
- * - `LUMIVIZ_EIGEN_MESSUNG=<Hz>`: der Steinway D (Netz bis 5 kHz, k = 3) von 0 bis <Hz>; meldet
- *   Zahl der Moden, Zeit, Zerlegungen, Rest und Spitze des Speichers.
+ * - A chain of linear elements (K, M tridiagonal) with a closed solution: every mode in the
+ *   window, none twice, ascending, orthonormal with respect to M, small residual; from below and
+ *   a window in the middle of the spectrum.
+ * - Two equal chains without coupling: every eigenvalue double — both must come.
+ * - A simply supported test plate (k = 3): against the dense solver of Eigen (only in the test)
+ *   and against Navier; a window in the middle of the spectrum.
+ * - Reference values of the test plate (frequencies, shape at sample points) in
+ *   `werte/eigen_pruefplatte.txt` — new with `LUMIVIZ_EIGEN_WERTE_SCHREIBEN=1`.
+ * - Refinement (RS1 a, S151, only the implementation with Spectra): coarse tolerance, wide window, strict
+ *   limit of the residual — the modes are refined instead of aborting, double ones too; with the defaults
+ *   the test plate refines nothing.
+ * - Errors and cancelling.
+ * - `LUMIVIZ_EIGEN_MESSUNG=<Hz>`: the Steinway D (mesh up to 5 kHz, k = 3) from 0 to <Hz>; reports
+ *   number of modes, time, decompositions, residual and peak memory.
  ****************************************************************************************
  */
 
@@ -69,11 +69,11 @@ namespace kp = lumi::body;
 namespace
 {
 
-/// Jede Umsetzung der Schnittstelle — eine neue kommt in `Umsetzungen.hpp` dazu.
+/// Every implementation of the interface — a new one is added in `Conversions.hpp`.
 using kp::eigenSolvers;
 
-/// K und M einer Kette aus `n` linearen Elementen der Laenge h (eingespannt an beiden Enden):
-/// K = tridiag(−1, 2, −1) / h, M = h/6 · tridiag(1, 4, 1). `ketten` gleiche Ketten ohne Kopplung.
+/// K and M of a chain of `n` linear elements of length h (clamped at both ends):
+/// K = tridiag(−1, 2, −1) / h, M = h/6 · tridiag(1, 4, 1). `chains` equal chains without coupling.
 std::pair<kp::SparseMatrix, kp::SparseMatrix> chain(int n, int chains = 1)
 {
     const double h = 1.0 / (n + 1);
@@ -105,7 +105,7 @@ std::pair<kp::SparseMatrix, kp::SparseMatrix> chain(int n, int chains = 1)
     return {std::move(k), std::move(m)};
 }
 
-/// Die geschlossene Loesung der Kette, aufsteigend, in Hz.
+/// The closed solution of the chain, ascending, in Hz.
 std::vector<double> chainFrequencies(int n)
 {
     const double h = 1.0 / (n + 1);
@@ -137,7 +137,7 @@ Run solve(const kp::EigenSolver& l, const kp::SparseMatrix& k, const kp::SparseM
     return run;
 }
 
-/// Groesste Abweichung von φiᵀMφj gegen δij.
+/// Largest deviation of φiᵀMφj from δij.
 double orthoError(const std::vector<kp::Mode>& modes, const kp::SparseMatrix& m)
 {
     double e = 0.0;
@@ -153,8 +153,8 @@ double orthoError(const std::vector<kp::Mode>& modes, const kp::SparseMatrix& m)
     return e;
 }
 
-/// Was jeder Lauf erfuellen muss: kein Fehler, Zahl wie gezaehlt und wie erwartet, aufsteigend,
-/// im Fenster, Formen wie Frequenzen, orthonormal, kleiner Rest.
+/// What every run must fulfil: no error, number as counted and as expected, ascending,
+/// in the window, as many shapes as frequencies, orthonormal, small residual.
 void checkRun(const Run& run, const kp::SparseMatrix& m, double from, double to, int expected)
 {
     REQUIRE_MESSAGE(run.result.errorText.empty(), run.result.errorText);
@@ -193,7 +193,7 @@ kp::Material spruce()
     return m;
 }
 
-/// Zwei gleiche Systeme ohne Kopplung (blockdiagonal): jeder Eigenwert doppelt.
+/// Two equal systems without coupling (block diagonal): every eigenvalue double.
 kp::SparseMatrix twice(const kp::SparseMatrix& a)
 {
     kp::SparseMatrix b;
@@ -207,7 +207,7 @@ kp::SparseMatrix twice(const kp::SparseMatrix& a)
     return b;
 }
 
-/// Die frei aufliegende Pruefplatte aus test_LoopKoerperPlatte: 0,3 × 0,2 m, 8 mm Fichte, k = 3.
+/// The simply supported test plate from test_LoopKoerperPlatte: 0.3 × 0.2 m, 8 mm spruce, k = 3.
 kp::PlateSystem testPlate()
 {
     kp::MeshJob job;
@@ -227,7 +227,7 @@ kp::PlateSystem testPlate()
     return s;
 }
 
-/// Alle Eigenfrequenzen dicht (nur fuer kleine Systeme).
+/// All natural frequencies dense (only for small systems).
 std::vector<double> denseAll(const kp::SparseMatrix& ks, const kp::SparseMatrix& ms)
 {
     const int n = ks.n;
@@ -245,13 +245,13 @@ std::vector<double> denseAll(const kp::SparseMatrix& ks, const kp::SparseMatrix&
     return f;
 }
 
-/// Eine Grenze mitten zwischen zwei Moden.
+/// A limit midway between two modes.
 double interpolate(const std::vector<double>& f, std::size_t i)
 {
     return (f[i] + f[i + 1]) / 2.0;
 }
 
-/// Die Freiheitsgrade w an den Knoten, die den Stuetzpunkten am naechsten liegen.
+/// The degrees of freedom w at the nodes nearest to the sample points.
 std::vector<int> supportPoints(const kp::PlateSystem& s, const std::vector<kp::Point2>& points)
 {
     std::vector<int> out;
@@ -297,7 +297,7 @@ TEST_CASE("Loop body 31c-4 Eigen chain")
     for (const auto& l : eigenSolvers())
     {
         CAPTURE(l->name());
-        // von unten bis zwischen Mode 200 und 201
+        // from below to between modes 200 and 201
         {
             const double to = interpolate(target, 199);
             const Run run = solve(*l, k, m, 0.0, to);
@@ -307,7 +307,7 @@ TEST_CASE("Loop body 31c-4 Eigen chain")
             MESSAGE(l->name(), ": chain ", n, ", 200 modes from the bottom, ", run.result.factorizations, " decompositions, residual ",
                     run.result.largestResidual, ", ", run.result.seconds, " s");
         }
-        // mitten im Spektrum: Mode 701 bis 950
+        // in the middle of the spectrum: modes 701 to 950
         {
             const double from = interpolate(target, 699), to = interpolate(target, 949);
             const Run run = solve(*l, k, m, from, to);
@@ -320,7 +320,7 @@ TEST_CASE("Loop body 31c-4 Eigen chain")
 
 TEST_CASE("Loop body 31c-4 Eigen double")
 {
-    // zwei gleiche Ketten: jeder Eigenwert zweimal — eine Grenze zwischen den Paaren, beide kommen
+    // two equal chains: every eigenvalue twice — a limit between the pairs, both come
     const int n = 600;
     const auto [k, m] = chain(n, 2);
     const auto target = chainFrequencies(n);
@@ -342,7 +342,7 @@ TEST_CASE("Loop body 31c-4 Eigen test plate")
     for (const auto& l : eigenSolvers())
     {
         CAPTURE(l->name());
-        // die ersten 60 Moden
+        // the first 60 modes
         const double to = interpolate(dense, 59);
         const Run run = solve(*l, s.k, s.m, 0.0, to);
         checkRun(run, s.m, 0.0, to, countIn(dense, 0.0, to));
@@ -350,7 +350,7 @@ TEST_CASE("Loop body 31c-4 Eigen test plate")
             CHECK(run.result.frequenciesHz[i] == doctest::Approx(dense[i]).epsilon(1e-8));
         MESSAGE(l->name(), ": test plate ", s.k.n, " unknowns, ", run.result.frequenciesHz.size(), " modes up to ", to, " Hz, ",
                 run.result.factorizations, " decompositions, residual ", run.result.largestResidual, ", ", run.result.seconds, " s");
-        // mitten im Spektrum: Mode 41 bis 120
+        // in the middle of the spectrum: modes 41 to 120
         const double from2 = interpolate(dense, 39), to2 = interpolate(dense, 119);
         const Run center = solve(*l, s.k, s.m, from2, to2);
         checkRun(center, s.m, from2, to2, countIn(dense, from2, to2));
@@ -361,7 +361,7 @@ TEST_CASE("Loop body 31c-4 Eigen test plate")
 
 TEST_CASE("Loop body 31c-4 Eigen reference values")
 {
-    // der Bezug fuer den Vergleich alt gegen neu (BM5-1 a): Frequenzen und Form an Stuetzpunkten
+    // the reference for the comparison old against new (BM5-1 a): frequencies and shape at sample points
     const kp::PlateSystem s = testPlate();
     const auto samplePoints = supportPoints(s, {{0.07, 0.05}, {0.15, 0.1}, {0.21, 0.06}, {0.11, 0.15}, {0.26, 0.17}});
     const int modes = 20;
@@ -377,7 +377,7 @@ TEST_CASE("Loop body 31c-4 Eigen reference values")
             if (static_cast<int>(shapes.size()) >= modes) return;
             std::vector<double> w;
             for (const int q : samplePoints) w.push_back(mode.form[static_cast<std::size_t>(q)]);
-            // Vorzeichen: der betragsgroesste Stuetzwert positiv
+            // Sign: the sample value largest in magnitude is positive
             const auto largest = std::max_element(w.begin(), w.end(), [](double x, double y) { return std::abs(x) < std::abs(y); });
             if (*largest < 0.0)
                 for (double& x : w) x = -x;
@@ -403,7 +403,7 @@ TEST_CASE("Loop body 31c-4 Eigen reference values")
                 out << '\n';
             }
             MESSAGE("eigen_pruefplatte.txt written anew");
-            break;  // nur die erste Umsetzung schreibt
+            break;  // only the first implementation writes
         }
         QFile file(valuesFile());
         REQUIRE_MESSAGE(file.open(QIODevice::ReadOnly | QIODevice::Text),
@@ -430,11 +430,12 @@ TEST_CASE("Loop body 31c-4 Eigen reference values")
 
 TEST_CASE("Loop body 31c-8 Eigen refinement (RS1 a)")
 {
-    // Spectra mit einem Fenster in einem Schritt und einer Grenze des Rests strenger, als Lanczos sie an der
-    // Pruefplatte von sich aus trifft (dort bis 6·10⁻¹⁰; die Rundung selbst laesst rund 2,5·10⁻¹⁰) — der Loeser
-    // schaerft nach, statt abzubrechen; gegen den
-    // dichten Loeser. Dazu zwei gleiche Platten ohne Kopplung: jeder Eigenwert doppelt, beim Nachschaerfen bleibt
-    // die andere Form gesperrt. Nur die Umsetzung mit Spectra (die Stellgroessen gehoeren ihr, nicht der Schnittstelle).
+    // Spectra with a window in one step and a limit of the residual stricter than what Lanczos reaches on the
+    // test plate by itself (there up to 6·10⁻¹⁰; rounding alone leaves about 2.5·10⁻¹⁰) — the solver
+    // refines instead of aborting; against the
+    // dense solver. Plus two equal plates without coupling: every eigenvalue double, during refinement
+    // the other shape stays locked. Only the implementation with Spectra (the tuning parameters belong to it, not to
+    // the interface).
     kp::EigenSolverSpectra l;
     l.modesPerStep = 1000;
     l.residualLimit = 4e-10;
@@ -466,7 +467,7 @@ TEST_CASE("Loop body 31c-8 Eigen refinement (RS1 a)")
             CHECK(x.result.frequenciesHz[static_cast<std::size_t>(i)] == doctest::Approx(dense[static_cast<std::size_t>(i / copies)]).epsilon(1e-8));
         CHECK(orthoError(x.modes, m) < 1e-8);
     }
-    // mit der Grenze aus EG2 a und der Toleranz der Vorgabe schaerft die Pruefplatte nichts nach (bitgleich wie vorher)
+    // with the limit from EG2 a and the default tolerance the test plate refines nothing (bit-identical to before)
     {
         const Run x = solve(kp::EigenSolverSpectra{}, s.k, s.m, 0.0, 4000.0);
         REQUIRE_MESSAGE(x.result.errorText.empty(), x.result.errorText);
@@ -485,11 +486,11 @@ TEST_CASE("Loop body 31c-4 Eigen error and cancel")
         a.m = &m;
         a.toHz = 100.0;
         a.fromHz = 200.0;
-        CHECK_FALSE(l->solve(a).errorText.empty());  // leeres Fenster
+        CHECK_FALSE(l->solve(a).errorText.empty());  // empty window
         a.fromHz = 0.0;
         a.k = nullptr;
-        CHECK_FALSE(l->solve(a).errorText.empty());  // ohne K
-        // anderes Muster
+        CHECK_FALSE(l->solve(a).errorText.empty());  // without K
+        // different pattern
         auto [k2, m2] = chain(300);
         std::vector<std::vector<int>> rows(300);
         for (int i = 0; i < 300; ++i) rows[static_cast<std::size_t>(i)] = {i};
@@ -498,7 +499,7 @@ TEST_CASE("Loop body 31c-4 Eigen error and cancel")
         a.k = &k2;
         a.m = &m2;
         CHECK_FALSE(l->solve(a).errorText.empty());
-        // abgebrochen
+        // cancelled
         a.k = &k;
         a.m = &m;
         a.toHz = chainFrequencies(300)[150];
@@ -507,7 +508,7 @@ TEST_CASE("Loop body 31c-4 Eigen error and cancel")
         const kp::EigenResult result = l->solve(a);
         CHECK(result.errorText == "cancelled");
         CHECK(asked == 2);
-        // nichts im Fenster: kein Fehler, keine Mode
+        // nothing in the window: no error, no mode
         const auto target = chainFrequencies(300);
         a.keepGoing = {};
         a.fromHz = target[10] * 1.0000001;

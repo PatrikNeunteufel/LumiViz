@@ -1,12 +1,12 @@
 /**
  ****************************************************************************************
  * @file   test_ScriptContext.cpp
- * @brief  Tests fuer den geteilten Skript-Kontext (Import-Phase Roadmap 4.1):
- *         gmegabuf-Teilung ueber Engines, reg/q-Sync ueber den ScriptSlotHost,
- *         q-Snapshot-Semantik (MilkDrop-Modell), Fehlerpfade des SlotHost
+ * @brief  Tests for the shared script context (import phase roadmap 4.1):
+ *         gmegabuf sharing across engines, reg/q sync via the ScriptSlotHost,
+ *         q snapshot semantics (MilkDrop model), error paths of the SlotHost
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  ****************************************************************************************
  */
 
@@ -34,7 +34,7 @@ TEST_CASE("ScriptContext: reg/q limits and defaults")
     CHECK(ctx.reg(99) == 0.0);
     ctx.setReg(7, 1.5);
     CHECK(ctx.reg(7) == 1.5);
-    ctx.setReg(-1, 9.0);   // out of range: ignoriert
+    ctx.setReg(-1, 9.0);   // out of range: ignored
     ctx.setReg(100, 9.0);
     CHECK(ctx.reg(-1) == 0.0);
     CHECK(ctx.reg(100) == 0.0);
@@ -43,7 +43,7 @@ TEST_CASE("ScriptContext: reg/q limits and defaults")
     ctx.setQ(64, 3.0);
     CHECK(ctx.q(1) == 2.0);
     CHECK(ctx.q(64) == 3.0);
-    ctx.setQ(0, 9.0);      // q ist 1-basiert
+    ctx.setQ(0, 9.0);      // q is 1-based
     ctx.setQ(65, 9.0);
     CHECK(ctx.q(0) == 0.0);
     CHECK(ctx.q(65) == 0.0);
@@ -53,27 +53,27 @@ TEST_CASE("ScriptContext: q snapshot semantics (MilkDrop model)")
 {
     ScriptContext ctx;
 
-    // "Init" schreibt q1=5 -> Snapshot einfrieren
+    // "Init" writes q1=5 -> freeze the snapshot
     ctx.setQ(1, 5.0);
     ctx.captureInitSnapshot();
 
-    // "Frame" veraendert q1 -> Frame-Snapshot
+    // "Frame" changes q1 -> frame snapshot
     ctx.setQ(1, 7.0);
     ctx.captureFrameSnapshot();
 
-    // "Point"-Laeufe duerfen q veraendern ...
+    // "Point" runs may change q ...
     ctx.setQ(1, 100.0);
-    // ... Restore auf den Frame-Stand holt sie zurueck
+    // ... restoring to the frame state brings them back
     ctx.restoreFrameSnapshot();
     CHECK(ctx.q(1) == 7.0);
 
-    // Frame-Beginn: zurueck auf den Post-Init-Stand
+    // Start of frame: back to the post-init state
     ctx.restoreInitSnapshot();
     CHECK(ctx.q(1) == 5.0);
 }
 
 // =============================================================================
-// gmegabuf-Teilung ueber Engines
+// gmegabuf sharing across engines
 // =============================================================================
 
 TEST_CASE("ScriptContext: two engines share gmegabuf through the context")
@@ -90,7 +90,7 @@ TEST_CASE("ScriptContext: two engines share gmegabuf through the context")
     REQUIRE(reader.evalNumber("eel.gmbread(3)", out));
     CHECK(out == 42.5);
 
-    // megabuf bleibt engine-lokal
+    // megabuf stays engine-local
     REQUIRE(writer.compile(LuaScriptEngine::Slot::Frame,
                            "eel.mbwrite(3, 7.0)", "ctx.writer"));
     REQUIRE(writer.run(LuaScriptEngine::Slot::Frame));
@@ -108,11 +108,11 @@ TEST_CASE("ScriptContext: without an explicit context engines stay isolated")
 
     double out = 1.0;
     REQUIRE(b.evalNumber("eel.gmbread(0)", out));
-    CHECK(out == 0.0);   // bisheriges Verhalten: private Kontexte
+    CHECK(out == 0.0);   // previous behavior: private contexts
 }
 
 // =============================================================================
-// ScriptSlotHost: EEL-Quartett + reg/q-Sync
+// ScriptSlotHost: EEL quartet + reg/q sync
 // =============================================================================
 
 TEST_CASE("ScriptSlotHost: EEL compiles and runs and the result is in the env")
@@ -178,7 +178,7 @@ TEST_CASE("ScriptSlotHost: a transpile error clears the slot and others run")
 {
     ScriptSlotHost host("err");
     host.setSource(Slot::Init, "x=1");
-    host.setSource(Slot::Frame, "x=((");   // Syntaxfehler
+    host.setSource(Slot::Frame, "x=((");   // Syntax error
     CHECK_FALSE(host.compileAll());
     CHECK_FALSE(host.lastError().empty());
     CHECK(host.has(Slot::Init));
@@ -193,15 +193,15 @@ TEST_CASE("ScriptSlotHost: sourceMentions matches whole words and is case-insens
     host.setSource(Slot::Point, "RED=i; shredder=2; bored=3");
     CHECK(host.sourceMentions(Slot::Point, "red"));        // RED (EEL case-insensitiv)
     CHECK(host.sourceMentions(Slot::Point, "shredder"));
-    CHECK_FALSE(host.sourceMentions(Slot::Point, "green"));  // nicht enthalten
-    CHECK_FALSE(host.sourceMentions(Slot::Point, "blue"));   // "bored" zaehlt nicht
-    CHECK_FALSE(host.sourceMentions(Slot::Point, "hred"));   // Teilwort zaehlt nicht
+    CHECK_FALSE(host.sourceMentions(Slot::Point, "green"));  // not contained
+    CHECK_FALSE(host.sourceMentions(Slot::Point, "blue"));   // "bored" does not count
+    CHECK_FALSE(host.sourceMentions(Slot::Point, "hred"));   // a partial word does not count
 }
 
 TEST_CASE("ScriptSlotHost: Superscope-like procedure through a shared context")
 {
-    // Zwei Skript-Traeger eines Presets: Frame-Traeger rechnet, Punkt-Traeger
-    // konsumiert — das Muster der kommenden Grid-/LUT-Module.
+    // Two script carriers of one preset: the frame carrier computes, the point carrier
+    // consumes — the pattern of the upcoming grid/LUT modules.
     auto ctx = std::make_shared<ScriptContext>();
     ScriptSlotHost a("a", ctx);
     ScriptSlotHost b("b", ctx);

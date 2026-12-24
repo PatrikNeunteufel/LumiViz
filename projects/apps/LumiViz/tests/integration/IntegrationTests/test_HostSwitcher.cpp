@@ -1,17 +1,17 @@
 /**
  ****************************************************************************************
  * @file   test_HostSwitcher.cpp
- * @brief  Host Switcher (S82): eindeutige Gruppennamen, Umbenennen wie ein
- *         Refactoring, Serialisierung und das Umschalten zur Laufzeit (GL)
+ * @brief  Host Switcher (S82): unique group names, renaming that works like a
+ *         refactoring, serialization and switching at runtime (GL)
  *
  * @author Patrik Neunteufel
  * @date   September 2026
  *
  * @details
- * Der Switcher spricht Host-Gruppen ueber ihren Namen an — deshalb haelt der
- * Kompilierlauf die Namen eindeutig („Host Group", „Host Group 2", …), und
- * Umbenennen zieht jede Switcher-Liste mit. Geschaltet wird nur zur Laufzeit
- * (Entscheid Patrik S82, 2a): das gespeicherte `enabled` bleibt unberuehrt.
+ * The switcher addresses host groups by their name — so the compile run keeps the
+ * names unique ("Host Group", "Host Group 2", …), and renaming updates every
+ * switcher list. Switching happens only at runtime
+ * (decision Patrik S82, 2a): the saved `enabled` stays untouched.
  ****************************************************************************************
  */
 
@@ -40,7 +40,7 @@ ChainNode group(const std::string& name, uint32_t color = 0xFFFFFF, bool an = fa
 {
     ChainNode g;
     HostGroupParams hp;
-    hp.crossfadeSeconds = 0.0;  // sofort — der Test prueft das Schalten, nicht den Blend
+    hp.crossfadeSeconds = 0.0;  // immediately — the test checks the switching, not the blend
     g.params = hp;
     g.displayName = name;
     g.enabled = an;
@@ -68,18 +68,18 @@ TEST_SUITE("HostSwitcher")
         ChainNode root = rootNode();
         root.children.push_back(group("Host Group"));
         root.children.push_back(group("Host Group"));
-        root.children.push_back(group("Host Group 2"));  // belegt schon „2"
+        root.children.push_back(group("Host Group 2"));  // already occupies "2"
         root.children.push_back(group("Host Group"));
-        root.children.push_back(group(""));  // leer → Typname → Zaehler
+        root.children.push_back(group(""));  // empty → type name → counter
         const CompileResult r = compileChain(root);
         CHECK(root.children[0].displayName == "Host Group");
         CHECK(root.children[1].displayName == "Host Group 3");
         CHECK(root.children[2].displayName == "Host Group 2");
         CHECK(root.children[3].displayName == "Host Group 4");
         CHECK(root.children[4].displayName == "Host Group 5");
-        CHECK(r.warnings.size() >= 3);  // jede Umbenennung wird gemeldet
+        CHECK(r.warnings.size() >= 3);  // every rename is reported
 
-        // stabil: ein zweiter Lauf aendert nichts mehr
+        // stable: a second run changes nothing more
         compileChain(root);
         CHECK(root.children[1].displayName == "Host Group 3");
     }
@@ -127,7 +127,7 @@ TEST_SUITE("HostSwitcher")
         sp.frameCode = "nextgroup=above(beatcount,31);";
         sp.beatCode = "n=n+1;";
         sw.params = sp;
-        sw.songCode = "switch=1;";  // Song-Slot am Knoten (allgemein, S82)
+        sw.songCode = "switch=1;";  // Song slot at the node (general, S82)
         root.children.push_back(std::move(sw));
         compileChain(root);
 
@@ -145,7 +145,7 @@ TEST_SUITE("HostSwitcher")
         CHECK(back.children[0].songCode == "switch=1;");
         CHECK(p->frameCode == sp.frameCode);
 
-        // Startindex jenseits der Liste wird beim Kompilieren geklemmt
+        // A start index beyond the list is clamped when compiling
         std::get<HostSwitcherParams>(back.children[0].params).startIndex = 9;
         compileChain(back);
         CHECK(std::get<HostSwitcherParams>(back.children[0].params).startIndex == 2);
@@ -174,7 +174,7 @@ TEST_SUITE("HostSwitcher")
         REQUIRE(ctx.makeCurrent(&surface));
 
         constexpr int kSize = 64;
-        // Laeuft ein Setup `frames` Frames: Index des Switchers + Mittel-Luma
+        // Runs a setup for `frames` frames: index of the switcher + mean luma
         struct Run
         {
             int index = 0;
@@ -188,7 +188,7 @@ TEST_SUITE("HostSwitcher")
             sw.params = std::move(sp);
             sw.songCode = songCode;
             root.children.push_back(std::move(sw));
-            // beide Gruppen GESPEICHERT aus — nur der Switcher schaltet sie
+            // both groups SAVED as off — only the switcher switches them
             root.children.push_back(group("Hell", 0xFFFFFF));
             root.children.push_back(group("Grau", 0x404040));
             MultiEffectVisualizer vis;
@@ -204,7 +204,7 @@ TEST_SUITE("HostSwitcher")
             const QImage img = vis.debugGrabRootSurface();
             REQUIRE(!img.isNull());
             const QColor c = img.pixelColor(kSize / 2, kSize / 2);
-            // gespeichertes `enabled` bleibt unberuehrt (Entscheid 2a)
+            // the saved `enabled` stays untouched (decision 2a)
             CHECK_FALSE(vis.chain().children[1].enabled);
             CHECK_FALSE(vis.chain().children[2].enabled);
             return {vis.debugSwitcherIndex(vis.chain().children[0].nodeId),
@@ -236,16 +236,16 @@ TEST_SUITE("HostSwitcher")
         SUBCASE("Script: nextgroup only applies to the frame in which it is set")
         {
             HostSwitcherParams s = basis;
-            s.frameCode = "f=f+1; nextgroup=equal(f,2);";  // genau einmal
+            s.frameCode = "f=f+1; nextgroup=equal(f,2);";  // exactly once
             CHECK(runFrames(s, 6).index == 2);
         }
         SUBCASE("Time: moves on after the interval and then counts anew")
         {
             HostSwitcherParams s = basis;
-            s.intervalSeconds = 0.05;  // 3 Frames bei 60 fps
+            s.intervalSeconds = 0.05;  // 3 frames at 60 fps
             CHECK(runFrames(s, 2).index == 1);
             CHECK(runFrames(s, 4).index == 2);
-            CHECK(runFrames(s, 7).index == 1);  // zweimal gewechselt: zurueck
+            CHECK(runFrames(s, 7).index == 1);  // switched twice: back again
         }
         SUBCASE("Song change: moves on only with the check mark; the song slot sees it")
         {
@@ -267,7 +267,7 @@ TEST_SUITE("HostSwitcher")
                 CAPTURE(e.name.toStdString());
                 EffectParams params = basis;
                 REQUIRE(np::load(e.path, QStringLiteral("hostSwitcher"), params, nullptr));
-                // der Song-Slot liegt am Knoten — aus der Datei dazulesen
+                // the song slot belongs to the node — read it in from the file as well
                 QFile f(e.path);
                 REQUIRE(f.open(QIODevice::ReadOnly));
                 const std::string song = QJsonDocument::fromJson(f.readAll())
@@ -277,7 +277,7 @@ TEST_SUITE("HostSwitcher")
                                              .value(QStringLiteral("songCode"))
                                              .toString()
                                              .toStdString();
-                // die Gruppenliste gehoert nicht zur Voreinstellung: sie bleibt
+                // the group list is not part of the preset: it stays
                 CHECK(std::get<HostSwitcherParams>(params).groups == basis.groups);
 
                 ChainNode root = rootNode();
@@ -301,12 +301,12 @@ TEST_SUITE("HostSwitcher")
                 const int previous = vis.debugSwitcherIndex(id);
                 if (e.name == QLatin1String("One per Song"))
                 {
-                    CHECK(previous == 2);  // der Songwechsel hat geschaltet
+                    CHECK(previous == 2);  // the song change has switched
                 }
                 else if (e.name == QLatin1String("Random Seconds"))
                 {
-                    // hoechstens max_seconds = 40: ein Frame von 50 s schaltet sicher,
-                    // der naechste (wieder 50 s seit dem Wechsel) schaltet zurueck
+                    // at most max_seconds = 40: a frame of 50 s switches for certain,
+                    // the next one (again 50 s since the change) switches back
                     CHECK(previous == 1);
                     vis.render(50.0f);
                     CHECK(vis.debugSwitcherIndex(id) == 2);
@@ -315,7 +315,7 @@ TEST_SUITE("HostSwitcher")
                 }
                 else
                 {
-                    CHECK(previous == 1);  // ohne Beat und ohne Zeit bleibt die Startgruppe
+                    CHECK(previous == 1);  // without a beat and without time the start group stays
                 }
             }
         }
@@ -336,14 +336,14 @@ TEST_SUITE("HostSwitcher")
             vis.render(1.0f / 60.0f);
             vis.render(1.0f / 60.0f);
             const QColor c = vis.debugGrabRootSurface().pixelColor(kSize / 2, kSize / 2);
-            CHECK(c.redF() < 0.5);  // Grau (gespeichert an), nicht Hell
+            CHECK(c.redF() < 0.5);  // gray (saved as on), not bright
         }
     }
 
-    // S89 (Idee Patrik): „Keep group state" — beim Verlassen einer Gruppe
-    // bleibt ihr Stand liegen, beim Wiederbetreten laeuft sie dort weiter.
-    // `clearbuffers` und der Knopf im Panel machen die ruhenden Gruppen frisch
-    // (Entscheid a: auch Skripte, Partikel, Puffer — nicht nur das Bild).
+    // S89 (Patrik's idea): "Keep group state" — when a group is left, its state is
+    // kept, and when it is entered again it continues from there.
+    // `clearbuffers` and the button in the panel make the resting groups fresh
+    // (decision a: scripts, particles and buffers too — not only the image).
     TEST_CASE("GL S89: Keep group state — image and lists and runtimes stay; clearbuffers clears")
     {
         static int argc = 1;
@@ -367,10 +367,10 @@ TEST_SUITE("HostSwitcher")
         REQUIRE(ctx.makeCurrent(&surface));
         constexpr int kSize = 64;
 
-        // „Spur" loescht nie und hellt je GEZEICHNETEM Frame auf (Fadeout nach
-        // Weiss) — die Helligkeit zaehlt also die Frames seit dem letzten
-        // leeren Bild. Wahlweise steckt der Fadeout in einer Effect List: dann
-        // traegt DEREN Flaeche das Bild.
+        // "Spur" never clears and brightens per DRAWN frame (fadeout to white) —
+        // so the brightness counts the frames since the last empty image.
+        // Optionally the fadeout sits inside an Effect List: then THAT list's
+        // surface carries the image.
         const auto lane = [](bool inList) {
             ChainNode g;
             HostGroupParams hp;
@@ -382,7 +382,7 @@ TEST_SUITE("HostSwitcher")
             if (inList)
             {
                 ChainNode list;
-                list.params = ListParams{};  // kein Clear, In: Ignore, Out: Replace
+                list.params = ListParams{};  // no Clear, In: Ignore, Out: Replace
                 list.children.push_back(fade);
                 g.children.push_back(std::move(list));
             }
@@ -394,10 +394,10 @@ TEST_SUITE("HostSwitcher")
         };
         struct Run
         {
-            double luma = 0.0;      ///< Bildmitte am Ende
-            bool fadeRuntime = false;  ///< der Fadeout-Knoten traegt (noch) eine Laufzeit
+            double luma = 0.0;      ///< Image center at the end
+            bool fadeRuntime = false;  ///< the fadeout node (still) carries a runtime
         };
-        // Fahrplan des Skripts: Frames 1–20 Spur · 21–30 Grau · ab 31 wieder Spur
+        // Schedule of the script: frames 1–20 Spur · 21–30 gray · from 31 Spur again
         const auto run = [&](bool keep, bool inList, const std::string& extra, int frames,
                               int buttonAfterFrame = -1) {
             ChainNode root = rootNode();
@@ -420,7 +420,7 @@ TEST_SUITE("HostSwitcher")
             for (int i = 0; i < frames; ++i)
             {
                 if (i == buttonAfterFrame)
-                    vis.clearSwitcherBuffer(vis.chain().children[0].nodeId);  // Knopf im Panel
+                    vis.clearSwitcherBuffer(vis.chain().children[0].nodeId);  // Button in the panel
                 vis.render(1.0f / 60.0f);
             }
             const QImage img = vis.debugGrabRootSurface();
@@ -431,36 +431,36 @@ TEST_SUITE("HostSwitcher")
             return Run{(c.redF() + c.greenF() + c.blueF()) / 3.0, vis.debugHasRuntime(fadeId)};
         };
 
-        // --- ohne Puffer (wie bisher): nach der Rueckkehr beginnt das Bild leer
-        const Run without = run(false, false, "", 35);   // 5 Frames seit dem leeren Bild
-        const Run brief = run(false, false, "", 5);    // Vergleich: 5 Frames von vorn
+        // --- without buffers (as before): after the return the image starts empty
+        const Run without = run(false, false, "", 35);   // 5 frames since the empty image
+        const Run brief = run(false, false, "", 5);    // Comparison: 5 frames from the start
         CHECK(without.luma == doctest::Approx(brief.luma).epsilon(0.05));
         CHECK(without.luma > 0.02);
         CHECK(without.luma < 0.2);
 
-        // --- mit Puffer: die Gruppe laeuft dort weiter, wo sie war (20 + 5 Frames)
+        // --- with buffers: the group continues where it was (20 + 5 frames)
         const Run with = run(true, false, "", 35);
-        // der Fadeout hellt je Frame gleich viel auf: 25 Frames = fuenfmal 5 Frames
+        // the fadeout brightens by the same amount per frame: 25 frames = five times 5 frames
         CHECK(with.luma == doctest::Approx(brief.luma * 5.0).epsilon(0.05));
         CHECK(with.luma > without.luma * 3.0);
 
-        // --- dasselbe, wenn eine verschachtelte Effect List das Bild traegt:
-        //     ihre Laufzeit fiele ohne Puffer am Frame-Ende weg
+        // --- the same when a nested Effect List carries the image:
+        //     without buffers its runtime would be dropped at the end of the frame
         const Run withList = run(true, true, "", 35);
         const Run withoutList = run(false, true, "", 35);
         CHECK(withList.luma == doctest::Approx(with.luma).epsilon(0.05));
         CHECK(withoutList.luma == doctest::Approx(without.luma).epsilon(0.05));
 
-        // --- waehrend die Gruppe ruht, bleibt die Laufzeit ihrer Knoten liegen …
+        // --- while the group rests, the runtime of its nodes is kept …
         CHECK(run(true, false, "", 26).fadeRuntime);
-        // … clearbuffers macht sie frisch: Laufzeit weg, Bild beginnt leer
+        // … clearbuffers makes it fresh: runtime gone, the image starts empty
         const std::string clearCode = "clearbuffers=equal(f,25);";
         CHECK_FALSE(run(true, false, clearCode, 26).fadeRuntime);
         CHECK(run(true, false, clearCode, 35).luma == doctest::Approx(without.luma).epsilon(0.05));
         CHECK(run(true, true, clearCode, 35).luma == doctest::Approx(without.luma).epsilon(0.05));
-        // der Knopf im Panel tut dasselbe
+        // the button in the panel does the same
         CHECK(run(true, false, "", 35, 24).luma == doctest::Approx(without.luma).epsilon(0.05));
-        // die LAUFENDE Gruppe wird nicht angefasst: Leeren, waehrend Spur laeuft
+        // the RUNNING group is not touched: clearing while Spur is running
         CHECK(run(true, false, "clearbuffers=equal(f,10);", 20).luma ==
               doctest::Approx(run(false, false, "", 20).luma).epsilon(0.05));
     }
@@ -478,12 +478,12 @@ TEST_SUITE("HostSwitcher")
         ChainNode back = nodeFromJson(nodeToJson(root), nullptr);
         REQUIRE(back.children.size() == 1);
         CHECK(std::get<HostSwitcherParams>(back.children[0].params).keepState);
-        // alte Dateien ohne das Feld: aus
+        // old files without the field: off
         QJsonObject old = nodeToJson(root);
         QJsonArray children = old.value("children").toArray();
         QJsonObject k = children[0].toObject();
-        // das Feld steht je nach Format direkt am Knoten oder in einem
-        // Unterobjekt — ueberall entfernen
+        // depending on the format the field is directly at the node or in a
+        // sub-object — remove it everywhere
         bool removed = k.contains("keepState");
         k.remove("keepState");
         for (const QString& key : k.keys())

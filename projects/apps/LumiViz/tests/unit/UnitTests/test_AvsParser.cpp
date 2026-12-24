@@ -1,13 +1,13 @@
 /**
  ****************************************************************************************
  * @file   test_AvsParser.cpp
- * @brief  Tests fuer den .avs-Container-Parser (Import-Phase Roadmap 3):
- *         synthetische Binaer-Fixtures (Signatur, TLV, Extended-Mode, EEL-Slots,
- *         Altformate, Fehlertoleranz) + Korpus-Lauf ueber die 35 Referenz-Presets
- *         aus ref/vis_avs (falls lokal vorhanden)
+ * @brief  Tests for the .avs container parser (import phase roadmap 3):
+ *         synthetic binary fixtures (signature, TLV, extended mode, EEL slots,
+ *         old formats, error tolerance) + corpus run over the 35 reference presets
+ *         from ref/vis_avs (if present locally)
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  ****************************************************************************************
  */
 
@@ -29,7 +29,7 @@ using lumi::avs::parseFile;
 namespace
 {
 
-/// Kleiner Little-Endian-Byte-Builder fuer synthetische .avs-Fixtures
+/// Small little-endian byte builder for synthetic .avs fixtures
 class Bytes
 {
 public:
@@ -55,7 +55,7 @@ public:
     }
     Bytes& text(const char* s) { return raw(s, std::strlen(s)); }
 
-    /// Laengen-praefixierter String wie von save_string geschrieben (inkl. NUL)
+    /// Length-prefixed string as written by save_string (incl. NUL)
     Bytes& lpString(const char* s)
     {
         const auto len = static_cast<std::int32_t>(std::strlen(s) + 1);
@@ -64,7 +64,7 @@ public:
         return *this;
     }
 
-    /// 32-Byte-APE-ID-Block (NUL-gepolstert)
+    /// 32-byte APE id block (NUL-padded)
     Bytes& apeId(const char* s)
     {
         char block[32] = {};
@@ -72,7 +72,7 @@ public:
         return raw(block, sizeof(block));
     }
 
-    /// Preset-Signatur "Nullsoft AVS Preset 0.<ver>\x1a"
+    /// Preset signature "Nullsoft AVS Preset 0.<ver>\x1a"
     Bytes& signature(char version = '2')
     {
         text("Nullsoft AVS Preset 0.");
@@ -81,7 +81,7 @@ public:
         return *this;
     }
 
-    /// Effekt-Eintrag: [id][len][blob]
+    /// Effect entry: [id][len][blob]
     Bytes& effect(std::int32_t id, const Bytes& blob)
     {
         i32(id);
@@ -89,7 +89,7 @@ public:
         return raw(blob.m_v.data(), blob.m_v.size());
     }
 
-    /// APE-Effekt-Eintrag: [id>=16384][32-Byte-ID][len][blob]
+    /// APE effect entry: [id>=16384][32-byte id][len][blob]
     Bytes& apeEffect(const char* idString, const Bytes& blob)
     {
         i32(lumi::avs::kApeIdBase);
@@ -104,20 +104,20 @@ private:
     std::vector<std::uint8_t> m_v;
 };
 
-/// Pfad zum Referenz-Korpus (lokal, unversioniert): <repo>/../ref/vis_avs/...
+/// Path to the reference corpus (local, unversioned): <repo>/../ref/vis_avs/...
 std::filesystem::path corpusDir()
 {
     std::filesystem::path p(__FILE__);
-    // Datei -> UnitTests -> unit -> tests -> LumiViz -> apps -> projects -> <repo>
+    // file -> UnitTests -> unit -> tests -> LumiViz -> apps -> projects -> <repo>
     for (int i = 0; i < 7; ++i) p = p.parent_path();
-    // ref/ liegt NEBEN dem Repo (cmake/ref, lokal unversioniert)
+    // ref/ lies NEXT TO the repo (cmake/ref, local, unversioned)
     return p.parent_path() / "ref" / "vis_avs" / "avs" / "vis_avs" / "presets";
 }
 
 } // namespace
 
 // =============================================================================
-// Signatur
+// Signature
 // =============================================================================
 
 TEST_CASE("AvsParser: signature 0.2 is accepted and the version detected")
@@ -161,7 +161,7 @@ TEST_CASE("AvsParser: wrong signature and short files -> ok=false")
     }
     SUBCASE("truncated signature")
     {
-        const char* stub = "Nullsoft AVS Preset 0.2";   // ohne 0x1a-Terminator
+        const char* stub = "Nullsoft AVS Preset 0.2";   // without 0x1a terminator
         CHECK_FALSE(
             parse(reinterpret_cast<const std::uint8_t*>(stub), std::strlen(stub)).ok);
     }
@@ -177,7 +177,7 @@ TEST_CASE("AvsParser: wrong signature and short files -> ok=false")
 }
 
 // =============================================================================
-// TLV-Grundformen
+// TLV basic forms
 // =============================================================================
 
 TEST_CASE("AvsParser: single builtin effect (Invert)")
@@ -329,7 +329,7 @@ TEST_CASE("AvsParser: unknown builtin ID -> raw blob + warning")
 }
 
 // =============================================================================
-// EEL-Code-Formate (SuperScope als Traeger des Quartett-Musters)
+// EEL code formats (SuperScope as the carrier of the quartet pattern)
 // =============================================================================
 
 TEST_CASE("AvsParser: SuperScope new format (length-prefixed slots)")
@@ -369,7 +369,7 @@ TEST_CASE("AvsParser: SuperScope old format (4x256-byte blocks)")
     char block[1024] = {};
     std::strcpy(block + 0, "x=i");       // Point
     std::strcpy(block + 256, "t=t+1");   // Frame
-    std::strcpy(block + 512, "");        // Beat (leer)
+    std::strcpy(block + 512, "");        // Beat (empty)
     std::strcpy(block + 768, "n=50");    // Init
     Bytes blob;
     blob.raw(block, sizeof(block)).i32(0).i32(0).i32(0);
@@ -389,9 +389,9 @@ TEST_CASE("AvsParser: SuperScope old format (4x256-byte blocks)")
 TEST_CASE("AvsParser: Movement with !rect marker and expression")
 {
     Bytes blob;
-    blob.i32(32767)             // User-Expression-Effekt
+    blob.i32(32767)             // user expression effect
         .text("!rect ")
-        .u8(1)                  // neues String-Format
+        .u8(1)                  // new string format
         .lpString("x=x*0.9; y=y*0.9")
         .i32(1)                 // blend
         .i32(0)                 // sourcemapped
@@ -447,12 +447,12 @@ TEST_CASE("AvsParser: Dynamic Movement + Color Modifier slot names")
 }
 
 // =============================================================================
-// Verschachtelte Effektlisten
+// Nested effect lists
 // =============================================================================
 
 TEST_CASE("AvsParser: nested list with extended data and EEL code")
 {
-    // Listen-Mode: Extended-Size 36, blendin=2, blendout=3 (XOR-1-codiert)
+    // List mode: extended size 36, blendin=2, blendout=3 (XOR-1 encoded)
     const std::int32_t mode = (36 << 24) | (2 << 8) | ((3 ^ 1) << 16);
 
     Bytes listCode;
@@ -487,7 +487,7 @@ TEST_CASE("AvsParser: nested list with extended data and EEL code")
     CHECK(list.list.useCode == 1);
     CHECK(list.list.initCode == "n=0");
     CHECK(list.list.frameCode == "alphain=alphain");
-    // der Code-Pseudo-Eintrag ist KEIN Kind
+    // the code pseudo entry is NOT a child
     REQUIRE(list.children.size() == 1);
     CHECK(list.children[0].name == "Invert");
     CHECK(r.effectCount() == 2);
@@ -513,20 +513,20 @@ TEST_CASE("AvsParser: APE alias is mapped to the builtin (Nullsoft MIRROR v1)")
 
 TEST_CASE("AvsParser: Texer II APE — fixed name buffer then flags + scripts")
 {
-    // Layout an 579 Blobs der Preset-Sammlung gepinnt (S50): der Bildname ist
-    // ein FESTER MAX_PATH-Puffer mit NUL-Terminierung, KEIN laengenpraefixierter
-    // String. Vor dem Fix las der Decoder die ersten vier Namensbytes als
-    // Laenge — Name, Flags und alle vier Skript-Slots kamen leer heraus, der
-    // Renderer zeichnete dann einen einzigen Default-Punkt.
+    // Layout pinned on 579 blobs of the preset collection (S50): the image name is
+    // a FIXED MAX_PATH buffer with NUL termination, NOT a length-prefixed
+    // string. Before the fix the decoder read the first four bytes of the name as the
+    // length — name, flags and all four script slots came out empty, the
+    // renderer then drew a single default point.
     char nameBuf[260] = {};
     std::strncpy(nameBuf, "avsres_texer_circle_sharp_19x19.bmp", sizeof(nameBuf) - 1);
-    // Der Puffer wird beim Speichern nicht geleert: Rest eines laengeren
-    // Vornamens hinter dem NUL, der beim Lesen verschwinden muss.
+    // The buffer is not cleared when saving: remains of a longer
+    // previous name behind the NUL, which must disappear when reading.
     std::strncpy(nameBuf + 40, "bmp", 4);
 
     Bytes t2;
     t2.i32(0)                                   // null0
-        .raw(nameBuf, sizeof(nameBuf))          // Bildname (fest, NUL-terminiert)
+        .raw(nameBuf, sizeof(nameBuf))          // image name (fixed, NUL-terminated)
         .i32(1).i32(0).i32(1)                   // resizing, wrapAround, colorFiltering
         .i32(0)                                 // null1
         .lpString("n=500").lpString("t=t+1")
@@ -568,7 +568,7 @@ TEST_CASE("AvsParser: unknown APE -> raw blob + warning")
 }
 
 // =============================================================================
-// Fehlertoleranz (nie hart abbrechen)
+// Error tolerance (never abort hard)
 // =============================================================================
 
 TEST_CASE("AvsParser: truncated blob -> warning and previous effects stay")
@@ -577,9 +577,9 @@ TEST_CASE("AvsParser: truncated blob -> warning and previous effects stay")
     invert.i32(1);
     Bytes b;
     b.signature().u8(0x00).effect(37, invert);
-    b.i32(6);         // naechster Effekt: Blur ...
-    b.i32(100);       // ... behauptet 100 Bytes ...
-    b.i32(1);         // ... liefert aber nur 4
+    b.i32(6);         // next effect: Blur ...
+    b.i32(100);       // ... claims 100 bytes ...
+    b.i32(1);         // ... but delivers only 4
     const ParseResult r = parse(b.vec());
     REQUIRE(r.ok);
     CHECK(r.effectCount() == 1);
@@ -603,7 +603,7 @@ TEST_CASE("AvsParser: empty effect blob decodes to default fields")
 {
     Bytes empty;
     Bytes b;
-    b.signature().u8(0x00).effect(44, empty);   // Fast Brightness ohne Daten
+    b.signature().u8(0x00).effect(44, empty);   // Fast Brightness without data
     const ParseResult r = parse(b.vec());
     REQUIRE(r.ok);
     REQUIRE(r.effectCount() == 1);
@@ -612,7 +612,7 @@ TEST_CASE("AvsParser: empty effect blob decodes to default fields")
 }
 
 // =============================================================================
-// Korpus-Lauf (35 Referenz-Presets, lokal unter ../ref — Smoke, umgebungsabhaengig)
+// Corpus run (35 reference presets, local under ../ref — smoke, environment-dependent)
 // =============================================================================
 
 TEST_CASE("AvsParser: reference corpus parses without errors")
@@ -643,7 +643,7 @@ TEST_CASE("AvsParser: reference corpus parses without errors")
         for (const auto& w : r.warnings)
             allWarnings.push_back(entry.path().filename().string() + ": " + w);
 
-        // Kein Knoten darf leer ausgehen: entweder dekodiert oder Roh-Blob da
+        // No node may come away empty: either decoded or raw blob present
         const auto walk = [&](const auto& self, const EffectNode& node) -> void {
             for (const EffectNode& c : node.children)
             {

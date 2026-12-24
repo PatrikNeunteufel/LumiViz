@@ -1,10 +1,10 @@
 /**
  * @file test_PublishImport.cpp
- * @brief Publish, Stufe P-A: ein Paket ansehen und einlesen
- *        (docs/core-services/Publish_Konzept.md §3; Entscheide P3 a, P5 a, P6 a)
+ * @brief Publish, stage P-A: viewing and importing a package
+ *        (docs/core-services/Publish_Konzept.md §3; decisions P3 a, P5 a, P6 a)
  *
- * Ohne Ton, ohne Fenster. Der Absender ist der Bestand aus `PaketBestand.hpp`;
- * der Empfaenger hat eigene Ordner im selben Wegwerf-Ordner.
+ * Without sound, without a window. The sender is the inventory from `PackageInventory.hpp`;
+ * the receiver has its own folders in the same throwaway folder.
  */
 
 #include "PackageInventory.hpp"
@@ -38,7 +38,7 @@ const pb::PackageFile* findFile(const pb::PackageContent& content, const QString
     return nullptr;
 }
 
-/// Das Manifest eines Pakets aendern und das Paket neu schreiben.
+/// Change the manifest of a package and write the package again.
 void changeManifest(const QString& package, const std::function<void(QJsonObject&)>& change)
 {
     std::vector<lumi::core::ZipEntry> entries;
@@ -82,7 +82,7 @@ TEST_SUITE("Publish")
         CHECK_FALSE(pump->ownAtSender);
         CHECK(pump->namedBy == QStringList{QStringLiteral("titan")});
 
-        // ohne Ablageort fuer den Loop geht nichts
+        // without a storage place for the loop nothing works
         const pb::PackageResult withoutTarget = pb::importPackage(package, {});
         CHECK_FALSE(withoutTarget.ok);
         CHECK(QDir(e.instruments).isEmpty());
@@ -94,7 +94,7 @@ TEST_SUITE("Publish")
         CHECK(result.renamed + result.replaced + result.same + result.ownTaken == 0);
         CHECK(result.mainFile == loopTarget);
 
-        // der Loop nennt nur noch eigene Dinge des Empfaengers — und die gibt es
+        // the loop now names only the receiver's own things — and they exist
         lp::Loop loop;
         REQUIRE(lp::loadLoop(loopTarget, loop));
         CHECK(loop.pattern.at(0).kit == QStringLiteral("user:mein"));
@@ -111,7 +111,7 @@ TEST_SUITE("Publish")
         lumi::shape::Drawing heart;
         CHECK(lumi::shape::getDrawing(QStringLiteral("user:herz"), heart));
 
-        // ein zweiter Import: alles ist gleich, nichts wird geschrieben
+        // a second import: everything is the same, nothing is written
         const pb::PackageContent again = pb::openPackage(package);
         REQUIRE(again.ok);
         CHECK(again.taken() == 0);
@@ -127,7 +127,7 @@ TEST_SUITE("Publish")
         const Inventory b;
         const QString package = packTitan(b);
         const Receiver e(b.tmp.path());
-        // beim Empfaenger: ein anderer bass, derselbe kick, eine andere snare_hit unter anderer Endung
+        // at the receiver: another bass, the same kick, another snare_hit with a different extension
         lp::Instrument theirs;
         theirs.title = QStringLiteral("Empfaenger Bass");
         REQUIRE(lp::saveInstrument(theirs, QDir(e.instruments).filePath(QStringLiteral("bass.lvinst"))));
@@ -155,11 +155,11 @@ TEST_SUITE("Publish")
 
             lp::Instrument own;
             REQUIRE(lp::holeInstrument(QStringLiteral("user:bass"), own));
-            CHECK(own.title == QStringLiteral("Empfaenger Bass"));  // die eigene bleibt
+            CHECK(own.title == QStringLiteral("Empfaenger Bass"));  // the own one stays
             lp::Instrument broughtAlong;
             REQUIRE(lp::holeInstrument(QStringLiteral("user:bass_2"), broughtAlong));
             CHECK(broughtAlong.title == QStringLiteral("Mein Bass"));
-            CHECK(broughtAlong.layers.at(0).sample == QStringLiteral("user:kick"));  // gleich: die eigene
+            CHECK(broughtAlong.layers.at(0).sample == QStringLiteral("user:kick"));  // same: the own one
 
             lp::Loop loop;
             REQUIRE(lp::loadLoop(loopTarget, loop));
@@ -202,7 +202,7 @@ TEST_SUITE("Publish")
         const QString package = packTitan(b);
         const Receiver e(b.tmp.path());
 
-        // eine Datensicherung (Fassung 1) ist kein Paket
+        // a data backup (version 1) is not a package
         const QString backup = QDir(b.tmp.path()).filePath(QStringLiteral("sicherung.lvdata"));
         REQUIRE(ds::exportData(QDir(b.tmp.path()).filePath(QStringLiteral("user")), {{QStringLiteral("samples")}, false},
                                {}, backup, QStringLiteral("1.2.3"))

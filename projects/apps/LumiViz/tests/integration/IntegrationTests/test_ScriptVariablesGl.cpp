@@ -1,26 +1,26 @@
 /**
  ****************************************************************************************
  * @file   test_ScriptVariablesGl.cpp
- * @brief  Die Variablenreferenz verspricht nur, was die Laufzeit wirklich bindet
+ * @brief  The variable reference promises only what the runtime really binds
  *
  * @author Patrik Neunteufel
  * @date   September 2026
  *
  * @details
- * Bis S78 standen die Skriptvariablen eines Knotens an drei Stellen, und acht
- * Knoten versprachen Namen, die nie gebunden waren (Brightness `distance`,
- * Kleinian `p`/`q`, Custom BPM `skipfirst` …). Seit S79 ist
- * `ScriptVariables.hpp` die Quelle der Referenz im Panel; dieser Test haelt sie
- * an der Laufzeit fest.
+ * Until S78 the script variables of a node were listed in three places, and eight
+ * nodes promised names that were never bound (Brightness `distance`,
+ * Kleinian `p`/`q`, Custom BPM `skipfirst` …). Since S79
+ * `ScriptVariables.hpp` is the source of the reference in the panel; this test
+ * ties it to the runtime.
  *
- * Verfahren: jede Alternative der `EffectParams`-Variante, die eine Tabelle
- * hat, bekommt in JEDEM Code-Slot ein Skript (sonst laeuft das opt-in-
- * Parameter-Skript gar nicht), laeuft zwei Frames, und die Sonde der
- * LuaScriptEngine sammelt jeden Namen, den die Laufzeit setzt oder liest.
- * Jeder pruefbare Tabellenname muss darunter sein.
+ * Method: every alternative of the `EffectParams` variant that has a table
+ * gets a script in EVERY code slot (otherwise the opt-in parameter script does
+ * not run at all), runs two frames, and the probe of the
+ * LuaScriptEngine collects every name that the runtime sets or reads.
+ * Every checkable table name must be among them.
  *
- * Grenze: die Sonde sieht, DASS ein Name gebunden ist, nicht, dass der
- * zurueckgelesene Wert im Renderpfad ankommt — das bleibt Sache der Sichttests.
+ * Limit: the probe sees THAT a name is bound, not that the value read back
+ * arrives in the render path — that remains a matter for the sichttests.
  ****************************************************************************************
  */
 
@@ -54,8 +54,8 @@ namespace {
 
 constexpr int kSize = 64;
 constexpr const char* kProbeCode = "zz_probe=1;";
-/// Init setzt zusaetzlich `n`: Texer II zeichnet nur so viele Sprites, wie das
-/// Skript verlangt (Vorgabe 0, wie in AVS) — ohne `n` liefe der Punkt-Slot nie.
+/// Init additionally sets `n`: Texer II draws only as many sprites as the
+/// script requests (default 0, as in AVS) — without `n` the point slot would never run.
 constexpr const char* kProbeInit = "zz_probe=1; n=4;";
 
 template <std::size_t... I>
@@ -64,7 +64,7 @@ std::vector<EffectParams> allAlternatives(std::index_sequence<I...> /*unused*/)
     return {EffectParams{std::in_place_index<I>}...};
 }
 
-/// Jeden Code-Slot des Knotens belegen, damit jeder Skriptpfad laeuft.
+/// Fill every code slot of the node so that every script path runs.
 void fillCodeSlots(EffectParams& params)
 {
     std::visit(
@@ -101,7 +101,7 @@ std::set<std::string> touchedNames(const EffectParams& params)
     return names;
 }
 
-/// Tabellennamen, die die Laufzeit nie anfasst.
+/// Table names that the runtime never touches.
 std::vector<std::string> missingNames(const ScriptVarTable& table,
                                       const std::set<std::string>& touched)
 {
@@ -127,7 +127,7 @@ TEST_CASE("ScriptVariables: splitScriptVarNames splits at ' / '")
     REQUIRE(v.size() == 3);
     CHECK(v[0] == "red");
     CHECK(v[2] == "blue");
-    CHECK(splitScriptVarNames("wave_a/r/g/b").size() == 1);  // kein Leerzeichen = ein Name
+    CHECK(splitScriptVarNames("wave_a/r/g/b").size() == 1);  // no space = one name
 }
 
 TEST_CASE("ScriptVariables: every table variable is bound by the runtime")
@@ -159,7 +159,7 @@ TEST_CASE("ScriptVariables: every table variable is bound by the runtime")
     {
         const ScriptVarTable* table = scriptVariables(params);
         if (table == nullptr) continue;
-        // Nur-Doku-Tabellen (Movement, MilkDrop) haben nichts Pruefbares.
+        // Documentation-only tables (Movement, MilkDrop) have nothing checkable.
         if (missingNames(*table, {}).empty()) continue;
         fillCodeSlots(params);
         const std::vector<std::string> missing = missingNames(*table, touchedNames(params));
@@ -170,15 +170,15 @@ TEST_CASE("ScriptVariables: every table variable is bound by the runtime")
                                            << list.str());
         ++checked;
     }
-    // Schutz gegen einen Test, der still nichts prueft.
+    // Protection against a test that silently checks nothing.
     CHECK(checked > 60);
 }
 
 TEST_CASE("Song slot (S82): runs on EVERY node with a frame slot exactly once per song change")
 {
-    // Der Song-Slot ist ein Feld am Knoten, nicht je Typ — und rund 25
-    // Skriptstellen im Renderer muessen ihn einzeln setzen und ausfuehren.
-    // Dieser Test haelt jede davon fest: fehlt eine, faellt ihr Typ hier auf.
+    // The song slot is a field on the node, not per type — and about 25
+    // script places in the renderer have to set and execute it individually.
+    // This test pins each of them: if one is missing, its type shows up here.
     static int argc = 1;
     static char arg0[] = "UnitTests";
     static char* argv[] = {arg0, nullptr};
@@ -219,24 +219,24 @@ TEST_CASE("Song slot (S82): runs on EVERY node with a frame slot exactly once pe
         vis.initialize();
         vis.resize(QSize(kSize, kSize));
         QOpenGLContext::currentContext()->functions()->glViewport(0, 0, kSize, kSize);
-        vis.render(1.0f / 60.0f);  // kein Songwechsel: Song-Slot ruht
+        vis.render(1.0f / 60.0f);  // no song change: song slot rests
         const std::uint64_t previous = LuaScriptEngine::songRunCount();
         MultiEffectVisualizer::notifySongChanged();
-        vis.render(1.0f / 60.0f);  // hier genau einmal
-        vis.render(1.0f / 60.0f);  // und nicht wieder
+        vis.render(1.0f / 60.0f);  // exactly once here
+        vis.render(1.0f / 60.0f);  // and not again
         const std::uint64_t runs = LuaScriptEngine::songRunCount() - previous;
         CHECK_MESSAGE(runs == 1, std::string(effectTypeName(params))
                                        << ": song slot ran " << runs << "x instead of once");
         ++checked;
     }
-    CHECK(checked > 70);  // Schutz gegen einen Test, der still nichts prueft
+    CHECK(checked > 70);  // protection against a test that silently checks nothing
 }
 
 TEST_CASE("ScriptVariables: ISF controls can be set by script under their key")
 {
-    // Block E (S79). Die Sonde oben kann die Regler nicht pruefen — ihre Namen
-    // stehen erst im Preset. Deshalb hier die Wirkung: der Shader gibt seine
-    // Regler als Farbe aus, das Skript setzt sie, das Bild muss folgen.
+    // Block E (S79). The probe above cannot check the controls — their names
+    // exist only in the preset. Hence the effect here: the shader outputs its
+    // controls as a color, the script sets them, the image must follow.
     static int argc = 1;
     static char arg0[] = "UnitTests";
     static char* argv[] = {arg0, nullptr};
@@ -286,21 +286,21 @@ TEST_CASE("ScriptVariables: ISF controls can be set by script under their key")
         return img.pixelColor(kSize / 2, kSize / 2);
     };
 
-    // Ohne Skript: alle Regler 0 -> schwarz.
+    // Without a script: all controls 0 -> black.
     const QColor without = renderCenter(isf);
     CHECK(without.redF() < 0.05);
     CHECK(without.greenF() < 0.05);
 
-    // Mit Skript: gain und die x-Komponente des Punkts auf 1.
+    // With a script: gain and the x component of the point to 1.
     isf.frameCode = "gain = 1; pos_x = 1; pos_y = 0;";
     const QColor with = renderCenter(isf);
     CHECK(with.redF() > 0.95);
     CHECK(with.greenF() > 0.95);
     CHECK(with.blueF() < 0.05);
 
-    // S85: ein ISF-Regler, der wie ein Feld des Knotens heisst (`gridx`),
-    // weicht auf `in_gridx` aus — sonst baende das Skript Feld und Regler
-    // unter einem Namen (bis S85 zaehlten nur `blend`/`mixamount`).
+    // S85: an ISF control named like a field of the node (`gridx`)
+    // moves to `in_gridx` — otherwise the script would bind field and control
+    // under one name (until S85 only `blend`/`mixamount` counted).
     IsfFilterParams collision;
     collision.fragCode = "void main() { gl_FragColor = vec4(gridx, 0.0, 0.0, 1.0); }";
     ParamValue gridx;
@@ -311,8 +311,8 @@ TEST_CASE("ScriptVariables: ISF controls can be set by script under their key")
     collision.frameCode = "in_gridx = 1;";
     CHECK(renderCenter(collision).redF() > 0.95);
 
-    // Block E, Entscheid 1a: eigene Uniforms in Shadertoy und Pixel Filter —
-    // was der Code mit `uniform` deklariert, setzt das Skript unter dem Namen.
+    // Block E, decision 1a: own uniforms in Shadertoy and Pixel Filter —
+    // what the code declares with `uniform` the script sets under that name.
     const auto renderNode = [](EffectParams params) {
         ChainNode root;
         root.params = ListParams{};
@@ -335,7 +335,7 @@ TEST_CASE("ScriptVariables: ISF controls can be set by script under their key")
         "uniform float wobble;\n"
         "uniform vec2 tint;\n"
         "void mainImage(out vec4 c, in vec2 p) { c = vec4(wobble, tint.x, tint.y, 1.0); }\n";
-    CHECK(renderNode(st).redF() < 0.05);  // ohne Skript: 0
+    CHECK(renderNode(st).redF() < 0.05);  // without a script: 0
     st.frameCode = "wobble = 1; tint_x = 1;";
     const QColor stWith = renderNode(st);
     CHECK(stWith.redF() > 0.95);
@@ -350,8 +350,8 @@ TEST_CASE("ScriptVariables: ISF controls can be set by script under their key")
     pf.frameCode = "hell = 1;";
     CHECK(renderNode(pf).redF() > 0.95);
 
-    // S85: eigenes Uniform mit Feldnamen (`blend`) -> `in_blend`; die Namen
-    // kommen jetzt aus der Feldtabelle statt aus der alten Hand-Liste.
+    // S85: own uniform with a field name (`blend`) -> `in_blend`; the names
+    // now come from the field table instead of the old hand-written list.
     ShadertoyParams stKoll;
     stKoll.code =
         "uniform float blend;\n"
@@ -362,9 +362,9 @@ TEST_CASE("ScriptVariables: ISF controls can be set by script under their key")
 
 TEST_CASE("Script active (S83): off = no slot runs and neither does the song slot")
 {
-    // Der Schalter greift zentral in renderNode (Kopie der params mit leeren
-    // EEL-Slots). Dieser Test haelt fest, dass das fuer JEDEN Typ mit Schalter
-    // wirkt — eine Skriptstelle, die am params-Argument vorbei liest, fiele hier auf.
+    // The switch acts centrally in renderNode (copy of the params with empty
+    // EEL slots). This test pins that this works for EVERY type with a
+    // switch — a script place that reads past the params argument would show up here.
     static int argc = 1;
     static char arg0[] = "UnitTests";
     static char* argv[] = {arg0, nullptr};
@@ -386,9 +386,9 @@ TEST_CASE("Script active (S83): off = no slot runs and neither does the song slo
     REQUIRE(surface.isValid());
     REQUIRE(ctx.makeCurrent(&surface));
 
-    // Laeuft der Knoten zwei Frames samt Songwechsel: wie oft liefen Slots,
-    // wie oft der Song-Slot? (Die Namens-Sonde taugt hier nicht — sie sieht nur
-    // Namen, die die LAUFZEIT bindet, nie skriptinterne wie zz_probe.)
+    // Run the node for two frames including a song change: how often did slots run,
+    // how often the song slot? (The name probe is no use here — it sees only
+    // names that the RUNTIME binds, never script-internal ones like zz_probe.)
     const auto run = [](const EffectParams& params, bool active) {
         ChainNode root;
         root.params = ListParams{};
@@ -413,7 +413,7 @@ TEST_CASE("Script active (S83): off = no slot runs and neither does the song slo
     };
 
     int checked = 0;
-    int crossCheck = 0;  // Schalter an: das Skript laeuft wirklich
+    int crossCheck = 0;  // switch on: the script really runs
     for (EffectParams params :
          allAlternatives(std::make_index_sequence<std::variant_size_v<EffectParams>>{}))
     {
@@ -421,7 +421,7 @@ TEST_CASE("Script active (S83): off = no slot runs and neither does the song slo
         fillCodeSlots(params);
         if (auto* m = std::get_if<MovementParams>(&params)) m->code = kProbeCode;
 
-        // Nicht `slots`: das ist in Qt ein Makro.
+        // Not `slots`: that is a macro in Qt.
         const auto [slotRuns, songRuns] = run(params, false);
         CHECK_MESSAGE(slotRuns == 0,
                       std::string(effectTypeName(params)) << ": " << slotRuns
@@ -432,7 +432,7 @@ TEST_CASE("Script active (S83): off = no slot runs and neither does the song slo
         if (slotsAn > 0 && songsAn == 1) ++crossCheck;
         ++checked;
     }
-    CHECK(checked > 70);  // Schutz gegen einen Test, der still nichts prueft
+    CHECK(checked > 70);  // protection against a test that silently checks nothing
     MESSAGE("Script active: " << checked << " types, cross-check (on) ran for " << crossCheck);
     CHECK(crossCheck > 60);
 }
@@ -446,11 +446,11 @@ TEST_CASE("Script active (S83): only 'off' is in the file and never in a preset"
     const QJsonObject o = nodeToJson(n);
     REQUIRE(o.contains(QStringLiteral("scriptsActive")));
     CHECK_FALSE(nodeFromJson(o, nullptr).scriptsActive);
-    CHECK(nodeFromJson(nodeToJson(ChainNode{}), nullptr).scriptsActive);  // Vorgabe an
+    CHECK(nodeFromJson(nodeToJson(ChainNode{}), nullptr).scriptsActive);  // on by default
     CHECK(lumi::multieffect::nodepresets::nodeFrameKeys().contains(QStringLiteral("scriptsActive")));
     CHECK_FALSE(lumi::multieffect::nodepresets::fieldNames(n.params).contains(
         QStringLiteral("scriptsActive")));
-    // Effect List und Milkdrop tragen den Schalter nicht (eigene Mechanik).
+    // Effect List and Milkdrop do not carry the switch (mechanism of their own).
     CHECK_FALSE(hasScriptSwitch(ListParams{}));
     CHECK_FALSE(hasScriptSwitch(MilkdropNodeParams{}));
     CHECK(hasScriptSwitch(MovementParams{}));

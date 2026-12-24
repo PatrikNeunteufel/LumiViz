@@ -1,15 +1,15 @@
 /**
  ****************************************************************************************
- * @file   test_LoopDurchlauf.cpp
- * @brief  Loop: gleicht ein Durchlauf jedes mitgelieferten Loops dem naechsten (Beleg L3b)
+ * @file   test_LoopPass.cpp
+ * @brief  Loop: does one pass of every bundled loop equal the next (evidence L3b)
  *
  * @author Patrik Neunteufel
  * @date   December 2026
  *
  * @details
- * Ohne Ton, ohne Fenster, ohne Audio-Engine. Gerechnet werden drei Durchlaeufe am Stueck, verglichen der zweite mit dem
- * dritten; der erste faengt ohne Nachklang an und wird nur gemeldet. Bis S304 (TA1 a) in `test_ComposerLautheit.cpp`.
- ****************************************************************************************
+ * Without sound, without a window, without the audio engine. Three passes are computed in one go, the second is
+ * compared with the third; the first starts without a tail and is only reported. Until S304 (TA1 a) in
+ * `test_ComposerLoudness.cpp`. ****************************************************************************************
  */
 
 #include <doctest.h>
@@ -57,7 +57,7 @@ TEST_SUITE("LoopPass")
         const QDir root(looptest::repoRoot().filePath(QStringLiteral("asset/loop")));
         int checked = 0;
         int bitIdentical = 0;
-        // nur die mitgelieferten (asset/Asset.cmake), keine Arbeitsdateien (S129, W2 a); ganze Stuecke nur mit
+        // only the bundled ones (asset/Asset.cmake), no working files (S129, W2 a); whole pieces only with
         // `LUMIVIZ_GANZE_STUECKE=1` (GS19-1 a, S259)
         QStringList omitted;
         const QStringList loops = looptest::bundledLoopsToCompute(&omitted);
@@ -96,7 +96,7 @@ TEST_SUITE("LoopPass")
                     << " LUFS; largest deviation 2nd/3rd " << deviation);
             ++checked;
             if (deviation == 0.0f) ++bitIdentical;
-            // fuer den Abgleich genuegt: zweiter und dritter messen gleich laut
+            // enough for the matching: second and third measure equally loud
             if (!l2.silence) CHECK(std::abs(l2.lufs - l3.lufs) <= 0.05);
         }
         MESSAGE(checked << " Loops, davon " << bitIdentical << " with bit-identical 2nd and 3rd pass");

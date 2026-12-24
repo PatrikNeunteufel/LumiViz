@@ -1,16 +1,16 @@
 /**
  ****************************************************************************************
- * @file   test_PublishAustausch.cpp
- * @brief  Publish und Datensicherung, Loop Stufe 33e: Muster, Clips und Spuren als
- *         Dateien (`.lvpattern`, `.lvclip`, `.lvtrack`; Entscheid PE1-1 a, S167)
+ * @file   test_PublishExchange.cpp
+ * @brief  Publish and data backup, loop stage 33e: patterns, clips and lanes as
+ *         files (`.lvpattern`, `.lvclip`, `.lvtrack`; decision PE1-1 a, S167)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Der Bestand aus `PaketBestand.hpp` (eigene Dinge, Dateien an freiem Ort, Mitgeliefertes);
- * die Ordner `patterns` und `tracks` von Absender und Empfaenger in Wegwerf-Ordnern
- * (`setzeAustauschBasisFuerTests`).
+ * The inventory from `PackageInventory.hpp` (own things, files in a free place, bundled ones);
+ * the folders `patterns` and `tracks` of sender and receiver in throwaway folders
+ * (`setExchangeBaseForTests`).
  ****************************************************************************************
  */
 
@@ -25,7 +25,7 @@
 namespace
 {
 
-/// Der Ordner `patterns`/`tracks` unter `basis`, solange er lebt.
+/// The folder `patterns`/`tracks` below `basis` as long as it lives.
 struct ExchangeBase
 {
     explicit ExchangeBase(const QString& basis) { lp::setExchangeBaseForTests(basis); }
@@ -57,7 +57,7 @@ TEST_SUITE("Publish")
         const QString sender = QDir(b.tmp.path()).filePath(QStringLiteral("absender"));
         std::optional<ExchangeBase> basis(std::in_place, sender);
 
-        // das Drum-Muster D des Bestands als eigenes .lvpattern
+        // the drum pattern D of the inventory as a .lvpattern of its own
         lp::Loop loop;
         REQUIRE(lp::loadLoop(b.loopFile, loop));
         const QString file = QDir(lp::ownExchangeFolder(lp::ExchangeKind::Pattern)).filePath(QStringLiteral("drums.lvpattern"));
@@ -68,8 +68,8 @@ TEST_SUITE("Publish")
         REQUIRE_MESSAGE(foundItem.ok, foundItem.errorText.toStdString());
         CHECK(foundItem.art == pb::Art::Pattern);
         CHECK(foundItem.mainName == QStringLiteral("drums"));
-        // es nennt, was D nennt: das Kit mein (und darin bass mit kick und herz), pump_bass mit
-        // snare_hit, den Kick auf der Platte, den eigenen kick
+        // it names what D names: the kit mein (and in it bass with kick and herz), pump_bass with
+        // snare_hit, the kick on the disk, the own kick
         CHECK(foundItem.find(pb::Art::Kit, QStringLiteral("mein")) != nullptr);
         CHECK(foundItem.find(pb::Art::Instrument, QStringLiteral("pump_bass")) != nullptr);
         CHECK(foundItem.find(pb::Art::Sample, QStringLiteral("snare_hit")) != nullptr);
@@ -80,7 +80,7 @@ TEST_SUITE("Publish")
         CHECK(QFileInfo(package).fileName() == QStringLiteral("drums.lvpattern.lvdata"));
         REQUIRE(pb::pack(foundItem, package, QStringLiteral("1.2.3")).ok);
 
-        // der Empfaenger: eigene Ordner, ein eigenes patterns
+        // the receiver: own folders, an own patterns
         const Receiver e(b.tmp.path());
         basis.reset();
         const ExchangeBase atReceiver(QDir(b.tmp.path()).filePath(QStringLiteral("empfaenger")));
@@ -93,7 +93,7 @@ TEST_SUITE("Publish")
         const QString target = QDir(lp::ownExchangeFolder(lp::ExchangeKind::Pattern)).filePath(QStringLiteral("drums.lvpattern"));
         CHECK(QFileInfo(result.mainFile) == QFileInfo(target));
 
-        // das Muster nennt nur noch eigene Dinge des Empfaengers
+        // the pattern now names only the receiver's own things
         lp::Loop part;
         REQUIRE(lp::loadExchange(target, lp::ExchangeKind::Pattern, part));
         const lp::Pattern& d = part.pattern.at(0);

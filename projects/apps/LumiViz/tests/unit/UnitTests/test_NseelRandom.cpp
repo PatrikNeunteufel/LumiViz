@@ -1,15 +1,15 @@
 /**
  ****************************************************************************************
- * @file   test_NseelZufall.cpp
- * @brief  EEL-rand() des MilkDrop-Dialekts (ns-eel2) gegen die ORIGINAL-Werte
+ * @file   test_NseelRandom.cpp
+ * @brief  EEL rand() of the MilkDrop dialect (ns-eel2) against the ORIGINAL values
  *
  * @author Patrik Neunteufel
  * @date   September 2026
  *
- * Die Sollwerte stammen aus dem Original-Kern: MilkdropRef mit der Messkopie
- * `tools/MilkdropRef/patched/nseel-cfunc.c` und `MILKDROPREF_RAND_LOG`, die ersten
- * acht Zuege eines frischen Prozesses — gezogen von `per_frame_init` des Presets
- * `martin - stratospheric turbulences` (Argumente 100, 2, 5, 5, 6, 1, 10, 3).
+ * The expected values come from the original core: MilkdropRef with the measurement copy
+ * `tools/MilkdropRef/patched/nseel-cfunc.c` and `MILKDROPREF_RAND_LOG`, the first
+ * eight draws of a fresh process — drawn by `per_frame_init` of the preset
+ * `martin - stratospheric turbulences` (arguments 100, 2, 5, 5, 6, 1, 10, 3).
  ****************************************************************************************
  */
 
@@ -46,9 +46,9 @@ TEST_CASE("NseelRandom: decimal; rand(1) not always 0; limit floor(max(x;1))")
         CHECK(v <= 1.0);
         aboveHalf += v > 0.5 ? 1 : 0;
     }
-    CHECK(aboveHalf > 400);  // gleichverteilt, nicht konstant 0
+    CHECK(aboveHalf > 400);  // uniformly distributed, not constant 0
     CHECK(aboveHalf < 600);
-    // rand(0.3) und rand(1.9) haben beide die Grenze 1
+    // rand(0.3) and rand(1.9) both have the limit 1
     NseelRandom a;
     NseelRandom b;
     CHECK(a.rand(0.3) == doctest::Approx(b.rand(1.9)));
@@ -58,7 +58,7 @@ TEST_CASE("NseelRandom: reset = process start; stable across 624 draws")
 {
     NseelRandom z;
     const double first = z.rand(100);
-    for (int i = 0; i < 2000; ++i) (void)z.rand(1);  // Blockwechsel bei 624
+    for (int i = 0; i < 2000; ++i) (void)z.rand(1);  // Block change at 624
     z.reset();
     CHECK(z.rand(100) == doctest::Approx(first));
 }
@@ -66,11 +66,11 @@ TEST_CASE("NseelRandom: reset = process start; stable across 624 draws")
 TEST_CASE("NseelRandom: preset switch script random — default Original; the previous way stays")
 {
     lumi::milkdrop::PresetState a;
-    CHECK(a.eelRandOriginal);  // Entscheid Patrik a (S80)
+    CHECK(a.eelRandOriginal);  // Decision Patrik a (S80)
     a.eelRandOriginal = false;
     CHECK_FALSE(lumi::milkdrop::presetFromJson(lumi::milkdrop::presetToJson(a), nullptr)
                     .eelRandOriginal);
-    // Altbestand ohne das Feld: Original
+    // Legacy without the field: original
     QJsonObject old = lumi::milkdrop::presetToJson({});
     QJsonObject inner = old.value("preset").toObject();
     inner.remove("eelRandOriginal");

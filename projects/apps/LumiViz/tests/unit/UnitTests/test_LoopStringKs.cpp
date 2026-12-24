@@ -1,30 +1,30 @@
 /**
  ****************************************************************************************
- * @file   test_LoopSaiteKs.cpp
- * @brief  Saiteninstrumente, Stufe 23c: die Saite *Extended KS* — gemessen am
- *         gerechneten Ton (docs/audio/Saiten_Konzept.md; Entscheide Patrik S132:
+ * @file   test_LoopStringKs.cpp
+ * @brief  String instruments, stage 23c: the *Extended KS* string — measured on the
+ *         computed tone (docs/audio/Saiten_Konzept.md; decisions by Patrik S132:
  *         S-K1 a + b, S-K2 b, S-K3 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton, ohne Engine, ohne Qt-Anwendung. Jeder Regler hat eine bekannte Wirkung,
- * und die wird gemessen: die Tonhoehe, Ring time (der Grundton faellt in dieser Zeit
- * um 60 dB, gleich bei jeder Tonhoehe), Pluck position (bei einem Viertel fehlt der
- * vierte Teilton), High damping und Pluck (die Hoehen), Stiffness (die Obertoene
- * liegen hoeher), String variation (eine tiefe Saite ist dunkler). *Classic* bleibt,
- * wie sie war. `LUMIVIZ_23C_WAV=<Ordner>` legt Hoerproben ab.
+ * Without audio, without engine, without a Qt application. Every control has a known effect,
+ * and that is what is measured: the pitch, Ring time (the fundamental falls by 60 dB in this
+ * time, equal at every pitch), Pluck position (at a quarter the fourth
+ * partial is missing), High damping and Pluck (the highs), Stiffness (the overtones
+ * lie higher), String variation (a low string is darker). *Classic* stays
+ * as it was. `LUMIVIZ_23C_WAV=<folder>` writes listening samples.
  ****************************************************************************************
  */
 
 #include <doctest.h>
 
-#include "loop/Recording.hpp"  // schreibeWav
+#include "loop/Recording.hpp"  // writeWav
 #include "loop/Instrument.hpp"
 #include "loop/StringSets.hpp"
 
-#include "StringMeasurement.hpp"  // betrag, spitze, cent, db, teilton
+#include "StringMeasurement.hpp"  // magnitude, peak, cent, dB, partial
 
 #include <QDir>
 #include <QJsonArray>
@@ -43,7 +43,7 @@ namespace
 using namespace stringtest;
 constexpr int kRate = kStringRate;
 
-/// Ein Instrument mit einer Saite *Extended KS*; `stelle` aendert die Schicht.
+/// An instrument with one *Extended KS* string; `position` changes the layer.
 template <class F>
 Instrument ksString(F position)
 {
@@ -86,14 +86,14 @@ TEST_CASE("Loop string KS: the file — the controls only on an Extended KS stri
     REQUIRE(fromJson(json, loaded));
     CHECK(loaded == ks);
 
-    // Classic: kein Feld der neuen Saite, die alten Werte bleiben
+    // Classic: no field of the new string, the old values stay
     Instrument classic;
     classic.layers[0].oscillation = Oscillation::String;
     const QJsonObject old = alsJson(classic).value(QStringLiteral("layers")).toArray().at(0).toObject();
     for (const char* field : {"stringModel", "pluckPosition", "pluck", "ringTime", "highDamping", "stiffness", "stringVariation"})
         CHECK_FALSE(old.contains(QLatin1String(field)));
     CHECK(old.contains(QStringLiteral("damping")));
-    // ein unbekanntes Verfahren liest sich als Classic; Werte ausserhalb in ihre Grenzen
+    // an unknown method reads as Classic; values outside are brought into their limits
     QJsonObject wild = layer;
     wild[QStringLiteral("stringModel")] = QStringLiteral("quantum");
     wild[QStringLiteral("pluckPosition")] = 0.9;
@@ -165,7 +165,7 @@ TEST_CASE("Loop string KS: Pluck position — at a quarter the fourth partial is
     MESSAGE("Pluck position 1/4: partial 4 against 3 " << db(t4 / t3) << " dB, against 5 " << db(t4 / t5) << " dB");
     CHECK(db(t4 / t3) < -15.0);
     CHECK(db(t4 / t5) < -15.0);
-    // bei einem Fuenftel fehlt der fuenfte, der vierte ist da
+    // at a fifth the fifth one is missing, the fourth is there
     const Sound fifth = renderTone(ksString([](Layer& s) { s.pluckPosition = 0.2; }), 45, 1000.0, kRate);
     CHECK(db(partial(fifth, f0, 5) / partial(fifth, f0, 4)) < -15.0);
     CHECK(db(partial(fifth, f0, 4) / partial(fifth, f0, 3)) > -10.0);
@@ -209,7 +209,7 @@ TEST_CASE("Loop string KS: Stiffness raises the overtones — the fundamental st
 
 TEST_CASE("Loop string KS: String variation — the same note on a lower string sounds darker")
 {
-    // E3 auf der tiefen E-Saite (dick) und auf der D-Saite
+    // E3 on the low E string (thick) and on the D string
     const auto tone = [](double difference, int stringIndex) {
         Instrument instrument = ksString([&](Layer& s) {
             s.stringVariation = difference;
@@ -222,12 +222,12 @@ TEST_CASE("Loop string KS: String variation — the same note on a lower string 
     const auto bright = [&](const Sound& k) {
         return db(magnitude(k, peak(k, 6.0 * f0, 60.0, 0.3, 0.3), 0.3, 0.3) / magnitude(k, peak(k, f0, 30.0, 0.3, 0.3), 0.3, 0.3));
     };
-    CHECK(tone(0.0, 0).data == tone(0.0, 2).data);  // ohne Unterschied gleich
+    CHECK(tone(0.0, 0).data == tone(0.0, 2).data);  // equal without a difference
     const double dick = bright(tone(1.0, 0));
     const double thinner = bright(tone(1.0, 2));
     MESSAGE("partial 6 against the fundamental: low E string " << dick << " dB, D string " << thinner << " dB");
     CHECK(dick < thinner - 3.0);
-    // ohne Saite keine Dicke: wie die duennste
+    // without a string no thickness: like the thinnest one
     CHECK(tone(1.0, -1).data == tone(1.0, 5).data);
 }
 
@@ -255,9 +255,9 @@ TEST_CASE("Loop string KS: every tone in the key range stays finite and within b
             }
             CHECK(isFinite);
             CHECK(largest <= 0.9f);
-            CHECK(largest > 0.001f);  // er klingt
-            CHECK(std::abs(tone.data[tone.data.size() - 2]) < 0.002f);  // und endet bei null
-            CHECK(renderTone(instrument, height, 500.0, 48000).data == tone.data);  // derselbe Aufruf, dieselben Werte
+            CHECK(largest > 0.001f);  // it sounds
+            CHECK(std::abs(tone.data[tone.data.size() - 2]) < 0.002f);  // and ends at zero
+            CHECK(renderTone(instrument, height, 500.0, 48000).data == tone.data);  // the same call, the same values
         }
 }
 
@@ -289,7 +289,7 @@ TEST_CASE("Loop string KS: listening samples (LUMIVIZ_23C_WAV)")
     };
     for (const Probe& probe : probes)
     {
-        // eine kleine Folge: E2, A2, E3, A3, E4, je eine halbe Sekunde Abstand, jeder Ton 2 s
+        // a small sequence: E2, A2, E3, A3, E4, half a second apart, every tone 2 s
         std::vector<float> sequence(static_cast<std::size_t>(2 * kRate * 5), 0.0f);
         int nr = 0;
         for (const int height : {40, 45, 52, 57, 64})

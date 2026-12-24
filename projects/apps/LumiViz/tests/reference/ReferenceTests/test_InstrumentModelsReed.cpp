@@ -1,32 +1,32 @@
 /**
  ****************************************************************************************
- * @file   test_InstrumentModelsZunge.cpp
- * @brief  InstrumentModels, Stufe 34j: Klasse 10 (durchschlagende Zunge) — der Kern `freeReed`
+ * @file   test_InstrumentModelsReed.cpp
+ * @brief  InstrumentModels, stage 34j: class 10 (free reed) — the core `freeReed`
  *         (docs/audio/Instrumente_IC_Konzept.md 34j-2, 34j-6, ZV1 a, ZV4 a–ZV7 a)
  *
  * @author Patrik Neunteufel
  * @date   November 2026
  *
  * @details
- * Ohne Qt-Anwendung, ohne Ton, ohne Engine.
+ * Without a Qt application, without sound, without an engine.
  *
- * - Tafel, Fabrik, Vorlagen, Werte hin und zurueck; die Kurven je Taste lesen an jeder Taste ihr Gesetz (34j-6).
- * - Die Abdruecke aus `werte/zunge_ic.txt` Bit fuer Bit, mit der Stimmung und dem Bezug aus derselben Datei, ueber den
- *   direkten Aufruf und ueber den Kern. **Seit Rechenfassung 2 (S191) rechnet der Kern selbst die Datei** — neu schreiben
- *   mit `LUMIVIZ_ZUNGE_BEZUG_SCHREIBEN=1` (stimmt alle vier, einige Sekunden); bis S190 trug sie den Beleg der IC-Vorlage
- *   (34j-1, Journal J66, J70).
- * - Der Bezug: `kern::normiereNachTafel` gleich den Zeilen `bezugLv`.
- * - Die Faelle aus IC `test_zunge` (`4409088`), angepasst an Rechenfassung 2 (Journal J70).
- * - Der Waechter „jede Taste deckt den Windbereich“ (34j-6): alle vier Instrumente, jede Taste bei `windMin`, in der
- *   Mitte und bei `windMax`, die Messkette des Pruefstands S190.
- * - Der Stimmer: die Melodica Bit fuer Bit gleich der Datei, Waechter fuer veraltete Werte; alle vier nur mit
+ * - Table, factory, presets, values there and back; the curves per key read their law at every key (34j-6).
+ * - The fingerprints from `werte/zunge_ic.txt` bit for bit, with the tuning and the reference from the same file,
+ *   through the direct call and through the core. **Since algorithm version 2 (S191) the core itself computes the
+ *   file** — rewrite with `LUMIVIZ_ZUNGE_BEZUG_SCHREIBEN=1` (tunes all four, a few seconds); until S190 it carried the
+ *   evidence of the IC template (34j-1, journal J66, J70).
+ * - The reference: `core::normalizeByTable` equals the lines `referenceLv`.
+ * - The cases from IC `test_zunge` (`4409088`), adapted to algorithm version 2 (journal J70).
+ * - The guard "every key covers the wind range" (34j-6): all four instruments, every key at `windMin`, in the
+ *   middle and at `windMax`, the measurement chain of the test bench S190.
+ * - The tuner: the melodica bit for bit equal to the file, guard for stale values; all four only with
  *   `LUMIVIZ_34J_STIMMEN=1`.
- * - Messfall `LUMIVIZ_34J_MESSUNG=<datei.md>`: je Instrument und Taste die Zielgroessen von 34j-5 wie der Pruefstand
- *   (`docs/modellierung/zunge/proben/2026-11-11_S190_pruefstand_ergebnisse.txt`), dazu die Lautheit des ganzen Tons
- *   ueber den Umfang (Befund S188) und der Bend ueber das Ventil; ohne Variable nur eine Meldung.
- * - Messfall `LUMIVIZ_ZV12_MESSUNG=<datei.md>` (ZV12 a, ZV14 a, S192): die Klangfarbe ueber dem Druck an der Sollfrequenz
- *   und an der gemessenen Tonhoehe, je Zunge und ganzer Ton, dazu Varianten am unteren Diskant des Akkordeons.
- ****************************************************************************************
+ * - Measurement case `LUMIVIZ_34J_MESSUNG=<datei.md>`: per instrument and key the target quantities of 34j-5 like the
+ *   test bench (`docs/modellierung/zunge/proben/2026-11-11_S190_pruefstand_ergebnisse.txt`), plus the loudness of the
+ *   whole tone over the key range (finding S188) and the bend over the valve; without the variable only a message.
+ * - Measurement case `LUMIVIZ_ZV12_MESSUNG=<datei.md>` (ZV12 a, ZV14 a, S192): the timbre over the pressure at the
+ *   target frequency and at the measured pitch, per reed and whole tone, plus variants at the lower treble of the
+ * accordion. ****************************************************************************************
  */
 
 #include <doctest.h>
@@ -64,7 +64,7 @@ namespace
 {
 
 constexpr double kPi = std::numbers::pi;
-constexpr Frames kFrames = 28800;  // wie der Beleg: 0,6 s bei 48 kHz
+constexpr Frames kFrames = 28800;  // like the evidence: 0.6 s at 48 kHz
 
 double hzOf(int n) { return 440.0 * std::exp2((n - 69) / 12.0); }
 
@@ -96,12 +96,12 @@ std::filesystem::path referenceFile()
     return testpaths::folder() / "werte" / "zunge_ic.txt";
 }
 
-/// Die Bezugsdatei (`werte/zunge_ic.txt`).
+/// The reference file (`werte/zunge_ic.txt`).
 struct Evidence
 {
     std::map<std::string, std::string> fingerprint;
     std::map<std::string, std::string> referenceLv;
-    /// je Name des Instruments und gestimmtem Wert die Punkte
+    /// per name of the instrument and tuned value the points
     std::map<std::string, std::map<std::string, std::vector<NoteValue>>> curves;
 };
 
@@ -155,7 +155,7 @@ Curve curveFrom(const std::vector<NoteValue>& points)
     return c;
 }
 
-/// Die Werte einer Vorlage mit der Stimmung aus der Datei; mit `mitBezug` der Bezug aus der Datei, sonst 1.
+/// The values of a preset with the tuning from the file; with `withReference` the reference from the file, otherwise 1.
 Values tunedValues(const Preset& v, bool withReference)
 {
     Values w = valuesFrom(v.performance);
@@ -166,7 +166,7 @@ Values tunedValues(const Preset& v, bool withReference)
     return w;
 }
 
-/// Das Spiel gestimmt, mit Bezug — ueber die Tafel, wie die App es baut.
+/// The performance tuned, with a reference — through the table, as the app builds it.
 ReedPerformance performanceTuned(std::string_view name)
 {
     ReedPerformance s = performanceFrom(tunedValues(templateValue(name), true));
@@ -196,7 +196,7 @@ std::string fingerprintOf(const ReedPerformance& s, const ReedStroke& a, std::in
     return fingerprint(t);
 }
 
-/// Die Faelle der Abdruecke: Name und Anschlag, je Spiel (Namen wie der IC-Beleg; `_bend` mit −20 Cent).
+/// The cases of the fingerprints: name and stroke, per performance (names as in the IC evidence; `_bend` with −20 cents).
 std::vector<std::pair<std::string, ReedStroke>> fingerprintCases(const ReedPerformance& s)
 {
     std::vector<std::pair<std::string, ReedStroke>> f;
@@ -217,7 +217,7 @@ std::vector<std::pair<std::string, ReedStroke>> fingerprintCases(const ReedPerfo
     ReedStroke bend = tone(center, 0.5, 0.4);
     bend.pitchCent = -20.0;
     f.emplace_back(basis + std::to_string(center) + "_bend", bend);
-    // ZV10 a (S192): Stufe −10 dB ohne Spur — die Staerke aus der gestimmten Kurve der Taste
+    // ZV10 a (S192): level −10 dB without a lane — the strength from the tuned curve of the key
     f.emplace_back(basis + std::to_string(center) + "_stufe10", tone(center, strengthAt(s, center, -10.0), 0.4));
     if (s.bassAb > 0)
     {
@@ -230,7 +230,7 @@ std::vector<std::pair<std::string, ReedStroke>> fingerprintCases(const ReedPerfo
     return f;
 }
 
-/// Ein Ton ueber den Kern (Rechenweg Note, beginn 0) mit den Werten aus der Datei.
+/// A tone through the core (computing path note, start 0) with the values from the file.
 std::string coreFingerprint(std::string_view name, int note, Frames hold, std::vector<Lane> lanes, int velocityLevel = 0)
 {
     std::vector<std::string> errorText;
@@ -262,7 +262,7 @@ double band(const std::vector<float>& t, std::size_t ab, std::size_t n, double f
 
 double centOf(double hz, int note) { return hz > 0.0 ? 1200.0 * std::log2(hz / hzOf(note)) : 0.0; }
 
-/// Die gestimmten Kurven einer Stimmung mit ihren Namen, in der Reihenfolge der Tafel.
+/// The tuned curves of a tuning with their names, in the order of the table.
 std::vector<std::pair<std::string, Curve>> tunedCurves(const lumi::measure::ReedTuning& st)
 {
     std::vector<std::pair<std::string, Curve>> v = {{std::string(kNaturalFrequency), st.naturalFrequency}};
@@ -372,10 +372,10 @@ TEST_CASE("InstrumentModels 34j-2 core freeReed: table; factory; presets; values
     for (const Preset& v : templates())
     {
         CAPTURE(v.name);
-        // ungestimmt fehlen die gestimmten Werte (IK2-11 a: ein Fehler, kein stiller Ersatz)
+        // untuned, the tuned values are missing (IK2-11 a: an error, not a silent fallback)
         Values raw = valuesFrom(v.performance);
         CHECK(sanitizeValues(t.table, raw).size() == tunedNames().size());
-        // jede Kurve je Taste traegt Stuetzpunkte im Umfang, Herkunft und Quellen
+        // every curve per key carries support points within the key range, origin and sources
         for (const ParameterSpec& a : t.table.values)
             if (a.art == ValueKind::Curve && !a.tuned)
             {
@@ -387,7 +387,8 @@ TEST_CASE("InstrumentModels 34j-2 core freeReed: table; factory; presets; values
                 CHECK_FALSE(k.origin.empty());
                 CHECK_FALSE(k.sources.empty());
             }
-        // gestimmt: die Vorgaben liegen in den Grenzen, Richten aendert nichts, zurueck ins Spiel und wieder in Werte gleich
+        // tuned: the defaults lie within the limits, sanitizing changes nothing, back into the performance and into
+        // values again is the same
         Values w = valuesFrom(v.performance);
         const Values g = tunedValues(v, true);
         for (const std::string& n : tunedNames()) w.set(n, *g.find(n));
@@ -398,7 +399,7 @@ TEST_CASE("InstrumentModels 34j-2 core freeReed: table; factory; presets; values
         CHECK(w == previous);
         CHECK(valuesFrom(performanceFrom(w)) == w);
     }
-    // die Choere als Listen: das Akkordeon Musette und die Bass-Seite 8′ + 4′ (ZV6 a)
+    // the ranks as lists: the accordion Musette and the bass side 8′ + 4′ (ZV6 a)
     const ReedPerformance& a = accordion();
     REQUIRE(a.courses.size() == 2);
     CHECK(a.courses[1].beatingA4Hz == 2.0);
@@ -413,7 +414,7 @@ TEST_CASE("InstrumentModels 34j-2 core freeReed: table; factory; presets; values
 
 TEST_CASE("InstrumentModels 34j-6 core freeReed: the curves per key read their law at every key")
 {
-    // S190 34j-5 §3, §4: Wert an C4 mal (f/f_C4)^Exponent; die Kurve trifft das Gesetz an jeder Taste, auch am Knick F3
+    // S190 34j-5 §3, §4: value at C4 times (f/f_C4)^exponent; the curve hits the law at every key, also at the kink F3
     const ReedPerformance s = templateValue("accordion").performance;
     const auto law = [](double c4, double high, int n) { return c4 * std::pow(hzOf(n) / hzOf(60), high); };
     double largestDeviation = 0.0;
@@ -433,9 +434,9 @@ TEST_CASE("InstrumentModels 34j-6 core freeReed: the curves per key read their l
     }
     MESSAGE("Accordion: largest deviation of the curves from the law " << largestDeviation);
     CHECK(largestDeviation < 1e-12);
-    // die Masse an C4 ist die der Zunge von Adachi et al. 2026 Tab. 1: (2/3) · 0,248 g
+    // the mass at C4 is that of the reed of Adachi et al. 2026 Tab. 1: (2/3) · 0.248 g
     CHECK(reedAt(s, 60).mass == doctest::Approx(2.0 / 3.0 * 0.248e-3).epsilon(1e-3));
-    // der Wind: geometrisch ueber die Expression, die Mitte am mittleren Druck
+    // the wind: geometric over the Expression, the middle at the medium pressure
     CHECK(windAt(s, 0.0) == 200.0);
     CHECK(windAt(s, 1.0) == doctest::Approx(1600.0).epsilon(1e-12));
     CHECK(windCenter(s) == doctest::Approx(std::sqrt(200.0 * 1600.0)).epsilon(1e-12));
@@ -459,8 +460,8 @@ TEST_CASE("InstrumentModels 34j-6 core freeReed: the fingerprints from werte/zun
     }
     CHECK(checked == 53);
 
-    // ueber den Kern: Expression und Bass-Seite als Spuren am Beginn (Stufe 0). Seit XB1 a (S296) wirkt die Expression auf der
-    // Stufe in dB — Staerke und Rest aus `anStufeMitFaktor`, hier derselbe Ton direkt gerechnet
+    // through the core: Expression and bass side as lanes at the start (level 0). Since XB1 a (S296) the Expression
+    // acts on the level in dB — strength and rest from `atLevelWithFactor`, here the same tone computed directly
     const auto direct = [&](const Preset& v, int n, double velocityLevel, double e, double holdS, double pitchCent = 0.0) {
         const ReedPerformance s = performanceTuned(v.name);
         const dynamics::AtLevel an = dynamics::atLevelWithFactor(s.strengthPerLevel, s.dynamicsDb, n, velocityLevel, e);
@@ -486,18 +487,19 @@ TEST_CASE("InstrumentModels 34j-6 core freeReed: the fingerprints from werte/zun
             CHECK(viaCore(v, n, 1.0, 19200) == b.fingerprint.at(basis + std::to_string(n) + "_e1"));
             CHECK(viaCore(v, n, 0.5, 19200) == direct(v, n, 0.0, 0.5, 0.4));
         }
-        // ZV9 a: `pitch` am Beginn ueber die gestimmte Kurve; ohne Bend (Harmonium, Mundharmonika) klingt er wie ohne Spur
+        // ZV9 a: `pitch` at the start through the tuned curve; without a bend (harmonium, harmonica) it sounds as
+        // without a lane
         const std::string bend = basis + std::to_string(center) + "_bend", without = basis + std::to_string(center) + "_e05";
         CHECK(viaCore(v, center, 0.5, 19200, {laneAt(lane::kPitch, -20.0)}) == direct(v, center, 0.0, 0.5, 0.4, -20.0));
         CHECK((b.fingerprint.at(bend) == b.fingerprint.at(without)) == !v.performance.bendByValve);
-        // ZV10 a: die Stufe ueber den Kern wie die Staerke der Kurve; mit Spur beide auf der Stufe (XB1 a)
+        // ZV10 a: the level through the core like the strength of the curve; with a lane both on the level (XB1 a)
         CHECK(coreFingerprint(v.name, center, 19200, {}, -10) == b.fingerprint.at(basis + std::to_string(center) + "_stufe10"));
         CHECK(coreFingerprint(v.name, center, 19200, {laneAt(lane::kExpression, 0.5)}, -10) == direct(v, center, -10.0, 0.5, 0.4));
     }
     CHECK(viaCore(templateValue("accordion"), 40, 0.5, 19200) == direct(templateValue("accordion"), 40, 0.0, 0.5, 0.4));
-    // ohne Spur `expression` die volle Staerke (SK4 a)
+    // without the lane `expression` the full strength (SK4 a)
     CHECK(coreFingerprint("melodica", 68, 19200, {}) == b.fingerprint.at("zunge_Melodica_m68_e1"));
-    // das Vibrato des Kerns: 5 Hz (IC-Vorgabe), sonst wie der direkte Aufruf
+    // the vibrato of the core: 5 Hz (IC default), otherwise like the direct call
     {
         ReedStroke vib = tone(68, 1.0, 0.4);
         vib.vibratoCent = 20.0;
@@ -537,7 +539,8 @@ TEST_CASE("InstrumentModels 34j-2 IC test_zunge: speaks by itself and oscillates
 
 TEST_CASE("InstrumentModels 34j-6 IC test_zunge: accordion every third treble note in the middle to ±10 cents; ff speaks faster")
 {
-    // ZV5 a: ±10 Cent am mittleren Druck; die Tonhoehe folgt dem Druck (bei pp hoeher, bei ff tiefer — Berichtsgroesse)
+    // ZV5 a: ±10 cents at the medium pressure; the pitch follows the pressure (higher at pp, lower at ff — quantity for
+    // the report)
     const ReedPerformance& s = accordion();
     int hit = 0, total = 0;
     double ppHigh = -1e9, ffLow = 1e9;
@@ -596,7 +599,7 @@ TEST_CASE("InstrumentModels 34j-6 IC test_zunge: the valve lowers the pitch; bas
     MESSAGE("Accordion E4: valve half open gives " << 1200.0 * std::log2(mb.playingHz / m0.playingHz) << " Cent");
     REQUIRE(mb.isOscillating);
     CHECK(mb.playingHz < m0.playingHz * std::exp2(-2.0 / 1200.0));
-    // die Bass-Seite: beide Fusslagen klingen (ZV6 a: 8′ auf der Note, 4′ eine Oktave darueber)
+    // the bass side: both footages sound (ZV6 a: 8′ on the note, 4′ an octave above it)
     for (const int n : {29, 40, 52})
     {
         CAPTURE(n);
@@ -636,12 +639,12 @@ TEST_CASE("InstrumentModels 34j-2 IC test_zunge: determinism across threads; inn
     CHECK(a == q[0]);
     CHECK(a == q[1]);
     CHECK(fingerprint(a) == evidence().fingerprint.at("zunge_Akkordeon_m69_mf"));
-    // die innere Groesse ueber den Kern: gleich der Messung der ersten Zunge
+    // the inner quantity through the core: equal to the measurement of the first reed
     std::vector<std::string> errorText;
     const std::shared_ptr<const ToneCore> k = cores().create(kCoreName, tunedValues(templateValue("accordion"), true), &errorText);
     REQUIRE(k != nullptr);
     ToneJob job = singleNote(69, hzOf(69), 0, 38400, 28800, 48000.0);
-    InnerQuantities innerQuantities;  // ohne Spur: die volle Staerke
+    InnerQuantities innerQuantities;  // without a lane: the full strength
     innerQuantities.requested = {std::string(kInnerTip)};
     std::vector<float> t;
     k->compute(job, t, &innerQuantities);
@@ -649,7 +652,7 @@ TEST_CASE("InstrumentModels 34j-2 IC test_zunge: determinism across threads; inn
     REQUIRE(innerQuantities.result.front().values.size() == 1);
     CHECK(innerQuantities.result.front().values.front() == lumi::measure::measureFirstReed(s, tone(69, 1.0), 28800).amplitudeRel);
     CHECK(innerQuantities.result.front().values.front() > 0.02);
-    // der Nachklang ist der gestimmte Ausklang der Taste (ZV11 a), hoechstens `hoechstens`; ohne Note still
+    // the tail is the tuned release tail of the key (ZV11 a), at most `maximum`; silent without a note
     const auto releaseTail = static_cast<Frames>(std::ceil(tailAt(s, 69) * 48000.0));
     CHECK(releaseTail > 100);
     CHECK(k->tail(job, 1'000'000) == releaseTail);
@@ -662,7 +665,7 @@ TEST_CASE("InstrumentModels 34j-2 IC test_zunge: determinism across threads; inn
 
 TEST_CASE("InstrumentModels 34j-7 core freeReed: running wind — constant lane bit for bit; bellows change as a lane")
 {
-    // eine Spur mit gleichen Punkten rechnet wie ein fester Wert (34j-7: „konstante Spur Bit fuer Bit wie 34j-6“)
+    // a lane with equal points computes like a fixed value (34j-7: "constant lane bit for bit like 34j-6")
     const Evidence& b = evidence();
     const auto two = [](std::string_view name, double w) { return Lane{std::string(name), {LanePoint{0, w}, LanePoint{12000, w}}}; };
     for (const Preset& v : templates())
@@ -671,7 +674,7 @@ TEST_CASE("InstrumentModels 34j-7 core freeReed: running wind — constant lane 
         const int low = std::max(v.performance.noteMin, v.performance.bassAb), center = (low + v.performance.noteMax) / 2;
         const std::string basis = "zunge_" + v.performance.name + "_m" + std::to_string(center);
         CHECK(coreFingerprint(v.name, center, 19200, {two(lane::kExpression, 1.0)}) == b.fingerprint.at(basis + "_e1"));
-        // seit XB1 a (S296) ist Expression 0,5 nicht mehr die Staerke 0,5 des Belegs: gegen den festen Wert
+        // since XB1 a (S296) Expression 0.5 is no longer the strength 0.5 of the evidence: against the fixed value
         const Lane fixed = laneAt(lane::kExpression, 0.5);
         const std::string e05 = coreFingerprint(v.name, center, 19200, {fixed});
         CHECK(coreFingerprint(v.name, center, 19200, {two(lane::kExpression, 0.5)}) == e05);
@@ -679,11 +682,11 @@ TEST_CASE("InstrumentModels 34j-7 core freeReed: running wind — constant lane 
               coreFingerprint(v.name, center, 19200, {fixed, laneAt(lane::kPitch, -20.0)}));
         CHECK(coreFingerprint(v.name, center, 19200, {two(lane::kExpression, 0.5), two(kLaneBellows, 0.0)}) == e05);
     }
-    // das Vibrato als konstante Spur gleich dem festen Wert
+    // the vibrato as a constant lane equals the fixed value
     CHECK(coreFingerprint("melodica", 68, 19200, {two(lane::kExpression, 0.5), two(lane::kVibrato, 20.0)}) ==
           coreFingerprint("melodica", 68, 19200, {laneAt(lane::kExpression, 0.5), laneAt(lane::kVibrato, 20.0)}));
-    // der Balgwechsel als Spur (0 → 1 bei 0,2 s): der Druck bricht ein wie beim festen Wechsel `balgwechselS`, nur an
-    // diesem Frame; davor gleich dem Ton ohne Wechsel
+    // the bellows change as a lane (0 → 1 at 0.2 s): the pressure drops as with the fixed change `bellowsChangeS`, only at
+    // this frame; before it equal to the tone without a change
     ReedStroke w = tone(69, 0.5, 0.4);
     w.bellowsContour = Lane{std::string(kLaneBellows), {LanePoint{0, 0.0}, LanePoint{9600, 0.0}, LanePoint{9600, 1.0}}};
     std::vector<float> with, without, fixed;
@@ -699,16 +702,16 @@ TEST_CASE("InstrumentModels 34j-7 core freeReed: running wind — constant lane 
         for (std::size_t i = from; i < to; ++i) e += double(t[i]) * double(t[i]);
         return e;
     };
-    // im Einbruch leiser, und so tief wie der feste Wechsel (auf 1 %)
+    // softer in the drop, and as deep as the fixed change (to 1 %)
     CHECK(energy(with, 10080, 12480) < 0.8 * energy(without, 10080, 12480));
     CHECK(energy(with, 9600, 19200) == doctest::Approx(energy(fixed, 9600, 19200)).epsilon(0.01));
 }
 
 TEST_CASE("InstrumentModels 34j-7 core freeReed: the velocity level sets the strength per key and the tail is the release tail (ZV10 a; ZV11 a)")
 {
-    // ZV10 a: an jeder Taste faellt die Staerke mit der Stufe, 1 bei 0 dB, 0 unter der Dynamik; am Ton nachgemessen klingt
-    // eine Note bei −x dB x LU leiser, hoechstens bis zur Dynamik der Taste (TM1 a) — gemessen S191 mit dem Raster 1,8 LU.
-    // ZV11 a: nach dem Nachklang ist der Ton bei jeder Staerke 60 dB unter dem gehaltenen (nichts abgeschnitten).
+    // ZV10 a: at every key the strength falls with the level, 1 at 0 dB, 0 below the dynamics; verified on the tone, a
+    // note at −x dB sounds x LU softer, at most down to the dynamics of the key (TM1 a) — measured S191 with the grid
+    // 1.8 LU. ZV11 a: after the tail the tone is at every strength 60 dB below the held one (nothing cut off).
     for (const Preset& v : templates())
     {
         CAPTURE(v.name);
@@ -729,7 +732,7 @@ TEST_CASE("InstrumentModels 34j-7 core freeReed: the velocity level sets the str
                 previous = st;
                 CHECK(strengthAt(s, n, strengthLevelDb(k)) == doctest::Approx(st).epsilon(1e-12));
             }
-            // zwischen den Stufen linear; BD3 a (S272): unter der Dynamik der Taste Staerke 0 und der Rest als Pegel
+            // linear between the levels; BD3 a (S272): below the dynamics of the key strength 0 and the rest as level
             const double s2 = strengthAt(s, n, -2.0);
             CHECK(strengthAt(s, n, -1.0) == doctest::Approx(0.5 * (1.0 + s2)).epsilon(1e-12));
             const double dyn = valueAtNote(s.dynamicsDb, n, Scale::Linear);
@@ -741,7 +744,7 @@ TEST_CASE("InstrumentModels 34j-7 core freeReed: the velocity level sets the str
             CHECK(tailAt(s, n) > 0.01);
         }
         CHECK(notMonotonic == 0);
-        // am Ton nachgemessen, jede vierte Taste
+        // verified on the tone, every fourth key
         std::vector<int> notes;
         for (int n = s.noteMin; n <= s.noteMax; n += 4) notes.push_back(n);
         const std::vector<double> steps = {-1.0, -3.0, -6.0, -10.0, -15.0, -20.0};
@@ -762,8 +765,8 @@ TEST_CASE("InstrumentModels 34j-7 core freeReed: the velocity level sets the str
         }
         MESSAGE(v.name << ": velocity level → strength at the tone up to " << errorText << " LU beside the target");
         CHECK(errorText < 2.0);
-        // der Nachklang (ZV13 a): der Stimmer misst (ohne Bezug, wie er stimmt) Bit fuer Bit, was die Kurve traegt; bei
-        // jeder Haltedauer und Staerke ist der Ton danach 60 dB unter der lautesten Stelle derselben Note
+        // the tail (ZV13 a): the tuner measures (without a reference, as it tunes) bit for bit what the curve carries; at
+        // every hold duration and strength the tone afterwards is 60 dB below the loudest position of the same note
         ReedPerformance withoutReference = s;
         withoutReference.outputReference = 1.0;
         const std::vector<int> three = {notes.front(), notes[notes.size() / 2], notes.back()};
@@ -811,10 +814,10 @@ TEST_CASE("InstrumentModels 34j-7 core freeReed: the velocity level sets the str
 
 TEST_CASE("InstrumentModels 34j-6 guard freeReed: every key covers the wind range")
 {
-    // 34j-6: jede Zunge spricht bei windMin, in der Mitte und bei windMax an; in der Mitte auf ±10 Cent (ZV5 a); die
-    // Lautheit der Zungen ueber den Umfang hoechstens 15 LU (LP3 a) — die Messkette des Pruefstands S190.
-    // Benannte Ausnahme (S190 §4, §8 „F1 bei 200 Pa“): die tiefste Basszunge F1 waechst bei windMin nach 1 s noch — sie
-    // spricht, nur langsamer als die Messung wartet; geprueft wird, dass sie waechst und es die einzige ist.
+    // 34j-6: every reed speaks at windMin, in the middle and at windMax; in the middle to ±10 cents (ZV5 a); the
+    // loudness of the reeds over the key range at most 15 LU (LP3 a) — the measurement chain of the test bench S190.
+    // Named exception (S190 §4, §8 "F1 at 200 Pa"): the lowest bass reed F1 is still growing after 1 s at windMin — it
+    // speaks, only more slowly than the measurement waits; what is checked is that it grows and is the only one.
     const auto exception = [](std::string_view name, int note, int velocityLevel) { return name == "accordion" && note == 29 && velocityLevel == 0; };
     const auto start = std::chrono::steady_clock::now();
     for (const Preset& v : templates())
@@ -870,7 +873,7 @@ TEST_CASE("InstrumentModels 34j-6 guard freeReed: the bend per key — monotonic
             const double limitC = valueAtNote(s.bendLimitCent, n, Scale::Linear);
             CHECK(limitC <= 0.0);
             CHECK(limitF <= 1.0);
-            // die Kurve faellt mit der Oeffnung (eindeutig umkehrbar — Kipppunkt von ZV7 a), bis zur Grenze
+            // the curve falls with the opening (uniquely invertible — tipping point of ZV7 a), up to the limit
             double previous = 0.0;
             for (int k = 0; k < kBendSteps && bendStep(k) > limitF; ++k)
             {
@@ -879,7 +882,8 @@ TEST_CASE("InstrumentModels 34j-6 guard freeReed: the bend per key — monotonic
                 previous = c;
             }
             if (limitC > previous + 0.5) ++notMonotonic;
-            // die Umkehrung: −5 / −10 / −20 Cent am mittleren Druck, gemessen gegen offen, auf 2,5 Cent (ZV8 a: Ablage bis 2 Cent)
+            // the inversion: −5 / −10 / −20 cents at the medium pressure, measured against open, to 2.5 cents (ZV8 a:
+            // tabulation up to 2 cents)
             if (n % 4 != 1) continue;
             const double f0 = valueAtNote(s.naturalFrequencyPerNote, n, Scale::Logarithmic);
             const double open = lumi::measure::measureReedKey(s, f0, n, windCenter(s)).hz;
@@ -893,10 +897,10 @@ TEST_CASE("InstrumentModels 34j-6 guard freeReed: the bend per key — monotonic
                 const double actual = 1200.0 * std::log2(m.hz / open);
                 largestError = std::max(largestError, std::abs(actual - std::max(target, limitC)));
             }
-            CHECK(valveForCent(s, n, 20.0) == 1.0);  // nur abwaerts
+            CHECK(valveForCent(s, n, 20.0) == 1.0);  // only downwards
             CHECK(valveForCent(s, n, 0.0) == 1.0);
         }
-        // ZV7 a: an F3 tief (S190 §7: bis −33 Cent bei 0,35; eingegabelt rund −60), ab C♯6 kein Bend
+        // ZV7 a: deep at F3 (S190 §7: down to −33 cents at 0.35; bracketed about −60), no bend from C♯6 on
         CHECK(valueAtNote(s.bendLimitCent, 53, Scale::Linear) < -40.0);
         if (s.noteMax >= 85) CHECK(valueAtNote(s.bendLimitCent, 85, Scale::Linear) > -2.0);
         MESSAGE(std::string(name) << ": limit at F3 " << valueAtNote(s.bendLimitCent, 53, Scale::Linear) << " cents at opening "
@@ -904,7 +908,7 @@ TEST_CASE("InstrumentModels 34j-6 guard freeReed: the bend per key — monotonic
         CHECK(notMonotonic == 0);
         CHECK(largestError < 2.5);
     }
-    // ohne Bend: die Kurven flach, `pitch` laesst das Ventil offen
+    // without a bend: the curves flat, `pitch` leaves the valve open
     for (const char* name : {"harmonium", "harmonica"})
     {
         const ReedPerformance s = performanceTuned(name);
@@ -915,7 +919,7 @@ TEST_CASE("InstrumentModels 34j-6 guard freeReed: the bend per key — monotonic
 
 TEST_CASE("InstrumentModels 34j-6 tuner freeReed: melodica bit for bit like the file; reference; guard for stale values")
 {
-    const std::vector<std::string> one = tunedNames();  // alle gestimmten Werte entstehen zusammen
+    const std::vector<std::string> one = tunedNames();  // all tuned values are created together
     REQUIRE(lumi::measure::tunerFor(lumi::measure::tuners(), kCoreName) != nullptr);
     Values w = valuesFrom(templateValue("melodica").performance);
     const auto start = std::chrono::steady_clock::now();
@@ -932,20 +936,20 @@ TEST_CASE("InstrumentModels 34j-6 tuner freeReed: melodica bit for bit like the 
         CHECK(w.curve(n).points == evidence().curves.at("Melodica").at(n));
     }
     CHECK(sanitizeValues(coreType().table, w).empty());
-    // der Waechter (IK2-11 a): frisch gestimmt nichts veraltet, der Bezug passt
+    // the guard (IK2-11 a): freshly tuned nothing is stale, the reference fits
     CHECK(lumi::measure::staleValues(cores(), kCoreName, w).empty());
     CHECK_FALSE(lumi::measure::referenceStale(cores(), kCoreName, w));
-    // absichtlich veraltet: eine Kurve der Zunge geaendert — die gestimmte Kurve meldet sich
+    // deliberately stale: one curve of the reed changed — the tuned curve reports itself
     Values old = w;
     Curve d = old.curve("reedDamping");
     for (NoteValue& p : d.points) p.value *= 1.5;
     old.set("reedDamping", d);
     CHECK(lumi::measure::staleValues(cores(), kCoreName, old) == one);
-    // ein fremder Abdruck an einem gestimmten Wert genuegt
+    // a foreign fingerprint on one tuned value is enough
     Values foreign = w;
     foreign.rememberFingerprint(std::string(kNaturalFrequency), "0000");
     CHECK(lumi::measure::staleValues(cores(), kCoreName, foreign) == std::vector<std::string>{std::string(kNaturalFrequency)});
-    // ein falscher Bezug faellt auf
+    // a wrong reference is noticed
     Values reference = w;
     reference.set(std::string(kReference), b.reference * 1.01);
     CHECK(lumi::measure::referenceStale(cores(), kCoreName, reference));
@@ -980,22 +984,22 @@ TEST_CASE("InstrumentModels 34j-6 tuner freeReed: all four bit for bit like the 
 namespace
 {
 
-/// Die Lautheit des ganzen Tons (alle Choere, Gehaeuse, Bezug) bei einer Expression: 1 s gehalten, Momentary ueber
-/// die letzten 0,4 s des Haltens — die Groesse des Befunds S188 (Lautheit ueber den Umfang des Instruments).
+/// The loudness of the whole tone (all ranks, housing, reference) at one Expression: held for 1 s, momentary over
+/// the last 0.4 s of the hold — the quantity of the finding S188 (loudness over the key range of the instrument).
 double toneLufs(const ReedPerformance& s, int note, double e)
 {
     return lumi::measure::toneLoudness(s, note, e);
 }
 
-/// ZV12 a: die Klangfarbe einer Zunge oder des ganzen Tons bei einer Expression — Teiltoene 1 … 20 (Hann, 9600 Werte
-/// ab 0,6 s, 1 s gehalten) einmal an der Sollfrequenz der Taste (wie die Messung S191) und einmal an der gemessenen
-/// Tonhoehe der ersten Zunge (Nulldurchgaenge der Auslenkung im letzten halben Halten).
+/// ZV12 a: the timbre of a reed or of the whole tone at one Expression — partials 1 … 20 (Hann, 9600 values
+/// from 0.6 s, held for 1 s) once at the target frequency of the key (like the measurement S191) and once at the measured
+/// pitch of the first reed (zero crossings of the displacement in the last half of the hold).
 struct Timbre
 {
     double fTarget = 0.0, fActual = 0.0;
-    double centroidTarget = 0.0, centroidActual = 0.0;  ///< Schwerpunkt der Teiltoene (Hz), gewichtet mit dem Betrag
-    std::vector<double> dbActual;                 ///< Pegel der Teiltoene gegen den ersten (dB), an der gemessenen Tonhoehe
-    double ampPerRest = 0.0;                      ///< halbe Spanne der Auslenkung / Ruheoeffnung
+    double centroidTarget = 0.0, centroidActual = 0.0;  ///< centroid of the partials (Hz), weighted with the magnitude
+    std::vector<double> dbActual;                 ///< levels of the partials against the first (dB), at the measured pitch
+    double ampPerRest = 0.0;                      ///< half the span of the displacement / rest opening
 };
 
 const Course& firstRank(const ReedPerformance& s, int note)
@@ -1012,7 +1016,7 @@ Timbre timbre(const ReedPerformance& s, int note, double e, bool wholeTone)
     ReedMeasurement m;
     m.displacement = &y;
     computeOneReed(s, z.f0, z.note, tone(note, e, 1.0), out, 57600, &m);
-    // die Tonhoehe aus den aufsteigenden Nulldurchgaengen um die Mitte, 0,5 … 1 s
+    // the pitch from the rising zero crossings around the center, 0.5 … 1 s
     double lo = 1e30, hi = -1e30;
     for (std::size_t i = 24000; i < 48000; ++i)
     {
@@ -1112,8 +1116,8 @@ TEST_CASE("InstrumentModels ZV12 measurement case freeReed: timbre over the pres
         o << "\n" << zs << "\n";
         MESSAGE(std::string(zs));
     }
-    // die Ursache am Rest (Akkordeon E3–A3, Melodica F3–A3: mit mehr Wind kleinere Amplitude, dunkler): je Groesse der
-    // Kanzelle, des Kanals und des Ventils mal 4 und mal 1/4, die erste Zunge allein, Staerke 0 gegen 1
+    // the cause of the remainder (accordion E3–A3, melodica F3–A3: with more wind a smaller amplitude, darker): each
+    // quantity of the chamber, the channel and the valve times 4 and times 1/4, the first reed alone, strength 0 against 1
     o << "\n## Ursache am Rest: Varianten an Akkordeon 45 / 49 / 53 / 57 (erste Zunge, Ist)\n\n| Variante | Note | ff/pp Schwerpunkt | "
          "Amplitude/Ruhe pp / ff | mittlere Lage/Ruhe pp / ff | Cent ff gegen mf |\n|---|---|---|---|---|---|\n";
     {
@@ -1143,7 +1147,7 @@ TEST_CASE("InstrumentModels ZV12 measurement case freeReed: timbre over the pres
             if (variants[vi].field != nullptr)
                 for (NoteValue& p : (s.*variants[vi].field).points) p.value *= variants[vi].factor;
             r[k] = timbre(s, notes[ni], ei * 0.5, false);
-            // die mittlere Lage der Zunge (gegen die Ruheoeffnung; negativ = zum Schlitz hin)
+            // the mean position of the reed (against the rest opening; negative = towards the slot)
             const ReedOfCourse z = reedOfCourse(s, firstRank(s, notes[ni]), notes[ni]);
             std::vector<double> out, y;
             ReedMeasurement m;
@@ -1242,7 +1246,7 @@ TEST_CASE("InstrumentModels 34j-6 measurement case freeReed: the target quantiti
                       dynLo, dynHi, 1e3 * onsetLo, 1e3 * onsetHi, slopeLo, slopeHi);
         o << zz;
         MESSAGE(zz);
-        // die Lautheit des ganzen Tons ueber den Umfang (Befund S188), jede Taste
+        // the loudness of the whole tone over the key range (finding S188), every key
         const int count = s.noteMax - s.noteMin + 1;
         std::vector<double> l(static_cast<std::size_t>(3 * count));
         parallelJe(l.size(), [&](std::size_t k) { l[k] = toneLufs(s, s.noteMin + static_cast<int>(k / 3), 0.5 * static_cast<double>(k % 3)); });
@@ -1264,7 +1268,8 @@ TEST_CASE("InstrumentModels 34j-6 measurement case freeReed: the target quantiti
         o << zz;
         MESSAGE(zz);
     }
-    // der Bend ueber das Ventil (S190 §7): am mittleren Druck, gestimmt mit offenem Ventil; Cent gegen offen, dB gegen offen
+    // the bend over the valve (S190 §7): at the medium pressure, tuned with the valve open; cents against open, dB
+    // against open
     const std::vector<double> factor = {1.0, 0.7, 0.5, 0.35, 0.25, 0.18, 0.12};
     for (const char* name : {"accordion", "melodica"})
     {
@@ -1306,9 +1311,9 @@ TEST_CASE("InstrumentModels 34j-6 measurement case freeReed: the target quantiti
         o << "\nnicht monoton (ein kleineres Ventil hoeher als das groessere, ueber 0,5 Cent): " << notMonotonic << "\n";
         MESSAGE(s.name << ": bend not monotonic at " << notMonotonic << " positions");
 
-        // Wie genau trifft eine Ablage der Kurve Oeffnung → Cent den Bend? Wahrheit: Raster 2^(−1/8) bis zur Grenze,
-        // die Grenze (letzte Oeffnung, die anspricht) auf 1 % genau eingegabelt. Abgelegt: (1; 0), die Rasterpunkte
-        // ueber der Grenze und die Grenze selbst; dazwischen linear in ln(Oeffnung).
+        // How exactly does a tabulation of the curve opening → cents hit the bend? Truth: grid 2^(−1/8) up to the limit,
+        // the limit (last opening that speaks) bracketed to 1 %. Tabulated: (1; 0), the grid points
+        // above the limit and the limit itself; in between linear in ln(opening).
         struct Store
         {
             const char* name;
@@ -1387,7 +1392,7 @@ TEST_CASE("InstrumentModels 34j-6 measurement case freeReed: the target quantiti
         o << "\n";
         MESSAGE(s.name << ": error of the offset " << largest[0] << " / " << largest[1] << " / " << largest[2] << " Cent");
     }
-    // 34j-7: der Pegel ueber der Staerke (Stufe → Staerke, SK4 a, TM1 a) und der Ausklang nach dem Wind (Nachklang)
+    // 34j-7: the level over the strength (level → strength, SK4 a, TM1 a) and the release tail after the wind (tail)
     o << "\n## 34j-7 Pegel ueber der Staerke — ganzer Ton, Lautheit gegen Staerke 1 (LU), jede vierte Taste\n";
     for (const Preset& v : templates())
     {
@@ -1416,7 +1421,7 @@ TEST_CASE("InstrumentModels 34j-6 measurement case freeReed: the target quantiti
             std::snprintf(z, sizeof z, "| %.1f | %+.1f | %+.1f | %+.1f |\n", j / 10.0, mean[j], lo[j], hi[j]);
             o << z;
         }
-        // die Stufe, an der die gemessene Kurve den Pegel trifft, gegen die Gerade s = 1 + Stufe/Dynamik
+        // the velocity level at which the measured curve hits the level, against the straight line s = 1 + level/dynamics
         o << "\nDynamik (Staerke 0 → 1) " << dyn << " LU; groesste Abweichung der Kurve von der Geraden " << deviation << " LU\n\n| Stufe | Staerke aus der Kurve | aus der Geraden |\n|---|---|---|\n";
         for (const double velocityLevel : {-3.0, -6.0, -12.0, -20.0, -30.0})
         {
@@ -1433,10 +1438,10 @@ TEST_CASE("InstrumentModels 34j-6 measurement case freeReed: the target quantiti
         }
         MESSAGE(s.name << ": dynamics " << dyn << " LU, deviation from the straight line " << deviation << " LU");
     }
-    // Drei Abbildungen Stufe → Staerke gegen das Ziel „eine Note bei −x dB klingt x LU leiser, hoechstens bis zur
-    // Dynamik der Taste“, am Ton nachgemessen: a je Taste an ihrer Kurve (seit S192 die gestimmten Kurven `staerkeBei`,
-    // ZV10 a; S191 aus dem Raster 0,05 abgelesen), b an der mittleren Kurve des Instruments, c die Gerade
-    // s = 1 + Stufe/Dynamik
+    // Three mappings level → strength against the target "a note at −x dB sounds x LU softer, at most down to the
+    // dynamics of the key", verified on the tone: a per key on its curve (since S192 the tuned curves `strengthAt`,
+    // ZV10 a; S191 read from the grid 0.05), b on the mean curve of the instrument, c the straight line
+    // s = 1 + level/dynamics
     o << "\n## 34j-7 Stufe → Staerke: Fehler gegen das Ziel (LU), am Ton nachgemessen, jede zweite Taste\n\n"
          "| Instrument | a gestimmt je Taste (ZV10 a) | b mittlere Kurve | c Gerade |\n|---|---|---|---|\n";
     for (const Preset& v : templates())
@@ -1444,10 +1449,10 @@ TEST_CASE("InstrumentModels 34j-6 measurement case freeReed: the target quantiti
         const ReedPerformance s = performanceTuned(v.name);
         std::vector<int> notes;
         for (int n = s.noteMin; n <= s.noteMax; n += 2) notes.push_back(n);
-        constexpr int kGrid = 21;  // Staerke 0, 0,05 … 1
+        constexpr int kGrid = 21;  // strength 0, 0.05 … 1
         std::vector<double> curve(notes.size() * kGrid);
         parallelJe(curve.size(), [&](std::size_t k) { curve[k] = toneLufs(s, notes[k / kGrid], static_cast<double>(k % kGrid) / 20.0); });
-        // relativ zu Staerke 1; die Staerke zu einem Pegel: von oben die erste Stelle, an der die Kurve ihn erreicht
+        // relative to strength 1; the strength for a level: from the top the first position at which the curve reaches it
         const auto strengthFor = [](const std::vector<double>& l, double target) {
             if (target >= 0.0) return 1.0;
             for (int j = kGrid - 1; j > 0; --j)
@@ -1476,7 +1481,7 @@ TEST_CASE("InstrumentModels 34j-6 measurement case freeReed: the target quantiti
                 const double st = steps[j];
                 const std::size_t k = i * steps.size() + j;
                 expected[k] = std::max(st, rel[i].front());
-                // a: die gestimmten Kurven je Taste (Stufen −2 … −20 dB, dazwischen linear)
+                // a: the tuned curves per key (levels −2 … −20 dB, linear in between)
                 sk[0][k] = strengthAt(s, notes[i], st);
                 sk[1][k] = strengthFor(mean, st);
                 sk[2][k] = std::max(0.0, 1.0 + st / dyn);
@@ -1494,8 +1499,8 @@ TEST_CASE("InstrumentModels 34j-6 measurement case freeReed: the target quantiti
         o << z;
         MESSAGE(s.name << ": velocity level → strength, largest error a " << errorText[0] << " / b " << errorText[1] << " / c " << errorText[2] << " LU");
     }
-    // die Helligkeit ueber der Staerke: Schwerpunkt der ersten zwanzig Teiltoene bei Staerke 0 und 1 (ganzer Ton) — seit
-    // ZV14 a (S192) an der gemessenen Tonhoehe (`klangfarbe`), S191 an der Sollfrequenz (Messfehler, ZV12 a)
+    // the brightness over the strength: centroid of the first twenty partials at strength 0 and 1 (whole tone) — since
+    // ZV14 a (S192) at the measured pitch (`timbre`), S191 at the target frequency (measurement error, ZV12 a)
     o << "\n## 34j-7 Helligkeit ueber der Staerke — Schwerpunkt der Teiltoene 1–20 an der gemessenen Tonhoehe, Staerke 1 gegen 0\n\n"
          "| Instrument | Verhaeltnis min … max | Tasten heller |\n|---|---|---|\n";
     for (const Preset& v : templates())
@@ -1587,7 +1592,7 @@ TEST_CASE("InstrumentModels 34j-6 measurement case freeReed: the target quantiti
                       s.name.c_str(), fromPp, toPp, fromFf, toFf, shareLo, shareHi);
         o << "\n" << zz0 << "\n";
         MESSAGE(zz0);
-        // ZV11 a (S192): der gestimmte Ausklang (bei Expression 0, 1 s gehalten) gegen den gemessenen in der Mitte
+        // ZV11 a (S192): the tuned release tail (at Expression 0, held for 1 s) against the measured one in the middle
         double gLo = 1e9, gHi = 0.0, rLo = 1e9, rHi = 0.0;
         for (std::size_t i = 0; i < measured.size(); ++i)
         {
@@ -1611,9 +1616,10 @@ TEST_CASE("InstrumentModels 34j-6 measurement case freeReed: the target quantiti
         }
         o << "\n</details>\n";
     }
-    // ZV13 a (S192): der Ausklang haengt auch an der Haltedauer — je Haltedauer und Staerke in drei Lesarten gegen den
-    // gestimmten `releaseTime` (seit ZV13 a die Huelle der Lesart Spitze ueber diese Haltedauern und Staerken), jede zweite
-    // Taste; die Lesart Spitze ist `messeNachklang`, die beiden anderen rechnet der Messfall selbst
+    // ZV13 a (S192): the release tail depends on the hold duration too — per hold duration and strength in three
+    // readings against the tuned `releaseTime` (since ZV13 a the envelope of the reading peak over these hold durations
+    // and strengths), every second key; the reading peak is `measureTail`, the other two are computed by the
+    // measurement case itself
     o << "\n## 34j-7 Ausklang ueber Haltedauer und Staerke gegen releaseTime (S192, ZV13 a), jede zweite Taste\n\n"
          "Je Lesart: Tasten laenger als releaseTime / groesstes Verhaeltnis / groesster Ueberschuss in ms. Eigener Bezug: −60 dB unter\n"
          "dem gehaltenen Ton dieser Note (letzte 0,1 s des Haltens). Fester Bezug: −60 dB unter dem eingeschwungenen Ton derselben\n"
@@ -1622,14 +1628,14 @@ TEST_CASE("InstrumentModels 34j-6 measurement case freeReed: the target quantiti
     for (const Preset& v : templates())
     {
         ReedPerformance s = performanceTuned(v.name);
-        s.outputReference = 1.0;  // wie der Stimmer
+        s.outputReference = 1.0;  // like the tuner
         std::vector<int> notes;
         for (int n = s.noteMin; n <= s.noteMax; n += 2) notes.push_back(n);
         const double hold[] = {0.1, 0.25, 0.5, 1.0, 2.0, 4.0};
         const double strength[] = {0.0, 0.5, 1.0};
         constexpr std::size_t kH = std::size(hold), kS = std::size(strength);
-        // je Ton zwei Lesarten: −60 dB unter dem eigenen gehaltenen Ton (messeNachklang) und unter dem eingeschwungenen
-        // Ton derselben Staerke (1 s gehalten, fester Bezug) — dieselben 5-ms-Bloecke
+        // two readings per tone: −60 dB below its own held tone (measureTail) and below the settled
+        // tone of the same strength (held for 1 s, fixed reference) — the same 5 ms blocks
         std::vector<double> r(notes.size() * kH * kS), fixed(notes.size() * kH * kS), peak(notes.size() * kH * kS);
         std::vector<double> referencePer(notes.size() * kS);
         const auto energyAtEnd = [](const std::vector<float>& t, std::size_t end) {
@@ -1690,7 +1696,7 @@ TEST_CASE("InstrumentModels 34j-6 measurement case freeReed: the target quantiti
                               strength[e], longer[0], ratio[0], above[0], longer[1], ratio[1], above[1], longer[2], ratio[2], above[2]);
                 o << z;
             }
-        // je Taste der laengste Ausklang ueber alle Haltedauern und Staerken (Lesart Spitze) gegen releaseTime
+        // per key the longest release tail over all hold durations and strengths (reading peak) against releaseTime
         double extraCalculation = 0.0, tunedSum = 0.0, formulaSum = 0.0;
         int formulaTooShort = 0;
         for (std::size_t i = 0; i < notes.size(); ++i)

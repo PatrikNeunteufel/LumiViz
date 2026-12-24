@@ -1,14 +1,14 @@
 /**
  ****************************************************************************************
- * @file   test_DmoveFixpunkt.cpp
- * @brief  Gate fuer den r_dmove-Fixpunkt-Warp (S49): der Shader rechnet die
- *         separable GANZZAHL-Interpolation des Originals in geschlossener Form
- *         (Band, Restweg, trunkierte Bandsteigung) — hier gegen eine
- *         zeilengetreue CPU-Nachbildung der Originalschleife geprueft
- *         (r_dmove.cpp:372-578) inkl. BLEND4_16/BLEND_ADJ.
+ * @file   test_DmoveFixedPoint.cpp
+ * @brief  Gate for the r_dmove fixed-point warp (S49): the shader computes the
+ *         separable INTEGER interpolation of the original in closed form
+ *         (band, remaining distance, truncated band slope) — checked here against a
+ *         line-by-line CPU replica of the original loop
+ *         (r_dmove.cpp:372-578) including BLEND4_16/BLEND_ADJ.
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  ****************************************************************************************
  */
 
@@ -32,29 +32,29 @@ using lumi::modules::GridNodeFx;
 
 namespace {
 
-// Nicht quadratisch (Aspekt-Fehler verstecken sich in quadratischen Gates) und
-// beide Kanten >= 64 — kleiner klemmt MultiEffectVisualizer die Surface hoch.
+// Not square (aspect errors hide in square gates) and
+// both edges >= 64 — for smaller ones MultiEffectVisualizer clamps the surface up.
 constexpr int kW = 96;
 constexpr int kH = 72;
 constexpr int kXres = 5;
 constexpr int kYres = 4;
 
-/// Ein Bildpunkt als drei Kanaele (AVS haelt sie in EINEM int; die Kanalfolge
-/// ist fuer die Mischung egal, solange sie durchgehend gleich bleibt).
+/// An image point as three channels (AVS holds them in ONE int; the channel order
+/// does not matter for the blending as long as it stays the same throughout).
 struct Rgb
 {
     int r = 0, g = 0, b = 0;
 };
 
-/// BLEND_ADJ (r_defs.h, MMX-Zweig): (a*v + b*(255-v)) >> 8 — EINE Trunkierung.
+/// BLEND_ADJ (r_defs.h, MMX branch): (a*v + b*(255-v)) >> 8 — ONE truncation.
 Rgb blendAdj(const Rgb& a, const Rgb& b, int v)
 {
     return {(a.r * v + b.r * (255 - v)) >> 8, (a.g * v + b.g * (255 - v)) >> 8,
             (a.b * v + b.b * (255 - v)) >> 8};
 }
 
-/// BLEND4_16 (r_defs.h, MMX-Zweig): Gewichte (p>>8)&0xff gegen 255-w
-/// (mmx_blend4_revn = 0x00ff), drei trunkierende Stufen.
+/// BLEND4_16 (r_defs.h, MMX branch): weights (p>>8)&0xff against 255-w
+/// (mmx_blend4_revn = 0x00ff), three truncating steps.
 Rgb blend4_16(const std::vector<Rgb>& in, int w, int addr, int xp, int yp)
 {
     const int xw = (xp >> 8) & 0xff;
@@ -70,10 +70,10 @@ Rgb blend4_16(const std::vector<Rgb>& in, int w, int addr, int xp, int yp)
 }
 
 /**
- * @brief Zeilengetreue Nachbildung von C_THISCLASS::smp_render (r_dmove.cpp:372-578)
+ * @brief Line-by-line replica of C_THISCLASS::smp_render (r_dmove.cpp:372-578)
  *
- * Ein Thread (start_l = 0, end_l = h), Reihenfolge und Ganzzahl-Divisionen wie
- * im Original. Die Eingabe liegt in AVS-Zeilenordnung (0 = oben).
+ * One thread (start_l = 0, end_l = h), order and integer divisions as
+ * in the original. The input is in AVS row order (0 = top).
  */
 std::vector<Rgb> dmoveReference(const std::vector<Rgb>& in, int w, int h,
                                 const std::vector<GridNodeFx>& tab, int XRES,
@@ -83,7 +83,7 @@ std::vector<Rgb> dmoveReference(const std::vector<Rgb>& in, int w, int h,
     const int wAdj = subpixel ? (w - 2) << 16 : (w - 1) << 16;
     const int hAdj = subpixel ? (h - 2) << 16 : (h - 1) << 16;
 
-    // Tabelle wie smp_begin: ohne wrap wird schon hier geklemmt (r_dmove:349-355)
+    // Table as in smp_begin: without wrap, clamping already happens here (r_dmove:349-355)
     std::vector<int> rd(static_cast<std::size_t>(XRES) * YRES * 3);
     for (std::size_t i = 0; i < static_cast<std::size_t>(XRES) * YRES; ++i)
     {
@@ -102,14 +102,14 @@ std::vector<Rgb> dmoveReference(const std::vector<Rgb>& in, int w, int h,
     std::vector<int> interp(static_cast<std::size_t>(XRES) * 6 + 6, 0);
     const int xcDpos = (w << 16) / (XRES - 1);
     const int ycDpos = (h << 16) / (YRES - 1);
-    int rdOff = 0;      // Index in rd (Originale: rdtab)
-    int outPos = 0;     // Schreibposition (Originale: out/blendin)
+    int rdOff = 0;      // Index into rd (original: rdtab)
+    int outPos = 0;     // Write position (original: out/blendin)
     int ycPos = 0, lypos = 0, yl = h;
     while (yl > 0)
     {
         ycPos += ycDpos;
         int yseek = (ycPos >> 16) - lypos;
-        if (yseek == 0) break;  // Original bricht ab (Band der Breite 0)
+        if (yseek == 0) break;  // The original aborts (band of width 0)
         lypos = ycPos >> 16;
         const int xr3 = XRES * 3;
         for (int l = 0; l < XRES; ++l)
@@ -154,8 +154,8 @@ std::vector<Rgb> dmoveReference(const std::vector<Rgb>& in, int w, int h,
                     yp %= hAdj;
                     if (xp < 0) xp += wAdj;
                     if (yp < 0) yp += hAdj;
-                    // r_dmove.cpp:561-565 — genau diese Schranke macht die EINE
-                    // Korrektur je Schritt zum vollen Modulo (Argument wie Roto).
+                    // r_dmove.cpp:561-565 — exactly this bound makes the ONE
+                    // correction per step a full modulo (same argument as Roto).
                     dX = std::clamp(dX, -wAdj + 1, wAdj - 1);
                     dY = std::clamp(dY, -hAdj + 1, hAdj - 1);
                 }
@@ -201,7 +201,7 @@ std::vector<Rgb> dmoveReference(const std::vector<Rgb>& in, int w, int h,
     return out;
 }
 
-/// Bandzerlegung wie im Shader: (Index, Rest im Band, Bandbreite)
+/// Band decomposition as in the shader: (index, remainder in the band, band width)
 struct Band
 {
     int idx, rest, width;
@@ -216,7 +216,7 @@ Band bandOf(int p, int dpos, int n)
     return {b, p - lo, std::max(hi - lo, 1)};
 }
 
-/// Die geschlossene Form des Shaders, in C++ nachgezogen (Formel-Gate ohne GL).
+/// The closed form of the shader, retraced in C++ (formula gate without GL).
 std::vector<Rgb> dmoveClosedForm(const std::vector<Rgb>& in, int w, int h,
                                  const std::vector<GridNodeFx>& tab, int XRES,
                                  int YRES, bool wrap, bool blend, bool subpixel)
@@ -274,7 +274,7 @@ std::vector<Rgb> dmoveClosedForm(const std::vector<Rgb>& in, int w, int h,
     return out;
 }
 
-/// QImage (GL, y+ = oben) -> AVS-Zeilenordnung
+/// QImage (GL, y+ = up) -> AVS row order
 std::vector<Rgb> toAvs(const QImage& img)
 {
     std::vector<Rgb> px(static_cast<std::size_t>(img.width()) * img.height());
@@ -282,7 +282,7 @@ std::vector<Rgb> toAvs(const QImage& img)
     {
         for (int x = 0; x < img.width(); ++x)
         {
-            const QColor c = img.pixelColor(x, y);  // QImage-Zeile 0 = oben
+            const QColor c = img.pixelColor(x, y);  // QImage row 0 = top
             px[static_cast<std::size_t>(y) * img.width() + x] = {c.red(), c.green(),
                                                                  c.blue()};
         }
@@ -294,9 +294,9 @@ std::vector<Rgb> toAvs(const QImage& img)
 
 TEST_CASE("MovementTable: r_trans packing (offset + 5-bit subpixel) per pixel")
 {
-    // r_trans hat kein Gitter: die Tabelle haelt je PIXEL einen Eintrag. Geprueft
-    // wird die Packung an einer Verschiebung, deren Ziel sich von Hand ausrechnen
-    // laesst (rect-Modus, x/y um ein Achtel nach rechts/unten).
+    // r_trans has no grid: the table holds one entry per PIXEL. What is checked
+    // is the packing at a shift whose target can be worked out by hand
+    // (rect mode, x/y by one eighth to the right/down).
     constexpr int w = 64, h = 48;
     lumi::modules::ScriptGridModule grid;
     grid.setPointCode("x=x+0.25;y=y+0.25");
@@ -305,7 +305,7 @@ TEST_CASE("MovementTable: r_trans packing (offset + 5-bit subpixel) per pixel")
     std::vector<int> tab;
     REQUIRE(grid.buildTransTable(w, h, /*wrap*/ false, /*subpixel*/ false, tab));
     REQUIRE(tab.size() == static_cast<std::size_t>(w) * h);
-    // r_trans.cpp:478-479 + 505-508: ow = (int)((x+1)*w2 + 0.5) mit w2 = w/2
+    // r_trans.cpp:478-479 + 505-508: ow = (int)((x+1)*w2 + 0.5) with w2 = w/2
     for (int y = 4; y < h - 8; ++y)
     {
         for (int x = 4; x < w - 12; ++x)
@@ -315,15 +315,15 @@ TEST_CASE("MovementTable: r_trans packing (offset + 5-bit subpixel) per pixel")
         }
     }
 
-    // Mit Subpixel liegen die 5-Bit-Anteile in den oberen Bits; die Verschiebung
-    // trifft hier exakt Pixelmitten, die Anteile sind also 0.
+    // With subpixel the 5-bit fractions are in the upper bits; the shift
+    // hits pixel centers exactly here, so the fractions are 0.
     REQUIRE(grid.buildTransTable(w, h, /*wrap*/ false, /*subpixel*/ true, tab));
     const int probe = tab[static_cast<std::size_t>(10) * w + 10];
     CHECK((probe & ((1 << 22) - 1)) == (10 + w / 8) + (10 + h / 8) * w);
     CHECK(((probe >> 24) & (31 << 3)) == 0);
     CHECK(((probe >> 19) & (31 << 3)) == 0);
 
-    // Ohne Punkt-Slot gibt es keine Tabelle (Aufrufer faellt zurueck).
+    // Without a point slot there is no table (the caller falls back).
     lumi::modules::ScriptGridModule empty;
     std::vector<int> none;
     CHECK_FALSE(empty.buildTransTable(w, h, false, true, none));
@@ -352,8 +352,8 @@ TEST_CASE("DmoveFixedPoint: shader matches the original r_dmove loop")
     REQUIRE(surface.isValid());
     REQUIRE(ctx.makeCurrent(&surface));
 
-    // Quellbild: ein SuperScope-Streckenzug (kontrastreich, nicht symmetrisch —
-    // ein glattes Bild wuerde Interpolationsfehler verstecken).
+    // Source image: a SuperScope polyline (high contrast, not symmetric —
+    // a smooth image would hide interpolation errors).
     const char* kPoint = "d=d*0.87;r=r+0.35";
 
     ChainNode root;
@@ -390,14 +390,14 @@ TEST_CASE("DmoveFixedPoint: shader matches the original r_dmove loop")
 
     const float dt = 1.0f / 60.0f;
     vis.render(dt);
-    const QImage base = vis.debugGrabRootSurface();  // Quellbild ohne Warp
+    const QImage base = vis.debugGrabRootSurface();  // Source image without warp
     REQUIRE(!base.isNull());
     MESSAGE("Surface: " << base.width() << "x" << base.height());
     REQUIRE(base.width() == kW);
     REQUIRE(base.height() == kH);
     const std::vector<Rgb> src = toAvs(base);
-    // Das Quellbild muss ueber die Frames stabil sein, sonst vergleicht das Gate
-    // Aepfel mit Birnen (Clear + rein i-abhaengiges Punkt-Skript = deterministisch).
+    // The source image must be stable over the frames, otherwise the gate compares
+    // apples with oranges (Clear + point script depending only on i = deterministic).
     vis.render(dt);
     const std::vector<Rgb> src2 = toAvs(vis.debugGrabRootSurface());
     long long baseDrift = 0;
@@ -406,18 +406,18 @@ TEST_CASE("DmoveFixedPoint: shader matches the original r_dmove loop")
             ++baseDrift;
     REQUIRE(baseDrift == 0);
 
-    // Dieselbe Gittertabelle wie die Chain (gleiches Modul, gleiche Groesse).
+    // The same grid table as the chain (same module, same size).
     lumi::modules::ScriptGridModule grid;
     grid.setPointCode(kPoint);
     grid.setGridSize(kXres, kYres);
     grid.setRectCoords(false);
-    grid.setAvsGridPositions(true);  // wie der Dynamic-Movement-Knoten
+    grid.setAvsGridPositions(true);  // like the Dynamic Movement node
     grid.execute(static_cast<float>(kW), static_cast<float>(kH), false, dt);
     const std::vector<GridNodeFx> tab = grid.fieldFx();
     REQUIRE(tab.size() == static_cast<std::size_t>(kXres) * kYres);
 
-    // Diagnose: reine Translation im rect-Modus. Eine Spiegelung der
-    // Zeilenordnung faellt hier sofort auf (Inhalt wandert nach unten statt oben).
+    // Diagnosis: pure translation in rect mode. A mirroring of the
+    // row order shows up here at once (content moves down instead of up).
     {
         auto& p = std::get<DynamicMovementParams>(vis.chain().children[2].params);
         p.rectCoords = true;
@@ -429,7 +429,7 @@ TEST_CASE("DmoveFixedPoint: shader matches the original r_dmove loop")
         vis.recompileChain();
         vis.render(dt);
         const std::vector<Rgb> got = toAvs(vis.debugGrabRootSurface());
-        // Erwartet: Quelle = dest + (8, 6). Welche Verschiebung passt wirklich?
+        // Expected: source = dest + (8, 6). Which shift really fits?
         int bestOx = 99, bestOy = 99;
         long long best = -1;
         for (int oy = -12; oy <= 12; ++oy)
@@ -482,7 +482,7 @@ TEST_CASE("DmoveFixedPoint: shader matches the original r_dmove loop")
         const std::vector<Rgb> got = toAvs(warped);
         const std::vector<Rgb> want =
             dmoveReference(src, kW, kH, tab, kXres, kYres, v.wrap, v.blend, v.subpixel);
-        // Zwischenstufe: dieselbe Rechnung geschlossen (= was der Shader tut).
+        // Intermediate step: the same calculation in closed form (= what the shader does).
         const std::vector<Rgb> closed =
             dmoveClosedForm(src, kW, kH, tab, kXres, kYres, v.wrap, v.blend, v.subpixel);
         long long closedDiff = 0;
@@ -502,8 +502,8 @@ TEST_CASE("DmoveFixedPoint: shader matches the original r_dmove loop")
             worst = std::max(worst, d);
             if (d > 1) ++diffPixels;
         }
-        // 8-Bit-Readback: +-1 deckt die Rundung des Textur-Fetches ab, mehr
-        // waere ein echter Rechenunterschied zur Originalschleife.
+        // 8-bit readback: +-1 covers the rounding of the texture fetch, more
+        // would be a real calculation difference from the original loop.
         CHECK(worst <= 1);
         CHECK(diffPixels == 0);
     }

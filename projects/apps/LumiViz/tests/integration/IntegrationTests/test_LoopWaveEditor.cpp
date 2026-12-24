@@ -1,20 +1,20 @@
 /**
  * @file test_LoopWaveEditor.cpp
- * @brief Loop, Stufe 15d: der Wave editor (docs/audio/Loop_Konzept.md §4p; Skizze SK15-1 a,
+ * @brief Loop, stage 15d: the Wave editor (docs/audio/Loop_Konzept.md §4p; sketch SK15-1 a,
  *        Patrik S168)
  *
- * Ueber das Fenster, wie im Programm: die Zeilen (Datei mit Laenge, Rate, Kanaelen; Tempo mit
- * dem Hinweis zu Follow tempo; das Raster ohne Swing offset), die Felder und Knoepfe (je ein
- * Schritt fuer Undo), die Gesten in der Flaeche (Ausschnitt an den Kanten, Lage in Schritten
- * und mit Shift in Bruchteilen, Punkte der Spur Expression, *Clear lane*, das Lineal), FX und
- * was in 15d noch grau ist (Follow tempo). Seit 15i die Spur Autotune: messen im Hintergrund,
- * *Detect notes* mit *Use Voice*, Key und Scale, Strength fuer Vorgabe und Note, Zielnoten ziehen,
- * teilen, verbinden, aufziehen, loeschen, *Selected section only*;
- * `LUMIVIZ_WAVE_AUTOTUNE_BILD=<datei.png>` legt ein Bild mit zwei Zielnoten ab.
+ * Through the window, as in the program: the rows (file with length, rate, channels; tempo with
+ * the hint about Follow tempo; the grid without swing offset), the fields and buttons (one
+ * undo step each), the gestures on the canvas (excerpt at the edges, placement in steps
+ * and with Shift in fractions, points of the lane Expression, *Clear lane*, the ruler), FX and
+ * what is still gray in 15d (Follow tempo). Since 15i the lane Autotune: measuring in the background,
+ * *Detect notes* with *Use Voice*, Key and Scale, Strength for default and note, dragging,
+ * splitting, joining, drawing and deleting target notes, *Selected section only*;
+ * `LUMIVIZ_WAVE_AUTOTUNE_BILD=<datei.png>` stores an image with two target notes.
  *
- * Ohne Ton und ohne gezeigtes Fenster (`WA_DontShowOnScreen`). Der Dekodierer liefert zwei
- * Sekunden gleichmaessigen Ton; die Datei ist eine kleine echte WAV (fuer Rate und Kanaele).
- * `LUMIVIZ_WAVE_EDITOR_BILD=<datei.png>` legt ein Bild des Editors ab.
+ * Without sound and without a shown window (`WA_DontShowOnScreen`). The decoder delivers two
+ * seconds of steady tone; the file is a small real WAV (for rate and channels).
+ * `LUMIVIZ_WAVE_EDITOR_BILD=<datei.png>` stores an image of the editor.
  */
 
 #include <doctest.h>
@@ -54,7 +54,7 @@ using namespace lumi::loop;
 namespace
 {
 
-// in der Test-Exe merkt der Editor seine Lage nicht (wie die anderen, test_LoopEditorLage.cpp)
+// in the test exe the editor does not remember its placement (like the others, test_LoopEditorPlacement.cpp)
 const bool kDoNotRememberPlacement = (WaveEditor::setGeometryRemembered(false), true);
 
 struct Application
@@ -83,7 +83,7 @@ struct OwnSettings
     }
 };
 
-/// Eine kleine WAV: Mono, 16 Bit, 44100 Hz, hundert stille Abtastwerte.
+/// A small WAV: mono, 16 bit, 44100 Hz, a hundred silent samples.
 void writeWav(const QString& filePath)
 {
     QFile f(filePath);
@@ -111,14 +111,14 @@ void writeWav(const QString& filePath)
     f.write(QByteArray(static_cast<int>(data), '\0'));
 }
 
-/// Zwei Sekunden gleichmaessiger Ton, gleich in welcher Rate.
+/// Two seconds of steady tone, whatever the rate.
 std::vector<float> twoSeconds(const QString&, int rate, double)
 {
     return std::vector<float>(static_cast<std::size_t>(2 * 2 * rate), 0.5f);
 }
 
-/// Stufe 15i: zwei Sekunden Gesang — bis 1 s A3 30 Cent zu hoch, danach C4 20 Cent zu tief,
-/// mit Obertoenen bis 5 kHz.
+/// Stage 15i: two seconds of singing: up to 1 s A3 30 cents too high, after that C4 20 cents too low,
+/// with overtones up to 5 kHz.
 std::vector<float> sung(const QString&, int rate, double)
 {
     const auto n = static_cast<std::int64_t>(2 * rate);
@@ -136,8 +136,8 @@ std::vector<float> sung(const QString&, int rate, double)
     return d;
 }
 
-/// 120 BPM, 4/4, vier Schritte je Schlag: ein Schritt 125 ms. Ein Wave-Muster von einem Takt,
-/// Ausschnitt 0,5 … 1,0 s, Lage 2 Schritte; ein Clip ab Takt 0, dazu ein Drum-Muster.
+/// 120 BPM, 4/4, four steps per beat: a step is 125 ms. A wave pattern of one bar,
+/// excerpt 0.5 … 1.0 s, placement 2 steps; a clip from bar 0, plus a drum pattern.
 Loop probe(const QString& file)
 {
     Loop loop;
@@ -168,7 +168,7 @@ void mouse(QWidget* target, QEvent::Type art, QPoint place, Qt::MouseButtons pre
     QCoreApplication::sendEvent(target, &e);
 }
 
-/// Druecken, ziehen, loslassen.
+/// Press, drag, release.
 void drag(QWidget* target, QPoint from, QPoint to, Qt::KeyboardModifiers keys = Qt::NoModifier)
 {
     mouse(target, QEvent::MouseButtonPress, from, Qt::LeftButton, keys);
@@ -176,10 +176,10 @@ void drag(QWidget* target, QPoint from, QPoint to, Qt::KeyboardModifiers keys = 
     mouse(target, QEvent::MouseButtonRelease, to, Qt::NoButton, keys);
 }
 
-/// Der Editor mit dem Loop, gelegt (nicht gezeigt), die Flaeche mit 10 Pixeln je Schritt ab 0.
+/// The editor with the loop, laid out (not shown), the canvas with 10 pixels per step from 0.
 struct Inventory
 {
-    PitchFolder pitch;  // Stufe 15i: der Editor misst im Hintergrund — als erstes, stirbt zuletzt
+    PitchFolder pitch;  // Stage 15i: the editor measures in the background; first here, dies last
     QTemporaryDir folder;
     QString file;
     WaveEditor editor;
@@ -195,11 +195,11 @@ struct Inventory
         QObject::connect(&editor, &WaveEditor::edited, [this](const Loop& fresh, const QString& was) {
             mostRecent = fresh;
             reported << was;
-            editor.setLoop(fresh);  // wie das Loop-Panel nach Undo
+            editor.setLoop(fresh);  // like the Loop panel after undo
         });
         REQUIRE(editor.showState(probe(file), QStringLiteral("Voc")));
         editor.setAttribute(Qt::WA_DontShowOnScreen);
-        editor.resize(1000, 680);  // seit 15i mit der Spur Autotune und ihrer Zeile
+        editor.resize(1000, 680);  // since 15i with the lane Autotune and its row
         editor.show();
         editor.area()->setStepWidth(10.0);
         editor.area()->setRoll(0.0);
@@ -225,15 +225,15 @@ TEST_SUITE("LoopWaveEditor")
         CHECK(e.fileInfoText() == QStringLiteral("2.00 s · 44100 Hz · mono"));
         CHECK(e.findChild<QSpinBox*>(QStringLiteral("waveBars"))->maximum() == kWaveBarsMax);
         CHECK(e.tempoHint() == QStringLiteral("plays as recorded when on — the tempos are the same"));
-        // Follow tempo seit 15j und Record... seit 15k-1 hell; Edit sample... nur fuer ein eigenes
+        // Follow tempo enabled since 15j and Record... since 15k-1; Edit sample... only for an own one
         CHECK(e.findChild<QCheckBox*>(QStringLiteral("waveFollowTempo"))->isEnabled());
         CHECK(e.findChild<QPushButton*>(QStringLiteral("waveRecord"))->isEnabled());
         CHECK_FALSE(e.findChild<QPushButton*>(QStringLiteral("waveEditSample"))->isEnabled());
-        // das Raster des Loops, ohne Swing offset (RS1-1 a)
+        // the grid of the loop, without swing offset (RS1-1 a)
         CHECK(e.gridRow()->gridText().startsWith(QStringLiteral("Grid of the loop: 4 beats per bar")));
         CHECK(e.findChild<QDoubleSpinBox*>(QStringLiteral("waveSwingOffset")) == nullptr);
         CHECK(e.area()->image().peaks.size() > 0);
-        // keine andere Art
+        // no other kind
         CHECK_FALSE(e.showState(probe(b.file), QStringLiteral("Beat")));
         CHECK(e.pattern() == QStringLiteral("Voc"));
 
@@ -275,7 +275,7 @@ TEST_SUITE("LoopWaveEditor")
         e.setPitchKind(PitchKind::Voice);
         CHECK(b.wave().pitchKind == PitchKind::Voice);
         CHECK(e.findChild<QComboBox*>(QStringLiteral("wavePitchMethod"))->currentText() == QStringLiteral("Voice"));
-        e.findChild<QSpinBox*>(QStringLiteral("waveBars"))->setValue(100);  // ueber 64: ein Wave-Muster darf
+        e.findChild<QSpinBox*>(QStringLiteral("waveBars"))->setValue(100);  // above 64: a wave pattern may
         CHECK(b.mostRecent.findPattern(QStringLiteral("Voc"))->bars == 100);
         CHECK(b.reported == QStringList{QStringLiteral("Change gain"), QStringLiteral("Change fade in"),
                                         QStringLiteral("Change fade out"), QStringLiteral("Change reference tempo"),
@@ -290,7 +290,7 @@ TEST_SUITE("LoopWaveEditor")
             REQUIRE(e.takeFile(b.file, true));
             CHECK(b.wave().file == QStringLiteral("user:voc"));
             CHECK(e.findChild<QPushButton*>(QStringLiteral("waveEditSample"))->isEnabled());
-            // Stufe 15e: das Fenster Record sample mit diesem Sample, nicht gezeigt
+            // Stage 15e: the window Record sample with this sample, not shown
             CHECK(e.openSampleEdit(false));
             CHECK(e.recordingWindow() != nullptr);
             setOwnSampleFolderForTests(QString());
@@ -316,7 +316,7 @@ TEST_SUITE("LoopWaveEditor")
         Inventory b;
         WaveCanvas* f = b.editor.area();
         const int y = b.waveY();
-        // der Ausschnitt 0,5 … 1,0 s liegt bei Lage 2 von Schritt 2 bis 6: x 20 bis 60
+        // the excerpt 0.5 … 1.0 s lies at placement 2 from step 2 to 6: x 20 to 60
         REQUIRE(f->xFromStep(f->stepOfFile(0.5)) == doctest::Approx(20.0));
         REQUIRE(f->xFromStep(f->stepOfFile(1.0)) == doctest::Approx(60.0));
 
@@ -327,7 +327,7 @@ TEST_SUITE("LoopWaveEditor")
             CHECK(b.wave().offset == 5.0);
             drag(f, QPoint(70, y), QPoint(72, y), Qt::ShiftModifier);
             CHECK(b.wave().offset == doctest::Approx(5.2));
-            CHECK(b.wave().start == 0.5);  // der Ausschnitt bleibt
+            CHECK(b.wave().start == 0.5);  // the excerpt stays
         }
         SUBCASE("the left edge: the start moves and the sound stays where it is")
         {
@@ -346,7 +346,7 @@ TEST_SUITE("LoopWaveEditor")
         }
         SUBCASE("the lane Expression: set; double-click takes away; Clear lane")
         {
-            const QPoint point(50, f->laneTop() + 20);  // Schritt 5, Wert 0,5
+            const QPoint point(50, f->laneTop() + 20);  // step 5, value 0.5
             mouse(f, QEvent::MouseButtonPress, point, Qt::LeftButton);
             mouse(f, QEvent::MouseButtonRelease, point, Qt::NoButton);
             CHECK(b.reported.back() == QStringLiteral("Change expression"));
@@ -354,7 +354,7 @@ TEST_SUITE("LoopWaveEditor")
             REQUIRE(lane.size() == 1);
             CHECK(lane[0].position == 5.0);
             CHECK(lane[0].value == doctest::Approx(0.5));
-            // ein zweiter Punkt, dann der erste weg mit Doppelklick
+            // a second point, then the first one removed with a double click
             const QPoint second(100, f->laneTop() + 10);
             mouse(f, QEvent::MouseButtonPress, second, Qt::LeftButton);
             mouse(f, QEvent::MouseButtonRelease, second, Qt::NoButton);
@@ -364,7 +364,7 @@ TEST_SUITE("LoopWaveEditor")
             mouse(f, QEvent::MouseButtonRelease, point, Qt::NoButton);
             CHECK(b.reported.back() == QStringLiteral("Delete point"));
             CHECK(b.mostRecent.findPattern(QStringLiteral("Voc"))->timeLanes.from(ControlLane::Expression).size() == 1);
-            // das Menue: Clear lane
+            // the menu: Clear lane
             QStringList entries;
             lumi::ui::setMenuObserverForTests([&](QMenu& menu) -> QAction* {
                 QAction* clearAction = nullptr;
@@ -385,12 +385,12 @@ TEST_SUITE("LoopWaveEditor")
         }
         SUBCASE("15f: the lane Pitch — whole semitones; hundredths with Shift; its own Undo word")
         {
-            // die Spur Pitch liegt unter Expression: ±12 Halbtoene auf 32 Pixeln (4 Luft oben und unten)
+            // the lane Pitch lies below Expression: ±12 semitones on 32 pixels (4 clear at top and bottom)
             const int top = f->laneTop(ControlLane::Pitch) + 4;
             const int bottom = f->laneTop(ControlLane::Pitch) + WaveCanvas::kLaneHeight - 4;
             CHECK(f->laneTop(ControlLane::Pitch) == f->laneTop() + WaveCanvas::kLaneHeight);
             CHECK(f->waveTop() == f->laneTop(ControlLane::Pitch) + WaveCanvas::kLaneHeight);
-            const int y6 = bottom - static_cast<int>(0.75 * (bottom - top));  // +6 Halbtoene
+            const int y6 = bottom - static_cast<int>(0.75 * (bottom - top));  // +6 semitones
             const QPoint point(50, y6);
             mouse(f, QEvent::MouseButtonPress, point, Qt::LeftButton);
             mouse(f, QEvent::MouseButtonRelease, point, Qt::NoButton);
@@ -400,8 +400,8 @@ TEST_SUITE("LoopWaveEditor")
             REQUIRE(m->timeLanes.from(ControlLane::Pitch).size() == 1);
             CHECK(m->timeLanes.from(ControlLane::Pitch)[0].position == 5.0);
             CHECK(m->timeLanes.from(ControlLane::Pitch)[0].value == 6.0);
-            CHECK(m->timeLanes.from(ControlLane::Expression).empty());  // die andere Spur bleibt
-            // mit Shift ein Pixel tiefer: Hundertstel statt ganzer Halbtoene
+            CHECK(m->timeLanes.from(ControlLane::Expression).empty());  // the other lane stays
+            // with Shift one pixel lower: hundredths instead of whole semitones
             const QPoint fine(100, y6 + 1);
             mouse(f, QEvent::MouseButtonPress, fine, Qt::LeftButton, Qt::ShiftModifier);
             mouse(f, QEvent::MouseButtonRelease, fine, Qt::NoButton, Qt::ShiftModifier);
@@ -410,7 +410,7 @@ TEST_SUITE("LoopWaveEditor")
             REQUIRE(m->timeLanes.from(ControlLane::Pitch).size() == 2);
             CHECK(m->timeLanes.from(ControlLane::Pitch)[1].value == doctest::Approx(expected));
             CHECK(m->timeLanes.from(ControlLane::Pitch)[1].value != std::round(expected));
-            // Doppelklick nimmt den ersten weg
+            // a double click removes the first one
             mouse(f, QEvent::MouseButtonPress, point, Qt::LeftButton);
             mouse(f, QEvent::MouseButtonRelease, point, Qt::NoButton);
             mouse(f, QEvent::MouseButtonDblClick, point, Qt::LeftButton);
@@ -445,7 +445,7 @@ TEST_SUITE("LoopWaveEditor")
         WaveEditor& e = b.editor;
         WaveCanvas* f = e.area();
         auto* follows = e.findChild<QCheckBox*>(QStringLiteral("waveFollowTempo"));
-        // Bezugstempo 60 bei einem Loop mit 120: Faktor 2
+        // reference tempo 60 in a loop with 120: factor 2
         e.setReferenceBpm(60.0);
         CHECK(e.tempoHint() == QStringLiteral("plays 2.00× as fast when on"));
         const double widthOff = f->xOfFile(1.0) - f->xOfFile(0.5);
@@ -453,11 +453,11 @@ TEST_SUITE("LoopWaveEditor")
         CHECK(b.reported.back() == QStringLiteral("Follow tempo"));
         CHECK(b.wave().followsTempo);
         CHECK(follows->isChecked());
-        // eine halbe Sekunde der Datei ist im Muster halb so breit; der Anfang des Ausschnitts bleibt
+        // half a second of the file is half as wide in the pattern; the start of the excerpt stays
         CHECK(f->xOfFile(1.0) - f->xOfFile(0.5) == doctest::Approx(widthOff / 2.0));
         CHECK(f->stepOfFile(0.5) == doctest::Approx(2.0));
         CHECK(f->excerptEnd() == 1.0);
-        // der Klang traegt das Tempo; die Welle am Ende des Ausschnitts zu ziehen rechnet gedehnt
+        // the sound carries the tempo; dragging the wave at the end of the excerpt computes stretched
         CHECK(b.mostRecent.soundNames().join(QLatin1Char(' ')).contains(QStringLiteral(";tempo:2|")));
         drag(f, QPoint(static_cast<int>(f->xOfFile(1.0)), b.waveY()), QPoint(static_cast<int>(f->xOfFile(0.75)), b.waveY()));
         CHECK(b.reported.back() == QStringLiteral("Trim wave end"));
@@ -470,10 +470,10 @@ TEST_SUITE("LoopWaveEditor")
 
     TEST_CASE("Loop Wave editor 15i: nothing sung — the editor says so and Detect notes replaces nothing")
     {
-        // nach dem ersten Versuch im Programm (S170): eine Beatbox-Aufnahme hat keine Tonhoehe, Zielnoten taeten nichts
+        // after the first trial in the program (S170): a beatbox recording has no pitch, target notes would do nothing
         Application application;
         OwnSettings settings;
-        Inventory b;  // der Dekodierer liefert gleichmaessigen Pegel: gemessen, aber nichts gesungen
+        Inventory b;  // the decoder delivers a steady level: measured, but nothing sung
         WaveEditor& e = b.editor;
         e.waitForPitch();
         REQUIRE(e.pitchReady());
@@ -481,7 +481,7 @@ TEST_SUITE("LoopWaveEditor")
         const QString noSinging =
             QStringLiteral("No sung pitch in this section — Autotune needs a single sung voice (not beatbox or speech)");
         CHECK(e.autotuneHint() == noSinging);
-        // eine von Hand gezogene Note bleibt, Detect notes ersetzt sie nicht durch nichts
+        // a note drawn by hand stays, Detect notes does not replace it with nothing
         Loop withNote = probe(b.file);
         patternIn(withNote, QStringLiteral("Voc"))->wave.autotune.sections = {{0.6, 0.9, 57, 0, 1.0, 20.0}};
         withNote.sanitize();
@@ -500,7 +500,7 @@ TEST_SUITE("LoopWaveEditor")
         Inventory b;
         WaveEditor& e = b.editor;
         WaveCanvas* f = e.area();
-        // der Verlauf gilt je Inhalt der Datei: fuer den Gesang ein anderer Inhalt als fuer den Ton davor
+        // the contour applies per content of the file: for the singing a different content than for the tone before
         e.waitForPitch();
         {
             QFile file(b.file);
@@ -510,7 +510,7 @@ TEST_SUITE("LoopWaveEditor")
         e.setDecoder(&sung);
         e.waitForPitch();
         REQUIRE(e.pitchReady());
-        // 40 Pixel je Schritt: der Ausschnitt 0,5 … 1,0 s liegt bei Schritt 2 … 6, also x 80 … 240
+        // 40 pixels per step: the excerpt 0.5 … 1.0 s lies at step 2 … 6, so x 80 … 240
         f->setStepWidth(40.0);
         f->setRoll(0.0);
         CHECK(f->xOfFile(0.5) == doctest::Approx(80.0));
@@ -519,13 +519,13 @@ TEST_SUITE("LoopWaveEditor")
         auto* useButton = e.findChild<QPushButton*>(QStringLiteral("waveUseVoice"));
         REQUIRE(detectButton != nullptr);
         CHECK(detectButton->isEnabled());
-        // die Spur zeigt den gesungenen Ton
+        // the lane shows the sung tone
         CHECK(f->lowestTone() <= 57);
         CHECK(f->highestTone() >= 58);
         CHECK(f->highestTone() - f->lowestTone() >= WaveCanvas::kAutotuneToneMin);
         const auto notes = [&b]() -> const std::vector<AutotuneSection>& { return b.wave().autotune.sections; };
 
-        // Detect notes im Ausschnitt: eine Note A3, die Vorgabe 100 % / 20 ms; eine Stimme — Use Voice
+        // Detect notes in the excerpt: one note A3, the default 100 % / 20 ms; one voice: Use Voice
         detectButton->click();
         REQUIRE_FALSE(b.reported.isEmpty());
         CHECK(b.reported.back() == QStringLiteral("Detect notes"));
@@ -542,13 +542,13 @@ TEST_SUITE("LoopWaveEditor")
         CHECK_FALSE(e.voiceSuggested());
         CHECK_FALSE(useButton->isVisibleTo(&e));
 
-        // Key und Scale
+        // Key and Scale
         e.setMusicalKey(2, Scale::Dur);
         CHECK(b.reported.back() == QStringLiteral("Change key"));
         CHECK(b.wave().autotune.rootNote == 2);
         CHECK(b.wave().autotune.scale == Scale::Dur);
 
-        // Strength ohne Wahl: die Vorgabe; mit Wahl: die Note
+        // Strength without a selection: the default; with a selection: the note
         strength->setValue(50);
         CHECK(b.wave().autotune.strength == 0.5);
         CHECK(notes()[0].strength == 1.0);
@@ -562,21 +562,21 @@ TEST_SUITE("LoopWaveEditor")
         CHECK(b.reported.back() == QStringLiteral("Change strength"));
         CHECK(notes()[0].strength == doctest::Approx(0.7));
 
-        // ziehen: einen Halbton hoeher, die Zeit bleibt; mit Shift in Cent
+        // dragging: a semitone higher, the time stays; with Shift in cents
         drag(f, QPoint(centerX, aY), QPoint(centerX, static_cast<int>(std::lround(f->yOfMidi(58.0)))));
         CHECK(b.reported.back() == QStringLiteral("Move note"));
         CHECK(notes()[0].targetPitch == 58);
         CHECK(notes()[0].start == doctest::Approx(0.5).epsilon(0.02));
         const int bY = static_cast<int>(std::lround(f->yOfMidi(58.0)));
         const int bY2 = static_cast<int>(std::lround(f->yOfMidi(58.3)));
-        // erwartet: der Weg in Pixeln, in Cent umgerechnet (ein Pixel sind rund 10 Cent)
+        // expected: the path in pixels, converted to cents (one pixel is about 10 cents)
         const auto expected = static_cast<int>(std::lround((f->midiOfY(bY2) - f->midiOfY(bY)) * 100.0));
         drag(f, QPoint(centerX, bY), QPoint(centerX, bY2), Qt::ShiftModifier);
         CHECK(notes()[0].targetPitch == 58);
         CHECK(notes()[0].targetCent == expected);
         CHECK(std::abs(expected - 30) <= 11);
 
-        // Ctrl+Klick teilt, Join with next verbindet
+        // Ctrl+click splits, Join with next joins
         const int cY = static_cast<int>(std::lround(f->yOfMidi(58.0 + notes()[0].targetCent / 100.0)));
         mouse(f, QEvent::MouseButtonPress, QPoint(centerX, cY), Qt::LeftButton, Qt::ControlModifier);
         mouse(f, QEvent::MouseButtonRelease, QPoint(centerX, cY), Qt::NoButton, Qt::ControlModifier);
@@ -604,8 +604,8 @@ TEST_SUITE("LoopWaveEditor")
         REQUIRE(notes().size() == 1);
         CHECK(notes()[0].end == doctest::Approx(1.0).epsilon(0.02));
 
-        // auf freier Flaeche aufziehen: eine neue Note mit Ton unter der Maus und der Vorgabe
-        // der Ton, wie die Spur ihn vor dem Zug zeigt (danach zeigt sie auch die neue Note)
+        // drawing on free canvas: a new note with the tone under the mouse and the default
+        // the tone as the lane shows it before the drag (afterwards it shows the new note too)
         const int newToneY = f->lowestTone() + 1;
         const int newY = static_cast<int>(std::lround(f->yOfMidi(newToneY)));
         drag(f, QPoint(static_cast<int>(f->xOfFile(1.2)), newY), QPoint(static_cast<int>(f->xOfFile(1.4)), newY));
@@ -614,15 +614,15 @@ TEST_SUITE("LoopWaveEditor")
         CHECK(notes()[1].targetPitch == newToneY);
         CHECK(notes()[1].start == doctest::Approx(1.2).epsilon(0.02));
         CHECK(notes()[1].end == doctest::Approx(1.4).epsilon(0.02));
-        CHECK(notes()[1].strength == 0.5);  // die Vorgabe von oben
-        // ein Klick auf freie Flaeche legt keine an
+        CHECK(notes()[1].strength == 0.5);  // the default from above
+        // a click on free canvas creates none
         const int free = static_cast<int>(f->xOfFile(1.7));
         const int previous = static_cast<int>(b.reported.size());
         mouse(f, QEvent::MouseButtonPress, QPoint(free, newY), Qt::LeftButton);
         mouse(f, QEvent::MouseButtonRelease, QPoint(free, newY), Qt::NoButton);
         CHECK(static_cast<int>(b.reported.size()) == previous);
 
-        // Entf nimmt die gewaehlte weg, ein Doppelklick die andere
+        // Del removes the selected one, a double click the other
         f->selectNote(1);
         QKeyEvent deleteKey(QEvent::KeyPress, Qt::Key_Delete, Qt::NoModifier);
         QCoreApplication::sendEvent(f, &deleteKey);
@@ -635,7 +635,7 @@ TEST_SUITE("LoopWaveEditor")
         mouse(f, QEvent::MouseButtonRelease, QPoint(centerX, dY), Qt::NoButton);
         CHECK(notes().empty());
 
-        // Selected section only: nur unter der gewaehlten Note neu
+        // Selected section only: anew only under the selected note
         e.setSelectedOnly(false);
         CHECK(e.detectNotes());
         REQUIRE(notes().size() == 1);

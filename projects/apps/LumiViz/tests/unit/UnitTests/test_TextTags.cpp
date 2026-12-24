@@ -1,11 +1,11 @@
 /**
  ****************************************************************************************
  * @file   test_TextTags.cpp
- * @brief  Vorlagen des Text-Knotens: Tags einsetzen, wahlfreie Abschnitte
+ * @brief  Templates of the text node: filling in tags, optional sections
  *
  * @details
- * Session 86. Reine Zeichenkettenarbeit (`TextTags.hpp`) — die Verdrahtung vom
- * Titelwechsel bis ins Bild prüft `test_FeldSteuerungGl` („Text S86: Tags").
+ * Session 86. Pure string work (`TextTags.hpp`) — the wiring from the
+ * title change to the image is checked by `test_FeldSteuerungGl` ("Text S86: Tags").
  ****************************************************************************************
  */
 
@@ -39,7 +39,7 @@ TEST_CASE("TextTags: placeholders are filled in; names ignore case")
     CHECK(replaceTags("{track}. {title} ({album}, {year}) [{genre}]", t) ==
           "7. Blue Monday (Substance, 1983) Synthpop");
     CHECK(replaceTags("{file}", t) == "07 - Blue Monday");
-    // ohne Platzhalter bleibt der Text, wie er ist
+    // without placeholders the text stays as it is
     CHECK(replaceTags("EINS;ZWEI", t) == "EINS;ZWEI");
     CHECK_FALSE(hasPlaceholder("EINS;ZWEI"));
     CHECK(hasPlaceholder("a {title}"));
@@ -48,7 +48,7 @@ TEST_CASE("TextTags: placeholders are filled in; names ignore case")
 TEST_CASE("TextTags: an unknown name and an open bracket stay literal")
 {
     const SongTags t = full();
-    CHECK(replaceTags("{titel}", t) == "{titel}");        // Tippfehler faellt auf
+    CHECK(replaceTags("{titel}", t) == "{titel}");        // a typo is noticeable
     CHECK(replaceTags("{title", t) == "{title");
     CHECK(replaceTags("a } b", t) == "a } b");
     CHECK(replaceTags("[ohne Platzhalter]", t) == "[ohne Platzhalter]");
@@ -64,13 +64,13 @@ TEST_CASE("TextTags: an optional section is dropped if a tag in it is empty")
     CHECK(replaceTags(templateValue, t) == "New Order - Blue Monday");
     t.artist.clear();
     CHECK(replaceTags(templateValue, t) == "Blue Monday");
-    // mehrere Platzhalter in einem Abschnitt: einer leer genuegt
+    // several placeholders in one section: one empty one is enough
     t = full();
     t.album.clear();
     CHECK(replaceTags("{title}[ ({album}, {year})]", t) == "Blue Monday");
-    // ausserhalb eines Abschnitts bleibt ein leerer Tag einfach leer
+    // outside a section an empty tag simply stays empty
     CHECK(replaceTags("{album}|{title}", t) == "|Blue Monday");
-    // nichts geladen: alles leer
+    // nothing loaded: everything empty
     CHECK(replaceTags(templateValue, SongTags{}) == "");
 }
 
@@ -78,6 +78,6 @@ TEST_CASE("TextTags: a semicolon in the tag separates no words")
 {
     SongTags t = full();
     t.artist = "A; B";
-    // das Semikolon der VORLAGE trennt weiter, das im Wert wird zum Komma
+    // the semicolon of the TEMPLATE still separates, the one in the value becomes a comma
     CHECK(replaceTags("{artist};{title}", t) == "A, B;Blue Monday");
 }

@@ -1,7 +1,7 @@
 /**
  ****************************************************************************************
- * @file   test_EigeneUniforms.cpp
- * @brief  Welche Uniforms deklariert ein GLSL-Modul selbst? (Block E, S79)
+ * @file   test_OwnUniforms.cpp
+ * @brief  Which uniforms does a GLSL module declare itself? (block E, S79)
  *
  * @author Patrik Neunteufel
  * @date   September 2026

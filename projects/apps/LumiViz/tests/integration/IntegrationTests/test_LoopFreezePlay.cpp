@@ -1,26 +1,26 @@
 /**
  ****************************************************************************************
- * @file   test_LoopFreezeSpielen.cpp
- * @brief  Loop: Freeze — eingefrorene Clips spielen ihre Wellenform
- *         (docs/audio/Spielweisen_Konzept.md §4.4, Stufe 30f; Entscheide F3 a, FV1 a)
+ * @file   test_LoopFreezePlay.cpp
+ * @brief  Loop: Freeze — frozen clips play their waveform
+ *         (docs/audio/Spielweisen_Konzept.md §4.4, stage 30f; decisions F3 a, FV1 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton und ohne Engine; die Instrumente brauchen eine `QCoreApplication`, das
- * Beispiel `effects_demo` wird aus dem Repo gelesen.
+ * Without sound and without an engine; the instruments need a `QCoreApplication`, the
+ * example `effects_demo` is read from the repo.
  *
- * - Die Namen: ein eingefrorener Clip nennt `frozen:<abdruck>` statt seiner Toene; ein
- *   Muster, das nur in eingefrorenen Clips liegt, nennt keine; ohne Angabe wie bisher.
- * - Der Rechenkern: eine Stimme ab dem Anfang des Clips, mit Fader und Lautstaerke des
- *   Loops, ohne Bus und ohne Expression — und ohne sich selbst abzuschneiden: der
- *   Nachklang klingt ueber die Naht unter den naechsten Durchlaeufen weiter (FV1 a).
- * - Gegen live: ein eingefrorener Clip mit Echo klingt im ersten Durchlauf wie live (auf
- *   1e-5 — die Faktoren werden in anderer Reihenfolge malgenommen).
- * - Stufe 30g-1: Marken (`setzeFrozenMarken`, `frischeFrozenMarken`, `loeseFrozenMarken`), der
- *   Zustand eines Clips und der `FreezeAuftrag` (ablegen, Abbruch) — Dateien in einem
- *   Wegwerf-Ordner (`setzeFrozenOrdnerFuerTests`).
+ * - The names: a frozen clip names `frozen:<fingerprint>` instead of its tones; a
+ *   pattern that lies only in frozen clips names none; without a spec as before.
+ * - The tone core: one voice from the start of the clip, with fader and volume of the
+ *   loop, without a bus and without expression — and without cutting itself off: the
+ *   tail keeps sounding across the seam below the next passes (FV1 a).
+ * - Against live: a frozen clip with echo sounds in the first pass as it does live (to
+ *   1e-5 — the factors are multiplied in a different order).
+ * - Stage 30g-1: markers (`setFrozenMarkers`, `refreshFrozenMarkers`, `removeFrozenMarkers`), the
+ *   state of a clip and the `FreezeJob` (storing, cancelling) — files in a
+ *   throwaway folder (`setFrozenFolderForTests`).
  ****************************************************************************************
  */
 
@@ -65,8 +65,8 @@ struct PlayApp
 const QString kA = QString(40, QLatin1Char('a'));
 const QString kB = QString(40, QLatin1Char('b'));
 
-/// Drums in Kanal 0 (Takt 0, zwei Takte), Keys in Kanal 1 (Takt 1 und Takt 4), dazu ein
-/// Drum-Muster ohne Clip.
+/// Drums in channel 0 (bar 0, two bars), Keys in channel 1 (bar 1 and bar 4), plus a
+/// drum pattern without a clip.
 Loop probeLoop()
 {
     Pattern reason;
@@ -111,7 +111,7 @@ TEST_SUITE("Loop Freeze play")
         const Loop loop = probeLoop();
         const QStringList without = loop.soundNames(strings);
         REQUIRE(namesTones(without));
-        CHECK(loop.soundNames(strings, {}) == without);  // ohne Angabe wie bisher
+        CHECK(loop.soundNames(strings, {}) == without);  // without a spec as before
 
         CHECK(frozenSound(kA) == QStringLiteral("frozen:") + kA);
         CHECK(fingerprintOfSound(frozenSound(kA)) == kA);
@@ -132,9 +132,9 @@ TEST_SUITE("Loop Freeze play")
             CHECK(names.contains(QStringLiteral("kit:kick")));
             CHECK(names.contains(QStringLiteral("kit:snare")));
             REQUIRE(names.size() >= 2);
-            CHECK(names[names.size() - 2] == frozenSound(kA));  // in der Reihenfolge der Clips
+            CHECK(names[names.size() - 2] == frozenSound(kA));  // in the order of the clips
             CHECK(names.last() == frozenSound(kB));
-            // gleiche Clips teilen eine Wellenform: ein Name
+            // identical clips share one waveform: one name
             const QStringList shared = loop.soundNames(strings, {{{1, 1}, kA}, {{1, 4}, kA}});
             CHECK(shared.count(frozenSound(kA)) == 1);
         }
@@ -146,7 +146,7 @@ TEST_SUITE("Loop Freeze play")
 
     TEST_CASE("Loop Freeze 30f FV1 a: the loop core — one voice from the clip on; fader and volume live; no cut across the seam")
     {
-        // ein Takt bei 120 BPM: der Durchlauf ist 2 s lang, die Wellenform 5 s
+        // one bar at 120 BPM: the pass is 2 s long, the waveform 5 s
         Pattern m;
         m.name = QStringLiteral("M");
         m.bars = 1;
@@ -159,8 +159,8 @@ TEST_SUITE("Loop Freeze play")
         LoopClip clip(QStringLiteral("M"), 0, 1);
         ClipHall hall;
         hall.an = true;
-        clip.effects.series = {hall};               // steckt in der Wellenform: kein Bus
-        clip.expression = {LanePoint{0.0, 0.5}};   // ebenso: keine Expression
+        clip.effects.series = {hall};               // is inside the waveform: no bus
+        clip.expression = {LanePoint{0.0, 0.5}};   // likewise: no expression
         loop.channels = {{QStringLiteral("A"), true, {clip}}};
         loop.channels[0].gainDb = 6.0;
         loop.sanitize();
@@ -168,7 +168,7 @@ TEST_SUITE("Loop Freeze play")
 
         const Procedure procedure = plane(loop, kRate, {}, frozen);
         REQUIRE(procedure.passFrames == 2 * kRate);
-        CHECK(procedure.soundNames == QStringList{frozenSound(kA)});  // die Kick braucht keiner mehr
+        CHECK(procedure.soundNames == QStringList{frozenSound(kA)});  // nobody needs the kick any more
         CHECK(procedure.buses.empty());
         CHECK(procedure.expressions.empty());
         REQUIRE(procedure.voices.size() == 1);
@@ -182,14 +182,14 @@ TEST_SUITE("Loop Freeze play")
         CHECK(voice.strikes.front().right == factor);
         CHECK(voice.strikes.front().bus == -1);
         CHECK(voice.strikes.front().expression == -1);
-        // ohne Angabe derselbe Loop wie bisher: mit Bus, Expression und schneidender Stimme
+        // without a spec the same loop as before: with bus, expression and a cutting voice
         const Procedure live = plane(loop, kRate);
         CHECK(live.buses.size() == 1);
         CHECK(live.expressions.size() == 1);
         REQUIRE_FALSE(live.voices.empty());
         CHECK(live.voices.front().cuts);
 
-        // die Wellenform: eine Rampe, rechts halb so laut und verkehrt
+        // the waveform: a ramp, the right side half as loud and inverted
         const std::int64_t length = 5 * kRate + 1234;
         Sound waveform;
         waveform.data.resize(2 * static_cast<std::size_t>(length));
@@ -202,7 +202,7 @@ TEST_SUITE("Loop Freeze play")
         const Sounds sounds{std::make_shared<const Sound>(waveform)};
         const std::int64_t d = procedure.passFrames;
         constexpr int kBlock = 4096;
-        // erwartet: jeder Durchlauf, dessen Wellenform hier noch klingt, ungeschnitten
+        // expected: every pass whose waveform still sounds here, uncut
         for (const std::int64_t from : {std::int64_t{0}, std::int64_t{50000}, d - 100, 3 * d + 123, 7 * d - 500})
         {
             CAPTURE(from);
@@ -228,10 +228,10 @@ TEST_SUITE("Loop Freeze play")
                                        std::abs(out[static_cast<std::size_t>(2 * i + 1)] - right)});
             }
             CHECK(deviation < 1e-5);
-            if (from >= 3 * d) CHECK(overlapped == 3);  // 5 s Wellenform ueber 2-s-Durchlaeufe: drei zugleich
+            if (from >= 3 * d) CHECK(overlapped == 3);  // 5 s of waveform over 2 s passes: three at once
         }
 
-        // ein Kanal, der aus ist, schweigt — auch eingefroren
+        // a channel that is off is silent — frozen too
         Loop out = loop;
         out.channels[0].an = false;
         CHECK(plane(out, kRate, {}, frozen).voices.empty());
@@ -243,9 +243,9 @@ TEST_SUITE("Loop Freeze play")
         Loop loop;
         REQUIRE(loadLoop(looptest::repoRoot().filePath(QStringLiteral("asset/loop/effects_demo.lvloop")), loop));
         const InstrumentLookup strings = instrumentInfo();
-        const ClipPlace echo{2, 4};  // Keys, Piano stabs mit Echo
+        const ClipPlace echo{2, 4};  // Keys, Piano stabs with echo
         REQUIRE(findClip(loop, echo) >= 0);
-        // im Kanal nur dieser Clip: sonst schnitte live ein spaeterer Clip desselben Musters seine Toene ab
+        // only this clip in the channel: otherwise, when live, a later clip of the same pattern would cut off its tones
         Channel& keys = loop.channels[2];
         std::erase_if(keys.clips, [&](const LoopClip& c) { return c.startBar != echo.startBar; });
         REQUIRE(keys.clips.size() == 1);
@@ -253,7 +253,7 @@ TEST_SUITE("Loop Freeze play")
         keys.gainDb = 3.0;
         REQUIRE(loop.loudness < 1.0);
 
-        // die Wellenform des Clips
+        // the waveform of the clip
         const std::optional<Loop> version = clipVersion(loop, echo, strings);
         REQUIRE(version.has_value());
         const auto soundsVersion =
@@ -261,7 +261,7 @@ TEST_SUITE("Loop Freeze play")
         const std::optional<Waveform> waveform = computeClip(loop, echo, kRate, soundsVersion, strings);
         REQUIRE(waveform.has_value());
 
-        // live und eingefroren, ab dem Anfang des Clips bis zum Ende des Durchlaufs
+        // live and frozen, from the start of the clip to the end of the pass
         const Procedure scheduleLive = plane(loop, kRate, strings);
         const std::int64_t start =
             std::llround(echo.startBar * loop.stepsPerBar() * scheduleLive.stepFrames);
@@ -284,9 +284,9 @@ TEST_SUITE("Loop Freeze play")
         Sounds frozenSounds = looptest::soundsWithoutEngine(scheduleFrozen);
         const auto slot = scheduleFrozen.soundNames.indexOf(frozenSound(kA));
         REQUIRE(slot >= 0);
-        CHECK(frozenSounds[static_cast<std::size_t>(slot)] == nullptr);  // den Namen kennt der Lader des Tests nicht
+        CHECK(frozenSounds[static_cast<std::size_t>(slot)] == nullptr);  // the loader of the test does not know the name
         frozenSounds[static_cast<std::size_t>(slot)] = std::make_shared<const Sound>(waveform->sound);
-        CHECK(scheduleFrozen.buses.size() + 1 == scheduleLive.buses.size());  // sein Echo steckt in der Wellenform
+        CHECK(scheduleFrozen.buses.size() + 1 == scheduleLive.buses.size());  // its echo is inside the waveform
         const std::vector<float> frozenSamples =
             play(buildProgram(loop, kRate, std::make_shared<const Sounds>(std::move(frozenSounds)), strings, frozen));
 
@@ -312,7 +312,7 @@ TEST_SUITE("Loop Freeze play")
         const InstrumentLookup strings = instrumentInfo();
         const Decoder nothing = [](const QString&, int, double) { return std::vector<float>{}; };
 
-        // zwei Clips desselben Musters (gleiche Clips teilen eine Datei, F1 a)
+        // two clips of the same pattern (identical clips share one file, F1 a)
         Pattern keys;
         keys.name = QStringLiteral("Keys");
         keys.art = PatternKind::Instrument;
@@ -327,7 +327,7 @@ TEST_SUITE("Loop Freeze play")
         const ClipPlace second{0, 2};
         CHECK(frozenState(loop, first, kRate, strings) == FrozenState::Off);
 
-        // Freeze clip: die Marke steht, die Datei fehlt noch — zu rechnen
+        // Freeze clip: the marker is set, the file is still missing — to be computed
         CHECK(setFrozenMarkers(loop, {first}, kRate, strings) == std::vector<ClipPlace>{first});
         CHECK(loop.channels[0].clips[0].frozen == QString::fromLatin1(clipFingerprint(loop, first, kRate, strings)));
         CHECK(frozenState(loop, first, kRate, strings) == FrozenState::Missing);
@@ -345,40 +345,40 @@ TEST_SUITE("Loop Freeze play")
         }
         CHECK(frozenState(loop, first, kRate, strings) == FrozenState::Frozen);
         CHECK(frozenOf(loop, kRate, strings).size() == 1);
-        // der zweite, gleiche Clip: seine Datei liegt schon vor
+        // the second, identical clip: its file already exists
         CHECK(setFrozenMarkers(loop, {second}, kRate, strings).empty());
         CHECK(frozenState(loop, second, kRate, strings) == FrozenState::Frozen);
         CHECK(frozenStatus().files == 1);
         const Loop frozen = loop;
 
-        // bearbeitet: veraendert, spielt live; beim Speichern neu (F2 a)
+        // edited: changed, plays live; anew when saving (F2 a)
         loop.pattern[0].notes[1].height = 67;
         loop.sanitize();
         CHECK(frozenState(loop, first, kRate, strings) == FrozenState::Changed);
         CHECK(frozenOf(loop, kRate, strings).empty());
-        CHECK(missingFrozen(loop, kRate, strings).empty());  // veraendert ist nicht „fehlt"
+        CHECK(missingFrozen(loop, kRate, strings).empty());  // changed is not "missing"
         const std::vector<ClipPlace> fresh = refreshFrozenMarkers(loop, kRate, strings);
         CHECK(fresh == std::vector<ClipPlace>{first, second});
         CHECK(frozenState(loop, first, kRate, strings) == FrozenState::Missing);
         {
             FreezeJob job(loop, fresh, kRate, nothing);
             job.wait();
-            CHECK(job.result()->stored == fresh);  // der zweite fand die Datei des ersten
+            CHECK(job.result()->stored == fresh);  // the second one found the file of the first
         }
         CHECK(frozenState(loop, second, kRate, strings) == FrozenState::Frozen);
-        CHECK(frozenStatus().files == 2);  // ueberschrieben wird nie (F1 a)
+        CHECK(frozenStatus().files == 2);  // nothing is ever overwritten (F1 a)
 
-        // Undo auf den eingefrorenen Stand: sofort frozen, die alte Datei liegt noch
+        // Undo to the frozen state: frozen immediately, the old file is still there
         CHECK(frozenState(frozen, first, kRate, strings) == FrozenState::Frozen);
 
-        // Unfreeze clip: die Marke geht, die Datei bleibt
+        // Unfreeze clip: the marker goes, the file stays
         Loop detached = loop;
         removeFrozenMarkers(detached, {first, second});
         CHECK(frozenState(detached, first, kRate, strings) == FrozenState::Off);
         CHECK(frozenOf(detached, kRate, strings).empty());
         CHECK(frozenStatus().files == 2);
 
-        // geraeumt (Clear frozen clips): unveraendert, aber die Datei fehlt — neu zu rechnen (F5 a)
+        // cleaned up (Clear frozen clips): unchanged, but the file is missing — to be computed anew (F5 a)
         CHECK(clearFrozen() == 2);
         CHECK(missingFrozen(loop, kRate, strings) == std::vector<ClipPlace>{first, second});
 
@@ -393,7 +393,7 @@ TEST_SUITE("Loop Freeze play")
         REQUIRE(folder.isValid());
         setFrozenFolderForTests(folder.path());
         toneCache().clear();
-        // eine Drum-Spur mit einer Datei: der Dekodierer haelt, bis der Fall ihn freigibt
+        // a drum track with a file: the decoder blocks until the case releases it
         std::atomic<bool> hold{true};
         std::atomic<bool> called{false};
         const Decoder holds = [&](const QString&, int, double) {

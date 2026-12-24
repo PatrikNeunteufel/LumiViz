@@ -1,24 +1,24 @@
 /**
  ****************************************************************************************
- * @file   test_LoopEditorSpuren.cpp
- * @brief  Loop, Stufe 28d: die Spuren ueber der Zeit im Instrument-Editor
- *         (docs/audio/Spielweisen_Konzept.md §1a, §3; Entscheide Patrik S140: SF6 a,
+ * @file   test_LoopEditorLanes.cpp
+ * @brief  Loop, stage 28d: the lanes over time in the instrument editor
+ *         (docs/audio/Spielweisen_Konzept.md §1a, §3; decisions Patrik S140: SF6 a,
  *         SF7 a, SK1 a, SK2 a, SK3 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton und ohne gezeigtes Fenster; die Instrumente liegen als Dateien in einem
- * Wegwerf-Ordner. `LUMIVIZ_EDITOR_SPUREN_BILD=<datei.png>` legt ein Bild des Editors ab
- * (eine Gitarre mit Tonabnehmer und einer Schicht mit Own note: alle fuenf Spuren).
+ * Without sound and without a shown window; the instruments are files in a
+ * throwaway folder. `LUMIVIZ_EDITOR_SPUREN_BILD=<datei.png>` stores an image of the editor
+ * (a guitar with a pickup and a layer with Own note: all five lanes).
  *
- * - Welche Spuren ein Instrument traegt (`traegtSpur`, `pitchBereichHt`).
- * - Die Leiste im Raster: Lage unter der Spur Strum, ueber den Tab-Linien; Werte und
- *   Stellen; Kuerzel und Namen; der Wert als Text.
- * - Ueber den Editor, wie im Programm: die Zeile *Lanes*, ein Punkt setzen, ziehen (mit
- *   Alt frei), Doppelklick, *Clear lane* — je ein Schritt fuer Undo, im Loop angekommen;
- *   ausblenden ist nur Ansicht (SK1 a).
+ * - Which lanes an instrument carries (`carriesLane`, `instrumentPitchRangeHt`).
+ * - The strip in the grid: placement below the lane Strum, above the tab lines; values and
+ *   positions; abbreviations and names; the value as text.
+ * - Through the editor, as in the program: the row *Lanes*, setting a point, dragging (free
+ *   with Alt), double click, *Clear lane* — one step for undo each, arrived in the loop;
+ *   hiding is only a view matter (SK1 a).
  ****************************************************************************************
  */
 
@@ -57,7 +57,7 @@ struct Application
     QApplication app{argc, argv};
 };
 
-/// Eine Gitarre mit einer Saite: *Extended KS* ohne Tonabnehmer, oder *Waveguide* mit einem.
+/// A guitar with one string: *Extended KS* without a pickup, or *Waveguide* with one.
 Instrument guitar(bool pickup = false)
 {
     Instrument i;
@@ -71,7 +71,7 @@ Instrument guitar(bool pickup = false)
     return i;
 }
 
-/// Eine Sinus-Schicht, die der Saite folgt oder ihre eigene Note spielt.
+/// A sine layer that follows the string or plays its own note.
 Layer sinus(bool follows)
 {
     Layer s;
@@ -80,7 +80,7 @@ Layer sinus(bool follows)
     return s;
 }
 
-/// Ein Loop in 4/4 mit einem Muster „Mel" fuer dieses Instrument: zwei Noten.
+/// A loop in 4/4 with a pattern "Mel" for this instrument: two notes.
 Loop probe(const QString& instrument)
 {
     Loop loop;
@@ -120,31 +120,31 @@ TEST_SUITE("LoopEditorLanes")
             for (const ControlLane s : kAllControlLanes) carries.push_back(carriesLane(i, s));
             return carries;  // Sustain, Sostenuto, Expression, Vibrato, Pitch
         };
-        // ein Synth: alle fuenf, Pitch so weit wie seine Pitch range
+        // a synth: all five, Pitch as wide as its Pitch range
         Instrument synth;
         CHECK(lanes(synth) == std::vector<bool>{true, true, true, true, true});
         CHECK(instrumentPitchRangeHt(synth) == kPitchRangeDefault);
-        // die Saite allein, ohne Tonabnehmer und Hebel: nur Vibrato (der Finger)
+        // the string alone, without a pickup and tremolo arm: only Vibrato (the finger)
         Instrument ks = guitar();
         CHECK(lanes(ks) == std::vector<bool>{false, false, false, true, false});
         CHECK(instrumentPitchRangeHt(ks) == 0.0);
-        // mit Vibratohebel: Pitch, so weit wie seine groessere Grenze
+        // with a tremolo arm: Pitch, as wide as its larger limit
         ks.strings.tremoloArmDownHt = 3.0;
         ks.strings.tremoloArmUpHt = 1.0;
         CHECK(lanes(ks) == std::vector<bool>{false, false, false, true, true});
         CHECK(instrumentPitchRangeHt(ks) == 3.0);
-        // mit Tonabnehmer: Expression
+        // with a pickup: Expression
         CHECK(lanes(guitar(true)) == std::vector<bool>{false, false, true, true, false});
-        // eine Schicht, die der Saite folgt: Expression, Vibrato, Pitch — die Pedale nicht (28b)
+        // a layer that follows the string: Expression, Vibrato, Pitch — not the pedals (28b)
         Instrument following = guitar();
         following.layers.push_back(sinus(true));
         CHECK(lanes(following) == std::vector<bool>{false, false, true, true, true});
         CHECK(instrumentPitchRangeHt(following) == 5.0);
-        // eine mit Own note: alle fuenf
+        // one with Own note: all five
         Instrument own = guitar();
         own.layers.push_back(sinus(false));
         CHECK(lanes(own) == std::vector<bool>{true, true, true, true, true});
-        // keine Schicht an: keine
+        // no layer on: none
         synth.layers[0].an = false;
         CHECK(lanes(synth) == std::vector<bool>{false, false, false, false, false});
     }
@@ -155,12 +155,12 @@ TEST_SUITE("LoopEditorLanes")
         NoteGrid grid;
         Pattern m = probe(QStringLiteral("probe")).pattern.front();
         m.timeLanes.from(ControlLane::Expression) = {{4.0, 0.5}, {12.0, 1.0}};
-        m.timeLanes.from(ControlLane::Pitch) = {{0.0, 0.0}, {8.0, 7.0}};  // jenseits des Bereichs: gekappt gezeichnet
+        m.timeLanes.from(ControlLane::Pitch) = {{0.0, 0.0}, {8.0, 7.0}};  // beyond the range: drawn clipped
         grid.setPattern(m, 4, 4);
         grid.setCarriedLanes({true, true, true, true, true}, 2.0);
         grid.resize(NoteGrid::kKeyboardWidth + 32 * NoteGrid::kStepWidth, 600);
 
-        // SK1 a: beim Oeffnen die Spuren mit Werten
+        // SK1 a: on opening, the lanes with values
         CHECK(grid.visibleLanes().empty());
         grid.showLanesWithValues();
         const std::vector<Bar> visible = grid.visibleLanes();
@@ -168,27 +168,27 @@ TEST_SUITE("LoopEditorLanes")
         CHECK(visible[0] == Bar{ControlLane::Expression, {}});
         CHECK(visible[1] == Bar{ControlLane::Pitch, {}});
         CHECK(grid.offeredLanes().size() == 5);
-        // ohne Saiten: unter der Zeile der Takte, darueber die Noten
+        // without strings: below the row of the bars, above the notes
         CHECK(grid.lanesTop() == NoteGrid::kHeaderHeight);
         CHECK(grid.lanesHeight() == 2 * NoteGrid::kLaneHeight);
         CHECK(grid.gridTop() == NoteGrid::kHeaderHeight + 2 * NoteGrid::kLaneHeight);
         CHECK(grid.laneAt(grid.laneTop(1) + 3) == 1);
         CHECK(grid.laneAt(grid.gridTop() + 1) == -1);
-        CHECK(grid.pitchAt(grid.laneTop(0) + 2) == -1);  // die Spuren sind keine Tonhoehen
+        CHECK(grid.pitchAt(grid.laneTop(0) + 2) == -1);  // the lanes are not pitches
 
-        // Werte: Expression 0 … 1, Pitch im Bereich des Instruments, eine Spur hin und zurueck
+        // Values: Expression 0 … 1, Pitch in the range of the instrument, one lane there and back
         CHECK(grid.laneRange(visible[0]) == std::pair<double, double>{0.0, 1.0});
         CHECK(grid.laneRange(visible[1]) == std::pair<double, double>{-2.0, 2.0});
         CHECK(grid.valueAt(0, grid.yOfValue(0, 0.5)) == doctest::Approx(0.5));
         CHECK(grid.valueAt(1, grid.yOfValue(1, -1.0)) == doctest::Approx(-1.0));
-        CHECK(grid.valueAt(1, grid.laneTop(1)) == 2.0);  // ganz oben: die Grenze
-        // Stellen: auf den Schritt, mit Alt frei
+        CHECK(grid.valueAt(1, grid.laneTop(1)) == 2.0);  // at the very top: the limit
+        // Positions: to the step, free with Alt
         CHECK(grid.positionAt(grid.xOfPosition(5.0) + 3, false) == 5.0);
         CHECK(grid.positionAt(grid.xOfPosition(5.0) + 4, true) == 5.25);
         CHECK(grid.lanePointAt(0, QPoint(grid.xOfPosition(4.0) + 2, grid.yOfValue(0, 0.5) - 1)) == 0);
         CHECK(grid.lanePointAt(0, QPoint(grid.xOfPosition(8.0), grid.yOfValue(0, 0.5))) == -1);
 
-        // SK2 a: Kuerzel und Namen; der Wert als Text
+        // SK2 a: abbreviations and names; the value as text
         CHECK(NoteGrid::laneAbbreviation(visible[0]) == QStringLiteral("Expr"));
         CHECK(NoteGrid::laneAbbreviation(Bar{ControlLane::Sostenuto, {}}) == QStringLiteral("Sost"));
         CHECK(NoteGrid::laneAbbreviation(Bar{ControlLane::Sustain, QStringLiteral("unaCorda")}) == QStringLiteral("unaCor"));
@@ -198,7 +198,7 @@ TEST_SUITE("LoopEditorLanes")
         CHECK(NoteGrid::valueText(visible[1], 1.5) == QStringLiteral("+1.50 semitones"));
         CHECK(NoteGrid::valueText(Bar{ControlLane::Vibrato, {}}, 30.0) == QStringLiteral("30 cents"));
 
-        // mit Saiten: Strum, dann die Spuren, dann die Tab-Linien
+        // with strings: Strum, then the lanes, then the tab lines
         StringSet strings = guitar().strings;
         grid.setStrings(strings);
         CHECK(grid.lanesTop() == grid.strumTop() + NoteGrid::kStrumHeight);
@@ -208,7 +208,7 @@ TEST_SUITE("LoopEditorLanes")
         CHECK(grid.strumAt(QPoint(grid.xFromStep(0) + 4, grid.laneTop(0) + 8)) == -1);
         CHECK(grid.tabStringAt(grid.laneTop(1) + 8) == -1);
 
-        // ausblenden ist nur Ansicht (SK1 a)
+        // hiding is only a view matter (SK1 a)
         grid.setLaneVisible(visible[1], false);
         CHECK(grid.visibleLanes().size() == 1);
         CHECK(grid.hasValues(visible[1]));
@@ -217,8 +217,8 @@ TEST_SUITE("LoopEditorLanes")
 
     TEST_CASE("Loop editor lanes 28d-3: through the editor — set; drag; delete; Clear lane")
     {
-        // wie im Programm: das Raster meldet, der Editor baut die neue Fassung des Loops,
-        // das Panel gibt sie mit setLoop zurueck
+        // as in the program: the grid reports, the editor builds the new version of the loop,
+        // the panel returns it with setLoop
         Application application;
         QTemporaryDir folder;
         REQUIRE(folder.isValid());
@@ -241,7 +241,7 @@ TEST_SUITE("LoopEditorLanes")
         const auto mel = [&]() -> const Pattern& { return *loop.findPattern(QStringLiteral("Mel")); };
         const auto expression = [&]() { return mel().timeLanes.from(ControlLane::Expression); };
 
-        // die Zeile Lanes: je Spur des Synths ein Haken, in der Reihenfolge der Skizze; ohne Werte aus
+        // the row Lanes: a check box per lane of the synth, in the order of the sketch; off without values
         const std::vector<QCheckBox*>& checkBox = editor.laneCheckBoxes();
         REQUIRE(checkBox.size() == 5);
         CHECK(checkBox[0]->text() == QStringLiteral("Sustain"));
@@ -252,9 +252,9 @@ TEST_SUITE("LoopEditorLanes")
         checkBox[2]->setChecked(true);  // Expression
         REQUIRE(grid->visibleLanes().size() == 1);
         CHECK(grid->gridTop() == notesBefore + NoteGrid::kLaneHeight);
-        CHECK(reported.isEmpty());  // einblenden aendert den Loop nicht
+        CHECK(reported.isEmpty());  // showing does not change the loop
 
-        // ein Klick setzt einen Punkt auf den Schritt — ein Schritt fuer Undo, im Loop angekommen
+        // a click sets a point on the step — one step for undo, arrived in the loop
         const int y = grid->yOfValue(0, 0.5);
         click(grid, QPoint(grid->xOfPosition(4.0) + 3, y));
         REQUIRE(reported.size() == 1);
@@ -262,7 +262,7 @@ TEST_SUITE("LoopEditorLanes")
         CHECK(expression() == std::vector<LanePoint>{{4.0, 0.5}});
         CHECK(grid->pattern().timeLanes.from(ControlLane::Expression).size() == 1);
 
-        // ziehen: auf Schritt 6 und hoeher; mit Alt frei
+        // dragging: to step 6 and higher; free with Alt
         const QPoint point(grid->xOfPosition(4.0), y);
         mouse(grid, QEvent::MouseButtonPress, point, Qt::LeftButton);
         mouse(grid, QEvent::MouseMove, QPoint(grid->xOfPosition(6.0) + 2, grid->yOfValue(0, 0.75)), Qt::LeftButton);
@@ -276,7 +276,7 @@ TEST_SUITE("LoopEditorLanes")
         mouse(grid, QEvent::MouseButtonRelease, QPoint(grid->xOfPosition(6.0) + 4, fresh.y()), Qt::NoButton, Qt::AltModifier);
         CHECK(expression() == std::vector<LanePoint>{{6.25, 0.75}});
 
-        // ein Punkt bleibt zwischen seinen Nachbarn
+        // a point stays between its neighbors
         click(grid, QPoint(grid->xOfPosition(10.0), grid->yOfValue(0, 0.25)));
         REQUIRE(expression().size() == 2);
         mouse(grid, QEvent::MouseButtonPress, QPoint(grid->xOfPosition(10.0), grid->yOfValue(0, 0.25)), Qt::LeftButton);
@@ -284,12 +284,12 @@ TEST_SUITE("LoopEditorLanes")
         mouse(grid, QEvent::MouseButtonRelease, QPoint(grid->xOfPosition(2.0), grid->yOfValue(0, 0.25)), Qt::NoButton);
         CHECK(expression().back().position == 10.0);
 
-        // §4q (SPT-2): ein Doppelklick oeffnet das Feld fuer den Wert, ein Rechtsklick auf den Punkt loescht ihn
+        // §4q (SPT-2): a double click opens the field for the value, a right click on the point deletes it
         const int beforeDouble = static_cast<int>(reported.size());
         const QPoint second(grid->xOfPosition(10.0), grid->yOfValue(0, 0.25));
         mouse(grid, QEvent::MouseButtonPress, second, Qt::LeftButton);
         mouse(grid, QEvent::MouseButtonRelease, second, Qt::NoButton);
-        CHECK(static_cast<int>(reported.size()) == beforeDouble);  // greifen ohne ziehen aendert nichts
+        CHECK(static_cast<int>(reported.size()) == beforeDouble);  // grabbing without dragging changes nothing
         QString title;
         lumi::ui::setDialogObserverForTests([&](QDialog& d) {
             auto* field = qobject_cast<QInputDialog*>(&d);
@@ -310,7 +310,7 @@ TEST_SUITE("LoopEditorLanes")
         CHECK(reported.back() == QStringLiteral("Delete lane point"));
         CHECK(expression() == std::vector<LanePoint>{{6.25, 0.75}});
 
-        // das Menue: Clear lane
+        // the menu: Clear lane
         QStringList entries;
         lumi::ui::setMenuObserverForTests([&](QMenu& menu) -> QAction* {
             QAction* clearAction = nullptr;
@@ -325,12 +325,12 @@ TEST_SUITE("LoopEditorLanes")
         QContextMenuEvent right(QContextMenuEvent::Mouse, free, grid->mapToGlobal(free));
         QCoreApplication::sendEvent(grid, &right);
         lumi::ui::setMenuObserverForTests({});
-        CHECK(entries == QStringList{QStringLiteral("Clear lane")});  // SPT-2: einen Punkt loescht der Rechtsklick auf ihn
+        CHECK(entries == QStringList{QStringLiteral("Clear lane")});  // SPT-2: a point is deleted by the right click on it
         CHECK(reported.back() == QStringLiteral("Clear lane"));
         CHECK(expression().empty());
-        CHECK(grid->visibleLanes().size() == 1);  // die Spur bleibt eingeblendet, jetzt leer
+        CHECK(grid->visibleLanes().size() == 1);  // the lane stays shown, now empty
 
-        // SK1 a: eine ausgeblendete Spur mit Werten traegt einen Punkt hinter dem Namen und klingt weiter
+        // SK1 a: a hidden lane with values carries a dot after its name and keeps sounding
         click(grid, QPoint(grid->xOfPosition(2.0), grid->yOfValue(0, 0.5)));
         checkBox[2]->setChecked(false);
         CHECK(checkBox[2]->text() == QString::fromUtf8("Expression •"));
@@ -338,13 +338,13 @@ TEST_SUITE("LoopEditorLanes")
         CHECK(expression().size() == 1);
         CHECK(grid->lanesHeight() == 0);
 
-        // ein Instrument, das Expression nicht traegt: die Spur mit Werten bleibt angeboten
+        // an instrument that does not carry Expression: the lane with values is still offered
         Instrument steel = guitar();
         const QString steelFile = QDir(folder.path()).filePath(QStringLiteral("steel.lvinst"));
         REQUIRE(saveInstrument(steel, steelFile));
         editor.setInstrument(steelFile);
         CHECK(reported.back() == QStringLiteral("Change instrument"));
-        REQUIRE(editor.laneCheckBoxes().size() == 2);  // Expression (mit Werten) und Vibrato
+        REQUIRE(editor.laneCheckBoxes().size() == 2);  // Expression (with values) and Vibrato
         CHECK(editor.laneCheckBoxes()[0]->text() == QString::fromUtf8("Expression •"));
         CHECK(editor.laneCheckBoxes()[0]->toolTip().contains(QStringLiteral("does not use it")));
         CHECK(editor.laneCheckBoxes()[1]->text() == QStringLiteral("Vibrato"));
@@ -374,7 +374,7 @@ TEST_SUITE("LoopEditorLanes")
         grid->resize(NoteGrid::kKeyboardWidth + 32 * NoteGrid::kStepWidth, 600);
         const auto lane = [&](ControlLane s) { return loop.findPattern(QStringLiteral("Mel"))->timeLanes.from(s); };
 
-        // SV1 a: die Vorgaben — Expression 1, Vibrato die Tiefe der Schicht, Pedale 0
+        // SV1 a: the defaults — Expression 1, Vibrato the depth of the layer, pedals 0
         CHECK(grid->defaultOfLane(Bar{ControlLane::Expression, {}}) == 1.0);
         CHECK(grid->defaultOfLane(Bar{ControlLane::Vibrato, {}}) == 25.0);
         CHECK(grid->defaultOfLane(Bar{ControlLane::Sustain, {}}) == 0.0);
@@ -384,9 +384,9 @@ TEST_SUITE("LoopEditorLanes")
         click(grid, QPoint(grid->xOfPosition(4.0), grid->yOfValue(0, 0.1)));
         REQUIRE(lane(ControlLane::Expression).size() == 1);
         CHECK(lane(ControlLane::Expression)[0].position == 4.0);
-        CHECK(std::abs(lane(ControlLane::Expression)[0].value - 0.1) < 0.04);  // der Wert unter der Maus: auf eine Pixelzeile
+        CHECK(std::abs(lane(ControlLane::Expression)[0].value - 0.1) < 0.04);  // the value below the mouse: to one pixel row
 
-        // Zeiger und Hinweis (§4q): ueber dem Punkt die offene Hand, daneben das Fadenkreuz
+        // Cursor and hint (§4q): the open hand over the point, the crosshair beside it
         const QLabel* gesture = editor.findChild<QLabel*>(QStringLiteral("instrumentGestureHint"));
         REQUIRE(gesture != nullptr);
         mouse(grid, QEvent::MouseMove, QPoint(grid->xOfPosition(4.0), grid->yOfValue(0, 0.1)), Qt::NoButton);
@@ -396,7 +396,7 @@ TEST_SUITE("LoopEditorLanes")
         CHECK(grid->cursor().shape() == Qt::CrossCursor);
         CHECK(gesture->text().startsWith(QStringLiteral("Click: add a point")));
 
-        // Shift+Klick: ein Sprung — der zweite Griff wird gleich nach oben gezogen
+        // Shift+click: a jump — the second handle is dragged upward right away
         mouse(grid, QEvent::MouseButtonPress, QPoint(grid->xOfPosition(4.0), grid->yOfValue(0, 0.1)), Qt::LeftButton,
              Qt::ShiftModifier);
         mouse(grid, QEvent::MouseMove, QPoint(grid->xOfPosition(6.0), grid->yOfValue(0, 0.9)), Qt::LeftButton, Qt::ShiftModifier);
@@ -406,10 +406,10 @@ TEST_SUITE("LoopEditorLanes")
         REQUIRE(lane(ControlLane::Expression).size() == 2);
         CHECK(lane(ControlLane::Expression)[0].position == 4.0);
         CHECK(std::abs(lane(ControlLane::Expression)[0].value - 0.1) < 0.04);
-        CHECK(lane(ControlLane::Expression)[1].position == 4.0);  // der Griff bleibt an der Stelle
+        CHECK(lane(ControlLane::Expression)[1].position == 4.0);  // the handle stays at the position
         CHECK(lane(ControlLane::Expression)[1].value == doctest::Approx(0.9).epsilon(0.05));
 
-        // ein Griff des Sprungs: nur senkrecht
+        // a handle of the jump: only vertical
         const double top = lane(ControlLane::Expression)[1].value;
         mouse(grid, QEvent::MouseButtonPress, QPoint(grid->xOfPosition(4.0), grid->yOfValue(0, top)), Qt::LeftButton);
         mouse(grid, QEvent::MouseMove, QPoint(grid->xOfPosition(8.0), grid->yOfValue(0, 0.8)), Qt::LeftButton);
@@ -418,7 +418,7 @@ TEST_SUITE("LoopEditorLanes")
         CHECK(lane(ControlLane::Expression)[1].position == 4.0);
         CHECK(lane(ControlLane::Expression)[1].value == doctest::Approx(0.8).epsilon(0.05));
 
-        // der Strich zwischen den Griffen: beide waagrecht, die Werte bleiben
+        // the line between the handles: both horizontally, the values stay
         const QPoint tick(grid->xOfPosition(4.0), grid->yOfValue(0, 0.45));
         CHECK(grid->jumpLineAt(0, tick) == 0);
         mouse(grid, QEvent::MouseMove, tick, Qt::NoButton);
@@ -431,7 +431,7 @@ TEST_SUITE("LoopEditorLanes")
         mouse(grid, QEvent::MouseButtonRelease, QPoint(grid->xOfPosition(8.0), tick.y() + 6), Qt::NoButton);
         CHECK(lane(ControlLane::Expression) == std::vector<LanePoint>{{8.0, bottomValue}, {8.0, topValue}});
 
-        // ein Pedal ist eine Linie (SV2 a): zwei Klicks sind eine Rampe, kein Treppenschritt
+        // a pedal is a line (SV2 a): two clicks are a ramp, not a stair step
         editor.laneCheckBoxes()[2]->setChecked(false);
         editor.laneCheckBoxes()[0]->setChecked(true);  // Sustain
         REQUIRE(grid->visibleLanes().size() == 1);
@@ -481,18 +481,18 @@ TEST_SUITE("LoopEditorLanes")
         REQUIRE(saveInstrument(full, file));
         Loop image = probe(file);
         TimeLanes& z = image.pattern.front().timeLanes;
-        // SPT-2: Spruenge als Strich mit zwei Griffen, eine Rampe, die Vorgabe gestrichelt bis zum ersten Punkt
+        // SPT-2: jumps as a line with two handles, a ramp, the default dashed up to the first point
         z.from(ControlLane::Sustain) = {{0.0, 1.0}, {7.0, 1.0}, {7.0, 0.0}, {8.0, 0.0}, {8.0, 0.5}, {12.0, 0.5}, {14.0, 0.0}};
         z.from(ControlLane::Expression) = {{0.0, 0.3}, {8.0, 1.0}, {12.0, 0.6}};
         z.from(ControlLane::Vibrato) = {{4.0, 0.0}, {10.0, 40.0}};
-        z.from(ControlLane::Pitch) = {{8.0, 0.0}, {10.0, -2.0}, {12.0, 7.0}};  // 7 jenseits von ±5: gekappt gezeichnet
+        z.from(ControlLane::Pitch) = {{8.0, 0.0}, {10.0, -2.0}, {12.0, 7.0}};  // 7 beyond ±5: drawn clipped
         image.sanitize();
         InstrumentEditor shown;
         REQUIRE(shown.showState(image, QStringLiteral("Mel")));
-        shown.laneCheckBoxes()[1]->setChecked(true);  // Sostenuto leer: die Vorgabe „0 % (default)" unten
+        shown.laneCheckBoxes()[1]->setChecked(true);  // Sostenuto empty: the default "0 % (default)" at the bottom
         shown.setAttribute(Qt::WA_DontShowOnScreen);
         shown.resize(1280, 760);
-        shown.show();  // das Layout steht erst nach dem Zeigen; auf den Bildschirm kommt nichts
+        shown.show();  // the layout is only settled after showing; nothing appears on the screen
         QCoreApplication::processEvents();
         shown.grid()->showPitch(52);
         QCoreApplication::processEvents();

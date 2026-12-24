@@ -1,18 +1,18 @@
 /**
  ****************************************************************************************
- * @file   test_LoopAkkord.cpp
- * @brief  Tabs und Akkorde, Stufe 26a: das Modell — Griffbild oder Voicing, die Datei
- *         `.lvchord`, die Ablage, die Umrechnung in Noten, Datensicherung und Publish
- *         (docs/audio/Saiten_Konzept.md §1; Entscheide Patrik S137: S-T1 a bis S-T7 a)
+ * @file   test_LoopChord.cpp
+ * @brief  Tabs and chords, stage 26a: the model — chord diagram or voicing, the file
+ *         `.lvchord`, the store, the conversion to notes, data backup and publish
+ *         (docs/audio/Saiten_Konzept.md §1; decisions Patrik S137: S-T1 a to S-T7 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Fenster und ohne Qt-Anwendung; eigene Akkorde in einem Wegwerf-Ordner
- * (`setzeEigenenAkkordOrdnerFuerTests`). Seit 26b die mitgelieferten Vorlagen aus
- * `asset/loop/chords/make_chords.py` (Zahl je Sammlung `.lvchords`, seit S167 AK1 a; vom
- * Arbeitsordner aus gelesen — die Test-Exe aus dem Projekt-Root starten).
+ * Without a window and without a Qt application; own chords in a throwaway folder
+ * (`setOwnChordFolderForTests`). Since 26b the bundled templates from
+ * `asset/loop/chords/make_chords.py` (count per collection `.lvchords`, since S167 AK1 a; read
+ * from the working folder — start the test exe from the project root).
  ****************************************************************************************
  */
 
@@ -20,10 +20,10 @@
 
 #include "core/DataBackup.hpp"
 #include "loop/Chord.hpp"
-#include "loop/Instrument.hpp"  // istEigenerName
+#include "loop/Instrument.hpp"  // isOwnName
 #include "package/Collector.hpp"
 
-#include "LoopWithoutEngine.hpp"  // repoWurzel
+#include "LoopWithoutEngine.hpp"  // repoRoot
 
 #include <QDir>
 #include <QFile>
@@ -42,7 +42,7 @@ using namespace lumi::loop;
 namespace
 {
 
-/// Gitarre in Standardstimmung, von der tiefen E-Saite an (wie `Saitensatz::leer`).
+/// Guitar in standard tuning, starting at the low E string (like `StringSet::empty`).
 StringSet guitar()
 {
     StringSet s;
@@ -50,7 +50,7 @@ StringSet guitar()
     return s;
 }
 
-/// C-Dur in der ersten Lage, wie chords-db ihn schreibt: `x32010`, Finger `032010`.
+/// C major in first position, as chords-db writes it: `x32010`, fingers `032010`.
 Chord cDur()
 {
     Chord a;
@@ -80,7 +80,7 @@ std::vector<int> pitches(const std::vector<ChordTone>& tones)
     return h;
 }
 
-/// Ein Wegwerf-Ordner fuer eigene Akkorde, solange er lebt.
+/// A throwaway folder for own chords, for as long as it lives.
 struct OwnFolder
 {
     QTemporaryDir folder;
@@ -128,10 +128,10 @@ TEST_SUITE("LoopChord")
         CHECK(back == c);
         CHECK(back.isChordDiagram());
 
-        // ohne Herkunft steht kein `origin` in der Datei
+        // without an origin there is no `origin` in the file
         CHECK_FALSE(alsJson(cDur()).contains(QStringLiteral("origin")));
 
-        // Grenzen: Buende −1 … 24, Finger 0 … 4, fehlende Saiten spielen nicht, Barre richtig
+        // Limits: frets −1 … 24, fingers 0 … 4, missing strings do not play, barre correct
         QJsonObject wild = json;
         QJsonObject s = strings;
         s[QStringLiteral("frets")] = QJsonArray{-5, 30, 2};
@@ -144,7 +144,7 @@ TEST_SUITE("LoopChord")
         CHECK(sanitized.finger == std::vector<int>{4, 0, 0, 0, 0, 0});
         CHECK(sanitized.barre == std::vector<int>{3, 5});
 
-        // was nicht gilt: falsches Format, Fassung von morgen, ohne Grundton, keine gespielte Saite
+        // what is not valid: wrong format, a version from tomorrow, no root note, no played string
         bool tooNew = true;
         QJsonObject foreign = json;
         foreign[QStringLiteral("format")] = QStringLiteral("lumiviz-kit");
@@ -162,7 +162,7 @@ TEST_SUITE("LoopChord")
         allOff[QStringLiteral("frets")] = QJsonArray{-1, -1, -1, -1, -1, -1};
         muted[QStringLiteral("strings")] = allOff;
         CHECK_FALSE(fromJson(muted, sanitized));
-        CHECK(sanitized.barre == std::vector<int>{3, 5});  // bleibt, wie es war
+        CHECK(sanitized.barre == std::vector<int>{3, 5});  // stays as it was
     }
 
     TEST_CASE("Loop chord 26a: voicing — the intervals ascending from 0 in the file")
@@ -176,15 +176,15 @@ TEST_SUITE("LoopChord")
         CHECK(back == reason);
         CHECK_FALSE(back.isChordDiagram());
 
-        // ungeordnet, doppelt, nicht ab 0: geordnet und auf den tiefsten Ton gerueckt
+        // unordered, duplicate, not starting at 0: sorted and moved to the lowest tone
         Chord a = voicing({16, 7, 4, 7, 60, -2});
         sanitizeChord(a);
         CHECK(a.intervals == std::vector<int>{0, 3, 12});
-        // hoechstens zehn Toene
+        // at most ten tones
         Chord many = voicing({0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11});
         sanitizeChord(many);
         CHECK(many.intervals.size() == static_cast<std::size_t>(kVoicingTonesMax));
-        // ohne Ton gilt es nicht
+        // without a tone it is not valid
         QJsonObject empty = json;
         empty[QStringLiteral("voicing")] = QJsonArray{};
         CHECK_FALSE(fromJson(empty, back));
@@ -197,24 +197,24 @@ TEST_SUITE("LoopChord")
         REQUIRE(fitsWith(c, s));
         const auto tones = tonesOfChordDiagram(c, s);
         REQUIRE(tones);
-        // A-Saite 3. Bund C3, D 2. E3, G leer G3, H 1. C4, e leer E4
+        // A string 3rd fret C3, D 2nd E3, G open G3, B 1st C4, e open E4
         CHECK(*tones == std::vector<ChordTone>{{48, 1}, {52, 2}, {55, 3}, {60, 4}, {64, 5}});
 
-        // mit Capo im 2. Bund klingt alles zwei Halbtoene hoeher (der Griff zaehlt ab dem Capo)
+        // with a capo at the 2nd fret everything sounds two semitones higher (the grip counts from the capo)
         s.capo = 2;
         CHECK(pitches(*tonesOfChordDiagram(c, s)) == std::vector<int>{50, 54, 57, 62, 66});
         s.capo = 0;
 
-        // um zwei Buende verschoben: der Griff wandert, die leeren Saiten werden gegriffen — D-Dur
+        // shifted by two frets: the grip moves, the open strings are fretted — D major
         const auto d = tonesOfChordDiagram(c, s, 2);
         REQUIRE(d);
         CHECK(pitches(*d) == std::vector<int>{50, 54, 57, 62, 66});
         for (const ChordTone& t : *d) CHECK((t.pitch % 12 == 2 || t.pitch % 12 == 6 || t.pitch % 12 == 9));
-        // ueber den letzten Bund hinaus oder unter den Sattel: nichts
+        // beyond the last fret or below the nut: nothing
         CHECK_FALSE(tonesOfChordDiagram(c, s, kFretsMax - 1));
         CHECK_FALSE(tonesOfChordDiagram(c, s, -1));
 
-        // eine andere Stimmung passt nicht (Drop D), ein Voicing passt zu keinem Saiteninstrument
+        // a different tuning does not fit (Drop D), a voicing fits no string instrument
         StringSet dropD = guitar();
         dropD.openNote[0] = 38;
         CHECK_FALSE(fitsWith(c, dropD));
@@ -230,15 +230,15 @@ TEST_SUITE("LoopChord")
 
     TEST_CASE("Loop chord 26a: the tones of a voicing and the notes for a pattern")
     {
-        const Chord first = voicing({0, 3, 8});  // C-Dur, erste Umkehrung auf E
+        const Chord first = voicing({0, 3, 8});  // C major, first inversion on E
         CHECK(pitches(*tonesOfVoicing(first, 64)) == std::vector<int>{64, 67, 72});
         for (const ChordTone& t : *tonesOfVoicing(first, 64)) CHECK(t.stringIndex == -1);
         CHECK_FALSE(tonesOfVoicing(first, kPitchMax - 2));
         CHECK_FALSE(tonesOfVoicing(first, kPitchMin - 1));
-        CHECK_FALSE(tonesOfVoicing(cDur(), 60));      // ein Griffbild ist kein Voicing
+        CHECK_FALSE(tonesOfVoicing(cDur(), 60));      // a chord diagram is not a voicing
         CHECK_FALSE(tonesOfChordDiagram(first, guitar()));
 
-        // die Noten: alle am Schritt, so lang, Lautstaerke 1; das Griffbild setzt die Saiten (S-M2 a)
+        // the notes: all at the step, equally long, volume 1; the chord diagram sets the strings (S-M2 a)
         const std::vector<Note> grip = chordNotes(cDur(), guitar(), 8, 4, 0);
         REQUIRE(grip.size() == 5);
         for (const Note& n : grip)
@@ -254,9 +254,9 @@ TEST_SUITE("LoopChord")
         REQUIRE(keys.size() == 3);
         CHECK(keys[0].height == 52);
         CHECK(keys[2].stringIndex == -1);
-        // nicht zu setzen: leer
+        // cannot be placed: empty
         CHECK(chordNotes(cDur(), StringSet{}, 0, 1, 0).empty());
-        // Schritt und Laenge in ihren Grenzen
+        // Step and length within their limits
         const std::vector<Note> limit = chordNotes(first, StringSet{}, -3, 0, 60);
         CHECK(limit.front().step == 0);
         CHECK(limit.front().length == 1);
@@ -268,7 +268,7 @@ TEST_SUITE("LoopChord")
         REQUIRE(throwaway.folder.isValid());
         CHECK(ownChordFolder().endsWith(QStringLiteral("/chords")));
         CHECK(ownChords().empty());
-        CHECK(ownChordFile(QStringLiteral("Mein C")).isEmpty());  // kein gueltiger Name
+        CHECK(ownChordFile(QStringLiteral("Mein C")).isEmpty());  // not a valid name
         const QString file = ownChordFile(QStringLiteral("mein_c"));
         CHECK(file.endsWith(QStringLiteral("/chords/mein_c.lvchord")));
         REQUIRE(saveChord(file, cDur()));
@@ -279,7 +279,7 @@ TEST_SUITE("LoopChord")
 
         const std::vector<Chord> own = ownChords();
         REQUIRE(own.size() == 2);
-        CHECK(own[0].title == QStringLiteral("C major"));  // nach Titel
+        CHECK(own[0].title == QStringLiteral("C major"));  // by title
         CHECK(own[0].name == QStringLiteral("user:mein_c"));
         CHECK(own[1].name == QStringLiteral("user:c9_shell"));
 
@@ -292,7 +292,7 @@ TEST_SUITE("LoopChord")
         CHECK_FALSE(getChord(QStringLiteral("user:gibt_es_nicht"), fetched));
         CHECK_FALSE(getChord(QStringLiteral("guitar/gibt_es_nicht"), fetched));
 
-        // ohne Titel in der Datei gilt der Dateiname
+        // without a title in the file the file name applies
         Chord withoutTitle = cDur();
         withoutTitle.title.clear();
         const QString free = throwaway.folder.filePath(QStringLiteral("frei/g_shape.lvchord"));
@@ -303,22 +303,22 @@ TEST_SUITE("LoopChord")
 
     TEST_CASE("Loop chord 26b: the bundled templates — number per folder; each one reads and sounds its kind")
     {
-        // die Zahl je Ordner aus `asset/loop/chords/make_chords.py` (wer neu erzeugt, stellt sie nach)
+        // the count per folder from `asset/loop/chords/make_chords.py` (whoever regenerates, updates it)
         struct Folder
         {
             const char* name;
             int number;
-            std::vector<int> empty;  // leer = Voicings
+            std::vector<int> empty;  // empty = voicings
             bool computed;
         };
         const std::vector<Folder> folder = {
             {"guitar", 2069, {40, 45, 50, 55, 59, 64}, false}, {"ukulele", 2114, {67, 60, 64, 69}, false},
             {"drop_d", 468, {38, 45, 50, 55, 59, 64}, true},   {"bass", 426, {28, 33, 38, 43}, true},
             {"violin", 420, {55, 62, 69, 76}, true},           {"voicings", 876, {}, false},
-            // seit S240 (34k-8f, GR1 a): Laute und Oud des Kerns, gerechnet bis zum 12. Bund
+            // since S240 (34k-8f, GR1 a): lute and oud of the core, computed up to the 12th fret
             {"lute", 468, {38, 41, 43, 48, 53, 57, 62, 67}, true}, {"oud", 468, {36, 41, 45, 50, 55, 60}, true},
         };
-        // die Arten der gerechneten Griffbilder (wie ABSTAENDE im Skript; Lehrbuchwissen)
+        // the kinds of the computed chord diagrams (like ABSTAENDE in the script; textbook knowledge)
         const std::map<QString, std::vector<int>> intervals = {
             {QStringLiteral("major"), {0, 4, 7}},  {QStringLiteral("minor"), {0, 3, 7}},    {QStringLiteral("7"), {0, 4, 7, 10}},
             {QStringLiteral("maj7"), {0, 4, 7, 11}}, {QStringLiteral("m7"), {0, 3, 7, 10}}, {QStringLiteral("sus2"), {0, 2, 7}},
@@ -327,7 +327,7 @@ TEST_SUITE("LoopChord")
             {QStringLiteral("add9"), {0, 4, 7, 14}},
         };
         const QDir basis(looptest::repoRoot().filePath(QStringLiteral("asset/loop/chords")));
-        // seit S167 (AK1 a) nur Sammlungen, keine Ordner mit einzelnen Dateien mehr
+        // since S167 (AK1 a) only collections, no more folders with single files
         CHECK(basis.entryList({QStringLiteral("*.lvchords")}, QDir::Files).size() == static_cast<int>(folder.size()));
         CHECK(basis.entryList(QDir::Dirs | QDir::NoDotAndDotDot).isEmpty());
         int togetherCount = 0;
@@ -359,7 +359,7 @@ TEST_SUITE("LoopChord")
                 const auto tones = tonesOfChordDiagram(a, strings);
                 REQUIRE(tones.has_value());
                 if (!o.computed) continue;
-                // gerechnet (S-T4 a): nur Toene der Art, der Grundton im Bass, hoechstens vier Buende
+                // computed (S-T4 a): only tones of the kind, the root note in the bass, at most four frets
                 REQUIRE(intervals.count(a.art) == 1);
                 std::vector<int> steps;
                 for (const int s : intervals.at(a.art)) steps.push_back((a.rootNote + s) % 12);
@@ -383,8 +383,8 @@ TEST_SUITE("LoopChord")
         }
         CHECK(togetherCount == 7309);
 
-        // bekannte Griffe: C-Dur in der ersten Lage (chords-db x32010), ein Voicing — das Programm
-        // findet sie bei der Nennung `<sammlung>/<name>` (vom Arbeitsordner aus)
+        // known grips: C major in first position (chords-db x32010), a voicing — the program
+        // finds them by the ref `<collection>/<name>` (from the working folder)
         Chord c;
         REQUIRE(getChord(QStringLiteral("guitar/c_major_1"), c));
         CHECK(c.frets == std::vector<int>{-1, 3, 2, 0, 1, 0});
@@ -399,13 +399,13 @@ TEST_SUITE("LoopChord")
         CHECK_FALSE(getChord(QStringLiteral("keine_sammlung/c_major_1"), missing));
 
         CHECK(static_cast<int>(bundledChords().size()) == togetherCount);
-        // je Stimmung nur ihre Sammlung — gleich dem Filter ueber alle
+        // per tuning only its collection — the same as the filter over all
         CHECK(bundledChords(guitar()) == fittingChords(bundledChords(), guitar()));
         CHECK(bundledChords(guitar()).size() == 2069);
         CHECK(bundledChords(StringSet{}) == fittingChords(bundledChords(), StringSet{}));
         CHECK(bundledChords(StringSet{}).size() == 876);
         StringSet foreign;
-        foreign.openNote = {41, 46, 51, 56, 60, 65};  // eine Stimmung ohne Sammlung
+        foreign.openNote = {41, 46, 51, 56, 60, 65};  // a tuning without a collection
         CHECK(bundledChords(foreign).empty());
     }
 
@@ -437,13 +437,13 @@ TEST_SUITE("LoopChord")
         CHECK(s.name == QStringLiteral("probe"));
         CHECK(s.description == QStringLiteral("Probe"));
         CHECK(s.emptyStrings == std::vector<int>{40, 45, 50, 55, 59, 64});
-        // der doppelte, die fremde Stimmung, das Voicing in einer Sammlung mit Stimmung, der Name ohne Nennung: weg
+        // the duplicate, the foreign tuning, the voicing in a collection with a tuning, the name without a ref: gone
         REQUIRE(s.chords.size() == 2);
         CHECK(s.chords[0].name == QStringLiteral("probe/c_eins"));
         CHECK(s.chords[0].title == QStringLiteral("C"));
         CHECK(s.chords[1].title == QStringLiteral("ohne_titel"));
 
-        // Voicings: ohne `open`, ein Griffbild faellt weg
+        // Voicings: without `open`, a chord diagram is dropped
         REQUIRE(loadChordCollection(write(QStringLiteral("v.lvchords"), QByteArray(R"({"format": "lumiviz-chord-collection", "version": 1,
             "chords": [{"name": "c_root", )") + grip + R"(, "voicing": [0, 4, 7]},
                        {"name": "griff", )" + grip + R"(, "strings": {"open": [40, 45, 50, 55, 59, 64], "frets": [-1, 3, 2, 0, 1, 0]}}]})"),
@@ -452,7 +452,7 @@ TEST_SUITE("LoopChord")
         REQUIRE(s.chords.size() == 1);
         CHECK(s.chords[0].intervals == std::vector<int>{0, 4, 7});
 
-        // eine Fassung von morgen, ein fremdes Format, kein JSON
+        // a version from tomorrow, a foreign format, no JSON
         bool tooNew = false;
         CHECK_FALSE(loadChordCollection(write(QStringLiteral("neu.lvchords"),
                                                 R"({"format": "lumiviz-chord-collection", "version": 2, "chords": []})"),
@@ -460,7 +460,7 @@ TEST_SUITE("LoopChord")
         CHECK(tooNew);
         CHECK_FALSE(loadChordCollection(write(QStringLiteral("fremd.lvchords"), R"({"format": "lumiviz-chord", "version": 1})"), s));
         CHECK_FALSE(loadChordCollection(write(QStringLiteral("kaputt.lvchords"), "{ kein json"), s));
-        CHECK(s.name == QStringLiteral("v"));  // bleibt, wenn nichts gelesen wurde
+        CHECK(s.name == QStringLiteral("v"));  // stays if nothing was read
     }
 
     TEST_CASE("Loop chord 26a: data backup and Publish know the chords")
@@ -476,7 +476,7 @@ TEST_SUITE("LoopChord")
         CHECK(pk::kindOfFile(QStringLiteral("a/b.LVCHORD")) == pk::Art::Chord);
         CHECK(pk::artText(pk::Art::Chord) == QStringLiteral("lvchord"));
 
-        // ein eigener Akkord als Hauptding: er nennt nichts, heisst beim Empfaenger wie hier
+        // an own chord as the main item: it refers to nothing and has the same name at the receiver as here
         OwnFolder throwaway;
         const QString file = ownChordFile(QStringLiteral("mein_c"));
         REQUIRE(saveChord(file, cDur()));
@@ -488,7 +488,7 @@ TEST_SUITE("LoopChord")
         CHECK(foundItem.dependencies.empty());
         CHECK(foundItem.bundled.empty());
         CHECK(foundItem.missing.empty());
-        // nicht lesbar: kein Fund
+        // not readable: no match
         QFile broken(throwaway.folder.filePath(QStringLiteral("kaputt.lvchord")));
         REQUIRE(broken.open(QIODevice::WriteOnly));
         broken.write("{");

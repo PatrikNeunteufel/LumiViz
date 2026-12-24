@@ -1,14 +1,14 @@
 /**
  ****************************************************************************************
- * @file   test_LoopInstrumentToene.cpp
- * @brief  Loop: jeder Ton der mitgelieferten Instrumente hat seine Tonhoehe und seine Laenge
+ * @file   test_LoopInstrumentTones.cpp
+ * @brief  Loop: every tone of the bundled instruments has its pitch and its length
  *
  * @author Patrik Neunteufel
  * @date   December 2026
  *
  * @details
- * Ohne Ton, ohne Fenster, ohne Audio-Engine: die Toene werden gerechnet und nachgezaehlt.
- * Bis S304 (TA1 a) in `test_LoopInstrument.cpp`.
+ * Without sound, without a window, without the audio engine: the tones are computed and counted.
+ * Until S304 (TA1 a) in `test_LoopInstrument.cpp`.
  ****************************************************************************************
  */
 
@@ -50,8 +50,8 @@ namespace
 
 constexpr int kRate = 44100;
 
-/// Qt-Anwendung fuer einen Fall: der Programmordner, von dem aus das Programm
-/// `asset/loop` sucht (das Kit und die mitgelieferten Instrumente).
+/// Qt application for one case: the program folder from which the program looks for
+/// `asset/loop` (the kit and the bundled instruments).
 struct InstrumentApp
 {
     int argc = 1;
@@ -64,7 +64,7 @@ using looptest::soundsWithoutEngine;
 using looptest::readWav;
 using looptest::repoRoot;
 
-/// Ein Loop mit einem Instrument-Muster von vier Takten (64 Schritte) in einem Kanal.
+/// A loop with an instrument pattern of four bars (64 steps) in one channel.
 Loop noteLoop(std::vector<Note> notes, const QString& instrument = QStringLiteral("organ"))
 {
     Loop loop;
@@ -87,8 +87,8 @@ float peak(const std::vector<float>& data)
     return largest;
 }
 
-/// Die Periode eines Tons in Abtastwerten, aus der Autokorrelation eines
-/// Ausschnitts — die Verschiebung mit der groessten Uebereinstimmung.
+/// The period of a tone in samples, from the autocorrelation of an
+/// excerpt — the shift with the largest agreement.
 int period(const Sound& sound, int ab, int length, int from, int to)
 {
     int best = from;
@@ -108,7 +108,7 @@ int period(const Sound& sound, int ab, int length, int from, int to)
     return best;
 }
 
-/// Stereo-Werte als WAV mit 16 Bit schreiben (fuer die Hoerproben).
+/// Write stereo values as a WAV with 16 bits (for the listening samples).
 bool writeWav(const QString& filePath, const std::vector<float>& data, int rate)
 {
     QFile file(filePath);
@@ -146,24 +146,29 @@ TEST_SUITE("LoopInstrumentTones")
         CHECK(toneHz(57) == doctest::Approx(220.0));
         CHECK(toneName(60) == QStringLiteral("C4"));
         CHECK(toneName(61) == QStringLiteral("C#4"));
-        CHECK(toneName(kPitchMin) == QStringLiteral("A0"));  // seit S132 (S-T1 a) der Umfang eines Klaviers; bis dahin C1
-        CHECK(toneName(kPitchMax) == QStringLiteral("C8"));  // bis dahin C7
+        CHECK(toneName(kPitchMin) == QStringLiteral("A0"));  // since S132 (S-T1 a) the key range of a piano; until then C1
+        CHECK(toneName(kPitchMax) == QStringLiteral("C8"));  // until then C7
 
-        // die mitgelieferten Instrumente: die Dateien unter asset/loop/instruments, nach Titel sortiert
-        const InstrumentApp app;  // der Programmordner fuer die Suche nach dem Ordner
+        // the bundled instruments: the files under asset/loop/instruments, sorted by title
+        const InstrumentApp app;  // the program folder for the search for the folder
         CHECK(QDir(instrumentFolder()).dirName() == QStringLiteral("instruments"));
         const std::vector<Instrument>& all = instruments();
-        // sieben allgemeine und sieben fuer House (Wunsch Patrik S110), dazu sechzehn aus
-        // Schichten, sieben davon ungewoehnlich, und neunzehn fuer die Genre-Beispiele
-        // (Wunsch Patrik S111), sechs gerechnete Drums (Stufe 11f, S117); S123: elf aus Formen,
-        // dreizehn aus mitgelieferten Samples, elf Drums mehr (sechs gerechnet, fuenf aus Samples)
-        // und drei Besen (S124, Stufe 21d)
-        // S178 (34g, KS4 a): neun aus dem Kern `bar`; die Nachbildungen marimba, vibraphone, kalimba heissen synth_<name>
-        // S179 (34h, TM4 a): sieben aus dem Kern `membrane`; die Nachbildung conga heisst synth_conga
-        REQUIRE(all.size() == 143);  // S302 (31h-1): grand_piano_glass, grand_piano_glass_thin; S274 (34m-9): alphorn; S273 (34m-9): trombone, trumpet; S262 (GS-4): classical_guitar_6d; S243 (34k-9): harpsichord, concert_harp, classical_guitar, lute, oud; S192 (34j-8): accordion, harmonium, melodica, harmonica; S181 (34i): upright_piano, honky_tonk_piano, electric_grand_piano, clavinet_modal; S157 (31d-8): grand_piano; S133 (Stufe 23g): acht alte als <name>_old, sechs neue (S-G3 a)
+        // seven general ones and seven for House (request Patrik S110), plus sixteen made of
+        // layers, seven of them unusual, and nineteen for the genre examples
+        // (request Patrik S111), six computed drums (stage 11f, S117); S123: eleven made of shapes,
+        // thirteen from bundled samples, eleven more drums (six computed, five from samples)
+        // and three brushes (S124, stage 21d)
+        // S178 (34g, KS4 a): nine from the core `bar`; the replicas marimba, vibraphone, kalimba are called synth_<name>
+        // S179 (34h, TM4 a): seven from the core `membrane`; the replica conga is called synth_conga
+        REQUIRE(all.size() == 143);  // S302 (31h-1): grand_piano_glass, grand_piano_glass_thin; S274 (34m-9): alphorn;
+                                     // S273 (34m-9): trombone, trumpet; S262 (GS-4): classical_guitar_6d; S243 (34k-9):
+                                     // harpsichord, concert_harp, classical_guitar, lute, oud; S192 (34j-8): accordion,
+                                     // harmonium, melodica, harmonica; S181 (34i): upright_piano, honky_tonk_piano,
+                                     // electric_grand_piano, clavinet_modal; S157 (31d-8): grand_piano; S133 (stage
+                                     // 23g): eight old ones as <name>_old, six new ones (S-G3 a)
         for (std::size_t i = 1; i < all.size(); ++i)
             CHECK(all[i - 1].title.compare(all[i].title, Qt::CaseInsensitive) <= 0);
-        CHECK(all.front().title == QStringLiteral("808 Bass"));  // Ziffern stehen vor Buchstaben
+        CHECK(all.front().title == QStringLiteral("808 Bass"));  // digits come before letters
         CHECK(all.back().title == QStringLiteral("Xylophone"));
         for (const char* name : {"bass", "guitar", "lead", "organ", "piano", "strings", "violin", "acid_bass",
                                  "chord_stab", "house_organ", "house_piano", "pluck", "sub_bass", "warm_pad",
@@ -189,12 +194,12 @@ TEST_SUITE("LoopInstrumentTones")
             CAPTURE(name);
             const Instrument* found = findInstrument(QString::fromLatin1(name));
             REQUIRE(found != nullptr);
-            CHECK(found->name == QString::fromLatin1(name));  // ein mitgeliefertes heisst wie seine Datei
+            CHECK(found->name == QString::fromLatin1(name));  // a bundled one is called like its file
             CHECK_FALSE(found->title.isEmpty());
         }
         CHECK(findInstrument(QStringLiteral("house_piano"))->title == QStringLiteral("House Piano"));
         CHECK(findInstrument(QStringLiteral("tuba")) == nullptr);
-        CHECK(findInstrument(instrumentDefault()) != nullptr);  // das Instrument eines neuen Musters gibt es
+        CHECK(findInstrument(instrumentDefault()) != nullptr);  // the instrument of a new pattern exists
         CHECK(findInstrument(QStringLiteral("guitar"))->layers[0].oscillation == Oscillation::String);
         CHECK(findInstrument(QStringLiteral("strings"))->layers[0].voices == 3);
 
@@ -202,13 +207,14 @@ TEST_SUITE("LoopInstrumentTones")
         {
             CAPTURE(instrument.name.toStdString());
             CHECK(findInstrument(instrument.name) == &instrument);
-            // eine bis vier Schichten, alle an; die erste liegt auf der Note und setzt gleich ein
+            // one to four layers, all on; the first lies on the note and starts at once
             REQUIRE_FALSE(instrument.layers.empty());
             CHECK(instrument.layers.size() <= static_cast<std::size_t>(kLayersMax));
-            // (die sechs Drums aus Stufe 11f nicht: sie sind fuer die Note C2 gebaut und tragen, wohin
-            // der Schlag gehoert, als Transpose — ihre Tonhoehe prueft der Fall „Loop Instrument 11f")
-            // (S128, Entscheide Patrik C2 a und C2-G a: Cowbell und Clave sind Aufnahmen, ihr Grundton liegt auf der
-            // Note der Loops — 81 und 84 —, nicht auf der Tonhoehe des Schlags; die Werte haelt test_LoopWerte fest)
+            // (not the six drums from stage 11f: they are built for the note C2 and carry where
+            // the strike belongs as Transpose — their pitch is checked by the case "Loop Instrument 11f")
+            // (S128, decisions Patrik C2 a and C2-G a: Cowbell and Clave are recordings, their fundamental lies on the
+            // note of the loops — 81 and 84 —, not on the pitch of the strike; the values are pinned down by
+            // test_LoopWerte)
             const bool strike = instrument.art == QStringLiteral("drums") || instrument.name == QStringLiteral("cowbell") ||
                                 instrument.name == QStringLiteral("clave");
             if (!strike) CHECK(instrument.layers[0].offsetSemitones == 0);
@@ -221,11 +227,12 @@ TEST_SUITE("LoopInstrumentTones")
                 longestReleaseTail = std::max(longestReleaseTail, layer.releaseMs);
                 vibrato = std::max(vibrato, layer.vibratoCent);
             }
-            // A4, eine halbe Sekunde gehalten: so lang wie die Note und der laengste Ausklang;
-            // Sample-Schichten (S123) bekommen ihre Aufnahme vorher aus der WAV-Datei
+            // A4, held half a second: as long as the note and the longest release tail;
+            // sample layers (S123) get their recording from the WAV file beforehand
             looptest::rememberSamplesWithoutEngine(instrument);
-            // S274 (NT1 a): klingt A4 auf dem Instrument nicht (das Alphorn spielt nur seine Naturtoene), schweigt die Taste,
-            // und gerechnet wird die naechste spielbare; ihre Tonhoehe (n · Fis1) prueft test_InstrumentModelsBlech
+            // S274 (NT1 a): if A4 does not sound on the instrument (the alphorn plays only its natural tones), the key
+            // is silent, and the next playable one is computed; its pitch (n · F♯1) is checked by
+            // test_InstrumentModelsBlech
             const auto playable = corePlayableKeys(instrument);
             const bool naturalTonesOnly = !keyIsSounding(playable, 69);
             int probe = 69;
@@ -237,8 +244,8 @@ TEST_SUITE("LoopInstrumentTones")
             }
             const Sound tone = renderTone(instrument, probe, 500.0, kRate);
             const std::int64_t releaseTail = std::llround(std::max(5.0, longestReleaseTail) * kRate / 1000.0);
-            // die Hammer-Saite (S157, 31d-8: grand_piano) rechnet ihre Laenge selbst — gehalten, dann der
-            // Nachklang unter dem Daempfer und die Antwort des Bodens (geprueft in test_LoopHammerTon.cpp)
+            // the hammer string (S157, 31d-8: grand_piano) computes its length itself — held, then the
+            // tail under the damper and the response of the soundboard (checked in test_LoopHammerTone.cpp)
             const bool hammer = isCoreLayer(instrument.layers[0]);
             if (hammer)
                 CHECK(tone.frames() > 22050);
@@ -248,11 +255,12 @@ TEST_SUITE("LoopInstrumentTones")
             MESSAGE(instrument.title.toStdString() << ": A4, " << tone.frames() << " samples, peak "
                                                    << std::to_string(largest));
             CHECK(largest > 0.05f);
-            // Seit Stufe 27c steht das Volume der Instrumente auf dem Bezug (LL2 a; die Lautheit haelt
-            // test_LoopPegel.cpp fest), der Schutz vor Uebersteuern sitzt am Ausgang (LL7 a) — eine
-            // Spitze ueber 0,75 ist dort kein Fehler mehr. Die Drums bleiben bis Stufe 27d, wie sie sind.
-            // S179 (34h-6): die Kit-Trommeln des Kerns `membrane` stehen wie jedes Kern-Instrument auf dem Bezug (Spitze um
-            // 2 bei ff); leiser macht sie das Volume ihres Kits (modelled_drums: Bassdrum 0,42) — die Grenze gilt ihnen nicht
+            // Since stage 27c the Volume of the instruments is at the reference (LL2 a; the loudness is pinned down by
+            // test_LoopLevel.cpp), the protection against clipping sits at the output (LL7 a) — a
+            // peak above 0.75 is no longer an error there. The drums stay as they are until stage 27d.
+            // S179 (34h-6): the kit drums of the core `membrane` are at the reference like every core instrument (peak
+            // around 2 at ff); the Volume of their kit makes them softer (modelled_drums: bass drum 0.42) — the limit
+            // does not apply to them
             const bool drum = instrument.art == QLatin1String("drums") &&
                               !(isCoreLayer(instrument.layers[0]) && instrument.layers[0].coreName == QStringLiteral("membrane"));
             if (drum) CHECK(largest <= 0.75f);
@@ -264,10 +272,11 @@ TEST_SUITE("LoopInstrumentTones")
                 if (tone.data[i] != tone.data[i + 1]) bothSame = false;
             }
             CHECK(isFinite);
-            // beide Seiten gleich — ausser eine Schicht steht mit Pan zur Seite oder spielt Stereo XY
-            // (S123: Instrumente aus Formen, etwa Rings Choir und Atom Bell), oder die Hammer-Saite klingt
-            // durch einen Koerper mit Hoerorten links und rechts (31c-7; S244: Harfe, Cembalo, Laute, Oud haben einen
-            // Hoerort und klingen auf beiden Seiten gleich — die Zahl der Hoerorte steht im Koerper, nicht im Test)
+            // both sides equal — unless a layer sits to the side with Pan or plays Stereo XY
+            // (S123: instruments made of shapes, such as Rings Choir and Atom Bell), or the hammer string sounds
+            // through a body with listening points left and right (31c-7; S244: harp, harpsichord, lute, oud have one
+            // listening point and sound the same on both sides — the number of listening points is in the body, not in
+            // the test)
             const bool stereo = std::any_of(instrument.layers.begin(), instrument.layers.end(), [](const Layer& s) {
                 if (s.pan != 0.0 || s.stereoXY) return true;
                 if (!isCoreLayer(s) || s.bodyRef.isEmpty()) return false;
@@ -275,14 +284,15 @@ TEST_SUITE("LoopInstrumentTones")
                 return noiseFloor && noiseFloor->left != noiseFloor->right;
             });
             CHECK(bothSame == !stereo);
-            // der Klang endet bei null: kein Knacken am Ende
+            // the sound ends at zero: no click at the end
             CHECK(std::abs(tone.data[tone.data.size() - 2]) < 0.002f);
-            // die Tonhoehe: 440 Hz sind 100,2 Abtastwerte je Schwingung — mit Vibrato schwankt
-            // sie um so viele Cent, wie das Instrument angibt (die Sirene: 100)
+            // the pitch: 440 Hz are 100.2 samples per oscillation — with vibrato it fluctuates
+            // by as many cents as the instrument states (the siren: 100)
             const double fluctuation = std::exp2(std::max(vibrato, 20.0) / 1200.0);
-            // S178 (34g): die Stabspiele des Kerns `bar` sind unharmonisch (Glockenspiel und Celesta 1 : 2,76 : 5,40), die
-            // Roehrenglocken klingen eine Oktave unter Mode 4 (IC) — die Periode passt dort nicht; geprueft wird am Ton,
-            // dass die erste Mode liegt, wo der Kern sie hinlegt (f_1 = f_Note · fundamentalRatio), eine Oktave tiefer halb so hoch
+            // S178 (34g): the bar instruments of the core `bar` are inharmonic (glockenspiel and celesta 1 : 2.76 :
+            // 5.40), the tubular bells sound an octave below mode 4 (IC) — the period does not fit there; what is
+            // checked on the tone is that the first mode lies where the core puts it (f_1 = f_Note · fundamentalRatio),
+            // an octave lower at half the height
             const bool isToneBar = isCoreLayer(instrument.layers[0]) && instrument.layers[0].coreName == QStringLiteral("bar");
             if (isToneBar)
             {
@@ -311,9 +321,9 @@ TEST_SUITE("LoopInstrumentTones")
                 CHECK(std::abs(firstMode(tone, 69)) < 15.0);
                 CHECK(std::abs(firstMode(renderTone(instrument, 57, 500.0, kRate), 57)) < 15.0);
             }
-            // S179 (34h): die Trommeln des Kerns `membrane` spielen einen Ton fuer die ganze Rolle (die Note waehlt nichts) —
-            // die Pauke legt ihre (1,1) auf die Note in ihrem Umfang C3–G3; beides prueft test_InstrumentModelsMembran am Kern
-            // (A4 und A3 liegen ausserhalb, die Periode passt dort nicht)
+            // S179 (34h): the drums of the core `membrane` play one tone for the whole role (the note selects nothing) —
+            // the timpani puts its (1,1) on the note within its key range C3–G3; both are checked by
+            // test_InstrumentModelsMembran at the core (A4 and A3 lie outside, the period does not fit there)
             const bool isDrumCore = isCoreLayer(instrument.layers[0]) && instrument.layers[0].coreName == QStringLiteral("membrane");
             if (!strike && !isDrumCore && !naturalTonesOnly &&
                 !(isToneBar && (instrument.name == QStringLiteral("glockenspiel") || instrument.name == QStringLiteral("celesta") ||
@@ -322,15 +332,15 @@ TEST_SUITE("LoopInstrumentTones")
                 const int p = period(tone, 6000, 4000, 80, 125);
                 CHECK(p >= std::floor(100.2 / fluctuation) - 1);
                 CHECK(p <= std::ceil(100.2 * fluctuation) + 1);
-                // eine Oktave tiefer die doppelte Periode
+                // an octave lower, twice the period
                 const Sound low = renderTone(instrument, 57, 500.0, kRate);
                 const int pLow = period(low, 6000, 4000, 160, 250);
                 CHECK(pLow >= std::floor(200.5 / fluctuation) - 1);
                 CHECK(pLow <= std::ceil(200.5 * fluctuation) + 1);
             }
-            // derselbe Aufruf ergibt dieselben Werte
+            // the same call gives the same values
             CHECK(renderTone(instrument, probe, 500.0, kRate).data == tone.data);
-            // die Raender des Umfangs und eine andere Abtastrate rechnen ohne Unsinn
+            // the edges of the key range and another sample rate compute without nonsense
             for (const int height : {kPitchMin, kPitchMax})
             {
                 const Sound rim = renderTone(instrument, height, 200.0, 48000);
@@ -342,11 +352,11 @@ TEST_SUITE("LoopInstrumentTones")
                 if (drum) CHECK(peak(rim.data) <= 0.9f);
             }
         }
-        // eine laengere Note ist ein laengerer Klang; ohne Dauer oder Rate gibt es keinen
+        // a longer note is a longer sound; without a duration or rate there is none
         CHECK(renderTone(all[0], 60, 1000.0, kRate).frames() > renderTone(all[0], 60, 500.0, kRate).frames());
         CHECK(renderTone(all[0], 60, 0.0, kRate).frames() == 0);
         CHECK(renderTone(all[0], 60, 500.0, 0).frames() == 0);
-        // hoechstens `kTonMaxSekunden`
+        // at most `kToneMaxSeconds`
         CHECK(renderTone(*findInstrument(QStringLiteral("organ")), 60, 60000.0, 8000).frames() ==
               static_cast<std::int64_t>(kToneMaxSeconds * 8000));
     }

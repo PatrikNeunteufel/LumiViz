@@ -1,15 +1,15 @@
 /**
- * @file test_ShapeSpruenge.cpp
- * @brief Klang aus einer Form, Stufe 20d: mehrere Konturen — die drei Arten
- *        der Spruenge im Ton, Bridge und Use as im Fenster Edit shape, Save
- *        mit Layers im Creator und die Farben der Schichten
- *        (docs/audio/Shape_Konzept.md §6, §8a, §9; Entscheide Patrik B1,
- *        B2 d, G1 a, G2 a, S120, und L1 a, F1 a, S122)
+ * @file test_ShapeJumps.cpp
+ * @brief Sound from a shape, stage 20d: several contours — the three kinds
+ *        of jumps in the tone, Bridge and Use as in the window Edit shape, Save
+ *        with Layers in the Creator and the colors of the layers
+ *        (docs/audio/Shape_Konzept.md §6, §8a, §9; decisions by Patrik B1,
+ *        B2 d, G1 a, G2 a, S120, and L1 a, F1 a, S122)
  *
- * Ohne Ton und ohne gezeigtes Fenster; eigene Formen und Instrumente in
- * Wegwerf-Ordnern. `LUMIVIZ_SHAPE_SPRUENGE_BILD=<datei.png>` legt ein Bild des
- * Fensters mit Bruecken und eines des Creators mit farbigen Schichten
- * (`_creator`) ab.
+ * Without sound and without a shown window; own shapes and instruments in
+ * throwaway folders. `LUMIVIZ_SHAPE_SPRUENGE_BILD=<datei.png>` stores an image of the
+ * window with bridges and one of the Creator with colored layers
+ * (`_creator`).
  */
 
 #include <doctest.h>
@@ -76,7 +76,7 @@ TEST_CASE("Shape jumps: in the order of the list; by the shortest paths; by hand
     shape::Drawing z;
     z.usage = shape::Usage::OnePath;
 
-    // --- zwei Quadrate in Reihenfolge der Liste: zwei Spruenge, je von Kante zu Kante (30)
+    // --- two squares in list order: two jumps, each from edge to edge (30)
     const int a = z.newContour(square(0.0, 0.0));
     const int b = z.newContour(square(50.0, 0.0));
     auto lines = shape::jumpLines(z);
@@ -84,10 +84,10 @@ TEST_CASE("Shape jumps: in the order of the list; by the shortest paths; by hand
     CHECK(QLineF(lines[0].first, lines[0].second).length() == doctest::Approx(30.0).epsilon(0.02));
     CHECK(QLineF(lines[1].first, lines[1].second).length() == doctest::Approx(30.0).epsilon(0.02));
     CHECK(shape::toneShape(z, 0).contours.size() == 2);
-    // eine Kontur allein: kein Sprung
+    // a single contour: no jump
     CHECK(shape::jumpLines(shape::Drawing{}).empty());
 
-    // --- Shortest: vier Quadrate an den Ecken, die Liste im Zickzack — die kuerzesten Wege sind kuerzer
+    // --- Shortest: four squares at the corners, the list in a zigzag — the shortest paths are shorter
     shape::Drawing corners;
     corners.usage = shape::Usage::OnePath;
     (void)corners.newContour(square(0.0, 0.0));
@@ -98,11 +98,11 @@ TEST_CASE("Shape jumps: in the order of the list; by the shortest paths; by hand
     corners.jumps = shape::Jumps::Shortest;
     const double brief = totalLength(shape::jumpLines(corners));
     INFO("List " << list << ", shortest " << brief);
-    CHECK(brief < list - 50.0);  // die Liste waehlt schon naechste Punkte: 386 gegen 320
-    CHECK(brief == doctest::Approx(4.0 * 80.0).epsilon(0.03));  // einmal herum, je 80 von Kante zu Kante
+    CHECK(brief < list - 50.0);  // the list already selects nearest points: 386 against 320
+    CHECK(brief == doctest::Approx(4.0 * 80.0).epsilon(0.03));  // once around, 80 each from edge to edge
     CHECK(shape::jumpLines(corners).size() == 4);
 
-    // --- von Hand: A — B — C in einer Reihe, B hat zwei Bruecken
+    // --- by hand: A — B — C in a row, B has two bridges
     shape::Drawing series;
     series.usage = shape::Usage::OnePath;
     series.jumps = shape::Jumps::ByHand;
@@ -113,11 +113,11 @@ TEST_CASE("Shape jumps: in the order of the list; by the shortest paths; by hand
     series.bridgings.push_back({ra, QPointF(20.0, 10.0), rb, QPointF(50.0, 10.0)});
     CHECK(shape::bridgingAllowed(series, rb, rc));
     series.bridgings.push_back({rb, QPointF(70.0, 10.0), rc, QPointF(100.0, 10.0)});
-    CHECK_FALSE(shape::bridgingAllowed(series, ra, rc));  // schloesse einen Ring ueber B
+    CHECK_FALSE(shape::bridgingAllowed(series, ra, rc));  // would close a ring through B
     CHECK_FALSE(shape::bridgingAllowed(series, ra, ra));
     CHECK_FALSE(shape::bridgingAllowed(series, ra, 99));
     lines = shape::jumpLines(series);
-    // B wird an der Bruecke zu C verlassen und kommt dort zurueck: vier Spruenge, jeder eine Bruecke (30)
+    // B is left at the bridge to C and comes back there: four jumps, each one a bridge (30)
     REQUIRE(lines.size() == 4);
     for (const auto& [from, to] : lines) CHECK(QLineF(from, to).length() == doctest::Approx(30.0).epsilon(0.02));
     const shape::ToneShape form = shape::toneShape(series, 0);
@@ -130,8 +130,8 @@ TEST_CASE("Shape jumps: in the order of the list; by the shortest paths; by hand
         if (k.keyRange < 1.0) partOfB += k.keyRange;
     }
     CHECK(sum == doctest::Approx(1.0));
-    CHECK(partOfB == doctest::Approx(1.0).epsilon(0.01));  // die beiden Stuecke von B ergeben B einmal ganz
-    // der Ton bleibt im Rahmen und springt nicht ins Leere
+    CHECK(partOfB == doctest::Approx(1.0).epsilon(0.01));  // the two pieces of B make up B exactly once
+    // the tone stays within the frame and does not jump into the void
     for (int n = 0; n < 2000; ++n)
     {
         const shape::Point p = shape::toneValue(form, n / 2000.0, 48.0);
@@ -139,12 +139,12 @@ TEST_CASE("Shape jumps: in the order of the list; by the shortest paths; by hand
         CHECK(std::abs(p) < 1.3);
     }
 
-    // eine Kontur ohne Bruecke kommt in Reihenfolge der Liste dazu
+    // a contour without a bridge is added in list order
     (void)series.newContour(square(0.0, 60.0));
     CHECK(shape::jumpLines(series).size() == 5);
-    // eine Kontur ohne Haken spielt nicht mit, ihre Bruecken auch nicht
+    // an unchecked contour does not take part, nor do its bridges
     series.contours[0].selected = false;
-    CHECK(shape::jumpLines(series).size() == 3);  // B, C, D: die Bruecke B–C hin und zurueck, D angehaengt
+    CHECK(shape::jumpLines(series).size() == 3);  // B, C, D: the bridge B–C there and back, D appended
     (void)a;
     (void)b;
 }
@@ -157,7 +157,7 @@ TEST_CASE("Shape jumps in the window: Bridge with the mouse; ring rejected; remo
     QApplication app{argc, argv};
 
     ShapeWindow window;
-    window.area()->resize(400, 400);  // die leere Ansicht 0 … 200: ein Bildpunkt ist eine halbe Einheit
+    window.area()->resize(400, 400);  // the empty view 0 … 200: one pixel is half a unit
     const int a = window.addContour(square(10.0, 10.0));
     const int b = window.addContour(square(60.0, 10.0));
     const int c = window.addContour(square(110.0, 10.0));
@@ -169,47 +169,47 @@ TEST_CASE("Shape jumps in the window: Bridge with the mouse; ring rejected; remo
     CHECK(layers->isEnabled());
     CHECK(numbers->text() == QStringLiteral("3 ticked contours · one layer each"));
 
-    // --- One path, in Reihenfolge der Liste: drei Spruenge
+    // --- One path, in list order: three jumps
     window.setUsage(shape::Usage::OnePath);
     CHECK(z.usage == shape::Usage::OnePath);
     CHECK(window.numbersLine() == QStringLiteral("3 contours · 3 jumps"));
     window.setJumps(shape::Jumps::ByHand);
     CHECK(window.numbersLine().contains(QStringLiteral("No bridges yet")));
 
-    // --- Bridge: ein Punkt auf A, einer auf B
+    // --- Bridge: one point on A, one on B
     window.setTool(ShapeCanvas::Tool::Bridging);
-    window.bridgingClick(QPointF(30.0, 20.0));  // die rechte Kante von A
+    window.bridgingClick(QPointF(30.0, 20.0));  // the right edge of A
     CHECK(window.bridgingMessage().contains(QStringLiteral("another contour")));
-    window.bridgingClick(QPointF(28.0, 20.0));  // noch einmal A: eine Bruecke verbindet zwei verschiedene
+    window.bridgingClick(QPointF(28.0, 20.0));  // A once more: a bridge connects two different ones
     CHECK(window.bridgingMessage().contains(QStringLiteral("two different contours")));
-    window.bridgingClick(QPointF(60.0, 20.0));  // die linke Kante von B
+    window.bridgingClick(QPointF(60.0, 20.0));  // the left edge of B
     REQUIRE(z.bridgings.size() == 1);
     CHECK(z.bridgings[0].from == a);
     CHECK(z.bridgings[0].to == b);
     CHECK(QLineF(z.bridgings[0].fromPoint, QPointF(30.0, 20.0)).length() < 1.0);
     CHECK(window.numbersLine() == QStringLiteral("3 contours · 3 jumps\n1 not reached by a bridge — added in list order"));
-    // daneben ins Leere
+    // next to it, into the void
     window.bridgingClick(QPointF(45.0, 150.0));
     CHECK(window.bridgingMessage() == QStringLiteral("Click on a contour"));
 
-    // --- B — C, dann A — C: ein Ring, nicht genommen
+    // --- B — C, then A — C: a ring, not accepted
     window.bridgingClick(QPointF(80.0, 20.0));
     window.bridgingClick(QPointF(110.0, 20.0));
     REQUIRE(z.bridgings.size() == 2);
     CHECK(window.numbersLine() == QStringLiteral("3 contours · 4 jumps"));
-    window.bridgingClick(QPointF(20.0, 30.0));   // die untere Kante von A
-    window.bridgingClick(QPointF(120.0, 30.0));  // die untere Kante von C
+    window.bridgingClick(QPointF(20.0, 30.0));   // the lower edge of A
+    window.bridgingClick(QPointF(120.0, 30.0));  // the lower edge of C
     CHECK(z.bridgings.size() == 2);
     CHECK(window.bridgingMessage().contains(QStringLiteral("close a ring")));
 
-    // --- ein Klick auf die Mitte einer Bruecke entfernt sie; Undo bringt sie wieder
+    // --- a click on the middle of a bridge removes it; Undo brings it back
     window.bridgingClick(QPointF(45.0, 20.0));
     CHECK(z.bridgings.size() == 1);
     CHECK(window.bridgingMessage() == QStringLiteral("Bridge removed"));
     REQUIRE(window.undo());
     CHECK(z.bridgings.size() == 2);
 
-    // --- per Aufruf: setzt One path und Drawn by hand; Remove einer Kontur nimmt ihre Bruecken mit
+    // --- by call: sets One path and Drawn by hand; Remove of a contour takes its bridges along
     window.setUsage(shape::Usage::Layers);
     CHECK_FALSE(window.setBridging(a, QPointF(), c, QPointF()));  // Ring
     REQUIRE(window.remove(b));
@@ -248,7 +248,7 @@ TEST_CASE("Shape jumps in the Creator: Save with Layers creates copies up to eig
     QApplication app{argc, argv};
     OwnFolders folder;
 
-    // --- die Farben (F1 a): Familien je Waveform, die n-te derselben Art die n-te Abstufung
+    // --- the colors (F1 a): families per waveform, the n-th of the same kind gets the n-th shade
     Instrument i;
     i.layers.assign(5, Layer{});
     i.layers[1].oscillation = Oscillation::Sawtooth;
@@ -258,12 +258,12 @@ TEST_CASE("Shape jumps in the Creator: Save with Layers creates copies up to eig
     const QColor sawtooth1 = layerColor(i, 1);
     CHECK(sinus1.isValid());
     CHECK(sinus1 != sinus2);
-    CHECK(sinus1.blue() > sinus1.red());  // Sine: Blau
-    CHECK(sawtooth1.red() > sawtooth1.blue());  // Saw: Rot
+    CHECK(sinus1.blue() > sinus1.red());  // Sine: blue
+    CHECK(sawtooth1.red() > sawtooth1.blue());  // Saw: red
     CHECK(layerColor(i, 3) != sawtooth1);
-    CHECK(layerColor(i, 4) == QColor(QStringLiteral("#2556a8")));  // die dritte Sine-Schicht: die dritte Abstufung
+    CHECK(layerColor(i, 4) == QColor(QStringLiteral("#2556a8")));  // the third Sine layer: the third shade
     CHECK_FALSE(layerColor(i, 9).isValid());
-    // eine eigene Farbe gilt statt der abgeleiteten — und steht in der Datei
+    // an own color applies instead of the derived one — and is in the file
     i.layers[0].color = QStringLiteral("#123456");
     CHECK(layerColor(i, 0) == QColor(QStringLiteral("#123456")));
     CHECK(derivedLayerColor(i, 0) == sinus1);
@@ -278,9 +278,9 @@ TEST_CASE("Shape jumps in the Creator: Save with Layers creates copies up to eig
     layers[0] = first;
     broken[QStringLiteral("layers")] = layers;
     REQUIRE(fromJson(broken, loaded));
-    CHECK(loaded.layers[0].color.isEmpty());  // keine Farbe: die abgeleitete
+    CHECK(loaded.layers[0].color.isEmpty());  // no color: the derived one
 
-    // --- eine Form mit drei Konturen in eigenen Farben; Shape-Schichten tragen die Farbe ihrer Kontur
+    // --- a shape with three contours in own colors; Shape layers carry the color of their contour
     shape::Drawing three;
     three.title = QStringLiteral("Drei");
     const int k1 = three.newContour(square(0.0, 0.0), QStringLiteral("Links"), QStringLiteral("#ff0000"));
@@ -288,7 +288,7 @@ TEST_CASE("Shape jumps in the Creator: Save with Layers creates copies up to eig
     const int k3 = three.newContour(square(100.0, 0.0), QString(), QStringLiteral("#0000ff"));
     REQUIRE(shape::saveOwnDrawing(three, QStringLiteral("drei")));
 
-    InstrumentCreator creator;  // nicht gezeigt
+    InstrumentCreator creator;  // not shown
     Instrument fresh;
     fresh.title = QStringLiteral("Drei Schichten");
     fresh.layers[0].oscillation = Oscillation::Form;
@@ -298,7 +298,7 @@ TEST_CASE("Shape jumps in the Creator: Save with Layers creates copies up to eig
     fresh.layers[0].color = QStringLiteral("#abcdef");
     creator.openInstrument(fresh);
 
-    // --- Save mit Layers: die offene Schicht die erste, je weitere eine Kopie dahinter
+    // --- Save with Layers: the open layer the first one, for each further one a copy after it
     REQUIRE(creator.openShapeEditing(false));
     REQUIRE(creator.shapeWindow()->save() == QStringLiteral("user:drei"));
     const auto& s = creator.instrument().layers;
@@ -308,31 +308,31 @@ TEST_CASE("Shape jumps in the Creator: Save with Layers creates copies up to eig
     CHECK(s[2].shapeContour == k3);
     CHECK(s[1].name == QStringLiteral("Pad · Mitte"));
     CHECK(s[2].name == QStringLiteral("Pad · Contour"));
-    CHECK(s[2].loudness == doctest::Approx(0.5));  // eine Kopie der offenen Schicht
-    CHECK(s[0].color == QStringLiteral("#abcdef"));  // die offene behaelt ihre eigene Farbe
-    CHECK(s[1].color.isEmpty());                     // die Kopien tragen die ihrer Kontur
+    CHECK(s[2].loudness == doctest::Approx(0.5));  // a copy of the open layer
+    CHECK(s[0].color == QStringLiteral("#abcdef"));  // the open one keeps its own color
+    CHECK(s[1].color.isEmpty());                     // the copies carry that of their contour
     CHECK(layerColor(creator.instrument(), 1) == QColor(QStringLiteral("#00ff00")));
     CHECK(layerColor(creator.instrument(), 2) == QColor(QStringLiteral("#0000ff")));
     CHECK(creator.shapeMessage().isEmpty());
-    // in der Liste der Schichten: der Farbpunkt
+    // in the list of layers: the color dot
     auto* list = creator.findChild<QListWidget*>(QStringLiteral("creatorLayers"));
     REQUIRE(list != nullptr);
     CHECK(list->item(1)->data(Qt::UserRole).toString() == QStringLiteral("#00ff00"));
     CHECK_FALSE(list->item(1)->icon().isNull());
-    // die eigene Farbe einer Schicht, und Automatic
+    // the own color of a layer, and Automatic
     creator.setLayerColor(2, QStringLiteral("#ffff00"));
     CHECK(list->item(2)->data(Qt::UserRole).toString() == QStringLiteral("#ffff00"));
     creator.setLayerColor(2, QString());
     CHECK(list->item(2)->data(Qt::UserRole).toString() == QStringLiteral("#0000ff"));
 
-    // --- One path: die offene Schicht spielt alle als einen Pfad
+    // --- One path: the open layer plays all of them as one path
     REQUIRE(creator.openShapeEditing(false));
     creator.shapeWindow()->setUsage(shape::Usage::OnePath);
     REQUIRE(creator.shapeWindow()->save() == QStringLiteral("user:drei"));
     CHECK(creator.layer().shapeContour == 0);
     CHECK(creator.instrument().layers.size() == 3);
 
-    // --- bis acht: mehr Konturen, als Platz ist — so viele, wie passen, und die Meldung
+    // --- up to eight: more contours than there is room — as many as fit, and the message
     shape::Drawing ten;
     ten.title = QStringLiteral("Zehn");
     for (int n = 0; n < 10; ++n) (void)ten.newContour(square(n * 30.0, 0.0));
@@ -343,7 +343,8 @@ TEST_CASE("Shape jumps in the Creator: Save with Layers creates copies up to eig
     REQUIRE(creator.openShapeEditing(false));
     REQUIRE(creator.shapeWindow()->save() == QStringLiteral("user:zehn"));
     CHECK(creator.instrument().layers.size() == static_cast<std::size_t>(kLayersMax));
-    // drei waren da (eine davon die offene, sie spielt die erste), fuenf kamen dazu, vier der neun weiteren passten nicht
+    // three were there (one of them the open one, it plays the first), five were added, four of the nine further ones
+    // did not fit
     CHECK(creator.shapeMessage() == QStringLiteral("4 ticked contours did not fit — an instrument holds 8 layers"));
 
     if (const QString target = qEnvironmentVariable("LUMIVIZ_SHAPE_SPRUENGE_BILD"); !target.isEmpty())
@@ -370,7 +371,7 @@ TEST_CASE("Shape jumps in the Creator: Save with Layers creates copies up to eig
 
 TEST_CASE("Shape Sichttest templates: Shape.lvfx and XyScope.lvfx load with their node")
 {
-    // die Vorlagen der Liste Sichttest_Shape (S122) — vom Arbeitsordner aus (die Test-Exe aus dem Projekt-Root starten)
+    // the presets of the list Sichttest_Shape (S122) — from the working folder (start the test exe from the project root)
     namespace me = lumi::multieffect;
     me::ChainNode chain;
     QStringList report;
@@ -385,5 +386,5 @@ TEST_CASE("Shape Sichttest templates: Shape.lvfx and XyScope.lvfx load with thei
     REQUIRE(scope.children.size() == 1);
     const auto* xy = std::get_if<me::XyScopeParams>(&scope.children[0].params);
     REQUIRE(xy != nullptr);
-    CHECK_FALSE(xy->rotate45);  // eine Schicht mit Stereo XY zeichnet ihre Form aufrecht
+    CHECK_FALSE(xy->rotate45);  // a layer with Stereo XY draws its shape upright
 }

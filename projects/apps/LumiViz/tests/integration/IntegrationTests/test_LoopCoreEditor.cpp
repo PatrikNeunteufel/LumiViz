@@ -1,17 +1,17 @@
 /**
  ****************************************************************************************
- * @file   test_LoopKernEditor.cpp
- * @brief  Loop, Stufe 31g: eine Kern-Schicht im Creator bearbeiten — Regler, Liste,
- *         Haken, Zahlenfeld, Kurveneditor, Koerper, Retune, Play at
+ * @file   test_LoopCoreEditor.cpp
+ * @brief  Loop, stage 31g: edit a core layer in the creator: controls, list,
+ *         check boxes, number field, curve editor, body, Retune, Play at
  *         (docs/audio/Instrumente_IC_Konzept.md §6a, Spielweisen_Konzept.md UF12 a)
  *
  * @author Patrik Neunteufel
  * @date   December 2026
  *
  * @details
- * Durch den Creator, wie im Programm; ohne Ton und ohne gezeigtes Fenster.
- * `LUMIVIZ_KERN_EDITOR_BILD=<datei.png>` legt zwei Bilder ab: den Fluegel mit einer
- * geaenderten Kurve und (mit `_retune`) die Marimba mit veralteten gestimmten Werten.
+ * Through the creator, as in the program; without sound and without a shown window.
+ * `LUMIVIZ_KERN_EDITOR_BILD=<datei.png>` stores two images: the grand piano with a
+ * changed curve and (with `_retune`) the marimba with stale tuned values.
  ****************************************************************************************
  */
 
@@ -71,7 +71,7 @@ void drag(QWidget& target, QPointF from, QPointF to, Qt::KeyboardModifiers add =
     mouse(target, QEvent::MouseButtonRelease, to, Qt::LeftButton, Qt::NoButton, add);
 }
 
-/// Rechtsklick; gewaehlt wird der Eintrag, der so beginnt.
+/// Right click; the entry that starts with this is selected.
 void right(QWidget& target, QPointF place, const QString& entry)
 {
     bool found = false;
@@ -127,7 +127,7 @@ TEST_CASE("Loop core editor 31g: the grand piano — controls; number field; cur
     REQUIRE(view != nullptr);
     CHECK_FALSE(creator.changed());
 
-    // --- eine Zahl: der Regler, die Marke, zurueck auf den alten Wert mit dem alten Beleg
+    // --- a number: the control, the marker, back to the old value with the old evidence
     QSlider* soft = view->sliderOf(QStringLiteral("softFactor"));
     REQUIRE(soft != nullptr);
     const double softBefore = values(creator).number("softFactor");
@@ -135,10 +135,10 @@ TEST_CASE("Loop core editor 31g: the grand piano — controls; number field; cur
     soft->setValue(soft->value() > 500 ? 200 : 800);
     CHECK(values(creator).number("softFactor") != softBefore);
     CHECK(marker(*view, "softFactor") == QStringLiteral("Set by you"));
-    CHECK(view->sliderOf(QStringLiteral("softFactor")) == soft);  // nicht neu gebaut
+    CHECK(view->sliderOf(QStringLiteral("softFactor")) == soft);  // not rebuilt
     CHECK(creator.changed());
 
-    // --- eine Taste: das Zahlenfeld
+    // --- a key: the number field
     auto* ab = view->findChild<QSpinBox*>(QStringLiteral("creatorCoreNumber_undampedFrom"));
     REQUIRE(ab != nullptr);
     CHECK(ab->value() == 89);
@@ -150,8 +150,8 @@ TEST_CASE("Loop core editor 31g: the grand piano — controls; number field; cur
     CHECK(ab->value() == 89);
     CHECK(marker(*view, "softFactor") == evidenceBefore);
 
-    // --- eine Kurve: ein Klick auf ihre Zeile oeffnet sie rechts
-    CHECK_FALSE(view->selectedCurve().isEmpty());  // die erste steht schon da
+    // --- a curve: a click on its row opens it on the right
+    CHECK_FALSE(view->selectedCurve().isEmpty());  // the first one is already there
     auto* image = view->findChild<CoreCurveImage*>(QStringLiteral("creatorCoreCurve_decay"));
     REQUIRE(image != nullptr);
     mouse(*image, QEvent::MouseButtonPress, {5, 5}, Qt::LeftButton, Qt::LeftButton);
@@ -164,7 +164,7 @@ TEST_CASE("Loop core editor 31g: the grand piano — controls; number field; cur
     CHECK(editor->curve() == previous);
     const core_models::ParameterSpec& spec = *core_models::findSpec(core_models::cores().type("hammerString")->table, "decay");
 
-    // ein Zug an einem Punkt mit Shift: nur der Wert; gemeldet beim Loslassen
+    // dragging a point with Shift: only the value; reported on release
     const core_models::NoteValue point = previous.points[1];
     const QPointF place = editor->placeOf(point.note, point.value);
     CHECK(editor->noteAn(place.x()) == point.note);
@@ -180,13 +180,13 @@ TEST_CASE("Loop core editor 31g: the grand piano — controls; number field; cur
     REQUIRE(origin != nullptr);
     CHECK(origin->text().contains(QStringLiteral("by hand")));
 
-    // waagrecht haelt ein Punkt vor seinem Nachbarn an
+    // horizontally a point stops before its neighbor
     const core_models::NoteValue here = dragged.points[1];
     drag(*editor, editor->placeOf(here.note, here.value), {editor->width() - 1.0, 60.0});
     CHECK(values(creator).curve("decay").points[1].note == previous.points[2].note - 1);
     CHECK(values(creator).curve("decay").points.size() == previous.points.size());
 
-    // Doppelklick: ein neuer Punkt; Rechtsklick: ihn entfernen, einer Taste einen eigenen Wert geben und nehmen
+    // double click: a new point; right click: remove it, give a key its own value and take it away
     auto* back = creator.findChild<QPushButton*>(QStringLiteral("creatorCoreCurveReset"));
     REQUIRE(back != nullptr);
     CHECK(back->isEnabled());
@@ -196,7 +196,7 @@ TEST_CASE("Loop core editor 31g: the grand piano — controls; number field; cur
     CHECK(values(creator).curve("decay").sources == previous.sources);
     CHECK_FALSE(back->isEnabled());
     CHECK_FALSE(creator.changed());
-    int free = 40;  // eine Taste ohne Punkt weit genug daneben
+    int free = 40;  // a key without a point, far enough beside it
     const auto nearest = [&](int note) {
         return std::any_of(previous.points.begin(), previous.points.end(), [note](const core_models::NoteValue& p) { return std::abs(p.note - note) < 3; });
     };
@@ -211,7 +211,7 @@ TEST_CASE("Loop core editor 31g: the grand piano — controls; number field; cur
     CHECK(core_models::valueAtNote(values(creator).curve("decay"), free, spec.scale) > core_models::valueAtNote(previous, free, spec.scale));
     CHECK(core_models::valueAtNote(values(creator).curve("decay"), free + 1, spec.scale) == core_models::valueAtNote(previous, free + 1, spec.scale));
 
-    // CK2 a: Ctrl+Klick legt eine zweite Kurve blass dahinter, noch einmal nimmt sie weg
+    // CK2 a: Ctrl+click puts a second curve faintly behind it, once more takes it away
     auto* stiffness = view->findChild<CoreCurveImage*>(QStringLiteral("creatorCoreCurve_hammerStiffness"));
     REQUIRE(stiffness != nullptr);
     mouse(*stiffness, QEvent::MouseButtonPress, {5, 5}, Qt::LeftButton, Qt::LeftButton, Qt::ControlModifier);
@@ -236,7 +236,7 @@ TEST_CASE("Loop core editor 31g: the grand piano — controls; number field; cur
          Qt::LeftButton, Qt::LeftButton, Qt::ControlModifier);
     CHECK(editor->comparison().points.empty());
 
-    // --- Save as: der eigene Wert und sein Beleg stehen in der Datei; der Ton der Taste ist ein anderer
+    // --- Save as: the own value and its evidence are in the file; the tone of the key is a different one
     REQUIRE(creator.saveAsOwn(QStringLiteral("Mein Fluegel")));
     Instrument loaded;
     REQUIRE(loadInstrument(creator.file(), loaded));
@@ -245,7 +245,7 @@ TEST_CASE("Loop core editor 31g: the grand piano — controls; number field; cur
     CHECK(renderTone(loaded, free, 300.0, 48000).data != renderTone(grandPiano, free, 300.0, 48000).data);
     CHECK(renderTone(loaded, free + 1, 300.0, 48000).data == renderTone(grandPiano, free + 1, 300.0, 48000).data);
 
-    // --- Body: aus der Liste, „none“, die Hoerorte genannt; der Kurveneditor ist weg
+    // --- Body: from the list, "none", the listening points named; the curve editor is gone
     creator.selectPosition(InstrumentCreator::kPositionBody);
     CHECK(view->curveField()->isHidden());
     auto* body = view->findChild<QComboBox*>(QStringLiteral("creatorCoreBody"));
@@ -262,7 +262,7 @@ TEST_CASE("Loop core editor 31g: the grand piano — controls; number field; cur
     CHECK(creator.instrument().layers.front().bodyRef.isEmpty());
     CHECK(view->rows().front().contains(QStringLiteral("none")));
 
-    // --- Play at: die Stufe als Lautstaerke der gespielten Note
+    // --- Play at: the step as volume of the played note
     auto* velocityLevel = creator.findChild<QSlider*>(QStringLiteral("creatorPlayAt"));
     REQUIRE(velocityLevel != nullptr);
     CHECK_FALSE(velocityLevel->parentWidget()->isHidden());
@@ -282,7 +282,7 @@ TEST_CASE("Loop core editor 31g: Retune on the harp — Cancel; other instrument
     REQUIRE(holeInstrument(QStringLiteral("concert_harp"), harp));
     REQUIRE(holeInstrument(QStringLiteral("marimba"), marimba));
     auto creator = std::make_unique<InstrumentCreator>();
-    // eine Kurve, aus der die Tafel gestimmt wird, ein wenig anders: ihr Entwurf dauerte rund eine Stunde
+    // a curve from which the table is tuned, a little different: its design would take about an hour
     const core_models::ParameterTable& table = core_models::cores().type("pluckedString")->table;
     const auto makeStale = [&] {
         creator->openInstrument(harp);
@@ -299,7 +299,7 @@ TEST_CASE("Loop core editor 31g: Retune on the harp — Cancel; other instrument
         }
         REQUIRE_FALSE(core_models::staleTunedValues(table, values(*creator)).empty());
         REQUIRE(creator->retune());
-        std::this_thread::sleep_for(std::chrono::milliseconds(1500));  // mitten in den Entwurf
+        std::this_thread::sleep_for(std::chrono::milliseconds(1500));  // in the middle of the design
         REQUIRE(creator->isTuning());
     };
     const auto seconds = [](const std::function<void()>& tu) {
@@ -328,7 +328,7 @@ TEST_CASE("Loop core editor 31g: Retune on the harp — Cancel; other instrument
     CHECK_FALSE(creator->isTuning());
 
     makeStale();
-    creator->reset();  // sonst fragt das Schliessen nach dem Speichern
+    creator->reset();  // otherwise closing asks about saving
     const double closeSeconds = seconds([&] {
         QCloseEvent zu;
         QCoreApplication::sendEvent(creator.get(), &zu);
@@ -336,8 +336,8 @@ TEST_CASE("Loop core editor 31g: Retune on the harp — Cancel; other instrument
     CHECK(closeSeconds < 2.0);
     CHECK_FALSE(creator->isTuning());
 
-    // das Ende des Programms: der Creator stirbt mit seinem Panel (Bootstrap_Integration.md §6.8). Vorher ist seine Messung
-    // des Pegels fertig — sie laesst sich nicht abbrechen und zaehlte sonst mit
+    // the end of the program: the creator dies with its panel (Bootstrap_Integration.md §6.8). Its measurement of the
+    // level is finished before that; it cannot be cancelled and would otherwise be counted too
     makeStale();
     creator->waitForDistance();
     const double end = seconds([&] { creator.reset(); });
@@ -361,7 +361,7 @@ TEST_CASE("Loop core editor 31g: the membranes of the snare — Edit...; number;
     auto* button = view->findChild<QPushButton*>(QStringLiteral("creatorCoreList_heads"));
     REQUIRE(button != nullptr);
 
-    // OK ohne Aenderung und Cancel nach einer: nichts geschieht
+    // OK without a change and Cancel after one: nothing happens
     const auto with = [&](int output, const std::function<void(QDialog&, QTableWidget&)>& tu) {
         lumi::ui::setDialogObserverForTests([&](QDialog& dialog) {
             auto* table = dialog.findChild<QTableWidget*>(QStringLiteral("creatorCoreListTable"));
@@ -372,7 +372,7 @@ TEST_CASE("Loop core editor 31g: the membranes of the snare — Edit...; number;
         button->click();
         lumi::ui::setDialogObserverForTests({});
     };
-    int column = 0;  // die erste Zahl
+    int column = 0;  // the first number
     while (spec.fields[static_cast<std::size_t>(column)].art != core_models::ValueKind::Number) ++column;
     const core_models::ParameterSpec& field = spec.fields[static_cast<std::size_t>(column)];
     with(QDialog::Accepted, [&](QDialog&, QTableWidget& t) {
@@ -393,7 +393,7 @@ TEST_CASE("Loop core editor 31g: the membranes of the snare — Edit...; number;
     creator.reset();
     CHECK_FALSE(creator.changed());
 
-    // entfernen und verdoppeln in den Grenzen der Tafel
+    // remove and duplicate within the limits of the table
     with(QDialog::Rejected, [&](QDialog& d, QTableWidget& t) {
         auto* path = d.findChild<QPushButton*>(QStringLiteral("creatorCoreListRemove"));
         auto* add = d.findChild<QPushButton*>(QStringLiteral("creatorCoreListAdd"));
@@ -403,7 +403,7 @@ TEST_CASE("Loop core editor 31g: the membranes of the snare — Edit...; number;
         REQUIRE(spec.entriesMin == 1);
         path->click();
         CHECK(t.rowCount() == 1);
-        CHECK_FALSE(path->isEnabled());  // eines muss bleiben
+        CHECK_FALSE(path->isEnabled());  // one must remain
         CHECK(add->isEnabled());
         add->click();
         CHECK(t.rowCount() == 2);
@@ -427,12 +427,12 @@ TEST_CASE("Loop core editor 31g: the marimba — list and check marks; stale tun
     REQUIRE(view != nullptr);
     CHECK(view->tuningHint().isEmpty());
 
-    // der Bezug des Ausgangs und die gestimmten Kurven stellt niemand von Hand
+    // nobody sets the reference of the output and the tuned curves by hand
     CHECK(view->sliderOf(QStringLiteral("outputReference")) == nullptr);
     view->selectCurve(QStringLiteral("partnerGain"));
     CHECK_FALSE(view->curveEditor()->insertPoint(60, 1.0));
 
-    // ein Haken und eine Liste; zurueck
+    // a check box and a list; back
     auto* contact = view->findChild<QCheckBox*>(QStringLiteral("creatorCoreCheck_malletHuntCrossley"));
     REQUIRE(contact != nullptr);
     CHECK_FALSE(contact->isChecked());
@@ -450,7 +450,7 @@ TEST_CASE("Loop core editor 31g: the marimba — list and check marks; stale tun
     CHECK(damper->currentText() == QStringLiteral("none"));
     CHECK(view->tuningHint().isEmpty());
 
-    // eine Groesse, aus der gestimmt wird: der Hinweis nennt sie, Retune rechnet im Hintergrund
+    // a quantity used for tuning: the hint names it, Retune computes in the background
     const core_models::Curve tuned = values(creator).curve("partnerGain");
     view->sliderOf(QStringLiteral("partnerGainDb"))->setValue(300);
     const double target = values(creator).number("partnerGainDb");
@@ -481,7 +481,7 @@ TEST_CASE("Loop core editor 31g: the marimba — list and check marks; stale tun
 
     CHECK(to->text() == QStringLiteral("Retune"));
 
-    // wer waehrenddessen weiter stellt, bekommt das alte Ergebnis nicht
+    // whoever goes on changing values meanwhile does not get the old result
     view->sliderOf(QStringLiteral("partnerGainDb"))->setValue(500);
     REQUIRE(creator.retune());
     view->sliderOf(QStringLiteral("partnerGainDb"))->setValue(600);
@@ -490,7 +490,7 @@ TEST_CASE("Loop core editor 31g: the marimba — list and check marks; stale tun
     CHECK(values(creator) == between);
     CHECK(view->tuningHint().contains(QStringLiteral("dropped")));
 
-    // der Umfang: ein Ende haelt vor dem anderen an, der Kopf folgt
+    // the key range: one end stops before the other, the header follows
     auto* low = view->findChild<QSpinBox*>(QStringLiteral("creatorCoreNumber_noteMin"));
     REQUIRE(low != nullptr);
     low->setValue(48);

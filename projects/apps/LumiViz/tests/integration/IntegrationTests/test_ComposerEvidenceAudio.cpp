@@ -1,33 +1,33 @@
 /**
  ****************************************************************************************
- * @file   test_ComposerBelegeTon.cpp
- * @brief  Composer, vor C5b: Belege zum Ueberlagern der Audio-Kanaele
- *         (docs/ui/Composer_Konzept.md §4, Befund Patrik S96)
+ * @file   test_ComposerEvidenceAudio.cpp
+ * @brief  Composer, before C5b: evidence on overlaying the audio channels
+ *         (docs/ui/Composer_Konzept.md §4, finding Patrik S96)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Diese Tests bauen NICHTS am Composer. Sie halten fest, was BASS und BASSmix
- * an unserer Engine koennen — bevor entschieden wird, woher die Streams der
- * Audio-Kanaele kommen und wessen Spektrum die Visuals sehen:
+ * These tests build NOTHING on the Composer. They record what BASS and BASSmix
+ * can do on our engine — before deciding where the streams of the
+ * audio channels come from and whose spectrum the visuals see:
  *
- * - Teil 1: zwei Streams der echten `BassEngine` spielen zugleich; was Pegel
- *   und Spektrum eines Streams von seiner Lautstaerke merken; gleitende
- *   Lautstaerke.
- * - Teil 2: ein Mixer-Stream (BASSmix) liefert die Summe seiner Quellen mit
- *   ihren Pegeln — abgezaehlt am dekodierenden Mixer, und als Spektrum am
- *   spielenden.
+ * - Part 1: two streams of the real `BassEngine` play at the same time; how much level
+ *   and spectrum of a stream notice of its volume; sliding
+ *   volume.
+ * - Part 2: a mixer stream (BASSmix) delivers the sum of its sources with
+ *   their levels — counted out on the decoding mixer, and as a spectrum on the
+ *   playing one.
  *
- * Die Faelle mit Geraet spielen etwa eine Sekunde sehr leisen Ton. Ohne
- * Ausgabegeraet melden sie das und pruefen nichts.
+ * The cases with a device play about one second of very soft audio. Without
+ * an output device they report that and check nothing.
  *
- * BASSmix wird zur Laufzeit aus `externals/bass/bassmix24` geladen, nicht
- * gelinkt: CMakeCraft v0.9.0 reicht `external_options` eines App-Tests nicht
- * durch (AppCreate.cmake:767 uebergibt fest `{}`), `BASS_MIX` am Test-Target
- * bleibt deshalb ohne Wirkung. Die Konstanten unten stehen so in `bassmix.h`.
+ * BASSmix is loaded at runtime from `externals/bass/bassmix24`, not
+ * linked: CMakeCraft v0.9.0 does not pass on the `external_options` of an app test
+ * (AppCreate.cmake:767 always passes `{}`), so `BASS_MIX` on the test target
+ * has no effect. The constants below are as in `bassmix.h`.
  *
- * Rueckbau (Konzept §12): diese Datei loeschen, Zeile in Source.cmake nehmen.
+ * Removal (concept §12): delete this file, take the line out of Source.cmake.
  ****************************************************************************************
  */
 
@@ -60,7 +60,7 @@
 namespace
 {
 
-// --- BASSmix, zur Laufzeit geladen (Werte und Signaturen aus bassmix.h) -------
+// --- BASSmix, loaded at runtime (values and signatures from bassmix.h) --------
 constexpr DWORD kMixNoRampIn = 0x800000;  // BASS_MIXER_CHAN_NORAMPIN
 constexpr DWORD kMixEnvVol = 2;           // BASS_MIXER_ENV_VOL
 struct MixNode                          // BASS_MIXER_NODE
@@ -82,7 +82,7 @@ struct Mix
 
     Mix()
     {
-        // .../projects/apps/LumiViz/tests/integration/IntegrationTests -> Wurzel des Repos
+        // .../projects/apps/LumiViz/tests/integration/IntegrationTests -> root of the repo
         QDir rootNode = QFileInfo(QString::fromLocal8Bit(__FILE__)).absoluteDir();
         for (int i = 0; i < 6; ++i) rootNode.cdUp();
         filePath = rootNode.filePath(QStringLiteral("externals/bass/bassmix24/win/x64/bassmix.dll"));
@@ -108,17 +108,17 @@ constexpr float kFreqA = 1000.0f;
 constexpr float kFreqB = 3000.0f;
 constexpr float kAmpA = 0.5f;
 constexpr float kAmpB = 0.25f;
-constexpr float kSoft = 0.03f;  ///< Lautstaerke der Faelle mit Geraet
+constexpr float kSoft = 0.03f;  ///< Volume of the cases with a device
 constexpr int kFft = 2048;
 
-/// Der Wert, den die Sinus-Datei am Abtastwert `n` traegt (16 Bit, wie BASS ihn liest).
+/// The value the sine file carries at sample `n` (16 bit, as BASS reads it).
 float sineValue(float freq, float amp, int n)
 {
     const double v = amp * std::sin(2.0 * kPi * freq * n / kRate);
     return static_cast<float>(std::lround(v * 32767.0)) / 32768.0f;
 }
 
-/// Sinus als WAV: 16 Bit, Stereo, beide Kanaele gleich.
+/// Sine as WAV: 16 bit, stereo, both channels equal.
 bool writeSine(const QString& file, float freq, float amp, int seconds)
 {
     QFile f(file);
@@ -143,7 +143,7 @@ bool writeSine(const QString& file, float freq, float amp, int seconds)
     return f.error() == QFile::NoError;
 }
 
-/// Die zwei Sinus-Dateien eines Falls.
+/// The two sine files of a case.
 struct Files
 {
     QTemporaryDir folder;
@@ -158,7 +158,7 @@ struct Files
     }
 };
 
-/// Qt-Anwendung fuer einen Fall (die Engine fragt nach dem Ordner der Exe).
+/// Qt application for a case (the engine asks for the folder of the exe).
 struct App
 {
     int argc = 1;
@@ -171,7 +171,7 @@ struct App
     }
 };
 
-/// Groesster Wert des Spektrums um `freq` (zwei Linien links und rechts).
+/// Largest value of the spectrum around `freq` (two lines to the left and right).
 float peakAt(const std::vector<float>& fft, float freq)
 {
     const int center = static_cast<int>(std::lround(freq * kFft / kRate));
@@ -202,7 +202,7 @@ std::string number(double v)
 }  // namespace
 
 // =============================================================================
-// Teil 1 — zwei Streams an der echten Engine
+// Part 1 — two streams on the real engine
 // =============================================================================
 
 TEST_CASE("Evidence audio 1: two streams of the BassEngine play at the same time")
@@ -236,13 +236,13 @@ TEST_CASE("Evidence audio 1: two streams of the BassEngine play at the same time
         const int posB = engine.getPositionMs(b);
         CHECK(posA > 100);
         CHECK(posB > 100);
-        // jeder laesst sich fuer sich setzen, der andere laeuft weiter
+        // each can be set on its own, the other keeps running
         REQUIRE(engine.setPositionMs(b, 1500));
         QThread::msleep(150);
         CHECK(engine.getPositionMs(b) >= 1500);
         CHECK(engine.getPositionMs(a) > posA);
         CHECK(engine.getPositionMs(a) < 1000);
-        // und fuer sich halten
+        // and paused on its own
         REQUIRE(engine.pause(a));
         CHECK(!engine.isPlaying(a));
         CHECK(engine.isPlaying(b));
@@ -276,8 +276,8 @@ TEST_CASE("Evidence audio 1: two streams of the BassEngine play at the same time
                                                     << number(kSoft / 10.0f) << ": " << number(atSofter));
         MESSAGE("Level left at " << number(kSoft) << ": " << number(lSoft) << ", at " << number(kSoft / 10.0f)
                                    << ": " << number(lSofter));
-        // LUECKE fuer „die Visuals sehen die Summe mit den Pegeln": Spektrum und
-        // Pegel eines Streams sind die der Datei — seine Lautstaerke aendert nichts.
+        // GAP for "the visuals see the sum with the levels": spectrum and
+        // level of a stream are those of the file — its volume changes nothing.
         CHECK(atSoft > 0.1f);
         CHECK(atSofter == doctest::Approx(atSoft).epsilon(0.01));
         CHECK(lSoft > 0.1f);
@@ -303,14 +303,14 @@ TEST_CASE("Evidence audio 1: two streams of the BassEngine play at the same time
 }
 
 // =============================================================================
-// Teil 2 — der Mixer (BASSmix)
+// Part 2 — the mixer (BASSmix)
 // =============================================================================
 
 TEST_CASE("Evidence audio 2a: the decoding mixer delivers the sum with the levels — sample-exact")
 {
     Files files;
     REQUIRE(files.good);
-    // Geraet 0 = kein Ton: dekodieren geht ohne Ausgabegeraet
+    // Device 0 = no sound: decoding works without an output device
     REQUIRE(BASS_Init(0, kRate, 0, nullptr, nullptr) != 0);
     Mix mix;
     REQUIRE_MESSAGE(mix.good, "bassmix.dll not loaded: " << mix.filePath.toStdString());
@@ -328,7 +328,7 @@ TEST_CASE("Evidence audio 2a: the decoding mixer delivers the sum with the level
         buffer.resize(loaded == static_cast<DWORD>(-1) ? 0 : loaded / sizeof(float));
         return buffer;
     };
-    /// Groesste Abweichung des Mixes von `pegelA * A + pegelB * B` ab Abtastwert `ab`.
+    /// Largest deviation of the mix from `levelA * A + levelB * B` from sample `ab` on.
     const auto deviation = [](const std::vector<float>& mix, int ab, float levelA, float levelB) {
         float largest = 0.0f;
         for (std::size_t i = 0; i + 1 < mix.size(); i += 2)
@@ -351,7 +351,7 @@ TEST_CASE("Evidence audio 2a: the decoding mixer delivers the sum with the level
         const float errorText = deviation(sum, 0, 1.0f, 0.5f);
         MESSAGE("largest deviation from A + 0.5 * B: " << number(errorText));
         CHECK(errorText < 2e-3f);
-        // und die Gegenprobe: ohne den Pegel von B stimmt es nicht
+        // and the cross-check: without the level of B it does not match
         CHECK(deviation(sum, 0, 1.0f, 1.0f) > 0.05f);
     }
 
@@ -366,7 +366,7 @@ TEST_CASE("Evidence audio 2a: the decoding mixer delivers the sum with the level
         const float atB = peakAt(fft, kFreqB);
         MESSAGE("Mixer: 1000 Hz " << number(atA) << ", 3000 Hz " << number(atB) << ", ratio "
                                   << number(atA / atB));
-        // A traegt 0.5, B traegt 0.25 * 0.5: Verhaeltnis 4
+        // A carries 0.5, B carries 0.25 * 0.5: ratio 4
         CHECK(atA / atB == doctest::Approx(4.0f).epsilon(0.15));
     }
 
@@ -374,14 +374,14 @@ TEST_CASE("Evidence audio 2a: the decoding mixer delivers the sum with the level
     {
         REQUIRE(mix.StreamAddChannel(mixer, a, kMixNoRampIn) != 0);
         REQUIRE(mix.StreamAddChannel(mixer, b, kMixNoRampIn) != 0);
-        // von 1 auf 0 in den ersten 8192 Abtastwerten
+        // from 1 to 0 in the first 8192 samples
         const MixNode nodes[2] = {{0, 1.0f}, {8192u * 2u * sizeof(float), 0.0f}};
         REQUIRE(mix.ChannelSetEnvelope(a, kMixEnvVol, nodes, 2) != 0);
-        const std::vector<float> start = read(4096);  // mitten in der Blende
-        const std::vector<float> after = read(8192);  // 4096 … 12288: die Blende endet darin
-        const std::vector<float> late = read(4096);   // 12288 …: A ist aus
+        const std::vector<float> start = read(4096);  // in the middle of the fade
+        const std::vector<float> after = read(8192);  // 4096 … 12288: the fade ends in it
+        const std::vector<float> late = read(4096);   // 12288 …: A is off
         REQUIRE(late.size() == 4096u * 2u);
-        // in der Mitte der Blende (Abtastwert 4096) steht A auf halbem Pegel
+        // in the middle of the fade (sample 4096) A is at half level
         const std::vector<float> center(after.begin(), after.begin() + 64);
         MESSAGE("Deviation at the start from A + B: " << number(deviation({start.begin(), start.begin() + 64}, 0, 1.0f, 1.0f))
                 << ", in the middle from 0.5 * A + B: " << number(deviation(center, 4096, 0.5f, 1.0f))
@@ -395,12 +395,12 @@ TEST_CASE("Evidence audio 2a: the decoding mixer delivers the sum with the level
         REQUIRE(mix.StreamAddChannel(mixer, a, kMixNoRampIn) != 0);
         REQUIRE(mix.StreamAddChannel(mixer, b, kMixNoRampIn) != 0);
         (void)read(4096);
-        // B eine Sekunde vor, A bleibt
+        // B one second ahead, A stays
         const QWORD target = BASS_ChannelSeconds2Bytes(b, 1.0);
         REQUIRE(mix.ChannelSetPosition(b, target, BASS_POS_BYTE) != 0);
         const std::vector<float> sum = read(4096);
         REQUIRE(sum.size() == 4096u * 2u);
-        // A steht bei 4096, B bei 44100
+        // A is at 4096, B at 44100
         float largest = 0.0f;
         for (std::size_t i = 512; i + 1 < sum.size(); i += 2)
         {
@@ -440,7 +440,7 @@ TEST_CASE("Evidence audio 2b: the playing mixer — its spectrum is the sum that
     REQUIRE(mixer != 0);
     REQUIRE(mix.StreamAddChannel(mixer, a, 0) != 0);
     REQUIRE(mix.StreamAddChannel(mixer, b, 0) != 0);
-    // der Mixer ist fuer die Engine ein Stream wie jeder andere
+    // to the engine the mixer is a stream like any other
     const auto grip = static_cast<AudioStreamHandle>(mixer);
     engine.setVolume(grip, kSoft);
     REQUIRE(engine.play(grip));
@@ -455,10 +455,10 @@ TEST_CASE("Evidence audio 2b: the playing mixer — its spectrum is the sum that
     CHECK(atA > 0.01f);
     CHECK(atB > 0.01f);
 
-    // B auf null: nach dem Puffer des Mixers ist B aus dem Spektrum
+    // B to zero: after the buffer of the mixer, B is gone from the spectrum
     REQUIRE(BASS_ChannelSetAttribute(b, BASS_ATTRIB_VOL, 0.0f) != 0);
-    // wie lange es dauert, bis die Aenderung im Spektrum (also am Ohr) ankommt:
-    // der Mixer rechnet voraus, ein neuer Pegel gilt erst hinter seinem Puffer
+    // how long it takes for the change to arrive in the spectrum (that is, at the ear):
+    // the mixer computes ahead, a new level only applies behind its buffer
     int delayMs = -1;
     for (int ms = 0; ms <= 700; ms += 10)
     {
@@ -482,7 +482,7 @@ TEST_CASE("Evidence audio 2b: the playing mixer — its spectrum is the sum that
     CHECK(peakAt(fft, kFreqA) > 0.01f);
     CHECK(peakAt(fft, kFreqB) < atB / 20.0f);
 
-    // die Stelle jeder Quelle, wie sie zu hoeren ist
+    // the position of each source as it is heard
     const double positionA = BASS_ChannelBytes2Seconds(a, mix.ChannelGetPosition(a, BASS_POS_BYTE));
     MESSAGE("Position of A in the mixer after about 1 s: " << number(positionA) << " s; position of the decoded channel: "
             << number(BASS_ChannelBytes2Seconds(a, BASS_ChannelGetPosition(a, BASS_POS_BYTE))) << " s");
@@ -508,7 +508,7 @@ TEST_CASE("Evidence audio 2c: the delay of the playing mixer depends on its buff
     Mix mix;
     REQUIRE_MESSAGE(mix.good, "bassmix.dll not loaded: " << mix.filePath.toStdString());
 
-    /// Zeit, bis ein Pegelwechsel von B im Spektrum des Mixers ankommt; -1 = nie.
+    /// Time until a level change of B arrives in the spectrum of the mixer; -1 = never.
     const auto delay = [&](float bufferSec) {
         const DWORD a = decodeSource(files.a);
         const DWORD b = decodeSource(files.b);

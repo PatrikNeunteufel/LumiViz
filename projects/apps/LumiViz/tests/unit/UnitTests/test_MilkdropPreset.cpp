@@ -1,12 +1,12 @@
 /**
  ****************************************************************************************
  * @file   test_MilkdropPreset.cpp
- * @brief  Tests fuer den .milk->PresetState-Translator (Import-Phase Roadmap 6, M3):
- *         Original-Defaults (CState::Default), Key-Mapping, plus Korpus-Smoke
- *         (uebersetzen + per_frame/per_pixel-Transpile-Abdeckung, GL-frei)
+ * @brief  Tests for the .milk->PresetState translator (import phase roadmap 6, M3):
+ *         original defaults (CState::Default), key mapping, plus corpus smoke
+ *         (translate + per_frame/per_pixel transpile coverage, GL-free)
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  ****************************************************************************************
  */
 
@@ -152,7 +152,7 @@ TEST_CASE("MilkdropTranslator: Waves/Shapes with original defaults (M4)")
 }
 
 // =============================================================================
-// Korpus-Smoke: uebersetzen + Transpile-Abdeckung (umgebungsabhaengig)
+// Corpus smoke: translate + transpile coverage (dependent on the environment)
 // =============================================================================
 
 TEST_CASE("MilkdropTranslator: corpus translated + Milk code transpiled")
@@ -163,7 +163,7 @@ TEST_CASE("MilkdropTranslator: corpus translated + Milk code transpiled")
         std::filesystem::path dir;
     };
     const Corpus corpora[3] = {
-        // Kalibrier-Presets sind committet — die MUESSEN immer sauber laufen
+        // Calibration presets are committed — they MUST always run cleanly
         {"calibration", repoRoot() / "asset" / "calibration" / "milkdrop"},
         {"Milkdrop3", repoRoot() / "asset" / "Milkdrop3" / "presets"},
         {"winamp", repoRoot().parent_path() / "ref" / "winamp_orig" / "Src" / "resources" /
@@ -192,8 +192,8 @@ TEST_CASE("MilkdropTranslator: corpus translated + Milk code transpiled")
             REQUIRE(parsed.ok);
             const PresetState s = translate(parsed);
             ++files;
-            // Plausibilitaet: endlich + nicht absurd (Korpus enthaelt legitime
-            // Extremwerte wie fDecay=0 und zoom=100!)
+            // Plausibility: finite + not absurd (the corpus contains legitimate
+            // extreme values such as fDecay=0 and zoom=100!)
             CHECK(std::isfinite(s.decay));
             CHECK(s.decay >= 0.0);
             CHECK(std::isfinite(s.zoom));
@@ -213,7 +213,7 @@ TEST_CASE("MilkdropTranslator: corpus translated + Milk code transpiled")
                     {
                         firstError = entry.path().filename().string() + ": " + t.error;
                     }
-                    // Fehlerart ohne Positionsangabe buendeln ("Zeile N: " abschneiden)
+                    // Bundle the kind of error without its position (cut off "Zeile N: ")
                     std::string kind = t.error;
                     if (const auto pos = kind.find(": "); pos != std::string::npos)
                     {
@@ -238,8 +238,8 @@ TEST_CASE("MilkdropTranslator: corpus translated + Milk code transpiled")
                 frameOk, "/", withFrameCode, " transpile ok, per_pixel ", pixelOk, "/",
                 withPixelCode,
                 (firstError.empty() ? std::string() : "; 1st error: " + firstError), kinds);
-        // Regressions-Wache: die Milk-Dialekt-Abdeckung darf nicht einbrechen;
-        // der committete Kalibrier-Satz muss zu 100 % laufen
+        // Regression guard: the Milk dialect coverage must not collapse;
+        // the committed calibration set must run to 100 %
         if (std::string(corpus.label) == "calibration")
         {
             CHECK(files >= 18);
@@ -255,7 +255,7 @@ TEST_CASE("MilkdropTranslator: corpus translated + Milk code transpiled")
 }
 
 // =============================================================================
-// M5: Blur-Regler-Keys + Blur-Pyramiden-Mathematik (MilkdropBlur.hpp)
+// M5: blur control keys + blur pyramid mathematics (MilkdropBlur.hpp)
 // =============================================================================
 
 TEST_CASE("MilkdropTranslator: blur keys b1n/b1x/../b1ed with original defaults")
@@ -330,7 +330,7 @@ TEST_CASE("MilkdropBlur: safe ranges — monotony and collapse of narrow gaps")
 {
     using lumi::milkdrop::computeSafeBlurRanges;
 
-    // Default 0..1 bleibt unangetastet, Folge-Level klemmen in den Vorgaenger
+    // Default 0..1 stays untouched, the following levels clamp into their predecessor
     const auto r = computeSafeBlurRanges({0.0f, -0.5f, 0.2f}, {1.0f, 2.0f, 0.9f});
     CHECK(r.min[0] == doctest::Approx(0.0f));
     CHECK(r.max[0] == doctest::Approx(1.0f));
@@ -339,12 +339,12 @@ TEST_CASE("MilkdropBlur: safe ranges — monotony and collapse of narrow gaps")
     CHECK(r.min[2] == doctest::Approx(0.2f));
     CHECK(r.max[2] == doctest::Approx(0.9f));
 
-    // enge Luecke kollabiert auf einen Punkt (Referenz-Verhalten, PORT-Notiz)
+    // a narrow gap collapses to one point (reference behavior, PORT note)
     const auto c = computeSafeBlurRanges({0.5f, 0.0f, 0.0f}, {0.55f, 1.0f, 1.0f});
     CHECK(c.min[0] == doctest::Approx(0.475f));
     CHECK(c.max[0] == doctest::Approx(0.475f));
 
-    // der Guard macht daraus einen endlichen Extremkontrast statt inf/NaN
+    // the guard turns that into a finite extreme contrast instead of inf/NaN
     const auto s = lumi::milkdrop::computeBlurPassScales(c);
     CHECK(s.scale[0] == doctest::Approx(1024.0f));
     CHECK(std::isfinite(s.bias[0]));
@@ -364,7 +364,7 @@ TEST_CASE("MilkdropBlur: chain of texture sizes (reference example 1024)")
     CHECK(sizes[5][0] == 64);
     CHECK(sizes[5][1] == 48);
 
-    // Minimalgroesse 16 + Rundung (Breite /16, Hoehe /4)
+    // Minimum size 16 + rounding (width /16, height /4)
     const auto tiny = lumi::milkdrop::blurTextureSizes(40, 40);
     CHECK(tiny[5][0] >= 16);
     CHECK(tiny[5][0] % 16 == 0);
@@ -402,7 +402,7 @@ TEST_CASE("MilkdropTranslator: sprite sections (MilkDrop2077) → SpriteState")
     const PresetState s = translate(r);
     REQUIRE(s.sprites.size() == 2);
 
-    // Layer-Sortierung: Layer 0 (Sprite 1, spaeter in der Datei) zeichnet zuerst
+    // Layer sorting: layer 0 (sprite 1, later in the file) draws first
     CHECK(s.sprites[0].index == 1);
     CHECK(s.sprites[0].layer == 0);
     CHECK(s.sprites[0].imageName == "b.png");
@@ -412,7 +412,7 @@ TEST_CASE("MilkdropTranslator: sprite sections (MilkDrop2077) → SpriteState")
     CHECK(sp.imageName == "sprites\\Jello1.png");
     CHECK(sp.colorKey == 0x102030u);
     CHECK(sp.layer == 1);
-    CHECK(sp.blendMode == 4);  // Referenz klemmt 0..4 (milkdropfs.cpp:3552)
+    CHECK(sp.blendMode == 4);  // The reference clamps to 0..4 (milkdropfs.cpp:3552)
     CHECK(sp.alpha == doctest::Approx(0.5));
     CHECK(sp.burn == doctest::Approx(1.0));
     CHECK(sp.x == doctest::Approx(0.25));
@@ -427,10 +427,10 @@ TEST_CASE("MilkdropTranslator: sprite sections (MilkDrop2077) → SpriteState")
     CHECK(sp.code.find("a=1.0") != std::string::npos);
 }
 
-// Session-41-Regression: beim C2-Umbau gingen die tryTranspile-AUFRUFE in
-// prepareCustomShaders verloren — die Custom-GLSL-Quellen blieben leer und
-// jedes Preset lief still im MD1-Fallback. Dieses Gate prueft den LADEPFAD
-// (loadMilkFile → applyState → prepareCustomShaders), nicht den Transpiler.
+// Session 41 regression: in the C2 rebuild the tryTranspile CALLS in
+// prepareCustomShaders were lost — the custom GLSL sources stayed empty and
+// every preset silently ran in the MD1 fallback. This gate checks the LOADING PATH
+// (loadMilkFile → applyState → prepareCustomShaders), not the transpiler.
 TEST_CASE("MilkdropVisualizer: c1 calibration presets fill the custom GLSL sources")
 {
     const std::filesystem::path dir =
@@ -462,12 +462,12 @@ TEST_CASE("MilkdropVisualizer: c1 calibration presets fill the custom GLSL sourc
                           name, ": comp classified as Custom but the GLSL source is empty");
         }
     }
-    // c1-Satz: 8 Custom-Shader (Gate identisch zum GL-Smoke-Test)
+    // c1 set: 8 custom shaders (gate identical to the GL smoke test)
     CHECK(customShaders == 8);
 }
 
-// Strang R (S65): Betriebsart → wirksame Schalter. Renderer/Transpiler lesen
-// NUR effektiveSchalter() — Legacy/Modern ignorieren die Rohfelder komplett.
+// Track R (S65): operating mode → effective switches. Renderer/transpiler read
+// ONLY effectiveSwitches() — Legacy/Modern ignore the raw fields completely.
 TEST_CASE("MilkdropRuleset: derivation operating mode -> effective switches")
 {
     using lumi::milkdrop::effectiveSwitches;
@@ -496,7 +496,7 @@ TEST_CASE("MilkdropRuleset: derivation operating mode -> effective switches")
     SUBCASE("Modern switches all four emulations OFF")
     {
         s.ruleset = Ruleset::Modern;
-        s.divContractD3d9 = true;  // Rohfeld darf nicht durchschlagen
+        s.divContractD3d9 = true;  // The raw field must not show through
         const auto e = effectiveSwitches(s);
         CHECK_FALSE(e.divContractD3d9);
         CHECK_FALSE(e.unormTruncation);

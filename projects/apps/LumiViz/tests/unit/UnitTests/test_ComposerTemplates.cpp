@@ -1,21 +1,21 @@
 /**
  ****************************************************************************************
- * @file   test_ComposerVorlagen.cpp
- * @brief  Composer: die festen Vorlagen der Sichttests (die `.lvcomp` unter
- *         `asset/sichttest`) laden ohne Meldung und tragen, was die Sichttest-Listen zusagen (S103)
+ * @file   test_ComposerTemplates.cpp
+ * @brief  Composer: the fixed templates of the visual tests (the `.lvcomp` under
+ *         `asset/sichttest`) load without a message and carry what the visual test lists promise (S103)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Die Sichttest-Listen nennen Zeiten und Kanaele der Vorlagen beim Wort („CH2
- * mit einem Clip von 0:10 bis 0:50"). Dieser Test haelt Liste und Vorlage
- * beisammen: aendert sich das Format oder eine Vorlage, faellt er um, bevor
- * ein Sichttest an falschem Material scheitert. Nur das Modell — kein Ton,
- * kein Fenster.
+ * The visual test lists name times and channels of the templates literally ("CH2
+ * with a clip from 0:10 to 0:50"). This test keeps list and template
+ * together: if the format or a template changes, it fails before
+ * a visual test fails on wrong material. Only the model — no sound,
+ * no window.
  *
- * Rueckbau (Konzept §12): diese Datei loeschen, Zeile in Source.cmake nehmen;
- * der Ordner `asset/sichttest` geht mit.
+ * Removal (concept §12): delete this file, take the line out of Source.cmake;
+ * the folder `asset/sichttest` goes with it.
  ****************************************************************************************
  */
 
@@ -39,7 +39,7 @@ namespace
 
 struct ClipGuarantee
 {
-    const char* file;  ///< Name ohne Ordner und Endung
+    const char* file;  ///< name without folder and extension
     std::int64_t startMs;
     std::int64_t endMs;
 };
@@ -61,7 +61,7 @@ struct TemplateGuarantee
 constexpr ChannelKind B = ChannelKind::Visual;
 constexpr ChannelKind T = ChannelKind::Audio;
 
-/// Was die Listen `.claude/handover/Sichttest_Composer_*.md` ueber die Vorlagen sagen.
+/// What the lists `.claude/handover/Sichttest_Composer_*.md` say about the templates.
 std::vector<TemplateGuarantee> guarantees()
 {
     return {
@@ -116,17 +116,17 @@ std::vector<TemplateGuarantee> guarantees()
           {"A1", T, {{"15_pseudo_musik_120bpm_60s", 0, 60000}}}}},
         {"composer_J_einrasten.lvcomp", 20500,
          {{"CH1", B, {{"Stern", 0, 20500}}}, {"CH2", B, {{"Ring", 5000, 15000}}}}},
-        // S109, Liste `Sichttest_Composer_10_Loop.md`: ein Loop als Clip, daneben ein Song
+        // S109, list `Sichttest_Composer_10_Loop.md`: a loop as a clip, next to it a song
         {"composer_K_loop.lvcomp", 60000,
          {{"CH1", B, {{"Ring", 0, 60000}}},
           {"A1", T, {{"beat_A", 0, 50000}}},
           {"A2", T, {{"15_pseudo_musik_120bpm_60s", 36000, 60000}}}}},
-        // S127, Liste `Sichttest_Composer_11_Lautstaerke.md`: drei Quellen nacheinander
+        // S127, list `Sichttest_Composer_11_Lautstaerke.md`: three sources one after the other
         {"composer_L_lautstaerke.lvcomp", 60000,
          {{"CH1", B, {{"Ring", 0, 60000}}},
           {"A1", T, {{"15_pseudo_musik_120bpm_60s", 0, 20000}, {"02_sinus440_mono_30s", 40000, 60000}}},
           {"A2", T, {{"beat_A", 20000, 40000}}}}},
-        // S143, Liste `Sichttest_ToeneVorab.md`: zwei Loops mit vielen gerechneten Toenen nacheinander
+        // S143, list `Sichttest_ToeneVorab.md`: two loops with many computed tones one after the other
         {"composer_M_toene.lvcomp", 60000,
          {{"CH1", B, {{"Ring", 0, 60000}}},
           {"A1", T, {{"lanes_demo", 0, 30000}}},
@@ -165,7 +165,7 @@ TEST_SUITE("ComposerTemplates")
             QStringList expected;
             for (const TemplateGuarantee& z : all) expected << QString::fromLatin1(z.file);
             expected.sort();
-            // nur die Vorlagen: ein Sichttest darf daneben `test_*.lvcomp` ablegen
+            // only the templates: a visual test may store `test_*.lvcomp` next to them
             QStringList present = folder.entryList({QStringLiteral("composer_*.lvcomp")}, QDir::Files);
             present.sort();
             CHECK(present == expected);
@@ -178,7 +178,7 @@ TEST_SUITE("ComposerTemplates")
                 CAPTURE(z.file);
                 const Composition k = load(QString::fromLatin1(z.file));
                 CHECK(k.length() == z.lengthMs);
-                CHECK(k.lengthMs == 0);  // kein festes Ende: es folgt dem letzten Clip
+                CHECK(k.lengthMs == 0);  // no fixed end: it follows the last clip
                 REQUIRE(k.channels.size() == z.channels.size());
                 for (std::size_t i = 0; i < z.channels.size(); ++i)
                 {
@@ -188,7 +188,7 @@ TEST_SUITE("ComposerTemplates")
                     CHECK(channel.name == QString::fromLatin1(kz.name));
                     CHECK(channel.art == kz.art);
                     CHECK(channel.an);
-                    CHECK(channel.color == -1);  // keine gespeicherte Farbe
+                    CHECK(channel.color == -1);  // no stored color
                     REQUIRE(channel.clips.size() == kz.clips.size());
                     for (std::size_t c = 0; c < kz.clips.size(); ++c)
                     {
@@ -208,7 +208,7 @@ TEST_SUITE("ComposerTemplates")
             const Composition k = load(QStringLiteral("composer_K_loop.lvcomp"));
             const Clip& loopClip = k.channels[1].clips[0];
             CHECK(isLoop(loopClip.file));
-            CHECK(loopClip.quellMs == 0);  // ein Loop hat kein Ende
+            CHECK(loopClip.quellMs == 0);  // a loop has no end
             CHECK(loopClip.out.durationMs == 10000);
             CHECK(k.channels[2].clips[0].in.durationMs == 10000);
             CHECK_FALSE(isLoop(k.channels[2].clips[0].file));
@@ -220,7 +220,7 @@ TEST_SUITE("ComposerTemplates")
             CHECK(loop.tags.artist == QStringLiteral("LumiViz"));
             CHECK(loop.passBars() == 16);
             CHECK(loop.passMs() == doctest::Approx(32000.0));
-            // der Clip (50 s) laeuft ueber das Ende des Durchlaufs hinaus: er wiederholt sich
+            // the clip (50 s) runs beyond the end of the pass: it repeats
             CHECK(loopClip.durationMs() > static_cast<std::int64_t>(loop.passMs()));
         }
 
@@ -287,10 +287,10 @@ TEST_SUITE("ComposerTemplates")
             CHECK(k.audioClipsAt(35000).size() == 2);
             CHECK(sinus.levelAt(35000 - sinus.startMs) == doctest::Approx(0.5).epsilon(0.02));
             CHECK(kick.levelAt(35000 - kick.startMs) == doctest::Approx(0.5).epsilon(0.02));
-            CHECK(k.channels[1].clips[1].in.durationMs == 10000);  // der dritte Song blendet allein ein
-            CHECK(k.audioClipsAt(5000).empty());    // der erste Song beginnt bei 0:10
-            CHECK(k.audioClipsAt(65000).empty());   // Luecke
-            CHECK(k.audioClipsAt(110000).empty());  // Bild laeuft ueber den letzten Song hinaus
+            CHECK(k.channels[1].clips[1].in.durationMs == 10000);  // the third song fades in alone
+            CHECK(k.audioClipsAt(5000).empty());    // the first song starts at 0:10
+            CHECK(k.audioClipsAt(65000).empty());   // gap
+            CHECK(k.audioClipsAt(110000).empty());  // the image runs beyond the last song
         }
 
         SUBCASE("D loop: Loop overlap 5 s; songs doubled but images not")
@@ -310,13 +310,13 @@ TEST_SUITE("ComposerTemplates")
             const Clip& star = k.channels[0].clips[0];
             CHECK(star.in.durationMs == 5000);
             CHECK(star.out.durationMs == 5000);
-            // Liste 8, B1: auf 6 s gekuerzt treffen sich die zwei Blenden bei 0:03
+            // list 8, B1: shortened to 6 s, the two fades meet at 0:03
             Clip brief = star;
             brief.endMs = 6000;
             CHECK(brief.levelAt(3000) == doctest::Approx(1.0).epsilon(0.02));
             CHECK(brief.levelAt(1500) == doctest::Approx(0.5).epsilon(0.02));
             CHECK(brief.levelAt(4500) == doctest::Approx(0.5).epsilon(0.02));
-            CHECK(k.channels[0].clips[1].isFullLevel());  // Ring: keine Blende, kein Stueck
+            CHECK(k.channels[0].clips[1].isFullLevel());  // ring: no fade, no segment
             const Clip& field = k.channels[1].clips[0];
             CHECK(field.in.durationMs == 5000);
             CHECK(field.out.durationMs == 0);

@@ -1,22 +1,22 @@
 /**
  ****************************************************************************************
- * @file   test_ComposerBildquelle.cpp
- * @brief  Composer, Stufe C2a: die Komposition als Bildquelle der App
- *         (docs/ui/Composer_Konzept.md §5, §12.2 Naht R3)
+ * @file   test_ComposerImageSource.cpp
+ * @brief  Composer, stage C2a: the composition as the image source of the app
+ *         (docs/ui/Composer_Konzept.md §5, §12.2 seam R3)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- *  - Die Bildquelle allein (Offscreen-Kontext, eigenes Zielbild): die Stelle
- *    der Uhr bestimmt das Bild; steht die Uhr, steht das Bild; Audiodaten
- *    gehen an die Renderer der Clips, auch an neu dazugekommene; Aufraeumen
- *    und erneutes Anlegen behalten die Komposition.
- *  - Die Bildquelle im echten Render-Thread am echten Fenster: das Bild der
- *    Komposition kommt im Fenster an (Aufnahme ueber `requestCapture`), und
- *    nach dem Wegnehmen rechnet wieder der eine Visualizer.
+ *  - The image source alone (offscreen context, target image of its own): the position
+ *    of the clock determines the image; if the clock is stopped, so is the image; audio data
+ *    goes to the renderers of the clips, newly added ones included; cleaning up
+ *    and creating again keep the composition.
+ *  - The image source in the real render thread on the real window: the image of the
+ *    composition arrives in the window (captured via `requestCapture`), and
+ *    after removing it the one visualizer computes again.
  *
- * Rueckbau (Konzept §12): diese Datei loeschen, Zeile in Source.cmake nehmen.
+ * Removal (concept §12): delete this file, take the line out of Source.cmake.
  ****************************************************************************************
  */
 
@@ -62,7 +62,7 @@ using namespace lumi::composer;
 namespace
 {
 
-/// Preset-Datei, die das Bild einfarbig fuellt.
+/// Preset file that fills the image with a single color.
 QString colorPreset(const QTemporaryDir& dir, const QString& name, uint32_t color)
 {
     ChainNode root;
@@ -77,7 +77,7 @@ QString colorPreset(const QTemporaryDir& dir, const QString& name, uint32_t colo
     return filePath;
 }
 
-/// Preset-Datei mit eigenem Zustand: wandernde Balken und Feedback.
+/// Preset file with state of its own: moving bars and feedback.
 QString barPreset(const QTemporaryDir& dir, const QString& name, uint32_t color)
 {
     ChainNode root;
@@ -132,7 +132,7 @@ bool wait(const std::function<bool()>& condition, int maxMs = 8000)
     return true;
 }
 
-/// Der „eine Visualizer" der App fuer den Thread-Test: fuellt das Fenster gruen.
+/// The "one visualizer" of the app for the thread test: fills the window with green.
 struct GreenVisualizer : IVisualizer
 {
     std::atomic<bool> created{false};
@@ -192,13 +192,13 @@ TEST_SUITE("ComposerImageSource")
         const QString blue = colorPreset(dir, QStringLiteral("Blau.lvfx"), 0x0000FF);
         const QString beam = barPreset(dir, QStringLiteral("Balken.lvfx"), 0xFFFFFF);
 
-        // Rot 0–1000 unten, Blau 500–1500 darueber, Balken 2000–4000
+        // Red 0–1000 at the bottom, blue 500–1500 above it, bars 2000–4000
         Composition k;
         k.channels.push_back(visualChannel(QStringLiteral("CH1"), red, 0, 1000));
         k.channels.push_back(visualChannel(QStringLiteral("CH2"), blue, 500, 1500));
         k.channels.push_back(visualChannel(QStringLiteral("CH3"), beam, 2000, 4000));
 
-        std::int64_t time = 0;  // die Wanduhr des Tests
+        std::int64_t time = 0;  // the wall clock of the test
         ImageSource source{Clock([&time] { return time; })};
         const QSize size(64, 48);
         QOpenGLFramebufferObject target(size);
@@ -208,7 +208,7 @@ TEST_SUITE("ComposerImageSource")
         CHECK_FALSE(source.clock().running());
 
         const float spectrum[4] = {0.1f, 0.2f, 0.3f, 0.4f};
-        source.updateSpectrum(spectrum, 4);  // vor dem Anlegen: nur gemerkt
+        source.updateSpectrum(spectrum, 4);  // before creating: only remembered
         CHECK(source.debugAudioPassed() == 0);
 
         source.initialize();
@@ -216,43 +216,43 @@ TEST_SUITE("ComposerImageSource")
         REQUIRE(source.isInitialized());
         const QColor kRed(255, 0, 0), kBlue(0, 0, 255), kBlack(0, 0, 0);
 
-        // --- Stelle 0, Uhr steht: Rot; der neue Renderer bekommt das Gemerkte
+        // --- position 0, clock stopped: red; the new renderer receives what was remembered
         source.render(0.016f);
         CHECK(target.toImage().pixelColor(32, 24) == kRed);
         CHECK(source.mixedClips() == 1);
         CHECK(source.computedFrames() == 1);
-        // Rot laeuft, Blau und Balken sind vorgewaermt (Vorlauf 2 s) — alle
-        // drei bekommen das Gemerkte genau einmal
+        // Red is running, blue and bars are prewarmed (pre-roll 2 s) — all
+        // three receive what was remembered exactly once
         CHECK(source.rendererCount() == 3);
         CHECK(source.debugAudioPassed() == 3);
 
-        // steht die Uhr, wird nicht neu gerechnet — das Bild bleibt
+        // while the clock is stopped nothing is recomputed — the image stays
         source.render(0.016f);
         source.render(0.016f);
         CHECK(source.computedFrames() == 1);
         CHECK(target.toImage().pixelColor(32, 24) == kRed);
 
-        // --- Sprung bei stehender Uhr: einmal rechnen, dann wieder stehen ----
+        // --- jump with the clock stopped: compute once, then stand still again ----
         source.clock().jumpTo(700);
         source.render(0.016f);
-        CHECK(target.toImage().pixelColor(32, 24) == kBlue);  // Blau liegt ueber Rot
+        CHECK(target.toImage().pixelColor(32, 24) == kBlue);  // Blue lies above red
         CHECK(source.mixedClips() == 2);
         CHECK(source.lastPositionMs() == 700);
         source.render(0.016f);
         CHECK(source.computedFrames() == 2);
 
-        // Audiodaten gehen an jeden vorhandenen Renderer
+        // Audio data goes to every existing renderer
         const int previous = source.debugAudioPassed();
         source.updateSpectrum(spectrum, 4);
         CHECK(source.debugAudioPassed() == previous + source.rendererCount());
 
-        // --- Luecke: schwarz --------------------------------------------------
+        // --- gap: black --------------------------------------------------
         source.clock().jumpTo(1700);
         source.render(0.016f);
         CHECK(target.toImage().pixelColor(32, 24) == kBlack);
         CHECK(source.mixedClips() == 0);
 
-        // --- laufende Uhr: jedes Bild wird gerechnet, das Visual bewegt sich --
+        // --- clock running: every frame is computed, the visual moves --
         source.clock().jumpTo(2000);
         source.clock().start();
         CHECK(source.clock().running());
@@ -266,17 +266,17 @@ TEST_SUITE("ComposerImageSource")
         CHECK(different(a, b) > 0);
         const int computed = source.computedFrames();
 
-        // --- Stopp: das Bild steht, auch ueber mehrere Bilder ----------------
+        // --- stop: the image stands still, over several frames too ----------------
         source.clock().stop();
         time += 500;
         source.render(0.1f);
         const QImage c = target.toImage();
         source.render(0.1f);
         CHECK(different(c, target.toImage()) == 0);
-        CHECK(source.computedFrames() == computed);  // Stelle unveraendert: nichts gerechnet
+        CHECK(source.computedFrames() == computed);  // Position unchanged: nothing computed
         CHECK(different(b, c) == 0);
 
-        // --- Ende der Komposition: die Uhr haelt, das Bild ist schwarz --------
+        // --- end of the composition: the clock stops, the image is black --------
         source.clock().start();
         time += 10000;
         source.render(0.1f);
@@ -284,7 +284,7 @@ TEST_SUITE("ComposerImageSource")
         CHECK(source.lastPositionMs() == 4000);
         CHECK(target.toImage().pixelColor(32, 24) == kBlack);
 
-        // --- Groesse aendert sich bei stehender Uhr: einmal neu rechnen ------
+        // --- size changes with the clock stopped: recompute once ------
         source.clock().jumpTo(200);
         source.render(0.016f);
         const int beforeSize = source.computedFrames();
@@ -296,38 +296,38 @@ TEST_SUITE("ComposerImageSource")
         CHECK(source.computedFrames() == beforeSize + 1);
         CHECK(target2.toImage().pixelColor(90, 66) == kRed);
 
-        // --- Messung: zaehlt, was gerechnet wurde ------------------------------
+        // --- measurement: counts what was computed ------------------------------
         {
             const Measurement& m = source.measurement();
             CHECK(m.images == source.computedFrames());
-            CHECK(m.drawn > m.images);  // stehende Bilder werden nur noch einmal gezeigt
+            CHECK(m.drawn > m.images);  // still images are only shown again
             CHECK(m.rendererMax == 3);
             CHECK(m.computeSumMs > 0.0);
             CHECK(m.computeMaxMs >= m.computeMeanMs());
             CHECK(m.firstFrameMs > 0.0);
             CHECK(m.computeMaxMs >= m.firstFrameMs);
             CHECK(m.drawMaxMs >= m.drawMeanMs());
-            // Grafikspeicher: entweder beide Werte oder keiner
+            // Graphics memory: either both values or none
             CHECK((m.memoryFreeBeforeKb >= 0) == (m.memoryFreeLowestKb >= 0));
             if (m.memoryFreeBeforeKb >= 0)
             {
                 CHECK(m.memoryFreeLowestKb <= m.memoryFreeBeforeKb);
             }
             CHECK_FALSE(m.gpu.isEmpty());
-            CHECK(m.size == large);  // die Groesse des letzten gerechneten Bilds
+            CHECK(m.size == large);  // the size of the last computed frame
             const QStringList text = m.alsText();
             REQUIRE(text.size() == 6);
             CHECK(text[0].contains(QStringLiteral("%1 frames computed").arg(m.images)));
             for (const QString& row : text) MESSAGE(row.toStdString());
         }
-        CHECK(Measurement{}.alsText().size() == 1);  // nichts gerechnet: eine Zeile
+        CHECK(Measurement{}.alsText().size() == 1);  // nothing computed: one line
 
-        // --- Anlauf je Clip: Rot beim Betreten, Blau und Balken vorgewaermt;
-        //     nach den Spruengen kamen Renderer neu dazu — jeder steht einmal da
+        // --- start-up per clip: red on entering, blue and bars prewarmed;
+        //     after the jumps new renderers were added — each is listed once
         {
             const QStringList startUp = source.startUpText();
             CHECK(startUp.size() >= 3);
-            // im ersten Bild: erst die vorgewaermten, dann der laufende
+            // in the first frame: first the prewarmed ones, then the running one
             CHECK(startUp[0].contains(QStringLiteral("warmed up")));
             CHECK(startUp[0].contains(QStringLiteral("Blau.lvfx")));
             CHECK(startUp[1].contains(QStringLiteral("Balken.lvfx")));
@@ -336,14 +336,14 @@ TEST_SUITE("ComposerImageSource")
             for (const QString& row : startUp) MESSAGE(row.toStdString());
         }
 
-        // --- Aufraeumen und erneut anlegen: die Komposition ist noch da ------
+        // --- clean up and create again: the composition is still there ------
         const QStringList startUpBefore = source.startUpText();
         const int framesBefore = source.measurement().images;
         source.cleanup();
         CHECK_FALSE(source.isInitialized());
         CHECK(source.rendererCount() == 0);
-        // Messung und Anlauf bleiben lesbar — so kommt die Zusammenfassung
-        // auch ins Log, wenn die App mit laufender Komposition beendet wird
+        // Measurement and start-up stay readable — this way the summary also
+        // gets into the log when the app is quit with a composition running
         CHECK(source.measurement().images == framesBefore);
         CHECK(source.startUpText() == startUpBefore);
         CHECK_FALSE(source.startUpText().isEmpty());
@@ -353,12 +353,12 @@ TEST_SUITE("ComposerImageSource")
         source.render(0.016f);
         CHECK(target2.toImage().pixelColor(48, 36) == kBlue);
 
-        // --- fehlende Datei: gemeldet, das Bild bleibt schwarz ----------------
+        // --- missing file: reported, the image stays black ----------------
         Composition missing;
         missing.channels.push_back(
             visualChannel(QStringLiteral("CH1"), dir.filePath(QStringLiteral("gibtsnicht.lvfx")), 0, 1000));
         source.setComposition(missing);
-        CHECK(source.clock().positionMs() == 0);  // neue Komposition: angehalten am Anfang
+        CHECK(source.clock().positionMs() == 0);  // new composition: paused at the start
         source.render(0.016f);
         CHECK(target2.toImage().pixelColor(48, 36) == kBlack);
         CHECK_FALSE(source.report().isEmpty());
@@ -368,8 +368,8 @@ TEST_SUITE("ComposerImageSource")
 
     TEST_CASE("C2a Image source: when the clock stands still so do the clips — the karaoke layer keeps running")
     {
-        // Befund Patrik S94 (Sichttest A4 / B7): der eingeblendete Songtext
-        // blieb stehen, sobald die Komposition zu Ende war.
+        // Finding Patrik S94 (Sichttest A4 / B7): the displayed lyrics
+        // froze as soon as the composition was over.
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
@@ -417,7 +417,7 @@ TEST_SUITE("ComposerImageSource")
         source.initialize();
         source.resize(size);
 
-        // die Uhr laeuft bis 500 ms und haelt dort
+        // the clock runs to 500 ms and stops there
         MultiEffectVisualizer::setKaraokeLayer(false);
         source.clock().start();
         for (int i = 0; i < 5; ++i)
@@ -430,11 +430,11 @@ TEST_SUITE("ComposerImageSource")
         const QImage clipStopped = target.toImage();
         const int computed = source.computedFrames();
         source.render(0.1f);
-        CHECK(source.computedFrames() == computed);  // ohne Ebene: nichts zu tun
+        CHECK(source.computedFrames() == computed);  // without the layer: nothing to do
         CHECK_FALSE(source.karaokeOverlaid());
 
-        // Ebene an, Uhr steht weiter: jedes Bild wird neu gemischt, der Text
-        // liegt darueber — und wechselt mit der Abspielstelle des Lieds
+        // Layer on, clock still stopped: every frame is mixed anew, the text
+        // lies above it — and changes with the playhead of the song
         MultiEffectVisualizer::notifyPlayState(false);
         MultiEffectVisualizer::setLyricsTitleOffset(0);
         MultiEffectVisualizer::setLyrics(
@@ -447,22 +447,22 @@ TEST_SUITE("ComposerImageSource")
         const QImage line1 = target.toImage();
         CHECK(different(line1, clipStopped) > 0);
 
-        MultiEffectVisualizer::notifyPlayPosition(14000);  // naechste Zeile
+        MultiEffectVisualizer::notifyPlayPosition(14000);  // next line
         for (int i = 0; i < 5; ++i) source.render(1.0f / 60.0f);
         CHECK(source.karaokeOverlaid());
-        CHECK(different(target.toImage(), line1) > 0);  // der Text ist weitergelaufen
+        CHECK(different(target.toImage(), line1) > 0);  // the text has moved on
 
-        // Ebene aus: der Text ist weg, und der Clip steht noch genau so da wie
-        // beim Halt — er wurde in der Zwischenzeit nicht weitergerechnet
+        // Layer off: the text is gone, and the clip is still exactly as it was
+        // when it stopped — it was not computed further in the meantime
         MultiEffectVisualizer::setKaraokeLayer(false);
         source.render(1.0f / 60.0f);
         CHECK_FALSE(source.karaokeOverlaid());
         CHECK(different(target.toImage(), clipStopped) == 0);
         const int afterOff = source.computedFrames();
         source.render(1.0f / 60.0f);
-        CHECK(source.computedFrames() == afterOff);  // wieder Ruhe
+        CHECK(source.computedFrames() == afterOff);  // quiet again
 
-        // Ende der Komposition: schwarz, die Uhr haelt — der Text laeuft trotzdem
+        // End of the composition: black, the clock is stopped — the text runs anyway
         MultiEffectVisualizer::setKaraokeLayer(true);
         source.clock().start();
         time += 10000;
@@ -509,7 +509,7 @@ TEST_SUITE("ComposerImageSource")
         const QString red = colorPreset(dir, QStringLiteral("Rot.lvfx"), 0xFF0000);
         const QString blue = colorPreset(dir, QStringLiteral("Blau.lvfx"), 0x0000FF);
 
-        // Rot 0–10 s, Blau 60–70 s (weit weg: weder laufend noch vorgewaermt)
+        // Red 0–10 s, blue 60–70 s (far away: neither running nor prewarmed)
         Composition k;
         k.channels.push_back(visualChannel(QStringLiteral("CH1"), red, 0, 10000));
         k.channels.push_back(visualChannel(QStringLiteral("CH2"), blue, 60000, 70000));
@@ -526,30 +526,30 @@ TEST_SUITE("ComposerImageSource")
 
         source.render(0.016f);
         CHECK(source.pinApplied());
-        CHECK(source.rendererCount() == 1);  // nur Rot
-        CHECK(source.pinnedRenderer() == nullptr);  // nichts festgehalten
+        CHECK(source.rendererCount() == 1);  // only red
+        CHECK(source.pinnedRenderer() == nullptr);  // nothing pinned
 
-        // --- Blau festhalten: er bekommt einen Renderer, obwohl er nicht dran ist
+        // --- pin blue: it gets a renderer although it is not its turn
         const int status = source.pinRevision();
         source.pinClip(1, 0);
-        CHECK_FALSE(source.pinApplied());  // erst mit dem naechsten Bild
+        CHECK_FALSE(source.pinApplied());  // only with the next frame
         const int previous = source.computedFrames();
-        source.render(0.016f);  // die Uhr steht — der Wunsch rechnet trotzdem einmal
+        source.render(0.016f);  // the clock is stopped — the request still computes once
         CHECK(source.computedFrames() == previous + 1);
         CHECK(source.pinApplied());
         CHECK(source.pinRevision() == status + 1);
         CHECK(source.rendererCount() == 2);
         CHECK(source.pinnedRendererViewOnly() != nullptr);
-        MultiEffectVisualizer* const blueRenderer = source.pinnedRenderer();  // ab jetzt geschuetzt
+        MultiEffectVisualizer* const blueRenderer = source.pinnedRenderer();  // protected from now on
         REQUIRE(blueRenderer != nullptr);
-        CHECK(center() == kRed);  // gemischt wird er nicht: seine Zeit ist nicht da
+        CHECK(center() == kRed);  // it is not mixed: its time has not come
 
-        // solange die Oberflaeche an ihm haengt, wird jedes Bild gerechnet (Uhr steht)
+        // as long as the interface is attached to it, every frame is computed (clock stopped)
         source.render(0.016f);
         source.render(0.016f);
         CHECK(source.computedFrames() == previous + 3);
 
-        // --- seine Kette aendern (wie Effect Chain) und an seine Stelle springen: gruen
+        // --- change its chain (like Effect Chain) and jump to its position: green
         {
             ChainNode root;
             root.params = ListParams{};
@@ -565,10 +565,10 @@ TEST_SUITE("ComposerImageSource")
         CHECK(center() == kGreen);
         CHECK(source.pinnedRenderer() == blueRenderer);
 
-        // --- der GL-Kontext geht und kommt (Fenster umgehaengt): derselbe Renderer,
-        //     dieselbe geaenderte Kette — der Zeiger der Oberflaeche blieb gueltig
+        // --- the GL context goes and comes back (window reparented): the same renderer,
+        //     the same changed chain — the pointer of the interface stayed valid
         source.cleanup();
-        CHECK(source.pinnedRenderer() == blueRenderer);  // geparkt, nicht geloescht
+        CHECK(source.pinnedRenderer() == blueRenderer);  // parked, not deleted
         CHECK(blueRenderer->chain().children.size() == 1);
         source.initialize();
         source.resize(size);
@@ -576,34 +576,34 @@ TEST_SUITE("ComposerImageSource")
         CHECK(source.pinnedRenderer() == blueRenderer);
         CHECK(center() == kGreen);
 
-        // --- die Komposition bearbeiten: Blau wird geloescht. Der Renderer, an dem die
-        //     Oberflaeche haengt, bleibt am Leben, bis sie ihn freigibt
+        // --- edit the composition: blue is deleted. The renderer the interface
+        //     is attached to stays alive until the interface releases it
         Composition without = k;
         without.channels[1].clips.clear();
         source.replaceComposition(without);
         source.render(0.016f);
-        CHECK(source.pinnedRendererViewOnly() == nullptr);  // festgehalten ist nichts mehr
-        CHECK(blueRenderer->chain().children.size() == 1);        // das Objekt lebt noch
+        CHECK(source.pinnedRendererViewOnly() == nullptr);  // nothing is pinned any more
+        CHECK(blueRenderer->chain().children.size() == 1);        // the object is still alive
         source.pinClip(-1, -1);
         source.releaseHold();
-        source.render(0.016f);  // jetzt geht er (auf dem Render-Thread)
+        source.render(0.016f);  // now it goes (on the render thread)
         CHECK(source.pinnedRenderer() == nullptr);
 
-        // --- einen anderen Clip festhalten, waehrend die Oberflaeche noch am ersten haengt:
-        //     der erste bleibt gueltig, bis der zweite herausgegeben ist
+        // --- pin another clip while the interface is still attached to the first:
+        //     the first stays valid until the second has been handed out
         source.replaceComposition(k);
         source.pinClip(1, 0);
         source.render(0.016f);
         MultiEffectVisualizer* const one = source.pinnedRenderer();
         REQUIRE(one != nullptr);
-        source.clock().jumpTo(30000);  // weder Rot noch Blau laeuft
+        source.clock().jumpTo(30000);  // neither red nor blue is running
         source.pinClip(0, 0);
-        source.render(0.016f);  // Blau ist nicht mehr festgehalten und nicht dran: geparkt
+        source.render(0.016f);  // Blue is no longer pinned and it is not its turn: parked
         CHECK(one->chain().children.size() == 1);  // lebt
         MultiEffectVisualizer* const two = source.pinnedRenderer();
         REQUIRE(two != nullptr);
         CHECK(two != one);
-        source.render(0.016f);  // der alte ist frei und geht
+        source.render(0.016f);  // the old one is free and goes
         CHECK(source.pinnedRenderer() == two);
 
         source.cleanup();
@@ -665,9 +665,9 @@ TEST_SUITE("ComposerImageSource")
             return;
         }
         REQUIRE(captureFrame());
-        CHECK(center() == QColor(0, 255, 0));  // Platz leer: der eine Visualizer
+        CHECK(center() == QColor(0, 255, 0));  // Slot empty: the one visualizer
 
-        // --- Komposition: Rot 0–60 s, darueber Blau ab 30 s -------------------
+        // --- composition: red 0–60 s, above it blue from 30 s -------------------
         Composition k;
         k.channels.push_back(visualChannel(QStringLiteral("CH1"), red, 0, 60000));
         k.channels.push_back(visualChannel(QStringLiteral("CH2"), blue, 30000, 60000));
@@ -688,7 +688,7 @@ TEST_SUITE("ComposerImageSource")
             CHECK(q->report().isEmpty());
         }
 
-        // Sprung von der GUI-Seite, unter dem Render-Mutex
+        // Jump from the GUI side, under the render mutex
         {
             QMutexLocker support(&renderMutex);
             q->clock().jumpTo(40000);
@@ -700,15 +700,15 @@ TEST_SUITE("ComposerImageSource")
         REQUIRE(captureFrame());
         CHECK(center() == QColor(0, 0, 255));
 
-        // Fenstergroesse aendern: das Bild fuellt weiter das ganze Fenster
+        // Change the window size: the image still fills the whole window
         window.resize(220, 140);
         REQUIRE(wait([&] { return chain.size.width() > 160 * window.devicePixelRatio(); }));
         REQUIRE(captureFrame());
-        REQUIRE(captureFrame());  // sicher ein Bild NACH dem Resize
+        REQUIRE(captureFrame());  // certainly a frame AFTER the resize
         CHECK(capture.pixelColor(capture.width() - 3, capture.height() - 3) == QColor(0, 0, 255));
         CHECK(capture.pixelColor(2, 2) == QColor(0, 0, 255));
 
-        // --- Wegnehmen: der eine Visualizer rechnet wieder --------------------
+        // --- removing: the one visualizer computes again --------------------
         thread.setImageSource(nullptr, std::move(source));
         const int advance = chain.images;
         REQUIRE(wait([&] { return chain.images >= advance + 3; }));
@@ -765,7 +765,7 @@ TEST_SUITE("ComposerImageSource")
         CHECK_FALSE(lumi::composer::isCompositionRunning(widget));
         IVisualizer* const chain = widget.visualizer();
 
-        // keine Komposition: nichts aendert sich
+        // no composition: nothing changes
         const QString nonsense = dir.filePath(QStringLiteral("unsinn.lvcomp"));
         {
             QFile f(nonsense);
@@ -775,7 +775,7 @@ TEST_SUITE("ComposerImageSource")
         CHECK_FALSE(startComposition(widget, nonsense));
         CHECK_FALSE(isCompositionRunning(widget));
 
-        // einschalten: die Komposition liefert das Bild, die Kette bleibt der Host
+        // switch on: the composition delivers the image, the chain stays the host
         QStringList report;
         REQUIRE(startComposition(widget, file, &report));
         CHECK(report.isEmpty());
@@ -792,29 +792,29 @@ TEST_SUITE("ComposerImageSource")
             QMutexLocker support(&widget.renderMutex());
             auto* q = dynamic_cast<ImageSource*>(widget.imageSource());
             REQUIRE(q != nullptr);
-            CHECK(q->clock().running());  // C2a: die Uhr startet sofort
+            CHECK(q->clock().running());  // C2a: the clock starts at once
         }
 
-        // die Messung der laufenden Komposition ist von aussen lesbar
+        // the measurement of the running composition is readable from outside
         CHECK(measurementOfComposition(widget).size() == 6);
 
-        // noch einmal oeffnen ersetzt die laufende
+        // opening once more replaces the running one
         REQUIRE(startComposition(widget, file));
         CHECK(isCompositionRunning(widget));
 
-        // ausschalten: die Kette liefert wieder das Bild
+        // switch off: the chain delivers the image again
         closeComposition(widget);
         CHECK_FALSE(isCompositionRunning(widget));
         CHECK(widget.visualizer() == chain);
         REQUIRE(captureFrame());
-        REQUIRE(captureFrame());  // sicher ein Bild NACH dem Wegnehmen
+        REQUIRE(captureFrame());  // certainly a frame AFTER the removal
         CHECK(center() != kRed);
         CHECK(measurementOfComposition(widget).isEmpty());
-        closeComposition(widget);  // zweimal schadet nicht
+        closeComposition(widget);  // doing it twice does no harm
 
-        // --- die App wird mit laufender Komposition beendet (Befund S94): die
-        //     Zusammenfassung kommt beim Beenden ins Log, nichts haengt. Das
-        //     Log selbst prueft dieser Test nicht — nur, dass der Weg laeuft.
+        // --- the app is quit with a composition running (finding S94): the
+        //     summary gets into the log on quitting, nothing hangs. This test does not
+        //     check the log itself — only that the path runs.
         REQUIRE(startComposition(widget, file));
         REQUIRE(wait([&] {
             QMutexLocker support(&widget.renderMutex());
@@ -822,31 +822,31 @@ TEST_SUITE("ComposerImageSource")
             return q != nullptr && q->computedFrames() >= 3;
         }));
         QTimer::singleShot(0, &app, &QCoreApplication::quit);
-        QApplication::exec();  // loest aboutToQuit aus
-        CHECK(isCompositionRunning(widget));              // niemand hat sie geschlossen
-        CHECK(measurementOfComposition(widget).size() == 6);  // und sie ist noch lesbar
+        QApplication::exec();  // triggers aboutToQuit
+        CHECK(isCompositionRunning(widget));              // nobody has closed it
+        CHECK(measurementOfComposition(widget).size() == 6);  // and it is still readable
     }
 
     TEST_CASE("C5b Image source: the position NOW — the mirrored state extrapolated")
     {
-        // Befund im Hoertest S98: der gespiegelte Stand ist so alt wie das letzte Bild; rechnet
-        // der Render-Thread ein langes, bekam der Ton eine veraltete Stelle. Kein GL noetig.
+        // Finding in the Hoertest S98: the mirrored status is as old as the last frame; while
+        // the render thread computed a long one, the audio got a stale position. No GL needed.
         ImageSource q;
         q.clock().jumpTo(1000);
         q.mirrorState();
         QThread::msleep(60);
-        CHECK(q.statePositionNowMs() == 1000);  // die Uhr steht: nichts wird hochgerechnet
+        CHECK(q.statePositionNowMs() == 1000);  // the clock is stopped: nothing is extrapolated
 
         q.clock().start();
         q.mirrorState();
-        QThread::msleep(150);  // niemand spiegelt — wie waehrend eines langen Bildes
-        CHECK(q.statePositionMs() < 1020);  // der Stand ist alt ...
+        QThread::msleep(150);  // nobody mirrors — as during a long frame
+        CHECK(q.statePositionMs() < 1020);  // the status is old ...
         const std::int64_t now = q.statePositionNowMs();
-        CHECK(now >= 1140);  // ... die Stelle JETZT nicht
+        CHECK(now >= 1140);  // ... the position NOW is not
         CHECK(now < 1500);
-        CHECK(std::llabs(now - q.clock().positionMs()) < 15);  // sie stimmt mit der Uhr selbst
+        CHECK(std::llabs(now - q.clock().positionMs()) < 15);  // it agrees with the clock itself
 
-        // am Ende haelt sie; in der Schleife laeuft sie vorn weiter
+        // at the end it stops; in the loop it continues from the front
         q.clock().setLengthMs(1200);
         q.mirrorState();
         QThread::msleep(150);
@@ -860,12 +860,12 @@ TEST_SUITE("ComposerImageSource")
         CHECK(aroundPosition >= 90);
         CHECK(aroundPosition < 400);
 
-        // --- Ueberlappung in der Schleife (S99): beide Stellen, hochgerechnet
+        // --- overlap in the loop (S99): both positions, extrapolated
         ImageSource r;
         r.clock().setLengthMs(10000);
-        r.clock().setOverlapMs(2000);  // Umlauf 8 s
+        r.clock().setOverlapMs(2000);  // Cycle 8 s
         r.clock().setLoop(true);
-        // die Uhr steht im hinteren Fenster: beide Stellen, wie die Uhr sie nennt
+        // the clock is stopped in the rear window: both positions as the clock names them
         r.clock().jumpTo(8500);
         r.mirrorState();
         CHECK(r.statePositionMs() == 500);
@@ -874,7 +874,7 @@ TEST_SUITE("ComposerImageSource")
         CHECK(r.stateLengthMs() == 10000);
         CHECK(r.statePositionsNow().positionMs == 500);
         CHECK(r.statePositionsNow().secondMs == 8500);
-        // sie laeuft, niemand spiegelt: beide ruecken zusammen vor
+        // it is running, nobody mirrors: both advance together
         r.clock().start();
         r.mirrorState();
         QThread::msleep(150);
@@ -883,16 +883,16 @@ TEST_SUITE("ComposerImageSource")
         CHECK(both.positionMs < 1000);
         CHECK(both.secondMs == both.positionMs + 8000);
         CHECK(std::llabs(both.positionMs - r.clock().positionMs()) < 15);
-        // kurz vor dem Umschlag der ERSTEN Runde gespiegelt, danach gelesen: das Ende ist jetzt da
+        // mirrored shortly before the wrap of the FIRST round, read afterwards: the end is there now
         r.clock().jumpTo(7950);
         r.mirrorState();
-        CHECK(r.stateSecondPositionMs() == -1);  // erste Runde: noch kein Ende, das hineinspielt
+        CHECK(r.stateSecondPositionMs() == -1);  // first round: no end yet that plays into it
         QThread::msleep(150);
         both = r.statePositionsNow();
         CHECK(both.positionMs >= 90);
         CHECK(both.positionMs < 400);
         CHECK(both.secondMs == both.positionMs + 8000);
-        // ein Sprung ins vordere Fenster: keine zweite Stelle
+        // a jump into the front window: no second position
         r.clock().jumpTo(300);
         r.mirrorState();
         QThread::msleep(40);

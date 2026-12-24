@@ -1,9 +1,9 @@
 /**
  ****************************************************************************************
  * @file   test_PixelFilterWrapper.cpp
- * @brief  Unit-Tests fuer den Pixel-Filter-Wrapper (Stilfilter-Strang,
- *         Session 70): Fragment-Wrapper-Vertrag (#line, Identitaets-
- *         Fallback, Uniform-Satz) und der Serializer-Roundtrip des Knotens
+ * @brief  Unit tests for the pixel filter wrapper (style filter track,
+ *         Session 70): fragment wrapper contract (#line, identity
+ *         fallback, uniform set) and the serializer round trip of the node
  *
  * @author Patrik Neunteufel
  * @date   August 2026
@@ -36,7 +36,7 @@ TEST_CASE("PixelFilter: wrapper carries #line 1 before the user code")
     REQUIRE(line1 != std::string::npos);
     REQUIRE(user != std::string::npos);
     CHECK(line1 < user);
-    // Nutzer-Code VOR dem Wrapper-main (Epilog markiert sich mit #line 100000)
+    // User code BEFORE the wrapper main (the epilogue marks itself with #line 100000)
     CHECK(user < wrapped.find("#line 100000"));
     CHECK(wrapped.find("void main()") != std::string::npos);
     CHECK(wrapped.rfind("#version 330 core", 0) == 0);
@@ -47,8 +47,8 @@ TEST_CASE("PixelFilter: empty code becomes the identity")
     const std::string wrapped = wrapFragment("");
     CHECK(wrapped.find("vec4 farbe(vec2 uv, vec4 src) { return src; }") !=
           std::string::npos);
-    // Befund S70: `filter` ist in GLSL RESERVIERT — der Wrapper selbst darf
-    // das Wort nirgends als Bezeichner verwenden.
+    // Finding S70: `filter` is RESERVED in GLSL — the wrapper itself must
+    // not use the word as an identifier anywhere.
     CHECK(wrapped.find("filter(") == std::string::npos);
 }
 
@@ -70,8 +70,8 @@ TEST_CASE("PixelFilter: uniform set in the prelude (contract of the reference pa
 TEST_CASE("PixelFilter: epilogue mixes against the original by uMixAmount")
 {
     const std::string wrapped = wrapFragment("");
-    // Der Mix-Vertrag lebt im Epilog — Beautify/Editoren duerfen sich darauf
-    // verlassen, dass mixAmount NIE im Nutzer-Code stehen muss.
+    // The mix contract lives in the epilogue — Beautify/editors may rely
+    // on mixAmount NEVER having to be in the user code.
     CHECK(wrapped.find("mix(_lumiSrc.rgb, _lumiErg.rgb") != std::string::npos);
     CHECK(wrapped.find("clamp(uMixAmount, 0.0, 1.0)") != std::string::npos);
 }
@@ -125,12 +125,12 @@ TEST_CASE("PixelFilter: reader clamps the mix to 0..1")
     root.params = ListParams{};
     ChainNode child;
     PixelFilterParams p;
-    p.mixAmount = 7.0;  // Serialisieren schreibt roh …
+    p.mixAmount = 7.0;  // Serializing writes raw …
     child.params = p;
     root.children.push_back(child);
     const ChainNode back = nodeFromJson(nodeToJson(root), nullptr);
     const auto* q = std::get_if<PixelFilterParams>(&back.children[0].params);
     REQUIRE(q != nullptr);
-    // … der Leser klemmt auf den Regler-Bereich
+    // … the reader clamps to the control range
     CHECK(q->mixAmount == doctest::Approx(1.0));
 }

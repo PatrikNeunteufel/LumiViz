@@ -1,22 +1,22 @@
 /**
  ****************************************************************************************
- * @file   test_ComposerAbgleich.cpp
- * @brief  Composer, Lautstaerke-Abgleich G5: das Modell und der Dialog Match
- *         loudness (docs/ui/Composer_Konzept.md §9g, G5-1 a bis G5-4 a)
+ * @file   test_ComposerMatching.cpp
+ * @brief  Composer, volume matching G5: the model and the dialog Match
+ *         loudness (docs/ui/Composer_Konzept.md §9g, G5-1 a to G5-4 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * - Das Modell ohne Fenster: Zeilen, Vorschlag zum Clip und zu Fixed level,
- *   Spitze mit Vorschlag, Use suggestions, Neu-Lesen nach einer Aenderung.
- * - Der Dialog im echten Panel, mit der Engine aus Pappe (sie „dekodiert"
- *   einen Sinus je Datei): Knopf neben Gain, Edit grau, Messen im Hintergrund,
- *   Vorhoeren ohne Undo, Listen A/B, ▶, Ctrl+Z bei offenem Dialog, OK als ein
- *   Schritt, Rechtsklick mit Ziel, gemerkte Songs, Cancel. Kein Ton; das
- *   Fenster des Composers oeffnet sich (Bildschirm 2 mit
- *   `LUMIVIZ_REF_BILDSCHIRM`). `LUMIVIZ_MATCH_LOUDNESS_BILD=<datei.png>` legt
- *   ein Bild des Dialogs ab.
+ * - The model without a window: rows, suggestion relative to the clip and to Fixed level,
+ *   peak with suggestion, Use suggestions, re-reading after a change.
+ * - The dialog in the real panel, with the fake engine (it "decodes"
+ *   one sine per file): button next to Gain, Edit grayed out, measuring in the background,
+ *   previewing without undo, lists A/B, ▶, Ctrl+Z with the dialog open, OK as one
+ *   step, right-click with target, remembered songs, Cancel. No audio; the
+ *   window of the Composer opens (screen 2 with
+ *   `LUMIVIZ_REF_BILDSCHIRM`). `LUMIVIZ_MATCH_LOUDNESS_BILD=<datei.png>` stores
+ *   an image of the dialog.
  ****************************************************************************************
  */
 
@@ -111,7 +111,7 @@ bool wait(const std::function<bool()>& condition, int maxMs = 15000)
     return true;
 }
 
-/// Bild-Kanal, A1 mit zwei Songs, A2 mit einem dritten Song.
+/// Image channel, A1 with two songs, A2 with a third song.
 Composition probe()
 {
     Composition k;
@@ -139,17 +139,17 @@ TEST_SUITE("ComposerMatching")
     TEST_CASE("G5 Matching: rows; suggestion for the clip and for Fixed level; peak; Use suggestions")
     {
         Matching a(probe());
-        REQUIRE(a.rows().size() == 3);  // nur Ton-Clips
+        REQUIRE(a.rows().size() == 3);  // only audio clips
         CHECK(a.rows()[0].channel == 1);
         CHECK(a.rows()[1].clip == 1);
         CHECK(a.rows()[1].onsetMs == 5000);
         CHECK(a.rows()[1].durationMs == 28000);
         CHECK(a.rows()[1].name() == QStringLiteral("zwei"));
-        CHECK_FALSE(a.rows()[2].isPlaying);  // A2 ist aus: grau, gemessen wird trotzdem
+        CHECK_FALSE(a.rows()[2].isPlaying);  // A2 is off: grayed out, measured anyway
         CHECK(a.rowOf(1, 1) == 1);
         CHECK(a.rowOf(0, 0) == -1);
 
-        // ohne Messung: kein Vorschlag, keine lauteste
+        // without a measurement: no suggestion, no loudest one
         CHECK(a.loudest() == -1);
         CHECK_FALSE(a.suggestion(0).has_value());
 
@@ -158,12 +158,12 @@ TEST_SUITE("ComposerMatching")
         a.rows()[2].measurement = loudness(-14.0, -1.0);
         CHECK(a.loudest() == 0);
 
-        // Ziel ein Clip: er 0 dB, die anderen der Abstand, auf ein Zehntel
+        // target is a clip: 0 dB for it, the distance for the others, to one tenth
         a.setTarget(0);
         CHECK(*a.suggestion(0) == 0.0);
         CHECK(*a.suggestion(1) == doctest::Approx(12.0));
         CHECK(*a.suggestion(2) == doctest::Approx(5.0));
-        // die Spitze mit Vorschlag — ueber 0 dB warnt der Dialog (L4 a)
+        // the peak with suggestion — above 0 dB the dialog warns (L4 a)
         CHECK(*a.peakWithSuggestion(1) == doctest::Approx(4.0));
         CHECK(*a.peakWithSuggestion(2) == doctest::Approx(4.0));
         CHECK(*a.peakWithSuggestion(0) == doctest::Approx(-0.5));
@@ -173,10 +173,10 @@ TEST_SUITE("ComposerMatching")
         a.setFixedLufs(-14.0);
         CHECK(*a.suggestion(0) == doctest::Approx(-5.0));
         CHECK(*a.suggestion(2) == doctest::Approx(0.0));
-        // geklemmt auf ±24 dB
+        // clamped to ±24 dB
         a.rows()[1].measurement = loudness(-60.0, -50.0);
         CHECK(*a.suggestion(1) == doctest::Approx(kGainMaxDb));
-        // still oder nicht gemessen: kein Vorschlag; ein stilles Ziel: keiner fuer alle
+        // silent or not measured: no suggestion; a silent target: none for all
         Loudness still;
         a.rows()[1].measurement = still;
         CHECK_FALSE(a.suggestion(1).has_value());
@@ -184,7 +184,7 @@ TEST_SUITE("ComposerMatching")
         CHECK_FALSE(a.suggestion(0).has_value());
         a.rows()[1].measurement = loudness(-21.04, -8.0);
 
-        // Use suggestions, mitGains, geaendert
+        // Use suggestions, withGains, changed
         a.setTarget(0);
         CHECK_FALSE(a.changed());
         CHECK(a.applySuggestions() == 2);
@@ -193,7 +193,7 @@ TEST_SUITE("ComposerMatching")
         const Composition with = a.withGains(probe(), true);
         CHECK(with.channels[1].clips[1].gainDb == doctest::Approx(12.0));
         CHECK(with.channels[2].clips[0].gainDb == doctest::Approx(5.0));
-        CHECK(with.channels[0].clips[0].gainDb == 0.0);  // ein Bild-Clip bleibt
+        CHECK(with.channels[0].clips[0].gainDb == 0.0);  // an image clip stays
         const Composition without = a.withGains(with, false);
         CHECK(without.channels[1].clips[1].gainDb == 0.0);
         CHECK(same(without, probe()));
@@ -208,9 +208,9 @@ TEST_SUITE("ComposerMatching")
         a.rows()[1].measurement = loudness(-21.0, -8.0);
         a.rows()[2].measurement = loudness(-14.0, -1.0);
         a.setTarget(2);
-        a.rows()[1].gainDb = 12.0;  // im Dialog geaendert
+        a.rows()[1].gainDb = 12.0;  // changed in the dialog
 
-        // Ctrl+Z: eins wieder auf 0 dB, drei liegt jetzt vor eins in A1
+        // Ctrl+Z: one back at 0 dB, three now lies before one in A1
         Composition after = k;
         after.channels[1].clips[0].gainDb = 0.0;
         Clip three = after.channels[2].clips[0];
@@ -218,35 +218,35 @@ TEST_SUITE("ComposerMatching")
         Clip fresh = clipOf(QStringLiteral("C:/m/vier.mp3"), 0, 5000);
         after.channels[2].clips = {fresh};
         after.channels[1].clips.insert(after.channels[1].clips.begin(), three);
-        after.channels[1].clips[1].startMs = 22000;  // eins verschoben: derselbe Ausschnitt, gleicher Clip
+        after.channels[1].clips[1].startMs = 22000;  // one moved: the same excerpt, same clip
         after.channels[1].clips[1].endMs = 52000;
         after.channels[1].clips[2].startMs = 53000;
         after.channels[1].clips[2].endMs = 81000;
 
         const std::vector<int> toMeasure = a.reread(after);
         REQUIRE(a.rows().size() == 4);
-        // drei, eins, zwei in A1, vier in A2
+        // three, one, two in A1, four in A2
         CHECK(a.rows()[0].name() == QStringLiteral("drei"));
         CHECK(a.rows()[1].name() == QStringLiteral("eins"));
         CHECK(a.rows()[3].name() == QStringLiteral("vier"));
         CHECK(a.rows()[0].measurement.has_value());
         CHECK(a.rows()[1].measurement.has_value());
-        CHECK(toMeasure == std::vector<int>{3});  // nur vier ist neu
-        // eins: „vorher" ist jetzt 0 dB (das Undo), im Dialog nicht geaendert — folgt
+        CHECK(toMeasure == std::vector<int>{3});  // only four is new
+        // one: "before" is now 0 dB (the undo), not changed in the dialog — follows
         CHECK(a.rows()[1].gainBeforeDb == 0.0);
         CHECK(a.rows()[1].gainDb == 0.0);
-        // zwei: im Dialog geaendert — bleibt
+        // two: changed in the dialog — stays
         CHECK(a.rows()[2].gainDb == doctest::Approx(12.0));
-        // das Ziel folgt drei
+        // the target follows three
         CHECK(a.target() == 0);
 
-        // das Ziel verschwindet: dann der lauteste
+        // the target disappears: then the loudest
         Composition withoutThree = after;
         withoutThree.channels[1].clips.erase(withoutThree.channels[1].clips.begin());
         (void)a.reread(withoutThree);
         CHECK(a.target() == a.loudest());
         CHECK(a.rows()[a.target()].name() == QStringLiteral("eins"));
-        // Fixed level bleibt Fixed level
+        // Fixed level stays Fixed level
         a.setTarget(-1);
         (void)a.reread(after);
         CHECK(a.target() == -1);
@@ -268,7 +268,7 @@ TEST_SUITE("ComposerMatching")
             ~Restore() { SongLoudnesses::setFileForTests({}); }
         } back;
 
-        // ein Preset fuer den Bild-Kanal
+        // a preset for the image channel
         lumi::multieffect::ChainNode root;
         root.params = lumi::multieffect::ListParams{};
         const QString red = dir.filePath(QStringLiteral("Rot.lvfx"));
@@ -348,29 +348,29 @@ TEST_SUITE("ComposerMatching")
             QCoreApplication::sendEvent(axis, &los);
         };
 
-        // --- der Knopf: immer da, sobald eine Komposition geladen ist (Wunsch Patrik
-        //     nach G5-4 a), waehlbar nur mit Edit
-        CHECK(button->isVisible());  // nichts angeklickt
+        // --- the button: always there once a composition is loaded (Patrik's request
+        //     after G5-4 a), selectable only with Edit
+        CHECK(button->isVisible());  // nothing clicked
         CHECK_FALSE(button->isEnabled());
         select(10000, 0);
-        CHECK(button->isVisible());  // ein Bild-Clip
+        CHECK(button->isVisible());  // an image clip
         select(40000, 1);
         REQUIRE(axis->selectedClip() == 1);
         CHECK(button->isVisible());
         CHECK_FALSE(button->isEnabled());
-        CHECK(panel.openMatching(1, 1, false) == nullptr);  // ohne Edit nicht
+        CHECK(panel.openMatching(1, 1, false) == nullptr);  // not without Edit
         edit->click();
         REQUIRE(axis->edit());
-        // mit einem Bild-Clip angeklickt: waehlbar, keine Zeile markiert
+        // with an image clip clicked: selectable, no row marked
         select(10000, 0);
         CHECK(button->isEnabled());
         button->click();
         REQUIRE(panel.matchingDialog() != nullptr);
         CHECK(panel.matchingDialog()->marked() == -1);
-        REQUIRE(wait([&] { return !panel.matchingDialog()->isMeasuring(); }));  // die Songs sind danach gemerkt
+        REQUIRE(wait([&] { return !panel.matchingDialog()->isMeasuring(); }));  // the songs are remembered afterwards
         panel.matchingDialog()->reject();
         REQUIRE(wait([&] { return panel.matchingDialog() == nullptr; }));
-        // vorher ein eigener Schritt: eins auf +6 dB (fuer Ctrl+Z bei offenem Dialog)
+        // a step of its own beforehand: one to +6 dB (for Ctrl+Z with the dialog open)
         select(10000, 1);
         panel.gainField()->setValue(6.0);
         REQUIRE(gainOf(1, 0) == doctest::Approx(6.0));
@@ -381,17 +381,17 @@ TEST_SUITE("ComposerMatching")
         LoudnessDialog* dialog = panel.matchingDialog();
         REQUIRE(dialog != nullptr);
 
-        // --- offen: Edit grau, der Haken bleibt, die Zeitachse bearbeitet nicht
+        // --- open: Edit grayed out, the check mark stays, the timeline does not edit
         CHECK_FALSE(edit->isEnabled());
         CHECK(edit->isChecked());
         CHECK_FALSE(axis->edit());
         CHECK_FALSE(panel.gainField()->isEnabled());
 
-        // --- messen im Hintergrund
+        // --- measuring in the background
         REQUIRE(wait([&] { return !dialog->isMeasuring(); }));
         const Matching& a = dialog->matching();
         REQUIRE(a.rows().size() == 3);
-        CHECK(dialog->marked() == 1);  // zwei, der Clip neben dessen Gain geklickt wurde
+        CHECK(dialog->marked() == 1);  // two, the clip next to whose gain the click was made
         REQUIRE(a.rows()[0].measurement.has_value());
         REQUIRE(a.rows()[1].measurement.has_value());
         REQUIRE(a.rows()[2].measurement.has_value());
@@ -400,31 +400,31 @@ TEST_SUITE("ComposerMatching")
         CHECK(a.rows()[2].loop);
         CHECK_FALSE(a.rows()[2].measurement->silence);
         MESSAGE("effects_demo in the dialog: " << a.rows()[2].measurement->lufs << " LUFS");
-        CHECK(a.target() == a.loudest());  // L3 a: zuerst der lauteste
+        CHECK(a.target() == a.loudest());  // L3 a: the loudest first
         const int decodedFirstTime = engine->decoded.load();
-        CHECK(decodedFirstTime == 2);  // zwei Songs, beim ersten Oeffnen; jetzt aus dem Speicher
+        CHECK(decodedFirstTime == 2);  // two songs, on the first opening; now from the cache
 
-        // --- Ziel eins (ueber die Liste): zwei bekommt +9 dB vorgeschlagen
+        // --- target one (via the list): +9 dB is suggested for two
         auto* target = dialog->findChild<QComboBox*>(QStringLiteral("matchTarget"));
         REQUIRE(target != nullptr);
-        CHECK(target->count() == 4);  // drei Clips und Fixed level
+        CHECK(target->count() == 4);  // three clips and Fixed level
         target->setCurrentIndex(0);
         Q_EMIT target->activated(0);
         CHECK(a.target() == 0);
         CHECK(*a.suggestion(1) == doctest::Approx(9.0));
-        // −23 + 9 = −14 dBFS Spitze: keine Warnung fuer Leise; der Loop aber kaeme
-        // mit seinem Vorschlag ueber 0 dB (seine Spitze liegt weit ueber seiner Lautheit)
+        // −23 + 9 = −14 dBFS peak: no warning for the soft one; but the loop would go
+        // above 0 dB with its suggestion (its peak lies far above its loudness)
         CHECK_FALSE(dialog->warnText().contains(QStringLiteral("Leise")));
         CHECK(*a.peakWithSuggestion(2) > 0.0);
         CHECK(dialog->warnText().startsWith(QStringLiteral("effects_demo: peak would reach +")));
         CHECK(dialog->warnText().endsWith(QStringLiteral("the limiter keeps it below 0 dB.")));
 
-        // --- vorhoeren: sofort in der Sitzung, kein Undo-Schritt
+        // --- previewing: immediately in the session, no undo step
         dialog->setGain(1, 9.0);
         CHECK(gainOf(1, 1) == doctest::Approx(9.0));
         CHECK(bus->undoCount() == stepsBefore);
         CHECK(session->unsaved());
-        // Listen A/B
+        // Lists A/B
         auto* ab = dialog->findChild<QPushButton*>(QStringLiteral("matchListenAB"));
         REQUIRE(ab != nullptr);
         CHECK(ab->text() == QStringLiteral("Hearing: B (dialog)"));
@@ -436,15 +436,15 @@ TEST_SUITE("ComposerMatching")
         ab->click();
         CHECK(gainOf(1, 1) == doctest::Approx(9.0));
 
-        // --- ▶: die Mitte von zwei, der Composer spielt
+        // --- ▶: the middle of two, the Composer plays
         dialog->playRow(1);
         CHECK(session->running());
         CHECK(std::llabs(session->positionMs() - 46000) < 1000);
         session->pause();
 
-        // --- Use suggestions: der Loop und eins (das Ziel: 0 dB) kommen dazu
+        // --- Use suggestions: the loop and one (the target: 0 dB) are added
         dialog->takeSuggestions();
-        CHECK(gainOf(1, 0) == 0.0);  // eins ist das Ziel
+        CHECK(gainOf(1, 0) == 0.0);  // one is the target
         CHECK(gainOf(2, 0) == doctest::Approx(*a.suggestion(2)));
         CHECK(bus->undoCount() == stepsBefore);
 
@@ -455,15 +455,15 @@ TEST_SUITE("ComposerMatching")
             CHECK(panel.grab().save(image + QStringLiteral(".panel.png")));
         }
 
-        // --- Ctrl+Z bei offenem Dialog: eins zurueck auf 0 dB — die Liste neu, nichts neu dekodiert
+        // --- Ctrl+Z with the dialog open: one back to 0 dB — the list is new, nothing is decoded again
         REQUIRE(bus->undo());
         CHECK(a.rows().size() == 3);
         CHECK(a.rows()[0].gainBeforeDb == 0.0);
-        CHECK(a.rows()[1].gainDb == doctest::Approx(9.0));  // im Dialog bleibt, was dort steht
-        CHECK(gainOf(1, 1) == doctest::Approx(9.0));         // und die Vorschau mit ihm
+        CHECK(a.rows()[1].gainDb == doctest::Approx(9.0));  // what is in the dialog stays there
+        CHECK(gainOf(1, 1) == doctest::Approx(9.0));         // and the preview with it
         CHECK(engine->decoded.load() == decodedFirstTime);
 
-        // --- OK: EIN Schritt „Match loudness"
+        // --- OK: ONE step "Match loudness"
         const std::size_t beforeOk = bus->undoCount();
         auto* ok = dialog->findChild<QPushButton*>(QStringLiteral("matchOk"));
         REQUIRE(ok != nullptr);
@@ -480,20 +480,20 @@ TEST_SUITE("ComposerMatching")
         REQUIRE(bus->redo());
         CHECK(gainOf(1, 1) == doctest::Approx(9.0));
 
-        // --- Rechtsklick „Match loudness to this clip...": zwei ist das Ziel; die Songs kommen aus dem Speicher
+        // --- right-click "Match loudness to this clip...": two is the target; the songs come from the cache
         dialog = panel.openMatching(1, 1, true);
         REQUIRE(dialog != nullptr);
         CHECK(dialog->matching().target() == 1);
         REQUIRE(wait([&] { return !dialog->isMeasuring(); }));
         CHECK(engine->decoded.load() == decodedFirstTime);
-        CHECK(dialog->matching().target() == 1);  // von Hand gewaehlt: bleibt, auch wenn ein anderer lauter ist
+        CHECK(dialog->matching().target() == 1);  // chosen by hand: stays, even if another one is louder
         CHECK(*dialog->matching().suggestion(0) == doctest::Approx(-9.0));
-        // Measure again: misst die Songs neu
+        // Measure again: measures the songs anew
         dialog->remeasure();
         REQUIRE(wait([&] { return !dialog->isMeasuring(); }));
         CHECK(engine->decoded.load() == decodedFirstTime + 2);
 
-        // --- Cancel: die Gains von vorher, kein Schritt
+        // --- Cancel: the gains from before, no step
         const std::size_t beforeCancel = bus->undoCount();
         dialog->setGain(0, -3.0);
         CHECK(gainOf(1, 0) == doctest::Approx(-3.0));
@@ -505,7 +505,7 @@ TEST_SUITE("ComposerMatching")
         CHECK(bus->undoCount() == beforeCancel);
         CHECK(edit->isEnabled());
 
-        // --- die Wahl Fixed level merkt sich der Dialog (L3 a)
+        // --- the dialog remembers the choice Fixed level (L3 a)
         dialog = panel.openMatching(1, 0, false);
         REQUIRE(dialog != nullptr);
         auto* targetList = dialog->findChild<QComboBox*>(QStringLiteral("matchTarget"));
@@ -525,12 +525,12 @@ TEST_SUITE("ComposerMatching")
         dialog->reject();
         REQUIRE(wait([&] { return panel.matchingDialog() == nullptr; }));
 
-        // --- eine andere Komposition: der Dialog geht zu, ohne etwas zu schreiben
+        // --- another composition: the dialog closes without writing anything
         dialog = panel.openMatching(1, 0, false);
         REQUIRE(dialog != nullptr);
         session->fresh();
         REQUIRE(wait([&] { return panel.matchingDialog() == nullptr; }));
-        // eine Komposition ohne Ton-Clip: der Knopf ist da, aber grau
+        // a composition without an audio clip: the button is there, but grayed out
         CHECK(button->isVisible());
         CHECK_FALSE(button->isEnabled());
     }

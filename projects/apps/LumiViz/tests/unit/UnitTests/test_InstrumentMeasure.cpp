@@ -1,19 +1,20 @@
 /**
  ****************************************************************************************
  * @file   test_InstrumentMeasure.cpp
- * @brief  InstrumentMeasure, Stufe 34e-3: die Bausteine B1–B8 aus IC, die Messung an der Struktur des Bezugs, das
- *         Zielformat und der Zugang zu lokalen Aufnahmen (docs/audio/Instrumente_IC_Konzept.md 34e, IK2-2 a)
+ * @brief  InstrumentMeasure, stage 34e-3: the building blocks B1–B8 from IC, the measurement on the structure of the
+ *         reference, the target format and the access to local recordings (docs/audio/Instrumente_IC_Konzept.md 34e,
+ *         IK2-2 a)
  *
  * @author Patrik Neunteufel
  * @date   November 2026
  *
  * @details
- * Ohne Qt-Anwendung, ohne Ton, ohne Engine. Die Faelle sind aus IC `rechnung/messung/test_messung.cpp` (bb7e6d6, IC
- * Session 5) uebernommen, mit denselben Signalen und Grenzen (Journal J21, J22); geaendert sind nur die Namen der
- * Schnittstellen (`lumi::kern::fft()`, `lumi::kern::kLn1000`) und die Pfade. Nicht uebernommen: der Fall „B6 Modalfit
- * am Modell“ — er rechnet einen Xylophonton mit dem Kern der Klasse 4, der erst mit 34g kommt.
- * Das Zielformat liest die Dateien unter `werte/` vom Arbeitsordner aus — die Test-Exe aus dem Projekt-Root starten.
- ****************************************************************************************
+ * Without a Qt application, without sound, without engine. The cases are taken over from IC
+ * `rechnung/messung/test_messung.cpp` (bb7e6d6, IC Session 5), with the same signals and limits (journal J21, J22);
+ * only the names of the interfaces (`lumi::core::fft()`, `lumi::core::kLn1000`) and the paths have been changed. Not
+ * taken over: the case "B6 modal fit on the model" — it computes a xylophone tone with the core of family 4, which
+ * comes only with 34g. The target format reads the files under `werte/` from the working directory — start the test exe
+ * from the project root. ****************************************************************************************
  */
 
 #include <doctest.h>
@@ -54,7 +55,7 @@ double dB(double x)
     return 20.0 * std::log10(std::max(x, 1e-300));
 }
 
-/// Ein fester Zufall (xorshift64*, Startwert fest wie in IC) mit Gauss nach Box–Muller.
+/// A fixed random source (xorshift64*, start value fixed as in IC) with a Gaussian after Box–Muller.
 struct Random
 {
     std::uint64_t s = 0x9E3779B97F4A7C15ull;
@@ -76,7 +77,7 @@ struct Random
 
 TEST_CASE("InstrumentMeasure 34e Partial measurement on a synthetic tone (case from IC)")
 {
-    // zehn Teiltoene f_k = k·f0·√(1 + B·k²), T60 je Teilton fallend, Teilton 2 mit Schwebung 1,5 Hz (zwei Saiten)
+    // ten partials f_k = k·f0·√(1 + B·k²), T60 falling per partial, partial 2 with beating of 1.5 Hz (two strings)
     const int rate = 48000;
     const double f0 = 110.0, b = 4e-4;
     std::vector<double> tone(static_cast<std::size_t>(8 * rate), 0.0);
@@ -89,11 +90,11 @@ TEST_CASE("InstrumentMeasure 34e Partial measurement on a synthetic tone (case f
         {
             const double t = static_cast<double>(i) / rate;
             double a = std::exp(-sigma * t) / k;
-            if (k == 2) a *= std::abs(std::cos(kPi * 1.5 * t)) * 0.6 + 0.4;  // Schwebung 1,5 Hz
+            if (k == 2) a *= std::abs(std::cos(kPi * 1.5 * t)) * 0.6 + 0.4;  // beating 1.5 Hz
             tone[i] += a * std::sin(2.0 * kPi * fk * t);
         }
     }
-    // nur zehn Teiltoene da: ohne Rauschen findet die Suche darueber Lecks des Fensters — die Grenze sagt es ihr
+    // only ten partials present: without noise the search finds leaks of the window above them — the limit tells it so
     Settings settings;
     settings.highestPartial = 10;
     const Result e = miss(tone, rate, f0 * std::sqrt(1.0 + b), fft(), settings);
@@ -110,7 +111,7 @@ TEST_CASE("InstrumentMeasure 34e Partial measurement on a synthetic tone (case f
     const Partial* t2 = e.partial(2);
     REQUIRE(t2 != nullptr);
     REQUIRE(t2->beating.detected);
-    // die Huelle |cos(π·1,5·t)| schwebt mit 1,5 Hz
+    // the envelope |cos(π·1.5·t)| beats at 1.5 Hz
     CHECK(t2->beating.frequency == doctest::Approx(1.5).epsilon(0.02));
 }
 
@@ -128,7 +129,7 @@ TEST_CASE("InstrumentMeasure 34e B6 Modal fit: three modes without a series with
         for (int k = 0; k < 3; ++k) x[i] += a[k] * std::exp(-sigmaFromT60(t60[k]) * t) * std::cos(2.0 * kPi * f[k] * t + 0.3 * k);
         x[i] += 1e-3 * z.gauss();
     }
-    // das Signal auf 8 kHz unterabgetastet (die Moden liegen darunter) — ESPRIT sieht so mehr Perioden je Zeile
+    // the signal downsampled to 8 kHz (the modes lie below) — ESPRIT thus sees more periods per row
     std::vector<double> d;
     for (std::size_t i = 0; i < x.size(); i += 6) d.push_back(x[i]);
     const std::vector<ModalfitMode> m = modalfit(d, rate / 6, 0, 4000, 3, 120);
@@ -144,7 +145,7 @@ TEST_CASE("InstrumentMeasure 34e B6 Modal fit: three modes without a series with
 
 TEST_CASE("InstrumentMeasure 34g B6 Modal fit on the model: find the modes of a computed xylophone tone again (1 : 3 : 9)")
 {
-    // aus IC `rechnung/messung/test_messung.cpp:119-149` (`bb7e6d6`, J41) — in 34e zurueckgestellt (er braucht den Stab)
+    // from IC `rechnung/messung/test_messung.cpp:119-149` (`bb7e6d6`, J41) — put back in 34e (it needs the tone bar)
     namespace tonebar = lumi::core_models::tonebar;
     const tonebar::ToneBarPerformance s = tonebar::buildDefaultXylophone();
     tonebar::ToneBarStroke an;
@@ -158,7 +159,7 @@ TEST_CASE("InstrumentMeasure 34g B6 Modal fit on the model: find the modes of a 
     std::vector<double> x(tone.begin() + 480, tone.end());
     const tonebar::ToneBarModes target = tonebar::toneBarModes(withoutTube, an);
     const std::vector<ModalfitMode> m = modalfit(x, 48000, 0, 12000, 8, 160);
-    // die erste und dritte Mode des Modells mit ihren T60 (die zweite bekommt in der Mitte nichts)
+    // the first and third mode of the model with their T60 (the second gets nothing at the middle)
     for (int k = 0; k < 3; k += 2)
     {
         double best = 1e9;
@@ -197,7 +198,7 @@ TEST_CASE("InstrumentMeasure 34e B2 Pitch (YIN) and B3 vibrato: 5.5 Hz; 30 cents
     for (const double h : t.hz) mean += std::log2(h);
     mean /= static_cast<double>(t.hz.size());
     CHECK(std::exp2(mean) == doctest::Approx(f0).epsilon(1e-3));
-    // die Huelle je Rahmen der Tonhoehe
+    // the envelope per frame of the pitch
     std::vector<double> envelope;
     const auto n = static_cast<std::size_t>(0.04 * rate);
     for (std::size_t r = 0; r < t.hz.size(); ++r)
@@ -217,7 +218,7 @@ TEST_CASE("InstrumentMeasure 34e B2 Pitch (YIN) and B3 vibrato: 5.5 Hz; 30 cents
 
 TEST_CASE("InstrumentMeasure 34e B1 Tracking; B4 remainder; B8 gliding")
 {
-    // drei Teiltoene + Rauschen −30 dB; eine Mode gleitet um 5 %
+    // three partials + noise −30 dB; one mode glides by 5 %
     const int rate = 48000;
     Random z;
     std::vector<double> x(static_cast<std::size_t>(rate));
@@ -243,7 +244,7 @@ TEST_CASE("InstrumentMeasure 34e B1 Tracking; B4 remainder; B8 gliding")
     CHECK(found == 3);
     const Rest r = rest(x, rate, v, fft());
     CHECK(r.distanceDb == doctest::Approx(10.0 * std::log10(periodic / whiteNoise)).epsilon(0.03));
-    // Gleiten: f(t) = 150·(1 + 0,05·e^(−t/0,1))
+    // glide: f(t) = 150·(1 + 0.05·e^(−t/0.1))
     std::vector<double> g(static_cast<std::size_t>(rate / 2));
     double ph = 0.0;
     for (std::size_t i = 0; i < g.size(); ++i)
@@ -255,14 +256,14 @@ TEST_CASE("InstrumentMeasure 34e B1 Tracking; B4 remainder; B8 gliding")
     const Tracking vg = trackPartials(g, rate, fft(), 0.03, 0.005, -40.0);
     const std::vector<double> f = glide(vg, 0.3);
     REQUIRE(f.size() > 40);
-    // der Rahmen bei 0,2 s (Mitte des Fensters bei 0,2 + 0,015)
+    // the frame at 0.2 s (middle of the window at 0.2 + 0.015)
     const double t = 40 * 0.005 + 0.015;
     CHECK(f[40] == doctest::Approx(150.0 * (1.0 + 0.05 * std::exp(-t / 0.1))).epsilon(2e-3));
 }
 
 TEST_CASE("InstrumentMeasure 34e B5 Attack transient and B7 bands")
 {
-    // ein Ton, der in 80 ms einschwingt; Schwerpunkt eines Sinus
+    // a tone that builds up within 80 ms; centroid of a sine
     const int rate = 48000;
     std::vector<double> x(static_cast<std::size_t>(rate));
     for (std::size_t i = 0; i < x.size(); ++i)
@@ -270,7 +271,7 @@ TEST_CASE("InstrumentMeasure 34e B5 Attack transient and B7 bands")
         const double t = static_cast<double>(i) / rate;
         x[i] = (1.0 - std::exp(-t / 0.03)) * std::sin(2.0 * kPi * 440.0 * t);
     }
-    // −3 dB in der Leistung: (1 − e^(−t/τ))² = 0,5 → t = −τ·ln(1 − 1/√2) = 36,8 ms
+    // −3 dB in power: (1 − e^(−t/τ))² = 0.5 → t = −τ·ln(1 − 1/√2) = 36.8 ms
     CHECK(attackTransient(x, rate) == doctest::Approx(-0.03 * std::log(1.0 - 1.0 / std::sqrt(2.0))).epsilon(0.15));
     const Bands b = bandsOverTime(x, rate, fft());
     REQUIRE(!b.centroidHz.empty());
@@ -279,7 +280,7 @@ TEST_CASE("InstrumentMeasure 34e B5 Attack transient and B7 bands")
 
 TEST_CASE("InstrumentMeasure 34e Measurement at the structure of the reference: continuous in the parameter of the model (L4)")
 {
-    // ein Teilton mit wandernder Frequenz: gemessen bei der festen Frequenz des Bezugs aendert sich der Pegel glatt
+    // a partial with a wandering frequency: measured at the fixed frequency of the reference, the level changes smoothly
     const int rate = 48000;
     double previous = 0.0;
     int jumps = 0;
@@ -329,7 +330,7 @@ TEST_CASE("InstrumentMeasure 34e Samples: a clear message without the variable; 
     std::filesystem::create_directories(folder / "Klasse 4 - Platte und Stab" / "Probe");
     const auto file = folder / "Klasse 4 - Platte und Stab" / "Probe" / "ton.wav";
     {
-        // ein beliebiger Inhalt genuegt (in IC eine WAV-Datei aus `schreibeWav`)
+        // any content will do (in IC a WAV file from `writeWav`)
         std::ofstream s(file, std::ios::binary);
         for (int i = 0; i < 4000; ++i) s.put(static_cast<char>(i * 13 + 1));
     }

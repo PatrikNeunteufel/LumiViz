@@ -1,16 +1,16 @@
 /**
  ****************************************************************************************
- * @file   test_ShaderVorlagen.cpp
- * @brief  Shader-Vorlagen (S83): jede nennt ihren Einstieg und laeuft im echten Knoten
+ * @file   test_ShaderTemplates.cpp
+ * @brief  Shader templates (S83): each names its entry point and runs in the real node
  *
  * @details
- * Eine Vorlage, die nicht kompiliert, ist schlimmer als keine — sie ist der
- * Startpunkt, von dem aus jemand weiterschreibt. Deshalb:
- * - Store: „Empty" steht immer vorn, eigene verdraengen gleichnamige mitgelieferte.
- * - Jede Vorlage (auch „Empty") nennt den Einstieg ihres Vertrags.
- * - Jede HLSL-Vorlage uebersetzt der HlslTranspiler.
- * - Jede GLSL-Vorlage kompiliert im echten Knoten (GL-Kontext; ohne Kontext
- *   wird dieser Teil uebersprungen, wie in test_ScriptVariablesGl).
+ * A template that does not compile is worse than none — it is the
+ * starting point from which someone writes on. Therefore:
+ * - Store: "Empty" is always at the front, own ones displace bundled ones of the same name.
+ * - Every template ("Empty" included) names the entry point of its contract.
+ * - Every HLSL template is translated by the HlslTranspiler.
+ * - Every GLSL template compiles in the real node (GL context; without a context
+ *   this part is skipped, as in test_ScriptVariablesGl).
  ****************************************************************************************
  */
 
@@ -39,7 +39,7 @@ using namespace lumi::multieffect;
 
 namespace {
 
-/// Schreibt eine Vorlagen-Datei von Hand (der Store schreibt nur in user/).
+/// Writes a template file by hand (the store writes only to user/).
 void write(const QString& filePath, const QString& text)
 {
     QDir().mkpath(QFileInfo(filePath).absolutePath());
@@ -55,7 +55,7 @@ struct TestRoot
     ~TestRoot() { sv::setRootForTesting(QString()); }
 };
 
-/// Knoten, dessen Shader-Feld den Vorlagen-Text traegt (nullopt = kein GLSL).
+/// Node whose shader field carries the template text (nullopt = no GLSL).
 std::optional<EffectParams> nodeWith(const QString& key, const std::string& code)
 {
     if (key == QLatin1String("shadertoy"))
@@ -132,14 +132,14 @@ TEST_CASE("ShaderTemplates: an own template displaces the bundled one of the sam
     CHECK(filePath.endsWith(QStringLiteral("user/pixelfilter/Grayscale.glsl")));
 
     const auto e = sv::list(QStringLiteral("pixelfilter"));
-    REQUIRE(e.size() == 3);  // Empty + Grayscale (eigen) + Posterize
+    REQUIRE(e.size() == 3);  // Empty + Grayscale (own) + Posterize
     CHECK(e[1].name == QStringLiteral("Grayscale"));
     CHECK_FALSE(e[1].builtin);
     CHECK(e[1].text == QStringLiteral("// eigen"));
     CHECK(e[2].name == QStringLiteral("Posterize"));
     CHECK(e[2].builtin);
 
-    // Stufen-Schluessel sind eigene Unterordner mit eigener Endung.
+    // Stage keys are subfolders of their own with an extension of their own.
     REQUIRE(sv::save(QStringLiteral("milkdrop/comp"), QStringLiteral("a/b:c"),
                           QStringLiteral("shader_body { ret = 0; }"), &filePath));
     CHECK(filePath.endsWith(QStringLiteral("user/milkdrop/comp/a_b_c.hlsl")));
@@ -160,7 +160,7 @@ TEST_CASE("ShaderTemplates: every bundled template names its entry point and HLS
         {
             INFO(key.toStdString() << " / " << e.name.toStdString());
             CHECK(lumi::scriptedit::namesFunction(e.text, contract->function));
-            // Eine Vorlage darf nie wie eine ISF-Datei aussehen, wenn sie keine ist.
+            // A template must never look like an ISF file if it is not one.
             CHECK_FALSE(lumi::scriptedit::isIsfFile(e.text));
             if (key.startsWith(QLatin1String("milkdrop")))
             {
@@ -174,7 +174,7 @@ TEST_CASE("ShaderTemplates: every bundled template names its entry point and HLS
             ++checked;
         }
     }
-    CHECK(checked >= 16);  // Schutz gegen einen Test, der still nichts prueft
+    CHECK(checked >= 16);  // protection against a test that silently checks nothing
 }
 
 TEST_CASE("ShaderTemplates: every GLSL template compiles in the real node")
@@ -208,7 +208,7 @@ TEST_CASE("ShaderTemplates: every GLSL template compiles in the real node")
         for (const sv::Entry& e : sv::list(key))
         {
             const auto params = nodeWith(key, e.text.toStdString());
-            if (!params) continue;  // HLSL: oben ueber den Transpiler
+            if (!params) continue;  // HLSL: above through the transpiler
             INFO(key.toStdString() << " / " << e.name.toStdString());
             ChainNode root;
             root.params = ListParams{};
@@ -229,5 +229,5 @@ TEST_CASE("ShaderTemplates: every GLSL template compiles in the real node")
             ++checked;
         }
     }
-    CHECK(checked >= 18);  // 6 GLSL-Schluessel × (Leer + Dateien)
+    CHECK(checked >= 18);  // 6 GLSL keys × (empty + files)
 }

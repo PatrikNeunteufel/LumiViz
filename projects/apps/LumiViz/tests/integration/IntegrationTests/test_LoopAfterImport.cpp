@@ -1,16 +1,16 @@
 /**
- * @file test_LoopNachImport.cpp
- * @brief Nach einem Import lesen offene Listen neu (S125, Offene_Punkte §6 Loop):
- *        das Fenster Kits, das Panel Loop auf `UserDataImportedEvent` — ohne Ton,
- *        ohne gezeigtes Fenster, eigene Kits in einem Wegwerf-Ordner, eigene
- *        Einstellungen (`LumiVizTest` / `LoopNachImport`).
+ * @file test_LoopAfterImport.cpp
+ * @brief After an import, open lists read again (S125, Offene_Punkte §6 Loop):
+ *        the window Kits, the panel Loop on `UserDataImportedEvent`; without sound,
+ *        without a shown window, own kits in a throwaway folder, own
+ *        settings (`LumiVizTest` / `LoopNachImport`).
  */
 
 #include <doctest.h>
 
 #include "loop/DrumKit.hpp"
 #include "loop/Instrument.hpp"
-#include "loop/InstrumentPalette.hpp"  // KitFenster haelt sie in einem QPointer
+#include "loop/InstrumentPalette.hpp"  // KitWindow holds them in a QPointer
 #include "loop/KitWindow.hpp"
 #include "loop/LoopPanel.hpp"
 #include "services/EventBus.hpp"
@@ -73,14 +73,14 @@ TEST_SUITE("Loop after import")
         OwnSettings settings;
         KitFolder kits;
 
-        KitWindow window;  // nicht gezeigt
+        KitWindow window;  // not shown
         window.openFile(QStringLiteral("808"));
         const QString own = window.duplicate();
         REQUIRE_FALSE(own.isEmpty());
         REQUIRE(window.setLoudness(0, 0.25));
         REQUIRE(window.changed());
 
-        // ein Import legt ein Kit in den Ordner — die Liste kennt es noch nicht
+        // an import puts a kit into the folder; the list does not know it yet
         DrumKit foreign;
         foreign.title = QStringLiteral("Aus dem Import");
         REQUIRE(QDir().mkpath(kits.folder));
@@ -89,8 +89,8 @@ TEST_SUITE("Loop after import")
 
         window.reloadList();
         CHECK(window.listRows().contains(QStringLiteral("user:aus_dem_import")));
-        CHECK(window.soundRef() == own);  // das offene Kit bleibt offen
-        CHECK(window.changed());           // mit seiner ungesicherten Aenderung
+        CHECK(window.soundRef() == own);  // the open kit stays open
+        CHECK(window.changed());           // with its unsaved change
     }
 
     TEST_CASE("Loop after import: on UserDataImportedEvent the Loop panel forgets what it has computed")
@@ -105,12 +105,12 @@ TEST_SUITE("Loop after import")
         services.registerSingleton<IEventBus>([](ServiceContainer&) { return std::make_unique<EventBus>(); });
         IEventBus* bus = services.tryResolve<IEventBus>();
         REQUIRE(bus != nullptr);
-        LoopPanel panel(services);  // nicht gezeigt
+        LoopPanel panel(services);  // not shown
 
         const std::uint64_t tones = instrumentRevision();
         const std::uint64_t shapes = lumi::shape::drawingVersion();
         bus->publish(UserDataImportedEvent{});
-        CHECK(instrumentRevision() > tones);              // gerechnete Toene gelten nicht mehr
-        CHECK(lumi::shape::drawingVersion() > shapes);  // gelesene Formen auch nicht
+        CHECK(instrumentRevision() > tones);              // computed tones are no longer valid
+        CHECK(lumi::shape::drawingVersion() > shapes);  // nor are shapes already read
     }
 }

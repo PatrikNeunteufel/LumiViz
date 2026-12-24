@@ -1,33 +1,33 @@
 /**
  ****************************************************************************************
- * @file   test_LoopHammerTon.cpp
- * @brief  Loop, Stufe 31b: ein Ton der Hammer-Saite — gemessen am gerechneten Ton
- *         (docs/audio/Spielweisen_Konzept.md §4.1, Entscheide Patrik S145/S146: HS1 a,
- *         HT1 a bis HT3 a)
+ * @file   test_LoopHammerTone.cpp
+ * @brief  Loop, stage 31b: a tone of the hammer string — measured on the computed tone
+ *         (docs/audio/Spielweisen_Konzept.md §4.1, decisions Patrik S145/S146: HS1 a,
+ *         HT1 a to HT3 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton, ohne Engine, ohne Dateien aus dem Repo; gemessen mit `SaitenMessung.hpp`.
+ * Without sound, without the engine, without files from the repo; measured with `StringMeasurement.hpp`.
  *
- * - Der Chor: Σ g = 1; ohne Verstimmung nur die Gleichlage; die Stufen liegen bei σ_s + Nσ_b
- *   und σ_s.
- * - Die Teiltoene liegen nach B gestreckt, der erste auf der Tonhoehe.
- * - Laut gespielt heller (der nichtlineare Hammer), nicht nur lauter.
- * - Eine Saite klingt mit *Decay* ab; drei verstimmte Saiten zweistufig.
- * - Der Daempfer beim Loslassen; ueber `undampedFrom` klingt der Ton weiter.
- * - Derselbe Aufruf gibt dieselben Werte; der Klang endet bei null, beide Seiten gleich.
+ * - The course: Σ g = 1; without detune only the in-phase mode; the steps lie at σ_s + Nσ_b
+ *   and σ_s.
+ * - The partials lie stretched by B, the first at the pitch.
+ * - Played loud it is brighter (the nonlinear hammer), not only louder.
+ * - One string decays with *Decay*; three detuned strings in two stages.
+ * - The damper on release; above `undampedFrom` the tone keeps sounding.
+ * - The same call gives the same values; the sound ends at zero, both sides equal.
  *
- * `LUMIVIZ_31B_WAV=<Ordner>` legt Hoerproben ab (Patrik hoert sie gesammelt spaeter).
+ * `LUMIVIZ_31B_WAV=<Ordner>` stores listening samples (Patrik listens to them together later).
  *
- * Der Bezug (31d-7, P8 a): einige Toene, gerechnet mit der Hammer-Saite aus
- * `werte/hammer_bezug_saite.json` (Stand vor 31d-7, unabhaengig von der Vorgabe; Format bis Fassung 20,
- * wird nicht mehr geschrieben), gegen ihre Pruefsummen in `werte/hammer_bezug_<plattform>.txt` (IK2-5 a),
- * jeder Ton Bit fuer Bit — neu mit `LUMIVIZ_HAMMER_BEZUG_SCHREIBEN=1`.
+ * The reference (31d-7, P8 a): some tones, computed with the hammer string from
+ * `werte/hammer_bezug_saite.json` (state before 31d-7, independent of the default; format up to version 20,
+ * no longer written), against their checksums in `werte/hammer_bezug_<plattform>.txt` (IK2-5 a),
+ * every tone bit for bit — anew with `LUMIVIZ_HAMMER_BEZUG_SCHREIBEN=1`.
  *
- * 31d-7 B (US5 a): der Stoss je Saite — die Moden, im Chor flachere Einbrueche, bei einer Saite unveraendert,
- * leise und laut an ihren Stufen.
+ * 31d-7 B (US5 a): the impulse per string — the modes, shallower dips in the course, unchanged with one string,
+ * soft and loud at their velocity levels.
  ****************************************************************************************
  */
 
@@ -35,17 +35,17 @@
 
 #include "TestPaths.hpp"
 #include "InstrumentCore/Strike.hpp"
-#include "loop/Recording.hpp"  // schreibeWav
+#include "loop/Recording.hpp"  // writeWav
 #include "InstrumentModels/hammer/HammerTone.hpp"
 #include "loop/Instrument.hpp"
-#include "loop/CoreFile.hpp"  // kurveAusJson: die Saite des Bezugs im Format bis Fassung 20
+#include "loop/CoreFile.hpp"  // curveFromJson: the string of the reference in the format up to version 20
 #include "loop/Loop.hpp"
 #include "loop/PedalPlan.hpp"
 #include "loop/ComputeCore.hpp"
 
 #include "GrandPianoLayer.hpp"
-#include "InstrumentMeasure/GrandPianoMeasurement.hpp"  // messeKanal (HU3-1: Helligkeit je Staerke wie an Salamander)
-#include "StringMeasurement.hpp"  // betrag, spitze, cent, db, teilton
+#include "InstrumentMeasure/GrandPianoMeasurement.hpp"  // measureChannel (HU3-1: brightness per strength as on Salamander)
+#include "StringMeasurement.hpp"  // magnitude, peak, cents, dB, partial
 
 #include <QDir>
 #include <QFile>
@@ -89,7 +89,7 @@ Sound tone(const Instrument& instrument, int height, double durationMs, int velo
     return renderTone(instrument, spec, kStringRate);
 }
 
-/// Ein Ton des Fluegels mit dieser Saite (die Pedalwerte der Vorgabe).
+/// One tone of the grand piano with this string (the pedal values of the default).
 Sound toneWith(const HammerString& stringIndex, int height, double durationMs, int velocityLevel = 0)
 {
     Instrument instrument = grandPiano();
@@ -97,7 +97,7 @@ Sound toneWith(const HammerString& stringIndex, int height, double durationMs, i
     return tone(instrument, height, durationMs, velocityLevel);
 }
 
-/// Der Pegel des Grundtons im Fenster ab `vonS` (0,2 s lang), in dB.
+/// The level of the fundamental in the window from `fromS` (0.2 s long), in dB.
 double level(const Sound& sound, double hz, double fromS)
 {
     return db(magnitude(sound, hz, fromS, 0.2));
@@ -137,7 +137,7 @@ TEST_CASE("Loop hammer tone 31b course: coupled modes")
                 CHECK(-m.lambda.real() <= sigmaString + n * sigmaBridge + 1e-9);
             }
             CHECK(std::abs(sum - 1.0) < 1e-9);
-            // die Spur von A bleibt: Σ Re λ = −N·σ_s − N·σ_b
+            // the trace of A stays: Σ Re λ = −N·σ_s − N·σ_b
             CHECK(lane == doctest::Approx(-n * sigmaString - n * sigmaBridge));
         }
     }
@@ -151,8 +151,8 @@ TEST_CASE("Loop hammer tone 31b course: coupled modes")
 
 TEST_CASE("Loop hammer tone 31b partials after B")
 {
-    // E1 hat eine Saite (Vorgabe Chor) — keine Schwebung im Weg; leise angeschlagen, damit die
-    // Phantomteiltoene der Laengsschwingung (∝ v²) die hohen Querteiltoene nicht ueberdecken
+    // E1 has one string (default course) — no beating in the way; struck softly so that the
+    // phantom partials of the longitudinal oscillation (∝ v²) do not mask the high transverse partials
     const Instrument instrument = grandPiano();
     const int key = 28;
     const double hz = toneHz(key);
@@ -160,7 +160,7 @@ TEST_CASE("Loop hammer tone 31b partials after B")
     REQUIRE(sound.frames() > kStringRate);
     const double b = valueAtNote(grandpianotest::stringOf(instrument.layers[0]).inharmonicity, key, lumi::core_models::Scale::Logarithmic);
     const double f0 = hz / std::sqrt(1.0 + b);
-    // der erste Teilton auf der Tonhoehe
+    // the first partial at the pitch
     CHECK(std::abs(cent(peak(sound, hz, 20.0, 0.2, 1.5), hz)) <= 0.75);
     for (const int k : {5, 10, 15})
     {
@@ -182,7 +182,7 @@ TEST_CASE("Loop hammer tone 31b loud is brighter and not only louder")
     const double fundamentalLoud = partial(loudness, hz, 1);
     const double fundamentalSoft = partial(soft, hz, 1);
     CHECK(fundamentalLoud > fundamentalSoft);
-    // der achte Teilton waechst schneller als der Grundton
+    // the eighth partial grows faster than the fundamental
     const double brightLoud = db(partial(loudness, hz, 8) / fundamentalLoud);
     const double brightSoft = db(partial(soft, hz, 8) / fundamentalSoft);
     MESSAGE("Partial 8 to the fundamental: ff " << brightLoud << " dB, pp " << brightSoft << " dB; fundamental ff/pp "
@@ -215,7 +215,7 @@ TEST_CASE("Loop hammer tone 31b decay: one string with Decay; three in two stage
         const double late = (level(sound, hz, 5.0) - level(sound, hz, 7.0)) / 2.0;
         MESSAGE("C4: early " << early << " dB/s, late " << late << " dB/s");
         CHECK(late < 0.7 * early);
-        // ohne Verstimmung bleibt es eine Stufe
+        // without detune it stays one stage
         h.detuneCent = {{{21, 0.0}, {108, 0.0}}, {}};
         grandpianotest::setString(instrument.layers[0], h);
         const Sound cleaned = tone(instrument, key, 8000.0);
@@ -243,14 +243,14 @@ TEST_CASE("Loop hammer tone 31b damper and undampedFrom")
         REQUIRE(key >= kDefaultUndampedFrom);
         const Sound sound = tone(instrument, key, 300.0);
         const double free = level(sound, toneHz(key), 0.1) - level(sound, toneHz(key), 0.7);
-        // dieselbe Taste mit Daempfer
+        // the same key with damper
         Instrument all = instrument;
         grandpianotest::setUndampedFrom(all.layers[0], kKeyMax + 1);
         const Sound damped = tone(all, key, 300.0);
         const double with = level(damped, toneHz(key), 0.1) - level(damped, toneHz(key), 0.7);
         MESSAGE("C7 without damper: " << free << " dB, with: " << with << " dB in 0.6 s");
         CHECK(free < with - 30.0);
-        // ohne Daempfer faellt sie mit der ersten Stufe (Decay) — nicht schneller
+        // without a damper it falls with the first stage (Decay) — no faster
         const double t60 = valueAtNote(grandpianotest::stringOf(instrument.layers[0]).decayS, key, lumi::core_models::Scale::Logarithmic);
         CHECK(free < 60.0 * 0.6 / t60 * 1.15);
     }
@@ -287,8 +287,8 @@ TEST_CASE("Loop hammer tone 31b the same tone ends at zero")
 
 TEST_CASE("Loop hammer tone 31b strike against Chabassier; Joly & Chaigne 2013 Tab. IV")
 {
-    // die groesste Auslenkung je Durchmesser (ADR) fuer dieselben Saiten und Haemmer, gerechnet
-    // mit einem anderen Verfahren (finite Differenzen); Durchmesser aus Tab. III
+    // the largest displacement per diameter (ADR) for the same strings and hammers, computed
+    // with another method (finite differences); diameters from Tab. III
     struct Row
     {
         int key;
@@ -313,13 +313,13 @@ TEST_CASE("Loop hammer tone 31b strike against Chabassier; Joly & Chaigne 2013 T
         HammerMeasurement m;
         std::vector<float> mono;
         computeHammerTone(h, a, mono, kStringRate / 10, &m);
-        // die Stufe rundet auf 1 dB: auf das genaue Tempo umrechnen (die Auslenkung waechst etwa mit v)
+        // the velocity level rounds to 1 dB: convert to the exact velocity (the displacement grows roughly with v)
         const double adr = m.displacementPeakM / (z.dMm * 1e-3) * z.tempo / hammerTempo(a.velocityLevel);
         MESSAGE("Key " << z.key << ", " << z.tempo << " m/s: ADR " << adr << " (Tab. IV " << z.adr << "), contact "
                          << m.contactS * 1e3 << " ms, force " << m.forcePeakN << " N");
-        // die Auslenkung liegt unter Chabassiers Werten (modell.md §10, Ursache offen): mit dem Hammer nach RT-0425
-        // 0,36 … 0,74 der Tabelle, mit Stulov (HU3-1 c, S159) 0,32 … 0,74 — bewacht wird, dass sie in diesem Band
-        // bleibt (Kipppunkt von HU3-1 c: mehr als das Doppelte daneben gegen vorher)
+        // the displacement lies below Chabassier's values (modell.md §10, cause open): with the hammer after RT-0425
+        // 0.36 … 0.74 of the table, with Stulov (HU3-1 c, S159) 0.32 … 0.74 — guarded is that it stays in this
+        // band (tipping point of HU3-1 c: more than twice as far off as before)
         CHECK(adr > 0.25 * z.adr);
         CHECK(adr < 1.5 * z.adr);
         CHECK(m.contactS > 0.3e-3);
@@ -329,7 +329,7 @@ TEST_CASE("Loop hammer tone 31b strike against Chabassier; Joly & Chaigne 2013 T
 
 TEST_CASE("Loop hammer tone 31b-2 longitudinal oscillation: phantom partials grow with ES")
 {
-    // E1, eine Saite: der Phantomteilton bei f10 + f11 liegt dort rund 26 Hz neben f21
+    // E1, one string: the phantom partial at f10 + f11 lies there about 26 Hz beside f21
     Instrument normal = grandPiano();
     const int key = 28;
     const double hz = toneHz(key);
@@ -342,7 +342,7 @@ TEST_CASE("Loop hammer tone 31b-2 longitudinal oscillation: phantom partials gro
     Instrument stiff = normal;
     const double r = valueAtNote(h.longitudinalRatio, key, lumi::core_models::Scale::Linear);
     HammerString hs = h;
-    hs.longitudinalRatio = {{{21, 3.0 * r}, {108, 3.0 * r}}, {}};  // ES neunmal
+    hs.longitudinalRatio = {{{21, 3.0 * r}, {108, 3.0 * r}}, {}};  // ES times nine
     grandpianotest::setString(stiff.layers[0], hs);
     const Sound a = tone(normal, key, 2000.0);
     const Sound s = tone(stiff, key, 2000.0);
@@ -352,9 +352,9 @@ TEST_CASE("Loop hammer tone 31b-2 longitudinal oscillation: phantom partials gro
     const double gs = db(magnitude(s, hz, 0.05, 0.5));
     MESSAGE("E1 Phantom f10+f11 (" << phantom << " Hz): " << pa << " dB, with ES ×9: " << ps << " dB; fundamental "
                                    << ga << " / " << gs << " dB");
-    CHECK(ps - pa > 12.0);               // neunmal ES: bis +19 dB, die Laengsmoden verschieben etwas
-    CHECK(std::abs(gs - ga) < 0.5);      // der Grundton merkt nichts
-    // und der Phantomteilton steht ueber dem Rauschboden zwischen den Teiltoenen
+    CHECK(ps - pa > 12.0);               // nine times ES: up to +19 dB, the longitudinal modes shift a little
+    CHECK(std::abs(gs - ga) < 0.5);      // the fundamental notices nothing
+    // and the phantom partial stands above the noise floor between the partials
     const double interpolated = db(magnitude(a, fk(21) + 0.5 * (fk(22) - fk(21)), 0.05, 0.5));
     CHECK(pa > interpolated + 10.0);
 }
@@ -383,7 +383,7 @@ TEST_CASE("Loop hammer tone 31b-2 without a DC component")
 
 TEST_CASE("Loop hammer tone 31b-3 planning: the velocity level in the name and the rest as level")
 {
-    // ein Takt des Instruments „fluegel" mit drei Noten verschiedener Staerke
+    // one bar of the instrument "fluegel" with three notes of different strength
     Loop loop;
     loop.loudness = 1.0;
     Pattern m;
@@ -406,7 +406,7 @@ TEST_CASE("Loop hammer tone 31b-3 planning: the velocity level in the name and t
         planned.sort();
         CHECK(planned == expected);
         REQUIRE(planned.size() == 3);
-        // die Stufen 0, −6, −10 (20·lg 0,3 = −10,5)
+        // the velocity levels 0, −6, −10 (20·lg 0.3 = −10.5)
         int withExtra = 0;
         for (const QString& name : planned)
         {
@@ -417,7 +417,7 @@ TEST_CASE("Loop hammer tone 31b-3 planning: the velocity level in the name and t
             CHECK(name.contains(QStringLiteral(":a")) == (tone.velocityLevel < 0));
         }
         CHECK(withExtra == 2);
-        // der Pegel jedes Schlags ist der Rest: Note / Stufe — beide Seiten, Muster und Loop auf 1
+        // the level of each beat is the remainder: note / velocity level — both sides, pattern and loop at 1
         for (std::size_t s = 0; s < procedure.voices.size(); ++s)
         {
             const Voice& voice = procedure.voices[s];
@@ -431,14 +431,14 @@ TEST_CASE("Loop hammer tone 31b-3 planning: the velocity level in the name and t
                 CHECK(strike.left * std::pow(10.0, tone.velocityLevel / 20.0) == doctest::Approx(loudness));
             }
         }
-        // je Vorkommen (wie mit Pedal) dieselbe Stufe
+        // the same velocity level per occurrence (as with the pedal)
         CHECK(toneInClip(loop, loop.pattern.front(), 1, 0, 1, true).velocityLevel == -6);
     }
     SUBCASE("without hammer: names and level as so far")
     {
         const Procedure procedure = plane(loop, kStringRate, withoutHammer);
         for (const QString& name : procedure.soundNames) CHECK_FALSE(name.contains(QStringLiteral(":a")));
-        CHECK(procedure.soundNames == plane(loop, kStringRate).soundNames);  // wie ohne Auskunft
+        CHECK(procedure.soundNames == plane(loop, kStringRate).soundNames);  // as without the information
         bool half = false;
         for (const Voice& voice : procedure.voices)
             for (const Strike& strike : voice.strikes) half = half || strike.left == doctest::Approx(0.5);
@@ -456,10 +456,10 @@ TEST_CASE("Loop hammer tone 31b-3 planning: the velocity level in the name and t
 
 TEST_CASE("Loop hammer tone 31b-3 compute time (reports numbers only)")
 {
-    // entscheidet HA3 a (Stufen von 1 dB oder genau) und 31e (Mitschwingen im Ton oder auf der
-    // Summe); nur unter Release-clang aussagekraeftig. Die Grenze von P6 a (im Bass hoechstens 4,6 % der
-    // Echtzeit) prueft Claude am Ende jedes Teilschritts von Hand: drei Laeufe allein nach der Taktprobe
-    // (RZ1-1 a, S153 — eine Eichung im selben Lauf bildet das Drosseln des Rechners nicht ab)
+    // decides HA3 a (velocity levels of 1 dB or exact) and 31e (sympathetic resonance in the tone or on the
+    // sum); only meaningful under Release-clang. The limit of P6 a (in the bass at most 4.6 % of
+    // real time) is checked by Claude by hand at the end of each substage: three runs alone after the clock probe
+    // (RZ1-1 a, S153 — a calibration in the same run does not capture the throttling of the computer)
     const Instrument instrument = grandPiano();
     struct Probe
     {
@@ -484,7 +484,7 @@ TEST_CASE("Loop hammer tone 31b-3 compute time (reports numbers only)")
     }
     MESSAGE("together " << sumMs << " ms for " << sumS << " s tone");
     CHECK(sumMs > 0.0);
-    // S306: derselbe Ton mit zehn Stuecken des Daempfers (halbes Pedal, alle 300 ms eine andere Stufe) gegen ihn mit einem
+    // S306: the same tone with ten pieces of the damper (half pedal, another step every 300 ms) against it with one
     for (const int key : {21, 40, 60})
     {
         lumi::core_models::hammer::HammerStrike a;
@@ -510,12 +510,13 @@ TEST_CASE("Loop hammer tone 31b-3 compute time (reports numbers only)")
 
 TEST_CASE("Loop hammer tone HU3-1 Stulov: contact time per key and brightness per strength")
 {
-    // HU3-1 c (S159): der Hammer nach Stulov & Kartofelev 2009 Gl. 9 mit Hysterese. Kontaktzeit am Fluegel: rund
-    // 4 ms im Bass, unter 1 ms im hoechsten Diskant (Askenfelt & Jansson, KTH-Vorlesung). Helligkeit je Staerke: dB
-    // von Teilton n gegen den Grundton je dB Pegel des Grundtons ueber die Stufen -30 ... 0 — sie haengt nur am Hammer
-    // (Saite und Boden sind linear) und ist an Salamander gemessen (`helligkeit_n`, C4: 0,20 / 0,25 / 0,69 / 0,98 /
-    // 0,97 / 1,65 / 1,92; C6: 1,17 / 0,73 / 2,18 / 1,48 / 1,53 / 1,81 / 2,55 fuer n = 2 ... 8). Mit RT-0425 lag das
-    // Modell an C6 bei 0,3 fuer alle n (Befund S159: der Hammer wurde mit der Staerke kaum heller).
+    // HU3-1 c (S159): the hammer after Stulov & Kartofelev 2009 Eq. 9 with hysteresis. Contact time on the grand piano:
+    // about 4 ms in the bass, below 1 ms in the highest treble (Askenfelt & Jansson, KTH lecture). Brightness per
+    // strength: dB of partial n against the fundamental per dB level of the fundamental over the velocity levels -30
+    // ... 0 — it depends only on the hammer (string and soundboard are linear) and is measured on Salamander
+    // (`helligkeit_n`, C4: 0.20 / 0.25 / 0.69 / 0.98 / 0.97 / 1.65 / 1.92; C6: 1.17 / 0.73 / 2.18 / 1.48 / 1.53 / 1.81
+    // / 2.55 for n = 2 ... 8). With RT-0425 the model was at 0.3 for all n at C6 (finding S159: the hammer became
+    // hardly brighter with the strength).
     const Instrument instrument = grandPiano();
     const HammerString h = grandpianotest::stringOf(instrument.layers[0]);
     const auto strike = [](int key, int velocityLevel) {
@@ -545,13 +546,13 @@ TEST_CASE("Loop hammer tone HU3-1 Stulov: contact time per key and brightness pe
     for (const int key : {36, 48, 60, 72, 84, 96})
     {
         CAPTURE(key);
-        CHECK(contact(key, 0) < contact(key, -12));  // lauter = kuerzer (nichtlinearer Filz)
+        CHECK(contact(key, 0) < contact(key, -12));  // louder = shorter (nonlinear felt)
     }
 
-    // die Helligkeit je Staerke an der Kraft am Steg (ohne Boden), gemessen wie an Salamander (`verdichte`)
+    // the brightness per strength at the force at the bridge (without soundboard), measured as on Salamander (`condense`)
     const auto brightness = [&](int key) {
-        // je Teilton n die Paare (Pegel Teilton 1, Teilton n − Teilton 1) ueber die Stufen, an denen beide gefunden
-        // sind — wie `verdichte`: mindestens sechs Stufen je Teilton
+        // per partial n the pairs (level of partial 1, partial n − partial 1) over the velocity levels at which both are
+        // found — like `condense`: at least six velocity levels per partial
         std::array<std::vector<double>, 7> reason;
         std::array<std::vector<double>, 7> rel;
         for (int velocityLevel = -30; velocityLevel <= 0; velocityLevel += 2)
@@ -592,10 +593,10 @@ TEST_CASE("Loop hammer tone HU3-1 Stulov: contact time per key and brightness pe
     bright << " | Salamander:";
     for (const double x : salC6) bright << ' ' << x;
     MESSAGE(bright.str());
-    // C4: ab Teilton 4 innerhalb des Doppelten von Salamander. C6 nur gemeldet: seit HS-3 a (S187, Kartofelev & Stulov
-    // 2014) wird der Hammer an C6 mit der Staerke kaum heller (0,0 … 0,2 gegen 0,7 … 2,6) — die Zaehigkeit des Filzes
-    // ist ein Hochpass gleich fuer jede Staerke (Befund hammer-saite/…_S186_befund_leiser_anschlag_diskant.md §6);
-    // offener Punkt HS-4, bis dahin bewusst nicht geprueft
+    // C4: from partial 4 on within twice Salamander. C6 only reported: since HS-3 a (S187, Kartofelev & Stulov
+    // 2014) the hammer at C6 becomes hardly brighter with the strength (0.0 … 0.2 against 0.7 … 2.6) — the viscosity of
+    // the felt is a high-pass equal for every strength (finding hammer-saite/…_S186_befund_leiser_anschlag_diskant.md §6);
+    // open point HS-4, deliberately not checked until then
     for (std::size_t j = 2; j < 7; ++j)
     {
         CAPTURE(j + 2);
@@ -628,16 +629,16 @@ TEST_CASE("Loop hammer tone 31b listening samples (LUMIVIZ_31B_WAV)")
         }
         REQUIRE(writeWav(QDir(folder).filePath(name + QStringLiteral(".wav")), sequence, kStringRate));
     };
-    // die Tasten C1 … C8 je ff, mf, pp
+    // the keys C1 … C8 each ff, mf, pp
     for (const auto& [name, velocityLevel] : {std::pair{"01_c_ff", 0}, std::pair{"02_c_mf", -12}, std::pair{"03_c_pp", -26}})
     {
         std::vector<std::pair<int, int>> tones;
         for (int height = 24; height <= 108; height += 12) tones.emplace_back(height, velocityLevel);
         place(QString::fromLatin1(name), tones, 1200.0, 1.5);
     }
-    // C4 lang: die zweite Stufe des Chors
+    // C4 long: the second stage of the course
     place(QStringLiteral("04_c4_lang"), {{60, 0}}, 8000.0, 0.0);
-    // A0, E1 (eine Saite), G6 (ohne Daempfer) kurz angeschlagen
+    // A0, E1 (one string), G6 (without damper) struck briefly
     place(QStringLiteral("05_kurz"), {{21, -6}, {28, -6}, {91, -6}, {96, -6}}, 250.0, 1.5);
     MESSAGE("Listening samples in " << folder.toStdString());
 }
@@ -645,8 +646,8 @@ TEST_CASE("Loop hammer tone 31b listening samples (LUMIVIZ_31B_WAV)")
 namespace
 {
 
-/// Die Toene des Bezugs (P8 a): eine Saite (A0, D#1), zwei (C2), drei (C4, C6, C7); drei
-/// Stufen an C4; mit Daempfer (800 ms gehalten), lange gehalten (6 s) und ohne Daempfer (C7).
+/// The tones of the reference (P8 a): one string (A0, D#1), two (C2), three (C4, C6, C7); three
+/// velocity levels at C4; with damper (held 800 ms), held long (6 s) and without damper (C7).
 struct ReferenceTone
 {
     int key;
@@ -657,13 +658,13 @@ struct ReferenceTone
 constexpr ReferenceTone kReferenceTones[] = {{21, 0, 800},   {27, -12, 800}, {36, -12, 800},  {60, 0, 800}, {60, -12, 800},
                                     {60, -30, 800}, {60, -12, 6000}, {84, -12, 800}, {96, -12, 800}};
 
-/// So breit ist ein Fenster des Pegelverlaufs, der mit der Pruefsumme abgelegt wird.
+/// This is how wide one window of the level course is that is stored with the checksum.
 constexpr double kReferenceWindowS = 0.5;
 struct ReferenceValue
 {
     std::int64_t frames = 0;
-    std::uint64_t checksum = 0;  ///< FNV-1a ueber die Bytes aller Abtastwerte
-    std::vector<double> windowDb;  ///< Effektivwert je Fenster, beide Kanaele, in dB
+    std::uint64_t checksum = 0;  ///< FNV-1a over the bytes of all samples
+    std::vector<double> windowDb;  ///< RMS value per window, both channels, in dB
 };
 
 std::string referenceName(const ReferenceTone& t)
@@ -671,7 +672,7 @@ std::string referenceName(const ReferenceTone& t)
     return "m" + std::to_string(t.key) + ":a" + std::to_string(t.velocityLevel) + ":d" + std::to_string(t.durationMs);
 }
 
-/// Die Plattform des Bezugs (IK2-5 a): unter E1 a rechnen clang und MSVC gleich, Linux weicht im letzten Bit ab.
+/// The platform of the reference (IK2-5 a): under E1 a clang and MSVC compute the same, Linux deviates in the last bit.
 const char* referencePlatform()
 {
 #if defined(_WIN32)
@@ -717,9 +718,10 @@ ReferenceValue referenceValue(const Sound& sound)
     return value;
 }
 
-/// Das Instrument des Bezugs: Hammer-Saite und Tastatur aus der Datei im Format bis Fassung 20 (`hammerString` mit den
-/// Kurven, `keyboard` mit `undampedFrom`) — die Datei haelt den Stand fest, an dem der Bezug haengt, und wird nicht
-/// mehr geschrieben (34d). Was sie nicht kennt, ist abgeschaltet (zweite Ebene, ungleicher Stoss, Hysterese).
+/// The instrument of the reference: hammer string and keyboard from the file in the format up to version 20
+/// (`hammerString` with the curves, `keyboard` with `undampedFrom`) — the file pins down the state on which the
+/// reference depends, and is no longer written (34d). What it does not know is switched off (second plane, unequal
+/// impulse, hysteresis).
 Instrument referenceInstrument(const QJsonObject& o)
 {
     const QJsonObject curves = o.value(QStringLiteral("hammerString")).toObject();
@@ -730,15 +732,15 @@ Instrument referenceInstrument(const QJsonObject& o)
         if (curves.contains(name)) stringIndex.*a.field = curveFromJson(curves.value(name));
     }
     sanitizeHammerString(stringIndex);
-    // ohne zweite Ebene, gleich was die Vorgabe spaeter setzt (31d-7: die Datei kennt sie nicht)
+    // without a second plane, whatever the default sets later (31d-7: the file does not know it)
     stringIndex.polarizationAngleDegrees = {{{21, 0.0}, {108, 0.0}}, {}};
     stringIndex.polarizationCent = {{{21, 0.0}, {108, 0.0}}, {}};
     stringIndex.horizontalRatio = {{{21, 0.0}, {108, 0.0}}, {}};
-    // ebenso ohne ungleichen Stoss (31d-7 B, US5 a 1)
+    // likewise without an unequal impulse (31d-7 B, US5 a 1)
     stringIndex.impulseSoft = {{{21, 0.0}, {108, 0.0}}, {}};
     stringIndex.impulseLoud = {{{21, 0.0}, {108, 0.0}}, {}};
-    // und ohne Hysterese (HU3-1 c): die Datei traegt den Hammer nach RT-0425 (Masse, p, Q0), mit ε = 0 rechnet er
-    // wie vor S159 als Feder F = Q0·u^p
+    // and without hysteresis (HU3-1 c): the file carries the hammer after RT-0425 (mass, p, Q0), with ε = 0 it computes
+    // as before S159 as a spring F = Q0·u^p
     stringIndex.hammerHysteresis = {{{21, 0.0}, {108, 0.0}}, {}};
     stringIndex.hammerRelaxationUs = {{{21, 1.0}, {108, 1.0}}, {}};
     Instrument instrument = grandPiano();
@@ -753,8 +755,9 @@ Instrument referenceInstrument(const QJsonObject& o)
 
 TEST_CASE("Loop hammer tone 31d-7 reference: the same tones as before the rebuild")
 {
-    // IK2-5 a: ein Bezug je Plattform — clang und MSVC rechnen unter E1 a Bit fuer Bit gleich; seit 34d jeder Ton Bit
-    // fuer Bit (bis 34c im Chor nur der Pegelverlauf mit Toleranz, die Pruefsummen dort waren aelter als 34c)
+    // IK2-5 a: one reference per platform — clang and MSVC compute bit for bit the same under E1 a; since 34d every
+    // tone bit for bit (until 34c in the course only the level course with tolerance, the checksums there were older
+    // than 34c)
     const QString stringPath = valuesFile(QStringLiteral("hammer_bezug_saite.json"));
     const QString valuesPath = valuesFile(QStringLiteral("hammer_bezug_%1.txt").arg(QLatin1String(referencePlatform())));
     const bool write = qEnvironmentVariableIntValue("LUMIVIZ_HAMMER_BEZUG_SCHREIBEN") == 1;
@@ -815,7 +818,7 @@ TEST_CASE("Loop hammer tone 31d-7 reference: the same tones as before the rebuil
         CHECK(value.checksum == target.checksum);
         if (value.checksum != target.checksum && value.windowDb.size() == target.windowDb.size())
         {
-            // nur zur Deutung: wie weit der Pegelverlauf daneben liegt
+            // only for interpretation: how far off the level course is
             double largest = 0.0;
             for (std::size_t i = 0; i < target.windowDb.size(); ++i)
                 if (target.windowDb[i] > -120.0) largest = std::max(largest, std::abs(value.windowDb[i] - target.windowDb[i]));
@@ -827,14 +830,14 @@ TEST_CASE("Loop hammer tone 31d-7 reference: the same tones as before the rebuil
 namespace
 {
 
-/// Eine Kurve, die ueberall denselben Wert hat.
+/// A curve that has the same value everywhere.
 lumi::core_models::Curve everywhere(double value)
 {
     return {{{kKeyMin, value}, {kKeyMax, value}}, {}};
 }
 
-/// Die Steigung des Grundtons in dB/s von `vonS` bis `bisS` (Ausgleichsgerade ueber Fenster von 0,2 s
-/// alle 0,1 s) — positiv = er faellt.
+/// The slope of the fundamental in dB/s from `fromS` to `toS` (least-squares line over windows of 0.2 s
+/// every 0.1 s) — positive = it falls.
 double fallJeS(const Sound& sound, double hz, double fromS, double toS)
 {
     double sx = 0.0;
@@ -854,8 +857,8 @@ double fallJeS(const Sound& sound, double hz, double fromS, double toS)
     return -(count * sxy - sx * sy) / (count * sxx - sx * sx);
 }
 
-/// Die tiefste Stelle der Huellkurve des Grundtons unter ihrer Umgebung (± 0,5 s), in Fenstern von
-/// 0,05 s zwischen `vonS` und `bisS`, in dB.
+/// The lowest point of the envelope of the fundamental below its surroundings (± 0.5 s), in windows of
+/// 0.05 s between `fromS` and `toS`, in dB.
 double deepestDip(const Sound& sound, double hz, double fromS, double toS)
 {
     std::vector<double> envelope;
@@ -881,7 +884,7 @@ TEST_CASE("Loop hammer tone 31d-7 modes in two planes")
     SUBCASE("with γ = 0 the horizontal plane gets nothing")
     {
         const auto modes = planeModes(three, 1.5, 0.0, 0.2, 0.3, 0.05);
-        REQUIRE(modes.size() == 3);  // die drei waagrechten fallen weg
+        REQUIRE(modes.size() == 3);  // the three horizontal ones drop out
         std::complex<double> sum(0.0, 0.0);
         for (const PlaneMode& m : modes)
         {
@@ -890,7 +893,7 @@ TEST_CASE("Loop hammer tone 31d-7 modes in two planes")
             for (int j = 0; j < 3; ++j) CHECK(std::abs(m.form[static_cast<std::size_t>(2 * j + 1)]) < 1e-12);
         }
         CHECK(std::abs(sum - 1.0) < 1e-9);
-        // und dieselben Moden wie der Chor in einer Ebene
+        // and the same modes as the course in one plane
         const auto course = courseModes(three, 0.2, 0.3);
         for (const CourseMode& c : course)
         {
@@ -917,7 +920,7 @@ TEST_CASE("Loop hammer tone 31d-7 modes in two planes")
 
 TEST_CASE("Loop hammer tone 31d-7 one string: two stages only with γ and δ")
 {
-    // C4 mit einer Saite: keine Schwebung im Chor im Weg; δ = 3 Cent schwebt mit 0,45 Hz
+    // C4 with one string: no beating of the course in the way; δ = 3 cents beats at 0.45 Hz
     HammerString h = grandpianotest::stringOf(grandPiano().layers[0]);
     h.course = everywhere(1.0);
     const int key = 60;
@@ -933,20 +936,20 @@ TEST_CASE("Loop hammer tone 31d-7 one string: two stages only with γ and δ")
     const auto [earlyWithoutDelta, lateWithoutDelta] = steps(30.0, 0.0);
     MESSAGE("C4, one string: γ = 0 " << early0 << " | " << late0 << " dB/s; γ = 30°, δ = 3 Cent " << early << " | " << late
                                      << " dB/s; γ = 30°, δ = 0 " << earlyWithoutDelta << " | " << lateWithoutDelta << " dB/s");
-    CHECK(late0 == doctest::Approx(early0).epsilon(0.1));  // eine Ebene: eine Stufe
-    CHECK(late < 0.7 * early);                               // zwei Ebenen, verstimmt: zwei Stufen
-    CHECK(lateWithoutDelta == doctest::Approx(earlyWithoutDelta).epsilon(0.1));  // ohne δ keine zweite (Tan §3.5)
+    CHECK(late0 == doctest::Approx(early0).epsilon(0.1));  // one plane: one stage
+    CHECK(late < 0.7 * early);                               // two planes, detuned: two stages
+    CHECK(lateWithoutDelta == doctest::Approx(earlyWithoutDelta).epsilon(0.1));  // without δ no second one (Tan §3.5)
 }
 
 TEST_CASE("Loop hammer tone 31d-7 the second plane fills the dips")
 {
-    // C4 mit drei Saiten: in einer Ebene loeschen sich die Moden an den Einbruechen fast aus (31d-6)
+    // C4 with three strings: in one plane the modes almost cancel at the dips (31d-6)
     HammerString h = grandpianotest::stringOf(grandPiano().layers[0]);
     const int key = 60;
     const double hz = toneHz(key);
-    // gemessen S153 (31d-7 A): in einer Ebene 30,7 dB; mit γ = 20°, δ = 2 Cent 9,6 dB (Salamander 10–20 dB);
-    // δ = 0,5 Cent fuellt kaum (21,7 dB); γ = 45° vertieft sie (55,6 dB) — beide Richtungen koppeln dann
-    // gleich und loeschen sich wie zwei gleiche Saiten aus
+    // measured S153 (31d-7 A): in one plane 30.7 dB; with γ = 20°, δ = 2 cents 9.6 dB (Salamander 10–20 dB);
+    // δ = 0.5 cents hardly fills (21.7 dB); γ = 45° deepens them (55.6 dB) — both directions then couple
+    // equally and cancel like two equal strings
     const double without = deepestDip(toneWith(h, key, 8000.0), hz, 0.5, 7.5);
     h.polarizationAngleDegrees = everywhere(20.0);
     h.polarizationCent = everywhere(2.0);
@@ -957,22 +960,22 @@ TEST_CASE("Loop hammer tone 31d-7 the second plane fills the dips")
 
 TEST_CASE("Loop hammer tone 31d-7 phantoms in the second stage from both planes")
 {
-    // E1, eine Saite, der Phantomteilton bei f10 + f11 (wie 31b-2). In der zweiten Stufe traegt die
-    // schwach gekoppelte Richtung: quer kommt am Steg nur ihr senkrechter Anteil c an, die Spannung kommt
-    // aus beiden Ebenen (P5 a). Das Verhaeltnis Phantom / (Teilton 10 · Teilton 11) waechst von frueh
-    // nach spaet um rund 1/c² — mit γ = 0 bleibt es.
+    // E1, one string, the phantom partial at f10 + f11 (as in 31b-2). In the second stage the
+    // weakly coupled direction carries: transversely only its vertical share c arrives at the bridge, the tension comes
+    // from both planes (P5 a). The ratio phantom / (partial 10 · partial 11) grows from early
+    // to late by about 1/c² — with γ = 0 it stays.
     HammerString h = grandpianotest::stringOf(grandPiano().layers[0]);
     const int key = 28;
     const double hz = toneHz(key);
     const double b = valueAtNote(h.inharmonicity, key, lumi::core_models::Scale::Logarithmic);
     const double f0 = hz / std::sqrt(1.0 + b);
     const auto fk = [&](int k) { return k * f0 * std::sqrt(1.0 + b * k * k); };
-    h.bridgeAngleDegrees = everywhere(10.0);  // die Laengskraft deutlich ueber dem Leck der Fenster
+    h.bridgeAngleDegrees = everywhere(10.0);  // the longitudinal force clearly above the leakage of the windows
     h.polarizationCent = everywhere(10.0);
     const auto growing = [&](double gammaDegrees) {
         h.polarizationAngleDegrees = everywhere(gammaDegrees);
         const Sound sound = toneWith(h, key, 11000.0);
-        // die Spitzen im Fenster gesucht: die zweite Richtung liegt um δ hoeher (bei f10 + f11 rund 5 Hz)
+        // the peaks searched in the window: the second direction lies higher by δ (at f10 + f11 about 5 Hz)
         const auto levelAt = [&](double hzApprox, double fromS) {
             return db(magnitude(sound, peak(sound, hzApprox, 20.0, fromS, 1.0), fromS, 1.0));
         };
@@ -990,16 +993,16 @@ TEST_CASE("Loop hammer tone 31d-7 phantoms in the second stage from both planes"
 
 TEST_CASE("Loop hammer tone 31d-7 the horizontal ratio: as computed and never slower than Late decay")
 {
-    // P3-1 a: σ_H = h·σ_V, der innere Verlust bleibt σ_s = σ_spät. (Befund S153 zu P3 a: mit
-    // σ_s = (1 − h)·σ_spät fiel σ_s bei einer Saite ganz heraus, im Chor klangen die Gegenlagen langsamer
-    // als *Late decay*.)
+    // P3-1 a: σ_H = h·σ_V, the inner loss stays σ_s = σ_late. (Finding S153 on P3 a: with
+    // σ_s = (1 − h)·σ_late, σ_s dropped out entirely with one string, in the course the antiphase modes decayed more slowly
+    // than *Late decay*.)
     HammerString h = grandpianotest::stringOf(grandPiano().layers[0]);
     const int key = 60;
     const double hz = toneHz(key);
     SUBCASE("in the course: with and without h nothing sounds slower than σ_late")
     {
-        // an den Eigenwerten gemessen — am Ton schwebt die zweite Stufe des Chors langsamer als jedes
-        // Fenster, eine Gerade dort misst Zufall. A = −σ_s·I − (positiv semidefinit): kein Re λ ueber −σ_s.
+        // measured at the eigenvalues — in the tone the second stage of the course beats more slowly than any
+        // window, a straight line there measures chance. A = −σ_s·I − (positive semidefinite): no Re λ above −σ_s.
         const double omega = 2.0 * kPi * hz;
         const std::vector<double> three{omega * std::exp2(-0.5 / 1200.0), omega, omega * std::exp2(0.5 / 1200.0)};
         const double sigmaEarly = 1.3;
@@ -1017,7 +1020,7 @@ TEST_CASE("Loop hammer tone 31d-7 the horizontal ratio: as computed and never sl
     h.course = everywhere(1.0);
     h.polarizationAngleDegrees = everywhere(30.0);
     h.polarizationCent = everywhere(3.0);
-    // die langsamste Mode des Grundtons, wie der Ton sie rechnet (P3-1 a)
+    // the slowest mode of the fundamental, as the tone computes it (P3-1 a)
     const auto computed = [&](double ratio) {
         const double early = valueAtNote(h.decayS, key, lumi::core_models::Scale::Logarithmic);
         const double late = std::max(early, valueAtNote(h.decayLateS, key, lumi::core_models::Scale::Logarithmic));
@@ -1040,12 +1043,12 @@ TEST_CASE("Loop hammer tone 31d-7 the horizontal ratio: as computed and never sl
                                                            << with << " dB/s (computed " << computed(0.5) << ")");
     CHECK(without == doctest::Approx(computed(0.0)).epsilon(0.05));
     CHECK(with == doctest::Approx(computed(0.5)).epsilon(0.05));
-    CHECK(with > without * 1.2);  // waagrechter Verlust am Steg verkuerzt die zweite Stufe
+    CHECK(with > without * 1.2);  // horizontal loss at the bridge shortens the second stage
 }
 
 TEST_CASE("Loop hammer tone 31d-7 B impulse per string: the modes")
 {
-    // US5 a 2: der Stoss je Saite aus u, und die Anteile vom Hammer zum Steg summieren sich bei γ = 0 fuer jedes u zu 1
+    // US5 a 2: the impulse per string from u, and the shares from the hammer to the bridge sum to 1 for every u at γ = 0
     CHECK(impulsePerString(1, 0.5).empty());
     CHECK(impulsePerString(3, 0.0).empty());
     CHECK(impulsePerString(2, 0.25) == std::vector<double>{1.25, 0.75});
@@ -1064,7 +1067,7 @@ TEST_CASE("Loop hammer tone 31d-7 B impulse per string: the modes")
 
 TEST_CASE("Loop hammer tone 31d-7 B impulse per string: at the tone")
 {
-    // US5 a 3: im Chor flachere Einbrueche; bei einer Saite aendert u nichts; leise und laut an ihren Stufen
+    // US5 a 3: shallower dips in the course; with one string u changes nothing; soft and loud at their velocity levels
     HammerString h = grandpianotest::stringOf(grandPiano().layers[0]);
     const int key = 60;
     const double hz = toneHz(key);
@@ -1107,9 +1110,9 @@ TEST_CASE("Loop hammer tone 31d-7 B impulse per string: at the tone")
         };
         CHECK(same(withU(0.5, 0.0, kImpulseLevelSoft), withU(0.5, 0.5, kImpulseLevelSoft)));
         CHECK(same(withU(0.5, 0.0, kImpulseLevelLoud), withU(0.0, 0.0, kImpulseLevelLoud)));
-        CHECK(same(withU(0.5, 0.0, -10), withU(0.25, 0.25, -10)));  // die Mitte
-        CHECK(same(withU(0.5, 0.0, -30), withU(0.5, 0.5, -30)));    // unter leise: leise
-        CHECK(same(withU(0.5, 0.0, 0), withU(0.0, 0.0, 0)));        // ueber laut: laut
-        CHECK_FALSE(same(withU(0.5, 0.0, -10), withU(0.0, 0.0, -10)));  // der Stoss wirkt ueberhaupt
+        CHECK(same(withU(0.5, 0.0, -10), withU(0.25, 0.25, -10)));  // the middle
+        CHECK(same(withU(0.5, 0.0, -30), withU(0.5, 0.5, -30)));    // below soft: soft
+        CHECK(same(withU(0.5, 0.0, 0), withU(0.0, 0.0, 0)));        // above loud: loud
+        CHECK_FALSE(same(withU(0.5, 0.0, -10), withU(0.0, 0.0, -10)));  // the impulse has an effect at all
     }
 }

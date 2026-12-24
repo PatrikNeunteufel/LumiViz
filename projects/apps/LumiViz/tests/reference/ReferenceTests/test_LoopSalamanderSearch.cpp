@@ -1,42 +1,42 @@
 /**
  ****************************************************************************************
- * @file   test_LoopSalamanderSuche.cpp
- * @brief  Loop, Stufe 31d-7 B, 7.5.10: Levenberg–Marquardt ueber die Stuetzpunkte der Hammer-Saite
- *         (docs/audio/Spielweisen_Konzept.md §4.1; Entscheide Patrik S156/S157/S161: ZF6 a, ZF9 a, SP2 a, SP3 a)
+ * @file   test_LoopSalamanderSearch.cpp
+ * @brief  Loop, stage 31d-7 B, 7.5.10: Levenberg–Marquardt over the support points of the hammer string
+ *         (docs/audio/Spielweisen_Konzept.md §4.1; decisions Patrik S156/S157/S161: ZF6 a, ZF9 a, SP2 a, SP3 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Werkzeuge (ohne die Variable meldet der Fall das und prueft nichts):
- * - `LUMIVIZ_75_SUCHE=<Ordner>` sucht an allen 30 Tasten von beiden Startpunkten aus (`LUMIVIZ_75_SUCHE_START=1|2` nur
- *   einen); je Iteration `iteration_<start>_<n>.txt`, dazu `fortschritt.txt`; ein neuer Lauf mit demselben Ordner nimmt
- *   die letzte Iteration auf. Am Ende `ergebnis_<start>.txt` und, wenn beide Startpunkte fertig sind, `vergleich.txt`
- *   und `kurzfassung.txt`. Laeuft Stunden — nur nach Ruecksprache mit Patrik.
- * - `LUMIVIZ_75_NM=<Ordner>` vergleicht Nelder–Mead (hoechstens 150 Auswertungen) mit Levenberg–Marquardt an den Tasten
- *   33, 60, 84 je allein (nur die Stuetzpunkte dieser Taste frei) und legt `nm.txt` ab.
- * - `LUMIVIZ_75_JACOBI=1` vergleicht im Fall „Jacobi je Kurve“ die Ableitungen am Ton an 33 und 60.
+ * Tools (without the variable the case reports that and checks nothing):
+ * - `LUMIVIZ_75_SUCHE=<Ordner>` searches at all 30 keys from both starting points (`LUMIVIZ_75_SUCHE_START=1|2` only
+ *   one); per iteration `iteration_<start>_<n>.txt`, plus `fortschritt.txt`; a new run with the same folder resumes
+ *   the last iteration. At the end `ergebnis_<start>.txt` and, when both starting points are done, `vergleich.txt`
+ *   and `kurzfassung.txt`. Runs for hours — only after consulting Patrik.
+ * - `LUMIVIZ_75_NM=<Ordner>` compares Nelder–Mead (at most 150 evaluations) with Levenberg–Marquardt at the keys
+ *   33, 60, 84 each alone (only the support points of this key free) and stores `nm.txt`.
+ * - `LUMIVIZ_75_JACOBI=1` compares in the case "Jacobi je Kurve" the derivatives on the tone at 33 and 60.
  * Probe 7.5.11 (S163):
- * - `LUMIVIZ_75_SCHNITT=<Ordner>` legt je Parameter einen Schnitt mit 15 Punkten ueber seinen Bereich (ZF8 a (2)) an den
- *   Tasten 33, 48, 60, 66, 81, 84 (`LUMIVIZ_75_SCHNITT_TASTEN=33,60`) — am Startpunkt 1 oder, mit
- *   `LUMIVIZ_75_SCHNITT_VON=<Suchordner>`, an der letzten Iteration von Startpunkt 1 dort; schreibt `schnitt.txt`.
- * - `LUMIVIZ_75_TASTE=<Ordner>` sucht mit Levenberg–Marquardt je Taste allein (nur ihre Stuetzpunkte frei) an denselben
- *   Tasten (`LUMIVIZ_75_TASTE_TASTEN`), ab Startpunkt 1 (`LUMIVIZ_75_TASTE_START=2`); schreibt `taste.txt`.
- * - `LUMIVIZ_75_DELTA_CHOR=1` gibt in diesen beiden Werkzeugen δ auch im Chor frei (`SuchOptionen::deltaImChor`).
- * 7.5.12 (V2 a, Bauauftrag `.claude/handover/auftrag_7.5.12.md`):
- * - `LUMIVIZ_75_SUCHE2=<Ordner>` sucht je Taste (A1–A5): je Startpunkt 1, 2, 3 (`LUMIVIZ_75_SUCHE2_START=1|2|3` nur einen)
- *   zuerst A4 (`a4_<start>.txt`), dann Levenberg–Marquardt je Taste (`iteration_<start>_<n>.txt`, `fortschritt.txt`), am
- *   Ende `a4_ende_<start>.txt` und `ergebnis_<start>.txt`; nach allen verlangten `ergebnis_bester.txt`, `vergleich.txt`
- *   (ab zwei Startpunkten) und `kurzfassung.txt`. `LUMIVIZ_75_SUCHE2_TASTEN=33,60` fuer Teilmengen. Nimmt auf wie die
- *   Suche 7.5.10. Laeuft Stunden — nur nach Ruecksprache mit Patrik. `LUMIVIZ_75_SUCHE2_OHNE_A4=1` (Gegenprobe S165):
- *   detune frei in der Suche statt fest nach A4.
- * - `LUMIVIZ_75_A4=1` setzt im Fall „detune an Taste 60“ detune am Ton (rund 30 s).
- * - `LUMIVIZ_75_SCHNITT_X=<Datei>` im Schnitt-Werkzeug: der Punkt aus der Zeile `x` einer Ergebnisdatei 7.5.12 mit ihrem
- *   `detune_fest`, Suchraum 7.5.12 (detune wird nicht geschnitten).
- * - `LUMIVIZ_31I_ZWISCHEN=<ergebnis_*.txt>` (S307, FW1 a) prueft die Tasten zwischen den gemessenen: jede zweite Stuetztaste
- *   faellt weg und wird aus ihren Nachbarn interpoliert, gemessen gegen Salamander — mit den Werten der Datei und mit der
- *   Vorgabe; schreibt `zwischentasten.txt` daneben (rund 2 min).
- * - `LUMIVIZ_75_PROBE12=<Suchordner>` urteilt nach HW3 a (mit `schnitt.txt` im selben Ordner) und schreibt `probe.txt`.
+ * - `LUMIVIZ_75_SCHNITT=<Ordner>` puts one cut with 15 points per parameter through its range (ZF8 a (2)) at the
+ *   keys 33, 48, 60, 66, 81, 84 (`LUMIVIZ_75_SCHNITT_TASTEN=33,60`) — at starting point 1 or, with
+ *   `LUMIVIZ_75_SCHNITT_VON=<Suchordner>`, at the last iteration of starting point 1 there; writes `schnitt.txt`.
+ * - `LUMIVIZ_75_TASTE=<Ordner>` searches with Levenberg–Marquardt per key alone (only its support points free) at the same
+ *   keys (`LUMIVIZ_75_TASTE_TASTEN`), from starting point 1 (`LUMIVIZ_75_TASTE_START=2`); writes `taste.txt`.
+ * - `LUMIVIZ_75_DELTA_CHOR=1` in these two tools also frees δ in the course (`SearchOptions::deltaInCourse`).
+ * 7.5.12 (V2 a, build brief `.claude/handover/auftrag_7.5.12.md`):
+ * - `LUMIVIZ_75_SUCHE2=<Ordner>` searches per key (A1–A5): per starting point 1, 2, 3 (`LUMIVIZ_75_SUCHE2_START=1|2|3` only one)
+ *   first A4 (`a4_<start>.txt`), then Levenberg–Marquardt per key (`iteration_<start>_<n>.txt`, `fortschritt.txt`), at the
+ *   end `a4_ende_<start>.txt` and `ergebnis_<start>.txt`; after all requested ones `ergebnis_bester.txt`, `vergleich.txt`
+ *   (from two starting points on) and `kurzfassung.txt`. `LUMIVIZ_75_SUCHE2_TASTEN=33,60` for subsets. Resumes like the
+ *   search 7.5.10. Runs for hours — only after consulting Patrik. `LUMIVIZ_75_SUCHE2_OHNE_A4=1` (cross-check S165):
+ *   detune free in the search instead of fixed after A4.
+ * - `LUMIVIZ_75_A4=1` fits detune on the tone in the case "detune an Taste 60" (about 30 s).
+ * - `LUMIVIZ_75_SCHNITT_X=<Datei>` in the cut tool: the point from the line `x` of a result file 7.5.12 with its
+ *   `detune_fest`, search space 7.5.12 (detune is not cut).
+ * - `LUMIVIZ_31I_ZWISCHEN=<ergebnis_*.txt>` (S307, FW1 a) checks the keys between the measured ones: every second
+ *   support key drops out and is interpolated from its neighbors, measured against Salamander — with the values of the
+ *   file and with the default; writes `zwischentasten.txt` beside it (about 2 min).
+ * - `LUMIVIZ_75_PROBE12=<Suchordner>` judges after HW3 a (with `schnitt.txt` in the same folder) and writes `probe.txt`.
  ****************************************************************************************
  */
 
@@ -109,8 +109,8 @@ double secondsSince(std::chrono::steady_clock::time_point t)
     return std::chrono::duration<double>(std::chrono::steady_clock::now() - t).count();
 }
 
-/// Die Aufgabe an den `tasten` um die Vorgabe, mit Struktur und Ziel aus den mitgelieferten Dateien; die Optionen des
-/// Suchraums nach 7.5.11 (`deltaImChor` in den Werkzeugen der Probe) und 7.5.12.
+/// The task at the `keys` around the default, with structure and target from the bundled files; the options of the
+/// search space after 7.5.11 (`deltaInCourse` in the tools of the probe) and 7.5.12.
 modeltest::SearchTask task(const std::vector<int>& keys, const modeltest::SearchOptions& options = {})
 {
     const std::optional<Structures> structures = readStructure(kStructureFile);
@@ -125,13 +125,13 @@ modeltest::SearchTask task(const std::vector<int>& keys, const modeltest::Search
     return a;
 }
 
-/// `LUMIVIZ_75_DELTA_CHOR=1` (Probe 7.5.11): δ auch im Chor frei.
+/// `LUMIVIZ_75_DELTA_CHOR=1` (probe 7.5.11): δ free in the course as well.
 bool deltaInCourseRequested()
 {
     return qEnvironmentVariable("LUMIVIZ_75_DELTA_CHOR") == QStringLiteral("1");
 }
 
-/// Die Tasten der Probe nach ZF8 a, oder die aus `variable` („33,60,84“).
+/// The keys of the probe after ZF8 a, or those from `variable` ("33,60,84").
 std::vector<int> probeKeys(const char* variable)
 {
     std::vector<int> keys{33, 48, 60, 66, 81, 84};
@@ -145,7 +145,7 @@ std::vector<int> probeKeys(const char* variable)
     return keys;
 }
 
-/// Die Residuen vieler Punkte am Ton (zaehlt die Auswertungen).
+/// The residuals of many points on the tone (counts the evaluations).
 LmResidualsMany manyAtTone(const modeltest::SearchTask& a, int& evaluations)
 {
     return [&a, &evaluations](const std::vector<std::vector<double>>& points) {
@@ -156,12 +156,12 @@ LmResidualsMany manyAtTone(const modeltest::SearchTask& a, int& evaluations)
     };
 }
 
-/// Eine Suche am Ton mit der Jacobi-Matrix je Kurve.
+/// A search on the tone with the Jacobian per curve.
 struct ToneSearch
 {
     LmResult result;
     std::vector<KeySum> keys;  ///< am Ende
-    int evaluations = 0;             ///< alle, mit denen der Jacobi-Matrix
+    int evaluations = 0;             ///< all, including those of the Jacobian
     double seconds = 0.0;
 };
 
@@ -175,7 +175,7 @@ ToneSearch searchAtTone(const modeltest::SearchTask& a, const LmStart& start, co
     const LmSpace space = modeltest::lmSpace(a.space);
     const auto groups = modeltest::groupsPerCurve(a.space);
     const auto rows = modeltest::rowsPerParameter(a);
-    std::map<std::vector<double>, std::vector<KeySum>> remembered;  // die Summen je ausgewertetem Punkt
+    std::map<std::vector<double>, std::vector<KeySum>> remembered;  // the sums per evaluated point
     const LmResiduals residuals = [&](const std::vector<double>& x) {
         const std::vector<modeltest::Rated> b = modeltest::rate(a, {x});
         ++s.evaluations;
@@ -209,7 +209,7 @@ std::string number(double v, int positions = 3)
 
 TEST_CASE("Loop Salamander 7.5.10 search: Levenberg-Marquardt on tasks by hand")
 {
-    // ein Abklingen y = a·exp(−t/b) an 51 Punkten mit fest gezogenem Rauschen (SplitMix64, σ = 0,01)
+    // a decay y = a·exp(−t/b) at 51 points with fixed drawn noise (SplitMix64, σ = 0.01)
     {
         lumi::body::Random random(7);
         std::vector<double> t, y;
@@ -239,10 +239,10 @@ TEST_CASE("Loop Salamander 7.5.10 search: Levenberg-Marquardt on tasks by hand")
         CHECK(e.x[0] == doctest::Approx(2.0).epsilon(0.01));
         CHECK(e.x[1] == doctest::Approx(1.5).epsilon(0.01));
         CHECK(e.atLimit.empty());
-        CHECK(e.rest < 80.0);  // 51 Punkte mit σ = 1 in der Einheit der Residuen
+        CHECK(e.rest < 80.0);  // 51 points with σ = 1 in the unit of the residuals
     }
-    // Rosenbrock r = (10·(x1 − x0²), 1 − x0) mit dem Minimum (1, 1) ausserhalb der Grenze x0 ≤ 0,5: endet an der
-    // Grenze, x1 = x0², und meldet x0 an der Grenze
+    // Rosenbrock r = (10·(x1 − x0²), 1 − x0) with the minimum (1, 1) outside the limit x0 ≤ 0.5: ends at the
+    // limit, x1 = x0², and reports x0 at the limit
     {
         const LmResiduals f = [](const std::vector<double>& x) { return std::vector<double>{10.0 * (x[1] - x[0] * x[0]), 1.0 - x[0]}; };
         const LmJacobi jacobi = [](const std::vector<double>& x, const std::vector<double>&) {
@@ -264,7 +264,7 @@ TEST_CASE("Loop Salamander 7.5.10 search: Levenberg-Marquardt on tasks by hand")
         REQUIRE(e.atLimit.size() == 1);
         CHECK(e.atLimit.front() == 0);
     }
-    // die Loesung der Normalgleichungen: ein System mit Pivot, eine Spalte ohne Wirkung bekommt 0
+    // the solution of the normal equations: one system with pivot, a column without effect gets 0
     {
         Matrix a(3, 3);
         a(0, 1) = 2.0;
@@ -279,8 +279,8 @@ TEST_CASE("Loop Salamander 7.5.10 search: Levenberg-Marquardt on tasks by hand")
 
 TEST_CASE("Loop Salamander 7.5.10 search: Marquardt damping and end")
 {
-    // r = atan(x) ab x = 3: der volle Gauss-Newton-Schritt schiesst ueber das Minimum hinaus (der Rest steigt), erst ein
-    // groesseres λ gibt einen besseren Schritt
+    // r = atan(x) from x = 3: the full Gauss-Newton step overshoots the minimum (the residual rises), only a
+    // larger λ gives a better step
     const LmResiduals f = [](const std::vector<double>& x) { return std::vector<double>{std::atan(x[0])}; };
     const LmJacobi jacobi = [](const std::vector<double>& x, const std::vector<double>&) {
         Matrix j(1, 1);
@@ -296,7 +296,7 @@ TEST_CASE("Loop Salamander 7.5.10 search: Marquardt damping and end")
     for (const LmIteration& it : iterations)
     {
         CAPTURE(it.index);
-        // jeder verworfene Schritt hebt λ um den Faktor, ein angenommener senkt es um ihn
+        // every rejected step raises λ by the factor, an accepted one lowers it by that factor
         CHECK(it.lambda == doctest::Approx(it.lambdaBefore * std::pow(10.0, it.discarded - (it.accepted ? 1 : 0))));
         if (it.accepted) CHECK(it.rest < it.residualBefore);
         CHECK(it.attempts == it.discarded + (it.accepted ? 1 : 0));
@@ -307,7 +307,7 @@ TEST_CASE("Loop Salamander 7.5.10 search: Marquardt damping and end")
     CHECK(iterations.back().end == e.end);
     MESSAGE("atan: " << e.iterations << " iterations, in the first " << iterations.front().discarded << " steps discarded, x " << e.x[0]);
 
-    // Ende nach der Zahl der Iterationen; ein neuer Start mit Iteration und λ nimmt dort auf
+    // End after the number of iterations; a new start with iteration and λ resumes there
     LmSettings two;
     two.maxIterations = 2;
     const LmResult brief = levenbergMarquardt(f, jacobi, LmStart{{3.0}, 1e-3}, space, two);
@@ -321,7 +321,7 @@ TEST_CASE("Loop Salamander 7.5.10 search: Marquardt damping and end")
 
 TEST_CASE("Loop Salamander 7.5.10 search: Jacobian per curve against single")
 {
-    // synthetisch: drei „Tasten“, zwei „Kurven“ — die Zeilen einer Taste haengen nur an ihren zwei Parametern
+    // synthetic: three "keys", two "curves" — the rows of a key depend only on its two parameters
     {
         const LmResidualsMany many = [](const std::vector<std::vector<double>>& p) {
             std::vector<std::vector<double>> rs;
@@ -344,11 +344,11 @@ TEST_CASE("Loop Salamander 7.5.10 search: Jacobian per curve against single")
         const std::vector<double> h(6, 1e-6);
         const Matrix group = jacobiPerGroup(many, x, r, {{0, 1, 2}, {3, 4, 5}}, h, rows);
         const Matrix single = jacobiSingly(many, x, r, h);
-        CHECK(group == single);  // bitgleich
+        CHECK(group == single);  // bitwise equal
         CHECK(group(0, 0) == doctest::Approx(std::cos(0.3) * 2.0).epsilon(1e-4));
     }
 
-    // die Gruppen und Zeilen der Suche: eine Gruppe je Kurve, die Zeilen eines Stuetzpunkts sind die seiner Taste
+    // the groups and rows of the search: one group per curve, the rows of a support point are those of its key
     const modeltest::SearchTask a = task({33, 60});
     const auto groups = modeltest::groupsPerCurve(a.space);
     CHECK(groups.size() == 9);
@@ -392,7 +392,7 @@ TEST_CASE("Loop Salamander 7.5.10 search: Jacobian per curve against single")
 TEST_CASE("Loop Salamander 7.5.10 search: one iteration on the tone at key 60")
 {
     const modeltest::SearchTask a = task({60});
-    REQUIRE(a.space.number() == 8);  // decay, lateDecay, highDecay, detune, u leise, u laut, gamma, h
+    REQUIRE(a.space.number() == 8);  // decay, lateDecay, highDecay, detune, u soft, u loud, gamma, h
     LmSettings settings;
     settings.maxIterations = 1;
     const LmStart start{modeltest::startPoint(a.space, 1), settings.lambdaStart};
@@ -407,7 +407,7 @@ TEST_CASE("Loop Salamander 7.5.10 search: one iteration on the tone at key 60")
     REQUIRE(iteration.has_value());
     CHECK(sums.size() == 1);
 
-    // die Datei der Iteration und die Wiederaufnahme daraus: x voll genau, λ, Nummer, Ende
+    // the file of the iteration and the resume from it: x at full precision, λ, number, end
     {
         const std::filesystem::path folder = std::filesystem::temp_directory_path() / "lumiviz_test_suche_7510";
         std::filesystem::remove_all(folder);
@@ -416,7 +416,7 @@ TEST_CASE("Loop Salamander 7.5.10 search: one iteration on the tone at key 60")
         const std::optional<modeltest::LastIteration> l = modeltest::readLastIteration(folder, 1);
         REQUIRE(l.has_value());
         CHECK(l->number == 1);
-        CHECK(l->x == iteration->x);  // bitgleich
+        CHECK(l->x == iteration->x);  // bitwise equal
         CHECK(l->lambda == iteration->lambda);
         CHECK(l->end == iteration->end);
         CHECK_FALSE(modeltest::readLastIteration(folder, 2).has_value());
@@ -456,7 +456,7 @@ TEST_CASE("Loop Salamander 7.5.10 search (LUMIVIZ_75_SUCHE)")
         out << QDateTime::currentDateTime().toString(Qt::ISODate).toStdString() << '\t' << row << '\n';
     };
 
-    // die Dauer ansagen: eine Auswertung gemessen, je Iteration rund zehn, hoechstens 20 Iterationen je Startpunkt
+    // announce the duration: one evaluation measured, about ten per iteration, at most 20 iterations per starting point
     {
         double seconds = 0.0;
         (void)modeltest::rate(a, {modeltest::startPoint(a.space, 1)}, &seconds);
@@ -502,8 +502,8 @@ TEST_CASE("Loop Salamander 7.5.10 search (LUMIVIZ_75_SUCHE)")
         progress("Start point " + std::to_string(start) + " fertig: " + t.result.end + ", Rest " + number(t.result.rest, 1));
     }
 
-    // beide fertig: der Vergleich je Stuetzpunkt und je Messgroesse (SP3 a: eindeutig, wenn beide an jeder Messgroesse
-    // innerhalb der Toleranz enden)
+    // both done: the comparison per support point and per measured quantity (SP3 a: unique if both end within the
+    // tolerance at every measured quantity)
     const std::optional<modeltest::LastIteration> e1 = modeltest::readLastIteration(folder, 1);
     const std::optional<modeltest::LastIteration> e2 = modeltest::readLastIteration(folder, 2);
     if (!e1 || !e2 || e1->end.empty() || e2->end.empty())
@@ -601,7 +601,7 @@ TEST_CASE("Loop Salamander 7.5.11 probe: cut per parameter (LUMIVIZ_75_SCHNITT)"
     std::filesystem::create_directories(folder);
     const bool deltaCourse = deltaInCourseRequested();
     const QString fromX = qEnvironmentVariable("LUMIVIZ_75_SCHNITT_X");
-    // mit LUMIVIZ_75_SCHNITT_X die Tasten und Optionen aus der Datei (die A4-Wege, S165), sonst die von 7.5.12
+    // with LUMIVIZ_75_SCHNITT_X the keys and options from the file (the A4 ways, S165), otherwise those of 7.5.12
     std::vector<int> searchKeys = modeltest::salamanderMidi();
     if (!fromX.isEmpty())
     {
@@ -612,8 +612,8 @@ TEST_CASE("Loop Salamander 7.5.11 probe: cut per parameter (LUMIVIZ_75_SCHNITT)"
                                                                       : modeltest::readSearchOptions(fromX.toStdU16String())
                                                                             .value_or(modeltest::searchOptions7512()));
 
-    // der Punkt: Startpunkt 1, die letzte Iteration von Startpunkt 1 einer Suche oder (7.5.12) die Zeile x einer
-    // Ergebnisdatei mit dem Suchraum 7.5.12 — detune ist dort fest und wird nicht geschnitten
+    // the point: starting point 1, the last iteration of starting point 1 of a search or (7.5.12) the line x of a
+    // result file with the search space 7.5.12 — detune is fixed there and is not cut
     std::vector<double> x = modeltest::startPoint(all.space, 1);
     std::string point = "Startpunkt 1";
     if (!fromX.isEmpty())
@@ -655,7 +655,7 @@ TEST_CASE("Loop Salamander 7.5.11 probe: cut per parameter (LUMIVIZ_75_SCHNITT)"
         modeltest::SearchTask a = all;
         a.keys = {key};
         std::vector<std::vector<double>> points;
-        std::vector<std::pair<std::size_t, std::size_t>> who;  // Kurve, Parameter
+        std::vector<std::pair<std::size_t, std::size_t>> who;  // curve, parameter
         std::size_t j = 0;
         for (std::size_t k = 0; k < a.space.curves.size(); ++k)
         {
@@ -793,12 +793,12 @@ TEST_CASE("Loop Salamander 7.5.11 probe: Levenberg-Marquardt per key alone (LUMI
 namespace
 {
 
-/// Aufgaben von Hand fuer die Suche je Block: je Block eine Funktion seiner Parameter.
+/// Tasks by hand for the search per block: per block a function of its parameters.
 struct HandBlocks
 {
     std::vector<LmBlock> blocks;
     std::vector<std::function<std::vector<double>(const std::vector<double>&)>> f;
-    std::vector<int> calls;  ///< je Block, wie oft er ausgewertet wurde (Punkte)
+    std::vector<int> calls;  ///< per block, how often it was evaluated (points)
 
     LmResidualsBlocks residuals()
     {
@@ -823,7 +823,7 @@ struct HandBlocks
     }
 };
 
-/// Der Teil von `v` an den Stellen `j`.
+/// The part of `v` at the positions `j`.
 std::vector<double> part(const std::vector<double>& v, const std::vector<std::size_t>& j)
 {
     std::vector<double> t;
@@ -840,7 +840,7 @@ LmSpace subspace(const LmSpace& space, const std::vector<std::size_t>& j)
 
 TEST_CASE("Loop Salamander 7.5.12 search per block: equal to the search per block alone")
 {
-    // drei unabhaengige Bloecke: das Abklingen mit Rauschen, atan ab 3 (Marquardt-Daempfung), Rosenbrock mit Grenze
+    // three independent blocks: the decay with noise, atan from 3 (Marquardt damping), Rosenbrock with a limit
     lumi::body::Random random(7);
     std::vector<double> t, y;
     for (int i = 0; i <= 50; ++i)
@@ -878,7 +878,7 @@ TEST_CASE("Loop Salamander 7.5.12 search per block: equal to the search per bloc
         };
         const LmResult alone = levenbergMarquardt(h.f[b], jacobi, LmStart{part(x0, p)}, rb, settings);
         const LmBlockStatus& st = e.blocks[b];
-        CHECK(part(e.x, p) == alone.x);  // bitgleich
+        CHECK(part(e.x, p) == alone.x);  // bitwise equal
         CHECK(st.rest == alone.rest);
         CHECK(st.lambda == alone.lambda);
         CHECK(st.iterations == alone.iterations);
@@ -888,13 +888,13 @@ TEST_CASE("Loop Salamander 7.5.12 search per block: equal to the search per bloc
     }
     CHECK(e.iterations == std::max({e.blocks[0].iterations, e.blocks[1].iterations, e.blocks[2].iterations}));
     REQUIRE(e.atLimit.size() == 1);
-    CHECK(e.atLimit.front() == 3);  // Rosenbrock x0 an der Grenze 0,5
+    CHECK(e.atLimit.front() == 3);  // Rosenbrock x0 at the limit 0.5
 }
 
 TEST_CASE("Loop Salamander 7.5.12 search per block: own lambda and end per block")
 {
-    // atan ab 3 verwirft im ersten Schritt viermal (λ steigt), die Gerade r = x − 0,5 nimmt gleich an (λ faellt) und
-    // endet in der zweiten Iteration mit „Schritte klein“ (Ende 0,01)
+    // atan from 3 rejects four times in the first step (λ rises), the straight line r = x − 0.5 accepts at once (λ
+    // falls) and ends in the second iteration with "Schritte klein" (end 0.01)
     HandBlocks h;
     h.add({0}, [](const std::vector<double>& x) { return std::vector<double>{std::atan(x[0])}; });
     h.add({1}, [](const std::vector<double>& x) { return std::vector<double>{x[0] - 0.5}; });
@@ -924,7 +924,7 @@ TEST_CASE("Loop Salamander 7.5.12 search per block: own lambda and end per block
             if (s.accepted) CHECK(s.rest < s.residualBefore);
         }
 
-    // die Gerade endet in Iteration 2 und wird danach nicht mehr ausgewertet; atan laeuft weiter
+    // the straight line ends in iteration 2 and is not evaluated after that; atan runs on
     CHECK(e.blocks[1].end == "Schritte klein");
     CHECK(e.blocks[1].iterations == 2);
     CHECK(iterations[1].blocks[1].end == "Schritte klein");
@@ -942,14 +942,14 @@ TEST_CASE("Loop Salamander 7.5.12 search per block: own lambda and end per block
 
 TEST_CASE("Loop Salamander 7.5.12 search per block: no step without effect (A3)")
 {
-    // drei Parameter im Bereich 0…1: p0 wirkt nicht, p1 wirkt 0,05 Toleranzen, p2 0,5 — nur p2 bewegt sich
+    // three parameters in the range 0…1: p0 has no effect, p1 has 0.05 tolerances, p2 0.5 — only p2 moves
     HandBlocks h;
     h.add({0, 1, 2}, [](const std::vector<double>& x) { return std::vector<double>{0.05 * (x[1] - 0.9), 0.5 * (x[2] - 0.9)}; });
     const LmSpace space{{0.0, 0.0, 0.0}, {1.0, 1.0, 1.0}, {1e-6, 1e-6, 1e-6}};
     std::vector<LmIterationBlocks> iterations;
     const LmResultBlocks e = levenbergMarquardtJeBlock(h.residuals(), h.blocks, {{0}, {1}, {2}}, {1e-6, 1e-6, 1e-6}, LmStartBlocks{{0.2, 0.2, 0.2}},
                                                           space, {}, [&](const LmIterationBlocks& it) { iterations.push_back(it); });
-    CHECK(e.x[0] == 0.2);  // bitgleich am Start
+    CHECK(e.x[0] == 0.2);  // bitwise equal at the start
     CHECK(e.x[1] == 0.2);
     CHECK(e.x[2] == doctest::Approx(0.9).epsilon(1e-6));
     REQUIRE_FALSE(iterations.empty());
@@ -961,8 +961,8 @@ TEST_CASE("Loop Salamander 7.5.12 search per block: no step without effect (A3)"
     }
     CHECK(e.blocks[0].withoutEffect == std::vector<std::size_t>{0, 1});
 
-    // der Schritt mit Maske: alle frei gibt bitgleich den alten, eine gestrichene Spalte gibt dort 0 und sonst den Schritt
-    // des Systems ohne sie
+    // the step with a mask: all free gives the old one bitwise equal, a struck column gives 0 there and otherwise the step
+    // of the system without it
     Matrix j(3, 2);
     j(0, 0) = 1.5;
     j(0, 1) = -0.3;
@@ -991,7 +991,7 @@ const modeltest::SearchCurve& curveNamed(const modeltest::SearchSpace& space, co
     return space.curves.front();
 }
 
-/// Der Index des Stuetzpunkts der Kurve `name` an `taste` in x.
+/// The index of the support point of the curve `name` at `key` in x.
 std::size_t parameterIndex(const modeltest::SearchSpace& space, const std::string& name, int key)
 {
     for (std::size_t k = 0; k < space.curves.size(); ++k)
@@ -1011,10 +1011,10 @@ TEST_CASE("Loop Salamander 7.5.12 search space: delta free at all keys; detune f
     const modeltest::SearchTask fresh = task(keys, modeltest::searchOptions7512());
     const lumi::core_models::hammer::HammerString& defaultValue = lumi::core_models::hammer::defaultHammerString();
 
-    // die Vorgabe {} ist der Raum von 7.5.9 (im Einzelnen prueft ihn „7.5.9 Ziel: Kurven der Suche“)
+    // the default {} is the space of 7.5.9 (checked in detail by "7.5.9 Ziel: Kurven der Suche")
     CHECK(old.space.number() == 5 * 30 + 3 * 26 + 4);
     CHECK(curveNamed(old.space, "delta").bottom == std::vector<double>(4, 0.0));
-    // A1: δ an allen 30 Tasten frei, unten 0,01 Cent, der Start in den Grenzen; A4: detune nicht frei
+    // A1: δ free at all 30 keys, 0.01 cents at the bottom, the start within the limits; A4: detune not free
     const modeltest::SearchCurve& delta = curveNamed(fresh.space, "delta");
     CHECK(delta.keys.size() == 30);
     CHECK(delta.fixedKeys.empty());
@@ -1037,11 +1037,11 @@ TEST_CASE("Loop Salamander 7.5.12 search space: delta free at all keys; detune f
         CAPTURE(t);
         const auto free = std::find(detuneOld.keys.begin(), detuneOld.keys.end(), t);
         if (free != detuneOld.keys.end())
-            CHECK(detune.fixedValues[i] == detuneOld.start[static_cast<std::size_t>(free - detuneOld.keys.begin())]);  // Start nach SG3 a
+            CHECK(detune.fixedValues[i] == detuneOld.start[static_cast<std::size_t>(free - detuneOld.keys.begin())]);  // Start after SG3 a
         else
             CHECK(detune.fixedValues[i] == lumi::core_models::valueAtNote(defaultValue.detuneCent, t, lumi::core_models::Scale::Linear));
     }
-    // die uebrigen Kurven gleich
+    // the other curves the same
     for (std::size_t k = 0; k < old.space.curves.size(); ++k)
     {
         const modeltest::SearchCurve& a = old.space.curves[k];
@@ -1055,10 +1055,11 @@ TEST_CASE("Loop Salamander 7.5.12 search space: delta free at all keys; detune f
         CHECK(a.start == n.start);
         CHECK(a.fixedValues == n.fixedValues);
     }
-    // die Saite aus Startpunkt 1 traegt detune am Start nach SG3 a
+    // the string from starting point 1 carries detune at the start after SG3 a
     CHECK(lumi::core_models::valueAtNote(modeltest::stringFrom(fresh.space, modeltest::startPoint(fresh.space, 1)).detuneCent, 60, lumi::core_models::Scale::Linear) ==
           doctest::Approx(*modeltest::fixedValue(fresh.space, "detune", 60)));
-    // die A4-Wege (S165): δ fest mit dem Start, δ startet unten, der Start von detune setzbar, die Zeile der Optionen
+    // the A4 ways (S165): δ fixed with the start, δ starts at the bottom, the start of detune settable, the line of the
+    // options
     {
         modeltest::SearchOptions o = modeltest::searchOptions7512();
         o.deltaFixed = true;
@@ -1087,7 +1088,7 @@ TEST_CASE("Loop Salamander 7.5.12 search space: delta free at all keys; detune f
         CHECK(*modeltest::fixedValue(r2, "delta", 60) == 0.01);
         std::filesystem::remove(filePath);
     }
-    // setzeFest aendert den festen Wert, nur wo die Taste fest ist
+    // setFixed changes the fixed value only where the key is fixed
     {
         modeltest::SearchSpace r = fresh.space;
         CHECK(modeltest::setFixed(r, "detune", 60, 1.25));
@@ -1095,7 +1096,7 @@ TEST_CASE("Loop Salamander 7.5.12 search space: delta free at all keys; detune f
         CHECK_FALSE(modeltest::setFixed(r, "decay", 60, 1.0));
     }
 
-    // A5: Startpunkt 3 ist das Spiegelbild von 2 um 1 (vor dem Klemmen), in den Grenzen; 1 und 2 wie bisher
+    // A5: starting point 3 is the mirror image of 2 about 1 (before clamping), within the limits; 1 and 2 as before
     for (const modeltest::SearchTask* a : {&old, &fresh})
     {
         const std::vector<double> x1 = modeltest::startPoint(a->space, 1);
@@ -1125,7 +1126,8 @@ TEST_CASE("Loop Salamander 7.5.12 search space: delta free at all keys; detune f
 
 TEST_CASE("Loop Salamander 7.5.12 search space: no degeneracy at 84 with delta 0.01 cents")
 {
-    // A1: mit δ = 0,01 Cent haengt Σ r² stetig an h (S163: bei δ = 0 und h = 1 rauscht die entartete Eigenzerlegung)
+    // A1: with δ = 0.01 cents Σ r² depends continuously on h (S163: at δ = 0 and h = 1 the degenerate
+    // eigendecomposition is noisy)
     const modeltest::SearchTask a = task({84}, modeltest::searchOptions7512());
     modeltest::SearchOptions without = modeltest::searchOptions7512();
     without.deltaLowerCent = 0.0;
@@ -1153,11 +1155,12 @@ TEST_CASE("Loop Salamander 7.5.12 search space: no degeneracy at 84 with delta 0
                                                                      << secondsSince(startTime) << " s");
     CHECK(relative(with) < 0.01);
 
-    // die Rechnung: der Abstand der Eigenwerte beider Ebenen gegen die Schwelle des Nachschaerfens in `zerlegeKlein`
-    // (abstand > 1e-8 · ‖a‖_F, Eigenzerlegung.cpp). `a` ist in `ebenenModen` (HammerTon.cpp) die 2N × 2N-Matrix des
-    // Chors um die mittlere Kreisfrequenz verschoben: Diagonale −σ_Saite + i(ω − Mitte), die zweite Ebene um δ hoeher,
-    // dazu −σ_V·s·sᵀ − σ_H·w·wᵀ am Steg. ‖a‖_F ist hier aus den Eigenwerten geschaetzt (√Σ|λ − i·Mitte|², fuer eine
-    // nahezu normale Matrix gleich, sonst eine untere Grenze — der Faktor also eher zu gross).
+    // the calculation: the distance of the eigenvalues of both planes against the threshold of the refinement in
+    // `decomposeSmall` (distance > 1e-8 · ‖a‖_F, EigenDecomposition.cpp). `a` in `planeModes` (HammerTone.cpp) is the
+    // 2N × 2N matrix of the course shifted by the mean angular frequency: diagonal −σ_string + i(ω − center), the
+    // second plane higher by δ,
+    // plus −σ_V·s·sᵀ − σ_H·w·wᵀ at the bridge. ‖a‖_F is estimated here from the eigenvalues (√Σ|λ − i·center|², equal for a
+    // nearly normal matrix, otherwise a lower bound — so the factor is rather too large).
     const double relativeDelta = std::exp2(0.01 / 1200.0) - 1.0;
     lumi::core_models::hammer::HammerStrike stroke;
     stroke.key = 84;
@@ -1189,8 +1192,8 @@ TEST_CASE("Loop Salamander 7.5.12 search space: no degeneracy at 84 with delta 0
 
 TEST_CASE("Loop Salamander 7.5.12 search space: the best run per key")
 {
-    // zwei „Laeufe“ an 33 und 60: Startpunkt 1, und Startpunkt 2 mit anderem festem detune (wie nach A4); zusammengesetzt
-    // gibt die Auswertung je Taste bitgleich die Summe des Laufs, aus dem die Taste kommt
+    // two "runs" at 33 and 60: starting point 1, and starting point 2 with another fixed detune (as after A4); put
+    // together, the evaluation gives per key bitwise the sum of the run from which the key comes
     const std::vector<int> keys{33, 60};
     modeltest::SearchTask a1 = task(keys, modeltest::searchOptions7512());
     modeltest::SearchTask a2 = a1;
@@ -1215,20 +1218,20 @@ TEST_CASE("Loop Salamander 7.5.12 search space: the best run per key")
         {
             CAPTURE(keys[t]);
             const modeltest::Rated& source = origin[t] == 0 ? b1 : b2;
-            CHECK(bb.keys[t].sum == source.keys[t].sum);  // bitgleich
+            CHECK(bb.keys[t].sum == source.keys[t].sum);  // bitwise equal
             CHECK(*modeltest::fixedValue(best.space, "detune", keys[t]) == *modeltest::fixedValue(runs[origin[t]].space, "detune", keys[t]));
         }
     };
-    // nach den echten Summen
+    // by the real sums
     std::vector<std::size_t> expected;
     for (std::size_t t = 0; t < keys.size(); ++t) expected.push_back(b2.keys[t].sum < b1.keys[t].sum ? 1 : 0);
     check(modeltest::bestPerKey(runs, keys), expected);
-    // gemischt erzwungen: 33 aus dem ersten, 60 aus dem zweiten (die Summen nur zur Wahl vertauscht)
+    // forced mix: 33 from the first, 60 from the second (the sums swapped only for the choice)
     std::vector<modeltest::SearchRun> mixed = runs;
     mixed[0].sumPerKey = {0.0, 1.0};
     mixed[1].sumPerKey = {1.0, 0.0};
     check(modeltest::bestPerKey(mixed, keys), {0, 1});
-    // Gleichstand: der fruehere
+    // Tie: the earlier one
     mixed[1].sumPerKey = {0.0, 1.0};
     CHECK(modeltest::bestPerKey(mixed, keys).origin == std::vector<std::size_t>{0, 0});
     MESSAGE("Sums run 1: " << b1.keys[0].sum << " / " << b1.keys[1].sum << ", run 2: " << b2.keys[0].sum << " / " << b2.keys[1].sum);
@@ -1236,8 +1239,8 @@ TEST_CASE("Loop Salamander 7.5.12 search space: the best run per key")
 
 TEST_CASE("Loop Salamander 7.5.12 detune: grid and golden section; distance of the beating; file")
 {
-    // drei Aufgaben zugleich: zwei Minima (das globale bei 4,37, das oertliche bei 1,3 mit 0,5), eines am Rand (0), eines
-    // nahe dem oberen Rand eines laengeren Bereichs (7,2 von 7,5)
+    // three tasks at once: two minima (the global one at 4.37, the local one at 1.3 with 0.5), one at the edge (0), one
+    // near the upper edge of a longer range (7.2 of 7.5)
     const std::vector<double> bottom{0.0, 0.0, 0.0};
     const std::vector<double> top{6.0, 6.0, 7.5};
     const std::vector<std::function<double(double)>> f{
@@ -1262,8 +1265,8 @@ TEST_CASE("Loop Salamander 7.5.12 detune: grid and golden section; distance of t
     CHECK(std::abs(m[0].x - 4.37) <= 0.01);
     CHECK(m[0].g == doctest::Approx(f[0](m[0].x)));
     CHECK(m[1].x == 0.0);
-    // das dritte: |x − 7,2| + 0,1·cos 5x hat sein Minimum bei 7,2 ± wenige Hundertstel; das Gefundene ist nicht schlechter
-    // als jeder Punkt eines feinen Rasters um 7,2 bis auf 0,01
+    // the third: |x − 7.2| + 0.1·cos 5x has its minimum at 7.2 ± a few hundredths; what is found is no worse
+    // than any point of a fine grid around 7.2 to within 0.01
     double fineBest = 1e9;
     for (int i = -100; i <= 100; ++i) fineBest = std::min(fineBest, f[2](7.2 + 0.001 * i));
     CHECK(m[2].g <= fineBest + 0.01);
@@ -1275,8 +1278,8 @@ TEST_CASE("Loop Salamander 7.5.12 detune: grid and golden section; distance of t
     MESSAGE("1D: " << m[0].x << " (g " << m[0].g << "), " << m[1].x << ", " << m[2].x << "; " << calls << " calls, " << m[0].evaluations
                    << " evaluations per task");
 
-    // der Abstand der Schwebung: Teilton 1 im Ziel 2 Hz, im Modell 2,2; Teilton 2 schwebt im Ziel nicht (zaehlt nicht);
-    // Teilton 3 im Ziel 3 Hz, im Modell keine — (ln 1,1)² + (ln 3)²
+    // the distance of the beating: partial 1 in the target 2 Hz, in the model 2.2; partial 2 does not beat in the
+    // target (does not count); partial 3 in the target 3 Hz, in the model none — (ln 1.1)² + (ln 3)²
     ToneStructure targetS{};
     ToneStructure modelS{};
     for (std::size_t k = 0; k < 3; ++k) targetS[k].da = modelS[k].da = true;
@@ -1292,7 +1295,7 @@ TEST_CASE("Loop Salamander 7.5.12 detune: grid and golden section; distance of t
     CHECK(modeltest::beatsInTarget(targetS));
     CHECK_FALSE(modeltest::beatsInTarget(ToneStructure{}));
 
-    // die Datei a4_<start>.txt hin und zurueck
+    // the file a4_<start>.txt there and back
     std::vector<modeltest::DetuneKey> keys(2);
     keys[0].key = 60;
     keys[0].isSet = true;
@@ -1361,7 +1364,7 @@ TEST_CASE("Loop Salamander 7.5.12 hearing thresholds: read and apply (HW1 a; HW2
     CHECK(h.findFor("t60_spaet")->scale == HearingScale::Factor);
     CHECK(h.findFor("tiefe_db_2")->scale == HearingScale::Ewert);
     CHECK(h.findFor("knick_tiefe_db")->bottom == 0.5);
-    // eine fehlende und eine kaputte Datei melden den Fehler
+    // a missing and a broken file report the error
     CHECK_FALSE(readHearingThresholds("gibt_es_nicht.txt").values.has_value());
     CHECK_FALSE(readHearingThresholds("gibt_es_nicht.txt").errorText.empty());
     {
@@ -1373,7 +1376,7 @@ TEST_CASE("Loop Salamander 7.5.12 hearing thresholds: read and apply (HW1 a; HW2
         CHECK(k.errorText.find("Zeile 2") != std::string::npos);
     }
 
-    // Zeiten an den Grenzen 0,7923 und 1,4309 (Tolonen & Jaervelaeinen 2000, Satz 1)
+    // Times at the limits 0.7923 and 1.4309 (Tolonen & Jaervelaeinen 2000, sentence 1)
     CHECK(audiblySame(h, "t60_spaet_2", 0.80, 1.0));
     CHECK_FALSE(audiblySame(h, "t60_spaet_2", 0.78, 1.0));
     CHECK(audiblySame(h, "vorwaerts_t60", 1.43, 1.0));
@@ -1381,16 +1384,16 @@ TEST_CASE("Loop Salamander 7.5.12 hearing thresholds: read and apply (HW1 a; HW2
     CHECK(audiblySame(h, "knick_tiefe_db_2", -10.4, -10.0));
     CHECK_FALSE(audiblySame(h, "knick_tiefe_db_2", -10.6, -10.0));
     CHECK_FALSE(audiblySame(h, "unbekannt", 1.0, 1.0));
-    // Ewert: 2 dB gleich bis 2,36, 6 bis 6,98, 10 bis 11,95; 0,5 gegen 0,8 gleich (beide unter 0,87)
+    // Ewert: 2 dB equal up to 2.36, 6 up to 6.98, 10 up to 11.95; 0.5 against 0.8 equal (both below 0.87)
     CHECK(audiblySame(h, "schwebung_db_2", 2.36, 2.0));
     CHECK_FALSE(audiblySame(h, "schwebung_db_2", 2.37, 2.0));
     CHECK(audiblySame(h, "tiefe_db_3", 6.0, 6.98));
     CHECK_FALSE(audiblySame(h, "tiefe_db_3", 6.0, 7.0));
-    CHECK(audiblySame(h, "tiefe_db", 11.94, 10.0));  // die Grenze liegt bei 11,945
+    CHECK(audiblySame(h, "tiefe_db", 11.94, 10.0));  // the limit lies at 11.945
     CHECK_FALSE(audiblySame(h, "tiefe_db", 11.95, 10.0));
     CHECK(audiblySame(h, "tiefe_db", 0.5, 0.8));
     CHECK_FALSE(audiblySame(h, "tiefe_db", 0.5, 0.9));
-    // hoerbar getroffen: r ≤ 1 oder hoerbar gleich; fehlend nie
+    // audibly hit: r ≤ 1 or audibly equal; missing never
     Deviation a;
     a.size = "t60_spaet_2";
     a.scale = Scale::Factor;
@@ -1404,7 +1407,7 @@ TEST_CASE("Loop Salamander 7.5.12 hearing thresholds: read and apply (HW1 a; HW2
     a.missing = true;
     a.hit = false;
     CHECK_FALSE(audiblyHit(h, a));
-    // eindeutig ueber drei Startpunkte: in τ, oder in beide Richtungen hoerbar gleich (die engere Grenze, ln 0,2328)
+    // unique over three starting points: within τ, or audibly equal in both directions (the narrower limit, ln 0.2328)
     Deviation s1 = a, s2 = a, s3 = a;
     s1.missing = s2.missing = s3.missing = false;
     s1.tolerance = s2.tolerance = s3.tolerance = 0.03;
@@ -1430,9 +1433,9 @@ TEST_CASE("Loop Salamander 7.5.12 probe: sign test; Holm; S162 cross-checked (HW
     CHECK(holm({0.04, 0.001, 0.02}) == std::vector<bool>{true, true, true});
     CHECK(holm({0.2, 0.5}) == std::vector<bool>{false, false});
 
-    // S162, Startpunkt 1 (S164 gerechnet): hoerbar gleich 164 / 456, hoerbar getroffen nach HW2 a 215, ZF1 a 149;
-    // systematisch nur t60_spaet_2 (0 von 15 zu lang) und t60_spaet_3 (1 von 14 — im Konzept steht 1 von 13, gerechnet
-    // mit den Schwellen 75–140 % der Option b von HW1; nach HW1 a liegt Taste 48 mit 0,784 unter 0,7923, Befund S165)
+    // S162, starting point 1 (computed S164): audibly equal 164 / 456, audibly hit after HW2 a 215, ZF1 a 149;
+    // systematic only t60_spaet_2 (0 of 15 too long) and t60_spaet_3 (1 of 14 — the concept says 1 of 13, computed
+    // with the thresholds 75–140 % of option b of HW1; after HW1 a key 48 lies with 0.784 below 0.7923, finding S165)
     const LoadedHearingThresholds g = readHearingThresholds(kHearingThresholdsFile);
     REQUIRE(g.values.has_value());
     const std::vector<KeySum> s162 = readReport(kProbesFolder / "S162_suche" / "ergebnis_1.txt");
@@ -1470,29 +1473,29 @@ TEST_CASE("Loop Salamander 7.5.12 probe: sign test; Holm; S162 cross-checked (HW
 namespace
 {
 
-/// Eine Suche je Taste am Ton (7.5.12, A2/A3): die Bloecke sind die Tasten, die Gruppen der finiten Differenz die
-/// Kurven (`detune` ist fest und hat keine Stuetzpunkte).
+/// A search per key on the tone (7.5.12, A2/A3): the blocks are the keys, the groups of the finite difference the
+/// curves (`detune` is fixed and has no support points).
 struct ToneSearchBlocks
 {
     LmResultBlocks result;
-    std::vector<KeySum> keys;  ///< am Ende, in der Reihenfolge der Aufgabe
-    int evaluations = 0;             ///< Toene je Ebene gezaehlt als Punkte × Tasten, mit denen der Jacobi-Matrix
+    std::vector<KeySum> keys;  ///< at the end, in the order of the task
+    int evaluations = 0;             ///< Tones per layer counted as points × keys, including those of the Jacobian
     double seconds = 0.0;
 };
 
-/// Je Iteration: die Iteration, der Stand je Taste (λ, Ende, Iterationen, Rest), die Summen je Taste am Punkt danach,
-/// die Diagonale ueber alle Parameter (je Taste aus ihrer letzten Iteration) und die Dauer.
+/// Per iteration: the iteration, the state per key (λ, end, iterations, residual), the sums per key at the point after it,
+/// the diagonal over all parameters (per key from its last iteration) and the duration.
 using ToneObserverBlocks = std::function<void(const LmIterationBlocks&, const LmResultBlocks&, const std::vector<KeySum>&,
                                                 const std::vector<double>&, double)>;
 
 ToneSearchBlocks searchPerKey(const modeltest::SearchTask& a, const LmStartBlocks& start, const LmSettings& settings,
                              const ToneObserverBlocks& observer = {})
 {
-    // 34e-4 (ME3 a): die Suche laeuft ueber `setzen` (InstrumentMeasure) — je Taste eine Gruppe, ihre Parameter die
-    // Stuetzpunkte der Taste; innen dasselbe LM je Block (A2/A3). Schritt und Ende je Parameter sind die der Suche
-    // (`lmRaum`: 1 % der Groesse), in den normierten Raum von `setzen` umgerechnet; die Ziele mit der wirksamen Toleranz
-    // wie `vergleiche` (UG1 a) — die Residuen sind dieselben Zahlen. Nach aussen bleibt alles, wie es war: dieselben
-    // Dateien je Iteration, dieselbe Wiederaufnahme (`LmStartBloecke`), dasselbe Ergebnis (`LmErgebnisBloecke`).
+    // 34e-4 (ME3 a): the search runs via `fitting` (InstrumentMeasure) — one group per key, its parameters the
+    // support points of the key; inside the same LM per block (A2/A3). Step and end per parameter are those of the search
+    // (`lmSpace`: 1 % of the quantity), converted into the normalized space of `fitting`; the targets with the
+    // effective tolerance like `compare` (UG1 a) — the residuals are the same numbers. To the outside everything stays
+    // as it was: the same files per iteration, the same resume (`LmStartBlocks`), the same result (`LmResultBlocks`).
     ToneSearchBlocks s;
     const auto startTime = std::chrono::steady_clock::now();
     auto last = startTime;
@@ -1500,7 +1503,7 @@ ToneSearchBlocks searchPerKey(const modeltest::SearchTask& a, const LmStartBlock
     std::vector<LmBlock> blocks;
     for (const int t : a.keys) blocks.push_back({modeltest::parametersOfKey(a.space, t)});
     const std::size_t nb = blocks.size();
-    // je Parameter (Index in x) seine Kurve und Stelle
+    // per parameter (index in x) its curve and position
     std::vector<std::pair<const modeltest::SearchCurve*, std::size_t>> wo;
     for (const modeltest::SearchCurve& k : a.space.curves)
         for (std::size_t i = 0; i < k.keys.size(); ++i) wo.push_back({&k, i});
@@ -1535,8 +1538,8 @@ ToneSearchBlocks searchPerKey(const modeltest::SearchTask& a, const LmStartBlock
         }
         return x;
     };
-    // je Taste die Summen der ausgewerteten Punkte, nach den Werten ihrer Parameter (das Modell laeuft auf dem Pool von
-    // `setzen` — daher die Sperre)
+    // per key the sums of the evaluated points, by the values of their parameters (the model runs on the pool of
+    // `fitting` — hence the lock)
     std::mutex lock;
     std::vector<std::map<std::vector<double>, KeySum>> remembered(nb);
     std::atomic<int> evaluations{0};
@@ -1599,7 +1602,7 @@ ToneSearchBlocks searchPerKey(const modeltest::SearchTask& a, const LmStartBlock
             sb.end = gs.end;
             if (gs.active)
             {
-                // die Diagonale in der Koordinate der Suche: im normierten Raum ist sie um den Bereich² groesser
+                // the diagonal in the coordinate of the search: in the normalized space it is larger by the range²
                 for (std::size_t q = 0; q < blocks[b].parameter.size(); ++q)
                 {
                     const std::size_t j = blocks[b].parameter[q];
@@ -1653,7 +1656,7 @@ ToneSearchBlocks searchPerKey(const modeltest::SearchTask& a, const LmStartBlock
     return s;
 }
 
-/// Die Tasten aus `variable` („33,60“) oder alle 30.
+/// The keys from `variable` ("33,60") or all 30.
 std::vector<int> keysFrom(const char* variable)
 {
     std::vector<int> keys = modeltest::salamanderMidi();
@@ -1680,7 +1683,7 @@ double sumG(const std::vector<modeltest::DetuneKey>& keys, bool after)
     return g;
 }
 
-/// Die Schwebung nach A4 und am Ende je Taste als Tabelle (fuer die Ergebnisdateien).
+/// The beating after A4 and at the end per key as a table (for the result files).
 std::string beatingTable(const std::vector<modeltest::DetuneKey>& afterA4, const std::vector<modeltest::DetuneKey>& atEnd)
 {
     std::ostringstream s;
@@ -1708,8 +1711,8 @@ std::string beatingTable(const std::vector<modeltest::DetuneKey>& afterA4, const
 
 TEST_CASE("Loop Salamander 7.5.12 search per block: file of the iteration and resume")
 {
-    // eine Iteration von Hand an 33 und 60: die Datei traegt λ, Ende und Iterationen je Taste und detune_fest; die
-    // Wiederaufnahme liest sie zurueck (alte Dateien ohne diese Zeilen bleiben lesbar: Fall „eine Iteration an 60“)
+    // one iteration by hand at 33 and 60: the file carries λ, end and iterations per key and detune_fest; the
+    // resume reads them back (old files without these lines stay readable: case "eine Iteration an 60")
     modeltest::SearchTask a = task({33, 60}, modeltest::searchOptions7512());
     REQUIRE(modeltest::setFixed(a.space, "detune", 33, 0.123456789012345));
     std::vector<LmBlock> blocks;
@@ -1771,9 +1774,9 @@ TEST_CASE("Loop Salamander 7.5.12 search per key (LUMIVIZ_75_SUCHE2)")
     }
     const std::filesystem::path folder = variable.toStdU16String();
     std::filesystem::create_directories(folder);
-    // die Wege von A4 (S165): „fest“ wie gebaut, „aus“ (detune frei in der Suche; auch LUMIVIZ_75_SUCHE2_OHNE_A4=1),
-    // „start“ (A4 gibt nur den Start von detune, frei in der Suche), „gemeinsam“ (detune und δ zusammen gesetzt, dann
-    // beide fest); LUMIVIZ_75_SUCHE2_DELTA_START=unten laesst δ an der Untergrenze starten
+    // the ways of A4 (S165): "fest" as built, "aus" (detune free in the search; also LUMIVIZ_75_SUCHE2_OHNE_A4=1),
+    // "start" (A4 gives only the start of detune, free in the search), "gemeinsam" (detune and δ fitted together, then
+    // both fixed); LUMIVIZ_75_SUCHE2_DELTA_START=unten lets δ start at the lower limit
     std::string path = qEnvironmentVariable("LUMIVIZ_75_SUCHE2_A4", QStringLiteral("fest")).toStdString();
     if (qEnvironmentVariable("LUMIVIZ_75_SUCHE2_OHNE_A4") == QStringLiteral("1")) path = "aus";
     REQUIRE((path == "fest" || path == "aus" || path == "start" || path == "gemeinsam"));
@@ -1795,11 +1798,11 @@ TEST_CASE("Loop Salamander 7.5.12 search per key (LUMIVIZ_75_SUCHE2)")
         out << QDateTime::currentDateTime().toString(Qt::ISODate).toStdString() << '\t' << row << '\n';
     };
     LmSettings settings;
-    // 34e-4: LUMIVIZ_75_SUCHE2_ITERATIONEN=<n> begrenzt die Iterationen (die Probe vorher/nachher am Umzug auf `setzen`)
+    // 34e-4: LUMIVIZ_75_SUCHE2_ITERATIONEN=<n> limits the iterations (the probe before/after for the move to `fitting`)
     if (const QString n = qEnvironmentVariable("LUMIVIZ_75_SUCHE2_ITERATIONEN"); !n.isEmpty()) settings.maxIterations = n.toInt();
 
-    // die Dauer ansagen: eine Auswertung aller Tasten gemessen; je Iteration die Gruppen und rund zwei Versuche, hoechstens
-    // 20 Iterationen; A4 rund 28 Auswertungen (Raster mit Start 16, Goldener Schnitt 2 + 8, Mitte, Bericht)
+    // announce the duration: one evaluation of all keys measured; per iteration the groups and about two attempts, at most
+    // 20 iterations; A4 about 28 evaluations (grid with start 16, golden section 2 + 8, middle, report)
     int groups = 0;
     for (const auto& g : modeltest::groupsPerCurve(basis.space)) groups += g.empty() ? 0 : 1;
     {
@@ -1823,11 +1826,12 @@ TEST_CASE("Loop Salamander 7.5.12 search per key (LUMIVIZ_75_SUCHE2)")
             continue;
         }
         modeltest::SearchTask a = basis;
-        // die Stufe rechnet im Raum mit festem detune (beim Weg „start“ nur fuer die Stufe), am Startpunkt dort
+        // the stage computes in the space with fixed detune (with the way "start" only for the stage), at the starting
+        // point there
         const modeltest::SearchTask& velocityLevel = path == "start" ? stepBase : basis;
         const std::vector<double> xStep = modeltest::startPoint(velocityLevel.space, start);
 
-        // A4: detune (beim Weg „gemeinsam“ mit δ) je Taste an die Schwebung (bei der Wiederaufnahme aus der Datei)
+        // A4: detune (with the way "gemeinsam" together with δ) per key to the beating (from the file when resuming)
         std::vector<modeltest::DetuneKey> a4;
         if (const auto loaded = modeltest::readStep(file(folder, "a4", start)); loaded)
         {
@@ -1851,7 +1855,7 @@ TEST_CASE("Loop Salamander 7.5.12 search per key (LUMIVIZ_75_SUCHE2)")
         a.space = path == "start" ? modeltest::spaceWithStartFromStep(a.space, a4) : modeltest::spaceAfterStep(a.space, a4);
         const std::vector<double> x0 = modeltest::startPoint(a.space, start);
 
-        // A2/A3: Levenberg-Marquardt je Taste
+        // A2/A3: Levenberg-Marquardt per key
         LmStartBlocks lmStart(x0);
         if (last)
         {
@@ -1885,7 +1889,7 @@ TEST_CASE("Loop Salamander 7.5.12 search per key (LUMIVIZ_75_SUCHE2)")
                                          " evaluations, " + number(duration, 0) + " s");
                          });
 
-        // die Schwebung am Ende (nur Bericht) und das Ergebnis
+        // the beating at the end (only a report) and the result
         const std::vector<modeltest::DetuneKey> atEnd = modeltest::beatingAt(a, t.result.x, a4);
         std::ofstream(file(folder, "a4_ende", start), std::ios::binary)
             << "# g am Ende der Suche 7.5.12, Startpunkt " << start << " (g_nachher = am Ende)\n" << modeltest::stepText(atEnd);
@@ -1927,7 +1931,7 @@ TEST_CASE("Loop Salamander 7.5.12 search per key (LUMIVIZ_75_SUCHE2)")
                               << secondsSince(startTime) << " s");
     }
 
-    // nach allen verlangten Startpunkten: der beste je Taste ueber alle fertigen (A5), Vergleich und Kurzfassung
+    // after all requested starting points: the best per key over all finished ones (A5), comparison and summary
     for (const int start : starts)
         if (!std::filesystem::exists(file(folder, "ergebnis", start)))
         {
@@ -1971,7 +1975,7 @@ TEST_CASE("Loop Salamander 7.5.12 search per key (LUMIVIZ_75_SUCHE2)")
             out << '\t' << basis.keys[t] << '=' << done[best.origin[t]];
             deviation = std::max(deviation, std::abs(bb.keys[t].sum - runs[best.origin[t]].sumPerKey[t]));
         }
-        // die Summen der Quelle stehen in der Ergebnisdatei auf drei Stellen
+        // the sums of the source are in the result file to three digits
         out << "\nabweichung_zur_quelle\t" << deviation << '\n' << modeltest::optionsLine(options) << '\n' << modeltest::detuneLine(best.space) << '\n'
             << modeltest::fixedLine(best.space, "delta") << "\nx" << std::setprecision(17);
         for (const double v : best.x) out << '\t' << v;
@@ -1981,7 +1985,7 @@ TEST_CASE("Loop Salamander 7.5.12 search per key (LUMIVIZ_75_SUCHE2)")
         CHECK(deviation < 1e-3);
     }
 
-    // der Vergleich der Startpunkte je Groesse (HW2 a) und je Stuetzpunkt
+    // the comparison of the starting points per quantity (HW2 a) and per support point
     int unique = 0, allQuantities = 0, keysUnique = 0;
     if (done.size() >= 2)
     {
@@ -2051,7 +2055,7 @@ TEST_CASE("Loop Salamander 7.5.12 search per key (LUMIVIZ_75_SUCHE2)")
         std::ofstream(folder / "vergleich.txt", std::ios::binary) << v.str();
     }
 
-    // die Kurzfassung
+    // the summary
     std::ostringstream k;
     k << std::fixed << std::setprecision(1) << "# Suche 7.5.12 (V2 a) — Kurzfassung, " << basis.keys.size() << " Tasten\n";
     for (std::size_t i = 0; i < done.size(); ++i)
@@ -2080,7 +2084,7 @@ TEST_CASE("Loop Salamander 7.5.12 search per key (LUMIVIZ_75_SUCHE2)")
         k << '\n';
     }
     if (done.size() >= 2) k << "eindeutig nach HW2 a: " << unique << " / " << allQuantities << ", Tasten ganz eindeutig " << keysUnique << '\n';
-    // Stuetzpunkte ohne Wirkung je Startpunkt stehen in ergebnis_<start>.txt (Zeile ohne_wirkung)
+    // Support points without effect per starting point are in ergebnis_<start>.txt (line ohne_wirkung)
     std::ofstream(folder / "kurzfassung.txt", std::ios::binary) << k.str();
     MESSAGE(k.str());
 }
@@ -2088,12 +2092,12 @@ TEST_CASE("Loop Salamander 7.5.12 search per key (LUMIVIZ_75_SUCHE2)")
 namespace
 {
 
-/// Je Taste aus `schnitt.txt`: ob jeder ihrer Parameter ohne `detune` glatt ist (ZF8 a (2), HW3 a); `detune`, wo es
-/// geschnitten ist (A4-Wege mit freiem detune, S165), als eigene Zeile. Leer ohne Datei.
+/// Per key from `schnitt.txt`: whether each of its parameters without `detune` is smooth (ZF8 a (2), HW3 a); `detune`,
+/// where it is cut (A4 ways with free detune, S165), as a line of its own. Empty without the file.
 struct SmoothKey
 {
-    bool smooth = true;        ///< alle Parameter ohne detune
-    bool withDetune = false;   ///< detune geschnitten
+    bool smooth = true;        ///< all parameters without detune
+    bool withDetune = false;   ///< detune cut
     bool detuneSmooth = false;
 };
 
@@ -2125,9 +2129,9 @@ std::map<int, SmoothKey> smoothPerKey(const std::filesystem::path& filePath)
     return smooth;
 }
 
-/// Nach ZF1 a nicht erreichbar (HW3 a (3)): ein Stuetzpunkt der Taste endet an einer belegten Grenze — Lesart S165:
-/// belegt sind die Grenzen mit Quelle, also `highDecay` (Bensa-Band, unten und oben) und `delta` oben (8 Cent, Tan,
-/// Mori); die Untergrenze 0,01 Cent von δ ist numerisch, die uebrigen Grenzen sind ohne Quelle.
+/// Not reachable after ZF1 a (HW3 a (3)): a support point of the key ends at a sourced limit — reading S165:
+/// sourced are the limits with a source, that is `highDecay` (Bensa band, bottom and top) and `delta` at the top (8
+/// cents, Tan, Mori); the lower limit 0.01 cents of δ is numerical, the other limits are without a source.
 std::string occupiedLimit(const modeltest::SearchSpace& space, const std::vector<double>& x, int key)
 {
     std::size_t j = 0;
@@ -2147,8 +2151,8 @@ std::string occupiedLimit(const modeltest::SearchSpace& space, const std::vector
 
 TEST_CASE("Loop Salamander 7.5.12 beating at the result (LUMIVIZ_75_G_AM)")
 {
-    // S165, A4-Wege: g (Abstand der Schwebungsfrequenz, Schwebungsstufe.hpp) an einem Ergebnis messen — auch dort, wo A4
-    // nichts gesetzt hat (Weg „aus“); an den Tasten mit Chor ab zwei Saiten und Schwebung im Ziel
+    // S165, A4 ways: measure g (distance of the beating frequency, BeatingStep.hpp) on a result — also where A4
+    // set nothing (way "aus"); at the keys with a course from two strings on and beating in the target
     const QString variable = qEnvironmentVariable("LUMIVIZ_75_G_AM");
     if (variable.isEmpty())
     {
@@ -2198,7 +2202,7 @@ TEST_CASE("Loop Salamander 31i keys in between (LUMIVIZ_31I_ZWISCHEN)")
     const std::vector<double> x = modeltest::readX(filePath);
     REQUIRE(x.size() == a.space.number());
 
-    // je Saite: mit allen Punkten, ohne die geraden, ohne die ungeraden Stuetztasten (in den Kurven der Suche)
+    // per string: with all points, without the even, without the odd support keys (in the curves of the search)
     using lumi::core_models::hammer::HammerString;
     const auto without = [&](HammerString s, std::size_t rest) {
         for (const modeltest::SearchCurve& k : a.space.curves)
@@ -2283,7 +2287,7 @@ TEST_CASE("Loop Salamander 7.5.12 probe (LUMIVIZ_75_PROBE12)")
     const std::vector<double> xBest = modeltest::readX(folder / "ergebnis_bester.txt");
     REQUIRE(xBest.size() == a.space.number());
 
-    // die Nullprobe der Vorgabe an denselben Tasten
+    // the null test of the default at the same keys
     double seconds = 0.0;
     const std::vector<modeltest::Evaluation> null =
         modeltest::valuesFrom({lumi::core_models::hammer::defaultHammerString()}, keys, a.structures, a.targets, &seconds);
@@ -2296,7 +2300,7 @@ TEST_CASE("Loop Salamander 7.5.12 probe (LUMIVIZ_75_PROBE12)")
     for (const int f : done) b << ' ' << f;
     b << ", " << keys.size() << " Tasten; Nullprobe der Vorgabe " << number(seconds, 0) << " s\n\n";
 
-    // (2) Glaette an den Probetasten
+    // (2) smoothness at the probe keys
     const std::vector<int> probe{33, 48, 60, 66, 81, 84};
     const std::map<int, SmoothKey> smooth = smoothPerKey(folder / "schnitt.txt");
     int smoothKeys = 0, smoothChecked = 0, detuneCut = 0, detuneSmooth = 0;
@@ -2327,7 +2331,7 @@ TEST_CASE("Loop Salamander 7.5.12 probe (LUMIVIZ_75_PROBE12)")
         }
     }
 
-    // (3) eindeutig nach HW2 a an den Probetasten ueber die Startpunkte
+    // (3) unique after HW2 a at the probe keys over the starting points
     int unique = 0, counted = 0;
     std::ostringstream excluded;
     for (const int t : probe)
@@ -2356,7 +2360,7 @@ TEST_CASE("Loop Salamander 7.5.12 probe (LUMIVIZ_75_PROBE12)")
         b << unique << " / " << counted << " Groessen der Probetasten" << (three ? " — erfuellt (>= 5/6)" : " — verfehlt") << "; ausgenommen (ZF1 a nicht erreichbar):"
           << (excluded.str().empty() ? std::string(" keine") : excluded.str()) << '\n';
 
-    // (9') hoerbar getroffen am besten Punkt gegen die Vorgabe
+    // (9') audibly hit at the best point against the default
     const bool nine = zBest.audiblyHit > zDefault.audiblyHit;
     b << "(9') hoerbar getroffen (HW2 a): bester Punkt " << zBest.audiblyHit << " / " << zBest.quantities << ", Vorgabe " << zDefault.audiblyHit
       << " / " << zDefault.quantities << (nine ? " — erfuellt\n" : " — verfehlt\n");
@@ -2364,7 +2368,7 @@ TEST_CASE("Loop Salamander 7.5.12 probe (LUMIVIZ_75_PROBE12)")
     const std::string verdict = !checkable ? "offen (nicht alle Teile pruefbar)" : (two && three && nine ? "bestanden" : "verfehlt");
     b << "\nErgebnis nach HW3 a: " << verdict << "\n\n";
 
-    // Bericht: Treffer je Taste
+    // Report: hits per key
     b << "## Treffer am besten Punkt: ZF1 a " << zBest.hit << ", hoerbar gleich allein " << zBest.audiblySame << ", hoerbar getroffen (HW2 a) "
       << zBest.audiblyHit << " of " << zBest.quantities << "; Vorgabe: ZF1 a " << zDefault.hit << ", hoerbar getroffen " << zDefault.audiblyHit
       << "\nTaste | ZF1 a | hoerbar getroffen | alle | Vorgabe hoerbar getroffen\n";
@@ -2375,7 +2379,7 @@ TEST_CASE("Loop Salamander 7.5.12 probe (LUMIVIZ_75_PROBE12)")
         b << best[t].midi << " | " << zt.hit << " | " << zt.audiblyHit << " | " << zt.quantities << " | " << zv.audiblyHit << '\n';
     }
 
-    // Bericht: HW4 a je Groesse, Ausloeser C1
+    // Report: HW4 a per quantity, trigger C1
     bool c1 = false;
     b << "\n## HW4 a je Groesse (bester Punkt): nicht hoerbar getroffen mit Vorzeichen, davon Modell zu gross, p (zweiseitig, exakt), Holm alpha 0,05, "
          "fehlend, Ausreisser (|r| > 3 x Median)\n";
@@ -2389,7 +2393,7 @@ TEST_CASE("Loop Salamander 7.5.12 probe (LUMIVIZ_75_PROBE12)")
     }
     b << "Ausloeser C1 (eine Abklinggroesse vorwaerts_t60_k oder t60_spaet_k systematisch): " << (c1 ? "ja" : "nein") << "\n";
 
-    // Bericht: g nach A4 und am Ende je Taste, „gleich“ nach schwebung_hz (6 %)
+    // Report: g after A4 and at the end per key, "equal" after schwebung_hz (6 %)
     const HearingThreshold* sh = h.findFor("schwebung_hz");
     b << "\n## Schwebungsfrequenz je Startpunkt: Taste | g nach A4 | g am Ende | Teiltoene mit Schwebung im Ziel gleich nach schwebung_hz (Ende)\n";
     for (const int start : done)

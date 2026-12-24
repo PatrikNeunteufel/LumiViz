@@ -1,35 +1,35 @@
 /**
  ****************************************************************************************
- * @file   test_LoopKoerperBauplan.cpp
- * @brief  Loop, Stufe 31c-1: der Bauplan eines Instrumentkoerpers und seine Datei
- *         `.lvinstbodyplan` (docs/audio/Spielweisen_Konzept.md §4.1, Entscheide Patrik
+ * @file   test_LoopBodyBuildPlan.cpp
+ * @brief  Loop, stage 31c-1: the build plan of an instrument body and its file
+ *         `.lvinstbodyplan` (docs/audio/Spielweisen_Konzept.md §4.1, decisions by Patrik
  *         S147: BM1 a, BM3 a, BM3-2 a, BM5 a, GB1 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton, ohne Engine, ohne Dateien aus dem Repo, ohne Qt-Anwendung.
+ * Without audio, without engine, without files from the repo, without a Qt application.
  *
- * - Die Geometrie der Bibliothek `InstrumentBody`: Flaeche, innen, Abstand zur Linie,
- *   das Dickenraster, die Masse von Platte und Leisten an Faellen, die sich von Hand
- *   rechnen lassen.
- * - Isotrope Werkstoffe (Glas, GB1 a): G = E / (2 (1 + ν)).
- * - `pruefe` findet, was an einem Bauplan nicht stimmt.
- * - Die Datei: Hin- und Rueckweg gleich, jedes Feld geschrieben, NaN im Raster als null,
- *   falsches Format und zu neue Fassung abgewiesen; Fassung 1 (ohne Hoerorte) lesbar.
- * - Hoerorte (S148, BM6 a, BM6-1 a): in `pruefe`, in der Datei, beim Steinway D das Stereopaar
- *   12 cm ueber den Saiten an den Stegpunkten von MIDI 43 und 86.
- * - Der mitgelieferte Steinway D (BM2 a, `make_steinway_d.py`), vom Arbeitsordner aus gelesen
- *   (die Test-Exe aus dem Projekt-Root starten): in sich stimmig, 88 Tasten, jeder Stegpunkt
- *   auf dem Steg, Dicken in den Spannen von RT-0425 §2.1, Masse plausibel.
- * - Der MAESSTRO-Prueffall (S150, PF1 a, PF2 a; Testdaten unter `koerper/`, aus
- *   `make_steinway_d.py --maesstro`): Umriss, Rippenlinien und Stegpunkte wie im Steinway D,
- *   Platte, Stege, Rippen und Werkstoffe nach MAESSTRO Tab. 1–2, der Steg geteilt bei 40/41.
- * - Die drei Varianten (S151, Stufe 31c-8, VA1 a; aus demselben Lauf): MP1 Platte 16 mm, MP2 jede
- *   zweite Rippe (9 von 17, Abb. 4 b), MP3 ohne Rippen — sonst gleich wie RP.
- * - Die Icons der beiden Endungen (IC1 a) liegen, wo `dateiArtIcon` sie sucht
- *   (`lumiviz_<endung>.ico`), ebenfalls vom Arbeitsordner aus.
+ * - The geometry of the library `InstrumentBody`: area, inside, distance to the line,
+ *   the thickness grid, the mass of plate and ribs on cases that can be computed by
+ *   hand.
+ * - Isotropic materials (glass, GB1 a): G = E / (2 (1 + ν)).
+ * - `check` finds what is wrong in a build plan.
+ * - The file: round trip identical, every field written, NaN in the grid as null,
+ *   wrong format and too new a version rejected; version 1 (without listening points) readable.
+ * - Listening points (S148, BM6 a, BM6-1 a): in `check`, in the file, for the Steinway D the stereo pair
+ *   12 cm above the strings at the bridge points of MIDI 43 and 86.
+ * - The bundled Steinway D (BM2 a, `make_steinway_d.py`), read from the working folder
+ *   (start the test exe from the project root): consistent in itself, 88 keys, every bridge point
+ *   on the bridge, thicknesses within the spans of RT-0425 §2.1, mass plausible.
+ * - The MAESSTRO test case (S150, PF1 a, PF2 a; test data under `koerper/`, from
+ *   `make_steinway_d.py --maesstro`): outline, rib lines and bridge points as in the Steinway D,
+ *   plate, bridges, ribs and materials after MAESSTRO Tab. 1–2, the bridge divided at 40/41.
+ * - The three variants (S151, stage 31c-8, VA1 a; from the same run): MP1 plate 16 mm, MP2 every
+ *   second rib (9 of 17, Fig. 4 b), MP3 without ribs — otherwise the same as RP.
+ * - The icons of the two extensions (IC1 a) are where `fileKindIcon` looks for them
+ *   (`lumiviz_<extension>.ico`), also from the working folder.
  ****************************************************************************************
  */
 
@@ -52,8 +52,8 @@ namespace kp = lumi::body;
 namespace
 {
 
-/// Ein Bauplan, an dem sich alles von Hand nachrechnen laesst: eine Platte 1 m × 0,5 m,
-/// 8 mm Fichte (400 kg/m³), eine Rippe 1 m lang, 20 × 10 mm, ein Steg aus Glas.
+/// A build plan in which everything can be recomputed by hand: a plate 1 m × 0.5 m,
+/// 8 mm spruce (400 kg/m³), a rib 1 m long, 20 × 10 mm, a bridge made of glass.
 kp::BuildPlan simplePlan()
 {
     kp::BuildPlan plan;
@@ -95,7 +95,7 @@ TEST_CASE("Loop body 31c-1 Geometry")
 {
     const std::vector<kp::Point2> rectangle = {{0.0, 0.0}, {2.0, 0.0}, {2.0, 1.0}, {0.0, 1.0}};
     CHECK(kp::area(rectangle) == doctest::Approx(2.0));
-    // gegen den Uhrzeiger und mit ihm dieselbe Flaeche
+    // the same area counterclockwise and clockwise
     CHECK(kp::area({{0.0, 0.0}, {0.0, 1.0}, {2.0, 1.0}, {2.0, 0.0}}) == doctest::Approx(2.0));
     CHECK(kp::area({{0.0, 0.0}, {1.0, 0.0}, {0.0, 1.0}}) == doctest::Approx(0.5));
 
@@ -106,7 +106,7 @@ TEST_CASE("Loop body 31c-1 Geometry")
     const std::vector<kp::Point2> kink = {{0.0, 0.0}, {1.0, 0.0}, {1.0, 1.0}};
     CHECK(kp::distanceToLine({0.5, 0.2}, kink) == doctest::Approx(0.2));
     CHECK(kp::distanceToLine({1.3, 0.5}, kink) == doctest::Approx(0.3));
-    CHECK(kp::distanceToLine({-0.3, -0.4}, kink) == doctest::Approx(0.5));  // am Anfang vorbei
+    CHECK(kp::distanceToLine({-0.3, -0.4}, kink) == doctest::Approx(0.5));  // past the start
     CHECK(kp::length(kink) == doctest::Approx(2.0));
 }
 
@@ -122,10 +122,10 @@ TEST_CASE("Loop body 31c-1 Thickness grid")
     CHECK(r.valueAt({1.0, 1.0}) == doctest::Approx(7.0));
     CHECK(r.valueAt({0.5, 0.5}) == doctest::Approx(4.0));
     CHECK(r.valueAt({0.5, 0.0}) == doctest::Approx(2.0));
-    // ein fehlender Nachbar zaehlt nicht
+    // a missing neighbor does not count
     r.values[3] = std::numeric_limits<double>::quiet_NaN();
     CHECK(r.valueAt({0.5, 0.5}) == doctest::Approx(3.0));
-    // weit draussen: kein Wert, die Platte nimmt ihre feste Dicke
+    // far outside: no value, the plate takes its fixed thickness
     CHECK(std::isnan(r.valueAt({5.0, 5.0})));
     kp::Plate p;
     p.thickness = 0.006;
@@ -137,22 +137,22 @@ TEST_CASE("Loop body 31c-1 Thickness grid")
 TEST_CASE("Loop body 31c-1 Mass and materials")
 {
     const kp::BuildPlan plan = simplePlan();
-    // Platte 1 × 0,5 × 0,008 m³ · 400 = 1,6 kg (das Raster der Summe trifft das Rechteck genau)
+    // Plate 1 × 0.5 × 0.008 m³ · 400 = 1.6 kg (the grid of the sum matches the rectangle exactly)
     CHECK(kp::plateMass(plan) == doctest::Approx(1.6).epsilon(1e-6));
-    // Rippe 1 m · 0,02 · 0,01 · 400 = 0,08 kg; Steg 0,5 m · 0,03 · 0,03 · 2500 = 1,125 kg
+    // Rib 1 m · 0.02 · 0.01 · 400 = 0.08 kg; bridge 0.5 m · 0.03 · 0.03 · 2500 = 1.125 kg
     CHECK(kp::mass(plan.ribs[0], 400.0) == doctest::Approx(0.08));
     CHECK(kp::mass(plan) == doctest::Approx(1.6 + 0.08 + 1.125).epsilon(1e-6));
-    // eine Leiste, die sich verjuengt: Querschnitt im Mittel
+    // a rib that tapers: mean cross section
     const kp::Rib pointed{"taper", "spruce", {{0.0, 0.0}, {1.0, 0.0}}, {0.02, 0.0}, {0.01, 0.01}};
     CHECK(kp::mass(pointed, 400.0) == doctest::Approx(0.04));
 
-    // Glas (GB1 a): isotrop, die Schubmoduln aus E und ν
+    // Glass (GB1 a): isotropic, the shear moduli from E and ν
     const kp::Material glass = kp::completed(*kp::findMaterial(plan, "glass"));
     CHECK(glass.ey == doctest::Approx(70.0e9));
     CHECK(glass.gxy == doctest::Approx(70.0e9 / (2.0 * 1.22)));
     CHECK(glass.gxz == doctest::Approx(glass.gxy));
     CHECK(glass.gyz == doctest::Approx(glass.gxy));
-    // Holz bleibt, wie es ist
+    // wood stays as it is
     const kp::Material spruce = kp::completed(*kp::findMaterial(plan, "spruce"));
     CHECK(spruce.ey == doctest::Approx(0.65e9));
     CHECK(kp::findMaterial(plan, "maple") == nullptr);
@@ -172,7 +172,7 @@ TEST_CASE("Loop body 31c-1 check")
     CHECK_FALSE(findingsWith([](kp::BuildPlan& p) { p.plate.thickness = 0.0; }).empty());
     CHECK_FALSE(findingsWith([](kp::BuildPlan& p) { p.materials.push_back(p.materials[0]); }).empty());
     CHECK_FALSE(findingsWith([](kp::BuildPlan& p) { p.materials[0].density = 0.0; }).empty());
-    // isotrop: ν ab 0,5 geht nicht; orthotrop: 1 − ν_xy·ν_yx muss positiv bleiben
+    // isotropic: ν from 0.5 up is not possible; orthotropic: 1 − ν_xy·ν_yx must stay positive
     CHECK_FALSE(findingsWith([](kp::BuildPlan& p) { p.materials[1].nuxy = 0.5; }).empty());
     CHECK(findingsWith([](kp::BuildPlan& p) { p.materials[0].nuxy = 0.9; }).empty());  // 0,81 · 0,65/11 < 1
     CHECK_FALSE(findingsWith([](kp::BuildPlan& p) { p.materials[0].nuxy = 5.0; }).empty());
@@ -180,7 +180,7 @@ TEST_CASE("Loop body 31c-1 check")
     CHECK_FALSE(findingsWith([](kp::BuildPlan& p) { p.bridges[0].width[0] = 0.0; }).empty());
     CHECK_FALSE(findingsWith([](kp::BuildPlan& p) { p.bridges[0].material = "oak"; }).empty());
     CHECK_FALSE(findingsWith([](kp::BuildPlan& p) { p.bridgePoints[1].key = 60; }).empty());
-    // Hoerorte (BM6 a): Name eindeutig, ueber der Platte
+    // Listening points (BM6 a): name unique, above the plate
     CHECK_FALSE(findingsWith([](kp::BuildPlan& p) { p.listeningPoints[1].name = "left"; }).empty());
     CHECK_FALSE(findingsWith([](kp::BuildPlan& p) { p.listeningPoints[0].name.clear(); }).empty());
     CHECK_FALSE(findingsWith([](kp::BuildPlan& p) { p.listeningPoints[0].height = 0.0; }).empty());
@@ -201,13 +201,13 @@ TEST_CASE("Loop body 31c-1 File")
     plan.plate.thicknessGrid.nx = 2;
     plan.plate.thicknessGrid.ny = 1;
     plan.plate.thicknessGrid.values = {0.009, std::numeric_limits<double>::quiet_NaN()};
-    plan.backSide = {0.4, 68.0, "Test"};        // Fassung 3 (HU4 a)
-    plan.damping = {2.0e-5, 0.07, 4.5, "Test"};  // Fassung 3 (HU4-1 a)
+    plan.backSide = {0.4, 68.0, "Test"};        // Version 3 (HU4 a)
+    plan.damping = {2.0e-5, 0.07, 4.5, "Test"};  // Version 3 (HU4-1 a)
 
     const QJsonObject json = alsJson(plan);
     CHECK(json.value(QStringLiteral("format")).toString() == QLatin1String(kBuildPlanFormat));
     CHECK(json.value(QStringLiteral("version")).toInt() == kp::kBuildPlanVersion);
-    // jedes Feld steht da, auch ein leeres
+    // every field is there, even an empty one
     for (const char* field : {"title", "description", "source", "units", "materials", "plate", "ribs", "bridges", "bridgePoints",
                              "listeningPoints", "backside", "damping"})
         CHECK_MESSAGE(json.contains(QLatin1String(field)), field);
@@ -215,7 +215,7 @@ TEST_CASE("Loop body 31c-1 File")
         CHECK_MESSAGE(json.value(QStringLiteral("backside")).toObject().contains(QLatin1String(field)), field);
     for (const char* field : {"a", "b", "c", "law", "source"})
         CHECK_MESSAGE(json.value(QStringLiteral("damping")).toObject().contains(QLatin1String(field)), field);
-    // Fassung 2 ohne die Bloecke: Rueckseite aus, Daempfung RT-0425 mit c = 0
+    // Version 2 without the blocks: back side off, damping RT-0425 with c = 0
     {
         QJsonObject two = json;
         two.remove(QStringLiteral("backside"));
@@ -236,7 +236,7 @@ TEST_CASE("Loop body 31c-1 File")
     const QJsonObject glass = json.value(QStringLiteral("materials")).toArray()[1].toObject();
     CHECK(glass.value(QStringLiteral("kind")).toString() == QLatin1String("isotropic"));
     CHECK(glass.contains(QStringLiteral("lossFactor")));
-    // NaN steht als null
+    // NaN is written as null
     const QJsonArray values = plate.value(QStringLiteral("thicknessGrid")).toObject().value(QStringLiteral("values")).toArray();
     REQUIRE(values.size() == 2);
     CHECK(values[1].isNull());
@@ -245,14 +245,14 @@ TEST_CASE("Loop body 31c-1 File")
     REQUIRE(fromJson(json, back));
     CHECK(back == plan);
 
-    // ein leerer Bauplan geht auch hin und zurueck, mit allen Feldern
+    // an empty build plan also makes the round trip, with all fields
     const QJsonObject isEmpty = alsJson(kp::BuildPlan{});
     CHECK(isEmpty.value(QStringLiteral("plate")).toObject().contains(QStringLiteral("thicknessGrid")));
     kp::BuildPlan emptyBack;
     REQUIRE(fromJson(isEmpty, emptyBack));
     CHECK(emptyBack == kp::BuildPlan{});
 
-    // falsches Format: abgewiesen, der Bauplan bleibt
+    // wrong format: rejected, the build plan stays
     QJsonObject foreign = json;
     foreign[QStringLiteral("format")] = QStringLiteral("lumiviz-instrument");
     bool tooNew = true;
@@ -261,7 +261,7 @@ TEST_CASE("Loop body 31c-1 File")
     CHECK_FALSE(tooNew);
     CHECK(stays == simplePlan());
 
-    // Fassung 1 (vor S148) kennt keine Hoerorte: lesbar, ohne Hoerorte
+    // Version 1 (before S148) knows no listening points: readable, without listening points
     QJsonObject old = json;
     old[QStringLiteral("version")] = 1;
     old.remove(QStringLiteral("listeningPoints"));
@@ -273,13 +273,13 @@ TEST_CASE("Loop body 31c-1 File")
     withoutListeningPoints.listeningPoints.clear();
     CHECK(fromOld == withoutListeningPoints);
 
-    // eine Fassung, die es noch nicht gibt
+    // a version that does not exist yet
     QJsonObject newer = json;
     newer[QStringLiteral("version")] = kp::kBuildPlanVersion + 1;
     CHECK_FALSE(fromJson(newer, stays, &tooNew));
     CHECK(tooNew);
 
-    // ein kaputter Punkt im Umriss
+    // a broken point in the outline
     QJsonObject broken = json;
     QJsonObject brokenPlate = plate;
     brokenPlate[QStringLiteral("outline")] = QJsonArray{QJsonArray{0.0}};
@@ -298,7 +298,7 @@ TEST_CASE("Loop body 31c-1 Steinway D")
     for (const std::string& b : findings) MESSAGE(b);
     CHECK(findings.empty());
 
-    // Holz nach Chabassier, Joly & Chaigne 2013, Tab. I
+    // Wood after Chabassier, Joly & Chaigne 2013, Tab. I
     const kp::Material* spruce = kp::findMaterial(plan, "spruce");
     const kp::Material* beech = kp::findMaterial(plan, "beech");
     REQUIRE(spruce);
@@ -308,14 +308,14 @@ TEST_CASE("Loop body 31c-1 Steinway D")
     CHECK(beech->density == doctest::Approx(750.0));
     CHECK(plan.plate.material == "spruce");
 
-    // 88 Tasten, A0 … C8; C1 … B7 aus Anhang A, die vier anderen verlaengert
+    // 88 keys, A0 … C8; C1 … B7 from appendix A, the four others extrapolated
     REQUIRE(plan.bridgePoints.size() == 88);
     CHECK(plan.bridgePoints.front().key == 21);
     CHECK(plan.bridgePoints.back().key == 108);
     int fromAppendix = 0;
     for (const kp::BridgePoint& s : plan.bridgePoints) fromAppendix += s.source.rfind("RT-0425", 0) == 0 ? 1 : 0;
     CHECK(fromAppendix == 84);
-    // Stichproben aus Anhang A (RT-0425, gedruckt S. 11 und 15)
+    // Samples from appendix A (RT-0425, printed pp. 11 and 15)
     const auto place = [&](int key) {
         for (const kp::BridgePoint& s : plan.bridgePoints)
             if (s.key == key) return s.place;
@@ -325,9 +325,9 @@ TEST_CASE("Loop body 31c-1 Steinway D")
     CHECK(place(24).y == doctest::Approx(1.69));
     CHECK(place(96).x == doctest::Approx(1.24));  // C7
     CHECK(place(96).y == doctest::Approx(0.02));
-    CHECK(place(107).y == doctest::Approx(-0.03));  // B7: unter y = 0, der Umriss reicht dorthin
+    CHECK(place(107).y == doctest::Approx(-0.03));  // B7: below y = 0, the outline reaches there
 
-    // jeder Stegpunkt liegt auf dem Steg (halbe Breite) und im Umriss
+    // every bridge point lies on the bridge (half width) and inside the outline
     REQUIRE(plan.bridges.size() == 1);
     const kp::Rib& bridge = plan.bridges[0];
     double largest = 0.0;
@@ -340,8 +340,8 @@ TEST_CASE("Loop body 31c-1 Steinway D")
     }
     MESSAGE("largest distance of a bridge point from the bridge line: ", largest * 1e3, " mm");
 
-    // Dicken gesamt in den Spannen von RT-0425 §2.1 (Platte 6–9 mm — das Bild zeigt bis 9,9;
-    // Steg 29–69 mm; Rippen 9–35 mm), mit dem Raster der Auswertung (2 cm) als Spiel
+    // Total thicknesses within the spans of RT-0425 §2.1 (plate 6–9 mm — the figure shows up to 9.9;
+    // bridge 29–69 mm; ribs 9–35 mm), with the grid of the evaluation (2 cm) as leeway
     double plMin = 1.0, plMax = 0.0;
     for (const double v : plan.plate.thicknessGrid.values)
     {
@@ -369,8 +369,8 @@ TEST_CASE("Loop body 31c-1 Steinway D")
     CHECK(riHi <= 0.035 + 0.003);
     CHECK(plan.ribs.size() == 16);
 
-    // Flaeche und Masse: rund 2 m²; Plath 2019 Tab. 6.2 misst am fertigen Boden eines
-    // Konzertfluegels 13,70 kg — RT-0425 zeichnet die Rippen kuerzer (0,3 … 0,8 m), deshalb weniger
+    // Area and mass: about 2 m²; Plath 2019 Tab. 6.2 measures 13.70 kg on the finished soundboard of a
+    // concert grand — RT-0425 draws the ribs shorter (0.3 … 0.8 m), hence less
     const double area = kp::area(plan.plate.outline);
     const double mass = kp::mass(plan);
     MESSAGE("area ", area, " m², mass ", mass, " kg (plate ", kp::plateMass(plan), " kg)");
@@ -378,8 +378,8 @@ TEST_CASE("Loop body 31c-1 Steinway D")
     CHECK(mass > 10.0);
     CHECK(mass < 15.0);
 
-    // Hoerorte (BM6-1 a): ein Stereopaar 12 cm ueber den Saiten, ueber den Stegpunkten von MIDI 43
-    // und 86; z ueber der Mittelflaeche = halbe Plattendicke + Hoehe des Stegs dort + 12 cm
+    // Listening points (BM6-1 a): a stereo pair 12 cm above the strings, above the bridge points of MIDI 43
+    // and 86; z above the middle surface = half the plate thickness + height of the bridge there + 12 cm
     REQUIRE(plan.listeningPoints.size() == 2);
     const std::pair<const char*, int> pair[] = {{"left", 43}, {"right", 86}};
     for (std::size_t i = 0; i < 2; ++i)
@@ -391,7 +391,7 @@ TEST_CASE("Loop body 31c-1 Steinway D")
         CHECK(h.place.y == doctest::Approx(place(pair[i].second).y));
         const kp::OnRib onRibHit = kp::onRib(bridge, h.place);
         CHECK(onRibHit.isOnRib);
-        // das Skript nimmt die Plattendicke der naechsten Rasterzelle, die Bibliothek bilinear: 1 mm Spiel
+        // the script takes the plate thickness of the nearest grid cell, the library bilinear: 1 mm leeway
         const double target = plan.plate.thicknessAt(h.place) / 2.0 + onRibHit.height + 0.12;
         CHECK_MESSAGE(std::abs(h.height - target) < 0.001, "z ", h.height, " m, expected ", target, " m");
     }
@@ -399,8 +399,8 @@ TEST_CASE("Loop body 31c-1 Steinway D")
 
 TEST_CASE("Loop body 31c-6 MAESSTRO test case")
 {
-    // PF1 a, PF2 a: der Steinway D mit den Vereinfachungen von MAESSTRO (Elie, Cotte & Boutillon 2022,
-    // Tab. 1 und 2), Testdaten aus `make_steinway_d.py --maesstro`
+    // PF1 a, PF2 a: the Steinway D with the simplifications of MAESSTRO (Elie, Cotte & Boutillon 2022,
+    // Tab. 1 and 2), test data from `make_steinway_d.py --maesstro`
     kp::BuildPlan plan;
     kp::BuildPlan steinway;
     REQUIRE_MESSAGE(loadBuildPlan(QStringLiteral("projects/apps/LumiViz/tests/common/TestSupport/koerper/maesstro_rp") +
@@ -412,8 +412,8 @@ TEST_CASE("Loop body 31c-6 MAESSTRO test case")
     for (const std::string& b : findings) MESSAGE(b);
     CHECK(findings.empty());
 
-    // vom Steinway D unveraendert: Umriss, die 16 Rippenlinien, Stegpunkte; dazu die siebzehnte Rippe
-    // in der Diskant-Ecke (PF3 a): parallel zur sechzehnten, rund 105 mm weiter, kreuzt den Diskant-Steg
+    // unchanged from the Steinway D: outline, the 16 rib lines, bridge points; plus the seventeenth rib
+    // in the treble corner (PF3 a): parallel to the sixteenth, about 105 mm further, crosses the treble bridge
     CHECK(plan.plate.outline == steinway.plate.outline);
     CHECK(plan.bridgePoints == steinway.bridgePoints);
     REQUIRE(plan.ribs.size() == steinway.ribs.size() + 1);
@@ -425,7 +425,7 @@ TEST_CASE("Loop body 31c-6 MAESSTRO test case")
     CHECK(cornerDistance == doctest::Approx(0.105).epsilon(0.02));
     for (const kp::Point2& p : corner.line) CHECK(kp::inner(plan.plate.outline, p));
 
-    // Tab. 2: Sitka und Buche, je η = 2 %
+    // Tab. 2: Sitka and beech, each η = 2 %
     const kp::Material* sitka = kp::findMaterial(plan, "sitka");
     const kp::Material* beech = kp::findMaterial(plan, "beech");
     REQUIRE(sitka);
@@ -438,14 +438,14 @@ TEST_CASE("Loop body 31c-6 MAESSTRO test case")
     CHECK(sitka->lossFactor == doctest::Approx(0.02));
     CHECK(beech->lossFactor == doctest::Approx(0.02));
 
-    // Tab. 1: Platte 8 mm ueberall, Faser 135°
+    // Tab. 1: plate 8 mm everywhere, grain 135°
     CHECK(plan.plate.material == "sitka");
     CHECK(plan.plate.grainAngleDegrees == doctest::Approx(135.0));
     CHECK(plan.plate.thicknessGrid.isEmpty());
     CHECK(plan.plate.thicknessAt({0.5, 1.0}) == doctest::Approx(0.008));
 
-    // zwei Stege (PF2 a): der Bass-Steg 60 × 32 mm traegt die Tasten 21–40, der Diskant-Steg
-    // 20 × 32 mm die Tasten 41–108; jeder Stegpunkt auf seinem Steg, der Haken entfaellt
+    // two bridges (PF2 a): the bass bridge 60 × 32 mm carries keys 21–40, the treble bridge
+    // 20 × 32 mm keys 41–108; every bridge point on its bridge, the hook is dropped
     REQUIRE(plan.bridges.size() == 2);
     const kp::Rib& bass = plan.bridges[0];
     const kp::Rib& treble = plan.bridges[1];
@@ -464,14 +464,14 @@ TEST_CASE("Loop body 31c-6 MAESSTRO test case")
         const double d = kp::distanceToLine(s.place, own.line);
         CHECK_MESSAGE(d <= 0.016, "key ", s.key, ": ", d, " m beside its bridge");
     }
-    // jedes der vier Enden einen Tastenabstand hinter der aeussersten Taste (PF2 a): kein Stegende auf einem Stegpunkt
+    // each of the four ends one key spacing beyond the outermost key (PF2 a): no bridge end on a bridge point
     const auto place = [&](int key) {
         for (const kp::BridgePoint& s : plan.bridgePoints)
             if (s.key == key) return s.place;
         return kp::Point2{};
     };
     const auto path = [](kp::Point2 a, kp::Point2 b) { return std::hypot(a.x - b.x, a.y - b.y); };
-    CHECK(path(bass.line.front(), place(40)) > 0.008);  // Taste 40 liegt 12 mm neben der Linie
+    CHECK(path(bass.line.front(), place(40)) > 0.008);  // Key 40 lies 12 mm beside the line
     CHECK(path(bass.line.back(), place(21)) > 0.015);
     CHECK(path(treble.line.front(), place(41)) > 0.05);
     CHECK(path(treble.line.back(), place(108)) > 0.008);
@@ -480,7 +480,7 @@ TEST_CASE("Loop body 31c-6 MAESSTRO test case")
     MESSAGE("smallest distance of the two bridges: ", distance * 1e3, " mm");
     CHECK(distance > 0.05);
 
-    // Tab. 1: Rippen ohne Verjuengung, von Bass nach Diskant 27 → 17 mm hoch, 25 → 21 mm breit (ueber alle 17)
+    // Tab. 1: ribs without taper, from bass to treble 27 → 17 mm high, 25 → 21 mm wide (over all 17)
     REQUIRE(plan.ribs.size() == 17);
     for (std::size_t k = 0; k < plan.ribs.size(); ++k)
     {
@@ -492,7 +492,7 @@ TEST_CASE("Loop body 31c-6 MAESSTRO test case")
         for (const double b : r.width) CHECK(b == doctest::Approx(0.025 - 0.004 * t).epsilon(1e-4));
     }
 
-    // Hoerorte an denselben Stellen; z = halbe Platte + Diskant-Steg + 12 cm (beide Tasten im Diskant)
+    // Listening points at the same positions; z = half the plate + treble bridge + 12 cm (both keys in the treble)
     REQUIRE(plan.listeningPoints.size() == 2);
     for (std::size_t i = 0; i < 2; ++i)
     {
@@ -504,8 +504,8 @@ TEST_CASE("Loop body 31c-6 MAESSTRO test case")
 
 TEST_CASE("Loop body 31c-8 MAESSTRO variants")
 {
-    // VA1 a: die drei veraenderten Fluegel aus MAESSTRO §3.2, je „similar to the reference piano RP except …“,
-    // Testdaten aus `make_steinway_d.py --maesstro` — MP1 Platte 16 mm, MP2 jede zweite Rippe (Abb. 4 b), MP3 ohne Rippen
+    // VA1 a: the three modified grand pianos from MAESSTRO §3.2, each "similar to the reference piano RP except …",
+    // test data from `make_steinway_d.py --maesstro` — MP1 plate 16 mm, MP2 every second rib (Fig. 4 b), MP3 without ribs
     const QString folder = QStringLiteral("projects/apps/LumiViz/tests/common/TestSupport/koerper/");
     kp::BuildPlan rp;
     REQUIRE_MESSAGE(loadBuildPlan(folder + QStringLiteral("maesstro_rp") + QLatin1String(kBuildPlanExtension), rp),
@@ -518,7 +518,7 @@ TEST_CASE("Loop body 31c-8 MAESSTRO variants")
         const std::vector<std::string> findings = kp::check(mp[i]);
         for (const std::string& b : findings) MESSAGE(b);
         CHECK(findings.empty());
-        // was keine Variante aendert
+        // what no variant changes
         CHECK(mp[i].materials == rp.materials);
         CHECK(mp[i].plate.outline == rp.plate.outline);
         CHECK(mp[i].plate.material == rp.plate.material);
@@ -534,13 +534,13 @@ TEST_CASE("Loop body 31c-8 MAESSTRO variants")
         for (std::size_t k = 0; k < rp.listeningPoints.size(); ++k) CHECK(mp[i].listeningPoints[k].place == rp.listeningPoints[k].place);
     }
 
-    // MP1: „the thickness of the soundboard is twice the one of RP, namely 16 mm“; die Hoerorte 4 mm hoeher
+    // MP1: "the thickness of the soundboard is twice the one of RP, namely 16 mm"; the listening points 4 mm higher
     CHECK(mp[0].plate.thickness == doctest::Approx(0.016));
     CHECK(mp[0].ribs.size() == rp.ribs.size());
     for (std::size_t k = 0; k < rp.listeningPoints.size(); ++k)
         CHECK(mp[0].listeningPoints[k].height == doctest::Approx(rp.listeningPoints[k].height + 0.004));
 
-    // MP2: „inter-rib spacing twice as RP“ — Rippe 1, 3, …, 17 von RP mit ihren eigenen Massen
+    // MP2: "inter-rib spacing twice as RP" — ribs 1, 3, …, 17 of RP with their own dimensions
     CHECK(mp[1].plate.thickness == doctest::Approx(rp.plate.thickness));
     REQUIRE(mp[1].ribs.size() == 9);
     for (std::size_t k = 0; k < mp[1].ribs.size(); ++k)
@@ -559,7 +559,7 @@ TEST_CASE("Loop body 31c-8 MAESSTRO variants")
     for (int i : {1, 2})
         for (std::size_t k = 0; k < rp.listeningPoints.size(); ++k) CHECK(mp[i].listeningPoints[k].height == rp.listeningPoints[k].height);
 
-    // die Masse ordnet sich wie die Steifigkeit: MP3 < MP2 < RP < MP1
+    // the mass is ordered like the stiffness: MP3 < MP2 < RP < MP1
     MESSAGE("mass RP ", kp::mass(rp), " kg, MP1 ", kp::mass(mp[0]), " kg, MP2 ", kp::mass(mp[1]), " kg, MP3 ",
             kp::mass(mp[2]), " kg");
     CHECK(kp::mass(mp[2]) < kp::mass(mp[1]));
@@ -569,8 +569,8 @@ TEST_CASE("Loop body 31c-8 MAESSTRO variants")
 
 TEST_CASE("Loop body 31c-8 Glass soundboards")
 {
-    // GB1 a, GL1 a: der Steinway D mit einer Platte aus Kalk-Natron-Floatglas, einmal mit der Dicke des
-    // Holzbodens, einmal mit dem Verlauf mal 380/2500 (gleiche Masse der Platte); Rippen und Steg bleiben
+    // GB1 a, GL1 a: the Steinway D with a plate of soda-lime float glass, once with the thickness of the
+    // wooden soundboard, once with its contour times 380/2500 (equal mass of the plate); ribs and bridge stay
     const QString folder = QStringLiteral("asset/loop/instrument_bodies/");
     kp::BuildPlan steinway;
     REQUIRE_MESSAGE(loadBuildPlan(folder + QStringLiteral("steinway_d") + QLatin1String(kBuildPlanExtension), steinway),
@@ -587,7 +587,7 @@ TEST_CASE("Loop body 31c-8 Glass soundboards")
         for (const std::string& b : findings) MESSAGE(b);
         CHECK(findings.empty());
 
-        // GL1 a: isotrop, ρ 2500, E 70 GPa, ν 0,2, η 1·10⁻³ fest
+        // GL1 a: isotropic, ρ 2500, E 70 GPa, ν 0.2, η 1·10⁻³ fixed
         const kp::Material* g = kp::findMaterial(glass, "glass");
         REQUIRE(g);
         CHECK(g->art == kp::MaterialArt::Isotropic);
@@ -595,10 +595,10 @@ TEST_CASE("Loop body 31c-8 Glass soundboards")
         CHECK(g->ex == doctest::Approx(70.0e9));
         CHECK(g->nuxy == doctest::Approx(0.2));
         CHECK(g->lossFactor == doctest::Approx(1.0e-3));
-        CHECK(*g == kp::completed(*g));  // jedes Feld geschrieben, G = E / (2 (1 + ν))
+        CHECK(*g == kp::completed(*g));  // every field written, G = E / (2 (1 + ν))
         CHECK(glass.plate.material == "glass");
 
-        // Rippen, Steg, Holz, Umriss und Stegpunkte wie im Steinway
+        // ribs, bridge, wood, outline and bridge points as in the Steinway
         CHECK(glass.ribs == steinway.ribs);
         CHECK(glass.bridges == steinway.bridges);
         CHECK(glass.bridgePoints == steinway.bridgePoints);
@@ -610,7 +610,7 @@ TEST_CASE("Loop body 31c-8 Glass soundboards")
             CHECK(*same == m);
         }
 
-        // die Dicke an jeder Stelle mal dem Faktor; die Platte wiegt bei gleicher Masse so viel wie Holz
+        // the thickness at every position times the factor; with equal mass the plate weighs as much as wood
         for (const kp::Point2 p : {kp::Point2{0.5, 1.0}, kp::Point2{0.3, 1.6}, kp::Point2{1.0, 0.3}})
             CHECK(glass.plate.thicknessAt(p) == doctest::Approx(steinway.plate.thicknessAt(p) * factor[i]).epsilon(1e-4));
         MESSAGE("plate ", kp::plateMass(glass), " kg (wood ", kp::plateMass(steinway), " kg), mass ",
@@ -618,7 +618,8 @@ TEST_CASE("Loop body 31c-8 Glass soundboards")
         if (i == 1) CHECK(kp::plateMass(glass) == doctest::Approx(kp::plateMass(steinway)).epsilon(1e-3));
         else CHECK(kp::plateMass(glass) == doctest::Approx(kp::plateMass(steinway) * 2500.0 / 380.0).epsilon(1e-3));
 
-        // Hoerorte an derselben Stelle, z = halbe Platte + Steg + 12 cm (das Skript nimmt die naechste Zelle: 1 mm Spiel)
+        // Listening points at the same position, z = half the plate + bridge + 12 cm (the script takes the nearest
+        // cell: 1 mm leeway)
         REQUIRE(glass.listeningPoints.size() == steinway.listeningPoints.size());
         for (std::size_t k = 0; k < glass.listeningPoints.size(); ++k)
         {
@@ -632,7 +633,7 @@ TEST_CASE("Loop body 31c-8 Glass soundboards")
 
 TEST_CASE("Loop body 31c-1 Icons")
 {
-    // dateiArtIcon(<endung>) laedt `lumiviz_<endung>.ico` aus dem Ordner der Format-Icons
+    // fileKindIcon(<extension>) loads `lumiviz_<extension>.ico` from the folder of the format icons
     for (const char* extension : {kBuildPlanExtension, kBodyExtension})
     {
         const QString file = QStringLiteral("asset/img/logo/icons/lumiviz_") + QLatin1String(extension).mid(1) + QStringLiteral(".ico");

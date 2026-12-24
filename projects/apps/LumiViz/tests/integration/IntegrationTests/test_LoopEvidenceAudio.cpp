@@ -1,26 +1,26 @@
 /**
  ****************************************************************************************
- * @file   test_LoopBelegeTon.cpp
- * @brief  Loop, vor Stufe 3: Belege zur selbst rechnenden Quelle im Mixer
- *         (docs/audio/Loop_Konzept.md §5 Stufe 2, Entscheid L1 a)
+ * @file   test_LoopEvidenceAudio.cpp
+ * @brief  Loop, before stage 3: evidence on the self-computing source in the mixer
+ *         (docs/audio/Loop_Konzept.md §5 stage 2, decision L1 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Diese Tests bauen NICHTS am Loop. Sie halten fest, was BASS und BASSmix an
- * dieser Installation mit einer Quelle tun, die ihren Ton in einem Rueckruf
- * selbst rechnet — bevor der Klangerzeuger darauf gebaut wird:
+ * These tests build NOTHING of the loop. They record what BASS and BASSmix do on
+ * this installation with a source that computes its sound itself in a
+ * callback — before the sound generator is built on it:
  *
- * - Teil 1 (ohne Geraet): die Quelle im dekodierenden Mixer. Kommt jeder
- *   Abtastwert dort an, wo ihn der Rueckruf hingelegt hat? Addieren sich zwei
- *   solche Quellen? Wie weit holt der Mixer voraus, und wer fuehrt die Stelle?
- * - Teil 2 (mit Geraet): die Quelle im spielenden Mixer der `BassEngine`. In
- *   welchem Thread laeuft der Rueckruf, wie gross sind die Bloecke, wie lange
- *   braucht eine Aenderung bis ans Ohr?
+ * - Part 1 (without a device): the source in the decoding mixer. Does each
+ *   sample arrive where the callback placed it? Do two such sources
+ *   add up? How far ahead does the mixer fetch, and who keeps the position?
+ * - Part 2 (with a device): the source in the playing mixer of the `BassEngine`. In
+ *   which thread does the callback run, how large are the blocks, how long
+ *   does a change take to reach the ear?
  *
- * Der Fall mit Geraet spielt etwa zwei Sekunden sehr leisen Ton. Ohne
- * Ausgabegeraet meldet er das und prueft nichts.
+ * The case with a device plays about two seconds of very soft sound. Without an
+ * output device it reports that and checks nothing.
  ****************************************************************************************
  */
 
@@ -54,16 +54,16 @@ namespace
 
 constexpr int kLoopRate = 44100;
 constexpr double kLoopPi = 3.14159265358979323846;
-constexpr float kLoopSoft = 0.03f;  ///< Lautstaerke des Falls mit Geraet
-/// Abstand der Klicks in Abtastwerten — mit Absicht kein Vielfaches einer
-/// Blockgroesse (125 ms bei 44100 Hz waeren 5512,5).
+constexpr float kLoopSoft = 0.03f;  ///< Volume of the case with a device
+/// Distance of the clicks in samples — deliberately not a multiple of a
+/// block size (125 ms at 44100 Hz would be 5512.5).
 constexpr int kStep = 5513;
 
-/// Eine Quelle, die Klicks rechnet: an jedem Vielfachen von `schritt` der Wert
-/// `klick`, sonst `grund`. Die Stelle fuehrt sie selbst.
+/// A source that computes clicks: at each multiple of `step` the value
+/// `click`, otherwise `reason`. It keeps the position itself.
 struct ClickSource
 {
-    std::atomic<std::int64_t> frame{0};  ///< der naechste Abtastwert, den der Rueckruf rechnet
+    std::atomic<std::int64_t> frame{0};  ///< the next sample the callback computes
     int step = kStep;
     float click = 0.5f;
     float reason = 0.0f;
@@ -96,7 +96,7 @@ DWORD CALLBACK computeClick(HSTREAM /*handle*/, void* buffer, DWORD length, void
     return static_cast<DWORD>(frames * 2 * sizeof(float));
 }
 
-/// Eine Quelle, die einen Sinus rechnet; die Amplitude laesst sich von aussen setzen.
+/// A source that computes a sine; the amplitude can be set from outside.
 struct ToneSource
 {
     std::atomic<std::int64_t> frame{0};
@@ -106,7 +106,7 @@ struct ToneSource
     std::atomic<int> calls{0};
     std::atomic<int> smallestBlock{INT_MAX};
     std::atomic<int> largestBlock{0};
-    std::atomic<std::size_t> thread{0};  ///< Kennung des Threads, in dem der Rueckruf zuletzt lief
+    std::atomic<std::size_t> thread{0};  ///< Id of the thread in which the callback last ran
 };
 
 DWORD CALLBACK computeTone(HSTREAM /*handle*/, void* buffer, DWORD length, void* user)
@@ -128,7 +128,7 @@ DWORD CALLBACK computeTone(HSTREAM /*handle*/, void* buffer, DWORD length, void*
     return static_cast<DWORD>(frames * 2 * sizeof(float));
 }
 
-/// Qt-Anwendung fuer einen Fall (die Engine fragt nach dem Ordner der Exe).
+/// Qt application for one case (the engine asks for the folder of the exe).
 struct LoopApp
 {
     int argc = 1;
@@ -141,7 +141,7 @@ struct LoopApp
     }
 };
 
-/// `frames` Abtastwerte (Stereo, float) aus einem dekodierenden Kanal lesen.
+/// Read `frames` samples (stereo, float) from a decoding channel.
 std::vector<float> readFrames(DWORD channel, int frames)
 {
     std::vector<float> buffer(static_cast<std::size_t>(frames) * 2);
@@ -159,12 +159,12 @@ HSTREAM clickStream(ClickSource& q)
 }  // namespace
 
 // =============================================================================
-// Teil 1 — die selbst rechnende Quelle im dekodierenden Mixer (ohne Geraet)
+// Part 1 — the self-computing source in the decoding mixer (without a device)
 // =============================================================================
 
 TEST_CASE("Evidence loop 1: the self-computing source in the decoding mixer")
 {
-    // Geraet 0 = kein Ton: dekodieren geht ohne Ausgabegeraet
+    // device 0 = no sound: decoding works without an output device
     REQUIRE(BASS_Init(0, kLoopRate, 0, nullptr, nullptr) != 0);
     const HSTREAM mixer = BASS_Mixer_StreamCreate(kLoopRate, 2, BASS_STREAM_DECODE | BASS_SAMPLE_FLOAT);
     REQUIRE(mixer != 0);
@@ -177,7 +177,7 @@ TEST_CASE("Evidence loop 1: the self-computing source in the decoding mixer")
 
     SUBCASE("every click arrives exactly to the sample no matter how it is read")
     {
-        // in ungleichen Stuecken lesen: die Lage der Klicks darf daran nicht haengen
+        // read in unequal pieces: the position of the clicks must not depend on it
         std::vector<float> all;
         for (const int piece : {1000, 4096, 777, 20000, 3})
         {
@@ -211,7 +211,7 @@ TEST_CASE("Evidence loop 1: the self-computing source in the decoding mixer")
     {
         ClickSource reason;
         reason.click = 0.25f;
-        reason.reason = 0.25f;  // ueberall 0.25
+        reason.reason = 0.25f;  // 0.25 everywhere
         const HSTREAM second = clickStream(reason);
         REQUIRE(second != 0);
         REQUIRE(BASS_Mixer_StreamAddChannel(mixer, second, BASS_MIXER_CHAN_NORAMPIN) != 0);
@@ -232,7 +232,7 @@ TEST_CASE("Evidence loop 1: the self-computing source in the decoding mixer")
     {
         (void)readFrames(mixer, 3000);
         const std::int64_t ahead = q.frame.load() - 3000;
-        // die Quelle springt: 100 Abtastwerte vor den zehnten Klick
+        // the source jumps: 100 samples before the tenth click
         q.frame.store(10LL * kStep - 100);
         const std::vector<float> after = readFrames(mixer, 1000);
         REQUIRE(after.size() == 1000u * 2u);
@@ -258,9 +258,9 @@ TEST_CASE("Evidence loop 1: the self-computing source in the decoding mixer")
         const QWORD bytes = BASS_Mixer_ChannelGetPosition(source, BASS_POS_BYTE);
         const auto frames =
             bytes == static_cast<QWORD>(-1) ? -1 : static_cast<std::int64_t>(bytes / (2 * sizeof(float)));
-        // setzen: BASS meldet Erfolg, die Quelle erfaehrt davon nichts — sie
-        // rechnet weiter, wo sie stand. Wer die Stelle setzen will, setzt sie
-        // an der Quelle selbst (Fall darueber).
+        // setting: BASS reports success, the source learns nothing of it — it
+        // keeps computing from where it was. Whoever wants to set the position sets it
+        // at the source itself (case above).
         const BOOL isSet = BASS_Mixer_ChannelSetPosition(source, 0, BASS_POS_BYTE);
         const int errorText = isSet != 0 ? 0 : BASS_ErrorGetCode();
         const std::string result = isSet != 0 ? "meldet Erfolg" : "meldet Fehler";
@@ -278,7 +278,7 @@ TEST_CASE("Evidence loop 1: the self-computing source in the decoding mixer")
 }
 
 // =============================================================================
-// Teil 2 — die selbst rechnende Quelle im spielenden Mixer der Engine
+// Part 2 — the self-computing source in the playing mixer of the engine
 // =============================================================================
 
 TEST_CASE("Evidence loop 2: the self-computing source in the playing mixer of the BassEngine")
@@ -315,9 +315,9 @@ TEST_CASE("Evidence loop 2: the self-computing source in the playing mixer of th
                     << std::to_string(1000.0 * t.largestBlock.load() / t.rate) << " ms)");
     CHECK(engine.isPlaying(mixer));
     CHECK(t.calls.load() > 0);
-    // der Rueckruf laeuft nicht im Thread, der den Mixer gestartet hat
+    // the callback does not run in the thread that started the mixer
     CHECK(t.thread.load() != here);
-    // der Mixer holt, was er spielt — nicht wesentlich mehr, nicht wesentlich weniger
+    // the mixer fetches what it plays — not much more, not much less
     CHECK(computedMs > 0.6 * static_cast<double>(elapsedMs));
     CHECK(computedMs < 1.5 * static_cast<double>(elapsedMs));
 
@@ -326,7 +326,7 @@ TEST_CASE("Evidence loop 2: the self-computing source in the playing mixer of th
     const float previous = left;
     CHECK(previous > 0.1f);
 
-    // eine Aenderung von aussen (wie ein Dreh im Panel): wie lange bis ans Ohr?
+    // a change from outside (like a turn in the panel): how long until it reaches the ear?
     t.amp.store(0.0f);
     int delayMs = -1;
     QElapsedTimer since;

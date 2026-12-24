@@ -1,26 +1,26 @@
 /**
  ****************************************************************************************
- * @file   test_LoopKoerperNetz.cpp
- * @brief  Loop, Stufe 31c-2: das Netz des Instrumentkoerpers (docs/audio/Spielweisen_Konzept.md
- *         §4.1, Entscheid Patrik S147: BM4 a)
+ * @file   test_LoopBodyMesh.cpp
+ * @brief  Loop, stage 31c-2: the mesh of the instrument body (docs/audio/Spielweisen_Konzept.md
+ *         §4.1, decision by Patrik S147: BM4 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton, ohne Engine, ohne Qt-Anwendung. **Die Faelle pruefen die Schnittstelle**
- * (`lumi::koerper::Netzgeber`), nicht CDT: `netzgeber()` liefert jede Umsetzung, die es
- * gibt — kommt ein eigener Generator dazu, laufen dieselben Faelle fuer ihn (BM4 a, Zusatz).
+ * Without audio, without engine, without a Qt application. **The cases check the interface**
+ * (`lumi::body::MeshProvider`), not CDT: `meshProvider()` returns every implementation that
+ * exists — if our own generator is added, the same cases run for it (BM4 a, addendum).
  *
- * - Die Elementgroesse nach MAESSTRO Gl. 1.
- * - Ein Quadrat mit zwei sich kreuzenden Zwangslinien: Flaeche erhalten, jede Zwangslinie als
- *   Kantenfolge, kleinster Winkel und groesste Flaeche eingehalten, alle Dreiecke gegen den
- *   Uhrzeiger und im Umriss, zwei Laeufe gleich.
- * - Ein Auftrag, den es nicht gibt: ein Fehlertext statt eines Netzes.
- * - Der Steinway D bis 5 kHz (vom Arbeitsordner aus): dieselben Pruefungen; spitze Winkel nur
- *   dort, wo zwei Zwangskanten sie einschliessen (eine Ecke der Eingabe). Die Groessen des
- *   Netzes stehen in `werte/netz_steinway.txt` — der Bezug fuer den Vergleich alt gegen neu;
- *   `LUMIVIZ_NETZ_WERTE_SCHREIBEN=1` schreibt sie neu.
+ * - The element size after MAESSTRO Eq. 1.
+ * - A square with two crossing constraint lines: area preserved, every constraint line as a
+ *   sequence of edges, smallest angle and largest area respected, all triangles
+ *   counterclockwise and inside the outline, two runs equal.
+ * - A job that does not exist: an error text instead of a mesh.
+ * - The Steinway D up to 5 kHz (from the working folder): the same checks; acute angles only
+ *   where two constraint edges enclose them (a corner of the input). The sizes of the
+ *   mesh are in `werte/netz_steinway.txt` — the reference for the comparison old against new;
+ *   `LUMIVIZ_NETZ_WERTE_SCHREIBEN=1` writes them anew.
  ****************************************************************************************
  */
 
@@ -49,7 +49,7 @@ namespace kp = lumi::body;
 namespace
 {
 
-/// Jede Umsetzung der Schnittstelle — ein eigener Generator kommt in `Umsetzungen.hpp` dazu.
+/// Every implementation of the interface — our own generator is added in `Conversions.hpp`.
 using kp::meshProviders;
 
 std::set<std::pair<int, int>> constraintEdgeSet(const kp::Mesh& n)
@@ -59,8 +59,8 @@ std::set<std::pair<int, int>> constraintEdgeSet(const kp::Mesh& n)
     return m;
 }
 
-/// Liegt der kleinste Winkel des Dreiecks zwischen zwei Zwangskanten? Dann kommt er aus
-/// der Eingabe und laesst sich nicht verfeinern.
+/// Does the smallest angle of the triangle lie between two constraint edges? Then it comes from
+/// the input and cannot be refined.
 bool isInputCorner(const kp::Mesh& n, const std::array<int, 3>& d, const std::set<std::pair<int, int>>& constraints)
 {
     int pointed = 0;
@@ -83,10 +83,10 @@ bool isInputCorner(const kp::Mesh& n, const std::array<int, 3>& d, const std::se
 struct Finding
 {
     double area = 0.0;
-    double smallestAngle = 180.0;      ///< ohne die Ecken der Eingabe
+    double smallestAngle = 180.0;      ///< without the corners of the input
     double largestArea = 0.0;
     int inputCorners = 0;
-    int tooAcute = 0;                     ///< spitzer als verlangt und keine Ecke der Eingabe
+    int tooAcute = 0;                     ///< more acute than requested and not a corner of the input
     int reversedCount = 0;
     int outside = 0;
     int missingConstraintPieces = 0;
@@ -139,9 +139,9 @@ TEST_CASE("Loop body 31c-2 Element size")
     spruce.gxz = 1.2e9;
     spruce.gyz = 0.042e9;
     spruce.nuxy = 0.26;
-    // λ = √(2π/f)·(D/(ρh))^¼, D = E_y h³/12 — 8 mm bei 5 kHz, von Hand gerechnet
+    // λ = √(2π/f)·(D/(ρh))^¼, D = E_y h³/12 — 8 mm at 5 kHz, computed by hand
     CHECK(kp::shortestBendingWave(spruce, 0.008, 5000.0) == doctest::Approx(0.0616080).epsilon(1e-5));
-    // λ ∝ 1/√f und ∝ √h
+    // λ ∝ 1/√f and ∝ √h
     CHECK(kp::shortestBendingWave(spruce, 0.008, 20000.0) == doctest::Approx(0.0616080 / 2.0).epsilon(1e-5));
     CHECK(kp::shortestBendingWave(spruce, 0.032, 5000.0) == doctest::Approx(0.0616080 * 2.0).epsilon(1e-5));
 
@@ -153,7 +153,7 @@ TEST_CASE("Loop body 31c-2 Element size")
     plan.plate.thicknessGrid.nx = 1;
     plan.plate.thicknessGrid.ny = 1;
     plan.plate.thicknessGrid.step = 0.1;
-    plan.plate.thicknessGrid.values = {0.006};  // die duennste Stelle zaehlt
+    plan.plate.thicknessGrid.values = {0.006};  // the thinnest spot counts
     CHECK(kp::elementEdge(plan, 5000.0) == doctest::Approx(kp::shortestBendingWave(spruce, 0.006, 5000.0) / 4.0));
     CHECK(kp::elementEdge(plan, 0.0) == 0.0);
 }
@@ -179,7 +179,7 @@ TEST_CASE("Loop body 31c-2 Mesh square")
         CHECK(n.triangles.size() >= static_cast<std::size_t>(1.0 / kp::largestArea(a.edge)));
         MESSAGE(provider->name(), ": ", n.nodes.size(), " nodes, ", n.triangles.size(), " triangles, smallest angle ",
                 b.smallestAngle, " degrees, corners of the input ", b.inputCorners);
-        // zwei Laeufe, dasselbe Netz
+        // two runs, the same mesh
         CHECK(provider->createMesh(a) == n);
     }
 }
@@ -205,7 +205,7 @@ TEST_CASE("Loop body 31c-2 Mesh Steinway D")
                     "start the test exe from the project root");
     const kp::MeshJob a = kp::meshJob(plan, 5000.0);
     CHECK(a.edge == doctest::Approx(kp::elementEdge(plan, 5000.0)));
-    // 16 Rippen und ein Steg, je zwei Raender — eine Rippe kann am Umriss in Stuecke fallen
+    // 16 ribs and one bridge, two rims each — at the outline a rib can fall into pieces
     CHECK(a.constraintLines.size() >= 34);
 
     for (const auto& provider : meshProviders())
@@ -226,14 +226,14 @@ TEST_CASE("Loop body 31c-2 Mesh Steinway D")
         CHECK(b.tooAcute == 0);
         CHECK(b.largestArea <= kp::largestArea(a.edge) * (1.0 + 1e-9));
 
-        // der Bezug fuer den Vergleich alt gegen neu (BM4 a): die Groessen des Netzes von CDT
+        // the reference for the comparison old against new (BM4 a): the sizes of the mesh from CDT
         if (provider->name().rfind("CDT", 0) != 0) continue;
         if (qEnvironmentVariableIntValue("LUMIVIZ_NETZ_WERTE_SCHREIBEN") == 1)
         {
             QFile file(valuesFile());
             REQUIRE(file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text));
             QTextStream out(&file);
-            out.setRealNumberPrecision(12);  // sonst nur sechs Stellen
+            out.setRealNumberPrecision(12);  // otherwise only six digits
             out << "# Netz des Steinway D bis 5 kHz (" << QString::fromStdString(provider->name())
                 << ") - geschrieben von test_LoopKoerperNetz.cpp (LUMIVIZ_NETZ_WERTE_SCHREIBEN=1)\n";
             out << "kante " << a.edge << "\nknoten " << n.nodes.size() << "\ndreiecke " << n.triangles.size()
@@ -251,7 +251,7 @@ TEST_CASE("Loop body 31c-2 Mesh Steinway D")
             const QStringList parts = row.split(QLatin1Char(' '));
             if (parts.size() == 2) reference[parts[0]] = parts[1].toDouble();
         }
-        // ein anderer Compiler darf um wenige Prozent abweichen (Rundung in der Verfeinerung)
+        // another compiler may deviate by a few percent (rounding in the refinement)
         CHECK(a.edge == doctest::Approx(reference["kante"]).epsilon(1e-9));
         CHECK(static_cast<double>(n.nodes.size()) == doctest::Approx(reference["knoten"]).epsilon(0.02));
         CHECK(static_cast<double>(n.triangles.size()) == doctest::Approx(reference["dreiecke"]).epsilon(0.02));

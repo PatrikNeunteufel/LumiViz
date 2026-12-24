@@ -1,13 +1,13 @@
 /**
  ****************************************************************************************
  * @file   test_OscilloscopeMigration.cpp
- * @brief  Unit-Tests fuer die Oscilloscope-Key-Migration (Phase 4 Schritt 5.4):
- *         Alias-Map alt->neu (Trigger -> map.trigger.*, E4/E5-Entscheide,
- *         6 Farb-Handles), Roundtrip Alt-Preset -> Soll-Keys -> Save/Load
+ * @brief  Unit tests for the oscilloscope key migration (phase 4 step 5.4):
+ *         alias map old->new (Trigger -> map.trigger.*, E4/E5 decisions,
+ *         6 color handles), round trip old preset -> target keys -> save/load
  *         (Parameter_Key_Migration.md §4)
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  ****************************************************************************************
  */
 
@@ -28,14 +28,14 @@ using lumi::modules::PipelineStage;
 namespace
 {
 
-/// Alt-Schema-Preset (formatVersion 1) mit Vertretern aller Key-Familien aus §4
+/// Old-schema preset (formatVersion 1) with representatives of all key families from §4
 VisualizerPreset makeLegacyPreset()
 {
     VisualizerPreset p;
     p.name = "LegacyScope";
     p.visualizerId = "oscilloscope";
     p.formatVersion = 1;
-    p.parameters["audio.gain"] = 1.5f;                 // Stufe 1, unveraendert
+    p.parameters["audio.gain"] = 1.5f;                 // Stage 1, unchanged
     p.parameters["scope.timePerDiv"] = 20.0f;          // -> map.timePerDiv
     p.parameters["scope.sampleCount"] = 1024;          // -> map.sampleCount (Resize!)
     p.parameters["scope.triggerEnabled"] = true;       // -> map.trigger.enabled
@@ -58,21 +58,21 @@ VisualizerPreset makeLegacyPreset()
 
 TEST_CASE("Oscilloscope 5.4: alias map is registered on instantiation")
 {
-    OscilloscopeVisualizer viz;  // Konstruktor registriert die Alias-Map (einmalig)
+    OscilloscopeVisualizer viz;  // The constructor registers the alias map (once)
 
-    // Timebase + Trigger -> map (Konzept-Beispiele)
+    // Timebase + trigger -> map (concept examples)
     CHECK(VisualizerPresetManager::translateLegacyKey("oscilloscope", "scope.timePerDiv")
           == "map.timePerDiv");
     CHECK(VisualizerPresetManager::translateLegacyKey("oscilloscope", "scope.triggerLevel")
           == "map.trigger.level");
     CHECK(VisualizerPresetManager::translateLegacyKey("oscilloscope", "scope.triggerChannel")
           == "map.trigger.channel");
-    // E4: Indicator ist Anzeige-Overlay -> Render; Fade -> Post
+    // E4: the indicator is a display overlay -> render; fade -> post
     CHECK(VisualizerPresetManager::translateLegacyKey("oscilloscope", "scope.triggerIndicator")
           == "render.triggerIndicator");
     CHECK(VisualizerPresetManager::translateLegacyKey("oscilloscope", "scope.triggerFadeTime")
           == "post.trigger.fadeTime");
-    // E5: voltsPerDiv/offset -> render.chN/mN; Datenwahl -> map
+    // E5: voltsPerDiv/offset -> render.chN/mN; data selection -> map
     CHECK(VisualizerPresetManager::translateLegacyKey("oscilloscope", "scope.ch3.voltsPerDiv")
           == "render.ch3.voltsPerDiv");
     CHECK(VisualizerPresetManager::translateLegacyKey("oscilloscope", "scope.ch3.source")
@@ -86,7 +86,7 @@ TEST_CASE("Oscilloscope 5.4: alias map is registered on instantiation")
           == "color.ch4.gradientData");
     CHECK(VisualizerPresetManager::translateLegacyKey("oscilloscope", "scope.m1Color.preset")
           == "color.m1.preset");
-    // Identitaet: audio.* bleibt; Maps strikt pro Visualizer (§7.5)
+    // Identity: audio.* stays; maps strictly per visualizer (§7.5)
     CHECK(VisualizerPresetManager::translateLegacyKey("oscilloscope", "audio.gain")
           == "audio.gain");
 }
@@ -102,7 +102,7 @@ TEST_CASE("Oscilloscope 5.4: paramDescs only target keys and every stage set")
     for (const auto& desc : viz.paramDescs())
     {
         CAPTURE(desc.id);
-        CHECK(desc.id.rfind("scope.", 0) != 0);  // Alt-Schema komplett weg
+        CHECK(desc.id.rfind("scope.", 0) != 0);  // Old schema completely gone
         CHECK(desc.stage != PipelineStage::None);
 
         sawTriggerLevel |= (desc.id == "map.trigger.level");
@@ -168,7 +168,7 @@ TEST_CASE("Oscilloscope 5.4: capture/save/load round trip only in the new schema
     REQUIRE(mgr.applyPreset(&viz, makeLegacyPreset()));
     VisualizerPreset captured = mgr.capturePreset(&viz, "Migriert");
 
-    // Gespeichert wird ausschliesslich im neuen Schema (kein Dual-Write, §9)
+    // Saved only in the new schema (no dual write, §9)
     for (const auto& [key, value] : captured.parameters)
     {
         CAPTURE(key);

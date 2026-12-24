@@ -1,12 +1,12 @@
 /**
  * @file test_PublishFreeze.cpp
- * @brief Publish, Stufe 30i: die Wellenformen eingefrorener Clips gehen mit
- *        (docs/audio/Spielweisen_Konzept.md §4.4; Entscheide F5 a, FP1 a, FP3 a)
+ * @brief Publish, stage 30i: the waveforms of frozen clips go along
+ *        (docs/audio/Spielweisen_Konzept.md §4.4; decisions F5 a, FP1 a, FP3 a)
  *
- * Ohne Ton, ohne Fenster. Der Absender ist der Bestand aus `PaketBestand.hpp`,
- * dazu Kanaele mit zwei eingefrorenen Clips; der Empfaenger hat eigene Ordner und
- * einen eigenen Ordner `frozen` im selben Wegwerf-Ordner. Die Wellenformen sind
- * kurze Stuecke ohne Klang — es geht um Abdruck und Ablage, nicht um das Rechnen.
+ * Without sound, without a window. The sender is the inventory from `PackageInventory.hpp`,
+ * plus channels with two frozen clips; the receiver has its own folders and
+ * its own folder `frozen` in the same throwaway folder. The waveforms are
+ * short pieces without sound — this is about fingerprint and store, not about computing.
  */
 
 #include "PackageInventory.hpp"
@@ -37,7 +37,7 @@ QByteArray readBytes(const QString& filePath)
     return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray("<fehlt>");
 }
 
-/// Das Paket umbauen: Manifest und Eintraege.
+/// Rebuild the package: manifest and entries.
 void changePackage(const QString& package, const std::function<void(QJsonObject&, std::vector<lumi::core::ZipEntry>&)>& change)
 {
     std::vector<lumi::core::ZipEntry> entries;
@@ -64,7 +64,7 @@ TEST_SUITE("Publish")
         const QString& receiver = b.receiver;
         const lp::InstrumentLookup strings = lp::instrumentInfo();
 
-        // beim Absender: zwei Clips mit Marke, die Wellenformen fehlen noch
+        // at the sender: two clips with a marker, the waveforms are still missing
         std::vector<pb::FrozenPart> parts;
         {
             const FrozenFolder folder(sender);
@@ -83,14 +83,14 @@ TEST_SUITE("Publish")
             CHECK(parts[0].file == lp::frozenFile(b.bass));
             CHECK(parts[0].size == QFileInfo(lp::frozenFile(b.bass)).size());
             CHECK(parts[1].size > parts[0].size);
-            // eine andere Rate: ein anderer Abdruck, keine Datei
+            // another rate: another fingerprint, no file
             const std::vector<pb::FrozenPart> different = pb::frozenParts(b.loopFile, 48000, strings);
             REQUIRE(different.size() == 2);
             CHECK(different[0].fingerprint != b.bass);
             CHECK(different[0].file.isEmpty());
         }
 
-        // packen: ohne und mit Wellenformen
+        // pack: without and with waveforms
         pb::PackResult without, with;
         (void)packWith(b, {}, QStringLiteral("ohne.lvloop.lvdata"), &without);
         QString package;
@@ -99,7 +99,7 @@ TEST_SUITE("Publish")
             package = packWith(b, {b.bass, b.drums, b.bass}, QStringLiteral("titan.lvloop.lvdata"), &with);
         }
         CHECK(without.frozen == 0);
-        CHECK(with.frozen == 2);  // jeder Abdruck einmal
+        CHECK(with.frozen == 2);  // every fingerprint once
         CHECK(with.files == without.files + 2);
         CHECK(with.size == without.size + parts[0].size + parts[1].size);
         CHECK(pb::frozenPath(b.bass) == QStringLiteral("frozen/") + QString::fromLatin1(b.bass) + QStringLiteral(".wav"));
@@ -110,7 +110,7 @@ TEST_SUITE("Publish")
         REQUIRE_MESSAGE(content.ok, content.errorText.toStdString());
         CHECK(content.frozen == 2);
         CHECK(content.frozenSize == parts[0].size + parts[1].size);
-        CHECK(content.files.size() == 7);  // die Wellenformen sind keine Dateien des Benutzerordners
+        CHECK(content.files.size() == 7);  // the waveforms are not files of the user folder
 
         const QString loopTarget = QDir(e.loops).filePath(QStringLiteral("titan.lvloop"));
         pb::PackageSelection choice{{}, loopTarget};
@@ -123,20 +123,20 @@ TEST_SUITE("Publish")
         CHECK(readBytes(lp::frozenFile(b.bass)) == readBytes(QDir(sender).filePath(QString::fromLatin1(b.bass) + ".wav")));
         CHECK(lp::holeFrozen(b.drums, kRate).has_value());
 
-        // der Loop beim Empfaenger nennt andere Dateien — und ergibt dieselben Abdruecke
+        // the loop at the receiver names other files — and yields the same fingerprints
         lp::Loop loop;
         REQUIRE(lp::loadLoop(loopTarget, loop));
         loop.sanitize();
         CHECK(lp::clipFingerprint(loop, lp::ClipPlace{0, 4}, kRate, lp::instrumentInfo()) == b.bass);
         CHECK(lp::frozenOf(loop, kRate, lp::instrumentInfo()).size() == 2);
 
-        // ein zweiter Import: die Dateien liegen schon da und bleiben
+        // a second import: the files are already there and stay
         const pb::PackageResult second = pb::importPackage(package, choice);
         REQUIRE(second.ok);
         CHECK(second.frozenPlaced == 0);
         CHECK(second.frozenReady == 2);
 
-        // ohne Rate (0): nichts abgelegt, nichts gezaehlt
+        // without a rate (0): nothing stored, nothing counted
         pb::PackageSelection withoutRate{{}, QDir(e.loops).filePath(QStringLiteral("titan_3.lvloop"))};
         const pb::PackageResult still = pb::importPackage(package, withoutRate);
         REQUIRE(still.ok);
@@ -160,7 +160,7 @@ TEST_SUITE("Publish")
         }
         const Receiver e(b.tmp.path());
         const FrozenFolder folder(receiver);
-        // beim Empfaenger ein anderer bass: der Name ist vergeben
+        // at the receiver another bass: the name is taken
         lp::Instrument theirs;
         theirs.title = QStringLiteral("Empfaenger Bass");
         REQUIRE(lp::saveInstrument(theirs, QDir(e.instruments).filePath(QStringLiteral("bass.lvinst"))));
@@ -238,12 +238,12 @@ TEST_SUITE("Publish")
             choice.rate = kRate;
             const pb::PackageResult result = pb::importPackage(package, choice);
             REQUIRE(result.ok);
-            CHECK(result.frozenPlaced == 1);  // nur Bass
+            CHECK(result.frozenPlaced == 1);  // only bass
             CHECK(result.frozenReady == 1);
             CHECK_FALSE(QFileInfo::exists(lp::frozenFile(foreign)));
             CHECK_FALSE(QFileInfo::exists(lp::frozenFile(broken)));
             CHECK(lp::frozenStatus().files == 1);
-            CHECK(QDir(receiver).entryList(QDir::Files).size() == 1);  // kein `.part` liegt herum
+            CHECK(QDir(receiver).entryList(QDir::Files).size() == 1);  // no `.part` is left lying around
         }
         SUBCASE("an entry whose path does not fit the fingerprint: the package is damaged")
         {
@@ -291,7 +291,7 @@ TEST_SUITE("Publish")
         (void)packWith(b, {b.bass, b.drums}, QStringLiteral("titan.lvloop.lvdata"), &result);
         CHECK(result.frozen == 1);
 
-        // ein Instrument-Paket nimmt keine Wellenform mit
+        // an instrument package takes no waveform along
         const pb::FoundItem foundItem = pb::collect(QDir(b.instruments).filePath(QStringLiteral("bass.lvinst")));
         REQUIRE(foundItem.ok);
         const pb::PackResult instrument =

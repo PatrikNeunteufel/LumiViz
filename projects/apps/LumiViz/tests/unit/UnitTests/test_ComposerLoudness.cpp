@@ -1,28 +1,28 @@
 /**
  ****************************************************************************************
- * @file   test_ComposerLautheit.cpp
- * @brief  Composer, Lautstaerke-Abgleich G3: die Messung nach EBU R128 und die
- *         Belege vor dem Dialog (docs/ui/Composer_Konzept.md §9g)
+ * @file   test_ComposerLoudness.cpp
+ * @brief  Composer, volume matching G3: the measurement according to EBU R128 and the
+ *         evidence before the dialog (docs/ui/Composer_Konzept.md §9g)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton, ohne Fenster, ohne Audio-Engine.
+ * Without sound, without a window, without the audio engine.
  *
- * - Die Messung an gerechneten Toenen: die Faelle 1 bis 5 aus EBU Tech 3341
- *   (Fassung 2023, Tabelle 1 „Minimum requirements test signals", gedruckte
- *   Seite 8) — Stereo-Sinus 1000 Hz, je Kanal die genannte Spitze, gleichphasig;
- *   erwartet die genannte integrierte Lautheit ±0,1 LU. Dazu die Spitze, Stille,
- *   stueckweises Fuettern und warum es R128 ist (der Bass zaehlt weniger).
- * - Seit S139 (Stufe 27a, die Messung liegt jetzt unter `audio/`): die Maxima
- *   der Momentary- und Short-term-Lautheit an den Faellen 1, 2, 9, 10, 12, 13
- *   derselben Tabelle.
- * - Beleg zu L3b a: je mitgeliefertem Loop gleicht ein Durchlauf dem naechsten?
- *   Gerechnet werden drei Durchlaeufe am Stueck, verglichen der zweite mit dem
- *   dritten; der erste faengt ohne Nachklang an und wird nur gemeldet.
- * - Rechenzeit: zehn Minuten Ton messen (meldet nur Zahlen; nur unter
- *   Release-clang aussagekraeftig).
+ * - The measurement on computed tones: cases 1 to 5 from EBU Tech 3341
+ *   (version 2023, table 1 "Minimum requirements test signals", printed
+ *   page 8) — stereo sine 1000 Hz, the stated peak per channel, in phase;
+ *   expected is the stated integrated loudness ±0.1 LU. In addition the peak, silence,
+ *   piecewise feeding and why it is R128 (the bass counts less).
+ * - Since S139 (stage 27a, the measurement now lies under `audio/`): the maxima
+ *   of the momentary and short-term loudness on cases 1, 2, 9, 10, 12, 13
+ *   of the same table.
+ * - Evidence for L3b a: per bundled loop, does one pass equal the next?
+ *   Three passes are computed in one go, the second is compared with the
+ *   third; the first starts without a tail and is only reported.
+ * - Compute time: measuring ten minutes of audio (reports only numbers; meaningful only under
+ *   Release-clang).
  ****************************************************************************************
  */
 
@@ -52,8 +52,8 @@ using lumi::audio::measureLoudness;
 namespace
 {
 
-/// Ein Stueck Stereo-Sinus: `sekunden` lang, je Kanal die Spitze `dbfs`
-/// (unter −150 dBFS: Stille), beide Kanaele gleichphasig.
+/// A piece of stereo sine: `seconds` long, the peak `dbfs` per channel
+/// (below −150 dBFS: silence), both channels in phase.
 struct Tone
 {
     double seconds;
@@ -92,10 +92,10 @@ TEST_SUITE("ComposerLoudness")
             CHECK(std::abs(measureLoudness(sinus({{20.0, -23.0}}, rate), rate).lufs + 23.0) <= 0.1);
             // 2: −33 dBFS, 20 s → −33,0 LUFS
             CHECK(std::abs(measureLoudness(sinus({{20.0, -33.0}}, rate), rate).lufs + 33.0) <= 0.1);
-            // 3: 10 s −36, 60 s −23, 10 s −36 → −23,0 (das relative Gate nimmt die leisen Teile heraus)
+            // 3: 10 s −36, 60 s −23, 10 s −36 → −23.0 (the relative gate removes the quiet parts)
             CHECK(std::abs(measureLoudness(sinus({{10.0, -36.0}, {60.0, -23.0}, {10.0, -36.0}}, rate), rate).lufs +
                            23.0) <= 0.1);
-            // 4: dazu je 10 s −72 vorn und hinten → −23,0 (das absolute Gate)
+            // 4: in addition 10 s −72 each at front and back → −23.0 (the absolute gate)
             CHECK(std::abs(measureLoudness(sinus({{10.0, -72.0}, {10.0, -36.0}, {60.0, -23.0}, {10.0, -36.0},
                                                 {10.0, -72.0}},
                                                rate),
@@ -108,17 +108,17 @@ TEST_SUITE("ComposerLoudness")
         }
     }
 
-    // S139, Stufe 27a: Momentary und Short-term (EBU Tech 3341, 2023, Tabelle 1, gedruckte Seite 8).
-    // Die Faelle fuer Messungen an Dateien („file-based meters"): 10 und 13 je Abschnitt eine eigene
-    // Messung — der Ton liegt um i * 0,15 s bzw. i * 20 ms versetzt und ist genau so lang wie das
-    // Fenster; nur ein Fenster, das je Abtastwert gleitet, trifft ihn ganz. 11 und 14 sind fuer
-    // laufende Anzeigen („live meters") und hier nicht nachgestellt.
+    // S139, stage 27a: momentary and short-term (EBU Tech 3341, 2023, table 1, printed page 8).
+    // The cases for measurements on files ("file-based meters"): 10 and 13 are a separate
+    // measurement per section — the tone lies offset by i * 0.15 s or i * 20 ms and is exactly as long as the
+    // window; only a window that slides per sample hits it completely. 11 and 14 are for
+    // running displays ("live meters") and are not reproduced here.
     TEST_CASE("Loudness: Momentary and Short-term — the cases 1; 2; 9; 10; 12; 13 from EBU Tech 3341")
     {
         for (const int rate : {48000, 44100})
         {
             CAPTURE(rate);
-            // 1 und 2: M, S = −23,0 bzw. −33,0 LUFS
+            // 1 and 2: M, S = −23.0 and −33.0 LUFS
             const Loudness one = measureLoudness(sinus({{20.0, -23.0}}, rate), rate);
             CHECK(std::abs(one.momentaryMaxLufs + 23.0) <= 0.1);
             CHECK(std::abs(one.shortTermMaxLufs + 23.0) <= 0.1);
@@ -126,7 +126,7 @@ TEST_SUITE("ComposerLoudness")
             CHECK(std::abs(two.momentaryMaxLufs + 33.0) <= 0.1);
             CHECK(std::abs(two.shortTermMaxLufs + 33.0) <= 0.1);
 
-            // 9: (1,34 s bei −20, 1,66 s bei −30) fuenfmal — S = −23,0, gleich nach 3 s, also auch das Maximum
+            // 9: (1.34 s at −20, 1.66 s at −30) five times — S = −23.0, right after 3 s, hence also the maximum
             std::vector<Tone> nine;
             for (int i = 0; i < 5; ++i)
             {
@@ -135,7 +135,7 @@ TEST_SUITE("ComposerLoudness")
             }
             CHECK(std::abs(measureLoudness(sinus(nine, rate), rate).shortTermMaxLufs + 23.0) <= 0.1);
 
-            // 12: (0,18 s bei −20, 0,22 s bei −30) 25-mal — M = −23,0 nach 1 s, also auch das Maximum
+            // 12: (0.18 s at −20, 0.22 s at −30) 25 times — M = −23.0 after 1 s, hence also the maximum
             std::vector<Tone> twelve;
             for (int i = 0; i < 25; ++i)
             {
@@ -144,8 +144,8 @@ TEST_SUITE("ComposerLoudness")
             }
             CHECK(std::abs(measureLoudness(sinus(twelve, rate), rate).momentaryMaxLufs + 23.0) <= 0.1);
 
-            // 10: je Abschnitt i * 0,15 s Stille, 3 s bei −23, 1 s Stille → Max S = −23,0
-            // 13: je Abschnitt i * 20 ms Stille, 400 ms bei −23, 1 s Stille → Max M = −23,0
+            // 10: per section i * 0.15 s silence, 3 s at −23, 1 s silence → Max S = −23.0
+            // 13: per section i * 20 ms silence, 400 ms at −23, 1 s silence → Max M = −23.0
             for (int i = 0; i < 20; ++i)
             {
                 CAPTURE(i);
@@ -161,20 +161,20 @@ TEST_SUITE("ComposerLoudness")
     TEST_CASE("Loudness: Momentary and Short-term — shorter than the window; silence; piecewise")
     {
         constexpr int rate = 48000;
-        // kuerzer als 3 s: kein Short-term, aber Momentary
+        // shorter than 3 s: no short-term, but momentary
         const Loudness brief = measureLoudness(sinus({{1.0, -23.0}}, rate), rate);
         CHECK(brief.shortTermMaxLufs == kLufsSilence);
         CHECK(std::abs(brief.momentaryMaxLufs + 23.0) <= 0.1);
-        // kuerzer als 0,4 s: keines
+        // shorter than 0.4 s: neither
         CHECK(measureLoudness(sinus({{0.3, -10.0}}, rate), rate).momentaryMaxLufs == kLufsSilence);
-        // Stille: keines
+        // silence: neither
         const Loudness still = measureLoudness(std::vector<float>(2 * rate * 4, 0.0f), rate);
         CHECK(still.momentaryMaxLufs == kLufsSilence);
         CHECK(still.shortTermMaxLufs == kLufsSilence);
-        // ein lauter Schlag in langer Stille: das Maximum haengt nicht an der Laenge der Stille
+        // a loud beat in a long silence: the maximum does not depend on the length of the silence
         const Loudness strike = measureLoudness(sinus({{30.0, -200.0}, {0.4, -14.0}, {30.0, -200.0}}, rate), rate);
         CHECK(std::abs(strike.momentaryMaxLufs + 14.0) <= 0.1);
-        // stueckweise in ungeraden Happen wie am Stueck
+        // piecewise in odd chunks the same as in one go
         const std::vector<float> tone = sinus({{3.0, -30.0}, {7.0, -18.0}, {2.0, -40.0}}, rate);
         LoudnessMeasurement m(rate);
         std::size_t frame = 0;
@@ -201,14 +201,14 @@ TEST_SUITE("ComposerLoudness")
         CHECK(still.silence);
         CHECK(still.lufs == kLufsSilence);
         CHECK(still.peakDb == kLufsSilence);
-        // alles unter −70 LUFS zaehlt als Stille
+        // everything below −70 LUFS counts as silence
         CHECK(measureLoudness(sinus({{5.0, -80.0}}, rate), rate).silence);
-        // kuerzer als ein Block von 400 ms: keine Lautheit, aber eine Spitze
+        // shorter than one block of 400 ms: no loudness, but a peak
         const Loudness brief = measureLoudness(sinus({{0.3, -10.0}}, rate), rate);
         CHECK(brief.silence);
         CHECK(brief.peakDb == doctest::Approx(-10.0).epsilon(0.01));
 
-        // stueckweise in ungeraden Happen wie am Stueck
+        // piecewise in odd chunks the same as in one go
         const std::vector<float> tone = sinus({{3.0, -30.0}, {7.0, -18.0}, {2.0, -40.0}}, rate);
         LoudnessMeasurement m(rate);
         std::size_t frame = 0;

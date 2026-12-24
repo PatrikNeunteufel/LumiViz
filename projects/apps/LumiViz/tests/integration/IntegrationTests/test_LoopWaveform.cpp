@@ -1,23 +1,23 @@
 /**
  ****************************************************************************************
- * @file   test_LoopWellenform.cpp
- * @brief  Loop: ein Clip als Wellenform (docs/audio/Spielweisen_Konzept.md §4.4,
- *         Stufe 30a; Entscheide F3 a, WX3 a, WX4 a, WX5 a)
+ * @file   test_LoopWaveform.cpp
+ * @brief  Loop: a clip as a waveform (docs/audio/Spielweisen_Konzept.md §4.4,
+ *         stage 30a; decisions F3 a, WX3 a, WX4 a, WX5 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton, ohne Fenster, ohne Audio-Engine; die mitgelieferten Instrumente
- * brauchen eine `QCoreApplication`. Gerechnet an den Beispielen `effects_demo`
- * (Clips mit Echo, Hall und Drive, ein Fader +4,5 dB, Lautstaerke 0,3) und
- * `tabs_demo` (Saiten). Geprueft: ein Clip gleicht Bit fuer Bit dem, was der
- * Klangerzeuger live an derselben Stelle rechnet; Fader und Lautstaerke des
- * Loops wirken nach den Effekten und lassen sich danach wieder dazugeben
- * (WX5 a); der Nachklang klingt aus, ohne zum Anfang umzuspringen, und endet in
- * Stille; ein Loop-Clip des Composers wiederholt den Durchlauf wie die
- * Tonfuehrung; Fortschritt und Abbruch. Der letzte Fall meldet nur die
- * Rechenzeit.
+ * Without sound, without a window, without an audio engine; the bundled instruments
+ * need a `QCoreApplication`. Computed on the examples `effects_demo`
+ * (clips with echo, reverb and drive, a fader +4.5 dB, volume 0.3) and
+ * `tabs_demo` (strings). Checked: a clip equals bit for bit what the
+ * sound generator computes live at the same position; fader and volume of the
+ * loop take effect after the effects and can be added again afterwards
+ * (WX5 a); the tail dies away without wrapping to the start and ends in
+ * silence; a loop clip of the composer repeats the pass like the
+ * audio routing; progress and cancel. The last case only reports the
+ * compute time.
  ****************************************************************************************
  */
 
@@ -67,7 +67,7 @@ std::shared_ptr<const Sounds> soundsFor(const Loop& loop, const InstrumentLookup
     return std::make_shared<const Sounds>(looptest::soundsWithoutEngine(plane(loop, kRate, strings)));
 }
 
-/// `frames` Abtastwerte ab `stelle` durch den Klangerzeuger, in Bloecken wie im Mixer.
+/// `frames` samples from `position` through the sound generator, in blocks as in the mixer.
 std::vector<float> live(const Loop& loop, const InstrumentLookup& strings, std::int64_t position, std::int64_t frames)
 {
     SoundGenerator generator;
@@ -79,7 +79,7 @@ std::vector<float> live(const Loop& loop, const InstrumentLookup& strings, std::
     return samples;
 }
 
-/// Der Loop, wie er live nur diesen Clip spielt: die anderen Kanaele aus, im Kanal nur er.
+/// The loop as it plays only this clip live: the other channels off, only this clip in its channel.
 Loop onlyThisClip(const Loop& loop, ClipPlace place, bool withFaderAndLoudness)
 {
     Loop alone = loop;
@@ -117,7 +117,7 @@ TEST_SUITE("Loop waveform")
         WaveApp app;
         const Loop loop = example("effects_demo.lvloop");
         const InstrumentLookup strings = instrumentInfo();
-        const ClipPlace echo{2, 4};  // Keys, Piano stabs mit Echo
+        const ClipPlace echo{2, 4};  // Keys, Piano stabs with echo
         REQUIRE(findClip(loop, echo) >= 0);
         REQUIRE(loop.channels[2].clips[static_cast<std::size_t>(findClip(loop, echo))].effectsActive());
 
@@ -126,8 +126,8 @@ TEST_SUITE("Loop waveform")
         CHECK(version->loudness == 1.0);
         CHECK(version->channels.front().gainDb == 0.0);
         CHECK(version->channels.front().clips.size() == 1);
-        CHECK(version->pattern.size() == 2);  // sein Muster und das leere dahinter
-        // der Durchlauf reicht ueber den laengsten Nachklang hinter dem Ende des Clips hinaus
+        CHECK(version->pattern.size() == 2);  // its pattern and the empty one behind it
+        // the pass reaches beyond the longest tail after the end of the clip
         const double msPerBar = loop.passMs() / loop.passBars();
         const LoopClip& echoClip = loop.channels[2].clips[static_cast<std::size_t>(findClip(loop, echo))];
         CHECK(version->passMs() > (echo.startBar + loop.clipBars(echoClip)) * msPerBar + kTailMaxMs);
@@ -142,27 +142,27 @@ TEST_SUITE("Loop waveform")
               std::llround((echo.startBar + loop.clipBars(clip)) * loop.stepsPerBar() * step) -
                   startOf(loop, echo));
 
-        // --- Bit fuer Bit, was live nur dieser Clip spielt (Fader 0 dB, Lautstaerke 1)
+        // --- bit for bit what only this clip plays live (fader 0 dB, volume 1)
         const std::vector<float> comparison = live(onlyThisClip(loop, echo, false), strings, startOf(loop, echo), waveform->clipFrames);
         REQUIRE(waveform->sound.frames() >= waveform->clipFrames);
         CHECK(std::equal(comparison.begin(), comparison.end(), waveform->sound.data.begin()));
         CHECK(largestMagnitude(comparison, 0, static_cast<std::size_t>(waveform->clipFrames)) > 0.01);
 
-        // --- der Nachklang: das Echo klingt hinter dem Ende weiter, dann ist es still
+        // --- the tail: the echo goes on sounding after the end, then it is silent
         CHECK_FALSE(waveform->tailTruncated);
         CHECK(waveform->sound.frames() > waveform->clipFrames + kRate / 10);
         CHECK(waveform->sound.frames() < waveform->clipFrames + std::int64_t{kTailMaxMs} * kRate / 1000);
         const auto clipEnd = static_cast<std::size_t>(waveform->clipFrames);
         CHECK(largestMagnitude(waveform->sound.data, clipEnd, clipEnd + kRate / 20) > 1e-3);
-        // dieselbe Fassung live in einem Zug eine Sekunde weiter: bis zum Ende gleich, dahinter
-        // kommt nichts mehr ueber die Grenze
+        // the same version live in one go one second further: the same up to the end, after that
+        // nothing exceeds the limit any more
         const std::int64_t advance = waveform->sound.frames() + kRate;
         const std::vector<float> through = live(*version, strings, startOf(loop, echo), advance);
         CHECK(std::equal(waveform->sound.data.begin(), waveform->sound.data.end(), through.begin()));
         CHECK(largestMagnitude(through, static_cast<std::size_t>(waveform->sound.frames()), static_cast<std::size_t>(advance)) <
               std::pow(10.0, kTailSilenceDb / 20.0));
 
-        // --- den Clip gibt es nicht
+        // --- the clip does not exist
         CHECK_FALSE(clipVersion(loop, ClipPlace{2, 5}, strings).has_value());
         CHECK_FALSE(computeClip(loop, ClipPlace{9, 0}, kRate, soundsFor(*version, strings), strings).has_value());
     }
@@ -172,7 +172,7 @@ TEST_SUITE("Loop waveform")
         WaveApp app;
         const Loop loop = example("effects_demo.lvloop");
         const InstrumentLookup strings = instrumentInfo();
-        const ClipPlace acid{1, 16};  // Bass, Acid mit Drive; der Kanal +4,5 dB, der Loop 0,3
+        const ClipPlace acid{1, 16};  // Bass, Acid with drive; the channel +4.5 dB, the loop 0.3
         REQUIRE(findClip(loop, acid) >= 0);
         REQUIRE(loop.channels[1].gainDb != 0.0);
         REQUIRE(loop.loudness < 1.0);
@@ -181,14 +181,14 @@ TEST_SUITE("Loop waveform")
         const std::optional<Waveform> waveform = computeClip(loop, acid, kRate, soundsFor(*version, strings), strings);
         REQUIRE(waveform.has_value());
 
-        // live mit Fader und Lautstaerke: genau der Bus mal (Fader mal Lautstaerke)
+        // live with fader and volume: exactly the bus times (fader times volume)
         const std::vector<float> with = live(onlyThisClip(loop, acid, true), strings, startOf(loop, acid), waveform->clipFrames);
         const auto factor = static_cast<float>(loop.channels[1].gainFactor() * loop.loudness);
         std::size_t different = 0;
         for (std::size_t i = 0; i < with.size(); ++i)
             if (with[i] != waveform->sound.data[i] * factor) ++different;
         CHECK(different == 0);
-        // und der Drive hat zu tun: die Welle ist nicht bloss das Signal, kleiner gemacht
+        // and the drive has work to do: the wave is not merely the signal made smaller
         CHECK(largestMagnitude(waveform->sound.data, 0, static_cast<std::size_t>(waveform->clipFrames)) > 0.05);
     }
 
@@ -197,11 +197,11 @@ TEST_SUITE("Loop waveform")
         WaveApp app;
         Loop loop = example("tabs_demo.lvloop");
         const InstrumentLookup strings = instrumentInfo();
-        // Let ring an jeder Note: ein Ton klingt, bis die naechste Note auf seiner Saite
-        // beginnt — ohne die gaebe es hinter dem Ende nichts (jede Note endet mit sich)
+        // Let ring on every note: a tone sounds until the next note on its string
+        // starts; without it there would be nothing after the end (every note ends with itself)
         for (Pattern& m : loop.pattern)
             for (Note& n : m.notes) n.articulations |= kLetRing;
-        // der erste Clip, dessen Muster ein Instrument mit Saiten spielt
+        // the first clip whose pattern plays an instrument with strings
         std::optional<ClipPlace> withStrings;
         for (std::size_t k = 0; k < loop.channels.size() && !withStrings; ++k)
         {
@@ -220,9 +220,9 @@ TEST_SUITE("Loop waveform")
             computeClip(loop, *withStrings, kRate, soundsFor(*version, strings), strings);
         REQUIRE(waveform.has_value());
         CHECK(waveform->sound.frames() >= waveform->clipFrames);
-        // FZ8 a (S259, ersetzt den Durchlauf mit Platz aus 30a fuer die Saiten): jeder Ton traegt sein Ende aus dem ganzen
-        // Loop (`:e<ms>`) — die letzten Toene daempft die erste Note der naechsten Runde wie live; im Clip allein ohne
-        // diese Toene klaengen sie ueber die Naht (Gegenprobe ohne Auskunft beim Fassen)
+        // FZ8 a (S259, replaces the pass with room from 30a for the strings): every tone carries its end from the whole
+        // loop (`:e<ms>`): the last tones are damped by the first note of the next round as in live playback; in the
+        // clip alone, without these tones, they would sound across the seam (counter-check without the info when capturing)
         const QStringList imLoop = loop.soundNames(strings);
         const QStringList alone = version->soundNames(strings);
         int foreign = 0;
@@ -251,7 +251,7 @@ TEST_SUITE("Loop waveform")
         REQUIRE(pass > 0);
         const double passMs = 1000.0 * static_cast<double>(pass) / kRate;
 
-        // anderthalb Durchlaeufe ab dem Anfang: Bit fuer Bit, was der Klangerzeuger dort spielt
+        // one and a half passes from the start: bit for bit what the sound generator plays there
         const std::optional<Waveform> front = computeExcerpt(loop, 0.0, passMs * 1.5, kRate, sounds, strings);
         REQUIRE(front.has_value());
         CHECK(front->sound.frames() == std::llround(passMs * 1.5 * kRate / 1000.0));
@@ -259,7 +259,7 @@ TEST_SUITE("Loop waveform")
         const std::vector<float> comparison = live(loop, strings, 0, front->sound.frames());
         CHECK(front->sound.data == comparison);
 
-        // ein Versatz von einem Durchlauf und einer Sekunde ist derselbe wie von einer Sekunde
+        // an offset of one pass and one second is the same as one of one second
         const std::optional<Waveform> one = computeExcerpt(loop, 1000.0, 2000.0, kRate, sounds, strings);
         const std::optional<Waveform> round =
             computeExcerpt(loop, passMs + 1000.0, 2000.0, kRate, sounds, strings);

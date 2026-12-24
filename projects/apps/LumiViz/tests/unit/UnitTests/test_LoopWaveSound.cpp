@@ -1,21 +1,21 @@
 /**
- * @file test_LoopWaveKlang.cpp
- * @brief Loop, Stufe 15c: ein Wave-Muster klingt — Ausschnitt, Lage, Gain und Blenden, ohne
- *        Dehnen und Tonhoehe (docs/audio/Loop_Konzept.md §4p; Entscheide Patrik WV3 a, WV8 a)
+ * @file test_LoopWaveSound.cpp
+ * @brief Loop, stage 15c: a wave pattern sounds — excerpt, placement, gain and fades, without
+ *        stretching and pitch (docs/audio/Loop_Konzept.md §4p; decisions by Patrik WV3 a, WV8 a)
  *
- * - Der Name `wave:<werte>|<datei>` beschreibt den Klang genau und wird genau zurueckgelesen.
- * - `rechneWave` gegen von Hand gerechnete Abtastwerte: Lage vor und hinter dem Anfang,
- *   Ende des Ausschnitts, Ende des Musters, Gain, beide Blenden.
- * - Der Rechenkern spielt den Klang je Wiederholung ab dem Anfang des Musters, mit Fader,
- *   Lautstaerke und Expression; `rechneClip` (Freeze, Export) ebenso.
- * - Der Tonauftrag dekodiert so viel der Datei, wie der Klang braucht, und legt ihn in den
- *   Tonspeicher; fehlt die Datei, steht das im Bericht.
- * - Der Abdruck des Clips (Freeze) folgt dem Inhalt der Datei, nicht ihrem Ort; die
- *   Herkunft geht nicht ein.
+ * - The name `wave:<values>|<file>` describes the sound exactly and is read back exactly.
+ * - `computeWave` against samples computed by hand: placement before and after the start,
+ *   end of the excerpt, end of the pattern, gain, both fades.
+ * - The compute core plays the sound per repeat from the start of the pattern, with fader,
+ *   volume and Expression; `computeClip` (freeze, export) likewise.
+ * - The tone job decodes as much of the file as the sound needs and puts it into the
+ *   tone cache; if the file is missing, that is in the report.
+ * - The fingerprint of the clip (freeze) follows the content of the file, not its place; the
+ *   origin does not go into it.
  *
- * Bei 1000 Hz, damit die Zahlen von Hand nachzurechnen sind: bei 120 BPM und vier Schritten
- * je Schlag ist ein Schritt 125 Abtastwerte lang. Die „Datei“ ist eine Rampe — links i/1000,
- * rechts −i/1000 an Abtastwert i. Ohne Ton, ohne Engine, ohne Qt-Anwendung.
+ * At 1000 Hz, so that the numbers can be recomputed by hand: at 120 BPM and four steps
+ * per beat a step is 125 samples long. The "file" is a ramp — left i/1000,
+ * right −i/1000 at sample i. Without audio, without engine, without a Qt application.
  */
 
 #include <doctest.h>
@@ -45,7 +45,7 @@ namespace
 
 constexpr int kRate = 1000;
 
-/// Die „Datei“: `frames` Abtastwerte einer Rampe.
+/// The "file": `frames` samples of a ramp.
 std::vector<float> ramp(int frames)
 {
     std::vector<float> d(static_cast<std::size_t>(2 * frames));
@@ -57,14 +57,14 @@ std::vector<float> ramp(int frames)
     return d;
 }
 
-/// Links an Abtastwert `k` eines Klangs; 0 dahinter.
+/// Left at sample `k` of a sound; 0 after it.
 double left(const Sound& k, std::int64_t frame)
 {
     return frame < k.frames() ? k.data[static_cast<std::size_t>(2 * frame)] : 0.0;
 }
 
-/// Ein Loop mit 120 BPM, einem Schlag je Takt und vier Schritten je Schlag (ein Takt = 500
-/// Abtastwerte bei 1000 Hz); ein Wave-Muster von einem Takt, zwei Wiederholungen ab Takt 1.
+/// A loop with 120 BPM, one beat per bar and four steps per beat (one bar = 500
+/// samples at 1000 Hz); a wave pattern of one bar, two repeats from bar 1.
 Loop waveLoop(const QString& file)
 {
     Loop loop;
@@ -85,7 +85,7 @@ Loop waveLoop(const QString& file)
     return loop;
 }
 
-/// Ein Dekodierer, der die Rampe liefert und mitschreibt, wie oft und wie weit er gerufen wurde.
+/// A decoder that delivers the ramp and records how often and how far it was called.
 struct Counter
 {
     int times = 0;
@@ -107,7 +107,7 @@ TEST_SUITE("LoopWaveSound")
     TEST_CASE("Loop Wave 15c: the name describes the sound exactly")
     {
         WaveSound k;
-        k.file = QStringLiteral("C:/Meine Aufnahmen/take 1.wav");  // Doppelpunkt und Leerzeichen
+        k.file = QStringLiteral("C:/Meine Aufnahmen/take 1.wav");  // colon and spaces
         k.startS = 0.1;
         k.endS = 2.0 / 3.0;
         k.offsetMs = -312.5;
@@ -120,14 +120,14 @@ TEST_SUITE("LoopWaveSound")
         CHECK_FALSE(isTone(name));
         WaveSound back;
         REQUIRE(parseWaveSound(name, back));
-        CHECK(back == k);  // Bit fuer Bit, auch 2/3
+        CHECK(back == k);  // Bit for bit, even 2/3
         CHECK_FALSE(parseWaveSound(QStringLiteral("wave:1,2,3|x.wav"), back));
-        CHECK_FALSE(parseWaveSound(QStringLiteral("wave:1,2,3,4,5,6,7"), back));  // ohne Datei
+        CHECK_FALSE(parseWaveSound(QStringLiteral("wave:1,2,3,4,5,6,7"), back));  // without a file
         CHECK_FALSE(parseWaveSound(QStringLiteral("inst:piano:60:500"), back));
 
         SUBCASE("from the pattern: placement and length at the tempo and grid of the loop")
         {
-            Loop loop;  // 120 BPM, 4/4, vier Schritte je Schlag: ein Schritt 125 ms
+            Loop loop;  // 120 BPM, 4/4, four steps per beat: one step 125 ms
             Pattern m;
             m.name = QStringLiteral("Voc");
             m.art = PatternKind::Wave;
@@ -142,7 +142,7 @@ TEST_SUITE("LoopWaveSound")
             CHECK(w.lengthMs == doctest::Approx(16000.0));
             CHECK(w.file == QStringLiteral("user:take_1"));
             CHECK(loop.soundNames() == QStringList{waveSoundName(w)});
-            // was nicht klingt, aendert den Namen nicht; ein anderes Tempo schon
+            // what does not sound does not change the name; a different tempo does
             Loop other = loop;
             other.pattern[0].wave.referenceBpm = 90.0;
             other.pattern[0].wave.pitchKind = PitchKind::Voice;
@@ -154,7 +154,7 @@ TEST_SUITE("LoopWaveSound")
 
     TEST_CASE("Loop Wave 15f: the lane Pitch — in the name only when it takes effect and the tone rises")
     {
-        Loop loop;  // 120 BPM, 4/4, vier Schritte je Schlag: ein Schritt 125 ms
+        Loop loop;  // 120 BPM, 4/4, four steps per beat: one step 125 ms
         Pattern m;
         m.name = QStringLiteral("Voc");
         m.art = PatternKind::Wave;
@@ -164,11 +164,11 @@ TEST_SUITE("LoopWaveSound")
         loop.sanitize();
         const QString without = waveSoundName(waveSoundOf(loop, loop.pattern[0]));
         CHECK_FALSE(without.contains(QLatin1Char(';')));
-        // Punkte, die nichts aendern: derselbe Name wie ohne Spur (Freeze-Abdruck und Tonspeicher bleiben)
+        // points that change nothing: the same name as without a lane (freeze fingerprint and tone cache stay)
         loop.pattern[0].timeLanes.from(ControlLane::Pitch) = {{0.0, 0.0}, {8.0, 0.0}};
         loop.sanitize();
         CHECK(waveSoundName(waveSoundOf(loop, loop.pattern[0])) == without);
-        // ein Punkt, der wirkt: alle Punkte in ms im Namen, genau zurueckzulesen
+        // a point that has an effect: all points in ms in the name, readable back exactly
         loop.pattern[0].timeLanes.from(ControlLane::Pitch) = {{0.0, 0.0}, {8.0, 2.5}};
         loop.sanitize();
         const WaveSound with = waveSoundOf(loop, loop.pattern[0]);
@@ -190,11 +190,11 @@ TEST_SUITE("LoopWaveSound")
             WaveSound k;
             k.lengthMs = 1000.0;
             const Sound raw = computeWave(k, file, rate);
-            CHECK(raw.data == file);  // Gain 0 dB, keine Blenden: die Datei selbst
+            CHECK(raw.data == file);  // Gain 0 dB, no fades: the file itself
             k.pitch = {{0.0, 12.0}};
             const Sound higher = computeWave(k, file, rate);
             REQUIRE(higher.frames() == raw.frames());
-            // aufsteigende Nulldurchgaenge in der Mitte: doppelt so viele
+            // rising zero crossings in the middle: twice as many
             const auto crossings = [](const Sound& sound) {
                 int z = 0;
                 for (std::int64_t i = 12000; i < 36000; ++i)
@@ -210,14 +210,14 @@ TEST_SUITE("LoopWaveSound")
     {
         const std::vector<float> file = ramp(100);
         WaveSound k;
-        k.startS = 0.010;   // ab Abtastwert 10 der Datei
-        k.lengthMs = 50.0;  // das Muster: 50 Abtastwerte
+        k.startS = 0.010;   // from sample 10 of the file
+        k.lengthMs = 50.0;  // the pattern: 50 samples
 
         SUBCASE("placement after the start: silence before and then the file from the excerpt on")
         {
-            k.offsetMs = 5.0;  // d = 10 − 5 = 5, hoerbar ab 5
+            k.offsetMs = 5.0;  // d = 10 − 5 = 5, audible from 5
             const Sound w = computeWave(k, file, kRate);
-            CHECK(w.frames() == 50);  // bis zum Ende des Musters
+            CHECK(w.frames() == 50);  // to the end of the pattern
             CHECK(left(w, 4) == 0.0);
             CHECK(left(w, 5) == doctest::Approx(0.010));
             CHECK(left(w, 49) == doctest::Approx(0.054));
@@ -250,13 +250,13 @@ TEST_SUITE("LoopWaveSound")
         {
             k.offsetMs = 5.0;  // a = 5, b = 50
             k.gainDb = -6.0;
-            k.fadeInMs = 10.0;  // zehn Abtastwerte
-            k.fadeOutMs = 4.0;  // vier
+            k.fadeInMs = 10.0;  // ten samples
+            k.fadeOutMs = 4.0;  // four
             const double g = std::pow(10.0, -6.0 / 20.0);
             const Sound w = computeWave(k, file, kRate);
             CHECK(left(w, 5) == 0.0);                                         // (5 − 5) / 10
             CHECK(left(w, 8) == doctest::Approx(0.013 * g * 0.3));             // (8 − 5) / 10
-            CHECK(left(w, 20) == doctest::Approx(0.025 * g));                  // voll
+            CHECK(left(w, 20) == doctest::Approx(0.025 * g));                  // full
             CHECK(left(w, 47) == doctest::Approx(0.052 * g * 0.75));           // (50 − 47) / 4
             CHECK(left(w, 49) == doctest::Approx(0.054 * g * 0.25));           // (50 − 49) / 4
             CHECK(waveGainFactor(0.0) == 1.0);
@@ -264,10 +264,10 @@ TEST_SUITE("LoopWaveSound")
         }
         SUBCASE("nothing to hear: empty")
         {
-            k.startS = 0.5;  // hinter dem Ende der Datei
+            k.startS = 0.5;  // past the end of the file
             CHECK(computeWave(k, file, kRate).frames() == 0);
             k.startS = 0.0;
-            k.offsetMs = 60.0;  // hinter dem Ende des Musters
+            k.offsetMs = 60.0;  // past the end of the pattern
             CHECK(computeWave(k, file, kRate).frames() == 0);
         }
         SUBCASE("this much of the file is needed")
@@ -293,17 +293,17 @@ TEST_SUITE("LoopWaveSound")
         WaveSound w;
         REQUIRE(parseWaveSound(procedure.soundNames[0], w));
         const auto sound = std::make_shared<const Sound>(computeWave(w, ramp(200), kRate));
-        REQUIRE(sound->frames() == 200);  // die Datei endet vor dem Muster (500)
-        const double factor = std::pow(10.0, -6.0 / 20.0) * 0.5;  // Fader und Lautstaerke des Loops
+        REQUIRE(sound->frames() == 200);  // the file ends before the pattern (500)
+        const double factor = std::pow(10.0, -6.0 / 20.0) * 0.5;  // fader and volume of the loop
 
         std::vector<float> out(2 * 1500);
         compute(procedure, {sound}, 0, 1500, out.data());
         CHECK(out[2 * 499] == 0.0f);
-        CHECK(out[2 * 500] == 0.0f);  // die Rampe beginnt bei 0
+        CHECK(out[2 * 500] == 0.0f);  // the ramp starts at 0
         CHECK(out[2 * 600] == doctest::Approx(0.100 * factor));
         CHECK(out[2 * 699] == doctest::Approx(0.199 * factor));
         CHECK(out[2 * 700] == 0.0f);
-        CHECK(out[2 * 1100] == doctest::Approx(0.100 * factor));  // die zweite Wiederholung beginnt neu
+        CHECK(out[2 * 1100] == doctest::Approx(0.100 * factor));  // the second repeat starts anew
         CHECK(out[2 * 1100 + 1] == doctest::Approx(-0.100 * factor));
 
         SUBCASE("computed in blocks: the same values")
@@ -343,7 +343,7 @@ TEST_SUITE("LoopWaveSound")
             const std::optional<Waveform> waveform =
                 computeClip(loop, ClipPlace{0, 1}, kRate, std::make_shared<const Sounds>(Sounds{sound}), {});
             REQUIRE(waveform.has_value());
-            CHECK(waveform->clipFrames == 1000);  // zwei Wiederholungen
+            CHECK(waveform->clipFrames == 1000);  // two repeats
             CHECK(left(waveform->sound, 100) == doctest::Approx(0.100));
             CHECK(left(waveform->sound, 600) == doctest::Approx(0.100));
             CHECK(left(waveform->sound, 300) == 0.0);
@@ -358,7 +358,7 @@ TEST_SUITE("LoopWaveSound")
         const QString file = QDir(folder.path()).filePath(QStringLiteral("voc.wav"));
         {
             QFile f(file);
-            REQUIRE(f.open(QIODevice::WriteOnly));  // gelesen wird ueber den Dekodierer
+            REQUIRE(f.open(QIODevice::WriteOnly));  // reading goes through the decoder
             f.write("x");
         }
         const Loop loop = waveLoop(file);
@@ -382,7 +382,7 @@ TEST_SUITE("LoopWaveSound")
         CHECK(counter.maxSeconds == doctest::Approx(waveNeededSeconds(w)));
         {
             ToneJob again(names, kRate, counter.decoder());
-            CHECK(again.fromCache());  // aus dem Tonspeicher
+            CHECK(again.fromCache());  // from the tone cache
         }
         CHECK(counter.times == 1);
 
@@ -416,13 +416,13 @@ TEST_SUITE("LoopWaveSound")
         const QByteArray previous = clipFingerprint(loop, place, kRate, {});
         REQUIRE_FALSE(previous.isEmpty());
 
-        // dieselbe Aufnahme an einem anderen Ort: derselbe Abdruck
+        // the same recording in another place: the same fingerprint
         const QString copy = write(QStringLiteral("kopie.wav"), "Aufnahme A");
         CHECK(clipFingerprint(waveLoop(copy), place, kRate, {}) == previous);
-        // eine andere Aufnahme: ein anderer
+        // another recording: another one
         const QString b = write(QStringLiteral("b.wav"), "Aufnahme B");
         CHECK(clipFingerprint(waveLoop(b), place, kRate, {}) != previous);
-        // was klingt, aendert ihn; die Herkunft nicht
+        // what sounds changes it; the origin does not
         Loop louder = loop;
         louder.pattern[0].wave.gainDb = 3.0;
         CHECK(clipFingerprint(louder, place, kRate, {}) != previous);

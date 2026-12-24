@@ -1,34 +1,34 @@
 /**
  ****************************************************************************************
- * @file   test_LoopSalamanderSetzen.cpp
- * @brief  Loop, Stufe 31d-4: die Groessen ohne Quelle durch das Modell hindurch setzen
- *         (docs/audio/Spielweisen_Konzept.md §4.1; Entscheide Patrik S151/S152: UF1 a, UF5 a,
+ * @file   test_LoopSalamanderFitting.cpp
+ * @brief  Loop, stage 31d-4: fitting the quantities without a source through the model
+ *         (docs/audio/Spielweisen_Konzept.md §4.1; decisions Patrik S151/S152: UF1 a, UF5 a,
  *         D1 a, S1 a, S2 a, S3 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * `LUMIVIZ_31D4_SETZEN=<Ordner>`: Startwert je Taste ist die Messung an Salamander
- * (`werte/salamander_c5.txt`); das Modell wird an den 30 Tasten gerechnet und gemessen
- * (`ModellMessung.hpp`), jeder Parameter je Taste berichtigt (S1 a, mit dem halben Schritt nach
- * S3 a: logarithmische mit √(Ziel / Modell), lineare mit der halben Differenz), hoechstens acht
- * Runden. Die Ziele nach S2 a; nach S3 a die Verstimmung nur bei mindestens zwei Saiten und messbarer
- * Schwebung, die zweite Stufe nicht gesetzt (dreimal Decay, Kipppunkt der Nacharbeit).
- * 31d-7 B (SZ3 a, SM1 a, SM2 a — ersetzt das Vorgehen oben): Stufe 1 setzt je Taste decay, highDecay, lateDecay
- * und Verstimmung (an Tasten mit einer Saite δ) gemeinsam am Modell der Moden (`modelltest::modenWerte`, Nelder–Mead,
- * Faktor 3 um die Messwerte, an der Grenze gemeldet; `stufe1_<n>.txt`); Stufe 2 setzt am gerechneten Ton nur u leise
- * und laut (Tiefe v6–v10, v12–v16, US1 a), γ (Tiefe der Tasten mit einer Saite, US3 a), B und Winkel; beide wechseln
- * hoechstens dreimal. Knick und Tiefe ueber v6–v16 im Bericht.
- * Legt je Runde `runde_<n>.txt` und am Ende `stuetzpunkte.txt` (zum Eintragen in
- * `baueVorgabe()`) in den Ordner. Ohne die Variable meldet der Fall das und prueft nichts.
+ * `LUMIVIZ_31D4_SETZEN=<Ordner>`: the starting value per key is the measurement on Salamander
+ * (`werte/salamander_c5.txt`); the model is computed and measured at the 30 keys
+ * (`ModelMeasurement.hpp`), every parameter corrected per key (S1 a, with the half step after
+ * S3 a: logarithmic ones by √(target / model), linear ones by half the difference), at most eight
+ * rounds. The targets after S2 a; after S3 a the detune only with at least two strings and measurable
+ * beating, the second stage not fitted (three times Decay, tipping point of the rework).
+ * 31d-7 B (SZ3 a, SM1 a, SM2 a — replaces the procedure above): stage 1 fits per key decay, highDecay, lateDecay
+ * and detune (at keys with one string δ) jointly on the model of the modes (`modeltest::modeValues`, Nelder–Mead,
+ * factor 3 around the measured values, reported at the limit; `stufe1_<n>.txt`); stage 2 fits on the computed tone only
+ * u soft and loud (depth v6–v10, v12–v16, US1 a), γ (depth of the keys with one string, US3 a), B and angle; both alternate
+ * at most three times. Kink and depth over v6–v16 in the report.
+ * Stores per round `runde_<n>.txt` and at the end `stuetzpunkte.txt` (for entering into
+ * `buildDefaults()`) in the folder. Without the variable the case reports that and checks nothing.
  *
- * S307 (31i-2, FW1 a): `LUMIVIZ_31I_WINKEL=<ergebnis_*.txt>` setzt an den Kurven einer Suche nur den Winkel an den Tasten
- * 21–45 neu (Phantome ±3 dB, hoechstens acht Runden, je Runde nur die Tasten daneben) und schreibt neben die Datei
- * `winkel.txt` und `grand_piano_31i.lvinst` — den Fluegel mit diesen Kurven, fuer die Hoerliste 31i-5.
+ * S307 (31i-2, FW1 a): `LUMIVIZ_31I_WINKEL=<ergebnis_*.txt>` fits on the curves of a search only the angle at the keys
+ * 21–45 anew (phantoms ±3 dB, at most eight rounds, per round only the keys that are off) and writes beside the file
+ * `winkel.txt` and `grand_piano_31i.lvinst` — the grand piano with these curves, for the listening list 31i-5.
  *
- * Dazu der dauerhafte Test (UF5 a): die Vorgabe trifft an jeder dritten Taste die Messung — er
- * rechnet rund 50 s und liest vom Arbeitsordner aus (Test-Exe aus dem Projekt-Root starten).
+ * In addition the permanent test (UF5 a): the default hits the measurement at every third key — it
+ * computes for about 50 s and reads from the working directory (start the test exe from the project root).
  ****************************************************************************************
  */
 
@@ -68,16 +68,16 @@ namespace
 
 const std::filesystem::path kValuesFile = "projects/apps/LumiViz/tests/common/TestSupport/werte/salamander_c5.txt";
 
-/// B im Bass bis hier (S2 a: Uebergang zum Diskantsteg nach RT-0425), der Winkel bis hier.
+/// B in the bass up to here (S2 a: transition to the treble bridge after RT-0425), the angle up to here.
 constexpr int kBTo = 40;
 constexpr int kAngleTo = 45;
 constexpr int kRounds = 8;  // S3 a
-/// γ beim Setzen zwischen diesen Grenzen (P7 a erlaubt 0–90°; ab 45° koppeln beide Richtungen gleich).
+/// γ when fitting between these limits (P7 a allows 0–90°; from 45° both directions couple equally).
 constexpr double kGammaMin = 0.5;
 constexpr double kGammaMax = 40.0;
 
-/// Die hoechste Verstimmung, deren Schwebung am Grundton der Taste noch messbar ist (S3 a): die
-/// Schwebung unter 8 Hz und unter der halben Fensterrate der Messung (`Teiltonmessung.hpp`).
+/// The highest detune whose beating at the fundamental of the key is still measurable (S3 a): the
+/// beating below 8 Hz and below half the window rate of the measurement (`PartialMeasurement.hpp`).
 double centLimit(int midi)
 {
     const double f = keyFrequency(midi);
@@ -86,17 +86,17 @@ double centLimit(int midi)
     return 1200.0 * std::log2(1.0 + limitHz / f);
 }
 
-/// Ein Parameter beim Setzen: je Taste der Wert, ob es ein Ziel gibt, ob er trifft.
+/// A parameter when fitting: per key the value, whether there is a target, whether it hits.
 struct Parameter
 {
-    std::string name;   ///< wie in `baueVorgabe()`
+    std::string name;   ///< as in `buildDefaults()`
     bool logarithmic = true;
     std::vector<double> value;
     std::vector<bool> target;
     std::vector<bool> hits;
 };
 
-/// Der mittlere Abstand der Phantome (Salamander − Modell) ueber die gemeinsamen n ≥ 10, in dB.
+/// The mean distance of the phantoms (Salamander − model) over the common n ≥ 10, in dB.
 std::optional<double> phantomDistance(const KeyValues& s, const KeyValues& m)
 {
     double sum = 0.0;
@@ -115,7 +115,7 @@ std::optional<double> phantomDistance(const KeyValues& s, const KeyValues& m)
     return sum / number;
 }
 
-/// Stuetzpunkte aus den Tasten mit Ziel; `rest` haengt Punkte ausserhalb an (nach Taste sortiert).
+/// Support points from the keys with a target; `rest` appends points outside (sorted by key).
 lumi::core_models::Curve curveFrom(const std::vector<int>& keys, const Parameter& p, const std::vector<lumi::core_models::NoteValue>& rest = {})
 {
     lumi::core_models::Curve k;
@@ -126,15 +126,15 @@ lumi::core_models::Curve curveFrom(const std::vector<int>& keys, const Parameter
     return k;
 }
 
-/// Trifft die Tiefe der Einbrueche? Vorlaeufig ±20 % oder ±1,5 dB (US5 a: die Toleranz des dauerhaften Tests kommt
-/// erst nach den Werten aus der Streuung ueber die Ebenen).
+/// Does the depth of the dips hit? Provisionally ±20 % or ±1.5 dB (US5 a: the tolerance of the permanent test comes
+/// only after the values, from the spread over the layers).
 bool depthHits(const Value& model, const Value& target)
 {
     return model.count > 0 && std::abs(model.value - target.value) <= std::max(1.5, 0.2 * target.value);
 }
 
-/// γ aus der Tiefe an einer Saite (US3 a): zwei Eigenrichtungen, der Hammer stoesst senkrecht — am Steg kommen sie
-/// mit cos²γ und sin²γ an; die Einbrueche zweier Moden mit Verhaeltnis r = tan²γ sind 20·log10((1 + r)/(1 − r)) tief.
+/// γ from the depth on one string (US3 a): two principal directions, the hammer pushes vertically — at the bridge they
+/// arrive with cos²γ and sin²γ; the dips of two modes with the ratio r = tan²γ are 20·log10((1 + r)/(1 − r)) deep.
 double gammaFromDepth(double depthDb)
 {
     const double q = std::pow(10.0, depthDb / 20.0);
@@ -142,17 +142,17 @@ double gammaFromDepth(double depthDb)
     return std::clamp(std::atan(std::sqrt(r)) * 180.0 / std::numbers::pi, kGammaMin, kGammaMax);
 }
 
-/// γ beim Setzen: zu flach heisst γ zu klein; mit dem halben Schritt die Wurzel des Verhaeltnisses. Ohne erkannte
-/// Schwebung im Modell (keine Tiefe) γ um die Haelfte groesser.
+/// γ when fitting: too shallow means γ too small; with the half step the root of the ratio. Without detected
+/// beating in the model (no depth) γ larger by half.
 double gammaCorrected(double gammaDegrees, const Value& model, double targetDb)
 {
     const double fresh = model.count > 0 && model.value > 0.0 ? gammaDegrees * std::sqrt(targetDb / model.value) : gammaDegrees * 1.5;
     return std::clamp(fresh, kGammaMin, kGammaMax);
 }
 
-/// Der Stoss beim Setzen (US1 a): die Tiefe faellt mit u (Raster S154: an 60 49,8 → 21,5 → 15,5 → 13,2 dB fuer
-/// u = 0 … 0,6, etwa wie u^−0,44) — zu tief heisst u zu klein; der Schritt u·(Modell/Ziel). Ohne erkannte Schwebung im
-/// Modell (flacher als messbar) u halbiert.
+/// The impulse when fitting (US1 a): the depth falls with u (grid S154: at 60 49.8 → 21.5 → 15.5 → 13.2 dB for
+/// u = 0 … 0.6, roughly like u^−0.44) — too deep means u too small; the step u·(model/target). Without detected beating
+/// in the model (shallower than measurable) u halved.
 double impulseCorrected(double u, const Value& model, double targetDb)
 {
     const double fresh = model.count > 0 && model.value > 0.0 ? u * (model.value / targetDb) : 0.5 * u;
@@ -172,15 +172,15 @@ std::string pointsText(const lumi::core_models::Curve& k)
 
 TEST_CASE("Loop Salamander 31d-4 the model hits the fitted curves (UF5 a)")
 {
-    // Der dauerhafte Test: die Vorgabe der Hammer-Saite, gerechnet wie im Programm mit dem Steinway-Boden, an
-    // jeder dritten Taste (den 30 von Salamander) — wo eine Groesse einen Stuetzpunkt traegt, trifft das Modell
-    // die Messung: B ±5 %, Phantome ±3 dB. Rund 50 s.
-    // AUSGESETZT bis 31d-7 (N2 a, S152): Abklingzeiten (`decay`, `highDecay`, ±10 %) und Verstimmung (±0,5 Cent) —
-    // mit der Messung nach Schroeder (N1 a) trifft die Vorgabe aus 31d-4 sie nicht mehr, und das Modell trennt die
-    // zwei Stufen erst mit der zweiten Polarisation; danach wird neu gesetzt und hier wieder geprueft.
-    // AUSGESETZT bis 31d-7 B Punkt 7 (WK1 a, S153): der Winkel an den Tasten mit Chor (MIDI 33–45) — seit der
-    // Laengskraft je Saite (P5 a) liegen die Phantome dort 5–8 dB ueber dem in 31d-4 mit Y/N gesetzten Wert; B
-    // setzt den Winkel mit γ und δ neu. An den Tasten mit einer Saite (21–30) rechnet der Ton wie vorher.
+    // The permanent test: the default of the hammer string, computed as in the program with the Steinway soundboard, at
+    // every third key (the 30 of Salamander) — where a quantity carries a support point, the model hits
+    // the measurement: B ±5 %, phantoms ±3 dB. About 50 s.
+    // SUSPENDED until 31d-7 (N2 a, S152): decay times (`decay`, `highDecay`, ±10 %) and detune (±0.5 cents) —
+    // with the measurement after Schroeder (N1 a) the default from 31d-4 no longer hits them, and the model separates the
+    // two stages only with the second polarization; after that they are fitted anew and checked here again.
+    // SUSPENDED until 31d-7 B item 7 (WK1 a, S153): the angle at the keys with a course (MIDI 33–45) — since the
+    // longitudinal force per string (P5 a) the phantoms there lie 5–8 dB above the value fitted in 31d-4 with Y/N; B
+    // fits the angle anew with γ and δ. At the keys with one string (21–30) the tone computes as before.
     const std::optional<SalamanderValues> loaded = readValues(kValuesFile);
     REQUIRE_MESSAGE(loaded.has_value(), "werte/salamander_c5.txt not found — start the test exe from the project root");
     const std::vector<KeyValues> s = keyValuesFrom(*loaded);
@@ -196,8 +196,8 @@ TEST_CASE("Loop Salamander 31d-4 the model hits the fitted curves (UF5 a)")
     const std::vector<KeyValues> m =
         modeltest::condenseAll(keys, modeltest::measureKeys(modeltest::grandPiano(QStringLiteral("lib:steinway_d")), keys));
     int checked = 0;
-    // HU2 a (S159): die Pruefgroesse Huellkurve vorwaerts an Modell und Salamander mit derselben Rechnung — bis zum
-    // Setzen (SM4 b) nur als Bericht, dann als Pruefung
+    // HU2 a (S159): the check quantity envelope forward on model and Salamander with the same calculation — until
+    // fitting (SM4 b) only as a report, then as a check
     std::ostringstream checkLog;
     checkLog << std::fixed << std::setprecision(2)
           << "HU2 a: Huellkurve vorwaerts, Salamander | Modell — T60 vorwaerts T1 / T2 / T3 s; Knick T1 dB; ganzer Ton bis -20/-30/-40 dB s\n";
@@ -226,16 +226,16 @@ TEST_CASE("Loop Salamander 31d-4 the model hits the fitted curves (UF5 a)")
     }
     MESSAGE(checkLog.str());
     MESSAGE("31d-4: " << checked << " fitted values on the model checked against Salamander");
-    // B, Winkel an den Tasten mit einer Saite (31d-4); decay, highDecay, detune ausgesetzt bis 31d-7 (N2 a), der
-    // Winkel im Chor bis 31d-7 B (WK1 a)
+    // B, angle at the keys with one string (31d-4); decay, highDecay, detune suspended until 31d-7 (N2 a), the
+    // angle in the course until 31d-7 B (WK1 a)
     CHECK(checked == 7 + 4);
 }
 
 TEST_CASE("Loop Salamander 31d-4 fitting (LUMIVIZ_31D4_SETZEN)")
 {
-    // SZ3 a, SM1 a, SM2 a: Stufe 1 am Modell der Moden (je Taste Nelder–Mead ueber decay, highDecay, lateDecay und
-    // Verstimmung bzw. δ), Stufe 2 am gerechneten Ton (u leise, u laut, γ an der Tiefe; B und Winkel wie bisher);
-    // beide wechseln hoechstens dreimal
+    // SZ3 a, SM1 a, SM2 a: stage 1 on the model of the modes (per key Nelder–Mead over decay, highDecay, lateDecay and
+    // detune or δ), stage 2 on the computed tone (u soft, u loud, γ by the depth; B and angle as before);
+    // both alternate at most three times
     const QString variable = qEnvironmentVariable("LUMIVIZ_31D4_SETZEN");
     if (variable.isEmpty())
     {
@@ -266,12 +266,13 @@ TEST_CASE("Loop Salamander 31d-4 fitting (LUMIVIZ_31D4_SETZEN)")
     Parameter impulseSoft = fresh("stossLeise", false);          // US1 a, US2 a
     Parameter impulseLoud = fresh("stossLaut", false);
     const lumi::core_models::hammer::HammerString defaultValue = lumi::core_models::hammer::defaultHammerString();
-    // Ziele und Startwerte (S2 a, US1 a, US3 a, RB1-1 a)
+    // Targets and starting values (S2 a, US1 a, US3 a, RB1-1 a)
     for (std::size_t i = 0; i < n; ++i)
     {
         const KeyValues& w = s[i];
         const int course = lumi::core_models::hammer::courseAt(defaultValue, w.midi);
-        // SM3 a: Start an der fruehen Stufe von Teilton 1, sonst am Ausgleich (der Ausgleich bleibt Pruefgroesse am Ton)
+        // SM3 a: start at the early stage of partial 1, otherwise at the least-squares fit (the fit stays the check
+        // quantity on the tone)
         if (w.t60Early.count > 0 && w.t60Early.value > 0.0)
         {
             decay.target[i] = true;
@@ -349,15 +350,15 @@ TEST_CASE("Loop Salamander 31d-4 fitting (LUMIVIZ_31D4_SETZEN)")
         return stringIndex;
     };
 
-    // --- Stufe 1 (SM2 a): je Taste gemeinsam am Modell der Moden ---
+    // --- Stage 1 (SM2 a): per key jointly on the model of the modes ---
     struct Result1
     {
         std::vector<double> x;
         double rest = 0.0;
         int evaluations = 0;
-        std::string limits;  ///< Parameter, die an ihrer Grenze liegen
+        std::string limits;  ///< Parameters that lie at their limit
     };
-    // die freien Groessen einer Taste: decay, highDecay, lateDecay (log), Verstimmung oder δ (linear)
+    // the free quantities of a key: decay, highDecay, lateDecay (log), detune or δ (linear)
     const auto step1 = [&](std::size_t i, const lumi::core_models::hammer::HammerString& basis, double startFactor) {
         const KeyValues& z = s[i];
         const int midi = keys[i];
@@ -403,13 +404,13 @@ TEST_CASE("Loop Salamander 31d-4 fitting (LUMIVIZ_31D4_SETZEN)")
             const KeyValues mo = modeltest::modeValues(stringWith(x), midi, -10);
             double r = 0.0;
             const auto logDistance = [&r](const Value& m, const Value& zw) {
-                if (zw.count == 0 || zw.value <= 0.0) return;  // kein Ziel
+                if (zw.count == 0 || zw.value <= 0.0) return;  // no target
                 if (m.count == 0 || m.value <= 0.0)
-                    r += 4.0;  // nicht messbar am Modell: wie ein Faktor e²
+                    r += 4.0;  // not measurable on the model: like a factor e²
                 else
                     r += std::pow(std::log(m.value / zw.value), 2.0);
             };
-            // SM3 a: je Teilton 1–3 die fruehe Stufe, die spaete (wo Salamander meist zwei zeigt) und die Schwebung
+            // SM3 a: per partial 1–3 the early stage, the late one (where Salamander mostly shows two) and the beating
             logDistance(mo.t60Early, z.t60Early);
             if (z.twoStageShare.value >= 0.5) logDistance(mo.twoStageShare.value >= 0.5 ? mo.t60Late : Value{}, z.t60Late);
             for (std::size_t j = 0; j < 2; ++j)
@@ -419,7 +420,7 @@ TEST_CASE("Loop Salamander 31d-4 fitting (LUMIVIZ_31D4_SETZEN)")
                     logDistance(mo.twoStageShareK[j].value >= 0.5 ? mo.t60LateK[j] : Value{}, z.t60LateK[j]);
             }
             if (detune.target[i])
-                r += std::pow(((mo.beatingCent.count > 0 ? mo.beatingCent.value : 0.0) - z.beatingCent.value) / 5.0, 2.0);  // 0,5 Cent wie 10 %
+                r += std::pow(((mo.beatingCent.count > 0 ? mo.beatingCent.value : 0.0) - z.beatingCent.value) / 5.0, 2.0);  // 0.5 cents like 10 %
             return r;
         };
         Result1 e;
@@ -445,8 +446,8 @@ TEST_CASE("Loop Salamander 31d-4 fitting (LUMIVIZ_31D4_SETZEN)")
         if (late.target[i] && decay.target[i]) late.value[i] = std::max(late.value[i], decay.value[i]);
     };
 
-    // SM3 a, die zweite Probe: Stufe 1 an sechs Tasten mit zwei Startpunkten, dann der Ton mit den Werten des ersten —
-    // je Teilton 1–3 Salamander | Summe der Moden | Ton
+    // SM3 a, the second probe: stage 1 at six keys with two starting points, then the tone with the values of the first —
+    // per partial 1–3 Salamander | sum of the modes | tone
     if (qEnvironmentVariableIsSet("LUMIVIZ_31D7_PROBE2"))
     {
         const lumi::core_models::hammer::HammerString basis = stringFrom();
@@ -504,7 +505,7 @@ TEST_CASE("Loop Salamander 31d-4 fitting (LUMIVIZ_31D4_SETZEN)")
     int round = 0;
     for (int changes = 1; changes <= 3; ++changes)
     {
-        // Stufe 1 auf acht Threads ueber die Tasten
+        // Stage 1 on eight threads over the keys
         const lumi::core_models::hammer::HammerString basis = stringFrom();
         std::vector<Result1> results(n);
         std::atomic<std::size_t> next{0};
@@ -526,7 +527,7 @@ TEST_CASE("Loop Salamander 31d-4 fitting (LUMIVIZ_31D4_SETZEN)")
                      << (late.target[i] ? late.value[i] : 0.0) << " | " << (detune.target[i] ? detune.value[i] : 0.0) << " | "
                      << results[i].rest << " | " << results[i].evaluations << " |" << results[i].limits << '\n';
         }
-        // SM2 a, Kipppunkt: im ersten Wechsel an drei Tasten ein zweiter Startpunkt — eindeutig?
+        // SM2 a, tipping point: in the first alternation a second starting point at three keys — unique?
         if (changes == 1)
         {
             report1 << "Zweiter Startpunkt (Faktor 1,6 auf alle Startwerte), dieselbe Suche:\n";
@@ -546,7 +547,7 @@ TEST_CASE("Loop Salamander 31d-4 fitting (LUMIVIZ_31D4_SETZEN)")
         std::ofstream(target / ("stufe1_" + std::to_string(changes) + ".txt"), std::ios::binary) << report1.str();
         contour << report1.str() << '\n';
 
-        // --- Stufe 2 (SM1 a): am gerechneten Ton nur u leise, u laut, γ — dazu B und Winkel ---
+        // --- Stage 2 (SM1 a): on the computed tone only u soft, u loud, γ — plus B and angle ---
         const std::vector<double> uBefore = impulseSoft.value;
         const std::vector<double> loudBefore = impulseLoud.value;
         const std::vector<double> gammaBefore = gamma.value;
@@ -568,14 +569,14 @@ TEST_CASE("Loop Salamander 31d-4 fitting (LUMIVIZ_31D4_SETZEN)")
                 const KeyValues& z = s[i];
                 const KeyValues& mo = m[i];
                 const auto relative = [](double actual, double target, double limit) { return target > 0.0 && std::abs(actual / target - 1.0) <= limit; };
-                // die Groessen aus Stufe 1 nur geprueft (am Ton)
+                // the quantities from stage 1 only checked (on the tone)
                 decay.hits[i] = decay.target[i] && mo.t60LeastSquares.count > 0 && relative(mo.t60LeastSquares.value, z.t60LeastSquares.value, 0.10);
                 high.hits[i] = high.target[i] && mo.highDecay.count > 0 && relative(mo.highDecay.value, z.highDecay.value, 0.10);
                 late.hits[i] = late.target[i] && mo.t60Late.count > 0 && relative(mo.t60Late.value, z.t60Late.value, 0.10);
                 const double centModel = mo.beatingCent.count > 0 ? mo.beatingCent.value : 0.0;
                 cent.hits[i] = cent.target[i] && std::abs(centModel - z.beatingCent.value) <= 0.5;
                 delta.hits[i] = delta.target[i] && std::abs(centModel - z.beatingCent.value) <= 0.5;
-                // die Groessen der Stufe 2
+                // the quantities of stage 2
                 b.hits[i] = b.target[i] && mo.b.count > 0 && relative(mo.b.value, z.b.value, 0.05);
                 const std::optional<double> distance = phantomDistance(z, mo);
                 angle.hits[i] = angle.target[i] && distance && std::abs(*distance) <= 3.0;
@@ -632,7 +633,7 @@ TEST_CASE("Loop Salamander 31d-4 fitting (LUMIVIZ_31D4_SETZEN)")
                     impulseLoud.value[i] = impulseCorrected(impulseLoud.value[i], mo.depthLoud, z.depthLoud.value);
             }
         }
-        // ruhig? — u und γ aenderten sich um hoechstens 10 %
+        // settled? — u and γ changed by at most 10 %
         bool quiet = true;
         for (std::size_t i = 0; i < n; ++i)
             for (const auto& [newValue, old] : {std::pair{impulseSoft.value[i], uBefore[i]}, std::pair{impulseLoud.value[i], loudBefore[i]},
@@ -642,8 +643,8 @@ TEST_CASE("Loop Salamander 31d-4 fitting (LUMIVIZ_31D4_SETZEN)")
         if (quiet) break;
     }
 
-    // vermerkt, was am Ende am Ton nicht trifft (UF5 a); eingetragen wird alles, was gesetzt ist — die Pruefung am Ton
-    // steht in der letzten Runde
+    // notes what does not hit on the tone at the end (UF5 a); entered is everything that is fitted — the check on the tone
+    // is in the last round
     for (const Parameter* p : {&decay, &high, &late, &cent, &delta, &b, &angle, &gamma, &impulseSoft, &impulseLoud})
         for (std::size_t i = 0; i < n; ++i)
             if (p->target[i] && !p->hits[i]) remarks << ' ' << p->name << '@' << keys[i];
@@ -691,7 +692,8 @@ TEST_CASE("Loop Salamander 31i angle after the curves of the search (LUMIVIZ_31I
     {
         KeyValues target;
         double angle = 0.0;
-        double bestAngle = 0.0;  ///< der gemessene Winkel mit dem kleinsten Abstand — die Phantome folgen ihm nicht ueberall stetig
+        double bestAngle = 0.0;  ///< the measured angle with the smallest distance — the phantoms do not follow it
+                                 ///< continuously everywhere
         double bestDistance = 1e9;
         bool hits = false;
     };
@@ -699,7 +701,7 @@ TEST_CASE("Loop Salamander 31i angle after the curves of the search (LUMIVIZ_31I
     for (const KeyValues& w : keyValuesFrom(*loaded))
         if (w.midi <= kAngleTo && !w.phantoms.empty())
             points.push_back({w, lumi::core_models::valueAtNote(stringIndex->bridgeAngleDegrees, w.midi, lumi::core_models::Scale::Linear)});
-    // ueber den Tasten mit Phantomen bleibt die Kurve, wie sie ist
+    // above the keys with phantoms the curve stays as it is
     const lumi::core_models::Curve previous = stringIndex->bridgeAngleDegrees;
     REQUIRE(!points.empty());
     const auto setCurve = [&] {

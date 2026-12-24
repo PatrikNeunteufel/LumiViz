@@ -1,28 +1,28 @@
 /**
  ****************************************************************************************
- * @file   test_LoopKoerperRohr.cpp
- * @brief  Stufe 34k-5: die Luft des Hohlraums als Rohr laengs y (Entscheide Patrik S214 / S215: KQ59 a, KQ61 a bis
- *         KQ65 a; Harfenbericht §22–§23)
+ * @file   test_LoopBodyTube.cpp
+ * @brief  Stage 34k-5: the air of the cavity as a tube along y (decisions by Patrik S214 / S215: KQ59 a, KQ61 a to
+ *         KQ65 a; harp report §22–§23)
  *
  * @author Patrik Neunteufel
  * @date   November 2026
  *
  * @details
- * Ohne Ton, ohne Engine, ohne Qt-Anwendung (der Bauplan wird vom Arbeitsordner aus gelesen).
+ * Without audio, without engine, without a Qt application (the build plan is read from the working folder).
  *
- * - Die Rohrmoden eines Rohrs gleichen Querschnitts gegen n c / (2 L), die Normierung Σ S ψ² Δy = V.
- * - Das Rohr ohne Laengsmoden ist der eine Druck: dieselben Moden wie `koppleLuftraum`; zwei Oeffnungen geben eine
- *   Mode der Frequenz 0 (Durchfluss ohne Druck), die wegfaellt.
- * - Der Bauplan: `cavity.kind` und `cavity.tube` immer geschrieben, Hin- und Rueckweg, Fassung 9 liest sich als ein
- *   Druck, eine unbekannte Art macht die Datei unlesbar; die Pruefung (Querschnitte, Volumen, Oeffnungen im Rohr).
- * - KQ71 a (S218): die Oeffnungen aus ihrer Geometrie — die Flaechenintegrale, die Massenmatrix (Wand, frei), die
- *   Guete eines Helmholtz-Resonators aus der Abstrahlung (ω M / R), der innere Verlust aus einer gemessenen Guete;
- *   Bauplan-Fassung 11 (`openingModel`, `surroundings`, `innerLoss`, je Oeffnung `length`) im Hin- und Rueckweg.
- * - KQ71 a (loest KQ64 a ab): die Luft der mitgelieferten Harfe bei starren Waenden gegen Bell 1988 Kap. 4 (Kasten A im
- *   Sand; Abb. 4.8, 4.11–4.15, am Seitenbild gelesen S215 / S216): alle 36 Lagen (sechs Zustaende) auf 3 %, rms unter
- *   6,5 %; die zwoelf Gueten auf den Faktor 1,5; die Helmholtz-Mode mit allen Oeffnungen bei 190 ± 3 Hz ohne angepassten
- *   Wert und ihr Abfall zum Diskant (Bell rund 18 dB von 10 bis 120 cm, auf 3 dB). Was darueber liegt, steht als
- *   bekannte Abweichung mit Wert — rot, wenn sie waechst oder verschwindet (Ursache offen, Harfenbericht §24.2).
+ * - The tube modes of a tube of constant cross section against n c / (2 L), the normalization Σ S ψ² Δy = V.
+ * - The tube without longitudinal modes is the single pressure: the same modes as `coupleAirCavity`; two openings give a
+ *   mode of frequency 0 (flow without pressure), which is dropped.
+ * - The build plan: `cavity.kind` and `cavity.tube` always written, round trip, version 9 reads as a single
+ *   pressure, an unknown kind makes the file unreadable; the check (cross sections, volume, openings inside the tube).
+ * - KQ71 a (S218): the openings from their geometry — the area integrals, the mass matrix (wall, free), the
+ *   Q factor of a Helmholtz resonator from the radiation (ω M / R), the inner loss from a measured Q factor;
+ *   build plan version 11 (`openingModel`, `surroundings`, `innerLoss`, per opening `length`) in the round trip.
+ * - KQ71 a (replaces KQ64 a): the air of the bundled harp with rigid walls against Bell 1988 ch. 4 (box A in
+ *   sand; Fig. 4.8, 4.11–4.15, read from the page image S215 / S216): all 36 frequencies (six states) to 3 %, rms below
+ *   6.5 %; the twelve Q factors to a factor of 1.5; the Helmholtz mode with all openings at 190 ± 3 Hz without a fitted
+ *   value, and its falloff towards the treble (Bell about 18 dB from 10 to 120 cm, to 3 dB). What lies above that is
+ *   listed as a known deviation with its value — red if it grows or disappears (cause open, harp report §24.2).
  ****************************************************************************************
  */
 
@@ -48,7 +48,7 @@ namespace
 
 constexpr double kPi = std::numbers::pi;
 
-/// Ein Loch fuer `LuftraumGroessen` von Hand: Flaeche, wirksame Laenge, Ort laengs.
+/// A hole for `AirCavityQuantities` by hand: area, effective length, place lengthwise.
 kp::HoleAir hole(double y, double area, double length)
 {
     kp::HoleAir l;
@@ -60,7 +60,7 @@ kp::HoleAir hole(double y, double area, double length)
     return l;
 }
 
-/// Ein gerades Rohr: Querschnitt 0,01 m², Laenge 1 m, Volumen 0,01 m³.
+/// A straight tube: cross section 0.01 m², length 1 m, volume 0.01 m³.
 kp::Tube even()
 {
     kp::Tube r;
@@ -69,7 +69,7 @@ kp::Tube even()
     return r;
 }
 
-/// Der Druck laengs der Mode an der Stelle y.
+/// The pressure along the mode at position y.
 double pressureAt(const kp::AirCavityMode& m, const kp::TubeModes& r, double y)
 {
     const auto z = static_cast<std::size_t>(r.sectionAt(y));
@@ -78,7 +78,7 @@ double pressureAt(const kp::AirCavityMode& m, const kp::TubeModes& r, double y)
     return p;
 }
 
-/// Die Guete einer Luftmode bei starren Waenden (KQ63 a; KQ71 a: Abstrahlung und innerer Verlust).
+/// The Q factor of an air mode with rigid walls (KQ63 a; KQ71 a: radiation and inner loss).
 double qFactorOf(const kp::AirCavityMode& m)
 {
     return 1.0 / m.airLoss;
@@ -92,12 +92,12 @@ TEST_CASE("Loop body KQ59 Tube of equal cross-section against n c / 2 L")
     REQUIRE(r.complete);
     REQUIRE(r.sections >= kp::kTubeSectionsMin);
     CHECK(r.omega[0] == 0.0);
-    // bis 2 kHz: 170, 340, ..., 1870 Hz — elf Moden ueber der nullten
+    // up to 2 kHz: 170, 340, ..., 1870 Hz — eleven modes above the zeroth
     REQUIRE(r.omega.size() == 12);
     for (std::size_t j = 1; j < r.omega.size(); ++j)
     {
         CAPTURE(j);
-        // finite Volumen mit 20 Abschnitten je Wellenlaenge an der Grenze: dort rund 0,4 % zu tief
+        // finite volumes with 20 sections per wavelength at the limit: about 0.4 % too low there
         CHECK(r.hz(j) == doctest::Approx(170.0 * static_cast<double>(j)).epsilon(0.005));
         CHECK(r.hz(j) <= 170.0 * static_cast<double>(j));
         double norm = 0.0;
@@ -105,7 +105,7 @@ TEST_CASE("Loop body KQ59 Tube of equal cross-section against n c / 2 L")
             norm += r.area[static_cast<std::size_t>(z)] * r.step * r.psi[j][static_cast<std::size_t>(z)] * r.psi[j][static_cast<std::size_t>(z)];
         CHECK(norm == doctest::Approx(0.01).epsilon(1e-9));
         CHECK(r.psi[j][0] > 0.0);
-        // cos(j π y / L): j Nullstellen laengs
+        // cos(j π y / L): j zeros lengthwise
         int changes = 0;
         for (int z = 1; z < r.sections; ++z)
             changes += (r.psi[j][static_cast<std::size_t>(z)] > 0.0) != (r.psi[j][static_cast<std::size_t>(z - 1)] > 0.0) ? 1 : 0;
@@ -116,7 +116,7 @@ TEST_CASE("Loop body KQ59 Tube of equal cross-section against n c / 2 L")
 
 TEST_CASE("Loop body KQ59 Tube without longitudinal modes like one pressure")
 {
-    // ein Loch, zwei Plattenmoden mit Volumen: das Rohr nur mit j = 0 ist der eine Druck aus `koppleLuftraum`
+    // one hole, two plate modes with volume: the tube with j = 0 only is the single pressure from `coupleAirCavity`
     const double density = 1.2, speedOfSound = 343.0, volumeM3 = 0.01;
     kp::AirCavityQuantities g;
     g.alpha = density * speedOfSound * speedOfSound / volumeM3;
@@ -127,7 +127,7 @@ TEST_CASE("Loop body KQ59 Tube without longitudinal modes like one pressure")
     r.psi.resize(1);
     const std::vector<double> hz = {150.0, 320.0};
     std::vector<std::vector<double>> longitudinal(2, std::vector<double>(static_cast<std::size_t>(r.sections), 0.0));
-    longitudinal[0][3] = 0.004;   // das Volumen irgendwo laengs — mit ψ_0 = 1 zaehlt nur die Summe
+    longitudinal[0][3] = 0.004;   // the volume anywhere lengthwise — with ψ_0 = 1 only the sum counts
     longitudinal[0][40] = 0.002;
     longitudinal[1][10] = -0.003;
     const auto tube = kp::coupleTube(hz, longitudinal, g, r, density);
@@ -142,8 +142,8 @@ TEST_CASE("Loop body KQ59 Tube without longitudinal modes like one pressure")
         CHECK(std::abs(tube[m].opening) == doctest::Approx(std::abs(one[m].opening)).epsilon(1e-9));
     }
 
-    // zwei Oeffnungen am einen Druck: Luft, die durch die eine hinein und die andere hinaus stroemt, aendert den
-    // Druck nicht (Frequenz 0) — sie faellt weg; die uebrigen wie mit beiden zusammengelegt
+    // two openings on the single pressure: air that flows in through one and out through the other does not change
+    // the pressure (frequency 0) — it is dropped; the others as with both merged
     kp::AirCavityQuantities two = g;
     two.holes = {hole(0.2, 0.005, 0.03), hole(0.8, 0.005, 0.03)};
     two.acousticMass = g.acousticMass / 2.0;
@@ -174,7 +174,7 @@ TEST_CASE("Loop body KQ59 Tube in the build plan and in the file")
     };
     CHECK_FALSE(findingWith(plan, "cavity"));
     kp::BuildPlan wrongButton = plan;
-    wrongButton.cavity.tube.crossSections[1].area = 0.012;  // 11 % mehr Volumen
+    wrongButton.cavity.tube.crossSections[1].area = 0.012;  // 11 % more volume
     CHECK(findingWith(wrongButton, "cavity tube: the sections must hold the volume"));
     wrongButton = plan;
     wrongButton.cavity.tube.crossSections = {{0.0, 0.01}};
@@ -189,7 +189,7 @@ TEST_CASE("Loop body KQ59 Tube in the build plan and in the file")
     wrongButton.cavity.openings[0].place.y = 1.2;
     CHECK(findingWith(wrongButton, "cavity tube: an opening lies outside"));
 
-    // die Datei: `kind` und `tube` immer geschrieben, Hin- und Rueckweg
+    // the file: `kind` and `tube` always written, round trip
     const QJsonObject json = alsJson(plan);
     CHECK(json.value(QStringLiteral("version")).toInt() == kp::kBuildPlanVersion);
     const QJsonObject c = json.value(QStringLiteral("cavity")).toObject();
@@ -201,7 +201,7 @@ TEST_CASE("Loop body KQ59 Tube in the build plan and in the file")
     const QJsonObject without = alsJson(kp::BuildPlan{}).value(QStringLiteral("cavity")).toObject();
     CHECK(without.value(QStringLiteral("kind")).toString() == QStringLiteral("singlePressure"));
     CHECK(without.contains(QStringLiteral("tube")));
-    // Fassung 9 ohne die Felder: ein Druck
+    // Version 9 without the fields: a single pressure
     QJsonObject nine = json;
     QJsonObject c9 = c;
     c9.remove(QStringLiteral("kind"));
@@ -212,7 +212,7 @@ TEST_CASE("Loop body KQ59 Tube in the build plan and in the file")
     REQUIRE(fromJson(nine, old));
     CHECK(old.cavity.art == kp::CavityKind::SinglePressure);
     CHECK(old.cavity.tube == kp::Tube{});
-    // eine unbekannte Art: nicht raten
+    // an unknown kind: do not guess
     QJsonObject foreign = json;
     QJsonObject cf = c;
     cf[QStringLiteral("kind")] = QStringLiteral("horn");
@@ -223,7 +223,7 @@ TEST_CASE("Loop body KQ59 Tube in the build plan and in the file")
 
 TEST_CASE("Loop body KQ71 The openings from their geometry: integrals; masses; radiation")
 {
-    // die Zelle mit sich selbst: ∬∬ dS dS′ / r ueber das Einheitsquadrat, geschlossen
+    // the cell with itself: ∬∬ dS dS′ / r over the unit square, closed form
     CHECK(kp::kSelfSquare == doctest::Approx(2.9732095).epsilon(1e-7));
     const auto opening = [](double y, double length, double width, double lip) {
         kp::Opening o;
@@ -233,18 +233,18 @@ TEST_CASE("Loop body KQ71 The openings from their geometry: integrals; masses; r
         o.lip = lip;
         return o;
     };
-    // ein Quadrat 10 cm: das Integral ueber die Zellen gegen 2,9732 a³ (die Zellen naehern die Nachbarn)
+    // a square of 10 cm: the integral over the cells against 2.9732 a³ (the cells approximate the neighbors)
     {
         const std::vector<double> g = kp::openingIntegrals({opening(0.5, 0.10, 0.10, 0.0)});
         CHECK(g[0] == doctest::Approx(kp::kSelfSquare * 1e-3).epsilon(0.005));
     }
-    // zwei kleine Quadrate weit auseinander: G_12 → A1 A2 / d
+    // two small squares far apart: G_12 → A1 A2 / d
     {
         const std::vector<double> g = kp::openingIntegrals({opening(0.0, 0.01, 0.01, 0.0), opening(1.0, 0.02, 0.01, 0.0)});
         CHECK(g[1] == doctest::Approx(1e-4 * 2e-4 / 1.0).epsilon(1e-4));
         CHECK(g[1] == g[2]);
     }
-    // die Massen: eigene Korrektur innen und aussen, Nachbarn in der Wand ganz, frei halb und aussen 0,72
+    // the masses: own correction inside and outside, neighbors in the wall in full, free half and outside 0.72
     {
         const double rho = 1.2;
         const std::vector<kp::Opening> oe = {opening(0.2, 0.16, 0.05, 0.015), opening(0.42, 0.18, 0.05, 0.012)};
@@ -256,8 +256,8 @@ TEST_CASE("Loop body KQ71 The openings from their geometry: integrals; masses; r
             const double own = rho * g[i * 2 + i] / (2.0 * kPi * oe[i].area * oe[i].area);
             CHECK(wall[i * 2 + i] == doctest::Approx(rho * oe[i].lip / oe[i].area + 2.0 * own));
             CHECK(free[i * 2 + i] == doctest::Approx(rho * oe[i].lip / oe[i].area + 1.72 * own));
-            // die eigene Korrektur aussen eines Rechtecks 16 x 5 cm in Radien des flaechengleichen Kreises: unter
-            // 0,85 (Kreis), der Harfenbericht §24.2 nennt 0,71–0,80 fuer die Oeffnungen der Harfe
+            // the own outer correction of a rectangle of 16 x 5 cm in radii of the circle of equal area: below
+            // 0.85 (circle), the harp report §24.2 gives 0.71–0.80 for the openings of the harp
             const double r = std::sqrt(oe[i].area / kPi);
             CHECK(own * oe[i].area / rho / r > 0.6);
             CHECK(own * oe[i].area / rho / r < 0.85);
@@ -267,8 +267,8 @@ TEST_CASE("Loop body KQ71 The openings from their geometry: integrals; masses; r
         CHECK(wall[1] == wall[2]);
     }
 
-    // ein Helmholtz-Resonator mit einer Oeffnung (nur j = 0): die Guete aus der Abstrahlung ist ω M / R mit
-    // R = ρ c k² / 2π (Wand), frei das Doppelte; ohne inneren Verlust
+    // a Helmholtz resonator with one opening (only j = 0): the Q factor from the radiation is ω M / R with
+    // R = ρ c k² / 2π (wall), free twice that; without inner loss
     {
         const kp::Air air;
         kp::BuildPlan plan;
@@ -297,7 +297,7 @@ TEST_CASE("Loop body KQ71 The openings from their geometry: integrals; masses; r
             const double resistance = (u == kp::OpeningEnvironment::Wall ? 1.0 : 0.5) * air.density * air.speedOfSound * k * k / (2.0 * kPi);
             CHECK(modes[0].airShare == doctest::Approx(1.0));
             CHECK(1.0 / modes[0].airLoss == doctest::Approx(2.0 * kPi * f * g.masses[0] / resistance).epsilon(1e-9));
-            // der innere Verlust: die gemessene Guete 50 bei 100 Hz minus die Abstrahlung an der Mode
+            // the inner loss: the measured Q factor 50 at 100 Hz minus the radiation at the mode
             const kp::AirCavityQuantities withInner = kp::tubeQuantities(plan, air, r);
             REQUIRE(withInner.innerHz.size() == 1);
             CHECK(withInner.innerReciprocal[0] == doctest::Approx(std::max(0.0, 1.0 / 50.0 - modes[0].airLoss)));
@@ -307,7 +307,7 @@ TEST_CASE("Loop body KQ71 The openings from their geometry: integrals; masses; r
             CHECK(withLoss[0].airLoss == doctest::Approx(modes[0].airLoss + withInner.innerReciprocal[0]));
         }
     }
-    // die Tafel des inneren Verlusts: linear ueber f, an den Enden gehalten
+    // the table of the inner loss: linear over f, held at the ends
     {
         kp::AirCavityQuantities g;
         g.innerHz = {100.0, 300.0};
@@ -361,7 +361,7 @@ TEST_CASE("Loop body KQ71 The openings from their geometry in the build plan and
     wrongButton.cavity.inner.points[1].hz = 50.0;
     CHECK(findingWith(wrongButton, "points need ascending frequency"));
 
-    // die Datei: alles immer geschrieben, Hin- und Rueckweg
+    // the file: everything always written, round trip
     const QJsonObject json = alsJson(plan);
     CHECK(json.value(QStringLiteral("version")).toInt() == kp::kBuildPlanVersion);
     const QJsonObject c = json.value(QStringLiteral("cavity")).toObject();
@@ -376,7 +376,7 @@ TEST_CASE("Loop body KQ71 The openings from their geometry in the build plan and
     CHECK(without.value(QStringLiteral("openingModel")).toString() == QStringLiteral("endCorrection"));
     CHECK(without.value(QStringLiteral("surroundings")).toString() == QStringLiteral("wall"));
     CHECK(without.contains(QStringLiteral("innerLoss")));
-    // Fassung 10 ohne die Felder: Muendungskorrektur und Gueten, Laenge 0
+    // Version 10 without the fields: mouth correction and Q factors, length 0
     QJsonObject ten = json;
     QJsonObject c10 = c;
     c10.remove(QStringLiteral("openingModel"));
@@ -398,7 +398,7 @@ TEST_CASE("Loop body KQ71 The openings from their geometry in the build plan and
     CHECK(old.cavity.environment == kp::OpeningEnvironment::Wall);
     CHECK(old.cavity.inner == kp::InnerLoss{});
     CHECK(old.cavity.openings[0].length == 0.0);
-    // unbekannte Werte: nicht raten
+    // unknown values: do not guess
     for (const char* field : {"openingModel", "surroundings"})
     {
         QJsonObject foreign = json;
@@ -418,8 +418,8 @@ TEST_CASE("Loop body KQ71 The air of the bundled harp against Bell 1988 chap. 4"
     REQUIRE(kp::check(plan).empty());
     REQUIRE(plan.cavity.asTube());
     REQUIRE(plan.cavity.openings.size() == 6);
-    // KQ61 a: Querschnitt ~ Breite² (Bell Abb. 2.7), auf Bells 27 l gestellt; KQ71 a: die Oeffnungen aus ihrer Geometrie
-    // als Kolben in der Wand, der innere Verlust aus Bells Gueten mit nur Oeffnung 6 offen
+    // KQ61 a: cross section ~ width² (Bell Fig. 2.7), set to Bell's 27 l; KQ71 a: the openings from their geometry
+    // as pistons in the wall, the inner loss from Bell's Q factors with only opening 6 open
     CHECK(plan.cavity.tube.volumeM3() == doctest::Approx(0.027).epsilon(1e-6));
     CHECK(plan.cavity.fromGeometry());
     CHECK(plan.cavity.environment == kp::OpeningEnvironment::Wall);
@@ -438,8 +438,8 @@ TEST_CASE("Loop body KQ71 The air of the bundled harp against Bell 1988 chap. 4"
     REQUIRE(gAll.geometry);
     REQUIRE(gAll.innerHz.size() == 6);
     {
-        // der innere Verlust: Bells Gueten mit nur Oeffnung 6 offen ohne deren Abstrahlung (Probe S218: Q 11,0 / 10,8 /
-        // 12,7 / 24,8 / 32,1 / 38,0)
+        // the inner loss: Bell's Q factors with only opening 6 open, without its radiation (probe S218: Q 11.0 / 10.8 /
+        // 12.7 / 24.8 / 32.1 / 38.0)
         std::string row;
         for (std::size_t i = 0; i < gAll.innerHz.size(); ++i)
         {
@@ -451,7 +451,7 @@ TEST_CASE("Loop body KQ71 The air of the bundled harp against Bell 1988 chap. 4"
         MESSAGE("inner loss, Q:", row);
     }
 
-    // starre Waende: keine Plattenmoden; je Zustand die offenen Oeffnungen mit der Tafel des inneren Verlusts
+    // rigid walls: no plate modes; per state the open openings with the table of the inner loss
     const auto airModes = [&](const std::vector<int>& open) {
         kp::BuildPlan p = plan;
         p.cavity.openings.clear();
@@ -469,12 +469,12 @@ TEST_CASE("Loop body KQ71 The air of the bundled harp against Bell 1988 chap. 4"
     {
         const char* name;
         double hz, q;
-        double knownPlacementDeviation = 0.0;   // bekannte Abweichung der Lage in % (0: in der Schwelle 3 %)
-        double knownQFactorDeviation = 0.0;  // bekannte Abweichung der Guete als Verhaeltnis (0: in der Schwelle 1,5)
+        double knownPlacementDeviation = 0.0;   // known deviation of the frequency in % (0: within the threshold of 3 %)
+        double knownQFactorDeviation = 0.0;  // known deviation of the Q factor as a ratio (0: within the threshold of 1.5)
     };
-    // Bell Abb. 4.8, 4.11-4.15 (am Seitenbild gelesen S216, Harfenbericht §24.1): die Oeffnungen vom Diskant her eine
-    // nach der anderen geoeffnet, je Zustand Helmholtz und A1-A5; Gueten nur fuer „6“ und „alle“ (q 0: keine)
-    // bekannte Abweichungen (Probe S218, Wand): Lagen ausserhalb 3 % mit ihrem Wert
+    // Bell Fig. 4.8, 4.11-4.15 (read from the page image S216, harp report §24.1): the openings opened one after
+    // the other from the treble, per state Helmholtz and A1-A5; Q factors only for "6" and "all" (q 0: none)
+    // known deviations (probe S218, wall): frequencies outside 3 % with their value
     const std::vector<std::pair<std::vector<int>, std::vector<Target>>> states = {
         {{5},
          {{"6: H", 75.0, 10.0, -4.4}, {"6: A1", 168.0, 10.0}, {"6: A2", 283.0, 12.0}, {"6: A3", 414.0, 23.0}, {"6: A4", 545.0, 30.0},
@@ -512,7 +512,7 @@ TEST_CASE("Loop body KQ71 The air of the bundled harp against Bell 1988 chap. 4"
             sum += placement * placement;
             const double qFactor = qFactorOf(m);
             const double ratio = z.q > 0.0 ? std::max(qFactor / z.q, z.q / qFactor) : 1.0;
-            // die Zuordnung ueber die Zahl der Vorzeichenwechsel des Drucks laengs (Helmholtz 0, A1 1, ...)
+            // the assignment by the number of sign changes of the pressure lengthwise (Helmholtz 0, A1 1, ...)
             int changes = 0;
             double previous = pressureAt(m, r, 0.0);
             for (double y = 0.01; y <= 1.31; y += 0.01)
@@ -545,21 +545,22 @@ TEST_CASE("Loop body KQ71 The air of the bundled harp against Bell 1988 chap. 4"
         }
         MESSAGE(row);
     }
-    // die 36 Lagen zusammen (Probe S218, Wand: rms 6,1 %; gebaut S215 mit Muendung 1,83: 7,2 %)
+    // the 36 frequencies together (probe S218, wall: rms 6.1 %; as built in S215 with mouth 1.83: 7.2 %)
     const double rms = std::sqrt(sum / 36.0);
     MESSAGE("36 placements against Bell: rms ", rms, " %");
     CHECK(rms < 6.5);
-    // mit nur Oeffnung 6 offen traegt jede Mode Bells Guete (der innere Verlust ist an ihnen gestellt; die Tafel liegt
-    // an Bells Frequenzen, die Moden auf wenigen Prozent daneben)
+    // with only opening 6 open every mode carries Bell's Q factor (the inner loss is set on them; the table lies
+    // at Bell's frequencies, the modes a few percent beside them)
     for (std::size_t i = 0; i < 6; ++i)
     {
         CAPTURE(i);
         CHECK(qFactorOf(six[i]) == doctest::Approx(states[0].second[i].q).epsilon(0.1));
     }
 
-    // KQ60 a: die Helmholtz-Mode mit allen Oeffnungen bei 190 ± 3 Hz (Bell S. 85, Abb. 4.8 vi), ohne angepassten Wert
+    // KQ60 a: the Helmholtz mode with all openings at 190 ± 3 Hz (Bell p. 85, Fig. 4.8 vi), without a fitted value
     CHECK(std::abs(all[0].frequencyHz - 190.0) <= 3.0);
-    // ihr Druck faellt zum Diskant (Bell Abb. 4.8 vi: rund 18 dB von 10 bis 120 cm); mit Oeffnung 6 allein steigt er
+    // its pressure falls towards the treble (Bell Fig. 4.8 vi: about 18 dB from 10 to 120 cm); with opening 6 alone it
+    // rises
     const double falloff = 20.0 * std::log10(std::abs(pressureAt(all[0], r, 0.1) / pressureAt(all[0], r, 1.2)));
     const double rise = 20.0 * std::log10(std::abs(pressureAt(six[0], r, 1.2) / pressureAt(six[0], r, 0.1)));
     MESSAGE("Helmholtz all open: falloff 10 -> 120 cm ", falloff, " dB (Bell about 18); opening 6 alone: rise ", rise, " dB");

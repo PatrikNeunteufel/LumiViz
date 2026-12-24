@@ -1,34 +1,34 @@
 /**
  ****************************************************************************************
  * @file   test_FieldDocs.cpp
- * @brief  Waechter: kein Knotenfeld ohne Erklaerung (Knoten-Parameter-Konzept §10)
+ * @brief  Guard: no node field without an explanation (node parameter concept §10)
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  *
  * @details
- * Der Tooltip-Text eines Feldes steht als Doxygen-Kommentar am Feld des
- * `…Params`-Structs in `EffectChain.hpp`; `harvest_field_docs.py` erntet ihn in
- * die erzeugte Tabelle `FieldDocs.cpp`, und das Panel liest ihn dort. Damit
- * kann ein Text nicht doppelt gepflegt werden — aber er kann FEHLEN, und genau
- * das faellt ohne Waechter niemandem auf: das Panel zeigt dann einfach keinen
- * Hinweis, und der Knoten sieht aus wie jeder andere.
+ * The tooltip text of a field stands as a Doxygen comment at the field of the
+ * `…Params` struct in `EffectChain.hpp`; `harvest_field_docs.py` harvests it into
+ * the generated table `FieldDocs.cpp`, and the panel reads it there. This way
+ * a text cannot be maintained twice — but it can be MISSING, and without a guard
+ * nobody notices exactly that: the panel then simply shows no
+ * hint, and the node looks like any other.
  *
- * Der Waechter ist HART: **alle 717 Felder** haben einen Text (S56). Es gibt
- * keine Ausnahmeliste — ein neues Feld ohne Doxygen-Kommentar faellt sofort
- * durch, und das ist der ganze Zweck.
+ * The guard is HARD: **all 717 fields** have a text (S56). There is
+ * no list of exceptions — a new field without a Doxygen comment fails
+ * immediately, and that is the whole purpose.
  *
- * Am Tag der Einfuehrung fehlten 178 Texte. 163 davon waren echte Luecken und
- * wurden geschrieben; **15 waren keine** — der Ernter konnte sie nur nicht
- * lesen. Er sah bis dahin ausschliesslich `///`-Zeilen an EINZEILIGEN
- * Deklarationen. Ihm entgingen: Doxygen-Blockkommentare, mehrzeilige
- * Deklarationen (`std::array<int, 49> kernel = {…}` steht in vier Zeilen),
- * Feldlaengen (`uint32_t colors[5]`), Klammer-Vorbelegungen
- * (`colors{0xFFFFFF}`) und Zeichenketten mit einem `;` darin.
+ * On the day of introduction 178 texts were missing. 163 of them were real gaps and
+ * were written; **15 were not** — the harvester just could not
+ * read them. Until then it saw only `///` lines at SINGLE-LINE
+ * declarations. It missed: Doxygen block comments, multi-line
+ * declarations (`std::array<int, 49> kernel = {…}` spans four lines),
+ * field lengths (`uint32_t colors[5]`), brace initializers
+ * (`colors{0xFFFFFF}`) and strings containing a `;`.
  *
- * Wer ein Feld ergaenzt: Doxygen an das Feld in `EffectChain.hpp`, dann
- * `python asset/calibration/fields/harvest_field_docs.py` (schreibt
- * `FieldDocs.cpp` neu) — sonst wird dieser Test rot.
+ * Whoever adds a field: Doxygen at the field in `EffectChain.hpp`, then
+ * `python asset/calibration/fields/harvest_field_docs.py` (rewrites
+ * `FieldDocs.cpp`) — otherwise this test turns red.
  ****************************************************************************************
  */
 
@@ -54,7 +54,7 @@ namespace fd = lumi::multieffect::fielddocs;
 namespace
 {
 
-/// `<typkey>.<feld>` fuer jedes Feld jedes Knotentyps — ohne Aufzaehlung von Hand.
+/// `<typkey>.<field>` for every field of every node type — without an enumeration by hand.
 template <std::size_t... I>
 std::set<QString> allFieldsImpl(std::index_sequence<I...>)
 {

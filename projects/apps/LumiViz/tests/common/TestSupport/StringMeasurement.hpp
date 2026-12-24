@@ -1,18 +1,18 @@
 /**
  ****************************************************************************************
- * @file   SaitenMessung.hpp
- * @brief  Saiten-Tests (Stufe 23c, 23d): am gerechneten Ton messen — der Betrag bei
- *         einer Frequenz, die Spitze in einem Bereich, Cent und dB
+ * @file   StringMeasurement.hpp
+ * @brief  String tests (stage 23c, 23d): measure at the computed tone — the magnitude at
+ *         a frequency, the peak in a range, cents and dB
  *
  * @details
- * Gemeinsam fuer `test_LoopSaiteKs.cpp` und `test_LoopSaiteWg.cpp`. Gemessen wird die
- * linke Seite mit einem Hann-Fenster; die Abtastrate ist `kSaitenRate`.
+ * Shared by `test_LoopStringKs.cpp` and `test_LoopStringWg.cpp`. The left side
+ * is measured with a Hann window; the sample rate is `kStringRate`.
  ****************************************************************************************
  */
 
 #pragma once
 
-#include "loop/ComputeCore.hpp"  // Klang
+#include "loop/ComputeCore.hpp"  // Sound
 
 #include <algorithm>
 #include <cmath>
@@ -24,7 +24,7 @@ namespace stringtest
 inline constexpr int kStringRate = 44100;
 inline constexpr double kPi = 3.14159265358979323846;
 
-/// Der Betrag bei `hz` im Fenster ab `vonS`, `langS` lang (linke Seite, Hann-Fenster).
+/// The magnitude at `hz` in the window from `fromS`, `longS` long (left side, Hann window).
 inline double magnitude(const lumi::loop::Sound& sound, double hz, double fromS, double longS)
 {
     const auto from = static_cast<std::int64_t>(fromS * kStringRate);
@@ -42,7 +42,7 @@ inline double magnitude(const lumi::loop::Sound& sound, double hz, double fromS,
     return 2.0 * std::sqrt(re * re + im * im) / (0.5 * longLength);
 }
 
-/// Die Frequenz des groessten Betrags um `ungefaehr` (± `centWeit`), in Schritten von 0,25 Cent.
+/// The frequency of the largest magnitude around `approximate` (± `centExtent`), in steps of 0.25 cents.
 inline double peak(const lumi::loop::Sound& sound, double approximate, double centExtent, double fromS = 0.2, double longS = 1.0)
 {
     double best = approximate;
@@ -70,11 +70,11 @@ inline double db(double ratio)
     return 20.0 * std::log10(std::max(ratio, 1e-12));
 }
 
-/// Der Betrag des k-ten Teiltons zu Beginn (0,05 … 0,25 s), an seiner gemessenen Stelle.
+/// The magnitude of the k-th partial at the start (0.05 … 0.25 s), at its measured position.
 inline double partial(const lumi::loop::Sound& sound, double f0, int k)
 {
     const double hz = peak(sound, f0 * k, 40.0, 0.05, 0.2);
     return magnitude(sound, hz, 0.05, 0.2);
 }
 
-}  // namespace saitentest
+}  // namespace stringtest

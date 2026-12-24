@@ -1,23 +1,23 @@
 /**
  ****************************************************************************************
- * @file   test_LoopKoerperStatistik.cpp
- * @brief  Loop, Stufe 31c-5c: der statistische Teil des Koerpers oberhalb der gerechneten
- *         Moden (docs/audio/Spielweisen_Konzept.md §4.1, Entscheide Patrik S146–S148: KB1 a,
+ * @file   test_LoopBodyStatistics.cpp
+ * @brief  Loop, stage 31c-5c: the statistical part of the body above the computed
+ *         modes (docs/audio/Spielweisen_Konzept.md §4.1, decisions by Patrik S146–S148: KB1 a,
  *         PL31c-5 a, ST1 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton, ohne Engine, ohne Qt-Anwendung, ohne Dateien.
+ * Without audio, without engine, without a Qt application, without files.
  *
- * - Der Zufall: derselbe Samen gibt dieselbe Folge, eine feste Folge als Bezug (auf jedem
- *   Compiler gleich), Rayleigh mit Mittel 1 und Varianz 4/π − 1, normal mit 0 und 1.
- * - Die Ziehung: Zahl der Moden wie ∫n df, Abstaende nach Rayleigh, Formwerte mit der
- *   Streuung je Stegpunkt, Gewichte mit festem Betrag und gestreuter Phase, Daempfung nach
- *   dem Gesetz; zwei Ziehungen mit demselben Samen gleich, mit anderem verschieden.
- * - Die Schaetzung aus gerechneten Moden: eine Dichte mit bekanntem Anstieg, Streuung und
- *   Betrag kommen zurueck; eine fallende Dichte wird waagrecht; zu wenige Moden: leer.
+ * - The randomness: the same seed gives the same sequence, a fixed sequence as reference (the same on
+ *   every compiler), Rayleigh with mean 1 and variance 4/π − 1, normal with 0 and 1.
+ * - The draw: number of modes as ∫n df, distances after Rayleigh, shape values with the
+ *   spread per bridge point, weights with fixed magnitude and scattered phase, damping after
+ *   the law; two draws with the same seed equal, with another seed different.
+ * - The estimate from computed modes: a density with known rise, spread and
+ *   magnitude come back; a falling density becomes horizontal; too few modes: empty.
  ****************************************************************************************
  */
 
@@ -47,8 +47,8 @@ kp::StatisticalPart part(double density, double rise)
     return st;
 }
 
-/// Gerechnete Moden mit bekannter Dichte n(f) = n0 + s (f − f0) zwischen f0 und f1, Formwerte
-/// abwechselnd ±a, Gewichte vom Betrag g.
+/// Computed modes with known density n(f) = n0 + s (f − f0) between f0 and f1, shape values
+/// alternating ±a, weights of magnitude g.
 std::vector<kp::ModeInBody> computed(double f0, double f1, double n0, double s, double a, double g)
 {
     std::vector<kp::ModeInBody> modes;
@@ -75,7 +75,7 @@ TEST_CASE("Loop body 31c-5c Random")
         CHECK(x == b.next());
         CHECK(x != c.next());
     }
-    // SplitMix64 mit Samen 0: die ersten Zahlen (Bezug — aendert sich das, aendern sich alle Koerper)
+    // SplitMix64 with seed 0: the first numbers (reference — if this changes, all bodies change)
     kp::Random null(0);
     CHECK(null.next() == 0xE220A8397B1DCDAFull);
     CHECK(null.next() == 0x6E789E6AA1B965F4ull);
@@ -107,9 +107,9 @@ TEST_CASE("Loop body 31c-5c Random")
 
 TEST_CASE("Loop body 31c-5c Drawing")
 {
-    const kp::StatisticalPart st = part(0.23, 1.6e-5);  // wie der Steinway am oberen Ende
+    const kp::StatisticalPart st = part(0.23, 1.6e-5);  // like the Steinway at the upper end
     const auto modes = kp::drawModes(st);
-    // so viele Moden wie ∫n df = n0 Δf + s Δf²/2
+    // as many modes as ∫n df = n0 Δf + s Δf²/2
     const double df = st.toHz - st.fromHz;
     const double target = st.density * df + st.rise * df * df / 2.0;
     MESSAGE(modes.size(), " modes drawn, expected ", target);
@@ -118,7 +118,7 @@ TEST_CASE("Loop body 31c-5c Drawing")
     CHECK(modes.front().frequencyHz > st.fromHz);
     CHECK(modes.back().frequencyHz < st.toHz);
 
-    // Abstaende auf die oertliche Dichte normiert: Rayleigh (Mittel 1, Varianz 4/π − 1)
+    // distances normalized to the local density: Rayleigh (mean 1, variance 4/π − 1)
     double s1 = 0.0, s2 = 0.0;
     for (std::size_t i = 1; i < modes.size(); ++i)
     {
@@ -130,10 +130,10 @@ TEST_CASE("Loop body 31c-5c Drawing")
     CHECK(s1 / n == doctest::Approx(1.0).epsilon(0.03));
     CHECK(s2 / n - (s1 / n) * (s1 / n) == doctest::Approx(4.0 / std::numbers::pi - 1.0).epsilon(0.1));
 
-    // Formwerte: Streuung je Stegpunkt, Mittel 0; Gewichte: fester Betrag, Phase gestreut
+    // Shape values: spread per bridge point, mean 0; weights: fixed magnitude, scattered phase
     std::vector<double> q(3, 0.0), m(3, 0.0);
     std::complex<double> phase{0.0, 0.0};
-    int wrongButton = 0;  // Groesse, Betrag oder Daempfung daneben
+    int wrongButton = 0;  // size, magnitude or damping off
     for (const kp::ModeInBody& mode : modes)
     {
         if (mode.atBridgePoint.size() != 3 || mode.radiation.size() != 2)
@@ -159,8 +159,8 @@ TEST_CASE("Loop body 31c-5c Drawing")
     CHECK(std::abs(m[0] / nm) < 0.05 * 0.5);
     CHECK(std::abs(phase) / nm < 0.05);
 
-    // derselbe Samen: dieselben Moden; ein anderer: andere
-    // S304: ein weiterer Steg zieht aus einer eigenen Folge — die Moden und die Punkte des Hauptstegs bleiben dieselben
+    // the same seed: the same modes; another one: others
+    // S304: a further bridge draws from a sequence of its own — the modes and the points of the main bridge stay the same
     {
         kp::StatisticalPart twoBridges = st;
         twoBridges.bridgeSpread.push_back(1.5);
@@ -193,7 +193,7 @@ TEST_CASE("Loop body 31c-5c Drawing")
     different.seed = 4712;
     CHECK(kp::drawModes(different).front().frequencyHz != modes.front().frequencyHz);
 
-    // leer: keine Dichte, kein Bereich
+    // empty: no density, no range
     CHECK(kp::drawModes(part(0.0, 0.0)).empty());
     kp::StatisticalPart inverted = st;
     inverted.toHz = st.fromHz;
@@ -209,7 +209,7 @@ TEST_CASE("Loop body KQ35 Drawing with direction at the bridge")
     for (const kp::ModeInBody& m : vertical) skewed += m.bridgeAngleDegrees == 0.0 ? 0 : 1;
     CHECK(skewed == 0);
 
-    // KQ35-2 a: mit einem Winkel traegt jede gezogene Mode ihn, Vorzeichen gezogen (etwa je zur Haelfte)
+    // KQ35-2 a: with an angle every drawn mode carries it, sign drawn (about half each)
     kp::StatisticalPart with = without;
     with.bridgeAngleDegrees = 12.75;
     const auto rotated = kp::drawModes(with);
@@ -222,16 +222,16 @@ TEST_CASE("Loop body KQ35 Drawing with direction at the bridge")
     }
     CHECK(wrongButton == 0);
     CHECK(static_cast<double>(plus) / static_cast<double>(rotated.size()) == doctest::Approx(0.5).epsilon(0.2));
-    // senkrecht und parallel: φ cos, φ sin
+    // vertical and parallel: φ cos, φ sin
     const kp::ModeInBody& first = rotated.front();
     const double rad = first.bridgeAngleDegrees * std::numbers::pi / 180.0;
     CHECK(first.verticalAt(1) == doctest::Approx(first.atBridgePoint[1] * std::cos(rad)).epsilon(1e-15));
     CHECK(first.parallelAm(1) == doctest::Approx(first.atBridgePoint[1] * std::sin(rad)).epsilon(1e-15));
-    CHECK(vertical.front().verticalAt(1) == vertical.front().atBridgePoint[1]);  // Winkel 0: Bit fuer Bit
+    CHECK(vertical.front().verticalAt(1) == vertical.front().atBridgePoint[1]);  // Angle 0: bit for bit
     CHECK(vertical.front().parallelAm(1) == 0.0);
 
-    // KQ35-1 a: dazu je Mode eine zweite nur parallel zur Decke — zwischen ihr und der naechsten, Daempfung wie sie,
-    // ohne Abstrahlung, Formwert = Anteil mal ihr senkrechter Formwert; die uebrigen Moden bleiben, wie sie waren
+    // KQ35-1 a: in addition, per mode a second one only parallel to the top plate — between it and the next, damping
+    // like it, without radiation, shape value = share times its vertical shape value; the other modes stay as they were
     kp::StatisticalPart doubled = with;
     doubled.parallelShare = 0.4;
     const auto all = kp::drawModes(doubled);
@@ -250,7 +250,7 @@ TEST_CASE("Loop body KQ35 Drawing with direction at the bridge")
         beside += std::abs(p.verticalAt(1)) < 1e-14 * std::abs(p.atBridgePoint[1]) + 1e-300 ? 0 : 1;
     }
     CHECK(beside == 0);
-    // ohne Winkel und ohne Anteil: dieselben Moden wie immer
+    // without angle and without share: the same modes as always
     kp::StatisticalPart parallelOnly = without;
     parallelOnly.parallelShare = 0.4;
     CHECK(kp::drawModes(parallelOnly).size() == 2 * vertical.size() - 1);
@@ -259,14 +259,14 @@ TEST_CASE("Loop body KQ35 Drawing with direction at the bridge")
 
 TEST_CASE("Loop body 31c-5c Estimate")
 {
-    // gerechnete Moden 0 … 5 kHz mit n(f) = 0,1 + 2·10⁻⁵ (f − 2500) im Band, Formwerte ±0,8, |G| = 0,02
+    // computed modes 0 … 5 kHz with n(f) = 0.1 + 2·10⁻⁵ (f − 2500) in the band, shape values ±0.8, |G| = 0.02
     const auto previous = computed(0.0, 2500.0, 0.06, 0.0, 0.3, 0.05);
     const auto band = computed(2500.0, 5000.0, 0.1, 2.0e-5, 0.8, 0.02);
     std::vector<kp::ModeInBody> all = previous;
     all.insert(all.end(), band.begin(), band.end());
     const kp::StatisticalPart st = kp::estimate(all, 2500.0, 5000.0, 5000.0, 20000.0, kp::Damping{}, 1);
     CHECK(st.bandModes == static_cast<int>(band.size()));
-    CHECK(st.rise == doctest::Approx(2.0e-5).epsilon(0.1));  // die Zaehlung in Stuecken rundet auf ganze Moden
+    CHECK(st.rise == doctest::Approx(2.0e-5).epsilon(0.1));  // counting in pieces rounds to whole modes
     CHECK(st.density == doctest::Approx(0.1 + 2.0e-5 * 2500.0).epsilon(0.02));
     REQUIRE(st.bridgeSpread.size() == 1);
     CHECK(st.bridgeSpread[0] == doctest::Approx(0.8));
@@ -275,13 +275,13 @@ TEST_CASE("Loop body 31c-5c Estimate")
     CHECK(st.fromHz == 5000.0);
     CHECK(st.toHz == 20000.0);
 
-    // eine fallende Dichte wird waagrecht (die Dichte einer Platte faellt nicht)
+    // a falling density becomes horizontal (the density of a plate does not fall)
     const auto falling = computed(2500.0, 5000.0, 0.2, -1.0e-5, 0.8, 0.02);
     const kp::StatisticalPart flat = kp::estimate(falling, 2500.0, 5000.0, 5000.0, 20000.0, kp::Damping{}, 1);
     CHECK(flat.rise == 0.0);
     CHECK(flat.density == doctest::Approx(static_cast<double>(falling.size()) / 2500.0).epsilon(0.02));
 
-    // zu wenige Moden im Band: leer
+    // too few modes in the band: empty
     const auto few = computed(2500.0, 2550.0, 0.1, 0.0, 0.8, 0.02);
     CHECK(kp::estimate(few, 2500.0, 5000.0, 5000.0, 20000.0, kp::Damping{}, 1).density == 0.0);
 }

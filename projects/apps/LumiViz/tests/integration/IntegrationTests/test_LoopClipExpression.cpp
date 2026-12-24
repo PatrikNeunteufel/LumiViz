@@ -1,27 +1,27 @@
 /**
  ****************************************************************************************
  * @file   test_LoopClipExpression.cpp
- * @brief  Loop, Stufen 28e und 28g: die Expression als Kurve auf dem Clip im Loop-Panel,
- *         bearbeitet in einer Ueberlagerung (docs/audio/Spielweisen_Konzept.md §1a;
- *         Entscheide Patrik S140/S141: SF5 d, SK8 a; S280: Ü1 a, Ü2 a — loesen SK13 a ab)
+ * @brief  Loop, stages 28e and 28g: the expression as a curve on the clip in the loop panel,
+ *         edited in an overlay (docs/audio/Spielweisen_Konzept.md §1a;
+ *         decisions Patrik S140/S141: SF5 d, SK8 a; S280: Ü1 a, Ü2 a — replace SK13 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026, December 2026
  *
  * @details
- * Ohne Ton und ohne gezeigtes Fenster, wie im Programm: die Achse meldet, das Panel
- * fuehrt ueber den CommandBus aus. `LUMIVIZ_LOOP_EXPRESSION_BILD=<datei.png>` legt zwei
- * Bilder der Achse ab: ohne Ueberlagerung (ein stiller Clip mit „silent“) und mit
- * (`_overlay`: alle Kurven mit Punkten, ein Clip ohne Kurve mit der Linie bei 1).
+ * Without sound and without a shown window, as in the program: the axis reports, the panel
+ * executes through the CommandBus. `LUMIVIZ_LOOP_EXPRESSION_BILD=<datei.png>` stores two
+ * images of the axis: without the overlay (a silent clip with "silent") and with it
+ * (`_overlay`: all curves with points, a clip without a curve with the line at 1).
  *
- * - Geometrie: Wert und Stelle hin und zurueck, Sechzehntel eines Takts, mit Alt frei.
- * - Ohne Ueberlagerung ist keine Kurve greifbar: ein Zug an der Linie verschiebt den Clip
- *   (der Befund S280: dort entstand vorher der Punkt `[0, 0]`).
- * - Die Ueberlagerung mit E, Knopf und Menue ein, mit E, Knopf und Esc aus.
- * - In ihr setzt ein Klick irgendwo im Clip einen Punkt, ziehen verschiebt (zwischen den
- *   Nachbarn), Doppelklick loescht (und oeffnet keinen Editor), im Menue *Delete point* und
- *   *Clear expression* — je ein Undo-Schritt; Clips werden weder verschoben noch markiert.
- * - „silent“ am Namen eines Clips, der auf ganzer Laenge still ist.
+ * - Geometry: value and position there and back, sixteenths of a bar, free with Alt.
+ * - Without the overlay no curve can be grabbed: a drag at the line moves the clip
+ *   (the finding of S280: the point `[0, 0]` used to be created there).
+ * - The overlay is switched on with E, button and menu, off with E, button and Esc.
+ * - Inside it a click anywhere in the clip sets a point, dragging moves it (between the
+ *   neighbors), a double click deletes it (and opens no editor), in the menu *Delete point* and
+ *   *Clear expression* — one undo step each; clips are neither moved nor marked.
+ * - "silent" at the name of a clip that is silent over its whole length.
  ****************************************************************************************
  */
 
@@ -54,8 +54,8 @@ using namespace lumi::loop;
 namespace
 {
 
-/// Zwei Basen (A: 4 Takte, B: 8 Takte), zwei Kanaele — wie in test_LoopArrangement:
-/// Drums: A ab Takt 0 zweimal, B ab Takt 8; Perc: A ab Takt 4.
+/// Two bases (A: 4 bars, B: 8 bars), two channels — as in test_LoopArrangement:
+/// Drums: A from bar 0 twice, B from bar 8; Perc: A from bar 4.
 Loop probe()
 {
     Loop loop;
@@ -98,7 +98,7 @@ void key(QWidget& target, Qt::Key k, Qt::KeyboardModifiers add = Qt::NoModifier)
     QCoreApplication::sendEvent(&target, &pressure);
 }
 
-/// Die Eintraege des Menues am Ort, mit „ (off)“ fuer graue; `waehle` = dieser wird ausgeloest.
+/// The entries of the menu at the place, with " (off)" for gray ones; `select` = this one is triggered.
 QStringList menuAt(QWidget& target, QPoint place, const QString& select = {})
 {
     QStringList entries;
@@ -136,7 +136,7 @@ struct OwnSettings
     }
 };
 
-/// Panel und Achse wie im Programm (nicht gezeigt), mit eigenem CommandBus.
+/// Panel and axis as in the program (not shown), with a CommandBus of their own.
 struct Setup
 {
     int argc = 1;
@@ -159,7 +159,7 @@ struct Setup
         panel->resize(1200, 300);
         clipRow = panel->findChild<QLabel*>(QStringLiteral("loopClip"));
         REQUIRE(clipRow != nullptr);
-        panel->fresh();  // wie im Programm: erst New (oder Load), dann ist die Achse bereit
+        panel->fresh();  // as in the program: first New (or Load), then the axis is ready
         panel->setLoop(probe());
         axis = panel->barRuler();
         axis->resize(1200, 220);
@@ -182,12 +182,12 @@ TEST_SUITE("LoopClipExpression")
     {
         Setup a;
         BarRuler& axis = *a.axis;
-        axis.select(0, 1);  // B allein markiert — wie vor S280 die Bedingung fuer die Linie
+        axis.select(0, 1);  // B alone marked — before S280 this was the condition for the line
         const QRect r = axis.clipRectangle(0, 1);
         CHECK(axis.overlay().isEmpty());
         CHECK_FALSE(axis.curveGrabbable(0, 1));
-        // der Griff 4 px unter der Oberkante, wo bis S280 die Linie „Expression 1“ lag: nach links
-        // unten gezogen — in den Kanal Perc, an Takt 12 (dort ist Platz)
+        // the grab point 4 px below the top edge, where the line "Expression 1" lay until S280: dragged to
+        // the lower left — into the channel Perc, to bar 12 (there is room there)
         const QPoint top(r.center().x(), BarRuler::yOfExpression(r, 1.0));
         const QRect perc = axis.clipRectangle(1, 0);
         const QPoint target(top.x() + axis.xOfBar(4) - axis.xOfBar(0), perc.bottom() + 30);
@@ -196,7 +196,7 @@ TEST_SUITE("LoopClipExpression")
         REQUIRE(a.panel->loop().channels[1].clips.size() == 2);
         for (const Channel& channel : a.panel->loop().channels)
             for (const LoopClip& clip : channel.clips) CHECK(clip.expression.empty());
-        // auch ein Klick setzt keinen Punkt, und der Doppelklick oeffnet den Editor wie immer
+        // a click sets no point either, and the double click opens the editor as always
         int editors = 0;
         QObject::connect(&axis, &BarRuler::editorRequested, &axis, [&editors](const QString&) { ++editors; });
         const QPoint center = axis.clipRectangle(0, 0).center();
@@ -216,26 +216,26 @@ TEST_SUITE("LoopClipExpression")
                          [&reported](const QString& id) { reported << id; });
         REQUIRE(clipCurves().size() == 1);
         CHECK(clipCurves().front().id == expressionId());
-        // die Taste E schaltet ein und wieder aus
+        // the key E switches on and off again
         key(axis, Qt::Key_E);
         CHECK(axis.overlay() == expressionId());
         CHECK(a.clipRow->text().startsWith(QStringLiteral("Expression overlay")));
         key(axis, Qt::Key_E);
         CHECK(axis.overlay().isEmpty());
-        // Ctrl+E ist nicht die Taste (Ü2 a: ohne Modifier)
+        // Ctrl+E is not the key (Ü2 a: without a modifier)
         key(axis, Qt::Key_E, Qt::ControlModifier);
         CHECK(axis.overlay().isEmpty());
-        // der Knopf im Kopf: links neben dem Lineal, ganz in der Namensspalte
+        // the button in the header: left of the ruler, entirely in the name column
         const QRect button = axis.overlayButton(0);
         REQUIRE(button.isValid());
         CHECK(button.right() < axis.headerWidth());
         CHECK(button.bottom() < 24);
         click(axis, button.center());
         CHECK(axis.overlay() == expressionId());
-        // Esc schaltet aus
+        // Esc switches off
         key(axis, Qt::Key_Escape);
         CHECK(axis.overlay().isEmpty());
-        // das Menue eines Clips bietet sie an
+        // the menu of a clip offers it
         const QStringList entries = menuAt(axis, axis.clipRectangle(0, 0).center(), QStringLiteral("Edit expression (E)"));
         CHECK(entries.contains(QStringLiteral("Edit expression (E)")));
         CHECK(entries.contains(QStringLiteral("Clear expression (off)")));
@@ -252,7 +252,7 @@ TEST_SUITE("LoopClipExpression")
         int editors = 0;
         QObject::connect(&axis, &BarRuler::editorRequested, &axis, [&editors](const QString&) { ++editors; });
 
-        // --- Geometrie: Wert und Stelle hin und zurueck
+        // --- geometry: value and position there and back
         const QRect r = axis.clipRectangle(0, 0);
         REQUIRE(r.height() >= 20);
         CHECK(BarRuler::expressionAt(r, BarRuler::yOfExpression(r, 0.5)) == doctest::Approx(0.5));
@@ -261,7 +261,7 @@ TEST_SUITE("LoopClipExpression")
         CHECK(axis.clipPositionAt(a.clip(0, 0), axis.xOfClipPosition(a.clip(0, 0), 2.5), false) == 2.5);
         CHECK(axis.clipPositionAt(a.clip(0, 0), axis.xOfClipPosition(a.clip(0, 0), 3.0), false) == 3.0);
 
-        // --- in der Ueberlagerung ist jeder Clip greifbar, auch ohne Markierung
+        // --- in the overlay every clip can be grabbed, even without being marked
         const QPoint onLine(axis.xOfClipPosition(a.clip(0, 0), 2.0), BarRuler::yOfExpression(r, 1.0));
         CHECK_FALSE(axis.onExpression(0, 0, onLine));
         key(axis, Qt::Key_E);
@@ -270,47 +270,47 @@ TEST_SUITE("LoopClipExpression")
         CHECK(axis.curveGrabbable(0, 1));
         CHECK(axis.curveGrabbable(1, 0));
         CHECK(axis.onExpression(0, 0, onLine));
-        CHECK(axis.onExpression(0, 0, onLine + QPoint(0, 10)));  // irgendwo im Clip
-        // ueber dem Clip: Zeiger und Hinweis
+        CHECK(axis.onExpression(0, 0, onLine + QPoint(0, 10)));  // anywhere in the clip
+        // over the clip: cursor and hint
         mouse(axis, QEvent::MouseMove, onLine, Qt::NoButton, Qt::NoButton);
         CHECK(axis.cursor().shape() == Qt::CrossCursor);
         CHECK(a.clipRow->text().startsWith(QStringLiteral("Expression: click to set a point")));
 
-        // --- ein Klick setzt einen Punkt — ein Undo-Schritt, im Loop angekommen
+        // --- a click sets a point — one undo step, arrived in the loop
         click(axis, onLine);
         CHECK(a.bus->undoDescription() == "Add expression point");
         CHECK(a.curve(0, 0) == std::vector<LanePoint>{{2.0, 1.0}});
-        CHECK(a.clip(0, 0).startBar == 0);  // der Clip ist nicht verschoben
+        CHECK(a.clip(0, 0).startBar == 0);  // the clip has not moved
 
-        // --- ziehen: auf Takt 3, halbe Staerke
+        // --- dragging: to bar 3, half strength
         const QPoint target(axis.xOfClipPosition(a.clip(0, 0), 3.0), BarRuler::yOfExpression(r, 0.5));
         drag(axis, onLine, target);
         CHECK(a.bus->undoDescription() == "Move expression point");
         CHECK(a.curve(0, 0) == std::vector<LanePoint>{{3.0, 0.5}});
         CHECK(a.clip(0, 0).startBar == 0);
-        // ueber dem Punkt: der Hinweis nennt den Pegel (SK9 a)
+        // over the point: the hint names the level (SK9 a)
         mouse(axis, QEvent::MouseMove, target, Qt::NoButton, Qt::NoButton);
         CHECK(axis.cursor().shape() == Qt::SizeAllCursor);
         CHECK(a.clipRow->text().startsWith(QStringLiteral("Expression -12.0 dB")));
-        // mit Alt frei
+        // free with Alt
         const QPoint free(target.x() + 3, target.y());
         drag(axis, target, free, Qt::AltModifier);
         CHECK(a.curve(0, 0).front().position == axis.clipPositionAt(a.clip(0, 0), free.x(), true));
         const double positionFree = a.curve(0, 0).front().position;
 
-        // --- ein zweiter Punkt; er bleibt beim Ziehen hinter dem ersten
+        // --- a second point; while dragged it stays behind the first
         const QPoint second(axis.xOfClipPosition(a.clip(0, 0), 6.0), BarRuler::yOfExpression(r, 0.5));
         click(axis, second);
         REQUIRE(a.curve(0, 0).size() == 2);
-        // (der Zug geht ueber Takt 3,5 — dort war noch Platz, dort bleibt er; Takt 1 laege davor)
+        // (the drag passes bar 3.5 — there was still room, it stays there; bar 1 would be before it)
         drag(axis, second, QPoint(axis.xOfClipPosition(a.clip(0, 0), 1.0), second.y()));
         REQUIRE(a.curve(0, 0).size() == 2);
         CHECK(a.curve(0, 0).back().position == 3.5);
         CHECK(a.curve(0, 0).back().position > a.curve(0, 0).front().position);
-        REQUIRE(a.bus->undo());  // wieder auf Takt 6
+        REQUIRE(a.bus->undo());  // back to bar 6
         REQUIRE(a.curve(0, 0).back().position == 6.0);
 
-        // --- ein Doppelklick auf den Punkt loescht ihn — und oeffnet keinen Editor
+        // --- a double click on the point deletes it — and opens no editor
         mouse(axis, QEvent::MouseButtonPress, second, Qt::LeftButton, Qt::LeftButton);
         mouse(axis, QEvent::MouseButtonRelease, second, Qt::LeftButton, Qt::NoButton);
         mouse(axis, QEvent::MouseButtonDblClick, second, Qt::LeftButton, Qt::LeftButton);
@@ -318,10 +318,10 @@ TEST_SUITE("LoopClipExpression")
         CHECK(a.bus->undoDescription() == "Delete expression point");
         CHECK(a.curve(0, 0) == std::vector<LanePoint>{{positionFree, 0.5}});
         CHECK(editors == 0);
-        REQUIRE(a.bus->undo());  // Undo bringt ihn zurueck
+        REQUIRE(a.bus->undo());  // Undo brings it back
         CHECK(a.curve(0, 0).size() == 2);
 
-        // --- das Menue in der Ueberlagerung: am Punkt Delete point, sonst grau; Clear expression
+        // --- the menu in the overlay: Delete point at the point, otherwise gray; Clear expression
         CHECK(menuAt(axis, second, QStringLiteral("Delete point")) ==
               QStringList{QStringLiteral("Delete point"), QStringLiteral("Clear expression"), QStringLiteral("Back to the clips (E)")});
         CHECK(a.bus->undoDescription() == "Delete expression point");
@@ -332,10 +332,10 @@ TEST_SUITE("LoopClipExpression")
         CHECK(a.bus->undoDescription() == "Clear expression");
         CHECK(a.curve(0, 0).empty());
         CHECK(menuAt(axis, center).contains(QStringLiteral("Clear expression (off)")));
-        REQUIRE(a.bus->undo());  // die Kurve wieder da
+        REQUIRE(a.bus->undo());  // the curve is there again
         REQUIRE(a.curve(0, 0).size() == 2);
 
-        // --- Clips werden nicht verschoben oder markiert: ein Zug setzt einen Punkt in Perc
+        // --- clips are not moved or marked: a drag sets a point in Perc
         axis.select(0, 0);
         const QRect perc = axis.clipRectangle(1, 0);
         const QPoint percCenter = perc.center();
@@ -343,7 +343,7 @@ TEST_SUITE("LoopClipExpression")
         CHECK(a.bus->undoDescription() == "Add expression point");
         CHECK(a.clip(1, 0).startBar == 4);
         CHECK(a.curve(1, 0).size() == 1);
-        // auf freier Flaeche kein Rahmen und keine Abwahl; Entf und Ctrl+D tun nichts
+        // on a free area no frame and no deselecting; Del and Ctrl+D do nothing
         click(axis, QPoint(axis.xOfBar(20), perc.center().y()));
         CHECK(axis.selectedChannel() == 1);
         const std::size_t clipsBefore = a.panel->loop().channels[1].clips.size();
@@ -352,7 +352,7 @@ TEST_SUITE("LoopClipExpression")
         CHECK(a.panel->loop().channels[1].clips.size() == clipsBefore);
         CHECK(a.bus->undoDescription() == "Add expression point");
 
-        // --- Esc waehrend eines Zugs bricht nur den Zug ab, der zweite Esc verlaesst die Ueberlagerung
+        // --- Esc during a drag only cancels the drag, the second Esc leaves the overlay
         mouse(axis, QEvent::MouseButtonPress, percCenter, Qt::LeftButton, Qt::LeftButton);
         key(axis, Qt::Key_Escape);
         mouse(axis, QEvent::MouseButtonRelease, percCenter, Qt::LeftButton, Qt::NoButton);
@@ -363,7 +363,7 @@ TEST_SUITE("LoopClipExpression")
 
         if (const QString image = qEnvironmentVariable("LUMIVIZ_LOOP_EXPRESSION_BILD"); !image.isEmpty())
         {
-            // ohne Ueberlagerung: A x 2 mit Kurve, B ohne, Perc still auf ganzer Laenge („silent“)
+            // without the overlay: A x 2 with a curve, B without, Perc silent over its whole length ("silent")
             Loop withCurves = a.panel->loop();
             withCurves.channels[1].clips[0].expression = {{0.0, 0.0}};
             a.panel->setLoop(withCurves);
@@ -379,18 +379,18 @@ TEST_SUITE("LoopClipExpression")
     TEST_CASE("Loop clip expression 28g: silent over the whole length — \"silent\" beside the name")
     {
         LoopClip clip{QStringLiteral("A"), 0, 2};
-        CHECK_FALSE(silentOverWholeLength(clip, 8.0));  // ohne Kurve: 1
-        clip.expression = {{0.0, 0.0}};                 // der Fall aus dem Kuehreihen (S280)
+        CHECK_FALSE(silentOverWholeLength(clip, 8.0));  // without a curve: 1
+        clip.expression = {{0.0, 0.0}};                 // the case from the Kuehreihen (S280)
         CHECK(silentOverWholeLength(clip, 8.0));
-        clip.expression = {{-2.0, 0.0}, {9.0, 0.0}};    // Punkte nur ausserhalb, beide 0
+        clip.expression = {{-2.0, 0.0}, {9.0, 0.0}};    // points only outside, both 0
         CHECK(silentOverWholeLength(clip, 8.0));
-        clip.expression = {{1.0, 0.0}};                 // davor gilt die Vorgabe 1
+        clip.expression = {{1.0, 0.0}};                 // before it the default 1 applies
         CHECK_FALSE(silentOverWholeLength(clip, 8.0));
-        clip.expression = {{0.0, 1.0}, {2.0, 0.0}};     // erst laut, dann still
+        clip.expression = {{0.0, 1.0}, {2.0, 0.0}};     // first loud, then silent
         CHECK_FALSE(silentOverWholeLength(clip, 8.0));
-        clip.expression = {{0.0, 0.0}, {4.0, 0.0}, {4.0, 0.3}};  // ein Sprung nach oben
+        clip.expression = {{0.0, 0.0}, {4.0, 0.0}, {4.0, 0.3}};  // a jump upward
         CHECK_FALSE(silentOverWholeLength(clip, 8.0));
-        clip.expression = {{0.0, 0.0}, {9.0, 0.5}};     // steigt im Clip
+        clip.expression = {{0.0, 0.0}, {9.0, 0.5}};     // rises within the clip
         CHECK_FALSE(silentOverWholeLength(clip, 8.0));
     }
 }

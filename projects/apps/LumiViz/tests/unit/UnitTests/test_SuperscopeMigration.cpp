@@ -1,14 +1,14 @@
 /**
  ****************************************************************************************
  * @file   test_SuperscopeMigration.cpp
- * @brief  Unit-Tests fuer die Superscope-Key-Migration (Phase 4 Schritt 5.5):
- *         Alias-Map alt->neu (E6 render.preset, Doppel-Audio-Aufloesung ->
- *         map.audioSource/audioChannel, Glow/Hold -> post.*), getrennte Maps
- *         trotz geteiltem "scope."-Praefix (§7.5), Roundtrip
+ * @brief  Unit tests for the Superscope key migration (phase 4 step 5.5):
+ *         alias map old->new (E6 render.preset, resolving the double audio ->
+ *         map.audioSource/audioChannel, glow/hold -> post.*), separate maps
+ *         despite the shared "scope." prefix (§7.5), round trip
  *         (Parameter_Key_Migration.md §5)
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  ****************************************************************************************
  */
 
@@ -30,14 +30,14 @@ using lumi::modules::PipelineStage;
 namespace
 {
 
-/// Alt-Schema-Preset (formatVersion 1) mit Vertretern aller Key-Familien aus §5
+/// Old-schema preset (formatVersion 1) with representatives of all key families from §5
 VisualizerPreset makeLegacyPreset()
 {
     VisualizerPreset p;
     p.name = "LegacySuper";
     p.visualizerId = "superscope";
     p.formatVersion = 1;
-    p.parameters["audio.gain"] = 1.5f;              // Stufe 1, unveraendert
+    p.parameters["audio.gain"] = 1.5f;              // Stage 1, unchanged
     p.parameters["scope.pointCount"] = 256;         // -> map.pointCount
     p.parameters["scope.audioSource"] = 1;          // -> map.audioSource (Spectrum)
     p.parameters["scope.audioChannel"] = 2;         // -> map.audioChannel (Mono)
@@ -57,15 +57,15 @@ VisualizerPreset makeLegacyPreset()
 
 TEST_CASE("Superscope 5.5: alias map is registered on instantiation")
 {
-    SuperscopeVisualizer viz;  // Konstruktor registriert die Alias-Map (einmalig)
+    SuperscopeVisualizer viz;  // The constructor registers the alias map (once)
 
     CHECK(VisualizerPresetManager::translateLegacyKey("superscope", "scope.preset")
-          == "render.preset");  // E6: Preset-Dropdown bleibt Stufe 4
+          == "render.preset");  // E6: the preset dropdown stays stage 4
     CHECK(VisualizerPresetManager::translateLegacyKey("superscope", "scope.pointCount")
           == "map.pointCount");
     CHECK(VisualizerPresetManager::translateLegacyKey("superscope", "scope.renderMode")
-          == "render.mode");  // renderMode -> mode (Redundanz zum Praefix)
-    // Doppel-"Audio"-Gruppe aufgeloest: Datenquelle der v-Variable -> map
+          == "render.mode");  // renderMode -> mode (redundant with the prefix)
+    // Double "Audio" group resolved: data source of the v variable -> map
     CHECK(VisualizerPresetManager::translateLegacyKey("superscope", "scope.audioSource")
           == "map.audioSource");
     CHECK(VisualizerPresetManager::translateLegacyKey("superscope", "scope.audioChannel")
@@ -78,7 +78,7 @@ TEST_CASE("Superscope 5.5: alias map is registered on instantiation")
     // Gradient-Handle
     CHECK(VisualizerPresetManager::translateLegacyKey("superscope", "scope.color.gradientData")
           == "color.main.gradientData");
-    // Identitaet: audio.* bleibt
+    // Identity: audio.* stays
     CHECK(VisualizerPresetManager::translateLegacyKey("superscope", "audio.gain")
           == "audio.gain");
 }
@@ -86,18 +86,18 @@ TEST_CASE("Superscope 5.5: alias map is registered on instantiation")
 TEST_CASE("Superscope 5.5: alias maps strictly per visualizer despite the 'scope.' prefix (§7.5)")
 {
     SuperscopeVisualizer superscope;
-    OscilloscopeVisualizer oscilloscope;  // registriert seine eigene Map
+    OscilloscopeVisualizer oscilloscope;  // registers its own map
 
-    // Gleicher Alt-Praefix, verschiedene Ziele je Visualizer
+    // Same old prefix, different targets per visualizer
     CHECK(VisualizerPresetManager::translateLegacyKey("superscope", "scope.pointCount")
           == "map.pointCount");
     CHECK(VisualizerPresetManager::translateLegacyKey("oscilloscope", "scope.pointCount")
-          == "scope.pointCount");  // dort unbekannt -> passthrough
+          == "scope.pointCount");  // unknown there -> passthrough
     CHECK(VisualizerPresetManager::translateLegacyKey("oscilloscope", "scope.timePerDiv")
           == "map.timePerDiv");
     CHECK(VisualizerPresetManager::translateLegacyKey("superscope", "scope.timePerDiv")
-          == "scope.timePerDiv");  // dort unbekannt -> passthrough
-    // scope.lineWidth existiert in BEIDEN Maps mit verschiedener Bedeutung
+          == "scope.timePerDiv");  // unknown there -> passthrough
+    // scope.lineWidth exists in BOTH maps with different meanings
     CHECK(VisualizerPresetManager::translateLegacyKey("superscope", "scope.lineWidth")
           == "render.lineWidth");
     CHECK(VisualizerPresetManager::translateLegacyKey("oscilloscope", "scope.ch1.lineWidth")
@@ -115,7 +115,7 @@ TEST_CASE("Superscope 5.5: paramDescs only target keys and every stage set")
     for (const auto& desc : viz.paramDescs())
     {
         CAPTURE(desc.id);
-        CHECK(desc.id.rfind("scope.", 0) != 0);  // Alt-Schema komplett weg
+        CHECK(desc.id.rfind("scope.", 0) != 0);  // Old schema completely gone
         CHECK(desc.stage != PipelineStage::None);
 
         sawMapAudioSource |= (desc.id == "map.audioSource");
@@ -177,7 +177,7 @@ TEST_CASE("Superscope 5.5: capture/save/load round trip only in the new schema")
     REQUIRE(mgr.applyPreset(&viz, makeLegacyPreset()));
     VisualizerPreset captured = mgr.capturePreset(&viz, "Migriert");
 
-    // Gespeichert wird ausschliesslich im neuen Schema (kein Dual-Write, §9)
+    // Saved only in the new schema (no dual write, §9)
     for (const auto& [key, value] : captured.parameters)
     {
         CAPTURE(key);

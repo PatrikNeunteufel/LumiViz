@@ -1,19 +1,19 @@
 /**
  ****************************************************************************************
- * @file   test_InstrumentStimmen.cpp
- * @brief  Stufe 34f-3/34f-4: gestimmte Werte und der Bezug als Werkzeug, und ihr Waechter ueber die mitgelieferten
- *         Instrumente (docs/audio/Instrumente_IC_Konzept.md IK2-10 a, IK2-11 a)
+ * @file   test_InstrumentTuning.cpp
+ * @brief  Stage 34f-3/34f-4: tuned values and the reference as a tool, and their guard over the bundled
+ *         instruments (docs/audio/Instrumente_IC_Konzept.md IK2-10 a, IK2-11 a)
  *
  * @author Patrik Neunteufel
  * @date   November 2026
  *
  * @details
- * Ohne Ton und ohne Engine. Ein Pruefkern (`testTuned`: ein Sinus, dessen Frequenz eine gestimmte Kurve traegt, mit
- * einem Bezug `outputReference`) zeigt Stimmen, Abdruck, Bezug und wann der Waechter rot wird. Der Waechter selbst
- * liest jede `asset/loop/instruments/*.lvinst` vom Arbeitsordner aus (die Test-Exe aus dem Projekt-Root starten): kein
- * gestimmter Wert veraltet (ueber den Abdruck, ohne zu rechnen), der Bezug gleich dem neu gerechneten. Heute traegt kein
- * mitgeliefertes Instrument gestimmte Werte oder einen Bezug (die Klassen kommen ab 34g) — dann meldet er das.
- * Rot: `InstrumentTuneTool <datei.lvinst> --bezug`, danach `python asset/loop/instrument_katalog.py`.
+ * Without sound and without the engine. A test core (`testTuned`: a sine whose frequency is carried by a tuned curve, with
+ * a reference `outputReference`) shows tuning, fingerprint, reference and when the guard turns red. The guard itself
+ * reads every `asset/loop/instruments/*.lvinst` from the working directory (start the test exe from the project root): no
+ * tuned value is stale (via the fingerprint, without computing), the reference equals the newly computed one. Today no
+ * bundled instrument carries tuned values or a reference (the families come from 34g on) — then it reports that.
+ * Red: `InstrumentTuneTool <datei.lvinst> --bezug`, then `python asset/loop/instrument_catalog.py`.
  ****************************************************************************************
  */
 
@@ -51,7 +51,7 @@ using lumi::measure::Tuner;
 namespace
 {
 
-/// Roh hat der Ton die Amplitude 3 — der Bezug wird 6.
+/// Raw, the tone has the amplitude 3 — the reference becomes 6.
 constexpr double kRaw = 3.0;
 
 class Tuned final : public ToneCore
@@ -129,7 +129,7 @@ CoreType checkType()
     return t;
 }
 
-/// Der Stimmer des Pruefkerns: die Tonhoehe je Note gleichstufig, um t60 Cent hoeher (damit sie an t60 haengt).
+/// The tuner of the test core: the pitch per note equal-tempered, higher by t60 cents (so that it depends on t60).
 Tuner checkTuner(int* calls = nullptr)
 {
     return Tuner{"testTuned", [calls](const Factory&, const Values& w, const std::vector<std::string>&) {
@@ -164,11 +164,11 @@ TEST_CASE("Instrument tuning 34f: the table with a reference is valid and the pr
     CHECK(p.notes.front().hz == doctest::Approx(261.6255653).epsilon(1e-9));
     CHECK(p.velocityLevel == 0);
     CHECK(p.frames == 48000);
-    // ein Bezug, der keine Zahl ist, macht die Tafel ungueltig
+    // a reference that is not a number makes the table invalid
     CoreType wrongButton = checkType();
     wrongButton.table.referenceValue = "pitch";
     CHECK_FALSE(checkTable(wrongButton.table).empty());
-    // der Bezug zaehlt nicht zum Abdruck des gestimmten Werts
+    // the reference does not count toward the fingerprint of the tuned value
     Values a = start(), b = start();
     b.set("outputReference", 7.0);
     CHECK(inputsFingerprint(t.table, a, "pitch") == inputsFingerprint(t.table, b, "pitch"));
@@ -196,12 +196,12 @@ TEST_CASE("Instrument tuning 34f: tune; remember the fingerprint; set the refere
     CHECK(lumi::measure::staleValues(factory, "testTuned", w).empty());
     CHECK_FALSE(lumi::measure::referenceStale(factory, "testTuned", w));
 
-    // ein zweiter Lauf tut nichts (der Bezug ist derselbe Bit fuer Bit)
+    // a second run does nothing (the reference is the same bit for bit)
     const lumi::measure::TuningReport second = lumi::measure::tuneAndNormalize(factory, list, "testTuned", w, false, true);
     CHECK(second.tuned.empty());
     CHECK(calls == 1);
     CHECK_FALSE(second.changed());
-    // mit `alle` stimmt er trotzdem
+    // with `all` it tunes anyway
     CHECK(lumi::measure::tuneAndNormalize(factory, list, "testTuned", w, true, false).tuned == std::vector<std::string>{"pitch"});
     CHECK(calls == 2);
 }
@@ -210,7 +210,7 @@ TEST_CASE("Instrument tuning 31g: the signal stops it — in pool tasks and thro
 {
     Factory factory;
     REQUIRE(factory.registerType(checkType()).empty());
-    // mit einem Signal, das nie steht, dasselbe wie ohne
+    // with a signal that is never set, the same as without
     Values without = start(), included = start();
     std::atomic<bool> signal{false};
     (void)lumi::measure::tuneAndNormalize(factory, {checkTuner()}, "testTuned", without, true, true);
@@ -218,7 +218,7 @@ TEST_CASE("Instrument tuning 31g: the signal stops it — in pool tasks and thro
     CHECK_FALSE(b.cancelled);
     CHECK(b.changed());
     CHECK(included == without);
-    // das Signal kommt mitten im Stimmen, zwei Pools tief; wer std::exception faengt, faengt den Abbruch nicht
+    // the signal comes in the middle of tuning, two pools deep; whoever catches std::exception does not catch the abort
     std::atomic<int> after{0};
     const Tuner longLength{"testTuned", [&](const Factory&, const Values&, const std::vector<std::string>&) -> TunedValues {
                            lumi::measure::parallelCancellable(4, [&](std::size_t) {
@@ -246,13 +246,14 @@ TEST_CASE("Instrument tuning 31g: the signal stops it — in pool tasks and thro
     CHECK(ab.errorText.empty());
     CHECK(w == previous);
     CHECK(after < 4000);
-    CHECK(lumi::measure::cancelSignal() == nullptr);  // der Bereich ist zu
+    CHECK(lumi::measure::cancelSignal() == nullptr);  // the section is closed
     CHECK_NOTHROW(lumi::measure::checkCancel());
 }
 
 TEST_CASE("Instrument tuning 31g: every built-in tuner ends soon after the signal")
 {
-    // das Vibraphon (gestrichen), das Akkordeon, die Harfe (je Taste), die Laute (je Saite), die Posaune — jedes ganz neu gestimmt
+    // the vibraphone (bowed), the accordion, the harp (per key), the lute (per string), the trombone — each tuned
+    // completely anew
     for (const char* name : {"vibraphone", "accordion", "concert_harp", "lute", "trombone"})
     {
         CAPTURE(name);
@@ -276,7 +277,7 @@ TEST_CASE("Instrument tuning 31g: every built-in tuner ends soon after the signa
         CHECK_FALSE(tooEarly);
         CHECK(b.cancelled);
         CHECK(w == layer.coreValues);
-        // geprueft wird je gerechnetem Ton: ein gestrichener Ton des Vibraphons braucht im Testing-Bau (MSVC, Asserts) 4–5 s
+        // checked per computed tone: a bowed tone of the vibraphone takes 4–5 s in the Testing build (MSVC, asserts)
 #ifdef NDEBUG
         CHECK(s < 2.0);
 #else
@@ -296,7 +297,7 @@ TEST_CASE("Instrument tuning 34f: the guard turns red with a stale tuning and a 
     REQUIRE(lumi::measure::staleValues(factory, "testTuned", w).empty());
 
     Values tuning = w;
-    tuning.set("t60", 3.0);  // eine Eingabe der Stimmung geaendert
+    tuning.set("t60", 3.0);  // an input of the tuning changed
     CHECK(lumi::measure::staleValues(factory, "testTuned", tuning) == std::vector<std::string>{"pitch"});
 
     Values reference = w;
@@ -305,7 +306,7 @@ TEST_CASE("Instrument tuning 34f: the guard turns red with a stale tuning and a 
     CHECK(lumi::measure::referenceStale(factory, "testTuned", reference, 1e-12, &fresh));
     CHECK(fresh == doctest::Approx(w.number("outputReference")).epsilon(1e-12));
 
-    // ohne Stimmer fuer einen Kern mit gestimmten Werten: ein Fehler, nichts gesetzt
+    // without a tuner for a core with tuned values: an error, nothing set
     Values without = start();
     const lumi::measure::TuningReport b = lumi::measure::tuneAndNormalize(factory, {}, "testTuned", without, false, true);
     CHECK_FALSE(b.errorText.empty());
@@ -314,7 +315,7 @@ TEST_CASE("Instrument tuning 34f: the guard turns red with a stale tuning and a 
 
 TEST_CASE("Instrument tuning 34g: tuned values in order — the later one is retuned with the earlier one (KS2 a)")
 {
-    // der Pruefkern mit einem zweiten gestimmten Wert nach `pitch`, der an ihm haengt
+    // the test core with a second tuned value after `pitch` that depends on it
     CoreType t = checkType();
     ParameterSpec window = t.table.values[2];
     REQUIRE(window.name == "pitch");
@@ -327,8 +328,8 @@ TEST_CASE("Instrument tuning 34g: tuned values in order — the later one is ret
     int calls = 0;
     const Tuner s{"testTuned", [&calls](const Factory&, const Values& w, const std::vector<std::string>& names) {
                         ++calls;
-                        // der Stimmer rechnet die Kette selbst: erst `pitch` (oder der, der in den Werten steht), daraus
-                        // das Fenster
+                        // the tuner computes the chain itself: first `pitch` (or the one in the values), from that
+                        // the window
                         const bool pitchNew = std::find(names.begin(), names.end(), "pitch") != names.end();
                         Curve p;
                         p.evidenceLevel = EvidenceLevel::Calculation;
@@ -351,14 +352,14 @@ TEST_CASE("Instrument tuning 34g: tuned values in order — the later one is ret
     CHECK(first.tuned == std::vector<std::string>{"pitch", "pitchWindow"});
     CHECK(lumi::measure::staleValues(factory, "testTuned", w).empty());
 
-    // nur `pitch` veraltet (sein Abdruck passt nicht mehr): das Fenster wird mitgestimmt
+    // only `pitch` stale (its fingerprint no longer fits): the window is tuned along
     w.rememberFingerprint("pitch", "falsch");
     CHECK(lumi::measure::staleValues(factory, "testTuned", w) == std::vector<std::string>{"pitch"});
     const lumi::measure::TuningReport second = lumi::measure::tuneAndNormalize(factory, {s}, "testTuned", w, false, false);
     CHECK(second.tuned == std::vector<std::string>{"pitch", "pitchWindow"});
     CHECK(lumi::measure::staleValues(factory, "testTuned", w).empty());
 
-    // aendert sich `pitch` von Hand, veraltet das Fenster (es haengt an ihm), `pitch` selbst nicht
+    // if `pitch` changes by hand, the window becomes stale (it depends on it), `pitch` itself does not
     Curve hand = w.curve("pitch");
     hand.points.front().value *= 1.001;
     w.set("pitch", hand);
@@ -366,7 +367,7 @@ TEST_CASE("Instrument tuning 34g: tuned values in order — the later one is ret
     const lumi::measure::TuningReport third = lumi::measure::tuneAndNormalize(factory, {s}, "testTuned", w, false, false);
     CHECK(third.tuned == std::vector<std::string>{"pitchWindow"});
     CHECK(calls == 3);
-    // das Fenster folgt dem Wert von Hand
+    // the window follows the value set by hand
     CHECK(w.curve("pitchWindow").points.front().value == doctest::Approx(1.01 * hand.points.front().value).epsilon(1e-15));
     CHECK(lumi::measure::staleValues(factory, "testTuned", w).empty());
 }
@@ -400,7 +401,7 @@ TEST_CASE("Instrument tuning 34f: the guard over the bundled instruments")
         }
     }
     MESSAGE(checked << " core layers checked, " << withTuning << " with tuned values, " << withReference << " with a reference");
-    CHECK(checked >= 1);  // heute der Fluegel, ohne beides
+    CHECK(checked >= 1);  // today the grand piano, without both
     std::string text;
     for (const std::string& v : stale) text += "\n  " + v;
     CHECK_MESSAGE(stale.empty(), "stale — InstrumentTuneTool <file> --bezug, then python asset/loop/instrument_catalog.py:" << text);
@@ -408,7 +409,7 @@ TEST_CASE("Instrument tuning 34f: the guard over the bundled instruments")
 
 TEST_CASE("Instrument tuning 34k-7d: a tuned list — tune; fingerprint; guard; file (ZK1 a)")
 {
-    // der Pruefkern mit einer gestimmten Liste nach `pitch` (wie die Tafel des Umlauf-Filters: Eintraege je Taste)
+    // the test core with a tuned list after `pitch` (like the table of the round-trip filter: entries per key)
     CoreType t = checkType();
     ParameterSpec table;
     table.name = "loopTable";
@@ -461,8 +462,8 @@ TEST_CASE("Instrument tuning 34k-7d: a tuned list — tune; fingerprint; guard; 
     CHECK(w.list("loopTable").entries[1].integer("key") == 60);
     CHECK(lumi::measure::staleValues(factory, "testTuned", w).empty());
 
-    // durch die Datei (`coreParams` der .lvinst) und zurueck: Werte und Abdruecke gleich, nichts veraltet
-    // (die Abdruecke stehen in der Datei als Objekt — sie kommen nach Namen geordnet zurueck, darum je Name verglichen)
+    // through the file (`coreParams` of the .lvinst) and back: values and fingerprints the same, nothing stale
+    // (the fingerprints are in the file as an object — they come back sorted by name, hence compared per name)
     const Values back = lumi::loop::valuesFromJson(t.table, lumi::loop::valuesToJson(t.table, w));
     CHECK(back.fields == w.fields);
     CHECK(back.fingerprintOf("pitch") == w.fingerprintOf("pitch"));
@@ -470,7 +471,7 @@ TEST_CASE("Instrument tuning 34k-7d: a tuned list — tune; fingerprint; guard; 
     CHECK(back.fingerprintOf("loopTable").size() == 64);
     CHECK(lumi::measure::staleValues(factory, "testTuned", back).empty());
 
-    // eine Eingabe der Stimmung geaendert: beide veraltet, die Liste wird neu gestimmt
+    // an input of the tuning changed: both stale, the list is tuned anew
     Values fresh = w;
     fresh.set("t60", 3.0);
     CHECK(lumi::measure::staleValues(factory, "testTuned", fresh) == std::vector<std::string>{"pitch", "loopTable"});

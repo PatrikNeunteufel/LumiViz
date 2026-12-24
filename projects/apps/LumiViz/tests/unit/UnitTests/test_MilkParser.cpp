@@ -1,13 +1,13 @@
 /**
  ****************************************************************************************
  * @file   test_MilkParser.cpp
- * @brief  Tests fuer den .milk-Preset-Parser (Import-Phase Roadmap 6, M1):
- *         synthetische Text-Fixtures (Scalars, Code-Konkatenation, Luecken-Abbruch,
- *         Backtick-Shader, Waves/Shapes, MD3-Superset, Sprites, Fehlertoleranz)
- *         + Korpus-Lauf ueber beide Preset-Packs (falls lokal vorhanden)
+ * @brief  Tests for the .milk preset parser (import phase roadmap 6, M1):
+ *         synthetic text fixtures (scalars, code concatenation, stop at a gap,
+ *         backtick shaders, waves/shapes, MD3 superset, sprites, error tolerance)
+ *         + corpus run over both preset packs (if present locally)
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  ****************************************************************************************
  */
 
@@ -23,7 +23,7 @@ using namespace lumi::milk;
 
 namespace {
 
-/// Pfad zum Repo-Root (Datei -> UnitTests -> unit -> tests -> LumiViz -> apps -> projects -> <repo>)
+/// Path to the repo root (file -> UnitTests -> unit -> tests -> LumiViz -> apps -> projects -> <repo>)
 std::filesystem::path repoRoot()
 {
     std::filesystem::path p(__FILE__);
@@ -31,13 +31,13 @@ std::filesystem::path repoRoot()
     return p;
 }
 
-/// Korpus 1: asset/Milkdrop3/presets (lokal, unversioniert — Entscheid Session 39)
+/// Corpus 1: asset/Milkdrop3/presets (local, unversioned — decision Session 39)
 std::filesystem::path milkdrop3CorpusDir()
 {
     return repoRoot() / "asset" / "Milkdrop3" / "presets";
 }
 
-/// Korpus 2: Winamp-MD2-Pack unter ../ref (liegt NEBEN dem Repo, lokal unversioniert)
+/// Corpus 2: Winamp MD2 pack under ../ref (lies BESIDE the repo, local, unversioned)
 std::filesystem::path winampCorpusDir()
 {
     return repoRoot().parent_path() / "ref" / "winamp_orig" / "Src" / "resources" / "data" /
@@ -47,7 +47,7 @@ std::filesystem::path winampCorpusDir()
 } // namespace
 
 // =============================================================================
-// Grundgeruest: Scalars, Sektionen, Versionen
+// Basic framework: scalars, sections, versions
 // =============================================================================
 
 TEST_CASE("MilkParser: MD1 preset — scalars + code; no version headers")
@@ -92,7 +92,7 @@ TEST_CASE("MilkParser: MD2/MD3 version header before [preset00]")
     REQUIRE(md3.ok);
     CHECK(md3.generation() == 3);
 
-    // PSVERSION ohne MILKDROP_PRESET_VERSION (alte MD2-Schreibweise) -> Generation 2
+    // PSVERSION without MILKDROP_PRESET_VERSION (old MD2 notation) -> generation 2
     const ParseResult ps = parse("PSVERSION=2\n[preset00]\nfRating=1.0\n");
     REQUIRE(ps.ok);
     CHECK(ps.generation() == 2);
@@ -109,12 +109,12 @@ TEST_CASE("MilkParser: lookup is case-insensitive and the first match wins for d
 }
 
 // =============================================================================
-// Code-Konkatenation (Original-ReadCode-Verhalten)
+// Code concatenation (original ReadCode behavior)
 // =============================================================================
 
 TEST_CASE("MilkParser: a multi-line expression is concatenated WITHOUT a line break")
 {
-    // Original-Verhalten: per_frame-Zeilen duerfen mitten im Ausdruck umbrechen
+    // Original behavior: per_frame lines may break in the middle of an expression
     const ParseResult r = parse("[preset00]\n"
                                 "per_frame_1=bth=if(above(le,bth),le+114/(le+10)-7.407,\n"
                                 "per_frame_2=bth+bth*.07/(bth-12));\n"
@@ -166,8 +166,8 @@ TEST_CASE("MilkParser: backtick lines keep line breaks (shader)")
 
 TEST_CASE("MilkParser: inline comments end at the ORIGINAL line end (state.cpp:1525)")
 {
-    // Ohne zeilenweises Strippen wuerde '//rad' beim Konkatenieren den ganzen
-    // Rest-Code auffressen (18 Milkdrop3-Presets, Befund Session 39)
+    // Without line-by-line stripping, '//rad' would swallow the whole remaining
+    // code when concatenating (18 Milkdrop3 presets, finding Session 39)
     const ParseResult r = parse("[preset00]\n"
                                 "per_frame_1=a=1; //rad\n"
                                 "per_frame_2=b=2; \\\\ sides\n"
@@ -175,7 +175,7 @@ TEST_CASE("MilkParser: inline comments end at the ORIGINAL line end (state.cpp:1
     REQUIRE(r.ok);
     CHECK(r.perFrameCode == "a=1; b=2; c=3;");
 
-    // Backtick-Zeilen (Shader) behalten Kommentare — sie haben echte Umbrueche
+    // Backtick lines (shaders) keep comments — they have real line breaks
     const ParseResult shader = parse("[preset00]\n"
                                      "warp_1=`ret = a; // comment\n"
                                      "warp_2=`ret += b;\n");
@@ -194,7 +194,7 @@ TEST_CASE("MilkParser: per_frame_init_ is not swallowed by per_frame_")
 }
 
 // =============================================================================
-// Custom Waves / Shapes (inkl. MD3-Superset)
+// Custom waves / shapes (incl. MD3 superset)
 // =============================================================================
 
 TEST_CASE("MilkParser: wave params + code slots per index")
@@ -279,7 +279,7 @@ TEST_CASE("MilkParser: sprite section [SPRITE1_BEGIN]..[SPRITE1_END]")
     CHECK(paramInt(s.params, "SpriteColorKey", -1) == 0x00FF00);
     CHECK(paramInt(s.params, "SpriteBlend", -1) == 7);
     CHECK(s.code == "a=1.0;x=0.5;");
-    // nach [SPRITE1_END] geht es im Preset-Rumpf weiter
+    // after [SPRITE1_END] the preset body continues
     CHECK(r.value("fGammaAdj", 0.0) == doctest::Approx(2.0));
 }
 
@@ -296,7 +296,7 @@ TEST_CASE("MilkParser: sprite short form [SPRITE1] (corpus variant)")
 }
 
 // =============================================================================
-// Fehlertoleranz (Import-Analyse §4.3: nie hart scheitern)
+// Error tolerance (import analysis §4.3: never fail hard)
 // =============================================================================
 
 TEST_CASE("MilkParser: handwritten file without [preset00] + // comments")
@@ -308,7 +308,7 @@ TEST_CASE("MilkParser: handwritten file without [preset00] + // comments")
                                 "per_pixel_1=zoom=1.01;\n");
     REQUIRE(r.ok);
     CHECK_FALSE(r.hadPresetSection);
-    CHECK(r.perFrameCode == "cx=0.5; ");  // Inline-Kommentar zeilenweise gestrippt
+    CHECK(r.perFrameCode == "cx=0.5; ");  // Inline comment stripped line by line
     CHECK(r.perPixelCode == "zoom=1.01;");
     REQUIRE(r.warnings.size() == 1);
     CHECK(r.warnings[0].find("[preset00]") != std::string::npos);
@@ -372,7 +372,7 @@ TEST_CASE("MilkParser: parseFile on a file that does not exist -> ok=false")
 }
 
 // =============================================================================
-// Korpus-Laeufe (lokal unversioniert — Smoke, umgebungsabhaengig)
+// Corpus runs (local, unversioned — smoke, dependent on the environment)
 // =============================================================================
 
 namespace {
@@ -430,9 +430,9 @@ TEST_CASE("MilkParser: corpus asset/Milkdrop3 parses without errors")
         return;
     }
     const CorpusStats s = runCorpus(dir);
-    CHECK(s.files >= 352); // Bestand Session 39; darf wachsen
+    CHECK(s.files >= 352); // Stock as of Session 39; may grow
     CHECK(s.failed == 0);
-    CHECK(s.gen3 > 0);     // der MD3-Anteil ist der Grund fuer dieses Pack
+    CHECK(s.gen3 > 0);     // the MD3 share is the reason for this pack
     MESSAGE("Milkdrop3 corpus: ", s.files, " files, generations 1/2/3 = ", s.gen1, "/", s.gen2,
             "/", s.gen3, ", ", s.withWarnings, " with warnings (", s.totalWarnings, " in total)");
 }
@@ -447,9 +447,9 @@ TEST_CASE("MilkParser: corpus winamp_orig (MD2 pack) parses without errors")
         return;
     }
     const CorpusStats s = runCorpus(dir);
-    CHECK(s.files == 558); // fixer Referenzbestand
+    CHECK(s.files == 558); // fixed reference stock
     CHECK(s.failed == 0);
-    CHECK(s.gen1 > 0);     // der MD1-Anteil ist der Grund fuer dieses Pack
+    CHECK(s.gen1 > 0);     // the MD1 share is the reason for this pack
     MESSAGE("Winamp corpus: ", s.files, " files, generations 1/2/3 = ", s.gen1, "/", s.gen2,
             "/", s.gen3, ", ", s.withWarnings, " with warnings (", s.totalWarnings, " in total)");
 }

@@ -1,11 +1,11 @@
 /**
- * @file test_PublishPacken.cpp
- * @brief Publish, Stufe P-A: ein Fund als Paket `.lvdata` Fassung 2
- *        (docs/core-services/Publish_Konzept.md §3; Entscheide P3 a, P5 a)
+ * @file test_PublishPacking.cpp
+ * @brief Publish, stage P-A: a found item as a package `.lvdata` version 2
+ *        (docs/core-services/Publish_Konzept.md §3; decisions P3 a, P5 a)
  *
- * Ohne Ton, ohne Fenster; Bestand wie in `test_PublishSammler`. Der Test
- * liest das Paket als Zip wieder und prueft, dass jede Nennung einer
- * Zugehoerigen schon `user:<name>` heisst.
+ * Without sound, without a window; inventory as in `test_PublishSammler`. The test
+ * reads the package back as a zip and checks that every reference to a
+ * dependency already reads `user:<name>`.
  */
 
 #include "PackageInventory.hpp"
@@ -23,7 +23,7 @@
 namespace
 {
 
-/// Das Paket als Name -> Bytes.
+/// The package as name -> bytes.
 std::map<QString, QByteArray> readPackage(const QString& file)
 {
     std::vector<lumi::core::ZipEntry> entries;
@@ -61,7 +61,7 @@ TEST_SUITE("Publish")
         const QString target = QDir(b.tmp.path()).filePath(pb::packageName(foundItem));
         const pb::PackResult e = pb::pack(foundItem, target, QStringLiteral("1.2.3"));
         REQUIRE_MESSAGE(e.ok, e.errorText.toStdString());
-        CHECK(e.files == 8);  // der Loop und sieben Zugehoerige
+        CHECK(e.files == 8);  // the loop and seven dependencies
 
         const auto content = readPackage(target);
         CHECK(names(content) == QStringList{QStringLiteral("data/contours/herz.lvcontour"),
@@ -74,7 +74,7 @@ TEST_SUITE("Publish")
                                            QStringLiteral("manifest.json"),
                                            QStringLiteral("package/titan.lvloop")});
 
-        // --- das Manifest
+        // --- the manifest
         const QJsonObject manifest = json(content.at(QStringLiteral("manifest.json")));
         CHECK(manifest.value(QStringLiteral("format")).toString() == QLatin1String(lumi::core::databackup::kFormat));
         CHECK(manifest.value(QStringLiteral("version")).toInt() == 2);
@@ -97,7 +97,7 @@ TEST_SUITE("Publish")
         CHECK(pump.value(QStringLiteral("origin")).toString() == QStringLiteral("elsewhere"));
         CHECK(pump.value(QStringLiteral("namedBy")).toArray().at(0).toString() == QStringLiteral("titan"));
 
-        // --- der Loop nennt seine Zugehoerigen beim Namen, Mitgeliefertes und Fehlendes wie vorher
+        // --- the loop refers to its dependencies by name, to bundled and missing things as before
         lp::Loop loop;
         QStringList report;
         REQUIRE(lp::fromJson(json(content.at(QStringLiteral("package/titan.lvloop"))), loop, {}, &report));
@@ -110,10 +110,10 @@ TEST_SUITE("Publish")
                                     QStringLiteral("user:kick_2"), QStringLiteral("user:gibt_es_nicht")});
         CHECK(loop.pattern.at(1).instrument == QStringLiteral("piano"));
         CHECK(loop.pattern.at(2).instrument == QStringLiteral("user:bass"));
-        // kein Pfad des Absenders steht mehr darin
+        // no path of the sender is left in it
         CHECK_FALSE(content.at(QStringLiteral("package/titan.lvloop")).contains(QDir::fromNativeSeparators(b.tmp.path()).toUtf8()));
 
-        // --- das Instrument neben dem Loop nennt das Sample von der Platte als user:snare_hit
+        // --- the instrument next to the loop names the sample from the disk as user:snare_hit
         lp::Instrument pumpInstrument;
         REQUIRE(lp::fromJson(json(content.at(QStringLiteral("data/instruments/pump_bass.lvinst"))), pumpInstrument));
         CHECK(pumpInstrument.title == QStringLiteral("Pump Bass"));
@@ -126,12 +126,12 @@ TEST_SUITE("Publish")
         CHECK(kit.sounds[0].sound == QStringLiteral("user:kick"));
         CHECK(kit.sounds[1].instrument == QStringLiteral("user:bass"));
 
-        // Samples und Formen gehen Byte fuer Byte mit
+        // samples and shapes go along byte for byte
         CHECK(content.at(QStringLiteral("data/samples/kick.wav")) == "eigener kick");
         CHECK(content.at(QStringLiteral("data/samples/kick_2.wav")) == "ein anderer kick");
         CHECK(content.at(QStringLiteral("data/samples/snare_hit.wav")) == "snare");
 
-        // --- ein Programm, das nur Fassung 1 kennt, weist das Paket ab und meldet die neuere Fassung
+        // --- a program that knows only version 1 rejects the package and reports the newer version
         const auto old = lumi::core::databackup::openFile(target, QDir(b.tmp.path()).filePath(QStringLiteral("anderer")));
         CHECK_FALSE(old.ok);
         CHECK(old.errorText.contains(QStringLiteral("1.2.3")));
@@ -157,7 +157,7 @@ TEST_SUITE("Publish")
         REQUIRE(lp::fromJson(json(content.at(QStringLiteral("data/instruments/pump_bass.lvinst"))), pump));
         CHECK(pump.layers.at(0).sample == QStringLiteral("user:snare_hit"));
 
-        // ein Fund, der nicht ok ist, schreibt nichts
+        // a found item that is not ok writes nothing
         const pb::FoundItem broken = pb::collect(QDir(b.free).filePath(QStringLiteral("gibt_es_nicht.lvinst")));
         const QString nothing = QDir(b.tmp.path()).filePath(QStringLiteral("nichts.lvdata"));
         CHECK_FALSE(pb::pack(broken, nothing, QStringLiteral("1.2.3")).ok);

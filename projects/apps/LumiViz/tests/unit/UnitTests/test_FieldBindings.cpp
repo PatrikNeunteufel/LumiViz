@@ -1,16 +1,16 @@
 /**
  ****************************************************************************************
  * @file   test_FieldBindings.cpp
- * @brief  Feldtabelle (Block F, Stufe F1): jeder Eintrag trifft genau sein Feld
+ * @brief  Field table (block F, stage F1): every entry hits exactly its field
  *
  * @details
- * Die Tabelle ist erzeugt (`harvest_field_docs.py`); ihr Zugriff ueber
- * `std::get<T>(p).member` macht ein umbenanntes Feld zum Compilerfehler. Was der
- * Compiler NICHT sieht: ob der JSON-Name eines Eintrags zum Member passt (die
- * JSON-Aliasse `ftype`←`type`, `overrideBlend`←`enabled` …), ob der Typ des
- * Eintrags zum Varianten-Index passt, und ob die Typpflege stimmt. Das prueft
- * dieser Test am Serializer als unabhaengiger Quelle: Wert ueber die Tabelle
- * setzen, `nodeToJson`, und der Wert muss GENAU unter dem JSON-Namen stehen.
+ * The table is generated (`harvest_field_docs.py`); its access via
+ * `std::get<T>(p).member` turns a renamed field into a compiler error. What the
+ * compiler does NOT see: whether the JSON name of an entry matches the member (the
+ * JSON aliases `ftype`←`type`, `overrideBlend`←`enabled` …), whether the type of the
+ * entry matches the variant index, and whether the type maintenance is right. This
+ * test checks that against the serializer as an independent source: set the value through the table,
+ * `nodeToJson`, and the value must stand EXACTLY under the JSON name.
  ****************************************************************************************
  */
 
@@ -36,7 +36,7 @@ namespace ft = lumi::multieffect::fieldtable;
 namespace
 {
 
-/// Ein zulaessiger Wert, der sich von der Vorgabe unterscheidet (NaN = keiner).
+/// A permitted value that differs from the default (NaN = none).
 double counterValue(const ft::Field& f, double defaultValue)
 {
     switch (f.art)
@@ -74,16 +74,16 @@ TEST_SUITE("FieldBindings")
         const auto& all = ft::all();
         std::size_t fields = 0;
         for (const ft::Type* t : all) fields += t->fields.size();
-        CHECK(all.size() > 80);   // Schutz gegen eine Tabelle, die still schrumpft
+        CHECK(all.size() > 80);   // Protection against a table that silently shrinks
         CHECK(fields > 450);
         for (std::size_t i = 0; i < std::variant_size_v<EffectParams>; ++i)
         {
             const ft::Type* t = ft::type(i);
             if (t == nullptr) continue;
-            // Der Eintrag unter Index i beschreibt wirklich den Typ mit Index i.
+            // The entry under index i really describes the type with index i.
             const EffectParams p = [i] {
                 EffectParams out;
-                // Varianten-Alternative i auf Vorgabe konstruieren
+                // Construct variant alternative i with defaults
                 [&]<std::size_t... I>(std::index_sequence<I...>) {
                     ((I == i ? (out.emplace<I>(), true) : false) || ...);
                 }(std::make_index_sequence<std::variant_size_v<EffectParams>>{});
@@ -137,7 +137,7 @@ TEST_SUITE("FieldBindings")
                 CHECK(f.read(n.params) == doctest::Approx(target));
                 const QJsonObject after = nodeToJson(n);
                 CHECK(jsonNumber(after.value(key)) == doctest::Approx(target));
-                // Gegenprobe: kein ANDERES Feld hat sich mitbewegt.
+                // Counter-check: no OTHER field has moved along.
                 for (auto it = previous.constBegin(); it != previous.constEnd(); ++it)
                     if (it.key() != key)
                         CHECK_MESSAGE(after.value(it.key()) == it.value(),
@@ -148,9 +148,9 @@ TEST_SUITE("FieldBindings")
         CHECK(checked > 400);
     }
 
-    // Entscheid Patrik S85: Ganzzahlen und Aufzaehlungen werden ABGESCHNITTEN
-    // (Richtung 0, wie `(int)` in EEL/AVS und wie die Renderer vor der
-    // F2-Migration) — bis S85 rundete die Tabelle (2.6 -> 3).
+    // Decision Patrik S85: integers and enumerations are TRUNCATED
+    // (toward 0, like `(int)` in EEL/AVS and like the renderers before the
+    // F2 migration) — up to S85 the table rounded (2.6 -> 3).
     TEST_CASE("Type care: truncating; switch threshold; enumeration as index")
     {
         int i = 0;
@@ -159,7 +159,7 @@ TEST_SUITE("FieldBindings")
         ft::set(i, -2.6);
         CHECK(i == -2);
         ft::set(i, std::numeric_limits<double>::quiet_NaN());
-        CHECK(i == -2);  // nicht-endlich: Feld bleibt stehen
+        CHECK(i == -2);  // non-finite: the field stays as it is
         ft::set(i, 1e300);
         CHECK(i == std::numeric_limits<int>::max());
         bool b = false;
@@ -175,8 +175,8 @@ TEST_SUITE("FieldBindings")
         CHECK(x == doctest::Approx(0.25));
     }
 
-    // F2b (S85): auch die Module mit eigenem Skript-Host — ausser den
-    // Renderer-eigenen Namen (ft::rendererEigen), die bewusst kein Feld sind.
+    // F2b (S85): also the modules with their own script host — except the
+    // names owned by the renderer (ft::rendererOwned), which deliberately are not fields.
     TEST_CASE("Reference (F5/F2b): every field of a scriptable type is in scriptVariables")
     {
         int types = 0;
@@ -203,7 +203,7 @@ TEST_SUITE("FieldBindings")
             }
             ++types;
         }
-        CHECK(types > 45 + 18);  // 54 ParamSkript + 19 eigene Hosts (Stand S85)
+        CHECK(types > 45 + 18);  // 54 ParamScript + 19 own hosts (as of S85)
     }
 
     TEST_CASE("Classes and carriers: the spot checks from the concept")
@@ -227,6 +227,6 @@ TEST_SUITE("FieldBindings")
         CHECK(alphain->aliasScale == doctest::Approx(1.0 / 255.0));
         const ft::Field* ob = find("setRenderMode", "overrideBlend");
         REQUIRE(ob != nullptr);
-        CHECK(ob->name == "overrideblend");  // bisheriger Skriptname = Schema-Name
+        CHECK(ob->name == "overrideblend");  // previous script name = schema name
     }
 }

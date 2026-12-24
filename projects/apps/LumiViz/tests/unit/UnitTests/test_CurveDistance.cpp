@@ -1,21 +1,21 @@
 /**
  ****************************************************************************************
- * @file   test_Kurvenabstand.cpp
- * @brief  Loop, Stufe 31d-7 B, 7.5.3: der Abstand der Kurven an Huellkurven von Hand
- *         (docs/audio/Spielweisen_Konzept.md §4.1; Entscheide Patrik S155: K3 a, K6 a, K6-1 a)
+ * @file   test_CurveDistance.cpp
+ * @brief  Loop, stage 31d-7 B, 7.5.3: the distance of the curves on envelopes made by hand
+ *         (docs/audio/Spielweisen_Konzept.md §4.1; decisions Patrik S155: K3 a, K6 a, K6-1 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton, ohne Qt-Anwendung: die Huellkurven sind gerechnet (Abfall in dB, Schwebung zweier Moden
- * als |1 + r·e^(i2πft)|), daraus Kurven nach Schroeder und Autokovarianz wie in der Messung.
+ * Without sound, without a Qt application: the envelopes are computed (falloff in dB, beating of two modes
+ * as |1 + r·e^(i2πft)|), and from them curves according to Schroeder and autocovariance as in the measurement.
  *
- * - Gleiche Huellkurve, gleicher Abstand null — auch, wenn eine Seite weiter reicht (gekuerzt).
- * - Der Anteil Abklingen waechst stetig mit der Abweichung von T60.
- * - Der Anteil Schwebung waechst stetig mit der Abweichung der Schwebungsfrequenz und hat ein Minimum
- *   (SM4 a: keine Schwellen, an denen eine Suche haengen bleibt).
- * - Gewicht nach dem Fall der Kurve; die Taste gewichtet gemittelt.
+ * - Same envelope, distance zero — even if one side reaches further (shortened).
+ * - The decay share grows steadily with the deviation of T60.
+ * - The beating share grows steadily with the deviation of the beating frequency and has a minimum
+ *   (SM4 a: no thresholds on which a search gets stuck).
+ * - Weight according to the fall of the curve; the key averaged with weights.
  ****************************************************************************************
  */
 
@@ -35,8 +35,8 @@ namespace
 
 constexpr double kStep = 0.01;
 
-/// Eine Huellkurve von Hand: Abfall mit `t60` ab Rahmen 0, dazu eine Schwebung (zweite Mode `r`-mal so laut,
-/// `schwebungHz` daneben), `rahmen` Rahmen; Boden weit darunter; Bereich [`von`, `bis`).
+/// An envelope made by hand: falloff with `t60` from frame 0, plus a beating (second mode `r` times as loud,
+/// `beatingHz` beside it), `frame` frames; floor far below; range [`from`, `to`).
 Partial envelope(double t60, double r, double beatingHz, std::size_t frame, std::size_t from, std::size_t to)
 {
     Partial t;
@@ -75,17 +75,17 @@ TEST_CASE("Loop curve distance 31d-7 B equal; truncated; continuous (7.5.3)")
         REQUIRE(same.valid);
         CHECK(same.decayDb == doctest::Approx(0.0).scale(1e-12));
         CHECK(same.beatingDb == doctest::Approx(0.0).scale(1e-12));
-        CHECK(same.endPoint == 160);  // 800 Rahmen = 8 s = 160 Punkte
-        CHECK(same.fromPoint == 2);           // Rahmen 10 → der erste Rasterpunkt ab 0,1 s
-        CHECK(same.points == 160 - 20 - 2);  // bis 1 s vor dem Ende
+        CHECK(same.endPoint == 160);  // 800 frames = 8 s = 160 points
+        CHECK(same.fromPoint == 2);           // frame 10 → the first grid point from 0.1 s
+        CHECK(same.points == 160 - 20 - 2);  // up to 1 s before the end
 
         const PartialCurves longer = curvesOf(envelope(4.0, 0.3, 1.0, 1000, 10, 1000));
         const CurveDistance shortened = curveDistance(longer, s);
         REQUIRE(shortened.valid);
         MESSAGE("model reaching further, truncated: decay " << shortened.decayDb << " dB");
         CHECK(shortened.endPoint == 160);
-        CHECK(shortened.decayDb < 0.05);  // das Ende liegt auf dem Raster bis zu einem Punkt verschieden
-        // spaeterer Anfang des Modells: neu bezogen
+        CHECK(shortened.decayDb < 0.05);  // the end lies on the grid, differing by up to one point
+        // later start of the model: referenced anew
         const PartialCurves later = curvesOf(envelope(4.0, 0.3, 1.0, 1000, 60, 800));
         const CurveDistance related = curveDistance(later, s);
         REQUIRE(related.valid);
@@ -128,7 +128,7 @@ TEST_CASE("Loop curve distance 31d-7 B equal; truncated; continuous (7.5.3)")
             else
                 CHECK(d[i] > d[i - 1]);
         }
-        // die Tiefe ebenso: r 0,3 … 0,7
+        // the depth likewise: r 0.3 … 0.7
         std::vector<double> t;
         for (double r = 0.3; r <= 0.701; r += 0.05) t.push_back(curveDistance(curvesOf(envelope(10.0, r, 1.0, 1000, 10, 900)), s).beatingDb);
         CHECK(std::min_element(t.begin(), t.end()) - t.begin() == 4);  // 0,5
@@ -137,7 +137,7 @@ TEST_CASE("Loop curve distance 31d-7 B equal; truncated; continuous (7.5.3)")
 
 TEST_CASE("Loop curve distance S156 missing curve of the model (RV1 a)")
 {
-    // Salamander: T60 4 s ueber 8 s; das Modell faellt immer schneller, zuletzt fehlt ihm die Kurve
+    // Salamander: T60 4 s over 8 s; the model falls faster and faster, in the end it lacks the curve
     const PartialCurves s = curvesOf(envelope(4.0, 0.0, 1.0, 1000, 10, 800));
     std::vector<double> d;
     for (const double t60 : {4.0, 2.0, 1.0, 0.5, 0.25, 0.1, 0.05})
@@ -146,7 +146,7 @@ TEST_CASE("Loop curve distance S156 missing curve of the model (RV1 a)")
     REQUIRE(missing.valid);
     MESSAGE("T60 4 … 0,05 s: " << d[0] << ", " << d[1] << ", " << d[2] << ", " << d[3] << ", " << d[4] << " … " << d.back()
                                 << " dB; without a curve " << missing.decayDb << " dB");
-    // waechst, bis das Modell schneller faellt als das Raster (0,05 s): ab T60 0,25 s gleich dem Fall ohne Kurve
+    // grows until the model falls faster than the grid (0.05 s): from T60 0.25 s equal to the case without a curve
     for (std::size_t i = 1; i <= 3; ++i)
     {
         CAPTURE(i);
@@ -157,17 +157,17 @@ TEST_CASE("Loop curve distance S156 missing curve of the model (RV1 a)")
         CAPTURE(i);
         CHECK(d[i] == doctest::Approx(missing.decayDb).epsilon(1e-9));
     }
-    // nie billiger als ein Modell mit Kurve, und ohne Sprung am Uebergang (T60 0,5 s liegt 0,05 dB darunter)
+    // never cheaper than a model with a curve, and without a jump at the transition (T60 0.5 s lies 0.05 dB below)
     for (const double x : d) CHECK(missing.decayDb >= x - 1e-9);
     CHECK(missing.decayDb - d[3] < 0.5);
-    // dasselbe Gewicht wie mit Kurve
+    // the same weight as with a curve
     CHECK(missing.weight == doctest::Approx(curveDistance(s, s).weight).epsilon(0.05));
 }
 
 TEST_CASE("Loop curve distance 31d-7 B weight and key (7.5.3)")
 {
-    // Fall bis 1 s vor dem Ende: T60 20 s ueber 6 s Bereich faellt etwa 15 dB → Gewicht ≈ 0,25; T60 2 s faellt weit
-    // ueber 60 dB → 1
+    // Fall up to 1 s before the end: T60 20 s over a range of 6 s falls about 15 dB → weight ≈ 0.25; T60 2 s falls far
+    // more than 60 dB → 1
     const PartialCurves flat = curvesOf(envelope(20.0, 0.0, 1.0, 800, 10, 700));
     const PartialCurves steep = curvesOf(envelope(2.0, 0.0, 1.0, 800, 10, 700));
     const CurveDistance af = curveDistance(flat, flat);
@@ -186,7 +186,7 @@ TEST_CASE("Loop curve distance 31d-7 B weight and key (7.5.3)")
     b.weight = 0.25;
     b.decayDb = 0.0;
     b.beatingDb = 0.0;
-    CurveDistance c;  // gilt nicht
+    CurveDistance c;  // does not apply
     c.decayDb = 100.0;
     const std::optional<double> d = keyDistance({a, b, c});
     REQUIRE(d.has_value());

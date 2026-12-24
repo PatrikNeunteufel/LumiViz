@@ -1,18 +1,18 @@
 /**
- * @file test_LoopWaveTaktachse.cpp
- * @brief Loop, Stufe 15e: Wave-Clips in der Taktachse, im Loop-Panel und in Publish
- *        (docs/audio/Loop_Konzept.md §4p; Skizze SK15-1 a, Entscheide WV2 a, WV3 a)
+ * @file test_LoopWaveBarRuler.cpp
+ * @brief Loop, stage 15e: wave clips in the bar ruler, in the Loop panel and in Publish
+ *        (docs/audio/Loop_Konzept.md §4p; sketch SK15-1 a, decisions WV2 a, WV3 a)
  *
- * - Das Modell: `neuerWaveClip` — Laenge aus der Datei bei Bezugstempo, aufgerundet; der Name
- *   nach der Datei; ohne Platz ein neuer Kanal.
- * - Die Taktachse wie im Programm: *New wave clip...* im Menue eines freien Takts, mit
- *   Dateiwahl und der Frage S2 a (gemerkt); die Welle am Clip, die Marken ~ und ♪.
- * - Das Loop-Panel oeffnet fuer ein Wave-Muster den Wave editor; eine Aenderung dort kommt im
- *   Loop an.
- * - Publish packt die Datei als Sample mit, dazu, was die Herkunft nennt (WV2 a, WV7 a).
+ * - The model: `newWaveClip`: length from the file at the reference tempo, rounded up; the name
+ *   after the file; without room a new channel.
+ * - The bar ruler as in the program: *New wave clip...* in the menu of a free bar, with
+ *   file choice and the question S2 a (remembered); the wave on the clip, the markers ~ and ♪.
+ * - The Loop panel opens the Wave editor for a wave pattern; a change there arrives in the
+ *   loop.
+ * - Publish packs the file along as a sample, plus what the origin names (WV2 a, WV7 a).
  *
- * Ohne Ton und ohne gezeigtes Fenster; der Dekodierer liefert drei Sekunden gleichmaessigen Ton.
- * `LUMIVIZ_WAVE_ACHSE_BILD=<datei.png>` legt ein Bild der Taktachse ab.
+ * Without sound and without a shown window; the decoder delivers three seconds of steady tone.
+ * `LUMIVIZ_WAVE_ACHSE_BILD=<datei.png>` stores an image of the bar ruler.
  */
 
 #include <doctest.h>
@@ -79,13 +79,13 @@ struct OwnSettings
     }
 };
 
-/// Drei Sekunden gleichmaessiger Ton, gleich in welcher Rate.
+/// Three seconds of steady tone, whatever the rate.
 std::vector<float> threeSeconds(const QString&, int rate, double)
 {
     return std::vector<float>(static_cast<std::size_t>(2 * 3 * rate), 0.5f);
 }
 
-/// Eine Datei mit Inhalt (gelesen wird ueber den Dekodierer).
+/// A file with content (it is read through the decoder).
 QString write(const QString& folder, const QString& name)
 {
     REQUIRE(QDir().mkpath(folder));
@@ -96,7 +96,7 @@ QString write(const QString& folder, const QString& name)
     return filePath;
 }
 
-/// 120 BPM, 4/4 (ein Takt = 2 s); im Kanal K ein Drum-Clip D (4 Takte) ab Takt 8.
+/// 120 BPM, 4/4 (one bar = 2 s); in channel K a drum clip D (4 bars) from bar 8.
 Loop withDrums()
 {
     Loop loop;
@@ -109,7 +109,7 @@ Loop withDrums()
     return loop;
 }
 
-/// Die Engine aus Pappe, die dekodiert.
+/// The fake engine that decodes.
 class FakeWaveEngine : public fake::FakeMixEngine
 {
 public:
@@ -126,7 +126,7 @@ TEST_SUITE("LoopWaveBarRuler")
     TEST_CASE("Loop Wave 15e: newWaveClip in the model")
     {
         Loop loop = withDrums();
-        // 5 s bei 2 s je Takt: 3 Takte, vor dem Drum-Clip ist Platz
+        // 5 s at 2 s per bar: 3 bars, there is room before the drum clip
         const std::optional<ClipPlace> one = newWaveClip(loop, 0, 0, QStringLiteral("/a/voc.wav"), QStringLiteral("voc"), 5.0);
         REQUIRE(one.has_value());
         CHECK(*one == ClipPlace{0, 0});
@@ -136,17 +136,17 @@ TEST_SUITE("LoopWaveBarRuler")
         CHECK(voc->bars == 3);
         CHECK(voc->wave.file == QStringLiteral("/a/voc.wav"));
         CHECK(voc->wave.referenceBpm == 120.0);
-        // derselbe Titel noch einmal: ein neuer Name; ohne Laenge vier Takte
+        // the same title once more: a new name; without a length four bars
         const std::optional<ClipPlace> two = newWaveClip(loop, 0, 12, QStringLiteral("/a/voc.wav"), QStringLiteral("voc"), 0.0);
         REQUIRE(two.has_value());
         CHECK(loop.findPattern(QStringLiteral("voc 1"))->bars == kBarsNew);
-        // kein Platz (3 Takte ab Takt 6 reichen in den Drum-Clip): ein neuer Kanal
+        // no room (3 bars from bar 6 reach into the drum clip): a new channel
         const std::optional<ClipPlace> three = newWaveClip(loop, 0, 6, QStringLiteral("/a/voc.wav"), QStringLiteral("voc"), 5.0);
         REQUIRE(three.has_value());
         CHECK(three->channel == 1);
         CHECK(loop.channels[1].name == QStringLiteral("voc 2"));
         CHECK(loop.channels[1].clips[0].startBar == 6);
-        // nichts zu tun
+        // nothing to do
         CHECK_FALSE(newWaveClip(loop, 0, 0, QString(), QStringLiteral("x"), 1.0).has_value());
         CHECK_FALSE(newWaveClip(loop, 9, 0, QStringLiteral("/a/voc.wav"), QStringLiteral("x"), 1.0).has_value());
     }
@@ -158,9 +158,9 @@ TEST_SUITE("LoopWaveBarRuler")
         QTemporaryDir folder;
         REQUIRE(folder.isValid());
         const QString file = write(QDir(folder.path()).filePath(QStringLiteral("aufnahmen")), QStringLiteral("voc.wav"));
-        setSampleCopyChoice(SampleCopy::InPlace);  // S2 a gemerkt: keine Frage
+        setSampleCopyChoice(SampleCopy::InPlace);  // S2 a remembered: no question
 
-        BarRuler axis;  // nicht gezeigt
+        BarRuler axis;  // not shown
         axis.resize(900, 260);
         axis.setLoop(withDrums(), true);
         axis.setDecoder(&threeSeconds);
@@ -176,7 +176,7 @@ TEST_SUITE("LoopWaveBarRuler")
             return file;
         });
 
-        // das Menue eines freien Takts: New wave clip... hinter New instrument clip
+        // the menu of a free bar: New wave clip... after New instrument clip
         QStringList texts;
         lumi::ui::setMenuObserverForTests([&](QMenu& menu) -> QAction* {
             QAction* wave = nullptr;
@@ -200,13 +200,13 @@ TEST_SUITE("LoopWaveBarRuler")
         const Pattern* voc = last.findPattern(QStringLiteral("voc"));
         REQUIRE(voc != nullptr);
         CHECK(voc->art == PatternKind::Wave);
-        CHECK(voc->bars == 2);  // 3 s bei 2 s je Takt
+        CHECK(voc->bars == 2);  // 3 s at 2 s per bar
         CHECK(voc->wave.file == file);
         REQUIRE(axis.selection() != nullptr);
         CHECK(axis.selection()->pattern == QStringLiteral("voc"));
         CHECK(axis.waveImage(file).seconds == doctest::Approx(3.0));
 
-        // die Marken
+        // the markers
         Pattern m = *voc;
         CHECK(BarRuler::waveMarker(m).isEmpty());
         m.wave.followsTempo = true;
@@ -249,7 +249,7 @@ TEST_SUITE("LoopWaveBarRuler")
 
     TEST_CASE("Loop Wave 15e: the Loop panel opens the Wave editor")
     {
-        PitchFolder pitch;  // Stufe 15i: der Editor misst im Hintergrund
+        PitchFolder pitch;  // Stage 15i: the editor measures in the background
         Application application;
         OwnSettings settings;
         QTemporaryDir folder;
@@ -258,12 +258,12 @@ TEST_SUITE("LoopWaveBarRuler")
         ServiceContainer services;
         services.registerSingleton<IAudioEngine>(
             [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new FakeWaveEngine); });
-        LoopPanel panel(services);  // nicht gezeigt
+        LoopPanel panel(services);  // not shown
         panel.fresh();
         REQUIRE(panel.barRuler()->insertWaveClip(0, 0, file));
         const Pattern* voc = panel.loop().findPattern(QStringLiteral("voc"));
         REQUIRE(voc != nullptr);
-        CHECK(voc->bars == 2);  // die Taktachse liest die Laenge ueber die Engine
+        CHECK(voc->bars == 2);  // the bar ruler reads the length through the engine
 
         CHECK(panel.waveEditor() == nullptr);
         REQUIRE(panel.openEditor(QStringLiteral("voc"), false));
@@ -273,10 +273,10 @@ TEST_SUITE("LoopWaveBarRuler")
         CHECK(panel.instrumentEditor() == nullptr);
         CHECK(editor->pattern() == QStringLiteral("voc"));
         CHECK(editor->fileInfoText().startsWith(QStringLiteral("3.00 s")));
-        // eine Aenderung im Editor kommt im Loop an
+        // a change in the editor arrives in the loop
         editor->findChild<QDoubleSpinBox*>(QStringLiteral("waveGain"))->setValue(-3.0);
         CHECK(panel.loop().findPattern(QStringLiteral("voc"))->wave.gainDb == -3.0);
-        // die Basis heisst jetzt anders: der Editor folgt ihr
+        // the base has a different name now: the editor follows it
         Loop renamed = panel.loop();
         REQUIRE(renameBase(renamed, QStringLiteral("voc"), QStringLiteral("Lead")));
         panel.setLoop(renamed);
@@ -293,7 +293,7 @@ TEST_SUITE("LoopWaveBarRuler")
         const QString voc = write(recordings, QStringLiteral("voc.wav"));
         const QString kick = write(recordings, QStringLiteral("kick_rec.wav"));
 
-        // die Herkunft: ein Drum-Clip, der ein Sample auf der Platte nennt
+        // the origin: a drum clip that names a sample on disk
         Loop clip;
         Pattern d;
         d.name = QStringLiteral("D");

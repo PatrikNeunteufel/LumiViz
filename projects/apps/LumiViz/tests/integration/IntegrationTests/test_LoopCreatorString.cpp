@@ -1,17 +1,17 @@
 /**
  ****************************************************************************************
- * @file   test_LoopCreatorSaite.cpp
- * @brief  Saiteninstrumente, Stufe 23e: Model und die Gruppen String und Body im
- *         Instrument-Creator (docs/audio/Saiten_Konzept.md §4; Skizze gebilligt,
+ * @file   test_LoopCreatorString.cpp
+ * @brief  String instruments, stage 23e: Model and the groups String and Body in the
+ *         instrument Creator (docs/audio/Saiten_Konzept.md §4; sketch approved,
  *         Patrik S132: S-U1 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton und ohne gezeigtes Fenster. `LUMIVIZ_CREATOR_SAITE_BILD=<datei.png>` legt
- * zwei Bilder ab: eine Saite Waveguide mit Korpus, und (mit `_classic` im Namen)
- * dieselbe als Classic.
+ * Without sound and without a shown window. `LUMIVIZ_CREATOR_SAITE_BILD=<datei.png>` stores
+ * two images: a Waveguide string with a body, and (with `_classic` in the name)
+ * the same one as Classic.
  ****************************************************************************************
  */
 
@@ -64,7 +64,7 @@ Instrument stringIndex(StringModel model)
 TEST_CASE("Loop Instrument Creator string: Model; the groups String and Body — what is shown for which method")
 {
     Application application;
-    InstrumentCreator creator;  // nicht gezeigt: kein Fenster
+    InstrumentCreator creator;  // not shown: no window
     auto* model = creator.findChild<QComboBox*>(QStringLiteral("creatorStringModel"));
     auto* body = creator.findChild<QComboBox*>(QStringLiteral("creatorBody"));
     auto* damping = creator.findChild<QSlider*>(QStringLiteral("creatorDamping"));
@@ -83,7 +83,7 @@ TEST_CASE("Loop Instrument Creator string: Model; the groups String and Body —
     REQUIRE(bodyTitle != nullptr);
     const auto source = [&] { return creator.signalPath()->boxes().front().value; };
 
-    // keine Saite: weder Model noch String noch Body
+    // not a string: neither Model nor String nor Body
     Instrument sinus;
     creator.openInstrument(sinus);
     CHECK(model->isHidden());
@@ -91,7 +91,7 @@ TEST_CASE("Loop Instrument Creator string: Model; the groups String and Body —
     CHECK(bodyTitle->isHidden());
     CHECK(body->isHidden());
 
-    // Classic: Model und Damping wie bisher, keine Gruppen
+    // Classic: Model and Damping as before, no groups
     creator.openInstrument(stringIndex(StringModel::Classic));
     CHECK_FALSE(model->isHidden());
     CHECK(model->currentText() == QStringLiteral("Classic"));
@@ -101,7 +101,7 @@ TEST_CASE("Loop Instrument Creator string: Model; the groups String and Body —
     CHECK(body->isHidden());
     CHECK(source() == QStringLiteral("Plucked string · Classic"));
 
-    // Extended KS ueber die Auswahl: die Gruppen statt Damping
+    // Extended KS through the selection: the groups instead of Damping
     model->setCurrentIndex(model->findData(static_cast<int>(StringModel::ExtendedKs)));
     Q_EMIT model->activated(model->currentIndex());
     CHECK(creator.layer().stringModel == StringModel::ExtendedKs);
@@ -111,11 +111,11 @@ TEST_CASE("Loop Instrument Creator string: Model; the groups String and Body —
     CHECK_FALSE(place->isHidden());
     CHECK_FALSE(body->isHidden());
     CHECK(source() == QStringLiteral("Plucked string · Extended KS"));
-    // ohne Korpus ist Body amount grau
+    // without a body, Body amount is gray
     CHECK(body->currentText() == QStringLiteral("None"));
     CHECK_FALSE(share->isEnabled());
 
-    // die Regler stellen die Schicht
+    // the controls set the layer
     place->setValue(25);
     CHECK(creator.layer().pluckPosition == doctest::Approx(0.25));
     CHECK(place->minimum() == 2);
@@ -124,7 +124,7 @@ TEST_CASE("Loop Instrument Creator string: Model; the groups String and Body —
     CHECK(creator.layer().ringSeconds == doctest::Approx(kRingSecondsMax));
     ringTime->setValue(ringTime->minimum());
     CHECK(creator.layer().ringSeconds == doctest::Approx(kRingSecondsMin));
-    ringTime->setValue(500);  // die Mitte der Skala: das geometrische Mittel, rund 1,73 s
+    ringTime->setValue(500);  // the center of the scale: the geometric mean, about 1.73 s
     CHECK(creator.layer().ringSeconds == doctest::Approx(std::sqrt(kRingSecondsMin * kRingSecondsMax)).epsilon(0.01));
     creator.findChild<QSlider*>(QStringLiteral("creatorStiffness"))->setValue(40);
     CHECK(creator.layer().stiffness == doctest::Approx(0.4));
@@ -137,20 +137,20 @@ TEST_CASE("Loop Instrument Creator string: Model; the groups String and Body —
     share->setValue(80);
     CHECK(creator.layer().bodyAmount == doctest::Approx(0.8));
 
-    // Waveguide: dieselben Gruppen
+    // Waveguide: the same groups
     creator.changeLayer([](Layer& s) { s.stringModel = StringModel::Waveguide; });
     CHECK(source() == QStringLiteral("Plucked string · Waveguide"));
     CHECK_FALSE(stringTitle->isHidden());
     CHECK(body->currentText() == QStringLiteral("Classical guitar"));
 
-    // einklappen: String zu, Body bleibt offen
+    // collapsing: String closed, Body stays open
     creator.setGroupClosed(QStringLiteral("string"), true);
     CHECK(place->isHidden());
     CHECK_FALSE(body->isHidden());
     creator.setGroupClosed(QStringLiteral("string"), false);
     CHECK_FALSE(place->isHidden());
 
-    // zurueck auf Classic: Damping, die Gruppen weg; die Werte bleiben in der Schicht
+    // back to Classic: Damping, the groups gone; the values stay in the layer
     creator.changeLayer([](Layer& s) { s.stringModel = StringModel::Classic; });
     CHECK_FALSE(damping->isHidden());
     CHECK(stringTitle->isHidden());
@@ -163,18 +163,18 @@ TEST_CASE("Loop Instrument Creator string: Model; the groups String and Body —
         wg.title = QStringLiteral("Nylon");
         wg.strings = StringSet{{40, 45, 50, 55, 59, 64}, 0, StringChoice::PerSound, 650.0};
         wg.layers[0].body = BodyKind::Classical;
-        // zwei Tonabnehmer, damit das Saitenbild ihre Marken zeigt (die Gruppe Pickups kommt in Teilschritt 4)
+        // two pickups, so that the string image shows their markers (the group Pickups comes in sub-step 4)
         wg.layers[0].pickupNeck = Pickup{PickupKind::SingleCoil, 160.0};
         wg.layers[0].pickupBridge = Pickup{PickupKind::Humbucker, 41.0};
         shown.openInstrument(wg);
         shown.setAttribute(Qt::WA_DontShowOnScreen);
         shown.resize(1280, 900);
-        shown.show();  // das Layout steht erst nach dem Zeigen; auf den Bildschirm kommt nichts
+        shown.show();  // the layout is only settled after showing; nothing appears on the screen
         QCoreApplication::processEvents();
         CHECK(shown.grab().save(target));
         const QFileInfo info(target);
         CHECK(shown.stringImage()->grab().save(info.dir().filePath(info.completeBaseName() + QStringLiteral("_bild.") + info.suffix())));
-        // die Gruppe Pickups ganz: String und Body eingeklappt
+        // the group Pickups whole: String and Body collapsed
         shown.setGroupClosed(QStringLiteral("string"), true);
         shown.setGroupClosed(QStringLiteral("body"), true);
         QCoreApplication::processEvents();
@@ -197,7 +197,7 @@ void mouse(QWidget& target, QEvent::Type art, QPoint place, Qt::MouseButtons but
     QCoreApplication::sendEvent(&target, &event);
 }
 
-/// Von `von` nach `nach` ziehen, mit der linken Taste.
+/// Drag from `from` to `to`, with the left button.
 void drag(QWidget& target, QPoint from, QPoint to)
 {
     mouse(target, QEvent::MouseButtonPress, from, Qt::LeftButton);
@@ -211,7 +211,7 @@ TEST_CASE("Loop Instrument Creator string: the string image — the markers pluc
 {
     Application application;
     StringImage image;
-    // 600 px Saite fuer 600 mm: ein Punkt ist ein Millimeter
+    // 600 px of string for 600 mm: one pixel is one millimeter
     image.resize(600 + 2 * 14, 92);
     REQUIRE(image.xOf(0.0) - image.xOf(1.0) == 600);
     double stroke = -1.0;
@@ -224,25 +224,25 @@ TEST_CASE("Loop Instrument Creator string: the string image — the markers pluc
     });
     image.set(0.25, 600.0, {Pickup{PickupKind::SingleCoil, 150.0}, Pickup{PickupKind::Humbucker, 40.0}}, true);
 
-    // wo die Marken stehen, und was die Maus dort greift
+    // where the markers are, and what the mouse grabs there
     CHECK(image.placeOf(StringImage::HandleStroke).x() == image.xOf(0.25));
     CHECK(image.placeOf(StringImage::HandleNeck).x() == image.xOf(150.0 / 600.0));
     CHECK(image.gripAt(image.placeOf(StringImage::HandleStroke)) == StringImage::HandleStroke);
     CHECK(image.gripAt(image.placeOf(StringImage::HandleNeck)) == StringImage::HandleNeck);
     CHECK(image.gripAt(image.placeOf(StringImage::HandleBridge)) == StringImage::HandleBridge);
-    // ein Humbucker greift man auch an seiner zweiten Spule (18 mm zum Sattel hin)
+    // a humbucker can also be grabbed at its second coil (18 mm toward the nut)
     CHECK(image.gripAt(QPoint(image.xOf(58.0 / 600.0), image.placeOf(StringImage::HandleBridge).y())) == StringImage::HandleBridge);
-    // daneben nichts
+    // nothing beside it
     CHECK(image.gripAt(QPoint(image.xOf(0.4), image.placeOf(StringImage::HandleStroke).y())) == StringImage::NoHandle);
 
-    // der Zeiger wechselt ueber einer Marke — und zurueck, wenn die Maus weiterzieht
+    // the cursor changes over a marker — and back when the mouse moves on
     mouse(image, QEvent::MouseMove, image.placeOf(StringImage::HandleStroke), Qt::NoButton);
     CHECK(image.testAttribute(Qt::WA_SetCursor));
     CHECK(image.cursor().shape() == Qt::SizeHorCursor);
     mouse(image, QEvent::MouseMove, QPoint(image.xOf(0.45), 10), Qt::NoButton);
-    CHECK(image.cursor().shape() == Qt::ArrowCursor);  // (ein Fenster ohne Eltern behaelt WA_SetCursor)
+    CHECK(image.cursor().shape() == Qt::ArrowCursor);  // (a window without a parent keeps WA_SetCursor)
 
-    // pluck ziehen: der Anteil folgt der Maus, in den Grenzen der Schicht
+    // dragging pluck: the share follows the mouse, within the limits of the layer
     drag(image, image.placeOf(StringImage::HandleStroke), QPoint(image.xOf(0.4), 20));
     CHECK(stroke == doctest::Approx(0.4).epsilon(0.005));
     drag(image, image.placeOf(StringImage::HandleStroke), QPoint(image.xOf(0.0) + 30, 20));
@@ -250,7 +250,7 @@ TEST_CASE("Loop Instrument Creator string: the string image — the markers pluc
     drag(image, image.placeOf(StringImage::HandleStroke), QPoint(image.xOf(1.0), 20));
     CHECK(stroke == kPluckPositionMax);
 
-    // neck ziehen: die Lage in mm vom Steg, auf den Millimeter
+    // dragging neck: the position in mm from the bridge, to the millimeter
     drag(image, image.placeOf(StringImage::HandleNeck), QPoint(image.xOf(200.0 / 600.0), 60));
     CHECK(slot == 0);
     CHECK(mm == 200.0);
@@ -258,14 +258,14 @@ TEST_CASE("Loop Instrument Creator string: the string image — the markers pluc
     CHECK(slot == 1);
     CHECK(mm == 25.0);
 
-    // ein Piezo steht fest am Steg; ohne Tonabnehmer (Extended KS) gibt es keine Marken darunter
+    // a piezo is fixed at the bridge; without pickups (Extended KS) there are no markers below
     image.set(0.25, 600.0, {Pickup{}, Pickup{PickupKind::Piezo, 0.0}}, true);
     CHECK(image.placeOf(StringImage::HandleBridge) == QPoint(-1, -1));
     CHECK(image.placeOf(StringImage::HandleNeck) == QPoint(-1, -1));
     image.set(0.25, 600.0, {Pickup{PickupKind::SingleCoil, 150.0}, Pickup{}}, false);
     CHECK(image.gripAt(QPoint(image.xOf(0.25), 60)) == StringImage::NoHandle);
 
-    // im Creator: das Ziehen stellt die Schicht
+    // in the Creator: dragging sets the layer
     InstrumentCreator creator;
     Instrument wg = stringIndex(StringModel::Waveguide);
     wg.strings = StringSet{{40, 45, 50, 55, 59, 64}, 0, StringChoice::PerSound, 600.0};
@@ -277,10 +277,10 @@ TEST_CASE("Loop Instrument Creator string: the string image — the markers pluc
     imCreator->resize(600 + 2 * 14, 92);
     drag(*imCreator, imCreator->placeOf(StringImage::HandleStroke), QPoint(imCreator->xOf(0.3), 20));
     CHECK(creator.layer().pluckPosition == doctest::Approx(0.3).epsilon(0.005));
-    CHECK(creator.findChild<QSlider*>(QStringLiteral("creatorPluckPosition"))->value() == 30);  // der Regler zieht nach
+    CHECK(creator.findChild<QSlider*>(QStringLiteral("creatorPluckPosition"))->value() == 30);  // the control follows
     drag(*imCreator, imCreator->placeOf(StringImage::HandleNeck), QPoint(imCreator->xOf(120.0 / 600.0), 60));
     CHECK(creator.layer().pickupNeck.mmFromBridge == 120.0);
-    // Classic: kein Saitenbild
+    // Classic: no string image
     creator.changeLayer([](Layer& s) { s.stringModel = StringModel::Classic; });
     CHECK(imCreator->isHidden());
 }
@@ -314,13 +314,13 @@ TEST_CASE("Loop Instrument Creator string: the group Pickups — Pickup select; 
         Q_EMIT selection->activated(selection->currentIndex());
     };
 
-    // Extended KS: keine Tonabnehmer
+    // Extended KS: no pickups
     creator.openInstrument(stringIndex(StringModel::ExtendedKs));
     CHECK(title->isHidden());
     CHECK(neckKind->parentWidget()->isHidden());
     CHECK(cable->isHidden());
 
-    // Waveguide: die Gruppe, beide Plaetze auf None — die Position grau, Pickup select grau, Cable wirkungslos
+    // Waveguide: the group, both slots at None — the position gray, Pickup select gray, Cable without effect
     Instrument wg = stringIndex(StringModel::Waveguide);
     wg.strings = StringSet{{40, 45, 50, 55, 59, 64}, 0, StringChoice::PerSound, 648.0};
     creator.openInstrument(wg);
@@ -331,47 +331,47 @@ TEST_CASE("Loop Instrument Creator string: the group Pickups — Pickup select; 
     CHECK_FALSE(takeBoth->isEnabled());
     CHECK_FALSE(cable->isEnabled());
     CHECK(resonance->text() == QStringLiteral("Cable works only with a single coil or humbucker"));
-    CHECK(neckPlace->value() == 160.0);  // die Vorgaben aus Zollner 2.8.2
+    CHECK(neckPlace->value() == 160.0);  // the defaults from Zollner 2.8.2
     CHECK(bridgePlace->value() == 40.0);
-    CHECK(neckPlace->maximum() == 648.0);  // nicht weiter als die Saite
+    CHECK(neckPlace->maximum() == 648.0);  // no further than the string
 
-    // ein Single coil am Hals: die Position stellt sich, Cable wirkt, die Resonanz steht da
+    // a single coil at the neck: the position can be set, Cable takes effect, the resonance is displayed
     select(neckKind, PickupKind::SingleCoil);
     CHECK(creator.layer().pickupNeck.art == PickupKind::SingleCoil);
     CHECK(neckPlace->isEnabled());
     CHECK(cable->isEnabled());
     CHECK(resonance->text().startsWith(QStringLiteral("Resonance: neck ≈ ")));
-    CHECK_FALSE(takeBoth->isEnabled());  // der andere Platz ist leer: es gibt nichts zu waehlen
+    CHECK_FALSE(takeBoth->isEnabled());  // the other slot is empty: there is nothing to select
     neckPlace->setValue(152.0);
     CHECK(creator.layer().pickupNeck.mmFromBridge == 152.0);
 
-    // ein Humbucker am Steg: Pickup select wird waehlbar
+    // a humbucker at the bridge: Pickup select becomes selectable
     select(bridgeKind, PickupKind::Humbucker);
     CHECK(takeBoth->isEnabled());
-    CHECK(takeBoth->isChecked());  // die Vorgabe: Both
+    CHECK(takeBoth->isChecked());  // the default: Both
     takeBridge->click();
     CHECK(creator.layer().pickupSelection == PickupSelection::Bridge);
     CHECK(takeBridge->isChecked());
     CHECK(resonance->text().contains(QStringLiteral("bridge ≈ ")));
-    // mehr Kapazitaet: die Resonanz sinkt
+    // more capacitance: the resonance falls
     const double previous = pickupResonance(PickupKind::SingleCoil, creator.layer().cablePf).hz;
     cable->setValue(1500);
     CHECK(creator.layer().cablePf == 1500.0);
     CHECK(pickupResonance(PickupKind::SingleCoil, 1500.0).hz < previous);
 
-    // ein Piezo am Steg: seine Position ist grau (er sitzt unter dem Steg)
+    // a piezo at the bridge: its position is gray (it sits below the bridge)
     select(bridgeKind, PickupKind::Piezo);
     CHECK_FALSE(bridgePlace->isEnabled());
     CHECK(takeBoth->isEnabled());
     CHECK_FALSE(resonance->text().contains(QStringLiteral("bridge")));
 
-    // die Tonabnehmer-Marken im Saitenbild folgen dem Type
+    // the pickup markers in the string image follow the Type
     StringImage* image = creator.stringImage();
     image->resize(600 + 2 * 14, 92);
     CHECK(image->placeOf(StringImage::HandleNeck).x() == image->xOf(152.0 / 648.0));
-    CHECK(image->placeOf(StringImage::HandleBridge) == QPoint(-1, -1));  // Piezo: keine ziehbare Marke
+    CHECK(image->placeOf(StringImage::HandleBridge) == QPoint(-1, -1));  // Piezo: no draggable marker
 
-    // einklappen
+    // collapsing
     creator.setGroupClosed(QStringLiteral("pickups"), true);
     CHECK(neckKind->parentWidget()->isHidden());
     CHECK(cable->isHidden());

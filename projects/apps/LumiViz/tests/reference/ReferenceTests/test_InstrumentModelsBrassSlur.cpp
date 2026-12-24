@@ -1,23 +1,24 @@
 /**
  ****************************************************************************************
- * @file   test_InstrumentModelsBlechBindung.cpp
- * @brief  InstrumentModels, Stufe 34m-10h: gebundene Noten am Kern `lipReed` (Klasse 7) — die Kette als ein Ton
- *         (docs/modellierung/lippe-rohr/2026-12-20_S294_herleitung_bindung.md, Teilplan §9)
+ * @file   test_InstrumentModelsBrassSlur.cpp
+ * @brief  InstrumentModels, stage 34m-10h: slurred notes on the core `lipReed` (class 7) — the chain as one tone
+ *         (docs/modellierung/lippe-rohr/2026-12-20_S294_herleitung_bindung.md, sub-plan §9)
  *
  * @author Patrik Neunteufel
- * @date   Dezember 2026
+ * @date   December 2026
  *
  * @details
- * Ohne Qt-Anwendung, ohne Ton. Gestimmt wie ausgeliefert: die Kurven aus `werte/blech_ic.txt`.
+ * Without a Qt application, without sound. Tuned as shipped: the curves from `werte/blech_ic.txt`.
  *
- * - **34m-10h-1:** Staerke und Rest je Glied (`KettenNote::stufe`), ein Schub und eine laufende Expression ueber die Kette, ein
- *   Triller; und die Schwellen der Herleitung an ihren 87 Paaren bei drei Staerken (Messkette `InstrumentMeasure/Bindung`),
- *   jede zweite Note gegen dieselbe Note allein. `LUMIVIZ_34M10H_MESSUNG=<datei.md>` haengt jeden Lauf an die Datei.
- * - **34m-10h-2:** die Bindung je Note (BH1 a, BH3 a) — *Soft tongue* gegen die Mulden der Herleitung, der leichte Stoss der
- *   Posaune im *Legato*, *Slide* ueber den Zug und ueber die Lippe; der Abriss des Lippenglissandos in der Tiefe als bekannte
- *   Abweichung mit Wert.
- * - **34m-10h-5 (S297, BH4 a):** alle 192 Ventilpaare der Trompete bis zur grossen Terz im Leisen — der Einbruch nach dem
- *   Wechsel. Die 24 Paare der Herleitung enthielten die betroffenen nicht.
+ * - **34m-10h-1:** strength and rest per link (`ChainNote::velocityLevel`), a boost and a running Expression over the
+ *   chain, a trill; and the thresholds of the derivation at its 87 pairs at three strengths (measurement chain
+ *   `InstrumentMeasure/Bindung`), every second note against the same note alone. `LUMIVIZ_34M10H_MESSUNG=<datei.md>`
+ *   appends every run to the file.
+ * - **34m-10h-2:** the slur per note (BH1 a, BH3 a) — *Soft tongue* against the dips of the derivation, the light
+ *   tonguing of the trombone in *Legato*, *Slide* through the slide and through the lip; the break-off of the lip
+ *   glissando in the low range as a known deviation with its value.
+ * - **34m-10h-5 (S297, BH4 a):** all 192 valve pairs of the trumpet up to the major third in soft playing — the drop
+ *   after the change. The 24 pairs of the derivation did not contain the affected ones.
  ****************************************************************************************
  */
 
@@ -54,7 +55,7 @@ constexpr int kRate = 48000;
 
 double cent(double a, double b) { return a > 0.0 && b > 0.0 ? 1200.0 * std::log2(a / b) : 1e9; }
 
-/// Die gestimmten Kurven aus `werte/blech_ic.txt` (Zeilen `kurve <instrument> <wert> <note> <hex> …`).
+/// The tuned curves from `werte/blech_ic.txt` (lines `curve <instrument> <value> <note> <hex> …`).
 const std::map<std::string, std::map<std::string, Curve>>& tunedCurves()
 {
     static const auto all = [] {
@@ -80,7 +81,7 @@ const std::map<std::string, std::map<std::string, Curve>>& tunedCurves()
     return all;
 }
 
-/// Ein Instrument gestimmt, Bezug 1 (der Ausgang in Pa).
+/// An instrument tuned, reference 1 (the output in Pa).
 const BrassPerformance& tuned(const std::string& name)
 {
     static const std::map<std::string, BrassPerformance> all = [] {
@@ -115,7 +116,8 @@ Audio compute(const BrassPerformance& s, const BrassStroke& a, double durationS)
 
 Frames frames(double s) { return static_cast<Frames>(std::llround(s * kRate)); }
 
-/// Ein Auftrag aus Noten (Beginn in s, Taste, Stufe der Note oder ohne), jede bis zum Beginn der naechsten, die letzte bis `endeS`.
+/// A job made of notes (start in s, key, velocity level of the note or none), each until the start of the next one, the
+/// last until `endS`.
 struct JobNote
 {
     double abS;
@@ -145,7 +147,7 @@ ToneJob chainFrom(const BrassPerformance& s, const std::vector<JobNote>& notes, 
 
 Audio computeJob(const BrassPerformance& s, const ToneJob& a) { return compute(s, strokeFrom(a, s), static_cast<double>(a.frames) / kRate); }
 
-/// Die Paare der Herleitung S294 (§4): je Instrument, beide Richtungen je Zeile `a>b`.
+/// The pairs of the derivation S294 (§4): per instrument, both directions per line `a>b`.
 const std::map<std::string, std::string>& pairsText()
 {
     static const std::map<std::string, std::string> p = {
@@ -174,7 +176,7 @@ double medianOf(std::vector<double> v)
     return v.empty() ? 0.0 : v[v.size() / 2];
 }
 
-/// Ein Lauf ueber den Wechsel und die zweite Note allein.
+/// One run over the change and the second note alone.
 struct Run
 {
     int n1 = 0, n2 = 0;
@@ -187,7 +189,7 @@ struct Run
 
 constexpr double kStrengths[] = {0.2, 0.5, 0.9};
 
-/// Jedes Paar mal drei Staerken mit dieser Bindung; die zweite Note gegen dieselbe Note allein (gleich lang).
+/// Every pair times three strengths with this slur; the second note against the same note alone (equally long).
 std::vector<Run> computePairs(const BrassPerformance& s, const std::vector<std::pair<int, int>>& pairs, Slur slur)
 {
     const bool modal = s.resonator == Resonator::Modal;
@@ -225,7 +227,7 @@ std::vector<Run> computePairs(const BrassPerformance& s, const std::vector<std::
     return runs;
 }
 
-/// Alle Laeufe als Tabelle in die Datei aus `LUMIVIZ_34M10H_MESSUNG` (angehaengt, eine Ueberschrift je Satz).
+/// All runs as a table into the file from `LUMIVIZ_34M10H_MESSUNG` (appended, one heading per set).
 void write(const std::string& preparedSet, const std::string& instrument, const std::vector<Run>& runs)
 {
     const char* target = std::getenv("LUMIVIZ_34M10H_MESSUNG");
@@ -244,7 +246,7 @@ void write(const std::string& preparedSet, const std::string& instrument, const 
     REQUIRE(f.good());
 }
 
-/// Mulde (Median, tiefste) und Abrisse einer Auswahl.
+/// Dip (median, deepest) and break-offs of a selection.
 struct Overview
 {
     std::size_t runs = 0, breaksOff = 0;
@@ -290,11 +292,11 @@ TEST_CASE("InstrumentModels 34m-10h-1 core lipReed: strength and rest per note o
     {
         CAPTURE(f.name);
         const BrassPerformance& s = tuned(f.name);
-        // ohne Angabe gilt die Stufe des Auftrags: Abtastwert fuer Abtastwert wie ausdruecklich angegeben
+        // without a spec the velocity level of the job applies: sample for sample as when stated explicitly
         const Audio without = computeJob(s, chainFrom(s, {{0.0, f.n1, {}}, {f.ab, f.n2, {}}}, f.duration, -6, 0.6));
         const Audio with = computeJob(s, chainFrom(s, {{0.0, f.n1, -6}, {f.ab, f.n2, -6}}, f.duration, 0, 0.6));
         CHECK(without.soundPressure == with.soundPressure);
-        // leise → laut, laut → leise, und unter die Dynamik der Taste (der Rest als Pegel, BD3 a)
+        // soft → loud, loud → soft, and below the dynamics of the key (the rest as level, BD3 a)
         for (const auto& [st1, st2] : std::vector<std::pair<int, int>>{{-14, -2}, {-2, -14}, {-4, -34}})
         {
             CAPTURE(st1);
@@ -326,7 +328,8 @@ TEST_CASE("InstrumentModels 34m-10h-1 core lipReed: expression and breath run ov
         }
         return a;
     };
-    // die Stufen ueber der Dynamik der Tasten (4,7 und 5,2 dB) — darunter waere die Staerke 0 und die Spuren ohne Wirkung
+    // the levels above the dynamics of the keys (4.7 and 5.2 dB) — below that the strength would be 0 and the lanes
+    // without effect
     const ToneJob chain = chainFrom(s, {{0.0, 65, 0}, {ab, 70, -2}}, duration, 0, duration);
     const ToneJob alone = chainFrom(s, {{0.0, 70, -2}}, duration, 0, duration);
     const struct
@@ -351,9 +354,9 @@ TEST_CASE("InstrumentModels 34m-10h-1 core lipReed: expression and breath run ov
         CHECK(std::abs(m.level2Db - e.levelDb) <= 1.0);
         CHECK(std::abs(cent(m.hz2, e.hz)) <= 15.0);
     }
-    CHECK(level[1] > level[0] + 1.0);  // der volle Atem lauter als die halbe Expression, der Schub darueber
+    CHECK(level[1] > level[0] + 1.0);  // the full breath louder than half the Expression, the boost above it
     CHECK(level[2] > level[1] + 0.5);
-    // ein Verlauf, der ueber die ganze Kette gleich bleibt, klingt wie der feste Wert
+    // a contour that stays the same over the whole chain sounds like the fixed value
     const Audio fixed = computeJob(s, withLanes(chain, {{0.0, 0.7}}, {}));
     const Audio same = computeJob(s, withLanes(chain, {{0.0, 0.7}, {2.0, 0.7}}, {}));
     double largest = 0.0, magnitude = 0.0;
@@ -367,12 +370,13 @@ TEST_CASE("InstrumentModels 34m-10h-1 core lipReed: expression and breath run ov
 
 TEST_CASE("InstrumentModels 34m-10h-1 core lipReed: a trill of short slurred notes keeps standing and slide and valves follow")
 {
-    // die Zeit der Hand an den abgelesenen Wegen (Ekdahl 2001 Abb. 5.4: 0,43 m; Kemp u. a. 2015 Abb. 2: 0,30 m)
+    // the time of the hand on the paths read off (Ekdahl 2001 Fig. 5.4: 0.43 m; Kemp et al. 2015 Fig. 2: 0.30 m)
     const BrassPerformance& p = tuned("trombone");
     CHECK(handTimeS(p, 0.86) == doctest::Approx(0.364).epsilon(0.01));
     CHECK(handTimeS(p, -0.60) == doctest::Approx(0.304).epsilon(0.01));
     CHECK(handTimeS(p, 0.0) == 0.0);
-    // Wechsel dichter als die Uebergaenge (200 ms Druck, bis 160 ms Zug): der Ton steht zwischen den Noten und kommt am Ende an
+    // changes denser than the transitions (200 ms pressure, up to 160 ms slide): the tone holds between the notes and
+    // arrives at the end
     const struct
     {
         const char* name;
@@ -393,7 +397,7 @@ TEST_CASE("InstrumentModels 34m-10h-1 core lipReed: a trill of short slurred not
         const double f1 = targetToneHz(s, f.n1), f2 = targetToneHz(s, f.n2);
         const lumi::measure::EndTone a = lumi::measure::measureEnd(t.soundPressure, t.cup, kRate, f1, f2);
         const lumi::measure::EndTone b = lumi::measure::measureEnd(alone.soundPressure, alone.cup, kRate, f1, f2);
-        // der leiseste Abschnitt von 30 ms im Triller gegen den Dauerton
+        // the softest section of 30 ms in the trill against the sustained tone
         double softest = 1e9;
         for (double ab = preRoll; ab + 0.03 < last; ab += 0.01)
         {
@@ -415,7 +419,8 @@ TEST_CASE("InstrumentModels 34m-10h-1 guard: the 87 pairs of the derivation S294
     {
         CAPTURE(name);
         BrassPerformance s = tuned(name);
-        s.legatoTonguingDepth = 0.0;  // die Schwellen der Herleitung §9 gelten dem Wechsel ohne Zunge; den Stoss der Posaune prueft 34m-10h-2
+        s.legatoTonguingDepth = 0.0;  // the thresholds of the derivation §9 apply to the change without tongue; the
+                                      // tonguing of the trombone is checked by 34m-10h-2
         const bool modal = s.resonator == Resonator::Modal;
         const std::vector<Run> runs = computePairs(s, pairsFrom(pairsText().at(name)), Slur::Legato);
         write("Legato ohne Stoss", name, runs);
@@ -433,8 +438,8 @@ TEST_CASE("InstrumentModels 34m-10h-1 guard: the 87 pairs of the derivation S294
             jumpMax = std::max(jumpMax, l.m.jumpDb);
             toneMax = std::max(toneMax, std::abs(l.tone()));
             levelMax = std::max(levelMax, std::abs(l.level()));
-            // bekannte Abweichung: der 2. Naturton des Alphorns (Taste 42) schwingt langsam ein — gemessen S294 bis 1,2 s auf ihn,
-            // 0,19 s von ihm
+            // known deviation: the 2nd natural tone of the alphorn (key 42) settles slowly — measured S294 up to 1.2 s
+            // onto it, 0.19 s from it
             const bool second = modal && (l.n1 == 42 || l.n2 == 42);
             CHECK(l.m.anMs >= 0.0);
             if (second)
@@ -457,9 +462,9 @@ TEST_CASE("InstrumentModels 34m-10h-1 guard: the 87 pairs of the derivation S294
 
 TEST_CASE("InstrumentModels 34m-10h-5 guard: soft valve slurs of the trumpet do not collapse (BH4 a)")
 {
-    // S297: im Arban verloren 29 von 336 gebundenen Noten mehr als 6 dB; Ursache war die Ventilzeit von 20 ms (Protokoll
-    // `proben/2026-12-20_S297_boegen_messung.md` §3). Ein Einbruch: mehr als 60 ms nach dem Wechsel noch mehr als 6 dB unter dem
-    // stehenden Ton der zweiten Note. Bekannte Abweichung mit 10 ms: hoechstens 6 von 192 Paaren, hoechstens 110 ms.
+    // S297: in the Arban 29 of 336 slurred notes lost more than 6 dB; the cause was the valve time of 20 ms (log
+    // `proben/2026-12-20_S297_boegen_messung.md` §3). A drop: more than 60 ms after the change still more than 6 dB
+    // below the stable tone of the second note. Known deviation with 10 ms: at most 6 of 192 pairs, at most 110 ms.
     const BrassPerformance& s = tuned("trumpet");
     std::vector<std::pair<int, int>> pairs;
     for (int a = 55; a <= 80; ++a)
@@ -504,7 +509,7 @@ TEST_CASE("InstrumentModels 34m-10h-5 guard: soft valve slurs of the trumpet do 
 
 TEST_CASE("InstrumentModels 34m-10h-2 guard: Soft tongue lowers the level at the change as derived and the trombone tongues in the legato where the slide moves (BH1 a)")
 {
-    // Herleitung S294 §7: Mulde Median auf / ab bei 50 % ueber 60 ms
+    // derivation S294 §7: dip median up / down at 50 % over 60 ms
     const struct
     {
         const char* name;
@@ -528,7 +533,7 @@ TEST_CASE("InstrumentModels 34m-10h-2 guard: Soft tongue lowers the level at the
         CHECK(std::abs(isOpen.median - f.isOpen) <= 1.5);
         CHECK(std::abs(ab.median - f.ab) <= 1.5);
     }
-    // die Posaune im Legato: der Stoss nur, wo der Zug laeuft
+    // the trombone in legato: the tonguing only where the slide moves
     const BrassPerformance& s = tuned("trombone");
     const auto tonguingOf = [&](int n1, int n2, Slur b) {
         BrassStroke a;
@@ -537,7 +542,7 @@ TEST_CASE("InstrumentModels 34m-10h-2 guard: Soft tongue lowers the level at the
     };
     CHECK(tonguingOf(58, 54, Slur::Legato) == 0.3);
     CHECK(tonguingOf(58, 54, Slur::Soft) == 0.5);
-    CHECK(tonguingOf(58, 62, Slur::Legato) == 0.0);  // 1 cm Zug
+    CHECK(tonguingOf(58, 62, Slur::Legato) == 0.0);  // 1 cm of slide
     CHECK(tonguingOf(58, 62, Slur::Soft) == 0.5);
     const std::vector<Run> legato = computePairs(s, pairsFrom(pairsText().at("trombone")), Slur::Legato);
     write("Legato der Posaune mit Stoss", "trombone", legato);
@@ -549,7 +554,7 @@ TEST_CASE("InstrumentModels 34m-10h-2 guard: Soft tongue lowers the level at the
         CHECK(std::abs(l.tone()) <= 15.0);
         CHECK(std::abs(l.level()) <= 1.0);
         CHECK_FALSE(l.m.breaksOff());
-        CHECK(l.m.dipDb >= -26.0);  // Herleitung §7: −25,5 dB
+        CHECK(l.m.dipDb >= -26.0);  // derivation §7: −25.5 dB
     }
     MESSAGE("trombone Legato up: " << text(overview(legato, upward)) << "; down: " << text(overview(legato, isDownward)));
 }
@@ -578,13 +583,13 @@ TEST_CASE("InstrumentModels 34m-10h-2 guard: Slide of the trombone glides over t
         CHECK_FALSE(l.m.breaksOff());
         if (w.glideS <= 0.0)
         {
-            ++legato;  // der Zug reicht nicht
+            ++legato;  // the slide does not reach
             CHECK(std::abs(l.tone()) <= 15.0);
             continue;
         }
         CHECK(l.m.dipDb >= -3.0);
         low = std::min(low, l.m.dipDb);
-        CHECK(w.glideS >= handTimeS(s, st.extra[1] - st.extra[0]) - 1e-12);  // nie schneller als die Hand
+        CHECK(w.glideS >= handTimeS(s, st.extra[1] - st.extra[0]) - 1e-12);  // never faster than the hand
         const bool out = w.lipNote != l.n2;
         alternatePositions += out ? 1 : 0;
         CHECK(std::abs(l.tone()) <= (out ? 20.0 : 5.0));
@@ -592,9 +597,9 @@ TEST_CASE("InstrumentModels 34m-10h-2 guard: Slide of the trombone glides over t
     }
     MESSAGE("Slide of the trombone: " << runs.size() << " runs, of these alternate position " << alternatePositions << ", slide not long enough " << legato
                                   << "; dip deepest " << low << " dB, tone tuned " << toneTuned << " / alternate position " << toneOff << " Cent");
-    CHECK(controller(65, 62).changes[1].lipNote == 65);  // 5. Teilton gestimmt, gespielt auf dem 6.
-    CHECK(controller(62, 65).changes[1].glideS == 0.0);   // kuerzer als geschlossen
-    // die Dauer: 50 ms je Halbton, am Zug wenigstens die Zeit der Hand, hoechstens die Note davor
+    CHECK(controller(65, 62).changes[1].lipNote == 65);  // tuned on the 5th partial, played on the 6th.
+    CHECK(controller(62, 65).changes[1].glideS == 0.0);   // shorter than closed
+    // the duration: 50 ms per semitone, on the slide at least the time of the hand, at most the note before it
     CHECK(controller(58, 54).changes[1].glideS > 0.2);
     BrassStroke brief;
     brief.chain = {{0.0, 58, targetToneHz(s, 58)}, {0.1, 54, targetToneHz(s, 54), false, Slur::Slide}};
@@ -614,7 +619,7 @@ TEST_CASE("InstrumentModels 34m-10h-2 guard: Slide on a fixed bore is the lip gl
         CHECK(std::abs(l.tone()) <= 15.0);
         CHECK(std::abs(l.level()) <= 1.0);
         CHECK_FALSE(l.m.breaksOff());
-        CHECK(l.m.dipDb >= -27.0);  // gemessen −26,0 dB (74 → 65 im pp), im mf und ff −16 dB
+        CHECK(l.m.dipDb >= -27.0);  // measured −26.0 dB (74 → 65 at pp), at mf and ff −16 dB
         if (l.e > 0.3) CHECK(l.m.dipDb >= -16.0);
         CHECK(l.m.jumpDb <= 20.0);
     }
@@ -627,16 +632,17 @@ TEST_CASE("InstrumentModels 34m-10h-2 guard: Slide on a fixed bore is the lip gl
         CAPTURE(l.n1);
         CAPTURE(l.n2);
         CAPTURE(l.e);
-        // bekannte Abweichung: hinab auf den 2. Naturton (54 → 42) steht die Note nach 2,5 s noch nicht (im pp 45 dB zu leise)
+        // known deviation: down to the 2nd natural tone (54 → 42) the note is not yet stable after 2.5 s (45 dB too
+        // soft at pp)
         if (l.n2 != 42)
         {
-            CHECK(std::abs(l.tone()) <= 15.0);  // sonst kommt sie ueberall an, auch nach einem Abriss
+            CHECK(std::abs(l.tone()) <= 15.0);  // otherwise it arrives everywhere, even after a break-off
             CHECK(std::abs(l.level()) <= 1.0);
         }
-        // aufwaerts und abwaerts bis zum 6. Naturton (Taste 61) ohne Abriss
+        // upwards, and downwards to the 6th natural tone (key 61), without a break-off
         if (upward(l) || l.n2 >= 61) CHECK_FALSE(l.m.breaksOff());
     }
-    // bekannte Abweichung: hinab unter den 6. Naturton (Herleitung §8: bei 600 ms 5 von 12, tiefste −42 dB)
+    // known deviation: downwards below the 6th natural tone (derivation §8: at 600 ms 5 of 12, deepest −42 dB)
     const Overview depth = overview(a, [](const Run& l) { return isDownward(l) && l.n2 < 61; });
     MESSAGE("alphorn Slide up: " << text(overview(a, upward)) << "; down: " << text(overview(a, isDownward)) << "; of these below the 6th natural tone: " << text(depth));
     CHECK(depth.breaksOff <= 5);
@@ -650,7 +656,7 @@ TEST_CASE("InstrumentModels 34m-10h-2 compute time: a chain against the held ton
     {
         const BrassPerformance& s = tuned(name);
         const int n1 = name == "alphorn" ? 66 : 58, n2 = name == "alphorn" ? 68 : name == "trombone" ? 54 : 60;
-        // die Expression laeuft wie ueber die App; vier Noten je Sekunde
+        // the Expression runs as through the app; four notes per second
         const auto job = [&](bool chain, Slur b) {
             std::vector<JobNote> notes;
             for (int k = 0; k < (chain ? 16 : 1); ++k) notes.push_back({0.25 * k, k % 2 == 0 ? n1 : n2, {}});
@@ -659,7 +665,7 @@ TEST_CASE("InstrumentModels 34m-10h-2 compute time: a chain against the held ton
             a.lanes.push_back(Lane{std::string(lane::kExpression), {{0, 0.6}, {frames(duration), 1.0}}});
             return a;
         };
-        // zum Vergleich ein einzelner Ton mit laufendem Pitch: am bewegten Zug rechnet die Schleife zwei Filtersaetze je Takt
+        // for comparison a single tone with running Pitch: with a moving slide the loop computes two filter sets per tick
         ToneJob pitch = job(false, Slur::New);
         pitch.lanes.push_back(Lane{std::string(lane::kPitch), {}});
         for (int k = 0; k <= 16; ++k) pitch.lanes.back().points.push_back({frames(0.25 * k), k % 2 == 0 ? 0.0 : -200.0});

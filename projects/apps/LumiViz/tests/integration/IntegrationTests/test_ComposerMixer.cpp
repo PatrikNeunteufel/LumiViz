@@ -1,19 +1,19 @@
 /**
  ****************************************************************************************
- * @file   test_ComposerMischer.cpp
- * @brief  Composer, Stufe C1a: der Mischer in kleinster Fassung und die
- *         Composer-Naehte R1 / R2 am Renderer (docs/ui/Composer_Konzept.md §5, §12)
+ * @file   test_ComposerMixer.cpp
+ * @brief  Composer, stage C1a: the mixer in its smallest version and the
+ *         Composer seams R1 / R2 on the renderer (docs/ui/Composer_Konzept.md §5, §12)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Zwei Dinge werden belegt:
- *  - Die Naehte aendern nichts, solange niemand sie benutzt („Composer aus"),
- *    und tun, was der Mischer braucht, wenn er sie benutzt.
- *  - Der Mischer rechnet je Mischart und Pegel, was die Formel sagt.
+ * Two things are proven:
+ *  - The seams change nothing as long as nobody uses them ("Composer off"),
+ *    and do what the mixer needs when it uses them.
+ *  - The mixer computes, per blend mode and level, what the formula says.
  *
- * Rueckbau (Konzept §12): diese Datei loeschen, Zeile in Source.cmake nehmen.
+ * Removal (concept §12): delete this file, take the line out of Source.cmake.
  ****************************************************************************************
  */
 
@@ -91,7 +91,7 @@ ChainNode colorChain(uint32_t color)
     return root;
 }
 
-/// Kette mit eigenem Zustand: wandernde Balken (+ Feedback).
+/// Chain with state of its own: moving bars (+ feedback).
 ChainNode barChain(uint32_t color, bool withFeedback)
 {
     ChainNode root;
@@ -134,12 +134,12 @@ int different(const QImage& a, const QImage& b, int tolerance = 0)
     return n;
 }
 
-// Das Fenster selbst (Framebuffer 0) laesst sich im Test nicht verlaesslich
-// lesen: der Kontext haengt an einer unsichtbaren Flaeche ohne feste
-// Groesse. Dass der Present mit der Vorgabe unveraendert aufs Fenster geht,
-// belegen die bestehenden Tests (unveraendert gruen) und der Vergleichslauf.
+// The window itself (framebuffer 0) cannot be read reliably in the
+// test: the context is attached to an invisible surface without a fixed
+// size. That the present goes to the window unchanged with the default is
+// proven by the existing tests (still green) and the comparison run.
 
-/// Die Formel des Mischers, auf der CPU: 0..255 je Kanal.
+/// The formula of the mixer, on the CPU: 0..255 per channel.
 int expected(int bottom, int top, MixMode art, double level)
 {
     const double d = bottom / 255.0, s = top / 255.0;
@@ -175,7 +175,7 @@ QStringList bundledFiles(const QString& subfolder, const QString& pattern, int m
 TEST_SUITE("ComposerMixer")
 {
     // -------------------------------------------------------------------------
-    // Naht R1 — Present-Ziel
+    // Seam R1 — present target
     // -------------------------------------------------------------------------
     TEST_CASE("C1a GL Seam R1: the default is the window; with a present target the finished image lands in the canvas and only there")
     {
@@ -184,7 +184,7 @@ TEST_SUITE("ComposerMixer")
         const QSize size(96, 64);
         auto* f = QOpenGLContext::currentContext()->functions();
 
-        // --- Composer aus: Vorgabe 0, der Present landet im Fenster
+        // --- Composer off: default 0, the present ends up in the window
         MultiEffectVisualizer vis;
         CHECK(vis.presentTarget() == 0);
         CHECK_FALSE(vis.skipKaraoke());
@@ -194,21 +194,21 @@ TEST_SUITE("ComposerMixer")
         for (int i = 0; i < 5; ++i) vis.render(1.0f / 60.0f);
         const QImage root = vis.debugGrabRootSurface().convertToFormat(QImage::Format_ARGB32);
         REQUIRE(!root.isNull());
-        CHECK(vis.presentTarget() == 0);  // nach dem Rendern unveraendert
+        CHECK(vis.presentTarget() == 0);  // unchanged after rendering
 
-        // --- derselbe Renderer in eine Leinwand: gleiches Bild wie der
-        //     Present
+        // --- the same renderer into a canvas: same image as the
+        //     present
         MultiEffectVisualizer second;
         second.setChain(barChain(0x40C0FF, true));
         prepare(second, size);
         Canvas canvas;
         for (int i = 0; i < 5; ++i) canvas.render(second, 1.0f / 60.0f, size);
-        CHECK(second.presentTarget() == 0);  // danach wieder das Fenster
+        CHECK(second.presentTarget() == 0);  // then the window again
         CHECK(canvas.size() == size);
         CHECK(different(canvas.image().convertToFormat(QImage::Format_ARGB32), root) == 0);
 
-        // --- ein zweites Zielbild bleibt unberuehrt: der Present geht nur
-        //     dorthin, wohin er geschickt wird
+        // --- a second target image stays untouched: the present only goes
+        //     where it is sent
         QOpenGLFramebufferObject marker(size);
         marker.bind();
         f->glClearColor(1.0f, 0.0f, 1.0f, 1.0f);
@@ -237,20 +237,20 @@ TEST_SUITE("ComposerMixer")
         prepare(vis, size);
         Canvas canvas;
         for (int i = 0; i < 3; ++i) canvas.render(vis, 1.0f / 60.0f, size);
-        // die Kette rechnet in halber Groesse, die Leinwand hat das Fenstermass
+        // the chain computes at half size, the canvas has the window size
         CHECK(vis.debugGrabRootSurface().size() == QSize(64, 64));
         CHECK(canvas.image().size() == size);
     }
 
     // -------------------------------------------------------------------------
-    // Der Mischer
+    // The mixer
     // -------------------------------------------------------------------------
     TEST_CASE("C1a GL: the mixer computes every blend mode with every level by the formula")
     {
         Gl gl;
         GL_OR_END(gl);
         const QSize size(32, 32);
-        // unten: 0xC06020 (192, 96, 32) · oben: 0x5080E0 (80, 128, 224)
+        // bottom: 0xC06020 (192, 96, 32) · top: 0x5080E0 (80, 128, 224)
         const int bottom[3] = {192, 96, 32};
         const int top[3] = {80, 128, 224};
         MultiEffectVisualizer va, vb;
@@ -277,19 +277,19 @@ TEST_SUITE("ComposerMixer")
                 CHECK(std::abs(c.blue() - expected(bottom[2], top[2], static_cast<MixMode>(art), level)) <= 1);
             }
 
-        // --- Grund ist Schwarz; Pegel 0 legt nichts; die Reihenfolge zaehlt
+        // --- the ground is black; level 0 adds nothing; the order matters
         REQUIRE(mixer.begin(size));
         CHECK(mixer.image().pixelColor(16, 16) == QColor(0, 0, 0));
         mixer.blend(la, 0.0, MixMode::Normal);
         CHECK(mixer.image().pixelColor(16, 16) == QColor(0, 0, 0));
-        mixer.blend(la, 0.5, MixMode::Normal);  // halber Pegel ueber Schwarz
+        mixer.blend(la, 0.5, MixMode::Normal);  // half level over black
         CHECK(std::abs(mixer.image().pixelColor(16, 16).red() - 96) <= 1);
         REQUIRE(mixer.begin(size));
         mixer.blend(lb, 1.0, MixMode::Normal);
-        mixer.blend(la, 1.0, MixMode::Normal);  // das Obere gewinnt
+        mixer.blend(la, 1.0, MixMode::Normal);  // the upper one wins
         CHECK(std::abs(mixer.image().pixelColor(16, 16).red() - 192) <= 1);
 
-        // --- das Gemischte 1:1 in ein Zielbild (im Betrieb: das Fenster)
+        // --- the mix 1:1 into a target image (in operation: the window)
         QOpenGLFramebufferObject target(size);
         mixer.drawInto(target.handle(), size);
         CHECK(different(target.toImage().convertToFormat(QImage::Format_ARGB32),
@@ -329,10 +329,10 @@ TEST_SUITE("ComposerMixer")
             mixer.blend(la, 1.0, MixMode::Normal);
             mixer.blend(lb, 0.5, MixMode::Normal);
         }
-        // jeder Renderer fuer sich: bitgleich mit dem Lauf allein
+        // each renderer on its own: bit-identical to the run alone
         CHECK(different(la.image().convertToFormat(QImage::Format_ARGB32), a) == 0);
         CHECK(different(lb.image().convertToFormat(QImage::Format_ARGB32), b) == 0);
-        // das Gemischte: das Mittel beider
+        // the mix: the mean of both
         QImage mean(size, QImage::Format_ARGB32);
         for (int y = 0; y < size.height(); ++y)
             for (int x = 0; x < size.width(); ++x)
@@ -346,7 +346,7 @@ TEST_SUITE("ComposerMixer")
     }
 
     // -------------------------------------------------------------------------
-    // Naht R2 — Karaoke-Ebene
+    // Seam R2 — karaoke layer
     // -------------------------------------------------------------------------
     TEST_CASE("C1a GL Seam R2: the clips leave out the karaoke layer and the mixer puts it on top once")
     {
@@ -360,7 +360,7 @@ TEST_SUITE("ComposerMixer")
         MultiEffectVisualizer::setKaraokeLayer(true);
         MultiEffectVisualizer::notifyPlayPosition(11000);
 
-        // --- Vorgabe: ein Renderer allein zeichnet die Ebene in seinen Present
+        // --- default: a renderer alone draws the layer into its present
         MultiEffectVisualizer alone;
         alone.setChain(colorChain(0x203040));
         prepare(alone, size);
@@ -371,11 +371,11 @@ TEST_SUITE("ComposerMixer")
                                            alone.debugGrabRootSurface().convertToFormat(QImage::Format_ARGB32));
         REQUIRE(textAlone > 0);
 
-        // --- zwei Clips lassen sie aus: kein Text in ihren Bildern
+        // --- two clips leave it out: no text in their images
         MultiEffectVisualizer va, vb, carrier;
         va.setChain(colorChain(0x203040));
         vb.setChain(colorChain(0x000000));
-        carrier.setChain(colorChain(0x000000));  // rechnet nur die Ebene
+        carrier.setChain(colorChain(0x000000));  // computes only the layer
         va.setSkipKaraoke(true);
         vb.setSkipKaraoke(true);
         prepare(va, size);
@@ -397,8 +397,8 @@ TEST_SUITE("ComposerMixer")
         CHECK(different(la.image().convertToFormat(QImage::Format_ARGB32),
                           va.debugGrabRootSurface().convertToFormat(QImage::Format_ARGB32)) == 0);
 
-        // --- der Mischer legt die Ebene des Traegers EINMAL ueber das Gemischte:
-        //     dasselbe Bild wie der Renderer allein
+        // --- the mixer puts the layer of the carrier ONCE over the mix:
+        //     the same image as the renderer alone
         const QImage withoutText = mixer.image().convertToFormat(QImage::Format_ARGB32);
         mixer.bind();
         carrier.overlayKaraokeLayer();
@@ -414,7 +414,7 @@ TEST_SUITE("ComposerMixer")
     }
 
     // -------------------------------------------------------------------------
-    // Offene Punkte aus dem Konzept §5
+    // Open points from the concept §5
     // -------------------------------------------------------------------------
     TEST_CASE("C1a GL: MilkDrop presets side by side each show the same image as alone")
     {
@@ -459,7 +459,7 @@ TEST_SUITE("ComposerMixer")
                     << different(a0, a1) << ", side by side A " << da << ", B " << db << " of "
                     << size.width() * size.height() << " pixels");
             CAPTURE(presets[p].toStdString());
-            // BELEG: auch MilkDrop (eigener Renderpfad, Shader, Sprites) — bitgleich
+            // EVIDENCE: MilkDrop too (own render path, shaders, sprites) — bit-identical
             CHECK(different(a0, a1) == 0);
             CHECK(da == 0);
             CHECK(db == 0);
@@ -485,7 +485,7 @@ TEST_SUITE("ComposerMixer")
         Canvas la, lb;
         Mixer mixer;
         auto* f = QOpenGLContext::currentContext()->functions();
-        for (int i = 0; i < 5; ++i)  // anlaufen lassen
+        for (int i = 0; i < 5; ++i)  // let it start up
         {
             la.render(va, 1.0f / 60.0f, size);
             lb.render(vb, 1.0f / 60.0f, size);
@@ -519,7 +519,7 @@ TEST_SUITE("ComposerMixer")
         }
         f->glFinish();
         const double msMix = static_cast<double>(t.elapsed()) / 200.0;
-        // je Renderer: Root-Bildpaar + Leinwand, RGBA8; der Mischer: zwei Bilder
+        // per renderer: root image pair + canvas, RGBA8; the mixer: two images
         const double mbImage = size.width() * size.height() * 4.0 / (1024.0 * 1024.0);
         MESSAGE("MEASUREMENT 1280x720 (testing build): A " << msA << " ms, B " << msB
                 << " ms, both + mixing " << msBoth << " ms, mixing alone " << msMix

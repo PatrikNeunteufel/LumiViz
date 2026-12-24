@@ -1,25 +1,25 @@
 /**
  ****************************************************************************************
  * @file   test_LoopSalamanderProbe.cpp
- * @brief  Loop, Stufe 31d-7 B, 7.5.4: die Probe vor dem Setzen an den Kurven
- *         (docs/audio/Spielweisen_Konzept.md §4.1; Entscheide Patrik S154/S155: SM4 a, K1 a–K6 a,
+ * @brief  Loop, stage 31d-7 B, 7.5.4: the probe before fitting to the curves
+ *         (docs/audio/Spielweisen_Konzept.md §4.1; decisions Patrik S154/S155: SM4 a, K1 a–K6 a,
  *         K6-1 a, SQ1 a, SQ2 a, SW1 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * `LUMIVIZ_75_PROBE=<Ordner>` faehrt die Probe nach SW1 a an den Tasten 33, 48, 60, 66, 81, 84 und legt
- * `probe75.txt` in den Ordner; ohne die Variable meldet der Fall das und prueft nichts. Mit
- * `LUMIVIZ_75_PROBE_TEIL=1` nur Teil (1), die Rechenzeit (SW1 a: die Dauer wird vorher angesagt).
- * Teile (5)–(7) messen *Salamander* selbst und brauchen `LUMIVIZ_SALAMANDER=<Ordner>`; ohne ihn stehen sie
- * als „nicht gemessen“ im Bericht.
+ * `LUMIVIZ_75_PROBE=<Ordner>` runs the probe after SW1 a at the keys 33, 48, 60, 66, 81, 84 and stores
+ * `probe75.txt` in the folder; without the variable the case reports that and checks nothing. With
+ * `LUMIVIZ_75_PROBE_TEIL=1` only part (1), the compute time (SW1 a: the duration is announced beforehand).
+ * Parts (5)–(7) measure *Salamander* itself and need `LUMIVIZ_SALAMANDER=<Ordner>`; without it they are
+ * in the report as "nicht gemessen".
  *
- * Die Groessen je Taste und ihre Grenzen nach SQ2 a: `decay`, `lateDecay` Faktor 3 um den Messwert (ohne
- * Quelle), `highDecay` im Streuband nach Bensa et al. 2003 (L aus der Vorgabe), Verstimmung 0–6 Cent (ab
- * MIDI 90 bis 7,5), δ 0–8 Cent, γ 0–25°, u leise und laut 0–1 (ohne Quelle). Eine Auswertung rechnet die
- * Taste an den Stufen der Ebenen v6–v16 wie im Programm (K4 a), so lang wie die Kurven von *Salamander*
- * reichen und 1,5 s mehr (K5 a), misst die Kurven (7.5.2) und nimmt den Abstand je Taste (7.5.3).
+ * The quantities per key and their limits after SQ2 a: `decay`, `lateDecay` factor 3 around the measured value (without a
+ * source), `highDecay` within the spread band after Bensa et al. 2003 (L from the default), detune 0–6 cents (from
+ * MIDI 90 up to 7.5), δ 0–8 cents, γ 0–25°, u soft and loud 0–1 (without a source). One evaluation computes the
+ * key at the velocity levels of the layers v6–v16 as in the program (K4 a), as long as the curves of *Salamander*
+ * reach and 1.5 s more (K5 a), measures the curves (7.5.2) and takes the distance per key (7.5.3).
  ****************************************************************************************
  */
 
@@ -76,7 +76,7 @@ using modeltest::grandPianoWith;
 using modeltest::CurveField;
 using lumi::core_models::parallelJe;
 
-/// Eine freie Groesse einer Taste mit ihren Grenzen (SQ2 a).
+/// A free quantity of a key with its limits (SQ2 a).
 struct Quantity
 {
     std::string name;
@@ -116,7 +116,7 @@ std::vector<Quantity> quantitiesAt(int midi, const KeyValues& z, const lumi::cor
     return g;
 }
 
-/// Der Wert einer Groesse aus der Suchkoordinate (log: ln), in ihre Grenzen.
+/// The value of a quantity from the search coordinate (log: ln), into its limits.
 double valueFrom(const Quantity& g, double x)
 {
     return std::clamp(g.log ? std::exp(x) : x, g.bottom, g.top);
@@ -138,20 +138,20 @@ lumi::core_models::hammer::HammerString stringWith(const lumi::core_models::hamm
         (stringIndex.*quantities[j].field).deviations = {{midi, v}};
         if (quantities[j].field == &lumi::core_models::hammer::HammerString::decayS) decay = v;
     }
-    // die spaete Stufe ist nie kuerzer als die fruehe (HammerSaite: kuerzer gilt als Decay)
+    // the late stage is never shorter than the early one (HammerString: shorter counts as Decay)
     for (std::size_t j = 0; j < quantities.size(); ++j)
         if (quantities[j].field == &lumi::core_models::hammer::HammerString::decayLateS && stringIndex.decayLateS.deviations[0].value < decay)
             stringIndex.decayLateS.deviations[0].value = decay;
     return stringIndex;
 }
 
-/// Der Abstand einer Taste aus ihren Kurven je Ebene v6–v16 (7.5.3).
+/// The distance of a key from its curves per layer v6–v16 (7.5.3).
 struct Rating
 {
-    double total = 1e9;     ///< tastenAbstand (Abklingen und Schwebung)
-    double decay = 1e9;  ///< nur Anteil (1), gewichtet
-    double beating = 1e9;  ///< nur Anteil (2), gewichtet
-    double endShare = 0.0; ///< mittlerer Anteil der letzten 20 % am Anteil (1)
+    double total = 1e9;     ///< keyDistance (decay and beating)
+    double decay = 1e9;  ///< only share (1), weighted
+    double beating = 1e9;  ///< only share (2), weighted
+    double endShare = 0.0; ///< mean share of the last 20 % in share (1)
     int curves = 0;
 };
 
@@ -183,14 +183,14 @@ Rating rate(int midi, const std::vector<ToneCurves>& perLayer, const CurveRefere
     return b;
 }
 
-/// So viele Ebenen v6–v16 hat eine Auswertung.
+/// This many layers v6–v16 one evaluation has.
 constexpr int kEvaluationLayers = kLayers - kCurvesFromLayer + 1;
 
-/// So viele Threads rechnen die Toene (S156, `LUMIVIZ_75_ZEIT`: am schnellsten, mehr werden langsamer — der
-/// Prozessor steht an der Waermegrenze); eine Auswertung so in einem Durchgang.
+/// This many threads compute the tones (S156, `LUMIVIZ_75_ZEIT`: fastest, more become slower — the
+/// processor is at the thermal limit); one evaluation thus in one pass.
 const unsigned kPoolThreads = std::max(1u, std::min(static_cast<unsigned>(kEvaluationLayers), std::thread::hardware_concurrency()));
 
-/// Je Ebene v6–v16 parallel: `einer(e)` gibt die Kurven der Ebene.
+/// Per layer v6–v16 in parallel: `single(e)` gives the curves of the layer.
 std::vector<ToneCurves> perLayer(const std::function<ToneCurves(int)>& single)
 {
     std::vector<ToneCurves> curves(static_cast<std::size_t>(kEvaluationLayers));
@@ -199,7 +199,7 @@ std::vector<ToneCurves> perLayer(const std::function<ToneCurves(int)>& single)
     return curves;
 }
 
-/// Die Kurven einer Ebene des gerechneten Tons wie im Programm (K4 a), gehalten `dauerMs`.
+/// The curves of one layer of the computed tone as in the program (K4 a), held `durationMs`.
 ToneCurves curvesLayer(const lumi::loop::Instrument& instrument, int midi, int e, int durationMs)
 {
     lumi::loop::ToneSpec a;
@@ -212,7 +212,7 @@ ToneCurves curvesLayer(const lumi::loop::Instrument& instrument, int midi, int e
     return k;
 }
 
-/// So lange reichen die Kurven von *Salamander* an der Taste, und 1,5 s mehr (K5 a).
+/// How long the curves of *Salamander* reach at the key, and 1.5 s more (K5 a).
 int durationAt(int midi, const CurveReference& reference)
 {
     std::size_t to = 0;
@@ -221,7 +221,7 @@ int durationAt(int midi, const CurveReference& reference)
     return static_cast<int>(static_cast<double>(to) * Settings{}.stepS * 1000.0) + 1500;
 }
 
-/// Die Kurven des gerechneten Tons wie im Programm (K4 a), gehalten `dauerMs`, je Ebene v6–v16.
+/// The curves of the computed tone as in the program (K4 a), held `durationMs`, per layer v6–v16.
 std::vector<ToneCurves> curvesTone(const lumi::core_models::hammer::HammerString& stringIndex, int midi, int durationMs)
 {
     const lumi::loop::Instrument instrument = grandPianoWith(stringIndex);
@@ -233,8 +233,8 @@ Rating rateTone(const lumi::core_models::hammer::HammerString& stringIndex, int 
     return rate(midi, curvesTone(stringIndex, midi, durationMs), reference);
 }
 
-/// Viele Auswertungen am Ton zugleich (S156): die Ebenen aller Saiten auf einem Pool — jeder Ton rechnet fuer sich,
-/// die Bewertungen sind dieselben wie mit `bewerteTon` nacheinander.
+/// Many evaluations on the tone at once (S156): the layers of all strings on one pool — every tone computes on its own,
+/// the ratings are the same as with `rateTone` one after the other.
 std::vector<Rating> rateTones(const std::vector<lumi::core_models::hammer::HammerString>& strings, int midi, int durationMs, const CurveReference& reference)
 {
     std::vector<lumi::loop::Instrument> instruments;
@@ -253,7 +253,7 @@ std::vector<Rating> rateTones(const std::vector<lumi::core_models::hammer::Hamme
     return ratings;
 }
 
-/// Die Summe der Moden (Startpunkt nach K4 a): ohne Hammerkontakt, Laengskraft und Boden.
+/// The sum of the modes (starting point after K4 a): without hammer contact, longitudinal force and soundboard.
 Rating rateModes(const lumi::core_models::hammer::HammerString& stringIndex, int midi, int durationMs, const CurveReference& reference)
 {
     const lumi::core_models::Fft& fft = lumi::core_models::fft();
@@ -267,7 +267,7 @@ Rating rateModes(const lumi::core_models::hammer::HammerString& stringIndex, int
                    reference);
 }
 
-/// Ein Schnitt (SW1 a (2)): hoechstens ein Minimum, kein Sprung ueber das Dreifache der mittleren Nachbaraenderung.
+/// A cut (SW1 a (2)): at most one minimum, no jump above three times the mean change between neighbors.
 struct Cut
 {
     int minima = 0;
@@ -298,8 +298,8 @@ std::string number(double v, int positions = 3)
     return s.str();
 }
 
-/// Je Kurve eine Zeile: Ebene/Teilton, Abklingen, Schwebung, Gewicht, ob sie gilt, verglichene Punkte, Anfang und Ende
-/// (Punkte zu 50 ms) — Modell und Salamander mit ihrem eigenen ersten und letzten Punkt.
+/// One line per curve: layer/partial, decay, beating, weight, whether it applies, compared points, beginning and end
+/// (points of 50 ms) — model and Salamander with their own first and last point.
 std::string curveLines(const lumi::core_models::hammer::HammerString& stringIndex, int midi, int durationMs, const CurveReference& reference)
 {
     std::ostringstream z;
@@ -324,9 +324,9 @@ std::string curveLines(const lumi::core_models::hammer::HammerString& stringInde
 
 }  // namespace
 
-/// S156, Gegenprobe zu (2): an den groessten Spruengen der Schnitte je Kurve, was sich zwischen zwei Nachbarpunkten
-/// aendert — 48 `decay` 0,61 / 0,71 s und Verstimmung 4,71 / 5,14 Cent, 60 Verstimmung 0 / 0,43 Cent (die anderen Groessen am
-/// Start). Nur Bericht, keine Pruefung.
+/// S156, cross-check to (2): at the largest jumps of the cuts, per curve, what changes between two neighboring points
+/// — 48 `decay` 0.61 / 0.71 s and detune 4.71 / 5.14 cents, 60 detune 0 / 0.43 cents (the other quantities at the
+/// start). Only a report, no check.
 TEST_CASE("Loop Salamander 31d-7 B probe jumps (LUMIVIZ_75_SPRUNG)")
 {
     const QString variable = qEnvironmentVariable("LUMIVIZ_75_SPRUNG");
@@ -351,7 +351,7 @@ TEST_CASE("Loop Salamander 31d-7 B probe jumps (LUMIVIZ_75_SPRUNG)")
     {
         int midi;
         std::string size;
-        int point;  ///< der erste der beiden Nachbarpunkte im Schnitt
+        int point;  ///< the first of the two neighboring points in the cut
     };
     for (const Jump& s : {Jump{48, "decay", 4}, Jump{48, "Verstimmung", 11}, Jump{60, "Verstimmung", 0}})
     {
@@ -436,7 +436,7 @@ TEST_CASE("Loop Salamander 31d-7 B probe 7.5.4 (LUMIVIZ_75_PROBE)")
         keys.push_back(std::move(t));
     }
 
-    // (1) Rechenzeit: eine Auswertung je Taste am Start, auf acht Threads ueber die Ebenen
+    // (1) compute time: one evaluation per key at the start, on eight threads over the layers
     write("\n(1) Rechenzeit einer Auswertung am Ton (Startwerte), Abstand dort:");
     double sumTime = 0.0;
     for (Key& t : keys)
@@ -465,7 +465,7 @@ TEST_CASE("Loop Salamander 31d-7 B probe 7.5.4 (LUMIVIZ_75_PROBE)")
 
     struct Tally
     {
-        std::vector<int> cutSmoothDecay, cutSmoothBeating;  // je Taste 1/0
+        std::vector<int> cutSmoothDecay, cutSmoothBeating;  // per key 1/0
         int unique = 0, withoutLimit = 0, modesDeviating = 0, keys = 0;
         double shareEndMean = 0.0;
         double evaluationsMean = 0.0;
@@ -479,10 +479,10 @@ TEST_CASE("Loop Salamander 31d-7 B probe 7.5.4 (LUMIVIZ_75_PROBE)")
         for (const Quantity& g : t.quantities) x0.push_back(coordinate(g, g.start));
         const auto atTone = [&](const std::vector<double>& x) { return rateTone(stringWith(basis, t.midi, t.quantities, x), t.midi, t.durationMs, *reference); };
 
-        // (2) Schnitte je Groesse, die anderen am Start
+        // (2) cuts per quantity, the others at the start
         write("\nMIDI " + std::to_string(t.midi) + " — (2) Schnitte (" + std::to_string(kCutPoints) + " Punkte ueber den Bereich):");
         bool smoothA = true, smoothS = true;
-        // alle Punkte aller Schnitte auf einem Pool (S156)
+        // all points of all cuts on one pool (S156)
         const auto point = [&](std::size_t j, int p) {
             std::vector<double> x = x0;
             const double a = coordinate(t.quantities[j], t.quantities[j].bottom), b = coordinate(t.quantities[j], t.quantities[j].top);
@@ -519,7 +519,7 @@ TEST_CASE("Loop Salamander 31d-7 B probe 7.5.4 (LUMIVIZ_75_PROBE)")
         result.cutSmoothDecay.push_back(smoothA ? 1 : 0);
         result.cutSmoothBeating.push_back(smoothS ? 1 : 0);
 
-        // (3) Startpunkt aus den Moden (K4 a, nur Anteil Abklingen), dann zwei Suchen am Ton
+        // (3) starting point from the modes (K4 a, only the share decay), then two searches on the tone
         std::vector<double> steps;
         for (const Quantity& g : t.quantities) steps.push_back(g.log ? 0.3 : 0.1 * (g.top - g.bottom));
         const NelderMead modes = nelderMead(
@@ -534,7 +534,7 @@ TEST_CASE("Loop Salamander 31d-7 B probe 7.5.4 (LUMIVIZ_75_PROBE)")
             startB[j] = g.log ? startA[j] + std::log(1.6) : std::min(g.top, std::max(1.6 * startA[j], g.bottom + 0.1 * (g.top - g.bottom)));
         }
         const auto distance = [&](const std::vector<double>& x) { return atTone(x).total; };
-        // die beiden Suchen nebeneinander (S156): jede fuer sich, wie nacheinander
+        // the two searches side by side (S156): each on its own, as one after the other
         NelderMead b;
         std::thread searchB([&] { b = nelderMead(distance, startB, steps, kSearchMax); });
         const NelderMead a = nelderMead(distance, startA, steps, kSearchMax);
@@ -561,7 +561,7 @@ TEST_CASE("Loop Salamander 31d-7 B probe 7.5.4 (LUMIVIZ_75_PROBE)")
         result.withoutLimit += limit ? 0 : 1;
         write(z3.str() + (same ? "\n     eindeutig" : "\n     NICHT eindeutig"));
 
-        // (8) Moden gegen Ton am Moden-Start, voller Abstand; (K6-1 a) Anteil der letzten 20 %
+        // (8) modes against tone at the modes start, full distance; (K6-1 a) share of the last 20 %
         const lumi::core_models::hammer::HammerString stringA = stringWith(basis, t.midi, t.quantities, startA);
         const Rating mo = rateModes(stringA, t.midi, t.durationMs, *reference);
         const Rating to = rateTone(stringWith(basis, t.midi, t.quantities, a.x), t.midi, t.durationMs, *reference);
@@ -573,7 +573,7 @@ TEST_CASE("Loop Salamander 31d-7 B probe 7.5.4 (LUMIVIZ_75_PROBE)")
                  " %); (K6-1 a) am Ende von Suche A: letzte 20 % tragen " + number(100.0 * to.endShare, 1) + " % des Anteils Abklingen");
     }
 
-    // (5)–(7) an Salamander selbst
+    // (5)–(7) on Salamander itself
     const QString salamander = qEnvironmentVariable("LUMIVIZ_SALAMANDER");
     int space = 0, twoStageCount = 0, subtractionEffective = 0, subtractionNegative = 0, curvesTotal = 0, layersMore = 0;
     std::ostringstream z567;
@@ -605,7 +605,7 @@ TEST_CASE("Loop Salamander 31d-7 B probe 7.5.4 (LUMIVIZ_75_PROBE)")
                     if (t.k <= kCurvePartials) hl.push_back(t);
                 for (const Partial& t : er.partials)
                     if (t.k <= kCurvePartials) hr.push_back(t);
-                // (5) Raum: die spaete Stufe so schnell wie der Boden?
+                // (5) room: the late stage as fast as the floor?
                 for (const std::vector<Partial>* channel : {&hl, &hr})
                     for (const Partial& t : *channel)
                     {
@@ -619,7 +619,7 @@ TEST_CASE("Loop Salamander 31d-7 B probe 7.5.4 (LUMIVIZ_75_PROBE)")
                         const double late = -60.0 / t.decay.t60Late;
                         if (noiseFloor < 0.0 && std::abs(noiseFloor / late - 1.0) <= 0.2) ++space;
                     }
-                // (6) Abzug des Bodens an den gemittelten Kurven
+                // (6) subtraction of the floor from the averaged curves
                 for (int k = 1; k <= kCurvePartials; ++k)
                 {
                     const auto find = [k](const std::vector<Partial>& v) {
@@ -644,7 +644,7 @@ TEST_CASE("Loop Salamander 31d-7 B probe 7.5.4 (LUMIVIZ_75_PROBE)")
                 onlyL.push_back(curvesFrom(hl, hl, step));
                 onlyR.push_back(curvesFrom(hr, hr, step));
             }
-            // (7) Ebenen gegen Kanaele: mittlerer Abstand d = √(Abklingen² + Schwebung²)
+            // (7) layers against channels: mean distance d = √(decay² + beating²)
             const auto d = [](const PartialCurves& a, const PartialCurves& b) {
                 const CurveDistance x = curveDistance(a, b);
                 return x.valid ? std::optional<double>(std::sqrt(x.decayDb * x.decayDb + x.beatingDb * x.beatingDb)) : std::nullopt;
@@ -673,7 +673,7 @@ TEST_CASE("Loop Salamander 31d-7 B probe 7.5.4 (LUMIVIZ_75_PROBE)")
         }
     }
 
-    // Urteile nach SW1 a
+    // Verdicts after SW1 a
     const auto count = [](const std::vector<int>& v) {
         int s = 0;
         for (const int x : v) s += x;
@@ -711,8 +711,8 @@ TEST_CASE("Loop Salamander 31d-7 B probe 7.5.4 (LUMIVIZ_75_PROBE)")
     MESSAGE(report.str());
 }
 
-/// S156: Auswertungen auf dem Pool (`bewerteToene`) geben Bit fuer Bit dieselben Bewertungen wie nacheinander
-/// (`bewerteTon`) — an einer Taste mit zwei Saiten und einer mit drei, je am Start und mit anderer Verstimmung.
+/// S156: evaluations on the pool (`rateTones`) give bit for bit the same ratings as one after the other
+/// (`rateTone`) — at one key with two strings and one with three, each at the start and with another detune.
 TEST_CASE("Loop Salamander probe S156 pool as one after the other")
 {
     const std::optional<CurveReference> reference = readCurves(kCurvesFile);
@@ -739,15 +739,15 @@ TEST_CASE("Loop Salamander probe S156 pool as one after the other")
             CHECK(pool[q].beating == single.beating);
             CHECK(pool[q].endShare == single.endShare);
         }
-        CHECK(pool[0].total != pool[1].total);  // die Verstimmung wirkt: zwei verschiedene Auswertungen
+        CHECK(pool[0].total != pool[1].total);  // the detune has an effect: two different evaluations
     }
     lumi::loop::toneCache().clear();
 }
 
-/// Vor dem Pool (S156): wohin die Zeit einer Auswertung geht. Je Taste 33, 60, 84 an Ebene v11 auf einem
-/// Thread: der Ton wie im Programm, darin die Hammer-Saite mit und ohne Laengskraft (Stegwinkel 0), der Rest
-/// (Boden und Rahmen), die Messung; danach der Durchsatz von drei Auswertungen an Taste 60 je Zahl der Threads.
-/// Nur Zeiten, keine Pruefung.
+/// Before the pool (S156): where the time of an evaluation goes. Per key 33, 60, 84 at layer v11 on one
+/// thread: the tone as in the program, in it the hammer string with and without the longitudinal force (bridge angle
+/// 0), the rest (soundboard and frame), the measurement; then the throughput of three evaluations at key 60 per number
+/// of threads. Only times, no check.
 TEST_CASE("Loop Salamander 31d-7 B probe time (LUMIVIZ_75_ZEIT)")
 {
     const QString variable = qEnvironmentVariable("LUMIVIZ_75_ZEIT");
@@ -788,7 +788,8 @@ TEST_CASE("Loop Salamander 31d-7 B probe time (LUMIVIZ_75_ZEIT)")
         spec.height = midi;
         spec.durationMs = durationMs;
         spec.velocityLevel = modeltest::velocityLevelOfLayer(kLayer);
-        (void)lumi::loop::renderTone(instrument, spec, modeltest::kRate);  // die Antwort des Bodens liegt danach bereit
+        (void)lumi::loop::renderTone(instrument, spec, modeltest::kRate);  // the response of the soundboard is ready
+                                                                           // after this
 
         lumi::core_models::hammer::HammerStrike hammer;
         hammer.key = midi;
@@ -826,7 +827,7 @@ TEST_CASE("Loop Salamander 31d-7 B probe time (LUMIVIZ_75_ZEIT)")
         }
     }
 
-    // der Durchsatz: drei Auswertungen (3 × 11 Ebenen) an Taste 60 auf einem gemeinsamen Pool
+    // the throughput: three evaluations (3 × 11 layers) at key 60 on a shared pool
     const int midi = 60;
     const int durationMs = durationAt(midi, *reference);
     constexpr int kEvaluations = 3;

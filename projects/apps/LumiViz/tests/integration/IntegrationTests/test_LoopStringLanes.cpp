@@ -1,24 +1,24 @@
 /**
  ****************************************************************************************
- * @file   test_LoopSaiteSpuren.cpp
- * @brief  Loop, Stufe 28c-2a: Vibrato und Pitch an der Saite, der Vibratohebel
- *         (docs/audio/Spielweisen_Konzept.md §3, Entscheide Patrik S140: SF6 a, SF7 a,
+ * @file   test_LoopStringLanes.cpp
+ * @brief  Loop, stage 28c-2a: vibrato and pitch on the string, the tremolo arm
+ *         (docs/audio/Spielweisen_Konzept.md §3, decisions Patrik S140: SF6 a, SF7 a,
  *         SK3 a, SK10 a, SK11 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton, ohne Engine, ohne Dateien aus dem Repo; gemessen an gerechneten Toenen
- * (`spitze` aus SaitenMessung.hpp).
+ * Without sound, without an engine, without files from the repo; measured on computed tones
+ * (`peak` from StringMeasurement.hpp).
  *
- * - Die Datei: `tremoloDown`, `tremoloUp` immer, Fassung 15, in ihre Grenzen.
- * - Die Zeile Tuning: *Tremolo arm* an setzt 2 nach unten und 1 nach oben, aus beide 0.
- * - Die Saite: Pitch nur mit Hebel, in seinen Grenzen; Vibrato immer (der Finger), ohne
- *   eigene Rate 5,5 Hz; ohne Spuren derselbe Ton Bit fuer Bit.
- * - Was der Saite folgt: mit Hebel in seinen Grenzen, ohne mit der eigenen Pitch range;
- *   eine Schicht mit Own note immer mit der eigenen.
- * - Die Planung: die Toene eines Saiteninstruments tragen die Spuren.
+ * - The file: `tremoloDown`, `tremoloUp` always, version 15, clamped to their limits.
+ * - The Tuning row: *Tremolo arm* on sets 2 down and 1 up, off sets both to 0.
+ * - The string: pitch only with the arm, within its limits; vibrato always (the finger), without
+ *   its own rate 5.5 Hz; without lanes the same tone bit for bit.
+ * - What follows the string: with the arm within its limits, without it with its own pitch range;
+ *   a layer with Own note always with its own.
+ * - The planning: the tones of a string instrument carry the lanes.
  ****************************************************************************************
  */
 
@@ -31,7 +31,7 @@
 #include "loop/StringRow.hpp"
 #include "loop/StringPlan.hpp"
 
-#include "StringMeasurement.hpp"  // spitze, cent
+#include "StringMeasurement.hpp"  // peak, cent
 
 #include <QApplication>
 #include <QCheckBox>
@@ -68,7 +68,7 @@ StringSet guitar(double down = 0.0, double high = 0.0)
     return set;
 }
 
-/// Eine Gitarre mit einer Saite *Extended KS*, wie in test_LoopSpielweiseKlang.
+/// A guitar with one *Extended KS* string, as in test_LoopSpielweiseKlang.
 Instrument stringIndex(double down = 0.0, double high = 0.0)
 {
     Instrument instrument;
@@ -86,7 +86,7 @@ Instrument stringIndex(double down = 0.0, double high = 0.0)
     return instrument;
 }
 
-/// Ein Instrument mit Saiten, aber nur einer Sinus-Schicht — mit oder ohne Follow string.
+/// An instrument with strings but only one sine layer, with or without Follow string.
 Instrument folger(bool follows, double down = 0.0, double high = 0.0)
 {
     Instrument instrument;
@@ -109,7 +109,7 @@ ToneSpec tone(int height, int stringIndex, int durationMs = 1500)
     return t;
 }
 
-/// Die Tonhoehe zwischen 0,2 und 0,7 s in Cent gegen `soll`.
+/// The pitch between 0.2 and 0.7 s in cents against `target`.
 double centAt(const Sound& sound, double target)
 {
     return cent(peak(sound, target, 400.0, 0.2, 0.5), target);
@@ -123,24 +123,24 @@ TEST_SUITE("LoopStringLanes")
     {
         Instrument instrument = stringIndex(3.0, 1.5);
         const QJsonObject json = alsJson(instrument);
-        CHECK(kInstrumentFormatVersion >= 15);  // den Hebel gibt es seit Fassung 15
-        CHECK(json.value(QStringLiteral("version")).toInt() == kInstrumentFormatVersion);  // geschrieben wird die juengste
+        CHECK(kInstrumentFormatVersion >= 15);  // the arm exists since version 15
+        CHECK(json.value(QStringLiteral("version")).toInt() == kInstrumentFormatVersion);  // the latest one is written
         const QJsonObject strings = json.value(QStringLiteral("strings")).toObject();
         CHECK(strings.value(QStringLiteral("tremoloDown")).toDouble() == 3.0);
         CHECK(strings.value(QStringLiteral("tremoloUp")).toDouble() == 1.5);
         Instrument loaded;
         REQUIRE(fromJson(json, loaded));
         CHECK(loaded.strings == instrument.strings);
-        // ohne Hebel stehen beide da, als 0 (Memory „Datei-Felder immer schreiben")
+        // without the arm both are there, as 0 (memory "Datei-Felder immer schreiben")
         CHECK(alsJson(stringIndex()).value(QStringLiteral("strings")).toObject().contains(QStringLiteral("tremoloDown")));
         CHECK_FALSE(stringIndex().strings.hasTremoloArm());
-        // in ihre Grenzen
+        // clamped to their limits
         StringSet tooMuch = guitar(-1.0, 99.0);
         sanitizeStrings(tooMuch);
         CHECK(tooMuch.tremoloArmDownHt == 0.0);
         CHECK(tooMuch.tremoloArmUpHt == kTremoloArmMaxHt);
 
-        // die Zeile Tuning
+        // the Tuning row
         Application application;
         StringRow row;
         row.showState(guitar());
@@ -163,25 +163,25 @@ TEST_SUITE("LoopStringLanes")
     TEST_CASE("Loop string lanes 28c-2a: Pitch on the string only with an arm and within its limits — measured")
     {
         const double e4 = 440.0 * std::exp2((64 - 69) / 12.0);
-        ToneSpec a = tone(64, 5);  // die hohe E-Saite, leer
+        ToneSpec a = tone(64, 5);  // the high E string, open
         const Sound withoutLane = renderTone(stringIndex(2.0, 1.0), a, kRate);
         a.pitch = {{0, 100}};
-        // ohne Hebel: die Saite ueberhoert die Spur — Bit fuer Bit wie ohne
+        // without the arm: the string ignores the lane, bit for bit as without one
         const Sound withoutLever = renderTone(stringIndex(), a, kRate);
         CHECK(withoutLever.data == renderTone(stringIndex(), tone(64, 5), kRate).data);
         CHECK(std::abs(centAt(withoutLever, e4)) < 3.0);
-        // mit Hebel: einen Halbton hoeher (die Grenze nach oben ist 1)
+        // with the arm: a semitone higher (the upper limit is 1)
         const double higher = centAt(renderTone(stringIndex(2.0, 1.0), a, kRate), e4);
         MESSAGE("Arm +1: " << higher << " ct");
         CHECK(higher == doctest::Approx(100.0).epsilon(0.05));
-        // +3 Halbtoene: auf die Grenze nach oben gekappt; −3: auf die nach unten (2)
+        // +3 semitones: clamped to the upper limit; −3: to the lower one (2)
         a.pitch = {{0, 300}};
         CHECK(centAt(renderTone(stringIndex(2.0, 1.0), a, kRate), e4) == doctest::Approx(100.0).epsilon(0.05));
         a.pitch = {{0, -300}};
         const double lower = centAt(renderTone(stringIndex(2.0, 1.0), a, kRate), e4);
         MESSAGE("Arm −3, limit 2: " << lower << " ct");
         CHECK(lower == doctest::Approx(-200.0).epsilon(0.05));
-        // ein tiefer Fall: der Ring waechst mit — der Ton bleibt da und rein
+        // a deep drop: the ring grows along; the tone stays present and in tune
         a.pitch = {{0, -2400}};
         const Sound fall = renderTone(stringIndex(24.0, 0.0), a, kRate);
         const double twoOctaves = centAt(fall, e4 / 4.0);
@@ -195,7 +195,7 @@ TEST_SUITE("LoopStringLanes")
         const double e4 = 440.0 * std::exp2((64 - 69) / 12.0);
         ToneSpec a = tone(64, 5, 2000);
         a.vibrato = {{0, 50}};
-        const Sound sound = renderTone(stringIndex(), a, kRate);  // auch ohne Hebel: der Finger
+        const Sound sound = renderTone(stringIndex(), a, kRate);  // without the arm too: the finger
         double high = -1e9;
         double low = 1e9;
         for (double s = 0.2; s < 1.6; s += 0.02)
@@ -207,7 +207,7 @@ TEST_SUITE("LoopStringLanes")
         MESSAGE("Vibrato 50 ct on the string: " << low << " to " << high << " ct");
         CHECK(high > 30.0);
         CHECK(low < -30.0);
-        // ohne Spur steht der Ton
+        // without a lane the tone stays steady
         const Sound still = renderTone(stringIndex(), tone(64, 5, 2000), kRate);
         double h2 = -1e9;
         double t2 = 1e9;
@@ -224,11 +224,11 @@ TEST_SUITE("LoopStringLanes")
     {
         ToneSpec a = tone(69, 4);  // 440 Hz
         a.pitch = {{0, 300}};
-        // Follow string mit Hebel (oben 1): folgt der Saite
+        // Follow string with the arm (1 up): follows the string
         CHECK(centAt(renderTone(folger(true, 2.0, 1.0), a, kRate), 440.0) == doctest::Approx(100.0).epsilon(0.02));
-        // Follow string ohne Hebel: rechnet selbst, mit ihrer Pitch range (2) — SF7 a
+        // Follow string without the arm: computes itself, with its pitch range (2), SF7 a
         CHECK(centAt(renderTone(folger(true), a, kRate), 440.0) == doctest::Approx(200.0).epsilon(0.02));
-        // Own note: immer die eigene Pitch range, auch mit Hebel
+        // Own note: always its own pitch range, even with the arm
         CHECK(centAt(renderTone(folger(false, 2.0, 1.0), a, kRate), 440.0) == doctest::Approx(200.0).epsilon(0.02));
     }
 
@@ -256,7 +256,7 @@ TEST_SUITE("LoopStringLanes")
         CHECK(names.contains(toneSound(first)));
         const Procedure procedure = plane(loop, kRate, strings);
         for (const Voice& voice : procedure.voices) CHECK(voice.sound >= 0);
-        // ohne Spuren derselbe Name wie bis Stufe 27
+        // without lanes the same name as up to stage 27
         Loop without = loop;
         without.pattern.front().timeLanes = TimeLanes{};
         const std::vector<ClipTones> withoutTones = tonesInChannel(without, 0, strings);

@@ -1,15 +1,15 @@
 /**
- * @file test_ShapeFenster.cpp
- * @brief Klang aus einer Form, Stufe 20a: das Fenster „Edit shape" — zeichnen
- *        mit Pen, Move point, die Liste Contours, Preview und Play, Save und
- *        Save as..., und sein Weg aus dem Instrument-Creator (Edit..., New
- *        shape...) (docs/audio/Shape_Konzept.md §8a; Entscheide Z1 a und Z2 a,
+ * @file test_ShapeWindow.cpp
+ * @brief Sound from a shape, stage 20a: the window "Edit shape" — drawing
+ *        with Pen, Move point, the list Contours, Preview and Play, Save and
+ *        Save as..., and its way in from the Instrument Creator (Edit..., New
+ *        shape...) (docs/audio/Shape_Konzept.md §8a; decisions Z1 a and Z2 a,
  *        Patrik S122)
  *
- * Ohne Ton und ohne gezeigtes Fenster: Play spielt in eine Engine aus Pappe,
- * eigene Formen und Instrumente liegen in Wegwerf-Ordnern, die Dialoge selbst
- * werden nicht gezeigt. `LUMIVIZ_SHAPE_FENSTER_BILD=<datei.png>` legt ein Bild
- * des Fensters ab (zwei Konturen, Move point).
+ * Without sound and without a shown window: Play plays into a fake engine,
+ * own shapes and instruments lie in throwaway folders, the dialogs themselves
+ * are not shown. `LUMIVIZ_SHAPE_FENSTER_BILD=<datei.png>` stores an image
+ * of the window (two contours, Move point).
  */
 
 #include <doctest.h>
@@ -64,7 +64,7 @@ void key(QWidget& target, int which)
     QCoreApplication::sendEvent(&target, &event);
 }
 
-/// Eigene Formen und Instrumente in Wegwerf-Ordnern, solange er lebt.
+/// Own shapes and instruments in throwaway folders as long as it lives.
 struct OwnFolders
 {
     QTemporaryDir tmp;
@@ -81,7 +81,7 @@ struct OwnFolders
     }
 };
 
-/// Ein Dreieck in den Koordinaten der Zeichnung.
+/// A triangle in the coordinates of the drawing.
 QPainterPath triangle(double x = 0.0)
 {
     QPainterPath filePath;
@@ -102,18 +102,19 @@ TEST_CASE("Shape window: draw with Pen — clicks; freehand; double-click; Enter
     QApplication app{argc, argv};
     OwnFolders folder;
 
-    ShapeWindow window;  // nicht gezeigt: kein Fenster
+    ShapeWindow window;  // not shown: no window
     ShapeCanvas* area = window.area();
-    area->resize(400, 400);  // die leere Ansicht ist 200 × 200: ein Bildpunkt ist eine halbe Einheit
+    area->resize(400, 400);  // the empty view is 200 × 200: one pixel is half a unit
     REQUIRE(area->inImage(QPointF(50.0, 50.0)) == QPointF(100.0, 100.0));
 
-    // --- neu: leer, Pen gewaehlt, die Wege von aussen und Bridge noch grau, nichts zu speichern
+    // --- new: empty, Pen selected, the ways in from outside and Bridge still gray, nothing to save
     CHECK(window.origin() == ShapeWindow::Origin::New);
     CHECK(window.windowTitle() == QStringLiteral("Edit shape – New shape"));
     CHECK(window.findChild<QLabel*>(QStringLiteral("shapeLocation"))->text() == QStringLiteral("Not saved yet"));
     CHECK(area->tool() == ShapeCanvas::Tool::Pen);
     CHECK(window.findChild<QToolButton*>(QStringLiteral("shapePen"))->isChecked());
-    // Open SVG... seit 20b, Open image... seit 20c, Bridge und Use as seit 20d; Show image und From image erst mit einem Bild
+    // Open SVG... since 20b, Open image... since 20c, Bridge and Use as since 20d; Show image and From image only with
+    // an image
     for (const char* gray : {"shapeShowImage", "shapeFromImage"})
     {
         INFO(gray);
@@ -121,7 +122,7 @@ TEST_CASE("Shape window: draw with Pen — clicks; freehand; double-click; Enter
         REQUIRE(part != nullptr);
         CHECK_FALSE(part->isEnabled());
     }
-    CHECK(window.findChild<QWidget*>(QStringLiteral("shapeDraw")) == nullptr);  // Z2 a: kein Draw
+    CHECK(window.findChild<QWidget*>(QStringLiteral("shapeDraw")) == nullptr);  // Z2 a: no Draw
     auto* save = window.findChild<QPushButton*>(QStringLiteral("shapeSave"));
     auto* saveAs = window.findChild<QPushButton*>(QStringLiteral("shapeSaveAs"));
     CHECK_FALSE(save->isEnabled());
@@ -129,13 +130,13 @@ TEST_CASE("Shape window: draw with Pen — clicks; freehand; double-click; Enter
     CHECK(window.form() == nullptr);
     CHECK(window.history()->left().empty());
 
-    // --- drei Klicks und ein Klick auf den ersten Punkt: ein Dreieck
+    // --- three clicks and one click on the first point: a triangle
     click(*area, QPointF(100.0, 100.0));
     click(*area, QPointF(300.0, 100.0));
     CHECK(shape::anchorPoints(area->started()).size() == 2);
     CHECK(window.findChild<QLabel*>(QStringLiteral("shapeHint"))->text().contains(QStringLiteral("Enter to close")));
     click(*area, QPointF(200.0, 300.0));
-    click(*area, QPointF(103.0, 102.0));  // innerhalb des Fangkreises um den ersten Punkt
+    click(*area, QPointF(103.0, 102.0));  // within the snap circle around the first point
     CHECK(area->started().isEmpty());
     REQUIRE(window.drawing().contours.size() == 1);
     const shape::Contour first = window.drawing().contours[0];
@@ -151,10 +152,10 @@ TEST_CASE("Shape window: draw with Pen — clicks; freehand; double-click; Enter
     CHECK(list->topLevelItem(0)->text(1) == QStringLiteral("100 %"));
     CHECK(window.findChild<QLabel*>(QStringLiteral("shapeContoursTitle"))->text() == QStringLiteral("Contours — 1 of 1 ticked"));
     CHECK(saveAs->isEnabled());
-    CHECK_FALSE(save->isEnabled());  // eine neue Form hat noch keinen Namen
+    CHECK_FALSE(save->isEnabled());  // a new shape has no name yet
     CHECK(window.changed());
 
-    // --- frei Hand: ein Kreis, der am Anfang endet, schliesst von selbst
+    // --- freehand: a circle that ends at its start closes by itself
     std::vector<QPointF> circle;
     for (int n = 0; n <= 120; ++n)
     {
@@ -173,12 +174,12 @@ TEST_CASE("Shape window: draw with Pen — clicks; freehand; double-click; Enter
     CHECK(roundAnchors.size() <= 40);
     for (const QPointF& a : roundAnchors) CHECK(std::abs(QLineF(a, QPointF(100.0, 100.0)).length() - 60.0) < 1.5);
     CHECK(window.current() == 2);
-    // beide spielen mit: zusammen der Umlauf ohne die zwei Spruenge, der Kreis ist laenger
+    // both take part: together the round trip without the two jumps, the circle is longer
     CHECK(window.share(1) + window.share(2) == doctest::Approx(1.0 - 2.0 * shape::kJumpShare));
     CHECK(window.share(2) > window.share(1));
     CHECK(window.history()->limits().size() == 1);
 
-    // --- Doppelklick schliesst; der erste Klick setzt seinen Punkt
+    // --- a double-click closes; the first click sets its point
     click(*area, QPointF(40.0, 40.0));
     click(*area, QPointF(80.0, 40.0));
     mouse(*area, QEvent::MouseButtonPress, QPointF(60.0, 80.0), Qt::LeftButton, Qt::LeftButton);
@@ -188,7 +189,7 @@ TEST_CASE("Shape window: draw with Pen — clicks; freehand; double-click; Enter
     REQUIRE(window.drawing().contours.size() == 3);
     CHECK(shape::anchorPoints(window.drawing().contours[2].path).size() == 3);
 
-    // --- Enter schliesst, aber nicht aus zwei Punkten; Esc verwirft
+    // --- Enter closes, but not from two points; Esc discards
     click(*area, QPointF(350.0, 350.0));
     click(*area, QPointF(380.0, 350.0));
     key(*area, Qt::Key_Return);
@@ -201,7 +202,7 @@ TEST_CASE("Shape window: draw with Pen — clicks; freehand; double-click; Enter
     click(*area, QPointF(365.0, 380.0));
     key(*area, Qt::Key_Enter);
     CHECK(window.drawing().contours.size() == 4);
-    // ein Eckpunkt und ein Zug frei Hand in einer Kontur
+    // one corner point and one freehand stroke in one contour
     click(*area, QPointF(20.0, 380.0));
     std::vector<QPointF> bow;
     for (int n = 0; n <= 30; ++n) bow.emplace_back(60.0 + 30.0 * std::cos(kPi * n / 30.0), 380.0 - 30.0 * std::sin(kPi * n / 30.0));
@@ -215,14 +216,14 @@ TEST_CASE("Shape window: draw with Pen — clicks; freehand; double-click; Enter
     CHECK(mixed.elementAt(1).type == QPainterPath::LineToElement);
     CHECK(mixed.elementAt(2).type == QPainterPath::CurveToElement);
 
-    // --- Undo nimmt Schritt fuer Schritt zurueck, Redo bringt es wieder
+    // --- Undo takes back step by step, Redo brings it back
     CHECK(window.undo());
     CHECK(window.drawing().contours.size() == 4);
     CHECK(window.redo());
     CHECK(window.drawing().contours.size() == 5);
     CHECK_FALSE(window.redo());
 
-    // wer Pen mit etwas Angefangenem verlaesst: was sich schliessen laesst, bleibt
+    // leaving Pen with something started: whatever can be closed stays
     click(*area, QPointF(300.0, 20.0));
     click(*area, QPointF(330.0, 20.0));
     click(*area, QPointF(315.0, 50.0));
@@ -230,7 +231,7 @@ TEST_CASE("Shape window: draw with Pen — clicks; freehand; double-click; Enter
     CHECK(window.drawing().contours.size() == 6);
     window.setTool(ShapeCanvas::Tool::Pen);
     click(*area, QPointF(300.0, 20.0));
-    window.setTool(ShapeCanvas::Tool::Move);  // ein Punkt allein: verworfen
+    window.setTool(ShapeCanvas::Tool::Move);  // a single point: discarded
     CHECK(window.drawing().contours.size() == 6);
     CHECK(area->started().isEmpty());
 }
@@ -251,7 +252,7 @@ TEST_CASE("Shape window: the list Contours; Move point; Save as... and Save; Use
     REQUIRE(b == 2);
     QTreeWidget* list = window.list();
 
-    // --- der Haken: eine Kontur ohne ihn spielt nicht mit
+    // --- the check box: a contour without it does not take part
     list->topLevelItem(0)->setCheckState(0, Qt::Unchecked);
     CHECK_FALSE(window.drawing().contours[0].selected);
     CHECK(window.share(a) == doctest::Approx(-1.0));
@@ -260,7 +261,7 @@ TEST_CASE("Shape window: the list Contours; Move point; Save as... and Save; Use
     window.setSelected(a, true);
     CHECK(list->topLevelItem(0)->checkState(0) == Qt::Checked);
 
-    // --- Rename, ↑ und ↓, Remove
+    // --- Rename, ↑ and ↓, Remove
     window.renameTo(b, QStringLiteral("  Right  "));
     CHECK(window.drawing().contours[1].name == QStringLiteral("Right"));
     CHECK(list->topLevelItem(1)->text(0) == QStringLiteral("2 Right"));
@@ -281,17 +282,17 @@ TEST_CASE("Shape window: the list Contours; Move point; Save as... and Save; Use
     CHECK(window.remove(c));
     CHECK_FALSE(window.remove(c));
     CHECK(window.drawing().contours.size() == 2);
-    CHECK(window.drawing().nextId == 4);  // eine geloeschte Kennung kommt nicht wieder
+    CHECK(window.drawing().nextId == 4);  // a deleted id does not come back
 
-    // --- Move point: mit der Maus ein Punkt — ein Schritt fuer Undo, gerechnet beim Loslassen
+    // --- Move point: one point with the mouse — one step for Undo, computed on release
     window.setTool(ShapeCanvas::Tool::Move);
     ShapeCanvas* area = window.area();
-    const QPointF peak = area->inImage(QPointF(100.0, 150.0));  // die untere Ecke des ersten Dreiecks
+    const QPointF peak = area->inImage(QPointF(100.0, 150.0));  // the lower corner of the first triangle
     const auto previous = window.history()->left();
     mouse(*area, QEvent::MouseButtonPress, peak, Qt::LeftButton, Qt::LeftButton);
     mouse(*area, QEvent::MouseMove, peak + QPointF(0.0, 20.0), Qt::NoButton, Qt::LeftButton);
     mouse(*area, QEvent::MouseMove, peak + QPointF(0.0, 40.0), Qt::NoButton, Qt::LeftButton);
-    CHECK(window.history()->left() == previous);  // waehrend des Ziehens wird nicht gerechnet
+    CHECK(window.history()->left() == previous);  // nothing is computed while dragging
     mouse(*area, QEvent::MouseButtonRelease, peak + QPointF(0.0, 40.0), Qt::LeftButton, Qt::NoButton);
     const shape::Contour* left = window.drawing().find(a);
     REQUIRE(left != nullptr);
@@ -307,13 +308,13 @@ TEST_CASE("Shape window: the list Contours; Move point; Save as... and Save; Use
     if (const QString target = qEnvironmentVariable("LUMIVIZ_SHAPE_FENSTER_BILD"); !target.isEmpty())
     {
         window.setAttribute(Qt::WA_DontShowOnScreen);
-        window.show();  // das Layout steht erst nach dem Zeigen; auf den Bildschirm kommt nichts
+        window.show();  // the layout is only settled after showing; nothing reaches the screen
         QCoreApplication::processEvents();
         CHECK(window.grab().save(target));
         window.hide();
     }
 
-    // --- Save as...: eine neue eigene Form; ein vergebener Name geht nicht
+    // --- Save as...: a new own shape; a taken name is not possible
     CHECK(window.suggestedTitle() == QStringLiteral("My shape"));
     bool possible = false;
     CHECK(ShapeWindow::fileLine(QStringLiteral("Zwei Dreiecke"), &possible) == QStringLiteral("File: My files · contours · zwei_dreiecke.lvcontour"));
@@ -327,8 +328,8 @@ TEST_CASE("Shape window: the list Contours; Move point; Save as... and Save; Use
     const QString soundRef = window.saveAs(QStringLiteral("Zwei Dreiecke"));
     REQUIRE(soundRef == QStringLiteral("user:zwei_dreiecke"));
     CHECK(reported == QStringList{soundRef});
-    CHECK(shape::drawingVersion() > shapeBefore);  // der Knoten Shape und der Creator lesen neu
-    CHECK(instrumentRevision() > instrumentBefore);  // gerechnete Toene entstehen neu
+    CHECK(shape::drawingVersion() > shapeBefore);  // the node Shape and the Creator read again
+    CHECK(instrumentRevision() > instrumentBefore);  // computed tones are created anew
     CHECK(window.origin() == ShapeWindow::Origin::Own);
     CHECK_FALSE(window.changed());
     shape::Drawing loaded;
@@ -341,7 +342,7 @@ TEST_CASE("Shape window: the list Contours; Move point; Save as... and Save; Use
     CHECK_FALSE(possible);
     CHECK(window.saveAs(QStringLiteral("Zwei Dreiecke")).isEmpty());
 
-    // --- Used by: ein eigenes Instrument mit einer Shape-Schicht, die die Form nennt
+    // --- Used by: an own instrument with a Shape layer that names the shape
     Instrument lead;
     lead.title = QStringLiteral("Triangle Lead");
     lead.layers[0].oscillation = Oscillation::Form;
@@ -355,7 +356,7 @@ TEST_CASE("Shape window: the list Contours; Move point; Save as... and Save; Use
     CHECK(ownInstrumentsWithShape(soundRef) == QStringList{QStringLiteral("Triangle Lead")});
     CHECK(ownInstrumentsWithShape(QStringLiteral("heart")) == QStringList{QStringLiteral("Heart Pad")});
 
-    // --- wieder oeffnen und Save: ersetzt, nach einer Rueckfrage mit den Instrumenten
+    // --- open again and Save: replaced, after a confirmation listing the instruments
     ShapeWindow second;
     REQUIRE(second.edit(soundRef));
     CHECK(second.windowTitle() == QStringLiteral("Edit shape – Zwei Dreiecke"));
@@ -369,7 +370,7 @@ TEST_CASE("Shape window: the list Contours; Move point; Save as... and Save; Use
     REQUIRE(shape::getDrawing(soundRef, loaded));
     CHECK(loaded.contours[1].name == QStringLiteral("Rechts"));
 
-    // --- eine mitgelieferte Form: lesen ja, Save nein
+    // --- a bundled shape: reading yes, Save no
     ShapeWindow third;
     REQUIRE(third.edit(QStringLiteral("heart")));
     CHECK(third.origin() == ShapeWindow::Origin::Bundled);
@@ -377,12 +378,12 @@ TEST_CASE("Shape window: the list Contours; Move point; Save as... and Save; Use
     CHECK_FALSE(third.findChild<QPushButton*>(QStringLiteral("shapeSave"))->isEnabled());
     CHECK(third.save().isEmpty());
     CHECK(third.userLine() == QStringLiteral("Used by: Heart Pad"));
-    // Use as ist grau, zeigt aber, was in der Datei steht
+    // Use as is gray, but shows what is in the file
     CHECK(third.findChild<QRadioButton*>(QStringLiteral("shapeUseAsLayers"))->isChecked());
     CHECK(third.findChild<QComboBox*>(QStringLiteral("shapeJumps"))->currentIndex() == 0);
     CHECK(third.suggestedTitle() == QStringLiteral("Heart 2"));
     CHECK_FALSE(third.edit(QStringLiteral("gibt_es_nicht")));
-    CHECK(third.soundRef() == QStringLiteral("heart"));  // bleibt, wie es war
+    CHECK(third.soundRef() == QStringLiteral("heart"));  // stays as it was
 }
 
 TEST_CASE("Shape window: Preview and Play — one round; left to the side and right upward; without a seam")
@@ -395,22 +396,22 @@ TEST_CASE("Shape window: Preview and Play — one round; left to the side and ri
     ShapeWindow window;
     REQUIRE(window.edit(QStringLiteral("circle")));
     auto* play = window.findChild<QPushButton*>(QStringLiteral("shapePlay"));
-    CHECK_FALSE(play->isEnabled());  // ohne Engine
+    CHECK_FALSE(play->isEnabled());  // without an engine
     CHECK_FALSE(window.play());
 
-    // der Kreis: links ein Kosinus, rechts derselbe um ein Viertel versetzt
+    // the circle: a cosine on the left, the same shifted by a quarter on the right
     const std::vector<float> sound = window.sound();
     REQUIRE(sound.size() == static_cast<std::size_t>(2 * ShapeWindow::kPlayRate));
     float peak = 0.0f;
     for (const float value : sound) peak = std::max(peak, std::abs(value));
     CHECK(peak == doctest::Approx(0.4).epsilon(0.02));
-    // 11 Umlaeufe sind genau 2400 Abtastwerte: dort wiederholt es sich
+    // 11 round trips are exactly 2400 samples: that is where it repeats
     CHECK(sound[2 * 100] == doctest::Approx(sound[2 * 2500]).epsilon(1e-4));
     CHECK(sound[2 * 100 + 1] == doctest::Approx(sound[2 * 2500 + 1]).epsilon(1e-4));
-    // die Sekunde wiederholt ohne Naht: der letzte Wert liegt beim ersten
+    // the second repeats without a seam: the last value lies close to the first
     CHECK(std::abs(sound[2 * (ShapeWindow::kPlayRate - 1)] - sound[0]) < 0.02f);
 
-    // Harmonics: 1 macht aus jeder Form eine Ellipse
+    // Harmonics: 1 turns every shape into an ellipse
     window.setHarmonics(0.3);
     CHECK(window.harmonics() == doctest::Approx(1.0));
     window.setHarmonics(5000.0);
@@ -441,7 +442,7 @@ TEST_CASE("Shape window in the Creator: Edit... and New shape... — the layer p
     QApplication app{argc, argv};
     OwnFolders folder;
 
-    InstrumentCreator creator;  // nicht gezeigt: kein Fenster
+    InstrumentCreator creator;  // not shown: no window
     Instrument fresh;
     fresh.title = QStringLiteral("Shape test");
     fresh.layers[0].oscillation = Oscillation::Form;
@@ -453,7 +454,7 @@ TEST_CASE("Shape window in the Creator: Edit... and New shape... — the layer p
     CHECK(edit->text() == QStringLiteral("Edit..."));
     auto* formName = creator.findChild<QLabel*>(QStringLiteral("creatorShapeName"));
 
-    // --- Edit...: die mitgelieferte Form oeffnet sich; Save as... legt eine eigene an, die Schicht spielt sie
+    // --- Edit...: the bundled shape opens; Save as... creates an own one, the layer plays it
     REQUIRE(creator.openShapeEditing(false));
     ShapeWindow* window = creator.shapeWindow();
     REQUIRE(window != nullptr);
@@ -461,10 +462,10 @@ TEST_CASE("Shape window in the Creator: Edit... and New shape... — the layer p
     window->renameTo(1, QStringLiteral("Mein Herz"));
     REQUIRE(window->saveAs(QStringLiteral("Herz 2")) == QStringLiteral("user:herz_2"));
     CHECK(creator.layer().form == QStringLiteral("user:herz_2"));
-    CHECK(creator.layer().shapeContour == 1);  // Use as: Layers (die Vorgabe) — die erste angehakte Kontur (L1 a, seit 20d)
+    CHECK(creator.layer().shapeContour == 1);  // Use as: Layers (the default) — the first checked contour (L1 a, since 20d)
     CHECK(formName->text() == QStringLiteral("Herz 2"));
 
-    // --- New shape...: leer; was gespeichert wird, spielt die Schicht
+    // --- New shape...: empty; what is saved is what the layer plays
     REQUIRE(creator.openNewShape(false));
     CHECK(window->origin() == ShapeWindow::Origin::New);
     CHECK(window->drawing().contours.empty());
@@ -475,8 +476,8 @@ TEST_CASE("Shape window in the Creator: Edit... and New shape... — the layer p
 
     CHECK(creator.layer().shapeContour == a);
 
-    // --- dieselbe Form neu geschrieben, mit einer zweiten Kontur: die offene Schicht behaelt ihre, die neue bekommt
-    // eine Kopie der offenen Schicht gleich dahinter (L1 a, seit 20d)
+    // --- the same shape written anew, with a second contour: the open layer keeps its own, the new one gets
+    // a copy of the open layer right after it (L1 a, since 20d)
     creator.changeLayer([](Layer& s) {
         s.name = QStringLiteral("Lead");
         s.harmonics = 7.0;
@@ -490,27 +491,27 @@ TEST_CASE("Shape window in the Creator: Edit... and New shape... — the layer p
     CHECK(creator.instrument().layers[1].form == QStringLiteral("user:dreieck"));
     CHECK(creator.instrument().layers[1].harmonics == doctest::Approx(7.0));
     CHECK(creator.instrument().layers[1].name == QStringLiteral("Lead · Contour"));
-    // noch einmal gespeichert: keine Doppelten
+    // saved once more: no duplicates
     REQUIRE(creator.openShapeEditing(false));
     window->renameTo(b, QStringLiteral("Rechts"));
     REQUIRE(window->save() == QStringLiteral("user:dreieck"));
     CHECK(creator.instrument().layers.size() == 2);
     auto* contour = creator.findChild<QComboBox*>(QStringLiteral("creatorShapeContour"));
     REQUIRE(contour != nullptr);
-    CHECK(contour->count() == 3);  // All, one path und zwei Konturen: neu gelesen
+    CHECK(contour->count() == 3);  // All, one path and two contours: read again
     REQUIRE(creator.openShapeEditing(false));
     REQUIRE(window->remove(a));
     REQUIRE(window->save() == QStringLiteral("user:dreieck"));
-    CHECK(creator.layer().shapeContour == b);  // ihre Kontur gibt es nicht mehr: die erste angehakte
-    // das Bild „Shape, as it plays" zeigt die neue Form: das zweite Dreieck allein
+    CHECK(creator.layer().shapeContour == b);  // its contour no longer exists: the first checked one
+    // the image "Shape, as it plays" shows the new shape: the second triangle alone
     REQUIRE(creator.shapeImage() != nullptr);
     CHECK_FALSE(creator.shapeImage()->drawing().isEmpty());
 
-    // --- eine Form, die es nicht gibt: Edit... ist grau
+    // --- a shape that does not exist: Edit... is gray
     creator.setShape(QStringLiteral("gibt_es_nicht"));
     CHECK_FALSE(edit->isEnabled());
     CHECK_FALSE(creator.openShapeEditing(false));
-    // keine Shape-Schicht: weder Edit... noch New shape...
+    // not a Shape layer: neither Edit... nor New shape...
     creator.changeLayer([](Layer& s) { s.oscillation = Oscillation::Sinus; });
     CHECK_FALSE(creator.openShapeEditing(false));
     CHECK_FALSE(creator.openNewShape(false));

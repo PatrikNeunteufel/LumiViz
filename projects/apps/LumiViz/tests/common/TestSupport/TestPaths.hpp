@@ -1,14 +1,14 @@
 /**
  ****************************************************************************************
- * @file   TestPfade.hpp
- * @brief  Wo die gemeinsamen Bezugsdateien der Testprogramme liegen (`werte/`, `koerper/`)
+ * @file   TestPaths.hpp
+ * @brief  Where the shared reference files of the test programs are (`werte/`, `koerper/`)
  *
  * @author Patrik Neunteufel
  * @date   December 2026
  *
  * @details
- * Seit S304 (TA1 a) gibt es drei Testprogramme: `UnitTests`, `IntegrationTests`, `ReferenceTests`. Hilfsdateien und
- * Bezugswerte liegen einmal, neben dieser Datei. Ein Test nennt ihren Ort ueber `testpfade`, nie ueber seinen eigenen.
+ * Since S304 (TA1 a) there are three test programs: `UnitTests`, `IntegrationTests`, `ReferenceTests`. Helper files and
+ * reference values exist once, next to this file. A test refers to their location via `testpaths`, never via its own.
  ****************************************************************************************
  */
 
@@ -29,10 +29,10 @@ inline std::filesystem::path folder()
     return std::filesystem::path(__FILE__).parent_path();
 }
 
-/// Derselbe Ordner fuer Qt.
+/// The same folder for Qt.
 inline QDir qFolder()
 {
     return QFileInfo(QString::fromLocal8Bit(__FILE__)).absoluteDir();
 }
 
-}  // namespace testpfade
+}  // namespace testpaths

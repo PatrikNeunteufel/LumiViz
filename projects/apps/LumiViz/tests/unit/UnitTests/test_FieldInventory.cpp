@@ -1,30 +1,30 @@
 /**
  ****************************************************************************************
  * @file   test_FieldInventory.cpp
- * @brief  Feld-Inventar aller Knotentypen (Knoten-Parameter-Konzept, Strang E/F)
+ * @brief  Field inventory of all node types (node parameter concept, strand E/F)
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  *
  * @details
- * Strang E (§9) braucht die Antwort auf „welche Felder gibt es ueberhaupt?" —
- * und zwar **maschinell**, nicht von Hand abgeschrieben. Diese Datei erzeugt sie
- * generisch: sie besucht JEDE Alternative von `EffectParams`, konstruiert sie
- * auf Vorgabe, serialisiert sie mit `nodeToJson` und listet die Felder mit
- * `nodepresets::fieldNames()` — also mit genau derselben Quelle, aus der auch
- * die Voreinstellungen und die Feldauswahl im Panel leben. Ein neuer Knotentyp
- * oder ein neues Feld erscheint damit ohne eine Zeile Pflege hier.
+ * Strand E (§9) needs the answer to "which fields exist at all?" —
+ * and **by machine**, not copied out by hand. This file generates it
+ * generically: it visits EVERY alternative of `EffectParams`, constructs it
+ * with defaults, serializes it with `nodeToJson` and lists the fields with
+ * `nodepresets::fieldNames()` — that is, with exactly the same source from which
+ * the default settings and the field selection in the panel live. A new node type
+ * or a new field thus appears without a line of maintenance here.
  *
- * Ergebnis ist ein **Golden** unter `asset/calibration/fields/inventory.json`:
- * | Zweck | wer liest es |
+ * The result is a **golden** under `asset/calibration/fields/inventory.json`:
+ * | Purpose | who reads it |
  * |---|---|
- * | Soll-Liste der Feld-Presets (§9) | `make_field_probes.py` |
- * | Gate gegen Felder ohne Tooltip (§10) | spaeter, gleiche Datei |
- * | Waechter gegen stille Feld-Aenderungen | dieser Test |
+ * | Target list of the field presets (§9) | `make_field_probes.py` |
+ * | Gate against fields without a tooltip (§10) | later, same file |
+ * | Guard against silent field changes | this test |
  *
- * Neu schreiben (nach einer beabsichtigten Aenderung):
- * `LUMIVIZ_UPDATE_FIELD_INVENTORY=1` setzen und die Suite einmal laufen lassen.
- * Der Vergleich normalisiert Zeilenenden, damit `core.autocrlf` ihn nicht kippt.
+ * Rewrite (after an intended change):
+ * set `LUMIVIZ_UPDATE_FIELD_INVENTORY=1` and run the suite once.
+ * The comparison normalizes line endings so that `core.autocrlf` does not break it.
  ****************************************************************************************
  */
 
@@ -56,7 +56,7 @@ namespace np = lumi::multieffect::nodepresets;
 namespace
 {
 
-/// Repo-Wurzel aus dem Pfad DIESER Datei (wie test_ChainSerializer/test_NodePresetStore).
+/// Repo root from the path of THIS file (like test_ChainSerializer/test_NodePresetStore).
 std::filesystem::path repoRoot()
 {
     std::filesystem::path p(__FILE__);
@@ -70,9 +70,9 @@ std::filesystem::path goldenPath()
 }
 
 /**
- * Kurzname der JSON-Auspraegung. Der Preset-Generator entscheidet daran, WIE er
- * ein Feld verstellt — eine Zahl bekommt einen anderen Gegenwert als ein Text
- * (Skriptfeld) oder eine Liste (Farbtafel, Kernel).
+ * Short name of the JSON kind. The preset generator decides by it HOW it
+ * changes a field — a number gets a different counter-value than a text
+ * (script field) or a list (color table, kernel).
  */
 const char* valueKind(const QJsonValue& v)
 {
@@ -88,7 +88,7 @@ const char* valueKind(const QJsonValue& v)
     }
 }
 
-/// Inventar EINES Typs: Schluessel, Anzeigename, Felder mit Vorgabewert und Art.
+/// Inventory of ONE type: key, display name, fields with default value and kind.
 QJsonObject inventoryFor(const EffectParams& params)
 {
     ChainNode tmp;
@@ -115,9 +115,9 @@ QJsonObject inventoryFor(const EffectParams& params)
 }
 
 /**
- * Besucht jede Alternative der Variante. Der Faltungsausdruck ueber die
- * Index-Folge ist die einzige Stelle, die „alle Typen" bedeutet — es gibt hier
- * bewusst KEINE Aufzaehlung, die man zu pflegen vergessen koennte.
+ * Visits every alternative of the variant. The fold expression over the
+ * index sequence is the only place that means "all types" — there is
+ * deliberately NO enumeration here that one could forget to maintain.
  */
 template <std::size_t... I>
 std::vector<QJsonObject> buildAll(std::index_sequence<I...>)
@@ -137,7 +137,7 @@ std::vector<QJsonObject> allTypes()
     return buildAll(std::make_index_sequence<std::variant_size_v<EffectParams>>{});
 }
 
-/// Das Inventar als Datei-Inhalt (sortiert, damit der Golden-Diff etwas bedeutet).
+/// The inventory as file content (sorted, so that the golden diff means something).
 QByteArray renderInventory(const std::vector<QJsonObject>& types)
 {
     QJsonArray arr;
@@ -159,7 +159,7 @@ QByteArray renderInventory(const std::vector<QJsonObject>& types)
     return QJsonDocument(doc).toJson(QJsonDocument::Indented);
 }
 
-/// Zeilenenden angleichen — sonst entscheidet `core.autocrlf` ueber gruen/rot.
+/// Align line endings — otherwise `core.autocrlf` decides between green and red.
 QByteArray normalizeEol(QByteArray in)
 {
     in.replace("\r\n", "\n");
@@ -179,8 +179,8 @@ TEST_CASE("Field inventory: every node type has its own type key that is not emp
         const QString key = o.value(QStringLiteral("typkey")).toString();
         const QString name = o.value(QStringLiteral("name")).toString();
         CHECK_MESSAGE(!key.isEmpty(), "type without a key: " << name.toStdString());
-        // Ein doppelter Schluessel heisst: zwei Typen teilen sich eine Ablage —
-        // Voreinstellungen und Feld-Presets landeten im selben Ordner.
+        // A duplicate key means: two types share one store —
+        // default settings and field presets would end up in the same folder.
         CHECK_MESSAGE(seen.insert(key).second,
                       "type key assigned twice: " << key.toStdString()
                                                          << " (" << name.toStdString() << ")");
@@ -189,18 +189,18 @@ TEST_CASE("Field inventory: every node type has its own type key that is not emp
 
 TEST_CASE("Field inventory: every field survives the round trip")
 {
-    // Struct -> JSON -> Struct -> JSON. Weil das erste JSON JEDES Feld nennt,
-    // greift kein Alt-Format-Zweig; geprueft wird allein, ob Schreiber und
-    // Leser dasselbe Feld kennen. Ein Feld, das nur der Schreiber kennt,
-    // faellt hier auf — und ein solches waere im Panel einstellbar, ginge beim
-    // Speichern aber verloren.
+    // Struct -> JSON -> struct -> JSON. Because the first JSON names EVERY field,
+    // no old-format branch takes effect; what is checked is only whether writer and
+    // reader know the same field. A field that only the writer knows
+    // is noticed here — and such a field would be adjustable in the panel but
+    // lost when saving.
     //
-    // Die VORGABEN sind nicht mehr Gegenstand eines Laufzeit-Tests: seit dem
-    // SSOT-Umbau (S56) bezieht der Deserialisierer sie aus dem Struct
-    // (`getInt(o, "x", p.x)`), es gibt also keine zweite Quelle mehr. Bewacht
-    // wird das statisch im Ernter. Ein Test mit einem LEEREN JSON waere hier
-    // sogar irrefuehrend: er loest die Alt-Format-Migrationen aus, und die
-    // rechnen dann aus fehlenden Werten (Befund S56).
+    // The DEFAULTS are no longer the subject of a runtime test: since the
+    // SSOT rebuild (S56) the deserializer takes them from the struct
+    // (`getInt(o, "x", p.x)`), so there is no second source any more. That is guarded
+    // statically in the harvester. A test with an EMPTY JSON would even be
+    // misleading here: it triggers the old-format migrations, and those
+    // then compute from missing values (finding S56).
     for (const QJsonObject& type : allTypes())
     {
         const QString key = type.value(QStringLiteral("typkey")).toString();

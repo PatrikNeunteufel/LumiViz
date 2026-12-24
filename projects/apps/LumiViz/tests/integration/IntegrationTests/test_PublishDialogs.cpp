@@ -1,14 +1,14 @@
 /**
- * @file test_PublishDialoge.cpp
- * @brief Publish, Stufe P-A: die Dialoge Publish und Import package
- *        (docs/core-services/Publish_Konzept.md §4b–§4d; Entscheide P6 a, P7 a, P8 a)
- *        — ohne gezeigtes Fenster, Bestand aus `PaketBestand.hpp`, die
- *        Einstellungen in einer Ini-Datei.
+ * @file test_PublishDialogs.cpp
+ * @brief Publish, stage P-A: the dialogs Publish and Import package
+ *        (docs/core-services/Publish_Konzept.md §4b–§4d; decisions P6 a, P7 a, P8 a)
+ *        — without a shown window, inventory from `PackageInventory.hpp`, the
+ *        settings in an ini file.
  *
- * Bilder zum Ansehen: `LUMIVIZ_PUBLISH_DIALOG_BILD` und
- * `LUMIVIZ_IMPORT_PAKET_BILD=<datei.png>`; seit Stufe 30i
- * `LUMIVIZ_PUBLISH_FROZEN_BILD=<datei.png>` (Publish mit eingefrorenen Clips, waehrend
- * Publish wartet; dazu `_import` fuer den Import-Dialog).
+ * Images to look at: `LUMIVIZ_PUBLISH_DIALOG_BILD` and
+ * `LUMIVIZ_IMPORT_PAKET_BILD=<datei.png>`; since stage 30i
+ * `LUMIVIZ_PUBLISH_FROZEN_BILD=<datei.png>` (Publish with frozen clips while
+ * Publish is waiting; in addition `_import` for the import dialog).
  */
 
 #include "PackageInventory.hpp"
@@ -18,7 +18,7 @@
 #include "loop/RecordingWindow.hpp"
 #include "loop/ShapeWindow.hpp"
 #include "loop/InstrumentCreator.hpp"
-#include "loop/InstrumentPalette.hpp"  // KitFenster haelt sie in einem QPointer
+#include "loop/InstrumentPalette.hpp"  // KitWindow holds it in a QPointer
 #include "loop/KitWindow.hpp"
 
 #include <QApplication>
@@ -62,13 +62,13 @@ void image(QWidget& window, const char* variable, const QString& extra = {})
     CHECK(recording.save(target));
 }
 
-/// Ein Ton fuer die Dialoge ohne Engine: die Rate, dekodiert wird nichts (Samples bleiben still).
+/// A sound for the dialogs without an engine: the rate, nothing is decoded (samples stay silent).
 lumi::ui::FreezeAudio silentTone()
 {
     return {kFreezeRate, [](const QString&, int, double) { return std::vector<float>{}; }};
 }
 
-/// Solange er lebt, beantwortet er die Meldungen ueber `fuehreDialogAus` mit Ja und merkt die Namen.
+/// As long as it lives it answers the messages through `executeDialog` with Yes and remembers the names.
 struct Messages
 {
     QStringList names;
@@ -104,7 +104,7 @@ TEST_SUITE("Publish")
         CHECK(dialog.windowTitle() == QStringLiteral("Publish loop"));
 
         QTreeWidget* tree = dialog.contentTree();
-        REQUIRE(tree->topLevelItemCount() == 3);  // das Hauptding, Bundled, Not found
+        REQUIRE(tree->topLevelItemCount() == 3);  // the main thing, Bundled, Not found
         const QTreeWidgetItem* mainItem = tree->topLevelItem(0);
         CHECK(mainItem->text(0) == QStringLiteral("titan"));
         CHECK(mainItem->text(1) == QStringLiteral("Loop · main file"));
@@ -129,12 +129,12 @@ TEST_SUITE("Publish")
         CHECK(dialog.sum().startsWith(QStringLiteral("8 files, ")));
         QCheckBox* media = dialog.findChild<QCheckBox*>(QStringLiteral("publishMedia"));
         REQUIRE(media != nullptr);
-        CHECK_FALSE(media->isEnabled());  // Stufe P-B
+        CHECK_FALSE(media->isEnabled());  // stage P-B
 
         const QString folder = QDir(b.tmp.path()).filePath(QStringLiteral("ausgabe"));
         REQUIRE(QDir().mkpath(folder));
         dialog.setTargetFolder(folder);
-        dialog.setPackageName(QStringLiteral("mein_titan"));  // ohne Endung: sie kommt dazu
+        dialog.setPackageName(QStringLiteral("mein_titan"));  // without an extension: it is added
         CHECK(QFileInfo(dialog.packageFile()).fileName() == QStringLiteral("mein_titan.lvdata"));
         image(dialog, "LUMIVIZ_PUBLISH_DIALOG_BILD");
         const pb::PackResult e = dialog.execute();
@@ -166,7 +166,7 @@ TEST_SUITE("Publish")
         CHECK(info->text().startsWith(QStringLiteral("Loop · published ")));
         CHECK(info->text().contains(QStringLiteral("with LumiViz 1.2.3 · 8 files")));
 
-        // Contents: der Loop, dann je Datei, wohin sie kommt
+        // Contents: the loop, then per file where it goes
         QTreeWidget* content = dialog.contentList();
         REQUIRE(content->topLevelItemCount() == 8);
         CHECK(content->topLevelItem(0)->text(1) == QStringLiteral("Loop → Save to (below)"));
@@ -177,7 +177,7 @@ TEST_SUITE("Publish")
         CHECK(destination.contains(QStringLiteral("kick → Samples, already here")));
         CHECK(destination.contains(QStringLiteral("pump_bass → Instruments, new")));
 
-        // Same names: zwei Zeilen, Vorgabe Keep both mit dem neuen Namen, ▶ je Seite
+        // Same names: two rows, default Keep both with the new name, ▶ per side
         QTreeWidget* same = dialog.sameNames();
         REQUIRE(same != nullptr);
         CHECK(same->topLevelItemCount() == 2);
@@ -200,13 +200,13 @@ TEST_SUITE("Publish")
         theirsButton->click();
         CHECK(played == QStringList{QStringLiteral("snare_hit.flac"), QStringLiteral("snare_hit.wav")});
 
-        // Notes: die fehlende Datei des Absenders, das Mitgelieferte ist da
+        // Notes: the sender's missing file, the bundled one is there
         const QStringList hints = dialog.hints();
         REQUIRE(hints.size() == 2);
         CHECK(hints[0].contains(QStringLiteral("user:gibt_es_nicht")));
         CHECK(hints[1].startsWith(QStringLiteral("Bundled with LumiViz, all present: ")));
 
-        // Save to und Open after import
+        // Save to and Open after import
         CHECK(QFileInfo(dialog.target()).fileName() == QStringLiteral("titan.lvloop"));
         CHECK(dialog.openAfterImport());
         image(dialog, "LUMIVIZ_IMPORT_PAKET_BILD");
@@ -280,12 +280,12 @@ TEST_SUITE("Publish")
         const FreezeSettings freezeSettings;
         const FrozenInventory b;
         const FrozenFolder folder(b.sender);
-        REQUIRE(lp::storeFrozen(b.bass, waveform(0.25f), kFreezeRate));  // Drums fehlt noch
+        REQUIRE(lp::storeFrozen(b.bass, waveform(0.25f), kFreezeRate));  // Drums is still missing
         QSettings settings(QDir(b.tmp.path()).filePath(QStringLiteral("einstellungen.ini")), QSettings::IniFormat);
         const pb::FoundItem foundItem = pb::collect(b.loopFile);
         REQUIRE(foundItem.ok);
 
-        // ohne Ton (wie bisher): keine Gruppe, kein Haken
+        // without sound (as before): no group, no check box
         {
             PublishDialog without(foundItem, nullptr, &settings);
             CHECK(without.frozenGroup() == nullptr);
@@ -301,13 +301,13 @@ TEST_SUITE("Publish")
         CHECK(group->parent() == dialog.contentTree()->topLevelItem(0));
         CHECK(children(group) == QStringList{QStringLiteral("Bass · bar 5"), QStringLiteral("Drums · bar 1")});
         CHECK(group->child(0)->text(1).startsWith(QStringLiteral("ready · ")));
-        CHECK(group->child(1)->text(1).startsWith(QStringLiteral("computing")));  // ab dem Oeffnen
+        CHECK(group->child(1)->text(1).startsWith(QStringLiteral("computing")));  // from opening on
         CHECK(dialog.isComputing());
 
         QCheckBox* checkBox = dialog.frozenCheckBox();
         REQUIRE(checkBox != nullptr);
         CHECK(checkBox->text() == QStringLiteral("Include frozen clips"));
-        CHECK(checkBox->isChecked());  // Vorgabe an
+        CHECK(checkBox->isChecked());  // on by default
         CHECK(dialog.sum().startsWith(QStringLiteral("10 files, ")));
         checkBox->setChecked(false);
         CHECK(dialog.sum().startsWith(QStringLiteral("8 files, ")));
@@ -315,7 +315,7 @@ TEST_SUITE("Publish")
         checkBox->setChecked(true);
         CHECK(settings.value(QStringLiteral("data/publishFrozen")).toBool());
 
-        // Publish, solange gerechnet wird: es wartet, der Fuss zeigt den Stand
+        // Publish while computing is in progress: it waits, the footer shows the status
         const QString output = QDir(b.tmp.path()).filePath(QStringLiteral("ausgabe"));
         REQUIRE(QDir().mkpath(output));
         dialog.setTargetFolder(output);
@@ -329,7 +329,7 @@ TEST_SUITE("Publish")
         CHECK(messages.names.isEmpty());
         image(dialog, "LUMIVIZ_PUBLISH_FROZEN_BILD");
 
-        // fertig gerechnet: Publish laeuft von selbst weiter
+        // computing done: Publish continues by itself
         dialog.waitForFreeze();
         CHECK_FALSE(dialog.isComputing());
         CHECK_FALSE(dialog.isWaiting());
@@ -339,9 +339,9 @@ TEST_SUITE("Publish")
         const pb::PackageContent content = pb::openPackage(dialog.packageFile());
         REQUIRE_MESSAGE(content.ok, content.errorText.toStdString());
         CHECK(content.frozen == 2);
-        CHECK(QFileInfo::exists(lp::frozenFile(b.drums)));  // Gerechnetes bleibt im Ordner frozen
+        CHECK(QFileInfo::exists(lp::frozenFile(b.drums)));  // what was computed stays in the folder frozen
 
-        // ein zweites Oeffnen: alles liegt vor, nichts rechnet; ohne Haken geht keine Wellenform mit
+        // opening a second time: everything is present, nothing computes; without the check no waveform goes along
         PublishDialog second(foundItem, nullptr, &settings, silentTone());
         CHECK_FALSE(second.isComputing());
         REQUIRE(second.frozenCheckBox() != nullptr);
@@ -394,7 +394,7 @@ TEST_SUITE("Publish")
               QStringLiteral("Frozen clips: 2 of 3 ready to play — 1 will be computed here"));
         CHECK(ImportPackageDialog::frozenMessage(pb::PackageResult{}).isEmpty());
 
-        // ohne Rate (wie bisher): nichts wird abgelegt
+        // without a rate (as before): nothing is stored
         ImportPackageDialog without(package, nullptr, &settings);
         without.setTarget(QDir(e.loops).filePath(QStringLiteral("titan_ohne.lvloop")));
         CHECK(without.execute().frozenClips == 0);

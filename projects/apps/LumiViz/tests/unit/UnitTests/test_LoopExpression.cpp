@@ -1,25 +1,25 @@
 /**
  ****************************************************************************************
  * @file   test_LoopExpression.cpp
- * @brief  Loop, Stufe 28c-1a: Expression als Pegel im Rechenkern
- *         (docs/audio/Spielweisen_Konzept.md §3, Entscheide Patrik S140: SF5 d, SK4 a,
+ * @brief  Loop, stage 28c-1a: expression as a level in the compute core
+ *         (docs/audio/Spielweisen_Konzept.md §3, decisions Patrik S140: SF5 d, SK4 a,
  *         SK8 a, SK9 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton, ohne Fenster, ohne Engine, ohne Dateien aus dem Repo: die Klaenge sind
- * gerechnete Sinustoene.
+ * Without sound, without a window, without engine, without files from the repo: the sounds are
+ * computed sine tones.
  *
- * - Der Verlauf: die Spur des Musters je Durchlauf (vor dem ersten Punkt der erste,
- *   an der Naht ein Sprung), die Kurve am Clip in Takten, malgenommen; hinter dem Ende
- *   des Clips der Wert dort.
- * - Der Pegel ist e² (SK9 a): 0,5 sind −12 dB — an einem Drumkit mit der Kurve am Clip
- *   gemessen, Wert fuer Wert.
- * - Ein Instrument ohne Saiten: die Spur formt den Ton ueber der Zeit.
- * - Ohne Spur und Kurve bleibt alles, wie es war; ein Instrument mit Saiten bekommt
- *   Expression erst mit Stufe 28c-2.
+ * - The contour: the lane of the pattern per pass (before the first point the first one,
+ *   a jump at the seam), the curve on the clip in bars, multiplied; behind the end
+ *   of the clip the value there.
+ * - The level is e² (SK9 a): 0.5 is −12 dB — measured on a drum kit with the curve on the clip,
+ *   value for value.
+ * - An instrument without strings: the lane shapes the tone over time.
+ * - Without lane and curve everything stays as it was; an instrument with strings gets
+ *   expression only with stage 28c-2.
  ****************************************************************************************
  */
 
@@ -39,8 +39,8 @@ namespace
 
 constexpr int kRate = 44100;
 
-/// Ein Takt Drums (16 Schritte, 120 BPM: ein Schritt 125 ms) mit Schlaegen auf 0 und 8,
-/// als Clip mit `mal` Wiederholungen.
+/// One bar of drums (16 steps, 120 BPM: a step is 125 ms) with beats on 0 and 8,
+/// as a clip with `times` repeats.
 Loop drumLoop(int times = 1)
 {
     Loop loop;
@@ -58,7 +58,7 @@ Loop drumLoop(int times = 1)
     return loop;
 }
 
-/// Ein Takt eines Instruments ohne Saiten mit einer Note ueber den ganzen Takt.
+/// One bar of an instrument without strings with one note over the whole bar.
 Loop instrumentLoop()
 {
     Loop loop;
@@ -75,7 +75,7 @@ Loop instrumentLoop()
     return loop;
 }
 
-/// Je Klang ein Sinus bei 220 Hz, Spitze 0,5, `ms` lang.
+/// Per sound a sine at 220 Hz, peak 0.5, `ms` long.
 Sounds sinus(const Procedure& procedure, int ms)
 {
     Sound k;
@@ -115,24 +115,24 @@ TEST_SUITE("LoopExpression")
         Loop loop = instrumentLoop();
         loop.pattern.front().timeLanes.from(ControlLane::Expression) = {{4.0, 0.5}, {12.0, 1.0}};
         loop.channels.front().clips.front().repeats = 2;
-        loop.channels.front().clips.front().expression = {{0.0, 1.0}, {2.0, 0.0}};  // in Takten
+        loop.channels.front().clips.front().expression = {{0.0, 1.0}, {2.0, 0.0}};  // in bars
         loop.sanitize();
         const Procedure procedure = plane(loop, kRate);
         REQUIRE(procedure.expressions.size() == 1);
         const Expression& a = procedure.expressions.front();
         const double step = procedure.stepFrames;
         const auto at = [&](double s) { return a.value(std::llround(s * step)); };
-        // Spur: vor dem ersten Punkt der erste (0,5), dann linear, am Ende des Durchlaufs der letzte
-        // Kurve: 1 bei Takt 0, 0 bei Takt 2 — bei Schritt s also 1 − s/32
+        // Lane: before the first point the first one (0.5), then linear, at the end of the pass the last one
+        // Curve: 1 at bar 0, 0 at bar 2 — so at step s 1 − s/32
         CHECK(at(0.0) == doctest::Approx(0.5 * 1.0));
         CHECK(at(8.0) == doctest::Approx(0.75 * (1.0 - 8.0 / 32.0)).epsilon(1e-3));
         CHECK(at(14.0) == doctest::Approx(1.0 * (1.0 - 14.0 / 32.0)).epsilon(1e-3));
-        // an der Naht springt die Spur auf ihren ersten Wert
+        // at the seam the lane jumps to its first value
         CHECK(at(16.0) == doctest::Approx(0.5 * 0.5).epsilon(1e-3));
-        // hinter dem Ende des Clips (Schritt 32) gilt der Wert dort
+        // behind the end of the clip (step 32) the value there applies
         CHECK(a.value(a.end + 10000) == doctest::Approx(a.value(a.end)));
         CHECK(a.level(std::llround(16.0 * step)) == doctest::Approx(0.25 * 0.25).epsilon(1e-3));  // e²
-        // jeder Schlag des Clips traegt den Verlauf
+        // every beat of the clip carries the contour
         for (const Voice& voice : procedure.voices)
             for (const Strike& s : voice.strikes) CHECK(s.expression == 0);
     }
@@ -159,14 +159,14 @@ TEST_SUITE("LoopExpression")
     TEST_CASE("Loop Expression 28c-1a: an instrument without strings — the lane shapes the tone over time")
     {
         Loop loop = instrumentLoop();
-        // ein Crescendo ueber den Takt: 0,2 bei 0, 0,95 bei 15 (ein Punkt am Ende des Musters,
-        // Schritt 16, faellt beim Richten weg wie eine Note dort)
+        // a crescendo over the bar: 0.2 at 0, 0.95 at 15 (a point at the end of the pattern,
+        // step 16, is dropped when sanitizing like a note there)
         loop.pattern.front().timeLanes.from(ControlLane::Expression) = {{0.0, 0.2}, {15.0, 0.95}};
         loop.sanitize();
         REQUIRE(loop.pattern.front().timeLanes.from(ControlLane::Expression).size() == 2);
         const std::vector<float> out = computeLoop(loop, 2000);
         const std::vector<float> flat = computeLoop(instrumentLoop(), 2000);
-        // um 250 ms (Schritt 2) ist e = 0,2 + 0,75 · 2/15 = 0,3, um 1750 ms (Schritt 14) 0,9
+        // around 250 ms (step 2) e = 0.2 + 0.75 · 2/15 = 0.3, around 1750 ms (step 14) 0.9
         const double early = effective(out, 200.0, 300.0) / effective(flat, 200.0, 300.0);
         const double late = effective(out, 1700.0, 1800.0) / effective(flat, 1700.0, 1800.0);
         MESSAGE("level early " << early << ", late " << late);
@@ -181,7 +181,7 @@ TEST_SUITE("LoopExpression")
         for (const Voice& voice : without.voices)
             for (const Strike& s : voice.strikes) CHECK(s.expression == -1);
 
-        // ein Instrument mit Saiten: die Spur wirkt erst mit 28c-2 (ueber die Tonabnehmer)
+        // an instrument with strings: the lane takes effect only with 28c-2 (through the pickups)
         Loop strings = instrumentLoop();
         strings.pattern.front().timeLanes.from(ControlLane::Expression) = {{0.0, 0.5}};
         strings.sanitize();
@@ -191,6 +191,6 @@ TEST_SUITE("LoopExpression")
             return set;
         };
         CHECK(plane(strings, kRate, guitar).expressions.empty());
-        CHECK(plane(strings, kRate).expressions.size() == 1);  // ohne Auskunft gilt es als Synth
+        CHECK(plane(strings, kRate).expressions.size() == 1);  // without info it counts as a synth
     }
 }

@@ -1,7 +1,7 @@
 /**
- * @file test_InstrumentModelsHammerRueckwirkung.cpp
- * @brief Der bespannte Boden und die Bremsung der Saite durch ihn (31i-8, LT2 a): `koerper::bespanne`, `hammer::saitenlast`,
- *        `hammer::rueckwirkung` und der Kern mit und ohne Koerper im Auftrag. Reine Rechnung, ohne Dateien.
+ * @file test_InstrumentModelsHammerBackReaction.cpp
+ * @brief The strung soundboard and the braking of the string by it (31i-8, LT2 a): `body::stringUp`, `hammer::stringLoad`,
+ *        `hammer::backReaction` and the core with and without a body in the job. Pure calculation, without files.
  */
 #include <doctest.h>
 
@@ -21,7 +21,7 @@ namespace kh = lumi::core_models::hammer;
 namespace
 {
 
-/// Ein Steg mit einer Mode nahe `hz` und einer weit oben (sie setzt die Grenze); alle Tasten 21 … 108 bewegen sie gleich.
+/// A bridge with one mode near `hz` and one far up (it sets the limit); all keys 21 … 108 move it equally.
 std::shared_ptr<const lumi::core_models::Bridge> bridgeWithMode(double hz, double loss = 0.015, double form = 0.3)
 {
     auto bridge = std::make_shared<lumi::core_models::Bridge>();
@@ -58,7 +58,7 @@ TEST_CASE("InstrumentModels 31i-8 Load of the strings: every mode loses sum Z ph
     lumi::body::Body without = k;
     lumi::body::stringUp(without, {});
     CHECK(without.modes[0].lossFactor == 0.015);
-    lumi::body::stringUp(without, {{50, 10.0}});  // eine Taste ohne Stegpunkt zaehlt nicht
+    lumi::body::stringUp(without, {{50, 10.0}});  // a key without a bridge point does not count
     CHECK(without.modes[0].lossFactor == 0.015);
 
     lumi::body::stringUp(k, {{40, 6.0}, {60, 8.0}});
@@ -80,9 +80,9 @@ TEST_CASE("InstrumentModels 31i-8 Load of the strings: the grand piano names it;
     double sum = 0.0;
     for (const lumi::core_models::StringLoad& s : last) sum += s.impedance;
     CHECK(sum == doctest::Approx(589.4).epsilon(0.001));
-    // E2: zwei Saiten, 14,3 g/m, 1,378 m
+    // E2: two strings, 14.3 g/m, 1.378 m
     CHECK(kh::stringImpedance(stringIndex, 40) == doctest::Approx(2 * 2.0 * 0.0143 * 1.378 * 82.407).epsilon(1e-4));
-    // der Umfang des Instruments begrenzt sie
+    // the key range of the instrument limits them
     CHECK(type->stringLoadFrom(kh::valuesFrom(stringIndex, {}, {28, 100})).size() == 73);
 }
 
@@ -90,11 +90,11 @@ TEST_CASE("InstrumentModels 31i-8 Back reaction: the partial on the mode loses m
 {
     const kh::HammerString& stringIndex = kh::defaultHammerString();
     const auto bridge = bridgeWithMode(164.9);
-    // die Mobilitaet auf der Mode: phi^2 / (eta omega)
+    // the mobility at the mode: phi^2 / (eta omega)
     CHECK(kh::mobilityRe(*bridge, bridge->points.front(), 164.9) ==
           doctest::Approx(0.09 / (0.015 * 2.0 * std::numbers::pi * 164.9)).epsilon(1e-9));
 
-    const std::vector<double> b = kh::backReaction(stringIndex, 40, *bridge);  // E2: der zweite Teilton liegt bei 164,9 Hz
+    const std::vector<double> b = kh::backReaction(stringIndex, 40, *bridge);  // E2: the second partial lies at 164.9 Hz
     REQUIRE(b.size() > 10);
     CHECK(b[1] > 5.0);
     CHECK(std::max_element(b.begin(), b.end()) - b.begin() == 1);
@@ -116,7 +116,7 @@ TEST_CASE("InstrumentModels 31i-8 Core: without a body as before; with it the pa
     CHECK(without == direct);
     job.bridge = bridgeWithMode(164.9);
     core.compute(job, with);
-    core.compute(job, again);  // aus dem Gemerkten
+    core.compute(job, again);  // from what was remembered
     CHECK(with == again);
     REQUIRE(with.size() == without.size());
     CHECK(energy(with, 48000) < energy(without, 48000));
@@ -138,7 +138,7 @@ TEST_CASE("InstrumentModels 31i-8 Modes: the braking never goes below the inner 
     const double early = fastest(a);
     a.braking = {3.0};
     CHECK(fastest(a) == doctest::Approx(early + 3.0).epsilon(0.05));
-    a.braking = {-1000.0};  // weniger als ueblich: es bleibt die zweite Stufe
+    a.braking = {-1000.0};  // fewer than usual: the second stage stays
     const double inner = fastest(a);
     CHECK(inner > 0.0);
     CHECK(inner < early);

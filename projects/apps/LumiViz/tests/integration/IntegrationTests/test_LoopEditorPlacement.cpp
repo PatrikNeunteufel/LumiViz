@@ -1,12 +1,12 @@
 /**
- * @file test_LoopEditorLage.cpp
- * @brief Drum- und Instrument-Editor merken Groesse und Lage (S125, Offene_Punkte §6
- *        Loop) — in eigenen Einstellungen (`LumiVizTest` / `LoopEditorLage`), ohne
- *        gezeigtes Fenster.
+ * @file test_LoopEditorPlacement.cpp
+ * @brief The drum and instrument editors remember size and placement (S125, Offene_Punkte §6
+ *        Loop) — in own settings (`LumiVizTest` / `LoopEditorLage`), without a
+ *        shown window.
  *
- * Fuer die uebrigen Tests ist das Merken abgeschaltet (die Zeile unten gilt fuer
- * die ganze Test-Exe): sonst hinge ihr Ausgang daran, wo die Editoren im Programm
- * zuletzt standen.
+ * For the other tests the remembering is switched off (the line below applies to
+ * the whole test exe): otherwise their outcome would depend on where the editors
+ * last were in the program.
  */
 
 #include <doctest.h>
@@ -60,7 +60,7 @@ TEST_SUITE("Loop editors")
         OwnSettings settings;
 
         {
-            DrumEditor firstOpened;  // nichts gemerkt: die Vorgabe
+            DrumEditor firstOpened;  // nothing remembered: the default
             CHECK(firstOpened.size() == QSize(944, 330));
             InstrumentEditor alsoFirstOpened;
             CHECK(alsoFirstOpened.size() == QSize(1100, 560));
@@ -78,7 +78,7 @@ TEST_SUITE("Loop editors")
         InstrumentEditor notes;
         CHECK(notes.size() == QSize(980, 600));
 
-        // abgeschaltet: weder gelesen noch gemerkt
+        // switched off: neither read nor remembered
         DrumEditor::setGeometryRemembered(false);
         DrumEditor without;
         CHECK(without.size() == QSize(944, 330));

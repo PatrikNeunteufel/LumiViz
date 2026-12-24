@@ -1,29 +1,29 @@
 /**
  ****************************************************************************************
- * @file   test_LoopDehner.cpp
- * @brief  Loop, Stufe 15f: Dauer und Tonhoehe hinter `lumi::loop::Dehner`
- *         (docs/audio/Loop_Konzept.md §4p, Entscheid Patrik WV6 a)
+ * @file   test_LoopTimeStretcher.cpp
+ * @brief  Loop, stage 15f: duration and pitch behind `lumi::loop::TimeStretcher`
+ *         (docs/audio/Loop_Konzept.md §4p, decision Patrik WV6 a)
  *
  * @author Patrik Neunteufel
  * @date   November 2026
  *
  * @details
- * Ohne Ton, ohne Engine, ohne Qt-Anwendung. Jeder Fall laeuft gegen jede Umsetzung aus
- * `dehnerUmsetzungen()` (Memory „Externals austauschbar einbinden“). Gemessen wird am
- * gerechneten Ton: die Frequenz ueber Nulldurchgaenge in der Mitte (die Raender tragen den
- * Ein- und Ausschwung des Verfahrens), der Pegel als Effektivwert.
+ * Without sound, without engine, without a Qt application. Every case runs against every implementation from
+ * `timeStretcherImplementations()` (memory "Externals austauschbar einbinden"). Measured on the
+ * computed tone: the frequency via zero crossings in the middle (the edges carry the
+ * settling in and out of the method), the level as RMS value.
  *
- * - Tonhoehe: +12, −12, +7 und 0 Halbtoene an einem Sinus, die Laenge bleibt — nur fuer
- *   Umsetzungen ohne Formanterhalt (mit ihm folgt der Pegel der Huelle, ein Sinus bleibt kein
- *   Sinus der neuen Hoehe); an einem Klang mit Obertoenen fuer jede (Stufe 15h), gemessen mit
+ * - Pitch: +12, −12, +7 and 0 semitones on a sine, the length stays — only for
+ *   implementations without formant preservation (with it the level follows the envelope, a sine does not stay a
+ *   sine of the new pitch); on a sound with overtones for every one (stage 15h), measured with
  *   pYIN.
- * - Dauer: doppelt und halb so lang, die Tonhoehe bleibt.
- * - Eine Kurve je Block: erst 0, dann +7 Halbtoene, am Klang mit Obertoenen.
- * - Zweimal gerechnet ist Bit fuer Bit gleich; kurze und leere Klaenge.
- * - Bezugswerte `werte/dehner_bezug.txt` (die Vorgabe) und `werte/dehner_bezug_<name>.txt` (jede
- *   weitere Umsetzung, Stufe 15h) — beide Compiler pruefen gegen dieselbe Datei; neu mit
- *   `LUMIVIZ_DEHNER_BEZUG_SCHREIBEN=1` (schreibt alle).
- * - Rechenzeit (meldet nur Zahlen).
+ * - Duration: twice and half as long, the pitch stays.
+ * - A curve per block: first 0, then +7 semitones, on the sound with overtones.
+ * - Computed twice is bit for bit the same; short and empty sounds.
+ * - Reference values `werte/dehner_bezug.txt` (the default) and `werte/dehner_bezug_<name>.txt` (every
+ *   further implementation, stage 15h) — both compilers check against the same file; anew with
+ *   `LUMIVIZ_DEHNER_BEZUG_SCHREIBEN=1` (writes all).
+ * - Compute time (reports only numbers).
  ****************************************************************************************
  */
 
@@ -55,7 +55,7 @@ namespace
 
 constexpr int kRate = 48000;
 
-/// Ein Sinus in beiden Kanaelen.
+/// A sine in both channels.
 std::vector<float> sinus(double hz, std::int64_t frames, double level = 0.5)
 {
     std::vector<float> d(static_cast<std::size_t>(2 * frames));
@@ -68,8 +68,8 @@ std::vector<float> sinus(double hz, std::int64_t frames, double level = 0.5)
     return d;
 }
 
-/// Die Frequenz links zwischen den Abtastwerten `von` und `bis`: aufsteigende Nulldurchgaenge,
-/// linear zwischen den Abtastwerten verortet.
+/// The frequency on the left between the samples `from` and `to`: rising zero crossings,
+/// located linearly between the samples.
 double frequency(const std::vector<float>& d, std::int64_t from, std::int64_t to)
 {
     double first = -1.0;
@@ -91,7 +91,7 @@ double frequency(const std::vector<float>& d, std::int64_t from, std::int64_t to
     return (crossings - 1) * kRate / (last - first);
 }
 
-/// Der Effektivwert links zwischen `von` und `bis`.
+/// The RMS value on the left between `from` and `to`.
 double effective(const std::vector<float>& d, std::int64_t from, std::int64_t to)
 {
     double sum = 0.0;
@@ -101,7 +101,7 @@ double effective(const std::vector<float>& d, std::int64_t from, std::int64_t to
 
 const auto constant = [](double ht) { return [ht](std::int64_t) { return ht; }; };
 
-/// Ein Klang mit Obertoenen (Stufe 15h): alle Teiltoene unter 6 kHz mit 1 / k, in beiden Kanaelen.
+/// A sound with overtones (stage 15h): all partials below 6 kHz with 1 / k, in both channels.
 std::vector<float> overtones(double hz, std::int64_t frames, double level = 0.2)
 {
     std::vector<float> d(static_cast<std::size_t>(2 * frames));
@@ -116,7 +116,7 @@ std::vector<float> overtones(double hz, std::int64_t frames, double level = 0.2)
     return d;
 }
 
-/// Der Grundton zwischen `von` und `bis` mit pYIN: der Median der gesungenen Rahmen.
+/// The fundamental between `from` and `to` with pYIN: the median of the sung frames.
 double rootNote(const std::vector<float>& d, std::int64_t from, std::int64_t to)
 {
     const std::vector<float> piece(d.begin() + static_cast<std::ptrdiff_t>(2 * from), d.begin() + static_cast<std::ptrdiff_t>(2 * to));
@@ -128,7 +128,7 @@ double rootNote(const std::vector<float>& d, std::int64_t from, std::int64_t to)
     return hz[hz.size() / 2];
 }
 
-/// Zahlen in [−1, 1), auf jedem Rechner dieselben (SplitMix64).
+/// Numbers in [−1, 1), the same on every computer (SplitMix64).
 std::vector<float> whiteNoise(std::int64_t frames, std::uint64_t seed)
 {
     std::vector<float> d(static_cast<std::size_t>(2 * frames));
@@ -144,8 +144,8 @@ std::vector<float> whiteNoise(std::int64_t frames, std::uint64_t seed)
     return d;
 }
 
-/// Die Bezugsdatei einer Umsetzung: die Vorgabe `dehner_bezug.txt`, jede weitere
-/// `dehner_bezug_<name>.txt` (Kleinbuchstaben und Ziffern, sonst `-`).
+/// The reference file of an implementation: the default `dehner_bezug.txt`, every further one
+/// `dehner_bezug_<name>.txt` (lowercase letters and digits, otherwise `-`).
 QString referenceFile(const TimeStretcher& u, bool defaultValue)
 {
     QString file = QStringLiteral("werte/dehner_bezug.txt");
@@ -171,7 +171,7 @@ TEST_SUITE("LoopTimeStretcher")
         const double levelIn = effective(in, kRate / 2, 3 * kRate / 2);
         for (const auto& u : timeStretcherImplementations())
         {
-            if (u->keepsFormants()) continue;  // dafuer der Fall mit Obertoenen
+            if (u->keepsFormants()) continue;  // the case with overtones covers that
             CAPTURE(u->name());
             for (const double ht : {12.0, -12.0, 7.0, 0.0})
             {
@@ -179,7 +179,7 @@ TEST_SUITE("LoopTimeStretcher")
                 const std::vector<float> out = u->compute(in, kRate, n, constant(ht));
                 REQUIRE(out.size() == in.size());
                 CHECK(frequency(out, kRate / 2, 3 * kRate / 2) == doctest::Approx(440.0 * std::pow(2.0, ht / 12.0)).epsilon(0.005));
-                // der Pegel bleibt in ±1,5 dB
+                // the level stays within ±1.5 dB
                 const double ratio = effective(out, kRate / 2, 3 * kRate / 2) / levelIn;
                 CHECK(ratio > 0.84);
                 CHECK(ratio < 1.19);
@@ -222,7 +222,7 @@ TEST_SUITE("LoopTimeStretcher")
 
     TEST_CASE("Loop time stretcher 15f Curve: the pitch per block; first 0 and then +7 semitones")
     {
-        // seit 15h am Klang mit Obertoenen, gemessen mit pYIN — so gilt der Fall fuer jede Umsetzung
+        // since 15h on the sound with overtones, measured with pYIN — so the case applies to every implementation
         const std::int64_t n = 2 * kRate;
         const std::vector<float> in = overtones(220.0, n);
         for (const auto& u : timeStretcherImplementations())
@@ -235,7 +235,7 @@ TEST_SUITE("LoopTimeStretcher")
             });
             CHECK(rootNote(out, kRate / 5, 4 * kRate / 5) == doctest::Approx(220.0).epsilon(0.005));
             CHECK(rootNote(out, 6 * kRate / 5, 9 * kRate / 5) == doctest::Approx(220.0 * std::pow(2.0, 7.0 / 12.0)).epsilon(0.005));
-            // je Block einmal gefragt, in der Mitte des Blocks
+            // asked once per block, in the middle of the block
             REQUIRE(!asked.empty());
             CHECK(asked.front() == kTimeStretcherBlock / 2);
             CHECK(asked.size() == static_cast<std::size_t>((n + kTimeStretcherBlock - 1) / kTimeStretcherBlock));
@@ -250,7 +250,7 @@ TEST_SUITE("LoopTimeStretcher")
             CAPTURE(u->name());
             const auto curve = [](std::int64_t k) { return 3.0 * std::sin(static_cast<double>(k) / 4000.0); };
             CHECK(u->compute(in, kRate, kRate / 2, curve) == u->compute(in, kRate, kRate / 2, curve));
-            // kuerzer als die Latenz des Verfahrens, und leer
+            // shorter than the latency of the method, and empty
             const std::vector<float> few = sinus(1000.0, 300);
             CHECK(u->compute(few, kRate, 300, constant(5.0)).size() == 600);
             CHECK(u->compute({}, kRate, 100, {}) == std::vector<float>(200, 0.0f));
@@ -260,7 +260,7 @@ TEST_SUITE("LoopTimeStretcher")
 
     TEST_CASE("Loop time stretcher 15f Reference values: both compilers compute the same")
     {
-        // zwei Toene und ein wenig Rauschen, eine Sekunde, die Tonhoehe langsam bis +5
+        // two tones and a little noise, one second, the pitch slowly up to +5
         std::vector<float> in = sinus(220.0, kRate, 0.3);
         const std::vector<float> second = sinus(330.0, kRate, 0.2);
         const std::vector<float> rest = whiteNoise(kRate, 11);
@@ -274,7 +274,7 @@ TEST_SUITE("LoopTimeStretcher")
             const QString filePath = referenceFile(u, nr == 0);
             const std::vector<float> out = u.compute(in, kRate, kRate * 5 / 4, curve);
             REQUIRE(out.size() == static_cast<std::size_t>(2 * kRate * 5 / 4));
-            // der Effektivwert je Viertel und zehn einzelne Abtastwerte, links und rechts
+            // the RMS value per quarter and ten individual samples, left and right
             std::vector<double> values;
             for (int v = 0; v < 5; ++v) values.push_back(effective(out, v * kRate / 4, (v + 1) * kRate / 4));
             for (int j = 1; j <= 10; ++j)

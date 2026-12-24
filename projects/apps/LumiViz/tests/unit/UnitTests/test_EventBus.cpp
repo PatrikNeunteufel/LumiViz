@@ -1,13 +1,13 @@
 /**
  ****************************************************************************************
  * @file   test_EventBus.cpp
- * @brief  Unit-Tests für den EventBus (Publish/Subscribe)
+ * @brief  Unit tests for the EventBus (publish/subscribe)
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  *
- * @note   Portiert/adaptiert aus harvest/tests (NewViz2025, Catch2) auf die
- *         LumiViz-API (subscribe mit Prioritaet, publish, queue/dispatchQueued,
+ * @note   Ported/adapted from harvest/tests (NewViz2025, Catch2) to the
+ *         LumiViz API (subscribe with priority, publish, queue/dispatchQueued,
  *         consume, subscriberCount, clear).
  ****************************************************************************************
  */
@@ -107,8 +107,8 @@ TEST_CASE("EventBus: consume() stops passing on to later subscribers")
     EventBus bus;
     int afterConsumeCalls = 0;
 
-    // consume() ist const (Dispatch-Steuerflag, seit Phase 4 Schritt 1) —
-    // Konsumieren direkt aus dem const&-Handler, ohne const_cast.
+    // consume() is const (dispatch control flag, since phase 4 step 1) —
+    // consume directly from the const& handler, without const_cast.
     bus.subscribe<ValueEvent>([](const ValueEvent& e) {
         e.consume();
     }, 0);
@@ -134,7 +134,7 @@ TEST_CASE("EventBus: unsubscribe ends the delivery")
 
     bus.unsubscribe(id);
     bus.publish(ValueEvent{1});
-    CHECK(calls == 1); // unveraendert
+    CHECK(calls == 1); // unchanged
 }
 
 TEST_CASE("EventBus: subscriberCount and clear")
@@ -163,19 +163,19 @@ TEST_CASE("EventBus: queue delivers only at dispatchQueued")
 
     bus.queue(ValueEvent{1});
     bus.queue(ValueEvent{2});
-    CHECK(received.empty()); // noch nichts zugestellt
+    CHECK(received.empty()); // nothing delivered yet
 
     bus.dispatchQueued();
     REQUIRE(received.size() == 2);
     CHECK(received[0] == 1);
     CHECK(received[1] == 2);
 
-    bus.dispatchQueued(); // Queue ist geleert — keine Doppelzustellung
+    bus.dispatchQueued(); // The queue is emptied — no double delivery
     CHECK(received.size() == 2);
 }
 
 // =============================================================================
-// RAII-SubscriberHandle (subscribeScoped) - Phase 4 Schritt 1
+// RAII SubscriberHandle (subscribeScoped) - phase 4 step 1
 // =============================================================================
 
 TEST_CASE("EventBus: SubscriberHandle unsubscribes automatically on destruction")
@@ -191,11 +191,11 @@ TEST_CASE("EventBus: SubscriberHandle unsubscribes automatically on destruction"
 
         bus.publish(ValueEvent{1});
         CHECK(calls == 1);
-    } // handle stirbt -> Abo weg
+    } // handle dies -> subscription gone
 
     CHECK(bus.subscriberCount<ValueEvent>() == 0);
     bus.publish(ValueEvent{2});
-    CHECK(calls == 1); // kein weiterer Aufruf
+    CHECK(calls == 1); // no further call
 }
 
 TEST_CASE("EventBus: SubscriberHandle reset() takes effect at once and is idempotent")
@@ -234,7 +234,7 @@ TEST_CASE("EventBus: SubscriberHandle is movable and the subscription moves alon
 }
 
 // =============================================================================
-// Weak-Abos (subscribeWeak) - Phase 4 Schritt 1
+// Weak subscriptions (subscribeWeak) - phase 4 step 1
 // =============================================================================
 
 namespace
@@ -257,9 +257,9 @@ TEST_CASE("EventBus: subscribeWeak fires only as long as the owner lives")
     CHECK(owner->lastValue == 42);
     CHECK(bus.subscriberCount<ValueEvent>() == 1);
 
-    owner.reset(); // Owner stirbt
+    owner.reset(); // owner dies
 
-    bus.publish(ValueEvent{7});  // Handler darf nicht mehr feuern; Abo wird gepurgt
+    bus.publish(ValueEvent{7});  // The handler must not fire any more; the subscription is purged
     CHECK(bus.subscriberCount<ValueEvent>() == 0);
 }
 
@@ -276,10 +276,10 @@ TEST_CASE("EventBus: subscribeScopedWeak - handle AND owner limit the lifetime")
     bus.publish(ValueEvent{1});
     CHECK(calls == 1);
 
-    owner.reset(); // Owner weg -> Handler inaktiv, naechster publish purgt
+    owner.reset(); // owner gone -> handler inactive, the next publish purges
     bus.publish(ValueEvent{2});
     CHECK(calls == 1);
     CHECK(bus.subscriberCount<ValueEvent>() == 0);
 
-    handle.reset(); // Handle-Reset nach Purge bleibt harmlos (idempotent)
+    handle.reset(); // a handle reset after the purge stays harmless (idempotent)
 }

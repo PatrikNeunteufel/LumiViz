@@ -1,11 +1,11 @@
 /**
  ****************************************************************************************
  * @file   test_Playlist.cpp
- * @brief  Unit-Tests für die Playlist (Track-Verwaltung, Navigation, Shuffle,
- *         M3U-Persistenz, EventBus-Anbindung)
+ * @brief  Unit tests for the playlist (track management, navigation, shuffle,
+ *         M3U persistence, EventBus connection)
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  ****************************************************************************************
  */
 
@@ -23,7 +23,7 @@
 namespace
 {
 
-/// Legt echte (leere) Dateien an — die Playlist validiert Pfade ggf. gegen das Dateisystem
+/// Creates real (empty) files — the playlist may validate paths against the file system
 struct PlaylistFixture
 {
     PlaylistFixture()
@@ -47,7 +47,7 @@ struct PlaylistFixture
 } // namespace
 
 // =============================================================================
-// Track-Verwaltung
+// Track management
 // =============================================================================
 
 TEST_CASE("Playlist: addTracks/count/filePathAt/indexOf")
@@ -82,10 +82,10 @@ TEST_CASE("Playlist: removeTrack/insertTrack/moveTrack/swapTracks")
     CHECK(pl.moveTrack(0, 2)); // a ans Ende
     CHECK(pl.filePathAt(2) == fx.paths[0]);
 
-    CHECK(pl.swapTracks(0, 2)); // und zurueck
+    CHECK(pl.swapTracks(0, 2)); // and back
     CHECK(pl.filePathAt(0) == fx.paths[0]);
 
-    CHECK_FALSE(pl.removeTrack(99)); // ungueltiger Index
+    CHECK_FALSE(pl.removeTrack(99)); // invalid index
 }
 
 // =============================================================================
@@ -110,7 +110,7 @@ TEST_CASE("Playlist: navigation with and without wrap")
     SUBCASE("without wrap it ends at the edge")
     {
         CHECK(pl.next(false) == -1);
-        CHECK(pl.currentIndex() == 2); // unveraendert
+        CHECK(pl.currentIndex() == 2); // unchanged
     }
 
     SUBCASE("with wrap it goes around")
@@ -133,11 +133,11 @@ TEST_CASE("Playlist: shuffle keeps the set of tracks")
     QStringList expected = fx.paths;
     std::sort(after.begin(), after.end());
     std::sort(expected.begin(), expected.end());
-    CHECK(after == expected); // gleiche Menge, ggf. andere Reihenfolge
+    CHECK(after == expected); // same set, possibly different order
 }
 
 // =============================================================================
-// EventBus-Anbindung
+// EventBus connection
 // =============================================================================
 
 TEST_CASE("Playlist: addTrack publishes PlaylistChangedEvent(Added)")
@@ -162,7 +162,7 @@ TEST_CASE("Playlist: addTrack publishes PlaylistChangedEvent(Added)")
 }
 
 // =============================================================================
-// Persistenz (M3U)
+// Persistence (M3U)
 // =============================================================================
 
 TEST_CASE("Playlist: save M3U and load it into a fresh playlist")
@@ -179,7 +179,7 @@ TEST_CASE("Playlist: save M3U and load it into a fresh playlist")
     REQUIRE(loaded.load(m3u));
 
     CHECK(loaded.count() == 3);
-    // Reihenfolge muss erhalten bleiben; Pfad-Schreibweise darf variieren -> Dateiname pruefen
+    // The order must be preserved; the path notation may vary -> check the file name
     CHECK(loaded.filePathAt(0).endsWith("a.mp3"));
     CHECK(loaded.filePathAt(2).endsWith("c.mp3"));
 }

@@ -1,15 +1,15 @@
 /**
  ****************************************************************************************
- * @file   test_MilkdropGestaltung.cpp
- * @brief  Gestaltungs-Regler des Milkdrop-Knotens (S80): Linear-/Radial-Drift und
- *         Weichzeichnen je Frame — Rechenregel und Speicherung
+ * @file   test_MilkdropLayout.cpp
+ * @brief  Layout controls of the Milkdrop node (S80): linear/radial drift and
+ *         softening per frame — calculation rule and storage
  *
  * @author Patrik Neunteufel
  * @date   September 2026
  *
- * Am Bild belegt (Sonde `asset/calibration/milkdrop/drift/`): „Weicher Sog ↖"
- * reproduziert die Bilder vor dem S80-Fix bitgleich. Hier wird die Regel
- * dahinter festgehalten.
+ * Proven on the image (probe `asset/calibration/milkdrop/drift/`): "Weicher Sog ↖"
+ * reproduces the images from before the S80 fix bit-identically. This records the rule
+ * behind it.
  ****************************************************************************************
  */
 
@@ -44,9 +44,9 @@ TEST_CASE("Layout: off = no offset in any frame")
 
 TEST_CASE("Layout: soft pull (0.7071 px at 135° + Soft 1) = +0.5 px per frame")
 {
-    // Vor S80 addierte der Mesh u += 0,5/w, v += 0,5/h — Frame fuer Frame. Die
-    // Panel-Staerke hat vier Nachkommastellen; polar() muss trotzdem exakt
-    // −0,5/+0,5 liefern, sonst kippt das Konto und der Look ist nicht bitgleich.
+    // Before S80 the mesh added u += 0.5/w, v += 0.5/h — frame by frame. The
+    // panel strength has four decimal places; polar() must nevertheless return exactly
+    // −0.5/+0.5, otherwise the account tips over and the look is not bit-identical.
     const auto lin = polar(0.7071, 135.0 * kPi / 180.0);
     CHECK(lin.u == -0.5);
     CHECK(lin.v == 0.5);
@@ -67,12 +67,12 @@ TEST_CASE("Layout: linear drift alone is sharp — only whole pixels and the sum
     for (int i = 0; i < 40; ++i)
     {
         const auto v = nextOffset(run, 0.3, -1.25, 0.0);
-        CHECK(v.u == std::floor(v.u));  // ganzzahlig: kein GL_LINEAR-Mischen
+        CHECK(v.u == std::floor(v.u));  // integer: no GL_LINEAR mixing
         CHECK(v.v == std::floor(v.v));
         sumU += v.u;
         sumV += v.v;
     }
-    // Bild nach rechts = Abgriff u −; Bild nach unten (−1,25) = Abgriff v −
+    // Image to the right = tap u −; image down (−1.25) = tap v −
     CHECK(sumU == doctest::Approx(-0.3 * 40).epsilon(0.05));
     CHECK(sumV == doctest::Approx(-1.25 * 40).epsilon(0.05));
 }
@@ -102,16 +102,16 @@ TEST_CASE("Layout: softening alone shifts nothing on average")
 
 TEST_CASE("Layout: radial drift — outward; swirl; inward; the center rests")
 {
-    // Punkt rechts vom Zentrum (x rechts, y oben). Abgriff: Bild nach rechts = u −.
+    // Point to the right of the center (x right, y up). Tap: image to the right = u −.
     const auto outer = radialOffset(110.0, 50.0, 50.0, 50.0, 2.0, 0.0);
-    CHECK(outer.u == doctest::Approx(-2.0));  // Bild wandert nach rechts (weg)
+    CHECK(outer.u == doctest::Approx(-2.0));  // The image moves to the right (away)
     CHECK(outer.v == doctest::Approx(0.0));
     const auto vortex = radialOffset(110.0, 50.0, 50.0, 50.0, 2.0, kPi / 2.0);
     CHECK(vortex.u == doctest::Approx(0.0));
-    CHECK(vortex.v == doctest::Approx(2.0));   // ↺: rechts vom Zentrum geht es nach oben
+    CHECK(vortex.v == doctest::Approx(2.0));   // ↺: to the right of the center it goes up
     const auto inner = radialOffset(110.0, 50.0, 50.0, 50.0, 2.0, kPi);
-    CHECK(inner.u == doctest::Approx(2.0));    // Sog: zurueck zum Zentrum
-    // Gleiche Geschwindigkeit unabhaengig vom Abstand (anders als zoom)
+    CHECK(inner.u == doctest::Approx(2.0));    // Suction: back to the center
+    // Same speed regardless of the distance (unlike zoom)
     const auto nearest = radialOffset(52.0, 50.0, 50.0, 50.0, 2.0, 0.0);
     CHECK(nearest.u == doctest::Approx(-2.0));
     const auto center = radialOffset(50.0, 50.0, 50.0, 50.0, 2.0, 0.0);
@@ -144,7 +144,7 @@ TEST_CASE("Layout: save/load; missing fields = off; strengths clamped")
     CHECK(b.layoutSmoothOn);
     CHECK(b.layoutSmooth == doctest::Approx(0.75));
 
-    // Altbestand ohne die Felder: original-treu (alles aus)
+    // Legacy without the fields: true to the original (everything off)
     const auto old =
         lumi::milkdrop::presetFromJson(lumi::milkdrop::presetToJson({}), nullptr);
     CHECK_FALSE(old.layoutLinOn);

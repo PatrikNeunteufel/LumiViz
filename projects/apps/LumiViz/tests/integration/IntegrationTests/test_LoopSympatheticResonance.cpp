@@ -1,24 +1,25 @@
 /**
  ****************************************************************************************
- * @file   test_LoopMitschwingen.cpp
- * @brief  Loop, Stufe 31e-2: das Mitschwingen des Fluegels als Klang je Pedalfenster in Planung, Tonspeicher und Rechenkern
- *         (docs/audio/Spielweisen_Konzept.md §4.1, UF8 a, MS1 a, MS2 a)
+ * @file   test_LoopSympatheticResonance.cpp
+ * @brief  Loop, stage 31e-2: the sympathetic resonance of the grand piano as one sound per pedal window in planning, tone
+ *         cache and compute core (docs/audio/Spielweisen_Konzept.md §4.1, UF8 a, MS1 a, MS2 a)
  *
  * @author Patrik Neunteufel
  * @date   December 2026
  *
  * @details
- * Ohne Ton, ohne Engine; die Instrumente aus `asset/loop/instruments` (die Test-Exe aus dem Projekt-Root starten).
+ * Without sound, without an engine; the instruments from `asset/loop/instruments` (start the test exe from the project
+ * root).
  *
- * - Der Name eines Fensters hin und zurueck.
- * - Die Planung: je Treten des Sustain-Pedals ein Fenster, dieselben Namen in `klangNamen` und `plane`, eine Stimme, die
- *   sich nicht schneidet, ihr Schlag auf dem Raster; die Toene bleiben, wie sie waren.
- * - Ein Instrument ohne Koerper (Upright) oder ohne Kern plant keine Fenster.
- * - Die Summe der Fensterklaenge gleicht einem Fenster ueber alles (MS1 a: exakt trotz Fenstern), bei 48 kHz.
- * - Die Tempo-Spur: die Fenster folgen `Loop::zeitachse()`.
- * - Messfall `LUMIVIZ_MITSCHWINGEN_MESSUNG=<datei.md>` am `nocturne_demo` (nur Zahlen): Rechenzeit je Sekunde Klang,
- *   Speicher, Zeit bis zum ersten Ton, Pegel, wie viele Fenster eine Bearbeitung neu rechnet. `LUMIVIZ_MITSCHWINGEN_LOOP`
- *   nimmt einen anderen Loop, `LUMIVIZ_MITSCHWINGEN_THREADS` (Vorgabe 4) die Threads.
+ * - The name of a window there and back.
+ * - The planning: one window per press of the sustain pedal, the same names in `soundNames` and `plane`, one voice that
+ *   does not cut itself off, its beat on the grid; the tones stay as they were.
+ * - An instrument without a body (Upright) or without a core plans no windows.
+ * - The sum of the window sounds equals one window over everything (MS1 a: exact despite windows), at 48 kHz.
+ * - The tempo lane: the windows follow `Loop::timeline()`.
+ * - Measurement case `LUMIVIZ_MITSCHWINGEN_MESSUNG=<datei.md>` on `nocturne_demo` (numbers only): compute time per
+ *   second of sound, memory, time to the first tone, level, how many windows an edit recomputes.
+ *   `LUMIVIZ_MITSCHWINGEN_LOOP` takes another loop, `LUMIVIZ_MITSCHWINGEN_THREADS` (default 4) the threads.
  ****************************************************************************************
  */
 
@@ -69,7 +70,7 @@ struct WithApp
     QCoreApplication app{argc, argv};
 };
 
-/// Zwei Takte (32 Schritte zu 125 ms) des Instruments mit diesen Noten; Sustain getreten in den Schritten 0–6 und 8–14.
+/// Two bars (32 steps of 125 ms) of the instrument with these notes; sustain pressed in the steps 0–6 and 8–14.
 Loop pianoLoop(const QString& instrument, std::vector<Note> notes)
 {
     Loop loop;
@@ -127,7 +128,7 @@ TEST_SUITE("LoopSympatheticResonance")
         REQUIRE(parseSympatheticSound(name, back));
         CHECK(back == f);
         CHECK_FALSE(parseSympatheticSound(QStringLiteral("inst:grand_piano:60:500"), back));
-        CHECK_FALSE(parseSympatheticSound(QStringLiteral("mit:9|grand_piano|1"), back));  // eine fremde Fassung
+        CHECK_FALSE(parseSympatheticSound(QStringLiteral("mit:9|grand_piano|1"), back));  // a foreign version
     }
 
     TEST_CASE("Loop sympathetic resonance 31e-2: one window per pedal press; the same names in soundNames and plane; the tones unchanged")
@@ -141,7 +142,7 @@ TEST_SUITE("LoopSympatheticResonance")
 
         const QStringList names = loop.soundNames(strings);
         const std::vector<QString> with = withNames(names);
-        REQUIRE(with.size() == 2);  // Treten bei Schritt 0 und 8
+        REQUIRE(with.size() == 2);  // pressed at steps 0 and 8
         const Procedure procedure = plane(loop, kRate, strings);
         CHECK(procedure.soundNames == names);
         int window = 0;
@@ -155,10 +156,10 @@ TEST_SUITE("LoopSympatheticResonance")
                 starts.insert(s.strikes.front().frame);
             }
         CHECK(window == 2);
-        CHECK(starts == std::set<std::int64_t>{0, 48000});  // Schritt 8 = 1 s
+        CHECK(starts == std::set<std::int64_t>{0, 48000});  // step 8 = 1 s
 
-        // das erste Fenster: die Toene ab dem Anfang, die Saiten mit Daempfer bis zu seinem Ende; die Taste 72 ist im ersten
-        // Fenster nicht angeschlagen
+        // the first window: the tones from the start, the strings with a damper up to its end; key 72 is not struck in
+        // the first window
         SympatheticWindow first;
         REQUIRE(parseSympatheticSound(with.front(), first));
         CHECK(first.instrument == QStringLiteral("grand_piano"));
@@ -166,7 +167,7 @@ TEST_SUITE("LoopSympatheticResonance")
         CHECK(first.tones.size() == 3);
         CHECK(first.end > kR);
 
-        // ohne das Mitschwingen in der Auskunft: dieselben Toene, dieselben Schlaege — nur die Fenster fehlen
+        // without the sympathetic resonance in the info: the same tones, the same beats, only the windows are missing
         const InstrumentLookup without = [strings](const QString& n) {
             InstrumentInfo a = strings(n);
             a.sympatheticResonance.reset();
@@ -219,7 +220,7 @@ TEST_SUITE("LoopSympatheticResonance")
         const QByteArray fingerprint = instrumentFingerprint(piano);
         const Procedure procedure = plane(loop, kRate, strings);
 
-        // die Fenster, wie geplant, und eines ueber alles: jeder Ton einmal ganz, die Strecken vereinigt
+        // the windows as planned, and one over everything: each tone once in full, the stretches merged
         SympatheticWindow whole;
         whole.instrument = QStringLiteral("grand_piano");
         std::map<QString, SympatheticTone> tones;
@@ -276,7 +277,7 @@ TEST_SUITE("LoopSympatheticResonance")
                                                               << " s; peak " << *std::max_element(single.data.begin(), single.data.end()));
         CHECK(db < -60.0);
 
-        // im Ablauf: der Klang der Fenster gegen den der Toene (Energie ueber den Durchlauf und seinen Nachklang)
+        // in the sequence: the sound of the windows against that of the tones (energy over the pass and its tail)
         const Sounds sounds = looptest::soundsWithoutEngine(procedure);
         Procedure tonesOnly = procedure, sympatheticOnly = procedure;
         std::erase_if(tonesOnly.voices, [&](const Voice& s) { return s.sound >= 0 && isSympatheticSound(procedure.soundNames[s.sound]); });
@@ -298,20 +299,20 @@ TEST_SUITE("LoopSympatheticResonance")
         loop.tempo = {TempoPoint{4.0, 120.0, 3}, TempoPoint{12.0, 60.0, 3}};
         loop.sanitize();
         const InstrumentLookup strings = instrumentInfo();
-        // ohne die Grenze aus MS1-4 a: mit 60 BPM dauert das zweite Fenster ueber 4 s
+        // without the limit from MS1-4 a: at 60 BPM the second window lasts more than 4 s
         const std::vector<PlannedSympatheticResonance> plan = sympatheticResonanceInChannel(loop, 0, strings, {}, km::kSympatheticThresholdDb, 0.0);
         REQUIRE(plan.size() == 2);
         const TempoMap axis = loop.timeline();
         const auto onGrid = [](double bar) { return (std::llround(bar) + kSympatheticGrid / 2) / kSympatheticGrid * kSympatheticGrid; };
         CHECK(plan[0].bar == 0);
         CHECK(plan[1].bar == onGrid(axis.frameAt(8.0, kR)));
-        // der Ton auf Schritt 10 (Taste 55) liegt im zweiten Fenster an seiner Stelle auf der Achse
+        // the tone on step 10 (key 55) lies in the second window at its position on the timeline
         SympatheticWindow f;
         REQUIRE(parseSympatheticSound(plan[1].name, f));
         const auto tone = std::find_if(f.tones.begin(), f.tones.end(), [](const SympatheticTone& t) { return t.tone.contains(QStringLiteral(":55:")); });
         REQUIRE(tone != f.tones.end());
         CHECK(tone->ab == std::llround(axis.frameAt(10.0, kR)) - plan[1].bar);
-        // ohne Tempo-Spur andere Namen
+        // without a tempo lane, different names
         const Loop fixed = pianoLoop(QStringLiteral("grand_piano"), chords());
         CHECK(sympatheticResonanceInChannel(fixed, 0, strings)[1].name != plan[1].name);
     }
@@ -321,8 +322,8 @@ TEST_SUITE("LoopSympatheticResonance")
         WithApp app;
         toneCache().clear();
         Loop loop = pianoLoop(QStringLiteral("grand_piano"), chords());
-        loop.pattern[0].bars = 4;  // 8 s; Treten bei 0 und 1 s, danach 7 s ohne
-        // ein Ton, der ueber die Teilung klingt, und einer mitten in der Ueberblendung
+        loop.pattern[0].bars = 4;  // 8 s; pressed at 0 and 1 s, then 7 s without
+        // a tone that sounds across the division, and one in the middle of the crossfade
         loop.pattern[0].notes.push_back(Note{33, 8, 43, 0.7});
         loop.pattern[0].notes.push_back(Note{39, 6, 67, 0.6});
         loop.sanitize();
@@ -331,22 +332,22 @@ TEST_SUITE("LoopSympatheticResonance")
         const std::vector<PlannedSympatheticResonance> without = sympatheticResonanceInChannel(loop, 0, strings, {}, km::kSympatheticThresholdDb, 0.0);
         REQUIRE(without.size() == 2);
         REQUIRE(plan.size() == 3);
-        CHECK(plan[0].name == without[0].name);  // eine kurze Strecke bleibt, wie sie war
+        CHECK(plan[0].name == without[0].name);  // a short stretch stays as it was
         CHECK(plan[1].bar == kR);
-        CHECK(plan[2].bar == kR + 7 * kR / 2);  // die Haelfte von 7 s, auf dem Raster
+        CHECK(plan[2].bar == kR + 7 * kR / 2);  // half of 7 s, on the grid
         CHECK(plan[2].bar % kSympatheticGrid == 0);
         SympatheticWindow front, back;
         REQUIRE(parseSympatheticSound(plan[1].name, front));
         REQUIRE(parseSympatheticSound(plan[2].name, back));
         CHECK(sympatheticSound(front) == plan[1].name);
-        CHECK(front.fadeIn == 0);  // am Treten hart
+        CHECK(front.fadeIn == 0);  // hard at the pedal press
         CHECK(front.fadeOutFrom == plan[2].bar - plan[1].bar);
         CHECK(front.fadeOut == std::llround(kSympatheticFadeS * kR));
         CHECK(back.fadeIn == front.fadeOut);
         CHECK(back.fadeOut == 0);
         CHECK(std::all_of(front.tones.begin(), front.tones.end(), [&](const SympatheticTone& t) { return t.to <= front.fadeOutFrom + front.fadeOut; }));
 
-        // die Summe der zwei Stuecke ist das Fenster ohne Grenze
+        // the sum of the two pieces is the window without a limit
         Instrument piano;
         REQUIRE(holeInstrument(QStringLiteral("grand_piano"), piano));
         const QByteArray fingerprint = instrumentFingerprint(piano);
@@ -374,7 +375,8 @@ TEST_SUITE("LoopSympatheticResonance")
 
     TEST_CASE("Loop sympathetic resonance S304 measurement case: shorter windows against one per pedal press (numbers only)")
     {
-        // LUMIVIZ_MIT_KURZ=<Loop>: die Summe aller Fenster je Laenge gegen die ohne Grenze (Klang, Rechenzeit, Speicher)
+        // LUMIVIZ_MIT_KURZ=<Loop>: the sum of all windows per length against the one without a limit (sound, compute
+        // time, memory)
         const QString filePath = qEnvironmentVariable("LUMIVIZ_MIT_KURZ");
         if (filePath.isEmpty())
         {
@@ -387,7 +389,7 @@ TEST_SUITE("LoopSympatheticResonance")
         Loop loop;
         REQUIRE(loadLoop(filePath, loop));
         const InstrumentLookup strings = instrumentInfo();
-        std::vector<std::int64_t> seams;  // Anfaenge der Fenster des letzten Laufs, Frames
+        std::vector<std::int64_t> seams;  // starts of the windows of the last run, frames
         const auto sum = [&](double maximum) {
             std::vector<PlannedSympatheticResonance> plan;
             for (std::size_t k = 0; k < loop.channels.size(); ++k)
@@ -424,7 +426,7 @@ TEST_SUITE("LoopSympatheticResonance")
                                   << " s of calculation, the longest " << *std::max_element(time.begin(), time.end()) << " s, " << bytes / 1048576 << " MB");
             return s;
         };
-        (void)sum(0.0);  // die Kraefte in den Speicher, damit die Zeiten nur die Fenster zaehlen
+        (void)sum(0.0);  // the forces into memory, so that the times count only the windows
         const std::vector<double> whole = sum(0.0);
         double e = 0.0;
         for (const double v : whole) e += v * v;
@@ -432,7 +434,7 @@ TEST_SUITE("LoopSympatheticResonance")
         for (const double h : {8.0, kSympatheticMaxS, 2.0})
         {
             const std::vector<double> brief = sum(h);
-            // an den neuen Naehten: der groesste Unterschied in ±50 ms gegen die Spitze des Mitschwingens dort
+            // at the new seams: the largest difference within ±50 ms against the peak of the sympathetic resonance there
             double seam = 0.0;
             for (const std::int64_t n : seams)
             {
@@ -468,7 +470,7 @@ TEST_SUITE("LoopSympatheticResonance")
         WithApp app;
         toneCache().clear();
         const std::size_t limit = toneCache().limit();
-        toneCache().setLimit(std::size_t{4} << 30);  // das ganze Stueck passt nicht in die Vorgabe (1 GB)
+        toneCache().setLimit(std::size_t{4} << 30);  // the whole piece does not fit into the default (1 GB)
         const QString filePath = qEnvironmentVariableIsSet("LUMIVIZ_MITSCHWINGEN_LOOP")
                                  ? qEnvironmentVariable("LUMIVIZ_MITSCHWINGEN_LOOP")
                                  : QStringLiteral("asset/loop/modelled_instruments/full/nocturne_demo.lvloop");
@@ -494,7 +496,7 @@ TEST_SUITE("LoopSympatheticResonance")
                       .arg(threads)
                << QString();
 
-        // die Fenster: Laenge der Rechnung (Kraefte und Nachklang) gegen das Stueck — die Ersparnis von MS1 a
+        // the windows: length of the calculation (forces and tail) against the piece: the saving of MS1 a
         double computedS = 0.0, forceS = 0.0;
         std::size_t longestName = 0;
         for (const QString& n : with)
@@ -514,7 +516,7 @@ TEST_SUITE("LoopSympatheticResonance")
                       .arg(computedS / soundS, 0, 'f', 2)
                       .arg(longestName);
 
-        // wie im Programm: ein Auftrag auf `threads` Threads in der Folge des ersten Einsatzes
+        // as in the program: one job on `threads` threads in the sequence of the first onset
         const auto onsets = [](const Procedure& a) {
             std::vector<double> e(static_cast<std::size_t>(a.soundNames.size()), std::numeric_limits<double>::infinity());
             for (const Voice& s : a.voices)
@@ -523,7 +525,7 @@ TEST_SUITE("LoopSympatheticResonance")
             return e;
         };
         const std::vector<double> onset = onsets(procedure);
-        // zuerst wie bis 31e-1: derselbe Auftrag ohne Fenster, in einem leeren Tonspeicher
+        // first as up to 31e-1: the same job without windows, in an empty tone cache
         double withoutS = 0.0, withoutFirstS = -1.0;
         {
             const InstrumentLookup without = [strings](const QString& n) {
@@ -551,7 +553,7 @@ TEST_SUITE("LoopSympatheticResonance")
         ToneJob job(procedure.soundNames, kRate, {});
         job.setSequence(onset);
         job.start(threads);
-        // bis zum ersten Ton: das erste Fenster und die Toene, die vor seinem Ende anschlagen, sind da
+        // up to the first tone: the first window and the tones struck before its end are there
         double firstWindowS = -1.0, firstToneS = -1.0;
         const qsizetype first = procedure.soundNames.indexOf(with.empty() ? QString() : with.front());
         while (!job.done())
@@ -573,7 +575,7 @@ TEST_SUITE("LoopSympatheticResonance")
             (isSympatheticSound(procedure.soundNames[i]) ? bytesWith : bytesTones) += k->data.size() * sizeof(float);
         }
         const ToneCacheStatus states = toneCache().status();
-        // die Rechenzeit der Fenster allein: noch einmal, die Kraefte liegen im Speicher
+        // the compute time of the windows alone: once more, the forces are in memory
         t = Clock::now();
         Instrument piano;
         SympatheticWindow f0;
@@ -602,7 +604,7 @@ TEST_SUITE("LoopSympatheticResonance")
                       .arg(static_cast<double>(states.bytes) / 1048576.0, 0, 'f', 1)
                       .arg(states.tones);
 
-        // der Pegel ueber den Durchlauf
+        // the level over the pass
         Procedure tonesOnly = procedure, sympatheticOnly = procedure;
         std::erase_if(tonesOnly.voices, [&](const Voice& s) { return s.sound >= 0 && isSympatheticSound(procedure.soundNames[s.sound]); });
         std::erase_if(sympatheticOnly.voices, [&](const Voice& s) { return s.sound < 0 || !isSympatheticSound(procedure.soundNames[s.sound]); });
@@ -621,7 +623,7 @@ TEST_SUITE("LoopSympatheticResonance")
                       .arg(20.0 * std::log10(peakWithout), 0, 'f', 2)
                       .arg(10.0 * std::log10(energy(c) / energy(a)), 0, 'f', 2);
 
-        // Bearbeitungen: wie viele Fenster aendern ihren Namen (und werden neu gerechnet)? Je Horizont der Strecken im Namen
+        // edits: how many windows change their name (and are recomputed)? Per horizon of the stretches in the name
         const Pattern* pattern = nullptr;
         std::size_t channelIndex = 0;
         for (const Pattern& m : loop.pattern)
@@ -666,7 +668,7 @@ TEST_SUITE("LoopSympatheticResonance")
                           count(horizon, [](Pattern& m, std::size_t i) { m.timeLanes.from(ControlLane::Sustain)[i].position += 1.0; }, 20,
                                  pedal.size());
         }
-        // der Klang mit dem Horizont −60 dB gegen −120 dB (die Fenster am Stueck summiert)
+        // the sound with the horizon −60 dB against −120 dB (the windows summed over the piece)
         {
             const std::vector<PlannedSympatheticResonance> exact = sympatheticResonanceInChannel(loop, channelIndex, strings);
             const std::vector<PlannedSympatheticResonance> tight = sympatheticResonanceInChannel(loop, channelIndex, strings, {}, 60.0);
@@ -705,7 +707,7 @@ TEST_SUITE("LoopSympatheticResonance")
                           .arg(distanceDb(s120, s60), 0, 'f', 1)
                           .arg(time60, 0, 'f', 2)
                           .arg(time120, 0, 'f', 2);
-            // ein Fenster endet frueher: still bei −80 und −60 dB unter seiner Spitze statt −120 dB
+            // a window ends earlier: silent at −80 and −60 dB below its peak instead of −120 dB
             for (const double silence : {80.0, 60.0})
             {
                 std::size_t& bytes = silence > 70.0 ? bytesStill80 : bytesStill60;
@@ -719,7 +721,7 @@ TEST_SUITE("LoopSympatheticResonance")
                               .arg(static_cast<double>(bytes120) / 1048576.0, 0, 'f', 1)
                               .arg(distanceDb(s120, s), 0, 'f', 1);
             }
-            // dasselbe in einem Zug (die Summe von 31e-1): jeder Ton einmal ganz, die Strecken vereinigt
+            // the same in one go (the sum of 31e-1): each tone once in full, the stretches merged
             SympatheticWindow whole;
             whole.instrument = f0.instrument;
             std::map<QString, SympatheticTone> tones;

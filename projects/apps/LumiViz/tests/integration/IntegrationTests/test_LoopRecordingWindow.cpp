@@ -1,17 +1,17 @@
 /**
- * @file test_LoopAufnahmeFenster.cpp
- * @brief Loop, Stufe 11b, Schritt 2: das Fenster „Record sample" — aufnehmen,
- *        zuschneiden, in Dauerschleife anhoeren, speichern
- *        (docs/audio/Loop_Konzept.md §4h; Skizze gebilligt, Patrik S115);
- *        seit Stufe 17a auch „Edit sample": ein bestehendes Sample oeffnen,
- *        Save und Save as... (§4k; Entscheide M1 a bis M4 a, Patrik S119)
+ * @file test_LoopRecordingWindow.cpp
+ * @brief Loop, stage 11b, step 2: the window "Record sample" — recording,
+ *        trimming, previewing in a continuous loop, saving
+ *        (docs/audio/Loop_Konzept.md §4h; sketch approved, Patrik S115);
+ *        since stage 17a also "Edit sample": opening an existing sample,
+ *        Save and Save as... (§4k; decisions M1 a to M4 a, Patrik S119)
  *
- * Ohne Ton, ohne Eingang, ohne gezeigtes Fenster: die Engine ist aus Pappe —
- * sie „nimmt auf", was der Test ihr gibt, und reicht die Quelle heraus, die
- * den Ausschnitt spielt. Eigene Samples liegen in einem Wegwerf-Ordner.
- * `LUMIVIZ_RECORD_SAMPLE_BILD=<datei.png>` legt ein Bild des Fensters ab,
- * `LUMIVIZ_EDIT_SAMPLE_BILD=<datei.png>` zwei vom Bearbeiten (das zweite mit
- * `_kit`: ein Klang des Kits). Die Dialoge selbst werden nicht gezeigt.
+ * Without sound, without an input, without a shown window: the engine is a fake —
+ * it "records" what the test gives it, and hands out the source that plays
+ * the excerpt. Own samples are in a throwaway folder.
+ * `LUMIVIZ_RECORD_SAMPLE_BILD=<datei.png>` stores an image of the window,
+ * `LUMIVIZ_EDIT_SAMPLE_BILD=<datei.png>` two of the editing (the second with
+ * `_kit`: a sound of the kit). The dialogs themselves are not shown.
  */
 
 #include <doctest.h>
@@ -20,7 +20,7 @@
 #include "loop/Recording.hpp"
 #include "loop/RecordingWindow.hpp"
 #include "loop/Instrument.hpp"
-#include "loop/InstrumentCreator.hpp"  // KurvenBild
+#include "loop/InstrumentCreator.hpp"  // CurveImage
 #include "loop/Sample.hpp"
 
 #include <QApplication>
@@ -52,7 +52,7 @@ constexpr double kPi = 3.14159265358979323846;
 using fake::RecordingEngine;
 using fake::input;
 
-/// 0,3 s Stille, 1,5 s Ton, 0,2 s Stille — zwei Sekunden in 48000; rechts halb so laut.
+/// 0.3 s silence, 1.5 s tone, 0.2 s silence — two seconds at 48000; the right side half as loud.
 std::vector<float> probe(float level = 0.4f)
 {
     std::vector<float> data(2 * 96000, 0.0f);
@@ -78,7 +78,7 @@ void drag(QWidget& target, QPoint from, QPoint to)
     mouse(target, QEvent::MouseButtonRelease, to, Qt::LeftButton, Qt::NoButton);
 }
 
-/// Qt-Anwendung, eigene Einstellungen, eigene Samples in einem Wegwerf-Ordner.
+/// Qt application, own settings, own samples in a throwaway folder.
 struct Environment
 {
     int argc = 1;
@@ -127,27 +127,27 @@ TEST_SUITE("Loop recording window")
         ExcerptSource source;
         std::vector<float> out(2 * 4800);
 
-        // ohne Daten und vor dem Start: Stille
+        // without data and before the start: silence
         std::fill(out.begin(), out.end(), 1.0f);
         source.render(out.data(), 4800);
         CHECK(peakOf(out) == 0.0f);
         CHECK(source.done());
 
-        // 0,1 s mitten im Ton, in derselben Rate: einmal, dann still und fertig
+        // 0.1 s in the middle of the tone, at the same rate: once, then silent and done
         source.setData(data, 48000, 48000);
         source.setExcerpt({24000, 28800});
         source.start();
         CHECK_FALSE(source.done());
         source.render(out.data(), 4800);
-        CHECK(out[0] == 0.0f);                                      // die Blende beginnt bei null
+        CHECK(out[0] == 0.0f);                                      // the fade starts at zero
         CHECK(out[2 * 2400] == doctest::Approx((*data)[2 * (24000 + 2400)]));
-        CHECK(out[2 * 2400 + 1] == doctest::Approx((*data)[2 * (24000 + 2400) + 1]));  // rechts bleibt rechts
-        CHECK(std::abs(out[2 * 4798]) < 0.02f);                     // und endet bei null
+        CHECK(out[2 * 2400 + 1] == doctest::Approx((*data)[2 * (24000 + 2400) + 1]));  // right stays right
+        CHECK(std::abs(out[2 * 4798]) < 0.02f);                     // and ends at zero
         source.render(out.data(), 4800);
         CHECK(peakOf(out) == 0.0f);
         CHECK(source.done());
 
-        // in Dauerschleife: nach dem Ende beginnt der Ausschnitt wieder
+        // in a continuous loop: after the end the excerpt starts again
         source.setRepeat(true);
         source.start();
         source.render(out.data(), 4800);
@@ -157,13 +157,13 @@ TEST_SUITE("Loop recording window")
         CHECK(source.position() >= 24000);
         CHECK(source.position() < 28800);
 
-        // der Ausschnitt aendert sich unter dem Spielen: die Quelle folgt im naechsten Block
+        // the excerpt changes during playback: the source follows in the next block
         source.setExcerpt({48000, 52800});
         source.render(out.data(), 4800);
         CHECK(source.position() >= 48000);
         CHECK(source.position() <= 52800);
 
-        // Normalize beim Anhoeren, und eine andere Ausgaberate: halb so viele Abtastwerte reichen
+        // Normalize during preview, and a different output rate: half as many samples are enough
         source.setRepeat(false);
         source.setGain(2.0f);
         source.setData(data, 48000, 24000);
@@ -175,7 +175,7 @@ TEST_SUITE("Loop recording window")
         source.render(out.data(), 2400);
         CHECK(source.done());
 
-        // ein Ausschnitt ueber die Aufnahme hinaus, oder ohne Inhalt: kein Absturz, Stille
+        // an excerpt beyond the recording, or without content: no crash, silence
         source.setGain(1.0f);
         source.setExcerpt({95000, 99999999});
         source.start();
@@ -195,7 +195,7 @@ TEST_SUITE("Loop recording window")
                             input(2, QStringLiteral("Lautsprecher"), false, true)};
         engine.recording = probe();
 
-        RecordingWindow window;  // nicht gezeigt: kein Fenster
+        RecordingWindow window;  // not shown: no window
         auto* choice = window.findChild<QComboBox*>(QStringLiteral("recordInput"));
         auto* record = window.findChild<QPushButton*>(QStringLiteral("recordStart"));
         auto* stop = window.findChild<QPushButton*>(QStringLiteral("recordStop"));
@@ -214,12 +214,12 @@ TEST_SUITE("Loop recording window")
                                                               withoutSilenceCheckBox, normal, saveAs, save, hint})
             REQUIRE(part != nullptr);
         CHECK(window.windowTitle() == QStringLiteral("Record sample"));
-        // seit Stufe 17 (M2b a): kein Namensfeld mehr, unten Cancel, Save as..., Save
+        // since stage 17 (M2b a): no name field any more, at the bottom Cancel, Save as..., Save
         CHECK(window.findChild<QLineEdit*>(QStringLiteral("recordName")) == nullptr);
         CHECK(saveAs->text() == QStringLiteral("Save as..."));
         CHECK(save->text() == QStringLiteral("Save"));
 
-        // --- ohne Engine: nichts geht, und die Zeile sagt es
+        // --- without an engine: nothing works, and the line says so
         CHECK_FALSE(record->isEnabled());
         CHECK_FALSE(play->isEnabled());
         CHECK_FALSE(save->isEnabled());
@@ -227,7 +227,7 @@ TEST_SUITE("Loop recording window")
         CHECK(status->text() == QStringLiteral("No audio engine — recording is not available"));
         CHECK_FALSE(window.startRecording());
 
-        // --- mit Engine: die Eingaenge; gewaehlt ist der Standard, der Mitschnitt ist bezeichnet
+        // --- with an engine: the inputs; the default is selected, the loopback is labelled
         window.setEngine(&engine);
         window.begin();
         REQUIRE(choice->count() == 3);
@@ -238,14 +238,14 @@ TEST_SUITE("Loop recording window")
         CHECK(status->text() == QStringLiteral("Press Record — up to 30 s"));
         CHECK(window.suggestedTitle() == QStringLiteral("Recording"));
         CHECK(window.origin() == RecordingWindow::Origin::Recording);
-        CHECK_FALSE(saveAs->isEnabled());  // noch nichts aufgenommen
+        CHECK_FALSE(saveAs->isEnabled());  // nothing recorded yet
         CHECK_FALSE(save->isEnabled());
         CHECK_FALSE(window.changed());
         CHECK(hint->isHidden());
         CHECK(image->outsideGray());
         CHECK(image->mirrored());
 
-        // --- Record: vom gewaehlten Eingang, 48000 Hz, hoechstens 30 Sekunden
+        // --- Record: from the selected input, 48000 Hz, at most 30 seconds
         choice->setCurrentIndex(1);
         Q_EMIT choice->activated(1);
         record->click();
@@ -257,13 +257,13 @@ TEST_SUITE("Loop recording window")
         CHECK_FALSE(play->isEnabled());
         engine.arrived = 57600;
         engine.level = 0.5f;
-        // der Takt des Fensters liest Menge und Pegel
+        // the timer of the window reads amount and level
         window.bar();
         CHECK(status->text() == QStringLiteral("1.2 s recorded · up to 30 s"));
-        CHECK(level->value() > 80);  // -6 dB auf einer Leiste von -48 bis 0
+        CHECK(level->value() > 80);  // -6 dB on a bar from -48 to 0
         CHECK(level->value() < 95);
 
-        // --- Stop: die Aufnahme steht im Bild, die Griffe an den Raendern des Tons
+        // --- Stop: the recording is in the image, the handles at the borders of the tone
         engine.arrived = 96000;
         stop->click();
         CHECK_FALSE(window.isRecording());
@@ -284,7 +284,7 @@ TEST_SUITE("Loop recording window")
         CHECK(cut->text().contains(QStringLiteral(" s to 1.83 s · 1.5")));
         CHECK_FALSE(hint->isHidden());
         CHECK(play->isEnabled());
-        // eine frische Aufnahme hat noch keinen Namen: nur Save as...
+        // a fresh recording has no name yet: only Save as...
         CHECK(saveAs->isEnabled());
         CHECK_FALSE(save->isEnabled());
         CHECK(save->toolTip() == QStringLiteral("A new recording has no name yet — use Save as..."));
@@ -293,63 +293,63 @@ TEST_SUITE("Loop recording window")
         CHECK(window.save().isEmpty());
         CHECK(record->isEnabled());
 
-        // --- die Griffe ziehen: der Anfang nach rechts, das Ende nach links; sie kreuzen sich nicht
+        // --- dragging the handles: the start to the right, the end to the left; they do not cross
         image->resize(500, 120);
         drag(*image, QPoint(image->xOf(image->grip(CurveImage::HandleFrom)), 50), QPoint(image->xOf(0.5), 50));
         CHECK(window.excerpt().from == doctest::Approx(48000).epsilon(0.01));
         drag(*image, QPoint(image->xOf(image->grip(CurveImage::HandleTo)), 50), QPoint(image->xOf(0.75), 50));
         CHECK(window.excerpt().to == doctest::Approx(72000).epsilon(0.01));
         drag(*image, QPoint(image->xOf(image->grip(CurveImage::HandleTo)), 50), QPoint(image->xOf(0.1), 50));
-        CHECK(window.excerpt().to == window.excerpt().from + 480);  // nicht kuerzer als 10 ms
+        CHECK(window.excerpt().to == window.excerpt().from + 480);  // not shorter than 10 ms
         window.setExcerpt({48000, 72000});
         CHECK(cut->text() == QStringLiteral("Trimmed: 1.00 s to 1.50 s · 0.50 s"));
 
-        // --- Trim silence aus: die ganze Aufnahme; wieder an: die Raender des Tons
+        // --- Trim silence off: the whole recording; on again: the borders of the tone
         withoutSilenceCheckBox->setChecked(false);
         CHECK(window.excerpt() == Excerpt{0, 96000});
         withoutSilenceCheckBox->setChecked(true);
         CHECK(window.excerpt() == withoutSilence(engine.recording, 48000));
         window.setExcerpt({-5, 99999999});
-        CHECK(window.excerpt() == Excerpt{0, 96000});  // begrenzt
+        CHECK(window.excerpt() == Excerpt{0, 96000});  // clamped
 
-        // --- was gespeichert wuerde: der Ausschnitt; Normalize hebt ihn
+        // --- what would be saved: the excerpt; Normalize raises it
         window.setExcerpt({48000, 72000});
         CHECK(window.result() == cutOut(engine.recording, 48000, {48000, 72000}, false));
         normal->setChecked(true);
         CHECK(peakOf(window.result()) == doctest::Approx(0.9f).epsilon(0.001));
         normal->setChecked(false);
 
-        // --- eine neue Aufnahme ersetzt die alte
+        // --- a new recording replaces the old one
         engine.recording = probe(0.2f);
         REQUIRE(window.startRecording());
         CHECK_FALSE(play->isEnabled());
         engine.arrived = 96000;
-        engine.running = false;  // die hoechste Laenge ist erreicht: die Engine hoert von selbst auf
+        engine.running = false;  // the maximum length is reached: the engine stops by itself
         window.bar();
         CHECK_FALSE(window.isRecording());
         CHECK(peakOf(window.result()) == doctest::Approx(0.2f).epsilon(0.01));
 
-        // --- der Eingang laesst sich nicht oeffnen, oder es kommt nichts: die Zeile sagt es
+        // --- the input cannot be opened, or nothing arrives: the line says so
         engine.opens = false;
         CHECK_FALSE(window.startRecording());
         CHECK(status->text().startsWith(QStringLiteral("Could not open this input.")));
         CHECK_FALSE(window.isRecording());
-        CHECK(window.frames() == 96000);  // die vorige Aufnahme bleibt
+        CHECK(window.frames() == 96000);  // the previous recording stays
         engine.opens = true;
         REQUIRE(window.startRecording());
         engine.arrived = 0;
         REQUIRE(window.stopRecording());
         CHECK(status->text() == QStringLiteral("Nothing arrived from this input."));
         CHECK(window.frames() == 96000);
-        CHECK_FALSE(window.stopRecording());  // es laeuft keine mehr
+        CHECK_FALSE(window.stopRecording());  // none is running any more
 
-        // --- der gewaehlte Eingang ist gemerkt
+        // --- the selected input is remembered
         RecordingWindow second;
         second.setEngine(&engine);
         second.begin();
         CHECK(second.findChild<QComboBox*>(QStringLiteral("recordInput"))->currentText() == QStringLiteral("Microphone Array"));
 
-        // --- ohne Eingang
+        // --- without an input
         RecordingEngine empty;
         RecordingWindow third;
         third.setEngine(&empty);
@@ -379,13 +379,13 @@ TEST_SUITE("Loop recording window")
         auto* repeat = window.findChild<QCheckBox*>(QStringLiteral("recordRepeat"));
         auto* image = window.findChild<CurveImage*>(QStringLiteral("recordPicture"));
 
-        CHECK_FALSE(window.play());  // nichts aufgenommen
+        CHECK_FALSE(window.play());  // nothing recorded
         CHECK(window.save().isEmpty());
         CHECK(window.saveAs(QStringLiteral("Leer")).isEmpty());
         window.setRecording(recording, 48000);
         window.setExcerpt({24000, 28800});
 
-        // --- Play: ein Mixer mit der Quelle, sie laeuft; am Ende haelt das Fenster von selbst
+        // --- Play: a mixer with the source, it is running; at the end the window stops by itself
         play->click();
         REQUIRE(window.isPlaying());
         CHECK(engine.log == QStringList{QStringLiteral("mixer"), QStringLiteral("add generator"), QStringLiteral("run <generator>")});
@@ -396,7 +396,7 @@ TEST_SUITE("Loop recording window")
         engine.generator->render(out.data(), 2400);
         CHECK(peakOf(out) > 0.3f);
         window.bar();
-        CHECK(image->pointer() == doctest::Approx(26400.0 / 96000.0).epsilon(0.01));  // die blaue Linie
+        CHECK(image->pointer() == doctest::Approx(26400.0 / 96000.0).epsilon(0.01));  // the blue line
         engine.generator->render(out.data(), 2400);
         engine.generator->render(out.data(), 2400);
         CHECK(window.source().done());
@@ -407,7 +407,7 @@ TEST_SUITE("Loop recording window")
         CHECK(play->text() == QStringLiteral("▶ Play"));
         CHECK(image->pointer() < 0.0);
 
-        // --- Repeat: es hoert nicht von selbst auf, und der Ausschnitt folgt einem gezogenen Griff
+        // --- Repeat: it does not stop by itself, and the excerpt follows a dragged handle
         repeat->setChecked(true);
         REQUIRE(window.play());
         for (int i = 0; i < 6; ++i) engine.generator->render(out.data(), 2400);
@@ -418,10 +418,10 @@ TEST_SUITE("Loop recording window")
         engine.generator->render(out.data(), 2400);
         CHECK(window.source().position() >= 48000);
         CHECK(window.source().position() <= 52800);
-        // Play noch einmal gedrueckt: Stop
+        // Play pressed once more: Stop
         play->click();
         CHECK_FALSE(window.isPlaying());
-        // waehrend einer Aufnahme wird nicht gespielt
+        // nothing is played during a recording
         REQUIRE(window.play());
         REQUIRE(window.startRecording());
         CHECK_FALSE(window.isPlaying());
@@ -430,7 +430,7 @@ TEST_SUITE("Loop recording window")
         engine.arrived = 96000;
         REQUIRE(window.stopRecording());
 
-        // --- der Dialog von Save as...: der Name und die Datei, die daraus wird
+        // --- the dialog of Save as...: the name and the file it becomes
         bool possible = false;
         CHECK(RecordingWindow::fileLine(QStringLiteral("Table Knock"), &possible) == QStringLiteral("File: My files · samples · table_knock.wav"));
         CHECK(possible);
@@ -438,19 +438,19 @@ TEST_SUITE("Loop recording window")
         CHECK_FALSE(possible);
         CHECK(window.saveAs(QStringLiteral("???")).isEmpty());
 
-        // --- Save as...: der Ausschnitt liegt als WAV bei den eigenen Samples, das Fenster meldet es
+        // --- Save as...: the excerpt is stored as WAV with the own samples, the window reports it
         window.setExcerpt({24000, 28800});
         REQUIRE(window.play());
         CHECK(window.saveAs(QStringLiteral("Table Knock")) == QStringLiteral("user:table_knock"));
-        CHECK_FALSE(window.isPlaying());  // das Anhoeren haelt
+        CHECK_FALSE(window.isPlaying());  // the preview stops
         CHECK(saved == QStringList{QStringLiteral("user:table_knock")});
-        CHECK(fromFront == std::vector<double>{-1.0});  // eine Aufnahme: kein Einsatz mitzuziehen
+        CHECK(fromFront == std::vector<double>{-1.0});  // a recording: no onset to move along
         const QString filePath = QDir(u.folder).filePath(QStringLiteral("table_knock.wav"));
         REQUIRE(QFileInfo::exists(filePath));
         CHECK(QFileInfo(filePath).size() == 44 + 4 * 4800);  // 0,1 s Stereo in 16 Bit
         CHECK(ownSamples() == QStringList{QStringLiteral("user:table_knock")});
 
-        // --- beim naechsten Mal: ein neuer Vorschlag; den vergebenen Namen nimmt Save as... nicht (M2 b)
+        // --- the next time: a new suggestion; Save as... does not accept the taken name (M2 b)
         window.begin();
         CHECK(window.frames() == 0);
         CHECK(window.suggestedTitle() == QStringLiteral("Recording"));
@@ -459,19 +459,19 @@ TEST_SUITE("Loop recording window")
         CHECK_FALSE(possible);
         window.setRecording(recording, 48000);
         CHECK(window.saveAs(QStringLiteral("table knock")).isEmpty());
-        CHECK(QFileInfo(filePath).size() == 44 + 4 * 4800);  // unberuehrt
+        CHECK(QFileInfo(filePath).size() == 44 + 4 * 4800);  // untouched
         CHECK(saved.size() == 1);
         window.begin();
 
         if (const QString target = qEnvironmentVariable("LUMIVIZ_RECORD_SAMPLE_BILD"); !target.isEmpty())
         {
-            // wie in der Skizze: eine Aufnahme, die ausklingt, zugeschnitten, mit der blauen Linie
+            // as in the sketch: a recording that fades away, trimmed, with the blue line
             RecordingEngine forImage;
             forImage.inputs = {input(0, QStringLiteral("Microphone (USB Audio)"), true)};
             RecordingWindow shown;
             shown.setEngine(&forImage);
             shown.begin();
-            std::vector<float> sound(2 * 153600, 0.0f);  // 3,2 Sekunden
+            std::vector<float> sound(2 * 153600, 0.0f);  // 3.2 seconds
             for (std::size_t t = 22000; t < 153600; ++t)
             {
                 const double since = static_cast<double>(t - 22000);
@@ -485,11 +485,11 @@ TEST_SUITE("Loop recording window")
             forImage.generator->render(muted.data(), 30000);
             shown.bar();
             shown.setAttribute(Qt::WA_DontShowOnScreen);
-            shown.show();  // das Layout steht erst nach dem Zeigen; auf den Bildschirm kommt nichts
+            shown.show();  // the layout is only settled after showing; nothing appears on the screen
             QCoreApplication::processEvents();
             CHECK(shown.grab().save(target));
             shown.stop();
-            (void)shown.saveAs(QStringLiteral("Door slam"));  // sonst fragt das Schliessen nach
+            (void)shown.saveAs(QStringLiteral("Door slam"));  // otherwise closing asks for confirmation
         }
     }
 
@@ -519,21 +519,21 @@ TEST_SUITE("Loop recording window")
         auto* saveAs = window.findChild<QPushButton*>(QStringLiteral("recordSaveAs"));
         auto* save = window.findChild<QPushButton*>(QStringLiteral("recordSave"));
 
-        // ein eigenes Sample, wie Save as... es ablegt
+        // an own sample, as Save as... stores it
         REQUIRE(saveRecording(sound, 48000, QStringLiteral("Table Knock")) == QStringLiteral("user:table_knock"));
         const QString filePath = QDir(u.folder).filePath(QStringLiteral("table_knock.wav"));
         REQUIRE(QFileInfo(filePath).size() == 44 + 4 * 96000);
 
         SUBCASE("your own sample: the whole in the image; Save replaces it; the cut at the front goes out with it")
         {
-            normal->setChecked(true);  // von einer Aufnahme davor stehen geblieben
+            normal->setChecked(true);  // left over from an earlier recording
             window.edit(QStringLiteral("user:table_knock"), sound, 48000);
             CHECK(window.windowTitle() == QStringLiteral("Edit sample – table_knock"));
             CHECK(window.soundRef() == QStringLiteral("user:table_knock"));
             CHECK(window.origin() == RecordingWindow::Origin::Own);
             CHECK_FALSE(window.fresh());
             CHECK(status->text() == QStringLiteral("2.00 s · My samples"));
-            // oeffnen aendert nichts: kein Schnitt, kein Anheben, nichts zu verlieren
+            // opening changes nothing: no cut, no raising, nothing to lose
             CHECK_FALSE(withoutSilenceCheckBox->isChecked());
             CHECK_FALSE(normal->isChecked());
             CHECK(window.excerpt() == Excerpt{0, 96000});
@@ -541,15 +541,15 @@ TEST_SUITE("Loop recording window")
             CHECK(image->grip(CurveImage::HandleTo) == doctest::Approx(1.0));
             CHECK(image->values().size() == 600);
             CHECK_FALSE(window.changed());
-            CHECK(window.result() == sound);  // an keinem Ende geblendet
-            CHECK(record->isEnabled());           // Record bleibt (M4 a)
+            CHECK(window.result() == sound);  // not faded at either end
+            CHECK(record->isEnabled());           // Record stays (M4 a)
             CHECK(saveAs->isEnabled());
             CHECK(save->isEnabled());
             CHECK(save->toolTip() == QStringLiteral("Replace table_knock in My samples"));
             CHECK(window.suggestedTitle() == QStringLiteral("table_knock 2"));
             CHECK(window.replacePrompt() == QStringLiteral("Replace table_knock.wav?\nWhat you cut away is gone."));
 
-            // vorn und hinten schneiden: geblendet wird nur dort, wo geschnitten ist
+            // cutting at the front and the back: a fade is applied only where a cut was made
             window.setExcerpt({24000, 96000});
             CHECK(window.changed());
             CHECK(window.fades().front);
@@ -558,7 +558,7 @@ TEST_SUITE("Loop recording window")
             window.setExcerpt({24000, 72000});
             CHECK(window.result() == cutOut(sound, 48000, {24000, 72000}, false));
 
-            // Save: dieselbe Nennung, die Datei ist kuerzer, 500 ms sind vorn weg
+            // Save: the same ref, the file is shorter, 500 ms are gone at the front
             CHECK(window.save() == QStringLiteral("user:table_knock"));
             CHECK(saved == QStringList{QStringLiteral("user:table_knock")});
             REQUIRE(fromFront.size() == 1);
@@ -571,13 +571,13 @@ TEST_SUITE("Loop recording window")
         {
             window.edit(QStringLiteral("user:table_knock"), sound, 48000);
             window.setExcerpt({12000, 60000});
-            CHECK(window.saveAs(QStringLiteral("table knock")).isEmpty());  // vergeben
+            CHECK(window.saveAs(QStringLiteral("table knock")).isEmpty());  // taken
             CHECK(window.saveAs(window.suggestedTitle()) == QStringLiteral("user:table_knock_2"));
             CHECK(saved == QStringList{QStringLiteral("user:table_knock_2")});
             CHECK(fromFront[0] == doctest::Approx(250.0));
             CHECK(QFileInfo(filePath).size() == 44 + 4 * 96000);
             CHECK(QFileInfo(QDir(u.folder).filePath(QStringLiteral("table_knock_2.wav"))).size() == 44 + 4 * 48000);
-            // der naechste Vorschlag zaehlt weiter
+            // the next suggestion counts on
             window.edit(QStringLiteral("user:table_knock"), sound, 48000);
             CHECK(window.suggestedTitle() == QStringLiteral("table_knock 3"));
         }
@@ -605,7 +605,7 @@ TEST_SUITE("Loop recording window")
             CHECK_FALSE(save->isEnabled());
             CHECK(window.suggestedTitle() == QStringLiteral("cello 2"));
 
-            // ueber einer Datei aufgenommen: mit ihr hat das Bild nichts mehr zu tun
+            // recorded over a file: the image has nothing to do with it any more
             window.setRecording(probe(0.2f), 48000);
             CHECK(window.soundRef().isEmpty());
             CHECK(window.windowTitle() == QStringLiteral("Record sample"));
@@ -630,8 +630,8 @@ TEST_SUITE("Loop recording window")
             CHECK(save->isEnabled());
             CHECK(window.replacePrompt() == QStringLiteral("Replace table_knock.wav with the new recording?"));
             CHECK(window.save() == QStringLiteral("user:table_knock"));
-            CHECK(fromFront == std::vector<double>{-1.0});  // ein anderer Klang
-            // danach von vorn: Record sample, ohne Sample
+            CHECK(fromFront == std::vector<double>{-1.0});  // a different sound
+            // after that from the start: Record sample, without a sample
             window.begin();
             CHECK(window.soundRef().isEmpty());
             CHECK(window.windowTitle() == QStringLiteral("Record sample"));
@@ -664,12 +664,12 @@ TEST_SUITE("Loop recording window")
 
         if (const QString target = qEnvironmentVariable("LUMIVIZ_EDIT_SAMPLE_BILD"); !target.isEmpty())
         {
-            // zwei Bilder: ein eigenes Sample, zugeschnitten — und (mit _kit) ein Klang des Kits
+            // two images: an own sample, trimmed — and (with _kit) a sound of the kit
             for (const bool kit : {false, true})
             {
                 RecordingWindow shown;
                 shown.setEngine(&engine);
-                std::vector<float> strike(2 * 40320, 0.0f);  // 0,84 Sekunden
+                std::vector<float> strike(2 * 40320, 0.0f);  // 0.84 seconds
                 for (std::size_t t = 3800; t < 40320; ++t)
                 {
                     const double since = static_cast<double>(t - 3800);
@@ -684,7 +684,7 @@ TEST_SUITE("Loop recording window")
                 QString file = target;
                 if (kit) file.replace(QStringLiteral(".png"), QStringLiteral("_kit.png"));
                 CHECK(shown.grab().save(file));
-                shown.setExcerpt({0, 40320});  // sonst fragt das Schliessen nach
+                shown.setExcerpt({0, 40320});  // otherwise closing asks for confirmation
             }
         }
         window.setEngine(nullptr);

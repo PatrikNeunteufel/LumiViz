@@ -1,14 +1,14 @@
 /**
- * @file test_XyScopeKnoten.cpp
- * @brief Klang aus einer Form, Stufe 19d: der Knoten XY Scope der Effect Chain —
- *        links gegen rechts, ein Punkt je Abtastwert
- *        (docs/audio/Shape_Konzept.md §10; Entscheide Patrik M1 a, S120, und
+ * @file test_XyScopeNode.cpp
+ * @brief Sound from a shape, stage 19d: the node XY Scope of the effect chain —
+ *        left against right, one point per sample
+ *        (docs/audio/Shape_Konzept.md §10; decisions by Patrik M1 a, S120, and
  *        V4 a, X1 a, S121)
  *
- * Der Knoten in der Datei und in der Feldtabelle, dann mit einem GL-Kontext
- * ohne Fenster im Bild: der Test gibt dem Visualizer gerechnete Stereo-Bloecke
- * (ein Kreis aus Sinus und Cosinus, ein Mono-Ton, zwei Punkte im Wechsel).
- * `LUMIVIZ_XY_SCOPE_BILD=<datei.png>` legt ein Blatt mit sechs Stellungen ab.
+ * The node in the file and in the field table, then with a GL context
+ * without a window in the image: the test gives the visualizer computed stereo blocks
+ * (a circle of sine and cosine, a mono tone, two alternating points).
+ * `LUMIVIZ_XY_SCOPE_BILD=<datei.png>` stores a sheet with six settings.
  */
 
 #include <doctest.h>
@@ -47,7 +47,7 @@ constexpr double kPi = 3.14159265358979323846;
 constexpr int kImage = 128;
 constexpr int kValueCount = 512;
 
-/// Ein GL-Kontext ohne Fenster; `ok` = false, wo es keinen gibt (dann meldet der Fall es).
+/// A GL context without a window; `ok` = false where there is none (the case then reports it).
 struct GlWithoutWindow
 {
     QOpenGLContext ctx;
@@ -83,7 +83,7 @@ int litPixels(const QImage& image, int x0, int y0, int x1, int y1)
 int litPixels(const QImage& image) { return litPixels(image, 0, 0, image.width(), image.height()); }
 bool glowsAt(const QImage& image, int x, int y) { return litPixels(image, x - 2, y - 2, x + 3, y + 3) > 0; }
 
-/// Die Kette Clear -> XY Scope.
+/// The chain Clear -> XY Scope.
 ChainNode chain(const XyScopeParams& scope)
 {
     ChainNode root;
@@ -97,10 +97,10 @@ ChainNode chain(const XyScopeParams& scope)
     return root;
 }
 
-/// Ein Stereo-Block, verschraenkt (links, rechts, links, …).
+/// A stereo block, interleaved (left, right, left, …).
 using Block = std::vector<float>;
 
-/// Links Cosinus, rechts Sinus: ein Kreis mit dem Radius `ausschlag`.
+/// Left cosine, right sine: a circle with the radius `radius`.
 Block circle(double radius = 1.0)
 {
     Block b(2 * kValueCount);
@@ -113,7 +113,7 @@ Block circle(double radius = 1.0)
     return b;
 }
 
-/// Beide Seiten gleich, von −1 bis 1: ein Mono-Ton.
+/// Both sides the same, from −1 to 1: a mono tone.
 Block mono()
 {
     Block b(2 * kValueCount);
@@ -126,7 +126,7 @@ Block mono()
     return b;
 }
 
-/// Links abwechselnd −1 und 1, rechts still: zwei Punkte, zwischen denen die Linie hin und her faehrt.
+/// Left alternating −1 and 1, right silent: two points between which the line travels back and forth.
 Block twoPoints()
 {
     Block b(2 * kValueCount, 0.0f);
@@ -181,7 +181,7 @@ TEST_CASE("XY Scope node: the file — defaults; there and back; limits; the fie
     CHECK(p.beatCode == "gain=4");
     CHECK(p.pointCode == "x=x*2");
 
-    // --- was ausserhalb liegt, kommt in seine Grenzen; was fehlt, ist die Vorgabe
+    // --- what lies outside is brought within its limits; what is missing is the default
     {
         QJsonObject file = chainToJson(root);
         QJsonObject rootNode = file.value(QStringLiteral("root")).toObject();
@@ -208,7 +208,7 @@ TEST_CASE("XY Scope node: the file — defaults; there and back; limits; the fie
         CHECK(q.gradientPreset == XyScopeParams{}.gradientPreset);
     }
 
-    // --- die Feldtabelle: eigener Skript-Host, jeder Regler mit Zahl ist Skriptvariable
+    // --- the field table: own script host, every control with a number is a script variable
     const fieldtable::Type* type = fieldtable::type(EffectParams{XyScopeParams{}});
     REQUIRE(type != nullptr);
     CHECK(type->carrier == fieldtable::Carrier::OwnHost);
@@ -251,7 +251,7 @@ TEST_CASE("XY Scope node in the image: left against right — Gain; Rotate 45; D
         return vis.debugGrabRootSurface();
     };
 
-    // Vollausschlag fuellt mit Size 50 die halbe Seite: der Kreis hat den Radius 32 um die Mitte.
+    // Full scale fills half the side with Size 50: the circle has the radius 32 around the center.
     XyScopeParams reason;
     reason.size = 50.0f;
     reason.colors = {0xFF0000};
@@ -263,9 +263,9 @@ TEST_CASE("XY Scope node in the image: left against right — Gain; Rotate 45; D
     CHECK(glowsAt(image, 64, 32));
     CHECK(glowsAt(image, 64, 96));
     CHECK_FALSE(glowsAt(image, 64, 64));
-    CHECK_FALSE(glowsAt(image, 96, 96));  // ein Kreis, kein Quadrat
+    CHECK_FALSE(glowsAt(image, 96, 96));  // a circle, not a square
     {
-        // die Farbe aus der Tafel: rot
+        // the color from the table: red
         double rot = 0.0, blue = 0.0;
         for (int x = 92; x <= 100; ++x)
         {
@@ -276,7 +276,7 @@ TEST_CASE("XY Scope node in the image: left against right — Gain; Rotate 45; D
         CHECK(blue < 0.1);
     }
 
-    // --- rechts zeigt nach oben: ein Punkt mit links 0 und rechts 1 liegt ueber der Mitte
+    // --- right points upwards: a point with left 0 and right 1 lies above the center
     {
         Block top(2 * kValueCount, 0.0f);
         for (int n = 0; n < kValueCount; ++n) top[static_cast<std::size_t>(2 * n + 1)] = n % 2 == 0 ? 0.0f : 1.0f;
@@ -284,18 +284,18 @@ TEST_CASE("XY Scope node in the image: left against right — Gain; Rotate 45; D
         CHECK(glowsAt(tick, 64, 40));
         CHECK_FALSE(glowsAt(tick, 64, 88));
     }
-    // --- Gain: der halbe Ausschlag
+    // --- Gain: half the deflection
     {
         XyScopeParams p = reason;
         p.gain = 0.5f;
         const QImage tiny = imageOf(p, circle());
         CHECK(glowsAt(tiny, 80, 64));
         CHECK_FALSE(glowsAt(tiny, 96, 64));
-        // und ein leiser Ton mit Gain 2 fuellt wieder
+        // and a soft tone with Gain 2 fills again
         p.gain = 2.0f;
         CHECK(glowsAt(imageOf(p, circle(0.5)), 96, 64));
     }
-    // --- Mono: eine Schraege von links unten nach rechts oben; mit Rotate 45 steht sie senkrecht
+    // --- Mono: a diagonal from bottom left to top right; with Rotate 45 it stands vertical
     {
         const QImage oblique = imageOf(reason, mono());
         CHECK(glowsAt(oblique, 80, 48));
@@ -309,7 +309,7 @@ TEST_CASE("XY Scope node in the image: left against right — Gain; Rotate 45; D
         CHECK_FALSE(glowsAt(vertical, 80, 48));
         CHECK(litPixels(vertical, 0, 0, 58, kImage) == 0);
     }
-    // --- Draw: Lines verbindet die Abtastwerte, Dots setzt je Wert einen Punkt
+    // --- Draw: Lines connects the samples, Dots places one point per value
     {
         const QImage lines = imageOf(reason, twoPoints());
         CHECK(glowsAt(lines, 64, 64));
@@ -336,9 +336,9 @@ TEST_CASE("XY Scope node in the image: left against right — Gain; Rotate 45; D
         p.size = 25.0f;
         CHECK(glowsAt(imageOf(p, circle()), 80, 64));
     }
-    // --- Color from: die Tafel gibt eine Farbe fuer die ganze Linie, der Verlauf laeuft an ihr entlang
+    // --- Color from: the table gives one color for the whole line, the gradient runs along it
     const auto hues = [](const QImage& b) {
-        // der groesste Abstand zwischen zwei leuchtenden Pixeln, im Farbton gemessen
+        // the largest distance between two lit pixels, measured in hue
         double smallest = 2.0, largest = -1.0;
         for (int y = 0; y < b.height(); ++y)
             for (int x = 0; x < b.width(); ++x)
@@ -356,18 +356,18 @@ TEST_CASE("XY Scope node in the image: left against right — Gain; Rotate 45; D
         XyScopeParams p = reason;
         p.colorSource = 1;
         p.gradientPreset = "Neon";
-        p.lineBlend = 0;  // ersetzen: Anfang und Ende des Kreises liegen uebereinander
+        p.lineBlend = 0;  // replace: start and end of the circle lie on top of each other
         CHECK(hues(imageOf(p, circle())) > 0.2);
     }
 
-    // --- Frame, Beat: ein Skript setzt einen Regler; Script active aus: der Regler gilt
+    // --- Frame, Beat: a script sets a control; Script active off: the control applies
     {
         XyScopeParams p = reason;
         p.frameCode = "gain=0.5";
         const QImage tiny = imageOf(p, circle());
         CHECK(glowsAt(tiny, 80, 64));
         CHECK_FALSE(glowsAt(tiny, 96, 64));
-        CHECK(glowsAt(imageOf(p, circle(), /*skripteAn=*/false), 96, 64));
+        CHECK(glowsAt(imageOf(p, circle(), /*scriptsOn=*/false), 96, 64));
         p = reason;
         p.beatCode = "rotate45=1";
         vis.setBeatPeriodOverride(1);
@@ -375,7 +375,7 @@ TEST_CASE("XY Scope node in the image: left against right — Gain; Rotate 45; D
         vis.setBeatPeriodOverride(0);
         CHECK(glowsAt(rotated, 64, 32));
     }
-    // --- Point: x ist links, y ist rechts; Farbe und skip je Punkt
+    // --- Point: x is left, y is right; color and skip per point
     {
         XyScopeParams p = reason;
         p.pointCode = "x=0";
@@ -391,7 +391,7 @@ TEST_CASE("XY Scope node in the image: left against right — Gain; Rotate 45; D
         CHECK(litPixels(imageOf(p, circle())) == 0);
         p.pointCode = "skip=above(i,0.5)";
         const QImage half = imageOf(p, circle());
-        CHECK(glowsAt(half, 64, 32));        // die erste Haelfte: der obere Bogen (rechts positiv = oben)
+        CHECK(glowsAt(half, 64, 32));        // the first half: the upper arc (right positive = up)
         CHECK_FALSE(glowsAt(half, 64, 96));
         p.pointCode = "red=0; green=1; blue=0;";
         const QImage green = imageOf(p, circle());
@@ -404,32 +404,32 @@ TEST_CASE("XY Scope node in the image: left against right — Gain; Rotate 45; D
         CHECK(g > 0.8);
         CHECK(r < 0.1);
     }
-    // --- die Beispiele des Handbuchs (§11 XY Scope), woertlich
+    // --- the examples of the manual (§11 XY Scope), verbatim
     {
-        // der Beat blaest das Bild auf, danach faellt es zurueck
+        // the beat inflates the image, afterwards it falls back
         XyScopeParams p = reason;
         p.beatCode = "gain = 2.5;";
         p.frameCode = "gain = gain + (1 - gain) * 0.12;";
         vis.setBeatPeriodOverride(1);
-        CHECK(glowsAt(imageOf(p, circle(0.4), true, 3), 96, 64));  // 0,4 mal 2,5: Vollausschlag
+        CHECK(glowsAt(imageOf(p, circle(0.4), true, 3), 96, 64));  // 0.4 times 2.5: full scale
         vis.setBeatPeriodOverride(0);
-        CHECK(glowsAt(imageOf(p, circle(0.4), true, 120), 77, 64));  // ohne Beat zurueck auf 0,4
-        // nur die linke Seite, ueber die Hoehe verteilt: ein Oszilloskop aus dem Scope
+        CHECK(glowsAt(imageOf(p, circle(0.4), true, 120), 77, 64));  // without a beat back to 0.4
+        // only the left side, spread over the height: an oscilloscope made of the scope
         XyScopeParams q = reason;
         q.pointCode = "y = x; x = i * 2 - 1;";
         const QImage waveform = imageOf(q, mono());
-        CHECK(glowsAt(waveform, 80, 48));  // die Rampe des Mono-Tons laeuft von links unten nach rechts oben
+        CHECK(glowsAt(waveform, 80, 48));  // the ramp of the mono tone runs from bottom left to top right
         CHECK(glowsAt(waveform, 34, 94));
     }
-    // --- Stille: nichts stuerzt, hoechstens ein Punkt in der Mitte
+    // --- silence: nothing crashes, at most one point in the center
     {
         const Block still(2 * kValueCount, 0.0f);
         CHECK(litPixels(imageOf(reason, still)) < 30);
     }
 
-    // --- die sechs mitgelieferten Presets (Entscheid X2 a, Patrik S121): Goniometer, Lissajous,
-    //     Beat Zoom, Slow Spin, Rainbow Trace, Corner Meter — laden, uebersetzen, zeichnen;
-    //     wer eines dazulegt, stellt die Zahl nach
+    // --- the six bundled presets (decision X2 a, Patrik S121): Goniometer, Lissajous,
+    //     Beat Zoom, Slow Spin, Rainbow Trace, Corner Meter — load, compile, draw;
+    //     whoever adds one adjusts the number
     std::vector<std::pair<QString, XyScopeParams>> presets;
     {
         const auto entries = nodepresets::list(QStringLiteral("xyScope"));
@@ -455,10 +455,10 @@ TEST_CASE("XY Scope node in the image: left against right — Gain; Rotate 45; D
         vis.setBeatPeriodOverride(0);
     }
 
-    // --- ein Blatt: sechs Stellungen, darunter die sechs Presets
+    // --- one sheet: six settings, among them the six presets
     if (const QString target = qEnvironmentVariable("LUMIVIZ_XY_SCOPE_BILD"); !target.isEmpty())
     {
-        // ein Ton mit zwei Frequenzen: links drei Schwingungen, rechts zwei
+        // a tone with two frequencies: three oscillations on the left, two on the right
         Block figure(2 * kValueCount);
         for (int n = 0; n < kValueCount; ++n)
         {

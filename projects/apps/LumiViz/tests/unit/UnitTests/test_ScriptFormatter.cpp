@@ -1,10 +1,10 @@
 /**
  ****************************************************************************************
  * @file   test_ScriptFormatter.cpp
- * @brief  Unit-Tests fuer die Beautify-Kerne (Offene_Punkte §7, Session 69):
- *         EEL-Statement-Umbruch mit Klammertiefen-Einzug, GLSL/HLSL-Brace-
- *         Re-Indent, Format-Optionen (Einzugsbreite, Operator-Abstaende,
- *         Leerzeilen-Klemme) und Token-Erhaltung (Whitespace-only-Vertrag)
+ * @brief  Unit tests for the Beautify cores (Offene_Punkte §7, Session 69):
+ *         EEL statement breaking with indentation by bracket depth, GLSL/HLSL brace
+ *         re-indent, format options (indent width, operator spacing,
+ *         blank line clamp) and token preservation (whitespace-only contract)
  *
  * @author Patrik Neunteufel
  * @date   August 2026
@@ -26,8 +26,8 @@ using lumi::scripting::FormatOptions;
 namespace
 {
 
-/// Whitespace-only-Vertrag: Eingabe und Ausgabe muessen ohne Weissraum
-/// byte-identisch sein — Beautify darf nie Token veraendern.
+/// Whitespace-only contract: input and output must be byte-identical without
+/// whitespace — Beautify must never change tokens.
 std::string stripWs(const std::string& s)
 {
     std::string out;

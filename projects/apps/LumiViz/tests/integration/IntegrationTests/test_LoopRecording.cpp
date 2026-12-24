@@ -1,14 +1,14 @@
 /**
- * @file test_LoopAufnahme.cpp
- * @brief Loop, Stufe 11b, Schritt 1: der Kern hinter „Record sample" — eine
- *        Aufnahme zuschneiden, als WAV schreiben, zu den eigenen Samples
- *        legen; die Aufnahme ueber die Audio-Engine
+ * @file test_LoopRecording.cpp
+ * @brief Loop, stage 11b, step 1: the core behind "Record sample" — trimming a
+ *        recording, writing it as WAV, placing it with the own samples;
+ *        recording through the audio engine
  *        (docs/audio/Loop_Konzept.md §4h)
  *
- * Ohne Fenster. Die Aufnahmen sind gerechnet; eigene Samples liegen in einem
- * Wegwerf-Ordner. **Der letzte Fall nimmt ueber die BassEngine vom
- * Standard-Eingang auf (zusammen rund eine Sekunde) und laeuft deshalb nur
- * mit `LUMIVIZ_AUFNAHME_BELEG=1`** — gespeichert wird nichts.
+ * Without a window. The recordings are computed; own samples are in a
+ * throwaway folder. **The last case records through the BassEngine from the
+ * default input (about one second in total) and therefore only runs
+ * with `LUMIVIZ_AUFNAHME_BELEG=1`** — nothing is saved.
  */
 
 #include <doctest.h>
@@ -42,7 +42,7 @@ namespace
 constexpr int kRate = 48000;
 constexpr double kPi = 3.14159265358979323846;
 
-/// Stille, ein Ton, Stille — in Sekunden; `grund` ist ein leises Rauschen ueber allem.
+/// Silence, a tone, silence — in seconds; `reason` is a soft noise above everything.
 std::vector<float> withPauses(double before, double toneSec, double after, float level = 0.5f, float reason = 0.0f)
 {
     const auto a = static_cast<std::size_t>(before * kRate);
@@ -74,7 +74,7 @@ qint16 readValue(const QByteArray& data, int index)
     return qFromLittleEndian<qint16>(data.constData() + 44 + 2 * index);
 }
 
-/// Eigene Samples in einem Wegwerf-Ordner.
+/// Own samples in a throwaway folder.
 struct RecordingFolder
 {
     QTemporaryDir tmp;
@@ -99,32 +99,32 @@ TEST_SUITE("Loop recording")
 {
     TEST_CASE("Loop recording: the silence at the edges — the excerpt with a little room before and after")
     {
-        // 0,2 s Stille, 0,5 s Ton, 0,3 s Stille
+        // 0.2 s silence, 0.5 s tone, 0.3 s silence
         const std::vector<float> data = withPauses(0.2, 0.5, 0.3);
         const Excerpt a = withoutSilence(data, kRate);
-        // 5 ms vor dem ersten Ton, 30 ms nach dem letzten
+        // 5 ms before the first tone, 30 ms after the last
         CHECK(a.from == doctest::Approx(9600 - 240).epsilon(0.01));
         CHECK(a.to == doctest::Approx(9600 + 24000 + 1440).epsilon(0.005));
         CHECK(a.frames() > 24000);
         CHECK(a.frames() < 24000 + 240 + 1440 + 100);
 
-        // ein leises Grundrauschen zaehlt als Stille (unter 2 % der Spitze)
+        // a soft background noise counts as silence (below 2 % of the peak)
         const Excerpt withNoise = withoutSilence(withPauses(0.2, 0.5, 0.3, 0.5f, 0.004f), kRate);
         CHECK(withNoise.from == doctest::Approx(9600 - 240).epsilon(0.02));
         CHECK(withNoise.to == doctest::Approx(9600 + 24000 + 1440).epsilon(0.01));
 
-        // der Ton reicht bis an die Raender: nichts faellt weg, nichts geht ueber die Aufnahme hinaus
+        // the tone reaches the borders: nothing is dropped, nothing goes beyond the recording
         const std::vector<float> full = withPauses(0.0, 0.5, 0.0);
         CHECK(withoutSilence(full, kRate) == Excerpt{0, 24000});
 
-        // alles still, leer, ohne Rate: die Aufnahme bleibt ganz
+        // all silent, empty, without a rate: the recording stays whole
         CHECK(withoutSilence(std::vector<float>(2 * 4800, 0.0f), kRate) == Excerpt{0, 4800});
         CHECK(withoutSilence({}, kRate) == Excerpt{0, 0});
         CHECK(withoutSilence(data, 0) == Excerpt{0, 48000});
 
         CHECK(peakIn(data, {0, 48000}) == doctest::Approx(0.5f).epsilon(0.01));
         CHECK(peakIn(data, {0, 9000}) == 0.0f);
-        CHECK(peakIn(data, {-50, 10000000}) == doctest::Approx(0.5f).epsilon(0.01));  // begrenzt, kein Absturz
+        CHECK(peakIn(data, {-50, 10000000}) == doctest::Approx(0.5f).epsilon(0.01));  // clamped, no crash
     }
 
     TEST_CASE("Loop recording: cut out — the fade at both ends; Normalize; the sides stay")
@@ -133,35 +133,35 @@ TEST_SUITE("Loop recording")
         const Excerpt center{12000, 24000};  // mitten im Ton
         const std::vector<float> piece = cutOut(data, kRate, center, false);
         REQUIRE(piece.size() == 2 * 12000);
-        // die Enden liegen auf null, dazwischen steht die Aufnahme unveraendert
+        // the ends are at zero, in between the recording is unchanged
         CHECK(piece[0] == 0.0f);
         CHECK(piece[1] == 0.0f);
         CHECK(piece[piece.size() - 2] == 0.0f);
         CHECK(piece[2 * 6000] == data[2 * (12000 + 6000)]);
-        CHECK(piece[2 * 6000 + 1] == data[2 * (12000 + 6000) + 1]);  // rechts bleibt rechts
-        CHECK(piece[2 * 96] == data[2 * (12000 + 96)]);              // nach 2 ms ist die Blende vorbei
+        CHECK(piece[2 * 6000 + 1] == data[2 * (12000 + 6000) + 1]);  // right stays right
+        CHECK(piece[2 * 96] == data[2 * (12000 + 96)]);              // after 2 ms the fade is over
         CHECK(std::abs(piece[2 * 48]) < std::abs(data[2 * (12000 + 48)]) + 1e-6f);
         CHECK(peakIn(piece, {0, 12000}) == doctest::Approx(0.5f).epsilon(0.01));
 
-        // Normalize: der groesste Betrag wird 0,9; die Form bleibt
+        // Normalize: the largest magnitude becomes 0.9; the shape stays
         const std::vector<float> loudness = cutOut(data, kRate, center, true);
         CHECK(peakIn(loudness, {0, 12000}) == doctest::Approx(0.9f).epsilon(0.001));
         CHECK(loudness[2 * 6000] == doctest::Approx(piece[2 * 6000] * 0.9f / peakIn(piece, {0, 12000})).epsilon(0.001));
-        // Stille bleibt Stille
+        // Silence stays silence
         const std::vector<float> still = cutOut(data, kRate, {0, 4800}, true);
         CHECK(peakIn(still, {0, 4800}) == 0.0f);
 
-        // der Ausschnitt wird auf die Aufnahme begrenzt; nichts darin: leer
+        // the excerpt is clamped to the recording; nothing in it: empty
         CHECK(cutOut(data, kRate, {40000, 99999999}, false).size() == 2 * 8000);
         CHECK(cutOut(data, kRate, {-100, 100}, false).size() == 2 * 100);
         CHECK(cutOut(data, kRate, {5000, 5000}, false).empty());
         CHECK(cutOut(data, kRate, {9000, 100}, false).empty());
         CHECK(cutOut({}, kRate, {0, 100}, false).empty());
-        // ein sehr kurzer Ausschnitt: die Blende nimmt hoechstens je die Haelfte
+        // a very short excerpt: each fade takes at most half
         const std::vector<float> brief = cutOut(data, kRate, {12000, 12010}, false);
         REQUIRE(brief.size() == 20);
         CHECK(brief[0] == 0.0f);
-        // derselbe Aufruf ergibt dieselben Werte
+        // the same call yields the same values
         CHECK(cutOut(data, kRate, center, true) == loudness);
     }
 
@@ -170,7 +170,7 @@ TEST_SUITE("Loop recording")
         QTemporaryDir tmp;
         REQUIRE(tmp.isValid());
         const QString filePath = QDir(tmp.path()).filePath(QStringLiteral("probe.wav"));
-        // vier Abtastwerte: links, rechts
+        // four samples: left, right
         const std::vector<float> data = {0.5f, -0.5f, 1.0f, -1.0f, 1.7f, -3.0f, 0.0f, 0.25f};
         REQUIRE(writeWav(filePath, data, 44100));
 
@@ -194,17 +194,17 @@ TEST_SUITE("Loop recording")
         CHECK(readValue(raw, 1) == -16384);
         CHECK(readValue(raw, 2) == 32767);
         CHECK(readValue(raw, 3) == -32767);
-        CHECK(readValue(raw, 4) == 32767);   // ueber 1: begrenzt
+        CHECK(readValue(raw, 4) == 32767);   // above 1: clamped
         CHECK(readValue(raw, 5) == -32767);
         CHECK(readValue(raw, 6) == 0);
         CHECK(readValue(raw, 7) == 8192);
 
-        // was sich nicht schreiben laesst
+        // what cannot be written
         CHECK_FALSE(writeWav(filePath, {}, 44100));
         CHECK_FALSE(writeWav(filePath, data, 0));
         CHECK_FALSE(writeWav(QDir(tmp.path()).filePath(QStringLiteral("gibt/es/nicht/x.wav")), data, 44100));
 
-        // --- eine laengere Aufnahme, von der BassEngine dekodiert: dieselben Werte auf 16 Bit genau
+        // --- a longer recording, decoded by the BassEngine: the same values, exact to 16 bits
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
@@ -237,15 +237,15 @@ TEST_SUITE("Loop recording")
         CHECK(saveRecording(tone, kRate, QStringLiteral("Table Knock")) == QStringLiteral("user:table_knock"));
         CHECK(QFileInfo::exists(QDir(u.folder).filePath(QStringLiteral("table_knock.wav"))));
         CHECK(ownSamples() == QStringList{QStringLiteral("user:table_knock")});
-        CHECK(instrumentRevision() > previous);  // wer Toene gerechnet hat, rechnet neu
+        CHECK(instrumentRevision() > previous);  // whoever has computed tones computes them anew
 
-        // der Vorschlag: der erste freie
+        // the suggestion: the first free one
         CHECK(saveRecording(tone, kRate, QStringLiteral("Recording")) == QStringLiteral("user:recording"));
         CHECK(suggestRecordingTitle() == QStringLiteral("Recording 2"));
         CHECK(saveRecording(tone, kRate, QStringLiteral("Recording 2")) == QStringLiteral("user:recording_2"));
         CHECK(suggestRecordingTitle() == QStringLiteral("Recording 3"));
 
-        // derselbe Name noch einmal: ersetzt; was dazu gemerkt war, ist vergessen
+        // the same name once more: replaced; what was remembered about it is forgotten
         rememberSampleData(QStringLiteral("user:table_knock"), kRate, tone);
         REQUIRE(sampleData(QStringLiteral("user:table_knock")) != nullptr);
         const std::vector<float> shorter(tone.begin(), tone.begin() + 2 * 4800);
@@ -254,7 +254,7 @@ TEST_SUITE("Loop recording")
         CHECK(QFileInfo(QDir(u.folder).filePath(QStringLiteral("table_knock.wav"))).size() == 44 + 4 * 4800);
         CHECK(ownSamples().size() == 3);
 
-        // lag unter dem Namen eine Datei mit anderer Endung, bleibt nur die Aufnahme
+        // if a file with a different extension had that name, only the recording stays
         {
             QFile old(QDir(u.folder).filePath(QStringLiteral("cello.mp3")));
             REQUIRE(old.open(QIODevice::WriteOnly));
@@ -265,7 +265,7 @@ TEST_SUITE("Loop recording")
         CHECK_FALSE(QFileInfo::exists(QDir(u.folder).filePath(QStringLiteral("cello.mp3"))));
         CHECK(sampleFile(QStringLiteral("user:cello")) == QDir(u.folder).filePath(QStringLiteral("cello.wav")));
 
-        // woraus kein Name wird, und was leer ist
+        // what does not become a name, and what is empty
         CHECK(saveRecording(tone, kRate, QStringLiteral("???")).isEmpty());
         CHECK(saveRecording({}, kRate, QStringLiteral("Leer")).isEmpty());
         CHECK(saveRecording(tone, 0, QStringLiteral("Ohne Rate")).isEmpty());
@@ -282,7 +282,7 @@ TEST_SUITE("Loop recording")
         CHECK(engine.recordLevel() == 0.0f);
         CHECK(engine.recordStop().empty());
 
-        // die BassEngine ohne laufende Aufnahme: nichts abzuholen, falsche Angaben werden abgelehnt
+        // the BassEngine without a running recording: nothing to fetch, wrong specs are rejected
         BassEngine bass;
         CHECK_FALSE(bass.isRecording());
         CHECK(bass.recordedFrames() == 0);
@@ -319,7 +319,7 @@ TEST_SUITE("Loop recording")
         }
         CHECK(engine.isRecording());
 
-        // --- eine halbe Sekunde: die Aufnahme endet von selbst, genau bei der verlangten Menge
+        // --- half a second: the recording ends by itself, exactly at the requested amount
         QElapsedTimer clock;
         clock.start();
         std::int64_t before = 0;
@@ -338,14 +338,14 @@ TEST_SUITE("Loop recording")
         CHECK(engine.recordedFrames() == 24000);
         const std::vector<float> data = engine.recordStop();
         CHECK(data.size() == 2 * 24000);
-        CHECK(engine.recordStop().empty());  // abgeholt ist abgeholt
+        CHECK(engine.recordStop().empty());  // fetched is fetched
         CHECK(engine.recordedFrames() == 0);
         MESSAGE("half a second requested: finished after " << durationMs << " ms, smallest increase " << smallestStep
                 << " samples (" << std::to_string(1000.0 * static_cast<double>(smallestStep) / kRate)
                 << " ms), largest level " << std::to_string(level) << ", peak of the recording "
                 << std::to_string(peakIn(data, {0, 24000})));
 
-        // --- abgebrochen nach rund 300 ms: was bis dahin kam
+        // --- cancelled after about 300 ms: what had arrived by then
         REQUIRE(engine.recordStart(-1, kRate, 30.0));
         QThread::msleep(300);
         const std::vector<float> brief = engine.recordStop();
@@ -353,11 +353,11 @@ TEST_SUITE("Loop recording")
         CHECK(brief.size() % 2 == 0);
         CHECK(brief.size() / 2 < 24000u);
         MESSAGE("cancelled after 300 ms: " << brief.size() / 2 << " samples");
-        // danach kommt nichts mehr an
+        // after that nothing more arrives
         QThread::msleep(150);
         CHECK(engine.recordedFrames() == 0);
 
-        // --- eine neue Aufnahme verwirft die laufende
+        // --- a new recording discards the running one
         REQUIRE(engine.recordStart(-1, kRate, 30.0));
         QThread::msleep(120);
         REQUIRE(engine.recordStart(-1, kRate, 30.0));

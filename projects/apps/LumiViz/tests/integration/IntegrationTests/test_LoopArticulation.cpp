@@ -1,25 +1,25 @@
 /**
  ****************************************************************************************
- * @file   test_LoopSpielweise.cpp
- * @brief  Spielweisen, Stufe 24a: das Modell — Strum am Muster und am Instrument, die
- *         Abweichungen der Akkorde (`Muster::anschlaege`), die Artikulationen einer Note,
- *         Playing an der Saite; `.lvloop` Fassung 9, `.lvinst` Fassung 11
- *         (docs/audio/Saiten_Konzept.md; Entscheide Patrik S134: S-W2 a bis S-W6 a, S-W9 a)
+ * @file   test_LoopArticulation.cpp
+ * @brief  Articulations, stage 24a: the model: strum on the pattern and on the instrument, the
+ *         deviations of the chords (`Pattern::strokes`), the articulations of a note,
+ *         Playing on the string; `.lvloop` version 9, `.lvinst` version 11
+ *         (docs/audio/Saiten_Konzept.md; decisions Patrik S134: S-W2 a to S-W6 a, S-W9 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Modell und Dateien ohne Ton. Der Beleg der Stufe: jede Stelle, die Noten bewegt, nimmt
- * die Abweichung ihres Akkords mit (S-W4 a) — je Stelle ein Teil unten; nur der letzte
- * Fall (das Ziehen einer einzelnen Note im Editor) braucht eine Qt-Anwendung, gezeigt wird
- * nichts. Wie es klingt und wann es anschlaegt, pruefen die Stufen 24b und 24c.
+ * Model and files without sound. The evidence of the stage: every place that moves notes takes
+ * the deviation of their chord along (S-W4 a), one part below per place; only the last
+ * case (dragging a single note in the editor) needs a Qt application, nothing is
+ * shown. How it sounds and when it strikes is checked by the stages 24b and 24c.
  ****************************************************************************************
  */
 
 #include <doctest.h>
 
-#include "loop/Chord.hpp"  // 26h: die Beispiele mit Griffbildern und Voicings
+#include "loop/Chord.hpp"  // 26h: the examples with chord diagrams and voicings
 #include "loop/Selection.hpp"
 #include "loop/Editing.hpp"
 #include "loop/Instrument.hpp"
@@ -29,7 +29,7 @@
 #include "loop/StringPlan.hpp"
 #include "loop/Articulation.hpp"
 
-#include "LoopWithoutEngine.hpp"  // repoWurzel
+#include "LoopWithoutEngine.hpp"  // repoRoot
 
 #include <QApplication>
 #include <QDir>
@@ -46,9 +46,9 @@ using namespace lumi::loop;
 namespace
 {
 
-/// Ein Loop mit einem Instrument-Muster aus drei Akkorden und einer Melodienote, ein Takt
-/// mit 16 Schritten: Akkord an 0 (E-Dur-Griff), an 4 (zwei Noten), an 8 (drei Noten),
-/// eine Note an 12.
+/// A loop with an instrument pattern of three chords and one melody note, one bar
+/// of 16 steps: chord at 0 (E major grip), at 4 (two notes), at 8 (three notes),
+/// one note at 12.
 Loop probe()
 {
     Loop loop;
@@ -75,7 +75,7 @@ QJsonObject patternJson(const QJsonObject& root)
     return root.value(QStringLiteral("patterns")).toArray().at(0).toObject();
 }
 
-/// Die Schritte der Eintraege, in ihrer Reihenfolge.
+/// The steps of the entries, in their order.
 std::vector<int> stepsOf(const Pattern& m)
 {
     std::vector<int> steps;
@@ -83,7 +83,7 @@ std::vector<int> stepsOf(const Pattern& m)
     return steps;
 }
 
-/// Eine Gitarre in Standardstimmung, wie die Planung sie vom Instrument erfaehrt.
+/// A guitar in standard tuning, as the planning gets it from the instrument.
 StringSet guitar()
 {
     StringSet s;
@@ -108,27 +108,27 @@ TEST_SUITE("LoopArticulation")
 {
     TEST_CASE("Loop articulation: the hand — positions; direction; limits; names")
     {
-        // --- so viele Stellen hat ein Takt: 4/4 mit Sechzehnteln
+        // --- this many positions a bar has: 4/4 with sixteenths
         CHECK(handPositions(HandGrid::Strike, 4, 4) == 4);
         CHECK(handPositions(HandGrid::HalfBeat, 4, 4) == 8);
         CHECK(handPositions(HandGrid::Step, 4, 4) == 16);
         CHECK(handPositions(HandGrid::HalfBeat, 3, 3) == 6);
 
-        // --- die Stelle eines Schritts; dazwischen gilt die vorige (S-W3 a)
+        // --- the position of a step; in between the previous one counts (S-W3 a)
         CHECK(handPositionOf(HandGrid::HalfBeat, 0, 4, 4) == 0);
-        CHECK(handPositionOf(HandGrid::HalfBeat, 1, 4, 4) == 0);  // „e" faellt auf den Abschlag
-        CHECK(handPositionOf(HandGrid::HalfBeat, 2, 4, 4) == 1);  // „und"
+        CHECK(handPositionOf(HandGrid::HalfBeat, 1, 4, 4) == 0);  // "e" falls on the downstroke
+        CHECK(handPositionOf(HandGrid::HalfBeat, 2, 4, 4) == 1);  // "and"
         CHECK(handPositionOf(HandGrid::HalfBeat, 15, 4, 4) == 7);
-        CHECK(handPositionOf(HandGrid::HalfBeat, 16, 4, 4) == 0);  // der naechste Takt beginnt vorn
+        CHECK(handPositionOf(HandGrid::HalfBeat, 16, 4, 4) == 0);  // the next bar starts from the front
         CHECK(handPositionOf(HandGrid::Strike, 7, 4, 4) == 1);
         CHECK(handPositionOf(HandGrid::Step, 21, 4, 4) == 5);
-        // Triolen: der halbe Schlag liegt zwischen zwei Schritten — der zweite Schritt gehoert noch zur ersten Haelfte
+        // triplets: the half beat lies between two steps; the second step still belongs to the first half
         CHECK(handPositionOf(HandGrid::HalfBeat, 1, 4, 3) == 0);
         CHECK(handPositionOf(HandGrid::HalfBeat, 2, 4, 3) == 1);
 
-        // --- die Richtung: gesetzt oder abwechselnd
+        // --- the direction: set or alternating
         Strum strum;
-        CHECK(strum.grid == HandGrid::HalfBeat);  // Vorgabe: Achtel bei 4/4
+        CHECK(strum.grid == HandGrid::HalfBeat);  // default: eighths in 4/4
         CHECK(strum.spreadMs == doctest::Approx(kDefaultSpreadMs));
         CHECK(directionAtPosition(strum, 0) == Direction::Ab);
         CHECK(directionAtPosition(strum, 1) == Direction::Up);
@@ -136,15 +136,15 @@ TEST_SUITE("LoopArticulation")
         strum.hand = handFromText(QStringLiteral("DDUU"));
         CHECK(directionAtPosition(strum, 1) == Direction::Ab);
         CHECK(directionAtPosition(strum, 2) == Direction::Up);
-        CHECK(directionAtPosition(strum, 5) == Direction::Up);  // dahinter wieder abwechselnd
+        CHECK(directionAtPosition(strum, 5) == Direction::Up);  // alternating again after that
         CHECK(handAlsText(strum.hand) == QStringLiteral("DDUU"));
-        CHECK(handAlsText(handFromText(QStringLiteral("dxu?"))) == QStringLiteral("DUUU"));  // unbekannt: abwechselnd
+        CHECK(handAlsText(handFromText(QStringLiteral("dxu?"))) == QStringLiteral("DUUU"));  // unknown: alternating
 
-        // --- richten: eine Schreibweise — hinten weg, was ohnehin abwechselt
+        // --- sanitizing: one notation; what alternates anyway is dropped at the end
         Strum longLength;
         longLength.hand = handFromText(QStringLiteral("DDDUDUDU"));
         sanitizeStrum(longLength);
-        CHECK(handAlsText(longLength.hand) == QStringLiteral("DD"));  // ab der dritten Stelle wechselt es ohnehin ab
+        CHECK(handAlsText(longLength.hand) == QStringLiteral("DD"));  // from the third position on it alternates anyway
         Strum alternating;
         alternating.hand = handFromText(QStringLiteral("DUDUDU"));
         sanitizeStrum(alternating);
@@ -152,8 +152,8 @@ TEST_SUITE("LoopArticulation")
         CHECK(alternating == Strum{});
         Strum tooMuch;
         tooMuch.hand = handFromText(QStringLiteral("UUUUUUUUUU"));
-        sanitizeStrum(tooMuch, 4);  // ein Takt hat nur vier Stellen
-        CHECK(handAlsText(tooMuch.hand) == QStringLiteral("UUU"));  // U U U U — die vierte waere ohnehin Up
+        sanitizeStrum(tooMuch, 4);  // a bar has only four positions
+        CHECK(handAlsText(tooMuch.hand) == QStringLiteral("UUU"));  // U U U U: the fourth would be Up anyway
         Strum wild;
         wild.spreadMs = 9999.0;
         wild.grid = static_cast<HandGrid>(7);
@@ -164,7 +164,7 @@ TEST_SUITE("LoopArticulation")
         sanitizeStrum(wild);
         CHECK(wild.spreadMs == doctest::Approx(0.0));
 
-        // --- die Namen in der Datei
+        // --- the names in the file
         for (const HandGrid grid : {HandGrid::Strike, HandGrid::HalfBeat, HandGrid::Step})
             CHECK(handGridFromName(handGridName(grid)) == grid);
         CHECK(handGridFromName(QStringLiteral("quarter")) == HandGrid::HalfBeat);
@@ -172,7 +172,7 @@ TEST_SUITE("LoopArticulation")
             CHECK(strokeKindFromName(strokeKindName(art)) == art);
         CHECK(strokeKindFromName(QStringLiteral("sideways")) == StrokeKind::Hand);
 
-        // --- ein Anschlag weicht ab, wenn Richtung oder Versatz es tun
+        // --- a stroke deviates when its direction or its offset does
         CHECK_FALSE(Stroke{}.deviates());
         CHECK(Stroke{0, StrokeKind::Up}.deviates());
         CHECK(Stroke{0, StrokeKind::Hand, 40.0}.deviates());
@@ -181,7 +181,7 @@ TEST_SUITE("LoopArticulation")
 
     TEST_CASE("Loop articulation: .lvloop version 9 — Strum; strokes; articulations")
     {
-        // --- ohne Spielweisen: Strum steht trotzdem da (S-W11 a), Abweichungen und sechste Werte nicht
+        // --- without articulations: Strum is there all the same (S-W11 a), deviations and sixth values are not
         Loop simple = probe();
         const QJsonObject without = patternJson(alsJson(simple));
         CHECK(alsJson(simple).value(QStringLiteral("version")).toInt() == kLoopFormatVersion);
@@ -190,7 +190,7 @@ TEST_SUITE("LoopArticulation")
         CHECK_FALSE(without.contains(QStringLiteral("strokes")));
         for (const QJsonValue& row : without.value(QStringLiteral("notes")).toArray()) CHECK(row.toArray().size() == 4);
 
-        // --- mit: Strum, zwei Abweichungen, Artikulationen an zwei Noten
+        // --- with them: Strum, two deviations, articulations on two notes
         Loop loop = probe();
         Pattern& m = riff(loop);
         m.strum.spreadMs = 35.0;
@@ -216,16 +216,16 @@ TEST_SUITE("LoopArticulation")
                                                       {QStringLiteral("stroke"), QStringLiteral("hand")},
                                                       {QStringLiteral("spread"), 80.0}});
         const QJsonArray notes = o.value(QStringLiteral("notes")).toArray();
-        CHECK(notes[0].toArray() == QJsonArray{0, 2, 40, 1.0, -1, kPalmMute});  // ohne Saite: −1 als Platzhalter
+        CHECK(notes[0].toArray() == QJsonArray{0, 2, 40, 1.0, -1, kPalmMute});  // without a string: −1 as a placeholder
         CHECK(notes[1].toArray().size() == 4);
         CHECK(notes[8].toArray() == QJsonArray{12, 2, 64, 1.0, 5, kHarmonic | kLetRing});
 
-        // --- und zurueck: dasselbe Modell
+        // --- and back: the same model
         Loop back;
         REQUIRE(fromJson(json, back));
         CHECK(back == loop);
 
-        // --- eine Datei der Fassung 8: kein Strum, keine Abweichungen, keine Artikulationen
+        // --- a file of version 8: no strum, no deviations, no articulations
         QJsonObject old = json;
         old[QStringLiteral("version")] = 8;
         QJsonObject oldPattern = patternJson(old);
@@ -246,18 +246,20 @@ TEST_SUITE("LoopArticulation")
         CHECK(riff(loaded).strokes.empty());
         for (const Note& note : riff(loaded).notes) CHECK(note.articulations == 0);
 
-        // --- was dieses Programm nicht kennt oder was nicht passt, richtet `richte`
+        // --- what this program does not know or what does not fit is put right by `sanitize`
         QJsonObject wild = json;
         QJsonObject wildPattern = patternJson(wild);
         QJsonArray wildNotes = wildPattern.value(QStringLiteral("notes")).toArray();
-        wildNotes[1] = QJsonArray{0, 2, 47, 1.0, -1, 0x1800 | kTapping};  // Bits von morgen (seit S136 sind 16 und 32, seit 34m-8 64, 128, 256, seit 34m-10h-3 512, seit S304 1024 bekannt)
+        wildNotes[1] = QJsonArray{0, 2, 47, 1.0, -1, 0x1800 | kTapping};  // bits from tomorrow (16 and 32 are known
+                                                                          // since S136, 64, 128, 256 since 34m-8, 512
+                                                                          // since 34m-10h-3, 1024 since S304)
         wildPattern[QStringLiteral("notes")] = wildNotes;
         wildPattern[QStringLiteral("strokes")] = QJsonArray{
             QJsonObject{{QStringLiteral("step"), 8}, {QStringLiteral("stroke"), QStringLiteral("down")}},
             QJsonObject{{QStringLiteral("step"), 4}, {QStringLiteral("stroke"), QStringLiteral("together")}},
-            QJsonObject{{QStringLiteral("step"), 8}, {QStringLiteral("stroke"), QStringLiteral("up")}},       // zweimal: der erste bleibt
-            QJsonObject{{QStringLiteral("step"), 6}, {QStringLiteral("stroke"), QStringLiteral("up")}},       // dort schlaegt nichts an
-            QJsonObject{{QStringLiteral("step"), 0}, {QStringLiteral("stroke"), QStringLiteral("hand")}},     // weicht nicht ab
+            QJsonObject{{QStringLiteral("step"), 8}, {QStringLiteral("stroke"), QStringLiteral("up")}},       // twice: the first one stays
+            QJsonObject{{QStringLiteral("step"), 6}, {QStringLiteral("stroke"), QStringLiteral("up")}},       // nothing is struck there
+            QJsonObject{{QStringLiteral("step"), 0}, {QStringLiteral("stroke"), QStringLiteral("hand")}},     // does not deviate
             QJsonObject{{QStringLiteral("step"), 12}, {QStringLiteral("stroke"), QStringLiteral("sideways")}, {QStringLiteral("spread"), 9999}}};
         wildPattern[QStringLiteral("strum")] = QJsonObject{{QStringLiteral("spread"), -5},
                                                           {QStringLiteral("hand"), QStringLiteral("halfBeat")},
@@ -272,9 +274,10 @@ TEST_SUITE("LoopArticulation")
         CHECK(g.strokes[1].art == StrokeKind::Ab);
         CHECK(g.strokes[2] == Stroke{12, StrokeKind::Hand, kSpreadMaxMs});
         CHECK(g.strum.spreadMs == doctest::Approx(0.0));
-        CHECK(handAlsText(g.strum.hand) == QStringLiteral("UUUUUUU"));  // acht Stellen bei 4/4; die achte wechselt ohnehin ab
+        CHECK(handAlsText(g.strum.hand) == QStringLiteral("UUUUUUU"));  // eight positions in 4/4; the eighth alternates
+                                                                        // anyway
 
-        // --- ein Drumkit traegt nichts davon
+        // --- a drum kit carries none of it
         Loop drums;
         Pattern d;
         d.name = QStringLiteral("D");
@@ -294,31 +297,31 @@ TEST_SUITE("LoopArticulation")
         guitar.layers[0].stringModel = StringModel::Waveguide;
         guitar.strings.openNote = {40, 45, 50, 55, 59, 64};
 
-        // --- Strum steht auch mit der Vorgabe da (S-W11 a); Playing an jeder Saite Extended KS / Waveguide
+        // --- Strum is there with the default too (S-W11 a); Playing on every Extended KS / Waveguide string
         QJsonObject json = alsJson(guitar);
-        CHECK(kInstrumentFormatVersion >= 12);  // die Felder gibt es seit Fassung 12 (S136, Stufe 25c)
-        CHECK(json.value(QStringLiteral("version")).toInt() == kInstrumentFormatVersion);  // geschrieben wird die juengste
+        CHECK(kInstrumentFormatVersion >= 12);  // the fields exist since version 12 (S136, stage 25c)
+        CHECK(json.value(QStringLiteral("version")).toInt() == kInstrumentFormatVersion);  // the latest one is written
         CHECK(json.value(QStringLiteral("strings")).toObject().value(QStringLiteral("strum")).toObject() == strumAlsJson(Strum{}));
-        CHECK_FALSE(alsJson(Instrument{}).contains(QStringLiteral("strings")));  // ohne Saiten kein Block
+        CHECK_FALSE(alsJson(Instrument{}).contains(QStringLiteral("strings")));  // no block without strings
         const QJsonObject performance = json.value(QStringLiteral("layers")).toArray().at(0).toObject().value(QStringLiteral("playing")).toObject();
         CHECK(performance.value(QStringLiteral("upLevel")).toDouble() == doctest::Approx(guitar.layers[0].upstrokeLevel));
         CHECK(performance.value(QStringLiteral("mute")).toDouble() == doctest::Approx(guitar.layers[0].handDamping));
         CHECK(performance.value(QStringLiteral("tapLevel")).toDouble() == doctest::Approx(guitar.layers[0].tappingLevel));
         CHECK(performance.value(QStringLiteral("touch")).toDouble() == doctest::Approx(guitar.layers[0].nodePressure));
 
-        // --- eine Saite Classic traegt Playing nicht (S-W6 a: dort keine Gruppe)
+        // --- a Classic string does not carry Playing (S-W6 a: no group there)
         Instrument classic = guitar;
         classic.layers[0].stringModel = StringModel::Classic;
         CHECK_FALSE(alsJson(classic).value(QStringLiteral("layers")).toArray().at(0).toObject().contains(QStringLiteral("playing")));
 
-        // --- gesetzt: hin und zurueck
+        // --- set: there and back
         guitar.strings.strum.spreadMs = 12.0;
         guitar.strings.strum.hand = handFromText(QStringLiteral("DDUUDU"));
         guitar.layers[0].upstrokeLevel = 0.5;
         guitar.layers[0].handDamping = 0.9;
         guitar.layers[0].tappingLevel = 0.4;
         guitar.layers[0].nodePressure = 0.7;
-        // Fassung 12 (Stufe 25c): Fretless immer, Slide time und Legato level in Playing
+        // version 12 (stage 25c): Fretless always, Slide time and Legato level in Playing
         CHECK(json.value(QStringLiteral("strings")).toObject().value(QStringLiteral("fretless")) == QJsonValue(false));
         CHECK(performance.value(QStringLiteral("slideTime")).toDouble() == doctest::Approx(kGlideMsDefault));
         CHECK(performance.value(QStringLiteral("legatoLevel")).toDouble() == doctest::Approx(kLegatoLevelDefault));
@@ -328,13 +331,13 @@ TEST_SUITE("LoopArticulation")
         sanitizeStrings(guitar.strings);
         json = alsJson(guitar);
         CHECK(json.value(QStringLiteral("strings")).toObject().value(QStringLiteral("strum")).toObject().value(QStringLiteral("pattern")).toString() ==
-              QStringLiteral("DDU"));  // gerichtet: U D U am Ende wechseln ohnehin ab
+              QStringLiteral("DDU"));  // sanitized: U D U at the end alternate anyway
         Instrument back;
         REQUIRE(fromJson(json, back));
         CHECK(back.strings == guitar.strings);
         CHECK(back.layers[0] == guitar.layers[0]);
 
-        // --- Werte ausserhalb der Grenzen; eine Datei der Fassung 10 kennt Playing nicht
+        // --- values outside the limits; a file of version 10 does not know Playing
         QJsonObject wild = json;
         QJsonArray layers = wild.value(QStringLiteral("layers")).toArray();
         QJsonObject s = layers[0].toObject();
@@ -349,8 +352,8 @@ TEST_SUITE("LoopArticulation")
         CHECK(back.layers[0].handDamping == doctest::Approx(0.0));
         CHECK(back.layers[0].glideMsPerSemitone == doctest::Approx(kGlideMsMax));
         CHECK(back.layers[0].legatoLevel == doctest::Approx(1.0));
-        CHECK(back.strings.fretless);  // aus dem gesetzten Stand
-        CHECK(back.layers[0].nodePressure == doctest::Approx(Layer{}.nodePressure));  // fehlt: die Vorgabe
+        CHECK(back.strings.fretless);  // from the state that was set
+        CHECK(back.layers[0].nodePressure == doctest::Approx(Layer{}.nodePressure));  // missing: the default
         QJsonObject ten = alsJson(Instrument{});
         ten[QStringLiteral("version")] = 10;
         CHECK(fromJson(ten, back));
@@ -361,14 +364,14 @@ TEST_SUITE("LoopArticulation")
         CHECK_FALSE(fromJson(tomorrow, back, &tooNew));
         CHECK(tooNew);
 
-        // --- ein Muster bekommt die Vorgaben seines Instruments: String choice und Strum
+        // --- a pattern gets the defaults of its instrument: String choice and Strum
         guitar.strings.choice = StringChoice::Hand;
         Pattern m;
         m.art = PatternKind::Instrument;
         applyDefaults(m, guitar.strings);
         CHECK(m.stringChoice == StringChoice::Hand);
         CHECK(m.strum == guitar.strings.strum);
-        applyDefaults(m, StringSet{});  // ein Instrument ohne Saiten: die Vorgaben des Programms
+        applyDefaults(m, StringSet{});  // an instrument without strings: the defaults of the program
         CHECK(m.stringChoice == StringChoice::PerSound);
         CHECK(m.strum == Strum{});
     }
@@ -396,12 +399,12 @@ TEST_SUITE("LoopArticulation")
             CHECK(stepsOf(m) == std::vector<int>{0, 8});
             CHECK(strokeAt(m, 0)->art == StrokeKind::Up);
             CHECK(strokeAt(m, 4) == nullptr);
-            setStroke(m, Stroke{0, StrokeKind::Ab});  // ersetzt
+            setStroke(m, Stroke{0, StrokeKind::Ab});  // replaced
             CHECK(m.strokes.size() == 2);
             CHECK(strokeAt(m, 0)->art == StrokeKind::Ab);
-            setStroke(m, Stroke{0});  // weicht nicht ab: entfernt
+            setStroke(m, Stroke{0});  // does not deviate: removed
             CHECK(stepsOf(m) == std::vector<int>{8});
-            setStroke(m, Stroke{6, StrokeKind::Up});  // dort schlaegt nichts an
+            setStroke(m, Stroke{6, StrokeKind::Up});  // nothing is struck there
             CHECK(stepsOf(m) == std::vector<int>{8});
         }
 
@@ -411,16 +414,16 @@ TEST_SUITE("LoopArticulation")
             Pattern& m = riff(loop);
             const NoteCopy copy = copyNotes(m, placesAt(m, 8));
             REQUIRE(copy.strokes.size() == 1);
-            CHECK(copy.strokes[0] == Stroke{0, StrokeKind::Together, 60.0});  // ab dem Anfang der Kopie
-            // eingefuegt an Schritt 4: ersetzt dort die Vorgabe des Akkords
+            CHECK(copy.strokes[0] == Stroke{0, StrokeKind::Together, 60.0});  // from the start of the copy
+            // inserted at step 4: replaces the default of the chord there
             (void)insertNotes(m, copy, 4, kSteps);
             CHECK(*strokeAt(m, 4) == Stroke{4, StrokeKind::Together, 60.0});
-            // eine Kopie ohne Abweichung laesst die am Ziel stehen
+            // a copy without a deviation leaves the one at the target
             const NoteCopy without = copyNotes(m, placesAt(m, 12));
             CHECK(without.strokes.empty());
             (void)insertNotes(m, without, 0, kSteps);
             CHECK(strokeAt(m, 0)->art == StrokeKind::Up);
-            // hinter dem Ende des Musters geht nichts an
+            // nothing goes beyond the end of the pattern
             (void)insertNotes(m, copy, 20, kSteps);
             CHECK(stepsOf(m) == std::vector<int>{0, 4, 8});
         }
@@ -430,7 +433,7 @@ TEST_SUITE("LoopArticulation")
             Loop loop = withDeviations();
             Pattern& m = riff(loop);
             CHECK(deleteNotes(m, {{8, 43}, {8, 47}}));
-            CHECK(strokeAt(m, 8) != nullptr);  // die Note 55 schlaegt noch an
+            CHECK(strokeAt(m, 8) != nullptr);  // the note 55 still strikes
             CHECK(deleteNotes(m, placesAt(m, 8)));
             CHECK(stepsOf(m) == std::vector<int>{0});
         }
@@ -443,16 +446,16 @@ TEST_SUITE("LoopArticulation")
             REQUIRE(shiftNotes(m, places, 2, 0, kSteps));
             CHECK(stepsOf(m) == std::vector<int>{2, 8});
             CHECK(strokeAt(m, 2)->art == StrokeKind::Up);
-            // zwei der drei Noten an 8 nach 10 (eine Tonhoehe hoeher): beide Schritte tragen sie
+            // two of the three notes at 8 to 10 (one pitch higher): both steps carry it
             std::vector<NotePlace> part{{8, 43}, {8, 47}};
             REQUIRE(shiftNotes(m, part, 2, 1, kSteps));
             CHECK(stepsOf(m) == std::vector<int>{2, 8, 10});
             CHECK(*strokeAt(m, 10) == Stroke{10, StrokeKind::Together, 60.0});
-            // ein Akkord ohne Abweichung, der auf einen mit Abweichung trifft: diese bleibt
+            // a chord without a deviation that meets one with a deviation: that one stays
             std::vector<NotePlace> twelve = placesAt(m, 12);
             REQUIRE(shiftNotes(m, twelve, -2, 0, kSteps));
             CHECK(strokeAt(m, 10)->art == StrokeKind::Together);
-            // ein Akkord mit Abweichung, der auf einen trifft: seine ersetzt die dort
+            // a chord with a deviation that meets one: its own replaces the one there
             std::vector<NotePlace> two = placesAt(m, 2);
             REQUIRE(shiftNotes(m, two, 8, 0, kSteps));
             CHECK(strokeAt(m, 10)->art == StrokeKind::Up);
@@ -477,7 +480,7 @@ TEST_SUITE("LoopArticulation")
             REQUIRE(setPatternBars(loop, QStringLiteral("Strum"), 3, true));
             CHECK(stepsOf(riff(loop)) == std::vector<int>{0, 8, 16, 24, 32, 40});
             CHECK(strokeAt(riff(loop), 40)->art == StrokeKind::Together);
-            // ohne Wiederholen: die neuen Takte sind leer, also auch ohne Abweichung
+            // without repeating: the new bars are empty, hence without a deviation too
             Loop without = withDeviations();
             REQUIRE(setPatternBars(without, QStringLiteral("Strum"), 3, false));
             CHECK(stepsOf(riff(without)) == std::vector<int>{0, 8});
@@ -486,10 +489,10 @@ TEST_SUITE("LoopArticulation")
         SUBCASE("setGrid: the deviation stays at its position in the bar — or goes with its note")
         {
             Loop loop = withDeviations();
-            REQUIRE(setGrid(loop, 4, 2));  // Achtel: Schritt 8 (Schlag 3) wird 4
+            REQUIRE(setGrid(loop, 4, 2));  // eighths: step 8 (beat 3) becomes 4
             CHECK(stepsOf(riff(loop)) == std::vector<int>{0, 4});
             Loop three = withDeviations();
-            REQUIRE(setGrid(three, 2, 4));  // nur zwei Schlaege: Schlag 3 geht mit seinen Noten
+            REQUIRE(setGrid(three, 2, 4));  // only two beats: beat 3 goes with its notes
             CHECK(stepsOf(riff(three)) == std::vector<int>{0});
         }
 
@@ -508,7 +511,7 @@ TEST_SUITE("LoopArticulation")
             setStroke(m, Stroke{8, StrokeKind::Together});
             loop.sanitize();
 
-            NoteGrid grid;  // nicht gezeigt: kein Fenster
+            NoteGrid grid;  // not shown: no window
             grid.resize(NoteGrid::kKeyboardWidth + 16 * NoteGrid::kStepWidth,
                           NoteGrid::kHeaderHeight + 30 * NoteGrid::kRowHeight + NoteGrid::kLoudnessHeight);
             Pattern reported = riff(loop);
@@ -518,13 +521,13 @@ TEST_SUITE("LoopArticulation")
             const auto place = [&](int step, int height) {
                 return QPoint(grid.xFromStep(step) + 4, grid.yOfPitch(height) + 5);
             };
-            // die Note an 12 greifen, ueber den Akkord an 8 hinweg nach 2 ziehen
+            // grab the note at 12, drag it past the chord at 8 to 2
             mouse(grid, QEvent::MouseButtonPress, place(12, 60), Qt::LeftButton, Qt::LeftButton);
             mouse(grid, QEvent::MouseMove, place(8, 60), Qt::NoButton, Qt::LeftButton);
-            CHECK(strokeAt(grid.pattern(), 8)->art == StrokeKind::Up);  // unterwegs: sie bringt ihre mit
+            CHECK(strokeAt(grid.pattern(), 8)->art == StrokeKind::Up);  // on the way: it brings its own along
             mouse(grid, QEvent::MouseMove, place(2, 60), Qt::NoButton, Qt::LeftButton);
             mouse(grid, QEvent::MouseButtonRelease, place(2, 60), Qt::LeftButton, Qt::NoButton);
-            // der Akkord an 8 hat wieder seine eigene; die Note an 2 traegt ihre, an 12 steht keine mehr
+            // the chord at 8 has its own again; the note at 2 carries its own, there is none at 12 any more
             CHECK(stepsOf(reported) == std::vector<int>{2, 8});
             CHECK(strokeAt(reported, 2)->art == StrokeKind::Up);
             CHECK(strokeAt(reported, 8)->art == StrokeKind::Together);
@@ -533,8 +536,8 @@ TEST_SUITE("LoopArticulation")
 
     TEST_CASE("Loop articulation 24b: direction and offset per chord — from the hand; from the deviation")
     {
-        // probe(): Akkorde an 0 (Saiten 0, 1, 2), 4 (1, 2), 8 (0, 1, 3), eine Note an 12 (5).
-        // Spread 8 ms je Saite (S-W12 a).
+        // probe(): chords at 0 (strings 0, 1, 2), 4 (1, 2), 8 (0, 1, 3), a note at 12 (5).
+        // Spread 8 ms per string (S-W12 a).
         Loop loop = probe();
         Pattern& m = riff(loop);
         const std::vector<Handle> grips = gripNotes(m, guitar());
@@ -549,23 +552,23 @@ TEST_SUITE("LoopArticulation")
             return ms;
         };
 
-        // --- die Vorgabe (S-W10 a): an — 0, 4, 8 sind Stellen der Hand nach unten (1/2 beat, gerade Stellen)
+        // --- the default (S-W10 a): on; 0, 4, 8 are positions of the hand going down (1/2 beat, even positions)
         std::vector<StrokePlan> plan = planStrokes(m, guitar(), grips, 4, 4);
-        CHECK(offset(plan) == std::vector<double>{0, 8, 16, 0, 8, 0, 8, 24, 0});  // an 8 ueberspringt die Hand Saite 2
+        CHECK(offset(plan) == std::vector<double>{0, 8, 16, 0, 8, 0, 8, 24, 0});  // at 8 the hand skips string 2
         for (const StrokePlan& a : plan) CHECK(a.direction == Direction::Ab);
 
-        // --- die Abweichungen: Up an 4, Together an 8, an 0 die Hand mit eigenem Spread 50 ms
+        // --- the deviations: Up at 4, Together at 8, at 0 the hand with its own spread of 50 ms
         setStroke(m, Stroke{4, StrokeKind::Up});
         setStroke(m, Stroke{8, StrokeKind::Together});
         setStroke(m, Stroke{0, StrokeKind::Hand, 50.0});
         plan = planStrokes(m, guitar(), grips, 4, 4);
         CHECK(offset(plan) == std::vector<double>{0, 50, 100, 8, 0, 0, 0, 0, 0});
-        CHECK(plan[3].direction == Direction::Up);  // Up: die hohe Saite zuerst
+        CHECK(plan[3].direction == Direction::Up);  // Up: the high string first
         CHECK(plan[4].direction == Direction::Up);
-        CHECK(plan[5].direction == Direction::Ab);   // Together klingt wie Down
+        CHECK(plan[5].direction == Direction::Ab);   // Together sounds like Down
         CHECK(plan[0].direction == Direction::Ab);
 
-        // --- das Muster der Hand: Stelle 6 (Schritt 12) nach oben; Spread 0 = zugleich
+        // --- the pattern of the hand: position 6 (step 12) upward; Spread 0 = at the same time
         Loop two = probe();
         Pattern& n = riff(two);
         n.strum.hand = handFromText(QStringLiteral("DDDDDDUD"));
@@ -575,44 +578,44 @@ TEST_SUITE("LoopArticulation")
         n.strum.spreadMs = 0.0;
         plan = planStrokes(n, guitar(), grips, 4, 4);
         for (const StrokePlan& a : plan) CHECK(a.offsetMs == doctest::Approx(0.0));
-        // im Raster Beat ist Schritt 12 Stelle 3 — abwechselnd Up
+        // in the grid Beat, step 12 is position 3: alternating, Up
         n.strum = Strum{};
         n.strum.grid = HandGrid::Strike;
         plan = planStrokes(n, guitar(), grips, 4, 4);
-        CHECK(plan[3].direction == Direction::Up);  // Schritt 4 = Schlag 2
+        CHECK(plan[3].direction == Direction::Up);  // step 4 = beat 2
         CHECK(plan[8].direction == Direction::Up);
 
-        // --- ohne Saiten: nichts
+        // --- without strings: nothing
         plan = planStrokes(m, StringSet{}, std::vector<Handle>(m.notes.size()), 4, 4);
         for (const StrokePlan& a : plan) CHECK(a == StrokePlan{});
     }
 
     TEST_CASE("Loop articulation 24b: Harmonic — natural flageolets before artificial ones (S-W7 a)")
     {
-        // --- die Teiltoene ueber dem Grundton
+        // --- the partials above the fundamental
         CHECK(partialSemitones(1) == 0);
         CHECK(partialSemitones(2) == 12);
         CHECK(partialSemitones(3) == 19);
         CHECK(partialSemitones(4) == 24);
         CHECK(partialSemitones(5) == 28);
         CHECK(partialSemitones(6) == 31);
-        CHECK(flageoletOn(guitar(), 0, 68) == Flageolet{5, 0, false});  // G#4 auf der tiefen E-Saite
-        CHECK(flageoletOn(guitar(), 1, 61) == Flageolet{2, 4, true});   // C#4: gegriffen im 4. Bund der A-Saite
-        CHECK(flageoletOn(guitar(), 4, 59) == Flageolet{});              // die leere Saite selbst ist kein Flageolett
-        CHECK(flageoletOn(guitar(), 5, 100) == Flageolet{});             // der Knoten laege ueber dem 24. Bund
+        CHECK(flageoletOn(guitar(), 0, 68) == Flageolet{5, 0, false});  // G#4 on the low E string
+        CHECK(flageoletOn(guitar(), 1, 61) == Flageolet{2, 4, true});   // C#4: fretted at the 4th fret of the A string
+        CHECK(flageoletOn(guitar(), 4, 59) == Flageolet{});              // the open string itself is not a flageolet
+        CHECK(flageoletOn(guitar(), 5, 100) == Flageolet{});             // the node would lie above the 24th fret
 
-        // --- die Wahl der Saite: je Note fuer sich (verschiedene Schritte)
+        // --- the choice of string: each note by itself (different steps)
         Pattern m;
         m.art = PatternKind::Instrument;
         m.instrument = QStringLiteral("guitar");
-        m.notes = {Note{0, 1, 52, 1.0, -1, kHarmonic},   // E3: n = 2 auf der tiefen E-Saite
-                   Note{2, 1, 59, 1.0, -1, kHarmonic},   // B3: n = 3 auf E — vor dem kuenstlichen auf A
-                   Note{4, 1, 68, 1.0, -1, kHarmonic},   // G#4: n = 5 auf E
-                   Note{6, 1, 62, 1.0, -1, kHarmonic},   // D4: n = 2 auf der D-Saite
-                   Note{8, 1, 61, 1.0, -1, kHarmonic},   // C#4: kein natuerliches — kuenstlich, die tiefste Lage
-                   Note{10, 1, 100, 1.0, -1, kHarmonic},  // E7: nirgends
-                   Note{12, 1, 52},                        // E3 ohne Harmonic: gegriffen wie bisher
-                   Note{14, 1, 52, 1.0, 1, kHarmonic}};    // gesetzt auf A, dort kein Flageolett: es gilt die Wahl
+        m.notes = {Note{0, 1, 52, 1.0, -1, kHarmonic},   // E3: n = 2 on the low E string
+                   Note{2, 1, 59, 1.0, -1, kHarmonic},   // B3: n = 3 on E, before the artificial one on A
+                   Note{4, 1, 68, 1.0, -1, kHarmonic},   // G#4: n = 5 on E
+                   Note{6, 1, 62, 1.0, -1, kHarmonic},   // D4: n = 2 on the D string
+                   Note{8, 1, 61, 1.0, -1, kHarmonic},   // C#4: no natural one: artificial, the lowest hand position
+                   Note{10, 1, 100, 1.0, -1, kHarmonic},  // E7: nowhere
+                   Note{12, 1, 52},                        // E3 without Harmonic: fretted as before
+                   Note{14, 1, 52, 1.0, 1, kHarmonic}};    // set to A, no flageolet there: the choice applies
         const std::vector<Handle> grips = gripNotes(m, guitar());
         REQUIRE(grips.size() == 8);
         CHECK(grips[0] == Handle{0, 0, true, 2});
@@ -620,10 +623,10 @@ TEST_SUITE("LoopArticulation")
         CHECK(grips[2] == Handle{0, 0, true, 5});
         CHECK(grips[3] == Handle{2, 0, true, 2});
         CHECK(grips[4] == Handle{1, 4, true, 2});
-        CHECK(grips[5] == Handle{5, 36, false, 1});  // nicht greifbar: als gewoehnlicher Ton auf der naechstbesten Saite
+        CHECK(grips[5] == Handle{5, 36, false, 1});  // not reachable: as an ordinary tone on the next best string
         CHECK(grips[6] == Handle{2, 2, true, 1});
         CHECK(grips[7] == Handle{0, 0, true, 2});
-        // gesetzt, wo es eines gibt: es gilt
+        // set where one exists: it counts
         m.notes[7].stringIndex = 0;
         CHECK(gripNotes(m, guitar())[7] == Handle{0, 0, true, 2});
     }
@@ -632,8 +635,8 @@ TEST_SUITE("LoopArticulation")
     {
         Loop loop = probe();
         Pattern& m = riff(loop);
-        m.notes.push_back(Note{14, 2, 52, 1.0, -1, kHarmonic});  // Schritt 14: Stelle 7, Up
-        m.notes[2].articulations = kLetRing;                     // E3 im ersten Akkord, Saite 2
+        m.notes.push_back(Note{14, 2, 52, 1.0, -1, kHarmonic});  // step 14: position 7, Up
+        m.notes[2].articulations = kLetRing;                     // E3 in the first chord, string 2
         m.notes[8].articulations = kPalmMute | kTapping;         // E4 an 12
         loop.sanitize();
         REQUIRE(m.notes.size() == 10);
@@ -645,21 +648,21 @@ TEST_SUITE("LoopArticulation")
         const std::vector<PlannedTone>& t = tones[0][0];
         CHECK(t[1].offsetMs == doctest::Approx(8.0));
         CHECK(t[2].offsetMs == doctest::Approx(16.0));
-        // Let ring: gehalten, bis die E3 des Akkords an 4 dieselbe Saite anschlaegt (508 ms) — 492 ms nach ihrem Anschlag
+        // Let ring: held until the E3 of the chord at 4 strikes the same string (508 ms), 492 ms after its stroke
         CHECK(t[2].endMs == 492);
         CHECK(t[2].durationMs == 492);
-        CHECK(t[1].durationMs == 250);  // ohne Let ring: ihre Laenge
-        // Palm mute und Tapping im Namen; Let ring nicht (es steckt in der Dauer)
+        CHECK(t[1].durationMs == 250);  // without Let ring: its length
+        // Palm mute and Tapping in the name; Let ring not (it is in the duration)
         CHECK(t[8].articulations == (kPalmMute | kTapping));
         CHECK(t[2].articulations == 0);
         CHECK(toneSound(t[8]).contains(QStringLiteral(":m:t")));
-        // das Flageolett an 14: E3 als Teilton 2 der tiefen E-Saite, nach oben angeschlagen
+        // the flageolet at 14: E3 as partial 2 of the low E string, struck upward
         CHECK(t[9].partial == 2);
         CHECK(t[9].stringIndex == 0);
         CHECK(t[9].direction == Direction::Up);
         CHECK(toneSound(t[9]) == QStringLiteral("inst:guitar:52:250:s0:h2:u:e250"));
 
-        // --- der Name zerlegt sich wieder in dieselbe Angabe
+        // --- the name splits back into the same spec
         ToneSpec back;
         REQUIRE(parseTone(toneSound(t[9]), back));
         CHECK(back == static_cast<const ToneSpec&>(t[9]));
@@ -668,7 +671,7 @@ TEST_SUITE("LoopArticulation")
         REQUIRE(parseTone(QStringLiteral("inst:C:/ich/eigen.lvinst:52:250:s0:h3:u:m:t:e40"), back));
         CHECK(back == ToneSpec{QStringLiteral("C:/ich/eigen.lvinst"), 52, 250, 0, 40, Direction::Up, kPalmMute | kTapping, 3});
 
-        // --- plane: jeder Schlag dort, wo sein Schritt ist, und um seinen Versatz spaeter (8000 Hz: 8 Abtastwerte je ms)
+        // --- plane: each strike where its step is, and later by its offset (8000 Hz: 8 samples per ms)
         const Procedure procedure = plane(loop, 8000, guitarOnly());
         for (std::size_t i = 0; i < t.size(); ++i)
         {
@@ -687,7 +690,7 @@ TEST_SUITE("LoopArticulation")
 
     TEST_CASE("Loop articulation: the four examples of the articulations (S136; S-W22 a) play what they show")
     {
-        // aus der Datei, mit den Saiten der mitgelieferten Instrumente — wie das Programm sie plant
+        // from the file, with the strings of the bundled instruments, the way the program plans it
         const QDir folder(looptest::repoRoot().filePath(QStringLiteral("asset/loop")));
         const auto stringsOf = [&folder](const QString& name) {
             Instrument instrument;
@@ -710,12 +713,12 @@ TEST_SUITE("LoopArticulation")
             return std::count_if(m.notes.begin(), m.notes.end(), [bits](const Note& n) { return (n.articulations & bits) == bits; });
         };
 
-        // --- strum_demo: Spread der Guitar, Together auf der Eins des vierten Takts, Schluss mit 40 ms
+        // --- strum_demo: Spread of the Guitar, Together on beat one of the fourth bar, ending with 40 ms
         {
             const Loop loop = load("strum_demo.lvloop");
             const Pattern& guitar = pattern(loop, "Guitar");
             CHECK(guitar.strum.spreadMs == doctest::Approx(7.5));
-            CHECK(guitar.strum.hand.empty());  // D D U U D U ist die abwechselnde Hand
+            CHECK(guitar.strum.hand.empty());  // D D U U D U is the alternating hand
             REQUIRE(guitar.strokes.size() == 2);
             CHECK(guitar.strokes[0] == Stroke{48, StrokeKind::Together, -1.0});
             CHECK(guitar.strokes[1] == Stroke{60, StrokeKind::Hand, 40.0});
@@ -726,9 +729,9 @@ TEST_SUITE("LoopArticulation")
             int upCount = 0;
             for (std::size_t i = 0; i < plan.size(); ++i)
                 if (plan[i].direction == Direction::Up) ++upCount;
-            CHECK(upCount > 0);  // die Ups der Hand kommen an
+            CHECK(upCount > 0);  // the Ups of the hand arrive
         }
-        // --- palm_mute_demo: gedaempfte Achtel, nur Downstrokes, der Schluss klingt aus
+        // --- palm_mute_demo: muted eighths, only downstrokes, the ending rings out
         {
             const Loop loop = load("palm_mute_demo.lvloop");
             const Pattern& riff = pattern(loop, "Riff");
@@ -740,7 +743,7 @@ TEST_SUITE("LoopArticulation")
                                         loop.beatsPerBar, loop.stepsPerBeat);
             CHECK(std::all_of(plan.begin(), plan.end(), [](const StrokePlan& a) { return a.direction == Direction::Ab; }));
         }
-        // --- harmonics_demo: jedes Flageolett ist ein natuerliches auf einer leeren Saite
+        // --- harmonics_demo: every flageolet is a natural one on an open string
         {
             const Loop loop = load("harmonics_demo.lvloop");
             const Pattern& harmonicsPattern = pattern(loop, "Harmonics");
@@ -755,7 +758,7 @@ TEST_SUITE("LoopArticulation")
             }
             CHECK(count(pattern(loop, "Arpeggio"), kLetRing) == 32);
         }
-        // --- tapping_demo: der Lauf auf der hohen E-Saite, zwei Takte getippt, zwei gezupft
+        // --- tapping_demo: the run on the high E string, two bars tapped, two plucked
         {
             const Loop loop = load("tapping_demo.lvloop");
             const Pattern& run = pattern(loop, "Tapping");
@@ -764,7 +767,7 @@ TEST_SUITE("LoopArticulation")
             const auto grips = gripNotes(run, stringsOf(run.instrument));
             CHECK(std::all_of(grips.begin(), grips.end(), [](const Handle& g) { return g.playable && g.stringIndex == 5; }));
         }
-        // --- tabs_demo (26h): die Begleitung sind Griffbilder der Vorlagen, die Lead-Linie verbindet
+        // --- tabs_demo (26h): the accompaniment is chord diagrams of the templates, the lead line connects
         {
             const Loop loop = load("tabs_demo.lvloop");
             const Pattern& rhythm = pattern(loop, "Rhythm");
@@ -778,9 +781,9 @@ TEST_SUITE("LoopArticulation")
                 if (n.step == 4) actual.emplace_back(n.height, n.stringIndex);
             std::sort(target.begin(), target.end());
             std::sort(actual.begin(), actual.end());
-            CHECK(actual == target);  // wie das Fenster Chords sie setzt
+            CHECK(actual == target);  // the way the window Chords sets them
             const Pattern& lead = pattern(loop, "Lead");
-            CHECK(count(lead, kLegato) == 2);  // ein Hammer-on, ein Pull-off
+            CHECK(count(lead, kLegato) == 2);  // one hammer-on, one pull-off
             CHECK(count(lead, kSlide) == 2);
             CHECK(std::count_if(lead.notes.begin(), lead.notes.end(), [](const Note& n) { return !n.bend.empty(); }) == 3);
             const auto grips = gripNotes(lead, stringsOf(lead.instrument));
@@ -792,12 +795,12 @@ TEST_SUITE("LoopArticulation")
                 CHECK(grips[i].stringIndex == lead.notes[i].stringIndex);
                 if (lead.notes[i].articulations & kConnected)
                 {
-                    CHECK(grips[i].previous >= 0);  // die vorige Note liegt auf derselben Saite
+                    CHECK(grips[i].previous >= 0);  // the previous note lies on the same string
                     CHECK_FALSE(grips[i].connectionMissing);
                 }
             }
         }
-        // --- voicings_demo (26h): ii-V-I-vi aus Voicings der Vorlagen, der tiefste Ton nah am vorigen
+        // --- voicings_demo (26h): ii-V-I-vi from voicings of the templates, the lowest tone close to the previous one
         {
             const Loop loop = load("voicings_demo.lvloop");
             const Pattern& keys = pattern(loop, "Keys");
@@ -822,39 +825,40 @@ TEST_SUITE("LoopArticulation")
 
     TEST_CASE("Loop articulation 25a: Legato; Slide and Bend — the model; the limits; .lvloop version 10")
     {
-        // --- die Bits: zwei neue, ein unbekanntes faellt beim Richten weg
-        CHECK(kAllArticulations == 2047);  // seit 34m-8 dazu Fall, Doit, Growl (64, 128, 256), seit 34m-10h-3 Soft tongue (512), seit S304 das obere Manual (1024)
+        // --- the bits: two new ones, an unknown one is dropped when sanitizing
+        CHECK(kAllArticulations == 2047);  // since 34m-8 also Fall, Doit, Growl (64, 128, 256), since 34m-10h-3 Soft
+                                           // tongue (512), since S304 the upper manual (1024)
         CHECK(kConnected == (kLegato | kSlide));
 
-        // --- die Kurve: Grenzen, Raster in Vierteln, sortiert, dieselbe Zeit — der spaetere gilt
+        // --- the curve: limits, grid in quarters, sorted, the same time: the later one counts
         std::vector<BendPoint> bend{{0.5, 2.1}, {-0.2, 0.0}, {0.5, 1.9}, {2.0, 9.0}};
         sanitizeBend(bend);
         REQUIRE(bend.size() == 3);
         CHECK(bend[0] == BendPoint{0.0, 0.0});
-        CHECK(bend[1] == BendPoint{0.5, 2.0});  // 1,9 im Raster
+        CHECK(bend[1] == BendPoint{0.5, 2.0});  // 1.9 on the grid
         CHECK(bend[2] == BendPoint{1.0, kBendSemitonesMax});
-        // ohne Biegung: kein Bend
+        // without bending: no bend
         std::vector<BendPoint> flat{{0.0, 0.0}, {1.0, 0.1}};
         sanitizeBend(flat);
         CHECK(flat.empty());
-        // hoechstens kBendPunkteMax
+        // at most kBendPointsMax
         std::vector<BendPoint> many;
         for (int i = 0; i < 40; ++i) many.push_back({i / 40.0, 1.0});
         sanitizeBend(many);
         CHECK(many.size() == static_cast<std::size_t>(kBendPointsMax));
 
-        // --- die Biegung ueber die Zeit: linear zwischen den Punkten, davor und danach gehalten
+        // --- the bending over time: linear between the points, held before and after
         const std::vector<BendPoint> high{{0.25, 0.0}, {0.5, 2.0}, {1.0, 2.0}};
         CHECK(bendAt(high, 0.0) == 0.0);
         CHECK(bendAt(high, 0.375) == doctest::Approx(1.0));
         CHECK(bendAt(high, 0.75) == doctest::Approx(2.0));
         CHECK(bendAt({}, 0.5) == 0.0);
-        // ein Pre-bend: am Anfang schon gebogen, ein Sprung an derselben Zeit
+        // a pre-bend: already bent at the start, a jump at the same time
         const std::vector<BendPoint> before{{0.0, 2.0}, {0.5, 2.0}, {1.0, 0.0}};
         CHECK(bendAt(before, 0.0) == 2.0);
         CHECK(bendAt(before, 0.75) == doctest::Approx(1.0));
 
-        // --- die Datei: Legato und Slide als Bits, der Bend als siebter Wert, hin und zurueck
+        // --- the file: Legato and Slide as bits, the bend as the seventh value, there and back
         Loop loop = probe();
         Pattern& m = loop.pattern[0];
         m.notes.push_back(Note{14, 2, 66, 0.8, -1, kLegato});
@@ -872,7 +876,7 @@ TEST_SUITE("LoopArticulation")
             if (row[2].toInt() == 66)
             {
                 legatoSeen = true;
-                CHECK(row.size() == 6);  // ohne Bend: Saite −1 und die Bits
+                CHECK(row.size() == 6);  // without a bend: string −1 and the bits
                 CHECK(row[5].toInt() == kLegato);
             }
             if (row[2].toInt() == 57 && row[0].toInt() == 13)
@@ -888,7 +892,7 @@ TEST_SUITE("LoopArticulation")
         REQUIRE(fromJson(json, back));
         CHECK(back == loop);
 
-        // --- eine Note nur mit Bend: Saite und Bits stehen trotzdem davor
+        // --- a note with only a bend: string and bits still come before it
         Loop bendOnly = probe();
         bendOnly.pattern[0].notes[8].bend = {{0.0, 0.0}, {1.0, 1.0}};
         const QJsonArray rows =
@@ -903,7 +907,7 @@ TEST_SUITE("LoopArticulation")
             }
         CHECK(seen);
 
-        // --- ein unbekanntes Bit (2048; seit S304 ist 1024 bekannt) faellt weg, ein Bend ohne Biegung auch
+        // --- an unknown bit (2048; 1024 is known since S304) is dropped, a bend without bending too
         QJsonObject foreign = alsJson(probe());
         QJsonArray pattern = foreign.value(QStringLiteral("patterns")).toArray();
         QJsonObject first = pattern[0].toObject();
@@ -920,7 +924,7 @@ TEST_SUITE("LoopArticulation")
         CHECK(it->articulations == kSlide);
         CHECK(it->bend.empty());
 
-        // --- der Bend wandert mit seiner Note: verschieben, kopieren und einfuegen, drehen
+        // --- the bend moves with its note: move, copy and insert, rotate
         Pattern w = probe().pattern[0];
         constexpr int kSteps = 16;
         w.notes[8].bend = {{0.0, 0.0}, {0.5, 1.0}, {1.0, 1.0}};  // die Note an 12 (E4)
@@ -932,7 +936,7 @@ TEST_SUITE("LoopArticulation")
         CHECK(da->height == 66);
         CHECK(da->bend.size() == 3);
         CHECK(da->articulations == kLegato);
-        const std::vector<BendPoint> expected = da->bend;  // `da` gilt nach dem Einfuegen nicht mehr
+        const std::vector<BendPoint> expected = da->bend;  // `da` is no longer valid after inserting
         const NoteCopy copy = copyNotes(w, {{13, 66}});
         (void)insertNotes(w, copy, 2, kSteps);
         const auto copied = std::find_if(w.notes.begin(), w.notes.end(), [](const Note& n) { return n.step == 2 && n.height == 66; });
@@ -952,7 +956,7 @@ TEST_SUITE("LoopArticulation")
         guitar.openNote = tuningTemplates()[0].openNote;  // E2 A2 D3 G3 B3 E4
         guitar.scaleLengthMm = 648.0;
         const auto pattern = [](std::vector<Note> notes) {
-            Loop loop;  // 120 BPM, 4/4, vier Schritte je Schlag: ein Schritt 125 ms
+            Loop loop;  // 120 BPM, 4/4, four steps per beat: a step is 125 ms
             Pattern m;
             m.name = QStringLiteral("Lauf");
             m.art = PatternKind::Instrument;
@@ -965,8 +969,8 @@ TEST_SUITE("LoopArticulation")
             return loop;
         };
 
-        // --- 5h7p5 auf der G-Saite: A3 allein laege dort (2. Bund), B3 allein auf der leeren H-Saite —
-        // mit Legato bleibt der Lauf auf der G-Saite
+        // --- 5h7p5 on the G string: A3 alone would lie there (2nd fret), B3 alone on the open B string;
+        // with legato the run stays on the G string
         {
             Note h{2, 2, 59};
             h.articulations = kLegato;
@@ -983,7 +987,7 @@ TEST_SUITE("LoopArticulation")
             CHECK(grips[2].stringIndex == 3);
             CHECK(grips[2].previous == 1);
             CHECK_FALSE(grips[1].connectionMissing);
-            // ohne Legato: die leere H-Saite
+            // without legato: the open B string
             const Loop without = pattern({Note{0, 2, 57}, Note{2, 2, 59}});
             CHECK(gripNotes(without.pattern[0], guitar)[1].stringIndex == 4);
 
@@ -994,21 +998,21 @@ TEST_SUITE("LoopArticulation")
             tone.durationMs = loop.noteMs(m.notes[0]);
             setChain(tone, loop, m, chains[0]);
             CHECK(tone.contour == std::vector<ToneChange>{{250, 59, false}, {500, 57, false}});
-            CHECK(tone.durationMs == 750);  // bis zum Ende der letzten Note
+            CHECK(tone.durationMs == 750);  // to the end of the last note
             CHECK(tone.bend.empty());
         }
 
-        // --- ohne vorige Note: die Verbindung fehlt, die Note schlaegt normal an
+        // --- without a previous note: the connection is missing, the note strikes normally
         {
             Note slide{8, 2, 40};
-            slide.articulations = kSlide;  // E2 geht nur auf der E-Saite, dort klang noch nichts
+            slide.articulations = kSlide;  // E2 only works on the E string, nothing had sounded there yet
             const Loop loop = pattern({Note{0, 2, 64}, slide});
             const auto grips = gripNotes(loop.pattern[0], guitar);
             CHECK(grips[1].connectionMissing);
             CHECK(grips[1].previous == -1);
             CHECK(grips[1].playable);
             CHECK(chainsInPattern(loop.pattern[0], grips).size() == 2);
-            // eine gesetzte Saite, auf der vorher nichts klang
+            // a set string on which nothing sounded before
             Note isSet{4, 2, 64};
             isSet.stringIndex = 4;
             isSet.articulations = kLegato;
@@ -1016,7 +1020,7 @@ TEST_SUITE("LoopArticulation")
             CHECK(gripNotes(two.pattern[0], guitar)[1].connectionMissing);
         }
 
-        // --- nach einem Akkord: von der naechsten Tonhoehe — E2 A2 E3, dann ein Hammer-on F#3 auf der D-Saite
+        // --- after a chord: from the nearest pitch: E2 A2 E3, then a hammer-on F#3 on the D string
         {
             Note hammer{2, 2, 54};
             hammer.articulations = kLegato;
@@ -1032,7 +1036,7 @@ TEST_SUITE("LoopArticulation")
             CHECK(grips[static_cast<std::size_t>(here)].previous == static_cast<int>(from));
         }
 
-        // --- der Bend in ms: auf der Zeit seiner Note; die naechste Note ohne Bend loest ihn springend
+        // --- the bend in ms: on the time of its note; the next note without a bend releases it in a jump
         {
             Note bent{0, 2, 57};
             bent.bend = {{0.0, 0.0}, {0.5, 2.0}, {1.0, 2.0}};
@@ -1045,18 +1049,18 @@ TEST_SUITE("LoopArticulation")
             tone.durationMs = loop.noteMs(m.notes[0]);
             setChain(tone, loop, m, chainsInPattern(m, grips)[0]);
             CHECK(tone.bend == std::vector<ToneBend>{{0, 0}, {125, 8}, {250, 8}, {250, 0}});
-            // eine Note allein: nur ihr Bend, ab 0
+            // a note alone: only its bend, from 0
             const Loop alone = pattern({bent});
             ToneSpec single;
             single.durationMs = alone.noteMs(alone.pattern[0].notes[0]);
             setChain(single, alone, alone.pattern[0], Chain{0, {}});
             CHECK(single.bend == std::vector<ToneBend>{{0, 0}, {125, 8}, {250, 8}});
             CHECK(single.contour.empty());
-            // ein Bend erst an der zweiten Note: davor ungebogen
+            // a bend only on the second note: unbent before that
             Note first{0, 2, 57};
             Note then{2, 2, 59};
             then.articulations = kSlide;
-            then.bend = {{0.0, 2.0}, {1.0, 0.0}};  // ein Pre-bend, geloest
+            then.bend = {{0.0, 2.0}, {1.0, 0.0}};  // a pre-bend, released
             const Loop late = pattern({first, then});
             ToneSpec two;
             setChain(two, late, late.pattern[0], chainsInPattern(late.pattern[0], gripNotes(late.pattern[0], guitar))[0]);
@@ -1064,7 +1068,7 @@ TEST_SUITE("LoopArticulation")
             CHECK(two.contour == std::vector<ToneChange>{{250, 59, true}});
         }
 
-        // --- der Name traegt Verlauf und Bend lesbar und liest sich zurueck (S-L6 a)
+        // --- the name carries contour and bend readably and reads back (S-L6 a)
         {
             ToneSpec tone;
             tone.instrument = QStringLiteral("guitar");
@@ -1079,11 +1083,11 @@ TEST_SUITE("LoopArticulation")
             ToneSpec back;
             REQUIRE(parseTone(name, back));
             CHECK(back == tone);
-            // ohne Verlauf und Bend: derselbe Name wie bisher
+            // without contour and bend: the same name as before
             tone.contour.clear();
             tone.bend.clear();
             CHECK(toneSound(tone) == QStringLiteral("inst:guitar:57:750:s3:e900"));
-            // kaputt: wird nicht gelesen
+            // broken: is not read
             ToneSpec nothing;
             CHECK_FALSE(parseTone(QStringLiteral("inst:guitar:57:750:v250x59"), nothing));
             CHECK_FALSE(parseTone(QStringLiteral("inst:guitar:57:750:b90"), nothing));
@@ -1096,7 +1100,7 @@ TEST_SUITE("LoopArticulation")
         guitar.openNote = tuningTemplates()[0].openNote;
         guitar.scaleLengthMm = 648.0;
         const InstrumentLookup strings = [guitar](const QString&) { return guitar; };
-        Loop loop;  // 120 BPM: ein Schritt 125 ms, ein Takt 2 s
+        Loop loop;  // 120 BPM: a step 125 ms, a bar 2 s
         Pattern m;
         m.name = QStringLiteral("Lauf");
         m.art = PatternKind::Instrument;
@@ -1118,18 +1122,18 @@ TEST_SUITE("LoopArticulation")
         REQUIRE(tones[0].size() == 1);
         const std::vector<PlannedTone>& round = tones[0][0];
         REQUIRE(round.size() == 4);
-        // der Kopf: die uebrigen Schichten als eigener Ton, dazu die Saite ueber die Kette
+        // the head: the remaining layers as a tone of their own, plus the string over the chain
         CHECK(round[0].part == TonePart::Own);
         REQUIRE(round[0].extra.size() == 1);
         const ToneSpec& stringIndex = round[0].extra.front();
         CHECK(stringIndex.part == TonePart::Following);
         CHECK(stringIndex.contour == std::vector<ToneChange>{{250, 59, false}, {500, 57, false}});
         CHECK(stringIndex.stringIndex == 3);
-        // das Ende: die naechste Note auf der G-Saite schlaegt erst im naechsten Durchlauf an; die
-        // letzte Note traegt Let ring — die Saite klingt bis dorthin
+        // the end: the next note on the G string is only struck in the next pass; the
+        // last note carries Let ring, so the string sounds until then
         CHECK(stringIndex.endMs == 2000);
         CHECK(stringIndex.durationMs == 2000);
-        // die Glieder: nur ihre uebrigen Schichten, ohne Ende und ohne Strum
+        // the links: only their remaining layers, without an end and without strum
         for (const std::size_t i : {std::size_t{1}, std::size_t{2}})
         {
             CHECK(round[i].part == TonePart::Own);
@@ -1137,12 +1141,12 @@ TEST_SUITE("LoopArticulation")
             CHECK(round[i].offsetMs == 0.0);
             CHECK(round[i].extra.empty());
         }
-        // eine Note mit Bend allein: der Bend im Ton selbst, alle Schichten
+        // a note with a bend alone: the bend in the tone itself, all layers
         CHECK(round[3].part == TonePart::All);
         CHECK(round[3].bend == std::vector<ToneBend>{{0, 0}, {250, 8}});
         CHECK(round[3].extra.empty());
 
-        // die Namen: der Ton der Saite steht unter den Klaengen, mit :p1; die Toene der Noten mit :p2
+        // the names: the tone of the string is among the sounds, with :p1; the tones of the notes with :p2
         const QStringList names = loop.soundNames(strings);
         CHECK(names.contains(toneSound(stringIndex)));
         CHECK(toneSound(stringIndex).contains(QStringLiteral(":p1")));
@@ -1162,10 +1166,10 @@ TEST_SUITE("LoopArticulation")
         Layer area;
         area.oscillation = Oscillation::Sawtooth;
         Layer classic;
-        classic.oscillation = Oscillation::String;  // Classic: eine uebrige Schicht wie jede andere
+        classic.oscillation = Oscillation::String;  // Classic: a remaining layer like any other
         instrument.layers = {stringIndex, area, classic};
 
-        // --- wer folgt: die Saite immer, jede andere nach dem Schalter; Vorgabe Own note
+        // --- who follows: the string always, any other by its switch; default Own note
         CHECK(isStringLayer(stringIndex));
         CHECK_FALSE(isStringLayer(classic));
         CHECK(layerFollowsString(stringIndex));
@@ -1174,10 +1178,10 @@ TEST_SUITE("LoopArticulation")
         area.followsString = true;
         CHECK(layerFollowsString(area));
 
-        // --- die Datei: `inALegato` an jeder Schicht ausser der Saite, auch bei der Vorgabe (S-W11 a)
+        // --- the file: `inALegato` on every layer except the string, with the default too (S-W11 a)
         instrument.layers[1].followsString = true;
         const QJsonObject json = alsJson(instrument);
-        CHECK(json.value(QStringLiteral("version")).toInt() == kInstrumentFormatVersion);  // geschrieben wird die juengste
+        CHECK(json.value(QStringLiteral("version")).toInt() == kInstrumentFormatVersion);  // the latest one is written
         const QJsonArray layers = json.value(QStringLiteral("layers")).toArray();
         REQUIRE(layers.size() == 3);
         CHECK_FALSE(layers.at(0).toObject().contains(QStringLiteral("inALegato")));
@@ -1190,7 +1194,7 @@ TEST_SUITE("LoopArticulation")
         back.name = instrument.name;
         CHECK(back == instrument);
 
-        // --- fehlt das Feld oder ist es unbekannt: Own note
+        // --- if the field is missing or unknown: Own note
         QJsonObject old = json;
         QJsonArray without = layers;
         QJsonObject one = without.at(1).toObject();
@@ -1204,7 +1208,7 @@ TEST_SUITE("LoopArticulation")
         CHECK_FALSE(loaded.layers[1].followsString);
         CHECK_FALSE(loaded.layers[2].followsString);
 
-        // --- die mitgelieferten Saiteninstrumente: jede Schicht ausser der Saite traegt das Feld
+        // --- the bundled string instruments: every layer except the string carries the field
         const QDir folder(looptest::repoRoot().filePath(QStringLiteral("asset/loop/instruments")));
         int checked = 0;
         for (const QString& name : folder.entryList({QStringLiteral("*.lvinst")}, QDir::Files))
@@ -1217,8 +1221,8 @@ TEST_SUITE("LoopArticulation")
             for (const QJsonValue& value : root.value(QStringLiteral("layers")).toArray())
             {
                 const QJsonObject s = value.toObject();
-                // die gegriffene Saite (Extended KS, Waveguide) — nicht die Hammer-Saite (`modal`, S157: grand_piano),
-                // die wie jede andere Schicht `inALegato` traegt (`istSaitenSchicht`)
+                // the fretted string (Extended KS, Waveguide), not the hammer string (`modal`, S157: grand_piano),
+                // which carries `inALegato` like any other layer (`isStringLayer`)
                 const QString model = s.value(QStringLiteral("stringModel")).toString();
                 const bool stringLayer = s.value(QStringLiteral("waveform")).toString() == QStringLiteral("string") &&
                                            (model == QStringLiteral("extendedKS") || model == QStringLiteral("waveguide"));

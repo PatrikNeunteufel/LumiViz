@@ -1,22 +1,22 @@
 /**
  ****************************************************************************************
- * @file   test_WavDatei.cpp
- * @brief  Eine WAV-Datei schreiben und lesen: 32-bit float, 24 und 16 Bit
- *         (docs/audio/Spielweisen_Konzept.md §4.4, Stufe 30b; Entscheid WX2 a)
+ * @file   test_WavFile.cpp
+ * @brief  Writing and reading a WAV file: 32-bit float, 24 and 16 bit
+ *         (docs/audio/Spielweisen_Konzept.md §4.4, stage 30b; decision WX2 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * In Wegwerf-Ordnern. Geprueft: der Kopf jeder Art Byte fuer Byte, das
- * Zuruecklesen (32-bit float genau, 24 und 16 Bit auf ein halbes LSB), die
- * Kappung ueber ±1 mit ihrer Zahl, der Dither bei 16 Bit (fest: dieselben
- * Werte ergeben dieselbe Datei; ein Ton unter einem LSB bleibt hoerbar), die
- * Grenzen (nichts zu schreiben, falscher Ort — dann entsteht keine Datei), eine
- * Mono-Datei, das Lesen ohne Qt (`WavFormat.hpp`, WL1 a: dasselbe wie mit Qt,
- * `WAVE_FORMAT_EXTENSIBLE`, ein Abschnitt ungerader Laenge, Abgeschnittenes), und:
- * die BassEngine liest alle drei Arten, wenn es ein Ausgabegeraet gibt (sonst meldet
- * der letzte Fall das und prueft nichts).
+ * In throwaway folders. Checked are: the header of each kind byte for byte, the
+ * reading back (32-bit float exactly, 24 and 16 bit to half an LSB), the
+ * clipping above ±1 with its count, the dither at 16 bit (fixed: the same
+ * values yield the same file; a tone below one LSB stays audible), the
+ * limits (nothing to write, wrong place — then no file is created), a
+ * mono file, reading without Qt (`WavFormat.hpp`, WL1 a: the same as with Qt,
+ * `WAVE_FORMAT_EXTENSIBLE`, a chunk of odd length, truncated data), and:
+ * the BassEngine reads all three kinds if there is an output device (otherwise
+ * the last case reports that and checks nothing).
  ****************************************************************************************
  */
 
@@ -50,8 +50,8 @@ namespace
 
 constexpr int kRate = 48000;
 
-/// Eine halbe Sekunde: links ein Sinus 440 Hz, rechts einer mit 660 Hz, beide 0,8; dazu
-/// am Anfang Werte, die genau auf den Grenzen liegen.
+/// Half a second: on the left a sine of 440 Hz, on the right one of 660 Hz, both 0.8; plus
+/// values at the start that lie exactly on the limits.
 std::vector<float> probe()
 {
     std::vector<float> values = {0.0f, 1.0f, -1.0f, 0.5f, 1e-6f, -1e-6f};
@@ -135,7 +135,7 @@ TEST_SUITE("WavFile")
             CHECK(number<quint16>(raw, 20) == 1);
             CHECK(number<quint16>(raw, 32) == 6);
             CHECK(number<quint16>(raw, 34) == 24);
-            // 1 und -1 als groesster und kleinster Wert, 0,5 gerundet
+            // 1 and -1 as largest and smallest value, 0.5 rounded
             CHECK((static_cast<qint32>(number<quint32>(raw, 44 + 3) << 8) >> 8) == 8388607);
             const std::optional<WavContent> loaded = readWav(filePath);
             REQUIRE(loaded.has_value());
@@ -185,7 +185,7 @@ TEST_SUITE("WavFile")
             const QString filePath = QDir(tmp.path()).filePath(QStringLiteral("pcm.wav"));
             const WavResult e = writeWav(filePath, values, kRate, depth);
             REQUIRE(e.written);
-            CHECK(e.truncated == 3);  // 1,5, -2 und -1,0001; genau 1 ist nicht gekappt
+            CHECK(e.truncated == 3);  // 1.5, -2 and -1.0001; exactly 1 is not clipped
             CHECK(e.peak == 2.0f);
             const std::vector<float> loaded = readWav(filePath)->stereo;
             CHECK(loaded[1] == 1.0f);
@@ -197,7 +197,7 @@ TEST_SUITE("WavFile")
     {
         QTemporaryDir tmp;
         REQUIRE(tmp.isValid());
-        // ein Sinus mit 0,4 LSB: ohne Dither wird er ganz zu null
+        // a sine with 0.4 LSB: without dither it becomes all zero
         std::vector<float> soft;
         for (int i = 0; i < kRate; ++i)
         {
@@ -211,13 +211,13 @@ TEST_SUITE("WavFile")
         REQUIRE(writeWav(without, soft, kRate, WavDepth::Pcm16).written);
         REQUIRE(writeWav(with1, soft, kRate, WavDepth::Pcm16, true).written);
         REQUIRE(writeWav(with2, soft, kRate, WavDepth::Pcm16, true).written);
-        CHECK(content(with1) == content(with2));  // derselbe Startwert: dieselbe Datei
+        CHECK(content(with1) == content(with2));  // the same seed: the same file
 
         const std::vector<float> nothing = readWav(without)->stereo;
         CHECK(std::all_of(nothing.begin(), nothing.end(), [](float w) { return w == 0.0f; }));
         const std::vector<float> dithered = readWav(with1)->stereo;
         CHECK(largestDeviation(dithered, soft) <= 1.5 / 32767.0 + 1e-9);
-        // der Ton steckt im Rauschen: das Mittel aus Ton mal gelesen ist deutlich ueber null
+        // the tone is within the noise: the mean of tone times read value is clearly above zero
         double correlation = 0.0;
         double energy = 0.0;
         for (std::size_t i = 0; i < soft.size(); ++i)
@@ -228,7 +228,7 @@ TEST_SUITE("WavFile")
         MESSAGE("Dither: tone times read / energy of the tone = " << correlation / energy);
         CHECK(correlation / energy == doctest::Approx(1.0).epsilon(0.15));
 
-        // 24 Bit und 32-bit float kennen keinen Dither — der Schalter aendert dort nichts
+        // 24 bit and 32-bit float know no dither — the switch changes nothing there
         const QString a = QDir(tmp.path()).filePath(QStringLiteral("a.wav"));
         const QString b = QDir(tmp.path()).filePath(QStringLiteral("b.wav"));
         REQUIRE(writeWav(a, soft, kRate, WavDepth::Pcm24).written);
@@ -242,7 +242,7 @@ TEST_SUITE("WavFile")
         REQUIRE(tmp.isValid());
         const QString filePath = QDir(tmp.path()).filePath(QStringLiteral("x.wav"));
         CHECK_FALSE(writeWav(filePath, std::vector<float>{}, kRate, WavDepth::Pcm16).written);
-        CHECK_FALSE(writeWav(filePath, std::vector<float>{0.1f}, kRate, WavDepth::Pcm16).written);  // kein ganzer Frame
+        CHECK_FALSE(writeWav(filePath, std::vector<float>{0.1f}, kRate, WavDepth::Pcm16).written);  // not a whole frame
         CHECK_FALSE(writeWav(filePath, std::vector<float>{0.1f, 0.1f}, 0, WavDepth::Pcm16).written);
         CHECK_FALSE(QFileInfo::exists(filePath));
         CHECK_FALSE(writeWav(QDir(tmp.path()).filePath(QStringLiteral("gibt/es/nicht/x.wav")),
@@ -250,7 +250,7 @@ TEST_SUITE("WavFile")
                         .written);
         CHECK_FALSE(readWav(QDir(tmp.path()).filePath(QStringLiteral("fehlt.wav"))).has_value());
 
-        // eine Mono-Datei mit 16 Bit, von Hand: der Wert auf beide Seiten
+        // a mono file with 16 bit, by hand: the value to both sides
         QByteArray mono;
         const auto append = [&mono](auto value) {
             const auto tiny = qToLittleEndian(value);
@@ -302,7 +302,7 @@ TEST_SUITE("WavFile")
         }
         CHECK_FALSE(readWavFile(std::filesystem::path(QDir(tmp.path()).filePath(QStringLiteral("fehlt.wav")).toStdU16String())).has_value());
 
-        // von Hand: WAVE_FORMAT_EXTENSIBLE mit PCM 24 Bit, davor ein Abschnitt ungerader Laenge
+        // by hand: WAVE_FORMAT_EXTENSIBLE with PCM 24 bit, before it a chunk of odd length
         std::vector<std::byte> raw;
         const auto text = [&raw](const char* s) {
             for (int i = 0; i < 4; ++i) raw.push_back(static_cast<std::byte>(s[i]));
@@ -311,7 +311,7 @@ TEST_SUITE("WavFile")
             for (int i = 0; i < bytes; ++i) raw.push_back(static_cast<std::byte>((value >> (8 * i)) & 0xFF));
         };
         text("RIFF");
-        number(0, 4);  // die Groesse liest niemand
+        number(0, 4);  // nobody reads the size
         text("WAVE");
         text("fmt ");
         number(40, 4);
@@ -321,21 +321,21 @@ TEST_SUITE("WavFile")
         number(48000 * 6, 4);
         number(6, 2);
         number(24, 2);
-        number(22, 2);  // Laenge der Erweiterung
-        number(24, 2);  // gueltige Bits
-        number(3, 4);   // Lage der Kanaele
-        number(1, 2);   // Unterart PCM, dazu 14 Bytes der GUID
+        number(22, 2);  // length of the extension
+        number(24, 2);  // valid bits
+        number(3, 4);   // layout of the channels
+        number(1, 2);   // subtype PCM, plus 14 bytes of the GUID
         for (int i = 0; i < 14; ++i) raw.push_back(std::byte{0});
         text("LIST");
         number(3, 4);
         number(0x414141, 3);
-        raw.push_back(std::byte{0});  // Fuellbyte nach ungerader Laenge
+        raw.push_back(std::byte{0});  // padding byte after an odd length
         text("data");
         number(12, 4);
-        number(0x7FFFFF, 3);  // links +1
-        number(0x800001, 3);  // rechts −1
-        number(0x400000, 3);  // links +0,5
-        number(0xC00000, 3);  // rechts −0,5 (genau −2^22)
+        number(0x7FFFFF, 3);  // left +1
+        number(0x800001, 3);  // right −1
+        number(0x400000, 3);  // left +0.5
+        number(0xC00000, 3);  // right −0.5 (exactly −2^22)
         const std::optional<WavContent> extended = readWavBytes(raw);
         REQUIRE(extended.has_value());
         CHECK(extended->rate == 48000);
@@ -346,12 +346,12 @@ TEST_SUITE("WavFile")
         CHECK(extended->stereo[2] == doctest::Approx(4194304.0 / 8388607.0));
         CHECK(extended->stereo[3] == doctest::Approx(-4194304.0 / 8388607.0));
 
-        // abgeschnitten oder fremd: nichts
+        // truncated or foreign: nothing
         CHECK_FALSE(readWavBytes(std::span(raw).first(11)).has_value());
-        CHECK_FALSE(readWavBytes(std::span(raw).first(60)).has_value());  // ohne data
+        CHECK_FALSE(readWavBytes(std::span(raw).first(60)).has_value());  // without data
         std::vector<std::byte> foreign = raw;
         foreign[20] = std::byte{2};  // Format 2 (ADPCM)
-        foreign[44] = std::byte{2};  // auch die Unterart
+        foreign[44] = std::byte{2};  // the subtype too
         CHECK_FALSE(readWavBytes(foreign).has_value());
     }
 
@@ -375,8 +375,8 @@ TEST_SUITE("WavFile")
             WavDepth depth;
             const char* name;
             double limit;
-        } kinds[] = {// BASS liest PCM mit 1/32768 (1/8388608), geschrieben wird mit 32767 (8388607) wie seit
-                     // 11b: dazu ein halbes LSB Rundung — zusammen hoechstens anderthalb LSB
+        } kinds[] = {// BASS reads PCM with 1/32768 (1/8388608), writing uses 32767 (8388607) as since
+                     // 11b: plus half an LSB of rounding — together at most one and a half LSB
                      {WavDepth::Float32, "f32.wav", 1e-7},
                      {WavDepth::Pcm24, "p24.wav", 1.5 / 8388607.0},
                      {WavDepth::Pcm16, "p16.wav", 1.5 / 32767.0}};

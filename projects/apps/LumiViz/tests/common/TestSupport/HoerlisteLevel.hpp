@@ -1,28 +1,30 @@
 /**
  ****************************************************************************************
- * @file   HoerlistePegel.hpp
- * @brief  Tests: die Klaenge einer Hoerliste auf einen gemeinsamen Pegel (S186, PN1 a, PN2 a, KZ1 a)
+ * @file   HoerlisteLevel.hpp
+ * @brief  Tests: bring the sounds of a listening list to a common level (S186, PN1 a, PN2 a, KZ1 a)
  *
  * @author Patrik Neunteufel
  * @date   November 2026
  *
  * @details
- * Gemeinsam fuer die Schreiber der Hoerlisten (`test_LoopStab`, `test_LoopKlasse1`, `test_LoopTrommel`):
- * - **KZ1 a:** ein Klang unter 0,4 s wird hinten mit Stille auf 0,4 s aufgefuellt — BS.1770-4 misst ihn dann wie jeden.
- * - **PN2 a:** ein stiller Klang (alle Bloecke unter dem absoluten Gate, −70 LUFS) kommt nicht in die Liste; er wird
- *   gemeldet (Befund am Modell). `ohneStille` nimmt ihn mit seinem Messwert und den Punkten, die ihn nennen, heraus.
- * - **PN1 a:** jeder Klang wird **nachgeregelt** (verstaerken, neu messen, bis 0,05 LU) — die integrierte Lautheit leiser
- *   Klaenge haengt am absoluten Gate und damit am Massstab, ein Faktor in einem Schritt trifft nicht (IC lag so bis 8,8 LU
- *   daneben, `docs/modellierung/anbindung-ic/2026-11-10_S186_lv5_pegel_der_hoerlisten.md`). Kommt danach eine Spitze ueber
- *   die Grenze, sinkt der gemeinsame Pegel um den Ueberschuss (S179: die Bassdrum pp).
- * - **LV6-3 a:** ein Klang ohne Ton (nach den ersten 20 ms weniger als −80 dB seiner Energie — nur ein Puls) kommt nicht
- *   in die Liste; gemeldet als Befund am Modell (`bereinige`).
- * - **LV6-1 a:** Klaenge, die nach dem Angleichen gleich klingen (Rest der Differenz unter −60 dB), kommen nur einmal in
- *   die Liste: je Gruppe gleicher Staerken die mittlere, deren Frage die Staerke nicht mehr nennt; je Gruppe gleicher
- *   Instrumente der erste (`bereinige`; Befund `docs/modellierung/anbindung-ic/2026-11-10_S186_lv6_gleiche_klaenge.md`).
- *   Die Kennungen der uebrigen Punkte bleiben (Luecken), ein Paar, das einen herausgenommenen Klang nennt, faellt mit.
+ * Shared by the writers of the listening lists (`test_LoopStab`, `test_LoopKlasse1`, `test_LoopTrommel`):
+ * - **KZ1 a:** a sound shorter than 0.4 s is padded with silence at the end to 0.4 s — BS.1770-4 then measures it like
+ *   any other.
+ * - **PN2 a:** a silent sound (all blocks below the absolute gate, −70 LUFS) does not enter the list; it is
+ *   reported (a finding about the model). `withoutSilence` takes it out along with its measured value and the items
+ *   that name it.
+ * - **PN1 a:** every sound is **readjusted** (apply gain, measure again, until within 0.05 LU) — the integrated
+ *   loudness of soft sounds depends on the absolute gate and thus on the scale, so a factor in one step misses (IC was
+ *   off by up to 8.8 LU that way, `docs/modellierung/anbindung-ic/2026-11-10_S186_lv5_pegel_der_hoerlisten.md`). If a
+ *   peak then exceeds the limit, the common level drops by the excess (S179: the bass drum pp).
+ * - **LV6-3 a:** a sound without a tone (less than −80 dB of its energy after the first 20 ms — only a pulse) does not
+ *   enter the list; reported as a finding about the model (`clean`).
+ * - **LV6-1 a:** sounds that sound the same after matching (residual of the difference below −60 dB) enter the list only
+ *   once: per group of equal strengths the middle one, whose question no longer names the strength; per group of equal
+ *   instruments the first one (`clean`; finding `docs/modellierung/anbindung-ic/2026-11-10_S186_lv6_gleiche_klaenge.md`).
+ *   The ids of the remaining items stay (leaving gaps); a pair that names a removed sound is dropped with it.
  *
- * Messung: `lumi::audio::messeLautheit` (Stereo, verschraenkt).
+ * Measurement: `lumi::audio::measureLoudness` (stereo, interleaved).
  ****************************************************************************************
  */
 #pragma once
@@ -50,20 +52,20 @@
 namespace hoerliste
 {
 
-/// Ein gerechneter Klang der Liste: Stereo, verschraenkt.
+/// A computed sound of the list: stereo, interleaved.
 struct Sound
 {
     QString id;
-    QString file;  ///< relativ zur Liste, `klaenge/<id>.wav`
+    QString file;  ///< relative to the list, `klaenge/<id>.wav`
     std::vector<float> data;
 };
 
-/// Was `gleicheAn` getan hat.
+/// What `match` has done.
 struct Level
 {
-    double target = 0.0;       ///< der gemeinsame Pegel in LUFS
-    QStringList muted;      ///< herausgenommen (PN2 a)
-    QStringList padded; ///< auf 0,4 s aufgefuellt (KZ1 a)
+    double target = 0.0;       ///< the common level in LUFS
+    QStringList muted;      ///< taken out (PN2 a)
+    QStringList padded; ///< padded to 0.4 s (KZ1 a)
 };
 
 inline float peakOf(const std::vector<float>& data)
@@ -73,8 +75,8 @@ inline float peakOf(const std::vector<float>& data)
     return s;
 }
 
-/// KZ1 a, PN2 a, PN1 a — nimmt die stillen Klaenge aus `klaenge` heraus und regelt die uebrigen auf einen gemeinsamen
-/// Pegel: hoechstens `zielHoechstens`, so tief, dass keine Spitze ueber `spitzeHoechstens` kommt.
+/// KZ1 a, PN2 a, PN1 a — takes the silent sounds out of `sounds` and adjusts the others to a common
+/// level: at most `maxTarget`, and low enough that no peak exceeds `maxPeak`.
 inline Level match(std::vector<Sound>& sounds, int rate, double maxTarget, double maxPeak)
 {
     Level p;
@@ -131,8 +133,8 @@ inline Level match(std::vector<Sound>& sounds, int rate, double maxTarget, doubl
     return p;
 }
 
-/// PN2 a, LV6-1 a, LV6-3 a: Klaenge aus der Liste — ihr Eintrag, ihr Messwert (gleiche Achsen und Fassung) und jeder
-/// Punkt, der sie nennt (einzel ueber `klang`, paar ueber `klaenge`).
+/// PN2 a, LV6-1 a, LV6-3 a: removes sounds from the list — their entry, their measured value (same axes and version)
+/// and every item that names them (single via `sound`, pair via `sounds`).
 inline void withoutSounds(QJsonArray& sounds, QJsonArray& measuredValues, QJsonArray& points, const QStringList& muted)
 {
     if (muted.isEmpty()) return;
@@ -166,19 +168,20 @@ inline void withoutSounds(QJsonArray& sounds, QJsonArray& measuredValues, QJsonA
     points = p2;
 }
 
-/// Was `bereinige` herausgenommen hat (LV6-1 a, LV6-3 a).
+/// What `clean` has taken out (LV6-1 a, LV6-3 a).
 struct Cleaned
 {
-    QStringList withoutTone;    ///< nur ein Puls, danach still (LV6-3 a)
-    QStringList same;     ///< klingt nach dem Angleichen wie ein anderer Klang der Liste (LV6-1 a)
-    QStringList representatives;  ///< bleibt fuer eine Gruppe gleicher Staerken; seine Frage nennt die Staerke nicht mehr
+    QStringList withoutTone;    ///< only a pulse, then silent (LV6-3 a)
+    QStringList same;     ///< sounds like another sound of the list after matching (LV6-1 a)
+    QStringList representatives;  ///< stays on behalf of a group of equal strengths; its question no longer names the
+                                  ///< strength
 };
 
-inline constexpr double kSameDb = -60.0;    ///< LV6-1 a: Rest der Differenz nach dem Angleichen
-inline constexpr double kWithoutToneDb = -80.0;   ///< LV6-3 a: Energie nach `kOhneTonNachS` gegen die ganze
+inline constexpr double kSameDb = -60.0;    ///< LV6-1 a: residual of the difference after matching
+inline constexpr double kWithoutToneDb = -80.0;   ///< LV6-3 a: energy after `kWithoutToneAfterS` against the total
 inline constexpr double kWithoutToneAfterS = 0.02;
 
-/// LV6-3 a: nach den ersten 20 ms weniger als −80 dB der Energie des Klangs (Stereo, verschraenkt).
+/// LV6-3 a: less than −80 dB of the energy of the sound after the first 20 ms (stereo, interleaved).
 inline bool withoutTone(const std::vector<float>& data, int rate)
 {
     const std::size_t ab = static_cast<std::size_t>(std::lround(kWithoutToneAfterS * rate)) * 2;
@@ -192,7 +195,7 @@ inline bool withoutTone(const std::vector<float>& data, int rate)
     return total > 0.0 && after < total * std::pow(10.0, kWithoutToneDb / 10.0);
 }
 
-/// Der Rest der Differenz zweier Klaenge, beide auf gleiche Energie gebracht, in dB (0 dB, wenn einer still ist).
+/// The residual of the difference of two sounds, both brought to equal energy, in dB (0 dB if one is silent).
 inline double restDb(const std::vector<float>& a, const std::vector<float>& b)
 {
     const std::size_t n = std::min(a.size(), b.size());
@@ -213,7 +216,7 @@ inline double restDb(const std::vector<float>& a, const std::vector<float>& b)
     return 10.0 * std::log10(d / static_cast<double>(n) + 1e-300);
 }
 
-/// Die Zahl einer Staerke: `a-30` → −30, `e50` → 50.
+/// The number of a strength: `a-30` → −30, `e50` → 50.
 inline int strengthValue(const QString& s)
 {
     qsizetype i = 0;
@@ -221,9 +224,10 @@ inline int strengthValue(const QString& s)
     return s.mid(i).toInt();
 }
 
-/// LV6-3 a, LV6-1 a — vor `gleicheAn`: nimmt die Klaenge ohne Ton und die gleich klingenden aus `gerechnet` und aus der
-/// Liste (Eintrag, Messwert, Punkte); verglichen werden zwei Klaenge gleicher Fassung, deren Achsen sich nur in der
-/// Staerke oder nur im Instrument unterscheiden. Die Frage eines Vertreters gleicher Staerken verliert den Satz zur Staerke.
+/// LV6-3 a, LV6-1 a — before `match`: takes the sounds without a tone and those that sound the same out of `computed`
+/// and out of the list (entry, measured value, items); two sounds of the same version are compared if their axes differ
+/// only in the strength or only in the instrument. The question of a representative of equal strengths loses the
+/// sentence about the strength.
 inline Cleaned clean(QJsonArray& sounds, QJsonArray& measuredValues, QJsonArray& points, std::vector<Sound>& computed, int rate)
 {
     Cleaned b;
@@ -271,7 +275,7 @@ inline Cleaned clean(QJsonArray& sounds, QJsonArray& measuredValues, QJsonArray&
         if (g.size() < 2) continue;
         const QJsonValue instrument = e[g.front()].axes.value(QStringLiteral("instrument"));
         const bool strengths = std::all_of(g.begin(), g.end(), [&](std::size_t i) { return e[i].axes.value(QStringLiteral("instrument")) == instrument; });
-        std::vector<std::size_t> series = g;  // in der Reihenfolge der Liste
+        std::vector<std::size_t> series = g;  // in the order of the list
         if (strengths)
             std::stable_sort(series.begin(), series.end(), [&](std::size_t x, std::size_t y) {
                 return strengthValue(e[x].axes.value(QStringLiteral("staerke")).toString()) <
@@ -298,8 +302,8 @@ inline Cleaned clean(QJsonArray& sounds, QJsonArray& measuredValues, QJsonArray&
     return b;
 }
 
-/// Schreibt die Klaenge als WAV unter `ort` und gibt je Klang die Zeile fuer `klaenge.sha256`. Eine WAV unter
-/// `ort/klaenge`, die nicht mehr in der Liste steht (etwa ein still gewordener Klang), wird entfernt.
+/// Writes the sounds as WAV under `place` and returns the line for `sounds.sha256` per sound. A WAV under
+/// `ort/klaenge` that is no longer in the list (for instance a sound that became silent) is removed.
 inline QStringList writeSounds(const QDir& place, const std::vector<Sound>& sounds, int rate)
 {
     QStringList files;

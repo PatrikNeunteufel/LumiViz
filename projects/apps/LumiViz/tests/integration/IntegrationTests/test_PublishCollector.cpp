@@ -1,11 +1,11 @@
 /**
- * @file test_PublishSammler.cpp
- * @brief Publish, Stufe P-A: was ein Ding nennt — der Sammler
- *        (docs/core-services/Publish_Konzept.md §2a, §3; Entscheide P1 a, P3 a)
+ * @file test_PublishCollector.cpp
+ * @brief Publish, stage P-A: what a thing refers to — the collector
+ *        (docs/core-services/Publish_Konzept.md §2a, §3; decisions P1 a, P3 a)
  *
- * Ohne Ton, ohne Fenster. Die eigenen Instrumente, Samples, Kits und Formen
- * liegen in Wegwerf-Ordnern; das Mitgelieferte liest der Test vom Arbeitsordner
- * aus — die Test-Exe aus dem Projekt-Root starten.
+ * Without sound, without a window. The own instruments, samples, kits and shapes
+ * lie in throwaway folders; the test reads the bundled things from the working
+ * folder — start the test exe from the project root.
  */
 
 #include "PackageInventory.hpp"
@@ -20,7 +20,7 @@ TEST_SUITE("Publish")
         CHECK(pb::kindOfFile(QStringLiteral("b.lvcontour")) == pb::Art::Contour);
         CHECK(pb::kindOfFile(QStringLiteral("b.flac")) == pb::Art::Sample);
         CHECK(pb::kindOfFile(QStringLiteral("b.wav")) == pb::Art::Sample);
-        CHECK_FALSE(pb::kindOfFile(QStringLiteral("b.lvfx")).has_value());  // Stufe P-B
+        CHECK_FALSE(pb::kindOfFile(QStringLiteral("b.lvfx")).has_value());  // stage P-B
         CHECK_FALSE(pb::kindOfFile(QStringLiteral("b.txt")).has_value());
         CHECK(pb::artText(pb::Art::Instrument) == QStringLiteral("lvinst"));
         CHECK(pb::artText(pb::Art::Sample) == QStringLiteral("sample"));
@@ -34,11 +34,11 @@ TEST_SUITE("Publish")
         REQUIRE_MESSAGE(foundItem.ok, foundItem.errorText.toStdString());
         CHECK(foundItem.art == pb::Art::Loop);
         CHECK(foundItem.title == QStringLiteral("titan"));
-        CHECK(foundItem.mainName.isEmpty());  // ein Loop kommt dorthin, wo der Empfaenger ihn ablegt
+        CHECK(foundItem.mainName.isEmpty());  // a loop goes where the receiver stores it
 
         QStringList found;
         for (const pb::Dependency& z : foundItem.dependencies) found << pb::artText(z.art) + QLatin1Char(':') + z.name;
-        // nach Art, darin nach Name; bass dreimal genannt, kick viermal — je einmal da
+        // by kind, within it by name; bass named three times, kick four times — each there once
         CHECK(found == QStringList{QStringLiteral("lvinst:bass"), QStringLiteral("lvinst:pump_bass"),
                                       QStringLiteral("lvkit:mein"), QStringLiteral("lvcontour:herz"),
                                       QStringLiteral("sample:kick"), QStringLiteral("sample:kick_2"),
@@ -46,7 +46,7 @@ TEST_SUITE("Publish")
 
         const pb::Dependency* kick = foundItem.find(pb::Art::Sample, QStringLiteral("kick"));
         REQUIRE(kick != nullptr);
-        CHECK(kick->origin == pb::Origin::Own);  // die eigene behaelt ihren Namen
+        CHECK(kick->origin == pb::Origin::Own);  // the own one keeps its name
         CHECK(kick->refs == QStringList{QStringLiteral("user:kick")});
         CHECK(kick->namedBy.contains(QStringLiteral("titan")));
         CHECK(kick->namedBy.contains(QStringLiteral("Mein Bass")));
@@ -54,7 +54,7 @@ TEST_SUITE("Publish")
 
         const pb::Dependency* kick2 = foundItem.find(pb::Art::Sample, QStringLiteral("kick_2"));
         REQUIRE(kick2 != nullptr);
-        CHECK(kick2->origin == pb::Origin::FreePlace);  // auf der Platte, gleicher Dateiname
+        CHECK(kick2->origin == pb::Origin::FreePlace);  // on the disk, same file name
         CHECK(QFileInfo(kick2->file) == QFileInfo(b.freeKick));
 
         const pb::Dependency* pump = foundItem.find(pb::Art::Instrument, QStringLiteral("pump_bass"));
@@ -62,7 +62,7 @@ TEST_SUITE("Publish")
         CHECK(pump->origin == pb::Origin::FreePlace);
         CHECK(pump->namedBy == QStringList{QStringLiteral("titan")});
 
-        // was das Instrument neben dem Loop nennt, kommt mit: das Sample von der Platte
+        // what the instrument next to the loop names comes along: the sample from the disk
         const pb::Dependency* snare = foundItem.find(pb::Art::Sample, QStringLiteral("snare_hit"));
         REQUIRE(snare != nullptr);
         CHECK(snare->namedBy == QStringList{QStringLiteral("Pump Bass")});
@@ -72,7 +72,7 @@ TEST_SUITE("Publish")
         REQUIRE(heart != nullptr);
         CHECK(heart->namedBy == QStringList{QStringLiteral("Mein Bass")});
 
-        // Mitgeliefertes nur beim Namen; kit:snare spielt nicht (das Instrument spielt) und fehlt hier
+        // bundled things by name only; kit:snare does not play (the instrument plays) and is missing here
         CHECK(foundItem.bundled == std::vector<pb::Ref>{{pb::Art::Contour, QStringLiteral("heart")},
                                                             {pb::Art::Sample, QStringLiteral("kit:hat_closed")},
                                                             {pb::Art::Sample, QStringLiteral("lib:clap_707")},
@@ -97,7 +97,7 @@ TEST_SUITE("Publish")
         CHECK(pump.dependencies.front().name == QStringLiteral("snare_hit"));
         CHECK(pump.bundled == std::vector<pb::Ref>{{pb::Art::Contour, QStringLiteral("heart")}});
 
-        // das eigene Instrument, als Datei gewaehlt: es heisst weiter bass
+        // the own instrument, selected as a file: it is still called bass
         const pb::FoundItem bass = pb::collect(QDir(b.instruments).filePath(QStringLiteral("bass.lvinst")));
         REQUIRE(bass.ok);
         CHECK(bass.mainName == QStringLiteral("bass"));
@@ -105,7 +105,7 @@ TEST_SUITE("Publish")
         CHECK(bass.dependencies[0].art == pb::Art::Contour);
         CHECK(bass.dependencies[1].art == pb::Art::Sample);
 
-        // ein eigenes Sample, als Pfad genannt, zaehlt als eigen und behaelt seinen Namen
+        // an own sample, named as a path, counts as own and keeps its name
         lp::Instrument byPath;
         byPath.title = QStringLiteral("Per Pfad");
         byPath.layers = {sampleLayer(QDir(b.samples).filePath(QStringLiteral("kick.wav")))};

@@ -1,16 +1,16 @@
 /**
  ****************************************************************************************
  * @file   test_LoopMidiExport.cpp
- * @brief  Loop, Stufe 35f: ein Loop als MIDI-Datei — Schreiben, Export, hin und zurueck
- *         durch den Import, und ueber das Panel (docs/audio/Loop_Konzept.md §4r; ME1 a bis ME5 a)
+ * @brief  Loop, stage 35f: a loop as a MIDI file: writing, export, there and back
+ *         through the import, and through the panel (docs/audio/Loop_Konzept.md §4r; ME1 a to ME5 a)
  *
  * @author Patrik Neunteufel
  * @date   December 2026
  *
  * @details
- * Ohne Ton. Die Instrumente und Kits liest der Test vom Arbeitsordner aus. Der letzte Fall geht
- * durch das Panel wie im Programm (Knopf, Rechtsklick, Dateiwahl ersetzt); kein Fenster erscheint.
- * `LUMIVIZ_MIDI_EXPORT_BILD=<datei.png>` legt ein Bild des Panels ab und eines des Kanal-Menues
+ * Without sound. The test reads the instruments and kits from the working directory. The last case goes
+ * through the panel as in the program (button, right click, file choice replaced); no window appears.
+ * `LUMIVIZ_MIDI_EXPORT_BILD=<datei.png>` stores an image of the panel and one of the channel menu
  * (`_menu`).
  ****************************************************************************************
  */
@@ -58,7 +58,7 @@ using namespace lumi::loop::midi;
 namespace
 {
 
-/// Wie in test_LoopMidiFenster: Generatoren und Dekodieren aus Pappe.
+/// As in test_LoopMidiFenster: fake generators and fake decoding.
 class FakeExportEngine : public fake::FakeMixEngine
 {
 public:
@@ -74,7 +74,7 @@ public:
     [[nodiscard]] std::vector<float> decodeStereo(const QString&, int, double) override { return std::vector<float>(200, 0.5f); }
 };
 
-/// Eine Note, wie sie klingt: Anfang und Dauer in Schritten ab dem Anfang des Loops.
+/// A note as it sounds: start and duration in steps from the start of the loop.
 struct Played
 {
     double start = 0.0;
@@ -104,7 +104,7 @@ std::vector<Played> played(const Loop& loop, const QString& channelName)
     return out;
 }
 
-/// Je Schlag eines Drum-Kanals: Schritt ab dem Anfang, Art der Rolle, Lautstaerke.
+/// Per strike of a drum channel: step from the start, kind of the role, volume.
 struct DrumStrike
 {
     int step = 0;
@@ -145,7 +145,7 @@ const Pattern& firstPattern(const Loop& loop, const QString& channelName)
     return kEmpty;
 }
 
-/// Die Zeit eines Ticks in Millisekunden nach dem Tempo der Datei.
+/// The time of a tick in milliseconds according to the tempo of the file.
 double msOf(const MidiFile& d, double tick)
 {
     double ms = 0.0;
@@ -168,8 +168,8 @@ Track trackFromKit(const DrumKit& kit, const char* art)
     return trackFromKitSound(*sound);
 }
 
-/// Klavier (2 Takte, zweimal, mit Sustain, Expression, Una corda), Floete (1 Takt, dreimal ab Takt 2, mit Pitch), Drums
-/// aus dem Kit `classic` (1 Takt, viermal), ein ausgeschalteter Kanal; 100 BPM, ab Takt 3 ein Sprung auf 120.
+/// Piano (2 bars, twice, with sustain, expression, una corda), flute (1 bar, three times from bar 2, with pitch), drums
+/// from the kit `classic` (1 bar, four times), a channel switched off; 100 BPM, from bar 3 a jump to 120.
 Loop probe()
 {
     Loop loop;
@@ -250,7 +250,7 @@ TEST_CASE("Loop MIDI 35f: writing and reading give the same file")
     MidiChannel bass;
     bass.channel = 2;
     bass.programme = {{0, 0, 33}};
-    MidiChannel empty;  // ein Kanal ohne Noten: seine Werte stehen in Spur 0
+    MidiChannel empty;  // a channel without notes: its values are in track 0
     empty.channel = 5;
     empty.controllers = {{10, 10, 0}};
     d.channels = {piano, bass, empty};
@@ -269,7 +269,7 @@ TEST_CASE("Loop MIDI 35f: writing and reading give the same file")
     CHECK(loaded->tempo == d.tempo);
     CHECK(loaded->timeSignatures == d.timeSignatures);
     CHECK(*loaded == d);
-    CHECK(bytes.substr(8, 6) == std::string("\0\x01\0\x03\x03\xC0", 6));  // Format 1, drei Spuren, 960
+    CHECK(bytes.substr(8, 6) == std::string("\0\x01\0\x03\x03\xC0", 6));  // format 1, three tracks, 960
 }
 
 TEST_CASE("Loop MIDI 35f: a loop as MIDI and back through the import")
@@ -279,7 +279,7 @@ TEST_CASE("Loop MIDI 35f: a loop as MIDI and back through the import")
     const MidiFile& d = e.file;
     CHECK(e.messages == MidiExportMessages{});
 
-    // --- die Datei: Spur 0 und je eingeschaltetem Kanal eine; Drums auf 10
+    // --- the file: track 0 and one per enabled channel; drums on 10
     CHECK(d.title == "Probe");
     CHECK(d.lanes == 4);
     REQUIRE(d.voices.size() == 3);
@@ -289,17 +289,17 @@ TEST_CASE("Loop MIDI 35f: a loop as MIDI and back through the import")
     CHECK(d.voices[1].channel == 1);
     CHECK(d.voices[2].channel == kDrumChannel);
     CHECK(d.voices[2].texts == std::vector<std::string>{"lumiviz:kit=classic"});
-    CHECK(d.voices[0].notes.size() == 8);  // zwei Wiederholungen
-    CHECK(d.voices[1].notes.size() == 6);  // drei
+    CHECK(d.voices[0].notes.size() == 8);  // two repeats
+    CHECK(d.voices[1].notes.size() == 6);  // three
     CHECK(d.voices[2].notes.size() == 4 * (2 + 2 + 8));
     REQUIRE(d.tempo.size() == 2);
     CHECK(d.tempo[0].bpm == doctest::Approx(100.0));
     CHECK(d.tempo[1].tick == 32 * 240);
     CHECK(d.tempo[1].bpm == doctest::Approx(120.0));
     CHECK(d.timeSignatures == std::vector<MidiTimeSignature>{{0, 4, 4}});
-    // Staerke v = round(127 · √laut): 0,5 → 90, 0,81 → 114, 1 → 127, 0,2 → 57
+    // velocity v = round(127 · √loud): 0.5 → 90, 0.81 → 114, 1 → 127, 0.2 → 57
     CHECK(d.voices[0].notes[0].strength == 90);
-    // RPN 0 vor dem ersten Pitch Bend der Floete
+    // RPN 0 before the first pitch bend of the flute
     const MidiChannel* flute = d.findChannel(0, 1);
     REQUIRE(flute != nullptr);
     const double range = [] {
@@ -311,13 +311,13 @@ TEST_CASE("Loop MIDI 35f: a loop as MIDI and back through the import")
     CHECK(std::count_if(flute->controllers.begin(), flute->controllers.end(), [](const MidiValue& w) { return w.number == 101; }) == 2);
     CHECK(flute->programme == std::vector<MidiValue>{{0, 0, programFor(QStringLiteral("flute"))}});
 
-    // --- geschrieben und gelesen: dieselbe Datei
+    // --- written and read: the same file
     const std::string bytes = writeMidi(d);
     const auto loaded = readMidi(bytes);
     REQUIRE(loaded);
     CHECK(*loaded == d);
 
-    // --- durch den Import: dieselben Instrumente (ueber die Texte), dieselben Noten, Verlaeufe, Fader, Tempo
+    // --- through the import: the same instruments (via the texts), the same notes, contours, faders, tempo
     MidiOptions o = suggestion(*loaded);
     REQUIRE(o.voices.size() == 3);
     CHECK(o.voices[0].instrument == QStringLiteral("grand_piano"));
@@ -353,10 +353,10 @@ TEST_CASE("Loop MIDI 35f: a loop as MIDI and back through the import")
         }
     }
     MESSAGE("largest time error " << timeError * 240.0 << " ticks, strength " << strengthError * 127.0 << " steps of 127");
-    CHECK(timeError <= 0.5 / 240.0 + 1e-9);   // ein halber Tick
-    CHECK(strengthError <= 0.5 / 127.0 + 1e-9);  // eine halbe Stufe
+    CHECK(timeError <= 0.5 / 240.0 + 1e-9);   // half a tick
+    CHECK(strengthError <= 0.5 / 127.0 + 1e-9);  // half a step
 
-    // Drums: dieselben Schlaege mit denselben Rollen
+    // drums: the same strikes with the same roles
     const std::vector<DrumStrike> strikesBefore = beats(loop, QStringLiteral("Drums"));
     const std::vector<DrumStrike> strikesAfter = beats(again, QStringLiteral("Drums"));
     REQUIRE(strikesBefore.size() == strikesAfter.size());
@@ -367,14 +367,14 @@ TEST_CASE("Loop MIDI 35f: a loop as MIDI and back through the import")
         CHECK(std::abs(std::sqrt(strikesAfter[i].loudness) - std::sqrt(strikesBefore[i].loudness)) <= 0.5 / 127.0 + 1e-9);
     }
 
-    // Verlaeufe: an jeder Stelle wie vorher (neben einem Sprung nicht genau auf ihm)
+    // contours: the same as before at every position (next to a jump, not exactly on it)
     const Pattern& piano = firstPattern(again, QStringLiteral("Klavier"));
     const Pattern& pianoBefore = firstPattern(loop, QStringLiteral("Klavier"));
     const auto compare = [&](const Pattern& a, const Pattern& b, ControlLane lane, double from, double to, double length, double limit) {
         double errorText = 0.0;
         for (double x = from; x < to; x += 0.25)
         {
-            if (std::abs(x - std::round(x)) < 1e-9 && std::fmod(x, 4.0) == 0.0) continue;  // Spruenge liegen auf Schlaegen
+            if (std::abs(x - std::round(x)) < 1e-9 && std::fmod(x, 4.0) == 0.0) continue;  // jumps lie on beats
             const double target = curveAt(b.timeLanes.from(lane), std::fmod(x - from, length), laneDefault(lane));
             const double actual = curveAt(a.timeLanes.from(lane), x, laneDefault(lane));
             errorText = std::max(errorText, std::abs(actual - target));
@@ -386,14 +386,14 @@ TEST_CASE("Loop MIDI 35f: a loop as MIDI and back through the import")
     MESSAGE("Expression: largest error " << compare(piano, pianoBefore, ControlLane::Expression, 0.0, 64.0, 32.0, 0.01));
     const Pattern& flutePattern = firstPattern(again, QStringLiteral("Floete"));
     const Pattern& fluteBefore = firstPattern(loop, QStringLiteral("Floete"));
-    // die Floete beginnt bei Takt 2 (Schritt 16); das Muster des Imports zaehlt ab dem Anfang des Loops
+    // the flute starts at bar 2 (step 16); the import's pattern counts from the start of the loop
     MESSAGE("Pitch: largest error " << compare(flutePattern, fluteBefore, ControlLane::Pitch, 16.0, 64.0, 16.0, 0.01 * range));
     REQUIRE(piano.timeLanes.switchControl.size() == 1);
     const std::vector<LanePoint>& una = piano.timeLanes.switchControl[0].points;
     CHECK(levelAt(una, 7.5) == 0.0);
     CHECK(levelAt(una, 8.5) == 1.0);
     CHECK(levelAt(una, 24.5) == 0.0);
-    CHECK(levelAt(una, 40.5) == 1.0);  // zweite Wiederholung
+    CHECK(levelAt(una, 40.5) == 1.0);  // second repeat
 }
 
 TEST_CASE("Loop MIDI 35f: swing and tempo ramp — every note at the time of the loop core")
@@ -420,7 +420,7 @@ TEST_CASE("Loop MIDI 35f: swing and tempo ramp — every note at the time of the
     const MidiExport e = alsMidi(loop);
     const MidiFile& d = e.file;
     REQUIRE(d.voices.size() == 1);
-    CHECK(d.tempo.size() == 33);  // je Schritt der Rampe eines, danach fest
+    CHECK(d.tempo.size() == 33);  // one per step of the ramp, fixed after that
     const TempoMap axis = loop.timeline();
     double stepError = 0.0;
     for (int k = 0; k <= 48; ++k) stepError = std::max(stepError, std::abs(msOf(d, k * 240.0) - axis.msAt(k)));
@@ -436,7 +436,7 @@ TEST_CASE("Loop MIDI 35f: swing and tempo ramp — every note at the time of the
     }
     MESSAGE("Tempo ramp: steps up to " << stepError << " ms, notes up to " << noteError << " ms off the loop core");
     CHECK(stepError < 0.01);
-    CHECK(noteError < 0.4);  // ein halber Tick bei 150 BPM: 0,21 ms
+    CHECK(noteError < 0.4);  // half a tick at 150 BPM: 0.21 ms
 }
 
 TEST_CASE("Loop MIDI 35f: messages; channels switched off; one channel alone; more than 15 channels")
@@ -470,22 +470,22 @@ TEST_CASE("Loop MIDI 35f: messages; channels switched off; one channel alone; mo
     MidiExportMessages expected;
     expected.waveClips = 1;
     expected.effects = 1;
-    expected.articulations = 2;  // je gespielte Note
+    expected.articulations = 2;  // per played note
     expected.stringBend = 2;
     expected.otherLanes = 1;
     CHECK(e.messages == expected);
     CHECK(exportTexts(e.messages).size() == 5);
-    REQUIRE(e.file.voices.size() == 1);  // die Welle traegt keine Noten, der ausgeschaltete Kanal fehlt
+    REQUIRE(e.file.voices.size() == 1);  // the wave carries no notes, the channel switched off is missing
     CHECK(e.file.voices[0].name == "Eins");
 
-    // ein Kanal allein — auch ausgeschaltet
+    // a channel alone, even when switched off
     const MidiExport alone = alsMidi(loop, QStringLiteral("Titel"), 2);
     REQUIRE(alone.file.voices.size() == 1);
     CHECK(alone.file.voices[0].name == "Aus");
     CHECK(alone.file.title == "Titel");
     CHECK(alsMidi(loop, {}, 1).file.voices.empty());
 
-    // 17 Kanaele mit Noten und Drums: 1 … 9, 11 … 16, dann wieder 1 und 2; die Drums auf 10
+    // 17 channels with notes and drums: 1 … 9, 11 … 16, then 1 and 2 again; the drums on 10
     Loop many;
     many.pattern = {tone};
     Pattern drums;
@@ -505,16 +505,16 @@ TEST_CASE("Loop MIDI 35f: messages; channels switched off; one channel alone; mo
     std::vector<int> channels;
     for (const MidiVoice& s : v.file.voices) channels.push_back(s.channel);
     CHECK(channels == std::vector<int>{0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 0, 1, 9});
-    CHECK(v.file.voices.back().notes.at(0).height == 36);  // Kick auf seiner Taste
+    CHECK(v.file.voices.back().notes.at(0).height == 36);  // the kick on its key
 }
 
 TEST_CASE("Loop MIDI 35f: the program by the instrument")
 {
     CHECK(programFor(QStringLiteral("grand_piano")) == 0);
-    CHECK(programFor(QStringLiteral("flute")) == 72);  // das erste der Tabelle, das zur Floete fuehrt (Piccolo)
+    CHECK(programFor(QStringLiteral("flute")) == 72);  // the first in the table that leads to the flute (Piccolo)
     CHECK(programFor(QStringLiteral("finger_bass")) == 33);
     CHECK(programFor(QStringLiteral("gibt_es_nicht")) == 0);
-    // die Rolle einer Taste und zurueck
+    // the role of a key and back
     CHECK(roleForKey(42) == Role{QStringLiteral("hat"), 1});
     CHECK(roleForKey(46) == Role{QStringLiteral("open hat"), 1});
 }
@@ -552,7 +552,7 @@ TEST_CASE("Loop MIDI 35f: Export MIDI... and Export track as MIDI... in the pane
     });
     lumi::ui::setDialogObserverForTests([&](QDialog& dialog) {
         if (auto* box = qobject_cast<QMessageBox*>(&dialog)) messages << box->text();
-        // das Fenster des Imports: so, wie es vorschlaegt
+        // the import window: the way it suggests
         return static_cast<int>(qobject_cast<MidiWindow*>(&dialog) != nullptr ? QDialog::Accepted : QDialog::Rejected);
     });
     lumi::ui::setMenuObserverForTests([&](QMenu& menu) -> QAction* {
@@ -569,15 +569,15 @@ TEST_CASE("Loop MIDI 35f: Export MIDI... and Export track as MIDI... in the pane
     });
 
     {
-        LoopPanel panel(services);  // nicht gezeigt
+        LoopPanel panel(services);  // not shown
         panel.resize(1100, 320);
         auto* button = panel.findChild<QPushButton*>(QStringLiteral("loopExportMidi"));
         REQUIRE(button != nullptr);
         CHECK(button->text() == QStringLiteral("Export MIDI..."));
-        button->click();  // ohne Loop: nichts
+        button->click();  // without a loop: nothing
         CHECK(suggestion.isEmpty());
 
-        // --- die Probe als MIDI-Datei, ohne Titel: der Import nimmt den Namen der Datei
+        // --- the probe as a MIDI file, without a title: the import takes the name of the file
         Loop source = probe();
         source.tags.title.clear();
         const std::string bytes = writeMidi(alsMidi(source).file);
@@ -596,19 +596,19 @@ TEST_CASE("Loop MIDI 35f: Export MIDI... and Export track as MIDI... in the pane
 
         if (QString image = qEnvironmentVariable("LUMIVIZ_MIDI_EXPORT_BILD"); !image.isEmpty()) CHECK(panel.grab().save(image));
 
-        // --- Save As...: der Name der MIDI-Datei im letzten Ordner der Loops
+        // --- Save As...: the name of the MIDI file in the last folder of the loops
         response.clear();
         panel.findChild<QPushButton*>(QStringLiteral("loopSaveAs"))->click();
         CHECK(saving);
         CHECK(QFileInfo(suggestion) == QFileInfo(folder.filePath(QStringLiteral("meine probe.lvloop"))));
 
-        // --- Export MIDI...: der Name des Loops, Filter MIDI; die Datei liest sich wie die Quelle
+        // --- Export MIDI...: the name of the loop, filter MIDI; the file reads like the source
         response = folder.filePath(QStringLiteral("export.mid"));
         button->click();
         CHECK(saving);
         CHECK(QFileInfo(suggestion).fileName() == QStringLiteral("meine probe.mid"));
         CHECK(filter.contains(QStringLiteral("*.mid")));
-        CHECK(messages.isEmpty());  // nichts weggelassen
+        CHECK(messages.isEmpty());  // nothing left out
         QString message;
         const auto exported = readMidiFile(response, &message);
         INFO(message.toStdString());
@@ -616,9 +616,9 @@ TEST_CASE("Loop MIDI 35f: Export MIDI... and Export track as MIDI... in the pane
         CHECK(exported->voices.size() == 3);
         CHECK(exported->title == "meine probe");
 
-        // --- Export track as MIDI... am Namen der Floete: vorgeschlagen im Ordner des letzten Exports
+        // --- Export track as MIDI... on the name of the flute: suggested in the folder of the last export
         select = QStringLiteral("Export track as MIDI...");
-        response = folder.filePath(QStringLiteral("floete"));  // ohne Endung: .mid kommt dazu
+        response = folder.filePath(QStringLiteral("floete"));  // without an extension: .mid is added
         BarRuler* axis = panel.barRuler();
         axis->resize(1100, 300);
         const QPoint place(10, axis->clipRectangle(1, 0).center().y());
@@ -630,7 +630,7 @@ TEST_CASE("Loop MIDI 35f: Export MIDI... and Export track as MIDI... in the pane
         REQUIRE(lane->voices.size() == 1);
         CHECK(lane->voices[0].name == "Floete");
 
-        // --- Save: danach gilt die Datei, nicht mehr der Name des MIDI
+        // --- Save: after that the file counts, no longer the name of the MIDI
         response = folder.filePath(QStringLiteral("gespeichert.lvloop"));
         panel.findChild<QPushButton*>(QStringLiteral("loopSave"))->click();
         CHECK(panel.file() == response);

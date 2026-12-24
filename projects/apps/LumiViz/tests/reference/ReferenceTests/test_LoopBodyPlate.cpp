@@ -1,26 +1,26 @@
 /**
  ****************************************************************************************
- * @file   test_LoopKoerperPlatte.cpp
- * @brief  Loop, Stufe 31c-3: die Platte des Instrumentkoerpers — Reissner-Mindlin,
- *         orthotrop, Lagrange-Dreiecke der Ordnung k (docs/audio/Spielweisen_Konzept.md §4.1,
- *         Entscheide Patrik S147: BM1 a, EL1 a)
+ * @file   test_LoopBodyPlate.cpp
+ * @brief  Loop, stage 31c-3: the plate of the instrument body — Reissner-Mindlin,
+ *         orthotropic, Lagrange triangles of order k (docs/audio/Spielweisen_Konzept.md §4.1,
+ *         decisions Patrik S147: BM1 a, EL1 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton, ohne Engine, ohne Qt-Anwendung. Die Frequenzen der Pruefplatten rechnet hier
- * der dichte Loeser von Eigen — nur im Test, als Werkzeug; der Eigenloeser der Bibliothek
- * kommt mit 31c-4.
+ * Without sound, without the engine, without a Qt application. The frequencies of the test plates are computed here by
+ * the dense solver of Eigen — only in the test, as a tool; the eigensolver of the library
+ * comes with 31c-4.
  *
- * - Ansatzfunktionen: Zerlegung der Eins, Kronecker an den Knoten, k = 1 … 4.
- * - Integration auf dem Dreieck: Monome genau bis zum Grad 2n − 2.
- * - Werkstoff gedreht: 0°, 90°, isotrop unveraendert.
- * - Navier: frei aufliegende orthotrope Rechteckplatte nach Mindlin, die ersten sechs Moden;
- *   Konvergenz mit k; eine duenne Pruefplatte (Locking, EL1 a: Kipppunkt bei rund 1 %).
- * - Gedreht: dieselbe Platte und dieselbe Faser um 30° gedreht gibt dieselben Frequenzen.
- * - Der Steinway D (grob, bis 1 kHz): K und M lassen sich bauen, die Masse stimmt mit dem
- *   Bauplan. `LUMIVIZ_PLATTE_MESSUNG=1` baut ihn bis 5 kHz mit k = 3 und meldet Groesse und Zeit.
+ * - Shape functions: partition of unity, Kronecker at the nodes, k = 1 … 4.
+ * - Integration on the triangle: monomials exact up to degree 2n − 2.
+ * - Material rotated: 0°, 90°, isotropic unchanged.
+ * - Navier: simply supported orthotropic rectangular plate after Mindlin, the first six modes;
+ *   convergence with k; a thin test plate (locking, EL1 a: tipping point at about 1 %).
+ * - Rotated: the same plate and the same grain rotated by 30° gives the same frequencies.
+ * - The Steinway D (coarse, up to 1 kHz): K and M can be built, the mass agrees with the
+ *   build plan. `LUMIVIZ_PLATTE_MESSUNG=1` builds it up to 5 kHz with k = 3 and reports size and time.
  ****************************************************************************************
  */
 
@@ -72,7 +72,7 @@ kp::Mesh rectangleMesh(double a, double b, double edge)
     return kp::MeshProviderCdt().createMesh(job);
 }
 
-/// Die kleinsten Eigenfrequenzen in Hz (dicht; nur fuer kleine Systeme).
+/// The smallest natural frequencies in Hz (dense; only for small systems).
 std::vector<double> frequencies(const kp::PlateSystem& s, int howMany)
 {
     const int n = s.k.n;
@@ -92,7 +92,7 @@ std::vector<double> frequencies(const kp::PlateSystem& s, int howMany)
     return f;
 }
 
-/// Navier, Mindlin, frei aufliegend, Faser laengs x: die kleinste Frequenz je (m, n), sortiert.
+/// Navier, Mindlin, simply supported, grain along x: the smallest frequency per (m, n), sorted.
 std::vector<double> navier(const kp::Material& mat, double a, double b, double h, int howMany)
 {
     const kp::Stiffness s = kp::rotated(mat, 0.0);
@@ -151,13 +151,13 @@ TEST_CASE("Loop body 31c-3 shape functions")
         REQUIRE(static_cast<int>(placement.size()) == e.nodes());
         CHECK(e.nodes() == (k + 1) * (k + 2) / 2);
         std::vector<double> n, dxi, deta;
-        // Kronecker an den Knoten
+        // Kronecker at the nodes
         for (std::size_t j = 0; j < placement.size(); ++j)
         {
             e.basis(placement[j][0], placement[j][1], n, dxi, deta);
             for (std::size_t i = 0; i < n.size(); ++i) CHECK(n[i] == doctest::Approx(i == j ? 1.0 : 0.0).epsilon(1e-12));
         }
-        // Zerlegung der Eins an einem Punkt im Inneren
+        // Partition of unity at a point in the interior
         e.basis(0.21, 0.37, n, dxi, deta);
         double s = 0.0, sx = 0.0, sy = 0.0;
         for (std::size_t i = 0; i < n.size(); ++i)
@@ -174,7 +174,7 @@ TEST_CASE("Loop body 31c-3 shape functions")
 
 TEST_CASE("Loop body 31c-3 integration")
 {
-    // ∫_Dreieck x^a y^b = a! b! / (a + b + 2)!
+    // ∫_triangle x^a y^b = a! b! / (a + b + 2)!
     const auto fak = [](int z) {
         double f = 1.0;
         for (int i = 2; i <= z; ++i) f *= i;
@@ -207,7 +207,7 @@ TEST_CASE("Loop body 31c-3 material")
     CHECK(std::abs(s0.q[2]) < 1e-3);
     CHECK(s0.g[0] == doctest::Approx(m.gxz));
     CHECK(s0.g[2] == doctest::Approx(m.gyz));
-    // um 90° gedreht: die Achsen tauschen
+    // rotated by 90°: the axes swap
     const kp::Stiffness s90 = kp::rotated(m, 90.0);
     CHECK(s90.q[0] == doctest::Approx(s0.q[3]));
     CHECK(s90.q[3] == doctest::Approx(s0.q[0]));
@@ -215,7 +215,7 @@ TEST_CASE("Loop body 31c-3 material")
     CHECK(s90.g[0] == doctest::Approx(m.gyz));
     CHECK(s90.g[2] == doctest::Approx(m.gxz));
     CHECK(std::abs(s90.q[2]) < 1e-3 * s0.q[0]);
-    // isotrop: jede Drehung gleich
+    // isotropic: every rotation the same
     kp::Material glass;
     glass.art = kp::MaterialArt::Isotropic;
     glass.density = 2500.0;
@@ -226,9 +226,9 @@ TEST_CASE("Loop body 31c-3 material")
     CHECK(g0.q[5] == doctest::Approx(70.0e9 / (2.0 * 1.22)));
 }
 
-/// Eine frei aufliegende Pruefplatte a × b, Dicke h, die ersten `moden` Moden; das Netz nach der
-/// Regel von MAESSTRO Gl. 1 (Kante = ein Viertel der Biegewelle quer zur Faser bei der hoechsten
-/// dieser Moden). Zurueck je Ordnung k = 1 … 3 der groesste Fehler gegen Navier.
+/// A simply supported test plate a × b, thickness h, the first `modes` modes; the mesh after the
+/// rule of MAESSTRO Eq. 1 (edge = a quarter of the bending wave across the grain at the highest
+/// of these modes). Returns per order k = 1 … 3 the largest error against Navier.
 std::vector<double> testPlate(double a, double b, double h, int modes)
 {
     const auto target = navier(spruce(), a, b, h, modes);
@@ -252,7 +252,7 @@ std::vector<double> testPlate(double a, double b, double h, int modes)
 
 TEST_CASE("Loop Koerper 31c-3 Navier")
 {
-    // 8 mm Fichte, die ersten vier Moden: der Fehler faellt mit der Ordnung, k = 3 trifft auf 0,5 %
+    // 8 mm spruce, the first four modes: the error falls with the order, k = 3 hits to 0.5 %
     const auto errorText = testPlate(0.3, 0.2, 0.008, 4);
     CHECK(errorText[1] < errorText[0]);
     CHECK(errorText[2] < errorText[1]);
@@ -261,7 +261,7 @@ TEST_CASE("Loop Koerper 31c-3 Navier")
 
 TEST_CASE("Loop Koerper 31c-3 Locking")
 {
-    // EL1 a: an einer duennen Pruefplatte darf k = 3 nicht mehr als rund 1 % zu hoch liegen
+    // EL1 a: on a thin test plate k = 3 must not lie more than about 1 % too high
     for (const double h : {0.002, 0.001})
     {
         CAPTURE(h);
@@ -272,7 +272,7 @@ TEST_CASE("Loop Koerper 31c-3 Locking")
 
 TEST_CASE("Loop body 31c-3 rotation")
 {
-    // dieselbe eingespannte Platte, Netz und Faser um 30° gedreht: dieselben Frequenzen
+    // the same clamped plate, mesh and grain rotated by 30°: the same frequencies
     const kp::Mesh mesh = rectangleMesh(0.5, 0.3, 0.1);
     REQUIRE(mesh.errorText.empty());
     kp::Mesh rotated = mesh;
@@ -281,7 +281,7 @@ TEST_CASE("Loop body 31c-3 rotation")
     const auto f0 = frequencies(uniformPlate(mesh, 2, 0.008, 0.0, kp::SupportType::Clamped), 8);
     const auto f30 = frequencies(uniformPlate(rotated, 2, 0.008, 30.0, kp::SupportType::Clamped), 8);
     for (std::size_t i = 0; i < f0.size(); ++i) CHECK(f30[i] == doctest::Approx(f0[i]).epsilon(1e-8));
-    // und mit anders gedrehter Faser nicht
+    // and with the grain rotated differently, not
     const auto f60 = frequencies(uniformPlate(mesh, 2, 0.008, 60.0, kp::SupportType::Clamped), 8);
     CHECK(std::abs(f60[0] / f0[0] - 1.0) > 0.01);
 }
@@ -289,10 +289,10 @@ TEST_CASE("Loop body 31c-3 rotation")
 namespace
 {
 
-/// Lévy, Kirchhoff, orthotrop (Faser laengs x): Rechteck a × b, alle Raender in w gehalten, an x = 0 und x = a
-/// eine Drehfeder kd (N) gegen die Neigung quer zum Rand, die Raender y = 0 und y = b gelenkig. Die tiefste
-/// Mode (symmetrisch in x, eine Halbwelle in y): W = A cosh αx + C cos βx um die Mitte, am Rand W = 0 und
-/// D11 W'' = −kd W'. Gesucht ist β zwischen gelenkig (π / a) und 2π / a.
+/// Lévy, Kirchhoff, orthotropic (grain along x): rectangle a × b, all edges held in w, at x = 0 and x = a
+/// a torsion spring kd (N) against the slope transverse to the edge, the edges y = 0 and y = b hinged. The lowest
+/// mode (symmetric in x, one half-wave in y): W = A cosh αx + C cos βx around the middle, at the edge W = 0 and
+/// D11 W'' = −kd W'. Sought is β between hinged (π / a) and 2π / a.
 double levyWithTorsionSpring(const kp::Material& mat, double a, double b, double h, double kd)
 {
     const kp::Stiffness s = kp::rotated(mat, 0.0);
@@ -316,8 +316,8 @@ double levyWithTorsionSpring(const kp::Material& mat, double a, double b, double
     return std::sqrt(omega2) / (2.0 * std::numbers::pi);
 }
 
-/// Lévy: Platte a × b, an x = 0 und an beiden y-Raendern gelenkig, die Kante x = a frei (KQ20 a). Erste Mode
-/// (eine Halbwelle in y): W = A sinh αx + B sin βx; an x = a kein Moment und keine Ersatzquerkraft.
+/// Lévy: plate a × b, hinged at x = 0 and at both y edges, the edge x = a free (KQ20 a). First mode
+/// (one half-wave in y): W = A sinh αx + B sin βx; at x = a no moment and no effective shear force.
 double levyOneEdgeFree(const kp::Material& mat, double a, double b, double h)
 {
     const kp::Stiffness s = kp::rotated(mat, 0.0);
@@ -333,7 +333,7 @@ double levyOneEdgeFree(const kp::Material& mat, double a, double b, double h)
         const double vn = -beta * (d11 * beta * beta + (d12 + 4.0 * d66) * k2) * std::cos(beta * a);
         return ms * vn - mn * vs;
     };
-    const double start = d22 * k2 * k2 / m;  // der Streifen laengs y: darueber liegt die Mode
+    const double start = d22 * k2 * k2 / m;  // the strip along y: the mode lies above it
     double bottom = start * (1.0 + 1e-9), top = bottom;
     const double sign = f(bottom);
     for (int i = 0; i < 100000; ++i)
@@ -354,7 +354,7 @@ double levyOneEdgeFree(const kp::Material& mat, double a, double b, double h)
 
 TEST_CASE("Loop body KQ18 torsion spring at the rim")
 {
-    // Gauss auf der Strecke: Gewichte 1, Monome genau bis zum Grad 2n − 1
+    // Gauss on the segment: weights 1, monomials exact up to degree 2n − 1
     for (const int n : {2, 5})
     {
         const auto points = kp::gaussOnStretch(n);
@@ -385,15 +385,15 @@ TEST_CASE("Loop body KQ18 torsion spring at the rim")
         return [=](kp::Point2 p) { return (p.x < 1e-9 || p.x > a - 1e-9) ? kd : 0.0; };
     };
 
-    // ohne Feder und mit Feder 0: der gestuetzte Rand, unveraendert
+    // without a spring and with spring 0: the supported rim, unchanged
     const double supported = frequencies(plate(mesh, 0.0, kp::SupportType::Supported, {}), 1)[0];
     CHECK(frequencies(plate(mesh, 0.0, kp::SupportType::Supported, atXEdges(0.0)), 1)[0] == supported);
     CHECK(supported == doctest::Approx(levyWithTorsionSpring(mat, a, b, h, 0.0)).epsilon(0.01));
-    // am eingespannten Rand wirkt sie nicht (die Drehungen sind dort gehalten)
+    // at the clamped rim it has no effect (the rotations are held there)
     const double clamped = frequencies(plate(mesh, 0.0, kp::SupportType::Clamped, {}), 1)[0];
     CHECK(frequencies(plate(mesh, 0.0, kp::SupportType::Clamped, [](kp::Point2) { return 1.0e4; }), 1)[0] == clamped);
 
-    // gegen Lévy: zwei Federn zwischen gelenkig und eingespannt, und die Frequenz steigt mit der Feder
+    // against Lévy: two springs between hinged and clamped, and the frequency rises with the spring
     double previous = supported;
     for (const double factor : {1.0, 10.0, 100.0})
     {
@@ -405,12 +405,12 @@ TEST_CASE("Loop body KQ18 torsion spring at the rim")
         CHECK(fe > previous * 1.02);
         previous = fe;
     }
-    // eine sehr harte Feder am ganzen Rand naehert sich dem eingespannten Rand
+    // a very hard spring along the whole rim approaches the clamped rim
     const double hard = frequencies(plate(mesh, 0.0, kp::SupportType::Supported, [&](kp::Point2) { return 1.0e6 * d11 / a; }), 1)[0];
     CHECK(hard == doctest::Approx(clamped).epsilon(0.01));
     CHECK(hard <= clamped * (1.0 + 1e-9));
 
-    // die Feder haengt an der Randnormalen: Netz und Faser um 30° gedreht geben dieselben Frequenzen
+    // the spring depends on the normal of the rim: mesh and grain rotated by 30° give the same frequencies
     kp::Mesh rotated = mesh;
     const double w = 30.0 * std::numbers::pi / 180.0;
     for (auto& p : rotated.nodes) p = {p.x * std::cos(w) - p.y * std::sin(w), p.x * std::sin(w) + p.y * std::cos(w)};
@@ -434,11 +434,11 @@ TEST_CASE("Loop body KQ18 rim in the build plan")
     const kp::LagrangeTriangle element(3);
     const auto stiffness = [&](kp::Point2 p) { return kp::stiffnessAt(plan, p); };
 
-    // die Vorgabe: eingespannt, wie bis Fassung 5
+    // the default: clamped, as up to version 5
     CHECK_FALSE(plan.rim.isElastic());
     const double clamped = frequencies(kp::buildSystem(mesh, element, stiffness, kp::SupportType::Clamped), 1)[0];
     CHECK(frequencies(kp::buildSystem(mesh, element, plan), 1)[0] == clamped);
-    // elastisch ohne Feder: gestuetzt; mit Feder: derselbe Wert am ganzen Rand
+    // elastic without a spring: supported; with a spring: the same value along the whole rim
     plan.rim.support = kp::Rim::Support::Elastic;
     const double supported = frequencies(kp::buildSystem(mesh, element, stiffness, kp::SupportType::Supported), 1)[0];
     CHECK(frequencies(kp::buildSystem(mesh, element, plan), 1)[0] == supported);
@@ -449,7 +449,7 @@ TEST_CASE("Loop body KQ18 rim in the build plan")
     CHECK(withSpring > supported * 1.05);
     CHECK(withSpring < clamped * 0.95);
 
-    // die Datei: `rim` immer geschrieben (Fassung 6), Hin- und Rueckweg; Fassung 5 ohne den Block: eingespannt
+    // the file: `rim` always written (version 6), round trip; version 5 without the block: clamped
     const QJsonObject json = alsJson(plan);
     CHECK(json.value(QStringLiteral("version")).toInt() == kp::kBuildPlanVersion);
     const QJsonObject r = json.value(QStringLiteral("rim")).toObject();
@@ -467,18 +467,18 @@ TEST_CASE("Loop body KQ18 rim in the build plan")
     kp::BuildPlan old;
     REQUIRE(fromJson(five, old));
     CHECK(old.rim == kp::Rim{});
-    // ein unbekannter Halt wird nicht geraten
+    // an unknown support is not guessed
     QJsonObject foreign = json;
     QJsonObject rForeign = r;
     rForeign[QStringLiteral("support")] = QStringLiteral("hinged");
     foreign[QStringLiteral("rim")] = rForeign;
     CHECK_FALSE(fromJson(foreign, old));
-    // der Abdruck haengt am Rand
+    // the fingerprint depends on the rim
     kp::BuildPlan harder = plan;
     harder.rim.torsionSpring = 41.0;
     CHECK(buildPlanFingerprint(harder) != buildPlanFingerprint(plan));
 
-    // die Pruefung
+    // the check
     const auto findingWith = [](const kp::BuildPlan& p, const char* piece) {
         for (const std::string& bf : kp::check(p))
             if (bf.find(piece) != std::string::npos) return true;
@@ -518,14 +518,14 @@ TEST_CASE("Loop body KQ20 rim sections")
     const double supported = frequencies(plate(kp::SupportType::Supported, {}), 1)[0];
     const double clamped = frequencies(plate(kp::SupportType::Clamped, {}), 1)[0];
 
-    // ein Abschnitt, der keine Kante trifft: nichts aendert sich
+    // a section that hits no edge: nothing changes
     CHECK(frequencies(plate(kp::SupportType::Supported, [](kp::Point2) -> std::optional<kp::RimSprings> { return std::nullopt; }), 1)[0] ==
           supported);
-    // die Kante x = a frei: gegen Lévy auf 1 %
+    // the edge x = a free: against Lévy to 1 %
     const double free = frequencies(plate(kp::SupportType::Supported, edgeRight(0.0, 0.0)), 1)[0];
     CHECK(free == doctest::Approx(levyOneEdgeFree(mat, a, b, h)).epsilon(0.01));
     CHECK(free < supported * 0.8);
-    // die Frequenz steigt mit der Wegfeder; eine sehr harte naehert sich dem gestuetzten Rand von unten
+    // the frequency rises with the translation spring; a very hard one approaches the supported rim from below
     double previous = free;
     for (const double displacement : {1.0e3, 1.0e4, 1.0e5})
     {
@@ -538,11 +538,12 @@ TEST_CASE("Loop body KQ20 rim sections")
     const double hard = frequencies(plate(kp::SupportType::Supported, edgeRight(1.0e12, 0.0)), 1)[0];
     CHECK(hard == doctest::Approx(supported).epsilon(1e-3));
     CHECK(hard <= supported * (1.0 + 1e-9));
-    // harte Weg- und Drehfeder am Abschnitt eines eingespannten Rands: der eingespannte Rand
+    // hard translation and torsion spring on the section of a clamped rim: the clamped rim
     const double hardBoth = frequencies(plate(kp::SupportType::Clamped, edgeRight(1.0e12, 1.0e6 * d11 / a)), 1)[0];
     CHECK(hardBoth == doctest::Approx(clamped).epsilon(0.01));
     CHECK(hardBoth <= clamped * (1.0 + 1e-9));
-    // die Drehfeder des Abschnitts wirkt: mit harter Wegfeder wie die Drehfeder an dieser Kante (KQ18 a)
+    // the torsion spring of the section has an effect: with a hard translation spring like the torsion spring at this
+    // edge (KQ18 a)
     const double kd = 10.0 * d11 / a;
     const double withTorsion = frequencies(plate(kp::SupportType::Supported, edgeRight(1.0e12, kd)), 1)[0];
     const double reference = frequencies(kp::buildSystem(mesh, kp::LagrangeTriangle(3),
@@ -556,7 +557,7 @@ TEST_CASE("Loop body KQ20 rim sections")
     CHECK(withTorsion == doctest::Approx(reference).epsilon(1e-3));
     CHECK(withTorsion > supported * 1.01);
 
-    // im Bauplan: die Kante 1 des Umrisses ((a,0) → (a,b)) als Abschnitt
+    // in the build plan: edge 1 of the outline ((a,0) → (a,b)) as a section
     kp::BuildPlan plan;
     plan.title = "Test";
     plan.materials = {mat};
@@ -577,7 +578,7 @@ TEST_CASE("Loop body KQ20 rim sections")
           frequencies(plate(kp::SupportType::Supported, edgeRight(1.0e4, 2.0)), 1)[0]);
     CHECK(kp::check(plan).empty());
 
-    // die Datei: `rim.sections` immer geschrieben (Fassung 7), Hin- und Rueckweg; Fassung 6 ohne die Liste
+    // the file: `rim.sections` always written (version 7), round trip; version 6 without the list
     const QJsonObject json = alsJson(plan);
     CHECK(json.value(QStringLiteral("version")).toInt() == kp::kBuildPlanVersion);
     CHECK(kp::kBuildPlanVersion >= 7);
@@ -600,7 +601,7 @@ TEST_CASE("Loop body KQ20 rim sections")
     REQUIRE(fromJson(six, old));
     CHECK(old.rim.sections.empty());
     CHECK(old.rim.isElastic());
-    // ein Abschnitt ohne zwei Kanten wird nicht geraten
+    // a section without two edges is not guessed
     QJsonObject broken = json;
     QJsonObject rBroken = r;
     QJsonObject abBroken = ab;
@@ -612,12 +613,12 @@ TEST_CASE("Loop body KQ20 rim sections")
     rBroken[QStringLiteral("sections")] = list;
     broken[QStringLiteral("rim")] = rBroken;
     CHECK_FALSE(fromJson(broken, old));
-    // der Abdruck haengt an den Abschnitten
+    // the fingerprint depends on the sections
     kp::BuildPlan softer = plan;
     softer.rim.sections[0].translationSpring = 0.9e4;
     CHECK(buildPlanFingerprint(softer) != buildPlanFingerprint(plan));
 
-    // die Pruefung
+    // the check
     const auto findingWith = [](const kp::BuildPlan& p, const char* piece) {
         for (const std::string& bf : kp::check(p))
             if (bf.find(piece) != std::string::npos) return true;
@@ -656,10 +657,10 @@ TEST_CASE("Loop Koerper 31c-3 Steinway D")
     MESSAGE("Steinway D up to ", fmax, " Hz, k = ", k, ": ", mesh.triangles.size(), " triangles, ", s.nodes.size(), " nodes, ", s.k.n,
             " free unknowns, ", s.k.entries(), " entries per matrix (upper triangle), mass ", s.mass, " kg, ", seconds, " s");
     CHECK(s.k.n > 0);
-    // die Masse der Platte nach den Zonen gegen die des Bauplans (Platte, Rippen, Steg je fuer sich):
-    // unter dem Steg rechnet die Zone Buche statt Fichte fuer die Plattendicke — wenige Prozent
+    // the mass of the plate by zones against that of the build plan (plate, ribs, bridge each on their own):
+    // under the bridge the zone computes beech instead of spruce for the plate thickness — a few percent
     CHECK(s.mass == doctest::Approx(kp::mass(plan)).epsilon(0.03));
-    // Diagonalen positiv
+    // diagonals positive
     int notPositive = 0;
     for (int i = 0; i < s.k.n; ++i)
         if (s.k.value(i, i) <= 0.0 || s.m.value(i, i) <= 0.0) ++notPositive;
@@ -679,21 +680,21 @@ TEST_CASE("Loop body KQ31-1 ribs on top of each other")
     plan.plate.material = "spruce";
     plan.plate.outline = {{0.0, 0.0}, {a, 0.0}, {a, b}, {0.0, b}};
     plan.plate.thickness = h;
-    // Deckleiste (Steg, 5 mm hoch, 20 mm breit) und Zugleiste (Rippe, 20 mm hoch, 40 mm breit) auf derselben Linie
+    // cover strip (bridge, 5 mm high, 20 mm wide) and string rib (rib, 20 mm high, 40 mm wide) on the same line
     const std::vector<kp::Point2> line = {{0.15, 0.05}, {0.15, 0.35}};
     plan.bridges = {{"cover bar", "beech", line, {0.005, 0.005}, {0.02, 0.02}}};
     plan.ribs = {{"straining bar", "beech", line, {0.02, 0.02}, {0.04, 0.04}}};
     REQUIRE(kp::check(plan).empty());
     const kp::Point2 center{0.15, 0.2}, beside{0.165, 0.2}, free{0.05, 0.2};
 
-    // die Vorgabe: nur die erste zaehlt (der Steg geht vor) — wie bis Fassung 7
+    // the default: only the first counts (the bridge takes precedence) — as up to version 7
     CHECK(plan.ribStacking == kp::RibStacking::OnlyFirst);
     CHECK(kp::stiffnessAt(plan, center).h == doctest::Approx(h + 0.005).epsilon(1e-12));
     CHECK(kp::stiffnessAt(plan, beside).h == doctest::Approx(h + 0.02).epsilon(1e-12));
     CHECK(kp::stiffnessAt(plan, free).h == h);
     CHECK(kp::stiffnessAt(plan, center).material == 1);
 
-    // addieren: die Hoehen zaehlen zusammen, Werkstoff und Richtung der ersten; daneben und frei wie vorher
+    // add: the heights add up, material and direction of the first; beside it and free as before
     kp::BuildPlan sum = plan;
     sum.ribStacking = kp::RibStacking::Add;
     CHECK(kp::stiffnessAt(sum, center).h == doctest::Approx(h + 0.025).epsilon(1e-12));
@@ -701,16 +702,16 @@ TEST_CASE("Loop body KQ31-1 ribs on top of each other")
     CHECK(kp::stiffnessAt(sum, center).q == kp::stiffnessAt(plan, center).q);
     CHECK(kp::stiffnessAt(sum, beside).h == kp::stiffnessAt(plan, beside).h);
     CHECK(kp::stiffnessAt(sum, free).h == h);
-    // ohne Ueberdeckung aendert das Feld nichts
+    // without overlap the field changes nothing
     kp::BuildPlan single = plan;
     single.ribs.clear();
     kp::BuildPlan singleSum = single;
     singleSum.ribStacking = kp::RibStacking::Add;
     for (const kp::Point2 p : {center, beside, free}) CHECK(kp::stiffnessAt(singleSum, p).h == kp::stiffnessAt(single, p).h);
 
-    // die Rechnung: mit „addieren“ dieselbe Platte wie ein Bauplan, dessen Deckleiste die Summe traegt
-    // (so die Probe der S205); schwerer und steifer als mit „nur die erste“
-    const kp::Mesh mesh = rectangleMesh(a, b, 0.04);  // grob: die dichte Eigenwertaufgabe bleibt klein
+    // the calculation: with "add" the same plate as a build plan whose cover strip carries the sum
+    // (so the probe of S205); heavier and stiffer than with "only the first"
+    const kp::Mesh mesh = rectangleMesh(a, b, 0.04);  // coarse: the dense eigenvalue problem stays small
     REQUIRE(mesh.errorText.empty());
     const kp::LagrangeTriangle element(3);
     kp::BuildPlan byHand = plan;
@@ -724,7 +725,7 @@ TEST_CASE("Loop body KQ31-1 ribs on top of each other")
     for (std::size_t i = 0; i < fSum.size(); ++i) CHECK(fSum[i] == doctest::Approx(fHand[i]).epsilon(1e-9));
     CHECK(std::abs(fSum[0] - fFirst[0]) > 0.01 * fFirst[0]);
 
-    // die Meldung: was liegt uebereinander
+    // the message: what lies on top of each other
     const auto pairs = kp::overlays(plan);
     REQUIRE(pairs.size() == 1);
     CHECK(pairs[0].top == "cover bar");
@@ -736,7 +737,7 @@ TEST_CASE("Loop body KQ31-1 ribs on top of each other")
     kp::BuildPlan mixed = plan;
     mixed.ribs[0].material = "spruce";
     CHECK_FALSE(kp::overlays(mixed).at(0).sameMaterial);
-    // eine dritte Leiste unter den beiden zaehlt gegen die erste, nicht gegen die zweite
+    // a third rib under the two counts against the first, not against the second
     kp::BuildPlan three = plan;
     three.ribs.push_back({"third", "beech", line, {0.01, 0.01}, {0.01, 0.01}});
     const auto pairsThree = kp::overlays(three);
@@ -746,7 +747,7 @@ TEST_CASE("Loop body KQ31-1 ribs on top of each other")
     three.ribStacking = kp::RibStacking::Add;
     CHECK(kp::stiffnessAt(three, center).h == doctest::Approx(h + 0.035).epsilon(1e-12));
 
-    // die Datei: `barOverlap` immer geschrieben (Fassung 8), Hin- und Rueckweg; Fassung 7 ohne das Feld
+    // the file: `barOverlap` always written (version 8), round trip; version 7 without the field
     CHECK(kp::kBuildPlanVersion >= 8);
     CHECK(alsJson(plan).value(QStringLiteral("barOverlap")).toString() == QStringLiteral("first"));
     const QJsonObject json = alsJson(sum);
@@ -761,18 +762,18 @@ TEST_CASE("Loop body KQ31-1 ribs on top of each other")
     kp::BuildPlan old;
     REQUIRE(fromJson(seven, old));
     CHECK(old.ribStacking == kp::RibStacking::OnlyFirst);
-    // eine unbekannte Art wird nicht geraten
+    // an unknown kind is not guessed
     QJsonObject foreign = json;
     foreign[QStringLiteral("barOverlap")] = QStringLiteral("max");
     CHECK_FALSE(fromJson(foreign, old));
-    // der Abdruck haengt am Feld
+    // the fingerprint depends on the field
     CHECK(buildPlanFingerprint(sum) != buildPlanFingerprint(plan));
 }
 
 namespace
 {
 
-/// K und M dicht, und alle Eigenpaare (Formen bezueglich M normiert, aufsteigend).
+/// K and M dense, and all eigenpairs (shapes normalized with respect to M, ascending).
 struct DensityModes
 {
     Eigen::VectorXd lambda;
@@ -796,8 +797,8 @@ DensityModes densityModes(const kp::PlateSystem& s)
     return {solver.eigenvalues(), solver.eigenvectors()};
 }
 
-/// Navier, Mindlin, frei aufliegend, Faser laengs x: je (m, n) bis `bis` alle drei Aeste als (λ, φ(p)²) — φ der Wert
-/// der bezueglich der Masse normierten Form am Punkt `p`.
+/// Navier, Mindlin, simply supported, grain along x: per (m, n) up to `to` all three branches as (λ, φ(p)²) — φ the value
+/// of the shape, normalized with respect to the mass, at the point `p`.
 std::vector<std::array<double, 2>> navierAtPoint(const kp::Material& mat, double a, double b, double h, kp::Point2 p, int to)
 {
     const kp::Stiffness s = kp::rotated(mat, 0.0);
@@ -818,7 +819,7 @@ std::vector<std::array<double, 2>> navierAtPoint(const kp::Material& mat, double
             m(1, 1) = m(2, 2) = s.rho * h3;
             Eigen::GeneralizedSelfAdjointEigenSolver<Eigen::Matrix3d> l(k, m);
             const double place = std::sin(al * p.x) * std::sin(be * p.y);
-            // vᵀ M v = 1 je Flaeche; ueber die Platte integriert sin² · sin² = a b / 4
+            // vᵀ M v = 1 per area; integrated over the plate sin² · sin² = a b / 4
             for (int ast = 0; ast < 3; ++ast)
                 out.push_back({l.eigenvalues()(ast), l.eigenvectors()(0, ast) * l.eigenvectors()(0, ast) * place * place * 4.0 / (a * b)});
         }
@@ -827,8 +828,8 @@ std::vector<std::array<double, 2>> navierAtPoint(const kp::Material& mat, double
     return out;
 }
 
-/// Die Eigenwerte λ mit einer Feder `steife` am Punkt: die Nullstellen von 1 + k Σ φ_r² / (λ_r − λ), je eine
-/// zwischen zwei Polen; die ersten `wieviele`.
+/// The eigenvalues λ with a spring `stiffness` at the point: the zeros of 1 + k Σ φ_r² / (λ_r − λ), one each
+/// between two poles; the first `howMany`.
 std::vector<double> withSpringFromSeries(const std::vector<std::array<double, 2>>& series, double stiffness, int howMany)
 {
     const auto g = [&](double lambda) {
@@ -846,7 +847,7 @@ std::vector<double> withSpringFromSeries(const std::vector<std::array<double, 2>
         for (int step = 0; step < 200; ++step)
         {
             const double center = 0.5 * (bottom + top);
-            (g(center) < 0.0 ? bottom : top) = center;  // g steigt von −∞ nach +∞ zwischen zwei Polen
+            (g(center) < 0.0 ? bottom : top) = center;  // g rises from −∞ to +∞ between two poles
         }
         out.push_back(0.5 * (bottom + top));
     }
@@ -859,7 +860,7 @@ TEST_CASE("Loop body KQ46 point springs")
 {
     const double a = 0.5, b = 0.4, h = 0.003;
     const kp::Material mat = spruce();
-    const kp::Point2 place{0.37 * a, 0.41 * b};  // kein Knoten einer Mode, kein Knoten des Netzes
+    const kp::Point2 place{0.37 * a, 0.41 * b};  // not a node of a mode, not a node of the mesh
     const auto stiffness = [&](kp::Point2) {
         kp::Stiffness s = kp::rotated(mat, 0.0);
         s.h = h;
@@ -869,18 +870,18 @@ TEST_CASE("Loop body KQ46 point springs")
     const kp::LagrangeTriangle element(3);
     const auto hz = [](double lambda) { return std::sqrt(std::max(0.0, lambda)) / (2.0 * std::numbers::pi); };
 
-    // --- gegen die Reihe nach Navier: frei aufliegende Platte, eine Feder am Punkt ---------------------
+    // --- against the series after Navier: simply supported plate, one spring at the point ---------------------
     const auto series = navierAtPoint(mat, a, b, h, place, 40);
     const double f1 = hz(series[0][0]);
-    // eine Feder, die die erste Mode deutlich hebt: k φ₁² ≈ 0,5 λ₁
+    // a spring that raises the first mode clearly: k φ₁² ≈ 0.5 λ₁
     const double spring = 0.5 * series[0][0] / series[0][1];
     const auto target = withSpringFromSeries(series, spring, 2);
     CHECK(hz(target[0]) > 1.1 * f1);
-    // die Reihe haengt kaum an ihrer Laenge (die Punktnachgiebigkeit der schubweichen Platte waechst nur langsam)
+    // the series hardly depends on its length (the point compliance of the shear-flexible plate grows only slowly)
     const auto expectedShort = withSpringFromSeries(navierAtPoint(mat, a, b, h, place, 20), spring, 2);
     CHECK(expectedShort[0] == doctest::Approx(target[0]).epsilon(0.005));
 
-    const kp::Mesh mesh = rectangleMesh(a, b, 0.07);  // grob: die dichten Eigenwertaufgaben bleiben klein
+    const kp::Mesh mesh = rectangleMesh(a, b, 0.07);  // coarse: the dense eigenvalue problems stay small
     REQUIRE(mesh.errorText.empty());
     const kp::PlateSystem without = kp::buildSystem(mesh, element, stiffness, kp::SupportType::HingedAxisParallel);
     REQUIRE(without.errorText.empty());
@@ -892,7 +893,7 @@ TEST_CASE("Loop body KQ46 point springs")
     CHECK(hz(mo.lambda(0)) == doctest::Approx(f1).epsilon(0.01));
     CHECK(hz(mm.lambda(0)) == doctest::Approx(hz(target[0])).epsilon(0.01));
     CHECK(hz(mm.lambda(1)) == doctest::Approx(hz(target[1])).epsilon(0.01));
-    // M bleibt, K waechst nur um die Feder: die Spur von K steigt um k Σ N²
+    // M stays, K grows only by the spring: the trace of K rises by k Σ N²
     const kp::Sampling ab = kp::sampling(without, element, place);
     REQUIRE(ab.inMesh);
     double n2 = 0.0;
@@ -906,8 +907,8 @@ TEST_CASE("Loop body KQ46 point springs")
     CHECK(traceWith - traceWithout == doctest::Approx(spring * n2).epsilon(1e-6));
     CHECK(with.m.values == without.m.values);
 
-    // --- gegen die Rechnung im Modenraum (wie `harfe_saiten.py`): K = diag(λ) + k φ φᵀ ---------------
-    // mit allen Moden des Netzes dasselbe System; mit den ersten 60 nahe daran
+    // --- against the calculation in modal space (like `harfe_saiten.py`): K = diag(λ) + k φ φᵀ ---------------
+    // with all modes of the mesh the same system; with the first 60 close to it
     for (const int count : {static_cast<int>(mo.lambda.size()), 60})
     {
         Eigen::VectorXd phi(count);
@@ -926,7 +927,7 @@ TEST_CASE("Loop body KQ46 point springs")
         CHECK(hz(l.eigenvalues()(1)) == doctest::Approx(hz(mm.lambda(1))).epsilon(limit));
     }
 
-    // --- am feineren Netz: die Feder wird nur wenig weicher ----------------------------------------
+    // --- on the finer mesh: the spring becomes only slightly softer ----------------------------------------
     {
         const kp::Mesh fine = rectangleMesh(a, b, 0.045);
         REQUIRE(fine.errorText.empty());
@@ -937,7 +938,7 @@ TEST_CASE("Loop body KQ46 point springs")
         CHECK(fineHz == doctest::Approx(hz(mm.lambda(0))).epsilon(0.005));
     }
 
-    // --- die Daempfung (KQ49 a): die Energie in der Feder traegt deren Verlustfaktor ----------------
+    // --- the damping (KQ49 a): the energy in the spring carries its loss factor ----------------
     {
         const kp::DeformationEnergy energy(with, element, stiffness, 1);
         kp::Damping law;
@@ -947,13 +948,13 @@ TEST_CASE("Loop body KQ46 point springs")
         const Eigen::VectorXd column = mm.shapes.col(0);
         mode.form.assign(column.data(), column.data() + column.size());
         const double w = kp::valueAt(ab, mode.form);
-        const double share = spring * w * w / mm.lambda(0);  // U_F / U bei einer bezueglich M normierten Form
+        const double share = spring * w * w / mm.lambda(0);  // U_F / U for a shape normalized with respect to M
         CHECK(share > 0.1);
         CHECK(share < 0.6);
         const double etaLaw = law.lossFactor(mode.frequencyHz);
 
         kp::Evaluation out(with, element, {}, {}, {}, law, &energy, {0.0});
-        // ohne Federn in der Auswertung: wie bisher das Gesetz
+        // without springs in the evaluation: the law as before
         CHECK(out.values(mode).lossFactor == etaLaw);
         CHECK(out.values(mode).springShare == 0.0);
         out.setPointSprings(with, element, {{place, spring, 0.0, "test"}});
@@ -961,19 +962,19 @@ TEST_CASE("Loop body KQ46 point springs")
         CHECK(withoutLoss.springShare == doctest::Approx(share).epsilon(1e-6));
         CHECK(withoutLoss.lossFactor == doctest::Approx((1.0 - share) * etaLaw).epsilon(1e-6));
         REQUIRE(withoutLoss.materialShare.size() == 1);
-        CHECK(withoutLoss.materialShare[0] == doctest::Approx(1.0).epsilon(1e-12));  // auf die Werkstoffe normiert
+        CHECK(withoutLoss.materialShare[0] == doctest::Approx(1.0).epsilon(1e-12));  // normalized to the materials
         out.setPointSprings(with, element, {{place, spring, 0.5, "test"}});
         CHECK(out.values(mode).lossFactor == doctest::Approx((1.0 - share) * etaLaw + share * 0.5).epsilon(1e-6));
-        // eine Feder mit dem Verlust des Gesetzes aendert nichts
+        // a spring with the loss of the law changes nothing
         out.setPointSprings(with, element, {{place, spring, etaLaw, "test"}});
         CHECK(out.values(mode).lossFactor == doctest::Approx(etaLaw).epsilon(1e-9));
-        // ohne die Verformungsenergie: derselbe Anteil aus ½ (2πf)²
+        // without the strain energy: the same share from ½ (2πf)²
         kp::Evaluation simple(with, element, {}, {}, {}, law);
         simple.setPointSprings(with, element, {{place, spring, 0.0, "test"}});
         CHECK(simple.values(mode).springShare == doctest::Approx(share).epsilon(1e-6));
     }
 
-    // --- der Bauplan: `baueSystem` setzt seine Federn ------------------------------------------------
+    // --- the build plan: `buildSystem` sets its springs ------------------------------------------------
     kp::BuildPlan plan;
     plan.title = "Test";
     plan.materials = {mat};
@@ -987,16 +988,16 @@ TEST_CASE("Loop body KQ46 point springs")
     REQUIRE(kp::check(springMounted).empty());
     const kp::PlateSystem planWith = kp::buildSystem(mesh, element, springMounted);
     REQUIRE(planWith.errorText.empty());
-    // ohne Federn Bit fuer Bit die Platte wie bisher; `baueSystemOhnePunktfedern` laesst sie weg
+    // without springs bit for bit the plate as before; `buildSystemWithoutPointSprings` leaves them out
     CHECK(kp::buildSystemWithoutPointSprings(mesh, element, springMounted).k.values == planWithout.k.values);
     kp::PlateSystem byHand = planWithout;
     kp::setPointSprings(byHand, element, springMounted.pointSprings);
     CHECK(planWith.k.values == byHand.k.values);
     CHECK(planWith.m.values == planWithout.m.values);
-    CHECK(planWith.mass == planWithout.mass);  // eine Feder wiegt nichts
+    CHECK(planWith.mass == planWithout.mass);  // a spring weighs nothing
     CHECK(frequencies(planWith, 1)[0] > 1.05 * frequencies(planWithout, 1)[0]);
 
-    // was `pruefe` abweist
+    // what `check` rejects
     {
         kp::BuildPlan p = springMounted;
         p.pointSprings[0].stiffness = -1.0;
@@ -1008,11 +1009,11 @@ TEST_CASE("Loop body KQ46 point springs")
         p.pointSprings[0].place = {a + 0.1, 0.1};
         CHECK_FALSE(kp::check(p).empty());
         p = springMounted;
-        p.plate.holes = {{{0.16, 0.14}, {0.21, 0.14}, {0.21, 0.19}, {0.16, 0.19}}};  // um die erste Feder
+        p.plate.holes = {{{0.16, 0.14}, {0.21, 0.14}, {0.21, 0.19}, {0.16, 0.19}}};  // around the first spring
         CHECK_FALSE(kp::check(p).empty());
     }
 
-    // die Datei: `pointSprings` immer geschrieben (Fassung 9), Hin- und Rueckweg; Fassung 8 ohne das Feld
+    // the file: `pointSprings` always written (version 9), round trip; version 8 without the field
     CHECK(kp::kBuildPlanVersion >= 9);
     REQUIRE(alsJson(plan).contains(QStringLiteral("pointSprings")));
     CHECK(alsJson(plan).value(QStringLiteral("pointSprings")).toArray().isEmpty());
@@ -1032,6 +1033,6 @@ TEST_CASE("Loop body KQ46 point springs")
     REQUIRE(fromJson(acht, old));
     CHECK(old.pointSprings.empty());
     CHECK(old == plan);
-    // der Abdruck haengt an den Federn
+    // the fingerprint depends on the springs
     CHECK(buildPlanFingerprint(springMounted) != buildPlanFingerprint(plan));
 }

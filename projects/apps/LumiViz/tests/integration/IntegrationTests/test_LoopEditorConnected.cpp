@@ -1,18 +1,18 @@
 /**
  ****************************************************************************************
- * @file   test_LoopEditorVerbunden.cpp
- * @brief  Tabs und Akkorde, Stufe 26d: Hammer-on, Pull-off, Slide und Bend im
- *         Instrument-Editor setzen und zeigen (docs/audio/Saiten_Konzept.md S-L3 a A–G,
- *         S-T5 a C, E; Skizzen gebilligt, Patrik S136/S137)
+ * @file   test_LoopEditorConnected.cpp
+ * @brief  Tabs and chords, stage 26d: setting and showing hammer-on, pull-off, slide and
+ *         bend in the instrument editor (docs/audio/Saiten_Konzept.md S-L3 a A–G,
+ *         S-T5 a C, E; sketches approved, Patrik S136/S137)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton und ohne gezeigtes Fenster; Menue und Dialog ueber die Bedienhilfe abgefangen.
- * Bedient wird ueber den Editor: die Aenderung kommt im Loop an. Die Vorlagen und die
- * Schrift der Hoehe ohne Qt-Anwendung. `LUMIVIZ_EDITOR_VERBUNDEN_BILD=<datei.png>` legt ein
- * Bild des Editors ab.
+ * Without sound and without a shown window; menu and dialog intercepted by the operation helper.
+ * Operated through the editor: the change arrives in the loop. The templates and the
+ * lettering of the height without a Qt application. `LUMIVIZ_EDITOR_VERBUNDEN_BILD=<datei.png>` stores an
+ * image of the editor.
  ****************************************************************************************
  */
 
@@ -59,7 +59,7 @@ Instrument guitar()
     return i;
 }
 
-/// „Mel": A3 auf 0, B3 auf 2, C4 auf 4, G3 auf 8 (alle zwei Schritte lang).
+/// "Mel": A3 on 0, B3 on 2, C4 on 4, G3 on 8 (all two steps long).
 Loop probe(const QString& instrument)
 {
     Loop loop;
@@ -81,7 +81,7 @@ int slotOf(const Pattern& m, int step)
     return -1;
 }
 
-/// Im Menue (und seinen Untermenues) die Aktion mit diesem Text.
+/// The action with this text in the menu (and its submenus).
 QAction* find(QMenu& menu, const QString& text)
 {
     for (QAction* a : menu.actions())
@@ -100,7 +100,7 @@ TEST_CASE("Loop editor connected 26d: templates of the bend and the font of its 
     CHECK(bendText(1.0) == QStringLiteral("½"));
     CHECK(bendText(2.0) == QStringLiteral("full"));
     CHECK(bendText(3.0) == QStringLiteral("1½"));
-    CHECK(bendText(4.0) == QStringLiteral("2"));  // die Grenze nach S-L15 b
+    CHECK(bendText(4.0) == QStringLiteral("2"));  // the limit according to S-L15 b
     CHECK(kBendSemitonesMax == 4.0);
     CHECK(bendText(0.5) == QStringLiteral("¼"));
     CHECK(bendText(2.5) == QStringLiteral("1¼"));
@@ -111,12 +111,12 @@ TEST_CASE("Loop editor connected 26d: templates of the bend and the font of its 
     CHECK(bendTemplate(BendTemplate::BendRelease, 1.0) == std::vector<BendPoint>{{0.0, 0.0}, {0.3, 1.0}, {0.6, 1.0}, {0.9, 0.0}});
     CHECK(bendTemplate(BendTemplate::PreBend, 3.0) == std::vector<BendPoint>{{0.0, 3.0}});
     CHECK(bendTemplate(BendTemplate::PreBendRelease, 2.0) == std::vector<BendPoint>{{0.0, 2.0}, {0.5, 2.0}, {0.8, 0.0}});
-    CHECK(bendTemplate(BendTemplate::Bend, 9.0) == std::vector<BendPoint>{{0.0, 0.0}, {0.3, kBendSemitonesMax}});  // die Grenze
+    CHECK(bendTemplate(BendTemplate::Bend, 9.0) == std::vector<BendPoint>{{0.0, 0.0}, {0.3, kBendSemitonesMax}});  // the limit
     for (const BendTemplate art : {BendTemplate::None, BendTemplate::Bend, BendTemplate::BendRelease, BendTemplate::PreBend,
                                   BendTemplate::PreBendRelease})
         for (const double h : {1.0, 2.0, 3.0, 4.0}) CHECK(bendTemplateOf(bendTemplate(art, h)) == art);
     CHECK(bendTemplate(BendTemplate::Bend, 4.0) == std::vector<BendPoint>{{0.0, 0.0}, {0.3, 4.0}});
-    CHECK_FALSE(bendTemplateOf({{0.0, 0.0}, {0.5, 1.0}, {1.0, 0.5}}).has_value());  // eine eigene Form
+    CHECK_FALSE(bendTemplateOf({{0.0, 0.0}, {0.5, 1.0}, {1.0, 0.5}}).has_value());  // an own shape
     CHECK(bendHeight({{0.0, 0.5}, {0.5, 2.5}}) == 2.5);
 }
 
@@ -151,7 +151,7 @@ TEST_CASE("Loop editor connected 26d: through the editor — Legato and Slide in
         lumi::ui::setMenuObserverForTests([text](QMenu& menu) -> QAction* { return find(menu, text); });
     };
 
-    // E: unter den vier Haken zwei neue — Legato und Slide
+    // E: two new ones below the four check boxes — Legato and Slide
     QStringList checkBox;
     lumi::ui::setMenuObserverForTests([&](QMenu& menu) -> QAction* {
         for (QAction* a : menu.actions())
@@ -162,28 +162,28 @@ TEST_CASE("Loop editor connected 26d: through the editor — Legato and Slide in
     CHECK(checkBox == QStringList{QStringLiteral("Palm mute"), QStringLiteral("Let ring"), QStringLiteral("Tapping"),
                                QStringLiteral("Harmonic"), QStringLiteral("Legato (hammer-on / pull-off)"), QStringLiteral("Slide")});
 
-    // B3 auf 2 per Legato von A3: ein Hammer-on — im Loop, und die Planung kennt die vorige Note
+    // B3 on 2 by legato from A3: a hammer-on — in the loop, and the planning knows the previous note
     select(QStringLiteral("Legato (hammer-on / pull-off)"));
     rightClickOn(2);
     REQUIRE(!reported.isEmpty());
     CHECK(reported.back() == QStringLiteral("Legato (hammer-on / pull-off) on"));
     CHECK((mel().notes[static_cast<std::size_t>(slotOf(mel(), 2))].articulations & kLegato) != 0);
     CHECK(grid->grips()[static_cast<std::size_t>(slotOf(grid->pattern(), 2))].previous == slotOf(grid->pattern(), 0));
-    // Slide schliesst Legato aus
+    // Slide excludes Legato
     select(QStringLiteral("Slide"));
     rightClickOn(2);
     const int b3 = slotOf(mel(), 2);
     CHECK((mel().notes[static_cast<std::size_t>(b3)].articulations & kSlide) != 0);
     CHECK((mel().notes[static_cast<std::size_t>(b3)].articulations & kLegato) == 0);
-    // G3 auf 8 per Legato: ein Pull-off von der vorigen Note auf der G-Saite — das ist B3 (4. Bund);
-    // C4 dazwischen liegt nach Per chord auf der H-Saite (1. Bund)
+    // G3 on 8 by legato: a pull-off from the previous note on the G string — that is B3 (4th fret);
+    // C4 in between lies on the B string (1st fret) according to Per chord
     select(QStringLiteral("Legato (hammer-on / pull-off)"));
     rightClickOn(8);
     CHECK((mel().notes[static_cast<std::size_t>(slotOf(mel(), 8))].articulations & kLegato) != 0);
     CHECK(grid->grips()[static_cast<std::size_t>(slotOf(grid->pattern(), 8))].previous == slotOf(grid->pattern(), 2));
     CHECK_FALSE(grid->grips()[static_cast<std::size_t>(slotOf(grid->pattern(), 8))].connectionMissing);
 
-    // F: Bend and release an A3, dann die Hoehe 1½, dann keiner
+    // F: Bend and release on A3, then the height 1½, then none
     select(QStringLiteral("Bend and release"));
     rightClickOn(0);
     CHECK(reported.back() == QStringLiteral("Bend: Bend and release"));
@@ -191,7 +191,7 @@ TEST_CASE("Loop editor connected 26d: through the editor — Legato and Slide in
     select(QStringLiteral("Height 1½"));
     rightClickOn(0);
     CHECK(mel().notes[static_cast<std::size_t>(slotOf(mel(), 0))].bend == bendTemplate(BendTemplate::BendRelease, 3.0));
-    // das Menue zeigt, was gilt
+    // the menu shows what applies
     QStringList bendEntries;
     lumi::ui::setMenuObserverForTests([&](QMenu& menu) -> QAction* {
         auto* bend = menu.findChild<QMenu*>(QStringLiteral("instrumentBendMenu"));
@@ -205,12 +205,12 @@ TEST_CASE("Loop editor connected 26d: through the editor — Legato and Slide in
                                        QStringLiteral("Pre-bend"), QStringLiteral("Pre-bend and release"),
                                        QStringLiteral("Height ½"), QStringLiteral("Height full"),
                                        QStringLiteral("Height 1½ [x]"), QStringLiteral("Height 2"), QStringLiteral("Edit bend...")});
-    // S-L15 b: die Hoehe 2 (zwei Ganztoene) ueber das Menue
+    // S-L15 b: the height 2 (two whole tones) through the menu
     select(QStringLiteral("Height 2"));
     rightClickOn(0);
     CHECK(reported.back() == QStringLiteral("Bend: 2"));
     CHECK(mel().notes[static_cast<std::size_t>(slotOf(mel(), 0))].bend == bendTemplate(BendTemplate::BendRelease, 4.0));
-    // „None" steht auch im Untermenue Voice (31g)
+    // "None" is also in the submenu Voice (31g)
     lumi::ui::setMenuObserverForTests([](QMenu& menu) -> QAction* {
         return find(*menu.findChild<QMenu*>(QStringLiteral("instrumentBendMenu")), QStringLiteral("None"));
     });
@@ -218,7 +218,7 @@ TEST_CASE("Loop editor connected 26d: through the editor — Legato and Slide in
     CHECK(mel().notes[static_cast<std::size_t>(slotOf(mel(), 0))].bend.empty());
     CHECK(reported.back() == QStringLiteral("No bend"));
 
-    // G: Edit bend... — Pre-bend aus der Vorlage, dazu per Doppelklick ein Punkt in der Mitte
+    // G: Edit bend... — Pre-bend from the template, plus a point in the middle by double click
     select(QStringLiteral("Edit bend..."));
     bool seen = false;
     lumi::ui::setDialogObserverForTests([&](QDialog& dialog) {
@@ -229,9 +229,9 @@ TEST_CASE("Loop editor connected 26d: through the editor — Legato and Slide in
         REQUIRE(curve != nullptr);
         REQUIRE(templateValue != nullptr);
         REQUIRE(height != nullptr);
-        CHECK(templateValue->currentText() == QStringLiteral("None"));  // ohne Bend
+        CHECK(templateValue->currentText() == QStringLiteral("None"));  // without a bend
         CHECK(height->currentText() == QStringLiteral("full"));
-        REQUIRE(height->count() == 4);  // bis 2 Ganztoene (S-L15 b)
+        REQUIRE(height->count() == 4);  // up to 2 whole tones (S-L15 b)
         CHECK(height->itemText(3) == QStringLiteral("2"));
         templateValue->setCurrentIndex(templateValue->findText(QStringLiteral("Pre-bend")));
         Q_EMIT templateValue->activated(templateValue->currentIndex());
@@ -242,7 +242,7 @@ TEST_CASE("Loop editor connected 26d: through the editor — Legato and Slide in
                             Qt::NoModifier);
         QCoreApplication::sendEvent(curve, &doubled);
         CHECK(curve->points().size() == 2);
-        CHECK(templateValue->currentIndex() == -1);  // eine eigene Form: keine Vorlage mehr
+        CHECK(templateValue->currentIndex() == -1);  // an own shape: no longer a template
         return static_cast<int>(QDialog::Accepted);
     });
     rightClickOn(0);
@@ -256,9 +256,9 @@ TEST_CASE("Loop editor connected 26d: through the editor — Legato and Slide in
     CHECK(isSet[1].semitones == 1.0);
     CHECK(reported.back() == QStringLiteral("Edit bend"));
 
-    // in den Tab-Linien: ein Rechtsklick auf eine Zahl markiert ihre Note und oeffnet dasselbe Menue
+    // in the tab lines: a right click on a number marks its note and opens the same menu
     lumi::ui::setMenuObserverForTests([](QMenu& menu) -> QAction* {
-        // die Vorlage „Bend" im Untermenue (das Untermenue selbst heisst auch so)
+        // the template "Bend" in the submenu (the submenu itself has that name too)
         auto* bend = menu.findChild<QMenu*>(QStringLiteral("instrumentBendMenu"));
         return bend != nullptr ? find(*bend, QStringLiteral("Bend")) : nullptr;
     });
@@ -275,7 +275,7 @@ TEST_CASE("Loop editor connected 26d: through the editor — Legato and Slide in
     {
         editor.setAttribute(Qt::WA_DontShowOnScreen);
         editor.resize(1280, 820);
-        editor.show();  // das Layout steht erst nach dem Zeigen; auf den Bildschirm kommt nichts
+        editor.show();  // the layout is only settled after showing; nothing appears on the screen
         grid->showPitch(59);
         QCoreApplication::processEvents();
         CHECK(editor.grab().save(target));

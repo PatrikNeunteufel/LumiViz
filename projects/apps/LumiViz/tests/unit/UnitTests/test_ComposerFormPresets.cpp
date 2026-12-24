@@ -1,19 +1,19 @@
 /**
  ****************************************************************************************
  * @file   test_ComposerFormPresets.cpp
- * @brief  Composer, Stufe C4 Teil 2: Kurvenformen als Presets — Blenden und Stuecke
+ * @brief  Composer, stage C4 part 2: curve shapes as presets — fades and segments
  *         (docs/ui/Composer_Konzept.md §9)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Kein Fenster. Speichern, Listen, Laden und Loeschen in einer Test-Wurzel; die
- * zwei Arten liegen getrennt und lassen sich nicht vertauschen; ein eigenes
- * Preset verdraengt ein mitgeliefertes gleichen Namens, mitgelieferte bleiben
- * geschuetzt. Dazu: jedes mitgelieferte Preset des Repos laedt.
+ * No window. Saving, listing, loading and deleting in a test root; the
+ * two kinds are stored separately and cannot be mixed up; a user's own
+ * preset displaces a bundled one of the same name, bundled ones stay
+ * protected. In addition: every bundled preset of the repo loads.
  *
- * Rueckbau (Konzept §12): diese Datei loeschen, Zeile in Source.cmake nehmen.
+ * Removal (concept §12): delete this file, take the line out of Source.cmake.
  ****************************************************************************************
  */
 
@@ -31,7 +31,7 @@ using namespace lumi::composer;
 namespace
 {
 
-/// Setzt die Test-Wurzel und nimmt sie am Ende wieder weg.
+/// Sets the test root and removes it again at the end.
 struct Root
 {
     explicit Root(const QString& filePath) { formpresets::setRootForTests(filePath); }
@@ -66,24 +66,24 @@ TEST_SUITE("ComposerShapePresets")
         CHECK(filePath.endsWith(QStringLiteral("user/composer/fades/Mein Anlauf.lvfade")));
         REQUIRE(formpresets::save(QStringLiteral("Tal"), dip()));
 
-        // getrennte Listen
+        // separate lists
         CHECK(names(FormArt::Fade) == QStringList{QStringLiteral("Mein Anlauf")});
         CHECK(names(FormArt::Piece) == QStringList{QStringLiteral("Tal")});
 
         LevelShape loaded;
         REQUIRE(formpresets::load(filePath, FormArt::Fade, loaded));
         CHECK(same(loaded, fade));
-        // die andere Art wird abgelehnt, die Form bleibt, wie sie war
+        // the other kind is rejected, the shape stays as it was
         LevelShape untouched = dip();
         CHECK_FALSE(formpresets::load(filePath, FormArt::Piece, untouched));
         CHECK(same(untouched, dip()));
 
-        // der Name wird bereinigt; ein leerer ist keiner
+        // the name is cleaned up; an empty one is none
         REQUIRE(formpresets::save(QStringLiteral("  a/b:c  "), simpleFade(), &filePath));
         CHECK(QFileInfo(filePath).completeBaseName() == QStringLiteral("a_b_c"));
         CHECK_FALSE(formpresets::save(QStringLiteral("   "), simpleFade()));
 
-        // finden ohne Gross / Klein, loeschen
+        // find regardless of case, delete
         const formpresets::Entry valley = formpresets::find(FormArt::Piece, QStringLiteral("TAL"));
         REQUIRE_FALSE(valley.filePath.isEmpty());
         CHECK(formpresets::find(FormArt::Fade, QStringLiteral("Tal")).filePath.isEmpty());
@@ -97,7 +97,7 @@ TEST_SUITE("ComposerShapePresets")
         REQUIRE(dir.isValid());
         const Root root(dir.path());
 
-        // zwei mitgelieferte: von Hand in den Asset-Ordner der Test-Wurzel
+        // two bundled ones: by hand into the asset folder of the test root
         const QString asset = formpresets::assetFolder(FormArt::Fade);
         REQUIRE(QDir().mkpath(asset));
         for (const char* name : {"Linear", "Weich"})
@@ -114,19 +114,19 @@ TEST_SUITE("ComposerShapePresets")
         LevelShape loaded;
         REQUIRE(formpresets::load(formpresets::find(FormArt::Fade, QStringLiteral("Weich")).filePath,
                                   FormArt::Fade, loaded));
-        CHECK(loaded.points.front().form == CurveShape::SCurve);  // das eigene
+        CHECK(loaded.points.front().form == CurveShape::SCurve);  // the user's own
 
-        // ein mitgeliefertes loescht die App nicht
+        // the app does not delete a bundled one
         const formpresets::Entry linear = formpresets::find(FormArt::Fade, QStringLiteral("Linear"));
         REQUIRE(linear.bundled);
         CHECK_FALSE(formpresets::deleteEntry(FormArt::Fade, linear));
         CHECK(QFile::exists(linear.filePath));
-        // und auch nichts ausserhalb des Benutzerordners, selbst wenn der Eintrag es behauptet
+        // and nothing outside the user folder either, even if the entry claims so
         formpresets::Entry wrong = linear;
         wrong.bundled = false;
         CHECK_FALSE(formpresets::deleteEntry(FormArt::Fade, wrong));
 
-        // unlesbar oder fremd: abgelehnt
+        // unreadable or foreign: rejected
         QFile broken(QDir(asset).filePath(QStringLiteral("Kaputt.lvfade")));
         REQUIRE(broken.open(QIODevice::WriteOnly));
         broken.write("{ kein json");
@@ -162,9 +162,9 @@ TEST_SUITE("ComposerShapePresets")
                 }
                 else if (e.name == QLatin1String("Late fade in"))
                 {
-                    // Entscheid Patrik S100 (a): gedacht fuer den Clip-ANFANG — es beginnt
-                    // unten (der Clip laeuft unsichtbar) und endet auf dem Grundpegel.
-                    // Mitten im Clip gaebe es an seinem Anfang einen Sprung auf null.
+                    // Decision Patrik S100 (a): meant for the START of the clip — it begins
+                    // at the bottom (the clip runs invisibly) and ends at the base level.
+                    // In the middle of the clip there would be a jump to zero at its beginning.
                     CHECK(form.value(0.0) == doctest::Approx(0.0));
                     CHECK(form.value(0.5) == doctest::Approx(0.0));
                     CHECK(form.value(0.8) == doctest::Approx(0.5));
@@ -172,14 +172,14 @@ TEST_SUITE("ComposerShapePresets")
                 }
                 else
                 {
-                    // ein Stueck beginnt und endet auf dem Grundpegel — kein Sprung an den Raendern
+                    // a segment begins and ends at the base level — no jump at the edges
                     CHECK(form.value(0.0) == doctest::Approx(1.0));
                     CHECK(form.value(1.0) == doctest::Approx(1.0));
                 }
             }
             CHECK(bundled == (art == FormArt::Fade ? 7 : 4));
         }
-        // die sieben Formen aus C4 Teil 1 sind als Blenden da
+        // the seven shapes from C4 part 1 are present as fades
         LevelShape bezier;
         REQUIRE(formpresets::load(formpresets::find(FormArt::Fade, QStringLiteral("Bezier")).filePath,
                                   FormArt::Fade, bezier));

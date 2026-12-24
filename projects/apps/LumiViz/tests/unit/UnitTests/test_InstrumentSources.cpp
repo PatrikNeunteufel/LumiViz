@@ -1,25 +1,25 @@
 /**
  ****************************************************************************************
- * @file   test_InstrumentQuellen.cpp
- * @brief  Stufe 34f-2: der Waechter der Quellen — kein Wert einer mitgelieferten `.lvinst` aus einer Quelle, deren
- *         Werte nicht ausgeliefert werden duerfen; jeder Schluessel steht im Register; jede benutzte Quelle mit Pflicht
- *         zur Nennung steht in `instruments/CREDITS.md` (docs/audio/Instrumente_IC_Konzept.md IK2-12 a, WZ1 a, WZ2 a)
+ * @file   test_InstrumentSources.cpp
+ * @brief  Stage 34f-2: the guard of the sources — no value of a bundled `.lvinst` from a source whose
+ *         values must not be shipped; every key is in the register; every used source with an obligation
+ *         to be named is in `instruments/CREDITS.md` (docs/audio/Instrumente_IC_Konzept.md IK2-12 a, WZ1 a, WZ2 a)
  *
  * @author Patrik Neunteufel
  * @date   November 2026
  *
  * @details
- * Liest vom Arbeitsordner aus (die Test-Exe aus dem Projekt-Root starten): `asset/loop/instrument_quellen.json`, jede
- * `asset/loop/instruments/*.lvinst` und `asset/loop/instruments/CREDITS.md`. Gesehen werden je Instrument die
- * Schluessel der Kurven einer Kern-Schicht (`coreParams.<name>.sources`, Fassung 22) und die der Werte ohne Kurve
- * (`coreSources.<name>`, Fassung 23, QM1 a) — jeder Wert der Tafel muss dort stehen. Rot: ein unbekannter Schluessel,
- * eine Quelle mit `shippable: false`, ein Wert ohne Schluessel, eine Pflichtquelle, die in `CREDITS.md` fehlt — dann
- * `python asset/loop/make_instrument_credits.py` (schreibt die Datei ab der Marke neu).
+ * Reads from the working directory (start the test exe from the project root): `asset/loop/instrument_quellen.json`, every
+ * `asset/loop/instruments/*.lvinst` and `asset/loop/instruments/CREDITS.md`. Looked at per instrument are the
+ * keys of the curves of a core layer (`coreParams.<name>.sources`, version 22) and those of the values without a curve
+ * (`coreSources.<name>`, version 23, QM1 a) — every value of the parameter table must be there. Red: an unknown key,
+ * a source with `shippable: false`, a value without a key, a mandatory source that is missing in `CREDITS.md` — then
+ * `python asset/loop/make_instrument_credits.py` (rewrites the file from the marker on).
  *
- * **Schreiben** (QM1 a): `LUMIVIZ_KERN_QUELLEN_SCHREIBEN=1` liest jede mitgelieferte Kern-Datei, setzt die Quellen der
- * Werte ohne Kurve aus der Vorlage gleichen Namens (`membrane`, `bar`; sonst die der Tafel) und schreibt sie mit dem
- * Schreiber des Programms — **ohne neu zu stimmen** (Werte, Abdruecke und Bezug bleiben; der Diff ist nur die Fassung
- * und `coreSources`).
+ * **Writing** (QM1 a): `LUMIVIZ_KERN_QUELLEN_SCHREIBEN=1` reads every bundled core file, sets the sources of the
+ * values without a curve from the preset of the same name (`membrane`, `bar`; otherwise those of the table) and writes
+ * it with the writer of the program — **without tuning anew** (values, fingerprints and reference stay; the diff is
+ * only the version and `coreSources`).
  ****************************************************************************************
  */
 
@@ -89,7 +89,7 @@ Register readRegister(std::vector<std::string>* errorText = nullptr)
     return r;
 }
 
-/// Je Schluessel, wo er benutzt wird; dazu die Fehler einer `.lvinst` (als JSON) gegen das Register.
+/// Per key, where it is used; in addition the errors of an `.lvinst` (as JSON) against the register.
 struct Check
 {
     std::map<std::string, std::set<std::string>> used;
@@ -127,7 +127,7 @@ void checkInstrument(const Register& r, const std::string& name, const QJsonObje
             if (sources.empty()) p.errorText.push_back(wo + ": nennt keine Quelle");
             checkKeys(r, wo, sources, p);
         }
-        // QM1 a: die Werte ohne Kurve — jeder Wert der Tafel steht in `coreSources` mit seinen Quellen
+        // QM1 a: the values without a curve — every value of the table is in `coreSources` with its sources
         const lumi::core_models::CoreType* type = lumi::core_models::cores().type(core);
         if (type == nullptr)
         {
@@ -168,7 +168,7 @@ TEST_CASE("Instrument sources 34f: the register is complete and unique")
     const Register r = readRegister(&errorText);
     REQUIRE_MESSAGE(!r.empty(), "asset/loop/instrument_quellen.json not found — start from the project root");
     CHECK_MESSAGE(errorText.empty(), joined(errorText));
-    // die Eintraege aus IC §3, die nichts ausliefern lassen (IK2-12 a), und die eigene Vorgabe
+    // the entries from IC §3 that allow nothing to be shipped (IK2-12 a), and our own default
     REQUIRE(r.count("tu-note-violine") == 1);
     CHECK_FALSE(r.at("tu-note-violine").shippable);
     REQUIRE(r.count("weinzierl2017") == 1);
@@ -199,8 +199,8 @@ TEST_CASE("Instrument sources 34f: every bundled .lvinst names only known source
     }
     CHECK_MESSAGE(p.errorText.empty(), joined(p.errorText));
     MESSAGE(withCore << " instruments with a core, " << p.used.size() << " sources used");
-    CHECK(withCore >= 1);  // heute der Fluegel
-    // jede benutzte Pflichtquelle steht in CREDITS.md (sonst: python asset/loop/make_instrument_credits.py)
+    CHECK(withCore >= 1);  // today the grand piano
+    // every used mandatory source is in CREDITS.md (otherwise: python asset/loop/make_instrument_credits.py)
     QFile c(kCredits);
     REQUIRE_MESSAGE(c.open(QIODevice::ReadOnly), "asset/loop/instruments/CREDITS.md missing — make_instrument_credits.py");
     const std::string credits = QString::fromUtf8(c.readAll()).toStdString();
@@ -215,7 +215,7 @@ TEST_CASE("Instrument sources 34f: the guard turns red on an ND source; on an un
 {
     const Register r = readRegister();
     REQUIRE(!r.empty());
-    // QM1 a: die Werte ohne Kurve des Fluegels mit der eigenen Vorgabe; `wert` bekommt `wertQuellen`
+    // QM1 a: the values without a curve of the grand piano with our own default; `value` gets `valueSources`
     const auto withSources = [](const QJsonArray& sources, const QString& object = {}, const QJsonArray& valueSources = {}) {
         QJsonObject curve{{QStringLiteral("points"), QJsonArray{QJsonArray{21, 1.0}}}, {QStringLiteral("sources"), sources}};
         QJsonObject perValue;
@@ -237,7 +237,7 @@ TEST_CASE("Instrument sources 34f: the guard turns red on an ND source; on an un
           std::string::npos);
     CHECK(errorsOf(withSources({QStringLiteral("gibt-es-nicht")})).find("nicht im Register") != std::string::npos);
     CHECK(errorsOf(withSources({})).find("nennt keine Quelle") != std::string::npos);
-    // QM1 a: die Werte ohne Kurve — ND-Quelle, unbekannt, leer, fehlend
+    // QM1 a: the values without a curve — ND source, unknown, empty, missing
     const QJsonArray salamander{QStringLiteral("salamander")};
     const QString undamped = QStringLiteral("undampedFrom");
     REQUIRE(lumi::core_models::findSpec(lumi::core_models::cores().type("hammerString")->table, "undampedFrom") != nullptr);
@@ -268,8 +268,8 @@ TEST_CASE("Instrument sources 34f: the guard turns red on an ND source; on an un
 namespace
 {
 
-/// Die Werte mit den Quellen, die eine mitgelieferte Kern-Datei tragen soll (QM1 a): die der Vorlage gleichen Namens
-/// (`membrane`, `bar`), sonst die Vorgaben der Tafel (der Fluegel).
+/// The values with the sources that a bundled core file should carry (QM1 a): those of the preset of the same name
+/// (`membrane`, `bar`), otherwise the defaults of the table (the grand piano).
 lumi::core_models::Values expectedOf(const std::string& core, const std::string& name)
 {
     namespace kn = lumi::core_models;
@@ -282,7 +282,7 @@ lumi::core_models::Values expectedOf(const std::string& core, const std::string&
     if (core == kn::hammer::kCoreName)
         for (const kn::hammer::Preset& v : kn::hammer::templates())
             if (v.name == name) return kn::hammer::valuesOf(v);
-    // S192 (34j-8): jede Kern-Datei gegen ihre eigene Vorlage — die Tafel traegt nur die Quellen der ersten
+    // S192 (34j-8): every core file against its own preset — the table carries only the sources of the first
     if (core == kn::struckstring::kCoreName)
         for (const kn::struckstring::Preset& v : kn::struckstring::templates())
             if (v.name == name) return kn::struckstring::valuesOf(v);
@@ -324,8 +324,9 @@ TEST_CASE("Instrument sources QM1 a: the core files carry the sources of their p
             const kn::CoreType* type = kn::cores().type(core);
             REQUIRE(type != nullptr);
             const kn::Values target = expectedOf(core, name);
-            // ohne neu zu stimmen: nur der Block `coreSources` (die Werte, Abdruecke und der Bezug bleiben, wie sie sind);
-            // seit KL4 a (Fassung 24) dazu Werte, die der Datei fehlen, aus der Vorlage (am Fluegel `noteMin`/`noteMax`)
+            // without tuning anew: only the block `coreSources` (the values, fingerprints and the reference stay as
+            // they are); since KL4 a (version 24) also values that the file lacks, from the preset (on the grand piano
+            // `noteMin`/`noteMax`)
             if (write)
             {
                 s[QStringLiteral("coreSources")] = lumi::loop::sourcesToJson(type->table, target);
@@ -341,7 +342,7 @@ TEST_CASE("Instrument sources QM1 a: the core files carry the sources of their p
         }
         if (!coreFile) continue;
         ++withCore;
-        // KL4 a (Fassung 24): kein Umfang im Block `keyboard`
+        // KL4 a (version 24): no key range in the block `keyboard`
         if (write && o.contains(QStringLiteral("keyboard")))
         {
             QJsonObject keyboard = o.value(QStringLiteral("keyboard")).toObject();
@@ -359,7 +360,7 @@ TEST_CASE("Instrument sources QM1 a: the core files carry the sources of their p
             MESSAGE(d.toStdString() << " written — then instrument_catalog.py");
         }
         CHECK(o.value(QStringLiteral("version")).toInt() == lumi::loop::kInstrumentFormatVersion);
-        // und das Programm liest sie so: je Wert ohne Kurve die Quellen der Datei
+        // and the program reads them this way: per value without a curve the sources of the file
         lumi::loop::Instrument actual;
         REQUIRE(lumi::loop::fromJson(o, actual));
         for (const lumi::loop::Layer& s : actual.layers)
@@ -376,7 +377,12 @@ TEST_CASE("Instrument sources QM1 a: the core files carry the sources of their p
             }
         }
     }
-    CHECK(withCore == 36);  // S302 (31h-1): dazu grand_piano_glass, grand_piano_glass_thin; S274 (34m-9): dazu alphorn; S273 (34m-9): dazu trombone, trumpet; S262: dazu classical_guitar_6d (GS-4-1 a); S244 (34k-9): die fuenf Zupfinstrumente des Kerns pluckedString; S192: dazu accordion, harmonium, melodica, harmonica (34j-8); S181: dazu upright_piano, honky_tonk_piano, electric_grand_piano, clavinet_modal (34i); S180: grand_piano, neun Stabspiele (34g), sieben Trommeln (34h)
+    CHECK(withCore == 36);  // S302 (31h-1): added grand_piano_glass, grand_piano_glass_thin; S274 (34m-9): added
+                            // alphorn; S273 (34m-9): added trombone, trumpet; S262: added classical_guitar_6d (GS-4-1
+                            // a); S244 (34k-9): the five plucked instruments of the core pluckedString; S192: added
+                            // accordion, harmonium, melodica, harmonica (34j-8); S181: added upright_piano,
+                            // honky_tonk_piano, electric_grand_piano, clavinet_modal (34i); S180: grand_piano, nine
+                            // tone bar instruments (34g), seven drums (34h)
 }
 
 TEST_CASE("Instrument sources QM1 a: sources on the value — sanitize; compare; file")
@@ -388,16 +394,16 @@ TEST_CASE("Instrument sources QM1 a: sources on the value — sanitize; compare;
     kn::Values w = kn::drum::valuesOf(timpani);
     REQUIRE(w.sourcesOf("shellVolume") != nullptr);
     CHECK(*w.sourcesOf("shellVolume") == std::vector<std::string>{"packer1993"});
-    // die Tafel traegt die der ersten Vorlage (Tom): dort ist der Kessel die eigene Vorgabe
+    // the table carries those of the first preset (tom): there the shell is our own default
     CHECK(kn::findSpec(table, "shellVolume")->sources == std::vector<std::string>{"lumiviz"});
-    // die Quellen zaehlen nicht zum Vergleich (wie die Herkunft einer Kurve)
+    // the sources do not count toward the comparison (like the origin of a curve)
     kn::Values without = w;
     without.sources.clear();
     CHECK(without == w);
-    // richten: fehlende aus der Tafel, vorhandene bleiben, in der Reihenfolge der Tafel, keine an Kurven und Listeneintraegen
+    // sanitize: missing ones from the table, existing ones stay, in the order of the table, none on curves and list entries
     without.setSources("velocityMax", {"torin2014"});
     without.setSources("gibtEsNicht", {"lumiviz"});
-    CHECK(kn::sanitizeValues(table, without).empty());  // eine Quelle zu einem unbekannten Namen faellt still weg (kein Wert)
+    CHECK(kn::sanitizeValues(table, without).empty());  // a source for an unknown name is dropped silently (no value)
     REQUIRE(without.sourcesOf("velocityMax") != nullptr);
     CHECK(*without.sourcesOf("velocityMax") == std::vector<std::string>{"torin2014"});
     CHECK(*without.sourcesOf("shellVolume") == std::vector<std::string>{"lumiviz"});
@@ -406,7 +412,7 @@ TEST_CASE("Instrument sources QM1 a: sources on the value — sanitize; compare;
     for (const kn::ParameterSpec& a : table.values) withoutCurve += a.art != kn::ValueKind::Curve ? 1 : 0;
     CHECK(without.sources.size() == withoutCurve);
     for (const kn::Values& e : without.list("heads").entries) CHECK(e.sources.empty());
-    // die Datei: `coreSources` hin und zurueck, auch leer
+    // the file: `coreSources` there and back, also empty
     w.setSources("poisson", {});
     const QJsonObject j = lumi::loop::sourcesToJson(table, w);
     CHECK(j.size() == static_cast<qsizetype>(withoutCurve));
@@ -418,8 +424,8 @@ TEST_CASE("Instrument sources QM1 a: sources on the value — sanitize; compare;
 
 TEST_CASE("Instrument sources 34j-6: the presets of the core freeReed name only keys from the register")
 {
-    // die Dateien kommen mit 34j-8; bis dahin prueft der Waechter die Vorlagen selbst — jede Kurve je Taste und jeder
-    // Wert ohne Kurve nennt bekannte, auslieferbare Quellen
+    // the files come with 34j-8; until then the guard checks the presets themselves — every curve per key and every
+    // value without a curve names known, shippable sources
     const Register r = readRegister();
     REQUIRE(!r.empty());
     Check p;

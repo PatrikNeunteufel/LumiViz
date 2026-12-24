@@ -1,16 +1,16 @@
 /**
  ****************************************************************************************
  * @file   test_MilkdropSamplerName.cpp
- * @brief  Gates fuer die Sampler-Namensregel (S52), gepinnt am Quelltext der
- *         Referenz: ref/winamp_orig/…/vis_milk2/plugin.cpp:2955
+ * @brief  Gates for the sampler naming rule (S52), pinned to the source text of the
+ *         reference: ref/winamp_orig/…/vis_milk2/plugin.cpp:2955
  *
- * Drei Befunde aus dem Fehler-Log eines Blaetter-Laufs:
- *  - `sampler MilkDrop3_001` (praefixlos) wurde zu `3_001` — Datei nicht gefunden
- *  - `sampler tex` (3 Zeichen) warf `std::out_of_range`
- *  - Filter-Praefixe wurden nur klein und nur in einer Reihenfolge erkannt
+ * Three findings from the error log of a browsing run:
+ *  - `sampler MilkDrop3_001` (without prefix) became `3_001` — file not found
+ *  - `sampler tex` (3 characters) threw `std::out_of_range`
+ *  - Filter prefixes were detected only in lower case and only in one order
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  ****************************************************************************************
  */
 
@@ -27,15 +27,15 @@ TEST_SUITE("MilkdropSamplerName")
         // plugin.cpp:2955 — if (!strncmp(cd.Name,"sampler_",8)) … else Name pur
         CHECK(parseSamplerName("sampler_billy").root == "billy");
 
-        // Der Befund: praefixlos ist gueltig, der Name bleibt vollstaendig.
-        // Vorher lieferte substr(8) hier "3_001" und die Textur fehlte.
+        // The finding: without a prefix is valid, the name stays complete.
+        // Before, substr(8) returned "3_001" here and the texture was missing.
         CHECK(parseSamplerName("MilkDrop3_001").root == "MilkDrop3_001");
     }
 
     TEST_CASE("Short names are no crash")
     {
-        // `sampler tex` steht in 25 Presets des Packs; substr(8) auf drei
-        // Zeichen ist std::out_of_range, nicht bloss ein falscher Name.
+        // `sampler tex` is in 25 presets of the pack; substr(8) on three
+        // characters is std::out_of_range, not merely a wrong name.
         CHECK(parseSamplerName("tex").root == "tex");
         CHECK(parseSamplerName("").root.empty());
         CHECK(parseSamplerName("a").root == "a");
@@ -56,10 +56,10 @@ TEST_SUITE("MilkdropSamplerName")
             {"sampler_fc_bild", true, false},  {"sampler_FC_bild", true, false},
             {"sampler_pw_bild", false, true},  {"sampler_PW_bild", false, true},
             {"sampler_pc_bild", false, false}, {"sampler_PC_bild", false, false},
-            // Umgedrehte Formen — die Referenz erlaubt sie ausdruecklich
+            // Reversed forms — the reference explicitly allows them
             {"sampler_wf_bild", true, true},   {"sampler_cf_bild", true, false},
             {"sampler_wp_bild", false, true},  {"sampler_cp_bild", false, false},
-            // Auch ohne sampler_-Praefix
+            // Also without the sampler_ prefix
             {"PC_bild", false, false},
         };
         for (const Fall& f : cases)
@@ -74,17 +74,17 @@ TEST_SUITE("MilkdropSamplerName")
 
     TEST_CASE("A foreign pair of two letters stays part of the name")
     {
-        // Nur FW/FC/PW/PC (+ Umkehrungen) sind Praefixe — alles andere gehoert
-        // zum Dateinamen, sonst suchte `sampler_ab_bild` die Datei `bild`.
+        // Only FW/FC/PW/PC (+ reversals) are prefixes — everything else belongs
+        // to the file name, otherwise `sampler_ab_bild` would look for the file `image`.
         const auto parsed = parseSamplerName("sampler_ab_bild");
         CHECK(parsed.root == "ab_bild");
-        CHECK(parsed.bilinear);  // Vorbelegung: bilinear + wrap
+        CHECK(parsed.bilinear);  // Preset values: bilinear + wrap
         CHECK(parsed.wrap);
 
-        // Genau drei Zeichen nach dem Praefix-Test: "fw_" allein ist zu kurz
-        // (Bedingung ist size() > 3), bleibt also unveraendert.
+        // Exactly three characters after the prefix test: "fw_" alone is too short
+        // (the condition is size() > 3), so it stays unchanged.
         CHECK(parseSamplerName("fw_").root == "fw_");
-        // Der Unterstrich muss an Stelle 2 stehen.
+        // The underscore must be at position 2.
         CHECK(parseSamplerName("f_wbild").root == "f_wbild");
     }
 }

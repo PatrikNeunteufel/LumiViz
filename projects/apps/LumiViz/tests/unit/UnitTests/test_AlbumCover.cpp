@@ -1,14 +1,14 @@
 /**
  ****************************************************************************************
  * @file   test_AlbumCover.cpp
- * @brief  Albumcover lesen (S84): ID3v2.2/2.3/2.4, FLAC, MP4, Ordner-Datei
+ * @brief  Reading album covers (S84): ID3v2.2/2.3/2.4, FLAC, MP4, folder file
  *
  * @details
- * Die Dateien werden hier Byte fuer Byte nach Spezifikation gebaut — so ist
- * jeder Sonderfall (Unsynchronisation, UTF-16-Beschreibung, Front vor Rueck-
- * seite, FLAC hinter ID3) gezielt pruefbar, ohne echte Musik im Repo. Die
- * „Bilder" sind beliebige Bytes MIT 0xFF darin: verglichen wird byte-genau,
- * decodiert wird nicht.
+ * The files are built here byte by byte according to the specification — so
+ * every special case (unsynchronisation, UTF-16 description, front before back
+ * cover, FLAC behind ID3) can be checked specifically, without real music in the repo. The
+ * "pictures" are arbitrary bytes WITH 0xFF in them: they are compared byte for byte,
+ * nothing is decoded.
  ****************************************************************************************
  */
 
@@ -51,7 +51,7 @@ QByteArray syncsafe(quint32 v)
     return b;
 }
 
-/// Unterscheidbare „Bilder" mit 0xFF-Bytes (Unsynchronisations-Fall).
+/// Distinguishable "pictures" with 0xFF bytes (unsynchronisation case).
 const QByteArray kFront = QByteArray::fromHex("FFD8FFE000104A464946FF00FFAA01");
 const QByteArray kBack = QByteArray::fromHex("89504E470D0A1A0A0000FFEE");
 
@@ -90,7 +90,7 @@ QByteArray id3Tag(int version, const QList<QPair<QByteArray, QByteArray>>& frame
         }
         body = u;
     }
-    body.append(QByteArray(16, '\0'));  // Auffuellung
+    body.append(QByteArray(16, '\0'));  // padding
     QByteArray tag("ID3");
     tag.append(static_cast<char>(version));
     tag.append('\0');
@@ -113,8 +113,8 @@ QByteArray flacImage(int type, const QByteArray& image)
     QByteArray b = be32(static_cast<quint32>(type));
     const QByteArray mime("image/jpeg");
     b += be32(static_cast<quint32>(mime.size())) + mime;
-    b += be32(0);                    // Beschreibung leer
-    b += QByteArray(16, '\0');       // Breite, Hoehe, Tiefe, Farben
+    b += be32(0);                    // description empty
+    b += QByteArray(16, '\0');       // width, height, depth, colors
     b += be32(static_cast<quint32>(image.size())) + image;
     return b;
 }
@@ -175,10 +175,10 @@ TEST_SUITE("AlbumCover")
     TEST_CASE("ID3v2.4: syncsafe frame size and UTF-16 description")
     {
         QTemporaryDir dir;
-        // UTF-16 mit BOM: „ab" + zwei Nullbytes als Ende
+        // UTF-16 with BOM: "ab" + two zero bytes as the end
         const QByteArray description = QByteArray::fromHex("FFFE610062000000");
         QByteArray large = kFront;
-        large += QByteArray(200, 'x');  // > 127: syncsafe unterscheidet sich von be32
+        large += QByteArray(200, 'x');  // > 127: syncsafe differs from be32
         const QString p = write(dir, QStringLiteral("a.mp3"),
                                    id3Tag(4, {{"APIC", apic(3, large, 1, description)}}));
         CHECK(embeddedCover(p) == large);
@@ -241,7 +241,7 @@ TEST_SUITE("AlbumCover")
             box("ftyp", QByteArray("M4A ") + be32(0)) + box("mdat", QByteArray(500, 'm')) + moov;
         CHECK(embeddedCover(write(dir, QStringLiteral("a.m4a"), file)) == kFront);
 
-        // Gegenprobe: ohne covr kein Bild
+        // Counter-check: no picture without covr
         const QByteArray without = box("ftyp", QByteArray("M4A ") + be32(0)) +
                                 box("moov", box("udta", box("meta", be32(0))));
         CHECK(embeddedCover(write(dir, QStringLiteral("b.m4a"), without)).isEmpty());
@@ -252,7 +252,7 @@ TEST_SUITE("AlbumCover")
         QTemporaryDir dir;
         CHECK(embeddedCover(write(dir, QStringLiteral("a.wav"), "RIFF....WAVE"))
                   .isEmpty());
-        // ID3 mit Rahmen, der laenger sein will als der Tag
+        // ID3 with a frame that claims to be longer than the tag
         QByteArray broken("ID3");
         broken.append(static_cast<char>(3));
         broken.append(QByteArray(2, '\0'));

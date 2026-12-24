@@ -1,25 +1,27 @@
 /**
  ****************************************************************************************
- * @file   test_LoopStab.cpp
- * @brief  Loop, Stufe 34g: die mitgelieferten Instrumente des Kerns `bar` (Klasse 4, Platte und Stab)
+ * @file   test_LoopToneBar.cpp
+ * @brief  Loop, stage 34g: the bundled instruments of the core `bar` (family 4, plate and bar)
  *         (docs/audio/Instrumente_IC_Konzept.md 34g-5, KS1 a–KS4 a, IK2-11 a)
  *
  * @author Patrik Neunteufel
  * @date   November 2026
  *
  * @details
- * Liest vom Arbeitsordner aus — die Test-Exe aus dem Projekt-Root starten.
+ * Reads from the working directory — start the test exe from the project root.
  *
- * - **Schreiben** (Muster `grand_piano`, `test_LoopHammerSaite.cpp`): `LUMIVIZ_STAB_INSTRUMENTE_SCHREIBEN=1` schreibt
- *   die neun ausgelieferten Vorlagen (KS4 a) als `asset/loop/instruments/<name>.lvinst` mit dem Schreiber des
- *   Programms — ohne gestimmte Werte und Bezug. Danach je Datei `InstrumentTuneTool <datei> --all --reference`
- *   (stimmt den Pegel des Partners und die Fenster des Bogens, setzt den Bezug) und `python asset/loop/instrument_katalog.py`.
- * - **Waechter** (ohne zu stimmen): jede Datei lesbar, Kern `bar`, ihre Werte die der Vorlage (bis auf die gestimmten und
- *   den Bezug), die Tastatur nach dem Umfang; die Fenster des Vibraphons gleich denen aus IC (`werte/stab_ic.txt`) und
- *   der Ton aus den Werten der Datei Bit fuer Bit gleich dem IC-Abdruck. Ob die gestimmten Werte und der Bezug zu den
- *   Werten passen, pruefen `*Instrument Stimmen*` (Abdruck) und der Bezug dort.
- * - **Hoerproben** fuer HoerTest_Helper: `LUMIVIZ_34G_WAV=hoertest/listen/stab_34g` schreibt dort `liste.json`,
- *   `klaenge/` und `klaenge.sha256` (Konzept des Helpers §11, §12).
+ * - **Writing** (pattern `grand_piano`, `test_LoopHammerString.cpp`): `LUMIVIZ_STAB_INSTRUMENTE_SCHREIBEN=1` writes
+ *   the nine shipped presets (KS4 a) as `asset/loop/instruments/<name>.lvinst` with the writer of the
+ *   program — without tuned values and reference. Then per file `InstrumentTuneTool <file> --all --reference`
+ *   (tunes the level of the partner and the windows of the bow, sets the reference) and `python
+ *   asset/loop/instrument_catalog.py`.
+ * - **Guard** (without tuning): every file readable, core `bar`, its values those of the preset (except for the tuned
+ *   ones and the reference), the keyboard after the key range; the windows of the vibraphone equal to those from IC
+ *   (`werte/stab_ic.txt`) and the tone from the values of the file bit for bit equal to the IC fingerprint. Whether the
+ *   tuned values and the reference fit the values is checked by `*Instrument Stimmen*` (fingerprint) and the reference
+ *   there.
+ * - **Listening samples** for HoerTest_Helper: `LUMIVIZ_34G_WAV=hoertest/listen/stab_34g` writes there `liste.json`,
+ *   `klaenge/` and `sounds.sha256` (concept of the helper §11, §12).
  ****************************************************************************************
  */
 
@@ -67,7 +69,7 @@ QString fileOf(const tonebar::Preset& v)
     return QStringLiteral("asset/loop/instruments/") + QString::fromStdString(v.name) + QStringLiteral(".lvinst");
 }
 
-/// Ein Pedal rechts (Sustain) nur fuer Instrumente mit Daempfer (den Umfang traegt seit KL4 a die Tafel).
+/// A pedal on the right (Sustain) only for instruments with a damper (since KL4 a the table carries the key range).
 Keyboard keyboardOf(const tonebar::ToneBarPerformance& s)
 {
     Keyboard t;
@@ -79,7 +81,7 @@ Keyboard keyboardOf(const tonebar::ToneBarPerformance& s)
     return t;
 }
 
-/// Das Instrument einer Vorlage, wie es das Programm schreibt (die gestimmten Werte so, wie die Vorlage sie traegt).
+/// The instrument of a preset, as the program writes it (the tuned values as the preset carries them).
 Instrument instrumentOf(const tonebar::Preset& v)
 {
     Instrument i;
@@ -87,9 +89,9 @@ Instrument instrumentOf(const tonebar::Preset& v)
     Layer s;
     s.name = QString::fromStdString(v.title);
     s.coreName = QString::fromUtf8(tonebar::kCoreName.data(), static_cast<qsizetype>(tonebar::kCoreName.size()));
-    s.coreValues = tonebar::valuesOf(v);  // mit den Quellen der Vorlage (QM1 a)
-    // gerichtet, wie das Programm schreibt (eine leere Kurve bekommt die Vorgabe der Tafel im Umfang des Instruments);
-    // die gestimmten sind noch leer — das meldet das Richten, sie stimmt danach das Werkzeug
+    s.coreValues = tonebar::valuesOf(v);  // with the sources of the preset (QM1 a)
+    // sanitized as the program writes (an empty curve gets the default of the table within the key range of the
+    // instrument); the tuned ones are still empty — the sanitizing reports that, the tool tunes them afterwards
     std::vector<std::string> errorText;
     sanitizeLayer(s, &errorText);
     i.layers[0] = s;
@@ -97,7 +99,7 @@ Instrument instrumentOf(const tonebar::Preset& v)
     return i;
 }
 
-/// Die Bezuege aus IC (`werte/stab_ic.txt`): Abdruecke der Toene und die Fenster des Bogens.
+/// The references from IC (`werte/stab_ic.txt`): fingerprints of the tones and the windows of the bow.
 struct IcReference
 {
     std::map<std::string, std::string> fingerprint;
@@ -155,7 +157,7 @@ TEST_CASE("Loop tone bar 34g the bundled bar instruments carry their preset")
         QFile file(fileOf(v));
         if (!v.shipped)
         {
-            CHECK_FALSE(file.exists());  // KS4 a: die Steeldrum geht nicht mit
+            CHECK_FALSE(file.exists());  // KS4 a: the steel drum does not come along
             continue;
         }
         REQUIRE_MESSAGE(file.open(QIODevice::ReadOnly), "not found — LUMIVIZ_STAB_INSTRUMENTE_SCHREIBEN=1, then InstrumentTuneTool");
@@ -172,9 +174,9 @@ TEST_CASE("Loop tone bar 34g the bundled bar instruments carry their preset")
         CHECK(core_models::isUnmeasured(table, s.coreValues));
         ++checked;
 
-        // die Werte der Vorlage (gerichtet), ohne die gestimmten und den Bezug
+        // the values of the preset (sanitized), without the tuned ones and the reference
         core_models::Values target = tonebar::valuesFrom(v.performance);
-        (void)core_models::sanitizeValues(table, target);  // meldet die leeren gestimmten — die stimmt das Werkzeug
+        (void)core_models::sanitizeValues(table, target);  // reports the empty tuned ones — the tool tunes them
         for (const core_models::ParameterSpec& a : table.values)
         {
             if (a.tuned || a.name == table.referenceValue) continue;
@@ -184,7 +186,7 @@ TEST_CASE("Loop tone bar 34g the bundled bar instruments carry their preset")
             CHECK_MESSAGE(*w == *target.find(a.name), "stale — LUMIVIZ_STAB_INSTRUMENTE_SCHREIBEN=1, InstrumentTuneTool, instrument_catalog.py");
         }
 
-        // die Fenster des Bogens, vom Werkzeug am Modell gestimmt, Bit fuer Bit wie IC `Stimmung.inc` (KS3 a)
+        // the windows of the bow, tuned by the tool on the model, bit for bit like IC `Tuning.inc` (KS3 a)
         const tonebar::ToneBarPerformance performance = tonebar::performanceFrom(s.coreValues);
         if (performance.bow)
             for (const auto& [name, points] : icb.window)
@@ -193,7 +195,8 @@ TEST_CASE("Loop tone bar 34g the bundled bar instruments carry their preset")
                 CHECK(s.coreValues.curve(name).points == points);
             }
 
-        // der Ton aus den Werten der Datei Bit fuer Bit wie IC (wie test_InstrumentModelsStab: Mitte, Stufe −12)
+        // the tone from the values of the file bit for bit like IC (like test_InstrumentModelsStab: middle, velocity
+        // level −12)
         tonebar::ToneBarStroke n;
         n.note = (performance.noteMin + performance.noteMax) / 2;
         n.hz = 440.0 * std::exp2((n.note - 69) / 12.0);
@@ -208,14 +211,14 @@ TEST_CASE("Loop tone bar 34g the bundled bar instruments carry their preset")
 
 TEST_CASE("Loop tone bar 34g listening samples (LUMIVIZ_34G_WAV) — list for HoerTest_Helper: per instrument three placements and three strengths; IC against synth")
 {
-    // Werkzeug (Teilplan 34g-6): schreibt die Liste der Stabspiele im Format von HoerTest_Helper (dessen Konzept §11,
-    // §12, Schema 1; Muster der IC-Liste `hoertest/listen/ic/04_platte_stab`) in den Ordner der Variable — der Hoerort
-    // `…\cmake\hoerproben\LumiViz\stab_34g` (AU3, S182): `liste.json`, `klaenge/` und `klaenge.sha256`;
-    // die Liste und die Abdruecke kommen danach auch versioniert nach `hoertest/listen/stab_34g` (AU3-1 a). Gerechnet wie im
-    // Programm (rendereTon aus der Datei), 2 s gehalten, jeder Klang auf einen gemeinsamen Pegel (hoechstens −23 LUFS, ohne Spitze ueber
-    // 0,89; BS.1770-4, `AudioCore/Lautheit`;
-    // die Lautheit vorher steht als Messwert `lufs_vorher`). Ohne die Variable meldet er das und prueft nichts. Pruefen:
-    // `Hoertest.exe --liste-pruefen <ordner>/liste.json`.
+    // Tool (sub-plan 34g-6): writes the list of the bar instruments in the format of HoerTest_Helper (its concept §11,
+    // §12, schema 1; pattern of the IC list `hoertest/listen/ic/04_platte_stab`) into the folder of the variable — the
+    // listening location `…\cmake\hoerproben\LumiViz\stab_34g` (AU3, S182): `liste.json`, `klaenge/` and `sounds.sha256`;
+    // the list and the fingerprints afterwards also go versioned to `hoertest/listen/stab_34g` (AU3-1 a). Computed as
+    // in the program (renderTone from the file), held 2 s, every sound at one common level (at most −23 LUFS, without a
+    // peak above 0.89; BS.1770-4, `AudioCore/Lautheit`;
+    // the loudness before that is given as the measured value `lufs_before`). Without the variable it reports that and
+    // checks nothing. Checking: `Hoertest.exe --liste-pruefen <ordner>/liste.json`.
     const QString folder = qEnvironmentVariable("LUMIVIZ_34G_WAV");
     if (folder.isEmpty())
     {
@@ -226,8 +229,8 @@ TEST_CASE("Loop tone bar 34g listening samples (LUMIVIZ_34G_WAV) — list for Ho
     REQUIRE(QDir().mkpath(dir.filePath(QStringLiteral("klaenge"))));
     constexpr int kRate = 48000;
     constexpr int kHoldMs = 2000;
-    // der gemeinsame Pegel: hoechstens −23 LUFS (wie pv1), so tief, dass keine Spitze ueber 0,89 kommt (−1 dBFS; kurze
-    // Anschlaege haben eine grosse Spitze je Lautheit — IC waehlte deshalb −29,4)
+    // the common level: at most −23 LUFS (like pv1), low enough that no peak exceeds 0.89 (−1 dBFS; short
+    // strokes have a large peak for their loudness — IC therefore chose −29.4)
     constexpr double kTargetMax = -23.0;
     constexpr double kPeakMax = 0.89;
     const auto read = [](const QString& name) {
@@ -249,7 +252,7 @@ TEST_CASE("Loop tone bar 34g listening samples (LUMIVIZ_34G_WAV) — list for Ho
     std::vector<hoerliste::Sound> computed;
     const auto storeLine = [&](const Instrument& inst, const QString& instrument, int height, const Strength& st, const QString& version) {
         const QString id = inst.name + QStringLiteral("_") + QString::number(height) + QStringLiteral("_") + QString::fromLatin1(st.name);
-        if (ids.contains(id)) return id;  // derselbe Klang aus der Reihe der Lagen und aus einem Vergleich
+        if (ids.contains(id)) return id;  // the same sound from the series of registers and from a comparison
         ids << id;
         ToneSpec t;
         t.instrument = inst.name;
@@ -276,9 +279,9 @@ TEST_CASE("Loop tone bar 34g listening samples (LUMIVIZ_34G_WAV) — list for Ho
         return id;
     };
     const auto pointId = [&] { return QStringLiteral("p%1").arg(points.size() + 1, 3, 10, QLatin1Char('0')); };
-    // je Instrument drei Lagen und drei Staerken; die Steeldrum geht nicht mit (KS4 a), wird aber gehoert — aus dem Kern
-    // von LumiViz, gestimmt wie vom Werkzeug (Deluxe, LG1 a: die Liste von LumiViz loest IC 04 ab). Ihre Punkte kommen
-    // ans Ende, damit die Kennungen der uebrigen bleiben, auf die schon Antworten verweisen
+    // three registers and three strengths per instrument; the steel drum is not shipped (KS4 a) but is listened to —
+    // from the core of LumiViz, tuned as by the tool (Deluxe, LG1 a: the list of LumiViz replaces IC 04). Its items come
+    // at the end, so that the ids of the others stay, which answers already refer to
     const auto placementsAndStrengths = [&](const tonebar::Preset& v, const Instrument& inst, const QString& version) {
         const int placements[] = {v.performance.noteMin + 5, (v.performance.noteMin + v.performance.noteMax) / 2, v.performance.noteMax - 5};
         for (const int height : placements)
@@ -294,7 +297,7 @@ TEST_CASE("Loop tone bar 34g listening samples (LUMIVIZ_34G_WAV) — list for Ho
     };
     for (const tonebar::Preset& v : tonebar::templates())
         if (v.shipped) placementsAndStrengths(v, read(QString::fromStdString(v.name)), QStringLiteral("ic"));
-    // blind: das Modell aus IC gegen die Nachbildung gleichen Namens (IK2-8 a: nach dem Hoeren entscheidet Patrik)
+    // blind: the model from IC against the replica of the same name (IK2-8 a: Patrik decides after listening)
     int pairs = 0;
     for (const char* name : {"marimba", "vibraphone", "kalimba"})
     {
@@ -320,9 +323,10 @@ TEST_CASE("Loop tone bar 34g listening samples (LUMIVIZ_34G_WAV) — list for Ho
             placementsAndStrengths(v, preset::asFromFile(instrumentOf(v), name), QStringLiteral("deluxe"));
             ++deluxe;
         }
-    // der gemeinsame Pegel, jeder Klang nachgeregelt; stille kommen nicht in die Liste (PN2 a, S186 — ein Befund der
-    // ungemessenen Vorgaben: in der Hoehe bei kleiner Staerke zu schwacher Anschlag); vorher ohne Ton und gleich
-    // klingend heraus (LV6-3 a, LV6-1 a: die Kalimba wird linear gezupft, ihre Staerken klingen gleich)
+    // the common level, every sound readjusted; silent ones do not enter the list (PN2 a, S186 — a finding of the
+    // unmeasured defaults: at high pitches the strike is too weak at small strength); before that, those without tone
+    // and those sounding the same are taken out (LV6-3 a, LV6-1 a: the kalimba is plucked linearly, its strengths sound
+    // the same)
     const hoerliste::Cleaned cleaned = hoerliste::clean(sounds, measuredValues, points, computed, kRate);
     const hoerliste::Level level = hoerliste::match(computed, kRate, kTargetMax, kPeakMax);
     const double target = level.target;
@@ -358,7 +362,7 @@ TEST_CASE("Loop tone bar 34g listening samples (LUMIVIZ_34G_WAV) — list for Ho
     for (const QString& z : sums) text += z.toUtf8() + '\n';
     REQUIRE(checksumFile.write(text) > 0);
     checksumFile.close();
-    hoerliste::storeInRepo(dir);  // AU3-1 a: Liste und Abdruecke auch versioniert unter hoertest/listen/<liste>
+    hoerliste::storeInRepo(dir);  // AU3-1 a: list and fingerprints also versioned under hoertest/listen/<liste>
     MESSAGE(sounds.size() << " sounds, " << points.size() << " points (of these " << pairs << " pairs IC against synth) under " << folder.toStdString());
     MESSAGE("Level " << target << " LUFS; " << silence.size() << " silent (below −70 LUFS, not in the list, PN2 a): "
                      << silence.join(QStringLiteral(", ")).toStdString());
@@ -366,9 +370,9 @@ TEST_CASE("Loop tone bar 34g listening samples (LUMIVIZ_34G_WAV) — list for Ho
                                    << "; sounding the same, not in the list (LV6-1 a): " << cleaned.same.join(QStringLiteral(", ")).toStdString());
     CHECK(deluxe == 1);
     CHECK(pairs == 9);
-    // die mittleren Noten der Paare sind schon in der Reihe der Lagen
+    // the middle notes of the pairs are already in the series of registers
     CHECK(sounds.size() + silence.size() + cleaned.withoutTone.size() + cleaned.same.size() == 81 + 9 + 9 + 6);
-    // LV6-1 a: von der Kalimba bleibt je Ton a-12 (sie wird linear gezupft, KA1 a — Befund am Modell)
+    // LV6-1 a: of the kalimba only a-12 stays per tone (it is plucked linearly, KA1 a — finding on the model)
     CHECK(cleaned.same.size() == 6);
     CHECK(std::all_of(cleaned.same.begin(), cleaned.same.end(), [](const QString& id) { return id.startsWith(QStringLiteral("kalimba_")); }));
     CHECK(cleaned.withoutTone.isEmpty());

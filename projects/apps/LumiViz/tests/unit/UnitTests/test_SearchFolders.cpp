@@ -1,11 +1,11 @@
 /**
- * @file test_Suchordner.cpp
- * @brief Die Liste der Suchordner fuer Bilder und Texturen importierter Presets
- *        (core/Suchordner.hpp, Wunsch Patrik S116) — die Liste in den
- *        Einstellungen, die Suche einer Datei, und was MilkDrop daraus macht
+ * @file test_SearchFolders.cpp
+ * @brief The list of search folders for images and textures of imported presets
+ *        (core/SearchFolders.hpp, request by Patrik S116) — the list in the
+ *        settings, the search for a file, and what MilkDrop makes of it
  *
- * Ohne Fenster und ohne App: eigene Einstellungen (`LumiVizTest` /
- * `Suchordner`), Wegwerf-Ordner.
+ * Without a window and without the app: own settings (`LumiVizTest` /
+ * `Suchordner`), throwaway folder.
  */
 
 #include <doctest.h>
@@ -61,18 +61,18 @@ TEST_SUITE("SearchFolders")
         const OwnSettings settings;
 
         CHECK(so::list().isEmpty());
-        // der Ordner von frueher (`import/imageSearchDir`) ist der erste Eintrag
+        // the former folder (`import/imageSearchDir`) is the first entry
         QSettings().setValue(QLatin1String(so::kOldKey), QStringLiteral("D:\\Bilder\\avs"));
         CHECK(so::list() == QStringList{QStringLiteral("D:/Bilder/avs")});
 
-        // setzen: ohne Leeres, ohne Doppelte (auch anders geschrieben), in der Reihenfolge
+        // setting: without empty ones, without duplicates (spelled differently too), in order
         so::setList({QStringLiteral("D:/Bilder/avs"), QString(), QStringLiteral("  "), QStringLiteral("E:/Milk/"),
                         QStringLiteral("d:\\bilder\\AVS"), QStringLiteral("E:/Milk/textures")});
         CHECK(so::list() == QStringList{QStringLiteral("D:/Bilder/avs"), QStringLiteral("E:/Milk"),
                                          QStringLiteral("E:/Milk/textures")});
-        CHECK_FALSE(QSettings().contains(QLatin1String(so::kOldKey)));  // der alte Schluessel ist weg
+        CHECK_FALSE(QSettings().contains(QLatin1String(so::kOldKey)));  // the old key is gone
 
-        // eine leere Liste bleibt leer — der alte Ordner kommt nicht zurueck
+        // an empty list stays empty — the old folder does not come back
         QSettings().setValue(QLatin1String(so::kOldKey), QStringLiteral("D:/alt"));
         so::setList({});
         CHECK(so::list().isEmpty());
@@ -90,16 +90,16 @@ TEST_SUITE("SearchFolders")
         const QString low = file(tmp, QStringLiteral("zwei/pack/bild.jpg"));
         REQUIRE(QDir().mkpath(one));
 
-        CHECK(so::findFile(QStringLiteral("texer_circle.bmp")).isEmpty());  // die Liste ist leer
+        CHECK(so::findFile(QStringLiteral("texer_circle.bmp")).isEmpty());  // the list is empty
         so::setList({one, QStringLiteral("X:/gibt/es/nicht"), two});
         CHECK(so::findFile(QStringLiteral("texer_circle.bmp")) == inTwo);
-        CHECK(so::findFile(QStringLiteral("pack/bild.jpg")) == low);              // mit Unterordner, wie genannt
-        CHECK(so::findFile(QStringLiteral("C:\\Winamp\\avs\\texer_circle.bmp")) == inTwo);  // ein fremder Pfad: nur der Name
-        CHECK(so::findFile(QStringLiteral("bild.jpg")).isEmpty());                 // nicht in Unterordnern gesucht
+        CHECK(so::findFile(QStringLiteral("pack/bild.jpg")) == low);              // with a subfolder, as named
+        CHECK(so::findFile(QStringLiteral("C:\\Winamp\\avs\\texer_circle.bmp")) == inTwo);  // a foreign path: only the name
+        CHECK(so::findFile(QStringLiteral("bild.jpg")).isEmpty());                 // subfolders are not searched
         CHECK(so::findFile(QStringLiteral("fehlt.bmp")).isEmpty());
         CHECK(so::findFile(QString()).isEmpty());
-        CHECK(so::findFile(QStringLiteral("pack")).isEmpty());                     // ein Ordner ist keine Datei
-        // dieselbe Datei in einem frueheren Ordner gewinnt
+        CHECK(so::findFile(QStringLiteral("pack")).isEmpty());                     // a folder is not a file
+        // the same file in an earlier folder wins
         const QString inOne = file(tmp, QStringLiteral("eins/texer_circle.bmp"));
         CHECK(so::findFile(QStringLiteral("texer_circle.bmp")) == inOne);
     }
@@ -117,7 +117,7 @@ TEST_SUITE("SearchFolders")
         const QString star = file(tmp, QStringLiteral("sammlung/sprites/stern.png"));
         const QString lose = file(tmp, QStringLiteral("sammlung/wolke.png"));
 
-        // ohne Liste: beim Preset liegt nichts
+        // without a list: nothing lies with the preset
         CHECK(lumi::milkdrop::resolveTextureFile(presets, QStringLiteral("lines2")).isEmpty());
         CHECK(lumi::milkdrop::resolveSpriteFile(presets, QStringLiteral("stern.png")).isEmpty());
         CHECK(lumi::milkdrop::textureSearchDirs(QString()).isEmpty());
@@ -127,15 +127,15 @@ TEST_SUITE("SearchFolders")
         CHECK(lumi::milkdrop::resolveTextureFile(presets, QStringLiteral("wolke")) == lose);
         CHECK(lumi::milkdrop::resolveSpriteFile(presets, QStringLiteral("stern.png")) == star);
         CHECK(lumi::milkdrop::resolveSpriteFile(presets, QStringLiteral("textures\\lines2.jpg")) == lines);
-        // auch ein Knoten ohne Preset-Ordner findet es
+        // a node without a preset folder finds it too
         CHECK(lumi::milkdrop::resolveTextureFile(QString(), QStringLiteral("lines2")) == lines);
-        // die Ordner der Liste stehen hinter denen des Presets
+        // the folders of the list come after those of the preset
         const QStringList dirs = lumi::milkdrop::textureSearchDirs(presets);
         CHECK(dirs.first() == QDir(presets).absolutePath() + QStringLiteral("/textures"));
         CHECK(dirs.mid(dirs.size() - 3) == QStringList{collection + QStringLiteral("/textures"),
                                                        collection + QStringLiteral("/sprites"), collection});
 
-        // was beim Preset liegt, gilt zuerst
+        // what lies with the preset applies first
         const QString besidePreset = file(tmp, QStringLiteral("auswahl/textures/lines2.png"));
         CHECK(lumi::milkdrop::resolveTextureFile(presets, QStringLiteral("lines2")) == besidePreset);
     }

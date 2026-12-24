@@ -1,14 +1,14 @@
 /**
  ****************************************************************************************
- * @file   test_LoopPegelFenster.cpp
- * @brief  Loop: der Pegel im Creator und im Fenster Instruments (Match level, Messung auf einem Thread)
+ * @file   test_LoopLevelWindow.cpp
+ * @brief  Loop: the level in the creator and in the window Instruments (Match level, measurement on a thread)
  *
  * @author Patrik Neunteufel
  * @date   December 2026
  *
  * @details
- * Die Messung selbst und die mitgelieferten Instrumente prueft `test_LoopPegel.cpp` (ReferenceTests);
- * bis S304 (TA1 a) standen diese Faelle dort.
+ * The measurement itself and the bundled instruments are checked by `test_LoopLevel.cpp` (ReferenceTests);
+ * until S304 (TA1 a) these cases were there.
  ****************************************************************************************
  */
 
@@ -59,8 +59,8 @@ constexpr int kRate = 44100;
 
 TEST_SUITE("LoopLevelWindow")
 {
-    // Stufe 27f (S139, Entscheid Patrik LL14 a): Match level im Creator und im Fenster Instruments —
-    // eigene Instrumente in einem Wegwerf-Ordner, die Rueckfrage ueber `setzeDialogBeobachterFuerTests`
+    // Stage 27f (S139, decision Patrik LL14 a): Match level in the creator and in the window Instruments;
+    // own instruments in a throwaway folder, the confirmation through `setDialogObserverForTests`
     TEST_CASE("Loop level 27f: Match in the Creator; the confirmation when saving; the marker in the window Instruments")
     {
         int argc = 1;
@@ -79,18 +79,18 @@ TEST_SUITE("LoopLevelWindow")
             }
         } back;
 
-        // --- die Abweichung: ein Instrument doppelt so laut liegt 6,02 dB ueber dem Bezug
+        // --- the deviation: an instrument twice as loud lies 6.02 dB above the reference
         Instrument organ = *findInstrument(QStringLiteral("organ"));
         REQUIRE(distanceToReference(organ, kRate).has_value());
-        CHECK(std::abs(*distanceToReference(organ, kRate)) <= 0.05);  // mitgeliefert: auf dem Bezug
+        CHECK(std::abs(*distanceToReference(organ, kRate)) <= 0.05);  // bundled: on the reference
         Instrument loudness = organ;
         loudness.loudness = organ.loudness * 2.0;
         CHECK(*distanceToReference(loudness, kRate) == doctest::Approx(20.0 * std::log10(2.0)).epsilon(0.01));
         CHECK(*volumeAtReference(loudness, kRate) == doctest::Approx(organ.loudness).epsilon(0.001));
         CHECK_FALSE(distanceToReference(*findInstrument(QStringLiteral("drum_kick")), kRate).has_value());
 
-        // --- im Creator: die Anzeige, Match
-        InstrumentCreator creator;  // nicht gezeigt
+        // --- in the creator: the display, Match
+        InstrumentCreator creator;  // not shown
         creator.openInstrument(loudness);
         auto* row = creator.findChild<QLabel*>(QStringLiteral("creatorLoudness"));
         auto* match = creator.findChild<QPushButton*>(QStringLiteral("creatorMatch"));
@@ -110,21 +110,21 @@ TEST_SUITE("LoopLevelWindow")
         CHECK(creator.instrument().loudness == doctest::Approx(organ.loudness).epsilon(0.001));
         CHECK(row->text() == QStringLiteral("as loud as the other instruments"));
         CHECK_FALSE(match->isEnabled());
-        // ueber 1 geht es auch (LL6 a): ein leises wird angehoben
+        // above 1 works too (LL6 a): a soft one is raised
         creator.change([](Instrument& i) { i.loudness = 0.05; });
         creator.measureDistance();
         CHECK(row->text().endsWith(QStringLiteral("dB quieter than the other instruments")));
         REQUIRE(creator.match());
         CHECK(std::abs(*creator.distance()) <= 0.05);
 
-        // --- Drums: nicht zu messen, sie folgen den Kits
+        // --- drums: not measurable, they follow the kits
         creator.openInstrument(*findInstrument(QStringLiteral("drum_kick")));
         creator.measureDistance();
         CHECK_FALSE(creator.distance().has_value());
         CHECK(row->text() == QStringLiteral("Drums follow the kits"));
         CHECK_FALSE(match->isEnabled());
 
-        // --- beim Speichern: weicht es ab, fragt der Creator — Save as it is, Match and save, Cancel
+        // --- on saving: if it deviates, the creator asks: Save as it is, Match and save, Cancel
         QString response;
         int prompts = 0;
         QString askText;
@@ -134,14 +134,14 @@ TEST_SUITE("LoopLevelWindow")
                 ++prompts;
                 auto& box = dynamic_cast<QMessageBox&>(d);
                 askText = box.text();
-                // leer = abbrechen (ein leerer Name faende mit findChild jeden Knopf)
+                // empty = cancel (an empty name would find any button with findChild)
                 if (response.isEmpty())
                     box.button(QMessageBox::Cancel)->click();
                 else if (auto* button = d.findChild<QPushButton*>(response))
                     button->click();
                 return static_cast<int>(QDialog::Accepted);
             }
-            // der Name der eigenen Kopie: der Vorschlag
+            // the name of the own copy: the suggestion
             if (auto* saveButton = d.findChildren<QPushButton*>().isEmpty() ? nullptr : d.findChildren<QPushButton*>().last())
                 saveButton->click();
             return static_cast<int>(QDialog::Accepted);
@@ -153,33 +153,33 @@ TEST_SUITE("LoopLevelWindow")
         REQUIRE(holeInstrument(QStringLiteral("user:loud_organ"), own));
         creator.openInstrument(own);
         creator.change([](Instrument& i) { i.description = QStringLiteral("loud"); });
-        // abbrechen: nichts geschrieben
+        // cancel: nothing written
         response.clear();
         save->click();
         CHECK(prompts == 1);
         CHECK(askText == QStringLiteral("Loud Organ is 6.0 dB louder than the other instruments. Match its level before saving?"));
         CHECK(creator.changed());
-        // so lassen: geschrieben, wie es ist
+        // leave it: written as it is
         response = QStringLiteral("creatorLevelKeep");
         save->click();
         CHECK(prompts == 2);
         CHECK_FALSE(creator.changed());
         REQUIRE(holeInstrument(QStringLiteral("user:loud_organ"), own));
         CHECK(own.loudness == doctest::Approx(loudness.loudness));
-        // im Fenster Instruments: die Marke bei diesem eigenen
+        // in the window Instruments: the marker at this own one
         {
             InstrumentPalette window;
             window.reread();
-            window.waitForDistances();  // gemessen wird auf einem Thread (IP1 a)
+            window.waitForDistances();  // the measurement runs on a thread (IP1 a)
             REQUIRE(window.distanceOf(QStringLiteral("user:loud_organ")).has_value());
             CHECK(*window.distanceOf(QStringLiteral("user:loud_organ")) == doctest::Approx(6.02).epsilon(0.01));
-            CHECK_FALSE(window.distanceOf(QStringLiteral("organ")).has_value());  // mitgeliefert: keine
+            CHECK_FALSE(window.distanceOf(QStringLiteral("organ")).has_value());  // bundled: none
             const auto* tree = window.findChild<QTreeWidget*>(QStringLiteral("instrumentPaletteTree"));
             REQUIRE(tree != nullptr);
             const auto matches = tree->findItems(QStringLiteral("Loud Organ"), Qt::MatchExactly | Qt::MatchRecursive, 0);
             REQUIRE_FALSE(matches.isEmpty());
             CHECK(matches.front()->text(1) == QStringLiteral("+6.0 dB"));
-            CHECK(matches.front()->text(0) == QStringLiteral("Loud Organ"));  // der Name bleibt, wie er ist
+            CHECK(matches.front()->text(0) == QStringLiteral("Loud Organ"));  // the name stays as it is
             if (const QString image = qEnvironmentVariable("LUMIVIZ_MATCH_LEVEL_BILD"); !image.isEmpty())
             {
                 window.resize(330, 560);
@@ -187,7 +187,7 @@ TEST_SUITE("LoopLevelWindow")
                 CHECK(window.grab().save(image + QStringLiteral(".instruments.png")));
             }
         }
-        // angleichen und speichern: auf dem Bezug; danach fragt Save nicht mehr
+        // match and save: on the reference; after that Save no longer asks
         creator.change([](Instrument& i) { i.description = QStringLiteral("matched"); });
         response = QStringLiteral("creatorLevelMatchSave");
         save->click();
@@ -205,14 +205,14 @@ TEST_SUITE("LoopLevelWindow")
             window.waitForDistances();
             CHECK_FALSE(window.distanceOf(QStringLiteral("user:loud_organ")).has_value());
         }
-        // Save as... fragt ebenso (der Knopf ruft frageNachPegel vor dem Namen; der Name-Dialog
-        // laeuft ueber exec und wird hier nicht geoeffnet)
+        // Save as... asks as well (the button calls askForLevel before the name; the name dialog
+        // runs through exec and is not opened here)
         creator.change([](Instrument& i) { i.loudness *= 4.0; });
         response = QStringLiteral("creatorLevelKeep");
         CHECK(creator.askForLevel());
         CHECK(prompts == 4);
         response.clear();
-        CHECK_FALSE(creator.askForLevel());  // abgebrochen
+        CHECK_FALSE(creator.askForLevel());  // cancelled
         CHECK(saveAs->isEnabled());
 
         if (const QString image = qEnvironmentVariable("LUMIVIZ_MATCH_LEVEL_BILD"); !image.isEmpty())
@@ -238,19 +238,19 @@ TEST_SUITE("LoopLevelWindow")
         } back;
 
         Instrument loudness = *findInstrument(QStringLiteral("organ"));
-        loudness.loudness *= 2.0;  // 6,02 dB ueber dem Bezug
+        loudness.loudness *= 2.0;  // 6.02 dB above the reference
         loudness.title = QStringLiteral("Loud Organ");
         REQUIRE(saveOwn(loudness, QStringLiteral("loud_organ")));
         forgetRememberedDistances();
         const int previous = measuredDistanceCount();
         const QString soundRef = QStringLiteral("user:loud_organ");
 
-        // gebaut: gelesen, nichts gemessen
+        // built: read, nothing measured
         InstrumentPalette window;
         CHECK_FALSE(window.isStillMeasuring());
         CHECK(measuredDistanceCount() == previous);
 
-        // gezeigt bzw. neu gelesen: die Oberflaeche kommt sofort zurueck, der Wert noch nicht
+        // shown or reread: the interface returns at once, the value is not there yet
         window.reread();
         CHECK(window.isStillMeasuring());
         CHECK_FALSE(window.distanceOf(soundRef).has_value());
@@ -263,7 +263,7 @@ TEST_SUITE("LoopLevelWindow")
         REQUIRE(row() != nullptr);
         CHECK(row()->text(1).isEmpty());
 
-        // der Takt des Fensters sammelt das Ergebnis ein, die Spalte fuellt sich
+        // the window's timer collects the result, the column fills
         for (int round = 0; round < 600 && window.isStillMeasuring(); ++round)
         {
             QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
@@ -275,7 +275,7 @@ TEST_SUITE("LoopLevelWindow")
         CHECK(row()->text(1) == QStringLiteral("+6.0 dB"));
         CHECK(measuredDistanceCount() == previous + 1);
 
-        // ein zweites Fenster: gemerkt, sofort da, nicht noch einmal gemessen
+        // a second window: remembered, there at once, not measured again
         {
             InstrumentPalette second;
             second.reread();
@@ -285,7 +285,7 @@ TEST_SUITE("LoopLevelWindow")
             CHECK(measuredDistanceCount() == previous + 1);
         }
 
-        // geaendert: ein neuer Abdruck, also neu gemessen
+        // changed: a new fingerprint, hence measured again
         loudness.loudness *= 2.0;  // 12,04 dB
         REQUIRE(saveOwn(loudness, QStringLiteral("loud_organ")));
         window.reread();
@@ -295,8 +295,8 @@ TEST_SUITE("LoopLevelWindow")
         CHECK(*window.distanceOf(soundRef) == doctest::Approx(12.04).epsilon(0.01));
         CHECK(measuredDistanceCount() == previous + 2);
 
-        // laeuft noch eine Messung, wenn das Fenster stirbt, bricht es sie ab und wartet
-        loudness.loudness *= 1.5;  // ein Wert, der noch nicht gemerkt ist
+        // if a measurement is still running when the window dies, the window cancels it and waits
+        loudness.loudness *= 1.5;  // a value that is not remembered yet
         REQUIRE(saveOwn(loudness, QStringLiteral("loud_organ")));
         {
             InstrumentPalette brief;
@@ -314,24 +314,24 @@ TEST_SUITE("LoopLevelWindow")
         QApplication app{argc, argv};
         const Instrument organ = *findInstrument(QStringLiteral("organ"));
         Instrument loudness = organ;
-        loudness.loudness *= 2.0;  // 6,02 dB ueber dem Bezug
+        loudness.loudness *= 2.0;  // 6.02 dB above the reference
         forgetRememberedDistances();
         const int previous = measuredDistanceCount();
 
-        InstrumentCreator creator;  // nicht gezeigt
+        InstrumentCreator creator;  // not shown
         creator.openInstrument(loudness);
         const auto* row = creator.findChild<QLabel*>(QStringLiteral("creatorLoudness"));
         const auto* match = creator.findChild<QPushButton*>(QStringLiteral("creatorMatch"));
         REQUIRE(row != nullptr);
         REQUIRE(match != nullptr);
 
-        // was der Takt tut: nicht gemerkt, also auf dem Thread — die Oberflaeche kommt sofort zurueck
+        // what the timer does: not remembered, hence on the thread; the interface returns at once
         creator.startMeasurement();
         CHECK(creator.isStillMeasuring());
         CHECK_FALSE(creator.distance().has_value());
         CHECK(row->text() == QStringLiteral("Measuring loudness..."));
         CHECK_FALSE(match->isEnabled());
-        // der Takt des Creators sammelt das Ergebnis ein
+        // the creator's timer collects the result
         for (int round = 0; round < 600 && creator.isStillMeasuring(); ++round)
         {
             QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
@@ -344,7 +344,7 @@ TEST_SUITE("LoopLevelWindow")
         CHECK(match->isEnabled());
         CHECK(measuredDistanceCount() == previous + 1);
 
-        // gemerkt: ein zweiter Creator mit demselben Instrument zeigt es sofort, misst nicht noch einmal
+        // remembered: a second creator with the same instrument shows it at once and does not measure again
         {
             InstrumentCreator second;
             second.openInstrument(loudness);
@@ -355,30 +355,30 @@ TEST_SUITE("LoopLevelWindow")
             CHECK(measuredDistanceCount() == previous + 1);
         }
 
-        // waehrend der Messung geaendert: das Ergebnis gilt nicht mehr, gemessen wird das Instrument, wie es jetzt ist
-        creator.change([](Instrument& i) { i.loudness *= 0.75; });  // ein Wert, der noch nicht gemerkt ist
+        // changed during the measurement: the result no longer counts, the instrument is measured as it is now
+        creator.change([](Instrument& i) { i.loudness *= 0.75; });  // a value that is not remembered yet
         creator.startMeasurement();
         CHECK(creator.isStillMeasuring());
-        creator.change([&organ](Instrument& i) { i.loudness = organ.loudness; });  // auf dem Bezug, noch nicht gemerkt
-        creator.startMeasurement();  // laeuft schon: wartet auf die erste
+        creator.change([&organ](Instrument& i) { i.loudness = organ.loudness; });  // on the reference, not remembered yet
+        creator.startMeasurement();  // already running: waits for the first one
         creator.waitForDistance();
         REQUIRE(creator.distance().has_value());
         CHECK(std::abs(*creator.distance()) <= 0.05);
         CHECK(row->text() == QStringLiteral("as loud as the other instruments"));
         CHECK(measuredDistanceCount() == previous + 3);
 
-        // nicht messbar (Drums): ohne Thread
+        // not measurable (drums): without a thread
         creator.openInstrument(*findInstrument(QStringLiteral("drum_kick")));
         creator.startMeasurement();
         CHECK_FALSE(creator.isStillMeasuring());
         CHECK_FALSE(creator.distance().has_value());
         CHECK(row->text() == QStringLiteral("Drums follow the kits"));
 
-        // laeuft noch eine Messung, wenn der Creator stirbt, wartet er auf sie
+        // if a measurement is still running when the creator dies, the creator waits for it
         {
             InstrumentCreator brief;
             Instrument fresh = organ;
-            fresh.loudness *= 1.25;  // noch nicht gemerkt (1,5 ist es schon: 2 · 0,75 oben)
+            fresh.loudness *= 1.25;  // not remembered yet (1.5 already is: 2 · 0.75 above)
             brief.openInstrument(fresh);
             brief.startMeasurement();
             CHECK(brief.isStillMeasuring());

@@ -1,23 +1,24 @@
 /**
  ****************************************************************************************
- * @file   test_InstrumentModelsMitschwingen.cpp
- * @brief  Kern `hammerString`, Stufe 31e-2: das Mitschwingen der ungedaempften Saiten ueber den Koerper
+ * @file   test_InstrumentModelsSympatheticResonance.cpp
+ * @brief  Core `hammerString`, stage 31e-2: the sympathetic resonance of the undamped strings through the body
  *         (docs/audio/Spielweisen_Konzept.md §4.1, UF8 a, UF9 a, MS1 a, MS2 a)
  *
  * @author Patrik Neunteufel
  * @date   December 2026
  *
  * @details
- * Ohne Ton, ohne Engine; der Koerper ist der Steinway D (`lib:steinway_d`, vom Arbeitsordner aus gelesen).
+ * Without sound, without an engine; the body is the Steinway D (`lib:steinway_d`, read from the working folder).
  *
- * - Pegel gegen den Prototyp (`proben/2026-12-21_S302_mitschwingen_probe.cpp`, Aufruf `probe <ordner> 4 8 2000 - kappe` an
- *   vier Noten mit Pedal 0–2 s, S302): das Mitschwingen −8,1 dB gegen die Kraefte durch den Koerper bis 2 kHz; die Kopplung
- *   je Teilton (1143 Teiltoene, 20 % ueber dem Verlust der Kurven, Taste 57 1,824 gegen 1,726 1/s).
- * - Exakt in Fenstern (MS1 a): die Antworten auf die Kraefte je Zeitabschnitt summieren sich zum Ganzen, auch wenn jedes
- *   Fenster nur die Strecken seiner `reichweite` kennt.
- * - Linear: doppelte Kraft gibt Bit fuer Bit den doppelten Druck.
- * - Halb getreten (S306, HP7-4 a): die Saiten klingen schneller aus als frei, langsamer als zu, und kein Fenster endet zu frueh.
- * - Ohne Kraft kein Druck; eine Taste ohne Stegpunkt regt nichts an.
+ * - Level against the prototype (`proben/2026-12-21_S302_mitschwingen_probe.cpp`, call `probe <folder> 4 8 2000 - kappe` on
+ *   four notes with the pedal 0–2 s, S302): the sympathetic resonance −8.1 dB against the forces through the body up to
+ *   2 kHz; the coupling per partial (1143 partials, 20 % above the loss of the curves, key 57 1.824 against 1.726 1/s).
+ * - Exact in windows (MS1 a): the responses to the forces per time section add up to the whole, even if each
+ *   window knows only the stretches of its `reach`.
+ * - Linear: double the force gives bit for bit double the pressure.
+ * - Half pressed (S306, HP7-4 a): the strings decay faster than free, more slowly than closed, and no window ends too
+ *   early.
+ * - Without a force no pressure; a key without a bridge point excites nothing.
  ****************************************************************************************
  */
 
@@ -53,7 +54,7 @@ double energy(const std::vector<float>& x, std::size_t ab = 0)
     return e;
 }
 
-/// Der Koerper des Steinway D, einmal gelesen.
+/// The body of the Steinway D, read once.
 const SympatheticBody& steinway()
 {
     static const SympatheticBody k = [] {
@@ -70,7 +71,7 @@ const SympatheticResonance& model()
     return m;
 }
 
-/// Das Szenario des Vergleichs mit dem Prototyp (S302): an, los, gehalten bis (ms), Taste, Lautstaerke; Pedal 0–2000 ms.
+/// The scenario of the comparison with the prototype (S302): on, off, held until (ms), key, volume; pedal 0–2000 ms.
 struct Scenario
 {
     std::vector<SympatheticSource> sources;
@@ -129,7 +130,7 @@ const Scenario& fourNotes()
     return s;
 }
 
-/// Die Strecken ab `a`, bei 0 abgeschnitten.
+/// The stretches from `a` on, cut off at 0.
 OpenStrings ab(const OpenStrings& open, std::int64_t a)
 {
     OpenStrings r(open.size());
@@ -145,8 +146,8 @@ TEST_CASE("InstrumentModels 31e-2 sympathetic resonance: level and coupling agai
 {
     const SympatheticResonance& m = model();
     CHECK(m.rate() == kR);
-    CHECK(m.bodyModes() == 210);    // Prototyp: 210 Koerpermoden bis 2 kHz
-    CHECK(m.stringModes() == 2023);    // … und 2023 Saitenmoden
+    CHECK(m.bodyModes() == 210);    // prototype: 210 body modes up to 2 kHz
+    CHECK(m.stringModes() == 2023);    // … and 2023 string modes
     REQUIRE(m.coupling().size() == 1143);
     const auto oversampling = std::count_if(m.coupling().begin(), m.coupling().end(),
                                      [](const SympatheticCoupling& k) { return k.bridgeLoss > k.curveLoss; });
@@ -167,17 +168,17 @@ TEST_CASE("InstrumentModels 31e-2 sympathetic resonance: level and coupling agai
     const double db = 10.0 * std::log10(energy(with) / energy(dry));
     MESSAGE("Sympathetic resonance against the forces through the body: " << db << " dB (prototype −8.1 dB); "
                                                                   << static_cast<double>(with.size() / 2) / kR << " s of sound in " << seconds << " s");
-    CHECK(db == doctest::Approx(-8.1).epsilon(0.05));  // ±0,4 dB: Daempfer auf den Takt statt im Raster, Umsetzer
+    CHECK(db == doctest::Approx(-8.1).epsilon(0.05));  // ±0.4 dB: damper to the tick instead of on the grid, resampler
 }
 
 TEST_CASE("InstrumentModels 31e-2 sympathetic resonance: windows add up to the whole (MS1 a)")
 {
     const SympatheticResonance& m = model();
     const Scenario& s = fourNotes();
-    // am Stueck bis es still ist (die Fenster rechnen bis zu ihrer Reichweite)
+    // in one piece until it is silent (the windows compute up to their reach)
     const std::vector<float> whole = m.compute(s.sources, s.open, s.length + 30 * kR);
     REQUIRE(!whole.empty());
-    // drei Fenster, die Grenzen nicht auf dem Pedal: jedes nur mit den Strecken seiner Reichweite
+    // three windows, the limits not on the pedal: each only with the stretches of its reach
     const std::vector<std::int64_t> limits = {0, 7 * kR / 10, 12000, 15000};
     std::vector<float> sum(whole.size() + 2 * static_cast<std::size_t>(kR), 0.0f);
     for (std::size_t w = 0; w < limits.size(); ++w)
@@ -197,7 +198,7 @@ TEST_CASE("InstrumentModels 31e-2 sympathetic resonance: windows add up to the w
         if (part.empty()) continue;
         const OpenStrings relative = ab(s.open, a);
         const SympatheticReach r = m.reach(relative, forceEnd);
-        // nur die Strecken der Reichweite, je Saite nur, bis sie still ist
+        // only the stretches of the reach, per string only until it is silent
         OpenStrings tight(88);
         std::int64_t latest = 0;
         for (std::size_t i = 0; i < r.keys.size(); ++i)
@@ -227,7 +228,7 @@ TEST_CASE("InstrumentModels 31e-2 sympathetic resonance: windows add up to the w
 TEST_CASE("InstrumentModels S306 sympathetic resonance with half pedal: the strings die away faster per step (HP7-4 a)")
 {
     const SympatheticResonance& m = model();
-    // ein kurzer Stoss an C3, alle anderen Saiten 6 s auf einer Stufe
+    // a short impulse at C3, all other strings for 6 s at one level
     SympatheticSource q{48, 0, fourNotes().sources.front().force};
     q.force.resize(static_cast<std::size_t>(kR / 2));
     const auto withVelocityLevel = [&](int velocityLevel) {
@@ -236,7 +237,7 @@ TEST_CASE("InstrumentModels S306 sympathetic resonance with half pedal: the stri
             if (velocityLevel > 0) open[static_cast<std::size_t>(j)] = {{0, 6 * kR, velocityLevel}};
         return open;
     };
-    const auto late = [&](int velocityLevel) {  // die Energie ab 2 s gegen die der ersten halben Sekunde, dB
+    const auto late = [&](int velocityLevel) {  // the energy from 2 s on against that of the first half second, dB
         const std::vector<float> x = m.compute({q}, withVelocityLevel(velocityLevel), 4 * kR, 200.0);
         const std::vector<float> front(x.begin(), x.begin() + kR);
         return 10.0 * std::log10((energy(x, 4 * static_cast<std::size_t>(kR)) + 1e-30) / energy(front));
@@ -247,7 +248,8 @@ TEST_CASE("InstrumentModels S306 sympathetic resonance with half pedal: the stri
     {
         CAPTURE(velocityLevel);
         const double db = late(velocityLevel);
-        // je Saite mit Daempfer (`ende` tragen die Saiten ohne Daempfer, die auf keiner Stufe anders klingen)
+        // per string with a damper (`end` is carried by the strings without a damper, which sound no different at any
+        // level)
         const std::vector<std::int64_t> to = m.reach(withVelocityLevel(velocityLevel), kR / 2).to;
         REQUIRE_FALSE(to.empty());
         const std::int64_t extent = *std::max_element(to.begin(), to.end());
@@ -257,9 +259,9 @@ TEST_CASE("InstrumentModels S306 sympathetic resonance with half pedal: the stri
         previous = db;
         previousExtent = extent;
     }
-    // die Stufe steht nur in den Strecken: ohne Angabe ist eine frei
+    // the level is only in the stretches: without a spec one is free
     CHECK(OpenStretch{0, 10} == OpenStretch{0, 10, kDamperSteps});
-    // der Name eines Fensters traegt die Stufe nur halb getreten
+    // the name of a window carries the level only when half pressed
     lumi::loop::SympatheticWindow f;
     f.instrument = QStringLiteral("probe");
     f.end = 100;
@@ -289,11 +291,11 @@ TEST_CASE("InstrumentModels 31e-2 sympathetic resonance: linear; silent without 
 
     CHECK(m.compute({}, s.open, kR).empty());
 
-    // ein Koerper ohne Stegpunkt an Taste 60: eine Kraft dort regt nichts an
+    // a body without a bridge point at key 60: a force there excites nothing
     SympatheticBody without = steinway();
     const auto place = std::find(without.bridgeKeys.begin(), without.bridgeKeys.end(), 60);
     REQUIRE(place != without.bridgeKeys.end());
-    *place = 200;  // keine Taste
+    *place = 200;  // not a key
     const SympatheticResonance m2(defaultHammerString(), kDefaultUndampedFrom, without);
     SympatheticSource q{60, 0, std::vector<float>(kR / 10, 1.0f)};
     const std::vector<float> still = m2.compute({q}, s.open, kR);

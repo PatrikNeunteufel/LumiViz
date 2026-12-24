@@ -1,32 +1,32 @@
 /**
  ****************************************************************************************
- * @file   test_LoopWerte.cpp
- * @brief  Loop: die gerechneten Werte jedes mitgelieferten Instruments und
- *         jedes Beispiel-Loops, festgehalten (docs/audio/Loop_Konzept.md §4j,
- *         Stufe 16b — der Beleg vor einem Umbau am Klangerzeuger)
+ * @file   test_LoopValues.cpp
+ * @brief  Loop: the computed values of every bundled instrument and
+ *         every example loop, recorded (docs/audio/Loop_Konzept.md §4j,
+ *         stage 16b — the evidence before a rebuild of the sound generator)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton, ohne Fenster, ohne Audio-Engine. Je mitgeliefertem Instrument drei
- * Toene, je mitgeliefertem Loop (was `asset/Asset.cmake` nennt, nicht die
- * Arbeitsdateien im Ordner) ein Durchlauf durch den Klangerzeuger (mit den
- * Effekten der Clips). Festgehalten sind je Eintrag die Zahl der
- * Abtastwerte, der groesste Betrag und die Summe der Betraege — in
- * `werte/loop_werte.txt` neben dieser Datei.
+ * Without sound, without a window, without the audio engine. Per bundled instrument three
+ * tones, per bundled loop (what `asset/Asset.cmake` names, not the
+ * working files in the folder) one pass through the sound generator (with the
+ * effects of the clips). Recorded per entry are the number of
+ * samples, the largest magnitude and the sum of the magnitudes — in
+ * `werte/loop_werte.txt` next to this file.
  *
- * - Ohne Umgebungsvariable vergleicht der Fall mit der Datei: die Zahl der
- *   Abtastwerte genau, Spitze und Summe auf ein Tausendstel (zwei Compiler
- *   runden nicht gleich).
- * - `LUMIVIZ_LOOP_WERTE_SCHREIBEN=1` schreibt die Datei neu — nach einer
- *   gewollten Aenderung am Klang oder an den mitgelieferten Dateien. Wer ein
- *   Instrument oder einen Loop dazulegt, sieht ihn als „nicht festgehalten“
- *   gemeldet, bis die Datei neu geschrieben ist.
- * - `LUMIVIZ_LOOP_WERTE_GENAU=<datei>`: gibt es die Datei nicht, legt der Fall
- *   dort je Eintrag eine Pruefsumme ueber jeden Abtastwert ab; gibt es sie,
- *   vergleicht er Bit fuer Bit. So belegt man einen Umbau, der nichts aendern
- *   darf: vorher ablegen, nachher vergleichen — je Compiler eine Datei.
+ * - Without an environment variable the case compares with the file: the number of
+ *   samples exactly, peak and sum to one thousandth (two compilers
+ *   do not round the same).
+ * - `LUMIVIZ_LOOP_WERTE_SCHREIBEN=1` writes the file anew — after an
+ *   intended change to the sound or to the bundled files. Whoever adds an
+ *   instrument or a loop sees it reported as "not recorded"
+ *   until the file has been written anew.
+ * - `LUMIVIZ_LOOP_WERTE_GENAU=<datei>`: if the file does not exist, the case stores
+ *   a checksum over every sample there per entry; if it exists,
+ *   it compares bit for bit. This proves a rebuild that must not change
+ *   anything: store before, compare after — one file per compiler.
  ****************************************************************************************
  */
 
@@ -34,7 +34,7 @@
 
 #include "TestPaths.hpp"
 #include "LoopWithoutEngine.hpp"
-#include "loop/Recording.hpp"  // schreibeWav
+#include "loop/Recording.hpp"  // writeWav
 #include "loop/Instrument.hpp"
 #include "loop/SoundGenerator.hpp"
 #include "loop/Loop.hpp"
@@ -75,7 +75,7 @@ struct Value
     std::int64_t frames = 0;
     double peak = 0.0;
     double sum = 0.0;
-    std::uint64_t checksum = 0;  ///< FNV-1a ueber die Bytes aller Abtastwerte
+    std::uint64_t checksum = 0;  ///< FNV-1a over the bytes of all samples
 };
 
 Value measure(const std::vector<float>& data)
@@ -99,7 +99,7 @@ Value measure(const std::vector<float>& data)
     return value;
 }
 
-/// Je Instrument drei Toene: tief und kurz, in der Mitte, hoch und sehr kurz.
+/// Three tones per instrument: low and short, in the middle, high and very short.
 struct Probe
 {
     int height;
@@ -107,12 +107,12 @@ struct Probe
 };
 constexpr Probe kProbes[] = {{36, 250}, {60, 500}, {81, 120}};
 
-/// Ein Durchlauf eines Loops durch den Klangerzeuger (mit den Effekten der Clips); leer = nicht zu laden.
-/// Geplant wie im Programm — mit der Auskunft ueber die Saiten der Instrumente (seit S134; bis dahin
-/// ohne, die Saitenplanung aus Stufe 23b fehlte hier). `ohneStrum`: Spread 0 und keine Abweichungen der
-/// Akkorde — fuer Hoerproben „vor Strum" (`LUMIVIZ_LOOP_WAV_OHNE_STRUM=1`, Stufe 24b).
-/// `durchlaeufe` > 1 rechnet den Loop so oft hintereinander, wie das Programm ihn wiederholt (der
-/// Nachklang eines Durchlaufs liegt im naechsten).
+/// One pass of a loop through the sound generator (with the effects of the clips); empty = cannot be loaded.
+/// Planned as in the program — with the info about the strings of the instruments (since S134; until then
+/// without, the string planning from stage 23b was missing here). `withoutStrum`: Spread 0 and no deviations of the
+/// chords — for listening samples "before Strum" (`LUMIVIZ_LOOP_WAV_OHNE_STRUM=1`, stage 24b).
+/// `passes` > 1 computes the loop that many times in succession, the way the program repeats it (the
+/// tail of one pass lies in the next).
 std::vector<float> computeLoop(const QString& filePath, bool withoutStrum = false, int passes = 1)
 {
     Loop loop;
@@ -125,7 +125,7 @@ std::vector<float> computeLoop(const QString& filePath, bool withoutStrum = fals
         }
     const InstrumentLookup strings = instrumentInfo();
     const Procedure procedure = plane(loop, kRate, strings);
-    // S259 (GS19 a): parallel und ueber die Faelle gemerkt — *Loop Werte* und LV1 a rechnen dieselben Klaenge
+    // S259 (GS19 a): in parallel and remembered across the cases — *Loop Werte* and LV1 a compute the same sounds
     const auto sounds = std::make_shared<const Sounds>(looptest::soundsWithoutEngine(procedure, true));
     SoundGenerator generator;
     generator.setProgram(buildProgram(loop, kRate, sounds, strings));
@@ -139,7 +139,7 @@ std::vector<float> computeLoop(const QString& filePath, bool withoutStrum = fals
 using looptest::computeWholePieces;
 using looptest::isWholePiece;
 
-// die mitgelieferten Loops nach GS19-1 a (`LoopOhneEngine.hpp`); meldet, was ausgelassen ist
+// the bundled loops according to GS19-1 a (`LoopWithoutEngine.hpp`); reports what has been skipped
 QStringList loopsOfValues()
 {
     QStringList omitted;
@@ -150,8 +150,8 @@ QStringList loopsOfValues()
     return loops;
 }
 
-/// `LUMIVIZ_LOOP_WERTE_NUR=<teil des namens>,...` (S302): nur diese Eintraege rechnen, vergleichen und schreiben — ein neues
-/// Instrument oder ein ganzes Stueck allein; die uebrigen Zeilen der Datei bleiben, wie sie sind.
+/// `LUMIVIZ_LOOP_WERTE_NUR=<teil des namens>,...` (S302): compute, compare and write only these entries — a new
+/// instrument or a whole piece alone; the other lines of the file stay as they are.
 QStringList valuesOnly()
 {
     return qEnvironmentVariable("LUMIVIZ_LOOP_WERTE_NUR").split(QLatin1Char(','), Qt::SkipEmptyParts);
@@ -168,13 +168,13 @@ std::map<QString, Value> computeAll()
     for (const Instrument& instrument : instruments())
     {
         if (!selected(QStringLiteral("inst:%1:").arg(instrument.name))) continue;
-        looptest::rememberSamplesWithoutEngine(instrument);  // Sample-Schichten (S123)
+        looptest::rememberSamplesWithoutEngine(instrument);  // sample layers (S123)
         for (const Probe& probe : kProbes)
             all[QStringLiteral("inst:%1:%2:%3").arg(instrument.name).arg(probe.height).arg(probe.durationMs)] =
                 measure(renderTone(instrument, probe.height, probe.durationMs, kRate).data);
     }
 
-    // nur die mitgelieferten (asset/Asset.cmake), keine Arbeitsdateien (S129, W1 a, W2 a)
+    // only the bundled ones (asset/Asset.cmake), no working files (S129, W1 a, W2 a)
     const QDir root(looptest::repoRoot().filePath(QStringLiteral("asset/loop")));
     const QStringList loops = loopsOfValues();
     REQUIRE(loops.size() >= 20);
@@ -183,7 +183,7 @@ std::map<QString, Value> computeAll()
         if (!selected(QStringLiteral("loop:") + root.relativeFilePath(filePath))) continue;
         Loop loop;
         if (!loadLoop(filePath, loop)) continue;
-        // durch den Klangerzeuger: dort sitzen die Effekte der Clips
+        // through the sound generator: that is where the effects of the clips sit
         all[QStringLiteral("loop:") + root.relativeFilePath(filePath)] = measure(computeLoop(filePath));
     }
     return all;
@@ -196,10 +196,10 @@ QString valuesFile()
 
 }  // namespace
 
-// Hoerproben (S123): `LUMIVIZ_LOOP_WAV=<datei.lvloop oder Ordner>` rechnet den Loop — oder jeden `.lvloop`
-// im Ordner — einmal durch und legt ihn als WAV nach `LUMIVIZ_LOOP_WAV_ZIEL=<Ordner>`. Instrumente als
-// Datei neben dem Loop und eigene (`user:`) gehen mit; ohne die Variable prueft der Fall nichts.
-// `LUMIVIZ_LOOP_WAV_OHNE_STRUM=1` rechnet ohne Strum (Spread 0, keine Abweichungen der Akkorde).
+// Listening samples (S123): `LUMIVIZ_LOOP_WAV=<datei.lvloop oder Ordner>` computes the loop — or every `.lvloop`
+// in the folder — once and stores it as WAV in `LUMIVIZ_LOOP_WAV_ZIEL=<Ordner>`. Instruments as a
+// file next to the loop and the user's own (`user:`) are included; without the variable the case checks nothing.
+// `LUMIVIZ_LOOP_WAV_OHNE_STRUM=1` computes without strum (Spread 0, no deviations of the chords).
 TEST_CASE("Loop values: a loop as WAV (LUMIVIZ_LOOP_WAV)")
 {
     const QString source = qEnvironmentVariable("LUMIVIZ_LOOP_WAV");
@@ -254,7 +254,7 @@ TEST_CASE("Loop values: every bundled instrument and every example computes what
         return values;
     };
 
-    // --- neu festhalten: nur auf Wunsch; ohne den Schalter bleiben die Zeilen der ganzen Stuecke, wie sie sind
+    // --- record anew: only on request; without the switch the lines of the whole pieces stay as they are
     if (qEnvironmentVariableIntValue("LUMIVIZ_LOOP_WERTE_SCHREIBEN") == 1)
     {
         std::map<QString, Value> write = all;
@@ -276,7 +276,7 @@ TEST_CASE("Loop values: every bundled instrument and every example computes what
         MESSAGE("recorded: " << write.size() << " entries in " << valuesFile().toStdString());
     }
 
-    // --- der Vergleich mit dem Festgehaltenen
+    // --- the comparison with what was recorded
     std::map<QString, Value> recorded = readRecorded();
     if (!computeWholePieces())
         for (auto it = recorded.begin(); it != recorded.end();)
@@ -308,7 +308,7 @@ TEST_CASE("Loop values: every bundled instrument and every example computes what
     if (!missing.isEmpty()) MESSAGE("no longer there: " << missing.join(QStringLiteral(", ")).toStdString());
     if (valuesOnly().isEmpty()) CHECK(compared > 150);
 
-    // --- Bit fuer Bit gegen eine eigene Datei: der Beleg fuer einen Umbau, der nichts aendern darf
+    // --- bit for bit against a separate file: the evidence for a rebuild that must not change anything
     if (const QString precision = qEnvironmentVariable("LUMIVIZ_LOOP_WERTE_GENAU"); !precision.isEmpty())
     {
         QFile file(precision);
@@ -345,24 +345,24 @@ TEST_CASE("Loop values: every bundled instrument and every example computes what
     }
 }
 
-// Wächter LV1 a (Entscheid Patrik S185): kein mitgelieferter Loop kommt über −1 dBFS — der Begrenzer am
-// Ausgang (Decke −0,1 dBFS, LL7 a) arbeitet bei keinem, jeder klingt Bit für Bit, wie der Klangerzeuger ihn
-// rechnet. Gemessen über zwei Durchläufe (der Nachklang des ersten liegt im zweiten, wie im Programm), ohne
-// Begrenzer. Die Gesamtlautstärke der Loops mit Kern steht als gemessene Tafel in
-// `asset/loop/loop_lautstaerke.py`: `LUMIVIZ_LOOP_SPITZEN_DATEI=<datei.tsv>` schreibt je Loop die Spitze, dann
-// `python asset/loop/loop_lautstaerke.py --messung <datei.tsv>`.
+// Guard LV1 a (decision Patrik S185): no bundled loop exceeds −1 dBFS — the limiter at the
+// output (ceiling −0.1 dBFS, LL7 a) acts on none, every one sounds bit for bit as the sound generator computes
+// it. Measured over two passes (the tail of the first lies in the second, as in the program), without
+// limiter. The overall volume of the loops with a core stands as a measured table in
+// `asset/loop/loop_volume.py`: `LUMIVIZ_LOOP_SPITZEN_DATEI=<datei.tsv>` writes the peak per loop, then
+// `python asset/loop/loop_volume.py --messung <file.tsv>`.
 TEST_CASE("Loop peak LV1 a: no bundled loop above -1 dBFS")
 {
     const ValuesApp app;
-    // Ausnahmen mit Grund; eine Ausnahme braucht den Begrenzer an
+    // exceptions with a reason; an exception needs the limiter switched on
     const std::map<QString, const char*> exceptions = {
         {QStringLiteral("modelled_instruments/full/nocturne_demo.lvloop"),
          "NP2 a: Fader +7 dB, der Begrenzer faengt die lauten Stellen"},
     };
     constexpr double kLimitDb = -1.0;
     const QDir root(looptest::repoRoot().filePath(QStringLiteral("asset/loop")));
-    // S259 (GS-7): `LUMIVIZ_LOOP_SPITZEN_NUR=<teil des pfads>,...` misst nur diese Loops (ein ganzes Stueck allein,
-    // auch ohne `LUMIVIZ_GANZE_STUECKE`); ohne die Liste die Loops nach GS19-1 a
+    // S259 (GS-7): `LUMIVIZ_LOOP_SPITZEN_NUR=<teil des pfads>,...` measures only these loops (a whole piece alone,
+    // also without `LUMIVIZ_GANZE_STUECKE`); without the list the loops according to GS19-1 a
     const QStringList only = qEnvironmentVariable("LUMIVIZ_LOOP_SPITZEN_NUR").split(QLatin1Char(','), Qt::SkipEmptyParts);
     QStringList loops = only.isEmpty() ? loopsOfValues() : looptest::bundledLoops();
     REQUIRE(loops.size() >= 20);

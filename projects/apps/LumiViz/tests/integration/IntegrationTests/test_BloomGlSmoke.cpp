@@ -1,14 +1,14 @@
 /**
  ****************************************************************************************
  * @file   test_BloomGlSmoke.cpp
- * @brief  GL-Smoke-Gate fuer das Bloom-Modul (Lights-Etappe 1, S48): rendert
- *         die ECHTE Chain (Clear -> SuperScope-Punkt -> Bloom) offscreen und
- *         prueft die Entwurfs-Bedingungen — Nachbarn leuchten auf, der Peak
- *         bleibt, die Gesamtenergie waechst additiv (~2x), Threshold 1
- *         schaltet den Glow ab (Lights_Module_Entwurf.md, Modul 1)
+ * @brief  GL smoke gate for the bloom module (Lights milestone 1, S48): renders
+ *         the REAL chain (Clear -> SuperScope point -> Bloom) offscreen and
+ *         checks the design conditions — neighbors light up, the peak
+ *         stays, the total energy grows additively (~2x), Threshold 1
+ *         turns the glow off (Lights_Module_Entwurf.md, module 1)
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  ****************************************************************************************
  */
 
@@ -27,16 +27,16 @@ using namespace lumi::multieffect;
 
 namespace {
 
-constexpr int kSize = 128;  // Testflaeche (quadratisch, Impuls in der Mitte)
+constexpr int kSize = 128;  // Test surface (square, impulse in the center)
 
-/// Mittlere Helligkeit 0..1 eines Pixels (QImage aus toImage()).
+/// Mean brightness 0..1 of a pixel (QImage from toImage()).
 double luma(const QImage& img, int x, int y)
 {
     const QColor c = img.pixelColor(x, y);
     return (c.redF() + c.greenF() + c.blueF()) / 3.0;
 }
 
-/// Summe der Helligkeit ueber das ganze Bild (Energie-Metrik des Gates).
+/// Sum of the brightness over the whole image (energy metric of the gate).
 double lumaSum(const QImage& img)
 {
     double sum = 0.0;
@@ -71,28 +71,28 @@ TEST_CASE("BloomGlSmoke: impulse -> glow (neighbors > 0 and the peak stays and t
     REQUIRE(surface.isValid());
     REQUIRE(ctx.makeCurrent(&surface));
 
-    // Chain: Clear (schwarz) -> SuperScope (ein weisser Punkt, Mitte) -> Bloom
-    // (zunaechst deaktiviert — der erste Frame liefert die Referenz ohne Glow).
+    // Chain: Clear (black) -> SuperScope (one white point, center) -> Bloom
+    // (disabled at first — the first frame provides the reference without glow).
     ChainNode root;
     root.params = ListParams{};
 
     ChainNode clear;
-    clear.params = ClearParams{};  // schwarz, jeden Frame, replace
+    clear.params = ClearParams{};  // black, every frame, replace
 
     ChainNode scope;
     SuperScopeParams sp;
     sp.initCode = "n=1";
     sp.pointCode = "x=0;y=0;red=1;green=1;blue=1";
     sp.renderMode = 0;  // dots
-    sp.dotSize = 8.0f;  // genug Energie, dass der Glow im 8-Bit-Readback lebt
+    sp.dotSize = 8.0f;  // enough energy for the glow to survive in the 8-bit readback
     scope.params = sp;
 
     ChainNode bloom;
     BloomParams bp;
     bp.downsample = 1;  // Glow-RT 64x64
-    bp.radius = 6;      // sigma 6 Glow-px ~= 12 px auf der Surface
-    bp.post = false;    // In-Chain-Modus: Composite auf die Surface (messbar
-                        // ueber debugGrabRootSurface; post=true testet Gate 5)
+    bp.radius = 6;      // sigma 6 glow px ~= 12 px on the surface
+    bp.post = false;    // In-chain mode: composite onto the surface (measurable
+                        // via debugGrabRootSurface; post=true tests gate 5)
     bloom.params = bp;
     bloom.enabled = false;
 
@@ -114,32 +114,32 @@ TEST_CASE("BloomGlSmoke: impulse -> glow (neighbors > 0 and the peak stays and t
 
     const int cx = kSize / 2;
     const int cy = kSize / 2;
-    // Referenzbild: Punkt in der Mitte hell, 16 px daneben schwarz.
+    // Reference image: point in the center bright, black 16 px beside it.
     REQUIRE(luma(before, cx, cy) > 0.9);
     REQUIRE(luma(before, cx + 16, cy) < 0.005);
 
-    // Bloom aktivieren (Single-Thread-Test: kein renderMutex noetig) und
-    // denselben Frame erneut rendern — Clear macht jeden Frame deterministisch.
+    // Enable bloom (single-thread test: no renderMutex needed) and
+    // render the same frame again — Clear makes every frame deterministic.
     vis.chain().children[2].enabled = true;
     vis.recompileChain();
     vis.render(dt);
     const QImage after = vis.debugGrabRootSurface();
     REQUIRE(!after.isNull());
 
-    // Gate 1: Nachbarn ausserhalb des Punkts leuchten jetzt (Soft-Glow).
+    // Gate 1: neighbors outside the point now light up (soft glow).
     CHECK(luma(after, cx + 16, cy) > 0.01);
     CHECK(luma(after, cx, cy + 16) > 0.01);
-    // Gate 2: der Peak bleibt (additives Composite senkt die Mitte nie).
+    // Gate 2: the peak stays (additive composite never lowers the center).
     CHECK(luma(after, cx, cy) >= luma(before, cx, cy) - 0.01);
-    // Gate 3: Gesamtenergie waechst additiv — Blur erhaelt die Energie, das
-    // Composite addiert sie einmal dazu (~2x; Clamp am Punkt kostet etwas).
+    // Gate 3: total energy grows additively — the blur preserves the energy, the
+    // composite adds it once more (~2x; the clamp at the point costs a little).
     const double sumBefore = lumaSum(before);
     const double sumAfter = lumaSum(after);
     REQUIRE(sumBefore > 0.0);
     CHECK(sumAfter / sumBefore > 1.5);
     CHECK(sumAfter / sumBefore < 2.5);
 
-    // Gate 4: Threshold 1.0 nimmt dem Glow alles — Bild == Referenz (±2 %).
+    // Gate 4: Threshold 1.0 takes everything from the glow — image == reference (±2 %).
     {
         auto& params = std::get<BloomParams>(vis.chain().children[2].params);
         params.threshold = 1.0f;
@@ -150,9 +150,9 @@ TEST_CASE("BloomGlSmoke: impulse -> glow (neighbors > 0 and the peak stays and t
     CHECK(lumaSum(thresholded) == doctest::Approx(sumBefore).epsilon(0.02));
     CHECK(luma(thresholded, cx + 16, cy) < 0.005);
 
-    // Gate 5: post=true (Default) laesst die Chain-Surface unberuehrt — der
-    // Glow entsteht erst beim Present (kein Feedback; S48-Befund: in-chain
-    // akkumulierte der additive Glow in Fadeout-Ketten bis Weiss).
+    // Gate 5: post=true (default) leaves the chain surface untouched — the
+    // glow is only created at present (no feedback; S48 finding: in-chain,
+    // the additive glow accumulated in fadeout chains up to white).
     {
         auto& params = std::get<BloomParams>(vis.chain().children[2].params);
         params.threshold = 0.0f;

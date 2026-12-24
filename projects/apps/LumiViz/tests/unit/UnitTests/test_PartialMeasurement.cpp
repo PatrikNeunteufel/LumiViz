@@ -1,36 +1,37 @@
 /**
  ****************************************************************************************
- * @file   test_Teiltonmessung.cpp
- * @brief  Loop, Stufe 31d-2: die Teiltonmessung an synthetischen Signalen
- *         (docs/audio/Spielweisen_Konzept.md §4.1, Entscheide Patrik S151: UF3 a, IK1)
+ * @file   test_PartialMeasurement.cpp
+ * @brief  Loop, stage 31d-2: the partial measurement on synthetic signals
+ *         (docs/audio/Spielweisen_Konzept.md §4.1, decisions by Patrik S151: UF3 a, IK1)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton, ohne Engine, ohne Qt-Anwendung. Jedes Signal ist aus bekannten Teiltoenen gebaut
- * (Frequenz, Amplitude, Abklingen je Stufe), mit Stille vor dem Einsatz und leisem Rauschen;
- * die Messung muss die Groessen wiederfinden:
+ * Without audio, without engine, without a Qt application. Every signal is built from known partials
+ * (frequency, amplitude, decay per stage), with silence before the onset and soft noise;
+ * the measurement must find the quantities again:
  *
- * - Einsatz, f0 und B im Bass und im Diskant, jeder Teilton an seiner Stelle.
- * - Zwei Stufen (in dB zwei Geraden mit Knick) und eine Stufe (kein Knick erfunden).
- * - Schwebung zweier verstimmter Saiten; eine Saite allein schwebt nicht.
- * - Helligkeit zu Beginn (Pegel je Teilton) und `highDecay` wie im Modell.
- * - Das Rauschen begrenzt den gemessenen Bereich.
- * - 31d-3: Pegel zu Beginn, Terzbaender, Direktschall (ein Schlag vor dem Ton), Phantomteiltoene
- *   bei 2·f(n/2) mit bekanntem Abstand; eine Blende am Ende wird abgeschnitten; eine kurze fruehe
- *   Stufe wird erkannt; ein Teilton im Rauschen bekommt keine Abklingzeit (Befunde S152 an
+ * - Onset, f0 and B in the bass and in the treble, every partial at its position.
+ * - Two stages (two straight lines with a kink in dB) and one stage (no kink invented).
+ * - Beating of two detuned strings; one string alone does not beat.
+ * - Brightness at the start (level per partial) and `highDecay` as in the model.
+ * - The noise limits the measured range.
+ * - 31d-3: level at the start, third-octave bands, direct sound (a knock before the tone), phantom partials
+ *   at 2·f(n/2) with a known distance; a fade at the end is cut off; a short early
+ *   stage is detected; a partial in the noise gets no decay time (findings S152 on
  *   Salamander).
- * - 31d-7: die Tiefe der Einbrueche je Periode der Schwebung (TB1 a) gegen zwei Moden mit bekanntem
- *   Verhaeltnis.
- * - 31d-7 B (7.5.1, S155): die Kurve nach Schroeder auf dem Raster gegen die gerechnete Kurve (eine Stufe,
- *   zwei Stufen, Boden mit und ohne Abzug, gemeinsames Ende) und die Autokovarianz des Rests einer Schwebung.
+ * - 31d-7: the depth of the dips per period of the beating (TB1 a) against two modes with a known
+ *   ratio.
+ * - 31d-7 B (7.5.1, S155): the Schroeder curve on the grid against the computed curve (one stage,
+ *   two stages, floor with and without subtraction, common end) and the autocovariance of the residual of a beating.
  ****************************************************************************************
  */
 
 #include <doctest.h>
 
-#include "InstrumentMeasure/GrandPianoMeasurement.hpp"  // HU2 a: `huellkurveZeiten`, `messeKanal` (schliesst Teiltonmessung.hpp ein)
+#include "InstrumentMeasure/GrandPianoMeasurement.hpp"  // HU2 a: `envelopeTimes`, `measureChannel` (includes
+                                                        // PartialMeasurement.hpp)
 #include "InstrumentMeasure/PartialMeasurement.hpp"
 
 #include <algorithm>
@@ -56,11 +57,11 @@ struct Component
     double amplitude = 1.0;
     double t60Early = 10.0;
     double t60Late = 10.0;
-    double kinkS = 1e9;  ///< ab hier (nach dem Einsatz) faellt die Komponente mit `t60Spaet`
+    double kinkS = 1e9;  ///< from here on (after the onset) the component falls with `t60Late`
 };
 
-/// Die Summe der Komponenten ab `einsatzS`, davor Stille; dazu Rauschen gleichverteilt in
-/// ±`rauschen` (SplitMix64, auf jedem Rechner dasselbe).
+/// The sum of the components from `onsetS`, silence before that; plus noise uniformly distributed in
+/// ±`whiteNoise` (SplitMix64, the same on every computer).
 std::vector<double> create(const std::vector<Component>& components, double durationS, double onsetS, double whiteNoise)
 {
     const auto n = static_cast<std::size_t>(durationS * kRate);
@@ -69,7 +70,7 @@ std::vector<double> create(const std::vector<Component>& components, double dura
     double phase = 0.0;
     for (const Component& k : components)
     {
-        phase += 0.7;  // die Teiltoene starten nicht alle mit derselben Phase
+        phase += 0.7;  // the partials do not all start with the same phase
         const auto kink = onset + static_cast<std::size_t>(std::min(k.kinkS, durationS) * kRate);
         const double w = 2.0 * std::numbers::pi * k.frequency / kRate;
         const std::complex<double> early = std::exp(std::complex<double>(-std::log(1000.0) / (k.t60Early * kRate), w));
@@ -99,8 +100,8 @@ double partialFrequency(double f0, double b, int k)
     return k * f0 * std::sqrt(1.0 + b * k * k);
 }
 
-/// Je Teilton zwei Moden (N1 a): die schnelle mit `t60Frueh`, die langsame `abstandDb` leiser mit `t60Spaet` und
-/// `abstandHz` hoeher — die Summe faellt in zwei Stufen und loescht sich am Uebergang fast aus.
+/// Two modes per partial (N1 a): the fast one with `t60Early`, the slow one `distanceDb` softer with `t60Late` and
+/// `distanceHz` higher — the sum falls in two stages and almost cancels itself at the transition.
 std::vector<Component> twoModes(double f0, double b, int partials, double t60Early, double t60Late, double distanceDb,
                                   double distanceHz)
 {
@@ -114,7 +115,7 @@ std::vector<Component> twoModes(double f0, double b, int partials, double t60Ear
     return k;
 }
 
-/// Teiltoene 1/k laut mit derselben Abklingzeit.
+/// Partials 1/k loud with the same decay time.
 std::vector<Component> stringIndex(double f0, double b, int partials, double t60)
 {
     std::vector<Component> k;
@@ -127,13 +128,13 @@ std::vector<Component> stringIndex(double f0, double b, int partials, double t60
 
 TEST_CASE("Loop partial measurement HU2 Envelope forward: first stage; kink; whole tone")
 {
-    // HU2 a (S159): die Zwei-Geraden-Suche nach Schroeder war an Salamander je Kanal unstet (C4, Teilton 1: 1,2–3,7 s
-    // statt 2,5 s); die Gerade ueber die ersten 0,5 s nach der Spitze ist die erste Stufe, wie man sie hoert, dazu der
-    // Pegel am Knick unter der Spitze und der ganze Ton ab seiner Spitze bis −20/−30/−40 dB
+    // HU2 a (S159): the Schroeder two-line search was unsteady on Salamander per channel (C4, partial 1: 1.2–3.7 s
+    // instead of 2.5 s); the straight line over the first 0.5 s after the peak is the first stage as it is heard, plus the
+    // level at the kink below the peak and the whole tone from its peak to −20/−30/−40 dB
     SUBCASE("two stages as at C4: early 2.5 s; late 36 s; the late one 20 dB softer")
     {
-        // die langsame Mode haelt die Gerade der ersten 0,5 s flacher (bei −12 dB der schnellen liegt sie bei −20):
-        // 2,5 s werden rund 2,6 s — darum 15 %
+        // the slow mode keeps the line of the first 0.5 s flatter (at −12 dB of the fast one it is at −20):
+        // 2.5 s become about 2.6 s — hence 15 %
         const std::vector<Component> k = twoModes(261.6, 3e-4, 6, 2.5, 36.0, -20.0, 1.5);
         const Result e = miss(create(k, 12.0, 0.1, 1e-6), kRate, 261.6, lumi::core_models::fft());
         REQUIRE(e.detected);
@@ -148,8 +149,8 @@ TEST_CASE("Loop partial measurement HU2 Envelope forward: first stage; kink; who
             CHECK(t->forward.t60 == doctest::Approx(2.5).epsilon(0.15).scale(0.0));
             if (t->decay.twoStage)
             {
-                // die Tiefe des Knicks: die Energie ab dem Knick gegen die ganze — hier liegt die langsame Mode 20 dB
-                // unter der schnellen, ihre Energie (T60 36 gegen 2,5 s) am Anfang des Bereichs etwa 8 dB darunter
+                // the depth of the kink: the energy from the kink on against the whole — here the slow mode lies 20 dB
+                // below the fast one, its energy (T60 36 against 2.5 s) about 8 dB below it at the start of the range
                 CHECK(t->forward.kinkDetected);
                 CHECK(t->forward.kinkDepthDb < -4.0);
                 CHECK(t->forward.kinkDepthDb > -16.0);
@@ -213,7 +214,7 @@ TEST_CASE("Loop partial measurement 31d-2 Onset; f0 and B")
         CHECK(e.f0 == doctest::Approx(fall.f0).epsilon(1e-4).scale(0.0));
         CHECK(e.b == doctest::Approx(fall.b).epsilon(0.01).scale(0.0));
         CHECK(e.bError < 0.01 * fall.b);
-        CHECK(e.partials.size() == parts.size());  // jeder unter 0,45·fs
+        CHECK(e.partials.size() == parts.size());  // each one below 0.45·fs
         for (const Partial& t : e.partials)
         {
             CAPTURE(t.k);
@@ -224,8 +225,8 @@ TEST_CASE("Loop partial measurement 31d-2 Onset; f0 and B")
 
 TEST_CASE("Loop partial measurement 31d-3 A foreign peak beside a weak partial")
 {
-    // wie am gerechneten C2 (Befund S152): Teilton 2 um 30 dB leiser, 9 % darunter eine Resonanz so laut
-    // wie er sonst waere — sie darf B nicht kippen
+    // as on the computed C2 (finding S152): partial 2 softer by 30 dB, 9 % below it a resonance as loud
+    // as it would otherwise be — it must not tip B
     const double f0 = 65.406;
     const double b = 1.5e-4;
     std::vector<Component> k = stringIndex(f0, b, 20, 10.0);
@@ -239,8 +240,8 @@ TEST_CASE("Loop partial measurement 31d-3 A foreign peak beside a weak partial")
     if (const Partial* t = e.partial(2)) CHECK(t->frequency == doctest::Approx(partialFrequency(f0, b, 2)).epsilon(1e-3).scale(0.0));
     CHECK(e.partials.size() >= 18);
 
-    // wie im rechten Kanal am gerechneten C2: eine Mode bei 0,927·f1, staerker als der schwache Teilton 1 —
-    // mit Teilton 2 zusammen gaebe sie B = 0,067 und eine falsche Reihe
+    // as in the right channel on the computed C2: a mode at 0.927·f1, stronger than the weak partial 1 —
+    // together with partial 2 it would give B = 0.067 and a wrong series
     std::vector<Component> r = stringIndex(f0, b, 20, 10.0);
     r[0].amplitude *= 0.03;
     r.push_back({0.927 * partialFrequency(f0, b, 1), 0.3, 10.0, 10.0});
@@ -254,10 +255,10 @@ TEST_CASE("Loop partial measurement 31d-3 A foreign peak beside a weak partial")
 
 TEST_CASE("Loop partial measurement 31d-2 Two stages and one")
 {
-    // zwei Stufen wie am Fluegel (Weinreich) und am Modell: je Teilton zwei Moden mit verschiedener Frequenz, die
-    // schnelle laut, die langsame leise — wo sie gleich laut sind, loeschen sie sich im Takt der Schwebung fast aus
-    // (Befund S152, N1 a). Die Moden liegen so weit auseinander, dass sie mehrfach je Abklingzeit schweben: sonst
-    // mittelt sich ihr Mischterm nicht heraus, und es gibt keine zwei getrennten Abklingzeiten zu messen
+    // two stages as on the grand piano (Weinreich) and in the model: two modes per partial with different frequencies, the
+    // fast one loud, the slow one soft — where they are equally loud, they almost cancel in the rhythm of the beating
+    // (finding S152, N1 a). The modes are so far apart that they beat several times per decay time: otherwise
+    // their mixed term does not average out, and there are no two separate decay times to measure
     SUBCASE("two stages: early 3 s; late 12 s; the late one 30 dB softer; cancellations at the transition")
     {
         const Result e = miss(create(twoModes(110.0, 1e-4, 12, 3.0, 12.0, -30.0, 2.0), 8.0, 0.1, 1e-6), kRate, 110.0,
@@ -290,15 +291,15 @@ TEST_CASE("Loop partial measurement 31d-2 Two stages and one")
             CHECK(t->decay.t60Late == doctest::Approx(30.0).epsilon(0.05).scale(0.0));
         }
     }
-    // S203 (Bericht 16 der Research-Werkbank, Fall D): bei flachem Knick schaetzen zwei unabhaengige Geraden die fruehe
-    // Stufe zu flach (dort 40 → 26 dB/s). Die spaete Stufe liegt hier nur 20 dB unter der fruehen, der Knick also bei −20 dB.
-    // Mit zwei Geraden mass dieser Code T60 frueh 1,795 statt 1,5 s (+20 %) und 0,438 statt 0,4 s (+10 %); seit KQ32 a
-    // kommen die Abklingzeiten aus zwei Komponenten mit Boden
+    // S203 (report 16 of the research workbench, case D): with a flat kink two independent lines estimate the early
+    // stage too flat (there 40 → 26 dB/s). The late stage lies only 20 dB below the early one here, so the kink is at
+    // −20 dB. With two lines this code measured T60 early 1.795 instead of 1.5 s (+20 %) and 0.438 instead of 0.4 s
+    // (+10 %); since KQ32 a the decay times come from two components with a floor
     SUBCASE("flat kink: early 40 dB/s; late 4 dB/s; the late one 20 dB softer (kink after 0.56 s)")
     {
-        // 10 Hz Abstand: bis zum Knick (0,56 s) schweben die Moden 5,6-mal — mit 2 Hz nur einmal, dann sind zwei
-        // Abklingzeiten grundsaetzlich nicht zu trennen (die Anpassung an eine exakte Huellkurve gibt dann 1,57 statt
-        // 1,5 s, mit 10 Hz 1,502 s; S203, Probe in Python)
+        // 10 Hz apart: up to the kink (0.56 s) the modes beat 5.6 times — with 2 Hz only once, then two
+        // decay times fundamentally cannot be separated (the fit to an exact envelope then gives 1.57 instead of
+        // 1.5 s, with 10 Hz 1.502 s; S203, probe in Python)
         const Result e = miss(create(twoModes(220.0, 0.0, 8, 1.5, 15.0, -20.0, 10.0), 8.0, 0.1, 1e-6), kRate, 220.0,
                                 lumi::core_models::fft());
         REQUIRE(e.detected);
@@ -335,7 +336,7 @@ TEST_CASE("Loop partial measurement 31d-2 Two stages and one")
     }
     SUBCASE("a partial that does not fall by 10 dB has no decay time")
     {
-        // wie Teilton 1 von A0 an Salamander, der im Rauschen schwankt: leise und fast ohne Abfall
+        // like partial 1 of A0 on Salamander, which fluctuates in the noise: soft and almost without falloff
         std::vector<Component> k = stringIndex(110.0, 0.0, 6, 10.0);
         k[0].amplitude = 4e-5;
         k[0].t60Early = k[0].t60Late = 100.0;
@@ -347,7 +348,7 @@ TEST_CASE("Loop partial measurement 31d-2 Two stages and one")
     }
     SUBCASE("deep beating without a second stage: two equally loud modes with 4 s that are 0.5 Hz apart")
     {
-        // die Einbrueche gehen bis zur volligen Ausloeschung — die Abklingzeit bleibt 4 s, keine zweite Stufe
+        // the dips go down to complete cancellation — the decay time stays 4 s, no second stage
         std::vector<Component> k = stringIndex(220.0, 0.0, 8, 4.0);
         for (const Component& c : stringIndex(220.0, 0.0, 8, 4.0)) k.push_back({c.frequency + 0.5, c.amplitude, 4.0, 4.0});
         const Result e = miss(create(k, 6.0, 0.1, 1e-6), kRate, 220.0, lumi::core_models::fft());
@@ -386,7 +387,7 @@ TEST_CASE("Loop partial measurement 31d-2 Two stages and one")
 
 TEST_CASE("Loop partial measurement 31d-2 Beating")
 {
-    // zwei Saiten, 4 Cent auseinander, die zweite halb so laut: Schwebung k·Δf
+    // two strings, 4 cents apart, the second half as loud: beating k·Δf
     const double f0 = 220.0;
     const double fa = f0 * std::exp2(-2.0 / 1200.0);
     const double fb = f0 * std::exp2(2.0 / 1200.0);
@@ -416,8 +417,8 @@ TEST_CASE("Loop partial measurement 31d-2 Beating")
 
 TEST_CASE("Loop partial measurement 31d-7 Depth of the dips")
 {
-    // TB1 a: je Teilton zwei Moden 0,5 Hz auseinander, die zweite r-mal so laut — die Einbrueche sind
-    // 20·log10((1 + r)/(1 − r)) tief; die Grundschwingung (`tiefeDb`) saettigt dort bei rund 17 dB
+    // TB1 a: two modes per partial 0.5 Hz apart, the second r times as loud — the dips are
+    // 20·log10((1 + r)/(1 − r)) deep; the fundamental oscillation (`depthDb`) saturates there at about 17 dB
     for (const double r : {0.5, 0.8, 0.95, 0.99})
     {
         CAPTURE(r);
@@ -437,18 +438,18 @@ TEST_CASE("Loop partial measurement 31d-7 Depth of the dips")
             if (r < 0.99)
                 CHECK(std::abs(t->beating.dipDb - trueCurve) < 1.5);
             else
-                CHECK(t->beating.dipDb > 35.0);  // der Schritt der Huellkurve (10 ms) trifft den Grund nicht genau
+                CHECK(t->beating.dipDb > 35.0);  // the step of the envelope (10 ms) does not hit the bottom exactly
         }
     }
 }
 
 TEST_CASE("Loop partial measurement 31d-7 The range ends 90 dB below the peak")
 {
-    // US6-1 a: ein Ton ohne Rauschen (wie das Modell) faellt bis weit unter jede Aufnahme; dort liegen am Modell Reste
-    // der Rechnung (Befund S154 an MIDI 81: ein Boden um −150 dB, ein Sprung nach 5 s) und die Messung zaehlte
-    // Einbrueche, die keine sind. Nachgebildet: T60 1,5 s, darunter je Teilton zwei gleich laute Moden 100 dB leiser,
-    // 0,7 Hz auseinander, langsam abklingend (T60 15 s, damit der Bereich sie nicht als Boden abschneidet) — sie
-    // schweben bis zur Ausloeschung, sobald der Ton unter sie faellt.
+    // US6-1 a: a tone without noise (like the model) falls far below any recording; on the model, remainders of the
+    // calculation lie there (finding S154 on MIDI 81: a floor around −150 dB, a jump after 5 s) and the measurement counted
+    // dips that are none. Reproduced: T60 1.5 s, below it two equally loud modes per partial 100 dB softer,
+    // 0.7 Hz apart, decaying slowly (T60 15 s, so that the range does not cut them off as a floor) — they
+    // beat down to cancellation as soon as the tone falls below them.
     std::vector<Component> k = stringIndex(440.0, 0.0, 6, 1.5);
     for (const Component& c : stringIndex(440.0, 0.0, 6, 1.5))
     {
@@ -471,9 +472,9 @@ TEST_CASE("Loop partial measurement 31d-7 The range ends 90 dB below the peak")
         REQUIRE(v != nullptr);
         MESSAGE("partial " << n << " without limit: up to " << v->decay.toS << " s, beating " << v->beating.detected << ", dip "
                            << v->beating.dipDb << " dB; with limit: up to " << t->decay.toS << " s");
-        CHECK(v->beating.detected);  // ohne Grenze der Scheinwert (gemessen S154: 46,5 dB) — der Fall sieht ihn
+        CHECK(v->beating.detected);  // without a limit the spurious value (measured S154: 46.5 dB) — the case sees it
         CHECK(v->beating.dipDb > 30.0);
-        CHECK(t->decay.toS <= 2.5);  // −90 dB nach 2,25 s, dazu das Glaetten ueber ±5 Rahmen
+        CHECK(t->decay.toS <= 2.5);  // −90 dB after 2.25 s, plus the smoothing over ±5 frames
         CHECK(t->decay.t60Early == doctest::Approx(1.5).epsilon(0.05).scale(0.0));
         CHECK((!t->beating.detected || t->beating.dipDb < 3.0));
     }
@@ -511,8 +512,8 @@ TEST_CASE("Loop partial measurement 31d-2 Brightness and highDecay")
         REQUIRE(e.detected);
         REQUIRE(e.highDetected);
         MESSAGE("highDecay measured " << e.highDecay << " (σ = " << e.sigmaB1 << " + " << e.sigmaB3 << "·ω²)");
-        // eine Stufe je Teilton: auch wo der Teilton frueh im Boden ankommt (langsame tiefe
-        // Teiltoene legen ihr Leck darunter), wird keine zweite erfunden
+        // one stage per partial: even where the partial reaches the floor early (slow low
+        // partials put their leakage below it), no second one is invented
         for (const Partial& t : e.partials)
         {
             CAPTURE(t.k);
@@ -532,8 +533,8 @@ TEST_CASE("Loop partial measurement 31d-2 Brightness and highDecay")
 
 TEST_CASE("Loop partial measurement 31d-2 The noise limits the range")
 {
-    // Teilton 1 bei −10,5 dB faellt mit 60 dB in 2 s; Rauschen ±1e-4: der Bereich endet, bevor die
-    // Huellkurve im Rauschen liegt, und nach mindestens 40 dB
+    // Partial 1 at −10.5 dB falls by 60 dB in 2 s; noise ±1e-4: the range ends before the
+    // envelope lies in the noise, and after at least 40 dB
     const Result e = miss(create(stringIndex(110.0, 0.0, 6, 2.0), 5.0, 0.1, 1e-4), kRate, 110.0, lumi::core_models::fft());
     REQUIRE(e.detected);
     const Partial* t = e.partial(1);
@@ -542,7 +543,7 @@ TEST_CASE("Loop partial measurement 31d-2 The noise limits the range")
     MESSAGE("noise " << t->whiteNoiseDb << " dB, range " << t->decay.fromS << " to " << t->decay.toS << " s");
     CHECK(t->whiteNoiseDb < t->startDb - 50.0);
     CHECK(t->decay.toS < 4.9);
-    CHECK(t->decay.toS > 40.0 / 30.0);  // 30 dB je Sekunde
+    CHECK(t->decay.toS > 40.0 / 30.0);  // 30 dB per second
     const auto end = static_cast<std::size_t>(std::lround(t->decay.toS / e.stepS));
     CHECK(t->levelDb[end] > t->whiteNoiseDb + 10.0);
     CHECK(t->decay.t60Early == doctest::Approx(2.0).epsilon(0.03).scale(0.0));
@@ -550,7 +551,7 @@ TEST_CASE("Loop partial measurement 31d-2 The noise limits the range")
 
 TEST_CASE("Loop partial measurement 31d-3 Fade at the end")
 {
-    // 12 s, T60 10 s; ab 9 s linear auf null ausgeblendet wie die Dateien von Salamander
+    // 12 s, T60 10 s; from 9 s faded out linearly to zero like the files of Salamander
     std::vector<double> tone = create(stringIndex(220.0, 0.0, 8, 10.0), 12.0, 0.1, 1e-6);
     const std::size_t without = endBeforeFade(tone, kRate);
     CHECK(without == tone.size());
@@ -598,7 +599,7 @@ TEST_CASE("Loop partial measurement 31d-3 Level; direct sound; third-octave band
         const Result e = miss(tone, kRate, 220.0, fft);
         REQUIRE(e.detected);
         const double without = directSoundDb(tone, kRate, e.onsetS);
-        // 3 ms Rauschen mit dem Zehnfachen der Spitze ab dem Einsatz
+        // 3 ms of noise with ten times the peak from the onset on
         std::uint64_t z = 7;
         for (std::size_t i = 0; i < static_cast<std::size_t>(0.003 * kRate); ++i)
         {
@@ -622,7 +623,7 @@ TEST_CASE("Loop partial measurement 31d-3 Level; direct sound; third-octave band
         const Result e = miss(tone, kRate, f0 * std::sqrt(1.0 + b), fft);
         REQUIRE(e.detected);
         const std::vector<Phantom> p = phantoms(tone, kRate, e, fft);
-        // n = 4 liegt 0,5 Hz neben dem Querteilton — naeher als die Aufloesung von 1 Hz: nicht gezaehlt
+        // n = 4 lies 0.5 Hz beside the transverse partial — closer than the resolution of 1 Hz: not counted
         REQUIRE(p.size() == 8);
         CHECK(p.front().n == 6);
         for (const Phantom& ph : p)
@@ -637,8 +638,8 @@ TEST_CASE("Loop partial measurement 31d-3 Level; direct sound; third-octave band
 namespace
 {
 
-/// Die Kurve nach Schroeder einer Summe von Exponentialen in der Energie (ohne Mischterme): L(t) = 10·lg(I(t)/I(t0)),
-/// I(t) = Σ a²/(2σ)·(e^(−2σt) − e^(−2σ·T)) mit σ = ln 1000 / T60.
+/// The Schroeder curve of a sum of exponentials in the energy (without mixed terms): L(t) = 10·lg(I(t)/I(t0)),
+/// I(t) = Σ a²/(2σ)·(e^(−2σt) − e^(−2σ·T)) with σ = ln 1000 / T60.
 double schroederTrue(const std::vector<std::pair<double, double>>& amplitudeT60, double t, double t0, double end)
 {
     const auto integral = [&](double from) {
@@ -653,7 +654,7 @@ double schroederTrue(const std::vector<std::pair<double, double>>& amplitudeT60,
     return 10.0 * std::log10(integral(t) / integral(t0));
 }
 
-/// Die groesste Abweichung der Kurve von `wahr` ueber ihre gueltigen Punkte.
+/// The largest deviation of the curve from `trueCurve` over its valid points.
 double largestDeviation(const DecayCurve& k, const std::function<double(double, double)>& trueCurve, double endS)
 {
     double largest = 0.0;
@@ -669,7 +670,7 @@ double largestDeviation(const DecayCurve& k, const std::function<double(double, 
 
 TEST_CASE("Loop partial measurement 31d-7 B Curve by Schroeder (7.5.1)")
 {
-    // SM4 a, K5 a, K6 a (S155): die Kurve auf dem Raster 0,05 s, bis zu einem waehlbaren Ende, ohne die Energie des Bodens
+    // SM4 a, K5 a, K6 a (S155): the curve on the 0.05 s grid, up to a selectable end, without the energy of the floor
     const double step = Settings{}.stepS;
     SUBCASE("one stage: 4 s — a straight line with −15 dB/s; range like the decay time")
     {
@@ -722,7 +723,7 @@ TEST_CASE("Loop partial measurement 31d-7 B Curve by Schroeder (7.5.1)")
     }
     SUBCASE("the floor: integrated into the noise it bends the curve flat without subtraction and less with subtraction")
     {
-        // ein gemeinsames Ende (K6 a) kann hinter dem eigenen Bereich im Rauschen liegen — dort traegt der Abzug
+        // a common end (K6 a) can lie past the own range in the noise — there the subtraction carries it
         const std::vector<double> tone = create(stringIndex(220.0, 0.0, 6, 3.0), 6.0, 0.1, 3e-4);
         const Result e = miss(tone, kRate, 220.0, lumi::core_models::fft());
         REQUIRE(e.detected);
@@ -742,10 +743,11 @@ TEST_CASE("Loop partial measurement 31d-7 B Curve by Schroeder (7.5.1)")
             const double deviationWith = largestDeviation(with, trueCurve, endS);
             const double deviationWithout = largestDeviation(without, trueCurve, endS);
             MESSAGE("partial " << n << ": up to " << endS << " s, with subtraction " << deviationWith << " dB, without " << deviationWithout << " dB");
-            // gemessen S155 mit K6-1 a (bis 1 s vor dem Ende, tief im Rauschen): 11,2 gegen 17,6 dB, 17,3 gegen 23,6 dB
+            // measured S155 with K6-1 a (up to 1 s before the end, deep in the noise): 11.2 against 17.6 dB, 17.3
+            // against 23.6 dB
             CHECK(deviationWith < deviationWithout);
 
-            // bis zum eigenen Bereich (10 dB ueber dem Boden), wie bei Salamander
+            // up to the own range (10 dB above the floor), as with Salamander
             const DecayCurve withB = schroederCurve(*t, step, t->rangeFrom, t->rangeTo);
             const DecayCurve withoutB = schroederCurve(*t, step, t->rangeFrom, t->rangeTo, 0.05, false);
             const double toB = static_cast<double>(t->rangeTo) * step;
@@ -770,8 +772,8 @@ TEST_CASE("Loop partial measurement 31d-7 B Curve by Schroeder (7.5.1)")
 
 TEST_CASE("Loop partial measurement 31d-7 B Autocovariance of the residual (7.5.1)")
 {
-    // K3 a (S155): zwei Moden 1 Hz auseinander, die zweite halb so laut — Einbrueche 20·lg 3 = 9,5 dB tief im Takt 1 s;
-    // ohne zweite Mode kein Rest
+    // K3 a (S155): two modes 1 Hz apart, the second half as loud — dips 20·lg 3 = 9.5 dB deep every 1 s;
+    // without a second mode no residual
     const double step = Settings{}.stepS;
     std::vector<Component> k = stringIndex(220.0, 0.0, 6, 20.0);
     for (const Component& c : stringIndex(220.0, 0.0, 6, 20.0)) k.push_back({c.frequency + 1.0, 0.5 * c.amplitude, 20.0, 20.0});
@@ -788,8 +790,8 @@ TEST_CASE("Loop partial measurement 31d-7 B Autocovariance of the residual (7.5.
         REQUIRE(a != nullptr);
         const Autocovariance c = autocovariance(*t, step, t->rangeFrom, t->rangeTo);
         const Autocovariance c0 = autocovariance(*a, step, a->rangeFrom, a->rangeTo);
-        REQUIRE(c.db2.size() == 101);  // 0 … 2 s im Raster 0,02 s
-        const double period = 1.0;  // jeder Teilton hat seine zweite Mode 1 Hz daneben
+        REQUIRE(c.db2.size() == 101);  // 0 … 2 s on the 0.02 s grid
+        const double period = 1.0;  // every partial has its second mode 1 Hz beside it
         const auto at = [&](double tau) { return c.db2[static_cast<std::size_t>(std::lround(tau / c.gridS))]; };
         MESSAGE("partial " << n << ": C(0) " << c.db2[0] << " dB², C(T/2) " << at(0.5 * period) << ", C(T) " << at(period)
                            << "; alone C(0) " << c0.db2[0]);

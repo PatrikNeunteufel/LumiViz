@@ -1,24 +1,24 @@
 /**
  ****************************************************************************************
  * @file   test_LoopTempo.cpp
- * @brief  Loop, SPT-3: die Tempo-Spur und die Tempoachse Schritt <-> Zeit
- *         (docs/audio/Spielweisen_Konzept.md, Teilplan „Spuren und Tempo“;
- *         Entscheide Patrik TP1 a, SV2 a, TP1-1 a, TP1-2 a)
+ * @brief  Loop, SPT-3: the tempo lane and the tempo map step <-> time
+ *         (docs/audio/Spielweisen_Konzept.md, partial plan "Spuren und Tempo";
+ *         decisions by Patrik TP1 a, SV2 a, TP1-1 a, TP1-2 a)
  *
  * @author Patrik Neunteufel
  * @date   December 2026
  *
  * @details
- * Ohne Ton, ohne Fenster, ohne Engine, ohne Dateien aus dem Repo — nur das Modell.
+ * Without audio, without a window, without engine, without files from the repo — only the model.
  *
- * - Fest (ohne Punkte): jede Groesse genau der Ausdruck bis Fassung 19, Bit fuer Bit.
- * - Rampe: die Zeit gegen eine numerische Integration von Friberg & Sundberg Gl. (2)
- *   (Simpson, unabhaengig von der geschlossenen Form) und gegen die Tabelle in TP1-1 a
- *   (nachgerechnet S266: *poco rall.* q = 1 ist 1,1452, nicht 1,143).
- * - Umkehrung, Sprung (Fermate nach TP1-2 a), Accelerando, das Tempo an der Stelle.
- * - Richten und Datei: `tempo` immer geschrieben, Fassung `kLoopFassung`.
- * - SPT-4 (TP1-4 a): der Freeze-Abdruck traegt den Ausschnitt der Spur, den der Clip hoert
- *   (mit nachklingendem Echo bis ueber den Nachklang); (TP1-6 a) Laenge und Durchlauf im Composer.
+ * - Fixed (without points): every quantity exactly the expression up to version 19, bit for bit.
+ * - Ramp: the time against a numerical integration of Friberg & Sundberg Eq. (2)
+ *   (Simpson, independent of the closed form) and against the table in TP1-1 a
+ *   (recomputed S266: *poco rall.* q = 1 is 1.1452, not 1.143).
+ * - Inversion, jump (fermata after TP1-2 a), accelerando, the tempo at the position.
+ * - Sanitizing and file: `tempo` always written, version `kLoopFormatVersion`.
+ * - SPT-4 (TP1-4 a): the freeze fingerprint carries the excerpt of the lane that the clip hears
+ *   (with a ringing echo until past the tail); (TP1-6 a) length and pass in the composer.
  ****************************************************************************************
  */
 
@@ -49,8 +49,8 @@ using namespace lumi::loop;
 namespace
 {
 
-/// Die Dauer einer Rampe relativ zur Dauer bei Anfangstempo, numerisch: das Integral von
-/// 1 / v(x) mit v nach Friberg & Sundberg Gl. (2), Simpson mit 20 000 Intervallen.
+/// The duration of a ramp relative to the duration at the initial tempo, numerically: the integral of
+/// 1 / v(x) with v after Friberg & Sundberg Eq. (2), Simpson with 20 000 intervals.
 double durationRatioNumeric(double w, int q)
 {
     const double k = std::pow(w, q) - 1.0;
@@ -77,7 +77,7 @@ TEST_CASE("SPT-3 Tempo map: without points exactly the expression up to version 
                 const double stepFrames = rate * 60.0 / bpm / grid;
                 for (const double s : {0.0, 1.0, 7.5, 33.0 + 1.0 / 3.0, 1234.25, 98765.0})
                 {
-                    // Bit fuer Bit: == auf double
+                    // Bit for bit: == on double
                     CHECK(tempoMap.msAt(s) == s * stepMs);
                     CHECK(tempoMap.frameAt(s, rate) == s * stepFrames);
                     CHECK(tempoMap.stepFramesAt(s, rate) == stepFrames);
@@ -88,7 +88,7 @@ TEST_CASE("SPT-3 Tempo map: without points exactly the expression up to version 
             }
         }
 
-    // der Loop: Durchlauf wie bis Fassung 19
+    // the loop: pass as up to version 19
     Loop loop;
     loop.bpm = 87.3;
     loop.stepsPerBeat = 12;
@@ -104,7 +104,7 @@ TEST_CASE("SPT-3 Tempo map: without points exactly the expression up to version 
     loop.channels.push_back(channel);
     CHECK(loop.passMs() == loop.passSteps() * 60000.0 / loop.bpm / loop.stepsPerBeat);
 
-    // ungueltig: alles 0
+    // invalid: everything 0
     const TempoMap broken(0.0, 4);
     CHECK_FALSE(broken.valid());
     CHECK(broken.msAt(10.0) == 0.0);
@@ -117,15 +117,15 @@ TEST_CASE("SPT-3 Tempo map: ramp against the integration and the table from TP1-
         double from, to;
         double expected[3];  // q = 1, 2, 3
     };
-    // nachgerechnet S266 (scipy quad); TP1-1 a nannte fuer poco rall. q = 1 1,143
+    // recomputed S266 (scipy quad); TP1-1 a gave 1.143 for poco rall. q = 1
     const Fall cases[] = {
         {132.0, 100.0, {1.145231, 1.137931, 1.130760}},
         {132.0, 66.0, {1.386294, 1.333333, 1.285714}},
         {132.0, 44.0, {1.647918, 1.500000, 1.384615}},
     };
     constexpr int grid = 4;
-    constexpr double start = 16.0;  // die Rampe beginnt nach einem Takt
-    constexpr double length = 32.0;  // und dauert zwei Takte
+    constexpr double start = 16.0;  // the ramp starts after one bar
+    constexpr double length = 32.0;  // and lasts two bars
     for (const Fall& f : cases)
         for (int q = 1; q <= 3; ++q)
         {
@@ -140,14 +140,14 @@ TEST_CASE("SPT-3 Tempo map: ramp against the integration and the table from TP1-
             const double ratio = duration / (length * stepMs);
             CHECK(ratio == doctest::Approx(durationRatioNumeric(f.to / f.from, q)).epsilon(1e-10));
             CHECK(ratio == doctest::Approx(f.expected[q - 1]).epsilon(1e-6));
-            // vor der Rampe das Tempo des Loops, danach das Endtempo
+            // before the ramp the tempo of the loop, after it the final tempo
             CHECK(tempoMap.msAt(start) == doctest::Approx(start * stepMs).epsilon(1e-14));
             const double after = tempoMap.msAt(start + length + 8.0) - tempoMap.msAt(start + length);
             CHECK(after == doctest::Approx(8.0 * 60000.0 / f.to / grid).epsilon(1e-12));
             CHECK(tempoMap.bpmAt(start - 1.0) == f.from);
             CHECK(tempoMap.bpmAt(start + length) == doctest::Approx(f.to).epsilon(1e-12));
             CHECK(tempoMap.bpmAt(start + length + 5.0) == f.to);
-            // ein Stueck der Rampe gegen die Integration bis dorthin
+            // a part of the ramp against the integration up to there
             const double half = tempoMap.msAt(start + length / 2.0) - tempoMap.msAt(start);
             const double k = std::pow(f.to / f.from, q) - 1.0;
             double target = 0.0;
@@ -162,7 +162,7 @@ TEST_CASE("SPT-3 Tempo map: ramp against the integration and the table from TP1-
 
 TEST_CASE("SPT-3 Tempo map: q = 2 is even in time")
 {
-    // F&S S. 1475: q = 2 — das Tempo ist eine lineare Funktion der Zeit
+    // F&S p. 1475: q = 2 — the tempo is a linear function of time
     const TempoMap tempoMap(132.0, 4, {TempoPoint{0.0, 132.0, 2}, TempoPoint{32.0, 66.0, 2}});
     const double t0 = tempoMap.msAt(0.0);
     const double t1 = tempoMap.msAt(32.0);
@@ -175,8 +175,8 @@ TEST_CASE("SPT-3 Tempo map: q = 2 is even in time")
 
 TEST_CASE("SPT-3 Tempo map: inversion; jump; accelerando")
 {
-    // eine Spur mit allem: Vorgabe 120, rit. nach 90 (q 3), Fermate als Sprung auf 45 und zurueck
-    // (TP1-2 a), accel. nach 150 (q 1), dann fest
+    // a lane with everything: default 120, rit. to 90 (q 3), fermata as a jump to 45 and back
+    // (TP1-2 a), accel. to 150 (q 1), then fixed
     const std::vector<TempoPoint> points{
         TempoPoint{16.0, 120.0, 3}, TempoPoint{32.0, 90.0, 3}, TempoPoint{40.0, 90.0, 3},
         TempoPoint{40.0, 45.0, 3},  TempoPoint{46.0, 45.0, 3}, TempoPoint{46.0, 90.0, 1},
@@ -187,18 +187,18 @@ TEST_CASE("SPT-3 Tempo map: inversion; jump; accelerando")
     CHECK(sanitized == points);
     const TempoMap tempoMap(120.0, 4, sanitized);
 
-    // Sprung: links das alte, rechts das neue Tempo; die Zeit laeuft stetig
+    // Jump: on the left the old, on the right the new tempo; the time runs continuously
     CHECK(tempoMap.bpmAt(39.999) == doctest::Approx(90.0));
     CHECK(tempoMap.bpmAt(40.0) == 45.0);
     CHECK(tempoMap.bpmAt(46.0) == 90.0);
     CHECK(tempoMap.msAt(40.0) == doctest::Approx(tempoMap.msAt(40.0 - 1e-9)).epsilon(1e-9));
-    // die Fermate: sechs Schritte bei 45 statt 90 — doppelt so lang
+    // the fermata: six steps at 45 instead of 90 — twice as long
     CHECK(tempoMap.msAt(46.0) - tempoMap.msAt(40.0) == doctest::Approx(6.0 * 60000.0 / 45.0 / 4.0).epsilon(1e-12));
-    // Accelerando wird schneller
+    // Accelerando gets faster
     CHECK(tempoMap.stepMsAt(50.0) < tempoMap.stepMsAt(47.0));
     CHECK(tempoMap.bpmAt(100.0) == 150.0);
 
-    // die Zeit steigt streng, die Umkehrung trifft
+    // the time rises strictly, the inversion matches
     double previous = -1.0;
     for (double s = 0.0; s <= 120.0; s += 0.37)
     {
@@ -206,13 +206,13 @@ TEST_CASE("SPT-3 Tempo map: inversion; jump; accelerando")
         CHECK(t > previous);
         previous = t;
         CHECK(tempoMap.stepAtMs(t) == doctest::Approx(s).epsilon(1e-9));
-        // Frames sind Millisekunden mal Rate
+        // Frames are milliseconds times rate
         CHECK(tempoMap.frameAt(s, 48000) == doctest::Approx(t * 48.0).epsilon(1e-12));
     }
-    // dauerMs ist die Differenz
+    // durationMs is the difference
     CHECK(tempoMap.durationMs(20.0, 30.0) == doctest::Approx(tempoMap.msAt(50.0) - tempoMap.msAt(20.0)).epsilon(1e-12));
 
-    // die Ableitung: die Laenge eines Schritts an der Stelle
+    // the derivative: the length of a step at the position
     for (const double s : {20.0, 35.0, 43.0, 50.0, 70.0})
     {
         const double h = 1e-4;
@@ -223,8 +223,8 @@ TEST_CASE("SPT-3 Tempo map: inversion; jump; accelerando")
 
 TEST_CASE("SPT-3 a loop with a lane: strike times and tone durations at their position")
 {
-    // vier Takte, auf jedem Schlag eine Note von zwei Schritten, zweimal wiederholt; rit. 120 -> 60
-    // von Schritt 16 bis 48 (q = 3), danach 60
+    // four bars, a note of two steps on every beat, repeated twice; rit. 120 -> 60
+    // from step 16 to 48 (q = 3), then 60
     Loop loop;
     loop.bpm = 120.0;
     loop.stepsPerBeat = 4;
@@ -255,25 +255,25 @@ TEST_CASE("SPT-3 a loop with a lane: strike times and tone durations at their po
     REQUIRE(frames.size() == 32);
     for (std::size_t i = 0; i < frames.size(); ++i)
         CHECK(frames[i] == std::llround(tempoMap.frameAt(4.0 * static_cast<double>(i), rate)));
-    // vor der Rampe ein Schlag bei 120 (0,5 s), danach einer bei 60 (1 s)
+    // before the ramp one beat at 120 (0.5 s), after it one at 60 (1 s)
     CHECK(frames[1] - frames[0] == 24000);
     CHECK(frames[20] - frames[19] == 48000);
     CHECK(procedure.passFrames == std::llround(tempoMap.frameAt(128.0, rate)));
     CHECK(loop.passMs() == doctest::Approx(tempoMap.msAt(128.0)).epsilon(1e-12));
 
-    // die Dauer eines Tons an seiner Stelle: zwei Schritte bei 120 sind 250 ms, bei 60 500 ms
+    // the duration of a tone at its position: two steps are 250 ms at 120, 500 ms at 60
     CHECK(toneInClip(loop, loop.pattern[0], 2, 0, 0, false, 0).durationMs == 250);
     CHECK(toneInClip(loop, loop.pattern[0], 2, 1, 0, false, 0).durationMs == 500);
-    // in der Rampe dazwischen
+    // in between within the ramp
     const int center = toneInClip(loop, loop.pattern[0], 2, 0, 8, false, 0).durationMs;
     CHECK(center > 250);
     CHECK(center < 500);
     CHECK(center == static_cast<int>(std::lround(tempoMap.msAt(34.0) - tempoMap.msAt(32.0))));
-    // die Namen der Toene: je Vorkommen, mit beiden Dauern
+    // the names of the tones: per occurrence, with both durations
     const QStringList names = loop.soundNames();
     CHECK(names.size() > 2);
 
-    // ohne Spur: dieselben Schlaege wie bis Fassung 19
+    // without a lane: the same beats as up to version 19
     Loop fixed = loop;
     fixed.tempo.clear();
     const Procedure without = plane(fixed, rate, {}, {});
@@ -283,7 +283,7 @@ TEST_CASE("SPT-3 a loop with a lane: strike times and tone durations at their po
 
 TEST_CASE("SPT-3 echo glides with the tempo")
 {
-    // ein Viertel als Echo-Zeit: bei 120 BPM 24000 Abtastwerte, bei 60 48000
+    // a quarter as echo time: at 120 BPM 24000 samples, at 60 48000
     ClipEcho values;
     values.an = true;
     values.time = EchoTime::Quarter;
@@ -297,7 +297,7 @@ TEST_CASE("SPT-3 echo glides with the tempo")
         std::vector<float> block(2 * 60000, 0.0f);
         block[0] = 1.0f;
         block[1] = 1.0f;
-        // in Bloecken wie der Klangerzeuger
+        // in blocks like the sound generator
         for (int ab = 0; ab < 60000; ab += 512)
         {
             echo.setTempo(bpm, bpm);
@@ -332,16 +332,16 @@ TEST_CASE("SPT-3 excerpt of the lane (Play pattern; Freeze)")
     const std::vector<TempoPoint> lane{TempoPoint{16.0, 120.0, 2}, TempoPoint{48.0, 60.0, 2}, TempoPoint{64.0, 60.0, 3},
                                        TempoPoint{64.0, 90.0, 3}};
     const TempoMap whole(100.0, 4, lane);
-    // ohne Spur nichts
+    // nothing without a lane
     CHECK(tempoExcerpt({}, 100.0, 4, 10.0, 20.0) == TempoExcerpt{100.0, {}});
-    // vor der Rampe: die Vorgabe, die Punkte verschoben
+    // before the ramp: the default, the points shifted
     for (const auto& [from, to] : std::vector<std::pair<double, double>>{{0.0, 32.0}, {24.0, 40.0}, {40.0, 80.0}, {8.0, 100.0}})
     {
         CAPTURE(from);
         CAPTURE(to);
         const TempoExcerpt out = tempoExcerpt(lane, 100.0, 4, from, to);
         const TempoMap part(out.bpm, 4, out.points);
-        // im Ausschnitt laeuft die Zeit wie in der ganzen Spur
+        // in the excerpt the time runs as in the whole lane
         for (double s = from; s <= to; s += 1.25)
             CHECK(part.msAt(s - from) == doctest::Approx(whole.msAt(s) - whole.msAt(from)).epsilon(1e-10));
         CHECK(part.bpmAt(0.0) == doctest::Approx(whole.bpmAt(from)).epsilon(1e-12));
@@ -350,7 +350,7 @@ TEST_CASE("SPT-3 excerpt of the lane (Play pattern; Freeze)")
 
 TEST_CASE("SPT3-1 a: Wave clip with Follow tempo stretches continuously by the lane")
 {
-    // die Datei: bei 120 BPM auf jedem Schlag (24000 Abtastwerte) ein kurzer Ton 1 kHz, 16 Schlaege
+    // the file: at 120 BPM a short 1 kHz tone on every beat (24000 samples), 16 beats
     constexpr int rate = 48000;
     std::vector<float> file(2 * 16 * 24000, 0.0f);
     for (int strike = 0; strike < 16; ++strike)
@@ -383,18 +383,18 @@ TEST_CASE("SPT3-1 a: Wave clip with Follow tempo stretches continuously by the l
     CHECK(k.laneBpm == 120.0);
     CHECK(k.referenceBpm == 120.0);
     CHECK(k.stretched());
-    // der Name zerlegt sich wieder
+    // the name can be split again
     WaveSound back;
     REQUIRE(parseWaveSound(waveSoundName(k), back));
     CHECK(back == k);
-    // die Laenge der Wiederholung an ihrer Stelle
+    // the length of the repeat at its position
     const TempoMap tempoMap = loop.timeline();
     CHECK(k.lengthMs == doctest::Approx(tempoMap.msAt(64.0)).epsilon(1e-12));
 
-    // Gemessen am Schwerpunkt der Energie jedes Tons (Fenster ±2400 um die Stelle): der Dehner
-    // verschmiert den Anfang eines Tons (Vorecho), eine Schwelle loeste bei doppelter Dehnung
-    // schon mit dem Weg bis Fassung 19 rund 19 ms zu frueh aus. Soll: die Mitte des Tons, also
-    // Schritt 4 · Schlag + 0,04 (480 Abtastwerte der Datei = 0,08 Schritte zum Bezugstempo).
+    // Measured at the centroid of the energy of every tone (window ±2400 around the position): the time stretcher
+    // smears the start of a tone (pre-echo), with double stretching a threshold triggered about 19 ms too early
+    // even with the path up to version 19. Expected: the center of the tone, that is
+    // step 4 · beat + 0.04 (480 samples of the file = 0.08 steps at the reference tempo).
     const auto centroid = [](const Sound& kl, std::int64_t um) {
         const auto n = static_cast<std::int64_t>(kl.data.size() / 2);
         double sum = 0.0;
@@ -407,8 +407,8 @@ TEST_CASE("SPT3-1 a: Wave clip with Follow tempo stretches continuously by the l
         }
         return sum > 0.0 ? weighted / sum : -1.0;
     };
-    // die Gegenprobe: fest 60 zum Bezug 120 (doppelte Dehnung), der Weg bis Fassung 19 — ihre
-    // groesste Abweichung ist, was der Dehner selbst beitraegt
+    // the cross-check: fixed 60 against the reference 120 (double stretching), the path up to version 19 — its
+    // largest deviation is what the time stretcher itself contributes
     Loop slow = loop;
     slow.tempo.clear();
     slow.bpm = 60.0;
@@ -421,7 +421,7 @@ TEST_CASE("SPT3-1 a: Wave clip with Follow tempo stretches continuously by the l
         stretcherItself = std::max(stretcherItself, std::abs(centroid(counterpart, std::llround(target)) - target));
     }
     MESSAGE("time stretcher alone (fixed, stretched to double): " << stretcherItself << " samples");
-    CHECK(stretcherItself < 480.0);  // der Dehner selbst haelt die Mitte auf 10 ms
+    CHECK(stretcherItself < 480.0);  // the time stretcher itself holds the center to 10 ms
 
     const Sound sound = computeWave(k, file, rate);
     for (int strike = 0; strike < 15; ++strike)
@@ -430,18 +430,18 @@ TEST_CASE("SPT3-1 a: Wave clip with Follow tempo stretches continuously by the l
         const double target = tempoMap.frameAt(4.0 * strike + 0.04, rate);
         const double actual = centroid(sound, std::llround(target));
         REQUIRE(actual >= 0.0);
-        // auf die Abweichung des Dehners selbst und 5 ms dazu
+        // to within the deviation of the time stretcher itself plus 5 ms
         CHECK(std::abs(actual - target) <= stretcherItself + 240.0);
     }
 
-    // ohne Spur: ein Faktor wie bis Fassung 19, kein Ausschnitt
+    // without a lane: one factor as up to version 19, no excerpt
     Loop fixed = loop;
     fixed.tempo.clear();
     const WaveSound without = waveSoundOf(fixed, fixed.pattern[0]);
     CHECK(without.laneBpm == 0.0);
     CHECK(without.tempo == 1.0);
     CHECK_FALSE(without.stretched());
-    // die Klaenge des Loops: je Wiederholung einer
+    // the sounds of the loop: one per repeat
     loop.channels[0].clips[0].repeats = 2;
     int waves = 0;
     for (const QString& name : loop.soundNames())
@@ -476,7 +476,7 @@ TEST_CASE("SPT-3 Tempo lane: sanitize and in the file")
     CHECK(back.tempo == target);
     CHECK(back.timeline().msAt(20.0) == loop.timeline().msAt(20.0));
 
-    // leer immer geschrieben; eine Datei ohne `tempo` liest sich fest
+    // empty always written; a file without `tempo` reads as fixed
     Loop fixed;
     QJsonObject without = alsJson(fixed);
     CHECK(without.value(QStringLiteral("tempo")).toArray().isEmpty());
@@ -492,7 +492,7 @@ TEST_CASE("SPT-3 Tempo lane: sanitize and in the file")
 namespace
 {
 
-/// Ein Loop fuer SPT-4: Muster A (ein Takt, vier Viertel), Clips an Takt 0 und 4; ohne Spur.
+/// A loop for SPT-4: pattern A (one bar, four quarters), clips at bars 0 and 4; without a lane.
 Loop loopWithTwoClips(double bpm)
 {
     Loop loop;
@@ -513,7 +513,7 @@ Loop loopWithTwoClips(double bpm)
     return loop;
 }
 
-/// Was in den Abdruck eingeht (ohne die Inhalte der Dateien): die Fassung als JSON und die Namen der Klaenge.
+/// What goes into the fingerprint (without the contents of the files): the version as JSON and the names of the sounds.
 QByteArray fingerprintInputs(const Loop& loop, ClipPlace place)
 {
     const std::optional<Loop> version = fingerprintVersion(loop, place, {});
@@ -526,7 +526,7 @@ QByteArray fingerprintInputs(const Loop& loop, ClipPlace place)
 
 TEST_CASE("SPT-4 Freeze fingerprint: the excerpt of the lane that the clip hears (TP1-4 a)")
 {
-    // rit. 120 -> 90 von Takt 2 bis 3 (Schritte 32 … 48), danach 90: der Clip an Takt 4 hoert nur 90
+    // rit. 120 -> 90 from bar 2 to 3 (steps 32 … 48), then 90: the clip at bar 4 hears only 90
     Loop loop = loopWithTwoClips(120.0);
     loop.tempo = {TempoPoint{32.0, 120.0, 3}, TempoPoint{48.0, 90.0, 3}};
     loop.sanitize();
@@ -537,25 +537,25 @@ TEST_CASE("SPT-4 Freeze fingerprint: the excerpt of the lane that the clip hears
     CHECK(back->bpm == 90.0);
     CHECK(back->tempo.empty());
     CHECK(back->channels.front().clips.front().startBar == 0);
-    // ... gleich dem Clip in einem Loop mit festem Tempo 90: sie teilen eine Datei
+    // ... equal to the clip in a loop with fixed tempo 90: they share a file
     const QByteArray at90 = fingerprintInputs(loopWithTwoClips(90.0), ClipPlace{0, 0});
     CHECK(fingerprintInputs(loop, ClipPlace{0, 4}) == at90);
-    // der vordere hoert 120 — wie im festen Loop mit 120
+    // the front one hears 120 — as in the fixed loop with 120
     CHECK(fingerprintInputs(loop, ClipPlace{0, 0}) == fingerprintInputs(loopWithTwoClips(120.0), ClipPlace{0, 0}));
 
-    // ein Punkt ausserhalb friert nicht neu ein ...
+    // a point outside does not freeze again ...
     Loop different = loop;
     different.tempo = {TempoPoint{24.0, 120.0, 2}, TempoPoint{40.0, 90.0, 1}};
     different.sanitize();
     CHECK(fingerprintInputs(different, ClipPlace{0, 4}) == at90);
     Loop behind = loop;
-    behind.tempo.push_back(TempoPoint{96.0, 90.0, 3});  // ein Sprung auf 60 an Takt 6, hinter dem Clip
+    behind.tempo.push_back(TempoPoint{96.0, 90.0, 3});  // a jump to 60 at bar 6, after the clip
     behind.tempo.push_back(TempoPoint{96.0, 60.0, 3});
     behind.sanitize();
     CHECK(fingerprintInputs(behind, ClipPlace{0, 4}) == at90);
-    // ... einer im Clip schon
+    // ... one inside the clip does
     Loop inside = loop;
-    inside.tempo.push_back(TempoPoint{72.0, 90.0, 3});  // ein Sprung auf 100 mitten im Clip
+    inside.tempo.push_back(TempoPoint{72.0, 90.0, 3});  // a jump to 100 in the middle of the clip
     inside.tempo.push_back(TempoPoint{72.0, 100.0, 3});
     inside.sanitize();
     const std::optional<Loop> withPoint = fingerprintVersion(inside, ClipPlace{0, 4}, {});
@@ -565,16 +565,16 @@ TEST_CASE("SPT-4 Freeze fingerprint: the excerpt of the lane that the clip hears
     CHECK(withPoint->timeline().bpmAt(8.0) == doctest::Approx(inside.timeline().bpmAt(72.0)).epsilon(1e-12));
     CHECK(fingerprintInputs(inside, ClipPlace{0, 4}) != at90);
 
-    // mit einem Echo reicht der Ausschnitt ueber den Nachklang: der Punkt dahinter friert neu ein
+    // with an echo the excerpt extends past the tail: the point after the clip freezes again
     ClipEcho echo;
     echo.an = true;
     for (Loop* l : {&loop, &behind}) l->channels[0].clips[1].effects.series = {echo};
     CHECK(fingerprintInputs(behind, ClipPlace{0, 4}) != fingerprintInputs(loop, ClipPlace{0, 4}));
-    // ... ausgeschaltet nicht
+    // ... switched off it does not
     for (Loop* l : {&loop, &behind}) l->channels[0].clips[1].effectsOn = false;
     CHECK(fingerprintInputs(behind, ClipPlace{0, 4}) == fingerprintInputs(loop, ClipPlace{0, 4}));
 
-    // ohne Spur unveraendert: Vorgabe und keine Punkte
+    // unchanged without a lane: default and no points
     const std::optional<Loop> fixed = fingerprintVersion(loopWithTwoClips(120.0), ClipPlace{0, 4}, {});
     REQUIRE(fixed);
     CHECK(fixed->bpm == 120.0);
@@ -583,7 +583,7 @@ TEST_CASE("SPT-4 Freeze fingerprint: the excerpt of the lane that the clip hears
 
 TEST_CASE("SPT-4 Composer: length and pass from the lane (TP1-6 a)")
 {
-    // rit. 120 -> 60 ueber den Loop (fuenf Takte, Clips an 0 und 4): die Laenge ist die Dauer aus der Spur
+    // rit. 120 -> 60 over the loop (five bars, clips at 0 and 4): the length is the duration from the lane
     Loop loop = loopWithTwoClips(120.0);
     loop.tempo = {TempoPoint{16.0, 120.0, 3}, TempoPoint{80.0, 60.0, 3}};
     loop.sanitize();
@@ -591,17 +591,17 @@ TEST_CASE("SPT-4 Composer: length and pass from the lane (TP1-6 a)")
     const TempoMap tempoMap = loop.timeline();
     const double target = tempoMap.msAt(static_cast<double>(loop.passSteps()));
     CHECK(loop.passMs() == doctest::Approx(target).epsilon(1e-12));
-    CHECK(target > loop.passSteps() * 60000.0 / 120.0 / 4.0 + 1000.0);  // laenger als fest bei 120
+    CHECK(target > loop.passSteps() * 60000.0 / 120.0 / 4.0 + 1000.0);  // longer than fixed at 120
 
-    // die Laenge im Composer (Song) und der Durchlauf des Klangerzeugers (Tonfuehrung)
+    // the length in the composer (song) and the pass of the sound generator (audio routing)
     const TrackInfo song = loopAlsSong(loop, QStringLiteral("x.lvloop"), rate);
     CHECK(song.durationMs == static_cast<int>(std::lround(target)));
     const auto program = buildProgram(loop, rate, nullptr, {});
     REQUIRE(program != nullptr);
     CHECK(program->procedure.passFrames == std::llround(tempoMap.frameAt(loop.passSteps(), rate)));
 
-    // jeder Durchlauf spielt die Spur von vorn: die Schlaege des Clips an Takt 4 liegen im Durchlauf an
-    // derselben Stelle, wie oft er auch wiederholt — zwei Loops mit gleicher Spur laufen zusammen
+    // every pass plays the lane from the front: the beats of the clip at bar 4 lie at the same position
+    // in the pass, however often it repeats — two loops with the same lane run together
     const Procedure procedure = plane(loop, rate, {}, {});
     std::vector<std::int64_t> frames;
     for (const Voice& voice : procedure.voices)

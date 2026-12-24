@@ -1,21 +1,21 @@
 /**
  ****************************************************************************************
  * @file   test_LoopFft.cpp
- * @brief  Loop, Stufe 31c-7: die reelle FFT hinter `lumi::kern::Fft` und die Faltung
- *         (docs/audio/Spielweisen_Konzept.md §4.1, Entscheide Patrik S149/S150: FT1 a, FF1 a)
+ * @brief  Loop, stage 31c-7: the real FFT behind `lumi::core::Fft` and the convolution
+ *         (docs/audio/Spielweisen_Konzept.md §4.1, decisions Patrik S149/S150: FT1 a, FF1 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton, ohne Engine, ohne Qt-Anwendung. Jeder Fall laeuft gegen jede Umsetzung aus
- * `fftUmsetzungen()` (Memory „Externals austauschbar einbinden“).
+ * Without sound, without engine, without a Qt application. Every case runs against every implementation from
+ * `fftImplementations()` (memory "Externals austauschbar einbinden").
  *
- * - Hin und zurueck gibt das Signal wieder, fuer Zweierpotenzen und andere Laengen.
- * - Das Spektrum gegen die direkte DFT (Summe von Hand).
- * - Die Faltung gegen die direkte Faltung an kurzen Signalen; ein Bezugswert von Hand; der
- *   Impuls laesst ein Signal, wie es ist.
- * - `zweierpotenzAb`.
+ * - There and back returns the signal, for powers of two and other lengths.
+ * - The spectrum against the direct DFT (sum by hand).
+ * - The convolution against the direct convolution on short signals; a reference value by hand; the
+ *   impulse leaves a signal as it is.
+ * - `powerOfTwoFrom`.
  ****************************************************************************************
  */
 
@@ -34,7 +34,7 @@ using namespace lumi::core_models;
 namespace
 {
 
-/// Zahlen in [−1, 1), auf jedem Rechner dieselben (SplitMix64).
+/// Numbers in [−1, 1), the same on every computer (SplitMix64).
 std::vector<double> random(std::size_t n, std::uint64_t seed)
 {
     std::vector<double> x(n);
@@ -107,12 +107,12 @@ TEST_CASE("Loop Fft 31c-7 Convolution")
     for (const auto& u : fftImplementations())
     {
         CAPTURE(u->name());
-        // ein Bezugswert von Hand: (1, 2, 3) * (0, 1, 0,5) = (0, 1, 2,5, 4, 1,5)
+        // a reference value by hand: (1, 2, 3) * (0, 1, 0.5) = (0, 1, 2.5, 4, 1.5)
         const std::vector<double> hand = convolve(*u, std::vector<double>{1.0, 2.0, 3.0}, std::vector<double>{0.0, 1.0, 0.5});
         const std::vector<double> expectedByHand{0.0, 1.0, 2.5, 4.0, 1.5};
         REQUIRE(hand.size() == expectedByHand.size());
         for (std::size_t i = 0; i < hand.size(); ++i) CHECK(hand[i] == doctest::Approx(expectedByHand[i]).epsilon(1e-12));
-        // gegen die direkte Faltung an kurzen Signalen verschiedener Laenge
+        // against the direct convolution on short signals of different length
         for (std::size_t la = 1; la <= 33; la += 4)
             for (std::size_t lb = 1; lb <= 70; lb += 23)
             {
@@ -125,7 +125,7 @@ TEST_CASE("Loop Fft 31c-7 Convolution")
                 for (std::size_t i = 0; i < actual.size(); ++i) largest = std::max(largest, std::abs(actual[i] - target[i]));
                 CHECK(largest < 1e-12);
             }
-        // der Impuls laesst ein Signal, wie es ist; leer bleibt leer
+        // the impulse leaves a signal as it is; empty stays empty
         const std::vector<double> x = random(500, 7);
         const std::vector<double> same = convolve(*u, x, std::vector<double>{1.0});
         REQUIRE(same.size() == x.size());

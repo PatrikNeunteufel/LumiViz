@@ -1,12 +1,12 @@
 /**
- * @file TonhoehenOrdner.hpp
- * @brief Tests: der Speicher der Tonhoehenverlaeufe (`loop/Tonhoehenspeicher`) in einem
- *        Wegwerf-Ordner, fuer die Dauer eines Falls (Stufe 15i)
+ * @file PitchFolder.hpp
+ * @brief Tests: the store of the pitch contours (`loop/Tonhoehenspeicher`) in a
+ *        throwaway folder, for the duration of a case (stage 15i)
  *
- * Ein Wave editor misst die Tonhoehe seiner Datei im Hintergrund und merkt sie unter dem
- * **Inhalt** der Datei — nicht unter dem Dekodierer. Tests geben kleinen Dateien mit gleichem
- * Inhalt verschiedene Klaenge; ohne Leeren sahe der naechste Fall den Verlauf des vorigen. Als
- * erstes im Fall anlegen: dann stirbt es nach dem Editor (der seine Messung beim Sterben abwartet).
+ * A Wave editor measures the pitch of its file in the background and remembers it under the
+ * **content** of the file — not under the decoder. Tests give small files with the same
+ * content different sounds; without clearing, the next case would see the contour of the previous one. Create it
+ * first in the case: then it dies after the editor (which waits for its measurement to finish when it is destroyed).
  */
 #pragma once
 

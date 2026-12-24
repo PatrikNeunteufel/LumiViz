@@ -1,13 +1,13 @@
 /**
  ****************************************************************************************
  * @file   test_MilkdropGlSmoke.cpp
- * @brief  GL-Smoke-Test (Stufe C1): kompiliert die transpilierten Shader der
- *         c1-Kalibrier-Presets ueber den ECHTEN Qt-Pfad in einem Offscreen-
- *         GL-3.3-Kontext — reproduziert Treiber-/Qt-Fehler, die der reine
- *         glslangValidator nicht sieht (Session-40-Diagnose)
+ * @brief  GL smoke test (stage C1): compiles the transpiled shaders of the
+ *         c1 calibration presets through the REAL Qt path in an offscreen
+ *         GL 3.3 context; reproduces driver and Qt errors that the plain
+ *         glslangValidator does not see (session 40 diagnosis)
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  ****************************************************************************************
  */
 
@@ -75,7 +75,7 @@ TEST_CASE("MilkdropGlSmoke: compile + link c1 shaders in the 3.3 core context")
         const auto compile = [&](const std::string& text, bool isWarp) {
             if (text.empty()) return;
             ++shaders;
-            // S130: beide Raeume — Original (Standard, liest ueber lv_tex2D) und bisher
+            // S130: both spaces: original (default, reads through lv_tex2D) and the previous one
             for (const bool referenceSpace : {true, false})
             {
                 const std::string frag =

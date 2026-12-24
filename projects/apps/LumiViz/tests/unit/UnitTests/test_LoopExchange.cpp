@@ -1,14 +1,14 @@
 /**
  ****************************************************************************************
- * @file   test_LoopAustausch.cpp
- * @brief  Loop, Stufe 33: Muster, Clips und Spuren als Dateien — `.lvpattern`,
- *         `.lvclip`, `.lvtrack` (docs/audio/Loop_Konzept.md §4o; Entscheide Patrik S167)
+ * @file   test_LoopExchange.cpp
+ * @brief  Loop, stage 33: patterns, clips and tracks as files — `.lvpattern`,
+ *         `.lvclip`, `.lvtrack` (docs/audio/Loop_Konzept.md §4o; decisions Patrik S167)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton, ohne Fenster und ohne Qt-Anwendung; Dateien in Wegwerf-Ordnern.
+ * Without sound, without a window and without a Qt application; files in throwaway folders.
  ****************************************************************************************
  */
 
@@ -28,8 +28,8 @@ using namespace lumi::loop;
 namespace
 {
 
-/// Ein Loop in 4/4 mit vier Schritten je Schlag: ein Drum-Muster mit einem eigenen
-/// Sample neben der Datei, ein Instrument-Muster, eines ohne Clip; zwei Kanaele.
+/// A loop in 4/4 with four steps per beat: a drum pattern with a sample of its own
+/// next to the file, an instrument pattern, one without a clip; two channels.
 Loop example(const QString& sample)
 {
     Loop loop;
@@ -98,7 +98,7 @@ TEST_CASE("Loop exchange 33a: extract — pattern; clip; track")
     REQUIRE(pattern->pattern.size() == 1);
     CHECK(pattern->pattern[0] == *loop.findPattern(QStringLiteral("Bass")));
     CHECK(pattern->channels.empty());
-    // Raster, Taktart, Tempo, Swing mit — Tags, Lautstaerke und Limiter nicht
+    // grid, time signature, tempo, swing included — tags, volume and limiter not
     CHECK(pattern->beatsPerBar == 4);
     CHECK(pattern->stepsPerBeat == 4);
     CHECK(pattern->bpm == 96.0);
@@ -107,7 +107,7 @@ TEST_CASE("Loop exchange 33a: extract — pattern; clip; track")
     CHECK(pattern->loudness == Loop{}.loudness);
     CHECK_FALSE(patternFile(loop, QStringLiteral("Fehlt")).has_value());
 
-    // der zweite Clip im Kanal Beat: ab Takt 0, Effekte und Schalter bleiben
+    // the second clip in the channel Beat: from bar 0, effects and switches stay
     const std::optional<Loop> clip = clipFile(loop, 0, 1);
     REQUIRE(clip.has_value());
     REQUIRE(clip->channels.size() == 1);
@@ -124,14 +124,14 @@ TEST_CASE("Loop exchange 33a: extract — pattern; clip; track")
     CHECK_FALSE(clipFile(loop, 0, 2).has_value());
     CHECK_FALSE(clipFile(loop, 2, 0).has_value());
 
-    // die Spur Low: der Kanal wie er ist, nur das Muster Bass
+    // the track Low: the channel as it is, only the pattern Bass
     const std::optional<Loop> lane = trackFile(loop, 1);
     REQUIRE(lane.has_value());
     REQUIRE(lane->channels.size() == 1);
     CHECK(lane->channels[0] == loop.channels[1]);
     REQUIRE(lane->pattern.size() == 1);
     CHECK(lane->pattern[0].name == QStringLiteral("Bass"));
-    // Beat nennt Drums zweimal — einmal mit, Frei nicht
+    // Beat names Drums twice — included once, Frei not
     const std::optional<Loop> beat = trackFile(loop, 0);
     REQUIRE(beat.has_value());
     REQUIRE(beat->pattern.size() == 1);
@@ -167,8 +167,8 @@ TEST_CASE("Loop exchange 33a: the three files — write; read; layout; version")
         REQUIRE(file.open(QIODevice::ReadOnly));
         const QByteArray content = file.readAll();
         CHECK(content.contains(f.format));
-        CHECK(content.contains("\"lumiviz-loop\""));  // die Huelle traegt einen Loop
-        CHECK_FALSE(content.contains(o.dir.path().toUtf8()));  // das eigene Sample relativ
+        CHECK(content.contains("\"lumiviz-loop\""));  // the wrapper carries a loop
+        CHECK_FALSE(content.contains(o.dir.path().toUtf8()));  // the own sample relative
 
         Loop loaded;
         QStringList report;
@@ -176,7 +176,7 @@ TEST_CASE("Loop exchange 33a: the three files — write; read; layout; version")
         CHECK(report.isEmpty());
         CHECK(loaded == f.part);
 
-        // jede andere Art liest diese Datei nicht
+        // every other kind does not read this file
         for (const ExchangeKind other : {ExchangeKind::Pattern, ExchangeKind::Clip, ExchangeKind::Lane})
             if (other != f.art) CHECK_FALSE(loadExchange(filePath, other, loaded));
     }
@@ -201,13 +201,13 @@ TEST_CASE("Loop exchange 33a: the three files — write; read; layout; version")
             return filePath;
         };
         Loop loaded;
-        // ein .lvpattern mit Kanal ist keines
+        // an .lvpattern with a channel is not one
         Loop two = *patternFile(loop, QStringLiteral("Drums"));
         two.channels = loop.channels;
         two.pattern = loop.pattern;
         REQUIRE(saveExchange(ExchangeKind::Pattern, two, here.filePath(QStringLiteral("zwei.lvpattern"))));
         CHECK_FALSE(loadExchange(here.filePath(QStringLiteral("zwei.lvpattern")), ExchangeKind::Pattern, loaded));
-        // ein .lvtrack ohne Kanal ist keines
+        // an .lvtrack without a channel is not one
         REQUIRE(saveExchange(ExchangeKind::Lane, *patternFile(loop, QStringLiteral("Bass")),
                                    here.filePath(QStringLiteral("leer.lvtrack"))));
         CHECK_FALSE(loadExchange(here.filePath(QStringLiteral("leer.lvtrack")), ExchangeKind::Lane, loaded));
@@ -241,7 +241,7 @@ TEST_CASE("Loop exchange 33b: conversion by beats (PE2 a)")
     {
         Loop part = *patternFile(loop, QStringLiteral("Bass"));
         Pattern& m = part.pattern[0];
-        // eine Note ein Sechzehntel nach dem Schlag, eine kuerzer als ein Schritt
+        // one note a sixteenth after the beat, one shorter than a step
         m.notes.push_back({1, 2, 48, 0.5});
         Note brief{13, 1, 50, 0.5};
         brief.endOffset = -0.5;
@@ -257,7 +257,7 @@ TEST_CASE("Loop exchange 33b: conversion by beats (PE2 a)")
         const Pattern& fresh = part.pattern[0];
         CHECK(part.beatsPerBar == 3);
         CHECK(part.stepsPerBeat == 3);
-        CHECK(fresh.bars == 3);  // 8 Schlaege → 3 Takte zu 3, aufgerundet
+        CHECK(fresh.bars == 3);  // 8 beats → 3 bars of 3, rounded up
         REQUIRE(fresh.notes.size() == old.notes.size());
         for (std::size_t i = 0; i < old.notes.size(); ++i)
         {
@@ -270,14 +270,14 @@ TEST_CASE("Loop exchange 33b: conversion by beats (PE2 a)")
             CHECK(fresh.notes[i].endOffset <= 0.0);
             CHECK(fresh.notes[i].endOffset > -1.0);
         }
-        // Schritt 1 (ein Viertel Schlag) → Schritt 0 mit Versatz 0,75
+        // step 1 (a quarter of a beat) → step 0 with offset 0.75
         const auto c48 = std::find_if(fresh.notes.begin(), fresh.notes.end(), [](const Note& n) { return n.height == 48; });
         REQUIRE(c48 != fresh.notes.end());
         CHECK(c48->step == 0);
         CHECK(c48->startOffset == doctest::Approx(0.75));
         CHECK(c48->length == 2);
         CHECK(c48->endOffset == doctest::Approx(-0.5));
-        // ein Akkord-Eintrag geht mit seinen Noten, die Spuren genau
+        // a chord entry goes along with its notes, the lanes exactly
         REQUIRE(fresh.strokes.size() == 1);
         CHECK(fresh.strokes[0].step == 6);
         REQUIRE(fresh.timeLanes.from(ControlLane::Expression).size() == 2);
@@ -291,8 +291,8 @@ TEST_CASE("Loop exchange 33b: conversion by beats (PE2 a)")
         part.pattern[0].rows[0] = {1, 0.4, 0.9, 0.6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
         part.sanitize();
         const Conversion u = convertGrid(part, 4, 3);
-        // 0 → 0; 1 → 0,75 → 1; 2 → 1,5 → 1 (der fruehere), zusammengelegt; 3 → 2,25 → 2
-        CHECK(u.shifted == 3);  // die zweite Zeile faellt genau: Schritt 4 → 3, Schritt 12 → 9
+        // 0 → 0; 1 → 0.75 → 1; 2 → 1.5 → 1 (the earlier one), merged; 3 → 2.25 → 2
+        CHECK(u.shifted == 3);  // the second row falls exactly: step 4 → 3, step 12 → 9
         CHECK(u.merged == 1);
         const Pattern& m = part.pattern[0];
         CHECK(m.bars == 1);
@@ -322,7 +322,7 @@ TEST_CASE("Loop exchange 33b: conversion by beats (PE2 a)")
         CHECK(c.startBar == 2);
         CHECK(c.repeats == 2);
         REQUIRE(c.expression.size() == 2);
-        CHECK(c.expression[1].position == doctest::Approx(2.0));  // 1,5 Takte zu 4 = 6 Schlaege = 2 Takte zu 3
+        CHECK(c.expression[1].position == doctest::Approx(2.0));  // 1.5 bars of 4 = 6 beats = 2 bars of 3
     }
 }
 
@@ -372,7 +372,7 @@ TEST_CASE("Loop exchange 33c: insert — names; place; new channel")
         CHECK(target.channels[2].name == QStringLiteral("Bass"));
         CHECK(clipsIn(target, 2) == std::vector<LoopClip>{LoopClip(QStringLiteral("Bass"), 1, 1)});
         CHECK(clipsIn(target, 0) == clipsIn(source, 0));
-        // ein Kanal, den es nicht gibt, ebenso
+        // likewise a channel that does not exist
         CHECK(insertInto(target, *patternFile(source, QStringLiteral("Bass")), ExchangeKind::Pattern, 9, 0).newChannel);
     }
 
@@ -384,7 +384,7 @@ TEST_CASE("Loop exchange 33c: insert — names; place; new channel")
         LoopClip expected = source.channels[0].clips[0];
         expected.startBar = 10;
         CHECK(clipsIn(target, 1).back() == expected);
-        // kein Platz: der neue Kanal heisst wie der in der Datei
+        // no room: the new channel is named like the one in the file
         const Insertion full = insertInto(target, *clipFile(source, 0, 0), ExchangeKind::Clip, 1, 2);
         CHECK(full.newChannel);
         CHECK(target.channels.back().name == QStringLiteral("Beat"));
@@ -405,8 +405,8 @@ TEST_CASE("Loop exchange 33c: insert — names; place; new channel")
         CHECK_FALSE(target.channels[2].an);
         REQUIRE(target.channels[2].clips.size() == 1);
         CHECK(target.channels[2].clips[0].startBar == 2);
-        // 2 Takte zu 3 Schlaegen = 6 Schlaege → 2 Takte zu 4; die Noten liegen in denselben
-        // Schlaegen wie in Bass des Ziels — gleicher Inhalt, also mitbenutzt
+        // 2 bars of 3 beats = 6 beats → 2 bars of 4; the notes lie on the same
+        // beats as in Bass of the target — same content, hence shared
         CHECK(target.channels[2].clips[0].pattern == QStringLiteral("Bass"));
         CHECK(target.pattern.size() == source.pattern.size());
     }
@@ -422,7 +422,7 @@ TEST_CASE("Loop exchange 33c: insert — names; place; new channel")
         CHECK(e.renamed == QStringList{QStringLiteral("Bass → Bass_2")});
         const Pattern* fresh = target.findPattern(QStringLiteral("Bass_2"));
         REQUIRE(fresh != nullptr);
-        // Schritt 8 bei drei je Schlag = Schlag 2,67 → bei vier je Schlag Schritt 10 mit Versatz 0,67
+        // step 8 at three per beat = beat 2.67 → at four per beat step 10 with offset 0.67
         const auto g = std::find_if(fresh->notes.begin(), fresh->notes.end(), [](const Note& n) { return n.height == 43; });
         REQUIRE(g != fresh->notes.end());
         CHECK(g->step == 10);
@@ -435,7 +435,7 @@ TEST_CASE("Loop exchange 33c: insert — names; place; new channel")
         Pattern second = part.pattern[0];
         second.name = QStringLiteral("Drums_2");
         second.rows[0][2] = 1.0;
-        part.pattern[0].rows[0][1] = 1.0;  // anders als Drums im Ziel
+        part.pattern[0].rows[0][1] = 1.0;  // different from Drums in the target
         part.pattern.push_back(second);
         part.channels[0].clips[1].pattern = QStringLiteral("Drums_2");
         part.sanitize();

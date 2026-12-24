@@ -1,23 +1,23 @@
 /**
  ****************************************************************************************
  * @file   test_LoopModelled.cpp
- * @brief  Loop, S182: die Loops der Instrumente mit Kern unter `asset/loop/modelled_instruments/` (Entscheide Patrik
- *         IL1 a, IL2 a, IL3 a; Skript `asset/loop/make_modelled_loops.py`; seit S192 auch die Zungen aus 34j)
+ * @brief  Loop, S182: the loops of the instruments with a core under `asset/loop/modelled_instruments/` (decisions Patrik
+ *         IL1 a, IL2 a, IL3 a; script `asset/loop/make_modelled_loops.py`; since S192 also the reeds from 34j)
  *
  * @author Patrik Neunteufel
  * @date   November 2026
  *
  * @details
- * Liest vom Arbeitsordner aus — die Test-Exe aus dem Projekt-Root starten.
+ * Reads from the working directory — start the test exe from the project root.
  *
- * - **Aufbau:** je Instrument mit Kern genau ein Loop der Nuancen `<instrument>.lvloop`, das Ensemble, die Beispiele je
- *   Klasse und `full/nocturne_demo` — alle mitgeliefert (`asset/Asset.cmake`), lesbar ohne Bericht; jede Note im Umfang
- *   aus der Tafel des Instruments.
- * - **Spielweisen (IL2 a):** die Spielweisen der Instrumente stehen als Drum-Spuren mit festem `coreTracks` (TM2 a).
- *   Fuer `bar`, `hammerString`, `struckString` und `freeReed` ist dieser Weg sonst ungeprueft — ein Name, den der Kern nicht liest,
- *   aendert nichts (Fall „34h-5 Spielweise im Klang“). Deshalb hier je Spur der Ton mit und ohne ihre Werte, und der
- *   Unterschied muss hoerbar sein: die Energie der Differenz mindestens −40 dB unter der des Tons ohne. Die Zahlen je
- *   Spur stehen in der Ausgabe.
+ * - **Structure:** per instrument with a core exactly one loop of the nuances `<instrument>.lvloop`, the ensemble, the
+ *   examples per family and `full/nocturne_demo` — all bundled (`asset/Asset.cmake`), readable without a report; every
+ *   note within the key range from the table of the instrument.
+ * - **Articulations (IL2 a):** the articulations of the instruments are drum tracks with fixed `coreTracks` (TM2 a).
+ *   For `bar`, `hammerString`, `struckString` and `freeReed` this path is otherwise unchecked — a name that the core
+ *   does not read changes nothing (case "34h-5 Spielweise im Klang"). Hence here per track the tone with and without
+ *   its values, and the difference must be audible: the energy of the difference at least −40 dB below that of the tone
+ *   without. The numbers per track are in the output.
  ****************************************************************************************
  */
 
@@ -48,7 +48,7 @@ namespace
 
 const QString kFolder = QStringLiteral("asset/loop/modelled_instruments/");
 
-/// Die Instrumente, die einen Kern rechnen — wie `ALLE` in `make_modelled_loops.py`.
+/// The instruments that compute a core — like `ALL` in `make_modelled_loops.py`.
 const QStringList kWithCore = {
     QStringLiteral("grand_piano"),         QStringLiteral("upright_piano"),      QStringLiteral("honky_tonk_piano"),
     QStringLiteral("electric_grand_piano"), QStringLiteral("marimba"),           QStringLiteral("vibraphone"),
@@ -64,10 +64,11 @@ const QStringList kWithCore = {
     QStringLiteral("alphorn"),  // 34m-10, S274 (LR11-2 a)
 };
 
-/// 34k-10 (ZL1 a): die Zupfinstrumente mit Saitensatz — ihr Muster *Techniques* ist ein Instrument-Muster.
+/// 34k-10 (ZL1 a): the plucked instruments with a string set — their pattern *Techniques* is an instrument pattern.
 const QStringList kWithStrings = {QStringLiteral("classical_guitar"), QStringLiteral("lute"), QStringLiteral("oud")};
 
-/// Ein Loop aus einem Muster, ueber Planung (mit der Auskunft der Instrumente) und Rechenkern gerechnet — wie im Programm.
+/// A loop made of one pattern, computed via planning (with the information of the instruments) and compute core — as in
+/// the program.
 std::vector<float> computeAsInProgram(const Pattern& m, double bpm)
 {
     Loop loop;
@@ -92,7 +93,7 @@ Instrument readInstrument(const QString& name)
     return i;
 }
 
-/// Der Umfang aus der Tafel der Datei (`coreParams` `noteMin`/`noteMax`, KL4 a).
+/// The key range from the table of the file (`coreParams` `noteMin`/`noteMax`, KL4 a).
 std::pair<int, int> keyRangeFrom(const QString& name)
 {
     QFile f(QStringLiteral("asset/loop/instruments/") + name + QStringLiteral(".lvinst"));
@@ -112,7 +113,8 @@ std::pair<int, int> keyRangeFrom(const QString& name)
     return {0, 0};
 }
 
-/// Energie der Differenz zur Energie von `bezug`, in dB (beide Kanaele, der kuerzere mit Stille verlaengert).
+/// Energy of the difference relative to the energy of `reference`, in dB (both channels, the shorter one extended with
+/// silence).
 double distanceDb(const Sound& reference, const Sound& different)
 {
     const std::size_t n = std::max(reference.data.size(), different.data.size());
@@ -143,10 +145,10 @@ TEST_CASE("Modelled loops S182 structure: one loop of the nuances per instrument
              << QStringLiteral("membrane_demo") << QStringLiteral("keys_demo") << QStringLiteral("free_reeds_demo")
              << QStringLiteral("half_pedal_demo")                  // S306 (HP7-3 a)
              << QStringLiteral("plucked_strings_demo")             // 34k-10
-             << QStringLiteral("classical_guitar_melody_demo")     // S254 von Hand, S260 als Beispiel
+             << QStringLiteral("classical_guitar_melody_demo")     // S254 by hand, S260 as an example
              << QStringLiteral("brass_demo")                       // 34m-10 (AL1 a)
              << QStringLiteral("alphorn_demo")                     // 34m-10, S274
-             << QStringLiteral("alphorn_breath_demo");             // S283 (A1 a, A2 a): mit Atmung und Lippe
+             << QStringLiteral("alphorn_breath_demo");             // S283 (A1 a, A2 a): with breathing and lip
     for (const QString& name : expected)
         CHECK_MESSAGE(here.contains(QFileInfo(kFolder + name + QStringLiteral(".lvloop")).absoluteFilePath()), name.toStdString());
     CHECK_MESSAGE(here.contains(QFileInfo(kFolder + QStringLiteral("full/nocturne_demo.lvloop")).absoluteFilePath()),
@@ -179,18 +181,18 @@ TEST_CASE("Modelled loops S182 structure: one loop of the nuances per instrument
                   "full/arban_fantaisie_brillante_demo");  // S276 (34m-10b, GSB2 a)
     CHECK_MESSAGE(here.contains(QFileInfo(kFolder + QStringLiteral("full/kuehreihen_appenzeller_demo.lvloop")).absoluteFilePath()),
                   "full/kuehreihen_appenzeller_demo");  // S277 (34m-10b, GSB4 a, KH1 a)
-    // S283 kam `full/kuehreihen_appenzeller_breath_demo` dazu; seit 6E-1 a (S284) atmet das Stueck selbst, die Datei entfaellt
-    // S281 (TE2 a): die Loops von Patrik — der Kühreihen mit mehreren Stimmen und ein Versuch mit Atem und Lippe
+    // S283 added `full/kuehreihen_appenzeller_breath_demo`; since 6E-1 a (S284) the piece breathes by itself, the file
+    // is dropped S281 (TE2 a): the loops by Patrik — the Kühreihen with several voices and an attempt with breath and lip
     CHECK_MESSAGE(here.contains(QFileInfo(kFolder + QStringLiteral("full/kuehreihen_appenzeller_demo2.lvloop")).absoluteFilePath()),
                   "full/kuehreihen_appenzeller_demo2");
     CHECK_MESSAGE(here.contains(QFileInfo(kFolder + QStringLiteral("trumpet_experiment.lvloop")).absoluteFilePath()),
                   "trumpet_experiment");
-    // S284: Patriks Fassung des Kühreihen mit Atmung (seit 17.12.)
+    // S284: Patrik's version of the Kühreihen with breathing (since 17 Dec)
     CHECK_MESSAGE(here.contains(QFileInfo(kFolder + QStringLiteral("full/kuehreihen_appenzeller_breath_demo2.lvloop")).absoluteFilePath()),
                   "full/kuehreihen_appenzeller_breath_demo2");
-    // S286: Patriks Melodie am Klavier und am Alphorn (mit dem stummen F4, Taste 65) und die Kopie mit dem F4 ueber die Linie
-    // lip an Taste 66 — der Pruefstein fuer 34m-10g-3 (heute springt der Ton dort auf den tieferen Naturton)
-    // S288: dazu Patriks zweite Fassung am Alphorn (seit 18.12.)
+    // S286: Patrik's melody on the piano and on the alphorn (with the silent F4, key 65) and the copy with the F4 via
+    // the line lip at key 66 — the touchstone for 34m-10g-3 (today the tone jumps there to the lower natural tone)
+    // S288: plus Patrik's second version on the alphorn (since 18 Dec)
     for (const char* name : {"piano_PN_edit", "Alphorn_PN_edit", "Alphorn_PN_edit_lip_F4", "Alphorn_PN_edit2"})
         CHECK_MESSAGE(here.contains(QFileInfo(kFolder + QString::fromLatin1(name) + QStringLiteral(".lvloop")).absoluteFilePath()), name);
     CHECK(here.size() == expected.size() + 22);
@@ -251,7 +253,7 @@ TEST_CASE("Modelled loops S182 articulations (IL2 a): every drum track with core
         }
     }
     MESSAGE(checked << " articulations on " << withArticulation.size() << " instruments");
-    // S187 (nach HS-3 a): `LUMIVIZ_IL2_PROBE=<instrument>` misst den Daempfer je Taste und Laenge (nur Zahlen)
+    // S187 (after HS-3 a): `LUMIVIZ_IL2_PROBE=<instrument>` measures the damper per key and length (numbers only)
     if (const QString probe = qEnvironmentVariable("LUMIVIZ_IL2_PROBE"); !probe.isEmpty())
     {
         const Instrument inst = readInstrument(probe);
@@ -269,18 +271,19 @@ TEST_CASE("Modelled loops S182 articulations (IL2 a): every drum track with core
                                                 << distanceDb(renderTone(inst, without, 48000), renderTone(inst, with, 48000)) << " dB");
                 }
     }
-    // alle ausser dem CP-70 (er hat nur Sustain), dem Fluegel (una corda mit `softFactor` 1 ohne Wirkung) und der
-    // Kalimba (gezupft) — S182; was die Werte aus IC heute abschalten, steht in make_modelled_loops.py. S192 (34j-9): die
-    // vier Zungen mit Vibrato, Akkordeon und Melodica dazu mit dem halb geschlossenen Ventil
+    // all except the CP-70 (it has only Sustain), the grand piano (una corda with `softFactor` 1 without effect) and the
+    // kalimba (plucked) — S182; what the values from IC switch off today is in make_modelled_loops.py. S192 (34j-9): the
+    // four reeds with vibrato, accordion and melodica also with the half-closed valve
     CHECK(withArticulation.size() == 22);
     for (const char* without : {"electric_grand_piano", "grand_piano", "kalimba"}) CHECK_MESSAGE(!withArticulation.count(QLatin1String(without)), without);
 }
 
 TEST_CASE("Modelled loops 34k-10 articulations of the string instruments (ZL1 a): each one changes the tone against Normal through planning and loop core")
 {
-    // Muster *Techniques* von Gitarre, Laute, Oud: je Spielweise ein halber Takt (8 Schritte), der erste *Normal*. Gerechnet
-    // wird je Spielweise ein Loop mit nur ihren Noten (A) gegen einen mit der Note *Normal* an derselben Stelle (B: Down, ohne
-    // die Spur Vibrato) — so traegt kein Nachklang der vorigen Spielweise in den Vergleich. Grenze wie IL2 a: −40 dB.
+    // Pattern *Techniques* of guitar, lute, oud: per articulation half a bar (8 steps), the first *Normal*. Computed is
+    // per articulation one loop with only its notes (A) against one with the note *Normal* at the same position (B:
+    // Down, without the lane Vibrato) — so no tail of the previous articulation gets into the comparison. Limit as in
+    // IL2 a: −40 dB.
     constexpr int kHalf = 8;
     int checked = 0;
     for (const QString& name : kWithStrings)
@@ -306,7 +309,7 @@ TEST_CASE("Modelled loops 34k-10 articulations of the string instruments (ZL1 a)
         {
             Pattern a = *t;
             a.notes = inWindow(i);
-            if (a.notes.empty()) continue;  // eine Weise, die das Skript nicht setzt
+            if (a.notes.empty()) continue;  // a way that the script does not set
             Pattern b = *t;
             Note n = normal.front();
             n.step += i * kHalf;
@@ -335,7 +338,7 @@ TEST_CASE("Modelled loops 34k-10 articulations of the string instruments (ZL1 a)
 
 TEST_CASE("Modelled loops 34k-10 harp and harpsichord: Sustain in bar 4 lets them ring (laissez vibrer)")
 {
-    // ohne Saitensatz wirken Artikulationen nicht (Note::artikulationen) — *laissez vibrer* ist dort Sustain
+    // without a string set articulations have no effect (Note::articulations) — *laissez vibrer* is Sustain there
     for (const QString& name : {QStringLiteral("concert_harp"), QStringLiteral("harpsichord")})
     {
         CAPTURE(name.toStdString());
@@ -343,13 +346,13 @@ TEST_CASE("Modelled loops 34k-10 harp and harpsichord: Sustain in bar 4 lets the
         REQUIRE(loadLoop(kFolder + name + QStringLiteral(".lvloop"), loop));
         const auto t = std::find_if(loop.pattern.begin(), loop.pattern.end(), [](const Pattern& m) { return m.name == QStringLiteral("Notes"); });
         REQUIRE(t != loop.pattern.end());
-        // S304: das Cembalo zeigt dort seine Registrierungen
+        // S304: the harpsichord shows its registrations there
         CHECK(std::any_of(loop.pattern.begin(), loop.pattern.end(), [](const Pattern& m) { return m.name == QStringLiteral("Techniques"); }) ==
               (name == QStringLiteral("harpsichord")));
         Pattern with = *t;
         with.notes.clear();
         for (const Note& n : t->notes)
-            if (n.step >= 48 && n.step < 56) with.notes.push_back(n);  // das Arpeggio in Takt 4
+            if (n.step >= 48 && n.step < 56) with.notes.push_back(n);  // the arpeggio in bar 4
         REQUIRE(with.notes.size() == 4);
         REQUIRE_FALSE(with.timeLanes.from(ControlLane::Sustain).empty());
         CHECK(with.timeLanes.from(ControlLane::Expression).empty());  // EX1 a
@@ -366,8 +369,8 @@ TEST_CASE("Modelled loops 34k-10 harp and harpsichord: Sustain in bar 4 lets the
 
 TEST_CASE("Modelled loops S304 registrations of the harpsichord (RG1 a; RG2 a): each one changes the tone against 8' back through planning and loop core")
 {
-    // Muster *Techniques*: je Registrierung ein Dreiklang auf einem halben Takt, der erste mit der Vorgabe. Gerechnet wie das
-    // Blech: nur seine Noten mit den Spuren des Musters gegen denselben Dreiklang ohne Spuren und auf dem unteren Manual.
+    // Pattern *Techniques*: per registration a triad on half a bar, the first with the default. Computed like the
+    // brass: only its notes with the lanes of the pattern against the same triad without lanes and on the lower manual.
     constexpr int kHalf = 8;
     Loop loop;
     REQUIRE(loadLoop(kFolder + QStringLiteral("harpsichord.lvloop"), loop));
@@ -396,7 +399,7 @@ TEST_CASE("Modelled loops S304 registrations of the harpsichord (RG1 a; RG2 a): 
         const double db = distanceDb(kb, ka);
         MESSAGE("Registration " << i << ": difference " << db << " dB");
         if (i == 0)
-            CHECK(db < -100.0);  // die Vorgabe
+            CHECK(db < -100.0);  // the default
         else
             CHECK(db > -40.0);
     }
@@ -405,10 +408,10 @@ TEST_CASE("Modelled loops S304 registrations of the harpsichord (RG1 a; RG2 a): 
 
 TEST_CASE("Modelled loops 34m-10 articulations of the brass (AL1 a): each one changes the tone against Normal through planning and loop core")
 {
-    // Muster *Techniques* von Posaune und Trompete: je Spielweise ein halber Takt (8 Schritte), der erste *Normal*. Gerechnet
-    // wird je Spielweise ein Loop mit nur ihren Noten und den Spuren des Musters (Vibrato, mute, wah) gegen einen mit der Note
-    // *Normal* an derselben Stelle ohne Spuren — wie 34k-10. Grenze wie IL2 a: −40 dB. Dazu: jede Note auf einer spielbaren
-    // Taste (NT1 a) und die Schalter `mute` 1 … 3 aus der Datei (SR2 a).
+    // Pattern *Techniques* of trombone and trumpet: per articulation half a bar (8 steps), the first *Normal*. Computed is
+    // per articulation one loop with only its notes and the lanes of the pattern (Vibrato, mute, wah) against one with
+    // the note *Normal* at the same position without lanes — like 34k-10. Limit as in IL2 a: −40 dB. In addition: every
+    // note on a playable key (NT1 a) and the switches `mute` 1 … 3 from the file (SR2 a).
     constexpr int kHalf = 8;
     const std::map<QString, int> articulationCountPer = {{QStringLiteral("alphorn"), 6}, {QStringLiteral("trombone"), 10}, {QStringLiteral("trumpet"), 6}};
     int checked = 0;
@@ -459,5 +462,5 @@ TEST_CASE("Modelled loops 34m-10 articulations of the brass (AL1 a): each one ch
             ++checked;
         }
     }
-    CHECK(checked == 19);  // S274: dazu das Alphorn mit fuenf gegen Normal (Fall, Doit, Growl, Legato, Vibrato)
+    CHECK(checked == 19);  // S274: plus the alphorn with five against Normal (Fall, Doit, Growl, Legato, Vibrato)
 }

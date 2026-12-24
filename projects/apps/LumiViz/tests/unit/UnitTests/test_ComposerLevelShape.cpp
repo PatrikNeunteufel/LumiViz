@@ -1,19 +1,19 @@
 /**
  ****************************************************************************************
- * @file   test_ComposerPegelform.cpp
- * @brief  Composer, Stufe C4 Teil 2: Form einer Blende oder eines Mittelstuecks,
- *         Platz der Teile im Clip (docs/ui/Composer_Konzept.md §9)
+ * @file   test_ComposerLevelShape.cpp
+ * @brief  Composer, stage C4 part 2: shape of a fade or a middle segment,
+ *         space of the parts in the clip (docs/ui/Composer_Konzept.md §9)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Reines Modell, kein Fenster. Die Form in Anteilen (0…1), ihre zwei
- * Spiegelungen — Ausblendung an der y-Achse, gekipptes Stueck an der x-Achse —,
- * das Richten, die Datei; dann `verteile`: Teile behalten ihre Weite, bis sie
- * sich ueberdecken, und werden dann gleichmaessig gestaucht.
+ * Pure model, no window. The shape in shares (0…1), its two
+ * mirrorings — fade-out at the y-axis, flipped segment at the x-axis —,
+ * the sanitizing, the file; then `distribute`: parts keep their width until they
+ * overlap, and are then compressed evenly.
  *
- * Rueckbau (Konzept §12): diese Datei loeschen, Zeile in Source.cmake nehmen.
+ * Removal (concept §12): delete this file, take the line out of Source.cmake.
  ****************************************************************************************
  */
 
@@ -55,7 +55,7 @@ TEST_SUITE("ComposerLevelShape")
     {
         LevelShape f = simpleFade();
         f.points.insert(f.points.begin() + 1, ShapePoint{0.5, 0.8});
-        // Einblendung: nach einem Viertel 0.4 — Ausblendung: ein Viertel vor Schluss 0.4
+        // fade-in: 0.4 after a quarter — fade-out: 0.4 a quarter before the end
         CHECK(fadeLevel(f, 0.25, false) == doctest::Approx(0.4));
         CHECK(fadeLevel(f, 0.75, true) == doctest::Approx(0.4));
         CHECK(fadeLevel(f, 0.0, true) == doctest::Approx(1.0));
@@ -68,7 +68,7 @@ TEST_SUITE("ComposerLevelShape")
         CHECK(segmentLevel(d, 0.0, false) == doctest::Approx(1.0));
         CHECK(segmentLevel(d, 0.5, false) == doctest::Approx(0.0));
         CHECK(segmentLevel(d, 1.0, false) == doctest::Approx(1.0));
-        // der Buckel
+        // the hump
         CHECK(segmentLevel(d, 0.0, true) == doctest::Approx(0.0));
         CHECK(segmentLevel(d, 0.5, true) == doctest::Approx(1.0));
         CHECK(segmentLevel(d, 0.3, true) == doctest::Approx(1.0 - segmentLevel(d, 0.3, false)));
@@ -81,9 +81,9 @@ TEST_SUITE("ComposerLevelShape")
         fade.sanitize();
         REQUIRE(fade.points.size() == 4);
         CHECK(fade.points[0].x == doctest::Approx(0.0));
-        CHECK(fade.points[0].y == doctest::Approx(0.0));  // eine Blende beginnt bei null
+        CHECK(fade.points[0].y == doctest::Approx(0.0));  // a fade begins at zero
         CHECK(fade.points[1].x == doctest::Approx(0.2));
-        CHECK(fade.points[2].y == doctest::Approx(1.0));  // geklemmt
+        CHECK(fade.points[2].y == doctest::Approx(1.0));  // clamped
         CHECK(fade.points[3].x == doctest::Approx(1.0));
         CHECK(fade.points[3].y == doctest::Approx(1.0));
 
@@ -97,7 +97,7 @@ TEST_SUITE("ComposerLevelShape")
         piece.points = {ShapePoint{0.5, 0.2}};
         piece.sanitize();
         REQUIRE(piece.points.size() == 3);
-        CHECK(piece.points.front().y == doctest::Approx(1.0));  // die Enden auf vollem Pegel
+        CHECK(piece.points.front().y == doctest::Approx(1.0));  // the ends at full level
         CHECK(piece.points.back().y == doctest::Approx(1.0));
         CHECK(piece.value(0.5) == doctest::Approx(0.2));
     }
@@ -151,12 +151,12 @@ TEST_SUITE("ComposerLevelShape")
         CHECK(equallyLong.in.compressed);
         CHECK(equallyLong.out.compressed);
 
-        // 2 : 1 — die laengere Blende behaelt den groesseren Teil
+        // 2 : 1 — the longer fade keeps the larger part
         const Distribution unequal = distribute(6000, 8000, 4000);
         CHECK(unequal.in.toMs == 4000);
         CHECK(unequal.out.fromMs == 4000);
 
-        // wieder laenger gezogen: die eingestellten Weiten sind zurueck
+        // dragged longer again: the set widths are back
         const Distribution longLength = distribute(20000, 5000, 5000);
         CHECK(longLength.in.toMs == 5000);
         CHECK(longLength.out.fromMs == 15000);
@@ -174,7 +174,7 @@ TEST_SUITE("ComposerLevelShape")
 
     TEST_CASE("A segment that overlaps the fade-in is compressed with it")
     {
-        // Einblendung 0–5 s, Stueck 2–6 s: zusammen 0–6 s, im Verhaeltnis 5 : 4
+        // fade-in 0–5 s, segment 2–6 s: together 0–6 s, in the ratio 5 : 4
         const Distribution v = distribute(10000, 5000, 1000, {{0.4, 4000}});
         CHECK(v.in.fromMs == 0);
         CHECK(v.in.toMs == 3333);
@@ -182,7 +182,7 @@ TEST_SUITE("ComposerLevelShape")
         CHECK(v.pieces[0].toMs == 6000);
         CHECK(v.in.compressed);
         CHECK(v.pieces[0].compressed);
-        // die Ausblendung beruehrt niemanden und bleibt
+        // the fade-out touches nobody and stays
         CHECK(v.out.fromMs == 9000);
         CHECK_FALSE(v.out.compressed);
     }
@@ -203,7 +203,7 @@ TEST_SUITE("ComposerLevelShape")
 
     TEST_CASE("Segments come back in the order of the input but lie by their placement")
     {
-        // das zweite liegt vor dem ersten; beide ueberdecken sich
+        // the second lies before the first; the two overlap
         const Distribution v = distribute(10000, 0, 0, {{0.6, 4000}, {0.4, 4000}});
         REQUIRE(v.pieces.size() == 2);
         CHECK(v.pieces[1].fromMs == 2000);
@@ -218,6 +218,6 @@ TEST_SUITE("ComposerLevelShape")
         const Distribution longLength = distribute(20000, 0, 0, {{0.25, 1000}});
         CHECK(brief.pieces[0].fromMs == 2000);
         CHECK(longLength.pieces[0].fromMs == 4500);
-        CHECK(longLength.pieces[0].extentMs() == 1000);  // die Weite bleibt
+        CHECK(longLength.pieces[0].extentMs() == 1000);  // the width stays
     }
 }

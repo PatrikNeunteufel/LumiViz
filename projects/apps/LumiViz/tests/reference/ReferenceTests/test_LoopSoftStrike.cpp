@@ -1,17 +1,18 @@
 /**
  ****************************************************************************************
- * @file   test_LoopLeiserAnschlag.cpp
- * @brief  Messfall LV6 (a), S186: der leise Anschlag in der Hoehe — Kontakt, Kraft und Nachklang je Taste und Stufe
+ * @file   test_LoopSoftStrike.cpp
+ * @brief  Measurement case LV6 (a), S186: the soft strike in the high range — contact, force and tail per key and
+ *         velocity level
  *
  * @author Patrik Neunteufel
  * @date   November 2026
  *
  * @details
- * Befund LV-6 (`docs/modellierung/anbindung-ic/2026-11-10_S186_lv6_gleiche_klaenge.md` §4): bei a-30 im Diskant
- * (Upright G7, CP-70 H6) kommt nur ein Puls, danach null; stille Stabspiele in der Hoehe (PN2 a). Hier je Kern
- * (Hammer-Saite: Fluegel, Upright, Honky-tonk, CP-70; Stab: jede Vorlage mit Schlaegel) und je Taste und Stufe:
- * Geschwindigkeit, Kontaktzeit, groesste Kraft, Periode, Pegel des Rohtons und **Nachklang** — die Energie ab dem Ende
- * des Kontakts plus 1 ms gegen die ganze, in dB. Nur mit `LUMIVIZ_LV6A_MESSUNG=<datei.md>`; schreibt die Tafel dorthin.
+ * Finding LV-6 (`docs/modellierung/anbindung-ic/2026-11-10_S186_lv6_gleiche_klaenge.md` §4): at a-30 in the treble
+ * (Upright G7, CP-70 H6) only a pulse comes, then zero; silent bar instruments in the high range (PN2 a). Here per core
+ * (hammer string: grand piano, upright, honky-tonk, CP-70; bar: every preset with a mallet) and per key and velocity level:
+ * velocity, contact time, largest force, period, level of the raw tone and **tail** — the energy from the end
+ * of the contact plus 1 ms against the whole, in dB. Only with `LUMIVIZ_LV6A_MESSUNG=<datei.md>`; writes the table there.
  ****************************************************************************************
  */
 #include <doctest.h>
@@ -22,7 +23,7 @@
 #include "InstrumentModels/tonebar/ToneBarCore.hpp"
 #include "loop/Instrument.hpp"
 #include "GrandPianoLayer.hpp"
-#include "InstrumentMeasure/GrandPianoMeasurement.hpp"  // messeKanal (Helligkeit je Staerke wie an Salamander)
+#include "InstrumentMeasure/GrandPianoMeasurement.hpp"  // measureChannel (brightness per strength as on Salamander)
 
 #include <QDir>
 #include <QFile>
@@ -57,9 +58,9 @@ struct Row
     double tempo = 0.0;   ///< m/s
     double contactS = 0.0;
     double forceN = 0.0;
-    double levelDb = 0.0;      ///< Energie des Rohtons, dB (willkuerlicher Bezug, je Kern gleich)
-    double tailDb = 0.0;  ///< Energie ab Kontaktende + 1 ms gegen die ganze
-    int contacts = 1;          ///< so oft beruehrt der Schlaegel (Stab; der Hammer zaehlt nicht)
+    double levelDb = 0.0;      ///< Energy of the raw tone, dB (arbitrary reference, the same per core)
+    double tailDb = 0.0;  ///< Energy from end of contact + 1 ms against the whole
+    int contacts = 1;          ///< how often the mallet touches (bar; the hammer does not count)
 };
 
 Row evaluate(const std::vector<float>& mono, double contactS, int rate = kRate)
@@ -107,15 +108,15 @@ TEST_CASE("Loop soft strike LV6 a (LUMIVIZ_LV6A_MESSUNG) — contact and tail pe
 
     std::vector<std::pair<std::string, hammer::HammerString>> strings{{"grand (Vorgabe)", hammer::defaultHammerString()}};
     {
-        // der ausgelieferte Fluegel (gesetzt an Salamander), vom Arbeitsordner aus gelesen
+        // the shipped grand piano (fitted to Salamander), read from the working directory
         QFile f(QStringLiteral("asset/loop/instruments/grand_piano.lvinst"));
         REQUIRE_MESSAGE(f.open(QIODevice::ReadOnly), "asset/loop/instruments/grand_piano.lvinst from the project root");
         lumi::loop::Instrument i;
         REQUIRE(lumi::loop::fromJson(QJsonDocument::fromJson(f.readAll()).object(), i));
         strings.emplace_back("grand_piano", grandpianotest::stringOf(i.layers[0]));
     }
-    // Probe: der Vorgabe-Fluegel mit fester Hysterese ε (Stulov Gl. 9 zeigt im Bild „+ 8,8·10⁻⁵ n²“, der Kern rechnet
-    // „−“ seit HU3-1 c) — wirkt die Hysterese auf den Ton im Diskant?
+    // Probe: the default grand piano with a fixed hysteresis ε (Stulov Eq. 9 shows "+ 8.8·10⁻⁵ n²" in the figure, the
+    // core computes "−" since HU3-1 c) — does the hysteresis affect the tone in the treble?
     for (const double eps : {0.9, 0.99, 0.997})
     {
         hammer::HammerString s = hammer::defaultHammerString();
@@ -178,14 +179,14 @@ namespace
 
 namespace hammer = lumi::core_models::hammer;
 
-/// Ein Satz von Hammerwerten fuer HS-1: ein Name und was er an der Vorgabe des Fluegels aendert.
+/// A set of hammer values for HS-1: a name and what it changes in the default of the grand piano.
 struct SoundSet
 {
     std::string name;
     std::function<void(hammer::HammerString&)> set;
 };
 
-/// Der Ton nach dem Kontakt (Kontaktende + 1 ms), dB, und die Kontaktzeit — der Kontakt `ueber`-fach feiner.
+/// The tone after the contact (end of contact + 1 ms), dB, and the contact time — the contact `oversampling` times finer.
 std::pair<double, double> toneAndContact(const hammer::HammerString& s, int key, double tempo, int oversampling)
 {
     const int rate = kRate;
@@ -193,8 +194,8 @@ std::pair<double, double> toneAndContact(const hammer::HammerString& s, int key,
     a.oversampling = oversampling;
     a.key = key;
     a.hz = hz(key);
-    a.velocityLevel = static_cast<int>(std::lround(20.0 * std::log10(tempo / hammer::kHammerTempoMax)));  // Stoss je Saite der Stufe
-    a.tempoFactor = tempo / hammer::hammerTempo(a.velocityLevel);                                          // genau dieses Tempo
+    a.velocityLevel = static_cast<int>(std::lround(20.0 * std::log10(tempo / hammer::kHammerTempoMax)));  // Impulse per string of the velocity level
+    a.tempoFactor = tempo / hammer::hammerTempo(a.velocityLevel);                                          // exactly this velocity
     a.hold = rate;
     a.damped = false;
     a.rate = rate;
@@ -206,8 +207,8 @@ std::pair<double, double> toneAndContact(const hammer::HammerString& s, int key,
 }
 
 
-/// HS-2 a: der Ton gemessen wie *Salamander* (`messeKanal`): Pegel des ganzen Signals der ersten 0,3 s und Summe der
-/// Teiltoene 1 … 8 zu Beginn, dB; −300, wo nichts erkannt ist.
+/// HS-2 a: the tone measured like *Salamander* (`measureChannel`): level of the whole signal of the first 0.3 s and sum
+/// of the partials 1 … 8 at the beginning, dB; −300 where nothing is detected.
 std::pair<double, double> wholeAndPartials(const hammer::HammerString& s, int key, double tempo, int oversampling)
 {
     hammer::HammerStrike a;
@@ -230,7 +231,7 @@ std::pair<double, double> wholeAndPartials(const hammer::HammerString& s, int ke
     return {m.levelDb, sum > 0.0 ? 10.0 * std::log10(sum) : -300.0};
 }
 
-/// `werte/<name>` neben dieser Datei.
+/// `werte/<name>` beside this file.
 QString valuesFile(const char* name)
 {
     return testpaths::qFolder().filePath(QStringLiteral("werte/") + QLatin1String(name));
@@ -246,15 +247,16 @@ TEST_CASE("Loop soft strike HS-1 sets (LUMIVIZ_HS1_MESSUNG) — hammer values ag
         MESSAGE("LUMIVIZ_HS1_MESSUNG=<datei.md> computes the sets of hammer values against all target quantities");
         return;
     }
-    // Zielgroessen (Befund modellierung/hammer-saite/2026-11-10_S186_befund_leiser_anschlag_diskant.md §5):
-    // (1) Kontaktzeit pp / mf / ff an C6, C7, C8 gegen Askenfelt & Jansson 1990 Abb. 7 (abgelesen ±0,1 ms; pp ≈ 0,63 m/s
-    //     wie DY2 a, mf 1,26, ff 5 m/s — die Geschwindigkeiten der Abbildung sind nicht genannt)
-    // (2) Umfang des Tons ppp (0,45 m/s, DY2 a) → ff (5 m/s) je Taste gegen *Salamander* `pegelumfang` (v1 → v16)
-    // (3) Helligkeit je Staerke an C4 und C6 gegen *Salamander* (HU3-1, `test_LoopHammerTon`)
-    // (4) Spreizung ueber den Umfang (A0 … C8) — in (2) enthalten
-    // (5) Auslenkung je Durchmesser gegen Chabassier, Joly & Chaigne 2013 Tab. IV
+    // Target quantities (finding modellierung/hammer-saite/2026-11-10_S186_befund_leiser_anschlag_diskant.md §5):
+    // (1) contact time pp / mf / ff at C6, C7, C8 against Askenfelt & Jansson 1990 Fig. 7 (read off ±0.1 ms; pp ≈ 0.63 m/s
+    //     like DY2 a, mf 1.26, ff 5 m/s — the velocities of the figure are not stated)
+    // (2) range of the tone ppp (0.45 m/s, DY2 a) → ff (5 m/s) per key against *Salamander* `levelRange` (v1 → v16)
+    // (3) brightness per strength at C4 and C6 against *Salamander* (HU3-1, `test_LoopHammerTon`)
+    // (4) spread over the key range (A0 … C8) — contained in (2)
+    // (5) displacement per diameter against Chabassier, Joly & Chaigne 2013 Tab. IV
     std::map<int, double> rangeSal;
-    std::map<int, std::array<double, 7>> brightSal;  // HS-2: Helligkeit je Staerke an jeder gemessenen Taste (0 = nicht gemessen)
+    std::map<int, std::array<double, 7>> brightSal;  // HS-2: brightness per strength at every measured key (0 = not
+                                                     // measured)
     {
         std::ifstream f(valuesFile("salamander_c5.txt").toStdString());
         REQUIRE(f.good());
@@ -293,7 +295,7 @@ TEST_CASE("Loop soft strike HS-1 sets (LUMIVIZ_HS1_MESSUNG) — hammer values ag
                               {53, 1.0525, 3.0, 2.10}, {73, 0.921, 4.5, 2.64},   {91, 0.794, 1.5, 0.443}};
 
     std::vector<SoundSet> sentences{
-        // seit HS-3 a (S187) ist die Vorgabe S2; der Satz von vorher (HU3-1 c) hier von Hand
+        // since HS-3 a (S187) the default is S2; the previous set (HU3-1 c) here by hand
         {"vor HS-3 (Stulov Gl. 9, eps mit Minus)", [](hammer::HammerString& s) {
              for (auto& p : s.hammerHysteresis.points) p.value = 0.9894 - 8.8e-5 * (p.note - 20) * (p.note - 20);
              for (auto& p : s.hammerStiffness.points) p.value = 183.0 * std::exp(0.045 * (p.note - 20));
@@ -301,8 +303,8 @@ TEST_CASE("Loop soft strike HS-1 sets (LUMIVIZ_HS1_MESSUNG) — hammer values ag
         {"Probe eps = 0,997 fest", [](hammer::HammerString& s) {
              for (auto& p : s.hammerHysteresis.points) p.value = 0.997;
          }},
-        // Kartofelev & Stulov 2014 (Acta Mechanica; Dissertation Kartofelev 2014, S. 73, Gl. 4–7, am Bild gelesen S186):
-        // γ = 0,9894 + 0,000088 N (0,9895 … 0,9972) — das n² im Druck von 2009 ist der Druckfehler
+        // Kartofelev & Stulov 2014 (Acta Mechanica; dissertation Kartofelev 2014, p. 73, Eq. 4–7, read from the image
+        // S186): γ = 0.9894 + 0.000088 N (0.9895 … 0.9972) — the n² in the print of 2009 is the misprint
         {"S1: eps = 0,9894 + 0,000088 n, Q0 nach 2009", [](hammer::HammerString& s) {
              for (auto& p : s.hammerHysteresis.points) p.value = 0.9894 + 0.000088 * (p.note - 20);
          }},
@@ -315,9 +317,9 @@ TEST_CASE("Loop soft strike HS-1 sets (LUMIVIZ_HS1_MESSUNG) — hammer values ag
              }
          }},
     };
-    // HS-2 (S187): fuer t >> τ0 rechnet der Filz F ≈ Q0·(φ + α·dφ/dt), α = ε·τ0/(1 − ε) — S2 mit kleinerem α zeigt,
-    // was die Zaehigkeit an jeder Zielgroesse ausmacht. α ueber ε: ε' = kα/(τ0 + kα), Q0 und τ0 wie S2 (τ0 kleiner
-    // ginge nicht: der feine Schritt muss unter τ0 bleiben, sonst verschwindet die Zaehigkeit in der Rekursion)
+    // HS-2 (S187): for t >> τ0 the felt computes F ≈ Q0·(φ + α·dφ/dt), α = ε·τ0/(1 − ε) — S2 with smaller α shows
+    // what the viscosity contributes to each target quantity. α via ε: ε' = kα/(τ0 + kα), Q0 and τ0 as in S2 (τ0 smaller
+    // would not work: the fine step must stay below τ0, otherwise the viscosity vanishes in the recursion)
     for (const double factor : {0.3, 0.1, 0.03})
     {
         std::ostringstream name;
@@ -334,8 +336,8 @@ TEST_CASE("Loop soft strike HS-1 sets (LUMIVIZ_HS1_MESSUNG) — hammer values ag
                               }
                           }});
     }
-    // HS-4 (S187): steilerer Filz bei gleicher Zaehigkeit — p um dp hoeher, Q0 so, dass die Kraft bei 0,5 mm Eindrueckung
-    // gleich bleibt (Q0·0,5^p fest)
+    // HS-4 (S187): steeper felt with equal viscosity — p higher by dp, Q0 such that the force at 0.5 mm compression
+    // stays the same (Q0·0.5^p fixed)
     for (const double dp : {0.5, 1.0, -0.5})
     {
         std::ostringstream name;
@@ -355,8 +357,8 @@ TEST_CASE("Loop soft strike HS-1 sets (LUMIVIZ_HS1_MESSUNG) — hammer values ag
 
     std::ostringstream o;
     o << std::fixed;
-    // die Konvergenz: der Kontakt 8- (wie im Programm), 32- und 128-fach feiner (τ0 ≈ 1,7 µs gegen 2,6 µs bei 8);
-    // `LUMIVIZ_HS1_FEIN=<n>` rechnet nur eine Stufe (HS-2: 32-fach ist fuer alle Groessen konvergiert)
+    // the convergence: the contact 8 (as in the program), 32 and 128 times finer (τ0 ≈ 1.7 µs against 2.6 µs at 8);
+    // `LUMIVIZ_HS1_FEIN=<n>` computes only one step (HS-2: 32 times is converged for all quantities)
     std::vector<int> stepsFine{8, 32, 128};
     if (qEnvironmentVariableIsSet("LUMIVIZ_HS1_FEIN")) stepsFine = {qEnvironmentVariableIntValue("LUMIVIZ_HS1_FEIN")};
     for (const SoundSet& set : sentences)
@@ -389,8 +391,9 @@ TEST_CASE("Loop soft strike HS-1 sets (LUMIVIZ_HS1_MESSUNG) — hammer values ag
             ++n2;
         }
         o << " — RMS " << std::sqrt(error2 / n2) << " dB\n\n";
-        // (2) HS-2 a: an beiden Seiten gleich gemessen (`messeKanal`) — ganzes Signal 0,3 s und Summe der Teiltoene, gegen
-        // die Messung `LUMIVIZ_HS2_SAL_UMFANG` an *Salamander* (Datei `<…>.md.txt`: Taste, ganz, Teiltoene, Teilton 1)
+        // (2) HS-2 a: measured the same way on both sides (`measureChannel`) — whole signal 0.3 s and sum of the
+        // partials, against the measurement `LUMIVIZ_HS2_SAL_UMFANG` on *Salamander* (file `<…>.md.txt`: key, whole,
+        // partials, partial 1)
         if (const QString salFile = qEnvironmentVariable("LUMIVIZ_HS1_SAL_TEILTOENE"); !salFile.isEmpty())
         {
             std::map<int, std::pair<double, double>> sal;
@@ -455,7 +458,8 @@ TEST_CASE("Loop soft strike HS-1 sets (LUMIVIZ_HS1_MESSUNG) — hammer values ag
                 const lumi::measure::ChannelMeasurement m = lumi::measure::measureChannel(d, kRate, hz(key), lumi::core_models::fft(), false);
                 const lumi::measure::PartialBrief* t1 = m.detected ? m.partial(1) : nullptr;
                 if (t1 == nullptr) continue;
-                // HS4-1 a: `LUMIVIZ_HS1_HELL_SUMME=1` misst je dB der Summe der Teiltoene 1 … 8 statt je dB Teilton 1
+                // HS4-1 a: `LUMIVIZ_HS1_HELL_SUMME=1` measures per dB of the sum of partials 1 … 8 instead of per dB of
+                // partial 1
                 double x = t1->startDb;
                 if (qEnvironmentVariableIsSet("LUMIVIZ_HS1_HELL_SUMME"))
                 {
@@ -489,7 +493,7 @@ TEST_CASE("Loop soft strike HS-1 sets (LUMIVIZ_HS1_MESSUNG) — hammer values ag
             }
             o << " — RMS " << std::sqrt(f / 7.0) << "\n\n";
         }
-        // (3) ueber den ganzen Umfang (HS-2): RMS je Bereich ueber alle gemessenen Teiltoene
+        // (3) over the whole key range (HS-2): RMS per range over all measured partials
         if (!qEnvironmentVariableIsSet("LUMIVIZ_HS1_OHNE_UMFANG_HELL"))
         {
             struct Area
@@ -553,7 +557,7 @@ TEST_CASE("Loop soft strike HS-1 sets (LUMIVIZ_HS1_MESSUNG) — hammer values ag
 namespace
 {
 
-/// Steigung der Ausgleichsgeraden y(x).
+/// Slope of the least-squares line y(x).
 double slope(const std::vector<double>& x, const std::vector<double>& y)
 {
     const auto n = static_cast<double>(x.size());
@@ -569,7 +573,7 @@ double slope(const std::vector<double>& x, const std::vector<double>& y)
     return (n * sxy - sx * sy) / (n * sxx - sx * sx);
 }
 
-/// Betrag des Kraftpulses bei `f` Hz (Fourier-Summe ueber den feinen Schritt), dB.
+/// Magnitude of the force pulse at `f` Hz (Fourier sum over the fine step), dB.
 double pulseDb(const std::vector<double>& force, double dtFine, double f)
 {
     double re = 0.0, im = 0.0;
@@ -592,10 +596,11 @@ TEST_CASE("Loop soft strike HS-2 diagnosis (LUMIVIZ_HS2_MESSUNG) — brightness 
         MESSAGE("LUMIVIZ_HS2_MESSUNG=<datei.md> splits the brightness per strength at C4/C6 (tone and force pulse per velocity level)");
         return;
     }
-    // Befund S186 §5: mit dem belegten eps wird der Hammer an C6 mit der Staerke nicht heller. Hier je Stufe: Tempo,
-    // Kontaktzeit, groesste Kraft, Grundton am Ton, Teiltoene 2 … 8 gegen den Grundton am Ton und am Kraftpuls allein
-    // (ohne Saite: zeigt, ob der Hammer selbst nicht heller wird). Steigungen ueber alle Stufen (-30 … 0, wie HS-1) und
-    // ueber den spielbaren Bereich -21 … 0 (0,45 … 5 m/s, DY2 a).
+    // Finding S186 §5: with the sourced eps the hammer at C6 does not become brighter with the strength. Here per
+    // velocity level: velocity, contact time, largest force, fundamental in the tone, partials 2 … 8 against the
+    // fundamental in the tone and in the force pulse alone (without a string: shows whether the hammer itself does not
+    // become brighter). Slopes over all velocity levels (-30 … 0, as in HS-1) and over the playable range -21 … 0 (0.45
+    // … 5 m/s, DY2 a).
     const double epsN = 0.000088;
     struct Fall
     {
@@ -701,8 +706,8 @@ TEST_CASE("Loop soft strike HS-2 diagnosis (LUMIVIZ_HS2_MESSUNG) — brightness 
                 series("Steigung Puls, alle Stufen", xP, yP);
                 series("Steigung Puls, -21 … 0", xPs, yPs);
             }
-    // Rechenzeit des Kontakts: ein Ton von 1 s mit S2, 8- gegen 32-fach, je fuenfmal, das kleinste (nur das Verhaeltnis
-    // zaehlt — die Rechenzeit gegen die Echtzeit ist ausgesetzt, bis die Kuehlung getauscht ist)
+    // Compute time of the contact: a tone of 1 s with S2, 8 against 32 times, five times each, the smallest (only the ratio
+    // counts — the compute time against real time is suspended until the cooling is replaced)
     {
         hammer::HammerString s = hammer::defaultHammerString();
         cases[1].set(s);

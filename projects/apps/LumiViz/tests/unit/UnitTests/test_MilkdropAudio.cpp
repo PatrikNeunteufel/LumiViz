@@ -1,15 +1,15 @@
 /**
  ****************************************************************************************
  * @file   test_MilkdropAudio.cpp
- * @brief  MilkdropAudio gegen den Original-Kern: Wellen-Ausrichtung (AlignWaves) und
- *         die Bandenergien fuer bass/mid/treb (DoCustomSoundAnalysis) ueber eine
- *         Folge von Frames
+ * @brief  MilkdropAudio against the original core: wave alignment (AlignWaves) and
+ *         the band energies for bass/mid/treb (DoCustomSoundAnalysis) over a
+ *         sequence of frames
  *
  * @author Patrik Neunteufel
  * @date   September 2026
  *
- * Sollwerte: MilkdropAudioSoll.inc (MilkdropRef, MILKDROPREF_AUDIO_SEQ). Die
- * Ausrichtung haengt am Vorframe — deshalb wird die ganze Folge nachgespielt.
+ * Expected values: MilkdropAudioExpected.inc (MilkdropRef, MILKDROPREF_AUDIO_SEQ). The
+ * alignment depends on the previous frame — that is why the whole sequence is replayed.
  ****************************************************************************************
  */
 
@@ -26,7 +26,7 @@ using lumi::milkdrop::MilkdropAudio;
 
 namespace
 {
-/// Die Referenz gab lround(x*127) weiter; x = pcm/127 fuehrt exakt dorthin zurueck.
+/// The reference passed on lround(x*127); x = pcm/127 leads back exactly there.
 MilkdropAudio replayed()
 {
     MilkdropAudio audio;

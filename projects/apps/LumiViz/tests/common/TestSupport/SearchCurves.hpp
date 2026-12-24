@@ -1,27 +1,28 @@
 /**
  ****************************************************************************************
- * @file   Suchkurven.hpp
- * @brief  7.5.9 (SM4 b): die Kurven der Suche — neun Groessen der Hammer-Saite mit je einem Stuetzpunkt an den
- *         gemessenen Tasten, ihre Grenzen und Startpunkte (docs/audio/Spielweisen_Konzept.md §4.1; Entscheide Patrik
+ * @file   SearchCurves.hpp
+ * @brief  7.5.9 (SM4 b): the curves of the search — nine quantities of the hammer string with one control point each at the
+ *         measured keys, their limits and starting points (docs/audio/Spielweisen_Konzept.md §4.1; decisions Patrik
  *         S155/S157/S161: SQ2 a, ZF6 a, SP2 a, HU2 a (3), SG2 a, SG3 a)
  *
  * @details
- * Gesucht wird an den Stuetzpunkten (`lumi::kern::Kurve::punkte`), nicht an Abweichungen je Taste (SP2 a). Jede Kurve traegt
- * an jeder der 30 Tasten von *Salamander* einen Stuetzpunkt: frei an den Tasten, an denen sie wirkt (`detune`, `u leise`,
- * `u laut` nur im Chor ab zwei Saiten, `delta` nur bei einer Saite), fest mit dem Wert der Vorgabe an den uebrigen —
- * so bleibt die Kurve dort, wie die Vorgabe sie interpoliert (Lesart Claude S162: die Vorgabe an den gemessenen Tasten
- * als feste Stuetzpunkte; zwischen den gemessenen Tasten interpoliert die Kurve wie jede andere). Die Koordinate der
- * Suche ist ln(Wert) bei den Zeiten und `highDecay`, sonst der Wert; die Grenzen wirken durch Abschneiden (`klemme`).
- * Weil die Interpolation am Stuetzpunkt den Stuetzpunkt selbst liefert, wirkt der Stuetzpunkt einer Taste nur auf den
- * Ton dieser Taste (die Grundlage der Jacobi-Matrix je Kurve in 7.5.10). Mit `deltaImChor` ist δ an allen Tasten frei
- * (Probe 7.5.11, S163: im Chor steht δ sonst fest auf 0, und ohne δ wirken γ und h dort nicht — nur fuer die Werkzeuge).
+ * The search works on the control points (`lumi::core::Curve::points`), not on deviations per key (SP2 a). Every curve
+ * carries a control point at each of the 30 keys of *Salamander*: free at the keys where it has an effect (`detune`, `u
+ * soft`, `u loudness` only in a course of two or more strings, `delta` only with one string), fixed at the default
+ * value at the others — so the curve stays there as the default interpolates it (Claude's reading S162: the default at
+ * the measured keys as fixed control points; between the measured keys the curve interpolates like any other). The
+ * coordinate of the search is ln(value) for the times and `highDecay`, otherwise the value; the limits act by clamping
+ * (`clamp`). Because the interpolation at the control point yields the control point itself, the control point of a key
+ * affects only the tone of this key (the basis of the Jacobian per curve in 7.5.10). With `deltaInCourse` δ is free at
+ * all keys (probe 7.5.11, S163: in the course δ is otherwise fixed at 0, and without δ, γ and h have no effect there —
+ * for the tools only).
  *
- * 7.5.12 (V2 a): `SuchOptionen` statt des Schalters. A1: die Suche 7.5.12 gibt δ an allen Tasten frei, mit der
- * Untergrenze 0,01 Cent (Lesart S163: numerischer Abstand von der Entartung beider Ebenen, nicht Physik). A4: `detune`
- * steht fest (`detuneFest`) — an den Tasten mit Chor ab zwei Saiten mit dem Start nach SG3 a, den die Stufe vor der
- * Suche je Taste ersetzt (`setzeFest`). A5: Startpunkt 3 ist das Spiegelbild von 2; `besterJeTaste` setzt aus mehreren
- * Laeufen je Taste den besten zusammen. Die Vorgabe `SuchOptionen{}` gibt den Suchraum von 7.5.9 bitgleich.
- ****************************************************************************************
+ * 7.5.12 (V2 a): `SearchOptions` instead of the switch. A1: the search 7.5.12 frees δ at all keys, with the
+ * lower limit 0.01 cents (reading S163: numerical distance from the degeneracy of both planes, not physics). A4: `detune`
+ * is fixed (`detuneFixed`) — at the keys with a course of two or more strings at the start per SG3 a, which the step
+ * before the search replaces per key (`setFixed`). A5: starting point 3 is the mirror image of 2; `bestPerKey`
+ * assembles the best one per key from several runs. The default `SearchOptions{}` gives the search space of 7.5.9
+ * bit-identically. ****************************************************************************************
  */
 
 #pragma once
@@ -45,8 +46,8 @@ namespace modeltest
 
 using CurveField = lumi::core_models::Curve lumi::core_models::hammer::HammerString::*;
 
-/// `highDecay` nach Bensa et al. 2003, Gl. 37a/b, mit dem Streuband b1 × 0,5…3, b2 × 0,5…1,5 (SQ2 a); die
-/// Wellenzahl π/L mit der Laenge aus der Vorgabe (Annahme: die Laengen des C6 fehlen).
+/// `highDecay` after Bensa et al. 2003, eq. 37a/b, with the spread b1 × 0.5…3, b2 × 0.5…1.5 (SQ2 a); the
+/// wavenumber π/L with the length from the default (assumption: the lengths of the C6 are missing).
 inline std::pair<double, double> bensaBand(int midi, double lengthM)
 {
     const double f0 = lumi::measure::keyFrequency(midi);
@@ -57,7 +58,7 @@ inline std::pair<double, double> bensaBand(int midi, double lengthM)
     return {hd(0.5, 1.5), hd(3.0, 0.5)};
 }
 
-/// Eine Kurve der Suche: je freie Taste Grenzen und Start (als Wert), an den uebrigen gemessenen Tasten fest.
+/// A curve of the search: per free key limits and start (as a value), fixed at the other measured keys.
 struct SearchCurve
 {
     std::string name;
@@ -77,11 +78,11 @@ struct SearchCurve
     }
     [[nodiscard]] double coordinate(double value) const { return log ? std::log(value) : value; }
     [[nodiscard]] double value(double coordinate) const { return log ? std::exp(coordinate) : coordinate; }
-    /// Die Breite des Bereichs einer freien Taste in der Koordinate (log: ln(oben/unten)).
+    /// The width of the range of a free key in the coordinate (log: ln(oben/unten)).
     [[nodiscard]] double range(std::size_t i) const { return coordinate(top[i]) - coordinate(bottom[i]); }
 };
 
-/// Alle Kurven der Suche; die Parameter liegen Kurve fuer Kurve hintereinander, je Kurve in der Reihenfolge ihrer Tasten.
+/// All curves of the search; the parameters are stored curve after curve, per curve in the order of its keys.
 struct SearchSpace
 {
     lumi::core_models::hammer::HammerString basis;
@@ -93,7 +94,7 @@ struct SearchSpace
         for (const SearchCurve& k : curves) n += k.keys.size();
         return n;
     }
-    /// Der erste Parameter der Kurve `k`.
+    /// The first parameter of the curve `k`.
     [[nodiscard]] std::size_t ab(std::size_t k) const
     {
         std::size_t n = 0;
@@ -102,9 +103,9 @@ struct SearchSpace
     }
 };
 
-/// Die Schwebung von *Salamander* an einer Taste in Cent (SG3 a): der Median ueber die Teiltoene k mit Schwebung von
-/// 1200·log₂(1 + f_Hz / (k·f_Taste)); ohne Schwebung `std::nullopt`. Median wie in der ganzen Messung
-/// (`detail::median`: bei gerader Zahl der obere der beiden mittleren Werte).
+/// The beating of *Salamander* at a key in cents (SG3 a): the median over the partials k with beating of
+/// 1200·log₂(1 + f_Hz / (k·f_Taste)); `std::nullopt` without beating. Median as in the whole measurement
+/// (`detail::median`: for an even count the upper of the two middle values).
 inline std::optional<double> beatingCentAt(const lumi::measure::ToneStructure& structure, int midi)
 {
     std::vector<double> cent;
@@ -118,14 +119,14 @@ inline std::optional<double> beatingCentAt(const lumi::measure::ToneStructure& s
     return lumi::measure::detail::median(std::move(cent));
 }
 
-/// Wie der Suchraum gebaut wird; die Vorgabe ist der von 7.5.9 (die Suche 7.5.12 nimmt `suchOptionen7512()`).
+/// How the search space is built; the default is that of 7.5.9 (the search 7.5.12 uses `searchOptions7512()`).
 struct SearchOptions
 {
-    bool deltaInCourse = false;     ///< δ auch an Tasten mit zwei und drei Saiten frei (Probe 7.5.11, A1)
-    double deltaLowerCent = 0.0;  ///< die Untergrenze von δ an jeder freien Taste (A1: 0,01)
-    bool detuneFixed = false;      ///< `detune` nicht frei, sondern fest (A4)
-    bool deltaFixed = false;       ///< δ fest wie `detune` (A4-Weg 2, S165: beide gemeinsam gesetzt)
-    bool deltaStartLower = false; ///< δ startet an der Untergrenze statt an der Schwebung (A4-Weg 3, S165)
+    bool deltaInCourse = false;     ///< δ also free at keys with two and three strings (probe 7.5.11, A1)
+    double deltaLowerCent = 0.0;  ///< the lower limit of δ at every free key (A1: 0.01)
+    bool detuneFixed = false;      ///< `detune` not free but fixed (A4)
+    bool deltaFixed = false;       ///< δ fixed like `detune` (A4 way 2, S165: both set together)
+    bool deltaStartLower = false; ///< δ starts at the lower limit instead of at the beating (A4 way 3, S165)
 };
 
 inline SearchOptions searchOptions7512()
@@ -133,16 +134,16 @@ inline SearchOptions searchOptions7512()
     return {true, 0.01, true};
 }
 
-/// Der Bereich von `detune` an einer Taste (Tabelle 7.5.9: bis 6 Cent, ab 90 bis 7,5).
+/// The range of `detune` at a key (table 7.5.9: up to 6 cents, from 90 on up to 7.5).
 inline double detuneUpperCent(int key)
 {
     return key < 90 ? 6.0 : 7.5;
 }
 
-/// Die neun Kurven der Suche an den `tasten` (die gemessenen von *Salamander*) um die Saite `basis` (die Vorgabe),
-/// Grenzen und Start nach der Tabelle des Bauauftrags 7.5.9 §3.3 (SQ2 a, HU2 a (3), SG2 a, SG3 a), mit den Optionen
-/// `optionen` (s. Dateikopf). Mit `detuneFest` steht `detune` an allen Tasten fest: im Chor ab zwei Saiten mit dem Start
-/// nach SG3 a (in die Grenzen), sonst mit der Vorgabe.
+/// The nine curves of the search at the `keys` (the measured ones of *Salamander*) around the string `basis` (the default),
+/// limits and start per the table of the build order 7.5.9 §3.3 (SQ2 a, HU2 a (3), SG2 a, SG3 a), with the options
+/// `options` (see file header). With `detuneFixed`, `detune` is fixed at all keys: in a course of two or more strings
+/// at the start per SG3 a (clamped to the limits), otherwise at the default.
 inline SearchSpace searchSpace(const lumi::core_models::hammer::HammerString& basis, const std::vector<int>& keys, const lumi::measure::Structures& structures,
                          const SearchOptions& options = {})
 {
@@ -156,7 +157,7 @@ inline SearchSpace searchSpace(const lumi::core_models::hammer::HammerString& ba
         const auto it = structures.find(t);
         return it != structures.end() ? beatingCentAt(it->second, t) : std::nullopt;
     };
-    // eine Kurve: `frei(t)` sagt, ob die Taste frei ist; `grenzen(t)` gibt unten, oben, Start
+    // one curve: `free(t)` says whether the key is free; `limits(t)` returns lower limit, upper limit, start
     const auto curve = [&](std::string name, CurveField field, bool isLog, std::string origin, auto free, auto limits) {
         SearchCurve k;
         k.name = std::move(name);
@@ -207,7 +208,7 @@ inline SearchSpace searchSpace(const lumi::core_models::hammer::HammerString& ba
     curve("detune", &HammerString::detuneCent, false, "Kirk, Cuenca, Plath; Start an der Schwebung (SG3 a)", detuneFree, detuneLimits);
     if (options.detuneFixed)
     {
-        // A4: fest am Start nach SG3 a, wo der Chor zwei oder drei Saiten hat
+        // A4: fixed at the start per SG3 a where the course has two or three strings
         SearchCurve& d = space.curves.back();
         d.origin = "fest (A4): Start nach SG3 a, je Taste an die Schwebung gesetzt";
         for (std::size_t i = 0; i < d.fixedKeys.size(); ++i)
@@ -232,7 +233,7 @@ inline SearchSpace searchSpace(const lumi::core_models::hammer::HammerString& ba
     curve("delta", &HammerString::polarizationCent, false, "Tan 2017, Mori 2004; 0-8 Cent", deltaFree, deltaLimits);
     if (options.deltaFixed)
     {
-        // A4-Weg 2: fest am Start, wo δ sonst frei waere; die Stufe setzt es je Taste mit detune
+        // A4 way 2: fixed at the start where δ would otherwise be free; the step sets it per key together with detune
         SearchCurve& d = space.curves.back();
         d.origin = "fest (A4 gemeinsam mit detune)";
         for (std::size_t i = 0; i < d.fixedKeys.size(); ++i)
@@ -247,7 +248,7 @@ inline SearchSpace searchSpace(const lumi::core_models::hammer::HammerString& ba
     return space;
 }
 
-/// Die Parameter in ihre Grenzen.
+/// Clamps the parameters to their limits.
 inline std::vector<double> clamp(const SearchSpace& space, std::vector<double> x)
 {
     std::size_t j = 0;
@@ -257,9 +258,9 @@ inline std::vector<double> clamp(const SearchSpace& space, std::vector<double> x
     return x;
 }
 
-/// Startpunkt 1 (die Starts der Tabelle), 2 (ZF6 a, SP2 a: log-Groessen × 1,6, lineare + 0,25 des Bereichs) oder 3
-/// (A5, Lesart S164: das Spiegelbild von 2 — log ÷ 1,6, lineare − 0,25 des Bereichs), dann in die Grenzen; als
-/// Koordinaten.
+/// Starting point 1 (the starts of the table), 2 (ZF6 a, SP2 a: log quantities × 1.6, linear ones + 0.25 of the range) or 3
+/// (A5, reading S164: the mirror image of 2 — log ÷ 1.6, linear − 0.25 of the range), then clamped to the limits; as
+/// coordinates.
 inline std::vector<double> startPoint(const SearchSpace& space, int number)
 {
     std::vector<double> x;
@@ -274,8 +275,8 @@ inline std::vector<double> startPoint(const SearchSpace& space, int number)
     return clamp(space, std::move(x));
 }
 
-/// Der feste Wert der Kurve `name` an `taste` (A4: `detune` je Taste nach der Stufe); falsch, wo die Taste dort nicht
-/// fest ist.
+/// The fixed value of the curve `name` at `key` (A4: `detune` per key after the step); false where the key is not
+/// fixed there.
 inline bool setFixed(SearchSpace& space, const std::string& name, int key, double value)
 {
     for (SearchCurve& k : space.curves)
@@ -289,8 +290,8 @@ inline bool setFixed(SearchSpace& space, const std::string& name, int key, doubl
     return false;
 }
 
-/// Der Start der Kurve `name` an einer freien `taste` (A4-Weg 1: detune startet am Ergebnis von A4), in die Grenzen;
-/// falsch, wo die Taste dort nicht frei ist.
+/// The start of the curve `name` at a free `key` (A4 way 1: detune starts at the result of A4), clamped to the limits;
+/// false where the key is not free there.
 inline bool setStart(SearchSpace& space, const std::string& name, int key, double value)
 {
     for (SearchCurve& k : space.curves)
@@ -304,7 +305,7 @@ inline bool setStart(SearchSpace& space, const std::string& name, int key, doubl
     return false;
 }
 
-/// Der feste Wert der Kurve `name` an `taste`, wenn sie dort fest ist.
+/// The fixed value of the curve `name` at `key`, if it is fixed there.
 inline std::optional<double> fixedValue(const SearchSpace& space, const std::string& name, int key)
 {
     for (const SearchCurve& k : space.curves)
@@ -314,7 +315,7 @@ inline std::optional<double> fixedValue(const SearchSpace& space, const std::str
     return std::nullopt;
 }
 
-/// Die Parameter einer Taste (Indizes in x) — ein Block der Suche 7.5.12.
+/// The parameters of a key (indices in x) — one block of the search 7.5.12.
 inline std::vector<std::size_t> parametersOfKey(const SearchSpace& space, int key)
 {
     std::vector<std::size_t> p;
@@ -325,21 +326,21 @@ inline std::vector<std::size_t> parametersOfKey(const SearchSpace& space, int ke
     return p;
 }
 
-/// Ein Lauf der Suche (A5): sein Raum (mit den festen Werten nach A4), sein Punkt und je Taste Σ r².
+/// A run of the search (A5): its space (with the fixed values per A4), its point and Σ r² per key.
 struct SearchRun
 {
     SearchSpace space;
     std::vector<double> x;
-    std::vector<double> sumPerKey;  ///< in der Reihenfolge von `tasten`
+    std::vector<double> sumPerKey;  ///< in the order of `keys`
 };
 
-/// Der beste Lauf je Taste zusammengesetzt (A5): je Taste der mit der kleinsten Summe (bei Gleichstand der fruehere),
-/// seine Stuetzpunkte und seine festen Werte an dieser Taste. Die Laeufe teilen dieselben Kurven und Tasten.
+/// The best run assembled per key (A5): per key the one with the smallest sum (the earlier one in a tie),
+/// its control points and its fixed values at this key. The runs share the same curves and keys.
 struct BestPerKey
 {
     SearchSpace space;
     std::vector<double> x;
-    std::vector<std::size_t> origin;  ///< je Taste der Index des Laufs
+    std::vector<std::size_t> origin;  ///< per key the index of the run
 };
 
 inline BestPerKey bestPerKey(const std::vector<SearchRun>& runs, const std::vector<int>& keys)
@@ -365,8 +366,8 @@ inline BestPerKey bestPerKey(const std::vector<SearchRun>& runs, const std::vect
     return b;
 }
 
-/// Die Saite mit den Parametern `x` (Koordinaten; in die Grenzen geklemmt): je Kurve Stuetzpunkte an allen gemessenen
-/// Tasten, ohne Abweichungen; die spaete Stufe nie kuerzer als die fruehe (die Saite liest kuerzer als *Decay*).
+/// The string with the parameters `x` (coordinates; clamped to the limits): per curve control points at all measured
+/// keys, without deviations; the late stage never shorter than the early one (the string reads shorter as *Decay*).
 inline lumi::core_models::hammer::HammerString stringFrom(const SearchSpace& space, const std::vector<double>& x)
 {
     lumi::core_models::hammer::HammerString stringIndex = space.basis;
@@ -387,4 +388,4 @@ inline lumi::core_models::hammer::HammerString stringFrom(const SearchSpace& spa
     return stringIndex;
 }
 
-}  // namespace modelltest
+}  // namespace modeltest

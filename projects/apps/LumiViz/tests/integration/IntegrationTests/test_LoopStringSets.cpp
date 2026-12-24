@@ -1,19 +1,19 @@
 /**
  ****************************************************************************************
- * @file   test_LoopSaiten.cpp
- * @brief  Saiteninstrumente, Stufe 23a: das Modell — die Saiten am Instrument, die
- *         Saite einer Note, String choice am Muster; `.lvinst` Fassung 10, `.lvloop`
- *         Fassung 8 (docs/audio/Saiten_Konzept.md; Entscheide Patrik S132: S-M1 a,
+ * @file   test_LoopStringSets.cpp
+ * @brief  String instruments, stage 23a: the model: the strings on the instrument, the
+ *         string of a note, String choice on the pattern; `.lvinst` version 10, `.lvloop`
+ *         version 8 (docs/audio/Saiten_Konzept.md; decisions Patrik S132: S-M1 a,
  *         S-M2 a, S-M2b, S-M2c a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Nur Modell und Dateien: ohne Ton, ohne Fenster, ohne Qt-Anwendung. Welche Saite eine
- * Note ohne eigene bekommt, rechnet erst Stufe 23b. Der Beleg der Stufe: jede
- * mitgelieferte `.lvinst` und jeder mitgelieferte Loop liest sich wie vorher — ohne
- * Saiten — und schreibt sich zu demselben Modell zurueck.
+ * Model and files only: without sound, without a window, without a Qt application. Which string
+ * a note without its own gets is only computed in stage 23b. The evidence of the stage: every
+ * bundled `.lvinst` and every bundled loop reads as before, without
+ * strings, and writes back to the same model.
  ****************************************************************************************
  */
 
@@ -21,12 +21,12 @@
 
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
-#include "loop/PedalPlan.hpp"  // stufeDerNote (TE1 a)
+#include "loop/PedalPlan.hpp"  // velocityLevelOfNote (TE1 a)
 #include "loop/ComputeCore.hpp"
 #include "loop/StringSets.hpp"
 #include "loop/StringPlan.hpp"
 
-#include "LoopWithoutEngine.hpp"  // repoWurzel, mitgelieferteLoops
+#include "LoopWithoutEngine.hpp"  // repoRoot, bundledLoops
 
 #include <QDir>
 #include <QFileInfo>
@@ -44,7 +44,7 @@ namespace
 using looptest::bundledLoops;
 using looptest::repoRoot;
 
-/// Ein Loop mit einem Instrument-Muster und einem Clip davon.
+/// A loop with an instrument pattern and a clip of it.
 Loop guitarLoop()
 {
     Loop loop;
@@ -80,7 +80,7 @@ TEST_CASE("Loop strings: the string set — limits; templates; the rule as a nam
     CHECK(templateOf(none) == nullptr);
     CHECK(none.choice == StringChoice::PerSound);  // Standard Per chord (S-M2c a)
 
-    // --- die Vorlagen der Auswahl Tuning (S-U1 a), in dieser Reihenfolge
+    // --- the templates of the Tuning selection (S-U1 a), in this order
     const std::vector<TuningTemplate>& templates = tuningTemplates();
     REQUIRE(templates.size() == 6);
     QStringList title;
@@ -93,7 +93,7 @@ TEST_CASE("Loop strings: the string set — limits; templates; the rule as a nam
         CHECK(!v.openNote.empty());
         CHECK(static_cast<int>(v.openNote.size()) <= kStringsMax);
     }
-    // die Toene als Namen, damit ein Tippfehler in den Nummern auffaellt
+    // the tones as names, so that a typo in the numbers stands out
     const auto names = [](const std::vector<int>& tones) {
         QStringList n;
         for (const int tone : tones) n << toneName(tone);
@@ -103,24 +103,24 @@ TEST_CASE("Loop strings: the string set — limits; templates; the rule as a nam
     CHECK(names(templates[1].openNote) == QStringLiteral("D2 A2 D3 G3 B3 E4"));
     CHECK(names(templates[2].openNote) == QStringLiteral("E1 A1 D2 G2"));
     CHECK(names(templates[3].openNote) == QStringLiteral("B0 E1 A1 D2 G2"));
-    CHECK(names(templates[4].openNote) == QStringLiteral("G4 C4 E4 A4"));  // die G-Saite ist hoch
+    CHECK(names(templates[4].openNote) == QStringLiteral("G4 C4 E4 A4"));  // the G string is high
     CHECK(names(templates[5].openNote) == QStringLiteral("G3 D4 A4 E5"));
-    // die Mensuren (S-U3 a, S-K7 a; Saiten_Konzept §6b)
+    // the scale lengths (S-U3 a, S-K7 a; Saiten_Konzept §6b)
     std::vector<double> scaleLengths;
     for (const TuningTemplate& v : templates) scaleLengths.push_back(v.scaleLengthMm);
     CHECK(scaleLengths == std::vector<double>{648.0, 648.0, 864.0, 864.0, 381.0, 327.0});
 
-    // --- die Vorlage folgt aus den Toenen, das Capo zaehlt nicht
+    // --- the template follows from the tones, the capo does not count
     StringSet guitar{templates[0].openNote, 3, StringChoice::PerSound};
     REQUIRE(templateOf(guitar) != nullptr);
     CHECK(QString::fromLatin1(templateOf(guitar)->key) == QStringLiteral("guitar"));
     guitar.openNote[0] = 38;
     REQUIRE(templateOf(guitar) != nullptr);
     CHECK(QString::fromLatin1(templateOf(guitar)->key) == QStringLiteral("dropD"));
-    guitar.openNote[1] = 44;  // eine eigene Stimmung: Custom
+    guitar.openNote[1] = 44;  // a tuning of its own: Custom
     CHECK(templateOf(guitar) == nullptr);
 
-    // --- Grenzen
+    // --- limits
     StringSet wild;
     for (int i = 0; i < 15; ++i) wild.openNote.push_back(i == 0 ? -5 : 200);
     wild.capo = 40;
@@ -135,7 +135,7 @@ TEST_CASE("Loop strings: the string set — limits; templates; the rule as a nam
     sanitizeStrings(wild);
     CHECK(wild.capo == 0);
 
-    // --- die Regel als Name in der Datei
+    // --- the rule as a name in the file
     CHECK(stringChoiceName(StringChoice::PerSound) == QLatin1String("perChord"));
     CHECK(stringChoiceName(StringChoice::Hand) == QLatin1String("followHand"));
     CHECK(stringChoiceFromName(QStringLiteral("followHand")) == StringChoice::Hand);
@@ -154,7 +154,7 @@ TEST_CASE("Loop strings: .lvinst version 10 — the block strings; there and bac
     instrument.strings = StringSet{tuningTemplates()[0].openNote, 2, StringChoice::Hand};
 
     const QJsonObject json = alsJson(instrument);
-    CHECK(kInstrumentFormatVersion >= 10);  // die Saiten gibt es seit Fassung 10; geschrieben wird die juengste (S134: 11)
+    CHECK(kInstrumentFormatVersion >= 10);  // the strings exist since version 10; the latest one is written (S134: 11)
     CHECK(json.value(QStringLiteral("version")).toInt() == kInstrumentFormatVersion);
     const QJsonObject strings = json.value(QStringLiteral("strings")).toObject();
     CHECK(strings.value(QStringLiteral("open")).toArray() == QJsonArray{40, 45, 50, 55, 59, 64});
@@ -171,14 +171,14 @@ TEST_CASE("Loop strings: .lvinst version 10 — the block strings; there and bac
     fromFile.name = instrument.name;
     CHECK(fromFile == instrument);
 
-    // --- ohne Saiten traegt die Datei keinen Block
+    // --- without strings the file carries no block
     Instrument piano;
     const QJsonObject without = alsJson(piano);
     CHECK_FALSE(without.contains(QStringLiteral("strings")));
     REQUIRE(fromJson(without, loaded));
     CHECK_FALSE(loaded.strings.isStringInstrument());
 
-    // --- eine Datei der Fassung 9 hat keine Saiten; ein Block darin zaehlt trotzdem (gerichtet)
+    // --- a file of version 9 has no strings; a block in it counts all the same (sanitized)
     QJsonObject old = json;
     old[QStringLiteral("version")] = 9;
     old.remove(QStringLiteral("strings"));
@@ -188,11 +188,11 @@ TEST_CASE("Loop strings: .lvinst version 10 — the block strings; there and bac
     wild[QStringLiteral("strings")] =
         QJsonObject{{QStringLiteral("open"), QJsonArray{40, QStringLiteral("x"), 300}}, {QStringLiteral("capo"), 99}};
     REQUIRE(fromJson(wild, loaded));
-    CHECK(loaded.strings.openNote == std::vector<int>{40, 127});  // was keine Zahl ist, faellt weg
+    CHECK(loaded.strings.openNote == std::vector<int>{40, 127});  // what is not a number is dropped
     CHECK(loaded.strings.capo == kCapoMax);
-    CHECK(loaded.strings.choice == StringChoice::PerSound);  // fehlt: Per chord
+    CHECK(loaded.strings.choice == StringChoice::PerSound);  // missing: Per chord
 
-    // --- eine Fassung von morgen liest das Programm nicht
+    // --- the program does not read a version from tomorrow
     QJsonObject tomorrow = json;
     tomorrow[QStringLiteral("version")] = kInstrumentFormatVersion + 1;
     bool tooNew = false;
@@ -204,14 +204,16 @@ TEST_CASE("Loop strings: .lvloop version 8 — the string of a note and String c
 {
     const Loop loop = guitarLoop();
     const QJsonObject json = alsJson(loop);
-    CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);  // seit Fassung 8; geschrieben wird die juengste (S134: 9, S136: 10, S139: 11, S140: 12, S144: 13)
+    CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);  // since version 8; the latest one is
+                                                                                 // written (S134: 9, S136: 10, S139: 11,
+                                                                                 // S140: 12, S144: 13)
 
-    // --- die Saite steht als fuenfter Wert, nur wenn die Note eine traegt
+    // --- the string is the fifth value, only when the note carries one
     const QJsonArray notes = notesIn(json);
     REQUIRE(notes.size() == 4);
     CHECK(notes.at(0).toArray() == QJsonArray{0, 4, 40, 1.0, 0});
     CHECK(notes.at(1).toArray() == QJsonArray{0, 4, 47, 0.8, 1});
-    CHECK(notes.at(2).toArray().size() == 4);  // automatisch: keine Saite
+    CHECK(notes.at(2).toArray().size() == 4);  // automatic: no string
     CHECK(notes.at(3).toArray().at(4).toInt() == 5);
     const QJsonObject pattern = json.value(QStringLiteral("patterns")).toArray().at(0).toObject();
     CHECK(pattern.value(QStringLiteral("stringChoice")).toString() == QStringLiteral("followHand"));
@@ -224,7 +226,7 @@ TEST_CASE("Loop strings: .lvloop version 8 — the string of a note and String c
     CHECK(loaded.pattern[0].notes[2].stringIndex == -1);
     CHECK(loaded.pattern[0].stringChoice == StringChoice::Hand);
 
-    // --- Per chord ist die Vorgabe und steht nicht in der Datei
+    // --- Per chord is the default and is not in the file
     Loop perChord = loop;
     perChord.pattern[0].stringChoice = StringChoice::PerSound;
     const QJsonObject without = alsJson(perChord);
@@ -232,7 +234,7 @@ TEST_CASE("Loop strings: .lvloop version 8 — the string of a note and String c
     REQUIRE(fromJson(without, loaded));
     CHECK(loaded.pattern[0].stringChoice == StringChoice::PerSound);
 
-    // --- eine Datei der Fassung 7: vier Werte je Note, keine Regel — alles automatisch, Per chord
+    // --- a file of version 7: four values per note, no rule; everything automatic, Per chord
     QJsonObject old = without;
     old[QStringLiteral("version")] = 7;
     QJsonObject oldPattern = old.value(QStringLiteral("patterns")).toArray().at(0).toObject();
@@ -249,7 +251,7 @@ TEST_CASE("Loop strings: .lvloop version 8 — the string of a note and String c
     CHECK(report.isEmpty());
     for (const Note& note : loaded.pattern[0].notes) CHECK(note.stringIndex == -1);
 
-    // --- Grenzen: eine Saite ausserhalb gilt als keine; ein Drumkit hat keine Regel
+    // --- limits: a string outside counts as none; a drum kit has no rule
     Loop wild = loop;
     wild.pattern[0].notes[0].stringIndex = kStringsMax;
     wild.pattern[0].notes[1].stringIndex = -7;
@@ -264,7 +266,7 @@ TEST_CASE("Loop strings: .lvloop version 8 — the string of a note and String c
     CHECK(drum.pattern[0].stringChoice == StringChoice::PerSound);
     CHECK(drum.pattern[0].notes.empty());
 
-    // --- als Datei
+    // --- as a file
     QTemporaryDir folder;
     REQUIRE(folder.isValid());
     const QString filePath = folder.filePath(QStringLiteral("riff.lvloop"));
@@ -276,24 +278,25 @@ TEST_CASE("Loop strings: .lvloop version 8 — the string of a note and String c
 
 namespace
 {
-/// Die mitgelieferten Instrumente mit Tuning seit Stufe 23g (S133, S-G1 a; `asset/loop/make_saiten_instrumente.py` — das Clavinet hat keine: eine Saite je Taste).
+/// The bundled instruments with a tuning since stage 23g (S133, S-G1 a; `asset/loop/make_string_instruments.py`; the
+/// clavinet has none: one string per key).
 const QStringList kWithStrings = {QStringLiteral("guitar.lvinst"),       QStringLiteral("nylon_guitar.lvinst"),
                                 QStringLiteral("clean_guitar.lvinst"), QStringLiteral("muted_guitar.lvinst"),
                                 QStringLiteral("overdrive_guitar.lvinst"), QStringLiteral("upright_bass.lvinst"),
                                 QStringLiteral("slap_bass.lvinst"),
-                                // neu (S-G3 a)
+                                // new (S-G3 a)
                                 QStringLiteral("jazz_guitar.lvinst"),  QStringLiteral("finger_bass.lvinst"),
                                 QStringLiteral("ukulele.lvinst"),      QStringLiteral("drop_d_guitar.lvinst"),
                                 QStringLiteral("pizzicato_violin.lvinst"), QStringLiteral("piezo_guitar.lvinst"),
-                                // 34k-9 (S243): der Saitensatz aus dem Kern pluckedString (34k-8e; die Datei traegt Capo,
-                                // Saitenwahl, Strum)
+                                // 34k-9 (S243): the string set from the core pluckedString (34k-8e; the file carries capo,
+                                // string choice, strum)
                                 QStringLiteral("classical_guitar.lvinst"), QStringLiteral("lute.lvinst"), QStringLiteral("oud.lvinst"),
                                 QStringLiteral("classical_guitar_6d.lvinst")};  // S262 (GS-4-1 a)
 }  // namespace
 
 TEST_CASE("Loop strings: every bundled file reads and writes the same — strings only those from 23g")
 {
-    // --- Instrumente: bis Stufe 23g trug keines Saiten, seit 23g genau die sieben in kMitSaiten
+    // --- instruments: up to stage 23g none carried strings, since 23g exactly the seven in kWithStrings
     const QDir instruments(repoRoot().filePath(QStringLiteral("asset/loop/instruments")));
     const QStringList files = instruments.entryList({QStringLiteral("*.lvinst")}, QDir::Files, QDir::Name);
     REQUIRE(files.size() >= 93);
@@ -311,9 +314,9 @@ TEST_CASE("Loop strings: every bundled file reads and writes the same — string
         CHECK(again == instrument);
     }
 
-    // --- Loops: keine Note traegt eine Saite, kein Muster eine Regel — ausser tapping_demo
-    // (S136, S-W22 a): der Lauf liegt mit Absicht ganz auf der hohen E-Saite; und tabs_demo
-    // (S138, 26h): Griffbilder und die Lead-Linie setzen ihre Saiten (S-M2 a, S-T5 a)
+    // --- loops: no note carries a string, no pattern a rule, except tapping_demo
+    // (S136, S-W22 a): the run lies entirely on the high E string on purpose; and tabs_demo
+    // (S138, 26h): chord diagrams and the lead line set their strings (S-M2 a, S-T5 a)
     const QStringList loops = bundledLoops();
     REQUIRE(loops.size() >= 40);
     int notes = 0;
@@ -325,14 +328,14 @@ TEST_CASE("Loop strings: every bundled file reads and writes the same — string
         const QString name = QFileInfo(filePath).fileName();
         const bool tapping = name == QStringLiteral("tapping_demo.lvloop");
         const bool tabs = name == QStringLiteral("tabs_demo.lvloop");
-        // 34k-10 (S244, ZL1 a): die Spielweisen von Gitarre, Laute, Oud liegen auf einer Saite, das Beispiel der Klasse
-        // setzt Tabs fuer Laute, Gitarre, Oud
+        // 34k-10 (S244, ZL1 a): the articulations of guitar, lute, oud lie on one string, the example of the family
+        // sets tabs for lute, guitar, oud
         const bool nuancesWithStrings = filePath.contains(QStringLiteral("/modelled_instruments/")) &&
                                       (name == QStringLiteral("classical_guitar.lvloop") || name == QStringLiteral("lute.lvloop") ||
                                        name == QStringLiteral("oud.lvloop") ||
                                        name == QStringLiteral("classical_guitar_melody_demo.lvloop"));  // S260
         const bool pluckDemo = name == QStringLiteral("plucked_strings_demo.lvloop");
-        // S262 (GS-4, CA1 a): der Capricho setzt die Saite, wo die Ausgabe sie nennt oder das Barre sie festlegt, sonst nicht
+        // S262 (GS-4, CA1 a): the Capricho sets the string where the edition names it or the barre fixes it, otherwise not
         const bool capricho = name == QStringLiteral("capricho_arabe_demo.lvloop");
         for (const Pattern& m : loop.pattern)
         {
@@ -363,7 +366,7 @@ TEST_CASE("Loop strings: every bundled file reads and writes the same — string
 }
 
 // =============================================================================
-// Stufe 23b — Saitenwahl und Abdaempfen beim Planen (S-M2b, S-M3 a, S-A1 a)
+// Stage 23b: string choice and damping when planning (S-M2b, S-M3 a, S-A1 a)
 // =============================================================================
 
 namespace
@@ -375,7 +378,7 @@ const StringSet& guitar()
     return set;
 }
 
-/// Ein Muster aus Noten, gerichtet in einem Loop (120 BPM, vier Schritte je Schlag).
+/// A pattern made of notes, sanitized in a loop (120 BPM, four steps per beat).
 Pattern patternFrom(std::vector<Note> notes, StringChoice choice = StringChoice::PerSound)
 {
     Loop loop;
@@ -398,7 +401,7 @@ std::vector<int> stringsOf(const std::vector<Handle>& grips)
     return s;
 }
 
-/// Eine Auskunft, die nur `gitarre` mit Saiten kennt.
+/// An info that knows only `guitar` with strings.
 InstrumentLookup guitarOnly()
 {
     return [](const QString& name) { return name == QStringLiteral("gitarre") ? guitar() : StringSet{}; };
@@ -409,7 +412,7 @@ InstrumentLookup guitarOnly()
 TEST_CASE("Loop strings 23b: the name of a tone carries string and end — and can be parsed again")
 {
     const ToneSpec without{QStringLiteral("piano"), 60, 500};
-    CHECK(toneSound(without) == QStringLiteral("inst:piano:60:500"));  // wie bis Stufe 22
+    CHECK(toneSound(without) == QStringLiteral("inst:piano:60:500"));  // as up to stage 22
     CHECK(toneSound(without) == toneSound(QStringLiteral("piano"), 60, 500));
     const ToneSpec with{QStringLiteral("C:/eigene/gitarre.lvinst"), 64, 250, 5, 1750};
     CHECK(toneSound(with) == QStringLiteral("inst:C:/eigene/gitarre.lvinst:64:250:s5:e1750"));
@@ -418,12 +421,12 @@ TEST_CASE("Loop strings 23b: the name of a tone carries string and end — and c
     CHECK(loaded == with);
     REQUIRE(parseTone(toneSound(without), loaded));
     CHECK(loaded == without);
-    // nur Saite, nur Ende
+    // string only, end only
     REQUIRE(parseTone(QStringLiteral("inst:user:s3:40:100:s0"), loaded));
     CHECK(loaded == ToneSpec{QStringLiteral("user:s3"), 40, 100, 0, 0});
     REQUIRE(parseTone(QStringLiteral("inst:piano:60:500:e300"), loaded));
     CHECK(loaded == ToneSpec{QStringLiteral("piano"), 60, 500, -1, 300});
-    // der alte Weg nimmt den neuen Namen auch — Saite und Ende fallen weg
+    // the old path takes the new name too; string and end are dropped
     QString instrument;
     int height = 0;
     int duration = 0;
@@ -431,7 +434,7 @@ TEST_CASE("Loop strings 23b: the name of a tone carries string and end — and c
     CHECK(instrument == with.instrument);
     CHECK(height == 64);
     CHECK(duration == 250);
-    // kaputt
+    // broken
     CHECK_FALSE(parseTone(QStringLiteral("inst:piano:60:500:sx"), loaded));
     CHECK_FALSE(parseTone(QStringLiteral("kit:kick"), loaded));
 }
@@ -444,7 +447,7 @@ TEST_CASE("Loop strings 23b: Per chord — open chords; occupied strings; set st
     CHECK_FALSE(grabbableOn(guitar(), 0, 39));
     CHECK_FALSE(grabbableOn(guitar(), 6, 64));
 
-    // --- E-Dur offen: E2 B2 E3 G#3 B3 E4 — jede Saite einmal, Buende 0 2 2 1 0 0
+    // --- E major open: E2 B2 E3 G#3 B3 E4: each string once, frets 0 2 2 1 0 0
     std::vector<Handle> grips = gripNotes(patternFrom({{0, 4, 40}, {0, 4, 47}, {0, 4, 52}, {0, 4, 56}, {0, 4, 59}, {0, 4, 64}}), guitar());
     CHECK(stringsOf(grips) == std::vector<int>{0, 1, 2, 3, 4, 5});
     std::vector<int> frets;
@@ -454,29 +457,29 @@ TEST_CASE("Loop strings 23b: Per chord — open chords; occupied strings; set st
         frets.push_back(g.fret);
     }
     CHECK(frets == std::vector<int>{0, 2, 2, 1, 0, 0});
-    // --- C-Dur offen: C3 E3 G3 C4 E4 — auf der A- bis zur hohen E-Saite, Buende 3 2 0 1 0
+    // --- C major open: C3 E3 G3 C4 E4: on the A to the high E string, frets 3 2 0 1 0
     grips = gripNotes(patternFrom({{0, 4, 48}, {0, 4, 52}, {0, 4, 55}, {0, 4, 60}, {0, 4, 64}}), guitar());
     CHECK(stringsOf(grips) == std::vector<int>{1, 2, 3, 4, 5});
 
-    // --- eine gehaltene Note belegt ihre Saite: E4 offen klingt, F4 muss auf die H-Saite
+    // --- a held note occupies its string: E4 sounds open, F4 has to go to the B string
     grips = gripNotes(patternFrom({{0, 4, 64}, {1, 1, 65}}), guitar());
     CHECK(stringsOf(grips) == std::vector<int>{5, 4});
     CHECK(grips[1].fret == 6);
-    // ist sie vorbei, ist die Saite wieder frei
+    // once it is over, the string is free again
     grips = gripNotes(patternFrom({{0, 1, 64}, {1, 1, 65}}), guitar());
     CHECK(stringsOf(grips) == std::vector<int>{5, 5});
 
-    // --- eine gesetzte Saite gilt, solange sie greifbar ist (S-M2 a)
-    Note isSet{0, 1, 64, 1.0, 3};  // E4 auf der G-Saite, Bund 9
+    // --- a set string counts as long as it is reachable (S-M2 a)
+    Note isSet{0, 1, 64, 1.0, 3};  // E4 on the G string, fret 9
     grips = gripNotes(patternFrom({isSet}), guitar());
     CHECK(grips[0] == Handle{3, 9, true});
-    isSet.height = 30;  // auf keiner Saite greifbar: automatisch, und auch dort nicht
+    isSet.height = 30;  // reachable on no string: automatic, and not there either
     grips = gripNotes(patternFrom({isSet}), guitar());
     CHECK_FALSE(grips[0].playable);
-    CHECK(grips[0].stringIndex == 0);  // die naechstbeste: die tiefe E-Saite
+    CHECK(grips[0].stringIndex == 0);  // the next best: the low E string
     CHECK(grips[0].fret == 30 - 40);
 
-    // --- mehr Noten zugleich als Saiten: eine Ukulele mit fuenf Toenen — vier gegriffen, einer nicht
+    // --- more simultaneous notes than strings: a ukulele with five tones: four fretted, one not
     const StringSet ukulele{tuningTemplates()[4].openNote, 0, StringChoice::PerSound};
     grips = gripNotes(patternFrom({{0, 2, 60}, {0, 2, 64}, {0, 2, 67}, {0, 2, 69}, {0, 2, 72}}), ukulele);
     int playable = 0;
@@ -485,29 +488,29 @@ TEST_CASE("Loop strings 23b: Per chord — open chords; occupied strings; set st
         if (g.playable)
         {
             ++playable;
-            CHECK_FALSE(used[static_cast<std::size_t>(g.stringIndex)]);  // verschiedene Saiten
+            CHECK_FALSE(used[static_cast<std::size_t>(g.stringIndex)]);  // different strings
             used[static_cast<std::size_t>(g.stringIndex)] = true;
         }
     CHECK(playable == 4);
 
-    // --- das Capo hebt jede leere Saite
+    // --- the capo raises every open string
     StringSet withCapo = guitar();
     withCapo.capo = 2;
-    grips = gripNotes(patternFrom({{0, 1, 42}}), withCapo);  // F#2: die leere tiefe E-Saite mit Capo 2
+    grips = gripNotes(patternFrom({{0, 1, 42}}), withCapo);  // F#2: the open low E string with capo 2
     CHECK(grips[0] == Handle{0, 0, true});
-    grips = gripNotes(patternFrom({{0, 1, 41}}), withCapo);  // F2 liegt darunter
+    grips = gripNotes(patternFrom({{0, 1, 41}}), withCapo);  // F2 lies below that
     CHECK_FALSE(grips[0].playable);
 
-    // --- ohne Saiten: lauter leere Griffe
+    // --- without strings: nothing but empty grips
     grips = gripNotes(patternFrom({{0, 1, 60}}), StringSet{});
     CHECK(grips == std::vector<Handle>{Handle{}});
 }
 
 TEST_CASE("Loop strings 23b: Follow hand stays in position and Per chord takes the lowest")
 {
-    // C#5 nur hoch greifbar (hohe E-Saite, Bund 9), dann F#4: Per chord nimmt die
-    // tiefste Lage (hohe E-Saite, Bund 2), Follow hand die naechste zur Hand
-    // (H-Saite, Bund 7 — G-Saite Bund 11 ist gleich nah, aber hoeher)
+    // C#5 only reachable high up (high E string, fret 9), then F#4: Per chord takes the
+    // lowest hand position (high E string, fret 2), Follow hand the one nearest to the hand
+    // (B string, fret 7; G string fret 11 is equally near, but higher)
     const std::vector<Note> melody = {{0, 1, 73}, {1, 1, 66}};
     std::vector<Handle> chord = gripNotes(patternFrom(melody, StringChoice::PerSound), guitar());
     CHECK(chord[0] == Handle{5, 9, true});
@@ -515,7 +518,7 @@ TEST_CASE("Loop strings 23b: Follow hand stays in position and Per chord takes t
     std::vector<Handle> hand = gripNotes(patternFrom(melody, StringChoice::Hand), guitar());
     CHECK(hand[0] == Handle{5, 9, true});
     CHECK(hand[1] == Handle{4, 7, true});
-    // eine leere Saite dazwischen bewegt die Hand nicht
+    // an open string in between does not move the hand
     hand = gripNotes(patternFrom({{0, 1, 73}, {1, 1, 64}, {2, 1, 66}}, StringChoice::Hand), guitar());
     CHECK(hand[1] == Handle{5, 0, true});
     CHECK(hand[2] == Handle{4, 7, true});
@@ -523,7 +526,7 @@ TEST_CASE("Loop strings 23b: Follow hand stays in position and Per chord takes t
 
 TEST_CASE("Loop strings 23b: the tones per occurrence — the end at the next note of the same string")
 {
-    // zwei E4 auf der hohen E-Saite (gesetzt), 120 BPM, ein Schritt 125 ms, ein Takt 2000 ms
+    // two E4 on the high E string (set), 120 BPM, a step 125 ms, a bar 2000 ms
     Loop loop;
     Pattern m;
     m.name = QStringLiteral("Riff");
@@ -542,18 +545,18 @@ TEST_CASE("Loop strings 23b: the tones per occurrence — the end at the next no
 
     const std::vector<ClipTones> tones = tonesInChannel(loop, 0, guitarOnly());
     REQUIRE(tones.size() == 1);
-    REQUIRE(tones[0].size() == 2);  // zwei Wiederholungen
-    // die erste E4 endet, wo die zweite anschlaegt (250 ms), die zweite an der ersten der
-    // naechsten Wiederholung — nach der letzten an der ersten des naechsten Durchlaufs
+    REQUIRE(tones[0].size() == 2);  // two repeats
+    // the first E4 ends where the second is struck (250 ms), the second at the first one of the
+    // next repeat; after the last repeat at the first one of the next pass
     CHECK(tones[0][0][0] == ToneSpec{QStringLiteral("gitarre"), 64, 500, 5, 250});
-    // seit Stufe 24b (S-W10 a, Wechselschlag): Schritt 2 ist „und" — ein Upstroke
+    // since stage 24b (S-W10 a, alternate picking): step 2 is an "and": an upstroke
     CHECK(tones[0][0][1] == ToneSpec{QStringLiteral("gitarre"), 64, 250, 5, 1750, Direction::Up});
     CHECK(tones[0][1][0] == tones[0][0][0]);
     CHECK(tones[0][1][1] == tones[0][0][1]);
-    // die E2 allein auf ihrer Saite: sie endet am naechsten Anschlag, eine Wiederholung spaeter
+    // the E2 alone on its string: it ends at the next stroke, one repeat later
     CHECK(tones[0][0][2] == ToneSpec{QStringLiteral("gitarre"), 40, 125, 0, 2000});
 
-    // --- klangNamen und plane rechnen dasselbe
+    // --- soundNames and plane compute the same
     const QStringList names = loop.soundNames(guitarOnly());
     CHECK(names == QStringList{QStringLiteral("inst:gitarre:64:500:s5:e250"), QStringLiteral("inst:gitarre:64:250:s5:u:e1750"),
                                QStringLiteral("inst:gitarre:40:125:s0:e2000")});
@@ -563,10 +566,10 @@ TEST_CASE("Loop strings 23b: the tones per occurrence — the end at the next no
     for (const Voice& voice : procedure.voices)
     {
         CHECK(voice.sound >= 0);
-        CHECK(voice.strikes.size() == 2);  // je Wiederholung einer
+        CHECK(voice.strikes.size() == 2);  // one per repeat
     }
 
-    // --- ohne Auskunft, oder ein Instrument ohne Saiten: wie bis Stufe 22
+    // --- without the info, or an instrument without strings: as up to stage 22
     const QStringList old{QStringLiteral("inst:gitarre:64:500"), QStringLiteral("inst:gitarre:64:250"),
                           QStringLiteral("inst:gitarre:40:125")};
     CHECK(loop.soundNames() == old);
@@ -583,12 +586,12 @@ TEST_CASE("Loop strings 23b: a tone with an end is silent there — before it th
     instrument.strings = guitar();
     const int rate = 8000;
     const Sound free = renderTone(instrument, ToneSpec{QString(), 64, 500, 5, 0}, rate);
-    CHECK(free.data == renderTone(instrument, 64, 500, rate).data);  // ohne Ende wie bisher
+    CHECK(free.data == renderTone(instrument, 64, 500, rate).data);  // without an end, as before
     REQUIRE(free.frames() > rate * 800 / 1000);
 
     const Sound damped = renderTone(instrument, ToneSpec{QString(), 64, 500, 5, 300}, rate);
     CHECK(damped.frames() == rate * 300 / 1000);
-    // bis zur Blende dieselben Werte, in der Blende leiser, am Ende fast still
+    // the same values up to the fade, softer in the fade, almost silent at the end
     const std::int64_t fade = rate * kDampOutMs / 1000;
     const std::int64_t ab = damped.frames() - fade;
     bool same = true;
@@ -599,16 +602,16 @@ TEST_CASE("Loop strings 23b: a tone with an end is silent there — before it th
         CHECK(std::abs(damped.data[static_cast<std::size_t>(2 * f)]) <=
               std::abs(free.data[static_cast<std::size_t>(2 * f)]) + 1e-9f);
     CHECK(std::abs(damped.data[damped.data.size() - 2]) <= std::abs(free.data[damped.data.size() - 2]) / 4.0f + 1e-9f);
-    // ein Ende hinter dem Ausklang aendert nichts
+    // an end behind the release tail changes nothing
     CHECK(renderTone(instrument, ToneSpec{QString(), 64, 500, 5, 60000}, rate).data == free.data);
 }
 
 TEST_CASE("Loop strings 23b: a bundled loop without a string instrument plans with the info exactly as without")
 {
-    // ein Loop, dessen Instrumente keine Saiten tragen: die Auskunft aendert nichts — dieselben Namen,
-    // dieselben Stimmen, dieselben Schlaege. Seit 23g spielen einige Gitarren und Baesse (kMitSaiten):
-    // dort tragen die Namen der Toene ihre Saite. Seit S157 (31d-8) spielt grand_piano_demo den Fluegel: die
-    // Planung erfaehrt den Hammer ueber die Auskunft (HT5 a), die Namen tragen die Anschlagstufe `:a<stufe>`
+    // a loop whose instruments carry no strings: the info changes nothing: the same names,
+    // the same voices, the same beats. Since 23g some guitars and basses play (kWithStrings):
+    // there the names of the tones carry their string. Since S157 (31d-8) grand_piano_demo plays the grand piano: the
+    // planning learns of the hammer through the info (HT5 a), the names carry the velocity level `:a<velocityLevel>`
     const InstrumentLookup strings = instrumentInfo();
     const QStringList loops = bundledLoops();
     REQUIRE(loops.size() >= 38);
@@ -621,7 +624,7 @@ TEST_CASE("Loop strings 23b: a bundled loop without a string instrument plans wi
         Loop loop;
         REQUIRE(loadLoop(filePath, loop));
         bool playsHammer = false;
-        bool softer = false;  // S281 (TE1 a): eine Note unter Stufe 0 — nur sie traegt `:a` im Namen
+        bool softer = false;  // S281 (TE1 a): a note below level 0; only that one carries `:a` in the name
         for (const Pattern& m : loop.pattern)
             if (m.art == PatternKind::Instrument && strings(m.instrument).velocityLevelInName)
             {
@@ -635,8 +638,8 @@ TEST_CASE("Loop strings 23b: a bundled loop without a string instrument plans wi
             bool carriesVelocityLevel = false;
             for (const QString& name : loop.soundNames(strings))
             {
-                // zerlegt, nicht gesucht (S297): `inst:alphorn` traegt „:a“ schon im Namen des Instruments; in einer Kette
-                // geblasener Noten (34m-10h-3) steht die Stufe einer gebundenen Note an ihrem Wechsel
+                // split, not searched (S297): `inst:alphorn` already has ":a" in the name of the instrument; in a chain of
+                // blown notes (34m-10h-3) the level of a slurred note is at its change
                 ToneSpec tone;
                 if (!parseTone(name, tone)) continue;
                 if (tone.velocityLevel < 0) carriesVelocityLevel = true;

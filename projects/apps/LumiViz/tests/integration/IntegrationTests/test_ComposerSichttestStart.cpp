@@ -1,33 +1,33 @@
 /**
  ****************************************************************************************
  * @file   test_ComposerSichttestStart.cpp
- * @brief  Composer: die Aktionen unter „Vorbereiten" der Sichttests erreichen aus jedem
- *         wiederhergestellten Startzustand denselben Stand (S105, Beleg vor dem Bau der
- *         Sichttest-Steuerung)
+ * @brief  Composer: the actions under "Vorbereiten" of the Sichttests reach the same status from every
+ *         restored start state (S105, evidence before building the
+ *         Sichttest controller)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Entscheid Patrik W1 (S104): `--testing` aendert den Start nicht — LumiViz stellt die
- * zuletzt geladene Komposition wieder her wie immer, erst danach laufen die Aktionen des
- * Testers. Dieser Test belegt, was daraus folgt: je Fall ein erster Lauf, der einen Stand
- * hinterlaesst (`Sitzung::sichereStand`, wie bei `aboutToQuit`), dann ein zweiter Lauf mit
- * neuem Fenster und neuem Panel, der ihn wiederherstellt (Naht N4) und danach die vier
- * Aktionen `komposition_laden`, `composer`, `edit`, `fit` ausfuehrt.
+ * Decision Patrik W1 (S104): `--testing` does not change the start — LumiViz restores the
+ * most recently loaded composition as always, only then do the actions of the
+ * tester run. This test proves what follows from that: per case a first run that leaves a
+ * status behind (`Session::saveState`, as with `aboutToQuit`), then a second run with
+ * a new window and a new panel that restores it (seam N4) and then executes the four
+ * actions `komposition_laden`, `composer`, `edit`, `fit`.
  *
- * Zwei Wege stehen nebeneinander: die Aktionen der Sichttest-Steuerung selbst
- * (`composer/SichttestAktionen`; `komposition_laden` haelt am Anfang — Entscheid Patrik
- * L1: a) und zum Vergleich `starteKomposition` (der Weg von File → Open Composition, er
- * spielt sofort ab). Dazu: Argumente und Fehler der Aktionen, die Einstellung zum
- * Abspielen, Schalter `--testing`, Root und Dateien. Die Probe der DLL (laden, anmelden,
- * mit dem Tester verbinden) startet `Sichttest.exe` und laeuft deshalb nur mit
- * `LUMIVIZ_SICHTTEST_PROBE=<Ordner mit LumiViz.exe>`.
+ * Two paths stand side by side: the actions of the Sichttest controller itself
+ * (`composer/SichttestAktionen`; `komposition_laden` stops at the start — decision Patrik
+ * L1: a) and, for comparison, `startComposition` (the path of File → Open Composition, which
+ * plays at once). In addition: arguments and errors of the actions, the setting for
+ * playing, the switch `--testing`, root and files. The probe of the DLL (load, register,
+ * connect to the tester) starts `Sichttest.exe` and therefore only runs with
+ * `LUMIVIZ_SICHTTEST_PROBE=<folder with LumiViz.exe>`.
  *
- * Nicht erfasst: das Preset der Effektkette, die Playlist und die Wiederaufnahme des
- * Players — sie gehoeren dem Hauptfenster, das dieser Test nicht baut.
+ * Not covered: the preset of the effect chain, the playlist and the resuming of the
+ * player — they belong to the main window, which this test does not build.
  *
- * Rueckbau (Konzept §12): diese Datei loeschen, Zeile in Source.cmake nehmen.
+ * Removal (concept §12): delete this file, take the line out of Source.cmake.
  ****************************************************************************************
  */
 
@@ -123,7 +123,7 @@ QString templateValue(const char* name)
                            QString::fromLatin1(name));
 }
 
-/// Ein Programmlauf, soweit der Composer ihn sieht: Fenster mit Render-Thread und Panel.
+/// A program run as far as the Composer sees it: window with render thread and panel.
 struct Run
 {
     ServiceContainer services;
@@ -156,11 +156,11 @@ struct Run
 
 enum class Path
 {
-    Open,  ///< `starteKomposition` — wie File → Open Composition (zum Vergleich)
-    Load,    ///< die Aktionen der Sichttest-Steuerung — `komposition_laden` haelt am Anfang
+    Open,  ///< `startComposition` — like File → Open Composition (for comparison)
+    Load,    ///< the actions of the Sichttest controller — `komposition_laden` stops at the start
 };
 
-/// Der Root des Projekts, wie ihn die Steuerung findet: ueber `.sichttest/sichttest.projekt.json`.
+/// The root of the project as the controller finds it: via `.sichttest/sichttest.projekt.json`.
 QString root()
 {
     return lumi::sichttest::projectRoot(QFileInfo(QString::fromUtf8(__FILE__)).absolutePath());
@@ -171,10 +171,10 @@ QJsonObject value(const char* text)
     return QJsonObject{{QStringLiteral("wert"), QString::fromLatin1(text)}};
 }
 
-/// So nennen die Listen die Vorlage: ab dem Root, mit den Trennzeichen von Windows.
+/// How the lists name the template: from the root, with the separators of Windows.
 const char* const kTemplateB = "asset\\sichttest\\composer_B_viele.lvcomp";
 
-/// Die vier Aktionen in der Reihenfolge der Listen: Load..., Composer on, Edit, Fit.
+/// The four actions in the order of the lists: Load..., Composer on, Edit, Fit.
 bool prepare(Run& run, const QString& file, Path path, bool edit)
 {
     using lumi::sichttest::Result;
@@ -199,7 +199,7 @@ bool prepare(Run& run, const QString& file, Path path, bool edit)
     return true;
 }
 
-/// Was die vier Aktionen bestimmen sollen. `mitLauf`: auch „laeuft" und die Stelle.
+/// What the four actions are meant to determine. `withPlayback`: also "running" and the position.
 QStringList core(Run& run, const Composition& target, bool withPlayback)
 {
     Session& s = run.session();
@@ -226,11 +226,11 @@ QStringList core(Run& run, const Composition& target, bool withPlayback)
     return text;
 }
 
-/// Ein erster Lauf und was er hinterlaesst.
+/// A first run and what it leaves behind.
 struct Fall
 {
     const char* name;
-    std::function<void(Run&)> firstRun;  ///< leer = es gab keinen
+    std::function<void(Run&)> firstRun;  ///< empty = there was none
     bool loop = false;
     bool sync = false;
     bool followPlayhead = true;
@@ -257,7 +257,7 @@ TEST_SUITE("ComposerSichttestStart")
         Composition target;
         REQUIRE(loadComposition(templateB, target));
         target.sanitize();
-        target.assignColors();  // wie `Sitzung::lade`
+        target.assignColors();  // like `Session::load`
 
         QTemporaryDir dir;
         REQUIRE(dir.isValid());
@@ -322,8 +322,8 @@ TEST_SUITE("ComposerSichttestStart")
         {
             const bool withPlayback = path == Path::Load;
             CAPTURE(withPlayback);
-            QStringList first;       // der Stand nach Vorbereiten im ersten Fall
-            QSet<QString> starts;   // die wiederhergestellten Staende, vor Vorbereiten
+            QStringList first;       // the status after Vorbereiten in the first case
+            QSet<QString> starts;   // the restored statuses, before Vorbereiten
 
             for (const Fall& fall : cases)
             {
@@ -342,11 +342,11 @@ TEST_SUITE("ComposerSichttestStart")
                     }
                     fall.firstRun(before);
                     QCoreApplication::processEvents();
-                    before.session().saveState();  // wie bei aboutToQuit
+                    before.session().saveState();  // as with aboutToQuit
                 }
                 if (fall.fileMissing) REQUIRE(QFile::remove(transientFile));
 
-                // --- der Neustart: neues Fenster, neues Panel, Naht N4
+                // --- the restart: new window, new panel, seam N4
                 Run run;
                 if (!run.isSteady())
                 {
@@ -369,14 +369,14 @@ TEST_SUITE("ComposerSichttestStart")
                 if (first.isEmpty()) first = status;
                 CHECK_MESSAGE(status == first, status.join(QStringLiteral(" | ")).toStdString());
 
-                // was die vier Aktionen NICHT anfassen: es kommt aus den Einstellungen durch
+                // what the four actions do NOT touch: it comes through from the settings
                 CHECK(run.session().loop() == fall.loop);
                 CHECK(run.session().sync() == fall.sync);
                 CHECK(run.checkBox("composerScrollWithPlayhead")->isChecked() == fall.followPlayhead);
 
                 if (path == Path::Load)
                 {
-                    // der Stand steht: angehalten am Anfang, auch eine halbe Sekunde spaeter
+                    // the status stands: paused at the start, half a second later too
                     QElapsedTimer clock;
                     clock.start();
                     (void)wait([&] { return clock.elapsed() > 500; });
@@ -384,13 +384,13 @@ TEST_SUITE("ComposerSichttestStart")
                 }
                 else
                 {
-                    // der Weg von Open Composition spielt ab — ausser die Einstellung haelt
+                    // the path of Open Composition plays — unless the setting holds it
                     CHECK(run.session().running() == !fall.openHolds);
                     if (!fall.openHolds)
                         CHECK(wait([&] { return run.session().positionMs() > 300; }));
                 }
 
-                // --- in derselben Sitzung: ein Abschnitt davor hat alles verstellt
+                // --- in the same session: a section before it has changed everything
                 {
                     Session& s = run.session();
                     run.checkBox("composerEdit")->setChecked(true);
@@ -404,7 +404,7 @@ TEST_SUITE("ComposerSichttestStart")
                     s.play();
                     s.jumpTo(30000);
                     QCoreApplication::processEvents();
-                    CHECK(core(run, target, withPlayback) != first);  // wirklich verstellt
+                    CHECK(core(run, target, withPlayback) != first);  // really changed
 
                     REQUIRE(prepare(run, templateB, path, /*edit=*/false));
                     const QStringList again = core(run, target, withPlayback);
@@ -412,8 +412,8 @@ TEST_SUITE("ComposerSichttestStart")
                 }
             }
 
-            // die Faelle haben wirklich verschiedene Anfaenge geliefert (zweimal
-            // „nichts geladen", zweimal „dieselbe Vorlage, Composer aus, am Anfang")
+            // the cases really delivered different starts (twice
+            // "nothing loaded", twice "the same template, Composer off, at the start")
             CHECK(starts.size() == 7);
             MESSAGE("Path " << std::string(path == Path::Load ? "actions of the controller" : "startComposition") << ": "
                            << cases.size() << " cases, " << starts.size()
@@ -428,11 +428,11 @@ TEST_SUITE("ComposerSichttestStart")
         CHECK(requested({QStringLiteral("LumiViz.exe"), QStringLiteral("--testing")}));
         CHECK(requested({QStringLiteral("LumiViz.exe"), QStringLiteral("x.lvcomp"), QStringLiteral("--testing")}));
         CHECK_FALSE(requested({QStringLiteral("LumiViz.exe")}));
-        CHECK_FALSE(requested({QStringLiteral("--testing")}));  // nur der Programmname
+        CHECK_FALSE(requested({QStringLiteral("--testing")}));  // only the program name
         CHECK_FALSE(requested({QStringLiteral("LumiViz.exe"), QStringLiteral("--testing2")}));
 
-        // der Root: der Ordner ueber `.sichttest` — von dieser Datei aus und
-        // von dort, wo die Exe der Sichttests liegt (tief unter out/build)
+        // the root: the folder above `.sichttest` — from this file and
+        // from where the exe of the Sichttests lies (deep below out/build)
         const QString here = root();
         REQUIRE_FALSE(here.isEmpty());
         CHECK(QFileInfo(QDir(here).filePath(QStringLiteral(".sichttest/sichttest.projekt.json"))).isFile());
@@ -441,14 +441,14 @@ TEST_SUITE("ComposerSichttestStart")
         CHECK(projectRoot(QString()).isEmpty());
         CHECK(projectRoot(QDir::rootPath()).isEmpty());
 
-        // Dateien: relativ ab dem Root, mit beiden Trennzeichen; absolut wie angegeben
+        // Files: relative from the root, with both separators; absolute as given
         const QString target = QDir(here).filePath(QStringLiteral("asset/sichttest/composer_B_viele.lvcomp"));
         CHECK(resolve(QString::fromLatin1(kTemplateB), here) == target);
         CHECK(resolve(QStringLiteral("asset/sichttest/composer_B_viele.lvcomp"), here) == target);
         CHECK(resolve(target, QString()) == target);
-        CHECK(resolve(QStringLiteral("asset/sichttest"), here).isEmpty());        // ein Ordner
+        CHECK(resolve(QStringLiteral("asset/sichttest"), here).isEmpty());        // a folder
         CHECK(resolve(QStringLiteral("asset/sichttest/gibt_es_nicht.lvcomp"), here).isEmpty());
-        CHECK(resolve(QString::fromLatin1(kTemplateB), QString()).isEmpty());      // relativ ohne Root
+        CHECK(resolve(QString::fromLatin1(kTemplateB), QString()).isEmpty());      // relative without a root
         CHECK(resolve(QStringLiteral("  "), here).isEmpty());
 
         CHECK(onOrOff(value("an")) == std::optional<bool>(true));
@@ -457,7 +457,7 @@ TEST_SUITE("ComposerSichttestStart")
         CHECK_FALSE(onOrOff(value("vielleicht")).has_value());
         CHECK_FALSE(onOrOff(QJsonObject{}).has_value());
 
-        // Zeiten, wie die Listen sie schreiben
+        // Times as the lists write them
         CHECK(timeMs(QStringLiteral("0:20")) == std::optional<qint64>(20000));
         CHECK(timeMs(QStringLiteral("1:23.4")) == std::optional<qint64>(83400));
         CHECK(timeMs(QStringLiteral(" 14:40 ")) == std::optional<qint64>(880000));
@@ -468,21 +468,21 @@ TEST_SUITE("ComposerSichttestStart")
         CHECK_FALSE(timeMs(QStringLiteral("bald")).has_value());
         CHECK_FALSE(timeMs(QString()).has_value());
 
-        // ein Argument unter seinem Schluessel — oder als einzelner Wert
+        // an argument under its key — or as a single value
         CHECK(argument(QJsonObject{{QStringLiteral("zeit"), QStringLiteral("0:20")}}, QStringLiteral("zeit")) ==
               QStringLiteral("0:20"));
         CHECK(argument(value("0:20"), QStringLiteral("zeit")) == QStringLiteral("0:20"));
         CHECK(argument(QJsonObject{}, QStringLiteral("zeit")).isEmpty());
 
-        // ohne die DLL im Ordner gibt es keine Steuerung — und einen Satz dazu
+        // without the DLL in the folder there is no controller — and a sentence about it
         QTemporaryDir empty;
         REQUIRE(empty.isValid());
         QString reason;
         CHECK(Connector::load(QStringLiteral("0.0.0"), &reason, empty.path()) == nullptr);
         CHECK_FALSE(reason.isEmpty());
 
-        // „vorhanden": die DLL liegt im Ordner — im Release-Paket fehlt sie, und
-        // der Haken zum Sichttest in den Settings bleibt dann weg
+        // "present": the DLL lies in the folder — it is missing in the release package, and
+        // the Sichttest check box in the Settings is then left out
         CHECK_FALSE(present(empty.path()));
         {
             QFile dummy(QDir(empty.path()).filePath(QStringLiteral("SichttestSteuerung1.dll")));
@@ -512,14 +512,14 @@ TEST_SUITE("ComposerSichttestStart")
         Session& s = run.session();
         CHECK(action::panelFor(run.widget) == &run.panel);
 
-        // --- nichts geladen
+        // --- nothing loaded
         CHECK(action::composer(run.widget, value("an")).status == Result::Status::Error);
         CHECK_FALSE(s.an());
         CHECK(action::composer(run.widget, value("aus")).status == Result::Status::Ok);
         CHECK(action::composer(run.widget, value("ein")).status == Result::Status::Invalid);
         CHECK(action::edit(run.widget, QJsonObject{}).status == Result::Status::Invalid);
 
-        // --- komposition_laden: die Datei fehlt in den Argumenten, gibt es nicht, ist keine Komposition
+        // --- komposition_laden: the file is missing in the arguments, does not exist, is not a composition
         CHECK(action::loadCompositionAction(run.widget, root(), QJsonObject{}).status == Result::Status::Invalid);
         const Result missing = action::loadCompositionAction(
             run.widget, root(), QJsonObject{{QStringLiteral("datei"), QStringLiteral("asset/nirgends.lvcomp")}});
@@ -530,7 +530,7 @@ TEST_SUITE("ComposerSichttestStart")
                   .status == Result::Status::Error);
         CHECK_FALSE(s.loaded());
 
-        // --- die Vorgabe (Entscheid Patrik L1: a): geladen, Composer aus, am Anfang, nichts laeuft
+        // --- the default (decision Patrik L1: a): loaded, Composer off, at the start, nothing running
         CHECK_FALSE(Session::sichttestPlaysAfterLoad());
         const QJsonObject templateValue{{QStringLiteral("datei"), QString::fromLatin1(kTemplateB)}};
         const Result loaded = action::loadCompositionAction(run.widget, root(), templateValue);
@@ -541,7 +541,7 @@ TEST_SUITE("ComposerSichttestStart")
         CHECK_FALSE(s.running());
         CHECK(s.positionMs() == 0);
 
-        // --- die Schalter
+        // --- the switches
         CHECK(action::composer(run.widget, value("an")).status == Result::Status::Ok);
         CHECK(s.an());
         CHECK_FALSE(s.running());
@@ -558,7 +558,7 @@ TEST_SUITE("ComposerSichttestStart")
         CHECK(action::composer(run.widget, value("aus")).status == Result::Status::Ok);
         CHECK_FALSE(s.an());
 
-        // --- Abspielmarke: auch bei Composer aus, auf die Laenge begrenzt (Vorlage B: 6:00)
+        // --- play marker: also with the Composer off, limited to the length (template B: 6:00)
         const auto time = [](const char* text) {
             return QJsonObject{{QStringLiteral("zeit"), QString::fromLatin1(text)}};
         };
@@ -573,7 +573,7 @@ TEST_SUITE("ComposerSichttestStart")
         CHECK(action::playheadAction(run.widget, time("bald")).status == Result::Status::Invalid);
         CHECK(action::playheadAction(run.widget, QJsonObject{}).status == Result::Status::Invalid);
 
-        // --- Transport: start schaltet den Composer ein, pause haelt, stopp geht an den Anfang
+        // --- transport: start switches the Composer on, pause pauses, stopp goes to the start
         CHECK(action::playheadAction(run.widget, time("0:30")).status == Result::Status::Ok);
         CHECK(action::playback(run.widget, value("start")).status == Result::Status::Ok);
         CHECK(s.an());
@@ -587,7 +587,7 @@ TEST_SUITE("ComposerSichttestStart")
         CHECK(s.positionMs() == 0);
         CHECK(action::playback(run.widget, value("weiter")).status == Result::Status::Invalid);
 
-        // --- Loop und Sync on Effect Chain: die Sitzung und die Schalter des Panels
+        // --- Loop and Sync on Effect Chain: the session and the switches of the panel
         CHECK(action::loop(run.widget, value("an")).status == Result::Status::Ok);
         CHECK(s.loop());
         CHECK(run.panel.findChild<QPushButton*>(QStringLiteral("composerLoop"))->isChecked());
@@ -602,7 +602,7 @@ TEST_SUITE("ComposerSichttestStart")
         CHECK_FALSE(run.checkBox("composerSync")->isChecked());
         CHECK(action::composer(run.widget, value("aus")).status == Result::Status::Ok);
 
-        // --- schliessen: ohne Rueckfrage, auch mit Ungespeichertem; ein zweites Mal ist auch erledigt
+        // --- close: without a confirmation, even with unsaved changes; a second time counts as done too
         {
             Composition different = s.composition();
             different.channels[0].clips[0].endMs -= 5000;
@@ -615,20 +615,20 @@ TEST_SUITE("ComposerSichttestStart")
         CHECK(action::playheadAction(run.widget, time("0:20")).status == Result::Status::Error);
         CHECK(action::playback(run.widget, value("start")).status == Result::Status::Error);
 
-        // --- ein fehlendes Preset: geladen, die Bemerkung kommt als Text der Antwort
+        // --- a missing preset: loaded, the remark comes as the text of the response
         const Result noticed = action::loadCompositionAction(
             run.widget, root(),
             QJsonObject{{QStringLiteral("wert"), QStringLiteral("asset/sichttest/fehlt_ein_preset.lvcomp")}});
         CHECK(noticed.status == Result::Status::Ok);
         CHECK_FALSE(noticed.text.isEmpty());
 
-        // --- die Einstellung an: nach dem Laden Composer on, und es laeuft
+        // --- the setting on: Composer on after loading, and it is running
         Session::setSichttestPlaysAfterLoad(true);
         CHECK(action::loadCompositionAction(run.widget, root(), templateValue).status == Result::Status::Ok);
         CHECK(s.an());
         CHECK(s.running());
         CHECK(wait([&] { return s.positionMs() > 300; }));
-        // und wieder aus: dieselbe Aktion haelt am Anfang, auch aus dem Lauf heraus
+        // and off again: the same action stops at the start, even while running
         Session::setSichttestPlaysAfterLoad(false);
         CHECK(action::loadCompositionAction(run.widget, root(), templateValue).status == Result::Status::Ok);
         CHECK_FALSE(s.an());
@@ -655,16 +655,16 @@ TEST_SUITE("ComposerSichttestStart")
             return;
         }
 
-        // --- Panel: der Name fehlt, gibt es nicht — und das Panel dieses Tests
-        //     ist ein eigenes Fenster, kein Dock (im Programm sitzt jedes in einem)
+        // --- panel: the name is missing, does not exist — and the panel of this test
+        //     is a window of its own, not a dock (in the program each one sits in a dock)
         CHECK(action::showPanel(QJsonObject{}).status == Result::Status::Invalid);
         const Result none = action::showPanel(with("name", QStringLiteral("gibt es nicht")));
         CHECK(none.status == Result::Status::Error);
-        CHECK(none.text.contains(run.panel.panelId()));  // die Antwort nennt, was es gibt
+        CHECK(none.text.contains(run.panel.panelId()));  // the response names what exists
         CHECK(action::showPanel(with("name", run.panel.panelId().toUpper())).status == Result::Status::Error);
         CHECK(action::showPanel(with("name", run.panel.panelTitle())).text.contains(QStringLiteral("not docked")));
 
-        // --- Karaoke on: der Schalter der App
+        // --- Karaoke on: the switch of the app
         const bool previous = MultiEffectVisualizer::karaokeLayer();
         CHECK(action::karaoke(run.widget, value("an")).status == Result::Status::Ok);
         CHECK(MultiEffectVisualizer::karaokeLayer());
@@ -673,7 +673,7 @@ TEST_SUITE("ComposerSichttestStart")
         CHECK(action::karaoke(run.widget, QJsonObject{}).status == Result::Status::Invalid);
         MultiEffectVisualizer::setKaraokeLayer(previous);
 
-        // --- karaoke_laden: die Datei fehlt; und das Fenster dieses Tests zeigt nicht „Multi Effect"
+        // --- karaoke_laden: the file is missing; and the window of this test does not show "Multi Effect"
         CHECK(action::loadKaraoke(run.widget, root(), QJsonObject{}).status == Result::Status::Invalid);
         CHECK(action::loadKaraoke(run.widget, root(), with("datei", QStringLiteral("asset/nirgends.lvkar"))).status ==
               Result::Status::Invalid);
@@ -681,7 +681,7 @@ TEST_SUITE("ComposerSichttestStart")
             CHECK(action::loadKaraoke(run.widget, root(), with("datei", QStringLiteral("Solution.json"))).status ==
                   Result::Status::Error);
 
-        // --- Playlist und Player: ohne die Dienste sagt die Aktion es
+        // --- playlist and player: without the services the action says so
         const QString song = QStringLiteral("asset\\sichttest\\audio\\07_kick_60bpm_30s.mp3");
         CHECK(action::loadTitle(run.widget, root(), with("datei", song)).status == Result::Status::Error);
         CHECK(action::player(run.widget, value("start")).status == Result::Status::Error);
@@ -690,7 +690,7 @@ TEST_SUITE("ComposerSichttestStart")
 
         run.services.registerInstance<IEventBus>(std::make_unique<EventBus>());
 
-        // --- preset_laden: jede Endung ueber ihren Ladeweg, und immer „schon gefragt" (Naht N24)
+        // --- preset_laden: every extension via its loading path, and always "already asked" (seam N24)
         {
             IEventBus* bus = run.services.tryResolve<IEventBus>();
             QStringList reported;
@@ -703,7 +703,7 @@ TEST_SUITE("ComposerSichttestStart")
             const auto a3 = bus->subscribeScoped<ImportMilkPresetEvent>([&](const ImportMilkPresetEvent& e) {
                 reported << QStringLiteral("milk %1 %2").arg(e.confirmed).arg(QString::fromStdString(e.path));
             });
-            // die Vorgabe des Ereignisses bleibt „fragen": alle bestehenden Absender fragen wie bisher
+            // the default of the event stays "ask": all existing senders ask as before
             CHECK_FALSE(LoadEffectChainEvent{}.confirmed);
             CHECK_FALSE(LoadEffectChainEvent{std::string("x.lvfx")}.confirmed);
             CHECK(LoadEffectChainEvent{std::string("x.lvfx"), true}.confirmed);
@@ -744,18 +744,18 @@ TEST_SUITE("ComposerSichttestStart")
         CHECK(playlist->count() == 0);
         CHECK(action::loadTitle(run.widget, root(), with("datei", song)).status == Result::Status::Ok);
         CHECK(playlist->count() == 1);
-        // wiederholbar: derselbe Titel steht danach nicht zweimal in der Playlist
+        // repeatable: the same title is not in the playlist twice afterwards
         CHECK(action::loadTitle(run.widget, root(), with("datei", song)).status == Result::Status::Ok);
         CHECK(playlist->count() == 1);
         QJsonObject play = with("datei", song);
         play.insert(QStringLiteral("spielen"), QStringLiteral("vielleicht"));
         CHECK(action::loadTitle(run.widget, root(), play).status == Result::Status::Invalid);
-        // der Player aus Pappe spielt keinen Platz der Playlist: die Aktion meldet es
+        // the fake player does not play a slot of the playlist: the action reports it
         play.insert(QStringLiteral("spielen"), QStringLiteral("ja"));
         CHECK(action::loadTitle(run.widget, root(), play).status == Result::Status::Error);
 
-        // --- Transport des Players
-        CHECK(action::player(run.widget, value("start")).status == Result::Status::Error);  // kein Titel
+        // --- transport of the player
+        CHECK(action::player(run.widget, value("start")).status == Result::Status::Error);  // no title
         loopPlayer->lengths.insert(QStringLiteral("x.mp3"), 30000);
         REQUIRE(loopPlayer->load(QStringLiteral("x.mp3")));
         CHECK(action::player(run.widget, value("start")).status == Result::Status::Ok);
@@ -777,9 +777,9 @@ TEST_SUITE("ComposerSichttestStart")
         using lumi::sichttest::Result;
         namespace action = lumi::sichttest::appaction;
 
-        // Wie im Programm (PanelManager::createDockWidget): das Panel sitzt in
-        // einem Dock des Hauptfensters; ein Panel mit eigenen Rollflaechen ohne
-        // die von Qt-ADS, ein anderes mit ihr (dann liegt das Dock zwei Eltern hoeher).
+        // As in the program (PanelManager::createDockWidget): the panel sits in
+        // a dock of the main window; one panel with scroll areas of its own without
+        // that of Qt-ADS, another with it (then the dock lies two parents higher).
         ServiceContainer services;
         QMainWindow mainWindow;
         testwindow::placeWindow(mainWindow);
@@ -801,26 +801,26 @@ TEST_SUITE("ComposerSichttestStart")
         }
         const auto with = [](const QString& name) { return QJsonObject{{QStringLiteral("name"), name}}; };
 
-        // --- geschlossen (wie View → Panels abgehakt): die Aktion oeffnet es wieder
+        // --- closed (as if unchecked under View → Panels): the action opens it again
         dockComposer->toggleView(false);
         dockKaraoke->toggleView(false);
         REQUIRE(dockComposer->isClosed());
         REQUIRE(dockKaraoke->isClosed());
         CHECK(action::showPanel(with(composer->panelId())).status == Result::Status::Ok);
         CHECK_FALSE(dockComposer->isClosed());
-        CHECK(dockKaraoke->isClosed());  // nur das genannte
-        // ueber den Titel, wie er im Programm steht, Gross und klein egal — und unter der Rollflaeche
+        CHECK(dockKaraoke->isClosed());  // only the named one
+        // via the title as it appears in the program, case-insensitive — and below the scroll area
         CHECK(action::showPanel(with(karaoke->panelTitle().toUpper())).status == Result::Status::Ok);
         CHECK_FALSE(dockKaraoke->isClosed());
         CHECK(wait([&] { return karaoke->isVisible() && composer->isVisible(); }));
-        // ein offenes Panel bleibt offen (die Vorbereitung ist wiederholbar)
+        // an open panel stays open (the preparation is repeatable)
         CHECK(action::showPanel(with(composer->panelTitle())).status == Result::Status::Ok);
         CHECK_FALSE(dockComposer->isClosed());
-        // ein einzelner Wert ohne Schluessel
+        // a single value without a key
         dockComposer->toggleView(false);
         CHECK(action::showPanel(value("composer")).status == Result::Status::Ok);
         CHECK_FALSE(dockComposer->isClosed());
-        // was es nicht gibt, nennt die bekannten Kennungen
+        // something that does not exist names the known ids
         const Result none = action::showPanel(with(QStringLiteral("Effect Chain")));
         CHECK(none.status == Result::Status::Error);
         CHECK(none.text.contains(QStringLiteral("composer")));
@@ -837,7 +837,7 @@ TEST_SUITE("ComposerSichttestStart")
         using lumi::sichttest::Result;
         namespace action = lumi::sichttest::appaction;
 
-        // Die Ablage der laufenden Ebene in einen eigenen Ordner — nie die der App
+        // The store of the current layer into a folder of its own — never that of the app
         QTemporaryDir dir;
         REQUIRE(dir.isValid());
         const QString storeBefore = MultiEffectVisualizer::karaokeStore();
@@ -876,13 +876,13 @@ TEST_SUITE("ComposerSichttestStart")
         const Result loaded = action::loadKaraoke(run.widget, root(), preset);
         CHECK_MESSAGE(loaded.status == Result::Status::Ok, loaded.text.toStdString());
         CAPTURE(empty);
-        CHECK(nodes() > 0);                              // die Ebene traegt jetzt das Preset
-        CHECK(MultiEffectVisualizer::karaokeLayer());     // und ist eingeschaltet
-        CHECK(QFileInfo::exists(store));                 // die Ablage ist die des Tests
-        // wiederholbar: ein zweites Mal ist auch erledigt, die Ebene bleibt an
+        CHECK(nodes() > 0);                              // the layer now carries the preset
+        CHECK(MultiEffectVisualizer::karaokeLayer());     // and is switched on
+        CHECK(QFileInfo::exists(store));                 // the store is that of the test
+        // repeatable: a second time counts as done too, the layer stays on
         CHECK(action::loadKaraoke(run.widget, root(), preset).status == Result::Status::Ok);
         CHECK(MultiEffectVisualizer::karaokeLayer());
-        // eine Datei, die kein Karaoke-Preset ist: gescheitert, mit dem Namen in der Antwort
+        // a file that is not a karaoke preset: failed, with the name in the response
         const Result wrongButton = action::loadKaraoke(
             run.widget, root(), QJsonObject{{QStringLiteral("datei"), QStringLiteral("Solution.json")}});
         CHECK(wrongButton.status == Result::Status::Error);
@@ -891,8 +891,8 @@ TEST_SUITE("ComposerSichttestStart")
 
     TEST_CASE("S105 Controller: load the DLL; register actions; connect to the tester (only on request)")
     {
-        // Startet den Tester `Sichttest.exe` (ein Fenster) — deshalb nur mit
-        // LUMIVIZ_SICHTTEST_PROBE=<Ordner mit LumiViz.exe und SichttestSteuerung1.dll>.
+        // Starts the tester `Sichttest.exe` (a window) — therefore only with
+        // LUMIVIZ_SICHTTEST_PROBE=<folder with LumiViz.exe and SichttestSteuerung1.dll>.
         const QString folder = qEnvironmentVariable("LUMIVIZ_SICHTTEST_PROBE");
         if (folder.isEmpty())
         {
@@ -912,10 +912,10 @@ TEST_SUITE("ComposerSichttestStart")
             lumi::sichttest::Connector::load(QStringLiteral("0.0.0-probe"), &reason, folder);
         REQUIRE_MESSAGE(controller != nullptr, reason.toStdString());
         CHECK(controller->root() == root());
-        // die DLL nennt ihre Fassung (Koepfe ab Paket v0.3.1); die Schnittstelle ist S 1
+        // the DLL names its version (headers from package v0.3.1 on); the interface is S 1
         MESSAGE("DLL: " << controller->dllVersion().toStdString());
         CHECK(controller->dllVersion().contains(QStringLiteral("interface S 1.")));
-        CHECK_FALSE(controller->dllVersion().startsWith(QLatin1Char(' ')));  // das Produkt ist nicht leer
+        CHECK_FALSE(controller->dllVersion().startsWith(QLatin1Char(' ')));  // the product is not empty
         CHECK(controller->state() == lumi::sichttest::Connector::State::Disconnected);
 
         lumi::composer::registerSichttestActions(*controller, run.widget);
@@ -931,10 +931,10 @@ TEST_SUITE("ComposerSichttestStart")
                           QStringLiteral("karaoke_laden"), QStringLiteral("titel_laden"),
                           QStringLiteral("player"), QStringLiteral("loop_laden"),
                           QStringLiteral("loop_wiedergabe"), QStringLiteral("loop_editor")});
-        // derselbe Name ein zweites Mal wird abgelehnt
+        // the same name a second time is rejected
         CHECK_FALSE(controller->action(QStringLiteral("fit"), QStringLiteral("x"), QString(),
                                       [](const QJsonObject&) { return lumi::sichttest::ok(); }));
-        // ein Name ausserhalb von [a-z0-9_.] auch
+        // so is a name outside [a-z0-9_.]
         CHECK_FALSE(controller->action(QStringLiteral("Fit Now"), QStringLiteral("x"), QString(),
                                       [](const QJsonObject&) { return lumi::sichttest::ok(); }));
 
@@ -947,7 +947,7 @@ TEST_SUITE("ComposerSichttestStart")
                                 << " (2 = connected), last error: "
                                 << controller->lastError().toStdString());
         CHECK(connected);
-        // eine Weile verbunden bleiben, dann sauber schliessen
+        // stay connected for a while, then close cleanly
         clock.restart();
         (void)wait([&] { return clock.elapsed() > 1500; });
         CHECK(controller->state() == lumi::sichttest::Connector::State::Connected);

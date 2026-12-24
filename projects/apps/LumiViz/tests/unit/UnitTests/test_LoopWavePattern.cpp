@@ -1,20 +1,20 @@
 /**
- * @file test_LoopWaveMuster.cpp
- * @brief Loop, Stufe 15b: Modell und Datei des Wave-Musters (docs/audio/Loop_Konzept.md §4p,
- *        „Was festliegt“; Entscheide Patrik WV1 a bis WV9 a, S168)
+ * @file test_LoopWavePattern.cpp
+ * @brief Loop, stage 15b: model and file of the wave pattern (docs/audio/Loop_Konzept.md §4p,
+ *        "Was festliegt"; decisions by Patrik WV1 a to WV9 a, S168)
  *
- * - Die Datei (Fassung 16): `kind: "wave"` mit allen Feldern, immer geschrieben, ohne
- *   `swingOffset`; wieder gelesen Bit fuer Bit gleich; die Datei genannt wie eine
- *   Sample-Schicht (eigenes beim Namen, sonst Pfad relativ zur Datei), was fehlt, im Bericht.
- * - `richte`: die Grenzen aus „Was festliegt“, 512 Takte nur fuer Wave-Muster, von den Spuren
- *   nur Expression und Pitch, die Abschnitte von Autotune sortiert und ohne Ueberlappung.
- * - Die Herkunft nach *Bounce* (WV7 a) in der Huelle einer `.lvclip`.
- * - Die Huellen aus §4o tragen Wave-Muster ohne eigene Fassung; `rechneUm` rechnet Lage,
- *   Takte und Spuren nach Schlaegen um, Ausschnitt und Autotune bleiben.
- * - Ein Wave-Muster ohne Datei klingt nicht: keine Klaenge, keine Stimmen (den Klang mit
- *   Datei rechnet Stufe 15c, test_LoopWaveKlang.cpp).
+ * - The file (version 16): `kind: "wave"` with all fields, always written, without
+ *   `swingOffset`; read back bit for bit equal; the file named like a
+ *   sample layer (an own one by name, otherwise a path relative to the file), what is missing in the report.
+ * - `sanitize`: the limits from "Was festliegt", 512 bars only for wave patterns, of the lanes
+ *   only Expression and Pitch, the sections of Autotune sorted and without overlap.
+ * - The origin after *Bounce* (WV7 a) in the wrapper of a `.lvclip`.
+ * - The wrappers from §4o carry wave patterns without a version of their own; `convertGrid` converts placement,
+ *   bars and lanes by beats, excerpt and Autotune stay.
+ * - A wave pattern without a file does not sound: no sounds, no voices (the sound with a
+ *   file is computed by stage 15c, test_LoopWaveSound.cpp).
  *
- * Ohne Ton, ohne Fenster, ohne Qt-Anwendung.
+ * Without audio, without a window, without a Qt application.
  */
 
 #include <doctest.h>
@@ -38,7 +38,7 @@ using namespace lumi::loop;
 namespace
 {
 
-/// Ein Wave-Muster mit jedem Feld abseits der Vorgabe.
+/// A wave pattern with every field away from the default.
 Pattern fullWave(const QString& file)
 {
     Pattern m;
@@ -49,7 +49,7 @@ Pattern fullWave(const QString& file)
     w.file = file;
     w.start = 1.25;
     w.end = 9.5;
-    w.offset = -2.5;  // ein Auftakt von zweieinhalb Schritten
+    w.offset = -2.5;  // a pickup of two and a half steps
     w.gainDb = -3.0;
     w.fadeInMs = 15.0;
     w.fadeOutMs = 120.0;
@@ -66,7 +66,7 @@ Pattern fullWave(const QString& file)
     return m;
 }
 
-/// Ein Loop mit dem Wave-Muster in einem Kanal, zwei Wiederholungen ab Takt 1.
+/// A loop with the wave pattern in one channel, two repeats from bar 1.
 Loop loopWith(const Pattern& wave)
 {
     Loop loop;
@@ -77,7 +77,7 @@ Loop loopWith(const Pattern& wave)
     return loop;
 }
 
-/// Ein Drum-Clip als Herkunft (wie *Bounce* sie ablegt): ein Kanal, ein Clip ab Takt 0.
+/// A drum clip as origin (as *Bounce* stores it): one channel, one clip from bar 0.
 Loop drumClip()
 {
     Loop source;
@@ -119,8 +119,8 @@ TEST_SUITE("LoopWavePattern")
         REQUIRE(pattern.size() == 1);
         const QJsonObject o = pattern[0].toObject();
         CHECK(o.value(QStringLiteral("kind")).toString() == QStringLiteral("wave"));
-        CHECK(o.value(QStringLiteral("file")).toString() == QStringLiteral("takes/voc.wav"));  // relativ zur Datei
-        CHECK_FALSE(o.contains(QStringLiteral("swingOffset")));  // RS1-1 a: Wave-Muster haben keinen
+        CHECK(o.value(QStringLiteral("file")).toString() == QStringLiteral("takes/voc.wav"));  // relative to the file
+        CHECK_FALSE(o.contains(QStringLiteral("swingOffset")));  // RS1-1 a: wave patterns have none
         CHECK(o.value(QStringLiteral("pitchMethod")).toString() == QStringLiteral("voice"));
         const QJsonObject autotune = o.value(QStringLiteral("autotune")).toObject();
         CHECK(autotune.value(QStringLiteral("scale")).toString() == QStringLiteral("minor"));
@@ -186,7 +186,7 @@ TEST_SUITE("LoopWavePattern")
         }
         SUBCASE("version 15 still reads; it does not know a Wave pattern")
         {
-            // ein Loop ohne Wave-Muster: unveraendert gelesen, wie bisher
+            // a loop without wave patterns: read unchanged, as before
             Loop old;
             Pattern d;
             d.name = QStringLiteral("D");
@@ -226,10 +226,10 @@ TEST_SUITE("LoopWavePattern")
         w.autotune.strength = 2.0;
         w.autotune.speedMs = 900.0;
         w.autotune.sections = {
-            {3.0, 4.0, 200, 80, 1.5, -10.0},  // Zielton, Cent, Strength, Speed in ihre Grenzen
-            {1.0, 3.5, 60, 0, 1.0, 0.0},      // ueberlappt den naechsten: der beginnt, wo dieser endet
-            {5.0, 5.0, 62, 0, 1.0, 0.0},      // ohne Laenge: geht
-            {-2.0, 0.5, 64, -80, 1.0, 0.0},   // Anfang ab 0
+            {3.0, 4.0, 200, 80, 1.5, -10.0},  // target tone, cents, Strength, Speed into their limits
+            {1.0, 3.5, 60, 0, 1.0, 0.0},      // overlaps the next one: that one starts where this one ends
+            {5.0, 5.0, 62, 0, 1.0, 0.0},      // without length: goes
+            {-2.0, 0.5, 64, -80, 1.0, 0.0},   // start from 0
         };
         Loop loop = loopWith(m);
         const Pattern& r = loop.pattern[0];
@@ -243,7 +243,7 @@ TEST_SUITE("LoopWavePattern")
         CHECK(r.timeLanes.from(ControlLane::Sustain).empty());
         CHECK(r.timeLanes.from(ControlLane::Vibrato).empty());
         CHECK(r.timeLanes.switchControl.empty());
-        CHECK(r.timeLanes.from(ControlLane::Expression).size() == 2);  // bleiben
+        CHECK(r.timeLanes.from(ControlLane::Expression).size() == 2);  // stay
         CHECK(r.timeLanes.from(ControlLane::Pitch).size() == 2);
         CHECK(r.wave.gainDb == kWaveGainMaxDb);
         CHECK(r.wave.fadeInMs == 0.0);
@@ -300,7 +300,7 @@ TEST_SUITE("LoopWavePattern")
         CHECK(envelope.value(QStringLiteral("version")).toInt() == kExchangeFormatVersion);
         CHECK(envelope.value(QStringLiteral("loop")).toObject().value(QStringLiteral("version")).toInt() == kLoopFormatVersion);
 
-        // die Datei gibt es nicht — das meldet der Bericht; was in der Herkunft fehlt, nicht
+        // the file does not exist — the report says so; not what is missing in the origin
         const QString missing = QStringLiteral("File not found: %1").arg(QDir::toNativeSeparators(QStringLiteral("/x.wav")));
         Loop back;
         QStringList report;
@@ -376,11 +376,11 @@ TEST_SUITE("LoopWavePattern")
         }
         SUBCASE("another grid: placement; bars; lanes by beats; excerpt and Autotune stay")
         {
-            Loop part = *patternFile(loop, QStringLiteral("Voc"));  // 4/4 mit 4 Schritten je Schlag
-            (void)convertGrid(part, 3, 2);                             // 3/4 mit 2 Schritten je Schlag
+            Loop part = *patternFile(loop, QStringLiteral("Voc"));  // 4/4 with 4 steps per beat
+            (void)convertGrid(part, 3, 2);                             // 3/4 with 2 steps per beat
             const Pattern& r = part.pattern[0];
             const WaveSpec& previous = loop.pattern[0].wave;
-            CHECK(r.bars == 11);  // 32 Schlaege in Takten zu 3, aufgerundet
+            CHECK(r.bars == 11);  // 32 beats in bars of 3, rounded up
             CHECK(r.wave.offset == doctest::Approx(-1.25));
             CHECK(r.timeLanes.from(ControlLane::Pitch)[1].position == doctest::Approx(4.0));
             CHECK(r.wave.start == previous.start);
@@ -399,11 +399,11 @@ TEST_SUITE("LoopWavePattern")
 
     TEST_CASE("Loop Wave 15b: without a file it does not sound — no sounds and no voices")
     {
-        // mit Datei klingt es seit Stufe 15c (test_LoopWaveKlang.cpp)
+        // with a file it sounds since stage 15c (test_LoopWaveSound.cpp)
         const Loop loop = loopWith(fullWave(QString()));
         CHECK(loop.soundNames().isEmpty());
         const Procedure procedure = plane(loop, 44100);
         CHECK(procedure.voices.empty());
-        CHECK(loop.passBars() == 1 + 2 * 8);  // der Clip zaehlt mit seiner Laenge
+        CHECK(loop.passBars() == 1 + 2 * 8);  // the clip counts with its length
     }
 }

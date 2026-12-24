@@ -1,15 +1,15 @@
 /**
- * @file test_AchseBilder.cpp
- * @brief Die Zeitachse des Composers in vielen Zustaenden als Bild — der Beleg
- *        fuer einen Umbau ohne Verhaltensaenderung (S109: die gemeinsame Basis
- *        `Achse` wird aus der `Zeitachse` herausgezogen).
+ * @file test_AxisImages.cpp
+ * @brief The timeline of the Composer in many states as an image — the evidence
+ *        for a refactoring without a change in behavior (S109: the common base
+ *        `Axis` is extracted from the `Timeline`).
  *
- * Der Fall zeichnet die Achse ohne Fenster (`grab`) und prueft selbst nur, dass
- * jedes Bild entsteht. Mit `LUMIVIZ_ACHSE_BILDER=<Ordner>` legt er je Zustand
- * ein PNG und in `zustand.txt` die Zahlen der Geometrie ab. Verglichen wird von
- * aussen: ein Lauf vor dem Umbau, einer danach, die Dateien muessen bytegleich
- * sein. Feste Vergleichsbilder liegen nicht im Repo — sie haengen an Schrift
- * und Skalierung des Rechners.
+ * The case draws the axis without a window (`grab`) and itself only checks that
+ * every image is produced. With `LUMIVIZ_ACHSE_BILDER=<Ordner>` it stores per state
+ * a PNG and the numbers of the geometry in `zustand.txt`. The comparison is done
+ * outside: one run before the refactoring, one after, the files must be
+ * byte-identical. Fixed comparison images are not in the repo — they depend on the
+ * font and the scaling of the machine.
  */
 
 #include <doctest.h>
@@ -48,8 +48,8 @@ Clip clipOf(const QString& name, std::int64_t start, std::int64_t end)
     return c;
 }
 
-/// Zehn Kanaele (Bild, Ton, einer aus), Blenden, Stuecke, alle vier
-/// Master-Kurven, eine Ueberlappung fuer die Schleife.
+/// Ten channels (image, audio, one off), fades, segments, all four
+/// master curves, an overlap for the loop.
 Composition probe()
 {
     Composition k;
@@ -107,7 +107,7 @@ Composition probe()
     return k;
 }
 
-/// Eine gerechnete Huellkurve fuer den Song (60 s, ein Wert je 50 ms).
+/// A computed envelope for the song (60 s, one value per 50 ms).
 std::vector<float> envelope()
 {
     std::vector<float> values(1200);
@@ -166,7 +166,7 @@ TEST_SUITE("Axis")
             axis->setComposition(k, true);
             axis->setAn(true);
             axis->setPosition(12000);
-            (void)axis->grab();  // ohne Fenster kommt das erste resizeEvent erst hier
+            (void)axis->grab();  // without a window the first resizeEvent only comes here
             return axis;
         };
 
@@ -291,7 +291,7 @@ TEST_SUITE("Axis")
             capture(state.name, *axis, *axis);
         }
 
-        // --- andere Kompositionen und Groessen
+        // --- other compositions and sizes
         {
             auto axis = fresh();
             Composition fixed = k;
@@ -317,23 +317,23 @@ TEST_SUITE("Axis")
             capture("33_schmal", *axis, *axis);
         }
         {
-            // hineingezoomt, dann breiter: passt wieder alles, ist sie wieder ganz
+            // zoomed in, then wider: once everything fits again, it is whole again
             auto axis = fresh(600, 320);
             axis->zoomTime(1.2, axis->xOf(5000));
             axis->resize(1100, 320);
             capture("34_breiter", *axis, *axis);
         }
         {
-            // am Anschlag gerollt, dann hoeher: das Rollen kommt in seine neuen Grenzen
+            // scrolled to the end stop, then taller: the scroll position is brought into its new limits
             auto axis = fresh(900, 320);
             axis->setRollY(99999);
             axis->resize(900, 420);
             capture("35_hoeher", *axis, *axis);
         }
 
-        // --- der Rahmen mit den Rollbalken
+        // --- the frame with the scroll bars
         {
-            auto* axis = fresh().release();  // der Rahmen uebernimmt sie
+            auto* axis = fresh().release();  // the frame adopts them
             TimelineFrame frame(axis);
             frame.resize(900, 320);
             (void)frame.grab();

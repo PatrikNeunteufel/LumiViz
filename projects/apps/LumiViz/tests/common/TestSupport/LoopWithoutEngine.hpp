@@ -1,15 +1,15 @@
 /**
  ****************************************************************************************
- * @file   LoopOhneEngine.hpp
- * @brief  Loop-Tests: die Klaenge eines Ablaufs ohne Audio-Engine — Toene
- *         gerechnet, das Kit aus seinen WAV-Dateien im Repo
+ * @file   LoopWithoutEngine.hpp
+ * @brief  Loop tests: the sounds of a procedure without an audio engine — tones
+ *         computed, the kit from its WAV files in the repo
  *
  * @details
- * Wer einen Loop ohne Ton und ohne BASS rechnen will, braucht seine Klaenge:
- * die Toene der Instrumente rechnet das Programm selbst (`rendereTon`), die
- * Schlaege des Kits liest `liesWav` aus `asset/loop/kit`. Die mitgelieferten
- * Instrumente findet das Programm nur mit einer `QCoreApplication`. Welche
- * Loops mitgeliefert sind, sagt `mitgelieferteLoops` aus `asset/Asset.cmake`.
+ * Computing a loop without audio output and without BASS still needs its sounds:
+ * the program itself computes the tones of the instruments (`renderTone`),
+ * `readWav` reads the strikes of the kit from `asset/loop/kit`. The program finds the bundled
+ * instruments only with a `QCoreApplication`. `bundledLoops` tells from
+ * `asset/Asset.cmake` which loops are bundled.
  ****************************************************************************************
  */
 
@@ -18,11 +18,11 @@
 #include "loop/Noises.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
-#include "loop/SympatheticResonance.hpp"  // die Fenster des Mitschwingens (31e-2)
+#include "loop/SympatheticResonance.hpp"  // the windows of the sympathetic resonance (31e-2)
 #include "loop/ComputeCore.hpp"
 #include "loop/Sample.hpp"
-#include "loop/ToneJob.hpp"  // rechenThreads (S259, GS19 a)
-#include "loop/ToneCache.hpp"  // instrumentAbdruck (31e-2)
+#include "loop/ToneJob.hpp"  // computeThreads (S259, GS19 a)
+#include "loop/ToneCache.hpp"  // instrumentFingerprint (31e-2)
 
 #include <QDir>
 #include <QDirIterator>
@@ -46,7 +46,7 @@
 namespace looptest
 {
 
-/// .../projects/apps/LumiViz/tests/common/TestSupport -> Wurzel des Repos
+/// .../projects/apps/LumiViz/tests/common/TestSupport -> root of the repo
 inline QDir repoRoot()
 {
     QDir root = QFileInfo(QString::fromLocal8Bit(__FILE__)).absoluteDir();
@@ -54,17 +54,17 @@ inline QDir repoRoot()
     return root;
 }
 
-/// Die mitgelieferten Loops, sortiert, als volle Pfade: was `asset/Asset.cmake` im Block
-/// `lumi_asset(loop ...)` nennt — dieselbe Liste, nach der der Bau neben die Exe kopiert
-/// (Entscheid Patrik S129, W1 a). Arbeitsdateien unter `asset/loop` (test.lvloop, DDdemo.lvloop,
-/// ...) gehoeren nicht dazu. Leer = Block nicht gefunden; der Aufrufer prueft die Zahl.
+/// The bundled loops, sorted, as full paths: what `asset/Asset.cmake` names in the block
+/// `lumi_asset(loop ...)` — the same list the build uses to copy them next to the exe
+/// (decision Patrik S129, W1 a). Working files under `asset/loop` (test.lvloop, DDdemo.lvloop,
+/// ...) are not part of it. Empty = block not found; the caller checks the count.
 inline QStringList bundledLoops()
 {
     QFile file(repoRoot().filePath(QStringLiteral("asset/Asset.cmake")));
     if (!file.open(QIODevice::ReadOnly)) return {};
     const QString text = QString::fromUtf8(file.readAll());
 
-    // Woerter, Klammern und Zeichenketten; Kommentare (# bis Zeilenende) fallen weg
+    // Words, parentheses and strings; comments (# to end of line) are dropped
     QStringList parts;
     for (qsizetype i = 0; i < text.size();)
     {
@@ -99,7 +99,7 @@ inline QStringList bundledLoops()
         }
     }
 
-    // lumi_asset ( loop [NUR <Muster>...] [OHNE <Name>...] )
+    // lumi_asset ( loop [NUR <pattern>...] [OHNE <name>...] )
     QStringList pattern;
     QStringList without;
     bool found = false;
@@ -121,12 +121,12 @@ inline QStringList bundledLoops()
 
     const QDir range(repoRoot().filePath(QStringLiteral("asset/loop")));
     QStringList loops;
-    if (pattern.isEmpty())  // ohne NUR: alles, mit allen Unterordnern
+    if (pattern.isEmpty())  // without NUR: everything, with all subfolders
     {
         QDirIterator run(range.path(), {QStringLiteral("*.lvloop")}, QDir::Files, QDirIterator::Subdirectories);
         while (run.hasNext()) loops << run.next();
     }
-    else  // je Muster EIN Ordner
+    else  // ONE folder per pattern
     {
         for (const QString& single : pattern)
         {
@@ -142,11 +142,11 @@ inline QStringList bundledLoops()
     return loops;
 }
 
-/// GS19-1 a (Patrik S259): die ganzen Stuecke unter `modelled_instruments/full/` rechnen die Faelle, die jeden
-/// mitgelieferten Loop durchrechnen (*Loop Werte*, LV1 a, Beleg L3b), nur mit
-/// `LUMIVIZ_GANZE_STUECKE=1`. Gefahren werden sie nach einer Aenderung an einem Kern, den ein ganzes Stueck spielt —
-/// Loop Werte und LV1 a, nur die betroffenen Stuecke, nur Release-clang — und vor einer Auslieferung; nicht im Lauf am
-/// Ende einer Stufe (Patrik S304: der Aufwand stand in keinem Verhaeltnis zu den Funden).
+/// GS19-1 a (Patrik S259): the cases that compute every bundled loop in full (*Loop Werte*, LV1 a, evidence L3b)
+/// compute the whole pieces under `modelled_instruments/full/` only with
+/// `LUMIVIZ_GANZE_STUECKE=1`. They are run after a change to a core that a whole piece plays —
+/// Loop Werte and LV1 a, only the affected pieces, only Release-clang — and before a release; not in the run at the
+/// end of a stage (Patrik S304: the effort was out of all proportion to what it found).
 inline bool computeWholePieces()
 {
     return qEnvironmentVariableIntValue("LUMIVIZ_GANZE_STUECKE") == 1;
@@ -157,8 +157,8 @@ inline bool isWholePiece(const QString& filePath)
     return filePath.contains(QStringLiteral("modelled_instruments/full/"));
 }
 
-/// Die mitgelieferten Loops zum Durchrechnen: ohne die ganzen Stuecke, ausser mit dem Schalter. `ausgelassen` nimmt
-/// die Namen der ausgelassenen auf — der Aufrufer meldet sie.
+/// The bundled loops to compute in full: without the whole pieces, unless the switch is set. `omitted` receives
+/// the names of the omitted ones — the caller reports them.
 inline QStringList bundledLoopsToCompute(QStringList* omitted = nullptr)
 {
     QStringList loops = bundledLoops();
@@ -169,8 +169,8 @@ inline QStringList bundledLoopsToCompute(QStringList* omitted = nullptr)
     return loops;
 }
 
-/// Eine WAV-Datei mit 16 Bit lesen, Stereo (eine Mono-Datei auf beide Seiten).
-/// Leer = nicht zu lesen.
+/// Reads a 16-bit WAV file, stereo (a mono file onto both sides).
+/// Empty = not readable.
 inline lumi::loop::Sound readWav(const QString& filePath)
 {
     lumi::loop::Sound sound;
@@ -211,8 +211,8 @@ inline lumi::loop::Sound readWav(const QString& filePath)
     return sound;
 }
 
-/// Die WAV-Datei eines mitgelieferten Klangs im Repo: `kit:` unter
-/// `asset/loop/kit`, `lib:` unter `asset/loop/samples` (S123). Leer = keiner.
+/// The WAV file of a bundled sound in the repo: `kit:` under
+/// `asset/loop/kit`, `lib:` under `asset/loop/samples` (S123). Empty = none.
 inline QString bundledWav(const QString& sound)
 {
     using namespace lumi::loop;
@@ -224,9 +224,9 @@ inline QString bundledWav(const QString& sound)
     return {};
 }
 
-/// Die Aufnahmen der Sample-Schichten eines Instruments merken, aus den WAV-Dateien
-/// im Repo — ohne Engine (S123: Instrumente aus mitgelieferten Samples). Die Dateien
-/// haben 44100 Hz; so werden sie gemerkt, das Programm rechnet von dort um.
+/// Remembers the recordings of the sample layers of an instrument, from the WAV files
+/// in the repo — without an engine (S123: instruments made of bundled samples). The files
+/// have 44100 Hz; they are remembered that way, the program converts from there.
 inline void rememberSamplesWithoutEngine(const lumi::loop::Instrument& instrument)
 {
     using namespace lumi::loop;
@@ -240,8 +240,8 @@ inline void rememberSamplesWithoutEngine(const lumi::loop::Instrument& instrumen
     }
 }
 
-/// Klaenge als Werte in die geteilte Form des Rechenkerns (Stufe 29b, TV4 a):
-/// ein leerer wird `nullptr`.
+/// Sounds as values into the shared form of the compute core (stage 29b, TV4 a):
+/// an empty one becomes `nullptr`.
 inline lumi::loop::Sounds shared(std::vector<lumi::loop::Sound> values)
 {
     lumi::loop::Sounds sounds;
@@ -253,7 +253,7 @@ inline lumi::loop::Sounds shared(std::vector<lumi::loop::Sound> values)
 
 namespace detail
 {
-/// S259 (GS19 a): gemerkte Klaenge ueber Faelle hinweg (nur auf Wunsch, `merken`), je Name und Rate, bis zur Grenze.
+/// S259 (GS19 a): sounds remembered across cases (only on request, `remember`), per name and rate, up to the limit.
 struct SoundMemo
 {
     std::mutex lock;
@@ -268,15 +268,15 @@ inline SoundMemo& soundMemo()
 inline constexpr std::size_t kSoundMemoLimit = std::size_t{8} << 30;
 }  // namespace detail
 
-/// Die Klaenge eines Ablaufs ohne Audio-Engine: Toene gerechnet, das Kit und
-/// die mitgelieferten Samples aus ihren WAV-Dateien. Was sich nicht findet,
-/// bleibt `nullptr`. Am Tonspeicher vorbei.
+/// The sounds of a procedure without an audio engine: tones computed, the kit and
+/// the bundled samples from their WAV files. What is not found
+/// stays `nullptr`. Bypasses the tone cache.
 ///
-/// Seit S259 (GS19 a): jeder Name einmal, die Toene mit `rendereTon` auf so vielen Threads wie die App
-/// (`Tonauftrag::rechenThreads`) — dieselbe Rechnung je Ton, Bit fuer Bit wie nacheinander. Instrumente holen und Samples
-/// merken bleibt auf dem rufenden Thread (nicht threadsicher). `merken` behaelt die Klaenge fuer spaetere Aufrufe im selben
-/// Lauf (bis 8 GB) — nur, wo sich mitgelieferte Instrumente nicht aendern (`test_LoopWerte`: *Loop Werte* und LV1 a
-/// rechnen dieselben Loops; ein ganzes Stueck kostet sonst je Fall Stunden).
+/// Since S259 (GS19 a): every name once, the tones with `renderTone` on as many threads as the app
+/// (`ToneJob::computeThreads`) — the same calculation per tone, bit for bit as one after the other. Fetching
+/// instruments and remembering samples stays on the calling thread (not thread-safe). `remember` keeps the sounds for
+/// later calls in the same run (up to 8 GB) — only where bundled instruments do not change (`test_LoopWerte`: *Loop
+/// Werte* and LV1 a compute the same loops; otherwise a whole piece costs hours per case).
 inline lumi::loop::Sounds soundsWithoutEngine(const lumi::loop::Procedure& procedure, bool remember = false)
 {
     using namespace lumi::loop;
@@ -286,9 +286,10 @@ inline lumi::loop::Sounds soundsWithoutEngine(const lumi::loop::Procedure& proce
     {
         ToneSpec tone;
         std::shared_ptr<const Instrument> instrument;
-        std::vector<qsizetype> slotList;  ///< alle Stellen dieses Namens
+        std::vector<qsizetype> slotList;  ///< all positions of this name
         std::shared_ptr<const Sound> sound;
-        std::optional<SympatheticWindow> window;  ///< 31e-2: ein Fenster des Mitschwingens (nach den Toenen gerechnet)
+        std::optional<SympatheticWindow> window;  ///< 31e-2: a window of the sympathetic resonance (computed after the
+                                                  ///< tones)
     };
     std::vector<Task> tasks;
     std::map<QString, std::size_t> taskOf;
@@ -311,13 +312,13 @@ inline lumi::loop::Sounds soundsWithoutEngine(const lumi::loop::Procedure& proce
             tasks[place->second].slotList.push_back(i);
             continue;
         }
-        ToneSpec tone;  // seit Stufe 23b mit Saite und Ende
+        ToneSpec tone;  // since stage 23b with string and end
         SympatheticWindow window;
         const bool sympatheticResonance = parseSympatheticSound(name, window);
         if (sympatheticResonance) tone.instrument = window.instrument;
         if (sympatheticResonance || parseTone(name, tone))
         {
-            // mitgeliefert, eigen (`user:`) oder eine Datei neben dem Loop — je Instrument einmal geholt
+            // bundled, own (`user:`) or a file next to the loop — fetched once per instrument
             auto inst = instruments.find(tone.instrument);
             if (inst == instruments.end())
             {
@@ -326,7 +327,7 @@ inline lumi::loop::Sounds soundsWithoutEngine(const lumi::loop::Procedure& proce
                 if (da) rememberSamplesWithoutEngine(found);
                 inst = instruments.emplace(tone.instrument, da ? std::make_shared<const Instrument>(std::move(found)) : nullptr).first;
             }
-            if (inst->second == nullptr) continue;  // bleibt nullptr
+            if (inst->second == nullptr) continue;  // stays nullptr
             taskOf.emplace(name, tasks.size());
             tasks.push_back({tone, inst->second, {i}, nullptr, sympatheticResonance ? std::optional(window) : std::nullopt});
         }
@@ -337,8 +338,8 @@ inline lumi::loop::Sounds soundsWithoutEngine(const lumi::loop::Procedure& proce
             tasks.push_back({{}, nullptr, {i}, sound.data.empty() ? nullptr : std::make_shared<const Sound>(std::move(sound))});
         }
     }
-    // die Toene parallel; jeder Thread nimmt die naechste offene Aufgabe. 31e-2: danach die Fenster des Mitschwingens — sie
-    // finden die Kraft der Toene im Tonspeicher (`legeKraftAb`)
+    // the tones in parallel; each thread takes the next open task. 31e-2: then the windows of the sympathetic resonance
+    // — they find the force of the tones in the tone cache (`storeForce`)
     for (const bool windowRound : {false, true})
     {
         std::atomic<std::size_t> next{0};
@@ -361,7 +362,8 @@ inline lumi::loop::Sounds soundsWithoutEngine(const lumi::loop::Procedure& proce
                     sound = renderSympatheticResonance(*task.instrument, fingerprint, *task.window, procedure.rate);
                 else
                 {
-                    const ForceFingerprintOnThread amThread(fingerprint);  // 31e-2: die Kraft des Tons unter diesem Abdruck
+                    const ForceFingerprintOnThread amThread(fingerprint);  // 31e-2: the force of the tone under this
+                                                                           // fingerprint
                     sound = renderTone(*task.instrument, task.tone, procedure.rate);
                 }
                 if (!sound.data.empty()) task.sound = std::make_shared<const Sound>(std::move(sound));

@@ -1,29 +1,30 @@
 /**
  ****************************************************************************************
- * @file   test_InstrumentModelsBlechBausteine.cpp
- * @brief  InstrumentModels, Stufe 34m-7a: die Bausteine der Rechenfassung 2 der Klasse 7 unter `gemeinsam/`
- *         (docs/audio/Instrumente_IC_Konzept.md §6, Teilplan 34m-7)
+ * @file   test_InstrumentModelsBrassParts.cpp
+ * @brief  InstrumentModels, stage 34m-7a: the building blocks of algorithm version 2 of class 7 under `gemeinsam/`
+ *         (docs/audio/Instrumente_IC_Konzept.md §6, sub-plan 34m-7)
  *
  * @author Patrik Neunteufel
- * @date   Dezember 2026
+ * @date   December 2026
  *
  * @details
- * Ohne Qt-Anwendung, ohne Ton, ohne Engine. Herleitung und Zahlen der Proben:
+ * Without a Qt application, without sound, without an engine. Derivation and numbers of the probes:
  * `docs/modellierung/lippe-rohr/2026-12-07_S250_herleitung.md` §2, §4, §9.6, §9.7, §10.
  *
- * - Abschluss ohne Flansch nach Silva u. a. 2009 (`Abschluss::Unbeflanscht`): Grenzfaelle und die Werte der Probe S252.
- * - Eingangsglied und Schleife: die Schleife mit Glied 512 und Reflexion fest 2048 trifft die genaue Eingangsimpedanz
- *   der ganzen Bohrung auf ±5 Cent und ±10 % (§2.2) — Posaune Conn 88H Zug zu, ganz und gemischt, Trompete
- *   Smith-Watkins offen, alle Ventile und gemischt; die Wellenschleife im Zeitschritt gleich der Rechnung im
- *   Frequenzbereich.
- * - Alphorn: Pole aus der Uebertragung, 32 Pole mit komplexen Residuen — passiv, Spitzen 1–22 auf ±5 Cent und ±10 %,
- *   Schwelle B/A an den Naturtoenen 2–21 wie §10.2 (Ton an derselben Lippenfrequenz verglichen); der modale Kern im
- *   Zeitschritt gleich der abgetasteten Form; der Ausgang nach LR27 a (113 Pole bis 6 kHz und FIR 1024) an den
- *   Teiltoenen bis 12 kHz und von 12–20 kHz auf 0,5 dB, im Zeitschritt gleich der abgetasteten Form.
- * - Abstrahlfilter nach LR26 a: der Faktor der Leistung, das FIR 512 gegen sein Ziel auf 0,5 dB.
- * - Messfall `LUMIVIZ_34M7A_MESSUNG=<datei.md>`: beide Abschluesse am Alphorn, Fassungen der Bank, Monopol gegen
- *   Leistung, Bank plus FIR 256 / 512 / 1024 (Grundlage von LR26 a, LR27 a; rund 1 min).
- * - Bei jedem Fall stehen die gemessenen Werte in der Ausgabe (MESSAGE).
+ * - Termination without a flange after Silva et al. 2009 (`Termination::Unflanged`): limiting cases and the values of
+ *   the probe S252.
+ * - Input term and loop: the loop with term 512 and reflection fixed 2048 hits the exact input impedance
+ *   of the whole bore to ±5 cents and ±10 % (§2.2) — trombone Conn 88H slide closed, full and mixed, trumpet
+ *   Smith-Watkins open, all valves and mixed; the wave loop in the time step equals the calculation in the
+ *   frequency domain.
+ * - Alphorn: poles from the transfer, 32 poles with complex residues — passive, peaks 1–22 to ±5 cents and ±10 %,
+ *   threshold B/A at the natural tones 2–21 as in §10.2 (tone compared at the same lip frequency); the modal core in the
+ *   time step equals the sampled form; the output after LR27 a (113 poles up to 6 kHz and FIR 1024) at the
+ *   partials up to 12 kHz and from 12–20 kHz to 0.5 dB, in the time step equal to the sampled form.
+ * - Radiation filter after LR26 a: the factor of the power, the FIR 512 against its target to 0.5 dB.
+ * - Measurement case `LUMIVIZ_34M7A_MESSUNG=<datei.md>`: both terminations on the alphorn, versions of the bank,
+ *   monopole against power, bank plus FIR 256 / 512 / 1024 (basis of LR26 a, LR27 a; about 1 min).
+ * - For every case the measured values are in the output (MESSAGE).
  ****************************************************************************************
  */
 
@@ -64,7 +65,7 @@ struct Peak
     double height = 0.0;
 };
 
-/// Die Spitzen einer Betragskurve: Raster `schritt`, dann Goldener Schnitt auf 10⁻⁴ Hz.
+/// The peaks of a magnitude curve: grid `step`, then golden section to 10⁻⁴ Hz.
 std::vector<Peak> peaksOf(const std::function<double(double)>& magnitude, double from, double to, double step = 0.5)
 {
     std::vector<Peak> s;
@@ -116,7 +117,7 @@ struct Deviation
     std::string rows;
 };
 
-/// Je genauer Spitze 1 … `zahl` die naechste der Probe: groesste Abweichung in Cent und Hoehe.
+/// Per exact peak 1 … `number` the nearest one of the probe: largest deviation in cents and height.
 Deviation compare(const std::vector<Peak>& exact, const std::vector<Peak>& probe, std::size_t number)
 {
     Deviation a;
@@ -137,7 +138,7 @@ Deviation compare(const std::vector<Peak>& exact, const std::vector<Peak>& probe
     return a;
 }
 
-/// Eine Schleife einer geteilten Bohrung mit zwei Saetzen (Zusatz `zusatzA` und `zusatzB` fuer die Verluste).
+/// A loop of a split bore with two sets (extra `extraA` and `extraB` for the losses).
 struct Loop
 {
     SplitBore bore;
@@ -158,7 +159,7 @@ Loop build(const SplitBore& g, double extraA, double extraB)
     return s;
 }
 
-/// Die Schleife bei Zusatz `zusatz` (Mischung linear zwischen den Saetzen) gegen die genaue Eingangsimpedanz.
+/// The loop at extra `extra` (mix linear between the sets) against the exact input impedance.
 Deviation loopAgainstExact(const Loop& s, double extra, double toHz, std::size_t number, const std::string& name)
 {
     const double w = s.extraB == s.extraA ? 0.0 : (extra - s.extraA) / (s.extraB - s.extraA);
@@ -172,7 +173,7 @@ Deviation loopAgainstExact(const Loop& s, double extra, double toHz, std::size_t
     return a;
 }
 
-/// Die Antwort einer Folge bei f (DFT an einer Stelle).
+/// The response of a sequence at f (DFT at one position).
 Complex dft(const std::vector<double>& x, double hz)
 {
     Complex s(0.0, 0.0);
@@ -180,9 +181,9 @@ Complex dft(const std::vector<double>& x, double hz)
     return s;
 }
 
-/// Die abgetastete Form einer Modensumme, deren Impulsantwort nach `n` Takten abgeschnitten ist (geometrische Reihe je
-/// Pol: Σ_{k<n} (e^{pΔt}·z⁻¹)^k = (1 − (e^{pΔt}·z⁻¹)^n)/(1 − e^{pΔt}·z⁻¹)) — der Vergleich mit dem Zeitschritt haengt so
-/// nicht an langsam abklingenden Moden.
+/// The sampled form of a sum of modes whose impulse response is cut off after `n` ticks (geometric series per
+/// pole: Σ_{k<n} (e^{pΔt}·z⁻¹)^k = (1 − (e^{pΔt}·z⁻¹)^n)/(1 − e^{pΔt}·z⁻¹)) — the comparison with the time step thus does
+/// not depend on slowly decaying modes.
 Complex cutOff(const ModeSum& m, double hz, std::size_t n)
 {
     const Complex z = std::exp(Complex(0.0, -2.0 * kPi * hz / m.rate));
@@ -196,7 +197,7 @@ Complex cutOff(const ModeSum& m, double hz, std::size_t n)
     return s / static_cast<double>(m.rate);
 }
 
-/// Die Lippe D (Doc u. a. 2023 Tab. II: µ 9, Guete 20, 12 mm, H = 0,242 mm·(f/235)^(−0,333); Herleitung §3.3, LR15 a).
+/// The lip D (Doc et al. 2023 Tab. II: µ 9, Q factor 20, 12 mm, H = 0.242 mm·(f/235)^(−0.333); derivation §3.3, LR15 a).
 lumi::measure::LipLinear lipD()
 {
     lumi::measure::LipLinear l;
@@ -210,13 +211,13 @@ lumi::measure::LipLinear lipD()
 
 struct ThresholdComparison
 {
-    double factor = 0.0;  ///< groesstes max(B/A, A/B)
-    double cent = 0.0;    ///< groesster |Ton B − Ton A|
+    double factor = 0.0;  ///< largest max(B/A, A/B)
+    double cent = 0.0;    ///< largest |tone B − tone A|
     int missing = 0;
     std::string rows;
 };
 
-/// Die Schwelle der Analyse an A (genau) und B (Probe) je Naturton 2–21, am Tal je Spitze, Lippe D.
+/// The threshold of the analysis at A (exact) and B (probe) per natural tone 2–21, at the valley per peak, lip D.
 ThresholdComparison thresholdsBA(const std::function<Complex(double)>& za, const std::function<Complex(double)>& zb)
 {
     namespace m = lumi::measure;
@@ -242,9 +243,9 @@ ThresholdComparison thresholdsBA(const std::function<Complex(double)>& za, const
             o << "  " << n << ": fehlt\n";
             continue;
         }
-        // der Faktor je am eigenen Tal (wie die Probe S252); der Ton an derselben Lippenfrequenz — die Taeler liegen auf
-        // einem Raster von 0,5 % (8,6 Cent), und der Ton an der Schwelle folgt f_L (S269: 6,3 / 6,5 Cent waren ein
-        // Rasterschritt, mit beiden Abschluessen)
+        // the factor each at its own valley (like the probe S252); the tone at the same lip frequency — the valleys lie on
+        // a grid of 0.5 % (8.6 cents), and the tone at the threshold follows f_L (S269: 6.3 / 6.5 cents were one
+        // grid step, with both terminations)
         const double factor = sb->threshold.pressurePa / sa->threshold.pressurePa;
         const m::Threshold bSame = m::thresholdAt(rb, l, sa->threshold.lipHz);
         const double c = bSame.pressurePa > 0.0 ? 1200.0 * std::log2(bSame.hz / sa->threshold.hz) : 1e9;
@@ -270,16 +271,16 @@ TEST_CASE("InstrumentModels 34m-7a termination without a flange after Silva et a
         b.end = art;
         return terminationImpedance(b, ka * air.speedOfSound / (2.0 * kPi * 0.01), air) / zc;
     };
-    // kleine ka: wie die Naeherung Levine–Schwinger
+    // small ka: like the Levine–Schwinger approximation
     const Complex tiny = zAt(Termination::Unflanged, 0.01), old = zAt(Termination::Open, 0.01);
     CHECK(std::abs(tiny - old) < 1e-3 * std::abs(old));
-    // die Werte der Probe S252 (…_S252_abschluss_schleife.txt, Grenzfaelle Z / Z_c, auf drei Stellen gedruckt)
+    // the values of the probe S252 (…_S252_abschluss_schleife.txt, limiting cases Z / Z_c, printed to three digits)
     const auto same = [](Complex z, double re, double im) { return std::abs(z.real() - re) < 6e-4 && std::abs(z.imag() - im) < 6e-4; };
     CHECK(same(zAt(Termination::Unflanged, 0.1), 0.00250, 0.06130));
     CHECK(same(zAt(Termination::Unflanged, 1.0), 0.240, 0.562));
     CHECK(same(zAt(Termination::Unflanged, 3.0), 1.053, 0.314));
     CHECK(same(zAt(Termination::Unflanged, 10.0), 0.994, 0.000));
-    // passiv ueber den ganzen Bereich, gegen Z_c fuer grosse ka
+    // passive over the whole range, towards Z_c for large ka
     double smallestRe = 1e9;
     for (double ka = 0.0; ka <= 30.0; ka += 0.01) smallestRe = std::min(smallestRe, zAt(Termination::Unflanged, ka).real());
     CHECK(smallestRe >= 0.0);
@@ -294,10 +295,10 @@ TEST_CASE("InstrumentModels 34m-7a input term of the trombone")
     REQUIRE(g.zr.size() == 512);
     REQUIRE(g.tu.size() == 512);
     REQUIRE(g.rr.size() == 512);
-    // der Durchgriff: Probe S250 0,809 MΩ (Wellenimpedanz am Eingang des Kessels 0,794 MΩ)
+    // the pass-through: probe S250 0.809 MΩ (wave impedance at the input of the cup 0.794 MΩ)
     MESSAGE("Pass-through h_zz[0] " << g.zz[0] / 1e6 << " MOhm");
     CHECK(g.zz[0] == doctest::Approx(0.809e6).epsilon(0.005));
-    // das Glied ist kurz: im letzten Fuenftel unter 10⁻³ des Durchgriffs (Probe bei 256 Takten 9,3·10⁻⁴ MΩ)
+    // the term is short: in the last fifth below 10⁻³ of the pass-through (probe at 256 ticks 9.3·10⁻⁴ MΩ)
     double rest = 0.0;
     for (std::size_t j = 512 - 512 / 5; j < 512; ++j) rest = std::max(rest, std::abs(g.zz[j]));
     MESSAGE("largest value in the last fifth " << rest / 1e6 << " MOhm");
@@ -337,7 +338,7 @@ TEST_CASE("InstrumentModels 34m-7a wave loop in the time step equal to the calcu
         WaveLoop loop(s.term, s.a, zylL, kRate);
         loop.setSecondSet(s.b);
         loop.setMix(w);
-        // der Druck an der Lippe auf einen Fluss-Impuls (1 m³/s in einem Takt), 2^17 Takte
+        // the pressure at the lip for a flow impulse (1 m³/s in one tick), 2^17 ticks
         std::vector<double> p(std::size_t{1} << 17);
         for (std::size_t i = 0; i < p.size(); ++i)
         {
@@ -352,11 +353,11 @@ TEST_CASE("InstrumentModels 34m-7a wave loop in the time step equal to the calcu
             largest = std::max(largest, std::abs(zt / zf - 1.0));
         }
         MESSAGE("Mix " << w << ", cylinder " << zylL << " m: largest relative deviation time step against frequency domain " << largest);
-        // ganzzahlige Laufzeit gibt es nicht; die lineare Interpolation der gebrochenen Verzoegerung daempft bis 0,9 kHz
-        // um weniger als 0,4 % je Umlauf
+        // there is no integer delay; the linear interpolation of the fractional delay damps up to 0.9 kHz
+        // by less than 0.4 % per round trip
         CHECK(largest < 0.05);
     }
-    // ein Takt ohne Fluss nach Ruhe gibt nichts
+    // a tick without flow after rest gives nothing
     WaveLoop quiet(s.term, s.a, s.bore.cylinderLengthM, kRate);
     for (int i = 0; i < 100; ++i) (void)quiet.after(0.0);
     CHECK(quiet.previous() == 0.0);
@@ -364,8 +365,8 @@ TEST_CASE("InstrumentModels 34m-7a wave loop in the time step equal to the calcu
 
 TEST_CASE("InstrumentModels 34m-10c wave loop: the propagation stretch as an envelope forms shocks and outputs them in time")
 {
-    // SS1 a (S277): ein starker Fluss bei geschmetterter Ausbreitung bildet je Periode einen Stoss; jeder Sprung und jeder
-    // steile Knick kommt mit seinem ganzen bandbegrenzten Beitrag (Vorgriff in der Laufzeit), die Ausgabe bleibt endlich
+    // SS1 a (S277): a strong flow with brassy propagation forms one shock per period; every jump and every
+    // steep kink comes with its whole band-limited contribution (look-ahead in the delay), the output stays finite
     const Loop s = build(brass::tromboneConn88H(), 0.0, brass::kSlideConn88HM);
     WaveLoop loop(s.term, s.a, s.bore.cylinderLengthM, kRate);
     loop.setNonlinear(1.2);
@@ -380,7 +381,7 @@ TEST_CASE("InstrumentModels 34m-10c wave loop: the propagation stretch as an env
     MESSAGE("Shocks " << loop.shocks() << ", too late " << loop.discarded() << ", largest pressure " << largest << " Pa");
     CHECK(loop.shocks() > 0);
     CHECK(loop.discarded() == 0);
-    // linear (β = 0) entsteht kein Stoss
+    // linear (β = 0) no shock arises
     WaveLoop linear(s.term, s.a, s.bore.cylinderLengthM, kRate);
     for (int i = 0; i < kRate / 2; ++i)
         (void)linear.after(2e-3 * std::max(0.0, std::sin(2.0 * std::numbers::pi * 233.0 * i / kRate)));
@@ -389,7 +390,7 @@ TEST_CASE("InstrumentModels 34m-10c wave loop: the propagation stretch as an env
 
 TEST_CASE("InstrumentModels 34m-7a alphorn: poles from the transfer; complex residuals; output bank")
 {
-    // seit 34m-10g-3 an der gespielten Bohrung: Luft der Vorlage (LF1 a), Laenge nach LF2 a
+    // since 34m-10g-3 on the played bore: air of the preset (LF1 a), length after LF2 a
     const brass::BrassPerformance defaultValue = brass::buildDefaultAlphorn();
     const Bore b = brass::alphorn();
     const Air air = defaultValue.air();
@@ -399,12 +400,12 @@ TEST_CASE("InstrumentModels 34m-7a alphorn: poles from the transfer; complex res
     std::vector<TransferPole> bank;
     for (const TransferPole& p : pole)
         if (p.hz < 6000.0) bank.push_back(p);
-    // mit dem Abschluss nach Silva traegt |H| ueber rund 2 kHz weniger Spitzen (Probe S252 mit `Offen`: 125)
+    // with the termination after Silva |H| carries fewer peaks above about 2 kHz (probe S252 with `Open`: 125)
     MESSAGE("Poles below 6 kHz: " << bank.size() << " (up to S292 117 at 3.422 m and 20 degrees), searched in " << sPole << " s");
     CHECK(bank.size() == static_cast<std::size_t>(defaultValue.modalPole));
 
-    // --- Eingangsimpedanz nach RT3 e: alle Pole unter 6 kHz (`modalPoles` 117 des Alphorns), darueber ein Hochpass mit
-    // der Ecke beim halben letzten Pol, der im Mittel die genaue Re Z bis 20 kHz traegt
+    // --- input impedance after RT3 e: all poles below 6 kHz (`modalPoles` 117 of the alphorn), above them a high-pass with
+    // the corner at half the last pole that on average carries the exact Re Z up to 20 kHz
     const std::vector<TransferPole>& bottom = bank;
     const auto zExact = [&](double f) { return inputImpedance(b, f, air); };
     const double rest = meanRealPart(zExact, bottom.back().hz, 20000.0);
@@ -418,7 +419,7 @@ TEST_CASE("InstrumentModels 34m-7a alphorn: poles from the transfer; complex res
                                                << " MOhm (probe S274: +0.029 MOhm, rest 1.692, K 2.0)");
     CHECK(tiny >= 0.0);
     CHECK(z.passThrough() > 0.0);
-    // RT3 e: ueber dem letzten Pol liegt Re Z_d im Mittel beim Rest, und zwar bei jeder Rate
+    // RT3 e: above the last pole Re Z_d is on average at the remainder, and that at every rate
     for (const int rate : {44100, 48000, 96000})
     {
         const ModeSum zr = rate == kRate ? z : fitResidualsWithHighPass(bottom, zExact, 30.0, bottom.back().hz, rate, rest, corner);
@@ -433,7 +434,7 @@ TEST_CASE("InstrumentModels 34m-7a alphorn: poles from the transfer; complex res
     CHECK(a.cent <= 5.0);
     CHECK(a.percent <= 10.0);
 
-    // --- der Kern im Zeitschritt gleich der abgetasteten Form
+    // --- the core in the time step equals the sampled form
     {
         ModalCore core(z);
         std::vector<double> p(std::size_t{1} << 18);
@@ -450,7 +451,7 @@ TEST_CASE("InstrumentModels 34m-7a alphorn: poles from the transfer; complex res
         CHECK(largest < 1e-6);
     }
 
-    // --- Schwelle B / A an den Naturtoenen 2-21 (Lippe D, am Tal je Spitze)
+    // --- threshold B / A at the natural tones 2-21 (lip D, at the valley per peak)
     {
         const ThresholdComparison v = thresholdsBA(zExact, [&](double f) { return z.at(f); });
         MESSAGE("Threshold B/A natural tones 2-21: largest factor " << v.factor << ", Ton " << v.cent << " cents, missing " << v.missing
@@ -461,8 +462,8 @@ TEST_CASE("InstrumentModels 34m-7a alphorn: poles from the transfer; complex res
         CHECK(v.cent <= 5.0);
     }
 
-    // --- Ausgang nach LR27 a und RT2 a: Bank (Pole bis 6 kHz) und FIR 1024 (bei 48 kHz), gemeinsam an p(1 m)/U nach
-    // LR26 a bis 0,47 · Rate
+    // --- output after LR27 a and RT2 a: bank (poles up to 6 kHz) and FIR 1024 (at 48 kHz), together at p(1 m)/U after
+    // LR26 a up to 0.47 · rate
     {
         const RadiationPerFlow target(b, kRate, air);
         const auto t0 = std::chrono::steady_clock::now();
@@ -487,7 +488,7 @@ TEST_CASE("InstrumentModels 34m-7a alphorn: poles from the transfer; complex res
                                                                                                     << fittingS << " s");
         CHECK(std::abs(to12) <= 0.5);
         CHECK(high <= 0.5);
-        // der Ausgang im Zeitschritt gleich der abgetasteten Form (die Bank nach 2^16 Takten abgeschnitten)
+        // the output in the time step equals the sampled form (the bank cut off after 2^16 ticks)
         TubeOutput time(out);
         std::vector<double> y(std::size_t{1} << 16);
         for (std::size_t i = 0; i < y.size(); ++i) y[i] = time.step(i == 0 ? 1.0 : 0.0);
@@ -505,19 +506,20 @@ TEST_CASE("InstrumentModels 34m-7a alphorn: poles from the transfer; complex res
 TEST_CASE("InstrumentModels 34m-7a radiation filter after LR26 a: power over all directions; minimum-phase")
 {
     const Air air;
-    // der Faktor: bei kleinem ka 1, geschlossen ueberall 1, nie ueber 1 (die Leistung waechst langsamer als der Monopol)
+    // the factor: 1 at small ka, 1 everywhere when closed, never above 1 (the power grows more slowly than the monopole)
     const Bore trombone = brass::tromboneConn88H().rest;
     const std::vector<Complex> f = radiationFactor(trombone, kRate);
     const auto bin = [&](double hz) { return f[static_cast<std::size_t>(std::lround(hz * static_cast<double>(kFixedFft) / kRate))]; };
     MESSAGE("factor (magnitude); trombone at 0.1 / 1 / 2 / 4 / 8 kHz: " << std::abs(bin(100.0)) << " / " << std::abs(bin(1000.0)) << " / " << std::abs(bin(2000.0))
                                                              << " / " << std::abs(bin(4000.0)) << " / " << std::abs(bin(8000.0)));
-    CHECK(std::abs(std::abs(bin(100.0)) - 1.0) < 0.01);  // der Betrag; die Phase des minimalphasigen Faktors ist dort klein, nicht null
+    CHECK(std::abs(std::abs(bin(100.0)) - 1.0) < 0.01);  // the magnitude; the phase of the minimum-phase factor is
+                                                         // small there, not zero
     CHECK(20.0 * std::log10(std::abs(bin(4000.0))) == doctest::Approx(-12.05).epsilon(0.01));
     Bore zu = trombone;
     zu.end = Termination::Closed;
     for (const Complex& x : radiationFactor(zu, kRate)) CHECK(x == Complex(1.0, 0.0));
 
-    // das FIR 512 gegen das Ziel iωρ/(4π)·U_Ende·Faktor je p⁺, Teiltoene 1-40 von B♭2 und F3 bis 7 kHz
+    // the FIR 512 against the target iωρ/(4π)·U_Ende·factor per p⁺, partials 1-40 of B♭2 and F3 up to 7 kHz
     for (const auto& [name, g] : {std::pair<std::string, SplitBore>{"Posaune", brass::tromboneConn88H()}, {"Trompete", brass::trumpetSmithWatkins()}})
     {
         const LoopFilter sf = fixedLoopFilter(g.rest, g.cylinderRadiusM, g.cylinderLengthM, kRate, 2048, 512);
@@ -562,7 +564,7 @@ TEST_CASE("InstrumentModels 34m-7a measurement case termination; output bank; ra
        << "Erzeugt von `test_InstrumentModelsBlechBausteine.cpp` (LUMIVIZ_34M7A_MESSUNG). Alphorn nach `blech::alphorn()`,\n"
        << "Lippe D; A = genaue Eingangsimpedanz, B = 32 Pole mit komplexen Residuen, angepasst bis zum letzten Pol.\n";
 
-    // --- 1. Alphorn mit beiden Abschluessen
+    // --- 1. alphorn with both terminations
     std::vector<TransferPole> poleSilva;
     for (const Termination art : {Termination::Open, Termination::Unflanged})
     {
@@ -593,7 +595,7 @@ TEST_CASE("InstrumentModels 34m-7a measurement case termination; output bank; ra
         md.flush();
     }
 
-    // --- 2. Ausgangsbank (Silva): Pole bis g, angepasst bis f
+    // --- 2. output bank (Silva): poles up to g, fitted up to f
     const Bore b = brass::alphorn();
     const auto transfer = [&](double f) { return Complex(0.0, 2.0 * kPi * f) * air.density / (4.0 * kPi) * transferToEnd(b, f, air); };
     md << "\n## 2. Ausgangsbank p(1 m)/U = iωρ/(4π)·H, Abschluss nach Silva\n\n"
@@ -632,7 +634,7 @@ TEST_CASE("InstrumentModels 34m-7a measurement case termination; output bank; ra
         md.flush();
     }
 
-    // --- 3. Abstrahlung: Leistung ueber alle Richtungen gegen den Monopol aus U_Ende, je Abschluss
+    // --- 3. radiation: power over all directions against the monopole from U_Ende, per termination
     md << "\n## 3. Abstrahlung: Leistung (ρc·Re Z_L·|U|²/2 über alle Richtungen, in 1 m) gegen den Monopol ωρ|U|/(4π)\n\n"
        << "Verhaeltnis der Pegel in dB, 4πc·Re Z_L/(ρω²), am Radius des Endes.\n\n| Instrument | Abschluss | 0,5 | 1 | 2 | 4 | 8 | 12 kHz |\n|---|---|---|---|---|---|---|---|\n";
     const std::pair<const char*, double> ends[3] = {{"Posaune (108,6 mm)", 0.10860}, {"Trompete (63,5 mm)", 0.063502}, {"Alphorn (89,5 mm)", 0.0895}};
@@ -652,7 +654,7 @@ TEST_CASE("InstrumentModels 34m-7a measurement case termination; output bank; ra
         }
     md.flush();
 
-    // --- 4. Abstrahlfilter der Schleife: Monopol gegen Leistung (LR26 a), je FIR 512 gegen das eigene Ziel
+    // --- 4. radiation filter of the loop: monopole against power (LR26 a), each FIR 512 against its own target
     const std::size_t n = kFixedFft;
     const auto aDb = [](double f) {
         const double f2 = f * f;
@@ -671,7 +673,7 @@ TEST_CASE("InstrumentModels 34m-7a measurement case termination; output bank; ra
     for (const auto& [name, g] : loops)
     {
         const double zc = air.density * air.speedOfSound / (kPi * g.cylinderRadiusM * g.cylinderRadiusM);
-        /// U_Ende je p⁺ mit den Verlusten des Zylinders, je Abschluss.
+        /// U_Ende per p⁺ with the losses of the cylinder, per termination.
         const auto uEnd = [&](const Bore& rest, double hz) {
             const ChainMatrix km = chainMatrix(rest, hz, air);
             const Complex zl = terminationImpedance(rest, hz, air);
@@ -733,7 +735,7 @@ TEST_CASE("InstrumentModels 34m-7a measurement case termination; output bank; ra
         }
     }
 
-    // --- 5. Ausgang des Alphorns: Bank (Pole bis 6 kHz) und FIR gemeinsam angepasst bis 20 kHz (LR27 a)
+    // --- 5. output of the alphorn: bank (poles up to 6 kHz) and FIR fitted together up to 20 kHz (LR27 a)
     md << "\n## 5. Ausgang des Alphorns: Bank (Pole bis 6 kHz) und FIR gemeinsam, angepasst 30 Hz–20 kHz (relativ)\n\n"
        << "| Ziel | FIR | Teiltoene ≤ 5 kHz | Teiltoene ≤ 12 kHz | Raster 40–12000 Hz rms / groesster | 12–20 kHz groesster | Multiplikationen je Takt |\n"
        << "|---|---|---|---|---|---|---|\n";

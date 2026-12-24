@@ -1,42 +1,43 @@
 /**
  ****************************************************************************************
  * @file   test_LoopSalamander.cpp
- * @brief  Loop, Stufe 31d-3: Salamander messen und je Taste verdichten
- *         (docs/audio/Spielweisen_Konzept.md §4.1; Entscheide Patrik S151/S152: UF1 a,
+ * @brief  Loop, stage 31d-3: measure Salamander and condense per key
+ *         (docs/audio/Spielweisen_Konzept.md §4.1; decisions Patrik S151/S152: UF1 a,
  *         UF3 a, UF4 a, UF6 a, D1 a, V1 a, WL1 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton, ohne Engine, ohne Qt-Anwendung; die Messung selbst ohne Qt (`Fluegelmessung.hpp`, IK1).
+ * Without sound, without the engine, without a Qt application; the measurement itself without Qt
+ * (`GrandPianoMeasurement.hpp`, IK1).
  *
- * - Die 30 Tasten von *Salamander* und ihre Dateinamen.
- * - Verdichten je Taste an Messungen von Hand: Mediane, Anteil zweier Stufen, die Steigung der
- *   Helligkeit (V1 a), Pegelumfang, Pegel gegen das Mittel der Tastatur.
- * - Die Datei hin und zurueck, in einem Wegwerf-Ordner.
- * - `werte/salamander_c5.txt` (committet): 30 Tasten, jede mit B und Abklingzeit — liest vom
- *   Arbeitsordner aus (Test-Exe aus dem Projekt-Root starten).
- * - 31d-7 B (7.5.2): `werte/salamander_kurven.txt` — je Taste, Ebene v6–v16, Teilton 1–3 die Kurve nach
- *   Schroeder und die Autokovarianz (K1 a, K2 a, K5 a); das Kanalmittel und die Datei an Zahlen von Hand.
- * - `LUMIVIZ_SALAMANDER=<Ordner>` misst alle 480 Toene beider Kanaele und schreibt die Datei neu (seit 7.5.2
- *   auch `salamander_kurven.txt`);
- *   der Ordner ist `…\Salamander\SalamanderGrandPianoV3_48khz24bit` (README dort). Ohne die
- *   Variable meldet der Fall das und prueft nichts.
- * - 7.5.7 (ZF1 a, ZF2 a, ZF4 a): die Toleranz je Groesse — die Streuung der Aufnahme zwischen benachbarten Ebenen
- *   v6–v16 und zwischen den beiden Kanaelen, die groessere — an Zahlen von Hand (`toleranzen`).
- * - 7.5.8 (ZF3 a): `LUMIVIZ_SALAMANDER` schreibt dazu `werte/salamander_struktur.txt` (Bereich, Knick, Schwebung je
- *   Taste und Teilton) und `werte/salamander_ziel.txt` (Ziel und Toleranz je Groesse, gemessen an dieser Struktur,
- *   `Strukturmessung.hpp`); die Faelle dazu in `test_LoopSalamanderStruktur.cpp`.
- * - Teil 2: der Boden im Vergleich (UF6 a) an Zahlen von Hand; `LUMIVIZ_31D3_MODELL=<Ordner>` misst den
- *   gerechneten Steinway D wie im Programm (Stufen −30 … 0 dB an der Stelle der Ebenen, V1 a) und den
- *   Glasboden, vergleicht mit `werte/salamander_c5.txt` und legt `modell_steinway.txt` und
- *   `vergleich.txt` in den Ordner.
- * - 31d-7 (P8 a 7): `LUMIVIZ_31D7_BILD=<Ordner>` mit `LUMIVIZ_SALAMANDER` legt je Taste ein Bild der
- *   Huellkurven von Teilton 1–3 ab — *Salamander* v12 gegen das Modell an Stufe −8 mit γ und δ von Hand.
- * - 31d-7 (SZ1 a): `LUMIVIZ_31D7_TIEFE=<Ordner>` mit `LUMIVIZ_SALAMANDER` veraendert an MIDI 60, 66, 81 je eine
- *   Groesse (zweite Ebene, Verstimmung, Stoss des Hammers je Saite) und legt die Tiefe der Einbrueche
- *   (`tiefe.txt`) und Bilder ab.
+ * - The 30 keys of *Salamander* and their file names.
+ * - Condensing per key on measurements by hand: medians, share of two stages, the slope of the
+ *   brightness (V1 a), level range, level against the mean of the keyboard.
+ * - The file there and back, in a throwaway folder.
+ * - `werte/salamander_c5.txt` (committed): 30 keys, each with B and decay time — reads from the
+ *   working directory (start the test exe from the project root).
+ * - 31d-7 B (7.5.2): `werte/salamander_kurven.txt` — per key, layer v6–v16, partial 1–3 the curve after
+ *   Schroeder and the autocovariance (K1 a, K2 a, K5 a); the channel mean and the file on numbers by hand.
+ * - `LUMIVIZ_SALAMANDER=<Ordner>` measures all 480 tones of both channels and writes the file anew (since 7.5.2
+ *   also `salamander_kurven.txt`);
+ *   the folder is `…\Salamander\SalamanderGrandPianoV3_48khz24bit` (README there). Without the
+ *   variable the case reports that and checks nothing.
+ * - 7.5.7 (ZF1 a, ZF2 a, ZF4 a): the tolerance per quantity — the spread of the recording between adjacent layers
+ *   v6–v16 and between the two channels, the larger one — on numbers by hand (`tolerances`).
+ * - 7.5.8 (ZF3 a): `LUMIVIZ_SALAMANDER` also writes `werte/salamander_struktur.txt` (range, kink, beating per
+ *   key and partial) and `werte/salamander_ziel.txt` (target and tolerance per quantity, measured on this structure,
+ *   `StructureMeasurement.hpp`); the cases for it in `test_LoopSalamanderStructure.cpp`.
+ * - Part 2: the soundboard in comparison (UF6 a) on numbers by hand; `LUMIVIZ_31D3_MODELL=<Ordner>` measures the
+ *   computed Steinway D as in the program (velocity levels −30 … 0 dB in place of the layers, V1 a) and the
+ *   glass soundboard, compares with `werte/salamander_c5.txt` and stores `modell_steinway.txt` and
+ *   `vergleich.txt` in the folder.
+ * - 31d-7 (P8 a 7): `LUMIVIZ_31D7_BILD=<Ordner>` with `LUMIVIZ_SALAMANDER` stores per key an image of the
+ *   envelopes of partials 1–3 — *Salamander* v12 against the model at velocity level −8 with γ and δ by hand.
+ * - 31d-7 (SZ1 a): `LUMIVIZ_31D7_TIEFE=<Ordner>` with `LUMIVIZ_SALAMANDER` changes one quantity each at MIDI 60, 66, 81
+ *   (second plane, detune, impulse of the hammer per string) and stores the depth of the dips
+ *   (`tiefe.txt`) and images.
  ****************************************************************************************
  */
 
@@ -86,7 +87,7 @@ const std::filesystem::path kCurvesFile = "projects/apps/LumiViz/tests/common/Te
 const std::filesystem::path kStructureFile = "projects/apps/LumiViz/tests/common/TestSupport/werte/salamander_struktur.txt";
 const std::filesystem::path kTargetFile = "projects/apps/LumiViz/tests/common/TestSupport/werte/salamander_ziel.txt";
 
-/// Eine Messung von Hand: Teilton 1 bei `pegel`, Teilton 2 bei `pegel − 6 + steigung·(pegel + 40)`.
+/// A measurement by hand: partial 1 at `level`, partial 2 at `level − 6 + slope·(level + 40)`.
 ChannelMeasurement channel(double level, double slope, double b, double t60, bool two)
 {
     ChannelMeasurement m;
@@ -128,17 +129,17 @@ TEST_CASE("Loop Salamander 31d-3 keys and files")
 
 TEST_CASE("Loop Salamander 31d-3 condense per key")
 {
-    // 16 Ebenen, Teilton 1 von −40 bis −10 dB; Helligkeit von Teilton 2 waechst links mit 0,5 dB je dB,
-    // rechts mit 0,3; B links 2e-4, rechts 4e-4; zwei Stufen nur ab v11
+    // 16 layers, partial 1 from −40 to −10 dB; brightness of partial 2 grows left by 0.5 dB per dB,
+    // right by 0.3; B left 2e-4, right 4e-4; two stages only from v11
     std::vector<std::array<ChannelMeasurement, 2>> measurements;
     for (int e = 1; e <= kLayers; ++e)
     {
         const double level = -40.0 + 2.0 * (e - 1);
         measurements.push_back({channel(level, 0.5, 2e-4, 4.0 + 0.1 * e, e >= 11), channel(level + 1.0, 0.3, 4e-4, 4.0 + 0.1 * e, e >= 11)});
     }
-    measurements[0][1].detected = false;  // ein Kanal ohne Messung zaehlt nicht
-    // Tiefe der Einbrueche (TB1 a): Teilton 1 mit Schwebung, 10 + Index dB; Teilton 2 nur in v3 (zaehlt nicht,
-    // vor v6) und v16 (zaehlt); Teilton 3 ohne erkannte Schwebung
+    measurements[0][1].detected = false;  // a channel without a measurement does not count
+    // Depth of the dips (TB1 a): partial 1 with beating, 10 + index dB; partial 2 only in v3 (does not count,
+    // before v6) and v16 (counts); partial 3 without detected beating
     for (std::size_t e = 0; e < measurements.size(); ++e)
         for (ChannelMeasurement& m : measurements[e])
         {
@@ -146,7 +147,7 @@ TEST_CASE("Loop Salamander 31d-3 condense per key")
             if (e == 2) m.partials[1].beating = {true, 1.0, 8.0, 200.0};
             if (e == 15) m.partials[1].beating = {true, 1.0, 8.0, 100.0};
             m.partials[2].beating = {false, 1.5, 0.5, 300.0};
-            // Teilton 2 (SM3 a): 3 s, ab v11 zwei Stufen mit 9 s
+            // Partial 2 (SM3 a): 3 s, from v11 two stages with 9 s
             m.partials[1].decay.detected = true;
             m.partials[1].decay.twoStage = e >= 10;
             m.partials[1].decay.t60Early = 3.0;
@@ -155,32 +156,32 @@ TEST_CASE("Loop Salamander 31d-3 condense per key")
     const KeyValues w = condense(45, measurements);
     CHECK(w.midi == 45);
     CHECK(w.b.count == 31);
-    CHECK(w.b.value == doctest::Approx(2e-4).scale(0.0));  // 16 mal 2e-4 gegen 15 mal 4e-4 (eine fehlt)
-    // t60 nur ab v6: 11 Ebenen, beide Kanaele
+    CHECK(w.b.value == doctest::Approx(2e-4).scale(0.0));  // 16 times 2e-4 against 15 times 4e-4 (one is missing)
+    // t60 only from v6: 11 layers, both channels
     CHECK(w.t60Early.count == 22);
     CHECK(w.t60Early.value == doctest::Approx(4.0 + 0.1 * 11));
     CHECK(w.twoStageShare.value == doctest::Approx(12.0 / 22.0));
     CHECK(w.t60Late.count == 12);
     CHECK(w.kinkS.value == doctest::Approx(2.0));
-    CHECK(w.depthDb.count == 24);  // Teilton 1 in v6–v16 je Kanal (22), Teilton 2 in v16 (2)
+    CHECK(w.depthDb.count == 24);  // Partial 1 in v6–v16 per channel (22), partial 2 in v16 (2)
     CHECK(w.depthDb.value == doctest::Approx(21.0));
-    CHECK(w.depthSoft.count == 10);  // v6–v10: Teilton 1, 15 … 19 dB je Kanal
+    CHECK(w.depthSoft.count == 10);  // v6–v10: partial 1, 15 … 19 dB per channel
     CHECK(w.depthSoft.value == doctest::Approx(17.0));
-    CHECK(w.depthLoud.count == 12);   // v12–v16: Teilton 1, 21 … 25 dB, dazu Teilton 2 in v16
+    CHECK(w.depthLoud.count == 12);   // v12–v16: partial 1, 21 … 25 dB, plus partial 2 in v16
     CHECK(w.depthLoud.value == doctest::Approx(24.0));
-    CHECK(w.t60EarlyK[0].count == 22);  // Teilton 2, v6–v16 je Kanal
+    CHECK(w.t60EarlyK[0].count == 22);  // Partial 2, v6–v16 per channel
     CHECK(w.t60EarlyK[0].value == doctest::Approx(3.0));
-    CHECK(w.t60LateK[0].count == 12);  // zwei Stufen nur ab v11
+    CHECK(w.t60LateK[0].count == 12);  // two stages only from v11
     CHECK(w.t60LateK[0].value == doctest::Approx(9.0));
     CHECK(w.twoStageShareK[0].value == doctest::Approx(12.0 / 22.0));
-    CHECK(w.t60EarlyK[1].count == 0);   // Teilton 3 ohne Abklingen
+    CHECK(w.t60EarlyK[1].count == 0);   // Partial 3 without decay
     REQUIRE(w.brightness.size() == 7);
     CHECK(w.brightness[0].count == 2);
-    CHECK(w.brightness[0].value == doctest::Approx(0.5).epsilon(1e-9));  // Median aus zweien: der obere
+    CHECK(w.brightness[0].value == doctest::Approx(0.5).epsilon(1e-9));  // Median of two: the upper one
     CHECK(w.levelRange.value == doctest::Approx(30.0));
-    CHECK(w.levelRange.count == 1);  // rechts fehlt v1
+    CHECK(w.levelRange.count == 1);  // v1 is missing on the right
 
-    // Pegel gegen das Mittel der Tastatur: zwei Tasten, die zweite 6 dB lauter
+    // Level against the mean of the keyboard: two keys, the second 6 dB louder
     std::vector<std::vector<std::array<ChannelMeasurement, 2>>> two(2);
     for (int e = 1; e <= kLayers; ++e)
     {
@@ -224,7 +225,7 @@ TEST_CASE("Loop Salamander 31d-3 file there and back")
     CHECK(std::stod(t.at("helligkeit_3").at(0)) == doctest::Approx(0.6));
     CHECK(t.at("terz_rechts") == std::vector<std::string>{"-11", "-21.5"});
     CHECK(t.at("phantome") == std::vector<std::string>{"6:-32.5", "8:-28"});
-    CHECK(t.at("t60_spaet").at(1) == "0");  // nicht gemessen: Anzahl 0
+    CHECK(t.at("t60_spaet").at(1) == "0");  // not measured: count 0
 
     const std::vector<KeyValues> back = keyValuesFrom(*loaded);
     REQUIRE(back.size() == 1);
@@ -248,7 +249,7 @@ TEST_CASE("Loop Salamander 31d-3 file there and back")
 
 TEST_CASE("Loop Salamander 31d-7 B curves: channel mean and file there and back (7.5.2)")
 {
-    // zwei Kanaele gleich laut: das Mittel ist derselbe Pegel; einer 10 dB leiser: 10·lg((1 + 0,1)/2) = −2,6 dB
+    // two channels equally loud: the mean is the same level; one 10 dB softer: 10·lg((1 + 0.1)/2) = −2.6 dB
     Partial a;
     a.k = 1;
     a.levelDb = {0.0, -10.0, -20.0, -30.0};
@@ -282,7 +283,7 @@ TEST_CASE("Loop Salamander 31d-7 B curves: channel mean and file there and back 
     z.covariance.gridS = 0.02;
     z.covariance.db2 = {9.25, -7.5, 0.0125};
     reference[{60, 12, 2}] = z;
-    reference[{60, 12, 3}] = PartialCurves{};  // nicht erkannt: nicht geschrieben
+    reference[{60, 12, 3}] = PartialCurves{};  // not detected: not written
     const std::filesystem::path filePath = folder / "kurven.txt";
     REQUIRE(writeCurves(filePath, reference));
     const std::optional<CurveReference> loaded = readCurves(filePath);
@@ -303,7 +304,7 @@ TEST_CASE("Loop Salamander 31d-7 B curves: channel mean and file there and back 
 
 TEST_CASE("Loop Salamander 31d-7 B bundled curves (7.5.2)")
 {
-    // K1 a, K2 a, K5 a: je Taste die Ebenen v6–v16, Teilton 1–3; die Kurve faellt, die Autokovarianz reicht bis 2 s
+    // K1 a, K2 a, K5 a: per key the layers v6–v16, partials 1–3; the curve falls, the autocovariance reaches to 2 s
     const std::optional<CurveReference> reference = readCurves(kCurvesFile);
     REQUIRE_MESSAGE(reference.has_value(), "werte/salamander_kurven.txt not found — start the test exe from the project root");
     std::map<int, int> perKey;
@@ -320,7 +321,7 @@ TEST_CASE("Loop Salamander 31d-7 B bundled curves (7.5.2)")
         REQUIRE_FALSE(z.curve.db.empty());
         CHECK(z.curve.db.front() == 0.0);
         CHECK(z.curve.validCount <= z.curve.db.size());
-        CHECK(std::is_sorted(z.curve.db.rbegin(), z.curve.db.rend()));  // nicht steigend
+        CHECK(std::is_sorted(z.curve.db.rbegin(), z.curve.db.rend()));  // not rising
         CHECK(z.rangeTo > z.rangeFrom);
         CHECK(z.covariance.db2.size() <= 101);
         ++perKey[s.midi];
@@ -329,12 +330,12 @@ TEST_CASE("Loop Salamander 31d-7 B bundled curves (7.5.2)")
     for (const auto& [midi, number] : perKey)
     {
         CAPTURE(midi);
-        CHECK(number >= 11);  // mindestens Teilton 1 (oder einer) je Ebene
+        CHECK(number >= 11);  // at least partial 1 (or one) per layer
     }
     MESSAGE(reference->size() << " curves, " << std::filesystem::file_size(kCurvesFile) / 1024 << " KiB");
 
-    // 7.5.3: der Abstand benachbarter Ebenen derselben Taste — die Groessenordnung, in der *Salamander* sich selbst
-    // streut (nur berichtet; die Schwellen der Probe stehen in SW1 a)
+    // 7.5.3: the distance of adjacent layers of the same key — the order of magnitude in which *Salamander* itself
+    // scatters (only reported; the thresholds of the probe are in SW1 a)
     std::vector<double> decay;
     std::vector<double> beating;
     for (const auto& [s, z] : *reference)
@@ -356,9 +357,10 @@ TEST_CASE("Loop Salamander 31d-7 B bundled curves (7.5.2)")
 
 TEST_CASE("Loop Salamander 7.5.7 tolerances from layers and channels (ZF4 a)")
 {
-    // 16 Ebenen von Hand, ab v6 zaehlen sie (kKurvenEbeneAb): Teilton 1 vorwaerts 2 s · 1,1^e in beiden Kanaelen
-    // gleich (Kanalmittel wie aus `messeTon`), einzeln links um den Faktor 1,2 laenger; die Tiefe links 10 + 0,5·e dB,
-    // rechts 3 dB mehr; der ganze Ton bis −20 dB 5 s · 1,05^e ohne Kanalunterschied; kein Knick, keine spaete Stufe.
+    // 16 layers by hand, from v6 they count (kCurvesFromLayer): partial 1 forward 2 s · 1.1^e the same in both channels
+    // (channel mean as from `measureTone`), individually longer on the left by the factor 1.2; the depth left 10 +
+    // 0.5·e dB, right 3 dB more; the whole tone down to −20 dB 5 s · 1.05^e without a channel difference; no kink, no
+    // late stage.
     std::vector<std::array<ChannelMeasurement, 2>> measurements, single;
     for (int e = 1; e <= kLayers; ++e)
     {
@@ -386,50 +388,51 @@ TEST_CASE("Loop Salamander 7.5.7 tolerances from layers and channels (ZF4 a)")
     REQUIRE(t.count("tiefe_db_1") == 1);
     REQUIRE(t.count("schwebung_cent_1") == 1);
     REQUIRE(t.count("huelle_20_s") == 1);
-    CHECK(t.count("knick_tiefe_db") == 0);  // nicht erkannt: keine Toleranz
+    CHECK(t.count("knick_tiefe_db") == 0);  // not detected: no tolerance
     CHECK(t.count("t60_spaet") == 0);
     CHECK(t.count("vorwaerts_t60_2") == 0);
     CHECK(t.count("huelle_30_s") == 0);
     const Tolerance& v = t.at("vorwaerts_t60");
     CHECK(v.scale == Scale::Factor);
-    CHECK(v.layerPairs == kLayers - kCurvesFromLayer);      // v6 … v16: zehn Paare
-    CHECK(v.channelPairs == kLayers - kCurvesFromLayer + 1);  // elf Ebenen
+    CHECK(v.layerPairs == kLayers - kCurvesFromLayer);      // v6 … v16: ten pairs
+    CHECK(v.channelPairs == kLayers - kCurvesFromLayer + 1);  // eleven layers
     CHECK(v.layers == doctest::Approx(std::log(1.1)));
     CHECK(v.channels == doctest::Approx(std::log(1.2)));
-    CHECK(v.value() == doctest::Approx(std::log(1.2)));  // ZF4 a: die groessere
+    CHECK(v.value() == doctest::Approx(std::log(1.2)));  // ZF4 a: the larger one
     const Tolerance& depth = t.at("tiefe_db_1");
     CHECK(depth.scale == Scale::Decibel);
-    CHECK(depth.layers == doctest::Approx(0.5));  // am Kanalmittel: 0,5 dB je Ebene
+    CHECK(depth.layers == doctest::Approx(0.5));  // at the channel mean: 0.5 dB per layer
     CHECK(depth.channels == doctest::Approx(3.0));
     CHECK(depth.value() == doctest::Approx(3.0));
     const Tolerance& beating = t.at("schwebung_cent_1");
     CHECK(beating.scale == Scale::Cent);
-    // eine exakte Null: `Approx(0).scale(0)` vergleicht strikt kleiner und liesse sie nicht durch
+    // an exact zero: `Approx(0).scale(0)` compares strictly less and would not let it through
     const doctest::Approx null = doctest::Approx(0.0).epsilon(1e-12);
-    CHECK(beating.layers == null);  // ueberall 0,5 Hz an 110 Hz
+    CHECK(beating.layers == null);  // 0.5 Hz everywhere at 110 Hz
     CHECK(beating.channels == null);
     const Tolerance& envelope = t.at("huelle_20_s");
     CHECK(envelope.layers == doctest::Approx(std::log(1.05)));
     CHECK(envelope.channels == null);
     CHECK(envelope.value() == doctest::Approx(std::log(1.05)));
-    // ohne `einzeln` fehlt der Kanalabstand des Kanalmittels, die Groessen je Kanal behalten ihn
+    // without `single` the channel distance of the channel mean is missing, the quantities per channel keep it
     const KeyTolerances without = tolerances(measurements);
     CHECK(without.at("vorwaerts_t60").channels == null);
     CHECK(without.at("tiefe_db_1").channels == doctest::Approx(3.0));
 
-    // das Ziel dazu (ZF3 a): der Median am Kanalmittel ueber die elf Ebenen — vorwaerts 2·1,1^11 (die mittlere Ebene v11)
+    // the target for it (ZF3 a): the median at the channel mean over the eleven layers — forward 2·1.1^11 (the middle
+    // layer v11)
     const KeyTargets z = targets(detectionQuantities(measurements, single));
     REQUIRE(z.count("vorwaerts_t60") == 1);
     CHECK(z.at("vorwaerts_t60").target.count == kLayers - kCurvesFromLayer + 1);
     CHECK(z.at("vorwaerts_t60").target.value == doctest::Approx(2.0 * std::pow(1.1, 11)));
     CHECK(z.at("vorwaerts_t60").tolerance.value() == doctest::Approx(std::log(1.2)));
-    CHECK(z.at("tiefe_db_1").target.value == doctest::Approx(10.0 + 0.5 * 11 + 1.5));  // Kanalmittel: links + 1,5 dB
+    CHECK(z.at("tiefe_db_1").target.value == doctest::Approx(10.0 + 0.5 * 11 + 1.5));  // Channel mean: left + 1.5 dB
     CHECK(z.count("knick_tiefe_db") == 0);
 }
 
 TEST_CASE("Loop Salamander 31d-3 soundboard in comparison (UF6 a)")
 {
-    // drei Tasten; a = b + eine gemeinsame Kurve (Raum, Mikrofon) + bei Taste 2 ein Buckel von 3 dB in einem Band
+    // three keys; a = b + a common curve (room, microphone) + at key 2 a bump of 3 dB in one band
     const std::vector<int> keys{21, 60, 96};
     const std::size_t bands = thirdOctaveCenters().size();
     std::vector<std::vector<double>> a(3, std::vector<double>(bands));
@@ -443,12 +446,12 @@ TEST_CASE("Loop Salamander 31d-3 soundboard in comparison (UF6 a)")
     a[1][20] += 3.0;
     const FloorComparison v = compareFloor(keys, a, b);
     REQUIRE(v.deviationDb.size() == 3);
-    // Band 0 (31 Hz) zaehlt nur fuer A0 (27,5 Hz); Band 20 (3,2 kHz) fuer alle drei
+    // Band 0 (31 Hz) counts only for A0 (27.5 Hz); band 20 (3.2 kHz) for all three
     CHECK(v.meanDb[0] == doctest::Approx(0.0));
     CHECK(v.meanDb[20] == doctest::Approx(10.0 + 1.0));
     CHECK(v.meanDb[5] == doctest::Approx(2.5));
     CHECK(v.deviationDb[0] > 0.0);
-    CHECK(v.deviationDb[1] > v.deviationDb[0]);  // der Buckel liegt bei Taste 2, das Mittel nimmt ein Drittel davon
+    CHECK(v.deviationDb[1] > v.deviationDb[0]);  // the bump lies at key 2, the mean takes a third of it
 }
 
 TEST_CASE("Loop Salamander 31d-3 bundled values")
@@ -474,7 +477,7 @@ TEST_CASE("Loop Salamander 31d-3 bundled values")
         CHECK((std::stoi(t.at("t60_frueh").at(1)) > 0 || std::stoi(t.at("t60_ausgleich").at(1)) > 0));
         REQUIRE(t.count("terz_links") == 1);
         CHECK(t.at("terz_links").size() == thirdOctaveCenters().size());
-        // HU2 a (S159): die Huellkurve vorwaerts steht in der Datei
+        // HU2 a (S159): the envelope forward is in the file
         for (const char* name : {"vorwaerts_t60", "vorwaerts_t60_2", "vorwaerts_t60_3", "knick_tiefe_db", "huelle_20_s", "huelle_30_s", "huelle_40_s"})
         {
             CAPTURE(name);
@@ -482,8 +485,8 @@ TEST_CASE("Loop Salamander 31d-3 bundled values")
         }
         if (key.midi == 60)
         {
-            // Befund HU1 a: an C4 faellt der Grundton vorwaerts mit T60 2,5–2,8 s (nicht 5,4 wie `t60_frueh`), der Knick
-            // liegt um −15 dB, der ganze Ton erreicht −40 dB nach rund 11 s
+            // Finding HU1 a: at C4 the fundamental falls forward with T60 2.5–2.8 s (not 5.4 like `t60_frueh`), the kink
+            // lies around −15 dB, the whole tone reaches −40 dB after about 11 s
             CHECK(std::stoi(t.at("vorwaerts_t60").at(1)) >= 20);
             CHECK(std::stod(t.at("vorwaerts_t60").at(0)) > 2.0);
             CHECK(std::stod(t.at("vorwaerts_t60").at(0)) < 3.5);
@@ -511,9 +514,9 @@ TEST_CASE("Loop Salamander 31d-3 measurement (LUMIVIZ_SALAMANDER)")
     const auto start = std::chrono::steady_clock::now();
     const lumi::core_models::Fft& fft = lumi::core_models::fft();
     std::vector<std::vector<std::array<ChannelMeasurement, 2>>> measurements(keys.size());
-    std::vector<std::vector<ToneCurves>> curves(keys.size());  // 7.5.2: je Taste die Ebenen ab `kKurvenEbeneAb`
-    std::vector<std::vector<std::array<ChannelMeasurement, 2>>> single(keys.size());  // 7.5.7: jeder Kanal fuer sich
-    std::vector<std::vector<ToneEnvelopes>> envelopes(keys.size());                   // 7.5.8: die Huellen ab `kKurvenEbeneAb`
+    std::vector<std::vector<ToneCurves>> curves(keys.size());  // 7.5.2: per key the layers from `kCurvesFromLayer`
+    std::vector<std::vector<std::array<ChannelMeasurement, 2>>> single(keys.size());  // 7.5.7: each channel on its own
+    std::vector<std::vector<ToneEnvelopes>> envelopes(keys.size());                   // 7.5.8: the envelopes from `kCurvesFromLayer`
     std::vector<std::string> errorText(keys.size());
     std::atomic<std::size_t> next{0};
     const unsigned number = std::max(1u, std::min(8u, std::thread::hardware_concurrency()));
@@ -563,8 +566,8 @@ TEST_CASE("Loop Salamander 31d-3 measurement (LUMIVIZ_SALAMANDER)")
     MESSAGE("Curves: " << reference.size() << " written to " << kCurvesFile.string() << ", "
                        << std::filesystem::file_size(kCurvesFile) / 1024 << " KiB");
 
-    // 7.5.8 (ZF3 a): die Struktur des Ziels je Taste und Teilton aus den Ebenen ab `kKurvenEbeneAb`, daran gemessen
-    // Ziel und Toleranz je Groesse (7.5.7, ZF4 a) — der ganze Ton dazu aus den Kanalmessungen
+    // 7.5.8 (ZF3 a): the structure of the target per key and partial from the layers from `kCurvesFromLayer`, measured
+    // on it target and tolerance per quantity (7.5.7, ZF4 a) — the whole tone for it from the channel measurements
     Structures structures;
     Targets targetsAll;
     std::vector<std::string> quantityNames;
@@ -643,7 +646,7 @@ TEST_CASE("Loop Salamander 31d-3 measurement (LUMIVIZ_SALAMANDER)")
         for (const auto& [n, db] : w.phantoms) report << ' ' << n << ':' << db;
         report << '\n';
     }
-    // die Blende am Ende: wie viel jeder Datei gemessen wurde
+    // the fade at the end: how much of each file was measured
     std::vector<double> shares;
     for (const auto& key : measurements)
         for (const auto& tone : key) shares.push_back(tone[0].endS / tone[0].lengthS);
@@ -651,9 +654,9 @@ TEST_CASE("Loop Salamander 31d-3 measurement (LUMIVIZ_SALAMANDER)")
     report << "Gemessen bis vor die Blende: Anteil der Datei kleinster " << shares.front() << ", Median "
             << shares[shares.size() / 2] << ", groesster " << shares.back() << '\n';
 
-    // die Einbrueche (TB1 a, Befund S154): wie viele der gezaehlten Schwebungen haben eine schwache
-    // Grundschwingung (unter 2 dB) — ohne zwei Stufen der Verdacht auf eine verfehlte Stufe (C4 v12 links);
-    // ein Einbruch ueber dreimal der Grundschwingung ist kein Fehler (scharfe echte Einbrueche, MIDI 81)
+    // the dips (TB1 a, finding S154): how many of the counted beatings have a weak
+    // fundamental oscillation (below 2 dB) — without two stages the suspicion of a missed stage (C4 v12 left);
+    // a dip above three times the fundamental oscillation is not an error (sharp real dips, MIDI 81)
     report << "Einbrueche, Teiltoene 1-3, v6-v16: Taste | gezaehlt | Grundschw. < 2 dB | davon mit zwei Stufen | "
                "Einbruch > 3 x Grundschw. | tiefe_db alle | ohne Grundschw. < 2 dB (Anzahl)\n";
     for (std::size_t i = 0; i < keys.size(); ++i)
@@ -677,8 +680,8 @@ TEST_CASE("Loop Salamander 31d-3 measurement (LUMIVIZ_SALAMANDER)")
                 << detail::medianValue(all).value << " | " << detail::medianValue(clean).value << " (" << clean.size() << ")\n";
     }
 
-    // die Tiefe je Stufe (US2, Bank 2000 S. 29: das Verhaeltnis der Saiten aendert sich mit der Staerke) — je Taste
-    // der Median ueber Teilton 1–3 und beide Kanaele, in Gruppen zu vier Ebenen
+    // the depth per velocity level (US2, Bank 2000 p. 29: the ratio of the strings changes with the strength) — per key
+    // the median over partials 1–3 and both channels, in groups of four layers
     report << "Tiefe je Stufe: Taste | v1-v4 | v5-v8 | v9-v12 | v13-v16 (dB, Anzahl)\n";
     for (std::size_t i = 0; i < keys.size(); ++i)
     {
@@ -699,19 +702,19 @@ TEST_CASE("Loop Salamander 31d-3 measurement (LUMIVIZ_SALAMANDER)")
     for (const KeyValues& w : values)
     {
         CAPTURE(w.midi);
-        // B aus mindestens fuenf Teiltoenen unter 0,45·fs: bis F#6 (darueber bleibt B bei Rigaud, UF5 a)
+        // B from at least five partials below 0.45·fs: up to F#6 (above that B stays with Rigaud, UF5 a)
         if (w.midi <= 90) CHECK(w.b.count > 0);
-        // eine Abklingzeit je Taste: aus Teilton 1 oder aus dem Ausgleich (C8 hat zu wenige Teiltoene dafuer)
+        // one decay time per key: from partial 1 or from the least-squares fit (C8 has too few partials for it)
         CHECK((w.t60Early.count > 0 || w.t60LeastSquares.count > 0));
     }
 }
 
 TEST_CASE("Loop Salamander 31d-3 model (LUMIVIZ_31D3_MODELL)")
 {
-    // Teil 2: dieselbe Messung an den gerechneten Toenen (UF3 a) — der Steinway D wie im Programm
-    // (`rendereTon`, Boden lib:steinway_d), die Stufen −30 … 0 dB an der Stelle der Ebenen (V1 a); dazu
-    // der Glasboden gleicher Dicke an Stufe −8 fuer den Kipppunkt von UF4 a (unterscheiden sich Boeden
-    // im Verhaeltnis zu Salamander?). Schreibt `modell_steinway.txt` und `vergleich.txt` in den Ordner.
+    // Part 2: the same measurement on the computed tones (UF3 a) — the Steinway D as in the program
+    // (`renderTone`, soundboard lib:steinway_d), the velocity levels −30 … 0 dB in place of the layers (V1 a); plus
+    // the glass soundboard of equal thickness at velocity level −8 for the tipping point of UF4 a (do soundboards differ
+    // in relation to Salamander?). Writes `modell_steinway.txt` and `vergleich.txt` into the folder.
     const QString variable = qEnvironmentVariable("LUMIVIZ_31D3_MODELL");
     if (variable.isEmpty())
     {
@@ -735,7 +738,7 @@ TEST_CASE("Loop Salamander 31d-3 model (LUMIVIZ_31D3_MODELL)")
     const std::vector<SalamanderKey> keys = salamanderKeys();
     std::vector<int> midis;
     for (const SalamanderKey& t : keys) midis.push_back(t.midi);
-    constexpr int kComparisonLayer = 12;  // v12 bzw. Stufe −8: der Boden (UF6 a)
+    constexpr int kComparisonLayer = 12;  // v12 or velocity level −8: the soundboard (UF6 a)
     const auto start = std::chrono::steady_clock::now();
     const std::vector<std::vector<std::array<ChannelMeasurement, 2>>> measurements = modeltest::measureKeys(wood, midis);
     std::vector<std::array<ChannelMeasurement, 2>> glassMeasurement;
@@ -744,7 +747,7 @@ TEST_CASE("Loop Salamander 31d-3 model (LUMIVIZ_31D3_MODELL)")
     const double duration = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
     REQUIRE(writeValues(target / "modell_steinway.txt", model, kModelHeader));
 
-    // der Boden (UF6 a): je Kanal Salamander gegen Holz, Salamander gegen Glas, Holz gegen Glas
+    // the soundboard (UF6 a): per channel Salamander against wood, Salamander against glass, wood against glass
     std::array<FloorComparison, 2> againstWood;
     std::array<FloorComparison, 2> againstGlass;
     std::array<FloorComparison, 2> woodGlass;
@@ -824,7 +827,7 @@ TEST_CASE("Loop Salamander 31d-3 model (LUMIVIZ_31D3_MODELL)")
     std::ofstream(target / "vergleich.txt", std::ios::binary) << b.str();
     MESSAGE(b.str());
 
-    // einige Toene des Modells zum Ansehen und Hoeren (32-bit float, wie gerechnet)
+    // some tones of the model for viewing and listening (32-bit float, as computed)
     for (const int midi : {36, 39, 60, 84, 108})
         for (const int velocityLevel : {-30, -8, 0})
         {
@@ -843,7 +846,7 @@ TEST_CASE("Loop Salamander 31d-3 model (LUMIVIZ_31D3_MODELL)")
 namespace
 {
 
-/// Der linke Kanal eines Tons in Stereo, bis vor die Blende am Ende, gemessen mit den Huellkurven.
+/// The left channel of a stereo tone, up to before the fade at the end, measured with the envelopes.
 Result leftMeasured(std::span<const float> stereo, int rate, int midi)
 {
     auto [left, right] = separate(stereo);
@@ -860,7 +863,7 @@ struct ImageCurve
     Result measurement;
 };
 
-/// Ein Bild je Taste: drei Zeilen (Teilton 1–3), jede Kurve auf ihre Spitze zu Beginn bezogen.
+/// One image per key: three rows (partials 1–3), each curve relative to its peak at the beginning.
 QImage envelopeImage(int midi, const std::vector<ImageCurve>& curves, double toS, double kBottom = -90.0)
 {
     constexpr int kWidth = 1600;
@@ -933,9 +936,9 @@ QImage envelopeImage(int midi, const std::vector<ImageCurve>& curves, double toS
 
 TEST_CASE("Loop Salamander 31d-7 images of the envelopes (LUMIVIZ_31D7_BILD)")
 {
-    // P8 a 7: vor dem Setzen ansehen, ob die Messung die Einbrueche beider Seiten trifft und wie γ und δ sie
-    // formen — Salamander v12 gegen das Modell an Stufe −8 (V1 a), linker Kanal; das Modell mit der
-    // Vorgabe (γ = δ = 0) und zwei Einstellungen von Hand
+    // P8 a 7: before fitting, look whether the measurement hits the dips of both sides and how γ and δ
+    // shape them — Salamander v12 against the model at velocity level −8 (V1 a), left channel; the model with the
+    // default (γ = δ = 0) and two settings by hand
     const QString variable = qEnvironmentVariable("LUMIVIZ_31D7_BILD");
     const QString salamanderFolder = qEnvironmentVariable("LUMIVIZ_SALAMANDER");
     if (variable.isEmpty() || salamanderFolder.isEmpty())
@@ -994,8 +997,8 @@ TEST_CASE("Loop Salamander 31d-7 images of the envelopes (LUMIVIZ_31D7_BILD)")
 
 TEST_CASE("Loop Salamander KQ32 two stages per layer (LUMIVIZ_KQ32_TASTE)")
 {
-    // S203, KQ32 a: an einer Taste je Ebene Teilton 1 — die zwei Stufen der Messung und die Huellkurve als Text
-    // (Zeit, Pegel) nach LUMIVIZ_KQ32_AUS, um die Anpassung gegen ein Bild zu pruefen
+    // S203, KQ32 a: at one key per layer partial 1 — the two stages of the measurement and the envelope as text
+    // (time, level) to LUMIVIZ_KQ32_AUS, to check the fit against an image
     const QString keyText = qEnvironmentVariable("LUMIVIZ_KQ32_TASTE");
     const QString salamanderFolder = qEnvironmentVariable("LUMIVIZ_SALAMANDER");
     const QString out = qEnvironmentVariable("LUMIVIZ_KQ32_AUS");
@@ -1031,9 +1034,9 @@ TEST_CASE("Loop Salamander KQ32 two stages per layer (LUMIVIZ_KQ32_TASTE)")
 
 TEST_CASE("Loop Salamander 31d-7 what determines the depth in the course (LUMIVIZ_31D7_TIEFE)")
 {
-    // SZ1 a: an Tasten mit drei Saiten bei fester Vorgabe je eine Groesse veraendert — die zweite Ebene, die
-    // Verstimmung der Saiten, ein ungleicher Stoss des Hammers (seit 7.2 ueber `stossLeise`/`stossLaut`);
-    // je Fall die Tiefe der Einbrueche (Teilton 1–3, linker Kanal, Stufe −8) und Bilder gegen Salamander v12
+    // SZ1 a: at keys with three strings, with a fixed default, one quantity changed at a time — the second plane, the
+    // detune of the strings, an unequal impulse of the hammer (since 7.2 via `impulseSoft`/`impulseLoud`);
+    // per case the depth of the dips (partials 1–3, left channel, velocity level −8) and images against Salamander v12
     const QString variable = qEnvironmentVariable("LUMIVIZ_31D7_TIEFE");
     const QString salamanderFolder = qEnvironmentVariable("LUMIVIZ_SALAMANDER");
     if (variable.isEmpty() || salamanderFolder.isEmpty())
@@ -1059,12 +1062,12 @@ TEST_CASE("Loop Salamander 31d-7 what determines the depth in the course (LUMIVI
     {
         QString name;
         QColor color;
-        int image;  ///< 0: zweite Ebene und Verstimmung, 1: Stoss des Hammers
+        int image;  ///< 0: second plane and detune, 1: impulse of the hammer
         double gammaDegrees = 0.0;
         double deltaCent = 0.0;
         double detuneFactor = 1.0;
         double impulse = 0.0;  ///< u (US2 a): 1 + u : 1 : 1 − u
-        double lateFactor = 1.0;  ///< `lateDecay` der Vorgabe mal so viel (US7: die zweite Stufe an 81)
+        double lateFactor = 1.0;  ///< `lateDecay` of the default times this much (US7: the second stage at 81)
     };
     const std::vector<Fall> cases{
         {QStringLiteral("Vorgabe"), QColor(150, 150, 150), 2},
@@ -1073,7 +1076,7 @@ TEST_CASE("Loop Salamander 31d-7 what determines the depth in the course (LUMIVI
         {QStringLiteral("Verstimmung 0"), QColor(220, 50, 40), 0, 0.0, 0.0, 0.0},
         {QStringLiteral("Verstimmung × 0,5"), QColor(230, 140, 20), 0, 0.0, 0.0, 0.5},
         {QStringLiteral("Verstimmung × 2"), QColor(140, 60, 170), 0, 0.0, 0.0, 2.0},
-        // u = 0,25 ist der Stoss 1 : 0,8 : 0,6 der ersten Untersuchung (auf das Mittel bezogen)
+        // u = 0.25 is the impulse 1 : 0.8 : 0.6 of the first investigation (relative to the mean)
         {QStringLiteral("Stoss u = 0,25"), QColor(30, 90, 220), 1, 0.0, 0.0, 1.0, 0.25},
         {QStringLiteral("Stoss u = 0,6"), QColor(220, 50, 40), 1, 0.0, 0.0, 1.0, 0.6},
         {QStringLiteral("Stoss u = 0,25, γ = 20°, δ = 2 Cent"), QColor(0, 160, 160), 1, 20.0, 2.0, 1.0, 0.25},
@@ -1135,7 +1138,7 @@ TEST_CASE("Loop Salamander 31d-7 what determines the depth in the course (LUMIVI
         }
         for (std::size_t b = 0; b < 2; ++b)
         {
-            // bis −160 dB: auch, was unter dem Rauschen von Salamander liegt (US6 a, der Scheinwert an 81)
+            // down to −160 dB: also what lies below the noise of Salamander (US6 a, the apparent value at 81)
             const QImage image = envelopeImage(midi, images[b], midi <= 72 ? 11.0 : 7.0, -160.0);
             const std::filesystem::path filePath = target / ("tiefe_" + std::to_string(midi) + (b == 0 ? "_ebene_verstimmung" : "_stoss") + ".png");
             CHECK(image.save(QString::fromStdU16String(filePath.u16string())));
@@ -1147,8 +1150,8 @@ TEST_CASE("Loop Salamander 31d-7 what determines the depth in the course (LUMIVI
 
 TEST_CASE("Loop Salamander 31d-7 grid of impulse and γ (LUMIVIZ_31D7_RASTER)")
 {
-    // SZ2 a, Kipppunkt: laesst sich der Stoss je Saite getrennt von γ setzen? Je Taste ein Raster, gemessen ueber
-    // alle 16 Stufen wie beim Setzen; reagieren Knick und Tiefe verschieden auf beide, sind sie trennbar
+    // SZ2 a, tipping point: can the impulse per string be fitted separately from γ? Per key a grid, measured over
+    // all 16 velocity levels as when fitting; if kink and depth react differently to both, they are separable
     const QString variable = qEnvironmentVariable("LUMIVIZ_31D7_RASTER");
     if (variable.isEmpty())
     {
@@ -1199,9 +1202,9 @@ TEST_CASE("Loop Salamander 31d-7 grid of impulse and γ (LUMIVIZ_31D7_RASTER)")
 
 TEST_CASE("Loop Salamander 31d-7 B the second stage in the treble (LUMIVIZ_31D7_DISKANT)")
 {
-    // 7.4 (US7 a): an 75, 81, 84 fehlt dem Modell die zweite Stufe (Befund S154). Je Taste von der Vorgabe aus je ein
-    // Schritt mehr hin zu den Werten von Salamander — Stoss, Late decay, Decay, staerkerer Stoss, mehr Verstimmung —
-    // gegen Salamander v12 an Stufe −8; Bilder bis −120 dB und ein Bericht je Teilton
+    // 7.4 (US7 a): at 75, 81, 84 the model lacks the second stage (finding S154). Per key from the default one
+    // step more each time toward the values of Salamander — impulse, Late decay, Decay, stronger impulse, more detune —
+    // against Salamander v12 at velocity level −8; images down to −120 dB and a report per partial
     const QString variable = qEnvironmentVariable("LUMIVIZ_31D7_DISKANT");
     const QString salamanderFolder = qEnvironmentVariable("LUMIVIZ_SALAMANDER");
     if (variable.isEmpty() || salamanderFolder.isEmpty())
@@ -1231,7 +1234,7 @@ TEST_CASE("Loop Salamander 31d-7 B the second stage in the treble (LUMIVIZ_31D7_
         bool lateLikeSalamander = false;
         bool earlyLikeSalamander = false;
         double detuneFactor = 1.0;
-        bool detuneLikeBeating = false;  ///< die Verstimmung = die Schwebung von Salamander in Cent (RB1-1, S154)
+        bool detuneLikeBeating = false;  ///< the detune = the beating of Salamander in cents (RB1-1, S154)
     };
     const std::vector<Fall> cases{
         {QStringLiteral("Vorgabe"), QColor(150, 150, 150)},
@@ -1304,10 +1307,10 @@ TEST_CASE("Loop Salamander 31d-7 B the second stage in the treble (LUMIVIZ_31D7_
 
 TEST_CASE("Loop Salamander 31d-7 B reactive part at the bridge from the body (LUMIVIZ_31D7_BLIND)")
 {
-    // RB1 a: der Befund am Koerper vor den Umfangsfragen — je Taste mit Stegpunkt und je Teilton 1–6 der Vorgabe die
-    // Mobilitaet Y am Stegpunkt (MAESSTRO Gl. 10, alle Moden des mitgelieferten Steinway D) und das Verhaeltnis
-    // Im Y / Re Y; dazu der Median ueber ±2 Tasten. Bild und Tabelle; neben den Tasten von Salamander dessen Anteil
-    // zweistufiger Messungen
+    // RB1 a: the finding on the body before the key-range questions — per key with a bridge point and per partial 1–6
+    // of the default the mobility Y at the bridge point (MAESSTRO Eq. 10, all modes of the bundled Steinway D) and the
+    // ratio Im Y / Re Y; plus the median over ±2 keys. Image and table; beside the keys of Salamander its share of
+    // two-stage measurements
     const QString variable = qEnvironmentVariable("LUMIVIZ_31D7_BLIND");
     if (variable.isEmpty())
     {
@@ -1330,8 +1333,9 @@ TEST_CASE("Loop Salamander 31d-7 B reactive part at the bridge from the body (LU
     const lumi::core_models::hammer::HammerString& defaultValue = lumi::core_models::hammer::defaultHammerString();
 
     constexpr int kPartials = 6;
-    std::map<int, std::array<std::complex<double>, kPartials>> y;      // je Taste
-    std::map<int, std::array<std::complex<double>, kPartials>> third;   // Mittel von Y ueber das Terzband um den Teilton
+    std::map<int, std::array<std::complex<double>, kPartials>> y;      // per key
+    std::map<int, std::array<std::complex<double>, kPartials>> third;   // Mean of Y over the third-octave band around
+                                                                        // the partial
     double highestMode = 0.0;
     for (const lumi::body::ModeInBody& m : noiseFloor->modes) highestMode = std::max(highestMode, m.frequencyHz);
     for (int midi = lumi::core_models::hammer::kKeyMin; midi <= lumi::core_models::hammer::kKeyMax; ++midi)
@@ -1346,7 +1350,7 @@ TEST_CASE("Loop Salamander 31d-7 B reactive part at the bridge from the body (LU
         {
             const double fk = k * f0 * std::sqrt(1.0 + b * k * k);
             values[static_cast<std::size_t>(k - 1)] = lumi::body::mobility(noiseFloor->modes, static_cast<std::size_t>(bridgePoint), fk);
-            // komplexes Mittel ueber das Terzband (Grenzen fk · 10^(±1/20)), 200 Punkte gleich im Logarithmus
+            // complex mean over the third-octave band (limits fk · 10^(±1/20)), 200 points even in the logarithm
             std::complex<double> sum{0.0, 0.0};
             for (int i = 0; i < 200; ++i)
                 sum += lumi::body::mobility(noiseFloor->modes, static_cast<std::size_t>(bridgePoint),
@@ -1393,7 +1397,7 @@ TEST_CASE("Loop Salamander 31d-7 B reactive part at the bridge from the body (LU
     std::ofstream(target / "blindanteil.txt", std::ios::binary) << report.str();
     MESSAGE(report.str());
 
-    // Bild: Im/Re (auf ±5 begrenzt) ueber der Taste, Teilton 1–3 als Punkte, der Median als Linie
+    // Image: Im/Re (clamped to ±5) over the key, partials 1–3 as points, the median as a line
     constexpr int kWidth = 1400;
     constexpr int kHeight = 600;
     QImage image(kWidth, kHeight, QImage::Format_ARGB32);
@@ -1436,10 +1440,10 @@ TEST_CASE("Loop Salamander 31d-7 B reactive part at the bridge from the body (LU
 
 TEST_CASE("Loop Salamander 31d-7 B modes against tone (LUMIVIZ_31D7_MODEN)")
 {
-    // SZ3 a, die Probe vor den Umfangsfragen: misst die Teiltonmessung an der Summe der Moden (`hammerTeiltonModen`, je
-    // Teilton Σ Im(g·e^(λt)), auf 1/k gewichtet) dasselbe wie am gerechneten Ton (Hammerkontakt, Laengskraft, Boden,
-    // linker Kanal, Stufe −8)? An sechs Tasten, mit der Vorgabe und mit Werten nahe Salamander (u = 0,25; Decay, Late
-    // decay und Verstimmung wie Salamander)
+    // SZ3 a, the probe before the key-range questions: does the partial measurement on the sum of the modes
+    // (`hammerPartialModes`, per partial Σ Im(g·e^(λt)), weighted to 1/k) measure the same as on the computed tone
+    // (hammer contact, longitudinal force, soundboard, left channel, velocity level −8)? At six keys, with the default
+    // and with values close to Salamander (u = 0.25; Decay, Late decay and detune like Salamander)
     const QString variable = qEnvironmentVariable("LUMIVIZ_31D7_MODEN");
     if (variable.isEmpty())
     {
@@ -1513,11 +1517,11 @@ TEST_CASE("Loop Salamander 31d-7 B modes against tone (LUMIVIZ_31D7_MODEN)")
 
 TEST_CASE("Loop Salamander HS-2 extent at the partials (LUMIVIZ_HS2_SAL_UMFANG)")
 {
-    // HS-2 a (S187): `pegelumfang` misst das ganze Signal der ersten 0,3 s (v16 gegen v1) — bei v1 im hohen Diskant zaehlen
-    // Anschlaggeraeusch, Raum und Rauschen mit. Hier je Taste und Ebene, je Kanal: der Pegel des ganzen Signals (wie
-    // `pegelumfang`), die Summe der Teiltoene 1 … 8 zu Beginn (`anfangDb`, nur die Saite), Teilton 1 allein, die Zahl der
-    // gefundenen Teiltoene und das Rauschen vor dem Einsatz. Schreibt die Tafel nach `LUMIVIZ_HS2_SAL_UMFANG=<datei.md>`
-    // und die Umfaenge je Taste nach `<datei>.txt` (Taste, ganz, Teiltoene, Teilton 1 — Mittel der Kanaele).
+    // HS-2 a (S187): `levelRange` measures the whole signal of the first 0.3 s (v16 against v1) — at v1 in the high treble
+    // strike noise, room and noise count along. Here per key and layer, per channel: the level of the whole signal (like
+    // `levelRange`), the sum of the partials 1 … 8 at the beginning (`startDb`, only the string), partial 1 alone, the
+    // number of partials found and the noise before the onset. Writes the table to `LUMIVIZ_HS2_SAL_UMFANG=<datei.md>`
+    // and the ranges per key to `<datei>.txt` (key, whole, partials, partial 1 — mean of the channels).
     const QString variable = qEnvironmentVariable("LUMIVIZ_HS2_SAL_UMFANG");
     const QString folderText = qEnvironmentVariable("LUMIVIZ_SALAMANDER");
     if (variable.isEmpty() || folderText.isEmpty())
@@ -1565,7 +1569,7 @@ TEST_CASE("Loop Salamander HS-2 extent at the partials (LUMIVIZ_HS2_SAL_UMFANG)"
                             }
                         if (sum > 0.0) z.parts[k] = 10.0 * std::log10(sum);
                         if (const PartialBrief* t1 = m.partial(1)) z.t1[k] = t1->startDb;
-                        // wie `pegelZuBeginn`: 10·log10(2·Mittel der Quadrate), bis 5 ms vor dem Einsatz
+                        // like `levelAtStart`: 10·log10(2·mean of the squares), up to 5 ms before the onset
                         const auto before = static_cast<std::size_t>(std::max(0.0, m.onsetS - 0.005) * wav->rate);
                         if (before >= 240)
                         {
@@ -1622,7 +1626,7 @@ TEST_CASE("Loop Salamander HS-2 extent at the partials (LUMIVIZ_HS2_SAL_UMFANG)"
 namespace
 {
 
-/// Steigung der Ausgleichsgeraden y(x); NaN unter sechs Punkten (wie `verdichte`).
+/// Slope of the least-squares line y(x); NaN below six points (like `condense`).
 double hs4Slope(const std::vector<double>& x, const std::vector<double>& y)
 {
     if (x.size() < 6) return std::nan("");
@@ -1642,11 +1646,11 @@ double hs4Slope(const std::vector<double>& x, const std::vector<double>& y)
 
 TEST_CASE("Loop Salamander HS4-1 brightness rechecked (LUMIVIZ_HS4_SAL_HELL)")
 {
-    // HS4-1 a (S187): die Zielgroesse `helligkeit_n` (V1 a: je Kanal Steigung von Teilton n − 1 je dB Teilton 1 ueber
-    // die Ebenen, in denen beide gefunden sind, Median der Kanaele) in vier Fassungen: (A) wie V1 a, (B) je dB der Summe
-    // der Teiltoene 1 … 8, (C) wie A, nur Teiltoene in allen 16 Ebenen beider Kanaele, (D) wie A nur ueber v6 … v16.
-    // Dazu je Ebene die Pegel der Teiltoene gegen Teilton 1 (Mittel der Kanaele) und die Zahl der gefundenen. Schreibt
-    // `<datei.md>` und `<datei>.txt` (Taste, Fassung, Steigungen n = 2 … 8).
+    // HS4-1 a (S187): the target quantity `helligkeit_n` (V1 a: per channel the slope of partial n − 1 per dB of
+    // partial 1 over the layers in which both are found, median of the channels) in four versions: (A) like V1 a, (B)
+    // per dB of the sum of the partials 1 … 8, (C) like A, only partials in all 16 layers of both channels, (D) like A
+    // only over v6 … v16. In addition per layer the levels of the partials against partial 1 (mean of the channels) and
+    // the number of those found. Writes `<datei.md>` and `<datei>.txt` (key, version, slopes n = 2 … 8).
     const QString variable = qEnvironmentVariable("LUMIVIZ_HS4_SAL_HELL");
     const QString folderText = qEnvironmentVariable("LUMIVIZ_SALAMANDER");
     if (variable.isEmpty() || folderText.isEmpty())
@@ -1660,7 +1664,7 @@ TEST_CASE("Loop Salamander HS4-1 brightness rechecked (LUMIVIZ_HS4_SAL_HELL)")
         if (t.midi == 60 || t.midi == 72 || t.midi == 84 || t.midi == 96 || t.midi == 105) keys.push_back(t);
     REQUIRE(keys.size() == 5);
     const lumi::core_models::Fft& fft = lumi::core_models::fft();
-    // je Taste, Ebene, Kanal: Teilton 1 … 8 (NaN = nicht gefunden) und die Summe
+    // per key, layer, channel: partial 1 … 8 (NaN = not found) and the sum
     struct Channel
     {
         std::array<double, 8> t;
@@ -1699,7 +1703,7 @@ TEST_CASE("Loop Salamander HS4-1 brightness rechecked (LUMIVIZ_HS4_SAL_HELL)")
     for (std::size_t i = 0; i < keys.size(); ++i)
     {
         const auto& layers = all[i];
-        // C: Teiltoene, die in allen Ebenen beider Kanaele gefunden sind
+        // C: partials found in all layers of both channels
         std::array<bool, 8> everywhere{};
         for (int n = 1; n <= 8; ++n)
         {

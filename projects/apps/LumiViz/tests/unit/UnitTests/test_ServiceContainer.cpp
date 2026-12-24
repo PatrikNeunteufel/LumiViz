@@ -1,13 +1,13 @@
 /**
  ****************************************************************************************
  * @file   test_ServiceContainer.cpp
- * @brief  Unit-Tests für den ServiceContainer (DI)
+ * @brief  Unit tests for the ServiceContainer (DI)
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  *
- * @note   Portiert/adaptiert aus harvest/tests (NewViz2025, Catch2) auf die
- *         LumiViz-API (registerSingleton/registerInstance/registerTransient/
+ * @note   Ported/adapted from harvest/tests (NewViz2025, Catch2) to the
+ *         LumiViz API (registerSingleton/registerInstance/registerTransient/
  *         resolve/tryResolve/createTransient/has/unregister/clear).
  ****************************************************************************************
  */
@@ -62,7 +62,7 @@ private:
     int m_value = 0;
 };
 
-/// Service mit Abhängigkeit — für Factory-Tests
+/// Service with a dependency — for factory tests
 class IComposite
 {
 public:
@@ -99,7 +99,7 @@ TEST_CASE("ServiceContainer: singleton returns the same instance on every resolu
 
     CHECK(&first == &second);
     CHECK(first.next() == 1);
-    CHECK(second.next() == 2); // gleicher Zustand -> gleiche Instanz
+    CHECK(second.next() == 2); // same state -> same instance
 }
 
 TEST_CASE("ServiceContainer: interface to implementation mapping")
@@ -117,11 +117,11 @@ TEST_CASE("ServiceContainer: registering again replaces the implementation")
     CHECK(c.resolve<IGreeter>().greet() == "Hallo");
 
     c.registerSingleton<IGreeter, EnglishGreeter>();
-    CHECK(c.resolve<IGreeter>().greet() == "Hello"); // alte Instanz verworfen
+    CHECK(c.resolve<IGreeter>().greet() == "Hello"); // old instance discarded
 }
 
 // =============================================================================
-// Factory & Instanz
+// Factory & instance
 // =============================================================================
 
 TEST_CASE("ServiceContainer: factory singleton with dependency resolution")
@@ -160,7 +160,7 @@ TEST_CASE("ServiceContainer: createTransient creates a new instance every time")
 
     CHECK(a.get() != b.get());
     CHECK(a->next() == 1);
-    CHECK(b->next() == 1); // unabhaengiger Zustand
+    CHECK(b->next() == 1); // independent state
 }
 
 TEST_CASE("ServiceContainer: createTransient on something unregistered throws"
@@ -170,10 +170,10 @@ TEST_CASE("ServiceContainer: createTransient on something unregistered throws"
     CHECK_THROWS_AS((void)c.createTransient<ICounter>(), std::runtime_error);
 }
 
-// Bug behoben (Phase 4 Schritt 1, 2026-07-19): tryResolve()/resolve() lieferten
-// fuer TRANSIENT-Services einen Pointer auf eine sofort zerstoerte Instanz
-// (Dangling/UB). Neue Semantik: Transients sind ueber resolve/tryResolve NICHT
-// beziehbar (tryResolve -> nullptr, resolve -> wirft) — Ownership nur ueber
+// Bug fixed (phase 4 step 1, 2026-07-19): for TRANSIENT services, tryResolve()/resolve()
+// returned a pointer to an instance destroyed immediately
+// (dangling/UB). New semantics: transients can NOT be obtained via resolve/tryResolve
+// (tryResolve -> nullptr, resolve -> throws) — ownership only via
 // createTransient().
 TEST_CASE("ServiceContainer: resolve/tryResolve on a transient returns nullptr or throws")
 {
@@ -183,13 +183,13 @@ TEST_CASE("ServiceContainer: resolve/tryResolve on a transient returns nullptr o
     CHECK(c.tryResolve<ICounter>() == nullptr);
     CHECK_THROWS_AS((void)c.resolve<ICounter>(), std::runtime_error);
 
-    // createTransient bleibt der gueltige Weg
+    // createTransient remains the valid way
     auto counter = c.createTransient<ICounter>();
     CHECK(counter->next() == 1);
 }
 
 // =============================================================================
-// Query & Verwaltung
+// Query & management
 // =============================================================================
 
 TEST_CASE("ServiceContainer: has/unregister/clear")

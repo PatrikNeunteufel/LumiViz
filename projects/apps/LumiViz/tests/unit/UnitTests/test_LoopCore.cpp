@@ -1,20 +1,20 @@
 /**
  ****************************************************************************************
- * @file   test_LoopKern.cpp
- * @brief  Loop: Modell, Datei `.lvloop` und Rechenkern
+ * @file   test_LoopCore.cpp
+ * @brief  Loop: model, file `.lvloop` and compute core
  *         (docs/audio/Loop_Konzept.md §4)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton und ohne Fenster. Die Faelle zum Rechenkern zaehlen die gerechneten
- * Abtastwerte nach — bei 44100 Hz, 120 BPM und vier Schritten je Schlag ist
- * ein Schritt 5512,5 Abtastwerte lang.
+ * Without sound and without a window. The cases on the compute core recount the computed
+ * samples — at 44100 Hz, 120 BPM and four steps per beat,
+ * one step is 5512.5 samples long.
  *
- * Die kleinen Loops hier haben einen Schlag je Takt: ein Muster von vier
- * Takten (die kuerzeste Laenge) hat dann 16 Schritte und dauert 88200
- * Abtastwerte.
+ * The small loops here have one beat per bar: a pattern of four
+ * bars (the shortest length) then has 16 steps and lasts 88200
+ * samples.
  ****************************************************************************************
  */
 
@@ -44,11 +44,11 @@ namespace
 {
 
 constexpr int kCoreRate = 44100;
-constexpr std::int64_t kSmall = 88200;  ///< ein Durchlauf des kleinen Loops
+constexpr std::int64_t kSmall = 88200;  ///< one pass of the small loop
 
-/// Ein Loop mit einem Kanal, einem Clip und einem Muster von vier Takten zu
-/// je einem Schlag (16 Schritte), mit EINER Spur. `zeile` nennt die ersten
-/// Schritte, der Rest ist aus.
+/// A loop with one channel, one clip and a pattern of four bars of
+/// one beat each (16 steps), with ONE track. `row` names the first
+/// steps, the rest is off.
 Loop smallLoop(std::vector<double> row, const QString& sound = QStringLiteral("a.wav"))
 {
     Loop loop;
@@ -64,7 +64,7 @@ Loop smallLoop(std::vector<double> row, const QString& sound = QStringLiteral("a
     return loop;
 }
 
-/// Ein Drumkit im Vier-Viertel-Takt: vier Spuren, zwei davon mit demselben Klang.
+/// A drum kit in four-four time: four tracks, two of them with the same sound.
 Loop drumLoop()
 {
     Loop loop;
@@ -83,14 +83,14 @@ Loop drumLoop()
         {1, 0, 0.5, 0},
         std::vector<double>(64, 0.0),
     };
-    m.rows[3][63] = 1.0;  // der letzte Schritt des Musters
+    m.rows[3][63] = 1.0;  // the last step of the pattern
     loop.pattern = {m};
     loop.channels = {{QStringLiteral("K"), true, {{QStringLiteral("Drums"), 0, 1}}}};
     loop.sanitize();
     return loop;
 }
 
-/// Der Loop aus der Datei im Fall „wird so gelesen, wie es dort steht".
+/// The loop from the file in the case "wird so gelesen, wie es dort steht".
 Loop fileLoop(const QString& clapFile)
 {
     Loop loop;
@@ -155,7 +155,7 @@ Sound constantSound(int frames, float value)
     return k;
 }
 
-/// Ein Klang aus festen, unregelmaessigen Werten (links und rechts verschieden).
+/// A sound of fixed, irregular values (left and right different).
 Sound variedSound(int frames, std::uint32_t seed)
 {
     Sound k;
@@ -168,7 +168,7 @@ Sound variedSound(int frames, std::uint32_t seed)
     return k;
 }
 
-/// Klaenge als Werte geteilt, wie der Rechenkern sie nimmt (Stufe 29b): ein leerer wird `nullptr`.
+/// Sounds shared as values, the way the compute core takes them (stage 29b): an empty one becomes `nullptr`.
 Sounds shared(const std::vector<Sound>& values)
 {
     Sounds sounds;
@@ -179,7 +179,7 @@ Sounds shared(const std::vector<Sound>& values)
 std::vector<float> computeRange(const Procedure& procedure, const std::vector<Sound>& sounds, std::int64_t from,
                                  int frames)
 {
-    // mit Unsinn vorbelegt: `rechne` muss den Block ganz ueberschreiben
+    // prefilled with nonsense: `compute` must overwrite the block completely
     std::vector<float> out(static_cast<std::size_t>(frames) * 2, 9.0f);
     compute(procedure, shared(sounds), from, frames, out.data());
     return out;
@@ -193,7 +193,7 @@ float leftAt(const std::vector<float>& block, std::int64_t frame)
 }  // namespace
 
 // =============================================================================
-// Modell und Datei
+// Model and file
 // =============================================================================
 
 TEST_CASE("Loop model: channels; clips and the length of a pass")
@@ -202,10 +202,10 @@ TEST_CASE("Loop model: channels; clips and the length of a pass")
     CHECK(loop.stepsPerBar() == 4);
     REQUIRE(loop.channels.size() == 2u);
     REQUIRE(loop.channels[0].clips.size() == 2u);
-    // ein Clip ist immer ein Vielfaches seines Musters lang
+    // a clip is always a multiple of its pattern in length
     CHECK(loop.clipBars(loop.channels[0].clips[0]) == 8);
     CHECK(loop.clipBars(loop.channels[0].clips[1]) == 4);
-    // der Durchlauf endet mit dem letzten Clip; die Luecke davor ist Stille
+    // the pass ends with the last clip; the gap before it is silence
     CHECK(loop.passBars() == 16);
     CHECK(loop.passSteps() == 64);
     CHECK(loop.passMs() == doctest::Approx(64 * 60000.0 / 97.5 / 4));
@@ -224,7 +224,7 @@ TEST_CASE("Loop model: channels; clips and the length of a pass")
         CHECK(empty.passSteps() == 16);
         CHECK(empty.passMs() == doctest::Approx(2000.0));
         CHECK(empty.soundNames().isEmpty());
-        CHECK(empty.loudness == 0.5);  // die Vorgabe laesst Luft nach oben
+        CHECK(empty.loudness == 0.5);  // the default leaves headroom
     }
     SUBCASE("every sound once; tracks without a sound do not count")
     {
@@ -247,19 +247,19 @@ TEST_CASE("Loop model: sanitize puts nonsense in order")
     loop.swing = 2.0;
     loop.loudness = -1.0;
     Pattern withoutName;
-    withoutName.bars = 0;  // kuerzer als die kuerzeste Laenge (seit S124, B1 a: 1 Takt)
+    withoutName.bars = 0;  // shorter than the shortest length (since S124, B1 a: 1 bar)
     withoutName.lanes = {{QStringLiteral("A"), QStringLiteral("kit:a"), 7.0, -3.0, false},
                        {QStringLiteral("B"), QStringLiteral("kit:b"), 1.0, 0.0, false}};
-    withoutName.rows = {{3.0, -1.0, 0.5}};  // eine Zeile zu wenig, zu kurz, Werte ausserhalb
+    withoutName.rows = {{3.0, -1.0, 0.5}};  // one row too few, too short, values outside
     Pattern doubled;
     doubled.name = QStringLiteral("Pattern 1");
     doubled.bars = 999;
     loop.pattern = {withoutName, doubled};
     loop.channels = {{QStringLiteral("K"),
                      true,
-                     {{QStringLiteral("Pattern 1"), 6, 0},      // spaeter, ohne Wiederholung
-                      {QStringLiteral("Gibtsnicht"), 2, 1},     // ohne Muster
-                      {QStringLiteral("Pattern 1"), -3, 2}}}};  // vor dem Anfang, ueberlappt den ersten
+                     {{QStringLiteral("Pattern 1"), 6, 0},      // later, without a repeat
+                      {QStringLiteral("Gibtsnicht"), 2, 1},     // without a pattern
+                      {QStringLiteral("Pattern 1"), -3, 2}}}};  // before the start, overlaps the first
     QStringList report;
     loop.sanitize(&report);
 
@@ -281,9 +281,9 @@ TEST_CASE("Loop model: sanitize puts nonsense in order")
     CHECK(loop.pattern[0].rows[0][3] == 0.0);
     CHECK(loop.pattern[0].rows[1].size() == loop.pattern[0].rows[0].size());
 
-    // der Clip ohne Muster ist weg; die beiden anderen: sortiert, ab Takt 0,
-    // der fruehere endet nach 2 x 1 Takt, der spaetere bleibt bei Takt 6 (bis S124, mit 4 Takten, rueckte er
-    // auf 8 — dass ein ueberlappender Clip nach hinten rueckt, prueft test_LoopDrumEditor.cpp, „setzeMusterTakte")
+    // the clip without a pattern is gone; the two others: sorted, from bar 0,
+    // the earlier one ends after 2 x 1 bar, the later one stays at bar 6 (up to S124, with 4 bars, it moved
+    // to 8 — that an overlapping clip moves back is checked by test_LoopDrumEditor.cpp, "setPatternBars")
     REQUIRE(loop.channels[0].clips.size() == 2u);
     CHECK(loop.channels[0].clips[0] == LoopClip{QStringLiteral("Pattern 1"), 0, 2});
     CHECK(loop.channels[0].clips[1] == LoopClip{QStringLiteral("Pattern 1"), 6, 1});
@@ -337,7 +337,7 @@ TEST_CASE("Loop file: a file is read as it stands")
         QJsonObject newer = doc.object();
         QJsonArray pattern = newer.value(QStringLiteral("patterns")).toArray();
         QJsonObject first = pattern[0].toObject();
-        // `instrument` kennt das Programm seit S110 (Stufe 9a) — eine Art, die es nicht gibt
+        // the program has known `instrument` since S110 (stage 9a) — a kind that does not exist
         first[QStringLiteral("kind")] = QStringLiteral("vocals");
         pattern[0] = first;
         newer[QStringLiteral("patterns")] = pattern;
@@ -354,13 +354,13 @@ TEST_CASE("Loop file: a file is read as it stands")
 
 TEST_CASE("Loop file: the effects on the clip are in version 3 and version 2 is still read")
 {
-    // Entscheide Patrik S113: E2 b (jeder Clip eigene Effekte), F2 a (Feld
-    // `effects` am Clip, Fassung 3)
+    // Decisions Patrik S113: E2 b (every clip its own effects), F2 a (field
+    // `effects` on the clip, version 3)
     Loop loop = fileLoop(QStringLiteral("samples/clap.wav"));
     REQUIRE(loop.channels[0].clips.size() == 2u);
     CHECK(!loop.channels[0].clips[0].effects.anyOn());
-    // das Sample des Loops gibt es hier nicht — das steht im Bericht und
-    // gehoert nicht zur Frage; alles andere darin waere ein Befund
+    // the sample of the loop does not exist here — that is in the report and
+    // is not part of the question; anything else in it would be a finding
     const auto missingFilesOnly = [](const QStringList& report) {
         return std::all_of(report.begin(), report.end(),
                            [](const QString& row) { return row.startsWith(QStringLiteral("File not found: ")); });
@@ -369,7 +369,25 @@ TEST_CASE("Loop file: the effects on the clip are in version 3 and version 2 is 
     SUBCASE("a clip without effects does not carry the field; version 3 is written")
     {
         const QJsonObject json = alsJson(loop);
-        CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);  // seit S157: Stimme und Versatz je Note (14, test_LoopNotenStimme.cpp); seit S144: frozen am Clip (13, test_LoopFreeze.cpp); seit S140: die Spuren ueber der Zeit (12, test_LoopZeitspur.cpp); seit S139: der Fader je Kanal (11, test_LoopKern.cpp); seit S136: Legato, Slide, Bend (10, test_LoopSpielweise.cpp); S134: Strum, Anschlaege, Artikulationen (9, test_LoopSpielweise.cpp); S132: die Saite einer Note und String choice (8, test_LoopSaiten.cpp); S124: fxOn am Clip (E1 a, 7), Muster ab 1 Takt (B1 a, 6); S118: die Reihe `path` am Clip (test_LoopBausteine.cpp); S115: Drum-Spuren mit eigenem Sample oder Instrument (4)
+        CHECK(json.value(QStringLiteral("version")).toInt() == kLoopFormatVersion);  // since S157: voice and offset per note
+                                                                                     // (14, test_LoopNoteVoice.cpp); since
+                                                                                     // S144: frozen on the clip (13,
+                                                                                     // test_LoopFreeze.cpp); since S140: the
+                                                                                     // lanes over time (12,
+                                                                                     // test_LoopTimeLane.cpp); since S139: the
+                                                                                     // fader per channel (11,
+                                                                                     // test_LoopCore.cpp); since S136: Legato,
+                                                                                     // Slide, Bend (10,
+                                                                                     // test_LoopArticulation.cpp); S134: strum,
+                                                                                     // strokes, articulations (9,
+                                                                                     // test_LoopArticulation.cpp); S132: the
+                                                                                     // string of a note and String choice (8,
+                                                                                     // test_LoopStringSets.cpp); S124: fxOn on
+                                                                                     // the clip (E1 a, 7), patterns from 1 bar
+                                                                                     // (B1 a, 6); S118: the chain `path` on the
+                                                                                     // clip (test_LoopEffectBlocks.cpp); S115:
+                                                                                     // drum tracks with a sample of their own
+                                                                                     // or an instrument (4)
         const QJsonObject clip =
             json.value(QStringLiteral("channels")).toArray()[0].toObject().value(QStringLiteral("clips")).toArray()[0].toObject();
         CHECK(!clip.contains(QStringLiteral("effects")));
@@ -380,14 +398,14 @@ TEST_CASE("Loop file: the effects on the clip are in version 3 and version 2 is 
         ClipEffects& e = loop.channels[0].clips[1].effects;
         e.hole<ClipDistortion>() = {true, 0.7, 0.2, 0.5};
         e.hole<ClipEcho>() = {true, EchoTime::Quarter, 0.6, 0.1, 0.8};
-        e.hole<ClipHall>().seconds = 3.5;  // aus, aber eingestellt: der Wert bleibt
+        e.hole<ClipHall>().seconds = 3.5;  // off, but set: the value stays
         CHECK(loop.channels[0].clips[1].effects.anyOn());
 
         const QJsonObject json = alsJson(loop);
         const QJsonArray clips =
             json.value(QStringLiteral("channels")).toArray()[0].toObject().value(QStringLiteral("clips")).toArray();
         CHECK(!clips[0].toObject().contains(QStringLiteral("path")));
-        // seit Fassung 5 die Reihe `path`: Distortion, Echo, Reverb — in der Folge, in der sie dazukamen
+        // since version 5 the chain `path`: Distortion, Echo, Reverb — in the order in which they were added
         const QJsonArray series = clips[1].toObject().value(QStringLiteral("path")).toArray();
         REQUIRE(series.size() == 3);
         CHECK(series[0].toObject().value(QStringLiteral("type")).toString() == QStringLiteral("distortion"));
@@ -417,7 +435,7 @@ TEST_CASE("Loop file: the effects on the clip are in version 3 and version 2 is 
     SUBCASE("a newer version is read and reported")
     {
         QJsonObject tomorrow = alsJson(loop);
-        tomorrow[QStringLiteral("version")] = tomorrow.value(QStringLiteral("version")).toInt() + 1;  // eine Fassung von morgen
+        tomorrow[QStringLiteral("version")] = tomorrow.value(QStringLiteral("version")).toInt() + 1;  // a version of tomorrow
         Loop loaded;
         QStringList report;
         REQUIRE(fromJson(tomorrow, loaded, {}, &report));
@@ -486,7 +504,7 @@ TEST_CASE("Loop file: save and load; sample paths relative to the file")
     CHECK(content.contains("\"samples/clap.wav\""));
     CHECK(content.contains("\"kit:kick\""));
     CHECK(!content.contains(folder.path().toUtf8()));
-    // die Schritte einer Spur stehen auf EINER Zeile
+    // the steps of a track are on ONE line
     CHECK(content.contains("[1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0]"));
 
     Loop loaded;
@@ -518,7 +536,7 @@ TEST_CASE("Loop file: save and load; sample paths relative to the file")
 
 TEST_CASE("Loop file: the example in asset/loop loads without a report and its sounds are in the kit")
 {
-    // .../projects/apps/LumiViz/tests/unit/UnitTests -> Wurzel des Repos
+    // .../projects/apps/LumiViz/tests/unit/UnitTests -> root of the repo
     QDir root = QFileInfo(QString::fromLocal8Bit(__FILE__)).absoluteDir();
     for (int i = 0; i < 6; ++i) root.cdUp();
     const QDir folder(root.filePath(QStringLiteral("asset/loop")));
@@ -539,7 +557,7 @@ TEST_CASE("Loop file: the example in asset/loop loads without a report and its s
         const QString file = QStringLiteral("kit/%1.wav").arg(sound.mid(4));
         CHECK_MESSAGE(folder.exists(file), file.toStdString());
     }
-    // jeder Klang des Kits kommt im Beispiel vor
+    // every sound of the kit occurs in the example
     for (const QString& file : QDir(folder.filePath(QStringLiteral("kit"))).entryList({QStringLiteral("*.wav")}))
     {
         const QString sound = QStringLiteral("kit:") + QFileInfo(file).completeBaseName();
@@ -548,7 +566,7 @@ TEST_CASE("Loop file: the example in asset/loop loads without a report and its s
 }
 
 // =============================================================================
-// Rechenkern: der Ablauf
+// Compute core: the procedure
 // =============================================================================
 
 TEST_CASE("Loop procedure: voices; positions and volumes of the strikes")
@@ -558,16 +576,16 @@ TEST_CASE("Loop procedure: voices; positions and volumes of the strikes")
 
     CHECK(procedure.rate == kCoreRate);
     CHECK(procedure.stepFrames == doctest::Approx(5512.5));
-    CHECK(procedure.passFrames == 352800);  // vier Takte zu 16 Schritten
+    CHECK(procedure.passFrames == 352800);  // four bars of 16 steps
     CHECK(procedure.soundNames == QStringList{QStringLiteral("kit:kick"), QStringLiteral("kit:snare"),
                                            QStringLiteral("kit:hat_closed")});
-    // je Spur eine Stimme; zwei Spuren teilen sich den Klang, nicht die Stimme
+    // one voice per track; two tracks share the sound, not the voice
     REQUIRE(procedure.voices.size() == 4u);
     CHECK(procedure.voices[0].sound == 0);
     CHECK(procedure.voices[1].sound == 1);
     CHECK(procedure.voices[2].sound == 2);
     CHECK(procedure.voices[3].sound == 0);
-    // Kick auf 1, 5, 9, 13 des ersten Takts
+    // kick on 1, 5, 9, 13 of the first bar
     const std::vector<Strike>& kick = procedure.voices[0].strikes;
     REQUIRE(kick.size() == 4u);
     CHECK(kick[0].frame == 0);
@@ -576,18 +594,18 @@ TEST_CASE("Loop procedure: voices; positions and volumes of the strikes")
     CHECK(kick[3].frame == 66150);
     CHECK(kick[0].left == 1.0f);
     CHECK(kick[0].right == 1.0f);
-    // Snare: Spur 0.9
+    // snare: track 0.9
     REQUIRE(procedure.voices[1].strikes.size() == 2u);
     CHECK(procedure.voices[1].strikes[0].left == doctest::Approx(0.9f));
-    // Hi-Hat: Spur 0.6, Panorama 0.2 nach rechts — links faellt ab, rechts bleibt
+    // hi-hat: track 0.6, panorama 0.2 to the right — left drops, right stays
     const std::vector<Strike>& hiHat = procedure.voices[2].strikes;
     REQUIRE(hiHat.size() == 2u);
     CHECK(hiHat[0].left == doctest::Approx(0.48f));
     CHECK(hiHat[0].right == doctest::Approx(0.6f));
-    CHECK(hiHat[1].frame == 11025);  // Schritt 3
+    CHECK(hiHat[1].frame == 11025);  // step 3
     CHECK(hiHat[1].left == doctest::Approx(0.24f));
     CHECK(hiHat[1].right == doctest::Approx(0.3f));
-    // der letzte Schritt des Musters: 63 x 5512,5 = 347287,5
+    // the last step of the pattern: 63 x 5512.5 = 347287.5
     REQUIRE(procedure.voices[3].strikes.size() == 1u);
     CHECK(procedure.voices[3].strikes[0].frame == 347288);
 
@@ -618,7 +636,7 @@ TEST_CASE("Loop procedure: voices; positions and volumes of the strikes")
         loop.channels[0].clips[0].repeats = 2;
         const Procedure doubled = plane(loop, kCoreRate);
         CHECK(doubled.passFrames == 2 * 352800);
-        REQUIRE(doubled.voices.size() == 4u);  // dieselben Stimmen, mehr Schlaege
+        REQUIRE(doubled.voices.size() == 4u);  // the same voices, more beats
         REQUIRE(doubled.voices[0].strikes.size() == 8u);
         CHECK(doubled.voices[0].strikes[4].frame == 352800);
         CHECK(doubled.voices[0].strikes[7].frame == 352800 + 66150);
@@ -673,39 +691,39 @@ TEST_CASE("Loop procedure: swing delays every second step")
         const std::vector<Strike>& s = straight.voices[0].strikes;
         REQUIRE(s.size() == 4u);
         CHECK(straight.passFrames == kSmall);
-        CHECK(s[1].frame == 5513);   // 5512,5 gerundet
+        CHECK(s[1].frame == 5513);   // 5512.5 rounded
         CHECK(s[2].frame == 11025);
-        CHECK(s[3].frame == 16538);  // 16537,5 gerundet
+        CHECK(s[3].frame == 16538);  // 16537.5 rounded
     }
-    loop.swing = 1.0;  // ein halber Schritt
+    loop.swing = 1.0;  // half a step
     {
         const Procedure full = plane(loop, kCoreRate);
         const std::vector<Strike>& s = full.voices[0].strikes;
         CHECK(full.passFrames == kSmall);
         CHECK(s[0].frame == 0);
-        CHECK(s[1].frame == 8269);   // 1,5 Schritte = 8268,75
-        CHECK(s[2].frame == 11025);  // der dritte bleibt
-        CHECK(s[3].frame == 19294);  // 3,5 Schritte = 19293,75
+        CHECK(s[1].frame == 8269);   // 1.5 steps = 8268.75
+        CHECK(s[2].frame == 11025);  // the third stays
+        CHECK(s[3].frame == 19294);  // 3.5 steps = 19293.75
     }
     loop.swing = 0.5;
-    CHECK(plane(loop, kCoreRate).voices[0].strikes[1].frame == 6891);  // 1,25 Schritte = 6890,625
+    CHECK(plane(loop, kCoreRate).voices[0].strikes[1].frame == 6891);  // 1.25 steps = 6890.625
 }
 
 // =============================================================================
-// Rechenkern: die Abtastwerte
+// Compute core: the samples
 // =============================================================================
 
 TEST_CASE("Loop core: every strike lies on the sample with its volume")
 {
     const Procedure procedure = plane(smallLoop({1, 0, 0.5, 0}), kCoreRate);
     Sound sound;
-    sound.data = {0.1f, -0.1f, 0.2f, -0.2f, 0.3f, -0.3f};  // drei Abtastwerte, rechts gespiegelt
+    sound.data = {0.1f, -0.1f, 0.2f, -0.2f, 0.3f, -0.3f};  // three samples, mirrored on the right
     const std::vector<float> block = computeRange(procedure, {sound}, 0, static_cast<int>(2 * kSmall));
 
     int isPlaying = 0;
     for (std::size_t i = 0; i < block.size(); i += 2)
         if (block[i] != 0.0f) ++isPlaying;
-    CHECK(isPlaying == 12);  // zwei Schlaege, zwei Durchlaeufe, je drei Abtastwerte
+    CHECK(isPlaying == 12);  // two beats, two passes, three samples each
     CHECK(leftAt(block, 0) == 0.1f);
     CHECK(block[1] == -0.1f);
     CHECK(leftAt(block, 1) == 0.2f);
@@ -714,7 +732,7 @@ TEST_CASE("Loop core: every strike lies on the sample with its volume")
     CHECK(leftAt(block, 11024) == 0.0f);
     CHECK(leftAt(block, 11025) == 0.1f * 0.5f);
     CHECK(leftAt(block, 11027) == 0.3f * 0.5f);
-    // der zweite Durchlauf
+    // the second pass
     CHECK(leftAt(block, kSmall - 1) == 0.0f);
     CHECK(leftAt(block, kSmall) == 0.1f);
     CHECK(leftAt(block, kSmall + 11026) == 0.2f * 0.5f);
@@ -722,7 +740,7 @@ TEST_CASE("Loop core: every strike lies on the sample with its volume")
 
 TEST_CASE("Loop core: the same values no matter in which blocks and from where it is computed")
 {
-    // zwei Kanaele, zwei Muster, ein wiederholter Clip, Swing; drei Klaenge
+    // two channels, two patterns, a repeated clip, swing; three sounds
     Loop loop;
     loop.loudness = 1.0;
     loop.beatsPerBar = 1;
@@ -747,9 +765,9 @@ TEST_CASE("Loop core: the same values no matter in which blocks and from where i
     REQUIRE(procedure.passFrames == 2 * kSmall);
     REQUIRE(procedure.soundNames.size() == 3);
     REQUIRE(procedure.voices.size() == 4u);
-    // Klaenge verschieden lang: kuerzer und laenger als der Abstand der Schlaege
+    // sounds of different length: shorter and longer than the distance of the beats
     const std::vector<Sound> sounds = {variedSound(3000, 1), variedSound(9000, 2), variedSound(20000, 4)};
-    const int total = static_cast<int>(3 * 2 * kSmall);  // drei Durchlaeufe
+    const int total = static_cast<int>(3 * 2 * kSmall);  // three passes
     const std::vector<float> inOnePiece = computeRange(procedure, sounds, 0, total);
 
     SUBCASE("in unequal blocks")
@@ -794,18 +812,18 @@ TEST_CASE("Loop core: the same values no matter in which blocks and from where i
 
 TEST_CASE("Loop core: a new strike cuts off the sounding one of the same voice")
 {
-    // zwei Schlaege im Abstand von 5513 Abtastwerten, der Klang ist 10000 lang
+    // two beats 5513 samples apart, the sound is 10000 long
     const Procedure procedure = plane(smallLoop({1, 1, 0, 0}), kCoreRate);
     const std::vector<float> block = computeRange(procedure, {constantSound(10000, 1.0f)}, 0, 22050);
 
-    CHECK(leftAt(block, 5512) == 1.0f);                   // der erste allein
-    CHECK(leftAt(block, 5513) == 2.0f);                   // der zweite setzt ein, der erste noch voll
-    CHECK(leftAt(block, 5513 + 32) == 1.5f);              // der erste auf halbem Weg
+    CHECK(leftAt(block, 5512) == 1.0f);                   // the first alone
+    CHECK(leftAt(block, 5513) == 2.0f);                   // the second sets in, the first still full
+    CHECK(leftAt(block, 5513 + 32) == 1.5f);              // the first halfway
     CHECK(leftAt(block, 5513 + 63) == 1.0f + 1.0f / 64.0f);
-    CHECK(leftAt(block, 5513 + kCutFrames) == 1.0f);  // der erste ist weg
+    CHECK(leftAt(block, 5513 + kCutFrames) == 1.0f);  // the first is gone
     CHECK(leftAt(block, 9999) == 1.0f);
-    CHECK(leftAt(block, 10000) == 1.0f);                  // ohne Schnitt endete der erste hier
-    CHECK(leftAt(block, 5513 + 9999) == 1.0f);            // der zweite klingt aus
+    CHECK(leftAt(block, 10000) == 1.0f);                  // without the cut the first would end here
+    CHECK(leftAt(block, 5513 + 9999) == 1.0f);            // the second dies away
     CHECK(leftAt(block, 5513 + 10000) == 0.0f);
 
     SUBCASE("different voices do not cut each other — they add up")
@@ -816,25 +834,25 @@ TEST_CASE("Loop core: a new strike cuts off the sounding one of the same voice")
         loop.sanitize();
         const std::vector<float> both =
             computeRange(plane(loop, kCoreRate), {constantSound(10000, 1.0f)}, 0, 22050);
-        CHECK(leftAt(both, 5513 + 200) == 2.0f);  // weit hinter jeder Blende: beide voll
+        CHECK(leftAt(both, 5513 + 200) == 2.0f);  // far behind any fade: both full
         CHECK(leftAt(both, 9999) == 2.0f);
-        CHECK(leftAt(both, 10000) == 1.0f);       // der erste ist ausgeklungen
+        CHECK(leftAt(both, 10000) == 1.0f);       // the first has died away
     }
 }
 
 TEST_CASE("Loop core: the release tail reaches into the next pass and before the first there is none")
 {
-    // ein Schlag auf dem letzten Schritt (15 x 5512,5 = 82687,5), der Klang ist 10000 lang
+    // a beat on the last step (15 x 5512.5 = 82687.5), the sound is 10000 long
     std::vector<double> row(16, 0.0);
     row[15] = 1.0;
     const Procedure procedure = plane(smallLoop(row), kCoreRate);
     const std::vector<float> block =
         computeRange(procedure, {constantSound(10000, 1.0f)}, 0, static_cast<int>(2 * kSmall));
 
-    CHECK(leftAt(block, 0) == 0.0f);  // kein Ausklang eines Durchlaufs davor
+    CHECK(leftAt(block, 0) == 0.0f);  // no release tail of a pass before it
     CHECK(leftAt(block, 82687) == 0.0f);
     CHECK(leftAt(block, 82688) == 1.0f);
-    CHECK(leftAt(block, kSmall) == 1.0f);  // ueber die Grenze hinweg
+    CHECK(leftAt(block, kSmall) == 1.0f);  // across the boundary
     CHECK(leftAt(block, 92687) == 1.0f);
     CHECK(leftAt(block, 92688) == 0.0f);
     CHECK(leftAt(block, kSmall + 82688) == 1.0f);
@@ -850,7 +868,7 @@ TEST_CASE("Loop core: where there is nothing to play there is silence")
         Loop empty;
         empty.sanitize();
         const Procedure procedure = plane(empty, kCoreRate);
-        CHECK(procedure.passFrames == kSmall);  // ein Takt zu 16 Schritten
+        CHECK(procedure.passFrames == kSmall);  // one bar of 16 steps
         CHECK(still(computeRange(procedure, {}, 0, 1000)));
     }
     SUBCASE("a voice without a sound")

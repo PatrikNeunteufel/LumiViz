@@ -1,40 +1,41 @@
 /**
  ****************************************************************************************
- * @file   test_InstrumentModelsBlech.cpp
- * @brief  InstrumentModels, Stufe 34m: Klasse 7 (Lippe und Rohr) — der Kern `lipReed` in Rechenfassung 2 (34m-7b, LR28 a)
- *         (docs/audio/Instrumente_IC_Konzept.md §6, Teilplan 34m-7)
+ * @file   test_InstrumentModelsBrass.cpp
+ * @brief  InstrumentModels, stage 34m: class 7 (lip and tube) — the core `lipReed` in algorithm version 2 (34m-7b, LR28 a)
+ *         (docs/audio/Instrumente_IC_Konzept.md §6, sub-plan 34m-7)
  *
  * @author Patrik Neunteufel
- * @date   Dezember 2026
+ * @date   December 2026
  *
  * @details
- * Ohne Qt-Anwendung, ohne Ton, ohne Engine.
+ * Without a Qt application, without sound, without an engine.
  *
- * - Tafel, Fabrik, Vorlagen, Werte hin und zurueck.
- * - Der Rohr-Kern unter `gemeinsam/Rohr` an geschlossenen Faellen (aus IC `test_gemeinsam`).
- * - Das Spiel: spielbare Tasten und Zielton (LR17 a, LR22 a, LR19 a, LR10 a), Ruhespalt als Gesetz (LR25 a), β_eff aus dem
- *   Brassiness-Potential gegen die Herleitung §7.3 (LR13 a), Blasdruck (LR14 a).
- * - **Der Kern gegen die Analyse an je drei Toenen** (fertig, wenn von 34m-7b): an der Lippenfrequenz des Tals der Analyse
- *   an der genauen Eingangsimpedanz die Schwelle des Kerns im Zeitbereich (Posaune und Trompete mit dem Mass des
- *   Pruefstands, das Alphorn am Ton nach §4.3) und ihr Ton, dazu der Pegel: der abgestrahlte Druck des Kerns je Fluss der
- *   Lippe an den Teiltoenen gegen die genaue Uebertragung mit dem Abstrahlgesetz nach LR26 a.
- * - Das Verhalten mit fester Steuerung: Schmettern hebt den Schwerpunkt (LR12 a, LR13 a), Kette mit Zug, Vibrato, Growl,
- *   Daempfer, Wah-Wah, Determinismus, innere Groesse ueber den Kern.
+ * - Table, factory, presets, values there and back.
+ * - The tube core under `gemeinsam/Rohr` on closed-form cases (from IC `test_gemeinsam`).
+ * - The performance: playable keys and target tone (LR17 a, LR22 a, LR19 a, LR10 a), rest gap as a law (LR25 a), β_eff
+ *   from the brassiness potential against the derivation §7.3 (LR13 a), blowing pressure (LR14 a).
+ * - **The core against the analysis at three tones each** (done when of 34m-7b): at the lip frequency of the valley of the
+ *   analysis at the exact input impedance the threshold of the core in the time domain (trombone and trumpet with the
+ *   measure of the test bench, the alphorn at the tone after §4.3) and its tone, plus the level: the radiated pressure
+ *   of the core per flow of the lip at the partials against the exact transfer with the radiation law after LR26 a.
+ * - The behavior with a fixed control: brassiness raises the centroid (LR12 a, LR13 a), chain with slide, vibrato, growl,
+ *   mutes, wah-wah, determinism, inner quantity through the core.
  *
- * Entfernt mit 34m-7b (LR28 a): die Abdruecke Bit fuer Bit gegen IC (`werte/blech_ic.txt`) und der Stimmer Bit fuer Bit
- * (BS1 a, `werte/blech_stimmung_ic.txt`) — sie belegten die Uebernahme der Rechenfassung 1 (S247, Journal J91–J93); die
- * Schleife mit Kessel (`Rohrschleife`); die IC-Faelle, die an der IC-Stimmung hingen (Posaune und Trompete auf ±10 Cent je
- * Note, Alphorn gegen Marcinnò mit der Bohrung der Vorlage) — der Waechter „jede Taste spricht an“ kam mit 34m-7e.
+ * Removed with 34m-7b (LR28 a): the fingerprints bit for bit against IC (`werte/blech_ic.txt`) and the tuner bit for bit
+ * (BS1 a, `werte/blech_stimmung_ic.txt`) — they evidenced the takeover of algorithm version 1 (S247, journal J91–J93); the
+ * loop with a cup (`Rohrschleife`); the IC cases that depended on the IC tuning (trombone and trumpet to ±10 cents per
+ * note, alphorn against Marcinnò with the bore of the preset) — the guard "every key speaks" came with 34m-7e.
  *
- * Seit 34m-7c die Rechenzeit (skalar gegen AVX), seit 34m-7d der Stimmer, seit 34m-7e **der Waechter „jede Taste des
- * Umfangs spricht an“** (WB1 a): jedes Instrument durch seinen Stimmer gestimmt (rund 2½ min fuer alle drei), dann jede
- * Taste bei pp, mf, ff ueber den Kern — der Ton steht, liegt auf ±10 Cent, und pp < mf < ff im Pegel; die bekannten
- * Abweichungen mit Wert; rot bei absichtlich verstimmten Werten. Seit 34m-7f **die Bezugsdatei `werte/blech_ic.txt` der
- * Rechenfassung 2** (vom Kern geschrieben mit `LUMIVIZ_BLECH_BEZUG_SCHREIBEN=1`, Journal J95): 49 Abdruecke Bit fuer Bit mit
- * der Stimmung der Datei, die Stimmung selbst vergleicht der Waechter; und **der Messfall der Zielgroessen aus 34m-6**
- * (`LUMIVIZ_34M_MESSUNG=<datei.md>`). Seit S275 (K1) **der Waechter der Periodizitaet**: jede Taste bei pp, mf, ff, die
- * Energie neben den Teiltoenen; was ueber −40 dB liegt, steht mit Wert in `werte/blech_periodisch.txt` (bekannte
- * Abweichung bis K1-1, neu mit `LUMIVIZ_BLECH_PERIODISCH_SCHREIBEN=1`).
+ * Since 34m-7c the compute time (scalar against AVX), since 34m-7d the tuner, since 34m-7e **the guard "every key of the
+ * key range speaks"** (WB1 a): every instrument tuned by its tuner (about 2½ min for all three), then every
+ * key at pp, mf, ff through the core — the tone is stable, lies within ±10 cents, and pp < mf < ff in level; the known
+ * deviations with their value; red with deliberately detuned values. Since 34m-7f **the reference file
+ * `werte/blech_ic.txt` of algorithm version 2** (written by the core with `LUMIVIZ_BLECH_BEZUG_SCHREIBEN=1`, journal
+ * J95): 49 fingerprints bit for bit with the tuning of the file, the tuning itself is compared by the guard; and **the
+ * measurement case of the target quantities from 34m-6** (`LUMIVIZ_34M_MESSUNG=<datei.md>`). Since S275 (K1) **the
+ * guard of periodicity**: every key at pp, mf, ff, the energy beside the partials; whatever lies above −40 dB is listed
+ * with its value in `werte/blech_periodisch.txt` (known deviation until K1-1, rewritten with
+ * `LUMIVIZ_BLECH_PERIODISCH_SCHREIBEN=1`).
  ****************************************************************************************
  */
 
@@ -97,13 +98,13 @@ const Preset& templateValue(std::string_view name)
     return presets().front();
 }
 
-/// Das Tal der Analyse an der genauen Eingangsimpedanz: Lippenfrequenz, Schwelle, Ton.
+/// The valley of the analysis at the exact input impedance: lip frequency, threshold, tone.
 struct Place
 {
     double lipHz = 0.0, pressurePa = 0.0, hz = 0.0;
 };
 
-/// Je Spitze (1 … ) das Tal; `ziel` > 0: die Spitze naechst diesem Ton (Alphorn: n · Fis1).
+/// The valley per peak (1 … ); `target` > 0: the peak nearest to this tone (alphorn: n · F♯1).
 Place placeOfPeak(const BrassPerformance& s, std::size_t peak, double extra = 0.0)
 {
     const std::vector<lumi::measure::PeakThreshold> je =
@@ -127,7 +128,7 @@ Place placeAtTone(const BrassPerformance& s, double target)
 
 int firstKey(const BrassPerformance& s) { return s.keys.empty() ? s.noteMin : s.keys.front().note; }
 
-/// Ein Ton mit fester Lippe (`lippeHz`), festem Druck und Zusatzlaenge; innere Groessen gemerkt.
+/// A tone with a fixed lip (`lipHz`), fixed pressure and extra length; inner quantities recorded.
 std::vector<float> play(const BrassPerformance& s, double lipHz, double pressurePa, double durationS, BrassInner& inner, double extra = 0.0,
                           BrassStroke* modification = nullptr)
 {
@@ -151,7 +152,7 @@ std::vector<float> play(const BrassPerformance& s, double lipHz, double pressure
     return t;
 }
 
-/// Die Antwort einer Folge bei f im Fenster [von, bis) s mit Hann-Fenster.
+/// The response of a sequence at f in the window [from, to) s with a Hann window.
 Complex window(const std::vector<double>& x, double hz, double fromS, double toS)
 {
     const auto i0 = static_cast<std::size_t>(fromS * kRate), i1 = std::min(x.size(), static_cast<std::size_t>(toS * kRate));
@@ -164,11 +165,12 @@ Complex window(const std::vector<double>& x, double hz, double fromS, double toS
     return s;
 }
 
-/// Der Pegel: an den Teiltoenen des Grundtons der abgestrahlte Druck des Kerns je Fluss der Lippe gegen die genaue
-/// Uebertragung (`AbstrahlungJeFluss` der ganzen Bohrung, LR26 a); groesste Abweichung in dB an den Teiltoenen bis
-/// `bisHz` mit Fluss ueber 1 % des staerksten. Linear (β = 0), damit der Weg vom Fluss zum Druck linear ist. Gemessen im
-/// eingeschwungenen Ton (Fenster 3–4 s; bis S273 1,0–1,6 s — am Alphorn nach LR11-2 a lag das im Einschwingen, 0,68 statt
-/// 0,23 dB bei einem Filter, das den Teilton auf 0,003 dB trifft: Proben `2026-12-14_S274_zr1.md` §5).
+/// The level: at the partials of the fundamental the radiated pressure of the core per flow of the lip against the exact
+/// transfer (`RadiationPerFlow` of the whole bore, LR26 a); largest deviation in dB at the partials up to
+/// `toHz` with a flow above 1 % of the strongest one. Linear (β = 0) so that the path from flow to pressure is linear.
+/// Measured in the steady tone (window 3–4 s; until S273 1.0–1.6 s — on the alphorn after LR11-2 a that lay within the
+/// attack transient, 0.68 instead of 0.23 dB with a filter that hits the partial to 0.003 dB: probes
+/// `2026-12-14_S274_zr1.md` §5).
 double levelAgainstTransfer(BrassPerformance s, const Place& o, double toHz, std::string& rows)
 {
     s.beta = 0.0;
@@ -176,7 +178,7 @@ double levelAgainstTransfer(BrassPerformance s, const Place& o, double toHz, std
     (void)play(s, o.lipHz, 2.0 * o.pressurePa, 4.0, inner);
     const std::vector<double>& u = inner.flow;
     std::vector<double> p = inner.sum;
-    // der Grundton: groesster Betrag des Flusses um den Ton der Analyse
+    // the fundamental: largest magnitude of the flow around the tone of the analysis
     double f0 = o.hz, best = 0.0;
     for (double f = 0.97 * o.hz; f <= 1.03 * o.hz; f += 0.02)
     {
@@ -254,8 +256,9 @@ TEST_CASE("InstrumentModels 34m-7b core lipReed: table; factory; presets; values
     {
         CAPTURE(v.name);
         Values w = valuesOf(v);
-        // ungestimmt: richteWerte meldet genau die leeren gestimmten Kurven (seit 34m-8 zehn: dazu Oeffnung pp / mf / ff, Nachklang;
-        // seit S272 21: dazu zehn Stufen und die Dynamik, BD1 a, BD3 a; seit S282 22: dazu der Anteil der Lippe, ST1-2 a)
+        // untuned: sanitizeValues reports exactly the empty tuned curves (ten since 34m-8: additionally opening pp / mf
+        // / ff, tail; 21 since S272: additionally ten steps and the dynamics, BD1 a, BD3 a; 22 since S282: additionally
+        // the share of the lip, ST1-2 a)
         const std::vector<std::string> f = sanitizeValues(t.table, w);
         CHECK(f.size() == 22);
         for (const std::string& e : f) CHECK_MESSAGE(e.find("tuned value empty") != std::string::npos, e);
@@ -269,7 +272,7 @@ TEST_CASE("InstrumentModels 34m-7b core lipReed: table; factory; presets; values
         REQUIRE(s.prepared != nullptr);
         if (s.resonator == Resonator::Modal)
         {
-            // RT3 e: die Pole der Bohrung und zwei des Hochpasses ueber dem Band (K und der reelle Pol)
+            // RT3 e: the poles of the bore and two of the high-pass above the band (K and the real pole)
             CHECK(s.prepared->impedance.pol.size() == static_cast<std::size_t>(s.modalPole) + 2);
             CHECK(s.prepared->output.fir.size() == 1024);
         }
@@ -298,7 +301,7 @@ TEST_CASE("InstrumentModels 34m-2 IC test_gemeinsam: tube — cylinder open and 
     const std::vector<ImpedanceMode> zu = impedanceModes(b, 1100.0, false, 1.0);
     REQUIRE(zu.size() >= 3);
     for (int n = 1; n <= 3; ++n) CHECK(zu[static_cast<std::size_t>(n - 1)].hz == doctest::Approx(cylinderPeakHz(0.5, n, false)).epsilon(1e-5));
-    // mit Verlusten und Abstrahlung: tiefer — Endkorrektur 0,6133·a und die langsamere Welle der Wandverluste
+    // with losses and radiation: lower — end correction 0.6133·a and the slower wave of the wall losses
     b.losses = true;
     b.end = Termination::Open;
     const std::vector<ImpedanceMode> real = impedanceModes(b, 1200.0, false, 1.0);
@@ -308,7 +311,7 @@ TEST_CASE("InstrumentModels 34m-2 IC test_gemeinsam: tube — cylinder open and 
     CHECK(real[0].hz == doctest::Approx(f0 / (1.0 + eps)).epsilon(1e-3));
     CHECK(real[0].q > 10.0);
     CHECK(real[0].q < 200.0);
-    // ein Kegel: halbe Stufe aendert die Spitzen kaum
+    // a cone: half the step hardly changes the peaks
     Bore cone;
     cone.sections = {{0.6, 0.005, 0.03}};
     const std::vector<ImpedanceMode> k1 = impedanceModes(cone, 1500.0, false, 1.0);
@@ -317,7 +320,7 @@ TEST_CASE("InstrumentModels 34m-2 IC test_gemeinsam: tube — cylinder open and 
     const std::vector<ImpedanceMode> k2 = impedanceModes(cone2, 1500.0, false, 1.0);
     REQUIRE(k1.size() == k2.size());
     for (std::size_t i = 0; i < k1.size(); ++i) CHECK(k1[i].hz == doctest::Approx(k2[i].hz).epsilon(1e-3));
-    // der Kern: Antwort auf einen Flussstoss gleich der Summe der Moden Σ C s/(s² + βs + ω²)
+    // the core: response to a flow impulse equals the sum of the modes Σ C s/(s² + βs + ω²)
     TubeCore core(real, 48000.0);
     std::vector<double> p(48000);
     for (std::size_t i = 0; i < p.size(); ++i)
@@ -347,14 +350,14 @@ TEST_CASE("InstrumentModels 34m-7b performance: keys; target tone; rest gap; bet
     const BrassPerformance& p = templateValue("trombone").performance;
     const BrassPerformance& al = templateValue("alphorn").performance;
     const BrassPerformance& tr = templateValue("trumpet").performance;
-    // LR17 a: B♭1 und 41 … 74
+    // LR17 a: B♭1 and 41 … 74
     CHECK(playable(p, 34));
     for (int n = 35; n <= 40; ++n) CHECK_FALSE(playable(p, n));
     for (int n = 41; n <= 74; ++n) CHECK(playable(p, n));
     CHECK_FALSE(playable(p, 75));
     CHECK(targetToneHz(p, 69) == doctest::Approx(440.0));
-    // LR22 a: 54 … 82 mit den Standardgriffen (34m-7d: Bit k = Ventil k; klingend, notiert zwei Halbtoene hoeher —
-    // Dis4 (notiert F4) Griff 1, F4 und B♭4 offen, H3 (notiert Cis4) Griff 123, Fis3 (notiert Gis3) Griff 23)
+    // LR22 a: 54 … 82 with the standard fingerings (34m-7d: bit k = valve k; sounding, written two semitones higher —
+    // D♯4 (written F4) fingering 1, F4 and B♭4 open, B3 (written C♯4) fingering 123, F♯3 (written G♯3) fingering 23)
     REQUIRE(tr.keys.size() == 29);
     for (const Key& t : tr.keys) CHECK(t.naturalTone == 0);
     const auto gripOf = [&](int note) {
@@ -370,16 +373,16 @@ TEST_CASE("InstrumentModels 34m-7b performance: keys; target tone; rest gap; bet
     CHECK(playable(tr, 54));
     CHECK(playable(tr, 82));
     CHECK_FALSE(playable(tr, 83));
-    // BF2 a, LR10 a: Naturtoene 2 … 18 auf ihren Tasten, auf n · Fis1
+    // BF2 a, LR10 a: natural tones 2 … 18 on their keys, at n · F♯1
     REQUIRE(al.keys.size() == 17);
     CHECK(playable(al, 42));
     CHECK_FALSE(playable(al, 43));
     CHECK(targetToneHz(al, 42) == doctest::Approx(2.0 * kFis1));
     CHECK(targetToneHz(al, 66) == doctest::Approx(8.0 * kFis1));
-    CHECK(targetToneHz(al, 72) == doctest::Approx(11.0 * kFis1));  // das Alphorn-Fa, 49 Cent unter C5
+    CHECK(targetToneHz(al, 72) == doctest::Approx(11.0 * kFis1));  // the alphorn fa, 49 cents below C5
     CHECK(targetToneHz(al, 80) == doctest::Approx(18.0 * kFis1));
     for (int n = 81; n <= 83; ++n) CHECK_FALSE(playable(al, n));
-    // LR25 a, LW1 a, NG1 a: ein Lippengesetz fuer alle drei
+    // LR25 a, LW1 a, NG1 a: one lip law for all three
     for (const BrassPerformance* x : {&p, &tr, &al})
     {
         CHECK(restGap(*x, 210.0) == doctest::Approx(0.49e-3));
@@ -394,11 +397,11 @@ TEST_CASE("InstrumentModels 34m-7b performance: keys; target tone; rest gap; bet
         CHECK(x->airC == 26.85);
         CHECK(x->pressureMaxPa == 25000.0);
     }
-    CHECK(p.slideExtra == 0.02);  // NG2 a: nur die Posaune hat einen Zug
+    CHECK(p.slideExtra == 0.02);  // NG2 a: only the trombone has a slide
     CHECK(p.slidePositionCent == 30.0);
     CHECK(tr.slideExtra == 0.0);
     CHECK(al.slideExtra == 0.0);
-    // LR13 a gegen die Herleitung §7.3 (Posaune 1. Lage 1,96, 7. Lage 1,63); das Alphorn ohne Schmettern
+    // LR13 a against the derivation §7.3 (trombone 1st position 1.96, 7th position 1.63); the alphorn without brassiness
     MESSAGE("beta_eff trombone 1st / 7th position " << effectiveBeta(p, 0.0) << " / " << effectiveBeta(p, kSlideConn88HM) << ", trumpet open / all valves "
                                              << effectiveBeta(tr, 0.0) << " / " << effectiveBeta(tr, kAllValvesM));
     CHECK(effectiveBeta(p, 0.0) == doctest::Approx(1.96).epsilon(0.01));
@@ -413,7 +416,7 @@ TEST_CASE("InstrumentModels 34m-7b performance: keys; target tone; rest gap; bet
     CHECK(blowingPressure(s, 58, 0.5) == doctest::Approx(1250.0 * std::sqrt(3400.0 / 1250.0)));
     s.endPerNote = curveFromPoints({{34, 2000.0}, {74, 2000.0}});
     CHECK(blowingPressure(s, 58, 1.0) == doctest::Approx(2000.0));
-    // eine nicht spielbare Taste klingt nicht
+    // a key that is not playable does not sound
     BrassStroke a;
     a.chain = {{0.0, 37, 300.0}};
     std::vector<float> t;
@@ -428,7 +431,7 @@ TEST_CASE("InstrumentModels 34m-7b core against the analysis at three tones each
     {
         std::string name;
         const BrassPerformance* performance;
-        std::size_t peak;  ///< Posaune, Trompete: Spitze; Alphorn: Naturton
+        std::size_t peak;  ///< trombone, trumpet: peak; alphorn: natural tone
     };
     const BrassPerformance& p = templateValue("trombone").performance;
     const BrassPerformance& tr = templateValue("trumpet").performance;
@@ -464,30 +467,32 @@ TEST_CASE("InstrumentModels 34m-7b core against the analysis at three tones each
         CAPTURE(f.peak);
         REQUIRE(r.c.pressurePa > 0.0);
         CHECK_FALSE(r.c.belowFrom);
-        // §2.3: Posaune C/A 1,001–1,055, Ton +0,5 … +1,8 Cent; Trompete 0,984–1,008, −1,2 … +2,0; §10.2 Alphorn 1,008–1,039
+        // §2.3: trombone C/A 1.001–1.055, tone +0.5 … +1.8 cents; trumpet 0.984–1.008, −1.2 … +2.0; §10.2 alphorn
+        // 1.008–1.039
         CHECK(factor >= 0.97);
         CHECK(factor <= 1.10);
         CHECK(std::abs(c) <= 4.0);
-        // Rechenfassung 4 (S293): der Ton sitzt an der Resonanz, hohe Teiltoene laufen oefter um — die Daempfung der Huelle
-        // cos²(πf/f_s) je Umlauf (J98) ist bei 5,6 kHz 1,2 dB; gemessen Trompete 1,11 / 1,13 / 1,20 dB, Posaune bis 0,75 dB, je am
-        // hoechsten Teilton unter 6 kHz. Grenzen: an der Schleife ein Umlauf bei 6 kHz (1,4 dB), Alphorn (modal) 0,6 dB
-        // SS1-1 a (S277): an der Trompete bekannte Abweichung bis 1,0 dB — die Huelle der Rechenfassung 3 setzt zwischen
-        // zwei Stoessen das Mittel zweier Nachbarn an die Kante und daempft linear bis cos²(πf/f_s) je Umlauf (gemessen
-        // 0,62 / 0,93 dB; Journal J98); Posaune und Alphorn weiter 0,6 dB
+        // Algorithm version 4 (S293): the tone sits on the resonance, high partials go round more often — the damping
+        // of the envelope cos²(πf/f_s) per round trip (J98) is 1.2 dB at 5.6 kHz; measured trumpet 1.11 / 1.13 / 1.20
+        // dB, trombone up to 0.75 dB, each at the highest partial below 6 kHz. Limits: on the loop one round trip at 6
+        // kHz (1.4 dB), alphorn (modal) 0.6 dB SS1-1 a (S277): on the trumpet a known deviation up to 1.0 dB — the
+        // envelope of algorithm version 3 puts, between two shocks, the mean of two neighbors at the edge and damps
+        // linearly down to cos²(πf/f_s) per round trip (measured 0.62 / 0.93 dB; journal J98); trombone and alphorn
+        // still 0.6 dB
         CHECK(r.level <= (f.name == "Alphorn" ? 0.6 : 1.4));
     }
 }
 
 namespace
 {
-Values valuesFromEvidence(const Preset& v);  // unten, aus werte/blech_ic.txt
+Values valuesFromEvidence(const Preset& v);  // below, from werte/blech_ic.txt
 }
 
 TEST_CASE("InstrumentModels 34m-7b behavior: brassiness; chain with slide; vibrato; growl; mutes; wah-wah")
 {
     const BrassPerformance& p = templateValue("trombone").performance;
     const Place o4 = placeOfPeak(p, 4);
-    // Schmettern (LR12 a, LR13 a; §7.3: Schwerpunkt an Spitze 4 bei 3 x Schwelle 838 statt 619 Hz mit β = 1,2)
+    // Brassiness (LR12 a, LR13 a; §7.3: centroid at peak 4 at 3 x threshold 838 instead of 619 Hz with β = 1.2)
     {
         BrassPerformance linear = p;
         linear.beta = 0.0;
@@ -498,7 +503,7 @@ TEST_CASE("InstrumentModels 34m-7b behavior: brassiness; chain with slide; vibra
         MESSAGE("Brassiness at peak 4 at 3 x threshold: centroid " << sm << " Hz, linear " << so << " Hz");
         CHECK(sm > 1.1 * so);
     }
-    // Kette mit Zug: zwei Noten, die zweite einen Ganzton tiefer ueber den Zug
+    // chain with slide: two notes, the second a whole tone lower through the slide
     {
         const double wholeLength = length(p.bore.input) + p.bore.cylinderLengthM + length(p.bore.rest);
         const double z2 = wholeLength * (std::exp2(2.0 / 12.0) - 1.0);
@@ -512,7 +517,7 @@ TEST_CASE("InstrumentModels 34m-7b behavior: brassiness; chain with slide; vibra
         MESSAGE("Chain: second note " << cent(m.playingHz, o4.hz * std::exp2(-2.0 / 12.0)) << " cents beside a whole tone below the first tone");
         CHECK(std::abs(cent(m.playingHz, o4.hz * std::exp2(-2.0 / 12.0))) < 15.0);
     }
-    // Vibrato der Lippe moduliert den Ton
+    // vibrato of the lip modulates the tone
     {
         BrassStroke v;
         v.chain = {{0.0, 58, o4.lipHz}};
@@ -532,7 +537,7 @@ TEST_CASE("InstrumentModels 34m-7b behavior: brassiness; chain with slide; vibra
             }
         CHECK(cent(hi, lo) > 5.0);
     }
-    // Growl aendert den Ton; der Daempfer (Cup) ist leiser
+    // growl changes the tone; the mute (Cup) is softer
     {
         BrassStroke g;
         g.chain = {{0.0, 58, o4.lipHz, true}};
@@ -551,7 +556,7 @@ TEST_CASE("InstrumentModels 34m-7b behavior: brassiness; chain with slide; vibra
         MESSAGE("Cup with a fixed lip: " << 20.0 * std::log10(rms(withD.sum, 0.5, 0.8) / rms(withoutD.sum, 0.5, 0.8)) << " dB");
         CHECK(withD.sum != withoutD.sum);
     }
-    // die Daempfer am gestimmten Instrument (wie gespielt): je Daempfer der Pegel gegen offen und die Verstimmung
+    // the mutes on the tuned instrument (as played): per mute the level against open and the detune
     {
         const BrassPerformance g = performanceFrom(valuesFromEvidence(templateValue("trombone")));
         const std::vector<int> keys = {41, 46, 50, 53, 58, 62, 65, 70};
@@ -594,7 +599,7 @@ TEST_CASE("InstrumentModels 34m-7b behavior: brassiness; chain with slide; vibra
                 CHECK(db[db.size() / 2] < 0.0);
             }
     }
-    // Wah-Wah am Harmon: die Hand schliesst und oeffnet, der Pegel folgt
+    // wah-wah on the Harmon: the hand closes and opens, the level follows
     {
         REQUIRE(p.dampers.size() >= 3);
         BrassStroke w;
@@ -628,7 +633,8 @@ TEST_CASE("InstrumentModels 34m-7b determinism across threads; inner quantity mo
     for (std::size_t i = 0; i < 2; ++i) compute(i, a[i]);
     parallelJe(2, [&](std::size_t i) { compute(i, b[i]); }, 2);
     for (std::size_t i = 0; i < 2; ++i) CHECK(a[i] == b[i]);
-    // ueber den Kern mit gestimmten Werten (je Kurve ein Punkt: die Lippe am Tal der Analyse, Schwelle der Analyse)
+    // through the core with tuned values (one point per curve: the lip at the valley of the analysis, threshold of the
+    // analysis)
     Values w = valuesOf(templateValue("trombone"));
     const int note = 58;
     const auto onePoint = [&](double x) {
@@ -644,13 +650,13 @@ TEST_CASE("InstrumentModels 34m-7b determinism across threads; inner quantity mo
     w.set(std::string(kSlide), onePoint(0.0));
     w.set(std::string(kThreshold), onePoint(op.pressurePa));
     w.set(std::string(kEnd), onePoint(1e5));
-    // 34m-8: die Lippe beginnt in Ruhe (Oeffnung 0, wie vor LR16 a neu), Nachklang 1 s
+    // 34m-8: the lip starts at rest (opening 0, as new before LR16 a), tail 1 s
     for (const std::string_view n : {kOpening, kOpeningSoft, kOpeningLoud}) w.set(std::string(n), onePoint(0.0));
     w.set(std::string(kTail), onePoint(1.0));
-    // BD1 a, BD3 a (S272): Staerke je Stufe linear, Dynamik 20 dB — der Fall spielt Stufe 0
+    // BD1 a, BD3 a (S272): strength per level linear, dynamics 20 dB — the case plays level 0
     for (int s = 0; s < dynamics::kLevels; ++s) w.set(dynamics::levelName(s), onePoint(1.0 + dynamics::velocityLevelDb(s) / 20.0));
     w.set(std::string(dynamics::kDynamics), onePoint(20.0));
-    w.set(std::string(kLipShare), onePoint(1.0));  // ST1-2 a (S282): geht nicht in den Ton ein
+    w.set(std::string(kLipShare), onePoint(1.0));  // ST1-2 a (S282): does not enter the tone
     const std::vector<std::string> f = sanitizeValues(coreType().table, w);
     REQUIRE_MESSAGE(f.empty(), (f.empty() ? std::string() : f.front()));
     std::vector<std::string> errorText;
@@ -670,7 +676,7 @@ TEST_CASE("InstrumentModels 34m-7b determinism across threads; inner quantity mo
     std::vector<float> kt;
     computeBrassTone(ps, ka, kt, 28800);
     for (std::size_t i = 0; i + 240 < cup.size(); i += 997) CHECK(kt[i] == static_cast<float>(cup[i] / ps.outputReference));
-    // der Ton klingt
+    // the tone sounds
     double e = 0.0;
     for (const float x : t) e += double(x) * x;
     CHECK(e > 0.0);
@@ -679,14 +685,15 @@ TEST_CASE("InstrumentModels 34m-7b determinism across threads; inner quantity mo
 namespace
 {
 
-/// 34m-7c: ein Ton mit fester Steuerung (Lippe, Zusatzlaenge, Blasdruck), wie er fuer die Rechenzeit gemessen wird.
+/// 34m-7c: a tone with a fixed control (lip, extra length, blowing pressure) as it is measured for the compute time.
 struct TimeCase
 {
     std::string name;
     const BrassPerformance* performance = nullptr;
     BrassStroke stroke;
     BrassController controller;
-    bool controlled = true;  ///< false: ueber den Weg der App (Kurven des Spiels, Expression je Frame, 34m-8)
+    bool controlled = true;  ///< false: through the path of the app (curves of the performance, Expression per frame,
+                             ///< 34m-8)
 };
 
 Values valuesFromEvidence(const Preset& v);
@@ -703,8 +710,8 @@ std::vector<float> computeTimeCase(const TimeCase& f, double durationS)
     return t;
 }
 
-/// Die Faelle der Rechenzeit: je Instrument ein ruhiger Ton, dazu die Posaune mit dem Zug zwischen den Saetzen (zwei Saetze
-/// je Takt) und mit Harmon und halb geschlossener Hand (vier Saetze je Takt, der schwerste Fall der Schleife).
+/// The cases of the compute time: a quiet tone per instrument, plus the trombone with the slide between the sets (two sets
+/// per tick) and with Harmon and a half-closed hand (four sets per tick, the heaviest case of the loop).
 std::vector<TimeCase> timeCases()
 {
     const BrassPerformance& p = templateValue("trombone").performance;
@@ -728,12 +735,12 @@ std::vector<TimeCase> timeCases()
         return f;
     };
     const Place oz = placeOfPeak(p, 4, z2);
-    // die Hand stets in Bewegung: Wah-Wah 4 Hz von zu nach offen und zurueck, ueber den ganzen Ton
+    // the hand always in motion: wah-wah 4 Hz from closed to open and back, over the whole tone
     TimeCase moved = fall("Posaune, Zug zwei Halbtoene, Harmon mit Hand stets bewegt (Wah 4 Hz)", p, oz, z2, 2, true);
     moved.stroke.wah.clear();
     for (int k = 0; k <= 80; ++k) moved.stroke.wah.emplace_back(0.125 * k, k % 2 == 0 ? 0.0 : 1.0);
-    // dazu der Zug stets in Bewegung: eine Kette von 8 Noten je Sekunde zwischen Zug zu und zwei Halbtoenen (der Zug
-    // erreicht sein Ziel nicht ganz, er wandert fast jeden Takt)
+    // plus the slide always in motion: a chain of 8 notes per second between slide closed and two semitones (the slide
+    // does not quite reach its target, it wanders almost every tick)
     TimeCase chain = moved;
     chain.name = "Posaune, Kette 8 Noten je s ueber den Zug, Harmon mit Hand stets bewegt (schwerster Fall)";
     const Place o0 = placeOfPeak(p, 4);
@@ -747,8 +754,8 @@ std::vector<TimeCase> timeCases()
         chain.controller.lipPerNote.push_back(1.0);
         chain.controller.extra.push_back(bottom ? z2 : 0.0);
     }
-    // 34m-8 (S272): ueber den Weg der App mit den gestimmten Kurven aus werte/blech_ic.txt an der mittleren spielbaren
-    // Taste — die Expression ruhend 0,5 und laufend (Crescendo 0 → 1 ueber 2 s: Blasdruck und Lippe je Frame)
+    // 34m-8 (S272): through the path of the app with the tuned curves from werte/blech_ic.txt at the middle playable
+    // key — the Expression resting at 0.5 and running (crescendo 0 → 1 over 2 s: blowing pressure and lip per frame)
     static const std::vector<BrassPerformance> tuned = [] {
         std::vector<BrassPerformance> v;
         for (const char* n : {"trombone", "trumpet", "alphorn"}) v.push_back(performanceFrom(valuesFromEvidence(templateValue(n))));
@@ -763,8 +770,8 @@ std::vector<TimeCase> timeCases()
         for (int n = s.noteMin; n <= s.noteMax; ++n)
             if (playable(s, n)) keys.push_back(n);
         const int note = keys[keys.size() / 2];
-        // je Fall die Punkte der Spur Expression: ruhend 0,5 und 1 (ein Punkt), laufend konstant 0,5 (zwei gleiche Punkte:
-        // der Rechenweg ohne Aenderung der Physik), laufend Crescendo 0 → 1
+        // per case the points of the lane Expression: resting 0.5 and 1 (one point), running constant 0.5 (two equal
+        // points: the computing path without a change of the physics), running crescendo 0 → 1
         const std::vector<std::pair<std::string, std::vector<LanePoint>>> kinds = {
             {"ruhend 0,5", {{0, 0.5}}},
             {"ruhend 1", {{0, 1.0}}},
@@ -810,7 +817,7 @@ TEST_CASE("InstrumentModels 34m-7c dot product with AVX bit for bit as scalar; o
     }
     const PathReset back;
     CHECK(std::string(tickPath()) == "avx");
-    // am Skalarprodukt: Laengen mit jedem Rest, die Laengen der Filter, Werte ueber viele Groessenordnungen
+    // on the scalar product: lengths with every remainder, the lengths of the filters, values over many orders of magnitude
     std::uint64_t z = 0x9E3779B97F4A7C15ull;
     const auto random = [&] {
         z ^= z << 13;
@@ -831,7 +838,7 @@ TEST_CASE("InstrumentModels 34m-7c dot product with AVX bit for bit as scalar; o
             setTickPath(SimdSelection::Avx);
             const double v = dotProduct(a.data() + offset, b.data(), n);
             CHECK_MESSAGE(s == v, "n " << n << ", offset " << offset << ": " << s << " against " << v);
-            // gegen die Summe in long double der Reihe nach: nur Rundung
+            // against the sum in long double in sequence: only rounding
             long double exact = 0.0L, magnitude = 0.0L;
             for (std::size_t j = 0; j < n; ++j)
             {
@@ -839,7 +846,7 @@ TEST_CASE("InstrumentModels 34m-7c dot product with AVX bit for bit as scalar; o
                 magnitude += std::abs(static_cast<long double>(a[j + offset]) * b[j]);
             }
             CHECK(std::abs(static_cast<long double>(s) - exact) <= 1e-14L * magnitude);
-            // das lineare Mischen zweier Filter (Zug, Hand)
+            // the linear mixing of two filters (slide, hand)
             std::vector<double> ms(n), mv(n);
             setTickPath(SimdSelection::Scalar);
             mixLinear(a.data() + offset, b.data(), 0.3, ms.data(), n);
@@ -847,8 +854,8 @@ TEST_CASE("InstrumentModels 34m-7c dot product with AVX bit for bit as scalar; o
             mixLinear(a.data() + offset, b.data(), 0.3, mv.data(), n);
             CHECK_MESSAGE(ms == mv, "Mixing n " << n << ", offset " << offset);
         }
-    // an der Polbank: Laengen mit jedem Rest bis zur Bank des Alphorns; je Takt skalar gegen AVX, beide gegen
-    // std::complex mit der Summe der Reihe nach (dieselben Zustaende, die Summe nur in anderer Reihenfolge gerundet)
+    // on the pole bank: lengths with every remainder up to the bank of the alphorn; per tick scalar against AVX, both
+    // against std::complex with the sum in sequence (the same states, the sum just rounded in another order)
     for (std::size_t n : {0, 1, 3, 4, 5, 8, 113})
     {
         std::vector<Complex> pol(n), weight(n);
@@ -883,7 +890,7 @@ TEST_CASE("InstrumentModels 34m-7c dot product with AVX bit for bit as scalar; o
         CHECK_MESSAGE(isNear, "Polbank " << n << " poles: against std::complex");
         CHECK(bs.size() == n);
     }
-    // am ganzen Ton: jede Art der Schleife und der modale Weg
+    // on the whole tone: every kind of the loop and the modal path
     for (const TimeCase& f : timeCases())
     {
         setTickPath(SimdSelection::Scalar);
@@ -918,7 +925,7 @@ TEST_CASE("InstrumentModels 34m-7c measurement case compute time (LUMIVIZ_34M7C_
        << "| Fall | skalar s | skalar % Echtzeit | AVX s | AVX % Echtzeit | skalar / AVX |\n|---|---|---|---|---|---|\n";
     for (const TimeCase& f : timeCases())
     {
-        (void)computeTimeCase(f, 0.05);  // Vorbereitung gemerkt
+        (void)computeTimeCase(f, 0.05);  // preparation remembered
         double best[2] = {1e300, 1e300};
         for (int r = 0; r < times; ++r)
             for (int w = 0; w < 2; ++w)
@@ -947,7 +954,7 @@ TEST_CASE("InstrumentModels 34m-7d tuner at two keys each: pp; mf; ff to ±10 ce
         std::string templateValue;
         std::vector<int> keys;
     };
-    // Posaune B♭2 und F3 (der Zug stimmt); Trompete F4 (offen) und C5 (Griff 1); Alphorn Naturtoene 8 und 12
+    // trombone B♭2 and F3 (the slide tunes); trumpet F4 (open) and C5 (fingering 1); alphorn natural tones 8 and 12
     const std::vector<Fall> cases = {{"trombone", {46, 53}}, {"trumpet", {65, 72}}, {"alphorn", {66, 73}}};
     for (const Fall& f : cases)
     {
@@ -959,7 +966,8 @@ TEST_CASE("InstrumentModels 34m-7d tuner at two keys each: pp; mf; ff to ±10 ce
         {
             INFO(f.templateValue << " key " << r.note);
             CHECK(r.thresholdPa > 0.0);
-            // am Alphorn erreicht der Ton an der Schwelle nicht jeden Naturton (am 8. nicht, §6.2): dann vom Tal aus
+            // on the alphorn the tone at the threshold does not reach every natural tone (not at the 8th, §6.2): then
+            // from the valley
             if (f.templateValue != "alphorn") CHECK(r.placeOnTone);
             for (std::size_t k = 0; k < 3; ++k)
             {
@@ -974,7 +982,7 @@ TEST_CASE("InstrumentModels 34m-7d tuner at two keys each: pp; mf; ff to ±10 ce
                               << r.strength[2].levelDbA << ", end " << r.endFactor << " S (" << r.endReason << "), " << r.seconds << " s");
         }
         for (const Curve* k : {&st.lip, &st.lipSoft, &st.lipLoud, &st.tension, &st.threshold, &st.end}) CHECK(k->points.size() == f.keys.size());
-        // die gestimmten Werte spielen den Ton ueber den Kern: mf auf der Taste
+        // the tuned values play the tone through the core: mf on the key
         BrassPerformance g = s;
         g.lipPerNote = st.lip;
         g.lipPerNoteSoft = st.lipSoft;
@@ -1064,12 +1072,12 @@ TEST_CASE("InstrumentModels 34m-7d measurement case tuner over the key range (LU
     MESSAGE("written: " << std::string(target));
 }
 
-// --- 34m-7f: die Bezugsdatei werte/blech_ic.txt der Rechenfassung 2 ---------------------------------------------------
+// --- 34m-7f: the reference file werte/blech_ic.txt of algorithm version 2 ---------------------------------------------------
 
 namespace
 {
 
-constexpr std::int64_t kFingerprintFrames = 28800;  // 0,6 s bei 48 kHz, wie der Beleg der Rechenfassung 1
+constexpr std::int64_t kFingerprintFrames = 28800;  // 0.6 s at 48 kHz, like the evidence of algorithm version 1
 
 std::string hexOf(double x)
 {
@@ -1106,11 +1114,11 @@ const std::vector<std::string>& tunedNames()
     return withVelocityLevels;
 }
 
-/// Die Bezugsdatei: Abdruecke, je Instrument und gestimmtem Wert die Punkte.
+/// The reference file: fingerprints, per instrument and tuned value the points.
 struct Evidence
 {
     std::map<std::string, std::string> fingerprint;
-    std::map<std::string, std::string> referenceLv;  ///< 34m-9 (NT1 a): je Instrument der Bezug als Hex der 64 Bit
+    std::map<std::string, std::string> referenceLv;  ///< 34m-9 (NT1 a): per instrument the reference as hex of the 64 bits
     std::map<std::string, std::map<std::string, std::vector<NoteValue>>> curves;
 };
 
@@ -1144,7 +1152,7 @@ const Evidence& evidence()
     return b;
 }
 
-/// Die Werte einer Vorlage mit der Stimmung aus der Datei (Bezug 1).
+/// The values of a preset with the tuning from the file (reference 1).
 Values valuesFromEvidence(const Preset& v)
 {
     Values w = valuesOf(v);
@@ -1156,14 +1164,15 @@ Values valuesFromEvidence(const Preset& v)
         k.origin = "werte/blech_ic.txt";
         w.set(n, k);
     }
-    w.set(std::string(kReference), 1.0);  // der Bezug kommt mit 34m-9 (Kopf der Datei)
+    w.set(std::string(kReference), 1.0);  // the reference comes with 34m-9 (header of the file)
     const std::vector<std::string> f = sanitizeValues(coreType().table, w);
     REQUIRE_MESSAGE(f.empty(), v.name << ": " << (f.empty() ? std::string() : f.front()));
     return w;
 }
 
-/// Die Faelle der Abdruecke je Spiel: tief / mitte / hoch der spielbaren Tasten bei Expression 0 / 0,5 / 1 (0,4 s gehalten),
-/// an der Mitte Vibrato, Bend, Kette, Fall, Doit, Growl, mit Schleife die Daempfer und Wah-Wah am Harmon.
+/// The cases of the fingerprints per performance: low / middle / high of the playable keys at Expression 0 / 0.5 / 1
+/// (held for 0.4 s), at the middle vibrato, bend, chain, fall, doit, growl, with the loop the mutes and wah-wah on the
+/// Harmon.
 std::vector<std::pair<std::string, BrassStroke>> fingerprintCases(const std::string& name, const BrassPerformance& s)
 {
     std::vector<int> keys;
@@ -1207,7 +1216,7 @@ std::vector<std::pair<std::string, BrassStroke>> fingerprintCases(const std::str
     a = tone(center, 0.5);
     a.chain.front().growl = true;
     f.emplace_back(m + "_growl", a);
-    // BD1 a, BD3 a (S272): die Anschlagstufe ueber den Auftrag — −6 dB ueber der Dynamik, −30 dB darunter (Rest als Pegel)
+    // BD1 a, BD3 a (S272): the velocity level through the job — −6 dB above the dynamics, −30 dB below (rest as level)
     for (const int velocityLevel : {-6, -30})
     {
         const ToneJob isOpen = singleNote(center, targetToneHz(s, center), velocityLevel, static_cast<Frames>(0.4 * kRate), static_cast<Frames>(0.4 * kRate), kRate);
@@ -1240,7 +1249,7 @@ std::string fingerprintOf(const BrassPerformance& s, const BrassStroke& a)
 namespace
 {
 
-/// Was der Waechter an einer Taste bei einer Staerke hoert.
+/// What the guard hears at one key at one strength.
 struct Heard
 {
     int note = 0;
@@ -1249,7 +1258,7 @@ struct Heard
     double cent = 0.0, la = -200.0;
 };
 
-/// Die gestimmten Werte einer Vorlage, wie sie der Stimmer liefert (der Weg von `InstrumentTuneTool`).
+/// The tuned values of a preset as the tuner delivers them (the path of `InstrumentTuneTool`).
 Values tuned(const Preset& v)
 {
     Values w = valuesOf(v);
@@ -1262,9 +1271,9 @@ Values tuned(const Preset& v)
     return w;
 }
 
-/// Jede spielbare Taste bei pp, mf, ff ueber den Kern (Blasdruck nach LR14 a aus den gestimmten Kurven), gemessen wie der
-/// Stimmer: der Ton steht (Hub im Kessel ueber dem halben Blasdruck, das letzte Fenster von 0,6 s gegen das 1,2 s davor auf
-/// 3 %), Grundton und Pegel in 1 m aus `BlechMessung`.
+/// Every playable key at pp, mf, ff through the core (blowing pressure after LR14 a from the tuned curves), measured
+/// like the tuner: the tone is stable (swing in the cup above half the blowing pressure, the last window of 0.6 s
+/// against the 1.2 s before it to 3 %), fundamental and level at 1 m from `BlechMessung`.
 std::vector<Heard> hearKeyRange(const BrassPerformance& s)
 {
     std::vector<Heard> h;
@@ -1294,8 +1303,8 @@ std::vector<Heard> hearKeyRange(const BrassPerformance& s)
     return h;
 }
 
-/// Die Befunde: Taste und Staerke, an denen der Ton nicht steht oder ±10 Cent verfehlt, und Tasten, an denen der Pegel
-/// nicht pp < mf < ff steigt (Staerke 3).
+/// The findings: key and strength at which the tone is not stable or misses ±10 cents, and keys at which the level
+/// does not rise pp < mf < ff (strength 3).
 std::vector<std::pair<int, std::size_t>> findings(const std::vector<Heard>& h)
 {
     std::vector<std::pair<int, std::size_t>> b;
@@ -1310,8 +1319,8 @@ std::vector<std::pair<int, std::size_t>> findings(const std::vector<Heard>& h)
 
 TEST_CASE("InstrumentModels 34m-7e guard: every key of the range speaks (WB1 a) and it is red with detuned values")
 {
-    // die bekannten Abweichungen mit Wert (Messfall 34m-7d): Taste, Staerke (3 = Pegel nicht steigend), erwartete Cent
-    // (NaN = steht nicht bzw. Pegel), Grund
+    // the known deviations with their value (measurement case 34m-7d): key, strength (3 = level not rising), expected cents
+    // (NaN = not stable, or level), reason
     struct Known
     {
         std::string templateValue;
@@ -1321,10 +1330,11 @@ TEST_CASE("InstrumentModels 34m-7e guard: every key of the range speaks (WB1 a) 
         std::string reason;
     };
     const std::vector<Known> known = {
-        // S293 (Rechenfassung 4): Trompete H3 mit Griff 123 (bis S292 +15,6 / +12,3 Cent) liegt jetzt auf ±10 Cent (LF2 a)
+        // S293 (algorithm version 4): trumpet B3 with fingering 123 (until S292 +15.6 / +12.3 cents) is now within ±10
+        // cents (LF2 a)
         {"alphorn", 80, 3, std::numeric_limits<double>::quiet_NaN(), "18. Naturton: mf und ff beide am Deckel 25 kPa (BF2 a)"},
-        // S277 (34m-10c, SS1 a): Posaune D5 „ff am Ende der Kennlinie leiser als mf“ (§9.7 Punkt 5) besteht nicht mehr —
-        // mit der Stossregel nach der Flaechenregel waechst das ff dort (dynamicRange 6,2 → 9,1 dB)
+        // S277 (34m-10c, SS1 a): trombone D5 "ff softer than mf at the end of the characteristic curve" (§9.7 item 5)
+        // no longer exists — with the shock rule after the equal-area rule the ff grows there (dynamicRange 6.2 → 9.1 dB)
     };
     BrassPerformance detuned;
     for (const Preset& v : presets())
@@ -1332,7 +1342,7 @@ TEST_CASE("InstrumentModels 34m-7e guard: every key of the range speaks (WB1 a) 
         const auto t0 = std::chrono::steady_clock::now();
         const Values w = tuned(v);
         const double tuningS = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-        // die Stimmung Bit fuer Bit wie in werte/blech_ic.txt (34m-7f; neu schreiben mit LUMIVIZ_BLECH_BEZUG_SCHREIBEN=1)
+        // the tuning bit for bit as in werte/blech_ic.txt (34m-7f; rewrite with LUMIVIZ_BLECH_BEZUG_SCHREIBEN=1)
         for (const std::string& n : tunedNames())
         {
             INFO(v.name << " " << n);
@@ -1353,7 +1363,7 @@ TEST_CASE("InstrumentModels 34m-7e guard: every key of the range speaks (WB1 a) 
             MESSAGE("known: " << v.name << " " << note << " / " << strength << " — " << matches->reason << ", " << heard->cent << " Cent");
             if (!std::isnan(matches->cent)) CHECK(std::abs(heard->cent - matches->cent) <= 5.0);
         }
-        // jede bekannte Abweichung besteht noch (sonst ist sie zu streichen)
+        // every known deviation still exists (otherwise it is to be struck out)
         for (const Known& k : known)
             if (k.templateValue == v.name)
             {
@@ -1362,7 +1372,7 @@ TEST_CASE("InstrumentModels 34m-7e guard: every key of the range speaks (WB1 a) 
             }
         if (v.name == "trombone") detuned = s;
     }
-    // rot bei absichtlich verstimmten Werten: die Lippe im mf an jeder Taste der Posaune um 5 % hoeher
+    // red with deliberately detuned values: the lip at mf 5 % higher at every key of the trombone
     for (NoteValue& p : detuned.lipPerNote.points) p.value *= 1.05;
     const std::vector<std::pair<int, std::size_t>> rot = findings(hearKeyRange(detuned));
     std::size_t mf = 0;
@@ -1409,7 +1419,7 @@ TEST_CASE("InstrumentModels 34m-7f core lipReed: write the reference file anew (
         Values w = tuned(v);
         w.set(std::string(kReference), 1.0);
         {
-            // 34m-9 (NT1 a): der Bezug an der mittleren spielbaren Taste, wie ihn InstrumentTuneTool --reference setzt
+            // 34m-9 (NT1 a): the reference at the middle playable key as InstrumentTuneTool --reference sets it
             std::vector<std::string> errorText;
             const double reference = normalizeByTable(cores(), kCoreName, w, &errorText);
             REQUIRE_MESSAGE(errorText.empty(), (errorText.empty() ? std::string() : errorText.front()));
@@ -1451,7 +1461,7 @@ TEST_CASE("InstrumentModels 34m-7f core lipReed: the fingerprints from werte/ble
         }
     }
     CHECK(checked == evidence().fingerprint.size());
-    // 34m-9 (NT1 a): der Bezug an der mittleren spielbaren Taste Bit fuer Bit wie die Zeilen bezugLv
+    // 34m-9 (NT1 a): the reference at the middle playable key bit for bit like the lines referenceLv
     const std::map<std::string, int> center = {{"trombone", 54}, {"trumpet", 68}, {"alphorn", 61}};
     for (const Preset& v : presets())
     {
@@ -1461,7 +1471,7 @@ TEST_CASE("InstrumentModels 34m-7f core lipReed: the fingerprints from werte/ble
         REQUIRE_MESSAGE(evidence().referenceLv.count(v.name) == 1, "bezugLv missing — LUMIVIZ_BLECH_BEZUG_SCHREIBEN=1");
         CHECK(hexOf(normalizeByTable(cores(), kCoreName, w)) == evidence().referenceLv.at(v.name));
     }
-    // ueber den Kern: dieselbe Mitte bei Stufe 0 wie direkt (Expression ohne Spur 1, SK4 a)
+    // through the core: the same middle at level 0 as directly (Expression without a lane 1, SK4 a)
     const Preset& p = templateValue("trombone");
     const Values w = valuesFromEvidence(p);
     std::vector<std::string> errorText;
@@ -1478,8 +1488,8 @@ TEST_CASE("InstrumentModels 34m-7f core lipReed: the fingerprints from werte/ble
 namespace
 {
 
-/// Die Schwelle der Tenorposaune nach Gilbert u. a. 2018 (HP6 a) und der Trompete nach Doc u. a. 2023 Tab. I, in ln f / ln p
-/// zwischen den Naturtoenen (wie die Proben S252).
+/// The threshold of the tenor trombone after Gilbert et al. 2018 (HP6 a) and of the trumpet after Doc et al. 2023 Tab.
+/// I, in ln f / ln p between the natural tones (like the probes S252).
 double loglog(const std::vector<std::pair<double, double>>& tab, double f)
 {
     std::size_t i = 0;
@@ -1491,15 +1501,15 @@ const std::vector<std::pair<double, double>> kGilbert = {{57.0, 751},    {116.5,
                                                          {293.9, 2333}, {347.8, 2888}, {414.7, 3916}, {465.2, 5109}};
 const std::vector<std::pair<double, double>> kDoc = {{233.08, 1047}, {349.23, 1788}, {466.16, 2477}, {587.33, 3158}, {698.46, 4109}};
 
-/// Ein Ton der Messung: je Taste und Staerke ueber `rechneBlechTon` mit den gestimmten Kurven.
+/// One tone of the measurement: per key and strength through `computeBrassTone` with the tuned curves.
 struct TargetTone
 {
     int note = 0;
     std::size_t strength = 0;
     double pressure = 0.0;
     lumi::measure::BrassRun run;
-    double cent = 0.0;     ///< Grundton der Messkette
-    double centYin = 0.0;  ///< unabhaengig: YIN am abgestrahlten Druck (`messeBlechTon`)
+    double cent = 0.0;     ///< fundamental of the measurement chain
+    double centYin = 0.0;  ///< independent: YIN on the radiated pressure (`measureBrassTone`)
     bool yin = false;
 };
 
@@ -1555,8 +1565,8 @@ TEST_CASE("InstrumentModels 34m-7f measurement case target quantities from 34m-6
         std::array<int, 3> carries{}, carriesYin{};
         int notFinite = 0;
         std::array<double, 3> lkLo{1e9, 1e9, 1e9}, lkHi{-1e9, -1e9, -1e9}, halfLo{1e9, 1e9, 1e9}, halfHi{-1e9, -1e9, -1e9};
-        // der Bereich, ueber den der Pruefstand S252 die Lautheit nannte (§9.2 Posaune 41–72, §9.4 Alphorn Naturtoene 3–16,
-        // §10.1 Trompete der ganze Umfang)
+        // the range over which the test bench S252 stated the loudness (§9.2 trombone 41–72, §9.4 alphorn natural tones
+        // 3–16, §10.1 trumpet the whole key range)
         const int checkFrom = v.name == "trombone" ? 41 : (v.name == "alphorn" ? 49 : s.noteMin);
         const int checkTo = v.name == "trombone" ? 72 : (v.name == "alphorn" ? 77 : s.noteMax);
         std::array<double, 3> lkLoP{1e9, 1e9, 1e9}, lkHiP{-1e9, -1e9, -1e9};
@@ -1627,13 +1637,14 @@ TEST_CASE("InstrumentModels 34m-7f measurement case target quantities from 34m-6
         if (sHi > 0.0) md << "- Schwelle gegen die Messung (" << (v.name == "trombone" ? "Gilbert u. a. 2018, Tenor" : "Doc u. a. 2023 Tab. I") << "): " << sLo << " … " << sHi << "\n";
         if (v.name == "trumpet")
         {
-            // Fletcher & Tarnopolsky 1999 Abb. 1, Spieler GC: groesster Blasdruck und dB(A) in 1 m (Herleitung §9.7 Punkt 2)
+            // Fletcher & Tarnopolsky 1999 Fig. 1, player GC: largest blowing pressure and dB(A) at 1 m (derivation §9.7
+            // item 2)
             const double gc[4][3] = {{60, 6.6, 102}, {65, 6.8, 103}, {72, 12.6, 108}, {77, 19.8, 112}};
             md << "- Fletcher GC am groessten Druck (Modell auf der Achse nicht gerechnet, LR26 a ueber alle Richtungen):";
             for (const auto& g : gc)
             {
-                // wie der Pruefstand (§10.1): beim gemessenen Blasdruck die Lippe im Kennfeld um die ff-Lippe (±8 %,
-                // Schritte 0,5 %), der stehende Ton der Taste am naechsten
+                // like the test bench (§10.1): at the measured blowing pressure the lip in the map around the ff lip (±8 %,
+                // steps 0.5 %), the stable tone nearest to the key
                 const int note = static_cast<int>(g[0]);
                 const double hz = targetToneHz(s, note);
                 BrassStroke a;
@@ -1674,13 +1685,13 @@ TEST_CASE("InstrumentModels 34m-7f measurement case target quantities from 34m-6
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// 34m-8: laufende Anregung (wie ZV3 a) und Spielweisen der Note (BW1 a, BW2 a, BW3 a)
+// 34m-8: running excitation (like ZV3 a) and articulations of the note (BW1 a, BW2 a, BW3 a)
 // ---------------------------------------------------------------------------------------------------------------------
 
 namespace
 {
 
-/// Ein Auftrag mit einer Note an der Taste, gehalten `haltenS`, `frames` Werte, dazu Spuren.
+/// A job with one note at the key, held for `holdS`, `frames` values, plus lanes.
 ToneJob jobWith(const BrassPerformance& s, int note, double holdS, std::int64_t frames, std::vector<Lane> lanes = {})
 {
     ToneJob a = singleNote(note, targetToneHz(s, note), 0, static_cast<Frames>(holdS * kRate), frames, kRate);
@@ -1712,7 +1723,7 @@ TEST_CASE("InstrumentModels 34m-8 core lipReed: a lane that does not run gives t
         CAPTURE(name);
         const BrassPerformance s = performanceFrom(valuesFromEvidence(templateValue(name)));
         const int center = middleKey(s);
-        // zwei Punkte gleichen Werts: der Kern liest sie je Frame (Weg der laufenden Spur) und muss den festen Wert treffen
+        // two points of equal value: the core reads them per frame (path of the running lane) and must hit the fixed value
         const std::vector<Lane> running = {{std::string(lane::kExpression), {{0, 0.7}, {kFingerprintFrames, 0.7}}},
                                            {std::string(lane::kPitch), {{0, -20.0}, {kFingerprintFrames, -20.0}}},
                                            {std::string(lane::kVibrato), {{0, 15.0}, {kFingerprintFrames, 15.0}}}};
@@ -1732,8 +1743,8 @@ TEST_CASE("InstrumentModels 34m-8 core lipReed: a lane that does not run gives t
 
 TEST_CASE("InstrumentModels 34m-8 core lipReed: a crescendo on the held tone changes level and partials and Pitch pulls the slide")
 {
-    // Crescendo an Trompete und Posaune: mf gehalten bis 1,5 s (das Einschwingen im mf dauert bis rund 1,2 s — LR16 offen),
-    // dann Expression 0,5 → 1 bis 2,5 s, gehalten bis 3,0 s; gemessen mf in 1,1–1,45 s, ff in 2,6–2,95 s
+    // Crescendo on trumpet and trombone: mf held until 1.5 s (the attack transient at mf lasts until about 1.2 s — LR16
+    // open), then Expression 0.5 → 1 until 2.5 s, held until 3.0 s; measured mf in 1.1–1.45 s, ff in 2.6–2.95 s
     for (const char* name : {"trumpet", "trombone"})
     {
         CAPTURE(name);
@@ -1747,7 +1758,7 @@ TEST_CASE("InstrumentModels 34m-8 core lipReed: a crescendo on the held tone cha
         const double hz = targetToneHz(s, note);
         const lumi::measure::BrassSoundPressure mf = lumi::measure::brassSoundPressure(p, hz, 1.1, 1.45);
         const lumi::measure::BrassSoundPressure ff = lumi::measure::brassSoundPressure(p, hz, 2.6, 2.95);
-        // dieselben Fenster mit festem mf bzw. ff (Lippe und Druck folgen der Expression)
+        // the same windows with fixed mf or ff (lip and pressure follow the Expression)
         const auto fixed = [&](double e, double from, double to) {
             const ToneJob f = jobWith(s, note, 3.0, frames, {{std::string(lane::kExpression), {{0, e}}}});
             return lumi::measure::brassSoundPressure(sumOf(s, strokeFrom(f, s), frames), hz, from, to);
@@ -1761,7 +1772,7 @@ TEST_CASE("InstrumentModels 34m-8 core lipReed: a crescendo on the held tone cha
         CHECK(std::abs(mf.lk - mfFixed.lk) < 0.5);
         CHECK(std::abs(ff.lk - ffFixed.lk) < 1.0);
     }
-    // Pitch an der Posaune: −100 Cent ab 0,5 s in 0,5 s — der Zug folgt, der Ton liegt am Ende einen Halbton tiefer
+    // Pitch on the trombone: −100 cents from 0.5 s in 0.5 s — the slide follows, the tone ends up one semitone lower
     {
         const BrassPerformance s = performanceFrom(valuesFromEvidence(templateValue("trombone")));
         const int note = middleKey(s);
@@ -1795,13 +1806,14 @@ TEST_CASE("InstrumentModels 34m-10e core lipReed: the lines Breath and Lip — i
             return fingerprint(t);
         };
         const Lane ex07{std::string(lane::kExpression), {{0, 0.7}}};
-        // ohne Punkte: nichts anders als ohne die Linien
+        // without points: nothing different than without the lines
         CHECK(tone({ex07, Lane{std::string(kLaneBreath), {}}, Lane{std::string(kLaneLip), {}}}) == tone({ex07}));
-        // AT3-2 a: Atem 0,5 ohne Expression ist Expression 0,5; Expression 0,8 mal Atem 0,5 ist Expression 0,4 — Bit fuer Bit
+        // AT3-2 a: breath 0.5 without Expression is Expression 0.5; Expression 0.8 times breath 0.5 is Expression 0.4 —
+        // bit for bit
         CHECK(tone({Lane{std::string(kLaneBreath), {{0, 0.5}}}}) == tone({Lane{std::string(lane::kExpression), {{0, 0.5}}}}));
         CHECK(tone({Lane{std::string(lane::kExpression), {{0, 0.8}}}, Lane{std::string(kLaneBreath), {{0, 0.5}}}}) ==
               tone({Lane{std::string(lane::kExpression), {{0, 0.4}}}}));
-        // die Lippe fest und als Linie gleichen Werts: derselbe Ton
+        // the lip fixed and as a line of equal value: the same tone
         CHECK(tone({ex07, Lane{std::string(kLaneLip), {{0, 30.0}}}}) ==
               tone({ex07, Lane{std::string(kLaneLip), {{0, 30.0}, {kFingerprintFrames, 30.0}}}}));
         CHECK(tone({ex07, Lane{std::string(kLaneLip), {{0, 30.0}}}}) != tone({ex07}));
@@ -1810,7 +1822,8 @@ TEST_CASE("InstrumentModels 34m-10e core lipReed: the lines Breath and Lip — i
 
 TEST_CASE("InstrumentModels 34m-10e core lipReed: a running breath sounds like the running expression and the lip pulls the tone but not the slide")
 {
-    // Crescendo 0,5 → 1 wie im Fall 34m-8, einmal ueber die Expression, einmal ueber den Atem (das Produkt je Millisekunde)
+    // crescendo 0.5 → 1 as in case 34m-8, once through the Expression, once through the breath (the product per
+    // millisecond)
     const BrassPerformance s = performanceFrom(valuesFromEvidence(templateValue("trumpet")));
     const int note = middleKey(s);
     const auto frames = static_cast<std::int64_t>(3.0 * kRate);
@@ -1830,8 +1843,8 @@ TEST_CASE("InstrumentModels 34m-10e core lipReed: a running breath sounds like t
     CHECK(std::abs(ffA.lk - ffE.lk) < 0.05);
     CHECK(std::abs(ffA.centroidHz - ffE.centroidHz) < 0.01 * ffE.centroidHz);
 
-    // die Lippe an der Posaune: −200 Cent senken den Ton (die Lippe zieht das Rohr mit), aber weit weniger als Pitch −200, der
-    // auch den Zug bewegt (nach unten: der Zug wird laenger, nach oben stuende er schon an seinem Ende)
+    // the lip on the trombone: −200 cents lower the tone (the lip pulls the tube along), but far less than Pitch −200,
+    // which moves the slide too (downwards: the slide gets longer, upwards it would already be at its end)
     const BrassPerformance p = performanceFrom(valuesFromEvidence(templateValue("trombone")));
     const int key = middleKey(p);
     const auto longLength = static_cast<std::int64_t>(2.0 * kRate);
@@ -1850,8 +1863,8 @@ TEST_CASE("InstrumentModels 34m-10e core lipReed: a running breath sounds like t
 
 TEST_CASE("InstrumentModels 34m-10f-7 SB1 measurement case: variants of the push at pp; mf and f (numbers only)")
 {
-    // a: Produkt (wie gebaut), b: Staerke zwischen heute und ff (e + (Atem − 1)(1 − e)), c: Stufe + 40 lg Atem (wie Expression
-    // 0,5 = −12 dB), gekappt an 0 dB
+    // a: product (as built), b: strength between today and ff (e + (breath − 1)(1 − e)), c: level + 40 lg breath (as
+    // Expression 0.5 = −12 dB), clipped at 0 dB
     for (const char* name : {"trombone", "trumpet", "alphorn"})
     {
         const BrassPerformance s = performanceFrom(valuesFromEvidence(templateValue(name)));
@@ -1883,7 +1896,7 @@ TEST_CASE("InstrumentModels 34m-10f-7 SB1-1 a: the breath above 1 as a push on t
         CAPTURE(name);
         const BrassPerformance s = performanceFrom(valuesFromEvidence(templateValue(name)));
         const int note = middleKey(s);
-        // stufeMitFaktor: die Stufe + 40 lg Faktor — ueber 1 ein Schub (SB1-1 a), seit S296 auch darunter (XB1 a)
+        // levelWithFactor: the level + 40 lg factor — above 1 a boost (SB1-1 a), since S296 below it too (XB1 a)
         for (const double velocityLevel : {-22.0, -12.0, -6.0, 0.0})
         {
             const dynamics::AtLevel an = levelAt(s, note, velocityLevel);
@@ -1892,7 +1905,7 @@ TEST_CASE("InstrumentModels 34m-10f-7 SB1-1 a: the breath above 1 as a push on t
                 const dynamics::AtLevel expected = levelAt(s, note, thrustLevel(velocityLevel, f));
                 CHECK(levelWithFactor(s, note, velocityLevel, f).strength == expected.strength);
                 CHECK(levelWithFactor(s, note, velocityLevel, f).level == expected.level);
-                // der Pegel sinkt um e² (SK9 a): an Staerke und Rest zusammen
+                // the level falls by e² (SK9 a): on strength and rest together
                 CHECK(levelDbAt(s, note, velocityLevel, f) == doctest::Approx(velocityLevel + 40.0 * std::log10(f)).epsilon(0.02));
             }
             CHECK(levelWithFactor(s, note, velocityLevel, 1.0).strength == an.strength);
@@ -1907,9 +1920,9 @@ TEST_CASE("InstrumentModels 34m-10f-7 SB1-1 a: the breath above 1 as a push on t
             CHECK(levelWithFactor(s, note, velocityLevel, 9.0).strength == levelWithFactor(s, note, velocityLevel, 2.0).strength);
             if (levelAt(s, note, -22.0).level < 1.0) ++withRest;
         }
-        CHECK(levelWithFactor(s, note, -12.0, 2.0).strength == 1.0);  // −12 + 12,04 dB: an ff gekappt
+        CHECK(levelWithFactor(s, note, -12.0, 2.0).strength == 1.0);  // −12 + 12.04 dB: clipped at ff
         CHECK(levelWithFactor(s, note, -12.0, 2.0).level == 1.0);
-        // der Anschlag: ein fester Atem ueber 1
+        // the onset: a fixed breath above 1
         const auto stroke = [&](double velocityLevelDb, std::vector<Lane> lanes) {
             ToneJob a = jobWith(s, note, 0.4, kFingerprintFrames, std::move(lanes));
             a.velocityLevel = velocityLevelDb;
@@ -1919,20 +1932,21 @@ TEST_CASE("InstrumentModels 34m-10f-7 SB1-1 a: the breath above 1 as a push on t
         const BrassStroke airThrust = stroke(-12.0, {{std::string(kLaneBreath), {{0, 1.5}}}});
         CHECK(airThrust.expression == levelAt(s, note, thrustLevel(-12.0, 1.5)).strength);
         CHECK(airThrust.level == levelAt(s, note, thrustLevel(-12.0, 1.5)).level);
-        CHECK(airThrust.expression > without.expression);  // auch an Trompete und Alphorn, wo −12 dB die Staerke 0 hat (S283)
+        CHECK(airThrust.expression > without.expression);  // on trumpet and alphorn too, where −12 dB has the strength
+                                                           // 0 (S283)
         CHECK(airThrust.levelContour.points.empty());
         MESSAGE(std::string(name) << " key " << note << " −12 dB: strength " << without.expression << ", residual " << without.level
                                   << " → with breath 1.5 " << airThrust.expression << ", residual " << airThrust.level);
-        // Expression und Atem zusammen: der Faktor ist ihr Produkt (0,5 × 2 = 1: wie ohne beide)
+        // Expression and breath together: the factor is their product (0.5 × 2 = 1: as without both)
         const BrassStroke half = stroke(-12.0, {{std::string(lane::kExpression), {{0, 0.5}}}, {std::string(kLaneBreath), {{0, 2.0}}}});
         CHECK(half.expression == doctest::Approx(without.expression).epsilon(1e-12));
         CHECK(half.level == without.level);
-        // ein fester Atem unter 1 auf der Stufe (XB1 a), kein Verlauf
+        // a fixed breath below 1 on the level (XB1 a), no contour
         const BrassStroke below = stroke(-6.0, {{std::string(kLaneBreath), {{0, 0.8}}}});
         CHECK(below.expression == doctest::Approx(levelAt(s, note, thrustLevel(-6.0, 0.8)).strength).epsilon(1e-12));
         CHECK(below.level == doctest::Approx(levelAt(s, note, thrustLevel(-6.0, 0.8)).level).epsilon(1e-12));
         CHECK(below.levelContour.points.empty());
-        // ein laufender Schub 1 → 2 aus der Stufe −22 dB: Staerke und Rest folgen, am Ende ff
+        // a running boost 1 → 2 from the level −22 dB: strength and rest follow, ff at the end
         const BrassStroke ramp =
             stroke(-22.0, {{std::string(kLaneBreath), {{0, 1.0}, {kFingerprintFrames / 2, 2.0}, {kFingerprintFrames, 2.0}}}});
         REQUIRE_FALSE(ramp.expressionContour.points.empty());
@@ -1945,7 +1959,7 @@ TEST_CASE("InstrumentModels 34m-10f-7 SB1-1 a: the breath above 1 as a push on t
             REQUIRE_FALSE(ramp.levelContour.points.empty());
             CHECK(ramp.levelContour.points.back().value == levelAt(s, note, thrustLevel(-22.0, 2.0)).level);
         }
-        // der Ton: ff mit Atem 2 Bit fuer Bit wie ff; der Schub klingt
+        // the tone: ff with breath 2 bit for bit like ff; the boost sounds
         const auto tone = [&](double velocityLevelDb, std::vector<Lane> lanes) {
             std::vector<float> t;
             computeBrassTone(s, stroke(velocityLevelDb, std::move(lanes)), t, kFingerprintFrames);
@@ -1953,7 +1967,7 @@ TEST_CASE("InstrumentModels 34m-10f-7 SB1-1 a: the breath above 1 as a push on t
         };
         CHECK(tone(0.0, {{std::string(kLaneBreath), {{0, 2.0}}}}) == tone(0.0, {}));
         CHECK(tone(-12.0, {{std::string(kLaneBreath), {{0, 1.5}}}}) != tone(-12.0, {}));
-        // das Flussgesetz: der Schub auf der Stufe, an ff gekappt
+        // the flow law: the boost on the level, clipped at ff
         const FlowLaw g = coreType().flowLawFrom(valuesFromEvidence(templateValue(name)));
         REQUIRE(g);
         CHECK(g(note, -12.0, 1.5, 1.0) == doctest::Approx(g(note, thrustLevel(-12.0, 1.5), 1.0, 1.0)).epsilon(1e-12));
@@ -1989,15 +2003,15 @@ TEST_CASE("InstrumentModels 34m-8 core lipReed: mutes; wah; fall; doit and growl
     CHECK(a0.dampers == -1);
     CHECK(a0.wah.empty());
     CHECK(a0.end == EndKind::Normal);
-    // BW3 a: die Spur mute (2 = Cup) am Beginn der Kette
+    // BW3 a: the lane mute (2 = Cup) at the start of the chain
     {
         BrassStroke d = a0;
         d.dampers = 1;
         CHECK(viaJob(jobWith(s, note, 0.4, kFingerprintFrames, {{std::string(kLaneMute), {{0, 2.0}}}})) == direct(d));
-        // ausserhalb der Liste: offen
+        // outside the list: open
         CHECK(strokeFrom(jobWith(s, note, 0.4, kFingerprintFrames, {{std::string(kLaneMute), {{0, 7.0}}}}), s).dampers == -1);
     }
-    // die Hand am Harmon ueber die Zeit
+    // the hand on the Harmon over time
     {
         BrassStroke w = a0;
         w.dampers = 2;
@@ -2008,7 +2022,7 @@ TEST_CASE("InstrumentModels 34m-8 core lipReed: mutes; wah; fall; doit and growl
         CHECK(viaJob(isOpen) == direct(w));
         CHECK(viaJob(isOpen) != viaJob(jobWith(s, note, 0.4, kFingerprintFrames, {{std::string(kLaneMute), {{0, 3.0}}}})));
     }
-    // BW1 a: Fall und Doit an der Note, die die Kette beendet
+    // BW1 a: fall and doit on the note that ends the chain
     for (const EndGesture g : {EndGesture::Fall, EndGesture::Doit})
     {
         ToneJob isOpen = basis;
@@ -2099,7 +2113,7 @@ TEST_CASE("InstrumentModels 34m-8 core lipReed: the tail lasts until the tone ha
         MESSAGE(v.name << ": tail " << static_cast<double>(to) / kRate << " s (release " << s.detachS << " s)");
         CHECK(to > static_cast<Frames>(s.detachS * kRate));
         CHECK(to < 8 * static_cast<Frames>(kRate));
-        // am Ausgang vor der Ausblende (`BlechInnen::summe`): die Ausblende am Ende verdeckte, was abgeschnitten wird
+        // at the output before the fade-out (`BrassInner::sum`): the fade-out at the end would hide what is cut off
         isOpen.frames = hold + to;
         const std::vector<double> p = sumOf(s, strokeFrom(isOpen, s), isOpen.frames);
         double peak = 0.0, rest = 0.0;
@@ -2116,8 +2130,9 @@ TEST_CASE("InstrumentModels 34m-8 core lipReed: the tail lasts until the tone ha
 namespace
 {
 
-/// Ein Lauf fuer den Messfall Stufe → Staerke: Pegel (K-bewertet in 1 m) am Dauerton (die letzten 0,6 s wie der Stimmer)
-/// und ueber die erste Sekunde (mit dem Einschwingen), dazu der Schwerpunkt am Dauerton und ob der Ton steht.
+/// One run for the measurement case level → strength: level (K-weighted at 1 m) on the sustained tone (the last 0.6 s
+/// like the tuner) and over the first second (with the attack transient), plus the centroid on the sustained tone and
+/// whether the tone is stable.
 struct StepRun
 {
     double duration = -200.0, firstS = -200.0, centroid = 0.0;
@@ -2146,8 +2161,8 @@ StepRun stepRun(const BrassPerformance& s, int note, double e)
     return r;
 }
 
-/// Die Staerke zu einem Pegel `ziel` (dB gegen Staerke 1) an einer Kurve auf dem Raster `kRaster`: von oben die erste
-/// Stelle, an der die Kurve ihn erreicht (wie der Messfall der Zunge S191); 0, wenn er unter der Kurve liegt.
+/// The strength for a level `target` (dB against strength 1) on a curve on the grid `kGrid`: from the top the first
+/// position at which the curve reaches it (like the measurement case of the reed S191); 0 if it lies below the curve.
 double strengthOnCurve(const std::vector<double>& rel, double target)
 {
     const int n = static_cast<int>(rel.size());
@@ -2217,7 +2232,7 @@ TEST_CASE("InstrumentModels 34m-8 measurement case: velocity level → strength 
         std::vector<double> dSort = dyn, eSort = dynE;
         std::sort(dSort.begin(), dSort.end());
         std::sort(eSort.begin(), eSort.end());
-        // die mittlere Kurve: Pegel je Expression, von … bis ueber die Tasten
+        // the middle curve: level per Expression, from … to over the keys
         md << "\n## " << v.name << " (" << nT << " Tasten)\n\n"
            << "Dynamik ff − pp am Dauerton " << dSort.front() << " … " << dSort[nT / 2] << " … " << dSort.back()
            << " dB (kleinste, Median, groesste); ueber die erste Sekunde " << eSort.front() << " … " << eSort[nT / 2] << " … "
@@ -2238,7 +2253,7 @@ TEST_CASE("InstrumentModels 34m-8 measurement case: velocity level → strength 
             std::snprintf(z, sizeof z, "| %.2f | %+.1f | %+.1f | %+.1f | %+.1f | %.2f |\n", j / (kGrid - 1.0), mean[static_cast<std::size_t>(j)], lo, hi, mE, sw);
             md << z;
         }
-        // die drei Abbildungen, am Ton nachgemessen
+        // the three mappings, verified on the tone
         const std::size_t nS = steps.size();
         std::vector<double> e[3];
         for (auto& x : e) x.resize(nT * nS);
@@ -2281,7 +2296,7 @@ TEST_CASE("InstrumentModels 34m-8 measurement case: velocity level → strength 
                     largestE[o] = std::max(largestE[o], std::abs(l.firstS - full.firstS - targetE));
                     total[o] = std::max(total[o], f);
                 }
-                const double sa = actual[m].centroid;  // a: der natuerliche Ton bei diesem Pegel
+                const double sa = actual[m].centroid;  // a: the natural tone at this level
                 swDa += (sa > 0.0 ? full.centroid / sa : 0.0) / static_cast<double>(nT);
             }
             char z[300];
@@ -2298,8 +2313,8 @@ TEST_CASE("InstrumentModels 34m-8 measurement case: velocity level → strength 
 
 TEST_CASE("InstrumentModels 34m-8 core lipReed: the velocity level sets the strength per key and below it the rest as level (BD1 a to BD3 a)")
 {
-    // BD1 a: die Stufe −x dB laesst den Dauerton der Taste x dB leiser klingen (am Ton nachgemessen, BD2 a); BD3 a: unter der
-    // Dynamik der Taste Expression 0 und der Rest als Pegel; ueber den Auftrag wie direkt
+    // BD1 a: the level −x dB makes the sustained tone of the key sound x dB softer (verified on the tone, BD2 a); BD3
+    // a: below the dynamics of the key Expression 0 and the rest as level; through the job as directly
     for (const Preset& v : presets())
     {
         CAPTURE(v.name);
@@ -2310,7 +2325,7 @@ TEST_CASE("InstrumentModels 34m-8 core lipReed: the velocity level sets the stre
         MESSAGE(v.name << ": dynamics of the key " << note << " " << dyn << " dB");
         REQUIRE(dyn > 2.0);
         const double full = lumi::measure::sustainedToneLevel(s, note, 1.0);
-        // ueber der Dynamik: die halbe Dynamik und eine Stufe dazwischen
+        // above the dynamics: half the dynamics and a level in between
         for (const double velocityLevel : {-0.5 * dyn, -1.0})
         {
             CAPTURE(velocityLevel);
@@ -2320,13 +2335,14 @@ TEST_CASE("InstrumentModels 34m-8 core lipReed: the velocity level sets the stre
             CHECK(a.strength < 1.0);
             const double actual = lumi::measure::sustainedToneLevel(s, note, a.strength) - full;
             MESSAGE(v.name << ": velocity level " << velocityLevel << " dB sounds " << actual << " dB");
-            CHECK(std::abs(actual - velocityLevel) < 0.3);  // gestimmt auf 0,05 dB an den Stufen, dazwischen linear in der Expression
+            CHECK(std::abs(actual - velocityLevel) < 0.3);  // tuned to 0.05 dB at the levels, in between linear in the
+                                                            // Expression
         }
-        // darunter: Staerke 0, der Rest als Pegel
+        // below: strength 0, the rest as level
         const dynamics::AtLevel bottom = levelAt(s, note, -dyn - 10.0);
         CHECK(bottom.strength == 0.0);
         CHECK(20.0 * std::log10(bottom.level) == doctest::Approx(-10.0).epsilon(1e-12));
-        // ueber den Auftrag: Expression und Pegel wie direkt, die Spur Expression auf der Stufe in dB (XB1 a, S296)
+        // through the job: Expression and level as directly, the lane Expression on the level in dB (XB1 a, S296)
         const auto hold = static_cast<Frames>(0.5 * kRate);
         for (const int velocityLevel : {-4, -30})
         {
@@ -2346,7 +2362,7 @@ TEST_CASE("InstrumentModels 34m-8 core lipReed: the velocity level sets the stre
             REQUIRE_FALSE(b.levelContour.points.empty());
             CHECK(b.levelContour.points.back().value == doctest::Approx(d.level).epsilon(1e-12));
         }
-        // Stufe 0 Bit fuer Bit wie ohne Stufe
+        // level 0 bit for bit as without a level
         const ToneJob null = singleNote(note, targetToneHz(s, note), 0, hold, hold, kRate);
         const BrassStroke n0 = strokeFrom(null, s);
         CHECK(n0.expression == 1.0);
@@ -2356,8 +2372,8 @@ TEST_CASE("InstrumentModels 34m-8 core lipReed: the velocity level sets the stre
 
 TEST_CASE("InstrumentModels 34m-8 measurement case: checksums of the tones with running expression (LUMIVIZ_34M8_PRUEFSUMME=<file>)")
 {
-    // S272: belegt, dass das Lesen der Kurven je Note statt je Frame den Ton nicht aendert â€” die Faelle der Rechenzeit auf
-    // dem Weg der App (Expression ruhend und laufend) je 2 s, eine Zeile je Fall
+    // S272: shows that reading the curves per note instead of per frame does not change the tone — the cases of the
+    // compute time on the path of the app (Expression resting and running) for 2 s each, one line per case
     const char* target = std::getenv("LUMIVIZ_34M8_PRUEFSUMME");
     if (!target || !*target)
     {
@@ -2408,8 +2424,8 @@ TEST_CASE("InstrumentModels 34m-8 measurement case: shares per frame of the runn
 namespace
 {
 
-/// S273 (Rate, Option b): der Dauerton einer Taste bei einer Rate — Tonhoehe (Median der stimmhaften Rahmen) und Pegel der
-/// letzten 0,6 s am Ausgang, und ob er steht (stimmhaft in neun von zehn Rahmen, Streuung unter 5 Cent).
+/// S273 (rate, option b): the sustained tone of a key at a rate — pitch (median of the voiced frames) and level of the
+/// last 0.6 s at the output, and whether it is stable (voiced in nine of ten frames, spread below 5 cents).
 struct RateTone
 {
     double hz = 0.0;
@@ -2476,7 +2492,7 @@ TEST_CASE("InstrumentModels 34m-9 measurement case: the tuning at 44.1 and 96 kH
         for (int note = s.noteMin; note <= s.noteMax; ++note)
             if (playable(s, note))
                 for (std::size_t k = 0; k < 3; ++k) f.push_back({note, k, {}});
-        // die Saetze der Raten einmal vorab (nicht in jedem Thread)
+        // the sets of the rates once ahead (not in every thread)
         for (const int r : rates) (void)preparedAt(s, r);
         const auto t0 = std::chrono::steady_clock::now();
         parallelJe(f.size() * rates.size(), [&](std::size_t i) {
@@ -2538,21 +2554,21 @@ TEST_CASE("InstrumentModels 34m-9 measurement case: the tuning at 44.1 and 96 kH
     MESSAGE("written: " << target);
 }
 
-// --- K1 (S275): schwingt die Lippe periodisch? ----------------------------------------------------------------------------
+// --- K1 (S275): does the lip oscillate periodically? ----------------------------------------------------------------------------
 
 namespace
 {
 
-/// Grenze „periodisch“: Energie neben den Teiltoenen hoechstens so viel unter der auf den Teiltoenen (K1, S275).
+/// Limit "periodic": the energy beside the partials at most this far below that on the partials (K1, S275).
 constexpr double kPeriodicDb = -40.0;
-/// So weit darf ein bekannter Wert wachsen, bevor der Waechter rot wird.
+/// This far may a known value grow before the guard turns red.
 constexpr double kPeriodicMarginDb = 3.0;
 
 std::filesystem::path periodicFile() { return testpaths::folder() / "werte" / "blech_periodisch.txt"; }
 
-/// Energie neben den Teiltoenen (dB gegen die auf den Teiltoenen) der letzten Sekunde des Dauertons ueber den Weg der App
-/// (`rechneBlechTon`, Expression 0 / 0,5 / 1 fuer pp / mf / ff; Dauer wie `rateTon`). Teiltoene: k · f0 ± max(2 % f0, 4 Hz)
-/// mit dem gemessenen f0, Hann, ab Kanal 30 (30 Hz). +100 = kein Ton.
+/// Energy beside the partials (dB against that on the partials) of the last second of the sustained tone through the
+/// path of the app (`computeBrassTone`, Expression 0 / 0.5 / 1 for pp / mf / ff; duration as `rateTone`). Partials: k ·
+/// f0 ± max(2 % f0, 4 Hz) with the measured f0, Hann, from channel 30 (30 Hz). +100 = no tone.
 double secondaryDb(const BrassPerformance& s, int note, std::size_t strength)
 {
     const double target = targetToneHz(s, note);
@@ -2562,7 +2578,8 @@ double secondaryDb(const BrassPerformance& s, int note, std::size_t strength)
     a.expression = 0.5 * static_cast<double>(strength);
     a.holdS = duration + 1.0;
     a.rate = kRate;
-    a.seed = 0;  // 34m-10d-3: der Waechter misst die Periodizitaet ohne Zufall (ohne Saat wirken Schwankung und Rauschen nicht)
+    a.seed = 0;  // 34m-10d-3: the guard measures the periodicity without randomness (without a seed fluctuation and
+                 // noise have no effect)
     std::vector<float> t;
     computeBrassTone(s, a, t, static_cast<std::int64_t>(duration * kRate));
     const std::vector<double> piece(t.end() - kRate, t.end());
@@ -2597,7 +2614,7 @@ struct SecondaryCase
     double db = 0.0;
 };
 
-/// Jede spielbare Taste jedes Instruments bei pp, mf, ff mit der Stimmung aus `werte/blech_ic.txt` (rund 10 s auf Threads).
+/// Every playable key of every instrument at pp, mf, ff with the tuning from `werte/blech_ic.txt` (about 10 s on threads).
 std::vector<SecondaryCase> secondaryKeyRange()
 {
     std::vector<SecondaryCase> f;
@@ -2620,11 +2637,11 @@ std::vector<SecondaryCase> secondaryKeyRange()
 
 TEST_CASE("InstrumentModels 34m-K1 guard: the sustained tone is periodic; the known deviations with their value (werte/blech_periodisch.txt)")
 {
-    // K1 (S275): an Trompete und Posaune schwingt die Lippe im ff (3,4 · Schwelle, LR14 a) nicht periodisch — Nebentoene
-    // neben jedem Teilton (Proben `docs/modellierung/lippe-rohr/proben/2026-12-14_S275_k1_ff_periodisch.md`). Die Abhilfe
-    // im Modell steht aus (K1-1 a); bis dahin haelt dieser Waechter den Stand fest: jeder Fall ueber −40 dB steht mit Wert
-    // in der Datei, keiner waechst um mehr als 3 dB, kein neuer kommt dazu, und ein Fall, der periodisch geworden ist,
-    // wird gestrichen. Neu schreiben mit LUMIVIZ_BLECH_PERIODISCH_SCHREIBEN=1 (nach einer gewollten Aenderung, Diff pruefen).
+    // K1 (S275): on trumpet and trombone the lip does not oscillate periodically at ff (3.4 · threshold, LR14 a) — side
+    // tones beside every partial (probes `docs/modellierung/lippe-rohr/proben/2026-12-14_S275_k1_ff_periodisch.md`).
+    // The remedy in the model is pending (K1-1 a); until then this guard pins the status: every case above −40 dB is
+    // listed with its value in the file, none grows by more than 3 dB, no new one is added, and a case that has become
+    // periodic is struck out. Rewrite with LUMIVIZ_BLECH_PERIODISCH_SCHREIBEN=1 (after an intended change, check the diff).
     const auto t0 = std::chrono::steady_clock::now();
     const std::vector<SecondaryCase> f = secondaryKeyRange();
     const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
@@ -2681,14 +2698,14 @@ TEST_CASE("InstrumentModels 34m-K1 guard: the sustained tone is periodic; the kn
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// 34m-10d-1: Schwankung im Dauerton und Strahlrauschen (AT1-1 a, AT1-2 a, AT2-1 a, SA1 a; Messbericht
+// 34m-10d-1: fluctuation in the sustained tone and jet noise (AT1-1 a, AT1-2 a, AT2-1 a, SA1 a; measurement report
 // docs/modellierung/lippe-rohr/proben/2026-12-16_S279_at1_at2_messung.md)
 // ---------------------------------------------------------------------------------------------------------------------
 
 namespace
 {
 
-/// Das Spiel mit Schwankung (Lippe, Blasdruck, Ecke an allen drei Staerken gleich) und Strahlrauschen.
+/// The performance with fluctuation (lip, blowing pressure, corner equal at all three strengths) and jet noise.
 BrassPerformance withFluctuation(BrassPerformance s, double lip, double pressure, double corner, double jet)
 {
     s.lipSpreadPp = s.lipSpreadMf = s.lipSpreadFf = lip;
@@ -2698,7 +2715,7 @@ BrassPerformance withFluctuation(BrassPerformance s, double lip, double pressure
     return s;
 }
 
-/// Das Spiel ohne Zufall (seit 34m-10d-2 tragen die Vorgaben Schwankung und Rauschen).
+/// The performance without randomness (since 34m-10d-2 the defaults carry fluctuation and noise).
 BrassPerformance withoutRandom(const BrassPerformance& s) { return withFluctuation(s, 0.0, 0.0, 1.0, 0.0); }
 
 BrassStroke sustainedTone(const BrassPerformance& s, int note, double holdS, std::uint32_t seed)
@@ -2711,8 +2728,8 @@ BrassStroke sustainedTone(const BrassPerformance& s, int note, double holdS, std
     return a;
 }
 
-/// Standardabweichung der Tonhoehe (B2, Rahmen 40 ms) in Cent und des Pegels in 50-ms-Rahmen in dB ab `vonS` — wie `miss`
-/// der Proben S275 / S279.
+/// Standard deviation of the pitch (B2, frames 40 ms) in cents and of the level in 50 ms frames in dB from `fromS` —
+/// like `miss` of the probes S275 / S279.
 std::pair<double, double> spread(const std::vector<float>& tone, double target, double fromS)
 {
     const auto from = static_cast<std::size_t>(fromS * kRate);
@@ -2747,7 +2764,7 @@ std::pair<double, double> spread(const std::vector<float>& tone, double target, 
     return {sdCent, std::sqrt(std::max(0.0, d2 / n - (d1 / n) * (d1 / n)))};
 }
 
-/// Leistung zwischen den Teiltoenen (mehr als ein Viertel f0 von jedem) gegen die ganze, dB — ein grobes Mass des Geraeuschs.
+/// Power between the partials (more than a quarter f0 from each) against the whole, dB — a coarse measure of the noise.
 double betweenPartialsDb(const std::vector<float>& tone, double f0, double fromS)
 {
     const auto from = static_cast<std::size_t>(fromS * kRate);
@@ -2777,23 +2794,23 @@ TEST_CASE("InstrumentModels 34m-10d-1 core lipReed: without a seed bit for bit a
     {
         CAPTURE(name);
         const BrassPerformance defaultValue = performanceFrom(valuesFromEvidence(templateValue(name)));
-        CHECK(withRandom(defaultValue));  // 34m-10d-2: die Vorgaben tragen Schwankung und Rauschen
+        CHECK(withRandom(defaultValue));  // 34m-10d-2: the defaults carry fluctuation and noise
         const BrassPerformance s0 = withoutRandom(defaultValue);
         const BrassPerformance s1 = withFluctuation(s0, 0.003, 0.03, 1.5, 0.02);
         CHECK_FALSE(withRandom(s0));
         CHECK(withRandom(s1));
         const int note = middleKey(s0);
         const std::string without = fingerprintOf(s0, sustainedTone(s0, note, 0.4, 0));
-        // ohne Saat: die Werte wirken nicht; ohne Werte: die Saat wirkt nicht
+        // without a seed: the values have no effect; without values: the seed has no effect
         CHECK(fingerprintOf(s1, sustainedTone(s1, note, 0.4, 0)) == without);
         CHECK(fingerprintOf(s0, sustainedTone(s0, note, 0.4, 7)) == without);
-        // mit beidem: jedes Mal gleich, je Saat anders
+        // with both: the same every time, different per seed
         const std::string seven = fingerprintOf(s1, sustainedTone(s1, note, 0.4, 7));
         CHECK(fingerprintOf(s1, sustainedTone(s1, note, 0.4, 7)) == seven);
         CHECK(seven != without);
         CHECK(fingerprintOf(s1, sustainedTone(s1, note, 0.4, 8)) != seven);
     }
-    // die Saat kommt ueber den Auftrag in den Anschlag
+    // the seed reaches the stroke through the job
     const BrassPerformance s = performanceFrom(valuesFromEvidence(templateValue("trumpet")));
     ToneJob job = jobWith(s, middleKey(s), 0.4, kFingerprintFrames);
     job.seed = 12345;
@@ -2815,7 +2832,7 @@ TEST_CASE("InstrumentModels 34m-10d-1 table: the values of the randomness are in
     }
     const Values defaultValue = valuesFromEvidence(templateValue("trumpet"));
     REQUIRE(coreType().randomPerOccurrenceFrom);
-    CHECK(coreType().randomPerOccurrenceFrom(defaultValue));  // 34m-10d-2: die Vorgaben tragen Zufall
+    CHECK(coreType().randomPerOccurrenceFrom(defaultValue));  // 34m-10d-2: the defaults carry randomness
     Values w0 = defaultValue;
     for (const char* n : {"lipSpreadPp", "lipSpreadMf", "lipSpreadFf", "pressureSpreadPp", "pressureSpreadMf", "pressureSpreadFf", "jetNoisePp",
                           "jetNoiseMf", "jetNoiseFf"})
@@ -2824,22 +2841,22 @@ TEST_CASE("InstrumentModels 34m-10d-1 table: the values of the randomness are in
     w1.set("lipSpreadMf", 0.002);
     w1.set("jetNoiseMf", 0.01);
     for (const std::string& g : tunedNames()) CHECK(inputsFingerprint(t, w1, g) == inputsFingerprint(t, w0, g));
-    // ein Wert, mit dem gestimmt wird, aendert den Abdruck weiter
+    // a value that is used for tuning still changes the fingerprint
     Values w2 = w0;
     w2.set("lipQ", 13.0);
     CHECK(inputsFingerprint(t, w2, std::string(kLip)) != inputsFingerprint(t, w0, std::string(kLip)));
-    // Zufall je Vorkommen erst mit einer Streuung oder dem Strahlrauschen ueber 0 (SA1 a)
+    // randomness per occurrence only with a spread or the jet noise above 0 (SA1 a)
     CHECK_FALSE(coreType().randomPerOccurrenceFrom(w0));
     CHECK(coreType().randomPerOccurrenceFrom(w1));
     Values w3 = w0;
-    w3.set("spreadCornerMf", 3.0);  // eine Ecke allein ist kein Zufall
+    w3.set("spreadCornerMf", 3.0);  // a corner alone is not randomness
     CHECK_FALSE(coreType().randomPerOccurrenceFrom(w3));
 }
 
 TEST_CASE("InstrumentModels 34m-10d-1 core lipReed: fluctuation and jet noise through the measurement chain as in the probe S279")
 {
-    // die Trompete mf mit dem besten Satz der Anpassung S279 (Lippe 0,20 %, Blasdruck 4 %, Ecke 1 Hz): die Probe gab an vier
-    // Tasten im Median 2,3 Cent und 0,35 dB; ohne Zufall misst die Kette 0,01 Cent
+    // the trumpet mf with the best set of the fit S279 (lip 0.20 %, blowing pressure 4 %, corner 1 Hz): the probe gave
+    // at four keys a median of 2.3 cents and 0.35 dB; without randomness the chain measures 0.01 cent
     const BrassPerformance s0 = withoutRandom(performanceFrom(valuesFromEvidence(templateValue("trumpet"))));
     const BrassPerformance s = withFluctuation(s0, 0.002, 0.04, 1.0, 0.0);
     const int note = middleKey(s0);
@@ -2856,7 +2873,7 @@ TEST_CASE("InstrumentModels 34m-10d-1 core lipReed: fluctuation and jet noise th
     std::sort(dbs.begin(), dbs.end());
     const double sdCent = 0.5 * (cents[2] + cents[3]), sdDb = 0.5 * (dbs[2] + dbs[3]);
     MESSAGE("Trumpet key " << note << " mf: pitch " << sdCent << " cents, level " << sdDb << " dB (median over six seeds)");
-    CHECK(sdCent > 0.5);  // seit Rechenfassung 4 gibt die Lippe nur einen Teil ihres Versatzes weiter (lipPitchShare)
+    CHECK(sdCent > 0.5);  // since algorithm version 4 the lip passes on only part of its offset (lipPitchShare)
     CHECK(sdCent < 4.5);
     CHECK(sdDb > 0.1);
     CHECK(sdDb < 0.9);
@@ -2865,7 +2882,7 @@ TEST_CASE("InstrumentModels 34m-10d-1 core lipReed: fluctuation and jet noise th
         computeBrassTone(s0, sustainedTone(s0, note, kDurationS, 1), tone, frames);
         CHECK(spread(tone, target, 0.5).first < 0.1);
     }
-    // das Strahlrauschen: doppeltes ε gibt rund 6 dB mehr Geraeusch zwischen den Teiltoenen (der Fluss ist linear in ε)
+    // the jet noise: double ε gives about 6 dB more noise between the partials (the flow is linear in ε)
     const auto noise = [&](double eps) {
         const BrassPerformance r = withFluctuation(s0, 0.0, 0.0, 1.0, eps);
         std::vector<float> tone;
@@ -2880,10 +2897,10 @@ TEST_CASE("InstrumentModels 34m-10d-1 core lipReed: fluctuation and jet noise th
 
 TEST_CASE("InstrumentModels 34m-10d-2 measurement case: tones of the built core for the measurement chain S279 (LUMIVIZ_34M10D_TOENE=<folder>)")
 {
-    // Feinstimmung am gebauten Kern (PL-10d a): je Satz ein Ordner mit rohen float32-Toenen und `verzeichnis.tsv` im Format
-    // der Probe `2026-12-16_S279_at1_messung.cpp`, die Kern und Aufnahmen mit derselben Kette misst.
-    // LUMIVIZ_34M10D_GITTER = schwankung (Lippe × Blasdruck × Ecke, ohne Rauschen) | rauschen (K × Guete × ε bei mittlerer
-    // Schwankung) | alphorn (beides am Alphorn)
+    // Fine tuning on the built core (PL-10d a): per set one folder with raw float32 tones and `directory.tsv` in the format
+    // of the probe `2026-12-16_S279_at1_messung.cpp`, which measures core and recordings with the same chain.
+    // LUMIVIZ_34M10D_GITTER = schwankung (lip × blowing pressure × corner, without noise) | rauschen (K × Q factor × ε at medium
+    // fluctuation) | alphorn (both on the alphorn)
     const char* target = std::getenv("LUMIVIZ_34M10D_TOENE");
     if (!target)
     {
@@ -2899,7 +2916,8 @@ TEST_CASE("InstrumentModels 34m-10d-2 measurement case: tones of the built core 
     };
     std::vector<ParameterSet> parameterSets;
     char t[96];
-    // die Listen des Gitters ueberschreibbar (LUMIVIZ_34M10D_ECKE / _LIPPE / _DRUCK, durch Komma getrennt; Lippe und Druck in %)
+    // the lists of the grid can be overridden (LUMIVIZ_34M10D_ECKE / _LIPPE / _DRUCK, separated by commas; lip and
+    // pressure in %)
     const auto list = [](const char* name, std::vector<double> defaultValue, double factor) {
         const char* text = std::getenv(name);
         if (!text) return defaultValue;
@@ -2921,7 +2939,7 @@ TEST_CASE("InstrumentModels 34m-10d-2 measurement case: tones of the built core 
                     parameterSets.push_back({t, l, p, corner, eps, q, k});
                 }
     };
-    // die Listen des Rauschens ebenso (LUMIVIZ_34M10D_K / _Q / _EPS; ε als Zahl, nicht in %)
+    // the lists of the noise likewise (LUMIVIZ_34M10D_K / _Q / _EPS; ε as a number, not in %)
     const std::vector<double> ks = list("LUMIVIZ_34M10D_K", {4.0, 6.0, 8.0, 10.0, 12.0}, 1.0);
     const std::vector<double> qs = list("LUMIVIZ_34M10D_Q", {1.0, 1.4, 2.0}, 1.0);
     const std::vector<double> epss = list("LUMIVIZ_34M10D_EPS", {0.005, 0.0075, 0.01, 0.015, 0.02, 0.03}, 1.0);
@@ -2946,14 +2964,14 @@ TEST_CASE("InstrumentModels 34m-10d-2 measurement case: tones of the built core 
     if (gridValue == "alphorn")
     {
         const BrassPerformance a = performanceFrom(valuesFromEvidence(templateValue("alphorn")));
-        // vier spielbare Tasten ueber den Umfang (Naturtoene)
+        // four playable keys over the key range (natural tones)
         std::vector<int> n;
         for (const Key& x : a.keys) n.push_back(x.note);
         keys = {{"alphorn", {n[n.size() / 8], n[3 * n.size() / 8], n[5 * n.size() / 8], n[7 * n.size() / 8]}}};
     }
     else
         keys = {{"trumpet", {58, 65, 72, 79}}, {"trombone", {46, 53, 60, 67}}};
-    if (const char* only = std::getenv("LUMIVIZ_34M10D_NUR"))  // nur dieses Instrument
+    if (const char* only = std::getenv("LUMIVIZ_34M10D_NUR"))  // only this instrument
         std::erase_if(keys, [&](const auto& x) { return x.first != only; });
     const std::vector<std::pair<std::string, double>> strengths = {{"pp", 0.0}, {"mf", 0.5}, {"ff", 1.0}};
     std::map<std::string, BrassPerformance> play;
@@ -2964,7 +2982,8 @@ TEST_CASE("InstrumentModels 34m-10d-2 measurement case: tones of the built core 
         std::string inst, st;
         int note;
         double e;
-        int repeat = 0;  ///< LUMIVIZ_34M10D_SAATEN: derselbe Ton mit einer anderen Saat (der Zufall der Saat mittelt sich aus)
+        int repeat = 0;  ///< LUMIVIZ_34M10D_SAATEN: the same tone with another seed (the randomness of the seed
+                         ///< averages out)
     };
     const char* seedsText = std::getenv("LUMIVIZ_34M10D_SAATEN");
     const int seeds = seedsText ? std::max(1, std::atoi(seedsText)) : 1;
@@ -3012,24 +3031,24 @@ TEST_CASE("InstrumentModels 34m-10d-2 measurement case: tones of the built core 
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// 34m-10d-3: Waechter fuer Schwankung und Geraeusch je Instrument gegen den Messbericht
-// (docs/modellierung/lippe-rohr/proben/2026-12-16_S279_at1_at2_messung.md) — mit der Messkette des Berichts
+// 34m-10d-3: guard for fluctuation and noise per instrument against the measurement report
+// (docs/modellierung/lippe-rohr/proben/2026-12-16_S279_at1_at2_messung.md) — with the measurement chain of the report
 // (`InstrumentMeasure/Dauerton`)
 // ---------------------------------------------------------------------------------------------------------------------
 
 namespace
 {
 
-/// Die Aufnahmen je Instrument, Staerke und Quelle (Median ueber die Tasten, Messbericht §2 und `…_at1_aufnahmen.tsv`):
-/// Iowa im gehaltenen Fenster, TU im Fenster `SteadyPart` — die Quellen, gegen die 34m-10d-2 gestimmt hat; das Alphorn das
-/// Naturhorn der TU, mf dort als Mittel von pp und ff. Wo die Quellen sich widersprechen (Posaune ff, Messbericht §2),
-/// genuegt eine.
+/// The recordings per instrument, strength and source (median over the keys, measurement report §2 and
+/// `…_at1_aufnahmen.tsv`): Iowa in the held window, TU in the window `SteadyPart` — the sources against which 34m-10d-2
+/// tuned; for the alphorn the natural horn of the TU, mf there as the mean of pp and ff. Where the sources contradict
+/// each other (trombone ff, measurement report §2), one is enough.
 struct BreathTarget
 {
     const char* templateValue;
     const char* strength;
     const char* source;
-    double sdCent, sdDb, noiseDb;  ///< Geraeusch 0,1–2 kHz gegen den ganzen Ton
+    double sdCent, sdDb, noiseDb;  ///< noise 0.1–2 kHz against the whole tone
 };
 constexpr BreathTarget kBreathTargets[] = {
     {"trumpet", "pp", "Iowa", 2.75, 0.72, -35.8},  {"trumpet", "mf", "Iowa", 2.09, 0.46, -38.0},
@@ -3039,15 +3058,15 @@ constexpr BreathTarget kBreathTargets[] = {
     {"alphorn", "pp", "TU", 2.31, 0.65, -40.4},    {"alphorn", "mf", "TU", 2.29, 0.54, -38.5},
     {"alphorn", "ff", "TU", 2.27, 0.43, -36.5},
 };
-/// So weit darf das Modell von der Aufnahme abweichen: Faktor in der Schwankung, dB im Geraeusch.
+/// This far may the model deviate from the recording: factor in the fluctuation, dB in the noise.
 constexpr double kBreathFactor = 2.0;
 constexpr double kBreathNoiseDb = 8.0;
-/// Saaten je Taste und Staerke (die Streuung zwischen Saaten ist gross, Messbericht §3d).
+/// Seeds per key and strength (the spread between seeds is large, measurement report §3d).
 constexpr int kBreathSeeds = 4;
 
 std::filesystem::path breathFile() { return testpaths::folder() / "werte" / "blech_atem.txt"; }
 
-/// Median je Instrument und Staerke.
+/// Median per instrument and strength.
 struct BreathCase
 {
     std::string templateValue, strength;
@@ -3060,9 +3079,10 @@ double medianOf(std::vector<double> v)
     return v.empty() ? 0.0 : 0.5 * (v[(v.size() - 1) / 2] + v[v.size() / 2]);
 }
 
-/// Je Instrument vier Tasten (Trompete und Posaune wie die Probe S279, das Alphorn vier Naturtoene ueber den Umfang wie die
-/// Feinstimmung), je Staerke `kAtemSaaten` Saaten, 4 s mit 0,3 s Stille davor, gemessen wie im Messbericht: Trompete und
-/// Posaune im gehaltenen Fenster, das Alphorn im Fenster 2,3–2,93 s (wie gegen `SteadyPart` der TU gestimmt).
+/// Four keys per instrument (trumpet and trombone like the probe S279, the alphorn four natural tones over the key
+/// range like the fine tuning), `kBreathSeeds` seeds per strength, 4 s with 0.3 s of silence before, measured as in the
+/// measurement report: trumpet and trombone in the held window, the alphorn in the window 2.3–2.93 s (as tuned against
+/// `SteadyPart` of the TU).
 std::vector<BreathCase> breathKeyRange()
 {
     const std::vector<std::pair<std::string, double>> strengths = {{"pp", 0.0}, {"mf", 0.5}, {"ff", 1.0}};
@@ -3075,8 +3095,8 @@ std::vector<BreathCase> breathKeyRange()
     }
     std::map<std::string, BrassPerformance> play;
     for (const auto& [inst, _] : keys) play.emplace(inst, performanceFrom(valuesFromEvidence(templateValue(inst))));
-    // Probe (S293): LUMIVIZ_BLECH_ATEM_PROBE=<instrument>:<Lippe pp,mf,ff>,<Druck pp,mf,ff>[,<Geraeusch pp,mf,ff>];… — die Werte
-    // gehen nicht in die Stimmung ein, der Stand der Vorlage bleibt
+    // Probe (S293): LUMIVIZ_BLECH_ATEM_PROBE=<instrument>:<lip pp,mf,ff>,<pressure pp,mf,ff>[,<noise pp,mf,ff>];… — the
+    // values do not enter the tuning, the status of the preset stays
     if (const char* probe = std::getenv("LUMIVIZ_BLECH_ATEM_PROBE"); probe && *probe)
     {
         std::istringstream parts{std::string(probe)};
@@ -3168,12 +3188,12 @@ std::vector<BreathCase> breathKeyRange()
 
 TEST_CASE("InstrumentModels 34m-10d-3 guard: fluctuation and noise per instrument against the measurement report (werte/blech_atem.txt)")
 {
-    // Die Vorgaben aus 34m-10d-2 durch die Kette des Messberichts (`InstrumentMeasure/Dauerton`), je Instrument und Staerke
-    // der Median ueber vier Tasten und vier Saaten. Zwei Pruefungen:
-    // (1) gegen die Aufnahmen (`kAtemZiele`): Schwankung von Tonhoehe und Pegel innerhalb Faktor 2, Geraeusch 0,1–2 kHz
-    //     innerhalb 8 dB;
-    // (2) gegen `werte/blech_atem.txt` (der Stand nach der Feinstimmung): jede Zahl auf 5 % bzw. 0,5 dB. Neu schreiben mit
-    //     LUMIVIZ_BLECH_ATEM_SCHREIBEN=1 (nach einer gewollten Aenderung an Kern, Vorgaben oder Messkette; Diff pruefen).
+    // The defaults from 34m-10d-2 through the chain of the measurement report (`InstrumentMeasure/Dauerton`), per
+    // instrument and strength the median over four keys and four seeds. Two checks:
+    // (1) against the recordings (`kBreathTargets`): fluctuation of pitch and level within factor 2, noise 0.1–2 kHz
+    //     within 8 dB;
+    // (2) against `werte/blech_atem.txt` (the status after the fine tuning): every number to 5 % or 0.5 dB. Rewrite with
+    //     LUMIVIZ_BLECH_ATEM_SCHREIBEN=1 (after an intended change to core, defaults or measurement chain; check the diff).
     const auto t0 = std::chrono::steady_clock::now();
     const std::vector<BreathCase> f = breathKeyRange();
     MESSAGE(f.size() << " cases in " << std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() << " s");
@@ -3248,7 +3268,7 @@ TEST_CASE("InstrumentModels 34m-10d-3 guard: fluctuation and noise per instrumen
 namespace
 {
 
-/// 34m-10f-1: die Neigung der Ausgleichsgeraden ln Q ueber ln f (fuer die Probe ausserhalb der Punkte).
+/// 34m-10f-1: the slope of the least-squares line ln Q over ln f (for the check outside the points).
 double tiltLnLn(const std::vector<std::pair<double, double>>& p)
 {
     double mx = 0.0, my = 0.0;
@@ -3272,7 +3292,7 @@ TEST_CASE("InstrumentModels 34m-10f-1 flow law: the measuring points of the repo
     REQUIRE(withFlow(al));
     const auto exact = [](double x) { return doctest::Approx(x).epsilon(1e-12); };
 
-    // Trompete, Fréour u. a. 2010 (Bericht §1.1, Mittel Q1): B♭3, D5, B♭5 je pp / mf / ff
+    // trumpet, Fréour et al. 2010 (report §1.1, mean Q1): B♭3, D5, B♭5 at pp / mf / ff each
     const struct
     {
         int note;
@@ -3285,22 +3305,22 @@ TEST_CASE("InstrumentModels 34m-10f-1 flow law: the measuring points of the repo
         CHECK(flowLs(tr, m.note, 0.5) == exact(m.mf));
         CHECK(flowLs(tr, m.note, 1.0) == exact(m.ff));
     }
-    // zwischen den Staerken log Q linear, zwischen den Toenen log Q linear ueber log f (66 liegt genau zwischen 58 und 74)
+    // between the strengths log Q linear, between the tones log Q linear over log f (66 lies exactly between 58 and 74)
     CHECK(flowLs(tr, 58, 0.25) == exact(std::sqrt(0.134 * 0.347)));
     CHECK(flowLs(tr, 58, 0.75) == exact(std::sqrt(0.347 * 0.477)));
     CHECK(flowLs(tr, 66, 0.5) == exact(std::sqrt(0.347 * 0.197)));
-    // ausserhalb mit der Neigung der Ausgleichsgeraden der Staerke (die Trompete spielt ab F♯3 = 54)
+    // outside with the slope of the least-squares line of the strength (the trumpet plays from F♯3 = 54)
     const auto hz = [](int n) { return 440.0 * std::exp2((n - 69) / 12.0); };
     const double a = tiltLnLn({{hz(58), 0.347}, {hz(74), 0.197}, {hz(82), 0.103}});
-    // Bericht §2: mf a = 0,88 aus den beiden Endpunkten; die Ausgleichsgerade ueber alle drei Punkte gibt 0,84
+    // report §2: mf a = 0.88 from the two end points; the least-squares line over all three points gives 0.84
     CHECK(a == doctest::Approx(-0.84).epsilon(0.01));
     CHECK(flowLs(tr, 54, 0.5) == doctest::Approx(0.347 * std::pow(hz(54) / hz(58), a)).epsilon(1e-12));
-    CHECK(flowLs(tr, 54, 0.5) > flowLs(tr, 58, 0.5));  // der Fluss faellt mit der Tonhoehe (Kruger u. a. 2006)
-    CHECK(flowLs(tr, 50, 0.5) == 0.0);                   // nicht spielbar
-    CHECK(flowLs(tr, 58, -1.0) == exact(0.134));          // die Staerke auf 0 … 1
+    CHECK(flowLs(tr, 54, 0.5) > flowLs(tr, 58, 0.5));  // the flow falls with the pitch (Kruger et al. 2006)
+    CHECK(flowLs(tr, 50, 0.5) == 0.0);                   // not playable
+    CHECK(flowLs(tr, 58, -1.0) == exact(0.134));          // the strength to 0 … 1
     CHECK(flowLs(tr, 58, 2.0) == exact(0.477));
 
-    // Posaune, Fréour 2013 Fig. 6.12 (mf) und Fig. 6.13 (pp, ff) — je Staerke eigene Punkte
+    // trombone, Fréour 2013 Fig. 6.12 (mf) and Fig. 6.13 (pp, ff) — own points per strength
     CHECK(flowAtHz(po, 114.0, 0.0) == exact(0.12));
     CHECK(flowAtHz(po, 114.0, 0.5) == exact(0.320));
     CHECK(flowAtHz(po, 114.0, 1.0) == exact(0.78));
@@ -3308,21 +3328,21 @@ TEST_CASE("InstrumentModels 34m-10f-1 flow law: the measuring points of the repo
     CHECK(flowAtHz(po, 170.0, 0.5) == exact(0.345));
     CHECK(flowAtHz(po, 450.0, 1.0) == exact(0.49));
     CHECK(flowAtHz(po, 570.0, 0.5) == exact(0.197));
-    // ff bei 570 Hz liegt ausserhalb der Punkte von ff (bis 450) — Neigung der Ausgleichsgeraden
+    // ff at 570 Hz lies outside the points of ff (up to 450) — slope of the least-squares line
     const double aFf = tiltLnLn({{114.0, 0.78}, {168.0, 0.78}, {228.0, 0.62}, {283.0, 0.61}, {340.0, 0.48}, {450.0, 0.49}});
     CHECK(flowAtHz(po, 570.0, 1.0) == doctest::Approx(0.49 * std::pow(570.0 / 450.0, aFf)).epsilon(1e-12));
-    // im Spiel: Taste 46 (B♭2, 116,5 Hz) zwischen 114 und 168 / 170 Hz
+    // in the performance: key 46 (B♭2, 116.5 Hz) between 114 and 168 / 170 Hz
     CHECK(flowLs(po, 46, 0.5) > 0.320);
     CHECK(flowLs(po, 46, 0.5) < 0.345);
-    CHECK(flowLs(po, 37, 0.5) == 0.0);  // die Luecke 35–40
+    CHECK(flowLs(po, 37, 0.5) == 0.0);  // the gap 35–40
 
-    // FG1 a: das Alphorn mit dem Gesetz der Posaune, auf seinen Naturtoenen (Taste 42 = 2 · Fis1)
+    // FG1 a: the alphorn with the law of the trombone, on its natural tones (key 42 = 2 · F♯1)
     for (const double f : {92.5, 185.0, 300.0, 740.0, 971.0})
         for (const double e : {0.0, 0.3, 0.5, 1.0}) CHECK(flowAtHz(al, f, e) == flowAtHz(po, f, e));
     CHECK(flowLs(al, 42, 0.5) == flowAtHz(po, 2.0 * 440.0 * std::exp2((30 - 69) / 12.0), 0.5));
-    CHECK(flowLs(al, 43, 0.5) == 0.0);  // kein Naturton
+    CHECK(flowLs(al, 43, 0.5) == 0.0);  // not a natural tone
 
-    // ohne Gesetz (oder mit einer Staerke ohne Punkt): 0
+    // without a law (or with a strength without a point): 0
     BrassPerformance without = tr;
     without.flow.clear();
     CHECK_FALSE(withFlow(without));
@@ -3344,7 +3364,7 @@ TEST_CASE("InstrumentModels 34m-10f-1 table and info: airFlow in Breath with its
     CHECK_FALSE(a->inFingerprint);
     CHECK(a->fields.size() == 4);
 
-    // die Quellen je Vorlage (QM1 a)
+    // the sources per preset (QM1 a)
     for (const auto& [name, source] : {std::pair<const char*, const char*>{"trumpet", "freour2010"}, {"trombone", "freour2013"},
                                        {"alphorn", "freour2013"}})
     {
@@ -3355,18 +3375,18 @@ TEST_CASE("InstrumentModels 34m-10f-1 table and info: airFlow in Breath with its
         CHECK(*q == std::vector<std::string>{source});
     }
 
-    // ein anderes Gesetz laesst nichts Gestimmtes veralten
+    // another law makes nothing that is tuned stale
     const Values defaultValue = valuesFromEvidence(templateValue("trumpet"));
     Values different = defaultValue;
     different.set("airFlow", List{});
     for (const std::string& g : tunedNames()) CHECK(inputsFingerprint(t, different, g) == inputsFingerprint(t, defaultValue, g));
 
-    // Werte ↔ Spiel: das Gesetz kommt durch
+    // values ↔ performance: the law comes through
     const BrassPerformance performance = performanceFrom(defaultValue);
     REQUIRE(performance.flow.size() == templateValue("trumpet").performance.flow.size());
     CHECK(flowLs(performance, 74, 0.5) == flowLs(templateValue("trumpet").performance, 74, 0.5));
 
-    // die Auskunft: Staerke wie im Ton — Stufe an der Taste (gestimmt) mal Faktor der Spuren
+    // the info: strength as in the tone — level at the key (tuned) times factor of the lanes
     REQUIRE(coreType().flowLawFrom);
     const FlowLaw law = coreType().flowLawFrom(defaultValue);
     REQUIRE(law);
@@ -3377,22 +3397,23 @@ TEST_CASE("InstrumentModels 34m-10f-1 table and info: airFlow in Breath with its
                 CAPTURE(n);
                 CAPTURE(velocityLevel);
                 CAPTURE(factor);
-                // FS1 a: der Pegel (Stufe und Faktor ueber die gestimmten Kurven) gegen die gespielte Dynamik der Taste
+                // FS1 a: the level (velocity level and factor through the tuned curves) against the played dynamics of
+                // the key
                 CHECK(law(n, velocityLevel, factor, 1.0) ==
                       flowLs(performance, n, flowStrengthAtLevel(performance, n, levelDbAt(performance, n, velocityLevel, factor))));
-                // FS1-1 a: der Massstab des Musters teilt den Pegel
+                // FS1-1 a: the scale of the pattern divides the level
                 CHECK(law(n, velocityLevel, factor, 0.5) ==
                       flowLs(performance, n, flowStrengthAtLevel(performance, n, levelDbAt(performance, n, velocityLevel, factor) / 0.5)));
             }
     CHECK(law(50, 0.0, 1.0, 1.0) == 0.0);
-    CHECK(law(58, -14.0, 1.0, 1.0) < law(58, 0.0, 1.0, 1.0));  // leiser blaest weniger Luft
-    // ohne Tafel die Staerke des Kerns (wie 34m-10f-1)
+    CHECK(law(58, -14.0, 1.0, 1.0) < law(58, 0.0, 1.0, 1.0));  // blowing softer takes less air
+    // without a table the strength of the core (as 34m-10f-1)
     Values withoutTable = defaultValue;
     withoutTable.set("dynamicLevels", List{});
     const FlowLaw without = coreType().flowLawFrom(withoutTable);
     REQUIRE(without);
     CHECK(without(66, -10.0, 0.8, 1.0) == flowLs(performance, 66, levelAt(performance, 66, -10.0).strength * 0.8));
-    // ohne Gesetz atmet das Instrument nicht
+    // without a law the instrument does not breathe
     CHECK_FALSE(coreType().flowLawFrom(different));
 }
 
@@ -3408,7 +3429,7 @@ TEST_CASE("InstrumentModels 34m-10f-3 FS1 a: the level of a tone and the strengt
 
     const BrassPerformance performance = performanceFrom(valuesFromEvidence(templateValue("trumpet")));
     REQUIRE(performance.dynamicsTable.size() == 29);
-    // bei Faktor 1 ist der Pegel genau die Stufe — ueber und unter der Dynamik der Taste
+    // at factor 1 the level is exactly the velocity level — above and below the dynamics of the key
     for (const int n : {54, 58, 66, 74, 82})
         for (const double velocityLevel : {0.0, -3.0, -9.0, -17.5, -30.0})
         {
@@ -3416,27 +3437,27 @@ TEST_CASE("InstrumentModels 34m-10f-3 FS1 a: the level of a tone and the strengt
             CAPTURE(velocityLevel);
             CHECK(levelDbAt(performance, n, velocityLevel, 1.0) == doctest::Approx(velocityLevel).epsilon(1e-9).scale(1.0));
         }
-    // ein kleinerer Faktor ist leiser, Faktor 0 hoechstens die Dynamik der Taste unter der Stufe
+    // a smaller factor is softer, factor 0 at most the dynamics of the key below the velocity level
     CHECK(levelDbAt(performance, 66, -6.0, 0.5) < -6.0);
     CHECK(levelDbAt(performance, 66, -6.0, 0.0) < levelDbAt(performance, 66, -6.0, 0.5));
 
-    // die Staerke des Flusses an der Tafel der Taste 58 (pp −22,7, mf −8,9, ff 0)
+    // the strength of the flow at the table of key 58 (pp −22.7, mf −8.9, ff 0)
     CHECK(flowStrengthAtLevel(performance, 58, -30.0) == 0.0);
     CHECK(flowStrengthAtLevel(performance, 58, -22.7) == 0.0);
     CHECK(flowStrengthAtLevel(performance, 58, -8.9) == doctest::Approx(0.5));
     CHECK(flowStrengthAtLevel(performance, 58, -15.8) == doctest::Approx(0.25));
     CHECK(flowStrengthAtLevel(performance, 58, -4.45) == doctest::Approx(0.75));
     CHECK(flowStrengthAtLevel(performance, 58, 0.0) == 1.0);
-    // zwischen zwei Tasten linear, ausserhalb die naechste
+    // linear between two keys, outside the nearest one
     CHECK(flowStrengthAtLevel(performance, 50, -10.0) == flowStrengthAtLevel(performance, 54, -10.0));
-    // eine mf-Note der Tafel blaest den gemessenen mf-Fluss (die Luecke, die FS1 a schliesst: ueber e nur 27–84 %)
+    // an mf note of the table blows the measured mf flow (the gap that FS1 a closes: through e only 27–84 %)
     const FlowLaw g = coreType().flowLawFrom(valuesFromEvidence(templateValue("trumpet")));
     REQUIRE(g);
     CHECK(g(58, -8.9, 1.0, 1.0) == doctest::Approx(0.347).epsilon(1e-9));
     CHECK(g(74, -9.0, 1.0, 1.0) == doctest::Approx(0.197).epsilon(1e-9));
-    // FS1-1 a: dieselbe Note in einem Stueck mit gestauchter Dynamik (×0,5, −4,45 dB) blaest denselben Fluss
+    // FS1-1 a: the same note in a piece with compressed dynamics (×0.5, −4.45 dB) blows the same flow
     CHECK(g(58, -4.45, 1.0, 0.5) == doctest::Approx(0.347).epsilon(1e-9));
-    // das Alphorn: −21,5 / −9 / 0 dB an jedem Naturton (Annahme)
+    // the alphorn: −21.5 / −9 / 0 dB at every natural tone (assumption)
     const BrassPerformance alphorn = performanceFrom(valuesFromEvidence(templateValue("alphorn")));
     REQUIRE(alphorn.dynamicsTable.size() == 17);  // BF2 a
     for (const DynamicsPoint& d : alphorn.dynamicsTable)
@@ -3450,7 +3471,7 @@ TEST_CASE("InstrumentModels 34m-10f-3 FS1 a: the level of a tone and the strengt
 TEST_CASE("InstrumentModels 34m-10f-5 ST1-1 a: partial per key from fundamental and tuned slide; spread after Bertsch 1998")
 {
     const ParameterTable& t = coreType().table;
-    // die Tafel: der Grundton in Bore, die Streuung als Liste in Breath — beide gehen nicht in den Ton ein
+    // the table: the fundamental in Bore, the spread as a list in Breath — neither enters the tone
     const ParameterSpec* reason = findSpec(t, "openPipeFundamental");
     REQUIRE(reason != nullptr);
     CHECK(reason->group == "Bore");
@@ -3468,7 +3489,8 @@ TEST_CASE("InstrumentModels 34m-10f-5 ST1-1 a: partial per key from fundamental 
     for (const std::string name : {"trumpet", "trombone", "alphorn"})
     {
         CAPTURE(name);
-        const Values w = valuesOf(templateValue(name));  // q zeigt in w: w muss leben (S282, ein Zeiger in ein temporaeres Werte war rot)
+        const Values w = valuesOf(templateValue(name));  // q points into w: w must be alive (S282, a pointer into a
+                                                         // temporary value set was red)
         const std::vector<std::string>* q = w.sourcesOf("intonationSpread");
         REQUIRE(q != nullptr);
         CHECK(*q == std::vector<std::string>{"bertsch1998"});
@@ -3479,15 +3501,15 @@ TEST_CASE("InstrumentModels 34m-10f-5 ST1-1 a: partial per key from fundamental 
         CHECK(s.back().partial == 6);
         CHECK(s.back().cent == 8.3);
     }
-    // ein anderer Grundton oder eine andere Streuung laesst nichts Gestimmtes veralten
+    // another fundamental or another spread makes nothing that is tuned stale
     const Values trumpetW = valuesFromEvidence(templateValue("trumpet"));
     Values different = trumpetW;
     different.set("intonationSpread", List{});
     different.set("openPipeFundamental", 100.0);
     for (const std::string& g : tunedNames()) CHECK(inputsFingerprint(t, different, g) == inputsFingerprint(t, trumpetW, g));
 
-    // der Teilton je Taste mit der gestimmten Zusatzlaenge (Kipppunkt ST1-1 a: eindeutig, die Posaune bleibt ueberall unter
-    // einem halben Teilton Rest)
+    // the partial per key with the tuned extra length (tipping point ST1-1 a: unique, the trombone stays everywhere below
+    // half a partial of remainder)
     const BrassPerformance trumpet = performanceFrom(trumpetW);
     const std::map<int, int> trumpetExpected = {{54, 2}, {58, 2}, {59, 3}, {65, 3}, {66, 4}, {70, 4}, {71, 5}, {74, 5}, {75, 6}, {77, 6}, {78, 8}, {82, 8}};
     for (const auto& [n, expected] : trumpetExpected)
@@ -3503,17 +3525,17 @@ TEST_CASE("InstrumentModels 34m-10f-5 ST1-1 a: partial per key from fundamental 
         CAPTURE(n);
         CHECK(partialAt(trombone, n) == expected);
     }
-    // das Alphorn: der Naturton der Taste
+    // the alphorn: the natural tone of the key
     const BrassPerformance& alphorn = templateValue("alphorn").performance;
     for (const Key& key : alphorn.keys) CHECK(partialAt(alphorn, key.note) == key.naturalTone);
-    // nicht spielbar oder ohne Grundton: unbekannt
+    // not playable or without a fundamental: unknown
     CHECK(partialAt(trombone, 38) == 0);
     BrassPerformance withoutReason = trumpet;
     withoutReason.tubeFundamentalHz = 0.0;
     CHECK(partialAt(withoutReason, 66) == 0);
     CHECK(spreadCent(withoutReason, 66) == 0.0);
 
-    // die Streuung nach dem Teilton: 2 → 14,0 · 3 → 9,9 · 4 → 7,4 · 5 → 6,7 · 6 → 8,3 Cent; ueber 6 wie 6, Teilton 1 wie 2
+    // the spread by partial: 2 → 14.0 · 3 → 9.9 · 4 → 7.4 · 5 → 6.7 · 6 → 8.3 cents; above 6 as 6, partial 1 as 2
     CHECK(spreadCent(trumpet, 56) == 14.0);
     CHECK(spreadCent(trumpet, 62) == 9.9);
     CHECK(spreadCent(trumpet, 68) == 7.4);
@@ -3523,16 +3545,16 @@ TEST_CASE("InstrumentModels 34m-10f-5 ST1-1 a: partial per key from fundamental 
     CHECK(spreadCent(trombone, 34) == 14.0);
     CHECK(spreadCent(trombone, 74) == 8.3);
     CHECK(spreadCent(trombone, 38) == 0.0);
-    CHECK(spreadCent(alphorn, 42) == 14.0);  // Naturton 2
-    CHECK(spreadCent(alphorn, 54) == 7.4);   // Naturton 4
-    CHECK(spreadCent(alphorn, 80) == 8.3);   // Naturton 18
-    // Luecke in der Tafel: linear zwischen den Nachbarn
+    CHECK(spreadCent(alphorn, 42) == 14.0);  // natural tone 2
+    CHECK(spreadCent(alphorn, 54) == 7.4);   // natural tone 4
+    CHECK(spreadCent(alphorn, 80) == 8.3);   // natural tone 18
+    // gap in the table: linear between the neighbors
     BrassPerformance gap = trumpet;
     gap.spread = {{2, 14.0}, {6, 6.0}};
-    CHECK(spreadCent(gap, 66) == doctest::Approx(10.0));  // Teilton 4
+    CHECK(spreadCent(gap, 66) == doctest::Approx(10.0));  // partial 4
 
-    // ST1-2 a: die SD auf der Lippe ist die Streuung durch den Betrag des gestimmten Anteils, hoechstens 50 Cent; ohne Stimmung
-    // gleich der Streuung
+    // ST1-2 a: the SD at the lip is the spread divided by the magnitude of the tuned share, at most 50 cents; without a
+    // tuning equal to the spread
     BrassPerformance share = trumpet;
     share.lipSharePerNote = Curve{};
     CHECK(spreadOnLip(share, 66) == spreadCent(share, 66));
@@ -3541,11 +3563,11 @@ TEST_CASE("InstrumentModels 34m-10f-5 ST1-1 a: partial per key from fundamental 
     CHECK(spreadOnLip(share, 72) == doctest::Approx(4.0 * 6.7));
     CHECK(spreadOnLip(share, 80) == kSpreadLipMaxCent);
     CHECK(spreadOnLip(share, 38) == 0.0);
-    // der gestimmte Anteil liegt im Beleg fuer jede spielbare Taste
+    // the tuned share is in the evidence for every playable key
     REQUIRE_FALSE(trumpet.lipSharePerNote.points.empty());
     CHECK(trumpet.lipSharePerNote.points.size() == trumpet.keys.size());
 
-    // die Auskunft des Kerns: dasselbe Gesetz aus den Werten (die SD auf der Lippe); ohne Tafel keines
+    // the info of the core: the same law from the values (the SD at the lip); without a table none
     REQUIRE(coreType().spreadLawFrom);
     const SpreadLaw g = coreType().spreadLawFrom(trumpetW);
     REQUIRE(g);
@@ -3553,13 +3575,14 @@ TEST_CASE("InstrumentModels 34m-10f-5 ST1-1 a: partial per key from fundamental 
     CHECK_FALSE(coreType().spreadLawFrom(different));
 }
 
-// --- 34m-10g (LB1-1 a, S286): die zweite Schwingung der Lippe (Cullen u. a. 2000) ---------------------------------------
+// --- 34m-10g (LB1-1 a, S286): the second oscillation of the lip (Cullen et al. 2000) ---------------------------------------
 
 TEST_CASE("InstrumentModels 34m-10g core lipReed: the second oscillation of the lip — without strength bit for bit; with it the lip plays below the resonance")
 {
-    // Herleitung docs/modellierung/lippe-rohr/2026-12-18_S286_herleitung_lippe_biegung.md: mit einer Schwingung nach aussen
-    // bleibt der Ton ueber der Spitze der Impedanz; mit der zweiten (nach innen, 18 % hoeher) geht er stetig hindurch.
-    // Seit Rechenfassung 4 traegt die Vorlage die zweite Schwingung; `s` ist dieselbe Posaune ohne sie.
+    // Derivation docs/modellierung/lippe-rohr/2026-12-18_S286_herleitung_lippe_biegung.md: with one outward oscillation
+    // the tone stays above the peak of the impedance; with the second one (inward, 18 % higher) it passes through
+    // continuously. Since algorithm version 4 the preset carries the second oscillation; `s` is the same trombone
+    // without it.
     const BrassPerformance two = performanceFrom(valuesFromEvidence(templateValue("trombone")));
     BrassPerformance s = two;
     s.lipTransverseStrength = 0.0;
@@ -3578,22 +3601,22 @@ TEST_CASE("InstrumentModels 34m-10g core lipReed: the second oscillation of the 
         computeBrassTone(performance, a, t, static_cast<std::int64_t>(3.0 * kRate), &inner);
         return std::pair{t, lumi::measure::measureRun(inner, 3.0, blowingPressure(performance, note, strength))};
     };
-    // die Staerke 0 aendert nichts, was immer Verhaeltnis und Guete sagen
+    // the strength 0 changes nothing, whatever ratio and Q factor say
     BrassPerformance without = s;
     without.lipTransverseRatio = 1.3;
     without.lipTransverseQFactor = 5.0;
     without.lipTransverseAtHz = 0.0;
     CHECK(tone(s, 0.0).first == tone(without, 0.0).first);
     CHECK(tone(s, -150.0).first == tone(without, -150.0).first);
-    // die Spitze der Bohrung unter dem Ton
+    // the peak of the bore below the tone
     const lumi::measure::AdmittanceGrid grid =
         lumi::measure::gridFrom([&](double f) { return impedanceInCore(s, valueAtNote(s.slidePerNote, note, Scale::Linear), f); }, 15.0, 600.0, 0.1);
     double peak = 0.0;
     for (const lumi::measure::ImpedancePeak& sp : lumi::measure::peaksFrom(grid))
         if (sp.hz < target) peak = sp.hz;
     REQUIRE(peak > 0.0);
-    // mit einer Schwingung: wo immer der Ton steht, liegt er ueber einer Spitze hoechstens einen Halbton darunter — unter dieser
-    // Spitze spielt sie nicht (Versatz der Lippe −400 … +100 Cent, Fortissimo)
+    // with one oscillation: wherever the tone is stable, it lies above a peak that is at most a semitone below it —
+    // below this peak it does not play (offset of the lip −400 … +100 cents, fortissimo)
     std::vector<double> offset;
     for (double c = -400.0; c <= 100.0; c += 25.0) offset.push_back(c);
     std::vector<lumi::measure::BrassRun> one(offset.size());
@@ -3601,20 +3624,20 @@ TEST_CASE("InstrumentModels 34m-10g core lipReed: the second oscillation of the 
     int standing = 0;
     for (std::size_t i = 0; i < offset.size(); ++i)
     {
-        if (one[i].hz <= 0.0 || !one[i].isSteady || cent(one[i].hz, peak) < -250.0) continue;  // kein Ton oder das Register darunter
+        if (one[i].hz <= 0.0 || !one[i].isSteady || cent(one[i].hz, peak) < -250.0) continue;  // no tone or the register below
         ++standing;
         CAPTURE(offset[i]);
         CHECK(one[i].hz > peak);
     }
     MESSAGE("one oscillation: " << standing << " of " << offset.size() << " offsets with a standing tone in the register");
     CHECK(standing > 0);
-    // mit der zweiten (Cullen Tab. B, NG1 a): der Versatz traegt den Ton unter die Spitze, und er steht
+    // with the second one (Cullen Tab. B, NG1 a): the offset carries the tone below the peak, and it is stable
     const lumi::measure::BrassRun bottom = tone(two, -300.0).second;
     REQUIRE(bottom.hz > 0.0);
     CHECK(bottom.isSteady);
     CHECK(cent(bottom.hz, peak) < -40.0);
-    // die Analyse kennt die zweite Schwingung: an einer Lippe 300 Cent unter der gestimmten liegt der Ton an der Schwelle
-    // unter der Spitze (mit einer Schwingung darueber)
+    // the analysis knows the second oscillation: at a lip 300 cents below the tuned one the tone at the threshold lies
+    // below the peak (with one oscillation above it)
     const double fl = target * valueAtNote(s.lipPerNote, note, Scale::Linear) * std::exp2(-300.0 / 1200.0);
     const lumi::measure::Threshold a1 = lumi::measure::thresholdAt(grid, lumi::measure::lipFrom(s), fl);
     const lumi::measure::Threshold a2 = lumi::measure::thresholdAt(grid, lumi::measure::lipFrom(two), fl);
@@ -3624,11 +3647,12 @@ TEST_CASE("InstrumentModels 34m-10g core lipReed: the second oscillation of the 
     CHECK(a2.hz < peak);
 }
 
-// --- 34m-10g-2a (LF1 a, LF2 a, S287): die Luft je Instrument ----------------------------------------------------------
+// --- 34m-10g-2a (LF1 a, LF2 a, S287): the air per instrument ----------------------------------------------------------
 
 TEST_CASE("InstrumentModels 34m-10g-2a LF1 a: the air of the instrument — 26.85 degrees in all presets; warmer air raises every resonance by the ratio of c")
 {
-    // die Werte nach Benade / Keefe bei 26,85 °C (Harrison-Harsley 2018 Tab. 2.4) und nahe 20 °C an den Lehrbuchwerten
+    // the values after Benade / Keefe at 26.85 °C (Harrison-Harsley 2018 Tab. 2.4) and near 20 °C close to the textbook
+    // values
     const Air warm = airAt(26.85);
     CHECK(warm.speedOfSound == doctest::Approx(347.23));
     CHECK(warm.density == doctest::Approx(1.1769));
@@ -3638,9 +3662,9 @@ TEST_CASE("InstrumentModels 34m-10g-2a LF1 a: the air of the instrument — 26.8
     const Air cold = airAt(20.0);
     CHECK(cold.speedOfSound == doctest::Approx(Air{}.speedOfSound).epsilon(0.001));
     CHECK(cold.density == doctest::Approx(Air{}.density).epsilon(0.001));
-    // die Vorlagen tragen die Luft der gespielten Bohrung (Rechenfassung 4)
+    // the presets carry the air of the played bore (algorithm version 4)
     for (const char* name : {"trombone", "trumpet", "alphorn"}) CHECK(templateValue(name).performance.air().speedOfSound == warm.speedOfSound);
-    // waermere Luft: die Resonanzen der Bohrung und die Impedanz, die die Lippe im Kern sieht, steigen um c(T) / c
+    // warmer air: the resonances of the bore and the impedance that the lip sees in the core rise by c(T) / c
     const double expected = cent(warm.speedOfSound, cold.speedOfSound);
     CHECK(expected == doctest::Approx(19.8).epsilon(0.01));
     for (const char* name : {"trumpet", "alphorn"})
@@ -3663,19 +3687,20 @@ TEST_CASE("InstrumentModels 34m-10g-2a LF1 a: the air of the instrument — 26.8
         const double warmPeak = peakInCore(w, b[3]);
         CHECK(cent(warmPeak, coldPeak) == doctest::Approx(expected).epsilon(0.1));
     }
-    // LF2 a: Stimmzug und Kegel 1 als Argument; die Vorgaben geben die Bohrung wie bisher
+    // LF2 a: tuning slide and cone 1 as an argument; the defaults give the bore as before
     CHECK(trumpetSmithWatkins().cylinderLengthM == trumpetSmithWatkins(kTrumpetTuningSlideM).cylinderLengthM);
     CHECK(kTrumpetTuningSlideM == 0.021);
     CHECK(trumpetSmithWatkins(0.0581).cylinderLengthM == doctest::Approx(trumpetSmithWatkins().cylinderLengthM + 0.0371));
     CHECK(length(alphorn(0.750)) == doctest::Approx(length(alphorn()) - (kAlphornCone1M - 0.750)));
-    // das Alphorn in der Spanne der Hersteller ohne Mundstueck (LF2 a: 3,40–3,47 m)
+    // the alphorn within the span of the makers without a mouthpiece (LF2 a: 3.40–3.47 m)
     const double withoutMouthpiece = length(alphorn()) - templateValue("alphorn").performance.mouthpieceM;
     CHECK(withoutMouthpiece >= 3.3995);
     CHECK(withoutMouthpiece <= 3.47);
 }
 
-/// Proben 34m-10g-2d (S292) fuer beide Messfaelle: LUMIVIZ_34M10G_RUNDUNG=<p>, LUMIVIZ_34M10G_ZUGREGEL=<Anteil>,<Cent>,
-/// LUMIVIZ_34M10G_STIMMDECKEL=<Pa>; ohne sie bleibt das Spiel, wie es ist. Gibt den Text fuer den Kopf der Messung.
+/// Probes 34m-10g-2d (S292) for both measurement cases: LUMIVIZ_34M10G_RUNDUNG=<p>,
+/// LUMIVIZ_34M10G_ZUGREGEL=<share>,<cents>, LUMIVIZ_34M10G_STIMMDECKEL=<Pa>; without them the performance stays as it
+/// is. Returns the text for the header of the measurement.
 static std::string tuningProbe(BrassPerformance& s)
 {
     const auto text = [](const char* name) {
@@ -3731,19 +3756,20 @@ TEST_CASE("InstrumentModels 34m-10g measurement case: the second oscillation tun
         BrassPerformance s = templateValue(name).performance;
         s.lipTransverseStrength = transverse[0];
         s.lipTransverseRatio = transverse[1];
-        // Probe: Masse und Guete der ersten Schwingung (LUMIVIZ_34M10G_LIPPE=<µ kg/m²>,<Q>[,<bei Hz>,<Exponent>]; 0 = die der
-        // Vorlage; mit vier Werten die Masse als Gesetz µ · (f_L / bei)^Exponent, 34m-10g-2b)
+        // Probe: mass and Q factor of the first oscillation (LUMIVIZ_34M10G_LIPPE=<µ kg/m²>,<Q>[,<at Hz>,<exponent>]; 0
+        // = those of the preset; with four values the mass as a law µ · (f_L / at)^exponent, 34m-10g-2b)
         if (const std::vector<double> lip = list(std::getenv("LUMIVIZ_34M10G_LIPPE")); lip.size() == 2 || lip.size() == 4)
         {
             if (lip[0] > 0.0) s.lipMassPerArea = lip[0];
             if (lip[1] > 0.0) s.lipQFactor = lip[1];
             if (lip.size() == 4) s.lipMassAtHz = lip[2], s.lipMassExponent = lip[3];
         }
-        // Probe: der Ruhespalt als Gesetz (LUMIVIZ_34M10G_SPALT=<H m>,<bei Hz>,<Exponent>; 34m-10g-2b)
+        // Probe: the rest gap as a law (LUMIVIZ_34M10G_SPALT=<H m>,<at Hz>,<exponent>; 34m-10g-2b)
         if (const std::vector<double> gap = list(std::getenv("LUMIVIZ_34M10G_SPALT")); gap.size() == 3)
             s.lipGapM = gap[0], s.lipGapAtHz = gap[1], s.lipGapExponent = gap[2];
         s.lipTransverseQFactor = transverse[2] * s.lipQFactor;
-        // Probe 34m-10g-2e (S291): a2 als Gesetz ueber der Lippenfrequenz (LUMIVIZ_34M10G_QUERGESETZ=<bei Hz>,<Exponent>,<hoechstens>)
+        // Probe 34m-10g-2e (S291): a2 as a law over the lip frequency (LUMIVIZ_34M10G_QUERGESETZ=<at Hz>,<exponent>,<at
+        // most>)
         if (const std::vector<double> law = list(std::getenv("LUMIVIZ_34M10G_QUERGESETZ")); law.size() == 3)
         {
             s.lipTransverseAtHz = law[0], s.lipTransverseExponent = law[1], s.lipTransverseMax = law[2];
@@ -3753,12 +3779,13 @@ TEST_CASE("InstrumentModels 34m-10g measurement case: the second oscillation tun
         md << "\nLippe: µ " << s.lipMassPerArea << " kg/m² (bei " << s.lipMassAtHz << " Hz, Exponent " << s.lipMassExponent << "), Q "
            << s.lipQFactor << ", Q2 " << s.lipTransverseQFactor << ", Ruhespalt " << s.lipGapM * 1e3 << " mm bei " << s.lipGapAtHz
            << " Hz, Exponent " << s.lipGapExponent << "\n";
-        // Probe 34m-10g-2a (S287): der Stimmzug und die Luft in der gespielten Bohrung; ohne die Variablen rechnet nichts anders.
-        // LUMIVIZ_34M10G_STIMMZUG=<m>: an der Trompete die Laenge des Stimmzugs (Vorgabe 0,0581 m, LR22 a), am Alphorn die
-        // Laenge von Kegel 1 (Vorgabe kAlphornKegel1M, LR11-2 a); die Posaune stimmt der Zug.
-        // LUMIVIZ_34M10G_LUFT=<°C>: die Luft des Instruments (LF1 a: `BlechSpiel::luftC`), die Ventile mit ihr.
-        // Mit LUMIVIZ_34M10G_LUFT_ALS_LAENGE=1 wie in der Herleitung S287 vor dem Bau: waermere Luft als gleichwertig
-        // kuerzere Bohrung — alle Laengen mal √(293,15 K / T), die Radien bleiben (ohne ρ·c −1,2 %, Wandverluste +2 %).
+        // Probe 34m-10g-2a (S287): the tuning slide and the air in the played bore; without the variables nothing
+        // computes differently. LUMIVIZ_34M10G_STIMMZUG=<m>: on the trumpet the length of the tuning slide (default
+        // 0.0581 m, LR22 a), on the alphorn the length of cone 1 (default kAlphornCone1M, LR11-2 a); the trombone is
+        // tuned by the slide. LUMIVIZ_34M10G_LUFT=<°C>: the air of the instrument (LF1 a: `BrassPerformance::airC`),
+        // the valves with it. With LUMIVIZ_34M10G_LUFT_ALS_LAENGE=1 as in the derivation S287 before the build: warmer
+        // air as an equivalently shorter bore — all lengths times √(293.15 K / T), the radii stay (without ρ·c −1.2 %,
+        // wall losses +2 %).
         const std::vector<double> tuningSlide = list(std::getenv("LUMIVIZ_34M10G_STIMMZUG"));
         const std::vector<double> airC = list(std::getenv("LUMIVIZ_34M10G_LUFT"));
         if (tuningSlide.size() == 1 || airC.size() == 1)
@@ -3789,7 +3816,8 @@ TEST_CASE("InstrumentModels 34m-10g measurement case: the second oscillation tun
                << (airC.size() == 1 ? airC[0] : 20.0) << " °C " << (asLength ? "als Laengen mal " : "als Luft des Instruments, c = ")
                << (asLength ? k : s.air().speedOfSound) << "\n";
         }
-        // Probe: nur die Lage der Resonanzen der Bohrung zum Zielton je Taste (LUMIVIZ_34M10G_NURSPITZEN=1; ohne Stimmen)
+        // Probe: only the position of the resonances of the bore relative to the target tone per key
+        // (LUMIVIZ_34M10G_NURSPITZEN=1; without tuning)
         if (const char* peaksOnly = std::getenv("LUMIVIZ_34M10G_NURSPITZEN"); peaksOnly && *peaksOnly == '1')
         {
             md << "\n## " << name << " — Resonanzen der Bohrung zum Zielton\n\n| Taste | Ziel Hz | Griff / Naturton | Nr. | Spitze Hz | Cent zum Ziel |\n|---|---|---|---|---|---|\n";
@@ -3826,7 +3854,7 @@ TEST_CASE("InstrumentModels 34m-10g measurement case: the second oscillation tun
         s.openingPerNoteSoft = g.openingSoft;
         s.openingPerNoteLoud = g.openingLoud;
         s.tailPerNote = g.tail;
-        // --- die Reichweite der Linie lip, die Steigung, die Periodizitaet
+        // --- the reach of the line lip, the slope, the periodicity
         struct Placement
         {
             int note = 0;
@@ -3895,7 +3923,7 @@ TEST_CASE("InstrumentModels 34m-10g measurement case: the second oscillation tun
             for (std::size_t k = 0; k < 3; ++k)
                 if (r.strength[k].isSteady) l.beside[k] = secondaryDb(s, r.note, k);
         });
-        // --- der Bericht
+        // --- the report
         md << "\n## " << name << "\n\nGestimmt in " << seconds << " s auf " << kPoolMax << " Threads.\n\n"
            << "| Taste | Reg. | Zusatz m | Spitze Cent | S Pa | pp / mf / ff Cent | pp / mf / ff dB(A) | halb s pp / mf / ff | lip ab (bei) | lip auf (bei) | "
               "Steigung ab / auf | neben dB pp / mf / ff |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n";
@@ -3978,7 +4006,8 @@ TEST_CASE("InstrumentModels 34m-10g measurement case: the second oscillation tun
             MESSAGE(name << " " << z);
         }
         md << "- neben den Teiltoenen ueber −40 dB: " << secondaryAbove << " Faelle:" << (secondaryWhere.empty() ? " –" : secondaryWhere) << "\n";
-        // 34m-10g-2a (S287): der Ton im Tal der Schwelle je Taste (Cent zum Ziel) — daran wird der Stimmzug gestellt (wie LR22 a)
+        // 34m-10g-2a (S287): the tone in the valley of the threshold per key (cents to the target) — the tuning slide
+        // is set by it (like LR22 a)
         md << "- Ton im Tal der Schwelle (Taste: Cent zum Ziel):";
         for (const lumi::measure::BrassKeyReport& r : report)
         {
@@ -4012,17 +4041,18 @@ TEST_CASE("InstrumentModels 34m-10g measurement case: the second oscillation tun
     MESSAGE("written: " << std::string(target));
 }
 
-// --- 34m-10g-2b (S288): Lippenwerte beider Schwingungen gegen die gemessenen Schwellen -----------------------------------
+// --- 34m-10g-2b (S288): lip values of both oscillations against the measured thresholds -----------------------------------
 
 TEST_CASE("InstrumentModels 34m-10g-2b measurement case: lip sets at the threshold of the analysis against the measurement (LUMIVIZ_34M10G2B_SAETZE=<file>)")
 {
-    // Je Zeile der Datei ein Satz: name instrument mu muExp Q a2 a2Exp r q2 H Hbei Hexp b
+    // One set per line of the file: name instrument mu muExp Q a2 a2Exp r q2 H Hbei Hexp b
     //   mu(f) = mu · (f/Hbei)^muExp kg/m², a2(f) = a2 · (f/Hbei)^a2Exp, H(f) = H · (f/Hbei)^Hexp m, Q2 = q2 · Q, b in m
-    // An der Bohrung der Entscheide LF1 a / LF2 a (Luft 26,85 °C, Trompete Stimmzug 21 mm); Posaune in erster Lage mit
-    // LUMIVIZ_34M10G2B_ZUSATZ=<m> (Vorgabe 0,036: der Stimmzug 18 mm ausgezogen wie bei Boutin u. a. 2020).
-    // Je Naturton der Messung: die Lippenfrequenz, bei der der Ton an der Schwelle auf dem gespielten Ton liegt, dort die
-    // Schwelle S gegen die Messung, der Ruhespalt, der Abstand des Tons zur Resonanz, und der Bereich des Tons, in dem die
-    // Schwelle unter 2,06 · S bleibt (der Blasdruck im mf nach LR14 a) — die Reichweite der Lippe nach der linearen Analyse.
+    // On the bore of the decisions LF1 a / LF2 a (air 26.85 °C, trumpet tuning slide 21 mm); trombone in first position
+    // with LUMIVIZ_34M10G2B_ZUSATZ=<m> (default 0.036: the tuning slide pulled out by 18 mm as in Boutin et al. 2020).
+    // Per natural tone of the measurement: the lip frequency at which the tone at the threshold lies on the played
+    // tone, there the threshold S against the measurement, the rest gap, the distance of the tone to the resonance, and
+    // the range of the tone in which the threshold stays below 2.06 · S (the blowing pressure at mf after LR14 a) — the
+    // reach of the lip according to the linear analysis.
     const char* file = std::getenv("LUMIVIZ_34M10G2B_SAETZE");
     const char* target = std::getenv("LUMIVIZ_34M10G2B_MESSUNG");
     if (!file || !*file || !target || !*target)
@@ -4035,12 +4065,12 @@ TEST_CASE("InstrumentModels 34m-10g-2b measurement case: lip sets at the thresho
         int naturalTone;
         double hz, pa;
     };
-    // Gilbert, Leblanc & Vergez 2018 Abb. 4, Tenorposaune (Recherche S249 §10): gespielt Hz, mittlerer Munddruck im piano
+    // Gilbert, Leblanc & Vergez 2018 Fig. 4, tenor trombone (research S249 §10): played Hz, mean mouth pressure at piano
     const std::vector<MeasuredPoint> trombone = {{2, 116.5, 944}, {3, 173.8, 1372}, {4, 232.7, 1779}, {5, 293.9, 2333},
                                             {6, 347.8, 2888}, {7, 414.7, 3916}, {8, 465.2, 5109}};
-    // Doc, Vergez & Hannebicq 2023 Tab. I, Trompete, Register 2–6 (Herleitung S250 §3.2)
+    // Doc, Vergez & Hannebicq 2023 Tab. I, trumpet, registers 2–6 (derivation S250 §3.2)
     const std::vector<MeasuredPoint> trumpet = {{2, 233.08, 1047}, {3, 349.23, 1788}, {4, 466.16, 2477}, {5, 587.33, 3158}, {6, 698.46, 4109}};
-    // Alphorn: nichts gemessen — die Naturtoene 2, 4, 6, 8, 12, 16 ohne Ziel
+    // alphorn: nothing measured — the natural tones 2, 4, 6, 8, 12, 16 without a target
     const std::vector<MeasuredPoint> alphornTone = {{2, 92.50, 0}, {4, 185.0, 0}, {6, 277.5, 0}, {8, 370.0, 0}, {12, 555.0, 0}, {16, 740.0, 0}};
     const char* extraText = std::getenv("LUMIVIZ_34M10G2B_ZUSATZ");
     const double extraTrombone = extraText && *extraText ? std::atof(extraText) : 0.036;
@@ -4097,7 +4127,7 @@ TEST_CASE("InstrumentModels 34m-10g-2b measurement case: lip sets at the thresho
         int counted = 0;
         for (const MeasuredPoint& m : points)
         {
-            // das Kennfeld der Lippenfrequenz um den Ton
+            // the map of the lip frequency around the tone
             struct P
             {
                 double fl, pm, hz;
@@ -4108,7 +4138,7 @@ TEST_CASE("InstrumentModels 34m-10g-2b measurement case: lip sets at the thresho
                 const lumi::measure::Threshold w = lumi::measure::thresholdAt(ra, lipAt(fl), fl);
                 field.push_back({fl, w.pressurePa, w.hz});
             }
-            // der Ort mit der kleinsten Schwelle, an dem der Ton auf dem gespielten Ton liegt
+            // the place with the smallest threshold at which the tone lies on the played tone
             std::ptrdiff_t place = -1;
             double sBest = 0.0, flBest = 0.0;
             for (std::size_t i = 0; i + 1 < field.size(); ++i)
@@ -4135,7 +4165,7 @@ TEST_CASE("InstrumentModels 34m-10g-2b measurement case: lip sets at the thresho
                 md << t;
                 continue;
             }
-            // stetig vom Ort aus: das Tal und der Bereich mit Schwelle ≤ 2,06 · S
+            // continuously from that place: the valley and the range with threshold ≤ 2.06 · S
             double lo = 0.0, hi = 0.0, valleyPm = sBest, valleyCent = 0.0;
             for (const int step : {-1, 1})
             {
@@ -4183,7 +4213,7 @@ TEST_CASE("InstrumentModels 34m-10g-2b measurement case: lip sets at the thresho
     MESSAGE("written: " << std::string(target));
 }
 
-// --- 34m-10g-2c (S290): Blasdruck fuer pp und ff mit der Lippe mit zwei Schwingungen (LR14 a an LW1 a) -------------------
+// --- 34m-10g-2c (S290): blowing pressure for pp and ff with the lip with two oscillations (LR14 a on LW1 a) -------------------
 
 TEST_CASE("InstrumentModels 34m-10g-2c measurement case: blowing pressure pp and ff at the lip after LW1 a — characteristic curve; dynamics; loudness over the key range "
           "(LUMIVIZ_34M10G2C_MESSUNG=<datei.md>)")
@@ -4215,22 +4245,23 @@ TEST_CASE("InstrumentModels 34m-10g-2c measurement case: blowing pressure pp and
     std::vector<double> gap = list(std::getenv("LUMIVIZ_34M10G2C_SPALT"));
     if (gap.size() != 3) gap = {0.49e-3, 210.0, -0.6};  // LW1 a
     const std::vector<double> capList = list(std::getenv("LUMIVIZ_34M10G2C_DECKEL"));
-    const double cap = capList.size() == 1 ? capList[0] : 25000.0;  // LW2 a: hoechster gemessener Blasdruck
-    // Proben: die Staerke der zweiten Schwingung (0 = eine Schwingung) und die Breite der Lippe
+    const double cap = capList.size() == 1 ? capList[0] : 25000.0;  // LW2 a: highest measured blowing pressure
+    // probes: the strength of the second oscillation (0 = one oscillation) and the width of the lip
     const std::vector<double> transverseList = list(std::getenv("LUMIVIZ_34M10G2C_QUER"));
     const double transverse = transverseList.size() == 1 ? transverseList[0] : 1.1;
     const std::vector<double> widthList = list(std::getenv("LUMIVIZ_34M10G2C_BREITE"));
     const double width = widthList.size() == 1 ? widthList[0] : 0.012;
-    // 34m-10g-2e (S291): f2/f1, Q2/Q1, a2 als Gesetz ueber der Lippenfrequenz (LQ1 a)
+    // 34m-10g-2e (S291): f2/f1, Q2/Q1, a2 as a law over the lip frequency (LQ1 a)
     const auto single = [&](const char* name, double defaultValue) {
         const std::vector<double> l = list(std::getenv(name));
         return l.size() == 1 ? l[0] : defaultValue;
     };
     const double ratio = single("LUMIVIZ_34M10G2C_VERH", 1.18);
     const double qFactor2 = single("LUMIVIZ_34M10G2C_GUETE2", 1.2);
-    const std::vector<double> transverseLaw = list(std::getenv("LUMIVIZ_34M10G2C_QUERGESETZ"));  // <bei Hz>,<Exponent>,<hoechstens>
-    constexpr double kMaxPa = 40000.0;                                      // darueber kein Punkt der Kennlinie
-    // die Kennlinie in Vielfachen der Schwelle S der Taste (unter 1: haelt der Ton unter der Schwelle, wenn die Lippe offen beginnt?)
+    const std::vector<double> transverseLaw = list(std::getenv("LUMIVIZ_34M10G2C_QUERGESETZ"));  // <at Hz>,<exponent>,<at most>
+    constexpr double kMaxPa = 40000.0;                                      // above it no point of the characteristic curve
+    // the characteristic curve in multiples of the threshold S of the key (below 1: does the tone hold below the
+    // threshold if the lip starts open?)
     const std::vector<double> times = {0.6, 0.7, 0.8, 0.9, 0.96, 1.02, 1.05, 1.1, 1.15, 1.25, 1.5, 2.06, 2.75, 3.4, 4.5, 6.0, 8.0};
     std::ofstream md(target);
     REQUIRE(md.good());
@@ -4295,13 +4326,14 @@ TEST_CASE("InstrumentModels 34m-10g-2c measurement case: blowing pressure pp and
         s.dynamicsDb = g.dynamics;
         const std::size_t n = report.size();
         const auto durationOf = [&](double hz) { return modal ? 12.0 : (hz < 300.0 ? 6.0 : 4.0); };
-        // --- 1. der Dauerton K-bewertet bei Expression 0 / 0,5 / 1 (BD2 a)
+        // --- 1. the sustained tone K-weighted at Expression 0 / 0.5 / 1 (BD2 a)
         std::vector<std::array<double, 3>> lk(n, {-200.0, -200.0, -200.0});
         parallelJe(n * 3, [&](std::size_t k) {
             const std::size_t i = k / 3, j = k % 3;
             if (report[i].thresholdPa > 0.0) lk[i][j] = lumi::measure::sustainedToneLevel(s, report[i].note, 0.5 * static_cast<double>(j));
         });
-        // --- 2. die Lautheit des Einzeltons bei Stufe −3 dB (Kette des Waechters LP3 a am Kern), 0,5 s und 2 s gehalten
+        // --- 2. the loudness of the single tone at level −3 dB (chain of the guard LP3 a on the core), held for 0.5 s
+        // and 2 s
         std::vector<std::array<double, 2>> lufs(n, {-200.0, -200.0});
         parallelJe(n * 2, [&](std::size_t k) {
             const std::size_t i = k / 2, j = k % 2;
@@ -4321,7 +4353,8 @@ TEST_CASE("InstrumentModels 34m-10g-2c measurement case: blowing pressure pp and
             for (std::size_t x = 0; x < t.size(); ++x) stereo[2 * x] = stereo[2 * x + 1] = t[x];
             lufs[i][j] = lumi::audio::measureLoudness(stereo, kRate).momentaryMaxLufs;
         });
-        // --- 3. die Kennlinie: je Taste ueber dem Blasdruck, dazu ein Punkt am Deckel, wo ff darueber laege
+        // --- 3. the characteristic curve: per key over the blowing pressure, plus one point at the cap where ff would
+        // lie above it
         struct Point
         {
             double pressurePa = 0.0;
@@ -4329,7 +4362,7 @@ TEST_CASE("InstrumentModels 34m-10g-2c measurement case: blowing pressure pp and
             double cent = 0.0, la = -200.0, lk = -200.0, attackTransientS = -1.0, strokeRel = 0.0, cupMin = 0.0, flowLs = 0.0, centroidHz = 0.0;
             double open = 0.0, gapMaxMm = 0.0, gapMeanMm = 0.0, cupMaxRel = 0.0, phaseDegrees = 0.0, zMOhm = 0.0, flowPeakLs = 0.0;
         };
-        const std::size_t columns = times.size() + 1;  // die letzte: der Deckel
+        const std::size_t columns = times.size() + 1;  // the last one: the cap
         std::vector<std::vector<Point>> kenn(n, std::vector<Point>(columns));
         parallelJe(n * columns, [&](std::size_t k) {
             const std::size_t i = k / columns, j = k % columns;
@@ -4371,13 +4404,14 @@ TEST_CASE("InstrumentModels 34m-10g-2c measurement case: blowing pressure pp and
             p.strokeRel = l.strokeRel;
             p.cupMin = l.cupMinPa;
             p.centroidHz = l.sound.centroidHz;
-            // der mittlere Fluss der Lippe in den letzten 0,6 s (gegen Fréour 2010 / 2013, Recherche S281 §1)
+            // the mean flow of the lip in the last 0.6 s (against Fréour 2010 / 2013, research S281 §1)
             const std::size_t to = std::min(inner.flow.size(), static_cast<std::size_t>(duration * kRate));
             const std::size_t from = to > static_cast<std::size_t>(0.6 * kRate) ? to - static_cast<std::size_t>(0.6 * kRate) : 0;
             double sum = 0.0;
             for (std::size_t x = from; x < to; ++x) sum += inner.flow[x];
             p.flowLs = to > from ? 1000.0 * sum / static_cast<double>(to - from) : 0.0;
-            // 34m-10g-2e: Spalt, Anteil offen, Kessel gegen den Blasdruck, Phase und Betrag von p1 / u1 am Grundton
+            // 34m-10g-2e: gap, share open, cup against the blowing pressure, phase and magnitude of p1 / u1 at the
+            // fundamental
             if (to > from && l.hz > 0.0 && inner.gap.size() >= to)
             {
                 double hMax = 0.0, hSum = 0.0, pMax = -1e300, uMax = 0.0, pc = 0.0, ps = 0.0, uc = 0.0, us = 0.0;
@@ -4409,7 +4443,7 @@ TEST_CASE("InstrumentModels 34m-10g-2c measurement case: blowing pressure pp and
             }
         });
         const double secondsTotal = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-        // --- der Bericht
+        // --- the report
         char z[600];
         md << "\n## " << name << "\n\nGestimmt in " << seconds << " s, alles in " << secondsTotal << " s auf " << kPoolMax << " Threads.\n\n"
            << "| Taste | Hz | Reg. | S Pa | Ende Pa | Ende · S | Grund | Druck pp / mf / ff kPa | Cent pp / mf / ff | dB(A) pp / mf / ff | "
@@ -4477,7 +4511,7 @@ TEST_CASE("InstrumentModels 34m-10g-2c measurement case: blowing pressure pp and
         table("Kennlinie Spitze des Flusses l/s:", [&](const Point& p) { return p.isSteady ? number("%.2f", p.flowPeakLs) : std::string("–"); });
         table("Kennlinie Phase p1 gegen u1 am Grundton Grad (positiv: der Druck eilt vor):", [&](const Point& p) { return p.isSteady ? number("%+.0f", p.phaseDegrees) : std::string("–"); });
         table("Kennlinie Betrag p1 durch u1 am Grundton MOhm:", [&](const Point& p) { return p.isSteady ? number("%.1f", p.zMOhm) : std::string("–"); });
-        // die Summen
+        // the sums
         std::vector<double> dyn, dynA;
         std::array<double, 2> lo = {1e9, 1e9}, hi = {-1e9, -1e9}, lo3 = {1e9, 1e9}, hi3 = {-1e9, -1e9};
         int aboveCapPp = 0, aboveCapFf = 0;
@@ -4515,21 +4549,22 @@ TEST_CASE("InstrumentModels 34m-10g-2c measurement case: blowing pressure pp and
     MESSAGE("written: " << std::string(target));
 }
 
-// --- 34m-10g-2d (S292): das gerundete Gesetz, die Zugregel und der Deckel im Stimmer --------------------------------------
+// --- 34m-10g-2d (S292): the rounded law, the slide placement rule and the cap in the tuner --------------------------------------
 
 TEST_CASE("InstrumentModels 34m-10g-2d tuner: a2 runs smoothly into the maximum; the slide follows the rule; the blowing pressure ends at the cap (BF2 a)")
 {
-    // das Gesetz: ohne Rundung der harte Knick, mit ihr darunter und stetig; weit weg vom Knick wie das harte
+    // the law: without rounding the hard kink, with it below that and continuous; far away from the kink like the hard one
     CHECK(transverseLaw(1.1, 155.0, 2.0, 1.1, 0.0, 200.0) == 1.1);
     CHECK(transverseLaw(1.1, 155.0, 2.0, 1.1, 0.0, 77.5) == doctest::Approx(0.275));
     CHECK(transverseLaw(1.1, 155.0, 2.0, 1.1, 3.0, 155.0) == doctest::Approx(1.1 * std::pow(2.0, -1.0 / 3.0)));
     CHECK(transverseLaw(1.1, 155.0, 2.0, 1.1, 3.0, 60.0) == doctest::Approx(transverseLaw(1.1, 155.0, 2.0, 1.1, 0.0, 60.0)).epsilon(0.01));
     CHECK(transverseLaw(1.1, 155.0, 2.0, 1.1, 3.0, 400.0) == doctest::Approx(1.1).epsilon(0.01));
-    // ohne Bezugsfrequenz ist die Staerke fest
+    // without a reference frequency the strength is fixed
     BrassPerformance s = templateValue("trombone").performance;
     s.lipTransverseAtHz = 0.0;
     CHECK(transverseStrength(s, 100.0) == s.lipTransverseStrength);
-    s = templateValue("trombone").performance;  // seit Rechenfassung 4 mit allen Werten; hier zuerst ohne die Zugregel
+    s = templateValue("trombone").performance;  // since algorithm version 4 with all values; here first without the
+                                                // slide placement rule
     s.slideExtra = 0.0;
     std::vector<lumi::measure::BrassKeyReport> without, with;
     const std::vector<int> keys = {55, 74};
@@ -4542,7 +4577,7 @@ TEST_CASE("InstrumentModels 34m-10g-2d tuner: a2 runs smoothly into the maximum;
     for (std::size_t i = 0; i < 2; ++i)
     {
         CAPTURE(with[i].note);
-        CHECK(with[i].extraM > without[i].extraM);  // laenger, im selben Register
+        CHECK(with[i].extraM > without[i].extraM);  // longer, in the same register
         CHECK(with[i].peak == without[i].peak);
         for (const auto& k : with[i].strength)
         {
@@ -4551,22 +4586,22 @@ TEST_CASE("InstrumentModels 34m-10g-2d tuner: a2 runs smoothly into the maximum;
             CHECK(k.pressurePa <= 25000.0);
         }
     }
-    // Taste 55 liegt nicht mehr im Knick: ihr Ton spricht im vierten Register an (mit dem harten Gesetz bei 185 Hz im dritten)
+    // key 55 no longer lies in the kink: its tone speaks in the fourth register (with the hard law at 185 Hz in the third)
     CHECK(with[0].peak == 4);
-    // an Taste 74 laege ff ueber dem Deckel: dort gestimmt, das Ende der Kennlinie ebenso
+    // at key 74 ff would lie above the cap: tuned there, the end of the characteristic curve likewise
     CHECK(3.4 * with[1].thresholdPa > 25000.0);
     CHECK(with[1].strength[2].pressurePa == 25000.0);
     CHECK(with[1].endPa == doctest::Approx(25000.0));
 }
 
-// --- 34m-10g-2d (S292): Landkarte Staerke der zweiten Schwingung × Zuglage (LQ1 a nachstellen) ------------------------------
+// --- 34m-10g-2d (S292): map strength of the second oscillation × slide position (readjusting LQ1 a) ------------------------------
 
 TEST_CASE("InstrumentModels 34m-10g-2d measurement case: map a2 × slide position on the trombone — threshold and ff (LUMIVIZ_34M10G2D_KARTE=<datei.md>)")
 {
-    // Je Taste und fester Staerke a2 der Zug so, dass die Spitze des Registers d Cent neben der Taste liegt (d < 0: der Ton
-    // ueber der Spitze); dort die Lippe mit der kleinsten Schwelle S, deren Ton auf der Taste liegt (Analyse), dann der Kern
-    // bei 3,4 · S mit der Lippe auf ±2 Cent nachgestellt: S und der Pegel dB(K) in 1 m. Zeigt, ob eine Schwelle und eine
-    // Lautheit zusammen erreichbar sind, gleich welche Zuglage der Stimmer waehlt.
+    // Per key and fixed strength a2 the slide such that the peak of the register lies d cents beside the key (d < 0:
+    // the tone above the peak); there the lip with the smallest threshold S whose tone lies on the key (analysis), then
+    // the core at 3.4 · S with the lip readjusted to ±2 cents: S and the level dB(K) at 1 m. Shows whether a threshold
+    // and a loudness can be reached together, whichever slide position the tuner selects.
     const char* target = std::getenv("LUMIVIZ_34M10G2D_KARTE");
     if (!target || !*target)
     {
@@ -4606,7 +4641,7 @@ TEST_CASE("InstrumentModels 34m-10g-2d measurement case: map a2 × slide positio
     basis.airC = 26.85;
     prepare(basis);
     const std::size_t nd = distance.size(), na = a2.size();
-    // der Zug je Taste und Abstand, und das Raster der Admittanz dort
+    // the slide per key and distance, and the grid of the admittance there
     std::vector<double> tension(places.size() * nd, -1.0);
     std::vector<lumi::measure::AdmittanceGrid> grid(places.size() * nd);
     parallelJe(places.size() * nd, [&](std::size_t k) {
@@ -4678,7 +4713,7 @@ TEST_CASE("InstrumentModels 34m-10g-2d measurement case: map a2 × slide positio
             for (std::size_t x = from; x < to; ++x) sum += inner.flow[x];
             out.flow = 1000.0 * sum / static_cast<double>(to - from);
         };
-        // die Lippe nachgestellt: Sekante in ln f_L, hoechstens acht Laeufe
+        // the lip readjusted: secant in ln f_L, at most eight runs
         const double s0 = p.s;
         Point u, v;
         run(p.fl, u);
@@ -4733,9 +4768,10 @@ TEST_CASE("InstrumentModels 34m-10g-2d measurement case: map a2 × slide positio
 
 TEST_CASE("InstrumentModels 34m-10g-2d quick probe: laws for a2 on the trombone — slide choice of the analysis; ff at the core (LUMIVIZ_34M10G2D_GESETZE=<list>)")
 {
-    // Gesetze "<bei Hz>:<Exponent>:<Rundung>,…": a2 = 1,1 · (1 + (bei / f_L)^(n·p))^(−1/p) mit p = Rundung; p = 0 der harte Knick
-    // min(1,1; 1,1 · (f_L / bei)^n). Je Taste Zug und Register wie `blechStimmung` (das Tal der Schwelle auf der Taste, der
-    // kuerzeste Zug, einmal nachgestellt), die Lippe mit der kleinsten Schwelle S auf der Taste, dann der Kern bei 3,4 · S.
+    // Laws "<at Hz>:<exponent>:<rounding>,…": a2 = 1.1 · (1 + (at / f_L)^(n·p))^(−1/p) with p = rounding; p = 0 the
+    // hard kink min(1.1; 1.1 · (f_L / at)^n). Per key slide and register like `brassTuning` (the valley of the
+    // threshold on the key, the shortest slide, readjusted once), the lip with the smallest threshold S on the key,
+    // then the core at 3.4 · S.
     const char* text = std::getenv("LUMIVIZ_34M10G2D_GESETZE");
     const char* target = std::getenv("LUMIVIZ_34M10G2D_AUS");
     if (!text || !*text || !target || !*target)
@@ -4800,7 +4836,7 @@ TEST_CASE("InstrumentModels 34m-10g-2d quick probe: laws for a2 on the trombone 
         double fl = 0.0, pm = 0.0, hz = 0.0;
         std::size_t n = 0;
     };
-    // die Schwelle ueber der Lippenfrequenz mit a2 nach dem Gesetz, je Stelle die Spitze darunter
+    // the threshold over the lip frequency with a2 after the law, per position the peak below it
     const auto places = [&](const lumi::measure::AdmittanceGrid& r, const std::vector<lumi::measure::ImpedancePeak>& sp, const Law& g, double from,
                           double to, double step) {
         std::vector<Position> out;
@@ -4875,8 +4911,8 @@ TEST_CASE("InstrumentModels 34m-10g-2d quick probe: laws for a2 on the trombone 
             if (round == 1 || !inValley || t.pm <= 0.0) break;
             tension = std::clamp(tension + static_cast<double>(peak + 1) * basis.air().speedOfSound / (2.0 * t.hz) * (t.hz / hz - 1.0), 0.0, basis.slideMaxM);
         }
-        // die Lage (Probe S292): vom Tal aus den Zug laenger, solange die Schwelle auf der Taste hoechstens um `zugabe` steigt
-        // und der Ton hoechstens `lage` Cent ueber der Spitze liegt (zugabe 0: fest bis `lage`)
+        // the position (probe S292): from the valley on, the slide longer as long as the threshold on the key rises by
+        // at most `surplus` and the tone lies at most `placement` cents above the peak (extra 0: fixed up to `placement`)
         const auto onKey = [&](const std::vector<Position>& x) {
             double pm = 0.0;
             for (std::size_t i = 0; i + 1 < x.size(); ++i)
@@ -4958,7 +4994,7 @@ TEST_CASE("InstrumentModels 34m-10g-2d quick probe: laws for a2 on the trombone 
         }
         p = best;
     });
-    // Lautheit bei Stufe −3 dB ≈ dB(K) im ff − 94,6 (an den 35 Tasten von S291 G1 auf 0,2 LU); Taste 74 liegt bei 17,5
+    // loudness at level −3 dB ≈ dB(K) at ff − 94.6 (at the 35 keys of S291 G1 to 0.2 LU); key 74 is at 17.5
     std::ofstream md(target);
     REQUIRE(md.good());
     md << "# 34m-10g-2d Schnellprobe: Gesetze fuer a2, Posaune (LUMIVIZ_34M10G2D_GESETZE)\n\nLippe nach LW1 a; a2 = 1,1 · (1 + (bei / f_L)^(n·p))^(−1/p), p = 0: "

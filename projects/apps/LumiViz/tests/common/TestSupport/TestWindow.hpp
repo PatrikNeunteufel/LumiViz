@@ -1,15 +1,15 @@
 /**
- * @file TestFenster.hpp
- * @brief Tests mit echtem Fenster: das Fenster auf den Bildschirm der
- *        Referenzlaeufe setzen (`LUMIVIZ_REF_BILDSCHIRM`, wie die Standalones —
- *        projects/exec/common/RefBildschirm.hpp)
+ * @file TestWindow.hpp
+ * @brief Tests with a real window: puts the window on the screen of the
+ *        reference runs (`LUMIVIZ_REF_BILDSCHIRM`, like the standalones —
+ *        projects/exec/common/RefScreen.hpp)
  *
- * `LUMIVIZ_REF_BILDSCHIRM=DISPLAY2` (Geraetename, Gross-/Kleinschreibung egal)
- * oder eine Zahl (Index in `QGuiApplication::screens()`). Nicht gesetzt oder
- * kein passender Bildschirm: das Fenster bleibt, wo Qt es hinlegt — ein Test
- * scheitert nie an der Platzierung.
+ * `LUMIVIZ_REF_BILDSCHIRM=DISPLAY2` (device name, case-insensitive)
+ * or a number (index into `QGuiApplication::screens()`). Not set or
+ * no matching screen: the window stays where Qt puts it — a test
+ * never fails because of the placement.
  *
- * Rueckbau (Composer, Konzept §12): geht mit den Testdateien des Composers.
+ * Removal (Composer, concept §12): goes with the test files of the Composer.
  */
 #pragma once
 
@@ -22,7 +22,7 @@
 namespace testwindow
 {
 
-/// Der gewuenschte Bildschirm, nullptr = keine Vorgabe.
+/// The requested screen, nullptr = no preference.
 inline QScreen* screen()
 {
     const QString request = qEnvironmentVariable("LUMIVIZ_REF_BILDSCHIRM").trimmed();
@@ -36,10 +36,10 @@ inline QScreen* screen()
     return nullptr;
 }
 
-/// Vor `show()` rufen: Fenster oben links auf den Bildschirm der Referenzlaeufe,
-/// und ohne den Fokus zu nehmen (Entscheid Patrik S129, F1 a — ein Lauf soll die
-/// Arbeit am anderen Bildschirm nicht stoeren). Ein Fenster der Tests nimmt
-/// keine Tasten von Hand an; Tests schicken ihre Ereignisse direkt.
+/// Call before `show()`: window at the top left of the screen of the reference runs,
+/// and without taking the focus (decision Patrik S129, F1 a — a run must not disturb
+/// the work on the other screen). A window of the tests accepts
+/// no keys typed by hand; tests send their events directly.
 inline void placeWindow(QWindow& window)
 {
     if (QScreen* s = screen())
@@ -50,7 +50,7 @@ inline void placeWindow(QWindow& window)
     }
 }
 
-/// Wie oben; ein Widget erscheint nur ohne Aktivierung, ein Klick aktiviert es.
+/// As above; a widget merely appears without activation, a click activates it.
 inline void placeWindow(QWidget& widget)
 {
     if (QScreen* s = screen())
@@ -61,4 +61,4 @@ inline void placeWindow(QWidget& widget)
     }
 }
 
-}  // namespace testfenster
+}  // namespace testwindow

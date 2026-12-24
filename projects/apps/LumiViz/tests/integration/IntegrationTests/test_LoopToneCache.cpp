@@ -1,22 +1,22 @@
 /**
  ****************************************************************************************
- * @file   test_LoopTonspeicher.cpp
- * @brief  Loop: der Speicher je Ton (docs/audio/Spielweisen_Konzept.md §4.5,
- *         Stufe 29b; Entscheide H1 a, H3 a, TV2 a, TV4 a)
+ * @file   test_LoopToneCache.cpp
+ * @brief  Loop: the cache per tone (docs/audio/Spielweisen_Konzept.md §4.5,
+ *         stage 29b; decisions H1 a, H3 a, TV2 a, TV4 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton und ohne Fenster; die ersten zwei ohne Qt-Anwendung. Der erste Fall prueft den Speicher
- * allein (Grenze, der am laengsten nicht gebrauchte Ton geht zuerst, Zaehler);
- * der zweite `ladeKlaenge` mit Instrumenten und einer Klangdatei in einem
- * Wegwerf-Ordner und einer Engine aus Pappe, die mitschreibt, was sie dekodiert:
- * ein zweites Laden rechnet nichts, ein geaendertes Instrument rechnet nur seine
- * Toene neu, eine geaenderte Datei wird neu dekodiert, und jeder Ton gleicht
- * Bit fuer Bit dem, den `rendereTon` direkt rechnet. Der dritte (Stufe 29f, TS1 a)
- * prueft die Zeile Loop Sound Memory im Settings-Panel, in eigenen Einstellungen
- * (`LumiVizTest` / `LoopTonspeicher`): Grenze, Stand, Clear.
+ * Without sound and without a window; the first two without a Qt application. The first case checks the cache
+ * alone (limit, the least recently used tone goes first, counters);
+ * the second one `loadSounds` with instruments and a sound file in a
+ * throwaway folder and a fake engine that records what it decodes:
+ * a second load computes nothing, a changed instrument recomputes only its
+ * tones, a changed file is decoded anew, and every tone equals
+ * bit for bit the one that `renderTone` computes directly. The third one (stage 29f, TS1 a)
+ * checks the row Loop Sound Memory in the Settings panel, in its own settings
+ * (`LumiVizTest` / `LoopTonspeicher`): limit, status, Clear.
  ****************************************************************************************
  */
 
@@ -51,7 +51,7 @@ namespace
 
 constexpr int kRate = 44100;
 
-/// Ein Klang aus `frames` gleichen Werten (Stereo): `frames * 8` Bytes.
+/// A sound of `frames` equal values (stereo): `frames * 8` bytes.
 std::shared_ptr<const Sound> soundFrom(int frames, float value)
 {
     Sound k;
@@ -59,8 +59,8 @@ std::shared_ptr<const Sound> soundFrom(int frames, float value)
     return std::make_shared<const Sound>(std::move(k));
 }
 
-/// Die Engine aus Pappe dekodiert: je vorhandener Datei so viele Werte, wie die Datei Bytes hat, und sie merkt,
-/// wonach gefragt wurde.
+/// The fake engine decodes: per existing file as many values as the file has bytes, and it remembers
+/// what was asked for.
 class DecodeEngine : public fake::FakeMixEngine
 {
 public:
@@ -73,7 +73,7 @@ public:
     }
 };
 
-/// Eigene Einstellungen (`LumiVizTest` / `LoopTonspeicher`), leer zu Beginn und am Ende.
+/// Own settings (`LumiVizTest` / `LoopTonspeicher`), empty at the start and at the end.
 struct OwnSettings
 {
     QString org = QCoreApplication::organizationName();
@@ -114,7 +114,7 @@ TEST_SUITE("Loop tone cache")
     {
         ToneCache cache;
         CHECK(cache.limit() == kToneCacheDefaultBytes);
-        cache.setLimit(3 * 1000 * 8);  // drei Klaenge zu 1000 Frames
+        cache.setLimit(3 * 1000 * 8);  // three sounds of 1000 frames
 
         cache.store(QStringLiteral("a"), soundFrom(1000, 0.1f), 1.5);
         cache.store(QStringLiteral("b"), soundFrom(1000, 0.2f), 2.5);
@@ -124,7 +124,7 @@ TEST_SUITE("Loop tone cache")
         CHECK(cache.computeTimeMs(QStringLiteral("b")) == doctest::Approx(2.5));
         CHECK_FALSE(cache.computeTimeMs(QStringLiteral("x")).has_value());
 
-        // a wird gebraucht — damit ist b der am laengsten nicht gebrauchte
+        // a is used, which makes b the least recently used one
         REQUIRE(cache.hole(QStringLiteral("a")) != nullptr);
         CHECK(cache.hole(QStringLiteral("x")) == nullptr);
         const std::shared_ptr<const Sound> held = cache.hole(QStringLiteral("b"));
@@ -134,22 +134,22 @@ TEST_SUITE("Loop tone cache")
         cache.store(QStringLiteral("d"), soundFrom(1000, 0.4f), 0.0);
         CHECK(cache.status().tones == 3);
         CHECK(cache.status().discarded == 1);
-        // wer einen verworfenen Ton haelt, behaelt ihn — und `hole` findet ihn dort (FZ9 a), ohne ihn
-        // zurueckzulegen; seine Zeit bleibt
+        // whoever holds a discarded tone keeps it, and `hole` finds it there (FZ9 a) without putting it
+        // back; its time stays
         CHECK(cache.hole(QStringLiteral("b")) == held);
         CHECK(cache.status().tones == 3);
         CHECK(cache.computeTimeMs(QStringLiteral("b")) == doctest::Approx(2.5));
         CHECK(cache.hole(QStringLiteral("a")) != nullptr);
         CHECK(held->data.front() == 0.2f);
 
-        // derselbe Schluessel ersetzt, zaehlt die Bytes nicht doppelt
+        // the same key replaces, does not count the bytes twice
         cache.store(QStringLiteral("d"), soundFrom(500, 0.5f), 0.0);
         CHECK(cache.status().tones == 3);
         CHECK(cache.status().bytes == (2 * 1000 + 500) * 8);
         CHECK(cache.hole(QStringLiteral("d"))->data.front() == 0.5f);
 
-        // ein Ton allein ueber der Grenze bleibt nicht — wer ihn gelegt hat, haelt ihn (und `hole`
-        // findet ihn, solange er gehalten wird, FZ9 a); losgelassen ist er weg
+        // a single tone above the limit does not stay; whoever stored it holds it (and `hole`
+        // finds it as long as it is held, FZ9 a); once released it is gone
         std::shared_ptr<const Sound> large = soundFrom(4000, 0.6f);
         cache.store(QStringLiteral("gross"), large, 0.0);
         CHECK(cache.hole(QStringLiteral("gross")) == large);
@@ -157,14 +157,14 @@ TEST_SUITE("Loop tone cache")
         large.reset();
         CHECK(cache.hole(QStringLiteral("gross")) == nullptr);
 
-        // der grosse hat alle anderen mitgenommen, bevor er selbst ging
+        // the large one took all others with it before it went itself
         const ToneCacheStatus status = cache.status();
         CHECK(status.tones == 0);
         CHECK(status.stored == 6);
         CHECK(status.matches == 8);
         CHECK(status.discarded == 5);
 
-        // eine kleinere Grenze gilt sofort; leere vergisst alles
+        // a smaller limit applies at once; leere forgets everything
         cache.setLimit(0);
         CHECK(cache.status().tones == 0);
         CHECK(cache.status().bytes == 0);
@@ -189,7 +189,7 @@ TEST_SUITE("Loop tone cache")
         const QStringList names = {toneSound(pathA, 60, 250), toneSound(pathA, 62, 250), toneSound(pathB, 60, 250), wav};
         QStringList report;
 
-        // --- zum ersten Mal: alles gerechnet und dekodiert, Bit fuer Bit wie direkt gerechnet
+        // --- for the first time: everything computed and decoded, bit for bit as computed directly
         const Sounds first = loadSounds(names, engine, kRate, &report);
         CHECK(report.isEmpty());
         REQUIRE(first.size() == 4);
@@ -204,14 +204,14 @@ TEST_SUITE("Loop tone cache")
         const QString key = toneKey(names[0], kRate, instrumentFingerprint(a));
         CHECK(toneCache().computeTimeMs(key).has_value());
 
-        // --- noch einmal: nichts gerechnet, nichts dekodiert — dieselben Toene, nicht Kopien
+        // --- once more: nothing computed, nothing decoded; the same tones, not copies
         const Sounds second = loadSounds(names, engine, kRate, &report);
         CHECK(toneCache().status().stored == 4);
         CHECK(toneCache().status().matches == 4);
         CHECK(engine.asked.size() == 1);
         for (std::size_t i = 0; i < names.size(); ++i) CHECK(second[i].get() == first[i].get());
 
-        // --- ein Instrument geaendert: nur seine Toene neu
+        // --- an instrument changed: only its tones anew
         REQUIRE(saveInstrument(simpleInstrument(0.4), pathA));
         const Sounds third = loadSounds(names, engine, kRate, &report);
         CHECK(toneCache().status().stored == 6);
@@ -223,14 +223,14 @@ TEST_SUITE("Loop tone cache")
         REQUIRE(holeInstrument(pathA, newA));
         CHECK(third[0]->data == renderTone(newA, 60, 250.0, kRate).data);
 
-        // --- die Datei geaendert: neu dekodiert
+        // --- the file changed: decoded anew
         REQUIRE(write(wav, QByteArray(500, 'y')));
         const Sounds fourth = loadSounds(names, engine, kRate, &report);
         CHECK(engine.asked.size() == 2);
         CHECK(fourth[3]->frames() == 500);
         CHECK(fourth[2].get() == first[2].get());
 
-        // --- eine andere Rate ist ein anderer Ton
+        // --- another rate is another tone
         (void)loadSounds({names[2]}, engine, 48000, &report);
         CHECK(toneCache().status().stored == 8);
         toneCache().clear();
@@ -246,13 +246,13 @@ TEST_SUITE("Loop tone cache")
         toneCache().clear();
         const std::size_t previous = toneCache().limit();
 
-        // --- ohne Eintrag die Vorgabe; was nicht einstellbar ist, wird geklemmt
+        // --- without an entry the default; what cannot be set is clamped
         CHECK(rememberedToneCacheLimitMb() == 1024);
         QSettings().setValue(QStringLiteral("loop/soundMemoryMB"), 10);
         CHECK(rememberedToneCacheLimitMb() == kToneCacheMinMb);
         QSettings().setValue(QStringLiteral("loop/soundMemoryMB"), 1 << 20);
         CHECK(rememberedToneCacheLimitMb() == kToneCacheMaxMb);
-        rememberToneCacheLimitMb(1024);  // die Vorgabe steht nicht in den Settings
+        rememberToneCacheLimitMb(1024);  // the default is not in the settings
         CHECK_FALSE(QSettings().contains(QStringLiteral("loop/soundMemoryMB")));
 
         ServiceContainer services;
@@ -267,15 +267,15 @@ TEST_SUITE("Loop tone cache")
             CHECK(limit->value() == doctest::Approx(1.0));
             CHECK(limit->minimum() == doctest::Approx(0.25));
             CHECK(limit->maximum() == doctest::Approx(64.0));
-            CHECK_FALSE(limit->keyboardTracking());  // eine halb getippte Zahl verwirft nichts
+            CHECK_FALSE(limit->keyboardTracking());  // a half-typed number discards nothing
             CHECK(occupied->text() == QStringLiteral("in use: 0 MB · 0 sounds"));
 
-            // --- die Grenze gilt sofort und wird gemerkt
+            // --- the limit applies at once and is remembered
             limit->setValue(2.5);
             CHECK(toneCache().limit() == std::size_t{2560} << 20);
             CHECK(QSettings().value(QStringLiteral("loop/soundMemoryMB")).toInt() == 2560);
 
-            // --- der Stand zeigt, was der Speicher haelt (die Uhr schreibt jede Sekunde nach)
+            // --- the status shows what the cache holds (the clock updates it every second)
             toneCache().store(QStringLiteral("a"), soundFrom(1 << 17, 0.1f), 0.0);  // 1 MB
             toneCache().store(QStringLiteral("b"), soundFrom(1 << 17, 0.2f), 0.0);
             QElapsedTimer since;
@@ -284,7 +284,7 @@ TEST_SUITE("Loop tone cache")
                 QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
             CHECK(occupied->text() == QStringLiteral("in use: 2 MB · 2 sounds"));
 
-            // --- Clear vergisst alles; wer einen Ton haelt, behaelt ihn
+            // --- Clear forgets everything; whoever holds a tone keeps it
             const std::shared_ptr<const Sound> held = toneCache().hole(QStringLiteral("a"));
             clearAction->click();
             CHECK(toneCache().status().tones == 0);
@@ -292,7 +292,7 @@ TEST_SUITE("Loop tone cache")
             REQUIRE(held != nullptr);
             CHECK(held->data.front() == 0.1f);
 
-            // --- eine kleinere Grenze verwirft sofort die am laengsten nicht gebrauchten
+            // --- a smaller limit discards the least recently used ones at once
             for (int i = 0; i < 3; ++i)
                 toneCache().store(QStringLiteral("t%1").arg(i), soundFrom(100 << 17, 0.3f), 0.0);  // je 100 MB
             limit->setValue(0.25);
@@ -300,7 +300,7 @@ TEST_SUITE("Loop tone cache")
             CHECK(toneCache().hole(QStringLiteral("t0")) == nullptr);
         }
         {
-            // ein neu geoeffnetes Settings-Panel zeigt die gemerkte Grenze
+            // a newly opened Settings panel shows the remembered limit
             SettingsPanel settings(services);
             auto* limit = settings.findChild<QDoubleSpinBox*>(QStringLiteral("loopSoundMemoryLimit"));
             REQUIRE(limit != nullptr);

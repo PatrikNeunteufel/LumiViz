@@ -1,9 +1,9 @@
 /**
- * @file test_LoopGrundton.cpp
- * @brief Loop, Stufe 11a, Schritt 3: den Grundton einer Aufnahme messen —
- *        fuer Detect im Instrument-Creator (docs/audio/Loop_Konzept.md §4h)
+ * @file test_LoopFundamental.cpp
+ * @brief Loop, stage 11a, step 3: measuring the fundamental of a recording —
+ *        for Detect in the instrument creator (docs/audio/Loop_Konzept.md §4h)
  *
- * Ohne Ton, ohne Fenster, ohne Qt-Anwendung: die Aufnahmen sind gerechnet.
+ * Without sound, without a window, without a Qt application: the recordings are computed.
  */
 
 #include <doctest.h>
@@ -22,7 +22,7 @@ namespace
 
 constexpr double kPi = 3.14159265358979323846;
 
-/// Ein Ton aus Teiltoenen: `anteile[k]` ist der Anteil des (k+1)-ten; Stereo, beide Seiten gleich.
+/// A tone made of partials: `shares[k]` is the share of the (k+1)-th; stereo, both sides equal.
 std::vector<float> tone(double hz, double seconds, int rate, const std::vector<double>& shares = {1.0})
 {
     const auto frames = static_cast<std::size_t>(seconds * rate);
@@ -39,7 +39,7 @@ std::vector<float> tone(double hz, double seconds, int rate, const std::vector<d
     return data;
 }
 
-/// Rauschen aus einem festen Zaehlwerk: jeder Lauf ergibt dieselben Werte.
+/// Noise from a fixed counter: every run yields the same values.
 std::vector<float> whiteNoise(double seconds, int rate, double level = 0.8)
 {
     const auto frames = static_cast<std::size_t>(seconds * rate);
@@ -59,25 +59,25 @@ TEST_SUITE("Loop fundamental")
 {
     TEST_CASE("Loop fundamental: a clear tone — pitch and deviation in cents")
     {
-        // A3 genau
+        // A3 exactly
         const Fundamental a3 = measureFundamental(tone(220.0, 1.0, 48000), 48000);
         REQUIRE(a3.found);
         CHECK(a3.height == 57);
         CHECK(std::abs(a3.cent) < 3.0);
         CHECK(a3.hz == doctest::Approx(220.0).epsilon(0.002));
 
-        // 446 Hz: A4 und rund 23 Cent darueber
+        // 446 Hz: A4 and about 23 cents above
         const Fundamental high = measureFundamental(tone(446.0, 1.0, 48000), 48000);
         REQUIRE(high.found);
         CHECK(high.height == 69);
         CHECK(high.cent == doctest::Approx(23.4).epsilon(0.15));
-        // 430 Hz: A4 und rund 40 Cent darunter
+        // 430 Hz: A4 and about 40 cents below
         const Fundamental low = measureFundamental(tone(430.0, 1.0, 48000), 48000);
         REQUIRE(low.found);
         CHECK(low.height == 69);
         CHECK(low.cent == doctest::Approx(-39.8).epsilon(0.1));
 
-        // die Raender des Bereichs, und eine andere Abtastrate
+        // the edges of the range, and a different sample rate
         const Fundamental bass = measureFundamental(tone(55.0, 1.0, 48000), 48000);
         REQUIRE(bass.found);
         CHECK(bass.height == 33);  // A1
@@ -91,19 +91,19 @@ TEST_SUITE("Loop fundamental")
         CHECK(otherRate.height == 60);  // C4
         CHECK(std::abs(otherRate.cent) < 3.0);
 
-        // derselbe Aufruf ergibt dieselben Werte
+        // the same call yields the same values
         CHECK(measureFundamental(tone(446.0, 1.0, 48000), 48000) == high);
     }
 
     TEST_CASE("Loop fundamental: overtones do not deceive — even when the second partial is louder than the fundamental")
     {
-        // A2 mit doppelt so lautem zweitem Teilton: gesucht ist die Periode, nicht der lauteste Teilton
+        // A2 with a second partial twice as loud: what is sought is the period, not the loudest partial
         const Fundamental a2 = measureFundamental(tone(110.0, 1.0, 48000, {0.4, 1.0, 0.3}), 48000);
         REQUIRE(a2.found);
         CHECK(a2.height == 45);
         CHECK(std::abs(a2.cent) < 5.0);
 
-        // eine gezupfte Saite aus dem Klangerzeuger (A3): sie klingt aus und beginnt mit Rauschen
+        // a plucked string from the sound generator (A3): it dies away and begins with noise
         Instrument plucked;
         plucked.layers[0].oscillation = Oscillation::String;
         const Sound stringIndex = renderTone(plucked, 57, 900.0, 44100);
@@ -112,7 +112,7 @@ TEST_SUITE("Loop fundamental")
         CHECK(fromString.height == 57);
         CHECK(std::abs(fromString.cent) < 20.0);
 
-        // ein Saegezahn aus dem Klangerzeuger (E4)
+        // a sawtooth from the sound generator (E4)
         Instrument sawtooth;
         sawtooth.layers[0].oscillation = Oscillation::Sawtooth;
         sawtooth.layers[0].hold = 1.0;
@@ -124,7 +124,7 @@ TEST_SUITE("Loop fundamental")
 
     TEST_CASE("Loop fundamental: measure from a position on — what lies before does not count")
     {
-        // eine halbe Sekunde Rauschen, dann der Ton
+        // half a second of noise, then the tone
         std::vector<float> data = whiteNoise(0.5, 48000);
         const std::vector<float> after = tone(330.0, 1.0, 48000);
         data.insert(data.end(), after.begin(), after.end());
@@ -132,7 +132,7 @@ TEST_SUITE("Loop fundamental")
         REQUIRE(fromOffset.found);
         CHECK(fromOffset.height == 64);  // E4
         CHECK(std::abs(fromOffset.cent) < 5.0);
-        // hinter dem Ende, oder davor: kein Absturz
+        // behind the end, or before it: no crash
         CHECK_FALSE(measureFundamental(data, 48000, 10000000).found);
         CHECK(measureFundamental(after, 48000, -5).found);
     }
@@ -141,19 +141,19 @@ TEST_SUITE("Loop fundamental")
     {
         CHECK_FALSE(measureFundamental(whiteNoise(1.0, 48000), 48000).found);
         CHECK_FALSE(measureFundamental(std::vector<float>(96000, 0.0f), 48000).found);
-        // ein Ton unter der Hoerschwelle der Messung zaehlt als Stille
+        // a tone below the hearing threshold of the measurement counts as silence
         std::vector<float> whisper = tone(220.0, 1.0, 48000);
         for (float& value : whisper) value *= 1e-4f;
         CHECK_FALSE(measureFundamental(whisper, 48000).found);
-        CHECK_FALSE(measureFundamental(tone(220.0, 0.01, 48000), 48000).found);  // 480 Abtastwerte
+        CHECK_FALSE(measureFundamental(tone(220.0, 0.01, 48000), 48000).found);  // 480 samples
         CHECK_FALSE(measureFundamental({}, 48000).found);
         CHECK_FALSE(measureFundamental(tone(220.0, 1.0, 48000), 0).found);
-        // ein Ton, im Rauschen kaum zu hoeren
+        // a tone, barely audible in the noise
         std::vector<float> mixed = whiteNoise(1.0, 48000);
         const std::vector<float> soft = tone(220.0, 1.0, 48000);
         for (std::size_t i = 0; i < mixed.size(); ++i) mixed[i] += 0.05f * soft[i];
         CHECK_FALSE(measureFundamental(mixed, 48000).found);
-        // kurz, aber lang genug: rund 60 ms eines hohen Tons
+        // short, but long enough: about 60 ms of a high tone
         const Fundamental brief = measureFundamental(tone(880.0, 0.06, 48000), 48000);
         REQUIRE(brief.found);
         CHECK(brief.height == 81);  // A5

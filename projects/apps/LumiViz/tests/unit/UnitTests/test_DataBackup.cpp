@@ -1,8 +1,8 @@
 /**
- * @file test_Datensicherung.cpp
- * @brief Die eigenen Daten exportieren und importieren — die Regeln, in zwei
- *        Wegwerf-Ordnern, ohne App und ohne Registry
- *        (docs/core-services/Datenablage_Konzept.md, Stufe A4; Entscheide
+ * @file test_DataBackup.cpp
+ * @brief Exporting and importing the user's own data — the rules, in two
+ *        throwaway folders, without the app and without the registry
+ *        (docs/core-services/Datenablage_Konzept.md, stage A4; decisions
  *        D6 a, D7 a, E1 a)
  */
 
@@ -44,8 +44,8 @@ bool exists(const QString& root, const QString& rel)
     return QFileInfo::exists(QDir(root).filePath(rel));
 }
 
-/// Ein Benutzerordner mit etwas in fuenf Bereichen — und mit Dateien, die
-/// nie mitgehen duerfen.
+/// A user folder with something in five areas — and with files that
+/// must never go along.
 void fill(const QString& root)
 {
     place(root, QStringLiteral("presets/visuals/equalizer/Neon bars.json"), "neon");
@@ -59,7 +59,7 @@ void fill(const QString& root)
     place(root, QStringLiteral("lyrics/Lied.lrc"), "[00:01.00]la");
     place(root, QStringLiteral("lyrics/offsets.json"), "{}");
     place(root, QStringLiteral("lyrics/notfound.json"), "{}");
-    // nichts davon gehoert in einen Export
+    // none of this belongs in an export
     place(root, QStringLiteral("session.m3u8"), "playlist");
     place(root, QStringLiteral("testaufnahmen/clip.mp4"), "video");
 }
@@ -74,8 +74,8 @@ QStringList allAreas()
 struct Folder
 {
     QTemporaryDir tmp;
-    QString source;  ///< der Benutzerordner, aus dem exportiert wird
-    QString target;    ///< der Benutzerordner, in den importiert wird
+    QString source;  ///< the user folder that is exported from
+    QString target;    ///< the user folder that is imported into
     QString file;
 
     Folder()
@@ -101,8 +101,8 @@ const ds::ImportArea* find(const ds::Content& content, const QString& id)
 TEST_CASE("Data backup: the areas — fixed names; each with a folder; only the lyrics off at first")
 {
     const auto& areas = ds::areas();
-    // seit S167 dazu „Patterns" und „Tracks and clips" (Loop, Stufe 33, PE1-1 a); S137: „Chords" (Loop, Stufe 26a);
-    // S123: „Kits" (Stufe 21a); S120: „Shapes" (Klang aus einer Form, Stufe 19a); S115: „Samples" (Loop, Stufe 11a)
+    // since S167 also "Patterns" and "Tracks and clips" (loop, stage 33, PE1-1 a); S137: "Chords" (loop, stage 26a);
+    // S123: "Kits" (stage 21a); S120: "Shapes" (sound from a shape, stage 19a); S115: "Samples" (loop, stage 11a)
     REQUIRE(areas.size() == 15);
     CHECK(ds::findArea(QStringLiteral("kits"))->folder == QStringList{QStringLiteral("kits")});
     CHECK(ds::findArea(QStringLiteral("chords"))->folder == QStringList{QStringLiteral("chords")});
@@ -120,7 +120,7 @@ TEST_CASE("Data backup: the areas — fixed names; each with a folder; only the 
         CHECK(ds::findArea(range.id) == &range);
     }
     CHECK(ds::findArea(QStringLiteral("gibt_es_nicht")) == nullptr);
-    // kein Bereich nimmt die Testaufnahmen
+    // no area takes the test recordings
     for (const ds::Area& range : areas) CHECK_FALSE(range.folder.contains(QStringLiteral("testaufnahmen")));
 }
 
@@ -130,20 +130,20 @@ TEST_CASE("Data backup: collect — with subfolders; without current status and 
     fill(folder.source);
 
     const auto visuals = ds::collect(folder.source, *ds::findArea(QStringLiteral("visuals")));
-    REQUIRE(visuals.size() == 3);  // zwei unter visuals, eines unter smoothing
+    REQUIRE(visuals.size() == 3);  // two under visuals, one under smoothing
     CHECK(visuals[0].rel == QStringLiteral("presets/smoothing/Weich.json"));
     CHECK(visuals[1].rel == QStringLiteral("presets/visuals/equalizer/Neon bars.json"));
     CHECK(visuals[1].size == 4);
     CHECK(visuals[1].changed.isValid());
 
     const auto karaoke = ds::collect(folder.source, *ds::findArea(QStringLiteral("karaoke")));
-    REQUIRE(karaoke.size() == 2);  // ohne current.lvkar
+    REQUIRE(karaoke.size() == 2);  // without current.lvkar
     for (const ds::File& file : karaoke) CHECK_FALSE(file.rel.endsWith(QStringLiteral("current.lvkar")));
 
     const auto lyrics = ds::collect(folder.source, *ds::findArea(QStringLiteral("lyrics")));
-    REQUIRE(lyrics.size() == 2);  // der Text und die Versaetze, ohne notfound.json
+    REQUIRE(lyrics.size() == 2);  // the text and the offsets, without notfound.json
 
-    CHECK(ds::collect(folder.source, *ds::findArea(QStringLiteral("instruments"))).empty());  // Ordner fehlt
+    CHECK(ds::collect(folder.source, *ds::findArea(QStringLiteral("instruments"))).empty());  // folder missing
     CHECK(ds::collect(QString(), *ds::findArea(QStringLiteral("visuals"))).empty());
 }
 
@@ -165,7 +165,7 @@ TEST_CASE("Data backup: export and import into an empty folder — everything ar
     CHECK(content.exported.isValid());
     CHECK_FALSE(content.hasSettings);
     CHECK(content.omitted == 0);
-    // nur die Bereiche, die in der Datei stecken, in der Reihenfolge des Dialogs
+    // only the areas that are in the file, in the order of the dialog
     REQUIRE(content.areas.size() == 5);
     CHECK(content.areas[0].id == QStringLiteral("visuals"));
     CHECK(content.areas[1].id == QStringLiteral("gradients"));
@@ -191,7 +191,7 @@ TEST_CASE("Data backup: export and import into an empty folder — everything ar
     CHECK_FALSE(exists(folder.target, QStringLiteral("session.m3u8")));
     CHECK_FALSE(exists(folder.target, QStringLiteral("testaufnahmen")));
 
-    // die Zeit der Datei kommt mit (ein Zip haelt sie auf zwei Sekunden genau)
+    // the time of the file comes along (a zip keeps it to an accuracy of two seconds)
     const QString neon = QStringLiteral("presets/visuals/equalizer/Neon bars.json");
     CHECK(qAbs(QFileInfo(QDir(folder.source).filePath(neon))
                    .lastModified()
@@ -203,7 +203,7 @@ TEST_CASE("Data backup: only selected areas — in the export and in the import"
     const Folder folder;
     fill(folder.source);
 
-    // Export: nur zwei Bereiche
+    // export: only two areas
     const auto exported = ds::exportData(folder.source, {{QStringLiteral("gradients"), QStringLiteral("karaoke")}, false},
                                            {}, folder.file, QStringLiteral("0.12.0"));
     REQUIRE(exported.ok);
@@ -213,14 +213,14 @@ TEST_CASE("Data backup: only selected areas — in the export and in the import"
     REQUIRE(content.areas.size() == 2);
     CHECK(find(content, QStringLiteral("visuals")) == nullptr);
 
-    // Import: davon nur einer
+    // import: only one of them
     const auto imported = ds::importData(folder.file, folder.target, {{QStringLiteral("gradients")}, {}, {}});
     REQUIRE(imported.ok);
     CHECK(imported.imported == 1);
     CHECK(exists(folder.target, QStringLiteral("presets/gradients/Sunset.json")));
     CHECK_FALSE(exists(folder.target, QStringLiteral("karaoke")));
 
-    // ein gewaehlter Bereich ohne Dateien ist kein Fehler: das Archiv traegt ihn nur nicht
+    // a selected area without files is not an error: the archive just does not carry it
     const auto empty = ds::exportData(folder.source, {{QStringLiteral("instruments")}, false}, {}, folder.file,
                                      QStringLiteral("0.12.0"));
     REQUIRE(empty.ok);
@@ -234,7 +234,7 @@ TEST_CASE("Data backup: equal names — detected; equal bytes do not count (D7 a
     fill(folder.source);
     REQUIRE(ds::exportData(folder.source, {allAreas(), false}, {}, folder.file, QStringLiteral("0.12.0")).ok);
 
-    // am Ziel: eine Datei gleich, eine mit anderem Inhalt, eine eigene dazu
+    // at the target: one file the same, one with different content, plus one of its own
     place(folder.target, QStringLiteral("presets/gradients/Sunset.json"), "sunset");
     place(folder.target, QStringLiteral("presets/visuals/equalizer/Neon bars.json"), "meine fassung");
     place(folder.target, QStringLiteral("presets/visuals/equalizer/Nur hier.json"), "eigen");
@@ -257,7 +257,7 @@ TEST_CASE("Data backup: equal names — detected; equal bytes do not count (D7 a
     CHECK(neon->ownSize == 13);
     CHECK(neon->ownChanged.isValid());
 
-    // das Ansehen schreibt nichts
+    // viewing writes nothing
     CHECK(read(folder.target, QStringLiteral("presets/visuals/equalizer/Neon bars.json")) == "meine fassung");
     CHECK_FALSE(exists(folder.target, QStringLiteral("nodepresets")));
 }
@@ -269,7 +269,7 @@ TEST_CASE("Data backup: the three rules for the whole import")
         fill(folder.source);
         REQUIRE(ds::exportData(folder.source, {allAreas(), false}, {}, folder.file, QStringLiteral("0.12.0")).ok);
         place(folder.target, neon, "meine fassung");
-        place(folder.target, QStringLiteral("presets/gradients/Sunset.json"), "sunset");  // gleich
+        place(folder.target, QStringLiteral("presets/gradients/Sunset.json"), "sunset");  // same
     };
 
     SUBCASE("Keep mine: your own stays and the rest arrives")
@@ -307,7 +307,7 @@ TEST_CASE("Data backup: the three rules for the whole import")
         CHECK(read(folder.target, neon) == "meine fassung");
         CHECK(read(folder.target, QStringLiteral("presets/visuals/equalizer/Neon bars_2.json")) == "neon");
 
-        // ist die _2 schon da, wird es die _3
+        // if _2 already exists, it becomes _3
         place(folder.target, neon, "wieder anders");
         const auto again = ds::importData(folder.file, folder.target, {allAreas(), ds::Rule::KeepBoth, {}});
         REQUIRE(again.ok);
@@ -318,9 +318,9 @@ TEST_CASE("Data backup: the three rules for the whole import")
 
 TEST_CASE("Data backup: Keep both — the new name is a name of its own and the program finds the file (S125; P6 a)")
 {
-    // Instrumente, Samples, Kits und Formen nennt ein Muster als `user:<name>`; der
-    // Name darf nur a-z, Ziffern und `_` tragen (`istEigenerName`) — sonst uebergeht
-    // das Programm die Datei (Publish_Konzept.md §2b)
+    // A pattern names instruments, samples, kits and shapes as `user:<name>`; the
+    // name may carry only a-z, digits and `_` (`isOwnName`) — otherwise the
+    // program skips the file (Publish_Konzept.md §2b)
     namespace lp = lumi::loop;
     const Folder folder;
     lp::Instrument theirs;
@@ -358,7 +358,7 @@ TEST_CASE("Data backup: Keep both — the new name is a name of its own and the 
         }
     }
 
-    // die Liste der eigenen Instrumente zeigt beide
+    // the list of the user's own instruments shows both
     lp::setOwnInstrumentFolderForTests(QDir(folder.target).filePath(QStringLiteral("instruments")));
     struct Restore
     {
@@ -385,7 +385,7 @@ TEST_CASE("Data backup: decide per file — what is missing keeps your own")
     choice.perFile[neon] = ds::Choice::Imported;
     choice.perFile[spiral] = ds::Choice::Both;
     choice.perFile[ring] = ds::Choice::Mine;
-    // sunset steht nicht in der Liste
+    // sunset is not in the list
 
     const auto e = ds::importData(folder.file, folder.target, choice);
     REQUIRE(e.ok);
@@ -411,7 +411,7 @@ TEST_CASE("Data backup: nameWithNumber — `_<number>` before the extension; the
                name.contains(QStringLiteral("_4."));
     };
     CHECK(ds::nameWithNumber(QStringLiteral("a/Neon.json"), upToFour) == QStringLiteral("a/Neon_5.json"));
-    // ein langer eigener Name bleibt ein eigener Name: der Stamm wird auf 60 gekuerzt
+    // a long own name stays an own name: the stem is shortened to 60
     const QString longLength(64, QLatin1Char('b'));
     const QString fresh = ds::nameWithNumber(QStringLiteral("instruments/") + longLength + QStringLiteral(".lvinst"), never);
     CHECK(fresh == QStringLiteral("instruments/") + QString(60, QLatin1Char('b')) + QStringLiteral("_2.lvinst"));
@@ -433,13 +433,13 @@ TEST_CASE("Data backup: an archive writes only into the folders of the areas")
         {QStringLiteral("data/presets/gradients/../../../raus.txt"), "x", {}},
         {QStringLiteral("data/../raus2.txt"), "x", {}},
         {QStringLiteral("data//presets/gradients/Leer.json"), "x", {}},
-        // Namen mit Laufwerk oder `\` nimmt schon miniz beim Schreiben nicht an —
-        // ein solches Archiv laesst sich hier nicht bauen; `pfadInOrdnung` lehnt sie trotzdem ab
-        {QStringLiteral("data/session.m3u8"), "x", {}},              // kein Bereich
-        {QStringLiteral("data/testaufnahmen/clip.mp4"), "x", {}},    // kein Bereich
-        {QStringLiteral("data/karaoke/current.lvkar"), "x", {}},     // der laufende Stand
-        {QStringLiteral("data/lyrics/notfound.json"), "x", {}},      // Zwischenspeicher
-        {QStringLiteral("irgendwo/anders.txt"), "x", {}},            // nicht unter data/
+        // miniz itself already refuses names with a drive or `\` when writing —
+        // such an archive cannot be built here; `isPathOk` rejects them all the same
+        {QStringLiteral("data/session.m3u8"), "x", {}},              // not an area
+        {QStringLiteral("data/testaufnahmen/clip.mp4"), "x", {}},    // not an area
+        {QStringLiteral("data/karaoke/current.lvkar"), "x", {}},     // the current state
+        {QStringLiteral("data/lyrics/notfound.json"), "x", {}},      // cache
+        {QStringLiteral("irgendwo/anders.txt"), "x", {}},            // not under data/
     };
     REQUIRE(lumi::core::writeZip(folder.file, malicious));
 
@@ -453,7 +453,7 @@ TEST_CASE("Data backup: an archive writes only into the folders of the areas")
     REQUIRE(e.ok);
     CHECK(e.imported == 1);
     CHECK(read(folder.target, QStringLiteral("presets/gradients/Gut.json")) == "gut");
-    // sonst liegt im ganzen Wegwerf-Ordner nichts Neues: nur die Sicherung, `quelle` und `ziel`
+    // otherwise nothing new lies in the whole throwaway folder: only the backup, `source` and `target`
     CHECK(QDir(folder.tmp.path()).entryList(QDir::AllEntries | QDir::NoDotAndDotDot).size() == 3);
     CHECK(QDir(folder.target).entryList(QDir::AllEntries | QDir::NoDotAndDotDot) == QStringList{QStringLiteral("presets")});
     CHECK(QDir(QDir(folder.target).filePath(QStringLiteral("presets/gradients")))
@@ -512,7 +512,7 @@ TEST_CASE("Data backup: foreign; newer and broken files are rejected and reporte
 
 TEST_CASE("Data backup: the settings — only what may go along; there and back")
 {
-    // die Liste (Datenablage_Konzept.md §4a)
+    // the list (Datenablage_Konzept.md §4a)
     for (const char* with : {"shortcuts/view.screenshot", "effectPalette/favorites", "effectPalette/recent",
                             "instrumentPalette/favorites", "instrumentPalette/recent",
                             "presets/chain/favorites", "presets/karaoke/favorites", "player/shuffle",
@@ -555,17 +555,17 @@ TEST_CASE("Data backup: the settings — only what may go along; there and back"
     CHECK_FALSE(values.contains(QStringLiteral("shadertoy/apiKey")));
     CHECK_FALSE(values.contains(QStringLiteral("loop/lastDir")));
     CHECK_FALSE(values.contains(QStringLiteral("DockManager/State")));
-    // der Schluessel steht auch nicht als Text im JSON
+    // the key is not in the JSON as text either
     CHECK_FALSE(QJsonDocument(values).toJson().contains("GEHEIM"));
 
-    // ein Import, in dem jemand mehr untergebracht hat, setzt trotzdem nur die Liste
+    // an import into which someone has put more still sets only the list
     QJsonObject smuggledIn = values;
     smuggledIn.insert(QStringLiteral("shadertoy/apiKey"), QStringLiteral("FREMD"));
     smuggledIn.insert(QStringLiteral("loop/lastDir"), QStringLiteral("X:/fremd"));
     QSettings target(QDir(tmp.path()).filePath(QStringLiteral("ziel.ini")), QSettings::IniFormat);
     target.setValue(QStringLiteral("shadertoy/apiKey"), QStringLiteral("MEINER"));
     target.setValue(QStringLiteral("player/shuffle"), false);
-    target.setValue(QStringLiteral("player/repeatMode"), 2);  // steht nicht im Import: bleibt
+    target.setValue(QStringLiteral("player/repeatMode"), 2);  // not in the import: stays
     CHECK(ds::writeSettings(target, smuggledIn) == 6);
 
     CHECK(target.value(QStringLiteral("player/shuffle")).toBool() == true);
@@ -601,7 +601,7 @@ TEST_CASE("Data backup: settings in the archive — only if selected and they co
     CHECK(content.settings == values);
     CHECK(content.omitted == 0);
 
-    // nur Einstellungen, kein Bereich: auch das ist eine Datei
+    // only settings, no area: that is a file too
     REQUIRE(ds::exportData(folder.source, {{}, true}, values, folder.file, QStringLiteral("0.12.0")).ok);
     const ds::Content settingsOnly = ds::openFile(folder.file, folder.target);
     REQUIRE(settingsOnly.ok);

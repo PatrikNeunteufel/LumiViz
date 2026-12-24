@@ -1,35 +1,35 @@
 /**
  ****************************************************************************************
  * @file   test_LoopFreeze.cpp
- * @brief  Loop: Freeze — der Fingerabdruck eines Clips und die Klangfassung
- *         (docs/audio/Spielweisen_Konzept.md §4.4, Stufe 30d; Entscheide F1 a, F3 a,
+ * @brief  Loop: Freeze — the fingerprint of a clip and the sound revision
+ *         (docs/audio/Spielweisen_Konzept.md §4.4, stage 30d; decisions F1 a, F3 a,
  *         WX5 a, FZ1 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton und ohne Fenster; die mitgelieferten Instrumente brauchen eine
- * `QCoreApplication`, eigene Dateien liegen in einem Wegwerf-Ordner.
+ * Without sound and without a window; the bundled instruments need a
+ * `QCoreApplication`, own files are in a throwaway folder.
  *
- * Der erste Fall haelt die Klangfassung an `werte/loop_werte.txt` fest: in
- * `werte/klangfassung.txt` steht die Fassung und je Eintrag von `loop_werte.txt`
- * ein Fingerabdruck seiner **Eingaben** (Instrument-Datei mit Samples und
- * Zeichnungen, Loop-Datei mit ihren Instrumenten und Klangdateien — aus dem
- * Inhalt, nicht aus Pfad oder Aenderungszeit) mit den Werten. Haben Eingaben
- * denselben Abdruck, aber andere Werte, hat sich der Rechenkern geaendert: dann
- * muss `kKlangfassung` wachsen. Geaenderte oder neue mitgelieferte Dateien
- * verlangen das nicht (das sieht der Abdruck eines Clips selbst).
- * `LUMIVIZ_KLANGFASSUNG_SCHREIBEN=1` schreibt die Datei neu.
+ * The first case ties the sound revision to `werte/loop_werte.txt`:
+ * `werte/klangfassung.txt` holds the revision and, per entry of `loop_werte.txt`,
+ * a fingerprint of its **inputs** (instrument file with samples and
+ * drawings, loop file with its instruments and sound files — from the
+ * content, not from path or modification time) with the values. If inputs have
+ * the same fingerprint but different values, the tone core has changed: then
+ * `kSoundRevision` must grow. Changed or new bundled files
+ * do not require that (the fingerprint of a clip sees that itself).
+ * `LUMIVIZ_KLANGFASSUNG_SCHREIBEN=1` writes the file anew.
  *
- * Seit Stufe 30e auch die Dateien im Ordner `frozen` (in einem Wegwerf-Ordner ueber
- * `setzeFrozenOrdnerFuerTests`, die Einstellungen in `LumiVizTest` / `LoopFreeze`) und
- * die Zeile *Frozen Clips* im Settings-Panel; die Rueckfrage von *Clear frozen clips*
- * beantwortet der Test (`setzeDialogBeobachterFuerTests`).
+ * Since stage 30e also the files in the folder `frozen` (in a throwaway folder through
+ * `setFrozenFolderForTests`, the settings in `LumiVizTest` / `LoopFreeze`) and
+ * the row *Frozen Clips* in the settings panel; the confirmation of *Clear frozen clips*
+ * is answered by the test (`setDialogObserverForTests`).
  *
- * Seit Stufe 30f (FV2 a) die Marke `frozen` am Clip: immer geschrieben, `.lvloop`
- * Fassung 13, ohne sie nicht eingefroren, nur ein Abdruck zaehlt, sie aendert den
- * Abdruck nicht.
+ * Since stage 30f (FV2 a) the marker `frozen` at the clip: always written, `.lvloop`
+ * version 13, not frozen without it, only a fingerprint counts, it does not change the
+ * fingerprint.
  ****************************************************************************************
  */
 
@@ -40,7 +40,7 @@
 #include "UI/panels/SettingsPanel.hpp"
 #include "UI/widgets/OperationHelp.hpp"
 #include "audio/WavFile.hpp"
-#include "loop/Recording.hpp"  // schreibeWav
+#include "loop/Recording.hpp"  // writeWav
 #include "loop/Freeze.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Kit.hpp"
@@ -85,7 +85,7 @@ struct FreezeApp
     QCoreApplication app{argc, argv};
 };
 
-/// Eigene Einstellungen (`LumiVizTest` / `LoopFreeze`), leer zu Beginn und am Ende.
+/// Own settings (`LumiVizTest` / `LoopFreeze`), empty at the start and at the end.
 struct OwnSettings
 {
     QString org = QCoreApplication::organizationName();
@@ -109,7 +109,7 @@ QString valuesFolder()
     return testpaths::qFolder().filePath(QStringLiteral("werte"));
 }
 
-/// Der Inhalt einer Datei, ohne Wagenruecklauf (Git kann die Zeilenenden tauschen).
+/// The content of a file, without carriage returns (Git may swap the line endings).
 QByteArray content(const QString& filePath)
 {
     QFile file(filePath);
@@ -119,7 +119,7 @@ QByteArray content(const QString& filePath)
     return raw;
 }
 
-/// Die Eingaben eines Instruments: es selbst, seine Aufnahmen und Zeichnungen — aus dem Inhalt.
+/// The inputs of an instrument: itself, its recordings and drawings — from the content.
 QByteArray instrumentInputs(const Instrument& instrument)
 {
     QCryptographicHash hash(QCryptographicHash::Sha1);
@@ -137,7 +137,7 @@ QByteArray instrumentInputs(const Instrument& instrument)
     return hash.result().toHex();
 }
 
-/// Die Eingaben eines Loops: die Datei, ihre Instrumente und Klangdateien — aus dem Inhalt.
+/// The inputs of a loop: the file, its instruments and sound files — from the content.
 QByteArray loopInputs(const QString& filePath)
 {
     Loop loop;
@@ -159,10 +159,10 @@ QByteArray loopInputs(const QString& filePath)
 struct Entry
 {
     QByteArray inputs;
-    QString values;  ///< die Spalten aus loop_werte.txt, wie sie dort stehen
+    QString values;  ///< the columns from loop_werte.txt, as they stand there
 };
 
-/// `loop_werte.txt`: Eintrag -> Werte (als Text).
+/// `loop_werte.txt`: entry -> values (as text).
 std::map<QString, QString> readValues()
 {
     std::map<QString, QString> values;
@@ -179,7 +179,7 @@ std::map<QString, QString> readValues()
     return values;
 }
 
-/// Je Eintrag die Eingaben, so wie sie jetzt sind.
+/// Per entry the inputs as they are now.
 std::map<QString, Entry> entriesNow()
 {
     std::map<QString, QByteArray> instrumentOf;
@@ -277,7 +277,7 @@ TEST_SUITE("Loop Freeze")
         REQUIRE_MESSAGE(version == kSoundRevision, "kSoundRevision has grown — write klangfassung.txt again with "
                                                   "LUMIVIZ_KLANGFASSUNG_SCHREIBEN=1");
 
-        // gleiche Eingaben, andere Werte: der Rechenkern hat sich geaendert
+        // same inputs, different values: the tone core has changed
         QStringList changed;
         int compared = 0;
         for (const auto& [name, e] : now)
@@ -288,7 +288,7 @@ TEST_SUITE("Loop Freeze")
             if (place->second.values != e.values) changed << name;
         }
         MESSAGE(compared << " entries with equal inputs compared, " << changed.size() << " different");
-        CHECK(compared > 300);  // sonst prueft der Fall nichts
+        CHECK(compared > 300);  // otherwise the case checks nothing
         CHECK_MESSAGE(changed.isEmpty(), "loop_werte.txt has changed with equal inputs ("
                                                << changed.mid(0, 5).join(QStringLiteral(", ")).toStdString()
                                                << " …) — count up kSoundRevision in loop/Freeze.hpp, then "
@@ -303,8 +303,8 @@ TEST_SUITE("Loop Freeze")
         const ClipPlace keys{1, 1};
         const QByteArray reason = clipFingerprint(loop, keys, kRate, strings);
         REQUIRE(reason.size() == 40);
-        CHECK(clipFingerprint(loop, keys, kRate, strings) == reason);  // fest
-        CHECK(clipFingerprint(loop, ClipPlace{1, 2}, kRate, strings).isEmpty());  // dort liegt keiner
+        CHECK(clipFingerprint(loop, keys, kRate, strings) == reason);  // fixed
+        CHECK(clipFingerprint(loop, ClipPlace{1, 2}, kRate, strings).isEmpty());  // there is none there
         CHECK(clipFingerprint(loop, ClipPlace{0, 0}, kRate, strings) != reason);
 
         const auto with = [&](auto change, ClipPlace place = ClipPlace{1, 1}) {
@@ -316,13 +316,13 @@ TEST_SUITE("Loop Freeze")
         SUBCASE("live and without sound: same fingerprint")
         {
             CHECK(with([](Loop& l) { l.channels[1].gainDb = 6.0; }) == reason);         // Fader
-            CHECK(with([](Loop& l) { l.channels[1].an = false; }) == reason);           // Schalter des Kanals
-            CHECK(with([](Loop& l) { l.loudness = 0.9; }) == reason);                      // Lautstaerke des Loops
+            CHECK(with([](Loop& l) { l.channels[1].an = false; }) == reason);           // Switch of the channel
+            CHECK(with([](Loop& l) { l.loudness = 0.9; }) == reason);                      // Volume of the loop
             CHECK(with([](Loop& l) { l.limiter = false; }) == reason);                 // Limiter
             CHECK(with([](Loop& l) { l.tags.title = QStringLiteral("Neu"); }) == reason);
             CHECK(with([](Loop& l) { l.channels[1].name = QStringLiteral("Piano"); }) == reason);
-            CHECK(with([](Loop& l) { l.channels[0].clips[0].repeats = 3; }) == reason);  // ein anderer Kanal
-            // derselbe Clip an anderer Stelle (der zweite liegt ab Takt 4) und unter anderem Namen
+            CHECK(with([](Loop& l) { l.channels[0].clips[0].repeats = 3; }) == reason);  // a different channel
+            // the same clip at a different position (the second starts at bar 4) and under a different name
             Loop two = loop;
             two.channels[1].clips[1].repeats = 1;
             two.sanitize();
@@ -348,7 +348,7 @@ TEST_SUITE("Loop Freeze")
                       hall.an = true;
                       l.channels[1].clips[0].effects.series = {hall};
                   }) != reason);
-            CHECK(clipFingerprint(loop, keys, 48000, strings) != reason);  // eine andere Rate
+            CHECK(clipFingerprint(loop, keys, 48000, strings) != reason);  // a different rate
         }
     }
 
@@ -360,7 +360,7 @@ TEST_SUITE("Loop Freeze")
         const InstrumentLookup strings = instrumentInfo();
         Loop loop = probeLoop();
 
-        // ein eigenes Instrument als Datei
+        // an own instrument as a file
         const QString inst = QDir(tmp.path()).filePath(QStringLiteral("eigenes.lvinst"));
         Instrument instrument;
         instrument.title = QStringLiteral("Eigenes");
@@ -372,7 +372,7 @@ TEST_SUITE("Loop Freeze")
         REQUIRE(saveInstrument(instrument, inst));
         CHECK(clipFingerprint(loop, ClipPlace{1, 1}, kRate, strings) != previous);
 
-        // eine Klangdatei fuer die Drum-Spur
+        // a sound file for the drum track
         const QString wav = QDir(tmp.path()).filePath(QStringLiteral("klopf.wav"));
         REQUIRE(writeWav(wav, std::vector<float>(200, 0.25f), kRate));
         loop.pattern[0].lanes[0].sound = wav;
@@ -382,7 +382,7 @@ TEST_SUITE("Loop Freeze")
         const QByteArray newDrums = clipFingerprint(loop, ClipPlace{0, 0}, kRate, strings);
         CHECK(newDrums != drums);
 
-        // --- FZ2 a: derselbe Inhalt an anderem Ort oder neu geschrieben: derselbe Abdruck
+        // --- FZ2 a: the same content at a different place or written anew: the same fingerprint
         const QByteArray newInst = clipFingerprint(loop, ClipPlace{1, 1}, kRate, strings);
         const QString elsewhere = QDir(tmp.path()).filePath(QStringLiteral("anderswo"));
         REQUIRE(QDir().mkpath(elsewhere));
@@ -395,10 +395,10 @@ TEST_SUITE("Loop Freeze")
         shifted.pattern[0].lanes[0].sound = wavCopy;
         CHECK(clipFingerprint(shifted, ClipPlace{1, 1}, kRate, strings) == newInst);
         CHECK(clipFingerprint(shifted, ClipPlace{0, 0}, kRate, strings) == newDrums);
-        // dieselben Bytes noch einmal geschrieben (neue Aenderungszeit)
+        // the same bytes written once more (new modification time)
         REQUIRE(writeWav(wav, std::vector<float>(400, 0.25f), kRate));
         CHECK(clipFingerprint(loop, ClipPlace{0, 0}, kRate, strings) == newDrums);
-        // eine Datei, die fehlt, gibt einen eigenen Abdruck — und keinen leeren
+        // a file that is missing gives a fingerprint of its own — and not an empty one
         Loop missing = loop;
         missing.pattern[0].lanes[0].sound = QDir(tmp.path()).filePath(QStringLiteral("fehlt.wav"));
         const QByteArray without = clipFingerprint(missing, ClipPlace{0, 0}, kRate, strings);
@@ -423,7 +423,7 @@ TEST_SUITE("Loop Freeze")
         CHECK(frozenStatus().files == 0);
         CHECK_FALSE(holeFrozen(a, kRate).has_value());
 
-        // ablegen legt den Ordner an, 32-bit float, jeder Wert genau — auch ueber 0 dB
+        // storing creates the folder, 32-bit float, every value exact — even above 0 dB
         const std::vector<float> waveform = {0.5f, -0.5f, 1.5f, -2.0f, 0.25f, 0.0f};
         REQUIRE(storeFrozen(a, waveform, kRate));
         REQUIRE(storeFrozen(b, std::vector<float>(2000, 0.1f), kRate));
@@ -432,19 +432,19 @@ TEST_SUITE("Loop Freeze")
         const std::optional<std::vector<float>> loaded = holeFrozen(a, kRate);
         REQUIRE(loaded.has_value());
         CHECK(*loaded == waveform);
-        CHECK_FALSE(holeFrozen(a, 48000).has_value());  // eine andere Rate passt nicht
+        CHECK_FALSE(holeFrozen(a, 48000).has_value());  // a different rate does not fit
         FrozenStatus status = frozenStatus();
         CHECK(status.files == 3);
         CHECK(status.bytes == 3 * 58 + (6 + 2000 + 2000) * 4);
 
-        // eine fremde Datei im Ordner gehoert nicht dazu
+        // a foreign file in the folder is not part of it
         QFile foreign(QDir(folder).filePath(QStringLiteral("notiz.wav")));
         REQUIRE(foreign.open(QIODevice::WriteOnly));
         foreign.write("x");
         foreign.close();
         CHECK(frozenStatus().files == 3);
 
-        // die Grenze: die am laengsten nicht gespielte geht zuerst (die Zeit ist der letzte Gebrauch)
+        // the limit: the one not played for the longest time goes first (the time is that of the last use)
         const auto setTime = [](const QString& file, int minutesBack) {
             QFile f(file);
             REQUIRE(f.open(QIODevice::ReadWrite));
@@ -453,7 +453,7 @@ TEST_SUITE("Loop Freeze")
         setTime(frozenFile(a), 30);
         setTime(frozenFile(b), 20);
         setTime(frozenFile(c), 10);
-        (void)holeFrozen(b, kRate);  // b gerade gespielt: jetzt ist a die aelteste, dann c
+        (void)holeFrozen(b, kRate);  // b just played: now a is the oldest, then c
         enforceFrozenLimit(status.bytes - 1);
         CHECK_FALSE(QFileInfo::exists(frozenFile(a)));
         CHECK(QFileInfo::exists(frozenFile(b)));
@@ -462,14 +462,14 @@ TEST_SUITE("Loop Freeze")
         CHECK_FALSE(QFileInfo::exists(frozenFile(c)));
         CHECK(QFileInfo::exists(frozenFile(b)));
 
-        // die Grenze aus den Settings, geklemmt; die Vorgabe steht nicht drin
+        // the limit from the settings, clamped; the default is not stored there
         CHECK(rememberedFrozenLimitMb() == kFrozenDefaultMb);
         rememberFrozenLimitMb(1);
         CHECK(rememberedFrozenLimitMb() == kFrozenMinMb);
         rememberFrozenLimitMb(kFrozenDefaultMb);
         CHECK_FALSE(QSettings().contains(QStringLiteral("loop/frozenMB")));
 
-        // leeren: nur die eigenen
+        // clearing: only the own ones
         REQUIRE(storeFrozen(a, waveform, kRate));
         CHECK(clearFrozen() == 2);
         CHECK(frozenStatus().files == 0);
@@ -511,7 +511,7 @@ TEST_SUITE("Loop Freeze")
             CHECK(clearAction->text() == QStringLiteral("Clear frozen clips"));
             CHECK(limit->toolTip().contains(QStringLiteral("not part of Export...")));
 
-            // abgebrochen bleibt alles; mit Yes geht es
+            // if cancelled everything stays; with Yes it goes
             clearAction->click();
             CHECK(asked == QStringList{QStringLiteral("loopFrozenClearQuestion")});
             CHECK(frozenStatus().files == 1);
@@ -523,7 +523,7 @@ TEST_SUITE("Loop Freeze")
             limit->setValue(4.0);
             CHECK(QSettings().value(QStringLiteral("loop/frozenMB")).toInt() == 4096);
 
-            // Stufe 30h (FZ5 a D, FZ7 a): die Zeile Freeze hint — Schwelle und Art, gemerkt
+            // Stage 30h (FZ5 a D, FZ7 a): the row Freeze hint — threshold and kind, remembered
             auto* threshold = settings.findChild<QDoubleSpinBox*>(QStringLiteral("loopFreezeHint"));
             auto* art = settings.findChild<QComboBox*>(QStringLiteral("loopFreezeHintKind"));
             REQUIRE(threshold != nullptr);
@@ -559,8 +559,8 @@ TEST_SUITE("Loop Freeze")
         REQUIRE(fingerprint.size() == 40);
         const QString marker = QString::fromLatin1(fingerprint);
 
-        // die Marke klingt nicht: das Einfrieren aendert den Abdruck nicht (sonst waere ein
-        // eingefrorener Clip sofort „veraendert")
+        // the marker does not sound: freezing does not change the fingerprint (otherwise a
+        // frozen clip would be "changed" immediately)
         loop.channels[1].clips[0].frozen = marker;
         CHECK(clipFingerprint(loop, keys, kRate, strings) == fingerprint);
         CHECK(clipFingerprint(loop, ClipPlace{1, 4}, kRate, strings) == clipFingerprint(probeLoop(), ClipPlace{1, 4}, kRate, strings));
@@ -577,7 +577,8 @@ TEST_SUITE("Loop Freeze")
             const QJsonArray pianoKeys = clipsOf(json, 1);
             REQUIRE(drums.size() == 1);
             REQUIRE(pianoKeys.size() == 2);
-            CHECK(drums.at(0).toObject().contains(QStringLiteral("frozen")));  // auch leer (Memory „Datei-Felder immer schreiben")
+            CHECK(drums.at(0).toObject().contains(QStringLiteral("frozen")));  // even if empty (memory "Datei-Felder
+                                                                               // immer schreiben")
             CHECK(drums.at(0).toObject().value(QStringLiteral("frozen")).toString().isEmpty());
             CHECK(pianoKeys.at(0).toObject().value(QStringLiteral("frozen")).toString() == marker);
             CHECK(pianoKeys.at(1).toObject().contains(QStringLiteral("frozen")));

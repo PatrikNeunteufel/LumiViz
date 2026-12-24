@@ -1,21 +1,21 @@
 /**
  ****************************************************************************************
  * @file   test_ParamScript.cpp
- * @brief  Der Strang-D-Vertrag: Wert rein, Slot laufen lassen, Wert wieder raus
+ * @brief  The track D contract: value in, run the slot, value out again
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  *
  * @details
- * `MultiEffectVisualizer::runParamScript` macht fuer 47 Renderer immer dasselbe:
- * Frame-Kopie in die Engine (`setNumber`), Init/Frame/Beat laufen lassen, Wert
- * zurueckholen (`number`). Die Feld-Sonden aus Strang E (S54) zeigten, dass am
- * Ende NICHTS ankommt — bei sechs von sechs geprueften Knotentypen.
+ * `MultiEffectVisualizer::runParamScript` always does the same for 47 renderers:
+ * frame copy into the engine (`setNumber`), run Init/Frame/Beat, fetch the value
+ * back (`number`). The field probes from track E (S54) showed that NOTHING
+ * arrives in the end — for six of six checked node types.
  *
- * Dieser Test baut genau diese Sequenz GL-frei nach. Er trennt damit die zwei
- * moeglichen Ursachen:
- * | Test rot  | die Schnittstelle Engine/Transpiler traegt den Wert nicht |
- * | Test gruen| dann liegt es am Renderpfad, nicht am Skript-Fundament |
+ * This test rebuilds exactly this sequence GL-free. It thereby separates the two
+ * possible causes:
+ * | Test red  | the engine/transpiler interface does not carry the value |
+ * | Test green| then it is the render path, not the script foundation |
  ****************************************************************************************
  */
 
@@ -37,7 +37,7 @@ TEST_CASE("Strand D: the Frame slot writes a preset variable back")
     REQUIRE_MESSAGE(host.compileAll(), "compileAll: " << host.lastError());
     REQUIRE(host.has(Slot::Frame));
 
-    // Genau die Reihenfolge aus runParamScript: erst vorbelegen, dann laufen.
+    // Exactly the order from runParamScript: preset the values first, then run.
     host.engine().setNumber("quality", 1.0);
     CHECK(host.run(Slot::Frame));
     CHECK_MESSAGE(host.engine().number("quality") == doctest::Approx(3.0),
@@ -58,15 +58,15 @@ TEST_CASE("Strand D: the slot READS the preset value")
 
 TEST_CASE("Strand D: the Init slot sets a start value that the frames carry on")
 {
-    // Entscheid Patrik S54. Nachgebaut wird die Reihenfolge aus
-    // runParamScript INKLUSIVE der Fortschreibung: Vorbelegung nur beim
-    // ersten Frame aus den Params, danach aus dem gehaltenen Stand.
+    // Decision Patrik S54. This rebuilds the order from
+    // runParamScript INCLUDING the carrying forward: preset from the params only in the
+    // first frame, after that from the held state.
     ScriptSlotHost host("test", {}, ScriptSlotHost::Dialect::Avs);
     host.setSource(Slot::Init, "quality = 10");
     host.setSource(Slot::Frame, "quality = quality + 1");
     REQUIRE_MESSAGE(host.compileAll(), "compileAll: " << host.lastError());
 
-    const double fromParams = 50.0;  // der Reglerwert
+    const double fromParams = 50.0;  // the control value
     double status = fromParams;
 
     for (int frame = 0; frame < 3; ++frame)
@@ -77,22 +77,22 @@ TEST_CASE("Strand D: the Init slot sets a start value that the frames carry on")
         status = host.engine().number("quality");
     }
 
-    // Init 50 -> 10, dann drei Frames +1. Ohne Fortschreibung stuende hier 51:
-    // jeder Frame faenge wieder bei 50 an und Init waere wirkungslos.
+    // Init 50 -> 10, then three frames +1. Without carrying forward this would be 51:
+    // every frame would start at 50 again and Init would have no effect.
     CHECK(status == doctest::Approx(13.0));
 }
 
 TEST_CASE("Import fidelity: a preset may define `pi` itself")
 {
-    // Befund Patrik S54: `$PI` kam in AVS erst spaeter — aeltere Presets
-    // setzen `pi` von Hand. Im Korpus (…\VisualsPresets, 3586 .avs) tun das
-    // 629 Presets, mehr als die 469, die `$PI` benutzen. Die Werte gehen
-    // auseinander (3.14159 · 3.1415 · 3.141592654), und 20 Presets meinen mit
-    // `pi` gar keine Kreiszahl (`pi=2`, `pi=22`).
+    // Finding Patrik S54: `$PI` came to AVS only later — older presets
+    // set `pi` by hand. In the corpus (…\VisualsPresets, 3586 .avs) 629 presets
+    // do that, more than the 469 that use `$PI`. The values
+    // diverge (3.14159 · 3.1415 · 3.141592654), and 20 presets do not mean the
+    // circle constant at all by `pi` (`pi=2`, `pi=22`).
     //
-    // Unsere Prelude belegt `pi` vor. Ueberschreibt das Preset sie NICHT,
-    // rechnen alle 629 mit einer anderen Zahl als ihr Autor wollte — und die
-    // 20 mit `pi=2` rechnen voellig falsch.
+    // Our prelude presets `pi`. If the preset does NOT overwrite it,
+    // all 629 compute with a different number than their author wanted — and the
+    // 20 with `pi=2` compute completely wrong.
     ScriptSlotHost host("test", {}, ScriptSlotHost::Dialect::Avs);
     host.setSource(Slot::Frame, "pi = 3.14159; x = pi * 2");
     REQUIRE_MESSAGE(host.compileAll(), "compileAll: " << host.lastError());
@@ -114,8 +114,8 @@ TEST_CASE("Import fidelity: without an own assignment `pi` stays the circle cons
 
 TEST_CASE("Strand D: a broken script reports an error")
 {
-    // Die Sonde mit absichtlichem Unsinn blieb im Betrieb still (S54). Ein
-    // Fehler MUSS abfragbar sein, sonst faellt so etwas nie auf.
+    // The probe with deliberate nonsense stayed silent in operation (S54). An
+    // error MUST be queryable, otherwise such a thing is never noticed.
     ScriptSlotHost host("test", {}, ScriptSlotHost::Dialect::Avs);
     host.setSource(Slot::Frame, "!!! kein gueltiges EEL !!!");
     const bool ok = host.compileAll();
@@ -125,16 +125,16 @@ TEST_CASE("Strand D: a broken script reports an error")
 
 TEST_CASE("Old name: `bilinear` in an existing .lvfx is still read")
 {
-    // `bilinear` hiess bis S54 so und war deshalb als einziges der sechs
-    // subpixel-Felder nicht verdrahtet. Beim Umbenennen duerfen vorhandene
-    // Dateien nicht brechen — und die Vorgabe folgt jetzt dem Original:
-    // Distance Modifier AUS (r_ddm.cpp:210), Dynamic Shift AN (r_shift.cpp:127).
+    // `bilinear` was called that until S54 and was therefore the only one of the six
+    // subpixel fields that was not wired up. Existing files must not break
+    // on renaming — and the default now follows the original:
+    // Distance Modifier OFF (r_ddm.cpp:210), Dynamic Shift ON (r_shift.cpp:127).
     using namespace lumi::multieffect;
     QStringList report;
 
     QJsonObject old;
     old["type"] = "dynamicDistanceModifier";
-    old["bilinear"] = true;          // Altname, Wert abweichend von der Vorgabe
+    old["bilinear"] = true;          // Old name, value different from the default
     const ChainNode a = nodeFromJson(old, &report);
     CHECK(std::get<DynamicDistanceModifierParams>(a.params).subpixel);
 
@@ -148,7 +148,7 @@ TEST_CASE("Old name: `bilinear` in an existing .lvfx is still read")
     const ChainNode c = nodeFromJson(shift, &report);
     CHECK(std::get<DynamicShiftParams>(c.params).subpixel);
 
-    // Neu geschrieben wird ausschliesslich der Originalname.
+    // Only the original name is written anew.
     const QJsonObject outputJson = nodeToJson(b);
     CHECK(outputJson.contains("subpixel"));
     CHECK_FALSE(outputJson.contains("bilinear"));
@@ -156,9 +156,9 @@ TEST_CASE("Old name: `bilinear` in an existing .lvfx is still read")
 
 TEST_CASE("Set Render Mode: adjustAlpha and script survive saving")
 {
-    // Bis S79 schrieb der Serializer `adjustAlpha` nicht — der Leser kannte den
-    // Schluessel, ein gespeicherter Wert fiel still auf 128 zurueck. Mit der
-    // Vorgabe 128 faellt das in keinem Roundtrip auf, deshalb ein Nicht-Vorgabewert.
+    // Until S79 the serializer did not write `adjustAlpha` — the reader knew the
+    // key, a saved value silently fell back to 128. With the
+    // default 128 no round trip notices that, hence a non-default value.
     using namespace lumi::multieffect;
     ChainNode n;
     SetRenderModeParams p;

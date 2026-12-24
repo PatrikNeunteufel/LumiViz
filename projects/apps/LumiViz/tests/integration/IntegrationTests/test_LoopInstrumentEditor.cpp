@@ -1,17 +1,17 @@
 /**
  ****************************************************************************************
  * @file   test_LoopInstrumentEditor.cpp
- * @brief  Loop, Stufe 9b: der Instrument-Editor — das Raster der Noten ueber
- *         der Klaviatur und das Fenster darum
+ * @brief  Loop, stage 9b: the instrument editor — the grid of the notes above
+ *         the keyboard and the window around it
  *         (docs/audio/Loop_Konzept.md §4f)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton und ohne Fenster: Raster und Editor werden nicht gezeigt, die Maus
- * kommt als Ereignis. `LUMIVIZ_INSTRUMENT_EDITOR_BILD=<datei.png>` legt ein
- * Bild des Editors mit dem Beispiel `asset/loop/instrument_demo.lvloop` ab.
+ * Without sound and without a window: grid and editor are not shown, the mouse
+ * arrives as an event. `LUMIVIZ_INSTRUMENT_EDITOR_BILD=<datei.png>` stores an
+ * image of the editor with the example `asset/loop/instrument_demo.lvloop`.
  ****************************************************************************************
  */
 
@@ -71,10 +71,10 @@ using namespace lumi::loop;
 namespace
 {
 
-// Die Gruppen des Creators lassen sich einklappen, und das Programm merkt die Stellung
-// (S116). In den Tests wird sie weder gelesen noch gemerkt — sonst hinge ihr Ausgang an dem,
-// was jemand im Programm eingeklappt hat. Gilt fuer die ganze Test-Exe, auch fuer Creator,
-// die Editoren in anderen Dateien anlegen.
+// The groups of the Creator can be collapsed, and the program remembers the setting
+// (S116). In the tests it is neither read nor remembered — otherwise their outcome would depend on
+// what somebody collapsed in the program. Applies to the whole test exe, also to Creators
+// that editors in other files create.
 const bool kDoNotRememberGroups = (InstrumentCreator::setRememberGroups(false), true);
 
 void mouse(QWidget& target, QEvent::Type art, QPoint place, Qt::MouseButton pianoKey, Qt::MouseButtons keys)
@@ -89,7 +89,7 @@ void click(QWidget& target, QPoint place)
     mouse(target, QEvent::MouseButtonRelease, place, Qt::LeftButton, Qt::NoButton);
 }
 
-/// Ein Klick mit gedrueckter Shift-Taste (in der Zeile der Takte: die Einfuegemarke, B4 b).
+/// A click with the Shift key held (in the row of the bars: the insertion marker, B4 b).
 void shiftClick(QWidget& target, QPoint place)
 {
     for (const auto& [art, keys] : {std::pair{QEvent::MouseButtonPress, Qt::MouseButtons(Qt::LeftButton)},
@@ -107,7 +107,7 @@ void drag(QWidget& target, QPoint from, QPoint to)
     mouse(target, QEvent::MouseButtonRelease, to, Qt::LeftButton, Qt::NoButton);
 }
 
-/// Ein Loop mit einem Instrument-Muster „Mel" (vier Takte) und einem Drumkit „D".
+/// A loop with an instrument pattern "Mel" (four bars) and a drum kit "D".
 Loop probe()
 {
     Loop loop;
@@ -124,7 +124,7 @@ Loop probe()
     return loop;
 }
 
-/// Die Groesse, bei der 64 Schritte und 20 Tonhoehen zu sehen sind.
+/// The size at which 64 steps and 20 pitches are visible.
 constexpr int kWidth = NoteGrid::kKeyboardWidth + 64 * NoteGrid::kStepWidth;
 constexpr int kHeight = NoteGrid::kHeaderHeight + 20 * NoteGrid::kRowHeight + NoteGrid::kLoudnessHeight;
 
@@ -134,8 +134,8 @@ bool actual(const LayerEffectBlock& effectBlock)
     return std::holds_alternative<Art>(effectBlock);
 }
 
-/// Den ersten Baustein dieser Art in der Zeile Signal path waehlen — seine Regler stehen dann
-/// unter der Zeile (Stufe 16c). Fehlt ein Filter oder ein Drive, kommt er dazu.
+/// Select the first effect block of this kind in the row Signal path — its controls are then
+/// below the row (stage 16c). If a Filter or a Drive is missing, it is added.
 template <class Art>
 void selectEffectBlock(InstrumentCreator& creator)
 {
@@ -163,14 +163,14 @@ TEST_SUITE("LoopInstrumentEditor")
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
 
-        NoteGrid grid;  // nicht gezeigt: kein Fenster
+        NoteGrid grid;  // not shown: no window
         grid.resize(kWidth, kHeight);
         Pattern pattern = probe().pattern[0];
         grid.setPattern(pattern, 4, 4);
         QStringList reported;
         QObject::connect(&grid, &NoteGrid::changed, &grid, [&](const Pattern& fresh, const QString& was) {
             reported << was;
-            // wie der Editor: die Fassung gilt, sortiert
+            // like the editor: the version applies, sorted
             Loop loop;
             loop.pattern = {fresh};
             loop.sanitize();
@@ -180,13 +180,13 @@ TEST_SUITE("LoopInstrumentEditor")
         std::vector<int> tones;
         QObject::connect(&grid, &NoteGrid::toneRequested, &grid, [&](int height) { tones.push_back(height); });
 
-        // --- Rollen und Geometrie: sechs Oktaven, 20 Zeilen sind zu sehen
+        // --- scrolling and geometry: six octaves, 20 rows are visible
         CHECK(grid.rollXMax() == 0);
         CHECK(grid.rollYMax() == (kPitchMax - kPitchMin + 1 - 20) * NoteGrid::kRowHeight);
         grid.setScroll(-5, 99999);
         CHECK(grid.rollX() == 0);
         CHECK(grid.rollY() == grid.rollYMax());
-        CHECK(grid.pitchAt(grid.loudnessTop() - 1) == kPitchMin);  // ganz unten: C1
+        CHECK(grid.pitchAt(grid.loudnessTop() - 1) == kPitchMin);  // at the very bottom: C1
         grid.showPitch(60);
         const auto place = [&](int step, int height) {
             return QPoint(grid.xFromStep(step) + 4, grid.yOfPitch(height) + 5);
@@ -194,17 +194,17 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(grid.pitchAt(place(0, 60).y()) == 60);
         CHECK(grid.pitchAt(place(0, 69).y()) == 69);
         CHECK(grid.stepAt(place(5, 60).x()) == 5);
-        CHECK(grid.stepAt(10) == -1);                      // die Klaviatur
-        CHECK(grid.pitchAt(5) == -1);                         // der Kopf
-        CHECK(grid.pitchAt(grid.loudnessTop() + 5) == -1);     // die Zeile der Lautstaerken
+        CHECK(grid.stepAt(10) == -1);                      // the keyboard
+        CHECK(grid.pitchAt(5) == -1);                         // the header
+        CHECK(grid.pitchAt(grid.loudnessTop() + 5) == -1);     // the row of the volumes
         CHECK(grid.noteAt(place(4, 60)) == -1);
-        // der Griff am Ende einer Note: ein Drittel von ihr, mindestens 5 und hoechstens 9 Pixel
+        // the handle at the end of a note: a third of it, at least 5 and at most 9 pixels
         CHECK(grid.atEdge(Note{4, 1, 60, 1.0}, grid.xFromStep(5) - 5));
         CHECK_FALSE(grid.atEdge(Note{4, 1, 60, 1.0}, grid.xFromStep(5) - 6));
         CHECK(grid.atEdge(Note{8, 4, 64, 1.0}, grid.xFromStep(12) - 9));
         CHECK_FALSE(grid.atEdge(Note{8, 4, 64, 1.0}, grid.xFromStep(12) - 10));
 
-        // --- ein Klick auf eine freie Stelle: eine Note von einem Schritt, sie ist gewaehlt
+        // --- a click at a free position: a note of one step, it is selected
         click(grid, place(4, 60));
         REQUIRE(reported == QStringList{QStringLiteral("Add note")});
         REQUIRE(pattern.notes.size() == 1);
@@ -212,61 +212,61 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(grid.selection() == 0);
         CHECK(grid.noteAt(place(4, 60)) == 0);
 
-        // --- beim Setzen weitergezogen: die Note wird laenger
+        // --- dragged on while setting: the note becomes longer
         drag(grid, place(8, 64), place(11, 64));
         REQUIRE(reported.size() == 2);
         CHECK(reported.last() == QStringLiteral("Add note"));
         REQUIRE(pattern.notes.size() == 2);
         CHECK(pattern.notes[1] == Note{8, 4, 64, 1.0});
 
-        // --- die rechte Kante ziehen: laenger und kuerzer, in ganzen Schritten
+        // --- dragging the right edge: longer and shorter, in whole steps
         drag(grid, QPoint(grid.xFromStep(5) - 2, place(4, 60).y()), place(7, 60));
         CHECK(reported.last() == QStringLiteral("Change note length"));
         CHECK(pattern.notes[0] == Note{4, 4, 60, 1.0});
         drag(grid, QPoint(grid.xFromStep(8) - 2, place(4, 60).y()), place(5, 60));
         CHECK(pattern.notes[0] == Note{4, 2, 60, 1.0});
-        // nicht ueber das Ende des Musters
+        // not beyond the end of the pattern
         drag(grid, QPoint(grid.xFromStep(12) - 2, place(8, 64).y()), QPoint(kWidth + 400, place(8, 64).y()));
         CHECK(pattern.notes[1] == Note{8, 56, 64, 1.0});
         drag(grid, QPoint(grid.xFromStep(64) - 2, place(8, 64).y()), place(11, 64));
         CHECK(pattern.notes[1] == Note{8, 4, 64, 1.0});
 
-        // --- die Note selbst ziehen: in Zeit und Tonhoehe, der Griff bleibt unter der Maus
+        // --- dragging the note itself: in time and pitch, the handle stays below the mouse
         drag(grid, place(9, 64), place(13, 67));
         CHECK(reported.last() == QStringLiteral("Move note"));
         REQUIRE(pattern.notes.size() == 2);
         CHECK(pattern.notes[1] == Note{12, 4, 67, 1.0});
         CHECK(grid.selection() == 1);
-        // auf den Einsatz einer anderen Note derselben Tonhoehe geht es nicht
+        // it cannot go to the onset of another note of the same pitch
         click(grid, place(20, 67));
         REQUIRE(pattern.notes.size() == 3);
         const int previous = static_cast<int>(reported.size());
         drag(grid, place(20, 67), place(12, 67));
         CHECK(reported.size() == previous);
         CHECK(pattern.notes[2] == Note{20, 1, 67, 1.0});
-        // ein Klick auf eine Note waehlt sie nur
+        // a click on a note only selects it
         click(grid, place(4, 60));
         CHECK(reported.size() == previous);
         CHECK(grid.selection() == 0);
 
-        // --- unten: die Lautstaerke der Note, die an dem Schritt beginnt
+        // --- at the bottom: the volume of the note that starts at the step
         const int center = grid.loudnessTop() + 3 + (NoteGrid::kLoudnessHeight - 6) / 2;
         click(grid, QPoint(grid.xFromStep(12) + 3, center));
         CHECK(reported.last() == QStringLiteral("Change note volume"));
         CHECK(pattern.notes[1].loudness == doctest::Approx(0.5));
         CHECK(pattern.notes[0].loudness == doctest::Approx(1.0));
-        // ganz unten bleibt ein Rest: ohne Lautstaerke gaebe es die Note nicht
+        // at the very bottom a remainder stays: without volume the note would not exist
         click(grid, QPoint(grid.xFromStep(12) + 3, grid.height() - 1));
         CHECK(pattern.notes[1].loudness == doctest::Approx(0.05));
         REQUIRE(pattern.notes.size() == 3);
 
-        // --- eine Taste der Klaviatur verlangt ihren Ton
+        // --- a key of the keyboard requests its tone
         click(grid, QPoint(10, grid.yOfPitch(62) + 5));
         CHECK(tones == std::vector<int>{62});
 
-        // --- Rechtsklick loescht die Note darunter, Entf die gewaehlte.
-        // Seit S113 nur mit dem Haken „Right-click deletes": ohne ihn markiert
-        // der Rechtsklick die Note (das Menue hat dann „Delete") und loescht nicht.
+        // --- Right click deletes the note below it, Del the selected one.
+        // Since S113 only with the check box "Right-click deletes": without it the
+        // right click marks the note (the menu then has "Delete") and does not delete.
         const auto beforeRightClick = reported.size();
         CHECK_FALSE(grid.rightClickDeletes());
         mouse(grid, QEvent::MouseButtonPress, place(13, 67), Qt::RightButton, Qt::RightButton);
@@ -296,12 +296,12 @@ TEST_SUITE("LoopInstrumentEditor")
         QTemporaryDir folder;
         REQUIRE(folder.isValid());
 
-        InstrumentCreator creator;  // nicht gezeigt: kein Fenster
+        InstrumentCreator creator;  // not shown: no window
         QStringList saved;
         QObject::connect(&creator, &InstrumentCreator::saved, &creator,
                          [&](const QString& filePath) { saved << filePath; });
         QStringList tones;
-        // seit Stufe 24d ein Signal mit den Noten; ohne Repeat note ist klingtMs 0
+        // since stage 24d a signal with the notes; without Repeat note soundingMs is 0
         QObject::connect(&creator, &InstrumentCreator::previewRequested, &creator,
                          [&](const QString& soundRef, const Pattern& notes, int soundingMs) {
                              if (soundingMs == 0) tones << QStringLiteral("%1 %2").arg(notes.notes.front().height).arg(soundRef);
@@ -312,7 +312,7 @@ TEST_SUITE("LoopInstrumentEditor")
             return s;
         };
 
-        // --- ein mitgeliefertes Instrument: eine Kopie; ohne Aenderung ist Save aus
+        // --- a bundled instrument: a copy; without a change Save is off
         const Instrument* strings = findInstrument(QStringLiteral("strings"));
         REQUIRE(strings != nullptr);
         creator.openInstrument(*strings);
@@ -328,51 +328,51 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK_FALSE(save->isEnabled());
         CHECK_FALSE(reset->isEnabled());
         CHECK_FALSE(creator.save());
-        // die Regler zeigen das Instrument
+        // the controls show the instrument
         CHECK(slider("creatorVoices")->value() == 3);
         CHECK(slider("creatorDetune")->value() == 9);
         CHECK(slider("creatorAttack")->value() == 160);
-        // seit Stufe 16c zeigen Cutoff und Drive den Baustein, der in der Zeile Signal path gewaehlt ist
+        // since stage 16c Cutoff and Drive show the effect block that is selected in the row Signal path
         CHECK(slider("creatorCutoff")->value() == 0);
         selectEffectBlock<LayerFilter>(creator);
-        CHECK(slider("creatorCutoff")->value() == 60);  // das Sechsfache des Grundtons
+        CHECK(slider("creatorCutoff")->value() == 60);  // six times the fundamental
         creator.selectPosition(InstrumentCreator::kPositionSource);
-        CHECK_FALSE(creator.changed());  // einen Kasten waehlen aendert nichts
-        // die Bilder: eine Schwingung und die Huellkurve einer Note
+        CHECK_FALSE(creator.changed());  // selecting a box changes nothing
+        // the images: one oscillation and the envelope of a note
         auto* waveform = creator.findChild<CurveImage*>(QStringLiteral("creatorCycle"));
         auto* envelope = creator.findChild<CurveImage*>(QStringLiteral("creatorEnvelope"));
         REQUIRE(waveform != nullptr);
         REQUIRE(envelope != nullptr);
-        CHECK(waveform->values().size() > 300);  // C3 an 44100 Hz: 337 Abtastwerte
+        CHECK(waveform->values().size() > 300);  // C3 at 44100 Hz: 337 samples
         CHECK(envelope->values().size() == 160);
-        CHECK(envelope->values().front() < 0.2f);  // weicher Einsatz
-        CHECK(envelope->values().back() < 0.05f);  // der Klang endet bei null
+        CHECK(envelope->values().front() < 0.2f);  // soft onset
+        CHECK(envelope->values().back() < 0.05f);  // the sound ends at zero
         CHECK_FALSE(creator.findChild<QLabel*>(QStringLiteral("creatorPeak"))->text().isEmpty());
 
-        // --- ein Regler stellt die Kopie; der Titel traegt einen Stern; Reset nimmt es zurueck
+        // --- a control sets the copy; the title carries an asterisk; Reset takes it back
         slider("creatorAttack")->setValue(300);
         CHECK(creator.layer().attackMs == doctest::Approx(300.0));
         CHECK(creator.changed());
         CHECK(creator.windowTitle() == QStringLiteral("Instrument: Strings *"));
         CHECK(reset->isEnabled());
-        // seit 14b (S114): Save ist auch ohne eigene Datei waehlbar, sobald etwas
-        // geaendert ist — der Knopf fragt dann nach dem Namen der eigenen Kopie
+        // since 14b (S114): Save can be selected even without an own file as soon as something
+        // has changed — the button then asks for the name of the own copy
         CHECK(save->isEnabled());
         CHECK(creator.file().isEmpty());
         const std::vector<float> soft = envelope->values();
         slider("creatorAttack")->setValue(0);
-        CHECK(envelope->values() != soft);  // das Bild zieht nach
+        CHECK(envelope->values() != soft);  // the image follows
         reset->click();
         CHECK(creator.instrument() == *strings);
         CHECK_FALSE(creator.changed());
-        // ein Regler, an dem niemand zieht, rundet nichts: die Violine hat 5,6 Hz Vibrato
+        // a control that nobody drags rounds nothing: the violin has 5.6 Hz vibrato
         creator.openInstrument(*findInstrument(QStringLiteral("violin")));
         slider("creatorLevel")->setValue(50);
         CHECK(creator.layer().vibratoHz == doctest::Approx(5.6));
         CHECK(creator.layer().loudness == doctest::Approx(0.5));
-        CHECK(creator.instrument().loudness == doctest::Approx(findInstrument(QStringLiteral("violin"))->loudness));  // das ganze Instrument hat seinen eigenen Regler
+        CHECK(creator.instrument().loudness == doctest::Approx(findInstrument(QStringLiteral("violin"))->loudness));  // the whole instrument has its own control
 
-        // --- die Schwingung bestimmt, welche Regler es gibt
+        // --- the oscillation determines which controls exist
         creator.openInstrument(*strings);
         CHECK_FALSE(slider("creatorVoices")->isHidden());
         CHECK(slider("creatorHarmonic2")->isHidden());
@@ -387,26 +387,26 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(slider("creatorCutoff")->isHidden());
         CHECK(slider("creatorHarmonic2")->isHidden());
         CHECK_FALSE(slider("creatorDamping")->isHidden());
-        // seit Stufe 16c ist die Envelope ein Baustein der Zeile: ihre Regler stehen da, wenn sie gewaehlt ist
+        // since stage 16c the Envelope is an effect block of the row: its controls are there when it is selected
         CHECK(slider("creatorAttack")->isHidden());
         selectEffectBlock<LayerEnvelope>(creator);
         CHECK_FALSE(slider("creatorAttack")->isHidden());
-        CHECK(slider("creatorDecay")->isHidden());  // die Saite klingt von selbst aus
-        CHECK(slider("creatorDamping")->isHidden());  // gehoert zu Source
+        CHECK(slider("creatorDecay")->isHidden());  // the string fades away by itself
+        CHECK(slider("creatorDamping")->isHidden());  // belongs to Source
         creator.selectPosition(InstrumentCreator::kPositionSource);
         auto* waveChoice = creator.findChild<QComboBox*>(QStringLiteral("creatorWaveform"));
         REQUIRE(waveChoice != nullptr);
         CHECK(waveChoice->currentText() == QStringLiteral("Plucked string"));
-        CHECK(waveChoice->count() == 8);  // seit S115 dazu Sample, seit S116 Noise, seit S121 Shape
+        CHECK(waveChoice->count() == 8);  // since S115 also Sample, since S116 Noise, since S121 Shape
 
-        // --- Stufe 11d: Pitch sweep und Sweep time; die Schwingung Noise
+        // --- stage 11d: Pitch sweep and Sweep time; the oscillation Noise
         {
             const auto isSteady = [&creator](const QString& text) {
                 for (const QLabel* field : creator.findChildren<QLabel*>())
                     if (!field->isHidden() && field->text() == text) return true;
                 return false;
             };
-            CHECK(slider("creatorPitchSweep")->isHidden());  // die Saite kennt ihn nicht
+            CHECK(slider("creatorPitchSweep")->isHidden());  // the string does not know it
             CHECK(slider("creatorSweepTime")->isHidden());
             creator.changeLayer([](Layer& s) { s.oscillation = Oscillation::Sinus; });
             QSlider* path = slider("creatorPitchSweep");
@@ -416,23 +416,23 @@ TEST_SUITE("LoopInstrumentEditor")
             CHECK(path->maximum() == 48);
             CHECK(path->value() == 0);
             CHECK(isSteady(QStringLiteral("off")));
-            CHECK_FALSE(time->isEnabled());  // ohne Weg keine Zeit
+            CHECK_FALSE(time->isEnabled());  // without a distance no time
             path->setValue(22);
             CHECK(creator.layer().pitchStartHt == 22.0);
-            CHECK(isSteady(QString::fromUtf8("↓ 22 st")));  // sie faellt
+            CHECK(isSteady(QString::fromUtf8("↓ 22 st")));  // it falls
             CHECK(time->isEnabled());
-            CHECK(time->value() == 20);  // vorbelegt 100 ms
+            CHECK(time->value() == 20);  // preset to 100 ms
             time->setValue(21);
             CHECK(creator.layer().pitchTimeMs == doctest::Approx(105.0));
             CHECK(isSteady(QStringLiteral("105 ms")));
             path->setValue(-12);
             CHECK(creator.layer().pitchStartHt == -12.0);
-            CHECK(isSteady(QString::fromUtf8("↑ 12 st")));  // sie steigt
-            // auch eine Sample-Schicht hat ihn (N2 a)
+            CHECK(isSteady(QString::fromUtf8("↑ 12 st")));  // it rises
+            // a sample layer has it too (N2 a)
             creator.changeLayer([](Layer& s) { s.oscillation = Oscillation::Sample; });
             CHECK_FALSE(path->isHidden());
             CHECK(slider("creatorVoices")->isHidden());
-            // Noise: keine Tonhoehe — Voices, Detune, Harmonics, Vibrato und Pitch sweep fehlen
+            // Noise: no pitch — Voices, Detune, Harmonics, Vibrato and Pitch sweep are missing
             creator.changeLayer([](Layer& s) { s.oscillation = Oscillation::WhiteNoise; });
             CHECK(waveChoice->currentText() == QStringLiteral("Noise"));
             for (const char* remove2 : {"creatorPitchSweep", "creatorSweepTime", "creatorVoices", "creatorDetune", "creatorHarmonic2",
@@ -441,7 +441,7 @@ TEST_SUITE("LoopInstrumentEditor")
                 CAPTURE(remove2);
                 CHECK(slider(remove2)->isHidden());
             }
-            // Envelope, Filter und Drive sind Bausteine der Zeile: jeder zeigt seine Regler, wenn er gewaehlt ist
+            // Envelope, Filter and Drive are effect blocks of the row: each shows its controls when it is selected
             selectEffectBlock<LayerEnvelope>(creator);
             for (const char* da : {"creatorAttack", "creatorDecay", "creatorSustain", "creatorRelease"})
             {
@@ -458,15 +458,15 @@ TEST_SUITE("LoopInstrumentEditor")
             CHECK(slider("creatorDrive")->isHidden());
             CHECK(creator.findChild<QLabel*>(QStringLiteral("creatorCycleTitle"))->text() == QStringLiteral("Noise"));
 
-            // --- Stufe 11e: Type und Resonance am Filter (er ist gewaehlt)
+            // --- stage 11e: Type and Resonance at the Filter (it is selected)
             auto* art = creator.findChild<QComboBox*>(QStringLiteral("creatorFilterType"));
             REQUIRE(art != nullptr);
             QSlider* resonance = slider("creatorResonance");
             CHECK(art->count() == 3);
-            CHECK(art->currentText() == QStringLiteral("Low-pass"));  // jede Schicht von frueher
+            CHECK(art->currentText() == QStringLiteral("Low-pass"));  // every layer from earlier
             CHECK_FALSE(art->isHidden());
             CHECK_FALSE(resonance->isHidden());
-            slider("creatorCutoff")->setValue(0);  // „open": kein Filter, nichts zu stellen
+            slider("creatorCutoff")->setValue(0);  // "open": no filter, nothing to set
             CHECK_FALSE(art->isEnabled());
             CHECK_FALSE(resonance->isEnabled());
             slider("creatorCutoff")->setValue(46);
@@ -479,15 +479,15 @@ TEST_SUITE("LoopInstrumentEditor")
             CHECK(creator.layer().filter().resonance == doctest::Approx(0.15));
             CHECK(isSteady(QStringLiteral("15 %")));
             creator.changeLayer([](Layer& s) { s.holeFilter().art = FilterArt::HighPass; });
-            CHECK(art->currentText() == QStringLiteral("High-pass"));  // die Auswahl folgt
-            // die Saite hat keinen Filter
+            CHECK(art->currentText() == QStringLiteral("High-pass"));  // the selection follows
+            // the string has no filter
             creator.changeLayer([](Layer& s) { s.oscillation = Oscillation::String; });
             CHECK(art->isHidden());
             CHECK(resonance->isHidden());
 
-            // --- Gruppen ein- und ausklappen (Wunsch Patrik S116): ein Klick auf die Ueberschrift.
-            //     Seit Stufe 16c gibt es nur noch Oscillator und Vibrato, unter Source — Envelope und
-            //     Filter sind Bausteine der Zeile Signal path
+            // --- collapsing and expanding groups (Patrik's request S116): a click on the heading.
+            //     Since stage 16c only Oscillator and Vibrato are left, below Source — Envelope and
+            //     Filter are effect blocks of the row Signal path
             CHECK(creator.findChild<QToolButton*>(QStringLiteral("creatorGroup_envelope")) == nullptr);
             CHECK(creator.findChild<QToolButton*>(QStringLiteral("creatorGroup_filter")) == nullptr);
             auto* oscillator = creator.findChild<QToolButton*>(QStringLiteral("creatorGroup_oscillator"));
@@ -502,27 +502,27 @@ TEST_SUITE("LoopInstrumentEditor")
             oscillator->click();
             CHECK(creator.groupClosed(QStringLiteral("oscillator")));
             CHECK(oscillator->arrowType() == Qt::RightArrow);
-            CHECK_FALSE(oscillator->isHidden());  // die Ueberschrift bleibt
+            CHECK_FALSE(oscillator->isHidden());  // the heading stays
             CHECK(waveChoice->isHidden());
             CHECK(slider("creatorDamping")->isHidden());
-            CHECK_FALSE(slider("creatorTranspose")->isHidden());  // steht ueber der Gruppe
-            // eine Aenderung an der Schicht klappt nichts auf
+            CHECK_FALSE(slider("creatorTranspose")->isHidden());  // is above the group
+            // a change to the layer expands nothing
             creator.changeLayer([](Layer& s) { s.loudness = 0.6; });
             CHECK(waveChoice->isHidden());
-            // ein anderer Kasten und zurueck: die Gruppe bleibt zu
+            // a different box and back: the group stays closed
             selectEffectBlock<LayerEnvelope>(creator);
             CHECK_FALSE(slider("creatorAttack")->isHidden());
-            CHECK(oscillator->isHidden());  // die Ueberschrift gehoert zu Source
+            CHECK(oscillator->isHidden());  // the heading belongs to Source
             creator.selectPosition(InstrumentCreator::kPositionSource);
             CHECK_FALSE(oscillator->isHidden());
             CHECK(waveChoice->isHidden());
-            // wieder auf: es fehlt weiter, was die Saite nicht kennt
+            // open again: what the string does not know is still missing
             oscillator->click();
             CHECK_FALSE(waveChoice->isHidden());
             CHECK_FALSE(slider("creatorDamping")->isHidden());
             CHECK(slider("creatorVoices")->isHidden());
-            CHECK(vibrato->isHidden());  // die Saite hat kein Vibrato: auch keine Ueberschrift
-            // die Stellung wird gemerkt und gilt fuer das naechste Fenster (in eigenen Einstellungen)
+            CHECK(vibrato->isHidden());  // the string has no vibrato: no heading either
+            // the setting is remembered and applies to the next window (in own settings)
             {
                 const QString org = QCoreApplication::organizationName();
                 const QString name = QCoreApplication::applicationName();
@@ -547,51 +547,51 @@ TEST_SUITE("LoopInstrumentEditor")
                 QCoreApplication::setOrganizationName(org);
                 QCoreApplication::setApplicationName(name);
             }
-            // --- Befund Patrik S116: mit jeder aufgeklappten Gruppe wuchs das Fenster, bis ueber den
-            //     Bildschirm. Die Regler der Schicht stehen jetzt in einem Feld, das rollt — das Fenster
-            //     behaelt seine Groesse, gleich was auf- oder zugeklappt ist
+            // --- Finding Patrik S116: with every expanded group the window grew, beyond the
+            //     screen. The controls of the layer are now in a field that scrolls — the window
+            //     keeps its size, no matter what is expanded or collapsed
             {
                 auto* roles = creator.findChild<QScrollArea*>(QStringLiteral("creatorLayerScroll"));
                 REQUIRE(roles != nullptr);
-                creator.changeLayer([](Layer& s) { s.oscillation = Oscillation::Sinus; });  // die meisten Zeilen
-                CHECK(creator.minimumSizeHint().height() < 600);  // die Spalte bestimmt die Hoehe nicht mehr
+                creator.changeLayer([](Layer& s) { s.oscillation = Oscillation::Sinus; });  // the most rows
+                CHECK(creator.minimumSizeHint().height() < 600);  // the column no longer determines the height
                 creator.setAttribute(Qt::WA_DontShowOnScreen);
-                // 540 statt 500 (Stufe 23e): die Zeile Tuning braucht eine Zeile Hoehe mehr
+                // 540 instead of 500 (stage 23e): the row Tuning needs one more row of height
                 creator.resize(1000, 540);
                 creator.show();
                 QCoreApplication::processEvents();
                 CHECK(creator.size() == QSize(1000, 540));
-                CHECK(roles->verticalScrollBar()->maximum() > 0);  // es passt nicht alles: der Rollbalken ist da
+                CHECK(roles->verticalScrollBar()->maximum() > 0);  // not everything fits: the scroll bar is there
                 const int farEnd = roles->verticalScrollBar()->maximum();
-                // die Zeilen sind nicht zusammengedrueckt: jede hat die Hoehe, die sie braucht — der
-                // Inhalt (was zu rollen ist und was zu sehen ist) bleibt so hoch, gleich wie hoch das Fenster
+                // the rows are not squeezed: each has the height it needs — the
+                // content (what can be scrolled and what is visible) stays that tall, no matter how tall the window
                 CHECK(farEnd + roles->viewport()->height() > 530);
                 CHECK(waveChoice->height() >= waveChoice->sizeHint().height());
                 CHECK(slider("creatorAttack")->height() >= slider("creatorAttack")->sizeHint().height());
                 for (const char* group : {"oscillator", "vibrato"}) creator.setGroupClosed(QLatin1String(group), true);
                 QCoreApplication::processEvents();
                 CHECK(creator.size() == QSize(1000, 540));
-                CHECK(roles->verticalScrollBar()->maximum() == 0);  // alles eingeklappt: nichts zu rollen
+                CHECK(roles->verticalScrollBar()->maximum() == 0);  // everything collapsed: nothing to scroll
                 for (const char* group : {"oscillator", "vibrato"}) creator.setGroupClosed(QLatin1String(group), false);
                 QCoreApplication::processEvents();
-                CHECK(creator.size() == QSize(1000, 540));  // wieder aufgeklappt: das Fenster ist nicht gewachsen
+                CHECK(creator.size() == QSize(1000, 540));  // expanded again: the window has not grown
                 CHECK(roles->verticalScrollBar()->maximum() == farEnd);
-                // das Mausrad ueber einem Regler rollt das Feld und verstellt ihn nicht
+                // the mouse wheel over a control scrolls the field and does not change the control
                 QSlider* loudness = slider("creatorLevel");
                 const int previous = loudness->value();
                 QWheelEvent rad(QPointF(5, 5), loudness->mapToGlobal(QPointF(5, 5)), QPoint(), QPoint(0, -120), Qt::NoButton,
                                 Qt::NoModifier, Qt::NoScrollPhase, false);
                 QCoreApplication::sendEvent(loudness, &rad);
                 CHECK(loudness->value() == previous);
-                CHECK_FALSE(rad.isAccepted());  // er nimmt es nicht: ein echtes Rad-Ereignis geht damit ans Feld weiter
-                // (dass das Feld dabei rollt, laesst sich hier nicht pruefen — Qt reicht nur ein Ereignis
-                //  vom System an das umgebende Fenster weiter, kein von Hand geschicktes)
+                CHECK_FALSE(rad.isAccepted());  // it does not accept it: a real wheel event thereby passes on to the field
+                // (that the field scrolls in the process cannot be checked here — Qt passes only an event
+                //  from the system on to the surrounding window, not one sent by hand)
                 creator.hide();
                 creator.resize(1000, 680);
             }
             creator.changeLayer([](Layer& s) { s.oscillation = Oscillation::WhiteNoise; });
-            // `LUMIVIZ_INSTRUMENT_NOISE_BILD=<datei.png>` legt ein Bild des Creators mit einer Noise-Schicht ab,
-            // eines mit eingeklappten Gruppen und eines mit Pitch sweep
+            // `LUMIVIZ_INSTRUMENT_NOISE_BILD=<datei.png>` stores an image of the Creator with a noise layer,
+            // one with collapsed groups and one with Pitch sweep
             if (const QString image = qEnvironmentVariable("LUMIVIZ_INSTRUMENT_NOISE_BILD"); !image.isEmpty())
             {
                 CHECK(creator.grab().save(image));
@@ -608,7 +608,7 @@ TEST_SUITE("LoopInstrumentEditor")
             }
         }
 
-        // --- Save as: die Datei entsteht, sie ist jetzt die Datei des Creators
+        // --- Save as: the file is created, it is now the file of the Creator
         creator.openInstrument(*strings);
         creator.change([](Instrument& i) {
             i.title = QStringLiteral("My strings");
@@ -626,10 +626,10 @@ TEST_SUITE("LoopInstrumentEditor")
         REQUIRE(loadInstrument(filePath, fromFile));
         CHECK(fromFile == creator.instrument());
         CHECK(fromFile.layers[0].detuneCent == doctest::Approx(20.0));
-        // das Original bleibt
+        // the original stays
         CHECK(findInstrument(QStringLiteral("strings"))->layers[0].detuneCent == doctest::Approx(9.0));
 
-        // --- Save: in die eigene Datei — weicht der Pegel ab (27f), fragt der Creator: so lassen
+        // --- Save: into the own file — if the level deviates (27f), the Creator asks: leave it that way
         slider("creatorSustain")->setValue(50);
         CHECK(save->isEnabled());
         lumi::ui::setDialogObserverForTests([](QDialog& d) {
@@ -642,12 +642,12 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK_FALSE(creator.changed());
         REQUIRE(loadInstrument(filePath, fromFile));
         CHECK(fromFile.layers[0].hold == doctest::Approx(0.5));
-        // eine eigene Datei oeffnen: Save geht gleich
+        // opening an own file: Save works right away
         creator.openInstrument(fromFile);
         CHECK(creator.file() == filePath);
         CHECK(creator.findChild<QLabel*>(QStringLiteral("creatorBasedOn"))->text() == QStringLiteral("my_strings.lvinst"));
 
-        // --- anspielen: die Kopie — auch ungespeichert — steht in der Vorhoer-Datei
+        // --- auditioning: the copy — even unsaved — is in the preview file
         slider("creatorRelease")->setValue(7);  // 70 ms
         REQUIRE(creator.changed());
         REQUIRE(creator.audition(60));
@@ -656,8 +656,8 @@ TEST_SUITE("LoopInstrumentEditor")
         REQUIRE(holeInstrument(InstrumentCreator::previewFile(), previewed));
         CHECK(previewed.layers[0].releaseMs == doctest::Approx(70.0));
         REQUIRE(loadInstrument(filePath, fromFile));
-        CHECK(fromFile.layers[0].releaseMs != doctest::Approx(70.0));  // die eigene Datei bleibt, bis Save
-        // die Klaviatur: C3 bis C5, schwarze Tasten liegen oben
+        CHECK(fromFile.layers[0].releaseMs != doctest::Approx(70.0));  // the own file stays until Save
+        // the keyboard: C3 to C5, black keys are on top
         auto* keys = creator.findChild<KeyStrip*>(QStringLiteral("creatorKeys"));
         REQUIRE(keys != nullptr);
         keys->resize(300, 48);
@@ -666,8 +666,8 @@ TEST_SUITE("LoopInstrumentEditor")
         click(*keys, keys->placeOf(61));
         CHECK(tones.last().startsWith(QStringLiteral("61 ")));
 
-        // --- Repeat note (Wunsch Patrik S116): der angeklickte Ton spielt immer wieder, die Taste ist
-        //     dabei hervorgehoben; „every n beats" stellt den Abstand — so lang darf der Ton klingen
+        // --- Repeat note (Patrik's request S116): the clicked tone plays again and again, the key is
+        //     highlighted meanwhile; "every n beats" sets the interval — that is how long the tone may sound
         {
             auto* repeat = creator.findChild<QCheckBox*>(QStringLiteral("creatorRepeat"));
             auto* distance = creator.findChild<QComboBox*>(QStringLiteral("creatorRepeatEvery"));
@@ -679,46 +679,46 @@ TEST_SUITE("LoopInstrumentEditor")
                                  if (soundingMs > 0) longLength << QStringLiteral("%1 %2").arg(notes.notes.front().height).arg(soundingMs);
                              });
             CHECK_FALSE(creator.isRepeating());
-            CHECK(keys->selected() == -1);        // ohne Repeat ist keine Taste hervorgehoben
-            CHECK(creator.repeatPitch() == 61);  // die zuletzt angeklickte
+            CHECK(keys->selected() == -1);        // without Repeat no key is highlighted
+            CHECK(creator.repeatPitch() == 61);  // the one clicked last
             CHECK(distance->count() == 5);
             CHECK(distance->currentText() == QStringLiteral("every 2 beats"));
-            CHECK(creator.repeatMs() == 1000);   // zwei Schlaege bei 120 BPM
-            creator.setBeatMs(100.0);           // ein schnelles Tempo, damit der Test nicht wartet
-            CHECK(creator.repeatMs() == 250);    // nie dichter als 250 ms
+            CHECK(creator.repeatMs() == 1000);   // two beats at 120 BPM
+            creator.setBeatMs(100.0);           // a fast tempo, so that the test does not wait
+            CHECK(creator.repeatMs() == 250);    // never closer than 250 ms
             creator.setRepeatBeats(4);
             CHECK(distance->currentText() == QStringLiteral("every 4 beats"));
             CHECK(creator.repeatMs() == 400);
-            creator.setRepeatBeats(3);      // nennt die Auswahl nicht: bleibt
+            creator.setRepeatBeats(3);      // the selection does not list it: stays
             CHECK(creator.repeatBeats() == 4);
             const int brief = static_cast<int>(tones.size());
 
             repeat->setChecked(true);
             CHECK(creator.isRepeating());
             CHECK(keys->selected() == 61);
-            CHECK(longLength == QStringList{QStringLiteral("61 400")});  // gleich, und mit der Zeit bis zum naechsten
+            CHECK(longLength == QStringList{QStringLiteral("61 400")});  // right away, and with the time until the next one
             QElapsedTimer clock;
             clock.start();
             while (longLength.size() < 3 && clock.elapsed() < 3000) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
             CHECK(longLength.size() >= 3);
-            CHECK(clock.elapsed() >= 700);  // zwei weitere im Abstand von 400 ms
-            // eine andere Taste: sie spielt sofort, ist hervorgehoben, und der Abstand zaehlt von ihr an
+            CHECK(clock.elapsed() >= 700);  // two more at an interval of 400 ms
+            // a different key: it plays immediately, is highlighted, and the interval counts from it on
             click(*keys, keys->placeOf(64));
             CHECK(longLength.last() == QStringLiteral("64 400"));
             CHECK(keys->selected() == 64);
             CHECK(creator.repeatPitch() == 64);
-            // was ein Regler aendert, ist beim naechsten Ton zu hoeren: die Vorhoer-Datei traegt es
+            // what a control changes can be heard at the next tone: the preview file carries it
             slider("creatorRelease")->setValue(9);
             const int before = static_cast<int>(longLength.size());
             clock.restart();
             while (longLength.size() == before && clock.elapsed() < 3000) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
             REQUIRE(holeInstrument(InstrumentCreator::previewFile(), previewed));
             CHECK(previewed.layers[0].releaseMs == doctest::Approx(90.0));
-            // ein anderer Abstand gilt gleich
+            // a different interval applies right away
             distance->setCurrentIndex(distance->findData(1));
             Q_EMIT distance->activated(distance->currentIndex());
             CHECK(creator.repeatMs() == 250);
-            // aus: es endet, die Taste ist nicht mehr hervorgehoben, ein Klick spielt wieder kurz
+            // off: it ends, the key is no longer highlighted, a click plays briefly again
             repeat->setChecked(false);
             CHECK_FALSE(creator.isRepeating());
             CHECK(keys->selected() == -1);
@@ -726,12 +726,12 @@ TEST_SUITE("LoopInstrumentEditor")
             clock.restart();
             while (clock.elapsed() < 600) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
             CHECK(longLength.size() == end);
-            CHECK(tones.size() == brief);  // waehrend Repeat ging nichts ueber den kurzen Weg
+            CHECK(tones.size() == brief);  // during Repeat nothing went through the short path
             click(*keys, keys->placeOf(60));
             CHECK(tones.size() == brief + 1);
             creator.setBeatMs(500.0);
         }
-        creator.reset();  // nichts Ungespeichertes zurueckbleiben lassen
+        creator.reset();  // leave nothing unsaved behind
         QFile::remove(InstrumentCreator::previewFile());
     }
 
@@ -742,7 +742,7 @@ TEST_SUITE("LoopInstrumentEditor")
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
 
-        InstrumentCreator creator;  // nicht gezeigt: kein Fenster
+        InstrumentCreator creator;  // not shown: no window
         const auto slider = [&](const char* id) {
             auto* s = creator.findChild<QSlider*>(QString::fromLatin1(id));
             REQUIRE(s != nullptr);
@@ -767,7 +767,7 @@ TEST_SUITE("LoopInstrumentEditor")
         REQUIRE(waveform != nullptr);
         REQUIRE(envelope != nullptr);
 
-        // --- ein Instrument mit einer Schicht: wie bisher, nur mit der Liste
+        // --- an instrument with one layer: as before, only with the list
         const Instrument* organ = findInstrument(QStringLiteral("organ"));
         REQUIRE(organ != nullptr);
         creator.openInstrument(*organ);
@@ -782,14 +782,14 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK_FALSE(button("creatorLayerUp")->isEnabled());
         CHECK_FALSE(button("creatorLayerDown")->isEnabled());
         CHECK(button("creatorAddLayer")->isEnabled());
-        CHECK(waveform->second().empty());  // eine Schicht: keine zweite Kurve
+        CHECK(waveform->second().empty());  // one layer: no second curve
         CHECK_FALSE(creator.remove());
         CHECK_FALSE(creator.slide(1));
-        // Zehntel-dB seit Stufe 27c — das Volume der Orgel auf dem Bezug
+        // tenths of a dB since stage 27c — the Volume of the organ at the reference
         CHECK(slider("creatorMasterLevel")->value() == static_cast<int>(std::lround(200.0 * std::log10(organ->loudness))));
         const QString peakOne = peak->text();
 
-        // --- Add layer: Grundeinstellung, gewaehlt; die Regler zeigen jetzt sie
+        // --- Add layer: basic settings, selected; the controls now show it
         button("creatorAddLayer")->click();
         REQUIRE(creator.instrument().layers.size() == 2);
         CHECK(creator.selected() == 1);
@@ -804,17 +804,17 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(button("creatorLayerUp")->isEnabled());
         CHECK(slider("creatorLevel")->value() == 100);
         CHECK(slider("creatorTranspose")->value() == 0);
-        CHECK(waveform->second().size() == waveform->values().size());  // die gewaehlte gestrichelt
+        CHECK(waveform->second().size() == waveform->values().size());  // the selected one dashed
         CHECK(envelope->second().size() == 160);
-        CHECK(peak->text() != peakOne);  // Peak gilt fuer die Summe
+        CHECK(peak->text() != peakOne);  // Peak applies to the sum
 
-        // --- die Regler der Schicht: Transpose, Start offset, Drive, Level, Name
+        // --- the controls of the layer: Transpose, Start offset, Drive, Level, Name
         slider("creatorTranspose")->setValue(12);
         slider("creatorStartOffset")->setValue(8);  // 40 ms
-        REQUIRE(creator.insertDrive());  // seit Stufe 16c ein Baustein der Zeile: er kommt mit 30 % dazu
+        REQUIRE(creator.insertDrive());  // since stage 16c an effect block of the row: it is added with 30 %
         slider("creatorDrive")->setValue(30);
         slider("creatorLevel")->setValue(35);
-        // Pan je Schicht (Stufe 18): der Regler im Kasten Level; der Kasten nennt Pan nur neben der Mitte
+        // Pan per layer (stage 18): the control in the box Level; the box names Pan only off center
         REQUIRE(creator.signalPath() != nullptr);
         CHECK(creator.signalPath()->boxes().back().value == QStringLiteral("35 %"));
         slider("creatorPan")->setValue(-20);
@@ -833,29 +833,29 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(creator.layer().loudness == doctest::Approx(0.35));
         CHECK(list->item(1)->text() == QStringLiteral("2 Shimmer · Sine\nLevel 35 % · +12 st"));
         CHECK(InstrumentCreator::layerTitle(creator.layer(), 1) == QStringLiteral("2 Shimmer"));
-        CHECK(creator.instrument().layers[0] == organ->layers[0]);  // die erste blieb, wie sie war
-        // der Regler des ganzen Instruments
+        CHECK(creator.instrument().layers[0] == organ->layers[0]);  // the first stayed as it was
+        // the control of the whole instrument
         slider("creatorMasterLevel")->setValue(-60);  // −6,0 dB
         CHECK(creator.instrument().loudness == doctest::Approx(std::pow(10.0, -0.3)));
-        slider("creatorMasterLevel")->setValue(60);  // +6,0 dB: ueber 1 (LL6 a)
+        slider("creatorMasterLevel")->setValue(60);  // +6.0 dB: above 1 (LL6 a)
         CHECK(creator.instrument().loudness == doctest::Approx(std::pow(10.0, 0.3)));
-        slider("creatorMasterLevel")->setValue(-600);  // ganz links: still
+        slider("creatorMasterLevel")->setValue(-600);  // at the far left: silent
         CHECK(creator.instrument().loudness == 0.0);
         slider("creatorMasterLevel")->setValue(-19);
         CHECK(creator.instrument().loudness == doctest::Approx(std::pow(10.0, -0.095)));
         CHECK(creator.layer().loudness == doctest::Approx(0.35));
 
-        // --- waehlen: ein Klick in der Liste; die Mitte zeigt die andere Schicht
+        // --- selecting: a click in the list; the middle shows the other layer
         list->setCurrentRow(0);
         CHECK(creator.selected() == 0);
         CHECK(header->text() == QStringLiteral("Layer 1"));
         CHECK(slider("creatorTranspose")->value() == 0);
         CHECK(slider("creatorLevel")->value() == qRound(organ->layers[0].loudness * 100.0));
-        CHECK(creator.instrument().layers[1].offsetSemitones == 12);  // nichts verstellt beim Wechseln
+        CHECK(creator.instrument().layers[1].offsetSemitones == 12);  // nothing changed when switching
         CHECK_FALSE(button("creatorLayerUp")->isEnabled());
         CHECK(button("creatorLayerDown")->isEnabled());
 
-        // --- der Haken schaltet stumm; Peak faellt auf die andere Schicht
+        // --- the check box mutes; Peak falls to the other layer
         const QString peakBoth = peak->text();
         list->item(0)->setCheckState(Qt::Unchecked);
         CHECK_FALSE(creator.instrument().layers[0].an);
@@ -864,7 +864,7 @@ TEST_SUITE("LoopInstrumentEditor")
         list->item(0)->setCheckState(Qt::Checked);
         CHECK(creator.instrument().layers[0].an);
 
-        // --- Add layer from instrument: kopiert, heisst wie das Instrument
+        // --- Add layer from instrument: copied, has the same name as the instrument
         const Instrument* strings = findInstrument(QStringLiteral("strings"));
         REQUIRE(creator.layersFrom(*strings) == 1);
         REQUIRE(creator.instrument().layers.size() == 3);
@@ -872,20 +872,20 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(creator.layer().name == QStringLiteral("Strings"));
         CHECK(creator.layer().voices == 3);
         CHECK(slider("creatorVoices")->value() == 3);
-        CHECK(findInstrument(QStringLiteral("strings"))->layers[0].name.isEmpty());  // das Original bleibt
+        CHECK(findInstrument(QStringLiteral("strings"))->layers[0].name.isEmpty());  // the original stays
 
-        // --- Duplicate, ordnen, Remove
+        // --- Duplicate, reorder, Remove
         creator.select(1);
         button("creatorDuplicateLayer")->click();
         REQUIRE(creator.instrument().layers.size() == 4);
         CHECK(creator.selected() == 2);
         CHECK(creator.instrument().layers[2] == creator.instrument().layers[1]);
         CHECK(creator.instrument().layers[3].name == QStringLiteral("Strings"));
-        // acht sind das Ende (bis Stufe 17 vier; Entscheid Patrik S120)
+        // eight is the end (four until stage 17; decision Patrik S120)
         CHECK(button("creatorAddLayer")->isEnabled());
         while (creator.instrument().layers.size() < 8) REQUIRE(creator.newLayer());
         CHECK(list->count() == 8);
-        CHECK(creator.selected() == 7);  // die neue ist gewaehlt
+        CHECK(creator.selected() == 7);  // the new one is selected
         CHECK_FALSE(button("creatorAddLayer")->isEnabled());
         CHECK_FALSE(button("creatorAddLayerFrom")->isEnabled());
         CHECK_FALSE(button("creatorDuplicateLayer")->isEnabled());
@@ -893,7 +893,7 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK_FALSE(creator.duplicate());
         CHECK(creator.layersFrom(*strings) == 0);
         CHECK(button("creatorAddLayer")->toolTip().contains(QStringLiteral("up to 8 layers")));
-        // die vier neuen wieder weg: sie stehen am Ende
+        // the four new ones gone again: they are at the end
         while (creator.instrument().layers.size() > 4)
         {
             creator.select(static_cast<int>(creator.instrument().layers.size()) - 1);
@@ -911,12 +911,12 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK_FALSE(creator.slide(1));
         button("creatorRemoveLayer")->click();
         REQUIRE(creator.instrument().layers.size() == 3);
-        CHECK(creator.selected() == 2);  // die letzte ging: die davor ist gewaehlt
+        CHECK(creator.selected() == 2);  // the last one went: the one before it is selected
         CHECK(creator.layer().name == QStringLiteral("Shimmer"));
         CHECK(list->count() == 3);
         CHECK(button("creatorAddLayer")->isEnabled());
 
-        // --- anspielen: alle eingeschalteten — oder die gewaehlte allein, auch wenn sie stumm ist
+        // --- auditioning: all that are switched on — or the selected one alone, even if it is muted
         creator.changeLayer([](Layer& s) { s.an = false; });
         REQUIRE(creator.audition(60));
         Instrument previewed;
@@ -934,7 +934,7 @@ TEST_SUITE("LoopInstrumentEditor")
         creator.setSelectedOnly(false);
         CHECK_FALSE(selectedOnlyCheckBox->isChecked());
 
-        // --- Save as schreibt alle Schichten; Reset stellt sie wieder her
+        // --- Save as writes all layers; Reset restores them
         QTemporaryDir folder;
         REQUIRE(folder.isValid());
         const QString filePath = folder.filePath(QStringLiteral("layered.lvinst"));
@@ -950,7 +950,7 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(creator.instrument().layers.size() == 3);
         CHECK(creator.selected() == 0);
         CHECK_FALSE(creator.changed());
-        // ein anderes Instrument oeffnen: die Wahl steht wieder vorn
+        // opening a different instrument: the selection is at the front again
         creator.select(2);
         creator.openInstrument(*organ);
         CHECK(creator.selected() == 0);
@@ -972,7 +972,7 @@ TEST_SUITE("LoopInstrumentEditor")
             ~Restore() { setOwnInstrumentFolderForTests(QString()); }
         } back;
 
-        InstrumentCreator creator;  // nicht gezeigt: kein Fenster
+        InstrumentCreator creator;  // not shown: no window
         QStringList saved;
         QObject::connect(&creator, &InstrumentCreator::saved, &creator,
                          [&](const QString& soundRef) { saved << soundRef; });
@@ -988,16 +988,16 @@ TEST_SUITE("LoopInstrumentEditor")
         REQUIRE(set != nullptr);
         REQUIRE(save != nullptr);
 
-        // --- die zweite Zeile zeigt, was das Instrument traegt
+        // --- the second row shows what the instrument carries
         CHECK(art->count() == 9);
         CHECK(art->itemText(3) == QStringLiteral("Pads and strings"));
         CHECK(art->currentData().toString() == QStringLiteral("keys"));
         CHECK(genres->text() == QStringLiteral("House"));
         CHECK(set->text() == bundled.description);
-        CHECK_FALSE(save->isEnabled());  // nichts geaendert
+        CHECK_FALSE(save->isEnabled());  // nothing changed
 
-        // --- aendern: wie jede andere Aenderung — Stern, Reset, und Save ist auch
-        //     bei einem mitgelieferten waehlbar (fragt dann nach dem Namen)
+        // --- changing: like every other change — asterisk, Reset, and Save can also
+        //     be selected for a bundled one (it then asks for the name)
         art->setCurrentIndex(art->findData(QStringLiteral("bass")));
         Q_EMIT art->activated(art->currentIndex());
         CHECK(creator.instrument().art == QStringLiteral("bass"));
@@ -1005,7 +1005,7 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(creator.windowTitle().endsWith(QStringLiteral(" *")));
         CHECK(save->isEnabled());
         CHECK(creator.file().isEmpty());
-        CHECK_FALSE(creator.save());  // ohne Namen keine Datei
+        CHECK_FALSE(creator.save());  // without a name no file
 
         genres->setText(QStringLiteral(" Funk, disco ,Funk,, "));
         Q_EMIT genres->editingFinished();
@@ -1022,15 +1022,15 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(art->currentData().toString() == QStringLiteral("keys"));
         CHECK(genres->text() == QStringLiteral("House"));
 
-        // --- der vorgeschlagene Name: der Titel mit einer Zahl, solange er der der Vorlage ist
+        // --- the suggested name: the title with a number as long as it is that of the preset
         CHECK(creator.suggestedTitle() == QStringLiteral("House Piano 2"));
         creator.change([](Instrument& i) {
             i.art = QStringLiteral("bass");
             i.genres = {QStringLiteral("Funk")};
         });
 
-        // --- als eigenes speichern: in den Benutzerordner, es heisst danach user:<name>
-        CHECK_FALSE(creator.saveAsOwn(QStringLiteral("???")));  // daraus wird kein Name
+        // --- save as an own one: into the user folder, it is called user:<name> afterwards
+        CHECK_FALSE(creator.saveAsOwn(QStringLiteral("???")));  // no name can be made from this
         CHECK(saved.isEmpty());
         REQUIRE(creator.saveAsOwn(QStringLiteral(" House Piano 2 ")));
         CHECK(saved == QStringList{QStringLiteral("user:house_piano_2")});
@@ -1048,10 +1048,10 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(fetched.art == QStringLiteral("bass"));
         CHECK(fetched.genres == QStringList{QStringLiteral("Funk")});
         CHECK(fetched.layers == bundled.layers);
-        // das mitgelieferte bleibt, wie es ist
+        // the bundled one stays as it is
         CHECK(*findInstrument(QStringLiteral("house_piano")) == bundled);
 
-        // --- Save schreibt jetzt ohne Frage an seinen Platz; es bleibt user:<name>
+        // --- Save now writes to its place without asking; it stays user:<name>
         creator.change([](Instrument& i) { i.loudness = 0.5; });
         CHECK(save->isEnabled());
         REQUIRE(creator.save());
@@ -1061,7 +1061,7 @@ TEST_SUITE("LoopInstrumentEditor")
         REQUIRE(holeInstrument(QStringLiteral("user:house_piano_2"), fetched));
         CHECK(fetched.loudness == doctest::Approx(0.5));
 
-        // --- ein eigenes oeffnen: Save kennt seinen Platz
+        // --- open an own one: Save knows its place
         creator.openInstrument(fetched);
         CHECK(creator.soundRef() == QStringLiteral("user:house_piano_2"));
         CHECK_FALSE(creator.file().isEmpty());
@@ -1070,8 +1070,8 @@ TEST_SUITE("LoopInstrumentEditor")
         REQUIRE(holeInstrument(QStringLiteral("user:house_piano_2"), fetched));
         CHECK(fetched.description == QStringLiteral("Changed."));
 
-        // --- Save as... bei einem eigenen (Entscheid E1 a, S117): kein Dateidialog — der Dialog mit dem
-        //     Namen, und eine Kopie daneben im Benutzerordner; das erste bleibt
+        // --- Save as... on an own one (decision E1 a, S117): no file dialog but the dialog with the
+        //     name, and a copy beside it in the user folder; the first one stays
         auto* saveAs = creator.findChild<QPushButton*>(QStringLiteral("creatorSaveAs"));
         REQUIRE(saveAs != nullptr);
         CHECK(saveAs->toolTip() == QStringLiteral("Save a copy to My files under a new name"));
@@ -1086,7 +1086,7 @@ TEST_SUITE("LoopInstrumentEditor")
         REQUIRE(holeInstrument(QStringLiteral("user:house_piano_2"), fetched));
         CHECK(fetched.title == QStringLiteral("House Piano 2"));
 
-        // --- der Vorschlag weicht einem vergebenen Namen aus; ein eigener, freier Titel gilt, wie er ist
+        // --- the suggestion avoids a name already taken; an own, free title is used as it is
         creator.openInstrument(bundled);
         CHECK(creator.copySentence().startsWith(QStringLiteral("House Piano is an original LumiViz instrument. Originals are not overwritten")));
         CHECK(creator.suggestedTitle() == QStringLiteral("House Piano 3"));
@@ -1095,15 +1095,15 @@ TEST_SUITE("LoopInstrumentEditor")
         creator.change([](Instrument& i) { i.title = QStringLiteral("House Piano 2"); });
         CHECK(creator.suggestedTitle() == QStringLiteral("House Piano 2 2"));
 
-        // --- eine Datei an freiem Ort (kein Knopf fuehrt mehr dorthin, eine geladene gibt es weiter):
-        //     dann heisst es wie seine Datei
+        // --- a file in an arbitrary place (no button leads there any more, a loaded one still exists):
+        //     then it is named like its file
         const QString free = QDir(tmp.path()).filePath(QStringLiteral("frei.lvinst"));
         REQUIRE(creator.saveAs(free));
         CHECK(creator.soundRef() == free);
         CHECK(saved.back() == free);
         CHECK(creator.instrument().name == free);
 
-        // --- Save as... von dort: die Kopie kommt in den Benutzerordner, die Datei bleibt
+        // --- Save as... from there: the copy goes into the user folder, the file stays
         CHECK(creator.copySentence().contains(QStringLiteral("frei.lvinst stays as it is")));
         REQUIRE(creator.saveAsOwn(QStringLiteral("Aus Datei")));
         CHECK(creator.soundRef() == QStringLiteral("user:aus_datei"));
@@ -1113,9 +1113,9 @@ TEST_SUITE("LoopInstrumentEditor")
 
     TEST_CASE("Instrument Creator: sample as a layer — File and Root note — Sample start and Sustain loop in the image of the recording")
     {
-        // Stufe 11a, Schritt 2 (Skizze gebilligt, Patrik S115; Entscheide S1 a, S2 a). Ohne Engine:
-        // was der Creator an Daten verlangt, gibt der Test heraus — zwei Sekunden Sinus.
-        // `LUMIVIZ_INSTRUMENT_SAMPLE_BILD=<datei.png>` legt ein Bild des Creators mit einer Sample-Schicht ab.
+        // Stage 11a, step 2 (sketch approved, Patrik S115; decisions S1 a, S2 a). Without an engine:
+        // the test hands out the data the creator requests: two seconds of sine.
+        // `LUMIVIZ_INSTRUMENT_SAMPLE_BILD=<datei.png>` stores an image of the creator with a sample layer.
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
@@ -1152,12 +1152,12 @@ TEST_SUITE("LoopInstrumentEditor")
             return filePath;
         };
 
-        InstrumentCreator creator;  // nicht gezeigt: kein Fenster
+        InstrumentCreator creator;  // not shown: no window
         QStringList requested;
         QObject::connect(&creator, &InstrumentCreator::sampleRequested, &creator, [&](const QString& soundRef) {
             requested << soundRef;
             if (!QFileInfo::exists(sampleFile(soundRef))) return;
-            std::vector<float> data(2 * 96000);  // zwei Sekunden in 48000
+            std::vector<float> data(2 * 96000);  // two seconds at 48000
             for (std::size_t t = 0; t < 96000; ++t)
                 data[2 * t] = data[2 * t + 1] = static_cast<float>(std::sin(2.0 * 3.14159265358979 * 220.0 * static_cast<double>(t) / 48000.0));
             rememberSampleData(soundRef, 48000, std::move(data));
@@ -1188,7 +1188,7 @@ TEST_SUITE("LoopInstrumentEditor")
         fresh.title = QStringLiteral("My Cello");
         creator.openInstrument(fresh);
 
-        // --- eine gerechnete Schicht: von den Zeilen der Aufnahme ist nichts zu sehen
+        // --- a computed layer: nothing to be seen of the recording's rows
         CHECK(fileLine->isHidden());
         CHECK(choice->isHidden());
         CHECK(rootNote->isHidden());
@@ -1201,14 +1201,14 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(hint->isHidden());
         CHECK(image->grip(CurveImage::HandleStart) < 0.0);
 
-        // --- Waveform: Sample — die Zeilen kommen, Voices, Detune und Vibrato gehen
+        // --- Waveform: Sample: the rows appear, Voices, Detune and Vibrato go
         const int alsSample = waveform->findData(static_cast<int>(Oscillation::Sample));
         REQUIRE(alsSample >= 0);
         CHECK(waveform->itemText(alsSample) == QStringLiteral("Sample"));
         waveform->setCurrentIndex(alsSample);
         Q_EMIT waveform->activated(alsSample);
         CHECK(creator.layer().oscillation == Oscillation::Sample);
-        CHECK(creator.layer().hold == 1.0);  // eine Aufnahme klingt zuerst, wie sie ist
+        CHECK(creator.layer().hold == 1.0);  // a recording sounds as it is at first
         CHECK_FALSE(fileLine->isHidden());
         CHECK_FALSE(choice->isHidden());
         CHECK_FALSE(rootNote->isHidden());
@@ -1228,9 +1228,9 @@ TEST_SUITE("LoopInstrumentEditor")
             CAPTURE(stays);
             CHECK_FALSE(slider(stays)->isHidden());
         }
-        // Level und Envelope haben seit Stufe 16c ihren Kasten in der Zeile Signal path
+        // Level and Envelope have had their box in the Signal path row since stage 16c
         CHECK(slider("creatorLevel")->isHidden());
-        CHECK(slider("creatorPan")->isHidden());  // Pan steht im Kasten Level (Stufe 18)
+        CHECK(slider("creatorPan")->isHidden());  // Pan is in the Level box (stage 18)
         creator.selectPosition(InstrumentCreator::kPositionLevel);
         CHECK_FALSE(slider("creatorLevel")->isHidden());
         CHECK_FALSE(slider("creatorPan")->isHidden());
@@ -1248,32 +1248,32 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(image->values().empty());
         CHECK_FALSE(loop->isEnabled());
         CHECK_FALSE(slider("creatorSampleStart")->isEnabled());
-        CHECK(requested.isEmpty());  // nichts genannt: nichts zu laden
+        CHECK(requested.isEmpty());  // nothing named: nothing to load
         CHECK(creator.sampleLengthMs() == 0.0);
         auto* list = creator.findChild<QListWidget*>(QStringLiteral("creatorLayers"));
         REQUIRE(list != nullptr);
         CHECK(list->item(0)->text().startsWith(QStringLiteral("Layer 1 · Sample")));
 
-        // --- File..., kopiert (S2 a): das Sample liegt bei den eigenen und heisst user:<name>
+        // --- File..., copied (S2 a): the sample is among the own ones and is called user:<name>
         const QString source = file(QStringLiteral("quelle/Cello A3.wav"), "AAAA");
         REQUIRE(creator.takeSampleFile(source, true));
         CHECK(creator.layer().sample == QStringLiteral("user:cello_a3"));
         CHECK(QFileInfo::exists(QDir(tmp.path()).filePath(QStringLiteral("samples/cello_a3.wav"))));
-        CHECK(requested == QStringList{QStringLiteral("user:cello_a3")});  // einmal verlangt, dann gemerkt
+        CHECK(requested == QStringList{QStringLiteral("user:cello_a3")});  // requested once, then remembered
         CHECK(creator.sampleLengthMs() == doctest::Approx(2000.0));
         CHECK(fileLine->text() == QStringLiteral("cello_a3.wav · 2.0 s · My samples"));
         CHECK(imageTitle->text() == QStringLiteral("The sample"));
         CHECK(image->values().size() == 400);
         CHECK(image->grip(CurveImage::HandleStart) == doctest::Approx(0.0));
-        CHECK(image->grip(CurveImage::HandleFrom) < 0.0);  // noch kein Sustain loop
+        CHECK(image->grip(CurveImage::HandleFrom) < 0.0);  // no sustain loop yet
         CHECK(slider("creatorSampleStart")->isEnabled());
         CHECK(slider("creatorSampleStart")->maximum() == 2000);
         CHECK(slider("creatorLoopTo")->maximum() == 2000);
-        CHECK_FALSE(slider("creatorLoopFrom")->isEnabled());  // erst mit dem Haken
+        CHECK_FALSE(slider("creatorLoopFrom")->isEnabled());  // only with the check box
         CHECK(loop->isEnabled());
         CHECK(creator.changed());
 
-        // --- Root note und Fine tune
+        // --- Root note and Fine tune
         CHECK(rootNote->currentData().toInt() == 60);
         CHECK(rootNote->currentText() == QStringLiteral("C4"));
         const int a3 = rootNote->findData(57);
@@ -1284,7 +1284,7 @@ TEST_SUITE("LoopInstrumentEditor")
         slider("creatorFineTune")->setValue(12);
         CHECK(creator.layer().fineCent == doctest::Approx(12.0));
 
-        // --- Detect (Schritt 3): messen und vorschlagen — uebernommen wird erst mit Apply
+        // --- Detect (step 3): measure and suggest; it is only applied with Apply
         auto* detect = creator.findChild<QPushButton*>(QStringLiteral("creatorDetect"));
         auto* measuredText = creator.findChild<QLabel*>(QStringLiteral("creatorDetected"));
         auto* apply = creator.findChild<QPushButton*>(QStringLiteral("creatorDetectApply"));
@@ -1295,27 +1295,27 @@ TEST_SUITE("LoopInstrumentEditor")
         REQUIRE(reference != nullptr);
         CHECK_FALSE(detect->isHidden());
         CHECK(detect->isEnabled());
-        CHECK(measuredText->isHidden());  // noch nichts gemessen
+        CHECK(measuredText->isHidden());  // nothing measured yet
         CHECK(apply->isHidden());
         CHECK_FALSE(creator.measured().found);
         CHECK_FALSE(creator.applyMeasured());
-        creator.changeLayer([](Layer& s) { s.rootNote = 60; });  // absichtlich falsch gestellt
+        creator.changeLayer([](Layer& s) { s.rootNote = 60; });  // deliberately set wrong
         detect->click();
         REQUIRE(creator.measured().found);
-        CHECK(creator.measured().height == 57);  // die Aufnahme des Tests: 220 Hz
+        CHECK(creator.measured().height == 57);  // the test's recording: 220 Hz
         CHECK_FALSE(measuredText->isHidden());
         CHECK(measuredText->text() == QStringLiteral("Detected: A3"));
         CHECK_FALSE(apply->isHidden());
-        CHECK(creator.layer().rootNote == 60);  // gemessen ist noch nicht uebernommen
+        CHECK(creator.layer().rootNote == 60);  // measured is not yet applied
         CHECK(creator.layer().fineCent == doctest::Approx(12.0));
         apply->click();
         CHECK(creator.layer().rootNote == 57);
         CHECK(creator.layer().fineCent == doctest::Approx(0.0));
         CHECK(rootNote->currentText() == QStringLiteral("A3"));
         CHECK(slider("creatorFineTune")->value() == 0);
-        CHECK(measuredText->text() == QStringLiteral("Detected: A3"));  // das Ergebnis bleibt stehen
+        CHECK(measuredText->text() == QStringLiteral("Detected: A3"));  // the result stays visible
 
-        // --- Sample start: am Regler und im Bild (der rote Griff)
+        // --- Sample start: with the control and in the image (the red handle)
         slider("creatorSampleStart")->setValue(500);
         CHECK(creator.layer().sampleStartMs == doctest::Approx(500.0));
         CHECK(image->grip(CurveImage::HandleStart) == doctest::Approx(0.25));
@@ -1326,11 +1326,11 @@ TEST_SUITE("LoopInstrumentEditor")
         drag(*image, QPoint(image->xOf(0.25), 40), QPoint(image->xOf(0.5), 40));
         CHECK(creator.layer().sampleStartMs == doctest::Approx(1000.0).epsilon(0.02));
         CHECK(slider("creatorSampleStart")->value() == static_cast<int>(creator.layer().sampleStartMs));
-        // daneben gegriffen: nichts geschieht
+        // grabbed beside it: nothing happens
         drag(*image, QPoint(image->xOf(0.9), 40), QPoint(image->xOf(0.1), 40));
         CHECK(creator.layer().sampleStartMs == doctest::Approx(1000.0).epsilon(0.02));
 
-        // --- Sustain loop: beim ersten Einschalten der mittlere Teil; von bleibt unter bis
+        // --- Sustain loop: when first switched on, the middle part; from stays below to
         loop->setChecked(true);
         CHECK(creator.layer().loop);
         CHECK(creator.layer().loopFromMs == doctest::Approx(500.0));
@@ -1345,18 +1345,18 @@ TEST_SUITE("LoopInstrumentEditor")
         slider("creatorLoopTo")->setValue(100);
         CHECK(creator.layer().loopToMs == doctest::Approx(401.0));
         slider("creatorLoopTo")->setValue(1500);
-        // der blaue Griff rechts, im Bild gezogen
+        // the blue handle on the right, dragged in the image
         drag(*image, QPoint(image->xOf(0.75), 40), QPoint(image->xOf(0.9), 40));
         CHECK(creator.layer().loopToMs == doctest::Approx(1800.0).epsilon(0.02));
         CHECK(creator.layer().loopFromMs == doctest::Approx(400.0));
-        // aus und wieder an: die Stellen bleiben
+        // off and on again: the positions stay
         loop->setChecked(false);
         CHECK_FALSE(creator.layer().loop);
         CHECK(image->grip(CurveImage::HandleFrom) < 0.0);
         loop->setChecked(true);
         CHECK(creator.layer().loopFromMs == doctest::Approx(400.0));
 
-        // --- Anspielen: die Vorhoer-Datei traegt die Schicht, wie sie steht
+        // --- auditioning: the preview file carries the layer as it stands
         QStringList tones;
         QObject::connect(&creator, &InstrumentCreator::previewRequested, &creator, [&](const QString& soundRef, const Pattern& notes, int) {
             tones << QStringLiteral("%1 %2").arg(notes.notes.front().height).arg(soundRef);
@@ -1366,10 +1366,10 @@ TEST_SUITE("LoopInstrumentEditor")
         REQUIRE(holeInstrument(InstrumentCreator::previewFile(), previewed));
         CHECK(previewed.layers[0] == creator.layer());
 
-        // --- Reference tone: die Sample-Schicht allein, dazu ein Sinus derselben Note
+        // --- Reference tone: the sample layer alone, plus a sine of the same note
         CHECK_FALSE(reference->isHidden());
         CHECK_FALSE(creator.referenceTone());
-        creator.change([](Instrument& i) { i.layers.push_back(Layer{}); });  // eine zweite Schicht: sie spielt nicht mit
+        creator.change([](Instrument& i) { i.layers.push_back(Layer{}); });  // a second layer: it does not play along
         creator.changeLayer([](Layer& s) { s.offsetSemitones = 12; });
         reference->setChecked(true);
         CHECK(creator.referenceTone());
@@ -1379,9 +1379,9 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(previewed.layers[0] == creator.layer());
         CHECK(previewed.layers[1].name == QStringLiteral("Reference tone"));
         CHECK(previewed.layers[1].oscillation == Oscillation::Sinus);
-        CHECK(previewed.layers[1].offsetSemitones == 12);  // die Note, die die Schicht spielen soll
+        CHECK(previewed.layers[1].offsetSemitones == 12);  // the note the layer is to play
         CHECK(previewed.layers[1].overtones.empty());
-        // bei einer gerechneten Schicht gibt es ihn nicht: der Haken ist weg und gilt nicht
+        // a computed layer does not have it: the check box is gone and has no effect
         creator.select(1);
         CHECK(reference->isHidden());
         CHECK(detect->isHidden());
@@ -1389,17 +1389,17 @@ TEST_SUITE("LoopInstrumentEditor")
         REQUIRE(creator.audition(57));
         REQUIRE(holeInstrument(InstrumentCreator::previewFile(), previewed));
         CHECK(previewed.layers.size() == 2);
-        CHECK(previewed.layers[1].name.isEmpty());  // das Instrument, wie es ist
+        CHECK(previewed.layers[1].name.isEmpty());  // the instrument as it is
         creator.select(0);
-        CHECK_FALSE(measuredText->isHidden());  // zurueck bei der Schicht, an der gemessen wurde
+        CHECK_FALSE(measuredText->isHidden());  // back at the layer that was measured
         creator.setReferenceTone(false);
         CHECK_FALSE(reference->isChecked());
-        creator.change([](Instrument& i) { i.layers.resize(1); });  // die zweite Schicht wieder weg
+        creator.change([](Instrument& i) { i.layers.resize(1); });  // the second layer removed again
         creator.changeLayer([](Layer& s) { s.offsetSemitones = 0; });
         REQUIRE(creator.instrument().layers.size() == 1);
         REQUIRE(creator.layer().oscillation == Oscillation::Sample);
 
-        // --- gespeichert und wieder geoeffnet: alles ist noch da
+        // --- saved and reopened: everything is still there
         const QString filePath = QDir(tmp.path()).filePath(QStringLiteral("cello.lvinst"));
         REQUIRE(creator.saveAs(filePath));
         Instrument loaded;
@@ -1410,25 +1410,25 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(rootNote->currentText() == QStringLiteral("A3"));
         CHECK(loop->isChecked());
 
-        // --- File..., am Ort gelassen: die Schicht nennt den Pfad; eine andere Aufnahme beginnt von vorn
+        // --- File..., left in place: the layer names the path; another recording starts from scratch
         const QString other = file(QStringLiteral("quelle/andere.wav"), "BBBBBB");
         REQUIRE(creator.takeSampleFile(other, false));
         CHECK(creator.layer().sample == other);
         CHECK(creator.layer().sampleStartMs == 0.0);
         CHECK_FALSE(creator.layer().loop);
-        CHECK(creator.layer().rootNote == 57);  // der Grundton bleibt, bis man ihn stellt
+        CHECK(creator.layer().rootNote == 57);  // the root note stays until it is set
         CHECK(fileLine->text() == QStringLiteral("andere.wav · 2.0 s"));
         CHECK(QDir(tmp.path()).filePath(QStringLiteral("samples")) == ownSampleFolder());
-        CHECK(QDir(ownSampleFolder()).entryList(QDir::Files).size() == 1);  // nichts dazukopiert
-        // was sich nicht kopieren laesst
+        CHECK(QDir(ownSampleFolder()).entryList(QDir::Files).size() == 1);  // nothing copied in addition
+        // what cannot be copied
         CHECK_FALSE(creator.takeSampleFile(QDir(tmp.path()).filePath(QStringLiteral("fehlt.wav")), true));
         CHECK(creator.layer().sample == other);
-        // was an der vorigen Aufnahme gemessen wurde, gilt fuer diese nicht
+        // what was measured on the previous recording does not apply to this one
         CHECK(measuredText->isHidden());
         CHECK(apply->isHidden());
         CHECK_FALSE(creator.measured().found);
 
-        // --- Detect ohne klaren Ton: Rauschen — es steht da, zu uebernehmen gibt es nichts
+        // --- Detect without a clear tone: noise; it says so, there is nothing to apply
         const QString noise = file(QStringLiteral("quelle/rauschen.wav"), "CC");
         {
             std::vector<float> data(2 * 48000);
@@ -1449,27 +1449,27 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(creator.layer().rootNote == 57);
         REQUIRE(creator.takeSampleFile(other, false));
 
-        // --- Record... (Stufe 11b): das Fenster „Record sample" — Save and use setzt die Aufnahme in die Schicht
+        // --- Record... (stage 11b): the window "Record sample"; Save and use puts the recording into the layer
         auto* recordButton = creator.findChild<QPushButton*>(QStringLiteral("creatorSampleRecord"));
         REQUIRE(recordButton != nullptr);
         CHECK_FALSE(recordButton->isHidden());
         CHECK(creator.recordingWindow() == nullptr);
-        // ohne Engine: das Fenster oeffnet sich und sagt, dass es nicht aufnehmen kann
+        // without an engine: the window opens and says that it cannot record
         REQUIRE(creator.openRecording(false));
         RecordingWindow* recording = creator.recordingWindow();
         REQUIRE(recording != nullptr);
         CHECK(recording->findChild<QLabel*>(QStringLiteral("recordState"))->text() ==
               QStringLiteral("No audio engine — recording is not available"));
-        // mit Engine: gefragt wird beim Oeffnen
+        // with an engine: asked on opening
         fake::RecordingEngine recordingEngine;
         recordingEngine.inputs = {fake::input(0, QStringLiteral("Default"), true)};
         creator.setEngineProvider([&recordingEngine]() -> IAudioEngine* { return &recordingEngine; });
         REQUIRE(creator.openRecording(false));
-        CHECK(creator.recordingWindow() == recording);  // dasselbe Fenster, kein zweites
+        CHECK(creator.recordingWindow() == recording);  // the same window, not a second one
         CHECK(recording->findChild<QPushButton*>(QStringLiteral("recordStart"))->isEnabled());
         CHECK(recording->suggestedTitle() == QStringLiteral("Recording"));
         {
-            std::vector<float> tone(2 * 48000);  // eine Sekunde
+            std::vector<float> tone(2 * 48000);  // one second
             for (std::size_t t = 0; t < 48000; ++t)
                 tone[2 * t] = tone[2 * t + 1] = static_cast<float>(0.5 * std::sin(2.0 * 3.14159265358979 * 220.0 * static_cast<double>(t) / 48000.0));
             recording->setRecording(std::move(tone), 48000);
@@ -1478,18 +1478,18 @@ TEST_SUITE("LoopInstrumentEditor")
         creator.changeLayer([](Layer& s) { s.sampleStartMs = 100.0; });
         CHECK(recording->saveAs(QStringLiteral("Mein Ton")) == QStringLiteral("user:mein_ton"));
         CHECK(creator.layer().sample == QStringLiteral("user:mein_ton"));
-        CHECK(creator.layer().sampleStartMs == 0.0);  // eine andere Aufnahme beginnt von vorn
+        CHECK(creator.layer().sampleStartMs == 0.0);  // another recording starts from scratch
         CHECK(QFileInfo(QDir(ownSampleFolder()).filePath(QStringLiteral("mein_ton.wav"))).size() == 44 + 4 * 48000);
-        CHECK(requested == QStringList{QStringLiteral("user:mein_ton")});  // das Bild verlangt die neue Aufnahme
+        CHECK(requested == QStringList{QStringLiteral("user:mein_ton")});  // the image requests the new recording
         CHECK(fileLine->text().startsWith(QStringLiteral("mein_ton.wav · ")));
         CHECK(fileLine->text().endsWith(QStringLiteral(" · My samples")));
-        CHECK(measuredText->isHidden());  // was gemessen war, galt der Aufnahme davor
-        // Record... noch einmal: von vorn, mit dem naechsten freien Namen
+        CHECK(measuredText->isHidden());  // what was measured applied to the recording before
+        // Record... once more: from scratch, with the next free name
         REQUIRE(creator.openRecording(false));
         CHECK(recording->frames() == 0);
         CHECK(recording->suggestedTitle() == QStringLiteral("Recording"));
-        // dasselbe Sample neu aufgenommen (seit Stufe 17 ueber Save an einem geoeffneten):
-        // die Schicht nennt dasselbe, die Daten werden neu verlangt
+        // the same sample recorded again (since stage 17 through Save on an opened one):
+        // the layer names the same, the data is requested again
         recording->edit(QStringLiteral("user:mein_ton"), std::vector<float>(2 * 48000, 0.1f), 48000);
         recording->setRecording(std::vector<float>(2 * 24000, 0.25f), 48000);
         requested.clear();
@@ -1497,7 +1497,7 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(creator.layer().sample == QStringLiteral("user:mein_ton"));
         CHECK(requested == QStringList{QStringLiteral("user:mein_ton")});
 
-        // --- Edit... (Stufe 17b; M1 a, M3 a, M4 a): was die Schicht spielt, im selben Fenster zuschneiden
+        // --- Edit... (stage 17b; M1 a, M3 a, M4 a): trim what the layer plays in the same window
         auto* editButton = creator.findChild<QPushButton*>(QStringLiteral("creatorSampleEdit"));
         REQUIRE(editButton != nullptr);
         CHECK(editButton->text() == QStringLiteral("Edit..."));
@@ -1505,13 +1505,13 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(editButton->isEnabled());
         CHECK(creator.editObstacle().isEmpty());
         REQUIRE(creator.openEditing(false));
-        CHECK(creator.recordingWindow() == recording);  // dasselbe Fenster wie bei Record...
+        CHECK(creator.recordingWindow() == recording);  // the same window as for Record...
         CHECK(recording->soundRef() == QStringLiteral("user:mein_ton"));
         CHECK(recording->windowTitle() == QStringLiteral("Edit sample – mein_ton"));
-        CHECK(recording->frames() == 96000);  // die zwei Sekunden, die der Test herausgibt
+        CHECK(recording->frames() == 96000);  // the two seconds the test hands out
         CHECK(recording->excerpt() == Excerpt{0, 96000});
         CHECK(recording->findChild<QPushButton*>(QStringLiteral("recordSave"))->isEnabled());
-        // Save, vorn 250 ms weg: Sample start und die Schleife ruecken mit, die Daten werden neu verlangt
+        // Save, 250 ms removed at the front: Sample start and the loop move along, the data is requested again
         creator.changeLayer([](Layer& s) {
             s.sampleStartMs = 400.0;
             s.loop = true;
@@ -1528,7 +1528,7 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(creator.layer().loopToMs == doctest::Approx(950.0));
         CHECK(requested == QStringList{QStringLiteral("user:mein_ton")});
         CHECK(QFileInfo(QDir(ownSampleFolder()).filePath(QStringLiteral("mein_ton.wav"))).size() == 44 + 4 * 60000);
-        // Save as..., weiter vorn geschnitten als der Einsatz: er bleibt bei null; die Schicht spielt die Kopie
+        // Save as..., cut further forward than the onset: it stays at zero; the layer plays the copy
         REQUIRE(creator.openEditing(false));
         recording->setExcerpt({24000, 96000});
         CHECK(recording->suggestedTitle() == QStringLiteral("mein_ton 2"));
@@ -1538,14 +1538,14 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(creator.layer().loopFromMs == 0.0);
         CHECK(creator.layer().loopToMs == doctest::Approx(450.0));
         CHECK(creator.layer().loop);
-        CHECK(QFileInfo(QDir(ownSampleFolder()).filePath(QStringLiteral("mein_ton.wav"))).size() == 44 + 4 * 60000);  // unberuehrt
+        CHECK(QFileInfo(QDir(ownSampleFolder()).filePath(QStringLiteral("mein_ton.wav"))).size() == 44 + 4 * 60000);  // untouched
         CHECK(fileLine->text().startsWith(QStringLiteral("mein_ton_2.wav · ")));
-        // die Schleife ganz weggeschnitten: sie ist aus
+        // the loop cut away entirely: it is off
         REQUIRE(creator.openEditing(false));
         recording->setExcerpt({48000, 96000});
         CHECK(recording->save() == QStringLiteral("user:mein_ton_2"));
         CHECK_FALSE(creator.layer().loop);
-        // ein Klang des Kits: schreibgeschuetzt — Save ist grau, Save as... legt ihn zu den eigenen
+        // a sound from the kit: write-protected; Save is gray, Save as... puts it among the own ones
         creator.setSample(QStringLiteral("kit:kick"));
         REQUIRE(QFileInfo::exists(sampleFile(QStringLiteral("kit:kick"))));
         CHECK(editButton->isEnabled());
@@ -1557,38 +1557,38 @@ TEST_SUITE("LoopInstrumentEditor")
         recording->setExcerpt({0, 24000});
         CHECK(recording->saveAs(QStringLiteral("Mein Kick")) == QStringLiteral("user:mein_kick"));
         CHECK(creator.layer().sample == QStringLiteral("user:mein_kick"));
-        // Record... nach Edit...: wieder von vorn, ohne Sample
+        // Record... after Edit...: from scratch again, without a sample
         REQUIRE(creator.openRecording(false));
         CHECK(recording->soundRef().isEmpty());
         CHECK(recording->windowTitle() == QStringLiteral("Record sample"));
-        // laenger als 30 Sekunden: Edit... oeffnet es nicht und sagt, warum
+        // longer than 30 seconds: Edit... does not open it and says why
         const QString longLength = file(QStringLiteral("quelle/lang.wav"), "DD");
         rememberSampleData(longLength, 48000, std::vector<float>(2 * 48000 * 31, 0.1f));
         REQUIRE(creator.takeSampleFile(longLength, false));
         CHECK(editButton->isEnabled());
         CHECK_FALSE(creator.openEditing(false));
         CHECK(creator.editObstacle() == QStringLiteral("This sample is longer than 30 s. Edit... works on samples up to 30 s."));
-        // ohne Sample: grau, nichts zu oeffnen
+        // without a sample: gray, nothing to open
         creator.setSample(QString());
         CHECK_FALSE(editButton->isEnabled());
         CHECK_FALSE(creator.openEditing(false));
         CHECK(creator.editObstacle().isEmpty());
         creator.setSample(QStringLiteral("user:mein_ton"));
 
-        // --- ein Sample, das es nicht gibt: die Zeile sagt es, gefragt wird einmal
+        // --- a sample that does not exist: the row says so, it is requested once
         requested.clear();
         creator.setSample(QStringLiteral("user:gibt_es_nicht"));
         CHECK(fileLine->text() == QStringLiteral("gibt_es_nicht (not found)"));
         CHECK(imageTitle->text() == QStringLiteral("The sample (not found)"));
         CHECK(image->values().empty());
         CHECK_FALSE(loop->isEnabled());
-        CHECK_FALSE(detect->isEnabled());  // ohne Aufnahme nichts zu messen
+        CHECK_FALSE(detect->isEnabled());  // nothing to measure without a recording
         CHECK_FALSE(creator.measure());
         CHECK(creator.sampleLengthMs() == 0.0);
-        slider("creatorFineTune")->setValue(-5);  // ein Zug an einem Regler fragt nicht wieder
+        slider("creatorFineTune")->setValue(-5);  // dragging a control does not request again
         CHECK(requested == QStringList{QStringLiteral("user:gibt_es_nicht")});
 
-        // --- die Wahl aus S2 a wird gemerkt und laesst sich zuruecknehmen
+        // --- the choice from S2 a is remembered and can be taken back
         CHECK(sampleCopyChoice() == SampleCopy::Ask);
         setSampleCopyChoice(SampleCopy::Copy);
         CHECK(sampleCopyChoice() == SampleCopy::Copy);
@@ -1597,7 +1597,7 @@ TEST_SUITE("LoopInstrumentEditor")
         setSampleCopyChoice(SampleCopy::Ask);
         CHECK(sampleCopyChoice() == SampleCopy::Ask);
 
-        // --- zurueck zu einer gerechneten Schicht: die Zeilen gehen wieder
+        // --- back to a computed layer: the rows go again
         const int alsSinus = waveform->findData(static_cast<int>(Oscillation::Sinus));
         waveform->setCurrentIndex(alsSinus);
         Q_EMIT waveform->activated(alsSinus);
@@ -1607,15 +1607,15 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(image->grip(CurveImage::HandleStart) < 0.0);
         CHECK(image->values().size() > 300);
         CHECK(recordButton->isHidden());
-        CHECK_FALSE(creator.openRecording(false));  // Record... gibt es nur bei einer Sample-Schicht
+        CHECK_FALSE(creator.openRecording(false));  // Record... only exists for a sample layer
 
         if (const QString target = qEnvironmentVariable("LUMIVIZ_INSTRUMENT_SAMPLE_BILD"); !target.isEmpty())
         {
-            // wie in der Skizze: eine Sample-Schicht mit Sustain loop, darunter ein Sinus
-            forgetSampleData();  // fuer das Bild eine Aufnahme, die ausklingt
+            // as in the sketch: a sample layer with a sustain loop, a sine below it
+            forgetSampleData();  // for the image, a recording that dies away
             InstrumentCreator shown;
             QObject::connect(&shown, &InstrumentCreator::sampleRequested, &shown, [](const QString& soundRef) {
-                std::vector<float> data(2 * 115200);  // 2,4 Sekunden, klingt aus
+                std::vector<float> data(2 * 115200);  // 2.4 seconds, dies away
                 for (std::size_t t = 0; t < 115200; ++t)
                     data[2 * t] = data[2 * t + 1] =
                         static_cast<float>(std::sin(2.0 * 3.14159265358979 * 220.0 * static_cast<double>(t) / 48000.0) *
@@ -1643,9 +1643,9 @@ TEST_SUITE("LoopInstrumentEditor")
             body.name = QStringLiteral("Body");
             cello.layers.push_back(body);
             shown.openInstrument(cello);
-            (void)shown.measure();  // damit das Ergebnis von Detect im Bild steht
+            (void)shown.measure();  // so that the result of Detect is in the image
             shown.setAttribute(Qt::WA_DontShowOnScreen);
-            shown.show();  // das Layout steht erst nach dem Zeigen; auf den Bildschirm kommt nichts
+            shown.show();  // the layout is only settled after showing; nothing reaches the screen
             QCoreApplication::processEvents();
             CHECK(shown.grab().save(target));
         }
@@ -1653,15 +1653,15 @@ TEST_SUITE("LoopInstrumentEditor")
 
     TEST_CASE("Instrument Creator: the row Signal path — select boxes; Add; Move; Remove and drag")
     {
-        // Stufe 16c (S118); Skizze gebilligt, Entscheid Patrik S1 a. Ohne gezeigtes Fenster.
-        // `LUMIVIZ_CREATOR_PATH_BILD=<datei.png>` legt zwei Bilder ab: die Schicht aus der Skizze mit
-        // gewaehltem Filter, und (mit `_8` im Namen) dieselbe mit acht Bausteinen.
+        // Stage 16c (S118); sketch approved, decision Patrik S1 a. Without a shown window.
+        // `LUMIVIZ_CREATOR_PATH_BILD=<datei.png>` stores two images: the layer from the sketch with the
+        // filter selected, and (with `_8` in the name) the same one with eight effect blocks.
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
 
-        InstrumentCreator creator;  // nicht gezeigt: kein Fenster
+        InstrumentCreator creator;  // not shown: no window
         const auto slider = [&](const char* id) {
             auto* s = creator.findChild<QSlider*>(QString::fromLatin1(id));
             REQUIRE(s != nullptr);
@@ -1674,7 +1674,7 @@ TEST_SUITE("LoopInstrumentEditor")
         };
         SignalPath* path = creator.signalPath();
         REQUIRE(path != nullptr);
-        path->resize(1400, 40);  // breit genug fuer eine Zeile: die Kaesten stehen nebeneinander
+        path->resize(1400, 40);  // wide enough for one row: the boxes stand side by side
         auto* title = creator.findChild<QLabel*>(QStringLiteral("creatorPathTitle"));
         auto* box = creator.findChild<QLabel*>(QStringLiteral("creatorBlockTitle"));
         auto* waveform = creator.findChild<QComboBox*>(QStringLiteral("creatorWaveform"));
@@ -1683,7 +1683,7 @@ TEST_SUITE("LoopInstrumentEditor")
         REQUIRE(box != nullptr);
         REQUIRE(waveform != nullptr);
         REQUIRE(art != nullptr);
-        CHECK(creator.findChild<QLabel*>(QStringLiteral("creatorPathHint")) != nullptr);  // sagt, dass man klicken und ziehen kann
+        CHECK(creator.findChild<QLabel*>(QStringLiteral("creatorPathHint")) != nullptr);  // says that you can click and drag
         const auto names = [&] {
             QStringList all;
             for (const PathBox& single : path->boxes()) all << single.title;
@@ -1691,7 +1691,7 @@ TEST_SUITE("LoopInstrumentEditor")
         };
         const auto series = [&]() -> const std::vector<LayerEffectBlock>& { return creator.layer().series; };
 
-        // --- ein neues Instrument: Source, Envelope, Level — Source ist gewaehlt und zeigt den Oscillator
+        // --- a new instrument: Source, Envelope, Level; Source is selected and shows the oscillator
         Instrument fresh;
         fresh.title = QStringLiteral("Fresh");
         creator.openInstrument(fresh);
@@ -1701,7 +1701,7 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(title->text() == QString::fromUtf8("Signal path — Layer 1"));
         CHECK(box->text() == QStringLiteral("Source"));
         CHECK(path->boxes()[0].value == QStringLiteral("Sine"));
-        CHECK(path->boxes()[1].dashed);  // die Envelope gibt es genau einmal
+        CHECK(path->boxes()[1].dashed);  // there is exactly one envelope
         CHECK(path->boxes()[1].value == QStringLiteral("Decay 200 ms"));
         CHECK(path->boxes()[2].value == QStringLiteral("100 %"));
         CHECK(path->addPossible());
@@ -1710,13 +1710,13 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK_FALSE(slider("creatorTranspose")->isHidden());
         CHECK(slider("creatorAttack")->isHidden());
         CHECK(slider("creatorLevel")->isHidden());
-        CHECK(button("creatorBlockLeft")->isHidden());  // Source laesst sich weder schieben noch entfernen
+        CHECK(button("creatorBlockLeft")->isHidden());  // Source can neither be moved nor removed
         CHECK(button("creatorBlockRemove")->isHidden());
         CHECK_FALSE(path->draggable(0));
         CHECK(path->draggable(1));
         CHECK_FALSE(path->draggable(2));
 
-        // --- ein Klick auf Level: nur sein Regler
+        // --- a click on Level: only its control
         click(*path, path->boxRect(2).center());
         CHECK(creator.position() == InstrumentCreator::kPositionLevel);
         CHECK(box->text() == QStringLiteral("Level"));
@@ -1726,7 +1726,7 @@ TEST_SUITE("LoopInstrumentEditor")
         slider("creatorLevel")->setValue(80);
         CHECK(path->boxes()[2].value == QStringLiteral("80 %"));
 
-        // --- ein Klick auf Envelope: Attack bis Release; sie laesst sich nicht entfernen
+        // --- a click on Envelope: Attack to Release; it cannot be removed
         click(*path, path->boxRect(1).center());
         CHECK(creator.position() == 0);
         CHECK(box->text() == QStringLiteral("Envelope"));
@@ -1735,20 +1735,20 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(slider("creatorLevel")->isHidden());
         CHECK_FALSE(button("creatorBlockRemove")->isHidden());
         CHECK_FALSE(button("creatorBlockRemove")->isEnabled());
-        CHECK_FALSE(button("creatorBlockLeft")->isEnabled());  // der einzige Baustein
+        CHECK_FALSE(button("creatorBlockLeft")->isEnabled());  // the only effect block
         CHECK_FALSE(button("creatorBlockRight")->isEnabled());
         CHECK_FALSE(creator.removeEffectBlock());
         slider("creatorDecay")->setValue(21);
         CHECK(path->boxes()[1].value == QStringLiteral("Decay 210 ms"));
 
-        // --- Add: ein Filter kommt hinter den gewaehlten und ist gewaehlt
+        // --- Add: a filter goes behind the selected block and is selected
         REQUIRE(creator.insertFilter());
         CHECK(names() == QStringList{QStringLiteral("Source"), QStringLiteral("Envelope"), QStringLiteral("Filter"), QStringLiteral("Level")});
         CHECK(creator.position() == 1);
         CHECK(path->selected() == 2);
         CHECK(box->text() == QStringLiteral("Filter"));
         CHECK(actual<LayerEnvelope>(series()[0]));
-        CHECK(std::get<LayerFilter>(series()[1]) == LayerFilter{FilterArt::LowPass, 4.0, 0.0, 0.0});  // zu hoeren, nicht offen
+        CHECK(std::get<LayerFilter>(series()[1]) == LayerFilter{FilterArt::LowPass, 4.0, 0.0, 0.0});  // audible, not open
         CHECK(path->boxes()[2].value == QString::fromUtf8("Low-pass ×4.0"));
         CHECK_FALSE(slider("creatorCutoff")->isHidden());
         CHECK(slider("creatorCutoff")->value() == 40);
@@ -1759,16 +1759,16 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(std::get<LayerFilter>(series()[1]) == LayerFilter{FilterArt::HighPass, 2.3, 0.0, 0.0});
         CHECK(path->boxes()[2].value == QString::fromUtf8("High-pass ×2.3"));
 
-        // --- ← Move: der Filter rueckt vor die Envelope
+        // --- ← Move: the filter moves in front of the envelope
         CHECK(button("creatorBlockLeft")->isEnabled());
         CHECK_FALSE(button("creatorBlockRight")->isEnabled());
         button("creatorBlockLeft")->click();
         CHECK(names() == QStringList{QStringLiteral("Source"), QStringLiteral("Filter"), QStringLiteral("Envelope"), QStringLiteral("Level")});
-        CHECK(creator.position() == 0);  // er bleibt gewaehlt
+        CHECK(creator.position() == 0);  // it stays selected
         CHECK_FALSE(button("creatorBlockLeft")->isEnabled());
         CHECK(button("creatorBlockRight")->isEnabled());
 
-        // --- Add bei gewaehltem Source: vorn
+        // --- Add with Source selected: at the front
         click(*path, path->boxRect(0).center());
         REQUIRE(creator.insertDrive());
         CHECK(names() == QStringList{QStringLiteral("Source"), QStringLiteral("Drive"), QStringLiteral("Filter"), QStringLiteral("Envelope"),
@@ -1780,66 +1780,66 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(path->boxes()[1].value == QStringLiteral("40 %"));
         CHECK(std::get<LayerDrive>(series()[0]).value == doctest::Approx(0.4));
 
-        // --- ziehen: Drive hinter die Envelope (der Kick aus §4h) — er ist danach gewaehlt
+        // --- dragging: Drive behind the envelope (the kick from §4h); it is selected afterwards
         drag(*path, path->boxRect(1).center(), path->boxRect(3).center());
         CHECK(names() == QStringList{QStringLiteral("Source"), QStringLiteral("Filter"), QStringLiteral("Envelope"), QStringLiteral("Drive"),
                                      QStringLiteral("Level")});
         CHECK(creator.position() == 2);
         CHECK(actual<LayerDrive>(series()[2]));
-        // die Envelope laesst sich auch ziehen; ein fester Kasten nicht
+        // the envelope can be dragged too; a fixed box cannot
         drag(*path, path->boxRect(2).center(), path->boxRect(1).center());
         CHECK(actual<LayerEnvelope>(series()[0]));
         CHECK(creator.position() == 0);
         const std::vector<LayerEffectBlock> previous = series();
         drag(*path, path->boxRect(0).center(), path->boxRect(2).center());
         CHECK(series() == previous);
-        CHECK(creator.position() == InstrumentCreator::kPositionSource);  // der Klick hat ihn nur gewaehlt
-        // ein Klick ohne Zug verschiebt nichts
+        CHECK(creator.position() == InstrumentCreator::kPositionSource);  // the click only selected it
+        // a click without dragging moves nothing
         click(*path, path->boxRect(3).center());
         CHECK(series() == previous);
         CHECK(creator.position() == 2);
 
-        // --- Remove: der gewaehlte Baustein geht, gewaehlt ist danach sein Nachbar
+        // --- Remove: the selected effect block goes, its neighbor is selected afterwards
         CHECK(button("creatorBlockRemove")->isEnabled());
         button("creatorBlockRemove")->click();
         CHECK(names() == QStringList{QStringLiteral("Source"), QStringLiteral("Envelope"), QStringLiteral("Filter"), QStringLiteral("Level")});
         CHECK(creator.position() == 1);
 
-        // --- zwei Filter: jeder hat seine Werte, die Regler stellen den gewaehlten
+        // --- two filters: each has its own values, the controls set the selected one
         REQUIRE(creator.insertFilter());
         CHECK(creator.position() == 2);
         slider("creatorCutoff")->setValue(80);
         CHECK(std::get<LayerFilter>(series()[2]).partial == doctest::Approx(8.0));
         CHECK(std::get<LayerFilter>(series()[1]).partial == doctest::Approx(2.3));
         CHECK(std::get<LayerFilter>(series()[1]).art == FilterArt::HighPass);
-        click(*path, path->boxRect(2).center());  // der erste Filter
+        click(*path, path->boxRect(2).center());  // the first filter
         CHECK(slider("creatorCutoff")->value() == 23);
         CHECK(art->currentText() == QStringLiteral("High-pass"));
-        click(*path, path->boxRect(3).center());  // der zweite
+        click(*path, path->boxRect(3).center());  // the second one
         CHECK(slider("creatorCutoff")->value() == 80);
         CHECK(art->currentText() == QStringLiteral("Low-pass"));
-        // „open": der Kasten steht matt da — der Filter bleibt in der Reihe
+        // "open": the box is dimmed; the filter stays in the chain
         slider("creatorCutoff")->setValue(0);
         CHECK(path->boxes()[3].value == QStringLiteral("open"));
         CHECK(path->boxes()[3].matt);
         CHECK(series().size() == 3);
         slider("creatorCutoff")->setValue(80);
 
-        // --- der Titel traegt den Namen der Schicht; Source nennt die Schwingung und den Weg der Tonhoehe
+        // --- the title carries the name of the layer; Source names the oscillation and the course of the pitch
         creator.changeLayer([](Layer& s) {
             s.name = QStringLiteral("Body");
             s.pitchStartHt = 22.0;
         });
         CHECK(title->text() == QString::fromUtf8("Signal path — Layer 1 \"Body\""));
         CHECK(path->boxes()[0].value == QString::fromUtf8("Sine ↓ 22 st"));
-        // die Saite hat keinen Filter: der Kasten sagt es
+        // the string has no filter: the box says so
         creator.changeLayer([](Layer& s) { s.oscillation = Oscillation::String; });
         CHECK(path->boxes()[2].value == QStringLiteral("skipped"));
         CHECK(path->boxes()[2].matt);
-        CHECK(path->boxes()[0].value == QString::fromUtf8("Plucked string · Classic"));  // nennt das Verfahren (Stufe 23e)
+        CHECK(path->boxes()[0].value == QString::fromUtf8("Plucked string · Classic"));  // names the method (stage 23e)
         creator.changeLayer([](Layer& s) { s.oscillation = Oscillation::Sinus; });
 
-        // --- hoechstens acht (K4 a): danach ist Add grau, und nichts kommt mehr dazu
+        // --- at most eight (K4 a): after that Add is gray and nothing more is added
         while (series().size() < static_cast<std::size_t>(kEffectBlocksMax)) REQUIRE(creator.insertDrive());
         CHECK_FALSE(creator.insertDrive());
         CHECK_FALSE(creator.insertFilter());
@@ -1848,8 +1848,8 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK_FALSE(path->addPossible());
         CHECK(path->addText() == QStringLiteral("8 of 8"));
         CHECK(std::count_if(series().begin(), series().end(), actual<LayerEnvelope>) == 1);
-        // in schmaler Breite bricht die Reihe um
-        // ein nicht gezeigtes Widget erfaehrt von seiner Groesse erst beim Zeigen: hier von Hand
+        // at a narrow width the row wraps
+        // a widget that is not shown only learns its size on showing: done by hand here
         const auto width = [&](int b) {
             path->resize(b, 40);
             QResizeEvent event(path->size(), QSize());
@@ -1860,12 +1860,12 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(path->rows() >= 2);
         CHECK(path->boxRect(9).top() > path->boxRect(0).top());
         width(1400);
-        // was die Zeile zeigt, ist was gespeichert wird
+        // what the row shows is what gets saved
         Instrument loaded;
         REQUIRE(fromJson(alsJson(creator.instrument()), loaded));
         CHECK(loaded.layers[0].series == series());
 
-        // --- eine andere Schicht beginnt bei Source
+        // --- another layer starts at Source
         click(*path, path->boxRect(4).center());
         CHECK(creator.position() == 3);
         REQUIRE(creator.newLayer());
@@ -1876,20 +1876,20 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(creator.position() == InstrumentCreator::kPositionSource);
         CHECK(path->boxes().size() == 10);
 
-        // --- ein altes Instrument oeffnet als Filter, Drive, Envelope — nur was es hat
+        // --- an old instrument opens as Filter, Drive, Envelope, only with what it has
         const Instrument* bass = findInstrument(QStringLiteral("acid_bass"));
         REQUIRE(bass != nullptr);
         creator.openInstrument(*bass);
         CHECK(names().first() == QStringLiteral("Source"));
         CHECK(names().contains(QStringLiteral("Filter")));
         CHECK(names().last() == QStringLiteral("Level"));
-        CHECK_FALSE(creator.changed());  // ansehen und Kaesten waehlen aendert nichts
+        CHECK_FALSE(creator.changed());  // looking at boxes and selecting them changes nothing
         click(*path, path->boxRect(1).center());
         CHECK_FALSE(creator.changed());
 
         if (const QString target = qEnvironmentVariable("LUMIVIZ_CREATOR_PATH_BILD"); !target.isEmpty())
         {
-            // wie in der Skizze: Sine, die faellt, durch High-pass, Drive und Envelope
+            // as in the sketch: a falling sine through high-pass, drive and envelope
             Instrument sketch;
             sketch.title = QStringLiteral("Sketch");
             Layer& s = sketch.layers[0];
@@ -1901,7 +1901,7 @@ TEST_SUITE("LoopInstrumentEditor")
             shown.openInstrument(sketch);
             shown.selectPosition(0);
             shown.setAttribute(Qt::WA_DontShowOnScreen);
-            shown.show();  // das Layout steht erst nach dem Zeigen; auf den Bildschirm kommt nichts
+            shown.show();  // the layout is only settled after showing; nothing reaches the screen
             QCoreApplication::processEvents();
             CHECK(shown.grab().save(target));
             shown.selectPosition(InstrumentCreator::kPositionSource);
@@ -1914,8 +1914,8 @@ TEST_SUITE("LoopInstrumentEditor")
 
     TEST_CASE("Instrument Creator 34d: a core layer — Core; Body; Level; the table to look at; Save as bit for bit")
     {
-        // FU3 a (Patrik S175), Skizze §6a (CK1 a): der mitgelieferte Fluegel im Creator. Ohne gezeigtes Fenster.
-        // `LUMIVIZ_CREATOR_CORE_BILD=<datei.png>` legt zwei Bilder ab: Core gewaehlt und (mit `_body`) Body.
+        // FU3 a (Patrik S175), sketch §6a (CK1 a): the bundled grand piano in the creator. Without a shown window.
+        // `LUMIVIZ_CREATOR_CORE_BILD=<datei.png>` stores two images: Core selected and (with `_body`) Body.
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
@@ -1935,7 +1935,7 @@ TEST_SUITE("LoopInstrumentEditor")
         REQUIRE(isCoreLayer(grandPiano.layers[0]));
         const lumi::core_models::ParameterTable& table = lumi::core_models::cores().type("hammerString")->table;
 
-        InstrumentCreator creator;  // nicht gezeigt: kein Fenster
+        InstrumentCreator creator;  // not shown: no window
         creator.openInstrument(grandPiano);
         SignalPath* path = creator.signalPath();
         REQUIRE(path != nullptr);
@@ -1943,7 +1943,7 @@ TEST_SUITE("LoopInstrumentEditor")
         QStringList names;
         for (const PathBox& single : path->boxes()) names << single.title;
 
-        // --- die Zeile: Core statt Source, Body, Level; kein Envelope, + Add grau
+        // --- the row: Core instead of Source, Body, Level; no Envelope, + Add gray
         CHECK(names == QStringList{QStringLiteral("Core"), QStringLiteral("Body"), QStringLiteral("Level")});
         CHECK(path->boxes()[0].value == QStringLiteral("Hammer string"));
         CHECK(path->boxes()[1].value == QStringLiteral("steinway_d"));
@@ -1957,9 +1957,9 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(list->item(0)->text().contains(QStringLiteral("Core Hammer string")));
         auto* marker = creator.findChild<QLabel*>(QStringLiteral("creatorUnmeasured"));
         REQUIRE(marker != nullptr);
-        CHECK_FALSE(marker->isHidden());  // die Pedale sind offen, die Kurven aus Quellen: ungemessen (Z2 a)
+        CHECK_FALSE(marker->isHidden());  // the pedals are open, the curves come from sources: unmeasured (Z2 a)
 
-        // --- Core: der Kopf, die Gruppen der Tafel, je Wert eine Zeile mit Belegkraft
+        // --- Core: the header, the groups of the table, one row per value with its evidence level
         CoreView* view = creator.coreView();
         REQUIRE(view != nullptr);
         auto* control = creator.findChild<QScrollArea*>(QStringLiteral("creatorLayerScroll"));
@@ -1967,20 +1967,20 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK_FALSE(view->isHidden());
         CHECK(control->isHidden());
         CHECK(view->header() == QStringLiteral("Core · Hammer string"));
-        CHECK_FALSE(view->unmeasuredMarker());  // sie steht einmal, neben Type (§6a 2)
+        CHECK_FALSE(view->unmeasuredMarker());  // it appears once, next to Type (§6a 2)
         auto* blockTitle = creator.findChild<QLabel*>(QStringLiteral("creatorBlockTitle"));
         REQUIRE(blockTitle != nullptr);
-        CHECK(blockTitle->isHidden());  // die Ansicht traegt ihren eigenen Kopf
+        CHECK(blockTitle->isHidden());  // the view carries its own header
         auto* stiffness = view->findChild<QLabel*>(QStringLiteral("creatorCoreValue_hammerStiffness"));
         REQUIRE(stiffness != nullptr);
         CAPTURE(stiffness->text().toStdString());
-        CHECK(stiffness->text().contains(QStringLiteral("7961")));  // gerundet, nicht 7960.62 (HS-3 a, S187; vorher 9600)
+        CHECK(stiffness->text().contains(QStringLiteral("7961")));  // rounded, not 7960.62 (HS-3 a, S187; 9600 before)
         QStringList groups;
         for (const std::string& g : table.groups) groups << QString::fromStdString(g);
         CHECK(view->groups() == groups);
         CHECK(view->rows().size() == static_cast<qsizetype>(table.values.size()));
         CHECK(view->rows().contains(QStringLiteral("Pedals / Undamped from: F6 (89) [Source]")));
-        // eine Kurve als kleine Form: je Taste der Wert, wie der Kern ihn liest
+        // a curve as a small shape: the value per key as the core reads it
         auto* decayImage = view->findChild<CoreCurveImage*>(QStringLiteral("creatorCoreCurve_decay"));
         REQUIRE(decayImage != nullptr);
         const lumi::core_models::Curve& decay = grandPiano.layers[0].coreValues.curve("decay");
@@ -1991,8 +1991,8 @@ TEST_SUITE("LoopInstrumentEditor")
         auto* evidence = view->findChild<QLabel*>(QStringLiteral("creatorCoreEvidence_decay"));
         REQUIRE(evidence != nullptr);
         CHECK(evidence->text() == CoreView::evidenceLevelTitle(decay.evidenceLevel));
-        CHECK_FALSE(evidence->toolTip().isEmpty());  // die Herkunft
-        // einklappen: die Zeilen bleiben gezaehlt, ihre Widgets sind weg
+        CHECK_FALSE(evidence->toolTip().isEmpty());  // the origin
+        // collapsing: the rows are still counted, their widgets are gone
         view->setGroupClosed(QStringLiteral("Hammer"), true);
         CHECK(view->groupClosed(QStringLiteral("Hammer")));
         CHECK(view->findChild<QLabel*>(QStringLiteral("creatorCoreValue_hammerMass")) == nullptr);
@@ -2000,7 +2000,7 @@ TEST_SUITE("LoopInstrumentEditor")
         view->setGroupClosed(QStringLiteral("Hammer"), false);
         CHECK(view->findChild<QLabel*>(QStringLiteral("creatorCoreValue_hammerMass")) != nullptr);
 
-        // --- Body: ein Klick auf den Kasten; Level zeigt die Regler wie jede Schicht
+        // --- Body: a click on the box; Level shows the controls like every layer
         click(*path, path->boxRect(1).center());
         CHECK(creator.position() == InstrumentCreator::kPositionBody);
         CHECK(view->header() == QStringLiteral("Body"));
@@ -2011,9 +2011,9 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK_FALSE(control->isHidden());
         click(*path, path->boxRect(0).center());
         CHECK(creator.position() == InstrumentCreator::kPositionSource);
-        CHECK_FALSE(creator.changed());  // ansehen aendert nichts
+        CHECK_FALSE(creator.changed());  // looking changes nothing
 
-        // --- Save as: die Kopie traegt Kern, Werte und Koerper Bit fuer Bit, und klingt gleich
+        // --- Save as: the copy carries core, values and body bit for bit, and sounds the same
         REQUIRE(creator.saveAsOwn(QStringLiteral("Mein Fluegel")));
         QFile copy(creator.file());
         REQUIRE(copy.open(QIODevice::ReadOnly));
@@ -2036,7 +2036,7 @@ TEST_SUITE("LoopInstrumentEditor")
             shown.openInstrument(grandPiano);
             shown.resize(1500, 900);
             shown.setAttribute(Qt::WA_DontShowOnScreen);
-            shown.show();  // das Layout steht erst nach dem Zeigen; auf den Bildschirm kommt nichts
+            shown.show();  // the layout is only settled after showing; nothing reaches the screen
             QCoreApplication::processEvents();
             CHECK(shown.grab().save(target));
             shown.selectPosition(InstrumentCreator::kPositionBody);
@@ -2048,8 +2048,8 @@ TEST_SUITE("LoopInstrumentEditor")
 
     TEST_CASE("Instrument Creator 34g: the vibraphone (core bar) — Core and Level without Body; choice and check marks; key range C3 to F6; Save as")
     {
-        // KS1 a (der Umfang des Instruments), CK1 a (Body nur, wo der Koerper ausserhalb des Kerns liegt — der Stab rechnet
-        // seinen Partner selbst, IK2-10 a). `LUMIVIZ_CREATOR_CORE_BILD=<datei.png>` legt dazu ein Bild mit `_bar` ab.
+        // KS1 a (the key range of the instrument), CK1 a (Body only where the body lies outside the core; the tone bar
+        // computes its partner itself, IK2-10 a). `LUMIVIZ_CREATOR_CORE_BILD=<datei.png>` also stores an image with `_bar`.
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
@@ -2068,7 +2068,7 @@ TEST_SUITE("LoopInstrumentEditor")
         REQUIRE(isCoreLayer(vib.layers[0]));
         CHECK(vib.layers[0].coreName == QStringLiteral("bar"));
 
-        InstrumentCreator creator;  // nicht gezeigt: kein Fenster
+        InstrumentCreator creator;  // not shown: no window
         creator.openInstrument(vib);
         SignalPath* path = creator.signalPath();
         REQUIRE(path != nullptr);
@@ -2078,17 +2078,17 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(names == QStringList{QStringLiteral("Core"), QStringLiteral("Level")});
         auto* marker = creator.findChild<QLabel*>(QStringLiteral("creatorUnmeasured"));
         REQUIRE(marker != nullptr);
-        CHECK_FALSE(marker->isHidden());  // Z2 a: ungemessen
-        // Level ist der zweite Kasten; Body gibt es nicht
+        CHECK_FALSE(marker->isHidden());  // Z2 a: unmeasured
+        // Level is the second box; there is no Body
         click(*path, path->boxRect(1).center());
         CHECK(creator.position() == InstrumentCreator::kPositionLevel);
-        creator.selectPosition(InstrumentCreator::kPositionBody);  // gibt es nicht: zurueck auf Source
+        creator.selectPosition(InstrumentCreator::kPositionBody);  // does not exist: back to Source
         CHECK(creator.position() == InstrumentCreator::kPositionSource);
         click(*path, path->boxRect(1).center());
         click(*path, path->boxRect(0).center());
         CHECK(creator.position() == InstrumentCreator::kPositionSource);
 
-        // die Tafel: Gruppen, Wahl, Haken, Ganzzahl mit Taste, Kurven ueber den Umfang des Instruments
+        // the table: groups, choice, check box, integer with key, curves over the key range of the instrument
         CoreView* view = creator.coreView();
         REQUIRE(view != nullptr);
         const lumi::core_models::ParameterTable& table = lumi::core_models::cores().type("bar")->table;
@@ -2104,7 +2104,7 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(t60->values().size() == static_cast<std::size_t>(89 - 48 + 1));
         CHECK_FALSE(creator.changed());
 
-        // Save as: Bit fuer Bit, klingt gleich
+        // Save as: bit for bit, sounds the same
         REQUIRE(creator.saveAsOwn(QStringLiteral("Mein Vibraphon")));
         QFile copy(creator.file());
         REQUIRE(copy.open(QIODevice::ReadOnly));
@@ -2134,8 +2134,8 @@ TEST_SUITE("LoopInstrumentEditor")
 
     TEST_CASE("Instrument Creator 34i-6: Upright and CP-70 (core hammerString) — Core; Body; Level; key range from the table; Save as")
     {
-        // KL4 a: der Umfang in der Tafel (Gruppe Keys), die Kurven der Ansicht ueber den Umfang des Instruments; KL4-1 a:
-        // gespeichert Bit fuer Bit. `LUMIVIZ_CREATOR_CORE_BILD=<datei.png>` legt dazu ein Bild mit `_upright` ab.
+        // KL4 a: the key range in the table (group Keys), the curves of the view over the key range of the instrument;
+        // KL4-1 a: saved bit for bit. `LUMIVIZ_CREATOR_CORE_BILD=<datei.png>` also stores an image with `_upright`.
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
@@ -2160,7 +2160,7 @@ TEST_SUITE("LoopInstrumentEditor")
             REQUIRE(isCoreLayer(inst.layers[0]));
             CHECK(inst.layers[0].coreName == QStringLiteral("hammerString"));
 
-            InstrumentCreator creator;  // nicht gezeigt: kein Fenster
+            InstrumentCreator creator;  // not shown: no window
             creator.openInstrument(inst);
             SignalPath* path = creator.signalPath();
             REQUIRE(path != nullptr);
@@ -2170,7 +2170,7 @@ TEST_SUITE("LoopInstrumentEditor")
             CHECK(names == QStringList{QStringLiteral("Core"), QStringLiteral("Body"), QStringLiteral("Level")});
             auto* marker = creator.findChild<QLabel*>(QStringLiteral("creatorUnmeasured"));
             REQUIRE(marker != nullptr);
-            CHECK_FALSE(marker->isHidden());  // Z2 a: ungemessen
+            CHECK_FALSE(marker->isHidden());  // Z2 a: unmeasured
 
             CoreView* view = creator.coreView();
             REQUIRE(view != nullptr);
@@ -2213,9 +2213,10 @@ TEST_SUITE("LoopInstrumentEditor")
 
     TEST_CASE("Instrument Creator 34j-9: the accordion (core freeReed) — Core and Level; the ranks as lists; the tuned curves; Save as")
     {
-        // Die Choere (Musette, zwei Eintraege) und die Bass-Seite (8′ + 4′, ZV6 a) stehen als Listen in der Tafel, die
-        // gestimmten Werte (Stimmer, ZV8 a, ZV10 a, ZV13 a) als Kurven ueber den Umfang F1–A6. `LUMIVIZ_CREATOR_CORE_BILD=<datei.png>`
-        // legt dazu ein Bild mit `_accordion` ab (die Gruppen Ranks und Tunable aufgeklappt).
+        // The ranks (musette, two entries) and the bass side (8′ + 4′, ZV6 a) appear as lists in the table, the
+        // tuned values (tuner, ZV8 a, ZV10 a, ZV13 a) as curves over the key range F1–A6.
+        // `LUMIVIZ_CREATOR_CORE_BILD=<datei.png>` also stores an image with `_accordion` (the groups Ranks and Tunable
+        // expanded).
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
@@ -2234,17 +2235,18 @@ TEST_SUITE("LoopInstrumentEditor")
         REQUIRE(isCoreLayer(akk.layers[0]));
         CHECK(akk.layers[0].coreName == QStringLiteral("freeReed"));
 
-        InstrumentCreator creator;  // nicht gezeigt: kein Fenster
+        InstrumentCreator creator;  // not shown: no window
         creator.openInstrument(akk);
         SignalPath* path = creator.signalPath();
         REQUIRE(path != nullptr);
         path->resize(1400, 40);
         QStringList names;
         for (const PathBox& single : path->boxes()) names << single.title;
-        CHECK(names == QStringList{QStringLiteral("Core"), QStringLiteral("Level")});  // die Zunge rechnet Kanzelle und Gehaeuse selbst (CK1 a)
+        CHECK(names == QStringList{QStringLiteral("Core"), QStringLiteral("Level")});  // the reed computes chamber and casing
+                                                                                       // itself (CK1 a)
         auto* marker = creator.findChild<QLabel*>(QStringLiteral("creatorUnmeasured"));
         REQUIRE(marker != nullptr);
-        CHECK_FALSE(marker->isHidden());  // Z2 a: ungemessen
+        CHECK_FALSE(marker->isHidden());  // Z2 a: unmeasured
 
         CoreView* view = creator.coreView();
         REQUIRE(view != nullptr);
@@ -2263,15 +2265,15 @@ TEST_SUITE("LoopInstrumentEditor")
                 }
             return QString();
         };
-        // Musette: zwei Choere 8′ gegeneinander verstimmt (Hergert); die Bass-Seite 8′ + 4′ (ZV6 a)
+        // Musette: two 8′ ranks detuned against each other (Hergert); the bass side 8′ + 4′ (ZV6 a)
         CHECK(rowOf("ranks") == QStringLiteral("Ranks / Ranks: 2 entries [Source]"));
         CHECK(rowOf("bassRanks") == QStringLiteral("Bass ranks / Bass ranks: 2 entries [Computed]"));
         CHECK(rowOf("noteMin").contains(QStringLiteral("F1 (29)")));
         CHECK(rowOf("noteMax").contains(QStringLiteral("A6 (93)")));
         CHECK(rowOf("bassBelow").contains(QStringLiteral("F3 (53)")));
-        // die gestimmten Werte (Gruppe Tunable): je Taste des Umfangs ein Wert, keiner fehlt. Unter der Dynamik einer Taste
-        // ist die Staerke einer Stufe 0 (ZV10 a) — beim Akkordeon bei −18 und −20 dB an jeder Taste, bei −16 dB an 55 von 65
-        // (werte/zunge_ic.txt); nicht nur 0 muessen die Stufe −2 dB, der Nachklang und die Grenze des Bends sein
+        // the tuned values (group Tunable): one value for each key of the range, none missing. Below the dynamics of a key
+        // the strength of a step is 0 (ZV10 a); on the accordion at −18 and −20 dB on every key, at −16 dB on 55 of 65
+        // (werte/zunge_ic.txt); only the step −2 dB, the tail and the limit of the bend must not be all 0
         int tuned = 0;
         for (const lumi::core_models::ParameterSpec& a : table.values)
         {
@@ -2286,11 +2288,11 @@ TEST_SUITE("LoopInstrumentEditor")
             ++tuned;
         }
         MESSAGE(tuned << " tuned curves in the view");
-        CHECK(tuned == 22);  // f₀, sieben Stufen des Bends und die Grenze in Oeffnung und Cent (ZV8 a), zehn Stufen (ZV10 a),
-                                // Dynamik (BD3 a, S272), Nachklang (ZV13 a)
+        CHECK(tuned == 22);  // f₀, seven steps of the bend and the limit in opening and cents (ZV8 a), ten steps (ZV10 a),
+                             // dynamics (BD3 a, S272), tail (ZV13 a)
         CHECK_FALSE(creator.changed());
 
-        // Save as: Bit fuer Bit, klingt gleich
+        // Save as: bit for bit, sounds the same
         REQUIRE(creator.saveAsOwn(QStringLiteral("Mein Akkordeon")));
         QFile copy(creator.file());
         REQUIRE(copy.open(QIODevice::ReadOnly));
@@ -2303,7 +2305,7 @@ TEST_SUITE("LoopInstrumentEditor")
         Instrument loaded;
         REQUIRE(loadInstrument(creator.file(), loaded));
         CHECK(loaded.layers == akk.layers);
-        for (const int note : {41, 69})  // Bass-Seite und Diskant
+        for (const int note : {41, 69})  // bass side and treble
             CHECK(renderTone(loaded, note, 300.0, 48000).data == renderTone(akk, note, 300.0, 48000).data);
 
         if (const QString target = qEnvironmentVariable("LUMIVIZ_CREATOR_CORE_BILD"); !target.isEmpty())
@@ -2321,9 +2323,10 @@ TEST_SUITE("LoopInstrumentEditor")
 
     TEST_CASE("Instrument Creator 34m-10: the trombone (core lipReed) — Core and Level; keys and mutes as lists; the tuned curves; Save as")
     {
-        // AL1 a (S273): der Creator-Fall der Klasse 7 an der Posaune (das Alphorn folgt nach LR11-1 a). Die spielbaren Tasten
-        // (34 und 41–74, LR17 a) und die drei Daempfer stehen als Listen in der Tafel, der Kopf nennt die Zahl der spielbaren
-        // (NT1 a), die Klaviatur schweigt in der Luecke. `LUMIVIZ_CREATOR_CORE_BILD=<datei.png>` legt ein Bild mit `_trombone` ab.
+        // AL1 a (S273): the creator case of family 7 on the trombone (the alphorn follows after LR11-1 a). The playable
+        // keys (34 and 41–74, LR17 a) and the three mutes appear as lists in the table, the header names the number of
+        // playable keys (NT1 a), the keyboard is silent in the gap. `LUMIVIZ_CREATOR_CORE_BILD=<datei.png>` stores an
+        // image with `_trombone`.
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
@@ -2342,14 +2345,14 @@ TEST_SUITE("LoopInstrumentEditor")
         REQUIRE(isCoreLayer(pos.layers[0]));
         CHECK(pos.layers[0].coreName == QStringLiteral("lipReed"));
 
-        InstrumentCreator creator;  // nicht gezeigt: kein Fenster
+        InstrumentCreator creator;  // not shown: no window
         creator.openInstrument(pos);
         SignalPath* path = creator.signalPath();
         REQUIRE(path != nullptr);
         path->resize(1400, 40);
         QStringList names;
         for (const PathBox& single : path->boxes()) names << single.title;
-        CHECK(names == QStringList{QStringLiteral("Core"), QStringLiteral("Level")});  // Bohrung und Abstrahlung rechnet der Kern (CK1 a)
+        CHECK(names == QStringList{QStringLiteral("Core"), QStringLiteral("Level")});  // the core computes bore and radiation (CK1 a)
 
         CoreView* view = creator.coreView();
         REQUIRE(view != nullptr);
@@ -2357,7 +2360,7 @@ TEST_SUITE("LoopInstrumentEditor")
         const lumi::core_models::ParameterTable& table = lumi::core_models::cores().type("lipReed")->table;
         QStringList groups;
         for (const std::string& g : table.groups) groups << QString::fromStdString(g);
-        // 34m-10h-4 (XB2 a): die Gruppe zum Stellen steht oben, die uebrigen sind zuerst zu
+        // 34m-10h-4 (XB2 a): the group for adjusting is at the top, the others are collapsed at first
         groups.move(groups.indexOf(QStringLiteral("Bound notes")), 0);
         CHECK(view->groups() == groups);
         for (const QString& g : groups)
@@ -2380,7 +2383,7 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(rowOf("mutes").contains(QStringLiteral("3 entries")));
         CHECK(rowOf("noteMin").contains(QStringLiteral("A#1 (34)")));
         CHECK(rowOf("noteMax").contains(QStringLiteral("D5 (74)")));
-        // die gestimmten Werte (Gruppe Tunable): je Taste des Umfangs ein Wert, keiner fehlt
+        // the tuned values (group Tunable): one value for each key of the range, none missing
         int tuned = 0;
         for (const lumi::core_models::ParameterSpec& a : table.values)
         {
@@ -2393,11 +2396,12 @@ TEST_SUITE("LoopInstrumentEditor")
             ++tuned;
         }
         MESSAGE(tuned << " tuned curves in the view");
-        // Lippe pp / mf / ff, Zug, Schwelle, Ende, Oeffnung pp / mf / ff, Nachklang, zehn Stufen, Dynamik, Anteil der Lippe (ST1-2 a)
+        // lip pp / mf / ff, slide, threshold, end, opening pp / mf / ff, tail, ten steps, dynamics, share of the lip
+        // (ST1-2 a)
         CHECK(tuned == 22);
         CHECK_FALSE(creator.changed());
 
-        // Save as: Bit fuer Bit, klingt gleich
+        // Save as: bit for bit, sounds the same
         REQUIRE(creator.saveAsOwn(QStringLiteral("Meine Posaune")));
         QFile copy(creator.file());
         REQUIRE(copy.open(QIODevice::ReadOnly));
@@ -2426,10 +2430,10 @@ TEST_SUITE("LoopInstrumentEditor")
 
     TEST_CASE("Instrument Creator 34k-10: the lute (core pluckedString) — the string set as a list; the tuned table; Save as")
     {
-        // Der Saitensatz (acht Choere, sieben doppelt: 15 Saiten) steht als Liste `stringSet` in der Tafel, die gestimmte
-        // Tafel des Umlauf-Filters (UT1 a) als Liste `loopFilterTable` mit einem Eintrag je Chor und Saite (die Saiten eines
-        // Einklangs teilen ihn: 11). Die Zeile Tuning zeigt den Satz des Kerns (8f-3, gebilligte Skizze; geprueft in
-        // test_LoopZupfKern). `LUMIVIZ_CREATOR_CORE_BILD=<datei.png>` legt dazu ein Bild mit `_lute` ab.
+        // The string set (eight courses, seven double: 15 strings) appears as the list `stringSet` in the table, the tuned
+        // table of the round-trip filter (UT1 a) as the list `loopFilterTable` with one entry per course and string
+        // (the strings of a unison share it: 11). The Tuning row shows the set of the core (8f-3, approved sketch;
+        // checked in test_LoopZupfKern). `LUMIVIZ_CREATOR_CORE_BILD=<datei.png>` also stores an image with `_lute`.
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
@@ -2448,13 +2452,13 @@ TEST_SUITE("LoopInstrumentEditor")
         REQUIRE(isCoreLayer(lute.layers[0]));
         CHECK(lute.layers[0].coreName == QStringLiteral("pluckedString"));
         CHECK(lute.layers[0].bodyRef == QStringLiteral("lib:lute"));
-        CHECK(lute.strings.openNote == std::vector<int>{38, 41, 43, 48, 53, 57, 62, 67});  // der Satz des Kerns (34k-8e)
+        CHECK(lute.strings.openNote == std::vector<int>{38, 41, 43, 48, 53, 57, 62, 67});  // the set of the core (34k-8e)
 
-        InstrumentCreator creator;  // nicht gezeigt: kein Fenster
+        InstrumentCreator creator;  // not shown: no window
         creator.openInstrument(lute);
         auto* marker = creator.findChild<QLabel*>(QStringLiteral("creatorUnmeasured"));
         REQUIRE(marker != nullptr);
-        CHECK_FALSE(marker->isHidden());  // ungemessen
+        CHECK_FALSE(marker->isHidden());  // unmeasured
 
         CoreView* view = creator.coreView();
         REQUIRE(view != nullptr);
@@ -2481,7 +2485,7 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(rowOf("noteMax").contains(QStringLiteral("G5 (79)")));
         CHECK_FALSE(creator.changed());
 
-        // Save as: Bit fuer Bit, klingt gleich
+        // Save as: bit for bit, sounds the same
         REQUIRE(creator.saveAsOwn(QStringLiteral("Meine Laute")));
         QFile copy(creator.file());
         REQUIRE(copy.open(QIODevice::ReadOnly));
@@ -2520,7 +2524,7 @@ TEST_SUITE("LoopInstrumentEditor")
         QTemporaryDir folder;
         REQUIRE(folder.isValid());
 
-        InstrumentEditor editor;  // nicht gezeigt: kein Fenster
+        InstrumentEditor editor;  // not shown: no window
         Loop loop = probe();
         QStringList reported;
         QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
@@ -2531,13 +2535,13 @@ TEST_SUITE("LoopInstrumentEditor")
         int saved = 0;
         QObject::connect(&editor, &InstrumentEditor::instrumentSaved, &editor, [&] { ++saved; });
         QStringList tones;
-        // der Creator spielt seit Stufe 24d mit Noten an (Play as)
+        // the creator has auditioned with notes since stage 24d (Play as)
         QObject::connect(&editor, &InstrumentEditor::instrumentPreviewRequested, &editor,
                          [&](const QString& soundRef, const Pattern& notes, int) {
                              tones << QStringLiteral("%1 %2").arg(notes.notes.front().height).arg(soundRef);
                          });
 
-        CHECK_FALSE(editor.openCreator(false));  // noch keine Basis
+        CHECK_FALSE(editor.openCreator(false));  // no base yet
         REQUIRE(editor.showState(loop, QStringLiteral("Mel")));
         CHECK(editor.creator() == nullptr);
         REQUIRE(editor.openCreator(false));
@@ -2545,43 +2549,43 @@ TEST_SUITE("LoopInstrumentEditor")
         REQUIRE(creator != nullptr);
         CHECK(creator->instrument() == *findInstrument(QStringLiteral("piano")));
 
-        // der Creator speichert eine eigene Datei: die Basis nennt sie jetzt
+        // the creator saves an own file: the base names it now
         creator->change([](Instrument& i) { i.title = QStringLiteral("My piano"); });
         const QString filePath = folder.filePath(QStringLiteral("my_piano.lvinst"));
         REQUIRE(creator->saveAs(filePath));
         CHECK(reported == QStringList{QStringLiteral("Change instrument")});
         CHECK(loop.pattern[0].instrument == filePath);
         CHECK(saved == 1);
-        // die Zeile nennt das Instrument als Text (seit 14c keine Dropdown-Liste mehr)
+        // the row names the instrument as text (no dropdown list any more since 14c)
         auto* selection = editor.findChild<QLabel*>(QStringLiteral("instrumentSound"));
         REQUIRE(selection != nullptr);
         CHECK(selection->text() == QStringLiteral("My piano (my_piano.lvinst)"));
         CHECK(QDir::fromNativeSeparators(selection->toolTip()) == filePath);
 
-        // noch einmal Save in dieselbe Datei: am Loop aendert sich nichts, gemeldet wird es trotzdem
+        // Save to the same file once more: nothing changes in the loop, it is reported all the same
         creator->changeLayer([](Layer& s) { s.hold = 0.3; });
         REQUIRE(creator->save());
         CHECK(reported.size() == 1);
         CHECK(saved == 2);
 
-        // der Ton des Creators geht weiter
+        // the creator's sound goes on
         REQUIRE(creator->audition(64));
         CHECK(tones == QStringList{QStringLiteral("64 ") + InstrumentCreator::previewFile()});
 
-        // Edit instrument noch einmal: jetzt mit der eigenen Datei
+        // Edit instrument once more: now with the own file
         REQUIRE(editor.openCreator(false));
         CHECK(creator->file() == filePath);
         CHECK(creator->layer().hold == doctest::Approx(0.3));
 
-        // ein Instrument, das es nicht gibt, laesst sich nicht bearbeiten
+        // an instrument that does not exist cannot be edited
         editor.setInstrument(QStringLiteral("tuba"));
         CHECK_FALSE(editor.openCreator(false));
         QFile::remove(InstrumentCreator::previewFile());
 
-        // `LUMIVIZ_INSTRUMENT_CREATOR_BILD=<datei.png>` legt ein Bild des Creators ab
+        // `LUMIVIZ_INSTRUMENT_CREATOR_BILD=<datei.png>` stores an image of the creator
         if (const QString image = qEnvironmentVariable("LUMIVIZ_INSTRUMENT_CREATOR_BILD"); !image.isEmpty())
         {
-            // drei Schichten, die dritte stumm: so sieht man Liste, Haken und beide Kurven
+            // three layers, the third muted: this shows list, check box and both curves
             InstrumentCreator shown;
             shown.openInstrument(*findInstrument(QStringLiteral("house_piano")));
             shown.changeLayer([](Layer& s) { s.name = QStringLiteral("Body"); });
@@ -2596,10 +2600,10 @@ TEST_SUITE("LoopInstrumentEditor")
             shown.changeLayer([](Layer& s) { s.an = false; });
             shown.select(1);
             shown.setAttribute(Qt::WA_DontShowOnScreen);
-            shown.show();  // das Layout steht erst nach dem Zeigen; auf den Bildschirm kommt nichts
+            shown.show();  // the layout is only settled after showing; nothing reaches the screen
             QCoreApplication::processEvents();
             CHECK(shown.grab().save(image));
-            // ein zweites Bild (mit `_level` im Namen): der Kasten Level mit dem Regler Pan (Stufe 18)
+            // a second image (with `_level` in the name): the Level box with the Pan control (stage 18)
             shown.changeLayer([](Layer& s) { s.pan = -0.2; });
             shown.selectPosition(InstrumentCreator::kPositionLevel);
             QCoreApplication::processEvents();
@@ -2610,9 +2614,9 @@ TEST_SUITE("LoopInstrumentEditor")
 
     TEST_CASE("Instrument Creator 34h-6: the snare of the core membrane — Core and Level; unmeasured; the membranes as a list; Save as")
     {
-        // wie der Fall mit dem Vibraphon (34g): ein Kern ohne Kurven (ein Ton fuer das ganze Instrument, §6a 5), der Koerper
-        // im Kern (kein Body, IK2-10 a), die Felle als Liste („2 entries“, bearbeitet mit 31g). `LUMIVIZ_CREATOR_CORE_BILD`
-        // legt dazu ein Bild mit `_membrane` ab.
+        // like the case with the vibraphone (34g): a core without curves (one tone for the whole instrument, §6a 5),
+        // the body in the core (no Body, IK2-10 a), the membranes as a list ("2 entries", edited with 31g).
+        // `LUMIVIZ_CREATOR_CORE_BILD` also stores an image with `_membrane`.
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
@@ -2653,7 +2657,7 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(view->rows().contains(QStringLiteral("Heads / Heads: 2 entries [Open]")));
         CHECK(view->rows().contains(QStringLiteral("Snares / Snares: on [Open]")));
         CHECK(view->rows().contains(QStringLiteral("Keys / Lowest key: D2 (38) [Open]")));
-        CHECK(view->findChildren<CoreCurveImage*>().isEmpty());  // keine Kurven
+        CHECK(view->findChildren<CoreCurveImage*>().isEmpty());  // no curves
         CHECK_FALSE(creator.changed());
 
         REQUIRE(creator.saveAsOwn(QStringLiteral("Meine Snare")));
@@ -2677,7 +2681,7 @@ TEST_SUITE("LoopInstrumentEditor")
 
     TEST_CASE("Instrument Creator: a Shape layer — Form and Contour; the controls; the image Shape as it plays")
     {
-        // Stufe 19e (S121), Skizze Shape_Konzept §6. `LUMIVIZ_INSTRUMENT_SHAPE_BILD=<datei.png>` legt ein Bild ab.
+        // Stage 19e (S121), sketch Shape_Konzept §6. `LUMIVIZ_INSTRUMENT_SHAPE_BILD=<datei.png>` stores an image.
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
@@ -2685,7 +2689,7 @@ TEST_SUITE("LoopInstrumentEditor")
         QTemporaryDir folder;
         REQUIRE(folder.isValid());
 
-        InstrumentCreator creator;  // nicht gezeigt: kein Fenster
+        InstrumentCreator creator;  // not shown: no window
         Instrument fresh;
         fresh.title = QStringLiteral("Shape test");
         creator.openInstrument(fresh);
@@ -2705,7 +2709,7 @@ TEST_SUITE("LoopInstrumentEditor")
         REQUIRE(alsForm >= 0);
         CHECK(waveform->itemText(alsForm) == QStringLiteral("Shape"));
 
-        // --- ein Sinus: von der Form ist nichts zu sehen
+        // --- a sine: nothing to be seen of the shape
         for (const char* id : {"creatorShapeName", "creatorShapeBrowse", "creatorShapeContour", "creatorShapeHarmonics",
                                     "creatorShapeHarmonicsEnvelope", "creatorShapeAngle", "creatorShapeStart",
                                     "creatorShapeStereoXY", "creatorShapeReverse", "creatorShapePicture", "creatorShapeLegend"})
@@ -2714,7 +2718,7 @@ TEST_SUITE("LoopInstrumentEditor")
             CHECK(part(id)->isHidden());
         }
 
-        // --- Waveform Shape: zum ersten Mal eine Form — eine mitgelieferte, damit gleich etwas klingt
+        // --- Waveform Shape: a shape for the first time; a bundled one, so that something sounds right away
         waveform->setCurrentIndex(alsForm);
         emit waveform->activated(alsForm);
         CHECK(creator.layer().oscillation == Oscillation::Form);
@@ -2726,7 +2730,7 @@ TEST_SUITE("LoopInstrumentEditor")
             CAPTURE(id);
             CHECK_FALSE(part(id)->isHidden());
         }
-        // Voices, Detune, Pitch sweep und Vibrato gelten wie bei Sinus und Saege; die Obertoene und die Aufnahme nicht
+        // Voices, Detune, Pitch sweep and Vibrato apply as for sine and sawtooth; the overtones and the recording do not
         CHECK_FALSE(slider("creatorVoices")->isHidden());
         CHECK_FALSE(slider("creatorPitchSweep")->isHidden());
         CHECK_FALSE(slider("creatorVibratoRate")->isHidden());
@@ -2734,7 +2738,7 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(part("creatorSampleFile")->isHidden());
         auto* name = creator.findChild<QLabel*>(QStringLiteral("creatorShapeName"));
         CHECK(name->text() == QStringLiteral("Heart"));
-        // der Kasten Source nennt die Form
+        // the Source box names the shape
         CHECK(creator.signalPath()->boxes()[0].value == QString::fromUtf8("Shape · Heart"));
         auto* contour = creator.findChild<QComboBox*>(QStringLiteral("creatorShapeContour"));
         REQUIRE(contour->count() == 2);
@@ -2742,8 +2746,8 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(contour->itemText(1).startsWith(QStringLiteral("1 ")));
         CHECK(contour->currentData().toInt() == 0);
 
-        // --- die Regler schreiben in die Schicht
-        slider("creatorShapeHarmonics")->setValue(160);  // 40 Schritte je Verdopplung: 2 hoch 4
+        // --- the controls write into the layer
+        slider("creatorShapeHarmonics")->setValue(160);  // 40 steps per doubling: 2 to the power of 4
         CHECK(creator.layer().harmonics == doctest::Approx(16.0));
         slider("creatorShapeHarmonics")->setValue(0);
         CHECK(creator.layer().harmonics == doctest::Approx(1.0));
@@ -2764,7 +2768,7 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(creator.layer().stereoXY);
         CHECK(creator.layer().backward);
 
-        // --- das Bild: die Zeichnung gestrichelt, die Form mit den eingestellten Harmonischen, der Pfeil
+        // --- the image: the drawing dashed, the shape with the harmonics set, the arrow
         ShapeImage* image = creator.shapeImage();
         REQUIRE(image != nullptr);
         REQUIRE(image->drawing().size() > 100);
@@ -2781,14 +2785,14 @@ TEST_SUITE("LoopInstrumentEditor")
         const double with1 = deviation();
         slider("creatorShapeHarmonics")->setValue(360);
         const double with512 = deviation();
-        CHECK(with1 > 0.2);     // eine Ellipse liegt weit neben dem Herz
+        CHECK(with1 > 0.2);     // an ellipse lies far off the heart
         CHECK(with24 < with1);
-        CHECK(with512 < 1.0e-9);  // mit allen Teiltoenen ist es die Zeichnung
+        CHECK(with512 < 1.0e-9);  // with all partials it is the drawing
         auto* legend = creator.findChild<QLabel*>(QStringLiteral("creatorShapeLegend"));
         CHECK(legend->text().contains(QStringLiteral("512 harmonics")));
         slider("creatorShapeHarmonics")->setValue(184);
 
-        // --- eine andere Form: ihre Konturen stehen in der Zeile Contour, die Wahl faellt auf den ganzen Pfad
+        // --- another shape: its contours are in the Contour row, the selection falls back to the whole path
         creator.setShape(QStringLiteral("heart_and_star"));
         CHECK(creator.layer().form == QStringLiteral("heart_and_star"));
         CHECK(name->text() == QStringLiteral("Heart and star"));
@@ -2800,14 +2804,14 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(creator.layer().shapeContour == 2);
         creator.setShape(QStringLiteral("star"));
         CHECK(creator.layer().shapeContour == 0);
-        // eine Form, die es nicht gibt: es steht da, das Bild ist leer, nichts stuerzt
+        // a shape that does not exist: it says so, the image is empty, nothing crashes
         creator.setShape(QStringLiteral("gibt_es_nicht"));
         CHECK(name->text() == QStringLiteral("gibt_es_nicht (not found)"));
         CHECK(image->outline().isEmpty());
         creator.setShape(QStringLiteral("heart"));
         CHECK(image->outline().size() > 100);
 
-        // --- anspielen, speichern, wieder oeffnen
+        // --- audition, save, reopen
         QStringList tones;
         QObject::connect(&creator, &InstrumentCreator::previewRequested, &creator, [&](const QString& soundRef, const Pattern& notes, int) {
             tones << QStringLiteral("%1 %2").arg(notes.notes.front().height).arg(soundRef);
@@ -2845,7 +2849,7 @@ TEST_SUITE("LoopInstrumentEditor")
             shownInstrument.layers[0].angleDegrees = 35.0;
             shown.openInstrument(shownInstrument);
             shown.setAttribute(Qt::WA_DontShowOnScreen);
-            shown.show();  // das Layout steht erst nach dem Zeigen; auf den Bildschirm kommt nichts
+            shown.show();  // the layout is only settled after showing; nothing reaches the screen
             QCoreApplication::processEvents();
             CHECK(shown.grab().save(target));
         }
@@ -2853,14 +2857,14 @@ TEST_SUITE("LoopInstrumentEditor")
 
     TEST_CASE("Instrument editor: mark several notes — copy and insert — drag and shift and rotate")
     {
-        // Stufe 13c (S113), Skizze §4i; Entscheid V3 a und das Drehen im Kreis.
-        // Die Noten: C4 ab 0 (2 lang), E4 ab 2 (1), G4 ab 4 (4), C5 ab 60 (4, bis ans Ende der 64 Schritte)
+        // Stage 13c (S113), sketch §4i; decision V3 a and the wrap-around rotation.
+        // The notes: C4 at 0 (2 long), E4 at 2 (1), G4 at 4 (4), C5 at 60 (4, up to the end of the 64 steps)
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
 
-        InstrumentEditor editor;  // nicht gezeigt: kein Fenster
+        InstrumentEditor editor;  // not shown: no window
         Loop loop = probe();
         loop.pattern[0].notes = {{0, 2, 60, 1.0}, {2, 1, 64, 0.5}, {4, 4, 67, 0.8}, {60, 4, 72, 1.0}};
         loop.sanitize();
@@ -2868,16 +2872,16 @@ TEST_SUITE("LoopInstrumentEditor")
         QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
             reported << was;
             loop = fresh;
-            editor.setLoop(loop);  // wie das Panel: die Fassung gilt
+            editor.setLoop(loop);  // like the panel: the version counts
         });
         REQUIRE(editor.showState(loop, QStringLiteral("Mel")));
         NoteGrid& grid = *editor.grid();
         grid.resize(kWidth, kHeight);
-        grid.showPitch(66);  // C4 bis C5 liegen im Ausschnitt
+        grid.showPitch(66);  // C4 to C5 lie in the visible section
         auto* row = editor.findChild<QLabel*>(QStringLiteral("instrumentSelection"));
         REQUIRE(row != nullptr);
-        // der Haken „Right-click deletes" steht im Editor; seine Stellung merkt die App —
-        // hier gilt, was der Fall selbst setzt (der Haken selbst wird im Drum-Editor geprueft)
+        // the check box "Right-click deletes" is in the editor; the app remembers its state,
+        // here what the case itself sets counts (the check box itself is checked in the drum editor)
         CHECK(editor.findChild<QCheckBox*>(QStringLiteral("instrumentRightClickDeletes")) != nullptr);
         grid.setRightClickDeletes(false);
 
@@ -2907,16 +2911,16 @@ TEST_SUITE("LoopInstrumentEditor")
 
         SUBCASE("Shift+drag draws a frame; Ctrl+click adds a note or takes it out")
         {
-            // von links oben (in der Zeile von G4) bis rechts unten (C4, Schritt 7)
+            // from top left (in the row of G4) to bottom right (C4, step 7)
             mouseWith(QEvent::MouseButtonPress, QPoint(grid.xFromStep(0) + 2, grid.yOfPitch(67) + 2), Qt::LeftButton,
                     Qt::ShiftModifier);
             mouseWith(QEvent::MouseMove, QPoint(grid.xFromStep(7) + 8, grid.yOfPitch(60) + 10), Qt::LeftButton,
                     Qt::ShiftModifier);
-            CHECK(grid.marked().size() == 3u);  // im Zug schon zu sehen
+            CHECK(grid.marked().size() == 3u);  // already visible while dragging
             mouseWith(QEvent::MouseButtonRelease, QPoint(grid.xFromStep(7) + 8, grid.yOfPitch(60) + 10), Qt::NoButton,
                     Qt::ShiftModifier);
             CHECK(grid.marked().size() == 3u);
-            CHECK(reported.isEmpty());  // markieren setzt keine Note und aendert nichts
+            CHECK(reported.isEmpty());  // marking sets no note and changes nothing
             CHECK(loop.pattern[0].notes.size() == 4u);
             CHECK(row->text().startsWith(QStringLiteral("3 notes selected")));
 
@@ -2925,10 +2929,10 @@ TEST_SUITE("LoopInstrumentEditor")
             ctrlClick(pointAt(2, 64));
             CHECK(grid.marked().size() == 3u);
             CHECK_FALSE(grid.isMarked(*note(2, 64)));
-            ctrlClick(QPoint(grid.xFromStep(20) + 4, grid.yOfPitch(62) + 7));  // ins Leere: nichts
+            ctrlClick(QPoint(grid.xFromStep(20) + 4, grid.yOfPitch(62) + 7));  // into empty space: nothing
             CHECK(loop.pattern[0].notes.size() == 4u);
 
-            // ein Klick auf eine von mehreren markierten: beim Druck bleiben alle, beim Loslassen nur sie
+            // a click on one of several marked ones: on press all stay, on release only this one
             mouse(grid, QEvent::MouseButtonPress, pointAt(4, 67), Qt::LeftButton, Qt::LeftButton);
             CHECK(grid.marked().size() == 3u);
             mouse(grid, QEvent::MouseButtonRelease, pointAt(4, 67), Qt::LeftButton, Qt::NoButton);
@@ -2945,19 +2949,19 @@ TEST_SUITE("LoopInstrumentEditor")
             grid.mark({{0, 60}, {2, 64}});
             pianoKey(Qt::Key_C, Qt::ControlModifier);
             CHECK(grid.hasCopy());
-            shiftClick(grid, QPoint(grid.xFromStep(16) + 1, 5));  // Shift+Klick in die Zeile der Takte (B4 b)
+            shiftClick(grid, QPoint(grid.xFromStep(16) + 1, 5));  // Shift+click into the bar row (B4 b)
             CHECK(grid.insertMarker() == 16);
             pianoKey(Qt::Key_V, Qt::ControlModifier);
             CHECK(reported.last() == QStringLiteral("Paste notes"));
             REQUIRE(note(16, 60) != nullptr);
-            CHECK(note(16, 60)->length == 2);  // dieselbe Tonhoehe, dieselbe Laenge
+            CHECK(note(16, 60)->length == 2);  // the same pitch, the same length
             REQUIRE(note(18, 64) != nullptr);
-            CHECK(note(18, 64)->loudness == doctest::Approx(0.5));  // die Lautstaerke geht mit
+            CHECK(note(18, 64)->loudness == doctest::Approx(0.5));  // the volume goes along
             CHECK(loop.pattern[0].notes.size() == 6u);
-            CHECK(grid.insertMarker() == 19);  // drei Schritte lang war die Kopie
+            CHECK(grid.insertMarker() == 19);  // the copy was three steps long
             CHECK(grid.marked() == std::vector<NotePlace>{{16, 60}, {18, 64}});
 
-            // am Ende: was hinter dem Muster begaenne, bleibt weg — und der Editor sagt es
+            // at the end: what would start behind the pattern is left out, and the editor says so
             grid.setInsertMarker(62);
             pianoKey(Qt::Key_V, Qt::ControlModifier);
             CHECK(note(62, 60) != nullptr);
@@ -2980,10 +2984,10 @@ TEST_SUITE("LoopInstrumentEditor")
             CHECK(note(4, 62) != nullptr);
             CHECK(note(6, 66) != nullptr);
             CHECK(note(0, 60) == nullptr);
-            CHECK(note(4, 67) != nullptr);  // die nicht markierte G4 bleibt
+            CHECK(note(4, 67) != nullptr);  // the unmarked G4 stays
             CHECK(grid.marked() == std::vector<NotePlace>{{4, 62}, {6, 66}});
 
-            // zurueck und ueber den Anfang hinaus: die Gruppe bleibt, wo zuletzt Platz war
+            // back and beyond the start: the group stays where there was room last
             mouse(grid, QEvent::MouseButtonPress, pointAt(4, 62), Qt::LeftButton, Qt::LeftButton);
             mouse(grid, QEvent::MouseMove, pointAt(0, 62), Qt::NoButton, Qt::LeftButton);
             mouse(grid, QEvent::MouseMove, QPoint(NoteGrid::kKeyboardWidth - 40, grid.yOfPitch(62) + 7), Qt::NoButton,
@@ -3003,22 +3007,22 @@ TEST_SUITE("LoopInstrumentEditor")
             pianoKey(Qt::Key_Right);
             pianoKey(Qt::Key_Right);
             REQUIRE(note(2, 64) != nullptr);
-            CHECK(note(2, 64)->length == 2);  // liegt jetzt auf der E4 und ersetzt sie
+            CHECK(note(2, 64)->length == 2);  // now lies on the E4 and replaces it
             pianoKey(Qt::Key_Right);
             REQUIRE(note(2, 64) != nullptr);
-            CHECK(note(2, 64)->length == 1);  // die ueberdeckte E4 ist wieder da
+            CHECK(note(2, 64)->length == 1);  // the covered E4 is back
             CHECK(note(3, 64) != nullptr);
             pianoKey(Qt::Key_Up, Qt::ShiftModifier);
-            CHECK(note(3, 76) != nullptr);  // eine Oktave
+            CHECK(note(3, 76) != nullptr);  // one octave
             CHECK(loop.pattern[0].notes.size() == 4u);
 
-            // am Rand (V3 a): C5 reicht schon bis ans Ende
+            // at the edge (V3 a): C5 already reaches the end
             grid.mark({{60, 72}});
             const auto previous = reported.size();
             pianoKey(Qt::Key_Right);
             CHECK(reported.size() == previous);
             CHECK(note(60, 72) != nullptr);
-            // Alt+Pfeil dreht im Kreis: die Note wird am Ende gekuerzt — und bekommt zurueckgedreht ihre Laenge wieder
+            // Alt+arrow wraps around: the note is shortened at the end, and gets its length back when rotated back
             pianoKey(Qt::Key_Right, Qt::AltModifier);
             CHECK(reported.last() == QStringLiteral("Rotate notes"));
             REQUIRE(note(61, 72) != nullptr);
@@ -3047,8 +3051,8 @@ TEST_SUITE("LoopInstrumentEditor")
             pianoKey(Qt::Key_X, Qt::ControlModifier);
             CHECK(grid.hasCopy());
             CHECK(note(4, 67) == nullptr);
-            // ohne den Haken „Right-click deletes" markiert der Rechtsklick die Note nur
-            // (das Menue hat „Delete"); mit ihm loescht er sie sofort
+            // without the check box "Right-click deletes" the right click only marks the note
+            // (the menu has "Delete"); with it, it deletes the note at once
             const auto beforeRightClick = reported.size();
             mouse(grid, QEvent::MouseButtonPress, pointAt(0, 60), Qt::RightButton, Qt::RightButton);
             CHECK(reported.size() == beforeRightClick);
@@ -3059,7 +3063,7 @@ TEST_SUITE("LoopInstrumentEditor")
             CHECK(reported.last() == QStringLiteral("Delete note"));
             CHECK(note(0, 60) == nullptr);
             CHECK(loop.pattern[0].notes.size() == 2u);
-            // auf eine von mehreren markierten loescht er nicht (dort oeffnet sich das Menue)
+            // it does not delete on one of several marked ones (the menu opens there)
             grid.markAll();
             const auto previous = reported.size();
             mouse(grid, QEvent::MouseButtonPress, pointAt(2, 64), Qt::RightButton, Qt::RightButton);
@@ -3079,8 +3083,8 @@ TEST_SUITE("LoopInstrumentEditor")
 
     TEST_CASE("Instrument editor: Load instrument — the file joins your own or stays in its place")
     {
-        // Entscheid E3 a (Patrik S117). Die Rueckfrage selbst (ein QMessageBox) wird nicht gezeigt:
-        // geprueft ist, was nach ihrer Antwort geschieht. Der Benutzerordner ist ein Wegwerf-Ordner.
+        // Decision E3 a (Patrik S117). The confirmation itself (a QMessageBox) is not shown:
+        // what happens after its answer is checked. The user folder is a throwaway folder.
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
@@ -3093,7 +3097,7 @@ TEST_SUITE("LoopInstrumentEditor")
             ~Restore() { setOwnInstrumentFolderForTests(QString()); }
         } back;
 
-        // zwei fremde Dateien mit demselben Namen an zwei Orten, mit verschiedenem Inhalt
+        // two foreign files with the same name in two places, with different content
         REQUIRE(QDir(tmp.path()).mkpath(QStringLiteral("a")));
         REQUIRE(QDir(tmp.path()).mkpath(QStringLiteral("b")));
         const QString foreign = QDir(tmp.path()).filePath(QStringLiteral("a/Fremd Klang.lvinst"));
@@ -3105,7 +3109,7 @@ TEST_SUITE("LoopInstrumentEditor")
         two.title = QStringLiteral("Anderer Klang");
         REQUIRE(saveInstrument(two, different));
 
-        InstrumentEditor editor;  // nicht gezeigt: kein Fenster
+        InstrumentEditor editor;  // not shown: no window
         Loop loop = probe();
         QStringList reported;
         QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
@@ -3117,26 +3121,26 @@ TEST_SUITE("LoopInstrumentEditor")
         auto* selection = editor.findChild<QLabel*>(QStringLiteral("instrumentSound"));
         REQUIRE(selection != nullptr);
 
-        // --- kopieren: der Ordner entsteht, die Datei heisst nach ihrer Datei, das Muster nennt user:<name>
+        // --- copying: the folder is created, the file is named after its file, the pattern names user:<name>
         CHECK_FALSE(QFileInfo::exists(ownInstrumentFolder()));
         REQUIRE(editor.takeInstrumentFile(foreign, true));
         CHECK(loop.pattern[0].instrument == QStringLiteral("user:fremd_klang"));
         CHECK(reported == QStringList{QStringLiteral("Change instrument")});
         CHECK(QFileInfo::exists(ownFile(QStringLiteral("fremd_klang"))));
-        CHECK(QFileInfo::exists(foreign));  // das Original bleibt
+        CHECK(QFileInfo::exists(foreign));  // the original stays
         CHECK(selection->text().startsWith(QStringLiteral("Fremder Klang")));
         Instrument fetched;
         REQUIRE(holeInstrument(QStringLiteral("user:fremd_klang"), fetched));
         CHECK(fetched.layers == one.layers);
 
-        // --- dieselbe Datei noch einmal: keine zweite Kopie, nichts aendert sich
+        // --- the same file once more: no second copy, nothing changes
         REQUIRE(editor.takeInstrumentFile(foreign, true));
         CHECK(reported.size() == 1);
         CHECK_FALSE(QFileInfo::exists(ownFile(QStringLiteral("fremd_klang_2"))));
-        // ... auch aus dem Ordner der eigenen selbst gewaehlt
+        // ... also when chosen from the folder of the own ones itself
         CHECK(addToOwnInstruments(ownFile(QStringLiteral("fremd_klang"))) == QStringLiteral("user:fremd_klang"));
 
-        // --- eine andere Datei mit demselben Namen: sie bekommt eine Zahl, die erste bleibt
+        // --- another file with the same name: it gets a number, the first one stays
         REQUIRE(editor.takeInstrumentFile(different, true));
         CHECK(loop.pattern[0].instrument == QStringLiteral("user:fremd_klang_2"));
         REQUIRE(holeInstrument(QStringLiteral("user:fremd_klang"), fetched));
@@ -3145,12 +3149,12 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(fetched.title == QStringLiteral("Anderer Klang"));
         CHECK(ownInstruments().size() == 2);
 
-        // --- am Ort lassen: im Muster steht der Pfad, kopiert wird nichts
+        // --- leave in place: the pattern holds the path, nothing is copied
         REQUIRE(editor.takeInstrumentFile(foreign, false));
         CHECK(loop.pattern[0].instrument == foreign);
         CHECK(ownInstruments().size() == 2);
 
-        // --- was kein Instrument ist, wird nicht kopiert, und das Muster bleibt
+        // --- what is not an instrument is not copied, and the pattern stays
         const QString nonsense = QDir(tmp.path()).filePath(QStringLiteral("unsinn.lvinst"));
         {
             QFile file(nonsense);
@@ -3172,41 +3176,41 @@ TEST_SUITE("LoopInstrumentEditor")
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
 
-        InstrumentEditor editor;  // nicht gezeigt: kein Fenster
+        InstrumentEditor editor;  // not shown: no window
         Loop loop = probe();
         QStringList reported;
         QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& was) {
             reported << was;
             loop = fresh;
-            editor.setLoop(loop);  // wie das Panel: die Fassung gilt
+            editor.setLoop(loop);  // like the panel: the version counts
         });
 
         CHECK_FALSE(editor.showState(loop, QStringLiteral("gibt es nicht")));
-        CHECK_FALSE(editor.showState(loop, QStringLiteral("D")));  // ein Drumkit: nicht hier
+        CHECK_FALSE(editor.showState(loop, QStringLiteral("D")));  // a drum kit: not here
         REQUIRE(editor.showState(loop, QStringLiteral("Mel")));
         CHECK(editor.windowTitle() == QStringLiteral("Instrument pattern: Mel"));
         CHECK(editor.findChild<QLabel*>(QStringLiteral("instrumentUsers"))->text() == QStringLiteral("· used by 2 clips"));
-        // das Instrument steht als Text in der Zeile, daneben Browse... (seit 14c)
+        // the instrument is shown as text in the row, next to it Browse... (since 14c)
         auto* selection = editor.findChild<QLabel*>(QStringLiteral("instrumentSound"));
         REQUIRE(selection != nullptr);
         CHECK(selection->text() == QStringLiteral("Piano"));
-        // davor das Datei-Icon der Instrumente (S120)
+        // before it the file icon of the instruments (S120)
         auto* soundIcon = editor.findChild<QLabel*>(QStringLiteral("instrumentSoundIcon"));
         REQUIRE(soundIcon != nullptr);
         CHECK_FALSE(soundIcon->pixmap().isNull());
         CHECK(editor.findChild<QComboBox*>(QStringLiteral("instrumentSound")) == nullptr);
         REQUIRE(editor.findChild<QPushButton*>(QStringLiteral("instrumentBrowse")) != nullptr);
 
-        // --- Instrument, Lautstaerke, Panorama, Stumm, Takte
+        // --- instrument, volume, panorama, mute, bars
         editor.setInstrument(QStringLiteral("strings"));
         CHECK(reported.last() == QStringLiteral("Change instrument"));
         CHECK(loop.pattern[0].instrument == QStringLiteral("strings"));
         CHECK(selection->text() == QStringLiteral("Strings"));
-        // was sich nicht finden laesst, bleibt stehen und sagt es
+        // what cannot be found stays and says so
         CHECK(InstrumentEditor::instrumentDisplay(QStringLiteral("tuba")) == QStringLiteral("tuba (not found)"));
         CHECK(InstrumentEditor::instrumentDisplay(QStringLiteral("user:gibt_es_nicht")) ==
               QStringLiteral("user:gibt_es_nicht (not found)"));
-        editor.setInstrument(QStringLiteral("strings"));  // dasselbe noch einmal: nichts
+        editor.setInstrument(QStringLiteral("strings"));  // the same once more: nothing
         CHECK(reported.size() == 1);
         editor.setLoudness(0.5);
         CHECK(reported.last() == QStringLiteral("Change pattern volume"));
@@ -3221,11 +3225,11 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(reported.last() == QStringLiteral("Change pattern length"));
         CHECK(loop.pattern[0].bars == 8);
         CHECK(editor.grid()->pattern().bars == 8);
-        // beide Clips der Basis sind mitgewachsen: der zweite beginnt, wo der erste jetzt endet
+        // both clips of the base have grown along: the second starts where the first one now ends
         CHECK(loop.channels[0].clips[1].startBar == 8);
         CHECK(loop.passBars() == 16);
 
-        // --- eine Note im Raster: die neue Fassung traegt sie, sortiert
+        // --- a note in the grid: the new version carries it, sorted
         NoteGrid* grid = editor.grid();
         grid->resize(kWidth, kHeight);
         grid->showPitch(60);
@@ -3239,9 +3243,9 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(loop.pattern[0].notes[0] == Note{2, 1, 60, 1.0});
         CHECK(loop.pattern[0].notes[1] == Note{8, 1, 62, 1.0});
         CHECK(grid->pattern().notes == loop.pattern[0].notes);
-        CHECK(grid->selection() == 0);  // die zuletzt gesetzte bleibt gewaehlt, auch nach dem Sortieren
+        CHECK(grid->selection() == 0);  // the one set last stays selected, even after sorting
 
-        // --- Play pattern und eine Taste der Klaviatur gehen ans Panel
+        // --- Play pattern and a key of the keyboard go to the panel
         QStringList requested;
         QObject::connect(&editor, &InstrumentEditor::playRequested, &editor,
                          [&](bool an) { requested << (an ? QStringLiteral("an") : QStringLiteral("aus")); });
@@ -3257,21 +3261,21 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(play->text() == QStringLiteral("Play pattern"));
         click(*grid, QPoint(10, grid->yOfPitch(64) + 5));
         CHECK(requested == QStringList{QStringLiteral("an"), QStringLiteral("aus"), QStringLiteral("64")});
-        // der Hinweis, warum die Tasten stumm bleiben
+        // the hint why the keys stay silent
         auto* hint = editor.findChild<QLabel*>(QStringLiteral("instrumentHint"));
         REQUIRE(hint != nullptr);
         CHECK(hint->text().isEmpty());
         editor.setHint(QStringLiteral("Keys are silent while the loop plays"));
         CHECK(hint->text() == QStringLiteral("Keys are silent while the loop plays"));
         editor.setHint(QString());
-        // die Spitze: ohne Wiedergabe ein Strich
+        // the peak: a dash without playback
         auto* peak = editor.findChild<QLabel*>(QStringLiteral("instrumentPeak"));
         editor.setPeak(0.42);
         CHECK(peak->text() == QStringLiteral("0.42"));
         editor.setPeak(-1.0);
         CHECK(peak->text() == QStringLiteral("–"));
 
-        // --- ein Instrument, das dieses Programm nicht kennt, bleibt in der Zeile stehen
+        // --- an instrument this program does not know stays in the row
         Loop foreign = loop;
         patternIn(foreign, QStringLiteral("Mel"))->instrument = QStringLiteral("tuba");
         editor.setLoop(foreign);
@@ -3280,7 +3284,7 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(selection->text() == InstrumentEditor::instrumentDisplay(loop.pattern[0].instrument));
         CHECK_FALSE(selection->text().contains(QStringLiteral("not found")));
 
-        // --- die Basis wird umbenannt: der Editor folgt; es gibt sie nicht mehr: er ist leer
+        // --- the base is renamed: the editor follows; it no longer exists: the editor is empty
         Loop renamed = loop;
         REQUIRE(renameBase(renamed, QStringLiteral("Mel"), QStringLiteral("Tune")));
         CHECK(followBase(loop, QStringLiteral("Mel"), renamed) == QStringLiteral("Tune"));
@@ -3294,7 +3298,7 @@ TEST_SUITE("LoopInstrumentEditor")
         editor.setLoop(without);
         CHECK(editor.pattern().isEmpty());
 
-        // `LUMIVIZ_INSTRUMENT_EDITOR_BILD=<datei.png>` legt ein Bild des Editors mit dem Beispiel ab
+        // `LUMIVIZ_INSTRUMENT_EDITOR_BILD=<datei.png>` stores an image of the editor with the example
         if (const QString image = qEnvironmentVariable("LUMIVIZ_INSTRUMENT_EDITOR_BILD"); !image.isEmpty())
         {
             QDir root = QFileInfo(QString::fromLocal8Bit(__FILE__)).absoluteDir();
@@ -3305,7 +3309,7 @@ TEST_SUITE("LoopInstrumentEditor")
             REQUIRE(shown.showState(example, QStringLiteral("Melody")));
             shown.resize(1100, 560);
             shown.setAttribute(Qt::WA_DontShowOnScreen);
-            shown.show();  // das Layout steht erst nach dem Zeigen; auf den Bildschirm kommt nichts
+            shown.show();  // the layout is only settled after showing; nothing reaches the screen
             QCoreApplication::processEvents();
             shown.setPlaying(true, 21.5);
             shown.setPeak(0.62);

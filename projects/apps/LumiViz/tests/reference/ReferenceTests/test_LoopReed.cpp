@@ -1,7 +1,7 @@
 /**
  ****************************************************************************************
- * @file   test_LoopZunge.cpp
- * @brief  Stufe 34j-7, 34j-8: der Kern `freeReed` im Ton der App — laufender Wind und die mitgelieferten Instrumente
+ * @file   test_LoopReed.cpp
+ * @brief  Stage 34j-7, 34j-8: the core `freeReed` in the tone of the app — running wind and the bundled instruments
  *         `accordion`, `harmonium`, `melodica`, `harmonica` (docs/audio/Instrumente_IC_Konzept.md 34j-7, 34j-8, ZV3 a,
  *         SK4 a, IK2-8 a)
  *
@@ -9,21 +9,23 @@
  * @date   November 2026
  *
  * @details
- * Ohne Qt-Anwendung, ohne Ton, ohne Engine. Liest vom Arbeitsordner aus — die Test-Exe aus dem Projekt-Root starten.
+ * Without a Qt application, without sound, without engine. Reads from the working directory — start the test exe from
+ * the project root.
  *
- * - **Schreiben** (Muster `test_LoopStab.cpp`): `LUMIVIZ_ZUNGE_INSTRUMENTE_SCHREIBEN=1` schreibt die vier Vorlagen als
- *   `asset/loop/instruments/<name>.lvinst` mit dem Schreiber des Programms — ohne gestimmte Werte und Bezug. Danach je
- *   Datei `InstrumentTuneTool <datei> --all --reference` und `python asset/loop/instrument_katalog.py`.
- * - **Waechter** (ohne zu stimmen): jede Datei lesbar, Kern `freeReed`, ohne Pedale, ihre Werte die der Vorlage (bis auf
- *   die gestimmten und den Bezug), die gestimmten Kurven und der Bezug Bit fuer Bit wie `werte/zunge_ic.txt` (die
- *   schreibt der Stimmer, `test_InstrumentModelsZunge`), der Ton ueber den Kern Bit fuer Bit wie der Abdruck dort.
- * - Die Faelle der App spielen die mitgelieferten Dateien, wie das Programm.
+ * - **Writing** (pattern `test_LoopToneBar.cpp`): `LUMIVIZ_ZUNGE_INSTRUMENTE_SCHREIBEN=1` writes the four presets as
+ *   `asset/loop/instruments/<name>.lvinst` with the writer of the program — without tuned values and reference. Then per
+ *   file `InstrumentTuneTool <file> --all --reference` and `python asset/loop/instrument_catalog.py`.
+ * - **Guard** (without tuning): every file readable, core `freeReed`, without pedals, its values those of the preset
+ *   (except for the tuned ones and the reference), the tuned curves and the reference bit for bit like
+ *   `werte/zunge_ic.txt` (written by the tuner, `test_InstrumentModelsZunge`), the tone through the core bit for bit
+ *   like the fingerprint there.
+ * - The cases of the app play the bundled files, like the program.
  *
- * - Ein Kern mit dauernder Anregung bekommt Expression, Pitch und Vibrato der Note als Spuren in den Auftrag; die
- *   Expression wirkt nicht als Pegel hinter dem Ton: eine Expression des Musters gleich einem festen Wert der Spur des
- *   Kerns, Bit fuer Bit.
- * - Ein Crescendo am gehaltenen Ton macht ihn lauter und heller; die Spur Pitch senkt die Tonhoehe ueber das Ventil.
- * - 34j-9: die Hoerliste `zunge_34j` (`LUMIVIZ_34J_WAV=<Hoerort>`) und die Rechenzeit (nur Zahlen).
+ * - A core with continuous excitation gets expression, pitch and vibrato of the note as lanes in the job; the
+ *   expression does not act as a level behind the tone: an expression of the pattern equals a fixed value of the core's
+ *   lane, bit for bit.
+ * - A crescendo on the held tone makes it louder and brighter; the lane Pitch lowers the pitch through the valve.
+ * - 34j-9: the listening list `zunge_34j` (`LUMIVIZ_34J_WAV=<Hoerort>`) and the compute time (numbers only).
  ****************************************************************************************
  */
 
@@ -85,7 +87,7 @@ QString fileOf(const reed::Preset& v)
     return QStringLiteral("asset/loop/instruments/") + QString::fromStdString(v.name) + QStringLiteral(".lvinst");
 }
 
-/// Ohne Pedale (eine Zunge hat keinen Daempfer; den Umfang traegt die Tafel, KL4 a).
+/// Without pedals (a reed has no damper; the parameter table carries the key range, KL4 a).
 Keyboard keyboardOf(const reed::ReedPerformance& s)
 {
     Keyboard t;
@@ -97,7 +99,7 @@ Keyboard keyboardOf(const reed::ReedPerformance& s)
     return t;
 }
 
-/// Das Instrument einer Vorlage, wie es das Programm schreibt — ohne gestimmte Werte und Bezug (die setzt das Werkzeug).
+/// The instrument of a preset as the program writes it — without tuned values and reference (the tool sets those).
 Instrument forWriting(const reed::Preset& v)
 {
     Instrument i;
@@ -105,15 +107,15 @@ Instrument forWriting(const reed::Preset& v)
     Layer s;
     s.name = i.title;
     s.coreName = QString::fromUtf8(reed::kCoreName.data(), static_cast<qsizetype>(reed::kCoreName.size()));
-    s.coreValues = reed::valuesOf(v);  // mit den Quellen der Vorlage (QM1 a)
+    s.coreValues = reed::valuesOf(v);  // with the sources of the preset (QM1 a)
     std::vector<std::string> errorText;
-    sanitizeLayer(s, &errorText);  // meldet die leeren gestimmten — die stimmt das Werkzeug
+    sanitizeLayer(s, &errorText);  // reports the empty tuned ones — the tool tunes them
     i.layers[0] = s;
     i.keyboard = keyboardOf(v.performance);
     return i;
 }
 
-/// Die mitgelieferte Datei einer Vorlage, wie das Programm sie liest.
+/// The bundled file of a preset as the program reads it.
 Instrument readFile(const reed::Preset& v)
 {
     QFile file(fileOf(v));
@@ -125,7 +127,7 @@ Instrument readFile(const reed::Preset& v)
     return i;
 }
 
-/// Das Instrument einer Vorlage aus der mitgelieferten Datei (34j-8; bis dahin am Modell gestimmt).
+/// The instrument of a preset from the bundled file (34j-8; until then tuned on the model).
 Instrument instrumentOf(std::string_view name)
 {
     return readFile(templateValue(name));
@@ -148,7 +150,7 @@ std::string hexOf(double x)
     return t;
 }
 
-/// Die Bezugsdatei des Kerns (`werte/zunge_ic.txt`): Abdruecke, Bezuege und die gestimmten Kurven je Instrument.
+/// The reference file of the core (`werte/zunge_ic.txt`): fingerprints, references and the tuned curves per instrument.
 struct Evidence
 {
     std::map<std::string, std::string> fingerprint, referenceLv;
@@ -190,7 +192,7 @@ const Instrument& melodica()
     return i;
 }
 
-/// Der linke Kanal eines Tons.
+/// The left channel of a tone.
 std::vector<double> left(const Sound& k)
 {
     std::vector<double> m;
@@ -206,7 +208,7 @@ double rmsDb(const std::vector<double>& x, double fromS, double toS)
     return 10.0 * std::log10(s / static_cast<double>(std::max<std::size_t>(1, b - a)) + 1e-30);
 }
 
-/// Der Schwerpunkt des Spektrums ueber die ersten zwanzig Teiltoene (Fenster nach Hann).
+/// The centroid of the spectrum over the first twenty partials (Hann window).
 double centroidHz(const std::vector<double>& x, double fromS, double f0)
 {
     const auto a = static_cast<std::size_t>(fromS * kRate);
@@ -274,12 +276,12 @@ TEST_CASE("Loop reed 34j-8 the bundled reed instruments carry their preset and t
         CHECK(*actual.keyboard == keyboardOf(v.performance));
         CHECK(core_models::isUnmeasured(table, s.coreValues));
         core_models::Values sanitized = s.coreValues;
-        CHECK(core_models::sanitizeValues(table, sanitized).empty());  // vollstaendig gestimmt, mit Bezug
+        CHECK(core_models::sanitizeValues(table, sanitized).empty());  // fully tuned, with reference
         ++checked;
 
-        // die Werte der Vorlage (gerichtet), ohne die gestimmten und den Bezug
+        // the values of the preset (sanitized), without the tuned ones and the reference
         core_models::Values target = reed::valuesOf(v);
-        (void)core_models::sanitizeValues(table, target);  // meldet die leeren gestimmten — die stimmt das Werkzeug
+        (void)core_models::sanitizeValues(table, target);  // reports the empty tuned ones — the tool tunes them
         for (const core_models::ParameterSpec& a : table.values)
         {
             if (a.tuned || a.name == table.referenceValue) continue;
@@ -288,14 +290,14 @@ TEST_CASE("Loop reed 34j-8 the bundled reed instruments carry their preset and t
             REQUIRE(w != nullptr);
             CHECK_MESSAGE(*w == *target.find(a.name), "stale — LUMIVIZ_ZUNGE_INSTRUMENTE_SCHREIBEN=1, InstrumentTuneTool, instrument_catalog.py");
         }
-        // die Stimmung des Werkzeugs gleich der des Stimmers in der Bezugsdatei, Punkt fuer Punkt; der Bezug ebenso
+        // the tuning of the tool equals that of the tuner in the reference file, point for point; likewise the reference
         for (const std::string& n : reed::tunedNames())
         {
             CAPTURE(n);
             CHECK_MESSAGE(s.coreValues.curve(n).points == b.curves.at(v.performance.name).at(n), "stale — InstrumentTuneTool <file> --all --reference");
         }
         CHECK(hexOf(s.coreValues.number(table.referenceValue)) == b.referenceLv.at(v.performance.name));
-        // der Ton ueber den Kern aus den Werten der Datei: ff an der Mitte, 0,4 s gehalten, wie der Abdruck `_e1`
+        // the tone through the core from the values of the file: ff at the middle, held 0.4 s, like the fingerprint `_e1`
         const std::shared_ptr<const core_models::ToneCore> k = core_models::cores().create(reed::kCoreName, s.coreValues);
         REQUIRE(k != nullptr);
         const int low = std::max(v.performance.noteMin, v.performance.bassAb), center = (low + v.performance.noteMax) / 2;
@@ -310,8 +312,8 @@ TEST_CASE("Loop reed 34j-7: the expression is the wind and not a level (ZV3 a; S
 {
     const Instrument& a = accordion();
     REQUIRE(continuousExcitation(a.layers[0]));
-    // die Expression des Musters, fest 0,5, gleich dem festen Wert der Spur des Kerns — beide gehen als Spur in den
-    // Auftrag, keine wird als Pegel hinter den Ton gelegt
+    // the expression of the pattern, fixed at 0.5, equals the fixed value of the core's lane — both go into the job as a
+    // lane, neither is applied as a level behind the tone
     ToneSpec pattern = tone(69, 800);
     pattern.patternExpression = {{0, 500}};
     ToneSpec fixed = tone(69, 800);
@@ -319,8 +321,9 @@ TEST_CASE("Loop reed 34j-7: the expression is the wind and not a level (ZV3 a; S
     const Sound km = renderTone(a, pattern, kRate), kf = renderTone(a, fixed, kRate);
     REQUIRE_FALSE(km.data.empty());
     CHECK(km.data == kf.data);
-    // Muster mal Clip: 0,5 mal 1 ist dasselbe; 0,5 mal 0,5 ist um e² = −12 dB leiser — seit XB1 a (S296) wirkt sie auf der Stufe
-    // in dB, aus Balg und (unter der Dynamik) Rest; bis S295 nur wie der Balg bei der Staerke 0,25 (rund −4 dB)
+    // Pattern times clip: 0.5 times 1 is the same; 0.5 times 0.5 is quieter by e² = −12 dB — since XB1 a (S296) it acts
+    // on the velocity level in dB, from bellows and (below the dynamic range) the rest; up to S295 only like the
+    // bellows at strength 0.25 (about −4 dB)
     ToneSpec both = pattern;
     both.clipExpression = {{0, 1000}};
     CHECK(renderTone(a, both, kRate).data == km.data);
@@ -330,7 +333,7 @@ TEST_CASE("Loop reed 34j-7: the expression is the wind and not a level (ZV3 a; S
     MESSAGE("Accordion A4: expression 0.25 against 0.5 " << difference << " dB");
     CHECK(difference < -10.5);
     CHECK(difference > -13.5);
-    // eine Schicht ohne dauernde Anregung behaelt den Pegel (SK12 a) — der Kern `bar` mit Bogen ist nicht betroffen
+    // a layer without continuous excitation keeps the level (SK12 a) — the core `bar` with a bow is not affected
     CHECK_FALSE(core_models::cores().type("bar")->info.continuousExcitation);
 }
 
@@ -341,18 +344,19 @@ TEST_CASE("Loop reed 34j-7: a crescendo on the held tone becomes louder and brig
     t.patternExpression = {{0, 0}, {1500, 1000}};
     const std::vector<double> x = left(renderTone(m, t, kRate));
     const double soft = rmsDb(x, 0.25, 0.45), loudness = rmsDb(x, 1.55, 1.75);
-    // ZV14 a (S192): die Teiltoene an der gespielten Tonhoehe gelesen — sie folgt dem Wind (ZV5 a); an der Sollfrequenz
-    // fielen bei ff die hohen Teiltoene aus dem Fenster (Befund S191 „lauter wird dunkler“, ZV12 a)
+    // ZV14 a (S192): the partials read at the played pitch — it follows the wind (ZV5 a); at the expected frequency
+    // the high partials fell out of the window at ff (finding S191 "gets louder, turns darker", ZV12 a)
     const double fSoft = pitchHz(x, 0.25, 0.45), fLoud = pitchHz(x, 1.55, 1.75);
     const double brightSoft = centroidHz(x, 0.25, fSoft), brightLoud = centroidHz(x, 1.55, fLoud);
     MESSAGE("Melodica A4 Crescendo: " << loudness - soft << " dB louder, " << fSoft << " → " << fLoud << " Hz, centroid " << brightSoft << " → "
                                       << brightLoud << " Hz");
     CHECK(loudness - soft > 8.0);
-    CHECK(fLoud < fSoft);  // die Tonhoehe faellt mit dem Druck (ZV5 a)
-    // belegt ist die Richtung (Puranik & Scavone 2023: die Zungenbewegung wird mit dem Druck obertonreicher), nicht das
-    // Mass; gemessen S192 1,08-fach (das Fenster bei 0,25 s liegt bei Expression rund 0,17; Staerke 0 → 1 am Kern 1,22)
+    CHECK(fLoud < fSoft);  // the pitch falls with the pressure (ZV5 a)
+    // what is evidenced is the direction (Puranik & Scavone 2023: the reed motion becomes richer in overtones with
+    // pressure), not the amount; measured in S192 1.08-fold (the window at 0.25 s lies at an expression of about 0.17;
+    // strength 0 → 1 at the core 1.22)
     CHECK(brightLoud > 1.03 * brightSoft);
-    // ohne Verlauf, fest bei 0 und bei 1: das Crescendo liegt zwischen beiden
+    // without a contour, fixed at 0 and at 1: the crescendo lies between the two
     ToneSpec pp = tone(69, 2000), ff = tone(69, 2000);
     pp.patternExpression = {{0, 0}};
     ff.patternExpression = {{0, 1000}};
@@ -363,14 +367,14 @@ TEST_CASE("Loop reed 34j-7: a crescendo on the held tone becomes louder and brig
 TEST_CASE("Loop reed 34j-7: the lane Pitch lowers the pitch through the valve and the vibrato goes along")
 {
     const Instrument& m = melodica();
-    // nahe am mittleren Druck, wo der Stimmer die Kurve misst (ZV8 a) — seit XB1 a (S296) bei Expression 0,75 (−5 dB)
+    // near the middle pressure, where the tuner measures the curve (ZV8 a) — since XB1 a (S296) at expression 0.75 (−5 dB)
     ToneSpec t = tone(60, 2000);
     t.patternExpression = {{0, 750}};
     t.pitch = {{0, 0}, {600, 0}, {1200, -20}};
     const std::vector<double> x = left(renderTone(m, t, kRate));
     const double previous = pitchHz(x, 0.3, 0.6), after = pitchHz(x, 1.4, 1.9);
     const double cent = 1200.0 * std::log2(after / previous);
-    // mit vollem Wind (ohne Expression) wird derselbe Bend tiefer (ZV7 a)
+    // with full wind (without expression) the same bend gets deeper (ZV7 a)
     ToneSpec ff = t;
     ff.patternExpression.clear();
     const std::vector<double> xf = left(renderTone(m, ff, kRate));
@@ -379,12 +383,12 @@ TEST_CASE("Loop reed 34j-7: the lane Pitch lowers the pitch through the valve an
     CHECK(cent < -15.0);
     CHECK(cent > -25.0);
     CHECK(centFf < cent);
-    // ohne Spur Pitch derselbe Ton bis 600 ms (die Spur steht dort bei 0)
+    // without the lane Pitch the same tone up to 600 ms (the lane stands at 0 there)
     ToneSpec withoutLane = tone(60, 2000);
     withoutLane.patternExpression = {{0, 750}};
     const std::vector<double> without = left(renderTone(m, withoutLane, kRate));
     CHECK(std::equal(x.begin(), x.begin() + 600 * kRate / 1000, without.begin()));
-    // das Vibrato als Spur: aendert den Ton erst, wo es einsetzt
+    // the vibrato as a lane: changes the tone only from where it sets in
     ToneSpec v = withoutLane;
     v.vibrato = {{0, 0}, {1000, 0}, {1001, 30}};
     const std::vector<double> xv = left(renderTone(m, v, kRate));
@@ -394,15 +398,16 @@ TEST_CASE("Loop reed 34j-7: the lane Pitch lowers the pitch through the valve an
 
 TEST_CASE("Loop reed 34j-9 listening samples (LUMIVIZ_34J_WAV) — list for HoerTest_Helper: per instrument three placements and three strengths; wind; musette")
 {
-    // Werkzeug (Teilplan 34j-9, Muster `Loop Klasse1 34i Hoerproben`): schreibt die Liste im Format von HoerTest_Helper
-    // (dessen Konzept §11, §12, Schema 1) in den Ordner der Variable — der Hoerort
-    // `…\cmake\hoerproben\LumiViz\zunge_34j` (AU3), Liste und Abdruecke danach auch unter `hoertest/listen/zunge_34j`
-    // (AU3-1 a). Sie loest IC `10_zunge` ab (LG1 a). Gerechnet wie im Programm (rendereTon aus der Datei), jeder Klang auf
-    // einen gemeinsamen Pegel (hoechstens −23 LUFS, ohne Spitze ueber 0,89). Je Instrument tief / mitte / hoch bei den
-    // Stufen −18 / −9 / 0 (2 s), ein Crescendo ueber die Expression (0 → 1 in 2,5 s), Vibrato (20 Cent, 5 Hz); dazu die
-    // zwei offenen Befunde aus ZV14 a (Crescendo an G3 bei Akkordeon und Melodica), der Balgwechsel am Akkordeon (ueber den
-    // Kern, die Spur `bellows` kommt mit 31g in den Loop), die Bass-Seite und Musette gegen einen Chor. Ohne die Variable
-    // meldet er das und prueft nichts. Pruefen: `Hoertest.exe --liste-pruefen <ordner>/liste.json`.
+    // Tool (partial plan 34j-9, pattern `Loop Klasse1 34i Hoerproben`): writes the list in the format of HoerTest_Helper
+    // (its concept §11, §12, schema 1) into the folder of the variable — the listening place
+    // `…\cmake\hoerproben\LumiViz\zunge_34j` (AU3), list and fingerprints afterwards also under `hoertest/listen/zunge_34j`
+    // (AU3-1 a). It replaces IC `10_zunge` (LG1 a). Computed as in the program (renderTone from the file), every sound at
+    // a common level (at most −23 LUFS, no peak above 0.89). Per instrument low / middle / high at the
+    // velocity levels −18 / −9 / 0 (2 s), a crescendo through the expression (0 → 1 in 2.5 s), vibrato (20 cents, 5
+    // Hz); in addition the two open findings from ZV14 a (crescendo on G3 for accordion and melodica), the bellows
+    // change on the accordion (through the core, the lane `bellows` comes into the loop with 31g), the bass side, and
+    // musette against one rank. Without the variable it reports that and checks nothing. Check: `Hoertest.exe
+    // --liste-pruefen <ordner>/liste.json`.
     const QString folder = qEnvironmentVariable("LUMIVIZ_34J_WAV");
     if (folder.isEmpty())
     {
@@ -443,7 +448,7 @@ TEST_CASE("Loop reed 34j-9 listening samples (LUMIVIZ_34J_WAV) — list for Hoer
         if (!articulation.isEmpty()) a[QStringLiteral("spielweise")] = articulation;
         return a;
     };
-    // ein Ton wie im Programm; `spielweise` leer: nur Lage und Staerke
+    // a tone as in the program; `articulation` empty: only register and strength
     const auto storeLine = [&](const Instrument& inst, const ToneSpec& t, const Strength& st, const QString& version, const QString& articulation = {}) {
         const QString id = inst.name + QStringLiteral("_") + QString::number(t.height) + QStringLiteral("_") + QString::fromLatin1(st.name) +
                            (articulation.isEmpty() ? QString() : QStringLiteral("_") + articulation);
@@ -468,7 +473,7 @@ TEST_CASE("Loop reed 34j-9 listening samples (LUMIVIZ_34J_WAV) — list for Hoer
                                   {QStringLiteral("vorzug"), prompt}});
     };
     const std::string names[] = {"accordion", "harmonium", "melodica", "harmonica"};
-    // je Instrument drei Lagen und drei Staerken
+    // three registers and three strengths per instrument
     for (const std::string& name : names)
     {
         const Instrument inst = instrumentOf(name);
@@ -478,8 +483,8 @@ TEST_CASE("Loop reed 34j-9 listening samples (LUMIVIZ_34J_WAV) — list for Hoer
                 single(storeLine(inst, tone(height, kHoldMs), st, QStringLiteral("vorgabe")),
                        QStringLiteral("Klingt es nach %1 (ungemessen)? Farbe ueber die Staerke glaubhaft?").arg(inst.title));
     }
-    // der Wind: Crescendo und Vibrato an der Mitte; die Befunde aus ZV14 a an G3 (Akkordeon E3–A3, Melodica F3–A3 werden
-    // mit dem Wind leicht dunkler)
+    // the wind: crescendo and vibrato at the middle; the findings from ZV14 a on G3 (accordion E3–A3, melodica F3–A3 get
+    // slightly darker with the wind)
     for (const std::string& name : names)
     {
         const Instrument inst = instrumentOf(name);
@@ -501,7 +506,7 @@ TEST_CASE("Loop reed 34j-9 listening samples (LUMIVIZ_34J_WAV) — list for Hoer
                QStringLiteral("Klingt das Vibrato (Wind, 5 Hz) glaubhaft?"));
     }
     const Instrument& akk = accordion();
-    // der Balgwechsel ueber den Kern (der Loop kennt die Spur erst mit 31g): 1 s ziehen, dann schieben
+    // the bellows change through the core (the loop knows the lane only from 31g on): draw for 1 s, then press
     {
         const int height = 69;
         const std::shared_ptr<const core_models::ToneCore> k = core_models::cores().create(reed::kCoreName, akk.layers[0].coreValues);
@@ -517,11 +522,11 @@ TEST_CASE("Loop reed 34j-9 listening samples (LUMIVIZ_34J_WAV) — list for Hoer
         addEntry(id, std::move(stereo), axesOf(akk, height, QStringLiteral("a-9"), QStringLiteral("balgwechsel")), QStringLiteral("wind"));
         single(id, QStringLiteral("Klingt der Balgwechsel nach 1 s glaubhaft (kurzer Einbruch des Drucks)?"));
     }
-    // die Bass-Seite (unter F3, 8′ + 4′, ZV6 a)
+    // the bass side (below F3, 8′ + 4′, ZV6 a)
     for (const int height : {41, 48})
         single(storeLine(akk, tone(height, kHoldMs), strengths[1], QStringLiteral("vorgabe")),
                QStringLiteral("Klingt es nach der Bass-Seite eines Akkordeons (Stradella, 8′ + 4′)?"));
-    // Musette gegen einen Chor: dieselbe Datei, nur der erste Chor
+    // musette against one rank: the same file, only the first rank
     Instrument oneRank = akk;
     oneRank.name = QStringLiteral("accordion_ein_chor");
     {
@@ -594,9 +599,10 @@ TEST_CASE("Loop reed 34j-9 listening samples (LUMIVIZ_34J_WAV) — list for Hoer
 
 TEST_CASE("Loop reed 34j-9 compute time: accordion (musette and bass side) and the three others — share of real time")
 {
-    // Meldet nur Zahlen (wie `*34h-6 Rechenzeit*`): je Ton ff, 2 s gehalten, das Beste aus drei Laeufen; dazu das Verhaeltnis
-    // zum Fluegel-Kern (A0, Stufe 0, 4 s gehalten, 4,8 s Ton). Die Grenze von 4,6 % prueft Claude von Hand (RZ1-1 a: dreimal
-    // allein nach der Taktprobe, Release-clang) — ausgesetzt, bis die Kuehlung getauscht ist (S181).
+    // Reports only numbers (like `*34h-6 ComputeTime*`): per tone ff, held 2 s, the best of three runs; in addition the
+    // ratio to the grand piano core (A0, velocity level 0, held 4 s, 4.8 s tone). Claude checks the limit of 4.6 % by
+    // hand (RZ1-1 a: three times alone after the clock probe, Release-clang) — suspended until the cooling has been
+    // replaced (S181).
     const auto share = [](const core_models::ToneCore& k, const core_models::ToneJob& a) {
         std::vector<float> t;
         double best = 1e9;

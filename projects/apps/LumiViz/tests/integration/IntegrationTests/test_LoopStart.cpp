@@ -1,20 +1,20 @@
 /**
  * @file test_LoopStart.cpp
- * @brief Messfall (S253): wie lange wartet ein Loop im Loop-Panel, bis er klingt?
+ * @brief Measurement case (S253): how long does a loop wait in the Loop panel until it sounds?
  *
- * Der Spieler beginnt heute erst, wenn jeder Klang des Loops gerechnet ist (H2 a); der Tonauftrag rechnet die Klaenge
- * in der Reihenfolge von `klangNamen` auf `Tonauftrag::rechenThreads()` Threads. Der Messfall rechnet je Loop alle
- * Klaenge (auf `LUMIVIZ_START_THREADS`, Vorgabe 8), liest je Klang die Rechenzeit aus dem Tonspeicher und seinen ersten
- * Einsatz aus `plane`, und rechnet daraus fuer T Threads:
+ * Today the loop player only starts when every sound of the loop is computed (H2 a); the tone job computes the sounds
+ * in the order of `soundNames` on `ToneJob::computeThreads()` threads. For each loop the measurement case computes all
+ * sounds (on `LUMIVIZ_START_THREADS`, default 8), reads the compute time of each sound from the tone cache and its first
+ * onset from `plane`, and computes from that for T threads:
  *
- * - **heute:** Ende des letzten Klangs bei Liste in der Reihenfolge der Namen (der Start wartet darauf);
- * - **nach Einsatz:** die Klaenge nach ihrem ersten Einsatz geordnet; Start, sobald jeder Klang vor seinem Einsatz fertig
- *   ist — Wartezeit = max(0, max_i(Ende_i − Einsatz_i));
- * - die Untergrenzen: Arbeit / T und der laengste Klang (bei einem Klang ganz am Anfang wartet jeder Weg auf ihn).
+ * - **today:** end of the last sound with the list in the order of the names (the start waits for it);
+ * - **by onset:** the sounds ordered by their first onset; start as soon as every sound is finished before its
+ *   onset: waiting time = max(0, max_i(Ende_i − Einsatz_i));
+ * - the lower limits: work / T and the longest sound (with a sound right at the start every path waits for it).
  *
- * `LUMIVIZ_START_MESSUNG=<datei.md>` schreibt den Bericht, `LUMIVIZ_START_LOOPS=<pfad,...>` waehlt die Loops (relativ
- * zu `asset/loop/modelled_instruments/`, Vorgabe: die sechs Loops der gezupften Saiten und `full/nocturne_demo`).
- * Ohne Variable nur eine Meldung. Startet vom Projekt-Root.
+ * `LUMIVIZ_START_MESSUNG=<datei.md>` writes the report, `LUMIVIZ_START_LOOPS=<pfad,...>` chooses the loops (relative
+ * to `asset/loop/modelled_instruments/`, default: the six loops of the plucked strings and `full/nocturne_demo`).
+ * Without the variable only a message. Starts from the project root.
  */
 #include <doctest.h>
 
@@ -53,10 +53,10 @@ struct SoundTime
 {
     QString name;
     double computeS = 0.0;
-    double onsetS = std::numeric_limits<double>::infinity();  ///< erster Einsatz im Durchlauf
+    double onsetS = std::numeric_limits<double>::infinity();  ///< first onset in the pass
 };
 
-/// Liste auf `threads` Threads: jeder freie Thread nimmt den naechsten Klang; das Ende je Klang (s).
+/// List on `threads` threads: every free thread takes the next sound; the end per sound (s).
 std::vector<double> distribute(const std::vector<SoundTime>& sounds, const std::vector<std::size_t>& sequence, int threads)
 {
     std::priority_queue<double, std::vector<double>, std::greater<>> free;
@@ -124,7 +124,7 @@ TEST_CASE("Loop start S253: waiting time until the first tone (measurement case)
         loop.sanitize();
         const Procedure procedure = plane(loop, kRate, strings);
 
-        // je Klang (eindeutig) der erste Einsatz
+        // the first onset per (unique) sound
         std::vector<SoundTime> sounds;
         std::map<QString, std::size_t> index;
         std::vector<std::size_t> fromSchedule(static_cast<std::size_t>(procedure.soundNames.size()));
@@ -142,11 +142,11 @@ TEST_CASE("Loop start S253: waiting time until the first tone (measurement case)
             k.onsetS = std::min(k.onsetS, static_cast<double>(voice.strikes.front().frame) / kRate);
         }
 
-        // alle rechnen, dann je Klang die Zeit aus dem Speicher
+        // compute all, then the time per sound from memory
         toneCache().clear();
         toneCache().setLimit(std::size_t{48} << 30);
         const auto start = std::chrono::steady_clock::now();
-        if (!qEnvironmentVariableIsSet("LUMIVIZ_START_NUR_AUFTRAG"))  // nur den Teil „LS2 a am Auftrag“ (halbe Zeit)
+        if (!qEnvironmentVariableIsSet("LUMIVIZ_START_NUR_AUFTRAG"))  // only the part "LS2 a on the job" (half the time)
         {
             ToneJob job(procedure.soundNames, kRate, [](const QString&, int, double) { return std::vector<float>{}; });
             job.start(measurementThreads);
@@ -194,7 +194,7 @@ TEST_CASE("Loop start S253: waiting time until the first tone (measurement case)
             first = false;
         }
         MESSAGE(relative.toStdString() << ": " << sounds.size() << " sounds, work " << work << " s, measured " << wallSeconds << " s");
-        // die teuersten Klaenge mit Namen und Laenge (der Name nennt Instrument, Note, Saite, Ende)
+        // the most expensive sounds with name and length (the name states instrument, note, string, end)
         std::vector<std::size_t> expensive = today;
         std::sort(expensive.begin(), expensive.end(), [&](std::size_t a, std::size_t b) { return sounds[a].computeS > sounds[b].computeS; });
         out << "\n<details><summary>" << relative << ": die fuenf teuersten Klaenge</summary>\n\n";
@@ -212,16 +212,18 @@ TEST_CASE("Loop start S253: waiting time until the first tone (measurement case)
         }
         out << "\n</details>\n\n";
 
-        // LS2 a / LS2-1 a am echten Auftrag: in der Folge der Einsaetze rechnen, die Schaetzung alle 20 ms befragen, starten,
-        // sobald jeder Klang mit Zuschlag 1,2 vor seinem Einsatz fertig waere — dann ablesen, wie lange der Spieler danach
-        // anhalten muesste (die Klaenge nach ihrem Einsatz der Reihe nach, jede Verspaetung schiebt den Rest)
+        // LS2 a / LS2-1 a on the real job: compute in the sequence of the onsets, query the estimate every 20 ms, start
+        // as soon as every sound would be finished before its onset with a surcharge of 1.2, then read off how long the
+        // loop player would have to pause after that (the sounds in order of their onsets, every delay pushes back the
+        // rest)
         {
             toneCache().clear();
             std::vector<double> rank;
             for (int i = 0; i < procedure.soundNames.size(); ++i)
                 rank.push_back(sounds[fromSchedule[static_cast<std::size_t>(i)]].onsetS);
             ToneJob job(procedure.soundNames, kRate, [](const QString&, int, double) { return std::vector<float>{}; });
-            // in Frames wie der Spieler: das Fenster des Mitschwingens rueckt um die Strecke seiner Kraefte (31e-2)
+            // in frames like the loop player: the window of the sympathetic resonance shifts by the stretch of its
+            // forces (31e-2)
             std::vector<double> sequence = rank;
             for (double& r : sequence) r *= kRate;
             job.setSequence(sequence);
@@ -231,7 +233,8 @@ TEST_CASE("Loop start S253: waiting time until the first tone (measurement case)
             std::vector<double> doneS(static_cast<std::size_t>(procedure.soundNames.size()), -1.0);
             double startS = -1.0;
             std::optional<double> firstEstimate;
-            // was den Start aufhaelt: der erste Klang (nach Einsatz), der nicht zu schaetzen oder zu spaet ist — je Wechsel eine Zeile
+            // what holds up the start: the first sound (by onset) that cannot be estimated or is too late; one line per
+            // change
             QStringList heldUp;
             std::ptrdiff_t mostRecent = -1;
             double tonesOnlyS = -1.0;
@@ -242,7 +245,7 @@ TEST_CASE("Loop start S253: waiting time until the first tone (measurement case)
                 const ToneJob::Estimate s = job.estimate();
                 for (std::size_t i = 0; i < doneS.size(); ++i)
                     if (doneS[i] < 0.0 && s.endS[i] && *s.endS[i] <= 0.0) doneS[i] = now;
-                // MS1-2 b: ab wann waeren die Toene allein sicher (die Fenster kaemen spaeter dazu)?
+                // MS1-2 b: from when would the tones alone be safe (the windows would join later)?
                 if (tonesOnlyS < 0.0)
                 {
                     bool good = true;
@@ -314,7 +317,7 @@ TEST_CASE("Loop start S253: waiting time until the first tone (measurement case)
         out.flush();
         QFile file(QString::fromLocal8Bit(target));
         REQUIRE(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
-        file.write(report.toUtf8());  // nach jedem Loop: ein Zwischenstand
+        file.write(report.toUtf8());  // after every loop: an interim status
     }
     toneCache().clear();
 }
