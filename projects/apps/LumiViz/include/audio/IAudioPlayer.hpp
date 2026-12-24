@@ -179,28 +179,28 @@ public:
     // =========================================================================
 
     /**
-     * @brief Abspieltempo: 1.0 = wie aufgenommen, 0.5 = halb so schnell.
+     * @brief Playback tempo: 1.0 = as recorded, 0.5 = half as fast.
      *
-     * Geht ueber die Abtastrate (der Ton wird tiefer). Positionen bleiben Zeit
-     * im Titel. Meldet die Aenderung als `PlaybackTempoEvent`.
+     * Works via the sample rate (the pitch drops). Positions stay time
+     * in the title. Reports the change as `PlaybackTempoEvent`.
      */
     [[nodiscard]] virtual float tempo() const { return 1.0f; }
     virtual void setTempo(float /*tempo*/) {}
 
     // =========================================================================
-    // Pegel (Composer-Naht N17, docs/ui/Composer_Konzept.md §12.2)
+    // Level (Composer seam N17, docs/ui/Composer_Konzept.md §12.2)
     // =========================================================================
 
     /**
-     * @brief Ein zweiter Faktor neben der Lautstaerke, 0…1; Vorgabe 1.
+     * @brief A second factor beside the volume, 0…1; default 1.
      *
-     * Der Mute fuer Durchsagen (Mute-Profile, S101) blendet damit den Ton ab
-     * und wieder auf: zu hoeren ist Lautstaerke × Pegel. `volume()`, der
-     * Regler des Player-Panels, die gespeicherte Lautstaerke und das harte
-     * Mute bleiben unberuehrt; es gibt dazu kein Ereignis.
+     * The mute for announcements (mute profiles, S101) uses it to fade the sound out
+     * and in again: what is heard is volume × level. `volume()`, the
+     * control of the player panel, the saved volume and the hard
+     * mute stay untouched; there is no event for it.
      */
     [[nodiscard]] virtual float level() const { return 1.0f; }
-    virtual void setLevel(float /*pegel*/) {}
+    virtual void setLevel(float /* level */) {}
 
     // =========================================================================
     // State Queries

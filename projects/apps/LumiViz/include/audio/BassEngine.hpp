@@ -97,7 +97,7 @@ public:
     bool setVolume(AudioStreamHandle stream, float volume) override;
     bool setTempo(AudioStreamHandle stream, float factor) override;
 
-    // Mixer (Composer-Naht N12) — BASSmix
+    // Mixer (Composer seam N12) — BASSmix
     [[nodiscard]] AudioStreamHandle createMixer() override;
     [[nodiscard]] AudioStreamHandle mixerAddSource(AudioStreamHandle mixer,
                                                    const QString& filePath) override;
@@ -115,7 +115,7 @@ public:
                                                   double maxSeconds) override;
     bool decodeStereoChunks(const QString& filePath, int sampleRate, std::int64_t startMs, std::int64_t lengthMs,
                             const DecodeChunk& take) override;
-    // Aufnahme (Loop, Stufe 11b) — laeuft neben der Ausgabe, mit oder ohne `initialize`
+    // Recording (loop, stage 11b) — runs beside the output, with or without `initialize`
     [[nodiscard]] std::vector<AudioDeviceInfo> getRecordDevices() const override;
     bool recordStart(int deviceId, int sampleRate, double maxSeconds) override;
     [[nodiscard]] bool isRecording() const override;

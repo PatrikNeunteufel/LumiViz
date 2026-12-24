@@ -1,17 +1,17 @@
 /**
- * @file ZipArchiv.hpp
- * @brief Ein Zip schreiben und lesen — die einzige Stelle, die miniz kennt
- *        (docs/core-services/Datenablage_Konzept.md, Stufe A4; Entscheide
+ * @file ZipArchive.hpp
+ * @brief Write and read a zip — the only place that knows miniz
+ *        (docs/core-services/Datenablage_Konzept.md, stage A4; decisions
  *        Patrik S114: D5 a, E2 b)
  *
- * Fuer den Export und Import der eigenen Daten (`.lvdata`). Bewusst klein:
- * eine Liste von Eintraegen hinein, eine Liste heraus, alles im Speicher —
- * die Datei selbst liest und schreibt Qt. So spielen Umlaute im Pfad keine
- * Rolle (miniz oeffnete mit `fopen`), und eine halb geschriebene Datei gibt
- * es nicht (`QSaveFile`).
+ * For the export and import of the user's own data (`.lvdata`). Deliberately small:
+ * a list of entries in, a list out, everything in memory —
+ * the file itself is read and written by Qt. So umlauts in the path do not
+ * matter (miniz would open with `fopen`), and there is no half-written
+ * file (`QSaveFile`).
  *
- * Grenzen, mit Absicht: das ganze Archiv liegt im Speicher (`kZipMaxBytes`);
- * keine Ordner-Eintraege, kein Passwort.
+ * Limits, on purpose: the whole archive is in memory (`kZipMaxBytes`);
+ * no folder entries, no password.
  */
 #pragma once
 
@@ -24,32 +24,32 @@
 namespace lumi::core
 {
 
-/// Groesser wird ein Archiv nicht geschrieben und nicht gelesen.
+/// An archive larger than this is neither written nor read.
 inline constexpr qint64 kZipMaxBytes = 512LL * 1024 * 1024;
 
 struct ZipEntry
 {
-    /// Pfad im Archiv, mit `/` getrennt (`data/presets/visuals/eq/Neon.json`).
+    /// Path in the archive, separated with `/` (`data/presets/visuals/eq/Neon.json`).
     QString name;
     QByteArray data;
-    /// Wann die Datei zuletzt geaendert wurde; ungueltig = jetzt. Ein Zip
-    /// haelt die Zeit auf zwei Sekunden genau.
+    /// When the file was last changed; invalid = now. A zip
+    /// keeps the time with a precision of two seconds.
     QDateTime changed;
 
     [[nodiscard]] bool operator==(const ZipEntry&) const = default;
 };
 
-/// Die Eintraege als Zip, komprimiert. Leer = Fehler, `fehler` sagt welcher.
+/// The entries as a zip, compressed. Empty = error, `errorText` says which.
 [[nodiscard]] QByteArray alsZip(const std::vector<ZipEntry>& entries, QString* errorText = nullptr);
 
-/// Ein Zip lesen (auch eines, das ein anderes Programm geschrieben hat).
-/// Ordner-Eintraege fallen weg. false = kein lesbares Zip; `eintraege`
-/// bleibt dann, wie es war.
+/// Read a zip (also one written by another program).
+/// Folder entries are dropped. false = not a readable zip; `entries`
+/// then stays as it was.
 bool fromZip(const QByteArray& zip, std::vector<ZipEntry>& entries, QString* errorText = nullptr);
 
-/// `alsZip` in eine Datei — ganz oder gar nicht.
+/// `alsZip` to a file — completely or not at all.
 bool writeZip(const QString& filePath, const std::vector<ZipEntry>& entries, QString* errorText = nullptr);
-/// Eine Datei mit `ausZip` lesen.
+/// Read a file with `fromZip`.
 bool readZip(const QString& filePath, std::vector<ZipEntry>& entries, QString* errorText = nullptr);
 
 }  // namespace lumi::core

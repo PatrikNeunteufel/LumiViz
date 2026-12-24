@@ -10,30 +10,30 @@
  * @details
  * ## Qt6 Tutorial: Widget Self-Registration
  *
- * Widgets können sich selbst beim Programmstart registrieren.
- * Im Gegensatz zu Panels sind Widgets keine Dock-Widgets,
- * sondern können überall eingebettet werden.
+ * Widgets can register themselves at program start.
+ * In contrast to panels, widgets are not dock widgets
+ * but can be embedded anywhere.
  *
- * ### Konzepte
+ * ### Concepts
  *
- * - **Panel:** Dockbares Fenster (PlayerPanel, PlaylistPanel)
- * - **Widget:** Einbettbares Element (VolumeControl, Waveform)
- * - **Dialog:** Modales Fenster (AboutDialog, SettingsDialog)
+ * - **Panel:** Dockable window (PlayerPanel, PlaylistPanel)
+ * - **Widget:** Embeddable element (VolumeControl, Waveform)
+ * - **Dialog:** Modal window (AboutDialog, SettingsDialog)
  *
  * ### Self-Registration
  *
  * ```cpp
- * // Am Ende von VolumeWidget.cpp:
+ * // At the end of VolumeWidget.cpp:
  * REGISTER_WIDGET("volume", "Volume Control", VolumeWidget)
  * ```
  *
- * ### Verwendung
+ * ### Usage
  *
  * ```cpp
- * // Widget erstellen
+ * // Create a widget
  * auto widget = WidgetRegistry::instance().create("volume", services, parent);
  *
- * // In Layout einfügen
+ * // Insert into a layout
  * layout->addWidget(widget.release());
  * ```
  ****************************************************************************************

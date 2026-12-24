@@ -1,21 +1,21 @@
 /**
- * @file Suchordner.hpp
- * @brief Die Liste der Suchordner fuer Bilder und Texturen importierter Presets
- *        (Wunsch Patrik S116)
+ * @file SearchFolders.hpp
+ * @brief The list of search folders for images and textures of imported presets
+ *        (requested by Patrik S116)
  *
- * AVS-Presets nennen ihre Bilder (Texer, Texer II, Picture) und Videos nur beim
- * Dateinamen, MilkDrop-Presets ihre Texturen und Sprites ebenso. Gesucht wird
- * zuerst beim Preset und in den Ordnern darueber — wie bisher. Was dort nicht
- * liegt, wird in den Ordnern dieser Liste gesucht, in ihrer Reihenfolge. So
- * findet ein Preset aus einer kleinen Auswahl die Bilder einer grossen Sammlung
- * an anderem Ort.
+ * AVS presets name their images (Texer, Texer II, Picture) and videos only by
+ * file name, and so do MilkDrop presets with their textures and sprites. The search starts
+ * at the preset and in the folders above it — as before. What is not
+ * there is searched in the folders of this list, in their order. This way
+ * a preset from a small selection finds the images of a large collection
+ * in another place.
  *
- * Abgelegt in den Einstellungen unter `import/searchDirs` (eine Liste). Der
- * einzelne Ordner von frueher (`import/imageSearchDir`, S53) gilt als erster
- * Eintrag, solange die Liste noch nie geschrieben wurde.
+ * Stored in the settings under `import/searchDirs` (a list). The
+ * single folder from earlier (`import/imageSearchDir`, S53) counts as the first
+ * entry as long as the list has never been written.
  *
- * Header-only, nur QtCore — auch die Einzelprogramme (MilkdropStandalone)
- * binden es ueber `MilkdropTextureResolve.hpp` ein.
+ * Header-only, QtCore only — the standalone programs (MilkdropStandalone) also
+ * include it via `MilkdropTextureResolve.hpp`.
  */
 #pragma once
 
@@ -29,10 +29,10 @@ namespace lumi::core::searchfolders
 {
 
 inline constexpr const char* kKey = "import/searchDirs";
-/// Der einzelne Ordner bis S116.
+/// The single folder used up to S116.
 inline constexpr const char* kOldKey = "import/imageSearchDir";
 
-/// Ohne Leeres und ohne Doppelte (ohne Gross/Klein, wie Windows), Trennzeichen einheitlich.
+/// Without empty ones and without duplicates (case-insensitive, like Windows), uniform separators.
 [[nodiscard]] inline QStringList cleaned(const QStringList& folder)
 {
     QStringList clean;
@@ -45,18 +45,18 @@ inline constexpr const char* kOldKey = "import/imageSearchDir";
     return clean;
 }
 
-/// Die Suchordner in ihrer Reihenfolge. Ordner, die es gerade nicht gibt
-/// (ein Laufwerk ist nicht angeschlossen), stehen mit darin.
+/// The search folders in their order. Folders that currently do not exist
+/// (a drive is not connected) are included.
 [[nodiscard]] inline QStringList list()
 {
     const QSettings settings;
     if (settings.contains(QLatin1String(kKey)))
         return cleaned(settings.value(QLatin1String(kKey)).toStringList());
-    // noch nie geschrieben: der einzelne Ordner von frueher
+    // never written yet: the single folder from earlier
     return cleaned({settings.value(QLatin1String(kOldKey)).toString()});
 }
 
-/// Die Liste setzen (auch eine leere: dann gilt der alte Ordner nicht mehr).
+/// Set the list (even an empty one: the old folder then no longer applies).
 inline void setList(const QStringList& folder)
 {
     QSettings settings;
@@ -64,9 +64,9 @@ inline void setList(const QStringList& folder)
     settings.remove(QLatin1String(kOldKey));
 }
 
-/// Eine Datei in den Suchordnern finden: `name` wie genannt (auch mit
-/// Unterordner) oder nur ihr Dateiname, je Ordner direkt darin. Leer = in
-/// keinem.
+/// Find a file in the search folders: `name` as given (also with a
+/// subfolder) or only its file name, directly in each folder. Empty = in
+/// none.
 [[nodiscard]] inline QString findFile(const QString& name, const QStringList& folder)
 {
     if (name.isEmpty()) return {};
@@ -84,4 +84,4 @@ inline void setList(const QStringList& folder)
     return findFile(name, list());
 }
 
-}  // namespace lumi::core::suchordner
+}  // namespace lumi::core::searchfolders

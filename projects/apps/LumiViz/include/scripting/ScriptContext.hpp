@@ -110,18 +110,18 @@ public:
     void gmbWrite(std::int64_t index, double value) { m_gmegabuf[index] = value; }
 
     // =========================================================================
-    // rand() — EIN Strom je Preset (S49)
+    // rand() — ONE stream per preset (S49)
     // =========================================================================
 
     /**
-     * @brief Naechster Wert des AVS-Zufallsstroms (0..32767)
+     * @brief Next value of the AVS random stream (0..32767)
      *
-     * NSEEL `rand(x)` ist `rand()%max(x,1)` (nseel-cfunc.c:54), also die
-     * `rand()` der MSVC-Laufzeit — und AVS ruft in unserem Vergleichspfad nie
-     * `srand()`, der Strom startet also reproduzierbar bei Seed 1. Nachgebaut
-     * ist hier genau deren LCG. Entscheidend ist ausserdem, dass es EIN Strom
-     * je Preset ist: zwei Skripte, die nacheinander ziehen, bekommen
-     * verschiedene Werte (S45-Befund Ego-Doppelscope) — genau wie im Original.
+     * NSEEL `rand(x)` is `rand()%max(x,1)` (nseel-cfunc.c:54), that is the
+     * `rand()` of the MSVC runtime — and AVS never calls `srand()` in our comparison
+     * path, so the stream starts reproducibly at seed 1. Reproduced
+     * here is exactly its LCG. It is also essential that there is ONE stream
+     * per preset: two scripts that draw one after the other get
+     * different values (S45 finding Ego double scope) — exactly as in the original.
      */
     [[nodiscard]] int nextRand()
     {
@@ -129,18 +129,18 @@ public:
         return static_cast<int>((m_randState >> 16) & 0x7fffu);
     }
 
-    /// @brief Strom auf den Prozessstart-Zustand zuruecksetzen (Preset-Wechsel)
+    /// @brief Reset the stream to the state at process start (preset change)
     void resetRandom() { m_randState = 1u; }
 
-    /// @brief Roher LCG-Zustand — fuer Effekte, die den Strom im Shader
-    ///        fortschreiben (Scatter zieht je Pixel einen Wert)
+    /// @brief Raw LCG state — for effects that continue the stream in the
+    ///        shader (Scatter draws one value per pixel)
     [[nodiscard]] std::uint32_t randState() const { return m_randState; }
 
     /**
-     * @brief n Zuege ueberspringen (affine Potenzierung, O(log n))
+     * @brief Skip n draws (affine exponentiation, O(log n))
      *
-     * Die Abbildung x -> a*x + c ist affin; ihre n-te Iteration ist wieder
-     * affin und laesst sich per Binaerexponentiation zusammensetzen.
+     * The mapping x -> a*x + c is affine; its n-th iteration is again
+     * affine and can be composed by binary exponentiation.
      */
     void skipRandom(std::uint32_t n)
     {
@@ -163,18 +163,18 @@ public:
     }
 
     // =========================================================================
-    // rand() im MilkDrop-Dialekt (S80) — ns-eel2: MT19937 + Kommazahl
+    // rand() in the MilkDrop dialect (S80) — ns-eel2: MT19937 + decimal
     // =========================================================================
 
-    /// @brief Nutzt dieser Kontext das MilkDrop-`rand()` (NseelZufall.hpp)
-    ///        statt des AVS-Stroms? Setzt der MilkDrop-Host je Preset.
+    /// @brief Does this context use the MilkDrop `rand()` (NseelRandom.hpp)
+    ///        instead of the AVS stream? Set by the MilkDrop host per preset.
     [[nodiscard]] bool milkdropRand() const { return m_milkdropRand; }
     void setMilkdropRand(bool an) { m_milkdropRand = an; }
 
-    /// @brief `rand(x)` wie ns-eel2: Kommazahl in [0, floor(max(x,1))]
+    /// @brief `rand(x)` as in ns-eel2: decimal in [0, floor(max(x,1))]
     [[nodiscard]] double nextMilkRand(double x) { return m_nseel.rand(x); }
 
-    /// @brief Zuege des MilkDrop-Stroms seit Preset-Start (Stromabgleich S80)
+    /// @brief Draws of the MilkDrop stream since the preset start (stream matching S80)
     [[nodiscard]] std::uint64_t milkRandDraws() const { return m_nseel.draws(); }
 
     void reset()

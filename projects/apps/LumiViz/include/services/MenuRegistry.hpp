@@ -8,9 +8,9 @@
  * @version 1.0.0
  *
  * @details
- * ## Qt6 Tutorial: Dynamische Menüs
+ * ## Qt6 Tutorial: Dynamic Menus
  *
- * Das MenuRegistry ermöglicht das deklarative Aufbauen von Menüs:
+ * The MenuRegistry allows menus to be built declaratively:
  *
  * ```
  * MenuBar (toplevel)
@@ -26,16 +26,16 @@
  *     └── About (item)
  * ```
  *
- * ### Konzepte
+ * ### Concepts
  *
- * - **Container:** Sichtbares Submenü (File, View, Help)
- * - **Group:** Unsichtbar, erzeugt Separator zwischen Gruppen
- * - **Item:** Klickbarer Eintrag mit Callback
+ * - **Container:** Visible submenu (File, View, Help)
+ * - **Group:** Invisible, creates a separator between groups
+ * - **Item:** Clickable entry with callback
  *
  * ### Self-Registration
  *
  * ```cpp
- * // In irgendeiner .cpp Datei:
+ * // In any .cpp file:
  * REGISTER_MENU_CONTAINER("menu.file", "File", "toplevel", 100)
  * REGISTER_MENU_ITEM("menu.file.exit", "Exit", "menu.file", 900,
  *     [](ServiceContainer& svc) { QApplication::quit(); })
@@ -124,13 +124,13 @@ struct MenuItemDesc : MenuBaseDesc
     using IsEnabled = std::function<bool(ServiceContainer&)>;
     IsEnabled isEnabled;
 
-    /// Keyboard shortcut (e.g., "Ctrl+O") — eine Taste, die NUR das Menue kennt
+    /// Keyboard shortcut (e.g., "Ctrl+O") — a key that ONLY the menu knows
     std::string shortcut;
 
-    /// Hotkey-Aktion der `ShortcutRegistry` (z. B. "view.karaoke"), deren
-    /// aktuelle Taste das Menue nur ANZEIGT; ausgeloest wird sie vom Filter des
-    /// `ShortcutManager` (Hotkey_Konzept §9.5, Entscheid Patrik S60, gebaut
-    /// S129). Dann bleibt `shortcut` leer — eine Taste, eine Wahrheit.
+    /// Hotkey action of the `ShortcutRegistry` (e.g. "view.karaoke") whose
+    /// current key the menu only DISPLAYS; it is triggered by the filter of the
+    /// `ShortcutManager` (Hotkey_Konzept §9.5, decision Patrik S60, built
+    /// S129). `shortcut` then stays empty — one key, one source of truth.
     std::string hotkeyAction{};
 };
 

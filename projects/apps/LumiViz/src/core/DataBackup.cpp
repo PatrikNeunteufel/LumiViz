@@ -1,6 +1,6 @@
 /**
- * @file Datensicherung.cpp
- * @brief Die eigenen Daten exportieren und importieren (Datenablage_Konzept.md, A4)
+ * @file DataBackup.cpp
+ * @brief Export and import the user's own data (Datenablage_Konzept.md, A4)
  */
 
 #include "core/DataBackup.hpp"
@@ -30,8 +30,8 @@ const QString kManifest = QStringLiteral("manifest.json");
 const QString kSettings = QStringLiteral("settings.json");
 const QString kData = QStringLiteral("data/");
 
-/// Ein Pfad aus einem Archiv, dem man trauen darf: relativ, mit `/`, ohne
-/// `.`/`..`, ohne Laufwerk, ohne leeres Stueck.
+/// A path from an archive that can be trusted: relative, with `/`, without
+/// `.`/`..`, without drive, without an empty segment.
 bool isPathOk(const QString& rel)
 {
     if (rel.isEmpty() || rel.startsWith(QLatin1Char('/')) || rel.endsWith(QLatin1Char('/'))) return false;
@@ -42,7 +42,7 @@ bool isPathOk(const QString& rel)
     });
 }
 
-/// Der Bereich, in dessen Ordner `rel` liegt und der die Datei auch nimmt.
+/// The area in whose folder `rel` lies and which also accepts the file.
 const Area* areaOf(const QString& rel)
 {
     const QString name = rel.mid(rel.lastIndexOf(QLatin1Char('/')) + 1);
@@ -95,7 +95,7 @@ Archive readArchive(const QString& file)
     return archive;
 }
 
-// --- Einstellungen: Wert <-> JSON --------------------------------------------
+// --- Settings: value <-> JSON ------------------------------------------------
 
 QJsonValue alsJson(const QVariant& entryValue)
 {
@@ -161,27 +161,27 @@ const std::vector<Area>& areas()
         {QStringLiteral("nodepresets"), QStringLiteral("Module presets"), {QStringLiteral("nodepresets")}, {}, true},
         {QStringLiteral("shadertemplates"), QStringLiteral("Shader templates"), {QStringLiteral("shadertemplates")},
          {}, true},
-        // `current.lvkar` ist der laufende Stand der Karaoke-Ebene, kein Preset
+        // `current.lvkar` is the current status of the karaoke layer, not a preset
         {QStringLiteral("karaoke"), QStringLiteral("Karaoke presets and trails"), {QStringLiteral("karaoke")},
          {QStringLiteral("current.lvkar")}, true},
         {QStringLiteral("composer"), QStringLiteral("Composer fades, shapes, mutes"), {QStringLiteral("composer")},
          {}, true},
         {QStringLiteral("shadertoy"), QStringLiteral("Shadertoy imports"), {QStringLiteral("shadertoy")}, {}, true},
         {QStringLiteral("instruments"), QStringLiteral("Instruments"), {QStringLiteral("instruments")}, {}, true},
-        // eigene Kits (Loop, Stufe 21a; Entscheid K3 a, S123): Muster nennen sie als `user:<name>`
+        // own kits (loop, stage 21a; decision K3 a, S123): patterns name them as `user:<name>`
         {QStringLiteral("kits"), QStringLiteral("Kits"), {QStringLiteral("kits")}, {}, true},
-        // eigene Akkorde (Loop, Stufe 26a; Entscheid S-T3 a, S137): Griffbilder und Voicings als `user:<name>`
+        // own chords (loop, stage 26a; decision S-T3 a, S137): chord diagrams and voicings as `user:<name>`
         {QStringLiteral("chords"), QStringLiteral("Chords"), {QStringLiteral("chords")}, {}, true},
-        // eigene Muster, Clips und Spuren (Loop, Stufe 33; Entscheid PE1-1 a, S167): `.lvpattern`
-        // unter `patterns`, `.lvclip` und `.lvtrack` unter `tracks`
+        // own patterns, clips and tracks (loop, stage 33; decision PE1-1 a, S167): `.lvpattern`
+        // under `patterns`, `.lvclip` and `.lvtrack` under `tracks`
         {QStringLiteral("patterns"), QStringLiteral("Patterns"), {QStringLiteral("patterns")}, {}, true},
         {QStringLiteral("tracks"), QStringLiteral("Tracks and clips"), {QStringLiteral("tracks")}, {}, true},
-        // eigene Samples (Loop, Stufe 11a; Entscheid S1 a): Instrumente nennen sie als `user:<name>`
+        // own samples (loop, stage 11a; decision S1 a): instruments name them as `user:<name>`
         {QStringLiteral("samples"), QStringLiteral("Samples"), {QStringLiteral("samples")}, {}, true},
-        // eigene Formen (Klang aus einer Form, Stufe 19a; Entscheid D2 a): Schichten nennen sie als `user:<name>`
+        // own shapes (sound from a shape, stage 19a; decision D2 a): layers name them as `user:<name>`
         {QStringLiteral("shapes"), QStringLiteral("Shapes"), {QStringLiteral("contours")}, {}, true},
-        // geladene Songtexte mit den Versaetzen (`offsets.json`); `notfound.json`
-        // merkt nur Fehlsuchen
+        // loaded lyrics with the offsets (`offsets.json`); `notfound.json`
+        // only remembers failed searches
         {QStringLiteral("lyrics"), QStringLiteral("Downloaded lyrics"), {QStringLiteral("lyrics")},
          {QStringLiteral("notfound.json")}, false},
     };
@@ -222,24 +222,24 @@ std::vector<File> collect(const QString& userFolder, const Area& range)
     return files;
 }
 
-// --- Einstellungen ----------------------------------------------------------
+// --- Settings ---------------------------------------------------------------
 
 bool isSettingIncluded(const QString& key)
 {
-    // ganze Gruppen
+    // whole groups
     static const QStringList kGroups = {
         QStringLiteral("shortcuts/"),
         QStringLiteral("milkdrop/"),
         QStringLiteral("configpanel/preview/"),
     };
-    // einzelne Schluessel
+    // single keys
     static const QSet<QString> kSingle = {
         QStringLiteral("effectPalette/favorites"),
         QStringLiteral("effectPalette/recent"),
-        // das Fenster „Instruments" (S114, Stufe 14c): Namen, wie ein Muster sie nennt
+        // the "Instruments" window (S114, stage 14c): names as a pattern names them
         QStringLiteral("instrumentPalette/favorites"),
         QStringLiteral("instrumentPalette/recent"),
-        // E1 a: Favoriten der Presets, volle Dateipfade — sie gehen mit, wie sie sind
+        // E1 a: favorites of the presets, full file paths — they go along as they are
         QStringLiteral("presets/chain/favorites"),
         QStringLiteral("presets/karaoke/favorites"),
         QStringLiteral("player/shuffle"),
@@ -331,7 +331,7 @@ ExportResult exportData(const QString& userFolder, const ExportSelection& choice
         {QStringLiteral("groups"), groups},
         {QStringLiteral("settings"), choice.settings},
     };
-    // das Manifest zuerst: wer die Datei von Hand oeffnet, sieht es oben
+    // the manifest first: whoever opens the file by hand sees it at the top
     entries.insert(entries.begin(),
                      {kManifest, QJsonDocument(manifest).toJson(QJsonDocument::Indented), QDateTime()});
     if (choice.settings)
@@ -418,12 +418,12 @@ QString nameWithNumber(const QString& rel, const std::function<bool(const QStrin
     const int cut = rel.lastIndexOf(QLatin1Char('/')) + 1;
     const QString folder = rel.left(cut);
     const QString file = rel.mid(cut);
-    // die Endung ist, was nach dem letzten Punkt steht — `Neon.v2.json` -> `Neon.v2 (2).json`
+    // the extension is what follows the last dot — `Neon.v2.json` -> `Neon.v2 (2).json`
     const int point = file.lastIndexOf(QLatin1Char('.'));
     const QString naturalNote = point > 0 ? file.left(point) : file;
     const QString extension = point > 0 ? file.mid(point) : QString();
-    // `<stamm>_<zahl>` (S125, P6 a): ein eigener Name traegt nur a-z, Ziffern und `_`
-    // und hoechstens 64 Zeichen (`istEigenerName`) — so wie `nimmZuEigenenInstrumenten`
+    // `<naturalNote>_<number>` (S125, P6 a): an own name only has a-z, digits and `_`
+    // and at most 64 characters (`isOwnName`) — just like `addToOwnInstruments`
     for (int number = 2;; ++number)
     {
         const QString attempt = folder + QStringLiteral("%1_%2%3").arg(naturalNote.left(60)).arg(number).arg(extension);
@@ -446,7 +446,7 @@ ImportResult importData(const QString& file, const QString& userFolder, const Im
         return result;
     }
     const QDir root(userFolder);
-    QSet<QString> written;  // was dieser Import schon angelegt hat (klein geschrieben)
+    QSet<QString> written;  // what this import has already created (in lower case)
 
     const auto write = [&](const QString& rel, const ZipEntry& entry) {
         const QString filePath = root.filePath(rel);
@@ -454,7 +454,7 @@ ImportResult importData(const QString& file, const QString& userFolder, const Im
         QSaveFile target(filePath);
         if (!target.open(QIODevice::WriteOnly) || target.write(entry.data) != entry.data.size() || !target.commit())
             return false;
-        // das Datum der Datei mitnehmen: ein spaeterer Import vergleicht damit
+        // take the date of the file along: a later import compares with it
         if (entry.changed.isValid())
         {
             QFile applied(filePath);
@@ -526,4 +526,4 @@ ImportResult importData(const QString& file, const QString& userFolder, const Im
     return result;
 }
 
-}  // namespace lumi::core::datensicherung
+}  // namespace lumi::core::databackup

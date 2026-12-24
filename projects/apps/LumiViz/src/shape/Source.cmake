@@ -2,9 +2,9 @@
 # Source.cmake for src/shape/
 # CMake Architecture V2 - App-Container Template
 # ==============================================================================
-# Klang aus einer Form (docs/audio/Shape_Konzept.md): die Zeichnung aus
-# Konturen, die Datei `.lvcontour`, die Reihe. Nicht unter loop/: auch die
-# Visuals lesen die Form.
+# Sound from a shape (docs/audio/Shape_Konzept.md): the drawing made of
+# contours, the file `.lvcontour`, the series. Not under loop/: the
+# visuals read the shape too.
 # ==============================================================================
 
 dbg(DBG_OFTEN

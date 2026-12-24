@@ -1,18 +1,18 @@
 /**
- * @file Zeichnen.hpp
- * @brief Klang aus einer Form: was die Werkzeuge Pen und Move point im Fenster
- *        Edit shape mit einem Pfad tun (docs/audio/Shape_Konzept.md §8, §8a;
- *        Stufe 20a; Entscheid Patrik Z1 a, S122)
+ * @file Drawing.hpp
+ * @brief Sound from a shape: what the tools Pen and Move point in the
+ *        Edit shape window do with a path (docs/audio/Shape_Konzept.md §8, §8a;
+ *        stage 20a; decision Patrik Z1 a, S122)
  *
- * **Pen:** ein Zug frei Hand wird geglaettet, auf wenige Ankerpunkte
- * vereinfacht und als Kurven durch diese Punkte angehaengt; ein Klick haengt
- * eine gerade Strecke an. Beides mischt sich in einem Pfad.
+ * **Pen:** a freehand stroke is smoothed, simplified to a few anchor
+ * points and appended as curves through these points; a click appends
+ * a straight line segment. Both can be mixed in one path.
  *
- * **Move point:** die Ankerpunkte eines Pfads sind die Enden seiner Strecken
- * und Kurven; wird einer geschoben, gehen die Griffe der Kurven daneben mit, so
- * dass die Kurve ihre Gestalt behaelt.
+ * **Move point:** the anchor points of a path are the ends of its line segments
+ * and curves; if one is moved, the handles of the curves beside it move along, so
+ * that the curve keeps its form.
  *
- * Kein Widget, keine Qt-Anwendung: alles in den Koordinaten der Zeichnung.
+ * No widget, no Qt application: everything in the coordinates of the drawing.
  */
 #pragma once
 
@@ -24,34 +24,34 @@
 namespace lumi::shape
 {
 
-/// Einen Zug frei Hand anhaengen. Ist `pfad` leer, beginnt er am ersten Punkt
-/// des Zugs; sonst fuehrt eine gerade Strecke vom letzten Punkt zum Anfang des
-/// Zugs. Der Zug wird geglaettet und so vereinfacht, dass kein Punkt weiter als
-/// `toleranz` vom Gezogenen abweicht; durch die uebrigen Punkte laufen Kurven.
-/// Zurueck: so viele Ankerpunkte kamen dazu.
+/// Append a freehand stroke. If `path` is empty, it starts at the first point
+/// of the stroke; otherwise a straight line segment leads from the last point to the start of the
+/// stroke. The stroke is smoothed and simplified so that no point deviates by more than
+/// `tolerance` from what was drawn; curves run through the remaining points.
+/// Returns how many anchor points were added.
 int appendFreehand(QPainterPath& path, const std::vector<QPointF>& tension, double tolerance);
 
-/// Eine gerade Strecke zu `punkt` anhaengen (ein Klick mit Pen); ein leerer
-/// Pfad beginnt dort. Liegt der Punkt auf dem letzten, geschieht nichts.
-/// Zurueck: true = ein Ankerpunkt kam dazu.
+/// Append a straight line segment to `point` (a click with Pen); an empty
+/// path starts there. If the point lies on the last one, nothing happens.
+/// Returns true = an anchor point was added.
 bool appendCorner(QPainterPath& path, QPointF point);
 
-/// Die Ankerpunkte eines Pfads, in seiner Reihenfolge — bei einem
-/// geschlossenen Zug ohne den letzten, der auf dem ersten liegt.
+/// The anchor points of a path, in its order — for a
+/// closed path without the last one, which lies on the first.
 [[nodiscard]] std::vector<QPointF> anchorPoints(const QPainterPath& path);
 
-/// Laesst sich daraus eine Kontur schliessen: mindestens drei Ankerpunkte,
-/// oder zwei mit einer Kurve dazwischen?
+/// Can a contour be closed from it: at least three anchor points,
+/// or two with a curve in between?
 [[nodiscard]] bool canBeClosed(const QPainterPath& path);
 
-/// Der Ankerpunkt, der `punkt` am naechsten liegt, wenn nicht weiter als
-/// `radius`; -1 = keiner.
+/// The anchor point nearest to `point`, if not farther away than
+/// `radius`; -1 = none.
 [[nodiscard]] int nearestAnchor(const QPainterPath& path, QPointF point, double radius);
 
-/// Den Ankerpunkt `anker` (wie `ankerpunkte` zaehlt) nach `ziel` schieben; die
-/// Griffe der Kurven, die an ihm haengen, gehen um dasselbe Stueck mit. Bei
-/// einem geschlossenen Zug geht der Anfang mit dem Ende. false = es gibt den
-/// Punkt nicht; `pfad` bleibt.
+/// Move the anchor point `anchor` (counted as in `anchorPoints`) to `target`; the
+/// handles of the curves attached to it move along by the same amount. In
+/// a closed path the start moves with the end. false = the point does
+/// not exist; `path` stays.
 bool moveAnchor(QPainterPath& path, int anchor, QPointF target);
 
 }  // namespace lumi::shape

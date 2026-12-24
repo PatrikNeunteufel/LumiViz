@@ -1,35 +1,35 @@
 /**
- * @file Tonform.hpp
- * @brief Klang aus einer Form: eine Zeichnung so aufbereitet, dass eine Schicht
- *        sie spielen kann — eine Kontur, oder alle gewaehlten nacheinander in
- *        einem Umlauf (docs/audio/Shape_Konzept.md §5 und §9; Stufe 19c;
- *        Entscheide Patrik B2 d, S120, und T1 a, S121)
+ * @file ToneShape.hpp
+ * @brief Sound from a shape: a drawing prepared so that a layer can
+ *        play it — one contour, or all selected ones one after another in
+ *        one round trip (docs/audio/Shape_Konzept.md §5 and §9; stage 19c;
+ *        decisions Patrik B2 d, S120, and T1 a, S121)
  *
- * **Eine Kontur:** um ihren Schwerpunkt gelegt (kein Gleichanteil im Ton) und
- * so gross gemacht, dass ihr **fernster Punkt den Abstand 1** zur Mitte hat
- * (T1 a) — dann bleibt die Spitze des Tons bei jedem Winkel bei hoechstens
- * rund 1.
+ * **One contour:** placed around its centroid (no DC component in the tone) and
+ * scaled so that its **farthest point has distance 1** from the center
+ * (T1 a) — then the peak of the tone stays at most
+ * about 1 at every angle.
  *
- * **Mehrere Konturen (As one path, B2 d):** jede behaelt ihre eigene Reihe und
- * ihre Lage in der Zeichnung; ein Umlauf des Stifts ist auf sie verteilt, nach
- * ihrer Laenge, dazwischen je ein kurzer gerader Sprung (`kSprungAnteil` des
- * Umlaufs). Gesprungen wird in Reihenfolge der Liste (B1, die Vorgabe): von der
- * ersten zur zweiten dort, wo sie sich am naechsten kommen; jede weitere wird
- * an dem Punkt betreten, der dem letzten am naechsten liegt; eine Kontur wird
- * an dem Punkt verlassen, an dem sie betreten wurde. Der Mittelwert des ganzen
- * Wegs liegt im Nullpunkt, der fernste Punkt hat den Abstand 1.
- * **Shortest** (B1 a, Stufe 20d): Reihenfolge und Tore so, dass alle Spruenge
- * zusammen kurz sind — eine Naeherung (abwechselnd Tore und 2-opt), die erste
- * Kontur der Liste bleibt vorn. **Von Hand** (B1 d, G2 a): der Stift faehrt
- * die Bruecken als Baum ab — an einer Bruecke verlaesst er die Kontur, faehrt
- * die andere mit allem, was an ihr haengt, und kommt an derselben Stelle
- * zurueck; eine Kontur mit zwei Bruecken wird so unterwegs verlassen. Was
- * keine Bruecke erreicht, kommt in Reihenfolge der Liste dazu.
+ * **Several contours (As one path, B2 d):** each keeps its own series and
+ * its placement in the drawing; one round trip of the pen is distributed over them by
+ * their length, with a short straight jump between each (`kJumpShare` of the
+ * round trip). The jumps follow the order of the list (B1, the default): from the
+ * first to the second where they come closest to each other; every further one is
+ * entered at the point nearest to the last one; a contour is
+ * left at the point where it was entered. The mean of the whole
+ * way is at the origin, the farthest point has distance 1.
+ * **Shortest** (B1 a, stage 20d): order and gates such that all jumps
+ * together are short — an approximation (alternately gates and 2-opt), the first
+ * contour of the list stays in front. **By hand** (B1 d, G2 a): the pen walks
+ * the bridgings as a tree — at a bridging it leaves the contour, travels
+ * the other one with everything attached to it, and comes back at the same
+ * position; a contour with two bridgings is thus left on the way. What
+ * no bridging reaches is added in the order of the list.
  *
- * Aufbereiten kostet (abtasten, Reihe bis zur 512. Harmonischen) — `tonformFuer`
- * merkt sich das Ergebnis je Nennung und Kontur.
+ * Preparing is costly (sampling, series up to the 512th harmonic) — `toneShapeFor`
+ * remembers the result per reference and contour.
  *
- * Kein Widget, keine Audio-Engine, keine Qt-Anwendung.
+ * No widget, no audio engine, no Qt application.
  */
 #pragma once
 
@@ -45,57 +45,58 @@
 namespace lumi::shape
 {
 
-/// So viel vom Umlauf nimmt ein Sprung zwischen zwei Konturen (As one path).
+/// A jump between two contours takes this much of the round trip (As one path).
 inline constexpr double kJumpShare = 0.003;
 
-/// Ein Stueck der Form, wie der Ton es braucht: eine Kontur, einmal ganz
-/// herum — oder bei Spruengen von Hand ein Teil davon (Stufe 20d).
+/// A piece of the shape as the tone needs it: one contour, once all the way
+/// around — or with jumps by hand a part of it (stage 20d).
 struct ToneContour
 {
-    Series series;          ///< mit `mitte`: ihre Lage im gemeinsamen Bild
-    double share = 1.0;  ///< so viel vom Umlauf gehoert ihr
-    double start = 0.0;   ///< hier (0 … 1 auf ihrem Zug) wird sie betreten
-    double keyRange = 1.0;  ///< so viel der Kontur ab `start`; 1 = ganz herum, verlassen wird sie, wo sie betreten wurde
+    Series series;          ///< with `center`: its placement in the common image
+    double share = 1.0;  ///< this much of the round trip belongs to it
+    double start = 0.0;   ///< it is entered here (0 … 1 on its path)
+    double keyRange = 1.0;  ///< this much of the contour from `start` on; 1 = all the way around, it is left where it
+                            ///< was entered
 };
 
 struct ToneShape
 {
     std::vector<ToneContour> contours;
-    double jump = 0.0;  ///< Anteil eines Sprungs am Umlauf; 0 bei einer Kontur
+    double jump = 0.0;  ///< Share of a jump in the round trip; 0 with one contour
 
     [[nodiscard]] bool empty() const { return contours.empty(); }
 };
 
-/// Die Form zu einer Zeichnung. `kontur` = 0: jede Kontur mit Haken, in
-/// Reihenfolge der Liste, als ein Pfad; sonst die eine mit dieser Kennung
-/// (auch ohne Haken). Leer = keine solche Kontur.
+/// The shape for a drawing. `contour` = 0: every contour with a check mark, in
+/// the order of the list, as one path; otherwise the one with this id
+/// (also without a check mark). Empty = no such contour.
 [[nodiscard]] ToneShape toneShape(const Drawing& drawing, int contour);
 
-/// Der Ort des Stifts an der Stelle `umlauf` (0 … 1, laeuft um) mit
-/// `harmonische` Teiltoenen je Kontur. `hoechste` ist die Grenze fuer eine
-/// Kontur, der der ganze Umlauf gehoert: eine, die nur einen Teil bekommt, wird
-/// entsprechend schneller durchlaufen und traegt anteilig weniger (mindestens
-/// einen Teilton).
+/// The place of the pen at position `roundTrip` (0 … 1, wraps around) with
+/// `harmonics` partials per contour. `highest` is the limit for a
+/// contour that owns the whole round trip: one that gets only a part is
+/// traversed correspondingly faster and carries proportionally fewer (at least
+/// one partial).
 [[nodiscard]] Point toneValue(const ToneShape& form, double roundTrip, double harmonics, double highest = kHarmonicsMax);
 
-/// Die Spruenge des Stifts bei All, one path, wie die Art der Zeichnung sie
-/// legt (`Zeichnung::spruenge`): je Sprung von wo nach wo, in den Koordinaten
-/// der Zeichnung (y nach unten) — fuer das Bild im Fenster Edit shape. Leer
-/// bei weniger als zwei Konturen mit Haken.
+/// The jumps of the pen with All, one path, as the kind of the drawing places
+/// them (`Drawing::jumps`): per jump from where to where, in the coordinates
+/// of the drawing (y downward) — for the image in the Edit shape window. Empty
+/// with fewer than two contours with a check mark.
 [[nodiscard]] std::vector<std::pair<QPointF, QPointF>> jumpLines(const Drawing& drawing);
 
-/// Darf eine Bruecke von Hand die beiden Konturen verbinden (G2 a)? false =
-/// dieselbe Kontur, eine gibt es nicht, oder die vorhandenen Bruecken
-/// verbinden sie schon (auch ueber andere) — sie schloesse einen Ring.
+/// May a bridging by hand connect the two contours (G2 a)? false =
+/// the same contour, one does not exist, or the existing bridgings
+/// already connect them (also via others) — it would close a ring.
 [[nodiscard]] bool bridgingAllowed(const Drawing& drawing, int from, int to);
 
-/// Die Form, die eine Schicht nennt (`holeZeichnung`), aufbereitet und gemerkt.
-/// nullptr = nicht gefunden, nicht lesbar oder ohne die genannte Kontur — auch
-/// das wird gemerkt, bis `vergissTonformen` laeuft.
+/// The shape that a layer refers to (`getDrawing`), prepared and remembered.
+/// nullptr = not found, not readable or without the given contour — this is
+/// remembered too, until `forgetToneShapes` runs.
 [[nodiscard]] std::shared_ptr<const ToneShape> toneShapeFor(const QString& ref, int contour);
 
-/// Das Gemerkte verwerfen: eine Zeichnung ist geschrieben oder geloescht, oder
-/// der Ordner der eigenen hat gewechselt. `Kontur.cpp` ruft es selbst.
+/// Discard what is remembered: a drawing has been written or deleted, or
+/// the folder of the own ones has changed. `Contour.cpp` calls it itself.
 void forgetToneShapes();
 
 }  // namespace lumi::shape

@@ -1,23 +1,23 @@
 /**
- * @file EinzelInstanz.hpp
- * @brief Eine laufende App je Exe-Datei; ein zweiter Start gibt seine Datei
- *        an die laufende ab (S101, Entscheide Patrik X1: a, X1b: a)
+ * @file SingleInstance.hpp
+ * @brief One running app per exe file; a second start hands its file
+ *        over to the running one (S101, decisions Patrik X1: a, X1b: a)
  *
- * Der Explorer startet fuer jeden Doppelklick das Programm neu. Damit die
- * Datei im laufenden LumiViz ankommt, statt ein zweites zu oeffnen:
+ * Explorer starts the program anew for every double click. So that the
+ * file arrives in the running LumiViz instead of opening a second one:
  *
- *  - Der erste Start nimmt eine Sperre (eine Sperrdatei im Temp-Ordner) und
- *    lauscht unter einem Namen (lokaler Kanal, `QLocalServer`).
- *  - Jeder weitere Start derselben Exe bekommt die Sperre nicht, schickt den
- *    Pfad seiner Datei (oder nichts) an die laufende App und beendet sich.
+ *  - The first start takes a lock (a lock file in the temp folder) and
+ *    listens under a name (local channel, `QLocalServer`).
+ *  - Every further start of the same exe does not get the lock, sends the
+ *    path of its file (or nothing) to the running app and quits.
  *
- * **Je Exe-Datei:** der Name haengt am Pfad der Exe und am Benutzer. Zwei
- * verschiedene Builds (Debug, Testing, Release) laufen nebeneinander, zweimal
- * dieselbe Exe nicht. Der Schalter `--new-instance` umgeht das Ganze.
+ * **Per exe file:** the name depends on the path of the exe and on the user. Two
+ * different builds (Debug, Testing, Release) run side by side, the same exe
+ * twice does not. The switch `--new-instance` bypasses all of this.
  *
- * **Grenze:** haelt eine App die Sperre, antwortet aber innerhalb der Geduld
- * nicht (sie haengt oder faehrt gerade erst hoch und lauscht noch nicht),
- * laeuft der neue Start fuer sich weiter (`Rolle::Allein`), ohne zu lauschen.
+ * **Limit:** if an app holds the lock but does not answer within the
+ * patience time (it hangs or is just starting up and not listening yet),
+ * the new start runs on by itself (`Role::Alone`) without listening.
  */
 #pragma once
 
@@ -40,33 +40,33 @@ class SingleInstance : public QObject
 public:
     enum class Role
     {
-        First,       ///< diese App ist die laufende und lauscht
-        HandedOver,  ///< eine andere laeuft und hat die Datei bekommen — beenden
-        Alone       ///< eine andere haelt die Sperre, war aber nicht zu erreichen
+        First,       ///< this app is the running one and listens
+        HandedOver,  ///< another one is running and has received the file — quit
+        Alone       ///< another one holds the lock but could not be reached
     };
 
     explicit SingleInstance(QObject* parent = nullptr);
     ~SingleInstance() override;
 
-    /// Der Name fuer diese Exe und diesen Benutzer. Gross- und Kleinschreibung
-    /// und die Art der Trennzeichen im Pfad spielen keine Rolle.
+    /// The name for this exe and this user. Case and
+    /// the kind of separators in the path do not matter.
     [[nodiscard]] static QString nameFor(const QString& exePath);
-    /// Die Sperrdatei zu einem Namen (Temp-Ordner).
+    /// The lock file for a name (temp folder).
     [[nodiscard]] static QString lockFile(const QString& name);
-    /// Steht `--new-instance` unter den Argumenten?
+    /// Is `--new-instance` among the arguments?
     [[nodiscard]] static bool newInstanceRequested(const QStringList& arguments);
 
-    /// Die Sperre nehmen und lauschen — oder `datei` (leer = nur das Fenster
-    /// nach vorn) an die laufende App geben. `geduldMs`: so lange wird eine
-    /// App, die die Sperre haelt, zu erreichen versucht.
+    /// Take the lock and listen — or hand `file` (empty = only bring the window
+    /// to the front) over to the running app. `patienceMs`: this is how long an
+    /// app that holds the lock is tried to be reached.
     Role start(const QString& name, const QString& file, int patienceMs = 3000);
 
 Q_SIGNALS:
-    /// Ein weiterer Start hat seine Datei abgegeben (leer = keine).
+    /// A further start has handed over its file (empty = none).
     void fileHandedOver(const QString& file);
 
 private:
-    /// true = die laufende App war zu erreichen und hat den Pfad bekommen.
+    /// true = the running app could be reached and has received the path.
     [[nodiscard]] static bool handOver(const QString& name, const QString& file, int waitMs);
     void acceptConnection();
 

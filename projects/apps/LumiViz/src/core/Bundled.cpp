@@ -1,6 +1,6 @@
 /**
- * @file Mitgeliefert.cpp
- * @brief Wo ein mitgelieferter Bereich liegt (Datenablage_Konzept.md, Stufe A1)
+ * @file Bundled.cpp
+ * @brief Where a bundled area is (Datenablage_Konzept.md, stage A1)
  */
 
 #include "core/Bundled.hpp"
@@ -21,8 +21,8 @@ namespace lumi::core::bundled
 namespace
 {
 
-/// Ein leerer Programmordner (kein `QCoreApplication`, etwa in einem Test
-/// ohne App) heisst wie bis S114: der Arbeitsordner.
+/// An empty program folder (no `QCoreApplication`, for example in a test
+/// without an app) means the same as up to S114: the working folder.
 QString start(const QString& exeFolder)
 {
     return QDir(exeFolder).absolutePath();
@@ -33,9 +33,9 @@ QString copyBesideExe(const QString& exeFolder, const QString& area)
     return QDir(start(exeFolder)).filePath(QStringLiteral("asset/") + area);
 }
 
-/// Ab dem Programmordner selbst, wie bis S114. Die Kopie neben der Exe
-/// (`ausser`) zaehlt hier nicht, auch wenn ihr Anker mitkopiert wurde (die
-/// Icons).
+/// Starting from the program folder itself, as up to S114. The copy next to the exe
+/// (`except`) does not count here, even if its anchor was copied along (the
+/// icons).
 QString upward(const QString& exeFolder, const QString& area, const QString& anchor, const QString& except)
 {
     QDir dir(start(exeFolder));
@@ -67,7 +67,7 @@ QString folder(const QString& area, const QString& anchor)
     const QString exe = QCoreApplication::applicationDirPath();
     const FoundItem foundItem = search(exe, area, anchor, projectFirst());
 
-    // je Bereich einmal sagen, woher gelesen wird
+    // say once per area where it is read from
     static std::mutex lock;
     static std::set<QString> reported;
     bool fresh = false;
@@ -77,7 +77,7 @@ QString folder(const QString& area, const QString& anchor)
     }
     if (fresh)
     {
-        // ohne App-Objekt begann die Suche im Arbeitsordner — das ist nicht „neben der Exe“ (ANFUEHRUNG_OK)
+        // without an app object the search started in the working folder — that is not "next to the exe" (ANFUEHRUNG_OK)
         const char* cameFrom = foundItem.origin == Origin::BesideExe  ? (exe.isEmpty() ? "working folder" : "next to the executable")
                             : foundItem.origin == Origin::Project ? "project folder"
                                                                  : "not found";
@@ -105,4 +105,4 @@ bool projectPresent()
     return !upward(exe, area, QStringLiteral("lumiviz.ico"), copyBesideExe(exe, area)).isEmpty();
 }
 
-}  // namespace lumi::core::mitgeliefert
+}  // namespace lumi::core::bundled

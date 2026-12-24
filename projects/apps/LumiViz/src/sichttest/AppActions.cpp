@@ -1,7 +1,7 @@
 /**
- * @file AppAktionen.cpp
- * @brief Sichttest-Steuerung: Panels, Karaoke-Ebene, Playlist und Player
- *        (Konzept §12.2 Naht N20)
+ * @file AppActions.cpp
+ * @brief Sichttest control: panels, karaoke layer, playlist and player
+ *        (concept §12.2 seam N20)
  */
 
 #include "sichttest/AppActions.hpp"
@@ -59,7 +59,7 @@ Result showPanel(const QJsonObject& arguments)
         return errorText(QStringLiteral("No panel named '%1'. Known: %2")
                           .arg(name, ids.join(QStringLiteral(", "))));
     }
-    // das Dock, in dem das Panel sitzt (auch unter einer Rollflaeche)
+    // the dock that contains the panel (also under a scroll area)
     ads::CDockWidget* dock = nullptr;
     for (QWidget* w = found; w != nullptr && dock == nullptr; w = w->parentWidget())
         dock = qobject_cast<ads::CDockWidget*>(w);
@@ -81,8 +81,8 @@ Result loadPreset(VisualizerWidget& mainWindow, const QString& root, const QJson
     auto* bus = mainWindow.dienste().tryResolve<IEventBus>();
     if (bus == nullptr) return errorText(QStringLiteral("There is no event bus."));
 
-    // Jede Endung ueber ihren Ladeweg; die Frage nach der ungespeicherten
-    // Kette hat der Tester schon gestellt (`confirmed`).
+    // Every extension via its loading path; the tester has already asked the question about
+    // the unsaved chain (`confirmed`).
     const QString extension = QFileInfo(file).suffix().toLower();
     const std::string filePath = file.toStdString();
     if (extension == QLatin1String("avs"))
@@ -182,7 +182,7 @@ Result player(VisualizerWidget& mainWindow, const QJsonObject& arguments)
     return invalid(QStringLiteral("Expected: player start|pause|stopp"));
 }
 
-}  // namespace appaktion
+}  // namespace appaction
 
 void registerAppActions(Connector& connector, VisualizerWidget& mainWindow)
 {

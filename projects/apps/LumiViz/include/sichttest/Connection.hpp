@@ -1,21 +1,21 @@
 /**
- * @file Anbindung.hpp
- * @brief Sichttest-Steuerung: der Tester `Sichttest.exe` loest in LumiViz
- *        Aktionen aus (docs/ui/Composer_Konzept.md §12.2 Naht N20;
- *        Spezifikation: SichtTest_Helper `docs/Specification.md`, bis v0.4.0
- *        `docs/Konzept_Steuerung.md`; LumiViz-Eigenes: docs/Sichttest_Steuerung.md)
+ * @file Connection.hpp
+ * @brief Sichttest control: the tester `Sichttest.exe` triggers actions in
+ *        LumiViz (docs/ui/Composer_Konzept.md §12.2 seam N20;
+ *        specification: SichtTest_Helper `docs/Specification.md`, up to v0.4.0
+ *        `docs/Konzept_Steuerung.md`; LumiViz specifics: docs/Sichttest_Steuerung.md)
  *
- * Nur mit dem Schalter `--testing` laedt LumiViz die `SichttestSteuerung1.dll`
- * aus dem Ordner der Exe — gelinkt wird nichts, ein gewoehnlicher Start laedt
- * nichts und oeffnet nichts. Die Koepfe des Pakets stehen allein in
- * `Anbindung.cpp`, hinter `SICHTTEST_VORHANDEN`; dieser Kopf traegt nur Typen
- * der App, damit jeder Teil seine Aktionen selbst anmelden kann.
+ * Only with the switch `--testing` does LumiViz load the `SichttestSteuerung1.dll`
+ * from the folder of the exe — nothing is linked, an ordinary start loads
+ * nothing and opens nothing. The headers of the package are only in
+ * `Connection.cpp`, behind `SICHTTEST_VORHANDEN`; this header carries only types
+ * of the app so that every part can register its actions itself.
  *
- * Threads: alles im GUI-Thread. Die Aktionen laufen dort, wenn der Tester sie
- * ausloest — nie, bevor `verbinde()` gerufen wurde.
+ * Threads: everything in the GUI thread. The actions run there when the tester
+ * triggers them — never before `connect()` has been called.
  *
- * Rueckbau (Konzept §12): `include/sichttest` und `src/sichttest` loeschen,
- * die include()-Zeile in `src/Source.cmake` nehmen, Naht N20 zuruecknehmen.
+ * Removal (concept §12): delete `include/sichttest` and `src/sichttest`,
+ * take out the include() line in `src/Source.cmake`, revert seam N20.
  */
 #pragma once
 
@@ -30,8 +30,8 @@
 namespace lumi::sichttest
 {
 
-/// Was eine Aktion dem Tester antwortet: erledigt, gescheitert oder
-/// „die Argumente passen nicht" — dazu ein Satz, der im Tester am Punkt steht.
+/// What an action answers to the tester: done, failed or
+/// "the arguments do not fit" — plus a sentence shown at the item in the tester.
 struct Result
 {
     enum class Status
@@ -51,47 +51,47 @@ struct Result
     return {Result::Status::Invalid, text};
 }
 
-/// Die Schalter einer Aktion (Konzept der Steuerung §3).
+/// The switches of an action (concept of the control §3).
 enum Flag : unsigned
 {
     None = 0,
-    AsksFirst = 0x1,         ///< ersetzt Zustand, der verloren gehen kann; der Tester fragt vorher
-    FirstRunOnly = 0x2,       ///< raeumt ab; entfaellt beim Fortsetzen eines Laufs
-    WaitsForHuman = 0x4,   ///< fragt in der App nach; keine Frist im Tester
-    QuitsApplication = 0x8,  ///< nach der Antwort endet die App oder startet neu
+    AsksFirst = 0x1,         ///< replaces state that can be lost; the tester asks beforehand
+    FirstRunOnly = 0x2,       ///< cleans up; is omitted when a run is resumed
+    WaitsForHuman = 0x4,   ///< asks in the app; no time limit in the tester
+    QuitsApplication = 0x8,  ///< after the answer the app quits or restarts
 };
 
-/// Steht `--testing` unter den Argumenten?
+/// Is `--testing` among the arguments?
 [[nodiscard]] bool requested(const QStringList& arguments);
 
-/// Liegt die DLL der Steuerung neben der Exe? Im Release-Paket fehlt sie —
-/// dann gibt es keinen Tester, und was nur ihm dient (eine Einstellung),
-/// bleibt unsichtbar. Ohne das Paket gebaut: immer false.
-/// `exeOrdner`: leer = der Ordner dieser Exe (nur Tests nennen einen anderen).
+/// Is the DLL of the control next to the exe? It is missing in the release package —
+/// then there is no tester, and what serves only it (a setting)
+/// stays invisible. Built without the package: always false.
+/// `exeFolder`: empty = the folder of this exe (only tests name another one).
 [[nodiscard]] bool present(const QString& exeFolder = {});
 
-/// Der Root des Projekts: von `ab` aufwaerts der erste Ordner, der
-/// `.sichttest/sichttest.projekt.json` enthaelt — dieselbe Regel wie im
-/// Tester. Leer = keiner gefunden.
+/// The root of the project: from `ab` upward the first folder that
+/// contains `.sichttest/sichttest.projekt.json` — the same rule as in the
+/// tester. Empty = none found.
 [[nodiscard]] QString projectRoot(const QString& ab);
 
-/// Eine Datei aus den Argumenten einer Aktion: absolut wie angegeben, relativ
-/// ab `root` (die Listen nennen ihre Vorlagen ab dem Root des Projekts).
-/// Leer = `angabe` ist leer oder benennt keine vorhandene Datei.
+/// A file from the arguments of an action: absolute as given, relative
+/// from `root` (the lists name their templates relative to the root of the project).
+/// Empty = `spec` is empty or names no existing file.
 [[nodiscard]] QString resolve(const QString& spec, const QString& root);
 
-/// `an` oder `aus` aus den Argumenten — als einzelner Wert (`composer an`,
-/// kommt als `wert` an) oder unter `schluessel`. Leer = keines von beiden.
+/// `an` or `aus` from the arguments — as a single value (`composer an`,
+/// arrives as `value`) or under `key`. Empty = neither of the two.
 [[nodiscard]] std::optional<bool> onOrOff(const QJsonObject& arguments,
                                             const QString& key = QStringLiteral("wert"));
 
-/// Eine Zeit aus den Argumenten, in Millisekunden: `m:ss`, `m:ss.z` (wie die
-/// Listen und das Panel Composer sie schreiben) oder Sekunden als Zahl
-/// (`20`, `20.5`). Leer = keine Zeit oder negativ.
+/// A time from the arguments, in milliseconds: `m:ss`, `m:ss.z` (as the
+/// lists and the panel Composer write it) or seconds as a number
+/// (`20`, `20.5`). Empty = not a time or negative.
 [[nodiscard]] std::optional<qint64> timeMs(const QString& spec);
 
-/// Der erste nicht leere Wert unter den Schluesseln — `schluessel`, sonst
-/// `wert` (ein einzelner Wert ohne Schluessel kommt als `wert` an).
+/// The first non-empty value among the keys — `key`, otherwise
+/// `value` (a single value without a key arrives as `value`).
 [[nodiscard]] QString argument(const QJsonObject& arguments, const QString& key);
 
 class Connector
@@ -104,15 +104,15 @@ public:
         Disconnected,
         Connecting,
         Connected,
-        Rejected,  ///< die Fassung von Schnittstelle oder Protokoll passt nicht
+        Rejected,  ///< the version of the interface or the protocol does not match
     };
 
-    /// Die DLL aus dem Ordner der Exe laden und die Sitzung anlegen. Leer =
-    /// es gibt keine Steuerung (ohne das Paket gebaut, die DLL fehlt, die
-    /// Fassung passt nicht); `grund` nennt dann einen Satz dazu.
-    /// `exeOrdner`: der Ordner, in dem die DLL liegt und von dem aus der Root
-    /// des Projekts gesucht wird — leer = der Ordner dieser Exe (nur Tests
-    /// nennen einen anderen).
+    /// Load the DLL from the folder of the exe and create the session. Empty =
+    /// there is no control (built without the package, the DLL is missing, the
+    /// version does not match); `reason` then gives a sentence about it.
+    /// `exeFolder`: the folder that contains the DLL and from which the root
+    /// of the project is searched — empty = the folder of this exe (only tests
+    /// name another one).
     [[nodiscard]] static std::unique_ptr<Connector> load(const QString& version,
                                                          QString* reason = nullptr,
                                                          const QString& exeFolder = {});
@@ -120,23 +120,23 @@ public:
     Connector(const Connector&) = delete;
     Connector& operator=(const Connector&) = delete;
 
-    /// Eine Aktion anmelden — vor oder nach `verbinde()`. false = der Name
-    /// ist ungueltig oder schon vergeben.
+    /// Register an action — before or after `connect()`. false = the name
+    /// is invalid or already taken.
     bool action(const QString& name, const QString& description, const QString& parameter,
                 Action action, unsigned flags = None);
-    /// Die angemeldeten Namen, in der Reihenfolge des Anmeldens.
+    /// The registered names, in the order of registration.
     [[nodiscard]] QStringList actions() const;
 
-    /// Mit dem Tester verbinden; startet ihn, wenn keiner lauscht. Kehrt
-    /// sofort zurueck — ab hier kann die App gesteuert werden. Wie es ausging,
-    /// steht im Log, sobald es feststeht.
+    /// Connect to the tester; starts it if none is listening. Returns
+    /// immediately — from here on the app can be controlled. How it turned out
+    /// is in the log as soon as it is known.
     bool connect();
     [[nodiscard]] State state() const;
     [[nodiscard]] QString lastError() const;
-    /// Was die geladene DLL ueber sich sagt, als ein Satz fuer das Log:
-    /// Produktversion, Fassung der Schnittstelle, Spanne des Protokolls.
+    /// What the loaded DLL says about itself, as one sentence for the log:
+    /// product version, version of the interface, span of the protocol.
     [[nodiscard]] QString dllVersion() const;
-    /// Der Root des Projekts, ab dem die Aktionen ihre Dateien suchen.
+    /// The root of the project from which the actions look for their files.
     [[nodiscard]] const QString& root() const;
 
 private:

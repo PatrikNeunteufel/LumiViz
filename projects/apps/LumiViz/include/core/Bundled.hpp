@@ -1,30 +1,30 @@
 /**
- * @file Mitgeliefert.hpp
- * @brief Wo ein mitgelieferter Bereich liegt: neben der Exe oder im
- *        Projektordner (docs/core-services/Datenablage_Konzept.md, Stufe A1;
- *        Entscheide Patrik S114: D9 a mit Schalter)
+ * @file Bundled.hpp
+ * @brief Where a bundled area is: next to the exe or in the
+ *        project folder (docs/core-services/Datenablage_Konzept.md, stage A1;
+ *        decisions Patrik S114: D9 a with switch)
  *
- * Mitgeliefertes — Voreinstellungen, Vorlagen, das Kit, die Instrumente, die
- * Format-Icons — liegt im Repo unter `asset/<Bereich>` und nach dem Bau als
- * Kopie unter `<Exe>/asset/<Bereich>` (`asset/Asset.cmake`). Bis S114 suchte
- * jeder Bereich seinen Ordner selbst, nur aufwaerts ab dem Programmordner;
- * neben einer weitergegebenen Exe fand er nichts.
+ * Bundled data — presets, templates, the kit, the instruments, the
+ * format icons — is in the repo under `asset/<Area>` and after the build as a
+ * copy under `<Exe>/asset/<Area>` (`asset/Asset.cmake`). Up to S114 every area
+ * searched for its folder itself, only upward from the program folder;
+ * next to an exe that had been passed on it found nothing.
  *
- * Die Reihenfolge:
- *  - **neben der Exe zuerst** (Vorgabe): `<Exe>/asset/<Bereich>`, wenn der
- *    Ordner da ist — so liest ein Start aus dem Bau-Ordner, was auch eine
- *    weitergegebene Exe liest. Sonst aufwaerts.
- *  - **Projekt zuerst** (Schalter in den Settings, `kSchluesselProjektZuerst`):
- *    aufwaerts, sonst neben der Exe. Fuer die Arbeit an den Dateien unter
- *    `asset/`, ohne Bau dazwischen.
+ * The order:
+ *  - **next to the exe first** (default): `<Exe>/asset/<Area>` if the
+ *    folder is there — so a start from the build folder reads what an exe
+ *    that was passed on reads as well. Otherwise upward.
+ *  - **project first** (switch in the Settings, `kKeyProjectFirst`):
+ *    upward, otherwise next to the exe. For working on the files under
+ *    `asset/` without a build in between.
  *
- * Aufwaerts heisst wie bis S114: ab dem Programmordner, er und bis zu elf
- * Ordner darueber (`kEbenenAufwaerts`), ein Ordner `asset/<Bereich>`, in dem
- * die Ankerdatei liegt. Der Anker (meist die Pflegenotiz `README.md`) wird
- * nicht mitkopiert — er unterscheidet das Repo von einer Kopie; die Kopie
- * neben der Exe zaehlt aufwaerts nie, auch wenn ihr Anker mitkam (die Icons).
- * Ohne `QCoreApplication` (ein Test ohne App) beginnt die Suche im
- * Arbeitsordner.
+ * Upward means the same as up to S114: from the program folder on, the folder itself and up to eleven
+ * folders above it (`kLevelsUpward`), a folder `asset/<Area>` that contains
+ * the anchor file. The anchor (usually the maintenance note `README.md`) is
+ * not copied along — it distinguishes the repo from a copy; the copy
+ * next to the exe never counts upward, even if its anchor came along (the icons).
+ * Without `QCoreApplication` (a test without an app) the search starts in the
+ * working folder.
  */
 #pragma once
 
@@ -33,43 +33,43 @@
 namespace lumi::core::bundled
 {
 
-/// Einstellung (bool): true = Projekt zuerst. Gilt nach einem Neustart — die
-/// Bereiche loesen ihren Ordner einmal auf und merken ihn.
+/// Setting (bool): true = project first. Takes effect after a restart — the
+/// areas resolve their folder once and remember it.
 inline constexpr const char* kKeyProjectFirst = "data/bundledFromProjectFirst";
 
-/// So viele Ordner sieht die Suche aufwaerts an, den Programmordner
-/// mitgezaehlt (wie bis S114).
+/// The search looks at this many folders upward, including the program
+/// folder (as up to S114).
 inline constexpr int kLevelsUpward = 12;
 
 enum class Origin
 {
-    None,     ///< nirgends gefunden
-    BesideExe,  ///< `<Exe>/asset/<Bereich>`
-    Project,   ///< aufwaerts gefunden (Entwicklungsbaum)
+    None,     ///< found nowhere
+    BesideExe,  ///< `<Exe>/asset/<Area>`
+    Project,   ///< found upward (development tree)
 };
 
 struct FoundItem
 {
-    QString folder;  ///< leer = nicht gefunden
+    QString folder;  ///< empty = not found
     Origin origin = Origin::None;
 };
 
-/// Die Suche selbst, ohne Einstellungen und ohne Log. `bereich` ist der Pfad
-/// unter `asset` (`loop`, `karaoke/trails`), `anker` eine Datei, die im Repo
-/// in diesem Ordner liegt.
+/// The search itself, without settings and without log. `area` is the path
+/// under `asset` (`loop`, `karaoke/trails`), `anchor` a file that is in this folder
+/// in the repo.
 [[nodiscard]] FoundItem search(const QString& exeFolder, const QString& area, const QString& anchor, bool projectFirst);
 
-/// Der Ordner eines Bereichs fuer dieses Programm, nach der eingestellten
-/// Reihenfolge. Leer = nicht gefunden. Schreibt je Bereich einmal ins Log,
-/// woher gelesen wird.
+/// The folder of an area for this program, according to the configured
+/// order. Empty = not found. Writes to the log once per area
+/// where it is read from.
 [[nodiscard]] QString folder(const QString& area, const QString& anchor = QStringLiteral("README.md"));
 
-/// Die eingestellte Reihenfolge.
+/// The configured order.
 [[nodiscard]] bool projectFirst();
 void setProjectFirst(bool an);
 
-/// Liegt ueber dem Programmordner ein Projekt (ein Ordner `asset` mit den
-/// Format-Icons)? Nur dann hat der Schalter eine Wirkung.
+/// Is there a project above the program folder (a folder `asset` with the
+/// format icons)? Only then does the switch have an effect.
 [[nodiscard]] bool projectPresent();
 
-}  // namespace lumi::core::mitgeliefert
+}  // namespace lumi::core::bundled

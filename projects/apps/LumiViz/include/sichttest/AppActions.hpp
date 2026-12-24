@@ -1,15 +1,15 @@
 /**
- * @file AppAktionen.hpp
- * @brief Sichttest-Steuerung: die Aktionen, die nicht dem Composer gehoeren —
- *        Panels, Karaoke-Ebene, Playlist und Player
- *        (docs/ui/Composer_Konzept.md §12.2 Naht N20)
+ * @file AppActions.hpp
+ * @brief Sichttest control: the actions that do not belong to the Composer —
+ *        panels, karaoke layer, playlist and player
+ *        (docs/ui/Composer_Konzept.md §12.2 seam N20)
  *
- * Jede Aktion ist eine Funktion, die sich auch ohne Tester rufen laesst.
- * Keine oeffnet einen Dialog.
+ * Every action is a function that can also be called without a tester.
+ * None opens a dialog.
  *
- * Threads: GUI-Thread.
+ * Threads: GUI thread.
  *
- * Rueckbau (Konzept §12): Teil von `include/sichttest` / `src/sichttest`.
+ * Removal (concept §12): part of `include/sichttest` / `src/sichttest`.
  */
 #pragma once
 
@@ -26,38 +26,38 @@ namespace lumi::sichttest
 namespace appaction
 {
 
-/// `panel_zeigen name=<Kennung oder Titel>` — ein Panel oeffnen und nach vorn
-/// holen (`composer`, `karaoke`, `player`, `playlist` … oder der Titel, wie er
-/// im Programm steht, etwa „Effect Chain"). Gross und klein spielt keine Rolle.
+/// `panel_zeigen name=<Kennung orDash Titel>` — open a panel and bring it to the
+/// front (`composer`, `karaoke`, `player`, `playlist` … or the title as it appears
+/// in the program, for example "Effect Chain"). Case does not matter.
 [[nodiscard]] Result showPanel(const QJsonObject& arguments);
-/// `preset_laden datei=<pfad>` — ein Preset (`.avs`, `.milk`, `.lvfx`,
-/// `.lvfx2`) in die Effektkette laden, ueber den Ladeweg seiner Endung und
-/// ohne Rueckfrage zur ungespeicherten Kette (Schalter `FragtNach`; Naht N24).
-/// Die Aktion gibt den Auftrag ab: scheitert das Laden selbst, meldet LumiViz
-/// das wie immer in einem eigenen Dialog — die Antwort an den Tester sagt es nicht.
+/// `preset_laden file=<filePath>` — load a preset (`.avs`, `.milk`, `.lvfx`,
+/// `.lvfx2`) into the effect chain, via the loading path of its extension and
+/// without asking about the unsaved chain (switch `AsksFirst`; seam N24).
+/// The action hands over the job: if the loading itself fails, LumiViz
+/// reports that in its own dialog as always — the answer to the tester does not say so.
 [[nodiscard]] Result loadPreset(VisualizerWidget& window, const QString& root,
                                    const QJsonObject& arguments);
-/// `karaoke an|aus` — der Schalter Karaoke on (derselbe wie im Panel Karaoke,
-/// in View → Karaoke und auf Ctrl+K).
+/// `karaoke an|aus` — the switch Karaoke on (the same as in the panel Karaoke,
+/// in View → Karaoke and on Ctrl+K).
 [[nodiscard]] Result karaoke(VisualizerWidget& window, const QJsonObject& arguments);
-/// `karaoke_laden datei=<pfad>` — ein Karaoke-Preset (`.lvkar`) ohne Dialog in
-/// die Karaoke-Ebene laden und sie einschalten. Ungespeichertes der Ebene geht
-/// ohne Rueckfrage verloren (Schalter `FragtNach`).
+/// `karaoke_laden file=<filePath>` — load a karaoke preset (`.lvkar`) into
+/// the karaoke layer without a dialog and switch it on. Unsaved changes of the layer are
+/// lost without asking (switch `AsksFirst`).
 [[nodiscard]] Result loadKaraoke(VisualizerWidget& window, const QString& root,
                                     const QJsonObject& arguments);
-/// `titel_laden datei=<pfad> [spielen=ja]` — einen Titel in die Playlist
-/// legen (steht er schon dort, bleibt es bei dem einen Eintrag) und auf
-/// Wunsch abspielen.
+/// `titel_laden file=<filePath> [play=ja]` — put a title into the playlist
+/// (if it is already there, it stays at that one entry) and play it
+/// on request.
 [[nodiscard]] Result loadTitle(VisualizerWidget& window, const QString& root,
                                   const QJsonObject& arguments);
-/// `player start|pause|stopp` — der Transport des Players. Fuehrt der
-/// Composer den Ton, schweigt der Player dabei wie immer.
+/// `player start|pause|stop` — the transport of the player. If the
+/// Composer leads the sound, the player stays silent as always.
 [[nodiscard]] Result player(VisualizerWidget& window, const QJsonObject& arguments);
 
-}  // namespace appaktion
+}  // namespace appaction
 
-/// Die Aktionen der App bei der Sichttest-Steuerung anmelden. Vor
-/// `Anbindung::verbinde()` rufen.
+/// Register the actions of the app with the Sichttest control. Call before
+/// `Connector::connect()`.
 void registerAppActions(Connector& connector, VisualizerWidget& window);
 
 }  // namespace lumi::sichttest

@@ -1,21 +1,21 @@
 /**
- * @file WavDatei.hpp
- * @brief Eine WAV-Datei schreiben und lesen: Stereo, 32-bit float, 24 oder
- *        16 Bit (docs/audio/Spielweisen_Konzept.md §4.4, Stufe 30b; Entscheide
+ * @file WavFile.hpp
+ * @brief Write and read a WAV file: stereo, 32-bit float, 24 or
+ *        16 bits (docs/audio/Spielweisen_Konzept.md §4.4, stage 30b; decisions
  *        WX2 a, F5 a)
  *
- * Fuer *Export audio…* und Freeze. Ohne Engine. Geschrieben wird RIFF/WAVE mit
- * dem Abschnitt `fmt ` — PCM (Format 1) fuer 16 und 24 Bit, IEEE float
- * (Format 3, mit dem Abschnitt `fact`) fuer 32-bit float —, das liest jedes
- * Programm. Gelesen wird, was hier geschrieben wird, dazu Mono und
- * `WAVE_FORMAT_EXTENSIBLE` mit denselben Arten.
+ * For *Export audio…* and Freeze. Without engine. Written is RIFF/WAVE with
+ * the section `fmt ` — PCM (format 1) for 16 and 24 bits, IEEE float
+ * (format 3, with the section `fact`) for 32-bit float —, which every
+ * program reads. Read is what is written here, plus mono and
+ * `WAVE_FORMAT_EXTENSIBLE` with the same kinds.
  *
- * 32-bit float behaelt jeden Wert, auch ueber 0 dB. 24 und 16 Bit kappen bei
- * ±1 und zaehlen, wie viele Werte das traf; 16 Bit wird auf Wunsch mit Dither
- * geschrieben (TPDF, ±1 LSB, aus einem festen Startwert — dieselben Werte
- * ergeben dieselbe Datei).
+ * 32-bit float keeps every value, also above 0 dB. 24 and 16 bits clip at
+ * ±1 and count how many values that hit; 16 bits is written with dither on
+ * request (TPDF, ±1 LSB, from a fixed seed — the same values
+ * give the same file).
  *
- * Das Zerlegen beim Lesen steht ohne Qt in `WavFormat.hpp` (WL1 a); hier nur das Oeffnen.
+ * The parsing when reading is in `WavFormat.hpp`, without Qt (WL1 a); here only the opening.
  */
 #pragma once
 
@@ -31,23 +31,23 @@
 namespace lumi::audio
 {
 
-/// Was beim Schreiben geschah.
+/// What happened while writing.
 struct WavResult
 {
     bool written = false;
-    /// So viele Werte lagen ueber ±1 und wurden gekappt (bei 32-bit float immer 0).
+    /// This many values were above ±1 and were clipped (always 0 for 32-bit float).
     std::int64_t truncated = 0;
-    /// Der groesste Betrag vor dem Schreiben.
+    /// The largest magnitude before writing.
     float peak = 0.0f;
 };
 
-/// `stereo` (links und rechts im Wechsel) nach `pfad` schreiben. `dither` gilt nur fuer
-/// 16 Bit. Die Datei entsteht erst, wenn alles geschrieben ist (`QSaveFile`); was ueber
-/// die Grenze von RIFF (4 GB) ginge, wird nicht geschrieben.
+/// Write `stereo` (left and right alternating) to `filePath`. `dither` applies only to
+/// 16 bits. The file comes into being only when everything is written (`QSaveFile`); what would
+/// exceed the limit of RIFF (4 GB) is not written.
 [[nodiscard]] WavResult writeWav(const QString& filePath, std::span<const float> stereo, int rate, WavDepth depth,
                                       bool dither = false);
 
-/// Lesen, was `schreibeWav` schreibt (auch Mono), ueber `liesWavBytes`. Leer = nicht zu lesen.
+/// Read what `writeWav` writes (also mono), via `readWavBytes`. Empty = not readable.
 [[nodiscard]] std::optional<WavContent> readWav(const QString& filePath);
 
 }  // namespace lumi::audio

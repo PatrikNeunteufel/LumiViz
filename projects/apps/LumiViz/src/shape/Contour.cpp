@@ -1,11 +1,11 @@
 /**
- * @file Kontur.cpp
- * @brief Klang aus einer Form: Zeichnung, Datei `.lvcontour`, Reihe (Stufe 19a)
+ * @file Contour.cpp
+ * @brief Sound from a shape: drawing, file `.lvcontour`, series (stage 19a)
  */
 
 #include "shape/Contour.hpp"
 
-#include "shape/ToneShape.hpp"  // vergissTonformen
+#include "shape/ToneShape.hpp"  // forgetToneShapes
 
 #include "core/Bundled.hpp"
 
@@ -38,13 +38,13 @@ namespace
 const QString kFormat = QStringLiteral("lumiviz-contour");
 constexpr double kPi = 3.14159265358979323846;
 
-/// So kurz, dass die Zahl genau zurueckkommt.
+/// As short as possible while the number still comes back exactly.
 QString number(double value)
 {
     return QString::number(value, 'g', QLocale::FloatingPointShortest);
 }
 
-/// Den Zug schliessen, wenn er es nicht ist (eine Kontur ist immer geschlossen).
+/// Close the path if it is not closed (a contour is always closed).
 void closePath(QPainterPath& path)
 {
     if (!path.isEmpty()) path.closeSubpath();
@@ -62,8 +62,8 @@ std::atomic<std::uint64_t>& version()
     return number;
 }
 
-/// Eine Zeichnung ist geschrieben oder geloescht, oder `user:<name>` meint eine
-/// andere Datei: wer aufbereitet oder gelesen hat, tut es neu.
+/// A drawing has been written or deleted, or `user:<name>` means a
+/// different file: whoever has prepared or read it does so again.
 void drawingChanged()
 {
     ++version();
@@ -91,7 +91,7 @@ QString wordFor(const std::array<Word, N>& table, int value)
     return QLatin1String(table[0].text);
 }
 
-/// Der Wert zu einem Wort; unbekannt = der erste der Tafel.
+/// The value for a word; unknown = the first one of the table.
 template <std::size_t N>
 int valueFor(const std::array<Word, N>& table, const QString& text)
 {
@@ -118,11 +118,11 @@ bool pointFromJson(const QJsonValue& value, QPointF& point)
 
 }  // namespace
 
-// --- Zeichnung ------------------------------------------------------------------
+// --- Drawing --------------------------------------------------------------------
 
 QString contourColor(int id)
 {
-    // die Farben des Logos zuerst, dann weitere, die sich davon abheben
+    // the colors of the logo first, then further ones that stand out from them
     static const std::array<const char*, 8> kColors = {"#00e5ff", "#ff4fa3", "#ffb020", "#7f77dd",
                                                        "#1d9e75", "#d85a30", "#378add", "#97c459"};
     const int slot = ((std::max(id, 1) - 1) % static_cast<int>(kColors.size()));
@@ -158,14 +158,14 @@ bool Drawing::remove(int id)
     return true;
 }
 
-// --- der Pfad als Text ------------------------------------------------------------
+// --- the path as text -------------------------------------------------------------
 
 QString pathAsText(const QPainterPath& path)
 {
     QStringList parts;
     QPointF start;
     QPointF last;
-    int inSubpath = 0;  // Elemente seit dem letzten M
+    int inSubpath = 0;  // Elements since the last M
     const auto finish = [&] {
         if (inSubpath > 1 && last == start) parts << QStringLiteral("Z");
         inSubpath = 0;
@@ -207,7 +207,7 @@ bool pathFromText(const QString& text, QPainterPath& path)
     QPainterPath fresh;
     bool begun = false;
     qsizetype i = 0;
-    // `zahlen` Zahlen hinter dem Befehl an der Stelle i lesen
+    // read `numbers` numbers behind the command at position i
     const auto read = [&](int numbers, std::array<double, 6>& values) {
         if (i + numbers >= parts.size()) return false;
         for (int n = 0; n < numbers; ++n)
@@ -243,7 +243,7 @@ bool pathFromText(const QString& text, QPainterPath& path)
         {
             if (!begun) return false;
             fresh.closeSubpath();
-            begun = false;  // der naechste Zug beginnt mit M
+            begun = false;  // the next path starts with M
             ++i;
         }
         else
@@ -256,7 +256,7 @@ bool pathFromText(const QString& text, QPainterPath& path)
     return true;
 }
 
-// --- die Datei ---------------------------------------------------------------------
+// --- the file ----------------------------------------------------------------------
 
 QJsonObject alsJson(const Drawing& drawing)
 {
@@ -305,7 +305,7 @@ bool fromJson(const QJsonObject& root, Drawing& drawing, bool* tooNew)
     const int version = root.value(QStringLiteral("version")).toInt(1);
     if (version > kContourVersion)
     {
-        // eine Fassung von morgen: lieber nichts zeigen als etwas anderes
+        // a version from tomorrow: rather show nothing than something else
         if (tooNew != nullptr) *tooNew = true;
         return false;
     }
@@ -322,7 +322,7 @@ bool fromJson(const QJsonObject& root, Drawing& drawing, bool* tooNew)
         const QJsonObject k = entry.toObject();
         Contour contour;
         contour.id = k.value(QStringLiteral("id")).toInt(0);
-        // ohne Kennung, mit einer doppelten oder ohne Pfad: keine Kontur
+        // without an id, with a duplicate one or without a path: not a contour
         if (contour.id <= 0 || fresh.find(contour.id) != nullptr) continue;
         if (!pathFromText(k.value(QStringLiteral("path")).toString(), contour.path)) continue;
         closePath(contour.path);
@@ -333,7 +333,7 @@ bool fromJson(const QJsonObject& root, Drawing& drawing, bool* tooNew)
         largest = std::max(largest, contour.id);
         fresh.contours.push_back(contour);
     }
-    // die naechste Kennung liegt ueber jeder, die es gibt — auch wenn die Datei weniger sagt
+    // the next id is above every existing one — even if the file says less
     fresh.nextId = std::max(root.value(QStringLiteral("nextId")).toInt(1), largest + 1);
     for (const QJsonValue& entry : root.value(QStringLiteral("bridges")).toArray())
     {
@@ -341,7 +341,7 @@ bool fromJson(const QJsonObject& root, Drawing& drawing, bool* tooNew)
         Bridging bridging;
         bridging.from = b.value(QStringLiteral("from")).toInt(0);
         bridging.to = b.value(QStringLiteral("to")).toInt(0);
-        // nur zwischen zwei verschiedenen Konturen, die es gibt
+        // only between two different contours that exist
         if (bridging.from == bridging.to || fresh.find(bridging.from) == nullptr || fresh.find(bridging.to) == nullptr) continue;
         if (!pointFromJson(b.value(QStringLiteral("fromPoint")), bridging.fromPoint) ||
             !pointFromJson(b.value(QStringLiteral("toPoint")), bridging.toPoint))
@@ -361,7 +361,7 @@ bool saveDrawing(const Drawing& drawing, const QString& path)
     QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly)) return false;
     if (file.write(QJsonDocument(alsJson(drawing)).toJson(QJsonDocument::Indented)) < 0 || !file.commit()) return false;
-    drawingChanged();  // wer diese Form fuer den Ton aufbereitet hat, bereitet neu auf
+    drawingChanged();  // whoever has prepared this shape for the tone prepares it anew
     return true;
 }
 
@@ -380,7 +380,7 @@ bool loadDrawing(const QString& path, Drawing& drawing, bool* tooNew)
     return true;
 }
 
-// --- wo sie liegt -------------------------------------------------------------------
+// --- where it is --------------------------------------------------------------------
 
 QString contourFolder()
 {
@@ -429,7 +429,7 @@ QString ownContourFolder()
 void setOwnContourFolderForTests(const QString& folder)
 {
     contourFolderInTest() = folder;
-    drawingChanged();  // `user:<name>` meint jetzt eine andere Datei
+    drawingChanged();  // `user:<name>` now means a different file
 }
 
 QString ownContourName(const QString& title)
@@ -441,7 +441,7 @@ QString ownContourName(const QString& title)
             (character >= QLatin1Char('0') && character <= QLatin1Char('9')))
             name.append(character);
         else if (!name.isEmpty() && !name.endsWith(QLatin1Char('_')))
-            name.append(QLatin1Char('_'));  // alles andere wird ein Trenner, nie zwei hintereinander
+            name.append(QLatin1Char('_'));  // everything else becomes a separator, never two in a row
     }
     while (name.endsWith(QLatin1Char('_'))) name.chop(1);
     return name.left(64);
@@ -463,7 +463,7 @@ std::vector<Drawing> ownDrawings()
     for (const QString& file : QDir(folder).entryList({pattern}, QDir::Files, QDir::Name))
     {
         const QString name = QFileInfo(file).completeBaseName();
-        if (name.isEmpty() || ownContourName(name) != name) continue;  // ein Name, den keine Schicht nennen kann
+        if (name.isEmpty() || ownContourName(name) != name) continue;  // a name that no layer can refer to
         Drawing drawing;
         if (!loadDrawing(QDir(folder).filePath(file), drawing)) continue;
         drawing.name = QLatin1String(kOwnPrefix) + name;
@@ -523,7 +523,7 @@ bool getDrawing(const QString& ref, Drawing& drawing, bool* tooNew)
     return false;
 }
 
-// --- die Rechnung -------------------------------------------------------------------
+// --- the calculation ----------------------------------------------------------------
 
 std::vector<Point> sample(const QPainterPath& path, int points)
 {
@@ -532,12 +532,12 @@ std::vector<Point> sample(const QPainterPath& path, int points)
     const QRectF frame = path.boundingRect();
     const double extent = std::max(frame.width(), frame.height());
     if (!(extent > 0.0)) return result;
-    // Qt zerlegt Kurven mit einer festen Toleranz in den Einheiten des Pfads — fuer eine
-    // kleine Zeichnung waere das grob. Also gross machen, zerlegen, zurueckrechnen.
+    // Qt splits curves with a fixed tolerance in the units of the path — for a
+    // small drawing that would be coarse. So scale up, split, scale back.
     const double large = 8192.0 / extent;
     const QList<QPolygonF> polylines = path.toSubpathPolygons(QTransform::fromScale(large, large));
     if (polylines.isEmpty()) return result;
-    QPolygonF tension = polylines.first();  // eine Kontur ist ein Zug
+    QPolygonF tension = polylines.first();  // a contour is one path
     if (tension.size() < 2) return result;
     if (tension.first() != tension.last()) tension.append(tension.first());
 
@@ -561,7 +561,7 @@ std::vector<Point> sample(const QPainterPath& path, int points)
         const QPointF a = tension.at(static_cast<qsizetype>(piece - 1));
         const QPointF b = tension.at(static_cast<qsizetype>(piece));
         const QPointF p = a + (b - a) * share;
-        result.emplace_back(p.x() / large, -p.y() / large);  // y nach oben
+        result.emplace_back(p.x() / large, -p.y() / large);  // y upward
     }
     return result;
 }
@@ -592,9 +592,9 @@ Series series(const std::vector<Point>& points, int highest)
     Point sum{0.0, 0.0};
     for (const Point& p : points) sum += p;
     result.center = sum / static_cast<double>(m);
-    // nicht mehr Harmonische, als die Punkte hergeben
+    // no more harmonics than the points provide
     const int number = static_cast<int>(std::clamp<std::int64_t>(std::min<std::int64_t>(highest, (m - 1) / 2), 0, kHarmonicsMax));
-    // e^(-2*pi*i*j/m) fuer jedes j einmal
+    // e^(-2*pi*i*j/m) once for every j
     std::vector<Point> rotation(static_cast<std::size_t>(m));
     for (std::int64_t j = 0; j < m; ++j) rotation[static_cast<std::size_t>(j)] = std::polar(1.0, -2.0 * kPi * static_cast<double>(j) / static_cast<double>(m));
     result.plus.resize(static_cast<std::size_t>(number));

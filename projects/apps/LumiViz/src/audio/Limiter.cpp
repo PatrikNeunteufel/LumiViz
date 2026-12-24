@@ -1,6 +1,6 @@
 /**
- * @file Begrenzer.cpp
- * @brief Limiter fuer den Mixer des Composers (Composer_Konzept §9g, L4 a, L2-1 b)
+ * @file Limiter.cpp
+ * @brief Limiter for the mixer of the Composer (Composer_Konzept §9g, L4 a, L2-1 b)
  */
 
 #include "audio/Limiter.hpp"
@@ -41,7 +41,7 @@ void MasterLimiter::process(float* stereo, std::size_t frames)
         float& right = stereo[2 * i + 1];
         const std::uint64_t t = m_frame++;
 
-        // --- was dieser Frame braucht, ins gleitende Minimum
+        // --- what this frame needs, into the sliding minimum
         const double peak = std::max(std::abs(left), std::abs(right));
         const double needed = peak > kCeiling ? kCeiling / peak : 1.0;
         while (m_minCount > 0 && m_minValue[(m_minHead + m_minCount - 1) % m_n] >= needed) --m_minCount;
@@ -49,7 +49,7 @@ void MasterLimiter::process(float* stereo, std::size_t frames)
         m_minFrame[back] = t;
         m_minValue[back] = needed;
         ++m_minCount;
-        // das Fenster reicht vom Frame t − (n − 1) bis t
+        // the window reaches from frame t − (n − 1) to t
         while (m_minFrame[m_minHead] + (m_n - 1) < t)
         {
             m_minHead = (m_minHead + 1) % m_n;
@@ -57,8 +57,8 @@ void MasterLimiter::process(float* stereo, std::size_t frames)
         }
         const double lookahead = m_minValue[m_minHead];
 
-        // --- Ziel-Verstaerkung: weich zurueck nach 1 (die letzten Reste auf genau
-        //     1), nie ueber dem, was die Vorschau verlangt
+        // --- target gain: smoothly back to 1 (the last remainder to exactly
+        //     1), never above what the look-ahead requires
         if (m_target < 1.0)
         {
             m_target += (1.0 - m_target) * m_returnShare;
@@ -66,21 +66,21 @@ void MasterLimiter::process(float* stereo, std::size_t frames)
         }
         m_target = std::min(m_target, lookahead);
 
-        // --- die Verstaerkung: Mittel der letzten n Ziele (gleitender Anlauf)
+        // --- the gain: mean of the last n targets (gliding ramp)
         const std::size_t slot = static_cast<std::size_t>(t % m_n);
         const double old = m_targets[slot];
         if (old < 1.0) --m_belowOne;
         if (m_target < 1.0) ++m_belowOne;
         m_targets[slot] = m_target;
         m_sum += m_target - old;
-        if (slot == m_n - 1)  // einmal je Umlauf genau nachrechnen, gegen Rundungsdrift
+        if (slot == m_n - 1)  // recompute exactly once per round trip, against rounding drift
         {
             m_sum = 0.0;
             for (const double z : m_targets) m_sum += z;
         }
         m_gain = m_belowOne == 0 ? 1.0 : std::min(1.0, m_sum / static_cast<double>(m_n));
 
-        // --- verzoegern: den Frame ablegen, den von vor n − 1 Frames ausgeben
+        // --- delay: store the frame, output the one from n − 1 frames ago
         m_delay[2 * slot] = left;
         m_delay[2 * slot + 1] = right;
         const std::size_t out = static_cast<std::size_t>((t + 1) % m_n);

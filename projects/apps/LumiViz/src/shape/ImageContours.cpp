@@ -1,11 +1,11 @@
 /**
- * @file BildKonturen.cpp
- * @brief Klang aus einer Form: Konturen aus einem Bild (Stufe 20c)
+ * @file ImageContours.cpp
+ * @brief Sound from a shape: contours from an image (stage 20c)
  */
 
 #include "shape/ImageContours.hpp"
 
-#include "shape/Contour.hpp"  // kKonturenMax
+#include "shape/Contour.hpp"  // kContoursMax
 
 #include <QJsonValue>
 
@@ -24,15 +24,15 @@ namespace lumi::shape
 namespace
 {
 
-/// So viele Durchgaenge, in denen zu kleine Flaechen in ihren Nachbarn aufgehen.
+/// This many passes in which areas that are too small merge into their neighbor.
 constexpr int kMergeRounds = 4;
-/// So viele Punkte nimmt die Farbteilung hoechstens als Stichprobe.
+/// The color division takes at most this many pixels as a sample.
 constexpr std::size_t kColorSample = 40000;
 constexpr int kColorRounds = 15;
 
 using Color = std::array<double, 3>;
 
-/// Ein Punkt des Bilds, auf Weiss gelegt (durchsichtig = weiss) — fuer Helligkeit und Farbe.
+/// A pixel of the image, placed on white (transparent = white) — for brightness and color.
 Color onWhite(QRgb p)
 {
     const double a = qAlpha(p) / 255.0;
@@ -52,7 +52,7 @@ double distance2(const Color& a, const Color& b)
     return r * r + g * g + bl * bl;
 }
 
-/// Weichzeichnen: zweimal ein gleitendes Mittel ueber 2r+1 Punkte, waagrecht und senkrecht.
+/// Blur: twice a moving average over 2r+1 pixels, horizontally and vertically.
 QImage smoothed(const QImage& image, int r)
 {
     if (r <= 0) return image;
@@ -92,7 +92,7 @@ QImage smoothed(const QImage& image, int r)
     return out.convertToFormat(QImage::Format_ARGB32);
 }
 
-/// Jeder Punkt eine Klasse 0 … stufen-1.
+/// Every pixel a class 0 … levels-1.
 std::vector<int> pitchClasses(const QImage& image, const ImageSettings& e)
 {
     const int w = image.width();
@@ -113,9 +113,9 @@ std::vector<int> pitchClasses(const QImage& image, const ImageSettings& e)
         return k;
     }
 
-    // Farbe: k-means auf einer Stichprobe, ohne Zufall. Die Startmitten: die dunkelste Farbe, dann jeweils die,
-    // die von allen bisherigen am weitesten weg liegt — so bekommt auch eine kleine, abweichende Flaeche eine
-    // eigene Mitte (nach Quantilen der Helligkeit fielen zwei Mitten in eine grosse Flaeche)
+    // Color: k-means on a sample, without randomness. The start centers: the darkest color, then in turn the one
+    // that is farthest away from all previous ones — so even a small, deviating area gets a
+    // center of its own (by brightness quantiles two centers fell into one large area)
     const std::size_t all = k.size();
     const std::size_t step = std::max<std::size_t>(1, all / kColorSample);
     std::vector<Color> probe;
@@ -128,7 +128,7 @@ std::vector<int> pitchClasses(const QImage& image, const ImageSettings& e)
     while (center.size() < static_cast<std::size_t>(levels))
     {
         const auto farthest = std::max_element(nearestDistance.begin(), nearestDistance.end());
-        if (*farthest <= 0.0) break;  // weniger verschiedene Farben als Stufen
+        if (*farthest <= 0.0) break;  // fewer different colors than levels
         center.push_back(probe[static_cast<std::size_t>(farthest - nearestDistance.begin())]);
         for (std::size_t i = 0; i < probe.size(); ++i) nearestDistance[i] = std::min(nearestDistance[i], distance2(probe[i], center.back()));
     }
@@ -163,8 +163,8 @@ std::vector<int> pitchClasses(const QImage& image, const ImageSettings& e)
     return k;
 }
 
-/// Zusammenhaengende Punkte einer Klasse (je vier Nachbarn): die Flaeche jedes Punkts.
-/// Zurueck: die Zahl der Flaechen; `flaechen` die Punkte je Flaeche.
+/// Connected pixels of a class (four neighbors each): the area of every pixel.
+/// Returns the number of areas; `areas` the pixels per area.
 int areasOf(const std::vector<int>& classIndex, int w, int h, std::vector<int>& area, std::vector<std::size_t>& size)
 {
     area.assign(classIndex.size(), -1);
@@ -203,7 +203,7 @@ int areasOf(const std::vector<int>& classIndex, int w, int h, std::vector<int>& 
     return number;
 }
 
-/// Ein Rand als Folge von Ecken (Punkte des Gitters der Punktkanten).
+/// A rim as a sequence of corners (points of the grid of pixel edges).
 using Polyline = std::vector<QPointF>;
 
 double areaOf(const Polyline& tension)
@@ -244,7 +244,7 @@ void simplifyOpen(const Polyline& tension, std::size_t from, std::size_t to, dou
     simplifyOpen(tension, wo, to, tolerance, stays);
 }
 
-/// Douglas-Peucker fuer einen geschlossenen Zug: vom ersten Punkt und dem fernsten aus.
+/// Douglas-Peucker for a closed path: starting from the first point and the farthest one.
 Polyline simplify(const Polyline& tension, double tolerance)
 {
     if (tension.size() <= 4) return tension;
@@ -260,14 +260,14 @@ Polyline simplify(const Polyline& tension, double tolerance)
     stays[0] = true;
     stays[farthest] = true;
     simplifyOpen(tension, 0, farthest, tolerance, stays);
-    simplifyOpen(tension, farthest, tension.size(), tolerance, stays);  // `bis` = zug.size() meint wieder den ersten
+    simplifyOpen(tension, farthest, tension.size(), tolerance, stays);  // `to` = path.size() means the first one again
     Polyline out;
     for (std::size_t i = 0; i < tension.size(); ++i)
         if (stays[i]) out.push_back(tension[i]);
     return out.size() >= 3 ? out : tension;
 }
 
-/// Derselbe Rand von beiden Seiten abgelaufen (Loch der einen, Umriss der anderen Flaeche) gibt denselben Schluessel.
+/// The same rim walked from both sides (hole of the one, outline of the other area) gives the same key.
 std::string key(const std::vector<std::uint32_t>& corners)
 {
     const std::size_t n = corners.size();
@@ -287,7 +287,7 @@ std::string key(const std::vector<std::uint32_t>& corners)
 
 double ImageSettings::tolerance() const
 {
-    // Detail 100: 0,75 Punkte (die Treppe der Punkte faellt gerade noch weg); Detail 0: 5 Punkte
+    // Detail 100: 0.75 pixels (the staircase of the pixels just disappears); detail 0: 5 pixels
     return 0.75 + (100.0 - std::clamp(detail, 0, 100)) / 100.0 * 4.25;
 }
 
@@ -332,7 +332,7 @@ ImageContours imageContours(const QImage& prepared, const ImageSettings& e)
     result.size = QSize(w, h);
     const std::size_t points = static_cast<std::size_t>(w) * static_cast<std::size_t>(h);
 
-    // --- Klassen, Flaechen, zu kleine in ihrem groessten Nachbarn
+    // --- classes, areas, those too small merged into their largest neighbor
     std::vector<int> classIndex = pitchClasses(image, e);
     std::vector<int> area;
     std::vector<std::size_t> size;
@@ -340,7 +340,7 @@ ImageContours imageContours(const QImage& prepared, const ImageSettings& e)
     int number = areasOf(classIndex, w, h, area, size);
     for (int round = 0; round < kMergeRounds && number > 1; ++round)
     {
-        // je Flaeche ihr groesster Nachbar
+        // per area its largest neighbor
         std::vector<int> neighbor(static_cast<std::size_t>(number), -1);
         const auto check = [&](std::size_t i, std::size_t j) {
             const int a = area[i];
@@ -363,7 +363,7 @@ ImageContours imageContours(const QImage& prepared, const ImageSettings& e)
         for (int f = 0; f < number; ++f)
             if (static_cast<double>(size[static_cast<std::size_t>(f)]) < minimum && neighbor[static_cast<std::size_t>(f)] >= 0)
             {
-                // die Klasse des Nachbarn, wie er vor dieser Runde war
+                // the class of the neighbor as it was before this round
                 newClass[static_cast<std::size_t>(f)] = -2 - neighbor[static_cast<std::size_t>(f)];
                 changed = true;
             }
@@ -375,7 +375,7 @@ ImageContours imageContours(const QImage& prepared, const ImageSettings& e)
         number = areasOf(classIndex, w, h, area, size);
     }
 
-    // --- die Kanten der Punkte, an denen eine Flaeche endet; jede so gerichtet, dass die Flaeche links liegt
+    // --- the pixel edges at which an area ends; each directed so that the area is on the left
     struct Edge
     {
         std::uint32_t from = 0;
@@ -397,7 +397,7 @@ ImageContours imageContours(const QImage& prepared, const ImageSettings& e)
             if (different(x - 1, y, f)) edges.push_back({corner(x, y), corner(x, y + 1), f});
             if (different(x + 1, y, f)) edges.push_back({corner(x + 1, y + 1), corner(x + 1, y), f});
         }
-    // nach (Flaeche, Anfang) sortiert: die Kanten, die an einer Ecke weitergehen, liegen beieinander
+    // sorted by (area, start): the edges that continue at a corner are next to each other
     const auto keyOf = [](const Edge& k) { return (static_cast<std::uint64_t>(static_cast<std::uint32_t>(k.area)) << 32) | k.from; };
     std::vector<std::size_t> order(edges.size());
     std::iota(order.begin(), order.end(), std::size_t{0});
@@ -418,8 +418,8 @@ ImageContours imageContours(const QImage& prepared, const ImageSettings& e)
         used[now] = true;
         const std::uint32_t start = edges[now].from;
         corners.push_back(start);
-        // ablaufen; an einer Ecke mit zwei Wegen (zwei Punkte, die sich nur schraeg beruehren) erst links, dann
-        // geradeaus, dann rechts — so bleiben Punkte, die sich nur schraeg beruehren, getrennt (vier Nachbarn)
+        // walk along; at a corner with two ways (two pixels that touch only diagonally) first left, then
+        // straight on, then right — so pixels that touch only diagonally stay separate (four neighbors)
         for (std::size_t steps = 0; steps < edges.size() && edges[now].to != start; ++steps)
         {
             const QPointF a = place(edges[now].from);
@@ -442,12 +442,12 @@ ImageContours imageContours(const QImage& prepared, const ImageSettings& e)
                     best = k;
                 }
             }
-            if (best == edges.size()) break;  // sollte nicht vorkommen: jeder Rand ist geschlossen
+            if (best == edges.size()) break;  // should not happen: every rim is closed
             now = best;
             used[now] = true;
             corners.push_back(edges[now].from);
         }
-        // nur die Ecken, an denen die Richtung wechselt
+        // only the corners at which the direction changes
         std::vector<std::uint32_t> kinks;
         const std::size_t n = corners.size();
         for (std::size_t i = 0; i < n; ++i)
@@ -460,7 +460,7 @@ ImageContours imageContours(const QImage& prepared, const ImageSettings& e)
             if (r1.x() * r2.y() - r1.y() * r2.x() != 0.0) kinks.push_back(corners[i]);
         }
         if (kinks.size() < 3) continue;
-        if (!seen.insert(key(kinks)).second) continue;  // denselben Rand gibt es schon (von der anderen Seite)
+        if (!seen.insert(key(kinks)).second) continue;  // the same rim already exists (from the other side)
 
         Polyline tension;
         bool atBorder = false;
@@ -481,14 +481,14 @@ ImageContours imageContours(const QImage& prepared, const ImageSettings& e)
         all.push_back(std::move(contour));
     }
 
-    // die groessten zuerst; ueber kKonturenMax hinaus fallen die kleinsten weg (K2 a)
+    // the largest first; beyond kContoursMax the smallest are dropped (K2 a)
     std::stable_sort(all.begin(), all.end(), [](const ImageContour& a, const ImageContour& b) { return a.area > b.area; });
     if (all.size() > static_cast<std::size_t>(kContoursMax))
     {
         result.dropped = static_cast<int>(all.size()) - kContoursMax;
         all.resize(static_cast<std::size_t>(kContoursMax));
     }
-    // anfangs gewaehlt: die groesste, die nicht an den Rand stoesst (K2 a)
+    // initially selected: the largest one that does not touch the border (K2 a)
     for (ImageContour& k : all)
         if (!k.rim)
         {

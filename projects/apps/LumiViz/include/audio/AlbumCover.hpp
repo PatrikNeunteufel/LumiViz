@@ -1,26 +1,26 @@
 /**
  ****************************************************************************************
  * @file   AlbumCover.hpp
- * @brief  Albumcover einer Audiodatei finden (S84, Wunsch Patrik)
+ * @brief  Find the album cover of an audio file (S84, requested by Patrik)
  *
  * @details
- * Reihenfolge (Entscheid S84): **eingebettetes Cover** → **Cover-Datei im
- * Ordner** → nichts (der Aufrufer nimmt dann sein eigenes Icon).
+ * Order (decision S84): **embedded cover** → **cover file in the
+ * folder** → nothing (the caller then uses its own icon).
  *
- * Eingebettet gelesen werden, ohne fremde Bibliothek:
- * - **ID3v2.2/2.3/2.4** (MP3 u. a.): Rahmen `PIC`/`APIC`, samt
- *   Unsynchronisation und erweitertem Kopf;
- * - **FLAC**: Metadatenblock 6 (`PICTURE`), auch hinter einem ID3-Kopf;
+ * Embedded covers are read without a third-party library:
+ * - **ID3v2.2/2.3/2.4** (MP3 among others): frames `PIC`/`APIC`, including
+ *   unsynchronisation and extended header;
+ * - **FLAC**: metadata block 6 (`PICTURE`), also behind an ID3 header;
  * - **MP4/M4A**: `moov/udta/meta/ilst/covr/data`.
- * Bei mehreren Bildern gewinnt das Frontcover (Bildtyp 3), sonst das erste.
- * Noch nicht: Ogg/Opus (`METADATA_BLOCK_PICTURE` im Kommentar), WMA.
+ * With several pictures the front cover (picture type 3) wins, otherwise the first one.
+ * Not yet: Ogg/Opus (`METADATA_BLOCK_PICTURE` in the comment), WMA.
  *
- * Cover-Dateien im Ordner: `cover`, `folder`, `front`, `albumart*` mit
- * `.jpg/.jpeg/.png` (Gross-/Kleinschreibung egal).
+ * Cover files in the folder: `cover`, `folder`, `front`, `albumart*` with
+ * `.jpg/.jpeg/.png` (case-insensitive).
  *
- * `CoverLader` laedt Vorschaubilder fuer eine ganze Liste in einem eigenen
- * Thread — ein Musikordner mit hunderten Titeln soll die Oberflaeche nicht
- * anhalten. Kein GL, keine Widgets: voll unit-testbar.
+ * `CoverLoader` loads thumbnails for a whole list in a thread of its
+ * own — a music folder with hundreds of titles must not block the user
+ * interface. No GL, no widgets: fully unit-testable.
  ****************************************************************************************
  */
 
@@ -38,23 +38,23 @@
 namespace lumi::audio
 {
 
-/// Rohdaten (JPEG/PNG …) des eingebetteten Covers, leer = keins gefunden.
+/// Raw data (JPEG/PNG …) of the embedded cover, empty = none found.
 [[nodiscard]] QByteArray embeddedCover(const QString& filePath);
 
-/// Cover-Datei im Ordner (absoluter Pfad), leer = keine.
+/// Cover file in the folder (absolute path), empty = none.
 [[nodiscard]] QString folderCover(const QString& folder);
 
 /**
- * Vorschaubild einer Audiodatei: eingebettet, sonst Ordner-Cover; auf
- * `kante` × `kante` verkleinert (Seitenverhaeltnis bleibt). Null = keins.
- * Laeuft in jedem Thread (nur QImage, keine Pixmap).
+ * Thumbnail of an audio file: embedded, otherwise the folder cover; scaled down to
+ * `edge` × `edge` (aspect ratio is kept). Null = none.
+ * Runs in any thread (QImage only, no pixmap).
  */
 [[nodiscard]] QImage coverPreview(const QString& filePath, int edge);
 
 /**
- * Laedt Vorschaubilder im eigenen Thread. `lade()` bricht einen laufenden
- * Auftrag ab (Ordnerwechsel); Ergebnisse tragen die Auftragsnummer, damit der
- * Empfaenger veraltete verwirft. Der Destruktor wartet auf den Thread.
+ * Loads thumbnails in its own thread. `load()` cancels a running
+ * job (folder change); results carry the job number so that the
+ * receiver discards stale ones. The destructor waits for the thread.
  */
 class CoverLoader : public QObject
 {
@@ -67,19 +67,19 @@ public:
     CoverLoader(const CoverLoader&) = delete;
     CoverLoader& operator=(const CoverLoader&) = delete;
 
-    /// Neuer Auftrag; gibt seine Nummer zurueck.
+    /// New job; returns its number.
     int load(const QStringList& paths, int edge);
 
 Q_SIGNALS:
-    /// Ein Cover gefunden (nur fuer Dateien MIT Cover; Queued in den GUI-Thread).
+    /// A cover was found (only for files WITH a cover; queued into the GUI thread).
     void loaded(int job, const QString& filePath, const QImage& image);
-    /// Auftrag fertig oder abgebrochen.
+    /// Job finished or cancelled.
     void done(int job);
 
 private:
     QThread m_thread;
     std::atomic<int> m_job{0};
-    QObject* m_worker = nullptr;  ///< lebt im Thread, fuehrt die Auftraege aus
+    QObject* m_worker = nullptr;  ///< lives in the thread, executes the jobs
 };
 
 }  // namespace lumi::audio

@@ -1,11 +1,11 @@
 /**
- * @file SvgKonturen.cpp
- * @brief Klang aus einer Form: die Konturen eines SVG (Stufe 20b)
+ * @file SvgContours.cpp
+ * @brief Sound from a shape: the contours of an SVG (stage 20b)
  */
 
 #include "shape/SvgContours.hpp"
 
-#include "shape/Contour.hpp"  // kKonturenMax
+#include "shape/Contour.hpp"  // kContoursMax
 
 #include <QBrush>
 #include <QColor>
@@ -29,17 +29,17 @@ namespace lumi::shape
 namespace
 {
 
-/// Kuerzer als das (in Einheiten der viewBox) ist ein Teilpfad keine Kontur.
+/// A subpath shorter than this (in units of the viewBox) is not a contour.
 constexpr double kMinLength = 1e-6;
 
-/// Ein Aufruf, wie er beim Zeichengeraet ankam — der Pfad schon an seiner Stelle.
+/// A call as it arrived at the paint device — the path already in its place.
 struct Drawn
 {
     QPainterPath path;
-    QColor color;  ///< die Fuellung, ohne sie der Strich; ungueltig = unsichtbar
+    QColor color;  ///< the fill, without one the stroke; invalid = invisible
 };
 
-/// Malt nichts: schreibt mit, was gezeichnet werden soll (der Beleg in test_ShapeBelege.cpp).
+/// Paints nothing: records what was to be drawn (evidence in test_ShapeEvidence.cpp).
 class Writer : public QPaintEngine
 {
 public:
@@ -93,7 +93,7 @@ private:
     {
         Drawn entry;
         entry.path = m_transform.map(path);
-        // die Fuellung, wenn sie zu sehen ist — sonst der Strich (eine Linie ohne Fuellung)
+        // the fill if it is visible — otherwise the stroke (a line without fill)
         if (m_brush.style() != Qt::NoBrush && m_brush.color().alpha() > 0)
             entry.color = m_brush.color();
         else if (m_pen.style() != Qt::NoPen && m_pen.color().alpha() > 0)
@@ -138,7 +138,7 @@ private:
     QSize m_size;
 };
 
-/// Einen Pfad in seine Teilpfade zerlegen; jeder geschlossen.
+/// Split a path into its subpaths; each closed.
 void split(const QPainterPath& path, const QColor& color, std::vector<SvgPart>& parts)
 {
     QPainterPath part;
@@ -199,7 +199,7 @@ SvgContours svgContours(const QByteArray& content)
     if (frame.width() <= 0.0 || frame.height() <= 0.0) frame = QRectF(0.0, 0.0, 100.0, 100.0);
     result.frame = frame;
 
-    // in den Koordinaten der viewBox zeichnen: das Ziel ist die viewBox selbst
+    // draw in the coordinates of the viewBox: the target is the viewBox itself
     Device device(QSize(std::max(1, static_cast<int>(std::ceil(frame.width()))), std::max(1, static_cast<int>(std::ceil(frame.height())))));
     {
         QPainter painter(&device);
@@ -207,11 +207,11 @@ SvgContours svgContours(const QByteArray& content)
     }
 
     std::vector<SvgPart> all;
-    // was unsichtbar ist, faellt weg — QPainter reicht einen Pfad ohne Fuellung und Strich gar nicht erst weiter
+    // what is invisible is dropped — QPainter does not even pass on a path without fill and stroke
     for (const Drawn& g : device.writer.all)
         if (g.color.isValid()) split(g.path, g.color, all);
 
-    // ueber kKonturenMax hinaus: die laengsten bleiben, in der Reihenfolge der Datei (O2 a)
+    // beyond kContoursMax: the longest remain, in the order of the file (O2 a)
     if (all.size() > static_cast<std::size_t>(kContoursMax))
     {
         std::vector<std::size_t> slot(all.size());
@@ -226,12 +226,12 @@ SvgContours svgContours(const QByteArray& content)
         all = std::move(keep);
     }
 
-    // eine Farbe, die alle teilen, ist die der Datei, nicht der Kontur: dann die Farben der Reihe (O3 a)
+    // a color that all share is that of the file, not of the contour: then the colors of the series (O3 a)
     if (!all.empty() &&
         std::all_of(all.begin(), all.end(), [&all](const SvgPart& t) { return t.color == all.front().color; }))
         for (SvgPart& t : all) t.color.clear();
 
-    // der Haken: alle, solange es hoechstens kSvgAlleGewaehlt sind, sonst nur die laengste (O2 a)
+    // the check mark: all as long as there are at most kSvgAllSelected, otherwise only the longest (O2 a)
     if (all.size() > static_cast<std::size_t>(kSvgAllSelected))
     {
         const auto longest = std::max_element(all.begin(), all.end(), [](const SvgPart& a, const SvgPart& b) { return a.length < b.length; });

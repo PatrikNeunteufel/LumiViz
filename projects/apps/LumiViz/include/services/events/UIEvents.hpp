@@ -243,15 +243,15 @@ struct ImportMilkPresetEvent : public Event
 };
 
 /**
- * @brief Ein Preset weiter / zurueck (Hotkey `preset.next` / `preset.previous`).
+ * @brief One preset forward / back (hotkey `preset.next` / `preset.previous`).
  *
- * Absichtlich ein EREIGNIS und keine Panel-Methode: die Quelle, aus der das
- * naechste Preset kommt, wechselt ueber die Ausbaustufen (aktives Verzeichnis des
- * Import-Browsers -> Visual-Playlist -> Composer-Spur), die Aktion und ihre Taste
- * bleiben dieselben (`docs/ui/Hotkey_Konzept.md` §1/§3). Ein neuer Empfaenger
- * ersetzt spaeter den alten, ohne dass eine Belegung angefasst wird.
+ * Deliberately an EVENT and not a panel method: the source from which the
+ * next preset comes changes over the development stages (active directory of the
+ * import browser -> visual playlist -> Composer track), the action and its key
+ * stay the same (`docs/ui/Hotkey_Konzept.md` §1/§3). A new receiver
+ * later replaces the old one without any assignment being touched.
  *
- * `delta` ist die Schrittweite mit Vorzeichen (+1 = weiter, -1 = zurueck).
+ * `delta` is the step size with sign (+1 = forward, -1 = back).
  */
 struct PresetStepEvent : public Event
 {
@@ -266,10 +266,10 @@ struct PresetStepEvent : public Event
 };
 
 /**
- * @brief Screenshot des Visuals anfordern (Hotkey `view.screenshot`).
+ * @brief Request a screenshot of the visual (hotkey `view.screenshot`).
  *
- * Traegt bewusst nichts: WO abgelegt wird und WIE die Datei heisst, weiss der
- * `ScreenshotManager`. Der Filter kennt nur die Absicht.
+ * Deliberately carries nothing: WHERE the file is stored and WHAT it is called is known to the
+ * `ScreenshotManager`. The filter only knows the intent.
  */
 struct ScreenshotRequestEvent : public Event
 {
@@ -299,9 +299,9 @@ struct AvsImportResultEvent : public Event
 /**
  * @brief Request to start a FRESH, empty effect chain (File → New Effect Chain).
  *
- * Setzt den Multi-Effect-Host auf eine leere Wurzel-Liste zurueck — der
- * Ausgangspunkt fuer ein neues Preset, ohne den Umweg ueber „alles von Hand
- * loeschen". Aktiviert den Host, falls ein anderer Visualizer laeuft.
+ * Resets the multi-effect host to an empty root list — the
+ * starting point for a new preset, without the detour of "deleting everything by
+ * hand". Activates the host if another visualizer is running.
  */
 struct NewEffectChainEvent : public Event
 {
@@ -321,7 +321,7 @@ struct LoadEffectChainEvent : public Event
     /// S91: the dialog also offers .avs and .milk and hands such a file on to
     /// the matching import ("Load…" of the chain panel — one way to any preset).
     bool anyPreset = false;
-    /// Composer-Naht N24 (docs/ui/Composer_Konzept.md §12.2; S105): the
+    /// Composer seam N24 (docs/ui/Composer_Konzept.md §12.2; S105): the
     /// question about unsaved changes has already been asked elsewhere (the
     /// Sichttest tester asks before its action `preset_laden`) — do not ask
     /// again. Same meaning as in ImportAvsPresetEvent.
@@ -340,8 +340,8 @@ struct SaveEffectChainEvent : public Event
 {
     EVENT_TYPE_NAME("SaveEffectChainEvent")
 
-    /// false = „Save": ohne Dialog in die laufende eigene Datei, sonst wie
-    /// Save As (Regel: UI/PresetSpeichern.hpp). true = „Save As…": immer fragen.
+    /// false = "Save": without a dialog to the current own file, otherwise like
+    /// Save As (rule: UI/PresetSaving.hpp). true = "Save As…": always ask.
     bool saveAs = false;
 
     SaveEffectChainEvent() = default;
@@ -369,7 +369,7 @@ struct CurrentPresetChangedEvent : public Event
 
 /**
  * @brief Favorites or the recently-used list of preset files changed
- *        (UI/PresetListen.hpp) — preset rows rebuild their dropdown.
+ *        (UI/PresetLists.hpp) — preset rows rebuild their dropdown.
  */
 struct PresetListsChangedEvent : public Event
 {

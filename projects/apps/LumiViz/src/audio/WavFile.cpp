@@ -1,6 +1,6 @@
 /**
- * @file WavDatei.cpp
- * @brief Eine WAV-Datei schreiben und lesen (Stufe 30b)
+ * @file WavFile.cpp
+ * @brief Write and read a WAV file (stage 30b)
  */
 
 #include "audio/WavFile.hpp"
@@ -23,9 +23,9 @@ namespace
 constexpr quint16 kChannels = 2;
 constexpr quint16 kFormatPcm = 1;
 constexpr quint16 kFormatFloat = 3;
-/// So viele Frames werden am Stueck umgewandelt und geschrieben.
+/// This many frames are converted and written in one go.
 constexpr std::size_t kBlockFrames = 65536;
-/// Der Startwert des Dithers — fest, damit dieselben Werte dieselbe Datei ergeben.
+/// The seed of the dither — fixed, so that the same values give the same file.
 constexpr std::uint32_t kDitherStart = 0x4C56u;
 
 template <typename T>
@@ -46,8 +46,8 @@ int bitsOf(WavDepth depth)
     return 32;
 }
 
-/// Gleichverteilt in [-0,5, 0,5) aus einem kleinen Generator mit eigener Rechnung — eine
-/// Verteilung der Standardbibliothek darf je Compiler anders rechnen.
+/// Uniformly distributed in [-0.5, 0.5) from a small generator with its own arithmetic — a
+/// distribution of the standard library may compute differently per compiler.
 class Dice
 {
 public:
@@ -80,17 +80,17 @@ WavResult writeWav(const QString& filePath, std::span<const float> stereo, int r
     append<quint32>(data, header + static_cast<quint32>(dataBytes));
     data.append("WAVE", 4);
     data.append("fmt ", 4);
-    append<quint32>(data, alsFloat ? 18 : 16);  // Laenge des Abschnitts
+    append<quint32>(data, alsFloat ? 18 : 16);  // Length of the section
     append<quint16>(data, alsFloat ? kFormatFloat : kFormatPcm);
     append<quint16>(data, kChannels);
     append<quint32>(data, static_cast<quint32>(rate));
-    append<quint32>(data, static_cast<quint32>(rate) * blockBytes);  // Bytes je Sekunde
-    append<quint16>(data, blockBytes);                               // Bytes je Abtastwert beider Seiten
+    append<quint32>(data, static_cast<quint32>(rate) * blockBytes);  // Bytes per second
+    append<quint16>(data, blockBytes);                               // Bytes per sample of both sides
     append<quint16>(data, static_cast<quint16>(bits));
     if (alsFloat)
     {
-        append<quint16>(data, 0);  // keine weiteren Angaben
-        // ein Format ausser PCM traegt die Zahl der Frames
+        append<quint16>(data, 0);  // no further details
+        // a format other than PCM carries the number of frames
         data.append("fact", 4);
         append<quint32>(data, 4);
         append<quint32>(data, static_cast<quint32>(frames));
@@ -120,7 +120,7 @@ WavResult writeWav(const QString& filePath, std::span<const float> stereo, int r
             }
             if (std::abs(raw) > 1.0f) ++result.truncated;
             double value = std::clamp(static_cast<double>(raw), -1.0, 1.0) * full;
-            // TPDF: die Summe zweier gleichverteilter Zahlen, zusammen ±1 LSB
+            // TPDF: the sum of two uniformly distributed numbers, together ±1 LSB
             if (withDither) value += dice.next() + dice.next();
             const auto whole = static_cast<qint32>(std::clamp<long>(std::lround(value), static_cast<long>(-full), static_cast<long>(full)));
             if (depth == WavDepth::Pcm16)
@@ -128,7 +128,7 @@ WavResult writeWav(const QString& filePath, std::span<const float> stereo, int r
             else
             {
                 const qint32 tiny = qToLittleEndian(whole);
-                data.append(reinterpret_cast<const char*>(&tiny), 3);  // die unteren drei Bytes
+                data.append(reinterpret_cast<const char*>(&tiny), 3);  // the lower three bytes
             }
         }
         if (file.write(data) != data.size()) return WavResult{};

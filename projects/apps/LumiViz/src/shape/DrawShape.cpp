@@ -1,6 +1,6 @@
 /**
- * @file Zeichenform.cpp
- * @brief Klang aus einer Form: eine Zeichnung zum Zeichnen aufbereitet (s. Header)
+ * @file DrawShape.cpp
+ * @brief Sound from a shape: a drawing prepared for drawing (see header)
  */
 
 #include "shape/DrawShape.hpp"
@@ -60,7 +60,7 @@ DrawShape drawShape(const Drawing& drawing)
     }
     if (form.contours.empty()) return form;
 
-    // alle gemeinsam: die Mitte des Rahmens in den Nullpunkt, die laengere Seite auf −1 … 1
+    // all together: the center of the frame to the origin, the longer side to −1 … 1
     const Point center{(left + right) * 0.5, (bottom + top) * 0.5};
     const double half = std::max(right - left, top - bottom) * 0.5;
     const double mass = half > 0.0 ? 1.0 / half : 1.0;
@@ -85,7 +85,7 @@ const std::vector<Point>& outlineOf(DrawContour& contour, double harmonics, int 
     if (contour.outlineHarmonics == harmonics && static_cast<int>(contour.outline.size()) == points)
         return contour.outline;
     ensureSeries(contour);
-    contour.outline = outline(contour.series, harmonics, points, /*mitMitte=*/true);
+    contour.outline = outline(contour.series, harmonics, points, /*withCenter=*/true);
     contour.outlineHarmonics = harmonics;
     return contour.outline;
 }

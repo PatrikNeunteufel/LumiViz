@@ -1,6 +1,6 @@
 /**
  * @file Import.cpp
- * @brief Publish, Stufe P-A: ein Paket ansehen und einlesen
+ * @brief Publish, stage P-A: look at a package and import it
  *        (Publish_Konzept.md §3, P3 a, P5 a, P6 a)
  */
 #include "package/Import.hpp"
@@ -43,7 +43,7 @@ QString extensionOf(const QString& filePath)
     return QFileInfo(filePath).suffix().toLower();
 }
 
-/// Wo eine eigene Datei dieser Art mit diesem Namen liegt (oder liegen wuerde).
+/// Where an own file of this kind with this name is (or would be).
 QString ownPath(Art art, const QString& name, const QString& extension)
 {
     switch (art)
@@ -71,7 +71,7 @@ QString ownPath(Art art, const QString& name, const QString& extension)
     return {};
 }
 
-/// Die eigene Datei mit diesem Namen, wenn es sie gibt — ein Sample unter jeder Endung.
+/// The own file with this name, if it exists — a sample under any extension.
 QString ownPresent(Art art, const QString& name, const QString& extension)
 {
     if (art == Art::Sample) return lp::eigeneSampleDatei(name);
@@ -85,7 +85,7 @@ QByteArray readFile(const QString& filePath)
     return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
 }
 
-/// Der Pfad im Paket passt zu Art und Name (und nichts fuehrt hinaus).
+/// The path in the package matches kind and name (and nothing leads outside).
 bool pathFits(Art art, const QString& filePath, const QString& name)
 {
     if (!lp::istEigenerName(name)) return false;
@@ -97,11 +97,11 @@ bool pathFits(Art art, const QString& filePath, const QString& name)
 struct ReadResult
 {
     PackageContent content;
-    std::map<QString, QByteArray> data;  ///< Pfad im Paket -> Bytes, nur was das Manifest nennt
-    std::map<QByteArray, QByteArray> frozen;  ///< Abdruck -> Bytes der Wellenform (Stufe 30i)
+    std::map<QString, QByteArray> data;  ///< Path in the package -> bytes, only what the manifest names
+    std::map<QByteArray, QByteArray> frozen;  ///< Fingerprint -> bytes of the waveform (stage 30i)
 };
 
-/// 40 Zeichen `0-9a-f` — wie ein Abdruck heisst.
+/// 40 characters `0-9a-f` — what a fingerprint is called.
 bool isFingerprint(const QString& text)
 {
     static const QRegularExpression pattern(QStringLiteral("^[0-9a-f]{40}$"));
@@ -168,10 +168,10 @@ ReadResult read(const QString& file)
         return true;
     };
 
-    // das Hauptding
+    // the main item
     if (p.art == Art::Loop)
     {
-        const QString fileName = p.mainPath.mid(8);  // nach `package/`
+        const QString fileName = p.mainPath.mid(8);  // to `package/`
         if (!p.mainPath.startsWith(QStringLiteral("package/")) || fileName.isEmpty() ||
             fileName.contains(QLatin1Char('/')) || fileName.contains(QLatin1Char('\\')) ||
             extensionOf(fileName) != artText(Art::Loop) || !all.count(p.mainPath))
@@ -227,7 +227,7 @@ ReadResult read(const QString& file)
                            o.value(QStringLiteral("reference")).toString(),
                            o.value(QStringLiteral("namedBy")).toString()});
     }
-    // Wellenformen eingefrorener Clips (Stufe 30i): nur bei einem Loop, nur unter `frozen/<abdruck>.wav`
+    // Waveforms of frozen clips (stage 30i): only for a loop, only under `frozen/<fingerprint>.wav`
     if (p.art == Art::Loop)
     {
         for (const QJsonValue& value : package.value(QStringLiteral("frozen")).toArray())
@@ -248,7 +248,7 @@ ReadResult read(const QString& file)
         }
     }
 
-    // gegen den Benutzerordner halten
+    // compare with the user folder
     for (PackageFile& d : p.files)
     {
         const QString own = ownPresent(d.art, d.name, extensionOf(d.filePath));
@@ -263,7 +263,7 @@ ReadResult read(const QString& file)
     return g;
 }
 
-/// Die Namen beim Empfaenger: je Art alt -> neu, nur wo sie sich aendern.
+/// The names at the receiver: per kind old -> new, only where they change.
 using Renaming = std::map<Art, std::map<QString, QString>>;
 
 QString newName(const Renaming& um, Art art, const QString& ref)
@@ -314,7 +314,7 @@ bool writeRaw(const QString& filePath, const QByteArray& data)
     return file.open(QIODevice::WriteOnly) && file.write(data) == data.size() && file.commit();
 }
 
-/// Schreibt eine Datei des Pakets an `pfad`, mit umgeschriebenen Nennungen.
+/// Writes a file of the package to `filePath`, with rewritten references.
 bool write(Art art, const QByteArray& data, const QString& filePath, const Renaming& um)
 {
     if (!QDir().mkpath(QFileInfo(filePath).absolutePath())) return false;
@@ -368,8 +368,8 @@ bool write(Art art, const QByteArray& data, const QString& filePath, const Renam
     return false;
 }
 
-/// Die Wellenformen nach FP3 a: je Clip mit Marke des eben geschriebenen Loops der Abdruck
-/// beim Empfaenger; abgelegt wird nur, was einem davon gleicht.
+/// The waveforms according to FP3 a: per clip with a marker of the loop just written the fingerprint
+/// at the receiver; only what equals one of them is stored.
 void placeWaveforms(const ReadResult& g, const PackageSelection& choice, PackageResult& result)
 {
     lp::Loop loop;
@@ -468,8 +468,8 @@ PackageResult importPackage(const QString& file, const PackageSelection& choice)
         return result;
     }
 
-    // 1. die Namen beim Empfaenger, je Datei (Keep both: keepBothName — die Namen
-    // einer Art im Paket sind verschieden, also auch ihre neuen)
+    // 1. the names at the receiver, per file (Keep both: keepBothName — the names
+    // of a kind in the package differ, hence so do their new ones)
     struct Job
     {
         const PackageFile* file;
@@ -516,7 +516,7 @@ PackageResult importPackage(const QString& file, const PackageSelection& choice)
         }
     }
 
-    // 2. schreiben — mit den Nennungen auf die neuen Namen
+    // 2. write — with the references to the new names
     for (const Job& a : jobs)
     {
         const PackageFile& d = *a.file;
@@ -528,7 +528,7 @@ PackageResult importPackage(const QString& file, const PackageSelection& choice)
             result.errorText = QStringLiteral("There is no folder for your %1.").arg(areaFolder(d.art));
             return result;
         }
-        // Replace mine bei einem Sample unter anderer Endung: die eigene geht
+        // Replace mine for a sample under a different extension: the own one goes
         if (a.replace && !d.ownFile.isEmpty() &&
             QFileInfo(d.ownFile).absoluteFilePath() != QFileInfo(filePath).absoluteFilePath())
             QFile::remove(d.ownFile);
@@ -553,4 +553,4 @@ PackageResult importPackage(const QString& file, const PackageSelection& choice)
     return result;
 }
 
-}  // namespace lumi::paket
+}  // namespace lumi::package

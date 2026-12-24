@@ -1,6 +1,6 @@
 /**
- * @file Packen.cpp
- * @brief Publish, Stufe P-A: ein Fund als Paket (Publish_Konzept.md §3, P5 a)
+ * @file Packing.cpp
+ * @brief Publish, stage P-A: a found item as a package (Publish_Konzept.md §3, P5 a)
  */
 #include "package/Packing.hpp"
 
@@ -34,7 +34,7 @@ using lumi::core::ZipEntry;
 
 const QString kOwn = QStringLiteral("user:");
 
-/// Schreibt die Nennungen einer Datei auf die Namen beim Empfaenger um.
+/// Rewrites the references of a file to the names at the receiver.
 class Rewriter
 {
 public:
@@ -43,8 +43,8 @@ public:
         for (const Dependency& z : foundItem.dependencies) m_names[z.art][fileKey(z.file)] = z.name;
     }
 
-    /// Die Datei, umgeschrieben, als Bytes — Instrument, Kit und Loop. Leer =
-    /// unveraendert zu kopieren (eine Form, ein Sample, oder nicht lesbar).
+    /// The file, rewritten, as bytes — instrument, kit and loop. Empty =
+    /// to be copied unchanged (a shape, a sample, or not readable).
     [[nodiscard]] QByteArray rewritten(Art art, const QString& file) const
     {
         const QString basis = QFileInfo(file).absolutePath();
@@ -102,14 +102,14 @@ public:
 private:
     std::map<Art, std::map<QString, QString>> m_names;
 
-    /// Was die Muster eines Loops nennen, auf die Namen beim Empfaenger.
+    /// What the patterns of a loop name, changed to the names at the receiver.
     void rewritePatterns(lp::Loop& loop, const QString& basis) const
     {
         for (lp::Muster& pattern : loop.muster)
         {
             if (pattern.art == lp::MusterArt::Wave)
             {
-                // Stufe 15e (WV2 a): die Datei wie ein Sample; die Herkunft ebenso umgeschrieben
+                // Stage 15e (WV2 a): the file like a sample; the origin rewritten in the same way
                 pattern.wave.datei = fresh(Art::Sample, pattern.wave.datei, basis);
                 if (!pattern.wave.herkunft.leer())
                 {
@@ -135,7 +135,7 @@ private:
         }
     }
 
-    /// Zeigt die Nennung auf eine Zugehoerige, heisst sie `user:<name>`; sonst bleibt sie.
+    /// If the reference points to a dependency, it is called `user:<name>`; otherwise it stays.
     [[nodiscard]] QString fresh(Art art, const QString& ref, const QString& basis) const
     {
         const QString file = fileOfRef(art, ref, basis);
@@ -302,7 +302,7 @@ PackResult pack(const FoundItem& foundItem, const QString& target, const QString
                                  {QStringLiteral("reference"), f.ref},
                                  {QStringLiteral("namedBy"), f.namedBy}});
 
-    // die Wellenformen eingefrorener Clips (Stufe 30i, FP1 a): nur ein Loop hat welche
+    // the waveforms of frozen clips (stage 30i, FP1 a): only a loop has any
     QJsonArray waveforms;
     std::set<QByteArray> taken;
     for (const QByteArray& fingerprint : frozen)
@@ -310,7 +310,7 @@ PackResult pack(const FoundItem& foundItem, const QString& target, const QString
         const QString file = lp::frozenDatei(fingerprint);
         if (foundItem.art != Art::Loop || file.isEmpty() || !taken.insert(fingerprint).second) continue;
         QFile f(file);
-        if (!f.open(QIODevice::ReadOnly)) continue;  // inzwischen geraeumt: der Empfaenger rechnet
+        if (!f.open(QIODevice::ReadOnly)) continue;  // cleaned up in the meantime: the receiver computes
         QByteArray data = f.readAll();
         result.size += data.size();
         entries.push_back({frozenPath(fingerprint), std::move(data), QDateTime()});
@@ -333,7 +333,7 @@ PackResult pack(const FoundItem& foundItem, const QString& target, const QString
         {QStringLiteral("files"), files},
         {QStringLiteral("bundled"), bundled},
         {QStringLiteral("missing"), missing},
-        {QStringLiteral("media"), QJsonArray()},  // Stufe P-B (P4 a)
+        {QStringLiteral("media"), QJsonArray()},  // Stage P-B (P4 a)
         {QStringLiteral("frozen"), waveforms},
     };
     const QJsonObject manifest{
@@ -346,11 +346,11 @@ PackResult pack(const FoundItem& foundItem, const QString& target, const QString
         {QStringLiteral("settings"), false},
         {QStringLiteral("package"), package},
     };
-    // das Manifest zuerst, wie im Export aller Daten
+    // the manifest first, as in the export of all data
     entries.insert(entries.begin(),
                      {QStringLiteral("manifest.json"), QJsonDocument(manifest).toJson(QJsonDocument::Indented), QDateTime()});
     result.ok = lumi::core::writeZip(target, entries, &result.errorText);
     return result;
 }
 
-}  // namespace lumi::paket
+}  // namespace lumi::package

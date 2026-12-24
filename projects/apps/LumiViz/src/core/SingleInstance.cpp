@@ -1,6 +1,6 @@
 /**
- * @file EinzelInstanz.cpp
- * @brief Eine laufende App je Exe-Datei (S101)
+ * @file SingleInstance.cpp
+ * @brief One running app per exe file (S101)
  */
 
 #include "core/SingleInstance.hpp"
@@ -37,7 +37,7 @@ SingleInstance::SingleInstance(QObject* parent) : QObject(parent) {}
 SingleInstance::~SingleInstance()
 {
     if (m_server != nullptr) m_server->close();
-    // die Sperre gibt QLockFile im Destruktor frei
+    // QLockFile releases the lock in its destructor
 }
 
 QString SingleInstance::nameFor(const QString& exePath)
@@ -64,8 +64,8 @@ bool SingleInstance::newInstanceRequested(const QStringList& arguments)
 SingleInstance::Role SingleInstance::start(const QString& name, const QString& file, int patienceMs)
 {
     m_lock = std::make_unique<QLockFile>(lockFile(name));
-    // Nie nach Alter verwerfen: ob die Sperre verwaist ist (die App ist
-    // abgestuerzt), erkennt QLockFile daran, dass ihr Prozess nicht mehr lebt.
+    // Never discard by age: whether the lock is orphaned (the app
+    // crashed) is detected by QLockFile from its process no longer being alive.
     m_lock->setStaleLockTime(0);
 
     QElapsedTimer clock;
@@ -76,7 +76,7 @@ SingleInstance::Role SingleInstance::start(const QString& name, const QString& f
         {
             m_server = new QLocalServer(this);
             m_server->setSocketOptions(QLocalServer::UserAccessOption);
-            QLocalServer::removeServer(name);  // ein verwaister Socket (nicht unter Windows)
+            QLocalServer::removeServer(name);  // an orphaned socket (not on Windows)
             connect(m_server, &QLocalServer::newConnection, this, &SingleInstance::acceptConnection);
             if (!m_server->listen(name))
                 BasicLogger::logWarning("Single instance: cannot listen for further starts: " +
@@ -101,16 +101,16 @@ bool SingleInstance::handOver(const QString& name, const QString& file, int wait
     channel.connectToServer(name);
     if (!channel.waitForConnected(waitMs)) return false;
 #ifdef Q_OS_WIN
-    // Nur wer gerade im Vordergrund ist, darf ein Fenster nach vorn holen —
-    // das ist dieser Start (der Explorer hat ihn eben angeworfen), nicht die
-    // laufende App. Er gibt das Recht weiter.
+    // Only the process currently in the foreground may bring a window to the front —
+    // that is this start (Explorer has just launched it), not the
+    // running app. It passes the right on.
     AllowSetForegroundWindow(ASFW_ANY);
 #endif
     channel.write(file.toUtf8() + '\n');
     if (!channel.waitForBytesWritten(waitMs)) return false;
-    // Die Antwort bestaetigt nur: angekommen ist der Pfad mit dem Schreiben.
-    // Eine App, die gerade hochfaehrt, liest ihn, sobald ihre Schleife laeuft —
-    // ein zweiter Versuch wuerde die Datei doppelt oeffnen.
+    // The reply only confirms: the path has arrived once it is written.
+    // An app that is just starting up reads it as soon as its loop runs —
+    // a second attempt would open the file twice.
     if (channel.waitForReadyRead(waitMs)) (void)channel.readAll();
     channel.disconnectFromServer();
     return true;
@@ -130,7 +130,7 @@ void SingleInstance::acceptConnection()
             Q_EMIT fileHandedOver(QString::fromUtf8(row));
         };
         connect(channel, &QLocalSocket::readyRead, this, read);
-        read();  // die Zeile kann schon da sein
+        read();  // the line may already be there
     }
 }
 

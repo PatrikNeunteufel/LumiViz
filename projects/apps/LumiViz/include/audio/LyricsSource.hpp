@@ -1,26 +1,26 @@
 /**
  ****************************************************************************************
- * @file   SongtextQuelle.hpp
- * @brief  Den Songtext zu einem Titel finden — lokale Quellen in fester Reihenfolge
+ * @file   LyricsSource.hpp
+ * @brief  Find the lyrics for a title — local sources in a fixed order
  *
  * @details
- * Session 86, Entscheid Patrik 2a: **synchron vor unsynchron, nah am Song vor
- * fern.**
+ * Session 86, decision Patrik 2a: **synced before unsynced, close to the song before
+ * far away.**
  *
- * | # | Quelle | gilt als |
+ * | # | Source | counts as |
  * |---|--------|----------|
- * | 1 | eingebettet synchron (ID3 SYLT; oder eingebetteter Text MIT Zeitmarken) | synchron |
- * | 2 | `<Song>.lrc` neben dem Song (mit Zeitmarken) | synchron |
- * | 3 | `<Interpret> - <Titel>.lrc` im Benutzerordner (mit Zeitmarken) | synchron |
- * | 4 | eingebettet unsynchron (ID3 USLT, Vorbis LYRICS …) | unsynchron |
- * | 5 | `<Song>.txt` neben dem Song — oder eine `.lrc` dort ohne Zeitmarken | unsynchron |
- * | 6 | `<Interpret> - <Titel>.txt` im Benutzerordner — oder `.lrc` ohne Zeitmarken | unsynchron |
+ * | 1 | embedded synced (ID3 SYLT; or embedded text WITH time marks) | synced |
+ * | 2 | `<Song>.lrc` next to the song (with time marks) | synced |
+ * | 3 | `<Interpret> - <Titel>.lrc` in the user folder (with time marks) | synced |
+ * | 4 | embedded unsynced (ID3 USLT, Vorbis LYRICS …) | unsynced |
+ * | 5 | `<Song>.txt` next to the song — or a `.lrc` there without time marks | unsynced |
+ * | 6 | `<Interpret> - <Titel>.txt` in the user folder — or `.lrc` without time marks | unsynced |
  *
- * Synchron ist, was Zeitmarken TRAEGT — die Endung entscheidet nicht
- * (`LyricsModel.hpp`). Der Online-Abruf (Entscheid 3a, Opt-in) kommt als
- * siebte Stufe dahinter und legt seinen Fund ueber `speichereSongtext()` ab
- * (Entscheid 4a); dieselbe Funktion nimmt ein spaeteres Werkzeug zum
- * Nachsynchronisieren.
+ * Synced is what CARRIES time marks — the extension does not decide
+ * (`LyricsModel.hpp`). The online fetch (decision 3a, opt-in) comes behind it as the
+ * seventh stage and stores its find via `saveLyrics()`
+ * (decision 4a); a later tool for re-syncing uses the same
+ * function.
  ****************************************************************************************
  */
 
@@ -34,77 +34,77 @@
 namespace lumi::audio
 {
 
-/// Benutzerordner fuer Songtexte: `<AppDataLocation>/lyrics`, unter Windows
-/// `%APPDATA%\LumiViz Project\LumiViz\lyrics` (wird hier nicht angelegt).
+/// User folder for lyrics: `<AppDataLocation>/lyrics`, on Windows
+/// `%APPDATA%\LumiViz Project\LumiViz\lyrics` (not created here).
 [[nodiscard]] QString lyricsFolder();
 
-/// Dateiname OHNE Endung im Benutzerordner: `<Interpret> - <Titel>`, fehlt der
-/// Interpret nur der Titel; fuer Dateinamen verbotene Zeichen werden zu `_`.
-/// Leer, wenn der Titel fehlt.
+/// File name WITHOUT extension in the user folder: `<Interpret> - <Titel>`, only the title
+/// if the artist is missing; characters not allowed in file names become `_`.
+/// Empty if the title is missing.
 [[nodiscard]] QString lyricsName(const TrackInfo& track);
 
-/// Gilt `text` fuer diesen Titel? Traegt die Datei eine Dauer (`[length:]`),
-/// muss sie auf ±2,5 s passen; ohne Angabe (selbst angelegt, aeltere Datei)
-/// gilt der Text immer.
+/// Does `text` apply to this title? If the file carries a duration (`[length:]`),
+/// it must match within ±2.5 s; without it (self-created, older file)
+/// the text always applies.
 [[nodiscard]] bool lyricsFit(const lumi::multieffect::lyrics::Songtext& text,
                                  const TrackInfo& track);
 
-/// Pfad OHNE Endung, unter dem ein Text fuer `track` im Benutzerordner liegt
-/// bzw. abgelegt wird: `<Interpret> - <Titel>` — oder, wenn dieser Name von
-/// einer anderen Fassung des Songs belegt ist, `<Interpret> - <Titel> [m-ss]`
-/// mit der Dauer dieses Titels. Leer, wenn kein Name zu bilden ist.
+/// Path WITHOUT extension under which a text for `track` is or will be stored in the
+/// user folder: `<Interpret> - <Titel>` — or, if this name is occupied by
+/// another version of the song, `<Interpret> - <Titel> [m-ss]`
+/// with the duration of this title. Empty if no name can be formed.
 [[nodiscard]] QString lyricsUserBase(const TrackInfo& track,
                                             const QString& userFolder = lyricsFolder());
 
-/// Songtext nach der Reihenfolge oben; leer (`leer()`), wenn nichts gefunden.
-/// `Songtext::quelle` nennt die Herkunft (englisch, fuer die Anzeige).
+/// Lyrics according to the order above; empty (`empty()`) if nothing was found.
+/// `Lyrics::source` names the origin (English, for display).
 [[nodiscard]] lumi::multieffect::lyrics::Songtext findLyrics(
     const TrackInfo& track, const QString& userFolder = lyricsFolder());
 
-/// Ergebnis von `weiseSongtextZu`.
+/// Result of `assignLyrics`.
 struct LyricsAssignment
 {
-    bool ok = false;  ///< false = nichts Lesbares in der Datei, kein Name, Schreibfehler
-    QString target;     ///< die Kopie im Benutzerordner (absoluter Pfad)
-    /// Was die Suche fuer den Titel danach liefert — das zeigt der Knoten.
+    bool ok = false;  ///< false = nothing readable in the file, no name, write error
+    QString target;     ///< the copy in the user folder (absolute path)
+    /// What the search for the title delivers afterwards — that is what the node shows.
     lumi::multieffect::lyrics::Songtext valid;
-    /// Die Kopie liegt da, aber eine Quelle mit Vorrang gewinnt (eingebetteter
-    /// Text, Datei neben dem Song, eine eigene `.lrc` im Benutzerordner).
+    /// The copy is there, but a source with priority wins (embedded
+    /// text, file next to the song, an own `.lrc` in the user folder).
     bool covered = false;
 };
 
 /**
- * S88 („Lyrics file…", Entscheid Patrik: kopieren): eine vorhandene `.lrc`/
- * `.txt` dem Titel zuweisen — sie wird UNVERAENDERT in den Benutzerordner
- * kopiert, unter `<Interpret> - <Titel>` (`songtextBenutzerBasis`), mit `.lrc`,
- * wenn sie Zeitmarken traegt, sonst `.txt`. Eine dort schon liegende Datei
- * gleichen Namens wird ersetzt; die mit der anderen Endung nur entfernt, wenn
- * LumiViz sie geholt hat. Die Suchreihenfolge bleibt, wie sie ist — gewinnt
- * danach eine andere Quelle, meldet `verdeckt` das.
+ * S88 ("Lyrics file…", decision Patrik: copy): assign an existing `.lrc`/
+ * `.txt` to the title — it is copied UNCHANGED into the user folder,
+ * under `<Interpret> - <Titel>` (`lyricsUserBase`), with `.lrc`
+ * if it carries time marks, otherwise `.txt`. A file of the same name already
+ * there is replaced; the one with the other extension is removed only if
+ * LumiViz fetched it. The search order stays as it is — if another source
+ * wins afterwards, `covered` reports that.
  */
 [[nodiscard]] LyricsAssignment assignLyrics(const TrackInfo& track, const QString& sourcePath,
                                                 const QString& userFolder = lyricsFolder());
 
-/// Schluessel eines Titels fuer Ablagen im Benutzerordner (Merker, Versatz):
-/// Interpret, Titel, Album und Dauer in Sekunden, ohne Ruecksicht auf
-/// Gross-/Kleinschreibung und Leerraum. Zwei Fassungen eines Songs haben
-/// verschiedene Schluessel.
+/// Key of a title for stores in the user folder (memos, offset):
+/// artist, title, album and duration in seconds, ignoring
+/// case and whitespace. Two versions of a song have
+/// different keys.
 [[nodiscard]] QString lyricsKey(const TrackInfo& track);
 
-/// S88 (Entscheid Patrik a): Versatz in ms, der nur fuer `track` gilt
-/// (`offsets.json` im Benutzerordner der Songtexte) — positiv = Text frueher,
-/// wie `[offset:]`. 0 = keiner. Er wirkt zusaetzlich zum Feld des Knotens und
-/// zur Datei, fuer jede Quelle gleich (auch eingebetteten Text); eine
-/// Songtext-Datei wird dafuer nie umgeschrieben.
+/// S88 (decision Patrik a): offset in ms that applies only to `track`
+/// (`offsets.json` in the user folder of the lyrics) — positive = text earlier,
+/// like `[offset:]`. 0 = none. It acts in addition to the field of the node and
+/// to the file, the same for every source (also embedded text); a
+/// lyrics file is never rewritten for it.
 [[nodiscard]] int lyricsTitleOffsetMs(const TrackInfo& track,
                                          const QString& userFolder = lyricsFolder());
 
-/// Versatz fuer `track` festhalten; 0 entfernt den Eintrag. false = Titel ohne
-/// Namen oder Schreibfehler.
+/// Record the offset for `track`; 0 removes the entry. false = title without a
+/// name or write error.
 bool setLyricsTitleOffset(const TrackInfo& track, int ms,
                                const QString& userFolder = lyricsFolder());
 
-/// Songtext als UTF-8-LRC nach `pfad` schreiben (Ordner wird angelegt).
+/// Write lyrics as UTF-8 LRC to `filePath` (the folder is created).
 bool saveLyrics(const lumi::multieffect::lyrics::Songtext& text, const QString& filePath);
 
 }  // namespace lumi::audio

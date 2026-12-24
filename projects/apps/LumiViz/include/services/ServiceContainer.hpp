@@ -10,46 +10,46 @@
  * @details
  * ## Qt6 Tutorial: Dependency Injection
  *
- * Der ServiceContainer ist das Herzstück der Dependency Injection (DI) Architektur.
- * Er ermöglicht:
- *   - **Lose Kopplung:** Komponenten kennen nur Interfaces, nicht Implementierungen
- *   - **Testbarkeit:** Einfaches Austauschen von Implementierungen für Tests
- *   - **Singleton-Management:** Zentrale Verwaltung von Service-Instanzen
+ * The ServiceContainer is the heart of the dependency injection (DI) architecture.
+ * It allows:
+ *   - **Loose coupling:** Components know only interfaces, not implementations
+ *   - **Testability:** Easy exchange of implementations for tests
+ *   - **Singleton management:** Central administration of service instances
  *
- * ### Warum DI mit Qt?
+ * ### Why DI with Qt?
  *
- * Qt hat bereits ein Meta-Object-System, aber:
- *   - QObject-Hierarchie ist nicht ideal für Service-Lokation
- *   - Kein Type-Safe Interface-zu-Implementierung Mapping
- *   - Kein Lifetime-Management (Singleton vs. Transient)
+ * Qt already has a meta-object system, but:
+ *   - The QObject hierarchy is not ideal for service location
+ *   - No type-safe interface-to-implementation mapping
+ *   - No lifetime management (singleton vs. transient)
  *
- * Dieser Container ergänzt Qt um diese Features.
+ * This container adds these features to Qt.
  *
- * ### Verwendung
+ * ### Usage
  *
  * ```cpp
  * ServiceContainer container;
  *
- * // 1. Registrierung: Interface → Implementierung
+ * // 1. Registration: interface → implementation
  * container.registerSingleton<IEventBus, EventBus>();
  * container.registerSingleton<IAudioService, AudioService>();
  *
- * // 2. Registrierung mit Factory (für komplexe Konstruktion)
+ * // 2. Registration with a factory (for complex construction)
  * container.registerSingleton<IDatabase>([](ServiceContainer& c) {
  *     return std::make_unique<SqlDatabase>(c.resolve<ILogger>());
  * });
  *
- * // 3. Registrierung einer existierenden Instanz
+ * // 3. Registration of an existing instance
  * container.registerInstance<ILogger>(std::move(myLogger));
  *
- * // 4. Auflösung
+ * // 4. Resolution
  * auto& eventBus = container.resolve<IEventBus>();
  *
- * // 5. Sichere Auflösung (nullptr wenn nicht registriert)
+ * // 5. Safe resolution (nullptr if not registered)
  * auto* db = container.tryResolve<IDatabase>();
  * ```
  *
- * @see ServiceContainer.md für ausführliche Dokumentation
+ * @see ServiceContainer.md for detailed documentation
  ****************************************************************************************
  */
 
@@ -74,16 +74,16 @@
  * @class ServiceContainer
  * @brief Type-safe Dependency Injection Container
  *
- * Unterstützt:
- *   - **Singleton:** Gleiche Instanz bei jeder Auflösung
- *   - **Transient:** Neue Instanz bei jeder Auflösung
- *   - **Factory:** Lazy Instantiation mit Zugriff auf Container
- *   - **Instance:** Direktes Registrieren einer existierenden Instanz
+ * Supports:
+ *   - **Singleton:** Same instance on every resolution
+ *   - **Transient:** New instance on every resolution
+ *   - **Factory:** Lazy instantiation with access to the container
+ *   - **Instance:** Direct registration of an existing instance
  *
- * Thread-Sicherheit (rekursiver Mutex seit 2026-07-18 — Factories duerfen resolve() fuer
- * Abhaengigkeiten aufrufen, wie in der Verwendung dokumentiert; vorher Deadlock):
- *   - Registrierung: Thread-safe (mutex-geschützt)
- *   - Auflösung: Thread-safe für Singletons nach Initialisierung
+ * Thread safety (recursive mutex since 2026-07-18 — factories may call resolve() for
+ * dependencies, as documented under Usage; before that a deadlock):
+ *   - Registration: thread-safe (mutex-protected)
+ *   - Resolution: thread-safe for singletons after initialization
  */
 class ServiceContainer
 {
@@ -106,10 +106,10 @@ public:
     // =========================================================================
 
     /**
-     * @brief Registriert einen Singleton-Service (Interface → Implementation)
+     * @brief Registers a singleton service (interface → implementation)
      *
-     * @tparam TInterface Interface-Typ
-     * @tparam TImpl Implementierungs-Typ (muss von TInterface erben)
+     * @tparam TInterface Interface type
+     * @tparam TImpl Implementation type (must inherit from TInterface)
      *
      * @code
      * container.registerSingleton<IEventBus, EventBus>();
@@ -132,12 +132,12 @@ public:
     }
 
     /**
-     * @brief Registriert einen Singleton mit Factory-Funktion
+     * @brief Registers a singleton with a factory function
      *
-     * Die Factory erhält eine Referenz auf den Container für Abhängigkeiten.
+     * The factory receives a reference to the container for dependencies.
      *
-     * @tparam TInterface Interface-Typ
-     * @param factory Factory-Funktion: (ServiceContainer&) → unique_ptr<TInterface>
+     * @tparam TInterface Interface type
+     * @param factory Factory function: (ServiceContainer&) → unique_ptr<TInterface>
      *
      * @code
      * container.registerSingleton<IDatabase>([](ServiceContainer& c) {
@@ -160,10 +160,10 @@ public:
     }
 
     /**
-     * @brief Registriert eine existierende Instanz als Singleton
+     * @brief Registers an existing instance as a singleton
      *
-     * @tparam TInterface Interface-Typ
-     * @param instance Existierende Instanz (Ownership wird übernommen)
+     * @tparam TInterface Interface type
+     * @param instance Existing instance (ownership is taken over)
      *
      * @code
      * auto logger = std::make_unique<FileLogger>("app.log");
@@ -183,10 +183,10 @@ public:
     }
 
     /**
-     * @brief Registriert einen Transient-Service (neue Instanz bei jeder Auflösung)
+     * @brief Registers a transient service (new instance on every resolution)
      *
-     * @tparam TInterface Interface-Typ
-     * @tparam TImpl Implementierungs-Typ
+     * @tparam TInterface Interface type
+     * @tparam TImpl Implementation type
      *
      * @code
      * container.registerTransient<IWorker, BackgroundWorker>();
@@ -213,11 +213,11 @@ public:
     // =========================================================================
 
     /**
-     * @brief Löst einen Service auf
+     * @brief Resolves a service
      *
-     * @tparam T Service-Typ
-     * @return Referenz auf den Service
-     * @throws std::runtime_error wenn Service nicht registriert
+     * @tparam T Service type
+     * @return Reference to the service
+     * @throws std::runtime_error if the service is not registered
      *
      * @code
      * auto& eventBus = container.resolve<IEventBus>();
@@ -236,10 +236,10 @@ public:
     }
 
     /**
-     * @brief Versucht einen Service aufzulösen
+     * @brief Tries to resolve a service
      *
-     * @tparam T Service-Typ
-     * @return Pointer auf Service oder nullptr wenn nicht registriert
+     * @tparam T Service type
+     * @return Pointer to the service or nullptr if not registered
      *
      * @code
      * if (auto* db = container.tryResolve<IDatabase>()) {
@@ -254,30 +254,30 @@ public:
 
         auto key = std::type_index(typeid(T));
 
-        // Bereits instantiiert?
+        // Already instantiated?
         auto instanceIt = m_instances.find(key);
         if (instanceIt != m_instances.end())
         {
             return static_cast<T*>(instanceIt->second.get());
         }
 
-        // Factory vorhanden?
+        // Factory present?
         auto factoryIt = m_factories.find(key);
         if (factoryIt == m_factories.end())
         {
             return nullptr;
         }
 
-        // Transient? Nicht über resolve/tryResolve beziehbar: Die Instanz
-        // würde beim Verlassen dieser Funktion sterben (Dangling-Pointer,
-        // Bug bis 2026-07-19). Transients gibt es nur via createTransient().
+        // Transient? Not obtainable via resolve/tryResolve: the instance
+        // would die when leaving this function (dangling pointer,
+        // bug until 2026-07-19). Transients are available only via createTransient().
         auto transientIt = m_isTransient.find(key);
         if (transientIt != m_isTransient.end() && transientIt->second)
         {
             return nullptr;
         }
 
-        // Singleton: Instanz erstellen und speichern
+        // Singleton: create and store the instance
         auto instance = factoryIt->second(*this);
         T* ptr = static_cast<T*>(instance.get());
         m_instances.insert_or_assign(key, std::move(instance));
@@ -286,11 +286,11 @@ public:
     }
 
     /**
-     * @brief Erstellt eine neue Transient-Instanz
+     * @brief Creates a new transient instance
      *
-     * @tparam T Service-Typ
-     * @return unique_ptr auf neue Instanz
-     * @throws std::runtime_error wenn Service nicht registriert
+     * @tparam T Service type
+     * @return unique_ptr to the new instance
+     * @throws std::runtime_error if the service is not registered
      *
      * @code
      * auto worker = container.createTransient<IWorker>();
@@ -320,10 +320,10 @@ public:
     // =========================================================================
 
     /**
-     * @brief Prüft ob ein Service registriert ist
+     * @brief Checks whether a service is registered
      *
-     * @tparam T Service-Typ
-     * @return true wenn registriert
+     * @tparam T Service type
+     * @return true if registered
      */
     template<typename T>
     [[nodiscard]] bool has() const
@@ -340,9 +340,9 @@ public:
     // =========================================================================
 
     /**
-     * @brief Entfernt einen Service
+     * @brief Removes a service
      *
-     * @tparam T Service-Typ
+     * @tparam T Service type
      */
     template<typename T>
     void unregister()
@@ -356,7 +356,7 @@ public:
     }
 
     /**
-     * @brief Entfernt alle Registrierungen
+     * @brief Removes all registrations
      */
     void clear()
     {

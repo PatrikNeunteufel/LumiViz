@@ -1,21 +1,21 @@
 /**
- * @file Sammler.hpp
- * @brief Publish, Stufe P-A: was ein Ding nennt — ueber alle Stufen gesammelt
- *        (docs/core-services/Publish_Konzept.md §2a, §3; Entscheide P1 a, P3 a,
+ * @file Collector.hpp
+ * @brief Publish, stage P-A: what an item refers to — collected over all levels
+ *        (docs/core-services/Publish_Konzept.md §2a, §3; decisions P1 a, P3 a,
  *        Patrik S125)
  *
- * Ein Loop nennt Instrumente, Klaenge und ein Kit; ein Kit Klaenge und
- * Instrumente; ein Instrument Samples und Formen. `sammle` geht von einer Datei
- * aus alle Nennungen ab und teilt sie in drei Haufen:
+ * A loop refers to instruments, sounds and a kit; a kit to sounds and
+ * instruments; an instrument to samples and shapes. Starting from a file, `collect`
+ * walks all references and divides them into three heaps:
  *
- *  - **Zugehoerige** — eigene (`user:<name>`) und Dateien an freiem Ort; sie
- *    gehen ins Paket und heissen beim Empfaenger `user:<name>` (P3 a).
- *  - **Mitgeliefertes** — `piano`, `kit:kick`, `lib:clap_1`, `heart`, `808`;
- *    nur der Name geht mit.
- *  - **Fehlendes** — eine Nennung, deren Datei es nicht gibt.
+ *  - **Dependencies** — own ones (`user:<name>`) and files in a free place; they
+ *    go into the package and are called `user:<name>` at the receiver (P3 a).
+ *  - **Bundled items** — `piano`, `kit:kick`, `lib:clap_1`, `heart`, `808`;
+ *    only the name goes along.
+ *  - **Missing items** — a reference whose file does not exist.
  *
- * Kein Qt-Widget, schreibt nichts. Wer Mitgeliefertes pruefen will (Instrumente,
- * Formen, Kits), braucht eine `QCoreApplication` — wie ueberall im Loop.
+ * No Qt widget, writes nothing. Whoever wants to check bundled items (instruments,
+ * shapes, kits) needs a `QCoreApplication` — as everywhere in the loop.
  */
 #pragma once
 
@@ -30,7 +30,7 @@
 namespace lumi::package
 {
 
-/// Die Arten der Loop-Familie (Stufe P-A); Komposition und Effect chain folgen in P-B.
+/// The kinds of the loop family (stage P-A); composition and effect chain follow in P-B.
 enum class Art : int
 {
     Instrument = 0,
@@ -38,45 +38,45 @@ enum class Art : int
     Loop,
     Contour,
     Sample,
-    /// Ein Akkord (`.lvchord`, Stufe 26a, S-T3 a): nennt nichts, wird von nichts genannt —
-    /// er geht nur als Hauptding ins Paket.
+    /// A chord (`.lvchord`, stage 26a, S-T3 a): refers to nothing, nothing refers to it —
+    /// it goes into the package only as the main item.
     Chord,
-    /// Muster, Clip und Spur als Dateien (Loop, Stufe 33, PE1-1 a): sie nennen wie ein Loop,
-    /// werden nicht genannt und kommen beim Empfaenger in seinen Benutzerordner.
+    /// Pattern, clip and track as files (loop, stage 33, PE1-1 a): they have references like a loop,
+    /// are not referred to and go to the receiver's user folder.
     Pattern,
     Clip,
     Lane,
 };
 
-/// Wie die Art im Manifest und im Namen des Pakets steht: `lvinst`, `lvkit`,
+/// How the kind appears in the manifest and in the name of the package: `lvinst`, `lvkit`,
 /// `lvloop`, `lvcontour`, `sample`, `lvchord`, `lvpattern`, `lvclip`, `lvtrack`.
 [[nodiscard]] QString artText(Art art);
-/// Muster, Clip und Spur als Art der Dateien im Loop (`loop/Austausch.hpp`); nichts = keine davon.
+/// Pattern, clip and track as the kind of the files in the loop (`loop/Exchange.hpp`); nothing = none of them.
 [[nodiscard]] std::optional<loop::AustauschArt> exchangeKind(Art art);
-/// Die Art einer Datei nach ihrer Endung; ein Sample an jeder Endung von
-/// `loop::sampleEndungen`. Leer = keine Art, die sich veroeffentlichen laesst.
+/// The kind of a file by its extension; a sample by any extension of
+/// `loop::sampleExtensions`. Empty = not a kind that can be published.
 [[nodiscard]] std::optional<Art> kindOfFile(const QString& file);
 
 enum class Origin : int
 {
-    Own,      ///< im Benutzerordner der Art (`user:<name>`)
-    FreePlace,  ///< irgendwo sonst — neben dem Loop, auf der Platte
+    Own,      ///< in the user folder of the kind (`user:<name>`)
+    FreePlace,  ///< anywhere else — next to the loop, on the disk
 };
 
-/// Eine Datei, die mit ins Paket geht.
+/// A file that goes into the package.
 struct Dependency
 {
     Art art = Art::Sample;
-    QString file;  ///< absolut, wie sie beim Absender liegt
-    /// Der Name beim Empfaenger: `user:<name>`. Eigene behalten ihren Namen,
-    /// eine Datei an freiem Ort bekommt ihn aus dem Dateinamen
-    /// (`loop::eigenerName`); gleiche Namen einer Art werden `<name>_2`.
+    QString file;  ///< absolute, as it is at the sender
+    /// The name at the receiver: `user:<name>`. Own ones keep their name,
+    /// a file in a free place gets it from the file name
+    /// (`loop::ownName`); equal names of a kind become `<name>_2`.
     QString name;
     Origin origin = Origin::Own;
-    /// Die Nennungen, die auf sie zeigten, so wie das Modell sie traegt (ein
-    /// Pfad absolut) — die schreibt das Packen um.
+    /// The references that pointed to it, as the model carries them (a
+    /// path is absolute) — packing rewrites these.
     QStringList refs;
-    /// Wer sie nennt: die Titel, nach der Reihenfolge des Fundes, je einmal.
+    /// Who refers to it: the titles, in the order of the found item, each once.
     QStringList namedBy;
 };
 
@@ -89,8 +89,8 @@ struct MissingItem
     [[nodiscard]] bool operator==(const MissingItem&) const = default;
 };
 
-/// Eine Nennung mit ihrer Art — fuer Mitgeliefertes, dessen Name allein die
-/// Art nicht sagt (`piano` ist ein Instrument, `heart` eine Form).
+/// A reference with its kind — for bundled items, whose name alone does not
+/// tell the kind (`piano` is an instrument, `heart` a shape).
 struct Ref
 {
     Art art = Art::Sample;
@@ -102,42 +102,42 @@ struct Ref
 struct FoundItem
 {
     bool ok = false;
-    QString errorText;  ///< nur wenn `ok` false ist: die Hauptdatei fehlt oder ist nicht lesbar
+    QString errorText;  ///< only if `ok` is false: the main file is missing or not readable
     Art art = Art::Loop;
     QString mainFile;  ///< absolut
-    QString title;       ///< wie das Programm das Ding nennt
-    /// Fuer Instrument, Kit, Kontur, Sample und Akkord: der Name beim Empfaenger
-    /// (`user:<name>`). Ein Loop hat keinen — er kommt dorthin, wo der
-    /// Empfaenger ihn ablegt.
+    QString title;       ///< what the program calls the item
+    /// For instrument, kit, contour, sample and chord: the name at the receiver
+    /// (`user:<name>`). A loop has none — it goes where the
+    /// receiver stores it.
     QString mainName;
-    /// Nach Art (in der Reihenfolge von `Art`), darin nach Name.
+    /// By kind (in the order of `Art`), within that by name.
     std::vector<Dependency> dependencies;
-    /// Die Nennungen des Mitgelieferten, nach Text sortiert, je einmal.
+    /// The references to bundled items, sorted by text, each once.
     std::vector<Ref> bundled;
     std::vector<MissingItem> missing;
 
-    /// Die Zugehoerige einer Art mit diesem Namen; nullptr = keine.
+    /// The dependency of a kind with this name; nullptr = none.
     [[nodiscard]] const Dependency* find(Art art, const QString& name) const;
 };
 
-/// Sammelt, was `datei` nennt, ueber alle Stufen. Jede Datei kommt einmal vor,
-/// auch wenn sie mehrfach genannt wird.
+/// Collects what `file` refers to, over all levels. Every file occurs once,
+/// even if it is referred to several times.
 [[nodiscard]] FoundItem collect(const QString& file);
 
-/// Was eine Nennung beim Leser ist.
+/// What a reference is for the reader.
 enum class Finding : int
 {
-    Nothing,        ///< leer oder ein gerechneter Ton
-    Bundled,  ///< und da
-    File,         ///< eigen oder an freiem Ort, und da
+    Nothing,        ///< empty or a computed tone
+    Bundled,  ///< and present
+    File,         ///< own or in a free place, and present
     Missing,
 };
-/// Loest eine Nennung einer Art auf, wie der Sammler (ein relativer Pfad ab
-/// `basis`); bei `Befund::Datei` steht in `datei` der Pfad.
+/// Resolves a reference of a kind like the collector does (a relative path from
+/// `basis`); for `Finding::File`, `file` holds the path.
 [[nodiscard]] Finding findingOfRef(Art art, const QString& ref, const QString& basis, QString* file = nullptr);
-/// Die Datei, auf die eine Nennung zeigt. Leer = Mitgeliefertes, nichts oder fehlt.
+/// The file that a reference points to. Empty = bundled, nothing or missing.
 [[nodiscard]] QString fileOfRef(Art art, const QString& ref, const QString& basis);
-/// Ein Schluessel, der eine Datei einmal zaehlt, auch unter zwei Schreibweisen.
+/// A key that counts a file once, even under two spellings.
 [[nodiscard]] QString fileKey(const QString& file);
 
-}  // namespace lumi::paket
+}  // namespace lumi::package

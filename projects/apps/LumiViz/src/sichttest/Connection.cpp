@@ -1,11 +1,11 @@
 /**
- * @file Anbindung.cpp
- * @brief Sichttest-Steuerung: Laden der DLL, Anmelden der Aktionen, Pfade
- *        (docs/ui/Composer_Konzept.md §12.2 Naht N20)
+ * @file Connection.cpp
+ * @brief Sichttest control: loading the DLL, registering the actions, paths
+ *        (docs/ui/Composer_Konzept.md §12.2 seam N20)
  *
- * Die einzige Datei der App, die die Koepfe des Pakets einbindet. Ohne das
- * Paket (kein `SICHTTEST_VORHANDEN`) uebersetzt sie ohne Steuerung: `lade()`
- * liefert dann leer und sagt, warum.
+ * The only file of the app that includes the headers of the package. Without the
+ * package (no `SICHTTEST_VORHANDEN`) it compiles without the control: `load()`
+ * then returns empty and says why.
  */
 
 #include "sichttest/Connection.hpp"
@@ -109,10 +109,10 @@ struct Connector::Inner
 {
     QString root;
     QStringList names;
-    QObject context;  ///< fuer den Takt, der den Zustand ins Log schreibt
+    QObject context;  ///< for the timer that writes the state to the log
     int reported = -1;
 #ifdef SICHTTEST_VORHANDEN
-    std::unique_ptr<::sichttest::Steuerung> steuerung;  // endet zuerst (zuletzt genannt)
+    std::unique_ptr<::sichttest::Steuerung> steuerung;  // ends first (named last)
 #endif
 };
 
@@ -124,8 +124,8 @@ std::unique_ptr<Connector> Connector::load(const QString& version, QString* reas
 {
 #ifdef SICHTTEST_VORHANDEN
     const QString exeFolder = folder.isEmpty() ? QCoreApplication::applicationDirPath() : folder;
-    // Mit vollem Pfad aus dem Ordner der Exe, nie ueber den Suchpfad; die
-    // grosse Fassung der Schnittstelle steht im Namen der DLL.
+    // With the full path from the folder of the exe, never via the search path; the
+    // major version of the interface is in the name of the DLL.
     const QString dll = QDir::toNativeSeparators(
         QDir(exeFolder).filePath(QStringLiteral("SichttestSteuerung%1.dll").arg(STS_S_MAJOR)));
     QString why;
@@ -143,7 +143,7 @@ std::unique_ptr<Connector> Connector::load(const QString& version, QString* reas
     fresh->m->root = projectRoot(exeFolder);
     if (fresh->m->root.isEmpty())
     {
-        // ohne Projektdatei: relative Dateien gelten ab dem Ordner der Exe
+        // without a project file: relative files are resolved from the folder of the exe
         fresh->m->root = exeFolder;
         BasicLogger::logWarning("Sichttest: no .sichttest/sichttest.projekt.json above " +
                                 QDir::toNativeSeparators(exeFolder).toStdString() +
@@ -210,7 +210,7 @@ bool Connector::connect()
     const bool ok = m->steuerung->verbinde();
     if (!ok)
         BasicLogger::logWarning("Sichttest: cannot connect: " + lastError().toStdString());
-    // Wie es ausging, steht erst spaeter fest: jeden Wechsel einmal ins Log
+    // How it turned out is known only later: log every change once
     auto* pollTimer = new QTimer(&m->context);
     pollTimer->setInterval(kStateIntervalMs);
     QObject::connect(pollTimer, &QTimer::timeout, &m->context, [this] {

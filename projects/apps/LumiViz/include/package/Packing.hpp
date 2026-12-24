@@ -1,29 +1,29 @@
 /**
- * @file Packen.hpp
- * @brief Publish, Stufe P-A: ein Fund als Paket `<name>.<art>.lvdata`
- *        (docs/core-services/Publish_Konzept.md §3; Entscheide P3 a, P5 a,
+ * @file Packing.hpp
+ * @brief Publish, stage P-A: a found item as a package `<name>.<art>.lvdata`
+ *        (docs/core-services/Publish_Konzept.md §3; decisions P3 a, P5 a,
  *        Patrik S125)
  *
- * Das Paket ist eine `.lvdata` in **Fassung 2** (ein Zip):
+ * The package is a `.lvdata` in **version 2** (a zip):
  *
- *     manifest.json                 wie Fassung 1, dazu der Block `package`
- *     data/<Bereich>/<name>.<endung> jede Zugehoerige — und das Hauptding,
- *                                    wenn seine Art einen eigenen Ordner hat
- *     package/<datei>               das Hauptding ohne eigenen Ordner (ein Loop)
- *     frozen/<abdruck>.wav          die Wellenform eines eingefrorenen Clips (Stufe 30i,
- *                                    FP1 a) — im Manifest unter `package.frozen`; ein
- *                                    Programm vor 30i uebergeht sie
+ *     manifest.json                 like version 1, plus the block `package`
+ *     data/<area>/<name>.<ext>      every dependency — and the main item
+ *                                    if its kind has a folder of its own
+ *     package/<file>                the main item without its own folder (a loop)
+ *     frozen/<fingerprint>.wav      the waveform of a frozen clip (stage 30i,
+ *                                    FP1 a) — in the manifest under `package.frozen`; a
+ *                                    program before 30i ignores it
  *
- * Die Dateien im Paket nennen einander schon so, wie sie beim Empfaenger
- * heissen: jede Nennung einer Zugehoerigen ist `user:<name>` (P5 a).
- * Mitgeliefertes und Fehlendes bleibt, wie es war. Ein Programm, das nur
- * Fassung 1 kennt, weist das Paket ab und meldet die neuere Fassung.
+ * The files in the package already refer to each other by the names they have at the
+ * receiver: every reference to a dependency is `user:<name>` (P5 a).
+ * Bundled and missing items stay as they were. A program that knows only
+ * version 1 rejects the package and reports the newer version.
  */
 #pragma once
 
 #include "loop/Bearbeiten.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Auskunft.hpp"  // InstrumentVon (HT5 a); bringt Saiten.hpp mit
+#include "loop/Auskunft.hpp"  // InstrumentLookup (HT5 a); brings in StringSets.hpp
 #include "package/Collector.hpp"
 
 #include <QByteArray>
@@ -34,41 +34,41 @@
 namespace lumi::package
 {
 
-/// Die Fassung der `.lvdata`, die ein Paket traegt; ein Export aller Daten
-/// bleibt bei Fassung 1 (`core::datensicherung::kFassung`).
+/// The version of the `.lvdata` that a package carries; an export of all data
+/// stays at version 1 (`core::data_backup::kVersion`).
 inline constexpr int kPackageVersion = 2;
 
-/// Der Ordner einer Art im Benutzerordner (`instruments`, `samples`, `kits`,
-/// `contours`); leer = die Art hat keinen (Loop).
+/// The folder of a kind in the user folder (`instruments`, `samples`, `kits`,
+/// `contours`); empty = the kind has none (loop).
 [[nodiscard]] QString areaFolder(Art art);
-/// Die Kennung des Bereichs der Datensicherung (`instruments`, `samples`,
-/// `kits`, `shapes`); leer = keiner.
+/// The id of the data backup area (`instruments`, `samples`,
+/// `kits`, `shapes`); empty = none.
 [[nodiscard]] QString areaId(Art art);
 
-/// Der vorgeschlagene Name des Pakets: `<name>.<art>.lvdata` — etwa
+/// The suggested name of the package: `<name>.<art>.lvdata` — for example
 /// `titan.lvloop.lvdata`, `pump_bass.lvinst.lvdata`.
 [[nodiscard]] QString packageName(const FoundItem& foundItem);
-/// Wo das Hauptding im Paket liegt (`package/titan.lvloop`,
+/// Where the main item is in the package (`package/titan.lvloop`,
 /// `data/instruments/pump_bass.lvinst`).
 [[nodiscard]] QString mainPath(const FoundItem& foundItem);
-/// Wo eine Zugehoerige im Paket liegt (`data/samples/snare_hit.wav`).
+/// Where a dependency is in the package (`data/samples/snare_hit.wav`).
 [[nodiscard]] QString packagePath(const Dependency& dependency);
 
-/// Ein eingefrorener Clip des Loops, wie Publish ihn sieht (Stufe 30i, FP1 a).
+/// A frozen clip of the loop as Publish sees it (stage 30i, FP1 a).
 struct FrozenPart
 {
     lumi::loop::ClipOrt place;
-    QString label;      ///< „Bass · bar 5“ — der Kanal, sonst das Muster
-    QByteArray fingerprint;   ///< der jetzige, nicht der gespeicherte (FV2 a)
-    QString file;        ///< die Wellenform; leer = sie liegt nicht vor
+    QString label;      ///< "Bass · bar 5" — the channel, otherwise the pattern
+    QByteArray fingerprint;   ///< the current one, not the saved one (FV2 a)
+    QString file;        ///< the waveform; empty = it is not available
     qint64 size = 0;
 };
 
-/// Je Clip mit Marke, nach Kanal und Takt: der jetzige Abdruck fuer `rate` und ob seine
-/// Wellenform vorliegt. Schreibt nichts.
+/// Per clip with a marker, by channel and bar: the current fingerprint for `rate` and whether its
+/// waveform is available. Writes nothing.
 [[nodiscard]] std::vector<FrozenPart> frozenParts(const lumi::loop::Loop& loop, int rate,
                                                   const lumi::loop::InstrumentVon& strings);
-/// Dasselbe fuer die gespeicherte Datei (Publish nimmt sie). Leer = keine lesbare Loop-Datei.
+/// The same for the saved file (Publish uses it). Empty = not a readable loop file.
 [[nodiscard]] std::vector<FrozenPart> frozenParts(const QString& loopFile, int rate,
                                                   const lumi::loop::InstrumentVon& strings);
 
@@ -76,17 +76,17 @@ struct PackResult
 {
     bool ok = false;
     QString errorText;
-    int files = 0;      ///< ohne Manifest, mit den Wellenformen
-    qint64 size = 0;   ///< der Dateien vor dem Packen
-    int frozen = 0;       ///< davon Wellenformen
+    int files = 0;      ///< without manifest, with the waveforms
+    qint64 size = 0;   ///< of the files before packing
+    int frozen = 0;       ///< of these, waveforms
 };
 
-/// Schreibt das Paket nach `ziel` (ganz oder gar nicht). `fund` muss `ok` sein.
-/// `frozen`: die Abdruecke, deren Wellenform mitgeht (aus `frozenTeile`); jeder einmal,
-/// eine, die nicht (mehr) vorliegt, bleibt draussen.
+/// Writes the package to `target` (completely or not at all). `foundItem` must be `ok`.
+/// `frozen`: the fingerprints whose waveform goes along (from `frozenParts`); each one once,
+/// one that is not available (any more) stays out.
 [[nodiscard]] PackResult pack(const FoundItem& foundItem, const QString& target, const QString& appVersion,
                                  const std::vector<QByteArray>& frozen = {});
-/// Wo die Wellenform zum Abdruck im Paket liegt (`frozen/<abdruck>.wav`).
+/// Where the waveform for the fingerprint is in the package (`frozen/<fingerprint>.wav`).
 [[nodiscard]] QString frozenPath(const QByteArray& fingerprint);
 
-}  // namespace lumi::paket
+}  // namespace lumi::package

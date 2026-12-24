@@ -1,22 +1,22 @@
 /**
- * @file Zeichenform.hpp
- * @brief Klang aus einer Form: eine Zeichnung so aufbereitet, dass ein Bild sie
- *        zeichnen kann — alle Konturen gemeinsam eingepasst, je Kontur die
- *        Reihe, der Umriss und die Kreise, die ihn zeichnen
- *        (docs/audio/Shape_Konzept.md §10; Stufe 19b, der Knoten Shape)
+ * @file DrawShape.hpp
+ * @brief Sound from a shape: a drawing prepared so that an image can
+ *        draw it — all contours fitted in together, per contour the
+ *        series, the outline and the circles that draw it
+ *        (docs/audio/Shape_Konzept.md §10; stage 19b, the node Shape)
  *
- * Die Reihe einer Kontur fuer den Klang liegt um den Nullpunkt und ist auf
- * vollen Pegel gebracht (`normiert`). Ein Bild braucht etwas anderes: jede
- * Kontur **an ihrer Stelle in der Zeichnung**, alle im selben Massstab. Hier
- * wird die ganze Zeichnung — auch die Konturen ohne Haken — in das Quadrat
- * −1 … 1 gelegt; welche Kontur gezeichnet wird, aendert deshalb nicht, wo die
- * anderen stehen.
+ * The series of a contour for the sound lies around the origin and is brought to
+ * full level (`normalized`). An image needs something else: every
+ * contour **at its position in the drawing**, all at the same scale. Here
+ * the whole drawing — including the contours without a check mark — is placed into the
+ * square −1 … 1; which contour is drawn therefore does not change where the
+ * others are.
  *
- * Teuer ist zweierlei, und beides wird gemerkt: die Reihe einer Kontur (einmal,
- * beim ersten Zeichnen) und ihr Umriss (neu nur, wenn sich Harmonics oder die
- * Punktzahl aendern).
+ * Two things are expensive, and both are remembered: the series of a contour (once,
+ * at the first drawing) and its outline (anew only when Harmonics or the
+ * number of points change).
  *
- * Kein Widget, kein OpenGL, keine Qt-Anwendung.
+ * No widget, no OpenGL, no Qt application.
  */
 #pragma once
 
@@ -29,58 +29,58 @@
 namespace lumi::shape
 {
 
-/// Eine Kontur der Zeichnung, zum Zeichnen aufbereitet.
+/// A contour of the drawing, prepared for drawing.
 struct DrawContour
 {
     int id = 0;
     bool selected = true;
-    float red = 1.0f;  ///< die Farbe der Kontur, 0 … 1
+    float red = 1.0f;  ///< the color of the contour, 0 … 1
     float green = 1.0f;
     float blue = 1.0f;
-    /// Abgetastet (`kAbtastPunkte`), y nach oben, mit allen Konturen der
-    /// Zeichnung gemeinsam in −1 … 1 gelegt.
+    /// Sampled (`kSamplePoints`), y upward, placed into −1 … 1 together with all
+    /// contours of the drawing.
     std::vector<Point> points;
 
-    // --- gemerkt, entsteht beim ersten Zeichnen -----------------------------
+    // --- remembered, comes into being at the first drawing ------------------
     bool hasSeries = false;
     Series series;
     double outlineHarmonics = -1.0;
     std::vector<Point> outline;
 };
 
-/// Eine Zeichnung, zum Zeichnen aufbereitet.
+/// A drawing, prepared for drawing.
 struct DrawShape
 {
-    std::vector<DrawContour> contours;  ///< in der Reihenfolge der Liste
+    std::vector<DrawContour> contours;  ///< in the order of the list
 
     [[nodiscard]] bool empty() const { return contours.empty(); }
 };
 
-/// Die Zeichnung aufbereiten: jede Kontur abtasten, alle gemeinsam einpassen.
-/// Konturen ohne Pfad fallen weg.
+/// Prepare the drawing: sample every contour, fit all in together.
+/// Contours without a path are dropped.
 [[nodiscard]] DrawShape drawShape(const Drawing& drawing);
 
-/// Die Plaetze der Konturen, die `contour` meint: 0 = jede mit Haken, sonst die
-/// eine mit dieser Kennung (auch ohne Haken). Leer = keine.
+/// The slots of the contours that `contour` means: 0 = every one with a check mark, otherwise the
+/// one with this id (also without a check mark). Empty = none.
 [[nodiscard]] std::vector<std::size_t> addressedContours(const DrawShape& form, int contour);
 
-/// Der Umriss der Kontur mit `harmonische` Teiltoenen als geschlossener Zug aus
-/// `punkte` Punkten, an ihrer Stelle in der Zeichnung. Gemerkt, bis sich einer
-/// der beiden Werte aendert.
+/// The outline of the contour with `harmonics` partials as a closed path of
+/// `points` points, at its position in the drawing. Remembered until one of the
+/// two values changes.
 const std::vector<Point>& outlineOf(DrawContour& contour, double harmonics, int points);
 
-/// Ein Kreis der Epizykel-Zeichnung.
+/// A circle of the epicycle drawing.
 struct Circle
 {
     Point center;
     double radius = 0.0;
 };
 
-/// Die Kreise und Arme, die die Kontur zeichnen, mit dem Stift an der Stelle
-/// `umlauf` (0 … 1). Der erste Kreis sitzt in der Mitte der Kontur, jeder
-/// weitere auf dem Rand des vorigen; die Reihenfolge ist +1, −1, +2, −2, ….
-/// `arme` ist der Zug von der Mitte ueber alle Kreise zur Spitze — sein letzter
-/// Punkt ist der Punkt des Umrisses an dieser Stelle.
+/// The circles and arms that draw the contour, with the pen at position
+/// `roundTrip` (0 … 1). The first circle sits at the center of the contour, every
+/// further one on the rim of the previous one; the order is +1, −1, +2, −2, ….
+/// `arms` is the path from the center via all circles to the tip — its last
+/// point is the point of the outline at this position.
 struct PhasorImage
 {
     std::vector<Circle> circles;

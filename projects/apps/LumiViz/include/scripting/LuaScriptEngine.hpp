@@ -59,16 +59,16 @@ public:
         Beat,       ///< On detected beat
         Frame,      ///< Once per frame
         Point,      ///< Once per point (hot path)
-        Song,       ///< Einmal je Songwechsel (S82), vor dem Frame-Slot
-        Line,       ///< Einmal je Zeilenwechsel des Songtexts (S89, Lyrics), vor dem Frame-Slot
-        Word        ///< Einmal je Wortwechsel des Songtexts (S90, Lyrics), nach Line, vor dem Frame-Slot
+        Song,       ///< Once per song change (S82), before the frame slot
+        Line,       ///< Once per line change of the lyrics (S89, Lyrics), before the frame slot
+        Word        ///< Once per word change of the lyrics (S90, Lyrics), after Line, before the frame slot
     };
     static constexpr int kSlotCount = 7;
 
-    /// Test-Zaehler (S82): wie oft irgendein Song-Slot lief (prozessweit).
+    /// Test counter (S82): how often any song slot ran (process-wide).
     [[nodiscard]] static std::uint64_t songRunCount();
-    /// Test-Zaehler (S83): wie oft irgendein ANDERER Slot lief (prozessweit) —
-    /// Beleg fuer den Schalter „Script active" (aus = 0 Laeufe).
+    /// Test counter (S83): how often any OTHER slot ran (process-wide) —
+    /// evidence for the switch "Script active" (off = 0 runs).
     [[nodiscard]] static std::uint64_t slotRunCount();
 
     /// Capacity clamp for megabuf/gmegabuf indices (original: 8M doubles max)
@@ -131,17 +131,17 @@ public:
     void setNumber(const char* name, double value);
     [[nodiscard]] double number(const char* name) const;  ///< 0.0 if unset/non-number
 
-    /// @brief Test-Sonde (S79): solange gesetzt, landet jeder Name, den
-    ///        setNumber() oder number() anfasst, in `sink` — ueber ALLE Engines
-    ///        hinweg. Prueft, dass die Variablenreferenz (ScriptVariables.hpp)
-    ///        nichts verspricht, was die Laufzeit nie bindet. nullptr = aus.
+    /// @brief Test probe (S79): while it is set, every name that
+    ///        setNumber() or number() touches ends up in `sink` — across ALL
+    ///        engines. Checks that the variable reference (ScriptVariables.hpp)
+    ///        promises nothing that the runtime never binds. nullptr = off.
     static void setNameProbe(std::set<std::string>* sink);
 
     // =========================================================================
-    // Host-Zugriff auf den engine-lokalen megabuf (S48, Terrain-Grid): der
-    // Host spiegelt Datenfelder (z. B. Hoehen-Grid) vor dem Slot-Lauf hinein
-    // und liest sie danach zurueck — dieselbe Ablage, die megabuf(idx) im
-    // Skript sieht. Unbesetzte Indizes lesen 0.0 (EEL-Semantik).
+    // Host access to the engine-local megabuf (S48, terrain grid): the
+    // host mirrors data fields (e.g. a height grid) into it before the slot run
+    // and reads them back afterwards — the same store that megabuf(idx) sees in the
+    // script. Unoccupied indices read 0.0 (EEL semantics).
     // =========================================================================
 
     [[nodiscard]] double megabufValue(std::int64_t index) const
@@ -164,12 +164,12 @@ public:
     /// @brief Set the clock gettime() subtracts from (seconds since start).
     void setScriptTime(double seconds) { m_scriptTime = seconds; }
 
-    /// @brief Darf der Host die Bequemlichkeits-Variable `time` je Frame
-    ///        setzen? In AVS-EEL ist `time` ein gewoehnlicher USER-Name —
-    ///        ein Quartett, das `time` selbst zuweist (el-vis_hypno07:
-    ///        `time=2.0` als Konstante fuer die Laufmittel-Laenge), wuerde vom
-    ///        Host-Inject jeden Frame ueberschrieben (Befund S59).
-    ///        ScriptSlotHost::compileAll() setzt das Flag aus den Quellen.
+    /// @brief May the host set the convenience variable `time` per
+    ///        frame? In AVS EEL `time` is an ordinary USER name —
+    ///        a quartet that assigns `time` itself (el-vis_hypno07:
+    ///        `time=2.0` as a constant for the length of the running mean) would be
+    ///        overwritten by the host injection every frame (finding S59).
+    ///        ScriptSlotHost::compileAll() sets the flag from the sources.
     void setTimeInjectable(bool on) { m_timeInjectable = on; }
     [[nodiscard]] bool timeInjectable() const { return m_timeInjectable; }
 
@@ -184,8 +184,8 @@ public:
     void clearError() { m_lastError.clear(); }
 
     /// @brief Seed the deterministic PRNG behind rand()/eel.rand()
-    /// @brief Eigenen Zufallsgenerator setzen — schaltet den Strom des
-    ///        geteilten ScriptContext ab (Tests/Nicht-AVS-Nutzer, S49)
+    /// @brief Set an own random generator — switches off the stream of the
+    ///        shared ScriptContext (tests/non-AVS users, S49)
     void seedRandom(std::uint64_t seed)
     {
         m_rng.seed(seed);
@@ -202,10 +202,10 @@ private:
     static int lMbWrite(lua_State* L);
     static int lGmbRead(lua_State* L);
     static int lGmbWrite(lua_State* L);
-    /// ns-eel2 `memset(ziel, wert, laenge)` / `memcpy(ziel, quelle, laenge)`
-    /// auf dem megabuf. Bis S74 waren beide No-Ops, die 0 lieferten — gemessen
-    /// gegen MilkdropRef: dort schreibt `memset(20,0.5,4)` eine 0,5, bei uns
-    /// stand danach 0. Beide liefern wie das Original den ZIEL-Index zurueck.
+    /// ns-eel2 `memset(target, value, length)` / `memcpy(target, source, length)`
+    /// on the megabuf. Up to S74 both were no-ops that returned 0 — measured
+    /// against MilkdropRef: there `memset(20,0.5,4)` writes a 0.5, here
+    /// the value afterwards was 0. Both return the TARGET index like the original.
     static int lMemset(lua_State* L);
     static int lMemcpy(lua_State* L);
     static int lAppGet(lua_State* L);
@@ -219,16 +219,16 @@ private:
     int m_envRef = -2;  // LUA_NOREF
     std::array<int, kSlotCount> m_slotRefs;
     std::string m_lastError;
-    // Basis-Seed 0x4141f00d (MilkDrop); der Ctor mischt je Instanz einen
-    // Nonce dazu (S14: Engines duerfen nicht dieselbe rand()-Folge ziehen).
+    // Base seed 0x4141f00d (MilkDrop); the ctor mixes in a nonce per
+    // instance (S14: engines must not draw the same rand() sequence).
     std::mt19937_64 m_rng{0x4141f00dULL};
-    bool m_ownRandom = false;  ///< true: lokaler Generator statt Preset-Strom
+    bool m_ownRandom = false;  ///< true: local generator instead of the preset stream
 
     // AVS-layout visualisation data for getspec/getosc (spectrum L/R + waveform
     // L/R, 576 bytes each) and the gettime() clock. Zero until the host feeds it.
     std::array<unsigned char, 576 * 4> m_visdata{};
     double m_scriptTime = 0.0;
-    bool m_timeInjectable = true;  ///< false: Skript besitzt `time` selbst (S59)
+    bool m_timeInjectable = true;  ///< false: the script owns `time` itself (S59)
 
     // Engine-local script buffer (AVS: megabuf is per effect)
     std::unordered_map<std::int64_t, double> m_megabuf;

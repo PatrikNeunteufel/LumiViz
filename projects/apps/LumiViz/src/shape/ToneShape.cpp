@@ -1,6 +1,6 @@
 /**
- * @file Tonform.cpp
- * @brief Klang aus einer Form: eine Zeichnung fuer den Ton aufbereitet (s. Header)
+ * @file ToneShape.cpp
+ * @brief Sound from a shape: a drawing prepared for the tone (see header)
  */
 
 #include "shape/ToneShape.hpp"
@@ -18,7 +18,7 @@ namespace lumi::shape
 namespace
 {
 
-/// Die Laenge eines geschlossenen Zugs.
+/// The length of a closed path.
 double length(const std::vector<Point>& points)
 {
     double sum = 0.0;
@@ -33,7 +33,7 @@ Point centroid(const std::vector<Point>& points)
     return points.empty() ? sum : sum / static_cast<double>(points.size());
 }
 
-/// Der Punkt von `punkte`, der `ziel` am naechsten liegt.
+/// The point of `points` that is nearest to `target`.
 std::size_t next(const std::vector<Point>& points, const Point& target)
 {
     std::size_t best = 0;
@@ -47,9 +47,9 @@ std::size_t next(const std::vector<Point>& points, const Point& target)
     return best;
 }
 
-/// Wo sich zwei Zuege am naechsten kommen: erst grob (jeder 16. Punkt gegen
-/// jeden 16.), dann abwechselnd genau — jeder Punkt des einen gegen den
-/// gefundenen des anderen, bis sich nichts mehr bewegt.
+/// Where two paths come closest to each other: first coarsely (every 16th point against
+/// every 16th), then alternately exactly — every point of the one against the
+/// one found on the other, until nothing moves any more.
 std::pair<std::size_t, std::size_t> nearestPair(const std::vector<Point>& a, const std::vector<Point>& b)
 {
     constexpr std::size_t kCoarse = 16;
@@ -97,17 +97,17 @@ std::map<Key, std::shared_ptr<const ToneShape>>& rememberedShapes()
     return one;
 }
 
-/// Ein Stueck des Wegs: so viel einer Kontur ab `von` (0 … 1 auf ihrem Zug).
+/// A piece of the way: this much of a contour starting at `from` (0 … 1 on its path).
 struct Piece
 {
     std::size_t tension = 0;
     double from = 0.0;
-    double keyRange = 1.0;  ///< 1 = einmal ganz herum
+    double keyRange = 1.0;  ///< 1 = once all the way around
 };
 
-/// Der Weg des Stifts: die gemeinten Konturen (y nach oben, in den Massen der
-/// Zeichnung) und die Stuecke in der Reihenfolge, in der er sie faehrt;
-/// zwischen zwei Stuecken (und vom letzten zum ersten) springt er.
+/// The way of the pen: the contours meant (y upward, in the dimensions of the
+/// drawing) and the pieces in the order in which it travels them;
+/// between two pieces (and from the last to the first) it jumps.
 struct Path
 {
     std::vector<std::vector<Point>> polylines;
@@ -126,19 +126,19 @@ double positionOf(const std::vector<Point>& tension, std::size_t slot)
     return static_cast<double>(slot) / static_cast<double>(tension.size());
 }
 
-/// So weit von `stelle` vorwaerts bis `ziel`, auf einem Umlauf (0 … 1).
+/// How far it is from `position` forward to `target`, on a round trip (0 … 1).
 double forward(double position, double target)
 {
     const double d = target - position;
     return d - std::floor(d);
 }
 
-/// Shortest (B1 a): jede Kontur wird einmal ganz gefahren und dort verlassen,
-/// wo sie betreten wurde; gesucht sind Reihenfolge und Tore, mit denen alle
-/// Spruenge zusammen kurz sind. Eine Naeherung: abwechselnd die Tore zur
-/// Reihenfolge (je Tor der Punkt, der seinen beiden Nachbarn zusammen am
-/// naechsten liegt) und die Reihenfolge zu den Toren (2-opt; die erste Kontur
-/// der Liste bleibt vorn).
+/// Shortest (B1 a): every contour is traveled once completely and left
+/// where it was entered; sought are the order and the gates with which all
+/// jumps together are short. An approximation: alternately the gates for the
+/// order (per gate the point that is nearest to its two neighbors
+/// together) and the order for the gates (2-opt; the first contour
+/// of the list stays in front).
 void shortest(const std::vector<std::vector<Point>>& polylines, std::vector<std::size_t>& sequence, std::vector<std::size_t>& gate)
 {
     const std::size_t n = polylines.size();
@@ -149,7 +149,7 @@ void shortest(const std::vector<std::vector<Point>>& polylines, std::vector<std:
     const auto cost = [&](std::size_t a, std::size_t b) { return std::abs(place(a) - place(b)); };
     for (int round = 0; round < 6; ++round)
     {
-        // die Tore zur Reihenfolge
+        // the gates for the order
         for (std::size_t k = 0; k < n; ++k)
         {
             const Point previous = place(k + n - 1);
@@ -165,7 +165,7 @@ void shortest(const std::vector<std::vector<Point>>& polylines, std::vector<std:
                 }
             gate[sequence[k]] = best;
         }
-        // die Reihenfolge zu den Toren (2-opt), die erste bleibt vorn
+        // the order for the gates (2-opt), the first one stays in front
         bool better = true;
         for (int steps = 0; better && steps < 64; ++steps)
         {
@@ -185,7 +185,7 @@ void shortest(const std::vector<std::vector<Point>>& polylines, std::vector<std:
     }
 }
 
-/// Der Weg zu einer Zeichnung (s. `tonform`).
+/// The way for a drawing (see `toneShape`).
 Path plane(const Drawing& drawing, int contour)
 {
     Path path;
@@ -205,8 +205,8 @@ Path plane(const Drawing& drawing, int contour)
         return path;
     }
 
-    // In Reihenfolge der Liste (B1 b, die Vorgabe): von der ersten zur zweiten dort, wo sie sich am naechsten
-    // kommen; jede weitere am Punkt, der dem letzten Tor am naechsten liegt — auch der Anfang fuer Shortest
+    // In the order of the list (B1 b, the default): from the first to the second where they come closest to
+    // each other; every further one at the point nearest to the last gate — also the start for Shortest
     std::vector<std::size_t> gate(number, 0);
     {
         const auto [first, second] = nearestPair(path.polylines[0], path.polylines[1]);
@@ -219,10 +219,10 @@ Path plane(const Drawing& drawing, int contour)
 
     if (drawing.jumps == Jumps::ByHand)
     {
-        // Von Hand (B1 d, G2 a): die Bruecken zwischen gemeinten Konturen, ohne Ring (eine, die einen
-        // schloesse, bleibt weg). Der Stift faehrt jeden Baum ab: an einer Bruecke verlaesst er die Kontur,
-        // faehrt die andere (mit allem, was an ihr haengt) und kommt an derselben Stelle zurueck. Was keine
-        // Bruecke erreicht, kommt in Reihenfolge der Liste dazu, betreten am Punkt, der dem letzten am naechsten liegt.
+        // By hand (B1 d, G2 a): the bridgings between the contours meant, without a ring (one that would close
+        // a ring is left out). The pen walks every tree: at a bridging it leaves the contour,
+        // travels the other one (with everything attached to it) and comes back at the same position. What no
+        // bridging reaches is added in the order of the list, entered at the point nearest to the last one.
         struct Edge
         {
             std::size_t a = 0;
@@ -254,7 +254,7 @@ Path plane(const Drawing& drawing, int contour)
         constexpr double kNothing = 1e-9;
         const std::function<void(std::size_t, double, std::size_t)> traverse = [&](std::size_t z, double entry, std::size_t fromEdge) {
             visited[z] = true;
-            // die Bruecken an dieser Kontur, in Fahrtrichtung ab dem Eintritt
+            // the bridgings on this contour, in travel direction from the entry
             std::vector<std::pair<double, std::size_t>> branches;
             for (std::size_t k = 0; k < edges.size(); ++k)
             {
@@ -288,7 +288,7 @@ Path plane(const Drawing& drawing, int contour)
             double entry = 0.0;
             if (path.pieces.empty())
             {
-                // der Anfang: an der ersten Bruecke dieser Kontur, sonst an ihrem Anfang
+                // the start: at the first bridging of this contour, otherwise at its start
                 for (const Edge& k : edges)
                     if (k.a == z || k.b == z)
                     {
@@ -312,7 +312,7 @@ Path plane(const Drawing& drawing, int contour)
     return path;
 }
 
-/// Wo ein Stueck beginnt und endet, auf seinem Zug.
+/// Where a piece starts and ends, on its path.
 Point startOf(const Path& path, const Piece& s)
 {
     return path.polylines[s.tension][slotAt(path.polylines[s.tension], s.from)];
@@ -323,7 +323,7 @@ Point endOf(const Path& path, const Piece& s)
     return path.polylines[s.tension][slotAt(path.polylines[s.tension], s.keyRange >= 1.0 ? s.from : s.from + s.keyRange)];
 }
 
-/// Der Mittelwert der Punkte eines Stuecks.
+/// The mean of the points of a piece.
 Point centerOf(const Path& path, const Piece& s)
 {
     const std::vector<Point>& tension = path.polylines[s.tension];
@@ -345,7 +345,7 @@ ToneShape toneShape(const Drawing& drawing, int contour)
 
     if (path.polylines.size() == 1)
     {
-        // eine Kontur: um ihren Schwerpunkt, der fernste Punkt im Abstand 1 (T1 a)
+        // one contour: around its centroid, the farthest point at distance 1 (T1 a)
         std::vector<Point>& points = path.polylines.front();
         const Point center = centroid(points);
         double farthest = 0.0;
@@ -354,12 +354,12 @@ ToneShape toneShape(const Drawing& drawing, int contour)
         for (Point& p : points) p = (p - center) * mass;
         ToneContour one;
         one.series = series(points);
-        one.series.center = Point{0.0, 0.0};  // bis auf Rundung ohnehin null
+        one.series.center = Point{0.0, 0.0};  // zero anyway, apart from rounding
         form.contours.push_back(std::move(one));
         return form;
     }
 
-    // --- der Umlauf: jedes Stueck nach seiner Laenge, dazwischen (und zurueck zum ersten) ein Sprung
+    // --- the round trip: every piece according to its length, a jump in between (and back to the first)
     const std::size_t number = path.pieces.size();
     form.jump = kJumpShare;
     std::vector<double> segmentLengths(path.polylines.size(), 0.0);
@@ -367,7 +367,7 @@ ToneShape toneShape(const Drawing& drawing, int contour)
     double total = 0.0;
     for (const Piece& s : path.pieces) total += segmentLengths[s.tension] * s.keyRange;
     const double forContours = 1.0 - form.jump * static_cast<double>(number);
-    // --- der Mittelwert des ganzen Wegs in den Nullpunkt, der fernste Punkt auf 1
+    // --- the mean of the whole way to the origin, the farthest point to 1
     Point mean{0.0, 0.0};
     std::vector<double> share(number, 0.0);
     for (std::size_t i = 0; i < number; ++i)
@@ -412,7 +412,7 @@ std::vector<std::pair<QPointF, QPointF>> jumpLines(const Drawing& drawing)
     {
         const Point from = endOf(path, path.pieces[i]);
         const Point to = startOf(path, path.pieces[(i + 1) % path.pieces.size()]);
-        lines.emplace_back(QPointF(from.real(), -from.imag()), QPointF(to.real(), -to.imag()));  // y wieder nach unten
+        lines.emplace_back(QPointF(from.real(), -from.imag()), QPointF(to.real(), -to.imag()));  // y downward again
     }
     return lines;
 }
@@ -420,7 +420,7 @@ std::vector<std::pair<QPointF, QPointF>> jumpLines(const Drawing& drawing)
 bool bridgingAllowed(const Drawing& drawing, int from, int to)
 {
     if (from == to || drawing.find(from) == nullptr || drawing.find(to) == nullptr) return false;
-    // verbinden die vorhandenen Bruecken die beiden schon (auch ueber andere)? Dann schloesse diese einen Ring
+    // do the existing bridgings already connect the two (also via others)? Then this one would close a ring
     std::map<int, int> group;
     const std::function<int(int)> root = [&group, &root](int k) {
         const auto it = group.find(k);
@@ -443,18 +443,18 @@ Point toneValue(const ToneShape& form, double roundTrip, double harmonics, doubl
 
     double u = roundTrip - std::floor(roundTrip);
     const std::size_t number = form.contours.size();
-    // ein Stueck, dem ein Teil des Umlaufs gehoert, wird entsprechend schneller durchlaufen und traegt anteilig
-    // weniger; bei einem Teil der Kontur (umfang < 1) entsprechend mehr
+    // a piece that owns a part of the round trip is traversed correspondingly faster and carries proportionally
+    // fewer; with a part of the contour (extent < 1) correspondingly more
     const auto partials = [&](const ToneContour& k) { return std::min(harmonics, std::max(1.0, highest * k.share / k.keyRange)); };
     const auto end = [](const ToneContour& k) { return k.keyRange >= 1.0 ? k.start : k.start + k.keyRange; };
     for (std::size_t i = 0; i < number; ++i)
     {
         const ToneContour& k = form.contours[i];
-        if (u < k.share) return value(k.series, k.start + u / k.share * k.keyRange, partials(k), /*mitMitte=*/true);
+        if (u < k.share) return value(k.series, k.start + u / k.share * k.keyRange, partials(k), /*withCenter=*/true);
         u -= k.share;
         if (u < form.jump)
         {
-            // der Sprung: gerade von dort, wo dieses Stueck endet, dorthin, wo das naechste beginnt
+            // the jump: straight from where this piece ends to where the next one starts
             const ToneContour& n = form.contours[(i + 1) % number];
             const Point from = value(k.series, end(k), partials(k), true);
             const Point to = value(n.series, n.start, partials(n), true);
@@ -462,7 +462,7 @@ Point toneValue(const ToneShape& form, double roundTrip, double harmonics, doubl
         }
         u -= form.jump;
     }
-    // Rundung am Ende des Umlaufs: der Anfang des ersten
+    // rounding at the end of the round trip: the start of the first one
     const ToneContour& first = form.contours.front();
     return value(first.series, first.start, partials(first), true);
 }
@@ -474,7 +474,7 @@ std::shared_ptr<const ToneShape> toneShapeFor(const QString& ref, int contour)
         const std::lock_guard<std::mutex> support(mutex());
         if (const auto matches = rememberedShapes().find(key); matches != rememberedShapes().end()) return matches->second;
     }
-    // ausserhalb der Sperre rechnen: es dauert, und zwei gleiche Ergebnisse schaden nicht
+    // compute outside the lock: it takes time, and two equal results do no harm
     std::shared_ptr<const ToneShape> fresh;
     Drawing drawing;
     if (!ref.isEmpty() && getDrawing(ref, drawing))

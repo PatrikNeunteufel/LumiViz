@@ -1,28 +1,28 @@
 /**
  ****************************************************************************************
- * @file   NseelZufall.hpp
- * @brief  `rand()` des MilkDrop-EEL (ns-eel2) — Mersenne-Twister mit festem Startwert
- *         und KOMMAZAHL-Ergebnis (Session 80)
+ * @file   NseelRandom.hpp
+ * @brief  `rand()` of the MilkDrop EEL (ns-eel2) — Mersenne Twister with a fixed seed
+ *         and a DECIMAL result (session 80)
  *
  * @author Patrik Neunteufel
  * @date   September 2026
  *
  * @details
- * Befund S80 an `martin - stratospheric turbulences`: MilkDrop wuerfelt im
- * Skript anders als AVS.
+ * Finding S80 on `martin - stratospheric turbulences`: MilkDrop draws random numbers in the
+ * script differently from AVS.
  *
- * - **AVS** (ns-eel 1): `rand(x) = rand() % max(x,1)` aus der MSVC-Laufzeit —
- *   ganze Zahlen (ScriptContext::nextRand, S49).
- * - **MilkDrop 2** (ns-eel2, `nseel-cfunc.c:101`, gebaut OHNE
- *   `NSEEL_EEL1_COMPAT_MODE` — `vis_milk2/plugin.vcxproj`): Mersenne-Twister
- *   MT19937 mit dem FESTEN Startwert `0x4141f00d`, ein Strom je Prozess, und
- *   `rand(x) = genrand * (1/0xFFFFFFFF) * floor(max(x,1))` — eine
- *   **Kommazahl** in [0, ⌊x⌋]. `rand(1)` ist also gleichverteilt in [0,1],
- *   nicht immer 0.
+ * - **AVS** (ns-eel 1): `rand(x) = rand() % max(x,1)` from the MSVC runtime —
+ *   integers (ScriptContext::nextRand, S49).
+ * - **MilkDrop 2** (ns-eel2, `nseel-cfunc.c:101`, built WITHOUT
+ *   `NSEEL_EEL1_COMPAT_MODE` — `vis_milk2/plugin.vcxproj`): Mersenne Twister
+ *   MT19937 with the FIXED seed `0x4141f00d`, one stream per process, and
+ *   `rand(x) = genrand * (1/0xFFFFFFFF) * floor(max(x,1))` — a
+ *   **decimal** in [0, ⌊x⌋]. So `rand(1)` is uniformly distributed in [0,1],
+ *   not always 0.
  *
- * Presets verlassen sich darauf (`if(rand(1)>0.5, …)`, `x0=rand(1)`,
- * `movarg=rand(100)`). Der Generator hier ist `genrand_int32` aus
- * `nseel-cfunc.c:42` Zeile fuer Zeile.
+ * Presets rely on it (`if(rand(1)>0.5, …)`, `x0=rand(1)`,
+ * `movarg=rand(100)`). The generator here is `genrand_int32` from
+ * `nseel-cfunc.c:42` line by line.
  ****************************************************************************************
  */
 
@@ -39,7 +39,7 @@ class NseelRandom
 public:
     static constexpr std::uint32_t kStart = 0x4141f00du;
 
-    /// Naechste 32-bit-Zahl (genrand_int32, nseel-cfunc.c:42)
+    /// Next 32-bit number (genrand_int32, nseel-cfunc.c:42)
     std::uint32_t next()
     {
         constexpr int N = 624;
@@ -86,7 +86,7 @@ public:
         return y;
     }
 
-    /// EEL `rand(x)` im MilkDrop-Dialekt (nseel_int_rand, ohne COMPAT_MODE)
+    /// EEL `rand(x)` in the MilkDrop dialect (nseel_int_rand, without COMPAT_MODE)
     double rand(double x)
     {
         double limit = std::floor(x);
@@ -95,7 +95,7 @@ public:
                limit;
     }
 
-    /// Zurueck auf den Prozessstart-Zustand
+    /// Back to the state at process start
     void reset()
     {
         m_mti = 0;
@@ -103,14 +103,14 @@ public:
         m_draws = 0;
     }
 
-    /// Zahl der Zuege seit dem Start — Gegenstueck zum Zaehler der
-    /// MilkdropRef-Messkopie (`lumi_rand_zaehler`), zum Abgleich des Stroms
+    /// Number of draws since the start — counterpart to the counter of the
+    /// MilkdropRef measurement copy (`lumi_rand_counter`), for matching the stream
     [[nodiscard]] std::uint64_t draws() const { return m_draws; }
 
 private:
-    // Im Original ist `mti` beim Prozessstart 0 und wird beim ersten Aufruf auf
-    // N gesetzt, NACHDEM das Feld aus dem Startwert gefuellt ist (Schleife endet
-    // mit mti == N) — `m_init` bildet dieses „schon gefuellt" nach.
+    // In the original `mti` is 0 at process start and is set to N at the first call,
+    // AFTER the field has been filled from the seed (the loop ends
+    // with mti == N) — `m_init` reproduces this "already filled".
     std::array<std::uint32_t, 624> m_mt{};
     int m_mti = 0;
     bool m_init = false;

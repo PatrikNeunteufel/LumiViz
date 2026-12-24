@@ -1,6 +1,6 @@
 /**
- * @file Sammler.cpp
- * @brief Publish, Stufe P-A: was ein Ding nennt (Publish_Konzept.md §2a, §3)
+ * @file Collector.cpp
+ * @brief Publish, stage P-A: what an item refers to (Publish_Konzept.md §2a, §3)
  */
 #include "package/Collector.hpp"
 
@@ -30,14 +30,14 @@ namespace sh = lumi::shape;
 
 const QString kOwn = QStringLiteral("user:");
 
-/// Was eine Nennung ist, nachdem sie aufgeloest wurde.
+/// What a reference is after it has been resolved.
 struct Resolution
 {
     enum Was
     {
-        Nothing,         ///< leer oder ein gerechneter Ton — zaehlt nicht
+        Nothing,         ///< empty or a computed tone — does not count
         Bundled,
-        File,          ///< eigen oder an freiem Ort: `pfad`
+        File,          ///< own or in a free place: `filePath`
         Missing,
     } was = Nothing;
     QString filePath;
@@ -95,7 +95,7 @@ Resolution resolveKit(const QString& ref, const QString& basis)
     return {da ? Resolution::Bundled : Resolution::Missing, {}};
 }
 
-/// Der Ordner der eigenen Dateien einer Art.
+/// The folder of the own files of a kind.
 QString ownFolder(Art art)
 {
     switch (art)
@@ -113,9 +113,9 @@ QString ownFolder(Art art)
     return {};
 }
 
-/// Liegt die Datei im Ordner der eigenen ihrer Art und traegt einen eigenen
-/// Namen, ist sie eigen — auch wenn sie als Pfad genannt wurde (von Claude
-/// gesetzt, Publish_Konzept.md §6). Zurueck: der Name; leer = freier Ort.
+/// If the file is in the folder of the own ones of its kind and carries an own
+/// name, it is an own one — even if it was referred to as a path (set by
+/// Claude, Publish_Konzept.md §6). Returns the name; empty = free place.
 QString ownNameOf(Art art, const QString& file)
 {
     const QString folder = ownFolder(art);
@@ -145,7 +145,7 @@ QString defaultName(Art art)
     return QStringLiteral("file");
 }
 
-/// Ein Schluessel, der eine Datei einmal zaehlt, auch unter zwei Schreibweisen.
+/// A key that counts a file once, even under two spellings.
 QString keyOf(const QString& file)
 {
     const QString canonical = QFileInfo(file).canonicalFilePath();
@@ -182,12 +182,12 @@ public:
 
 private:
     std::vector<Dependency> m_raw;
-    std::vector<std::size_t> m_pending;  ///< noch nicht nach ihren Nennungen abgesucht
+    std::vector<std::size_t> m_pending;  ///< not yet searched for its references
     std::map<QString, std::size_t> m_slot;
     QSet<QString> m_seen;
     std::map<Art, QSet<QString>> m_taken;
     std::vector<Ref> m_bundled;
-    QString m_from;  ///< der Titel dessen, was gerade abgesucht wird
+    QString m_from;  ///< the title of what is currently being searched
 
     static QString nameFromFile(Art art, const QString& file)
     {
@@ -195,7 +195,7 @@ private:
         return name.isEmpty() ? defaultName(art) : name;
     }
 
-    /// Liest die Datei und besucht ihre Nennungen. Zurueck: ihr Titel.
+    /// Reads the file and visits its references. Returns its title.
     QString openFile(Art art, const QString& file)
     {
         const QString basis = QFileInfo(file).absolutePath();
@@ -223,7 +223,7 @@ private:
                 m_from = kit.titel.isEmpty() ? fileName : kit.titel;
                 for (const lp::KitKlang& sound : kit.klaenge)
                 {
-                    // was spielt: das Instrument, sonst der Klang (KitKlang::klang bleibt stehen)
+                    // what plays: the instrument, otherwise the sound (KitSound::sound stays as it is)
                     if (!sound.instrument.isEmpty())
                         visit(Art::Instrument, sound.instrument, basis);
                     else
@@ -243,7 +243,7 @@ private:
             case Art::Clip:
             case Art::Lane:
             {
-                // ein kleiner Loop (Stufe 33): er nennt, was seine Muster nennen
+                // a small loop (stage 33): it refers to what its patterns refer to
                 lp::Loop part;
                 if (!lp::ladeAustausch(file, *exchangeKind(art), part)) return failure(file);
                 m_from = fileName;
@@ -254,7 +254,7 @@ private:
             {
                 sh::Drawing drawing;
                 if (!sh::loadDrawing(file, drawing)) return failure(file);
-                // eine Zeichnung nennt nichts — der Name der Vorlage ist nur zur Anzeige
+                // a drawing refers to nothing — the name of the template is only for display
                 return drawing.title.isEmpty() ? fileName : drawing.title;
             }
             case Art::Sample:
@@ -264,14 +264,14 @@ private:
             {
                 lp::Akkord chord;
                 if (!lp::ladeAkkord(file, chord)) return failure(file);
-                return chord.titel;  // ein Akkord nennt nichts
+                return chord.titel;  // a chord refers to nothing
             }
         }
         return {};
     }
 
-    /// Was die Muster eines Loops nennen: Instrument, Kit, je Spur Instrument oder Sample;
-    /// ein Wave-Muster seine Datei als Sample (Stufe 15e, WV2 a) und was seine Herkunft nennt.
+    /// What the patterns of a loop refer to: instrument, kit, per track instrument or sample;
+    /// a wave pattern its file as a sample (stage 15e, WV2 a) and what its origin refers to.
     void visitPatterns(const lp::Loop& loop, const QString& basis)
     {
         for (const lp::Muster& pattern : loop.muster)
@@ -298,8 +298,8 @@ private:
         }
     }
 
-    /// Die Hauptdatei laesst sich nicht lesen: kein Fund. Eine Zugehoerige, die
-    /// sich nicht lesen laesst, geht trotzdem mit — nur ohne ihre Nennungen.
+    /// The main file cannot be read: no found item. A dependency that
+    /// cannot be read goes along anyway — only without its references.
     QString failure(const QString& file)
     {
         if (foundItem.mainFile == file)
@@ -320,7 +320,7 @@ private:
             case Art::Kit: a = resolveKit(ref, basis); break;
             case Art::Contour: a = resolveContour(ref, basis); break;
             case Art::Sample: a = resolveSample(ref, basis); break;
-            case Art::Chord:  // wird nicht genannt, ebenso die folgenden
+            case Art::Chord:  // is not referred to, and neither are the following ones
             case Art::Pattern:
             case Art::Clip:
             case Art::Lane:
@@ -343,7 +343,7 @@ private:
             case Resolution::File: break;
         }
         const QString key = keyOf(a.filePath);
-        if (m_seen.contains(key) && !m_slot.count(key)) return;  // die Hauptdatei selbst
+        if (m_seen.contains(key) && !m_slot.count(key)) return;  // the main file itself
         auto it = m_slot.find(key);
         if (it == m_slot.end())
         {
@@ -363,8 +363,8 @@ private:
         if (!m_from.isEmpty() && !z.namedBy.contains(m_from)) z.namedBy << m_from;
     }
 
-    /// Eigene behalten ihren Namen; eine Datei an freiem Ort bekommt einen aus
-    /// dem Dateinamen, der in ihrer Art noch frei ist (`<name>_2`).
+    /// Own ones keep their name; a file in a free place gets one from its
+    /// file name that is still free within its kind (`<name>_2`).
     void assignNames()
     {
         for (const Dependency& z : m_raw)
@@ -494,4 +494,4 @@ FoundItem collect(const QString& file)
     return collector.foundItem;
 }
 
-}  // namespace lumi::paket
+}  // namespace lumi::package

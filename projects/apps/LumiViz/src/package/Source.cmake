@@ -2,10 +2,10 @@
 # Source.cmake for src/paket/
 # CMake Architecture V2 - App-Container Template
 # ==============================================================================
-# Publish (docs/core-services/Publish_Konzept.md): ein Ding mit allem, was es
-# nennt, als Paket weitergeben. Nicht unter loop/: in Stufe P-B kommen
-# Komposition und Effect chain dazu. Nicht `publish/`: den Namen schliesst
-# die .gitignore aus (Ausgaben von Visual Studio).
+# Publish (docs/core-services/Publish_Konzept.md): pass an item on as a package with everything it
+# refers to. Not under loop/: in stage P-B
+# composition and effect chain are added. Not `publish/`: that name is excluded by
+# the .gitignore (outputs of Visual Studio).
 # ==============================================================================
 
 dbg(DBG_OFTEN

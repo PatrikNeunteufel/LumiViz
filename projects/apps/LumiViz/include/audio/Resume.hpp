@@ -1,25 +1,25 @@
 /**
  ****************************************************************************************
- * @file   Wiederaufnahme.hpp
- * @brief  „Resume playback": nach dem Neustart dort weiterspielen, wo beendet wurde
+ * @file   Resume.hpp
+ * @brief  "Resume playback": after a restart go on playing where the app was quit
  *
  * @details
- * Session 88 (Wunsch Patrik): wird LumiViz WAEHREND des Abspielens beendet, spielt
- * es beim naechsten Start genau dort weiter — wenn die Einstellung an ist
- * (`player/resumePlayback`, Vorgabe aus; Schalter in Settings → Audio und im
- * Player-Panel).
+ * Session 88 (requested by Patrik): if LumiViz is quit DURING playback, it goes on playing
+ * at exactly that place at the next start — if the setting is on
+ * (`player/resumePlayback`, default off; switch in Settings → Audio and in the
+ * player panel).
  *
- * - Festgehalten wird beim geordneten Beenden (`aboutToQuit`): Datei, Index in
- *   der Playlist, Abspielposition und ob gerade gespielt wurde. Pausiert oder
- *   gestoppt beendet = beim naechsten Start bleibt es still.
- * - Aufgenommen wird nach dem Wiederherstellen der Sitzungs-Playlist: der
- *   Eintrag wird ueber die Playlist gespielt (Index, sonst Suche nach der
- *   Datei), sonst die Datei direkt geladen; danach der Sprung an die Position.
- * - Nach einem Absturz gibt es keinen Stand — dann gilt der des letzten
- *   geordneten Beendens.
+ * - Recorded on an orderly quit (`aboutToQuit`): file, index in
+ *   the playlist, playback position and whether it was playing. Quit while paused or
+ *   stopped = it stays silent at the next start.
+ * - Resumed after the session playlist has been restored: the
+ *   entry is played via the playlist (index, otherwise search for the
+ *   file), otherwise the file is loaded directly; then the jump to the position.
+ * - After a crash there is no status — then that of the last
+ *   orderly quit applies.
  *
- * Bewusst freie Funktionen ueber `IAudioPlayer` (kein neuer Vertrag im
- * Interface): so laesst sich der Ablauf mit einer Player-Attrappe pruefen.
+ * Deliberately free functions on `IAudioPlayer` (no new contract in the
+ * interface): this way the procedure can be tested with a dummy player.
  ****************************************************************************************
  */
 
@@ -35,16 +35,16 @@
 namespace lumi::audio
 {
 
-/// Was beim Beenden festgehalten wird.
+/// What is recorded on quit.
 struct ResumeStatus
 {
-    QString file;       ///< absoluter Pfad des Titels, leer = keiner
-    int index = -1;      ///< Index in der Playlist beim Beenden (-1 = ohne Playlist)
-    int positionMs = 0;  ///< Abspielposition
-    bool wasRunning = false;   ///< es wurde gerade gespielt (nicht pausiert, nicht gestoppt)
+    QString file;       ///< absolute path of the title, empty = none
+    int index = -1;      ///< Index in the playlist on quit (-1 = without playlist)
+    int positionMs = 0;  ///< Playback position
+    bool wasRunning = false;   ///< it was playing (not paused, not stopped)
 };
 
-/// Die Einstellung „Resume playback" (QSettings, Vorgabe aus).
+/// The setting "Resume playback" (QSettings, default off).
 [[nodiscard]] inline bool resumeOn()
 {
     return QSettings().value(QStringLiteral("player/resumePlayback"), false).toBool();
@@ -55,7 +55,7 @@ inline void setResume(bool an)
     QSettings().setValue(QStringLiteral("player/resumePlayback"), an);
 }
 
-/// Stand des Players, wie er beim Beenden festzuhalten ist.
+/// Status of the player as it is to be recorded on quit.
 [[nodiscard]] inline ResumeStatus statusAtQuit(const IAudioPlayer& player)
 {
     ResumeStatus s;
@@ -67,8 +67,8 @@ inline void setResume(bool an)
     return s;
 }
 
-/// Stand in die QSettings schreiben (immer — auch „lief nicht", damit ein
-/// frueherer Stand nicht stehen bleibt).
+/// Write the status to the QSettings (always — also "was not running", so that an
+/// earlier status does not remain).
 inline void saveResume(const ResumeStatus& s)
 {
     QSettings settings;
@@ -90,17 +90,17 @@ inline void saveResume(const ResumeStatus& s)
 }
 
 /**
- * Wiedergabe nach `stand` aufnehmen. Prueft die Einstellung NICHT (das tut der
- * Aufrufer). false = nichts aufzunehmen (lief nicht, Datei fehlt) oder der
- * Titel liess sich nicht laden.
+ * Resume playback according to `status`. Does NOT check the setting (the
+ * caller does). false = nothing to resume (was not running, file is missing) or the
+ * title could not be loaded.
  */
 inline bool resumePlayback(IAudioPlayer& player, const ResumeStatus& status)
 {
     if (!status.wasRunning || status.file.isEmpty() || !QFileInfo::exists(status.file)) return false;
 
-    // Ueber die Playlist spielen, wenn der Titel dort steht: am gemerkten
-    // Index, sonst wo immer die Datei jetzt liegt (die Liste kann sich
-    // geaendert haben) — „Next" laeuft dann wie gewohnt weiter.
+    // Play via the playlist if the title is in it: at the remembered
+    // index, otherwise wherever the file is now (the list may have
+    // changed) — "Next" then goes on as usual.
     int index = -1;
     if (IPlaylist* list = player.playlist())
     {

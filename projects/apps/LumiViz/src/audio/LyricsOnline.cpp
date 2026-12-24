@@ -1,7 +1,7 @@
 /**
  ****************************************************************************************
- * @file   SongtextOnline.cpp
- * @brief  Songtext aus dem Netz holen (LRCLIB) — nur auf ausdrueckliche Einstellung
+ * @file   LyricsOnline.cpp
+ * @brief  Fetch lyrics from the network (LRCLIB) — only if explicitly enabled
  ****************************************************************************************
  */
 
@@ -53,9 +53,9 @@ QUrl lrclibUrl(const TrackInfo& track)
 {
     const QString title = track.title.trimmed();
     const QString interpret = track.artist.trimmed();
-    if (title.isEmpty() || interpret.isEmpty()) return QUrl();  // beide sind Pflicht
-    // QUrlQuery kodiert `&` und `=` selbst; `%` und `+` muessen vorab kodiert
-    // werden (ein `+` gaelte beim Server als Leerzeichen).
+    if (title.isEmpty() || interpret.isEmpty()) return QUrl();  // both are mandatory
+    // QUrlQuery encodes `&` and `=` itself; `%` and `+` must be encoded
+    // beforehand (the server would take a `+` for a space).
     const auto value = [](QString v) {
         v.replace(QLatin1Char('%'), QStringLiteral("%25"));
         v.replace(QLatin1Char('+'), QStringLiteral("%2B"));
@@ -66,7 +66,7 @@ QUrl lrclibUrl(const TrackInfo& track)
     q.addQueryItem(QStringLiteral("artist_name"), value(interpret));
     if (!track.album.trimmed().isEmpty())
         q.addQueryItem(QStringLiteral("album_name"), value(track.album.trimmed()));
-    // Dauer in Sekunden, erlaubt 1..3600 — ausserhalb weglassen statt abgewiesen werden
+    // Duration in seconds, allowed 1..3600 — outside of that leave it out instead of being rejected
     const int seconds = (track.durationMs + 500) / 1000;
     if (seconds >= 1 && seconds <= 3600)
         q.addQueryItem(QStringLiteral("duration"), QString::number(seconds));
@@ -79,7 +79,7 @@ Songtext lyricsFromLrclib(const QByteArray& json)
 {
     const QJsonObject o = QJsonDocument::fromJson(json).object();
     if (o.isEmpty() || o.value(QStringLiteral("instrumental")).toBool()) return {};
-    // synchron vor unsynchron — dieselbe Regel wie bei den lokalen Quellen
+    // synced before unsynced — the same rule as for the local sources
     for (const char* field : {"syncedLyrics", "plainLyrics"})
     {
         const QString text = o.value(QLatin1String(field)).toString();
@@ -87,8 +87,8 @@ Songtext lyricsFromLrclib(const QByteArray& json)
         Songtext s = lumi::multieffect::lyrics::leseLrc(text.toStdString());
         if (s.leer()) continue;
         s.quelle = "LRCLIB";
-        // Herkunft fuer die Datei: Dienst und Kennung des Eintrags; das Datum
-        // haengt der Abruf an (fertig)
+        // Origin for the file: service and id of the entry; the date
+        // is appended by the fetch (done)
         const qint64 id = static_cast<qint64>(o.value(QStringLiteral("id")).toDouble());
         s.herkunft = id > 0 ? "LRCLIB id " + std::to_string(id) : std::string("LRCLIB");
         return s;
@@ -108,8 +108,8 @@ QString lyricsTarget(const TrackInfo& track, bool synced, LyricsStore store,
             return song.dir().absoluteFilePath(song.completeBaseName() + extension);
         if (usedFallback != nullptr) *usedFallback = true;
     }
-    // S87: ist der gemeinsame Name von einer anderen Fassung belegt, bekommt
-    // diese ihren eigenen (`… [m-ss]`)
+    // S87: if the shared name is occupied by another version, this one
+    // gets its own (`… [m-ss]`)
     const QString basis = lyricsUserBase(track, userFolder);
     return basis.isEmpty() ? QString() : basis + extension;
 }
@@ -117,7 +117,7 @@ QString lyricsTarget(const TrackInfo& track, bool synced, LyricsStore store,
 QUrl lrclibSearchUrl(const QString& title, const QString& interpret)
 {
     if (title.trimmed().isEmpty()) return QUrl();
-    const auto value = [](QString v) {  // wie lrclibUrl: % und + vorab kodieren
+    const auto value = [](QString v) {  // like lrclibUrl: encode % and + beforehand
         v.replace(QLatin1Char('%'), QStringLiteral("%25"));
         v.replace(QLatin1Char('+'), QStringLiteral("%2B"));
         return v;
@@ -143,7 +143,7 @@ QString lyricsTitleWithoutExtra(const QString& title)
 QString lyricsArtistWithoutExtra(const QString& interpret)
 {
     static const QRegularExpression gast(
-        // kein Komma: „Earth, Wind & Fire" ist EIN Interpret
+        // no comma: "Earth, Wind & Fire" is ONE artist
         QStringLiteral("\\s*(?:;|\\s(?:feat\\.?|ft\\.?|featuring)\\s).*$"),
         QRegularExpression::CaseInsensitiveOption);
     QString brief = interpret;
@@ -156,7 +156,7 @@ int selectCandidate(const std::vector<LyricsCandidate>& candidates, const TrackI
                    const QString& userFolder)
 {
     const int expected = (track.durationMs + 500) / 1000;
-    if (expected <= 0) return -1;  // ohne Dauer laesst sich keine Fassung verantworten
+    if (expected <= 0) return -1;  // without a duration no version can be justified
     int best = -1;
     for (int i = 0; i < static_cast<int>(candidates.size()); ++i)
     {
@@ -201,7 +201,7 @@ qint64 lrclibId(const std::string& origin)
 
 namespace
 {
-/// Traegt die Datei einen Herkunftsvermerk von LumiViz? (nur dann darf sie weg)
+/// Does the file carry a LumiViz origin note? (only then may it be removed)
 bool fetchedByLumiViz(const QString& filePath)
 {
     QFile f(filePath);
@@ -230,7 +230,7 @@ void writeBlockList(const std::vector<LyricsBlock>& list, const QString& userFol
 Songtext applyLyrics(const TrackInfo& track, Songtext text, const QString& userFolder)
 {
     text.herkunft += ", fetched " + QDate::currentDate().toString(Qt::ISODate).toStdString();
-    // fuer WELCHE Fassung der Text gilt: die Dauer dieses Titels (`[length:]`)
+    // for WHICH version the text applies: the duration of this title (`[length:]`)
     if (track.durationMs > 0) text.laengeMs = track.durationMs;
     bool usedFallback = false;
     const LyricsStore store = lyricsStore();
@@ -240,7 +240,7 @@ Songtext applyLyrics(const TrackInfo& track, Songtext text, const QString& userF
     if (usedFallback)
         BasicLogger::logInfo("Lyrics: folder of the song is not writable — saved to the user "
                              "folder instead");
-    // die fruehere Fassung mit der anderen Endung: weg, wenn LumiViz sie geholt hat
+    // the earlier version with the other extension: remove it if LumiViz fetched it
     if (!saved.isEmpty())
     {
         const QString other = lyricsTarget(track, !text.synchron, store, userFolder);
@@ -292,29 +292,29 @@ void unblockLyrics(qint64 id, const QString& userFolder)
     if (newEnd == list.end()) return;
     list.erase(newEnd, list.end());
     writeBlockList(list, userFolder);
-    // S88: der freigegebene Eintrag kann der Grund fuer einen Merker „nichts
-    // Passendes" gewesen sein — die Freigabe soll sofort wirken
+    // S88: the unblocked entry may have been the reason for a memo "nothing
+    // suitable" — the unblocking should take effect at once
     (void)forgetLyricsMisses(userFolder);
 }
 
 bool discardLyrics(const TrackInfo& track, const std::string& origin,
                       const std::string& file, const QString& userFolder)
 {
-    if (origin.empty()) return false;  // selbst angelegt oder eingebettet: nie loeschen
+    if (origin.empty()) return false;  // self-created or embedded: never delete
     const QString filePath = QString::fromStdString(file);
     if (!filePath.isEmpty() && fetchedByLumiViz(filePath)) QFile::remove(filePath);
     blockLyrics(lrclibId(origin), lyricsName(track), userFolder);
     return true;
 }
 
-// --- S88: Merker „online nichts gefunden" ------------------------------------
+// --- S88: memo "nothing found online" ----------------------------------------
 
 namespace
 {
 struct Memo
 {
     QString key;
-    QString title;  ///< `<Interpret> - <Titel>`, nur zum Nachlesen in der Datei
+    QString title;  ///< `<Interpret> - <Titel>`, only for reading in the file
     bool instrumental = false;
     QDate date;
 };
@@ -327,7 +327,7 @@ QString memoFile(const QString& userFolder)
 bool isMemoValid(const Memo& m, const QDate& today)
 {
     if (!m.date.isValid()) return false;
-    const qint64 alter = m.date.daysTo(today);  // < 0: Uhr zurueckgestellt — gilt nicht
+    const qint64 alter = m.date.daysTo(today);  // < 0: clock was set back — does not count
     return alter >= 0 && alter < (m.instrumental ? kLyricsMemoDaysInstrumental
                                                  : kLyricsMemoDaysNotFound);
 }
@@ -371,7 +371,7 @@ void writeMemos(const std::vector<Memo>& list, const QString& userFolder)
 bool lyricsMiss(const TrackInfo& track, const QString& userFolder,
                          const QDate& today)
 {
-    // dieselben Angaben, die die Anfrage traegt (`lrclibUrl`)
+    // the same details that the request carries (`lrclibUrl`)
     const QString key = lyricsKey(track);
     const auto list = readMemos(userFolder);
     return std::any_of(list.begin(), list.end(), [&](const Memo& m) {
@@ -385,7 +385,7 @@ void rememberLyricsMiss(const TrackInfo& track, bool instrumental,
     if (track.title.trimmed().isEmpty()) return;
     const QString key = lyricsKey(track);
     auto list = readMemos(userFolder);
-    // der fruehere Eintrag dieses Titels und alles Abgelaufene: hinaus
+    // the earlier entry of this title and everything expired: out
     list.erase(std::remove_if(list.begin(), list.end(),
                                [&](const Memo& m) {
                                    return m.key == key || !isMemoValid(m, today);
@@ -424,20 +424,20 @@ TrackInfo runningTitle()
 
 int lyricsWaitTimeMs(int attempt, int retryAfterSec)
 {
-    // Lauf Patrik 2026-10-01: 19 von 62 Anfragen kamen mit 503 und
-    // `Retry-After: 1` zurueck; dieselbe Anfrage gelang meist 8–17 s spaeter,
-    // bei einzelnen Titeln auch nach 80 s nicht. Deshalb wachsende Abstaende
-    // und ein Ende.
+    // Patrik's run 2026-10-01: 19 of 62 requests came back with 503 and
+    // `Retry-After: 1`; the same request mostly succeeded 8–17 s later,
+    // for some titles not even after 80 s. Hence growing intervals
+    // and an end.
     static constexpr int kStepsMs[] = {2000, 5000, 10000, 20000, 40000};
     static constexpr int kSteps = static_cast<int>(std::size(kStepsMs));
     if (attempt < 1 || attempt > kSteps) return -1;
-    if (retryAfterSec > 120) return -1;  // so lange wartet niemand auf eine Zeile
+    if (retryAfterSec > 120) return -1;  // nobody waits that long for a line
     return std::max(kStepsMs[attempt - 1], std::max(0, retryAfterSec) * 1000);
 }
 
 namespace
 {
-constexpr int kBreathingPauseMs = 400;  ///< Abstand zwischen Titelwechsel und Anfrage
+constexpr int kBreathingPauseMs = 400;  ///< Interval between title change and request
 }
 
 LyricsOnline::LyricsOnline(QObject* parent) : QObject(parent)
@@ -448,9 +448,9 @@ LyricsOnline::LyricsOnline(QObject* parent) : QObject(parent)
 
 void LyricsOnline::search(const TrackInfo& track)
 {
-    // eine Anfrage zur Zeit; der neue Titel zaehlt. Erst austragen, dann
-    // abbrechen: abort() meldet `finished` sofort, und `fertig` soll die
-    // abgebrochene Antwort als ueberholt erkennen, nicht als Fehler.
+    // one request at a time; the new title counts. Deregister first, then
+    // abort: abort() reports `finished` immediately, and `done` should recognize the
+    // aborted reply as superseded, not as an error.
     m_timer.stop();
     if (QNetworkReply* old = std::exchange(m_running, nullptr)) old->abort();
     m_track = track;
@@ -459,10 +459,10 @@ void LyricsOnline::search(const TrackInfo& track)
     Q_EMIT state(track.filePath, LyricsFetch::Ruhe);
 
     if (track.filePath.isEmpty() || !lyricsOnlineAllowed()) return;
-    if (lrclibUrl(track).isEmpty()) return;  // Titel oder Interpret fehlt
+    if (lrclibUrl(track).isEmpty()) return;  // title or artist is missing
 
-    // S88: der Dienst hatte zu diesem Titel vor Kurzem nichts — nicht bei
-    // jedem Abspielen wieder fragen
+    // S88: the service recently had nothing for this title — do not ask again
+    // at every playback
     if (lyricsMiss(track, m_folder.isEmpty() ? lyricsFolder() : m_folder))
     {
         BasicLogger::logInfo("Lyrics: not asked again, nothing was found online recently — " +
@@ -471,7 +471,7 @@ void LyricsOnline::search(const TrackInfo& track)
         return;
     }
 
-    // der Dienst hat um Ruhe gebeten: nicht verwerfen, sondern danach fragen
+    // the service asked for a pause: do not discard, but ask after it
     const qint64 restMs = m_pauseUntil.isValid()
                               ? QDateTime::currentDateTimeUtc().msecsTo(m_pauseUntil)
                               : 0;
@@ -481,9 +481,9 @@ void LyricsOnline::search(const TrackInfo& track)
         m_timer.start(static_cast<int>(restMs));
         return;
     }
-    // Kurze Atempause vor der Anfrage (lrclib.net/docs, „Request Throttling":
-    // 200–500 ms zwischen Anfragen): wer durch die Liste springt, loest so
-    // nicht je Titel eine Anfrage aus — der naechste Wechsel haelt die Uhr an.
+    // Short pause before the request (lrclib.net/docs, "Request Throttling":
+    // 200–500 ms between requests): so jumping through the list does
+    // not trigger a request per title — the next change stops the timer.
     Q_EMIT state(track.filePath, LyricsFetch::Laedt);
     m_timer.start(kBreathingPauseMs);
 }
@@ -494,11 +494,11 @@ void LyricsOnline::send()
                          ? lrclibSearchUrl(lyricsTitleWithoutExtra(m_track.title),
                                          lyricsArtistWithoutExtra(m_track.artist))
                          : lrclibUrl(m_track);
-    if (url.isEmpty() || !lyricsOnlineAllowed()) return;  // inzwischen abgeschaltet
+    if (url.isEmpty() || !lyricsOnlineAllowed()) return;  // switched off in the meantime
 
     if (m_net == nullptr) m_net = new QNetworkAccessManager(this);
     QNetworkRequest req(url);
-    // verlangt: Programmname, Version und Projektseite (lrclib.net/docs)
+    // required: program name, version and project page (lrclib.net/docs)
     req.setRawHeader("User-Agent",
                      QStringLiteral("LumiViz v%1 (https://github.com/PatrikNeunteufel/LumiViz)")
                          .arg(QCoreApplication::applicationVersion())
@@ -513,7 +513,7 @@ void LyricsOnline::send()
 void LyricsOnline::done(QNetworkReply* reply)
 {
     reply->deleteLater();
-    if (reply != m_running) return;  // ueberholt von einer neueren Suche
+    if (reply != m_running) return;  // superseded by a newer search
     m_running = nullptr;
     response(m_track, reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt(),
             reply->hasRawHeader("Retry-After") ? reply->rawHeader("Retry-After").toInt() : -1,
@@ -528,8 +528,8 @@ void LyricsOnline::response(const TrackInfo& track, int status, int retryAfterSe
     const std::string name = track.title.toStdString();
     if (status == 429 || status == 503)
     {
-        // „gleich noch einmal": Retry-After gilt fuer jede Anfrage, auch die
-        // zum naechsten Titel; fuer diesen Titel wird von selbst nachgefragt
+        // "again right away": Retry-After applies to every request, also the
+        // one for the next title; for this title the request is repeated automatically
         if (retryAfterSec > 0)
             m_pauseUntil = QDateTime::currentDateTimeUtc().addSecs(retryAfterSec);
         ++m_attempt;
@@ -549,10 +549,10 @@ void LyricsOnline::response(const TrackInfo& track, int status, int retryAfterSe
         return;
     }
     const QString folder = m_folder.isEmpty() ? lyricsFolder() : m_folder;
-    // S87 (Befund Patrik: „Try (Video Version)" von „Schiller feat. Nadia Ali"
-    // fand der Dienst nie): zweite Stufe — die Suche ohne Zusaetze in Titel
-    // und Interpret. `immer` = auch bei unveraenderten Begriffen (der Eintrag
-    // der ersten Stufe ist gesperrt, es kann einen anderen geben).
+    // S87 (finding by Patrik: the service never found "Try (Video Version)" by "Schiller feat.
+    // Nadia Ali"): second stage — the search without additions in title
+    // and artist. `always` = also with unchanged terms (the entry
+    // of the first stage is blocked, there may be another one).
     const auto secondStep = [&](bool always) {
         if (m_step != 0) return false;
         const bool shortened = lyricsTitleWithoutExtra(track.title) != track.title.simplified() ||
@@ -565,7 +565,7 @@ void LyricsOnline::response(const TrackInfo& track, int status, int retryAfterSe
         m_timer.start(kBreathingPauseMs);
         return true;
     };
-    if (status == 404)  // der Dienst kennt den Titel nicht
+    if (status == 404)  // the service does not know the title
     {
         if (secondStep(false)) return;
         rememberLyricsMiss(track, false, folder);
@@ -573,7 +573,7 @@ void LyricsOnline::response(const TrackInfo& track, int status, int retryAfterSe
         Q_EMIT state(track.filePath, LyricsFetch::NichtGefunden);
         return;
     }
-    if (status != 200)  // kein Netz, Zeitueberschreitung, anderer Fehler
+    if (status != 200)  // no network, timeout, other error
     {
         BasicLogger::logInfo("Lyrics: online search failed (HTTP " + std::to_string(status) +
                              ") — " + name);
@@ -584,8 +584,8 @@ void LyricsOnline::response(const TrackInfo& track, int status, int retryAfterSe
     Songtext text;
     if (m_step == 1)
     {
-        // Suche: nur ein Eintrag, dessen Dauer zum Titel passt — sonst
-        // entscheidet der Mensch ueber „Alternatives…"
+        // Search: only an entry whose duration matches the title — otherwise
+        // the user decides via "Alternatives…"
         const auto candidates = candidatesFromLrclib(body);
         const int choice = selectCandidate(candidates, track, folder);
         if (choice < 0)
@@ -602,7 +602,7 @@ void LyricsOnline::response(const TrackInfo& track, int status, int retryAfterSe
     else
     {
         text = lyricsFromLrclib(body);
-        if (text.leer())  // instrumental oder ohne Text eingetragen
+        if (text.leer())  // entered as instrumental or without text
         {
             if (secondStep(false)) return;
             rememberLyricsMiss(
@@ -613,8 +613,8 @@ void LyricsOnline::response(const TrackInfo& track, int status, int retryAfterSe
             Q_EMIT state(track.filePath, LyricsFetch::NichtGefunden);
             return;
         }
-        // S87: als falsch verworfen („Wrong lyrics") — nicht wieder holen;
-        // die Suche kann eine andere Fassung mit passender Dauer kennen
+        // S87: discarded as wrong ("Wrong lyrics") — do not fetch again;
+        // the search may know another version with a matching duration
         if (lyricsBlocked(lrclibId(text.herkunft), folder))
         {
             if (secondStep(true)) return;

@@ -8,12 +8,12 @@
  * @version 1.0.0
  *
  * @details
- * ## Audio Engine Architektur
+ * ## Audio Engine Architecture
  *
  * ```
  * ┌─────────────────────────────────────────────────────────────┐
  * │                      IAudioEngine                           │
- * │  (Interface für Audio-Backend Abstraktion)                  │
+ * │  (Interface for audio backend abstraction)                  │
  * ├─────────────────────────────────────────────────────────────┤
  * │  • initialize() / shutdown()                                │
  * │  • getDevices() / setDevice()                               │
@@ -24,14 +24,14 @@
  *                            ▼
  * ┌─────────────────────────────────────────────────────────────┐
  * │                      BassEngine                              │
- * │  (Konkrete BASS Library Implementation)                     │
+ * │  (Concrete BASS library implementation)                     │
  * └─────────────────────────────────────────────────────────────┘
  * ```
  *
- * Das Interface ermöglicht:
- * - Austauschbare Audio-Backends (BASS, PortAudio, etc.)
- * - Einfaches Mocking für Unit-Tests
- * - Klare Trennung von Abstraktion und Implementation
+ * The interface allows:
+ * - Exchangeable audio backends (BASS, PortAudio, etc.)
+ * - Simple mocking for unit tests
+ * - Clear separation of abstraction and implementation
  ****************************************************************************************
  */
 
@@ -83,8 +83,8 @@ using AudioStreamHandle = std::uint32_t;
 /// Invalid stream handle constant
 constexpr AudioStreamHandle INVALID_STREAM = 0;
 
-/// Groesste Lautstaerke, die `IAudioEngine::setVolume` annimmt: 16 = +24 dB,
-/// das hoechste Gain eines Ton-Clips im Composer (S126, `kGainMaxDb`).
+/// Largest volume that `IAudioEngine::setVolume` accepts: 16 = +24 dB,
+/// the highest gain of an audio clip in the Composer (S126, `kGainMaxDb`).
 constexpr float kMaxVolume = 16.0f;
 
 // =============================================================================
@@ -93,8 +93,8 @@ constexpr float kMaxVolume = 16.0f;
 
 /**
  * @class IAudioGenerator
- * @brief Eine Quelle, die ihren Ton selbst rechnet (Loop,
- *        docs/audio/Loop_Konzept.md §6) — als Quelle im Mixer, siehe
+ * @brief A source that computes its sound itself (loop,
+ *        docs/audio/Loop_Konzept.md §6) — as a source in the mixer, see
  *        `IAudioEngine::mixerAddGenerator`.
  */
 class IAudioGenerator
@@ -103,11 +103,11 @@ public:
     virtual ~IAudioGenerator() = default;
 
     /**
-     * @brief `frames` Abtastwerte nach `out` schreiben: Stereo, float, links
-     *        und rechts im Wechsel, in der Abtastrate der Engine.
+     * @brief Write `frames` samples to `out`: stereo, float, left
+     *        and right alternating, at the sample rate of the engine.
      *
-     * Laeuft im **Ton-Thread** der Engine, in Bloecken wechselnder Groesse:
-     * keinen Speicher holen, keine Datei lesen, nicht warten.
+     * Runs in the **audio thread** of the engine, in blocks of varying size:
+     * allocate no memory, read no file, do not wait.
      */
     virtual void render(float* out, int frames) = 0;
 };
@@ -257,67 +257,67 @@ public:
     [[nodiscard]] virtual int getDurationMs(AudioStreamHandle stream) const = 0;
 
     /**
-     * @brief Dauer einer Datei in ms, ohne sie abzuspielen (S87: Playlist
-     *        zeigt die Laenge je Titel). 0 = unbekannt / nicht lesbar.
-     *        Schnell statt genau: ohne Vorab-Durchlauf der Datei — bei MP3
-     *        mit variabler Bitrate ohne Laengenangabe eine Schaetzung.
+     * @brief Duration of a file in ms without playing it (S87: the playlist
+     *        shows the length per title). 0 = unknown / not readable.
+     *        Fast instead of exact: without a prior pass over the file — an estimate for MP3
+     *        with variable bit rate and no length information.
      */
     [[nodiscard]] virtual int probeDurationMs(const QString& /*filePath*/) { return 0; }
 
     /**
-     * @brief Huellkurve einer Datei: je `msProWert` Millisekunden der groesste
-     *        Betrag ueber alle Kanaele (0..1). Dekodiert die ganze Datei —
-     *        darf aus einem eigenen Thread gerufen werden; `abbruch` (optional)
-     *        beendet die Arbeit vorzeitig. Leer = nicht lesbar. (S87: Wellenform
-     *        im Panel „Lyrics Sync".)
+     * @brief Envelope of a file: per `msPerValue` milliseconds the largest
+     *        magnitude over all channels (0..1). Decodes the whole file —
+     *        may be called from a thread of its own; `cancel` (optional)
+     *        ends the work early. Empty = not readable. (S87: waveform
+     *        in the panel "Lyrics Sync".)
      */
     [[nodiscard]] virtual std::vector<float> probePeaks(const QString& /*filePath*/,
-                                                        int /*msProWert*/,
-                                                        const std::atomic<bool>* /*abbruch*/ = nullptr)
+                                                        int /* msPerValue */,
+                                                        const std::atomic<bool>* /* cancel */ = nullptr)
     {
         return {};
     }
 
     /**
-     * @brief Get/Set volume: 0 = still, 1 = wie die Datei, darueber verstaerkt
-     *        (bis `kHoechsteLautstaerke`, S126 — das Gain eines Ton-Clips).
+     * @brief Get/Set volume: 0 = silent, 1 = like the file, above that amplified
+     *        (up to `kMaxVolume`, S126 — the gain of an audio clip).
      */
     [[nodiscard]] virtual float getVolume(AudioStreamHandle stream) const = 0;
     virtual bool setVolume(AudioStreamHandle stream, float volume) = 0;
 
     /**
-     * @brief Abspieltempo eines Streams (S91, Lyrics Sync: langsamer klopfen).
-     *        `faktor` 1.0 = wie aufgenommen, 0.5 = halb so schnell. Geht ueber
-     *        die Abtastrate — der Ton wird mit tiefer. Die Position des Streams
-     *        (`getPositionMs`) bleibt Zeit im Titel, nicht Wanduhr.
-     *        Default false = die Engine kann es nicht.
+     * @brief Playback tempo of a stream (S91, Lyrics Sync: tapping more slowly).
+     *        `factor` 1.0 = as recorded, 0.5 = half as fast. Works via
+     *        the sample rate — the pitch drops along with it. The position of the stream
+     *        (`getPositionMs`) stays time in the title, not wall clock.
+     *        Default false = the engine cannot do it.
      */
-    virtual bool setTempo(AudioStreamHandle /*stream*/, float /*faktor*/) { return false; }
+    virtual bool setTempo(AudioStreamHandle /*stream*/, float /* factor */) { return false; }
 
     // =========================================================================
-    // Mixer (Composer-Naht N12, docs/ui/Composer_Konzept.md §4 und §12.2)
+    // Mixer (Composer seam N12, docs/ui/Composer_Konzept.md §4 and §12.2)
     // =========================================================================
-    // Mehrere Dateien zugleich in EINEM Stream: was aus dem Mixer kommt, ist die
-    // Summe seiner Quellen mit ihren Pegeln — zu hoeren und zu messen an
-    // derselben Stelle. Der Mixer ist ein Stream wie jeder andere (`play`,
-    // `pause`, `setVolume`, `getFFTData`, `freeStream` …). Eine Quelle ist kein
-    // spielbarer Stream: fuer sie gelten nur die Aufrufe hier, dazu `setVolume`
-    // (ihr Pegel im Mix), `getDurationMs` und die Metadaten.
-    // Vorgabe ueberall: die Engine kann es nicht.
+    // Several files at once in ONE stream: what comes out of the mixer is the
+    // sum of its sources with their levels — to be heard and measured in
+    // the same place. The mixer is a stream like any other (`play`,
+    // `pause`, `setVolume`, `getFFTData`, `freeStream` …). A source is not a
+    // playable stream: only the calls here apply to it, plus `setVolume`
+    // (its level in the mix), `getDurationMs` and the metadata.
+    // Default everywhere: the engine cannot do it.
 
     /**
-     * @brief Einen Mixer anlegen (Stereo, ohne Puffer: ein neuer Pegel oder eine
-     *        neue Stelle einer Quelle ist nach wenigen zehn Millisekunden zu
-     *        hoeren). Ohne Quellen spielt er Stille und laeuft weiter.
-     * @return Stream-Handle oder INVALID_STREAM
+     * @brief Create a mixer (stereo, without buffer: a new level or a
+     *        new position of a source is audible after a few tens of
+     *        milliseconds). Without sources it plays silence and goes on running.
+     * @return Stream handle or INVALID_STREAM
      */
     [[nodiscard]] virtual AudioStreamHandle createMixer() { return INVALID_STREAM; }
 
     /**
-     * @brief Eine Datei als Quelle in den Mixer haengen. Sie steht am Anfang und
-     *        ist **angehalten** — erst Stelle und Pegel setzen, dann
+     * @brief Attach a file to the mixer as a source. It is at the start and
+     *        **paused** — set position and level first, then
      *        `setSourcePaused(…, false)`.
-     * @return Handle der Quelle oder INVALID_STREAM
+     * @return Handle of the source or INVALID_STREAM
      */
     [[nodiscard]] virtual AudioStreamHandle mixerAddSource(AudioStreamHandle /*mixer*/,
                                                            const QString& /*filePath*/)
@@ -325,31 +325,31 @@ public:
         return INVALID_STREAM;
     }
 
-    /** @brief Eine Quelle aus ihrem Mixer nehmen und freigeben. */
+    /** @brief Take a source out of its mixer and release it. */
     virtual void mixerRemoveSource(AudioStreamHandle /*source*/) {}
 
-    /** @brief Stelle einer Quelle in ms — die Stelle, die gerade zu hoeren ist. */
+    /** @brief Position of a source in ms — the position that is audible right now. */
     [[nodiscard]] virtual int getSourcePositionMs(AudioStreamHandle /*source*/) const { return 0; }
 
-    /** @brief Eine Quelle an eine Stelle setzen; ob sie laeuft, bleibt. */
+    /** @brief Set a source to a position; whether it runs stays the same. */
     virtual bool setSourcePositionMs(AudioStreamHandle /*source*/, int /*positionMs*/) { return false; }
 
-    /** @brief Eine Quelle anhalten oder weiterlaufen lassen; der Mixer laeuft davon unberuehrt. */
+    /** @brief Pause a source or let it go on; the mixer runs on unaffected. */
     virtual bool setSourcePaused(AudioStreamHandle /*source*/, bool /*paused*/) { return false; }
 
-    /** @brief Liefert die Quelle gerade Ton in den Mixer (nicht angehalten, nicht am Ende)? */
+    /** @brief Is the source currently delivering sound to the mixer (not paused, not at the end)? */
     [[nodiscard]] virtual bool isSourcePlaying(AudioStreamHandle /*source*/) const { return false; }
 
     /**
-     * @brief Eine selbst rechnende Quelle in den Mixer haengen (Loop,
-     *        docs/audio/Loop_Konzept.md §6). Sie ist **angehalten** — erst
-     *        `setSourcePaused(…, false)` laesst den Mixer bei ihr Ton holen.
+     * @brief Attach a source that computes itself to the mixer (loop,
+     *        docs/audio/Loop_Konzept.md §6). It is **paused** — only
+     *        `setSourcePaused(…, false)` lets the mixer fetch sound from it.
      *
-     * Der Mixer ruft `generator->render` im Ton-Thread. Die Stelle fuehrt der
-     * Generator selbst: `setSourcePositionMs` aendert an ihm nichts. Der
-     * Generator gehoert dem Aufrufer und muss leben, bis `mixerRemoveSource`
-     * zurueck ist.
-     * @return Handle der Quelle oder INVALID_STREAM
+     * The mixer calls `generator->render` in the audio thread. The generator keeps the
+     * position itself: `setSourcePositionMs` changes nothing about it. The
+     * generator belongs to the caller and must live until `mixerRemoveSource`
+     * has returned.
+     * @return Handle of the source or INVALID_STREAM
      */
     [[nodiscard]] virtual AudioStreamHandle mixerAddGenerator(AudioStreamHandle /*mixer*/,
                                                               IAudioGenerator* /*generator*/)
@@ -358,21 +358,21 @@ public:
     }
 
     /**
-     * @brief Den Limiter am Mixer an- oder ausschalten (S126, Composer_Konzept
-     *        §9g, L4 a). Er haelt die Summe aller Quellen unter −0,1 dBFS statt
-     *        sie hart abzuschneiden; was darunter bleibt, geht Bit fuer Bit
-     *        durch. Die Visuals sehen das Signal hinter ihm (Beleg G4).
-     * @return false = kein Mixer, oder die Engine kennt keinen Limiter
+     * @brief Switch the limiter on the mixer on or off (S126, Composer_Konzept
+     *        §9g, L4 a). It keeps the sum of all sources below −0.1 dBFS instead of
+     *        clipping it hard; what stays below passes through bit by
+     *        bit. The visuals see the signal behind it (evidence G4).
+     * @return false = no mixer, or the engine has no limiter
      */
     virtual bool setMixerLimiter(AudioStreamHandle /*mixer*/, bool /*an*/) { return false; }
-    /// Wie viele Frames der Limiter am Mixer bisher begrenzt hat; −1 = keiner dran.
+    /// How many frames the limiter on the mixer has limited so far; −1 = none attached.
     [[nodiscard]] virtual long long mixerLimiterFrames(AudioStreamHandle /*mixer*/) const { return -1; }
 
     /**
-     * @brief Eine Datei ganz dekodieren: Stereo, float, links und rechts im
-     *        Wechsel, umgerechnet auf `sampleRate`; hoechstens `maxSeconds`.
-     *        Fuer kurze Klaenge (Samples des Loops), nicht fuer Songs.
-     *        Leer = nicht lesbar, oder die Engine kann es nicht.
+     * @brief Decode a file completely: stereo, float, left and right
+     *        alternating, converted to `sampleRate`; at most `maxSeconds`.
+     *        For short sounds (samples of the loop), not for songs.
+     *        Empty = not readable, or the engine cannot do it.
      */
     [[nodiscard]] virtual std::vector<float> decodeStereo(const QString& /*filePath*/, int /*sampleRate*/,
                                                           double /*maxSeconds*/ = 30.0)
@@ -380,16 +380,16 @@ public:
         return {};
     }
 
-    /// Nimmt ein Stueck dekodierten Ton: Stereo, float, links und rechts im
-    /// Wechsel; false = abbrechen.
+    /// Takes a piece of decoded sound: stereo, float, left and right
+    /// alternating; false = cancel.
     using DecodeChunk = std::function<bool(const float* stereo, std::size_t frames)>;
     /**
-     * @brief Einen Ausschnitt einer Datei stueckweise dekodieren (S127,
-     *        Composer_Konzept §9g, G5-3 a): ab `startMs`, hoechstens
-     *        `lengthMs` (0 = bis zum Ende), Stereo, umgerechnet auf
-     *        `sampleRate`. Fuer Songs — nichts davon liegt ganz im Speicher.
-     *        Darf aus einem anderen Thread als dem der Oberflaeche laufen.
-     * @return false = nicht lesbar, abgebrochen, oder die Engine kann es nicht
+     * @brief Decode an excerpt of a file piece by piece (S127,
+     *        Composer_Konzept §9g, G5-3 a): from `startMs`, at most
+     *        `lengthMs` (0 = to the end), stereo, converted to
+     *        `sampleRate`. For songs — none of it is ever completely in memory.
+     *        May run in a thread other than that of the user interface.
+     * @return false = not readable, cancelled, or the engine cannot do it
      */
     virtual bool decodeStereoChunks(const QString& /*filePath*/, int /*sampleRate*/, std::int64_t /*startMs*/,
                                     std::int64_t /*lengthMs*/, const DecodeChunk& /*take*/)
@@ -398,57 +398,57 @@ public:
     }
 
     // =========================================================================
-    // Aufnahme (Loop, Stufe 11b: „Record sample"; docs/audio/Loop_Konzept.md §4h)
+    // Recording (loop, stage 11b: "Record sample"; docs/audio/Loop_Konzept.md §4h)
     // =========================================================================
-    // Eine Aufnahme zur Zeit: Stereo, float, links und rechts im Wechsel. Die
-    // Engine sammelt, was der Eingang liefert, bis `recordStop` es abholt.
-    // Vorgabe ueberall: die Engine kann es nicht.
+    // One recording at a time: stereo, float, left and right alternating. The
+    // engine collects what the input delivers until `recordStop` fetches it.
+    // Default everywhere: the engine cannot do it.
 
-    /** @brief Die Eingaenge. `isLoopback` = ein Mitschnitt der Ausgabe. */
+    /** @brief The inputs. `isLoopback` = a capture of the output. */
     [[nodiscard]] virtual std::vector<AudioDeviceInfo> getRecordDevices() const { return {}; }
 
     /**
-     * @brief Eine Aufnahme beginnen: von `deviceId` (-1 = der Standard-Eingang),
-     *        in `sampleRate`, hoechstens `maxSeconds` — danach endet sie von
-     *        selbst (`isRecording` wird false, das Aufgenommene bleibt bis
-     *        `recordStop`). Eine laufende Aufnahme wird verworfen.
-     * @return false = kein Eingang, er laesst sich nicht oeffnen, oder die
-     *         Engine kann es nicht
+     * @brief Start a recording: from `deviceId` (-1 = the default input),
+     *        at `sampleRate`, at most `maxSeconds` — after that it ends by
+     *        itself (`isRecording` becomes false, the recorded sound stays until
+     *        `recordStop`). A running recording is discarded.
+     * @return false = no input, it cannot be opened, or the
+     *         engine cannot do it
      */
     virtual bool recordStart(int /*deviceId*/, int /*sampleRate*/, double /*maxSeconds*/) { return false; }
 
-    /** @brief Laeuft eine Aufnahme? */
+    /** @brief Is a recording running? */
     [[nodiscard]] virtual bool isRecording() const { return false; }
 
-    /** @brief So viele Abtastwerte (je Seite) sind bisher aufgenommen. */
+    /** @brief This many samples (per side) have been recorded so far. */
     [[nodiscard]] virtual std::int64_t recordedFrames() const { return 0; }
 
-    /** @brief Der groesste Betrag seit dem letzten Aufruf — fuer eine Pegelanzeige. */
+    /** @brief The largest magnitude since the last call — for a level meter. */
     [[nodiscard]] virtual float recordLevel() { return 0.0f; }
 
     /**
-     * @brief Die Aufnahme beenden und abholen. Der Eingang wird freigegeben.
-     * @return das Aufgenommene; leer = es lief keine, oder es kam nichts an
+     * @brief End the recording and fetch it. The input is released.
+     * @return the recorded sound; empty = none was running, or nothing arrived
      */
     [[nodiscard]] virtual std::vector<float> recordStop() { return {}; }
 
-    // --- Aufnahme an der Wiedergabe (Loop, Stufe 15k-1, Entscheid Patrik WV10-1 a) ---
-    // Eine Uhr der Wiedergabe — etwa die Stelle eines Generators in Abtastwerten, in
-    // der Rate der Aufnahme. Die Engine liest sie bei jedem Block, der ankommt, und
-    // merkt sich das Paar (aufgenommen bis hier, Uhr). Daraus folgt, an welcher Stelle
-    // der Uhr ein aufgenommener Abtastwert ankam; die Latenz misst, wer sie braucht.
+    // --- Recording along with the playback (loop, stage 15k-1, decision Patrik WV10-1 a) ---
+    // A clock of the playback — for example the position of a generator in samples, at
+    // the rate of the recording. The engine reads it at every block that arrives and
+    // remembers the pair (recorded up to here, clock). From this follows at which position
+    // of the clock a recorded sample arrived; the latency is measured by whoever needs it.
 
-    /// Ein Block kam an: so viele Abtastwerte (je Seite) waren danach aufgenommen,
-    /// und so stand die Uhr.
+    /// A block arrived: this many samples (per side) had been recorded after it,
+    /// and this is what the clock showed.
     struct RecordClockMark
     {
         std::int64_t recorded = 0;
         std::int64_t clock = 0;
     };
-    /// Die Uhr fuer die naechsten Aufnahmen; leer = keine (keine Marken). Sie wird im
-    /// Thread der Aufnahme gelesen und muss dort sicher sein (etwa ein `std::atomic`).
+    /// The clock for the next recordings; empty = none (no markers). It is read in the
+    /// thread of the recording and must be safe there (for example a `std::atomic`).
     virtual void setRecordClock(std::function<std::int64_t()> /*clock*/) {}
-    /// Die Marken der laufenden oder zuletzt beendeten Aufnahme, in ihrer Reihenfolge.
+    /// The markers of the running or most recently ended recording, in their order.
     [[nodiscard]] virtual std::vector<RecordClockMark> recordClockMarks() const { return {}; }
 
     // =========================================================================
@@ -568,8 +568,8 @@ public:
     [[nodiscard]] virtual int getLastErrorCode() const = 0;
 
     /**
-     * @brief Abspielbare Dateiendungen, klein, ohne Punkt (S84: Audio Browser,
-     *        Drops). Leer = unbekannt — die Oberflaeche nimmt dann ihre Vorgabe.
+     * @brief Playable file extensions, lower case, without dot (S84: audio browser,
+     *        drops). Empty = unknown — the user interface then uses its default.
      */
     [[nodiscard]] virtual QStringList supportedExtensions() const { return {}; }
 };

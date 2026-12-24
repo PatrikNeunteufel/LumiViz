@@ -1,6 +1,6 @@
 /**
- * @file Zeichnen.cpp
- * @brief Klang aus einer Form: Pen und Move point am Pfad (Stufe 20a)
+ * @file Drawing.cpp
+ * @brief Sound from a shape: Pen and Move point on the path (stage 20a)
  */
 
 #include "shape/Drawing.hpp"
@@ -17,7 +17,7 @@ namespace lumi::shape
 namespace
 {
 
-/// Naeher als das liegen zwei Punkte aufeinander.
+/// Two points closer than this coincide.
 constexpr double kSame = 1e-9;
 
 bool same(QPointF a, QPointF b)
@@ -25,8 +25,8 @@ bool same(QPointF a, QPointF b)
     return std::abs(a.x() - b.x()) < kSame && std::abs(a.y() - b.y()) < kSame;
 }
 
-/// Wo ein Ankerpunkt im Pfad steht: das Element seines Orts, und ob er das
-/// Ende einer Kurve ist (dann steht ihr zweiter Griff gleich davor).
+/// Where an anchor point is in the path: the element of its place, and whether it is the
+/// end of a curve (then its second handle is directly before it).
 struct Anchor
 {
     int element = 0;
@@ -56,20 +56,20 @@ QPointF place(const QPainterPath& path, int element)
     return {e.x, e.y};
 }
 
-/// Ist der Zug geschlossen — liegt der letzte Ankerpunkt auf dem ersten?
+/// Is the path closed — does the last anchor point lie on the first?
 bool closed(const QPainterPath& path, const std::vector<Anchor>& anchors)
 {
     return anchors.size() > 2 && same(place(path, anchors.front().element), place(path, anchors.back().element));
 }
 
-/// Ein Element um `schritt` verschieben.
+/// Move an element by `step`.
 void move(QPainterPath& path, int element, QPointF step)
 {
     const QPointF old = place(path, element);
     path.setElementPositionAt(element, old.x() + step.x(), old.y() + step.y());
 }
 
-/// Douglas-Peucker: welche Punkte zwischen `von` und `bis` bleiben muessen.
+/// Douglas-Peucker: which points between `from` and `to` must stay.
 void simplify(const std::vector<QPointF>& points, std::size_t from, std::size_t to, double tolerance,
                  std::vector<bool>& stays)
 {
@@ -84,7 +84,7 @@ void simplify(const std::vector<QPointF>& points, std::size_t from, std::size_t 
     for (std::size_t i = from + 1; i < to; ++i)
     {
         const QPointF p = points[i];
-        // Abstand zur Geraden durch a und b; liegen a und b aufeinander (ein Zug zurueck zum Anfang), zu a
+        // Distance to the straight line through a and b; if a and b coincide (a stroke back to the start), to a
         const double distance = length > kSame ? std::abs(dy * (p.x() - a.x()) - dx * (p.y() - a.y())) / length
                                                 : std::hypot(p.x() - a.x(), p.y() - a.y());
         if (distance > farthest)
@@ -103,7 +103,7 @@ void simplify(const std::vector<QPointF>& points, std::size_t from, std::size_t 
 
 int appendFreehand(QPainterPath& path, const std::vector<QPointF>& tension, double tolerance)
 {
-    // doppelte Punkte (die Maus stand) heraus
+    // remove duplicate points (the mouse stood still)
     std::vector<QPointF> points;
     points.reserve(tension.size());
     for (const QPointF& p : tension)
@@ -123,7 +123,7 @@ int appendFreehand(QPainterPath& path, const std::vector<QPointF>& tension, doub
     }
     if (points.size() < 2) return added;
 
-    // glaetten: gleitendes Mittel ueber fuenf Punkte, die Enden bleiben, wo sie sind
+    // smooth: moving average over five points, the ends stay where they are
     std::vector<QPointF> smooth = points;
     constexpr std::size_t kWidth = 2;
     for (std::size_t i = 1; i + 1 < points.size(); ++i)
@@ -135,7 +135,7 @@ int appendFreehand(QPainterPath& path, const std::vector<QPointF>& tension, doub
         smooth[i] = sum / static_cast<double>(to - from + 1);
     }
 
-    // vereinfachen: nur die Punkte, ohne die der Zug weiter als `toleranz` abwiche
+    // simplify: only the points without which the stroke would deviate by more than `tolerance`
     std::vector<bool> stays(smooth.size(), false);
     stays.front() = true;
     stays.back() = true;
@@ -144,8 +144,8 @@ int appendFreehand(QPainterPath& path, const std::vector<QPointF>& tension, doub
     for (std::size_t i = 0; i < smooth.size(); ++i)
         if (stays[i]) anchors.push_back(smooth[i]);
 
-    // Kurven durch die Ankerpunkte (Catmull-Rom als kubische Bezier-Stuecke);
-    // an den Enden zeigt die Tangente zum Nachbarn
+    // Curves through the anchor points (Catmull-Rom as cubic Bezier pieces);
+    // at the ends the tangent points to the neighbor
     for (std::size_t i = 0; i + 1 < anchors.size(); ++i)
     {
         const QPointF p0 = anchors[i == 0 ? 0 : i - 1];
@@ -185,7 +185,7 @@ bool canBeClosed(const QPainterPath& path)
     const std::vector<QPointF> points = anchorPoints(path);
     if (points.size() >= 3) return true;
     if (points.size() < 2) return false;
-    // zwei Punkte mit einer Kurve dazwischen umschliessen eine Flaeche; zwei mit einer Strecke nicht
+    // two points with a curve in between enclose an area; two with a line segment do not
     for (int i = 0; i < path.elementCount(); ++i)
         if (path.elementAt(i).type == QPainterPath::CurveToElement) return true;
     return false;
@@ -217,16 +217,16 @@ bool moveAnchor(QPainterPath& path, int anchors, QPointF target)
 
     const auto slide = [&path](const Anchor& a, QPointF step) {
         move(path, a.element, step);
-        // der zweite Griff der Kurve, die hier endet
+        // the second handle of the curve that ends here
         if (a.curveEnd) move(path, a.element - 1, step);
-        // der erste Griff der Kurve, die hier beginnt
+        // the first handle of the curve that starts here
         if (a.element + 1 < path.elementCount() && path.elementAt(a.element + 1).type == QPainterPath::CurveToElement)
             move(path, a.element + 1, step);
     };
     const Anchor& a = all[static_cast<std::size_t>(anchors)];
     const QPointF step = target - place(path, a.element);
     slide(a, step);
-    // im geschlossenen Zug liegt das Ende auf dem Anfang: es geht mit
+    // in the closed path the end lies on the start: it moves along
     if (zu && anchors == 0) slide(all.back(), step);
     return true;
 }

@@ -1,7 +1,7 @@
 /**
  ****************************************************************************************
  * @file   LiveVideoFeed.cpp
- * @brief  Implementation der Live-Videoquellen (Datei-Streaming + Kamera)
+ * @brief  Implementation of the live video sources (file streaming + camera)
  *
  * @author Patrik Neunteufel
  * @date   August 2026
@@ -11,9 +11,9 @@
 
 #include "services/LiveVideoFeed.hpp"
 
-#include "services/VideoFrameUtil.hpp"  // toImage-Ersatz (Befund S70)
+#include "services/VideoFrameUtil.hpp"  // toImage replacement (finding S70)
 
-#include "BasicLogger.h"  // Feed-Diagnose S71 (stderr ist in der GUI unsichtbar)
+#include "BasicLogger.h"  // Feed diagnostics S71 (stderr is invisible in the GUI)
 
 #include <QElapsedTimer>
 
@@ -38,35 +38,35 @@
 
 namespace lumi::services {
 
-/// Ein laufender Feed. Alle Qt-Multimedia-Objekte leben auf dem Main-Thread
-/// (nur baue*/stopp fassen sie an); `bild`/`nummer` stehen unter m_mutex.
-/// LAG-BEFUND S70 (zwei Anlaeufe): (1) Die RGBX-Wandlung je Kamera-Frame auf
-/// dem GUI-Thread fror das UI ein (Drag&Drop tot). (2) Wandlung auf dem
-/// RENDER-Thread haengt bei Hardware-Frames (map()/toImage() funktioniert
-/// nur im Lieferkontext) — der Render-Thread blockierte, das Fenster-
-/// Schliessen wartete auf ihn, die Kamera blieb an. LOESUNG: die
-/// Frame-Verbindung wird QUEUED auf einen eigenen WANDLER-Thread zugestellt
-/// (Empfaenger-Kontext m_medienKontext); der Handler wandelt DORT, gibt den
-/// Pipeline-Puffer sofort zurueck und legt fertige QImages unter m_mutex ab
-/// — GUI- und Render-Thread fassen nie ein QVideoFrame an.
+/// A running feed. All Qt Multimedia objects live on the main thread
+/// (only build* and stop touch them); `image`/`frameNumber` are under m_mutex.
+/// LAG FINDING S70 (two attempts): (1) The RGBX conversion per camera frame on
+/// the GUI thread froze the UI (drag&drop dead). (2) Conversion on the
+/// RENDER thread hangs with hardware frames (map()/toImage() works
+/// only in the delivery context) — the render thread blocked, closing the
+/// window waited for it, the camera stayed on. SOLUTION: the
+/// frame connection is delivered QUEUED to a CONVERTER thread of its own
+/// (receiver context m_mediaContext); the handler converts THERE, returns the
+/// pipeline buffer immediately and stores finished QImages under m_mutex
+/// — GUI and render thread never touch a QVideoFrame.
 struct LiveVideoFeed::Feed
 {
-    QString source;  ///< "datei:<pfad>|<loop>" bzw. "kamera:<id>" (Wechsel-Erkennung)
-    double tempo = 1.0;  ///< zuletzt gesetzte Abspielrate (nur Datei)
+    QString source;  ///< "datei:<pfad>|<loop>" or "kamera:<id>" (change detection)
+    double tempo = 1.0;  ///< playback rate set most recently (file only)
     std::unique_ptr<QVideoSink> sink;
     std::unique_ptr<QMediaPlayer> mediaPlayer;
     std::unique_ptr<QCamera> camera;
     std::unique_ptr<QMediaCaptureSession> session;
-    QImage image;                ///< letztes Bild (RGBX8888), unter m_mutex
-    std::uint64_t frameNumber = 0;   ///< laufende Bild-Nummer, unter m_mutex
-    /// TOTFLAGGE (Befund S71): ab hier fasst der Wandler kein Frame dieses
-    /// Feeds mehr an. MUSS gesetzt sein, BEVOR stop()/Zerstoerung laufen —
-    /// sonst mappt der Wandler in eine sterbende Pipeline und blockiert im
-    /// Treiber (s. ABSCHALT-VERTRAG im Header).
+    QImage image;                ///< last image (RGBX8888), under m_mutex
+    std::uint64_t frameNumber = 0;   ///< running image number, under m_mutex
+    /// DEAD FLAG (finding S71): from here on the converter touches no frame of this
+    /// feed any more. MUST be set BEFORE stop()/destruction run —
+    /// otherwise the converter maps into a dying pipeline and blocks in the
+    /// driver (see SHUTDOWN CONTRACT in the header).
     std::atomic<bool> dead{false};
-    /// DIAGNOSE S71: wie viele Frames hat der Wandler fuer diesen Feed
-    /// angefangen (`begonnen`) bzw. fertig gewandelt (`fertig`)? Bleiben die
-    /// beiden auseinander, steckt der Wandler im map() dieses Feeds.
+    /// DIAGNOSTICS S71: how many frames has the converter begun for this feed
+    /// (`begun`) and finished converting (`done`)? If the two
+    /// stay apart, the converter is stuck in the map() of this feed.
     std::atomic<std::uint64_t> begun{0};
     std::atomic<std::uint64_t> done{0};
 };
@@ -76,35 +76,35 @@ LiveVideoFeed& LiveVideoFeed::instance()
 {
     static LiveVideoFeed* s_instance = [] {
         auto* d = new LiveVideoFeed();
-        // starteDatei/-Kamera/stopp duerfen vom Render-Thread kommen — das Objekt (und
-        // damit die Queued-Invokes) gehoert auf den Main-Thread mit Event-Loop.
+        // startFile/-Camera/stop may come from the render thread — the object (and
+        // with it the queued invokes) belongs on the main thread with the event loop.
         if (auto* app = QCoreApplication::instance())
         {
             d->moveToThread(app->thread());
-            // MEDIEN-THREAD (Umbau S71, s. EIN-THREAD-BESITZ im Header):
-            // traegt die komplette Qt-Multimedia-Seite — Aufbau, Frames und
-            // Abbau. Der Kontext ist der Empfaenger aller Auftraege; weil
-            // Senken und Kameras DORT entstehen, werden die Frame-Signale
-            // direkt zugestellt (Wandlung im Lieferkontext) und der Abbau
-            // kann die Frame-Verarbeitung nicht mehr ueberholen.
+            // MEDIA THREAD (rework S71, see SINGLE-THREAD OWNERSHIP in the header):
+            // carries the complete Qt Multimedia side — setup, frames and
+            // teardown. The context is the receiver of all jobs; because
+            // sinks and cameras come into being THERE, the frame signals are
+            // delivered directly (conversion in the delivery context) and the teardown
+            // can no longer overtake the frame processing.
             //
-            // ENTSCHEIDENDER BEFUND S71 (A/B am Pruefstand, echte Kamera):
-            // Ein EIGENER Thread, der Kamera-Frames verarbeitet hat,
-            // verhindert das Prozessende — 2/2 Haenger MIT Thread gegen 3/3
-            // sauberes Ende OHNE. Das gilt auch dann, wenn er vorher sauber
-            // beendet wurde, und ist unabhaengig vom Media-Backend (FFmpeg
-            // wie WMF) und davon, ob die Pipeline auf dem Main- oder dem
-            // Worker-Thread lebt; ein CoInitializeEx/CoUninitialize-Paar auf
-            // dem Thread half ebenfalls nicht. Es ist exakt der Unterschied
-            // zum Commit f93c83a, in dem das Beenden nachweislich sauber war
-            // (dort gab es KEINEN Zusatz-Thread).
+            // DECISIVE FINDING S71 (A/B on the test bench, real camera):
+            // A thread of ITS OWN that has processed camera frames
+            // prevents the process from ending — 2/2 hangs WITH the thread versus 3/3
+            // clean exits WITHOUT it. This holds even if it was cleanly
+            // ended before, and is independent of the media backend (FFmpeg
+            // as well as WMF) and of whether the pipeline lives on the main or the
+            // worker thread; a CoInitializeEx/CoUninitialize pair on
+            // the thread did not help either. It is exactly the difference
+            // to commit f93c83a, in which quitting was demonstrably clean
+            // (there was NO extra thread there).
             //
-            // DEFAULT ist deshalb der Main-Thread: eine App, die sich nicht
-            // schliessen laesst, waere schlimmer als der UI-Lag, gegen den
-            // der Thread eingefuehrt wurde (und der seit der 720p/30fps-
-            // Klemme deutlich kleiner ausfaellt). `LUMIVIZ_MEDIEN_THREAD=1`
-            // schaltet ihn wieder ein — fuer A/B-Messungen und fuer den Fall,
-            // dass der Lag doch stoert.
+            // DEFAULT is therefore the main thread: an app that cannot be
+            // closed would be worse than the UI lag the
+            // thread was introduced against (and which has become considerably smaller since the 720p/30fps
+            // clamp). `LUMIVIZ_MEDIEN_THREAD=1`
+            // switches it on again — for A/B measurements and in case
+            // the lag does annoy after all.
             if (qEnvironmentVariable("LUMIVIZ_MEDIEN_THREAD",
                                      QStringLiteral("0")) == QLatin1String("1"))
             {
@@ -119,16 +119,16 @@ LiveVideoFeed& LiveVideoFeed::instance()
             }
             else
             {
-                d->m_mediaContext = d;  // Auftraege laufen auf dem Main-Thread
+                d->m_mediaContext = d;  // Jobs run on the main thread
             }
-            // Shutdown-Haken (S70, dritter Anlauf): bei aboutToQuit NUR den
-            // Riegel setzen (keine Kamera-Neustarts mehr) — der eigentliche
-            // Stopp laeuft in herunterfahren() NACH dem Fenster-/GL-Abbau
-            // (Application::shutdown), weil eine sterbende MF-/D3D-Pipeline
-            // waehrend des GL-Teardowns den GPU-Kanal verklemmt (nvoglv64-
-            // Haenger). herunterfahren() ist zusaetzlich als Sicherheitsnetz
-            // angebunden, falls shutdown() nie laeuft (Notausgang) —
-            // zweifacher Aufruf ist harmlos (idempotent).
+            // Shutdown hook (S70, third attempt): on aboutToQuit ONLY set the
+            // latch (no more camera restarts) — the actual
+            // stop runs in shutDown() AFTER the window/GL teardown
+            // (Application::shutdown), because a dying MF/D3D pipeline
+            // jams the GPU channel during the GL teardown (nvoglv64
+            // hang). shutDown() is additionally connected as a safety net
+            // in case shutdown() never runs (emergency exit) —
+            // calling it twice is harmless (idempotent).
             QObject::connect(app, &QCoreApplication::aboutToQuit, d,
                              [d] { d->prepareQuit(); });
         }
@@ -143,18 +143,18 @@ bool LiveVideoFeed::onMediaThread(const std::function<void()>& work,
     if (m_mediaContext == nullptr || m_mediaThread == nullptr ||
         !m_mediaThread->isRunning())
     {
-        work();  // kein Medien-Thread (Tests/Notausgang) => hier erledigen
+        work();  // no media thread (tests/emergency exit) => do it here
         return true;
     }
     if (QThread::currentThread() == m_mediaThread)
     {
-        work();  // schon dort — ein Auftrag an sich selbst waere ein Deadlock
+        work();  // already there — a job to itself would be a deadlock
         return true;
     }
-    // Fertigmeldung per Semaphore statt BlockingQueuedConnection: ein
-    // haengender Medien-Thread darf den Abbau VERZOEGERN, nicht verklemmen.
-    // Der shared_ptr haelt die Semaphore am Leben, falls wir aufgeben und das
-    // Lambda erst spaeter laeuft.
+    // Completion message via semaphore instead of BlockingQueuedConnection: a
+    // hanging media thread may DELAY the teardown, not jam it.
+    // The shared_ptr keeps the semaphore alive in case we give up and the
+    // lambda runs only later.
     auto done = std::make_shared<QSemaphore>();
     QMetaObject::invokeMethod(
         m_mediaContext,
@@ -168,9 +168,9 @@ bool LiveVideoFeed::onMediaThread(const std::function<void()>& work,
 
 void LiveVideoFeed::shutDown()
 {
-    // AUFTRAG + ACK (Entscheid Patrik): der Abbau laeuft DORT, wo die
-    // Multimedia-Objekte leben — der Main-Thread wartet nur auf die
-    // Fertigmeldung und beendet danach den Thread.
+    // JOB + ACK (decision Patrik): the teardown runs WHERE the
+    // multimedia objects live — the main thread only waits for the
+    // completion message and ends the thread afterwards.
     if (!onMediaThread([this] { stopAll(); }, 5000))
     {
         BasicLogger::logWarning(
@@ -181,16 +181,16 @@ void LiveVideoFeed::shutDown()
     {
         QElapsedTimer clock;
         clock.start();
-        // BEFUND S71 (gemessen): EIN einzelnes `quit()` direkt nach dem
-        // Feed-Abbau geht verloren — `wait(5000)` lief dann in 3 von 3
-        // Laeufen in den Timeout, waehrend derselbe Aufruf mit einer Pause
-        // davor in 3 von 3 Laeufen nach ~400 ms durchkam. Der Wandler
-        // verarbeitet unmittelbar nach dem Abbau noch Ereignisse der
-        // Multimedia-Pipeline und wird erst danach quit-faehig; ein von
-        // innen gepostetes Quit-Event half ebenso wenig (auch 3/3 Timeout).
-        // Deshalb wird das Quit WIEDERHOLT, bis der Thread es annimmt —
-        // selbstkorrigierend statt mit einer geratenen Wartezeit, und in
-        // Summe nie laenger als die bisherigen 5 s.
+        // FINDING S71 (measured): ONE single `quit()` directly after the
+        // feed teardown gets lost — `wait(5000)` then ran into the timeout in 3 of 3
+        // runs, while the same call with a pause
+        // before it came through after ~400 ms in 3 of 3 runs. Immediately after
+        // the teardown the converter still processes events of the
+        // multimedia pipeline and only afterwards becomes able to quit; a quit event posted
+        // from inside helped just as little (also 3/3 timeout).
+        // Therefore the quit is REPEATED until the thread accepts it —
+        // self-correcting instead of using a guessed wait time, and in
+        // total never longer than the previous 5 s.
         bool finished = false;
         for (int attempt = 0; attempt < 25 && !finished; ++attempt)
         {
@@ -204,21 +204,21 @@ void LiveVideoFeed::shutDown()
         }
         else
         {
-            // Auch 25 Versuche haben nicht gereicht: dann steckt der Wandler
-            // wirklich fest (map() einer Pipeline). Kontext NICHT anfassen —
-            // der Thread koennte ihn noch benutzen. Die stilllegen-Zeilen
-            // oben zeigen, WELCHER Feed ihn festhaelt (begonnen > fertig).
+            // Even 25 attempts were not enough: then the converter is
+            // really stuck (map() of a pipeline). Do NOT touch the context —
+            // the thread might still be using it. The deactivateFeed lines
+            // above show WHICH feed is holding it (begun > done).
             BasicLogger::logWarning(
                 "[LiveVideoFeed] Wandler-Thread endete NICHT (25 Versuche) — "
                 "s. stilllegen-Zeilen oben");
             return;
         }
     }
-    // Der Kontext stirbt erst NACH dem Thread-Ende und direkt: ein
-    // deleteLater() waere ein Event an einen Thread ohne Event-Loop und
-    // wuerde nie ausgefuehrt (der Kontext samt anhaengender Frames bliebe
-    // liegen). Ohne laufenden Thread gibt es hier kein Rennen.
-    // Ausnahme: ohne Medien-Thread IST der Kontext der Dienst selbst.
+    // The context dies only AFTER the end of the thread, and directly: a
+    // deleteLater() would be an event to a thread without an event loop and
+    // would never be executed (the context including attached frames would be
+    // left behind). Without a running thread there is no race here.
+    // Exception: without a media thread the context IS the service itself.
     if (m_mediaContext != this) delete m_mediaContext;
     m_mediaContext = nullptr;
 }
@@ -228,22 +228,22 @@ void LiveVideoFeed::converterBarrier(int maxMs)
     if (m_mediaContext == nullptr || m_mediaThread == nullptr ||
         !m_mediaThread->isRunning())
     {
-        return;  // kein laufender Medien-Thread => kein Frame in Flug
+        return;  // no running media thread => no frame in flight
     }
     if (QThread::currentThread() == m_mediaThread)
     {
-        // Wir SIND der Verarbeiter: der Frame-Handler laeuft auf genau
-        // diesem Thread und kann daher nicht parallel laufen. Seit dem
-        // Ein-Thread-Besitz ist das der Normalfall — die Barriere kostet
-        // hier nichts (und ein Auftrag an sich selbst waere ein Deadlock).
+        // We ARE the processor: the frame handler runs on exactly
+        // this thread and therefore cannot run in parallel. Since the
+        // single-thread ownership this is the normal case — the barrier costs
+        // nothing here (and a job to itself would be a deadlock).
         return;
     }
-    // Die Semaphore gehoert einem shared_ptr, NICHT dem Stack: laeuft die
-    // Wartezeit ab, liegt das Lambda noch in der Wandler-Queue und wuerde
-    // sonst auf einen toten Stack-Rahmen schreiben.
+    // The semaphore belongs to a shared_ptr, NOT to the stack: if the
+    // wait time expires, the lambda is still in the converter queue and would
+    // otherwise write to a dead stack frame.
     auto through = std::make_shared<QSemaphore>();
-    // Das Lambda reiht sich HINTER alle bereits zugestellten Frame-Events —
-    // laeuft es, sind die abgearbeitet und ihre Pipeline-Puffer zurueck.
+    // The lambda queues up BEHIND all frame events already delivered —
+    // once it runs, they have been processed and their pipeline buffers are back.
     QElapsedTimer clock;
     clock.start();
     QMetaObject::invokeMethod(
@@ -265,9 +265,9 @@ void LiveVideoFeed::converterBarrier(int maxMs)
 void LiveVideoFeed::deactivateFeed(const std::shared_ptr<Feed>& feed)
 {
     if (feed == nullptr) return;
-    // Diagnose S71: Steckt der Wandler in genau DIESEM Feed? Dann ist
-    // `begonnen` groesser als `fertig`, und die Barriere unten wird
-    // zwangslaeufig in den Timeout laufen.
+    // Diagnostics S71: is the converter stuck in exactly THIS feed? Then
+    // `begun` is larger than `done`, and the barrier below will
+    // inevitably run into the timeout.
     const auto beg = feed->begun.load(std::memory_order_acquire);
     const auto fer = feed->done.load(std::memory_order_acquire);
     BasicLogger::logDebug(
@@ -275,17 +275,17 @@ void LiveVideoFeed::deactivateFeed(const std::shared_ptr<Feed>& feed)
         " frames_begonnen=" + std::to_string(beg) +
         " fertig=" + std::to_string(fer) +
         (beg != fer ? "  << WANDLER STECKT IN DIESEM FEED" : ""));
-    // --- Der ABSCHALT-VERTRAG (Header). Reihenfolge ist hier alles. ---
-    // 1. Totflagge: der Wandler laesst ab jetzt jedes Frame dieses Feeds
-    //    liegen, statt es zu mappen.
+    // --- The SHUTDOWN CONTRACT (header). Order is everything here. ---
+    // 1. Dead flag: from now on the converter leaves every frame of this feed
+    //    alone instead of mapping it.
     feed->dead.store(true, std::memory_order_release);
-    // 2. Senke abklemmen: es kommen keine neuen Frames mehr nach.
+    // 2. Disconnect the sink: no new frames arrive any more.
     if (feed->sink != nullptr) feed->sink->disconnect();
-    // 3. Barriere: die schon zugestellten Frames sind durch und ihre
-    //    Pipeline-Puffer zurueckgegeben. OHNE diesen Schritt blockiert
-    //    Schritt 4 im Treiber — das war der Teardown-Deadlock (S71).
+    // 3. Barrier: the frames already delivered are through and their
+    //    pipeline buffers returned. WITHOUT this step
+    //    step 4 blocks in the driver — that was the teardown deadlock (S71).
     converterBarrier(2000);
-    // 4. Erst JETZT stoppen und zerstoeren (Main-Thread, synchron).
+    // 4. Only NOW stop and destroy (main thread, synchronously).
     if (feed->camera != nullptr) feed->camera->stop();
     if (feed->mediaPlayer != nullptr) feed->mediaPlayer->stop();
     feed->session.reset();
@@ -296,23 +296,23 @@ void LiveVideoFeed::deactivateFeed(const std::shared_ptr<Feed>& feed)
 
 void LiveVideoFeed::stopAll()
 {
-    // Shutdown-Riegel ZUERST: ab jetzt startet nichts mehr (auch nicht die
-    // schon gequeueten baue*-Events — sie pruefen den Riegel beim Lauf).
+    // Shutdown latch FIRST: from now on nothing starts any more (not even the
+    // build* events already queued — they check the latch when they run).
     m_finished.store(true, std::memory_order_release);
     std::unordered_map<std::uint64_t, std::shared_ptr<Feed>> feeds;
     std::vector<std::shared_ptr<Feed>> deadFeeds;
     {
         QMutexLocker lock(&m_mutex);
         feeds.swap(m_feeds);
-        deadFeeds.swap(m_graveyard);  // auch nie zugestellte stopp()-Reste (S70 #2)
-        m_inBuild.clear();  // offene Bauauftraege verfallen (Riegel steht)
+        deadFeeds.swap(m_graveyard);  // also stop() leftovers that were never delivered (S70 #2)
+        m_inBuild.clear();  // open build jobs lapse (the latch is set)
     }
     BasicLogger::logDebug(
         "[LiveVideoFeed] alleStoppen: aktive Feeds=" +
         std::to_string(feeds.size()) + " Friedhof=" + std::to_string(deadFeeds.size()));
     for (auto& [id, feed] : feeds) deadFeeds.push_back(feed);
-    // Der Mutex ist hier bewusst FREI: die Barriere in feedStilllegen wartet
-    // auf den Wandler, und dessen Handler will genau diesen Mutex.
+    // The mutex is deliberately FREE here: the barrier in deactivateFeed waits
+    // for the converter, and its handler wants exactly this mutex.
     for (auto& feed : deadFeeds) deactivateFeed(feed);
 }
 
@@ -336,12 +336,12 @@ void LiveVideoFeed::startFile(std::uint64_t nodeId, const QString& filePath,
         auto it = m_feeds.find(nodeId);
         if (it != m_feeds.end() && it->second->source == source)
         {
-            // Nur das Tempo hat sich geaendert — Rate nachziehen (queued).
+            // Only the tempo has changed — adjust the rate (queued).
             if (std::fabs(it->second->tempo - tempo) > 1e-6)
             {
                 it->second->tempo = tempo;
                 auto feed = it->second;
-                // Auf dem Medien-Thread: dort lebt der QMediaPlayer.
+                // On the media thread: that is where the QMediaPlayer lives.
                 QMetaObject::invokeMethod(
                     m_mediaContext,
                     [feed, tempo] {
@@ -353,8 +353,8 @@ void LiveVideoFeed::startFile(std::uint64_t nodeId, const QString& filePath,
             return;
         }
     }
-    // Nur EIN Bauauftrag je Knoten und Quelle (s. m_imBau): der Render-Thread
-    // ruft hier in jedem Frame an, bis der Feed steht.
+    // Only ONE build job per node and source (see m_inBuild): the render thread
+    // calls in here every frame until the feed exists.
     if (!reserveBuild(nodeId, source)) return;
     QMetaObject::invokeMethod(
         m_mediaContext,
@@ -365,16 +365,16 @@ void LiveVideoFeed::startFile(std::uint64_t nodeId, const QString& filePath,
 void LiveVideoFeed::startCamera(std::uint64_t nodeId, const QString& deviceId)
 {
     if (m_finished.load(std::memory_order_acquire)) return;  // Shutdown-Riegel
-    if (!cameraAllowed()) return;  // Kamera-Vertrag: nie ohne Freigabe
+    if (!cameraAllowed()) return;  // Camera contract: never without permission
     const QString source = QStringLiteral("kamera:%1").arg(deviceId);
     {
         QMutexLocker lock(&m_mutex);
         auto it = m_feeds.find(nodeId);
         if (it != m_feeds.end() && it->second->source == source) return;
     }
-    // Nur EIN Bauauftrag je Knoten und Quelle (s. m_imBau) — sonst queued der
-    // Render-Thread bis zum Fertigbau in jedem Frame einen weiteren, und jeder
-    // raeumt die eben gebaute Kamera wieder ab (App friert ein, S71).
+    // Only ONE build job per node and source (see m_inBuild) — otherwise the
+    // render thread queues another one every frame until the build is done, and each of them
+    // clears away the camera just built (app freezes, S71).
     if (!reserveBuild(nodeId, source)) return;
     QMetaObject::invokeMethod(
         m_mediaContext, [this, nodeId, deviceId] { buildCamera(nodeId, deviceId); },
@@ -383,11 +383,11 @@ void LiveVideoFeed::startCamera(std::uint64_t nodeId, const QString& deviceId)
 
 void LiveVideoFeed::stop(std::uint64_t nodeId)
 {
-    // Feed unter Mutex ausklinken; das EIGENTUM bleibt beim Dienst
-    // (m_friedhof), NIE im Queued-Lambda: wird das Event beim Shutdown nur
-    // noch entsorgt statt zugestellt, wuerde der letzte shared_ptr die
-    // QCamera sonst MITTEN im ~QApplication zerstoeren — Haupt-Thread haengt
-    // in Application::shutdown (S70-Befund #2, Stack-Beweis Patrik).
+    // Detach the feed under the mutex; OWNERSHIP stays with the service
+    // (m_graveyard), NEVER in the queued lambda: if the event is only
+    // discarded instead of delivered at shutdown, the last shared_ptr would otherwise destroy the
+    // QCamera in the MIDDLE of ~QApplication — the main thread hangs
+    // in Application::shutdown (S70 finding #2, stack proof by Patrik).
     {
         QMutexLocker lock(&m_mutex);
         auto it = m_feeds.find(nodeId);
@@ -428,9 +428,9 @@ void LiveVideoFeed::cleanUpOldFeed(std::uint64_t nodeId)
         old = it->second;
         m_feeds.erase(it);
     }
-    // BEWUSST OHNE MUTEX: feedStilllegen wartet auf den Wandler, und dessen
-    // Handler will genau diesen Mutex — unter der Sperre waere das ein
-    // sicherer Deadlock (Befund S71).
+    // DELIBERATELY WITHOUT MUTEX: deactivateFeed waits for the converter, and its
+    // handler wants exactly this mutex — under the lock that would be a
+    // certain deadlock (finding S71).
     BasicLogger::logDebug("[LiveVideoFeed] Alt-Feed ersetzen: node=" +
                           std::to_string(nodeId));
     deactivateFeed(old);
@@ -443,9 +443,9 @@ void LiveVideoFeed::clearGraveyard()
         QMutexLocker lock(&m_mutex);
         deadFeeds.swap(m_graveyard);
     }
-    // Qt-Objekte werden in feedStilllegen HIER explizit zerstoert (nicht erst
-    // beim letzten shared_ptr): haelt z. B. ein Tempo-Lambda in der
-    // Event-Queue noch eine Referenz, bleibt dort nur eine leere Huelle.
+    // Qt objects are explicitly destroyed HERE in deactivateFeed (not only
+    // with the last shared_ptr): if, for example, a tempo lambda in the
+    // event queue still holds a reference, only an empty shell remains there.
     for (auto& feed : deadFeeds) deactivateFeed(feed);
 }
 
@@ -466,7 +466,7 @@ QImage LiveVideoFeed::lastFrame(std::uint64_t nodeId, std::uint64_t* frameNumber
         return {};
     }
     if (frameNumber != nullptr) *frameNumber = it->second->frameNumber;
-    return it->second->image;  // QImage ist COW — flache Kopie reicht
+    return it->second->image;  // QImage is COW — a shallow copy suffices
 }
 
 void LiveVideoFeed::connectSink(QVideoSink* sink, QMutex* mutex,
@@ -474,26 +474,26 @@ void LiveVideoFeed::connectSink(QVideoSink* sink, QMutex* mutex,
                                   const std::shared_ptr<Feed>& feed)
 {
     std::weak_ptr<Feed> weak = feed;
-    // Empfaenger-Kontext lebt auf dem Wandler-Thread -> Qt stellt QUEUED zu:
-    // der Handler (und damit die teure Wandlung) laeuft dort — nie auf dem
-    // GUI-Thread (fror das UI ein) und nie auf dem Render-Thread (haengt
-    // bei Hardware-Frames). Lag-Befund S70.
+    // The receiver context lives on the converter thread -> Qt delivers QUEUED:
+    // the handler (and thus the expensive conversion) runs there — never on the
+    // GUI thread (froze the UI) and never on the render thread (hangs
+    // with hardware frames). Lag finding S70.
     QObject::connect(sink, &QVideoSink::videoFrameChanged, context,
                      [weak, mutex](const QVideoFrame& frame) {
                          auto feed = weak.lock();
-                         // TOTFLAGGE VOR dem map(): ein Frame einer bereits
-                         // sterbenden MF-/D3D-Pipeline zu mappen blockiert im
-                         // Treiber und haelt deren Puffer fuer immer — genau
-                         // so starben die nvwgf2umx-Worker nie (Befund S71).
-                         // Frueher Return gibt den Puffer sofort zurueck.
+                         // DEAD FLAG BEFORE the map(): mapping a frame of an already
+                         // dying MF/D3D pipeline blocks in the
+                         // driver and holds its buffer forever — that is exactly
+                         // why the nvwgf2umx workers never died (finding S71).
+                         // An early return gives the buffer back immediately.
                          if (feed == nullptr ||
                              feed->dead.load(std::memory_order_acquire) ||
                              !frame.isValid())
                          {
                              return;
                          }
-                         // Diagnose S71: begonnen/fertig klaffen genau dann
-                         // auseinander, wenn der Wandler im map() steckt.
+                         // Diagnostics S71: begun/done diverge exactly
+                         // when the converter is stuck in map().
                          feed->begun.fetch_add(1, std::memory_order_acq_rel);
                          QImage img = videoFrameToImage(frame);
                          feed->done.fetch_add(1, std::memory_order_acq_rel);
@@ -507,13 +507,13 @@ void LiveVideoFeed::connectSink(QVideoSink* sink, QMutex* mutex,
 void LiveVideoFeed::buildFile(std::uint64_t nodeId, const QString& filePath,
                               bool loop, double tempo)
 {
-    // Riegel auch HIER: das Event kann nach alleStoppen() zugestellt werden
+    // Latch HERE too: the event may be delivered after stopAll()
     if (m_finished.load(std::memory_order_acquire))
     {
         unregisterBuild(nodeId);
         return;
     }
-    // Vorgaenger ZUERST vertragsgemaess abbauen (s. altenFeedRaeumen)
+    // Tear down the predecessor FIRST, according to the contract (see cleanUpOldFeed)
     cleanUpOldFeed(nodeId);
     auto feed = std::make_shared<Feed>();
     feed->source = QStringLiteral("datei:%1|%2").arg(filePath).arg(loop ? 1 : 0);
@@ -526,14 +526,14 @@ void LiveVideoFeed::buildFile(std::uint64_t nodeId, const QString& filePath,
     feed->mediaPlayer->setPlaybackRate(tempo);
     connectSink(feed->sink.get(), &m_mutex, m_mediaContext, feed);
     feed->mediaPlayer->play();
-    // Auch der Datei-Weg ist eine Qt-Multimedia-Pipeline mit Wandler-Frames
-    // — der Notausgang in Application::shutdown haengt daran (Befund S71:
-    // ein reiner Datei-Lauf hing genauso wie ein Kamera-Lauf).
+    // The file path is also a Qt Multimedia pipeline with converter frames
+    // — the emergency exit in Application::shutdown depends on it (finding S71:
+    // a file-only run hung just like a camera run).
     m_feedHasRun.store(true, std::memory_order_release);
 
     QMutexLocker lock(&m_mutex);
     m_feeds[nodeId] = std::move(feed);
-    m_inBuild.erase(nodeId);  // Bauauftrag erledigt (s. m_imBau)
+    m_inBuild.erase(nodeId);  // Build job done (see m_inBuild)
     BasicLogger::logDebug(
         "[LiveVideoFeed] DATEI gebaut: node=" + std::to_string(nodeId) +
         " aktive Feeds=" + std::to_string(m_feeds.size()) + " Friedhof=" +
@@ -542,18 +542,18 @@ void LiveVideoFeed::buildFile(std::uint64_t nodeId, const QString& filePath,
 
 void LiveVideoFeed::buildCamera(std::uint64_t nodeId, const QString& deviceId)
 {
-    // Riegel auch HIER: das Event kann nach alleStoppen() zugestellt werden —
-    // ohne den Riegel startete mitten im Teardown eine FRISCHE Kamera-
-    // Pipeline (Main-Thread hing in nvoglv64; Befund S70).
+    // Latch HERE too: the event may be delivered after stopAll() —
+    // without the latch a FRESH camera pipeline started in the middle of the
+    // teardown (the main thread hung in nvoglv64; finding S70).
     if (m_finished.load(std::memory_order_acquire))
     {
         unregisterBuild(nodeId);
         return;
     }
-    // Vorgaenger ZUERST vertragsgemaess abbauen (s. altenFeedRaeumen)
+    // Tear down the predecessor FIRST, according to the contract (see cleanUpOldFeed)
     cleanUpOldFeed(nodeId);
-    // Geraet aufloesen: ID zuerst, Beschreibung als Ausweich (Geraete-IDs
-    // koennen sich je Treiber-Update aendern).
+    // Resolve the device: ID first, description as fallback (device IDs
+    // can change with a driver update).
     QCameraDevice device;
     const auto devices = QMediaDevices::videoInputs();
     for (const QCameraDevice& d : devices)
@@ -568,21 +568,21 @@ void LiveVideoFeed::buildCamera(std::uint64_t nodeId, const QString& deviceId)
     feed->source = QStringLiteral("kamera:%1").arg(deviceId);
     if (device.isNull())
     {
-        // Kein Geraet — Feed trotzdem eintragen (Wechsel-Erkennung verhindert
-        // Retry-Spam); Bild bleibt leer, der Knoten zeichnet nichts.
+        // No device — enter the feed nevertheless (change detection prevents
+        // retry spam); the image stays empty, the node draws nothing.
         std::fprintf(stderr, "[LiveVideoFeed] Kamera nicht gefunden: %s\n",
                      qPrintable(deviceId));
         QMutexLocker lock(&m_mutex);
         m_feeds[nodeId] = std::move(feed);
-        m_inBuild.erase(nodeId);  // Bauauftrag erledigt (s. m_imBau)
+        m_inBuild.erase(nodeId);  // Build job done (see m_inBuild)
         return;
     }
     feed->sink = std::make_unique<QVideoSink>();
     feed->camera = std::make_unique<QCamera>(device);
-    // Kamera-Format stimmen (Lag-Nachstimmung S70): moderate Aufloesung um
-    // 720p und <=30 fps statt des Geraete-Maximums — die RGBX-Wandlung je
-    // Frame skaliert mit der Pixelzahl (1080p60 kostet >4x soviel wie
-    // 720p30 und gewinnt fuer den Visualizer nichts).
+    // Tune the camera format (lag fine-tuning S70): moderate resolution around
+    // 720p and <=30 fps instead of the device maximum — the RGBX conversion per
+    // frame scales with the number of pixels (1080p60 costs >4x as much as
+    // 720p30 and gains nothing for the visualizer).
     QCameraFormat best;
     double bestScore = 1e18;
     const auto formats = device.videoFormats();
@@ -605,11 +605,11 @@ void LiveVideoFeed::buildCamera(std::uint64_t nodeId, const QString& deviceId)
     feed->session->setVideoSink(feed->sink.get());
     connectSink(feed->sink.get(), &m_mutex, m_mediaContext, feed);
     feed->camera->start();
-    m_feedHasRun.store(true, std::memory_order_release);  // s. feedGelaufen()
+    m_feedHasRun.store(true, std::memory_order_release);  // see feedHasRun()
 
     QMutexLocker lock(&m_mutex);
     m_feeds[nodeId] = std::move(feed);
-    m_inBuild.erase(nodeId);  // Bauauftrag erledigt (s. m_imBau)
+    m_inBuild.erase(nodeId);  // Build job done (see m_inBuild)
     BasicLogger::logDebug(
         "[LiveVideoFeed] KAMERA gebaut: node=" + std::to_string(nodeId) +
         " aktive Feeds=" + std::to_string(m_feeds.size()) + " Friedhof=" +

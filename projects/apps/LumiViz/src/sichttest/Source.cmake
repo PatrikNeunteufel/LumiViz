@@ -2,9 +2,9 @@
 # Source.cmake for src/sichttest/
 # CMake Architecture V2 - App-Container Template
 # ==============================================================================
-# Sichttest-Steuerung (docs/ui/Composer_Konzept.md §12.2 Naht N20): eigener
-# Code, rueckbaubar — dieses Verzeichnis und include/sichttest loeschen, die
-# include()-Zeile in src/Source.cmake nehmen.
+# Sichttest control (docs/ui/Composer_Konzept.md §12.2 seam N20): code of
+# its own, removable — delete this directory and include/sichttest, take out the
+# include() line in src/Source.cmake.
 # ==============================================================================
 
 dbg(DBG_OFTEN

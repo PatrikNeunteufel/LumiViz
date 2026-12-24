@@ -10,10 +10,10 @@
  * @details
  * ## Qt6 Tutorial: Dialog Self-Registration
  *
- * Dialoge können sich selbst beim Programmstart registrieren, analog zu Panels.
- * Der Unterschied: Dialoge sind modal und werden bei Bedarf erstellt/angezeigt.
+ * Dialogs can register themselves at program start, analogous to panels.
+ * The difference: dialogs are modal and are created/shown on demand.
  *
- * ### Konzept
+ * ### Concept
  *
  * ```
  * DialogRegistry (Singleton)
@@ -30,17 +30,17 @@
  * ### Self-Registration
  *
  * ```cpp
- * // Am Ende von AboutDialog.cpp:
+ * // At the end of AboutDialog.cpp:
  * REGISTER_DIALOG("about", "About LumiViz", AboutDialog)
  * ```
  *
- * ### Verwendung
+ * ### Usage
  *
  * ```cpp
- * // Über EventBus
+ * // Via EventBus
  * eventBus.publish(OpenDialogEvent{"about"});
  *
- * // Oder direkt über DialogManager
+ * // Or directly via DialogManager
  * dialogManager.show("about");
  * ```
  ****************************************************************************************

@@ -1,6 +1,6 @@
 /**
- * @file ZipArchiv.cpp
- * @brief Ein Zip schreiben und lesen ueber miniz (Datenablage_Konzept.md, A4)
+ * @file ZipArchive.cpp
+ * @brief Write and read a zip via miniz (Datenablage_Konzept.md, A4)
  */
 
 #include "core/ZipArchive.hpp"
@@ -43,7 +43,7 @@ QByteArray alsZip(const std::vector<ZipEntry>& entries, QString* errorText)
         const QByteArray name = entry.name.toUtf8();
         MZ_TIME_T time = static_cast<MZ_TIME_T>(
             (entry.changed.isValid() ? entry.changed : QDateTime::currentDateTime()).toSecsSinceEpoch());
-        // ein leerer Eintrag braucht trotzdem einen Zeiger
+        // an empty entry needs a pointer nevertheless
         const char* data = entry.data.isEmpty() ? "" : entry.data.constData();
         if (mz_zip_writer_add_mem_ex_v2(&zip, name.constData(), data, static_cast<size_t>(entry.data.size()),
                                         nullptr, 0, static_cast<mz_uint>(MZ_DEFAULT_LEVEL), 0, 0, &time, nullptr, 0,
@@ -96,7 +96,7 @@ bool fromZip(const QByteArray& zip, std::vector<ZipEntry>& entries, QString* err
             return false;
         }
         if (fileStat.m_is_directory != MZ_FALSE) continue;
-        // die Groesse steht im Verzeichnis des Archivs — ihr nicht blind trauen
+        // the size is in the directory of the archive — do not trust it blindly
         sum += static_cast<qint64>(fileStat.m_uncomp_size);
         if (fileStat.m_uncomp_size > static_cast<mz_uint64>(kZipMaxBytes) || sum > kZipMaxBytes)
         {
