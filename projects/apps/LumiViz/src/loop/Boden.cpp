@@ -63,7 +63,7 @@ std::vector<double> bodenAntwort(const std::vector<body::ModeInBody>& moden, std
 std::vector<double> schalldruck(std::span<const float> kraft, std::span<const double> antwort, int rate, const core_models::Fft& umsetzung)
 {
     std::vector<double> f(kraft.size());
-    for (std::size_t i = 0; i < kraft.size(); ++i) f[i] = static_cast<double>(kraft[i]) * core_models::hammer::kHammerKraftBezug;
+    for (std::size_t i = 0; i < kraft.size(); ++i) f[i] = static_cast<double>(kraft[i]) * core_models::hammer::kHammerForceReference;
     std::vector<double> p = core_models::convolve(umsetzung, f, antwort);
     const std::size_t vor = std::min(bodenVorlauf(rate), p.size());
     p.erase(p.begin(), p.begin() + static_cast<std::ptrdiff_t>(vor));
@@ -123,7 +123,7 @@ std::shared_ptr<const BodenImKlang> bodenVon(const QString& verweis)
 std::shared_ptr<const BodenImKlang> bodenFuer(const Schicht& schicht)
 {
     const std::shared_ptr<const BodenImKlang> blank = bodenVon(schicht.koerper);
-    const core_models::CoreType* typ = blank ? core_models::kerne().type(schicht.kernName.toStdString()) : nullptr;
+    const core_models::CoreType* typ = blank ? core_models::cores().type(schicht.kernName.toStdString()) : nullptr;
     if (typ == nullptr || !typ->stringLoadFrom) return blank;
     const std::vector<core_models::StringLoad> last = typ->stringLoadFrom(schicht.kernWerte);
     QCryptographicHash hash(QCryptographicHash::Sha256);
@@ -181,7 +181,7 @@ void falteMitBoden(std::span<const float> kraft, const Klang& antwort, int rate,
     const std::size_t n = core_models::powerOfTwoFrom(laenge);
     // die Kraft einmal ins Spektrum, je Seite die Antwort (FT1 a)
     std::vector<double> zeit(n, 0.0);
-    for (std::size_t i = 0; i < kraft.size(); ++i) zeit[i] = static_cast<double>(kraft[i]) * core_models::hammer::kHammerKraftBezug;
+    for (std::size_t i = 0; i < kraft.size(); ++i) zeit[i] = static_cast<double>(kraft[i]) * core_models::hammer::kHammerForceReference;
     std::vector<std::complex<double>> f(n / 2 + 1), h(n / 2 + 1);
     umsetzung.forward(zeit, f);
     const std::size_t aus = laenge - vor;  // ab dem Beginn des Tons (VB1 a)
@@ -193,7 +193,7 @@ void falteMitBoden(std::span<const float> kraft, const Klang& antwort, int rate,
         umsetzung.forward(zeit, h);
         for (std::size_t k = 0; k < h.size(); ++k) h[k] *= f[k];
         umsetzung.backward(h, zeit);
-        for (std::size_t i = 0; i < aus; ++i) stereo[2 * i + seite] = static_cast<float>(zeit[vor + i] / core_models::hammer::kSchalldruckBezug);
+        for (std::size_t i = 0; i < aus; ++i) stereo[2 * i + seite] = static_cast<float>(zeit[vor + i] / core_models::hammer::kSoundPressureReference);
     }
 }
 

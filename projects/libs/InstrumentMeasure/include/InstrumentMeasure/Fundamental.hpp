@@ -21,21 +21,21 @@
 
 #include <span>
 
-namespace lumi::messung
+namespace lumi::measure
 {
 
 /// Was `grundtonAusTeiltoenen` fand.
-struct Grundton
+struct Fundamental
 {
     double hz = 0.0;     ///< f₀ der Geraden
-    double steife = 0.0; ///< B (0 = harmonisch)
-    int teiltoene = 0;   ///< so viele Teiltoene trugen die Gerade
-    bool gefunden = false;
+    double stiffness = 0.0; ///< B (0 = harmonisch)
+    int partials = 0;   ///< so viele Teiltoene trugen die Gerade
+    bool found = false;
 };
 
 /// Der Grundton eines Signals aus seinen Teiltoenen (siehe Kopf): `schaetzHz` die Vorhersage (die Note oder eine erste
 /// Messung, auf ±50 Cent genau), der Ausschnitt ab `abS` fuer `dauerS`.
-[[nodiscard]] Grundton grundtonAusTeiltoenen(std::span<const double> signal, int rate, double schaetzHz, double abS = 0.1, double dauerS = 0.4,
-                                             int hoechstens = 12, double untergrenzeDb = -60.0);
+[[nodiscard]] Fundamental fundamentalFromPartials(std::span<const double> signal, int rate, double estimateHz, double abS = 0.1, double durationS = 0.4,
+                                             int maximum = 12, double lowerLimitDb = -60.0);
 
 }  // namespace lumi::messung

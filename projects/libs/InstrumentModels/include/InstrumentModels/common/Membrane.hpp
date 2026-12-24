@@ -32,16 +32,16 @@ namespace lumi::core_models
 struct Fell
 {
     double radiusM = 0.32;
-    double spannungNm = 5360.0;   ///< T in N/m
-    double dichteKgM2 = 0.262;    ///< σ der Flaeche (ohne Belag)
+    double tensionNm = 5360.0;   ///< T in N/m
+    double densityKgM2 = 0.262;    ///< σ der Flaeche (ohne Belag)
     /// Belag (Tabla: syahi): Dichte relativ zum Fell ueber r/a; leer = gleichmaessig
-    std::function<double(double)> belag;
+    std::function<double(double)> padding;
     double d1 = 1.25;             ///< kg/(m²·s) (Avanzini & Marogna, nur Bericht)
     double d3 = 5e-4;             ///< kg/s (dto.)
-    bool abstrahlung = true;      ///< eine Seite strahlt in den Raum (Luftlast); falsch: ohne Luft
+    bool radiation = true;      ///< eine Seite strahlt in den Raum (Luftlast); falsch: ohne Luft
     /// Anteil der Luftmasse auf der Innenseite (Kessel, Trommel) gegen die eines Halbraums: 0 = ohne, 1 = wie aussen
     /// (Naeherung — der Kessel ist kein Halbraum; offen)
-    double innenLuft = 0.0;
+    double innerAir = 0.0;
 };
 
 /// Eine gerechnete Mode eines Fells (bzw. eines gekoppelten Paars, dann `fell` = 0/1 des groessten Anteils).
@@ -51,23 +51,23 @@ struct FellMode
     int n = 1;            ///< Ordnung in r (1 = keine Knotenkreise)
     double hz = 0.0;
     double t60S = 1.0;
-    double masseKg = 1.0; ///< modale Masse (Form an der Stelle des groessten Betrags auf 1 — siehe `form`)
+    double massKg = 1.0; ///< modale Masse (Form an der Stelle des groessten Betrags auf 1 — siehe `form`)
     /// Die Form ueber r/a je Fell: Koeffizienten in der Basis J_m(j_mk·r/a) (Fell 0, dann Fell 1)
-    std::vector<double> koeffizienten;
-    std::vector<double> nullen;  ///< j_mk der Basis (fuer `formAn`)
-    int felle = 1;
+    std::vector<double> coefficients;
+    std::vector<double> zeros;  ///< j_mk der Basis (fuer `formAn`)
+    int membranes = 1;
     /// Die Fernfeld-Staerke unter 45° (Hankel-Transformierte bei k₀·sin 45°, mal (−i)^m — als Betrag mit Vorzeichen)
-    double abstrahlung = 0.0;
+    double radiation = 0.0;
 };
 
-struct Kessel
+struct Kettle
 {
-    double volumenM3 = 0.0;  ///< 0 = ohne (offen oder ohne Kessel)
+    double volumeM3 = 0.0;  ///< 0 = ohne (offen oder ohne Kessel)
 };
 
 /// Die Moden bis `bisHz` (die Luftlast bis `luftBisHz`, darueber ohne Luftmasse); je m so viele Funktionen in r, wie
 /// ideale Moden unter 1,3·`bisHz` liegen, + 2, hoechstens `basis`. Ein Fell oder zwei ueber den Kessel gekoppelte.
-[[nodiscard]] std::vector<FellMode> fellModen(const std::vector<Fell>& felle, const Kessel& kessel, double bisHz, double luftBisHz = 1000.0,
+[[nodiscard]] std::vector<FellMode> membraneModes(const std::vector<Fell>& membranes, const Kettle& kettle, double toHz, double airToHz = 1000.0,
                                               int basis = 30);
 
 /// Die Auslenkung der Mode an r/a (Winkel 0) auf Fell `fell`.

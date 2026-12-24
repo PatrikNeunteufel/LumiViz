@@ -25,67 +25,67 @@
 #include <optional>
 #include <vector>
 
-namespace lumi::messung
+namespace lumi::measure
 {
 
 /// Die Baender des Kamms 0,1–2, 2–8, 8–16 kHz.
-[[nodiscard]] const std::vector<double>& dauertonKammBaender();
+[[nodiscard]] const std::vector<double>& sustainedToneCombBands();
 /// Die Oktaven des Kamms 125 Hz … 16 kHz.
-[[nodiscard]] const std::vector<double>& dauertonOktaven();
+[[nodiscard]] const std::vector<double>& sustainedToneOctaves();
 
 /// Effektivwert je Band [von, bis) Hz einer Reihe mit Schritt `schrittS` (Mittel abgezogen, Parseval, ohne Fenster).
-[[nodiscard]] std::vector<double> effektivJeBand(const std::vector<double>& reihe, double schrittS, const std::vector<double>& grenzen);
+[[nodiscard]] std::vector<double> effectivePerBand(const std::vector<double>& series, double stepS, const std::vector<double>& limits);
 
 /// Das Geraeusch zwischen den Teiltoenen je Band.
-struct GeraeuschImKamm
+struct NoiseInComb
 {
     std::vector<double> hnDb;             ///< je Band Ton gegen Geraeusch
-    std::vector<double> gegenTonDb;       ///< je Band Geraeusch gegen den ganzen Ton (alle Baender)
-    std::vector<double> rauschBinMittel;  ///< je Band mittlere Leistung je Bin zwischen den Teiltoenen
-    std::size_t laenge = 0;               ///< Rahmenlaenge (fuer den Boden mit derselben)
+    std::vector<double> againstToneDb;       ///< je Band Geraeusch gegen den ganzen Ton (alle Baender)
+    std::vector<double> noiseBinMean;  ///< je Band mittlere Leistung je Bin zwischen den Teiltoenen
+    std::size_t length = 0;               ///< Rahmenlaenge (fuer den Boden mit derselben)
 };
 
 /// Der Kamm ueber das Stueck `x` mit der Tonhoehe je Rahmen `th` aus B2 (f0 als Ersatz, wo ein Rahmen nicht stimmhaft ist).
-[[nodiscard]] GeraeuschImKamm geraeuschImKamm(const std::vector<double>& x, int rate, const Tonhoehe& th, double f0,
-                                              const std::vector<double>& grenzen);
+[[nodiscard]] NoiseInComb noiseInComb(const std::vector<double>& x, int rate, const Pitch& th, double f0,
+                                              const std::vector<double>& limits);
 
 /// Mittlere Leistung je Bin je Band ueber alle Rahmen der Strecke [von, bis) mit Rahmenlaenge `laenge` (ohne Teiltoene).
-[[nodiscard]] std::vector<double> bodenJeBin(const std::vector<double>& x, std::size_t von, std::size_t bis, int rate, std::size_t laenge,
-                                             const std::vector<double>& grenzen);
+[[nodiscard]] std::vector<double> floorPerBin(const std::vector<double>& x, std::size_t from, std::size_t to, int rate, std::size_t length,
+                                             const std::vector<double>& limits);
 
 /// Der Boden einer Datei: die leiseste Strecke von 0,25 s (fuenf 50-ms-Rahmen), Leistung gemittelt.
-struct DauertonBoden
+struct SustainedToneFloor
 {
     double db = 0.0;
-    std::size_t von = 0, bis = 0;
+    std::size_t from = 0, to = 0;
 };
 
 /// Das gehaltene Fenster (siehe Kopf) und der Boden aus der Leistung je Abtastwert (`mittelLeistung`, ueber die Kanaele
 /// gemittelt); leer, wenn das Signal kuerzer als zehn Rahmen oder das Fenster kuerzer als 0,3 s ist.
-struct GehaltenesFenster
+struct HeldWindow
 {
-    std::size_t von = 0, bis = 0;
-    DauertonBoden boden;
+    std::size_t from = 0, to = 0;
+    SustainedToneFloor noiseFloor;
 };
-[[nodiscard]] std::optional<GehaltenesFenster> gehaltenesFenster(const std::vector<double>& mittelLeistung, int rate);
+[[nodiscard]] std::optional<HeldWindow> heldWindow(const std::vector<double>& meanPower, int rate);
 
 /// Das Ergebnis einer Messung.
-struct Dauerton
+struct SustainedTone
 {
-    bool gueltig = false;  ///< mindestens die Haelfte der Rahmen stimmhaft
-    double f0 = 0.0, fensterS = 0.0, stimmhaft = 0.0;
-    double sdCent = 0.0, sdDbMittel = 0.0, sdDbKanal = 0.0;
+    bool valid = false;  ///< mindestens die Haelfte der Rahmen stimmhaft
+    double f0 = 0.0, windowS = 0.0, voiced = 0.0;
+    double sdCent = 0.0, sdDbMean = 0.0, sdDbChannel = 0.0;
     std::vector<double> centBand, dbBand;  ///< 0–2, 2–8, 8–20, 20–100 Hz
-    GeraeuschImKamm kamm;                  ///< in `dauertonKammBaender()`
-    GeraeuschImKamm oktaven;               ///< in `dauertonOktaven()`
+    NoiseInComb comb;                  ///< in `dauertonKammBaender()`
+    NoiseInComb octaves;               ///< in `dauertonOktaven()`
     /// nur mit Boden: Geraeusch im Ton gegen den Boden je Band und Oktave (NaN = digitale Stille), Ton gegen Boden
-    std::vector<double> ueberBodenDb, oktavenUeberBodenDb;
-    double tonUeberBodenDb = 0.0;
+    std::vector<double> aboveFloorDb, octavesAboveFloorDb;
+    double toneAboveFloorDb = 0.0;
 };
 
 /// Misst das Stueck [von, bis) (Abtastwerte): `kanal` fuer Tonhoehe und Geraeusch, `mittelLeistung` je Abtastwert fuer den
 /// Pegel ueber alle Kanaele (mono: `kanal²`). `sollHz` begrenzt die Suche der Tonhoehe auf eine Oktave darunter und darueber.
-[[nodiscard]] Dauerton messeDauerton(const std::vector<double>& kanal, const std::vector<double>& mittelLeistung, std::size_t von,
-                                     std::size_t bis, int rate, double sollHz, const DauertonBoden* boden = nullptr);
+[[nodiscard]] SustainedTone measureSustainedTone(const std::vector<double>& channel, const std::vector<double>& meanPower, std::size_t from,
+                                     std::size_t to, int rate, double expectedHz, const SustainedToneFloor* noiseFloor = nullptr);
 
 }  // namespace lumi::messung

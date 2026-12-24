@@ -1933,7 +1933,7 @@ TEST_SUITE("LoopInstrumentEditor")
         const Instrument fluegel = *gefunden;
         REQUIRE(fluegel.schichten.size() == 1);
         REQUIRE(istKernSchicht(fluegel.schichten[0]));
-        const lumi::core_models::ParameterTable& tafel = lumi::core_models::kerne().type("hammerString")->table;
+        const lumi::core_models::ParameterTable& tafel = lumi::core_models::cores().type("hammerString")->table;
 
         InstrumentCreator creator;  // nicht gezeigt: kein Fenster
         creator.oeffne(fluegel);
@@ -2091,7 +2091,7 @@ TEST_SUITE("LoopInstrumentEditor")
         // die Tafel: Gruppen, Wahl, Haken, Ganzzahl mit Taste, Kurven ueber den Umfang des Instruments
         KernAnsicht* ansicht = creator.kernAnsicht();
         REQUIRE(ansicht != nullptr);
-        const lumi::core_models::ParameterTable& tafel = lumi::core_models::kerne().type("bar")->table;
+        const lumi::core_models::ParameterTable& tafel = lumi::core_models::cores().type("bar")->table;
         QStringList gruppen;
         for (const std::string& g : tafel.groups) gruppen << QString::fromStdString(g);
         CHECK(ansicht->gruppen() == gruppen);
@@ -2148,7 +2148,7 @@ TEST_SUITE("LoopInstrumentEditor")
             ~Zurueck() { setzeEigenenInstrumentOrdnerFuerTests(QString()); }
         } zurueck;
 
-        const lumi::core_models::ParameterTable& tafel = lumi::core_models::kerne().type("hammerString")->table;
+        const lumi::core_models::ParameterTable& tafel = lumi::core_models::cores().type("hammerString")->table;
         for (const auto& [name, tiefste, zahl] : {std::tuple{QStringLiteral("upright_piano"), QStringLiteral("Keys / Lowest key: A0 (21) [Open]"), 88},
                                                   std::tuple{QStringLiteral("electric_grand_piano"), QStringLiteral("Keys / Lowest key: E1 (28) [Open]"), 73}})
         {
@@ -2248,7 +2248,7 @@ TEST_SUITE("LoopInstrumentEditor")
 
         KernAnsicht* ansicht = creator.kernAnsicht();
         REQUIRE(ansicht != nullptr);
-        const lumi::core_models::ParameterTable& tafel = lumi::core_models::kerne().type("freeReed")->table;
+        const lumi::core_models::ParameterTable& tafel = lumi::core_models::cores().type("freeReed")->table;
         QStringList gruppen;
         for (const std::string& g : tafel.groups) gruppen << QString::fromStdString(g);
         CHECK(ansicht->gruppen() == gruppen);
@@ -2354,7 +2354,7 @@ TEST_SUITE("LoopInstrumentEditor")
         KernAnsicht* ansicht = creator.kernAnsicht();
         REQUIRE(ansicht != nullptr);
         CHECK(ansicht->unterzeile() == QStringLiteral("Core lipReed · keys A#1 (34) to D5 (74) · 35 playable keys"));
-        const lumi::core_models::ParameterTable& tafel = lumi::core_models::kerne().type("lipReed")->table;
+        const lumi::core_models::ParameterTable& tafel = lumi::core_models::cores().type("lipReed")->table;
         QStringList gruppen;
         for (const std::string& g : tafel.groups) gruppen << QString::fromStdString(g);
         // 34m-10h-4 (XB2 a): die Gruppe zum Stellen steht oben, die uebrigen sind zuerst zu
@@ -2458,7 +2458,7 @@ TEST_SUITE("LoopInstrumentEditor")
 
         KernAnsicht* ansicht = creator.kernAnsicht();
         REQUIRE(ansicht != nullptr);
-        const lumi::core_models::ParameterTable& tafel = lumi::core_models::kerne().type("pluckedString")->table;
+        const lumi::core_models::ParameterTable& tafel = lumi::core_models::cores().type("pluckedString")->table;
         QStringList gruppen;
         for (const std::string& g : tafel.groups) gruppen << QString::fromStdString(g);
         CHECK(ansicht->gruppen() == gruppen);
@@ -2645,7 +2645,7 @@ TEST_SUITE("LoopInstrumentEditor")
 
         KernAnsicht* ansicht = creator.kernAnsicht();
         REQUIRE(ansicht != nullptr);
-        const lumi::core_models::ParameterTable& tafel = lumi::core_models::kerne().type("membrane")->table;
+        const lumi::core_models::ParameterTable& tafel = lumi::core_models::cores().type("membrane")->table;
         QStringList gruppen;
         for (const std::string& g : tafel.groups) gruppen << QString::fromStdString(g);
         CHECK(ansicht->gruppen() == gruppen);

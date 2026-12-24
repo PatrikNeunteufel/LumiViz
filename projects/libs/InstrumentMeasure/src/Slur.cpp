@@ -11,14 +11,14 @@
 #include <complex>
 #include <cstddef>
 
-namespace lumi::messung
+namespace lumi::measure
 {
 
 namespace
 {
 
 /// Die Dauertoene: von 0,3 s bis 0,02 s vor einer Stelle (Pegel); fuer die Tonhoehe bis 0,03 s davor.
-constexpr double kDauertonS = 0.3, kRandPegelS = 0.02, kRandTonS = 0.03;
+constexpr double kSustainedToneS = 0.3, kMarginLevelS = 0.02, kMarginToneS = 0.03;
 constexpr double kAnCent = 25.0;
 
 double cent(double a, double b) { return a > 0.0 && b > 0.0 ? 1200.0 * std::log2(a / b) : 1e9; }
@@ -32,65 +32,65 @@ double median(std::vector<double> v)
 }
 
 /// Eine Reihe ueber der Zeit.
-struct Reihe
+struct Series
 {
-    std::vector<double> t, wert;
+    std::vector<double> t, value;
 };
 
-std::size_t stelle(double s, int rate, std::size_t ende) { return std::min(ende, static_cast<std::size_t>(std::max(0.0, s * rate))); }
+std::size_t position(double s, int rate, std::size_t end) { return std::min(end, static_cast<std::size_t>(std::max(0.0, s * rate))); }
 
-double pegelDb(const std::vector<double>& x, int rate, double vonS, double bisS)
+double levelDb(const std::vector<double>& x, int rate, double fromS, double toS)
 {
-    const std::size_t a = stelle(vonS, rate, x.size()), b = stelle(bisS, rate, x.size());
+    const std::size_t a = position(fromS, rate, x.size()), b = position(toS, rate, x.size());
     double e = 0.0;
     for (std::size_t i = a; i < b; ++i) e += x[i] * x[i];
     return 10.0 * std::log10(e / static_cast<double>(std::max<std::size_t>(1, b - a)) + 1e-30);
 }
 
 /// Gleitender Effektivwert (dB) ueber `fensterS`, Schritt 1 ms.
-Reihe huelle(const std::vector<double>& x, int rate, double fensterS)
+Series envelope(const std::vector<double>& x, int rate, double windowS)
 {
-    const std::size_t halb = std::max<std::size_t>(8, static_cast<std::size_t>(fensterS * rate)) / 2;
-    std::vector<double> summe(x.size() + 1, 0.0);
-    for (std::size_t i = 0; i < x.size(); ++i) summe[i + 1] = summe[i] + x[i] * x[i];
-    Reihe r;
-    const std::size_t schritt = std::max<std::size_t>(1, static_cast<std::size_t>(rate) / 1000);
-    for (std::size_t m = halb; m + halb < x.size(); m += schritt)
+    const std::size_t half = std::max<std::size_t>(8, static_cast<std::size_t>(windowS * rate)) / 2;
+    std::vector<double> sum(x.size() + 1, 0.0);
+    for (std::size_t i = 0; i < x.size(); ++i) sum[i + 1] = sum[i] + x[i] * x[i];
+    Series r;
+    const std::size_t step = std::max<std::size_t>(1, static_cast<std::size_t>(rate) / 1000);
+    for (std::size_t m = half; m + half < x.size(); m += step)
     {
         r.t.push_back(static_cast<double>(m) / rate);
-        r.wert.push_back(10.0 * std::log10((summe[m + halb] - summe[m - halb]) / static_cast<double>(2 * halb) + 1e-30));
+        r.value.push_back(10.0 * std::log10((sum[m + half] - sum[m - half]) / static_cast<double>(2 * half) + 1e-30));
     }
     return r;
 }
 
 /// Die Tonhoehe ab `abS` (siehe Kopf), 0 = kein Ton.
-Reihe tonhoeheKurz(const std::vector<double>& x, int rate, double fmin, double fmax, double abS)
+Series pitchShort(const std::vector<double>& x, int rate, double fmin, double fmax, double abS)
 {
     const auto w = static_cast<std::size_t>(4.0 * rate / fmin);
     const auto lagMin = std::max<std::size_t>(1, static_cast<std::size_t>(rate / fmax));
     const std::size_t lagMax = static_cast<std::size_t>(rate / fmin) + 2;
-    const std::size_t schritt = std::max<std::size_t>(1, static_cast<std::size_t>(rate) / 500);
+    const std::size_t step = std::max<std::size_t>(1, static_cast<std::size_t>(rate) / 500);
     const std::size_t n = core_models::powerOfTwoFrom(2 * w);
-    Reihe r;
+    Series r;
     std::vector<double> s(n), c(lagMax + 2);
     std::vector<std::complex<double>> f(n / 2 + 1);
-    const double mitte = 0.5 * static_cast<double>(w);
-    for (std::size_t a = 0; a + w < x.size(); a += schritt)
+    const double center = 0.5 * static_cast<double>(w);
+    for (std::size_t a = 0; a + w < x.size(); a += step)
     {
-        const double t = (static_cast<double>(a) + mitte) / rate;
+        const double t = (static_cast<double>(a) + center) / rate;
         if (t < abS) continue;
-        double mittel = 0.0;
-        for (std::size_t i = 0; i < w; ++i) mittel += x[a + i];
-        mittel /= static_cast<double>(w);
-        double energie = 0.0;
+        double mean = 0.0;
+        for (std::size_t i = 0; i < w; ++i) mean += x[a + i];
+        mean /= static_cast<double>(w);
+        double energy = 0.0;
         for (std::size_t i = 0; i < w; ++i)
         {
-            s[i] = x[a + i] - mittel;
-            energie += s[i] * s[i];
+            s[i] = x[a + i] - mean;
+            energy += s[i] * s[i];
         }
         r.t.push_back(t);
-        r.wert.push_back(0.0);
-        if (energie <= 1e-20) continue;
+        r.value.push_back(0.0);
+        if (energy <= 1e-20) continue;
         std::fill(s.begin() + static_cast<std::ptrdiff_t>(w), s.end(), 0.0);
         core_models::fft().forward(s, f);
         for (std::complex<double>& z : f) z = std::norm(z);
@@ -98,107 +98,107 @@ Reihe tonhoeheKurz(const std::vector<double>& x, int rate, double fmin, double f
         // auf die Ueberlappung normiert
         const double r0 = s[0];
         for (std::size_t k = 0; k < c.size(); ++k) c[k] = s[k] / std::max(r0 * static_cast<double>(w - k) / static_cast<double>(w), 1e-30);
-        const auto gipfel = [&](std::size_t k) { return c[k] > c[k - 1] && c[k] >= c[k + 1]; };
-        double hoechster = 0.0;
+        const auto isPeak = [&](std::size_t k) { return c[k] > c[k - 1] && c[k] >= c[k + 1]; };
+        double highest = 0.0;
         for (std::size_t k = lagMin; k < lagMax; ++k)
-            if (gipfel(k)) hoechster = std::max(hoechster, c[k]);
-        if (hoechster < 0.5) continue;
+            if (isPeak(k)) highest = std::max(highest, c[k]);
+        if (highest < 0.5) continue;
         for (std::size_t k = lagMin; k < lagMax; ++k)
-            if (gipfel(k) && c[k] >= 0.8 * hoechster)
+            if (isPeak(k) && c[k] >= 0.8 * highest)
             {
-                const double nenner = c[k - 1] - 2.0 * c[k] + c[k + 1];
-                const double d = nenner != 0.0 ? 0.5 * (c[k - 1] - c[k + 1]) / nenner : 0.0;
-                r.wert.back() = rate / (static_cast<double>(k) + d);
+                const double denominator = c[k - 1] - 2.0 * c[k] + c[k + 1];
+                const double d = denominator != 0.0 ? 0.5 * (c[k - 1] - c[k + 1]) / denominator : 0.0;
+                r.value.back() = rate / (static_cast<double>(k) + d);
                 break;
             }
     }
     return r;
 }
 
-Reihe tonhoeheZu(const std::vector<double>& kessel, int rate, double f1, double f2, double abS)
+Series pitchTo(const std::vector<double>& cup, int rate, double f1, double f2, double abS)
 {
-    return tonhoeheKurz(kessel, rate, 0.45 * std::min(f1, f2), 2.6 * std::max(f1, f2), abS);
+    return pitchShort(cup, rate, 0.45 * std::min(f1, f2), 2.6 * std::max(f1, f2), abS);
 }
 
 /// Der Median der Tonhoehe in [vonS, bisS]; 0, wenn weniger als die Haelfte der Rahmen einen Ton hat.
-double tonIn(const Reihe& h, double vonS, double bisS)
+double toneIn(const Series& h, double fromS, double toS)
 {
     std::vector<double> v;
-    std::size_t rahmen = 0;
+    std::size_t frame = 0;
     for (std::size_t i = 0; i < h.t.size(); ++i)
-        if (h.t[i] >= vonS && h.t[i] <= bisS)
+        if (h.t[i] >= fromS && h.t[i] <= toS)
         {
-            ++rahmen;
-            if (h.wert[i] > 0.0) v.push_back(h.wert[i]);
+            ++frame;
+            if (h.value[i] > 0.0) v.push_back(h.value[i]);
         }
-    return 2 * v.size() > rahmen ? median(std::move(v)) : 0.0;
+    return 2 * v.size() > frame ? median(std::move(v)) : 0.0;
 }
 
-double groessterBetrag(const std::vector<double>& x, int rate, double vonS, double bisS)
+double largestMagnitude(const std::vector<double>& x, int rate, double fromS, double toS)
 {
     double g = 1e-30;
-    for (std::size_t i = stelle(vonS, rate, x.size()); i < stelle(bisS, rate, x.size()); ++i) g = std::max(g, std::abs(x[i]));
+    for (std::size_t i = position(fromS, rate, x.size()); i < position(toS, rate, x.size()); ++i) g = std::max(g, std::abs(x[i]));
     return g;
 }
 
-double groessterSchritt(const std::vector<double>& x, int rate, double vonS, double bisS)
+double largestStep(const std::vector<double>& x, int rate, double fromS, double toS)
 {
     double g = 1e-30;
-    for (std::size_t i = stelle(vonS, rate, x.size()) + 1; i < stelle(bisS, rate, x.size()); ++i) g = std::max(g, std::abs(x[i] - x[i - 1]));
+    for (std::size_t i = position(fromS, rate, x.size()) + 1; i < position(toS, rate, x.size()); ++i) g = std::max(g, std::abs(x[i] - x[i - 1]));
     return g;
 }
 
 }  // namespace
 
-BindungMass messeBindung(const std::vector<double>& schall, const std::vector<double>& kessel, int rate, double wechselS, double f1, double f2)
+SlurMeasure measureSlur(const std::vector<double>& soundPressure, const std::vector<double>& cup, int rate, double changeS, double f1, double f2)
 {
-    BindungMass r;
-    if (rate <= 0 || f1 <= 0.0 || f2 <= 0.0 || kessel.size() != schall.size()) return r;
-    const double dauer = static_cast<double>(schall.size()) / rate, ab = wechselS;
-    if (ab < 0.35 || dauer - ab < 0.35) return r;
-    r.pegel1Db = pegelDb(schall, rate, ab - kDauertonS, ab - kRandPegelS);
-    r.pegel2Db = pegelDb(schall, rate, dauer - kDauertonS, dauer - kRandPegelS);
-    const double bezug = std::min(r.pegel1Db, r.pegel2Db);
-    const Reihe h = huelle(schall, rate, std::max(0.010, 2.0 / std::min(f1, f2)));
-    r.muldeDb = 1e9;
+    SlurMeasure r;
+    if (rate <= 0 || f1 <= 0.0 || f2 <= 0.0 || cup.size() != soundPressure.size()) return r;
+    const double duration = static_cast<double>(soundPressure.size()) / rate, ab = changeS;
+    if (ab < 0.35 || duration - ab < 0.35) return r;
+    r.level1Db = levelDb(soundPressure, rate, ab - kSustainedToneS, ab - kMarginLevelS);
+    r.level2Db = levelDb(soundPressure, rate, duration - kSustainedToneS, duration - kMarginLevelS);
+    const double reference = std::min(r.level1Db, r.level2Db);
+    const Series h = envelope(soundPressure, rate, std::max(0.010, 2.0 / std::min(f1, f2)));
+    r.dipDb = 1e9;
     for (std::size_t i = 0; i < h.t.size(); ++i)
     {
-        if (h.t[i] > dauer - 0.05) break;
+        if (h.t[i] > duration - 0.05) break;
         if (h.t[i] >= ab - 0.05 && h.t[i] <= ab + 1.2)
         {
-            const double rel = h.wert[i] - bezug;
-            r.muldeDb = std::min(r.muldeDb, rel);
-            if (rel < -10.0) r.unter10Ms += 1.0;
-            if (rel < -20.0) r.unter20Ms += 1.0;
+            const double rel = h.value[i] - reference;
+            r.dipDb = std::min(r.dipDb, rel);
+            if (rel < -10.0) r.below10Ms += 1.0;
+            if (rel < -20.0) r.below20Ms += 1.0;
         }
-        if (h.t[i] >= ab && std::abs(h.wert[i] - r.pegel2Db) > 3.0) r.stehtMs = (h.t[i] - ab) * 1e3;
+        if (h.t[i] >= ab && std::abs(h.value[i] - r.level2Db) > 3.0) r.settledMs = (h.t[i] - ab) * 1e3;
     }
-    const double ruhig = kDauertonS - 0.06;  // die Dauertoene ohne die 60 ms vor dem Wechsel
-    r.spitzeDb = 20.0 * std::log10(groessterBetrag(schall, rate, ab, ab + 0.06) /
-                                   std::max(groessterBetrag(schall, rate, ab - kDauertonS, ab - kRandPegelS),
-                                            groessterBetrag(schall, rate, dauer - kDauertonS, dauer - kRandPegelS)));
-    r.sprungDb = 20.0 * std::log10(groessterSchritt(schall, rate, ab - 0.05, ab + 0.1) /
-                                   std::max(groessterSchritt(schall, rate, ab - kDauertonS, ab - kDauertonS + ruhig),
-                                            groessterSchritt(schall, rate, dauer - kDauertonS, dauer - kRandPegelS)));
-    const Reihe ton = tonhoeheZu(kessel, rate, f1, f2, ab - kDauertonS);
-    r.hz1 = tonIn(ton, ab - kDauertonS, ab - kRandTonS);
-    r.hz2 = tonIn(ton, dauer - kDauertonS, dauer - kRandTonS);
+    const double quiet = kSustainedToneS - 0.06;  // die Dauertoene ohne die 60 ms vor dem Wechsel
+    r.peakDb = 20.0 * std::log10(largestMagnitude(soundPressure, rate, ab, ab + 0.06) /
+                                   std::max(largestMagnitude(soundPressure, rate, ab - kSustainedToneS, ab - kMarginLevelS),
+                                            largestMagnitude(soundPressure, rate, duration - kSustainedToneS, duration - kMarginLevelS)));
+    r.jumpDb = 20.0 * std::log10(largestStep(soundPressure, rate, ab - 0.05, ab + 0.1) /
+                                   std::max(largestStep(soundPressure, rate, ab - kSustainedToneS, ab - kSustainedToneS + quiet),
+                                            largestStep(soundPressure, rate, duration - kSustainedToneS, duration - kMarginLevelS)));
+    const Series tone = pitchTo(cup, rate, f1, f2, ab - kSustainedToneS);
+    r.hz1 = toneIn(tone, ab - kSustainedToneS, ab - kMarginToneS);
+    r.hz2 = toneIn(tone, duration - kSustainedToneS, duration - kMarginToneS);
     if (r.hz2 <= 0.0) return r;
     r.anMs = 0.0;
     if (std::abs(cent(r.hz2, r.hz1)) <= kAnCent) return r;
-    for (std::size_t i = 0; i < ton.t.size() && ton.t[i] <= dauer - kRandTonS; ++i)
-        if (ton.t[i] >= ab - 0.15 && std::abs(cent(ton.wert[i], r.hz2)) > kAnCent)
-            r.anMs = std::max(0.0, (ton.t[std::min(i + 1, ton.t.size() - 1)] - ab) * 1e3);
+    for (std::size_t i = 0; i < tone.t.size() && tone.t[i] <= duration - kMarginToneS; ++i)
+        if (tone.t[i] >= ab - 0.15 && std::abs(cent(tone.value[i], r.hz2)) > kAnCent)
+            r.anMs = std::max(0.0, (tone.t[std::min(i + 1, tone.t.size() - 1)] - ab) * 1e3);
     return r;
 }
 
-Endton messeEnde(const std::vector<double>& schall, const std::vector<double>& kessel, int rate, double f1, double f2)
+EndTone measureEnd(const std::vector<double>& soundPressure, const std::vector<double>& cup, int rate, double f1, double f2)
 {
-    Endton r;
-    const double dauer = rate > 0 ? static_cast<double>(schall.size()) / rate : 0.0;
-    if (dauer < 0.35 || f1 <= 0.0 || f2 <= 0.0 || kessel.size() != schall.size()) return r;
-    r.pegelDb = pegelDb(schall, rate, dauer - kDauertonS, dauer - kRandPegelS);
-    r.hz = tonIn(tonhoeheZu(kessel, rate, f1, f2, dauer - kDauertonS), dauer - kDauertonS, dauer - kRandTonS);
+    EndTone r;
+    const double duration = rate > 0 ? static_cast<double>(soundPressure.size()) / rate : 0.0;
+    if (duration < 0.35 || f1 <= 0.0 || f2 <= 0.0 || cup.size() != soundPressure.size()) return r;
+    r.levelDb = levelDb(soundPressure, rate, duration - kSustainedToneS, duration - kMarginLevelS);
+    r.hz = toneIn(pitchTo(cup, rate, f1, f2, duration - kSustainedToneS), duration - kSustainedToneS, duration - kMarginToneS);
     return r;
 }
 

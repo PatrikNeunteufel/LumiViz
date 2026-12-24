@@ -18,21 +18,21 @@
 #include <immintrin.h>
 #endif
 
-namespace lumi::core_models::zupf
+namespace lumi::core_models::pluck
 {
 
 namespace
 {
 
 /// LS3-2 a: die Laenge der Zeile d (N ohne Angabe; sonst ein Vielfaches von 4 bis N & ~3, oder N).
-inline std::size_t laengeVon(const ModenFelder& f, std::size_t d)
+inline std::size_t lengthOf(const ModeFields& f, std::size_t d)
 {
-    return f.laenge != nullptr ? f.laenge[d] : f.N;
+    return f.length != nullptr ? f.length[d] : f.N;
 }
 
 // --- skalar: wie die Schleife seit RK1 a -------------------------------------------------------------------------------
 
-void vorSkalar(const ModenFelder& f, double* uf)
+void forwardScalar(const ModeFields& f, double* uf)
 {
     double* __restrict zR = f.zR;
     double* __restrict zI = f.zI;
@@ -51,7 +51,7 @@ void vorSkalar(const ModenFelder& f, double* uf)
     for (std::size_t d = 0; d < D; ++d)
     {
         const double* __restrict ed = f.e + d * N;
-        const std::size_t L = laengeVon(f, d), L4 = L < N4 ? L : N4;
+        const std::size_t L = lengthOf(f, d), L4 = L < N4 ? L : N4;
         double s[4] = {0.0, 0.0, 0.0, 0.0};
         for (std::size_t n = 0; n < L4; n += 4)
             for (std::size_t j = 0; j < 4; ++j) s[j] += ed[n + j] * zR[n + j];
@@ -61,7 +61,7 @@ void vorSkalar(const ModenFelder& f, double* uf)
     }
 }
 
-void zurueckSkalar(const ModenFelder& f, const double* kraft)
+void backScalar(const ModeFields& f, const double* force)
 {
     double* __restrict zR = f.zR;
     double* __restrict zI = f.zI;
@@ -73,8 +73,8 @@ void zurueckSkalar(const ModenFelder& f, const double* kraft)
     for (std::size_t d = 0; d < D; ++d)
     {
         const double* __restrict ed = f.e + d * N;
-        const double fd = kraft[d];
-        const std::size_t L = laengeVon(f, d);
+        const double fd = force[d];
+        const std::size_t L = lengthOf(f, d);
         for (std::size_t n = 0; n < L; ++n) ef[n] += ed[n] * fd;
     }
     for (std::size_t n = 0; n < N; ++n)
@@ -87,7 +87,7 @@ void zurueckSkalar(const ModenFelder& f, const double* kraft)
 #if defined(LUMI_X64)
 // --- AVX: vier Moden je Schritt, dieselben Rechnungen in derselben Reihenfolge -----------------------------------------
 
-LUMI_AVX void vorAvx(const ModenFelder& f, double* uf)
+LUMI_AVX void forwardAvx(const ModeFields& f, double* uf)
 {
     double* zR = f.zR;
     double* zI = f.zI;
@@ -112,7 +112,7 @@ LUMI_AVX void vorAvx(const ModenFelder& f, double* uf)
     for (std::size_t d = 0; d < D; ++d)
     {
         const double* ed = f.e + d * N;
-        const std::size_t L = laengeVon(f, d), L4 = L < N4 ? L : N4;
+        const std::size_t L = lengthOf(f, d), L4 = L < N4 ? L : N4;
         __m256d s = _mm256_setzero_pd();  // Lane j = Bahn j
         for (std::size_t m = 0; m < L4; m += 4) s = _mm256_add_pd(s, _mm256_mul_pd(_mm256_loadu_pd(ed + m), _mm256_loadu_pd(zR + m)));
         alignas(32) double b[4];
@@ -123,7 +123,7 @@ LUMI_AVX void vorAvx(const ModenFelder& f, double* uf)
     }
 }
 
-LUMI_AVX void zurueckAvx(const ModenFelder& f, const double* kraft)
+LUMI_AVX void backAvx(const ModeFields& f, const double* force)
 {
     // ef = ((0 + e₀ f₀) + e₁ f₁) + …  je Mode wie skalar; Zeile fuer Zeile (LS3-2 a: eine kurze Zeile endet frueher), je
     // Mode in derselben Reihenfolge der Zeilen wie vorher Mode fuer Mode
@@ -134,12 +134,12 @@ LUMI_AVX void zurueckAvx(const ModenFelder& f, const double* kraft)
     for (std::size_t d = 0; d < D; ++d)
     {
         const double* ed = f.e + d * N;
-        const std::size_t L = laengeVon(f, d), L4 = L < N4 ? L : N4;
-        const __m256d k = _mm256_set1_pd(kraft[d]);
+        const std::size_t L = lengthOf(f, d), L4 = L < N4 ? L : N4;
+        const __m256d k = _mm256_set1_pd(force[d]);
         for (std::size_t m = 0; m < L4; m += 4)
             _mm256_storeu_pd(f.ef + m, _mm256_add_pd(_mm256_loadu_pd(f.ef + m), _mm256_mul_pd(_mm256_loadu_pd(ed + m), k)));
         if (L == N)
-            for (std::size_t m = N4; m < N; ++m) f.ef[m] += ed[m] * kraft[d];
+            for (std::size_t m = N4; m < N; ++m) f.ef[m] += ed[m] * force[d];
     }
     for (n = 0; n < N4; n += 4)
     {
@@ -155,35 +155,35 @@ LUMI_AVX void zurueckAvx(const ModenFelder& f, const double* kraft)
 }
 #endif
 
-const ModenWeg kSkalar{&vorSkalar, &zurueckSkalar, "scalar"};
+const ModePath kScalar{&forwardScalar, &backScalar, "scalar"};
 #if defined(LUMI_X64)
-const ModenWeg kAvx{&vorAvx, &zurueckAvx, "avx"};
+const ModePath kAvx{&forwardAvx, &backAvx, "avx"};
 #endif
 
-std::atomic<ModenWahl>& wahl()
+std::atomic<ModeSelection>& choice()
 {
-    static std::atomic<ModenWahl> w{ModenWahl::Automatisch};
+    static std::atomic<ModeSelection> w{ModeSelection::Automatic};
     return w;
 }
 
 }  // namespace
 
-bool modenAvxMoeglich()
+bool modesAvxPossible()
 {
-    return avxMoeglich();
+    return avxPossible();
 }
 
-const ModenWeg& modenWeg()
+const ModePath& modePath()
 {
 #if defined(LUMI_X64)
-    if (wahl().load() != ModenWahl::Skalar && modenAvxMoeglich()) return kAvx;
+    if (choice().load() != ModeSelection::Scalar && modesAvxPossible()) return kAvx;
 #endif
-    return kSkalar;
+    return kScalar;
 }
 
-void setzeModenWeg(ModenWahl w)
+void setModePath(ModeSelection w)
 {
-    wahl().store(w);
+    choice().store(w);
 }
 
 }  // namespace lumi::kern::zupf

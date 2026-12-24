@@ -17,9 +17,9 @@ namespace
 
 constexpr double kPi = std::numbers::pi;
 /// die Strahlgeschwindigkeit wird ueber so viel geglaettet (wie die Probe S279)
-constexpr double kGlattS = 0.01;
+constexpr double kSmoothS = 0.01;
 /// die Mitte des Bandpasses wird alle so viele Takte neu gesetzt (die Geschwindigkeit ist ueber 10 ms geglaettet)
-constexpr int kMitteAlle = 16;
+constexpr int kCenterEvery = 16;
 
 std::uint64_t splitmix(std::uint64_t x)
 {
@@ -31,76 +31,76 @@ std::uint64_t splitmix(std::uint64_t x)
 
 }  // namespace
 
-Zufallsfolge::Zufallsfolge(std::uint64_t saat) : m_zustand(splitmix(saat))
+RandomSequence::RandomSequence(std::uint64_t seed) : m_state(splitmix(seed))
 {
-    if (m_zustand == 0) m_zustand = 0x9E3779B97F4A7C15ull;  // xorshift darf nicht bei 0 stehen
+    if (m_state == 0) m_state = 0x9E3779B97F4A7C15ull;  // xorshift darf nicht bei 0 stehen
 }
 
-double Zufallsfolge::gleich()
+double RandomSequence::uniform()
 {
-    m_zustand ^= m_zustand >> 12;
-    m_zustand ^= m_zustand << 25;
-    m_zustand ^= m_zustand >> 27;
-    const std::uint64_t r = m_zustand * 0x2545F4914F6CDD1Dull;
+    m_state ^= m_state >> 12;
+    m_state ^= m_state << 25;
+    m_state ^= m_state >> 27;
+    const std::uint64_t r = m_state * 0x2545F4914F6CDD1Dull;
     // 53 Bit nach (0, 1): nie 0 (der Logarithmus in `normal`)
     return (static_cast<double>(r >> 11) + 0.5) / 9007199254740992.0;
 }
 
-double Zufallsfolge::normal()
+double RandomSequence::normal()
 {
-    if (m_hatZweiten)
+    if (m_hasSecond)
     {
-        m_hatZweiten = false;
-        return m_zweiter;
+        m_hasSecond = false;
+        return m_second;
     }
     // RZ8 a: das polare Verfahren nach Marsaglia (ohne sin / cos; im Mittel 1,27 Paare gleichverteilter Werte je Paar)
     double u = 0.0, v = 0.0, s = 0.0;
     do
     {
-        u = 2.0 * gleich() - 1.0;
-        v = 2.0 * gleich() - 1.0;
+        u = 2.0 * uniform() - 1.0;
+        v = 2.0 * uniform() - 1.0;
         s = u * u + v * v;
     } while (s >= 1.0 || s == 0.0);
     const double f = std::sqrt(-2.0 * std::log(s) / s);
-    m_zweiter = v * f;
-    m_hatZweiten = true;
+    m_second = v * f;
+    m_hasSecond = true;
     return u * f;
 }
 
-Schwankung::Schwankung(Zufallsfolge& folge)
+Fluctuation::Fluctuation(RandomSequence& sequence)
 {
-    m_x1 = m_ziel1 = folge.normal();
-    m_x2 = m_ziel2 = folge.normal();
+    m_x1 = m_target1 = sequence.normal();
+    m_x2 = m_target2 = sequence.normal();
 }
 
-void Schwankung::schritt(Zufallsfolge& folge, double dt, double eckHz)
+void Fluctuation::step(RandomSequence& sequence, double dt, double cornerHz)
 {
     // RZ8 a: alle `kSchwankungAlle` Takte ein exakter Schritt des Prozesses ueber die ganze Spanne, dazwischen linear —
     // die Ecke liegt unter 20 Hz, die Spanne bei 48 kHz ist 1/3 ms
-    if (m_zaehler == 0)
+    if (m_counter == 0)
     {
-        const double tau = 1.0 / (2.0 * kPi * std::max(1e-3, eckHz));
-        const double e = std::exp(-kSchwankungAlle * dt / tau), b = std::sqrt(std::max(0.0, 1.0 - e * e));
-        m_von1 = m_ziel1;
-        m_von2 = m_ziel2;
-        m_ziel1 = m_ziel1 * e + b * folge.normal();
-        m_ziel2 = m_ziel2 * e + b * folge.normal();
+        const double tau = 1.0 / (2.0 * kPi * std::max(1e-3, cornerHz));
+        const double e = std::exp(-kFluctuationInterval * dt / tau), b = std::sqrt(std::max(0.0, 1.0 - e * e));
+        m_from1 = m_target1;
+        m_from2 = m_target2;
+        m_target1 = m_target1 * e + b * sequence.normal();
+        m_target2 = m_target2 * e + b * sequence.normal();
     }
-    m_zaehler = (m_zaehler + 1) % kSchwankungAlle;
-    const double anteil = (m_zaehler == 0 ? kSchwankungAlle : m_zaehler) / static_cast<double>(kSchwankungAlle);
-    m_x1 = m_von1 + (m_ziel1 - m_von1) * anteil;
-    m_x2 = m_von2 + (m_ziel2 - m_von2) * anteil;
+    m_counter = (m_counter + 1) % kFluctuationInterval;
+    const double share = (m_counter == 0 ? kFluctuationInterval : m_counter) / static_cast<double>(kFluctuationInterval);
+    m_x1 = m_from1 + (m_target1 - m_from1) * share;
+    m_x2 = m_from2 + (m_target2 - m_from2) * share;
 }
 
-Strahlrauschen::Strahlrauschen(double rate, double q, double jeU)
-    : m_rate(rate), m_q(std::max(0.05, q)), m_jeU(jeU), m_glatt(1.0 - std::exp(-1.0 / (kGlattS * rate)))
+JetNoise::JetNoise(double rate, double q, double jeU)
+    : m_rate(rate), m_q(std::max(0.05, q)), m_jeU(jeU), m_smooth(1.0 - std::exp(-1.0 / (kSmoothS * rate)))
 {
-    setzeMitte(0.0);
+    setCenter(0.0);
 }
 
-void Strahlrauschen::geschwindigkeit(double u) { m_u += m_glatt * (u - m_u); }
+void JetNoise::setVelocity(double u) { m_u += m_smooth * (u - m_u); }
 
-void Strahlrauschen::setzeMitte(double hz)
+void JetNoise::setCenter(double hz)
 {
     const double f = std::clamp(hz, 20.0, 0.45 * m_rate);
     const double w = 2.0 * kPi * f / m_rate, al = std::sin(w) / (2.0 * m_q), a0 = 1.0 + al;
@@ -112,15 +112,15 @@ void Strahlrauschen::setzeMitte(double hz)
     m_norm = std::sqrt(m_rate / (2.0 * 0.5 * kPi * f / m_q));
 }
 
-double Strahlrauschen::schritt(Zufallsfolge& folge)
+double JetNoise::step(RandomSequence& sequence)
 {
     // die Mitte folgt der Geschwindigkeit; der Zaehler laeuft im Zustand der Filter mit (x1 ist der letzte Eingang)
-    if (++m_zaehler >= kMitteAlle)
+    if (++m_counter >= kCenterEvery)
     {
-        m_zaehler = 0;
-        setzeMitte(m_jeU * m_u);
+        m_counter = 0;
+        setCenter(m_jeU * m_u);
     }
-    const double x = folge.normal();
+    const double x = sequence.normal();
     const double y = m_b0 * x + m_b2 * m_x2 - m_a1 * m_y1 - m_a2 * m_y2;
     m_x2 = m_x1;
     m_x1 = x;

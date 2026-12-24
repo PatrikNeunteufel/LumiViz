@@ -23,24 +23,24 @@
 
 #include <array>
 
-namespace lumi::messung
+namespace lumi::measure
 {
 
 /// Der Stimmer des Kerns `bar`.
-[[nodiscard]] Stimmer stabStimmer();
+[[nodiscard]] Tuner toneBarTuner();
 
 /// Der Pegel des Partners eines Spiels nach seinem Ziel (siehe Kopf), mit Belegkraft *Rechnung*.
-[[nodiscard]] core_models::Curve stabPartnerPegel(const core_models::stab::StabSpiel& spiel);
+[[nodiscard]] core_models::Curve toneBarPartnerLevel(const core_models::tonebar::ToneBarPerformance& performance);
 
 /// Die Fenster der Bogenkraft (unten und oben je pp, mf, ff), mit Belegkraft *Rechnung*; das Spiel traegt seinen Bezug.
-struct BogenFenster
+struct BowWindow
 {
-    std::array<core_models::Curve, 3> unten, oben;
+    std::array<core_models::Curve, 3> bottom, top;
 };
-[[nodiscard]] BogenFenster stabBogenFenster(const core_models::stab::StabSpiel& spiel);
+[[nodiscard]] BowWindow toneBarBowWindow(const core_models::tonebar::ToneBarPerformance& performance);
 
 /// Die Tonhoehe eines gestrichenen Tons im gehaltenen Teil (Median der stimmhaften Rahmen, YIN 30 … 4000 Hz; wie IC
 /// `StabMessung::spielHz`); 0, wenn er nicht schwingt (weniger als die Haelfte stimmhaft, oder kein gehaltener Teil).
-[[nodiscard]] double stabSpielHz(const core_models::stab::StabMessung& messung, int rate);
+[[nodiscard]] double toneBarPlayingHz(const core_models::tonebar::ToneBarMeasurement& measurement, int rate);
 
 }  // namespace lumi::messung

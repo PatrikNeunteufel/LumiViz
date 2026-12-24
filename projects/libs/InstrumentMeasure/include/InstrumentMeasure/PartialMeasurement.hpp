@@ -72,111 +72,111 @@
 #include <utility>
 #include <vector>
 
-namespace lumi::messung
+namespace lumi::measure
 {
 
-struct Einstellungen
+struct Settings
 {
-    int hoechsterTeilton = 60;
+    int highestPartial = 60;
     /// Schritt der Huellkurven.
-    double schrittS = 0.01;
+    double stepS = 0.01;
     /// Laenge des Fensters der Huellkurven in Perioden von f0 (zwischen 20 ms und 0,5 s).
-    double fensterPerioden = 8.0;
+    double windowPeriods = 8.0;
     /// Die Huellkurve zaehlt bis so weit ueber dem Rauschen.
-    double grenzeDb = 10.0;
+    double limitDb = 10.0;
     /// … und hoechstens bis so weit unter ihre Spitze (US6 a, US6-1 a, S154): ein Ton ohne Rauschen (das Modell) faellt
     /// sonst bis zu Resten der Rechnung, und dort zaehlt die Messung Einbrueche, die keine sind; 60 dB schnitten an
     /// Salamander spaete Stufen ab, 90 dB liegen unter dem Rauschen jeder Aufnahme dort.
-    double untergrenzeDb = 90.0;
+    double lowerLimitDb = 90.0;
     /// Die Helligkeit: die Spitze jeder Huellkurve in so viel Zeit nach dem Einsatz.
-    double anfangBisS = 0.1;
+    double startToS = 0.1;
     /// Eine Spitze im langen Spektrum zaehlt so weit ueber dessen Median.
-    double spitzeUeberMedianDb = 20.0;
+    double peakAboveMedianDb = 20.0;
     /// Die Schwebung wird bis hoechstens hier gesucht.
-    double schwebungBisHz = 8.0;
+    double beatingToHz = 8.0;
     /// Teilton k liegt zwischen k·f_Taste·2^(−stimmungCent/1200) und
     /// k·f_Taste·√((1 + bHoechstens·k²)/(1 + bHoechstens))·2^(stimmungCent/1200) — eine staerkere fremde
     /// Spitze ausserhalb (eine Mode des Bodens) ist kein Teilton (Befund S152, gerechnetes C2).
-    double stimmungCent = 60.0;
-    double bHoechstens = 0.02;
+    double tuningCent = 60.0;
+    double bMax = 0.02;
     /// Die Huellkurve vorwaerts: so lange nach der Spitze liegt die Gerade der ersten Stufe (HU2 a).
-    double vorwaertsS = 0.5;
+    double forwardS = 0.5;
 };
 
 /// Die Huellkurve vorwaerts eines Teiltons (HU2 a, S159): die Steigung der ersten `vorwaertsS` nach der Spitze als
 /// T60 — die erste Stufe, robust gegen das, was die Zwei-Geraden-Suche nach Schroeder an *Salamander* je Kanal
 /// verbog — und der Pegel am Knick unter der Spitze.
-struct Vorwaerts
+struct Forward
 {
-    bool erkannt = false;
+    bool detected = false;
     double t60 = 0.0;           ///< s, aus der Geraden ab der Spitze ueber `vorwaertsS` (oder bis zum Ende des Bereichs)
-    double bisS = 0.0;          ///< so lang war die Gerade
-    bool knickErkannt = false;  ///< nur mit zwei Stufen (`Abklingen::zweiStufen`)
+    double toS = 0.0;          ///< so lang war die Gerade
+    bool kinkDetected = false;  ///< nur mit zwei Stufen (`Abklingen::zweiStufen`)
     /// Die Tiefe des Knicks: die Energie ab dem Knick gegen die Energie ab dem Anfang des Bereichs, in dB (negativ) —
     /// die Kurve nach Schroeder am Knick; so viel vom Ton liegt in der zweiten Stufe.
-    double knickTiefeDb = 0.0;
+    double kinkDepthDb = 0.0;
 };
 
-struct Abklingen
+struct Decay
 {
-    bool erkannt = false;
-    bool zweiStufen = false;
-    double t60Frueh = 0.0;  ///< s; ohne zweite Stufe gleich `t60Spaet`
-    double t60Spaet = 0.0;  ///< s
-    double knickS = 0.0;    ///< Zeit des Knicks nach dem Einsatz
-    double vonS = 0.0;      ///< gemessener Bereich nach dem Einsatz
-    double bisS = 0.0;
+    bool detected = false;
+    bool twoStage = false;
+    double t60Early = 0.0;  ///< s; ohne zweite Stufe gleich `t60Spaet`
+    double t60Late = 0.0;  ///< s
+    double kinkS = 0.0;    ///< Zeit des Knicks nach dem Einsatz
+    double fromS = 0.0;      ///< gemessener Bereich nach dem Einsatz
+    double toS = 0.0;
 };
 
-struct Schwebung
+struct Beating
 {
-    bool erkannt = false;
-    double frequenz = 0.0;  ///< Hz
-    double tiefeDb = 0.0;   ///< Spitze zu Spitze der gefundenen Periodizitaet
+    bool detected = false;
+    double frequency = 0.0;  ///< Hz
+    double depthDb = 0.0;   ///< Spitze zu Spitze der gefundenen Periodizitaet
     /// Tiefe der Einbrueche (TB1 a, S154): je volle Periode Maximum minus Minimum des Rests, Median ueber die
     /// Perioden — `tiefeDb` saettigt als Grundschwingung bei rund 17 dB, diese Groesse nicht.
-    double einbruchDb = 0.0;
+    double dipDb = 0.0;
 };
 
-struct Teilton
+struct Partial
 {
     int k = 0;
-    double frequenz = 0.0;  ///< Hz, aus dem langen Spektrum
-    std::vector<double> pegelDb;  ///< Huellkurve, Amplitude in dB, ab dem Einsatz im Schritt `schrittS`
+    double frequency = 0.0;  ///< Hz, aus dem langen Spektrum
+    std::vector<double> levelDb;  ///< Huellkurve, Amplitude in dB, ab dem Einsatz im Schritt `schrittS`
     /// Der Boden je Rahmen wie `pegelDb`: die Mitte zu beiden Nachbarn (Schritt 3) — Rauschen und Leck der anderen
     /// Teiltoene; `schroederKurve` zieht seine Energie ab (K6 a).
-    std::vector<double> bodenDb;
+    std::vector<double> floorDb;
     /// Der gemessene Bereich in Rahmen [von, bis): vom Ende des Anschlags bis `grenzeDb` ueber dem Boden bzw.
     /// `untergrenzeDb` unter der Spitze — auch, wenn der Teilton keine Abklingzeit bekommt; leer (0, 0), wenn
     /// es keinen gibt.
-    std::size_t bereichVon = 0;
-    std::size_t bereichBis = 0;
-    double rauschenDb = 0.0;
-    double anfangDb = 0.0;  ///< Spitze in `anfangBisS` nach dem Einsatz
-    Abklingen abklingen;
-    Schwebung schwebung;
-    Vorwaerts vorwaerts;
+    std::size_t rangeFrom = 0;
+    std::size_t rangeTo = 0;
+    double whiteNoiseDb = 0.0;
+    double startDb = 0.0;  ///< Spitze in `anfangBisS` nach dem Einsatz
+    Decay decay;
+    Beating beating;
+    Forward forward;
 };
 
-struct Ergebnis
+struct Result
 {
-    bool erkannt = false;
+    bool detected = false;
     int rate = 0;
-    double einsatzS = 0.0;
+    double onsetS = 0.0;
     double f0 = 0.0;  ///< aus dem Ausgleich; der erste Teilton liegt bei f0·√(1 + B)
     double b = 0.0;
-    double bFehler = 0.0;  ///< Standardfehler von B (genaehert: nur die Steigung)
-    double schrittS = 0.0;
-    std::vector<Teilton> teiltoene;
+    double bError = 0.0;  ///< Standardfehler von B (genaehert: nur die Steigung)
+    double stepS = 0.0;
+    std::vector<Partial> partials;
     /// σ = b1 + b3·ω² ueber die fruehen Stufen; `highDecay` wie im Modell.
-    bool hochErkannt = false;
+    bool highDetected = false;
     double sigmaB1 = 0.0;
     double sigmaB3 = 0.0;
     double highDecay = 0.0;
 
-    [[nodiscard]] const Teilton* teilton(int k) const
+    [[nodiscard]] const Partial* partial(int k) const
     {
-        for (const Teilton& t : teiltoene)
+        for (const Partial& t : partials)
             if (t.k == k) return &t;
         return nullptr;
     }
@@ -191,67 +191,67 @@ double db(double amplitude);
 
 /// Ein gefenstertes Stueck ab `von` (ausserhalb des Tons null), aufgefuellt auf `n`, als Pegel in dB
 /// je Bin; 0 dB = ein Sinus der Amplitude 1.
-class Spektrum
+class Spectrum
 {
 public:
-    Spektrum(const lumi::core_models::Fft& fft, std::size_t fensterLaenge, std::size_t n);
+    Spectrum(const lumi::core_models::Fft& fft, std::size_t windowLength, std::size_t n);
 
-    void rechne(std::span<const double> ton, std::ptrdiff_t von);
+    void compute(std::span<const double> tone, std::ptrdiff_t from);
 
     [[nodiscard]] std::size_t bins() const { return m_db.size(); }
     [[nodiscard]] double binDb(std::size_t i) const { return m_db[std::min(i, m_db.size() - 1)]; }
 
     /// Die groesste Spitze zwischen den Bins `von` und `bis` (beide eingeschlossen), parabolisch
     /// auf dB: Stelle in Bins und Pegel.
-    [[nodiscard]] std::pair<double, double> spitze(std::size_t von, std::size_t bis) const;
+    [[nodiscard]] std::pair<double, double> peak(std::size_t from, std::size_t to) const;
 
 private:
     const lumi::core_models::Fft& m_fft;
-    std::vector<double> m_fenster;
-    std::vector<double> m_zeit;
-    std::vector<std::complex<double>> m_frei;
+    std::vector<double> m_window;
+    std::vector<double> m_time;
+    std::vector<std::complex<double>> m_spectrum;
     std::vector<double> m_db;
-    double m_normierung = 1.0;
+    double m_normalization = 1.0;
 };
 
 /// Kleinste Quadrate einer Geraden y = a + s·x ueber Praefixsummen: jeder Bereich in O(1).
-class Geraden
+class StraightLines
 {
 public:
-    Geraden(std::span<const double> x, std::span<const double> y);
+    StraightLines(std::span<const double> x, std::span<const double> y);
 
-    struct Gerade
+    struct StraightLine
     {
-        double achse = 0.0;
-        double steigung = 0.0;
+        double intercept = 0.0;
+        double slope = 0.0;
         double rest = 0.0;  ///< Summe der Quadrate der Abweichungen
     };
 
     /// Die Gerade ueber [von, bis).
-    [[nodiscard]] Gerade ueber(std::size_t von, std::size_t bis) const;
+    [[nodiscard]] StraightLine fitOver(std::size_t from, std::size_t to) const;
 
 private:
     std::vector<double> m_sx, m_sy, m_sxx, m_sxy, m_syy;
 };
 
 /// f0 und B aus (f_k / k)² = f0² + f0²·B·k²; `bFehler` aus dem Standardfehler der Steigung.
-struct Inharmonie
+struct Inharmonicity
 {
-    bool erkannt = false;
+    bool detected = false;
     double f0 = 0.0;
     double b = 0.0;
-    double bFehler = 0.0;
+    double bError = 0.0;
 };
 
-Inharmonie gleicheAus(const std::vector<int>& k, const std::vector<double>& f);
+Inharmonicity fitInharmonicity(const std::vector<int>& k, const std::vector<double>& f);
 
-double median(std::vector<double> werte);
+double median(std::vector<double> values);
 
 /// Wie `gleicheAus`, aber ohne Ausreisser (Befund S152: am gerechneten C2 liegt neben dem schwachen
 /// Teilton 2 eine staerkere fremde Spitze, 166 Cent daneben, und kippte B um das Dreihundertfache):
 /// ausgleichen, die Abweichung jedes Teiltons in Cent, wer mehr als max(5 Cent, 4·1,4826·MAD) daneben
 /// liegt, faellt heraus, bis sich nichts mehr aendert. `gilt` sagt je Punkt, ob er zaehlt.
-Inharmonie gleicheAusRobust(const std::vector<int>& k, const std::vector<double>& f, std::vector<bool>& gilt);
+Inharmonicity fitInharmonicityRobust(const std::vector<int>& k, const std::vector<double>& f, std::vector<bool>& valid);
 
 /// Die Abklingzeiten aus der rueckwaerts integrierten Energie nach Schroeder (N1 a, S152): Einbrueche einer
 /// Schwebung — am Modell fast vollstaendige Ausloeschungen — verbiegen Geraden in dB, die integrierte Energie
@@ -263,41 +263,41 @@ Inharmonie gleicheAusRobust(const std::vector<int>& k, const std::vector<double>
 /// - Zwei Stufen: dieselbe Geradensuche mit Knick auf L (die fruehe darf kurz sein, die spaete mindestens ein
 ///   Fuenftel); die spaete Steigung ist die der Kurve. Fuer die fruehe wird die Energie der spaeten Geraden
 ///   abgezogen und der Rest neu integriert — sonst druckt die Energie der langen spaeten Stufe die fruehe flach.
-Abklingen zweiStufen(std::span<const double> pegelDb, double schrittS, std::size_t von, std::size_t bis);
+Decay twoStage(std::span<const double> levelDb, double stepS, std::size_t from, std::size_t to);
 
 /// Der Wert der gemessenen Stufen zur Zeit t (die Geraden aus `zweiStufen`, an `pegelDb` angelegt).
-std::vector<double> restUmStufen(std::span<const double> pegelDb, double schrittS, std::size_t von, std::size_t bis,
-                                        const Abklingen& a);
+std::vector<double> residualAroundSteps(std::span<const double> levelDb, double stepS, std::size_t from, std::size_t to,
+                                        const Decay& a);
 
 /// Die Huellkurve vorwaerts (HU2 a, S159): die Gerade ueber `pegelDb` ab der Spitze `hoechster` ueber `vorwaertsS`
 /// (hoechstens bis `bis`, mindestens zehn Rahmen) als T60; mit zwei Stufen (`a`) die Tiefe des Knicks als die Energie
 /// ab dem Knick gegen die Energie ab `von` (die Kurve nach Schroeder am Knick) — so bleibt sie auch am Modell mit
 /// seinen vollstaendigen Ausloeschungen stetig, wo der Pegel am Knick selbst in einem Einbruch liegen kann.
-Vorwaerts huellkurveVorwaerts(std::span<const double> pegelDb, double schrittS, std::size_t hoechster, std::size_t von,
-                                     std::size_t bis, double vorwaertsS, const Abklingen& a);
+Forward envelopeForward(std::span<const double> levelDb, double stepS, std::size_t highest, std::size_t from,
+                                     std::size_t to, double forwardS, const Decay& a);
 
-Schwebung findeSchwebung(std::span<const double> rest, double schrittS, double bisHz);
+Beating findBeating(std::span<const double> rest, double stepS, double toHz);
 
-double median(std::vector<double> werte);
+double median(std::vector<double> values);
 
 }  // namespace detail
 
 /// Einen Ton messen. `nennFrequenz` ist die Tonhoehe der Taste (der erste Teilton liegt nahe).
-Ergebnis miss(std::span<const double> ton, int rate, double nennFrequenz, const lumi::core_models::Fft& fft,
-                     const Einstellungen& einst = {});
+Result miss(std::span<const double> tone, int rate, double nominalFrequency, const lumi::core_models::Fft& fft,
+                     const Settings& settings = {});
 
 /// Die Abklingkurve eines Teiltons nach Schroeder auf festem Raster (SM4 a, K5 a, K6 a; S155).
-struct Abklingkurve
+struct DecayCurve
 {
-    double rasterS = 0.0;
+    double gridS = 0.0;
     /// Punkt j liegt bei (ersterPunkt + j)·rasterS nach dem Einsatz — zwei Kurven mit demselben Raster
     /// liegen so Punkt fuer Punkt uebereinander.
-    std::size_t ersterPunkt = 0;
+    std::size_t firstPoint = 0;
     /// L = 10·lg(∫_t^Ende e / ∫_t0^Ende e) in dB, am ersten Punkt 0.
     std::vector<double> db;
     /// So viele Punkte vom Anfang bis `randS` vor dem Ende (K6-1 a) — dahinter mittelt ein Punkt ueber zu wenige
     /// Rahmen.
-    std::size_t gueltig = 0;
+    std::size_t validCount = 0;
 };
 
 /// Die Kurve nach Schroeder von Teilton `t` ueber die Rahmen [von, ende), abgetastet auf dem Raster `rasterS`
@@ -305,13 +305,13 @@ struct Abklingkurve
 /// `bodenDb` abgezogen, unter 0 gilt 0 (K6 a). `ende` darf hinter `bereichBis` liegen (das gemeinsame Ende zweier
 /// Kurven, K6 a), nicht hinter `pegelDb`; die Kurve endet frueher, wo nach dem Abzug keine Energie mehr kommt.
 /// Gueltig bis `randS` vor dem Ende (K6-1 a). Leer, wenn der Bereich keinen Rasterpunkt oder keine Energie hat.
-Abklingkurve schroederKurve(const Teilton& t, double schrittS, std::size_t von, std::size_t ende, double rasterS = 0.05,
-                                   bool bodenAbziehen = true, double randS = 1.0);
+DecayCurve schroederCurve(const Partial& t, double stepS, std::size_t from, std::size_t end, double gridS = 0.05,
+                                   bool subtractFloor = true, double marginS = 1.0);
 
 /// Die Autokovarianz des Rests der Huellkurve um ihren glatten Verlauf (K3 a, Anteil Schwebung; S155).
-struct Autokovarianz
+struct Autocovariance
 {
-    double rasterS = 0.0;
+    double gridS = 0.0;
     /// C(τ) in dB² fuer τ = 0, rasterS, 2·rasterS, …
     std::vector<double> db2;
 };
@@ -321,15 +321,15 @@ struct Autokovarianz
 /// hoechstens die Haelfte des Bereichs,
 /// auf dem Raster `rasterS`. Eine Schwebung mit Tiefe D (Spitze zu Spitze, sinusfoermig in dB) und Frequenz f gibt
 /// C(τ) ≈ (D²/8)·cos(2π·f·τ); eine Schwebung langsamer als 1/`glattS` folgt teils dem glatten Verlauf.
-Autokovarianz autokovarianz(const Teilton& t, double schrittS, std::size_t von, std::size_t bis, double bisS = 2.0,
-                                   double rasterS = 0.02, double glattS = 2.0);
+Autocovariance autocovariance(const Partial& t, double stepS, std::size_t from, std::size_t to, double toS = 2.0,
+                                   double gridS = 0.02, double smoothS = 2.0);
 
 /// Wie viele Abtastwerte vor einer Blende am Ende liegen (Befund S152: jede Datei von *Salamander*
 /// ist am Ende ausgeblendet; alle Teiltoene fallen dort gemeinsam steil). Gemessen am breitbandigen
 /// Pegel in Rahmen von 50 ms: eine Gerade durch 40–70 % der Datei; die Blende beginnt, wo der Pegel
 /// danach bis zum Ende mehr als 3 dB unter ihr bleibt — zwei Stufen oder ein Boden liegen darueber.
 /// Zurueck eine Sekunde vor diese Stelle, nicht vor 70 %; ohne Blende die ganze Laenge.
-std::size_t endeVorBlende(std::span<const double> ton, int rate);
+std::size_t endBeforeFade(std::span<const double> tone, int rate);
 
 // ---------------------------------------------------------------------------------------
 // Groessen des ganzen Tons (31d-3): Pegel, Direktschall, Terzbaender, Phantomteiltoene.
@@ -338,34 +338,34 @@ std::size_t endeVorBlende(std::span<const double> ton, int rate);
 
 /// Der Pegel des Tons in den ersten `dauerS` nach dem Einsatz (Effektivwert in dB, 0 dB = ein
 /// Sinus der Amplitude 1).
-double pegelZuBeginn(std::span<const double> ton, int rate, double einsatzS, double dauerS = 0.3);
+double levelAtStart(std::span<const double> tone, int rate, double onsetS, double durationS = 0.3);
 
 /// Der Direktschall als Befund (SB1 a): die Energie der ersten `kurzS` nach dem Einsatz gegen die
 /// der folgenden bis `langS`, je Zeit, in dB — ein Schlag vor dem Einschwingen der Teiltoene hebt sie.
-double direktschallDb(std::span<const double> ton, int rate, double einsatzS, double kurzS = 0.005, double langS = 0.05);
+double directSoundDb(std::span<const double> tone, int rate, double onsetS, double shortS = 0.005, double longS = 0.05);
 
 /// Die Mitten der Terzbaender von 31,5 Hz bis 10 kHz (1000·2^(i/3), i = −15 … 10).
-std::vector<double> terzMitten();
+std::vector<double> thirdOctaveCenters();
 
 /// Der Pegel je Terzband (`terzMitten`) ueber `dauerS` ab dem Einsatz: die Leistung des Spektrums
 /// (Hann) im Band, in dB — fuer die geglaettete Klangfarbe des Bodens (UF6 a). Nur Verhaeltnisse
 /// zaehlen; gleich gerechnet fuer Aufnahme und Modell.
-std::vector<double> terzPegel(std::span<const double> ton, int rate, double einsatzS, const lumi::core_models::Fft& fft,
-                                     double dauerS = 1.0);
+std::vector<double> thirdOctaveLevels(std::span<const double> tone, int rate, double onsetS, const lumi::core_models::Fft& fft,
+                                     double durationS = 1.0);
 
 /// Ein Phantomteilton: die Summe f_(n/2) + f_(n/2) der Laengsschwingung neben dem Querteilton n.
 struct Phantom
 {
     int n = 0;
-    double frequenz = 0.0;
-    double abstandDb = 0.0;  ///< Pegel gegen den Querteilton n
+    double frequency = 0.0;
+    double distanceDb = 0.0;  ///< Pegel gegen den Querteilton n
 };
 
 /// Die Phantomteiltoene bei 2·f_(n/2) fuer gerade n bis `bisN`, je gegen den Querteilton n, aus einem
 /// Spektrum ueber bis zu `dauerS` ab 50 ms nach dem Einsatz (Blackman-Harris, zweimal aufgefuellt).
 /// Gezaehlt nur, wo beide Spitzen mindestens vier Bins des Fensters auseinander liegen und die
 /// Phantomspitze 10 dB ueber dem Median des Spektrums steht (`bridgeAngle`, Messplan Tabelle A).
-std::vector<Phantom> phantome(std::span<const double> ton, int rate, const Ergebnis& e, const lumi::core_models::Fft& fft,
-                                     int bisN = 20, double dauerS = 4.0);
+std::vector<Phantom> phantoms(std::span<const double> tone, int rate, const Result& e, const lumi::core_models::Fft& fft,
+                                     int toN = 20, double durationS = 4.0);
 
 }  // namespace lumi::messung

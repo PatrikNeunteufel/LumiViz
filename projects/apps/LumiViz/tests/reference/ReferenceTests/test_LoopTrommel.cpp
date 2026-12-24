@@ -57,18 +57,18 @@
 
 using namespace lumi::loop;
 namespace core_models = lumi::core_models;
-namespace trommel = lumi::core_models::trommel;
+namespace drum = lumi::core_models::drum;
 
 namespace
 {
 
-QString dateiVon(const trommel::Vorlage& v)
+QString dateiVon(const drum::Preset& v)
 {
     return QStringLiteral("asset/loop/instruments/") + QString::fromStdString(v.name) + QStringLiteral(".lvinst");
 }
 
 /// Ohne Pedale (eine Trommel hat keinen Daempfer; den Umfang traegt seit KL4 a die Tafel).
-Tastatur tastaturVon(const trommel::TrommelSpiel& s)
+Tastatur tastaturVon(const drum::DrumPerformance& s)
 {
     Tastatur t;
     t.links = PedalArt::Keins;
@@ -80,18 +80,18 @@ Tastatur tastaturVon(const trommel::TrommelSpiel& s)
 }
 
 /// Das Instrument einer Vorlage, wie es das Programm schreibt.
-Instrument instrumentVon(const trommel::Vorlage& v)
+Instrument instrumentVon(const drum::Preset& v)
 {
     Instrument i;
-    i.titel = QString::fromStdString(v.titel);
+    i.titel = QString::fromStdString(v.title);
     Schicht s;
-    s.name = QString::fromStdString(v.titel);
-    s.kernName = QString::fromUtf8(trommel::kKernName.data(), static_cast<qsizetype>(trommel::kKernName.size()));
-    s.kernWerte = trommel::werteVon(v);  // mit den Quellen der Vorlage (QM1 a)
+    s.name = QString::fromStdString(v.title);
+    s.kernName = QString::fromUtf8(drum::kCoreName.data(), static_cast<qsizetype>(drum::kCoreName.size()));
+    s.kernWerte = drum::valuesOf(v);  // mit den Quellen der Vorlage (QM1 a)
     std::vector<std::string> fehler;
     richteSchicht(s, &fehler);
     i.schichten[0] = s;
-    i.tastatur = tastaturVon(v.spiel);
+    i.tastatur = tastaturVon(v.performance);
     return i;
 }
 
@@ -131,7 +131,7 @@ IcBezug icBezug()
 TEST_CASE("Loop Trommel 34h die mitgelieferten Trommeln tragen ihre Vorlage")
 {
     if (qEnvironmentVariableIntValue("LUMIVIZ_TROMMEL_INSTRUMENTE_SCHREIBEN") == 1)
-        for (const trommel::Vorlage& v : trommel::vorlagen())
+        for (const drum::Preset& v : drum::templates())
         {
             QFile aus(dateiVon(v));
             REQUIRE_MESSAGE(aus.open(QIODevice::WriteOnly | QIODevice::Truncate), "asset/loop/instruments nicht gefunden — aus dem Projekt-Root starten");
@@ -141,9 +141,9 @@ TEST_CASE("Loop Trommel 34h die mitgelieferten Trommeln tragen ihre Vorlage")
 
     const IcBezug ic = icBezug();
     REQUIRE_MESSAGE(ic.bezug.size() == 7, "werte/trommel_ic.txt fehlt");
-    const core_models::ParameterTable& tafel = trommel::kernTyp().table;
+    const core_models::ParameterTable& tafel = drum::coreType().table;
     int geprueft = 0;
-    for (const trommel::Vorlage& v : trommel::vorlagen())
+    for (const drum::Preset& v : drum::templates())
     {
         CAPTURE(v.name);
         QFile datei(dateiVon(v));
@@ -156,12 +156,12 @@ TEST_CASE("Loop Trommel 34h die mitgelieferten Trommeln tragen ihre Vorlage")
         CHECK(s.kernName == QStringLiteral("membrane"));
         CHECK(s.koerper.isEmpty());
         REQUIRE(ist.tastatur.has_value());
-        CHECK(*ist.tastatur == tastaturVon(v.spiel));
+        CHECK(*ist.tastatur == tastaturVon(v.performance));
         CHECK(core_models::isUnmeasured(tafel, s.kernWerte));
         ++geprueft;
 
         // die Werte der Vorlage (gerichtet), ohne den Bezug
-        core_models::Values soll = trommel::werteAus(v.spiel);
+        core_models::Values soll = drum::valuesFrom(v.performance);
         CHECK(core_models::sanitizeValues(tafel, soll).empty());
         for (const core_models::ParameterSpec& a : tafel.values)
         {
@@ -173,13 +173,13 @@ TEST_CASE("Loop Trommel 34h die mitgelieferten Trommeln tragen ihre Vorlage")
         }
 
         // der Bezug Bit fuer Bit wie IC `normiere`, der Ton ff an der Mitte Bit fuer Bit wie der IC-Abdruck
-        CHECK(hexVon(s.kernWerte.number(tafel.referenceValue)) == ic.bezug.at(v.spiel.name));
-        const std::shared_ptr<const core_models::ToneCore> k = core_models::kerne().create(trommel::kKernName, s.kernWerte);
+        CHECK(hexVon(s.kernWerte.number(tafel.referenceValue)) == ic.bezug.at(v.performance.name));
+        const std::shared_ptr<const core_models::ToneCore> k = core_models::cores().create(drum::kCoreName, s.kernWerte);
         REQUIRE(k != nullptr);
-        const int note = (v.spiel.note + v.spiel.noteMax) / 2;
+        const int note = (v.performance.note + v.performance.noteMax) / 2;
         std::vector<float> ton;
         k->compute(core_models::singleNote(note, 440.0 * std::exp2((note - 69) / 12.0), 0, 12000, 24000, 48000.0), ton);
-        CHECK(core_models::fingerprint(ton) == ic.abdruck.at("trommel_" + v.spiel.name + "_ff"));
+        CHECK(core_models::fingerprint(ton) == ic.abdruck.at("trommel_" + v.performance.name + "_ff"));
     }
     CHECK(geprueft == 7);
 }
@@ -428,11 +428,11 @@ TEST_CASE("Loop Trommel 34h-6 Hoerproben (LUMIVIZ_34H_WAV) — Liste fuer HoerTe
                                   {QStringLiteral("frage"), frage},
                                   {QStringLiteral("pole"), QJsonArray{QStringLiteral("nein"), QStringLiteral("ja")}}});
     };
-    for (const trommel::Vorlage& v : trommel::vorlagen())
+    for (const drum::Preset& v : drum::templates())
     {
         const Instrument inst = liesInstrument(QString::fromStdString(v.name));
-        std::vector<int> lagen{(v.spiel.note + v.spiel.noteMax) / 2};
-        if (v.spiel.stimmbar) lagen = {v.spiel.note, (v.spiel.note + v.spiel.noteMax) / 2, v.spiel.noteMax};
+        std::vector<int> lagen{(v.performance.note + v.performance.noteMax) / 2};
+        if (v.performance.tunable) lagen = {v.performance.note, (v.performance.note + v.performance.noteMax) / 2, v.performance.noteMax};
         for (const int hoehe : lagen)
             for (const Staerke& st : staerken)
                 einzeln(ablegen(inst, inst.titel, hoehe, st, QString(), {}, QStringLiteral("ic")),
@@ -534,12 +534,12 @@ TEST_CASE("Loop Trommel 34h-6 Rechenzeit: je Trommel der Anteil an der Echtzeit 
     };
     double schwerst = 0.0;
     std::string welcher;
-    for (const trommel::Vorlage& v : trommel::vorlagen())
+    for (const drum::Preset& v : drum::templates())
     {
         const Instrument inst = liesInstrument(QString::fromStdString(v.name));
-        const std::shared_ptr<const core_models::ToneCore> k = core_models::kerne().create(trommel::kKernName, inst.schichten[0].kernWerte);
+        const std::shared_ptr<const core_models::ToneCore> k = core_models::cores().create(drum::kCoreName, inst.schichten[0].kernWerte);
         REQUIRE(k != nullptr);
-        const int note = (v.spiel.note + v.spiel.noteMax) / 2;
+        const int note = (v.performance.note + v.performance.noteMax) / 2;
         const double a = anteil(*k, core_models::singleNote(note, 440.0 * std::exp2((note - 69) / 12.0), 0, 24000, 96000, 48000.0));
         MESSAGE(v.name << " ff an " << note << ": " << 100.0 * a << " % der Echtzeit");
         if (a > schwerst)
@@ -548,7 +548,7 @@ TEST_CASE("Loop Trommel 34h-6 Rechenzeit: je Trommel der Anteil an der Echtzeit 
             welcher = v.name;
         }
     }
-    const std::shared_ptr<const core_models::ToneCore> f = core_models::kerne().create("hammerString", core_models::defaults(core_models::kerne().type("hammerString")->table));
+    const std::shared_ptr<const core_models::ToneCore> f = core_models::cores().create("hammerString", core_models::defaults(core_models::cores().type("hammerString")->table));
     REQUIRE(f != nullptr);
     const double fl = anteil(*f, core_models::singleNote(21, 27.5, 0, 4 * 48000, static_cast<core_models::Frames>(4.8 * 48000), 48000.0));
     MESSAGE("schwerster Ton: " << welcher << " " << 100.0 * schwerst << " % der Echtzeit, " << schwerst / fl << " x Fluegel (A0 " << 100.0 * fl << " %)");

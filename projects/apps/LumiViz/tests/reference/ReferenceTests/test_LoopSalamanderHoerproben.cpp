@@ -80,7 +80,7 @@
 #include <string>
 #include <vector>
 
-using namespace lumi::messung;
+using namespace lumi::measure;
 
 namespace
 {
@@ -89,30 +89,30 @@ constexpr double kZielLufs = -23.0;
 constexpr int kRate = modelltest::kRate;
 
 /// Die Vorgabe vor 31d-4 (Stand 339d40a2): die Groessen, die 31d-4 gesetzt hat, wie sie vorher waren.
-lumi::core_models::hammer::HammerSaite vorgabeVor31d()
+lumi::core_models::hammer::HammerString vorgabeVor31d()
 {
-    lumi::core_models::hammer::HammerSaite s = lumi::core_models::hammer::hammerSaiteVorgabe();
-    s.inharmonizitaet.points.clear();
+    lumi::core_models::hammer::HammerString s = lumi::core_models::hammer::defaultHammerString();
+    s.inharmonicity.points.clear();
     for (const int m : {21, 33, 45, 57, 69, 81, 93, 105, 108})
-        s.inharmonizitaet.points.push_back({m, lumi::core_models::hammer::rigaudB(m, lumi::core_models::hammer::kRigaudBassSteigung, lumi::core_models::hammer::kRigaudBassAchse)});
-    s.stegWinkelGrad = {{{21, 2.0}, {108, 2.0}}, {}};
-    s.abklingS = {{{21, 25.0}, {33, 20.0}, {45, 15.0}, {57, 10.0}, {69, 6.0}, {81, 3.0}, {93, 1.5}, {105, 0.7}, {108, 0.5}}, {}};
-    s.abklingSpaetS = {{{21, 75.0}, {33, 60.0}, {45, 45.0}, {57, 30.0}, {69, 18.0}, {81, 9.0}, {93, 4.5}, {105, 2.1}, {108, 1.5}}, {}};
-    s.abklingHoch = {{{21, 0.2}, {108, 0.2}}, {}};
-    s.verstimmungCent = {{{21, 1.0}, {108, 1.0}}, {}};
+        s.inharmonicity.points.push_back({m, lumi::core_models::hammer::rigaudB(m, lumi::core_models::hammer::kRigaudBassSlope, lumi::core_models::hammer::kRigaudBassIntercept)});
+    s.bridgeAngleDegrees = {{{21, 2.0}, {108, 2.0}}, {}};
+    s.decayS = {{{21, 25.0}, {33, 20.0}, {45, 15.0}, {57, 10.0}, {69, 6.0}, {81, 3.0}, {93, 1.5}, {105, 0.7}, {108, 0.5}}, {}};
+    s.decayLateS = {{{21, 75.0}, {33, 60.0}, {45, 45.0}, {57, 30.0}, {69, 18.0}, {81, 9.0}, {93, 4.5}, {105, 2.1}, {108, 1.5}}, {}};
+    s.decayHigh = {{{21, 0.2}, {108, 0.2}}, {}};
+    s.detuneCent = {{{21, 1.0}, {108, 1.0}}, {}};
     return s;
 }
 
 /// Der Pegel zu Beginn eines Stereotons (beide Kanaele zusammen), in dB.
 double pegel(const std::vector<float>& stereo)
 {
-    auto [l, r] = trenne(stereo);
+    auto [l, r] = separate(stereo);
     for (std::size_t i = 0; i < l.size(); ++i) l[i] = 0.5 * (l[i] + r[i]);
     double spitze = 0.0;
     for (const double x : l) spitze = std::max(spitze, std::abs(x));
     std::size_t einsatz = 0;
     while (einsatz < l.size() && std::abs(l[einsatz]) <= 0.01 * spitze) ++einsatz;
-    return pegelZuBeginn(l, kRate, static_cast<double>(einsatz) / kRate);
+    return levelAtStart(l, kRate, static_cast<double>(einsatz) / kRate);
 }
 
 /// Auf `frames` geschnitten, die letzten 50 ms ausgeblendet, auf `kZielLufs` gestellt; zurueck die Verstaerkung in dB.
@@ -166,17 +166,17 @@ std::vector<float> folge(const std::vector<std::vector<float>>& teile)
     return f;
 }
 
-SalamanderTaste taste(int midi)
+SalamanderKey taste(int midi)
 {
-    for (const SalamanderTaste& t : salamanderTasten())
+    for (const SalamanderKey& t : salamanderKeys())
         if (t.midi == midi) return t;
-    return SalamanderTaste{};
+    return SalamanderKey{};
 }
 
 /// Eine Ebene von Salamander als Stereo (48 kHz).
 std::vector<float> liesEbene(const std::filesystem::path& salamander, int midi, int ebene)
 {
-    const std::filesystem::path datei = salamanderDatei(salamander, taste(midi), ebene);
+    const std::filesystem::path datei = salamanderFile(salamander, taste(midi), ebene);
     const std::optional<lumi::audio::WavContent> wav = lumi::audio::readWavFile(datei);
     REQUIRE_MESSAGE(wav.has_value(), datei.string());
     REQUIRE(wav->rate == kRate);
@@ -199,10 +199,10 @@ int passendeEbene(const std::filesystem::path& salamander, const lumi::loop::Ins
                   double& abstand)
 {
     const double modellAbstand = pegel(rechne(modell, midi, stufe, 1.0)) - pegel(rechne(modell, midi, 0, 1.0));
-    const double laut = pegel(liesEbene(salamander, midi, kEbenen));
-    int ebene = kEbenen;
+    const double laut = pegel(liesEbene(salamander, midi, kLayers));
+    int ebene = kLayers;
     abstand = 1e9;
-    for (int e = 1; e <= kEbenen; ++e)
+    for (int e = 1; e <= kLayers; ++e)
     {
         const double d = std::abs(pegel(liesEbene(salamander, midi, e)) - laut - modellAbstand);
         if (d < abstand)
@@ -219,7 +219,7 @@ std::size_t framesVorBlende(const std::vector<float>& stereo)
 {
     std::vector<double> summe(stereo.size() / 2);
     for (std::size_t i = 0; i < summe.size(); ++i) summe[i] = static_cast<double>(stereo[2 * i]) + stereo[2 * i + 1];
-    return endeVorBlende(summe, kRate);
+    return endBeforeFade(summe, kRate);
 }
 
 /// Eine Kurve, an jeder Taste derselbe Wert.
@@ -247,13 +247,13 @@ std::string zahl(double wert, int stellen)
 }
 
 /// Der Stoss an einer Stufe wie im Rechenkern (`HammerTon.cpp`, US2 a): leise und laut an ihren Stufen, dazwischen linear.
-double stossBei(const lumi::core_models::hammer::HammerSaite& s, int midi, int stufe)
+double stossBei(const lumi::core_models::hammer::HammerString& s, int midi, int stufe)
 {
-    const double zwischen = std::clamp(static_cast<double>(stufe - lumi::core_models::hammer::kStossStufeLeise) /
-                                           (lumi::core_models::hammer::kStossStufeLaut - lumi::core_models::hammer::kStossStufeLeise),
+    const double zwischen = std::clamp(static_cast<double>(stufe - lumi::core_models::hammer::kImpulseLevelSoft) /
+                                           (lumi::core_models::hammer::kImpulseLevelLoud - lumi::core_models::hammer::kImpulseLevelSoft),
                                        0.0, 1.0);
-    const double leise = std::clamp(lumi::core_models::valueAtNote(s.stossLeise, midi, lumi::core_models::Scale::Linear), 0.0, 1.0);
-    const double laut = std::clamp(lumi::core_models::valueAtNote(s.stossLaut, midi, lumi::core_models::Scale::Linear), 0.0, 1.0);
+    const double leise = std::clamp(lumi::core_models::valueAtNote(s.impulseSoft, midi, lumi::core_models::Scale::Linear), 0.0, 1.0);
+    const double laut = std::clamp(lumi::core_models::valueAtNote(s.impulseLoud, midi, lumi::core_models::Scale::Linear), 0.0, 1.0);
     return leise + zwischen * (laut - leise);
 }
 
@@ -313,7 +313,7 @@ TEST_CASE("Loop Salamander 31d-5 Hoerproben (LUMIVIZ_31D_WAV)")
     REQUIRE_MESSAGE(lumi::loop::bodenVon(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
     lumi::loop::tonspeicher().leere();
 
-    const lumi::core_models::hammer::HammerSaite vorSaite = vorgabeVor31d();
+    const lumi::core_models::hammer::HammerString vorSaite = vorgabeVor31d();
     lumi::loop::Instrument vor = modelltest::fluegel(QStringLiteral("lib:steinway_d"), &vorSaite);
     fluegeltest::setzeUngedaempftAb(vor.schichten[0], 91);  // die Vorgabe vor D1 a
     const lumi::loop::Instrument nach = modelltest::fluegel(QStringLiteral("lib:steinway_d"));
@@ -425,7 +425,7 @@ TEST_CASE("Loop Salamander 31d-8 Hoerproben u, gamma, delta (LUMIVIZ_31D8_WAV)")
     REQUIRE_MESSAGE(lumi::loop::bodenVon(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
     lumi::loop::tonspeicher().leere();
 
-    const lumi::core_models::hammer::HammerSaite basis = lumi::core_models::hammer::hammerSaiteVorgabe();
+    const lumi::core_models::hammer::HammerString basis = lumi::core_models::hammer::defaultHammerString();
     const lumi::loop::Instrument vorgabe = modelltest::fluegel(QStringLiteral("lib:steinway_d"));
     enum class Groesse
     {
@@ -475,21 +475,21 @@ TEST_CASE("Loop Salamander 31d-8 Hoerproben u, gamma, delta (LUMIVIZ_31D8_WAV)")
         teile.push_back(std::move(sal));
         for (const double w : p.werte)
         {
-            lumi::core_models::hammer::HammerSaite saite = basis;
+            lumi::core_models::hammer::HammerString saite = basis;
             if (p.groesse == Groesse::Stoss)
             {
-                saite.stossLeise = ueberall(w);
-                saite.stossLaut = ueberall(w);
+                saite.impulseSoft = ueberall(w);
+                saite.impulseLoud = ueberall(w);
             }
             else if (p.groesse == Groesse::Winkel)
             {
-                saite.polarisationWinkelGrad = ueberall(w);
-                saite.polarisationCent = ueberall(3.0);
+                saite.polarizationAngleDegrees = ueberall(w);
+                saite.polarizationCent = ueberall(3.0);
             }
             else
             {
-                saite.polarisationWinkelGrad = ueberall(10.0);
-                saite.polarisationCent = ueberall(w);
+                saite.polarizationAngleDegrees = ueberall(10.0);
+                saite.polarizationCent = ueberall(w);
             }
             const lumi::loop::Instrument modell = modelltest::fluegel(QStringLiteral("lib:steinway_d"), &saite);
             teile.push_back(rechne(modell, p.midi, p.stufe, haltenS));
@@ -536,65 +536,65 @@ TEST_CASE("Loop Salamander HU1 Diagnose (LUMIVIZ_HU1_WAV)")
     const std::shared_ptr<const lumi::loop::BodenImKlang> boden = lumi::loop::bodenVon(QStringLiteral("lib:steinway_d"));
     REQUIRE_MESSAGE(boden, "steinway_d nicht gefunden — aus dem Projekt-Root starten");
     lumi::loop::tonspeicher().leere();
-    const std::optional<SalamanderWerte> gelesen = liesWerte("projects/apps/LumiViz/tests/common/TestSupport/werte/salamander_c5.txt");
+    const std::optional<SalamanderValues> gelesen = readValues("projects/apps/LumiViz/tests/common/TestSupport/werte/salamander_c5.txt");
     REQUIRE(gelesen.has_value());
-    const std::vector<TastenWerte> salamander = tastenWerteAus(*gelesen);
-    const auto salamanderAn = [&](int midi) -> const TastenWerte* {
-        for (const TastenWerte& w : salamander)
+    const std::vector<KeyValues> salamander = keyValuesFrom(*gelesen);
+    const auto salamanderAn = [&](int midi) -> const KeyValues* {
+        for (const KeyValues& w : salamander)
             if (w.midi == midi) return &w;
         return nullptr;
     };
     const auto spaetVon = [&](int midi, double sonst) {
-        const TastenWerte* w = salamanderAn(midi);
+        const KeyValues* w = salamanderAn(midi);
         if (w == nullptr) return sonst;
-        if (w->t60Spaet.anzahl > 0) return w->t60Spaet.wert;
-        for (const Wert& v : w->t60SpaetK)
-            if (v.anzahl > 0) return v.wert;
+        if (w->t60Late.count > 0) return w->t60Late.value;
+        for (const Value& v : w->t60LateK)
+            if (v.count > 0) return v.value;
         return sonst;
     };
     const auto hochVon = [&](int midi, double sonst) {
-        const TastenWerte* w = salamanderAn(midi);
-        return w != nullptr && w->highDecay.anzahl > 0 ? w->highDecay.wert : sonst;
+        const KeyValues* w = salamanderAn(midi);
+        return w != nullptr && w->highDecay.count > 0 ? w->highDecay.value : sonst;
     };
     const auto schreibe = [&](const std::string& name, std::span<const float> stereo) {
         REQUIRE(lumi::audio::schreibeWav(QString::fromStdU16String((ziel / name).u16string()), stereo, kRate,
                                          lumi::audio::WavDepth::Float32)
                     .geschrieben);
     };
-    const lumi::core_models::hammer::HammerSaite vorgabe = lumi::core_models::hammer::hammerSaiteVorgabe();
+    const lumi::core_models::hammer::HammerString vorgabe = lumi::core_models::hammer::defaultHammerString();
     constexpr int kStufe = -12;
     std::ostringstream liste;
     liste << std::fixed << std::setprecision(3) << "HU1 a: je Taste k<midi>_<fassung>.wav (Ton wie im Programm, Stereo, Pa in Einheiten von "
-          << lumi::core_models::hammer::kSchalldruckBezug << " Pa), k<midi>_<fassung>_kraft.wav (Kraft am Steg ohne Boden, in Einheiten von "
-          << lumi::core_models::hammer::kHammerKraftBezug << " N, beide Kanaele gleich), k<midi>_boden.wav (Antwort des Bodens, Pa/N). Stufe " << kStufe
+          << lumi::core_models::hammer::kSoundPressureReference << " Pa), k<midi>_<fassung>_kraft.wav (Kraft am Steg ohne Boden, in Einheiten von "
+          << lumi::core_models::hammer::kHammerForceReference << " N, beide Kanaele gleich), k<midi>_boden.wav (Antwort des Bodens, Pa/N). Stufe " << kStufe
           << ".\n";
     for (const int midi : {21, 36, 60, 84, 108})
     {
         CAPTURE(midi);
         const double haltenS = midi <= 36 ? 18.0 : midi <= 60 ? 12.0 : midi <= 84 ? 6.0 : 3.0;
         const auto frames = static_cast<std::size_t>(haltenS * kRate);
-        const double decayVorgabe = lumi::core_models::valueAtNote(vorgabe.abklingS, midi, lumi::core_models::Scale::Logarithmic);
+        const double decayVorgabe = lumi::core_models::valueAtNote(vorgabe.decayS, midi, lumi::core_models::Scale::Logarithmic);
         const double spaetS = spaetVon(midi, 7.0 * decayVorgabe);
         const double hochSal = hochVon(midi, 0.0);
         const auto ueberallWert = [](double wert) { return lumi::core_models::Curve{{{21, wert}, {108, wert}}, {}}; };
-        std::vector<std::pair<std::string, lumi::core_models::hammer::HammerSaite>> fassungen;
+        std::vector<std::pair<std::string, lumi::core_models::hammer::HammerString>> fassungen;
         fassungen.emplace_back("vorgabe", vorgabe);
         fassungen.emplace_back("vor31d", vorgabeVor31d());
-        lumi::core_models::hammer::HammerSaite spaet = vorgabe;
-        spaet.abklingSpaetS.deviations = {{midi, spaetS}};
+        lumi::core_models::hammer::HammerString spaet = vorgabe;
+        spaet.decayLateS.deviations = {{midi, spaetS}};
         fassungen.emplace_back("spaet_sal", spaet);
-        lumi::core_models::hammer::HammerSaite stoss = spaet;
-        stoss.stossLeise = ueberallWert(0.25);
-        stoss.stossLaut = ueberallWert(0.25);
+        lumi::core_models::hammer::HammerString stoss = spaet;
+        stoss.impulseSoft = ueberallWert(0.25);
+        stoss.impulseLoud = ueberallWert(0.25);
         fassungen.emplace_back("spaet_sal_u25", stoss);
-        lumi::core_models::hammer::HammerSaite pol = spaet;
-        pol.polarisationWinkelGrad = ueberallWert(10.0);
-        pol.polarisationCent = ueberallWert(3.0);
+        lumi::core_models::hammer::HammerString pol = spaet;
+        pol.polarizationAngleDegrees = ueberallWert(10.0);
+        pol.polarizationCent = ueberallWert(3.0);
         fassungen.emplace_back("spaet_sal_pol", pol);
         if (hochSal > 0.0)
         {
-            lumi::core_models::hammer::HammerSaite hoch = spaet;
-            hoch.abklingHoch.deviations = {{midi, hochSal}};
+            lumi::core_models::hammer::HammerString hoch = spaet;
+            hoch.decayHigh.deviations = {{midi, hochSal}};
             fassungen.emplace_back("spaet_sal_hoch", hoch);
         }
         // die Antwort des Bodens an dieser Taste
@@ -602,23 +602,23 @@ TEST_CASE("Loop Salamander HU1 Diagnose (LUMIVIZ_HU1_WAV)")
         REQUIRE(antwort);
         schreibe("k" + std::to_string(midi) + "_boden.wav", antwort->daten);
         liste << "MIDI " << midi << ": gehalten " << haltenS << " s; Vorgabe decay " << decayVorgabe << " s, lateDecay "
-              << lumi::core_models::valueAtNote(vorgabe.abklingSpaetS, midi, lumi::core_models::Scale::Logarithmic) << " s, highDecay "
-              << lumi::core_models::valueAtNote(vorgabe.abklingHoch, midi, lumi::core_models::Scale::Logarithmic) << ", detune "
-              << lumi::core_models::valueAtNote(vorgabe.verstimmungCent, midi, lumi::core_models::Scale::Linear) << " Cent, Saiten "
-              << lumi::core_models::hammer::chorAn(vorgabe, midi) << "; Salamander lateDecay " << spaetS << " s, highDecay " << hochSal
+              << lumi::core_models::valueAtNote(vorgabe.decayLateS, midi, lumi::core_models::Scale::Logarithmic) << " s, highDecay "
+              << lumi::core_models::valueAtNote(vorgabe.decayHigh, midi, lumi::core_models::Scale::Logarithmic) << ", detune "
+              << lumi::core_models::valueAtNote(vorgabe.detuneCent, midi, lumi::core_models::Scale::Linear) << " Cent, Saiten "
+              << lumi::core_models::hammer::courseAt(vorgabe, midi) << "; Salamander lateDecay " << spaetS << " s, highDecay " << hochSal
               << "; Antwort des Bodens " << antwort->frames() << " Frames\n";
         for (const auto& [name, saite] : fassungen)
         {
             // die Kraft am Steg (ohne Boden)
-            lumi::core_models::hammer::HammerAnschlag a;
-            a.taste = midi;
-            a.hz = tastenFrequenz(midi);
-            a.stufe = kStufe;
-            a.halten = static_cast<std::int64_t>(frames);
-            a.gedaempft = midi < lumi::core_models::hammer::kUngedaempftAbVorgabe;
+            lumi::core_models::hammer::HammerStrike a;
+            a.key = midi;
+            a.hz = keyFrequency(midi);
+            a.velocityLevel = kStufe;
+            a.hold = static_cast<std::int64_t>(frames);
+            a.damped = midi < lumi::core_models::hammer::kDefaultUndampedFrom;
             a.rate = kRate;
             std::vector<float> mono;
-            lumi::core_models::hammer::rechneHammerTon(saite, a, mono, static_cast<std::int64_t>(frames));
+            lumi::core_models::hammer::computeHammerTone(saite, a, mono, static_cast<std::int64_t>(frames));
             std::vector<float> kraft(2 * mono.size());
             for (std::size_t i = 0; i < mono.size(); ++i) kraft[2 * i] = kraft[2 * i + 1] = mono[i];
             schreibe("k" + std::to_string(midi) + "_" + name + "_kraft.wav", kraft);
@@ -667,14 +667,14 @@ TEST_CASE("Loop Salamander PV1 Hoerproben Vorgabe und Suche (LUMIVIZ_PV1_WAV)")
         optionen = modelltest::liesSuchOptionen(bester);
     }
     REQUIRE(optionen.has_value());
-    const std::optional<Strukturen> strukturen = liesStruktur(kStrukturDatei);
-    const std::optional<Ziele> ziele = liesZiele(kZielDatei);
-    const HoerschwellenGelesen schwellen = liesHoerschwellen(kHoerschwellenDatei);
+    const std::optional<Structures> strukturen = readStructure(kStrukturDatei);
+    const std::optional<Targets> ziele = readTargets(kZielDatei);
+    const LoadedHearingThresholds schwellen = readHearingThresholds(kHoerschwellenDatei);
     REQUIRE(strukturen.has_value());
     REQUIRE(ziele.has_value());
-    REQUIRE_MESSAGE(schwellen.werte.has_value(), schwellen.fehler);
+    REQUIRE_MESSAGE(schwellen.values.has_value(), schwellen.errorText);
     const std::vector<int> suchTasten{33, 48, 60, 66, 81, 84};  // die Tasten der Probe (ZF8 a), wie im Lauf
-    modelltest::Suchraum raum = modelltest::suchraum(lumi::core_models::hammer::hammerSaiteVorgabe(), suchTasten, *strukturen, *optionen);
+    modelltest::Suchraum raum = modelltest::suchraum(lumi::core_models::hammer::defaultHammerString(), suchTasten, *strukturen, *optionen);
     (void)modelltest::setzeDetuneAus(ergebnis, raum);
     (void)modelltest::setzeFestAus(ergebnis, raum, "delta");
     REQUIRE(x.size() == raum.zahl());
@@ -683,8 +683,8 @@ TEST_CASE("Loop Salamander PV1 Hoerproben Vorgabe und Suche (LUMIVIZ_PV1_WAV)")
     const std::string text = gelesen.str();
     REQUIRE_MESSAGE(text.find(modelltest::kurvenText(raum, x)) != std::string::npos, "die Kurven weichen vom Abschnitt Kurven der Datei ab");
 
-    const lumi::core_models::hammer::HammerSaite& vorgabeSaite = lumi::core_models::hammer::hammerSaiteVorgabe();
-    const lumi::core_models::hammer::HammerSaite sucheSaite = modelltest::saiteAus(raum, x);
+    const lumi::core_models::hammer::HammerString& vorgabeSaite = lumi::core_models::hammer::defaultHammerString();
+    const lumi::core_models::hammer::HammerString sucheSaite = modelltest::saiteAus(raum, x);
     const lumi::loop::Instrument vorgabe = modelltest::fluegelMit(vorgabeSaite);
     const lumi::loop::Instrument suche = modelltest::fluegelMit(sucheSaite);
 
@@ -724,39 +724,39 @@ TEST_CASE("Loop Salamander PV1 Hoerproben Vorgabe und Suche (LUMIVIZ_PV1_WAV)")
     for (const auto& t : tasten)
     {
         CAPTURE(t.midi);
-        const TastenSumme v = vergleiche(t.midi, ziele->at(t.midi), modelltest::modellAn(vorgabeSaite, t.midi, strukturen->at(t.midi)));
-        const TastenSumme s = vergleiche(t.midi, ziele->at(t.midi), modelltest::modellAn(sucheSaite, t.midi, strukturen->at(t.midi)));
-        CHECK(s.summe == doctest::Approx(summeAusDatei(text, t.midi)).epsilon(2e-4));
-        REQUIRE(v.groessen.size() == s.groessen.size());
+        const KeySum v = compare(t.midi, ziele->at(t.midi), modelltest::modellAn(vorgabeSaite, t.midi, strukturen->at(t.midi)));
+        const KeySum s = compare(t.midi, ziele->at(t.midi), modelltest::modellAn(sucheSaite, t.midi, strukturen->at(t.midi)));
+        CHECK(s.sum == doctest::Approx(summeAusDatei(text, t.midi)).epsilon(2e-4));
+        REQUIRE(v.quantities.size() == s.quantities.size());
 
-        liste << "\n== " << t.name << " (MIDI " << t.midi << ", " << lumi::core_models::hammer::chorAn(vorgabeSaite, t.midi) << " Saiten) ==\n"
+        liste << "\n== " << t.name << " (MIDI " << t.midi << ", " << lumi::core_models::hammer::courseAt(vorgabeSaite, t.midi) << " Saiten) ==\n"
               << "Kurven an der Taste, Vorgabe -> Suche:";
         for (const modelltest::SuchKurve& k : raum.kurven)
             liste << ' ' << k.name << ' ' << zahl(lumi::core_models::valueAtNote(vorgabeSaite.*k.feld, t.midi, k.skala()), 3) << " -> "
                   << zahl(lumi::core_models::valueAtNote(sucheSaite.*k.feld, t.midi, k.skala()), 3) << ';';
-        liste << "\nSumme r^2 Vorgabe " << zahl(v.summe, 1) << ", Suche " << zahl(s.summe, 1) << '\n';
+        liste << "\nSumme r^2 Vorgabe " << zahl(v.sum, 1) << ", Suche " << zahl(s.sum, 1) << '\n';
         for (const char* gehoer : {"Laenge", "Nachklang", "Schwebung", "sonst"})
         {
             int zahlGroessen = 0;
             int trifftV = 0;
             int trifftS = 0;
             std::ostringstream zeilen;
-            for (std::size_t i = 0; i < v.groessen.size(); ++i)
+            for (std::size_t i = 0; i < v.quantities.size(); ++i)
             {
-                const Abweichung& a = v.groessen[i];
-                const Abweichung& b = s.groessen[i];
-                REQUIRE(a.groesse == b.groesse);
-                if (std::string(gehoerVon(a.groesse)) != gehoer) continue;
-                const bool hv = hoerbarGetroffen(*schwellen.werte, a);
-                const bool hs = hoerbarGetroffen(*schwellen.werte, b);
+                const Deviation& a = v.quantities[i];
+                const Deviation& b = s.quantities[i];
+                REQUIRE(a.size == b.size);
+                if (std::string(gehoerVon(a.size)) != gehoer) continue;
+                const bool hv = audiblyHit(*schwellen.values, a);
+                const bool hs = audiblyHit(*schwellen.values, b);
                 ++zahlGroessen;
                 trifftV += hv ? 1 : 0;
                 trifftS += hs ? 1 : 0;
-                const char* einheit = a.skala == Skala::Faktor ? " s" : a.skala == Skala::Cent ? " Cent" : " dB";
-                const auto wert = [&](const Abweichung& w, bool h) {
-                    return w.fehlt ? std::string("fehlt") : zahl(w.modell, 2) + einheit + (h ? " (h)" : "");
+                const char* einheit = a.scale == Scale::Factor ? " s" : a.scale == Scale::Cent ? " Cent" : " dB";
+                const auto wert = [&](const Deviation& w, bool h) {
+                    return w.missing ? std::string("fehlt") : zahl(w.model, 2) + einheit + (h ? " (h)" : "");
                 };
-                zeilen << "    " << std::left << std::setw(18) << a.groesse << std::right << " Salamander " << zahl(a.ziel, 2) << einheit
+                zeilen << "    " << std::left << std::setw(18) << a.size << std::right << " Salamander " << zahl(a.target, 2) << einheit
                        << " | Vorgabe " << wert(a, hv) << " | Suche " << wert(b, hs) << '\n';
             }
             if (zahlGroessen == 0) continue;
@@ -856,8 +856,8 @@ TEST_CASE("Loop Salamander 31i Spruenge von Taste zu Taste (LUMIVIZ_31I_SPRUENGE
     const auto messe = [](const std::vector<float>& stereo) {
         std::vector<double> mono(stereo.size() / 2);
         for (std::size_t i = 0; i < mono.size(); ++i) mono[i] = 0.5 * (static_cast<double>(stereo[2 * i]) + stereo[2 * i + 1]);
-        mono.resize(std::min(mono.size(), endeVorBlende(mono, kRate)));
-        const std::array<double, 3> z = huellkurveZeiten(mono, kRate);
+        mono.resize(std::min(mono.size(), endBeforeFade(mono, kRate)));
+        const std::array<double, 3> z = envelopeTimes(mono, kRate);
         // die erste Sekunde in LUFS, beide Kanaele fuer sich: der Pegel der Summe haengt an der Phase zwischen ihnen
         const std::vector<float> anfang(stereo.begin(), stereo.begin() + static_cast<std::ptrdiff_t>(std::min<std::size_t>(stereo.size(), 2 * kRate)));
         const double lautheit = lumi::audio::measureLoudness(anfang, kRate).lufs;

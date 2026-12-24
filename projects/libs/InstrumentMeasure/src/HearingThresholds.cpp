@@ -6,62 +6,62 @@
  */
 #include "InstrumentMeasure/HearingThresholds.hpp"
 
-namespace lumi::messung
+namespace lumi::measure
 {
 
-HoerschwellenGelesen liesHoerschwellen(const std::filesystem::path& pfad)
+LoadedHearingThresholds readHearingThresholds(const std::filesystem::path& filePath)
 {
-    HoerschwellenGelesen g;
-    std::ifstream ein(pfad, std::ios::binary);
-    if (!ein)
+    LoadedHearingThresholds g;
+    std::ifstream in(filePath, std::ios::binary);
+    if (!in)
     {
-        g.fehler = "Datei fehlt: " + pfad.string();
+        g.errorText = "Datei fehlt: " + filePath.string();
         return g;
     }
-    Hoerschwellen h;
-    std::string zeile;
-    int nummer = 0;
-    while (std::getline(ein, zeile))
+    HearingThresholds h;
+    std::string row;
+    int number = 0;
+    while (std::getline(in, row))
     {
-        ++nummer;
-        if (!zeile.empty() && zeile.back() == '\r') zeile.pop_back();
-        if (zeile.empty() || zeile.front() == '#') continue;
-        std::istringstream s(zeile);
+        ++number;
+        if (!row.empty() && row.back() == '\r') row.pop_back();
+        if (row.empty() || row.front() == '#') continue;
+        std::istringstream s(row);
         std::vector<std::string> f;
-        std::string teil;
-        while (std::getline(s, teil, '\t')) f.push_back(teil);
-        const auto kaputt = [&](const std::string& was) {
-            g.fehler = pfad.string() + " Zeile " + std::to_string(nummer) + ": " + was;
+        std::string part;
+        while (std::getline(s, part, '\t')) f.push_back(part);
+        const auto broken = [&](const std::string& was) {
+            g.errorText = filePath.string() + " Zeile " + std::to_string(number) + ": " + was;
             return g;
         };
-        if (f.size() < 4) return kaputt("weniger als vier Spalten");
-        Hoerschwelle w;
-        w.muster = f[0];
-        if (f[1] == "faktor") w.skala = HoerSkala::Faktor;
-        else if (f[1] == "db") w.skala = HoerSkala::Dezibel;
-        else if (f[1] == "ewert") w.skala = HoerSkala::Ewert;
-        else return kaputt("Skala " + f[1] + " unbekannt");
-        if (w.skala != HoerSkala::Ewert)
+        if (f.size() < 4) return broken("weniger als vier Spalten");
+        HearingThreshold w;
+        w.pattern = f[0];
+        if (f[1] == "faktor") w.scale = HearingScale::Factor;
+        else if (f[1] == "db") w.scale = HearingScale::Decibel;
+        else if (f[1] == "ewert") w.scale = HearingScale::Ewert;
+        else return broken("Skala " + f[1] + " unbekannt");
+        if (w.scale != HearingScale::Ewert)
         {
             try
             {
-                w.unten = std::stod(f[2]);
-                w.oben = std::stod(f[3]);
+                w.bottom = std::stod(f[2]);
+                w.top = std::stod(f[3]);
             }
             catch (const std::exception&)
             {
-                return kaputt("Grenzen keine Zahlen");
+                return broken("Grenzen keine Zahlen");
             }
         }
-        if (f.size() > 4) w.quelle = f[4];
-        h.zeilen.push_back(std::move(w));
+        if (f.size() > 4) w.source = f[4];
+        h.rows.push_back(std::move(w));
     }
-    if (h.zeilen.empty())
+    if (h.rows.empty())
     {
-        g.fehler = "keine Zeilen in " + pfad.string();
+        g.errorText = "keine Zeilen in " + filePath.string();
         return g;
     }
-    g.werte = std::move(h);
+    g.values = std::move(h);
     return g;
 }
 
@@ -83,40 +83,40 @@ double ewertD(double m)
     return 4.1;
 }
 
-bool ewertGleich(double a, double b)
+bool exponentEqual(double a, double b)
 {
-    const double klein = std::min(a, b);
-    const double gross = std::max(a, b);
-    if (gross < 0.87) return true;
-    const double mk = ewertM(klein);
-    return gross <= ewertPp(mk * std::pow(10.0, ewertD(mk) / 20.0));
+    const double tiny = std::min(a, b);
+    const double large = std::max(a, b);
+    if (large < 0.87) return true;
+    const double mk = ewertM(tiny);
+    return large <= ewertPp(mk * std::pow(10.0, ewertD(mk) / 20.0));
 }
 
-bool hoerbarGleich(const Hoerschwellen& schwellen, const std::string& groesse, double modell, double ziel)
+bool audiblySame(const HearingThresholds& thresholds, const std::string& size, double model, double target)
 {
-    const Hoerschwelle* h = schwellen.fuer(groesse);
+    const HearingThreshold* h = thresholds.findFor(size);
     if (h == nullptr) return false;
-    switch (h->skala)
+    switch (h->scale)
     {
-    case HoerSkala::Faktor:
+    case HearingScale::Factor:
     {
-        if (modell <= 0.0 || ziel <= 0.0) return false;
-        const double d = std::log(modell / ziel);
-        return -h->unten <= d && d <= h->oben;
+        if (model <= 0.0 || target <= 0.0) return false;
+        const double d = std::log(model / target);
+        return -h->bottom <= d && d <= h->top;
     }
-    case HoerSkala::Dezibel:
+    case HearingScale::Decibel:
     {
-        const double d = modell - ziel;
-        return -h->unten <= d && d <= h->oben;
+        const double d = model - target;
+        return -h->bottom <= d && d <= h->top;
     }
-    case HoerSkala::Ewert: return ewertGleich(modell, ziel);
+    case HearingScale::Ewert: return exponentEqual(model, target);
     }
     return false;
 }
 
-bool hoerbarGetroffen(const Hoerschwellen& schwellen, const Abweichung& a)
+bool audiblyHit(const HearingThresholds& thresholds, const Deviation& a)
 {
-    return !a.fehlt && (a.getroffen || hoerbarGleich(schwellen, a.groesse, a.modell, a.ziel));
+    return !a.missing && (a.hit || audiblySame(thresholds, a.size, a.model, a.target));
 }
 
 }  // namespace lumi::messung

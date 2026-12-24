@@ -37,7 +37,7 @@
 #include <string>
 #include <vector>
 
-using namespace lumi::messung;
+using namespace lumi::measure;
 using lumi::core_models::fft;
 using lumi::core_models::kLn1000;
 using lumi::core_models::sigmaFromT60;
@@ -94,24 +94,24 @@ TEST_CASE("InstrumentMeasure 34e Teiltonmessung an einem synthetischen Ton (Fall
         }
     }
     // nur zehn Teiltoene da: ohne Rauschen findet die Suche darueber Lecks des Fensters — die Grenze sagt es ihr
-    Einstellungen einst;
-    einst.hoechsterTeilton = 10;
-    const Ergebnis e = miss(ton, rate, f0 * std::sqrt(1.0 + b), fft(), einst);
-    REQUIRE(e.erkannt);
+    Settings einst;
+    einst.highestPartial = 10;
+    const Result e = miss(ton, rate, f0 * std::sqrt(1.0 + b), fft(), einst);
+    REQUIRE(e.detected);
     CHECK(e.b == doctest::Approx(b).epsilon(0.03));
     CHECK(e.f0 == doctest::Approx(f0).epsilon(1e-5));
-    const Teilton* t1 = e.teilton(1);
+    const Partial* t1 = e.partial(1);
     REQUIRE(t1 != nullptr);
-    REQUIRE(t1->abklingen.erkannt);
-    CHECK(t1->abklingen.t60Spaet == doctest::Approx(6.0).epsilon(0.03));
-    const Teilton* t4 = e.teilton(4);
+    REQUIRE(t1->decay.detected);
+    CHECK(t1->decay.t60Late == doctest::Approx(6.0).epsilon(0.03));
+    const Partial* t4 = e.partial(4);
     REQUIRE(t4 != nullptr);
-    CHECK(t4->abklingen.t60Spaet == doctest::Approx(6.0 / 1.9).epsilon(0.03));
-    const Teilton* t2 = e.teilton(2);
+    CHECK(t4->decay.t60Late == doctest::Approx(6.0 / 1.9).epsilon(0.03));
+    const Partial* t2 = e.partial(2);
     REQUIRE(t2 != nullptr);
-    REQUIRE(t2->schwebung.erkannt);
+    REQUIRE(t2->beating.detected);
     // die Huelle |cos(π·1,5·t)| schwebt mit 1,5 Hz
-    CHECK(t2->schwebung.frequenz == doctest::Approx(1.5).epsilon(0.02));
+    CHECK(t2->beating.frequency == doctest::Approx(1.5).epsilon(0.02));
 }
 
 TEST_CASE("InstrumentMeasure 34e B6 Modalfit: drei Moden ohne Reihe mit Rauschen −60 dB")
@@ -145,18 +145,18 @@ TEST_CASE("InstrumentMeasure 34e B6 Modalfit: drei Moden ohne Reihe mit Rauschen
 TEST_CASE("InstrumentMeasure 34g B6 Modalfit am Modell: die Moden eines gerechneten Xylophontons wiederfinden (1 : 3 : 9)")
 {
     // aus IC `rechnung/messung/test_messung.cpp:119-149` (`bb7e6d6`, J41) — in 34e zurueckgestellt (er braucht den Stab)
-    namespace stab = lumi::core_models::stab;
-    const stab::StabSpiel s = stab::baueVorgabeXylophon();
-    stab::StabAnschlag an;
+    namespace tonebar = lumi::core_models::tonebar;
+    const tonebar::ToneBarPerformance s = tonebar::buildDefaultXylophone();
+    tonebar::ToneBarStroke an;
     an.note = 72;
     an.hz = 523.25;
-    an.stufe = -12;
-    stab::StabSpiel ohneRohr = s;
-    ohneRohr.partner = stab::PartnerArt::Keiner;
+    an.velocityLevel = -12;
+    tonebar::ToneBarPerformance ohneRohr = s;
+    ohneRohr.partner = tonebar::PartnerArt::None;
     std::vector<float> ton;
-    stab::rechneStabTon(ohneRohr, an, ton, 48000);
+    tonebar::computeToneBarTone(ohneRohr, an, ton, 48000);
     std::vector<double> x(ton.begin() + 480, ton.end());
-    const stab::StabModen soll = stab::stabModen(ohneRohr, an);
+    const tonebar::ToneBarModes soll = tonebar::toneBarModes(ohneRohr, an);
     const std::vector<ModalfitMode> m = modalfit(x, 48000, 0, 12000, 8, 160);
     // die erste und dritte Mode des Modells mit ihren T60 (die zweite bekommt in der Mitte nichts)
     for (int k = 0; k < 3; k += 2)
@@ -164,15 +164,15 @@ TEST_CASE("InstrumentMeasure 34g B6 Modalfit am Modell: die Moden eines gerechne
         double beste = 1e9;
         const ModalfitMode* treffer = nullptr;
         for (const ModalfitMode& mm : m)
-            if (std::abs(mm.hz - soll.stab[static_cast<std::size_t>(k)].hz) < beste)
+            if (std::abs(mm.hz - soll.toneBar[static_cast<std::size_t>(k)].hz) < beste)
             {
-                beste = std::abs(mm.hz - soll.stab[static_cast<std::size_t>(k)].hz);
+                beste = std::abs(mm.hz - soll.toneBar[static_cast<std::size_t>(k)].hz);
                 treffer = &mm;
             }
         REQUIRE(treffer != nullptr);
         CAPTURE(k);
-        CHECK(treffer->hz == doctest::Approx(soll.stab[static_cast<std::size_t>(k)].hz).epsilon(1e-3));
-        CHECK(kLn1000 / treffer->sigma == doctest::Approx(soll.stab[static_cast<std::size_t>(k)].t60S).epsilon(0.03));
+        CHECK(treffer->hz == doctest::Approx(soll.toneBar[static_cast<std::size_t>(k)].hz).epsilon(1e-3));
+        CHECK(kLn1000 / treffer->sigma == doctest::Approx(soll.toneBar[static_cast<std::size_t>(k)].t60S).epsilon(0.03));
     }
 }
 
@@ -191,7 +191,7 @@ TEST_CASE("InstrumentMeasure 34e B2 Tonhoehe (YIN) und B3 Vibrato: 5,5 Hz, 30 Ce
         const double a = std::pow(10.0, amDb * mod / 20.0);
         x[i] = a * (std::sin(phase) + 0.5 * std::sin(2.0 * phase) + 0.25 * std::sin(3.0 * phase));
     }
-    const Tonhoehe t = tonhoehe(x, rate, 100.0, 1000.0);
+    const Pitch t = pitch(x, rate, 100.0, 1000.0);
     REQUIRE(t.hz.size() > 100);
     double mittel = 0.0;
     for (const double h : t.hz) mittel += std::log2(h);
@@ -207,12 +207,12 @@ TEST_CASE("InstrumentMeasure 34e B2 Tonhoehe (YIN) und B3 Vibrato: 5,5 Hz, 30 Ce
         for (std::size_t i = 0; i < n; ++i) s += x[ab + i] * x[ab + i];
         huelle.push_back(10.0 * std::log10(s / n));
     }
-    const Vibrato v = vibrato(t.hz, huelle, t.schrittS, 3.0, 10.0, 0.04);
-    REQUIRE(v.erkannt);
+    const Vibrato v = vibrato(t.hz, huelle, t.stepS, 3.0, 10.0, 0.04);
+    REQUIRE(v.detected);
     CHECK(v.rateHz == doctest::Approx(rateV).epsilon(0.02));
-    CHECK(v.tiefeCent == doctest::Approx(tiefe).epsilon(0.05));
-    CHECK(v.amTiefeDb == doctest::Approx(amDb).epsilon(0.1));
-    CHECK(std::abs(v.amPhaseGrad) < 20.0);
+    CHECK(v.depthCent == doctest::Approx(tiefe).epsilon(0.05));
+    CHECK(v.amDepthDb == doctest::Approx(amDb).epsilon(0.1));
+    CHECK(std::abs(v.amPhaseDegrees) < 20.0);
 }
 
 TEST_CASE("InstrumentMeasure 34e B1 Verfolgung, B4 Rest, B8 Gleiten")
@@ -231,9 +231,9 @@ TEST_CASE("InstrumentMeasure 34e B1 Verfolgung, B4 Rest, B8 Gleiten")
         periodisch += p * p;
         rauschen += r * r;
     }
-    const Verfolgung v = verfolgeTeiltoene(x, rate, fft(), 0.046, 0.01, -40.0);
+    const Tracking v = trackPartials(x, rate, fft(), 0.046, 0.01, -40.0);
     int gefunden = 0;
-    for (const Spur& s : v.spuren)
+    for (const Track& s : v.lanes)
     {
         double m = 0.0;
         for (const double h : s.hz) m += h;
@@ -242,7 +242,7 @@ TEST_CASE("InstrumentMeasure 34e B1 Verfolgung, B4 Rest, B8 Gleiten")
     }
     CHECK(gefunden == 3);
     const Rest r = rest(x, rate, v, fft());
-    CHECK(r.abstandDb == doctest::Approx(10.0 * std::log10(periodisch / rauschen)).epsilon(0.03));
+    CHECK(r.distanceDb == doctest::Approx(10.0 * std::log10(periodisch / rauschen)).epsilon(0.03));
     // Gleiten: f(t) = 150·(1 + 0,05·e^(−t/0,1))
     std::vector<double> g(static_cast<std::size_t>(rate / 2));
     double ph = 0.0;
@@ -252,8 +252,8 @@ TEST_CASE("InstrumentMeasure 34e B1 Verfolgung, B4 Rest, B8 Gleiten")
         ph += 2.0 * kPi * 150.0 * (1.0 + 0.05 * std::exp(-t / 0.1)) / rate;
         g[i] = std::exp(-t) * std::sin(ph);
     }
-    const Verfolgung vg = verfolgeTeiltoene(g, rate, fft(), 0.03, 0.005, -40.0);
-    const std::vector<double> f = gleiten(vg, 0.3);
+    const Tracking vg = trackPartials(g, rate, fft(), 0.03, 0.005, -40.0);
+    const std::vector<double> f = glide(vg, 0.3);
     REQUIRE(f.size() > 40);
     // der Rahmen bei 0,2 s (Mitte des Fensters bei 0,2 + 0,015)
     const double t = 40 * 0.005 + 0.015;
@@ -271,10 +271,10 @@ TEST_CASE("InstrumentMeasure 34e B5 Einschwingen und B7 Baender")
         x[i] = (1.0 - std::exp(-t / 0.03)) * std::sin(2.0 * kPi * 440.0 * t);
     }
     // −3 dB in der Leistung: (1 − e^(−t/τ))² = 0,5 → t = −τ·ln(1 − 1/√2) = 36,8 ms
-    CHECK(einschwingen(x, rate) == doctest::Approx(-0.03 * std::log(1.0 - 1.0 / std::sqrt(2.0))).epsilon(0.15));
-    const Baender b = baenderUeberZeit(x, rate, fft());
-    REQUIRE(!b.schwerpunktHz.empty());
-    CHECK(b.schwerpunktHz.back() == doctest::Approx(440.0).epsilon(0.03));
+    CHECK(attackTransient(x, rate) == doctest::Approx(-0.03 * std::log(1.0 - 1.0 / std::sqrt(2.0))).epsilon(0.15));
+    const Bands b = bandsOverTime(x, rate, fft());
+    REQUIRE(!b.centroidHz.empty());
+    CHECK(b.centroidHz.back() == doctest::Approx(440.0).epsilon(0.03));
 }
 
 TEST_CASE("InstrumentMeasure 34e Messung an der Struktur des Bezugs: stetig im Parameter des Modells (L4)")
@@ -288,7 +288,7 @@ TEST_CASE("InstrumentMeasure 34e Messung an der Struktur des Bezugs: stetig im P
         const double f = 440.0 * (1.0 + 0.0005 * i);
         std::vector<double> x(static_cast<std::size_t>(rate / 2));
         for (std::size_t j = 0; j < x.size(); ++j) x[j] = std::sin(2.0 * kPi * f * static_cast<double>(j) / rate);
-        const double db = amplitudenBei(x, rate, 440.0, {0.25}, 0.1).front();
+        const double db = amplitudesAt(x, rate, 440.0, {0.25}, 0.1).front();
         if (i > 0 && std::abs(db - vorher) > 3.0) ++spruenge;
         vorher = db;
     }
@@ -297,20 +297,20 @@ TEST_CASE("InstrumentMeasure 34e Messung an der Struktur des Bezugs: stetig im P
 
 TEST_CASE("InstrumentMeasure 34e Zielformat: salamander_ziel.txt und salamander_struktur.txt lesen und wieder schreiben")
 {
-    const std::optional<Ziele> z = liesZiele(kWerte / "salamander_ziel.txt");
+    const std::optional<Targets> z = readTargets(kWerte / "salamander_ziel.txt");
     REQUIRE_MESSAGE(z.has_value(), "werte/salamander_ziel.txt nicht gefunden — die Test-Exe aus dem Projekt-Root starten");
     CHECK(!z->empty());
     const auto pfad = std::filesystem::temp_directory_path() / "lumiviz_34e_ziel.txt";
-    REQUIRE(schreibeZiele(pfad, *z));
-    const std::optional<Ziele> z2 = liesZiele(pfad);
+    REQUIRE(writeTargets(pfad, *z));
+    const std::optional<Targets> z2 = readTargets(pfad);
     REQUIRE(z2.has_value());
     CHECK(z2->size() == z->size());
-    const std::optional<Strukturen> s = liesStruktur(kWerte / "salamander_struktur.txt");
+    const std::optional<Structures> s = readStructure(kWerte / "salamander_struktur.txt");
     REQUIRE(s.has_value());
     CHECK(!s->empty());
     const auto pfad2 = std::filesystem::temp_directory_path() / "lumiviz_34e_struktur.txt";
-    REQUIRE(schreibeStruktur(pfad2, *s));
-    const std::optional<Strukturen> s2 = liesStruktur(pfad2);
+    REQUIRE(writeStructure(pfad2, *s));
+    const std::optional<Structures> s2 = readStructure(pfad2);
     REQUIRE(s2.has_value());
     CHECK(s2->size() == s->size());
     std::filesystem::remove(pfad);
@@ -320,9 +320,9 @@ TEST_CASE("InstrumentMeasure 34e Zielformat: salamander_ziel.txt und salamander_
 TEST_CASE("InstrumentMeasure 34e Samples: ohne Variable klare Meldung; mit Ordner Summen lesen und Dateien pruefen")
 {
     std::string meldung;
-    CHECK_FALSE(samplesWurzelAus("LUMIVIZ_PROBE_SAMPLES", nullptr, meldung).has_value());
+    CHECK_FALSE(samplesRootFrom("LUMIVIZ_PROBE_SAMPLES", nullptr, meldung).has_value());
     CHECK(meldung.find("LUMIVIZ_PROBE_SAMPLES") != std::string::npos);
-    CHECK_FALSE(samplesWurzelAus("LUMIVIZ_PROBE_SAMPLES", "/gibt/es/nicht", meldung).has_value());
+    CHECK_FALSE(samplesRootFrom("LUMIVIZ_PROBE_SAMPLES", "/gibt/es/nicht", meldung).has_value());
     CHECK(meldung.find("keinen Ordner") != std::string::npos);
     const auto ordner = std::filesystem::temp_directory_path() / "lumiviz_34e_samples";
     std::filesystem::remove_all(ordner);
@@ -333,18 +333,18 @@ TEST_CASE("InstrumentMeasure 34e Samples: ohne Variable klare Meldung; mit Ordne
         std::ofstream s(datei, std::ios::binary);
         for (int i = 0; i < 4000; ++i) s.put(static_cast<char>(i * 13 + 1));
     }
-    const std::string sha = sha256Datei(datei);
+    const std::string sha = sha256File(datei);
     CHECK(sha.size() == 64);
     {
         std::ofstream s(ordner / "SHA256SUMS");
         s << "# Kommentar\n" << sha << "  Klasse 4 - Platte und Stab/Probe/ton.wav\n";
     }
-    const auto wurzel = samplesWurzelAus("LUMIVIZ_PROBE_SAMPLES", ordner.string().c_str(), meldung);
+    const auto wurzel = samplesRootFrom("LUMIVIZ_PROBE_SAMPLES", ordner.string().c_str(), meldung);
     REQUIRE(wurzel.has_value());
-    const std::vector<SummenEintrag> e = liesSummen(ordner / "SHA256SUMS");
+    const std::vector<ChecksumEntry> e = readChecksums(ordner / "SHA256SUMS");
     REQUIRE(e.size() == 1);
-    CHECK(e[0].pfad == "Klasse 4 - Platte und Stab/Probe/ton.wav");
-    CHECK(pruefeDatei(*wurzel / e[0].pfad, e[0].sha256));
-    CHECK_FALSE(pruefeDatei(*wurzel / e[0].pfad, std::string(64, '0')));
+    CHECK(e[0].filePath == "Klasse 4 - Platte und Stab/Probe/ton.wav");
+    CHECK(checkFile(*wurzel / e[0].filePath, e[0].sha256));
+    CHECK_FALSE(checkFile(*wurzel / e[0].filePath, std::string(64, '0')));
     std::filesystem::remove_all(ordner);
 }

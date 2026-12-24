@@ -27,69 +27,69 @@
 #include <string_view>
 #include <vector>
 
-namespace lumi::core_models::stab
+namespace lumi::core_models::tonebar
 {
 
 /// Der Name des Kerns in der Fabrik und in der `.lvinst` (`"core"`, KS4 a).
-inline constexpr std::string_view kKernName = "bar";
+inline constexpr std::string_view kCoreName = "bar";
 
 /// Die Spuren, die der Kern liest (§6a: der Editor zeigt genau diese; im Loop mit 31g).
-inline constexpr std::string_view kSpurMotor = "motor";                  ///< Drehzahl in U/s
-inline constexpr std::string_view kSpurGestrichen = "bowed";             ///< 0/1 am Beginn der Note
-inline constexpr std::string_view kSpurSchlaegelOrt = "malletOffset";    ///< Abweichung der Anschlagstelle, x/L
-inline constexpr std::string_view kSpurDaempferAndruck = "damperPressure";  ///< 0 … 1 (halbes Pedal)
+inline constexpr std::string_view kLaneMotor = "motor";                  ///< Drehzahl in U/s
+inline constexpr std::string_view kLaneBowed = "bowed";             ///< 0/1 am Beginn der Note
+inline constexpr std::string_view kLaneMalletPlace = "malletOffset";    ///< Abweichung der Anschlagstelle, x/L
+inline constexpr std::string_view kLaneDamperPressure = "damperPressure";  ///< 0 … 1 (halbes Pedal)
 
 /// Die Namen der gestimmten Werte, in der Reihenfolge der Tafel.
-inline constexpr std::string_view kPartnerPegel = "partnerGain";
-inline constexpr std::string_view kBogenUnten[3] = {"bowForceLowPp", "bowForceLowMf", "bowForceLowFf"};
-inline constexpr std::string_view kBogenOben[3] = {"bowForceHighPp", "bowForceHighMf", "bowForceHighFf"};
+inline constexpr std::string_view kPartnerLevel = "partnerGain";
+inline constexpr std::string_view kBowLow[3] = {"bowForceLowPp", "bowForceLowMf", "bowForceLowFf"};
+inline constexpr std::string_view kBowHigh[3] = {"bowForceHighPp", "bowForceHighMf", "bowForceHighFf"};
 /// Der Bezug des Ausgangs.
-inline constexpr std::string_view kBezug = "outputReference";
+inline constexpr std::string_view kReference = "outputReference";
 
 /// Die Art des Kerns: Tafel, Auskunft und `erzeuge`.
-[[nodiscard]] const CoreType& kernTyp();
+[[nodiscard]] const CoreType& coreType();
 
 /// Die Werte eines Spiels in der Reihenfolge der Tafel (ohne Abdruecke).
-[[nodiscard]] Values werteAus(const StabSpiel& spiel);
+[[nodiscard]] Values valuesFrom(const ToneBarPerformance& performance);
 /// Das Spiel aus gerichteten Werten; fehlt ein Wert, bleibt die Vorgabe von `StabSpiel`.
-[[nodiscard]] StabSpiel spielAus(const Values& werte);
+[[nodiscard]] ToneBarPerformance performanceFrom(const Values& values);
 
 /// Der Anschlag fuer die erste Note eines Auftrags (siehe Kopf).
-[[nodiscard]] StabAnschlag anschlagAus(const StabSpiel& spiel, const ToneJob& auftrag);
+[[nodiscard]] ToneBarStroke strokeFrom(const ToneBarPerformance& performance, const ToneJob& job);
 
 /// Eine Vorlage: ein mitgeliefertes Instrument des Kerns (KS4 a) — Name der Datei, Titel, die Werte ohne gestimmte Werte
 /// und Bezug (die setzt `InstrumentTuneTool`), ob es ausgeliefert wird.
-struct Vorlage
+struct Preset
 {
     std::string name;
-    std::string titel;
-    StabSpiel spiel;
-    bool ausgeliefert = true;
+    std::string title;
+    ToneBarPerformance performance;
+    bool shipped = true;
     /// QM1 a: die Quellen der Werte ohne Kurve, die nicht die eigene Vorgabe (`lumiviz`) sind (die Kurven tragen ihre in
     /// `spiel`); die Tafel traegt die der ersten Vorlage
-    SourcesPerValue quellen;
+    SourcesPerValue sources;
 };
 /// Die zehn Vorlagen in der Reihenfolge von IC `alleStabSpiele` (die Steeldrum nicht ausgeliefert, KS4 a).
-[[nodiscard]] const std::vector<Vorlage>& vorlagen();
+[[nodiscard]] const std::vector<Preset>& templates();
 /// Die Werte einer Vorlage mit ihren Quellen (QM1 a): `werteAus(spiel)`, dazu je Wert ohne Kurve die Quellen der
 /// Vorlage, sonst `lumiviz`.
-[[nodiscard]] Values werteVon(const Vorlage& vorlage);
+[[nodiscard]] Values valuesOf(const Preset& templateValue);
 
 /// Ein Stabspiel hinter `Tonkern`.
-class StabKern final : public ToneCore
+class ToneBarCore final : public ToneCore
 {
 public:
-    explicit StabKern(StabSpiel spiel);
+    explicit ToneBarCore(ToneBarPerformance performance);
 
     [[nodiscard]] Frames tail(const ToneJob& job, Frames maximum) const override;
     /// Eine Note (Rechenweg Note) mit `auftrag.frames` Werten; ohne Note still. Innere Groesse `contact`: Kontaktzeit
     /// in s und Kraftspitze in N.
     void compute(const ToneJob& job, std::vector<float>& tone, InnerQuantities* innerQuantities = nullptr) const override;
 
-    [[nodiscard]] const StabSpiel& spiel() const { return m_spiel; }
+    [[nodiscard]] const ToneBarPerformance& performance() const { return m_performance; }
 
 private:
-    StabSpiel m_spiel;
+    ToneBarPerformance m_performance;
 };
 
 }  // namespace lumi::kern::stab

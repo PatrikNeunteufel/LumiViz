@@ -559,15 +559,15 @@ TEST_CASE("Loop GS-5-1 Schalter-Spuren erreichen den Kern: die Pedale der Harfe 
     const Schicht& s = harfe.schichten.front();
     const lumi::core_models::ToneJob av = auftragAmSteg(harfe, s, 61, tonHz(61), &vorne, 24000, 0, 48000, 48000);
     const lumi::core_models::ToneJob ah = auftragAmSteg(harfe, s, 61, tonHz(61), &hinten, 24000, 0, 48000, 48000);
-    const lumi::core_models::CoreType* typ = lumi::core_models::kerne().type("pluckedString");
+    const lumi::core_models::CoreType* typ = lumi::core_models::cores().type("pluckedString");
     REQUIRE(typ != nullptr);
-    namespace kz = lumi::core_models::zupf;
-    const kz::ZupfSpiel spiel = kz::spielAus(s.kernWerte);
-    CHECK(kz::diagrammAus(spiel, av) == kz::Pedale{1, 0, 0, 0, 0, 0, 0});
-    CHECK(kz::diagrammAus(spiel, ah) == kz::Pedale{0, -1, 0, 0, 0, 0, 0});
+    namespace kz = lumi::core_models::pluck;
+    const kz::PluckPerformance spiel = kz::performanceFrom(s.kernWerte);
+    CHECK(kz::diagramFrom(spiel, av) == kz::Pedals{1, 0, 0, 0, 0, 0, 0});
+    CHECK(kz::diagramFrom(spiel, ah) == kz::Pedals{0, -1, 0, 0, 0, 0, 0});
     // Des4 auf der C-Saite in ♯ gegen die D-Saite in ♭: ein anderer Stegpunkt, ein anderer Ton
-    CHECK(kz::gespielteHarfensaite(spiel, 61, kz::diagrammAus(spiel, av)) == kz::Harfensaite{60, 1});
-    CHECK(kz::gespielteHarfensaite(spiel, 61, kz::diagrammAus(spiel, ah)) == kz::Harfensaite{62, -1});
+    CHECK(kz::playedHarpString(spiel, 61, kz::diagramFrom(spiel, av)) == kz::HarpString{60, 1});
+    CHECK(kz::playedHarpString(spiel, 61, kz::diagramFrom(spiel, ah)) == kz::HarpString{62, -1});
     CHECK(rendereTon(harfe, vorne, 48000).daten != rendereTon(harfe, hinten, 48000).daten);
 }
 
@@ -716,10 +716,10 @@ TEST_CASE("Loop GS-5-5 Let ring an der Harfe: bis zum naechsten Zupf derselben S
         CHECK(harfenSaiteDerNote(mu, i, *a.harfe) == saiten[i]);
     }
     // der Kern waehlt dieselbe Saite (PD3 a)
-    namespace kz = lumi::core_models::zupf;
-    const kz::ZupfSpiel spiel = kz::spielAus(harfe.schichten.front().kernWerte);
-    CHECK(kz::gespielteHarfensaite(spiel, 61, kz::Pedale{0, -1, -1, 0, 0, 0, 0}).stamm == 62);
-    CHECK(kz::gespielteHarfensaite(spiel, 61, kz::Pedale{1, 0, 0, 0, 0, 0, 0}).stamm == 60);
+    namespace kz = lumi::core_models::pluck;
+    const kz::PluckPerformance spiel = kz::performanceFrom(harfe.schichten.front().kernWerte);
+    CHECK(kz::playedHarpString(spiel, 61, kz::Pedals{0, -1, -1, 0, 0, 0, 0}).naturalNote == 62);
+    CHECK(kz::playedHarpString(spiel, 61, kz::Pedals{1, 0, 0, 0, 0, 0, 0}).naturalNote == 60);
 
     // das Ende je Note
     const auto ms = [&](double schritte) { return static_cast<int>(std::lround(schritte * schrittMs)); };
@@ -1038,8 +1038,8 @@ TEST_CASE("Loop GS-5-3 Instrument-Editor: die Spur Pedals der Harfe (GS15 a)")
     CHECK_FALSE(raster->setzePedalWechsel(0.0, des));  // aendert nichts
     // Suggest from notes an 4: D4 und F4 brauchen D ♮
     const std::array<int, 7> vorschlag = raster->pedalVorschlag(4.0);
-    CHECK(lumi::core_models::zupf::spielbar(62, vorschlag));
-    CHECK(lumi::core_models::zupf::spielbar(65, vorschlag));
+    CHECK(lumi::core_models::pluck::playable(62, vorschlag));
+    CHECK(lumi::core_models::pluck::playable(65, vorschlag));
     // an 4 nur D ♮: ein Punkt, nur in pedalD
     std::array<int, 7> mitD = des;
     mitD[1] = 0;
@@ -1705,7 +1705,7 @@ TEST_CASE("Loop 34k-8g-1 Messfall: alle Spielweisen ueber den Weg der App (LUMIV
                     if (tk != nullptr && bk != nullptr)
                     {
                         // wie `rechneAmSteg` in Instrument.cpp: bei der festen Rate des Kerns (RU1 a)
-                        const double fest = lumi::core_models::kerne().type(sk.kernName.toStdString())->info.fixedRate;
+                        const double fest = lumi::core_models::cores().type(sk.kernName.toStdString())->info.fixedRate;
                         const int kernRate = fest > 0.0 ? static_cast<int>(fest) : kRate;
                         lumi::core_models::ToneJob a = auftragAmSteg(geladen, sk, ta.hoehe, tonHz(ta.hoehe), &ta, std::llround(ta.dauerMs * kRate / 1000.0), 0,
                                                                  kRate, kernRate);

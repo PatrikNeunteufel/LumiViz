@@ -57,43 +57,43 @@
 
 using namespace lumi::loop;
 namespace core_models = lumi::core_models;
-namespace stab = lumi::core_models::stab;
+namespace tonebar = lumi::core_models::tonebar;
 
 namespace
 {
 
-QString dateiVon(const stab::Vorlage& v)
+QString dateiVon(const tonebar::Preset& v)
 {
     return QStringLiteral("asset/loop/instruments/") + QString::fromStdString(v.name) + QStringLiteral(".lvinst");
 }
 
 /// Ein Pedal rechts (Sustain) nur fuer Instrumente mit Daempfer (den Umfang traegt seit KL4 a die Tafel).
-Tastatur tastaturVon(const stab::StabSpiel& s)
+Tastatur tastaturVon(const tonebar::ToneBarPerformance& s)
 {
     Tastatur t;
     t.links = PedalArt::Keins;
     t.mitte = PedalArt::Keins;
-    t.rechts = s.daempfer != stab::DaempferArt::Keiner ? PedalArt::Sustain : PedalArt::Keins;
+    t.rechts = s.damper != tonebar::DamperKind::None ? PedalArt::Sustain : PedalArt::Keins;
     t.bassSustainBis = s.noteMin;
     richteTastatur(t);
     return t;
 }
 
 /// Das Instrument einer Vorlage, wie es das Programm schreibt (die gestimmten Werte so, wie die Vorlage sie traegt).
-Instrument instrumentVon(const stab::Vorlage& v)
+Instrument instrumentVon(const tonebar::Preset& v)
 {
     Instrument i;
-    i.titel = QString::fromStdString(v.titel);
+    i.titel = QString::fromStdString(v.title);
     Schicht s;
-    s.name = QString::fromStdString(v.titel);
-    s.kernName = QString::fromUtf8(stab::kKernName.data(), static_cast<qsizetype>(stab::kKernName.size()));
-    s.kernWerte = stab::werteVon(v);  // mit den Quellen der Vorlage (QM1 a)
+    s.name = QString::fromStdString(v.title);
+    s.kernName = QString::fromUtf8(tonebar::kCoreName.data(), static_cast<qsizetype>(tonebar::kCoreName.size()));
+    s.kernWerte = tonebar::valuesOf(v);  // mit den Quellen der Vorlage (QM1 a)
     // gerichtet, wie das Programm schreibt (eine leere Kurve bekommt die Vorgabe der Tafel im Umfang des Instruments);
     // die gestimmten sind noch leer — das meldet das Richten, sie stimmt danach das Werkzeug
     std::vector<std::string> fehler;
     richteSchicht(s, &fehler);
     i.schichten[0] = s;
-    i.tastatur = tastaturVon(v.spiel);
+    i.tastatur = tastaturVon(v.performance);
     return i;
 }
 
@@ -134,9 +134,9 @@ IcBezug icBezug()
 TEST_CASE("Loop Stab 34g die mitgelieferten Stabspiele tragen ihre Vorlage")
 {
     if (qEnvironmentVariableIntValue("LUMIVIZ_STAB_INSTRUMENTE_SCHREIBEN") == 1)
-        for (const stab::Vorlage& v : stab::vorlagen())
+        for (const tonebar::Preset& v : tonebar::templates())
         {
-            if (!v.ausgeliefert) continue;
+            if (!v.shipped) continue;
             QFile aus(dateiVon(v));
             REQUIRE_MESSAGE(aus.open(QIODevice::WriteOnly | QIODevice::Truncate), "asset/loop/instruments nicht gefunden — aus dem Projekt-Root starten");
             REQUIRE(aus.write(QJsonDocument(alsJson(instrumentVon(v))).toJson(QJsonDocument::Indented)) > 0);
@@ -147,13 +147,13 @@ TEST_CASE("Loop Stab 34g die mitgelieferten Stabspiele tragen ihre Vorlage")
     const std::map<std::string, std::string>& ic = icb.abdruck;
     REQUIRE_MESSAGE(ic.size() == 11, "werte/stab_ic.txt fehlt");
     REQUIRE(icb.fenster.size() == 6);
-    const core_models::ParameterTable& tafel = stab::kernTyp().table;
+    const core_models::ParameterTable& tafel = tonebar::coreType().table;
     int geprueft = 0;
-    for (const stab::Vorlage& v : stab::vorlagen())
+    for (const tonebar::Preset& v : tonebar::templates())
     {
         CAPTURE(v.name);
         QFile datei(dateiVon(v));
-        if (!v.ausgeliefert)
+        if (!v.shipped)
         {
             CHECK_FALSE(datei.exists());  // KS4 a: die Steeldrum geht nicht mit
             continue;
@@ -168,12 +168,12 @@ TEST_CASE("Loop Stab 34g die mitgelieferten Stabspiele tragen ihre Vorlage")
         CHECK(s.kernName == QStringLiteral("bar"));
         CHECK(s.koerper.isEmpty());
         REQUIRE(ist.tastatur.has_value());
-        CHECK(*ist.tastatur == tastaturVon(v.spiel));
+        CHECK(*ist.tastatur == tastaturVon(v.performance));
         CHECK(core_models::isUnmeasured(tafel, s.kernWerte));
         ++geprueft;
 
         // die Werte der Vorlage (gerichtet), ohne die gestimmten und den Bezug
-        core_models::Values soll = stab::werteAus(v.spiel);
+        core_models::Values soll = tonebar::valuesFrom(v.performance);
         (void)core_models::sanitizeValues(tafel, soll);  // meldet die leeren gestimmten — die stimmt das Werkzeug
         for (const core_models::ParameterSpec& a : tafel.values)
         {
@@ -185,8 +185,8 @@ TEST_CASE("Loop Stab 34g die mitgelieferten Stabspiele tragen ihre Vorlage")
         }
 
         // die Fenster des Bogens, vom Werkzeug am Modell gestimmt, Bit fuer Bit wie IC `Stimmung.inc` (KS3 a)
-        const stab::StabSpiel spiel = stab::spielAus(s.kernWerte);
-        if (spiel.bogen)
+        const tonebar::ToneBarPerformance spiel = tonebar::performanceFrom(s.kernWerte);
+        if (spiel.bow)
             for (const auto& [name, punkte] : icb.fenster)
             {
                 CAPTURE(name);
@@ -194,14 +194,14 @@ TEST_CASE("Loop Stab 34g die mitgelieferten Stabspiele tragen ihre Vorlage")
             }
 
         // der Ton aus den Werten der Datei Bit fuer Bit wie IC (wie test_InstrumentModelsStab: Mitte, Stufe −12)
-        stab::StabAnschlag n;
+        tonebar::ToneBarStroke n;
         n.note = (spiel.noteMin + spiel.noteMax) / 2;
         n.hz = 440.0 * std::exp2((n.note - 69) / 12.0);
-        n.stufe = -12;
+        n.velocityLevel = -12;
         if (spiel.motor) n.motor = {{0.0, 3.0}};
         std::vector<float> ton;
-        stab::rechneStabTon(spiel, n, ton, stab::stabNachklang(spiel, n, 48000 * 3));
-        CHECK(core_models::fingerprint(ton) == ic.at("stab_" + v.spiel.name + "_mitte_a-12"));
+        tonebar::computeToneBarTone(spiel, n, ton, tonebar::toneBarTail(spiel, n, 48000 * 3));
+        CHECK(core_models::fingerprint(ton) == ic.at("stab_" + v.performance.name + "_mitte_a-12"));
     }
     CHECK(geprueft == 9);
 }
@@ -279,8 +279,8 @@ TEST_CASE("Loop Stab 34g Hoerproben (LUMIVIZ_34G_WAV) — Liste fuer HoerTest_He
     // je Instrument drei Lagen und drei Staerken; die Steeldrum geht nicht mit (KS4 a), wird aber gehoert — aus dem Kern
     // von LumiViz, gestimmt wie vom Werkzeug (Deluxe, LG1 a: die Liste von LumiViz loest IC 04 ab). Ihre Punkte kommen
     // ans Ende, damit die Kennungen der uebrigen bleiben, auf die schon Antworten verweisen
-    const auto lagenUndStaerken = [&](const stab::Vorlage& v, const Instrument& inst, const QString& fassung) {
-        const int lagen[] = {v.spiel.noteMin + 5, (v.spiel.noteMin + v.spiel.noteMax) / 2, v.spiel.noteMax - 5};
+    const auto lagenUndStaerken = [&](const tonebar::Preset& v, const Instrument& inst, const QString& fassung) {
+        const int lagen[] = {v.performance.noteMin + 5, (v.performance.noteMin + v.performance.noteMax) / 2, v.performance.noteMax - 5};
         for (const int hoehe : lagen)
             for (const Staerke& st : staerken)
             {
@@ -292,15 +292,15 @@ TEST_CASE("Loop Stab 34g Hoerproben (LUMIVIZ_34G_WAV) — Liste fuer HoerTest_He
                                           {QStringLiteral("pole"), QJsonArray{QStringLiteral("nein"), QStringLiteral("ja")}}});
             }
     };
-    for (const stab::Vorlage& v : stab::vorlagen())
-        if (v.ausgeliefert) lagenUndStaerken(v, lies(QString::fromStdString(v.name)), QStringLiteral("ic"));
+    for (const tonebar::Preset& v : tonebar::templates())
+        if (v.shipped) lagenUndStaerken(v, lies(QString::fromStdString(v.name)), QStringLiteral("ic"));
     // blind: das Modell aus IC gegen die Nachbildung gleichen Namens (IK2-8 a: nach dem Hoeren entscheidet Patrik)
     int paare = 0;
     for (const char* name : {"marimba", "vibraphone", "kalimba"})
     {
         const Instrument ic = lies(QString::fromLatin1(name));
         const Instrument synth = lies(QStringLiteral("synth_") + QString::fromLatin1(name));
-        const stab::StabSpiel s = stab::spielAus(ic.schichten[0].kernWerte);
+        const tonebar::ToneBarPerformance s = tonebar::performanceFrom(ic.schichten[0].kernWerte);
         for (const int hoehe : {s.noteMin + 12, (s.noteMin + s.noteMax) / 2, s.noteMax - 12})
         {
             const QString a = ablegen(ic, ic.titel, hoehe, staerken[1], QStringLiteral("ic"));
@@ -313,8 +313,8 @@ TEST_CASE("Loop Stab 34g Hoerproben (LUMIVIZ_34G_WAV) — Liste fuer HoerTest_He
         }
     }
     int deluxe = 0;
-    for (const stab::Vorlage& v : stab::vorlagen())
-        if (!v.ausgeliefert)
+    for (const tonebar::Preset& v : tonebar::templates())
+        if (!v.shipped)
         {
             const QString name = QString::fromStdString(v.name);
             lagenUndStaerken(v, vorlage::wieAusDerDatei(instrumentVon(v), name), QStringLiteral("deluxe"));

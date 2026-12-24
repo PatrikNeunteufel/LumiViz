@@ -37,75 +37,75 @@
 #include <optional>
 #include <vector>
 
-namespace lumi::core_models::zupf
+namespace lumi::core_models::pluck
 {
 
-using umlauf::Saitenwerte;
+using roundtrip::StringValues;
 
 /// Eine Saite einer Taste (Harfe, Cembalo): ihre Werte, ihre schwingende Laenge, der Zupfort, die Taste ihres Stegpunkts
 /// im Koerper.
-struct Tastensaite
+struct KeyString
 {
-    Saitenwerte werte;
-    double laenge = 0.0;   ///< m
-    double zupfort = 0.0;  ///< m vom Steg: Harfe 0,36 der Laenge (Chadefaux u. a. 2012), Cembalo nach Taskin 1769
-    int stegTaste = -1;
+    StringValues values;
+    double length = 0.0;   ///< m
+    double pluckPoint = 0.0;  ///< m vom Steg: Harfe 0,36 der Laenge (Chadefaux u. a. 2012), Cembalo nach Taskin 1769
+    int bridgeKey = -1;
 };
 
 /// Die Saite der Taste an der Harfe (KQ22 a), oder `std::nullopt` ausserhalb des Umfangs.
-[[nodiscard]] std::optional<Tastensaite> harfenSaite(int taste);
+[[nodiscard]] std::optional<KeyString> harpString(int key);
 /// Die Saite der Taste am Cembalo (Tasten 29–89).
-[[nodiscard]] Tastensaite cembaloSaite(int taste);
+[[nodiscard]] KeyString harpsichordString(int key);
 /// S304 (GZ12 a, RG3 a): die Saite des 4' derselben Taste (klingt eine Oktave hoeher). Mensur nach Hubbard / Di Veroli an sechs
 /// Tasten, dazwischen logarithmisch (passt zu Taskin 1769: c 605, c' 337, c'' 163 mm); Draht des Taskin 1769 nach Di Veroli Tab. 7, 8;
 /// Zupfpunkt: der Anteil des 8' derselben Taste mal dem Verhaeltnis der Anteile 4' / 8' an einem Ruckers-Nachbau (Fletcher & Beebe
 /// 2010 Abb. 8.4), hoechstens die Mitte.
-[[nodiscard]] Tastensaite cembaloVierfuss(int taste);
+[[nodiscard]] KeyString harpsichordFourFoot(int key);
 
 /// Eine Saite eines Chors.
-struct Chorsaite
+struct CourseString
 {
-    Saitenwerte werte;
-    int oktave = 0;              ///< Halbtoene ueber dem Chor (Oktavsaite 12)
-    double laengenFaktor = 1.0;  ///< im Einklang verstimmt: die leere Laenge ist mensur · laengenFaktor
+    StringValues values;
+    int octave = 0;              ///< Halbtoene ueber dem Chor (Oktavsaite 12)
+    double lengthFactor = 1.0;  ///< im Einklang verstimmt: die leere Laenge ist mensur · laengenFaktor
 };
 
 /// Ein Chor (eine Saite des Satzes, wie die App sie zaehlt).
-struct Saitenchor
+struct StringCourse
 {
-    int leer = 0;  ///< MIDI der leeren Saite
+    int openNote = 0;  ///< MIDI der leeren Saite
     /// GS-4-2 a (S261): der Stegpunkt des Koerpers, an dem der Chor haengt (die Taste, unter der der Koerper ihn fuehrt) — in der
     /// Normalstimmung die leere Saite; eine umgestimmte Saite haengt weiter am Ort ihrer Saite (Wert `bridgeKeys`)
-    int stegTaste = 0;
-    std::vector<Chorsaite> saiten;
+    int bridgeKey = 0;
+    std::vector<CourseString> strings;
 };
 
 /// Ein Saitensatz (Gitarre, Laute, Oud): Mensur, Zahl der Buende, die Choere von der tiefsten an.
-struct Saitensatz
+struct StringSet
 {
-    double mensur = 0.0;
-    int buende = 0;
+    double scaleLength = 0.0;
+    int frets = 0;
     /// seit 34k-8b (ZG2 a, GZ1-1 a): ohne Buende (die Oud) — `buende` ist dann die Spanne der Hand in Halbtoenen; fuer den gehaltenen
     /// Ton aendert es nichts (die Umlauf-Tafel haengt nicht daran), ein Slide gleitet stetig
-    bool bundlos = false;
-    std::vector<Saitenchor> choere;
+    bool fretless = false;
+    std::vector<StringCourse> courses;
 };
 
-[[nodiscard]] Saitensatz saitensatzGitarre();
+[[nodiscard]] StringSet guitarStringSet();
 /// GS-4-1 a (S261): die Gitarre mit der sechsten Saite in D (Tárrega, *Capricho árabe*: „6.ª en ré“) — dieselbe Saite, ueber
 /// ihren Zug auf D2 gestimmt (EK1 a), am Stegpunkt der E-Saite (GS-4-2 a)
-[[nodiscard]] Saitensatz saitensatzGitarre6D();
-[[nodiscard]] Saitensatz saitensatzLaute();
-[[nodiscard]] Saitensatz saitensatzOud();
+[[nodiscard]] StringSet guitar6DStringSet();
+[[nodiscard]] StringSet luteStringSet();
+[[nodiscard]] StringSet oudStringSet();
 
 /// Eine monofile Saite aus Durchmesser (mm), Ton (Hz), Laenge (m) und Werkstoff ('N' Nylon, 'F' Fluorkarbon, 'D' Darm;
 /// Woodhouse & Lynch-Aird 2019 Tab. I, Gl. 16, 17: E aus der Spannung).
-[[nodiscard]] Saitenwerte monofil(double durchmesserMm, double hz, double laenge, char werkstoff);
+[[nodiscard]] StringValues monofil(double diameterMm, double hz, double length, char material);
 /// Eine umsponnene Saite aus Zug (N), Ton und Laenge; Biegesteife und Verluste uebertragen (Woodhouse u. a. 2012 Tab. I,
 /// Saiten 4–6).
-[[nodiscard]] Saitenwerte umsponnen(double zug, double hz, double laenge);
+[[nodiscard]] StringValues wound(double tension, double hz, double length);
 /// EK1 a (S231): die Saite ueber ihren Zug gestimmt — ihr erster Teilton mit Steife am starren Steg (gelenkig) liegt auf
 /// `hz`: T = 4 L² m f² − π² EI / L². Masse, Biegesteife und Verluste bleiben.
-[[nodiscard]] Saitenwerte gestimmtAmZug(Saitenwerte s, double laenge, double hz);
+[[nodiscard]] StringValues tunedByTension(StringValues s, double length, double hz);
 
 }  // namespace lumi::kern::zupf

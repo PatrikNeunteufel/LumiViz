@@ -117,7 +117,7 @@ struct DaempferAuskunft
 
 namespace lumi::core_models::hammer
 {
-class Mitschwingen;
+class SympatheticResonance;
 }
 
 namespace lumi::loop
@@ -128,7 +128,7 @@ namespace lumi::loop
 /// Gleich heisst: dasselbe Modell und derselbe Kern (dieselben Zeiger), dieselbe Schicht.
 struct MitschwingAuskunft
 {
-    std::shared_ptr<const core_models::hammer::Mitschwingen> modell;
+    std::shared_ptr<const core_models::hammer::SympatheticResonance> modell;
     std::shared_ptr<const core_models::ToneCore> tonkern;
     int versatz = 0;         ///< Halbtoene der Schicht
     double einsatzMs = 0.0;  ///< ihr Einsatz

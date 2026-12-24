@@ -30,10 +30,10 @@ namespace lumi::core_models
 
 /// Ein Skalarprodukt in 16 Teilsummen fester Reihenfolge (E1 a: dieselbe Reihenfolge bei jedem Aufruf und auf jedem
 /// Weg, ohne fast-math parallel rechenbar).
-[[nodiscard]] double skalarprodukt(const double* a, const double* b, std::size_t n);
+[[nodiscard]] double dotProduct(const double* a, const double* b, std::size_t n);
 
 /// Zwei Filter linear gemischt, je Glied aus_j = x_j + a·(y_j − x_j) (Zug und Hand der `Wellenschleife`, 34m-7c); skalar
 /// und AVX Bit fuer Bit gleich (jedes Glied fuer sich, ohne FMA). `aus` darf nicht `x` oder `y` sein.
-void mischeLinear(const double* x, const double* y, double a, double* aus, std::size_t n);
+void mixLinear(const double* x, const double* y, double a, double* out, std::size_t n);
 
 }  // namespace lumi::kern

@@ -44,20 +44,20 @@ struct SuchAufgabe
 {
     Suchraum raum;
     std::vector<int> tasten;
-    lumi::messung::Strukturen strukturen;
-    lumi::messung::Ziele ziele;
+    lumi::measure::Structures strukturen;
+    lumi::measure::Targets ziele;
 };
 
 /// Grenzen und Ende in der Koordinate der Suche; das Ende ist zugleich der Schritt der finiten Differenz.
-inline lumi::messung::LmRaum lmRaum(const Suchraum& raum)
+inline lumi::measure::LmSpace lmRaum(const Suchraum& raum)
 {
-    lumi::messung::LmRaum l;
+    lumi::measure::LmSpace l;
     for (const SuchKurve& k : raum.kurven)
         for (std::size_t i = 0; i < k.tasten.size(); ++i)
         {
-            l.unten.push_back(k.koordinate(k.unten[i]));
-            l.oben.push_back(k.koordinate(k.oben[i]));
-            l.ende.push_back(k.log ? 0.01 : 0.01 * (k.oben[i] - k.unten[i]));
+            l.bottom.push_back(k.koordinate(k.unten[i]));
+            l.top.push_back(k.koordinate(k.oben[i]));
+            l.end.push_back(k.log ? 0.01 : 0.01 * (k.oben[i] - k.unten[i]));
         }
     return l;
 }
@@ -108,40 +108,40 @@ inline std::vector<std::vector<std::size_t>> zeilenJeParameter(const SuchAufgabe
 struct Bewertet
 {
     std::vector<double> r;
-    std::vector<lumi::messung::TastenSumme> tasten;
+    std::vector<lumi::measure::KeySum> tasten;
 };
 
 /// Viele Punkte auf einem Pool ausgewertet (`werteAus`).
 inline std::vector<Bewertet> bewerte(const SuchAufgabe& a, const std::vector<std::vector<double>>& punkte, double* sekunden = nullptr)
 {
-    std::vector<lumi::core_models::hammer::HammerSaite> saiten;
+    std::vector<lumi::core_models::hammer::HammerString> saiten;
     for (const std::vector<double>& x : punkte) saiten.push_back(saiteAus(a.raum, x));
     const std::vector<Auswertung> aus = werteAus(saiten, a.tasten, a.strukturen, a.ziele, sekunden);
     std::vector<Bewertet> b;
-    for (const Auswertung& w : aus) b.push_back({lumi::messung::residuen(w.tasten), w.tasten});
+    for (const Auswertung& w : aus) b.push_back({lumi::measure::residuals(w.tasten), w.tasten});
     return b;
 }
 
 /// Der Name des Feldes in `HammerSaite` (fuer die Kurven im Format von `baueVorgabe()`).
 inline const char* feldName(KurvenFeld f)
 {
-    using lumi::core_models::hammer::HammerSaite;
-    if (f == &HammerSaite::abklingS) return "abklingS";
-    if (f == &HammerSaite::abklingSpaetS) return "abklingSpaetS";
-    if (f == &HammerSaite::abklingHoch) return "abklingHoch";
-    if (f == &HammerSaite::verstimmungCent) return "verstimmungCent";
-    if (f == &HammerSaite::stossLeise) return "stossLeise";
-    if (f == &HammerSaite::stossLaut) return "stossLaut";
-    if (f == &HammerSaite::polarisationWinkelGrad) return "polarisationWinkelGrad";
-    if (f == &HammerSaite::polarisationCent) return "polarisationCent";
-    if (f == &HammerSaite::waagrechtVerhaeltnis) return "waagrechtVerhaeltnis";
+    using lumi::core_models::hammer::HammerString;
+    if (f == &HammerString::decayS) return "abklingS";
+    if (f == &HammerString::decayLateS) return "abklingSpaetS";
+    if (f == &HammerString::decayHigh) return "abklingHoch";
+    if (f == &HammerString::detuneCent) return "verstimmungCent";
+    if (f == &HammerString::impulseSoft) return "stossLeise";
+    if (f == &HammerString::impulseLoud) return "stossLaut";
+    if (f == &HammerString::polarizationAngleDegrees) return "polarisationWinkelGrad";
+    if (f == &HammerString::polarizationCent) return "polarisationCent";
+    if (f == &HammerString::horizontalRatio) return "waagrechtVerhaeltnis";
     return "?";
 }
 
 /// Die Kurven der Saite zu `x` im Format von `baueVorgabe()` (direkt einsetzbar), vier gueltige Stellen.
 inline std::string kurvenText(const Suchraum& raum, const std::vector<double>& x)
 {
-    const lumi::core_models::hammer::HammerSaite saite = saiteAus(raum, x);
+    const lumi::core_models::hammer::HammerString saite = saiteAus(raum, x);
     std::ostringstream s;
     s << std::setprecision(4);
     for (const SuchKurve& k : raum.kurven)
@@ -157,7 +157,7 @@ inline std::string kurvenText(const Suchraum& raum, const std::vector<double>& x
 /// Wie stark die Residuen auf einen Stuetzpunkt ueber seinen ganzen Bereich antworten: √diag(JᵀJ) · Bereich, in
 /// Toleranzen. Unter `kNichtAufgeloest` gilt er als von der Aufnahme nicht aufgeloest (SP3 a; Lesart Claude S162) —
 /// seit 7.5.12 (A3) dieselbe Schwelle, unter der `levenbergMarquardtJeBlock` keinen Schritt macht.
-inline constexpr double kNichtAufgeloest = lumi::messung::LmEinstellungen{}.wirkungMindestens;
+inline constexpr double kNichtAufgeloest = lumi::measure::LmSettings{}.minEffect;
 
 inline std::string diagonaleText(const Suchraum& raum, const std::vector<double>& diagonale)
 {
@@ -175,16 +175,16 @@ inline std::string diagonaleText(const Suchraum& raum, const std::vector<double>
 }
 
 /// Die Parameter an einer Grenze als „Kurve Taste unten|oben“.
-inline std::string grenzenText(const Suchraum& raum, const lumi::messung::LmRaum& l, const std::vector<double>& x)
+inline std::string grenzenText(const Suchraum& raum, const lumi::measure::LmSpace& l, const std::vector<double>& x)
 {
     std::ostringstream s;
     std::size_t j = 0;
     int zahl = 0;
     for (const SuchKurve& k : raum.kurven)
         for (std::size_t i = 0; i < k.tasten.size(); ++i, ++j)
-            if (x[j] <= l.unten[j] || x[j] >= l.oben[j])
+            if (x[j] <= l.bottom[j] || x[j] >= l.top[j])
             {
-                s << ' ' << k.name << ' ' << k.tasten[i] << (x[j] <= l.unten[j] ? " unten" : " oben") << ';';
+                s << ' ' << k.name << ' ' << k.tasten[i] << (x[j] <= l.bottom[j] ? " unten" : " oben") << ';';
                 ++zahl;
             }
     return std::to_string(zahl) + (zahl ? ":" + s.str() : std::string());
@@ -196,23 +196,23 @@ inline std::filesystem::path iterationsDatei(const std::filesystem::path& ordner
 }
 
 /// Die Datei einer Iteration: Kopf mit Zahlen, `x` voll genau, die Kurven, der Rest je Taste, die Grenzen, die Diagonale.
-inline bool schreibeIteration(const std::filesystem::path& ordner, int start, const lumi::messung::LmIteration& it, const SuchAufgabe& a,
-                              const std::vector<lumi::messung::TastenSumme>& tasten, double dauerS)
+inline bool schreibeIteration(const std::filesystem::path& ordner, int start, const lumi::measure::LmIteration& it, const SuchAufgabe& a,
+                              const std::vector<lumi::measure::KeySum>& tasten, double dauerS)
 {
-    std::ofstream aus(iterationsDatei(ordner, start, it.nummer), std::ios::binary);
+    std::ofstream aus(iterationsDatei(ordner, start, it.index), std::ios::binary);
     if (!aus) return false;
-    const lumi::messung::Gesamt g = lumi::messung::gesamt(tasten);
-    aus << std::setprecision(6) << "# Suche 7.5.10 (SP2 a), Startpunkt " << start << ", Iteration " << it.nummer << '\n'
-        << "rest\t" << it.rest << "\nrest_vorher\t" << it.restVorher << "\nlambda\t" << std::setprecision(17) << it.lambda << std::setprecision(6)
-        << "\nlambda_vorher\t" << it.lambdaVorher << "\nversuche\t" << it.versuche << "\nverworfen\t" << it.verworfen << "\nangenommen\t"
-        << (it.angenommen ? 1 : 0) << "\nschritt_anteil\t" << it.schrittAnteil << "\ndauer_s\t" << dauerS << "\ngetroffen\t" << g.getroffen
-        << " / " << g.groessen << "\nende\t" << it.ende << "\nx";
+    const lumi::measure::Total g = lumi::measure::total(tasten);
+    aus << std::setprecision(6) << "# Suche 7.5.10 (SP2 a), Startpunkt " << start << ", Iteration " << it.index << '\n'
+        << "rest\t" << it.rest << "\nrest_vorher\t" << it.residualBefore << "\nlambda\t" << std::setprecision(17) << it.lambda << std::setprecision(6)
+        << "\nlambda_vorher\t" << it.lambdaBefore << "\nversuche\t" << it.attempts << "\nverworfen\t" << it.discarded << "\nangenommen\t"
+        << (it.accepted ? 1 : 0) << "\nschritt_anteil\t" << it.stepShare << "\ndauer_s\t" << dauerS << "\ngetroffen\t" << g.hit
+        << " / " << g.quantities << "\nende\t" << it.end << "\nx";
     aus << std::setprecision(17);
     for (const double v : it.x) aus << '\t' << v;
     aus << std::setprecision(6) << "\n\n## Kurven (wie baueVorgabe)\n" << kurvenText(a.raum, it.x) << "\n## Rest je Taste\n"
-        << lumi::messung::berichte(tasten) << "\n## An der Grenze\n" << grenzenText(a.raum, lmRaum(a.raum), it.x)
+        << lumi::measure::formatReport(tasten) << "\n## An der Grenze\n" << grenzenText(a.raum, lmRaum(a.raum), it.x)
         << "\n\n## Diagonale von J^T J je Stuetzpunkt (vor dem Schritt): Kurve, Taste, diag, Wirkung ueber den Bereich in Toleranzen\n"
-        << diagonaleText(a.raum, it.diagonale);
+        << diagonaleText(a.raum, it.diagonal);
     return static_cast<bool>(aus);
 }
 
@@ -317,10 +317,10 @@ inline std::vector<double> liesX(const std::filesystem::path& pfad)
 
 /// Die Hammer-Saite aus einer Ergebnisdatei der Suche an ihren `tasten` (S307): Zeile `x`, `detune` und δ, wo die Suche sie
 /// festhielt; `optionen` wie im Lauf (ohne Angabe die der Datei, sonst die von 7.5.12). Leer, wenn die Datei nicht passt.
-inline std::optional<lumi::core_models::hammer::HammerSaite> saiteAusErgebnis(const std::filesystem::path& pfad, const std::vector<int>& tasten,
-                                                                       const lumi::messung::Strukturen& strukturen)
+inline std::optional<lumi::core_models::hammer::HammerString> saiteAusErgebnis(const std::filesystem::path& pfad, const std::vector<int>& tasten,
+                                                                       const lumi::measure::Structures& strukturen)
 {
-    Suchraum raum = suchraum(lumi::core_models::hammer::hammerSaiteVorgabe(), tasten, strukturen, liesSuchOptionen(pfad).value_or(suchOptionen7512()));
+    Suchraum raum = suchraum(lumi::core_models::hammer::defaultHammerString(), tasten, strukturen, liesSuchOptionen(pfad).value_or(suchOptionen7512()));
     (void)setzeDetuneAus(pfad, raum);
     (void)setzeFestAus(pfad, raum, "delta");
     const std::vector<double> x = liesX(pfad);
@@ -330,12 +330,12 @@ inline std::optional<lumi::core_models::hammer::HammerSaite> saiteAusErgebnis(co
 
 /// Die Diagonale ueber alle Parameter aus den Bloecken (7.5.12): je aktivem Block die dieser Iteration, sonst bleibt
 /// der Wert in `diagonale` (aus einer frueheren Iteration).
-inline void diagonaleAusBloecken(const std::vector<lumi::messung::LmBlock>& bloecke, const lumi::messung::LmIterationBloecke& it,
+inline void diagonaleAusBloecken(const std::vector<lumi::measure::LmBlock>& bloecke, const lumi::measure::LmIterationBlocks& it,
                                  std::vector<double>& diagonale)
 {
     for (std::size_t b = 0; b < bloecke.size(); ++b)
-        if (it.bloecke[b].aktiv)
-            for (std::size_t q = 0; q < bloecke[b].parameter.size(); ++q) diagonale[bloecke[b].parameter[q]] = it.bloecke[b].diagonale[q];
+        if (it.blocks[b].active)
+            for (std::size_t q = 0; q < bloecke[b].parameter.size(); ++q) diagonale[bloecke[b].parameter[q]] = it.blocks[b].diagonal[q];
 }
 
 /// Die Stuetzpunkte ohne Wirkung (A3) als „Kurve Taste;“.
@@ -361,53 +361,53 @@ inline std::string ohneWirkungText(const Suchraum& raum, const std::vector<std::
 /// Die Datei einer Iteration der Suche je Taste (7.5.12): wie `schreibeIteration`, dazu je Taste λ, Ende und
 /// Iterationen (Zeilen `lambda_je_taste`, `ende_je_taste`, `iterationen_je_taste` in der Reihenfolge der Tasten, fuer die
 /// Wiederaufnahme; ein aktiver Block steht als „aktiv“), die Stuetzpunkte ohne Wirkung und `detune_fest`.
-inline bool schreibeIterationBloecke(const std::filesystem::path& ordner, int start, const lumi::messung::LmIterationBloecke& it,
-                                     const lumi::messung::LmErgebnisBloecke& stand, const SuchAufgabe& a,
-                                     const std::vector<lumi::messung::TastenSumme>& tasten, const std::vector<double>& diagonale, double dauerS)
+inline bool schreibeIterationBloecke(const std::filesystem::path& ordner, int start, const lumi::measure::LmIterationBlocks& it,
+                                     const lumi::measure::LmResultBlocks& stand, const SuchAufgabe& a,
+                                     const std::vector<lumi::measure::KeySum>& tasten, const std::vector<double>& diagonale, double dauerS)
 {
-    std::ofstream aus(iterationsDatei(ordner, start, it.nummer), std::ios::binary);
+    std::ofstream aus(iterationsDatei(ordner, start, it.index), std::ios::binary);
     if (!aus) return false;
-    const lumi::messung::Gesamt g = lumi::messung::gesamt(tasten);
+    const lumi::measure::Total g = lumi::measure::total(tasten);
     double restVorher = 0.0;
     int aktiv = 0, angenommen = 0, verworfen = 0, versuche = 0;
     bool alleFertig = true;
     std::vector<std::size_t> ohne;
-    for (std::size_t b = 0; b < it.bloecke.size(); ++b)
+    for (std::size_t b = 0; b < it.blocks.size(); ++b)
     {
-        const lumi::messung::LmBlockSchritt& s = it.bloecke[b];
-        restVorher += s.aktiv ? s.restVorher : stand.bloecke[b].rest;
-        aktiv += s.aktiv ? 1 : 0;
-        angenommen += s.angenommen ? 1 : 0;
-        verworfen += s.verworfen;
-        versuche += s.versuche;
-        alleFertig = alleFertig && !stand.bloecke[b].ende.empty();
-        ohne.insert(ohne.end(), stand.bloecke[b].ohneWirkung.begin(), stand.bloecke[b].ohneWirkung.end());
+        const lumi::measure::LmBlockStep& s = it.blocks[b];
+        restVorher += s.active ? s.residualBefore : stand.blocks[b].rest;
+        aktiv += s.active ? 1 : 0;
+        angenommen += s.accepted ? 1 : 0;
+        verworfen += s.discarded;
+        versuche += s.attempts;
+        alleFertig = alleFertig && !stand.blocks[b].end.empty();
+        ohne.insert(ohne.end(), stand.blocks[b].withoutEffect.begin(), stand.blocks[b].withoutEffect.end());
     }
     std::sort(ohne.begin(), ohne.end());
-    aus << std::setprecision(6) << "# Suche 7.5.12 (V2 a, je Taste), Startpunkt " << start << ", Iteration " << it.nummer << '\n'
-        << "rest\t" << g.summe << "\nrest_vorher\t" << restVorher << "\naktive_tasten\t" << aktiv << " / " << it.bloecke.size() << "\nangenommen\t"
-        << angenommen << "\nversuche\t" << versuche << "\nverworfen\t" << verworfen << "\nauswertungen\t" << it.auswertungen << "\ndauer_s\t" << dauerS
-        << "\ngetroffen\t" << g.getroffen << " / " << g.groessen << "\nende\t" << (alleFertig ? "alle Tasten" : "") << std::setprecision(17)
+    aus << std::setprecision(6) << "# Suche 7.5.12 (V2 a, je Taste), Startpunkt " << start << ", Iteration " << it.index << '\n'
+        << "rest\t" << g.sum << "\nrest_vorher\t" << restVorher << "\naktive_tasten\t" << aktiv << " / " << it.blocks.size() << "\nangenommen\t"
+        << angenommen << "\nversuche\t" << versuche << "\nverworfen\t" << verworfen << "\nauswertungen\t" << it.evaluations << "\ndauer_s\t" << dauerS
+        << "\ngetroffen\t" << g.hit << " / " << g.quantities << "\nende\t" << (alleFertig ? "alle Tasten" : "") << std::setprecision(17)
         << "\nlambda_je_taste";
-    for (const lumi::messung::LmBlockStand& b : stand.bloecke) aus << '\t' << b.lambda;
+    for (const lumi::measure::LmBlockStatus& b : stand.blocks) aus << '\t' << b.lambda;
     aus << "\nende_je_taste";
-    for (const lumi::messung::LmBlockStand& b : stand.bloecke) aus << '\t' << (b.ende.empty() ? std::string("aktiv") : b.ende);
+    for (const lumi::measure::LmBlockStatus& b : stand.blocks) aus << '\t' << (b.end.empty() ? std::string("aktiv") : b.end);
     aus << "\niterationen_je_taste";
-    for (const lumi::messung::LmBlockStand& b : stand.bloecke) aus << '\t' << b.iterationen;
+    for (const lumi::measure::LmBlockStatus& b : stand.blocks) aus << '\t' << b.iterations;
     aus << '\n' << detuneZeile(a.raum) << "\nx";
     for (const double v : it.x) aus << '\t' << v;
     aus << std::setprecision(6) << "\n\n## Je Taste: Rest vorher, Rest, lambda vorher, lambda, Versuche, verworfen, angenommen, Ende\n";
-    for (std::size_t b = 0; b < it.bloecke.size(); ++b)
+    for (std::size_t b = 0; b < it.blocks.size(); ++b)
     {
-        const lumi::messung::LmBlockSchritt& s = it.bloecke[b];
+        const lumi::measure::LmBlockStep& s = it.blocks[b];
         aus << a.tasten[b] << '\t';
-        if (s.aktiv)
-            aus << s.restVorher << '\t' << s.rest << '\t' << s.lambdaVorher << '\t' << s.lambda << '\t' << s.versuche << '\t' << s.verworfen << '\t'
-                << (s.angenommen ? 1 : 0) << '\t' << (s.ende.empty() ? "-" : s.ende) << '\n';
+        if (s.active)
+            aus << s.residualBefore << '\t' << s.rest << '\t' << s.lambdaBefore << '\t' << s.lambda << '\t' << s.attempts << '\t' << s.discarded << '\t'
+                << (s.accepted ? 1 : 0) << '\t' << (s.end.empty() ? "-" : s.end) << '\n';
         else
-            aus << "beendet (" << stand.bloecke[b].ende << ")\n";
+            aus << "beendet (" << stand.blocks[b].end << ")\n";
     }
-    aus << "\n## Kurven (wie baueVorgabe)\n" << kurvenText(a.raum, it.x) << "\n## Rest je Taste\n" << lumi::messung::berichte(tasten)
+    aus << "\n## Kurven (wie baueVorgabe)\n" << kurvenText(a.raum, it.x) << "\n## Rest je Taste\n" << lumi::measure::formatReport(tasten)
         << "\n## An der Grenze\n" << grenzenText(a.raum, lmRaum(a.raum), it.x) << "\n\n## Ohne Wirkung (A3, kein Schritt)\n" << ohneWirkungText(a.raum, ohne)
         << "\n\n## Diagonale von J^T J je Stuetzpunkt (vor dem Schritt, je Taste aus ihrer letzten Iteration): Kurve, Taste, diag, Wirkung ueber den "
            "Bereich in Toleranzen\n"

@@ -69,11 +69,11 @@ TEST_CASE("InstrumentModels 31i-8 Last der Saiten: jede Mode verliert Summe Z ph
 
 TEST_CASE("InstrumentModels 31i-8 Last der Saiten: der Fluegel nennt sie, 589 kg/s ueber alle Tasten")
 {
-    const kh::HammerSaite& saite = kh::hammerSaiteVorgabe();
-    const lumi::core_models::CoreType* typ = lumi::core_models::kerne().type(kh::kKernName);
+    const kh::HammerString& saite = kh::defaultHammerString();
+    const lumi::core_models::CoreType* typ = lumi::core_models::cores().type(kh::kCoreName);
     REQUIRE(typ != nullptr);
     REQUIRE(static_cast<bool>(typ->stringLoadFrom));
-    const std::vector<lumi::core_models::StringLoad> last = typ->stringLoadFrom(kh::werteAus(saite));
+    const std::vector<lumi::core_models::StringLoad> last = typ->stringLoadFrom(kh::valuesFrom(saite));
     REQUIRE(last.size() == 88);
     CHECK(last.front().key == 21);
     CHECK(last.back().key == 108);
@@ -81,20 +81,20 @@ TEST_CASE("InstrumentModels 31i-8 Last der Saiten: der Fluegel nennt sie, 589 kg
     for (const lumi::core_models::StringLoad& s : last) summe += s.impedance;
     CHECK(summe == doctest::Approx(589.4).epsilon(0.001));
     // E2: zwei Saiten, 14,3 g/m, 1,378 m
-    CHECK(kh::saitenImpedanz(saite, 40) == doctest::Approx(2 * 2.0 * 0.0143 * 1.378 * 82.407).epsilon(1e-4));
+    CHECK(kh::stringImpedance(saite, 40) == doctest::Approx(2 * 2.0 * 0.0143 * 1.378 * 82.407).epsilon(1e-4));
     // der Umfang des Instruments begrenzt sie
-    CHECK(typ->stringLoadFrom(kh::werteAus(saite, {}, {28, 100})).size() == 73);
+    CHECK(typ->stringLoadFrom(kh::valuesFrom(saite, {}, {28, 100})).size() == 73);
 }
 
 TEST_CASE("InstrumentModels 31i-8 Rueckwirkung: der Teilton auf der Mode verliert mehr, die uebrigen kaum anders")
 {
-    const kh::HammerSaite& saite = kh::hammerSaiteVorgabe();
+    const kh::HammerString& saite = kh::defaultHammerString();
     const auto steg = stegMitMode(164.9);
     // die Mobilitaet auf der Mode: phi^2 / (eta omega)
-    CHECK(kh::mobilitaetRe(*steg, steg->points.front(), 164.9) ==
+    CHECK(kh::mobilityRe(*steg, steg->points.front(), 164.9) ==
           doctest::Approx(0.09 / (0.015 * 2.0 * std::numbers::pi * 164.9)).epsilon(1e-9));
 
-    const std::vector<double> b = kh::rueckwirkung(saite, 40, *steg);  // E2: der zweite Teilton liegt bei 164,9 Hz
+    const std::vector<double> b = kh::backReaction(saite, 40, *steg);  // E2: der zweite Teilton liegt bei 164,9 Hz
     REQUIRE(b.size() > 10);
     CHECK(b[1] > 5.0);
     CHECK(std::max_element(b.begin(), b.end()) - b.begin() == 1);
@@ -103,16 +103,16 @@ TEST_CASE("InstrumentModels 31i-8 Rueckwirkung: der Teilton auf der Mode verlier
 
     lumi::core_models::Bridge leer = *steg;
     leer.points.clear();
-    CHECK(kh::rueckwirkung(saite, 40, leer).empty());
+    CHECK(kh::backReaction(saite, 40, leer).empty());
 }
 
 TEST_CASE("InstrumentModels 31i-8 Kern: ohne Koerper wie bisher, mit ihm klingt der getroffene Teilton schneller aus")
 {
-    const kh::HammerKern kern(kh::hammerSaiteVorgabe(), kh::Pedalwerte{});
+    const kh::HammerCore kern(kh::defaultHammerString(), kh::PedalValues{});
     lumi::core_models::ToneJob auftrag = lumi::core_models::singleNote(40, 82.407, -12, 48000, 48000, 48000.0);
     std::vector<float> ohne, direkt, mit, nochmal;
     kern.compute(auftrag, ohne);
-    kh::rechneHammerTon(kern.saite(), kh::anschlagAus(auftrag, kern.pedale()), direkt, auftrag.frames);
+    kh::computeHammerTone(kern.stringIndex(), kh::strokeFrom(auftrag, kern.pedals()), direkt, auftrag.frames);
     CHECK(ohne == direkt);
     auftrag.bridge = stegMitMode(164.9);
     kern.compute(auftrag, mit);
@@ -125,20 +125,20 @@ TEST_CASE("InstrumentModels 31i-8 Kern: ohne Koerper wie bisher, mit ihm klingt 
 
 TEST_CASE("InstrumentModels 31i-8 Moden: die Bremsung geht nie unter den inneren Verlust der Saite")
 {
-    kh::HammerAnschlag a;
-    a.taste = 40;
+    kh::HammerStrike a;
+    a.key = 40;
     a.hz = 82.407;
-    const kh::HammerSaite& saite = kh::hammerSaiteVorgabe();
-    const auto schnellste = [&](const kh::HammerAnschlag& x) {
+    const kh::HammerString& saite = kh::defaultHammerString();
+    const auto schnellste = [&](const kh::HammerStrike& x) {
         double s = 0.0;
-        const std::vector<kh::TeiltonModen> alle = kh::hammerTeiltonModen(saite, x);
-        for (const kh::EbenenMode& m : alle.front().moden) s = std::max(s, -m.lambda.real());
+        const std::vector<kh::PartialModes> alle = kh::hammerPartialModes(saite, x);
+        for (const kh::PlaneMode& m : alle.front().modes) s = std::max(s, -m.lambda.real());
         return s;
     };
     const double frueh = schnellste(a);
-    a.bremsung = {3.0};
+    a.braking = {3.0};
     CHECK(schnellste(a) == doctest::Approx(frueh + 3.0).epsilon(0.05));
-    a.bremsung = {-1000.0};  // weniger als ueblich: es bleibt die zweite Stufe
+    a.braking = {-1000.0};  // weniger als ueblich: es bleibt die zweite Stufe
     const double innen = schnellste(a);
     CHECK(innen > 0.0);
     CHECK(innen < frueh);

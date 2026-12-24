@@ -13,7 +13,7 @@
 #include <cmath>
 #include <numbers>
 
-namespace lumi::core_models::stab
+namespace lumi::core_models::tonebar
 {
 
 namespace
@@ -21,38 +21,38 @@ namespace
 
 constexpr double kPi = std::numbers::pi;
 /// Am Ende blendet der Ton so lange aus (wie der Fluegel).
-constexpr double kAusblendenS = 0.005;
+constexpr double kFadeOutS = 0.005;
 /// Hoechstens so viele Torsionsmoden.
 constexpr int kTorsionMax = 6;
 
 /// Die Formen des gleichfoermigen Balkens (frei–frei oder eingespannt–frei), einmal gerechnet, je Knoten auf die
 /// modale Masse 1 (Gesamtmasse 1 kg) normiert.
-struct Formen
+struct Shapes
 {
-    Balken balken;
-    std::vector<BalkenMode> moden;
+    Beam beam;
+    std::vector<BeamMode> modes;
 };
 
-const Formen& formen(bool krag)
+const Shapes& shapes(bool overhang)
 {
-    static const Formen frei = [] {
-        Formen f;
-        f.balken.laengeM = 1.0;
-        f.balken.dichteKgM3 = 1.0 / (0.05 * 0.02);  // ρ·A·L = 1 kg
-        f.balken.elemente = 120;
-        f.moden = biegeModen(f.balken, kBiegeModenMax);
+    static const Shapes free = [] {
+        Shapes f;
+        f.beam.lengthM = 1.0;
+        f.beam.densityKgM3 = 1.0 / (0.05 * 0.02);  // ρ·A·L = 1 kg
+        f.beam.elements = 120;
+        f.modes = bendingModes(f.beam, kBendingModesMax);
         return f;
     }();
-    static const Formen kragF = [] {
-        Formen f;
-        f.balken.laengeM = 1.0;
-        f.balken.dichteKgM3 = 1.0 / (0.05 * 0.02);
-        f.balken.elemente = 120;
-        f.balken.links = Lager::Eingespannt;
-        f.moden = biegeModen(f.balken, kBiegeModenMax);
+    static const Shapes overhangShapes = [] {
+        Shapes f;
+        f.beam.lengthM = 1.0;
+        f.beam.densityKgM3 = 1.0 / (0.05 * 0.02);
+        f.beam.elements = 120;
+        f.beam.left = Support::Clamped;
+        f.modes = bendingModes(f.beam, kBendingModesMax);
         return f;
     }();
-    return krag ? kragF : frei;
+    return overhang ? overhangShapes : free;
 }
 
 double lin(const Curve& k, int n)
@@ -66,7 +66,7 @@ double logw(const Curve& k, int n)
 }
 
 /// Die Oeffnung der Klappe beim Winkel θ: zwei Perioden je Umdrehung, Restoeffnung r.
-double oeffnung(double theta, double r)
+double opening(double theta, double r)
 {
     return r + (1.0 - r) * 0.5 * (1.0 + std::cos(2.0 * theta));
 }
@@ -75,147 +75,147 @@ double oeffnung(double theta, double r)
 class Motor
 {
 public:
-    Motor(const std::vector<MotorStelle>& spur, double hochlauf) : m_spur(spur), m_hochlauf(std::max(1e-3, hochlauf))
+    Motor(const std::vector<MotorPoint>& lane, double runUp) : m_lane(lane), m_runUp(std::max(1e-3, runUp))
     {
-        std::stable_sort(m_spur.begin(), m_spur.end(), [](const MotorStelle& a, const MotorStelle& b) { return a.zeitS < b.zeitS; });
+        std::stable_sort(m_lane.begin(), m_lane.end(), [](const MotorPoint& a, const MotorPoint& b) { return a.timeS < b.timeS; });
     }
 
-    [[nodiscard]] double drehzahl(double t) const
+    [[nodiscard]] double rotationSpeed(double t) const
     {
         // vor der ersten Stelle steht der Motor; an jeder Stelle laeuft er linear vom Wert, den er hatte, zum neuen
-        double wert = 0.0;
+        double value = 0.0;
         double ab = -1e9;
-        double von = 0.0;
-        double ziel = 0.0;
-        for (const MotorStelle& s : m_spur)
+        double from = 0.0;
+        double target = 0.0;
+        for (const MotorPoint& s : m_lane)
         {
-            if (s.zeitS > t) break;
-            von = wertBei(von, ziel, s.zeitS - ab);
-            ab = s.zeitS;
-            ziel = s.drehzahl;
+            if (s.timeS > t) break;
+            from = valueAt(from, target, s.timeS - ab);
+            ab = s.timeS;
+            target = s.rotationSpeed;
         }
-        wert = wertBei(von, ziel, t - ab);
-        return wert;
+        value = valueAt(from, target, t - ab);
+        return value;
     }
 
 private:
-    [[nodiscard]] double wertBei(double von, double ziel, double seit) const
+    [[nodiscard]] double valueAt(double from, double target, double since) const
     {
-        const double schritt = (ziel - von) / m_hochlauf;
-        const double t = std::clamp(seit, 0.0, m_hochlauf);
-        return von + schritt * t;
+        const double step = (target - from) / m_runUp;
+        const double t = std::clamp(since, 0.0, m_runUp);
+        return from + step * t;
     }
 
-    std::vector<MotorStelle> m_spur;
-    double m_hochlauf;
+    std::vector<MotorPoint> m_lane;
+    double m_runUp;
 };
 
 }  // namespace
 
-StabModen stabModen(const StabSpiel& s, const StabAnschlag& a)
+ToneBarModes toneBarModes(const ToneBarPerformance& s, const ToneBarStroke& a)
 {
-    StabModen ergebnis;
-    if (a.rate <= 0) return ergebnis;
+    ToneBarModes result;
+    if (a.rate <= 0) return result;
     const int n = std::clamp(a.note, s.noteMin, s.noteMax);
-    const double grenze = kTeiltonGrenze * a.rate;
-    const double f1 = a.hz * lin(s.grundJeNote, n);
-    const Formen& f = formen(s.kragbalken);
-    const double stelle = std::clamp(lin(s.anschlagStelle, n) + a.stelleOffset, 0.0, 1.0);
-    const double abnehmer = std::clamp(lin(s.abnehmerStelle, n), 0.0, 1.0);
-    const double r2 = lin(s.verhaeltnis2, n);
-    const double r3 = lin(s.verhaeltnis3, n);
+    const double limit = kPartialLimit * a.rate;
+    const double f1 = a.hz * lin(s.fundamentalPerNote, n);
+    const Shapes& f = shapes(s.cantilever);
+    const double position = std::clamp(lin(s.strikePosition, n) + a.positionOffset, 0.0, 1.0);
+    const double pickup = std::clamp(lin(s.pickupPosition, n), 0.0, 1.0);
+    const double r2 = lin(s.ratio2, n);
+    const double r3 = lin(s.ratio3, n);
     const double xi1 = sigmaFromT60(logw(s.t60S, n)) / (2.0 * kPi * f1);
-    const double kappaXi = lin(s.daempfungExponent, n);
-    const double gExp = lin(s.abstrahlExponent, n);
-    const auto anzahl = s.festeVerhaeltnisse.empty() ? f.moden.size() : std::min(f.moden.size(), s.festeVerhaeltnisse.size());
-    for (int k = 0; k < static_cast<int>(anzahl); ++k)
+    const double kappaXi = lin(s.dampingExponent, n);
+    const double gExp = lin(s.radiationExponent, n);
+    const auto count = s.fixedRatios.empty() ? f.modes.size() : std::min(f.modes.size(), s.fixedRatios.size());
+    for (int k = 0; k < static_cast<int>(count); ++k)
     {
         double r = 1.0;
-        if (!s.festeVerhaeltnisse.empty())
-            r = s.festeVerhaeltnisse[static_cast<std::size_t>(k)];
+        if (!s.fixedRatios.empty())
+            r = s.fixedRatios[static_cast<std::size_t>(k)];
         else if (k == 1)
             r = r2;
         else if (k >= 2)
         {
             // ueber der dritten Mode der Abstand des gleichfoermigen Balkens (offen.md)
-            r = r3 * f.moden[static_cast<std::size_t>(k)].hz / f.moden[2].hz;
+            r = r3 * f.modes[static_cast<std::size_t>(k)].hz / f.modes[2].hz;
         }
         const double hz = f1 * r;
-        if (hz >= grenze) break;
-        StabMode m;
+        if (hz >= limit) break;
+        ToneBarMode m;
         m.hz = hz;
         const double xi = xi1 * std::pow(r, kappaXi);
         m.t60S = kLn1000 / (xi * 2.0 * kPi * hz);
-        m.form = formAn(f.moden[static_cast<std::size_t>(k)], f.balken, stelle);
-        m.abnehmer = formAn(f.moden[static_cast<std::size_t>(k)], f.balken, abnehmer);
-        m.abstrahl = std::pow(static_cast<double>(k + 1), gExp);
-        ergebnis.stab.push_back(m);
+        m.form = formAn(f.modes[static_cast<std::size_t>(k)], f.beam, position);
+        m.pickup = formAn(f.modes[static_cast<std::size_t>(k)], f.beam, pickup);
+        m.radiation = std::pow(static_cast<double>(k + 1), gExp);
+        result.toneBar.push_back(m);
     }
     // Torsion: nur ausserhalb der Laengsachse angeregt
-    const double versatz = lin(s.querVersatz, n);
-    const double rt = lin(s.torsionVerhaeltnis, n);
+    const double offset = lin(s.transverseOffset, n);
+    const double rt = lin(s.torsionRatio, n);
     // ohne Versatz bekommt die Torsion nichts — dann wird sie nicht gerechnet (die Wirkung ist exakt null)
-    if (rt > 0.0 && versatz != 0.0)
+    if (rt > 0.0 && offset != 0.0)
         for (int k = 1; k <= kTorsionMax; ++k)
         {
             const double hz = k * rt * f1;
-            if (hz >= grenze) break;
-            StabMode m;
+            if (hz >= limit) break;
+            ToneBarMode m;
             m.hz = hz;
             m.t60S = logw(s.torsionT60S, n);
-            m.form = std::sqrt(24.0) * versatz * std::cos(k * kPi * stelle);
-            m.abnehmer = 0.0;
-            m.abstrahl = std::pow(static_cast<double>(k), gExp);
+            m.form = std::sqrt(24.0) * offset * std::cos(k * kPi * position);
+            m.pickup = 0.0;
+            m.radiation = std::pow(static_cast<double>(k), gExp);
             m.torsion = true;
-            ergebnis.stab.push_back(m);
+            result.toneBar.push_back(m);
         }
     // Partner
-    if (s.partner != PartnerArt::Keiner)
+    if (s.partner != PartnerArt::None)
     {
-        const double fr = f1 * lin(s.partnerVerhaeltnis, n);
+        const double fr = f1 * lin(s.partnerRatio, n);
         const double xiP = logw(s.partnerXi, n);
-        const double kJeKrit = lin(s.kopplungJeKritisch, n);
-        const double gP = logw(s.partnerAbstrahl, n);
-        for (int m = 1; m <= (s.partner == PartnerArt::RohrGeschlossen ? 12 : 1); ++m)
+        const double kPerCritical = lin(s.couplingPerCritical, n);
+        const double gP = logw(s.partnerRadiation, n);
+        for (int m = 1; m <= (s.partner == PartnerArt::TubeClosed ? 12 : 1); ++m)
         {
             const double hz = (2 * m - 1) * fr;
-            if (hz >= grenze) break;
+            if (hz >= limit) break;
             PartnerMode p;
             p.hz = hz;
             p.t60S = kLn1000 / (xiP * 2.0 * kPi * hz);
-            p.abstrahl = gP;
+            p.radiation = gP;
             // die naechste Biegemode im Fenster
-            int beste = -1;
-            double abstand = kPaarFenster;
-            for (std::size_t i = 0; i < ergebnis.stab.size(); ++i)
+            int best = -1;
+            double distance = kPairWindow;
+            for (std::size_t i = 0; i < result.toneBar.size(); ++i)
             {
-                const StabMode& sm = ergebnis.stab[i];
+                const ToneBarMode& sm = result.toneBar[i];
                 if (sm.torsion || sm.partner >= 0) continue;
                 const double d = std::abs(sm.hz - hz) / sm.hz;
-                if (d < abstand)
+                if (d < distance)
                 {
-                    abstand = d;
-                    beste = static_cast<int>(i);
+                    distance = d;
+                    best = static_cast<int>(i);
                 }
             }
-            if (beste >= 0)
+            if (best >= 0)
             {
-                StabMode& sm = ergebnis.stab[static_cast<std::size_t>(beste)];
-                sm.partner = static_cast<int>(ergebnis.partner.size());
-                const double kritisch = 0.5 * std::abs(sigmaFromT60(p.t60S) - sigmaFromT60(sm.t60S));
-                p.kopplung = kJeKrit * kritisch;
+                ToneBarMode& sm = result.toneBar[static_cast<std::size_t>(best)];
+                sm.partner = static_cast<int>(result.partner.size());
+                const double critical = 0.5 * std::abs(sigmaFromT60(p.t60S) - sigmaFromT60(sm.t60S));
+                p.coupling = kPerCritical * critical;
             }
-            ergebnis.partner.push_back(p);
+            result.partner.push_back(p);
         }
     }
-    return ergebnis;
+    return result;
 }
 
-std::int64_t stabNachklang(const StabSpiel& s, const StabAnschlag& a, std::int64_t maxFrames)
+std::int64_t toneBarTail(const ToneBarPerformance& s, const ToneBarStroke& a, std::int64_t maxFrames)
 {
-    const StabModen m = stabModen(s, a);
+    const ToneBarModes m = toneBarModes(s, a);
     double sigma = 1e300;
-    for (const StabMode& sm : m.stab)
+    for (const ToneBarMode& sm : m.toneBar)
     {
         double sig = sigmaFromT60(sm.t60S);
         if (sm.partner >= 0)
@@ -223,7 +223,7 @@ std::int64_t stabNachklang(const StabSpiel& s, const StabAnschlag& a, std::int64
             // gekoppelt: der langsamere der beiden Eigenwerte des Paars
             const PartnerMode& p = m.partner[static_cast<std::size_t>(sm.partner)];
             const Complex ls(-sig, 0.0), lp(-sigmaFromT60(p.t60S), 0.0);
-            const Complex d = std::sqrt(0.25 * (ls - lp) * (ls - lp) - p.kopplung * p.kopplung);
+            const Complex d = std::sqrt(0.25 * (ls - lp) * (ls - lp) - p.coupling * p.coupling);
             sig = -std::max((0.5 * (ls + lp) + d).real(), (0.5 * (ls + lp) - d).real());
         }
         if (std::abs(sm.form) > 1e-9) sigma = std::min(sigma, sig);
@@ -232,47 +232,47 @@ std::int64_t stabNachklang(const StabSpiel& s, const StabAnschlag& a, std::int64
     return std::clamp<std::int64_t>(static_cast<std::int64_t>(std::ceil(kLn1000 / sigma * a.rate)), 1, std::max<std::int64_t>(1, maxFrames));
 }
 
-void rechneStabTon(const StabSpiel& s, const StabAnschlag& a, std::vector<float>& mono, std::int64_t frames, StabMessung* messung)
+void computeToneBarTone(const ToneBarPerformance& s, const ToneBarStroke& a, std::vector<float>& mono, std::int64_t frames, ToneBarMeasurement* measurement)
 {
     mono.assign(static_cast<std::size_t>(std::max<std::int64_t>(0, frames)), 0.0f);
     if (frames <= 0 || a.rate <= 0) return;
     const int note = std::clamp(a.note, s.noteMin, s.noteMax);
     const double fs = a.rate;
     const double dt = 1.0 / fs;
-    const StabModen sm = stabModen(s, a);
-    const double masse = logw(s.masseKg, note);
+    const ToneBarModes sm = toneBarModes(s, a);
+    const double mass = logw(s.massKg, note);
     // Steg (KA1 a): dieselbe Summe der Beschleunigungen, am Ende mal der Masse — die Kraft an der Einspannung
-    const bool akustisch = s.abnahme == Abnahme::Akustisch || s.abnahme == Abnahme::Steg;
+    const bool acoustic = s.pickupPoint == PickupPoint::Acoustic || s.pickupPoint == PickupPoint::Bridge;
 
-    std::vector<Mode> moden;
-    for (const StabMode& m : sm.stab)
+    std::vector<Mode> modes;
+    for (const ToneBarMode& m : sm.toneBar)
     {
-        Mode mode = modeFrom(m.hz, m.t60S, masse, m.form, m.form, akustisch ? m.abstrahl : m.abnehmer,
-                            akustisch ? Output::Acceleration : Output::Displacement);
-        moden.push_back(mode);
+        Mode mode = modeFrom(m.hz, m.t60S, mass, m.form, m.form, acoustic ? m.radiation : m.pickup,
+                            acoustic ? Output::Acceleration : Output::Displacement);
+        modes.push_back(mode);
     }
-    ModalBank bank(moden, fs);
-    std::vector<double> summe(static_cast<std::size_t>(frames), 0.0);
+    ModalBank bank(modes, fs);
+    std::vector<double> sum(static_cast<std::size_t>(frames), 0.0);
     std::int64_t n = 0;
-    const bool gestrichen = s.bogen && a.gestrichen;
-    if (gestrichen)
+    const bool bowed = s.bow && a.bowed;
+    if (bowed)
     {
         // gestrichen: kein Anschlag — der Bogen wirkt im freien Lauf unten
     }
-    else if (s.anregung == Anregung::Stoss)
+    else if (s.excitation == Excitation::Impulse)
     {
-        const double tempo = s.tempoMax * std::pow(10.0, std::clamp(a.stufe, -40, 0) / 20.0);
-        std::vector<double> stoss;
-        const ImpulseMeasurement st = applyImpulse(bank, s.schlaegel, tempo, stoss, s.ueberabtastung);
+        const double tempo = s.tempoMax * std::pow(10.0, std::clamp(a.velocityLevel, -40, 0) / 20.0);
+        std::vector<double> impulse;
+        const ImpulseMeasurement st = applyImpulse(bank, s.mallet, tempo, impulse, s.oversampling);
         n = std::min<std::int64_t>(frames, st.frames);
         // waehrend des Kontakts nur die Ausgabe der Stabmoden (die Partner sind in 1 ms kaum beteiligt: κ·t ≪ 1);
         // beim Tonabnehmer ist sie die Auslenkung am Abnehmer
-        for (std::int64_t i = 0; i < n; ++i) summe[static_cast<std::size_t>(i)] = stoss[static_cast<std::size_t>(i)];
-        if (messung != nullptr)
+        for (std::int64_t i = 0; i < n; ++i) sum[static_cast<std::size_t>(i)] = impulse[static_cast<std::size_t>(i)];
+        if (measurement != nullptr)
         {
-            messung->kontaktS = st.contactS;
-            messung->kraftSpitzeN = st.forcePeakN;
-            messung->kontakte = st.contacts;
+            measurement->contactS = st.contactS;
+            measurement->forcePeakN = st.forcePeakN;
+            measurement->contacts = st.contacts;
         }
     }
     else
@@ -281,26 +281,26 @@ void rechneStabTon(const StabSpiel& s, const StabAnschlag& a, std::vector<float>
         // frei: q_n(0) = F·φ_n/(m·ω_n²), q̇_n(0) = 0 → z = i·q(0) (Im(i·q·e^(λt)) = q·e^(−σt)·cos ωt). Der Weg δ = F/k folgt
         // aus der Steife der Zunge (bis S182 war δ = 1 mm an jeder Zunge fest — dann wuchs der Ausgang mit ω², 37 LU ueber
         // drei Oktaven; die Kraft am Steg ist bei fester Kraft ueber den Umfang eben)
-        const double kraft = s.zupfKraftN * std::pow(10.0, std::clamp(a.stufe, -40, 0) / 20.0);
+        const double force = s.pluckForceN * std::pow(10.0, std::clamp(a.velocityLevel, -40, 0) / 20.0);
         double delta = 0.0;
         for (Mode& m : bank.modes())
         {
-            const double q0 = kraft * m.pickupPoint / (masse * std::norm(m.lambda));
+            const double q0 = force * m.pickupPoint / (mass * std::norm(m.lambda));
             m.state = Complex(0.0, q0);
             delta += m.pickupPoint * q0;
         }
-        if (messung != nullptr)
+        if (measurement != nullptr)
         {
-            messung->kraftSpitzeN = kraft;
-            messung->auslenkungSpitzeM = std::abs(delta);
+            measurement->forcePeakN = force;
+            measurement->displacementPeakM = std::abs(delta);
         }
     }
 
     // --- frei: Takt fuer Takt (Partner, Motor, Daempfer, Tonabnehmer) ---
-    const Motor motor(a.motor, s.hochlaufS);
-    const bool mitMotor = s.motor && !a.motor.empty();
+    const Motor motor(a.motor, s.runUpS);
+    const bool withMotor = s.motor && !a.motor.empty();
     double theta = a.motorPhaseStart;
-    const double sigmaD = s.daempfer != DaempferArt::Keiner ? sigmaFromT60(logw(s.daempferT60S, note)) * std::clamp(a.andruck, 0.0, 1.0) : 0.0;
+    const double sigmaD = s.damper != DamperKind::None ? sigmaFromT60(logw(s.damperT60S, note)) * std::clamp(a.contactPressure, 0.0, 1.0) : 0.0;
     std::vector<Mode>& bm = bank.modes();
     std::vector<Complex> partner(sm.partner.size(), Complex(0.0, 0.0));
     std::vector<Complex> lambdaP;
@@ -312,194 +312,194 @@ void rechneStabTon(const StabSpiel& s, const StabAnschlag& a, std::vector<float>
         polD[i] = std::exp(Complex(std::min(bm[i].lambda.real(), -sigmaD), bm[i].lambda.imag()) * dt);
     }
     // feste Paare ohne Motor: die Matrix einmal (mit und ohne Daempfer)
-    std::vector<std::array<Complex, 4>> paar(bm.size()), paarD(bm.size());
+    std::vector<std::array<Complex, 4>> pair(bm.size()), pairD(bm.size());
     for (std::size_t i = 0; i < bm.size(); ++i)
     {
-        const int p = sm.stab[i].partner;
+        const int p = sm.toneBar[i].partner;
         if (p < 0) continue;
-        const double kappa = sm.partner[static_cast<std::size_t>(p)].kopplung;
-        paar[i] = pairStep(bm[i].lambda, lambdaP[static_cast<std::size_t>(p)], kappa, dt);
-        paarD[i] = pairStep(Complex(std::min(bm[i].lambda.real(), -sigmaD), bm[i].lambda.imag()), lambdaP[static_cast<std::size_t>(p)], kappa, dt);
+        const double kappa = sm.partner[static_cast<std::size_t>(p)].coupling;
+        pair[i] = pairStep(bm[i].lambda, lambdaP[static_cast<std::size_t>(p)], kappa, dt);
+        pairD[i] = pairStep(Complex(std::min(bm[i].lambda.real(), -sigmaD), bm[i].lambda.imag()), lambdaP[static_cast<std::size_t>(p)], kappa, dt);
     }
-    const double d = s.abnehmerAbstandM;
-    const double y0 = s.abnehmerVersatzM;
-    const auto tonabnehmer = [&](double y) {
-        if (s.abnahme == Abnahme::Magnetisch) return 1.0 / std::sqrt((y - y0) * (y - y0) + d * d);
-        if (s.abnahme == Abnahme::Elektrostatisch) return 1.0 / (d - std::min(y, 0.9 * d));
+    const double d = s.pickupDistanceM;
+    const double y0 = s.pickupOffsetM;
+    const auto pickup = [&](double y) {
+        if (s.pickupPoint == PickupPoint::Magnetic) return 1.0 / std::sqrt((y - y0) * (y - y0) + d * d);
+        if (s.pickupPoint == PickupPoint::Electrostatic) return 1.0 / (d - std::min(y, 0.9 * d));
         // Schlitz (WU1 a): die Kapazitaet zwischen Zungen- und Schlitzkante als Glocke ueber der Plattenebene, Breite T = d,
         // Arbeitspunkt y0 — ohne Grenze: ein grosser Weg laeuft aus der Glocke heraus (Saettigung), er klemmt nicht
-        if (s.abnahme == Abnahme::Schlitz) return 1.0 / (1.0 + ((y - y0) / d) * ((y - y0) / d));
+        if (s.pickupPoint == PickupPoint::Slot) return 1.0 / (1.0 + ((y - y0) / d) * ((y - y0) / d));
         return 0.0;
     };
-    double vorige = tonabnehmer(0.0);
-    if (!akustisch)
+    double previous = pickup(0.0);
+    if (!acoustic)
         for (std::int64_t i = 0; i < n; ++i)
         {
-            if (messung != nullptr) messung->auslenkungSpitzeM = std::max(messung->auslenkungSpitzeM, std::abs(summe[static_cast<std::size_t>(i)]));
-            const double phi = tonabnehmer(summe[static_cast<std::size_t>(i)]);
-            summe[static_cast<std::size_t>(i)] = (phi - vorige) * fs;
-            vorige = phi;
+            if (measurement != nullptr) measurement->displacementPeakM = std::max(measurement->displacementPeakM, std::abs(sum[static_cast<std::size_t>(i)]));
+            const double phi = pickup(sum[static_cast<std::size_t>(i)]);
+            sum[static_cast<std::size_t>(i)] = (phi - previous) * fs;
+            previous = phi;
         }
     // die Paare der quadratischen Kopplung (f_j ≈ 2·f_i, auf 3 %)
-    struct Quadrat
+    struct Square
     {
         std::size_t i, j;
         double k;  // c·m·ω_j²/L0
     };
-    std::vector<Quadrat> quadrate;
-    if (s.quadratischeKopplung != 0.0)
+    std::vector<Square> squares;
+    if (s.quadraticCoupling != 0.0)
         for (std::size_t i = 0; i < bm.size(); ++i)
             for (std::size_t j = 0; j < bm.size(); ++j)
-                if (!sm.stab[i].torsion && !sm.stab[j].torsion && std::abs(sm.stab[j].hz / sm.stab[i].hz - 2.0) < 0.06)
-                    quadrate.push_back({i, j, s.quadratischeKopplung * masse * std::pow(2.0 * kPi * sm.stab[j].hz, 2.0) / 1e-3});
-    std::vector<double> modalKraft(bm.size(), 0.0);
+                if (!sm.toneBar[i].torsion && !sm.toneBar[j].torsion && std::abs(sm.toneBar[j].hz / sm.toneBar[i].hz - 2.0) < 0.06)
+                    squares.push_back({i, j, s.quadraticCoupling * mass * std::pow(2.0 * kPi * sm.toneBar[j].hz, 2.0) / 1e-3});
+    std::vector<double> modalForce(bm.size(), 0.0);
     // --- Bogen: die Formen am Bogenpunkt (Ende, auf der Achse — die Torsion bleibt still), v_B und F_B aus dem Weg ---
     std::vector<double> phiB(bm.size(), 0.0);
-    double durchgriff = 0.0;  // Δv am Bogenpunkt je N Kraft im Takt: Δt·Σφ²/m
-    double vb = 0.0, fbVoll = 0.0;
-    const auto halten = static_cast<std::int64_t>(std::llround(std::max(0.0, a.haltenS) * fs));
-    const double ansatz = std::max(1e-3, s.bogenAnsatzS);
-    bool haftet = false;
-    double letzte = -1.0;
-    std::int64_t haftZahl = 0, messZahl = 0;
-    if (gestrichen)
+    double passThrough = 0.0;  // Δv am Bogenpunkt je N Kraft im Takt: Δt·Σφ²/m
+    double vb = 0.0, fbFull = 0.0;
+    const auto hold = static_cast<std::int64_t>(std::llround(std::max(0.0, a.holdS) * fs));
+    const double bowAttack = std::max(1e-3, s.bowAttackS);
+    bool sticks = false;
+    double last = -1.0;
+    std::int64_t stickCount = 0, measureCount = 0;
+    if (bowed)
     {
-        StabSpiel sb = s;
-        sb.anschlagStelle = curveFromPoints({{note, std::clamp(s.bogenStelle, 0.0, 1.0)}});
-        sb.querVersatz = curveFromPoints({{note, 0.0}});
-        StabAnschlag ab = a;
-        ab.stelleOffset = 0.0;
-        const StabModen smB = stabModen(sb, ab);
-        for (std::size_t k = 0; k < bm.size() && k < smB.stab.size(); ++k)
+        ToneBarPerformance sb = s;
+        sb.strikePosition = curveFromPoints({{note, std::clamp(s.bowPosition, 0.0, 1.0)}});
+        sb.transverseOffset = curveFromPoints({{note, 0.0}});
+        ToneBarStroke ab = a;
+        ab.positionOffset = 0.0;
+        const ToneBarModes smB = toneBarModes(sb, ab);
+        for (std::size_t k = 0; k < bm.size() && k < smB.toneBar.size(); ++k)
         {
-            phiB[k] = smB.stab[k].form;
-            durchgriff += phiB[k] * phiB[k] * dt / masse;
+            phiB[k] = smB.toneBar[k].form;
+            passThrough += phiB[k] * phiB[k] * dt / mass;
         }
         const double e = std::clamp(a.expression, 0.0, 1.0);
-        vb = a.bogenVbMS > 0.0 ? a.bogenVbMS : s.bogenVbPp * std::pow(s.bogenVbFf / s.bogenVbPp, e);
-        if (a.bogenKraftN > 0.0)
-            fbVoll = a.bogenKraftN;
+        vb = a.bowVbMS > 0.0 ? a.bowVbMS : s.bowVbPp * std::pow(s.bowVbFf / s.bowVbPp, e);
+        if (a.bowForceN > 0.0)
+            fbFull = a.bowForceN;
         else
         {
             // die Mitten der Fenster bei pp, mf, ff (fehlt eins, das naechste), stueckweise geometrisch
-            std::array<double, 3> mitte = {0.0, 0.0, 0.0};
+            std::array<double, 3> center = {0.0, 0.0, 0.0};
             for (std::size_t k = 0; k < 3; ++k)
-                if (!s.bogenKraftUnten[k].points.empty() && !s.bogenKraftOben[k].points.empty())
-                    mitte[k] = std::sqrt(logw(s.bogenKraftUnten[k], note) * logw(s.bogenKraftOben[k], note));
-            if (mitte[1] <= 0.0) mitte[1] = mitte[0] > 0.0 ? mitte[0] : mitte[2];
-            if (mitte[0] <= 0.0) mitte[0] = mitte[1];
-            if (mitte[2] <= 0.0) mitte[2] = mitte[1];
-            if (mitte[1] > 0.0)
-                fbVoll = e < 0.5 ? mitte[0] * std::pow(mitte[1] / mitte[0], 2.0 * e) : mitte[1] * std::pow(mitte[2] / mitte[1], 2.0 * e - 1.0);
+                if (!s.bowForceLow[k].points.empty() && !s.bowForceHigh[k].points.empty())
+                    center[k] = std::sqrt(logw(s.bowForceLow[k], note) * logw(s.bowForceHigh[k], note));
+            if (center[1] <= 0.0) center[1] = center[0] > 0.0 ? center[0] : center[2];
+            if (center[0] <= 0.0) center[0] = center[1];
+            if (center[2] <= 0.0) center[2] = center[1];
+            if (center[1] > 0.0)
+                fbFull = e < 0.5 ? center[0] * std::pow(center[1] / center[0], 2.0 * e) : center[1] * std::pow(center[2] / center[1], 2.0 * e - 1.0);
         }
     }
     for (std::int64_t i = n; i < frames; ++i)
     {
-        if (gestrichen && durchgriff > 0.0)
+        if (bowed && passThrough > 0.0)
         {
             const double t = static_cast<double>(i) * dt;
-            double huelle = std::min(1.0, t / ansatz);
-            if (i >= halten) huelle *= std::max(0.0, 1.0 - (t - a.haltenS) / ansatz);
-            const double fb = fbVoll * huelle;
+            double envelope = std::min(1.0, t / bowAttack);
+            if (i >= hold) envelope *= std::max(0.0, 1.0 - (t - a.holdS) / bowAttack);
+            const double fb = fbFull * envelope;
             double vh = 0.0;
             for (std::size_t k = 0; k < bm.size(); ++k) vh += phiB[k] * (bm[k].lambda * bm[k].state).imag();
-            const double f = reibung(vh, vb, fb, 1.0 / durchgriff, s.bogenMuS, haftet, letzte);
-            if (fb <= 0.0) haftet = false;
+            const double f = friction(vh, vb, fb, 1.0 / passThrough, s.bowMuS, sticks, last);
+            if (fb <= 0.0) sticks = false;
             for (std::size_t k = 0; k < bm.size(); ++k)
-                if (phiB[k] != 0.0) bm[k].state += phiB[k] * f * dt / (masse * bm[k].lambda.imag());
-            if (i >= halten / 2 && i < halten && fb > 0.0)
+                if (phiB[k] != 0.0) bm[k].state += phiB[k] * f * dt / (mass * bm[k].lambda.imag());
+            if (i >= hold / 2 && i < hold && fb > 0.0)
             {
-                ++messZahl;
-                if (haftet) ++haftZahl;
+                ++measureCount;
+                if (sticks) ++stickCount;
             }
         }
-        const bool gedaempft = a.daempferAb >= 0 && i >= a.daempferAb && sigmaD > 0.0;
+        const bool damped = a.damperStart >= 0 && i >= a.damperStart && sigmaD > 0.0;
         double w = 1.0;
-        if (mitMotor)
+        if (withMotor)
         {
             const double t = static_cast<double>(i) * dt;
-            theta += 2.0 * kPi * motor.drehzahl(t) * dt;
-            w = oeffnung(theta, s.restOeffnung);
+            theta += 2.0 * kPi * motor.rotationSpeed(t) * dt;
+            w = opening(theta, s.residualOpening);
         }
-        double aus = 0.0;
+        double out = 0.0;
         double y = 0.0;
-        if (!quadrate.empty())
+        if (!squares.empty())
         {
-            std::fill(modalKraft.begin(), modalKraft.end(), 0.0);
-            for (const Quadrat& q : quadrate)
+            std::fill(modalForce.begin(), modalForce.end(), 0.0);
+            for (const Square& q : squares)
             {
                 const double qi = bm[q.i].state.imag();
                 const double qj = bm[q.j].state.imag();
-                modalKraft[q.i] -= 2.0 * q.k * qi * qj;
-                modalKraft[q.j] -= q.k * qi * qi;
+                modalForce[q.i] -= 2.0 * q.k * qi * qj;
+                modalForce[q.j] -= q.k * qi * qi;
             }
             for (std::size_t k = 0; k < bm.size(); ++k)
-                bm[k].state += modalKraft[k] * dt / (masse * bm[k].lambda.imag());
+                bm[k].state += modalForce[k] * dt / (mass * bm[k].lambda.imag());
         }
         for (std::size_t k = 0; k < bm.size(); ++k)
         {
             Mode& m = bm[k];
-            const double wert = (m.out * m.state).imag();
-            if (akustisch)
-                aus += wert;
+            const double value = (m.out * m.state).imag();
+            if (acoustic)
+                out += value;
             else
-                y += wert;
-            const int p = sm.stab[k].partner;
+                y += value;
+            const int p = sm.toneBar[k].partner;
             if (p < 0)
             {
-                m.state *= gedaempft ? polD[k] : pol[k];
+                m.state *= damped ? polD[k] : pol[k];
                 continue;
             }
             Complex& zp = partner[static_cast<std::size_t>(p)];
             const PartnerMode& pm = sm.partner[static_cast<std::size_t>(p)];
-            if (akustisch)
+            if (acoustic)
             {
                 // der Partner strahlt mit seiner Beschleunigung; Gewicht gegen den Stab
                 const Complex lp = lambdaP[static_cast<std::size_t>(p)];
-                aus += (pm.abstrahl * w * lp * lp * zp).imag();
+                out += (pm.radiation * w * lp * lp * zp).imag();
             }
             std::array<Complex, 4> e;
-            if (mitMotor)
+            if (withMotor)
             {
-                const Complex ls = gedaempft ? Complex(std::min(m.lambda.real(), -sigmaD), m.lambda.imag()) : m.lambda;
-                e = pairStep(ls, lambdaP[static_cast<std::size_t>(p)], pm.kopplung * w, dt);
+                const Complex ls = damped ? Complex(std::min(m.lambda.real(), -sigmaD), m.lambda.imag()) : m.lambda;
+                e = pairStep(ls, lambdaP[static_cast<std::size_t>(p)], pm.coupling * w, dt);
             }
             else
-                e = gedaempft ? paarD[k] : paar[k];
+                e = damped ? pairD[k] : pair[k];
             const Complex zs = m.state;
             m.state = e[0] * zs + e[1] * zp;
             zp = e[2] * zs + e[3] * zp;
         }
         // nicht gekoppelte Partnermoden klingen mit (vom Stab nicht angeregt, bleiben null)
-        if (!akustisch)
+        if (!acoustic)
         {
-            if (messung != nullptr) messung->auslenkungSpitzeM = std::max(messung->auslenkungSpitzeM, std::abs(y));
-            const double phi = tonabnehmer(y);
-            aus = (phi - vorige) * fs;
-            vorige = phi;
+            if (measurement != nullptr) measurement->displacementPeakM = std::max(measurement->displacementPeakM, std::abs(y));
+            const double phi = pickup(y);
+            out = (phi - previous) * fs;
+            previous = phi;
         }
-        summe[static_cast<std::size_t>(i)] += aus;
+        sum[static_cast<std::size_t>(i)] += out;
     }
     // Steg (KA1 a): die Kraft an der Einspannung — die Formen sind auf die modale Masse m normiert, die Summe der
     // Beschleunigungen mal m ist die Traegheitskraft, die das Brett treibt
-    if (s.abnahme == Abnahme::Steg)
-        for (double& x : summe) x *= masse;
-    if (gestrichen && messung != nullptr)
+    if (s.pickupPoint == PickupPoint::Bridge)
+        for (double& x : sum) x *= mass;
+    if (bowed && measurement != nullptr)
     {
-        messung->haftAnteil = messZahl > 0 ? static_cast<double>(haftZahl) / static_cast<double>(messZahl) : 0.0;
-        const auto haltenF = static_cast<std::size_t>(std::min<std::int64_t>(frames, halten));
-        const auto ab = static_cast<std::size_t>(0.5 * a.haltenS * fs);
+        measurement->stickShare = measureCount > 0 ? static_cast<double>(stickCount) / static_cast<double>(measureCount) : 0.0;
+        const auto holdF = static_cast<std::size_t>(std::min<std::int64_t>(frames, hold));
+        const auto ab = static_cast<std::size_t>(0.5 * a.holdS * fs);
         // der gehaltene Teil fuer die Tonhoehe — gemessen wird im Stimmer (IK2-2 a; IC mass hier mit YIN)
-        if (haltenF > ab + 4800)
-            messung->gehalten.assign(summe.begin() + static_cast<std::ptrdiff_t>(ab), summe.begin() + static_cast<std::ptrdiff_t>(haltenF));
+        if (holdF > ab + 4800)
+            measurement->held.assign(sum.begin() + static_cast<std::ptrdiff_t>(ab), sum.begin() + static_cast<std::ptrdiff_t>(holdF));
     }
-    const auto blende = std::min<std::int64_t>(frames, std::max<std::int64_t>(1, std::llround(kAusblendenS * fs)));
+    const auto fade = std::min<std::int64_t>(frames, std::max<std::int64_t>(1, std::llround(kFadeOutS * fs)));
     for (std::int64_t i = 0; i < frames; ++i)
     {
-        double wert = summe[static_cast<std::size_t>(i)] / s.ausgangBezug;
+        double value = sum[static_cast<std::size_t>(i)] / s.outputReference;
         const std::int64_t rest = frames - 1 - i;
-        if (rest < blende) wert *= static_cast<double>(rest) / static_cast<double>(blende);
-        mono[static_cast<std::size_t>(i)] = static_cast<float>(wert);
+        if (rest < fade) value *= static_cast<double>(rest) / static_cast<double>(fade);
+        mono[static_cast<std::size_t>(i)] = static_cast<float>(value);
     }
 }
 

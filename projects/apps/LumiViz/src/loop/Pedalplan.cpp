@@ -577,7 +577,7 @@ int harfenSaiteDerNote(const Muster& muster, std::size_t note, const HarfenAusku
     if (note >= muster.noten.size()) return -1;
     const Note& n = muster.noten[note];
     const int gezupft = n.hoehe - ((n.artikulationen & kHarmonic) != 0 ? 12 : 0);  // GS13 a: die Saite eine Oktave tiefer
-    return core_models::zupf::gespielterStamm(gezupft, harfenDiagrammBei(muster, notenAnfang(n), harfe), harfe.noteMin, harfe.noteMax);
+    return core_models::pluck::playedNaturalNote(gezupft, harfenDiagrammBei(muster, notenAnfang(n), harfe), harfe.noteMin, harfe.noteMax);
 }
 
 double harfeKlingtBis(const Loop& loop, const Muster& muster, int wiederholungen, int runde, std::size_t note, const HarfenAuskunft& harfe)
@@ -608,9 +608,9 @@ std::vector<double> harfeKlingtBisAlle(const Loop& loop, const Muster& muster, i
         const Note& note = muster.noten[j];
         anfang[j] = notenAnfang(note);
         const std::array<int, 7> diagramm = harfenDiagrammBei(muster, anfang[j], harfe);
-        stamm[j] = core_models::zupf::gespielterStamm(note.hoehe - ((note.artikulationen & kHarmonic) != 0 ? 12 : 0), diagramm, harfe.noteMin,
+        stamm[j] = core_models::pluck::playedNaturalNote(note.hoehe - ((note.artikulationen & kHarmonic) != 0 ? 12 : 0), diagramm, harfe.noteMin,
                                                harfe.noteMax);
-        pedal[j] = core_models::zupf::pedalVon(stamm[j], diagramm);
+        pedal[j] = core_models::pluck::pedalOf(stamm[j], diagramm);
         anschlaege[stamm[j]].push_back(anfang[j]);
     }
     for (auto& [s, stellen] : anschlaege) std::sort(stellen.begin(), stellen.end());

@@ -31,36 +31,36 @@
 #include <utility>
 #include <vector>
 
-namespace lumi::messung
+namespace lumi::measure
 {
 
 /// Die gestimmten Werte, die ein Stimmer rechnet: je Name der neue Wert — eine Kurve oder (seit 0.6.0, ZK1 a) eine Liste.
-using GestimmteWerte = std::vector<std::pair<std::string, core_models::Value>>;
+using TunedValues = std::vector<std::pair<std::string, core_models::Value>>;
 
 /// Wie ein Kern seine gestimmten Werte rechnet: aus den Werten (nach der Tafel gerichtet) die gestimmten Werte mit den
 /// Namen `namen`, in der Reihenfolge der Tafel (KS2 a) — ein gestimmter Wert davor, der nicht in `namen` steht, gilt, wie
 /// er in `werte` steht; einer in `namen` wird zuerst neu gestimmt, und die spaeteren nehmen ihn.
-struct Stimmer
+struct Tuner
 {
-    std::string kern;
-    std::function<GestimmteWerte(const core_models::Factory& fabrik, const core_models::Values& werte, const std::vector<std::string>& namen)> stimme;
+    std::string core;
+    std::function<TunedValues(const core_models::Factory& factory, const core_models::Values& values, const std::vector<std::string>& names)> tune;
 };
 
 /// Die eingebauten Stimmer (IK2-11 a: Klasse 4 `bar` seit 34g, `StabStimmen.hpp`; Klasse 10 in 34j, Klasse 2 in 34k).
-[[nodiscard]] const std::vector<Stimmer>& stimmer();
+[[nodiscard]] const std::vector<Tuner>& tuners();
 
 /// Der Stimmer eines Kerns in `liste`, oder `nullptr`.
-[[nodiscard]] const Stimmer* stimmerFuer(const std::vector<Stimmer>& liste, std::string_view kern);
+[[nodiscard]] const Tuner* tunerFor(const std::vector<Tuner>& list, std::string_view core);
 
 /// Was `stimmeUndNormiere` getan hat.
-struct StimmBericht
+struct TuningReport
 {
-    std::vector<std::string> gestimmt;  ///< die neu gestimmten Werte
-    bool mitBezug = false;              ///< der Kern traegt einen Bezug
-    double bezugVorher = 0.0, bezug = 0.0;
-    std::vector<std::string> fehler;
-    bool abgebrochen = false;  ///< das Signal stand: `werte` sind unveraendert, die uebrigen Felder leer
-    [[nodiscard]] bool geaendert() const { return !gestimmt.empty() || (mitBezug && bezug != bezugVorher); }
+    std::vector<std::string> tuned;  ///< die neu gestimmten Werte
+    bool withReference = false;              ///< der Kern traegt einen Bezug
+    double referenceBefore = 0.0, reference = 0.0;
+    std::vector<std::string> errorText;
+    bool cancelled = false;  ///< das Signal stand: `werte` sind unveraendert, die uebrigen Felder leer
+    [[nodiscard]] bool changed() const { return !tuned.empty() || (withReference && reference != referenceBefore); }
 };
 
 /// Stimmt die gestimmten Werte von `werte` (die veralteten und die spaeteren, die von einem davon abhaengen — KS2 a;
@@ -68,17 +68,17 @@ struct StimmBericht
 /// danach — mit `bezug` — den Bezug neu. Fehlt einem Kern mit gestimmten Werten sein Stimmer, steht das in `fehler`.
 /// Steht waehrenddessen `*abbruch` (nullptr = keines), hoert die Rechnung am naechsten Schritt auf: `abgebrochen`, `werte`
 /// wie vorher. Das Signal muss bis zur Rueckkehr leben; ohne es rechnet alles Bit fuer Bit gleich.
-[[nodiscard]] StimmBericht stimmeUndNormiere(const core_models::Factory& fabrik, const std::vector<Stimmer>& liste, std::string_view kern,
-                                             core_models::Values& werte, bool alle, bool bezug,
-                                             const std::atomic<bool>* abbruch = nullptr);
+[[nodiscard]] TuningReport tuneAndNormalize(const core_models::Factory& factory, const std::vector<Tuner>& list, std::string_view core,
+                                             core_models::Values& values, bool all, bool reference,
+                                             const std::atomic<bool>* cancel = nullptr);
 
 /// Was an `werte` veraltet ist, ohne zu rechnen: die gestimmten Werte mit fremdem Abdruck (IK2-11 a). Den Bezug prueft
 /// `bezugVeraltet` (er muss einen Ton rechnen).
-[[nodiscard]] std::vector<std::string> veralteteWerte(const core_models::Factory& fabrik, std::string_view kern, const core_models::Values& werte);
+[[nodiscard]] std::vector<std::string> staleValues(const core_models::Factory& factory, std::string_view core, const core_models::Values& values);
 
 /// Der Bezug in `werte` gegen den neu gerechneten: wahr, wenn er abweicht (relativ mehr als `toleranz`). Ein Kern ohne
 /// Bezug ist nie veraltet; `neu` (wenn gegeben) bekommt den gerechneten.
-[[nodiscard]] bool bezugVeraltet(const core_models::Factory& fabrik, std::string_view kern, const core_models::Values& werte, double toleranz = 1e-12,
-                                 double* neu = nullptr);
+[[nodiscard]] bool referenceStale(const core_models::Factory& factory, std::string_view core, const core_models::Values& values, double tolerance = 1e-12,
+                                 double* fresh = nullptr);
 
 }  // namespace lumi::messung

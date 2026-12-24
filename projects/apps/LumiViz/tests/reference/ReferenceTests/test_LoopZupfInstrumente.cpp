@@ -59,24 +59,24 @@
 
 using namespace lumi::loop;
 namespace core_models = lumi::core_models;
-namespace zupf = lumi::core_models::zupf;
+namespace pluck = lumi::core_models::pluck;
 
 namespace
 {
 
-QString dateiVon(const zupf::Vorlage& v)
+QString dateiVon(const pluck::Preset& v)
 {
     return QStringLiteral("asset/loop/instruments/") + QString::fromStdString(v.name) + QStringLiteral(".lvinst");
 }
 
-QString koerperVon(const zupf::Vorlage& v)
+QString koerperVon(const pluck::Preset& v)
 {
-    return QStringLiteral("lib:") + QString::fromStdString(v.koerper.empty() ? v.name : v.koerper);  // GS-4-2 a
+    return QStringLiteral("lib:") + QString::fromStdString(v.body.empty() ? v.name : v.body);  // GS-4-2 a
 }
 
 /// Ohne Pedale: das Cembalo hat Daempfer ohne Pedal, die Harfe keine Daempfer; den Umfang traegt die Tafel (KL4 a), die
 /// Pedale der Harfe die Gruppe *Pedals* der Tafel (PD1 a).
-Tastatur tastaturVon(const zupf::ZupfSpiel& s)
+Tastatur tastaturVon(const pluck::PluckPerformance& s)
 {
     Tastatur t;
     t.links = PedalArt::Keins;
@@ -89,27 +89,27 @@ Tastatur tastaturVon(const zupf::ZupfSpiel& s)
 
 /// Das Instrument einer Vorlage, wie es das Programm schreibt — ohne die Tafel des Umlauf-Filters und Bezug (die setzt
 /// das Werkzeug, UT1 a).
-Instrument zumSchreiben(const zupf::Vorlage& v)
+Instrument zumSchreiben(const pluck::Preset& v)
 {
     Instrument i;
-    i.titel = QString::fromStdString(v.titel);
+    i.titel = QString::fromStdString(v.title);
     Schicht s;
     s.name = i.titel;
-    s.kernName = QString::fromUtf8(zupf::kKernName.data(), static_cast<qsizetype>(zupf::kKernName.size()));
-    s.kernWerte = zupf::werteVon(v);  // mit den Quellen der Vorlage (QM1 a)
+    s.kernName = QString::fromUtf8(pluck::kCoreName.data(), static_cast<qsizetype>(pluck::kCoreName.size()));
+    s.kernWerte = pluck::valuesOf(v);  // mit den Quellen der Vorlage (QM1 a)
     s.koerper = koerperVon(v);
     std::vector<std::string> fehler;
     richteSchicht(s, &fehler);  // meldet die leere Tafel — die stimmt das Werkzeug
     i.schichten[0] = s;
-    if (v.spiel.jeSaite())
+    if (v.performance.perString())
         uebernimmKernSaiten(i);  // der Satz des Kerns; die Datei traegt nur Capo, Saitenwahl, Strum (34k-8e)
     else
-        i.tastatur = tastaturVon(v.spiel);
+        i.tastatur = tastaturVon(v.performance);
     return i;
 }
 
 /// Die mitgelieferte Datei einer Vorlage, wie das Programm sie liest.
-Instrument liesDatei(const zupf::Vorlage& v)
+Instrument liesDatei(const pluck::Preset& v)
 {
     QFile datei(dateiVon(v));
     Instrument i;
@@ -123,7 +123,7 @@ Instrument liesDatei(const zupf::Vorlage& v)
 /// Ein Ton ueber den Kern aus den Werten: Stufe 0 an der Mitte, 0,4 s gehalten, starrer Steg.
 std::vector<float> tonVon(const core_models::Values& werte, int note)
 {
-    const std::shared_ptr<const core_models::ToneCore> k = core_models::kerne().create(zupf::kKernName, werte);
+    const std::shared_ptr<const core_models::ToneCore> k = core_models::cores().create(pluck::kCoreName, werte);
     REQUIRE(k != nullptr);
     std::vector<float> ton;
     k->compute(core_models::singleNote(note, 440.0 * std::exp2((note - 69) / 12.0), 0, 19200, 28800, 48000.0), ton);
@@ -132,12 +132,12 @@ std::vector<float> tonVon(const core_models::Values& werte, int note)
 
 constexpr int kRate = 48000;
 
-const zupf::Vorlage& vorlageVon(std::string_view name)
+const pluck::Preset& vorlageVon(std::string_view name)
 {
-    for (const zupf::Vorlage& v : zupf::vorlagen())
+    for (const pluck::Preset& v : pluck::templates())
         if (v.name == name) return v;
     FAIL("keine Vorlage " << name);
-    return zupf::vorlagen().front();
+    return pluck::templates().front();
 }
 
 /// Eine mitgelieferte Datei, wie das Programm sie liest (auch ohne Kern, etwa `nylon_guitar`).
@@ -219,9 +219,9 @@ const std::vector<std::pair<int, int>> kEGitarre = {{40, 0}, {47, 1}, {52, 2}, {
 TEST_CASE("Loop Zupf 34k-9 die mitgelieferten Zupfinstrumente tragen ihre Vorlage und ihre Stimmung (UT1 a)")
 {
     if (qEnvironmentVariableIntValue("LUMIVIZ_ZUPF_INSTRUMENTE_SCHREIBEN") == 1)
-        for (const zupf::Vorlage& v : zupf::vorlagen())
+        for (const pluck::Preset& v : pluck::templates())
         {
-            if (!v.ausgeliefert) continue;
+            if (!v.shipped) continue;
             QFile aus(dateiVon(v));
             REQUIRE_MESSAGE(aus.open(QIODevice::WriteOnly | QIODevice::Truncate), "asset/loop/instruments nicht gefunden — aus dem Projekt-Root starten");
             REQUIRE(aus.write(QJsonDocument(alsJson(zumSchreiben(v))).toJson(QJsonDocument::Indented)) > 0);
@@ -229,11 +229,11 @@ TEST_CASE("Loop Zupf 34k-9 die mitgelieferten Zupfinstrumente tragen ihre Vorlag
         }
 
     const QJsonObject gestimmt = zupftest::gestimmteInstrumente();
-    const core_models::ParameterTable& tafel = zupf::kernTyp().table;
+    const core_models::ParameterTable& tafel = pluck::coreType().table;
     int geprueft = 0;
-    for (const zupf::Vorlage& v : zupf::vorlagen())
+    for (const pluck::Preset& v : pluck::templates())
     {
-        if (!v.ausgeliefert) continue;
+        if (!v.shipped) continue;
         CAPTURE(v.name);
         const Instrument ist = liesDatei(v);
         REQUIRE(ist.schichten.size() == 1);
@@ -241,7 +241,7 @@ TEST_CASE("Loop Zupf 34k-9 die mitgelieferten Zupfinstrumente tragen ihre Vorlag
         REQUIRE(istKernSchicht(s));
         CHECK(s.kernName == QStringLiteral("pluckedString"));
         CHECK(s.koerper == koerperVon(v));
-        if (v.spiel.jeSaite())
+        if (v.performance.perString())
         {
             CHECK_FALSE(ist.tastatur.has_value());
             Instrument satz = ist;
@@ -252,7 +252,7 @@ TEST_CASE("Loop Zupf 34k-9 die mitgelieferten Zupfinstrumente tragen ihre Vorlag
         else
         {
             REQUIRE(ist.tastatur.has_value());
-            CHECK(*ist.tastatur == tastaturVon(v.spiel));
+            CHECK(*ist.tastatur == tastaturVon(v.performance));
             CHECK_FALSE(ist.saiten.istSaiteninstrument());
         }
         core_models::Values gerichtet = s.kernWerte;
@@ -270,7 +270,7 @@ TEST_CASE("Loop Zupf 34k-9 die mitgelieferten Zupfinstrumente tragen ihre Vorlag
             const core_models::Value* wi = s.kernWerte.find(a.name);
             REQUIRE(ws != nullptr);
             REQUIRE(wi != nullptr);
-            if (a.name == zupf::kUmlaufTafel || a.name == zupf::kVierfussTafel)
+            if (a.name == pluck::kRoundTripTable || a.name == pluck::kFourFootTable)
                 CHECK_MESSAGE(*wi == *ws, "die Tafel des Werkzeugs weicht von werte/zupf_umlauf.json ab (UT1 a) — Ursache klaeren");
             else if (a.name == tafel.referenceValue)
                 CHECK_MESSAGE(*wi == *ws, "Bezug veraltet — InstrumentTuneTool <datei> --reference");
@@ -278,7 +278,7 @@ TEST_CASE("Loop Zupf 34k-9 die mitgelieferten Zupfinstrumente tragen ihre Vorlag
                 CHECK_MESSAGE(*wi == *ws, "veraltet — LUMIVIZ_ZUPF_INSTRUMENTE_SCHREIBEN=1, InstrumentTuneTool, instrument_katalog.py");
         }
         // der Ton ueber den Kern aus den Werten der Datei wie aus denen der Tests
-        const int mitte = (v.spiel.noteMin + v.spiel.noteMax) / 2;
+        const int mitte = (v.performance.noteMin + v.performance.noteMax) / 2;
         CHECK(core_models::fingerprint(tonVon(s.kernWerte, mitte)) == core_models::fingerprint(tonVon(w, mitte)));
     }
     CHECK(geprueft == 6);  // GS-4-1 a (S261): dazu die Gitarre in D
@@ -366,7 +366,7 @@ TEST_CASE("Loop Zupf 34k-10 Hoerproben (LUMIVIZ_34K_WAV) — Liste fuer HoerTest
     for (const std::string& n : namen)
     {
         const Instrument& i = inst.at(n);
-        const zupf::ZupfSpiel& s = vorlageVon(n).spiel;
+        const pluck::PluckPerformance& s = vorlageVon(n).performance;
         for (const int hoehe : {s.noteMin + 5, (s.noteMin + s.noteMax) / 2, s.noteMax - 5})
             for (const Staerke& st : staerken)
                 einzel(ablegen(i, gehalten(i, hoehe, kHaltenMs, st.stufe), QString::fromLatin1(st.name), QStringLiteral("vorgabe")),
@@ -391,7 +391,7 @@ TEST_CASE("Loop Zupf 34k-10 Hoerproben (LUMIVIZ_34K_WAV) — Liste fuer HoerTest
     for (const std::string& n : namen)
     {
         const Instrument& i = inst.at(n);
-        const zupf::ZupfSpiel& s = vorlageVon(n).spiel;
+        const pluck::PluckPerformance& s = vorlageVon(n).performance;
         TonAngabe t = gehalten(i, (s.noteMin + s.noteMax) / 2, 300, -9);
         t.endeMs = 0;
         einzel(ablegen(i, t, QStringLiteral("a-9"), QStringLiteral("vorgabe"), QStringLiteral("laissez_vibrer")),

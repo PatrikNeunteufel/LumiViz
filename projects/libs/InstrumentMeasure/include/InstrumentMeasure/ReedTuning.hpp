@@ -37,100 +37,100 @@
 #include <span>
 #include <vector>
 
-namespace lumi::messung
+namespace lumi::measure
 {
 
 /// Was IC `ZungenMessung` am Ton einer Zunge mass.
-struct ZungenTon
+struct ReedTone
 {
-    double spielHz = 0.0;
-    bool schwingt = false;      ///< mehr als die Haelfte der Rahmen stimmhaft — auch an stummen Toenen moeglich (S188)
+    double playingHz = 0.0;
+    bool isOscillating = false;      ///< mehr als die Haelfte der Rahmen stimmhaft — auch an stummen Toenen moeglich (S188)
     double amplitudeRel = 0.0;  ///< aus dem Kern (`reedTip`)
-    double einschwingS = 0.0;
+    double attackTransientS = 0.0;
 };
 
 /// Misst den Ton einer Zunge (`rechneEineZunge`, ohne Bezug) wie IC: `haltenS` und `rate` aus dem Anschlag.
-[[nodiscard]] ZungenTon messeZungenTon(std::span<const double> ton, double haltenS, int rate, double amplitudeRel);
+[[nodiscard]] ReedTone measureReedTone(std::span<const double> tone, double holdS, int rate, double amplitudeRel);
 
 /// Eine Zunge mit f₀ an ihrer Tonhoehe rechnen und messen wie IC; mit `ton` der Ton dazu.
-[[nodiscard]] ZungenTon messeEineZunge(const core_models::zunge::ZungenSpiel& spiel, double f0, int zungenNote, const core_models::zunge::ZungenAnschlag& a,
-                                       std::int64_t frames, std::vector<double>* ton = nullptr);
+[[nodiscard]] ReedTone measureOneReed(const core_models::reed::ReedPerformance& performance, double f0, int reedNote, const core_models::reed::ReedStroke& a,
+                                       std::int64_t frames, std::vector<double>* tone = nullptr);
 
 /// Die erste Zunge des Tons: der erste Chor der Seite (Bass unter `bassAb`), wie IC gemessen.
-[[nodiscard]] ZungenTon messeErsteZunge(const core_models::zunge::ZungenSpiel& spiel, const core_models::zunge::ZungenAnschlag& a, std::int64_t frames);
+[[nodiscard]] ReedTone measureFirstReed(const core_models::reed::ReedPerformance& performance, const core_models::reed::ReedStroke& a, std::int64_t frames);
 
 /// Eine Zunge an der Taste mit der Messkette des Pruefstands (siehe Kopf).
-struct ZungenTaste
+struct ReedKey
 {
-    bool spricht = false;
-    bool waechst = false;     ///< im letzten Viertel um mehr als 10 % gewachsen
+    bool speaks = false;
+    bool isGrowing = false;     ///< im letzten Viertel um mehr als 10 % gewachsen
     double hz = 0.0;          ///< 0 = keine drei Nulldurchgaenge
     double lufs = -200.0;     ///< Momentary ueber die letzten 0,4 s des Haltens
-    double einS = -1.0;       ///< bis −5 dB der Endhuelle
-    double anstiegS = -1.0;   ///< −50 → −5 dB
-    double ampLaenge = 0.0;   ///< Amplitude / Laenge
-    double ampRuhe = 0.0;     ///< Amplitude / Ruhelage
+    double speakS = -1.0;       ///< bis −5 dB der Endhuelle
+    double riseS = -1.0;   ///< −50 → −5 dB
+    double ampPerLength = 0.0;   ///< Amplitude / Laenge
+    double ampPerRest = 0.0;     ///< Amplitude / Ruhelage
 };
-[[nodiscard]] ZungenTaste messeZungenTaste(const core_models::zunge::ZungenSpiel& spiel, double f0, int zungenNote, double druckPa,
-                                           double ventilFaktor = 1.0);
+[[nodiscard]] ReedKey measureReedKey(const core_models::reed::ReedPerformance& performance, double f0, int reedNote, double pressurePa,
+                                           double valveFactor = 1.0);
 
 /// f₀ einer Zunge, so dass sie am Druck auf ihrer Note spielt (siehe Kopf); `spricht` falsch, wenn sie dort nicht anspricht.
-[[nodiscard]] double stimmeZunge(const core_models::zunge::ZungenSpiel& spiel, int zungenNote, double druckPa, bool* spricht = nullptr);
+[[nodiscard]] double tuneReed(const core_models::reed::ReedPerformance& performance, int reedNote, double pressurePa, bool* speaks = nullptr);
 
 /// Die gestimmten Kurven eines Spiels, mit Belegkraft *Rechnung*, und die Noten, die am mittleren Druck nicht ansprechen.
-struct ZungenStimmung
+struct ReedTuning
 {
-    core_models::Curve eigenfrequenz;                  ///< `reedFrequency`
-    std::vector<core_models::Curve> bendCentJeStufe;   ///< `bendStep1` … `bendStep7`
-    core_models::Curve bendGrenzeOeffnung;             ///< `bendLimitOpening`
-    core_models::Curve bendGrenzeCent;                 ///< `bendLimitCent`
-    std::vector<core_models::Curve> staerkeJeStufe;    ///< `strengthAtLevel2` … `strengthAtLevel20`
-    core_models::Curve dynamik;                        ///< `dynamicRange` (BD3 a)
-    core_models::Curve nachklang;                      ///< `releaseTime`
-    std::vector<int> stumm;
+    core_models::Curve naturalFrequency;                  ///< `reedFrequency`
+    std::vector<core_models::Curve> bendCentPerStep;   ///< `bendStep1` … `bendStep7`
+    core_models::Curve bendLimitOpening;             ///< `bendLimitOpening`
+    core_models::Curve bendLimitCent;                 ///< `bendLimitCent`
+    std::vector<core_models::Curve> strengthPerLevel;    ///< `strengthAtLevel2` … `strengthAtLevel20`
+    core_models::Curve dynamics;                        ///< `dynamicRange` (BD3 a)
+    core_models::Curve tail;                      ///< `releaseTime`
+    std::vector<int> muted;
 };
 
 /// Die Lautheit des ganzen Tons einer Taste (alle Choere, Gehaeuse, Bezug) bei einer Staerke: 1 s gehalten, Momentary
 /// ueber die letzten 0,4 s des Haltens (ZV10 a; die Groesse des Befunds S188 und des Messfalls S191).
-[[nodiscard]] double tonLautheit(const core_models::zunge::ZungenSpiel& spiel, int note, double staerke);
+[[nodiscard]] double toneLoudness(const core_models::reed::ReedPerformance& performance, int note, double strength);
 
 /// Stufe → Staerke und Dynamik einer Taste (ZV10 a, BD3 a) an `tonLautheit` — die gemeinsame Messung `Dynamik.hpp`.
-[[nodiscard]] Dynamik messeDynamik(const core_models::zunge::ZungenSpiel& spiel, int note);
+[[nodiscard]] Dynamics measureDynamics(const core_models::reed::ReedPerformance& performance, int note);
 
 /// Der Ausklang einer Note nach dem Wind (ZV11 a, ZV13 a): der ganze Ton bei einer Haltedauer und Staerke; vom Ende des
 /// Winds, bis jeder 5-ms-Block (Mittel der Energie) 60 dB unter dem lautesten Block derselben Note bleibt — auch wenn die
 /// Zunge nach dem Wind noch anwaechst —, in Sekunden. Gerechnet wird 8 s nach dem Wind, reicht das nicht, doppelt so
 /// lang, hoechstens 32 s.
-[[nodiscard]] double messeNachklang(const core_models::zunge::ZungenSpiel& spiel, int note, double haltenS, double staerke);
+[[nodiscard]] double measureTail(const core_models::reed::ReedPerformance& performance, int note, double holdS, double strength);
 /// Die Haltedauern und Staerken, ueber die der Ausklang einer Taste gestimmt wird (ZV13 a).
-inline constexpr double kNachklangHalten[] = {0.1, 0.25, 0.5, 1.0, 2.0, 4.0};
-inline constexpr double kNachklangStaerken[] = {0.0, 0.5, 1.0};
+inline constexpr double kTailHold[] = {0.1, 0.25, 0.5, 1.0, 2.0, 4.0};
+inline constexpr double kTailStrengths[] = {0.0, 0.5, 1.0};
 /// Der Ausklang einer Taste (`releaseTime`, ZV13 a): der laengste ueber `kNachklangHalten` × `kNachklangStaerken`.
-[[nodiscard]] double messeNachklang(const core_models::zunge::ZungenSpiel& spiel, int note);
+[[nodiscard]] double measureTail(const core_models::reed::ReedPerformance& performance, int note);
 
 /// Der Bend einer Zunge am Druck (ZV8 a): gegen offen gemessen bei den Oeffnungen `bendStufe(k)`, die Grenze (letzte
 /// Oeffnung, die anspricht) auf 1 % eingegabelt; Cent ≤ 0, unter der Grenze der Wert der Grenze.
-struct ZungenBend
+struct ReedBend
 {
-    std::vector<double> centJeStufe;
-    double grenzeOeffnung = 1.0;
-    double grenzeCent = 0.0;
+    std::vector<double> centPerStep;
+    double limitOpening = 1.0;
+    double limitCent = 0.0;
 };
-[[nodiscard]] ZungenBend messeBend(const core_models::zunge::ZungenSpiel& spiel, double f0, int zungenNote, double druckPa);
+[[nodiscard]] ReedBend measureBend(const core_models::reed::ReedPerformance& performance, double f0, int reedNote, double pressurePa);
 /// Stimmt ein Spiel ueber seinen Umfang `noteMin` … `noteMax`; die gestimmte Kurve in `spiel` wirkt dabei nicht.
-[[nodiscard]] ZungenStimmung zungenStimmung(const core_models::zunge::ZungenSpiel& spiel);
+[[nodiscard]] ReedTuning reedTuning(const core_models::reed::ReedPerformance& performance);
 
 /// Die Pruefgroesse „jede Taste deckt den Windbereich“ (34j-6): je Note `noteMin` … `noteMax` die Zunge dieser
 /// Tonhoehe mit der gestimmten f₀ bei `windMinPa`, am mittleren Druck und bei `windMaxPa` (die Zungen der Fusslagen
 /// liegen im Umfang und sind damit mitgeprueft).
-struct ZungenWindbereich
+struct ReedWindRange
 {
-    std::vector<int> noten;
-    std::vector<ZungenTaste> min, mitte, max;  ///< je Note
+    std::vector<int> notes;
+    std::vector<ReedKey> min, center, max;  ///< je Note
 };
-[[nodiscard]] ZungenWindbereich messeWindbereich(const core_models::zunge::ZungenSpiel& spiel);
+[[nodiscard]] ReedWindRange measureWindRange(const core_models::reed::ReedPerformance& performance);
 
 /// Der Stimmer des Kerns `freeReed`.
-[[nodiscard]] Stimmer zungeStimmer();
+[[nodiscard]] Tuner reedTuner();
 
 }  // namespace lumi::messung

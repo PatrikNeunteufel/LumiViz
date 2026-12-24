@@ -15,22 +15,22 @@ namespace
 
 constexpr double kPi = std::numbers::pi;
 constexpr std::size_t kRing = 1 << 15;  // 0,68 s bei 48 kHz: laenger als jede Verzoegerung
-constexpr std::size_t kAus = 1024;      // Ring der Ausgabe der Laufstrecke: laenger als Vorgriff und Halbbreite
-constexpr int kVorgriffKnick = 8;       // Takte ueber die Halbbreite hinaus, bis zu denen Kanten abgearbeitet werden
+constexpr std::size_t kOutputRing = 1024;      // Ring der Ausgabe der Laufstrecke: laenger als Vorgriff und Halbbreite
+constexpr int kKinkLookahead = 8;       // Takte ueber die Halbbreite hinaus, bis zu denen Kanten abgearbeitet werden
 
 /// Rechenfassung 3 (SS1 a): r(x) = bandbegrenzte Stufe − Stufe und r2(x) = bandbegrenzte Rampe − Rampe, x in Takten,
 /// |x| ≤ 16; Kaiser-Sinc mit Grenze 0,4325 · Rate (Durchlass bis 0,365 · Rate, 70 dB, β = 6,76), 512 Stellen je Takt —
 /// wie die Probe `proben/2026-12-14_S275_k1_schleife.hpp` (`BlepTafel`).
-class BlepTafel
+class BlepTable
 {
 public:
     static constexpr int kJe = 512;
-    static constexpr int kHalb = 16;
+    static constexpr int kHalf = 16;
 
-    BlepTafel()
+    BlepTable()
     {
         constexpr double fc = 0.4325, beta = 6.76;
-        const int n = 2 * kHalb * kJe + 1;
+        const int n = 2 * kHalf * kJe + 1;
         std::vector<double> h(static_cast<std::size_t>(n));
         const auto bessel = [](double x) {
             double sum = 1.0, term = 1.0;
@@ -41,103 +41,103 @@ public:
             }
             return sum;
         };
-        double summe = 0.0;
+        double total = 0.0;
         for (int i = 0; i < n; ++i)
         {
-            const double x = static_cast<double>(i - kHalb * kJe) / kJe;
+            const double x = static_cast<double>(i - kHalf * kJe) / kJe;
             const double a = 2.0 * kPi * fc * x;
             const double sinc = std::abs(a) < 1e-12 ? 1.0 : std::sin(a) / a;
-            const double u = x / kHalb;
+            const double u = x / kHalf;
             h[static_cast<std::size_t>(i)] = sinc * bessel(beta * std::sqrt(std::max(0.0, 1.0 - u * u))) / bessel(beta);
-            summe += h[static_cast<std::size_t>(i)];
+            total += h[static_cast<std::size_t>(i)];
         }
-        m_stufe.resize(static_cast<std::size_t>(n));
-        double lauf = 0.0;
+        m_step.resize(static_cast<std::size_t>(n));
+        double runningSum = 0.0;
         for (int i = 0; i < n; ++i)
         {
-            lauf += 0.5 * h[static_cast<std::size_t>(i)] / summe;
-            m_stufe[static_cast<std::size_t>(i)] = lauf;
-            lauf += 0.5 * h[static_cast<std::size_t>(i)] / summe;
+            runningSum += 0.5 * h[static_cast<std::size_t>(i)] / total;
+            m_step[static_cast<std::size_t>(i)] = runningSum;
+            runningSum += 0.5 * h[static_cast<std::size_t>(i)] / total;
         }
-        m_rampe.resize(static_cast<std::size_t>(n));
-        double flaeche = 0.0;
+        m_ramp.resize(static_cast<std::size_t>(n));
+        double area = 0.0;
         for (int i = 0; i < n; ++i)
         {
-            if (i > 0) flaeche += 0.5 * (m_stufe[static_cast<std::size_t>(i - 1)] + m_stufe[static_cast<std::size_t>(i)]) / kJe;
-            m_rampe[static_cast<std::size_t>(i)] = flaeche;
+            if (i > 0) area += 0.5 * (m_step[static_cast<std::size_t>(i - 1)] + m_step[static_cast<std::size_t>(i)]) / kJe;
+            m_ramp[static_cast<std::size_t>(i)] = area;
         }
     }
     /// r(x) = bandbegrenzte Stufe − Stufe.
-    [[nodiscard]] double stufe(double x) const
+    [[nodiscard]] double velocityLevel(double x) const
     {
-        const double pos = (x + kHalb) * kJe;
-        if (pos <= 0.0 || pos >= static_cast<double>(m_stufe.size() - 1)) return 0.0;
+        const double pos = (x + kHalf) * kJe;
+        if (pos <= 0.0 || pos >= static_cast<double>(m_step.size() - 1)) return 0.0;
         const auto i = static_cast<std::size_t>(pos);
         const double f = pos - static_cast<double>(i);
-        return m_stufe[i] + (m_stufe[i + 1] - m_stufe[i]) * f - (x >= 0.0 ? 1.0 : 0.0);
+        return m_step[i] + (m_step[i + 1] - m_step[i]) * f - (x >= 0.0 ? 1.0 : 0.0);
     }
     /// r2(x) = bandbegrenzte Rampe − max(0, x).
-    [[nodiscard]] double rampe(double x) const
+    [[nodiscard]] double ramp(double x) const
     {
-        const double pos = (x + kHalb) * kJe;
-        if (pos <= 0.0 || pos >= static_cast<double>(m_rampe.size() - 1)) return 0.0;
+        const double pos = (x + kHalf) * kJe;
+        if (pos <= 0.0 || pos >= static_cast<double>(m_ramp.size() - 1)) return 0.0;
         const auto i = static_cast<std::size_t>(pos);
         const double f = pos - static_cast<double>(i);
-        return m_rampe[i] + (m_rampe[i + 1] - m_rampe[i]) * f - std::max(0.0, x);
+        return m_ramp[i] + (m_ramp[i + 1] - m_ramp[i]) * f - std::max(0.0, x);
     }
 
 private:
-    std::vector<double> m_stufe, m_rampe;
+    std::vector<double> m_step, m_ramp;
 };
 
-const BlepTafel& blepTafel()
+const BlepTable& blepTable()
 {
-    static const BlepTafel t;
+    static const BlepTable t;
     return t;
 }
 
 }  // namespace
 
-Bohrung ganzeBohrung(const GeteilteBohrung& g, double zusatzM)
+Bore wholeBore(const SplitBore& g, double extraM)
 {
-    Bohrung b = g.rest;
-    b.abschnitte = g.eingang.abschnitte;
-    b.abschnitte.push_back({g.zylinderLaengeM + zusatzM, g.zylinderRadiusM, g.zylinderRadiusM});
-    for (const Abschnitt& a : g.rest.abschnitte) b.abschnitte.push_back(a);
-    b.herkunft = g.herkunft;
+    Bore b = g.rest;
+    b.sections = g.input.sections;
+    b.sections.push_back({g.cylinderLengthM + extraM, g.cylinderRadiusM, g.cylinderRadiusM});
+    for (const Section& a : g.rest.sections) b.sections.push_back(a);
+    b.origin = g.origin;
     return b;
 }
 
-Eingangsglied eingangsglied(const Bohrung& eingang, double zylinderRadiusM, int rate, std::size_t takte, const Luft& luft)
+InputTerm inputTerm(const Bore& input, double cylinderRadiusM, int rate, std::size_t taps, const Air& air)
 {
-    const std::size_t n = kFestFft;
-    const double zc = luft.dichte * luft.schall / (kPi * zylinderRadiusM * zylinderRadiusM);
+    const std::size_t n = kFixedFft;
+    const double zc = air.density * air.speedOfSound / (kPi * cylinderRadiusM * cylinderRadiusM);
     std::vector<Complex> xzz(n / 2 + 1), xzr(n / 2 + 1), xtu(n / 2 + 1), xrr(n / 2 + 1);
     for (std::size_t k = 0; k <= n / 2; ++k)
     {
         const double hz = std::max(1e-3, static_cast<double>(k) * rate / static_cast<double>(n));
-        const Kettenmatrix m = kettenmatrix(eingang, hz, luft);
-        const Complex nenner = zc * m.c + m.d;
-        xzz[k] = (zc * m.a + m.b) / nenner;
-        xzr[k] = 2.0 / nenner;
-        xtu[k] = zc / nenner;
-        xrr[k] = (m.d - zc * m.c) / nenner;
+        const ChainMatrix m = chainMatrix(input, hz, air);
+        const Complex denominator = zc * m.c + m.d;
+        xzz[k] = (zc * m.a + m.b) / denominator;
+        xzr[k] = 2.0 / denominator;
+        xtu[k] = zc / denominator;
+        xrr[k] = (m.d - zc * m.c) / denominator;
     }
     for (auto* x : {&xzz, &xzr, &xtu, &xrr})
     {
         (*x)[0] = (*x)[0].real();
         (*x)[n / 2] = (*x)[n / 2].real();
     }
-    Eingangsglied g;
-    g.zz = firFest(xzz, n, takte);
-    g.zr = firFest(xzr, n, takte);
-    g.tu = firFest(xtu, n, takte);
-    g.rr = firFest(xrr, n, takte);
-    g.zylinderZc = zc;
+    InputTerm g;
+    g.zz = fixedFir(xzz, n, taps);
+    g.zr = fixedFir(xzr, n, taps);
+    g.tu = fixedFir(xtu, n, taps);
+    g.rr = fixedFir(xrr, n, taps);
+    g.cylinderZc = zc;
     return g;
 }
 
-Complex firAntwort(const std::vector<double>& h, double hz, int rate)
+Complex firResponse(const std::vector<double>& h, double hz, int rate)
 {
     const double w = 2.0 * kPi * hz / rate;
     Complex s(0.0, 0.0);
@@ -145,328 +145,328 @@ Complex firAntwort(const std::vector<double>& h, double hz, int rate)
     return s;
 }
 
-Complex schleifenImpedanz(const Eingangsglied& glied, const SchleifenFilter& a, const SchleifenFilter& b, double w, double zylinderLaengeM,
-                          double hz, int rate, const Luft& luft)
+Complex loopImpedance(const InputTerm& term, const LoopFilter& a, const LoopFilter& b, double w, double cylinderLengthM,
+                          double hz, int rate, const Air& air)
 {
-    Complex r = firAntwort(a.reflexion, hz, rate);
-    if (!b.reflexion.empty() && w != 0.0) r = (1.0 - w) * r + w * firAntwort(b.reflexion, hz, rate);
-    const Complex g = r * std::exp(Complex(0.0, -2.0 * kPi * hz * 2.0 * zylinderLaengeM / luft.schall));
-    return firAntwort(glied.zz, hz, rate) +
-           firAntwort(glied.zr, hz, rate) * g * firAntwort(glied.tu, hz, rate) / (1.0 - firAntwort(glied.rr, hz, rate) * g);
+    Complex r = firResponse(a.reflection, hz, rate);
+    if (!b.reflection.empty() && w != 0.0) r = (1.0 - w) * r + w * firResponse(b.reflection, hz, rate);
+    const Complex g = r * std::exp(Complex(0.0, -2.0 * kPi * hz * 2.0 * cylinderLengthM / air.speedOfSound));
+    return firResponse(term.zz, hz, rate) +
+           firResponse(term.zr, hz, rate) * g * firResponse(term.tu, hz, rate) / (1.0 - firResponse(term.rr, hz, rate) * g);
 }
 
-Wellenschleife::Wellenschleife(Eingangsglied glied, SchleifenFilter satz, double zylinderLaengeM, int rate, const Luft& luft)
-    : m_glied(std::move(glied)),
-      m_a(std::move(satz)),
-      m_luft(luft),
+WaveLoop::WaveLoop(InputTerm term, LoopFilter filterSet, double cylinderLengthM, int rate, const Air& air)
+    : m_term(std::move(term)),
+      m_a(std::move(filterSet)),
+      m_air(air),
       m_rate(rate),
-      m_laenge(zylinderLaengeM),
-      m_fluss(std::max(m_glied.zz.size(), m_glied.tu.size())),
-      m_zurueckAmEingang(std::max(m_glied.zr.size(), m_glied.rr.size())),
-      m_amEnde(std::max(m_a.reflexion.size(), m_a.abstrahlung.size())),
-      m_aus(kAus, 0.0),
-      m_zurueck(kRing, 0.0)
+      m_length(cylinderLengthM),
+      m_flow(std::max(m_term.zz.size(), m_term.tu.size())),
+      m_returnAtInput(std::max(m_term.zr.size(), m_term.rr.size())),
+      m_atEnd(std::max(m_a.reflection.size(), m_a.radiation.size())),
+      m_out(kOutputRing, 0.0),
+      m_returnRing(kRing, 0.0)
 {
-    setzeZylinderLaenge(zylinderLaengeM);
-    bereite();
+    setCylinderLength(cylinderLengthM);
+    prepare();
 }
 
-void Wellenschleife::groesseAmEnde()
+void WaveLoop::updateEndQuantity()
 {
-    if (m_zeit != 0.0) return;
-    std::size_t l = std::max(m_a.reflexion.size(), m_a.abstrahlung.size());
-    for (const SchleifenFilter* s : {&m_b, &m_c, &m_d}) l = std::max({l, s->reflexion.size(), s->abstrahlung.size()});
-    m_amEnde = Verlauf(l);
-    m_zurueck.assign(kRing, 0.0);
-    m_zurueckAmEingang = Verlauf(std::max(m_glied.zr.size(), m_glied.rr.size()));
-    bereite();
+    if (m_time != 0.0) return;
+    std::size_t l = std::max(m_a.reflection.size(), m_a.radiation.size());
+    for (const LoopFilter* s : {&m_b, &m_c, &m_d}) l = std::max({l, s->reflection.size(), s->radiation.size()});
+    m_atEnd = History(l);
+    m_returnRing.assign(kRing, 0.0);
+    m_returnAtInput = History(std::max(m_term.zr.size(), m_term.rr.size()));
+    prepare();
 }
 
-void Wellenschleife::setzeZweitSatz(SchleifenFilter zweit)
+void WaveLoop::setSecondSet(LoopFilter second)
 {
-    m_b = std::move(zweit);
-    m_mitB = true;
-    m_zugFuer = -1.0;  // die gemischten Saetze neu
-    groesseAmEnde();
+    m_b = std::move(second);
+    m_withB = true;
+    m_slideFor = -1.0;  // die gemischten Saetze neu
+    updateEndQuantity();
 }
 
-void Wellenschleife::setzeHandSaetze(SchleifenFilter zuA, SchleifenFilter zuB)
+void WaveLoop::setHandSets(LoopFilter zuA, LoopFilter zuB)
 {
     m_c = std::move(zuA);
     m_d = std::move(zuB);
-    m_mitHand = true;
-    m_zugFuer = -1.0;  // die gemischten Saetze neu
-    groesseAmEnde();
+    m_withHand = true;
+    m_slideFor = -1.0;  // die gemischten Saetze neu
+    updateEndQuantity();
 }
 
-void Wellenschleife::setzeNichtlinear(double beta, double eckHz)
+void WaveLoop::setNonlinear(double beta, double cornerHz)
 {
     m_beta = beta;
-    m_gleichPol = std::exp(-2.0 * kPi * std::max(0.0, eckHz) / m_rate);
+    m_dcPole = std::exp(-2.0 * kPi * std::max(0.0, cornerHz) / m_rate);
 }
 
-void Wellenschleife::reflexionUndAbstrahlung(const double* h, double& refl, double& abstr)
+void WaveLoop::reflectionAndRadiation(const double* h, double& refl, double& radiated)
 {
-    const auto aus = [&](const SchleifenFilter& s, bool reflexion) {
-        const std::vector<double>& f = reflexion ? s.reflexion : s.abstrahlung;
-        return skalarprodukt(f.data(), h, f.size());
+    const auto out = [&](const LoopFilter& s, bool reflection) {
+        const std::vector<double>& f = reflection ? s.reflection : s.radiation;
+        return dotProduct(f.data(), h, f.size());
     };
-    if (!m_mitB && !m_mitHand)
+    if (!m_withB && !m_withHand)
     {
-        refl = aus(m_a, true);
-        abstr = aus(m_a, false);
+        refl = out(m_a, true);
+        radiated = out(m_a, false);
         return;
     }
-    const double w = m_mitB ? std::clamp(m_mischung, 0.0, 1.0) : 0.0;
-    const double hand = m_mitHand ? std::clamp(m_hand, 0.0, 1.0) : 0.0;
-    const bool zugRuhig = w == m_letzteW, handRuhig = hand == m_letzteHand;
-    m_letzteW = w;
-    m_letzteHand = hand;
-    if (!zugRuhig)
+    const double w = m_withB ? std::clamp(m_mix, 0.0, 1.0) : 0.0;
+    const double hand = m_withHand ? std::clamp(m_hand, 0.0, 1.0) : 0.0;
+    const bool slideSteady = w == m_lastW, handSteady = hand == m_lastHand;
+    m_lastW = w;
+    m_lastHand = hand;
+    if (!slideSteady)
     {
         // der Zug in Bewegung (je Takt neu): die Ausgaenge der Saetze gemischt, (1 − h)·[(1 − w)·A + w·B] + h·[…]
-        const auto gemischt = [&](bool reflexion) {
-            const auto zwischen = [&](const SchleifenFilter& a, const SchleifenFilter& b) {
-                if (w == 0.0) return aus(a, reflexion);
-                if (w == 1.0) return aus(b, reflexion);
-                const double x = aus(a, reflexion);
-                return x + w * (aus(b, reflexion) - x);
+        const auto mixed = [&](bool reflection) {
+            const auto interpolated = [&](const LoopFilter& a, const LoopFilter& b) {
+                if (w == 0.0) return out(a, reflection);
+                if (w == 1.0) return out(b, reflection);
+                const double x = out(a, reflection);
+                return x + w * (out(b, reflection) - x);
             };
-            if (hand == 0.0) return zwischen(m_a, m_b);
-            if (hand == 1.0) return zwischen(m_c, m_d);
-            const double offen = zwischen(m_a, m_b);
-            return offen + hand * (zwischen(m_c, m_d) - offen);
+            if (hand == 0.0) return interpolated(m_a, m_b);
+            if (hand == 1.0) return interpolated(m_c, m_d);
+            const double open = interpolated(m_a, m_b);
+            return open + hand * (interpolated(m_c, m_d) - open);
         };
-        refl = gemischt(true);
-        abstr = gemischt(false);
+        refl = mixed(true);
+        radiated = mixed(false);
         return;
     }
     // der Zug in Ruhe: die Saetze einmal nach dem Zug gemischt (Hand offen, Hand zu)
-    nachDemZug(w);
+    afterSlide(w);
     if (hand == 0.0 || hand == 1.0)
     {
-        const SchleifenFilter& s = hand == 0.0 ? m_offen : m_zu;
-        refl = aus(s, true);
-        abstr = aus(s, false);
+        const LoopFilter& s = hand == 0.0 ? m_open : m_zu;
+        refl = out(s, true);
+        radiated = out(s, false);
         return;
     }
-    if (!handRuhig)
+    if (!handSteady)
     {
         // nur die Hand in Bewegung: zwei Skalarprodukte je Art, die Ausgaenge gemischt
-        const auto gemischt = [&](bool reflexion) {
-            const double offen = aus(m_offen, reflexion);
-            return offen + hand * (aus(m_zu, reflexion) - offen);
+        const auto mixed = [&](bool reflection) {
+            const double open = out(m_open, reflection);
+            return open + hand * (out(m_zu, reflection) - open);
         };
-        refl = gemischt(true);
-        abstr = gemischt(false);
+        refl = mixed(true);
+        radiated = mixed(false);
         return;
     }
     // alles in Ruhe: die Filter auch nach der Hand einmal gemischt, ein Skalarprodukt je Art
-    if (hand != m_handFuer)
+    if (hand != m_handFor)
     {
-        mischeSatz(m_offen, m_zu, hand, m_gemischt);
-        m_handFuer = hand;
+        mixSet(m_open, m_zu, hand, m_mixed);
+        m_handFor = hand;
     }
-    refl = aus(m_gemischt, true);
-    abstr = aus(m_gemischt, false);
+    refl = out(m_mixed, true);
+    radiated = out(m_mixed, false);
 }
 
 namespace
 {
 
 /// Linear je Glied der Impulsantwort: x + a·(y − x); gleich lange Filter (eine Laenge je Art, §2.2).
-void mische(const std::vector<double>& x, const std::vector<double>& y, double a, std::vector<double>& aus)
+void mix(const std::vector<double>& x, const std::vector<double>& y, double a, std::vector<double>& out)
 {
     if (a == 0.0)
-        aus = x;
+        out = x;
     else if (a == 1.0)
-        aus = y;
+        out = y;
     else if (x.size() != y.size())  // nicht vorgesehen: ungleich lange Saetze, mit Nullen aufgefuellt
     {
-        aus.assign(std::max(x.size(), y.size()), 0.0);
-        for (std::size_t j = 0; j < aus.size(); ++j)
+        out.assign(std::max(x.size(), y.size()), 0.0);
+        for (std::size_t j = 0; j < out.size(); ++j)
         {
             const double u = j < x.size() ? x[j] : 0.0, v = j < y.size() ? y[j] : 0.0;
-            aus[j] = u + a * (v - u);
+            out[j] = u + a * (v - u);
         }
     }
     else
     {
-        aus.resize(x.size());
-        mischeLinear(x.data(), y.data(), a, aus.data(), x.size());
+        out.resize(x.size());
+        mixLinear(x.data(), y.data(), a, out.data(), x.size());
     }
 }
 
 }  // namespace
 
-void Wellenschleife::mischeSatz(const SchleifenFilter& a, const SchleifenFilter& b, double x, SchleifenFilter& aus)
+void WaveLoop::mixSet(const LoopFilter& a, const LoopFilter& b, double x, LoopFilter& out)
 {
-    mische(a.reflexion, b.reflexion, x, aus.reflexion);
-    mische(a.abstrahlung, b.abstrahlung, x, aus.abstrahlung);
+    mix(a.reflection, b.reflection, x, out.reflection);
+    mix(a.radiation, b.radiation, x, out.radiation);
 }
 
-void Wellenschleife::nachDemZug(double w)
+void WaveLoop::afterSlide(double w)
 {
-    if (w == m_zugFuer) return;
-    mischeSatz(m_a, m_b, w, m_offen);
-    if (m_mitHand) mischeSatz(m_c, m_d, w, m_zu);
-    m_zugFuer = w;
-    m_handFuer = -1.0;
+    if (w == m_slideFor) return;
+    mixSet(m_a, m_b, w, m_open);
+    if (m_withHand) mixSet(m_c, m_d, w, m_zu);
+    m_slideFor = w;
+    m_handFor = -1.0;
 }
 
-void Wellenschleife::setzeZylinderLaenge(double laengeM)
+void WaveLoop::setCylinderLength(double lengthM)
 {
-    m_laenge = std::clamp(laengeM, 0.01, 0.4 * kRing * m_luft.schall / m_rate);
+    m_length = std::clamp(lengthM, 0.01, 0.4 * kRing * m_air.speedOfSound / m_rate);
 }
 
-double Wellenschleife::steigung(const Knoten& a, const Knoten& b)
+double WaveLoop::slope(const Node& a, const Node& b)
 {
     return (b.phi - a.phi) / static_cast<double>(b.j - a.j) - 0.5 * static_cast<double>(a.j + b.j);
 }
 
-void Wellenschleife::blep(double t, double sprung, std::int64_t n)
+void WaveLoop::blep(double t, double jump, std::int64_t n)
 {
-    const BlepTafel& tafel = blepTafel();
-    const auto von = static_cast<std::int64_t>(std::ceil(t - BlepTafel::kHalb));
-    const auto bis = static_cast<std::int64_t>(std::floor(t + BlepTafel::kHalb));
-    if (von < n) ++m_verworfen;
-    for (std::int64_t k = std::max(von, n); k <= bis; ++k)
-        m_aus[static_cast<std::size_t>(k) % kAus] += sprung * tafel.stufe(static_cast<double>(k) - t);
+    const BlepTable& table = blepTable();
+    const auto from = static_cast<std::int64_t>(std::ceil(t - BlepTable::kHalf));
+    const auto to = static_cast<std::int64_t>(std::floor(t + BlepTable::kHalf));
+    if (from < n) ++m_discarded;
+    for (std::int64_t k = std::max(from, n); k <= to; ++k)
+        m_out[static_cast<std::size_t>(k) % kOutputRing] += jump * table.velocityLevel(static_cast<double>(k) - t);
 }
 
-void Wellenschleife::blamp(double t, double knick, std::int64_t n)
+void WaveLoop::blamp(double t, double kink, std::int64_t n)
 {
-    const BlepTafel& tafel = blepTafel();
-    const auto von = static_cast<std::int64_t>(std::ceil(t - BlepTafel::kHalb));
-    const auto bis = static_cast<std::int64_t>(std::floor(t + BlepTafel::kHalb));
-    if (von < n) ++m_verworfen;
-    for (std::int64_t k = std::max(von, n); k <= bis; ++k)
-        m_aus[static_cast<std::size_t>(k) % kAus] += knick * tafel.rampe(static_cast<double>(k) - t);
+    const BlepTable& table = blepTable();
+    const auto from = static_cast<std::int64_t>(std::ceil(t - BlepTable::kHalf));
+    const auto to = static_cast<std::int64_t>(std::floor(t + BlepTable::kHalf));
+    if (from < n) ++m_discarded;
+    for (std::int64_t k = std::max(from, n); k <= to; ++k)
+        m_out[static_cast<std::size_t>(k) % kOutputRing] += kink * table.ramp(static_cast<double>(k) - t);
 }
 
-void Wellenschleife::stuetze(double t, double v, std::int64_t n)
+void WaveLoop::addNode(double t, double v, std::int64_t n)
 {
-    if (m_hatStuetze)
+    if (m_hasNode)
     {
-        const double dauer = t - m_tS;
-        if (dauer < 1e-9)
+        const double duration = t - m_tS;
+        if (duration < 1e-9)
         {
             // senkrecht: ein Sprung
             blep(t, v - m_vS, n);
             m_vS = v;
             return;
         }
-        const double steig = (v - m_vS) / dauer;
+        const double slope = (v - m_vS) / duration;
         // Weg C: ein Knick nur dort bandbegrenzt, wo ein Stueck kuerzer als ein halber Takt ist (eine steile Front)
-        if (std::min(dauer, m_dauerVor) < 0.5) blamp(m_tS, steig - m_steigVor, n);
-        m_steigVor = steig;
-        m_dauerVor = dauer;
-        for (; static_cast<double>(m_fuelle) <= t; ++m_fuelle)
+        if (std::min(duration, m_previousDuration) < 0.5) blamp(m_tS, slope - m_previousSlope, n);
+        m_previousSlope = slope;
+        m_previousDuration = duration;
+        for (; static_cast<double>(m_fillIndex) <= t; ++m_fillIndex)
         {
-            const double k = static_cast<double>(m_fuelle);
-            m_aus[static_cast<std::size_t>(m_fuelle) % kAus] += m_vS + (v - m_vS) * (k - m_tS) / dauer;
+            const double k = static_cast<double>(m_fillIndex);
+            m_out[static_cast<std::size_t>(m_fillIndex) % kOutputRing] += m_vS + (v - m_vS) * (k - m_tS) / duration;
         }
     }
     else
-        m_fuelle = static_cast<std::int64_t>(std::floor(t)) + 1;
+        m_fillIndex = static_cast<std::int64_t>(std::floor(t)) + 1;
     m_tS = t;
     m_vS = v;
-    m_hatStuetze = true;
+    m_hasNode = true;
 }
 
-double Wellenschleife::amEndeZu(std::int64_t n)
+double WaveLoop::atEndTo(std::int64_t n)
 {
     // Kanten bis zum Vorgriff: ihre Ankunft liegt sicher hinter jeder noch kommenden (kleinste Laufzeit > Vorgriff).
     // Eine Kante zwischen Nachbarn ist eine Welle (Zeit = −Steigung, Wert = Mittel der beiden), eine Kante ueber eine
     // Luecke ein Stoss (Zeit = −Steigung, Sprung = Differenz der Enden) — die zur diskreten Huelle passende Darstellung
     // (S277: der Linienzug durch die Charakteristiken der Eckpunkte setzte den Stoss an den Fuss der Front zurueck, wo eine
     // Charakteristik ausserhalb ihres Intervalls liegt — 39 Faelle ueber −40 dB am Waechter 34m-K1).
-    const double grenze = static_cast<double>(n + BlepTafel::kHalb + kVorgriffKnick);
-    while (m_huelle.size() >= 2)
+    const double limit = static_cast<double>(n + BlepTable::kHalf + kKinkLookahead);
+    while (m_envelope.size() >= 2)
     {
-        const Knoten& a = m_huelle[0];
-        const Knoten& b = m_huelle[1];
-        const double t = -steigung(a, b);
-        if (t > grenze) break;
+        const Node& a = m_envelope[0];
+        const Node& b = m_envelope[1];
+        const double t = -slope(a, b);
+        if (t > limit) break;
         if (b.j == a.j + 1)
-            stuetze(t, 0.5 * (a.p + b.p), n);  // eine Welle
+            addNode(t, 0.5 * (a.p + b.p), n);  // eine Welle
         else
         {
             // ein Stoss: bis zu ihm der Wert davor, dort der Sprung (bandbegrenzt)
-            stuetze(t, a.p, n);
-            ++m_stoesse;
+            addNode(t, a.p, n);
+            ++m_shocks;
             blep(t, b.p - a.p, n);
             m_tS = t;
             m_vS = b.p;
         }
-        m_huelle.pop_front();
+        m_envelope.pop_front();
     }
-    const std::size_t i = static_cast<std::size_t>(n) % kAus;
-    double wert = m_aus[i];
-    m_aus[i] = 0.0;
-    if (m_hatStuetze && m_fuelle <= n)
+    const std::size_t i = static_cast<std::size_t>(n) % kOutputRing;
+    double value = m_out[i];
+    m_out[i] = 0.0;
+    if (m_hasNode && m_fillIndex <= n)
     {
         // noch nicht gefuellt (die naechste Kante liegt hinter dem Vorgriff): zur naechsten Kante hin linear
         double v = m_vS;
-        if (m_huelle.size() >= 2)
+        if (m_envelope.size() >= 2)
         {
-            const Knoten& a = m_huelle[0];
-            const Knoten& b = m_huelle[1];
-            const double t = -steigung(a, b);
-            const double ziel = b.j == a.j + 1 ? 0.5 * (a.p + b.p) : a.p;
-            if (t > m_tS) v = m_vS + (ziel - m_vS) * (static_cast<double>(n) - m_tS) / (t - m_tS);
+            const Node& a = m_envelope[0];
+            const Node& b = m_envelope[1];
+            const double t = -slope(a, b);
+            const double target = b.j == a.j + 1 ? 0.5 * (a.p + b.p) : a.p;
+            if (t > m_tS) v = m_vS + (target - m_vS) * (static_cast<double>(n) - m_tS) / (t - m_tS);
         }
-        wert += v;
-        m_fuelle = n + 1;
+        value += v;
+        m_fillIndex = n + 1;
     }
-    return wert;
+    return value;
 }
 
-void Wellenschleife::bereite()
+void WaveLoop::prepare()
 {
     // 1. p⁺ am Ende jetzt: die Laufstrecke (Rechenfassung 3)
-    const double amEnde = amEndeZu(static_cast<std::int64_t>(m_zeit));
+    const double atEnd = atEndTo(static_cast<std::int64_t>(m_time));
     // 2. Reflexion und Abstrahlung am Ende
-    m_amEnde.schiebe(amEnde);
-    const double* h = m_amEnde.daten();
+    m_atEnd.push(atEnd);
+    const double* h = m_atEnd.data();
     double refl = 0.0;
-    reflexionUndAbstrahlung(h, refl, m_abgestrahlt);
+    reflectionAndRadiation(h, refl, m_radiated);
     // 3. zurueck: p⁻ kommt nach L/c am Eingang an (gebrochen gelesen)
-    m_zurueck[m_pos] = refl;
-    const double lesen = static_cast<double>(m_pos) - m_laenge / m_luft.schall * m_rate + kRing;
-    const auto i0 = static_cast<std::size_t>(std::floor(lesen));
-    const double frac = lesen - std::floor(lesen);
-    const double pMinus = (1.0 - frac) * m_zurueck[i0 % kRing] + frac * m_zurueck[(i0 + 1) % kRing];
-    m_zurueckAmEingang.schiebe(pMinus);
+    m_returnRing[m_pos] = refl;
+    const double readPosition = static_cast<double>(m_pos) - m_length / m_air.speedOfSound * m_rate + kRing;
+    const auto i0 = static_cast<std::size_t>(std::floor(readPosition));
+    const double frac = readPosition - std::floor(readPosition);
+    const double pMinus = (1.0 - frac) * m_returnRing[i0 % kRing] + frac * m_returnRing[(i0 + 1) % kRing];
+    m_returnAtInput.push(pMinus);
     // 4. der Druck an der Lippe aus der Vergangenheit
-    const std::size_t lzz = m_glied.zz.size();
-    m_vorher = (lzz > 1 ? skalarprodukt(m_glied.zz.data() + 1, m_fluss.daten(), lzz - 1) : 0.0) +
-               skalarprodukt(m_glied.zr.data(), m_zurueckAmEingang.daten(), m_glied.zr.size());
+    const std::size_t lzz = m_term.zz.size();
+    m_before = (lzz > 1 ? dotProduct(m_term.zz.data() + 1, m_flow.data(), lzz - 1) : 0.0) +
+               dotProduct(m_term.zr.data(), m_returnAtInput.data(), m_term.zr.size());
 }
 
-double Wellenschleife::nachher(double fluss)
+double WaveLoop::after(double flow)
 {
-    m_fluss.schiebe(fluss);
-    const double pPlus = skalarprodukt(m_glied.tu.data(), m_fluss.daten(), m_glied.tu.size()) +
-                         skalarprodukt(m_glied.rr.data(), m_zurueckAmEingang.daten(), m_glied.rr.size());
+    m_flow.push(flow);
+    const double pPlus = dotProduct(m_term.tu.data(), m_flow.data(), m_term.tu.size()) +
+                         dotProduct(m_term.rr.data(), m_returnAtInput.data(), m_term.rr.size());
     // in den Zylinder; die Laufzeit mit der Geschwindigkeit c + β·(p⁺ − p⁺₀)/(ρc) (LR12 a)
-    const double c = m_luft.schall + m_beta * (pPlus - m_gleich) / (m_luft.dichte * m_luft.schall);
-    m_gleich = m_gleichPol * m_gleich + (1.0 - m_gleichPol) * pPlus;
+    const double c = m_air.speedOfSound + m_beta * (pPlus - m_dc) / (m_air.density * m_air.speedOfSound);
+    m_dc = m_dcPole * m_dc + (1.0 - m_dcPole) * pPlus;
     // Rechenfassung 3: der Punkt (j, Φ_j − j²/2) hinten an die konkave Huelle, s_j = −Laufzeit in Takten (Ankunft
     // j − s_j); Φ als Trapez ueber s, Punkte unter der Huelle fallen weg
-    const double s = -m_laenge / std::max(0.5 * m_luft.schall, c) * m_rate;
-    if (m_hatLetzt) m_phiEnde += 0.5 * (m_sLetzt + s);
-    m_sLetzt = s;
-    m_hatLetzt = true;
-    const Knoten neu{m_n, pPlus, m_phiEnde};
-    while (m_huelle.size() >= 2 && steigung(m_huelle[m_huelle.size() - 2], m_huelle.back()) <= steigung(m_huelle.back(), neu))
-        m_huelle.pop_back();
-    m_huelle.push_back(neu);
+    const double s = -m_length / std::max(0.5 * m_air.speedOfSound, c) * m_rate;
+    if (m_hasLast) m_endPhi += 0.5 * (m_lastS + s);
+    m_lastS = s;
+    m_hasLast = true;
+    const Node fresh{m_n, pPlus, m_endPhi};
+    while (m_envelope.size() >= 2 && slope(m_envelope[m_envelope.size() - 2], m_envelope.back()) <= slope(m_envelope.back(), fresh))
+        m_envelope.pop_back();
+    m_envelope.push_back(fresh);
     ++m_n;
-    const double rad = m_abgestrahlt;
+    const double rad = m_radiated;
     m_pos = (m_pos + 1) % kRing;
-    m_zeit += 1.0;
-    bereite();
+    m_time += 1.0;
+    prepare();
     return rad;
 }
 

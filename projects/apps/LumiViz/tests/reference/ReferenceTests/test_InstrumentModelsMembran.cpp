@@ -44,7 +44,7 @@
 #include <vector>
 
 using namespace lumi::core_models;
-using namespace lumi::core_models::trommel;
+using namespace lumi::core_models::drum;
 
 namespace
 {
@@ -127,14 +127,14 @@ const IcBezug& icBezug()
 }
 
 /// Der IC-Name einer Vorlage (TM4 a: die Dateinamen sind englisch, die IC-Namen deutsch).
-std::string icName(const Vorlage& v) { return v.spiel.name; }
+std::string icName(const Preset& v) { return v.performance.name; }
 
-const Vorlage& vorlage(std::string_view name)
+const Preset& vorlage(std::string_view name)
 {
-    for (const Vorlage& v : vorlagen())
+    for (const Preset& v : templates())
         if (v.name == name) return v;
     FAIL("keine Vorlage " << name);
-    return vorlagen().front();
+    return templates().front();
 }
 
 /// Die Werte einer Vorlage mit Bezug — wie `InstrumentTuneTool --reference` (einmal je Lauf).
@@ -144,30 +144,30 @@ const Values& normierteWerte(std::string_view name)
     static std::map<std::string, Values, std::less<>> fertig;
     const std::lock_guard<std::mutex> g(sperre);
     if (const auto it = fertig.find(name); it != fertig.end()) return it->second;
-    Values w = werteAus(vorlage(name).spiel);
+    Values w = valuesFrom(vorlage(name).performance);
     std::vector<std::string> fehler;
-    const double bezug = normalizeByTable(kerne(), kKernName, w, &fehler);
+    const double bezug = normalizeByTable(cores(), kCoreName, w, &fehler);
     REQUIRE_MESSAGE(fehler.empty(), name << ": " << (fehler.empty() ? std::string() : fehler.front()));
-    w.set(std::string(kBezug), bezug);
-    const std::vector<std::string> f = sanitizeValues(kernTyp().table, w);
+    w.set(std::string(kReference), bezug);
+    const std::vector<std::string> f = sanitizeValues(coreType().table, w);
     REQUIRE_MESSAGE(f.empty(), name << ": " << (f.empty() ? std::string() : f.front()));
     return fertig.emplace(std::string(name), std::move(w)).first->second;
 }
 
 /// Das Spiel einer Vorlage, normiert und bereitet; `tempoPp` aus der Vorgabe (TM1 a: nicht in der Tafel — der Weg ueber
 /// `staerke` der IC-Faelle braucht ihn).
-TrommelSpiel bereitet(std::string_view name)
+DrumPerformance bereitet(std::string_view name)
 {
-    TrommelSpiel s = spielAus(normierteWerte(name));
-    s.tempoPp = vorlage(name).spiel.tempoPp;
-    s.name = vorlage(name).spiel.name;
-    bereite(s);
+    DrumPerformance s = performanceFrom(normierteWerte(name));
+    s.tempoPp = vorlage(name).performance.tempoPp;
+    s.name = vorlage(name).performance.name;
+    prepare(s);
     return s;
 }
 
-const TrommelSpiel& pauke()
+const DrumPerformance& pauke()
 {
-    static const TrommelSpiel p = bereitet("timpani");
+    static const DrumPerformance p = bereitet("timpani");
     return p;
 }
 
@@ -175,7 +175,7 @@ const TrommelSpiel& pauke()
 std::vector<float> kernTon(std::string_view name, int note, int stufe, Frames halten, Frames frames, std::vector<Lane> spuren = {})
 {
     std::vector<std::string> fehler;
-    const std::shared_ptr<const ToneCore> k = kerne().create(kKernName, normierteWerte(name), &fehler);
+    const std::shared_ptr<const ToneCore> k = cores().create(kCoreName, normierteWerte(name), &fehler);
     REQUIRE_MESSAGE(k != nullptr, (fehler.empty() ? std::string() : fehler.front()));
     ToneJob a = singleNote(note, 440.0 * std::exp2((note - 69) / 12.0), stufe, halten, frames, 48000.0);
     a.lanes = std::move(spuren);
@@ -191,12 +191,12 @@ Lane spurAm(std::string_view name, double wert) { return Lane{std::string(name),
 TEST_CASE("InstrumentModels 34h-1 Membran: ohne Luft die Bessel-Verhaeltnisse des idealen Fells (IC test_trommel)")
 {
     Fell f;
-    f.abstrahlung = false;
-    f.innenLuft = 0.0;
-    const std::vector<FellMode> m = fellModen({f}, Kessel{}, 700.0);
+    f.radiation = false;
+    f.innerAir = 0.0;
+    const std::vector<FellMode> m = membraneModes({f}, Kettle{}, 700.0);
     const double f01 = modeHz(m, 0, 1);
     REQUIRE(f01 > 0.0);
-    CHECK(f01 == doctest::Approx(2.404826 / (2.0 * kPi * f.radiusM) * std::sqrt(f.spannungNm / f.dichteKgM2)).epsilon(1e-4));
+    CHECK(f01 == doctest::Approx(2.404826 / (2.0 * kPi * f.radiusM) * std::sqrt(f.tensionNm / f.densityKgM2)).epsilon(1e-4));
     CHECK(modeHz(m, 1, 1) / f01 == doctest::Approx(1.5933).epsilon(1e-3));
     CHECK(modeHz(m, 2, 1) / f01 == doctest::Approx(2.1355).epsilon(1e-3));
     CHECK(modeHz(m, 0, 2) / f01 == doctest::Approx(2.2954).epsilon(1e-3));
@@ -210,8 +210,8 @@ TEST_CASE("InstrumentModels 34h-1 Membran: Nullstellen von J_m und die Form der 
     CHECK(besselNull(1, 1) == doctest::Approx(3.831705970207512).epsilon(1e-12));
     CHECK(besselNull(2, 1) == doctest::Approx(5.135622301840683).epsilon(1e-12));
     Fell f;
-    f.abstrahlung = false;
-    const std::vector<FellMode> m = fellModen({f}, Kessel{}, 700.0);
+    f.radiation = false;
+    const std::vector<FellMode> m = membraneModes({f}, Kettle{}, 700.0);
     for (const FellMode& x : m)
     {
         CAPTURE(x.m);
@@ -223,17 +223,17 @@ TEST_CASE("InstrumentModels 34h-1 Membran: Nullstellen von J_m und die Form der 
         for (int r = 0; r <= 200; ++r) groesst = std::max(groesst, std::abs(formAn(x, r / 200.0)));
         CHECK(groesst == doctest::Approx(1.0).epsilon(1e-9));
         CHECK(x.t60S > 0.0);
-        CHECK(x.masseKg > 0.0);
+        CHECK(x.massKg > 0.0);
     }
 }
 
 TEST_CASE("InstrumentModels 34h-3 Kern membrane: Tafel, Fabrik, Vorlagen, Werte hin und zurueck")
 {
-    const CoreType& t = kernTyp();
+    const CoreType& t = coreType();
     const std::vector<std::string> fehler = checkTable(t.table);
     CHECK_MESSAGE(fehler.empty(), (fehler.empty() ? std::string() : fehler.front()));
-    REQUIRE(kerne().type(kKernName) != nullptr);
-    CHECK(t.table.referenceValue == kBezug);
+    REQUIRE(cores().type(kCoreName) != nullptr);
+    CHECK(t.table.referenceValue == kReference);
     CHECK(t.table.referenceRounds == 2);
     CHECK(t.table.keyRangeFrom == "noteMin");
     CHECK(t.info.computePath == ComputePath::Note);
@@ -248,33 +248,33 @@ TEST_CASE("InstrumentModels 34h-3 Kern membrane: Tafel, Fabrik, Vorlagen, Werte 
     }
     // TM4 a: die sieben Vorlagen in der Reihenfolge der IC-Vorgaben
     std::vector<std::string> namen;
-    for (const Vorlage& v : vorlagen()) namen.push_back(v.name);
+    for (const Preset& v : templates()) namen.push_back(v.name);
     CHECK(namen == std::vector<std::string>{"low_tom", "timpani", "bass_drum", "snare_drum", "tabla", "conga", "bongo"});
-    for (const Vorlage& v : vorlagen())
+    for (const Preset& v : templates())
     {
         CAPTURE(v.name);
-        Values w = werteAus(v.spiel);
+        Values w = valuesFrom(v.performance);
         const Values vorher = w;
         const std::vector<std::string> f = sanitizeValues(t.table, w);
         CHECK_MESSAGE(f.empty(), (f.empty() ? std::string() : f.front()));
         // die Vorgaben liegen in den Grenzen: Richten aendert nichts, und zurueck ins Spiel und wieder in Werte gleich
         CHECK(w == vorher);
-        CHECK(werteAus(spielAus(w)) == w);
+        CHECK(valuesFrom(performanceFrom(w)) == w);
         CHECK(isUnmeasured(t.table, w));
-        const TrommelSpiel s = spielAus(w);
-        CHECK(s.felle.size() == v.spiel.felle.size());
-        CHECK(s.stimmbar == v.spiel.stimmbar);
-        CHECK(static_cast<bool>(s.felle.front().belag) == static_cast<bool>(v.spiel.felle.front().belag));
+        const DrumPerformance s = performanceFrom(w);
+        CHECK(s.membranes.size() == v.performance.membranes.size());
+        CHECK(s.tunable == v.performance.tunable);
+        CHECK(static_cast<bool>(s.membranes.front().padding) == static_cast<bool>(v.performance.membranes.front().padding));
     }
 }
 
 TEST_CASE("InstrumentModels 34h-3 Kern membrane: der Bezug nach der Tafel gleich IC normiere Bit fuer Bit")
 {
     REQUIRE(icBezug().bezug.size() == 7);
-    for (const Vorlage& v : vorlagen())
+    for (const Preset& v : templates())
     {
         CAPTURE(v.name);
-        const double b = std::get<double>(*normierteWerte(v.name).find(kBezug));
+        const double b = std::get<double>(*normierteWerte(v.name).find(kReference));
         CHECK(hexVon(b) == icBezug().bezug.at(icName(v)));
     }
 }
@@ -282,10 +282,10 @@ TEST_CASE("InstrumentModels 34h-3 Kern membrane: der Bezug nach der Tafel gleich
 TEST_CASE("InstrumentModels 34h-3 Kern membrane: Abdruecke wie IC — ueber den Kern bei Stufe 0 und direkt bei mf")
 {
     // ff an der Mitte des Umfangs ueber den Kern (TM1 a: Stufe 0 = tempoFf)
-    for (const Vorlage& v : vorlagen())
+    for (const Preset& v : templates())
     {
         CAPTURE(v.name);
-        const int note = (v.spiel.note + v.spiel.noteMax) / 2;
+        const int note = (v.performance.note + v.performance.noteMax) / 2;
         CHECK(fingerprint(kernTon(v.name, note, 0, 12000, 24000)) == icBezug().abdruck.at("trommel_" + icName(v) + "_ff"));
     }
     // die Spielweisen der Snare ueber die Spuren (TM2 a)
@@ -297,25 +297,25 @@ TEST_CASE("InstrumentModels 34h-3 Kern membrane: Abdruecke wie IC — ueber den 
     for (const auto& x : schlaege)
     {
         CAPTURE(x.ic);
-        CHECK(fingerprint(kernTon("snare_drum", 38, 0, 12000, 24000, {spurAm(kSpurSchlag, x.stroke)})) ==
+        CHECK(fingerprint(kernTon("snare_drum", 38, 0, 12000, 24000, {spurAm(kLaneStrike, x.stroke)})) ==
               icBezug().abdruck.at(std::string("trommel_Snare_") + x.ic + "_ff"));
     }
-    CHECK(fingerprint(kernTon("snare_drum", 38, 0, 12000, 24000, {spurAm(kSpurOhneTeppich, 1.0)})) == icBezug().abdruck.at("trommel_Snare_ohneTeppich_ff"));
+    CHECK(fingerprint(kernTon("snare_drum", 38, 0, 12000, 24000, {spurAm(kLaneWithoutSnares, 1.0)})) == icBezug().abdruck.at("trommel_Snare_ohneTeppich_ff"));
     // der Wirbel ueber die Laenge der Note (0,8 s)
-    CHECK(fingerprint(kernTon("snare_drum", 38, 0, 38400, 48000, {spurAm(kSpurWirbel, 1.0)})) == icBezug().abdruck.at("trommel_Snare_wirbel_ff"));
+    CHECK(fingerprint(kernTon("snare_drum", 38, 0, 38400, 48000, {spurAm(kLaneRoll, 1.0)})) == icBezug().abdruck.at("trommel_Snare_wirbel_ff"));
     // die zwei IC-Abdruecke (mf, staerke 0,5) ueber den direkten Aufruf
     std::vector<float> t;
-    rechneTrommelTon(bereitet("low_tom"), TrommelAnschlag{}, t, 24000);
+    computeDrumTone(bereitet("low_tom"), DrumStrike{}, t, 24000);
     CHECK(fingerprint(t) == icBezug().abdruck.at("trommel_Tom_mf"));
-    TrommelAnschlag p;
+    DrumStrike p;
     p.note = 52;
-    rechneTrommelTon(pauke(), p, t, 24000);
+    computeDrumTone(pauke(), p, t, 24000);
     CHECK(fingerprint(t) == icBezug().abdruck.at("trommel_Pauke_m52_mf"));
 }
 
 TEST_CASE("InstrumentModels 34h-3 Pauke gegen Packer 1993 Tab. 7.1 (IC test_trommel): (2,1) : (3,1) : (4,1) zu (1,1) = 1,50 : 1,97 : 2,44")
 {
-    const std::vector<FellMode>& m = *pauke().moden;
+    const std::vector<FellMode>& m = *pauke().modes;
     const double f11 = modeHz(m, 1, 1);
     REQUIRE(f11 > 0.0);
     CHECK(modeHz(m, 2, 1) / f11 == doctest::Approx(1.50).epsilon(0.04));
@@ -334,12 +334,12 @@ TEST_CASE("InstrumentModels 34h-3 Pauke gegen Packer 1993 Tab. 7.1 (IC test_trom
 
 TEST_CASE("InstrumentModels 34h-3 zwei Felle und Belag (IC test_trommel): das (0,1)-Paar des Toms, die Tabla harmonisch")
 {
-    const TrommelSpiel tom = bereitet("low_tom");
-    const double a = modeHz(*tom.moden, 0, 1, 0), b = modeHz(*tom.moden, 0, 1, 1);
+    const DrumPerformance tom = bereitet("low_tom");
+    const double a = modeHz(*tom.modes, 0, 1, 0), b = modeHz(*tom.modes, 0, 1, 1);
     REQUIRE(b > 0.0);
     CHECK(b / a > 1.3);
-    const TrommelSpiel t = bereitet("tabla");
-    const std::vector<FellMode>& m = *t.moden;
+    const DrumPerformance t = bereitet("tabla");
+    const std::vector<FellMode>& m = *t.modes;
     const double f11 = modeHz(m, 1, 1);
     CHECK(modeHz(m, 2, 1) / f11 == doctest::Approx(1.5).epsilon(0.03));
     CHECK(modeHz(m, 0, 2) / f11 == doctest::Approx(1.5).epsilon(0.03));
@@ -349,53 +349,53 @@ TEST_CASE("InstrumentModels 34h-3 zwei Felle und Belag (IC test_trommel): das (0
 
 TEST_CASE("InstrumentModels 34h-3 Trommel (IC test_trommel): Kontakt und Kraft, lauter mit der Staerke, Gleiten")
 {
-    const TrommelSpiel tom = bereitet("low_tom");
+    const DrumPerformance tom = bereitet("low_tom");
     double vorher = -1e9;
     for (const double e : {0.0, 0.5, 1.0})
     {
-        TrommelAnschlag a;
-        a.staerke = e;
-        TrommelMessung m;
+        DrumStrike a;
+        a.strength = e;
+        DrumMeasurement m;
         std::vector<float> t;
-        rechneTrommelTon(tom, a, t, 48000, &m);
+        computeDrumTone(tom, a, t, 48000, &m);
         CAPTURE(e);
-        CHECK(m.kontaktS < 0.015);
-        CHECK(m.kraftSpitzeN > 3.0);
-        CHECK(m.kraftSpitzeN < 300.0);
+        CHECK(m.contactS < 0.015);
+        CHECK(m.forcePeakN > 3.0);
+        CHECK(m.forcePeakN < 300.0);
         CHECK(dB(rms(t)) > vorher);
         vorher = dB(rms(t));
     }
-    TrommelAnschlag ff;
-    ff.staerke = 1.0;
-    TrommelMessung ms, mp;
+    DrumStrike ff;
+    ff.strength = 1.0;
+    DrumMeasurement ms, mp;
     std::vector<float> t;
-    rechneTrommelTon(bereitet("snare_drum"), ff, t, 48000, &ms);
+    computeDrumTone(bereitet("snare_drum"), ff, t, 48000, &ms);
     ff.note = 52;
-    rechneTrommelTon(pauke(), ff, t, 48000, &mp);
-    CHECK(ms.gleitenCent > 2.0);
-    CHECK(ms.gleitenCent < 100.0);
-    CHECK(mp.gleitenCent < ms.gleitenCent);
+    computeDrumTone(pauke(), ff, t, 48000, &mp);
+    CHECK(ms.glideCent > 2.0);
+    CHECK(ms.glideCent < 100.0);
+    CHECK(mp.glideCent < ms.glideCent);
 }
 
 TEST_CASE("InstrumentModels 34h-3 Pauke (IC test_trommel): die Note waehlt die Spannung, Glissando ueber das Pedal und die Spur pitch")
 {
     for (const int note : {48, 52, 55})
     {
-        TrommelAnschlag a;
+        DrumStrike a;
         a.note = note;
         std::vector<float> t;
-        rechneTrommelTon(pauke(), a, t, 48000);
+        computeDrumTone(pauke(), a, t, 48000);
         const double f = 440.0 * std::exp2((note - 69) / 12.0);
         CAPTURE(note);
         CHECK(band(t, 2400, 16384, f) > 3.0 * band(t, 2400, 16384, f * std::exp2(1.0 / 12.0)));
     }
-    TrommelAnschlag g;
+    DrumStrike g;
     g.note = 48;
     g.glissandoCent = 400.0;
     std::vector<float> a, b;
-    rechneTrommelTon(pauke(), g, a, 48000);
+    computeDrumTone(pauke(), g, a, 48000);
     g.glissandoCent = 0.0;
-    rechneTrommelTon(pauke(), g, b, 48000);
+    computeDrumTone(pauke(), g, b, 48000);
     CHECK(a != b);
     // 34h-3: die Spur pitch mit zwei Punkten ist die IC-Rampe (dieselben Toene bis auf die Rundung der Rampe), eine Spur
     // bei 0 Cent laesst den Ton, wie er ist
@@ -412,29 +412,29 @@ TEST_CASE("InstrumentModels 34h-3 Pauke (IC test_trommel): die Note waehlt die S
 
 TEST_CASE("InstrumentModels 34h-3 Trommel (IC test_trommel): Spielweisen, Wirbel, Teppich, alle Instrumente klingen")
 {
-    const TrommelSpiel snare = bereitet("snare_drum");
+    const DrumPerformance snare = bereitet("snare_drum");
     std::vector<float> normal;
-    rechneTrommelTon(snare, TrommelAnschlag{}, normal, 24000);
-    for (const Schlag s : {Schlag::Mitte, Schlag::Rand, Schlag::Randschlag, Schlag::Reifen, Schlag::Gedaempft})
+    computeDrumTone(snare, DrumStrike{}, normal, 24000);
+    for (const Strike s : {Strike::Center, Strike::Rim, Strike::Rimshot, Strike::Hoop, Strike::Damped})
     {
-        TrommelAnschlag a;
-        a.schlag = s;
+        DrumStrike a;
+        a.strike = s;
         std::vector<float> t;
-        rechneTrommelTon(snare, a, t, 24000);
+        computeDrumTone(snare, a, t, 24000);
         CHECK(t != normal);
         CHECK(rms(t) > 0.0);
     }
-    TrommelAnschlag w;
-    w.wirbelS = 0.8;
+    DrumStrike w;
+    w.rollS = 0.8;
     std::vector<float> wirbel;
-    rechneTrommelTon(snare, w, wirbel, 48000);
+    computeDrumTone(snare, w, wirbel, 48000);
     double spaet = 0.0;
     for (std::size_t i = 28800; i < 33600; ++i) spaet += double(wirbel[i]) * wirbel[i];
     CHECK(spaet > 0.0);
-    TrommelAnschlag o;
-    o.ohneTeppich = true;
+    DrumStrike o;
+    o.withoutSnares = true;
     std::vector<float> ohne;
-    rechneTrommelTon(snare, o, ohne, 24000);
+    computeDrumTone(snare, o, ohne, 24000);
     double em = 0.0, eo = 0.0;
     for (double f = 3000.0; f <= 8000.0; f += 100.0)
     {
@@ -446,18 +446,18 @@ TEST_CASE("InstrumentModels 34h-3 Trommel (IC test_trommel): Spielweisen, Wirbel
     {
         CAPTURE(name);
         std::vector<float> t;
-        rechneTrommelTon(bereitet(name), TrommelAnschlag{}, t, 24000);
+        computeDrumTone(bereitet(name), DrumStrike{}, t, 24000);
         CHECK(rms(t) > 0.0);
     }
 }
 
 TEST_CASE("InstrumentModels 34h-3 Trommel: Determinismus auf Threads")
 {
-    const TrommelSpiel tom = bereitet("low_tom");
+    const DrumPerformance tom = bereitet("low_tom");
     std::vector<float> a;
-    rechneTrommelTon(tom, TrommelAnschlag{}, a, 24000);
+    computeDrumTone(tom, DrumStrike{}, a, 24000);
     std::vector<std::vector<float>> q(2);
-    parallelJe(2, [&](std::size_t i) { rechneTrommelTon(tom, TrommelAnschlag{}, q[i], 24000); }, 2);
+    parallelJe(2, [&](std::size_t i) { computeDrumTone(tom, DrumStrike{}, q[i], 24000); }, 2);
     CHECK(a == q[0]);
     CHECK(a == q[1]);
 }
@@ -473,20 +473,20 @@ TEST_CASE("InstrumentModels 34h-3 Kern membrane: der Adapter — Stufe in dB (TM
     CHECK(abstand > -24.0);
     CHECK(spitze(ff) == doctest::Approx(kNormPeak).epsilon(0.05));
     // die Spur stroke rundet und klemmt
-    CHECK(schlagAus(-1.0) == Schlag::Normal);
-    CHECK(schlagAus(3.4) == Schlag::Randschlag);
-    CHECK(schlagAus(9.0) == Schlag::Gedaempft);
+    CHECK(strikeFrom(-1.0) == Strike::Normal);
+    CHECK(strikeFrom(3.4) == Strike::Rimshot);
+    CHECK(strikeFrom(9.0) == Strike::Damped);
     // ohne Wirbel ist die Laenge der Note gleich (kein Daempfer): derselbe Ton bei kurzer und langer Note
     CHECK(kernTon("low_tom", 45, -6, 1200, 24000) == kernTon("low_tom", 45, -6, 24000, 24000));
     // die feste Trommel spielt auf jeder Note denselben Ton (die Rolle im Kit, Note 36)
     CHECK(kernTon("low_tom", 36, -6, 1200, 24000) == kernTon("low_tom", 45, -6, 1200, 24000));
     // der Nachklang: danach ist der Ton um mindestens 50 dB unter seiner Spitze
-    for (const Vorlage& v : vorlagen())
+    for (const Preset& v : templates())
     {
         CAPTURE(v.name);
-        const std::shared_ptr<const ToneCore> k = kerne().create(kKernName, normierteWerte(v.name));
+        const std::shared_ptr<const ToneCore> k = cores().create(kCoreName, normierteWerte(v.name));
         REQUIRE(k != nullptr);
-        const int note = (v.spiel.note + v.spiel.noteMax) / 2;
+        const int note = (v.performance.note + v.performance.noteMax) / 2;
         ToneJob a = singleNote(note, 440.0 * std::exp2((note - 69) / 12.0), 0, 12000, 0, 48000.0);
         const Frames rest = k->tail(a, 48000 * 20);
         CHECK(rest > 4800);
@@ -498,7 +498,7 @@ TEST_CASE("InstrumentModels 34h-3 Kern membrane: der Adapter — Stufe in dB (TM
         CHECK(dB(rms(schluss) / spitze(ton)) < -50.0);
     }
     // innere Groessen
-    const std::shared_ptr<const ToneCore> k = kerne().create(kKernName, normierteWerte("snare_drum"));
+    const std::shared_ptr<const ToneCore> k = cores().create(kCoreName, normierteWerte("snare_drum"));
     InnerQuantities innere;
     innere.requested = {"contact", "glide"};
     std::vector<float> ton;

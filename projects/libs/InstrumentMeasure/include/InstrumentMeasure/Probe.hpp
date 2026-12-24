@@ -34,47 +34,47 @@
 #include <string>
 #include <vector>
 
-namespace lumi::messung
+namespace lumi::measure
 {
 
 /// Die Groessen je Taste aus einem Bericht `berichte(…, true)`: nur der Abschnitt „## Je Taste und Groesse“, wenn die
 /// Datei ihn hat, sonst die ganze Datei.
-std::vector<TastenSumme> liesBericht(const std::filesystem::path& pfad);
+std::vector<KeySum> readReport(const std::filesystem::path& filePath);
 
 /// Eine Groesse an einer Taste ueber die Startpunkte (HW2 a, s. Dateikopf).
-bool eindeutigNachHw2(const Hoerschwellen& schwellen, const std::vector<const Abweichung*>& jeStart);
+bool uniqueByHw2(const HearingThresholds& thresholds, const std::vector<const Deviation*>& jeStart);
 
 /// Der exakte Vorzeichentest, zweiseitig: k von n in eine Richtung, p = min(1, 2·P(X ≤ min(k, n − k))).
-double vorzeichenTestP(int k, int n);
+double signTestP(int k, int n);
 
 /// Holm: je p-Wert, ob er nach der schrittweisen Korrektur verworfen wird (α).
 std::vector<bool> holm(const std::vector<double>& p, double alpha = 0.05);
 
 /// Je Groesse (HW4 a): die nicht hoerbar getroffenen Tasten, wie viele davon zu gross (Modell ueber Ziel), p, ob
 /// systematisch, die Ausreisser.
-struct GroessenBefund
+struct QuantityFinding
 {
-    std::string groesse;
-    int tasten = 0;
-    int nichtGetroffen = 0;  ///< mit Vorzeichen (ohne fehlende)
-    int fehlend = 0;
-    int zuGross = 0;
+    std::string size;
+    int keys = 0;
+    int notHit = 0;  ///< mit Vorzeichen (ohne fehlende)
+    int missingCount = 0;
+    int tooLarge = 0;
     double p = 1.0;
-    bool systematisch = false;
-    std::vector<int> ausreisser;
+    bool systematic = false;
+    std::vector<int> outliers;
 };
 
-std::vector<GroessenBefund> systematik(const Hoerschwellen& schwellen, const std::vector<TastenSumme>& tasten, double alpha = 0.05);
+std::vector<QuantityFinding> findSystematic(const HearingThresholds& thresholds, const std::vector<KeySum>& keys, double alpha = 0.05);
 
 /// Zahlen ueber alle Tasten: getroffen nach ZF1 a, hoerbar gleich allein (|d| ≤ S) und hoerbar getroffen (HW2 a).
-struct HoerZahlen
+struct HearingCounts
 {
-    int groessen = 0;
-    int getroffen = 0;
-    int hoerbarGleich = 0;
-    int hoerbarGetroffen = 0;
+    int quantities = 0;
+    int hit = 0;
+    int audiblySame = 0;
+    int audiblyHit = 0;
 };
 
-HoerZahlen hoerZahlen(const Hoerschwellen& schwellen, const std::vector<TastenSumme>& tasten);
+HearingCounts hearingCounts(const HearingThresholds& thresholds, const std::vector<KeySum>& keys);
 
 }  // namespace lumi::messung

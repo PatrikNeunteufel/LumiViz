@@ -48,115 +48,115 @@
 #include <optional>
 #include <vector>
 
-namespace lumi::messung::umlauf
+namespace lumi::measure::roundtrip
 {
 
-using core_models::umlauf::Biquad;
-using core_models::umlauf::Saitenwerte;
-using core_models::umlauf::Umlauffilter;
+using core_models::roundtrip::Biquad;
+using core_models::roundtrip::StringValues;
+using core_models::roundtrip::RoundTripFilter;
 
-using core_models::umlauf::Saitentafel;
+using core_models::roundtrip::StringTable;
 
 /// Der Takt (die Vorgabe des Entwurfs) und die Grenze des Polradius stehen seit 0.7.0 in `InstrumentModels/gemeinsam/Umlauf`
 /// (der Kern braucht sie).
 /// UL1 a: zaehlend ist ein Teilton bis zu dieser Abklingrate am starren Steg, 1/s.
-inline constexpr double kGrenzeAbklingen = 100.0;
+inline constexpr double kLimitDecay = 100.0;
 /// UL3-1 a nachgeschaerft (a): angepasst wird bis zu diesem Vielfachen der Grenze.
-inline constexpr double kZugabe = 1.5;
-inline constexpr double kRadiusMax = core_models::umlauf::kRadiusMax;
+inline constexpr double kExtra = 1.5;
+inline constexpr double kRadiusMax = core_models::roundtrip::kRadiusMax;
 /// UL2 a.
-inline constexpr double kCentSchwelle = 3.0;
+inline constexpr double kCentThreshold = 3.0;
 /// CE1 a (S225): so genau sucht der Entwurf je Taste die Lage, mit Ketten bis zu so vielen Biquads.
-inline constexpr double kCentZiel = 0.3;
-inline constexpr int kKetteZiel = 60;
-inline constexpr double kAbklingenUnten = 100.0 * (1.0 / 1.4309 - 1.0);  ///< −30,1 %
-inline constexpr double kAbklingenOben = 100.0 * (1.0 / 0.7923 - 1.0);   ///< +26,2 %
+inline constexpr double kCentTarget = 0.3;
+inline constexpr int kChainTarget = 60;
+inline constexpr double kDecayLowerLimit = 100.0 * (1.0 / 1.4309 - 1.0);  ///< −30,1 %
+inline constexpr double kDecayUpperLimit = 100.0 * (1.0 / 0.7923 - 1.0);   ///< +26,2 %
 
 /// Wie gut ein Filter den Umlauf trifft, ueber die zaehlenden Teiltoene.
-struct Bewertung
+struct Rating
 {
-    bool auswertbar = false;
-    double centGroesster = std::numeric_limits<double>::quiet_NaN();
-    double abklingenGroesster = std::numeric_limits<double>::quiet_NaN();  ///< |%|
-    double grundtonCent = std::numeric_limits<double>::quiet_NaN();
-    int zaehlend = 0;
-    int inSchwelle = 0;  ///< zaehlende Teiltoene mit dem Abklingen in der Schwelle
+    bool evaluable = false;
+    double centLargest = std::numeric_limits<double>::quiet_NaN();
+    double decayLargest = std::numeric_limits<double>::quiet_NaN();  ///< |%|
+    double fundamentalCent = std::numeric_limits<double>::quiet_NaN();
+    int counting = 0;
+    int withinThreshold = 0;  ///< zaehlende Teiltoene mit dem Abklingen in der Schwelle
 
-    [[nodiscard]] bool abklingenHaelt() const { return auswertbar && inSchwelle == zaehlend; }
-    [[nodiscard]] bool haelt() const { return abklingenHaelt() && centGroesster <= kCentSchwelle; }
+    [[nodiscard]] bool decayHolds() const { return evaluable && withinThreshold == counting; }
+    [[nodiscard]] bool holds() const { return decayHolds() && centLargest <= kCentThreshold; }
 };
 
 /// Was die Anpassung bei Rangverlust im Vertrauensbereich tut (RZ2 a, S221: Schalter fuer die Gegenprobe).
-enum class Rangverlust
+enum class RankLoss
 {
-    KleinsteNorm,  ///< TK2 a: Schritt kleinster Norm mit α = 0, Logit-Parameter auf ±40 gehalten (Vorgabe)
-    WieScipy,      ///< wie scipy `solve_lsq_trust_region`: α aus der Wurzel von φ, auch < 0; Logit-Parameter frei
+    SmallestNorm,  ///< TK2 a: Schritt kleinster Norm mit α = 0, Logit-Parameter auf ±40 gehalten (Vorgabe)
+    LikeScipy,      ///< wie scipy `solve_lsq_trust_region`: α aus der Wurzel von φ, auch < 0; Logit-Parameter frei
 };
 
-struct EntwurfOptionen
+struct DesignOptions
 {
-    Rangverlust rangverlust = Rangverlust::KleinsteNorm;
+    RankLoss rankLoss = RankLoss::SmallestNorm;
     /// der Takt des Entwurfs, Hz (SU1 a): die Vorgabe der Takt der Saitenschleife; die Proben S205 rechnen bei 48 kHz
-    double rate = core_models::umlauf::kRate;
+    double rate = core_models::roundtrip::kRate;
 };
 
 /// Rechenaufwand eines Entwurfs (RZ2 a): Zaehler und Zeiten der Anpassung, die Zeit der Stellen und Bewertungen ist der
 /// Rest von `sekundenGesamt`.
-struct Rechenaufwand
+struct ComputeEffort
 {
-    int anpassungen = 0;   ///< Laeufe von trf
-    int schritte = 0;      ///< angenommene Schritte
-    int verworfen = 0;     ///< verworfene Schritte (Radius verkleinert)
-    int auswertungen = 0;  ///< Residuen
-    int ableitungen = 0;   ///< Jacobi-Matrizen
-    int zerlegungen = 0;   ///< SVD
-    int rangverluste = 0;  ///< Schritte, deren SVD nicht vollen Rang hatte
-    double sekundenResiduen = 0.0;
-    double sekundenAbleitungen = 0.0;
-    double sekundenZerlegung = 0.0;
-    double sekundenAnpassung = 0.0;  ///< in trf insgesamt
-    double sekundenGesamt = 0.0;     ///< der ganze Entwurf
+    int fits = 0;   ///< Laeufe von trf
+    int steps = 0;      ///< angenommene Schritte
+    int discarded = 0;     ///< verworfene Schritte (Radius verkleinert)
+    int evaluations = 0;  ///< Residuen
+    int derivatives = 0;   ///< Jacobi-Matrizen
+    int decompositions = 0;   ///< SVD
+    int rankLosses = 0;  ///< Schritte, deren SVD nicht vollen Rang hatte
+    double secondsResiduals = 0.0;
+    double secondsDerivatives = 0.0;
+    double decompositionSeconds = 0.0;
+    double secondsFitting = 0.0;  ///< in trf insgesamt
+    double secondsTotal = 0.0;     ///< der ganze Entwurf
 };
 
 /// Misst ein Filter am Umlauf der Saite der Laenge `laenge` (wie die Vorlage `werte`: das Glied am Grundton nachgestimmt
 /// — `filter` wird dafuer gestimmt), im Takt des Filters.
-[[nodiscard]] Bewertung bewerte(const Saitenwerte& saite, double laenge, Umlauffilter& filter);
+[[nodiscard]] Rating rate(const StringValues& string, double length, RoundTripFilter& filter);
 
 /// Die Tafel einer Taste (Harfe, Cembalo).
-struct TafelTaste
+struct TableKey
 {
-    Umlauffilter filter;
-    Bewertung bewertung;
-    double grundHz = 0.0;
-    int zaehlendMitZugabe = 0;
+    RoundTripFilter filter;
+    Rating rating;
+    double fundamentalHz = 0.0;
+    int countingWithExtra = 0;
     int abelSmith = 0;  ///< so viele Biquads platziert Abel & Smith
-    Rechenaufwand aufwand;
+    ComputeEffort effort;
 };
 
 /// Entwirft das Filter einer Taste (`tafel_je_taste.py`): Glieder Thiran 5, 3, 1, Biquads der Reihe nach, bis CE1 a
 /// erfuellt ist; sonst das beste. `std::nullopt`, wenn die Saite zu wenige Teiltoene traegt oder kein Glied in den Umlauf passt.
-[[nodiscard]] std::optional<TafelTaste> entwirfJeTaste(const Saitenwerte& saite, double laenge, const EntwurfOptionen& optionen = {});
+[[nodiscard]] std::optional<TableKey> designPerKey(const StringValues& string, double length, const DesignOptions& options = {});
 
 /// Die Tafel einer Saite, gebunden ueber die Lage (Gitarre, Laute, Oud; UL3-1 a): die Tafel selbst (`Saitentafel`, seit
 /// 0.7.0 in `InstrumentModels`, der Kern liest sie; der Verlust als Reihen, VF1 a) und was der Entwurf
 /// ueber sie weiss.
-struct TafelSaite : Saitentafel
+struct TableString : StringTable
 {
-    double startFaktor = 0.0;  ///< der gewaehlte Start (Abel & Smith bis zu diesem Vielfachen der Grenze)
-    double daempfung = 0.0;    ///< die gewaehlte Daempfung der Beiwerte ab Grad 1
+    double startFactor = 0.0;  ///< der gewaehlte Start (Abel & Smith bis zu diesem Vielfachen der Grenze)
+    double damping = 0.0;    ///< die gewaehlte Daempfung der Beiwerte ab Grad 1
     /// groesster Fehler je Gruppe von Stellen: an den Buenden, auf halbem Weg, an Achteln, an ungeraden Sechzehnteln
     /// (die weder Anpassung noch Auswahl kennt)
-    Bewertung buendeBewertung, halbBewertung, achtelBewertung, fremdBewertung;
-    Rechenaufwand aufwand;
+    Rating fretsRating, halfRating, eighthRating, foreignRating;
+    ComputeEffort effort;
 };
 
 /// Entwirft die Tafel einer Saite (`gebunden_stuetzstellen.py` mit `glied=T5 grad=3 rand=1.5 verlust=halb starts=4`).
-[[nodiscard]] std::optional<TafelSaite> entwirfJeSaite(const Saitenwerte& saite, double mensur, int buende,
-                                                     const EntwurfOptionen& optionen = {});
+[[nodiscard]] std::optional<TableString> designPerString(const StringValues& string, double scaleLength, int frets,
+                                                     const DesignOptions& options = {});
 
 /// Das Filter einer Saite an der Lage `lage`: Kette und Verlust aus der Tafel, das Glied am Grundton gestimmt; misst es
 /// zugleich (`bewertung`, wenn nicht `nullptr`).
-[[nodiscard]] std::optional<Umlauffilter> filterAn(const TafelSaite& tafel, const Saitenwerte& saite, double lage,
-                                                   Bewertung* bewertung = nullptr);
+[[nodiscard]] std::optional<RoundTripFilter> filterAn(const TableString& table, const StringValues& string, double placement,
+                                                   Rating* rating = nullptr);
 
 }  // namespace lumi::messung::umlauf

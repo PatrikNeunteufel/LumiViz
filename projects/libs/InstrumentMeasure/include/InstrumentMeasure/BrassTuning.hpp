@@ -63,101 +63,101 @@
 #include <string>
 #include <vector>
 
-namespace lumi::messung
+namespace lumi::measure
 {
 
 /// Was IC `BlechMessung` am Ton mass.
-struct BlechTon
+struct BrassTone
 {
-    double spielHz = 0.0;  ///< die Tonhoehe der letzten Note im gehaltenen Teil (YIN)
-    bool schwingt = false;
+    double playingHz = 0.0;  ///< die Tonhoehe der letzten Note im gehaltenen Teil (YIN)
+    bool isOscillating = false;
     /// Spitze–Spitze des Kesseldrucks im letzten Fuenftel des gehaltenen Teils, bezogen auf den Blasdruck — die Schwelle
     /// (Stimmer) verlangt 0,3: darunter steht nur ein kleiner Rest, kein Ton
-    double kesselSchwankung = 0.0;
+    double cupFluctuation = 0.0;
 };
 
 /// Misst einen gerechneten Ton aus seinen inneren Groessen wie IC: `a` und `frames` wie beim Rechnen.
-[[nodiscard]] BlechTon messeBlechTon(const core_models::blech::BlechInnen& innen, const core_models::blech::BlechAnschlag& a, std::int64_t frames);
+[[nodiscard]] BrassTone measureBrassTone(const core_models::brass::BrassInner& inner, const core_models::brass::BrassStroke& a, std::int64_t frames);
 
 /// Einen Ton rechnen (`rechneBlechTon`) und messen; mit `ton` der Ton dazu.
-[[nodiscard]] BlechTon messeBlech(const core_models::blech::BlechSpiel& spiel, const core_models::blech::BlechAnschlag& a, std::int64_t frames,
-                                  std::vector<float>* ton = nullptr);
+[[nodiscard]] BrassTone measureBrass(const core_models::brass::BrassPerformance& performance, const core_models::brass::BrassStroke& a, std::int64_t frames,
+                                  std::vector<float>* tone = nullptr);
 
 /// Dasselbe mit vorgegebener Steuerung (`rechneBlechTonGesteuert`) — der Weg des Stimmers.
-[[nodiscard]] BlechTon messeBlechGesteuert(const core_models::blech::BlechSpiel& spiel, const core_models::blech::BlechAnschlag& a,
-                                           const core_models::blech::BlechSteuerung& st, std::int64_t frames, std::vector<float>* ton = nullptr);
+[[nodiscard]] BrassTone measureBrassControlled(const core_models::brass::BrassPerformance& performance, const core_models::brass::BrassStroke& a,
+                                           const core_models::brass::BrassController& st, std::int64_t frames, std::vector<float>* tone = nullptr);
 
 /// Die gestimmten Kurven eines Spiels (Belegkraft *Rechnung*, je spielbare Taste ein Stuetzpunkt).
-struct BlechStimmung
+struct BrassTuning
 {
-    core_models::Curve lippe;       ///< `lipRatio` (mf)
-    core_models::Curve lippeLeise;  ///< `lipRatioPp`
-    core_models::Curve lippeLaut;   ///< `lipRatioFf`
-    core_models::Curve zug;         ///< `slideExtension`
-    core_models::Curve schwelle;    ///< `blowingThreshold`
-    core_models::Curve ende;        ///< `blowingEnd`
-    core_models::Curve oeffnung;       ///< `lipOpening` (LR16 a neu, S271)
-    core_models::Curve oeffnungLeise;  ///< `lipOpeningPp`
-    core_models::Curve oeffnungLaut;   ///< `lipOpeningFf`
-    core_models::Curve nachklang;      ///< `releaseTime` (BW4 a)
-    std::vector<core_models::Curve> staerkeJeStufe;  ///< `strengthAtLevel2` … `strengthAtLevel20` (BD1 a, S272)
-    core_models::Curve dynamik;                      ///< `dynamicRange` (BD3 a)
-    core_models::Curve lippenAnteil;                 ///< `lipPitchShare` (ST1-2 a, S282)
+    core_models::Curve lip;       ///< `lipRatio` (mf)
+    core_models::Curve lipSoft;  ///< `lipRatioPp`
+    core_models::Curve lipLoud;   ///< `lipRatioFf`
+    core_models::Curve tension;         ///< `slideExtension`
+    core_models::Curve threshold;    ///< `blowingThreshold`
+    core_models::Curve end;        ///< `blowingEnd`
+    core_models::Curve opening;       ///< `lipOpening` (LR16 a neu, S271)
+    core_models::Curve openingSoft;  ///< `lipOpeningPp`
+    core_models::Curve openingLoud;   ///< `lipOpeningFf`
+    core_models::Curve tail;      ///< `releaseTime` (BW4 a)
+    std::vector<core_models::Curve> strengthPerLevel;  ///< `strengthAtLevel2` … `strengthAtLevel20` (BD1 a, S272)
+    core_models::Curve dynamics;                      ///< `dynamicRange` (BD3 a)
+    core_models::Curve lipShare;                 ///< `lipPitchShare` (ST1-2 a, S282)
 };
 
 /// ST1-2 a (S282): so weit wird die Lippe zum Messen des Anteils versetzt (± Cent) — fest, damit der Anteil nicht an der Tafel
 /// der Streuung haengt; nahe an ihren Werten (6,7 … 14 Cent).
-inline constexpr double kLippenAnteilMessCent = 10.0;
+inline constexpr double kLipShareMeasurementCent = 10.0;
 /// ST1-2 a (S282): der Anteil eines Versatzes der Lippe am gespielten Ton an einer Taste — der Dauerton bei mf (Expression
 /// 0,5, gehalten wie `dauertonPegel`) mit *lip* auf ±`kLippenAnteilMessCent`, die Tonhoehe nahe am Ziel (`tonhoeheNahe`) der
 /// letzten 1 s; gespielte Cent je Cent. Steht kein Ton: 1 (wie ohne Stimmung).
-[[nodiscard]] double lippenAnteil(const core_models::blech::BlechSpiel& spiel, int note);
+[[nodiscard]] double lipShare(const core_models::brass::BrassPerformance& performance, int note);
 /// … als Kurve `lipPitchShare` ueber die Tasten `nurTasten` (leer: jede spielbare), auf dem Pool.
-[[nodiscard]] core_models::Curve lippenAnteilKurve(const core_models::blech::BlechSpiel& spiel, const std::vector<int>& nurTasten = {});
+[[nodiscard]] core_models::Curve lipShareCurve(const core_models::brass::BrassPerformance& performance, const std::vector<int>& onlyKeys = {});
 
 /// Was der Stimmer an einer Staerke einer Taste findet.
-struct BlechStaerkeBericht
+struct BrassStrengthReport
 {
-    bool steht = false;        ///< ein stehender Ton des richtigen Registers gefunden
-    double druckPa = 0.0;
-    double lippe = 0.0;        ///< f_L / Zielton
+    bool isSteady = false;        ///< ein stehender Ton des richtigen Registers gefunden
+    double pressurePa = 0.0;
+    double lip = 0.0;        ///< f_L / Zielton
     double cent = 0.0;         ///< gegen den Zielton
-    double pegelDbA = -200.0;  ///< in 1 m, A-bewertet, aus den Teiltoenen des abgestrahlten Drucks
-    double halbS = -1.0;       ///< Zeit bis zum halben Hub (aus der Ruhe)
-    double oeffnung = 0.0;     ///< LR16 a (neu): groesste Oeffnung der Lippe im Dauerzustand ueber dem Ruhespalt
-    int stellen = 0;           ///< Stellen des Kennfelds mit stehendem Ton des richtigen Registers
-    int innerhalb = 0;         ///< davon auf ±10 Cent
-    int laeufe = 0;
+    double levelDbA = -200.0;  ///< in 1 m, A-bewertet, aus den Teiltoenen des abgestrahlten Drucks
+    double halfS = -1.0;       ///< Zeit bis zum halben Hub (aus der Ruhe)
+    double opening = 0.0;     ///< LR16 a (neu): groesste Oeffnung der Lippe im Dauerzustand ueber dem Ruhespalt
+    int positions = 0;           ///< Stellen des Kennfelds mit stehendem Ton des richtigen Registers
+    int within = 0;         ///< davon auf ±10 Cent
+    int runs = 0;
 };
 
 /// Was der Stimmer je Taste findet (fuer den Messfall 34m-7d).
-struct BlechTastenBericht
+struct BrassKeyReport
 {
     int note = 0;
-    double zielHz = 0.0;
-    int spitze = 0;            ///< das Register (1 = die erste Spitze der Impedanz)
-    double zusatzM = 0.0;      ///< Zuglage bzw. Griff
-    bool ortAufTon = false;    ///< der Ton an der Schwelle erreicht die Taste (sonst vom Tal aus)
-    double talCent = 0.0;      ///< der Ton im Tal gegen die Taste
-    double schwellePa = 0.0;   ///< 0: das Register spricht nicht an
-    double endePa = 0.0;
-    double endeMal = 0.0;      ///< der Blasdruck des ersten Abfalls (bzw. der letzte gepruefte) in Vielfachen von S
-    std::string endeGrund;
-    std::array<BlechStaerkeBericht, 3> staerke;  ///< pp, mf, ff
-    double nachklangS = 0.0;   ///< BW4 a: Ausklang nach dem Ende des Haltens im pp (ohne pp: mf) bis −60 dB
-    double sekunden = 0.0;
+    double targetHz = 0.0;
+    int peak = 0;            ///< das Register (1 = die erste Spitze der Impedanz)
+    double extraM = 0.0;      ///< Zuglage bzw. Griff
+    bool placeOnTone = false;    ///< der Ton an der Schwelle erreicht die Taste (sonst vom Tal aus)
+    double valleyCent = 0.0;      ///< der Ton im Tal gegen die Taste
+    double thresholdPa = 0.0;   ///< 0: das Register spricht nicht an
+    double endPa = 0.0;
+    double endFactor = 0.0;      ///< der Blasdruck des ersten Abfalls (bzw. der letzte gepruefte) in Vielfachen von S
+    std::string endReason;
+    std::array<BrassStrengthReport, 3> strength;  ///< pp, mf, ff
+    double tailS = 0.0;   ///< BW4 a: Ausklang nach dem Ende des Haltens im pp (ohne pp: mf) bis −60 dB
+    double seconds = 0.0;
 };
 
 /// Stimmt ein Spiel ueber seine spielbaren Tasten (siehe Kopf; `nurTasten` nicht leer: nur diese); die gestimmten Kurven
 /// in `spiel` wirken dabei nicht.
 /// Der Pegel des Dauertons einer Taste bei einer Expression (BD2 a): K-bewertet in 1 m ueber die letzten 0,6 s, gehalten
 /// wie der Waechter (am modalen Resonator 12 s, sonst unter 300 Hz 6 s, darueber 4 s), aus den gestimmten Kurven von `spiel`.
-[[nodiscard]] double dauertonPegel(const core_models::blech::BlechSpiel& spiel, int note, double expression);
+[[nodiscard]] double sustainedToneLevel(const core_models::brass::BrassPerformance& performance, int note, double expression);
 
-[[nodiscard]] BlechStimmung blechStimmung(const core_models::blech::BlechSpiel& spiel, const std::vector<int>& nurTasten = {},
-                                          std::vector<BlechTastenBericht>* bericht = nullptr);
+[[nodiscard]] BrassTuning brassTuning(const core_models::brass::BrassPerformance& performance, const std::vector<int>& onlyKeys = {},
+                                          std::vector<BrassKeyReport>* report = nullptr);
 
 /// Der Stimmer des Kerns `lipReed`.
-[[nodiscard]] Stimmer blechStimmer();
+[[nodiscard]] Tuner brassTuner();
 
 }  // namespace lumi::messung

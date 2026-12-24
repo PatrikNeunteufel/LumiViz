@@ -86,7 +86,7 @@ int main(int argc, char* argv[])
         return 2;
     }
 
-    const lumi::core_models::Factory& fabrik = lumi::core_models::kerne();
+    const lumi::core_models::Factory& fabrik = lumi::core_models::cores();
     bool geaendert = false, veraltet = false, fehler = false;
     QJsonArray schichten = instrument.value(QStringLiteral("layers")).toArray();
     for (qsizetype i = 0; i < schichten.size(); ++i)
@@ -104,29 +104,29 @@ int main(int argc, char* argv[])
         lumi::core_models::Values werte = lumi::loop::werteAusJson(typ->table, schicht.value(QStringLiteral("coreParams")).toObject());
         if (parser.isSet(pruefOpt))
         {
-            for (const std::string& n : lumi::messung::veralteteWerte(fabrik, kern, werte))
+            for (const std::string& n : lumi::measure::staleValues(fabrik, kern, werte))
             {
                 aus << "layer " << i << ": " << QString::fromStdString(n) << " outdated\n";
                 veraltet = true;
             }
-            if (lumi::messung::bezugVeraltet(fabrik, kern, werte))
+            if (lumi::measure::referenceStale(fabrik, kern, werte))
             {
                 aus << "layer " << i << ": " << QString::fromStdString(typ->table.referenceValue) << " outdated\n";
                 veraltet = true;
             }
             continue;
         }
-        const lumi::messung::StimmBericht b =
-            lumi::messung::stimmeUndNormiere(fabrik, lumi::messung::stimmer(), kern, werte, parser.isSet(alleOpt), parser.isSet(bezugOpt));
-        for (const std::string& e : b.fehler)
+        const lumi::measure::TuningReport b =
+            lumi::measure::tuneAndNormalize(fabrik, lumi::measure::tuners(), kern, werte, parser.isSet(alleOpt), parser.isSet(bezugOpt));
+        for (const std::string& e : b.errorText)
         {
             fehlerAus << "layer " << i << ": " << QString::fromStdString(e) << "\n";
             fehler = true;
         }
-        for (const std::string& n : b.gestimmt) aus << "layer " << i << ": tuned " << QString::fromStdString(n) << "\n";
-        if (b.mitBezug && parser.isSet(bezugOpt))
-            aus << "layer " << i << ": " << QString::fromStdString(typ->table.referenceValue) << " " << b.bezugVorher << " -> " << b.bezug << "\n";
-        if (!b.geaendert()) continue;
+        for (const std::string& n : b.tuned) aus << "layer " << i << ": tuned " << QString::fromStdString(n) << "\n";
+        if (b.withReference && parser.isSet(bezugOpt))
+            aus << "layer " << i << ": " << QString::fromStdString(typ->table.referenceValue) << " " << b.referenceBefore << " -> " << b.reference << "\n";
+        if (!b.changed()) continue;
         schicht[QStringLiteral("coreParams")] = lumi::loop::werteAlsJson(typ->table, werte);
         schichten[i] = schicht;
         geaendert = true;

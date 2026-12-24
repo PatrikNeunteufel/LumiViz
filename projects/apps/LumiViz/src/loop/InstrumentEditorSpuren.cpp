@@ -953,14 +953,14 @@ std::array<int, 7> NotenRaster::pedalVorschlag(double stelle) const
         if (const double a = notenAnfang(n); a >= stelle && a < bis)
             noten.push_back(n.hoehe - ((n.artikulationen & kHarmonic) != 0 ? 12 : 0));
     if (noten.empty()) return pedalStand(stelle);
-    return lumi::core_models::zupf::pedaleVorschlag(noten);
+    return lumi::core_models::pluck::suggestedPedals(noten);
 }
 
 bool NotenRaster::pedalSpielbar(int platz) const
 {
     if (!hatHarfenPedale() || platz < 0 || platz >= static_cast<int>(m_muster.noten.size())) return true;
     const Note& n = m_muster.noten[static_cast<std::size_t>(platz)];
-    return lumi::core_models::zupf::spielbar(n.hoehe - ((n.artikulationen & kHarmonic) != 0 ? 12 : 0), pedalStand(notenAnfang(n)));
+    return lumi::core_models::pluck::playable(n.hoehe - ((n.artikulationen & kHarmonic) != 0 ? 12 : 0), pedalStand(notenAnfang(n)));
 }
 
 double NotenRaster::pedalStelleBei(int x) const

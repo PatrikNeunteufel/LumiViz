@@ -45,7 +45,7 @@ namespace
 
 const core_models::CoreType* typVon(const Schicht& schicht)
 {
-    return istKernSchicht(schicht) ? core_models::kerne().type(schicht.kernName.toStdString()) : nullptr;
+    return istKernSchicht(schicht) ? core_models::cores().type(schicht.kernName.toStdString()) : nullptr;
 }
 
 QString qs(const std::string& text)

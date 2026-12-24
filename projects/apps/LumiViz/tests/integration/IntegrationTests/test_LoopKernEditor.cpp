@@ -162,7 +162,7 @@ TEST_CASE("Loop Kern-Editor 31g: der Fluegel — Regler, Zahlenfeld, Kurvenedito
     const core_models::Curve vorher = werte(creator).curve("decay");
     REQUIRE(vorher.points.size() >= 3);
     CHECK(editor->kurve() == vorher);
-    const core_models::ParameterSpec& angabe = *core_models::findSpec(core_models::kerne().type("hammerString")->table, "decay");
+    const core_models::ParameterSpec& angabe = *core_models::findSpec(core_models::cores().type("hammerString")->table, "decay");
 
     // ein Zug an einem Punkt mit Shift: nur der Wert; gemeldet beim Loslassen
     const core_models::NoteValue punkt = vorher.points[1];
@@ -283,7 +283,7 @@ TEST_CASE("Loop Kern-Editor 31g: Retune an der Harfe — Cancel, anderes Instrum
     REQUIRE(holeInstrument(QStringLiteral("marimba"), marimba));
     auto creator = std::make_unique<InstrumentCreator>();
     // eine Kurve, aus der die Tafel gestimmt wird, ein wenig anders: ihr Entwurf dauerte rund eine Stunde
-    const core_models::ParameterTable& tafel = core_models::kerne().type("pluckedString")->table;
+    const core_models::ParameterTable& tafel = core_models::cores().type("pluckedString")->table;
     const auto veralte = [&] {
         creator->oeffne(harfe);
         const core_models::ParameterSpec* gestimmt = core_models::findSpec(tafel, "loopFilterTable");
@@ -357,7 +357,7 @@ TEST_CASE("Loop Kern-Editor 31g: die Felle der Snare — Edit..., Zahl, Add, Rem
     InstrumentCreator creator;
     creator.oeffne(snare);
     KernAnsicht* ansicht = creator.kernAnsicht();
-    const core_models::ParameterSpec& angabe = *core_models::findSpec(core_models::kerne().type("membrane")->table, "heads");
+    const core_models::ParameterSpec& angabe = *core_models::findSpec(core_models::cores().type("membrane")->table, "heads");
     auto* knopf = ansicht->findChild<QPushButton*>(QStringLiteral("creatorCoreList_heads"));
     REQUIRE(knopf != nullptr);
 
@@ -477,7 +477,7 @@ TEST_CASE("Loop Kern-Editor 31g: die Marimba — Liste und Haken, veraltete gest
     CHECK(werte(creator).number("partnerGainDb") == ziel);
     CHECK_FALSE(werte(creator).curve("partnerGain") == gestimmt);
     CHECK(ansicht->stimmHinweis() == QStringLiteral("Tuned values fit"));
-    CHECK(core_models::staleTunedValues(core_models::kerne().type("bar")->table, werte(creator)).empty());
+    CHECK(core_models::staleTunedValues(core_models::cores().type("bar")->table, werte(creator)).empty());
 
     CHECK(nach->text() == QStringLiteral("Retune"));
 

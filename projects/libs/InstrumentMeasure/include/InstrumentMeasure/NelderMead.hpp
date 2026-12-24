@@ -17,7 +17,7 @@
 #include <functional>
 #include <vector>
 
-namespace lumi::messung
+namespace lumi::measure
 {
 
 /// Das Ergebnis einer Suche nach Nelder–Mead.
@@ -25,11 +25,11 @@ struct NelderMead
 {
     std::vector<double> x;
     double rest = 0.0;
-    int auswertungen = 0;
+    int evaluations = 0;
 };
 
 /// Nelder–Mead ueber `f`, vom Start `x0` mit dem Anfangsschritt je Achse.
 NelderMead nelderMead(const std::function<double(const std::vector<double>&)>& f, const std::vector<double>& x0,
-                             const std::vector<double>& schritte, int maxAuswertungen);
+                             const std::vector<double>& steps, int maxEvaluations);
 
 }  // namespace lumi::messung

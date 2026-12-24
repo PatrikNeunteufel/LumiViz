@@ -26,37 +26,37 @@
 #include <utility>
 #include <vector>
 
-namespace lumi::messung
+namespace lumi::measure
 {
 
 /// Der Stimmer des Kerns `pluckedString`: die Tafel des Umlauf-Filters (`loopFilterTable`) aus den Saiten der Werte —
 /// je Saite des Satzes oder je Taste (ZK1 a; alle fuenf Instrumente zusammen rund 2 h, mit `LUMIVIZ_POOL_THREADS`
 /// zu begrenzen).
-[[nodiscard]] Stimmer zupfStimmer();
+[[nodiscard]] Tuner pluckTuner();
 
 // ---------------------------------------------------------------- Rechenfassung 2 (34k-7d-3, ZK1 a)
 
 /// Die Tafel des Umlauf-Filters eines Instruments, entworfen (`umlauf::entwirfJeTaste` / `entwirfJeSaite`), mit der
 /// Bewertung je Stelle nach UL2 a.
-struct UmlaufTafelEntwurf
+struct RoundTripTableDesign
 {
-    std::vector<core_models::zupf::UmlaufEintrag> eintraege;
+    std::vector<core_models::pluck::RoundTripEntry> entries;
     /// je Stelle ein Name (`T60`, `Chor 1.2 Buende` …) und ihre Bewertung; je Saite vier: an den Buenden, auf halbem Weg,
     /// an Achteln, an fremden Stellen
-    std::vector<std::pair<std::string, umlauf::Bewertung>> bewertungen;
-    std::vector<std::string> fehler;  ///< Stellen, fuer die der Entwurf nichts fand
-    double sekunden = 0.0;
+    std::vector<std::pair<std::string, roundtrip::Rating>> ratings;
+    std::vector<std::string> errorText;  ///< Stellen, fuer die der Entwurf nichts fand
+    double seconds = 0.0;
 };
 
 /// Je Taste `von` … `bis` (Harfe, Cembalo); Tasten ohne Saite (`std::nullopt`) fehlen in der Tafel.
-[[nodiscard]] UmlaufTafelEntwurf entwirfUmlaufJeTaste(int von, int bis,
-                                                     const std::function<std::optional<core_models::zupf::Tastensaite>(int)>& saite);
+[[nodiscard]] RoundTripTableDesign designRoundTripPerKey(int from, int to,
+                                                     const std::function<std::optional<core_models::pluck::KeyString>(int)>& stringIndex);
 /// Die Saiten der Harfe in den Stellungen, die nicht die Saite ihrer Taste sind (PD4 a; `pedalstellungen`), nur die weissen
 /// Tasten `von` … `bis`.
-[[nodiscard]] UmlaufTafelEntwurf entwirfUmlaufPedale(const core_models::zupf::ZupfSpiel& spiel, int von, int bis);
+[[nodiscard]] RoundTripTableDesign designRoundTripPedals(const core_models::pluck::PluckPerformance& performance, int from, int to);
 /// Je Saite des Satzes (Gitarre, Laute, Oud); eine Saite im Einklang mit der ersten des Chors bekommt keine eigene Tafel
 /// (ihre Verstimmung ist eine Lage auf derselben). Nur die Choere `chorVon` … `chorBis` (Index im Satz von der tiefsten
 /// an; −1 = bis zum letzten) — ein langer Entwurf laesst sich so in Stuecke teilen.
-[[nodiscard]] UmlaufTafelEntwurf entwirfUmlaufJeSaite(const core_models::zupf::Saitensatz& satz, int chorVon = 0, int chorBis = -1);
+[[nodiscard]] RoundTripTableDesign designRoundTripPerString(const core_models::pluck::StringSet& set, int courseFrom = 0, int courseTo = -1);
 
 }  // namespace lumi::messung

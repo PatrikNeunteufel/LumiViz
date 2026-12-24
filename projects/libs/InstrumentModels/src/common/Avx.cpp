@@ -44,15 +44,15 @@ LUMI_XSAVE bool avxDa()
 }
 #endif
 
-std::atomic<SimdWahl>& wahl()
+std::atomic<SimdSelection>& choice()
 {
-    static std::atomic<SimdWahl> w{SimdWahl::Automatisch};
+    static std::atomic<SimdSelection> w{SimdSelection::Automatic};
     return w;
 }
 
 }  // namespace
 
-bool avxMoeglich()
+bool avxPossible()
 {
 #if defined(LUMI_X64)
     static const bool da = avxDa();
@@ -62,19 +62,19 @@ bool avxMoeglich()
 #endif
 }
 
-bool taktMitAvx()
+bool tickWithAvx()
 {
-    return wahl().load(std::memory_order_relaxed) != SimdWahl::Skalar && avxMoeglich();
+    return choice().load(std::memory_order_relaxed) != SimdSelection::Scalar && avxPossible();
 }
 
-const char* taktWeg()
+const char* tickPath()
 {
-    return taktMitAvx() ? "avx" : "scalar";
+    return tickWithAvx() ? "avx" : "scalar";
 }
 
-void setzeTaktWeg(SimdWahl w)
+void setTickPath(SimdSelection w)
 {
-    wahl().store(w);
+    choice().store(w);
 }
 
 }  // namespace lumi::kern

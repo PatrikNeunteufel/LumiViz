@@ -32,40 +32,40 @@
 #include <string_view>
 #include <vector>
 
-namespace lumi::core_models::zupf
+namespace lumi::core_models::pluck
 {
 
 /// Der Name des gestimmten Werts in der Tafel des Kerns.
-inline constexpr std::string_view kUmlaufTafel = "loopFilterTable";
+inline constexpr std::string_view kRoundTripTable = "loopFilterTable";
 
 /// Dieselbe Tafel fuer die Saiten des 4' am Cembalo (S304), je Taste; leer an Instrumenten ohne Register. Ein eigener gestimmter
 /// Wert: sie haengt nur an den Kurven des 4', die Tafel der uebrigen Saiten bleibt gueltig.
-inline constexpr std::string_view kVierfussTafel = "fourFootFilterTable";
+inline constexpr std::string_view kFourFootTable = "fourFootFilterTable";
 
 /// Ein Eintrag der Tafel.
-struct UmlaufEintrag
+struct RoundTripEntry
 {
-    int taste = -1;  ///< je Taste: die Taste; sonst −1
-    int saitenTaste = -1;  ///< Harfe: die weisse Taste der Saite, wenn es nicht die Saite der Taste ist (PD4 a); sonst −1
-    int chor = -1;   ///< je Saite: der Chor (Saite des Satzes, wie die App sie zaehlt); sonst −1
-    int saite = 0;   ///< je Saite: die Saite im Chor (Laute: 1 die Oktavsaite)
+    int key = -1;  ///< je Taste: die Taste; sonst −1
+    int stringKey = -1;  ///< Harfe: die weisse Taste der Saite, wenn es nicht die Saite der Taste ist (PD4 a); sonst −1
+    int course = -1;   ///< je Saite: der Chor (Saite des Satzes, wie die App sie zaehlt); sonst −1
+    int string = 0;   ///< je Saite: die Saite im Chor (Laute: 1 die Oktavsaite)
     /// je Taste: Takt, Kette, Verlust und Ordnung des Glieds; N und D bleiben 0 / 4,5 (der Kern stimmt sie)
-    umlauf::Umlauffilter filter;
+    roundtrip::RoundTripFilter filter;
     /// je Saite: Takt, Grad, Reihen und Verlust; Buende und Mensur bleiben 0 (der Kern setzt sie aus dem Saitensatz)
 
     /// Der Takt des Eintrags (je Taste der des Filters, je Saite der der Tafel).
-    [[nodiscard]] double rate() const { return taste >= 0 ? filter.rate : tafel.rate; }
-    umlauf::Saitentafel tafel;
+    [[nodiscard]] double rate() const { return key >= 0 ? filter.rate : table.rate; }
+    roundtrip::StringTable table;
 
-    [[nodiscard]] bool operator==(const UmlaufEintrag&) const = default;
+    [[nodiscard]] bool operator==(const RoundTripEntry&) const = default;
 };
 
 /// Die Angabe der Liste (ohne `gestimmt`, das setzt die Tafel des Kerns).
-[[nodiscard]] ParameterSpec umlaufTafelAngabe();
+[[nodiscard]] ParameterSpec roundTripTableSpec();
 
 /// Die Eintraege als Liste der Parametertafel und zurueck (verlustfrei). Die Liste steht immer nach Taste, Saitentaste,
 /// Chor, Saite geordnet (S244) — der Kern sucht je Eintrag, die Ordnung macht die geschriebene Tafel eindeutig.
-[[nodiscard]] List umlaufTafelListe(const std::vector<UmlaufEintrag>& eintraege);
-[[nodiscard]] std::vector<UmlaufEintrag> umlaufTafelEintraege(const List& liste);
+[[nodiscard]] List roundTripTableList(const std::vector<RoundTripEntry>& entries);
+[[nodiscard]] std::vector<RoundTripEntry> roundTripTableEntries(const List& list);
 
 }  // namespace lumi::kern::zupf

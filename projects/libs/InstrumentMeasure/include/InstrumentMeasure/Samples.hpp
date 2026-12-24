@@ -18,28 +18,28 @@
 #include <string>
 #include <vector>
 
-namespace lumi::messung
+namespace lumi::measure
 {
 
 /// Die Wurzel aus dem Wert `wert` der Umgebungsvariable `variable` (`wert` = nullptr: nicht gesetzt). Ohne Wert oder
 /// ohne Ordner: leer, und `meldung` sagt, was fehlt.
-[[nodiscard]] std::optional<std::filesystem::path> samplesWurzelAus(const char* variable, const char* wert, std::string& meldung);
+[[nodiscard]] std::optional<std::filesystem::path> samplesRootFrom(const char* variable, const char* value, std::string& message);
 /// Dasselbe aus der Umgebung.
-[[nodiscard]] std::optional<std::filesystem::path> samplesWurzel(const char* variable, std::string& meldung);
+[[nodiscard]] std::optional<std::filesystem::path> samplesRoot(const char* variable, std::string& message);
 
-struct SummenEintrag
+struct ChecksumEntry
 {
     std::string sha256;
-    std::string pfad;  ///< relativ zum Datensatz, mit „/“
+    std::string filePath;  ///< relativ zum Datensatz, mit „/“
 };
 
 /// Die Zeilen einer `SHA256SUMS` (Format von `sha256sum`: Summe, zwei Leerzeichen oder Leerzeichen und `*`, Pfad).
-[[nodiscard]] std::vector<SummenEintrag> liesSummen(const std::filesystem::path& datei);
+[[nodiscard]] std::vector<ChecksumEntry> readChecksums(const std::filesystem::path& file);
 
 /// SHA-256 einer Datei (hex, klein); leer, wenn sie nicht lesbar ist.
-[[nodiscard]] std::string sha256Datei(const std::filesystem::path& datei);
+[[nodiscard]] std::string sha256File(const std::filesystem::path& file);
 
 /// Stimmt die Datei mit ihrer Summe?
-[[nodiscard]] bool pruefeDatei(const std::filesystem::path& datei, const std::string& sha256);
+[[nodiscard]] bool checkFile(const std::filesystem::path& file, const std::string& sha256);
 
 }  // namespace lumi::messung

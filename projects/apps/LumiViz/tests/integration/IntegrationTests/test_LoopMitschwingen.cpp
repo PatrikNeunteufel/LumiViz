@@ -59,7 +59,7 @@ namespace
 {
 
 constexpr int kRate = 48000;
-constexpr int kR = km::kMitschwingRate;
+constexpr int kR = km::kSympatheticRate;
 
 struct MitApp
 {
@@ -137,7 +137,7 @@ TEST_SUITE("LoopMitschwingen")
         const InstrumentVon saiten = instrumentAuskunft();
         const InstrumentAuskunft auskunft = saiten(QStringLiteral("grand_piano"));
         REQUIRE(auskunft.mitschwingen.has_value());
-        CHECK(auskunft.mitschwingen->modell->ungedaempftAb() == km::kUngedaempftAbVorgabe);
+        CHECK(auskunft.mitschwingen->modell->undampedFrom() == km::kDefaultUndampedFrom);
 
         const QStringList namen = loop.klangNamen(saiten);
         const std::vector<QString> mit = mitNamen(namen);
@@ -223,7 +223,7 @@ TEST_SUITE("LoopMitschwingen")
         MitschwingFenster ganz;
         ganz.instrument = QStringLiteral("grand_piano");
         std::map<QString, MitschwingTon> toene;
-        std::map<int, std::vector<km::OffeneStrecke>> offen;
+        std::map<int, std::vector<km::OpenStretch>> offen;
         std::vector<float> summe;
         const auto t0 = std::chrono::steady_clock::now();
         double nurFenster = 0.0;
@@ -240,7 +240,7 @@ TEST_SUITE("LoopMitschwingen")
                 if (!neu) ort->second.bis = std::max(ort->second.bis, t.bis + takt);
             }
             for (const auto& [taste, strecken] : f.offen)
-                for (const km::OffeneStrecke& x : strecken) offen[taste].push_back({x.von + takt, x.bis + takt});
+                for (const km::OpenStretch& x : strecken) offen[taste].push_back({x.from + takt, x.to + takt});
             ganz.ende = std::max(ganz.ende, f.ende + takt);
             const auto f0 = std::chrono::steady_clock::now();
             const Klang klang = rendereMitschwingen(klavier, abdruck, f, kRate);
@@ -254,11 +254,11 @@ TEST_SUITE("LoopMitschwingen")
         for (auto& [schluessel, t] : toene) ganz.toene.push_back(t);
         for (auto& [taste, strecken] : offen)
         {
-            std::sort(strecken.begin(), strecken.end(), [](const km::OffeneStrecke& a, const km::OffeneStrecke& b) { return a.von < b.von; });
-            std::vector<km::OffeneStrecke> zusammen;
-            for (const km::OffeneStrecke& x : strecken)
-                if (!zusammen.empty() && x.von <= zusammen.back().bis)
-                    zusammen.back().bis = std::max(zusammen.back().bis, x.bis);
+            std::sort(strecken.begin(), strecken.end(), [](const km::OpenStretch& a, const km::OpenStretch& b) { return a.from < b.from; });
+            std::vector<km::OpenStretch> zusammen;
+            for (const km::OpenStretch& x : strecken)
+                if (!zusammen.empty() && x.from <= zusammen.back().to)
+                    zusammen.back().to = std::max(zusammen.back().to, x.to);
                 else
                     zusammen.push_back(x);
             ganz.offen.emplace_back(taste, std::move(zusammen));
@@ -299,7 +299,7 @@ TEST_SUITE("LoopMitschwingen")
         loop.richte();
         const InstrumentVon saiten = instrumentAuskunft();
         // ohne die Grenze aus MS1-4 a: mit 60 BPM dauert das zweite Fenster ueber 4 s
-        const std::vector<GeplantesMitschwingen> plan = mitschwingenImKanal(loop, 0, saiten, {}, km::kMitschwingSchwelleDb, 0.0);
+        const std::vector<GeplantesMitschwingen> plan = mitschwingenImKanal(loop, 0, saiten, {}, km::kSympatheticThresholdDb, 0.0);
         REQUIRE(plan.size() == 2);
         const Tempoachse achse = loop.zeitachse();
         const auto aufRaster = [](double takt) { return (std::llround(takt) + kMitschwingRaster / 2) / kMitschwingRaster * kMitschwingRaster; };
@@ -328,7 +328,7 @@ TEST_SUITE("LoopMitschwingen")
         loop.richte();
         const InstrumentVon saiten = instrumentAuskunft();
         const std::vector<GeplantesMitschwingen> plan = mitschwingenImKanal(loop, 0, saiten);
-        const std::vector<GeplantesMitschwingen> ohne = mitschwingenImKanal(loop, 0, saiten, {}, km::kMitschwingSchwelleDb, 0.0);
+        const std::vector<GeplantesMitschwingen> ohne = mitschwingenImKanal(loop, 0, saiten, {}, km::kSympatheticThresholdDb, 0.0);
         REQUIRE(ohne.size() == 2);
         REQUIRE(plan.size() == 3);
         CHECK(plan[0].name == ohne[0].name);  // eine kurze Strecke bleibt, wie sie war
@@ -391,7 +391,7 @@ TEST_SUITE("LoopMitschwingen")
         const auto summe = [&](double hoechstens) {
             std::vector<GeplantesMitschwingen> plan;
             for (std::size_t k = 0; k < loop.kanaele.size(); ++k)
-                for (GeplantesMitschwingen& g : mitschwingenImKanal(loop, k, saiten, {}, km::kMitschwingSchwelleDb, hoechstens)) plan.push_back(std::move(g));
+                for (GeplantesMitschwingen& g : mitschwingenImKanal(loop, k, saiten, {}, km::kSympatheticThresholdDb, hoechstens)) plan.push_back(std::move(g));
             naehte.clear();
             for (const GeplantesMitschwingen& g : plan) naehte.push_back(g.takt * kRate / kR);
             std::vector<Klang> klang(plan.size());
@@ -696,10 +696,10 @@ TEST_SUITE("LoopMitschwingen")
             };
             std::size_t bytes120 = 0, bytes60 = 0, bytesStill80 = 0, bytesStill60 = 0;
             t = Uhr::now();
-            const std::vector<float> s120 = summe(genau, km::kMitschwingSchwelleDb, bytes120);
+            const std::vector<float> s120 = summe(genau, km::kSympatheticThresholdDb, bytes120);
             const double zeit120 = sek(t);
             t = Uhr::now();
-            const std::vector<float> s60 = summe(knapp, km::kMitschwingSchwelleDb, bytes60);
+            const std::vector<float> s60 = summe(knapp, km::kSympatheticThresholdDb, bytes60);
             const double zeit60 = sek(t);
             zeilen << QStringLiteral("Horizont −60 dB gegen −120 dB: Unterschied %1 dB gegen das Mitschwingen; Fenster %2 s gegen %3 s (ein Thread).")
                           .arg(abstandDb(s120, s60), 0, 'f', 1)
@@ -723,7 +723,7 @@ TEST_SUITE("LoopMitschwingen")
             MitschwingFenster ganz;
             ganz.instrument = f0.instrument;
             std::map<QString, MitschwingTon> toene;
-            std::map<int, std::vector<km::OffeneStrecke>> offen;
+            std::map<int, std::vector<km::OpenStretch>> offen;
             for (const GeplantesMitschwingen& g : genau)
             {
                 MitschwingFenster f;
@@ -735,17 +735,17 @@ TEST_SUITE("LoopMitschwingen")
                     if (!neu) ort->second.bis = std::max(ort->second.bis, x.bis + g.takt);
                 }
                 for (const auto& [taste, strecken] : f.offen)
-                    for (const km::OffeneStrecke& x : strecken) offen[taste].push_back({x.von + g.takt, x.bis + g.takt});
+                    for (const km::OpenStretch& x : strecken) offen[taste].push_back({x.from + g.takt, x.to + g.takt});
                 ganz.ende = std::max(ganz.ende, f.ende + g.takt);
             }
             for (auto& [s, x] : toene) ganz.toene.push_back(x);
             for (auto& [taste, strecken] : offen)
             {
-                std::sort(strecken.begin(), strecken.end(), [](const km::OffeneStrecke& a, const km::OffeneStrecke& b) { return a.von < b.von; });
-                std::vector<km::OffeneStrecke> zusammen;
-                for (const km::OffeneStrecke& x : strecken)
-                    if (!zusammen.empty() && x.von <= zusammen.back().bis)
-                        zusammen.back().bis = std::max(zusammen.back().bis, x.bis);
+                std::sort(strecken.begin(), strecken.end(), [](const km::OpenStretch& a, const km::OpenStretch& b) { return a.from < b.from; });
+                std::vector<km::OpenStretch> zusammen;
+                for (const km::OpenStretch& x : strecken)
+                    if (!zusammen.empty() && x.from <= zusammen.back().to)
+                        zusammen.back().to = std::max(zusammen.back().to, x.to);
                     else
                         zusammen.push_back(x);
                 ganz.offen.emplace_back(taste, std::move(zusammen));

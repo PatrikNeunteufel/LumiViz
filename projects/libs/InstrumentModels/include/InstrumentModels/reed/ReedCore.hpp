@@ -34,74 +34,74 @@
 #include <string_view>
 #include <vector>
 
-namespace lumi::core_models::zunge
+namespace lumi::core_models::reed
 {
 
 /// Der Name des Kerns in der Fabrik und in der `.lvinst` (`"core"`, IK2-8 a: nach dem Verfahren).
-inline constexpr std::string_view kKernName = "freeReed";
+inline constexpr std::string_view kCoreName = "freeReed";
 
 /// Die Namen der gestimmten Werte, in der Reihenfolge der Tafel.
-inline constexpr std::string_view kEigenfrequenz = "reedFrequency";
+inline constexpr std::string_view kNaturalFrequency = "reedFrequency";
 /// ZV8 a: der Bend je Taste — `bendStep1` … `bendStep7` (Cent bei den Oeffnungen `bendStufe(k)`) und die Grenze.
-inline constexpr std::string_view kBendGrenzeOeffnung = "bendLimitOpening";
-inline constexpr std::string_view kBendGrenzeCent = "bendLimitCent";
-[[nodiscard]] std::string bendStufenName(int k);  ///< k = 0 … kBendStufen − 1
+inline constexpr std::string_view kBendLimitOpening = "bendLimitOpening";
+inline constexpr std::string_view kBendLimitCent = "bendLimitCent";
+[[nodiscard]] std::string bendStepName(int k);  ///< k = 0 … kBendStufen − 1
 /// ZV10 a: Stufe → Staerke je Taste — `strengthAtLevel2` … `strengthAtLevel20` (die Staerke bei −2 … −20 dB).
-[[nodiscard]] std::string staerkeStufenName(int k);  ///< k = 0 … kStaerkeStufen − 1
+[[nodiscard]] std::string strengthLevelName(int k);  ///< k = 0 … kStaerkeStufen − 1
 /// ZV11 a: der Ausklang je Taste nach dem Wind (Sekunden).
-inline constexpr std::string_view kNachklang = "releaseTime";
+inline constexpr std::string_view kTail = "releaseTime";
 /// Alle gestimmten Werte in der Reihenfolge der Tafel.
-[[nodiscard]] std::vector<std::string> gestimmteNamen();
+[[nodiscard]] std::vector<std::string> tunedNames();
 /// Die Spur der Balgrichtung (34j-7, ZV3 a): 0/1, am Wechsel bricht der Druck ein; im Loop erst mit 31g (wie `motor`).
-inline constexpr std::string_view kSpurBalg = "bellows";
+inline constexpr std::string_view kLaneBellows = "bellows";
 /// Der Bezug des Ausgangs.
-inline constexpr std::string_view kBezug = "outputReference";
+inline constexpr std::string_view kReference = "outputReference";
 /// Die innere Groesse: die Spitze der Auslenkung der ersten Zunge / ihre Laenge.
-inline constexpr std::string_view kInnereSpitze = "reedTip";
+inline constexpr std::string_view kInnerTip = "reedTip";
 
 /// Die Art des Kerns: Tafel, Auskunft und `erzeuge`.
-[[nodiscard]] const CoreType& kernTyp();
+[[nodiscard]] const CoreType& coreType();
 
 /// Die Werte eines Spiels in der Reihenfolge der Tafel (ohne Abdruecke).
-[[nodiscard]] Values werteAus(const ZungenSpiel& spiel);
+[[nodiscard]] Values valuesFrom(const ReedPerformance& performance);
 /// Das Spiel aus gerichteten Werten; fehlt ein Wert, bleibt die Vorgabe von `ZungenSpiel`.
-[[nodiscard]] ZungenSpiel spielAus(const Values& werte);
+[[nodiscard]] ReedPerformance performanceFrom(const Values& values);
 
 /// Der Anschlag fuer die erste Note eines Auftrags (siehe Kopf); die Stufe ueber die gestimmten Kurven des Spiels.
-[[nodiscard]] ZungenAnschlag anschlagAus(const ZungenSpiel& spiel, const ToneJob& auftrag);
+[[nodiscard]] ReedStroke strokeFrom(const ReedPerformance& performance, const ToneJob& job);
 
 /// Eine Vorlage: ein Instrument des Kerns — Name der Datei, Titel, die Werte ohne gestimmte Werte und Bezug (die setzt
 /// `InstrumentTuneTool`). Die Dateien kommen mit 34j-8 (IK2-8 a), soweit 34j-5 sie traegt.
-struct Vorlage
+struct Preset
 {
     std::string name;
-    std::string titel;
-    ZungenSpiel spiel;
+    std::string title;
+    ReedPerformance performance;
     /// QM1 a: die Quellen der Werte ohne Kurve, die nicht die eigene Vorgabe (`lumiviz`) sind; die Tafel traegt die der
     /// ersten Vorlage; die Kurven tragen ihre Quellen selbst (34j-6)
-    SourcesPerValue quellen;
+    SourcesPerValue sources;
 };
 /// Die vier Vorlagen in der Reihenfolge der IC-Vorgaben (Akkordeon, Harmonium, Melodica, Mundharmonika).
-[[nodiscard]] const std::vector<Vorlage>& vorlagen();
+[[nodiscard]] const std::vector<Preset>& templates();
 /// Die Werte einer Vorlage mit ihren Quellen (QM1 a): `werteAus(spiel)`, dazu je Wert ohne Kurve die Quellen der
 /// Vorlage, sonst `lumiviz`.
-[[nodiscard]] Values werteVon(const Vorlage& vorlage);
+[[nodiscard]] Values valuesOf(const Preset& templateValue);
 
 /// Eine Zunge hinter `Tonkern`.
-class ZungeKern final : public ToneCore
+class ReedCore final : public ToneCore
 {
 public:
-    explicit ZungeKern(ZungenSpiel spiel);
+    explicit ReedCore(ReedPerformance performance);
 
     /// Der gestimmte Ausklang der gespielten Taste (`releaseTime`, ZV11 a), hoechstens `hoechstens`.
     [[nodiscard]] Frames tail(const ToneJob& job, Frames maximum) const override;
     /// Eine Note (Rechenweg Note) mit `auftrag.frames` Werten; ohne Note still. Innere Groesse `reedTip`.
     void compute(const ToneJob& job, std::vector<float>& tone, InnerQuantities* innerQuantities = nullptr) const override;
 
-    [[nodiscard]] const ZungenSpiel& spiel() const { return m_spiel; }
+    [[nodiscard]] const ReedPerformance& performance() const { return m_performance; }
 
 private:
-    ZungenSpiel m_spiel;
+    ReedPerformance m_performance;
 };
 
 }  // namespace lumi::kern::zunge

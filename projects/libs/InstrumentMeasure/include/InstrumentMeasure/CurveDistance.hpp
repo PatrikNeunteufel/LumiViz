@@ -36,39 +36,39 @@
 #include <optional>
 #include <vector>
 
-namespace lumi::messung
+namespace lumi::measure
 {
 
 /// Der Abstand einer Kurve.
-struct KurvenAbstand
+struct CurveDistance
 {
-    bool gilt = false;
-    double abklingenDb = 0.0;  ///< K3 a (1)
-    double schwebungDb = 0.0;  ///< K3 a (2)
-    double gewicht = 0.0;
-    std::size_t punkte = 0;    ///< verglichene Punkte der Kurve nach Schroeder
-    double anteilEnde = 0.0;   ///< Anteil der letzten 20 % der Punkte an der Summe der Quadrate (Kipppunkt K6-1 a)
-    std::size_t vonPunkt = 0;  ///< absolut (Punkt · Raster = Zeit nach dem Einsatz)
-    std::size_t endePunkt = 0; ///< gemeinsames Ende, absolut
+    bool valid = false;
+    double decayDb = 0.0;  ///< K3 a (1)
+    double beatingDb = 0.0;  ///< K3 a (2)
+    double weight = 0.0;
+    std::size_t points = 0;    ///< verglichene Punkte der Kurve nach Schroeder
+    double endShare = 0.0;   ///< Anteil der letzten 20 % der Punkte an der Summe der Quadrate (Kipppunkt K6-1 a)
+    std::size_t fromPoint = 0;  ///< absolut (Punkt · Raster = Zeit nach dem Einsatz)
+    std::size_t endPoint = 0; ///< gemeinsames Ende, absolut
 };
 
 /// So tief reicht eine neu bezogene Kurve hoechstens (`detail::neuBezogen`: 10^(−10)), in dB unter ihrem Anfang.
-inline constexpr double kKurveUntergrenzeDb = 100.0;
+inline constexpr double kCurveLowerLimitDb = 100.0;
 
 namespace detail
 {
 
 /// L einer Kurve auf [von, ende) (absolute Punkte) neu bezogen: gekuerzt auf `ende`, 0 dB bei `von`.
-std::vector<double> neuBezogen(const Abklingkurve& k, std::size_t von, std::size_t ende);
+std::vector<double> rereferenced(const DecayCurve& k, std::size_t from, std::size_t end);
 
 }  // namespace detail
 
 /// Der Abstand einer Kurve des Modells `m` zur Kurve von *Salamander* `s` (K3 a, K6 a, K6-1 a). Beide auf dem Raster
 /// nach K5 a. `randS` wie K6-1 a.
-KurvenAbstand kurvenAbstand(const TeiltonKurven& m, const TeiltonKurven& s, double randS = 1.0);
+CurveDistance curveDistance(const PartialCurves& m, const PartialCurves& s, double marginS = 1.0);
 
 /// Der Abstand einer Taste: d² = Abklingen² + Schwebung² je Kurve, gewichtet gemittelt, die Wurzel (K2 a, K3 a).
 /// Kurven, die nicht gelten, zaehlen nicht; ohne geltende Kurve kein Wert.
-std::optional<double> tastenAbstand(const std::vector<KurvenAbstand>& kurven);
+std::optional<double> keyDistance(const std::vector<CurveDistance>& curves);
 
 }  // namespace lumi::messung

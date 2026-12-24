@@ -1937,7 +1937,7 @@ QJsonObject schichtAlsJson(const Schicht& schicht)
     {
         // seit Fassung 21 (Stufe 34d, IK2-4 a, FU1 a): der Kern, seine Werte nach der Tafel und der Koerper, immer
         o[QStringLiteral("core")] = schicht.kernName;
-        if (const core_models::CoreType* typ = core_models::kerne().type(schicht.kernName.toStdString()))
+        if (const core_models::CoreType* typ = core_models::cores().type(schicht.kernName.toStdString()))
         {
             o[QStringLiteral("coreParams")] = werteAlsJson(typ->table, schicht.kernWerte);
             // seit Fassung 23 (QM1 a): die Quellen je Wert ohne Kurve, immer
@@ -2018,7 +2018,7 @@ Schicht schichtAusJson(const QJsonObject& wurzel, std::vector<std::string>* fehl
     neu.kernName = wurzel.value(QStringLiteral("core")).toString();
     if (!neu.kernName.isEmpty())
     {
-        if (const core_models::CoreType* typ = core_models::kerne().type(neu.kernName.toStdString()))
+        if (const core_models::CoreType* typ = core_models::cores().type(neu.kernName.toStdString()))
         {
             neu.kernWerte = werteAusJson(typ->table, wurzel.value(QStringLiteral("coreParams")).toObject());
             // seit Fassung 23 (QM1 a); fehlen sie, setzt `richteWerte` die der Tafel
@@ -2123,7 +2123,7 @@ void richteSchicht(Schicht& schicht, std::vector<std::string>* fehler)
         schicht.saitenModell = SaitenModell::Klassisch;
     if (!istKernSchicht(schicht)) return;
     schicht.koerper = schicht.koerper.trimmed();
-    const core_models::CoreType* typ = core_models::kerne().type(schicht.kernName.toStdString());
+    const core_models::CoreType* typ = core_models::cores().type(schicht.kernName.toStdString());
     if (typ == nullptr)
     {
         if (fehler != nullptr) fehler->push_back("unknown core: " + schicht.kernName.toStdString());
@@ -2138,7 +2138,7 @@ bool stufeImNamen(const Instrument& instrument)
 {
     return std::any_of(instrument.schichten.begin(), instrument.schichten.end(), [](const Schicht& s) {
         if (!s.an || !istKernSchicht(s)) return false;
-        const core_models::CoreType* typ = core_models::kerne().type(s.kernName.toStdString());
+        const core_models::CoreType* typ = core_models::cores().type(s.kernName.toStdString());
         return typ != nullptr && typ->info.velocityLevelInName;
     });
 }
@@ -2148,7 +2148,7 @@ core_models::CoreStringSet kernSaitensatz(const Instrument& instrument)
     for (const Schicht& s : instrument.schichten)
     {
         if (!istKernSchicht(s)) continue;
-        const core_models::CoreType* typ = core_models::kerne().type(s.kernName.toStdString());
+        const core_models::CoreType* typ = core_models::cores().type(s.kernName.toStdString());
         if (typ == nullptr || !typ->info.stringSet || !typ->stringSetFrom) continue;
         core_models::CoreStringSet satz = typ->stringSetFrom(s.kernWerte);
         if (satz.isStringSet()) return satz;
@@ -2164,7 +2164,7 @@ std::vector<core_models::PlayableKey> kernSpielbareTasten(const Instrument& inst
     {
         if (!s.an) continue;
         if (!istKernSchicht(s)) return {};  // eine andere Schicht klingt auf jeder Taste
-        const core_models::CoreType* typ = core_models::kerne().type(s.kernName.toStdString());
+        const core_models::CoreType* typ = core_models::cores().type(s.kernName.toStdString());
         if (typ == nullptr) continue;
         if (typ->playableKeysFrom && !typ->playableKeysFrom(s.kernWerte).empty()) einerNennt = true;
         for (core_models::PlayableKey t : core_models::playableKeys(*typ, s.kernWerte))
@@ -2188,7 +2188,7 @@ bool tasteKlingt(const std::vector<core_models::PlayableKey>& tasten, int note)
 bool kernSpieltSaiten(const Schicht& schicht)
 {
     if (!istKernSchicht(schicht)) return false;
-    const core_models::CoreType* typ = core_models::kerne().type(schicht.kernName.toStdString());
+    const core_models::CoreType* typ = core_models::cores().type(schicht.kernName.toStdString());
     return typ != nullptr && typ->info.stringSet && typ->info.computePath == core_models::ComputePath::Chain && typ->stringSetFrom &&
            typ->stringSetFrom(schicht.kernWerte).isStringSet();
 }
@@ -2196,7 +2196,7 @@ bool kernSpieltSaiten(const Schicht& schicht)
 bool kernLiestSpur(const Schicht& schicht, std::string_view spur)
 {
     if (!istKernSchicht(schicht)) return false;
-    const core_models::CoreType* typ = core_models::kerne().type(schicht.kernName.toStdString());
+    const core_models::CoreType* typ = core_models::cores().type(schicht.kernName.toStdString());
     if (typ == nullptr) return false;
     const std::vector<std::string>& liest = typ->info.lanes;
     return std::find(liest.begin(), liest.end(), spur) != liest.end();
@@ -2228,14 +2228,14 @@ void uebernimmKernSaiten(Instrument& instrument)
 bool anregungDauernd(const Schicht& schicht)
 {
     if (!istKernSchicht(schicht)) return false;
-    const core_models::CoreType* typ = core_models::kerne().type(schicht.kernName.toStdString());
+    const core_models::CoreType* typ = core_models::cores().type(schicht.kernName.toStdString());
     return typ != nullptr && typ->info.continuousExcitation;
 }
 
 bool bindetGeblasen(const Schicht& schicht)
 {
     if (!istKernSchicht(schicht)) return false;
-    const core_models::CoreType* typ = core_models::kerne().type(schicht.kernName.toStdString());
+    const core_models::CoreType* typ = core_models::cores().type(schicht.kernName.toStdString());
     return typ != nullptr && typ->info.computePath == core_models::ComputePath::Chain && typ->info.continuousExcitation &&
            typ->info.blownArticulation;
 }
@@ -2330,7 +2330,7 @@ std::shared_ptr<const core_models::ToneCore> tonkernFuer(const Schicht& schicht)
     const std::string abdruck = sha.finish();
     static EinmalJe<std::string, core_models::ToneCore> gemerkt(256);  // eine Suche (31d) rechnet tausende Saiten nacheinander
     return gemerkt.hole(abdruck, [&]() -> std::shared_ptr<const core_models::ToneCore> {
-        return core_models::kerne().create(schicht.kernName.toStdString(), schicht.kernWerte);
+        return core_models::cores().create(schicht.kernName.toStdString(), schicht.kernWerte);
     });
 }
 
@@ -2937,7 +2937,7 @@ SaitenSpiel saitenSpielFuer(const Instrument& instrument, const Schicht& schicht
 bool stegImAuftrag(const Schicht& schicht)
 {
     if (!istKernSchicht(schicht)) return false;
-    const core_models::CoreType* typ = core_models::kerne().type(schicht.kernName.toStdString());
+    const core_models::CoreType* typ = core_models::cores().type(schicht.kernName.toStdString());
     return typ != nullptr && typ->info.bridgeInJob;
 }
 
@@ -3020,7 +3020,7 @@ namespace
 std::vector<float> rechneAmSteg(const Instrument& instrument, const Schicht& schicht, const core_models::ToneCore& tonkern, int ton, double hz,
                                 const TonAngabe* angabe, std::int64_t ende, std::int64_t einsatz, std::int64_t hoechstens, int rate)
 {
-    const double fest = core_models::kerne().type(schicht.kernName.toStdString())->info.fixedRate;
+    const double fest = core_models::cores().type(schicht.kernName.toStdString())->info.fixedRate;
     const int kernRate = fest > 0.0 ? static_cast<int>(fest) : rate;
     const auto imKern = [&](std::int64_t frames) { return frames * kernRate / rate; };
     core_models::ToneJob auftrag = auftragAmSteg(instrument, schicht, ton, hz, angabe, ende, einsatz, rate, kernRate);
@@ -3186,14 +3186,14 @@ Klang rendereTonAufSaite(const Instrument& instrument, int hoehe, double dauerMs
             // Stufe 34j-7 (ZV3 a): ein Kern mit dauernder Anregung liest Expression, Pitch und Vibrato ueber die Zeit
             if (angabe != nullptr && anregungDauernd(schicht))
                 haengeVerlaeufeAn(*angabe, rate, einsatz, auftrag, schicht.vibratoCent);
-            else if (const core_models::CoreType* typ = angabe != nullptr ? core_models::kerne().type(schicht.kernName.toStdString()) : nullptr; typ != nullptr)
+            else if (const core_models::CoreType* typ = angabe != nullptr ? core_models::cores().type(schicht.kernName.toStdString()) : nullptr; typ != nullptr)
                 haengeDaempferAn(*angabe, typ->info.damperLane, rate, einsatz, auftrag);  // S306 (HP7-3 a)
             if (!schicht.koerper.isEmpty())
                 if (const std::shared_ptr<const BodenImKlang> boden = bodenFuer(schicht))
                 {
                     bodenKlang = bodenAntwortFuer(*boden, ton, rate);
                     // 31i-8 (LT2 a): der Boden bremst die Saite
-                    if (bodenKlang && core_models::kerne().type(schicht.kernName.toStdString())->stringLoadFrom) auftrag.bridge = boden->steg;
+                    if (bodenKlang && core_models::cores().type(schicht.kernName.toStdString())->stringLoadFrom) auftrag.bridge = boden->steg;
                 }
             if (bodenKlang) nachBoden = bodenAusklang(*bodenKlang, rate);
             huelle.aus = tonkern->tail(auftrag, hoechstens) + nachBoden;
@@ -3486,7 +3486,7 @@ std::vector<KernSchalter> kernSchalter(const Instrument& instrument)
     for (const Schicht& s : instrument.schichten)
     {
         if (!s.an || !istKernSchicht(s)) continue;
-        const core_models::CoreType* typ = core_models::kerne().type(s.kernName.toStdString());
+        const core_models::CoreType* typ = core_models::cores().type(s.kernName.toStdString());
         if (typ == nullptr) continue;
         for (const std::string& name : typ->info.lanes)
         {
@@ -3539,7 +3539,7 @@ std::vector<KernLinieAngabe> kernLinien(const Instrument& instrument)
     for (const Schicht& s : instrument.schichten)
     {
         if (!s.an || !istKernSchicht(s)) continue;
-        const core_models::CoreType* typ = core_models::kerne().type(s.kernName.toStdString());
+        const core_models::CoreType* typ = core_models::cores().type(s.kernName.toStdString());
         if (typ == nullptr) continue;
         for (const core_models::CoreLine& l : typ->info.lines)
         {
@@ -3592,7 +3592,7 @@ InstrumentAuskunft auskunftVon(const Instrument& instrument)
                                                 [](const Schicht& s) { return s.an && anregungDauernd(s); });  // 34m-8 (BW5 a)
     auskunft.geblasen = std::any_of(instrument.schichten.begin(), instrument.schichten.end(), [](const Schicht& s) {
         if (!s.an || !istKernSchicht(s)) return false;
-        const core_models::CoreType* typ = core_models::kerne().type(s.kernName.toStdString());
+        const core_models::CoreType* typ = core_models::cores().type(s.kernName.toStdString());
         return typ != nullptr && typ->info.blownArticulation;
     });  // 34m-8 (BW1 a, BW2 a)
     // 34m-10h-3 (BH1 a): bindet eine Schicht geblasene Noten, welche klingen neben ihr, und welche Tasten klingen
@@ -3609,14 +3609,14 @@ InstrumentAuskunft auskunftVon(const Instrument& instrument)
     auskunft.geraeusche = geraeuschAuskunft(instrument);  // S303 (GR2 a)
     auskunft.zufallJeVorkommen = std::any_of(instrument.schichten.begin(), instrument.schichten.end(), [](const Schicht& s) {
         if (!s.an || !istKernSchicht(s)) return false;
-        const core_models::CoreType* typ = core_models::kerne().type(s.kernName.toStdString());
+        const core_models::CoreType* typ = core_models::cores().type(s.kernName.toStdString());
         return typ != nullptr && typ->randomPerOccurrenceFrom && typ->randomPerOccurrenceFrom(s.kernWerte);
     });  // 34m-10d-1 (SA1 a)
     // 34m-10f-3: das Flussgesetz der ersten eingeschalteten Kern-Schicht, die eines hat
     for (const Schicht& s : instrument.schichten)
     {
         if (!s.an || !istKernSchicht(s)) continue;
-        const core_models::CoreType* typ = core_models::kerne().type(s.kernName.toStdString());
+        const core_models::CoreType* typ = core_models::cores().type(s.kernName.toStdString());
         if (typ == nullptr || !typ->flowLawFrom) continue;
         core_models::FlowLaw gesetz = typ->flowLawFrom(s.kernWerte);
         if (!gesetz) continue;
@@ -3628,7 +3628,7 @@ InstrumentAuskunft auskunftVon(const Instrument& instrument)
     for (const Schicht& s : instrument.schichten)
     {
         if (!s.an || !istKernSchicht(s)) continue;
-        const core_models::CoreType* typ = core_models::kerne().type(s.kernName.toStdString());
+        const core_models::CoreType* typ = core_models::cores().type(s.kernName.toStdString());
         if (typ == nullptr || !typ->spreadLawFrom || typ->info.spreadLine.empty()) continue;
         core_models::SpreadLaw gesetz = typ->spreadLawFrom(s.kernWerte);
         if (!gesetz) continue;
@@ -3643,7 +3643,7 @@ InstrumentAuskunft auskunftVon(const Instrument& instrument)
     for (const Schicht& s : instrument.schichten)
     {
         if (!s.an) continue;
-        const core_models::CoreType* typ = istKernSchicht(s) ? core_models::kerne().type(s.kernName.toStdString()) : nullptr;
+        const core_models::CoreType* typ = istKernSchicht(s) ? core_models::cores().type(s.kernName.toStdString()) : nullptr;
         core_models::DamperLaw gesetz = typ != nullptr && typ->damperLawFrom && !typ->info.damperLane.empty() ? typ->damperLawFrom(s.kernWerte) : nullptr;
         if (!gesetz)
         {

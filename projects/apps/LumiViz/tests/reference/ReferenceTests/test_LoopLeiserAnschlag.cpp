@@ -99,13 +99,13 @@ TEST_CASE("Loop Leiser Anschlag LV6 a (LUMIVIZ_LV6A_MESSUNG) — Kontakt und Nac
         return;
     }
     namespace hammer = lumi::core_models::hammer;
-    namespace stab = lumi::core_models::stab;
+    namespace tonebar = lumi::core_models::tonebar;
     const int stufen[] = {-40, -36, -30, -24, -18, -12, -6, 0};
     std::ostringstream t;
     t << "| Instrument | Taste | Stufe | v m/s | Kontakt ms | Periode ms | Kontakt/Periode | Kraft N | Pegel dB | Nachklang dB | Kontakte |\n"
          "|---|---|---|---|---|---|---|---|---|---|---|\n";
 
-    std::vector<std::pair<std::string, hammer::HammerSaite>> saiten{{"grand (Vorgabe)", hammer::hammerSaiteVorgabe()}};
+    std::vector<std::pair<std::string, hammer::HammerString>> saiten{{"grand (Vorgabe)", hammer::defaultHammerString()}};
     {
         // der ausgelieferte Fluegel (gesetzt an Salamander), vom Arbeitsordner aus gelesen
         QFile f(QStringLiteral("asset/loop/instruments/grand_piano.lvinst"));
@@ -118,52 +118,52 @@ TEST_CASE("Loop Leiser Anschlag LV6 a (LUMIVIZ_LV6A_MESSUNG) — Kontakt und Nac
     // „−“ seit HU3-1 c) — wirkt die Hysterese auf den Ton im Diskant?
     for (const double eps : {0.9, 0.99, 0.997})
     {
-        hammer::HammerSaite s = hammer::hammerSaiteVorgabe();
-        for (auto& p : s.hammerHysterese.points) p.value = eps;
+        hammer::HammerString s = hammer::defaultHammerString();
+        for (auto& p : s.hammerHysteresis.points) p.value = eps;
         std::ostringstream n;
         n << "grand eps " << eps;
         saiten.emplace_back(n.str(), s);
     }
-    for (const hammer::Vorlage& v : hammer::vorlagen()) saiten.emplace_back(v.name, v.saite);
+    for (const hammer::Preset& v : hammer::templates()) saiten.emplace_back(v.name, v.stringIndex);
     for (const auto& [name, saite] : saiten)
         for (const int taste : {60, 72, 84, 90, 96, 100, 103, 106, 108})
             for (const int stufe : stufen)
             {
-                hammer::HammerAnschlag a;
-                a.taste = taste;
+                hammer::HammerStrike a;
+                a.key = taste;
                 a.hz = hz(taste);
-                a.stufe = stufe;
-                a.halten = kRate;
-                a.gedaempft = false;
+                a.velocityLevel = stufe;
+                a.hold = kRate;
+                a.damped = false;
                 a.rate = kRate;
-                hammer::HammerMessung m;
+                hammer::HammerMeasurement m;
                 std::vector<float> mono;
-                hammer::rechneHammerTon(saite, a, mono, kRate, &m);
-                Zeile z = auswerten(mono, m.kontaktS);
+                hammer::computeHammerTone(saite, a, mono, kRate, &m);
+                Zeile z = auswerten(mono, m.contactS);
                 z.tempo = hammer::hammerTempo(stufe);
-                z.kontaktS = m.kontaktS;
-                z.kraftN = m.kraftSpitzeN;
+                z.kontaktS = m.contactS;
+                z.kraftN = m.forcePeakN;
                 t << zeile(name, taste, stufe, z);
             }
 
-    for (const stab::Vorlage& v : stab::vorlagen())
+    for (const tonebar::Preset& v : tonebar::templates())
     {
-        if (v.spiel.anregung != stab::Anregung::Stoss || v.spiel.bogen) continue;
+        if (v.performance.excitation != tonebar::Excitation::Impulse || v.performance.bow) continue;
         for (const int taste : {60, 72, 84, 91, 96, 103})
             for (const int stufe : stufen)
             {
-                stab::StabAnschlag a;
+                tonebar::ToneBarStroke a;
                 a.note = taste;
                 a.hz = hz(taste);
-                a.stufe = stufe;
-                stab::StabMessung m;
+                a.velocityLevel = stufe;
+                tonebar::ToneBarMeasurement m;
                 std::vector<float> mono;
-                stab::rechneStabTon(v.spiel, a, mono, kRate, &m);
-                Zeile z = auswerten(mono, m.kontaktS);
-                z.tempo = v.spiel.tempoMax * std::pow(10.0, std::clamp(stufe, -40, 0) / 20.0);
-                z.kontaktS = m.kontaktS;
-                z.kraftN = m.kraftSpitzeN;
-                z.kontakte = m.kontakte;
+                tonebar::computeToneBarTone(v.performance, a, mono, kRate, &m);
+                Zeile z = auswerten(mono, m.contactS);
+                z.tempo = v.performance.tempoMax * std::pow(10.0, std::clamp(stufe, -40, 0) / 20.0);
+                z.kontaktS = m.contactS;
+                z.kraftN = m.forcePeakN;
+                z.kontakte = m.contacts;
                 t << zeile(v.name, taste, stufe, z);
             }
     }
@@ -182,52 +182,52 @@ namespace hammer = lumi::core_models::hammer;
 struct Satz
 {
     std::string name;
-    std::function<void(hammer::HammerSaite&)> setze;
+    std::function<void(hammer::HammerString&)> setze;
 };
 
 /// Der Ton nach dem Kontakt (Kontaktende + 1 ms), dB, und die Kontaktzeit — der Kontakt `ueber`-fach feiner.
-std::pair<double, double> tonUndKontakt(const hammer::HammerSaite& s, int taste, double tempo, int ueber)
+std::pair<double, double> tonUndKontakt(const hammer::HammerString& s, int taste, double tempo, int ueber)
 {
     const int rate = kRate;
-    hammer::HammerAnschlag a;
-    a.ueberabtastung = ueber;
-    a.taste = taste;
+    hammer::HammerStrike a;
+    a.oversampling = ueber;
+    a.key = taste;
     a.hz = hz(taste);
-    a.stufe = static_cast<int>(std::lround(20.0 * std::log10(tempo / hammer::kHammerTempoMax)));  // Stoss je Saite der Stufe
-    a.tempoFaktor = tempo / hammer::hammerTempo(a.stufe);                                          // genau dieses Tempo
-    a.halten = rate;
-    a.gedaempft = false;
+    a.velocityLevel = static_cast<int>(std::lround(20.0 * std::log10(tempo / hammer::kHammerTempoMax)));  // Stoss je Saite der Stufe
+    a.tempoFactor = tempo / hammer::hammerTempo(a.velocityLevel);                                          // genau dieses Tempo
+    a.hold = rate;
+    a.damped = false;
     a.rate = rate;
-    hammer::HammerMessung m;
+    hammer::HammerMeasurement m;
     std::vector<float> mono;
-    hammer::rechneHammerTon(s, a, mono, rate, &m);
-    const Zeile z = auswerten(mono, m.kontaktS, rate);
-    return {z.pegelDb + z.nachklangDb, m.kontaktS};
+    hammer::computeHammerTone(s, a, mono, rate, &m);
+    const Zeile z = auswerten(mono, m.contactS, rate);
+    return {z.pegelDb + z.nachklangDb, m.contactS};
 }
 
 
 /// HS-2 a: der Ton gemessen wie *Salamander* (`messeKanal`): Pegel des ganzen Signals der ersten 0,3 s und Summe der
 /// Teiltoene 1 … 8 zu Beginn, dB; −300, wo nichts erkannt ist.
-std::pair<double, double> ganzUndTeiltoene(const hammer::HammerSaite& s, int taste, double tempo, int ueber)
+std::pair<double, double> ganzUndTeiltoene(const hammer::HammerString& s, int taste, double tempo, int ueber)
 {
-    hammer::HammerAnschlag a;
-    a.ueberabtastung = ueber;
-    a.taste = taste;
+    hammer::HammerStrike a;
+    a.oversampling = ueber;
+    a.key = taste;
     a.hz = hz(taste);
-    a.stufe = static_cast<int>(std::lround(20.0 * std::log10(tempo / hammer::kHammerTempoMax)));
-    a.tempoFaktor = tempo / hammer::hammerTempo(a.stufe);
-    a.halten = kRate;
-    a.gedaempft = false;
+    a.velocityLevel = static_cast<int>(std::lround(20.0 * std::log10(tempo / hammer::kHammerTempoMax)));
+    a.tempoFactor = tempo / hammer::hammerTempo(a.velocityLevel);
+    a.hold = kRate;
+    a.damped = false;
     a.rate = kRate;
     std::vector<float> mono;
-    hammer::rechneHammerTon(s, a, mono, kRate);
+    hammer::computeHammerTone(s, a, mono, kRate);
     const std::vector<double> d(mono.begin(), mono.end());
-    const lumi::messung::KanalMessung m = lumi::messung::messeKanal(d, kRate, hz(taste), lumi::core_models::fft(), false);
-    if (!m.erkannt) return {-300.0, -300.0};
+    const lumi::measure::ChannelMeasurement m = lumi::measure::measureChannel(d, kRate, hz(taste), lumi::core_models::fft(), false);
+    if (!m.detected) return {-300.0, -300.0};
     double summe = 0.0;
-    for (const lumi::messung::TeiltonKurz& t : m.teiltoene)
-        if (t.k <= 8) summe += std::pow(10.0, t.anfangDb / 10.0);
-    return {m.pegelDb, summe > 0.0 ? 10.0 * std::log10(summe) : -300.0};
+    for (const lumi::measure::PartialBrief& t : m.partials)
+        if (t.k <= 8) summe += std::pow(10.0, t.startDb / 10.0);
+    return {m.levelDb, summe > 0.0 ? 10.0 * std::log10(summe) : -300.0};
 }
 
 /// `werte/<name>` neben dieser Datei.
@@ -294,21 +294,21 @@ TEST_CASE("Loop Leiser Anschlag HS-1 Saetze (LUMIVIZ_HS1_MESSUNG) — Hammerwert
 
     std::vector<Satz> saetze{
         // seit HS-3 a (S187) ist die Vorgabe S2; der Satz von vorher (HU3-1 c) hier von Hand
-        {"vor HS-3 (Stulov Gl. 9, eps mit Minus)", [](hammer::HammerSaite& s) {
-             for (auto& p : s.hammerHysterese.points) p.value = 0.9894 - 8.8e-5 * (p.note - 20) * (p.note - 20);
-             for (auto& p : s.hammerSteife.points) p.value = 183.0 * std::exp(0.045 * (p.note - 20));
+        {"vor HS-3 (Stulov Gl. 9, eps mit Minus)", [](hammer::HammerString& s) {
+             for (auto& p : s.hammerHysteresis.points) p.value = 0.9894 - 8.8e-5 * (p.note - 20) * (p.note - 20);
+             for (auto& p : s.hammerStiffness.points) p.value = 183.0 * std::exp(0.045 * (p.note - 20));
          }},
-        {"Probe eps = 0,997 fest", [](hammer::HammerSaite& s) {
-             for (auto& p : s.hammerHysterese.points) p.value = 0.997;
+        {"Probe eps = 0,997 fest", [](hammer::HammerString& s) {
+             for (auto& p : s.hammerHysteresis.points) p.value = 0.997;
          }},
         // Kartofelev & Stulov 2014 (Acta Mechanica; Dissertation Kartofelev 2014, S. 73, Gl. 4–7, am Bild gelesen S186):
         // γ = 0,9894 + 0,000088 N (0,9895 … 0,9972) — das n² im Druck von 2009 ist der Druckfehler
-        {"S1: eps = 0,9894 + 0,000088 n, Q0 nach 2009", [](hammer::HammerSaite& s) {
-             for (auto& p : s.hammerHysterese.points) p.value = 0.9894 + 0.000088 * (p.note - 20);
+        {"S1: eps = 0,9894 + 0,000088 n, Q0 nach 2009", [](hammer::HammerString& s) {
+             for (auto& p : s.hammerHysteresis.points) p.value = 0.9894 + 0.000088 * (p.note - 20);
          }},
-        {"S2: eps linear, Q0 = F0·(1 − eps), F0 = 15500·e^(0,059 n)", [](hammer::HammerSaite& s) {
-             for (auto& p : s.hammerHysterese.points) p.value = 0.9894 + 0.000088 * (p.note - 20);
-             for (auto& p : s.hammerSteife.points)
+        {"S2: eps linear, Q0 = F0·(1 − eps), F0 = 15500·e^(0,059 n)", [](hammer::HammerString& s) {
+             for (auto& p : s.hammerHysteresis.points) p.value = 0.9894 + 0.000088 * (p.note - 20);
+             for (auto& p : s.hammerStiffness.points)
              {
                  const int n = p.note - 20;
                  p.value = 15500.0 * std::exp(0.059 * n) * (1.0 - (0.9894 + 0.000088 * n));
@@ -323,11 +323,11 @@ TEST_CASE("Loop Leiser Anschlag HS-1 Saetze (LUMIVIZ_HS1_MESSUNG) — Hammerwert
         std::ostringstream name;
         name << "S2, alpha x " << faktor << " (eps kleiner, Q0 und tau0 wie S2)";
         const auto s2 = saetze[3].setze;
-        saetze.push_back({name.str(), [s2, faktor](hammer::HammerSaite& s) {
+        saetze.push_back({name.str(), [s2, faktor](hammer::HammerString& s) {
                               s2(s);
-                              for (std::size_t i = 0; i < s.hammerHysterese.points.size(); ++i)
+                              for (std::size_t i = 0; i < s.hammerHysteresis.points.size(); ++i)
                               {
-                                  auto& p = s.hammerHysterese.points[i];
+                                  auto& p = s.hammerHysteresis.points[i];
                                   const double tau = hammer::stulovHammerRelaxationUs(p.note - 20);
                                   const double alpha = p.value * tau / (1.0 - p.value);
                                   p.value = faktor * alpha / (tau + faktor * alpha);
@@ -341,11 +341,11 @@ TEST_CASE("Loop Leiser Anschlag HS-1 Saetze (LUMIVIZ_HS1_MESSUNG) — Hammerwert
         std::ostringstream name;
         name << "S2, p " << (dp > 0 ? "+" : "") << dp << " (Q0 bei 0,5 mm gleich)";
         const auto s2 = saetze[3].setze;
-        saetze.push_back({name.str(), [s2, dp](hammer::HammerSaite& s) {
+        saetze.push_back({name.str(), [s2, dp](hammer::HammerString& s) {
                               s2(s);
                               for (std::size_t i = 0; i < s.hammerExponent.points.size(); ++i)
                                   s.hammerExponent.points[i].value += dp;
-                              for (auto& p : s.hammerSteife.points) p.value *= std::pow(0.5, -dp);
+                              for (auto& p : s.hammerStiffness.points) p.value *= std::pow(0.5, -dp);
                           }});
     }
     if (const QString nur = qEnvironmentVariable("LUMIVIZ_HS1_NUR"); !nur.isEmpty())
@@ -362,7 +362,7 @@ TEST_CASE("Loop Leiser Anschlag HS-1 Saetze (LUMIVIZ_HS1_MESSUNG) — Hammerwert
     for (const Satz& satz : saetze)
         for (const int ueber : stufenFein)
     {
-        hammer::HammerSaite s = hammer::hammerSaiteVorgabe();
+        hammer::HammerString s = hammer::defaultHammerString();
         satz.setze(s);
         o << "\n## " << satz.name << " — Kontakt " << ueber << "-fach\n\n";
         // (1)
@@ -442,38 +442,38 @@ TEST_CASE("Loop Leiser Anschlag HS-1 Saetze (LUMIVIZ_HS1_MESSUNG) — Hammerwert
             std::array<std::vector<double>, 7> grund, rel;
             for (int stufe = -30; stufe <= 0; stufe += 2)
             {
-                hammer::HammerAnschlag a;
-                a.taste = taste;
+                hammer::HammerStrike a;
+                a.key = taste;
                 a.hz = hz(taste);
-                a.stufe = stufe;
-                a.halten = kRate;
+                a.velocityLevel = stufe;
+                a.hold = kRate;
                 a.rate = kRate;
-                a.ueberabtastung = ueber;
+                a.oversampling = ueber;
                 std::vector<float> mono;
-                hammer::rechneHammerTon(s, a, mono, kRate);
+                hammer::computeHammerTone(s, a, mono, kRate);
                 const std::vector<double> d(mono.begin(), mono.end());
-                const lumi::messung::KanalMessung m = lumi::messung::messeKanal(d, kRate, hz(taste), lumi::core_models::fft(), false);
-                const lumi::messung::TeiltonKurz* t1 = m.erkannt ? m.teilton(1) : nullptr;
+                const lumi::measure::ChannelMeasurement m = lumi::measure::measureChannel(d, kRate, hz(taste), lumi::core_models::fft(), false);
+                const lumi::measure::PartialBrief* t1 = m.detected ? m.partial(1) : nullptr;
                 if (t1 == nullptr) continue;
                 // HS4-1 a: `LUMIVIZ_HS1_HELL_SUMME=1` misst je dB der Summe der Teiltoene 1 … 8 statt je dB Teilton 1
-                double x = t1->anfangDb;
+                double x = t1->startDb;
                 if (qEnvironmentVariableIsSet("LUMIVIZ_HS1_HELL_SUMME"))
                 {
                     double summe = 0.0;
-                    for (const lumi::messung::TeiltonKurz& t : m.teiltoene)
-                        if (t.k >= 1 && t.k <= 8) summe += std::pow(10.0, t.anfangDb / 10.0);
+                    for (const lumi::measure::PartialBrief& t : m.partials)
+                        if (t.k >= 1 && t.k <= 8) summe += std::pow(10.0, t.startDb / 10.0);
                     x = 10.0 * std::log10(summe);
                 }
                 for (int n = 2; n <= 8; ++n)
-                    if (const lumi::messung::TeiltonKurz* tn = m.teilton(n); tn != nullptr)
+                    if (const lumi::measure::PartialBrief* tn = m.partial(n); tn != nullptr)
                     {
                         grund[static_cast<std::size_t>(n - 2)].push_back(x);
-                        rel[static_cast<std::size_t>(n - 2)].push_back(tn->anfangDb - t1->anfangDb);
+                        rel[static_cast<std::size_t>(n - 2)].push_back(tn->startDb - t1->startDb);
                     }
             }
             std::array<double, 7> w{};
             for (std::size_t j = 0; j < 7; ++j)
-                w[j] = grund[j].size() >= 6 ? lumi::messung::detail::Geraden(grund[j], rel[j]).ueber(0, grund[j].size()).steigung
+                w[j] = grund[j].size() >= 6 ? lumi::measure::detail::StraightLines(grund[j], rel[j]).fitOver(0, grund[j].size()).slope
                                             : std::nan("");
             return w;
         };
@@ -529,18 +529,18 @@ TEST_CASE("Loop Leiser Anschlag HS-1 Saetze (LUMIVIZ_HS1_MESSUNG) — Hammerwert
         o << "Auslenkung je Durchmesser / Chabassier Tab. IV:";
         for (const Adr& z : chabassier)
         {
-            hammer::HammerAnschlag a;
-            a.taste = z.taste;
+            hammer::HammerStrike a;
+            a.key = z.taste;
             a.hz = hz(z.taste);
-            a.stufe = static_cast<int>(std::lround(20.0 * std::log10(z.tempo / hammer::kHammerTempoMax)));
-            a.tempoFaktor = z.tempo / hammer::hammerTempo(a.stufe);
-            a.halten = kRate;
+            a.velocityLevel = static_cast<int>(std::lround(20.0 * std::log10(z.tempo / hammer::kHammerTempoMax)));
+            a.tempoFactor = z.tempo / hammer::hammerTempo(a.velocityLevel);
+            a.hold = kRate;
             a.rate = kRate;
-            a.ueberabtastung = ueber;
-            hammer::HammerMessung m;
+            a.oversampling = ueber;
+            hammer::HammerMeasurement m;
             std::vector<float> mono;
-            hammer::rechneHammerTon(s, a, mono, kRate / 10, &m);
-            o << std::setprecision(2) << ' ' << z.taste << '@' << z.tempo << ": " << m.auslenkungSpitzeM / (z.dMm * 1e-3) / z.adr << ';';
+            hammer::computeHammerTone(s, a, mono, kRate / 10, &m);
+            o << std::setprecision(2) << ' ' << z.taste << '@' << z.tempo << ": " << m.displacementPeakM / (z.dMm * 1e-3) / z.adr << ';';
         }
         o << "\n";
     }
@@ -600,16 +600,16 @@ TEST_CASE("Loop Leiser Anschlag HS-2 Diagnose (LUMIVIZ_HS2_MESSUNG) — Helligke
     struct Fall
     {
         std::string name;
-        std::function<void(hammer::HammerSaite&)> setze;
+        std::function<void(hammer::HammerString&)> setze;
     };
     const std::vector<Fall> faelle{
-        {"vor HS-3 (eps mit Minus)", [](hammer::HammerSaite& s) {
-             for (auto& p : s.hammerHysterese.points) p.value = 0.9894 - 8.8e-5 * (p.note - 20) * (p.note - 20);
-             for (auto& p : s.hammerSteife.points) p.value = 183.0 * std::exp(0.045 * (p.note - 20));
+        {"vor HS-3 (eps mit Minus)", [](hammer::HammerString& s) {
+             for (auto& p : s.hammerHysteresis.points) p.value = 0.9894 - 8.8e-5 * (p.note - 20) * (p.note - 20);
+             for (auto& p : s.hammerStiffness.points) p.value = 183.0 * std::exp(0.045 * (p.note - 20));
          }},
-        {"S2 (Kartofelev & Stulov 2014)", [epsN](hammer::HammerSaite& s) {
-             for (auto& p : s.hammerHysterese.points) p.value = 0.9894 + epsN * (p.note - 20);
-             for (auto& p : s.hammerSteife.points)
+        {"S2 (Kartofelev & Stulov 2014)", [epsN](hammer::HammerString& s) {
+             for (auto& p : s.hammerHysteresis.points) p.value = 0.9894 + epsN * (p.note - 20);
+             for (auto& p : s.hammerStiffness.points)
              {
                  const int n = p.note - 20;
                  p.value = 15500.0 * std::exp(0.059 * n) * (1.0 - (0.9894 + epsN * n));
@@ -624,7 +624,7 @@ TEST_CASE("Loop Leiser Anschlag HS-2 Diagnose (LUMIVIZ_HS2_MESSUNG) — Helligke
         for (const int ueber : fein)
             for (const int taste : {60, 84})
             {
-                hammer::HammerSaite s = hammer::hammerSaiteVorgabe();
+                hammer::HammerString s = hammer::defaultHammerString();
                 fall.setze(s);
                 o << "\n## " << fall.name << " — Taste " << taste << ", Kontakt " << ueber << "-fach\n\n";
                 o << "| Stufe | m/s | Kontakt ms | Kraft N | Grund dB | Ton n=2 … 8 gegen Grund, dB | Puls Grund dB | Puls n=2 … 8 gegen Grund, dB |\n";
@@ -633,36 +633,36 @@ TEST_CASE("Loop Leiser Anschlag HS-2 Diagnose (LUMIVIZ_HS2_MESSUNG) — Helligke
                 std::vector<double> stufen, grundT;
                 for (int stufe = -30; stufe <= 0; stufe += 2)
                 {
-                    hammer::HammerAnschlag a;
-                    a.taste = taste;
+                    hammer::HammerStrike a;
+                    a.key = taste;
                     a.hz = hz(taste);
-                    a.stufe = stufe;
-                    a.halten = kRate;
+                    a.velocityLevel = stufe;
+                    a.hold = kRate;
                     a.rate = kRate;
-                    a.ueberabtastung = ueber;
-                    hammer::HammerMessung m;
-                    m.mitKraftVerlauf = true;
+                    a.oversampling = ueber;
+                    hammer::HammerMeasurement m;
+                    m.withForceContour = true;
                     std::vector<float> mono;
-                    hammer::rechneHammerTon(s, a, mono, kRate, &m);
+                    hammer::computeHammerTone(s, a, mono, kRate, &m);
                     const std::vector<double> d(mono.begin(), mono.end());
-                    const lumi::messung::KanalMessung km = lumi::messung::messeKanal(d, kRate, hz(taste), lumi::core_models::fft(), false);
-                    const lumi::messung::TeiltonKurz* t1 = km.erkannt ? km.teilton(1) : nullptr;
+                    const lumi::measure::ChannelMeasurement km = lumi::measure::measureChannel(d, kRate, hz(taste), lumi::core_models::fft(), false);
+                    const lumi::measure::PartialBrief* t1 = km.detected ? km.partial(1) : nullptr;
                     const double dtFein = 1.0 / (static_cast<double>(kRate) * ueber);
-                    const double p1 = pulsDb(m.kraftN, dtFein, hz(taste));
-                    o << "| " << stufe << " | " << std::setprecision(2) << hammer::hammerTempo(stufe) << " | " << m.kontaktS * 1e3
-                      << " | " << std::setprecision(1) << m.kraftSpitzeN << " | " << (t1 ? t1->anfangDb : std::nan("")) << " |";
+                    const double p1 = pulsDb(m.forceN, dtFein, hz(taste));
+                    o << "| " << stufe << " | " << std::setprecision(2) << hammer::hammerTempo(stufe) << " | " << m.contactS * 1e3
+                      << " | " << std::setprecision(1) << m.forcePeakN << " | " << (t1 ? t1->startDb : std::nan("")) << " |";
                     for (int n = 2; n <= 8; ++n)
                     {
-                        const lumi::messung::TeiltonKurz* tn = t1 ? km.teilton(n) : nullptr;
+                        const lumi::measure::PartialBrief* tn = t1 ? km.partial(n) : nullptr;
                         if (tn != nullptr)
                         {
-                            const double r = tn->anfangDb - t1->anfangDb;
+                            const double r = tn->startDb - t1->startDb;
                             o << ' ' << r;
-                            xT[n - 2].push_back(t1->anfangDb);
+                            xT[n - 2].push_back(t1->startDb);
                             yT[n - 2].push_back(r);
                             if (stufe >= -21)
                             {
-                                xTs[n - 2].push_back(t1->anfangDb);
+                                xTs[n - 2].push_back(t1->startDb);
                                 yTs[n - 2].push_back(r);
                             }
                         }
@@ -672,7 +672,7 @@ TEST_CASE("Loop Leiser Anschlag HS-2 Diagnose (LUMIVIZ_HS2_MESSUNG) — Helligke
                     o << " | " << p1 << " |";
                     for (int n = 2; n <= 8; ++n)
                     {
-                        const double r = pulsDb(m.kraftN, dtFein, n * hz(taste)) - p1;
+                        const double r = pulsDb(m.forceN, dtFein, n * hz(taste)) - p1;
                         o << ' ' << r;
                         xP[n - 2].push_back(p1);
                         yP[n - 2].push_back(r);
@@ -686,7 +686,7 @@ TEST_CASE("Loop Leiser Anschlag HS-2 Diagnose (LUMIVIZ_HS2_MESSUNG) — Helligke
                     if (t1 != nullptr)
                     {
                         stufen.push_back(stufe);
-                        grundT.push_back(t1->anfangDb);
+                        grundT.push_back(t1->startDb);
                     }
                 }
                 const auto reihe = [&](const char* name, const std::array<std::vector<double>, 7>& x,
@@ -704,7 +704,7 @@ TEST_CASE("Loop Leiser Anschlag HS-2 Diagnose (LUMIVIZ_HS2_MESSUNG) — Helligke
     // Rechenzeit des Kontakts: ein Ton von 1 s mit S2, 8- gegen 32-fach, je fuenfmal, das kleinste (nur das Verhaeltnis
     // zaehlt — die Rechenzeit gegen die Echtzeit ist ausgesetzt, bis die Kuehlung getauscht ist)
     {
-        hammer::HammerSaite s = hammer::hammerSaiteVorgabe();
+        hammer::HammerString s = hammer::defaultHammerString();
         faelle[1].setze(s);
         o << "\n## Rechenzeit 1 s Ton, S2, kleinstes von fuenf\n\n| Taste | Stufe | 8-fach ms | 32-fach ms | Verhaeltnis |\n|---|---|---|---|---|\n";
         for (const int taste : {21, 48, 84, 108})
@@ -714,16 +714,16 @@ TEST_CASE("Loop Leiser Anschlag HS-2 Diagnose (LUMIVIZ_HS2_MESSUNG) — Helligke
                 for (int i = 0; i < 2; ++i)
                     for (int wdh = 0; wdh < 5; ++wdh)
                     {
-                        hammer::HammerAnschlag a;
-                        a.taste = taste;
+                        hammer::HammerStrike a;
+                        a.key = taste;
                         a.hz = hz(taste);
-                        a.stufe = stufe;
-                        a.halten = kRate;
+                        a.velocityLevel = stufe;
+                        a.hold = kRate;
                         a.rate = kRate;
-                        a.ueberabtastung = i == 0 ? 8 : 32;
+                        a.oversampling = i == 0 ? 8 : 32;
                         std::vector<float> mono;
                         const auto t0 = std::chrono::steady_clock::now();
-                        hammer::rechneHammerTon(s, a, mono, kRate);
+                        hammer::computeHammerTone(s, a, mono, kRate);
                         ms[i] = std::min(ms[i], std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
                     }
                 o << "| " << taste << " | " << stufe << " | " << std::setprecision(1) << ms[0] << " | " << ms[1] << " | "

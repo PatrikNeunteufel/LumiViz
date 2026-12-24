@@ -27,65 +27,65 @@
 #include <string_view>
 #include <vector>
 
-namespace lumi::core_models::trommel
+namespace lumi::core_models::drum
 {
 
 /// Der Name des Kerns in der Fabrik und in der `.lvinst` (`"core"`, TM4 a).
-inline constexpr std::string_view kKernName = "membrane";
+inline constexpr std::string_view kCoreName = "membrane";
 
 /// Die Spuren, die der Kern liest (TM2 a; feste Werte je Kit-Rolle und Drum-Spur, je Schritt mit 31g).
-inline constexpr std::string_view kSpurSchlag = "stroke";          ///< 0 … 5 (`Schlag`), am Beginn der Note
-inline constexpr std::string_view kSpurWirbel = "roll";            ///< 0/1 am Beginn der Note
-inline constexpr std::string_view kSpurOhneTeppich = "snaresOff";  ///< 0/1 am Beginn der Note
+inline constexpr std::string_view kLaneStrike = "stroke";          ///< 0 … 5 (`Schlag`), am Beginn der Note
+inline constexpr std::string_view kLaneRoll = "roll";            ///< 0/1 am Beginn der Note
+inline constexpr std::string_view kLaneWithoutSnares = "snaresOff";  ///< 0/1 am Beginn der Note
 
 /// Der Bezug des Ausgangs.
-inline constexpr std::string_view kBezug = "outputReference";
+inline constexpr std::string_view kReference = "outputReference";
 
 /// Die Art des Kerns: Tafel, Auskunft und `erzeuge`.
-[[nodiscard]] const CoreType& kernTyp();
+[[nodiscard]] const CoreType& coreType();
 
 /// Die Werte eines Spiels in der Reihenfolge der Tafel (ohne Abdruecke).
-[[nodiscard]] Values werteAus(const TrommelSpiel& spiel);
+[[nodiscard]] Values valuesFrom(const DrumPerformance& performance);
 /// Das Spiel aus gerichteten Werten (ohne `bereite`); fehlt ein Wert, bleibt die Vorgabe von `TrommelSpiel`.
-[[nodiscard]] TrommelSpiel spielAus(const Values& werte);
+[[nodiscard]] DrumPerformance performanceFrom(const Values& values);
 
 /// Der Schlag einer Spur `stroke` (gerundet, auf 0 … 5).
-[[nodiscard]] Schlag schlagAus(double wert);
+[[nodiscard]] Strike strikeFrom(double value);
 /// Der Anschlag fuer die erste Note eines Auftrags (siehe Kopf).
-[[nodiscard]] TrommelAnschlag anschlagAus(const TrommelSpiel& spiel, const ToneJob& auftrag);
+[[nodiscard]] DrumStrike strokeFrom(const DrumPerformance& performance, const ToneJob& job);
 
 /// Eine Vorlage: ein mitgeliefertes Instrument des Kerns (TM4 a) — Name der Datei, Titel, die Werte ohne Bezug (den
 /// setzt `InstrumentTuneTool --reference`).
-struct Vorlage
+struct Preset
 {
     std::string name;
-    std::string titel;
-    TrommelSpiel spiel;
+    std::string title;
+    DrumPerformance performance;
     /// QM1 a: die Quellen der Werte ohne Kurve, die nicht die eigene Vorgabe (`lumiviz`) sind; die Tafel traegt die der
     /// ersten Vorlage
-    SourcesPerValue quellen;
+    SourcesPerValue sources;
 };
 /// Die sieben Vorlagen in der Reihenfolge der IC-Vorgaben (Tom, Pauke, Bassdrum, Snare, Tabla, Conga, Bongo).
-[[nodiscard]] const std::vector<Vorlage>& vorlagen();
+[[nodiscard]] const std::vector<Preset>& templates();
 /// Die Werte einer Vorlage mit ihren Quellen (QM1 a): `werteAus(spiel)`, dazu je Wert ohne Kurve die Quellen der
 /// Vorlage, sonst `lumiviz`.
-[[nodiscard]] Values werteVon(const Vorlage& vorlage);
+[[nodiscard]] Values valuesOf(const Preset& templateValue);
 
 /// Eine Trommel hinter `Tonkern` (bereitet ihre Moden beim Bau, `bereite`).
-class TrommelKern final : public ToneCore
+class DrumCore final : public ToneCore
 {
 public:
-    explicit TrommelKern(TrommelSpiel spiel);
+    explicit DrumCore(DrumPerformance performance);
 
     [[nodiscard]] Frames tail(const ToneJob& job, Frames maximum) const override;
     /// Eine Note (Rechenweg Note) mit `auftrag.frames` Werten; ohne Note still. Innere Groessen `contact` (Kontaktzeit in
     /// s, Kraftspitze in N) und `glide` (das Gleiten der tiefsten Mode in Cent).
     void compute(const ToneJob& job, std::vector<float>& tone, InnerQuantities* innerQuantities = nullptr) const override;
 
-    [[nodiscard]] const TrommelSpiel& spiel() const { return m_spiel; }
+    [[nodiscard]] const DrumPerformance& performance() const { return m_performance; }
 
 private:
-    TrommelSpiel m_spiel;
+    DrumPerformance m_performance;
 };
 
 }  // namespace lumi::kern::trommel

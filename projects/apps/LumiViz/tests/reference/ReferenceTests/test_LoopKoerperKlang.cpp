@@ -126,7 +126,7 @@ TEST_CASE("Loop Koerper 31c-7 Antwort: ein Einmassenschwinger")
     stoss[0] = 1.0f;
     const std::vector<double> p = schalldruck(stoss, mitVorlauf, rate);
     REQUIRE(p.size() == stoss.size() + h.size() - 1);
-    for (std::size_t k = 0; k < 1000; ++k) CHECK(p[k] == doctest::Approx(kHammerKraftBezug * h[k]).epsilon(1e-9).scale(1e-9));
+    for (std::size_t k = 0; k < 1000; ++k) CHECK(p[k] == doctest::Approx(kHammerForceReference * h[k]).epsilon(1e-9).scale(1e-9));
 }
 
 TEST_CASE("Loop Koerper 31c-7 Antwort: Laenge am Steinway")
@@ -348,7 +348,7 @@ TEST_CASE("Loop Koerper 31c-7 Ton durch den Boden (AW1 a, FT1 a, PG1 a)")
     for (const int taste : {21, 40, 60, 84})
     {
         t0 = std::chrono::steady_clock::now();
-        const std::size_t teiltoene = rueckwirkung(hammerSaiteVorgabe(), taste, *bespannt->steg).size();
+        const std::size_t teiltoene = backReaction(defaultHammerString(), taste, *bespannt->steg).size();
         MESSAGE("Bremsung an Taste ", taste, ": ", teiltoene, " Teiltoene, ", 1000.0 * sekundenSeit(t0), " ms");
     }
     t0 = std::chrono::steady_clock::now();
@@ -361,7 +361,7 @@ TEST_CASE("Loop Koerper 31c-7 Ton durch den Boden (AW1 a, FT1 a, PG1 a)")
     const std::vector<double> p = schalldruck(kraft, hLinks, rate);
     REQUIRE(p.size() == static_cast<std::size_t>(b.frames()));
     double fehler = 0.0;
-    for (std::size_t i = 0; i < p.size(); ++i) fehler = std::max(fehler, std::abs(p[i] / kSchalldruckBezug - b.daten[2 * i]));
+    for (std::size_t i = 0; i < p.size(); ++i) fehler = std::max(fehler, std::abs(p[i] / kSoundPressureReference - b.daten[2 * i]));
     MESSAGE("links gegen die Faltung von Hand: ", fehler / spitze, " von der Spitze");
     CHECK(fehler < 1e-5 * spitze);
     // der zweite Ton nimmt die Antwort aus dem Tonspeicher und gleicht dem ersten Bit fuer Bit
@@ -384,7 +384,7 @@ TEST_CASE("Loop Koerper 31c-7 Body not found (SB1 a)")
     QTemporaryDir tmp;
     REQUIRE(tmp.isValid());
     Instrument instrument;
-    instrument.schichten[0] = fluegeltest::fluegelSchicht(hammerSaiteVorgabe(), QStringLiteral("lib:gibt_es_nicht"));
+    instrument.schichten[0] = fluegeltest::fluegelSchicht(defaultHammerString(), QStringLiteral("lib:gibt_es_nicht"));
     instrument.tastatur = Tastatur{};
     const QString pfad = tmp.filePath(QStringLiteral("fluegel.lvinst"));
     REQUIRE(speichereInstrument(instrument, pfad));
@@ -471,7 +471,7 @@ TEST_CASE("Loop Koerper 31c Hoerproben (LUMIVIZ_31C_WAV)")
     // Familie MAESSTRO: die Kraft der Hammer-Saite (wie `rendereTon`: gehalten 1,2 s, Daempfer unter
     // `ungedaempftAb`), gefaltet mit der Antwort des Koerpers je Hoerort
     const QString testdaten = QStringLiteral("projects/apps/LumiViz/tests/common/TestSupport/koerper/");
-    const int ungedaempftAb = kUngedaempftAbVorgabe;
+    const int ungedaempftAb = kDefaultUndampedFrom;
     for (const auto& [teil, satz] : {std::pair{QStringLiteral("mf"), mf}, std::pair{QStringLiteral("c4_pp_mf_ff"), c4}})
         for (const char* datei : {"maesstro_rp", "maesstro_mp1", "maesstro_mp2", "maesstro_mp3"})
         {
@@ -485,15 +485,15 @@ TEST_CASE("Loop Koerper 31c Hoerproben (LUMIVIZ_31C_WAV)")
             boden->rechts = 1;
             lege(QStringLiteral("%1_%2_%3").arg(nr++, 2, 10, QLatin1Char('0')).arg(QLatin1String(datei).mid(9), teil),
                  [&](int hoehe, int stufe) {
-                     HammerAnschlag a;
-                     a.taste = hoehe;
+                     HammerStrike a;
+                     a.key = hoehe;
                      a.hz = tonHz(hoehe);
-                     a.stufe = stufe;
-                     a.halten = static_cast<std::int64_t>(1.2 * rate);
-                     a.gedaempft = hoehe < ungedaempftAb;
+                     a.velocityLevel = stufe;
+                     a.hold = static_cast<std::int64_t>(1.2 * rate);
+                     a.damped = hoehe < ungedaempftAb;
                      a.rate = rate;
                      std::vector<float> kraft;
-                     rechneHammerTon(hammerSaiteVorgabe(), a, kraft, a.halten + hammerNachklang(hammerSaiteVorgabe(), a, std::int64_t{30} * rate));
+                     computeHammerTone(defaultHammerString(), a, kraft, a.hold + hammerTail(defaultHammerString(), a, std::int64_t{30} * rate));
                      const std::shared_ptr<const Klang> antwort = bodenAntwortFuer(*boden, hoehe, rate);
                      REQUIRE(antwort);
                      std::vector<float> stereo;
@@ -552,8 +552,8 @@ void messeKoerper(const kp::Body& koerper)
     }
 
     // (2) Ton, Faltung und Schalldruck je Taste bei der hoechsten Anschlagstufe (0), eine Sekunde gehalten
-    const HammerSaite& saite = hammerSaiteVorgabe();
-    const int ungedaempftAb = kUngedaempftAbVorgabe;
+    const HammerString& saite = defaultHammerString();
+    const int ungedaempftAb = kDefaultUndampedFrom;
     struct Ergebnis
     {
         int taste = 0;
@@ -564,17 +564,17 @@ void messeKoerper(const kp::Body& koerper)
     const auto rechne = [&](int taste) {
         Ergebnis e;
         e.taste = taste;
-        HammerAnschlag a;
-        a.taste = taste;
+        HammerStrike a;
+        a.key = taste;
         a.hz = tonHz(taste);
-        a.stufe = 0;
-        a.halten = rate;
-        a.gedaempft = taste < ungedaempftAb;
+        a.velocityLevel = 0;
+        a.hold = rate;
+        a.damped = taste < ungedaempftAb;
         a.rate = rate;
         auto t = std::chrono::steady_clock::now();
-        const std::int64_t frames = a.halten + hammerNachklang(saite, a, std::int64_t{30} * rate);
+        const std::int64_t frames = a.hold + hammerTail(saite, a, std::int64_t{30} * rate);
         std::vector<float> kraft;
-        rechneHammerTon(saite, a, kraft, frames);
+        computeHammerTone(saite, a, kraft, frames);
         e.tonS = sekundenSeit(t);
         e.tonFrames = kraft.size();
         const auto j = static_cast<std::size_t>(stegpunktVon(koerper, taste));
@@ -618,8 +618,8 @@ void messeKoerper(const kp::Body& koerper)
             " dB SPL; kSchalldruckBezug fuer −6 dBFS Spitze: ", spitze / std::pow(10.0, -6.0 / 20.0), " Pa");
     MESSAGE("hoechstens (parallel gemessen): Antwort ", antwortMax, " s, Faltung ", faltungMax, " s; laengster Ton ",
             tonMax / double(rate), " s");
-    MESSAGE("beim festen Bezug (kSchalldruckBezug ", kSchalldruckBezug, " Pa): lautester Ton ",
-            20.0 * std::log10(spitze / kSchalldruckBezug), " dBFS");
+    MESSAGE("beim festen Bezug (kSchalldruckBezug ", kSoundPressureReference, " Pa): lautester Ton ",
+            20.0 * std::log10(spitze / kSoundPressureReference), " dBFS");
 }
 
 }  // namespace

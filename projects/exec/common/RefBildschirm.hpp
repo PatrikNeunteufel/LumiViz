@@ -117,7 +117,7 @@ inline std::vector<RefMonitor> refMonitore()
  * @param werkzeug Präfix für die Konsolenmeldung, z. B. "[MilkdropRef]"
  * @return true, wenn die Variable gesetzt ist UND ein Monitor passt
  */
-inline bool refBildschirmSuchen(RefMonitor& treffer, const char* werkzeug)
+inline bool refBildschirmSuchen(RefMonitor& matchedMonitor, const char* werkzeug)
 {
     const char* raw = std::getenv(kRefBildschirmVar);
     if (raw == nullptr || *raw == '\0') return false;
@@ -127,7 +127,7 @@ inline bool refBildschirmSuchen(RefMonitor& treffer, const char* werkzeug)
     for (const RefMonitor& m : list)
         if (detail::refGross(m.name) == wunsch)
         {
-            treffer = m;
+            matchedMonitor = m;
             std::printf("%s Bildschirm %s (%s=%s)\n", werkzeug, m.name.c_str(),
                         kRefBildschirmVar, raw);
             return true;
@@ -137,8 +137,8 @@ inline bool refBildschirmSuchen(RefMonitor& treffer, const char* werkzeug)
     const long idx = std::strtol(raw, &end, 10);
     if (end != raw && *end == '\0' && idx >= 0 && idx < static_cast<long>(list.size()))
     {
-        treffer = list[static_cast<size_t>(idx)];
-        std::printf("%s Bildschirm %s (%s=%s, Index)\n", werkzeug, treffer.name.c_str(),
+        matchedMonitor = list[static_cast<size_t>(idx)];
+        std::printf("%s Bildschirm %s (%s=%s, Index)\n", werkzeug, matchedMonitor.name.c_str(),
                     kRefBildschirmVar, raw);
         return true;
     }

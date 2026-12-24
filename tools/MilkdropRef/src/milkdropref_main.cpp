@@ -386,16 +386,16 @@ extern "C" void lumi_rand_reset(void);
 /// Liefert die Zahl der ersetzten Texturen (erwartet: 6).
 static int zufallTexturenSchreiben()
 {
-    static const wchar_t* kNamen[6] = {L"noise_lq", L"noise_lq_lite", L"noise_mq",
+    static const wchar_t* kNames[6] = {L"noise_lq", L"noise_lq_lite", L"noise_mq",
                                        L"noise_hq", L"noisevol_lq", L"noisevol_hq"};
-    const auto bilder = lumi::zufall::rauschbilder();
+    const auto images = lumi::zufall::rauschbilder();
     int ersetzt = 0;
     for (TexInfo& t : g_plugin.m_textures)
     {
         for (int i = 0; i < 6; ++i)
         {
-            if (wcscmp(t.texname, kNamen[i]) != 0 || t.texptr == nullptr) continue;
-            const lumi::zufall::Rauschbild& b = bilder[static_cast<size_t>(i)];
+            if (wcscmp(t.texname, kNames[i]) != 0 || t.texptr == nullptr) continue;
+            const lumi::zufall::Rauschbild& b = images[static_cast<size_t>(i)];
             const int n = b.size;
             // RGBA (LumiViz, Byte 0 = R) -> A8R8G8B8 im Speicher: B, G, R, A
             const auto kopiere = [&](unsigned char* dst, const unsigned char* src,
@@ -472,7 +472,7 @@ int main(int argc, char** argv)
     // --audio-muster (S74): klassisch = Sinus+Beat-Puls wie bisher, musik =
     // aus einer Aufnahme abgeleitete Huellkurven. Beides aus SynthAudio.hpp,
     // die MilkdropStandalone genauso einbindet.
-    lumi::synth::Muster muster = lumi::synth::Muster::Klassisch;
+    lumi::synth::Muster pattern = lumi::synth::Muster::Klassisch;
 
     for (int i = 1; i < argc; ++i)
     {
@@ -504,7 +504,7 @@ int main(int argc, char** argv)
         }
         else if (arg == "--audio-muster" && i + 1 < argc)
         {
-            if (!lumi::synth::musterAusText(argv[++i], muster))
+            if (!lumi::synth::musterAusText(argv[++i], pattern))
             {
                 std::fprintf(stderr,
                              "FEHLER: --audio-muster erwartet klassisch|musik\n");
@@ -743,7 +743,7 @@ int main(int argc, char** argv)
                 g_plugin.m_UI_mode = UI_REGULAR;
             }
             lumi::synth::Optionen synthOpt;
-            synthOpt.muster = muster;
+            synthOpt.pattern = pattern;
             synthOpt.geschmack = lumi::synth::Geschmack::Milkdrop;
             synthOpt.silence = silence;
             buildPcm(f, synthOpt, pcmL, pcmR);

@@ -6,17 +6,17 @@
  */
 #include "InstrumentMeasure/LevenbergMarquardt.hpp"
 
-namespace lumi::messung
+namespace lumi::measure
 {
 
-double quadratsumme(const std::vector<double>& r)
+double sumOfSquares(const std::vector<double>& r)
 {
     double s = 0.0;
     for (const double v : r) s += v * v;
     return s;
 }
 
-std::vector<double> diagonaleJtJ(const Matrix& j)
+std::vector<double> diagonalJtJ(const Matrix& j)
 {
     std::vector<double> d(j.columns, 0.0);
     for (std::size_t i = 0; i < j.rows; ++i)
@@ -24,7 +24,7 @@ std::vector<double> diagonaleJtJ(const Matrix& j)
     return d;
 }
 
-std::vector<double> lmSchritt(const Matrix& j, const std::vector<double>& r, double lambda)
+std::vector<double> lmStep(const Matrix& j, const std::vector<double>& r, double lambda)
 {
     const std::size_t n = j.columns;
     Matrix a(n, n);
@@ -37,361 +37,361 @@ std::vector<double> lmSchritt(const Matrix& j, const std::vector<double>& r, dou
             g[p] -= jp * r[i];
             for (std::size_t q = p; q < n; ++q) a(p, q) += jp * j(i, q);
         }
-    double groesst = 0.0;
+    double largest = 0.0;
     for (std::size_t p = 0; p < n; ++p)
     {
         for (std::size_t q = 0; q < p; ++q) a(p, q) = a(q, p);
-        groesst = std::max(groesst, a(p, p));
+        largest = std::max(largest, a(p, p));
     }
-    const double boden = groesst > 0.0 ? groesst * 1e-12 : 1e-12;
-    for (std::size_t p = 0; p < n; ++p) a(p, p) += lambda * std::max(a(p, p), boden);
+    const double noiseFloor = largest > 0.0 ? largest * 1e-12 : 1e-12;
+    for (std::size_t p = 0; p < n; ++p) a(p, p) += lambda * std::max(a(p, p), noiseFloor);
     return solve(std::move(a), std::move(g));
 }
 
-std::vector<double> lmSchritt(const Matrix& j, const std::vector<double>& r, double lambda, const std::vector<bool>& frei)
+std::vector<double> lmStep(const Matrix& j, const std::vector<double>& r, double lambda, const std::vector<bool>& free)
 {
-    std::vector<std::size_t> spalten;
+    std::vector<std::size_t> columns;
     for (std::size_t p = 0; p < j.columns; ++p)
-        if (frei[p]) spalten.push_back(p);
-    if (spalten.size() == j.columns) return lmSchritt(j, r, lambda);
+        if (free[p]) columns.push_back(p);
+    if (columns.size() == j.columns) return lmStep(j, r, lambda);
     std::vector<double> delta(j.columns, 0.0);
-    if (spalten.empty()) return delta;
-    Matrix jf(j.rows, spalten.size());
+    if (columns.empty()) return delta;
+    Matrix jf(j.rows, columns.size());
     for (std::size_t i = 0; i < j.rows; ++i)
-        for (std::size_t q = 0; q < spalten.size(); ++q) jf(i, q) = j(i, spalten[q]);
-    const std::vector<double> d = lmSchritt(jf, r, lambda);
-    for (std::size_t q = 0; q < spalten.size(); ++q) delta[spalten[q]] = d[q];
+        for (std::size_t q = 0; q < columns.size(); ++q) jf(i, q) = j(i, columns[q]);
+    const std::vector<double> d = lmStep(jf, r, lambda);
+    for (std::size_t q = 0; q < columns.size(); ++q) delta[columns[q]] = d[q];
     return delta;
 }
 
-std::vector<double> klemmeIn(const LmRaum& raum, std::vector<double> x)
+std::vector<double> clampInto(const LmSpace& space, std::vector<double> x)
 {
-    for (std::size_t j = 0; j < x.size(); ++j) x[j] = std::clamp(x[j], raum.unten[j], raum.oben[j]);
+    for (std::size_t j = 0; j < x.size(); ++j) x[j] = std::clamp(x[j], space.bottom[j], space.top[j]);
     return x;
 }
 
-std::vector<std::size_t> anGrenzeIn(const LmRaum& raum, const std::vector<double>& x)
+std::vector<std::size_t> atLimitIn(const LmSpace& space, const std::vector<double>& x)
 {
     std::vector<std::size_t> g;
     for (std::size_t j = 0; j < x.size(); ++j)
-        if (x[j] <= raum.unten[j] || x[j] >= raum.oben[j]) g.push_back(j);
+        if (x[j] <= space.bottom[j] || x[j] >= space.top[j]) g.push_back(j);
     return g;
 }
 
-LmErgebnis levenbergMarquardt(const LmResiduen& residuen, const LmJacobi& jacobi, const LmStart& start, const LmRaum& raum,
-                                     const LmEinstellungen& einst, const LmBeobachter& beobachter)
+LmResult levenbergMarquardt(const LmResiduals& residuals, const LmJacobi& jacobi, const LmStart& start, const LmSpace& space,
+                                     const LmSettings& settings, const LmObserver& observer)
 {
-    LmErgebnis e;
-    e.x = klemmeIn(raum, start.x);
+    LmResult e;
+    e.x = clampInto(space, start.x);
     if (start.r.empty())
     {
-        e.r = residuen(e.x);
-        ++e.auswertungen;
+        e.r = residuals(e.x);
+        ++e.evaluations;
     }
     else
         e.r = start.r;
-    e.rest = quadratsumme(e.r);
+    e.rest = sumOfSquares(e.r);
     e.lambda = start.lambda;
-    e.iterationen = start.iteration;
-    while (e.ende.empty())
+    e.iterations = start.iteration;
+    while (e.end.empty())
     {
-        if (e.iterationen >= einst.iterationenHoechstens)
+        if (e.iterations >= settings.maxIterations)
         {
-            e.ende = "Iterationen";
+            e.end = "Iterationen";
             break;
         }
         LmIteration it;
-        it.nummer = ++e.iterationen;
-        it.restVorher = e.rest;
-        it.lambdaVorher = e.lambda;
+        it.index = ++e.iterations;
+        it.residualBefore = e.rest;
+        it.lambdaBefore = e.lambda;
         const Matrix j = jacobi(e.x, e.r);
-        it.diagonale = diagonaleJtJ(j);
-        bool klein = false;
-        while (it.versuche < einst.versucheHoechstens)
+        it.diagonal = diagonalJtJ(j);
+        bool tiny = false;
+        while (it.attempts < settings.maxAttempts)
         {
-            const std::vector<double> delta = lmSchritt(j, e.r, e.lambda);
+            const std::vector<double> delta = lmStep(j, e.r, e.lambda);
             std::vector<double> xn(e.x.size());
             for (std::size_t k = 0; k < xn.size(); ++k) xn[k] = e.x[k] + delta[k];
-            xn = klemmeIn(raum, std::move(xn));
-            double anteil = 0.0;
-            for (std::size_t k = 0; k < xn.size(); ++k) anteil = std::max(anteil, std::abs(xn[k] - e.x[k]) / raum.ende[k]);
-            it.schrittAnteil = anteil;
+            xn = clampInto(space, std::move(xn));
+            double share = 0.0;
+            for (std::size_t k = 0; k < xn.size(); ++k) share = std::max(share, std::abs(xn[k] - e.x[k]) / space.end[k]);
+            it.stepShare = share;
             // ME4 a (S177, wie IC setzen): auch der kleine Schritt wird ausgewertet — senkt er, wird er genommen; danach Ende
-            if (anteil < 1.0) klein = true;
-            std::vector<double> rn = residuen(xn);
-            ++e.auswertungen;
-            ++it.versuche;
-            ++it.auswertungenResiduen;
-            const double restNeu = quadratsumme(rn);
-            if (restNeu < e.rest)
+            if (share < 1.0) tiny = true;
+            std::vector<double> rn = residuals(xn);
+            ++e.evaluations;
+            ++it.attempts;
+            ++it.residualEvaluations;
+            const double newResidual = sumOfSquares(rn);
+            if (newResidual < e.rest)
             {
                 e.x = std::move(xn);
                 e.r = std::move(rn);
-                e.rest = restNeu;
-                e.lambda /= einst.lambdaFaktor;
-                it.angenommen = true;
+                e.rest = newResidual;
+                e.lambda /= settings.lambdaFactor;
+                it.accepted = true;
                 break;
             }
-            ++it.verworfen;
-            if (klein) break;
-            e.lambda *= einst.lambdaFaktor;
+            ++it.discarded;
+            if (tiny) break;
+            e.lambda *= settings.lambdaFactor;
         }
-        if (klein) e.ende = "Schritte klein";
-        else if (!it.angenommen) e.ende = "kein besserer Schritt";
+        if (tiny) e.end = "Schritte klein";
+        else if (!it.accepted) e.end = "kein besserer Schritt";
         it.x = e.x;
         it.r = e.r;
         it.rest = e.rest;
         it.lambda = e.lambda;
-        it.anGrenze = anGrenzeIn(raum, e.x);
-        if (e.ende.empty() && e.iterationen >= einst.iterationenHoechstens) e.ende = "Iterationen";
-        it.ende = e.ende;
-        if (beobachter) beobachter(it);
+        it.atLimit = atLimitIn(space, e.x);
+        if (e.end.empty() && e.iterations >= settings.maxIterations) e.end = "Iterationen";
+        it.end = e.end;
+        if (observer) observer(it);
     }
-    e.anGrenze = anGrenzeIn(raum, e.x);
+    e.atLimit = atLimitIn(space, e.x);
     return e;
 }
 
-std::vector<double> differenzSchritte(const LmRaum& raum, const std::vector<double>& x, const std::vector<double>& mass)
+std::vector<double> differenceSteps(const LmSpace& space, const std::vector<double>& x, const std::vector<double>& mass)
 {
     std::vector<double> h(x.size());
-    for (std::size_t j = 0; j < x.size(); ++j) h[j] = x[j] + mass[j] <= raum.oben[j] ? mass[j] : -mass[j];
+    for (std::size_t j = 0; j < x.size(); ++j) h[j] = x[j] + mass[j] <= space.top[j] ? mass[j] : -mass[j];
     return h;
 }
 
-Matrix jacobiJeGruppe(const LmResiduenViele& viele, const std::vector<double>& x, const std::vector<double>& r,
-                             const std::vector<std::vector<std::size_t>>& gruppen, const std::vector<double>& h,
-                             const std::vector<std::vector<std::size_t>>& zeilen)
+Matrix jacobiPerGroup(const LmResidualsMany& many, const std::vector<double>& x, const std::vector<double>& r,
+                             const std::vector<std::vector<std::size_t>>& groups, const std::vector<double>& h,
+                             const std::vector<std::vector<std::size_t>>& rows)
 {
-    std::vector<std::vector<double>> punkte;
-    for (const std::vector<std::size_t>& g : gruppen)
+    std::vector<std::vector<double>> points;
+    for (const std::vector<std::size_t>& g : groups)
     {
         std::vector<double> p = x;
         for (const std::size_t j : g) p[j] += h[j];
-        punkte.push_back(std::move(p));
+        points.push_back(std::move(p));
     }
-    const std::vector<std::vector<double>> rs = viele(punkte);
+    const std::vector<std::vector<double>> rs = many(points);
     Matrix jm(r.size(), x.size());
-    for (std::size_t gi = 0; gi < gruppen.size(); ++gi)
-        for (const std::size_t j : gruppen[gi])
-            for (const std::size_t i : zeilen[j]) jm(i, j) = (rs[gi][i] - r[i]) / h[j];
+    for (std::size_t gi = 0; gi < groups.size(); ++gi)
+        for (const std::size_t j : groups[gi])
+            for (const std::size_t i : rows[j]) jm(i, j) = (rs[gi][i] - r[i]) / h[j];
     return jm;
 }
 
-Matrix jacobiEinzeln(const LmResiduenViele& viele, const std::vector<double>& x, const std::vector<double>& r, const std::vector<double>& h)
+Matrix jacobiSingly(const LmResidualsMany& many, const std::vector<double>& x, const std::vector<double>& r, const std::vector<double>& h)
 {
-    std::vector<std::vector<double>> punkte;
+    std::vector<std::vector<double>> points;
     for (std::size_t j = 0; j < x.size(); ++j)
     {
         std::vector<double> p = x;
         p[j] += h[j];
-        punkte.push_back(std::move(p));
+        points.push_back(std::move(p));
     }
-    const std::vector<std::vector<double>> rs = viele(punkte);
+    const std::vector<std::vector<double>> rs = many(points);
     Matrix jm(r.size(), x.size());
     for (std::size_t j = 0; j < x.size(); ++j)
         for (std::size_t i = 0; i < r.size(); ++i) jm(i, j) = (rs[j][i] - r[i]) / h[j];
     return jm;
 }
 
-LmErgebnisBloecke levenbergMarquardtJeBlock(const LmResiduenBloecke& residuen, const std::vector<LmBlock>& bloecke,
-                                                   const std::vector<std::vector<std::size_t>>& gruppen, const std::vector<double>& differenz,
-                                                   const LmStartBloecke& start, const LmRaum& raum, const LmEinstellungen& einst,
-                                                   const LmBeobachterBloecke& beobachter)
+LmResultBlocks levenbergMarquardtJeBlock(const LmResidualsBlocks& residuals, const std::vector<LmBlock>& blocks,
+                                                   const std::vector<std::vector<std::size_t>>& groups, const std::vector<double>& difference,
+                                                   const LmStartBlocks& start, const LmSpace& space, const LmSettings& settings,
+                                                   const LmObserverBlocks& observer)
 {
-    const std::size_t nb = bloecke.size();
-    LmErgebnisBloecke e;
-    e.x = klemmeIn(raum, start.x);
-    e.iterationen = start.nummer;
-    e.bloecke.resize(nb);
-    std::vector<std::size_t> blockVon(e.x.size(), nb);
-    std::vector<std::size_t> spalteVon(e.x.size(), 0);
+    const std::size_t nb = blocks.size();
+    LmResultBlocks e;
+    e.x = clampInto(space, start.x);
+    e.iterations = start.index;
+    e.blocks.resize(nb);
+    std::vector<std::size_t> blockOf(e.x.size(), nb);
+    std::vector<std::size_t> columnOf(e.x.size(), 0);
     for (std::size_t b = 0; b < nb; ++b)
     {
-        for (std::size_t q = 0; q < bloecke[b].parameter.size(); ++q)
+        for (std::size_t q = 0; q < blocks[b].parameter.size(); ++q)
         {
-            blockVon[bloecke[b].parameter[q]] = b;
-            spalteVon[bloecke[b].parameter[q]] = q;
+            blockOf[blocks[b].parameter[q]] = b;
+            columnOf[blocks[b].parameter[q]] = q;
         }
-        LmBlockStand& st = e.bloecke[b];
-        st.lambda = start.lambda.empty() ? einst.lambdaStart : start.lambda[b];
-        st.iterationen = start.iteration.empty() ? 0 : start.iteration[b];
-        st.ende = start.ende.empty() ? std::string() : start.ende[b];
+        LmBlockStatus& st = e.blocks[b];
+        st.lambda = start.lambda.empty() ? settings.lambdaStart : start.lambda[b];
+        st.iterations = start.iteration.empty() ? 0 : start.iteration[b];
+        st.end = start.end.empty() ? std::string() : start.end[b];
     }
     {
-        std::vector<std::size_t> alle(nb);
-        for (std::size_t b = 0; b < nb; ++b) alle[b] = b;
-        const std::vector<std::vector<double>> rs = residuen({e.x}, alle);
-        e.auswertungen += static_cast<int>(nb);
+        std::vector<std::size_t> all(nb);
+        for (std::size_t b = 0; b < nb; ++b) all[b] = b;
+        const std::vector<std::vector<double>> rs = residuals({e.x}, all);
+        e.evaluations += static_cast<int>(nb);
         for (std::size_t b = 0; b < nb; ++b)
         {
-            e.bloecke[b].r = rs[b];
-            e.bloecke[b].rest = quadratsumme(rs[b]);
-            ++e.bloecke[b].auswertungen;
+            e.blocks[b].r = rs[b];
+            e.blocks[b].rest = sumOfSquares(rs[b]);
+            ++e.blocks[b].evaluations;
         }
     }
     while (true)
     {
-        std::vector<std::size_t> aktiv;
-        std::vector<std::size_t> aktivIndex(nb, nb);
+        std::vector<std::size_t> active;
+        std::vector<std::size_t> activeIndex(nb, nb);
         for (std::size_t b = 0; b < nb; ++b)
         {
-            LmBlockStand& st = e.bloecke[b];
-            if (st.ende.empty() && st.iterationen >= einst.iterationenHoechstens) st.ende = "Iterationen";
-            if (st.ende.empty())
+            LmBlockStatus& st = e.blocks[b];
+            if (st.end.empty() && st.iterations >= settings.maxIterations) st.end = "Iterationen";
+            if (st.end.empty())
             {
-                aktivIndex[b] = aktiv.size();
-                aktiv.push_back(b);
+                activeIndex[b] = active.size();
+                active.push_back(b);
             }
         }
-        if (aktiv.empty()) break;
-        LmIterationBloecke it;
-        it.nummer = ++e.iterationen;
-        it.bloecke.resize(nb);
-        std::vector<bool> parameterAktiv(e.x.size(), false);
-        for (const std::size_t b : aktiv)
+        if (active.empty()) break;
+        LmIterationBlocks it;
+        it.index = ++e.iterations;
+        it.blocks.resize(nb);
+        std::vector<bool> parameterActive(e.x.size(), false);
+        for (const std::size_t b : active)
         {
-            for (const std::size_t j : bloecke[b].parameter) parameterAktiv[j] = true;
-            LmBlockStand& st = e.bloecke[b];
-            LmBlockSchritt& s = it.bloecke[b];
-            s.aktiv = true;
-            s.restVorher = st.rest;
-            s.lambdaVorher = st.lambda;
-            ++st.iterationen;
+            for (const std::size_t j : blocks[b].parameter) parameterActive[j] = true;
+            LmBlockStatus& st = e.blocks[b];
+            LmBlockStep& s = it.blocks[b];
+            s.active = true;
+            s.residualBefore = st.rest;
+            s.lambdaBefore = st.lambda;
+            ++st.iterations;
         }
 
         // (1) die Jacobi-Matrix je aktivem Block: eine Auswertung je Gruppe, alle Gruppen in einem Aufruf
-        const std::vector<double> h = differenzSchritte(raum, e.x, differenz);
-        std::vector<std::vector<double>> punkte;
-        std::vector<std::size_t> gruppeVon;
-        for (std::size_t g = 0; g < gruppen.size(); ++g)
+        const std::vector<double> h = differenceSteps(space, e.x, difference);
+        std::vector<std::vector<double>> points;
+        std::vector<std::size_t> groupOf;
+        for (std::size_t g = 0; g < groups.size(); ++g)
         {
             std::vector<double> p = e.x;
-            bool ausgelenkt = false;
-            for (const std::size_t j : gruppen[g])
-                if (parameterAktiv[j])
+            bool displaced = false;
+            for (const std::size_t j : groups[g])
+                if (parameterActive[j])
                 {
                     p[j] += h[j];
-                    ausgelenkt = true;
+                    displaced = true;
                 }
-            if (!ausgelenkt) continue;
-            punkte.push_back(std::move(p));
-            gruppeVon.push_back(g);
+            if (!displaced) continue;
+            points.push_back(std::move(p));
+            groupOf.push_back(g);
         }
         std::vector<Matrix> jb(nb);
-        for (const std::size_t b : aktiv) jb[b] = Matrix(e.bloecke[b].r.size(), bloecke[b].parameter.size());
-        if (!punkte.empty())
+        for (const std::size_t b : active) jb[b] = Matrix(e.blocks[b].r.size(), blocks[b].parameter.size());
+        if (!points.empty())
         {
-            const std::vector<std::vector<double>> rs = residuen(punkte, aktiv);
-            it.auswertungen += static_cast<int>(punkte.size() * aktiv.size());
-            for (std::size_t pi = 0; pi < punkte.size(); ++pi)
-                for (const std::size_t j : gruppen[gruppeVon[pi]])
+            const std::vector<std::vector<double>> rs = residuals(points, active);
+            it.evaluations += static_cast<int>(points.size() * active.size());
+            for (std::size_t pi = 0; pi < points.size(); ++pi)
+                for (const std::size_t j : groups[groupOf[pi]])
                 {
-                    if (!parameterAktiv[j]) continue;
-                    const std::size_t b = blockVon[j];
-                    const std::vector<double>& rr = rs[pi * aktiv.size() + aktivIndex[b]];
-                    const std::vector<double>& r0 = e.bloecke[b].r;
-                    for (std::size_t i = 0; i < r0.size(); ++i) jb[b](i, spalteVon[j]) = (rr[i] - r0[i]) / h[j];
+                    if (!parameterActive[j]) continue;
+                    const std::size_t b = blockOf[j];
+                    const std::vector<double>& rr = rs[pi * active.size() + activeIndex[b]];
+                    const std::vector<double>& r0 = e.blocks[b].r;
+                    for (std::size_t i = 0; i < r0.size(); ++i) jb[b](i, columnOf[j]) = (rr[i] - r0[i]) / h[j];
                 }
         }
 
         // A3: Parameter ohne Wirkung bekommen keinen Schritt
-        std::vector<std::vector<bool>> frei(nb);
-        for (const std::size_t b : aktiv)
+        std::vector<std::vector<bool>> free(nb);
+        for (const std::size_t b : active)
         {
-            LmBlockSchritt& s = it.bloecke[b];
-            s.diagonale = diagonaleJtJ(jb[b]);
-            frei[b].assign(bloecke[b].parameter.size(), true);
-            for (std::size_t q = 0; q < bloecke[b].parameter.size(); ++q)
+            LmBlockStep& s = it.blocks[b];
+            s.diagonal = diagonalJtJ(jb[b]);
+            free[b].assign(blocks[b].parameter.size(), true);
+            for (std::size_t q = 0; q < blocks[b].parameter.size(); ++q)
             {
-                const std::size_t j = bloecke[b].parameter[q];
-                if (std::sqrt(s.diagonale[q]) * (raum.oben[j] - raum.unten[j]) < einst.wirkungMindestens)
+                const std::size_t j = blocks[b].parameter[q];
+                if (std::sqrt(s.diagonal[q]) * (space.top[j] - space.bottom[j]) < settings.minEffect)
                 {
-                    frei[b][q] = false;
-                    s.ohneWirkung.push_back(j);
+                    free[b][q] = false;
+                    s.withoutEffect.push_back(j);
                 }
             }
         }
 
         // (2) die Versuche: jeder noch nicht entschiedene Block mit seinem λ, alle in einem gemeinsamen Punkt
-        std::vector<bool> entschieden(nb, false);
-        std::vector<bool> klein(nb, false);
+        std::vector<bool> decided(nb, false);
+        std::vector<bool> tiny(nb, false);
         while (true)
         {
             std::vector<double> xv = e.x;
-            std::vector<std::size_t> versuch;
-            for (const std::size_t b : aktiv)
+            std::vector<std::size_t> attempt;
+            for (const std::size_t b : active)
             {
-                if (entschieden[b]) continue;
-                LmBlockSchritt& s = it.bloecke[b];
-                if (s.versuche >= einst.versucheHoechstens)
+                if (decided[b]) continue;
+                LmBlockStep& s = it.blocks[b];
+                if (s.attempts >= settings.maxAttempts)
                 {
-                    entschieden[b] = true;
+                    decided[b] = true;
                     continue;
                 }
-                const LmBlockStand& st = e.bloecke[b];
-                const std::vector<double> delta = lmSchritt(jb[b], st.r, st.lambda, frei[b]);
-                double anteil = 0.0;
+                const LmBlockStatus& st = e.blocks[b];
+                const std::vector<double> delta = lmStep(jb[b], st.r, st.lambda, free[b]);
+                double share = 0.0;
                 for (std::size_t q = 0; q < delta.size(); ++q)
                 {
-                    const std::size_t j = bloecke[b].parameter[q];
-                    xv[j] = std::clamp(e.x[j] + delta[q], raum.unten[j], raum.oben[j]);
-                    anteil = std::max(anteil, std::abs(xv[j] - e.x[j]) / raum.ende[j]);
+                    const std::size_t j = blocks[b].parameter[q];
+                    xv[j] = std::clamp(e.x[j] + delta[q], space.bottom[j], space.top[j]);
+                    share = std::max(share, std::abs(xv[j] - e.x[j]) / space.end[j]);
                 }
-                s.schrittAnteil = anteil;
+                s.stepShare = share;
                 // ME4 a (S177, wie IC setzen): auch der kleine Schritt wird ausgewertet — senkt er, wird er genommen; danach Ende
-                if (anteil < 1.0) klein[b] = true;
-                versuch.push_back(b);
+                if (share < 1.0) tiny[b] = true;
+                attempt.push_back(b);
             }
-            if (versuch.empty()) break;
-            const std::vector<std::vector<double>> rv = residuen({xv}, versuch);
-            it.auswertungen += static_cast<int>(versuch.size());
-            for (std::size_t k = 0; k < versuch.size(); ++k)
+            if (attempt.empty()) break;
+            const std::vector<std::vector<double>> rv = residuals({xv}, attempt);
+            it.evaluations += static_cast<int>(attempt.size());
+            for (std::size_t k = 0; k < attempt.size(); ++k)
             {
-                const std::size_t b = versuch[k];
-                LmBlockStand& st = e.bloecke[b];
-                LmBlockSchritt& s = it.bloecke[b];
-                ++st.auswertungen;
-                ++s.versuche;
-                const double restNeu = quadratsumme(rv[k]);
-                if (restNeu < st.rest)
+                const std::size_t b = attempt[k];
+                LmBlockStatus& st = e.blocks[b];
+                LmBlockStep& s = it.blocks[b];
+                ++st.evaluations;
+                ++s.attempts;
+                const double newResidual = sumOfSquares(rv[k]);
+                if (newResidual < st.rest)
                 {
-                    for (const std::size_t j : bloecke[b].parameter) e.x[j] = xv[j];
+                    for (const std::size_t j : blocks[b].parameter) e.x[j] = xv[j];
                     st.r = rv[k];
-                    st.rest = restNeu;
-                    st.lambda /= einst.lambdaFaktor;
-                    s.angenommen = true;
-                    entschieden[b] = true;
+                    st.rest = newResidual;
+                    st.lambda /= settings.lambdaFactor;
+                    s.accepted = true;
+                    decided[b] = true;
                     continue;
                 }
-                ++s.verworfen;
-                if (klein[b])
+                ++s.discarded;
+                if (tiny[b])
                 {
-                    entschieden[b] = true;
+                    decided[b] = true;
                     continue;
                 }
-                st.lambda *= einst.lambdaFaktor;
+                st.lambda *= settings.lambdaFactor;
             }
         }
 
         // (3) das Ende je Block
-        for (const std::size_t b : aktiv)
+        for (const std::size_t b : active)
         {
-            LmBlockStand& st = e.bloecke[b];
-            LmBlockSchritt& s = it.bloecke[b];
-            if (klein[b]) st.ende = "Schritte klein";
-            else if (!s.angenommen) st.ende = "kein besserer Schritt";
-            if (st.ende.empty() && st.iterationen >= einst.iterationenHoechstens) st.ende = "Iterationen";
+            LmBlockStatus& st = e.blocks[b];
+            LmBlockStep& s = it.blocks[b];
+            if (tiny[b]) st.end = "Schritte klein";
+            else if (!s.accepted) st.end = "kein besserer Schritt";
+            if (st.end.empty() && st.iterations >= settings.maxIterations) st.end = "Iterationen";
             s.rest = st.rest;
             s.lambda = st.lambda;
-            s.ende = st.ende;
-            st.diagonale = s.diagonale;
-            st.ohneWirkung = s.ohneWirkung;
+            s.end = st.end;
+            st.diagonal = s.diagonal;
+            st.withoutEffect = s.withoutEffect;
         }
-        e.auswertungen += it.auswertungen;
+        e.evaluations += it.evaluations;
         it.x = e.x;
-        if (beobachter) beobachter(it);
+        if (observer) observer(it);
     }
-    e.anGrenze = anGrenzeIn(raum, e.x);
+    e.atLimit = atLimitIn(space, e.x);
     return e;
 }
 

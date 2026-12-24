@@ -18,24 +18,24 @@ namespace lumi::core_models
 namespace
 {
 
-constexpr double kStufeM = 1e-3;
+constexpr double kStepM = 1e-3;
 
-struct Kette
+struct Chain
 {
     Complex a{1.0, 0.0}, b{0.0, 0.0}, c{0.0, 0.0}, d{1.0, 0.0};
 };
 
 /// Die Matrix eines Zylinders (Radius r, Laenge l) bei ω.
-Kette zylinder(double r, double l, double omega, const Luft& luft, bool verluste)
+Chain cylinder(double r, double l, double omega, const Air& air, bool losses)
 {
-    const double flaeche = std::numbers::pi * r * r;
-    const double zc = luft.dichte * luft.schall / flaeche;
-    const double k = omega / luft.schall;
+    const double area = std::numbers::pi * r * r;
+    const double zc = air.density * air.speedOfSound / area;
+    const double k = omega / air.speedOfSound;
     Complex gamma(0.0, k);
-    if (verluste && omega > 0.0)
+    if (losses && omega > 0.0)
     {
-        const double rv = r * std::sqrt(omega * luft.dichte / luft.zaehigkeit);
-        const double eps = (1.0 + (luft.gamma - 1.0) / std::sqrt(luft.prandtl)) / (std::sqrt(2.0) * rv);
+        const double rv = r * std::sqrt(omega * air.density / air.viscosity);
+        const double eps = (1.0 + (air.gamma - 1.0) / std::sqrt(air.prandtl)) / (std::sqrt(2.0) * rv);
         gamma = Complex(0.0, k) * (1.0 + Complex(1.0, -1.0) * eps);
     }
     const Complex ch = std::cosh(gamma * l);
@@ -43,146 +43,146 @@ Kette zylinder(double r, double l, double omega, const Luft& luft, bool verluste
     return {ch, zc * sh, sh / zc, ch};
 }
 
-Kette mal(const Kette& x, const Kette& y)
+Chain times(const Chain& x, const Chain& y)
 {
     return {x.a * y.a + x.b * y.c, x.a * y.b + x.b * y.d, x.c * y.a + x.d * y.c, x.c * y.b + x.d * y.d};
 }
 
 }  // namespace
 
-double durchgriffAus(const std::vector<ImpedanzMode>& moden, double rate)
+double passThroughFrom(const std::vector<ImpedanceMode>& modes, double rate)
 {
     // die Impulsantwort springt bei t = 0 auf Σ C_n; abgetastet zaehlt der Sprung zur Haelfte (wie die Trapezregel)
     // — sonst traefe der Kern Z(ω) zwischen den Spitzen um rund 10 % zu hoch (Test)
     double d = 0.0;
-    for (const ImpedanzMode& m : moden) d += m.spitze * 2.0 * std::numbers::pi * m.hz / m.q;
+    for (const ImpedanceMode& m : modes) d += m.peak * 2.0 * std::numbers::pi * m.hz / m.q;
     return 0.5 * d / rate;
 }
 
-double laenge(const Bohrung& b)
+double length(const Bore& b)
 {
     double l = 0.0;
-    for (const Abschnitt& a : b.abschnitte) l += a.laengeM;
+    for (const Section& a : b.sections) l += a.lengthM;
     return l;
 }
 
-Luft luftBei(double celsius)
+Air airAt(double celsius)
 {
     const double dt = celsius - 26.85;
-    Luft l;
-    l.schall = 347.23 * (1.0 + 0.00166 * dt);
-    l.dichte = 1.1769 * (1.0 - 0.00335 * dt);
-    l.zaehigkeit = 1.846e-5 * (1.0 + 0.0025 * dt);
-    const double wurzelPr = 0.8410 * (1.0 - 0.0002 * dt);
-    l.prandtl = wurzelPr * wurzelPr;
+    Air l;
+    l.speedOfSound = 347.23 * (1.0 + 0.00166 * dt);
+    l.density = 1.1769 * (1.0 - 0.00335 * dt);
+    l.viscosity = 1.846e-5 * (1.0 + 0.0025 * dt);
+    const double rootPr = 0.8410 * (1.0 - 0.0002 * dt);
+    l.prandtl = rootPr * rootPr;
     l.gamma = 1.4017 * (1.0 - 0.00002 * dt);
     return l;
 }
 
-double wellenImpedanz(const Bohrung& b, const Luft& luft)
+double waveImpedance(const Bore& b, const Air& air)
 {
-    if (b.abschnitte.empty()) return 0.0;
-    const double r = b.abschnitte.front().radiusEinM;
-    return luft.dichte * luft.schall / (std::numbers::pi * r * r);
+    if (b.sections.empty()) return 0.0;
+    const double r = b.sections.front().radiusInM;
+    return air.density * air.speedOfSound / (std::numbers::pi * r * r);
 }
 
-Complex wellenzahl(double radiusM, double hz, const Luft& luft, bool verluste)
+Complex wavenumber(double radiusM, double hz, const Air& air, bool losses)
 {
     const double omega = 2.0 * std::numbers::pi * hz;
-    const double k = omega / luft.schall;
-    if (!verluste || omega <= 0.0) return Complex(0.0, k);
-    const double rv = radiusM * std::sqrt(omega * luft.dichte / luft.zaehigkeit);
-    const double eps = (1.0 + (luft.gamma - 1.0) / std::sqrt(luft.prandtl)) / (std::sqrt(2.0) * rv);
+    const double k = omega / air.speedOfSound;
+    if (!losses || omega <= 0.0) return Complex(0.0, k);
+    const double rv = radiusM * std::sqrt(omega * air.density / air.viscosity);
+    const double eps = (1.0 + (air.gamma - 1.0) / std::sqrt(air.prandtl)) / (std::sqrt(2.0) * rv);
     return Complex(0.0, k) * (1.0 + Complex(1.0, -1.0) * eps);
 }
 
-Kettenmatrix kettenmatrix(const Bohrung& b, double hz, const Luft& luft)
+ChainMatrix chainMatrix(const Bore& b, double hz, const Air& air)
 {
     const double omega = 2.0 * std::numbers::pi * hz;
-    Kette kette;
-    for (const Abschnitt& a : b.abschnitte)
+    Chain chain;
+    for (const Section& a : b.sections)
     {
-        const int stufen = a.radiusEinM == a.radiusAusM ? 1 : std::max(1, static_cast<int>(std::ceil(a.laengeM / kStufeM)));
-        const double l = a.laengeM / stufen;
-        for (int s = 0; s < stufen; ++s)
+        const int steps = a.radiusInM == a.radiusOutM ? 1 : std::max(1, static_cast<int>(std::ceil(a.lengthM / kStepM)));
+        const double l = a.lengthM / steps;
+        for (int s = 0; s < steps; ++s)
         {
-            const double t = (s + 0.5) / stufen;
-            const double r = a.radiusEinM + t * (a.radiusAusM - a.radiusEinM);
-            kette = mal(kette, zylinder(r, l, omega, luft, b.verluste));
+            const double t = (s + 0.5) / steps;
+            const double r = a.radiusInM + t * (a.radiusOutM - a.radiusInM);
+            chain = times(chain, cylinder(r, l, omega, air, b.losses));
         }
     }
-    return {kette.a, kette.b, kette.c, kette.d};
+    return {chain.a, chain.b, chain.c, chain.d};
 }
 
-Complex abschlussImpedanz(const Bohrung& b, double hz, const Luft& luft)
+Complex terminationImpedance(const Bore& b, double hz, const Air& air)
 {
-    if (b.ende == Abschluss::Geschlossen) return Complex(1e300, 0.0);
-    if (b.ende == Abschluss::Ideal || b.abschnitte.empty()) return Complex(0.0, 0.0);
+    if (b.end == Termination::Closed) return Complex(1e300, 0.0);
+    if (b.end == Termination::Ideal || b.sections.empty()) return Complex(0.0, 0.0);
     const double omega = 2.0 * std::numbers::pi * hz;
-    const double r = b.abschnitte.back().radiusAusM;
-    const double zc = luft.dichte * luft.schall / (std::numbers::pi * r * r);
-    const double ka = omega / luft.schall * r;
+    const double r = b.sections.back().radiusOutM;
+    const double zc = air.density * air.speedOfSound / (std::numbers::pi * r * r);
+    const double ka = omega / air.speedOfSound * r;
     Complex rad = zc * Complex(ka * ka / 4.0, 0.6133 * ka);
-    if (b.ende == Abschluss::Unbeflanscht)
+    if (b.end == Termination::Unflanged)
     {
         // Silva u. a. 2009 Tab. 1 (Kopf von Rohr.hpp)
         const double x = ka * ka;
-        const double betrag = (1.0 + 0.800 * x) / (1.0 + 1.300 * x + 0.266 * x * x + 0.0263 * x * x * x);
+        const double magnitude = (1.0 + 0.800 * x) / (1.0 + 1.300 * x + 0.266 * x * x + 0.0263 * x * x * x);
         const double la = 0.6133 * (1.0 + 0.0599 * x) / (1.0 + 0.238 * x - 0.0153 * x * x + 0.00150 * x * x * x);
-        const Complex refl = -betrag * std::exp(Complex(0.0, -2.0 * ka * la));
+        const Complex refl = -magnitude * std::exp(Complex(0.0, -2.0 * ka * la));
         rad = zc * (1.0 + refl) / (1.0 - refl);
     }
-    if (b.gitterGrenzeHz > 0.0)
+    if (b.latticeLimitHz > 0.0)
     {
-        const double x8 = std::pow(hz / b.gitterGrenzeHz, 8.0);
+        const double x8 = std::pow(hz / b.latticeLimitHz, 8.0);
         const double w = x8 / (1.0 + x8);
         rad = (1.0 - w) * rad + w * zc;
     }
-    if (b.daempferHz <= 0.0) return rad;
+    if (b.muteHz <= 0.0) return rad;
     // der Daempfer: die Abstrahlung der Restflaeche parallel zum Helmholtz-Zweig
-    const Complex zr = rad / std::max(1e-6, b.daempferRest);
-    const double w0 = 2.0 * std::numbers::pi * b.daempferHz;
-    const Complex zd = zc * Complex(1.0 / b.daempferQ, omega / w0 - w0 / std::max(omega, 1e-9));
+    const Complex zr = rad / std::max(1e-6, b.muteRemainder);
+    const double w0 = 2.0 * std::numbers::pi * b.muteHz;
+    const Complex zd = zc * Complex(1.0 / b.muteQ, omega / w0 - w0 / std::max(omega, 1e-9));
     return zr * zd / (zr + zd);
 }
 
-Complex eingangsImpedanz(const Bohrung& b, double hz, const Luft& luft)
+Complex inputImpedance(const Bore& b, double hz, const Air& air)
 {
-    if (b.abschnitte.empty()) return Complex(0.0, 0.0);
-    const Kettenmatrix k = kettenmatrix(b, hz, luft);
+    if (b.sections.empty()) return Complex(0.0, 0.0);
+    const ChainMatrix k = chainMatrix(b, hz, air);
     // der Abschluss
-    if (b.ende == Abschluss::Geschlossen) return k.a / k.c;  // U = 0 am Ende
-    if (b.ende == Abschluss::Ideal) return k.b / k.d;        // p = 0 am Ende
-    const Complex zl = abschlussImpedanz(b, hz, luft);
+    if (b.end == Termination::Closed) return k.a / k.c;  // U = 0 am Ende
+    if (b.end == Termination::Ideal) return k.b / k.d;        // p = 0 am Ende
+    const Complex zl = terminationImpedance(b, hz, air);
     return (k.a * zl + k.b) / (k.c * zl + k.d);
 }
 
-std::vector<ImpedanzMode> impedanzModen(const Bohrung& b, double bisHz, bool admittanz, double schrittHz, const Luft& luft)
+std::vector<ImpedanceMode> impedanceModes(const Bore& b, double toHz, bool admittance, double stepHz, const Air& air)
 {
-    return modenAusBetrag(
+    return modesFromMagnitude(
         [&](double f) {
-            const Complex z = eingangsImpedanz(b, f, luft);
-            return admittanz ? 1.0 / std::abs(z) : std::abs(z);
+            const Complex z = inputImpedance(b, f, air);
+            return admittance ? 1.0 / std::abs(z) : std::abs(z);
         },
-        schrittHz, bisHz, schrittHz);
+        stepHz, toHz, stepHz);
 }
 
-std::vector<ImpedanzMode> modenAusBetrag(const std::function<double(double)>& betrag, double vonHz, double bisHz, double schrittHz,
-                                         std::size_t hoechstens)
+std::vector<ImpedanceMode> modesFromMagnitude(const std::function<double(double)>& magnitude, double fromHz, double toHz, double stepHz,
+                                         std::size_t maximum)
 {
-    std::vector<ImpedanzMode> moden;
-    double f0 = vonHz, f1 = vonHz + schrittHz;
-    double y0 = betrag(f0), y1 = betrag(f1);
-    for (double f2 = vonHz + 2 * schrittHz; f2 <= bisHz; f2 += schrittHz)
+    std::vector<ImpedanceMode> modes;
+    double f0 = fromHz, f1 = fromHz + stepHz;
+    double y0 = magnitude(f0), y1 = magnitude(f1);
+    for (double f2 = fromHz + 2 * stepHz; f2 <= toHz; f2 += stepHz)
     {
-        const double y2 = betrag(f2);
+        const double y2 = magnitude(f2);
         if (y1 > y0 && y1 >= y2)
         {
             // Goldener Schnitt auf [f0, f2]
             double a = f0, c = f2;
             const double g = 0.5 * (std::sqrt(5.0) - 1.0);
             double x1 = c - g * (c - a), x2 = a + g * (c - a);
-            double v1 = betrag(x1), v2 = betrag(x2);
+            double v1 = magnitude(x1), v2 = magnitude(x2);
             while (c - a > 1e-6)
             {
                 if (v1 > v2)
@@ -191,7 +191,7 @@ std::vector<ImpedanzMode> modenAusBetrag(const std::function<double(double)>& be
                     x2 = x1;
                     v2 = v1;
                     x1 = c - g * (c - a);
-                    v1 = betrag(x1);
+                    v1 = magnitude(x1);
                 }
                 else
                 {
@@ -199,121 +199,121 @@ std::vector<ImpedanzMode> modenAusBetrag(const std::function<double(double)>& be
                     x1 = x2;
                     v1 = v2;
                     x2 = a + g * (c - a);
-                    v2 = betrag(x2);
+                    v2 = magnitude(x2);
                 }
             }
             const double fm = 0.5 * (a + c);
-            const double ym = betrag(fm);
+            const double ym = magnitude(fm);
             // die Halbwertsbreite: |Z| = Spitze/√2 links und rechts (halbiert)
-            const auto rand = [&](double richtung) {
-                double innen = fm, aussen = fm;
-                double schritt = fm * 1e-3;
-                while (betrag(aussen) > ym / std::sqrt(2.0) && std::abs(aussen - fm) < 0.5 * fm)
+            const auto boundary = [&](double direction) {
+                double inner = fm, outer = fm;
+                double step = fm * 1e-3;
+                while (magnitude(outer) > ym / std::sqrt(2.0) && std::abs(outer - fm) < 0.5 * fm)
                 {
-                    innen = aussen;
-                    aussen += richtung * schritt;
-                    schritt *= 1.5;
+                    inner = outer;
+                    outer += direction * step;
+                    step *= 1.5;
                 }
                 for (int i = 0; i < 80; ++i)
                 {
-                    const double m = 0.5 * (innen + aussen);
-                    if (betrag(m) > ym / std::sqrt(2.0))
-                        innen = m;
+                    const double m = 0.5 * (inner + outer);
+                    if (magnitude(m) > ym / std::sqrt(2.0))
+                        inner = m;
                     else
-                        aussen = m;
+                        outer = m;
                 }
-                return 0.5 * (innen + aussen);
+                return 0.5 * (inner + outer);
             };
-            const double breite = rand(1.0) - rand(-1.0);
-            moden.push_back({fm, breite > 0.0 ? fm / breite : 1e6, ym});
-            if (hoechstens > 0 && moden.size() >= hoechstens) break;
+            const double width = boundary(1.0) - boundary(-1.0);
+            modes.push_back({fm, width > 0.0 ? fm / width : 1e6, ym});
+            if (maximum > 0 && modes.size() >= maximum) break;
         }
         f0 = f1;
         y0 = y1;
         f1 = f2;
         y1 = y2;
     }
-    return moden;
+    return modes;
 }
 
-RohrKern::RohrKern(const std::vector<ImpedanzMode>& moden, double rate) : m_rate(rate)
+TubeCore::TubeCore(const std::vector<ImpedanceMode>& modes, double rate) : m_rate(rate)
 {
-    setze(moden, m_pol, m_gewicht);
-    m_zustand.assign(m_pol.size(), Complex(0.0, 0.0));
-    m_durchgriff = durchgriffAus(moden, rate);
+    set(modes, m_pol, m_weight);
+    m_state.assign(m_pol.size(), Complex(0.0, 0.0));
+    m_passThrough = passThroughFrom(modes, rate);
 }
 
-void RohrKern::setze(const std::vector<ImpedanzMode>& moden, std::vector<Complex>& pol, std::vector<Complex>& gewicht) const
+void TubeCore::set(const std::vector<ImpedanceMode>& modes, std::vector<Complex>& pol, std::vector<Complex>& weight) const
 {
     pol.clear();
-    gewicht.clear();
+    weight.clear();
     const double dt = 1.0 / m_rate;
-    for (const ImpedanzMode& m : moden)
+    for (const ImpedanceMode& m : modes)
     {
         const double wn = 2.0 * std::numbers::pi * m.hz;
         const double beta = wn / m.q;
         const double wd = std::sqrt(std::max(1e-12, wn * wn - 0.25 * beta * beta));
         const Complex lambda(-0.5 * beta, wd);
-        const double c = m.spitze * beta;  // C_n = Z_max·ω_n/Q_n
+        const double c = m.peak * beta;  // C_n = Z_max·ω_n/Q_n
         const Complex r = c * lambda / Complex(0.0, 2.0 * wd);
         pol.push_back(std::exp(lambda * dt));
-        gewicht.push_back(r * dt);
+        weight.push_back(r * dt);
     }
 }
 
-double RohrKern::ausgang(const std::vector<Complex>& gewichte) const
+double TubeCore::output(const std::vector<Complex>& weights) const
 {
     double p = 0.0;
-    for (std::size_t i = 0; i < m_zustand.size() && i < gewichte.size(); ++i) p += 2.0 * (gewichte[i] * m_zustand[i]).real();
+    for (std::size_t i = 0; i < m_state.size() && i < weights.size(); ++i) p += 2.0 * (weights[i] * m_state[i]).real();
     return p;
 }
 
-double RohrKern::vorher() const
+double TubeCore::previous() const
 {
     double p = 0.0;
-    for (const Complex& z : m_zustand) p += 2.0 * z.real();
+    for (const Complex& z : m_state) p += 2.0 * z.real();
     return p;
 }
 
-void RohrKern::nachher(double fluss)
+void TubeCore::after(double flow)
 {
-    if (m_blende > 0)
+    if (m_fade > 0)
     {
-        const double t = 1.0 - static_cast<double>(m_blende - 1) / m_blendeSchritte;
+        const double t = 1.0 - static_cast<double>(m_fade - 1) / m_fadeSteps;
         for (std::size_t i = 0; i < m_pol.size(); ++i)
         {
-            m_pol[i] = m_polStart[i] + t * (m_polZiel[i] - m_polStart[i]);
-            m_gewicht[i] = m_gewichtStart[i] + t * (m_gewichtZiel[i] - m_gewichtStart[i]);
+            m_pol[i] = m_polStart[i] + t * (m_targetPole[i] - m_polStart[i]);
+            m_weight[i] = m_startWeight[i] + t * (m_targetWeight[i] - m_startWeight[i]);
         }
-        --m_blende;
+        --m_fade;
     }
-    for (std::size_t i = 0; i < m_zustand.size(); ++i) m_zustand[i] = m_pol[i] * (m_zustand[i] + m_gewicht[i] * fluss);
+    for (std::size_t i = 0; i < m_state.size(); ++i) m_state[i] = m_pol[i] * (m_state[i] + m_weight[i] * flow);
 }
 
-void RohrKern::blendeAuf(const std::vector<ImpedanzMode>& moden, int schritte)
+void TubeCore::fadeTo(const std::vector<ImpedanceMode>& modes, int steps)
 {
-    std::vector<Complex> pol, gewicht;
-    setze(moden, pol, gewicht);
-    m_durchgriff = durchgriffAus(moden, m_rate);
-    if (pol.size() != m_pol.size() || schritte <= 0)
+    std::vector<Complex> pol, weight;
+    set(modes, pol, weight);
+    m_passThrough = passThroughFrom(modes, m_rate);
+    if (pol.size() != m_pol.size() || steps <= 0)
     {
         m_pol = pol;
-        m_gewicht = gewicht;
-        m_zustand.resize(m_pol.size(), Complex(0.0, 0.0));
-        m_blende = 0;
+        m_weight = weight;
+        m_state.resize(m_pol.size(), Complex(0.0, 0.0));
+        m_fade = 0;
         return;
     }
     m_polStart = m_pol;
-    m_gewichtStart = m_gewicht;
-    m_polZiel = pol;
-    m_gewichtZiel = gewicht;
-    m_blende = schritte;
-    m_blendeSchritte = schritte;
+    m_startWeight = m_weight;
+    m_targetPole = pol;
+    m_targetWeight = weight;
+    m_fade = steps;
+    m_fadeSteps = steps;
 }
 
-double zylinderSpitzeHz(double laengeM, int n, bool endeOffen, const Luft& luft)
+double cylinderPeakHz(double lengthM, int n, bool openEnd, const Air& air)
 {
-    return endeOffen ? (2.0 * n - 1.0) * luft.schall / (4.0 * laengeM) : n * luft.schall / (2.0 * laengeM);
+    return openEnd ? (2.0 * n - 1.0) * air.speedOfSound / (4.0 * lengthM) : n * air.speedOfSound / (2.0 * lengthM);
 }
 
 }  // namespace lumi::kern

@@ -140,21 +140,21 @@ Abweichung vergleiche(const std::vector<Spitze>& genau, const std::vector<Spitze
 /// Eine Schleife einer geteilten Bohrung mit zwei Saetzen (Zusatz `zusatzA` und `zusatzB` fuer die Verluste).
 struct Schleife
 {
-    GeteilteBohrung bohrung;
-    Eingangsglied glied;
-    SchleifenFilter a, b;
+    SplitBore bohrung;
+    InputTerm glied;
+    LoopFilter a, b;
     double zusatzA = 0.0, zusatzB = 0.0;
 };
 
-Schleife baue(const GeteilteBohrung& g, double zusatzA, double zusatzB)
+Schleife baue(const SplitBore& g, double zusatzA, double zusatzB)
 {
     Schleife s;
     s.bohrung = g;
     s.zusatzA = zusatzA;
     s.zusatzB = zusatzB;
-    s.glied = eingangsglied(g.eingang, g.zylinderRadiusM, kRate, 512);
-    s.a = schleifenFilterFest(g.rest, g.zylinderRadiusM, g.zylinderLaengeM + zusatzA, kRate, 2048, 512);
-    s.b = schleifenFilterFest(g.rest, g.zylinderRadiusM, g.zylinderLaengeM + zusatzB, kRate, 2048, 512);
+    s.glied = inputTerm(g.input, g.cylinderRadiusM, kRate, 512);
+    s.a = fixedLoopFilter(g.rest, g.cylinderRadiusM, g.cylinderLengthM + zusatzA, kRate, 2048, 512);
+    s.b = fixedLoopFilter(g.rest, g.cylinderRadiusM, g.cylinderLengthM + zusatzB, kRate, 2048, 512);
     return s;
 }
 
@@ -162,11 +162,11 @@ Schleife baue(const GeteilteBohrung& g, double zusatzA, double zusatzB)
 Abweichung schleifeGegenGenau(const Schleife& s, double zusatz, double bisHz, std::size_t zahl, const std::string& name)
 {
     const double w = s.zusatzB == s.zusatzA ? 0.0 : (zusatz - s.zusatzA) / (s.zusatzB - s.zusatzA);
-    const Bohrung ganz = ganzeBohrung(s.bohrung, zusatz);
-    const double zylL = s.bohrung.zylinderLaengeM + zusatz;
-    const std::vector<Spitze> genau = spitzenVon([&](double f) { return std::abs(eingangsImpedanz(ganz, f)); }, 15.0, bisHz);
+    const Bore ganz = wholeBore(s.bohrung, zusatz);
+    const double zylL = s.bohrung.cylinderLengthM + zusatz;
+    const std::vector<Spitze> genau = spitzenVon([&](double f) { return std::abs(inputImpedance(ganz, f)); }, 15.0, bisHz);
     const std::vector<Spitze> schleife =
-        spitzenVon([&](double f) { return std::abs(schleifenImpedanz(s.glied, s.a, s.b, w, zylL, f, kRate)); }, 15.0, bisHz);
+        spitzenVon([&](double f) { return std::abs(loopImpedance(s.glied, s.a, s.b, w, zylL, f, kRate)); }, 15.0, bisHz);
     Abweichung a = vergleiche(genau, schleife, zahl);
     MESSAGE(name << ", Mischung " << w << ": groesste Abweichung " << a.cent << " Cent, " << a.prozent << " %\n" << a.zeilen);
     return a;
@@ -183,28 +183,28 @@ Complex dft(const std::vector<double>& x, double hz)
 /// Die abgetastete Form einer Modensumme, deren Impulsantwort nach `n` Takten abgeschnitten ist (geometrische Reihe je
 /// Pol: Σ_{k<n} (e^{pΔt}·z⁻¹)^k = (1 − (e^{pΔt}·z⁻¹)^n)/(1 − e^{pΔt}·z⁻¹)) — der Vergleich mit dem Zeitschritt haengt so
 /// nicht an langsam abklingenden Moden.
-Complex abgeschnitten(const Modensumme& m, double hz, std::size_t n)
+Complex abgeschnitten(const ModeSum& m, double hz, std::size_t n)
 {
     const Complex z = std::exp(Complex(0.0, -2.0 * kPi * hz / m.rate));
     Complex s(0.0, 0.0);
     for (std::size_t i = 0; i < m.pol.size(); ++i)
     {
         const Complex a = m.pol[i] * z, b = std::conj(m.pol[i]) * z;
-        s += m.gewicht[i] * (1.0 - std::pow(a, static_cast<double>(n))) / (1.0 - a) +
-             std::conj(m.gewicht[i]) * (1.0 - std::pow(b, static_cast<double>(n))) / (1.0 - b);
+        s += m.weight[i] * (1.0 - std::pow(a, static_cast<double>(n))) / (1.0 - a) +
+             std::conj(m.weight[i]) * (1.0 - std::pow(b, static_cast<double>(n))) / (1.0 - b);
     }
     return s / static_cast<double>(m.rate);
 }
 
 /// Die Lippe D (Doc u. a. 2023 Tab. II: µ 9, Guete 20, 12 mm, H = 0,242 mm·(f/235)^(−0,333); Herleitung §3.3, LR15 a).
-lumi::messung::LippeLinear lippeD()
+lumi::measure::LipLinear lippeD()
 {
-    lumi::messung::LippeLinear l;
-    l.masseJeFlaeche = 9.0;
-    l.guete = 20.0;
-    l.breiteM = 0.012;
-    l.spaltMalHz = 0.242e-3 * std::pow(235.0, 0.333);
-    l.spaltExponent = 0.333;
+    lumi::measure::LipLinear l;
+    l.massPerArea = 9.0;
+    l.qFactor = 20.0;
+    l.widthM = 0.012;
+    l.gapTimesHz = 0.242e-3 * std::pow(235.0, 0.333);
+    l.gapExponent = 0.333;
     return l;
 }
 
@@ -219,24 +219,24 @@ struct SchwellenVergleich
 /// Die Schwelle der Analyse an A (genau) und B (Probe) je Naturton 2–21, am Tal je Spitze, Lippe D.
 SchwellenVergleich schwellenBA(const std::function<Complex(double)>& za, const std::function<Complex(double)>& zb)
 {
-    namespace m = lumi::messung;
-    const m::LippeLinear l = lippeD();
-    const m::AdmittanzRaster ra = m::rasterAus(za, 15.0, 1100.0, 0.1), rb = m::rasterAus(zb, 15.0, 1100.0, 0.1);
-    const std::vector<m::SchwelleDerSpitze> ta = m::schwelleJeSpitze(ra, l), tb = m::schwelleJeSpitze(rb, l);
+    namespace m = lumi::measure;
+    const m::LipLinear l = lippeD();
+    const m::AdmittanceGrid ra = m::gridFrom(za, 15.0, 1100.0, 0.1), rb = m::gridFrom(zb, 15.0, 1100.0, 0.1);
+    const std::vector<m::PeakThreshold> ta = m::thresholdPerPeak(ra, l), tb = m::thresholdPerPeak(rb, l);
     SchwellenVergleich v;
     std::ostringstream o;
     for (int n = 2; n <= 21; ++n)
     {
         const double ziel = n * kFis;
-        const auto naechste = [&](const std::vector<m::SchwelleDerSpitze>& t) {
-            const m::SchwelleDerSpitze* best = nullptr;
-            for (const m::SchwelleDerSpitze& x : t)
-                if (x.schwelle.druckPa > 0.0 && (!best || std::abs(std::log(x.spitze.hz / ziel)) < std::abs(std::log(best->spitze.hz / ziel))))
+        const auto naechste = [&](const std::vector<m::PeakThreshold>& t) {
+            const m::PeakThreshold* best = nullptr;
+            for (const m::PeakThreshold& x : t)
+                if (x.threshold.pressurePa > 0.0 && (!best || std::abs(std::log(x.peak.hz / ziel)) < std::abs(std::log(best->peak.hz / ziel))))
                     best = &x;
             return best;
         };
-        const m::SchwelleDerSpitze *sa = naechste(ta), *sb = naechste(tb);
-        if (!sa || !sb || std::abs(1200.0 * std::log2(sa->spitze.hz / ziel)) > 150.0)
+        const m::PeakThreshold *sa = naechste(ta), *sb = naechste(tb);
+        if (!sa || !sb || std::abs(1200.0 * std::log2(sa->peak.hz / ziel)) > 150.0)
         {
             ++v.fehlt;
             o << "  " << n << ": fehlt\n";
@@ -245,11 +245,11 @@ SchwellenVergleich schwellenBA(const std::function<Complex(double)>& za, const s
         // der Faktor je am eigenen Tal (wie die Probe S252); der Ton an derselben Lippenfrequenz — die Taeler liegen auf
         // einem Raster von 0,5 % (8,6 Cent), und der Ton an der Schwelle folgt f_L (S269: 6,3 / 6,5 Cent waren ein
         // Rasterschritt, mit beiden Abschluessen)
-        const double faktor = sb->schwelle.druckPa / sa->schwelle.druckPa;
-        const m::Schwelle bGleich = m::schwelleBei(rb, l, sa->schwelle.lippeHz);
-        const double c = bGleich.druckPa > 0.0 ? 1200.0 * std::log2(bGleich.hz / sa->schwelle.hz) : 1e9;
-        o << "  " << n << ": A " << sa->schwelle.druckPa << " Pa bei f_L " << sa->schwelle.lippeHz << " Hz, Ton " << sa->schwelle.hz
-          << " Hz | B/A " << faktor << " (Tal von B " << 1200.0 * std::log2(sb->schwelle.lippeHz / sa->schwelle.lippeHz)
+        const double faktor = sb->threshold.pressurePa / sa->threshold.pressurePa;
+        const m::Threshold bGleich = m::thresholdAt(rb, l, sa->threshold.lipHz);
+        const double c = bGleich.pressurePa > 0.0 ? 1200.0 * std::log2(bGleich.hz / sa->threshold.hz) : 1e9;
+        o << "  " << n << ": A " << sa->threshold.pressurePa << " Pa bei f_L " << sa->threshold.lipHz << " Hz, Ton " << sa->threshold.hz
+          << " Hz | B/A " << faktor << " (Tal von B " << 1200.0 * std::log2(sb->threshold.lipHz / sa->threshold.lipHz)
           << " Cent daneben); an f_L von A: Ton " << c << " Cent\n";
         v.faktor = std::max(v.faktor, std::max(faktor, 1.0 / faktor));
         v.cent = std::max(v.cent, std::abs(c));
@@ -262,34 +262,34 @@ SchwellenVergleich schwellenBA(const std::function<Complex(double)>& za, const s
 
 TEST_CASE("InstrumentModels 34m-7a Abschluss ohne Flansch nach Silva u. a. 2009")
 {
-    Bohrung b;
-    b.abschnitte = {{0.1, 0.01, 0.01}};
-    const Luft luft;
-    const double zc = luft.dichte * luft.schall / (kPi * 0.01 * 0.01);
-    const auto zBei = [&](Abschluss art, double ka) {
-        b.ende = art;
-        return abschlussImpedanz(b, ka * luft.schall / (2.0 * kPi * 0.01), luft) / zc;
+    Bore b;
+    b.sections = {{0.1, 0.01, 0.01}};
+    const Air luft;
+    const double zc = luft.density * luft.speedOfSound / (kPi * 0.01 * 0.01);
+    const auto zBei = [&](Termination art, double ka) {
+        b.end = art;
+        return terminationImpedance(b, ka * luft.speedOfSound / (2.0 * kPi * 0.01), luft) / zc;
     };
     // kleine ka: wie die Naeherung Levine–Schwinger
-    const Complex klein = zBei(Abschluss::Unbeflanscht, 0.01), alt = zBei(Abschluss::Offen, 0.01);
+    const Complex klein = zBei(Termination::Unflanged, 0.01), alt = zBei(Termination::Open, 0.01);
     CHECK(std::abs(klein - alt) < 1e-3 * std::abs(alt));
     // die Werte der Probe S252 (…_S252_abschluss_schleife.txt, Grenzfaelle Z / Z_c, auf drei Stellen gedruckt)
     const auto gleich = [](Complex z, double re, double im) { return std::abs(z.real() - re) < 6e-4 && std::abs(z.imag() - im) < 6e-4; };
-    CHECK(gleich(zBei(Abschluss::Unbeflanscht, 0.1), 0.00250, 0.06130));
-    CHECK(gleich(zBei(Abschluss::Unbeflanscht, 1.0), 0.240, 0.562));
-    CHECK(gleich(zBei(Abschluss::Unbeflanscht, 3.0), 1.053, 0.314));
-    CHECK(gleich(zBei(Abschluss::Unbeflanscht, 10.0), 0.994, 0.000));
+    CHECK(gleich(zBei(Termination::Unflanged, 0.1), 0.00250, 0.06130));
+    CHECK(gleich(zBei(Termination::Unflanged, 1.0), 0.240, 0.562));
+    CHECK(gleich(zBei(Termination::Unflanged, 3.0), 1.053, 0.314));
+    CHECK(gleich(zBei(Termination::Unflanged, 10.0), 0.994, 0.000));
     // passiv ueber den ganzen Bereich, gegen Z_c fuer grosse ka
     double kleinsterRe = 1e9;
-    for (double ka = 0.0; ka <= 30.0; ka += 0.01) kleinsterRe = std::min(kleinsterRe, zBei(Abschluss::Unbeflanscht, ka).real());
+    for (double ka = 0.0; ka <= 30.0; ka += 0.01) kleinsterRe = std::min(kleinsterRe, zBei(Termination::Unflanged, ka).real());
     CHECK(kleinsterRe >= 0.0);
-    CHECK(std::abs(zBei(Abschluss::Unbeflanscht, 30.0) - 1.0) < 0.01);
+    CHECK(std::abs(zBei(Termination::Unflanged, 30.0) - 1.0) < 0.01);
 }
 
 TEST_CASE("InstrumentModels 34m-7a Eingangsglied der Posaune")
 {
-    const GeteilteBohrung p = blech::posauneConn88H();
-    const Eingangsglied g = eingangsglied(p.eingang, p.zylinderRadiusM, kRate, 512);
+    const SplitBore p = brass::tromboneConn88H();
+    const InputTerm g = inputTerm(p.input, p.cylinderRadiusM, kRate, 512);
     REQUIRE(g.zz.size() == 512);
     REQUIRE(g.zr.size() == 512);
     REQUIRE(g.tu.size() == 512);
@@ -307,8 +307,8 @@ TEST_CASE("InstrumentModels 34m-7a Eingangsglied der Posaune")
 TEST_CASE("InstrumentModels 34m-7a Schleife gegen die genaue Impedanz: Posaune und Trompete")
 {
     {
-        const Schleife s = baue(blech::posauneConn88H(), 0.0, blech::kZugConn88HM);
-        for (const double zusatz : {0.0, 0.265, 0.53, blech::kZugConn88HM})
+        const Schleife s = baue(brass::tromboneConn88H(), 0.0, brass::kSlideConn88HM);
+        for (const double zusatz : {0.0, 0.265, 0.53, brass::kSlideConn88HM})
         {
             const Abweichung a = schleifeGegenGenau(s, zusatz, 820.0, 12, "Posaune Conn 88H");
             CHECK(a.cent <= 5.0);
@@ -316,8 +316,8 @@ TEST_CASE("InstrumentModels 34m-7a Schleife gegen die genaue Impedanz: Posaune u
         }
     }
     {
-        const Schleife s = baue(blech::trompeteSmithWatkins(), 0.0, blech::kAlleVentileM);
-        for (const double zusatz : {0.0, 0.5 * blech::kAlleVentileM, blech::kAlleVentileM})
+        const Schleife s = baue(brass::trumpetSmithWatkins(), 0.0, brass::kAllValvesM);
+        for (const double zusatz : {0.0, 0.5 * brass::kAllValvesM, brass::kAllValvesM})
         {
             const Abweichung a = schleifeGegenGenau(s, zusatz, 1250.0, 8, "Trompete Smith-Watkins");
             CHECK(a.cent <= 5.0);
@@ -328,27 +328,27 @@ TEST_CASE("InstrumentModels 34m-7a Schleife gegen die genaue Impedanz: Posaune u
 
 TEST_CASE("InstrumentModels 34m-7a Wellenschleife im Zeitschritt gleich der Rechnung im Frequenzbereich")
 {
-    const Schleife s = baue(blech::posauneConn88H(), 0.0, blech::kZugConn88HM);
+    const Schleife s = baue(brass::tromboneConn88H(), 0.0, brass::kSlideConn88HM);
     const std::vector<double> frequenzen = {58.0, 113.0, 175.3, 234.2, 298.9, 355.2, 475.3, 598.8, 718.9};
     for (const double w : {0.0, 0.5})
     {
-        const double zusatz = w * blech::kZugConn88HM;
-        const double zylL = s.bohrung.zylinderLaengeM + zusatz;
-        Wellenschleife schleife(s.glied, s.a, zylL, kRate);
-        schleife.setzeZweitSatz(s.b);
-        schleife.setzeMischung(w);
+        const double zusatz = w * brass::kSlideConn88HM;
+        const double zylL = s.bohrung.cylinderLengthM + zusatz;
+        WaveLoop schleife(s.glied, s.a, zylL, kRate);
+        schleife.setSecondSet(s.b);
+        schleife.setMix(w);
         // der Druck an der Lippe auf einen Fluss-Impuls (1 m³/s in einem Takt), 2^17 Takte
         std::vector<double> p(std::size_t{1} << 17);
         for (std::size_t i = 0; i < p.size(); ++i)
         {
             const double u = i == 0 ? 1.0 : 0.0;
-            p[i] = schleife.vorher() + schleife.durchgriff() * u;
-            (void)schleife.nachher(u);
+            p[i] = schleife.previous() + schleife.passThrough() * u;
+            (void)schleife.after(u);
         }
         double groesste = 0.0;
         for (const double f : frequenzen)
         {
-            const Complex zt = dft(p, f), zf = schleifenImpedanz(s.glied, s.a, s.b, w, zylL, f, kRate);
+            const Complex zt = dft(p, f), zf = loopImpedance(s.glied, s.a, s.b, w, zylL, f, kRate);
             groesste = std::max(groesste, std::abs(zt / zf - 1.0));
         }
         MESSAGE("Mischung " << w << ", Zylinder " << zylL << " m: groesste relative Abweichung Zeitschritt gegen Frequenzbereich " << groesste);
@@ -357,47 +357,47 @@ TEST_CASE("InstrumentModels 34m-7a Wellenschleife im Zeitschritt gleich der Rech
         CHECK(groesste < 0.05);
     }
     // ein Takt ohne Fluss nach Ruhe gibt nichts
-    Wellenschleife ruhig(s.glied, s.a, s.bohrung.zylinderLaengeM, kRate);
-    for (int i = 0; i < 100; ++i) (void)ruhig.nachher(0.0);
-    CHECK(ruhig.vorher() == 0.0);
+    WaveLoop ruhig(s.glied, s.a, s.bohrung.cylinderLengthM, kRate);
+    for (int i = 0; i < 100; ++i) (void)ruhig.after(0.0);
+    CHECK(ruhig.previous() == 0.0);
 }
 
 TEST_CASE("InstrumentModels 34m-10c Wellenschleife: die Laufstrecke als Huelle bildet Stoesse und gibt sie rechtzeitig aus")
 {
     // SS1 a (S277): ein starker Fluss bei geschmetterter Ausbreitung bildet je Periode einen Stoss; jeder Sprung und jeder
     // steile Knick kommt mit seinem ganzen bandbegrenzten Beitrag (Vorgriff in der Laufzeit), die Ausgabe bleibt endlich
-    const Schleife s = baue(blech::posauneConn88H(), 0.0, blech::kZugConn88HM);
-    Wellenschleife schleife(s.glied, s.a, s.bohrung.zylinderLaengeM, kRate);
-    schleife.setzeNichtlinear(1.2);
+    const Schleife s = baue(brass::tromboneConn88H(), 0.0, brass::kSlideConn88HM);
+    WaveLoop schleife(s.glied, s.a, s.bohrung.cylinderLengthM, kRate);
+    schleife.setNonlinear(1.2);
     double groesste = 0.0;
     for (int i = 0; i < kRate / 2; ++i)
     {
         const double u = 1e-2 * std::max(0.0, std::sin(2.0 * std::numbers::pi * 233.0 * i / kRate));
-        const double p = schleife.nachher(u);
+        const double p = schleife.after(u);
         REQUIRE(std::isfinite(p));
         groesste = std::max(groesste, std::abs(p));
     }
-    MESSAGE("Stoesse " << schleife.stoesse() << ", zu spaet " << schleife.verworfen() << ", groesster Druck " << groesste << " Pa");
-    CHECK(schleife.stoesse() > 0);
-    CHECK(schleife.verworfen() == 0);
+    MESSAGE("Stoesse " << schleife.shocks() << ", zu spaet " << schleife.discarded() << ", groesster Druck " << groesste << " Pa");
+    CHECK(schleife.shocks() > 0);
+    CHECK(schleife.discarded() == 0);
     // linear (β = 0) entsteht kein Stoss
-    Wellenschleife linear(s.glied, s.a, s.bohrung.zylinderLaengeM, kRate);
+    WaveLoop linear(s.glied, s.a, s.bohrung.cylinderLengthM, kRate);
     for (int i = 0; i < kRate / 2; ++i)
-        (void)linear.nachher(2e-3 * std::max(0.0, std::sin(2.0 * std::numbers::pi * 233.0 * i / kRate)));
-    CHECK(linear.stoesse() == 0);
+        (void)linear.after(2e-3 * std::max(0.0, std::sin(2.0 * std::numbers::pi * 233.0 * i / kRate)));
+    CHECK(linear.shocks() == 0);
 }
 
 TEST_CASE("InstrumentModels 34m-7a Alphorn: Pole aus der Uebertragung, komplexe Residuen, Ausgangsbank")
 {
     // seit 34m-10g-3 an der gespielten Bohrung: Luft der Vorlage (LF1 a), Laenge nach LF2 a
-    const blech::BlechSpiel vorgabe = blech::baueVorgabeAlphorn();
-    const Bohrung b = blech::alphorn();
-    const Luft luft = vorgabe.luft();
+    const brass::BrassPerformance vorgabe = brass::buildDefaultAlphorn();
+    const Bore b = brass::alphorn();
+    const Air luft = vorgabe.air();
     const auto start = std::chrono::steady_clock::now();
-    const std::vector<UebertragungsPol> pole = poleAusUebertragung(b, 6000.0, 0.25, luft);
+    const std::vector<TransferPole> pole = polesFromTransfer(b, 6000.0, 0.25, luft);
     const double sPole = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
-    std::vector<UebertragungsPol> bank;
-    for (const UebertragungsPol& p : pole)
+    std::vector<TransferPole> bank;
+    for (const TransferPole& p : pole)
         if (p.hz < 6000.0) bank.push_back(p);
     // mit dem Abschluss nach Silva traegt |H| ueber rund 2 kHz weniger Spitzen (Probe S252 mit `Offen`: 125)
     MESSAGE("Pole unter 6 kHz: " << bank.size() << " (bis S292 117 bei 3,422 m und 20 Grad), gesucht in " << sPole << " s");
@@ -405,29 +405,29 @@ TEST_CASE("InstrumentModels 34m-7a Alphorn: Pole aus der Uebertragung, komplexe 
 
     // --- Eingangsimpedanz nach RT3 e: alle Pole unter 6 kHz (`modalPoles` 117 des Alphorns), darueber ein Hochpass mit
     // der Ecke beim halben letzten Pol, der im Mittel die genaue Re Z bis 20 kHz traegt
-    const std::vector<UebertragungsPol>& unten = bank;
-    const auto zGenau = [&](double f) { return eingangsImpedanz(b, f, luft); };
-    const double rest = mittlererRealteil(zGenau, unten.back().hz, 20000.0);
+    const std::vector<TransferPole>& unten = bank;
+    const auto zGenau = [&](double f) { return inputImpedance(b, f, luft); };
+    const double rest = meanRealPart(zGenau, unten.back().hz, 20000.0);
     const double ecke = 0.5 * unten.back().hz;
     double kRest = 0.0;
-    const Modensumme z = passeResiduenMitHochpass(unten, zGenau, 30.0, unten.back().hz, kRate, rest, ecke, &kRest);
+    const ModeSum z = fitResidualsWithHighPass(unten, zGenau, 30.0, unten.back().hz, kRate, rest, ecke, &kRest);
     double wo = 0.0;
-    const double klein = kleinsterRealteil(z, 10.0, 24000.0, 2.0, &wo);
-    MESSAGE("kleinster Realteil 10 Hz-24 kHz " << klein / 1e6 << " MOhm bei " << wo << " Hz; Durchgriff " << z.durchgriff() / 1e6
+    const double klein = smallestRealPart(z, 10.0, 24000.0, 2.0, &wo);
+    MESSAGE("kleinster Realteil 10 Hz-24 kHz " << klein / 1e6 << " MOhm bei " << wo << " Hz; Durchgriff " << z.passThrough() / 1e6
                                                << " MOhm; Rest ueber dem Band " << rest / 1e6 << " MOhm, K " << kRest / 1e6
                                                << " MOhm (Probe S274: +0,029 MOhm, Rest 1,692, K 2,0)");
     CHECK(klein >= 0.0);
-    CHECK(z.durchgriff() > 0.0);
+    CHECK(z.passThrough() > 0.0);
     // RT3 e: ueber dem letzten Pol liegt Re Z_d im Mittel beim Rest, und zwar bei jeder Rate
     for (const int rate : {44100, 48000, 96000})
     {
-        const Modensumme zr = rate == kRate ? z : passeResiduenMitHochpass(unten, zGenau, 30.0, unten.back().hz, rate, rest, ecke);
-        const double mittel = mittlererRealteil([&](double f) { return zr.bei(f); }, unten.back().hz + 200.0, 0.45 * rate);
+        const ModeSum zr = rate == kRate ? z : fitResidualsWithHighPass(unten, zGenau, 30.0, unten.back().hz, rate, rest, ecke);
+        const double mittel = meanRealPart([&](double f) { return zr.at(f); }, unten.back().hz + 200.0, 0.45 * rate);
         MESSAGE("Rate " << rate << ": Re Z_d ueber dem Band im Mittel " << mittel / 1e6 << " MOhm");
         CHECK(mittel == doctest::Approx(rest).epsilon(0.05));
     }
     const std::vector<Spitze> genau = spitzenVon([&](double f) { return std::abs(zGenau(f)); }, 30.0, 1060.0);
-    const std::vector<Spitze> modal = spitzenVon([&](double f) { return std::abs(z.bei(f)); }, 30.0, 1060.0);
+    const std::vector<Spitze> modal = spitzenVon([&](double f) { return std::abs(z.at(f)); }, 30.0, 1060.0);
     const Abweichung a = vergleiche(genau, modal, 22);
     MESSAGE("Spitzen 1-22: groesste Abweichung " << a.cent << " Cent, " << a.prozent << " %\n" << a.zeilen);
     CHECK(a.cent <= 5.0);
@@ -435,13 +435,13 @@ TEST_CASE("InstrumentModels 34m-7a Alphorn: Pole aus der Uebertragung, komplexe 
 
     // --- der Kern im Zeitschritt gleich der abgetasteten Form
     {
-        ModalKern kern(z);
+        ModalCore kern(z);
         std::vector<double> p(std::size_t{1} << 18);
         for (std::size_t i = 0; i < p.size(); ++i)
         {
             const double u = i == 0 ? 1.0 : 0.0;
-            p[i] = kern.vorher() + kern.durchgriff() * u;
-            kern.nachher(u);
+            p[i] = kern.previous() + kern.passThrough() * u;
+            kern.after(u);
         }
         double groesste = 0.0;
         for (const double f : {46.0, 92.4, 185.0, 370.3, 740.0, 1017.0, 2000.0, 5000.0, 12000.0})
@@ -452,7 +452,7 @@ TEST_CASE("InstrumentModels 34m-7a Alphorn: Pole aus der Uebertragung, komplexe 
 
     // --- Schwelle B / A an den Naturtoenen 2-21 (Lippe D, am Tal je Spitze)
     {
-        const SchwellenVergleich v = schwellenBA(zGenau, [&](double f) { return z.bei(f); });
+        const SchwellenVergleich v = schwellenBA(zGenau, [&](double f) { return z.at(f); });
         MESSAGE("Schwelle B/A Naturtoene 2-21: groesster Faktor " << v.faktor << ", Ton " << v.cent << " Cent, fehlend " << v.fehlt
                                                                   << " (Probe S252: 1,03-1,20, 2,6 Cent)\n"
                                                                   << v.zeilen);
@@ -464,16 +464,16 @@ TEST_CASE("InstrumentModels 34m-7a Alphorn: Pole aus der Uebertragung, komplexe 
     // --- Ausgang nach LR27 a und RT2 a: Bank (Pole bis 6 kHz) und FIR 1024 (bei 48 kHz), gemeinsam an p(1 m)/U nach
     // LR26 a bis 0,47 · Rate
     {
-        const AbstrahlungJeFluss ziel(b, kRate, luft);
+        const RadiationPerFlow ziel(b, kRate, luft);
         const auto t0 = std::chrono::steady_clock::now();
-        const Ausgangsfilter aus = passeAusgang(bank, std::cref(ziel), 1024, kRate, 0.47 * kRate);
+        const OutputFilter aus = fitOutput(bank, std::cref(ziel), 1024, kRate, 0.47 * kRate);
         const double sAnpassen = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
         double bis12 = 0.0, woT = 0.0;
         for (const int nt : {4, 8, 12, 16})
             for (int k = 1; k * nt * kFis <= 12000.0; ++k)
             {
                 const double f = k * nt * kFis;
-                const double db = 20.0 * std::log10(std::abs(aus.bei(f)) / std::abs(ziel(f)));
+                const double db = 20.0 * std::log10(std::abs(aus.at(f)) / std::abs(ziel(f)));
                 if (std::abs(db) > std::abs(bis12))
                 {
                     bis12 = db;
@@ -481,20 +481,20 @@ TEST_CASE("InstrumentModels 34m-7a Alphorn: Pole aus der Uebertragung, komplexe 
                 }
             }
         double hoch = 0.0;
-        for (double f = 12000.0; f <= 0.47 * kRate; f += 7.0) hoch = std::max(hoch, std::abs(20.0 * std::log10(std::abs(aus.bei(f)) / std::abs(ziel(f)))));
+        for (double f = 12000.0; f <= 0.47 * kRate; f += 7.0) hoch = std::max(hoch, std::abs(20.0 * std::log10(std::abs(aus.at(f)) / std::abs(ziel(f)))));
         MESSAGE("Ausgang (LR27 a, RT2 a): Teiltoene der Naturtoene 4, 8, 12, 16 bis 12 kHz groesster Fehler " << bis12 << " dB bei " << woT
                                                                                                     << " Hz; 12-22,56 kHz " << hoch << " dB (Messfall S269 bis 20 kHz: 0,18 / 0,02); angepasst in "
                                                                                                     << sAnpassen << " s");
         CHECK(std::abs(bis12) <= 0.5);
         CHECK(hoch <= 0.5);
         // der Ausgang im Zeitschritt gleich der abgetasteten Form (die Bank nach 2^16 Takten abgeschnitten)
-        Rohrausgang zeit(aus);
+        TubeOutput zeit(aus);
         std::vector<double> y(std::size_t{1} << 16);
-        for (std::size_t i = 0; i < y.size(); ++i) y[i] = zeit.schritt(i == 0 ? 1.0 : 0.0);
+        for (std::size_t i = 0; i < y.size(); ++i) y[i] = zeit.step(i == 0 ? 1.0 : 0.0);
         double groesste = 0.0;
         for (const double f : {92.4, 740.0, 2000.0, 4500.0, 9000.0, 15000.0})
         {
-            const Complex form = abgeschnitten(aus.bank, f, y.size()) + firAntwort(aus.fir, f, kRate);
+            const Complex form = abgeschnitten(aus.bank, f, y.size()) + firResponse(aus.fir, f, kRate);
             groesste = std::max(groesste, std::abs(dft(y, f) / form - 1.0));
         }
         MESSAGE("Rohrausgang gegen die abgetastete Form: groesste relative Abweichung " << groesste);
@@ -504,35 +504,35 @@ TEST_CASE("InstrumentModels 34m-7a Alphorn: Pole aus der Uebertragung, komplexe 
 
 TEST_CASE("InstrumentModels 34m-7a Abstrahlfilter nach LR26 a: Leistung ueber alle Richtungen, minimalphasig")
 {
-    const Luft luft;
+    const Air luft;
     // der Faktor: bei kleinem ka 1, geschlossen ueberall 1, nie ueber 1 (die Leistung waechst langsamer als der Monopol)
-    const Bohrung posaune = blech::posauneConn88H().rest;
-    const std::vector<Complex> f = abstrahlFaktor(posaune, kRate);
-    const auto bin = [&](double hz) { return f[static_cast<std::size_t>(std::lround(hz * static_cast<double>(kFestFft) / kRate))]; };
+    const Bore posaune = brass::tromboneConn88H().rest;
+    const std::vector<Complex> f = radiationFactor(posaune, kRate);
+    const auto bin = [&](double hz) { return f[static_cast<std::size_t>(std::lround(hz * static_cast<double>(kFixedFft) / kRate))]; };
     MESSAGE("|Faktor| Posaune bei 0,1 / 1 / 2 / 4 / 8 kHz: " << std::abs(bin(100.0)) << " / " << std::abs(bin(1000.0)) << " / " << std::abs(bin(2000.0))
                                                              << " / " << std::abs(bin(4000.0)) << " / " << std::abs(bin(8000.0)));
     CHECK(std::abs(std::abs(bin(100.0)) - 1.0) < 0.01);  // der Betrag; die Phase des minimalphasigen Faktors ist dort klein, nicht null
     CHECK(20.0 * std::log10(std::abs(bin(4000.0))) == doctest::Approx(-12.05).epsilon(0.01));
-    Bohrung zu = posaune;
-    zu.ende = Abschluss::Geschlossen;
-    for (const Complex& x : abstrahlFaktor(zu, kRate)) CHECK(x == Complex(1.0, 0.0));
+    Bore zu = posaune;
+    zu.end = Termination::Closed;
+    for (const Complex& x : radiationFactor(zu, kRate)) CHECK(x == Complex(1.0, 0.0));
 
     // das FIR 512 gegen das Ziel iωρ/(4π)·U_Ende·Faktor je p⁺, Teiltoene 1-40 von B♭2 und F3 bis 7 kHz
-    for (const auto& [name, g] : {std::pair<std::string, GeteilteBohrung>{"Posaune", blech::posauneConn88H()}, {"Trompete", blech::trompeteSmithWatkins()}})
+    for (const auto& [name, g] : {std::pair<std::string, SplitBore>{"Posaune", brass::tromboneConn88H()}, {"Trompete", brass::trumpetSmithWatkins()}})
     {
-        const SchleifenFilter sf = schleifenFilterFest(g.rest, g.zylinderRadiusM, g.zylinderLaengeM, kRate, 2048, 512);
-        const std::vector<Complex> faktor = abstrahlFaktor(g.rest, kRate);
-        const double zc = luft.dichte * luft.schall / (kPi * g.zylinderRadiusM * g.zylinderRadiusM);
+        const LoopFilter sf = fixedLoopFilter(g.rest, g.cylinderRadiusM, g.cylinderLengthM, kRate, 2048, 512);
+        const std::vector<Complex> faktor = radiationFactor(g.rest, kRate);
+        const double zc = luft.density * luft.speedOfSound / (kPi * g.cylinderRadiusM * g.cylinderRadiusM);
         const auto zielBei = [&](double hz) {
-            const Kettenmatrix km = kettenmatrix(g.rest, hz, luft);
-            const Complex zl = abschlussImpedanz(g.rest, hz, luft);
+            const ChainMatrix km = chainMatrix(g.rest, hz, luft);
+            const Complex zl = terminationImpedance(g.rest, hz, luft);
             const Complex z = (km.a * zl + km.b) / (km.c * zl + km.d);
             const Complex refl = (z - zc) / (z + zc);
-            const Complex gw = wellenzahl(g.zylinderRadiusM, hz, luft, true) - Complex(0.0, 2.0 * kPi * hz / luft.schall);
-            const Complex uEnde = (-km.c * (1.0 + refl) + km.a * (1.0 - refl) / zc) * std::exp(-gw * g.zylinderLaengeM);
-            const double x = hz * static_cast<double>(kFestFft) / kRate;
+            const Complex gw = wavenumber(g.cylinderRadiusM, hz, luft, true) - Complex(0.0, 2.0 * kPi * hz / luft.speedOfSound);
+            const Complex uEnde = (-km.c * (1.0 + refl) + km.a * (1.0 - refl) / zc) * std::exp(-gw * g.cylinderLengthM);
+            const double x = hz * static_cast<double>(kFixedFft) / kRate;
             const auto k = static_cast<std::size_t>(x);
-            return Complex(0.0, 2.0 * kPi * hz) * luft.dichte / (4.0 * kPi) * uEnde *
+            return Complex(0.0, 2.0 * kPi * hz) * luft.density / (4.0 * kPi) * uEnde *
                    (faktor[k] + (x - static_cast<double>(k)) * (faktor[k + 1] - faktor[k]));
         };
         double fehler = 0.0;
@@ -540,7 +540,7 @@ TEST_CASE("InstrumentModels 34m-7a Abstrahlfilter nach LR26 a: Leistung ueber al
             for (int k = 1; k <= 40 && k * grund < 7000.0; ++k)
             {
                 const double hz = k * grund;
-                fehler = std::max(fehler, std::abs(20.0 * std::log10(std::abs(firAntwort(sf.abstrahlung, hz, kRate)) / std::abs(zielBei(hz)))));
+                fehler = std::max(fehler, std::abs(20.0 * std::log10(std::abs(firResponse(sf.radiation, hz, kRate)) / std::abs(zielBei(hz)))));
             }
         MESSAGE(name << ": FIR 512 an den Teiltoenen bis 7 kHz groesster Fehler " << fehler << " dB (Messfall S269: 0,23 / 0,28)");
         CHECK(fehler <= 0.5);
@@ -557,36 +557,36 @@ TEST_CASE("InstrumentModels 34m-7a Messfall Abschluss, Ausgangsbank, Abstrahlung
     }
     std::ofstream md(ziel);
     REQUIRE(md.good());
-    const Luft luft;
+    const Air luft;
     md << "# 34m-7a Messfall: Abschluss, Ausgangsbank, Abstrahlung\n\n"
        << "Erzeugt von `test_InstrumentModelsBlechBausteine.cpp` (LUMIVIZ_34M7A_MESSUNG). Alphorn nach `blech::alphorn()`,\n"
        << "Lippe D; A = genaue Eingangsimpedanz, B = 32 Pole mit komplexen Residuen, angepasst bis zum letzten Pol.\n";
 
     // --- 1. Alphorn mit beiden Abschluessen
-    std::vector<UebertragungsPol> poleSilva;
-    for (const Abschluss art : {Abschluss::Offen, Abschluss::Unbeflanscht})
+    std::vector<TransferPole> poleSilva;
+    for (const Termination art : {Termination::Open, Termination::Unflanged})
     {
-        Bohrung b = blech::alphorn();
-        b.ende = art;
-        const char* name = art == Abschluss::Offen ? "Offen (Levine–Schwinger, kleine ka)" : "Unbeflanscht (Silva u. a. 2009)";
-        const std::vector<UebertragungsPol> pole = poleAusUebertragung(b, 10000.0);
-        if (art == Abschluss::Unbeflanscht) poleSilva = pole;
+        Bore b = brass::alphorn();
+        b.end = art;
+        const char* name = art == Termination::Open ? "Offen (Levine–Schwinger, kleine ka)" : "Unbeflanscht (Silva u. a. 2009)";
+        const std::vector<TransferPole> pole = polesFromTransfer(b, 10000.0);
+        if (art == Termination::Unflanged) poleSilva = pole;
         md << "\n## 1. Abschluss " << name << "\n\nPole bis 1,5 / 5 / 6 / 8 / 10 kHz:";
         for (const double g : {1500.0, 5000.0, 6000.0, 8000.0, 10000.0})
-            md << " " << std::count_if(pole.begin(), pole.end(), [&](const UebertragungsPol& p) { return p.hz < g; });
+            md << " " << std::count_if(pole.begin(), pole.end(), [&](const TransferPole& p) { return p.hz < g; });
         md << "\n\nGueten der Pole 16–40:";
         for (std::size_t i = 15; i < 40 && i < pole.size(); ++i) md << " " << std::lround(pole[i].hz) << " Hz Q " << pole[i].q << ";";
-        std::vector<UebertragungsPol> unten;
-        for (const UebertragungsPol& p : pole)
+        std::vector<TransferPole> unten;
+        for (const TransferPole& p : pole)
             if (p.hz < 1500.0) unten.push_back(p);
-        const auto zGenau = [&](double f) { return eingangsImpedanz(b, f); };
-        const Modensumme z = passeResiduen(unten, zGenau, 30.0, unten.back().hz, kRate);
+        const auto zGenau = [&](double f) { return inputImpedance(b, f); };
+        const ModeSum z = fitResiduals(unten, zGenau, 30.0, unten.back().hz, kRate);
         double wo = 0.0;
-        const double klein = kleinsterRealteil(z, 10.0, 24000.0, 2.0, &wo);
+        const double klein = smallestRealPart(z, 10.0, 24000.0, 2.0, &wo);
         const Abweichung a = vergleiche(spitzenVon([&](double f) { return std::abs(zGenau(f)); }, 30.0, 1060.0),
-                                        spitzenVon([&](double f) { return std::abs(z.bei(f)); }, 30.0, 1060.0), 22);
-        const SchwellenVergleich v = schwellenBA(zGenau, [&](double f) { return z.bei(f); });
-        md << "\n\nB: kleinster Realteil " << klein / 1e6 << " MOhm bei " << wo << " Hz, Durchgriff " << z.durchgriff() / 1e6
+                                        spitzenVon([&](double f) { return std::abs(z.at(f)); }, 30.0, 1060.0), 22);
+        const SchwellenVergleich v = schwellenBA(zGenau, [&](double f) { return z.at(f); });
+        md << "\n\nB: kleinster Realteil " << klein / 1e6 << " MOhm bei " << wo << " Hz, Durchgriff " << z.passThrough() / 1e6
            << " MOhm; Spitzen 1–22 hoechstens " << a.cent << " Cent, " << a.prozent << " %; Schwelle B/A hoechstens Faktor " << v.faktor
            << ", Ton " << v.cent << " Cent, fehlend " << v.fehlt << "\n\n```\n"
            << v.zeilen << "```\n";
@@ -594,19 +594,19 @@ TEST_CASE("InstrumentModels 34m-7a Messfall Abschluss, Ausgangsbank, Abstrahlung
     }
 
     // --- 2. Ausgangsbank (Silva): Pole bis g, angepasst bis f
-    const Bohrung b = blech::alphorn();
-    const auto ueb = [&](double f) { return Complex(0.0, 2.0 * kPi * f) * luft.dichte / (4.0 * kPi) * uebertragungZumEnde(b, f, luft); };
+    const Bore b = brass::alphorn();
+    const auto ueb = [&](double f) { return Complex(0.0, 2.0 * kPi * f) * luft.density / (4.0 * kPi) * transferToEnd(b, f, luft); };
     md << "\n## 2. Ausgangsbank p(1 m)/U = iωρ/(4π)·H, Abschluss nach Silva\n\n"
        << "| Pole bis | angepasst bis | Moden | Teiltoene ≤ 5 kHz | Teiltoene ≤ 8 kHz | Raster 40–5000 Hz rms / groesster | ueber der Anpassung bis 12 kHz | 12–23 kHz |\n"
        << "|---|---|---|---|---|---|---|---|\n";
     for (const auto& [polBis, fitBis] : {std::pair{6000.0, 5200.0}, std::pair{6000.0, 6000.0}, std::pair{8000.0, 5200.0}, std::pair{8000.0, 7200.0},
                                          std::pair{8000.0, 8000.0}, std::pair{10000.0, 8000.0}, std::pair{10000.0, 9200.0}})
     {
-        std::vector<UebertragungsPol> teil;
-        for (const UebertragungsPol& p : poleSilva)
+        std::vector<TransferPole> teil;
+        for (const TransferPole& p : poleSilva)
             if (p.hz < polBis) teil.push_back(p);
-        const Modensumme aus = passeResiduen(teil, ueb, 30.0, fitBis, kRate);
-        const auto db = [&](double f) { return 20.0 * std::log10(std::abs(aus.bei(f)) / std::abs(ueb(f))); };
+        const ModeSum aus = fitResiduals(teil, ueb, 30.0, fitBis, kRate);
+        const auto db = [&](double f) { return 20.0 * std::log10(std::abs(aus.at(f)) / std::abs(ueb(f))); };
         double t5 = 0.0, t8 = 0.0;
         for (const int n : {4, 8, 12, 16})
             for (int k = 1; k * n * kFis <= 8000.0; ++k)
@@ -637,23 +637,23 @@ TEST_CASE("InstrumentModels 34m-7a Messfall Abschluss, Ausgangsbank, Abstrahlung
        << "Verhaeltnis der Pegel in dB, 4πc·Re Z_L/(ρω²), am Radius des Endes.\n\n| Instrument | Abschluss | 0,5 | 1 | 2 | 4 | 8 | 12 kHz |\n|---|---|---|---|---|---|---|---|\n";
     const std::pair<const char*, double> enden[3] = {{"Posaune (108,6 mm)", 0.10860}, {"Trompete (63,5 mm)", 0.063502}, {"Alphorn (89,5 mm)", 0.0895}};
     for (const auto& [name, r] : enden)
-        for (const Abschluss art : {Abschluss::Offen, Abschluss::Unbeflanscht})
+        for (const Termination art : {Termination::Open, Termination::Unflanged})
         {
-            Bohrung e;
-            e.abschnitte = {{0.1, r, r}};
-            e.ende = art;
-            md << "| " << name << " | " << (art == Abschluss::Offen ? "Offen" : "Silva") << " |";
+            Bore e;
+            e.sections = {{0.1, r, r}};
+            e.end = art;
+            md << "| " << name << " | " << (art == Termination::Open ? "Offen" : "Silva") << " |";
             for (const double f : {500.0, 1000.0, 2000.0, 4000.0, 8000.0, 12000.0})
             {
                 const double w = 2.0 * kPi * f;
-                md << " " << 10.0 * std::log10(4.0 * kPi * luft.schall * abschlussImpedanz(e, f, luft).real() / (luft.dichte * w * w)) << " |";
+                md << " " << 10.0 * std::log10(4.0 * kPi * luft.speedOfSound * terminationImpedance(e, f, luft).real() / (luft.density * w * w)) << " |";
             }
             md << "\n";
         }
     md.flush();
 
     // --- 4. Abstrahlfilter der Schleife: Monopol gegen Leistung (LR26 a), je FIR 512 gegen das eigene Ziel
-    const std::size_t n = kFestFft;
+    const std::size_t n = kFixedFft;
     const auto aDb = [](double f) {
         const double f2 = f * f;
         const double ra = 12194.0 * 12194.0 * f2 * f2 /
@@ -667,28 +667,28 @@ TEST_CASE("InstrumentModels 34m-7a Messfall Abschluss, Ausgangsbank, Abstrahlung
        << "(Abschluss `Offen`, Monopol, wie `schleifenFilter`).\n\n"
        << "| Instrument | Ziel | FIR 512 an den Teiltoenen | Pegel A Eck 700 Hz −6 / −12 | Eck 1500 Hz −6 / −12 | Eck 2500 Hz −6 / −12 |\n"
        << "|---|---|---|---|---|---|\n";
-    const std::pair<const char*, GeteilteBohrung> schleifen[2] = {{"Posaune", blech::posauneConn88H()}, {"Trompete", blech::trompeteSmithWatkins()}};
+    const std::pair<const char*, SplitBore> schleifen[2] = {{"Posaune", brass::tromboneConn88H()}, {"Trompete", brass::trumpetSmithWatkins()}};
     for (const auto& [name, g] : schleifen)
     {
-        const double zc = luft.dichte * luft.schall / (kPi * g.zylinderRadiusM * g.zylinderRadiusM);
+        const double zc = luft.density * luft.speedOfSound / (kPi * g.cylinderRadiusM * g.cylinderRadiusM);
         /// U_Ende je p⁺ mit den Verlusten des Zylinders, je Abschluss.
-        const auto uEnde = [&](const Bohrung& rest, double hz) {
-            const Kettenmatrix km = kettenmatrix(rest, hz, luft);
-            const Complex zl = abschlussImpedanz(rest, hz, luft);
+        const auto uEnde = [&](const Bore& rest, double hz) {
+            const ChainMatrix km = chainMatrix(rest, hz, luft);
+            const Complex zl = terminationImpedance(rest, hz, luft);
             const Complex z = (km.a * zl + km.b) / (km.c * zl + km.d);
             const Complex refl = (z - zc) / (z + zc);
             const Complex p1 = 1.0 + refl, u1 = (1.0 - refl) / zc;
-            const Complex gw = wellenzahl(g.zylinderRadiusM, hz, luft, true) - Complex(0.0, 2.0 * kPi * hz / luft.schall);
-            return (-km.c * p1 + km.a * u1) * std::exp(-gw * g.zylinderLaengeM);
+            const Complex gw = wavenumber(g.cylinderRadiusM, hz, luft, true) - Complex(0.0, 2.0 * kPi * hz / luft.speedOfSound);
+            return (-km.c * p1 + km.a * u1) * std::exp(-gw * g.cylinderLengthM);
         };
-        Bohrung heute = g.rest;
-        heute.ende = Abschluss::Offen;
-        const std::vector<Complex> faktor = abstrahlFaktor(g.rest, kRate);
+        Bore heute = g.rest;
+        heute.end = Termination::Open;
+        const std::vector<Complex> faktor = radiationFactor(g.rest, kRate);
         std::vector<Complex> mono(n / 2 + 1), alt(n / 2 + 1), leistung(n / 2 + 1);
         for (std::size_t k = 0; k <= n / 2; ++k)
         {
             const double hz = std::max(1e-3, static_cast<double>(k) * kRate / static_cast<double>(n));
-            const Complex iw(0.0, 2.0 * kPi * hz * luft.dichte / (4.0 * kPi));
+            const Complex iw(0.0, 2.0 * kPi * hz * luft.density / (4.0 * kPi));
             mono[k] = iw * uEnde(g.rest, hz);
             alt[k] = iw * uEnde(heute, hz);
             leistung[k] = mono[k] * faktor[k];
@@ -705,13 +705,13 @@ TEST_CASE("InstrumentModels 34m-7a Messfall Abschluss, Ausgangsbank, Abstrahlung
         };
         for (const auto& [zname, s] : {std::pair<const char*, const std::vector<Complex>*>{"Monopol (Silva)", &mono}, {"Leistung (Silva)", &leistung}})
         {
-            const std::vector<double> h = firFest(*s, n, 512);
+            const std::vector<double> h = fixedFir(*s, n, 512);
             double fehler = 0.0;
             for (const double grund : {116.54, 174.61})
                 for (int k = 1; k <= 40 && k * grund < 7000.0; ++k)
                 {
                     const double f = k * grund;
-                    fehler = std::max(fehler, std::abs(20.0 * std::log10(std::abs(firAntwort(h, f, kRate)) / std::abs(amBin(*s, f)))));
+                    fehler = std::max(fehler, std::abs(20.0 * std::log10(std::abs(firResponse(h, f, kRate)) / std::abs(amBin(*s, f)))));
                 }
             md << "| " << name << " | " << zname << " | " << fehler << " |";
             for (const double eck : {700.0, 1500.0, 2500.0})
@@ -737,17 +737,17 @@ TEST_CASE("InstrumentModels 34m-7a Messfall Abschluss, Ausgangsbank, Abstrahlung
     md << "\n## 5. Ausgang des Alphorns: Bank (Pole bis 6 kHz) und FIR gemeinsam, angepasst 30 Hz–20 kHz (relativ)\n\n"
        << "| Ziel | FIR | Teiltoene ≤ 5 kHz | Teiltoene ≤ 12 kHz | Raster 40–12000 Hz rms / groesster | 12–20 kHz groesster | Multiplikationen je Takt |\n"
        << "|---|---|---|---|---|---|---|\n";
-    std::vector<UebertragungsPol> bank;
-    for (const UebertragungsPol& p : poleSilva)
+    std::vector<TransferPole> bank;
+    for (const TransferPole& p : poleSilva)
         if (p.hz < 6000.0) bank.push_back(p);
-    const AbstrahlungJeFluss leistungAlp(b, kRate, luft);
+    const RadiationPerFlow leistungAlp(b, kRate, luft);
     for (const bool alsLeistung : {false, true})
     {
         const std::function<Complex(double)> zielAlp = alsLeistung ? std::function<Complex(double)>(std::cref(leistungAlp)) : std::function<Complex(double)>(ueb);
         for (const std::size_t taps : {std::size_t{256}, std::size_t{512}, std::size_t{1024}})
         {
-            const Ausgangsfilter aus = passeAusgang(bank, zielAlp, taps, kRate);
-            const auto db = [&](double f) { return 20.0 * std::log10(std::abs(aus.bei(f)) / std::abs(zielAlp(f))); };
+            const OutputFilter aus = fitOutput(bank, zielAlp, taps, kRate);
+            const auto db = [&](double f) { return 20.0 * std::log10(std::abs(aus.at(f)) / std::abs(zielAlp(f))); };
             double t5 = 0.0, t12 = 0.0;
             for (const int nt : {4, 8, 12, 16})
                 for (int k = 1; k * nt * kFis <= 12000.0; ++k)
@@ -782,12 +782,12 @@ TEST_CASE("InstrumentModels 34m-7b Messfall Ladezeit des Alphorns (LUMIVIZ_34M7B
         MESSAGE("LUMIVIZ_34M7B_LADEZEIT=1 nicht gesetzt — nichts gemessen");
         return;
     }
-    const Bohrung b = blech::alphorn();
+    const Bore b = brass::alphorn();
     struct Lauf
     {
         double pole = 0.0, residuen = 0.0, ausgang = 0.0;
-        Modensumme z;
-        Ausgangsfilter aus;
+        ModeSum z;
+        OutputFilter aus;
     };
     const auto lauf = [&](unsigned threads) {
         setPoolMax(threads);
@@ -799,15 +799,15 @@ TEST_CASE("InstrumentModels 34m-7b Messfall Ladezeit des Alphorns (LUMIVIZ_34M7B
             t = jetzt;
             return s;
         };
-        const std::vector<UebertragungsPol> pole = poleAusUebertragung(b, 6000.0);
+        const std::vector<TransferPole> pole = polesFromTransfer(b, 6000.0);
         l.pole = bisher();
-        std::vector<UebertragungsPol> unten;
-        for (const UebertragungsPol& p : pole)
+        std::vector<TransferPole> unten;
+        for (const TransferPole& p : pole)
             if (p.hz < 1500.0) unten.push_back(p);
-        l.z = passeResiduen(unten, [&](double f) { return eingangsImpedanz(b, f); }, 30.0, unten.back().hz, kRate);
+        l.z = fitResiduals(unten, [&](double f) { return inputImpedance(b, f); }, 30.0, unten.back().hz, kRate);
         l.residuen = bisher();
-        const AbstrahlungJeFluss ziel(b, kRate);
-        l.aus = passeAusgang(pole, std::cref(ziel), 1024, kRate);
+        const RadiationPerFlow ziel(b, kRate);
+        l.aus = fitOutput(pole, std::cref(ziel), 1024, kRate);
         l.ausgang = bisher();
         setPoolMax(0);
         return l;
@@ -817,7 +817,7 @@ TEST_CASE("InstrumentModels 34m-7b Messfall Ladezeit des Alphorns (LUMIVIZ_34M7B
                                                  << eins.pole + eins.residuen + eins.ausgang << " s");
     MESSAGE("auf " << kPoolMax << " Threads: Pole " << viele.pole << " s, Residuen " << viele.residuen << " s, Ausgang " << viele.ausgang
                    << " s, zusammen " << viele.pole + viele.residuen + viele.ausgang << " s");
-    CHECK(eins.z.gewicht == viele.z.gewicht);
-    CHECK(eins.aus.bank.gewicht == viele.aus.bank.gewicht);
+    CHECK(eins.z.weight == viele.z.weight);
+    CHECK(eins.aus.bank.weight == viele.aus.bank.weight);
     CHECK(eins.aus.fir == viele.aus.fir);
 }

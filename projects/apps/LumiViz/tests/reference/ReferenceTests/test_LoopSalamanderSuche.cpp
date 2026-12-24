@@ -83,7 +83,7 @@
 #include <string>
 #include <vector>
 
-using namespace lumi::messung;
+using namespace lumi::measure;
 
 namespace
 {
@@ -113,15 +113,15 @@ double sekundenSeit(std::chrono::steady_clock::time_point t)
 /// Suchraums nach 7.5.11 (`deltaImChor` in den Werkzeugen der Probe) und 7.5.12.
 modelltest::SuchAufgabe aufgabe(const std::vector<int>& tasten, const modelltest::SuchOptionen& optionen = {})
 {
-    const std::optional<Strukturen> strukturen = liesStruktur(kStrukturDatei);
-    const std::optional<Ziele> ziele = liesZiele(kZielDatei);
+    const std::optional<Structures> strukturen = readStructure(kStrukturDatei);
+    const std::optional<Targets> ziele = readTargets(kZielDatei);
     REQUIRE(strukturen.has_value());
     REQUIRE(ziele.has_value());
     modelltest::SuchAufgabe a;
     a.tasten = tasten;
     a.strukturen = *strukturen;
     a.ziele = *ziele;
-    a.raum = modelltest::suchraum(lumi::core_models::hammer::hammerSaiteVorgabe(), tasten, a.strukturen, optionen);
+    a.raum = modelltest::suchraum(lumi::core_models::hammer::defaultHammerString(), tasten, a.strukturen, optionen);
     return a;
 }
 
@@ -146,7 +146,7 @@ std::vector<int> probeTasten(const char* variable)
 }
 
 /// Die Residuen vieler Punkte am Ton (zaehlt die Auswertungen).
-LmResiduenViele vieleAmTon(const modelltest::SuchAufgabe& a, int& auswertungen)
+LmResidualsMany vieleAmTon(const modelltest::SuchAufgabe& a, int& auswertungen)
 {
     return [&a, &auswertungen](const std::vector<std::vector<double>>& punkte) {
         std::vector<std::vector<double>> rs;
@@ -159,35 +159,35 @@ LmResiduenViele vieleAmTon(const modelltest::SuchAufgabe& a, int& auswertungen)
 /// Eine Suche am Ton mit der Jacobi-Matrix je Kurve.
 struct TonSuche
 {
-    LmErgebnis ergebnis;
-    std::vector<TastenSumme> tasten;  ///< am Ende
+    LmResult ergebnis;
+    std::vector<KeySum> tasten;  ///< am Ende
     int auswertungen = 0;             ///< alle, mit denen der Jacobi-Matrix
     double sekunden = 0.0;
 };
 
-using TonBeobachter = std::function<void(const LmIteration&, const std::vector<TastenSumme>&, double dauerS)>;
+using TonBeobachter = std::function<void(const LmIteration&, const std::vector<KeySum>&, double dauerS)>;
 
-TonSuche sucheAmTon(const modelltest::SuchAufgabe& a, const LmStart& start, const LmEinstellungen& einst, const TonBeobachter& beobachter = {})
+TonSuche sucheAmTon(const modelltest::SuchAufgabe& a, const LmStart& start, const LmSettings& einst, const TonBeobachter& beobachter = {})
 {
     TonSuche s;
     const auto anfang = std::chrono::steady_clock::now();
     auto letzte = anfang;
-    const LmRaum raum = modelltest::lmRaum(a.raum);
+    const LmSpace raum = modelltest::lmRaum(a.raum);
     const auto gruppen = modelltest::gruppenJeKurve(a.raum);
     const auto zeilen = modelltest::zeilenJeParameter(a);
-    std::map<std::vector<double>, std::vector<TastenSumme>> gemerkt;  // die Summen je ausgewertetem Punkt
-    const LmResiduen residuen = [&](const std::vector<double>& x) {
+    std::map<std::vector<double>, std::vector<KeySum>> gemerkt;  // die Summen je ausgewertetem Punkt
+    const LmResiduals residuen = [&](const std::vector<double>& x) {
         const std::vector<modelltest::Bewertet> b = modelltest::bewerte(a, {x});
         ++s.auswertungen;
         gemerkt[x] = b.front().tasten;
         return b.front().r;
     };
-    const LmResiduenViele viele = vieleAmTon(a, s.auswertungen);
+    const LmResidualsMany viele = vieleAmTon(a, s.auswertungen);
     const LmJacobi jacobi = [&](const std::vector<double>& x, const std::vector<double>& r) {
-        return jacobiJeGruppe(viele, x, r, gruppen, differenzSchritte(raum, x, raum.ende), zeilen);
+        return jacobiPerGroup(viele, x, r, gruppen, differenceSteps(raum, x, raum.end), zeilen);
     };
-    const LmBeobachter jeIteration = [&](const LmIteration& it) {
-        const std::vector<TastenSumme> tasten = gemerkt.count(it.x) ? gemerkt.at(it.x) : std::vector<TastenSumme>{};
+    const LmObserver jeIteration = [&](const LmIteration& it) {
+        const std::vector<KeySum> tasten = gemerkt.count(it.x) ? gemerkt.at(it.x) : std::vector<KeySum>{};
         if (beobachter) beobachter(it, tasten, sekundenSeit(letzte));
         letzte = std::chrono::steady_clock::now();
         for (auto i = gemerkt.begin(); i != gemerkt.end();) i = i->first == it.x ? std::next(i) : gemerkt.erase(i);
@@ -223,28 +223,28 @@ TEST_CASE("Loop Salamander 7.5.10 Suche: Levenberg-Marquardt an Aufgaben von Han
             for (std::size_t i = 0; i < t.size(); ++i) r.push_back((x[0] * std::exp(-t[i] / x[1]) - y[i]) / 0.01);
             return r;
         };
-        const LmResiduenViele viele = [&](const std::vector<std::vector<double>>& p) {
+        const LmResidualsMany viele = [&](const std::vector<std::vector<double>>& p) {
             std::vector<std::vector<double>> rs;
             for (const auto& x : p) rs.push_back(f(x));
             return rs;
         };
-        const LmRaum raum{{0.1, 0.1}, {10.0, 10.0}, {1e-8, 1e-8}};
+        const LmSpace raum{{0.1, 0.1}, {10.0, 10.0}, {1e-8, 1e-8}};
         const LmJacobi jacobi = [&](const std::vector<double>& x, const std::vector<double>& r) {
-            return jacobiEinzeln(viele, x, r, differenzSchritte(raum, x, {1e-7, 1e-7}));
+            return jacobiSingly(viele, x, r, differenceSteps(raum, x, {1e-7, 1e-7}));
         };
-        LmEinstellungen einst;
-        einst.iterationenHoechstens = 100;
-        const LmErgebnis e = levenbergMarquardt(f, jacobi, LmStart{{1.0, 1.0}}, raum, einst);
-        MESSAGE("Abklingen: a " << e.x[0] << ", b " << e.x[1] << ", Rest " << e.rest << " nach " << e.iterationen << " Iterationen (" << e.ende << ")");
+        LmSettings einst;
+        einst.maxIterations = 100;
+        const LmResult e = levenbergMarquardt(f, jacobi, LmStart{{1.0, 1.0}}, raum, einst);
+        MESSAGE("Abklingen: a " << e.x[0] << ", b " << e.x[1] << ", Rest " << e.rest << " nach " << e.iterations << " Iterationen (" << e.end << ")");
         CHECK(e.x[0] == doctest::Approx(2.0).epsilon(0.01));
         CHECK(e.x[1] == doctest::Approx(1.5).epsilon(0.01));
-        CHECK(e.anGrenze.empty());
+        CHECK(e.atLimit.empty());
         CHECK(e.rest < 80.0);  // 51 Punkte mit σ = 1 in der Einheit der Residuen
     }
     // Rosenbrock r = (10·(x1 − x0²), 1 − x0) mit dem Minimum (1, 1) ausserhalb der Grenze x0 ≤ 0,5: endet an der
     // Grenze, x1 = x0², und meldet x0 an der Grenze
     {
-        const LmResiduen f = [](const std::vector<double>& x) { return std::vector<double>{10.0 * (x[1] - x[0] * x[0]), 1.0 - x[0]}; };
+        const LmResiduals f = [](const std::vector<double>& x) { return std::vector<double>{10.0 * (x[1] - x[0] * x[0]), 1.0 - x[0]}; };
         const LmJacobi jacobi = [](const std::vector<double>& x, const std::vector<double>&) {
             Matrix j(2, 2);
             j(0, 0) = -20.0 * x[0];
@@ -252,17 +252,17 @@ TEST_CASE("Loop Salamander 7.5.10 Suche: Levenberg-Marquardt an Aufgaben von Han
             j(1, 0) = -1.0;
             return j;
         };
-        const LmRaum raum{{-2.0, -2.0}, {0.5, 2.0}, {1e-9, 1e-9}};
-        LmEinstellungen einst;
-        einst.iterationenHoechstens = 200;
-        const LmErgebnis e = levenbergMarquardt(f, jacobi, LmStart{{-1.2, 1.0}}, raum, einst);
-        MESSAGE("Rosenbrock mit Grenze: x " << e.x[0] << ", " << e.x[1] << ", Rest " << e.rest << " nach " << e.iterationen << " Iterationen ("
-                                            << e.ende << ")");
+        const LmSpace raum{{-2.0, -2.0}, {0.5, 2.0}, {1e-9, 1e-9}};
+        LmSettings einst;
+        einst.maxIterations = 200;
+        const LmResult e = levenbergMarquardt(f, jacobi, LmStart{{-1.2, 1.0}}, raum, einst);
+        MESSAGE("Rosenbrock mit Grenze: x " << e.x[0] << ", " << e.x[1] << ", Rest " << e.rest << " nach " << e.iterations << " Iterationen ("
+                                            << e.end << ")");
         CHECK(e.x[0] == doctest::Approx(0.5));
         CHECK(e.x[1] == doctest::Approx(0.25).epsilon(1e-3));
         CHECK(e.rest == doctest::Approx(0.25).epsilon(1e-3));
-        REQUIRE(e.anGrenze.size() == 1);
-        CHECK(e.anGrenze.front() == 0);
+        REQUIRE(e.atLimit.size() == 1);
+        CHECK(e.atLimit.front() == 0);
     }
     // die Loesung der Normalgleichungen: ein System mit Pivot, eine Spalte ohne Wirkung bekommt 0
     {
@@ -281,49 +281,49 @@ TEST_CASE("Loop Salamander 7.5.10 Suche: Marquardt-Daempfung und Ende")
 {
     // r = atan(x) ab x = 3: der volle Gauss-Newton-Schritt schiesst ueber das Minimum hinaus (der Rest steigt), erst ein
     // groesseres λ gibt einen besseren Schritt
-    const LmResiduen f = [](const std::vector<double>& x) { return std::vector<double>{std::atan(x[0])}; };
+    const LmResiduals f = [](const std::vector<double>& x) { return std::vector<double>{std::atan(x[0])}; };
     const LmJacobi jacobi = [](const std::vector<double>& x, const std::vector<double>&) {
         Matrix j(1, 1);
         j(0, 0) = 1.0 / (1.0 + x[0] * x[0]);
         return j;
     };
-    const LmRaum raum{{-100.0}, {100.0}, {1e-10}};
+    const LmSpace raum{{-100.0}, {100.0}, {1e-10}};
     std::vector<LmIteration> iterationen;
-    const LmErgebnis e = levenbergMarquardt(f, jacobi, LmStart{{3.0}, 1e-3}, raum, {}, [&](const LmIteration& it) { iterationen.push_back(it); });
+    const LmResult e = levenbergMarquardt(f, jacobi, LmStart{{3.0}, 1e-3}, raum, {}, [&](const LmIteration& it) { iterationen.push_back(it); });
     REQUIRE_FALSE(iterationen.empty());
-    CHECK(iterationen.front().verworfen >= 1);
-    CHECK(iterationen.front().angenommen);
+    CHECK(iterationen.front().discarded >= 1);
+    CHECK(iterationen.front().accepted);
     for (const LmIteration& it : iterationen)
     {
-        CAPTURE(it.nummer);
+        CAPTURE(it.index);
         // jeder verworfene Schritt hebt λ um den Faktor, ein angenommener senkt es um ihn
-        CHECK(it.lambda == doctest::Approx(it.lambdaVorher * std::pow(10.0, it.verworfen - (it.angenommen ? 1 : 0))));
-        if (it.angenommen) CHECK(it.rest < it.restVorher);
-        CHECK(it.versuche == it.verworfen + (it.angenommen ? 1 : 0));
+        CHECK(it.lambda == doctest::Approx(it.lambdaBefore * std::pow(10.0, it.discarded - (it.accepted ? 1 : 0))));
+        if (it.accepted) CHECK(it.rest < it.residualBefore);
+        CHECK(it.attempts == it.discarded + (it.accepted ? 1 : 0));
     }
-    CHECK(e.ende == "Schritte klein");
+    CHECK(e.end == "Schritte klein");
     CHECK(std::abs(e.x[0]) < 1e-6);
-    CHECK(e.iterationen == static_cast<int>(iterationen.size()));
-    CHECK(iterationen.back().ende == e.ende);
-    MESSAGE("atan: " << e.iterationen << " Iterationen, im ersten " << iterationen.front().verworfen << " Schritte verworfen, x " << e.x[0]);
+    CHECK(e.iterations == static_cast<int>(iterationen.size()));
+    CHECK(iterationen.back().end == e.end);
+    MESSAGE("atan: " << e.iterations << " Iterationen, im ersten " << iterationen.front().discarded << " Schritte verworfen, x " << e.x[0]);
 
     // Ende nach der Zahl der Iterationen; ein neuer Start mit Iteration und λ nimmt dort auf
-    LmEinstellungen zwei;
-    zwei.iterationenHoechstens = 2;
-    const LmErgebnis kurz = levenbergMarquardt(f, jacobi, LmStart{{3.0}, 1e-3}, raum, zwei);
-    CHECK(kurz.ende == "Iterationen");
-    CHECK(kurz.iterationen == 2);
-    const LmErgebnis weiter = levenbergMarquardt(f, jacobi, LmStart{kurz.x, kurz.lambda, kurz.iterationen}, raum, {});
-    CHECK(weiter.ende == "Schritte klein");
+    LmSettings zwei;
+    zwei.maxIterations = 2;
+    const LmResult kurz = levenbergMarquardt(f, jacobi, LmStart{{3.0}, 1e-3}, raum, zwei);
+    CHECK(kurz.end == "Iterationen");
+    CHECK(kurz.iterations == 2);
+    const LmResult weiter = levenbergMarquardt(f, jacobi, LmStart{kurz.x, kurz.lambda, kurz.iterations}, raum, {});
+    CHECK(weiter.end == "Schritte klein");
     CHECK(std::abs(weiter.x[0]) < 1e-6);
-    CHECK(weiter.iterationen > 2);
+    CHECK(weiter.iterations > 2);
 }
 
 TEST_CASE("Loop Salamander 7.5.10 Suche: Jacobi je Kurve gegen einzeln")
 {
     // synthetisch: drei „Tasten“, zwei „Kurven“ — die Zeilen einer Taste haengen nur an ihren zwei Parametern
     {
-        const LmResiduenViele viele = [](const std::vector<std::vector<double>>& p) {
+        const LmResidualsMany viele = [](const std::vector<std::vector<double>>& p) {
             std::vector<std::vector<double>> rs;
             for (const auto& x : p)
             {
@@ -342,8 +342,8 @@ TEST_CASE("Loop Salamander 7.5.10 Suche: Jacobi je Kurve gegen einzeln")
         std::vector<std::vector<std::size_t>> zeilen;
         for (std::size_t j = 0; j < 6; ++j) zeilen.push_back({2 * (j % 3), 2 * (j % 3) + 1});
         const std::vector<double> h(6, 1e-6);
-        const Matrix gruppe = jacobiJeGruppe(viele, x, r, {{0, 1, 2}, {3, 4, 5}}, h, zeilen);
-        const Matrix einzeln = jacobiEinzeln(viele, x, r, h);
+        const Matrix gruppe = jacobiPerGroup(viele, x, r, {{0, 1, 2}, {3, 4, 5}}, h, zeilen);
+        const Matrix einzeln = jacobiSingly(viele, x, r, h);
         CHECK(gruppe == einzeln);  // bitgleich
         CHECK(gruppe(0, 0) == doctest::Approx(std::cos(0.3) * 2.0).epsilon(1e-4));
     }
@@ -368,13 +368,13 @@ TEST_CASE("Loop Salamander 7.5.10 Suche: Jacobi je Kurve gegen einzeln")
     }
     const auto anfang = std::chrono::steady_clock::now();
     int auswertungen = 0;
-    const LmResiduenViele viele = vieleAmTon(a, auswertungen);
+    const LmResidualsMany viele = vieleAmTon(a, auswertungen);
     const std::vector<double> x = modelltest::startpunkt(a.raum, 1);
     const std::vector<double> r = viele({x}).front();
-    const LmRaum raum = modelltest::lmRaum(a.raum);
-    const std::vector<double> h = differenzSchritte(raum, x, raum.ende);
-    const Matrix gruppe = jacobiJeGruppe(viele, x, r, gruppen, h, zeilen);
-    const Matrix einzeln = jacobiEinzeln(viele, x, r, h);
+    const LmSpace raum = modelltest::lmRaum(a.raum);
+    const std::vector<double> h = differenceSteps(raum, x, raum.end);
+    const Matrix gruppe = jacobiPerGroup(viele, x, r, gruppen, h, zeilen);
+    const Matrix einzeln = jacobiSingly(viele, x, r, h);
     double groesst = 0.0, abstand = 0.0;
     int verschieden = 0;
     for (std::size_t i = 0; i < gruppe.values.size(); ++i)
@@ -393,13 +393,13 @@ TEST_CASE("Loop Salamander 7.5.10 Suche: eine Iteration am Ton an Taste 60")
 {
     const modelltest::SuchAufgabe a = aufgabe({60});
     REQUIRE(a.raum.zahl() == 8);  // decay, lateDecay, highDecay, detune, u leise, u laut, gamma, h
-    LmEinstellungen einst;
-    einst.iterationenHoechstens = 1;
+    LmSettings einst;
+    einst.maxIterations = 1;
     const LmStart start{modelltest::startpunkt(a.raum, 1), einst.lambdaStart};
     std::optional<LmIteration> iteration;
-    std::vector<TastenSumme> summen;
+    std::vector<KeySum> summen;
     double dauer = 0.0;
-    const TonSuche s = sucheAmTon(a, start, einst, [&](const LmIteration& it, const std::vector<TastenSumme>& tasten, double d) {
+    const TonSuche s = sucheAmTon(a, start, einst, [&](const LmIteration& it, const std::vector<KeySum>& tasten, double d) {
         iteration = it;
         summen = tasten;
         dauer = d;
@@ -418,7 +418,7 @@ TEST_CASE("Loop Salamander 7.5.10 Suche: eine Iteration am Ton an Taste 60")
         CHECK(l->nummer == 1);
         CHECK(l->x == iteration->x);  // bitgleich
         CHECK(l->lambda == iteration->lambda);
-        CHECK(l->ende == iteration->ende);
+        CHECK(l->ende == iteration->end);
         CHECK_FALSE(modelltest::liesLetzteIteration(ordner, 2).has_value());
         std::ifstream ein(modelltest::iterationsDatei(ordner, 1, 1));
         const std::string text((std::istreambuf_iterator<char>(ein)), std::istreambuf_iterator<char>());
@@ -427,13 +427,13 @@ TEST_CASE("Loop Salamander 7.5.10 Suche: eine Iteration am Ton an Taste 60")
         ein.close();
         std::filesystem::remove_all(ordner);
     }
-    CHECK((iteration->rest < iteration->restVorher || iteration->lambda > iteration->lambdaVorher));
-    CHECK(iteration->diagonale.size() == 8);
-    MESSAGE("Iteration an 60: Rest " << iteration->restVorher << " -> " << iteration->rest << ", lambda " << iteration->lambdaVorher << " -> "
-                                     << iteration->lambda << ", " << iteration->versuche << " Versuche, " << s.auswertungen << " Auswertungen in "
-                                     << dauer << " s (" << s.ergebnis.ende << ")");
+    CHECK((iteration->rest < iteration->residualBefore || iteration->lambda > iteration->lambdaBefore));
+    CHECK(iteration->diagonal.size() == 8);
+    MESSAGE("Iteration an 60: Rest " << iteration->residualBefore << " -> " << iteration->rest << ", lambda " << iteration->lambdaBefore << " -> "
+                                     << iteration->lambda << ", " << iteration->attempts << " Versuche, " << s.auswertungen << " Auswertungen in "
+                                     << dauer << " s (" << s.ergebnis.end << ")");
     std::ostringstream d;
-    d << modelltest::diagonaleText(a.raum, iteration->diagonale);
+    d << modelltest::diagonaleText(a.raum, iteration->diagonal);
     MESSAGE("Diagonale von J^T J an 60:\n" << d.str());
 }
 
@@ -467,7 +467,7 @@ TEST_CASE("Loop Salamander 7.5.10 Suche (LUMIVIZ_75_SUCHE)")
         MESSAGE("Eine Auswertung " << sekunden << " s; die Suche dauert hoechstens rund " << schaetzung / 3600.0 << " h");
     }
 
-    LmEinstellungen einst;
+    LmSettings einst;
     for (const int start : starts)
     {
         const auto anfang = std::chrono::steady_clock::now();
@@ -482,24 +482,24 @@ TEST_CASE("Loop Salamander 7.5.10 Suche (LUMIVIZ_75_SUCHE)")
             s = LmStart{l->x, l->lambda, l->nummer};
             fortschritt("Startpunkt " + std::to_string(start) + " nimmt Iteration " + std::to_string(l->nummer) + " auf");
         }
-        const TonSuche t = sucheAmTon(a, s, einst, [&](const LmIteration& it, const std::vector<TastenSumme>& tasten, double dauer) {
+        const TonSuche t = sucheAmTon(a, s, einst, [&](const LmIteration& it, const std::vector<KeySum>& tasten, double dauer) {
             REQUIRE(modelltest::schreibeIteration(ordner, start, it, a, tasten, dauer));
-            const Gesamt g = gesamt(tasten);
-            fortschritt("Startpunkt " + std::to_string(start) + " Iteration " + std::to_string(it.nummer) + ": Rest " + zahl(it.restVorher, 1) +
-                        " -> " + zahl(it.rest, 1) + ", getroffen " + std::to_string(g.getroffen) + " / " + std::to_string(g.groessen) + ", lambda " +
-                        zahl(it.lambda, 6) + ", " + std::to_string(it.verworfen) + " verworfen, " + zahl(dauer, 0) + " s" +
-                        (it.ende.empty() ? "" : ", Ende: " + it.ende));
+            const Total g = total(tasten);
+            fortschritt("Startpunkt " + std::to_string(start) + " Iteration " + std::to_string(it.index) + ": Rest " + zahl(it.residualBefore, 1) +
+                        " -> " + zahl(it.rest, 1) + ", getroffen " + std::to_string(g.hit) + " / " + std::to_string(g.quantities) + ", lambda " +
+                        zahl(it.lambda, 6) + ", " + std::to_string(it.discarded) + " verworfen, " + zahl(dauer, 0) + " s" +
+                        (it.end.empty() ? "" : ", Ende: " + it.end));
         });
         std::ofstream aus(ordner / ("ergebnis_" + std::to_string(start) + ".txt"), std::ios::binary);
-        aus << "# Ergebnis der Suche 7.5.10, Startpunkt " << start << ", " << compilerName() << ", " << t.ergebnis.iterationen << " Iterationen, "
-            << t.auswertungen << " Auswertungen in diesem Lauf, " << zahl(sekundenSeit(anfang), 0) << " s; Ende: " << t.ergebnis.ende << "\nrest\t"
+        aus << "# Ergebnis der Suche 7.5.10, Startpunkt " << start << ", " << compilerName() << ", " << t.ergebnis.iterations << " Iterationen, "
+            << t.auswertungen << " Auswertungen in diesem Lauf, " << zahl(sekundenSeit(anfang), 0) << " s; Ende: " << t.ergebnis.end << "\nrest\t"
             << t.ergebnis.rest << "\nan der Grenze\t" << modelltest::grenzenText(a.raum, modelltest::lmRaum(a.raum), t.ergebnis.x) << "\nx"
             << std::setprecision(17);
         for (const double v : t.ergebnis.x) aus << '\t' << v;
         aus << std::setprecision(6) << "\n\n## Kurven (wie baueVorgabe, direkt einsetzbar)\n" << modelltest::kurvenText(a.raum, t.ergebnis.x)
-            << "\n## Je Taste und Groesse\n" << berichte(t.tasten, true);
+            << "\n## Je Taste und Groesse\n" << formatReport(t.tasten, true);
         REQUIRE(static_cast<bool>(aus));
-        fortschritt("Startpunkt " + std::to_string(start) + " fertig: " + t.ergebnis.ende + ", Rest " + zahl(t.ergebnis.rest, 1));
+        fortschritt("Startpunkt " + std::to_string(start) + " fertig: " + t.ergebnis.end + ", Rest " + zahl(t.ergebnis.rest, 1));
     }
 
     // beide fertig: der Vergleich je Stuetzpunkt und je Messgroesse (SP3 a: eindeutig, wenn beide an jeder Messgroesse
@@ -529,19 +529,19 @@ TEST_CASE("Loop Salamander 7.5.10 Suche (LUMIVIZ_75_SUCHE)")
     v << "\n## Je Messgroesse: Taste, Groesse, r 1, r 2, beide getroffen\n";
     int beideGetroffen = 0, alle = 0;
     for (std::size_t t = 0; t < beide[0].tasten.size(); ++t)
-        for (std::size_t g = 0; g < beide[0].tasten[t].groessen.size(); ++g)
+        for (std::size_t g = 0; g < beide[0].tasten[t].quantities.size(); ++g)
         {
-            const Abweichung& a1 = beide[0].tasten[t].groessen[g];
-            const Abweichung& a2 = beide[1].tasten[t].groessen[g];
-            const bool ja = a1.getroffen && a2.getroffen;
+            const Deviation& a1 = beide[0].tasten[t].quantities[g];
+            const Deviation& a2 = beide[1].tasten[t].quantities[g];
+            const bool ja = a1.hit && a2.hit;
             beideGetroffen += ja ? 1 : 0;
             ++alle;
-            v << beide[0].tasten[t].midi << '\t' << a1.groesse << '\t' << a1.verhaeltnis << '\t' << a2.verhaeltnis << (ja ? "\tja" : "") << '\n';
+            v << beide[0].tasten[t].midi << '\t' << a1.size << '\t' << a1.ratio << '\t' << a2.ratio << (ja ? "\tja" : "") << '\n';
         }
     std::ofstream(ordner / "vergleich.txt", std::ios::binary) << v.str();
     std::ofstream kurz(ordner / "kurzfassung.txt", std::ios::binary);
-    kurz << std::fixed << std::setprecision(1) << "# Suche 7.5.10 (S162) — Kurzfassung\nStartpunkt 1: Rest " << quadratsumme(beide[0].r) << ", Ende "
-         << e1->ende << ", " << e1->nummer << " Iterationen\nStartpunkt 2: Rest " << quadratsumme(beide[1].r) << ", Ende " << e2->ende << ", "
+    kurz << std::fixed << std::setprecision(1) << "# Suche 7.5.10 (S162) — Kurzfassung\nStartpunkt 1: Rest " << sumOfSquares(beide[0].r) << ", Ende "
+         << e1->ende << ", " << e1->nummer << " Iterationen\nStartpunkt 2: Rest " << sumOfSquares(beide[1].r) << ", Ende " << e2->ende << ", "
          << e2->nummer << " Iterationen\nbeide getroffen an " << beideGetroffen << " von " << alle << " Messgroessen (eindeutig nach SP3 a: "
          << (beideGetroffen == alle ? "ja" : "nein") << ")\ngroesster Abstand der Stuetzpunkte " << groesst << " %\n";
     MESSAGE("Vergleich: beide getroffen an " << beideGetroffen << " von " << alle << ", groesster Abstand " << groesst << " %");
@@ -566,7 +566,7 @@ TEST_CASE("Loop Salamander 7.5.10 Nelder-Mead gegen Levenberg-Marquardt (LUMIVIZ
     {
         const modelltest::SuchAufgabe a = aufgabe({taste});
         const std::vector<double> x0 = modelltest::startpunkt(a.raum, 1);
-        const auto f = [&a](const std::vector<double>& x) { return quadratsumme(modelltest::bewerte(a, {x}).front().r); };
+        const auto f = [&a](const std::vector<double>& x) { return sumOfSquares(modelltest::bewerte(a, {x}).front().r); };
         const double restStart = f(x0);
         std::vector<double> schritte;
         for (const modelltest::SuchKurve& k : a.raum.kurven)
@@ -575,11 +575,11 @@ TEST_CASE("Loop Salamander 7.5.10 Nelder-Mead gegen Levenberg-Marquardt (LUMIVIZ
         const NelderMead nm = nelderMead(f, x0, schritte, 150);
         const double nmS = sekundenSeit(t0);
         t0 = std::chrono::steady_clock::now();
-        const TonSuche lm = sucheAmTon(a, LmStart{x0, LmEinstellungen{}.lambdaStart}, LmEinstellungen{});
+        const TonSuche lm = sucheAmTon(a, LmStart{x0, LmSettings{}.lambdaStart}, LmSettings{});
         const double lmS = sekundenSeit(t0);
-        b << taste << " | " << x0.size() << " | " << restStart << " | " << nm.rest << " | " << nm.auswertungen << " | " << nmS << " | " << lm.ergebnis.rest
-          << " | " << lm.auswertungen << " | " << lm.ergebnis.iterationen << " | " << lmS << " | " << lm.ergebnis.ende << '\n';
-        MESSAGE("Taste " << taste << ": Start " << restStart << ", NM " << nm.rest << " (" << nm.auswertungen << ", " << nmS << " s), LM " << lm.ergebnis.rest
+        b << taste << " | " << x0.size() << " | " << restStart << " | " << nm.rest << " | " << nm.evaluations << " | " << nmS << " | " << lm.ergebnis.rest
+          << " | " << lm.auswertungen << " | " << lm.ergebnis.iterations << " | " << lmS << " | " << lm.ergebnis.end << '\n';
+        MESSAGE("Taste " << taste << ": Start " << restStart << ", NM " << nm.rest << " (" << nm.evaluations << ", " << nmS << " s), LM " << lm.ergebnis.rest
                          << " (" << lm.auswertungen << ", " << lmS << " s)");
     }
     std::ofstream aus(ordner / "nm.txt", std::ios::binary);
@@ -606,7 +606,7 @@ TEST_CASE("Loop Salamander 7.5.11 Probe: Schnitt je Parameter (LUMIVIZ_75_SCHNIT
     if (!vonX.isEmpty())
     {
         suchTasten.clear();
-        for (const TastenSumme& t : liesBericht(vonX.toStdU16String())) suchTasten.push_back(t.midi);
+        for (const KeySum& t : readReport(vonX.toStdU16String())) suchTasten.push_back(t.midi);
     }
     modelltest::SuchAufgabe alle = aufgabe(suchTasten, vonX.isEmpty() ? modelltest::SuchOptionen{deltaChor}
                                                                       : modelltest::liesSuchOptionen(vonX.toStdU16String())
@@ -679,15 +679,15 @@ TEST_CASE("Loop Salamander 7.5.11 Probe: Schnitt je Parameter (LUMIVIZ_75_SCHNIT
         const std::vector<modelltest::Bewertet> bew = modelltest::bewerte(a, punkte);
         const double sekunden = sekundenSeit(t0);
         const modelltest::Bewertet& amPunkt = bew.back();
-        const double summeAmPunkt = quadratsumme(amPunkt.r);
-        b << "\n## Taste " << taste << ": Summe r^2 am Punkt " << summeAmPunkt << ", getroffen " << amPunkt.tasten.front().getroffen << " / " << amPunkt.r.size()
+        const double summeAmPunkt = sumOfSquares(amPunkt.r);
+        b << "\n## Taste " << taste << ": Summe r^2 am Punkt " << summeAmPunkt << ", getroffen " << amPunkt.tasten.front().hit << " / " << amPunkt.r.size()
           << ", " << wer.size() << " Parameter, " << std::setprecision(0) << sekunden << " s\n" << std::setprecision(3);
         for (std::size_t w = 0; w < wer.size(); ++w)
         {
             const modelltest::SuchKurve& kurve = a.raum.kurven[wer[w].first];
             const auto bei = [&](int m) -> const modelltest::Bewertet& { return bew[w * kPunkte + static_cast<std::size_t>(m)]; };
             std::vector<double> s;
-            for (int m = 0; m < kPunkte; ++m) s.push_back(quadratsumme(bei(m).r));
+            for (int m = 0; m < kPunkte; ++m) s.push_back(sumOfSquares(bei(m).r));
             int minima = 0;
             for (int m = 0; m < kPunkte; ++m)
             {
@@ -714,14 +714,14 @@ TEST_CASE("Loop Salamander 7.5.11 Probe: Schnitt je Parameter (LUMIVIZ_75_SCHNIT
                 int n = 0;
                 for (int m = 0; m + 1 < kPunkte; ++m)
                 {
-                    const Abweichung& a1 = bei(m).tasten.front().groessen[i];
-                    const Abweichung& a2 = bei(m + 1).tasten.front().groessen[i];
-                    if (a1.fehlt != a2.fehlt)
+                    const Deviation& a1 = bei(m).tasten.front().quantities[i];
+                    const Deviation& a2 = bei(m + 1).tasten.front().quantities[i];
+                    if (a1.missing != a2.missing)
                     {
                         ++wechsel;
                         continue;
                     }
-                    const double d = std::abs(a2.residuum - a1.residuum);
+                    const double d = std::abs(a2.residual - a1.residual);
                     gr = std::max(gr, d);
                     mi += d;
                     ++n;
@@ -768,22 +768,22 @@ TEST_CASE("Loop Salamander 7.5.11 Probe: Levenberg-Marquardt je Taste allein (LU
     {
         const modelltest::SuchAufgabe a = aufgabe({taste}, modelltest::SuchOptionen{deltaChor});
         const std::vector<double> x0 = modelltest::startpunkt(a.raum, start);
-        const double restStart = quadratsumme(modelltest::bewerte(a, {x0}).front().r);
+        const double restStart = sumOfSquares(modelltest::bewerte(a, {x0}).front().r);
         std::vector<double> diagonale;
-        const TonSuche lm = sucheAmTon(a, LmStart{x0, LmEinstellungen{}.lambdaStart}, LmEinstellungen{},
-                                       [&diagonale](const LmIteration& it, const std::vector<TastenSumme>&, double) { diagonale = it.diagonale; });
-        const TastenSumme& t = lm.tasten.front();
-        b << taste << " | " << x0.size() << " | " << restStart << " | " << lm.ergebnis.rest << " | " << t.getroffen << " / " << t.groessen.size() << " | "
-          << lm.ergebnis.iterationen << " | " << lm.auswertungen << " | " << std::setprecision(0) << lm.sekunden << std::setprecision(3) << " | " << lm.ergebnis.ende
+        const TonSuche lm = sucheAmTon(a, LmStart{x0, LmSettings{}.lambdaStart}, LmSettings{},
+                                       [&diagonale](const LmIteration& it, const std::vector<KeySum>&, double) { diagonale = it.diagonal; });
+        const KeySum& t = lm.tasten.front();
+        b << taste << " | " << x0.size() << " | " << restStart << " | " << lm.ergebnis.rest << " | " << t.hit << " / " << t.quantities.size() << " | "
+          << lm.ergebnis.iterations << " | " << lm.auswertungen << " | " << std::setprecision(0) << lm.sekunden << std::setprecision(3) << " | " << lm.ergebnis.end
           << " | " << modelltest::grenzenText(a.raum, modelltest::lmRaum(a.raum), lm.ergebnis.x) << '\n';
         einzeln << "\n## Taste " << taste << " — Parameter am Ende (Kurve, Wert) und Wirkung (sqrt(diag) x Bereich, Toleranzen)\n";
         std::size_t j = 0;
         for (const modelltest::SuchKurve& k : a.raum.kurven)
             for (std::size_t i = 0; i < k.tasten.size(); ++i, ++j)
                 einzeln << k.name << '\t' << k.wert(lm.ergebnis.x[j]) << '\t' << (j < diagonale.size() ? std::sqrt(diagonale[j]) * k.bereich(i) : 0.0) << '\n';
-        einzeln << berichte(lm.tasten, true);
-        MESSAGE("Taste " << taste << ": Rest " << restStart << " -> " << lm.ergebnis.rest << ", getroffen " << t.getroffen << " / " << t.groessen.size() << " ("
-                         << lm.ergebnis.iterationen << " Iterationen, " << lm.sekunden << " s, " << lm.ergebnis.ende << ")");
+        einzeln << formatReport(lm.tasten, true);
+        MESSAGE("Taste " << taste << ": Rest " << restStart << " -> " << lm.ergebnis.rest << ", getroffen " << t.hit << " / " << t.quantities.size() << " ("
+                         << lm.ergebnis.iterations << " Iterationen, " << lm.sekunden << " s, " << lm.ergebnis.end << ")");
     }
     std::ofstream aus(ordner / "taste.txt", std::ios::binary);
     aus << b.str() << einzeln.str();
@@ -800,7 +800,7 @@ struct HandBloecke
     std::vector<std::function<std::vector<double>(const std::vector<double>&)>> f;
     std::vector<int> aufrufe;  ///< je Block, wie oft er ausgewertet wurde (Punkte)
 
-    LmResiduenBloecke residuen()
+    LmResidualsBlocks residuen()
     {
         return [this](const std::vector<std::vector<double>>& punkte, const std::vector<std::size_t>& welche) {
             std::vector<std::vector<double>> rs;
@@ -831,9 +831,9 @@ std::vector<double> teil(const std::vector<double>& v, const std::vector<std::si
     return t;
 }
 
-LmRaum teilRaum(const LmRaum& raum, const std::vector<std::size_t>& j)
+LmSpace teilRaum(const LmSpace& raum, const std::vector<std::size_t>& j)
 {
-    return {teil(raum.unten, j), teil(raum.oben, j), teil(raum.ende, j)};
+    return {teil(raum.bottom, j), teil(raum.top, j), teil(raum.end, j)};
 }
 
 }  // namespace
@@ -856,39 +856,39 @@ TEST_CASE("Loop Salamander 7.5.12 Suche je Block: gleich der Suche je Block alle
     });
     h.dazu({2}, [](const std::vector<double>& x) { return std::vector<double>{std::atan(x[0])}; });
     h.dazu({3, 4}, [](const std::vector<double>& x) { return std::vector<double>{10.0 * (x[1] - x[0] * x[0]), 1.0 - x[0]}; });
-    const LmRaum raum{{0.1, 0.1, -100.0, -2.0, -2.0}, {10.0, 10.0, 100.0, 0.5, 2.0}, {1e-8, 1e-8, 1e-10, 1e-9, 1e-9}};
+    const LmSpace raum{{0.1, 0.1, -100.0, -2.0, -2.0}, {10.0, 10.0, 100.0, 0.5, 2.0}, {1e-8, 1e-8, 1e-10, 1e-9, 1e-9}};
     const std::vector<double> differenz(5, 1e-7);
     const std::vector<double> x0{1.0, 1.0, 3.0, -1.2, 1.0};
-    LmEinstellungen einst;
-    einst.iterationenHoechstens = 200;
-    const LmErgebnisBloecke e = levenbergMarquardtJeBlock(h.residuen(), h.bloecke, {{0, 2, 3}, {1, 4}}, differenz, LmStartBloecke{x0}, raum, einst);
+    LmSettings einst;
+    einst.maxIterations = 200;
+    const LmResultBlocks e = levenbergMarquardtJeBlock(h.residuen(), h.bloecke, {{0, 2, 3}, {1, 4}}, differenz, LmStartBlocks{x0}, raum, einst);
 
     for (std::size_t b = 0; b < h.bloecke.size(); ++b)
     {
         CAPTURE(b);
         const std::vector<std::size_t>& p = h.bloecke[b].parameter;
-        const LmRaum rb = teilRaum(raum, p);
-        const LmResiduenViele viele = [&](const std::vector<std::vector<double>>& punkte) {
+        const LmSpace rb = teilRaum(raum, p);
+        const LmResidualsMany viele = [&](const std::vector<std::vector<double>>& punkte) {
             std::vector<std::vector<double>> rs;
             for (const auto& x : punkte) rs.push_back(h.f[b](x));
             return rs;
         };
         const LmJacobi jacobi = [&](const std::vector<double>& x, const std::vector<double>& r) {
-            return jacobiEinzeln(viele, x, r, differenzSchritte(rb, x, teil(differenz, p)));
+            return jacobiSingly(viele, x, r, differenceSteps(rb, x, teil(differenz, p)));
         };
-        const LmErgebnis allein = levenbergMarquardt(h.f[b], jacobi, LmStart{teil(x0, p)}, rb, einst);
-        const LmBlockStand& st = e.bloecke[b];
+        const LmResult allein = levenbergMarquardt(h.f[b], jacobi, LmStart{teil(x0, p)}, rb, einst);
+        const LmBlockStatus& st = e.blocks[b];
         CHECK(teil(e.x, p) == allein.x);  // bitgleich
         CHECK(st.rest == allein.rest);
         CHECK(st.lambda == allein.lambda);
-        CHECK(st.iterationen == allein.iterationen);
-        CHECK(st.ende == allein.ende);
-        CHECK(st.auswertungen == allein.auswertungen);
-        MESSAGE("Block " << b << ": " << st.iterationen << " Iterationen, Rest " << st.rest << " (" << st.ende << ")");
+        CHECK(st.iterations == allein.iterations);
+        CHECK(st.end == allein.end);
+        CHECK(st.evaluations == allein.evaluations);
+        MESSAGE("Block " << b << ": " << st.iterations << " Iterationen, Rest " << st.rest << " (" << st.end << ")");
     }
-    CHECK(e.iterationen == std::max({e.bloecke[0].iterationen, e.bloecke[1].iterationen, e.bloecke[2].iterationen}));
-    REQUIRE(e.anGrenze.size() == 1);
-    CHECK(e.anGrenze.front() == 3);  // Rosenbrock x0 an der Grenze 0,5
+    CHECK(e.iterations == std::max({e.blocks[0].iterations, e.blocks[1].iterations, e.blocks[2].iterations}));
+    REQUIRE(e.atLimit.size() == 1);
+    CHECK(e.atLimit.front() == 3);  // Rosenbrock x0 an der Grenze 0,5
 }
 
 TEST_CASE("Loop Salamander 7.5.12 Suche je Block: eigenes lambda und Ende je Block")
@@ -898,46 +898,46 @@ TEST_CASE("Loop Salamander 7.5.12 Suche je Block: eigenes lambda und Ende je Blo
     HandBloecke h;
     h.dazu({0}, [](const std::vector<double>& x) { return std::vector<double>{std::atan(x[0])}; });
     h.dazu({1}, [](const std::vector<double>& x) { return std::vector<double>{x[0] - 0.5}; });
-    const LmRaum raum{{-100.0, -10.0}, {100.0, 10.0}, {1e-10, 0.01}};
-    std::vector<LmIterationBloecke> iterationen;
+    const LmSpace raum{{-100.0, -10.0}, {100.0, 10.0}, {1e-10, 0.01}};
+    std::vector<LmIterationBlocks> iterationen;
     std::vector<std::vector<int>> aufrufeNach;
-    const LmErgebnisBloecke e = levenbergMarquardtJeBlock(h.residuen(), h.bloecke, {{0, 1}}, {1e-7, 1e-7}, LmStartBloecke{{3.0, 0.0}}, raum, {},
-                                                          [&](const LmIterationBloecke& it) {
+    const LmResultBlocks e = levenbergMarquardtJeBlock(h.residuen(), h.bloecke, {{0, 1}}, {1e-7, 1e-7}, LmStartBlocks{{3.0, 0.0}}, raum, {},
+                                                          [&](const LmIterationBlocks& it) {
                                                               iterationen.push_back(it);
                                                               aufrufeNach.push_back(h.aufrufe);
                                                           });
     REQUIRE(iterationen.size() >= 3);
-    const LmIterationBloecke& erste = iterationen.front();
-    CHECK(erste.bloecke[0].verworfen >= 2);
-    CHECK(erste.bloecke[0].lambda > erste.bloecke[0].lambdaVorher);
-    CHECK(erste.bloecke[1].verworfen == 0);
-    CHECK(erste.bloecke[1].lambda < erste.bloecke[1].lambdaVorher);
-    for (const LmIterationBloecke& it : iterationen)
+    const LmIterationBlocks& erste = iterationen.front();
+    CHECK(erste.blocks[0].discarded >= 2);
+    CHECK(erste.blocks[0].lambda > erste.blocks[0].lambdaBefore);
+    CHECK(erste.blocks[1].discarded == 0);
+    CHECK(erste.blocks[1].lambda < erste.blocks[1].lambdaBefore);
+    for (const LmIterationBlocks& it : iterationen)
         for (std::size_t b = 0; b < 2; ++b)
         {
-            CAPTURE(it.nummer);
+            CAPTURE(it.index);
             CAPTURE(b);
-            const LmBlockSchritt& s = it.bloecke[b];
-            if (!s.aktiv) continue;
-            CHECK(s.lambda == doctest::Approx(s.lambdaVorher * std::pow(10.0, s.verworfen - (s.angenommen ? 1 : 0))));
-            CHECK(s.versuche == s.verworfen + (s.angenommen ? 1 : 0));
-            if (s.angenommen) CHECK(s.rest < s.restVorher);
+            const LmBlockStep& s = it.blocks[b];
+            if (!s.active) continue;
+            CHECK(s.lambda == doctest::Approx(s.lambdaBefore * std::pow(10.0, s.discarded - (s.accepted ? 1 : 0))));
+            CHECK(s.attempts == s.discarded + (s.accepted ? 1 : 0));
+            if (s.accepted) CHECK(s.rest < s.residualBefore);
         }
 
     // die Gerade endet in Iteration 2 und wird danach nicht mehr ausgewertet; atan laeuft weiter
-    CHECK(e.bloecke[1].ende == "Schritte klein");
-    CHECK(e.bloecke[1].iterationen == 2);
-    CHECK(iterationen[1].bloecke[1].ende == "Schritte klein");
+    CHECK(e.blocks[1].end == "Schritte klein");
+    CHECK(e.blocks[1].iterations == 2);
+    CHECK(iterationen[1].blocks[1].end == "Schritte klein");
     for (std::size_t i = 2; i < iterationen.size(); ++i)
     {
-        CHECK_FALSE(iterationen[i].bloecke[1].aktiv);
+        CHECK_FALSE(iterationen[i].blocks[1].active);
         CHECK(aufrufeNach[i][1] == aufrufeNach[1][1]);
         CHECK(aufrufeNach[i][0] > aufrufeNach[i - 1][0]);
     }
-    CHECK(e.bloecke[0].iterationen > 2);
-    CHECK(e.bloecke[0].ende == "Schritte klein");
+    CHECK(e.blocks[0].iterations > 2);
+    CHECK(e.blocks[0].end == "Schritte klein");
     CHECK(std::abs(e.x[0]) < 1e-6);
-    MESSAGE("atan " << e.bloecke[0].iterationen << " Iterationen, Gerade " << e.bloecke[1].iterationen << "; Aufrufe " << h.aufrufe[0] << " / " << h.aufrufe[1]);
+    MESSAGE("atan " << e.blocks[0].iterations << " Iterationen, Gerade " << e.blocks[1].iterations << "; Aufrufe " << h.aufrufe[0] << " / " << h.aufrufe[1]);
 }
 
 TEST_CASE("Loop Salamander 7.5.12 Suche je Block: kein Schritt ohne Wirkung (A3)")
@@ -945,21 +945,21 @@ TEST_CASE("Loop Salamander 7.5.12 Suche je Block: kein Schritt ohne Wirkung (A3)
     // drei Parameter im Bereich 0…1: p0 wirkt nicht, p1 wirkt 0,05 Toleranzen, p2 0,5 — nur p2 bewegt sich
     HandBloecke h;
     h.dazu({0, 1, 2}, [](const std::vector<double>& x) { return std::vector<double>{0.05 * (x[1] - 0.9), 0.5 * (x[2] - 0.9)}; });
-    const LmRaum raum{{0.0, 0.0, 0.0}, {1.0, 1.0, 1.0}, {1e-6, 1e-6, 1e-6}};
-    std::vector<LmIterationBloecke> iterationen;
-    const LmErgebnisBloecke e = levenbergMarquardtJeBlock(h.residuen(), h.bloecke, {{0}, {1}, {2}}, {1e-6, 1e-6, 1e-6}, LmStartBloecke{{0.2, 0.2, 0.2}},
-                                                          raum, {}, [&](const LmIterationBloecke& it) { iterationen.push_back(it); });
+    const LmSpace raum{{0.0, 0.0, 0.0}, {1.0, 1.0, 1.0}, {1e-6, 1e-6, 1e-6}};
+    std::vector<LmIterationBlocks> iterationen;
+    const LmResultBlocks e = levenbergMarquardtJeBlock(h.residuen(), h.bloecke, {{0}, {1}, {2}}, {1e-6, 1e-6, 1e-6}, LmStartBlocks{{0.2, 0.2, 0.2}},
+                                                          raum, {}, [&](const LmIterationBlocks& it) { iterationen.push_back(it); });
     CHECK(e.x[0] == 0.2);  // bitgleich am Start
     CHECK(e.x[1] == 0.2);
     CHECK(e.x[2] == doctest::Approx(0.9).epsilon(1e-6));
     REQUIRE_FALSE(iterationen.empty());
-    for (const LmIterationBloecke& it : iterationen)
+    for (const LmIterationBlocks& it : iterationen)
     {
-        CAPTURE(it.nummer);
-        CHECK(it.bloecke[0].ohneWirkung == std::vector<std::size_t>{0, 1});
-        CHECK(std::sqrt(it.bloecke[0].diagonale[1]) == doctest::Approx(0.05).epsilon(1e-6));
+        CAPTURE(it.index);
+        CHECK(it.blocks[0].withoutEffect == std::vector<std::size_t>{0, 1});
+        CHECK(std::sqrt(it.blocks[0].diagonal[1]) == doctest::Approx(0.05).epsilon(1e-6));
     }
-    CHECK(e.bloecke[0].ohneWirkung == std::vector<std::size_t>{0, 1});
+    CHECK(e.blocks[0].withoutEffect == std::vector<std::size_t>{0, 1});
 
     // der Schritt mit Maske: alle frei gibt bitgleich den alten, eine gestrichene Spalte gibt dort 0 und sonst den Schritt
     // des Systems ohne sie
@@ -971,13 +971,13 @@ TEST_CASE("Loop Salamander 7.5.12 Suche je Block: kein Schritt ohne Wirkung (A3)
     j(2, 0) = -0.7;
     j(2, 1) = 0.4;
     const std::vector<double> r{0.3, -1.1, 0.8};
-    CHECK(lmSchritt(j, r, 0.01, {true, true}) == lmSchritt(j, r, 0.01));
+    CHECK(lmStep(j, r, 0.01, {true, true}) == lmStep(j, r, 0.01));
     Matrix j1(3, 1);
     for (std::size_t i = 0; i < 3; ++i) j1(i, 0) = j(i, 1);
-    const std::vector<double> nurZweite = lmSchritt(j, r, 0.01, {false, true});
+    const std::vector<double> nurZweite = lmStep(j, r, 0.01, {false, true});
     CHECK(nurZweite[0] == 0.0);
-    CHECK(nurZweite[1] == lmSchritt(j1, r, 0.01)[0]);
-    CHECK(lmSchritt(j, r, 0.01, {false, false}) == std::vector<double>{0.0, 0.0});
+    CHECK(nurZweite[1] == lmStep(j1, r, 0.01)[0]);
+    CHECK(lmStep(j, r, 0.01, {false, false}) == std::vector<double>{0.0, 0.0});
 }
 
 namespace
@@ -1009,7 +1009,7 @@ TEST_CASE("Loop Salamander 7.5.12 Suchraum: delta an allen Tasten frei, detune f
     const std::vector<int> tasten = modelltest::salamanderMidi();
     const modelltest::SuchAufgabe alt = aufgabe(tasten);
     const modelltest::SuchAufgabe neu = aufgabe(tasten, modelltest::suchOptionen7512());
-    const lumi::core_models::hammer::HammerSaite& vorgabe = lumi::core_models::hammer::hammerSaiteVorgabe();
+    const lumi::core_models::hammer::HammerString& vorgabe = lumi::core_models::hammer::defaultHammerString();
 
     // die Vorgabe {} ist der Raum von 7.5.9 (im Einzelnen prueft ihn „7.5.9 Ziel: Kurven der Suche“)
     CHECK(alt.raum.zahl() == 5 * 30 + 3 * 26 + 4);
@@ -1039,7 +1039,7 @@ TEST_CASE("Loop Salamander 7.5.12 Suchraum: delta an allen Tasten frei, detune f
         if (frei != detuneAlt.tasten.end())
             CHECK(detune.festWerte[i] == detuneAlt.start[static_cast<std::size_t>(frei - detuneAlt.tasten.begin())]);  // Start nach SG3 a
         else
-            CHECK(detune.festWerte[i] == lumi::core_models::valueAtNote(vorgabe.verstimmungCent, t, lumi::core_models::Scale::Linear));
+            CHECK(detune.festWerte[i] == lumi::core_models::valueAtNote(vorgabe.detuneCent, t, lumi::core_models::Scale::Linear));
     }
     // die uebrigen Kurven gleich
     for (std::size_t k = 0; k < alt.raum.kurven.size(); ++k)
@@ -1056,7 +1056,7 @@ TEST_CASE("Loop Salamander 7.5.12 Suchraum: delta an allen Tasten frei, detune f
         CHECK(a.festWerte == n.festWerte);
     }
     // die Saite aus Startpunkt 1 traegt detune am Start nach SG3 a
-    CHECK(lumi::core_models::valueAtNote(modelltest::saiteAus(neu.raum, modelltest::startpunkt(neu.raum, 1)).verstimmungCent, 60, lumi::core_models::Scale::Linear) ==
+    CHECK(lumi::core_models::valueAtNote(modelltest::saiteAus(neu.raum, modelltest::startpunkt(neu.raum, 1)).detuneCent, 60, lumi::core_models::Scale::Linear) ==
           doctest::Approx(*modelltest::festWert(neu.raum, "detune", 60)));
     // die A4-Wege (S165): δ fest mit dem Start, δ startet unten, der Start von detune setzbar, die Zeile der Optionen
     {
@@ -1143,13 +1143,13 @@ TEST_CASE("Loop Salamander 7.5.12 Suchraum: keine Entartung an 84 mit delta 0,01
     const std::vector<modelltest::Bewertet> mit = modelltest::bewerte(a, {punkt(0.01, 1.0), punkt(0.01, 1.0 - 1e-6)});
     const std::vector<modelltest::Bewertet> null = modelltest::bewerte(b, {punkt(0.0, 1.0), punkt(0.0, 1.0 - 1e-6)});
     const auto relativ = [](const std::vector<modelltest::Bewertet>& v) {
-        const double s1 = quadratsumme(v[0].r);
-        const double s2 = quadratsumme(v[1].r);
+        const double s1 = sumOfSquares(v[0].r);
+        const double s2 = sumOfSquares(v[1].r);
         return std::abs(s1 - s2) / std::max({s1, s2, 1e-300});
     };
-    MESSAGE("an 84, Summe r^2 bei h = 1 und 1 - 1e-6: delta 0,01 Cent " << quadratsumme(mit[0].r) << " / " << quadratsumme(mit[1].r) << " (relativ "
-                                                                     << relativ(mit) << "); delta 0 " << quadratsumme(null[0].r) << " / "
-                                                                     << quadratsumme(null[1].r) << " (relativ " << relativ(null) << "), "
+    MESSAGE("an 84, Summe r^2 bei h = 1 und 1 - 1e-6: delta 0,01 Cent " << sumOfSquares(mit[0].r) << " / " << sumOfSquares(mit[1].r) << " (relativ "
+                                                                     << relativ(mit) << "); delta 0 " << sumOfSquares(null[0].r) << " / "
+                                                                     << sumOfSquares(null[1].r) << " (relativ " << relativ(null) << "), "
                                                                      << sekundenSeit(anfang) << " s");
     CHECK(relativ(mit) < 0.01);
 
@@ -1159,28 +1159,28 @@ TEST_CASE("Loop Salamander 7.5.12 Suchraum: keine Entartung an 84 mit delta 0,01
     // dazu −σ_V·s·sᵀ − σ_H·w·wᵀ am Steg. ‖a‖_F ist hier aus den Eigenwerten geschaetzt (√Σ|λ − i·Mitte|², fuer eine
     // nahezu normale Matrix gleich, sonst eine untere Grenze — der Faktor also eher zu gross).
     const double relativDelta = std::exp2(0.01 / 1200.0) - 1.0;
-    lumi::core_models::hammer::HammerAnschlag anschlag;
-    anschlag.taste = 84;
-    anschlag.hz = tastenFrequenz(84);
-    const lumi::core_models::hammer::HammerSaite saite = modelltest::saiteAus(a.raum, punkt(0.01, 1.0));
+    lumi::core_models::hammer::HammerStrike anschlag;
+    anschlag.key = 84;
+    anschlag.hz = keyFrequency(84);
+    const lumi::core_models::hammer::HammerString saite = modelltest::saiteAus(a.raum, punkt(0.01, 1.0));
     double kleinsterFaktor = std::numeric_limits<double>::infinity();
-    for (const lumi::core_models::hammer::TeiltonModen& t : lumi::core_models::hammer::hammerTeiltonModen(saite, anschlag))
+    for (const lumi::core_models::hammer::PartialModes& t : lumi::core_models::hammer::hammerPartialModes(saite, anschlag))
     {
-        if (t.teilton > 3 || t.moden.size() < 2) continue;
+        if (t.partial > 3 || t.modes.size() < 2) continue;
         double mitte = 0.0;
-        for (const lumi::core_models::hammer::EbenenMode& m : t.moden) mitte += m.lambda.imag();
-        mitte /= static_cast<double>(t.moden.size());
+        for (const lumi::core_models::hammer::PlaneMode& m : t.modes) mitte += m.lambda.imag();
+        mitte /= static_cast<double>(t.modes.size());
         double norm = 0.0;
         double abstand = std::numeric_limits<double>::infinity();
-        for (std::size_t i = 0; i < t.moden.size(); ++i)
+        for (std::size_t i = 0; i < t.modes.size(); ++i)
         {
-            norm += std::norm(t.moden[i].lambda - std::complex<double>(0.0, mitte));
-            for (std::size_t j = i + 1; j < t.moden.size(); ++j) abstand = std::min(abstand, std::abs(t.moden[i].lambda - t.moden[j].lambda));
+            norm += std::norm(t.modes[i].lambda - std::complex<double>(0.0, mitte));
+            for (std::size_t j = i + 1; j < t.modes.size(); ++j) abstand = std::min(abstand, std::abs(t.modes[i].lambda - t.modes[j].lambda));
         }
         norm = std::sqrt(norm);
         const double faktor = abstand / (1e-8 * norm);
         kleinsterFaktor = std::min(kleinsterFaktor, faktor);
-        MESSAGE("Teilton " << t.teilton << " (" << t.hz << " Hz, " << t.moden.size() << " Moden): delta 0,01 Cent relativ " << relativDelta << ", also "
+        MESSAGE("Teilton " << t.partial << " (" << t.hz << " Hz, " << t.modes.size() << " Moden): delta 0,01 Cent relativ " << relativDelta << ", also "
                            << 2.0 * std::numbers::pi * t.hz * relativDelta << " 1/s; kleinster Abstand der Eigenwerte " << abstand << " 1/s, ||a||_F ~ "
                            << norm << " 1/s, Schwelle " << 1e-8 * norm << " 1/s — Faktor " << faktor);
     }
@@ -1202,7 +1202,7 @@ TEST_CASE("Loop Salamander 7.5.12 Suchraum: der beste Lauf je Taste")
     const modelltest::Bewertet b2 = modelltest::bewerte(a2, {x2}).front();
     const auto summen = [](const modelltest::Bewertet& b) {
         std::vector<double> s;
-        for (const TastenSumme& t : b.tasten) s.push_back(t.summe);
+        for (const KeySum& t : b.tasten) s.push_back(t.sum);
         return s;
     };
     const std::vector<modelltest::SuchLauf> laeufe{{a1.raum, x1, summen(b1)}, {a2.raum, x2, summen(b2)}};
@@ -1215,13 +1215,13 @@ TEST_CASE("Loop Salamander 7.5.12 Suchraum: der beste Lauf je Taste")
         {
             CAPTURE(tasten[t]);
             const modelltest::Bewertet& quelle = herkunft[t] == 0 ? b1 : b2;
-            CHECK(bb.tasten[t].summe == quelle.tasten[t].summe);  // bitgleich
+            CHECK(bb.tasten[t].sum == quelle.tasten[t].sum);  // bitgleich
             CHECK(*modelltest::festWert(best.raum, "detune", tasten[t]) == *modelltest::festWert(laeufe[herkunft[t]].raum, "detune", tasten[t]));
         }
     };
     // nach den echten Summen
     std::vector<std::size_t> erwartet;
-    for (std::size_t t = 0; t < tasten.size(); ++t) erwartet.push_back(b2.tasten[t].summe < b1.tasten[t].summe ? 1 : 0);
+    for (std::size_t t = 0; t < tasten.size(); ++t) erwartet.push_back(b2.tasten[t].sum < b1.tasten[t].sum ? 1 : 0);
     pruefe(modelltest::besterJeTaste(laeufe, tasten), erwartet);
     // gemischt erzwungen: 33 aus dem ersten, 60 aus dem zweiten (die Summen nur zur Wahl vertauscht)
     std::vector<modelltest::SuchLauf> gemischt = laeufe;
@@ -1231,7 +1231,7 @@ TEST_CASE("Loop Salamander 7.5.12 Suchraum: der beste Lauf je Taste")
     // Gleichstand: der fruehere
     gemischt[1].summeJeTaste = {0.0, 1.0};
     CHECK(modelltest::besterJeTaste(gemischt, tasten).herkunft == std::vector<std::size_t>{0, 0});
-    MESSAGE("Summen Lauf 1: " << b1.tasten[0].summe << " / " << b1.tasten[1].summe << ", Lauf 2: " << b2.tasten[0].summe << " / " << b2.tasten[1].summe);
+    MESSAGE("Summen Lauf 1: " << b1.tasten[0].sum << " / " << b1.tasten[1].sum << ", Lauf 2: " << b2.tasten[0].sum << " / " << b2.tasten[1].sum);
 }
 
 TEST_CASE("Loop Salamander 7.5.12 detune: Raster und Goldener Schnitt, Abstand der Schwebung, Datei")
@@ -1277,20 +1277,20 @@ TEST_CASE("Loop Salamander 7.5.12 detune: Raster und Goldener Schnitt, Abstand d
 
     // der Abstand der Schwebung: Teilton 1 im Ziel 2 Hz, im Modell 2,2; Teilton 2 schwebt im Ziel nicht (zaehlt nicht);
     // Teilton 3 im Ziel 3 Hz, im Modell keine — (ln 1,1)² + (ln 3)²
-    TonStruktur zielS{};
-    TonStruktur modellS{};
+    ToneStructure zielS{};
+    ToneStructure modellS{};
     for (std::size_t k = 0; k < 3; ++k) zielS[k].da = modellS[k].da = true;
-    zielS[0].schwebt = true;
-    zielS[0].schwebungHz = 2.0;
-    zielS[2].schwebt = true;
-    zielS[2].schwebungHz = 3.0;
-    modellS[0].schwebt = true;
-    modellS[0].schwebungHz = 2.2;
-    modellS[1].schwebt = true;
-    modellS[1].schwebungHz = 5.0;
+    zielS[0].isBeating = true;
+    zielS[0].beatingHz = 2.0;
+    zielS[2].isBeating = true;
+    zielS[2].beatingHz = 3.0;
+    modellS[0].isBeating = true;
+    modellS[0].beatingHz = 2.2;
+    modellS[1].isBeating = true;
+    modellS[1].beatingHz = 5.0;
     CHECK(modelltest::schwebungsAbstand(modellS, zielS) == doctest::Approx(std::log(1.1) * std::log(1.1) + std::log(3.0) * std::log(3.0)));
     CHECK(modelltest::schwebtImZiel(zielS));
-    CHECK_FALSE(modelltest::schwebtImZiel(TonStruktur{}));
+    CHECK_FALSE(modelltest::schwebtImZiel(ToneStructure{}));
 
     // die Datei a4_<start>.txt hin und zurueck
     std::vector<modelltest::DetuneTaste> tasten(2);
@@ -1344,12 +1344,12 @@ TEST_CASE("Loop Salamander 7.5.12 detune: an Taste 60 am Ton (LUMIVIZ_75_A4)")
 
 TEST_CASE("Loop Salamander 7.5.12 Hoerschwellen: lesen und anwenden (HW1 a, HW2 a)")
 {
-    const HoerschwellenGelesen g = liesHoerschwellen(kHoerschwellenDatei);
-    INFO(g.fehler);
-    REQUIRE(g.werte.has_value());
-    const Hoerschwellen& h = *g.werte;
-    CHECK(h.zeilen.size() == 7);
-    const auto muster = [&h](const std::string& groesse) { return h.fuer(groesse) != nullptr ? h.fuer(groesse)->muster : std::string("-"); };
+    const LoadedHearingThresholds g = readHearingThresholds(kHoerschwellenDatei);
+    INFO(g.errorText);
+    REQUIRE(g.values.has_value());
+    const HearingThresholds& h = *g.values;
+    CHECK(h.rows.size() == 7);
+    const auto muster = [&h](const std::string& groesse) { return h.findFor(groesse) != nullptr ? h.findFor(groesse)->pattern : std::string("-"); };
     CHECK(muster("t60_spaet_2") == "t60_spaet");
     CHECK(muster("vorwaerts_t60_3") == "vorwaerts_t60");
     CHECK(muster("huelle_30_s") == "huelle_");
@@ -1358,74 +1358,74 @@ TEST_CASE("Loop Salamander 7.5.12 Hoerschwellen: lesen und anwenden (HW1 a, HW2 
     CHECK(muster("schwebung_db_2") == "schwebung_db");
     CHECK(muster("schwebung_hz") == "schwebung_hz");
     CHECK(muster("unbekannt") == "-");
-    CHECK(h.fuer("t60_spaet")->skala == HoerSkala::Faktor);
-    CHECK(h.fuer("tiefe_db_2")->skala == HoerSkala::Ewert);
-    CHECK(h.fuer("knick_tiefe_db")->unten == 0.5);
+    CHECK(h.findFor("t60_spaet")->scale == HearingScale::Factor);
+    CHECK(h.findFor("tiefe_db_2")->scale == HearingScale::Ewert);
+    CHECK(h.findFor("knick_tiefe_db")->bottom == 0.5);
     // eine fehlende und eine kaputte Datei melden den Fehler
-    CHECK_FALSE(liesHoerschwellen("gibt_es_nicht.txt").werte.has_value());
-    CHECK_FALSE(liesHoerschwellen("gibt_es_nicht.txt").fehler.empty());
+    CHECK_FALSE(readHearingThresholds("gibt_es_nicht.txt").values.has_value());
+    CHECK_FALSE(readHearingThresholds("gibt_es_nicht.txt").errorText.empty());
     {
         const std::filesystem::path pfad = std::filesystem::temp_directory_path() / "lumiviz_test_hoerschwellen_kaputt.txt";
         std::ofstream(pfad, std::ios::binary) << "# Kopf\nt60\tfaktor\tx\t0.3\tQuelle\n";
-        const HoerschwellenGelesen k = liesHoerschwellen(pfad);
+        const LoadedHearingThresholds k = readHearingThresholds(pfad);
         std::filesystem::remove(pfad);
-        CHECK_FALSE(k.werte.has_value());
-        CHECK(k.fehler.find("Zeile 2") != std::string::npos);
+        CHECK_FALSE(k.values.has_value());
+        CHECK(k.errorText.find("Zeile 2") != std::string::npos);
     }
 
     // Zeiten an den Grenzen 0,7923 und 1,4309 (Tolonen & Jaervelaeinen 2000, Satz 1)
-    CHECK(hoerbarGleich(h, "t60_spaet_2", 0.80, 1.0));
-    CHECK_FALSE(hoerbarGleich(h, "t60_spaet_2", 0.78, 1.0));
-    CHECK(hoerbarGleich(h, "vorwaerts_t60", 1.43, 1.0));
-    CHECK_FALSE(hoerbarGleich(h, "vorwaerts_t60", 1.44, 1.0));
-    CHECK(hoerbarGleich(h, "knick_tiefe_db_2", -10.4, -10.0));
-    CHECK_FALSE(hoerbarGleich(h, "knick_tiefe_db_2", -10.6, -10.0));
-    CHECK_FALSE(hoerbarGleich(h, "unbekannt", 1.0, 1.0));
+    CHECK(audiblySame(h, "t60_spaet_2", 0.80, 1.0));
+    CHECK_FALSE(audiblySame(h, "t60_spaet_2", 0.78, 1.0));
+    CHECK(audiblySame(h, "vorwaerts_t60", 1.43, 1.0));
+    CHECK_FALSE(audiblySame(h, "vorwaerts_t60", 1.44, 1.0));
+    CHECK(audiblySame(h, "knick_tiefe_db_2", -10.4, -10.0));
+    CHECK_FALSE(audiblySame(h, "knick_tiefe_db_2", -10.6, -10.0));
+    CHECK_FALSE(audiblySame(h, "unbekannt", 1.0, 1.0));
     // Ewert: 2 dB gleich bis 2,36, 6 bis 6,98, 10 bis 11,95; 0,5 gegen 0,8 gleich (beide unter 0,87)
-    CHECK(hoerbarGleich(h, "schwebung_db_2", 2.36, 2.0));
-    CHECK_FALSE(hoerbarGleich(h, "schwebung_db_2", 2.37, 2.0));
-    CHECK(hoerbarGleich(h, "tiefe_db_3", 6.0, 6.98));
-    CHECK_FALSE(hoerbarGleich(h, "tiefe_db_3", 6.0, 7.0));
-    CHECK(hoerbarGleich(h, "tiefe_db", 11.94, 10.0));  // die Grenze liegt bei 11,945
-    CHECK_FALSE(hoerbarGleich(h, "tiefe_db", 11.95, 10.0));
-    CHECK(hoerbarGleich(h, "tiefe_db", 0.5, 0.8));
-    CHECK_FALSE(hoerbarGleich(h, "tiefe_db", 0.5, 0.9));
+    CHECK(audiblySame(h, "schwebung_db_2", 2.36, 2.0));
+    CHECK_FALSE(audiblySame(h, "schwebung_db_2", 2.37, 2.0));
+    CHECK(audiblySame(h, "tiefe_db_3", 6.0, 6.98));
+    CHECK_FALSE(audiblySame(h, "tiefe_db_3", 6.0, 7.0));
+    CHECK(audiblySame(h, "tiefe_db", 11.94, 10.0));  // die Grenze liegt bei 11,945
+    CHECK_FALSE(audiblySame(h, "tiefe_db", 11.95, 10.0));
+    CHECK(audiblySame(h, "tiefe_db", 0.5, 0.8));
+    CHECK_FALSE(audiblySame(h, "tiefe_db", 0.5, 0.9));
     // hoerbar getroffen: r ≤ 1 oder hoerbar gleich; fehlend nie
-    Abweichung a;
-    a.groesse = "t60_spaet_2";
-    a.skala = Skala::Faktor;
-    a.modell = 0.80;
-    a.ziel = 1.0;
-    CHECK(hoerbarGetroffen(h, a));
-    a.modell = 0.5;
-    CHECK_FALSE(hoerbarGetroffen(h, a));
-    a.getroffen = true;
-    CHECK(hoerbarGetroffen(h, a));
-    a.fehlt = true;
-    a.getroffen = false;
-    CHECK_FALSE(hoerbarGetroffen(h, a));
+    Deviation a;
+    a.size = "t60_spaet_2";
+    a.scale = Scale::Factor;
+    a.model = 0.80;
+    a.target = 1.0;
+    CHECK(audiblyHit(h, a));
+    a.model = 0.5;
+    CHECK_FALSE(audiblyHit(h, a));
+    a.hit = true;
+    CHECK(audiblyHit(h, a));
+    a.missing = true;
+    a.hit = false;
+    CHECK_FALSE(audiblyHit(h, a));
     // eindeutig ueber drei Startpunkte: in τ, oder in beide Richtungen hoerbar gleich (die engere Grenze, ln 0,2328)
-    Abweichung s1 = a, s2 = a, s3 = a;
-    s1.fehlt = s2.fehlt = s3.fehlt = false;
-    s1.toleranz = s2.toleranz = s3.toleranz = 0.03;
-    s1.modell = 1.0;
-    s2.modell = 1.2;
-    s3.modell = 1.26;
-    CHECK(eindeutigNachHw2(h, {&s1, &s2, &s3}));
-    s3.modell = 1.27;
-    CHECK_FALSE(eindeutigNachHw2(h, {&s1, &s2, &s3}));
-    s3.modell = 1.0;
-    s3.fehlt = true;
-    CHECK_FALSE(eindeutigNachHw2(h, {&s1, &s2, &s3}));
+    Deviation s1 = a, s2 = a, s3 = a;
+    s1.missing = s2.missing = s3.missing = false;
+    s1.tolerance = s2.tolerance = s3.tolerance = 0.03;
+    s1.model = 1.0;
+    s2.model = 1.2;
+    s3.model = 1.26;
+    CHECK(uniqueByHw2(h, {&s1, &s2, &s3}));
+    s3.model = 1.27;
+    CHECK_FALSE(uniqueByHw2(h, {&s1, &s2, &s3}));
+    s3.model = 1.0;
+    s3.missing = true;
+    CHECK_FALSE(uniqueByHw2(h, {&s1, &s2, &s3}));
 }
 
 TEST_CASE("Loop Salamander 7.5.12 Probe: Vorzeichentest, Holm, S162 gegengerechnet (HW2 a, HW4 a)")
 {
-    CHECK(vorzeichenTestP(0, 15) == doctest::Approx(6.1035e-5).epsilon(1e-4));
-    CHECK(vorzeichenTestP(15, 15) == doctest::Approx(6.1035e-5).epsilon(1e-4));
-    CHECK(vorzeichenTestP(3, 12) == doctest::Approx(0.146).epsilon(1e-3));
-    CHECK(vorzeichenTestP(6, 12) == 1.0);
-    CHECK(vorzeichenTestP(0, 0) == 1.0);
+    CHECK(signTestP(0, 15) == doctest::Approx(6.1035e-5).epsilon(1e-4));
+    CHECK(signTestP(15, 15) == doctest::Approx(6.1035e-5).epsilon(1e-4));
+    CHECK(signTestP(3, 12) == doctest::Approx(0.146).epsilon(1e-3));
+    CHECK(signTestP(6, 12) == 1.0);
+    CHECK(signTestP(0, 0) == 1.0);
     CHECK(holm({0.01, 0.04, 0.03}) == std::vector<bool>{true, false, false});
     CHECK(holm({0.04, 0.001, 0.02}) == std::vector<bool>{true, true, true});
     CHECK(holm({0.2, 0.5}) == std::vector<bool>{false, false});
@@ -1433,34 +1433,34 @@ TEST_CASE("Loop Salamander 7.5.12 Probe: Vorzeichentest, Holm, S162 gegengerechn
     // S162, Startpunkt 1 (S164 gerechnet): hoerbar gleich 164 / 456, hoerbar getroffen nach HW2 a 215, ZF1 a 149;
     // systematisch nur t60_spaet_2 (0 von 15 zu lang) und t60_spaet_3 (1 von 14 — im Konzept steht 1 von 13, gerechnet
     // mit den Schwellen 75–140 % der Option b von HW1; nach HW1 a liegt Taste 48 mit 0,784 unter 0,7923, Befund S165)
-    const HoerschwellenGelesen g = liesHoerschwellen(kHoerschwellenDatei);
-    REQUIRE(g.werte.has_value());
-    const std::vector<TastenSumme> s162 = liesBericht(kProbenOrdner / "S162_suche" / "ergebnis_1.txt");
+    const LoadedHearingThresholds g = readHearingThresholds(kHoerschwellenDatei);
+    REQUIRE(g.values.has_value());
+    const std::vector<KeySum> s162 = readReport(kProbenOrdner / "S162_suche" / "ergebnis_1.txt");
     REQUIRE(s162.size() == 30);
-    const HoerZahlen z = hoerZahlen(*g.werte, s162);
-    CHECK(z.groessen == 456);
-    CHECK(z.getroffen == 149);
-    CHECK(z.hoerbarGleich == 164);
-    CHECK(z.hoerbarGetroffen == 215);
+    const HearingCounts z = hearingCounts(*g.values, s162);
+    CHECK(z.quantities == 456);
+    CHECK(z.hit == 149);
+    CHECK(z.audiblySame == 164);
+    CHECK(z.audiblyHit == 215);
     double summe = 0.0;
-    for (const TastenSumme& t : s162) summe += t.summe;
+    for (const KeySum& t : s162) summe += t.sum;
     CHECK(summe == doctest::Approx(11290.1).epsilon(1e-3));
-    const std::vector<GroessenBefund> b = systematik(*g.werte, s162);
+    const std::vector<QuantityFinding> b = findSystematic(*g.values, s162);
     std::vector<std::string> systematisch;
     std::ostringstream text;
-    for (const GroessenBefund& f : b)
+    for (const QuantityFinding& f : b)
     {
-        if (f.systematisch) systematisch.push_back(f.groesse);
-        text << f.groesse << ' ' << f.zuGross << '/' << f.nichtGetroffen << " p " << f.p << (f.systematisch ? " systematisch" : "") << "; ";
-        if (f.groesse == "t60_spaet_2")
+        if (f.systematic) systematisch.push_back(f.size);
+        text << f.size << ' ' << f.tooLarge << '/' << f.notHit << " p " << f.p << (f.systematic ? " systematisch" : "") << "; ";
+        if (f.size == "t60_spaet_2")
         {
-            CHECK(f.zuGross == 0);
-            CHECK(f.nichtGetroffen == 15);
+            CHECK(f.tooLarge == 0);
+            CHECK(f.notHit == 15);
         }
-        if (f.groesse == "t60_spaet_3")
+        if (f.size == "t60_spaet_3")
         {
-            CHECK(f.zuGross == 1);
-            CHECK(f.nichtGetroffen == 14);
+            CHECK(f.tooLarge == 1);
+            CHECK(f.notHit == 14);
         }
     }
     CHECK(systematisch == std::vector<std::string>{"t60_spaet_2", "t60_spaet_3"});
@@ -1474,18 +1474,18 @@ namespace
 /// Kurven (`detune` ist fest und hat keine Stuetzpunkte).
 struct TonSucheBloecke
 {
-    LmErgebnisBloecke ergebnis;
-    std::vector<TastenSumme> tasten;  ///< am Ende, in der Reihenfolge der Aufgabe
+    LmResultBlocks ergebnis;
+    std::vector<KeySum> tasten;  ///< am Ende, in der Reihenfolge der Aufgabe
     int auswertungen = 0;             ///< Toene je Ebene gezaehlt als Punkte × Tasten, mit denen der Jacobi-Matrix
     double sekunden = 0.0;
 };
 
 /// Je Iteration: die Iteration, der Stand je Taste (λ, Ende, Iterationen, Rest), die Summen je Taste am Punkt danach,
 /// die Diagonale ueber alle Parameter (je Taste aus ihrer letzten Iteration) und die Dauer.
-using TonBeobachterBloecke = std::function<void(const LmIterationBloecke&, const LmErgebnisBloecke&, const std::vector<TastenSumme>&,
+using TonBeobachterBloecke = std::function<void(const LmIterationBlocks&, const LmResultBlocks&, const std::vector<KeySum>&,
                                                 const std::vector<double>&, double)>;
 
-TonSucheBloecke sucheJeTaste(const modelltest::SuchAufgabe& a, const LmStartBloecke& start, const LmEinstellungen& einst,
+TonSucheBloecke sucheJeTaste(const modelltest::SuchAufgabe& a, const LmStartBlocks& start, const LmSettings& einst,
                              const TonBeobachterBloecke& beobachter = {})
 {
     // 34e-4 (ME3 a): die Suche laeuft ueber `setzen` (InstrumentMeasure) — je Taste eine Gruppe, ihre Parameter die
@@ -1496,7 +1496,7 @@ TonSucheBloecke sucheJeTaste(const modelltest::SuchAufgabe& a, const LmStartBloe
     TonSucheBloecke s;
     const auto anfang = std::chrono::steady_clock::now();
     auto letzte = anfang;
-    const LmRaum raum = modelltest::lmRaum(a.raum);
+    const LmSpace raum = modelltest::lmRaum(a.raum);
     std::vector<LmBlock> bloecke;
     for (const int t : a.tasten) bloecke.push_back({modelltest::parameterDerTaste(a.raum, t)});
     const std::size_t nb = bloecke.size();
@@ -1504,27 +1504,27 @@ TonSucheBloecke sucheJeTaste(const modelltest::SuchAufgabe& a, const LmStartBloe
     std::vector<std::pair<const modelltest::SuchKurve*, std::size_t>> wo;
     for (const modelltest::SuchKurve& k : a.raum.kurven)
         for (std::size_t i = 0; i < k.tasten.size(); ++i) wo.push_back({&k, i});
-    const std::vector<double> x0 = klemmeIn(raum, start.x);
-    std::vector<setzen::Gruppe> gruppen;
+    const std::vector<double> x0 = clampInto(raum, start.x);
+    std::vector<fitting::Group> gruppen;
     for (std::size_t b = 0; b < nb; ++b)
     {
-        setzen::Gruppe g;
+        fitting::Group g;
         g.name = std::to_string(a.tasten[b]);
         for (const std::size_t j : bloecke[b].parameter)
         {
             const auto& [k, i] = wo[j];
-            setzen::Parameter p;
+            fitting::Parameter p;
             p.name = k->name + " " + std::to_string(k->tasten[i]);
-            p.wert = k->wert(x0[j]);
-            p.unten = k->unten[i];
-            p.oben = k->oben[i];
-            p.skala = k->log ? setzen::Skala::Log : setzen::Skala::Linear;
-            p.schritt = p.ende = raum.ende[j] / (raum.oben[j] - raum.unten[j]);
+            p.value = k->wert(x0[j]);
+            p.bottom = k->unten[i];
+            p.top = k->oben[i];
+            p.scale = k->log ? fitting::Scale::Log : fitting::Scale::Linear;
+            p.step = p.end = raum.end[j] / (raum.top[j] - raum.bottom[j]);
             g.parameter.push_back(std::move(p));
         }
         if (const auto z = a.ziele.find(a.tasten[b]); z != a.ziele.end())
             for (const auto& [name, ziel] : z->second)
-                g.ziele.push_back({name, ziel.ziel.wert, std::max(ziel.toleranz.wert(), untergrenze(ziel.skala, ziel.ziel.wert)), ziel.skala});
+                g.targets.push_back({name, ziel.target.value, std::max(ziel.tolerance.value(), lowerLimit(ziel.scale, ziel.target.value)), ziel.scale});
         gruppen.push_back(std::move(g));
     }
     const auto xAus = [&](std::vector<double> x, std::size_t b, const std::vector<double>& werte) {
@@ -1538,14 +1538,14 @@ TonSucheBloecke sucheJeTaste(const modelltest::SuchAufgabe& a, const LmStartBloe
     // je Taste die Summen der ausgewerteten Punkte, nach den Werten ihrer Parameter (das Modell laeuft auf dem Pool von
     // `setzen` — daher die Sperre)
     std::mutex sperre;
-    std::vector<std::map<std::vector<double>, TastenSumme>> gemerkt(nb);
+    std::vector<std::map<std::vector<double>, KeySum>> gemerkt(nb);
     std::atomic<int> auswertungen{0};
-    const setzen::Modell amTon = [&](std::size_t b, const std::vector<double>& werte) {
+    const fitting::Model amTon = [&](std::size_t b, const std::vector<double>& werte) {
         const std::vector<modelltest::Auswertung> aus =
             modelltest::werteAus({modelltest::saiteAus(a.raum, xAus(x0, b, werte))}, {a.tasten[b]}, a.strukturen, a.ziele, nullptr, 1);
-        const TastenSumme& t = aus.front().tasten.front();
+        const KeySum& t = aus.front().tasten.front();
         std::vector<double> m;
-        for (const Abweichung& g : t.groessen) m.push_back(g.fehlt ? std::numeric_limits<double>::quiet_NaN() : g.modell);
+        for (const Deviation& g : t.quantities) m.push_back(g.missing ? std::numeric_limits<double>::quiet_NaN() : g.model);
         {
             const std::lock_guard<std::mutex> l(sperre);
             gemerkt[b][werte] = t;
@@ -1553,76 +1553,76 @@ TonSucheBloecke sucheJeTaste(const modelltest::SuchAufgabe& a, const LmStartBloe
         ++auswertungen;
         return m;
     };
-    LmErgebnisBloecke stand;
-    stand.bloecke.resize(nb);
+    LmResultBlocks stand;
+    stand.blocks.resize(nb);
     for (std::size_t b = 0; b < nb; ++b)
     {
-        stand.bloecke[b].lambda = start.lambda.empty() ? einst.lambdaStart : start.lambda[b];
-        stand.bloecke[b].iterationen = start.iteration.empty() ? 0 : start.iteration[b];
-        stand.bloecke[b].ende = start.ende.empty() ? std::string() : start.ende[b];
+        stand.blocks[b].lambda = start.lambda.empty() ? einst.lambdaStart : start.lambda[b];
+        stand.blocks[b].iterations = start.iteration.empty() ? 0 : start.iteration[b];
+        stand.blocks[b].end = start.end.empty() ? std::string() : start.end[b];
     }
     stand.x = x0;
-    stand.iterationen = start.nummer;
+    stand.iterations = start.index;
     std::vector<std::vector<double>> werteJetzt(nb);
     for (std::size_t b = 0; b < nb; ++b)
-        for (const setzen::Parameter& p : gruppen[b].parameter) werteJetzt[b].push_back(p.wert);
+        for (const fitting::Parameter& p : gruppen[b].parameter) werteJetzt[b].push_back(p.value);
     std::vector<double> diagonale(a.raum.zahl(), 0.0);
 
-    setzen::Einstellung e;
-    e.iterationenHoechstens = einst.iterationenHoechstens;
-    e.versucheHoechstens = einst.versucheHoechstens;
+    fitting::Settings e;
+    e.maxIterations = einst.maxIterations;
+    e.maxAttempts = einst.maxAttempts;
     e.lambdaStart = einst.lambdaStart;
-    e.lambdaFaktor = einst.lambdaFaktor;
-    e.wirkungMindestens = einst.wirkungMindestens;
-    e.wiederaufnahme = false;
-    e.start = setzen::Start{start.nummer, start.lambda, start.iteration, start.ende};
-    e.beobachter = [&](const setzen::Iteration& it) {
-        LmIterationBloecke li;
-        li.nummer = it.nummer;
-        li.auswertungen = it.auswertungen;
-        li.bloecke.resize(nb);
-        std::vector<TastenSumme> tasten;
+    e.lambdaFactor = einst.lambdaFactor;
+    e.minEffect = einst.minEffect;
+    e.resume = false;
+    e.start = fitting::Start{start.index, start.lambda, start.iteration, start.end};
+    e.observer = [&](const fitting::Iteration& it) {
+        LmIterationBlocks li;
+        li.index = it.number;
+        li.evaluations = it.evaluations;
+        li.blocks.resize(nb);
+        std::vector<KeySum> tasten;
         for (std::size_t b = 0; b < nb; ++b)
         {
-            const setzen::GruppenSchritt& gs = it.gruppen[b];
-            werteJetzt[b] = gs.werte;
-            stand.x = xAus(stand.x, b, gs.werte);
-            LmBlockSchritt& sb = li.bloecke[b];
-            sb.aktiv = gs.aktiv;
-            sb.angenommen = gs.angenommen;
-            sb.restVorher = gs.restVorher;
+            const fitting::GroupStep& gs = it.groups[b];
+            werteJetzt[b] = gs.values;
+            stand.x = xAus(stand.x, b, gs.values);
+            LmBlockStep& sb = li.blocks[b];
+            sb.active = gs.active;
+            sb.accepted = gs.accepted;
+            sb.residualBefore = gs.residualBefore;
             sb.rest = gs.rest;
-            sb.lambdaVorher = gs.lambdaVorher;
+            sb.lambdaBefore = gs.lambdaBefore;
             sb.lambda = gs.lambda;
-            sb.versuche = gs.versuche;
-            sb.verworfen = gs.verworfen;
-            sb.ende = gs.ende;
-            if (gs.aktiv)
+            sb.attempts = gs.attempts;
+            sb.discarded = gs.discarded;
+            sb.end = gs.end;
+            if (gs.active)
             {
                 // die Diagonale in der Koordinate der Suche: im normierten Raum ist sie um den Bereich² groesser
                 for (std::size_t q = 0; q < bloecke[b].parameter.size(); ++q)
                 {
                     const std::size_t j = bloecke[b].parameter[q];
-                    const double bereich = raum.oben[j] - raum.unten[j];
-                    sb.diagonale.push_back(gs.diagonale[q] / (bereich * bereich));
+                    const double bereich = raum.top[j] - raum.bottom[j];
+                    sb.diagonal.push_back(gs.diagonal[q] / (bereich * bereich));
                 }
-                for (const std::size_t q : gs.ohneWirkung) sb.ohneWirkung.push_back(bloecke[b].parameter[q]);
+                for (const std::size_t q : gs.withoutEffect) sb.withoutEffect.push_back(bloecke[b].parameter[q]);
             }
             {
                 const std::lock_guard<std::mutex> l(sperre);
-                tasten.push_back(gemerkt[b].at(gs.werte));
+                tasten.push_back(gemerkt[b].at(gs.values));
             }
-            LmBlockStand& st = stand.bloecke[b];
-            st.rest = tasten[b].summe;
-            if (!gs.aktiv) continue;
+            LmBlockStatus& st = stand.blocks[b];
+            st.rest = tasten[b].sum;
+            if (!gs.active) continue;
             st.lambda = gs.lambda;
-            st.ende = gs.ende;
-            st.ohneWirkung = sb.ohneWirkung;
-            st.diagonale = sb.diagonale;
-            ++st.iterationen;
+            st.end = gs.end;
+            st.withoutEffect = sb.withoutEffect;
+            st.diagonal = sb.diagonal;
+            ++st.iterations;
         }
         li.x = stand.x;
-        stand.iterationen = it.nummer;
+        stand.iterations = it.number;
         modelltest::diagonaleAusBloecken(bloecke, li, diagonale);
         if (beobachter) beobachter(li, stand, tasten, diagonale, sekundenSeit(letzte));
         letzte = std::chrono::steady_clock::now();
@@ -1630,24 +1630,24 @@ TonSucheBloecke sucheJeTaste(const modelltest::SuchAufgabe& a, const LmStartBloe
         for (std::size_t b = 0; b < nb; ++b)
             for (auto i = gemerkt[b].begin(); i != gemerkt[b].end();) i = i->first == werteJetzt[b] ? std::next(i) : gemerkt[b].erase(i);
     };
-    const setzen::Bericht bericht = setzen::setze(gruppen, amTon, e);
+    const fitting::Report bericht = fitting::set(gruppen, amTon, e);
 
     s.ergebnis.x = stand.x;
-    s.ergebnis.bloecke.resize(nb);
+    s.ergebnis.blocks.resize(nb);
     for (std::size_t b = 0; b < nb; ++b)
     {
-        const setzen::GruppenBericht& g = bericht.gruppen[b];
-        s.ergebnis.x = xAus(s.ergebnis.x, b, g.werte);
-        LmBlockStand& st = s.ergebnis.bloecke[b];
-        st = stand.bloecke[b];
+        const fitting::GroupReport& g = bericht.groups[b];
+        s.ergebnis.x = xAus(s.ergebnis.x, b, g.values);
+        LmBlockStatus& st = s.ergebnis.blocks[b];
+        st = stand.blocks[b];
         st.rest = g.rest;
         st.lambda = g.lambda;
-        st.ende = g.ende;
-        s.tasten.push_back(gemerkt[b].at(g.werte));
+        st.end = g.end;
+        s.tasten.push_back(gemerkt[b].at(g.values));
     }
-    s.ergebnis.iterationen = stand.iterationen;
-    s.ergebnis.auswertungen = auswertungen.load();
-    s.ergebnis.anGrenze = anGrenzeIn(raum, s.ergebnis.x);
+    s.ergebnis.iterations = stand.iterations;
+    s.ergebnis.evaluations = auswertungen.load();
+    s.ergebnis.atLimit = atLimitIn(raum, s.ergebnis.x);
     s.auswertungen = auswertungen.load();
     s.sekunden = sekundenSeit(anfang);
     return s;
@@ -1715,22 +1715,22 @@ TEST_CASE("Loop Salamander 7.5.12 Suche je Block: Datei der Iteration und Wieder
     std::vector<LmBlock> bloecke;
     for (const int t : a.tasten) bloecke.push_back({modelltest::parameterDerTaste(a.raum, t)});
     CHECK(bloecke[0].parameter.size() + bloecke[1].parameter.size() == a.raum.zahl());
-    LmIterationBloecke it;
-    it.nummer = 1;
+    LmIterationBlocks it;
+    it.index = 1;
     it.x = modelltest::startpunkt(a.raum, 2);
-    it.bloecke.resize(2);
-    it.bloecke[0].aktiv = true;
-    it.bloecke[0].lambda = 1e-4;
-    it.bloecke[0].diagonale.assign(bloecke[0].parameter.size(), 4.0);
-    LmErgebnisBloecke stand;
-    stand.bloecke.resize(2);
-    stand.bloecke[0].lambda = 1e-4;
-    stand.bloecke[0].iterationen = 3;
-    stand.bloecke[1].lambda = 0.1;
-    stand.bloecke[1].iterationen = 2;
-    stand.bloecke[1].ende = "Schritte klein";
-    stand.bloecke[1].ohneWirkung = {bloecke[1].parameter.back()};
-    std::vector<TastenSumme> summen(2);
+    it.blocks.resize(2);
+    it.blocks[0].active = true;
+    it.blocks[0].lambda = 1e-4;
+    it.blocks[0].diagonal.assign(bloecke[0].parameter.size(), 4.0);
+    LmResultBlocks stand;
+    stand.blocks.resize(2);
+    stand.blocks[0].lambda = 1e-4;
+    stand.blocks[0].iterations = 3;
+    stand.blocks[1].lambda = 0.1;
+    stand.blocks[1].iterations = 2;
+    stand.blocks[1].end = "Schritte klein";
+    stand.blocks[1].withoutEffect = {bloecke[1].parameter.back()};
+    std::vector<KeySum> summen(2);
     summen[0].midi = 33;
     summen[1].midi = 60;
     std::vector<double> diagonale(a.raum.zahl(), 0.0);
@@ -1787,16 +1787,16 @@ TEST_CASE("Loop Salamander 7.5.12 Suche je Taste (LUMIVIZ_75_SUCHE2)")
     const modelltest::SuchAufgabe stufeBasis = aufgabe(basis.tasten, stufeOptionen);
     std::vector<int> starts{1, 2, 3};
     if (const QString nur = qEnvironmentVariable("LUMIVIZ_75_SUCHE2_START"); !nur.isEmpty()) starts = {nur.toInt()};
-    const HoerschwellenGelesen schwellen = liesHoerschwellen(kHoerschwellenDatei);
-    INFO(schwellen.fehler);
-    REQUIRE(schwellen.werte.has_value());
+    const LoadedHearingThresholds schwellen = readHearingThresholds(kHoerschwellenDatei);
+    INFO(schwellen.errorText);
+    REQUIRE(schwellen.values.has_value());
     const auto fortschritt = [&ordner](const std::string& zeile) {
         std::ofstream aus(ordner / "fortschritt.txt", std::ios::binary | std::ios::app);
         aus << QDateTime::currentDateTime().toString(Qt::ISODate).toStdString() << '\t' << zeile << '\n';
     };
-    LmEinstellungen einst;
+    LmSettings einst;
     // 34e-4: LUMIVIZ_75_SUCHE2_ITERATIONEN=<n> begrenzt die Iterationen (die Probe vorher/nachher am Umzug auf `setzen`)
-    if (const QString n = qEnvironmentVariable("LUMIVIZ_75_SUCHE2_ITERATIONEN"); !n.isEmpty()) einst.iterationenHoechstens = n.toInt();
+    if (const QString n = qEnvironmentVariable("LUMIVIZ_75_SUCHE2_ITERATIONEN"); !n.isEmpty()) einst.maxIterations = n.toInt();
 
     // die Dauer ansagen: eine Auswertung aller Tasten gemessen; je Iteration die Gruppen und rund zwei Versuche, hoechstens
     // 20 Iterationen; A4 rund 28 Auswertungen (Raster mit Start 16, Goldener Schnitt 2 + 8, Mitte, Bericht)
@@ -1805,7 +1805,7 @@ TEST_CASE("Loop Salamander 7.5.12 Suche je Taste (LUMIVIZ_75_SUCHE2)")
     {
         double sekunden = 0.0;
         (void)modelltest::bewerte(basis, {modelltest::startpunkt(basis.raum, 1)}, &sekunden);
-        const double schaetzung = sekunden * ((gruppen + 2.0) * einst.iterationenHoechstens + 28.0) * static_cast<double>(starts.size());
+        const double schaetzung = sekunden * ((gruppen + 2.0) * einst.maxIterations + 28.0) * static_cast<double>(starts.size());
         fortschritt("Start 7.5.12, " + std::string(compilerName()) + ", " + std::to_string(modelltest::poolThreads()) + " Threads, " +
                     std::to_string(basis.tasten.size()) + " Tasten, " + std::to_string(basis.raum.zahl()) + " Parameter in " + std::to_string(gruppen) +
                     " Gruppen; eine Auswertung " + zahl(sekunden, 1) + " s, geschaetzt hoechstens " + zahl(schaetzung / 3600.0, 2) + " h");
@@ -1852,36 +1852,36 @@ TEST_CASE("Loop Salamander 7.5.12 Suche je Taste (LUMIVIZ_75_SUCHE2)")
         const std::vector<double> x0 = modelltest::startpunkt(a.raum, start);
 
         // A2/A3: Levenberg-Marquardt je Taste
-        LmStartBloecke lmStart(x0);
+        LmStartBlocks lmStart(x0);
         if (letzte)
         {
             lmStart.x = letzte->x;
-            lmStart.nummer = letzte->nummer;
+            lmStart.index = letzte->nummer;
             lmStart.lambda = letzte->lambdaJeTaste;
-            lmStart.ende = letzte->endeJeTaste;
+            lmStart.end = letzte->endeJeTaste;
             lmStart.iteration = letzte->iterationenJeTaste;
             REQUIRE(lmStart.lambda.size() == a.tasten.size());
             fortschritt("Startpunkt " + s + " nimmt Iteration " + std::to_string(letzte->nummer) + " auf");
         }
         const TonSucheBloecke t =
             sucheJeTaste(a, lmStart, einst,
-                         [&](const LmIterationBloecke& it, const LmErgebnisBloecke& stand, const std::vector<TastenSumme>& tasten,
+                         [&](const LmIterationBlocks& it, const LmResultBlocks& stand, const std::vector<KeySum>& tasten,
                              const std::vector<double>& diagonale, double dauer) {
                              REQUIRE(modelltest::schreibeIterationBloecke(ordner, start, it, stand, a, tasten, diagonale, dauer));
-                             const Gesamt g = gesamt(tasten);
+                             const Total g = total(tasten);
                              int aktiv = 0, angenommen = 0, ohne = 0;
                              double vorher = 0.0;
-                             for (std::size_t b = 0; b < it.bloecke.size(); ++b)
+                             for (std::size_t b = 0; b < it.blocks.size(); ++b)
                              {
-                                 aktiv += it.bloecke[b].aktiv ? 1 : 0;
-                                 angenommen += it.bloecke[b].angenommen ? 1 : 0;
-                                 ohne += static_cast<int>(stand.bloecke[b].ohneWirkung.size());
-                                 vorher += it.bloecke[b].aktiv ? it.bloecke[b].restVorher : tasten[b].summe;
+                                 aktiv += it.blocks[b].active ? 1 : 0;
+                                 angenommen += it.blocks[b].accepted ? 1 : 0;
+                                 ohne += static_cast<int>(stand.blocks[b].withoutEffect.size());
+                                 vorher += it.blocks[b].active ? it.blocks[b].residualBefore : tasten[b].sum;
                              }
-                             fortschritt("Startpunkt " + s + " Iteration " + std::to_string(it.nummer) + ": Rest " + zahl(vorher, 1) + " -> " +
-                                         zahl(g.summe, 1) + ", aktive Tasten " + std::to_string(aktiv) + " / " + std::to_string(it.bloecke.size()) +
-                                         ", angenommen " + std::to_string(angenommen) + ", getroffen " + std::to_string(g.getroffen) + " / " +
-                                         std::to_string(g.groessen) + ", ohne Wirkung " + std::to_string(ohne) + ", " + std::to_string(it.auswertungen) +
+                             fortschritt("Startpunkt " + s + " Iteration " + std::to_string(it.index) + ": Rest " + zahl(vorher, 1) + " -> " +
+                                         zahl(g.sum, 1) + ", aktive Tasten " + std::to_string(aktiv) + " / " + std::to_string(it.blocks.size()) +
+                                         ", angenommen " + std::to_string(angenommen) + ", getroffen " + std::to_string(g.hit) + " / " +
+                                         std::to_string(g.quantities) + ", ohne Wirkung " + std::to_string(ohne) + ", " + std::to_string(it.evaluations) +
                                          " Auswertungen, " + zahl(dauer, 0) + " s");
                          });
 
@@ -1891,39 +1891,39 @@ TEST_CASE("Loop Salamander 7.5.12 Suche je Taste (LUMIVIZ_75_SUCHE2)")
             << "# g am Ende der Suche 7.5.12, Startpunkt " << start << " (g_nachher = am Ende)\n" << modelltest::stufeText(amEnde);
         std::map<std::string, int> enden;
         std::vector<std::size_t> ohne;
-        for (const LmBlockStand& b : t.ergebnis.bloecke)
+        for (const LmBlockStatus& b : t.ergebnis.blocks)
         {
-            ++enden[b.ende];
-            ohne.insert(ohne.end(), b.ohneWirkung.begin(), b.ohneWirkung.end());
+            ++enden[b.end];
+            ohne.insert(ohne.end(), b.withoutEffect.begin(), b.withoutEffect.end());
         }
         std::sort(ohne.begin(), ohne.end());
         std::ostringstream endenText;
         for (const auto& [ende, n] : enden) endenText << (endenText.tellp() > 0 ? ", " : "") << ende << ' ' << n;
-        const Gesamt g = gesamt(t.tasten);
+        const Total g = total(t.tasten);
         std::ofstream aus(datei(ordner, "ergebnis", start), std::ios::binary);
         aus << "# Ergebnis der Suche 7.5.12 (V2 a: A1-A5, A4-Weg " << weg << (optionen.deltaStartUnten ? ", delta startet unten" : "") << "), Startpunkt "
-            << start << ", " << compilerName() << ", " << t.ergebnis.iterationen
+            << start << ", " << compilerName() << ", " << t.ergebnis.iterations
             << " Iterationen, " << t.auswertungen << " Auswertungen (Punkt x Taste) in diesem Lauf, " << zahl(sekundenSeit(anfang), 0)
-            << " s; Enden: " << endenText.str() << "\nrest\t" << g.summe << "\ngetroffen\t" << g.getroffen << " / " << g.groessen
-            << "\nhoerbar_getroffen\t" << hoerZahlen(*schwellen.werte, t.tasten).hoerbarGetroffen << " / " << g.groessen << "\nan der Grenze\t"
+            << " s; Enden: " << endenText.str() << "\nrest\t" << g.sum << "\ngetroffen\t" << g.hit << " / " << g.quantities
+            << "\nhoerbar_getroffen\t" << hearingCounts(*schwellen.values, t.tasten).audiblyHit << " / " << g.quantities << "\nan der Grenze\t"
             << modelltest::grenzenText(a.raum, modelltest::lmRaum(a.raum), t.ergebnis.x) << "\nohne_wirkung\t" << modelltest::ohneWirkungText(a.raum, ohne)
             << "\ng_nach_a4\t" << summeG(a4, true) << "\ng_am_ende\t" << summeG(amEnde, true) << '\n'
             << modelltest::optionenZeile(optionen) << '\n' << modelltest::detuneZeile(a.raum) << '\n' << modelltest::festZeile(a.raum, "delta") << "\nx"
             << std::setprecision(17);
         for (const double v : t.ergebnis.x) aus << '\t' << v;
         aus << std::setprecision(6) << "\n\n## Je Taste: Iterationen, lambda, Ende, Stuetzpunkte ohne Wirkung\n";
-        for (std::size_t b = 0; b < t.ergebnis.bloecke.size(); ++b)
+        for (std::size_t b = 0; b < t.ergebnis.blocks.size(); ++b)
         {
-            const LmBlockStand& st = t.ergebnis.bloecke[b];
-            aus << a.tasten[b] << '\t' << st.iterationen << '\t' << st.lambda << '\t' << st.ende << '\t' << modelltest::ohneWirkungText(a.raum, st.ohneWirkung)
+            const LmBlockStatus& st = t.ergebnis.blocks[b];
+            aus << a.tasten[b] << '\t' << st.iterations << '\t' << st.lambda << '\t' << st.end << '\t' << modelltest::ohneWirkungText(a.raum, st.withoutEffect)
                 << '\n';
         }
         aus << "\n## Schwebung nach A4 und am Ende\n" << schwebungTabelle(a4, amEnde) << "\n## Kurven (wie baueVorgabe, direkt einsetzbar)\n"
-            << modelltest::kurvenText(a.raum, t.ergebnis.x) << "\n## Je Taste und Groesse\n" << berichte(t.tasten, true);
+            << modelltest::kurvenText(a.raum, t.ergebnis.x) << "\n## Je Taste und Groesse\n" << formatReport(t.tasten, true);
         REQUIRE(static_cast<bool>(aus));
-        fortschritt("Startpunkt " + s + " fertig: Rest " + zahl(g.summe, 1) + ", getroffen " + std::to_string(g.getroffen) + " / " +
-                    std::to_string(g.groessen) + ", Enden " + endenText.str() + ", " + zahl(sekundenSeit(anfang), 0) + " s");
-        MESSAGE("Startpunkt " << start << ": Rest " << g.summe << ", getroffen " << g.getroffen << " / " << g.groessen << ", " << endenText.str() << ", "
+        fortschritt("Startpunkt " + s + " fertig: Rest " + zahl(g.sum, 1) + ", getroffen " + std::to_string(g.hit) + " / " +
+                    std::to_string(g.quantities) + ", Enden " + endenText.str() + ", " + zahl(sekundenSeit(anfang), 0) + " s");
+        MESSAGE("Startpunkt " << start << ": Rest " << g.sum << ", getroffen " << g.hit << " / " << g.quantities << ", " << endenText.str() << ", "
                               << sekundenSeit(anfang) << " s");
     }
 
@@ -1936,7 +1936,7 @@ TEST_CASE("Loop Salamander 7.5.12 Suche je Taste (LUMIVIZ_75_SUCHE2)")
         }
     std::vector<int> fertig;
     std::vector<modelltest::SuchLauf> laeufe;
-    std::vector<std::vector<TastenSumme>> berichteJeStart;
+    std::vector<std::vector<KeySum>> berichteJeStart;
     for (const int start : {1, 2, 3})
     {
         if (!std::filesystem::exists(datei(ordner, "ergebnis", start))) continue;
@@ -1946,9 +1946,9 @@ TEST_CASE("Loop Salamander 7.5.12 Suche je Taste (LUMIVIZ_75_SUCHE2)")
         (void)modelltest::setzeFestAus(datei(ordner, "ergebnis", start), l.raum, "delta");
         l.x = modelltest::liesX(datei(ordner, "ergebnis", start));
         REQUIRE(l.x.size() == basis.raum.zahl());
-        std::vector<TastenSumme> b = liesBericht(datei(ordner, "ergebnis", start));
+        std::vector<KeySum> b = readReport(datei(ordner, "ergebnis", start));
         REQUIRE(b.size() == basis.tasten.size());
-        for (const TastenSumme& ts : b) l.summeJeTaste.push_back(ts.summe);
+        for (const KeySum& ts : b) l.summeJeTaste.push_back(ts.sum);
         fertig.push_back(start);
         laeufe.push_back(std::move(l));
         berichteJeStart.push_back(std::move(b));
@@ -1958,25 +1958,25 @@ TEST_CASE("Loop Salamander 7.5.12 Suche je Taste (LUMIVIZ_75_SUCHE2)")
     ab.raum = bester.raum;
     const modelltest::Bewertet bb = modelltest::bewerte(ab, {bester.x}).front();
     {
-        const Gesamt g = gesamt(bb.tasten);
+        const Total g = total(bb.tasten);
         std::ofstream aus(ordner / "ergebnis_bester.txt", std::ios::binary);
         aus << "# Der beste Startpunkt je Taste (7.5.12, A5) aus den Startpunkten";
         for (const int f : fertig) aus << ' ' << f;
-        aus << ", " << compilerName() << "\nrest\t" << g.summe << "\ngetroffen\t" << g.getroffen << " / " << g.groessen << "\nhoerbar_getroffen\t"
-            << hoerZahlen(*schwellen.werte, bb.tasten).hoerbarGetroffen << " / " << g.groessen << "\nan der Grenze\t"
+        aus << ", " << compilerName() << "\nrest\t" << g.sum << "\ngetroffen\t" << g.hit << " / " << g.quantities << "\nhoerbar_getroffen\t"
+            << hearingCounts(*schwellen.values, bb.tasten).audiblyHit << " / " << g.quantities << "\nan der Grenze\t"
             << modelltest::grenzenText(bester.raum, modelltest::lmRaum(bester.raum), bester.x) << "\nherkunft";
         double abweichung = 0.0;
         for (std::size_t t = 0; t < basis.tasten.size(); ++t)
         {
             aus << '\t' << basis.tasten[t] << '=' << fertig[bester.herkunft[t]];
-            abweichung = std::max(abweichung, std::abs(bb.tasten[t].summe - laeufe[bester.herkunft[t]].summeJeTaste[t]));
+            abweichung = std::max(abweichung, std::abs(bb.tasten[t].sum - laeufe[bester.herkunft[t]].summeJeTaste[t]));
         }
         // die Summen der Quelle stehen in der Ergebnisdatei auf drei Stellen
         aus << "\nabweichung_zur_quelle\t" << abweichung << '\n' << modelltest::optionenZeile(optionen) << '\n' << modelltest::detuneZeile(bester.raum) << '\n'
             << modelltest::festZeile(bester.raum, "delta") << "\nx" << std::setprecision(17);
         for (const double v : bester.x) aus << '\t' << v;
         aus << std::setprecision(6) << "\n\n## Kurven (wie baueVorgabe, direkt einsetzbar)\n" << modelltest::kurvenText(bester.raum, bester.x)
-            << "\n## Je Taste und Groesse\n" << berichte(bb.tasten, true);
+            << "\n## Je Taste und Groesse\n" << formatReport(bb.tasten, true);
         REQUIRE(static_cast<bool>(aus));
         CHECK(abweichung < 1e-3);
     }
@@ -1994,28 +1994,28 @@ TEST_CASE("Loop Salamander 7.5.12 Suche je Taste (LUMIVIZ_75_SUCHE2)")
         for (std::size_t t = 0; t < basis.tasten.size(); ++t)
         {
             bool alle = true;
-            for (std::size_t g = 0; g < berichteJeStart[0][t].groessen.size(); ++g)
+            for (std::size_t g = 0; g < berichteJeStart[0][t].quantities.size(); ++g)
             {
-                std::vector<const Abweichung*> je;
-                for (const auto& b : berichteJeStart) je.push_back(&b[t].groessen[g]);
-                const Abweichung& a0 = *je.front();
-                v << basis.tasten[t] << '\t' << a0.groesse << '\t' << skalaName(a0.skala) << '\t' << a0.ziel << '\t' << a0.toleranz;
+                std::vector<const Deviation*> je;
+                for (const auto& b : berichteJeStart) je.push_back(&b[t].quantities[g]);
+                const Deviation& a0 = *je.front();
+                v << basis.tasten[t] << '\t' << a0.size << '\t' << scaleName(a0.scale) << '\t' << a0.target << '\t' << a0.tolerance;
                 double klein = 0.0, gross = 0.0;
                 bool fehlt = false;
                 for (std::size_t i = 0; i < je.size(); ++i)
                 {
-                    v << '\t' << (je[i]->fehlt ? std::string("-") : zahl(je[i]->modell, 4)) << " / " << zahl(je[i]->verhaeltnis, 2) << (je[i]->getroffen ? " / ja" : " / -");
-                    fehlt = fehlt || je[i]->fehlt;
-                    klein = i == 0 ? je[i]->modell : std::min(klein, je[i]->modell);
-                    gross = i == 0 ? je[i]->modell : std::max(gross, je[i]->modell);
+                    v << '\t' << (je[i]->missing ? std::string("-") : zahl(je[i]->model, 4)) << " / " << zahl(je[i]->ratio, 2) << (je[i]->hit ? " / ja" : " / -");
+                    fehlt = fehlt || je[i]->missing;
+                    klein = i == 0 ? je[i]->model : std::min(klein, je[i]->model);
+                    gross = i == 0 ? je[i]->model : std::max(gross, je[i]->model);
                 }
-                const bool ja = eindeutigNachHw2(*schwellen.werte, je);
+                const bool ja = uniqueByHw2(*schwellen.values, je);
                 if (fehlt)
                     v << "\tfehlt\t-";
                 else
                 {
-                    const double d = a0.skala == Skala::Faktor ? std::log(gross / klein) : gross - klein;
-                    v << '\t' << d << '\t' << (a0.toleranz > 0.0 ? d / a0.toleranz : 0.0);
+                    const double d = a0.scale == Scale::Factor ? std::log(gross / klein) : gross - klein;
+                    v << '\t' << d << '\t' << (a0.tolerance > 0.0 ? d / a0.tolerance : 0.0);
                 }
                 v << (ja ? "\teindeutig" : "\t-") << '\n';
                 eindeutig += ja ? 1 : 0;
@@ -2060,22 +2060,22 @@ TEST_CASE("Loop Salamander 7.5.12 Suche je Taste (LUMIVIZ_75_SUCHE2)")
         std::map<std::string, int> enden;
         if (l)
             for (const std::string& e : l->endeJeTaste) ++enden[e.empty() ? "aktiv" : e];
-        const HoerZahlen z = hoerZahlen(*schwellen.werte, berichteJeStart[i]);
+        const HearingCounts z = hearingCounts(*schwellen.values, berichteJeStart[i]);
         double rest = 0.0;
-        for (const TastenSumme& t : berichteJeStart[i]) rest += t.summe;
+        for (const KeySum& t : berichteJeStart[i]) rest += t.sum;
         const auto a4 = modelltest::liesStufe(datei(ordner, "a4", fertig[i]));
         const auto ende = modelltest::liesStufe(datei(ordner, "a4_ende", fertig[i]));
         const modelltest::Suchraum& raum = laeufe[i].raum;
-        k << "Startpunkt " << fertig[i] << ": Rest " << rest << ", getroffen (ZF1 a) " << z.getroffen << " / " << z.groessen << ", hoerbar getroffen (HW2 a) "
-          << z.hoerbarGetroffen << ", " << (l ? l->nummer : 0) << " Iterationen, Enden";
+        k << "Startpunkt " << fertig[i] << ": Rest " << rest << ", getroffen (ZF1 a) " << z.hit << " / " << z.quantities << ", hoerbar getroffen (HW2 a) "
+          << z.audiblyHit << ", " << (l ? l->nummer : 0) << " Iterationen, Enden";
         for (const auto& [e, n] : enden) k << ' ' << e << ' ' << n << ';';
-        k << " an der Grenze " << anGrenzeIn(modelltest::lmRaum(raum), laeufe[i].x).size() << ", g nach A4 " << std::setprecision(3)
+        k << " an der Grenze " << atLimitIn(modelltest::lmRaum(raum), laeufe[i].x).size() << ", g nach A4 " << std::setprecision(3)
           << (a4 ? summeG(*a4, true) : 0.0) << ", g am Ende " << (ende ? summeG(*ende, true) : 0.0) << std::setprecision(1) << '\n';
     }
     {
-        const Gesamt g = gesamt(bb.tasten);
-        k << "bester je Taste: Rest " << g.summe << ", getroffen (ZF1 a) " << g.getroffen << " / " << g.groessen << ", hoerbar getroffen (HW2 a) "
-          << hoerZahlen(*schwellen.werte, bb.tasten).hoerbarGetroffen << ", herkunft";
+        const Total g = total(bb.tasten);
+        k << "bester je Taste: Rest " << g.sum << ", getroffen (ZF1 a) " << g.hit << " / " << g.quantities << ", hoerbar getroffen (HW2 a) "
+          << hearingCounts(*schwellen.values, bb.tasten).audiblyHit << ", herkunft";
         for (std::size_t t = 0; t < basis.tasten.size(); ++t) k << ' ' << basis.tasten[t] << '=' << fertig[bester.herkunft[t]];
         k << '\n';
     }
@@ -2157,7 +2157,7 @@ TEST_CASE("Loop Salamander 7.5.12 Schwebung am Ergebnis (LUMIVIZ_75_G_AM)")
     }
     const std::filesystem::path pfad = variable.toStdU16String();
     std::vector<int> tasten;
-    for (const TastenSumme& t : liesBericht(pfad)) tasten.push_back(t.midi);
+    for (const KeySum& t : readReport(pfad)) tasten.push_back(t.midi);
     modelltest::SuchAufgabe a = aufgabe(tasten, modelltest::liesSuchOptionen(pfad).value_or(modelltest::suchOptionen7512()));
     REQUIRE(modelltest::setzeDetuneAus(pfad, a.raum));
     (void)modelltest::setzeFestAus(pfad, a.raum, "delta");
@@ -2169,7 +2169,7 @@ TEST_CASE("Loop Salamander 7.5.12 Schwebung am Ergebnis (LUMIVIZ_75_G_AM)")
         modelltest::DetuneTaste d;
         d.taste = t;
         const auto z = a.strukturen.find(t);
-        d.gesetzt = lumi::core_models::hammer::chorAn(a.raum.basis, t) >= 2 && z != a.strukturen.end() && modelltest::schwebtImZiel(z->second);
+        d.gesetzt = lumi::core_models::hammer::courseAt(a.raum.basis, t) >= 2 && z != a.strukturen.end() && modelltest::schwebtImZiel(z->second);
         if (z != a.strukturen.end()) d.zielHz = modelltest::schwebungsHz(z->second);
         liste.push_back(d);
     }
@@ -2190,7 +2190,7 @@ TEST_CASE("Loop Salamander 31i Zwischentasten (LUMIVIZ_31I_ZWISCHEN)")
     }
     const std::filesystem::path pfad = variable.toStdU16String();
     std::vector<int> tasten;
-    for (const TastenSumme& t : liesBericht(pfad)) tasten.push_back(t.midi);
+    for (const KeySum& t : readReport(pfad)) tasten.push_back(t.midi);
     REQUIRE(tasten.size() >= 3);
     modelltest::SuchAufgabe a = aufgabe(tasten, modelltest::liesSuchOptionen(pfad).value_or(modelltest::suchOptionen7512()));
     REQUIRE(modelltest::setzeDetuneAus(pfad, a.raum));
@@ -2199,8 +2199,8 @@ TEST_CASE("Loop Salamander 31i Zwischentasten (LUMIVIZ_31I_ZWISCHEN)")
     REQUIRE(x.size() == a.raum.zahl());
 
     // je Saite: mit allen Punkten, ohne die geraden, ohne die ungeraden Stuetztasten (in den Kurven der Suche)
-    using lumi::core_models::hammer::HammerSaite;
-    const auto ohne = [&](HammerSaite s, std::size_t rest) {
+    using lumi::core_models::hammer::HammerString;
+    const auto ohne = [&](HammerString s, std::size_t rest) {
         for (const modelltest::SuchKurve& k : a.raum.kurven)
             std::erase_if((s.*k.feld).points, [&](const lumi::core_models::NoteValue& p) {
                 const auto it = std::find(tasten.begin(), tasten.end(), p.note);
@@ -2209,14 +2209,14 @@ TEST_CASE("Loop Salamander 31i Zwischentasten (LUMIVIZ_31I_ZWISCHEN)")
             });
         return s;
     };
-    const HammerSaite neu = modelltest::saiteAus(a.raum, x);
-    const HammerSaite& heute = lumi::core_models::hammer::hammerSaiteVorgabe();
+    const HammerString neu = modelltest::saiteAus(a.raum, x);
+    const HammerString& heute = lumi::core_models::hammer::defaultHammerString();
     const std::vector<modelltest::Auswertung> w =
         modelltest::werteAus({heute, neu, ohne(heute, 0), ohne(heute, 1), ohne(neu, 0), ohne(neu, 1)}, tasten, a.strukturen, a.ziele);
-    const HoerschwellenGelesen schwellen = liesHoerschwellen(kHoerschwellenDatei);
-    REQUIRE(schwellen.werte.has_value());
-    const auto hoerbar = [&](const TastenSumme& t) {
-        return static_cast<int>(std::count_if(t.groessen.begin(), t.groessen.end(), [&](const Abweichung& g) { return hoerbarGetroffen(*schwellen.werte, g); }));
+    const LoadedHearingThresholds schwellen = readHearingThresholds(kHoerschwellenDatei);
+    REQUIRE(schwellen.values.has_value());
+    const auto hoerbar = [&](const KeySum& t) {
+        return static_cast<int>(std::count_if(t.quantities.begin(), t.quantities.end(), [&](const Deviation& g) { return audiblyHit(*schwellen.values, g); }));
     };
     std::ostringstream s;
     s << std::fixed << std::setprecision(0) << "# Zwischentasten (31i-1, FW1 a): " << pfad.filename().string()
@@ -2227,16 +2227,16 @@ TEST_CASE("Loop Salamander 31i Zwischentasten (LUMIVIZ_31I_ZWISCHEN)")
     int alle = 0, schlechter = 0;
     for (std::size_t i = 1; i + 1 < tasten.size(); ++i)
     {
-        const TastenSumme* t[4] = {&w[0].tasten[i], &w[1].tasten[i], &w[2 + i % 2].tasten[i], &w[4 + i % 2].tasten[i]};
-        s << tasten[i] << " | " << t[0]->groessen.size();
+        const KeySum* t[4] = {&w[0].tasten[i], &w[1].tasten[i], &w[2 + i % 2].tasten[i], &w[4 + i % 2].tasten[i]};
+        s << tasten[i] << " | " << t[0]->quantities.size();
         for (int f = 0; f < 4; ++f)
         {
-            s << " | " << t[f]->summe << " (" << hoerbar(*t[f]) << ")";
-            summe[f] += t[f]->summe;
+            s << " | " << t[f]->sum << " (" << hoerbar(*t[f]) << ")";
+            summe[f] += t[f]->sum;
             trifft[f] += hoerbar(*t[f]);
         }
-        alle += static_cast<int>(t[0]->groessen.size());
-        const bool schlecht = t[3]->summe > t[2]->summe;
+        alle += static_cast<int>(t[0]->quantities.size());
+        const bool schlecht = t[3]->sum > t[2]->sum;
         schlechter += schlecht ? 1 : 0;
         s << (schlecht ? " | schlechter als heute interpoliert\n" : "\n");
     }
@@ -2259,23 +2259,23 @@ TEST_CASE("Loop Salamander 7.5.12 Probe (LUMIVIZ_75_PROBE12)")
         return;
     }
     const std::filesystem::path ordner = variable.toStdU16String();
-    const HoerschwellenGelesen schwellen = liesHoerschwellen(kHoerschwellenDatei);
-    INFO(schwellen.fehler);
-    REQUIRE(schwellen.werte.has_value());
-    const Hoerschwellen& h = *schwellen.werte;
+    const LoadedHearingThresholds schwellen = readHearingThresholds(kHoerschwellenDatei);
+    INFO(schwellen.errorText);
+    REQUIRE(schwellen.values.has_value());
+    const HearingThresholds& h = *schwellen.values;
     REQUIRE(std::filesystem::exists(ordner / "ergebnis_bester.txt"));
     std::vector<int> fertig;
-    std::vector<std::vector<TastenSumme>> jeStart;
+    std::vector<std::vector<KeySum>> jeStart;
     for (const int start : {1, 2, 3})
         if (std::filesystem::exists(datei(ordner, "ergebnis", start)))
         {
             fertig.push_back(start);
-            jeStart.push_back(liesBericht(datei(ordner, "ergebnis", start)));
+            jeStart.push_back(readReport(datei(ordner, "ergebnis", start)));
         }
-    const std::vector<TastenSumme> bester = liesBericht(ordner / "ergebnis_bester.txt");
+    const std::vector<KeySum> bester = readReport(ordner / "ergebnis_bester.txt");
     REQUIRE_FALSE(bester.empty());
     std::vector<int> tasten;
-    for (const TastenSumme& t : bester) tasten.push_back(t.midi);
+    for (const KeySum& t : bester) tasten.push_back(t.midi);
     modelltest::SuchAufgabe a =
         aufgabe(tasten, modelltest::liesSuchOptionen(ordner / "ergebnis_bester.txt").value_or(modelltest::suchOptionen7512()));
     REQUIRE(modelltest::setzeDetuneAus(ordner / "ergebnis_bester.txt", a.raum));
@@ -2286,9 +2286,9 @@ TEST_CASE("Loop Salamander 7.5.12 Probe (LUMIVIZ_75_PROBE12)")
     // die Nullprobe der Vorgabe an denselben Tasten
     double sekunden = 0.0;
     const std::vector<modelltest::Auswertung> null =
-        modelltest::werteAus({lumi::core_models::hammer::hammerSaiteVorgabe()}, tasten, a.strukturen, a.ziele, &sekunden);
-    const HoerZahlen zVorgabe = hoerZahlen(h, null.front().tasten);
-    const HoerZahlen zBester = hoerZahlen(h, bester);
+        modelltest::werteAus({lumi::core_models::hammer::defaultHammerString()}, tasten, a.strukturen, a.ziele, &sekunden);
+    const HearingCounts zVorgabe = hearingCounts(h, null.front().tasten);
+    const HearingCounts zBester = hearingCounts(h, bester);
 
     std::ostringstream b;
     b << std::fixed << std::setprecision(3) << "# Probe 7.5.12 nach HW3 a (Spielweisen_Konzept §4.1), " << compilerName() << ", "
@@ -2340,11 +2340,11 @@ TEST_CASE("Loop Salamander 7.5.12 Probe (LUMIVIZ_75_PROBE12)")
             ausgenommen << ' ' << t << " (" << grenze << ")";
             continue;
         }
-        for (std::size_t g = 0; g < bester[ti].groessen.size(); ++g)
+        for (std::size_t g = 0; g < bester[ti].quantities.size(); ++g)
         {
-            std::vector<const Abweichung*> je;
-            for (const auto& s : jeStart) je.push_back(&s[ti].groessen[g]);
-            eindeutig += eindeutigNachHw2(h, je) ? 1 : 0;
+            std::vector<const Deviation*> je;
+            for (const auto& s : jeStart) je.push_back(&s[ti].quantities[g]);
+            eindeutig += uniqueByHw2(h, je) ? 1 : 0;
             ++gezaehlt;
         }
     }
@@ -2357,40 +2357,40 @@ TEST_CASE("Loop Salamander 7.5.12 Probe (LUMIVIZ_75_PROBE12)")
           << (ausgenommen.str().empty() ? std::string(" keine") : ausgenommen.str()) << '\n';
 
     // (9') hoerbar getroffen am besten Punkt gegen die Vorgabe
-    const bool neun = zBester.hoerbarGetroffen > zVorgabe.hoerbarGetroffen;
-    b << "(9') hoerbar getroffen (HW2 a): bester Punkt " << zBester.hoerbarGetroffen << " / " << zBester.groessen << ", Vorgabe " << zVorgabe.hoerbarGetroffen
-      << " / " << zVorgabe.groessen << (neun ? " — erfuellt\n" : " — verfehlt\n");
+    const bool neun = zBester.audiblyHit > zVorgabe.audiblyHit;
+    b << "(9') hoerbar getroffen (HW2 a): bester Punkt " << zBester.audiblyHit << " / " << zBester.quantities << ", Vorgabe " << zVorgabe.audiblyHit
+      << " / " << zVorgabe.quantities << (neun ? " — erfuellt\n" : " — verfehlt\n");
     const bool pruefbar = !glatt.empty() && fertig.size() >= 2;
     const std::string urteil = !pruefbar ? "offen (nicht alle Teile pruefbar)" : (zwei && drei && neun ? "bestanden" : "verfehlt");
     b << "\nErgebnis nach HW3 a: " << urteil << "\n\n";
 
     // Bericht: Treffer je Taste
-    b << "## Treffer am besten Punkt: ZF1 a " << zBester.getroffen << ", hoerbar gleich allein " << zBester.hoerbarGleich << ", hoerbar getroffen (HW2 a) "
-      << zBester.hoerbarGetroffen << " von " << zBester.groessen << "; Vorgabe: ZF1 a " << zVorgabe.getroffen << ", hoerbar getroffen " << zVorgabe.hoerbarGetroffen
+    b << "## Treffer am besten Punkt: ZF1 a " << zBester.hit << ", hoerbar gleich allein " << zBester.audiblySame << ", hoerbar getroffen (HW2 a) "
+      << zBester.audiblyHit << " von " << zBester.quantities << "; Vorgabe: ZF1 a " << zVorgabe.hit << ", hoerbar getroffen " << zVorgabe.audiblyHit
       << "\nTaste | ZF1 a | hoerbar getroffen | alle | Vorgabe hoerbar getroffen\n";
     for (std::size_t t = 0; t < bester.size(); ++t)
     {
-        const HoerZahlen zt = hoerZahlen(h, {bester[t]});
-        const HoerZahlen zv = hoerZahlen(h, {null.front().tasten[t]});
-        b << bester[t].midi << " | " << zt.getroffen << " | " << zt.hoerbarGetroffen << " | " << zt.groessen << " | " << zv.hoerbarGetroffen << '\n';
+        const HearingCounts zt = hearingCounts(h, {bester[t]});
+        const HearingCounts zv = hearingCounts(h, {null.front().tasten[t]});
+        b << bester[t].midi << " | " << zt.hit << " | " << zt.audiblyHit << " | " << zt.quantities << " | " << zv.audiblyHit << '\n';
     }
 
     // Bericht: HW4 a je Groesse, Ausloeser C1
     bool c1 = false;
     b << "\n## HW4 a je Groesse (bester Punkt): nicht hoerbar getroffen mit Vorzeichen, davon Modell zu gross, p (zweiseitig, exakt), Holm alpha 0,05, "
          "fehlend, Ausreisser (|r| > 3 x Median)\n";
-    for (const GroessenBefund& f : systematik(h, bester))
+    for (const QuantityFinding& f : findSystematic(h, bester))
     {
-        b << f.groesse << " | " << f.nichtGetroffen << " | " << f.zuGross << " | " << std::setprecision(5) << f.p << std::setprecision(3) << " | "
-          << (f.systematisch ? "systematisch" : "-") << " | " << f.fehlend << " |";
-        for (const int t : f.ausreisser) b << ' ' << t;
+        b << f.size << " | " << f.notHit << " | " << f.tooLarge << " | " << std::setprecision(5) << f.p << std::setprecision(3) << " | "
+          << (f.systematic ? "systematisch" : "-") << " | " << f.missingCount << " |";
+        for (const int t : f.outliers) b << ' ' << t;
         b << '\n';
-        c1 = c1 || (f.systematisch && (f.groesse.rfind("vorwaerts_t60", 0) == 0 || f.groesse.rfind("t60_spaet", 0) == 0));
+        c1 = c1 || (f.systematic && (f.size.rfind("vorwaerts_t60", 0) == 0 || f.size.rfind("t60_spaet", 0) == 0));
     }
     b << "Ausloeser C1 (eine Abklinggroesse vorwaerts_t60_k oder t60_spaet_k systematisch): " << (c1 ? "ja" : "nein") << "\n";
 
     // Bericht: g nach A4 und am Ende je Taste, „gleich“ nach schwebung_hz (6 %)
-    const Hoerschwelle* sh = h.fuer("schwebung_hz");
+    const HearingThreshold* sh = h.findFor("schwebung_hz");
     b << "\n## Schwebungsfrequenz je Startpunkt: Taste | g nach A4 | g am Ende | Teiltoene mit Schwebung im Ziel gleich nach schwebung_hz (Ende)\n";
     for (const int start : fertig)
     {
@@ -2408,7 +2408,7 @@ TEST_CASE("Loop Salamander 7.5.12 Probe (LUMIVIZ_75_PROBE12)")
                 if (d.zielHz[k] <= 0.0) continue;
                 ++mit;
                 const double m = (*ende)[i].modellNachherHz[k];
-                gleich += sh != nullptr && m > 0.0 && std::abs(std::log(m / d.zielHz[k])) <= std::min(sh->unten, sh->oben) ? 1 : 0;
+                gleich += sh != nullptr && m > 0.0 && std::abs(std::log(m / d.zielHz[k])) <= std::min(sh->bottom, sh->top) ? 1 : 0;
             }
             b << d.taste << " | " << d.gNachher << " | " << (*ende)[i].gNachher << " | " << gleich << " / " << mit << '\n';
         }

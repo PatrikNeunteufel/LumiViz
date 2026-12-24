@@ -98,7 +98,7 @@ Instrument grandPiano()
     Instrument instrument = fluegel();
     instrument.titel = QStringLiteral("Grand Piano");
     instrument.tastatur->geraeusche = TastenGeraeusche::Fluegel;  // S303 (GR2 a)
-    instrument.schichten[0] = fluegeltest::fluegelSchicht(hammerSaiteVorgabe(), QStringLiteral("lib:steinway_d"));
+    instrument.schichten[0] = fluegeltest::fluegelSchicht(defaultHammerString(), QStringLiteral("lib:steinway_d"));
     instrument.schichten[0].name = QStringLiteral("Hammer string");
     // wie in der Datei bis Fassung 20 (`waveform` `string`); eine Kern-Schicht rechnet ueber `Tonkern`, die Schwingung
     // aendert daran nichts
@@ -188,13 +188,13 @@ TEST_CASE("Loop Hammer-Saite 31a Kurve")
     SUBCASE("richten: sortiert, je Taste einmal, Grenzen, Ersatz")
     {
         lumi::core_models::Curve k = kurve({{80, 5.0}, {10, 1.0}, {80, 7.0}, {60, std::nan("")}, {200, 50.0}});
-        sanitizeCurve(k, 0.0, 10.0, kurve({{21, 3.0}}), kTasteMin, kTasteMax);  // der Umfang des Fluegels, nicht MIDI
+        sanitizeCurve(k, 0.0, 10.0, kurve({{21, 3.0}}), kKeyMin, kKeyMax);  // der Umfang des Fluegels, nicht MIDI
         REQUIRE(k.points.size() == 3);
         CHECK(k.points[0] == lumi::core_models::NoteValue{21, 1.0});
         CHECK(k.points[1] == lumi::core_models::NoteValue{80, 5.0});  // der erste an 80 bleibt
         CHECK(k.points[2] == lumi::core_models::NoteValue{108, 10.0});
         lumi::core_models::Curve leer;
-        sanitizeCurve(leer, 0.0, 10.0, kurve({{21, 3.0}}), kTasteMin, kTasteMax);
+        sanitizeCurve(leer, 0.0, 10.0, kurve({{21, 3.0}}), kKeyMin, kKeyMax);
         CHECK(leer.points == std::vector<lumi::core_models::NoteValue>{{21, 3.0}});
     }
 }
@@ -202,52 +202,52 @@ TEST_CASE("Loop Hammer-Saite 31a Kurve")
 TEST_CASE("Loop Hammer-Saite 31a Vorgaben")
 {
     // RT-0425 Gl. 2–4 gegen Anhang A (C1 = Taste 4, G6 = Taste 71, am Bild gelesen)
-    CHECK(rtHammerMasseG(4) == doctest::Approx(10.95).epsilon(1e-3));
+    CHECK(rtHammerMassG(4) == doctest::Approx(10.95).epsilon(1e-3));
     CHECK(rtHammerExponent(4) == doctest::Approx(2.310).epsilon(1e-3));
-    CHECK(rtHammerSteifeNm(4) == doctest::Approx(7.160e7).epsilon(2e-3));
-    CHECK(rtHammerMasseG(71) == doctest::Approx(6.77).epsilon(2e-3));
+    CHECK(rtHammerStiffnessNm(4) == doctest::Approx(7.160e7).epsilon(2e-3));
+    CHECK(rtHammerMassG(71) == doctest::Approx(6.77).epsilon(2e-3));
     CHECK(rtHammerExponent(71) == doctest::Approx(3.015).epsilon(1e-3));
-    CHECK(rtHammerSteifeNm(71) == doctest::Approx(2.585e11).epsilon(2e-3));
+    CHECK(rtHammerStiffnessNm(71) == doctest::Approx(2.585e11).epsilon(2e-3));
     // umgerechnet auf mm: K·u^p mit u = 1 mm
-    CHECK(rtHammerSteife(4) == doctest::Approx(rtHammerSteifeNm(4) * std::pow(1e-3, rtHammerExponent(4))));
+    CHECK(rtHammerStiffness(4) == doctest::Approx(rtHammerStiffnessNm(4) * std::pow(1e-3, rtHammerExponent(4))));
     // Rigaud Gl. 5: im Diskant traegt der Bassteg kaum noch etwas (bei C8 5·10⁻⁵ des Werts) —
     // e^(0,0926·108 − 13,64)
-    CHECK(rigaudB(108, kRigaudBassSteigung, kRigaudBassAchse) == doctest::Approx(std::exp(0.0926 * 108 - 13.64)).epsilon(1e-4));
+    CHECK(rigaudB(108, kRigaudBassSlope, kRigaudBassIntercept) == doctest::Approx(std::exp(0.0926 * 108 - 13.64)).epsilon(1e-4));
     // abgelesen aus Abb. 1: B(A0) ≈ 2,8·10⁻⁴, das Minimum um m = 40 bei ≈ 1,35·10⁻⁴
-    CHECK(rigaudB(21, kRigaudBassSteigung, kRigaudBassAchse) == doctest::Approx(2.8e-4).epsilon(0.05));
-    CHECK(rigaudB(41, kRigaudBassSteigung, kRigaudBassAchse) == doctest::Approx(1.35e-4).epsilon(0.05));
+    CHECK(rigaudB(21, kRigaudBassSlope, kRigaudBassIntercept) == doctest::Approx(2.8e-4).epsilon(0.05));
+    CHECK(rigaudB(41, kRigaudBassSlope, kRigaudBassIntercept) == doctest::Approx(1.35e-4).epsilon(0.05));
 
     // Stulov & Kartofelev 2009 Gl. 9 (HU3-1 c): an Taste 1 m 11,0 g, p 3,715, τ 2,70 µs; an Taste 88 m 5,33 g, p 5,02,
     // τ 1,66 µs. HS-3 a (S187), Kartofelev & Stulov 2014 Gl. 5 und 7: ε = 0,9894 + 0,000088 N (0,9895 … 0,9972 nach der
     // Arbeit), Q0 = 15 500·e^(0,059 N)·(1 − ε) — an Taste 1 173 N/mm^p, an 88 7960; Gegenprobe VITA 2010 an n = 70:
     // Q0 = 4270 N/mm^p im Dreiparametermodell (Befund S186 §5)
-    CHECK(stulovHammerMasseG(1) == doctest::Approx(11.0001));
+    CHECK(stulovHammerMassG(1) == doctest::Approx(11.0001));
     CHECK(stulovHammerExponent(88) == doctest::Approx(5.02));
-    CHECK(stulovHammerHysterese(1) == doctest::Approx(0.9895).epsilon(1e-4));
-    CHECK(stulovHammerHysterese(88) == doctest::Approx(0.9972).epsilon(1e-4));
-    CHECK(stulovHammerSteife(1) == doctest::Approx(172.8).epsilon(0.002));
-    CHECK(stulovHammerSteife(88) == doctest::Approx(7960.0).epsilon(0.002));
-    CHECK(stulovHammerSteife(70) == doctest::Approx(4270.0).epsilon(0.01));
+    CHECK(stulovHammerHysteresis(1) == doctest::Approx(0.9895).epsilon(1e-4));
+    CHECK(stulovHammerHysteresis(88) == doctest::Approx(0.9972).epsilon(1e-4));
+    CHECK(stulovHammerStiffness(1) == doctest::Approx(172.8).epsilon(0.002));
+    CHECK(stulovHammerStiffness(88) == doctest::Approx(7960.0).epsilon(0.002));
+    CHECK(stulovHammerStiffness(70) == doctest::Approx(4270.0).epsilon(0.01));
     CHECK(stulovHammerRelaxationUs(88) == doctest::Approx(1.66).epsilon(0.01));
-    const HammerSaite& v = hammerSaiteVorgabe();
+    const HammerString& v = defaultHammerString();
     for (const int taste : {21, 27, 33, 39, 45, 51, 57, 63, 69, 75, 81, 87, 93, 99, 105, 108})
     {
-        CHECK(valueAtNote(v.hammerMasseG, taste, lumi::core_models::Scale::Linear) == doctest::Approx(stulovHammerMasseG(taste - 20)));
+        CHECK(valueAtNote(v.hammerMassG, taste, lumi::core_models::Scale::Linear) == doctest::Approx(stulovHammerMassG(taste - 20)));
         CHECK(valueAtNote(v.hammerExponent, taste, lumi::core_models::Scale::Linear) == doctest::Approx(stulovHammerExponent(taste - 20)));
-        CHECK(valueAtNote(v.hammerSteife, taste, lumi::core_models::Scale::Logarithmic) == doctest::Approx(stulovHammerSteife(taste - 20)));
-        CHECK(valueAtNote(v.hammerHysterese, taste, lumi::core_models::Scale::Linear) == doctest::Approx(stulovHammerHysterese(taste - 20)));
+        CHECK(valueAtNote(v.hammerStiffness, taste, lumi::core_models::Scale::Logarithmic) == doctest::Approx(stulovHammerStiffness(taste - 20)));
+        CHECK(valueAtNote(v.hammerHysteresis, taste, lumi::core_models::Scale::Linear) == doctest::Approx(stulovHammerHysteresis(taste - 20)));
         CHECK(valueAtNote(v.hammerRelaxationUs, taste, lumi::core_models::Scale::Logarithmic) == doctest::Approx(stulovHammerRelaxationUs(taste - 20)));
     }
     // zwischen den Stuetzpunkten: p genau (eine Gerade), Q0 genau (eine Gerade in ln), Masse, ε und τ nah (Parabeln), B nah
     for (int taste = 21; taste <= 108; ++taste)
     {
-        CHECK(valueAtNote(v.hammerMasseG, taste, lumi::core_models::Scale::Linear) == doctest::Approx(stulovHammerMasseG(taste - 20)).epsilon(0.01));
+        CHECK(valueAtNote(v.hammerMassG, taste, lumi::core_models::Scale::Linear) == doctest::Approx(stulovHammerMassG(taste - 20)).epsilon(0.01));
         CHECK(valueAtNote(v.hammerExponent, taste, lumi::core_models::Scale::Linear) == doctest::Approx(stulovHammerExponent(taste - 20)).epsilon(0.001));
-        CHECK(valueAtNote(v.hammerSteife, taste, lumi::core_models::Scale::Logarithmic) == doctest::Approx(stulovHammerSteife(taste - 20)).epsilon(0.005));
-        CHECK(valueAtNote(v.hammerHysterese, taste, lumi::core_models::Scale::Linear) == doctest::Approx(stulovHammerHysterese(taste - 20)).epsilon(0.01));
+        CHECK(valueAtNote(v.hammerStiffness, taste, lumi::core_models::Scale::Logarithmic) == doctest::Approx(stulovHammerStiffness(taste - 20)).epsilon(0.005));
+        CHECK(valueAtNote(v.hammerHysteresis, taste, lumi::core_models::Scale::Linear) == doctest::Approx(stulovHammerHysteresis(taste - 20)).epsilon(0.01));
         CHECK(valueAtNote(v.hammerRelaxationUs, taste, lumi::core_models::Scale::Logarithmic) == doctest::Approx(stulovHammerRelaxationUs(taste - 20)).epsilon(0.02));
-        CHECK(valueAtNote(v.inharmonizitaet, taste, lumi::core_models::Scale::Logarithmic) ==
-              doctest::Approx(rigaudB(taste, kRigaudBassSteigung, kRigaudBassAchse)).epsilon(0.1));
+        CHECK(valueAtNote(v.inharmonicity, taste, lumi::core_models::Scale::Logarithmic) ==
+              doctest::Approx(rigaudB(taste, kRigaudBassSlope, kRigaudBassIntercept)).epsilon(0.1));
     }
     // die Saiten an Tasten, die keine Stuetzpunkte sind, gegen RT-0425 Anhang A (L, d, ρ, T0):
     // µ = ρπd²/4, f_l0/f0 = √(EA/T0) mit E = 2,02·10¹¹ Pa — auf 2 %
@@ -262,20 +262,20 @@ TEST_CASE("Loop Hammer-Saite 31a Vorgaben")
     {
         CAPTURE(z.taste);
         const double flaeche = 3.141592653589793 * std::pow(z.dMm * 1e-3, 2) / 4.0;
-        CHECK(valueAtNote(v.saitenLaengeM, z.taste, lumi::core_models::Scale::Logarithmic) == doctest::Approx(z.laenge).epsilon(0.02));
-        CHECK(valueAtNote(v.saitenMasseGm, z.taste, lumi::core_models::Scale::Logarithmic) ==
+        CHECK(valueAtNote(v.stringLengthM, z.taste, lumi::core_models::Scale::Logarithmic) == doctest::Approx(z.laenge).epsilon(0.02));
+        CHECK(valueAtNote(v.stringMassGm, z.taste, lumi::core_models::Scale::Logarithmic) ==
               doctest::Approx(z.rho * flaeche * 1e3).epsilon(0.02));
-        CHECK(valueAtNote(v.laengsVerhaeltnis, z.taste, lumi::core_models::Scale::Linear) ==
+        CHECK(valueAtNote(v.longitudinalRatio, z.taste, lumi::core_models::Scale::Linear) ==
               doctest::Approx(std::sqrt(2.02e11 * flaeche / z.t0)).epsilon(0.02));
     }
-    CHECK(valueAtNote(v.anschlagStelle, 60, lumi::core_models::Scale::Linear) == doctest::Approx(0.12));
+    CHECK(valueAtNote(v.strikePosition, 60, lumi::core_models::Scale::Linear) == doctest::Approx(0.12));
     // der Chor (vorlaeufig): eine, zwei, drei Saiten
-    CHECK(chorAn(v, 21) == 1);
-    CHECK(chorAn(v, 30) == 1);
-    CHECK(chorAn(v, 31) == 2);
-    CHECK(chorAn(v, 48) == 2);
-    CHECK(chorAn(v, 49) == 3);
-    CHECK(chorAn(v, 108) == 3);
+    CHECK(courseAt(v, 21) == 1);
+    CHECK(courseAt(v, 30) == 1);
+    CHECK(courseAt(v, 31) == 2);
+    CHECK(courseAt(v, 48) == 2);
+    CHECK(courseAt(v, 49) == 3);
+    CHECK(courseAt(v, 108) == 3);
     // eine neue Kern-Schicht des Fluegels traegt die Vorgaben schon
     CHECK(fluegeltest::saiteVon(fluegeltest::fluegelSchicht()) == v);
 }
@@ -285,11 +285,11 @@ TEST_CASE("Loop Hammer-Saite 34d Datei")
     SUBCASE("Kern, Werte nach der Tafel, Koerper und Tastatur hin und zurueck, immer geschrieben")
     {
         Instrument instrument = fluegel();
-        HammerSaite h = fluegeltest::saiteVon(instrument.schichten[0]);
-        h.verstimmungCent.deviations = {{60, 3.5}};
-        h.chor = kurve({{21, 2.0}, {108, 3.0}});
-        h.stossLeise = kurve({{21, 0.1}, {108, 0.4}});  // hin und zurueck nicht die Vorgabe
-        h.stossLaut = kurve({{21, 0.3}, {108, 0.2}});
+        HammerString h = fluegeltest::saiteVon(instrument.schichten[0]);
+        h.detuneCent.deviations = {{60, 3.5}};
+        h.course = kurve({{21, 2.0}, {108, 3.0}});
+        h.impulseSoft = kurve({{21, 0.1}, {108, 0.4}});  // hin und zurueck nicht die Vorgabe
+        h.impulseLoud = kurve({{21, 0.3}, {108, 0.2}});
         fluegeltest::setzeSaite(instrument.schichten[0], h);
         fluegeltest::setzeUngedaempftAb(instrument.schichten[0], 80);
         instrument.schichten[0].koerper = QStringLiteral("lib:steinway_d");
@@ -308,7 +308,7 @@ TEST_CASE("Loop Hammer-Saite 34d Datei")
         }
         // jeder Wert der Tafel, in ihrer Reihenfolge; jede Kurve mit Belegkraft und Herkunft
         const QJsonObject werte = schicht.value(QStringLiteral("coreParams")).toObject();
-        const lumi::core_models::ParameterTable& tafel = kernTyp().table;
+        const lumi::core_models::ParameterTable& tafel = coreType().table;
         CHECK(werte.size() == static_cast<qsizetype>(tafel.values.size()));
         for (const lumi::core_models::ParameterSpec& a : tafel.values)
         {
@@ -335,7 +335,7 @@ TEST_CASE("Loop Hammer-Saite 34d Datei")
 
         const Instrument gelesen = zurueck(instrument);
         CHECK(fluegeltest::saiteVon(gelesen.schichten[0]) == h);
-        CHECK(fluegeltest::pedaleVon(gelesen.schichten[0]).ungedaempftAb == 80);
+        CHECK(fluegeltest::pedaleVon(gelesen.schichten[0]).undampedFrom == 80);
         CHECK(gelesen.schichten[0].koerper == QStringLiteral("lib:steinway_d"));
         CHECK(gelesen.tastatur == instrument.tastatur);
         CHECK(gelesen == instrument);
@@ -422,18 +422,18 @@ TEST_CASE("Loop Hammer-Saite 34d Datei")
     SUBCASE("die zweite Ebene und der Stoss je Saite in ihren Grenzen (P7 a, US4 a)")
     {
         // ausserhalb der Grenzen: γ 0 … 90°, δ 0 … 20 Cent, h 0 … 1, u 0 … 1
-        HammerSaite s = hammerSaiteVorgabe();
-        s.polarisationWinkelGrad = kurve({{21, -5.0}, {108, 120.0}});
-        s.polarisationCent = kurve({{21, -1.0}, {108, 30.0}});
-        s.waagrechtVerhaeltnis = kurve({{21, -0.5}, {108, 2.0}});
-        s.stossLeise = kurve({{21, -0.2}, {108, 1.5}});
-        s.stossLaut = kurve({{21, 2.0}, {108, -1.0}});
-        richteHammerSaite(s);
-        CHECK(s.polarisationWinkelGrad == kurve({{21, 0.0}, {108, 90.0}}));
-        CHECK(s.polarisationCent == kurve({{21, 0.0}, {108, 20.0}}));
-        CHECK(s.waagrechtVerhaeltnis == kurve({{21, 0.0}, {108, 1.0}}));
-        CHECK(s.stossLeise == kurve({{21, 0.0}, {108, 1.0}}));
-        CHECK(s.stossLaut == kurve({{21, 1.0}, {108, 0.0}}));
+        HammerString s = defaultHammerString();
+        s.polarizationAngleDegrees = kurve({{21, -5.0}, {108, 120.0}});
+        s.polarizationCent = kurve({{21, -1.0}, {108, 30.0}});
+        s.horizontalRatio = kurve({{21, -0.5}, {108, 2.0}});
+        s.impulseSoft = kurve({{21, -0.2}, {108, 1.5}});
+        s.impulseLoud = kurve({{21, 2.0}, {108, -1.0}});
+        sanitizeHammerString(s);
+        CHECK(s.polarizationAngleDegrees == kurve({{21, 0.0}, {108, 90.0}}));
+        CHECK(s.polarizationCent == kurve({{21, 0.0}, {108, 20.0}}));
+        CHECK(s.horizontalRatio == kurve({{21, 0.0}, {108, 1.0}}));
+        CHECK(s.impulseSoft == kurve({{21, 0.0}, {108, 1.0}}));
+        CHECK(s.impulseLoud == kurve({{21, 1.0}, {108, 0.0}}));
     }
     SUBCASE("eine Fassung von morgen liest dieses Programm nicht")
     {

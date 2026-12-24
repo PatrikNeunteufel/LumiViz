@@ -16,6 +16,6 @@ namespace lumi::core_models
 {
 
 /// Die eingebauten Kerne in der Reihenfolge ihrer Stufe: `hammerString` (34d); die Klassen aus IC folgen ab 34g.
-[[nodiscard]] const Factory& kerne();
+[[nodiscard]] const Factory& cores();
 
 }  // namespace lumi::kern

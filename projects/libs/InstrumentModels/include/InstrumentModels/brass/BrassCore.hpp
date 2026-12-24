@@ -40,84 +40,84 @@
 #include <string_view>
 #include <vector>
 
-namespace lumi::core_models::blech
+namespace lumi::core_models::brass
 {
 
 /// Der Name des Kerns in der Fabrik und in der `.lvinst` (`"core"`, IK2-8 a: nach dem Verfahren).
-inline constexpr std::string_view kKernName = "lipReed";
+inline constexpr std::string_view kCoreName = "lipReed";
 
 /// Die Namen der gestimmten Werte, in der Reihenfolge der Tafel.
-inline constexpr std::string_view kLippe = "lipRatio";
-inline constexpr std::string_view kLippeLeise = "lipRatioPp";
-inline constexpr std::string_view kLippeLaut = "lipRatioFf";
-inline constexpr std::string_view kZug = "slideExtension";
-inline constexpr std::string_view kSchwelle = "blowingThreshold";
-inline constexpr std::string_view kEnde = "blowingEnd";
+inline constexpr std::string_view kLip = "lipRatio";
+inline constexpr std::string_view kLipSoft = "lipRatioPp";
+inline constexpr std::string_view kLipLoud = "lipRatioFf";
+inline constexpr std::string_view kSlide = "slideExtension";
+inline constexpr std::string_view kThreshold = "blowingThreshold";
+inline constexpr std::string_view kEnd = "blowingEnd";
 /// LR16 a (neu, S271): die groesste Oeffnung der Lippe im Dauerzustand ueber dem Ruhespalt bei mf, pp, ff.
-inline constexpr std::string_view kOeffnung = "lipOpening";
-inline constexpr std::string_view kOeffnungLeise = "lipOpeningPp";
-inline constexpr std::string_view kOeffnungLaut = "lipOpeningFf";
+inline constexpr std::string_view kOpening = "lipOpening";
+inline constexpr std::string_view kOpeningSoft = "lipOpeningPp";
+inline constexpr std::string_view kOpeningLoud = "lipOpeningFf";
 /// BW4 a (S271): der Ausklang nach dem Ende des Haltens, im pp bis −60 dB gemessen (wie `releaseTime` der Zunge, ZV11 a).
-inline constexpr std::string_view kNachklang = "releaseTime";
+inline constexpr std::string_view kTail = "releaseTime";
 /// ST1-2 a (S282): der Anteil eines Versatzes der Lippe am gespielten Ton je Taste bei mf (gespielte Cent je Cent auf *lip*) —
 /// die Streuung je Vorkommen teilt ihre Standardabweichung durch ihn (`streuungAufLippe`); geht nicht in den Ton ein.
-inline constexpr std::string_view kLippenAnteil = "lipPitchShare";
+inline constexpr std::string_view kLipShare = "lipPitchShare";
 /// Der Bezug des Ausgangs.
-inline constexpr std::string_view kBezug = "outputReference";
+inline constexpr std::string_view kReference = "outputReference";
 /// Die innere Groesse: der Druck an der Lippe (im Mundstueck) je Frame, Pa.
-inline constexpr std::string_view kInnererKessel = "mouthpiecePressure";
+inline constexpr std::string_view kInnerCup = "mouthpiecePressure";
 /// 34m-8 (BW3 a): die Schalter-Spuren des Kerns — der Daempfer (Ganzzahl, 0 = offen; am Beginn jeder Kette) und die Hand am
 /// Daempfer (1 = offen … 0 = zu, ueber die Zeit). Gleichnamig in der Tafel: die Werte ohne Spur und der Bereich der Spur.
-inline constexpr std::string_view kSpurDaempfer = "mute";
-inline constexpr std::string_view kSpurWah = "wah";
+inline constexpr std::string_view kLaneMute = "mute";
+inline constexpr std::string_view kLaneWah = "wah";
 /// 34m-10e (AT3 a, AT3-1 a): die Linie *Atem*, 0 … 1, Vorgabe 1 — malgenommen mit Stufe und Expression waehlt sie Blasdruck
 /// und gestimmte Lippe (AT3-2 a)
-inline constexpr std::string_view kSpurAtem = "breath";
+inline constexpr std::string_view kLaneBreath = "breath";
 /// SB1 a, SB1-1 a (S284): die Linie *Atem* reicht bis 2 — ueber 1 ein Schub auf der Stufe in dB (Stufe + 40 · lg (Expression ×
 /// Atem), hoechstens ff; `stufeMitFaktor`); seit XB1 a (S296) auch unter 1.
-inline constexpr double kAtemMax = kAtemFaktorMax;
+inline constexpr double kBreathMax = kBreathFactorMax;
 /// 34m-10e (AT3 a): die Linie *Lippe*, die Abweichung der Lippenfrequenz von der gestimmten in Cent, Vorgabe 0; der Zug folgt
 /// ihr nicht
-inline constexpr std::string_view kSpurLippe = "lip";
+inline constexpr std::string_view kLaneLip = "lip";
 /// Die Grenze der Linie *Lippe* in Cent (von Claude gesetzt, S280: eine Oktave je Richtung — weiter springt die Lippe ohnehin
 /// auf einen anderen Naturton)
-inline constexpr double kLippeCentMax = 1200.0;
+inline constexpr double kLipCentMax = 1200.0;
 /// 34m-8 (Skizze S271): die Arten eines Daempfers (Feld `kind` der Liste `mutes`).
-inline constexpr std::array<std::string_view, 6> kDaempferArten = {"straight", "cup", "harmon", "plunger", "bucket", "practice"};
+inline constexpr std::array<std::string_view, 6> kMuteKinds = {"straight", "cup", "harmon", "plunger", "bucket", "practice"};
 
 /// Die Art des Kerns: Tafel, Auskunft und `erzeuge`.
-[[nodiscard]] const CoreType& kernTyp();
+[[nodiscard]] const CoreType& coreType();
 
 /// Die Werte eines Spiels in der Reihenfolge der Tafel (ohne Abdruecke).
-[[nodiscard]] Values werteAus(const BlechSpiel& spiel);
+[[nodiscard]] Values valuesFrom(const BrassPerformance& performance);
 /// Das Spiel aus gerichteten Werten, vorbereitet (`bereite`); fehlt ein Wert, bleibt die Vorgabe von `BlechSpiel`.
-[[nodiscard]] BlechSpiel spielAus(const Values& werte);
+[[nodiscard]] BrassPerformance performanceFrom(const Values& values);
 
 /// Der Anschlag fuer die Noten eines Auftrags (siehe Kopf); der Zielton je Note aus dem Spiel (`zieltonHz`).
-[[nodiscard]] BlechAnschlag anschlagAus(const ToneJob& auftrag, const BlechSpiel& spiel);
+[[nodiscard]] BrassStroke strokeFrom(const ToneJob& job, const BrassPerformance& performance);
 
 /// Eine Vorlage: ein Instrument des Kerns — Name der Datei, Titel, die Werte ohne gestimmte Werte und Bezug (die setzt
 /// `InstrumentTuneTool`). Die Dateien kommen mit 34m-9 (IK2-8 a), soweit 34m-6 sie traegt.
-struct Vorlage
+struct Preset
 {
     std::string name;
-    std::string titel;
-    BlechSpiel spiel;
+    std::string title;
+    BrassPerformance performance;
     /// QM1 a: die Quellen der Werte ohne Kurve, die nicht die eigene Vorgabe (`lumiviz`) sind; die Tafel traegt die der
     /// ersten Vorlage. In 34m-2 leer: die Quellen der Klasse kommen mit 34m-5 und 34m-7 ins Register
-    SourcesPerValue quellen;
+    SourcesPerValue sources;
 };
 /// Die drei Vorlagen in der Reihenfolge der IC-Vorgaben (Posaune, Alphorn, Trompete).
-[[nodiscard]] const std::vector<Vorlage>& vorlagen();
+[[nodiscard]] const std::vector<Preset>& presets();
 /// Die Werte einer Vorlage mit ihren Quellen (QM1 a): `werteAus(spiel)`, dazu je Wert ohne Kurve die Quellen der
 /// Vorlage, sonst `lumiviz`.
-[[nodiscard]] Values werteVon(const Vorlage& vorlage);
+[[nodiscard]] Values valuesOf(const Preset& preset);
 
 /// Ein Blechblasinstrument hinter `Tonkern`.
-class BlechKern final : public ToneCore
+class BrassCore final : public ToneCore
 {
 public:
-    explicit BlechKern(BlechSpiel spiel);
+    explicit BrassCore(BrassPerformance performance);
 
     /// BW4 a: der gestimmte Ausklang der letzten Note (`releaseTime`, im pp bis −60 dB, das Absetzen eingeschlossen); ohne
     /// Stimmung 1 s.
@@ -125,10 +125,10 @@ public:
     /// Die Kette (Rechenweg Kette) mit `auftrag.frames` Werten; ohne Note still. Innere Groesse `mouthpiecePressure`.
     void compute(const ToneJob& job, std::vector<float>& tone, InnerQuantities* innerQuantities = nullptr) const override;
 
-    [[nodiscard]] const BlechSpiel& spiel() const { return m_spiel; }
+    [[nodiscard]] const BrassPerformance& performance() const { return m_performance; }
 
 private:
-    BlechSpiel m_spiel;
+    BrassPerformance m_performance;
 };
 
 }  // namespace lumi::kern::blech

@@ -24,22 +24,22 @@ namespace lumi::core_models
 {
 
 /// Kann dieser Rechner den AVX-Weg rechnen? (einmal geprueft)
-[[nodiscard]] bool avxMoeglich();
+[[nodiscard]] bool avxPossible();
 
 /// Die Wahl eines Wegs mit und ohne AVX (fuer Tests erzwingbar).
-enum class SimdWahl
+enum class SimdSelection
 {
-    Automatisch,  ///< AVX, wenn moeglich
-    Skalar,
+    Automatic,  ///< AVX, wenn moeglich
+    Scalar,
     Avx,  ///< nur, wenn moeglich — sonst skalar
 };
 
 /// Die Bausteine des Takts der Klasse 7 (`gemeinsam/Skalarprodukt`, `gemeinsam/Polbank`): rechnen sie mit AVX? (Der Kern
 /// `pluckedString` waehlt seinen Weg eigens, `zupf::setzeModenWeg`.)
-[[nodiscard]] bool taktMitAvx();
+[[nodiscard]] bool tickWithAvx();
 /// Der Name des Wegs der Bausteine des Takts („scalar“ oder „avx“).
-[[nodiscard]] const char* taktWeg();
+[[nodiscard]] const char* tickPath();
 /// Fuer Tests und Messungen: den Weg der Bausteine des Takts erzwingen (gilt ab dem naechsten Aufruf).
-void setzeTaktWeg(SimdWahl wahl);
+void setTickPath(SimdSelection choice);
 
 }  // namespace lumi::kern

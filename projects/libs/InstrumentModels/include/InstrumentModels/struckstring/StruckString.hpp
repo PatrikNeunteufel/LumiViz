@@ -49,127 +49,127 @@
 #include <string>
 #include <vector>
 
-namespace lumi::core_models::saite
+namespace lumi::core_models::struckstring
 {
 
 /// Der moegliche Umfang aller Instrumente des Kerns (die Tafel, KS1 a): A0 … C8. Auf ihn richten sich die Kurven
 /// (KL4-1 a); der Umfang eines Instruments (`noteMin`/`noteMax`) verschiebt keine Stuetzpunkte.
-inline constexpr int kSaitenUmfangMin = 21;
-inline constexpr int kSaitenUmfangMax = 108;
+inline constexpr int kStringKeyRangeMin = 21;
+inline constexpr int kStringKeyRangeMax = 108;
 
-enum class Anregung
+enum class Excitation
 {
-    Schlaegel,  ///< Stoss (Hackbrett, Cimbalom)
-    Tangente,   ///< Stoss und Klemme (Clavinet)
+    Mallet,  ///< Stoss (Hackbrett, Cimbalom)
+    Tangent,   ///< Stoss und Klemme (Clavinet)
 };
 
 /// Die Wahl der Tonabnehmer am Clavinet (Gabrielli & Välimäki, ICMC 2011 S. 3: „selected individually, summed, …
 /// summed in counter-phase“; Gabrielli et al. 2013 S. 3: „sums of pickup signals in phase or in anti-phase“).
-enum class AbnehmerWahl
+enum class PickupSelection
 {
-    Beide,       ///< in Phase summiert
-    Steg,        ///< nur der Tonabnehmer am Steg (`abnehmerStellen[0]`)
-    Mitte,       ///< nur der mittlere (`abnehmerStellen[1]`)
-    Gegenphase,  ///< Steg minus Mitte
+    Both,       ///< in Phase summiert
+    Bridge,        ///< nur der Tonabnehmer am Steg (`abnehmerStellen[0]`)
+    Middle,       ///< nur der mittlere (`abnehmerStellen[1]`)
+    OutOfPhase,  ///< Steg minus Mitte
 };
 
-enum class Abnahme
+enum class PickupPoint
 {
-    Steg,        ///< die Kraft am Steg (wie der Fluegel)
-    Magnetisch,  ///< Geschwindigkeit an den Tonabnehmern (Clavinet)
+    Bridge,        ///< die Kraft am Steg (wie der Fluegel)
+    Magnetic,  ///< Geschwindigkeit an den Tonabnehmern (Clavinet)
 };
 
-struct SaitenSpiel
+struct StringPerformance
 {
     std::string name;
     int noteMin = 36;
     int noteMax = 96;
-    Curve laengeM;          ///< klingende Laenge (log)
+    Curve lengthM;          ///< klingende Laenge (log)
     /// Durchmesser der Saite, mm (log; CL1 a, S183 — statt der Masse je Meter): μ = ρ_Stahl·π·d²/4, und der magnetische
     /// Tonabnehmer sieht die Saite mit ihrem Volumen, Gewicht ∝ d² (Dipolmoment der Saite ∝ Volumen; Horton & Moore 2009)
-    Curve durchmesserMm;
-    Curve inharmonizitaet;  ///< B (log)
+    Curve diameterMm;
+    Curve inharmonicity;  ///< B (log)
     Curve t60S;             ///< erste Stufe am ersten Teilton (log)
-    Curve t60SpaetS;        ///< zweite Stufe (log); kuerzer als t60S gilt als t60S
-    Curve abklingHoch;      ///< T60(10·f_1)/T60(f_1) (log)
-    Curve chor;             ///< Saiten je Chor 1 … 5 (linear, gerundet)
-    Curve verstimmungCent;  ///< aeussere Saiten des Chors (linear)
-    Curve polarisationWinkelGrad;  ///< γ (linear)
-    Curve polarisationCent;        ///< δ (linear)
-    Curve waagrechtVerhaeltnis;    ///< h (linear)
-    Curve anschlagStelle;   ///< x/L des klingenden Teils, von seinem Ende an der Tangente bzw. am Steg (linear)
+    Curve t60LateS;        ///< zweite Stufe (log); kuerzer als t60S gilt als t60S
+    Curve decayHigh;      ///< T60(10·f_1)/T60(f_1) (log)
+    Curve course;             ///< Saiten je Chor 1 … 5 (linear, gerundet)
+    Curve detuneCent;  ///< aeussere Saiten des Chors (linear)
+    Curve polarizationAngleDegrees;  ///< γ (linear)
+    Curve polarizationCent;        ///< δ (linear)
+    Curve horizontalRatio;    ///< h (linear)
+    Curve strikePosition;   ///< x/L des klingenden Teils, von seinem Ende an der Tangente bzw. am Steg (linear)
     // --- Anregung ---
-    Anregung anregung = Anregung::Schlaegel;
-    ImpulseExciter schlaegel;
+    Excitation excitation = Excitation::Mallet;
+    ImpulseExciter mallet;
     double tempoMax = 4.0;      ///< m/s bei Stufe 0
-    int ueberabtastung = 16;
-    double tangenteWegMm = 1.0; ///< d: so weit drueckt die Tangente die Saite (offen)
+    int oversampling = 16;
+    double tangentTravelMm = 1.0; ///< d: so weit drueckt die Tangente die Saite (offen)
     // --- Mittelsteg ---
-    double stegTeilung = 0.0;   ///< L_a/L_ganz des angeschlagenen Abschnitts (0 = kein Mittelsteg)
+    double bridgeDivision = 0.0;   ///< L_a/L_ganz des angeschlagenen Abschnitts (0 = kein Mittelsteg)
     /// Kopplung der beiden Abschnitte am Mittelsteg als Anteil von σ_frueh des Teiltons (offen)
-    double mittelstegKopplung = 0.5;
+    double centerBridgeCoupling = 0.5;
     /// Mitschwingen der anderen Choere (Deluxe, je Clip): an/aus und die Kopplung wie am Mittelsteg (offen)
-    bool mitschwingen = false;
-    double mitschwingKopplung = 0.5;
+    bool sympatheticResonance = false;
+    double sympatheticCoupling = 0.5;
     // --- Daempfer, Clavinet ---
-    Curve daempferT60S;         ///< (log)
-    bool daempfer = true;
-    double ganzJeKlingend = 1.0;  ///< L_ganz/L_s (Clavinet 2^(3/12))
-    Curve garnT60S;             ///< T60 der ganzen Saite nach dem Loslassen (Garn) (log)
-    Curve schieberT60S;         ///< T60 unter dem Daempferschieber in Stellung 1 (log)
-    double tastendruckGrenzeCent = 0.0;  ///< F-4-1 a: 0 bis zu einer Messung
+    Curve damperT60S;         ///< (log)
+    bool damper = true;
+    double wholePerSounding = 1.0;  ///< L_ganz/L_s (Clavinet 2^(3/12))
+    Curve yarnT60S;             ///< T60 der ganzen Saite nach dem Loslassen (Garn) (log)
+    Curve sliderT60S;         ///< T60 unter dem Daempferschieber in Stellung 1 (log)
+    double keyPressureLimitCent = 0.0;  ///< F-4-1 a: 0 bis zu einer Messung
     // --- Abnahme ---
-    Abnahme abnahme = Abnahme::Steg;
-    std::vector<double> abnehmerStellen;  ///< x/L_s der Tonabnehmer (vom Ende am Steg aus)
+    PickupPoint pickupPoint = PickupPoint::Bridge;
+    std::vector<double> pickupPositions;  ///< x/L_s der Tonabnehmer (vom Ende am Steg aus)
     /// Der Verstaerker ohne Klangschalter: Low-Shelf −3 dB bei 130 Hz, High-Shelf +3 dB bei 4 kHz (Gabrielli et al.
     /// 2013 S. 6, nachgelesen — als Shelf-Filter zweiter Ordnung mit S = 1 gelesen, offen); aus = ohne
-    bool verstaerker = false;
-    double ausgangBezug = 1.0;
-    std::string kennzeichen = "ungemessen";
+    bool amplifier = false;
+    double outputReference = 1.0;
+    std::string label = "ungemessen";
 };
 
-struct SaitenAnschlag
+struct StringStroke
 {
     int note = 60;
     double hz = 261.63;
-    int stufe = 0;
-    std::int64_t halten = 48000;   ///< so viele Abtastwerte bis zum Loslassen
-    bool gedaempft = true;         ///< greift nach dem Loslassen ein Daempfer (Pedal nicht getreten)?
-    double schieber = 0.0;         ///< Daempferschieber 0 … 1 (Clavinet, Passage-Spur)
-    double tastendruckCent = 0.0;  ///< Pitch nach oben durch den Druck auf die Taste, gekappt an der Grenze
-    bool mitschwingen = false;     ///< die anderen Choere schwingen mit (nur mit `SaitenSpiel::mitschwingen`; je Clip)
-    AbnehmerWahl abnehmerWahl = AbnehmerWahl::Beide;  ///< Schalter der Tonabnehmer (Passage-Spur)
+    int velocityLevel = 0;
+    std::int64_t hold = 48000;   ///< so viele Abtastwerte bis zum Loslassen
+    bool damped = true;         ///< greift nach dem Loslassen ein Daempfer (Pedal nicht getreten)?
+    double slider = 0.0;         ///< Daempferschieber 0 … 1 (Clavinet, Passage-Spur)
+    double keyPressureCent = 0.0;  ///< Pitch nach oben durch den Druck auf die Taste, gekappt an der Grenze
+    bool sympatheticResonance = false;     ///< die anderen Choere schwingen mit (nur mit `SaitenSpiel::mitschwingen`; je Clip)
+    PickupSelection pickupSelection = PickupSelection::Both;  ///< Schalter der Tonabnehmer (Passage-Spur)
     int rate = 48000;
 };
 
-struct SaitenMessung
+struct StringMeasurement
 {
-    double kontaktS = 0.0;
-    double kraftSpitzeN = 0.0;
-    double hzNachLoslassen = 0.0;  ///< Clavinet: der erste Teilton der ganzen Saite
+    double contactS = 0.0;
+    double forcePeakN = 0.0;
+    double hzAfterRelease = 0.0;  ///< Clavinet: der erste Teilton der ganzen Saite
 };
 
 /// So lange klingt der Ton nach dem Loslassen (−60 dB), hoechstens `maxFrames`.
-[[nodiscard]] std::int64_t saitenNachklang(const SaitenSpiel& s, const SaitenAnschlag& a, std::int64_t maxFrames);
+[[nodiscard]] std::int64_t stringTail(const StringPerformance& s, const StringStroke& a, std::int64_t maxFrames);
 
-void rechneSaitenTon(const SaitenSpiel& s, const SaitenAnschlag& a, std::vector<float>& mono, std::int64_t frames,
-                     SaitenMessung* messung = nullptr);
+void computeStringTone(const StringPerformance& s, const StringStroke& a, std::vector<float>& mono, std::int64_t frames,
+                     StringMeasurement* measurement = nullptr);
 
 /// Eine Note eines Clips: ab `abS` angeschlagen.
-struct SaitenClipNote
+struct StringClipNote
 {
     double abS = 0.0;
-    SaitenAnschlag anschlag;
+    StringStroke stroke;
 };
 
 /// Den Clip rechnen: je Note der Ton mit Mitschwingen, zeitversetzt summiert (linear — die Ueberlagerung ist exakt).
-void rechneSaitenClip(const SaitenSpiel& s, const std::vector<SaitenClipNote>& noten, std::vector<float>& mono, std::int64_t frames);
+void computeStringClip(const StringPerformance& s, const std::vector<StringClipNote>& notes, std::vector<float>& mono, std::int64_t frames);
 
 /// Jede Kurve in ihre Grenzen.
-void richteSaitenSpiel(SaitenSpiel& s, const SaitenSpiel& vorgabe);
+void sanitizeStringPerformance(StringPerformance& s, const StringPerformance& defaultValue);
 
-[[nodiscard]] SaitenSpiel baueVorgabeClavinet();
-[[nodiscard]] SaitenSpiel baueVorgabeHackbrett();
-[[nodiscard]] SaitenSpiel baueVorgabeCimbalom();
+[[nodiscard]] StringPerformance buildDefaultClavinet();
+[[nodiscard]] StringPerformance buildDefaultDulcimer();
+[[nodiscard]] StringPerformance buildDefaultCimbalom();
 
 }  // namespace lumi::kern::saite

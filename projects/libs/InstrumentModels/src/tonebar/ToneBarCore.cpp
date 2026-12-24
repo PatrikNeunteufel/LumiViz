@@ -11,195 +11,195 @@
 #include <memory>
 #include <utility>
 
-namespace lumi::core_models::stab
+namespace lumi::core_models::tonebar
 {
 
 namespace
 {
 
-constexpr int kUmfangMin = kStabUmfangMin;  // A0
-constexpr int kUmfangMax = kStabUmfangMax;  // C8
+constexpr int kKeyRangeMin = kToneBarKeyRangeMin;  // A0
+constexpr int kKeyRangeMax = kToneBarKeyRangeMax;  // C8
 
 constexpr std::string_view kNameNoteMin = "noteMin";
 constexpr std::string_view kNameNoteMax = "noteMax";
-constexpr std::string_view kPartnerZielDb = "partnerGainDb";
-constexpr std::string_view kPartnerZielNote = "partnerGainNote";
-constexpr std::string_view kBogenAb = "bowedFrom";
-constexpr std::string_view kFesteVerhaeltnisse = "fixedRatios";
-constexpr std::string_view kVerhaeltnis = "ratio";
+constexpr std::string_view kPartnerTargetDb = "partnerGainDb";
+constexpr std::string_view kPartnerTargetNote = "partnerGainNote";
+constexpr std::string_view kBowFrom = "bowedFrom";
+constexpr std::string_view kFixedRatios = "fixedRatios";
+constexpr std::string_view kRatio = "ratio";
 
 /// Eine Kurve des Spiels in der Tafel.
-struct KurvenFeld
+struct CurveField
 {
-    std::string_view name, titel, gruppe, einheit;
-    Scale skala;
-    double von, bis;
-    Curve StabSpiel::* feld;
+    std::string_view name, title, group, unit;
+    Scale scale;
+    double from, to;
+    Curve ToneBarPerformance::* field;
 };
 
 /// Die Kurven in der Reihenfolge der Tafel, die Grenzen aus IC `richteStabSpiel` (`modell.md`); der Pegel des Partners
 /// mit 1e-6 statt 0 unten (logarithmisch; ein Instrument ohne akustischen Partner traegt 1, ohne Wirkung).
-const std::vector<KurvenFeld>& kurvenFelder()
+const std::vector<CurveField>& curveFields()
 {
-    static const std::vector<KurvenFeld> f = {
-        {"fundamentalRatio", "Fundamental per note", "Bar", "", Scale::Linear, 0.05, 2.0, &StabSpiel::grundJeNote},
-        {"ratio2", "Ratio of mode 2", "Bar", "", Scale::Linear, 1.5, 20.0, &StabSpiel::verhaeltnis2},
-        {"ratio3", "Ratio of mode 3", "Bar", "", Scale::Linear, 2.0, 60.0, &StabSpiel::verhaeltnis3},
-        {"t60", "Decay T60 of mode 1", "Bar", "s", Scale::Logarithmic, 0.01, 200.0, &StabSpiel::t60S},
-        {"dampingExponent", "Damping exponent", "Bar", "", Scale::Linear, 0.0, 3.0, &StabSpiel::daempfungExponent},
-        {"mass", "Mass of the bar", "Bar", "kg", Scale::Logarithmic, 1e-4, 10.0, &StabSpiel::masseKg},
-        {"torsionRatio", "Ratio of torsion 1", "Bar", "", Scale::Linear, 0.0, 20.0, &StabSpiel::torsionVerhaeltnis},
-        {"torsionT60", "Decay T60 of torsion", "Bar", "s", Scale::Logarithmic, 0.01, 200.0, &StabSpiel::torsionT60S},
-        {"radiationExponent", "Radiation exponent", "Bar", "", Scale::Linear, -2.0, 2.0, &StabSpiel::abstrahlExponent},
-        {"partnerRatio", "Partner ratio", "Partner", "", Scale::Linear, 0.8, 1.25, &StabSpiel::partnerVerhaeltnis},
-        {"partnerDamping", "Partner damping ratio", "Partner", "", Scale::Logarithmic, 1e-5, 0.2, &StabSpiel::partnerXi},
-        {"couplingPerCritical", "Coupling per critical", "Partner", "", Scale::Linear, 0.0, 10.0, &StabSpiel::kopplungJeKritisch},
-        {"strikePosition", "Strike position", "Mallet", "x/L", Scale::Linear, 0.0, 1.0, &StabSpiel::anschlagStelle},
-        {"offAxis", "Off the axis", "Mallet", "e/b", Scale::Linear, -0.5, 0.5, &StabSpiel::querVersatz},
-        {"damperT60", "Decay T60 under the damper", "Damper", "s", Scale::Logarithmic, 0.01, 10.0, &StabSpiel::daempferT60S},
-        {"pickupPosition", "Pickup position", "Pickup", "x/L", Scale::Linear, 0.0, 1.0, &StabSpiel::abnehmerStelle},
+    static const std::vector<CurveField> f = {
+        {"fundamentalRatio", "Fundamental per note", "Bar", "", Scale::Linear, 0.05, 2.0, &ToneBarPerformance::fundamentalPerNote},
+        {"ratio2", "Ratio of mode 2", "Bar", "", Scale::Linear, 1.5, 20.0, &ToneBarPerformance::ratio2},
+        {"ratio3", "Ratio of mode 3", "Bar", "", Scale::Linear, 2.0, 60.0, &ToneBarPerformance::ratio3},
+        {"t60", "Decay T60 of mode 1", "Bar", "s", Scale::Logarithmic, 0.01, 200.0, &ToneBarPerformance::t60S},
+        {"dampingExponent", "Damping exponent", "Bar", "", Scale::Linear, 0.0, 3.0, &ToneBarPerformance::dampingExponent},
+        {"mass", "Mass of the bar", "Bar", "kg", Scale::Logarithmic, 1e-4, 10.0, &ToneBarPerformance::massKg},
+        {"torsionRatio", "Ratio of torsion 1", "Bar", "", Scale::Linear, 0.0, 20.0, &ToneBarPerformance::torsionRatio},
+        {"torsionT60", "Decay T60 of torsion", "Bar", "s", Scale::Logarithmic, 0.01, 200.0, &ToneBarPerformance::torsionT60S},
+        {"radiationExponent", "Radiation exponent", "Bar", "", Scale::Linear, -2.0, 2.0, &ToneBarPerformance::radiationExponent},
+        {"partnerRatio", "Partner ratio", "Partner", "", Scale::Linear, 0.8, 1.25, &ToneBarPerformance::partnerRatio},
+        {"partnerDamping", "Partner damping ratio", "Partner", "", Scale::Logarithmic, 1e-5, 0.2, &ToneBarPerformance::partnerXi},
+        {"couplingPerCritical", "Coupling per critical", "Partner", "", Scale::Linear, 0.0, 10.0, &ToneBarPerformance::couplingPerCritical},
+        {"strikePosition", "Strike position", "Mallet", "x/L", Scale::Linear, 0.0, 1.0, &ToneBarPerformance::strikePosition},
+        {"offAxis", "Off the axis", "Mallet", "e/b", Scale::Linear, -0.5, 0.5, &ToneBarPerformance::transverseOffset},
+        {"damperT60", "Decay T60 under the damper", "Damper", "s", Scale::Logarithmic, 0.01, 10.0, &ToneBarPerformance::damperT60S},
+        {"pickupPosition", "Pickup position", "Pickup", "x/L", Scale::Linear, 0.0, 1.0, &ToneBarPerformance::pickupPosition},
     };
     return f;
 }
 
 /// Eine Zahl, Ganzzahl, ein Schalter oder eine Wahl des Spiels in der Tafel.
-struct Feld
+struct Field
 {
-    ParameterSpec angabe;
-    std::function<Value(const StabSpiel&)> lies;
-    std::function<void(StabSpiel&, const Value&)> setze;
+    ParameterSpec spec;
+    std::function<Value(const ToneBarPerformance&)> read;
+    std::function<void(ToneBarPerformance&, const Value&)> set;
 };
 
-ParameterSpec angabe(std::string_view name, std::string_view titel, std::string_view gruppe, ValueKind art, std::string_view einheit = {},
-                       double von = 0.0, double bis = 1.0)
+ParameterSpec spec(std::string_view name, std::string_view title, std::string_view group, ValueKind art, std::string_view unit = {},
+                       double from = 0.0, double to = 1.0)
 {
     ParameterSpec a;
     a.name = std::string(name);
-    a.title = std::string(titel);
-    a.group = std::string(gruppe);
+    a.title = std::string(title);
+    a.group = std::string(group);
     a.art = art;
     a.rendering = renderingFor(art);
-    a.unit = std::string(einheit);
-    a.from = von;
-    a.to = bis;
+    a.unit = std::string(unit);
+    a.from = from;
+    a.to = to;
     a.evidenceLevel = EvidenceLevel::Open;
     a.sources = {"lumiviz"};
     return a;
 }
 
-Feld zahl(std::string_view name, std::string_view titel, std::string_view gruppe, std::string_view einheit, double von, double bis,
-          double StabSpiel::* feld)
+Field number(std::string_view name, std::string_view title, std::string_view group, std::string_view unit, double from, double to,
+          double ToneBarPerformance::* field)
 {
-    return Feld{angabe(name, titel, gruppe, ValueKind::Number, einheit, von, bis), [feld](const StabSpiel& s) { return Value{s.*feld}; },
-                [feld](StabSpiel& s, const Value& w) {
-                    if (const auto* d = std::get_if<double>(&w)) s.*feld = *d;
+    return Field{spec(name, title, group, ValueKind::Number, unit, from, to), [field](const ToneBarPerformance& s) { return Value{s.*field}; },
+                [field](ToneBarPerformance& s, const Value& w) {
+                    if (const auto* d = std::get_if<double>(&w)) s.*field = *d;
                 }};
 }
 
-Feld schlaegelZahl(std::string_view name, std::string_view titel, std::string_view einheit, double von, double bis, double ImpulseExciter::* feld)
+Field malletNumber(std::string_view name, std::string_view title, std::string_view unit, double from, double to, double ImpulseExciter::* field)
 {
-    return Feld{angabe(name, titel, "Mallet", ValueKind::Number, einheit, von, bis), [feld](const StabSpiel& s) { return Value{s.schlaegel.*feld}; },
-                [feld](StabSpiel& s, const Value& w) {
-                    if (const auto* d = std::get_if<double>(&w)) s.schlaegel.*feld = *d;
+    return Field{spec(name, title, "Mallet", ValueKind::Number, unit, from, to), [field](const ToneBarPerformance& s) { return Value{s.mallet.*field}; },
+                [field](ToneBarPerformance& s, const Value& w) {
+                    if (const auto* d = std::get_if<double>(&w)) s.mallet.*field = *d;
                 }};
 }
 
-Feld ganzzahl(std::string_view name, std::string_view titel, std::string_view gruppe, std::string_view einheit, double von, double bis,
-              int StabSpiel::* feld)
+Field integer(std::string_view name, std::string_view title, std::string_view group, std::string_view unit, double from, double to,
+              int ToneBarPerformance::* field)
 {
-    return Feld{angabe(name, titel, gruppe, ValueKind::Integer, einheit, von, bis),
-                [feld](const StabSpiel& s) { return Value{static_cast<std::int64_t>(s.*feld)}; },
-                [feld](StabSpiel& s, const Value& w) {
-                    if (const auto* g = std::get_if<std::int64_t>(&w)) s.*feld = static_cast<int>(*g);
+    return Field{spec(name, title, group, ValueKind::Integer, unit, from, to),
+                [field](const ToneBarPerformance& s) { return Value{static_cast<std::int64_t>(s.*field)}; },
+                [field](ToneBarPerformance& s, const Value& w) {
+                    if (const auto* g = std::get_if<std::int64_t>(&w)) s.*field = static_cast<int>(*g);
                 }};
 }
 
-Feld schalter(std::string_view name, std::string_view titel, std::string_view gruppe, bool StabSpiel::* feld)
+Field switchControl(std::string_view name, std::string_view title, std::string_view group, bool ToneBarPerformance::* field)
 {
-    return Feld{angabe(name, titel, gruppe, ValueKind::Switch), [feld](const StabSpiel& s) { return Value{s.*feld}; },
-                [feld](StabSpiel& s, const Value& w) {
-                    if (const auto* b = std::get_if<bool>(&w)) s.*feld = *b;
+    return Field{spec(name, title, group, ValueKind::Switch), [field](const ToneBarPerformance& s) { return Value{s.*field}; },
+                [field](ToneBarPerformance& s, const Value& w) {
+                    if (const auto* b = std::get_if<bool>(&w)) s.*field = *b;
                 }};
 }
 
 template <typename E>
-Feld wahl(std::string_view name, std::string_view titel, std::string_view gruppe, std::vector<std::pair<std::string, E>> wahlen, E StabSpiel::* feld)
+Field choice(std::string_view name, std::string_view title, std::string_view group, std::vector<std::pair<std::string, E>> choices, E ToneBarPerformance::* field)
 {
-    ParameterSpec a = angabe(name, titel, gruppe, ValueKind::Choice);
-    for (const auto& [n, e] : wahlen) a.choices.push_back(n);
-    return Feld{std::move(a),
-                [feld, wahlen](const StabSpiel& s) {
-                    for (const auto& [n, e] : wahlen)
-                        if (e == s.*feld) return Value{n};
-                    return Value{wahlen.front().first};
+    ParameterSpec a = spec(name, title, group, ValueKind::Choice);
+    for (const auto& [n, e] : choices) a.choices.push_back(n);
+    return Field{std::move(a),
+                [field, choices](const ToneBarPerformance& s) {
+                    for (const auto& [n, e] : choices)
+                        if (e == s.*field) return Value{n};
+                    return Value{choices.front().first};
                 },
-                [feld, wahlen](StabSpiel& s, const Value& w) {
+                [field, choices](ToneBarPerformance& s, const Value& w) {
                     if (const auto* t = std::get_if<std::string>(&w))
-                        for (const auto& [n, e] : wahlen)
-                            if (n == *t) s.*feld = e;
+                        for (const auto& [n, e] : choices)
+                            if (n == *t) s.*field = e;
                 }};
 }
 
 /// Die Felder ausser den Kurven, je mit ihrer Gruppe — die Tafel ordnet sie mit den Kurven nach Gruppen.
-const std::vector<Feld>& felder()
+const std::vector<Field>& fields()
 {
-    static const std::vector<Feld> f = [] {
-        std::vector<Feld> v;
-        v.push_back(ganzzahl(kNameNoteMin, "Lowest key", "Keys", "MIDI", kUmfangMin, kUmfangMax, &StabSpiel::noteMin));
-        v.push_back(ganzzahl(kNameNoteMax, "Highest key", "Keys", "MIDI", kUmfangMin, kUmfangMax, &StabSpiel::noteMax));
-        v.push_back(schalter("cantilever", "Clamped at one end", "Bar", &StabSpiel::kragbalken));
-        v.push_back(zahl("quadraticCoupling", "Quadratic coupling", "Bar", "", 0.0, 10.0, &StabSpiel::quadratischeKopplung));
-        v.push_back(wahl<PartnerArt>("partner", "Partner", "Partner",
-                                     {{"none", PartnerArt::Keiner}, {"closedTube", PartnerArt::RohrGeschlossen}, {"singleMode", PartnerArt::EineMode}},
-                                     &StabSpiel::partner));
-        v.push_back(zahl(kPartnerZielDb, "Partner gain target", "Partner", "dB", 0.0, 40.0, &StabSpiel::partnerZielDb));
-        v.push_back(ganzzahl(kPartnerZielNote, "Partner gain at key", "Partner", "MIDI", kUmfangMin, kUmfangMax, &StabSpiel::partnerZielNote));
-        v.push_back(wahl<Anregung>("excitation", "Excitation", "Mallet", {{"strike", Anregung::Stoss}, {"pluck", Anregung::Zupfen}}, &StabSpiel::anregung));
-        v.push_back(schlaegelZahl("malletMass", "Mallet mass", "kg", 1e-4, 10.0, &ImpulseExciter::massKg));
-        v.push_back(schlaegelZahl("malletStiffness", "Mallet stiffness", "N/mm^p", 1e-3, 1e9, &ImpulseExciter::q0));
-        v.push_back(schlaegelZahl("malletExponent", "Mallet exponent", "", 1.0, 6.0, &ImpulseExciter::p));
-        v.push_back(schlaegelZahl("malletHysteresis", "Mallet hysteresis", "", 0.0, 0.999, &ImpulseExciter::eps));
-        v.push_back(schlaegelZahl("malletRelaxation", "Mallet relaxation", "s", 0.0, 1.0, &ImpulseExciter::tauS));
-        v.push_back(Feld{angabe("malletHuntCrossley", "Hunt–Crossley contact", "Mallet", ValueKind::Switch),
-                         [](const StabSpiel& s) { return Value{s.schlaegel.huntCrossley}; },
-                         [](StabSpiel& s, const Value& w) {
-                             if (const auto* b = std::get_if<bool>(&w)) s.schlaegel.huntCrossley = *b;
+    static const std::vector<Field> f = [] {
+        std::vector<Field> v;
+        v.push_back(integer(kNameNoteMin, "Lowest key", "Keys", "MIDI", kKeyRangeMin, kKeyRangeMax, &ToneBarPerformance::noteMin));
+        v.push_back(integer(kNameNoteMax, "Highest key", "Keys", "MIDI", kKeyRangeMin, kKeyRangeMax, &ToneBarPerformance::noteMax));
+        v.push_back(switchControl("cantilever", "Clamped at one end", "Bar", &ToneBarPerformance::cantilever));
+        v.push_back(number("quadraticCoupling", "Quadratic coupling", "Bar", "", 0.0, 10.0, &ToneBarPerformance::quadraticCoupling));
+        v.push_back(choice<PartnerArt>("partner", "Partner", "Partner",
+                                     {{"none", PartnerArt::None}, {"closedTube", PartnerArt::TubeClosed}, {"singleMode", PartnerArt::SingleMode}},
+                                     &ToneBarPerformance::partner));
+        v.push_back(number(kPartnerTargetDb, "Partner gain target", "Partner", "dB", 0.0, 40.0, &ToneBarPerformance::partnerTargetDb));
+        v.push_back(integer(kPartnerTargetNote, "Partner gain at key", "Partner", "MIDI", kKeyRangeMin, kKeyRangeMax, &ToneBarPerformance::partnerTargetNote));
+        v.push_back(choice<Excitation>("excitation", "Excitation", "Mallet", {{"strike", Excitation::Impulse}, {"pluck", Excitation::Pluck}}, &ToneBarPerformance::excitation));
+        v.push_back(malletNumber("malletMass", "Mallet mass", "kg", 1e-4, 10.0, &ImpulseExciter::massKg));
+        v.push_back(malletNumber("malletStiffness", "Mallet stiffness", "N/mm^p", 1e-3, 1e9, &ImpulseExciter::q0));
+        v.push_back(malletNumber("malletExponent", "Mallet exponent", "", 1.0, 6.0, &ImpulseExciter::p));
+        v.push_back(malletNumber("malletHysteresis", "Mallet hysteresis", "", 0.0, 0.999, &ImpulseExciter::eps));
+        v.push_back(malletNumber("malletRelaxation", "Mallet relaxation", "s", 0.0, 1.0, &ImpulseExciter::tauS));
+        v.push_back(Field{spec("malletHuntCrossley", "Hunt–Crossley contact", "Mallet", ValueKind::Switch),
+                         [](const ToneBarPerformance& s) { return Value{s.mallet.huntCrossley}; },
+                         [](ToneBarPerformance& s, const Value& w) {
+                             if (const auto* b = std::get_if<bool>(&w)) s.mallet.huntCrossley = *b;
                          }});
-        v.push_back(schlaegelZahl("malletDampingHc", "Hunt–Crossley damping", "s/mm", 0.0, 1.0, &ImpulseExciter::lambdaHc));
-        v.push_back(zahl("velocityMax", "Speed at full strength", "Mallet", "m/s", 0.01, 20.0, &StabSpiel::tempoMax));
-        v.push_back(zahl("pluckForce", "Pluck force at full strength", "Mallet", "N", 1e-3, 100.0, &StabSpiel::zupfKraftN));  // KA1 a (S183)
-        v.push_back(ganzzahl("oversampling", "Oversampling of the contact", "Mallet", "", 1, 256, &StabSpiel::ueberabtastung));
-        v.push_back(wahl<DaempferArt>("damper", "Damper", "Damper",
-                                      {{"none", DaempferArt::Keiner}, {"bar", DaempferArt::Leiste}, {"single", DaempferArt::Einzeln}},
-                                      &StabSpiel::daempfer));
-        v.push_back(schalter("motor", "Motor", "Motor", &StabSpiel::motor));
-        v.push_back(zahl("closedOpening", "Opening when closed", "Motor", "", 0.0, 1.0, &StabSpiel::restOeffnung));
-        v.push_back(zahl("spinUp", "Spin-up time", "Motor", "s", 0.01, 10.0, &StabSpiel::hochlaufS));
-        v.push_back(wahl<Abnahme>("pickup", "Pickup", "Pickup",
-                                  {{"acoustic", Abnahme::Akustisch},
-                                   {"magnetic", Abnahme::Magnetisch},
-                                   {"electrostatic", Abnahme::Elektrostatisch},
-                                   {"slot", Abnahme::Schlitz},    // WU1 a (S183): der Wurlitzer
-                                   {"bridge", Abnahme::Steg}},    // KA1 a (S183): die Kalimba
-                                  &StabSpiel::abnahme));
-        v.push_back(zahl("pickupDistance", "Pickup distance", "Pickup", "m", 1e-5, 0.1, &StabSpiel::abnehmerAbstandM));
-        v.push_back(zahl("pickupOffset", "Pickup offset", "Pickup", "m", -0.1, 0.1, &StabSpiel::abnehmerVersatzM));
-        v.push_back(schalter("bow", "Bowed", "Bow", &StabSpiel::bogen));
-        v.push_back(ganzzahl(kBogenAb, "Bowed from key", "Bow", "MIDI", kUmfangMin, kUmfangMax + 1, &StabSpiel::bogenAb));
-        v.push_back(zahl("bowPosition", "Bow position", "Bow", "x/L", 0.0, 1.0, &StabSpiel::bogenStelle));
-        v.push_back(zahl("bowStaticFriction", "Static friction", "Bow", "", 0.0, 5.0, &StabSpiel::bogenMuS));
-        v.push_back(zahl("bowVelocityPp", "Bow speed pp", "Bow", "m/s", 1e-3, 5.0, &StabSpiel::bogenVbPp));
-        v.push_back(zahl("bowVelocityFf", "Bow speed ff", "Bow", "m/s", 1e-3, 5.0, &StabSpiel::bogenVbFf));
-        v.push_back(zahl("bowAttack", "Bow attack", "Bow", "s", 1e-3, 1.0, &StabSpiel::bogenAnsatzS));
+        v.push_back(malletNumber("malletDampingHc", "Hunt–Crossley damping", "s/mm", 0.0, 1.0, &ImpulseExciter::lambdaHc));
+        v.push_back(number("velocityMax", "Speed at full strength", "Mallet", "m/s", 0.01, 20.0, &ToneBarPerformance::tempoMax));
+        v.push_back(number("pluckForce", "Pluck force at full strength", "Mallet", "N", 1e-3, 100.0, &ToneBarPerformance::pluckForceN));  // KA1 a (S183)
+        v.push_back(integer("oversampling", "Oversampling of the contact", "Mallet", "", 1, 256, &ToneBarPerformance::oversampling));
+        v.push_back(choice<DamperKind>("damper", "Damper", "Damper",
+                                      {{"none", DamperKind::None}, {"bar", DamperKind::Bar}, {"single", DamperKind::Single}},
+                                      &ToneBarPerformance::damper));
+        v.push_back(switchControl("motor", "Motor", "Motor", &ToneBarPerformance::motor));
+        v.push_back(number("closedOpening", "Opening when closed", "Motor", "", 0.0, 1.0, &ToneBarPerformance::residualOpening));
+        v.push_back(number("spinUp", "Spin-up time", "Motor", "s", 0.01, 10.0, &ToneBarPerformance::runUpS));
+        v.push_back(choice<PickupPoint>("pickup", "Pickup", "Pickup",
+                                  {{"acoustic", PickupPoint::Acoustic},
+                                   {"magnetic", PickupPoint::Magnetic},
+                                   {"electrostatic", PickupPoint::Electrostatic},
+                                   {"slot", PickupPoint::Slot},    // WU1 a (S183): der Wurlitzer
+                                   {"bridge", PickupPoint::Bridge}},    // KA1 a (S183): die Kalimba
+                                  &ToneBarPerformance::pickupPoint));
+        v.push_back(number("pickupDistance", "Pickup distance", "Pickup", "m", 1e-5, 0.1, &ToneBarPerformance::pickupDistanceM));
+        v.push_back(number("pickupOffset", "Pickup offset", "Pickup", "m", -0.1, 0.1, &ToneBarPerformance::pickupOffsetM));
+        v.push_back(switchControl("bow", "Bowed", "Bow", &ToneBarPerformance::bow));
+        v.push_back(integer(kBowFrom, "Bowed from key", "Bow", "MIDI", kKeyRangeMin, kKeyRangeMax + 1, &ToneBarPerformance::bowFrom));
+        v.push_back(number("bowPosition", "Bow position", "Bow", "x/L", 0.0, 1.0, &ToneBarPerformance::bowPosition));
+        v.push_back(number("bowStaticFriction", "Static friction", "Bow", "", 0.0, 5.0, &ToneBarPerformance::bowMuS));
+        v.push_back(number("bowVelocityPp", "Bow speed pp", "Bow", "m/s", 1e-3, 5.0, &ToneBarPerformance::bowVbPp));
+        v.push_back(number("bowVelocityFf", "Bow speed ff", "Bow", "m/s", 1e-3, 5.0, &ToneBarPerformance::bowVbFf));
+        v.push_back(number("bowAttack", "Bow attack", "Bow", "s", 1e-3, 1.0, &ToneBarPerformance::bowAttackS));
         return v;
     }();
     return f;
 }
 
-ParameterSpec gestimmteAngabe(std::string_view name, std::string_view titel, std::string_view gruppe, std::string_view einheit, double von,
-                                double bis)
+ParameterSpec tunedSpec(std::string_view name, std::string_view title, std::string_view group, std::string_view unit, double from,
+                                double to)
 {
-    ParameterSpec a = angabe(name, titel, gruppe, ValueKind::Curve, einheit, von, bis);
+    ParameterSpec a = spec(name, title, group, ValueKind::Curve, unit, from, to);
     a.scale = Scale::Logarithmic;
     a.defaultValue = Curve{};
     a.tuned = true;
@@ -209,44 +209,44 @@ ParameterSpec gestimmteAngabe(std::string_view name, std::string_view titel, std
 
 /// Belegkraft und Herkunft der Zahlen (der Vorgabe der Tafel, der Marimba; der Text nennt die anderen Instrumente mit);
 /// die Quellen stehen je Vorlage (QM1 a, `quellenDesStabs` unten), die Tafel traegt die der ersten Vorlage.
-void belege(ParameterSpec& a)
+void evidence(ParameterSpec& a)
 {
-    const auto setze = [&](EvidenceLevel b, std::string h) {
+    const auto set = [&](EvidenceLevel b, std::string h) {
         a.evidenceLevel = b;
         a.origin = std::move(h);
     };
     const std::string& n = a.name;
     if (n == kNameNoteMin || n == kNameNoteMax)
-        setze(EvidenceLevel::Source, "the range of each instrument as in IC Vorgaben.cpp (Iowa MIS, CCRMA, Freesound pages — report only; facts, no data used)");
-    else if (n == kPartnerZielDb)
-        setze(EvidenceLevel::Source, "\"by as much as 15 dB\" (Rucz & Ulveczki 2021 p. 7, xylophone); celesta: transferred (open)");
-    else if (n == kPartnerZielNote)
-        setze(EvidenceLevel::Calculation, "the key the target holds at: F4 as in Rucz (tube instruments), C6 for the celesta box (IC)");
+        set(EvidenceLevel::Source, "the range of each instrument as in IC Vorgaben.cpp (Iowa MIS, CCRMA, Freesound pages — report only; facts, no data used)");
+    else if (n == kPartnerTargetDb)
+        set(EvidenceLevel::Source, "\"by as much as 15 dB\" (Rucz & Ulveczki 2021 p. 7, xylophone); celesta: transferred (open)");
+    else if (n == kPartnerTargetNote)
+        set(EvidenceLevel::Calculation, "the key the target holds at: F4 as in Rucz (tube instruments), C6 for the celesta box (IC)");
     else if (n.rfind("mallet", 0) == 0)
-        setze(EvidenceLevel::Source, "default (marimba): mallet 25 g, K = 5e7 N/m^1.5, Hertz p = 1.5 (Rucz & Ulveczki 2021 Tab. 1 p. 5); "
+        set(EvidenceLevel::Source, "default (marimba): mallet 25 g, K = 5e7 N/m^1.5, Hertz p = 1.5 (Rucz & Ulveczki 2021 Tab. 1 p. 5); "
                                   "celesta: Stulov 2009 eq. 9; tine piano: Hunt–Crossley after Soenderbo 2024 Tab. 3.2; reed piano: small hard "
                                   "maple-and-felt hammer, Hunt–Crossley 3 g, p 1.5, 300 N/mm^1.5 (estimate, S183 WU2 a, open until M8)");
     else if (n == "pluckForce")
-        setze(EvidenceLevel::Open, "kalimba: 3 N at full strength, the thumb's force (open; S183 KA1 a) — the displacement follows from the "
+        set(EvidenceLevel::Open, "kalimba: 3 N at full strength, the thumb's force (open; S183 KA1 a) — the displacement follows from the "
                                  "tine's stiffness, so the force at the mount is even over the range");
     else if (n == "pickupDistance" || n == "pickupOffset")
-        setze(EvidenceLevel::Open, "tine piano: 1 mm after Falaize & Helie 2015 (report only), offset 0.5 mm voicing (open); reed piano slot: "
+        set(EvidenceLevel::Open, "tine piano: 1 mm after Falaize & Helie 2015 (report only), offset 0.5 mm voicing (open); reed piano slot: "
                                  "bell width 1 mm (plate thickness, open) and working point 0.5 mm — the 200/200A service manual voices loud "
                                  "notes by bending the pickup end 1/32-1/16 in (S183 WU1 a)");
-    else if (n == kBogenAb)
-        setze(EvidenceLevel::Calculation, "IC test of the upper register from E-flat 4 (63); the low register is IC class C (KS3 a)");
+    else if (n == kBowFrom)
+        set(EvidenceLevel::Calculation, "IC test of the upper register from E-flat 4 (63); the low register is IC class C (KS3 a)");
     else if (n.rfind("bow", 0) == 0)
-        setze(EvidenceLevel::Open, "transferred from class 3 (Galluzzo friction, Chudy bow speed — report only), open");
+        set(EvidenceLevel::Open, "transferred from class 3 (Galluzzo friction, Chudy bow speed — report only), open");
     else if (n == "quadraticCoupling")
-        setze(EvidenceLevel::Open, "0 until a measurement (IC T8 a; steelpan, Deluxe)");
+        set(EvidenceLevel::Open, "0 until a measurement (IC T8 a; steelpan, Deluxe)");
     else
-        setze(EvidenceLevel::Open, "IC Vorgaben.cpp for each instrument (switch, choice or setting; open)");
+        set(EvidenceLevel::Open, "IC Vorgaben.cpp for each instrument (switch, choice or setting; open)");
 }
 
 /// QM1 a: die Quellen eines Werts ohne Kurve in einer Vorlage, sonst die eigene Vorgabe.
-std::vector<std::string> quellenIn(const Vorlage& v, std::string_view name)
+std::vector<std::string> sourcesIn(const Preset& v, std::string_view name)
 {
-    for (const auto& [n, q] : v.quellen)
+    for (const auto& [n, q] : v.sources)
         if (n == name) return q;
     return {"lumiviz"};
 }
@@ -261,283 +261,283 @@ std::vector<std::string> quellenIn(const Vorlage& v, std::string_view name)
 ///   (uebertragen); die Taste F4 wie Rucz an den Rohren, C6 der Celesta ist IC.
 /// - Tonabnehmer des Tine electric piano: 1 mm Abstand nach Falaize & Hélie 2015.
 /// - Feste Verhaeltnisse der Steelpan: Thomas, Monteil & Touzé 2014.
-SourcesPerValue quellenDesStabs(std::string_view name)
+SourcesPerValue sourcesOfToneBar(std::string_view name)
 {
     SourcesPerValue q;
-    const auto dazu = [&](std::string_view wert, std::vector<std::string> schluessel) { q.emplace_back(std::string(wert), std::move(schluessel)); };
-    const auto alle = [&](std::initializer_list<std::string_view> werte, const std::vector<std::string>& schluessel) {
-        for (const std::string_view w : werte) dazu(w, schluessel);
+    const auto add = [&](std::string_view value, std::vector<std::string> sourceKeys) { q.emplace_back(std::string(value), std::move(sourceKeys)); };
+    const auto all = [&](std::initializer_list<std::string_view> values, const std::vector<std::string>& sourceKeys) {
+        for (const std::string_view w : values) add(w, sourceKeys);
     };
-    const bool rohr = name == "marimba" || name == "xylophone" || name == "vibraphone";
-    if (rohr || name == "glockenspiel" || name == "tubular_bells" || name == "steelpan")
-        alle({"malletMass", "malletStiffness", "malletExponent"}, {"rucz2021"});
-    if (rohr)
+    const bool tube = name == "marimba" || name == "xylophone" || name == "vibraphone";
+    if (tube || name == "glockenspiel" || name == "tubular_bells" || name == "steelpan")
+        all({"malletMass", "malletStiffness", "malletExponent"}, {"rucz2021"});
+    if (tube)
     {
-        dazu(kPartnerZielDb, {"rucz2021"});
-        dazu(kPartnerZielNote, {"rucz2021"});
+        add(kPartnerTargetDb, {"rucz2021"});
+        add(kPartnerTargetNote, {"rucz2021"});
     }
     if (name == "celesta")
     {
-        alle({"malletMass", "malletExponent", "malletRelaxation"}, {"stulov2009"});
-        alle({"malletStiffness", "malletHysteresis"}, {"kartofelev2014"});  // HS-3 a (S187)
-        dazu(kPartnerZielDb, {"rucz2021"});
+        all({"malletMass", "malletExponent", "malletRelaxation"}, {"stulov2009"});
+        all({"malletStiffness", "malletHysteresis"}, {"kartofelev2014"});  // HS-3 a (S187)
+        add(kPartnerTargetDb, {"rucz2021"});
     }
     if (name == "reed_electric_piano")
     {
         // WU2 a (S183): der Hammer ist eine Einschaetzung zum Bauteil (Manual: Ahorn mit Filz), nicht mehr Stulov — `lumiviz`
         // WU1 a (S183): der Schlitz nach Pfeifle 2017 Fig. 2, der Arbeitspunkt nach dem Service Manual (Plattenende aufbiegen)
-        dazu("pickupDistance", {"pfeifle2017", "wurlitzer-manual-200"});
-        dazu("pickupOffset", {"wurlitzer-manual-200"});
+        add("pickupDistance", {"pfeifle2017", "wurlitzer-manual-200"});
+        add("pickupOffset", {"wurlitzer-manual-200"});
     }
     if (name == "tine_electric_piano")
     {
-        alle({"malletMass", "malletStiffness", "malletExponent", "malletHuntCrossley", "malletDampingHc", "velocityMax"}, {"soenderbo2024"});
-        dazu("pickupDistance", {"falaize2015"});
+        all({"malletMass", "malletStiffness", "malletExponent", "malletHuntCrossley", "malletDampingHc", "velocityMax"}, {"soenderbo2024"});
+        add("pickupDistance", {"falaize2015"});
     }
-    if (name == "steelpan") dazu(kFesteVerhaeltnisse, {"thomas2014"});
+    if (name == "steelpan") add(kFixedRatios, {"thomas2014"});
     return q;
 }
 
-ParameterTable baueTafel(const Vorlage& vorlage)
+ParameterTable buildTable(const Preset& templateValue)
 {
-    const StabSpiel& vorgabe = vorlage.spiel;
+    const ToneBarPerformance& defaultValue = templateValue.performance;
     ParameterTable t;
-    t.core = std::string(kKernName);
+    t.core = std::string(kCoreName);
     t.title = "Bar and plate";
     t.algorithmVersion = 2;  // S183 (LP2 b): Zupfen mit Kraft, Abnahmen Schlitz und Steg — die Eingaben-Abdruecke aendern sich
-    t.noteMin = kUmfangMin;
-    t.noteMax = kUmfangMax;
+    t.noteMin = kKeyRangeMin;
+    t.noteMax = kKeyRangeMax;
     t.groups = {"Keys", "Bar", "Partner", "Mallet", "Damper", "Motor", "Pickup", "Bow", "Output"};
     t.keyRangeFrom = std::string(kNameNoteMin);
     t.keyRangeTo = std::string(kNameNoteMax);
-    const Values v = werteAus(vorgabe);
-    for (const std::string& gruppe : t.groups)
+    const Values v = valuesFrom(defaultValue);
+    for (const std::string& group : t.groups)
     {
-        for (const Feld& f : felder())
-            if (f.angabe.group == gruppe)
+        for (const Field& f : fields())
+            if (f.spec.group == group)
             {
-                ParameterSpec a = f.angabe;
-                a.defaultValue = f.lies(vorgabe);
-                belege(a);
-                a.sources = quellenIn(vorlage, a.name);
-                a.definesSound = a.name != kNameNoteMin && a.name != kNameNoteMax && a.name != kPartnerZielNote;
+                ParameterSpec a = f.spec;
+                a.defaultValue = f.read(defaultValue);
+                evidence(a);
+                a.sources = sourcesIn(templateValue, a.name);
+                a.definesSound = a.name != kNameNoteMin && a.name != kNameNoteMax && a.name != kPartnerTargetNote;
                 t.values.push_back(std::move(a));
             }
-        for (const KurvenFeld& k : kurvenFelder())
-            if (k.gruppe == gruppe)
+        for (const CurveField& k : curveFields())
+            if (k.group == group)
             {
-                ParameterSpec a = angabe(k.name, k.titel, k.gruppe, ValueKind::Curve, k.einheit, k.von, k.bis);
-                a.scale = k.skala;
-                a.defaultValue = vorgabe.*k.feld;
-                a.evidenceLevel = (vorgabe.*k.feld).evidenceLevel;
-                a.origin = (vorgabe.*k.feld).origin;
-                a.sources = (vorgabe.*k.feld).sources;
+                ParameterSpec a = spec(k.name, k.title, k.group, ValueKind::Curve, k.unit, k.from, k.to);
+                a.scale = k.scale;
+                a.defaultValue = defaultValue.*k.field;
+                a.evidenceLevel = (defaultValue.*k.field).evidenceLevel;
+                a.origin = (defaultValue.*k.field).origin;
+                a.sources = (defaultValue.*k.field).sources;
                 t.values.push_back(std::move(a));
             }
-        if (gruppe == "Bar")
+        if (group == "Bar")
         {
-            ParameterSpec l = angabe(kFesteVerhaeltnisse, "Fixed mode ratios", "Bar", ValueKind::List);
-            l.fields.push_back(angabe(kVerhaeltnis, "Ratio", "", ValueKind::Number, "", 0.1, 100.0));
+            ParameterSpec l = spec(kFixedRatios, "Fixed mode ratios", "Bar", ValueKind::List);
+            l.fields.push_back(spec(kRatio, "Ratio", "", ValueKind::Number, "", 0.1, 100.0));
             l.fields.back().defaultValue = 1.0;
             l.entriesMin = 0;
-            l.entriesMax = static_cast<std::size_t>(kBiegeModenMax);
-            l.defaultValue = *v.find(kFesteVerhaeltnisse);
+            l.entriesMax = static_cast<std::size_t>(kBendingModesMax);
+            l.defaultValue = *v.find(kFixedRatios);
             l.origin = "empty = the curves; the steelpan's tone field (Thomas, Monteil & Touze 2014, report only)";
-            l.sources = quellenIn(vorlage, l.name);
+            l.sources = sourcesIn(templateValue, l.name);
             t.values.push_back(std::move(l));
         }
-        if (gruppe == "Partner")
+        if (group == "Partner")
         {
             // KS2 a: der Pegel des Partners, gestimmt durch das Modell auf das Ziel
-            ParameterSpec g = gestimmteAngabe(kPartnerPegel, "Partner gain", "Partner", "", 1e-6, 1e6);
+            ParameterSpec g = tunedSpec(kPartnerLevel, "Partner gain", "Partner", "", 1e-6, 1e6);
             g.origin = "tuned through the model: the partner raises the level by the target at its key";
             g.sources = {"rucz2021"};
             t.values.push_back(std::move(g));
         }
-        if (gruppe == "Bow")
+        if (group == "Bow")
         {
             // KS3 a: die Fenster der Bogenkraft je Stufe, nach dem Pegel des Partners gestimmt (sie haengen an ihm)
-            static constexpr std::string_view kStufe[3] = {"pp", "mf", "ff"};
+            static constexpr std::string_view kVelocityLevel[3] = {"pp", "mf", "ff"};
             for (int i = 0; i < 3; ++i)
             {
-                t.values.push_back(gestimmteAngabe(kBogenUnten[i], std::string("Bow force low ") + std::string(kStufe[i]), "Bow", "N", 1e-3, 1e3));
-                t.values.push_back(gestimmteAngabe(kBogenOben[i], std::string("Bow force high ") + std::string(kStufe[i]), "Bow", "N", 1e-3, 1e3));
+                t.values.push_back(tunedSpec(kBowLow[i], std::string("Bow force low ") + std::string(kVelocityLevel[i]), "Bow", "N", 1e-3, 1e3));
+                t.values.push_back(tunedSpec(kBowHigh[i], std::string("Bow force high ") + std::string(kVelocityLevel[i]), "Bow", "N", 1e-3, 1e3));
             }
         }
     }
-    ParameterSpec bezug = angabe(kBezug, "Output reference", "Output", ValueKind::Number, "", 1e-12, 1e12);
-    bezug.defaultValue = 1.0;
-    bezug.evidenceLevel = EvidenceLevel::Calculation;
-    bezug.origin = "normiere: peak 0.5 at the middle key of the instrument, level 0 (IK2-10 a)";
-    bezug.definesSound = false;
-    t.values.push_back(std::move(bezug));
-    t.referenceValue = std::string(kBezug);
+    ParameterSpec reference = spec(kReference, "Output reference", "Output", ValueKind::Number, "", 1e-12, 1e12);
+    reference.defaultValue = 1.0;
+    reference.evidenceLevel = EvidenceLevel::Calculation;
+    reference.origin = "normiere: peak 0.5 at the middle key of the instrument, level 0 (IK2-10 a)";
+    reference.definesSound = false;
+    t.values.push_back(std::move(reference));
+    t.referenceValue = std::string(kReference);
     return t;
 }
 
-bool getreten(const ToneJob& auftrag, std::string_view spurName, Frames beginn)
+bool isPedalDown(const ToneJob& job, std::string_view laneName, Frames start)
 {
-    const Lane* s = findLane(auftrag, spurName);
-    return s != nullptr && laneValue(*s, beginn, 0.0) >= 0.5;
+    const Lane* s = findLane(job, laneName);
+    return s != nullptr && laneValue(*s, start, 0.0) >= 0.5;
 }
 
 }  // namespace
 
-const std::vector<Vorlage>& vorlagen()
+const std::vector<Preset>& templates()
 {
-    static const std::vector<Vorlage> v = [] {
-        std::vector<Vorlage> l = {
-            {"marimba", "Marimba", baueVorgabeMarimba(), true, {}},
-            {"xylophone", "Xylophone", baueVorgabeXylophon(), true, {}},
-            {"vibraphone", "Vibraphone", baueVorgabeVibraphon(), true, {}},
-            {"glockenspiel", "Glockenspiel", baueVorgabeGlockenspiel(), true, {}},
-            {"tubular_bells", "Tubular bells", baueVorgabeRoehrenglocken(), true, {}},
-            {"celesta", "Celesta", baueVorgabeCelesta(), true, {}},
-            {"kalimba", "Kalimba", baueVorgabeKalimba(), true, {}},
-            {"tine_electric_piano", "Tine electric piano", baueVorgabeRhodes(), true, {}},
-            {"reed_electric_piano", "Reed electric piano", baueVorgabeWurlitzer(), true, {}},
-            {"steelpan", "Steelpan", baueVorgabeSteeldrum(), false, {}},
+    static const std::vector<Preset> v = [] {
+        std::vector<Preset> l = {
+            {"marimba", "Marimba", buildDefaultMarimba(), true, {}},
+            {"xylophone", "Xylophone", buildDefaultXylophone(), true, {}},
+            {"vibraphone", "Vibraphone", buildDefaultVibraphone(), true, {}},
+            {"glockenspiel", "Glockenspiel", buildDefaultGlockenspiel(), true, {}},
+            {"tubular_bells", "Tubular bells", buildDefaultTubularBells(), true, {}},
+            {"celesta", "Celesta", buildDefaultCelesta(), true, {}},
+            {"kalimba", "Kalimba", buildDefaultKalimba(), true, {}},
+            {"tine_electric_piano", "Tine electric piano", buildDefaultRhodes(), true, {}},
+            {"reed_electric_piano", "Reed electric piano", buildDefaultWurlitzer(), true, {}},
+            {"steelpan", "Steelpan", buildDefaultSteelDrum(), false, {}},
         };
-        for (Vorlage& x : l) x.quellen = quellenDesStabs(x.name);
+        for (Preset& x : l) x.sources = sourcesOfToneBar(x.name);
         return l;
     }();
     return v;
 }
 
-Values werteVon(const Vorlage& vorlage)
+Values valuesOf(const Preset& templateValue)
 {
-    Values w = werteAus(vorlage.spiel);
-    for (const ParameterSpec& a : kernTyp().table.values)
-        if (a.art != ValueKind::Curve) w.setSources(a.name, quellenIn(vorlage, a.name));
+    Values w = valuesFrom(templateValue.performance);
+    for (const ParameterSpec& a : coreType().table.values)
+        if (a.art != ValueKind::Curve) w.setSources(a.name, sourcesIn(templateValue, a.name));
     return w;
 }
 
-const CoreType& kernTyp()
+const CoreType& coreType()
 {
-    static const CoreType typ = [] {
+    static const CoreType type = [] {
         CoreType t;
-        t.table = baueTafel(vorlagen().front());
+        t.table = buildTable(templates().front());
         t.info.computePath = ComputePath::Note;
         t.info.velocityLevelInName = true;
-        t.info.lanes = {std::string(lane::kExpression), std::string(kSpurMotor), std::string(kSpurGestrichen), std::string(kSpurSchlaegelOrt),
-                             std::string(kSpurDaempferAndruck)};
+        t.info.lanes = {std::string(lane::kExpression), std::string(kLaneMotor), std::string(kLaneBowed), std::string(kLaneMalletPlace),
+                             std::string(kLaneDamperPressure)};
         t.info.innerQuantities = {"contact"};
         t.info.preparationExpensive = false;
-        t.create = [](const Values& w) -> std::shared_ptr<const ToneCore> { return std::make_shared<const StabKern>(spielAus(w)); };
+        t.create = [](const Values& w) -> std::shared_ptr<const ToneCore> { return std::make_shared<const ToneBarCore>(performanceFrom(w)); };
         return t;
     }();
-    return typ;
+    return type;
 }
 
-Values werteAus(const StabSpiel& spiel)
+Values valuesFrom(const ToneBarPerformance& performance)
 {
     Values w;
-    for (const Feld& f : felder()) w.fields.emplace_back(f.angabe.name, f.lies(spiel));
-    for (const KurvenFeld& k : kurvenFelder()) w.fields.emplace_back(std::string(k.name), spiel.*k.feld);
+    for (const Field& f : fields()) w.fields.emplace_back(f.spec.name, f.read(performance));
+    for (const CurveField& k : curveFields()) w.fields.emplace_back(std::string(k.name), performance.*k.field);
     List l;
-    for (const double r : spiel.festeVerhaeltnisse)
+    for (const double r : performance.fixedRatios)
     {
         Values e;
-        e.set(std::string(kVerhaeltnis), r);
+        e.set(std::string(kRatio), r);
         l.entries.push_back(std::move(e));
     }
-    w.fields.emplace_back(std::string(kFesteVerhaeltnisse), std::move(l));
-    w.fields.emplace_back(std::string(kPartnerPegel), spiel.partnerAbstrahl);
+    w.fields.emplace_back(std::string(kFixedRatios), std::move(l));
+    w.fields.emplace_back(std::string(kPartnerLevel), performance.partnerRadiation);
     for (int i = 0; i < 3; ++i)
     {
-        w.fields.emplace_back(std::string(kBogenUnten[i]), spiel.bogenKraftUnten[static_cast<std::size_t>(i)]);
-        w.fields.emplace_back(std::string(kBogenOben[i]), spiel.bogenKraftOben[static_cast<std::size_t>(i)]);
+        w.fields.emplace_back(std::string(kBowLow[i]), performance.bowForceLow[static_cast<std::size_t>(i)]);
+        w.fields.emplace_back(std::string(kBowHigh[i]), performance.bowForceHigh[static_cast<std::size_t>(i)]);
     }
-    w.fields.emplace_back(std::string(kBezug), spiel.ausgangBezug);
+    w.fields.emplace_back(std::string(kReference), performance.outputReference);
     return w;
 }
 
-StabSpiel spielAus(const Values& werte)
+ToneBarPerformance performanceFrom(const Values& values)
 {
-    StabSpiel s;
-    for (const Feld& f : felder())
-        if (const Value* w = werte.find(f.angabe.name)) f.setze(s, *w);
-    for (const KurvenFeld& k : kurvenFelder())
-        if (const Value* w = werte.find(k.name))
-            if (const Curve* kurve = std::get_if<Curve>(w)) s.*k.feld = *kurve;
-    if (const Value* w = werte.find(kFesteVerhaeltnisse))
+    ToneBarPerformance s;
+    for (const Field& f : fields())
+        if (const Value* w = values.find(f.spec.name)) f.set(s, *w);
+    for (const CurveField& k : curveFields())
+        if (const Value* w = values.find(k.name))
+            if (const Curve* curve = std::get_if<Curve>(w)) s.*k.field = *curve;
+    if (const Value* w = values.find(kFixedRatios))
         if (const List* l = std::get_if<List>(w))
             for (const Values& e : l->entries)
-                if (const Value* r = e.find(kVerhaeltnis))
-                    if (const auto* d = std::get_if<double>(r)) s.festeVerhaeltnisse.push_back(*d);
-    if (const Value* w = werte.find(kPartnerPegel))
-        if (const Curve* k = std::get_if<Curve>(w)) s.partnerAbstrahl = *k;
+                if (const Value* r = e.find(kRatio))
+                    if (const auto* d = std::get_if<double>(r)) s.fixedRatios.push_back(*d);
+    if (const Value* w = values.find(kPartnerLevel))
+        if (const Curve* k = std::get_if<Curve>(w)) s.partnerRadiation = *k;
     for (int i = 0; i < 3; ++i)
     {
-        if (const Value* w = werte.find(kBogenUnten[i]))
-            if (const Curve* k = std::get_if<Curve>(w)) s.bogenKraftUnten[static_cast<std::size_t>(i)] = *k;
-        if (const Value* w = werte.find(kBogenOben[i]))
-            if (const Curve* k = std::get_if<Curve>(w)) s.bogenKraftOben[static_cast<std::size_t>(i)] = *k;
+        if (const Value* w = values.find(kBowLow[i]))
+            if (const Curve* k = std::get_if<Curve>(w)) s.bowForceLow[static_cast<std::size_t>(i)] = *k;
+        if (const Value* w = values.find(kBowHigh[i]))
+            if (const Curve* k = std::get_if<Curve>(w)) s.bowForceHigh[static_cast<std::size_t>(i)] = *k;
     }
-    if (const Value* w = werte.find(kBezug))
-        if (const auto* d = std::get_if<double>(w)) s.ausgangBezug = *d;
+    if (const Value* w = values.find(kReference))
+        if (const auto* d = std::get_if<double>(w)) s.outputReference = *d;
     // L11: die Entartung der Kopplung meiden (die Tafel richtet die Grenzen, diese Regel nicht)
-    richteStabSpiel(s, s);
+    sanitizeToneBarPerformance(s, s);
     return s;
 }
 
-StabAnschlag anschlagAus(const StabSpiel& spiel, const ToneJob& auftrag)
+ToneBarStroke strokeFrom(const ToneBarPerformance& performance, const ToneJob& job)
 {
-    StabAnschlag a;
-    a.rate = static_cast<int>(auftrag.rate);
-    a.stufe = auftrag.velocityLevel;
-    if (auftrag.notes.empty()) return a;
-    const ChainNote& n = auftrag.notes.front();
+    ToneBarStroke a;
+    a.rate = static_cast<int>(job.rate);
+    a.velocityLevel = job.velocityLevel;
+    if (job.notes.empty()) return a;
+    const ChainNote& n = job.notes.front();
     a.note = n.note;
     a.hz = n.hz;
-    const Frames halten = n.end - n.start;
-    a.daempferAb = halten;
-    if (const Lane* p = findLane(auftrag, kSpurDaempferAndruck)) a.andruck = std::clamp(laneValue(*p, n.start, 1.0), 0.0, 1.0);
-    if (const Lane* o = findLane(auftrag, kSpurSchlaegelOrt)) a.stelleOffset = laneValue(*o, n.start, 0.0);
-    if (const Lane* m = findLane(auftrag, kSpurMotor))
+    const Frames hold = n.end - n.start;
+    a.damperStart = hold;
+    if (const Lane* p = findLane(job, kLaneDamperPressure)) a.contactPressure = std::clamp(laneValue(*p, n.start, 1.0), 0.0, 1.0);
+    if (const Lane* o = findLane(job, kLaneMalletPlace)) a.positionOffset = laneValue(*o, n.start, 0.0);
+    if (const Lane* m = findLane(job, kLaneMotor))
         for (const LanePoint& p : m->points)
-            a.motor.push_back(MotorStelle{static_cast<double>(p.frame - n.start) / auftrag.rate, std::max(0.0, p.value)});
+            a.motor.push_back(MotorPoint{static_cast<double>(p.frame - n.start) / job.rate, std::max(0.0, p.value)});
     a.motorPhaseStart = 0.0;
-    a.gestrichen = spiel.bogen && getreten(auftrag, kSpurGestrichen, n.start) && n.note >= spiel.bogenAb;
-    if (a.gestrichen)
+    a.bowed = performance.bow && isPedalDown(job, kLaneBowed, n.start) && n.note >= performance.bowFrom;
+    if (a.bowed)
     {
-        a.haltenS = static_cast<double>(halten) / auftrag.rate;
-        if (const Lane* e = findLane(auftrag, lane::kExpression)) a.expression = std::clamp(laneValue(*e, n.start, 0.5), 0.0, 1.0);
+        a.holdS = static_cast<double>(hold) / job.rate;
+        if (const Lane* e = findLane(job, lane::kExpression)) a.expression = std::clamp(laneValue(*e, n.start, 0.5), 0.0, 1.0);
     }
     return a;
 }
 
-StabKern::StabKern(StabSpiel spiel) : m_spiel(std::move(spiel)) {}
+ToneBarCore::ToneBarCore(ToneBarPerformance performance) : m_performance(std::move(performance)) {}
 
-Frames StabKern::tail(const ToneJob& auftrag, Frames hoechstens) const
+Frames ToneBarCore::tail(const ToneJob& job, Frames maximum) const
 {
-    if (auftrag.notes.empty()) return std::min<Frames>(hoechstens, 1);
-    const StabAnschlag a = anschlagAus(m_spiel, auftrag);
-    const ChainNote& n = auftrag.notes.front();
-    const Frames halten = n.end - n.start;
+    if (job.notes.empty()) return std::min<Frames>(maximum, 1);
+    const ToneBarStroke a = strokeFrom(m_performance, job);
+    const ChainNote& n = job.notes.front();
+    const Frames hold = n.end - n.start;
     // vom Anschlag an gerechnet (ohne Daempfer); nach dem Ende der Note der Rest
-    Frames rest = std::max<Frames>(1, stabNachklang(m_spiel, a, hoechstens + halten) - halten);
-    if (m_spiel.daempfer != DaempferArt::Keiner && a.andruck > 0.0)
+    Frames rest = std::max<Frames>(1, toneBarTail(m_performance, a, maximum + hold) - hold);
+    if (m_performance.damper != DamperKind::None && a.contactPressure > 0.0)
     {
         // unter dem Daempfer klingt jede Mode hoechstens mit seiner Abklingzeit (er verkuerzt, nie verlaengert er)
-        const int note = std::clamp(a.note, m_spiel.noteMin, m_spiel.noteMax);
-        const double sigma = sigmaFromT60(valueAtNote(m_spiel.daempferT60S, note, Scale::Logarithmic)) * a.andruck;
-        if (sigma > 0.0) rest = std::min<Frames>(rest, static_cast<Frames>(std::ceil(kLn1000 / sigma * auftrag.rate)));
+        const int note = std::clamp(a.note, m_performance.noteMin, m_performance.noteMax);
+        const double sigma = sigmaFromT60(valueAtNote(m_performance.damperT60S, note, Scale::Logarithmic)) * a.contactPressure;
+        if (sigma > 0.0) rest = std::min<Frames>(rest, static_cast<Frames>(std::ceil(kLn1000 / sigma * job.rate)));
     }
-    return std::clamp<Frames>(rest, 1, std::max<Frames>(1, hoechstens));
+    return std::clamp<Frames>(rest, 1, std::max<Frames>(1, maximum));
 }
 
-void StabKern::compute(const ToneJob& auftrag, std::vector<float>& ton, InnerQuantities* innere) const
+void ToneBarCore::compute(const ToneJob& job, std::vector<float>& tone, InnerQuantities* innerQuantities) const
 {
-    if (auftrag.notes.empty())
+    if (job.notes.empty())
     {
-        ton.assign(static_cast<std::size_t>(std::max<Frames>(0, auftrag.frames)), 0.0f);
+        tone.assign(static_cast<std::size_t>(std::max<Frames>(0, job.frames)), 0.0f);
         return;
     }
-    StabMessung messung;
-    const bool messen = innere != nullptr && std::find(innere->requested.begin(), innere->requested.end(), "contact") != innere->requested.end();
-    rechneStabTon(m_spiel, anschlagAus(m_spiel, auftrag), ton, auftrag.frames, messen ? &messung : nullptr);
-    if (messen) innere->result.push_back(InnerQuantity{"contact", "s, N", {messung.kontaktS, messung.kraftSpitzeN}});
+    ToneBarMeasurement measurement;
+    const bool measure = innerQuantities != nullptr && std::find(innerQuantities->requested.begin(), innerQuantities->requested.end(), "contact") != innerQuantities->requested.end();
+    computeToneBarTone(m_performance, strokeFrom(m_performance, job), tone, job.frames, measure ? &measurement : nullptr);
+    if (measure) innerQuantities->result.push_back(InnerQuantity{"contact", "s, N", {measurement.contactS, measurement.forcePeakN}});
 }
 
 }  // namespace lumi::kern::stab

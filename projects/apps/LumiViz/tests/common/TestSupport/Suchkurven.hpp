@@ -43,13 +43,13 @@
 namespace modelltest
 {
 
-using KurvenFeld = lumi::core_models::Curve lumi::core_models::hammer::HammerSaite::*;
+using KurvenFeld = lumi::core_models::Curve lumi::core_models::hammer::HammerString::*;
 
 /// `highDecay` nach Bensa et al. 2003, Gl. 37a/b, mit dem Streuband b1 × 0,5…3, b2 × 0,5…1,5 (SQ2 a); die
 /// Wellenzahl π/L mit der Laenge aus der Vorgabe (Annahme: die Laengen des C6 fehlen).
 inline std::pair<double, double> bensaBand(int midi, double laengeM)
 {
-    const double f0 = lumi::messung::tastenFrequenz(midi);
+    const double f0 = lumi::measure::keyFrequency(midi);
     const double b1 = std::max(1e-3, 4.4e-3 * f0 - 0.04);
     const double b2 = 1.0e-6 * f0 + 1e-5;
     const double xi2 = std::pow(std::numbers::pi / laengeM, 2.0);
@@ -84,7 +84,7 @@ struct SuchKurve
 /// Alle Kurven der Suche; die Parameter liegen Kurve fuer Kurve hintereinander, je Kurve in der Reihenfolge ihrer Tasten.
 struct Suchraum
 {
-    lumi::core_models::hammer::HammerSaite basis;
+    lumi::core_models::hammer::HammerString basis;
     std::vector<SuchKurve> kurven;
 
     [[nodiscard]] std::size_t zahl() const
@@ -105,17 +105,17 @@ struct Suchraum
 /// Die Schwebung von *Salamander* an einer Taste in Cent (SG3 a): der Median ueber die Teiltoene k mit Schwebung von
 /// 1200·log₂(1 + f_Hz / (k·f_Taste)); ohne Schwebung `std::nullopt`. Median wie in der ganzen Messung
 /// (`detail::median`: bei gerader Zahl der obere der beiden mittleren Werte).
-inline std::optional<double> schwebungCentAn(const lumi::messung::TonStruktur& struktur, int midi)
+inline std::optional<double> schwebungCentAn(const lumi::measure::ToneStructure& struktur, int midi)
 {
     std::vector<double> cent;
     for (std::size_t i = 0; i < struktur.size(); ++i)
-        if (struktur[i].da && struktur[i].schwebt && struktur[i].schwebungHz > 0.0)
+        if (struktur[i].da && struktur[i].isBeating && struktur[i].beatingHz > 0.0)
         {
             const double k = static_cast<double>(i + 1);
-            cent.push_back(1200.0 * std::log2(1.0 + struktur[i].schwebungHz / (k * lumi::messung::tastenFrequenz(midi))));
+            cent.push_back(1200.0 * std::log2(1.0 + struktur[i].beatingHz / (k * lumi::measure::keyFrequency(midi))));
         }
     if (cent.empty()) return std::nullopt;
-    return lumi::messung::detail::median(std::move(cent));
+    return lumi::measure::detail::median(std::move(cent));
 }
 
 /// Wie der Suchraum gebaut wird; die Vorgabe ist der von 7.5.9 (die Suche 7.5.12 nimmt `suchOptionen7512()`).
@@ -143,10 +143,10 @@ inline double detuneObenCent(int taste)
 /// Grenzen und Start nach der Tabelle des Bauauftrags 7.5.9 §3.3 (SQ2 a, HU2 a (3), SG2 a, SG3 a), mit den Optionen
 /// `optionen` (s. Dateikopf). Mit `detuneFest` steht `detune` an allen Tasten fest: im Chor ab zwei Saiten mit dem Start
 /// nach SG3 a (in die Grenzen), sonst mit der Vorgabe.
-inline Suchraum suchraum(const lumi::core_models::hammer::HammerSaite& basis, const std::vector<int>& tasten, const lumi::messung::Strukturen& strukturen,
+inline Suchraum suchraum(const lumi::core_models::hammer::HammerString& basis, const std::vector<int>& tasten, const lumi::measure::Structures& strukturen,
                          const SuchOptionen& optionen = {})
 {
-    using lumi::core_models::hammer::HammerSaite;
+    using lumi::core_models::hammer::HammerString;
     using lumi::core_models::Scale;
     Suchraum raum;
     raum.basis = basis;
@@ -183,28 +183,28 @@ inline Suchraum suchraum(const lumi::core_models::hammer::HammerSaite& basis, co
     };
     using Grenzen = std::tuple<double, double, double>;
     const auto alle = [](int) { return true; };
-    const auto chor2 = [&basis](int t) { return lumi::core_models::hammer::chorAn(basis, t) >= 2; };
-    const auto deltaOffen = [&basis, &optionen](int t) { return optionen.deltaImChor || lumi::core_models::hammer::chorAn(basis, t) == 1; };
+    const auto chor2 = [&basis](int t) { return lumi::core_models::hammer::courseAt(basis, t) >= 2; };
+    const auto deltaOffen = [&basis, &optionen](int t) { return optionen.deltaImChor || lumi::core_models::hammer::courseAt(basis, t) == 1; };
     const auto deltaFrei = [&](int t) { return !optionen.deltaFest && deltaOffen(t); };
     const auto detuneFrei = [&](int t) { return !optionen.detuneFest && chor2(t); };
 
-    kurve("decay", &HammerSaite::abklingS, true, "ohne Quelle, Faktor 3", alle, [&](int t) {
-        const double s = log(&HammerSaite::abklingS, t);
+    kurve("decay", &HammerString::decayS, true, "ohne Quelle, Faktor 3", alle, [&](int t) {
+        const double s = log(&HammerString::decayS, t);
         return Grenzen{s / 3.0, 3.0 * s, s};
     });
-    kurve("lateDecay", &HammerSaite::abklingSpaetS, true, "ohne Quelle, Faktor 3; nie kuerzer als decay", alle, [&](int t) {
-        const double s = log(&HammerSaite::abklingSpaetS, t);
+    kurve("lateDecay", &HammerString::decayLateS, true, "ohne Quelle, Faktor 3; nie kuerzer als decay", alle, [&](int t) {
+        const double s = log(&HammerString::decayLateS, t);
         return Grenzen{s / 3.0, 3.0 * s, s};
     });
-    kurve("highDecay", &HammerSaite::abklingHoch, true, "Bensa 2003", alle, [&](int t) {
-        const auto [u, o] = bensaBand(t, log(&HammerSaite::saitenLaengeM, t));
-        return Grenzen{u, o, log(&HammerSaite::abklingHoch, t)};
+    kurve("highDecay", &HammerString::decayHigh, true, "Bensa 2003", alle, [&](int t) {
+        const auto [u, o] = bensaBand(t, log(&HammerString::stringLengthM, t));
+        return Grenzen{u, o, log(&HammerString::decayHigh, t)};
     });
     const auto detuneGrenzen = [&](int t) {
         const std::optional<double> c = schwebung(t);
-        return Grenzen{0.0, detuneObenCent(t), c ? *c : lin(&HammerSaite::verstimmungCent, t)};
+        return Grenzen{0.0, detuneObenCent(t), c ? *c : lin(&HammerString::detuneCent, t)};
     };
-    kurve("detune", &HammerSaite::verstimmungCent, false, "Kirk, Cuenca, Plath; Start an der Schwebung (SG3 a)", detuneFrei, detuneGrenzen);
+    kurve("detune", &HammerString::detuneCent, false, "Kirk, Cuenca, Plath; Start an der Schwebung (SG3 a)", detuneFrei, detuneGrenzen);
     if (optionen.detuneFest)
     {
         // A4: fest am Start nach SG3 a, wo der Chor zwei oder drei Saiten hat
@@ -217,19 +217,19 @@ inline Suchraum suchraum(const lumi::core_models::hammer::HammerSaite& basis, co
                 d.festWerte[i] = std::clamp(s, u, o);
             }
     }
-    for (const auto& [name, feld] : {std::pair{"u leise", &HammerSaite::stossLeise}, std::pair{"u laut", &HammerSaite::stossLaut}})
+    for (const auto& [name, feld] : {std::pair{"u leise", &HammerString::impulseSoft}, std::pair{"u laut", &HammerString::impulseLoud}})
         kurve(name, feld, false, "ohne Quelle, 0-1", chor2, [&, feld = feld](int t) {
             const double v = lin(feld, t);
             return Grenzen{0.0, 1.0, v > 0.0 ? v : 0.25};
         });
-    kurve("gamma", &HammerSaite::polarisationWinkelGrad, false, "ohne Quelle, 0-45 Grad (SG2 a), Start 30 (HU2 a (3))", alle,
+    kurve("gamma", &HammerString::polarizationAngleDegrees, false, "ohne Quelle, 0-45 Grad (SG2 a), Start 30 (HU2 a (3))", alle,
           [](int) { return Grenzen{0.0, 45.0, 30.0}; });
     const auto deltaGrenzen = [&](int t) {
-        const double v = lin(&HammerSaite::polarisationCent, t);
+        const double v = lin(&HammerString::polarizationCent, t);
         const std::optional<double> c = schwebung(t);
         return Grenzen{optionen.deltaUntenCent, 8.0, optionen.deltaStartUnten ? optionen.deltaUntenCent : (v > 0.0 ? v : (c ? *c : 0.0))};
     };
-    kurve("delta", &HammerSaite::polarisationCent, false, "Tan 2017, Mori 2004; 0-8 Cent", deltaFrei, deltaGrenzen);
+    kurve("delta", &HammerString::polarizationCent, false, "Tan 2017, Mori 2004; 0-8 Cent", deltaFrei, deltaGrenzen);
     if (optionen.deltaFest)
     {
         // A4-Weg 2: fest am Start, wo δ sonst frei waere; die Stufe setzt es je Taste mit detune
@@ -242,8 +242,8 @@ inline Suchraum suchraum(const lumi::core_models::hammer::HammerSaite& basis, co
                 d.festWerte[i] = std::clamp(s, u, o);
             }
     }
-    kurve("h", &HammerSaite::waagrechtVerhaeltnis, false, "0-1 (P7 a)", alle,
-          [&](int t) { return Grenzen{0.0, 1.0, lin(&HammerSaite::waagrechtVerhaeltnis, t)}; });
+    kurve("h", &HammerString::horizontalRatio, false, "0-1 (P7 a)", alle,
+          [&](int t) { return Grenzen{0.0, 1.0, lin(&HammerString::horizontalRatio, t)}; });
     return raum;
 }
 
@@ -367,9 +367,9 @@ inline BesterJeTaste besterJeTaste(const std::vector<SuchLauf>& laeufe, const st
 
 /// Die Saite mit den Parametern `x` (Koordinaten; in die Grenzen geklemmt): je Kurve Stuetzpunkte an allen gemessenen
 /// Tasten, ohne Abweichungen; die spaete Stufe nie kuerzer als die fruehe (die Saite liest kuerzer als *Decay*).
-inline lumi::core_models::hammer::HammerSaite saiteAus(const Suchraum& raum, const std::vector<double>& x)
+inline lumi::core_models::hammer::HammerString saiteAus(const Suchraum& raum, const std::vector<double>& x)
 {
-    lumi::core_models::hammer::HammerSaite saite = raum.basis;
+    lumi::core_models::hammer::HammerString saite = raum.basis;
     const std::vector<double> xs = klemme(raum, x);
     std::size_t j = 0;
     for (const SuchKurve& k : raum.kurven)
@@ -382,8 +382,8 @@ inline lumi::core_models::hammer::HammerSaite saiteAus(const Suchraum& raum, con
         ziel.points = std::move(punkte);
         ziel.deviations.clear();
     }
-    for (lumi::core_models::NoteValue& p : saite.abklingSpaetS.points)
-        p.value = std::max(p.value, lumi::core_models::valueAtNote(saite.abklingS, p.note, lumi::core_models::Scale::Logarithmic));
+    for (lumi::core_models::NoteValue& p : saite.decayLateS.points)
+        p.value = std::max(p.value, lumi::core_models::valueAtNote(saite.decayS, p.note, lumi::core_models::Scale::Logarithmic));
     return saite;
 }
 

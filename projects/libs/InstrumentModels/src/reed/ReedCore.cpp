@@ -12,42 +12,42 @@
 #include <memory>
 #include <utility>
 
-namespace lumi::core_models::zunge
+namespace lumi::core_models::reed
 {
 
 namespace
 {
 
-constexpr int kUmfangMin = 21;   // A0
-constexpr int kUmfangMax = 108;  // C8
+constexpr int kKeyRangeMin = 21;   // A0
+constexpr int kKeyRangeMax = 108;  // C8
 
 constexpr std::string_view kNameNoteMin = "noteMin";
 constexpr std::string_view kNameNoteMax = "noteMax";
-constexpr std::string_view kNameBassUnter = "bassBelow";
-constexpr std::string_view kChoere = "ranks";
-constexpr std::string_view kBassChoere = "bassRanks";
-constexpr std::string_view kChorHalbtoene = "semitones";
-constexpr std::string_view kChorSchwebung = "beatA4";
-constexpr std::string_view kChorPegel = "level";
+constexpr std::string_view kNameBassBelow = "bassBelow";
+constexpr std::string_view kRanks = "ranks";
+constexpr std::string_view kBassRanks = "bassRanks";
+constexpr std::string_view kRankSemitones = "semitones";
+constexpr std::string_view kRankBeating = "beatA4";
+constexpr std::string_view kRankLevel = "level";
 constexpr std::string_view kWindMin = "windMin";
 constexpr std::string_view kWindMax = "windMax";
-constexpr std::string_view kBendVentil = "palletBend";
+constexpr std::string_view kBendValve = "palletBend";
 
 /// Die Gruppen der Tafel in ihrer Reihenfolge (`werteAus` schreibt in derselben).
-constexpr std::string_view kGruppen[] = {"Keys", "Reed", "Chamber", "Wind", "Ranks", "Bass ranks", "Case", "Tunable", "Output"};
+constexpr std::string_view kGroups[] = {"Keys", "Reed", "Chamber", "Wind", "Ranks", "Bass ranks", "Case", "Tunable", "Output"};
 
-ParameterSpec angabe(std::string_view name, std::string_view titel, std::string_view gruppe, ValueKind art, std::string_view einheit = {},
-                       double von = 0.0, double bis = 1.0)
+ParameterSpec spec(std::string_view name, std::string_view title, std::string_view group, ValueKind art, std::string_view unit = {},
+                       double from = 0.0, double to = 1.0)
 {
     ParameterSpec a;
     a.name = std::string(name);
-    a.title = std::string(titel);
-    a.group = std::string(gruppe);
+    a.title = std::string(title);
+    a.group = std::string(group);
     a.art = art;
     a.rendering = renderingFor(art);
-    a.unit = std::string(einheit);
-    a.from = von;
-    a.to = bis;
+    a.unit = std::string(unit);
+    a.from = from;
+    a.to = to;
     a.evidenceLevel = EvidenceLevel::Open;
     a.sources = {"lumiviz"};
     return a;
@@ -55,328 +55,328 @@ ParameterSpec angabe(std::string_view name, std::string_view titel, std::string_
 
 /// Ein Wert des Spiels (oder eines Chors) in der Tafel: Angabe, Lesen, Setzen.
 template <typename S>
-struct Feld
+struct Field
 {
-    ParameterSpec angabe;
-    std::function<Value(const S&)> lies;
-    std::function<void(S&, const Value&)> setze;
+    ParameterSpec spec;
+    std::function<Value(const S&)> read;
+    std::function<void(S&, const Value&)> set;
 };
 
 template <typename S>
-Feld<S> zahl(std::string_view name, std::string_view titel, std::string_view gruppe, std::string_view einheit, double von, double bis,
-             double S::* feld)
+Field<S> number(std::string_view name, std::string_view title, std::string_view group, std::string_view unit, double from, double to,
+             double S::* field)
 {
-    return Feld<S>{angabe(name, titel, gruppe, ValueKind::Number, einheit, von, bis), [feld](const S& s) { return Value{s.*feld}; },
-                   [feld](S& s, const Value& w) {
-                       if (const auto* d = std::get_if<double>(&w)) s.*feld = *d;
+    return Field<S>{spec(name, title, group, ValueKind::Number, unit, from, to), [field](const S& s) { return Value{s.*field}; },
+                   [field](S& s, const Value& w) {
+                       if (const auto* d = std::get_if<double>(&w)) s.*field = *d;
                    }};
 }
 
 template <typename S>
-Feld<S> ganzzahl(std::string_view name, std::string_view titel, std::string_view gruppe, std::string_view einheit, double von, double bis,
-                 int S::* feld)
+Field<S> integer(std::string_view name, std::string_view title, std::string_view group, std::string_view unit, double from, double to,
+                 int S::* field)
 {
-    return Feld<S>{angabe(name, titel, gruppe, ValueKind::Integer, einheit, von, bis),
-                   [feld](const S& s) { return Value{static_cast<std::int64_t>(s.*feld)}; },
-                   [feld](S& s, const Value& w) {
-                       if (const auto* g = std::get_if<std::int64_t>(&w)) s.*feld = static_cast<int>(*g);
+    return Field<S>{spec(name, title, group, ValueKind::Integer, unit, from, to),
+                   [field](const S& s) { return Value{static_cast<std::int64_t>(s.*field)}; },
+                   [field](S& s, const Value& w) {
+                       if (const auto* g = std::get_if<std::int64_t>(&w)) s.*field = static_cast<int>(*g);
                    }};
 }
 
 template <typename S>
-Feld<S> schalter(std::string_view name, std::string_view titel, std::string_view gruppe, bool S::* feld)
+Field<S> switchControl(std::string_view name, std::string_view title, std::string_view group, bool S::* field)
 {
-    return Feld<S>{angabe(name, titel, gruppe, ValueKind::Switch), [feld](const S& s) { return Value{s.*feld}; },
-                   [feld](S& s, const Value& w) {
-                       if (const auto* b = std::get_if<bool>(&w)) s.*feld = *b;
+    return Field<S>{spec(name, title, group, ValueKind::Switch), [field](const S& s) { return Value{s.*field}; },
+                   [field](S& s, const Value& w) {
+                       if (const auto* b = std::get_if<bool>(&w)) s.*field = *b;
                    }};
 }
 
 /// Die Felder eines Chors (ein Eintrag der Listen `ranks` und `bassRanks`).
-const std::vector<Feld<Chor>>& chorFelder()
+const std::vector<Field<Course>>& rankFields()
 {
-    static const std::vector<Feld<Chor>> f = {
-        ganzzahl<Chor>(kChorHalbtoene, "Footage in semitones", "", "", -36, 36, &Chor::halbtoene),
-        zahl<Chor>(kChorSchwebung, "Beating at A4", "", "Hz", -20.0, 20.0, &Chor::schwebungA4Hz),
-        zahl<Chor>(kChorPegel, "Level", "", "", 0.0, 10.0, &Chor::pegel),
+    static const std::vector<Field<Course>> f = {
+        integer<Course>(kRankSemitones, "Footage in semitones", "", "", -36, 36, &Course::semitones),
+        number<Course>(kRankBeating, "Beating at A4", "", "Hz", -20.0, 20.0, &Course::beatingA4Hz),
+        number<Course>(kRankLevel, "Level", "", "", 0.0, 10.0, &Course::level),
     };
     return f;
 }
 
 /// Die Werte des Spiels ohne Kurve, ausser den Listen der Choere, in der Reihenfolge der Tafel.
-const std::vector<Feld<ZungenSpiel>>& felder()
+const std::vector<Field<ReedPerformance>>& fields()
 {
-    static const std::vector<Feld<ZungenSpiel>> f = {
-        ganzzahl<ZungenSpiel>(kNameNoteMin, "Lowest key", "Keys", "MIDI", kUmfangMin, kUmfangMax, &ZungenSpiel::noteMin),
-        ganzzahl<ZungenSpiel>(kNameNoteMax, "Highest key", "Keys", "MIDI", kUmfangMin, kUmfangMax, &ZungenSpiel::noteMax),
-        ganzzahl<ZungenSpiel>(kNameBassUnter, "Bass side below key", "Keys", "MIDI", 0, kUmfangMax + 1, &ZungenSpiel::bassAb),
-        zahl<ZungenSpiel>(kWindMin, "Wind at expression 0", "Wind", "Pa", 1.0, 20000.0, &ZungenSpiel::windMinPa),
-        zahl<ZungenSpiel>(kWindMax, "Wind at expression 1", "Wind", "Pa", 1.0, 20000.0, &ZungenSpiel::windMaxPa),
-        schalter<ZungenSpiel>(kBendVentil, "Bend by the pallet", "Wind", &ZungenSpiel::bendUeberVentil),
-        zahl<ZungenSpiel>("caseLowpass", "Case low-pass", "Case", "Hz", 0.0, 20000.0, &ZungenSpiel::gehaeuseTiefpassHz),
+    static const std::vector<Field<ReedPerformance>> f = {
+        integer<ReedPerformance>(kNameNoteMin, "Lowest key", "Keys", "MIDI", kKeyRangeMin, kKeyRangeMax, &ReedPerformance::noteMin),
+        integer<ReedPerformance>(kNameNoteMax, "Highest key", "Keys", "MIDI", kKeyRangeMin, kKeyRangeMax, &ReedPerformance::noteMax),
+        integer<ReedPerformance>(kNameBassBelow, "Bass side below key", "Keys", "MIDI", 0, kKeyRangeMax + 1, &ReedPerformance::bassAb),
+        number<ReedPerformance>(kWindMin, "Wind at expression 0", "Wind", "Pa", 1.0, 20000.0, &ReedPerformance::windMinPa),
+        number<ReedPerformance>(kWindMax, "Wind at expression 1", "Wind", "Pa", 1.0, 20000.0, &ReedPerformance::windMaxPa),
+        switchControl<ReedPerformance>(kBendValve, "Bend by the pallet", "Wind", &ReedPerformance::bendByValve),
+        number<ReedPerformance>("caseLowpass", "Case low-pass", "Case", "Hz", 0.0, 20000.0, &ReedPerformance::housingLowPassHz),
     };
     return f;
 }
 
 /// Eine Kurve je Taste des Spiels in der Tafel (34j-6): ueber die Tonhoehe der Zunge, logarithmisch; Belegkraft,
 /// Herkunft und Quellen traegt die Kurve der Vorlage.
-struct KurvenFeld
+struct CurveField
 {
-    std::string_view name, titel, gruppe, einheit;
-    double von, bis;
-    Curve ZungenSpiel::* feld;
+    std::string_view name, title, group, unit;
+    double from, to;
+    Curve ReedPerformance::* field;
 };
 
-const std::vector<KurvenFeld>& kurvenFelder()
+const std::vector<CurveField>& curveFields()
 {
-    static const std::vector<KurvenFeld> f = {
-        {"reedLength", "Reed length", "Reed", "m", 1e-3, 0.3, &ZungenSpiel::laengeM},
-        {"reedWidth", "Reed width", "Reed", "m", 1e-4, 0.05, &ZungenSpiel::breiteM},
-        {"reedMassPerArea", "Reed mass per area", "Reed", "kg/m²", 1e-3, 100.0, &ZungenSpiel::flaechenmasse},
-        {"reedDamping", "Reed damping ratio", "Reed", "", 1e-5, 0.5, &ZungenSpiel::zeta},
-        {"reedRest", "Rest opening", "Reed", "m", 1e-6, 0.01, &ZungenSpiel::ruheM},
-        {"sideGap", "Side gap", "Reed", "m", 1e-7, 0.01, &ZungenSpiel::seitenspaltM},
-        {"chamberVolume", "Chamber volume", "Chamber", "m³", 1e-9, 0.1, &ZungenSpiel::kanzelleM3},
-        {"channelLength", "Channel length", "Chamber", "m", 1e-4, 1.0, &ZungenSpiel::kanalLaengeM},
-        {"channelArea", "Channel area", "Chamber", "m²", 1e-8, 0.01, &ZungenSpiel::kanalFlaecheM2},
-        {"valveArea", "Pallet opening", "Chamber", "m²", 1e-8, 0.01, &ZungenSpiel::ventilFlaecheM2},
+    static const std::vector<CurveField> f = {
+        {"reedLength", "Reed length", "Reed", "m", 1e-3, 0.3, &ReedPerformance::lengthM},
+        {"reedWidth", "Reed width", "Reed", "m", 1e-4, 0.05, &ReedPerformance::widthM},
+        {"reedMassPerArea", "Reed mass per area", "Reed", "kg/m²", 1e-3, 100.0, &ReedPerformance::arealMass},
+        {"reedDamping", "Reed damping ratio", "Reed", "", 1e-5, 0.5, &ReedPerformance::zeta},
+        {"reedRest", "Rest opening", "Reed", "m", 1e-6, 0.01, &ReedPerformance::restM},
+        {"sideGap", "Side gap", "Reed", "m", 1e-7, 0.01, &ReedPerformance::sideGapM},
+        {"chamberVolume", "Chamber volume", "Chamber", "m³", 1e-9, 0.1, &ReedPerformance::reedChamberM3},
+        {"channelLength", "Channel length", "Chamber", "m", 1e-4, 1.0, &ReedPerformance::channelLengthM},
+        {"channelArea", "Channel area", "Chamber", "m²", 1e-8, 0.01, &ReedPerformance::channelAreaM2},
+        {"valveArea", "Pallet opening", "Chamber", "m²", 1e-8, 0.01, &ReedPerformance::valveAreaM2},
     };
     return f;
 }
 
 /// Eine gestimmte Kurve des Spiels in der Tafel (IK2-11 a), in der Reihenfolge des Stimmers.
-struct GestimmtFeld
+struct TunedField
 {
-    std::string name, titel, einheit, herkunft;
-    Scale skala;
-    double von, bis;
-    std::function<Curve&(ZungenSpiel&)> zu;
+    std::string name, title, unit, origin;
+    Scale scale;
+    double from, to;
+    std::function<Curve&(ReedPerformance&)> zu;
 };
 
-const std::vector<GestimmtFeld>& gestimmtFelder()
+const std::vector<TunedField>& tunedFields()
 {
-    static const std::vector<GestimmtFeld> f = [] {
-        std::vector<GestimmtFeld> v = {
-            {std::string(kEigenfrequenz), "Reed frequency per key", "Hz",
+    static const std::vector<TunedField> f = [] {
+        std::vector<TunedField> v = {
+            {std::string(kNaturalFrequency), "Reed frequency per key", "Hz",
              "tuned through the model: f0 of the reed so that it plays the key at the middle wind (ZV5 a; it sounds \"somewhat below\" "
              "f0, Cottingham)",
-             Scale::Logarithmic, 1.0, 20000.0, [](ZungenSpiel& s) -> Curve& { return s.eigenfrequenzJeNote; }},
+             Scale::Logarithmic, 1.0, 20000.0, [](ReedPerformance& s) -> Curve& { return s.naturalFrequencyPerNote; }},
         };
-        for (int k = 0; k < kBendStufen; ++k)
+        for (int k = 0; k < kBendSteps; ++k)
         {
-            char titel[64];
-            std::snprintf(titel, sizeof titel, "Bend at pallet %.2f", bendStufe(k));
-            v.push_back({bendStufenName(k), titel, "cent",
+            char title[64];
+            std::snprintf(title, sizeof title, "Bend at pallet %.2f", bendStep(k));
+            v.push_back({bendStepName(k), title, "cent",
                          "tuned through the model (ZV8 a): the pitch against the open pallet at the middle wind with the pallet opening "
                          "2^(-k/4); below the key's limit the value of the limit; 0 without bend",
                          Scale::Linear, -1200.0, 0.0,
-                         [k](ZungenSpiel& s) -> Curve& { return s.bendCentJeStufe[static_cast<std::size_t>(k)]; }});
+                         [k](ReedPerformance& s) -> Curve& { return s.bendCentPerStep[static_cast<std::size_t>(k)]; }});
         }
-        v.push_back({std::string(kBendGrenzeOeffnung), "Bend limit, pallet opening", "",
+        v.push_back({std::string(kBendLimitOpening), "Bend limit, pallet opening", "",
                      "tuned through the model (ZV8 a): the smallest pallet opening at which the reed still speaks at the middle wind, "
                      "within 1 %; 1 without bend",
-                     Scale::Logarithmic, 1e-3, 1.0, [](ZungenSpiel& s) -> Curve& { return s.bendGrenzeOeffnung; }});
-        v.push_back({std::string(kBendGrenzeCent), "Bend limit", "cent",
+                     Scale::Logarithmic, 1e-3, 1.0, [](ReedPerformance& s) -> Curve& { return s.bendLimitOpening; }});
+        v.push_back({std::string(kBendLimitCent), "Bend limit", "cent",
                      "tuned through the model (ZV8 a): the pitch there against the open pallet — the deepest bend of the key (SK3 a: "
                      "the instrument carries the limit); 0 without bend",
-                     Scale::Linear, -1200.0, 0.0, [](ZungenSpiel& s) -> Curve& { return s.bendGrenzeCent; }});
-        for (int k = 0; k < kStaerkeStufen; ++k)
+                     Scale::Linear, -1200.0, 0.0, [](ReedPerformance& s) -> Curve& { return s.bendLimitCent; }});
+        for (int k = 0; k < kStrengthLevels; ++k)
         {
-            char titel[64];
-            std::snprintf(titel, sizeof titel, "Strength at %d dB", staerkeStufeDb(k));
-            v.push_back({staerkeStufenName(k), titel, "",
+            char title[64];
+            std::snprintf(title, sizeof title, "Strength at %d dB", strengthLevelDb(k));
+            v.push_back({strengthLevelName(k), title, "",
                          "tuned through the model (ZV10 a): the strength (expression 0 … 1) at which the whole tone of the key sounds "
                          "this many dB quieter than at full strength (momentary loudness of the last 0.4 s of 1 s held, within 0.05 LU); "
                          "0 below the dynamics of the key, the rest goes to the level (BD3 a); strength = this value times the "
                          "expression (SK4 a)",
                          Scale::Linear, 0.0, 1.0,
-                         [k](ZungenSpiel& s) -> Curve& { return s.staerkeJeStufe[static_cast<std::size_t>(k)]; }});
+                         [k](ReedPerformance& s) -> Curve& { return s.strengthPerLevel[static_cast<std::size_t>(k)]; }});
         }
-        v.push_back({std::string(dynamik::kDynamik), "Dynamic range", "dB",
+        v.push_back({std::string(dynamics::kDynamics), "Dynamic range", "dB",
                      "tuned through the model (BD3 a): how much quieter the whole tone of the key sounds at strength 0 than at 1 "
                      "(momentary loudness of the last 0.4 s of 1 s held); below it a level plays strength 0 and lowers the output "
                      "by the rest",
-                     Scale::Linear, 0.0, 120.0, [](ZungenSpiel& s) -> Curve& { return s.dynamikDb; }});
-        v.push_back({std::string(kNachklang), "Release time", "s",
+                     Scale::Linear, 0.0, 120.0, [](ReedPerformance& s) -> Curve& { return s.dynamicsDb; }});
+        v.push_back({std::string(kTail), "Release time", "s",
                      "tuned through the model (ZV11 a, ZV13 a): the whole tone of the key, the longest release over the hold times "
                      "0.1, 0.25, 0.5, 1, 2, 4 s and the strengths 0, 0.5, 1 — from the end of the wind until every 5 ms block stays 60 dB "
                      "below the loudest block of the same note",
-                     Scale::Logarithmic, 1e-3, 60.0, [](ZungenSpiel& s) -> Curve& { return s.nachklangS; }});
+                     Scale::Logarithmic, 1e-3, 60.0, [](ReedPerformance& s) -> Curve& { return s.tailS; }});
         return v;
     }();
     return f;
 }
 
-Curve& kurveIn(ZungenSpiel& s, const GestimmtFeld& g)
+Curve& curveIn(ReedPerformance& s, const TunedField& g)
 {
     return g.zu(s);
 }
 
-const Curve& kurveIn(const ZungenSpiel& s, const GestimmtFeld& g)
+const Curve& curveIn(const ReedPerformance& s, const TunedField& g)
 {
-    return g.zu(const_cast<ZungenSpiel&>(s));  // nur lesend
+    return g.zu(const_cast<ReedPerformance&>(s));  // nur lesend
 }
 
 /// Belegkraft und Herkunft der Werte ohne Kurve (tafelweit, der Text nennt alle vier Instrumente); die Kurven tragen
 /// ihre eigene (`Vorgaben.cpp`).
-void belege(ParameterSpec& a)
+void evidence(ParameterSpec& a)
 {
-    const auto setze = [&](EvidenceLevel b, std::string h) {
+    const auto set = [&](EvidenceLevel b, std::string h) {
         a.evidenceLevel = b;
         a.origin = std::move(h);
     };
     const std::string& n = a.name;
     if (n == kNameNoteMin || n == kNameNoteMax)
-        setze(EvidenceLevel::Open, "the range of each instrument as in IC Vorgaben.cpp: accordion F1–A6 (bass side below F3), harmonium "
+        set(EvidenceLevel::Open, "the range of each instrument as in IC Vorgaben.cpp: accordion F1–A6 (bass side below F3), harmonium "
                                  "C3–F6, melodica F3–C6, harmonica C4–C7 (open)");
-    else if (n == kNameBassUnter)
-        setze(EvidenceLevel::Open, "accordion: the Stradella bass side below F3 (IC F-5 a; open); 0 = none");
+    else if (n == kNameBassBelow)
+        set(EvidenceLevel::Open, "accordion: the Stradella bass side below F3 (IC F-5 a; open); 0 = none");
     else if (n == kWindMin || n == kWindMax)
-        setze(EvidenceLevel::Open, "one wind for all keys (ZV2 a), geometric over the expression: accordion and melodica 200–1600 Pa "
+        set(EvidenceLevel::Open, "one wind for all keys (ZV2 a), geometric over the expression: accordion and melodica 200–1600 Pa "
                                  "(assumption; the lab axis of Adachi et al. 2026 is 0–2.5 kPa), harmonium 200–1500 Pa (\"0.2-1.5 kPa in a "
                                  "real harmonium\", Puranik & Scavone 2023 p. 1810), harmonica 150–1000 Pa (assumption; Millot & Baumann "
                                  "compute 570 and 783 Pa); every key speaks over its range (S190 34j-5)");
-    else if (n == kBendVentil)
-        setze(EvidenceLevel::Source, "accordion and melodica (ZV7 a): a half pressed key closes the pallet and lowers the pitch (Adachi et al. "
+    else if (n == kBendValve)
+        set(EvidenceLevel::Source, "accordion and melodica (ZV7 a): a half pressed key closes the pallet and lowers the pitch (Adachi et al. "
                                   "2026); the bend over the pallet per key is tuned through the model (ZV8 a); harmonium and harmonica "
                                   "without bend");
-    else if (n == kChoere)
-        setze(EvidenceLevel::Source, "accordion musette M + M+ beating 2.00 Hz at A4 = 7.9 ct (Hergert p. 4460, read in IC), rising ∝ "
+    else if (n == kRanks)
+        set(EvidenceLevel::Source, "accordion musette M + M+ beating 2.00 Hz at A4 = 7.9 ct (Hergert p. 4460, read in IC), rising ∝ "
                                   "√(f/440) over the range (open); levels open; the others one 8′ rank");
-    else if (n == kBassChoere)
-        setze(EvidenceLevel::Calculation, "accordion bass side 8′ + 4′ (ZV6 a): the 16′ of F1 would lie at 21.8 Hz, the lowest real reed about "
+    else if (n == kBassRanks)
+        set(EvidenceLevel::Calculation, "accordion bass side 8′ + 4′ (ZV6 a): the 16′ of F1 would lie at 21.8 Hz, the lowest real reed about "
                                     "E1; the reeds F0–E1 do not speak at 200 Pa (S190 34j-5)");
     else if (n == "caseLowpass")
-        setze(EvidenceLevel::Open, "harmonium 3 kHz, first order (DAFx23: ten biquads, values not available — open); 0 = none");
+        set(EvidenceLevel::Open, "harmonium 3 kHz, first order (DAFx23: ten biquads, values not available — open); 0 = none");
     else
-        setze(EvidenceLevel::Open, "IC Vorgaben.cpp (open)");
+        set(EvidenceLevel::Open, "IC Vorgaben.cpp (open)");
 }
 
 /// QM1 a: die Quellen eines Werts ohne Kurve in einer Vorlage, sonst die eigene Vorgabe.
-std::vector<std::string> quellenIn(const Vorlage& v, std::string_view name)
+std::vector<std::string> sourcesIn(const Preset& v, std::string_view name)
 {
-    for (const auto& [n, q] : v.quellen)
+    for (const auto& [n, q] : v.sources)
         if (n == name) return q;
     return {"lumiviz"};
 }
 
-ParameterSpec chorListe(std::string_view name, std::string_view titel, std::string_view gruppe, std::size_t min, const Value& vorgabe)
+ParameterSpec rankList(std::string_view name, std::string_view title, std::string_view group, std::size_t min, const Value& defaultValue)
 {
-    ParameterSpec l = angabe(name, titel, gruppe, ValueKind::List);
-    for (const Feld<Chor>& f : chorFelder())
+    ParameterSpec l = spec(name, title, group, ValueKind::List);
+    for (const Field<Course>& f : rankFields())
     {
-        ParameterSpec e = f.angabe;
-        e.defaultValue = f.lies(Chor{});
+        ParameterSpec e = f.spec;
+        e.defaultValue = f.read(Course{});
         l.fields.push_back(std::move(e));
     }
     l.entriesMin = min;
     l.entriesMax = 8;
-    l.defaultValue = vorgabe;
+    l.defaultValue = defaultValue;
     return l;
 }
 
-ParameterTable baueTafel(const Vorlage& vorlage)
+ParameterTable buildTable(const Preset& templateValue)
 {
-    const ZungenSpiel& vorgabe = vorlage.spiel;
+    const ReedPerformance& defaultValue = templateValue.performance;
     ParameterTable t;
-    t.core = std::string(kKernName);
+    t.core = std::string(kCoreName);
     t.title = "Free reed";
     t.algorithmVersion = 2;  // S191 (34j-6): Groessen je Taste als Kurven, ein Wind, f₀ am mittleren Druck
-    t.noteMin = kUmfangMin;
-    t.noteMax = kUmfangMax;
-    for (const std::string_view g : kGruppen) t.groups.emplace_back(g);
+    t.noteMin = kKeyRangeMin;
+    t.noteMax = kKeyRangeMax;
+    for (const std::string_view g : kGroups) t.groups.emplace_back(g);
     t.keyRangeFrom = std::string(kNameNoteMin);
     t.keyRangeTo = std::string(kNameNoteMax);
-    const Values v = werteAus(vorgabe);
-    for (const std::string& gruppe : t.groups)
+    const Values v = valuesFrom(defaultValue);
+    for (const std::string& group : t.groups)
     {
-        for (const Feld<ZungenSpiel>& f : felder())
-            if (f.angabe.group == gruppe)
+        for (const Field<ReedPerformance>& f : fields())
+            if (f.spec.group == group)
             {
-                ParameterSpec a = f.angabe;
-                a.defaultValue = f.lies(vorgabe);
-                belege(a);
-                a.sources = quellenIn(vorlage, a.name);
+                ParameterSpec a = f.spec;
+                a.defaultValue = f.read(defaultValue);
+                evidence(a);
+                a.sources = sourcesIn(templateValue, a.name);
                 a.definesSound = a.name != kNameNoteMin && a.name != kNameNoteMax;
                 t.values.push_back(std::move(a));
             }
-        for (const KurvenFeld& k : kurvenFelder())
-            if (k.gruppe == gruppe)
+        for (const CurveField& k : curveFields())
+            if (k.group == group)
             {
-                ParameterSpec a = angabe(k.name, k.titel, k.gruppe, ValueKind::Curve, k.einheit, k.von, k.bis);
+                ParameterSpec a = spec(k.name, k.title, k.group, ValueKind::Curve, k.unit, k.from, k.to);
                 a.scale = Scale::Logarithmic;
-                a.defaultValue = vorgabe.*k.feld;
-                a.evidenceLevel = (vorgabe.*k.feld).evidenceLevel;
-                a.origin = (vorgabe.*k.feld).origin;
-                a.sources = (vorgabe.*k.feld).sources;
+                a.defaultValue = defaultValue.*k.field;
+                a.evidenceLevel = (defaultValue.*k.field).evidenceLevel;
+                a.origin = (defaultValue.*k.field).origin;
+                a.sources = (defaultValue.*k.field).sources;
                 t.values.push_back(std::move(a));
             }
-        if (gruppe == "Ranks" || gruppe == "Bass ranks")
+        if (group == "Ranks" || group == "Bass ranks")
         {
-            const bool bass = gruppe == "Bass ranks";
-            const std::string_view name = bass ? kBassChoere : kChoere;
-            ParameterSpec l = chorListe(name, bass ? "Bass ranks" : "Ranks", gruppe, bass ? 0 : 1, *v.find(name));
-            belege(l);
-            l.sources = quellenIn(vorlage, l.name);
+            const bool bass = group == "Bass ranks";
+            const std::string_view name = bass ? kBassRanks : kRanks;
+            ParameterSpec l = rankList(name, bass ? "Bass ranks" : "Ranks", group, bass ? 0 : 1, *v.find(name));
+            evidence(l);
+            l.sources = sourcesIn(templateValue, l.name);
             t.values.push_back(std::move(l));
         }
-        if (gruppe == "Tunable")
-            for (const GestimmtFeld& g : gestimmtFelder())
+        if (group == "Tunable")
+            for (const TunedField& g : tunedFields())
             {
-                ParameterSpec a = angabe(g.name, g.titel, "Tunable", ValueKind::Curve, g.einheit, g.von, g.bis);
-                a.scale = g.skala;
+                ParameterSpec a = spec(g.name, g.title, "Tunable", ValueKind::Curve, g.unit, g.from, g.to);
+                a.scale = g.scale;
                 a.defaultValue = Curve{};
                 a.tuned = true;
                 a.evidenceLevel = EvidenceLevel::Calculation;
-                a.origin = std::string(g.herkunft);
+                a.origin = std::string(g.origin);
                 t.values.push_back(std::move(a));
             }
     }
-    ParameterSpec bezug = angabe(kBezug, "Output reference", "Output", ValueKind::Number, "", 1e-12, 1e12);
-    bezug.defaultValue = 1.0;
-    bezug.evidenceLevel = EvidenceLevel::Calculation;
-    bezug.origin = "normiere: peak 0.5 at the middle key of the instrument, level 0 (expression 1), held 1 s (IK2-10 a; IC: 0.6 s at "
+    ParameterSpec reference = spec(kReference, "Output reference", "Output", ValueKind::Number, "", 1e-12, 1e12);
+    reference.defaultValue = 1.0;
+    reference.evidenceLevel = EvidenceLevel::Calculation;
+    reference.origin = "normiere: peak 0.5 at the middle key of the instrument, level 0 (expression 1), held 1 s (IK2-10 a; IC: 0.6 s at "
                      "the middle above the bass side)";
-    bezug.definesSound = false;
-    t.values.push_back(std::move(bezug));
-    t.referenceValue = std::string(kBezug);
+    reference.definesSound = false;
+    t.values.push_back(std::move(reference));
+    t.referenceValue = std::string(kReference);
     return t;
 }
 
-List chorListeAus(const std::vector<Chor>& choere)
+List rankListFrom(const std::vector<Course>& courses)
 {
     List l;
-    for (const Chor& c : choere)
+    for (const Course& c : courses)
     {
         Values e;
-        for (const Feld<Chor>& f : chorFelder()) e.fields.emplace_back(f.angabe.name, f.lies(c));
+        for (const Field<Course>& f : rankFields()) e.fields.emplace_back(f.spec.name, f.read(c));
         l.entries.push_back(std::move(e));
     }
     return l;
 }
 
-std::vector<Chor> choereAus(const Value& w)
+std::vector<Course> ranksFrom(const Value& w)
 {
-    std::vector<Chor> v;
+    std::vector<Course> v;
     if (const List* l = std::get_if<List>(&w))
         for (const Values& e : l->entries)
         {
-            Chor c;
-            for (const Feld<Chor>& f : chorFelder())
-                if (const Value* x = e.find(f.angabe.name)) f.setze(c, *x);
+            Course c;
+            for (const Field<Course>& f : rankFields())
+                if (const Value* x = e.find(f.spec.name)) f.set(c, *x);
             v.push_back(c);
         }
     return v;
 }
 
 /// QM1 a: die Quellen der Werte ohne Kurve je Vorlage (die Kurven tragen ihre eigenen).
-SourcesPerValue quellenDerZunge(const ZungenSpiel& s)
+SourcesPerValue sourcesOfReed(const ReedPerformance& s)
 {
     SourcesPerValue q;
     if (s.name == "Akkordeon")
     {
-        q.emplace_back(std::string(kChoere), std::vector<std::string>{"hergert2023"});
-        q.emplace_back(std::string(kBassChoere), std::vector<std::string>{"accordionists-info"});
+        q.emplace_back(std::string(kRanks), std::vector<std::string>{"hergert2023"});
+        q.emplace_back(std::string(kBassRanks), std::vector<std::string>{"accordionists-info"});
     }
     if (s.name == "Harmonium")
     {
@@ -386,178 +386,178 @@ SourcesPerValue quellenDerZunge(const ZungenSpiel& s)
     return q;
 }
 
-Vorlage vorlageAus(std::string name, std::string titel, ZungenSpiel s)
+Preset presetFrom(std::string name, std::string title, ReedPerformance s)
 {
-    SourcesPerValue q = quellenDerZunge(s);
-    return Vorlage{std::move(name), std::move(titel), std::move(s), std::move(q)};
+    SourcesPerValue q = sourcesOfReed(s);
+    return Preset{std::move(name), std::move(title), std::move(s), std::move(q)};
 }
 
 }  // namespace
 
-std::string bendStufenName(int k)
+std::string bendStepName(int k)
 {
     return "bendStep" + std::to_string(k + 1);
 }
 
-std::string staerkeStufenName(int k)
+std::string strengthLevelName(int k)
 {
-    return dynamik::stufenName(k);
+    return dynamics::levelName(k);
 }
 
-std::vector<std::string> gestimmteNamen()
+std::vector<std::string> tunedNames()
 {
     std::vector<std::string> v;
-    for (const GestimmtFeld& g : gestimmtFelder()) v.push_back(g.name);
+    for (const TunedField& g : tunedFields()) v.push_back(g.name);
     return v;
 }
 
-const std::vector<Vorlage>& vorlagen()
+const std::vector<Preset>& templates()
 {
-    static const std::vector<Vorlage> v = {
-        vorlageAus("accordion", "Accordion", baueVorgabeAkkordeon()),
-        vorlageAus("harmonium", "Harmonium", baueVorgabeHarmonium()),
-        vorlageAus("melodica", "Melodica", baueVorgabeMelodica()),
-        vorlageAus("harmonica", "Harmonica", baueVorgabeMundharmonika()),
+    static const std::vector<Preset> v = {
+        presetFrom("accordion", "Accordion", buildDefaultAccordion()),
+        presetFrom("harmonium", "Harmonium", buildDefaultHarmonium()),
+        presetFrom("melodica", "Melodica", buildDefaultMelodica()),
+        presetFrom("harmonica", "Harmonica", buildDefaultHarmonica()),
     };
     return v;
 }
 
-Values werteVon(const Vorlage& vorlage)
+Values valuesOf(const Preset& templateValue)
 {
-    Values w = werteAus(vorlage.spiel);
-    for (const ParameterSpec& a : kernTyp().table.values)
-        if (a.art != ValueKind::Curve) w.setSources(a.name, quellenIn(vorlage, a.name));
+    Values w = valuesFrom(templateValue.performance);
+    for (const ParameterSpec& a : coreType().table.values)
+        if (a.art != ValueKind::Curve) w.setSources(a.name, sourcesIn(templateValue, a.name));
     return w;
 }
 
-const CoreType& kernTyp()
+const CoreType& coreType()
 {
-    static const CoreType typ = [] {
+    static const CoreType type = [] {
         CoreType t;
-        t.table = baueTafel(vorlagen().front());
+        t.table = buildTable(templates().front());
         t.info.computePath = ComputePath::Note;
         t.info.velocityLevelInName = true;
-        t.info.lanes = {std::string(lane::kExpression), std::string(lane::kPitch), std::string(lane::kVibrato), std::string(kSpurBalg)};
+        t.info.lanes = {std::string(lane::kExpression), std::string(lane::kPitch), std::string(lane::kVibrato), std::string(kLaneBellows)};
         t.info.continuousExcitation = true;  // 34j-7 (ZV3 a, SK4 a): die Expression ist der Wind, kein Pegel
-        t.info.innerQuantities = {std::string(kInnereSpitze)};
+        t.info.innerQuantities = {std::string(kInnerTip)};
         t.info.preparationExpensive = false;
         t.info.bodyOnLayer = false;
-        t.create = [](const Values& w) -> std::shared_ptr<const ToneCore> { return std::make_shared<const ZungeKern>(spielAus(w)); };
+        t.create = [](const Values& w) -> std::shared_ptr<const ToneCore> { return std::make_shared<const ReedCore>(performanceFrom(w)); };
         return t;
     }();
-    return typ;
+    return type;
 }
 
-Values werteAus(const ZungenSpiel& spiel)
+Values valuesFrom(const ReedPerformance& performance)
 {
     Values w;
-    for (const std::string_view gruppe : kGruppen)
+    for (const std::string_view group : kGroups)
     {
-        for (const Feld<ZungenSpiel>& f : felder())
-            if (f.angabe.group == gruppe) w.fields.emplace_back(f.angabe.name, f.lies(spiel));
-        for (const KurvenFeld& k : kurvenFelder())
-            if (k.gruppe == gruppe) w.fields.emplace_back(std::string(k.name), spiel.*k.feld);
-        if (gruppe == "Ranks") w.fields.emplace_back(std::string(kChoere), chorListeAus(spiel.choere));
-        if (gruppe == "Bass ranks") w.fields.emplace_back(std::string(kBassChoere), chorListeAus(spiel.bassChoere));
-        if (gruppe == "Tunable")
-            for (const GestimmtFeld& g : gestimmtFelder()) w.fields.emplace_back(g.name, kurveIn(spiel, g));
+        for (const Field<ReedPerformance>& f : fields())
+            if (f.spec.group == group) w.fields.emplace_back(f.spec.name, f.read(performance));
+        for (const CurveField& k : curveFields())
+            if (k.group == group) w.fields.emplace_back(std::string(k.name), performance.*k.field);
+        if (group == "Ranks") w.fields.emplace_back(std::string(kRanks), rankListFrom(performance.courses));
+        if (group == "Bass ranks") w.fields.emplace_back(std::string(kBassRanks), rankListFrom(performance.bassCourses));
+        if (group == "Tunable")
+            for (const TunedField& g : tunedFields()) w.fields.emplace_back(g.name, curveIn(performance, g));
     }
-    w.fields.emplace_back(std::string(kBezug), spiel.ausgangBezug);
+    w.fields.emplace_back(std::string(kReference), performance.outputReference);
     return w;
 }
 
-ZungenSpiel spielAus(const Values& werte)
+ReedPerformance performanceFrom(const Values& values)
 {
-    ZungenSpiel s;
-    for (const Feld<ZungenSpiel>& f : felder())
-        if (const Value* w = werte.find(f.angabe.name)) f.setze(s, *w);
-    for (const KurvenFeld& k : kurvenFelder())
-        if (const Value* w = werte.find(k.name))
-            if (const Curve* kurve = std::get_if<Curve>(w)) s.*k.feld = *kurve;
-    if (const Value* w = werte.find(kChoere)) s.choere = choereAus(*w);
-    if (const Value* w = werte.find(kBassChoere)) s.bassChoere = choereAus(*w);
-    for (const GestimmtFeld& g : gestimmtFelder())
-        if (const Value* w = werte.find(g.name))
-            if (const Curve* k = std::get_if<Curve>(w)) kurveIn(s, g) = *k;
-    if (const Value* w = werte.find(kBezug))
-        if (const auto* d = std::get_if<double>(w)) s.ausgangBezug = *d;
+    ReedPerformance s;
+    for (const Field<ReedPerformance>& f : fields())
+        if (const Value* w = values.find(f.spec.name)) f.set(s, *w);
+    for (const CurveField& k : curveFields())
+        if (const Value* w = values.find(k.name))
+            if (const Curve* curve = std::get_if<Curve>(w)) s.*k.field = *curve;
+    if (const Value* w = values.find(kRanks)) s.courses = ranksFrom(*w);
+    if (const Value* w = values.find(kBassRanks)) s.bassCourses = ranksFrom(*w);
+    for (const TunedField& g : tunedFields())
+        if (const Value* w = values.find(g.name))
+            if (const Curve* k = std::get_if<Curve>(w)) curveIn(s, g) = *k;
+    if (const Value* w = values.find(kReference))
+        if (const auto* d = std::get_if<double>(w)) s.outputReference = *d;
     return s;
 }
 
-ZungenAnschlag anschlagAus(const ZungenSpiel& spiel, const ToneJob& auftrag)
+ReedStroke strokeFrom(const ReedPerformance& performance, const ToneJob& job)
 {
-    ZungenAnschlag a;
-    a.rate = static_cast<int>(auftrag.rate);
+    ReedStroke a;
+    a.rate = static_cast<int>(job.rate);
     a.expression = 1.0;  // SK4 a: ohne Spur „wie die Note gespielt ist“
-    if (auftrag.notes.empty()) return a;
-    const ChainNote& n = auftrag.notes.front();
+    if (job.notes.empty()) return a;
+    const ChainNote& n = job.notes.front();
     a.note = n.note;
-    a.haltenS = static_cast<double>(n.end - n.start) / auftrag.rate;
+    a.holdS = static_cast<double>(n.end - n.start) / job.rate;
     // ZV10 a: die Staerke der Stufe an der gespielten Taste, mal der Expression (SK4 a); bei Stufe 0 genau 1; unter der
     // Dynamik der Taste Staerke 0 und der Rest als Pegel (BD3 a)
-    const dynamik::AnStufe stufe = stufeBei(spiel, n.note, auftrag.velocityLevel);
-    a.expression = stufe.staerke;
-    a.pegel = stufe.pegel;
+    const dynamics::AtLevel velocityLevel = levelAt(performance, n.note, job.velocityLevel);
+    a.expression = velocityLevel.strength;
+    a.level = velocityLevel.level;
     // der Wert am Beginn der Note; laeuft die Spur (mehr als ein Punkt), liest der Kern sie ueber die Zeit (34j-7, ZV3 a)
-    const auto lauf = [](const Lane* s) { return s != nullptr && s->points.size() > 1; };
-    if (const Lane* e = findLane(auftrag, lane::kExpression))
+    const auto run = [](const Lane* s) { return s != nullptr && s->points.size() > 1; };
+    if (const Lane* e = findLane(job, lane::kExpression))
     {
         // XB1 a (S296): auf der Stufe in dB, unter der Dynamik der Taste der Rest als Pegel; ueberall 1 aendert kein Bit
         if (std::any_of(e->points.begin(), e->points.end(), [](const LanePoint& p) { return p.value != 1.0; }))
         {
             Lane ea = *e;
             for (LanePoint& p : ea.points) p.value = std::clamp(p.value, 0.0, 1.0);
-            const int note = std::clamp(n.note, spiel.noteMin, spiel.noteMax);
-            dynamik::StufenVerlauf v = dynamik::stufenVerlauf(ea, Lane{}, auftrag.rate, [&](double f) {
-                return dynamik::anStufeMitFaktor(spiel.staerkeJeStufe, spiel.dynamikDb, note, auftrag.velocityLevel, f);
+            const int note = std::clamp(n.note, performance.noteMin, performance.noteMax);
+            dynamics::LevelContour v = dynamics::levelContour(ea, Lane{}, job.rate, [&](double f) {
+                return dynamics::atLevelWithFactor(performance.strengthPerLevel, performance.dynamicsDb, note, job.velocityLevel, f);
             });
-            a.expression = v.anfang.staerke;
-            a.pegel = v.anfang.pegel;
-            a.expressionVerlauf = std::move(v.staerke);
-            a.pegelVerlauf = std::move(v.rest);
+            a.expression = v.start.strength;
+            a.level = v.start.level;
+            a.expressionContour = std::move(v.strength);
+            a.levelContour = std::move(v.rest);
         }
     }
-    if (const Lane* p = findLane(auftrag, lane::kPitch))
+    if (const Lane* p = findLane(job, lane::kPitch))
     {
         a.pitchCent = laneValue(*p, n.start, 0.0);
-        if (lauf(p)) a.pitchVerlauf = *p;
+        if (run(p)) a.pitchContour = *p;
     }
-    if (const Lane* v = findLane(auftrag, lane::kVibrato))
+    if (const Lane* v = findLane(job, lane::kVibrato))
     {
         a.vibratoCent = laneValue(*v, n.start, 0.0);
-        if (lauf(v)) a.vibratoVerlauf = *v;
+        if (run(v)) a.vibratoContour = *v;
     }
-    if (const Lane* b = findLane(auftrag, kSpurBalg); b != nullptr && !b->points.empty())
+    if (const Lane* b = findLane(job, kLaneBellows); b != nullptr && !b->points.empty())
     {
-        a.balgVerlauf = *b;
+        a.bellowsContour = *b;
         // BW5 a (S271): eine Schalter-Spur gilt ab ihrem ersten Punkt; davor die Richtung ohne Spur (0), dort der Sprung
-        if (const Frames erst = b->points.front().frame; erst > n.start)
-            a.balgVerlauf.points.insert(a.balgVerlauf.points.begin(), {LanePoint{n.start, 0.0}, LanePoint{erst, 0.0}});
+        if (const Frames first = b->points.front().frame; first > n.start)
+            a.bellowsContour.points.insert(a.bellowsContour.points.begin(), {LanePoint{n.start, 0.0}, LanePoint{first, 0.0}});
     }
     return a;
 }
 
-ZungeKern::ZungeKern(ZungenSpiel spiel) : m_spiel(std::move(spiel)) {}
+ReedCore::ReedCore(ReedPerformance performance) : m_performance(std::move(performance)) {}
 
-Frames ZungeKern::tail(const ToneJob& auftrag, Frames hoechstens) const
+Frames ReedCore::tail(const ToneJob& job, Frames maximum) const
 {
-    if (auftrag.notes.empty()) return std::min<Frames>(hoechstens, 1);
+    if (job.notes.empty()) return std::min<Frames>(maximum, 1);
     // ZV11 a: der gestimmte Ausklang der gespielten Taste (bei `windMin` gemessen, dort klingt sie am laengsten)
-    const auto f = static_cast<Frames>(std::ceil(nachklangBei(m_spiel, auftrag.notes.front().note) * auftrag.rate));
-    return std::clamp<Frames>(f, 1, std::max<Frames>(1, hoechstens));
+    const auto f = static_cast<Frames>(std::ceil(tailAt(m_performance, job.notes.front().note) * job.rate));
+    return std::clamp<Frames>(f, 1, std::max<Frames>(1, maximum));
 }
 
-void ZungeKern::compute(const ToneJob& auftrag, std::vector<float>& ton, InnerQuantities* innere) const
+void ReedCore::compute(const ToneJob& job, std::vector<float>& tone, InnerQuantities* innerQuantities) const
 {
-    if (auftrag.notes.empty())
+    if (job.notes.empty())
     {
-        ton.assign(static_cast<std::size_t>(std::max<Frames>(0, auftrag.frames)), 0.0f);
+        tone.assign(static_cast<std::size_t>(std::max<Frames>(0, job.frames)), 0.0f);
         return;
     }
-    const bool messen = innere != nullptr && std::find(innere->requested.begin(), innere->requested.end(), kInnereSpitze) != innere->requested.end();
-    ZungenMessung m;
-    rechneZungenTon(m_spiel, anschlagAus(m_spiel, auftrag), ton, auftrag.frames, messen ? &m : nullptr);
-    if (messen) innere->result.push_back(InnerQuantity{std::string(kInnereSpitze), "1/L", {m.amplitudeRel}});
+    const bool measure = innerQuantities != nullptr && std::find(innerQuantities->requested.begin(), innerQuantities->requested.end(), kInnerTip) != innerQuantities->requested.end();
+    ReedMeasurement m;
+    computeReedTone(m_performance, strokeFrom(m_performance, job), tone, job.frames, measure ? &m : nullptr);
+    if (measure) innerQuantities->result.push_back(InnerQuantity{std::string(kInnerTip), "1/L", {m.amplitudeRel}});
 }
 
 }  // namespace lumi::kern::zunge

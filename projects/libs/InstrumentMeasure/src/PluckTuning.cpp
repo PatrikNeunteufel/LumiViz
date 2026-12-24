@@ -13,29 +13,29 @@
 #include <cmath>
 #include <vector>
 
-namespace lumi::messung
+namespace lumi::measure
 {
 
-Stimmer zupfStimmer()
+Tuner pluckTuner()
 {
-    using namespace core_models::zupf;
-    return Stimmer{std::string(kKernName), [](const core_models::Factory&, const core_models::Values& werte, const std::vector<std::string>& namen) {
-                       GestimmteWerte aus;
-                       const auto gefragt = [&](std::string_view name) { return std::find(namen.begin(), namen.end(), std::string(name)) != namen.end(); };
-                       const ZupfSpiel s = spielAus(werte);
-                       if (gefragt(kUmlaufTafel))
+    using namespace core_models::pluck;
+    return Tuner{std::string(kCoreName), [](const core_models::Factory&, const core_models::Values& values, const std::vector<std::string>& names) {
+                       TunedValues out;
+                       const auto asked = [&](std::string_view name) { return std::find(names.begin(), names.end(), std::string(name)) != names.end(); };
+                       const PluckPerformance s = performanceFrom(values);
+                       if (asked(kRoundTripTable))
                        {
-                           UmlaufTafelEntwurf e =
-                               s.jeSaite() ? entwirfUmlaufJeSaite(s.satz)
-                                           : entwirfUmlaufJeTaste(s.noteMin, s.noteMax, [&](int t) { return tastensaiteAus(s, t); });
-                           if (!s.jeSaite() && s.hatPedale)
-                               for (UmlaufEintrag& u : entwirfUmlaufPedale(s, s.noteMin, s.noteMax).eintraege) e.eintraege.push_back(std::move(u));
-                           aus.emplace_back(std::string(kUmlaufTafel), umlaufTafelListe(e.eintraege));
+                           RoundTripTableDesign e =
+                               s.perString() ? designRoundTripPerString(s.stringSet)
+                                           : designRoundTripPerKey(s.noteMin, s.noteMax, [&](int t) { return keyStringFrom(s, t); });
+                           if (!s.perString() && s.hasPedals)
+                               for (RoundTripEntry& u : designRoundTripPedals(s, s.noteMin, s.noteMax).entries) e.entries.push_back(std::move(u));
+                           out.emplace_back(std::string(kRoundTripTable), roundTripTableList(e.entries));
                        }
-                       if (gefragt(kVierfussTafel))  // S304 (RG1 a): die Saiten des 4', leer ohne Register
-                           aus.emplace_back(std::string(kVierfussTafel),
-                                            umlaufTafelListe(entwirfUmlaufJeTaste(s.noteMin, s.noteMax, [&](int t) { return vierfussAus(s, t); }).eintraege));
-                       return aus;
+                       if (asked(kFourFootTable))  // S304 (RG1 a): die Saiten des 4', leer ohne Register
+                           out.emplace_back(std::string(kFourFootTable),
+                                            roundTripTableList(designRoundTripPerKey(s.noteMin, s.noteMax, [&](int t) { return fourFootFrom(s, t); }).entries));
+                       return out;
                    }};
 }
 
@@ -43,93 +43,93 @@ Stimmer zupfStimmer()
 
 namespace
 {
-double sekundenSeit(std::chrono::steady_clock::time_point t0)
+double secondsSince(std::chrono::steady_clock::time_point t0)
 {
     return std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
 }
 
 /// Entwirft eine Saite und haengt den Eintrag an.
-void entwirfSaite(UmlaufTafelEntwurf& e, const std::string& name, const core_models::zupf::Tastensaite& s, int taste, int saitenTaste)
+void designString(RoundTripTableDesign& e, const std::string& name, const core_models::pluck::KeyString& s, int key, int stringKey)
 {
-    pruefeAbbruch();
-    const std::optional<umlauf::TafelTaste> t = umlauf::entwirfJeTaste(s.werte, s.laenge);
+    checkCancel();
+    const std::optional<roundtrip::TableKey> t = roundtrip::designPerKey(s.values, s.length);
     if (!t)
     {
-        e.fehler.push_back(name);
+        e.errorText.push_back(name);
         return;
     }
-    core_models::zupf::UmlaufEintrag u;
-    u.taste = taste;
-    u.saitenTaste = saitenTaste;
+    core_models::pluck::RoundTripEntry u;
+    u.key = key;
+    u.stringKey = stringKey;
     u.filter.rate = t->filter.rate;  // SU1 a: der Takt des Entwurfs
-    u.filter.gliedOrdnung = t->filter.gliedOrdnung;
-    u.filter.kette = t->filter.kette;
-    u.filter.verlust = t->filter.verlust;
-    e.eintraege.push_back(std::move(u));
-    e.bewertungen.emplace_back(name, t->bewertung);
+    u.filter.termOrder = t->filter.termOrder;
+    u.filter.chain = t->filter.chain;
+    u.filter.loss = t->filter.loss;
+    e.entries.push_back(std::move(u));
+    e.ratings.emplace_back(name, t->rating);
 }
 }  // namespace
 
-UmlaufTafelEntwurf entwirfUmlaufJeTaste(int von, int bis, const std::function<std::optional<core_models::zupf::Tastensaite>(int)>& saite)
+RoundTripTableDesign designRoundTripPerKey(int from, int to, const std::function<std::optional<core_models::pluck::KeyString>(int)>& stringIndex)
 {
     const auto t0 = std::chrono::steady_clock::now();
-    UmlaufTafelEntwurf e;
-    for (int taste = von; taste <= bis; ++taste)
+    RoundTripTableDesign e;
+    for (int key = from; key <= to; ++key)
     {
-        const std::optional<core_models::zupf::Tastensaite> s = saite(taste);
-        if (s) entwirfSaite(e, "T" + std::to_string(taste), *s, taste, -1);
+        const std::optional<core_models::pluck::KeyString> s = stringIndex(key);
+        if (s) designString(e, "T" + std::to_string(key), *s, key, -1);
     }
-    e.sekunden = sekundenSeit(t0);
+    e.seconds = secondsSince(t0);
     return e;
 }
 
-UmlaufTafelEntwurf entwirfUmlaufPedale(const core_models::zupf::ZupfSpiel& spiel, int von, int bis)
+RoundTripTableDesign designRoundTripPedals(const core_models::pluck::PluckPerformance& performance, int from, int to)
 {
     const auto t0 = std::chrono::steady_clock::now();
-    UmlaufTafelEntwurf e;
-    for (const core_models::zupf::Harfensaite& h : core_models::zupf::pedalstellungen(spiel))
+    RoundTripTableDesign e;
+    for (const core_models::pluck::HarpString& h : core_models::pluck::pedalPositions(performance))
     {
-        if (h.stamm < von || h.stamm > bis) continue;
-        if (const std::optional<core_models::zupf::Tastensaite> s = core_models::zupf::tastensaiteAus(spiel, h))
-            entwirfSaite(e, "Saite " + std::to_string(h.stamm) + (h.pedal < 0 ? " b" : " #"), *s, h.taste(), h.stamm);
+        if (h.naturalNote < from || h.naturalNote > to) continue;
+        if (const std::optional<core_models::pluck::KeyString> s = core_models::pluck::keyStringFrom(performance, h))
+            designString(e, "Saite " + std::to_string(h.naturalNote) + (h.pedal < 0 ? " b" : " #"), *s, h.key(), h.naturalNote);
     }
-    e.sekunden = sekundenSeit(t0);
+    e.seconds = secondsSince(t0);
     return e;
 }
 
-UmlaufTafelEntwurf entwirfUmlaufJeSaite(const core_models::zupf::Saitensatz& satz, int chorVon, int chorBis)
+RoundTripTableDesign designRoundTripPerString(const core_models::pluck::StringSet& set, int courseFrom, int courseTo)
 {
     const auto t0 = std::chrono::steady_clock::now();
-    UmlaufTafelEntwurf e;
-    const std::size_t von = static_cast<std::size_t>(std::max(0, chorVon));
-    const std::size_t bis = chorBis < 0 ? satz.choere.size() : std::min(satz.choere.size(), static_cast<std::size_t>(chorBis) + 1);
-    for (std::size_t c = von; c < bis; ++c)
-        for (std::size_t j = 0; j < satz.choere[c].saiten.size(); ++j)
+    RoundTripTableDesign e;
+    const std::size_t from = static_cast<std::size_t>(std::max(0, courseFrom));
+    const std::size_t to = courseTo < 0 ? set.courses.size() : std::min(set.courses.size(), static_cast<std::size_t>(courseTo) + 1);
+    for (std::size_t c = from; c < to; ++c)
+        for (std::size_t j = 0; j < set.courses[c].strings.size(); ++j)
         {
-            const core_models::zupf::Chorsaite& z = satz.choere[c].saiten[j];
-            const core_models::zupf::Chorsaite& erste = satz.choere[c].saiten.front();
-            if (j > 0 && z.oktave == erste.oktave && z.werte == erste.werte) continue;  // im Einklang: die Tafel der ersten
-            pruefeAbbruch();
+            const core_models::pluck::CourseString& z = set.courses[c].strings[j];
+            const core_models::pluck::CourseString& first = set.courses[c].strings.front();
+            if (j > 0 && z.octave == first.octave && z.values == first.values) continue;  // im Einklang: die Tafel der ersten
+            checkCancel();
             const std::string name = "Chor " + std::to_string(c + 1) + "." + std::to_string(j + 1);
-            const std::optional<umlauf::TafelSaite> t = umlauf::entwirfJeSaite(z.werte, satz.mensur, satz.buende);
+            const std::optional<roundtrip::TableString> t = roundtrip::designPerString(z.values, set.scaleLength, set.frets);
             if (!t)
             {
-                e.fehler.push_back(name);
+                e.errorText.push_back(name);
                 continue;
             }
-            core_models::zupf::UmlaufEintrag u;
-            u.chor = static_cast<int>(c);
-            u.saite = static_cast<int>(j);
-            u.tafel = static_cast<const core_models::umlauf::Saitentafel&>(*t);
-            u.tafel.buende = 0;  // kommen aus dem Saitensatz
-            u.tafel.mensur = 0.0;
-            e.eintraege.push_back(std::move(u));
-            e.bewertungen.emplace_back(name + " Buende", t->buendeBewertung);
-            e.bewertungen.emplace_back(name + " halb", t->halbBewertung);
-            e.bewertungen.emplace_back(name + " Achtel", t->achtelBewertung);
-            e.bewertungen.emplace_back(name + " fremd", t->fremdBewertung);
+            core_models::pluck::RoundTripEntry u;
+            u.course = static_cast<int>(c);
+            u.string = static_cast<int>(j);
+            u.table = static_cast<const core_models::roundtrip::StringTable&>(*t);
+            u.table.frets = 0;  // kommen aus dem Saitensatz
+            u.table.scaleLength = 0.0;
+            e.entries.push_back(std::move(u));
+            e.ratings.emplace_back(name + " Buende", t->fretsRating);
+            e.ratings.emplace_back(name + " halb", t->halfRating);
+            e.ratings.emplace_back(name + " Achtel", t->eighthRating);
+            e.ratings.emplace_back(name + " fremd", t->foreignRating);
         }
-    e.sekunden = sekundenSeit(t0);
+    e.seconds = secondsSince(t0);
     return e;
 }
 

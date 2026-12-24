@@ -161,49 +161,49 @@ inline std::vector<Minimum1D> minimiere1D(const std::vector<double>& unten, cons
 
 /// Je Saite und Taste die Struktur des Modells (Teiltoene 1–3), gemessen wie das Ziel: `strukturAus` je Ebene der
 /// Suche am Kanalmittel, `verdichteStruktur` ueber die Ebenen. Alle Toene auf einem Pool, die laengsten zuerst.
-inline std::vector<std::vector<lumi::messung::TonStruktur>> strukturenDesModells(const std::vector<lumi::core_models::hammer::HammerSaite>& saiten,
+inline std::vector<std::vector<lumi::measure::ToneStructure>> strukturenDesModells(const std::vector<lumi::core_models::hammer::HammerString>& saiten,
                                                                                  const std::vector<int>& tasten,
-                                                                                 const lumi::messung::Strukturen& strukturen)
+                                                                                 const lumi::measure::Structures& strukturen)
 {
     std::vector<lumi::loop::Instrument> instrumente;
-    for (const lumi::core_models::hammer::HammerSaite& s : saiten) instrumente.push_back(fluegelMit(s));
+    for (const lumi::core_models::hammer::HammerString& s : saiten) instrumente.push_back(fluegelMit(s));
     std::vector<int> dauer;
     for (const int m : tasten)
     {
         const auto it = strukturen.find(m);
-        dauer.push_back(dauerMsAus(it != strukturen.end() ? it->second : lumi::messung::TonStruktur{}));
+        dauer.push_back(dauerMsAus(it != strukturen.end() ? it->second : lumi::measure::ToneStructure{}));
     }
     const std::size_t je = kSuchEbenen.size();
     const std::size_t zahl = saiten.size() * tasten.size() * je;
     std::vector<std::size_t> reihe(zahl);
     std::iota(reihe.begin(), reihe.end(), std::size_t{0});
     std::stable_sort(reihe.begin(), reihe.end(), [&](std::size_t a, std::size_t b) { return dauer[(a / je) % tasten.size()] > dauer[(b / je) % tasten.size()]; });
-    std::vector<lumi::messung::TonHuellen> huellen(zahl);
+    std::vector<lumi::measure::ToneEnvelopes> huellen(zahl);
     parallelJe(zahl, [&](std::size_t i) {
         const std::size_t auftrag = reihe[i];
         const std::size_t taste = (auftrag / je) % tasten.size();
         const std::size_t saite = auftrag / (je * tasten.size());
         huellen[auftrag] = messeEbene(instrumente[saite], tasten[taste], kSuchEbenen[auftrag % je], dauer[taste]).huellen;
     }, poolThreads());
-    std::vector<std::vector<lumi::messung::TonStruktur>> alle(saiten.size(), std::vector<lumi::messung::TonStruktur>(tasten.size()));
+    std::vector<std::vector<lumi::measure::ToneStructure>> alle(saiten.size(), std::vector<lumi::measure::ToneStructure>(tasten.size()));
     for (std::size_t s = 0; s < saiten.size(); ++s)
         for (std::size_t t = 0; t < tasten.size(); ++t)
-            for (int k = 1; k <= lumi::messung::kKurvenTeiltoene; ++k)
+            for (int k = 1; k <= lumi::measure::kCurvePartials; ++k)
             {
-                std::vector<lumi::messung::TeiltonStruktur> jeEbene;
+                std::vector<lumi::measure::PartialStructure> jeEbene;
                 for (std::size_t e = 0; e < je; ++e)
-                    if (const lumi::messung::Teilton* tt = lumi::messung::teiltonK(huellen[(s * tasten.size() + t) * je + e].mittel, k); tt != nullptr)
-                        jeEbene.push_back(lumi::messung::strukturAus(*tt, lumi::messung::tastenFrequenz(tasten[t])));
-                alle[s][t][static_cast<std::size_t>(k - 1)] = lumi::messung::verdichteStruktur(jeEbene);
+                    if (const lumi::measure::Partial* tt = lumi::measure::partialK(huellen[(s * tasten.size() + t) * je + e].mean, k); tt != nullptr)
+                        jeEbene.push_back(lumi::measure::structureFrom(*tt, lumi::measure::keyFrequency(tasten[t])));
+                alle[s][t][static_cast<std::size_t>(k - 1)] = lumi::measure::condenseStructure(jeEbene);
             }
     return alle;
 }
 
 /// Hat das Ziel an der Taste Schwebung (mindestens ein Teilton 1–3)?
-inline bool schwebtImZiel(const lumi::messung::TonStruktur& ziel)
+inline bool schwebtImZiel(const lumi::measure::ToneStructure& ziel)
 {
-    for (const lumi::messung::TeiltonStruktur& s : ziel)
-        if (s.da && s.schwebt && s.schwebungHz > 0.0) return true;
+    for (const lumi::measure::PartialStructure& s : ziel)
+        if (s.da && s.isBeating && s.beatingHz > 0.0) return true;
     return false;
 }
 
@@ -211,15 +211,15 @@ inline bool schwebtImZiel(const lumi::messung::TonStruktur& ziel)
 inline const double kSchwebungFehlt = std::log(3.0) * std::log(3.0);
 
 /// g = Σ_k (ln f_Modell,k / f_Ziel,k)² ueber die Teiltoene mit Schwebung im Ziel (s. Dateikopf).
-inline double schwebungsAbstand(const lumi::messung::TonStruktur& modell, const lumi::messung::TonStruktur& ziel)
+inline double schwebungsAbstand(const lumi::measure::ToneStructure& modell, const lumi::measure::ToneStructure& ziel)
 {
     double g = 0.0;
     for (std::size_t k = 0; k < ziel.size(); ++k)
     {
-        if (!(ziel[k].da && ziel[k].schwebt && ziel[k].schwebungHz > 0.0)) continue;
-        if (modell[k].da && modell[k].schwebt && modell[k].schwebungHz > 0.0)
+        if (!(ziel[k].da && ziel[k].isBeating && ziel[k].beatingHz > 0.0)) continue;
+        if (modell[k].da && modell[k].isBeating && modell[k].beatingHz > 0.0)
         {
-            const double l = std::log(modell[k].schwebungHz / ziel[k].schwebungHz);
+            const double l = std::log(modell[k].beatingHz / ziel[k].beatingHz);
             g += l * l;
         }
         else
@@ -240,9 +240,9 @@ struct DetuneTaste
     double nachher = 0.0;   ///< Cent
     double gVorher = 0.0;
     double gNachher = 0.0;
-    std::array<double, lumi::messung::kKurvenTeiltoene> zielHz{};
-    std::array<double, lumi::messung::kKurvenTeiltoene> modellVorherHz{};
-    std::array<double, lumi::messung::kKurvenTeiltoene> modellNachherHz{};
+    std::array<double, lumi::measure::kCurvePartials> zielHz{};
+    std::array<double, lumi::measure::kCurvePartials> modellVorherHz{};
+    std::array<double, lumi::measure::kCurvePartials> modellNachherHz{};
     bool mitDelta = false;  ///< A4-Weg 2 (S165): δ gemeinsam mit detune gesetzt
     double deltaVorher = 0.0;
     double deltaNachher = 0.0;
@@ -257,15 +257,15 @@ struct DetuneStufe
     double sekunden = 0.0;
 };
 
-inline std::array<double, lumi::messung::kKurvenTeiltoene> schwebungsHz(const lumi::messung::TonStruktur& s)
+inline std::array<double, lumi::measure::kCurvePartials> schwebungsHz(const lumi::measure::ToneStructure& s)
 {
-    std::array<double, lumi::messung::kKurvenTeiltoene> hz{};
-    for (std::size_t k = 0; k < s.size(); ++k) hz[k] = s[k].da && s[k].schwebt ? s[k].schwebungHz : 0.0;
+    std::array<double, lumi::measure::kCurvePartials> hz{};
+    for (std::size_t k = 0; k < s.size(); ++k) hz[k] = s[k].da && s[k].isBeating ? s[k].beatingHz : 0.0;
     return hz;
 }
 
 /// Die Saite zu `x` im Raum `raum` mit `detune` an den Tasten `tasten` auf `werte` gesetzt.
-inline lumi::core_models::hammer::HammerSaite saiteMitDetune(Suchraum raum, const std::vector<double>& x, const std::vector<int>& tasten, const std::vector<double>& werte)
+inline lumi::core_models::hammer::HammerString saiteMitDetune(Suchraum raum, const std::vector<double>& x, const std::vector<int>& tasten, const std::vector<double>& werte)
 {
     for (std::size_t i = 0; i < tasten.size(); ++i) setzeFest(raum, "detune", tasten[i], werte[i]);
     return saiteAus(raum, x);
@@ -280,7 +280,7 @@ inline DetuneStufe stufeDetune(const SuchAufgabe& a, const std::vector<double>& 
     st.raum = a.raum;
     std::vector<int> gesetzt;
     std::vector<double> unten, oben, start;
-    std::vector<lumi::messung::TonStruktur> ziel;
+    std::vector<lumi::measure::ToneStructure> ziel;
     for (const int t : a.tasten)
     {
         DetuneTaste d;
@@ -289,7 +289,7 @@ inline DetuneStufe stufeDetune(const SuchAufgabe& a, const std::vector<double>& 
         d.nachher = d.vorher;
         const auto z = a.strukturen.find(t);
         if (z != a.strukturen.end()) d.zielHz = schwebungsHz(z->second);
-        if (lumi::core_models::hammer::chorAn(a.raum.basis, t) < 2) d.grund = "eine Saite";
+        if (lumi::core_models::hammer::courseAt(a.raum.basis, t) < 2) d.grund = "eine Saite";
         else if (z == a.strukturen.end() || !schwebtImZiel(z->second)) d.grund = "keine Schwebung im Ziel";
         else if (!festWert(a.raum, "detune", t)) d.grund = "detune nicht fest";
         else
@@ -306,10 +306,10 @@ inline DetuneStufe stufeDetune(const SuchAufgabe& a, const std::vector<double>& 
     if (!gesetzt.empty())
     {
         // je Spalte eine Saite; die erste Spalte des Rasteraufrufs ist zugleich der Start (g vorher)
-        std::vector<lumi::messung::TonStruktur> amStart;
+        std::vector<lumi::measure::ToneStructure> amStart;
         bool startOffen = true;
         const Ziel1DSpalten g = [&](const std::vector<std::vector<double>>& spalten) {
-            std::vector<lumi::core_models::hammer::HammerSaite> saiten;
+            std::vector<lumi::core_models::hammer::HammerString> saiten;
             if (startOffen) saiten.push_back(saiteMitDetune(a.raum, x, gesetzt, start));
             for (const std::vector<double>& s : spalten) saiten.push_back(saiteMitDetune(a.raum, x, gesetzt, s));
             const auto m = strukturenDesModells(saiten, gesetzt, a.strukturen);
@@ -467,7 +467,7 @@ inline DetuneStufe stufeDetuneDelta(const SuchAufgabe& a, const std::vector<doub
     st.raum = a.raum;
     std::vector<int> gesetzt;
     std::vector<double> dUnten, dOben, pUnten, pOben;
-    std::vector<lumi::messung::TonStruktur> ziel;
+    std::vector<lumi::measure::ToneStructure> ziel;
     for (const int t : a.tasten)
     {
         DetuneTaste d;
@@ -478,7 +478,7 @@ inline DetuneStufe stufeDetuneDelta(const SuchAufgabe& a, const std::vector<doub
         d.deltaNachher = d.deltaVorher;
         const auto z = a.strukturen.find(t);
         if (z != a.strukturen.end()) d.zielHz = schwebungsHz(z->second);
-        if (lumi::core_models::hammer::chorAn(a.raum.basis, t) < 2) d.grund = "eine Saite";
+        if (lumi::core_models::hammer::courseAt(a.raum.basis, t) < 2) d.grund = "eine Saite";
         else if (z == a.strukturen.end() || !schwebtImZiel(z->second)) d.grund = "keine Schwebung im Ziel";
         else if (!festWert(a.raum, "detune", t) || !festWert(a.raum, "delta", t)) d.grund = "detune oder delta nicht fest";
         else
@@ -511,7 +511,7 @@ inline DetuneStufe stufeDetuneDelta(const SuchAufgabe& a, const std::vector<doub
     };
     // je Spalte ein Paar (detune, δ) je Taste; zurueck g je Spalte und Taste
     const auto werte = [&](const std::vector<std::vector<double>>& detune, const std::vector<std::vector<double>>& delta) {
-        std::vector<lumi::core_models::hammer::HammerSaite> saiten;
+        std::vector<lumi::core_models::hammer::HammerString> saiten;
         for (std::size_t s = 0; s < detune.size(); ++s) saiten.push_back(saite(detune[s], delta[s]));
         const auto m = strukturenDesModells(saiten, gesetzt, a.strukturen);
         ++st.aufrufe;

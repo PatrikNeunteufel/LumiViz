@@ -81,72 +81,72 @@
 #include <utility>
 #include <vector>
 
-namespace lumi::core_models::zupf
+namespace lumi::core_models::pluck
 {
 
 /// Der Takt des Kerns nach aussen (Auftrag, Frames der Noten, Ausgang).
-inline constexpr double kKernRate = 48000.0;
+inline constexpr double kCoreRate = 48000.0;
 /// Der Takt der Schleife (SU1 a): Quelle, Umlauf, Steg und Daempfer.
-inline constexpr double kSchleifenRate = umlauf::kRate;
+inline constexpr double kLoopRate = roundtrip::kRate;
 /// So viele Takte der Schleife je Takt des Kerns.
-inline constexpr std::size_t kUeberabtastung = static_cast<std::size_t>(kSchleifenRate / kKernRate);
-static_assert(static_cast<double>(kUeberabtastung) * kKernRate == kSchleifenRate, "the loop rate is a multiple of the core rate");
+inline constexpr std::size_t kOversampling = static_cast<std::size_t>(kLoopRate / kCoreRate);
+static_assert(static_cast<double>(kOversampling) * kCoreRate == kLoopRate, "the loop rate is a multiple of the core rate");
 /// Die FFT der Quelle (VL3 a): immer so viele Werte (5,46 s), genutzt die erste Haelfte.
-inline constexpr std::size_t kQuelleLaenge = (std::size_t{1} << 18) * kUeberabtastung;
+inline constexpr std::size_t kSourceLength = (std::size_t{1} << 18) * kOversampling;
 /// Die Gerade ω − i s₀ der Quelle, 1/s: s₀ · Dauer = 8 wie der Pruefstand (4 s · 2 1/s), VL3 a.
-inline constexpr double kQuelleS0 = 8.0 * kSchleifenRate / static_cast<double>(kQuelleLaenge);
+inline constexpr double kSourceS0 = 8.0 * kLoopRate / static_cast<double>(kSourceLength);
 /// Das Raster der reellen Achse, auf dem das Quellfilter kausal wird (VL2 a, wie `NFEIN` des Bezugs: 2²¹ bei 48 kHz,
 /// dieselbe Aufloesung in Hz).
-inline constexpr std::size_t kNeigungFein = (std::size_t{1} << 21) * kUeberabtastung;
+inline constexpr std::size_t kTiltFine = (std::size_t{1} << 21) * kOversampling;
 /// Die Bandgrenze der Quelle (VL5 a): Betrag 1 bis hier, darueber mit einem halben Kosinus bis kBandSperre auf den Boden
 /// (wie der Bezug bis f_s / 2 bei 48 kHz), darueber der Boden.
-inline constexpr double kBandDurchlass = 20000.0;
-inline constexpr double kBandSperre = kKernRate / 2.0;
-inline constexpr double kBandBodenDb = -120.0;
+inline constexpr double kBandPass = 20000.0;
+inline constexpr double kBandStop = kCoreRate / 2.0;
+inline constexpr double kBandFloorDb = -120.0;
 /// Die Mitten der breiten Moden des Daempfers (GZ5-1 a), Hz, und ihr Verlustfaktor (Q 1,5).
-inline constexpr std::array<double, 7> kDaempferMitten = {6000.0, 7500.0, 9500.0, 12000.0, 15000.0, 19000.0, 23000.0};
-inline constexpr double kDaempferVerlust = 1.0 / 1.5;
+inline constexpr std::array<double, 7> kDamperCenters = {6000.0, 7500.0, 9500.0, 12000.0, 15000.0, 19000.0, 23000.0};
+inline constexpr double kDamperLoss = 1.0 / 1.5;
 
 /// Der Zupf einer Note (an allen Saiten eines Chors derselbe).
-struct Zupfangabe
+struct PluckSpec
 {
-    double ort = 0.16;          ///< x_p, m vom Steg
-    double auslenkung = 0.004;  ///< d, m
-    double winkelGrad = 30.0;   ///< gegen die Senkrechte der Decke
-    double breite = 0.0075;     ///< Fingerbreite, m (Gauss-Tiefpass)
+    double place = 0.16;          ///< x_p, m vom Steg
+    double displacement = 0.004;  ///< d, m
+    double angleDegrees = 30.0;   ///< gegen die Senkrechte der Decke
+    double width = 0.0075;     ///< Fingerbreite, m (Gauss-Tiefpass)
     double tempo = 0.0;         ///< Geschwindigkeit beim Abloesen, m/s (Harfe; 0 = keine)
-    double neigung = 0.0;       ///< Stufe in dB (≤ 0) fuer die Neigung je Oktave (GZ6 a); 0 = keine
-    double kipp = 0.0;          ///< k: dB je Oktave um 1 kHz je dB Stufe (Gitarre, Laute, Oud 0,16; Harfe, Cembalo 0)
+    double tilt = 0.0;       ///< Stufe in dB (≤ 0) fuer die Neigung je Oktave (GZ6 a); 0 = keine
+    double tiltPerLevel = 0.0;          ///< k: dB je Oktave um 1 kHz je dB Stufe (Gitarre, Laute, Oud 0,16; Harfe, Cembalo 0)
     /// 34k-8d-2 (ZG5 a): beim Flageolett der Teilton n ≥ 2 — die Quelle sind dann die n Bilder der Zupfkraft (±F₀ / n an den
     /// Orten x_p + 2 L m / n der ungeraden Fortsetzung, `flageolettBilder`): genau die Teiltoene mit Knoten am Finger
-    int teilton = 1;
-    double kuppe = 0.0;         ///< Breite der Fingerkuppe, m: Gauss-Tiefpass der Bilder wie die Fingerbreite (ZG5 a (3))
+    int partial = 1;
+    double fingertipWidth = 0.0;         ///< Breite der Fingerkuppe, m: Gauss-Tiefpass der Bilder wie die Fingerbreite (ZG5 a (3))
     /// 34k-8d-3 (ZG8 a): Hammer-on und Tapping — statt des Zupfs geht das Saitenende in h / v um `endeHoehe` (h, m) zur Decke
     /// hin (`endeTempo`, v in m/s; 0 = ein Zupf). Die Quelle ist die Schnelle des Endes, die zum Steg laeuft:
     /// g = v_Ende e^(−i k L) mit v_Ende = −h (1 − e^(−i ω τ)) / (i ω τ), τ = h / v, und dem Quellfilter (Herleitung §10a), senkrecht
-    double endeHoehe = 0.0;
-    double endeTempo = 0.0;
+    double endHeight = 0.0;
+    double endTempo = 0.0;
 };
 
 /// 34k-8d-2 (ZG5 a): die Projektion einer Kraft bei `ort` auf die Teiltoene mit Knoten bei L / n (vom Sattel) — das Mittel
 /// ueber die n Verschiebungen um 2 L / n der ungeraden, 2 L-periodischen Fortsetzung: n Kraefte ±1 / n an den gespiegelten
 /// Orten (Ort vom Steg, Gewicht). Die Moden der Saite mit festen Enden sind sin(j π x / L), auch der steifen: das gilt genau.
-[[nodiscard]] std::vector<std::pair<double, double>> flageolettBilder(double ort, double laenge, int teilton);
+[[nodiscard]] std::vector<std::pair<double, double>> flageoletImages(double place, double length, int partial);
 
 /// 34k-8c (ZG3 b): so viele Takte der Schleife gilt ein Umlauf-Filter einer Saite mit wechselnder Lage (0,25 ms).
-inline constexpr long long kLageSchritt = 24;
+inline constexpr long long kPlacementStep = 24;
 /// Das Raster der Lage, auf dem `Lagelauf` den Verzug des Glieds vorrechnet (Halbtoene): bei 1/8 lag der Verzug zwischen den
 /// Stellen bis 0,0103 Cent neben `filterAn`, bei 1/16 ein Viertel davon (UL2 a: Grundton ±0,1 Cent).
-inline constexpr double kLageRaster = 0.0625;
+inline constexpr double kPlacementGrid = 0.0625;
 /// Die Schleife rundet die Lage auf so viele Teile eines Halbtons und merkt sich das Filter je gerundeter Lage (ein Vibrato
 /// kommt immer wieder an dieselben): hoechstens 0,05 Cent Rundung.
-inline constexpr double kLageTeile = 1024.0;
+inline constexpr double kPlacementParts = 1024.0;
 
 /// 34k-8c (ZG3 b, GZ9 a): die Lage einer gegriffenen Saite des Satzes ueber die Zeit — Legato, Slide, Bend, Vibrato aus dem
 /// `Handweg` als gleichwertige Laenge — und ihr Umlauf-Filter an jeder Lage: Kette und Verlust aus der Tafel (die Lage dafuer
 /// in 0 … Buende gehalten), das Glied an Grundton und Verzug, die `gliedZielAmGrundton` auf einem Raster von `kLageRaster`
 /// Halbtoenen vorrechnet, dazwischen linear (an den Stellen des Rasters genau `filterAn`).
-class Lagelauf
+class PlacementRun
 {
 public:
     /// 34k-8d-4 (ZG8 a, GW1 a): ein Slide als Widerstand am Saitenende ueber seine Gleitdauer — in den Takten der Schleife
@@ -155,80 +155,80 @@ public:
     /// ueber ihre Phase, um `slideVerlustDb` faellt: 10 lg ⟨Π_k r(t_k)²⟩ ueber die Durchgaenge t_k einer Stelle am Ende (Abstand
     /// N = f_s / f₁ an der Lage); bei langen Fenstern gleich der Summe ueber die Umlaeufe. Hoechstens `kGleitSpitzeMax` (dann
     /// `erreicht` falsch).
-    struct Gleitfenster
+    struct GlideWindow
     {
-        long long von = 0;
-        long long bis = 0;
-        double spitze = 0.0;
-        bool erreicht = true;
+        long long from = 0;
+        long long to = 0;
+        double peak = 0.0;
+        bool reached = true;
     };
-    static constexpr double kGleitSpitzeMax = 0.999;
+    static constexpr double kGlidePeakMax = 0.999;
 
     /// `lageStart`: die Lage am Anschlag (Halbtoene ueber der leeren Saite, mit dem Versatz eines verstimmten Chors);
     /// `vorlaufFrames`: so viele Frames (Takt des Kerns) nach dem Beginn der Note setzt der Ton ein — ab dort laeuft der Weg;
     /// `slideVerlustDb`: der Verlust je Slide (34k-8d-4; 0 = keiner, wie bis 34k-8d-3).
-    Lagelauf(umlauf::Saitentafel tafel, umlauf::Saitenwerte werte, double lageStart, HandPath weg, long long vorlaufFrames,
-             double slideVerlustDb = 0.0);
+    PlacementRun(roundtrip::StringTable table, roundtrip::StringValues values, double placementStart, HandPath path, long long preRollFrames,
+             double slideLossDb = 0.0);
 
     /// Gilt der Lauf (jede Stelle des Rasters hat einen Grundton und ein Glied)?
-    [[nodiscard]] bool gilt() const { return m_gilt; }
+    [[nodiscard]] bool valid() const { return m_valid; }
     /// Die Lage beim Takt der Schleife `takt`.
-    [[nodiscard]] double lageBei(long long takt) const;
+    [[nodiscard]] double placementAt(long long tick) const;
     /// 34k-8d-3: die gegriffene Lage beim Takt `takt` — die Hand ohne Biegung und Spuren (eine kuerzere Lage heisst, die
     /// Saite wird wirklich laenger; ein Bend aendert den Zug, nicht die Laenge).
-    [[nodiscard]] double griffBei(long long takt) const;
+    [[nodiscard]] double gripAt(long long tick) const;
     /// Das Filter an der Lage (die Lage im Raster gehalten); `std::nullopt`, wenn das Glied nicht passt.
-    [[nodiscard]] std::optional<umlauf::Umlauffilter> filterAn(double lage) const;
+    [[nodiscard]] std::optional<roundtrip::RoundTripFilter> filterAn(double placement) const;
     /// Der groesste ganzzahlige Verzug, der vorkommt (der Ring muss ihn tragen).
-    [[nodiscard]] int verzugHoechstens() const { return m_verzugHoechstens; }
+    [[nodiscard]] int maxDelay() const { return m_maxDelay; }
     /// Die Laenge an der Lage, m.
-    [[nodiscard]] double laengeAn(double lage) const;
+    [[nodiscard]] double lengthAt(double placement) const;
 
     /// 34k-8d-4: die Slides als Widerstand am Saitenende (siehe `Gleitfenster`), in der Folge des Wegs.
-    [[nodiscard]] const std::vector<Gleitfenster>& gleitfenster() const { return m_gleiten; }
+    [[nodiscard]] const std::vector<GlideWindow>& glideWindows() const { return m_glides; }
     /// a(t) beim Takt `takt` (0 ausserhalb aller Fenster).
-    [[nodiscard]] double gleitDaempfung(long long takt) const;
+    [[nodiscard]] double glideDamping(long long tick) const;
     /// 34k-8d-4 (ZG8 a; Herleitung §10a): gleitet die Hand glatt (ohne Buende), haelt jeder Teilton E / ω (Pakarinen u. a. 2005)
     /// und die Schnelle waechst wie 1 / L. Das Mass m(t) = Σ ln(L vor dem Slide / L(t)), nur ueber gleitende Abschnitte (ein
     /// Legato springt, ein Bend aendert den Zug); die zurueckkehrende Welle traegt je Umlauf exp(m(t) − m(t − N)) — ueber die
     /// Umlaeufe genau L vorher / L nachher. Mit Buenden und ohne Slide 0.
-    [[nodiscard]] double gleitMass(long long takt) const;
+    [[nodiscard]] double glideMeasure(long long tick) const;
     /// Wirkt `gleitMass` irgendwo (bundlos und wenigstens ein Slide)?
-    [[nodiscard]] bool gleitetGlatt() const { return m_glatt; }
+    [[nodiscard]] bool glidesSmoothly() const { return m_smooth; }
     /// Gleitet die Hand beim Takt `takt` glatt (bundlos, in einem Slide)? Dann ruht beim Verlaengern kein neues Stueck — die
     /// Welle wird am Ende gedehnt (der Ring liest alte Takte noch einmal), den Pegel traegt `gleitMass`; die Ruhe gilt fuer
     /// Spruenge (Pull-off, Legato, Bund). `proben/2026-12-04_S236_slide_glatt.txt`: so gegen die Saite mit bewegtem Ende nach
     /// d'Alembert ≤ 0,11 dB bis 7 Halbtoene, mit Ruhe und Faktor zusammen abwaerts doppelt (−6,30 statt −3,51 dB).
-    [[nodiscard]] bool gleitetGlattBei(long long takt) const;
+    [[nodiscard]] bool glidesSmoothlyAt(long long tick) const;
     /// Der Umlauf beim Takt `takt` in Takten der Schleife: f_s / f₁ an der Lage (je `kLageSchritt` Takte). Nicht der Verzug des
     /// Rings — den Rest des Umlaufs tragen Glied und Kette des Filters. f₁ aus dem Raster der Glieder, dazwischen linear (UB1 a,
     /// S238: so wie das Glied gestimmt ist; der genaue Grundton je Block kostete am glatten Slide bis 156 % der Echtzeit).
-    [[nodiscard]] double umlaufBei(long long takt) const;
+    [[nodiscard]] double roundTripAt(long long tick) const;
 
 private:
     /// Der Frame des Wegs beim Takt der Schleife (vor dem Einsatz 0).
-    [[nodiscard]] long long frameBei(long long takt) const;
+    [[nodiscard]] long long frameAt(long long tick) const;
 
-    umlauf::Saitentafel m_tafel;
-    umlauf::Saitenwerte m_werte;
+    roundtrip::StringTable m_table;
+    roundtrip::StringValues m_values;
     double m_start = 0.0;
-    HandPath m_weg;
-    long long m_vorlauf = 0;
-    std::vector<Gleitfenster> m_gleiten;
-    bool m_glatt = false;
-    double m_von = 0.0;  ///< die erste Stelle des Rasters
-    std::vector<umlauf::GliedZiel> m_ziele;
-    int m_verzugHoechstens = 0;
-    bool m_gilt = false;
+    HandPath m_path;
+    long long m_preRoll = 0;
+    std::vector<GlideWindow> m_glides;
+    bool m_smooth = false;
+    double m_from = 0.0;  ///< die erste Stelle des Rasters
+    std::vector<roundtrip::TermTarget> m_targets;
+    int m_maxDelay = 0;
+    bool m_valid = false;
 };
 
 /// 34k-8d (ZG7 a): ein Punkt im Ring nahe am Steg — die Hand als Widerstand R an der Saite. Die Welle laeuft vom Steg bis zum
 /// letzten Punkt als reiner Verzug auf ganzen Takten (ohne Dispersion und Verlust), an jedem Punkt geht sie mit −ρ / (2 + ρ)
 /// zurueck und mit 2 / (2 + ρ) durch (Pakarinen 2005; Herleitung §10a); der Rest des Rings traegt das ganze Umlauf-Filter, der
 /// Umlauf bleibt ohne Widerstand genau der der Saite. Die Quelle des Zupfs speist hinter dem letzten Punkt ein.
-struct Ringpunkt
+struct RingPoint
 {
-    std::size_t takte = 1;  ///< Abstand vom Steg in Takten der Schleife (ein Weg), streng steigend, ≥ 1
+    std::size_t ticks = 1;  ///< Abstand vom Steg in Takten der Schleife (ein Weg), streng steigend, ≥ 1
     double rho = 0.0;       ///< ρ = R / z₀ (≥ 0)
 };
 
@@ -237,82 +237,82 @@ struct Ringpunkt
 /// der Mitte, wo die Welle am Ende umkehrt: die aelteren `alt` / 2 Takte ruecken um `neu` − `alt` nach hinten, dazwischen null;
 /// gelesen wird danach `neu` Takte dahinter. Ohne das liest der Ring alte Takte noch einmal (einzelne Teiltoene bis ±6 dB).
 /// Verlangt `alt` < `neu` < Groesse des Rings.
-void ruheInDieMitte(std::vector<double>& ring, std::size_t stelle, std::size_t alt, std::size_t neu, std::size_t davor = 0);
+void restIntoCenter(std::vector<double>& ring, std::size_t position, std::size_t old, std::size_t fresh, std::size_t before = 0);
 
 /// Eine Saite in der Schleife.
-struct SchleifenSaite
+struct LoopString
 {
-    umlauf::Saitenwerte werte;
-    double laenge = 0.0;            ///< schwingende Laenge, m
-    umlauf::Umlauffilter filter;    ///< mit gestimmtem Glied (N ≥ 1)
-    long long daempferAb = -1;      ///< ZN1 a: ab diesem Frame (Takt des Kerns) setzt der Daempfer an; −1 = keiner
-    long long daempferRampe = 0;    ///< so viele Frames (Takt des Kerns) bis zum vollen Leitwert (0 = sofort)
-    double daempferLeitwert = 0.0;  ///< G = 1/R am Ende der Rampe, m/(N s)
-    double sattelWiderstand = 0.0;  ///< Lautenzug: R, N s/m (0 = starrer Sattel)
-    double sattelAbstand = 0.0005;  ///< Lautenzug: a, m vom Sattel
-    std::size_t punkt = 0;          ///< welcher Stegpunkt des Auftrags
-    bool gezupft = true;            ///< falsch: schwingt nur mit (keine Quelle)
+    roundtrip::StringValues values;
+    double length = 0.0;            ///< schwingende Laenge, m
+    roundtrip::RoundTripFilter filter;    ///< mit gestimmtem Glied (N ≥ 1)
+    long long damperStart = -1;      ///< ZN1 a: ab diesem Frame (Takt des Kerns) setzt der Daempfer an; −1 = keiner
+    long long damperRamp = 0;    ///< so viele Frames (Takt des Kerns) bis zum vollen Leitwert (0 = sofort)
+    double damperConductance = 0.0;  ///< G = 1/R am Ende der Rampe, m/(N s)
+    double nutResistance = 0.0;  ///< Lautenzug: R, N s/m (0 = starrer Sattel)
+    double nutDistance = 0.0005;  ///< Lautenzug: a, m vom Sattel
+    std::size_t point = 0;          ///< welcher Stegpunkt des Auftrags
+    bool plucked = true;            ///< falsch: schwingt nur mit (keine Quelle)
     /// 34k-8c: die Lage ueber die Zeit (`nullptr` = fest, wie bisher); `filter` gilt dann nur fuer die Quelle, die Schleife
     /// nimmt je `kLageSchritt` Takte das Filter an der Lage
-    std::shared_ptr<const Lagelauf> lage = nullptr;
+    std::shared_ptr<const PlacementRun> placement = nullptr;
     /// 34k-8d (ZG7 a): Punkte im Ring nahe am Steg (leer = keine, wie bisher); nicht zusammen mit dem Lautenzug
-    std::vector<Ringpunkt> punkte;
+    std::vector<RingPoint> points;
 };
 
 /// ZN1 a: der Leitwert G, mit dem eine Saite (Wellenwiderstand `z0`, `umlaeufe` Umlaeufe je Sekunde — ihr Grundton) ueber
 /// eine lineare Rampe von 0 auf G in `sekunden` um 60 dB faellt: f₁ τ ∫₀¹ ln((1 − a x) / (1 + a x)) dx = −ln 1000 mit
 /// a = Z₀ G, geschlossen ∫ = −[(1 − a) ln(1 − a) + (1 + a) ln(1 + a)] / a, nach a halbiert. Reichen die Umlaeufe auch mit
 /// a → 1 nicht (f₁ τ < 4,98), gilt a = 0,999.
-[[nodiscard]] double leitwertFuerAbklingen(double z0, double umlaeufe, double sekunden);
+[[nodiscard]] double conductanceForDecay(double z0, double roundTrips, double seconds);
 
 /// Der Daempfer an einem Stegpunkt: φ_rms senkrecht und die Gewichte φ² je Mitte.
-struct Daempfer
+struct Damper
 {
-    double streuung = 0.0;
-    std::array<double, kDaempferMitten.size()> gewichte{};
+    double spread = 0.0;
+    std::array<double, kDamperCenters.size()> weights{};
 };
 
 /// GZ5-1 a: die Gewichte des Daempfers aus der Dichte des statistischen Teils und φ_rms senkrecht (wie `daempfer` des
 /// Bezugs: Raster 0,5–4,5 kHz und 5,25–20 kHz in 250 Hz, unter `vonHz` Ziel 0 mit Gewicht 3). Ohne Dichte alle 0.
-[[nodiscard]] Daempfer daempferAn(const Bridge::Density& dichte, double streuung);
+[[nodiscard]] Damper damperAt(const Bridge::Density& density, double spread);
 
 /// Die Wellenzahl k und die Impedanz z₀ = T k / ω der Saite bei komplexer Kreisfrequenz ω − i s₀ (VL7 a, wie
 /// `wellen_kausal` des Bezugs): k′(T′, EI′) fortgesetzt plus `umlauf::kausalerVerlustAuf(saite, s₀)` — der Verlust
 /// samt seiner Dispersion als eine analytische Funktion auf der Geraden.
-struct Welle
+struct Wave
 {
     std::complex<double> k, z0;
     /// der verlustfreie Teil der Impedanz T′ k_vf / ω und sein Grenzwert fuer lange Wellen √(T′ μ) (ZT1 a: die Quelle
     /// nimmt den Anteil der Steife heraus, den die Saite am Steg mit festem z nicht traegt)
-    std::complex<double> zVerlustfrei;
-    double zLang = 0.0;
+    std::complex<double> zLossless;
+    double zLongWave = 0.0;
     /// der Anteil der Steife am Zug x = EI′ k_vf² / T′ (ZI1 a: die Kraft der gelenkigen steifen Saite am Steg)
-    std::complex<double> steife;
+    std::complex<double> stiffness;
 };
-[[nodiscard]] Welle welleBei(const umlauf::Saitenwerte& saite, double laenge, std::complex<double> omega);
+[[nodiscard]] Wave waveAt(const roundtrip::StringValues& stringIndex, double length, std::complex<double> omega);
 /// Dasselbe mit den Merkwerten der Saite in der Hand (`kausalerVerlustAuf(saite, s₀)` mit s₀ = −Im ω,
 /// `kausalAngepasst(saite, laenge)`) — fuer viele ω derselben Saite (RK2 a), Bit fuer Bit wie oben.
-[[nodiscard]] Welle welleBei(const umlauf::Saitenwerte& saite, std::complex<double> omega, const umlauf::KausalerVerlustAufGerade& verlust,
-                             const umlauf::KausalAngepasst& angepasst);
+[[nodiscard]] Wave waveAt(const roundtrip::StringValues& stringIndex, std::complex<double> omega, const roundtrip::CausalLossOnStraightLine& loss,
+                             const roundtrip::CausallyFitted& fitted);
 
 /// Das Quellfilter kausal (VL2 a, VL5 a): die Antwort h je Takt (kQuelleLaenge Werte) des minimalphasigen Filters mit
 /// dem Betrag 10^(p lb(max(f, 20 Hz) / 1 kHz) / 20) (die Neigung je Stufe, p = Stufe · k in dB je Oktave um 1 kHz) mal der
 /// Bandgrenze (kBandDurchlass, kBandBodenDb). Je p einmal gerechnet, geteilt.
-[[nodiscard]] std::shared_ptr<const std::vector<double>> quellfilterKausal(double neigungDb);
+[[nodiscard]] std::shared_ptr<const std::vector<double>> causalSourceFilter(double tiltDb);
 
 /// Die Reflexion am Sattel mit einem Daempfer R im Abstand a davor, auf die Sattelebene bezogen (wie `sattel` der Probe S200):
 /// (z₀ − z_l) / (z₀ + z_l) e^(2 i k a), z_l = R + z₀ / (i tan k a); ohne Daempfer (R = 0) −1.
-[[nodiscard]] std::complex<double> sattelBei(std::complex<double> k, std::complex<double> z0, double widerstand, double abstand);
+[[nodiscard]] std::complex<double> nutAt(std::complex<double> k, std::complex<double> z0, double resistance, double distance);
 
 /// Dieselbe Reflexion im Takt der Schleife (siehe Kopf, Lautenzug): `vorziehen` Takte vom Ring, dann `schritt`.
-struct Sattelfilter
+struct NutFilter
 {
-    std::size_t vorziehen = 0;          ///< m
+    std::size_t advance = 0;          ///< m
     double b0 = 1.0, b1 = 0.0, a1 = 0.0;  ///< −F
     double g = 0.0;                     ///< der Allpass
     double fx = 0.0, fy = 0.0, ax = 0.0, ay = 0.0;
 
-    double schritt(double x)
+    double step(double x)
     {
         fy = b0 * x + b1 * fx - a1 * fy;
         fx = x;
@@ -321,77 +321,77 @@ struct Sattelfilter
         return ay;
     }
 };
-[[nodiscard]] Sattelfilter sattelfilterFuer(const umlauf::Saitenwerte& saite, double widerstand, double abstand);
+[[nodiscard]] NutFilter nutFilterFor(const roundtrip::StringValues& stringIndex, double resistance, double distance);
 
 /// Die Quelle g einer Saite am Steg im Takt der Schleife (ohne Aufteilung auf die Polarisationen), `frames` Werte bei
 /// kSchleifenRate, der Ton ab `vorlauf` Sekunden (siehe Kopf); ab der halben FFT (kQuelleLaenge / 2) null. Mit
 /// `sattelWiderstand` > 0 spiegelt der Sattel mit Lautenzug.
-[[nodiscard]] std::vector<double> quelleImTakt(const umlauf::Saitenwerte& saite, double laenge, const Zupfangabe& zupf,
-                                               std::size_t frames, double vorlauf, double sattelWiderstand = 0.0,
-                                               double sattelAbstand = 0.0005);
+[[nodiscard]] std::vector<double> sourceInTick(const roundtrip::StringValues& stringIndex, double length, const PluckSpec& pluck,
+                                               std::size_t frames, double preRoll, double nutResistance = 0.0,
+                                               double nutDistance = 0.0005);
 
 /// Ein Zupf an einer Saite eines Auftrags (BZ1 a: mehrere Noten in einer Schleife).
-struct Zupfung
+struct PluckEvent
 {
-    std::size_t saite = 0;  ///< welche Saite des Auftrags
-    Zupfangabe zupf;
-    long long beginn = 0;   ///< Frame im Takt des Kerns (≥ 0); der Ton setzt `vorlauf` danach ein
-    double laenge = 0.0;    ///< 34k-8d-3: die Laenge der Saite fuer diese Quelle, m (0 = die der Saite; Legato in einer Kette)
+    std::size_t stringIndex = 0;  ///< welche Saite des Auftrags
+    PluckSpec pluck;
+    long long start = 0;   ///< Frame im Takt des Kerns (≥ 0); der Ton setzt `vorlauf` danach ein
+    double length = 0.0;    ///< 34k-8d-3: die Laenge der Saite fuer diese Quelle, m (0 = die der Saite; Legato in einer Kette)
 };
 
 /// Was die Schleife rechnet.
-struct Schleifenauftrag
+struct LoopJob
 {
-    std::vector<SchleifenSaite> saiten;  ///< je Saite ihr Stegpunkt (ein Chor: am selben, zusammen gezupft)
-    Zupfangabe zupf;                     ///< an jeder Saite mit `gezupft`, ab Frame 0 (wenn `zupfe` leer ist)
-    std::vector<Zupfung> zupfe;          ///< BZ1 a: statt `zupf` je Zupf Saite und Beginn (`gezupft` zaehlt dann nicht)
-    const Bridge* steg = nullptr;          ///< die Moden und die Dichte
-    std::vector<const Bridge::Point*> punkte;  ///< die Stegpunkte (verschieden), auf die `SchleifenSaite::punkt` zeigt
+    std::vector<LoopString> strings;  ///< je Saite ihr Stegpunkt (ein Chor: am selben, zusammen gezupft)
+    PluckSpec pluck;                     ///< an jeder Saite mit `gezupft`, ab Frame 0 (wenn `zupfe` leer ist)
+    std::vector<PluckEvent> plucks;          ///< BZ1 a: statt `zupf` je Zupf Saite und Beginn (`gezupft` zaehlt dann nicht)
+    const Bridge* bridge = nullptr;          ///< die Moden und die Dichte
+    std::vector<const Bridge::Point*> points;  ///< die Stegpunkte (verschieden), auf die `SchleifenSaite::punkt` zeigt
     std::size_t frames = 0;              ///< im Takt des Kerns (die Schleife rechnet kUeberabtastung-mal so viele)
-    double vorlauf = 0.0;                ///< s
-    double stossImpuls = 0.0;            ///< Tastenstoss, N s (0 = keiner), am ersten Stegpunkt senkrecht
-    double stossBreite = 0.0004;         ///< Standardabweichung des Gauss, s
+    double preRoll = 0.0;                ///< s
+    double impulseMomentum = 0.0;            ///< Tastenstoss, N s (0 = keiner), am ersten Stegpunkt senkrecht
+    double impulseWidth = 0.0004;         ///< Standardabweichung des Gauss, s
     /// LS3-2 a, LS3-2-1 a (S254): an Stegpunkten ohne gezupfte Saite (nur mitschwingende) koppeln nur die Moden bis hierher, Hz;
     /// unendlich = alle (wie vorher)
-    double mitschwingenBisHz = std::numeric_limits<double>::infinity();
+    double sympatheticToHz = std::numeric_limits<double>::infinity();
 };
 
 /// Die Stegkraft, je Frame im Takt des Kerns.
-struct Schleifenkraft
+struct LoopForce
 {
     /// An einem Stegpunkt.
-    struct Punkt
+    struct Point
     {
-        std::vector<double> senkrecht;  ///< Summe ueber die Saiten am Punkt und Tastenstoss, senkrecht zur Decke (der Ausgang)
+        std::vector<double> vertical;  ///< Summe ueber die Saiten am Punkt und Tastenstoss, senkrecht zur Decke (der Ausgang)
         std::vector<double> parallel;   ///< Summe ueber die Saiten am Punkt, parallel zur Decke
-        Daempfer daempfer;
+        Damper damper;
     };
-    std::vector<Punkt> punkte;  ///< wie `Schleifenauftrag::punkte`
+    std::vector<Point> points;  ///< wie `Schleifenauftrag::punkte`
 };
 
 /// Rechnet die Schleife (siehe Kopf). Wirft `std::invalid_argument`, wenn Saiten, Steg oder Punkte fehlen, ein Punkt
 /// nicht so viele Formwerte wie der Steg Moden traegt, eine Saite auf keinen Punkt zeigt, ein Filter N < 1 hat oder der
 /// Lautenzug mehr Takte vorzieht, als der Ring traegt (N ≤ m), oder die Punkte im Ring nicht passen (nicht streng steigend ab
 /// 1, ρ < 0, N ≤ 2 · Abstand des letzten, zusammen mit dem Lautenzug).
-[[nodiscard]] Schleifenkraft rechneSchleife(const Schleifenauftrag& auftrag);
+[[nodiscard]] LoopForce computeLoop(const LoopJob& job);
 
 /// Dieselbe Schleife in Stuecken (NK1 a, S229): jeder Aufruf von `weiter` rechnet die naechsten Frames. Zusammen Bit fuer Bit
 /// wie `rechneSchleife` ueber die ganze Laenge, gleich wie sie geteilt ist (die Quelle hat eine feste FFT, VL3 a;
 /// `Schleifenauftrag::frames` zaehlt hier nicht). Steg und Punkte des Auftrags werden nur beim Bauen gelesen.
-class Schleife
+class Loop
 {
 public:
     /// Wirft wie `rechneSchleife`, dazu, wenn ein Zupf auf keine Saite zeigt oder vor Frame 0 beginnt.
-    explicit Schleife(const Schleifenauftrag& auftrag);
-    ~Schleife();
-    Schleife(Schleife&&) noexcept;
-    Schleife& operator=(Schleife&&) noexcept;
+    explicit Loop(const LoopJob& job);
+    ~Loop();
+    Loop(Loop&&) noexcept;
+    Loop& operator=(Loop&&) noexcept;
 
-    [[nodiscard]] Schleifenkraft weiter(std::size_t frames);
+    [[nodiscard]] LoopForce advance(std::size_t frames);
 
 private:
-    struct Zustand;
-    std::unique_ptr<Zustand> m_z;
+    struct State;
+    std::unique_ptr<State> m_z;
 };
 
 }  // namespace lumi::kern::zupf

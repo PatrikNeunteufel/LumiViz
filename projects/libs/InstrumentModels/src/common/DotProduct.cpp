@@ -16,21 +16,21 @@ namespace
 {
 
 /// Die 16 Teilsummen zusammen: je Lane k (s[k] + s[4+k]) + (s[8+k] + s[12+k]), dann (t0 + t1) + (t2 + t3).
-double zusammen(const double* s)
+double horizontalSum(const double* s)
 {
     double t[4];
     for (int k = 0; k < 4; ++k) t[k] = (s[k] + s[4 + k]) + (s[8 + k] + s[12 + k]);
     return (t[0] + t[1]) + (t[2] + t[3]);
 }
 
-double skalar(const double* a, const double* b, std::size_t n)
+double scalarProduct(const double* a, const double* b, std::size_t n)
 {
     double s[16] = {};
     std::size_t j = 0;
     for (; j + 16 <= n; j += 16)
         for (std::size_t k = 0; k < 16; ++k) s[k] += a[j + k] * b[j + k];
     for (; j < n; ++j) s[0] += a[j] * b[j];
-    return zusammen(s);
+    return horizontalSum(s);
 }
 
 #if defined(LUMI_X64)
@@ -52,49 +52,49 @@ LUMI_AVX double avx(const double* a, const double* b, std::size_t n)
     _mm256_store_pd(s + 8, s2);
     _mm256_store_pd(s + 12, s3);
     for (; j < n; ++j) s[0] += a[j] * b[j];
-    return zusammen(s);
+    return horizontalSum(s);
 }
 #endif
 
-void mischeSkalar(const double* x, const double* y, double a, double* aus, std::size_t n)
+void mixScalar(const double* x, const double* y, double a, double* out, std::size_t n)
 {
-    for (std::size_t j = 0; j < n; ++j) aus[j] = x[j] + a * (y[j] - x[j]);
+    for (std::size_t j = 0; j < n; ++j) out[j] = x[j] + a * (y[j] - x[j]);
 }
 
 #if defined(LUMI_X64)
-LUMI_AVX void mischeAvx(const double* x, const double* y, double a, double* aus, std::size_t n)
+LUMI_AVX void mixAvx(const double* x, const double* y, double a, double* out, std::size_t n)
 {
     const __m256d av = _mm256_set1_pd(a);
     std::size_t j = 0;
     for (; j + 4 <= n; j += 4)
     {
         const __m256d xv = _mm256_loadu_pd(x + j);
-        _mm256_storeu_pd(aus + j, _mm256_add_pd(xv, _mm256_mul_pd(av, _mm256_sub_pd(_mm256_loadu_pd(y + j), xv))));
+        _mm256_storeu_pd(out + j, _mm256_add_pd(xv, _mm256_mul_pd(av, _mm256_sub_pd(_mm256_loadu_pd(y + j), xv))));
     }
-    for (; j < n; ++j) aus[j] = x[j] + a * (y[j] - x[j]);
+    for (; j < n; ++j) out[j] = x[j] + a * (y[j] - x[j]);
 }
 #endif
 
 }  // namespace
 
-void mischeLinear(const double* x, const double* y, double a, double* aus, std::size_t n)
+void mixLinear(const double* x, const double* y, double a, double* out, std::size_t n)
 {
 #if defined(LUMI_X64)
-    if (taktMitAvx())
+    if (tickWithAvx())
     {
-        mischeAvx(x, y, a, aus, n);
+        mixAvx(x, y, a, out, n);
         return;
     }
 #endif
-    mischeSkalar(x, y, a, aus, n);
+    mixScalar(x, y, a, out, n);
 }
 
-double skalarprodukt(const double* a, const double* b, std::size_t n)
+double dotProduct(const double* a, const double* b, std::size_t n)
 {
 #if defined(LUMI_X64)
-    if (taktMitAvx()) return avx(a, b, n);
+    if (tickWithAvx()) return avx(a, b, n);
 #endif
-    return skalar(a, b, n);
+    return scalarProduct(a, b, n);
 }
 
 }  // namespace lumi::kern

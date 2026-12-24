@@ -40,7 +40,7 @@
 #include <utility>
 #include <vector>
 
-namespace lumi::messung
+namespace lumi::measure
 {
 
 /// Eine dichte Matrix, zeilenweise; und a·x = b nach Gauss mit Spaltenpivot (eine Spalte ohne Pivot bekommt x = 0) —
@@ -48,69 +48,69 @@ namespace lumi::messung
 using core_models::Matrix;
 using core_models::solve;
 
-double quadratsumme(const std::vector<double>& r);
+double sumOfSquares(const std::vector<double>& r);
 
 /// Die Diagonale von JᵀJ — je Parameter, wie stark die Residuen auf ihn antworten.
-std::vector<double> diagonaleJtJ(const Matrix& j);
+std::vector<double> diagonalJtJ(const Matrix& j);
 
 /// Der Schritt δ aus (JᵀJ + λ·diag(JᵀJ))·δ = −Jᵀr; eine Diagonale von null wird fuer die Daempfung auf ein Billionstel
 /// der groessten gehoben (sonst bliebe die Matrix bei einem Parameter ohne Wirkung singulaer).
-std::vector<double> lmSchritt(const Matrix& j, const std::vector<double>& r, double lambda);
+std::vector<double> lmStep(const Matrix& j, const std::vector<double>& r, double lambda);
 
 /// Der Schritt nur fuer die Parameter mit `frei[p]` (A3): die uebrigen fallen aus dem Gleichungssystem (Spalte
 /// gestrichen) und bekommen 0. Sind alle frei, bitgleich `lmSchritt(j, r, lambda)`.
-std::vector<double> lmSchritt(const Matrix& j, const std::vector<double>& r, double lambda, const std::vector<bool>& frei);
+std::vector<double> lmStep(const Matrix& j, const std::vector<double>& r, double lambda, const std::vector<bool>& free);
 
 /// Grenzen und Ende je Parameter (in der Koordinate der Suche).
-struct LmRaum
+struct LmSpace
 {
-    std::vector<double> unten;
-    std::vector<double> oben;
+    std::vector<double> bottom;
+    std::vector<double> top;
     /// Ein Schritt darunter gilt als klein; sind alle klein, endet die Suche.
-    std::vector<double> ende;
+    std::vector<double> end;
 };
 
-struct LmEinstellungen
+struct LmSettings
 {
     double lambdaStart = 1e-3;
-    double lambdaFaktor = 10.0;
-    int iterationenHoechstens = 20;
-    int versucheHoechstens = 10;
+    double lambdaFactor = 10.0;
+    int maxIterations = 20;
+    int maxAttempts = 10;
     /// A3 (nur `levenbergMarquardtJeBlock`): ein Parameter mit weniger Wirkung √diag(JᵀJ) · Bereich (in Toleranzen)
     /// bekommt keinen Schritt (SP3 a, Lesart Claude S162; Wert aus 7.5.10 `kNichtAufgeloest`).
-    double wirkungMindestens = 0.1;
+    double minEffect = 0.1;
 };
 
 /// Was eine Iteration getan hat (fuer Bericht und Dateien).
 struct LmIteration
 {
-    int nummer = 0;
+    int index = 0;
     std::vector<double> x;    ///< nach der Iteration
     std::vector<double> r;
     double rest = 0.0;
-    double restVorher = 0.0;
-    double lambdaVorher = 0.0;
+    double residualBefore = 0.0;
+    double lambdaBefore = 0.0;
     double lambda = 0.0;      ///< nach der Iteration
-    int versuche = 0;         ///< ausgewertete Schritte
-    int verworfen = 0;
-    bool angenommen = false;
-    double schrittAnteil = 0.0;  ///< groesster |Schritt| / ende ueber die Parameter (< 1: klein)
-    std::vector<double> diagonale;  ///< von JᵀJ am Punkt vor dem Schritt
-    std::vector<std::size_t> anGrenze;
-    int auswertungenResiduen = 0;
-    std::string ende;  ///< leer, solange die Suche weiterlaeuft
+    int attempts = 0;         ///< ausgewertete Schritte
+    int discarded = 0;
+    bool accepted = false;
+    double stepShare = 0.0;  ///< groesster |Schritt| / ende ueber die Parameter (< 1: klein)
+    std::vector<double> diagonal;  ///< von JᵀJ am Punkt vor dem Schritt
+    std::vector<std::size_t> atLimit;
+    int residualEvaluations = 0;
+    std::string end;  ///< leer, solange die Suche weiterlaeuft
 };
 
-struct LmErgebnis
+struct LmResult
 {
     std::vector<double> x;
     std::vector<double> r;
     double rest = 0.0;
     double lambda = 0.0;
-    int iterationen = 0;
-    int auswertungen = 0;  ///< Auswertungen der Residuen (ohne die der Jacobi-Matrix)
-    std::vector<std::size_t> anGrenze;
-    std::string ende;
+    int iterations = 0;
+    int evaluations = 0;  ///< Auswertungen der Residuen (ohne die der Jacobi-Matrix)
+    std::vector<std::size_t> atLimit;
+    std::string end;
 };
 
 /// Wo die Suche beginnt: am Punkt `x` mit `lambda`, nach `iteration` schon gelaufenen Iterationen; `r` (wenn nicht leer)
@@ -129,33 +129,33 @@ struct LmStart
     std::vector<double> r;
 };
 
-using LmResiduen = std::function<std::vector<double>(const std::vector<double>&)>;
+using LmResiduals = std::function<std::vector<double>(const std::vector<double>&)>;
 using LmJacobi = std::function<Matrix(const std::vector<double>& x, const std::vector<double>& r)>;
-using LmBeobachter = std::function<void(const LmIteration&)>;
+using LmObserver = std::function<void(const LmIteration&)>;
 
-std::vector<double> klemmeIn(const LmRaum& raum, std::vector<double> x);
+std::vector<double> clampInto(const LmSpace& space, std::vector<double> x);
 
-std::vector<std::size_t> anGrenzeIn(const LmRaum& raum, const std::vector<double>& x);
+std::vector<std::size_t> atLimitIn(const LmSpace& space, const std::vector<double>& x);
 
 /// Levenberg–Marquardt mit Grenzen (s. Dateikopf).
-LmErgebnis levenbergMarquardt(const LmResiduen& residuen, const LmJacobi& jacobi, const LmStart& start, const LmRaum& raum,
-                                     const LmEinstellungen& einst = {}, const LmBeobachter& beobachter = {});
+LmResult levenbergMarquardt(const LmResiduals& residuals, const LmJacobi& jacobi, const LmStart& start, const LmSpace& space,
+                                     const LmSettings& settings = {}, const LmObserver& observer = {});
 
 /// Viele Punkte auf einmal ausgewertet (die Toene eines Aufrufs teilen sich einen Pool).
-using LmResiduenViele = std::function<std::vector<std::vector<double>>(const std::vector<std::vector<double>>&)>;
+using LmResidualsMany = std::function<std::vector<std::vector<double>>(const std::vector<std::vector<double>>&)>;
 
 /// Der Schritt der finiten Differenz je Parameter: `mass[j]`, nach unten gerichtet, wo der Schritt nach oben die Grenze
 /// ueberschritte.
-std::vector<double> differenzSchritte(const LmRaum& raum, const std::vector<double>& x, const std::vector<double>& mass);
+std::vector<double> differenceSteps(const LmSpace& space, const std::vector<double>& x, const std::vector<double>& mass);
 
 /// Die Jacobi-Matrix je Gruppe: je Gruppe eine Auswertung mit allen ihren Parametern um h ausgelenkt; die Spalte eines
 /// Parameters traegt nur seine Zeilen (`zeilen[j]`), sonst null. Alle Gruppen in einem Aufruf von `viele`.
-Matrix jacobiJeGruppe(const LmResiduenViele& viele, const std::vector<double>& x, const std::vector<double>& r,
-                             const std::vector<std::vector<std::size_t>>& gruppen, const std::vector<double>& h,
-                             const std::vector<std::vector<std::size_t>>& zeilen);
+Matrix jacobiPerGroup(const LmResidualsMany& many, const std::vector<double>& x, const std::vector<double>& r,
+                             const std::vector<std::vector<std::size_t>>& groups, const std::vector<double>& h,
+                             const std::vector<std::vector<std::size_t>>& rows);
 
 /// Die Jacobi-Matrix einzeln: je Parameter eine Auswertung, alle Zeilen (zum Vergleich mit `jacobiJeGruppe`).
-Matrix jacobiEinzeln(const LmResiduenViele& viele, const std::vector<double>& x, const std::vector<double>& r, const std::vector<double>& h);
+Matrix jacobiSingly(const LmResidualsMany& many, const std::vector<double>& x, const std::vector<double>& r, const std::vector<double>& h);
 
 // ---- 7.5.12 (A2, A3): je Block ----------------------------------------------------------------------------------
 
@@ -167,77 +167,77 @@ struct LmBlock
 
 /// Die Residuen der Bloecke `bloecke` an jedem der `punkte`, flach: Eintrag p · bloecke.size() + k gehoert zu
 /// `punkte[p]` und `bloecke[k]`.
-using LmResiduenBloecke =
-    std::function<std::vector<std::vector<double>>(const std::vector<std::vector<double>>& punkte, const std::vector<std::size_t>& bloecke)>;
+using LmResidualsBlocks =
+    std::function<std::vector<std::vector<double>>(const std::vector<std::vector<double>>& points, const std::vector<std::size_t>& blocks)>;
 
 /// Was ein Block in einer Iteration getan hat.
-struct LmBlockSchritt
+struct LmBlockStep
 {
-    bool aktiv = false;  ///< in dieser Iteration gerechnet
-    double restVorher = 0.0;
+    bool active = false;  ///< in dieser Iteration gerechnet
+    double residualBefore = 0.0;
     double rest = 0.0;
-    double lambdaVorher = 0.0;
+    double lambdaBefore = 0.0;
     double lambda = 0.0;
-    int versuche = 0;
-    int verworfen = 0;
-    bool angenommen = false;
-    double schrittAnteil = 0.0;
-    std::vector<double> diagonale;         ///< von JᵀJ des Blocks, je Parameter des Blocks
-    std::vector<std::size_t> ohneWirkung;  ///< Parameter (Indizes in x) ohne Schritt nach A3
-    std::string ende;                      ///< leer, solange der Block weiterlaeuft
+    int attempts = 0;
+    int discarded = 0;
+    bool accepted = false;
+    double stepShare = 0.0;
+    std::vector<double> diagonal;         ///< von JᵀJ des Blocks, je Parameter des Blocks
+    std::vector<std::size_t> withoutEffect;  ///< Parameter (Indizes in x) ohne Schritt nach A3
+    std::string end;                      ///< leer, solange der Block weiterlaeuft
 };
 
 /// Was eine Iteration ueber alle Bloecke getan hat.
-struct LmIterationBloecke
+struct LmIterationBlocks
 {
-    int nummer = 0;
+    int index = 0;
     std::vector<double> x;  ///< nach der Iteration
-    std::vector<LmBlockSchritt> bloecke;
-    int auswertungen = 0;  ///< Punkte × Bloecke dieser Iteration, mit denen der Jacobi-Matrix
+    std::vector<LmBlockStep> blocks;
+    int evaluations = 0;  ///< Punkte × Bloecke dieser Iteration, mit denen der Jacobi-Matrix
 };
 
 /// Der Stand eines Blocks.
-struct LmBlockStand
+struct LmBlockStatus
 {
     std::vector<double> r;
     double rest = 0.0;
     double lambda = 0.0;
-    int iterationen = 0;
-    int auswertungen = 0;  ///< wie `LmErgebnis::auswertungen`: Residuen dieses Blocks ohne die der Jacobi-Matrix
-    std::string ende;
-    std::vector<double> diagonale;         ///< aus der letzten Iteration
-    std::vector<std::size_t> ohneWirkung;  ///< aus der letzten Iteration
+    int iterations = 0;
+    int evaluations = 0;  ///< wie `LmErgebnis::auswertungen`: Residuen dieses Blocks ohne die der Jacobi-Matrix
+    std::string end;
+    std::vector<double> diagonal;         ///< aus der letzten Iteration
+    std::vector<std::size_t> withoutEffect;  ///< aus der letzten Iteration
 };
 
-struct LmErgebnisBloecke
+struct LmResultBlocks
 {
     std::vector<double> x;
-    std::vector<LmBlockStand> bloecke;
-    int iterationen = 0;   ///< gemeinsame Iterationen (die Nummer der Dateien)
-    int auswertungen = 0;  ///< Punkte × Bloecke, mit denen der Jacobi-Matrix
-    std::vector<std::size_t> anGrenze;
+    std::vector<LmBlockStatus> blocks;
+    int iterations = 0;   ///< gemeinsame Iterationen (die Nummer der Dateien)
+    int evaluations = 0;  ///< Punkte × Bloecke, mit denen der Jacobi-Matrix
+    std::vector<std::size_t> atLimit;
 };
 
 /// Wo die Suche je Block beginnt (Wiederaufnahme): leere Listen heissen `lambdaStart`, 0 Iterationen, aktiv.
-struct LmStartBloecke
+struct LmStartBlocks
 {
-    LmStartBloecke() = default;
-    LmStartBloecke(std::vector<double> x_) : x(std::move(x_)) {}
+    LmStartBlocks() = default;
+    LmStartBlocks(std::vector<double> x_) : x(std::move(x_)) {}
 
     std::vector<double> x;
-    int nummer = 0;  ///< gemeinsame Iterationen schon gelaufen
+    int index = 0;  ///< gemeinsame Iterationen schon gelaufen
     std::vector<double> lambda;
     std::vector<int> iteration;
-    std::vector<std::string> ende;
+    std::vector<std::string> end;
 };
 
-using LmBeobachterBloecke = std::function<void(const LmIterationBloecke&)>;
+using LmObserverBlocks = std::function<void(const LmIterationBlocks&)>;
 
 /// Levenberg–Marquardt je Block (s. Dateikopf): `gruppen` sind die Gruppen der finiten Differenz (in jedem Block
 /// hoechstens ein Parameter je Gruppe), `differenz` der Schritt je Parameter (`differenzSchritte`).
-LmErgebnisBloecke levenbergMarquardtJeBlock(const LmResiduenBloecke& residuen, const std::vector<LmBlock>& bloecke,
-                                                   const std::vector<std::vector<std::size_t>>& gruppen, const std::vector<double>& differenz,
-                                                   const LmStartBloecke& start, const LmRaum& raum, const LmEinstellungen& einst = {},
-                                                   const LmBeobachterBloecke& beobachter = {});
+LmResultBlocks levenbergMarquardtJeBlock(const LmResidualsBlocks& residuals, const std::vector<LmBlock>& blocks,
+                                                   const std::vector<std::vector<std::size_t>>& groups, const std::vector<double>& difference,
+                                                   const LmStartBlocks& start, const LmSpace& space, const LmSettings& settings = {},
+                                                   const LmObserverBlocks& observer = {});
 
 }  // namespace lumi::messung

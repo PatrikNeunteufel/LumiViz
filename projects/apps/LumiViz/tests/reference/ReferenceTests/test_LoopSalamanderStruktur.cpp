@@ -36,7 +36,7 @@
 #include <string>
 #include <vector>
 
-using namespace lumi::messung;
+using namespace lumi::measure;
 
 namespace
 {
@@ -46,37 +46,37 @@ const std::filesystem::path kZielDatei = "projects/apps/LumiViz/tests/common/Tes
 
 /// Ein Teilton von Hand: zwei Stufen (T60 `t1` bis `knickS`, dann `t2`) in dB, darueber eine Schwebung `fHz` mit
 /// `tiefeDb` Spitze zu Spitze, `dauerS` lang im Schritt 10 ms; der Boden tief unten, der Bereich der ganze Ton.
-Teilton synthetisch(double t1, double t2, double knickS, double tiefeDb, double fHz, double dauerS, double schrittS = 0.01)
+Partial synthetisch(double t1, double t2, double knickS, double tiefeDb, double fHz, double dauerS, double schrittS = 0.01)
 {
-    Teilton t;
+    Partial t;
     t.k = 1;
-    t.frequenz = 220.0;
+    t.frequency = 220.0;
     const auto n = static_cast<std::size_t>(std::lround(dauerS / schrittS));
     for (std::size_t i = 0; i < n; ++i)
     {
         const double zeit = static_cast<double>(i) * schrittS;
         double l = zeit < knickS ? -60.0 / t1 * zeit : -60.0 / t1 * knickS - 60.0 / t2 * (zeit - knickS);
         l += 0.5 * tiefeDb * std::sin(2.0 * std::numbers::pi * fHz * zeit);
-        t.pegelDb.push_back(l);
-        t.bodenDb.push_back(-150.0);
+        t.levelDb.push_back(l);
+        t.floorDb.push_back(-150.0);
     }
-    t.anfangDb = 0.0;
-    t.bereichVon = 0;
-    t.bereichBis = n;
+    t.startDb = 0.0;
+    t.rangeFrom = 0;
+    t.rangeTo = n;
     return t;
 }
 
-TeiltonStruktur struktur(std::size_t von, std::size_t bis, double knickS, double hz)
+PartialStructure struktur(std::size_t von, std::size_t bis, double knickS, double hz)
 {
-    TeiltonStruktur s;
+    PartialStructure s;
     s.da = true;
-    s.von = von;
-    s.bis = bis;
-    s.knick = knickS > 0.0;
-    s.knickS = knickS;
-    s.schwebt = hz > 0.0;
-    s.schwebungHz = hz;
-    s.ebenen = 1;
+    s.from = von;
+    s.to = bis;
+    s.kink = knickS > 0.0;
+    s.kinkS = knickS;
+    s.isBeating = hz > 0.0;
+    s.beatingHz = hz;
+    s.layers = 1;
     return s;
 }
 
@@ -85,79 +85,79 @@ TeiltonStruktur struktur(std::size_t von, std::size_t bis, double knickS, double
 TEST_CASE("Loop Salamander 7.5.8 Struktur aus Ebenen (ZF3 a)")
 {
     // zwei Stufen 2 s / 10 s mit Knick bei 1,5 s, Schwebung 1 Hz mit 6 dB, 8 s lang
-    const Teilton t = synthetisch(2.0, 10.0, 1.5, 6.0, 1.0, 8.0);
-    const TeiltonStruktur s = strukturAus(t, 220.0);
+    const Partial t = synthetisch(2.0, 10.0, 1.5, 6.0, 1.0, 8.0);
+    const PartialStructure s = structureFrom(t, 220.0);
     REQUIRE(s.da);
-    CHECK(s.von == 0);
-    CHECK(s.bis == 800);
-    CHECK(s.knick);
-    CHECK(s.knickS == doctest::Approx(1.5).epsilon(0.25));
-    CHECK(s.schwebt);
-    CHECK(s.schwebungHz == doctest::Approx(1.0).epsilon(0.03));
+    CHECK(s.from == 0);
+    CHECK(s.to == 800);
+    CHECK(s.kink);
+    CHECK(s.kinkS == doctest::Approx(1.5).epsilon(0.25));
+    CHECK(s.isBeating);
+    CHECK(s.beatingHz == doctest::Approx(1.0).epsilon(0.03));
 
     // eine Gerade ohne Schwebung: kein Knick, keine Schwebung
-    const TeiltonStruktur g = strukturAus(synthetisch(3.0, 3.0, 0.0, 0.0, 1.0, 8.0), 220.0);
+    const PartialStructure g = structureFrom(synthetisch(3.0, 3.0, 0.0, 0.0, 1.0, 8.0), 220.0);
     REQUIRE(g.da);
-    CHECK_FALSE(g.knick);
-    CHECK_FALSE(g.schwebt);
+    CHECK_FALSE(g.kink);
+    CHECK_FALSE(g.isBeating);
 
     // zu kurz oder ohne Bereich: nicht da
-    Teilton kurz = synthetisch(2.0, 10.0, 1.5, 6.0, 1.0, 0.2);
-    CHECK_FALSE(strukturAus(kurz, 220.0).da);
-    kurz.bereichVon = kurz.bereichBis = 0;
-    CHECK_FALSE(strukturAus(kurz, 220.0).da);
+    Partial kurz = synthetisch(2.0, 10.0, 1.5, 6.0, 1.0, 0.2);
+    CHECK_FALSE(structureFrom(kurz, 220.0).da);
+    kurz.rangeFrom = kurz.rangeTo = 0;
+    CHECK_FALSE(structureFrom(kurz, 220.0).da);
 
     // die Verdichtung: Knick und Schwebung, wo mindestens die Haelfte der Ebenen sie erkennt
-    std::vector<TeiltonStruktur> ebenen;
+    std::vector<PartialStructure> ebenen;
     for (int e = 0; e < 5; ++e) ebenen.push_back(struktur(10 + static_cast<std::size_t>(e), 700 + 20 * static_cast<std::size_t>(e), e < 3 ? 1.4 + 0.1 * e : 0.0, e < 2 ? 1.0 + 0.1 * e : 0.0));
-    ebenen.push_back(TeiltonStruktur{});  // eine Ebene ohne Bereich zaehlt nicht
-    const TeiltonStruktur v = verdichteStruktur(ebenen);
+    ebenen.push_back(PartialStructure{});  // eine Ebene ohne Bereich zaehlt nicht
+    const PartialStructure v = condenseStructure(ebenen);
     REQUIRE(v.da);
-    CHECK(v.ebenen == 5);
-    CHECK(v.von == 12);
-    CHECK(v.bis == 740);
-    CHECK(v.knick);  // 3 von 5
-    CHECK(v.knickS == doctest::Approx(1.5));
-    CHECK(v.mitKnick == 3);
-    CHECK_FALSE(v.schwebt);  // 2 von 5
-    CHECK(v.mitSchwebung == 2);
-    CHECK_FALSE(verdichteStruktur({TeiltonStruktur{}, TeiltonStruktur{}}).da);
+    CHECK(v.layers == 5);
+    CHECK(v.from == 12);
+    CHECK(v.to == 740);
+    CHECK(v.kink);  // 3 von 5
+    CHECK(v.kinkS == doctest::Approx(1.5));
+    CHECK(v.withKink == 3);
+    CHECK_FALSE(v.isBeating);  // 2 von 5
+    CHECK(v.withBeating == 2);
+    CHECK_FALSE(condenseStructure({PartialStructure{}, PartialStructure{}}).da);
 
     // die hoechste gesuchte Schwebung wie `miss`: 8 Hz, im Bass die halbe Fensterrate
-    CHECK(schwebungBisHz(440.0) == doctest::Approx(8.0));
-    CHECK(schwebungBisHz(27.5) == doctest::Approx(0.5 / std::clamp(8.0 / 27.5, 0.02, 0.5)));
+    CHECK(beatingToHz(440.0) == doctest::Approx(8.0));
+    CHECK(beatingToHz(27.5) == doctest::Approx(0.5 / std::clamp(8.0 / 27.5, 0.02, 0.5)));
 }
 
 TEST_CASE("Loop Salamander 7.5.8 Messung an fremder Struktur ist stetig (ZF3 a)")
 {
     // das "Modell": Knick bei 2,0 s, Stufen 2 s / 10 s, Schwebung 1 Hz mit 6 dB, 10 s lang
-    const Teilton modell = synthetisch(2.0, 10.0, 2.0, 6.0, 1.0, 10.0);
+    const Partial modell = synthetisch(2.0, 10.0, 2.0, 6.0, 1.0, 10.0);
 
     // an der eigenen Struktur: die Groessen treffen die Vorgabe
-    const StrukturWerte eigen = misstAnStruktur(modell, struktur(0, 1000, 2.0, 1.0));
-    REQUIRE(eigen.gemessen);
-    CHECK(eigen.vorwaerts.erkannt);
-    CHECK(eigen.vorwaerts.knickErkannt);
+    const StructureValues eigen = measureAtStructure(modell, struktur(0, 1000, 2.0, 1.0));
+    REQUIRE(eigen.measured);
+    CHECK(eigen.forward.detected);
+    CHECK(eigen.forward.kinkDetected);
     // die erste Stufe ueber 0,5 s ab der Spitze: die Vorgabe — die Schwebung von 6 dB bei 1 Hz (3 dB Amplitude gegen
     // 15 dB Abfall in der halben Periode) verschiebt die Spitze nicht und hebt sich ueber die halbe Periode auf
-    CHECK(eigen.vorwaerts.t60 == doctest::Approx(2.0).epsilon(0.1));
-    const StrukturWerte ohneSchwebung = misstAnStruktur(synthetisch(2.0, 10.0, 2.0, 0.0, 1.0, 10.0), struktur(0, 1000, 2.0, 0.0));
-    CHECK(ohneSchwebung.vorwaerts.t60 == doctest::Approx(2.0).epsilon(0.05));
-    CHECK(eigen.spaet);
-    CHECK(eigen.t60Spaet == doctest::Approx(10.0).epsilon(0.15));
-    CHECK(eigen.schwebung);
-    CHECK(eigen.schwebungDb == doctest::Approx(6.0).epsilon(0.2));
-    CHECK(eigen.einbruchDb == doctest::Approx(6.0).epsilon(0.2));
+    CHECK(eigen.forward.t60 == doctest::Approx(2.0).epsilon(0.1));
+    const StructureValues ohneSchwebung = measureAtStructure(synthetisch(2.0, 10.0, 2.0, 0.0, 1.0, 10.0), struktur(0, 1000, 2.0, 0.0));
+    CHECK(ohneSchwebung.forward.t60 == doctest::Approx(2.0).epsilon(0.05));
+    CHECK(eigen.late);
+    CHECK(eigen.t60Late == doctest::Approx(10.0).epsilon(0.15));
+    CHECK(eigen.beating);
+    CHECK(eigen.beatingDb == doctest::Approx(6.0).epsilon(0.2));
+    CHECK(eigen.dipDb == doctest::Approx(6.0).epsilon(0.2));
 
     // der Knick der Struktur wandert 1,5 … 2,5 s: spaete Stufe und Tiefe des Knicks aendern sich glatt
     std::vector<double> spaet, tiefe;
     for (double knick = 1.5; knick <= 2.51; knick += 0.1)
     {
-        const StrukturWerte w = misstAnStruktur(modell, struktur(0, 1000, knick, 1.0));
-        REQUIRE(w.spaet);
-        REQUIRE(w.vorwaerts.knickErkannt);
-        spaet.push_back(w.t60Spaet);
-        tiefe.push_back(w.vorwaerts.knickTiefeDb);
+        const StructureValues w = measureAtStructure(modell, struktur(0, 1000, knick, 1.0));
+        REQUIRE(w.late);
+        REQUIRE(w.forward.kinkDetected);
+        spaet.push_back(w.t60Late);
+        tiefe.push_back(w.forward.kinkDepthDb);
     }
     std::ostringstream bericht;
     bericht << std::fixed << std::setprecision(2) << "Knick 1,5 … 2,5 s: spaete Stufe";
@@ -179,9 +179,9 @@ TEST_CASE("Loop Salamander 7.5.8 Messung an fremder Struktur ist stetig (ZF3 a)"
     std::vector<double> anteil;
     for (double f = 0.8; f <= 1.2001; f += 0.02)
     {
-        const StrukturWerte w = misstAnStruktur(modell, struktur(0, 1000, 2.0, f));
-        REQUIRE(w.schwebung);
-        anteil.push_back(w.schwebungDb);
+        const StructureValues w = measureAtStructure(modell, struktur(0, 1000, 2.0, f));
+        REQUIRE(w.beating);
+        anteil.push_back(w.beatingDb);
     }
     std::ostringstream b2;
     b2 << std::fixed << std::setprecision(2) << "Schwebung 0,8 … 1,2 Hz: Anteil";
@@ -197,125 +197,125 @@ TEST_CASE("Loop Salamander 7.5.8 Messung an fremder Struktur ist stetig (ZF3 a)"
     CHECK(anteil.back() < 0.5 * anteil[mitte]);
 
     // ohne Knick in der Struktur: eine Gerade ueber den Bereich, keine Tiefe des Knicks
-    const StrukturWerte eine = misstAnStruktur(synthetisch(3.0, 3.0, 0.0, 0.0, 1.0, 8.0), struktur(0, 800, 0.0, 0.0));
-    REQUIRE(eine.gemessen);
-    CHECK(eine.spaet);
-    CHECK(eine.t60Spaet == doctest::Approx(3.0).epsilon(0.1));
-    CHECK_FALSE(eine.vorwaerts.knickErkannt);
-    CHECK_FALSE(eine.schwebung);
+    const StructureValues eine = measureAtStructure(synthetisch(3.0, 3.0, 0.0, 0.0, 1.0, 8.0), struktur(0, 800, 0.0, 0.0));
+    REQUIRE(eine.measured);
+    CHECK(eine.late);
+    CHECK(eine.t60Late == doctest::Approx(3.0).epsilon(0.1));
+    CHECK_FALSE(eine.forward.kinkDetected);
+    CHECK_FALSE(eine.beating);
 
     // ohne Schwebung im Ton, Struktur mit 1 Hz: ein kleiner Anteil
-    const StrukturWerte still = misstAnStruktur(synthetisch(2.0, 10.0, 2.0, 0.0, 1.0, 10.0), struktur(0, 1000, 2.0, 1.0));
-    REQUIRE(still.schwebung);
-    CHECK(still.schwebungDb < 0.5);
+    const StructureValues still = measureAtStructure(synthetisch(2.0, 10.0, 2.0, 0.0, 1.0, 10.0), struktur(0, 1000, 2.0, 1.0));
+    REQUIRE(still.beating);
+    CHECK(still.beatingDb < 0.5);
 
     // die Struktur reicht weiter als der Ton: gekuerzt auf den Ton; ohne Struktur oder zu kurz: nicht gemessen
-    const StrukturWerte kurz = misstAnStruktur(synthetisch(2.0, 10.0, 2.0, 6.0, 1.0, 5.0), struktur(0, 1000, 2.0, 1.0));
-    CHECK(kurz.gemessen);
-    CHECK(kurz.spaet);
-    CHECK_FALSE(misstAnStruktur(modell, TeiltonStruktur{}).gemessen);
-    CHECK_FALSE(misstAnStruktur(modell, struktur(995, 1000, 0.0, 0.0)).gemessen);
+    const StructureValues kurz = measureAtStructure(synthetisch(2.0, 10.0, 2.0, 6.0, 1.0, 5.0), struktur(0, 1000, 2.0, 1.0));
+    CHECK(kurz.measured);
+    CHECK(kurz.late);
+    CHECK_FALSE(measureAtStructure(modell, PartialStructure{}).measured);
+    CHECK_FALSE(measureAtStructure(modell, struktur(995, 1000, 0.0, 0.0)).measured);
 }
 
 TEST_CASE("Loop Salamander 7.5.8 Groessen an der Struktur je Ebene und die Dateien")
 {
     // drei Ebenen: das Kanalmittel wie der linke Kanal, der rechte mit laengerer spaeter Stufe und tieferer Schwebung
-    std::vector<TonHuellen> huellen;
+    std::vector<ToneEnvelopes> huellen;
     for (int e = 0; e < 3; ++e)
     {
-        TonHuellen h;
+        ToneEnvelopes h;
         const double t2 = 10.0 + e;
-        h.mittel.push_back(synthetisch(2.0, t2, 2.0, 6.0, 1.0, 10.0));
-        h.links.push_back(synthetisch(2.0, t2, 2.0, 6.0, 1.0, 10.0));
-        h.rechts.push_back(synthetisch(2.0, 1.5 * t2, 2.0, 9.0, 1.0, 10.0));
+        h.mean.push_back(synthetisch(2.0, t2, 2.0, 6.0, 1.0, 10.0));
+        h.left.push_back(synthetisch(2.0, t2, 2.0, 6.0, 1.0, 10.0));
+        h.right.push_back(synthetisch(2.0, 1.5 * t2, 2.0, 9.0, 1.0, 10.0));
         huellen.push_back(std::move(h));
     }
-    TonStruktur str;
+    ToneStructure str;
     str[0] = struktur(0, 1000, 2.0, 1.0);
-    const std::vector<GroesseJeEbene> groessen = strukturGroessen(huellen, str);
+    const std::vector<QuantityPerLayer> groessen = structureQuantities(huellen, str);
     REQUIRE(groessen.size() == 15);
-    const auto finde = [&groessen](const std::string& name) -> const GroesseJeEbene& {
-        for (const GroesseJeEbene& g : groessen)
+    const auto finde = [&groessen](const std::string& name) -> const QuantityPerLayer& {
+        for (const QuantityPerLayer& g : groessen)
             if (g.name == name) return g;
-        static const GroesseJeEbene leer;
+        static const QuantityPerLayer leer;
         return leer;
     };
-    const GroesseJeEbene& spaet = finde("t60_spaet");
-    REQUIRE(spaet.ebenen.size() == 3);
-    CHECK(spaet.skala == Skala::Faktor);
-    REQUIRE(spaet.ebenen[0].mittel.has_value());
-    REQUIRE(spaet.ebenen[0].kanaele[1].has_value());
-    CHECK(*spaet.ebenen[0].mittel == doctest::Approx(10.0).epsilon(0.15));
-    CHECK(*spaet.ebenen[0].kanaele[1] / *spaet.ebenen[0].kanaele[0] == doctest::Approx(1.5).epsilon(0.1));
-    const GroesseJeEbene& schweb = finde("schwebung_db_1");
-    CHECK(schweb.skala == Skala::Dezibel);
-    REQUIRE(schweb.ebenen[1].kanaele[1].has_value());
-    CHECK(*schweb.ebenen[1].kanaele[1] - *schweb.ebenen[1].kanaele[0] == doctest::Approx(3.0).epsilon(0.1));
-    CHECK_FALSE(finde("vorwaerts_t60_2").ebenen[0].mittel.has_value());  // Teilton 2 ohne Struktur
+    const QuantityPerLayer& spaet = finde("t60_spaet");
+    REQUIRE(spaet.layers.size() == 3);
+    CHECK(spaet.scale == Scale::Factor);
+    REQUIRE(spaet.layers[0].mean.has_value());
+    REQUIRE(spaet.layers[0].channels[1].has_value());
+    CHECK(*spaet.layers[0].mean == doctest::Approx(10.0).epsilon(0.15));
+    CHECK(*spaet.layers[0].channels[1] / *spaet.layers[0].channels[0] == doctest::Approx(1.5).epsilon(0.1));
+    const QuantityPerLayer& schweb = finde("schwebung_db_1");
+    CHECK(schweb.scale == Scale::Decibel);
+    REQUIRE(schweb.layers[1].channels[1].has_value());
+    CHECK(*schweb.layers[1].channels[1] - *schweb.layers[1].channels[0] == doctest::Approx(3.0).epsilon(0.1));
+    CHECK_FALSE(finde("vorwaerts_t60_2").layers[0].mean.has_value());  // Teilton 2 ohne Struktur
     // Ziel und Toleranz daraus: die Kanaele bestimmen die Toleranz der spaeten Stufe (Faktor 1,5 gegen 1,1 je Ebene)
-    const TastenZiele z = ziele(groessen);
+    const KeyTargets z = targets(groessen);
     REQUIRE(z.count("t60_spaet") == 1);
-    CHECK(z.at("t60_spaet").ziel.anzahl == 3);
-    CHECK(z.at("t60_spaet").toleranz.kanaele == doctest::Approx(std::log(1.5)).epsilon(0.1));
-    CHECK(z.at("t60_spaet").toleranz.kanaele > z.at("t60_spaet").toleranz.ebenen);
+    CHECK(z.at("t60_spaet").target.count == 3);
+    CHECK(z.at("t60_spaet").tolerance.channels == doctest::Approx(std::log(1.5)).epsilon(0.1));
+    CHECK(z.at("t60_spaet").tolerance.channels > z.at("t60_spaet").tolerance.layers);
     CHECK(z.count("vorwaerts_t60_2") == 0);
 
     // die Dateien hin und zurueck
     const std::filesystem::path ordner =
         std::filesystem::temp_directory_path() / ("lumiviz_struktur_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     REQUIRE(std::filesystem::create_directories(ordner));
-    Strukturen strukturen;
+    Structures strukturen;
     strukturen[60] = str;
     strukturen[60][2] = struktur(12, 640, 0.0, 0.0);
-    strukturen[60][2].ebenen = 11;
-    strukturen[60][2].mitKnick = 4;
-    strukturen[60][2].mitSchwebung = 2;
+    strukturen[60][2].layers = 11;
+    strukturen[60][2].withKink = 4;
+    strukturen[60][2].withBeating = 2;
     strukturen[66][0] = struktur(5, 900, 1.25, 0.0);
-    REQUIRE(schreibeStruktur(ordner / "struktur.txt", strukturen));
-    const std::optional<Strukturen> gelesen = liesStruktur(ordner / "struktur.txt");
+    REQUIRE(writeStructure(ordner / "struktur.txt", strukturen));
+    const std::optional<Structures> gelesen = readStructure(ordner / "struktur.txt");
     REQUIRE(gelesen.has_value());
     REQUIRE(gelesen->size() == 2);
-    CHECK(gelesen->at(60)[0].knick);
-    CHECK(gelesen->at(60)[0].knickS == doctest::Approx(2.0));
-    CHECK(gelesen->at(60)[0].schwebungHz == doctest::Approx(1.0));
+    CHECK(gelesen->at(60)[0].kink);
+    CHECK(gelesen->at(60)[0].kinkS == doctest::Approx(2.0));
+    CHECK(gelesen->at(60)[0].beatingHz == doctest::Approx(1.0));
     CHECK_FALSE(gelesen->at(60)[1].da);
     CHECK(gelesen->at(60)[2].da);
-    CHECK_FALSE(gelesen->at(60)[2].knick);
-    CHECK_FALSE(gelesen->at(60)[2].schwebt);
-    CHECK(gelesen->at(60)[2].bis == 640);
-    CHECK(gelesen->at(60)[2].ebenen == 11);
-    CHECK(gelesen->at(60)[2].mitKnick == 4);
-    CHECK(gelesen->at(66)[0].knickS == doctest::Approx(1.25));
-    CHECK_FALSE(gelesen->at(66)[0].schwebt);
+    CHECK_FALSE(gelesen->at(60)[2].kink);
+    CHECK_FALSE(gelesen->at(60)[2].isBeating);
+    CHECK(gelesen->at(60)[2].to == 640);
+    CHECK(gelesen->at(60)[2].layers == 11);
+    CHECK(gelesen->at(60)[2].withKink == 4);
+    CHECK(gelesen->at(66)[0].kinkS == doctest::Approx(1.25));
+    CHECK_FALSE(gelesen->at(66)[0].isBeating);
 
-    Ziele alle;
+    Targets alle;
     alle[60] = z;
-    alle[66]["tiefe_db_2"] = ZielGroesse{Skala::Dezibel, {7.5, 11}, Toleranz{Skala::Dezibel, 1.25, 0.5, 10, 11}};
-    alle[66]["leer"] = ZielGroesse{};  // ohne Ziel: nicht geschrieben
-    REQUIRE(schreibeZiele(ordner / "ziel.txt", alle));
-    const std::optional<Ziele> zg = liesZiele(ordner / "ziel.txt");
+    alle[66]["tiefe_db_2"] = TargetQuantity{Scale::Decibel, {7.5, 11}, Tolerance{Scale::Decibel, 1.25, 0.5, 10, 11}};
+    alle[66]["leer"] = TargetQuantity{};  // ohne Ziel: nicht geschrieben
+    REQUIRE(writeTargets(ordner / "ziel.txt", alle));
+    const std::optional<Targets> zg = readTargets(ordner / "ziel.txt");
     REQUIRE(zg.has_value());
     REQUIRE(zg->size() == 2);
     CHECK(zg->at(60).size() == z.size());
-    CHECK(zg->at(60).at("t60_spaet").skala == Skala::Faktor);
-    CHECK(zg->at(60).at("t60_spaet").ziel.wert == doctest::Approx(z.at("t60_spaet").ziel.wert));
-    CHECK(zg->at(60).at("t60_spaet").toleranz.kanaele == doctest::Approx(z.at("t60_spaet").toleranz.kanaele));
+    CHECK(zg->at(60).at("t60_spaet").scale == Scale::Factor);
+    CHECK(zg->at(60).at("t60_spaet").target.value == doctest::Approx(z.at("t60_spaet").target.value));
+    CHECK(zg->at(60).at("t60_spaet").tolerance.channels == doctest::Approx(z.at("t60_spaet").tolerance.channels));
     REQUIRE(zg->at(66).size() == 1);
-    CHECK(zg->at(66).at("tiefe_db_2").ziel.wert == doctest::Approx(7.5));
-    CHECK(zg->at(66).at("tiefe_db_2").ziel.anzahl == 11);
-    CHECK(zg->at(66).at("tiefe_db_2").toleranz.wert() == doctest::Approx(1.25));
-    CHECK(zg->at(66).at("tiefe_db_2").toleranz.paareKanaele == 11);
+    CHECK(zg->at(66).at("tiefe_db_2").target.value == doctest::Approx(7.5));
+    CHECK(zg->at(66).at("tiefe_db_2").target.count == 11);
+    CHECK(zg->at(66).at("tiefe_db_2").tolerance.value() == doctest::Approx(1.25));
+    CHECK(zg->at(66).at("tiefe_db_2").tolerance.channelPairs == 11);
     std::filesystem::remove_all(ordner);
 }
 
 TEST_CASE("Loop Salamander 7.5.8 mitgelieferte Struktur, Ziel und Toleranz (ZF1 a, ZF3 a, ZF4 a)")
 {
-    const std::optional<Strukturen> strukturen = liesStruktur(kStrukturDatei);
+    const std::optional<Structures> strukturen = readStructure(kStrukturDatei);
     REQUIRE_MESSAGE(strukturen.has_value(), "werte/salamander_struktur.txt nicht gefunden — die Test-Exe aus dem Projekt-Root starten");
-    const std::optional<Ziele> ziele = liesZiele(kZielDatei);
+    const std::optional<Targets> ziele = readTargets(kZielDatei);
     REQUIRE_MESSAGE(ziele.has_value(), "werte/salamander_ziel.txt nicht gefunden — die Test-Exe aus dem Projekt-Root starten");
-    REQUIRE(strukturen->size() == salamanderTasten().size());
-    REQUIRE(ziele->size() == salamanderTasten().size());
+    REQUIRE(strukturen->size() == salamanderKeys().size());
+    REQUIRE(ziele->size() == salamanderKeys().size());
 
     // die Struktur: je Taste wenigstens ein Teilton mit Bereich; Knick und Schwebung sind von der Mehrzahl getragen
     int teiltoene = 0, mitKnick = 0, mitSchwebung = 0;
@@ -323,26 +323,26 @@ TEST_CASE("Loop Salamander 7.5.8 mitgelieferte Struktur, Ziel und Toleranz (ZF1 
     {
         CAPTURE(midi);
         int da = 0;
-        for (const TeiltonStruktur& s : ton)
+        for (const PartialStructure& s : ton)
         {
             if (!s.da) continue;
             ++da;
-            CHECK(s.bis > s.von);
-            CHECK(s.ebenen >= 1);
-            CHECK(s.ebenen <= kEbenen - kKurvenEbeneAb + 1);
-            if (s.knick)
+            CHECK(s.to > s.from);
+            CHECK(s.layers >= 1);
+            CHECK(s.layers <= kLayers - kCurvesFromLayer + 1);
+            if (s.kink)
             {
                 ++mitKnick;
-                CHECK(2 * s.mitKnick >= s.ebenen);
-                CHECK(s.knickS > 0.01 * static_cast<double>(s.von));
-                CHECK(s.knickS < 0.01 * static_cast<double>(s.bis));
+                CHECK(2 * s.withKink >= s.layers);
+                CHECK(s.kinkS > 0.01 * static_cast<double>(s.from));
+                CHECK(s.kinkS < 0.01 * static_cast<double>(s.to));
             }
-            if (s.schwebt)
+            if (s.isBeating)
             {
                 ++mitSchwebung;
-                CHECK(2 * s.mitSchwebung >= s.ebenen);
-                CHECK(s.schwebungHz > 0.0);
-                CHECK(s.schwebungHz <= 8.0);
+                CHECK(2 * s.withBeating >= s.layers);
+                CHECK(s.beatingHz > 0.0);
+                CHECK(s.beatingHz <= 8.0);
             }
         }
         CHECK(da >= 1);
@@ -368,25 +368,25 @@ TEST_CASE("Loop Salamander 7.5.8 mitgelieferte Struktur, Ziel und Toleranz (ZF1 
         {
             const auto it = je.find(name);
             if (it == je.end()) continue;
-            const ZielGroesse& z = it->second;
+            const TargetQuantity& z = it->second;
             CAPTURE(midi);
             CAPTURE(name);
-            skala = skalaName(z.skala);
-            CHECK(z.skala == z.toleranz.skala);
-            CHECK(z.ziel.anzahl >= 1);
-            CHECK(z.ziel.anzahl <= kEbenen - kKurvenEbeneAb + 1);
-            CHECK(std::isfinite(z.ziel.wert));
-            CHECK(std::isfinite(z.toleranz.wert()));
-            CHECK(z.toleranz.wert() >= 0.0);
-            if (z.skala == Skala::Faktor) CHECK(z.ziel.wert > 0.0);
-            ziel.push_back(z.ziel.wert);
-            tol.push_back(z.toleranz.wert());
-            kanaeleMehr += z.toleranz.kanaele > z.toleranz.ebenen ? 1 : 0;
-            const double marke = z.skala == Skala::Faktor ? std::log(2.0) : std::abs(z.ziel.wert);
-            weit += marke > 0.0 && z.toleranz.wert() >= marke ? 1 : 0;
+            skala = scaleName(z.scale);
+            CHECK(z.scale == z.tolerance.scale);
+            CHECK(z.target.count >= 1);
+            CHECK(z.target.count <= kLayers - kCurvesFromLayer + 1);
+            CHECK(std::isfinite(z.target.value));
+            CHECK(std::isfinite(z.tolerance.value()));
+            CHECK(z.tolerance.value() >= 0.0);
+            if (z.scale == Scale::Factor) CHECK(z.target.value > 0.0);
+            ziel.push_back(z.target.value);
+            tol.push_back(z.tolerance.value());
+            kanaeleMehr += z.tolerance.channels > z.tolerance.layers ? 1 : 0;
+            const double marke = z.scale == Scale::Factor ? std::log(2.0) : std::abs(z.target.value);
+            weit += marke > 0.0 && z.tolerance.value() >= marke ? 1 : 0;
         }
         std::sort(tol.begin(), tol.end());
-        bericht << name << " | " << skala << " | " << tol.size() << " | " << detail::medianWert(ziel).wert << " | " << tol[tol.size() / 2] << " | "
+        bericht << name << " | " << skala << " | " << tol.size() << " | " << detail::medianValue(ziel).value << " | " << tol[tol.size() / 2] << " | "
                 << tol.front() << " | " << tol.back() << " | " << kanaeleMehr << " | " << weit << '\n';
     }
     MESSAGE(bericht.str());

@@ -21,7 +21,7 @@
 #include <filesystem>
 
 using namespace lumi;
-using namespace lumi::messung::setzen;
+using namespace lumi::measure::fitting;
 
 namespace
 {
@@ -41,25 +41,25 @@ std::vector<double> modell(std::size_t, const std::vector<double>& w)
             rausch + 1e-3 * r};
 }
 
-Gruppe aufgabe(const std::string& name, double f0, double t60, double pegel, double b, double d, bool welligMarkiert)
+Group aufgabe(const std::string& name, double f0, double t60, double pegel, double b, double d, bool welligMarkiert)
 {
-    Gruppe g;
+    Group g;
     g.name = name;
-    g.parameter = {{"f0", 0.0, 50.0, 2000.0, Skala::Log},  {"t60", 0.0, 0.1, 10.0, Skala::Log}, {"pegel", 0.0, -40.0, 0.0, Skala::Linear},
-                   {"B", 0.0, 1e-6, 1e-2, Skala::Log},     {"delta", 0.0, 0.0, 2.0, Skala::Linear, welligMarkiert},
-                   {"ohne", 0.5, 0.0, 1.0, Skala::Linear}, {"rausch", 0.5, 0.0, 1.0, Skala::Linear}};
+    g.parameter = {{"f0", 0.0, 50.0, 2000.0, Scale::Log},  {"t60", 0.0, 0.1, 10.0, Scale::Log}, {"pegel", 0.0, -40.0, 0.0, Scale::Linear},
+                   {"B", 0.0, 1e-6, 1e-2, Scale::Log},     {"delta", 0.0, 0.0, 2.0, Scale::Linear, welligMarkiert},
+                   {"ohne", 0.5, 0.0, 1.0, Scale::Linear}, {"rausch", 0.5, 0.0, 1.0, Scale::Linear}};
     const std::vector<double> wahr = {f0, t60, pegel, b, d, 0.5, 0.37};
     const std::vector<double> m = modell(0, wahr);
     const char* namen[] = {"f0", "lnT60", "pegel", "f2/f1", "schwebung", "rausch"};
     const double tol[] = {0.5, 0.01, 0.1, 1e-5, 0.002, 1e-3};
-    for (std::size_t i = 0; i < m.size(); ++i) g.ziele.push_back({namen[i], m[i], tol[i]});
+    for (std::size_t i = 0; i < m.size(); ++i) g.targets.push_back({namen[i], m[i], tol[i]});
     // der Start daneben
-    g.parameter[0].wert = f0 * 1.3;
-    g.parameter[1].wert = t60 * 0.5;
-    g.parameter[2].wert = pegel + 8.0;
-    g.parameter[3].wert = b * 4.0;
-    g.parameter[4].wert = 0.05;  // weit weg vom wahren δ, hinter einem Nebenminimum
-    g.parameter[6].wert = 0.5;
+    g.parameter[0].value = f0 * 1.3;
+    g.parameter[1].value = t60 * 0.5;
+    g.parameter[2].value = pegel + 8.0;
+    g.parameter[3].value = b * 4.0;
+    g.parameter[4].value = 0.05;  // weit weg vom wahren δ, hinter einem Nebenminimum
+    g.parameter[6].value = 0.5;
     return g;
 }
 
@@ -67,73 +67,73 @@ Gruppe aufgabe(const std::string& name, double f0, double t60, double pegel, dou
 
 TEST_CASE("InstrumentMeasure 34e Setzen: findet die Werte wieder; wirkungslos (L9) fest und berichtet, verrauscht (L11) gemeldet, wellig (L12) eindimensional")
 {
-    std::vector<Gruppe> g = {aufgabe("A4", 440.0, 2.0, -12.0, 2e-4, 1.3, true), aufgabe("C2", 65.4, 6.0, -6.0, 5e-5, 0.9, true)};
-    Einstellung e;
-    const Bericht b = setze(g, modell, e);
+    std::vector<Group> g = {aufgabe("A4", 440.0, 2.0, -12.0, 2e-4, 1.3, true), aufgabe("C2", 65.4, 6.0, -6.0, 5e-5, 0.9, true)};
+    Settings e;
+    const Report b = set(g, modell, e);
     std::printf("%s", b.text().c_str());
     const double wahr[2][5] = {{440.0, 2.0, -12.0, 2e-4, 1.3}, {65.4, 6.0, -6.0, 5e-5, 0.9}};
     for (std::size_t k = 0; k < 2; ++k)
     {
         CAPTURE(k);
-        const GruppenBericht& r = b.gruppen[k];
-        for (std::size_t j = 0; j < 5; ++j) CHECK(r.werte[j] == doctest::Approx(wahr[k][j]).epsilon(0.01));
-        REQUIRE(r.wirkungslos.size() == 1);
-        CHECK(r.wirkungslos.front() == "ohne");
-        CHECK(r.werte[5] == 0.5);  // nicht bewegt
-        CHECK(std::find(r.verrauscht.begin(), r.verrauscht.end(), "rausch") != r.verrauscht.end());
-        CHECK(r.treffer >= 5);
-        CHECK(r.rest < r.restAnfang);
-        CHECK(r.hoerbarGetroffen == r.treffer);  // ohne Hoerschwellen zaehlt nach HW2 a nur τ
+        const GroupReport& r = b.groups[k];
+        for (std::size_t j = 0; j < 5; ++j) CHECK(r.values[j] == doctest::Approx(wahr[k][j]).epsilon(0.01));
+        REQUIRE(r.ineffective.size() == 1);
+        CHECK(r.ineffective.front() == "ohne");
+        CHECK(r.values[5] == 0.5);  // nicht bewegt
+        CHECK(std::find(r.noisy.begin(), r.noisy.end(), "rausch") != r.noisy.end());
+        CHECK(r.hitCount >= 5);
+        CHECK(r.rest < r.residualStart);
+        CHECK(r.audiblyHit == r.hitCount);  // ohne Hoerschwellen zaehlt nach HW2 a nur τ
     }
 }
 
 TEST_CASE("InstrumentMeasure 34e Setzen: ohne L12 bleibt die wellige Groesse im Nebenminimum haengen")
 {
-    std::vector<Gruppe> mit = {aufgabe("A4", 440.0, 2.0, -12.0, 2e-4, 1.3, true)};
-    std::vector<Gruppe> ohne = {aufgabe("A4", 440.0, 2.0, -12.0, 2e-4, 1.3, false)};
-    const Bericht bm = setze(mit, modell);
-    const Bericht bo = setze(ohne, modell);
-    std::printf("δ mit L12 %.4f (Rest %.3g), ohne %.4f (Rest %.3g); wahr 1,3\n", bm.gruppen[0].werte[4], bm.gruppen[0].rest, bo.gruppen[0].werte[4],
-                bo.gruppen[0].rest);
-    CHECK(bm.gruppen[0].werte[4] == doctest::Approx(1.3).epsilon(0.01));
-    CHECK(std::abs(bo.gruppen[0].werte[4] - 1.3) > 0.03);
-    CHECK(bo.gruppen[0].rest > 2.0 * bm.gruppen[0].rest);  // der Rest enthaelt das Rauschen der Spalte „rausch“
+    std::vector<Group> mit = {aufgabe("A4", 440.0, 2.0, -12.0, 2e-4, 1.3, true)};
+    std::vector<Group> ohne = {aufgabe("A4", 440.0, 2.0, -12.0, 2e-4, 1.3, false)};
+    const Report bm = set(mit, modell);
+    const Report bo = set(ohne, modell);
+    std::printf("δ mit L12 %.4f (Rest %.3g), ohne %.4f (Rest %.3g); wahr 1,3\n", bm.groups[0].values[4], bm.groups[0].rest, bo.groups[0].values[4],
+                bo.groups[0].rest);
+    CHECK(bm.groups[0].values[4] == doctest::Approx(1.3).epsilon(0.01));
+    CHECK(std::abs(bo.groups[0].values[4] - 1.3) > 0.03);
+    CHECK(bo.groups[0].rest > 2.0 * bm.groups[0].rest);  // der Rest enthaelt das Rauschen der Spalte „rausch“
 }
 
 TEST_CASE("InstrumentMeasure 34e Setzen: Gruppen sind unabhaengig (L8) — allein dasselbe wie zusammen")
 {
-    std::vector<Gruppe> allein = {aufgabe("A4", 440.0, 2.0, -12.0, 2e-4, 1.3, true)};
-    std::vector<Gruppe> zusammen = {aufgabe("A4", 440.0, 2.0, -12.0, 2e-4, 1.3, true), aufgabe("C2", 65.4, 6.0, -6.0, 5e-5, 0.9, true)};
-    const Bericht a = setze(allein, modell);
-    const Bericht z = setze(zusammen, modell);
-    CHECK(a.gruppen[0].werte == z.gruppen[0].werte);
-    CHECK(a.gruppen[0].iterationen == z.gruppen[0].iterationen);
+    std::vector<Group> allein = {aufgabe("A4", 440.0, 2.0, -12.0, 2e-4, 1.3, true)};
+    std::vector<Group> zusammen = {aufgabe("A4", 440.0, 2.0, -12.0, 2e-4, 1.3, true), aufgabe("C2", 65.4, 6.0, -6.0, 5e-5, 0.9, true)};
+    const Report a = set(allein, modell);
+    const Report z = set(zusammen, modell);
+    CHECK(a.groups[0].values == z.groups[0].values);
+    CHECK(a.groups[0].iterations == z.groups[0].iterations);
 }
 
 TEST_CASE("InstrumentMeasure 34e Setzen: je Iteration eine Datei, die Wiederaufnahme setzt fort und endet gleich (L7)")
 {
     const std::string ordner = (std::filesystem::temp_directory_path() / "lumiviz_34e_setzen_test").string();
     std::filesystem::remove_all(ordner);
-    std::vector<Gruppe> ganz = {aufgabe("A4", 440.0, 2.0, -12.0, 2e-4, 1.3, true)};
-    const Bericht b0 = setze(ganz, modell);
-    std::vector<Gruppe> teil = {aufgabe("A4", 440.0, 2.0, -12.0, 2e-4, 1.3, true)};
-    Einstellung e;
-    e.protokoll = ordner;
-    e.iterationenHoechstens = 2;
-    setze(teil, modell, e);
+    std::vector<Group> ganz = {aufgabe("A4", 440.0, 2.0, -12.0, 2e-4, 1.3, true)};
+    const Report b0 = set(ganz, modell);
+    std::vector<Group> teil = {aufgabe("A4", 440.0, 2.0, -12.0, 2e-4, 1.3, true)};
+    Settings e;
+    e.logFolder = ordner;
+    e.maxIterations = 2;
+    set(teil, modell, e);
     CHECK(std::filesystem::exists(std::filesystem::path(ordner) / "iteration_002.tsv"));
-    std::vector<Gruppe> weiter = {aufgabe("A4", 440.0, 2.0, -12.0, 2e-4, 1.3, true)};
-    e.iterationenHoechstens = 40;
-    const Bericht b1 = setze(weiter, modell, e);
-    CHECK(b1.ersteIteration == 2);
-    for (std::size_t j = 0; j < 5; ++j) CHECK(b1.gruppen[0].werte[j] == doctest::Approx(b0.gruppen[0].werte[j]).epsilon(1e-6));
+    std::vector<Group> weiter = {aufgabe("A4", 440.0, 2.0, -12.0, 2e-4, 1.3, true)};
+    e.maxIterations = 40;
+    const Report b1 = set(weiter, modell, e);
+    CHECK(b1.firstIteration == 2);
+    for (std::size_t j = 0; j < 5; ++j) CHECK(b1.groups[0].values[j] == doctest::Approx(b0.groups[0].values[j]).epsilon(1e-6));
     std::filesystem::remove_all(ordner);
 }
 
 TEST_CASE("InstrumentMeasure 34e Setzen: der Schnitt je Parameter (L14)")
 {
-    const Gruppe g = aufgabe("A4", 440.0, 2.0, -12.0, 2e-4, 1.3, true);
-    const auto s = schnitt(g, 0, 0, modell, 15);
+    const Group g = aufgabe("A4", 440.0, 2.0, -12.0, 2e-4, 1.3, true);
+    const auto s = cut(g, 0, 0, modell, 15);
     REQUIRE(s.size() == 15);
     CHECK(s.front().first == doctest::Approx(50.0));
     CHECK(s.back().first == doctest::Approx(2000.0));
@@ -143,28 +143,28 @@ TEST_CASE("InstrumentMeasure 34e Setzen: der Schnitt je Parameter (L14)")
 TEST_CASE("InstrumentMeasure 34e Setzen: zwei Traeger derselben Wahrnehmung werden nicht allein gestaffelt (L16), die Glaette des Ziels")
 {
     // die Schwebung aus zwei Mechanismen: δ (Index 4) und „ohne“ (Index 5, hier als zweiter Traeger markiert)
-    Gruppe g = aufgabe("A4", 440.0, 2.0, -12.0, 2e-4, 1.3, true);
-    g.parameter[4].traegt = "schwebung";
-    g.parameter[5].traegt = "schwebung";
-    std::vector<Gruppe> gg = {g};
-    const Bericht b = setze(gg, modell);
+    Group g = aufgabe("A4", 440.0, 2.0, -12.0, 2e-4, 1.3, true);
+    g.parameter[4].carries = "schwebung";
+    g.parameter[5].carries = "schwebung";
+    std::vector<Group> gg = {g};
+    const Report b = set(gg, modell);
     // „ohne“ ist wirkungslos (L9) und damit fest: δ teilt mit keinem freien Parameter und wird gestaffelt
-    CHECK(b.gruppen[0].nichtGestaffelt.empty());
-    CHECK(b.gruppen[0].werte[4] == doctest::Approx(1.3).epsilon(0.01));
+    CHECK(b.groups[0].notStaggered.empty());
+    CHECK(b.groups[0].values[4] == doctest::Approx(1.3).epsilon(0.01));
     // mit einem freien zweiten Traeger (t60, nur zur Probe markiert) bleibt δ ungestaffelt
-    Gruppe h = aufgabe("A4", 440.0, 2.0, -12.0, 2e-4, 1.3, true);
-    h.parameter[4].traegt = "schwebung";
-    h.parameter[1].traegt = "schwebung";
-    std::vector<Gruppe> hh = {h};
-    const Bericht c = setze(hh, modell);
-    REQUIRE(c.gruppen[0].nichtGestaffelt.size() == 1);
-    CHECK(c.gruppen[0].nichtGestaffelt.front() == "delta");
+    Group h = aufgabe("A4", 440.0, 2.0, -12.0, 2e-4, 1.3, true);
+    h.parameter[4].carries = "schwebung";
+    h.parameter[1].carries = "schwebung";
+    std::vector<Group> hh = {h};
+    const Report c = set(hh, modell);
+    REQUIRE(c.groups[0].notStaggered.size() == 1);
+    CHECK(c.groups[0].notStaggered.front() == "delta");
     CHECK(c.text().find("nicht gestaffelt (L16): delta") != std::string::npos);
     CHECK(c.text().rfind("Vorschlag (L18)", 0) == 0);
     // die Glaette des Ziels: „schwebung“ (Index 4) ist in δ wellig, in f0 glatt
-    const Gruppe w = aufgabe("A4", 440.0, 2.0, -12.0, 2e-4, 1.3, true);
-    CHECK(welligkeit(w, 0, 4, modell)[4] >= 2);
-    CHECK(welligkeit(w, 0, 0, modell)[0] <= 1);
+    const Group w = aufgabe("A4", 440.0, 2.0, -12.0, 2e-4, 1.3, true);
+    CHECK(waviness(w, 0, 4, modell)[4] >= 2);
+    CHECK(waviness(w, 0, 0, modell)[0] <= 1);
 }
 
 namespace
@@ -183,13 +183,13 @@ std::vector<double> zweifach(std::size_t, const std::vector<double>& w)
     return {(w[0] - 1.0) * (w[0] - 3.0), w[0]};
 }
 
-Gruppe eine(const std::string& name, const Modell& m, double wahr, std::vector<double> tol, double start)
+Group eine(const std::string& name, const Model& m, double wahr, std::vector<double> tol, double start)
 {
-    Gruppe g;
+    Group g;
     g.name = name;
-    g.parameter = {{"x", start, 0.0, 4.0, Skala::Linear}};
+    g.parameter = {{"x", start, 0.0, 4.0, Scale::Linear}};
     const std::vector<double> z = m(0, {wahr});
-    g.ziele = {{"a", z[0], tol[0]}, {"b", z[1], tol[1]}};
+    g.targets = {{"a", z[0], tol[0]}, {"b", z[1], tol[1]}};
     return g;
 }
 
@@ -197,96 +197,96 @@ Gruppe eine(const std::string& name, const Modell& m, double wahr, std::vector<d
 
 TEST_CASE("InstrumentMeasure 34e Setzen: mehrere Startpunkte, der beste je Gruppe (A5), eindeutig nach HW2 a")
 {
-    const messung::Hoerschwellen leer;
+    const measure::HearingThresholds leer;
     // ein Becken: beide Starts enden am selben Ort, alles eindeutig
     {
-        const std::vector<Gruppe> g = {eine("ein", einfach, 1.7, {0.01, 0.01}, 0.5)};
-        const Mehrfach m = setzeMehrfach(g, {{{0.5}}, {{3.5}}}, einfach);
-        REQUIRE(m.laeufe.size() == 2);
-        CHECK(m.laeufe[0].gruppen[0].werte[0] == doctest::Approx(1.7).epsilon(1e-3));
-        CHECK(m.laeufe[1].gruppen[0].werte[0] == doctest::Approx(1.7).epsilon(1e-3));
-        CHECK(eindeutig(m, 0, leer) == std::vector<bool>{true, true});
+        const std::vector<Group> g = {eine("ein", einfach, 1.7, {0.01, 0.01}, 0.5)};
+        const MultiStart m = fitMultiStart(g, {{{0.5}}, {{3.5}}}, einfach);
+        REQUIRE(m.runs.size() == 2);
+        CHECK(m.runs[0].groups[0].values[0] == doctest::Approx(1.7).epsilon(1e-3));
+        CHECK(m.runs[1].groups[0].values[0] == doctest::Approx(1.7).epsilon(1e-3));
+        CHECK(unique(m, 0, leer) == std::vector<bool>{true, true});
     }
     // zwei Becken: Start 1 endet bei 3 — der beste ist Start 0, „b“ (= x) ist ueber die Starts nicht eindeutig
     {
-        const std::vector<Gruppe> g = {eine("zwei", zweifach, 1.0, {0.01, 0.5}, 0.2)};
-        const Mehrfach m = setzeMehrfach(g, {{{0.2}}, {{3.8}}}, zweifach);
-        std::printf("zwei Becken: Start 0 bei %.4f (Rest %.3g), Start 1 bei %.4f (Rest %.3g)\n", m.laeufe[0].gruppen[0].werte[0],
-                    m.laeufe[0].gruppen[0].rest, m.laeufe[1].gruppen[0].werte[0], m.laeufe[1].gruppen[0].rest);
-        CHECK(m.laeufe[0].gruppen[0].werte[0] == doctest::Approx(1.0).epsilon(1e-2));
-        CHECK(m.laeufe[1].gruppen[0].werte[0] > 2.5);
-        CHECK(m.herkunft == std::vector<std::size_t>{0});
-        CHECK(m.beste[0].parameter[0].wert == doctest::Approx(1.0).epsilon(1e-2));
-        CHECK(m.bester.gruppen[0].rest == m.laeufe[0].gruppen[0].rest);
-        CHECK_FALSE(eindeutig(m, 0, leer)[1]);
+        const std::vector<Group> g = {eine("zwei", zweifach, 1.0, {0.01, 0.5}, 0.2)};
+        const MultiStart m = fitMultiStart(g, {{{0.2}}, {{3.8}}}, zweifach);
+        std::printf("zwei Becken: Start 0 bei %.4f (Rest %.3g), Start 1 bei %.4f (Rest %.3g)\n", m.runs[0].groups[0].values[0],
+                    m.runs[0].groups[0].rest, m.runs[1].groups[0].values[0], m.runs[1].groups[0].rest);
+        CHECK(m.runs[0].groups[0].values[0] == doctest::Approx(1.0).epsilon(1e-2));
+        CHECK(m.runs[1].groups[0].values[0] > 2.5);
+        CHECK(m.origin == std::vector<std::size_t>{0});
+        CHECK(m.best[0].parameter[0].value == doctest::Approx(1.0).epsilon(1e-2));
+        CHECK(m.bestReport.groups[0].rest == m.runs[0].groups[0].rest);
+        CHECK_FALSE(unique(m, 0, leer)[1]);
     }
 }
 
 TEST_CASE("InstrumentMeasure 34e Setzen: Glaette nach ZF8 a (2) — ein Becken glatt, zwei Becken nicht")
 {
-    const Gruppe a = eine("ein", einfach, 1.7, {0.01, 0.01}, 1.7);
-    const Glaette ga = glaette(a, 0, 0, einfach);
+    const Group a = eine("ein", einfach, 1.7, {0.01, 0.01}, 1.7);
+    const Smoothness ga = smoothness(a, 0, 0, einfach);
     CHECK(ga.minima == 1);
-    CHECK(ga.glatt());
-    const Gruppe b = eine("zwei", zweifach, 1.0, {0.01, 0.5}, 1.0);
-    const Glaette gb = glaette(b, 0, 0, zweifach);
+    CHECK(ga.smooth());
+    const Group b = eine("zwei", zweifach, 1.0, {0.01, 0.5}, 1.0);
+    const Smoothness gb = smoothness(b, 0, 0, zweifach);
     CHECK(gb.minima == 2);
-    CHECK_FALSE(gb.glatt());
+    CHECK_FALSE(gb.smooth());
 }
 
 TEST_CASE("InstrumentMeasure 34e Setzen: die Probe nach HW3 a — besteht mit einem Becken, verfehlt an (2) mit zweien, nicht erreichbar zaehlt nicht")
 {
-    const messung::Hoerschwellen leer;
+    const measure::HearingThresholds leer;
     {
-        const std::vector<Gruppe> g = {eine("ein", einfach, 1.7, {0.01, 0.01}, 0.5)};
-        const Mehrfach m = setzeMehrfach(g, {{{0.5}}, {{3.5}}}, einfach);
+        const std::vector<Group> g = {eine("ein", einfach, 1.7, {0.01, 0.01}, 0.5)};
+        const MultiStart m = fitMultiStart(g, {{{0.5}}, {{3.5}}}, einfach);
         const Probe p = probe(g, m, einfach, leer);
         std::printf("%s", p.text().c_str());
-        CHECK(p.glatt == 1);
-        CHECK(p.eindeutig == 2);
-        CHECK(p.messbar == 2);
-        CHECK(p.hoerbarVorgabe == 0);
-        CHECK(p.hoerbarBest == 2);
-        CHECK(p.bestanden());
+        CHECK(p.smooth == 1);
+        CHECK(p.unique == 2);
+        CHECK(p.measurable == 2);
+        CHECK(p.audibleDefault == 0);
+        CHECK(p.audibleBest == 2);
+        CHECK(p.passed());
     }
     {
-        const std::vector<Gruppe> g = {eine("zwei", zweifach, 1.0, {0.01, 0.5}, 0.2)};
-        const Mehrfach m = setzeMehrfach(g, {{{0.2}}, {{3.8}}}, zweifach);
+        const std::vector<Group> g = {eine("zwei", zweifach, 1.0, {0.01, 0.5}, 0.2)};
+        const MultiStart m = fitMultiStart(g, {{{0.2}}, {{3.8}}}, zweifach);
         const Probe p = probe(g, m, zweifach, leer);
-        CHECK_FALSE(p.glaetteHaelt());
-        CHECK(p.nichtGlatt == std::vector<std::string>{"zwei"});
-        CHECK_FALSE(p.bestanden());
+        CHECK_FALSE(p.smoothnessHolds());
+        CHECK(p.notSmooth == std::vector<std::string>{"zwei"});
+        CHECK_FALSE(p.passed());
     }
     {
         // das Ziel liegt jenseits der belegten Grenze 4: die Gruppe endet am Rand und zaehlt bei (3) nicht
-        std::vector<Gruppe> g = {eine("rand", einfach, 4.5, {0.01, 0.01}, 1.0)};
-        g[0].parameter[0].grenzeBelegt = true;
-        const Mehrfach m = setzeMehrfach(g, {{{1.0}}, {{2.0}}}, einfach);
+        std::vector<Group> g = {eine("rand", einfach, 4.5, {0.01, 0.01}, 1.0)};
+        g[0].parameter[0].limitSourced = true;
+        const MultiStart m = fitMultiStart(g, {{{1.0}}, {{2.0}}}, einfach);
         const Probe p = probe(g, m, einfach, leer);
-        CHECK(p.nichtErreichbar == std::vector<std::string>{"rand"});
-        CHECK(p.messbar == 0);
-        CHECK_FALSE(p.eindeutigGenug());
+        CHECK(p.notReachable == std::vector<std::string>{"rand"});
+        CHECK(p.measurable == 0);
+        CHECK_FALSE(p.uniqueEnough());
     }
 }
 
 TEST_CASE("InstrumentMeasure 34e Setzen: hoerbar getroffen mit der Tabelle (HW1 a, HW2 a) — 1,3-mal so lang ist nicht in τ, aber unter 1,4309")
 {
-    const messung::HoerschwellenGelesen t = messung::liesHoerschwellen("projects/apps/LumiViz/tests/common/TestSupport/werte/hoerschwellen.txt");
-    REQUIRE(t.werte.has_value());
-    const Modell lang = [](std::size_t, const std::vector<double>& w) { return std::vector<double>{w[0]}; };
-    std::vector<Gruppe> g(1);
+    const measure::LoadedHearingThresholds t = measure::readHearingThresholds("projects/apps/LumiViz/tests/common/TestSupport/werte/hoerschwellen.txt");
+    REQUIRE(t.values.has_value());
+    const Model lang = [](std::size_t, const std::vector<double>& w) { return std::vector<double>{w[0]}; };
+    std::vector<Group> g(1);
     g[0].name = "t";
-    g[0].parameter = {{"t60", 2.6, 0.1, 10.0, Skala::Log}};
-    g[0].parameter[0].fest = true;
-    g[0].ziele = {{"t60_spaet_1", 2.0, messung::kUntergrenzeFaktor, messung::Skala::Faktor}};
-    Einstellung e;
-    const Bericht ohne = setze(g, lang, e);
-    CHECK(ohne.gruppen[0].treffer == 0);
-    CHECK(ohne.gruppen[0].hoerbarGetroffen == 0);
-    CHECK(ohne.gruppen[0].groessen[0].residuum == doctest::Approx(std::log(1.3) / messung::kUntergrenzeFaktor));
-    e.hoerschwellen = &*t.werte;
-    const Bericht mit = setze(g, lang, e);
-    CHECK(mit.gruppen[0].treffer == 0);
-    CHECK(mit.gruppen[0].hoerbarGetroffen == 1);
-    CHECK(alsTasten(mit).front().groessen.size() == 1);
+    g[0].parameter = {{"t60", 2.6, 0.1, 10.0, Scale::Log}};
+    g[0].parameter[0].fixed = true;
+    g[0].targets = {{"t60_spaet_1", 2.0, measure::kLowerLimitFactor, measure::Scale::Factor}};
+    Settings e;
+    const Report ohne = set(g, lang, e);
+    CHECK(ohne.groups[0].hitCount == 0);
+    CHECK(ohne.groups[0].audiblyHit == 0);
+    CHECK(ohne.groups[0].quantities[0].residual == doctest::Approx(std::log(1.3) / measure::kLowerLimitFactor));
+    e.hearingThresholds = &*t.values;
+    const Report mit = set(g, lang, e);
+    CHECK(mit.groups[0].hitCount == 0);
+    CHECK(mit.groups[0].audiblyHit == 1);
+    CHECK(asKeys(mit).front().quantities.size() == 1);
 }

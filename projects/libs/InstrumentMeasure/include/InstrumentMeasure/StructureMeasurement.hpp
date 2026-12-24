@@ -37,77 +37,77 @@
 #include <string>
 #include <vector>
 
-namespace lumi::messung
+namespace lumi::measure
 {
 
 /// Die Struktur eines Teiltons des Ziels (ZF3 a): der gemessene Bereich in Rahmen ab dem Einsatz, der Knick (wo zwei
 /// Stufen erkannt sind) und die Schwebungsfrequenz (wo eine erkannt ist). `ebenen`, `mitKnick`, `mitSchwebung`: so
 /// viele Ebenen trugen zur Verdichtung bei.
-struct TeiltonStruktur
+struct PartialStructure
 {
     bool da = false;
-    std::size_t von = 0;
-    std::size_t bis = 0;
-    bool knick = false;
-    double knickS = 0.0;
-    bool schwebt = false;
-    double schwebungHz = 0.0;
-    int ebenen = 0;
-    int mitKnick = 0;
-    int mitSchwebung = 0;
+    std::size_t from = 0;
+    std::size_t to = 0;
+    bool kink = false;
+    double kinkS = 0.0;
+    bool isBeating = false;
+    double beatingHz = 0.0;
+    int layers = 0;
+    int withKink = 0;
+    int withBeating = 0;
 };
 
 /// Die Struktur eines Tons, Teilton 1 bis `kKurvenTeiltoene` (Index k − 1).
-using TonStruktur = std::array<TeiltonStruktur, kKurvenTeiltoene>;
+using ToneStructure = std::array<PartialStructure, kCurvePartials>;
 
 /// Bis zu welcher Frequenz `miss` die Schwebung an einem Ton dieser Nennfrequenz sucht (die halbe Fensterrate).
-double schwebungBisHz(double nennFrequenz, const Einstellungen& einst = {});
+double beatingToHz(double nominalFrequency, const Settings& settings = {});
 
 /// Die Struktur eines Teiltons an einer Ebene aus dem Kanalmittel, mit der Erkennung von `miss` (zwei Stufen nach
 /// Schroeder, Schwebung im Rest um die Stufen) — nur fuer das Ziel (ZF3 a).
-TeiltonStruktur strukturAus(const Teilton& m, double nennFrequenz, const Einstellungen& einst = {});
+PartialStructure structureFrom(const Partial& m, double nominalFrequency, const Settings& settings = {});
 
 /// Die Struktur ueber die Ebenen: Bereich als Median; Knick und Schwebung, wo mindestens die Haelfte der Ebenen mit
 /// Bereich sie erkennt (Median ueber diese); sonst eine Gerade bzw. keine Schwebung (ZF3 a, ZF7 a).
-TeiltonStruktur verdichteStruktur(const std::vector<TeiltonStruktur>& ebenen);
+PartialStructure condenseStructure(const std::vector<PartialStructure>& layers);
 
 /// Die Groessen eines Teiltons an fremder Struktur (ZF3 a).
-struct StrukturWerte
+struct StructureValues
 {
-    bool gemessen = false;
+    bool measured = false;
     /// Die erste Stufe ab der eigenen Spitze (HU2 a); `knickTiefeDb` am Knick der Struktur.
-    Vorwaerts vorwaerts;
+    Forward forward;
     /// Die spaete Stufe: Gerade an der Kurve nach Schroeder ab dem Knick der Struktur (ohne Knick: ueber den Bereich).
-    bool spaet = false;
-    double t60Spaet = 0.0;
+    bool late = false;
+    double t60Late = 0.0;
     /// Die Schwebung bei der Frequenz der Struktur: Anteil des Rests um die Geraden, Spitze zu Spitze in dB, und die
     /// Tiefe der Einbrueche je Periode dieser Frequenz (Median), wie `findeSchwebung` — ohne Suche der Frequenz.
-    bool schwebung = false;
-    double schwebungDb = 0.0;
-    double einbruchDb = 0.0;
+    bool beating = false;
+    double beatingDb = 0.0;
+    double dipDb = 0.0;
 };
 
 /// Misst den Teilton `t` an der Struktur `s`: im Bereich der Struktur (gekuerzt auf die Huellkurve von `t`), zwei
 /// Geraden mit dem Knick der Struktur (wo sie einen hat), die Schwebung bei ihrer Frequenz. `randS` wie K6-1 a: die
 /// Gerade der spaeten Stufe endet so weit vor dem Ende, wo genug Rahmen bleiben.
-StrukturWerte misstAnStruktur(const Teilton& t, const TeiltonStruktur& s, const Einstellungen& einst = {}, double randS = 1.0);
+StructureValues measureAtStructure(const Partial& t, const PartialStructure& s, const Settings& settings = {}, double marginS = 1.0);
 
 /// Die Groessen an der Struktur je Ebene (ZF2 a mit HU2 a): je Teilton 1–3 `vorwaerts_t60[_k]` (Faktor),
 /// `knick_tiefe_db[_k]` (dB), `t60_spaet[_k]` (Faktor), `schwebung_db_k` (dB, Spitze zu Spitze bei der Frequenz der
 /// Struktur), `tiefe_db_k` (dB). `huellen[e]` sind die Huellen der Ebene e (ab `kKurvenEbeneAb`, aus `messeTon` mit
 /// `huellen`), `struktur` die des Ziels. Der ganze Ton (`huelle_*_s`) kommt nicht von hier (`erkennungsGroessen`).
-std::vector<GroesseJeEbene> strukturGroessen(const std::vector<TonHuellen>& huellen, const TonStruktur& struktur,
-                                                    const Einstellungen& einst = {});
+std::vector<QuantityPerLayer> structureQuantities(const std::vector<ToneEnvelopes>& envelopes, const ToneStructure& structure,
+                                                    const Settings& settings = {});
 
 /// Der ganze Ton bis −20/−30/−40 dB je Ebene (`huelle_20/30/40_s`, Faktor) aus den Kanalmessungen wie `erkennungsGroessen`.
-std::vector<GroesseJeEbene> huellenGroessen(const std::vector<std::array<KanalMessung, 2>>& messungen,
-                                                   const std::vector<std::array<KanalMessung, 2>>& einzeln = {});
+std::vector<QuantityPerLayer> envelopeQuantities(const std::vector<std::array<ChannelMeasurement, 2>>& measurements,
+                                                   const std::vector<std::array<ChannelMeasurement, 2>>& single = {});
 
 // ---------------------------------------------------------------------------------------
 // Die Datei werte/salamander_struktur.txt
 // ---------------------------------------------------------------------------------------
 
-inline const char* const kStrukturKopf =
+inline const char* const kStructureHeader =
     "# Struktur des Ziels von Salamander Grand Piano V3 (Yamaha C5), Alexander Holm 2011, CC BY 3.0\n"
     "# (http://creativecommons.org/licenses/by/3.0/), Fassung 48 kHz/24 bit von archive.org, SHA-256 des Archivs\n"
     "# 04a4442f2432d846f7a6aaf7156e83e06a84342f4d7475e6e070587b3b28ef21. Nur Zahlen; geschrieben von\n"
@@ -118,10 +118,10 @@ inline const char* const kStrukturKopf =
     "# Zeile: Taste <Tab> Teilton <Tab> von <Tab> bis <Tab> Knick s <Tab> Schwebung Hz <Tab> Ebenen <Tab> mit Knick\n"
     "#   <Tab> mit Schwebung\n";
 
-using Strukturen = std::map<int, TonStruktur>;
+using Structures = std::map<int, ToneStructure>;
 
-bool schreibeStruktur(const std::filesystem::path& pfad, const Strukturen& strukturen);
+bool writeStructure(const std::filesystem::path& filePath, const Structures& structures);
 
-std::optional<Strukturen> liesStruktur(const std::filesystem::path& pfad);
+std::optional<Structures> readStructure(const std::filesystem::path& filePath);
 
 }  // namespace lumi::messung

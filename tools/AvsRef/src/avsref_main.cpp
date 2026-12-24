@@ -268,7 +268,7 @@ int main(int argc, char** argv)
     // aus einer Aufnahme abgeleitete Huellkurven samt Beat-Spur. Beides kommt
     // aus SynthAudio.hpp, die LumiViz genauso einbindet — deshalb bleiben die
     // Vergleiche in BEIDEN Mustern gueltig.
-    lumi::synth::Muster muster = lumi::synth::Muster::Klassisch;
+    lumi::synth::Muster pattern = lumi::synth::Muster::Klassisch;
     for (int i = 1; i < argc; ++i)
     {
         const std::string a = argv[i];
@@ -282,7 +282,7 @@ int main(int argc, char** argv)
         else if (a == "--ape-dir" && i + 1 < argc) apeDir = argv[++i];
         else if (a == "--audio-muster" && i + 1 < argc)
         {
-            if (!lumi::synth::musterAusText(argv[++i], muster))
+            if (!lumi::synth::musterAusText(argv[++i], pattern))
             {
                 fprintf(stderr, "FEHLER: --audio-muster erwartet klassisch|musik\n");
                 return 2;
@@ -437,7 +437,7 @@ int main(int argc, char** argv)
         // ns-eel selbst? Schlaegt eine Funktion schon hier fehl, ist es der
         // Build und das Werkzeug ist an dieser Stelle blind. Rechnet sie hier
         // richtig und faellt trotzdem im Preset aus, liegt es weiter oben.
-        struct FnProbe { const char* ausdruck; double erwartet; double tolerance; };
+        struct FnProbe { const char* ausdruck; double expected; double tolerance; };
         static const FnProbe proben[] = {
             {"r=sin(0.5)",    0.479425538604203, 1e-9},
             {"r=cos(0.5)",    0.877582561890373, 1e-9},
@@ -510,11 +510,11 @@ int main(int argc, char** argv)
             {
                 char zv[2][2][576] = {};
                 AVS_EEL_IF_Execute((void*)fh, zv);
-                const double abweichung = fabs(*rvar - probe.erwartet);
+                const double abweichung = fabs(*rvar - probe.expected);
                 if (abweichung > probe.tolerance)
                 {
                     fprintf(stderr, "[eel] %-14s FALSCH: %.15g statt %.15g\n",
-                            probe.ausdruck, *rvar, probe.erwartet);
+                            probe.ausdruck, *rvar, probe.expected);
                     ++errorText;
                 }
                 NSEEL_code_free((NSEEL_CODEHANDLE)fh);
@@ -575,7 +575,7 @@ int main(int argc, char** argv)
                 g_avsref_tick_ms = (int)((long long)frame * 1000 / tickHz);
             }
             lumi::synth::Optionen synthOpt;
-            synthOpt.muster = muster;
+            synthOpt.pattern = pattern;
             synthOpt.geschmack = lumi::synth::Geschmack::Avs;
             synthOpt.silence = silence;
             SyntheticFrame synth;
@@ -589,7 +589,7 @@ int main(int argc, char** argv)
             int isBeat;
             if (beatPeriod > 0)
                 isBeat = (frame % beatPeriod) == 0 ? 1 : 0;
-            else if (muster == lumi::synth::Muster::Musik)
+            else if (pattern == lumi::synth::Muster::Musik)
                 // Beat-SPUR der Vorlage — dieselben Flags, die LumiViz per
                 // setBeatTrackOverride bekommt (S74)
                 isBeat = lumi::synth::istBeat(frame, synthOpt) ? 1 : 0;

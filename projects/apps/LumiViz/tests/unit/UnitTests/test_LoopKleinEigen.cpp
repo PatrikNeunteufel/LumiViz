@@ -242,11 +242,11 @@ TEST_CASE("Loop KleinEigen 31d-7 der Chor in einer Ebene wie chorModen")
                     a(z, s) = Komplex(z == s ? -sigmaSaite : 0.0, z == s ? omegas[static_cast<std::size_t>(z)] : 0.0) - sigmaSteg;
             const EigenDecomposition z = decomposeSmall(a);
             REQUIRE(z.complete);
-            const auto moden = chorModen(omegas, sigmaSaite, sigmaSteg);
+            const auto moden = courseModes(omegas, sigmaSaite, sigmaSteg);
             REQUIRE(moden.size() == static_cast<std::size_t>(n));
             const double groesse = normF(a);
             // je Mode des Chors die naechste der Zerlegung: derselbe Eigenwert und Anteil (1·v)(w·1)/N
-            for (const ChorMode& m : moden)
+            for (const CourseMode& m : moden)
             {
                 int beste = 0;
                 for (int k = 1; k < n; ++k)
@@ -261,7 +261,7 @@ TEST_CASE("Loop KleinEigen 31d-7 der Chor in einer Ebene wie chorModen")
                     aus += z.right(i, beste);
                     ein += z.left(beste, i);
                 }
-                CHECK(std::abs(aus * ein / static_cast<double>(n) - m.anteil) < 1e-9);
+                CHECK(std::abs(aus * ein / static_cast<double>(n) - m.share) < 1e-9);
             }
         }
 }

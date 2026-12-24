@@ -60,140 +60,140 @@ namespace lumi::core_models
 {
 
 /// Eine Bohrung, geteilt fuer die Schleife: Eingangsglied (Lippe bis Anfang des Zylinders), Zylinder, Rest.
-struct GeteilteBohrung
+struct SplitBore
 {
-    Bohrung eingang;
-    double zylinderRadiusM = 0.006;
-    double zylinderLaengeM = 0.5;  ///< ohne Zug und Ventile
-    Bohrung rest;
-    std::string herkunft;
+    Bore input;
+    double cylinderRadiusM = 0.006;
+    double cylinderLengthM = 0.5;  ///< ohne Zug und Ventile
+    Bore rest;
+    std::string origin;
 };
 
 /// Die ganze Bohrung (fuer die genaue Eingangsimpedanz), der Zylinder um `zusatzM` verlaengert.
-[[nodiscard]] Bohrung ganzeBohrung(const GeteilteBohrung& g, double zusatzM = 0.0);
+[[nodiscard]] Bore wholeBore(const SplitBore& g, double extraM = 0.0);
 
 /// Das Eingangsglied als vier FIR.
-struct Eingangsglied
+struct InputTerm
 {
     std::vector<double> zz;  ///< Druck an der Lippe je Fluss der Lippe (zz[0] = Durchgriff)
     std::vector<double> zr;  ///< Druck an der Lippe je p⁻ am Anfang des Zylinders
     std::vector<double> tu;  ///< p⁺ je Fluss der Lippe
     std::vector<double> rr;  ///< p⁺ je p⁻ (Reflexion des Glieds von hinten)
-    double zylinderZc = 0.0;
+    double cylinderZc = 0.0;
 };
 
 /// Das Eingangsglied aus der Bohrung `eingang` vor einem Zylinder mit Radius `zylinderRadiusM`, `takte` lang.
-[[nodiscard]] Eingangsglied eingangsglied(const Bohrung& eingang, double zylinderRadiusM, int rate, std::size_t takte = 512,
-                                          const Luft& luft = {});
+[[nodiscard]] InputTerm inputTerm(const Bore& input, double cylinderRadiusM, int rate, std::size_t taps = 512,
+                                          const Air& air = {});
 
 /// Die Eingangsimpedanz, die die Lippe an der Schleife sieht, im Frequenzbereich an den abgetasteten Filtern:
 /// Z = H_zz + H_zr·G·H_tu/(1 − H_rr·G), G = R(ω)·e^(−2iωL/c), R gemischt (1 − w)·R_a + w·R_b (§2.2). `b` darf leer sein.
-[[nodiscard]] Complex schleifenImpedanz(const Eingangsglied& glied, const SchleifenFilter& a, const SchleifenFilter& b, double w,
-                                        double zylinderLaengeM, double hz, int rate, const Luft& luft = {});
+[[nodiscard]] Complex loopImpedance(const InputTerm& term, const LoopFilter& a, const LoopFilter& b, double w,
+                                        double cylinderLengthM, double hz, int rate, const Air& air = {});
 
 /// Die Antwort eines FIR bei f.
-[[nodiscard]] Complex firAntwort(const std::vector<double>& h, double hz, int rate);
+[[nodiscard]] Complex firResponse(const std::vector<double>& h, double hz, int rate);
 
 /// Die Schleife im Zeitbereich.
-class Wellenschleife
+class WaveLoop
 {
 public:
-    Wellenschleife(Eingangsglied glied, SchleifenFilter satz, double zylinderLaengeM, int rate, const Luft& luft = {});
+    WaveLoop(InputTerm term, LoopFilter filterSet, double cylinderLengthM, int rate, const Air& air = {});
 
     /// Der zweite Satz (vor dem ersten Takt), zwischen denen `setzeMischung` linear mischt (Zug, Ventile).
-    void setzeZweitSatz(SchleifenFilter zweit);
+    void setSecondSet(LoopFilter second);
     /// Zwei Saetze bei geschlossener Hand am Daempfer (Wah-Wah, vor dem ersten Takt): zum ersten bzw. zweiten Satz.
     /// Gemischt wird bilinear: (1 − h)·[(1 − w)·A + w·B] + h·[(1 − w)·C + w·D].
-    void setzeHandSaetze(SchleifenFilter zuA, SchleifenFilter zuB);
+    void setHandSets(LoopFilter zuA, LoopFilter zuB);
     /// w: 0 = der erste Satz, 1 = der zweite.
-    void setzeMischung(double w) { m_mischung = w; }
+    void setMix(double w) { m_mix = w; }
     /// h: 0 = Hand offen, 1 = Hand zu.
-    void setzeHand(double h) { m_hand = h; }
+    void setHand(double h) { m_hand = h; }
     /// Die Laenge des Zylinders ab dem naechsten Takt (Zug, Ventile).
-    void setzeZylinderLaenge(double laengeM);
+    void setCylinderLength(double lengthM);
     /// Das Schmettern nach LR12 a: die Welle laeuft hin mit c + β·(p⁺ − p⁺₀)/(ρc), p⁺₀ der Gleichanteil (Tiefpass erster
     /// Ordnung `eckHz`; Herleitung S250 §7.1 — der Gleichanteil des mittleren Flusses verschob sonst den Ton). β = 0 linear
     /// (Vorgabe).
-    void setzeNichtlinear(double beta, double eckHz = 2.0);
+    void setNonlinear(double beta, double cornerHz = 2.0);
 
     /// Der Druck an der Lippe aus der Vergangenheit (ohne den Fluss dieses Takts).
-    [[nodiscard]] double vorher() const { return m_vorher; }
+    [[nodiscard]] double previous() const { return m_before; }
     /// So viel Druck je m³/s Fluss in diesem Takt.
-    [[nodiscard]] double durchgriff() const { return m_glied.zz.empty() ? 0.0 : m_glied.zz.front(); }
+    [[nodiscard]] double passThrough() const { return m_term.zz.empty() ? 0.0 : m_term.zz.front(); }
     /// Den Fluss dieses Takts eintragen und einen Takt weiter; liefert den abgestrahlten Druck dieses Takts.
-    double nachher(double fluss);
+    double after(double flow);
 
     /// So viele Spruenge bzw. Knicke kamen zu spaet fuer ihren ganzen bandbegrenzten Beitrag (der Vorgriff reichte nicht;
     /// 0 im Betrieb, fuer Tests).
-    [[nodiscard]] std::size_t verworfen() const { return m_verworfen; }
+    [[nodiscard]] std::size_t discarded() const { return m_discarded; }
     /// So viele Stoesse hat die Laufstrecke bisher ausgegeben (fuer Tests).
-    [[nodiscard]] std::size_t stoesse() const { return m_stoesse; }
+    [[nodiscard]] std::size_t shocks() const { return m_shocks; }
 
 private:
-    void bereite();
+    void prepare();
 
     /// Rechenfassung 3: ein Punkt der konkaven Huelle (Takt, p⁺, Φ bis zum Takt).
-    struct Knoten
+    struct Node
     {
         std::int64_t j;
         double p, phi;
     };
-    [[nodiscard]] static double steigung(const Knoten& a, const Knoten& b);
+    [[nodiscard]] static double slope(const Node& a, const Node& b);
     /// Den Wert p⁺ am Ende zum Takt n (die Kanten der Huelle bis zum Vorgriff abgearbeitet, bandbegrenzt).
-    [[nodiscard]] double amEndeZu(std::int64_t n);
+    [[nodiscard]] double atEndTo(std::int64_t n);
     /// Der Stuetzpunkt (t, v) des Linienzugs am Ende: ganze Takte bis t linear fuellen, steile Knicke bandbegrenzt.
-    void stuetze(double t, double v, std::int64_t n);
-    void blep(double t, double sprung, std::int64_t n);
-    void blamp(double t, double knick, std::int64_t n);
+    void addNode(double t, double v, std::int64_t n);
+    void blep(double t, double jump, std::int64_t n);
+    void blamp(double t, double kink, std::int64_t n);
 
-    void groesseAmEnde();
+    void updateEndQuantity();
     /// 34m-7c: Reflexion und Abstrahlung am Ende aus der Geschichte `h`, nach Zug und Hand gemischt (linear, dasselbe
     /// Modell auf jedem Weg). Der Zug in Bewegung (Mischung anders als im Takt davor): die Ausgaenge der Saetze gemischt
     /// wie bis S269, bis zu vier Skalarprodukte je Art. Der Zug in Ruhe: die Saetze einmal nach dem Zug gemischt; bewegt
     /// sich die Hand, zwei Skalarprodukte je Art und die Ausgaenge gemischt, steht auch sie, die Filter einmal nach der Hand
     /// gemischt und ein Skalarprodukt je Art.
-    void reflexionUndAbstrahlung(const double* h, double& refl, double& abstr);
+    void reflectionAndRadiation(const double* h, double& refl, double& radiated);
     /// Die Saetze nach dem Zug gemischt (`m_offen`, `m_zu`), neu nur fuer ein neues w.
-    void nachDemZug(double w);
-    static void mischeSatz(const SchleifenFilter& a, const SchleifenFilter& b, double x, SchleifenFilter& aus);
+    void afterSlide(double w);
+    static void mixSet(const LoopFilter& a, const LoopFilter& b, double x, LoopFilter& out);
 
-    SchleifenFilter m_offen, m_zu;  ///< nach dem Zug gemischt: Hand offen, Hand zu
-    SchleifenFilter m_gemischt;     ///< dazu nach der Hand
-    double m_zugFuer = -1.0, m_handFuer = -1.0;    ///< wofuer `m_offen` / `m_zu` und `m_gemischt` gelten
-    double m_letzteW = -1.0, m_letzteHand = -1.0;  ///< Mischung und Hand im Takt davor
+    LoopFilter m_open, m_zu;  ///< nach dem Zug gemischt: Hand offen, Hand zu
+    LoopFilter m_mixed;     ///< dazu nach der Hand
+    double m_slideFor = -1.0, m_handFor = -1.0;    ///< wofuer `m_offen` / `m_zu` und `m_gemischt` gelten
+    double m_lastW = -1.0, m_lastHand = -1.0;  ///< Mischung und Hand im Takt davor
 
-    Eingangsglied m_glied;
-    SchleifenFilter m_a;
-    SchleifenFilter m_b;
-    SchleifenFilter m_c;
-    SchleifenFilter m_d;
-    bool m_mitB = false;
-    bool m_mitHand = false;
-    double m_mischung = 0.0;
+    InputTerm m_term;
+    LoopFilter m_a;
+    LoopFilter m_b;
+    LoopFilter m_c;
+    LoopFilter m_d;
+    bool m_withB = false;
+    bool m_withHand = false;
+    double m_mix = 0.0;
     double m_hand = 0.0;
-    Luft m_luft;
+    Air m_air;
     double m_rate;
-    double m_laenge;
+    double m_length;
     double m_beta = 0.0;
-    double m_gleichPol = 0.0;
-    double m_gleich = 0.0;
-    double m_zeit = 0.0;
-    double m_vorher = 0.0;
-    double m_abgestrahlt = 0.0;
-    Verlauf m_fluss;
-    Verlauf m_zurueckAmEingang;
-    Verlauf m_amEnde;
+    double m_dcPole = 0.0;
+    double m_dc = 0.0;
+    double m_time = 0.0;
+    double m_before = 0.0;
+    double m_radiated = 0.0;
+    History m_flow;
+    History m_returnAtInput;
+    History m_atEnd;
     // Rechenfassung 3: die Laufstrecke als konkave Huelle mit bandbegrenzter Ausgabe
-    std::deque<Knoten> m_huelle;
-    std::vector<double> m_aus;  // Ring: p⁺ am Ende je Takt (Linienzug und bandbegrenzte Beitraege)
+    std::deque<Node> m_envelope;
+    std::vector<double> m_out;  // Ring: p⁺ am Ende je Takt (Linienzug und bandbegrenzte Beitraege)
     std::int64_t m_n = 0;       // Takte in der Laufstrecke
-    double m_phiEnde = 0.0, m_sLetzt = 0.0;
-    bool m_hatLetzt = false;
-    double m_tS = 0.0, m_vS = 0.0, m_steigVor = 0.0, m_dauerVor = 1.0;  // letzter Stuetzpunkt, Steigung und Dauer davor
-    bool m_hatStuetze = false;
-    std::int64_t m_fuelle = 0;  // der erste noch nicht gefuellte Takt
-    std::size_t m_verworfen = 0, m_stoesse = 0;
-    std::vector<double> m_zurueck;  // Ring: Reflexion am Ende, je Takt
+    double m_endPhi = 0.0, m_lastS = 0.0;
+    bool m_hasLast = false;
+    double m_tS = 0.0, m_vS = 0.0, m_previousSlope = 0.0, m_previousDuration = 1.0;  // letzter Stuetzpunkt, Steigung und Dauer davor
+    bool m_hasNode = false;
+    std::int64_t m_fillIndex = 0;  // der erste noch nicht gefuellte Takt
+    std::size_t m_discarded = 0, m_shocks = 0;
+    std::vector<double> m_returnRing;  // Ring: Reflexion am Ende, je Takt
     std::size_t m_pos = 0;
 };
 

@@ -30,47 +30,47 @@
 #include <string>
 #include <vector>
 
-namespace lumi::messung
+namespace lumi::measure
 {
 
-enum class HoerSkala
+enum class HearingScale
 {
-    Faktor,
-    Dezibel,
+    Factor,
+    Decibel,
     Ewert
 };
 
-struct Hoerschwelle
+struct HearingThreshold
 {
-    std::string muster;
-    HoerSkala skala = HoerSkala::Faktor;
-    double unten = 0.0;
-    double oben = 0.0;
-    std::string quelle;
+    std::string pattern;
+    HearingScale scale = HearingScale::Factor;
+    double bottom = 0.0;
+    double top = 0.0;
+    std::string source;
 };
 
-struct Hoerschwellen
+struct HearingThresholds
 {
-    std::vector<Hoerschwelle> zeilen;
+    std::vector<HearingThreshold> rows;
 
     /// Die Zeile mit dem laengsten passenden Praefix, `nullptr` ohne.
-    [[nodiscard]] const Hoerschwelle* fuer(const std::string& groesse) const
+    [[nodiscard]] const HearingThreshold* findFor(const std::string& size) const
     {
-        const Hoerschwelle* beste = nullptr;
-        for (const Hoerschwelle& h : zeilen)
-            if (groesse.rfind(h.muster, 0) == 0 && (beste == nullptr || h.muster.size() > beste->muster.size())) beste = &h;
-        return beste;
+        const HearingThreshold* best = nullptr;
+        for (const HearingThreshold& h : rows)
+            if (size.rfind(h.pattern, 0) == 0 && (best == nullptr || h.pattern.size() > best->pattern.size())) best = &h;
+        return best;
     }
 };
 
 /// Gelesen oder der Fehler (Datei fehlt, Zeile kaputt).
-struct HoerschwellenGelesen
+struct LoadedHearingThresholds
 {
-    std::optional<Hoerschwellen> werte;
-    std::string fehler;
+    std::optional<HearingThresholds> values;
+    std::string errorText;
 };
 
-HoerschwellenGelesen liesHoerschwellen(const std::filesystem::path& pfad);
+LoadedHearingThresholds readHearingThresholds(const std::filesystem::path& filePath);
 
 /// Die Modulationstiefe m zu einer Spitze-Spitze-Tiefe in dB und zurueck (Ewert 2002).
 double ewertM(double ppDb);
@@ -81,12 +81,12 @@ double ewertPp(double m);
 double ewertD(double m);
 
 /// Zwei Tiefen (Spitze-Spitze in dB) hoerbar gleich nach Ewert (s. Dateikopf).
-bool ewertGleich(double a, double b);
+bool exponentEqual(double a, double b);
 
 /// Modell und Ziel einer Groesse hoerbar gleich nach HW1 a; ohne Hoerschwelle fuer die Groesse falsch.
-bool hoerbarGleich(const Hoerschwellen& schwellen, const std::string& groesse, double modell, double ziel);
+bool audiblySame(const HearingThresholds& thresholds, const std::string& size, double model, double target);
 
 /// Hoerbar getroffen nach HW2 a: |d| ≤ τ (r ≤ 1, ZF1 a) oder hoerbar gleich; eine fehlende Groesse nie.
-bool hoerbarGetroffen(const Hoerschwellen& schwellen, const Abweichung& a);
+bool audiblyHit(const HearingThresholds& thresholds, const Deviation& a);
 
 }  // namespace lumi::messung

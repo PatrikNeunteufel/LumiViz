@@ -73,7 +73,7 @@
 
 using namespace lumi::loop;
 namespace core_models = lumi::core_models;
-namespace blech = lumi::core_models::blech;
+namespace brass = lumi::core_models::brass;
 
 namespace
 {
@@ -83,11 +83,11 @@ constexpr int kRate = 48000;
 /// Die Posaune als Kern-Schicht: die Vorlage mit den gestimmten Kurven aus `werte/blech_ic.txt` und Bezug 1.
 Instrument posaune()
 {
-    const blech::Vorlage* v = nullptr;
-    for (const blech::Vorlage& x : blech::vorlagen())
+    const brass::Preset* v = nullptr;
+    for (const brass::Preset& x : brass::presets())
         if (x.name == "trombone") v = &x;
     REQUIRE(v != nullptr);
-    core_models::Values w = blech::werteVon(*v);
+    core_models::Values w = brass::valuesOf(*v);
     std::ifstream f("projects/apps/LumiViz/tests/common/TestSupport/werte/blech_ic.txt");
     REQUIRE_MESSAGE(f.good(), "werte/blech_ic.txt nicht gefunden — die Test-Exe aus dem Projekt-Root starten");
     std::map<std::string, core_models::Curve> kurven;
@@ -109,12 +109,12 @@ Instrument posaune()
         k.origin = "werte/blech_ic.txt";
         w.set(name, k);
     }
-    w.set(std::string(blech::kBezug), 1.0);
+    w.set(std::string(brass::kReference), 1.0);
     Instrument i;
     i.titel = QStringLiteral("Trombone");
     Schicht s;
     s.name = i.titel;
-    s.kernName = QString::fromUtf8(blech::kKernName.data(), static_cast<qsizetype>(blech::kKernName.size()));
+    s.kernName = QString::fromUtf8(brass::kCoreName.data(), static_cast<qsizetype>(brass::kCoreName.size()));
     s.kernWerte = w;
     std::vector<std::string> fehler;
     richteSchicht(s, &fehler);
@@ -146,21 +146,21 @@ const std::vector<std::string>& mitgeliefert()
     return n;
 }
 
-const blech::Vorlage& vorlage(std::string_view name)
+const brass::Preset& vorlage(std::string_view name)
 {
-    for (const blech::Vorlage& v : blech::vorlagen())
+    for (const brass::Preset& v : brass::presets())
         if (v.name == name) return v;
     FAIL("keine Vorlage " << name);
-    return blech::vorlagen().front();
+    return brass::presets().front();
 }
 
-QString dateiVon(const blech::Vorlage& v)
+QString dateiVon(const brass::Preset& v)
 {
     return QStringLiteral("asset/loop/instruments/") + QString::fromStdString(v.name) + QStringLiteral(".lvinst");
 }
 
 /// Ohne Pedale (ein Blech hat keinen Daempfer im Sinne der Tastatur; den Umfang traegt die Tafel, KL4 a).
-Tastatur tastaturVon(const blech::BlechSpiel& s)
+Tastatur tastaturVon(const brass::BrassPerformance& s)
 {
     Tastatur t;
     t.links = PedalArt::Keins;
@@ -172,18 +172,18 @@ Tastatur tastaturVon(const blech::BlechSpiel& s)
 }
 
 /// Das Instrument einer Vorlage, wie es das Programm schreibt — ohne gestimmte Werte und Bezug (die setzt das Werkzeug).
-Instrument zumSchreiben(const blech::Vorlage& v)
+Instrument zumSchreiben(const brass::Preset& v)
 {
     Instrument i;
-    i.titel = QString::fromStdString(v.titel);
+    i.titel = QString::fromStdString(v.title);
     Schicht s;
     s.name = i.titel;
-    s.kernName = QString::fromUtf8(blech::kKernName.data(), static_cast<qsizetype>(blech::kKernName.size()));
-    s.kernWerte = blech::werteVon(v);  // mit den Quellen der Vorlage (QM1 a)
+    s.kernName = QString::fromUtf8(brass::kCoreName.data(), static_cast<qsizetype>(brass::kCoreName.size()));
+    s.kernWerte = brass::valuesOf(v);  // mit den Quellen der Vorlage (QM1 a)
     std::vector<std::string> fehler;
     richteSchicht(s, &fehler);  // meldet die leeren gestimmten — die stimmt das Werkzeug
     i.schichten[0] = s;
-    i.tastatur = tastaturVon(v.spiel);
+    i.tastatur = tastaturVon(v.performance);
     return i;
 }
 
@@ -237,8 +237,8 @@ Instrument alphornOhneStimmung()
     i.titel = QStringLiteral("Alphorn");
     Schicht s;
     s.name = i.titel;
-    s.kernName = QString::fromUtf8(blech::kKernName.data(), static_cast<qsizetype>(blech::kKernName.size()));
-    s.kernWerte = blech::werteVon(vorlage("alphorn"));
+    s.kernName = QString::fromUtf8(brass::kCoreName.data(), static_cast<qsizetype>(brass::kCoreName.size()));
+    s.kernWerte = brass::valuesOf(vorlage("alphorn"));
     i.schichten[0] = s;
     return i;
 }
@@ -253,7 +253,7 @@ TEST_CASE("Loop Blech 34m-9: Posaune, Trompete und Alphorn tragen ihre Vorlage u
         for (const std::string& n : mitgeliefert())
         {
             if (schreiben != QStringLiteral("1") && !schreiben.split(QLatin1Char(',')).contains(QString::fromStdString(n))) continue;
-            const blech::Vorlage& v = vorlage(n);
+            const brass::Preset& v = vorlage(n);
             QFile aus(dateiVon(v));
             REQUIRE_MESSAGE(aus.open(QIODevice::WriteOnly | QIODevice::Truncate), "asset/loop/instruments nicht gefunden — aus dem Projekt-Root starten");
             REQUIRE(aus.write(QJsonDocument(alsJson(zumSchreiben(v))).toJson(QJsonDocument::Indented)) > 0);
@@ -271,10 +271,10 @@ TEST_CASE("Loop Blech 34m-9: Posaune, Trompete und Alphorn tragen ihre Vorlage u
         MESSAGE("Demo geschrieben: " << demo.toStdString() << " — danach InstrumentTuneTool <datei> --all --reference");
     }
 
-    const core_models::ParameterTable& tafel = blech::kernTyp().table;
+    const core_models::ParameterTable& tafel = brass::coreType().table;
     for (const std::string& n : mitgeliefert())
     {
-        const blech::Vorlage& v = vorlage(n);
+        const brass::Preset& v = vorlage(n);
         CAPTURE(v.name);
         QFile datei(dateiVon(v));
         REQUIRE_MESSAGE(datei.open(QIODevice::ReadOnly), v.name << " nicht gefunden — LUMIVIZ_BLECH_INSTRUMENTE_SCHREIBEN=1, dann InstrumentTuneTool");
@@ -286,12 +286,12 @@ TEST_CASE("Loop Blech 34m-9: Posaune, Trompete und Alphorn tragen ihre Vorlage u
         REQUIRE(istKernSchicht(s));
         CHECK(s.kernName == QStringLiteral("lipReed"));
         REQUIRE(ist.tastatur.has_value());
-        CHECK(*ist.tastatur == tastaturVon(v.spiel));
+        CHECK(*ist.tastatur == tastaturVon(v.performance));
         core_models::Values gerichtet = s.kernWerte;
         CHECK(core_models::sanitizeValues(tafel, gerichtet).empty());  // vollstaendig gestimmt, mit Bezug
 
         // die Werte der Vorlage (gerichtet), ohne die gestimmten und den Bezug
-        core_models::Values soll = blech::werteVon(v);
+        core_models::Values soll = brass::valuesOf(v);
         (void)core_models::sanitizeValues(tafel, soll);
         for (const core_models::ParameterSpec& a : tafel.values)
         {
@@ -339,7 +339,7 @@ TEST_CASE("Loop Blech 34m-9: nicht spielbare Tasten in Auskunft, Creator und Edi
     CHECK(a.front().naturalTone == 2);
     CHECK(a.back().note == 80);
     CHECK(a.back().naturalTone == 18);
-    CHECK(core_models::middlePlayableKey(blech::kernTyp(), alphorn.schichten[0].kernWerte) == 61);
+    CHECK(core_models::middlePlayableKey(brass::coreType(), alphorn.schichten[0].kernWerte) == 61);
 
     // eine ausgeschaltete Schicht zaehlt nicht; eine andere eingeschaltete hebt die Einschraenkung auf; der Versatz verschiebt
     Instrument mitVersatz = alphorn;
@@ -517,7 +517,7 @@ TEST_CASE("Loop Blech 34m-10e: die Linien Atem und Lippe — Auskunft, Datei, Pl
     const InstrumentAuskunft a = auskunftVon(diePosaune());
     REQUIRE(a.linien.size() == 2);
     CHECK(a.linien[0] == KernLinieAngabe{QStringLiteral("breath"), 0.0, 2.0, 1.0, QString()});  // SB1 a: bis 2
-    CHECK(a.linien[1] == KernLinieAngabe{QStringLiteral("lip"), -blech::kLippeCentMax, blech::kLippeCentMax, 0.0, QStringLiteral("cent")});
+    CHECK(a.linien[1] == KernLinieAngabe{QStringLiteral("lip"), -brass::kLipCentMax, brass::kLipCentMax, 0.0, QStringLiteral("cent")});
     // die Linien sind keine Schalter
     for (const KernSchalter& s : a.schalter) CHECK((s.name != QLatin1String("breath") && s.name != QLatin1String("lip")));
 
@@ -578,7 +578,7 @@ TEST_CASE("Loop Blech 34m-10e: die Linien Atem und Lippe — Auskunft, Datei, Pl
     // geklemmt nach dem Kern: Lippe −5000 Cent wird −1200
     Muster weit = m;
     weit.zeitspuren.linien = {LinienSpur{QStringLiteral("lip"), {{0.0, -5000.0}}}};
-    CHECK(tonImClip(loop, weit, 1, 0, 0, a).schalterVerlauf.front().punkte.front().wert == -blech::kLippeCentMax);
+    CHECK(tonImClip(loop, weit, 1, 0, 0, a).schalterVerlauf.front().punkte.front().wert == -brass::kLipCentMax);
     // ohne dauernde Anregung: der Wert am Anschlag
     InstrumentAuskunft amAnschlag = a;
     amAnschlag.schalterUeberDieZeit = false;
@@ -802,7 +802,7 @@ TEST_CASE("Loop Blech 34m-10e: Atem und Lippe im Instrument-Editor nach der Skiz
     CHECK(haken[static_cast<std::size_t>(platz(atem))]->toolTip().isEmpty());  // die Posaune traegt sie
     // Bereich, Vorgabe, Wert als Text
     CHECK(raster->spurBereich(atem) == std::pair<double, double>{0.0, 2.0});  // SB1 a: bis 2
-    CHECK(raster->spurBereich(lippe) == std::pair<double, double>{-blech::kLippeCentMax, blech::kLippeCentMax});
+    CHECK(raster->spurBereich(lippe) == std::pair<double, double>{-brass::kLipCentMax, brass::kLipCentMax});
     CHECK(raster->vorgabeDerSpur(atem) == 1.0);
     CHECK(raster->vorgabeDerSpur(lippe) == 0.0);
     CHECK(raster->spurWertText(lippe, -35.0) == QStringLiteral("-35 cents"));
@@ -1602,7 +1602,7 @@ TEST_CASE("Loop Blech 34m-10f-3: die Lunge ueber die Auskunft der Blech-Instrume
         const InstrumentAuskunft a = auskunftVon(i);
         REQUIRE(a.fluss.has_value());
         CHECK(a.fluss->atemLinie == QStringLiteral("breath"));
-        const core_models::FlowLaw soll = blech::kernTyp().flowLawFrom(i.schichten.front().kernWerte);
+        const core_models::FlowLaw soll = brass::coreType().flowLawFrom(i.schichten.front().kernWerte);
         REQUIRE(soll);
         for (const core_models::PlayableKey& t : kernSpielbareTasten(i))
             CHECK((*a.fluss->gesetz)(t.note, -9.0, 0.7, 1.0) == soll(t.note, -9.0, 0.7, 1.0));
@@ -1760,16 +1760,16 @@ TEST_CASE("Loop Blech 34m-10f-3 Messfall: die Lunge in den ganzen Stuecken gegen
     for (const auto& z : tafel)
     {
         const Instrument i = blechAusDatei(z.name);
-        const blech::BlechSpiel s = blech::spielAus(i.schichten.front().kernWerte);
-        const core_models::FlowLaw g = blech::kernTyp().flowLawFrom(i.schichten.front().kernWerte);
+        const brass::BrassPerformance s = brass::performanceFrom(i.schichten.front().kernWerte);
+        const core_models::FlowLaw g = brass::coreType().flowLawFrom(i.schichten.front().kernWerte);
         const std::pair<const char*, double> dyn[] = {{"pp", z.pp}, {"mf", z.mf}, {"ff", 0.0}};
         for (std::size_t k = 0; k < 3; ++k)
         {
             const int stufe = static_cast<int>(std::lround(dyn[k].second));
-            const double e = blech::stufeBei(s, z.taste, stufe).staerke;
+            const double e = brass::levelAt(s, z.taste, stufe).strength;
             aus << "| " << z.name << " | " << z.taste << " | " << dyn[k].first << " | " << stufe << " | " << e << " | "
-                << blech::flussLs(s, z.taste, e) << " | " << g(z.taste, stufe, 1.0, 1.0) << " | "
-                << blech::flussLs(s, z.taste, 0.5 * static_cast<double>(k)) << " |\n";
+                << brass::flowLs(s, z.taste, e) << " | " << g(z.taste, stufe, 1.0, 1.0) << " | "
+                << brass::flowLs(s, z.taste, 0.5 * static_cast<double>(k)) << " |\n";
         }
     }
     std::ofstream f(ziel.toStdString());
@@ -1788,7 +1788,7 @@ TEST_CASE("Loop Blech 34m-10f-5: Spread — je Vorkommen ein fester Versatz auf 
         const InstrumentAuskunft a = auskunftVon(i);
         REQUIRE(a.streuung.has_value());
         CHECK(a.streuung->linie == QStringLiteral("lip"));
-        const core_models::SpreadLaw soll = blech::kernTyp().spreadLawFrom(i.schichten.front().kernWerte);
+        const core_models::SpreadLaw soll = brass::coreType().spreadLawFrom(i.schichten.front().kernWerte);
         REQUIRE(soll);
         for (const core_models::PlayableKey& t : kernSpielbareTasten(i)) CHECK((*a.streuung->gesetz)(t.note) == soll(t.note));
     }
@@ -1958,7 +1958,7 @@ TEST_CASE("Loop Blech 34m-10f-5 Messfall: Versatz auf lip gegen die gespielte To
     const auto cent = [](double a, double b) { return 1200.0 * std::log2(a / b); };
     // die Tonhoehe nahe am Ziel (`tonhoeheNahe`, ST1-2 a): `grundtonAmEnde` sprang im ersten Lauf S282 an tiefen Toenen auf
     // Oktaven und Obertoene
-    const auto tonNahe = [](const std::vector<double>& x, double ziel, double dauerS) { return lumi::messung::tonhoeheNahe(x, ziel, dauerS); };
+    const auto tonNahe = [](const std::vector<double>& x, double ziel, double dauerS) { return lumi::measure::pitchNear(x, ziel, dauerS); };
     std::ostringstream md;
     md.setf(std::ios::fixed);
     md.precision(1);
@@ -1975,32 +1975,32 @@ TEST_CASE("Loop Blech 34m-10f-5 Messfall: Versatz auf lip gegen die gespielte To
     for (const std::string& name : mitgeliefert())
     {
         const Instrument inst = blechAusDatei(name);
-        const blech::BlechSpiel s = blech::spielAus(inst.schichten.front().kernWerte);
+        const brass::BrassPerformance s = brass::performanceFrom(inst.schichten.front().kernWerte);
         const auto lang = static_cast<std::int64_t>(3.0 * kRate);
         std::vector<double> anteile, gespielt, noetig, pitchAnteile, gespieltPitch, gespieltA, verhaeltnisA;
         int k = 0;
         for (const core_models::PlayableKey& t : kernSpielbareTasten(inst))
         {
             if (k++ % 3 != 0 && t.note != s.noteMax) continue;
-            const double sd = blech::streuungCent(s, t.note);
+            const double sd = brass::spreadCent(s, t.note);
             for (const auto& [staerke, stufe] : {std::pair<const char*, int>{"mf", -9}, {"ff", 0}})
             {
-                const auto grundton = [&](double lippe, std::string_view spurName = blech::kSpurLippe) {
-                    core_models::ToneJob a = core_models::singleNote(t.note, blech::zieltonHz(s, t.note), stufe, lang, lang, kRate);
+                const auto grundton = [&](double lippe, std::string_view spurName = brass::kLaneLip) {
+                    core_models::ToneJob a = core_models::singleNote(t.note, brass::targetToneHz(s, t.note), stufe, lang, lang, kRate);
                     if (lippe != 0.0) a.lanes = {core_models::Lane{std::string(spurName), {{0, lippe}}}};
-                    blech::BlechInnen innen;
+                    brass::BrassInner innen;
                     std::vector<float> ton;
-                    blech::rechneBlechTon(s, blech::anschlagAus(a, s), ton, lang, &innen);
-                    return tonNahe(innen.summe, blech::zieltonHz(s, t.note), 1.0);
+                    brass::computeBrassTone(s, brass::strokeFrom(a, s), ton, lang, &innen);
+                    return tonNahe(innen.sum, brass::targetToneHz(s, t.note), 1.0);
                 };
                 const double f0 = grundton(0.0), fp = grundton(sd), fm = grundton(-sd);
-                md << "| " << name << " | " << t.note << " | " << blech::teiltonAn(s, t.note) << " | " << sd << " | " << staerke << " | ";
+                md << "| " << name << " | " << t.note << " | " << brass::partialAt(s, t.note) << " | " << sd << " | " << staerke << " | ";
                 if (f0 <= 0.0 || fp <= 0.0 || fm <= 0.0)
                 {
                     md << "kein Ton | | | | | | | | | |\n";
                     continue;
                 }
-                const double z = blech::zieltonHz(s, t.note);
+                const double z = brass::targetToneHz(s, t.note);
                 const double anteil = (cent(fp, z) - cent(fm, z)) / (2.0 * sd);
                 anteile.push_back(anteil);
                 gespielt.push_back(anteil * sd);
@@ -2012,7 +2012,7 @@ TEST_CASE("Loop Blech 34m-10f-5 Messfall: Versatz auf lip gegen die gespielte To
                 gespieltPitch.push_back(anteilPitch * sd);
                 // ST1-2 a: mit dem gestimmten Anteil — die SD auf lip ist streuungAufLippe; gemessen, was bei ±dieser SD gespielt
                 // ankommt (nicht hochgerechnet: der Kern ist an manchen Tasten nicht linear)
-                const double aufLippe = blech::streuungAufLippe(s, t.note);
+                const double aufLippe = brass::spreadOnLip(s, t.note);
                 const double ap = grundton(aufLippe), am = grundton(-aufLippe);
                 const double mitAnteil = ap > 0.0 && am > 0.0 ? 0.5 * (cent(ap, z) - cent(am, z)) : 0.0;
                 gespieltA.push_back(mitAnteil);
@@ -2020,7 +2020,7 @@ TEST_CASE("Loop Blech 34m-10f-5 Messfall: Versatz auf lip gegen die gespielte To
                 md << cent(f0, z) << " | " << cent(fp, f0) << " | " << cent(fm, f0) << " | ";
                 md.precision(2);
                 md << anteil << " | " << anteil * sd << " | " << (anteil > 1e-3 ? sd / anteil : 1e9) << " | " << anteilPitch << " | "
-                   << anteilPitch * sd << " | " << blech::streuungAufLippe(s, t.note) << " | " << mitAnteil << " |\n";
+                   << anteilPitch * sd << " | " << brass::spreadOnLip(s, t.note) << " | " << mitAnteil << " |\n";
                 md.precision(1);
             }
         }
@@ -2144,7 +2144,7 @@ TEST_CASE("Loop Blech 34m-10g-3 Messfall: Toene der Stuecke, die von ihrer Taste
         for (const std::string& n : mitgeliefert())
         {
             const Instrument inst = blechAusDatei(n);
-            const blech::BlechSpiel spiel = blech::spielAus(inst.schichten[0].kernWerte);
+            const brass::BrassPerformance spiel = brass::performanceFrom(inst.schichten[0].kernWerte);
             std::vector<TonAngabe> toene;
             for (const QString& name : ablauf.klangNamen)
             {
@@ -2186,8 +2186,8 @@ TEST_CASE("Loop Blech 34m-10g-3 Messfall: Toene der Stuecke, die von ihrer Taste
                     if (bis <= von) continue;
                     std::vector<double> x;
                     for (std::size_t f = von + 2 * (bis - von) / 5; f < bis; ++f) x.push_back(d[2 * f]);
-                    const double soll = blech::zieltonHz(spiel, a.hoehe);
-                    const double hz = lumi::messung::tonhoeheNahe(x, soll, static_cast<double>(x.size()) / 48000.0);
+                    const double soll = brass::targetToneHz(spiel, a.hoehe);
+                    const double hz = lumi::measure::pitchNear(x, soll, static_cast<double>(x.size()) / 48000.0);
                     if (hz > 0.0) a.cent = 1200.0 * std::log2(hz / soll);
                 }
             });
@@ -2203,10 +2203,10 @@ TEST_CASE("Loop Blech 34m-10g-3 Messfall: Toene der Stuecke, die von ihrer Taste
                 ++gekippt;
                 double lip = 0.0;
                 for (const SchalterVerlauf& s : toene[i].schalterVerlauf)
-                    if (s.name == QString::fromUtf8(blech::kSpurLippe.data(), static_cast<qsizetype>(blech::kSpurLippe.size())) && !s.punkte.empty())
+                    if (s.name == QString::fromUtf8(brass::kLaneLip.data(), static_cast<qsizetype>(brass::kLaneLip.size())) && !s.punkte.empty())
                         lip = s.punkte.front().wert;
                 for (const KernSpurWert& s : toene[i].kernSpuren)
-                    if (s.name == QString::fromUtf8(blech::kSpurLippe.data(), static_cast<qsizetype>(blech::kSpurLippe.size()))) lip = s.wert;
+                    if (s.name == QString::fromUtf8(brass::kLaneLip.data(), static_cast<qsizetype>(brass::kLaneLip.size()))) lip = s.wert;
                 wer << " " << a.hoehe << (a.gebunden ? " (gebunden)" : "") << ": " << std::lround(a.cent) << ", " << std::lround(lip) << ";";
             }
             md << "| " << stueck << " | " << n << " | " << noten << " | " << gemessen << " | " << gebunden << " | " << gekippt << " |" << wer.str() << " |\n";

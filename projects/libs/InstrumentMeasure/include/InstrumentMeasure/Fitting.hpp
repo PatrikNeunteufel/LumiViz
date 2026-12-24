@@ -42,10 +42,10 @@
 #include <string>
 #include <vector>
 
-namespace lumi::messung::setzen
+namespace lumi::measure::fitting
 {
 
-enum class Skala
+enum class Scale
 {
     Linear,
     Log,
@@ -54,159 +54,159 @@ enum class Skala
 struct Parameter
 {
     std::string name;
-    double wert = 0.0;
-    double unten = 0.0, oben = 1.0;
-    Skala skala = Skala::Linear;
-    bool wellig = false;  ///< L12: zuerst eindimensional
-    bool fest = false;    ///< nicht gesucht (von Hand oder nach L9)
-    std::string traegt{}; ///< L16: die Wahrnehmung, die er traegt (leer = keine geteilte)
-    bool grenzeBelegt = false;  ///< HW3 a (3): die Grenzen haben eine Quelle; endet er dort, ist die Gruppe nicht erreichbar
-    double schritt = 0.0;       ///< ME3 a: Differenz der Jacobi-Matrix im normierten Raum (0 = `Einstellung::schrittH`)
-    double ende = 0.0;          ///< ME3 a: Schritt im normierten Raum, darunter klein (0 = `Einstellung::ende`)
+    double value = 0.0;
+    double bottom = 0.0, top = 1.0;
+    Scale scale = Scale::Linear;
+    bool wavy = false;  ///< L12: zuerst eindimensional
+    bool fixed = false;    ///< nicht gesucht (von Hand oder nach L9)
+    std::string carries{}; ///< L16: die Wahrnehmung, die er traegt (leer = keine geteilte)
+    bool limitSourced = false;  ///< HW3 a (3): die Grenzen haben eine Quelle; endet er dort, ist die Gruppe nicht erreichbar
+    double step = 0.0;       ///< ME3 a: Differenz der Jacobi-Matrix im normierten Raum (0 = `Einstellung::schrittH`)
+    double end = 0.0;          ///< ME3 a: Schritt im normierten Raum, darunter klein (0 = `Einstellung::ende`)
 };
 
-struct Messgroesse
+struct MeasuredQuantity
 {
     std::string name;  ///< auch der Schluessel in `werte/hoerschwellen.txt` (laengstes passendes Praefix)
-    double ziel = 0.0;
-    double toleranz = 1.0;  ///< in der Skala: bei Faktor in ln, sonst in der Einheit der Groesse
-    messung::Skala skala = messung::Skala::Dezibel;  ///< Faktor: r = ln(m/z)/τ; Dezibel und Cent: r = (m − z)/τ
+    double target = 0.0;
+    double tolerance = 1.0;  ///< in der Skala: bei Faktor in ln, sonst in der Einheit der Groesse
+    measure::Scale scale = measure::Scale::Decibel;  ///< Faktor: r = ln(m/z)/τ; Dezibel und Cent: r = (m − z)/τ
 };
 
 /// Eine unabhaengige Gruppe (eine Note): ihre Parameter wirken nur auf ihre Messgroessen.
-struct Gruppe
+struct Group
 {
     std::string name;
     std::vector<Parameter> parameter;
-    std::vector<Messgroesse> ziele;
+    std::vector<MeasuredQuantity> targets;
 };
 
 /// Das Modell: die Messgroessen der Gruppe `gruppe` bei den Werten `werte` (in Parameter-Einheiten).
-using Modell = std::function<std::vector<double>(std::size_t gruppe, const std::vector<double>& werte)>;
+using Model = std::function<std::vector<double>(std::size_t group, const std::vector<double>& values)>;
 
 /// ME3 a: was eine Iteration je Gruppe getan hat (fuer Dateien des Aufrufers).
-struct GruppenSchritt
+struct GroupStep
 {
-    bool aktiv = false;  ///< in dieser Iteration gerechnet
-    bool angenommen = false;
-    double restVorher = 0.0, rest = 0.0;  ///< Σ r²
-    double lambdaVorher = 0.0, lambda = 0.0;
-    int versuche = 0, verworfen = 0;
-    int iterationen = 0;                ///< so oft war die Gruppe aktiv
-    std::vector<double> werte;          ///< nach der Iteration, in Parameter-Einheiten
-    std::vector<double> diagonale;      ///< von JᵀJ im normierten Raum je Parameter (0: nicht frei), vor dem Schritt
-    std::vector<std::size_t> ohneWirkung;  ///< A3: Parameter (Index in der Gruppe) ohne Schritt
-    std::string ende;                   ///< leer, solange die Gruppe weiterlaeuft
+    bool active = false;  ///< in dieser Iteration gerechnet
+    bool accepted = false;
+    double residualBefore = 0.0, rest = 0.0;  ///< Σ r²
+    double lambdaBefore = 0.0, lambda = 0.0;
+    int attempts = 0, discarded = 0;
+    int iterations = 0;                ///< so oft war die Gruppe aktiv
+    std::vector<double> values;          ///< nach der Iteration, in Parameter-Einheiten
+    std::vector<double> diagonal;      ///< von JᵀJ im normierten Raum je Parameter (0: nicht frei), vor dem Schritt
+    std::vector<std::size_t> withoutEffect;  ///< A3: Parameter (Index in der Gruppe) ohne Schritt
+    std::string end;                   ///< leer, solange die Gruppe weiterlaeuft
 };
 
 struct Iteration
 {
-    int nummer = 0;
-    std::vector<GruppenSchritt> gruppen;
-    int auswertungen = 0;  ///< Auswertungen des Modells (Gruppe × Punkt) dieser Iteration
+    int number = 0;
+    std::vector<GroupStep> groups;
+    int evaluations = 0;  ///< Auswertungen des Modells (Gruppe × Punkt) dieser Iteration
 };
 
-using Beobachter = std::function<void(const Iteration&)>;
+using Observer = std::function<void(const Iteration&)>;
 
 /// ME3 a: wo die Suche wieder aufnimmt (die Werte stehen in den Gruppen); leere Listen heissen λ-Start, 0 Iterationen,
 /// aktiv. Geht vor `Einstellung::protokoll`.
 struct Start
 {
-    int nummer = 0;  ///< Iterationen schon gelaufen
+    int number = 0;  ///< Iterationen schon gelaufen
     std::vector<double> lambda;
     std::vector<int> iteration;
-    std::vector<std::string> ende;
+    std::vector<std::string> end;
 };
 
-struct Einstellung
+struct Settings
 {
-    int iterationenHoechstens = 40;
-    int versucheHoechstens = 8;
+    int maxIterations = 40;
+    int maxAttempts = 8;
     double lambdaStart = 1e-2;
-    double lambdaFaktor = 10.0;
-    double ende = 0.001;          ///< Schritt im normierten Raum (je Parameter), darunter fertig
-    double schrittH = 1e-3;       ///< Differenz fuer die Jacobi-Matrix (normiert)
-    double wirkungMin = 1e-8;     ///< L9: Diagonale unter wirkungMin·max — wirkungslos
-    double rauschGrenze = 0.3;    ///< L11: relative Abweichung der Spalte mit h und h/2
-    double wirkungMindestens = 0.1;  ///< A3 (LumiViz 7.5.12, SP3 a): darunter kein Schritt in dieser Iteration (Toleranzen)
-    int wellenRaster = 41;        ///< L12
-    std::string protokoll;        ///< L7: Ordner fuer die Dateien je Iteration (leer = keine)
-    bool wiederaufnahme = true;
+    double lambdaFactor = 10.0;
+    double end = 0.001;          ///< Schritt im normierten Raum (je Parameter), darunter fertig
+    double stepH = 1e-3;       ///< Differenz fuer die Jacobi-Matrix (normiert)
+    double effectMin = 1e-8;     ///< L9: Diagonale unter wirkungMin·max — wirkungslos
+    double noiseLimit = 0.3;    ///< L11: relative Abweichung der Spalte mit h und h/2
+    double minEffect = 0.1;  ///< A3 (LumiViz 7.5.12, SP3 a): darunter kein Schritt in dieser Iteration (Toleranzen)
+    int wavinessGrid = 41;        ///< L12
+    std::string logFolder;        ///< L7: Ordner fuer die Dateien je Iteration (leer = keine)
+    bool resume = true;
     unsigned threads = 0;
-    const messung::Hoerschwellen* hoerschwellen = nullptr;  ///< HW1 a; ohne: hoerbar getroffen = getroffen
-    Beobachter beobachter{};      ///< ME3 a: nach jeder Iteration
+    const measure::HearingThresholds* hearingThresholds = nullptr;  ///< HW1 a; ohne: hoerbar getroffen = getroffen
+    Observer observer{};      ///< ME3 a: nach jeder Iteration
     std::optional<Start> start{}; ///< ME3 a: Wiederaufnahme durch den Aufrufer
 };
 
-struct GruppenBericht
+struct GroupReport
 {
     std::string name;
-    std::vector<double> werte;
-    double restAnfang = 0.0, rest = 0.0;  ///< Σ r²
-    int treffer = 0;                      ///< |r| ≤ 1 (ZF1 a)
-    int hoerbarGetroffen = 0;             ///< HW2 a: |d| ≤ max(τ, S)
-    std::vector<messung::Abweichung> groessenAnfang, groessen;  ///< je Messgroesse am Start und am Ende
-    std::vector<double> diagonale;        ///< von JᵀJ am Ende
-    std::vector<std::string> amRand, wirkungslos, verrauscht, nichtGestaffelt;  ///< nichtGestaffelt: L16
-    std::vector<std::string> ohneWirkung;  ///< A3: in der letzten Iteration ohne Schritt
+    std::vector<double> values;
+    double residualStart = 0.0, rest = 0.0;  ///< Σ r²
+    int hitCount = 0;                      ///< |r| ≤ 1 (ZF1 a)
+    int audiblyHit = 0;             ///< HW2 a: |d| ≤ max(τ, S)
+    std::vector<measure::Deviation> quantitiesStart, quantities;  ///< je Messgroesse am Start und am Ende
+    std::vector<double> diagonal;        ///< von JᵀJ am Ende
+    std::vector<std::string> atLimit, ineffective, noisy, notStaggered;  ///< nichtGestaffelt: L16
+    std::vector<std::string> withoutEffect;  ///< A3: in der letzten Iteration ohne Schritt
     double lambda = 0.0;                   ///< am Ende
-    int iterationen = 0;
-    std::string ende;
+    int iterations = 0;
+    std::string end;
 };
 
-struct Bericht
+struct Report
 {
-    std::vector<GruppenBericht> gruppen;
-    int ersteIteration = 0;  ///< > 0: aus der Wiederaufnahme
+    std::vector<GroupReport> groups;
+    int firstIteration = 0;  ///< > 0: aus der Wiederaufnahme
     [[nodiscard]] std::string text() const;
 };
 
 /// Setzt alle Gruppen (die Werte stehen danach in `gruppen`).
-Bericht setze(std::vector<Gruppe>& gruppen, const Modell& modell, const Einstellung& e = {});
+Report set(std::vector<Group>& groups, const Model& model, const Settings& e = {});
 
 /// L14: der Schnitt je Parameter — `punkte` Werte ueber den Bereich, je Wert die Messgroessen.
-[[nodiscard]] std::vector<std::pair<double, std::vector<double>>> schnitt(const Gruppe& g, std::size_t gruppe, std::size_t parameter,
-                                                                          const Modell& modell, int punkte = 15);
+[[nodiscard]] std::vector<std::pair<double, std::vector<double>>> cut(const Group& g, std::size_t group, std::size_t parameter,
+                                                                          const Model& model, int points = 15);
 
 /// L16: die Glaette des Ziels in einem Parameter — je Messgroesse die Zahl der inneren Minima von |r| auf dem Schnitt
 /// (`punkte` Werte). Mehr als eins: das Ziel ist in diesem Parameter wellig; dann die Messgroesse aendern, nicht die Suche.
-[[nodiscard]] std::vector<int> welligkeit(const Gruppe& g, std::size_t gruppe, std::size_t parameter, const Modell& modell, int punkte = 41);
+[[nodiscard]] std::vector<int> waviness(const Group& g, std::size_t group, std::size_t parameter, const Model& model, int points = 41);
 
 /// Je Messgroesse der Gruppe Modell, Ziel und r bei den Werten `werte` (Parameter-Einheiten) — wie `Zielsumme`.
-[[nodiscard]] std::vector<messung::Abweichung> abweichungen(const Gruppe& g, std::size_t gruppe, const Modell& modell,
-                                                            const std::vector<double>& werte);
+[[nodiscard]] std::vector<measure::Deviation> deviations(const Group& g, std::size_t group, const Model& model,
+                                                            const std::vector<double>& values);
 
 /// ZF8 a (2), HW3 a (2): die Glaette von Σ r² in einem Parameter — Schnitt mit `punkte` Werten ueber seinen Bereich, die
 /// anderen auf ihren Werten in `g`. Glatt: hoechstens ein Minimum (die Raender zaehlen mit) und kein Schritt ueber das
 /// Dreifache des mittleren (wie LumiViz `test_LoopSalamanderSuche.cpp`, Werkzeug `…_SCHNITT_X`).
-struct Glaette
+struct Smoothness
 {
     int minima = 0;
-    double groessterSchritt = 0.0, mittlererSchritt = 0.0;
-    [[nodiscard]] bool glatt() const { return minima <= 1 && groessterSchritt <= 3.0 * mittlererSchritt; }
+    double largestStep = 0.0, meanStep = 0.0;
+    [[nodiscard]] bool smooth() const { return minima <= 1 && largestStep <= 3.0 * meanStep; }
 };
-[[nodiscard]] Glaette glaette(const Gruppe& g, std::size_t gruppe, std::size_t parameter, const Modell& modell, int punkte = 15);
+[[nodiscard]] Smoothness smoothness(const Group& g, std::size_t group, std::size_t parameter, const Model& model, int points = 15);
 
 /// HW2 a, A5: dieselben Gruppen von mehreren Startpunkten gesetzt (`starts[s][g]`: die Werte der Gruppe g am Start s;
 /// je Start ein eigener Unterordner `start_<s>` fuer das Protokoll), dazu je Gruppe der beste Lauf (kleinstes Σ r², bei
 /// Gleichstand der fruehere).
-struct Mehrfach
+struct MultiStart
 {
-    std::vector<Bericht> laeufe;
-    std::vector<std::vector<Gruppe>> gruppenJeLauf;
-    std::vector<std::size_t> herkunft;  ///< je Gruppe der Index des besten Laufs
-    std::vector<Gruppe> beste;
-    Bericht bester;
+    std::vector<Report> runs;
+    std::vector<std::vector<Group>> groupsPerRun;
+    std::vector<std::size_t> origin;  ///< je Gruppe der Index des besten Laufs
+    std::vector<Group> best;
+    Report bestReport;
 };
-[[nodiscard]] Mehrfach setzeMehrfach(const std::vector<Gruppe>& gruppen, const std::vector<std::vector<std::vector<double>>>& starts,
-                                     const Modell& modell, const Einstellung& e = {});
+[[nodiscard]] MultiStart fitMultiStart(const std::vector<Group>& groups, const std::vector<std::vector<std::vector<double>>>& starts,
+                                     const Model& model, const Settings& e = {});
 
 /// HW2 a: je Messgroesse der Gruppe, ob die Startpunkte an ihr hoechstens max(τ, S) auseinander enden.
-[[nodiscard]] std::vector<bool> eindeutig(const Mehrfach& m, std::size_t gruppe, const messung::Hoerschwellen& schwellen);
+[[nodiscard]] std::vector<bool> unique(const MultiStart& m, std::size_t group, const measure::HearingThresholds& thresholds);
 
 /// Die Gruppen eines Berichts als „Tasten“ der Messkette (midi = Index der Gruppe) — fuer `messung::systematik` (HW4 a)
 /// und `messung::hoerZahlen`.
-[[nodiscard]] std::vector<messung::TastenSumme> alsTasten(const Bericht& b, bool amAnfang = false);
+[[nodiscard]] std::vector<measure::KeySum> asKeys(const Report& b, bool atStart = false);
 
 /// HW3 a: die Probe. Besteht, wenn (2) die Glaette an mindestens 5/6 der Gruppen haelt (alle nicht festen Parameter am
 /// besten Punkt glatt), (3) mindestens 5/6 der Messgroessen eindeutig sind (Gruppen, die nach ZF1 a nicht erreichbar
@@ -214,17 +214,17 @@ struct Mehrfach
 /// getroffen sind als an der Vorgabe (den Werten in `vorgabe`).
 struct Probe
 {
-    int gruppen = 0, glatt = 0;
-    int messbar = 0, eindeutig = 0;
-    int hoerbarBest = 0, hoerbarVorgabe = 0;
-    std::vector<std::string> nichtErreichbar, nichtGlatt;
-    [[nodiscard]] bool glaetteHaelt() const { return gruppen > 0 && 6 * glatt >= 5 * gruppen; }
-    [[nodiscard]] bool eindeutigGenug() const { return messbar > 0 && 6 * eindeutig >= 5 * messbar; }
-    [[nodiscard]] bool besserAlsVorgabe() const { return hoerbarBest > hoerbarVorgabe; }
-    [[nodiscard]] bool bestanden() const { return glaetteHaelt() && eindeutigGenug() && besserAlsVorgabe(); }
+    int groups = 0, smooth = 0;
+    int measurable = 0, unique = 0;
+    int audibleBest = 0, audibleDefault = 0;
+    std::vector<std::string> notReachable, notSmooth;
+    [[nodiscard]] bool smoothnessHolds() const { return groups > 0 && 6 * smooth >= 5 * groups; }
+    [[nodiscard]] bool uniqueEnough() const { return measurable > 0 && 6 * unique >= 5 * measurable; }
+    [[nodiscard]] bool betterThanDefault() const { return audibleBest > audibleDefault; }
+    [[nodiscard]] bool passed() const { return smoothnessHolds() && uniqueEnough() && betterThanDefault(); }
     [[nodiscard]] std::string text() const;
 };
-[[nodiscard]] Probe probe(const std::vector<Gruppe>& vorgabe, const Mehrfach& m, const Modell& modell, const messung::Hoerschwellen& schwellen,
-                          int glattPunkte = 15);
+[[nodiscard]] Probe probe(const std::vector<Group>& defaultValue, const MultiStart& m, const Model& model, const measure::HearingThresholds& thresholds,
+                          int smoothPoints = 15);
 
 }  // namespace lumi::messung::setzen

@@ -31,7 +31,7 @@
 #include <span>
 #include <vector>
 
-namespace lumi::messung
+namespace lumi::measure
 {
 
 // --- B6 Modalfit ohne Reihe --------------------------------------------------------------------------------
@@ -46,104 +46,104 @@ struct ModalfitMode
 
 /// Die Moden eines abklingenden Signals im Ausschnitt [ab, ab + laenge): `ordnung` reelle Moden (2·ordnung komplexe
 /// Pole, hoechstens 16), Hankel-Zeilen `zeilen`. Nach Frequenz sortiert; Moden mit σ < 0 (wachsend) fallen weg.
-[[nodiscard]] std::vector<ModalfitMode> modalfit(std::span<const double> signal, int rate, std::size_t ab, std::size_t laenge,
-                                                 int ordnung, int zeilen = 96);
+[[nodiscard]] std::vector<ModalfitMode> modalfit(std::span<const double> signal, int rate, std::size_t ab, std::size_t length,
+                                                 int order, int rows = 96);
 
 // --- B1 Teiltonverfolgung ----------------------------------------------------------------------------------
 
-struct Spur
+struct Track
 {
     std::size_t start = 0;            ///< erster Rahmen
     std::vector<double> hz;           ///< je Rahmen ab `start`
-    std::vector<double> pegelDb;
+    std::vector<double> levelDb;
 };
 
-struct Verfolgung
+struct Tracking
 {
-    double schrittS = 0.0;
-    double fensterS = 0.0;
-    std::vector<Spur> spuren;
+    double stepS = 0.0;
+    double windowS = 0.0;
+    std::vector<Track> lanes;
 };
 
 /// Spitzen ueber `schwelleDb` (gegen die groesste des Rahmens), je Rahmen; eine Spur setzt sich fort, wenn eine Spitze
 /// innerhalb `sprungCent` liegt, sonst endet sie; neue Spitzen beginnen eine Spur. Spuren unter `mindestRahmen` fallen
 /// weg.
-[[nodiscard]] Verfolgung verfolgeTeiltoene(std::span<const double> signal, int rate, const lumi::core_models::Fft& fft, double fensterS = 0.046,
-                                           double schrittS = 0.01, double schwelleDb = -60.0, double sprungCent = 50.0,
-                                           std::size_t mindestRahmen = 5);
+[[nodiscard]] Tracking trackPartials(std::span<const double> signal, int rate, const lumi::core_models::Fft& fft, double windowS = 0.046,
+                                           double stepS = 0.01, double thresholdDb = -60.0, double jumpCent = 50.0,
+                                           std::size_t minimumFrames = 5);
 
 // --- B2 Tonhoehe (YIN) -------------------------------------------------------------------------------------
 
-struct Tonhoehe
+struct Pitch
 {
-    double schrittS = 0.0;
+    double stepS = 0.0;
     std::vector<double> hz;       ///< 0 = nicht stimmhaft
-    std::vector<double> guete;    ///< das Minimum der normierten Differenz (0 = periodisch)
+    std::vector<double> qFactor;    ///< das Minimum der normierten Differenz (0 = periodisch)
 };
 
-[[nodiscard]] Tonhoehe tonhoehe(std::span<const double> signal, int rate, double minHz, double maxHz, double fensterS = 0.04,
-                                double schrittS = 0.005, double schwelle = 0.15);
+[[nodiscard]] Pitch pitch(std::span<const double> signal, int rate, double minHz, double maxHz, double windowS = 0.04,
+                                double stepS = 0.005, double threshold = 0.15);
 
 // --- B3 Vibrato --------------------------------------------------------------------------------------------
 
 struct Vibrato
 {
-    bool erkannt = false;
+    bool detected = false;
     double rateHz = 0.0;
-    double tiefeCent = 0.0;       ///< halbe Spitze-Spitze-Abweichung
-    double amTiefeDb = 0.0;       ///< halbe Spitze-Spitze-Schwankung der Huelle
-    double amPhaseGrad = 0.0;     ///< Lage der AM gegen die FM (0 = gleichphasig)
+    double depthCent = 0.0;       ///< halbe Spitze-Spitze-Abweichung
+    double amDepthDb = 0.0;       ///< halbe Spitze-Spitze-Schwankung der Huelle
+    double amPhaseDegrees = 0.0;     ///< Lage der AM gegen die FM (0 = gleichphasig)
 };
 
 /// Aus f0(t) (B2) und der Huelle in dB je Rahmen (gleicher Schritt): die staerkste Periodizitaet in [vonHz, bisHz].
 /// `fensterS`: das Fenster, ueber das f0 und Huelle gemittelt sind — die Tiefe wird um dessen Daempfung
 /// sinc(π·Rate·Fenster) berichtigt (ein Fenster von 40 ms nimmt einem Vibrato von 5,5 Hz 8 % der Tiefe).
-[[nodiscard]] Vibrato vibrato(const std::vector<double>& f0Hz, const std::vector<double>& huelleDb, double schrittS, double vonHz = 3.0,
-                              double bisHz = 10.0, double fensterS = 0.0);
+[[nodiscard]] Vibrato vibrato(const std::vector<double>& f0Hz, const std::vector<double>& envelopeDb, double stepS, double fromHz = 3.0,
+                              double toHz = 10.0, double windowS = 0.0);
 
 // --- B4 Rest -----------------------------------------------------------------------------------------------
 
 struct Rest
 {
-    double periodischDb = 0.0;  ///< Effektivwert der Resynthese
+    double periodicDb = 0.0;  ///< Effektivwert der Resynthese
     double restDb = 0.0;        ///< Effektivwert des Rests
-    double abstandDb = 0.0;     ///< periodisch − Rest (wie HNR)
+    double distanceDb = 0.0;     ///< periodisch − Rest (wie HNR)
     std::vector<double> restSignal;
 };
 
 /// Der Rest nach Abzug der Resynthese aus der Verfolgung (Phasen durch Integration der Frequenz, Amplituden linear
 /// zwischen den Rahmen; die Phase je Spur so gewaehlt, dass sie im ersten Rahmen zum Signal passt).
-[[nodiscard]] Rest rest(std::span<const double> signal, int rate, const Verfolgung& v, const lumi::core_models::Fft& fft);
+[[nodiscard]] Rest rest(std::span<const double> signal, int rate, const Tracking& v, const lumi::core_models::Fft& fft);
 
 // --- B5 Einschwingen ---------------------------------------------------------------------------------------
 
 /// Die Zeit vom Einsatz (1 % der Spitze) bis der Effektivwert je 10 ms auf 3 dB an den Median der zweiten Haelfte
 /// heranreicht — fuer gehaltene Toene. In s.
-[[nodiscard]] double einschwingen(std::span<const double> signal, int rate);
+[[nodiscard]] double attackTransient(std::span<const double> signal, int rate);
 
 // --- B7 Baender ueber der Zeit -----------------------------------------------------------------------------
 
-struct Baender
+struct Bands
 {
-    double schrittS = 0.0;
-    std::vector<double> mitten;               ///< Terzmitten (Hz)
-    std::vector<std::vector<double>> pegelDb; ///< je Rahmen je Band
-    std::vector<double> schwerpunktHz;        ///< je Rahmen
+    double stepS = 0.0;
+    std::vector<double> centers;               ///< Terzmitten (Hz)
+    std::vector<std::vector<double>> levelDb; ///< je Rahmen je Band
+    std::vector<double> centroidHz;        ///< je Rahmen
 };
 
-[[nodiscard]] Baender baenderUeberZeit(std::span<const double> signal, int rate, const lumi::core_models::Fft& fft, double fensterS = 0.02,
-                                       double schrittS = 0.01);
+[[nodiscard]] Bands bandsOverTime(std::span<const double> signal, int rate, const lumi::core_models::Fft& fft, double windowS = 0.02,
+                                       double stepS = 0.01);
 
 // --- B8 Gleiten --------------------------------------------------------------------------------------------
 
 /// Die Frequenz der staerksten Spur ueber die ersten `bisS` Sekunden (je Rahmen von B1).
-[[nodiscard]] std::vector<double> gleiten(const Verfolgung& v, double bisS = 0.3);
+[[nodiscard]] std::vector<double> glide(const Tracking& v, double toS = 0.3);
 
 // --- Messung an der Struktur des Bezugs (L4) ----------------------------------------------------------------
 
 /// Die Amplitude (dB) des Signals bei `hz` in Fenstern der Laenge `fensterS` um die Zeiten `zeitenS` (Hann, DFT bei
 /// genau dieser Frequenz) — ohne eigene Erkennung; stetig in den Parametern des Modells.
-[[nodiscard]] std::vector<double> amplitudenBei(std::span<const double> signal, int rate, double hz, const std::vector<double>& zeitenS,
-                                                double fensterS);
+[[nodiscard]] std::vector<double> amplitudesAt(std::span<const double> signal, int rate, double hz, const std::vector<double>& timesS,
+                                                double windowS);
 
 }  // namespace lumi::messung

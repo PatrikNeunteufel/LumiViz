@@ -61,7 +61,7 @@
 #include <sstream>
 #include <vector>
 
-using namespace lumi::messung;
+using namespace lumi::measure;
 
 namespace
 {
@@ -80,9 +80,9 @@ constexpr double kGammaMax = 40.0;
 /// Schwebung unter 8 Hz und unter der halben Fensterrate der Messung (`Teiltonmessung.hpp`).
 double centGrenze(int midi)
 {
-    const double f = tastenFrequenz(midi);
-    const double fensterS = std::clamp(Einstellungen{}.fensterPerioden / f, 0.02, 0.5);
-    const double grenzeHz = std::min(Einstellungen{}.schwebungBisHz, 0.5 / fensterS);
+    const double f = keyFrequency(midi);
+    const double fensterS = std::clamp(Settings{}.windowPeriods / f, 0.02, 0.5);
+    const double grenzeHz = std::min(Settings{}.beatingToHz, 0.5 / fensterS);
     return 1200.0 * std::log2(1.0 + grenzeHz / f);
 }
 
@@ -97,14 +97,14 @@ struct Parameter
 };
 
 /// Der mittlere Abstand der Phantome (Salamander − Modell) ueber die gemeinsamen n ≥ 10, in dB.
-std::optional<double> phantomAbstand(const TastenWerte& s, const TastenWerte& m)
+std::optional<double> phantomAbstand(const KeyValues& s, const KeyValues& m)
 {
     double summe = 0.0;
     int zahl = 0;
-    for (const auto& [n, db] : s.phantome)
+    for (const auto& [n, db] : s.phantoms)
     {
         if (n < 10) continue;
-        for (const auto& [nm, dbm] : m.phantome)
+        for (const auto& [nm, dbm] : m.phantoms)
             if (nm == n)
             {
                 summe += db - dbm;
@@ -128,9 +128,9 @@ lumi::core_models::Curve kurveAus(const std::vector<int>& tasten, const Paramete
 
 /// Trifft die Tiefe der Einbrueche? Vorlaeufig ±20 % oder ±1,5 dB (US5 a: die Toleranz des dauerhaften Tests kommt
 /// erst nach den Werten aus der Streuung ueber die Ebenen).
-bool tiefeTrifft(const Wert& modell, const Wert& ziel)
+bool tiefeTrifft(const Value& modell, const Value& ziel)
 {
-    return modell.anzahl > 0 && std::abs(modell.wert - ziel.wert) <= std::max(1.5, 0.2 * ziel.wert);
+    return modell.count > 0 && std::abs(modell.value - ziel.value) <= std::max(1.5, 0.2 * ziel.value);
 }
 
 /// γ aus der Tiefe an einer Saite (US3 a): zwei Eigenrichtungen, der Hammer stoesst senkrecht — am Steg kommen sie
@@ -144,18 +144,18 @@ double gammaAusTiefe(double tiefeDb)
 
 /// γ beim Setzen: zu flach heisst γ zu klein; mit dem halben Schritt die Wurzel des Verhaeltnisses. Ohne erkannte
 /// Schwebung im Modell (keine Tiefe) γ um die Haelfte groesser.
-double gammaBerichtigt(double gammaGrad, const Wert& modell, double zielDb)
+double gammaBerichtigt(double gammaGrad, const Value& modell, double zielDb)
 {
-    const double neu = modell.anzahl > 0 && modell.wert > 0.0 ? gammaGrad * std::sqrt(zielDb / modell.wert) : gammaGrad * 1.5;
+    const double neu = modell.count > 0 && modell.value > 0.0 ? gammaGrad * std::sqrt(zielDb / modell.value) : gammaGrad * 1.5;
     return std::clamp(neu, kGammaMin, kGammaMax);
 }
 
 /// Der Stoss beim Setzen (US1 a): die Tiefe faellt mit u (Raster S154: an 60 49,8 → 21,5 → 15,5 → 13,2 dB fuer
 /// u = 0 … 0,6, etwa wie u^−0,44) — zu tief heisst u zu klein; der Schritt u·(Modell/Ziel). Ohne erkannte Schwebung im
 /// Modell (flacher als messbar) u halbiert.
-double stossBerichtigt(double u, const Wert& modell, double zielDb)
+double stossBerichtigt(double u, const Value& modell, double zielDb)
 {
-    const double neu = modell.anzahl > 0 && modell.wert > 0.0 ? u * (modell.wert / zielDb) : 0.5 * u;
+    const double neu = modell.count > 0 && modell.value > 0.0 ? u * (modell.value / zielDb) : 0.5 * u;
     return std::clamp(neu, 0.01, 1.0);
 }
 
@@ -181,19 +181,19 @@ TEST_CASE("Loop Salamander 31d-4 das Modell trifft die gesetzten Kurven (UF5 a)"
     // AUSGESETZT bis 31d-7 B Punkt 7 (WK1 a, S153): der Winkel an den Tasten mit Chor (MIDI 33–45) — seit der
     // Laengskraft je Saite (P5 a) liegen die Phantome dort 5–8 dB ueber dem in 31d-4 mit Y/N gesetzten Wert; B
     // setzt den Winkel mit γ und δ neu. An den Tasten mit einer Saite (21–30) rechnet der Ton wie vorher.
-    const std::optional<SalamanderWerte> gelesen = liesWerte(kWerteDatei);
+    const std::optional<SalamanderValues> gelesen = readValues(kWerteDatei);
     REQUIRE_MESSAGE(gelesen.has_value(), "werte/salamander_c5.txt nicht gefunden — die Test-Exe aus dem Projekt-Root starten");
-    const std::vector<TastenWerte> s = tastenWerteAus(*gelesen);
+    const std::vector<KeyValues> s = keyValuesFrom(*gelesen);
     REQUIRE(s.size() == 30);
     REQUIRE_MESSAGE(lumi::loop::bodenVon(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
     lumi::loop::tonspeicher().leere();
     std::vector<int> tasten;
-    for (const TastenWerte& w : s) tasten.push_back(w.midi);
-    const lumi::core_models::hammer::HammerSaite& v = lumi::core_models::hammer::hammerSaiteVorgabe();
+    for (const KeyValues& w : s) tasten.push_back(w.midi);
+    const lumi::core_models::hammer::HammerString& v = lumi::core_models::hammer::defaultHammerString();
     const auto hatPunkt = [](const lumi::core_models::Curve& k, int taste) {
         return std::any_of(k.points.begin(), k.points.end(), [taste](const lumi::core_models::NoteValue& p) { return p.note == taste; });
     };
-    const std::vector<TastenWerte> m =
+    const std::vector<KeyValues> m =
         modelltest::verdichteAlle(tasten, modelltest::messeTasten(modelltest::fluegel(QStringLiteral("lib:steinway_d")), tasten));
     int geprueft = 0;
     // HU2 a (S159): die Pruefgroesse Huellkurve vorwaerts an Modell und Salamander mit derselben Rechnung — bis zum
@@ -203,20 +203,20 @@ TEST_CASE("Loop Salamander 31d-4 das Modell trifft die gesetzten Kurven (UF5 a)"
           << "HU2 a: Huellkurve vorwaerts, Salamander | Modell — T60 vorwaerts T1 / T2 / T3 s; Knick T1 dB; ganzer Ton bis -20/-30/-40 dB s\n";
     for (std::size_t i = 0; i < s.size(); ++i)
     {
-        const TastenWerte& z = s[i];
-        const TastenWerte& mo = m[i];
+        const KeyValues& z = s[i];
+        const KeyValues& mo = m[i];
         CAPTURE(z.midi);
-        pruef << z.midi << ": " << z.vorwaertsT60.wert << " / " << z.vorwaertsT60K[0].wert << " / " << z.vorwaertsT60K[1].wert << " | "
-              << mo.vorwaertsT60.wert << " / " << mo.vorwaertsT60K[0].wert << " / " << mo.vorwaertsT60K[1].wert << "; Knick "
-              << z.knickTiefe.wert << " (" << z.knickTiefe.anzahl << ") | " << mo.knickTiefe.wert << " (" << mo.knickTiefe.anzahl
-              << "); Ton " << z.huelle[0].wert << " / " << z.huelle[1].wert << " / " << z.huelle[2].wert << " | " << mo.huelle[0].wert
-              << " / " << mo.huelle[1].wert << " / " << mo.huelle[2].wert << '\n';
-        if (z.midi <= kBBis && hatPunkt(v.inharmonizitaet, z.midi))
+        pruef << z.midi << ": " << z.forwardT60.value << " / " << z.forwardT60K[0].value << " / " << z.forwardT60K[1].value << " | "
+              << mo.forwardT60.value << " / " << mo.forwardT60K[0].value << " / " << mo.forwardT60K[1].value << "; Knick "
+              << z.kinkDepth.value << " (" << z.kinkDepth.count << ") | " << mo.kinkDepth.value << " (" << mo.kinkDepth.count
+              << "); Ton " << z.envelope[0].value << " / " << z.envelope[1].value << " / " << z.envelope[2].value << " | " << mo.envelope[0].value
+              << " / " << mo.envelope[1].value << " / " << mo.envelope[2].value << '\n';
+        if (z.midi <= kBBis && hatPunkt(v.inharmonicity, z.midi))
         {
-            CHECK(mo.b.wert == doctest::Approx(z.b.wert).epsilon(0.05).scale(0.0));
+            CHECK(mo.b.value == doctest::Approx(z.b.value).epsilon(0.05).scale(0.0));
             ++geprueft;
         }
-        if (z.midi <= kWinkelBis && hatPunkt(v.stegWinkelGrad, z.midi) && lumi::core_models::hammer::chorAn(v, z.midi) == 1)
+        if (z.midi <= kWinkelBis && hatPunkt(v.bridgeAngleDegrees, z.midi) && lumi::core_models::hammer::courseAt(v, z.midi) == 1)
         {
             const std::optional<double> abstand = phantomAbstand(z, mo);
             REQUIRE(abstand.has_value());
@@ -244,12 +244,12 @@ TEST_CASE("Loop Salamander 31d-4 Setzen (LUMIVIZ_31D4_SETZEN)")
     }
     const std::filesystem::path ziel = variable.toStdU16String();
     std::filesystem::create_directories(ziel);
-    const std::optional<SalamanderWerte> gelesen = liesWerte(kWerteDatei);
+    const std::optional<SalamanderValues> gelesen = readValues(kWerteDatei);
     REQUIRE_MESSAGE(gelesen.has_value(), "werte/salamander_c5.txt nicht gefunden — die Test-Exe aus dem Projekt-Root starten");
-    const std::vector<TastenWerte> s = tastenWerteAus(*gelesen);
+    const std::vector<KeyValues> s = keyValuesFrom(*gelesen);
     REQUIRE(s.size() == 30);
     std::vector<int> tasten;
-    for (const TastenWerte& w : s) tasten.push_back(w.midi);
+    for (const KeyValues& w : s) tasten.push_back(w.midi);
     REQUIRE_MESSAGE(lumi::loop::bodenVon(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
     lumi::loop::tonspeicher().leere();
 
@@ -265,87 +265,87 @@ TEST_CASE("Loop Salamander 31d-4 Setzen (LUMIVIZ_31D4_SETZEN)")
     Parameter delta = neu("polarisationCent", false);         // P4 a
     Parameter stossLeise = neu("stossLeise", false);          // US1 a, US2 a
     Parameter stossLaut = neu("stossLaut", false);
-    const lumi::core_models::hammer::HammerSaite vorgabe = lumi::core_models::hammer::hammerSaiteVorgabe();
+    const lumi::core_models::hammer::HammerString vorgabe = lumi::core_models::hammer::defaultHammerString();
     // Ziele und Startwerte (S2 a, US1 a, US3 a, RB1-1 a)
     for (std::size_t i = 0; i < n; ++i)
     {
-        const TastenWerte& w = s[i];
-        const int chor = lumi::core_models::hammer::chorAn(vorgabe, w.midi);
+        const KeyValues& w = s[i];
+        const int chor = lumi::core_models::hammer::courseAt(vorgabe, w.midi);
         // SM3 a: Start an der fruehen Stufe von Teilton 1, sonst am Ausgleich (der Ausgleich bleibt Pruefgroesse am Ton)
-        if (w.t60Frueh.anzahl > 0 && w.t60Frueh.wert > 0.0)
+        if (w.t60Early.count > 0 && w.t60Early.value > 0.0)
         {
             decay.ziel[i] = true;
-            decay.wert[i] = w.t60Frueh.wert;
+            decay.wert[i] = w.t60Early.value;
         }
-        else if (w.t60Ausgleich.anzahl > 0 && w.t60Ausgleich.wert > 0.0)
+        else if (w.t60LeastSquares.count > 0 && w.t60LeastSquares.value > 0.0)
         {
             decay.ziel[i] = true;
-            decay.wert[i] = w.t60Ausgleich.wert;
+            decay.wert[i] = w.t60LeastSquares.value;
         }
-        if (w.highDecay.anzahl > 0 && w.highDecay.wert > 0.0)
+        if (w.highDecay.count > 0 && w.highDecay.value > 0.0)
         {
             hoch.ziel[i] = true;
-            hoch.wert[i] = std::clamp(w.highDecay.wert, 0.001, 1.0);
+            hoch.wert[i] = std::clamp(w.highDecay.value, 0.001, 1.0);
         }
-        if (w.zweiStufenAnteil.wert >= 0.5 && w.t60Spaet.anzahl > 0 && w.t60Spaet.wert > 0.0)
+        if (w.twoStageShare.value >= 0.5 && w.t60Late.count > 0 && w.t60Late.value > 0.0)
         {
             spaet.ziel[i] = true;
-            spaet.wert[i] = std::max(w.t60Spaet.wert, decay.wert[i]);
+            spaet.wert[i] = std::max(w.t60Late.value, decay.wert[i]);
         }
-        if (w.schwebungCent.anzahl > 0 && w.schwebungCent.wert <= centGrenze(w.midi))
+        if (w.beatingCent.count > 0 && w.beatingCent.value <= centGrenze(w.midi))
         {
             Parameter& p = chor >= 2 ? cent : delta;
             p.ziel[i] = true;
-            p.wert[i] = std::clamp(w.schwebungCent.wert, 0.0, 20.0);
+            p.wert[i] = std::clamp(w.beatingCent.value, 0.0, 20.0);
         }
-        if (w.midi <= kBBis && w.b.anzahl > 0 && w.b.wert > 0.0)
+        if (w.midi <= kBBis && w.b.count > 0 && w.b.value > 0.0)
         {
             b.ziel[i] = true;
-            b.wert[i] = w.b.wert;
+            b.wert[i] = w.b.value;
         }
-        if (w.midi <= kWinkelBis && !w.phantome.empty())
+        if (w.midi <= kWinkelBis && !w.phantoms.empty())
         {
             winkel.ziel[i] = true;
             winkel.wert[i] = 2.0;
         }
-        if (chor == 1 && w.tiefeDb.anzahl > 0 && w.tiefeDb.wert > 0.0)
+        if (chor == 1 && w.depthDb.count > 0 && w.depthDb.value > 0.0)
         {
             gamma.ziel[i] = true;
-            gamma.wert[i] = gammaAusTiefe(w.tiefeDb.wert);
+            gamma.wert[i] = gammaAusTiefe(w.depthDb.value);
         }
-        if (chor >= 2 && w.tiefeLeise.anzahl > 0 && w.tiefeLeise.wert > 0.0)
+        if (chor >= 2 && w.depthSoft.count > 0 && w.depthSoft.value > 0.0)
         {
             stossLeise.ziel[i] = true;
             stossLeise.wert[i] = 0.25;
         }
-        if (chor >= 2 && w.tiefeLaut.anzahl > 0 && w.tiefeLaut.wert > 0.0)
+        if (chor >= 2 && w.depthLoud.count > 0 && w.depthLoud.value > 0.0)
         {
             stossLaut.ziel[i] = true;
             stossLaut.wert[i] = 0.25;
         }
     }
     const auto saiteAus = [&]() {
-        lumi::core_models::hammer::HammerSaite saite = vorgabe;
-        saite.abklingS = kurveAus(tasten, decay);
-        saite.abklingHoch = kurveAus(tasten, hoch);
-        saite.abklingSpaetS = kurveAus(tasten, spaet);
-        saite.verstimmungCent = kurveAus(tasten, cent);
+        lumi::core_models::hammer::HammerString saite = vorgabe;
+        saite.decayS = kurveAus(tasten, decay);
+        saite.decayHigh = kurveAus(tasten, hoch);
+        saite.decayLateS = kurveAus(tasten, spaet);
+        saite.detuneCent = kurveAus(tasten, cent);
         std::vector<lumi::core_models::NoteValue> rigaud;
-        for (const lumi::core_models::NoteValue& p : vorgabe.inharmonizitaet.points)
+        for (const lumi::core_models::NoteValue& p : vorgabe.inharmonicity.points)
             if (p.note > kBBis) rigaud.push_back(p);
-        saite.inharmonizitaet = kurveAus(tasten, b, rigaud);
+        saite.inharmonicity = kurveAus(tasten, b, rigaud);
         const auto letzterWert = [&](const Parameter& p, double sonst) {
             double l = sonst;
             for (std::size_t i = 0; i < n; ++i)
                 if (p.ziel[i]) l = p.wert[i];
             return l;
         };
-        saite.stegWinkelGrad = kurveAus(tasten, winkel, {{lumi::core_models::hammer::kTasteMax, letzterWert(winkel, 2.0)}});
-        saite.polarisationWinkelGrad = kurveAus(tasten, gamma, {{lumi::core_models::hammer::kTasteMax, letzterWert(gamma, 0.0)}});
-        saite.polarisationCent = kurveAus(tasten, delta, {{lumi::core_models::hammer::kTasteMax, letzterWert(delta, 0.0)}});
-        saite.stossLeise = kurveAus(tasten, stossLeise);
-        saite.stossLaut = kurveAus(tasten, stossLaut);
-        lumi::core_models::hammer::richteHammerSaite(saite);
+        saite.bridgeAngleDegrees = kurveAus(tasten, winkel, {{lumi::core_models::hammer::kKeyMax, letzterWert(winkel, 2.0)}});
+        saite.polarizationAngleDegrees = kurveAus(tasten, gamma, {{lumi::core_models::hammer::kKeyMax, letzterWert(gamma, 0.0)}});
+        saite.polarizationCent = kurveAus(tasten, delta, {{lumi::core_models::hammer::kKeyMax, letzterWert(delta, 0.0)}});
+        saite.impulseSoft = kurveAus(tasten, stossLeise);
+        saite.impulseLoud = kurveAus(tasten, stossLaut);
+        lumi::core_models::hammer::sanitizeHammerString(saite);
         return saite;
     };
 
@@ -358,8 +358,8 @@ TEST_CASE("Loop Salamander 31d-4 Setzen (LUMIVIZ_31D4_SETZEN)")
         std::string grenzen;  ///< Parameter, die an ihrer Grenze liegen
     };
     // die freien Groessen einer Taste: decay, highDecay, lateDecay (log), Verstimmung oder δ (linear)
-    const auto stufe1 = [&](std::size_t i, const lumi::core_models::hammer::HammerSaite& basis, double startFaktor) {
-        const TastenWerte& z = s[i];
+    const auto stufe1 = [&](std::size_t i, const lumi::core_models::hammer::HammerString& basis, double startFaktor) {
+        const KeyValues& z = s[i];
         const int midi = tasten[i];
         Parameter& verstimmung = cent.ziel[i] ? cent : delta;
         std::vector<Parameter*> frei;
@@ -384,15 +384,15 @@ TEST_CASE("Loop Salamander 31d-4 Setzen (LUMIVIZ_31D4_SETZEN)")
             }
         }
         const auto saiteMit = [&](const std::vector<double>& x) {
-            lumi::core_models::hammer::HammerSaite saite = basis;
+            lumi::core_models::hammer::HammerString saite = basis;
             for (std::size_t j = 0; j < frei.size(); ++j)
             {
                 const double v = frei[j]->logarithmisch ? std::exp(x[j]) : x[j];
-                lumi::core_models::Curve* k = frei[j] == &decay ? &saite.abklingS
-                                             : frei[j] == &hoch ? &saite.abklingHoch
-                                             : frei[j] == &spaet ? &saite.abklingSpaetS
-                                             : frei[j] == &cent ? &saite.verstimmungCent
-                                                                : &saite.polarisationCent;
+                lumi::core_models::Curve* k = frei[j] == &decay ? &saite.decayS
+                                             : frei[j] == &hoch ? &saite.decayHigh
+                                             : frei[j] == &spaet ? &saite.decayLateS
+                                             : frei[j] == &cent ? &saite.detuneCent
+                                                                : &saite.polarizationCent;
                 k->deviations = {{midi, v}};
             }
             return saite;
@@ -400,26 +400,26 @@ TEST_CASE("Loop Salamander 31d-4 Setzen (LUMIVIZ_31D4_SETZEN)")
         const auto rest = [&](const std::vector<double>& xRoh) {
             std::vector<double> x = xRoh;
             for (std::size_t j = 0; j < x.size(); ++j) x[j] = std::clamp(x[j], unten[j], oben[j]);
-            const TastenWerte mo = modelltest::modenWerte(saiteMit(x), midi, -10);
+            const KeyValues mo = modelltest::modenWerte(saiteMit(x), midi, -10);
             double r = 0.0;
-            const auto logAbstand = [&r](const Wert& m, const Wert& zw) {
-                if (zw.anzahl == 0 || zw.wert <= 0.0) return;  // kein Ziel
-                if (m.anzahl == 0 || m.wert <= 0.0)
+            const auto logAbstand = [&r](const Value& m, const Value& zw) {
+                if (zw.count == 0 || zw.value <= 0.0) return;  // kein Ziel
+                if (m.count == 0 || m.value <= 0.0)
                     r += 4.0;  // nicht messbar am Modell: wie ein Faktor e²
                 else
-                    r += std::pow(std::log(m.wert / zw.wert), 2.0);
+                    r += std::pow(std::log(m.value / zw.value), 2.0);
             };
             // SM3 a: je Teilton 1–3 die fruehe Stufe, die spaete (wo Salamander meist zwei zeigt) und die Schwebung
-            logAbstand(mo.t60Frueh, z.t60Frueh);
-            if (z.zweiStufenAnteil.wert >= 0.5) logAbstand(mo.zweiStufenAnteil.wert >= 0.5 ? mo.t60Spaet : Wert{}, z.t60Spaet);
+            logAbstand(mo.t60Early, z.t60Early);
+            if (z.twoStageShare.value >= 0.5) logAbstand(mo.twoStageShare.value >= 0.5 ? mo.t60Late : Value{}, z.t60Late);
             for (std::size_t j = 0; j < 2; ++j)
             {
-                logAbstand(mo.t60FruehK[j], z.t60FruehK[j]);
-                if (z.zweiStufenAnteilK[j].wert >= 0.5)
-                    logAbstand(mo.zweiStufenAnteilK[j].wert >= 0.5 ? mo.t60SpaetK[j] : Wert{}, z.t60SpaetK[j]);
+                logAbstand(mo.t60EarlyK[j], z.t60EarlyK[j]);
+                if (z.twoStageShareK[j].value >= 0.5)
+                    logAbstand(mo.twoStageShareK[j].value >= 0.5 ? mo.t60LateK[j] : Value{}, z.t60LateK[j]);
             }
             if (verstimmung.ziel[i])
-                r += std::pow(((mo.schwebungCent.anzahl > 0 ? mo.schwebungCent.wert : 0.0) - z.schwebungCent.wert) / 5.0, 2.0);  // 0,5 Cent wie 10 %
+                r += std::pow(((mo.beatingCent.count > 0 ? mo.beatingCent.value : 0.0) - z.beatingCent.value) / 5.0, 2.0);  // 0,5 Cent wie 10 %
             return r;
         };
         Ergebnis1 e;
@@ -434,7 +434,7 @@ TEST_CASE("Loop Salamander 31d-4 Setzen (LUMIVIZ_31D4_SETZEN)")
             if (e.x[j] <= unten[j] + 1e-6 || e.x[j] >= oben[j] - 1e-6) e.grenzen += ' ' + frei[j]->name;
         }
         e.rest = nm.rest;
-        e.auswertungen = nm.auswertungen;
+        e.auswertungen = nm.evaluations;
         return e;
     };
     const auto uebernehme = [&](std::size_t i, const Ergebnis1& e) {
@@ -449,7 +449,7 @@ TEST_CASE("Loop Salamander 31d-4 Setzen (LUMIVIZ_31D4_SETZEN)")
     // je Teilton 1–3 Salamander | Summe der Moden | Ton
     if (qEnvironmentVariableIsSet("LUMIVIZ_31D7_PROBE2"))
     {
-        const lumi::core_models::hammer::HammerSaite basis = saiteAus();
+        const lumi::core_models::hammer::HammerString basis = saiteAus();
         std::ostringstream probe;
         probe << std::fixed << std::setprecision(2)
               << "Zweite Probe (SM3 a): je Taste x (ln decay, ln highDecay, ln lateDecay, Cent) und Rest fuer zwei Startpunkte; "
@@ -466,31 +466,31 @@ TEST_CASE("Loop Salamander 31d-4 Setzen (LUMIVIZ_31D4_SETZEN)")
             for (const double v : zweiter.x) probe << ' ' << v;
             probe << " — an der Grenze:" << erster.grenzen << " /" << zweiter.grenzen << '\n';
             uebernehme(i, erster);
-            lumi::core_models::hammer::HammerSaite saite = basis;
+            lumi::core_models::hammer::HammerString saite = basis;
             const Parameter& verstimmung = cent.ziel[i] ? cent : delta;
-            if (decay.ziel[i]) saite.abklingS.deviations = {{midi, decay.wert[i]}};
-            if (hoch.ziel[i]) saite.abklingHoch.deviations = {{midi, hoch.wert[i]}};
-            if (spaet.ziel[i]) saite.abklingSpaetS.deviations = {{midi, spaet.wert[i]}};
+            if (decay.ziel[i]) saite.decayS.deviations = {{midi, decay.wert[i]}};
+            if (hoch.ziel[i]) saite.decayHigh.deviations = {{midi, hoch.wert[i]}};
+            if (spaet.ziel[i]) saite.decayLateS.deviations = {{midi, spaet.wert[i]}};
             if (verstimmung.ziel[i])
-                (cent.ziel[i] ? saite.verstimmungCent : saite.polarisationCent).deviations = {{midi, verstimmung.wert[i]}};
+                (cent.ziel[i] ? saite.detuneCent : saite.polarizationCent).deviations = {{midi, verstimmung.wert[i]}};
             probe << "  Werte: decay " << decay.wert[i] << " s, highDecay " << hoch.wert[i] << ", lateDecay " << spaet.wert[i]
                   << " s, Verstimmung " << verstimmung.wert[i] << " Cent\n";
-            const TastenWerte ausModen = modelltest::modenWerte(saite, midi, -10);
+            const KeyValues ausModen = modelltest::modenWerte(saite, midi, -10);
             lumi::loop::Instrument instrument = modelltest::fluegel(QStringLiteral("lib:steinway_d"), &saite);
             fluegeltest::setzeUngedaempftAb(instrument.schichten[0], 89);
-            const TastenWerte ausTon = modelltest::verdichteAlle({midi}, modelltest::messeTasten(instrument, {midi})).front();
-            const TastenWerte& z = s[i];
-            const auto stufe = [](const Wert& frueh, const Wert& spaet, const Wert& anteil) {
+            const KeyValues ausTon = modelltest::verdichteAlle({midi}, modelltest::messeTasten(instrument, {midi})).front();
+            const KeyValues& z = s[i];
+            const auto stufe = [](const Value& frueh, const Value& spaet, const Value& anteil) {
                 std::ostringstream t;
-                t << std::fixed << std::setprecision(2) << frueh.wert << " / " << (anteil.wert >= 0.5 ? spaet.wert : 0.0) << " ("
-                  << anteil.wert << ')';
+                t << std::fixed << std::setprecision(2) << frueh.value << " / " << (anteil.value >= 0.5 ? spaet.value : 0.0) << " ("
+                  << anteil.value << ')';
                 return t.str();
             };
             for (const auto& [name, w] : {std::pair{"Salamander", &z}, std::pair{"Moden     ", &ausModen}, std::pair{"Ton       ", &ausTon}})
-                probe << "  " << name << ": T1 " << stufe(w->t60Frueh, w->t60Spaet, w->zweiStufenAnteil) << " | T2 "
-                      << stufe(w->t60FruehK[0], w->t60SpaetK[0], w->zweiStufenAnteilK[0]) << " | T3 "
-                      << stufe(w->t60FruehK[1], w->t60SpaetK[1], w->zweiStufenAnteilK[1]) << " | Cent " << w->schwebungCent.wert
-                      << " | Ausgleich " << w->t60Ausgleich.wert << " | highDecay " << w->highDecay.wert << " | Tiefe " << w->tiefeDb.wert
+                probe << "  " << name << ": T1 " << stufe(w->t60Early, w->t60Late, w->twoStageShare) << " | T2 "
+                      << stufe(w->t60EarlyK[0], w->t60LateK[0], w->twoStageShareK[0]) << " | T3 "
+                      << stufe(w->t60EarlyK[1], w->t60LateK[1], w->twoStageShareK[1]) << " | Cent " << w->beatingCent.value
+                      << " | Ausgleich " << w->t60LeastSquares.value << " | highDecay " << w->highDecay.value << " | Tiefe " << w->depthDb.value
                       << '\n';
         }
         std::ofstream(ziel / "probe2.txt", std::ios::binary) << probe.str();
@@ -500,12 +500,12 @@ TEST_CASE("Loop Salamander 31d-4 Setzen (LUMIVIZ_31D4_SETZEN)")
 
     std::ostringstream verlauf;
     std::ostringstream vermerkt;
-    std::vector<TastenWerte> m;
+    std::vector<KeyValues> m;
     int runde = 0;
     for (int wechsel = 1; wechsel <= 3; ++wechsel)
     {
         // Stufe 1 auf acht Threads ueber die Tasten
-        const lumi::core_models::hammer::HammerSaite basis = saiteAus();
+        const lumi::core_models::hammer::HammerString basis = saiteAus();
         std::vector<Ergebnis1> ergebnisse(n);
         std::atomic<std::size_t> naechste{0};
         std::vector<std::thread> arbeiter;
@@ -553,7 +553,7 @@ TEST_CASE("Loop Salamander 31d-4 Setzen (LUMIVIZ_31D4_SETZEN)")
         for (int r = 1; r <= kRunden; ++r)
         {
             ++runde;
-            const lumi::core_models::hammer::HammerSaite saite = saiteAus();
+            const lumi::core_models::hammer::HammerString saite = saiteAus();
             lumi::loop::Instrument instrument = modelltest::fluegel(QStringLiteral("lib:steinway_d"), &saite);
             fluegeltest::setzeUngedaempftAb(instrument.schichten[0], 89);  // D1 a
             m = modelltest::verdichteAlle(tasten, modelltest::messeTasten(instrument, tasten));
@@ -565,40 +565,40 @@ TEST_CASE("Loop Salamander 31d-4 Setzen (LUMIVIZ_31D4_SETZEN)")
             bool alle = true;
             for (std::size_t i = 0; i < n; ++i)
             {
-                const TastenWerte& z = s[i];
-                const TastenWerte& mo = m[i];
+                const KeyValues& z = s[i];
+                const KeyValues& mo = m[i];
                 const auto relativ = [](double ist, double soll, double grenze) { return soll > 0.0 && std::abs(ist / soll - 1.0) <= grenze; };
                 // die Groessen aus Stufe 1 nur geprueft (am Ton)
-                decay.trifft[i] = decay.ziel[i] && mo.t60Ausgleich.anzahl > 0 && relativ(mo.t60Ausgleich.wert, z.t60Ausgleich.wert, 0.10);
-                hoch.trifft[i] = hoch.ziel[i] && mo.highDecay.anzahl > 0 && relativ(mo.highDecay.wert, z.highDecay.wert, 0.10);
-                spaet.trifft[i] = spaet.ziel[i] && mo.t60Spaet.anzahl > 0 && relativ(mo.t60Spaet.wert, z.t60Spaet.wert, 0.10);
-                const double centModell = mo.schwebungCent.anzahl > 0 ? mo.schwebungCent.wert : 0.0;
-                cent.trifft[i] = cent.ziel[i] && std::abs(centModell - z.schwebungCent.wert) <= 0.5;
-                delta.trifft[i] = delta.ziel[i] && std::abs(centModell - z.schwebungCent.wert) <= 0.5;
+                decay.trifft[i] = decay.ziel[i] && mo.t60LeastSquares.count > 0 && relativ(mo.t60LeastSquares.value, z.t60LeastSquares.value, 0.10);
+                hoch.trifft[i] = hoch.ziel[i] && mo.highDecay.count > 0 && relativ(mo.highDecay.value, z.highDecay.value, 0.10);
+                spaet.trifft[i] = spaet.ziel[i] && mo.t60Late.count > 0 && relativ(mo.t60Late.value, z.t60Late.value, 0.10);
+                const double centModell = mo.beatingCent.count > 0 ? mo.beatingCent.value : 0.0;
+                cent.trifft[i] = cent.ziel[i] && std::abs(centModell - z.beatingCent.value) <= 0.5;
+                delta.trifft[i] = delta.ziel[i] && std::abs(centModell - z.beatingCent.value) <= 0.5;
                 // die Groessen der Stufe 2
-                b.trifft[i] = b.ziel[i] && mo.b.anzahl > 0 && relativ(mo.b.wert, z.b.wert, 0.05);
+                b.trifft[i] = b.ziel[i] && mo.b.count > 0 && relativ(mo.b.value, z.b.value, 0.05);
                 const std::optional<double> abstand = phantomAbstand(z, mo);
                 winkel.trifft[i] = winkel.ziel[i] && abstand && std::abs(*abstand) <= 3.0;
-                gamma.trifft[i] = gamma.ziel[i] && tiefeTrifft(mo.tiefeDb, z.tiefeDb);
-                stossLeise.trifft[i] = stossLeise.ziel[i] && tiefeTrifft(mo.tiefeLeise, z.tiefeLeise);
-                stossLaut.trifft[i] = stossLaut.ziel[i] && tiefeTrifft(mo.tiefeLaut, z.tiefeLaut);
+                gamma.trifft[i] = gamma.ziel[i] && tiefeTrifft(mo.depthDb, z.depthDb);
+                stossLeise.trifft[i] = stossLeise.ziel[i] && tiefeTrifft(mo.depthSoft, z.depthSoft);
+                stossLaut.trifft[i] = stossLaut.ziel[i] && tiefeTrifft(mo.depthLoud, z.depthLoud);
                 for (const Parameter* p : {&b, &winkel, &gamma, &stossLeise, &stossLaut})
                     if (p->ziel[i] && !p->trifft[i]) alle = false;
 
-                tabelle << z.midi << " | decay " << decay.wert[i] << ' ' << z.t60Ausgleich.wert << ' ' << mo.t60Ausgleich.wert
-                        << (decay.trifft[i] ? '*' : ' ') << " | high " << hoch.wert[i] << ' ' << z.highDecay.wert << ' ' << mo.highDecay.wert
-                        << (hoch.trifft[i] ? '*' : ' ') << " | late " << (spaet.ziel[i] ? spaet.wert[i] : 0.0) << ' ' << z.t60Spaet.wert << " ("
-                        << z.zweiStufenAnteil.wert << ") " << mo.t60Spaet.wert << " (" << mo.zweiStufenAnteil.wert << ")"
+                tabelle << z.midi << " | decay " << decay.wert[i] << ' ' << z.t60LeastSquares.value << ' ' << mo.t60LeastSquares.value
+                        << (decay.trifft[i] ? '*' : ' ') << " | high " << hoch.wert[i] << ' ' << z.highDecay.value << ' ' << mo.highDecay.value
+                        << (hoch.trifft[i] ? '*' : ' ') << " | late " << (spaet.ziel[i] ? spaet.wert[i] : 0.0) << ' ' << z.t60Late.value << " ("
+                        << z.twoStageShare.value << ") " << mo.t60Late.value << " (" << mo.twoStageShare.value << ")"
                         << (spaet.trifft[i] ? '*' : ' ') << " | cent " << (cent.ziel[i] ? cent.wert[i] : delta.wert[i]) << ' '
-                        << z.schwebungCent.wert << ' ' << centModell << (cent.trifft[i] || delta.trifft[i] ? '*' : ' ');
-                if (b.ziel[i]) tabelle << " | B " << 1e4 * b.wert[i] << ' ' << 1e4 * z.b.wert << ' ' << 1e4 * mo.b.wert << (b.trifft[i] ? '*' : ' ');
+                        << z.beatingCent.value << ' ' << centModell << (cent.trifft[i] || delta.trifft[i] ? '*' : ' ');
+                if (b.ziel[i]) tabelle << " | B " << 1e4 * b.wert[i] << ' ' << 1e4 * z.b.value << ' ' << 1e4 * mo.b.value << (b.trifft[i] ? '*' : ' ');
                 if (winkel.ziel[i]) tabelle << " | Winkel " << winkel.wert[i] << " Abstand " << (abstand ? *abstand : 0.0) << (winkel.trifft[i] ? '*' : ' ');
                 if (gamma.ziel[i]) tabelle << " | gamma " << gamma.wert[i] << (gamma.trifft[i] ? '*' : ' ');
                 if (stossLeise.ziel[i])
-                    tabelle << " | u leise " << stossLeise.wert[i] << ' ' << z.tiefeLeise.wert << ' ' << mo.tiefeLeise.wert << (stossLeise.trifft[i] ? '*' : ' ');
+                    tabelle << " | u leise " << stossLeise.wert[i] << ' ' << z.depthSoft.value << ' ' << mo.depthSoft.value << (stossLeise.trifft[i] ? '*' : ' ');
                 if (stossLaut.ziel[i])
-                    tabelle << " | u laut " << stossLaut.wert[i] << ' ' << z.tiefeLaut.wert << ' ' << mo.tiefeLaut.wert << (stossLaut.trifft[i] ? '*' : ' ');
-                tabelle << " | Tiefe " << z.tiefeDb.wert << ' ' << mo.tiefeDb.wert << " | Knick " << z.knickS.wert << ' ' << mo.knickS.wert << '\n';
+                    tabelle << " | u laut " << stossLaut.wert[i] << ' ' << z.depthLoud.value << ' ' << mo.depthLoud.value << (stossLaut.trifft[i] ? '*' : ' ');
+                tabelle << " | Tiefe " << z.depthDb.value << ' ' << mo.depthDb.value << " | Knick " << z.kinkS.value << ' ' << mo.kinkS.value << '\n';
             }
             for (const Parameter* p : {&decay, &hoch, &spaet, &cent, &delta, &b, &winkel, &gamma, &stossLeise, &stossLaut})
             {
@@ -616,20 +616,20 @@ TEST_CASE("Loop Salamander 31d-4 Setzen (LUMIVIZ_31D4_SETZEN)")
             if (alle || r == kRunden) break;
             for (std::size_t i = 0; i < n; ++i)
             {
-                const TastenWerte& z = s[i];
-                const TastenWerte& mo = m[i];
-                if (b.ziel[i] && !b.trifft[i] && mo.b.anzahl > 0 && mo.b.wert > 0.0)
-                    b.wert[i] = std::clamp(b.wert[i] * std::sqrt(z.b.wert / mo.b.wert), 1e-6, 0.1);
+                const KeyValues& z = s[i];
+                const KeyValues& mo = m[i];
+                if (b.ziel[i] && !b.trifft[i] && mo.b.count > 0 && mo.b.value > 0.0)
+                    b.wert[i] = std::clamp(b.wert[i] * std::sqrt(z.b.value / mo.b.value), 1e-6, 0.1);
                 if (const std::optional<double> abstand = phantomAbstand(z, mo); winkel.ziel[i] && !winkel.trifft[i] && abstand)
                 {
                     const double rad = winkel.wert[i] * std::numbers::pi / 180.0;
                     winkel.wert[i] = std::clamp(std::atan(std::tan(rad) * std::pow(10.0, *abstand / 40.0)) * 180.0 / std::numbers::pi, 0.0, 10.0);
                 }
-                if (gamma.ziel[i] && !gamma.trifft[i]) gamma.wert[i] = gammaBerichtigt(gamma.wert[i], mo.tiefeDb, z.tiefeDb.wert);
+                if (gamma.ziel[i] && !gamma.trifft[i]) gamma.wert[i] = gammaBerichtigt(gamma.wert[i], mo.depthDb, z.depthDb.value);
                 if (stossLeise.ziel[i] && !stossLeise.trifft[i])
-                    stossLeise.wert[i] = stossBerichtigt(stossLeise.wert[i], mo.tiefeLeise, z.tiefeLeise.wert);
+                    stossLeise.wert[i] = stossBerichtigt(stossLeise.wert[i], mo.depthSoft, z.depthSoft.value);
                 if (stossLaut.ziel[i] && !stossLaut.trifft[i])
-                    stossLaut.wert[i] = stossBerichtigt(stossLaut.wert[i], mo.tiefeLaut, z.tiefeLaut.wert);
+                    stossLaut.wert[i] = stossBerichtigt(stossLaut.wert[i], mo.depthLoud, z.depthLoud.value);
             }
         }
         // ruhig? — u und γ aenderten sich um hoechstens 10 %
@@ -648,21 +648,21 @@ TEST_CASE("Loop Salamander 31d-4 Setzen (LUMIVIZ_31D4_SETZEN)")
         for (std::size_t i = 0; i < n; ++i)
             if (p->ziel[i] && !p->trifft[i]) vermerkt << ' ' << p->name << '@' << tasten[i];
 
-    const lumi::core_models::hammer::HammerSaite saite = saiteAus();
+    const lumi::core_models::hammer::HammerString saite = saiteAus();
     std::ostringstream punkte;
     punkte << "// gemessen an Salamander (Yamaha C5), gesetzt durch das Modell hindurch (31d-7 B: SZ3 a, SM1 a, SM2 a — Stufe 1 am "
               "Modell der Moden, Stufe 2 am Ton), "
            << runde << " Runden am Ton; die letzte Runde ist mit diesen Werten gemessen\n"
-           << "s.abklingS = kurveAusPunkten(" << punkteText(saite.abklingS) << ");\n"
-           << "s.abklingSpaetS = kurveAusPunkten(" << punkteText(saite.abklingSpaetS) << ");\n"
-           << "s.abklingHoch = kurveAusPunkten(" << punkteText(saite.abklingHoch) << ");\n"
-           << "s.verstimmungCent = kurveAusPunkten(" << punkteText(saite.verstimmungCent) << ");\n"
-           << "s.inharmonizitaet = kurveAusPunkten(" << punkteText(saite.inharmonizitaet) << ");\n"
-           << "s.stegWinkelGrad = kurveAusPunkten(" << punkteText(saite.stegWinkelGrad) << ");\n"
-           << "s.polarisationWinkelGrad = kurveAusPunkten(" << punkteText(saite.polarisationWinkelGrad) << ");\n"
-           << "s.polarisationCent = kurveAusPunkten(" << punkteText(saite.polarisationCent) << ");\n"
-           << "s.stossLeise = kurveAusPunkten(" << punkteText(saite.stossLeise) << ");\n"
-           << "s.stossLaut = kurveAusPunkten(" << punkteText(saite.stossLaut) << ");\n"
+           << "s.abklingS = kurveAusPunkten(" << punkteText(saite.decayS) << ");\n"
+           << "s.abklingSpaetS = kurveAusPunkten(" << punkteText(saite.decayLateS) << ");\n"
+           << "s.abklingHoch = kurveAusPunkten(" << punkteText(saite.decayHigh) << ");\n"
+           << "s.verstimmungCent = kurveAusPunkten(" << punkteText(saite.detuneCent) << ");\n"
+           << "s.inharmonizitaet = kurveAusPunkten(" << punkteText(saite.inharmonicity) << ");\n"
+           << "s.stegWinkelGrad = kurveAusPunkten(" << punkteText(saite.bridgeAngleDegrees) << ");\n"
+           << "s.polarisationWinkelGrad = kurveAusPunkten(" << punkteText(saite.polarizationAngleDegrees) << ");\n"
+           << "s.polarisationCent = kurveAusPunkten(" << punkteText(saite.polarizationCent) << ");\n"
+           << "s.stossLeise = kurveAusPunkten(" << punkteText(saite.impulseSoft) << ");\n"
+           << "s.stossLaut = kurveAusPunkten(" << punkteText(saite.impulseLoud) << ");\n"
            << "// am Ton ohne Treffer (UF5 a: vermerkt):" << vermerkt.str() << '\n';
     std::ofstream(ziel / "stuetzpunkte.txt", std::ios::binary) << punkte.str();
     MESSAGE(verlauf.str() << punkte.str());
@@ -677,36 +677,36 @@ TEST_CASE("Loop Salamander 31i Winkel nach den Kurven der Suche (LUMIVIZ_31I_WIN
         return;
     }
     const std::filesystem::path pfad = variable.toStdU16String();
-    const std::optional<SalamanderWerte> gelesen = liesWerte(kWerteDatei);
-    const std::optional<Strukturen> strukturen = liesStruktur("projects/apps/LumiViz/tests/common/TestSupport/werte/salamander_struktur.txt");
+    const std::optional<SalamanderValues> gelesen = readValues(kWerteDatei);
+    const std::optional<Structures> strukturen = readStructure("projects/apps/LumiViz/tests/common/TestSupport/werte/salamander_struktur.txt");
     REQUIRE(gelesen.has_value());
     REQUIRE(strukturen.has_value());
     std::vector<int> suchTasten;
-    for (const TastenSumme& t : liesBericht(pfad)) suchTasten.push_back(t.midi);
-    std::optional<lumi::core_models::hammer::HammerSaite> saite = modelltest::saiteAusErgebnis(pfad, suchTasten, *strukturen);
+    for (const KeySum& t : readReport(pfad)) suchTasten.push_back(t.midi);
+    std::optional<lumi::core_models::hammer::HammerString> saite = modelltest::saiteAusErgebnis(pfad, suchTasten, *strukturen);
     REQUIRE_MESSAGE(saite.has_value(), pfad.string());
     REQUIRE_MESSAGE(lumi::loop::bodenVon(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
 
     struct Punkt
     {
-        TastenWerte ziel;
+        KeyValues ziel;
         double winkel = 0.0;
         double besterWinkel = 0.0;  ///< der gemessene Winkel mit dem kleinsten Abstand — die Phantome folgen ihm nicht ueberall stetig
         double besterAbstand = 1e9;
         bool trifft = false;
     };
     std::vector<Punkt> punkte;
-    for (const TastenWerte& w : tastenWerteAus(*gelesen))
-        if (w.midi <= kWinkelBis && !w.phantome.empty())
-            punkte.push_back({w, lumi::core_models::valueAtNote(saite->stegWinkelGrad, w.midi, lumi::core_models::Scale::Linear)});
+    for (const KeyValues& w : keyValuesFrom(*gelesen))
+        if (w.midi <= kWinkelBis && !w.phantoms.empty())
+            punkte.push_back({w, lumi::core_models::valueAtNote(saite->bridgeAngleDegrees, w.midi, lumi::core_models::Scale::Linear)});
     // ueber den Tasten mit Phantomen bleibt die Kurve, wie sie ist
-    const lumi::core_models::Curve vorher = saite->stegWinkelGrad;
+    const lumi::core_models::Curve vorher = saite->bridgeAngleDegrees;
     REQUIRE(!punkte.empty());
     const auto setzeKurve = [&] {
-        saite->stegWinkelGrad = {};
-        for (const Punkt& p : punkte) saite->stegWinkelGrad.points.push_back({p.ziel.midi, p.winkel});
-        for (const int midi : {kWinkelBis + 3, lumi::core_models::hammer::kTasteMax})
-            saite->stegWinkelGrad.points.push_back({midi, lumi::core_models::valueAtNote(vorher, midi, lumi::core_models::Scale::Linear)});
+        saite->bridgeAngleDegrees = {};
+        for (const Punkt& p : punkte) saite->bridgeAngleDegrees.points.push_back({p.ziel.midi, p.winkel});
+        for (const int midi : {kWinkelBis + 3, lumi::core_models::hammer::kKeyMax})
+            saite->bridgeAngleDegrees.points.push_back({midi, lumi::core_models::valueAtNote(vorher, midi, lumi::core_models::Scale::Linear)});
     };
     std::ostringstream s;
     s << std::fixed << std::setprecision(2) << "# 31i-2: Winkel nach " << pfad.filename().string()
@@ -720,7 +720,7 @@ TEST_CASE("Loop Salamander 31i Winkel nach den Kurven der Suche (LUMIVIZ_31I_WIN
             if (!p.trifft) offen.push_back(p.ziel.midi);
         lumi::loop::tonspeicher().leere();
         lumi::loop::Instrument instrument = modelltest::fluegel(QStringLiteral("lib:steinway_d"), &*saite);
-        const std::vector<TastenWerte> m = modelltest::verdichteAlle(offen, modelltest::messeTasten(instrument, offen));
+        const std::vector<KeyValues> m = modelltest::verdichteAlle(offen, modelltest::messeTasten(instrument, offen));
         bool bewegt = false;
         std::size_t j = 0;
         s << "Runde " << runde << ':';
@@ -752,13 +752,13 @@ TEST_CASE("Loop Salamander 31i Winkel nach den Kurven der Suche (LUMIVIZ_31I_WIN
     for (Punkt& p : punkte)
         if (p.besterAbstand < 1e9) p.winkel = p.besterWinkel;
     setzeKurve();
-    s << "s.stegWinkelGrad = kurveAusPunkten(" << punkteText(saite->stegWinkelGrad) << ");\n"
+    s << "s.stegWinkelGrad = kurveAusPunkten(" << punkteText(saite->bridgeAngleDegrees) << ");\n"
       << "getroffen " << std::count_if(punkte.begin(), punkte.end(), [](const Punkt& p) { return p.trifft; }) << " von " << punkte.size() << '\n';
     std::ofstream(pfad.parent_path() / "winkel.txt", std::ios::binary) << s.str();
 
     lumi::loop::Instrument fluegel;
     REQUIRE(lumi::loop::ladeInstrument(QStringLiteral("asset/loop/instruments/grand_piano.lvinst"), fluegel));
-    lumi::core_models::hammer::richteHammerSaite(*saite);
+    lumi::core_models::hammer::sanitizeHammerString(*saite);
     fluegeltest::setzeSaite(fluegel.schichten[0], *saite);
     fluegel.titel = QStringLiteral("Grand Piano 31i");
     REQUIRE(lumi::loop::speichereInstrument(fluegel, QString::fromStdU16String((pfad.parent_path() / "grand_piano_31i.lvinst").u16string())));

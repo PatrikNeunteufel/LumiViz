@@ -23,20 +23,20 @@
 namespace lumi::core_models::hammer
 {
 
-inline constexpr int kNachbarTasten = 3;
-inline constexpr int kNachbarHalbtoene = 6;
+inline constexpr int kNeighborKeys = 3;
+inline constexpr int kNeighborSemitones = 6;
 
 /// Die Wellenimpedanz N·Z₀ aller Saiten einer Taste in kg/s (gleichstufige Tonhoehe).
-[[nodiscard]] double saitenImpedanz(const HammerSaite& saite, int taste);
+[[nodiscard]] double stringImpedance(const HammerString& stringIndex, int key);
 
 /// Je Taste `von` … `bis` die Last ihrer Saiten am Boden.
-[[nodiscard]] std::vector<StringLoad> saitenlast(const HammerSaite& saite, int von, int bis);
+[[nodiscard]] std::vector<StringLoad> stringLoad(const HammerString& stringIndex, int from, int to);
 
 /// Re Y in s/kg an einem Stegpunkt, senkrecht zur Decke, aus allen Moden.
-[[nodiscard]] double mobilitaetRe(const Bridge& steg, const Bridge::Point& punkt, double hz);
+[[nodiscard]] double mobilityRe(const Bridge& bridge, const Bridge::Point& point, double hz);
 
 /// Je Teilton 1, 2, … der zusaetzliche Verlust in Gleichlage in 1/s (negativ = weniger als ueblich). Leer, wenn die Taste
 /// keinen Stegpunkt hat; nur bis unter die hoechste Mode des Koerpers.
-[[nodiscard]] std::vector<double> rueckwirkung(const HammerSaite& saite, int taste, const Bridge& steg);
+[[nodiscard]] std::vector<double> backReaction(const HammerString& stringIndex, int key, const Bridge& bridge);
 
 }  // namespace lumi::kern::hammer

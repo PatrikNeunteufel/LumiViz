@@ -31,22 +31,22 @@
 namespace lumi::core_models
 {
 
-class Polbank
+class PoleBank
 {
 public:
-    Polbank() = default;
+    PoleBank() = default;
     /// Je Pol ein Gewicht (gleich viele).
-    Polbank(const std::vector<Complex>& pol, const std::vector<Complex>& gewicht);
+    PoleBank(const std::vector<Complex>& pol, const std::vector<Complex>& weight);
 
     /// Den Eingang dieses Takts eintragen; liefert Σ 2 · Re(g · z) mit den neuen Zustaenden.
-    double schritt(double eingang);
+    double step(double input);
 
     /// Die Zahl der Pole (ohne die aufgefuellten).
-    [[nodiscard]] std::size_t groesse() const { return m_echt; }
+    [[nodiscard]] std::size_t size() const { return m_real; }
 
 private:
     std::vector<double> m_pr, m_pi, m_gr, m_gi, m_zr, m_zi;
-    std::size_t m_echt = 0;
+    std::size_t m_real = 0;
 };
 
 }  // namespace lumi::kern

@@ -17,30 +17,30 @@ namespace lumi::core_models
 namespace
 {
 
-double& bei(std::vector<double>& a, int n, int z, int s)
+double& at(std::vector<double>& a, int n, int z, int s)
 {
     return a[static_cast<std::size_t>(z) * static_cast<std::size_t>(n) + static_cast<std::size_t>(s)];
 }
 
-double beiC(const std::vector<double>& a, int n, int z, int s)
+double atC(const std::vector<double>& a, int n, int z, int s)
 {
     return a[static_cast<std::size_t>(z) * static_cast<std::size_t>(n) + static_cast<std::size_t>(s)];
 }
 
 /// Nullstellen von f in [a, b] (n Stueck, aufsteigend), je durch Halbieren nach einer Vorzeichensuche.
-std::vector<double> nullstellen(const std::function<double(double)>& f, double ab, int anzahl)
+std::vector<double> zeroCrossings(const std::function<double(double)>& f, double ab, int count)
 {
     std::vector<double> x;
-    double links = ab;
-    double fl = f(links);
-    const double schritt = 0.01;
-    while (static_cast<int>(x.size()) < anzahl)
+    double left = ab;
+    double fl = f(left);
+    const double step = 0.01;
+    while (static_cast<int>(x.size()) < count)
     {
-        const double rechts = links + schritt;
-        const double fr = f(rechts);
+        const double right = left + step;
+        const double fr = f(right);
         if (fl * fr <= 0.0)
         {
-            double a = links, b = rechts, fa = fl;
+            double a = left, b = right, fa = fl;
             for (int i = 0; i < 200; ++i)
             {
                 const double m = 0.5 * (a + b);
@@ -55,7 +55,7 @@ std::vector<double> nullstellen(const std::function<double(double)>& f, double a
             }
             x.push_back(0.5 * (a + b));
         }
-        links = rechts;
+        left = right;
         fl = fr;
     }
     return x;
@@ -63,23 +63,23 @@ std::vector<double> nullstellen(const std::function<double(double)>& f, double a
 
 }  // namespace
 
-std::vector<BalkenMode> biegeModen(const Balken& b, int anzahl)
+std::vector<BeamMode> bendingModes(const Beam& b, int count)
 {
-    const int ne = std::max(2, b.elemente);
+    const int ne = std::max(2, b.elements);
     const int nk = ne + 1;
     const int nf = 2 * nk;  // je Knoten Auslenkung, Neigung
     std::vector<double> k(static_cast<std::size_t>(nf) * nf, 0.0);
     std::vector<double> m(static_cast<std::size_t>(nf) * nf, 0.0);
-    const double l = b.laengeM / ne;
+    const double l = b.lengthM / ne;
     for (int e = 0; e < ne; ++e)
     {
         const double x = (e + 0.5) * l;
-        const double breite = b.breiteM(x);
-        const double hoehe = b.hoeheM(x);
-        const double flaeche = breite * hoehe;
-        const double traeg = breite * hoehe * hoehe * hoehe / 12.0;
-        const double ei = b.eModulPa * traeg;
-        const double ra = b.dichteKgM3 * flaeche;
+        const double width = b.widthM(x);
+        const double height = b.heightM(x);
+        const double area = width * height;
+        const double inertia = width * height * height * height / 12.0;
+        const double ei = b.youngModulusPa * inertia;
+        const double ra = b.densityKgM3 * area;
         const double ke[4][4] = {{12, 6 * l, -12, 6 * l}, {6 * l, 4 * l * l, -6 * l, 2 * l * l}, {-12, -6 * l, 12, -6 * l}, {6 * l, 2 * l * l, -6 * l, 4 * l * l}};
         const double me[4][4] = {{156, 22 * l, 54, -13 * l}, {22 * l, 4 * l * l, 13 * l, -3 * l * l}, {54, 13 * l, 156, -22 * l}, {-13 * l, -3 * l * l, -22 * l, 4 * l * l}};
         const double re[4][4] = {{36, 3 * l, -36, 3 * l}, {3 * l, 4 * l * l, -3 * l, -l * l}, {-36, -3 * l, 36, -3 * l}, {3 * l, -l * l, -3 * l, 4 * l * l}};
@@ -88,122 +88,122 @@ std::vector<BalkenMode> biegeModen(const Balken& b, int anzahl)
             {
                 const int gi = 2 * e + i;
                 const int gj = 2 * e + j;
-                bei(k, nf, gi, gj) += ei / (l * l * l) * ke[i][j];
-                bei(m, nf, gi, gj) += ra * l / 420.0 * me[i][j];
-                if (b.drehtraegheit) bei(m, nf, gi, gj) += b.dichteKgM3 * traeg / (30.0 * l) * re[i][j];
+                at(k, nf, gi, gj) += ei / (l * l * l) * ke[i][j];
+                at(m, nf, gi, gj) += ra * l / 420.0 * me[i][j];
+                if (b.rotaryInertia) at(m, nf, gi, gj) += b.densityKgM3 * inertia / (30.0 * l) * re[i][j];
             }
     }
     // die Lager: festgehaltene Freiheitsgrade fallen weg
-    std::vector<bool> fest(static_cast<std::size_t>(nf), false);
-    const auto lagere = [&](Lager lager, int knoten) {
-        if (lager == Lager::Gelenkig || lager == Lager::Eingespannt) fest[static_cast<std::size_t>(2 * knoten)] = true;
-        if (lager == Lager::Eingespannt) fest[static_cast<std::size_t>(2 * knoten + 1)] = true;
+    std::vector<bool> fixed(static_cast<std::size_t>(nf), false);
+    const auto applySupport = [&](Support support, int nodes) {
+        if (support == Support::Hinged || support == Support::Clamped) fixed[static_cast<std::size_t>(2 * nodes)] = true;
+        if (support == Support::Clamped) fixed[static_cast<std::size_t>(2 * nodes + 1)] = true;
     };
-    lagere(b.links, 0);
-    lagere(b.rechts, nk - 1);
-    std::vector<int> frei;
+    applySupport(b.left, 0);
+    applySupport(b.right, nk - 1);
+    std::vector<int> free;
     for (int i = 0; i < nf; ++i)
-        if (!fest[static_cast<std::size_t>(i)]) frei.push_back(i);
-    const int n = static_cast<int>(frei.size());
+        if (!fixed[static_cast<std::size_t>(i)]) free.push_back(i);
+    const int n = static_cast<int>(free.size());
     std::vector<double> kr(static_cast<std::size_t>(n) * n), mr(static_cast<std::size_t>(n) * n);
     for (int i = 0; i < n; ++i)
         for (int j = 0; j < n; ++j)
         {
-            bei(kr, n, i, j) = beiC(k, nf, frei[static_cast<std::size_t>(i)], frei[static_cast<std::size_t>(j)]);
-            bei(mr, n, i, j) = beiC(m, nf, frei[static_cast<std::size_t>(i)], frei[static_cast<std::size_t>(j)]);
+            at(kr, n, i, j) = atC(k, nf, free[static_cast<std::size_t>(i)], free[static_cast<std::size_t>(j)]);
+            at(mr, n, i, j) = atC(m, nf, free[static_cast<std::size_t>(i)], free[static_cast<std::size_t>(j)]);
         }
     // Cholesky M = L·Lᵀ
     std::vector<double> lc(static_cast<std::size_t>(n) * n, 0.0);
     for (int i = 0; i < n; ++i)
         for (int j = 0; j <= i; ++j)
         {
-            double s = beiC(mr, n, i, j);
-            for (int q = 0; q < j; ++q) s -= beiC(lc, n, i, q) * beiC(lc, n, j, q);
-            bei(lc, n, i, j) = i == j ? std::sqrt(std::max(s, 1e-300)) : s / beiC(lc, n, j, j);
+            double s = atC(mr, n, i, j);
+            for (int q = 0; q < j; ++q) s -= atC(lc, n, i, q) * atC(lc, n, j, q);
+            at(lc, n, i, j) = i == j ? std::sqrt(std::max(s, 1e-300)) : s / atC(lc, n, j, j);
         }
     // A = L⁻¹·K·L⁻ᵀ: erst Y = L⁻¹·K (vorwaerts je Spalte), dann A = Y·L⁻ᵀ = (L⁻¹·Yᵀ)ᵀ
-    const auto vorwaerts = [&](std::vector<double>& x) {
+    const auto forward = [&](std::vector<double>& x) {
         for (int i = 0; i < n; ++i)
         {
             double s = x[static_cast<std::size_t>(i)];
-            for (int q = 0; q < i; ++q) s -= beiC(lc, n, i, q) * x[static_cast<std::size_t>(q)];
-            x[static_cast<std::size_t>(i)] = s / beiC(lc, n, i, i);
+            for (int q = 0; q < i; ++q) s -= atC(lc, n, i, q) * x[static_cast<std::size_t>(q)];
+            x[static_cast<std::size_t>(i)] = s / atC(lc, n, i, i);
         }
     };
     std::vector<double> y(static_cast<std::size_t>(n) * n);
-    std::vector<double> spalte(static_cast<std::size_t>(n));
+    std::vector<double> column(static_cast<std::size_t>(n));
     for (int j = 0; j < n; ++j)
     {
-        for (int i = 0; i < n; ++i) spalte[static_cast<std::size_t>(i)] = beiC(kr, n, i, j);
-        vorwaerts(spalte);
-        for (int i = 0; i < n; ++i) bei(y, n, i, j) = spalte[static_cast<std::size_t>(i)];
+        for (int i = 0; i < n; ++i) column[static_cast<std::size_t>(i)] = atC(kr, n, i, j);
+        forward(column);
+        for (int i = 0; i < n; ++i) at(y, n, i, j) = column[static_cast<std::size_t>(i)];
     }
     std::vector<double> a(static_cast<std::size_t>(n) * n);
     for (int i = 0; i < n; ++i)
     {
-        for (int j = 0; j < n; ++j) spalte[static_cast<std::size_t>(j)] = beiC(y, n, i, j);
-        vorwaerts(spalte);
-        for (int j = 0; j < n; ++j) bei(a, n, i, j) = spalte[static_cast<std::size_t>(j)];
+        for (int j = 0; j < n; ++j) column[static_cast<std::size_t>(j)] = atC(y, n, i, j);
+        forward(column);
+        for (int j = 0; j < n; ++j) at(a, n, i, j) = column[static_cast<std::size_t>(j)];
     }
     for (int i = 0; i < n; ++i)
-        for (int j = i + 1; j < n; ++j) bei(a, n, i, j) = bei(a, n, j, i) = 0.5 * (beiC(a, n, i, j) + beiC(a, n, j, i));
+        for (int j = i + 1; j < n; ++j) at(a, n, i, j) = at(a, n, j, i) = 0.5 * (atC(a, n, i, j) + atC(a, n, j, i));
     const SymmetricDecomposition z = decomposeSymmetric(n, a);
     // die Form φ = L⁻ᵀ·v (rueckwaerts), M-normiert, weil v euklidisch normiert ist
-    std::vector<BalkenMode> moden;
+    std::vector<BeamMode> modes;
     // Starrkoerpermoden: frei–frei zwei (Verschiebung, Drehung), frei–gelenkig eine (Drehung um das Lager)
-    const int lagerFest = (b.links == Lager::Frei ? 0 : 1) + (b.rechts == Lager::Frei ? 0 : 1);
-    const bool eingespannt = b.links == Lager::Eingespannt || b.rechts == Lager::Eingespannt;
-    const int starr = eingespannt ? 0 : std::max(0, 2 - lagerFest);
-    for (int j = starr; j < n && static_cast<int>(moden.size()) < anzahl; ++j)
+    const int fixedSupports = (b.left == Support::Free ? 0 : 1) + (b.right == Support::Free ? 0 : 1);
+    const bool clamped = b.left == Support::Clamped || b.right == Support::Clamped;
+    const int starr = clamped ? 0 : std::max(0, 2 - fixedSupports);
+    for (int j = starr; j < n && static_cast<int>(modes.size()) < count; ++j)
     {
         const double omega = std::sqrt(std::max(0.0, z.values[static_cast<std::size_t>(j)]));
         std::vector<double> phi(static_cast<std::size_t>(n));
-        for (int i = 0; i < n; ++i) phi[static_cast<std::size_t>(i)] = beiC(z.vectors, n, i, j);
+        for (int i = 0; i < n; ++i) phi[static_cast<std::size_t>(i)] = atC(z.vectors, n, i, j);
         for (int i = n - 1; i >= 0; --i)
         {
             double s = phi[static_cast<std::size_t>(i)];
-            for (int q = i + 1; q < n; ++q) s -= beiC(lc, n, q, i) * phi[static_cast<std::size_t>(q)];
-            phi[static_cast<std::size_t>(i)] = s / beiC(lc, n, i, i);
+            for (int q = i + 1; q < n; ++q) s -= atC(lc, n, q, i) * phi[static_cast<std::size_t>(q)];
+            phi[static_cast<std::size_t>(i)] = s / atC(lc, n, i, i);
         }
-        BalkenMode mode;
+        BeamMode mode;
         mode.hz = omega / (2.0 * std::numbers::pi);
-        mode.auslenkung.assign(static_cast<std::size_t>(nk), 0.0);
+        mode.displacement.assign(static_cast<std::size_t>(nk), 0.0);
         for (int i = 0; i < n; ++i)
         {
-            const int g = frei[static_cast<std::size_t>(i)];
-            if (g % 2 == 0) mode.auslenkung[static_cast<std::size_t>(g / 2)] = phi[static_cast<std::size_t>(i)];
+            const int g = free[static_cast<std::size_t>(i)];
+            if (g % 2 == 0) mode.displacement[static_cast<std::size_t>(g / 2)] = phi[static_cast<std::size_t>(i)];
         }
         // Vorzeichen fest: die groesste Auslenkung positiv (deterministisch)
-        const auto groesste = std::max_element(mode.auslenkung.begin(), mode.auslenkung.end(),
+        const auto largest = std::max_element(mode.displacement.begin(), mode.displacement.end(),
                                                [](double p, double q) { return std::abs(p) < std::abs(q); });
-        if (*groesste < 0.0)
-            for (double& w : mode.auslenkung) w = -w;
-        moden.push_back(std::move(mode));
+        if (*largest < 0.0)
+            for (double& w : mode.displacement) w = -w;
+        modes.push_back(std::move(mode));
     }
-    return moden;
+    return modes;
 }
 
-double formAn(const BalkenMode& mode, const Balken& balken, double x)
+double formAn(const BeamMode& mode, const Beam& beam, double x)
 {
-    const auto nk = static_cast<int>(mode.auslenkung.size());
+    const auto nk = static_cast<int>(mode.displacement.size());
     if (nk < 2) return 0.0;
-    const double t = std::clamp(x / balken.laengeM, 0.0, 1.0) * (nk - 1);
+    const double t = std::clamp(x / beam.lengthM, 0.0, 1.0) * (nk - 1);
     const int i = std::min(nk - 2, static_cast<int>(t));
     const double r = t - i;
-    return (1.0 - r) * mode.auslenkung[static_cast<std::size_t>(i)] + r * mode.auslenkung[static_cast<std::size_t>(i + 1)];
+    return (1.0 - r) * mode.displacement[static_cast<std::size_t>(i)] + r * mode.displacement[static_cast<std::size_t>(i + 1)];
 }
 
-std::vector<double> freiFreiVerhaeltnisse(int anzahl)
+std::vector<double> freeFreeRatios(int count)
 {
-    const std::vector<double> bl = nullstellen([](double x) { return std::cos(x) * std::cosh(x) - 1.0; }, 1.0, anzahl);
+    const std::vector<double> bl = zeroCrossings([](double x) { return std::cos(x) * std::cosh(x) - 1.0; }, 1.0, count);
     std::vector<double> v;
     for (const double x : bl) v.push_back(x * x / (bl[0] * bl[0]));
     return v;
 }
 
-std::vector<double> kragBetaL(int anzahl)
+std::vector<double> cantileverBetaL(int count)
 {
-    return nullstellen([](double x) { return std::cos(x) * std::cosh(x) + 1.0; }, 0.5, anzahl);
+    return zeroCrossings([](double x) { return std::cos(x) * std::cosh(x) + 1.0; }, 0.5, count);
 }
 
 }  // namespace lumi::kern

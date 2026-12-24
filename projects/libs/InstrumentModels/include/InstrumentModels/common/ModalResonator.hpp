@@ -37,7 +37,7 @@ namespace lumi::core_models
 {
 
 /// Ein Pol der Uebertragung.
-struct UebertragungsPol
+struct TransferPole
 {
     double hz = 0.0;           ///< |s|/2π
     double q = 0.0;            ///< −|s|/(2·Re s)
@@ -45,35 +45,35 @@ struct UebertragungsPol
 };
 
 /// Die Uebertragung zum Ende H = 1/(C·Z_L + D) bei f.
-[[nodiscard]] Complex uebertragungZumEnde(const Bohrung& b, double hz, const Luft& luft = {});
+[[nodiscard]] Complex transferToEnd(const Bore& b, double hz, const Air& air = {});
 
 /// Die Pole aus den Spitzen von |H| bis `bisHz` (Raster `rasterHz` ab 15 Hz, siehe Kopf).
-[[nodiscard]] std::vector<UebertragungsPol> poleAusUebertragung(const Bohrung& b, double bisHz, double rasterHz = 0.25,
-                                                                const Luft& luft = {});
+[[nodiscard]] std::vector<TransferPole> polesFromTransfer(const Bore& b, double toHz, double gridHz = 0.25,
+                                                                const Air& air = {});
 
 /// Eine Summe von Moden in der abgetasteten Form.
-struct Modensumme
+struct ModeSum
 {
     int rate = 48000;
     std::vector<Complex> pol;      ///< e^{p·Δt}
-    std::vector<Complex> gewicht;  ///< g_n
+    std::vector<Complex> weight;  ///< g_n
 
     /// Z_d(f).
-    [[nodiscard]] Complex bei(double hz) const;
+    [[nodiscard]] Complex at(double hz) const;
     /// D = Δt·Σ 2·Re g_n.
-    [[nodiscard]] double durchgriff() const;
+    [[nodiscard]] double passThrough() const;
 };
 
 /// Die komplexen Gewichte zu den Polen `pole`, angepasst an `ziel` von `vonHz` bis `bisHz` (siehe Kopf).
-[[nodiscard]] Modensumme passeResiduen(const std::vector<UebertragungsPol>& pole, const std::function<Complex(double)>& ziel,
-                                       double vonHz, double bisHz, int rate, double schrittHz = 1.0);
+[[nodiscard]] ModeSum fitResiduals(const std::vector<TransferPole>& pole, const std::function<Complex(double)>& target,
+                                       double fromHz, double toHz, int rate, double stepHz = 1.0);
 
 /// Das Mittel von Re `ziel` von `vonHz` bis `bisHz` auf dem Raster `schrittHz`.
-[[nodiscard]] double mittlererRealteil(const std::function<Complex(double)>& ziel, double vonHz, double bisHz, double schrittHz = 5.0);
+[[nodiscard]] double meanRealPart(const std::function<Complex(double)>& target, double fromHz, double toHz, double stepHz = 5.0);
 
 /// Der Hochpass K·s/(s + ω_c) = K − K·ω_c/(s + ω_c) in der abgetasteten Form: K als Pol 0 (ohne Gedaechtnis) und ein
 /// reeller Pol e^{−ω_c·Δt} mit dem Gewicht −K·ω_c/2 (impulsinvariant). Realteil K·ω²/(ω² + ω_c²) ≥ 0.
-[[nodiscard]] Modensumme hochpassUeberDemBand(double k, double fcHz, int rate);
+[[nodiscard]] ModeSum highPassAboveBand(double k, double fcHz, int rate);
 
 /// RT3 e (Patrik S274): wie `passeResiduen`, dazu ueber dem Band der Pole ein Hochpass (`hochpassUeberDemBand`) mit der
 /// Ecke `fcHz`, K so, dass der Realteil von Z_d von 200 Hz ueber `bisHz` bis 20 kHz im Mittel bei jeder Rate `restOhm` ist —
@@ -81,78 +81,78 @@ struct Modensumme
 /// Residuen werden an Z − H angepasst (vier Durchgaenge). Ein fester Rest statt des Hochpasses (RT3 a, RT3 d) machte die
 /// Summe nicht passiv: er wirkt auch in den Taelern unter dem Band, wo die genaue Re Z viel kleiner ist (Proben
 /// `docs/modellierung/lippe-rohr/proben/2026-12-14_S274_zr1.md` §4). `kOut`: K.
-[[nodiscard]] Modensumme passeResiduenMitHochpass(const std::vector<UebertragungsPol>& pole, const std::function<Complex(double)>& ziel,
-                                                  double vonHz, double bisHz, int rate, double restOhm, double fcHz, double* kOut = nullptr);
+[[nodiscard]] ModeSum fitResidualsWithHighPass(const std::vector<TransferPole>& pole, const std::function<Complex(double)>& target,
+                                                  double fromHz, double toHz, int rate, double remainderOhm, double fcHz, double* kOut = nullptr);
 
 /// Der kleinste Realteil von Z_d auf dem Raster `vonHz` … `bisHz` (Passivitaet: ≥ 0); `wo` die Frequenz.
-[[nodiscard]] double kleinsterRealteil(const Modensumme& m, double vonHz, double bisHz, double schrittHz = 2.0, double* wo = nullptr);
+[[nodiscard]] double smallestRealPart(const ModeSum& m, double fromHz, double toHz, double stepHz = 2.0, double* wo = nullptr);
 
 /// Der Resonator im Zeitschritt (Eingangsimpedanz).
-class ModalKern
+class ModalCore
 {
 public:
-    ModalKern() = default;
-    explicit ModalKern(const Modensumme& m);
+    ModalCore() = default;
+    explicit ModalCore(const ModeSum& m);
 
     /// Der Druck aus der Vergangenheit (ohne den Fluss dieses Takts).
-    [[nodiscard]] double vorher() const { return m_vorher; }
+    [[nodiscard]] double previous() const { return m_before; }
     /// So viel Druck je m³/s Fluss in diesem Takt.
-    [[nodiscard]] double durchgriff() const { return m_durchgriff; }
+    [[nodiscard]] double passThrough() const { return m_passThrough; }
     /// Den Fluss dieses Takts eintragen und einen Takt weiter.
-    void nachher(double fluss);
+    void after(double flow);
 
 private:
-    Polbank m_bank;  ///< Gewicht = Residuum · Pol (34m-7c: `gemeinsam/Polbank`)
+    PoleBank m_bank;  ///< Gewicht = Residuum · Pol (34m-7c: `gemeinsam/Polbank`)
     double m_dt = 1.0 / 48000.0;
-    double m_durchgriff = 0.0;
-    double m_vorher = 0.0;
+    double m_passThrough = 0.0;
+    double m_before = 0.0;
 };
 
 /// Der Druck in 1 m je Fluss am Eingang einer Bohrung: iωρ/(4π)·H(f) mal dem Faktor der Abstrahlung nach LR26 a
 /// (`abstrahlFaktor`, zwischen den Bins linear).
-class AbstrahlungJeFluss
+class RadiationPerFlow
 {
 public:
-    AbstrahlungJeFluss(const Bohrung& b, int rate, const Luft& luft = {});
+    RadiationPerFlow(const Bore& b, int rate, const Air& air = {});
     [[nodiscard]] Complex operator()(double hz) const;
 
 private:
-    Bohrung m_bohrung;
-    Luft m_luft;
+    Bore m_bore;
+    Air m_air;
     int m_rate;
-    std::vector<Complex> m_faktor;
+    std::vector<Complex> m_factor;
 };
 
 /// Der Ausgang einer Bohrung ohne Rueckwirkung (LR27 a, Patrik S269): eine Bank von Moden zu den Polen der Uebertragung
 /// und ein FIR, gemeinsam angepasst — mit dem Abschluss nach Silva strahlt der Becher ueber rund 2 kHz breitbandig ab;
 /// die Bank allein verfehlte das um 2,2–3,8 dB, Bank (113 Pole bis 6 kHz) und FIR 1024 treffen 0,18 dB bis 12 kHz und
 /// 0,02 dB bis 20 kHz (`docs/modellierung/lippe-rohr/proben/2026-12-13_S269_messfall_34m7a.md` §2, §5).
-struct Ausgangsfilter
+struct OutputFilter
 {
-    Modensumme bank;
+    ModeSum bank;
     std::vector<double> fir;
     /// Die Antwort bei f (abgetastete Form der Bank plus FIR).
-    [[nodiscard]] Complex bei(double hz) const;
+    [[nodiscard]] Complex at(double hz) const;
 };
 
 /// Bank und FIR (`firTakte`) gemeinsam an `ziel` angepasst, kleinste Quadrate relativ gewichtet: 30 Hz–2 kHz in 1 Hz,
 /// darueber bis `bisHz` in 5 Hz (mit √5 gewichtet, damit jedes Hertz gleich zaehlt).
-[[nodiscard]] Ausgangsfilter passeAusgang(const std::vector<UebertragungsPol>& pole, const std::function<Complex(double)>& ziel,
-                                          std::size_t firTakte, int rate, double bisHz = 20000.0);
+[[nodiscard]] OutputFilter fitOutput(const std::vector<TransferPole>& pole, const std::function<Complex(double)>& target,
+                                          std::size_t firTaps, int rate, double toHz = 20000.0);
 
 /// Der Ausgang im Zeitschritt.
-class Rohrausgang
+class TubeOutput
 {
 public:
-    Rohrausgang() = default;
-    explicit Rohrausgang(const Ausgangsfilter& f);
+    TubeOutput() = default;
+    explicit TubeOutput(const OutputFilter& f);
     /// Den Fluss dieses Takts eintragen; liefert den Ausgang dieses Takts.
-    double schritt(double fluss);
+    double step(double flow);
 
 private:
-    Polbank m_bank;  ///< 34m-7c: `gemeinsam/Polbank`
+    PoleBank m_bank;  ///< 34m-7c: `gemeinsam/Polbank`
     std::vector<double> m_fir;
-    Verlauf m_fluss;
+    History m_flow;
     double m_dt = 1.0 / 48000.0;
 };
 

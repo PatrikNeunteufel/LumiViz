@@ -17,7 +17,7 @@
 #include <cmath>
 #include <numbers>
 
-namespace lumi::core_models::trommel
+namespace lumi::core_models::drum
 {
 
 namespace
@@ -36,7 +36,7 @@ ImpulseExciter stock()
 }
 
 /// Der Paukenschlaegel nach Bilbao et al. (nur Bericht): 0,028 kg, K = 1,6·10⁸ N/m^2,54 = 4,0 N/mm^2,54.
-ImpulseExciter paukenschlaegel()
+ImpulseExciter timpaniMallet()
 {
     ImpulseExciter s;
     s.massKg = 0.028;
@@ -45,100 +45,100 @@ ImpulseExciter paukenschlaegel()
     return s;
 }
 
-Fell fell(double radius, double spannung, double dichte = 0.27)
+Fell fell(double radius, double tension, double density = 0.27)
 {
     Fell f;
     f.radiusM = radius;
-    f.spannungNm = spannung;
-    f.dichteKgM2 = dichte;  // Avanzini & Marogna S. 898: 0,27 kg/m² (nur Bericht)
-    f.innenLuft = 1.0;      // die Luft im Kessel als Masse wie ein Halbraum (Naeherung, offen)
+    f.tensionNm = tension;
+    f.densityKgM2 = density;  // Avanzini & Marogna S. 898: 0,27 kg/m² (nur Bericht)
+    f.innerAir = 1.0;      // die Luft im Kessel als Masse wie ein Halbraum (Naeherung, offen)
     return f;
 }
 
 }  // namespace
 
-TrommelSpiel baueVorgabeTom()
+DrumPerformance buildDefaultTom()
 {
-    TrommelSpiel s;
+    DrumPerformance s;
     s.name = "Tom";
     s.note = 45;  // Rolle tom (A2 im GM-Kit: Low Tom)
     s.noteMax = 45;
     // Avanzini & Marogna S. 896–899 (nur Bericht): R 16–20 cm, T₁ = 2000 / T₂ = 1800 N/m (Schwebungen) — R 0,165 m
     // (13″, Haendler); Kesseltiefe 0,28 m (offen)
-    s.felle = {fell(0.165, 2000.0), fell(0.165, 1800.0)};
-    s.kessel.volumenM3 = kPi * 0.165 * 0.165 * 0.28;
-    s.schlagstelleRel = 0.4;  // offen
-    s.schlaegel = stock();
-    s.bisHz = 2500.0;
+    s.membranes = {fell(0.165, 2000.0), fell(0.165, 1800.0)};
+    s.kettle.volumeM3 = kPi * 0.165 * 0.165 * 0.28;
+    s.strikePositionRel = 0.4;  // offen
+    s.mallet = stock();
+    s.toHz = 2500.0;
     // der Bezug: kern::normiereNachTafel (IK2-10 a); die Moden rechnet `bereite` (der Kern beim Bau)
     return s;
 }
 
-TrommelSpiel baueVorgabePauke()
+DrumPerformance buildDefaultTimpani()
 {
-    TrommelSpiel s;
+    DrumPerformance s;
     s.name = "Pauke";
     s.note = 48;  // 64 cm (25″): C3 … G3 (offen)
     s.noteMax = 55;
-    s.stimmbar = true;
+    s.tunable = true;
     // Packer 1993 (nur Bericht, nur Zahlen): a = 0,32 m, T = 5360 N/m, σ = 0,262 kg/m² (in sich widerspruechlich: 1650 ×
     // 1,9·10⁻⁴ = 0,31); Kessel L/a = 1,2 (S. 48) — als halbes Ellipsoid V = ⅔·π·a²·L (Rechnung, offen)
     Fell f = fell(0.32, 5360.0, 0.262);
-    s.felle = {f};
-    s.kessel.volumenM3 = 2.0 / 3.0 * kPi * 0.32 * 0.32 * 1.2 * 0.32;
-    s.schlagstelleRel = 0.75;  // ¼ Radius vom Rand (nur Bericht)
-    s.schlaegel = paukenschlaegel();
+    s.membranes = {f};
+    s.kettle.volumeM3 = 2.0 / 3.0 * kPi * 0.32 * 0.32 * 1.2 * 0.32;
+    s.strikePositionRel = 0.75;  // ¼ Radius vom Rand (nur Bericht)
+    s.mallet = timpaniMallet();
     s.tempoPp = 0.5;
     s.tempoFf = 5.0;  // Torin et al.: −5 m/s (nur Bericht)
-    s.bisHz = 3000.0;
+    s.toHz = 3000.0;
     // der Bezug: kern::normiereNachTafel (IK2-10 a); die Moden rechnet `bereite` (der Kern beim Bau)
     return s;
 }
 
-TrommelSpiel baueVorgabeBassdrum()
+DrumPerformance buildDefaultBassDrum()
 {
-    TrommelSpiel s;
+    DrumPerformance s;
     s.name = "Bassdrum";
     s.note = 36;
     s.noteMax = 36;
     // 22″ (Haendler); Spannungen, Tiefe, Schlaegel **offen** (keine Zahlen gefunden — Bericht §2)
-    s.felle = {fell(0.279, 1200.0), fell(0.279, 1000.0)};
-    s.kessel.volumenM3 = kPi * 0.279 * 0.279 * 0.4;
-    s.schlagstelleRel = 0.15;
+    s.membranes = {fell(0.279, 1200.0), fell(0.279, 1000.0)};
+    s.kettle.volumeM3 = kPi * 0.279 * 0.279 * 0.4;
+    s.strikePositionRel = 0.15;
     ImpulseExciter filz;
     filz.massKg = 0.12;  // offen
     filz.q0 = 2.0;
     filz.p = 2.0;
-    s.schlaegel = filz;
+    s.mallet = filz;
     s.tempoPp = 0.5;
     s.tempoFf = 4.0;
-    s.bisHz = 1200.0;
+    s.toHz = 1200.0;
     // der Bezug: kern::normiereNachTafel (IK2-10 a); die Moden rechnet `bereite` (der Kern beim Bau)
     return s;
 }
 
-TrommelSpiel baueVorgabeSnare()
+DrumPerformance buildDefaultSnare()
 {
-    TrommelSpiel s;
+    DrumPerformance s;
     s.name = "Snare";
     s.note = 38;
     s.noteMax = 38;
     // 14″ (Haendler); Schlagfell T 3325 N/m, 0,26 kg/m² (Bilbao et al., Beispiel — nur Bericht); Resonanzfell duenner
     // (offen); Tiefe 0,14 m (offen)
-    s.felle = {fell(0.178, 3325.0, 0.26), fell(0.178, 2500.0, 0.12)};
-    s.kessel.volumenM3 = kPi * 0.178 * 0.178 * 0.14;
-    s.schlagstelleRel = 0.3;
-    s.schlaegel = stock();
-    s.teppich = true;
-    s.teppichPegel = 0.3;  // offen
-    s.prellen = 1;
+    s.membranes = {fell(0.178, 3325.0, 0.26), fell(0.178, 2500.0, 0.12)};
+    s.kettle.volumeM3 = kPi * 0.178 * 0.178 * 0.14;
+    s.strikePositionRel = 0.3;
+    s.mallet = stock();
+    s.snares = true;
+    s.snaresLevel = 0.3;  // offen
+    s.bounces = 1;
     // der Bezug: kern::normiereNachTafel (IK2-10 a); die Moden rechnet `bereite` (der Kern beim Bau)
     return s;
 }
 
-TrommelSpiel baueVorgabeTabla()
+DrumPerformance buildDefaultTabla()
 {
-    TrommelSpiel s;
+    DrumPerformance s;
     s.name = "Tabla";
     s.note = 62;  // dayan (offen)
     s.noteMax = 62;
@@ -146,55 +146,55 @@ TrommelSpiel baueVorgabeTabla()
     // Profil tanh mit σ = 2,57, k = 0,492, ξ = 0,091 — hier als Dichte 1 + (σ² − 1)·½(1 − tanh((x − k)/ξ)) gedeutet
     // (σ² = 6,6 ≈ „eight“; offen); Radius 0,07 m, Spannung, Kessel offen
     Fell f = fell(0.07, 3000.0, 0.3);
-    const Belag syahi{true, 2.57, 0.492, 0.091};
-    f.belag = belagFunktion(syahi);
-    s.felle = {f};
-    s.belaege = {syahi};
-    s.kessel.volumenM3 = kPi * 0.07 * 0.07 * 0.25;
-    s.schlagstelleRel = 0.7;
+    const Padding syahi{true, 2.57, 0.492, 0.091};
+    f.padding = paddingFunction(syahi);
+    s.membranes = {f};
+    s.paddings = {syahi};
+    s.kettle.volumeM3 = kPi * 0.07 * 0.07 * 0.25;
+    s.strikePositionRel = 0.7;
     ImpulseExciter finger;
     finger.massKg = 0.01;  // offen
     finger.q0 = 3.0;
     finger.p = 1.5;
-    s.schlaegel = finger;
+    s.mallet = finger;
     s.tempoPp = 0.5;
     s.tempoFf = 4.0;
-    s.bisHz = 4000.0;
+    s.toHz = 4000.0;
     // der Bezug: kern::normiereNachTafel (IK2-10 a); die Moden rechnet `bereite` (der Kern beim Bau)
     return s;
 }
 
-TrommelSpiel baueVorgabeConga()
+DrumPerformance buildDefaultConga()
 {
-    TrommelSpiel s;
+    DrumPerformance s;
     s.name = "Conga";
     s.note = 63;
     s.noteMax = 63;
     // 11¾″ (Haendler); offener Kessel: ohne Luftfeder, innere Luftmasse halb (offen); Spannung offen — keine Messung
     // der Moden mit offenem Kessel gefunden (F-7 a: gebaut, ungemessen)
     Fell f = fell(0.149, 3000.0, 0.4);
-    f.innenLuft = 0.5;
-    s.felle = {f};
-    s.schlagstelleRel = 0.8;
+    f.innerAir = 0.5;
+    s.membranes = {f};
+    s.strikePositionRel = 0.8;
     ImpulseExciter hand;
     hand.massKg = 0.3;  // offen
     hand.q0 = 6.0;
     hand.p = 1.5;
-    s.schlaegel = hand;
+    s.mallet = hand;
     s.tempoPp = 0.5;
     s.tempoFf = 4.0;
     // der Bezug: kern::normiereNachTafel (IK2-10 a); die Moden rechnet `bereite` (der Kern beim Bau)
     return s;
 }
 
-TrommelSpiel baueVorgabeBongo()
+DrumPerformance buildDefaultBongo()
 {
-    TrommelSpiel s = baueVorgabeConga();
+    DrumPerformance s = buildDefaultConga();
     s.name = "Bongo";
     s.note = 60;
     s.noteMax = 60;
-    s.felle.front().radiusM = 0.089;  // 7″ (Haendler)
-    s.schlaegel.massKg = 0.15;       // offen
+    s.membranes.front().radiusM = 0.089;  // 7″ (Haendler)
+    s.mallet.massKg = 0.15;       // offen
     // der Bezug: kern::normiereNachTafel (IK2-10 a); die Moden rechnet `bereite` (der Kern beim Bau)
     return s;
 }

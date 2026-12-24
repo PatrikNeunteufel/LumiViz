@@ -6,129 +6,129 @@
  */
 #include "InstrumentMeasure/TargetSum.hpp"
 
-namespace lumi::messung
+namespace lumi::measure
 {
 
-double untergrenze(Skala skala, double ziel)
+double lowerLimit(Scale scale, double target)
 {
-    switch (skala)
+    switch (scale)
     {
-    case Skala::Faktor: return kUntergrenzeFaktor;
-    case Skala::Dezibel: return kUntergrenzeDb;
-    case Skala::Cent: return kUntergrenzeCentAnteil * std::abs(ziel);
+    case Scale::Factor: return kLowerLimitFactor;
+    case Scale::Decibel: return kLowerLimitDb;
+    case Scale::Cent: return kLowerLimitCentShare * std::abs(target);
     }
     return 0.0;
 }
 
-TastenSumme vergleiche(int midi, const TastenZiele& ziel, const std::vector<GroesseJeEbene>& modell)
+KeySum compare(int midi, const KeyTargets& target, const std::vector<QuantityPerLayer>& model)
 {
-    TastenSumme t;
+    KeySum t;
     t.midi = midi;
-    for (const auto& [name, z] : ziel)
+    for (const auto& [name, z] : target)
     {
-        Abweichung a;
-        a.groesse = name;
-        a.skala = z.skala;
-        a.ziel = z.ziel.wert;
-        a.toleranz = std::max(z.toleranz.wert(), untergrenze(z.skala, z.ziel.wert));
-        const auto it = std::find_if(modell.begin(), modell.end(), [&name](const GroesseJeEbene& g) { return g.name == name; });
-        const Wert m = it != modell.end() ? zielAus(it->ebenen) : Wert{};
-        const bool gueltig = m.anzahl > 0 && (z.skala != Skala::Faktor || (m.wert > 0.0 && z.ziel.wert > 0.0));
-        if (gueltig && a.toleranz > 0.0)
+        Deviation a;
+        a.size = name;
+        a.scale = z.scale;
+        a.target = z.target.value;
+        a.tolerance = std::max(z.tolerance.value(), lowerLimit(z.scale, z.target.value));
+        const auto it = std::find_if(model.begin(), model.end(), [&name](const QuantityPerLayer& g) { return g.name == name; });
+        const Value m = it != model.end() ? targetFrom(it->layers) : Value{};
+        const bool valid = m.count > 0 && (z.scale != Scale::Factor || (m.value > 0.0 && z.target.value > 0.0));
+        if (valid && a.tolerance > 0.0)
         {
-            a.modell = m.wert;
-            a.residuum = (z.skala == Skala::Faktor ? std::log(m.wert / z.ziel.wert) : m.wert - z.ziel.wert) / a.toleranz;
-            a.verhaeltnis = std::abs(a.residuum);
+            a.model = m.value;
+            a.residual = (z.scale == Scale::Factor ? std::log(m.value / z.target.value) : m.value - z.target.value) / a.tolerance;
+            a.ratio = std::abs(a.residual);
         }
         else
         {
-            a.fehlt = true;
-            a.verhaeltnis = kFehltVerhaeltnis;
-            a.residuum = kFehltVerhaeltnis;
+            a.missing = true;
+            a.ratio = kMissingRatio;
+            a.residual = kMissingRatio;
         }
-        a.getroffen = !a.fehlt && a.verhaeltnis <= 1.0;
-        t.summe += a.verhaeltnis * a.verhaeltnis;
-        t.getroffen += a.getroffen ? 1 : 0;
-        t.fehlend += a.fehlt ? 1 : 0;
-        t.groessen.push_back(std::move(a));
+        a.hit = !a.missing && a.ratio <= 1.0;
+        t.sum += a.ratio * a.ratio;
+        t.hit += a.hit ? 1 : 0;
+        t.missingCount += a.missing ? 1 : 0;
+        t.quantities.push_back(std::move(a));
     }
-    t.fertig = !t.groessen.empty() && t.getroffen == static_cast<int>(t.groessen.size());
+    t.done = !t.quantities.empty() && t.hit == static_cast<int>(t.quantities.size());
     return t;
 }
 
-std::vector<GroesseJeEbene> modellGroessen(const std::vector<TonHuellen>& ebenen,
-                                                  const std::vector<std::array<KanalMessung, 2>>& messungen, const TonStruktur& struktur)
+std::vector<QuantityPerLayer> modelQuantities(const std::vector<ToneEnvelopes>& layers,
+                                                  const std::vector<std::array<ChannelMeasurement, 2>>& measurements, const ToneStructure& structure)
 {
-    std::vector<GroesseJeEbene> alle = strukturGroessen(ebenen, struktur);
+    std::vector<QuantityPerLayer> all = structureQuantities(layers, structure);
     for (int g = 0; g < 3; ++g)
     {
-        GroesseJeEbene je{"huelle_" + std::to_string(20 + 10 * g) + "_s", Skala::Faktor, {}};
-        for (const std::array<KanalMessung, 2>& m : messungen)
+        QuantityPerLayer je{"huelle_" + std::to_string(20 + 10 * g) + "_s", Scale::Factor, {}};
+        for (const std::array<ChannelMeasurement, 2>& m : measurements)
         {
-            EbenenWerte w;
+            LayerValues w;
             for (std::size_t k = 0; k < 2; ++k)
-                w.kanaele[k] = m[k].erkannt ? detail::huelleVon(m[k], g) : std::nullopt;
-            w.mittel = w.kanaele[0] ? w.kanaele[0] : w.kanaele[1];
-            je.ebenen.push_back(w);
+                w.channels[k] = m[k].detected ? detail::envelopeOf(m[k], g) : std::nullopt;
+            w.mean = w.channels[0] ? w.channels[0] : w.channels[1];
+            je.layers.push_back(w);
         }
-        alle.push_back(std::move(je));
+        all.push_back(std::move(je));
     }
-    return alle;
+    return all;
 }
 
-std::vector<double> residuen(const std::vector<TastenSumme>& tasten)
+std::vector<double> residuals(const std::vector<KeySum>& keys)
 {
     std::vector<double> r;
-    for (const TastenSumme& t : tasten)
-        for (const Abweichung& a : t.groessen) r.push_back(a.residuum);
+    for (const KeySum& t : keys)
+        for (const Deviation& a : t.quantities) r.push_back(a.residual);
     return r;
 }
 
-Gesamt gesamt(const std::vector<TastenSumme>& tasten)
+Total total(const std::vector<KeySum>& keys)
 {
-    Gesamt g;
-    for (const TastenSumme& t : tasten)
+    Total g;
+    for (const KeySum& t : keys)
     {
-        g.summe += t.summe;
-        g.groessen += static_cast<int>(t.groessen.size());
-        g.getroffen += t.getroffen;
-        g.fehlend += t.fehlend;
-        g.fertig += t.fertig ? 1 : 0;
+        g.sum += t.sum;
+        g.quantities += static_cast<int>(t.quantities.size());
+        g.hit += t.hit;
+        g.missingCount += t.missingCount;
+        g.done += t.done ? 1 : 0;
     }
-    g.tasten = static_cast<int>(tasten.size());
-    if (g.tasten > 0)
+    g.keys = static_cast<int>(keys.size());
+    if (g.keys > 0)
     {
-        const double mittel = g.summe / g.tasten;
-        for (const TastenSumme& t : tasten)
-            if (t.summe > 3.0 * mittel) g.ausreisser.push_back(t.midi);
+        const double mean = g.sum / g.keys;
+        for (const KeySum& t : keys)
+            if (t.sum > 3.0 * mean) g.outliers.push_back(t.midi);
     }
     return g;
 }
 
-std::string berichte(const std::vector<TastenSumme>& tasten, bool einzeln)
+std::string formatReport(const std::vector<KeySum>& keys, bool itemized)
 {
     std::ostringstream s;
     s << std::fixed << std::setprecision(3);
     s << "Taste | Summe r^2 | getroffen / alle | fehlend | groesste r\n";
-    for (const TastenSumme& t : tasten)
+    for (const KeySum& t : keys)
     {
-        std::vector<const Abweichung*> sortiert;
-        for (const Abweichung& a : t.groessen) sortiert.push_back(&a);
-        std::sort(sortiert.begin(), sortiert.end(), [](const Abweichung* a, const Abweichung* b) { return a->verhaeltnis > b->verhaeltnis; });
-        s << t.midi << " | " << t.summe << " | " << t.getroffen << " / " << t.groessen.size() << " | " << t.fehlend << " |";
-        for (std::size_t i = 0; i < std::min<std::size_t>(3, sortiert.size()); ++i)
-            s << ' ' << sortiert[i]->groesse << ' ' << sortiert[i]->verhaeltnis << (sortiert[i]->fehlt ? " (fehlt)" : "") << (i + 1 < 3 ? ";" : "");
-        s << (t.fertig ? " | fertig" : "") << '\n';
-        if (einzeln)
-            for (const Abweichung& a : t.groessen)
-                s << "    " << a.groesse << " [" << skalaName(a.skala) << "] Modell " << (a.fehlt ? std::string("-") : std::to_string(a.modell))
-                  << " Ziel " << a.ziel << " Toleranz " << a.toleranz << " r " << a.verhaeltnis << (a.getroffen ? " getroffen" : "") << '\n';
+        std::vector<const Deviation*> sorted;
+        for (const Deviation& a : t.quantities) sorted.push_back(&a);
+        std::sort(sorted.begin(), sorted.end(), [](const Deviation* a, const Deviation* b) { return a->ratio > b->ratio; });
+        s << t.midi << " | " << t.sum << " | " << t.hit << " / " << t.quantities.size() << " | " << t.missingCount << " |";
+        for (std::size_t i = 0; i < std::min<std::size_t>(3, sorted.size()); ++i)
+            s << ' ' << sorted[i]->size << ' ' << sorted[i]->ratio << (sorted[i]->missing ? " (fehlt)" : "") << (i + 1 < 3 ? ";" : "");
+        s << (t.done ? " | fertig" : "") << '\n';
+        if (itemized)
+            for (const Deviation& a : t.quantities)
+                s << "    " << a.size << " [" << scaleName(a.scale) << "] Modell " << (a.missing ? std::string("-") : std::to_string(a.model))
+                  << " Ziel " << a.target << " Toleranz " << a.tolerance << " r " << a.ratio << (a.hit ? " getroffen" : "") << '\n';
     }
-    const Gesamt g = gesamt(tasten);
-    s << "Gesamt: Summe r^2 " << g.summe << ", getroffen " << g.getroffen << " / " << g.groessen << ", fehlend " << g.fehlend << ", fertige Tasten "
-      << g.fertig << " / " << g.tasten << ", Ausreisser";
-    if (g.ausreisser.empty()) s << " keine";
-    for (const int m : g.ausreisser) s << ' ' << m;
+    const Total g = total(keys);
+    s << "Gesamt: Summe r^2 " << g.sum << ", getroffen " << g.hit << " / " << g.quantities << ", fehlend " << g.missingCount << ", fertige Tasten "
+      << g.done << " / " << g.keys << ", Ausreisser";
+    if (g.outliers.empty()) s << " keine";
+    for (const int m : g.outliers) s << ' ' << m;
     s << '\n';
     return s.str();
 }

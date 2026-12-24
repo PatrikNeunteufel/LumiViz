@@ -21,10 +21,10 @@ namespace lumi::core_models
 {
 
 /// Galluzzo et al. 2017 Gl. 1: μ ueber |Δv| (m/s).
-[[nodiscard]] double reibwertGalluzzo(double x);
+[[nodiscard]] double frictionCoefficientGalluzzo(double x);
 
 /// Die Reibkraft am Bogenpunkt (Kraft auf den Schwinger) aus v_h, v_B, F_B; `haftet` traegt die Hysterese, `letzte`
 /// den letzten Gleitpunkt (Startwert fuer Newton, anfangs −1).
-[[nodiscard]] double reibung(double vh, double vb, double fb, double zEff, double muS, bool& haftet, double& letzte);
+[[nodiscard]] double friction(double vh, double vb, double fb, double zEff, double muS, bool& sticks, double& last);
 
 }  // namespace lumi::kern

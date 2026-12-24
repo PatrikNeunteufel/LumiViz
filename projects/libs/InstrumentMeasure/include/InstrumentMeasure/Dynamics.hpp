@@ -16,17 +16,17 @@
 #include <functional>
 #include <vector>
 
-namespace lumi::messung
+namespace lumi::measure
 {
 
 /// Stufe → Staerke und Dynamik einer Taste.
-struct Dynamik
+struct Dynamics
 {
-    std::vector<double> staerkeJeStufe;  ///< `strengthAtLevel2` … `strengthAtLevel20`
-    double dynamikDb = 0.0;              ///< `dynamicRange`: Staerke 1 gegen 0
+    std::vector<double> strengthPerLevel;  ///< `strengthAtLevel2` … `strengthAtLevel20`
+    double dynamicsDb = 0.0;              ///< `dynamicRange`: Staerke 1 gegen 0
 };
 
 /// Misst aus `pegelDb(staerke)` (siehe Kopf).
-[[nodiscard]] Dynamik messeDynamik(const std::function<double(double staerke)>& pegelDb);
+[[nodiscard]] Dynamics measureDynamics(const std::function<double(double strength)>& levelDb);
 
 }  // namespace lumi::messung

@@ -8,7 +8,7 @@
 #include <cmath>
 #include <numbers>
 
-namespace lumi::core_models::trommel
+namespace lumi::core_models::drum
 {
 
 namespace
@@ -17,10 +17,10 @@ namespace
 constexpr double kPi = std::numbers::pi;
 constexpr int kBlock = 32;  // die Energie fuer das Gleiten alle 32 Takte (Marogna et al.: ×32 unterabgetastet)
 
-struct Zufall
+struct Random
 {
     std::uint64_t s = 0x9E3779B97F4A7C15ull;
-    double naechste()
+    double next()
     {
         s ^= s >> 12;
         s ^= s << 25;
@@ -33,7 +33,7 @@ struct Zufall
 struct Band
 {
     double b0 = 0, b2 = 0, a1 = 0, a2 = 0, x1 = 0, x2 = 0, y1 = 0, y2 = 0;
-    void setze(double f, double q, double fs)
+    void set(double f, double q, double fs)
     {
         const double w = 2.0 * kPi * f / fs, al = std::sin(w) / (2.0 * q), a0 = 1.0 + al;
         b0 = al / a0;
@@ -41,7 +41,7 @@ struct Band
         a1 = -2.0 * std::cos(w) / a0;
         a2 = (1.0 - al) / a0;
     }
-    double schritt(double x)
+    double step(double x)
     {
         const double y = b0 * x + b2 * x2 - a1 * y1 - a2 * y2;
         x2 = x1;
@@ -54,131 +54,131 @@ struct Band
 
 }  // namespace
 
-std::function<double(double)> belagFunktion(const Belag& b)
+std::function<double(double)> paddingFunction(const Padding& b)
 {
     if (!b.an) return {};
-    return [b](double x) { return 1.0 + (b.sigma * b.sigma - 1.0) * 0.5 * (1.0 - std::tanh((x - b.kante) / b.breite)); };
+    return [b](double x) { return 1.0 + (b.sigma * b.sigma - 1.0) * 0.5 * (1.0 - std::tanh((x - b.edge) / b.width)); };
 }
 
-void bereite(TrommelSpiel& s)
+void prepare(DrumPerformance& s)
 {
-    s.moden = std::make_shared<const std::vector<FellMode>>(fellModen(s.felle, s.kessel, s.bisHz));
-    s.referenzHz = 0.0;
-    for (const FellMode& m : *s.moden)
+    s.modes = std::make_shared<const std::vector<FellMode>>(membraneModes(s.membranes, s.kettle, s.toHz));
+    s.referenceHz = 0.0;
+    for (const FellMode& m : *s.modes)
         if (m.m == 1 && m.n == 1)
         {
-            s.referenzHz = m.hz;
+            s.referenceHz = m.hz;
             break;
         }
 }
 
-void rechneTrommelTon(const TrommelSpiel& s, const TrommelAnschlag& a, std::vector<float>& mono, std::int64_t frames, TrommelMessung* messung)
+void computeDrumTone(const DrumPerformance& s, const DrumStrike& a, std::vector<float>& mono, std::int64_t frames, DrumMeasurement* measurement)
 {
     mono.assign(static_cast<std::size_t>(std::max<std::int64_t>(0, frames)), 0.0f);
-    if (frames <= 0 || a.rate <= 0 || !s.moden || s.moden->empty()) return;
+    if (frames <= 0 || a.rate <= 0 || !s.modes || s.modes->empty()) return;
     const double fs = a.rate;
-    const double e = std::clamp(a.staerke, 0.0, 1.0);
+    const double e = std::clamp(a.strength, 0.0, 1.0);
     const double tempo = a.tempo > 0.0 ? a.tempo : s.tempoPp * std::pow(s.tempoFf / s.tempoPp, e);
     // die Pauke: alle Moden mit dem Verhaeltnis der Note zur (1,1) der Vorgabe (die Luftlast nicht neu geloest — offen)
-    double faktor = 1.0;
-    if (s.stimmbar && s.referenzHz > 0.0 && a.note > 0)
-        faktor = 440.0 * std::exp2((std::clamp(a.note, s.note, s.noteMax) - 69) / 12.0) / s.referenzHz;
-    double rel = s.schlagstelleRel;
-    if (a.schlag == Schlag::Mitte) rel = 0.0;
-    if (a.schlag == Schlag::Rand || a.schlag == Schlag::Randschlag) rel = 0.85;
-    const double daempfung = a.schlag == Schlag::Gedaempft ? 6.0 : 1.0;
-    std::vector<Mode> moden;
-    std::vector<double> masse, omega0, resoMitte;
-    for (const FellMode& fm : *s.moden)
+    double factor = 1.0;
+    if (s.tunable && s.referenceHz > 0.0 && a.note > 0)
+        factor = 440.0 * std::exp2((std::clamp(a.note, s.note, s.noteMax) - 69) / 12.0) / s.referenceHz;
+    double rel = s.strikePositionRel;
+    if (a.strike == Strike::Center) rel = 0.0;
+    if (a.strike == Strike::Rim || a.strike == Strike::Rimshot) rel = 0.85;
+    const double damping = a.strike == Strike::Damped ? 6.0 : 1.0;
+    std::vector<Mode> modes;
+    std::vector<double> mass, omega0, resoCenter;
+    for (const FellMode& fm : *s.modes)
     {
         const double phi = formAn(fm, rel, 0);
-        Mode m = modeFrom(fm.hz * faktor, fm.t60S / daempfung, fm.masseKg, phi, phi, fm.abstrahlung, Output::Acceleration);
+        Mode m = modeFrom(fm.hz * factor, fm.t60S / damping, fm.massKg, phi, phi, fm.radiation, Output::Acceleration);
         // (−i)^m: die Phase des Fernfelds je Knotendurchmesser
-        const Complex dreh = std::pow(Complex(0.0, -1.0), fm.m);
-        m.out *= dreh;
-        moden.push_back(m);
-        masse.push_back(fm.masseKg);
-        omega0.push_back(2.0 * kPi * fm.hz * faktor);
-        resoMitte.push_back(fm.felle > 1 ? formAn(fm, 0.0, 1) : 0.0);
+        const Complex rotation = std::pow(Complex(0.0, -1.0), fm.m);
+        m.out *= rotation;
+        modes.push_back(m);
+        mass.push_back(fm.massKg);
+        omega0.push_back(2.0 * kPi * fm.hz * factor);
+        resoCenter.push_back(fm.membranes > 1 ? formAn(fm, 0.0, 1) : 0.0);
     }
-    ModalBank bank(moden, fs);
-    std::vector<double> summe(static_cast<std::size_t>(frames), 0.0);
+    ModalBank bank(modes, fs);
+    std::vector<double> sum(static_cast<std::size_t>(frames), 0.0);
     // die Schlaege: einer, oder ein Wirbel (abwechselnde Haende ±10 %, offen), je Schlag `prellen` Aufschlaege
-    struct Treffer
+    struct Hit
     {
         std::int64_t ab;
         double tempo;
     };
-    std::vector<Treffer> treffer;
-    const bool reifenAllein = a.schlag == Schlag::Reifen;
-    if (a.wirbelS > 0.0)
+    std::vector<Hit> hits;
+    const bool hoopAlone = a.strike == Strike::Hoop;
+    if (a.rollS > 0.0)
     {
-        const double abstand = 1.0 / s.wirbelHz;
+        const double distance = 1.0 / s.rollHz;
         int k = 0;
-        for (double t = 0.0; t < a.wirbelS; t += abstand, ++k)
-            for (int p = 0; p < std::max(1, s.prellen); ++p)
-                treffer.push_back({static_cast<std::int64_t>(std::llround((t + p * abstand / (s.prellen + 1)) * fs)), tempo * (k % 2 ? 0.9 : 1.0) * std::pow(0.7, p)});
+        for (double t = 0.0; t < a.rollS; t += distance, ++k)
+            for (int p = 0; p < std::max(1, s.bounces); ++p)
+                hits.push_back({static_cast<std::int64_t>(std::llround((t + p * distance / (s.bounces + 1)) * fs)), tempo * (k % 2 ? 0.9 : 1.0) * std::pow(0.7, p)});
     }
     else
-        for (int p = 0; p < std::max(1, s.prellen); ++p)
-            treffer.push_back({static_cast<std::int64_t>(std::llround(p * 0.012 * fs)), tempo * std::pow(0.7, p)});
+        for (int p = 0; p < std::max(1, s.bounces); ++p)
+            hits.push_back({static_cast<std::int64_t>(std::llround(p * 0.012 * fs)), tempo * std::pow(0.7, p)});
     // die Energie des Fells fuer das Gleiten: Σ ½·M·ω²·|z|²
-    const double r = s.felle.front().radiusM, t0 = s.felle.front().spannungNm * faktor * faktor;
-    const double kGleit = s.youngH / (2.0 * kPi * r * r * (1.0 - s.nu * s.nu) * t0);
-    Zufall z;
-    Band teppichBand, hochBand, klickBand;
-    teppichBand.setze(4500.0, 0.6, fs);
-    hochBand.setze(std::min(0.45 * fs, s.bisHz * 1.4), 0.8, fs);
-    klickBand.setze(2500.0, 1.5, fs);
-    double hochHuelle = 0.0, klickHuelle = 0.0, resoVor = 0.0, teppichHuelle = 0.0;
-    std::vector<Complex> pol(moden.size());
-    double erstesGleiten = 0.0, spaetesGleiten = 0.0;
-    std::size_t naechster = 0;
+    const double r = s.membranes.front().radiusM, t0 = s.membranes.front().tensionNm * factor * factor;
+    const double kGlide = s.youngH / (2.0 * kPi * r * r * (1.0 - s.nu * s.nu) * t0);
+    Random z;
+    Band snareBand, highBand, clickBand;
+    snareBand.set(4500.0, 0.6, fs);
+    highBand.set(std::min(0.45 * fs, s.toHz * 1.4), 0.8, fs);
+    clickBand.set(2500.0, 1.5, fs);
+    double highEnvelope = 0.0, clickEnvelope = 0.0, resoPrevious = 0.0, snareEnvelope = 0.0;
+    std::vector<Complex> pol(modes.size());
+    double firstGlide = 0.0, lateGlide = 0.0;
+    std::size_t next = 0;
     for (std::int64_t n = 0; n < frames;)
     {
-        if (naechster < treffer.size() && n >= treffer[naechster].ab)
+        if (next < hits.size() && n >= hits[next].ab)
         {
-            std::vector<double> stoss;
+            std::vector<double> impulse;
             ImpulseMeasurement sm;
-            if (!reifenAllein)
-                sm = applyImpulse(bank, s.schlaegel, treffer[naechster].tempo, stoss, 8, 0.03, 0.001);
+            if (!hoopAlone)
+                sm = applyImpulse(bank, s.mallet, hits[next].tempo, impulse, 8, 0.03, 0.001);
             else
             {
                 // Cross-Stick: das Fell nur schwach (der Stock liegt auf, offen)
-                sm = applyImpulse(bank, s.schlaegel, 0.15 * treffer[naechster].tempo, stoss, 8, 0.03, 0.001);
+                sm = applyImpulse(bank, s.mallet, 0.15 * hits[next].tempo, impulse, 8, 0.03, 0.001);
             }
-            for (std::size_t i = 0; i < stoss.size() && n + static_cast<std::int64_t>(i) < frames; ++i) summe[static_cast<std::size_t>(n) + i] += stoss[i];
-            if (naechster == 0 && messung != nullptr)
+            for (std::size_t i = 0; i < impulse.size() && n + static_cast<std::int64_t>(i) < frames; ++i) sum[static_cast<std::size_t>(n) + i] += impulse[i];
+            if (next == 0 && measurement != nullptr)
             {
-                messung->kontaktS = sm.contactS;
-                messung->kraftSpitzeN = sm.forcePeakN;
+                measurement->contactS = sm.contactS;
+                measurement->forcePeakN = sm.forcePeakN;
             }
             // die Pegel der Rauschanteile relativ zum normierten Ausgang (`ausgangBezug`): ff-Schlag = 1
-            hochHuelle += s.hochPegel * s.ausgangBezug * sm.forcePeakN / 100.0;
-            if (a.schlag == Schlag::Randschlag || a.schlag == Schlag::Reifen)
-                klickHuelle += s.klickPegel * s.ausgangBezug * treffer[naechster].tempo / s.tempoFf;
+            highEnvelope += s.highLevel * s.outputReference * sm.forcePeakN / 100.0;
+            if (a.strike == Strike::Rimshot || a.strike == Strike::Hoop)
+                clickEnvelope += s.clickLevel * s.outputReference * hits[next].tempo / s.tempoFf;
             n += std::max<std::int64_t>(1, sm.frames);
-            ++naechster;
+            ++next;
             continue;
         }
-        const std::int64_t ende = std::min<std::int64_t>(frames, std::min<std::int64_t>(n + kBlock, naechster < treffer.size() ? treffer[naechster].ab : frames));
+        const std::int64_t end = std::min<std::int64_t>(frames, std::min<std::int64_t>(n + kBlock, next < hits.size() ? hits[next].ab : frames));
         // das Gleiten: die Energie jetzt, die Pole fuer den Block
-        double energie = 0.0;
+        double energy = 0.0;
         auto& bm = bank.modes();
-        for (std::size_t i = 0; i < bm.size(); ++i) energie += 0.5 * masse[i] * omega0[i] * omega0[i] * std::norm(bm[i].state);
-        const double gleit = std::sqrt(1.0 + kGleit * energie / t0);  // √(1 + T_qs/T₀)
+        for (std::size_t i = 0; i < bm.size(); ++i) energy += 0.5 * mass[i] * omega0[i] * omega0[i] * std::norm(bm[i].state);
+        const double glide = std::sqrt(1.0 + kGlide * energy / t0);  // √(1 + T_qs/T₀)
         const double t = static_cast<double>(n) / fs;
         const double gliss = a.pitch.points.empty()
                                  ? std::exp2(a.glissandoCent / 1200.0 * std::min(1.0, t / std::max(1e-3, static_cast<double>(frames) / fs)))
                                  : std::exp2(laneValue(a.pitch, n, 0.0) / 1200.0);
         for (std::size_t i = 0; i < bm.size(); ++i)
-            pol[i] = std::exp(Complex(bm[i].lambda.real(), bm[i].lambda.imag() * gleit * gliss) / fs);
-        if (messung != nullptr && !bm.empty())
+            pol[i] = std::exp(Complex(bm[i].lambda.real(), bm[i].lambda.imag() * glide * gliss) / fs);
+        if (measurement != nullptr && !bm.empty())
         {
-            if (t >= 0.01 && erstesGleiten == 0.0) erstesGleiten = gleit;
-            if (t >= 1.0 && spaetesGleiten == 0.0) spaetesGleiten = gleit;
+            if (t >= 0.01 && firstGlide == 0.0) firstGlide = glide;
+            if (t >= 1.0 && lateGlide == 0.0) lateGlide = glide;
         }
-        for (; n < ende; ++n)
+        for (; n < end; ++n)
         {
             double y = 0.0, reso = 0.0;
             // ausgeschrieben in reellen Zahlen (clang ruft fuer Komplex·Komplex ohne fast-math die NaN-sichere
@@ -190,51 +190,51 @@ void rechneTrommelTon(const TrommelSpiel& s, const TrommelAnschlag& a, std::vect
                 const double nr = zr * pr - zi * pi, ni = zr * pi + zi * pr;
                 bm[i].state = Complex(nr, ni);
                 y += bm[i].out.real() * ni + bm[i].out.imag() * nr;
-                reso += resoMitte[i] * ni;
+                reso += resoCenter[i] * ni;
             }
             // der Teppich: das Resonanzfell entfernt sich von den Draehten → sie schlagen an (Rauschen, offen)
-            if (s.teppich && !a.ohneTeppich)
+            if (s.snares && !a.withoutSnares)
             {
-                const double v = (reso - resoVor) * fs;
-                teppichHuelle = std::max(teppichHuelle * 0.999, std::max(0.0, -v));
-                y += s.teppichPegel * s.ausgangBezug * teppichHuelle / tempo * teppichBand.schritt(z.naechste());
+                const double v = (reso - resoPrevious) * fs;
+                snareEnvelope = std::max(snareEnvelope * 0.999, std::max(0.0, -v));
+                y += s.snaresLevel * s.outputReference * snareEnvelope / tempo * snareBand.step(z.next());
             }
-            resoVor = reso;
-            if (hochHuelle > 0.0)
+            resoPrevious = reso;
+            if (highEnvelope > 0.0)
             {
-                y += hochHuelle * hochBand.schritt(z.naechste());
-                hochHuelle *= std::exp(-1.0 / (0.03 * fs));  // 30 ms (offen)
+                y += highEnvelope * highBand.step(z.next());
+                highEnvelope *= std::exp(-1.0 / (0.03 * fs));  // 30 ms (offen)
             }
-            if (klickHuelle > 0.0)
+            if (clickEnvelope > 0.0)
             {
-                y += klickHuelle * klickBand.schritt(z.naechste());
-                klickHuelle *= std::exp(-1.0 / (0.004 * fs));  // 4 ms (offen)
+                y += clickEnvelope * clickBand.step(z.next());
+                clickEnvelope *= std::exp(-1.0 / (0.004 * fs));  // 4 ms (offen)
             }
-            summe[static_cast<std::size_t>(n)] += y;
+            sum[static_cast<std::size_t>(n)] += y;
         }
     }
-    if (messung != nullptr && erstesGleiten > 0.0) messung->gleitenCent = 1200.0 * std::log2(erstesGleiten / std::max(1.0, spaetesGleiten));
-    const auto blende = std::min<std::int64_t>(frames, std::max<std::int64_t>(1, std::llround(0.005 * fs)));
+    if (measurement != nullptr && firstGlide > 0.0) measurement->glideCent = 1200.0 * std::log2(firstGlide / std::max(1.0, lateGlide));
+    const auto fade = std::min<std::int64_t>(frames, std::max<std::int64_t>(1, std::llround(0.005 * fs)));
     for (std::int64_t i = 0; i < frames; ++i)
     {
-        double w = summe[static_cast<std::size_t>(i)] / s.ausgangBezug;
+        double w = sum[static_cast<std::size_t>(i)] / s.outputReference;
         const std::int64_t rest = frames - 1 - i;
-        if (rest < blende) w *= static_cast<double>(rest) / static_cast<double>(blende);
+        if (rest < fade) w *= static_cast<double>(rest) / static_cast<double>(fade);
         mono[static_cast<std::size_t>(i)] = static_cast<float>(w);
     }
 }
 
-std::int64_t trommelNachklang(const TrommelSpiel& s, const TrommelAnschlag& a, std::int64_t hoechstens)
+std::int64_t drumTail(const DrumPerformance& s, const DrumStrike& a, std::int64_t maximum)
 {
-    if (hoechstens <= 0 || a.rate <= 0 || !s.moden || s.moden->empty()) return std::max<std::int64_t>(0, hoechstens);
-    const double daempfung = a.schlag == Schlag::Gedaempft ? 6.0 : 1.0;
+    if (maximum <= 0 || a.rate <= 0 || !s.modes || s.modes->empty()) return std::max<std::int64_t>(0, maximum);
+    const double damping = a.strike == Strike::Damped ? 6.0 : 1.0;
     double t60 = 0.0;
-    for (const FellMode& m : *s.moden) t60 = std::max(t60, m.t60S / daempfung);
+    for (const FellMode& m : *s.modes) t60 = std::max(t60, m.t60S / damping);
     // die Schlaege: der letzte eines Wirbels, je Schlag `prellen` Aufschlaege im Abstand 12 ms bzw. im Wirbel
-    const double schlaege = (a.wirbelS > 0.0 ? a.wirbelS : 0.0) + std::max(1, s.prellen) * 0.012;
+    const double strikeSpan = (a.rollS > 0.0 ? a.rollS : 0.0) + std::max(1, s.bounces) * 0.012;
     // dazu der Kontakt (hoechstens 30 ms je Schlag) und die Huellen des Rauschens (30 ms)
-    const double sekunden = schlaege + 0.03 + std::max(t60, 0.03);
-    return std::min<std::int64_t>(hoechstens, static_cast<std::int64_t>(std::ceil(sekunden * a.rate)));
+    const double seconds = strikeSpan + 0.03 + std::max(t60, 0.03);
+    return std::min<std::int64_t>(maximum, static_cast<std::int64_t>(std::ceil(seconds * a.rate)));
 }
 
 }  // namespace lumi::kern::trommel

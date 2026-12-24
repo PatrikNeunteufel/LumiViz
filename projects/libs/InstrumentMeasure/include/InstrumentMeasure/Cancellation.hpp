@@ -19,36 +19,36 @@
 #include <cstddef>
 #include <functional>
 
-namespace lumi::messung
+namespace lumi::measure
 {
 
 /// Geworfen von `pruefeAbbruch`. Mit Absicht **keine** `std::exception`: der Entwurf des Umlauf-Filters faengt diese je
 /// Start ab (ein Start, der nicht auswertbar ist, zaehlt nicht) und liefe sonst nach dem Abbruch weiter.
-struct Abgebrochen
+struct Cancelled
 {
 };
 
 /// Solange er lebt, gilt `signal` auf diesem Thread (nullptr = keines); danach das vorige.
-class AbbruchBereich
+class CancelScope
 {
 public:
-    explicit AbbruchBereich(const std::atomic<bool>* signal);
-    ~AbbruchBereich();
-    AbbruchBereich(const AbbruchBereich&) = delete;
-    AbbruchBereich& operator=(const AbbruchBereich&) = delete;
+    explicit CancelScope(const std::atomic<bool>* signal);
+    ~CancelScope();
+    CancelScope(const CancelScope&) = delete;
+    CancelScope& operator=(const CancelScope&) = delete;
 
 private:
-    const std::atomic<bool>* m_vorher;
+    const std::atomic<bool>* m_before;
 };
 
 /// Das Signal dieses Threads, nullptr = keines.
-[[nodiscard]] const std::atomic<bool>* abbruchSignal();
+[[nodiscard]] const std::atomic<bool>* cancelSignal();
 
 /// Steht das Signal dieses Threads, `Abgebrochen` werfen.
-void pruefeAbbruch();
+void checkCancel();
 
 /// Wie `kern::parallelJe`, das Signal des rufenden Threads gilt in jeder Aufgabe; steht es, beginnt keine weitere, und
 /// `Abgebrochen` kommt nach dem Ende aller Threads beim Aufrufer an.
-void parallelAbbrechbar(std::size_t anzahl, const std::function<void(std::size_t)>& aufgabe, unsigned threads = 0);
+void parallelCancellable(std::size_t count, const std::function<void(std::size_t)>& task, unsigned threads = 0);
 
 }  // namespace lumi::messung

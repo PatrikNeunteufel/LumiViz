@@ -166,18 +166,18 @@ bool Anbindung::aktion(const QString& name, const QString& beschreibung, const Q
     const bool angemeldet = m->steuerung->aktion(
         name, beschreibung, parameter,
         [name, aktion = std::move(aktion)](const QJsonObject& argumente) -> ::sichttest::Ergebnis {
-            const Ergebnis e = aktion(argumente);
+            const Result e = aktion(argumente);
             const std::string text = e.text.toStdString();
             BasicLogger::logInfo("Sichttest: action " + name.toStdString() +
-                                 (e.status == Ergebnis::Status::Ok ? " done" : " FAILED") +
+                                 (e.status == Result::Status::Ok ? " done" : " FAILED") +
                                  (text.empty() ? std::string() : ": " + text));
             switch (e.status)
             {
-                case Ergebnis::Status::Ok:
+                case Result::Status::Ok:
                     return ::sichttest::ok(text);
-                case Ergebnis::Status::Fehler:
+                case Result::Status::Fehler:
                     return ::sichttest::fehler(text);
-                case Ergebnis::Status::Ungueltig:
+                case Result::Status::Ungueltig:
                     break;
             }
             return ::sichttest::ungueltig(text);
@@ -211,12 +211,12 @@ bool Anbindung::verbinde()
     if (!ok)
         BasicLogger::logWarning("Sichttest: cannot connect: " + letzterFehler().toStdString());
     // Wie es ausging, steht erst spaeter fest: jeden Wechsel einmal ins Log
-    auto* takt = new QTimer(&m->kontext);
-    takt->setInterval(kZustandTaktMs);
-    QObject::connect(takt, &QTimer::timeout, &m->kontext, [this] {
-        const int jetzt = static_cast<int>(zustand());
-        if (jetzt == m->gemeldet) return;
-        m->gemeldet = jetzt;
+    auto* pollTimer = new QTimer(&m->kontext);
+    pollTimer->setInterval(kZustandTaktMs);
+    QObject::connect(pollTimer, &QTimer::timeout, &m->kontext, [this] {
+        const int now = static_cast<int>(zustand());
+        if (now == m->gemeldet) return;
+        m->gemeldet = now;
         switch (zustand())
         {
             case Zustand::Verbindet:
@@ -237,7 +237,7 @@ bool Anbindung::verbinde()
                 break;
         }
     });
-    takt->start();
+    pollTimer->start();
     return ok;
 #else
     return false;

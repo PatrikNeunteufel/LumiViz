@@ -84,7 +84,7 @@ const char* const kGruppeZu = "loop/creatorFolded/";  ///< dahinter der Schluess
 bool mitKoerper(const Schicht& s)
 {
     if (!istKernSchicht(s)) return false;
-    const core_models::CoreType* typ = core_models::kerne().type(s.kernName.toStdString());
+    const core_models::CoreType* typ = core_models::cores().type(s.kernName.toStdString());
     return typ != nullptr && (typ->info.bodyOnLayer || typ->info.bridgeInJob);  // 34k-7e
 }
 
@@ -2189,11 +2189,11 @@ bool InstrumentCreator::stimmeNach()
         try
         {
             core_models::Values werte = stimmung->vorher;
-            messung::StimmBericht bericht =
-                messung::stimmeUndNormiere(core_models::kerne(), messung::stimmer(), stimmung->kern, werte, false, true, &stimmung->abbruch);
+            measure::TuningReport bericht =
+                measure::tuneAndNormalize(core_models::cores(), measure::tuners(), stimmung->kern, werte, false, true, &stimmung->abbruch);
             stimmung->nachher = std::move(werte);
-            stimmung->abgebrochen = bericht.abgebrochen;
-            stimmung->fehler = std::move(bericht.fehler);
+            stimmung->abgebrochen = bericht.cancelled;
+            stimmung->fehler = std::move(bericht.errorText);
         }
         catch (const std::exception& e)
         {

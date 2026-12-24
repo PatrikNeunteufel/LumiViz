@@ -408,9 +408,9 @@ TEST_SUITE("Lang snapshot")
                 QString::fromUtf8(a.label.data(), static_cast<qsizetype>(a.label.size())) + QStringLiteral(" | ") +
                     QString::fromUtf8(a.defaultSequence.data(), static_cast<qsizetype>(a.defaultSequence.size())));
         writeNodes(writer, std::make_index_sequence<std::variant_size_v<me::EffectParams>>{});
-        for (const std::string& name : lumi::core_models::kerne().names())
+        for (const std::string& name : lumi::core_models::cores().names())
         {
-            const lumi::core_models::CoreType* type = lumi::core_models::kerne().type(name);
+            const lumi::core_models::CoreType* type = lumi::core_models::cores().type(name);
             REQUIRE(type != nullptr);
             const QString key = QStringLiteral("core ") + text(name);
             writer.line(key,

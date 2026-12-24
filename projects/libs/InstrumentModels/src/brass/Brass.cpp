@@ -15,141 +15,141 @@
 #include <optional>
 #include <utility>
 
-namespace lumi::core_models::blech
+namespace lumi::core_models::brass
 {
 
 namespace
 {
 
 constexpr double kPi = std::numbers::pi;
-constexpr double kAusblendenS = 0.005;
-constexpr int kVorbereitetRate = 48000;
+constexpr double kFadeOutS = 0.005;
+constexpr int kPreparedRate = 48000;
 /// LR27 a: der Ausgang des modalen Resonators aus den Polen bis 6 kHz und einem FIR; RT2 a (Patrik S273): das FIR hat
 /// eine feste Dauer, 1024 Takte bei 48 kHz (21,3 ms), und Bank und FIR werden bis 0,47 · Rate angepasst.
-constexpr double kAusgangPoleBisHz = 6000.0;
-constexpr double kAusgangFirTakteBei48k = 1024.0;
-constexpr double kAusgangBisAnteilRate = 0.47;
+constexpr double kOutputPolesToHz = 6000.0;
+constexpr double kOutputFirTapsAt48k = 1024.0;
+constexpr double kOutputToRateShare = 0.47;
 /// RT3 e (Patrik S274): ueber dem letzten Pol der Eingangsimpedanz ein Hochpass mit der Ecke bei der Haelfte des letzten
 /// Pols, dessen Realteil ueber dem Band im Mittel der genauen Re Z bis 20 kHz entspricht.
-constexpr double kImpedanzRestBisHz = 20000.0;
-constexpr double kImpedanzEckeAnteil = 0.5;
+constexpr double kImpedanceResidualToHz = 20000.0;
+constexpr double kImpedanceCornerShare = 0.5;
 /// §2.2: Eingangsglied 512, Reflexion 2048, Abstrahlung 512 Takte.
-constexpr std::size_t kGliedTakte = 512, kReflexionTakte = 2048, kAbstrahlungTakte = 512;
+constexpr std::size_t kTermTaps = 512, kReflectionTaps = 2048, kRadiationTaps = 512;
 
 double lin(const Curve& k, int n) { return valueAtNote(k, n, Scale::Linear); }
 
 /// ∫ 1/D dx ueber Abschnitte ab der Stelle `abM` (Kegel geschlossen, Zylinder als Sonderfall).
-double integralEinsDurchD(const std::vector<Abschnitt>& abschnitte, double abM)
+double integralOneOverD(const std::vector<Section>& sections, double abM)
 {
-    double x = 0.0, summe = 0.0;
-    for (const Abschnitt& a : abschnitte)
+    double x = 0.0, sum = 0.0;
+    for (const Section& a : sections)
     {
-        const double von = std::max(x, abM), bis = x + a.laengeM;
-        if (bis > von)
+        const double from = std::max(x, abM), to = x + a.lengthM;
+        if (to > from)
         {
-            const auto r = [&](double t) { return a.radiusEinM + (a.radiusAusM - a.radiusEinM) * (t - x) / a.laengeM; };
-            const double r0 = r(von), r1 = r(bis), l = bis - von;
-            summe += std::abs(r1 - r0) < 1e-15 ? l / (2.0 * r0) : l * std::log(r1 / r0) / (2.0 * (r1 - r0));
+            const auto r = [&](double t) { return a.radiusInM + (a.radiusOutM - a.radiusInM) * (t - x) / a.lengthM; };
+            const double r0 = r(from), r1 = r(to), l = to - from;
+            sum += std::abs(r1 - r0) < 1e-15 ? l / (2.0 * r0) : l * std::log(r1 / r0) / (2.0 * (r1 - r0));
         }
-        x += a.laengeM;
+        x += a.lengthM;
     }
-    return summe;
+    return sum;
 }
 
 /// Das Brassiness-Potential der festen Teile der Bohrung (vor und hinter dem Zylinder) — ueber alle Abschnitte, deshalb einmal je
 /// Ton gerechnet: an einer laufenden Zusatzlaenge aendert sich nur der Zylinder (34m-10h-2, vorher je Takt).
-struct FestesPotential
+struct FixedPotential
 {
-    double eingang = 0.0, rest = 0.0;
+    double input = 0.0, rest = 0.0;
 };
-FestesPotential festesPotential(const BlechSpiel& s)
+FixedPotential fixedPotential(const BrassPerformance& s)
 {
-    return {integralEinsDurchD(s.bohrung.eingang.abschnitte, s.mundstueckM), integralEinsDurchD(s.bohrung.rest.abschnitte, 0.0)};
+    return {integralOneOverD(s.bore.input.sections, s.mouthpieceM), integralOneOverD(s.bore.rest.sections, 0.0)};
 }
-double betaMit(const BlechSpiel& s, const FestesPotential& fest, double zusatzM)
+double betaWith(const BrassPerformance& s, const FixedPotential& fixed, double extraM)
 {
     if (s.resonator == Resonator::Modal || s.beta <= 0.0) return 0.0;
-    const double zylinder = (s.bohrung.zylinderLaengeM + zusatzM) / (2.0 * s.bohrung.zylinderRadiusM);
-    if (zylinder <= 0.0) return s.beta;
-    const double ganz = fest.eingang + zylinder + fest.rest;
-    return s.beta * ganz / zylinder;
+    const double cylinder = (s.bore.cylinderLengthM + extraM) / (2.0 * s.bore.cylinderRadiusM);
+    if (cylinder <= 0.0) return s.beta;
+    const double whole = fixed.input + cylinder + fixed.rest;
+    return s.beta * whole / cylinder;
 }
 
-Bohrung restMitDaempfer(const BlechSpiel& s, int index, bool handZu)
+Bore remainderWithMute(const BrassPerformance& s, int index, bool handZu)
 {
-    Bohrung rest = s.bohrung.rest;
+    Bore rest = s.bore.rest;
     if (index > 0)
     {
-        const Daempfer& d = s.daempfer[static_cast<std::size_t>(index - 1)];
-        rest.daempferHz = d.hz;
-        rest.daempferQ = d.q;
-        rest.daempferRest = handZu ? d.restZu : d.restFlaeche;
+        const Mute& d = s.dampers[static_cast<std::size_t>(index - 1)];
+        rest.muteHz = d.hz;
+        rest.muteQ = d.q;
+        rest.muteRemainder = handZu ? d.restZu : d.remainingArea;
     }
     return rest;
 }
 
-double zusatzGanz(const BlechSpiel& s)
+double extraWhole(const BrassPerformance& s)
 {
-    if (s.zugMaxM > 0.0) return s.zugMaxM;
-    double summe = 0.0;
-    for (const double v : s.ventilM) summe += v;
-    return summe;
+    if (s.slideMaxM > 0.0) return s.slideMaxM;
+    double sum = 0.0;
+    for (const double v : s.valveM) sum += v;
+    return sum;
 }
 
 /// Der Vokaltrakt in Reihe (zwei Resonanzen, Fletcher et al. 2006 II) als Moden der Impedanz.
-std::vector<ImpedanzMode> vokalModen(const BlechSpiel& s, double vokal)
+std::vector<ImpedanceMode> vowelModes(const BrassPerformance& s, double vowel)
 {
-    (void)vokal;  // die Abbildung der Spur „Vokal“ ist offen (Vorgabe: unveraendert)
-    return {{s.vokalHz1, s.vokalQ, s.vokalSpitzePa * s.vokalGewicht}, {s.vokalHz2, s.vokalQ, s.vokalSpitzePa * s.vokalGewicht}};
+    (void)vowel;  // die Abbildung der Spur „Vokal“ ist offen (Vorgabe: unveraendert)
+    return {{s.vowelHz1, s.vowelQ, s.vowelPeakPa * s.vowelWeight}, {s.vowelHz2, s.vowelQ, s.vowelPeakPa * s.vowelWeight}};
 }
 
-std::shared_ptr<const BlechVorbereitet> vorbereitetVon(const BlechSpiel& s)
+std::shared_ptr<const BrassPrepared> preparedOf(const BrassPerformance& s)
 {
-    if (s.vorbereitet) return s.vorbereitet;
-    BlechSpiel t = s;
-    bereite(t);
-    return t.vorbereitet;
+    if (s.prepared) return s.prepared;
+    BrassPerformance t = s;
+    prepare(t);
+    return t.prepared;
 }
 
 /// Zwischen den Werten bei pp, mf, ff in der Expression linear (e auf 0 … 1).
-double zwischenStaerken(double leise, double mitte, double laut, double expression)
+double betweenStrengths(double soft, double center, double loud, double expression)
 {
     const double e = std::clamp(expression, 0.0, 1.0);
-    return e < 0.5 ? leise + (mitte - leise) * e / 0.5 : mitte + (laut - mitte) * (e - 0.5) / 0.5;
+    return e < 0.5 ? soft + (center - soft) * e / 0.5 : center + (loud - center) * (e - 0.5) / 0.5;
 }
 
 /// Die Lippe je Note bei der Staerke `expression` aus den drei gestimmten Kurven (in e linear zwischen pp, mf, ff).
-double lippeAn(const BlechSpiel& s, int note, double expression)
+double lipAt(const BrassPerformance& s, int note, double expression)
 {
-    return zwischenStaerken(lin(s.lippeJeNoteLeise, note), lin(s.lippeJeNote, note), lin(s.lippeJeNoteLaut, note), expression);
+    return betweenStrengths(lin(s.lipPerNoteSoft, note), lin(s.lipPerNote, note), lin(s.lipPerNoteLoud, note), expression);
 }
 
 /// Der Blasdruck nach LR14 a aus der Schwelle und dem Ende der Taste (schon gelesen): Schwelle · pp · (ff/pp)^e, hoechstens
 /// das Ende. 34m-8 (S272): die Kurven liest `wertAn` mit Steigungen ueber alle Punkte — je Frame zu teuer, deshalb liest
 /// die laufende Expression sie je Note einmal und rechnet je Frame nur dies (Bit fuer Bit wie `blasdruck`).
-double druckAusSchwelle(const BlechSpiel& s, double schwelle, bool mitEnde, double ende, double expression)
+double pressureFromThreshold(const BrassPerformance& s, double threshold, bool withEnd, double end, double expression)
 {
     const double e = std::clamp(expression, 0.0, 1.0);
-    double p = schwelle * s.ppFaktor * std::pow(s.ffFaktor / s.ppFaktor, e);
-    if (mitEnde) p = std::min(p, ende);
+    double p = threshold * s.ppFactor * std::pow(s.ffFactor / s.ppFactor, e);
+    if (withEnd) p = std::min(p, end);
     return p;
 }
 
-double schwelleBei(const BlechSpiel& s, int n)
+double thresholdAt(const BrassPerformance& s, int n)
 {
-    return s.schwelleJeNote.points.empty() ? s.schwelleOhneStimmungPa : valueAtNote(s.schwelleJeNote, n, Scale::Logarithmic);
+    return s.thresholdPerNote.points.empty() ? s.thresholdWithoutTuningPa : valueAtNote(s.thresholdPerNote, n, Scale::Logarithmic);
 }
 
 /// Halber Kosinus von 0 (bis `von`) nach 1 (ab `bis`); `bis` ≤ `von`: Sprung.
-double uebergang(double t, double von, double bis)
+double transition(double t, double from, double to)
 {
-    if (t >= bis) return 1.0;
-    if (t <= von) return 0.0;
-    return 0.5 - 0.5 * std::cos(kPi * (t - von) / (bis - von));
+    if (t >= to) return 1.0;
+    if (t <= from) return 0.0;
+    return 0.5 - 0.5 * std::cos(kPi * (t - from) / (to - from));
 }
 
 /// Von `a` nach `b` mit dem Gewicht w, logarithmisch (an einem Wert ≤ 0 linear).
-double mischeLog(double a, double b, double w)
+double mixLog(double a, double b, double w)
 {
     if (w <= 0.0) return a;
     if (w >= 1.0) return b;
@@ -158,204 +158,204 @@ double mischeLog(double a, double b, double w)
 
 /// 34m-10h-1: was eine Kette aus mehr als einem Glied ueber die Zeit fuehrt — Staerke, Blasdruck und Rest je Glied, Zug und
 /// Ventile ueber die Wechsel (Kopf von `Blech.hpp`). Aufrufe mit wachsender Zeit (`rueckeAuf`).
-class Kettenlauf
+class ChainRun
 {
 public:
-    Kettenlauf(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung& st) : m_spiel(s)
+    ChainRun(const BrassPerformance& s, const BrassStroke& a, const BrassController& st) : m_performance(s)
     {
-        const bool druckFest = st.druckPa > 0.0;
-        const bool je = a.jeGlied.size() == a.kette.size();
+        const bool fixedPressure = st.pressurePa > 0.0;
+        const bool je = a.perLink.size() == a.chain.size();
         const bool modal = s.resonator == Resonator::Modal;
-        const bool mitWechsel = st.wechsel.size() == a.kette.size();
-        m_mitEnde = !s.endeJeNote.points.empty();
-        for (std::size_t k = 0; k < a.kette.size(); ++k)
+        const bool withChange = st.changes.size() == a.chain.size();
+        m_withEnd = !s.endPerNote.points.empty();
+        for (std::size_t k = 0; k < a.chain.size(); ++k)
         {
-            const int n = std::clamp(a.kette[k].note, s.noteMin, s.noteMax);
-            Stueck g;
-            g.expression = je ? a.jeGlied[k].expression : a.expression;
-            g.pegel = je ? a.jeGlied[k].pegel : a.pegel;
-            g.verlauf = je ? &a.jeGlied[k].expressionVerlauf : &a.expressionVerlauf;
-            g.pegelVerlauf = je ? &a.jeGlied[k].pegelVerlauf : &a.pegelVerlauf;
-            g.laeuft = !druckFest && !g.verlauf->points.empty();
-            g.druckPa = druckFest ? st.druckPa : blasdruck(s, n, g.expression);
-            g.lippe = st.lippeJeNote[k];
-            if (g.laeuft)
+            const int n = std::clamp(a.chain[k].note, s.noteMin, s.noteMax);
+            Piece g;
+            g.expression = je ? a.perLink[k].expression : a.expression;
+            g.level = je ? a.perLink[k].level : a.level;
+            g.contour = je ? &a.perLink[k].expressionContour : &a.expressionContour;
+            g.levelContour = je ? &a.perLink[k].levelContour : &a.levelContour;
+            g.running = !fixedPressure && !g.contour->points.empty();
+            g.pressurePa = fixedPressure ? st.pressurePa : blowingPressure(s, n, g.expression);
+            g.lip = st.lipPerNote[k];
+            if (g.running)
             {
-                g.schwelle = schwelleBei(s, n);
-                g.ende = m_mitEnde ? valueAtNote(s.endeJeNote, n, Scale::Logarithmic) : 0.0;
-                const int nl = mitWechsel ? std::clamp(st.wechsel[k].lippeNote, s.noteMin, s.noteMax) : n;
-                g.lippeDrei = {lin(s.lippeJeNoteLeise, nl), lin(s.lippeJeNote, nl), lin(s.lippeJeNoteLaut, nl)};
+                g.threshold = thresholdAt(s, n);
+                g.end = m_withEnd ? valueAtNote(s.endPerNote, n, Scale::Logarithmic) : 0.0;
+                const int nl = withChange ? std::clamp(st.changes[k].lipNote, s.noteMin, s.noteMax) : n;
+                g.lipThree = {lin(s.lipPerNoteSoft, nl), lin(s.lipPerNote, nl), lin(s.lipPerNoteLoud, nl)};
             }
-            g.zusatz = st.zusatz[k];
-            g.hz = a.kette[k].hz;
+            g.extra = st.extra[k];
+            g.hz = a.chain[k].hz;
             if (k > 0)
             {
-                const double ab = a.kette[k].abS;
-                g.druckVon = ab - 0.5 * kDruckUebergangS;
-                g.druckBis = ab + 0.5 * kDruckUebergangS;
-                if (!modal && s.zugMaxM > 0.0)
+                const double ab = a.chain[k].abS;
+                g.pressureFrom = ab - 0.5 * kPressureTransitionS;
+                g.pressureTo = ab + 0.5 * kPressureTransitionS;
+                if (!modal && s.slideMaxM > 0.0)
                 {
-                    const double dauer = handZeitS(s, g.zusatz - m_stuecke.back().zusatz);
-                    g.zugVon = std::max(a.kette[k - 1].abS, ab - 0.5 * dauer);
-                    g.zugBis = g.zugVon + dauer;
+                    const double duration = handTimeS(s, g.extra - m_pieces.back().extra);
+                    g.slideFrom = std::max(a.chain[k - 1].abS, ab - 0.5 * duration);
+                    g.slideTo = g.slideFrom + duration;
                 }
                 else
                 {
-                    g.zugVon = ab;
-                    g.zugBis = ab + (modal ? 0.0 : s.ventilZeitS);
+                    g.slideFrom = ab;
+                    g.slideTo = ab + (modal ? 0.0 : s.valveTimeS);
                 }
                 g.ab = ab;
-                if (mitWechsel && st.wechsel[k].gleitenS > 0.0)
+                if (withChange && st.changes[k].glideS > 0.0)
                 {
                     // 34m-10h-2 (BH3 a): alles gleitet gemeinsam und kommt am Beginn des Glieds an; die Ventile in der Mitte — am Ende
                     // reisst der Ton aufwaerts ab (58 → 62 pp), am Anfang wird die Mulde abwaerts tiefer (Protokoll S295)
-                    g.gleiten = st.wechsel[k].gleitenS;
-                    g.druckVon = ab - g.gleiten;
-                    g.druckBis = ab;
-                    const bool zug = s.zugMaxM > 0.0;
-                    const double mitteV = ab - 0.5 * g.gleiten;
-                    g.zugVon = zug ? g.druckVon : mitteV - 0.5 * s.ventilZeitS;
-                    g.zugBis = zug ? ab : mitteV + 0.5 * s.ventilZeitS;
+                    g.glide = st.changes[k].glideS;
+                    g.pressureFrom = ab - g.glide;
+                    g.pressureTo = ab;
+                    const bool tension = s.slideMaxM > 0.0;
+                    const double valveCenter = ab - 0.5 * g.glide;
+                    g.slideFrom = tension ? g.pressureFrom : valveCenter - 0.5 * s.valveTimeS;
+                    g.slideTo = tension ? ab : valveCenter + 0.5 * s.valveTimeS;
                 }
-                g.beginn = std::min(g.druckVon, g.zugVon);
-                g.fertig = std::max({g.druckBis, g.zugBis, m_stuecke.back().fertig});
-                if (mitWechsel && st.wechsel[k].stoss > 0.0)
+                g.start = std::min(g.pressureFrom, g.slideFrom);
+                g.done = std::max({g.pressureTo, g.slideTo, m_pieces.back().done});
+                if (withChange && st.changes[k].tonguing > 0.0)
                 {
-                    g.stoss = std::min(1.0, st.wechsel[k].stoss);
-                    g.beginn = std::min(g.beginn, ab - 0.5 * s.stossBreiteS);
-                    g.fertig = std::max(g.fertig, ab + 0.5 * s.stossBreiteS);
+                    g.tonguing = std::min(1.0, st.changes[k].tonguing);
+                    g.start = std::min(g.start, ab - 0.5 * s.tonguingWidthS);
+                    g.done = std::max(g.done, ab + 0.5 * s.tonguingWidthS);
                 }
             }
-            m_stuecke.push_back(g);
+            m_pieces.push_back(g);
         }
-        for (std::size_t k = m_stuecke.size() - 1; k > 1; --k) m_stuecke[k - 1].beginn = std::min(m_stuecke[k - 1].beginn, m_stuecke[k].beginn);
+        for (std::size_t k = m_pieces.size() - 1; k > 1; --k) m_pieces[k - 1].start = std::min(m_pieces[k - 1].start, m_pieces[k].start);
     }
 
     /// Auf die Zeit t (s ab dem Beginn der Kette) vorruecken.
-    void rueckeAuf(double t)
+    void advanceTo(double t)
     {
-        while (m_grund + 1 < m_stuecke.size() && m_stuecke[m_grund + 1].fertig <= t) ++m_grund;
+        while (m_base + 1 < m_pieces.size() && m_pieces[m_base + 1].done <= t) ++m_base;
     }
     [[nodiscard]] double expression(std::size_t k, std::int64_t n) const
     {
-        const Stueck& g = m_stuecke[k];
-        return g.laeuft ? std::clamp(laneValue(*g.verlauf, n, g.expression), 0.0, 1.0) : g.expression;
+        const Piece& g = m_pieces[k];
+        return g.running ? std::clamp(laneValue(*g.contour, n, g.expression), 0.0, 1.0) : g.expression;
     }
-    [[nodiscard]] double lippe(std::size_t k, double e) const
+    [[nodiscard]] double lip(std::size_t k, double e) const
     {
-        const Stueck& g = m_stuecke[k];
-        return g.laeuft ? zwischenStaerken(g.lippeDrei[0], g.lippeDrei[1], g.lippeDrei[2], e) : g.lippe;
+        const Piece& g = m_pieces[k];
+        return g.running ? betweenStrengths(g.lipThree[0], g.lipThree[1], g.lipThree[2], e) : g.lip;
     }
-    [[nodiscard]] double druck(double t, std::int64_t n) const
+    [[nodiscard]] double pressure(double t, std::int64_t n) const
     {
-        double p = ueberWechsel(t, [&](std::size_t k) {
-            const Stueck& g = m_stuecke[k];
-            return g.laeuft ? druckAusSchwelle(m_spiel, g.schwelle, m_mitEnde, g.ende, expression(k, n)) : g.druckPa;
+        double p = acrossChange(t, [&](std::size_t k) {
+            const Piece& g = m_pieces[k];
+            return g.running ? pressureFromThreshold(m_performance, g.threshold, m_withEnd, g.end, expression(k, n)) : g.pressurePa;
         });
         // 34m-10h-2 (BH1 a): der Stoss der Zunge, eine Mulde im Blasdruck mit der Mitte am Wechsel
-        for (std::size_t k = m_grund + 1; k < m_stuecke.size() && m_stuecke[k].beginn <= t; ++k)
-            if (const Stueck& g = m_stuecke[k]; g.stoss > 0.0)
-                if (const double x = (t - g.ab) / std::max(1e-4, m_spiel.stossBreiteS) + 0.5; x > 0.0 && x < 1.0)
-                    p *= 1.0 - g.stoss * (0.5 - 0.5 * std::cos(2.0 * kPi * x));
+        for (std::size_t k = m_base + 1; k < m_pieces.size() && m_pieces[k].start <= t; ++k)
+            if (const Piece& g = m_pieces[k]; g.tonguing > 0.0)
+                if (const double x = (t - g.ab) / std::max(1e-4, m_performance.tonguingWidthS) + 0.5; x > 0.0 && x < 1.0)
+                    p *= 1.0 - g.tonguing * (0.5 - 0.5 * std::cos(2.0 * kPi * x));
         return p;
     }
     /// 34m-10h-2 (BH3 a): die Lippenfrequenz — die des Glieds `k` (`hz`), im Glissando auf das naechste geometrisch zu dessen
-    [[nodiscard]] double lippenHz(std::size_t k, double t, std::int64_t n, double hz) const
+    [[nodiscard]] double lipHzAt(std::size_t k, double t, std::int64_t n, double hz) const
     {
-        if (k + 1 >= m_stuecke.size()) return hz;
-        const Stueck& g = m_stuecke[k + 1];
-        if (g.gleiten <= 0.0 || t <= g.ab - g.gleiten) return hz;
-        return mischeLog(hz, g.hz * lippe(k + 1, expression(k + 1, n)), uebergang(t, g.ab - g.gleiten, g.ab));
+        if (k + 1 >= m_pieces.size()) return hz;
+        const Piece& g = m_pieces[k + 1];
+        if (g.glide <= 0.0 || t <= g.ab - g.glide) return hz;
+        return mixLog(hz, g.hz * lip(k + 1, expression(k + 1, n)), transition(t, g.ab - g.glide, g.ab));
     }
-    [[nodiscard]] double pegel(double t, std::int64_t n) const
+    [[nodiscard]] double level(double t, std::int64_t n) const
     {
-        return ueberWechsel(t, [&](std::size_t k) {
-            const Stueck& g = m_stuecke[k];
-            return g.pegelVerlauf->points.empty() ? g.pegel : laneValue(*g.pegelVerlauf, n, g.pegel);
+        return acrossChange(t, [&](std::size_t k) {
+            const Piece& g = m_pieces[k];
+            return g.levelContour->points.empty() ? g.level : laneValue(*g.levelContour, n, g.level);
         });
     }
-    [[nodiscard]] double zusatz(double t) const
+    [[nodiscard]] double extra(double t) const
     {
-        double z = m_stuecke[m_grund].zusatz;
-        for (std::size_t k = m_grund + 1; k < m_stuecke.size() && m_stuecke[k].beginn <= t; ++k)
+        double z = m_pieces[m_base].extra;
+        for (std::size_t k = m_base + 1; k < m_pieces.size() && m_pieces[k].start <= t; ++k)
         {
-            const double w = uebergang(t, m_stuecke[k].zugVon, m_stuecke[k].zugBis);
-            z = w >= 1.0 ? m_stuecke[k].zusatz : z + (m_stuecke[k].zusatz - z) * w;
+            const double w = transition(t, m_pieces[k].slideFrom, m_pieces[k].slideTo);
+            z = w >= 1.0 ? m_pieces[k].extra : z + (m_pieces[k].extra - z) * w;
         }
         return z;
     }
 
 private:
-    struct Stueck
+    struct Piece
     {
-        double expression = 0.5, pegel = 1.0;
-        const Lane* verlauf = nullptr;
-        const Lane* pegelVerlauf = nullptr;
-        bool laeuft = false;
-        double druckPa = 0.0, schwelle = 0.0, ende = 0.0, lippe = 1.0, zusatz = 0.0;
-        std::array<double, 3> lippeDrei{};
+        double expression = 0.5, level = 1.0;
+        const Lane* contour = nullptr;
+        const Lane* levelContour = nullptr;
+        bool running = false;
+        double pressurePa = 0.0, threshold = 0.0, end = 0.0, lip = 1.0, extra = 0.0;
+        std::array<double, 3> lipThree{};
         /// der Wechsel auf dieses Glied (ab dem zweiten)
-        double druckVon = 0.0, druckBis = 0.0, zugVon = 0.0, zugBis = 0.0;
-        double ab = 0.0, hz = 0.0, gleiten = 0.0, stoss = 0.0;
-        double beginn = 0.0;                                       ///< frueheste Wirkung dieses oder eines spaeteren Wechsels
-        double fertig = -std::numeric_limits<double>::infinity();  ///< ab hier sind dieser und alle frueheren vorbei
+        double pressureFrom = 0.0, pressureTo = 0.0, slideFrom = 0.0, slideTo = 0.0;
+        double ab = 0.0, hz = 0.0, glide = 0.0, tonguing = 0.0;
+        double start = 0.0;                                       ///< frueheste Wirkung dieses oder eines spaeteren Wechsels
+        double done = -std::numeric_limits<double>::infinity();  ///< ab hier sind dieser und alle frueheren vorbei
     };
 
     template <typename F>
-    double ueberWechsel(double t, const F& wert) const
+    double acrossChange(double t, const F& value) const
     {
-        double x = wert(m_grund);
-        for (std::size_t k = m_grund + 1; k < m_stuecke.size() && m_stuecke[k].beginn <= t; ++k)
-            if (const double w = uebergang(t, m_stuecke[k].druckVon, m_stuecke[k].druckBis); w > 0.0) x = mischeLog(x, wert(k), w);
+        double x = value(m_base);
+        for (std::size_t k = m_base + 1; k < m_pieces.size() && m_pieces[k].start <= t; ++k)
+            if (const double w = transition(t, m_pieces[k].pressureFrom, m_pieces[k].pressureTo); w > 0.0) x = mixLog(x, value(k), w);
         return x;
     }
 
-    const BlechSpiel& m_spiel;
-    bool m_mitEnde = false;
-    std::vector<Stueck> m_stuecke;
-    std::size_t m_grund = 0;
+    const BrassPerformance& m_performance;
+    bool m_withEnd = false;
+    std::vector<Piece> m_pieces;
+    std::size_t m_base = 0;
 };
 
 /// Der Ton mit vorgegebener Steuerung.
-void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung& st, std::vector<float>& mono, std::int64_t frames,
-               BlechInnen* innen)
+void simulate(const BrassPerformance& s, const BrassStroke& a, const BrassController& st, std::vector<float>& mono, std::int64_t frames,
+               BrassInner* inner)
 {
     mono.assign(static_cast<std::size_t>(std::max<std::int64_t>(0, frames)), 0.0f);
-    if (frames <= 0 || a.rate <= 0 || a.kette.empty() || !spielbar(s, a.kette.front().note)) return;
+    if (frames <= 0 || a.rate <= 0 || a.chain.empty() || !playable(s, a.chain.front().note)) return;
     const double fs = a.rate;
     const double dt = 1.0 / fs;
-    const Luft luft = s.luft();  // LF1 a: die Luft des Instruments
-    const std::shared_ptr<const BlechVorbereitet> vb = vorbereitetBei(s, a.rate);  // S273: die Filter zur Rate des Tons
+    const Air air = s.air();  // LF1 a: die Luft des Instruments
+    const std::shared_ptr<const BrassPrepared> vb = preparedAt(s, a.rate);  // S273: die Filter zur Rate des Tons
     const bool modal = s.resonator == Resonator::Modal;
-    const double ganz = vb->zusatzGanzM;
+    const double whole = vb->extraWholeM;
     // --- das Rohr
-    const int index = !modal && a.daempfer >= 0 && a.daempfer < static_cast<int>(s.daempfer.size()) ? a.daempfer + 1 : 0;
+    const int index = !modal && a.dampers >= 0 && a.dampers < static_cast<int>(s.dampers.size()) ? a.dampers + 1 : 0;
     const auto i = static_cast<std::size_t>(index);
-    std::unique_ptr<Wellenschleife> schleife;
-    std::unique_ptr<ModalKern> kern;
-    std::unique_ptr<Rohrausgang> ausgang;
-    double zusatzJetzt = st.zusatz.front();
-    const FestesPotential potential = festesPotential(s);
-    const auto setzeZusatz = [&](double z) {
-        schleife->setzeZylinderLaenge(s.bohrung.zylinderLaengeM + z);
-        if (ganz > 0.0) schleife->setzeMischung(std::clamp(z / ganz, 0.0, 1.0));
-        schleife->setzeNichtlinear(betaMit(s, potential, z), s.schmetternEckHz);
+    std::unique_ptr<WaveLoop> loop;
+    std::unique_ptr<ModalCore> core;
+    std::unique_ptr<TubeOutput> output;
+    double extraNow = st.extra.front();
+    const FixedPotential potential = fixedPotential(s);
+    const auto setExtra = [&](double z) {
+        loop->setCylinderLength(s.bore.cylinderLengthM + z);
+        if (whole > 0.0) loop->setMix(std::clamp(z / whole, 0.0, 1.0));
+        loop->setNonlinear(betaWith(s, potential, z), s.brassinessCornerHz);
     };
-    const bool mitWah = !modal && index > 0 && !a.wah.empty() && s.daempfer[i - 1].restZu > 0.0 && i < vb->handZu.size() &&
-                        !vb->handZu[i].reflexion.empty();
+    const bool withWah = !modal && index > 0 && !a.wah.empty() && s.dampers[i - 1].restZu > 0.0 && i < vb->handZu.size() &&
+                        !vb->handZu[i].reflection.empty();
     if (modal)
     {
-        kern = std::make_unique<ModalKern>(vb->impedanz);
-        ausgang = std::make_unique<Rohrausgang>(vb->ausgang);
+        core = std::make_unique<ModalCore>(vb->impedance);
+        output = std::make_unique<TubeOutput>(vb->output);
     }
     else
     {
-        schleife = std::make_unique<Wellenschleife>(vb->glied, vb->zu[i], s.bohrung.zylinderLaengeM + zusatzJetzt, a.rate, luft);
-        if (ganz > 0.0) schleife->setzeZweitSatz(vb->ganz[i]);
-        if (mitWah) schleife->setzeHandSaetze(vb->handZu[i], ganz > 0.0 ? vb->handGanz[i] : vb->handZu[i]);
-        setzeZusatz(zusatzJetzt);
+        loop = std::make_unique<WaveLoop>(vb->term, vb->zu[i], s.bore.cylinderLengthM + extraNow, a.rate, air);
+        if (whole > 0.0) loop->setSecondSet(vb->whole[i]);
+        if (withWah) loop->setHandSets(vb->handZu[i], whole > 0.0 ? vb->handWhole[i] : vb->handZu[i]);
+        setExtra(extraNow);
     }
-    const auto oeffnung = [&](double t) {
+    const auto opening = [&](double t) {
         if (t <= a.wah.front().first) return a.wah.front().second;
         for (std::size_t k = 1; k < a.wah.size(); ++k)
             if (t <= a.wah[k].first)
@@ -367,174 +367,174 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
         return a.wah.back().second;
     };
     // Vokaltrakt (T5 a): p_Mund = P − Z_V·U, normal null
-    const bool mitVokal = s.vokalGewicht > 0.0;
-    RohrKern vokal(vokalModen(s, a.vokal), fs);
+    const bool withVowel = s.vowelWeight > 0.0;
+    TubeCore vowel(vowelModes(s, a.vowel), fs);
     // Growl: Mundraum zwischen Stimmlippen und Lippe
-    const double mundC = s.mundM3 / (luft.dichte * luft.schall * luft.schall);
-    double pMund = 0.0;
+    const double mouthC = s.mouthM3 / (air.density * air.speedOfSound * air.speedOfSound);
+    double pMouth = 0.0;
     // LR16 a (neu): beim Loesen der Zunge steht die Lippe auf ihrer groessten Oeffnung im Dauerzustand, Geschwindigkeit null
     // 34m-10e (AT3 a): ohne Linie *Lippe* kein Schritt anders als vorher
-    const bool mitLippe = a.lippeCent != 0.0 || !a.lippeVerlauf.points.empty();
-    const double lippeAnfangFaktor =
-        mitLippe ? std::exp2((a.lippeVerlauf.points.empty() ? a.lippeCent : laneValue(a.lippeVerlauf, 0, a.lippeCent)) / 1200.0) : 1.0;
-    double y = st.lippeAnfang > 0.0 ? st.lippeAnfang * ruhespalt(s, a.kette.front().hz * st.lippeJeNote.front() * lippeAnfangFaktor) : 0.0;
+    const bool withLip = a.lipCent != 0.0 || !a.lipContour.points.empty();
+    const double lipStartFactor =
+        withLip ? std::exp2((a.lipContour.points.empty() ? a.lipCent : laneValue(a.lipContour, 0, a.lipCent)) / 1200.0) : 1.0;
+    double y = st.lipStart > 0.0 ? st.lipStart * restGap(s, a.chain.front().hz * st.lipPerNote.front() * lipStartFactor) : 0.0;
     double v = 0.0;
     // 34m-10g (LB1-1 a): die zweite Schwingung der Lippe (nach innen); ohne Staerke kein Schritt anders als vorher
-    const bool mitQuer = s.lippeQuerStaerke > 0.0;
+    const bool withTransverse = s.lipTransverseStrength > 0.0;
     double y2 = 0.0, v2 = 0.0;
     // 34m-10g-2b: die Masse als Gesetz ueber der Lippenfrequenz; ohne Gesetz kein Schritt anders als vorher
-    const bool mitMasseGesetz = s.lippeMasseBeiHz > 0.0 && s.lippeMasseExponent != 0.0;
+    const bool withMassLaw = s.lipMassAtHz > 0.0 && s.lipMassExponent != 0.0;
     double lpMax = -1e300;
     double phaseVib = 0.0, phaseGrowl = 0.0;
-    const auto halten = static_cast<std::int64_t>(std::llround(a.haltenS * fs));
-    const double druckMax = st.druckPa > 0.0 ? st.druckPa : blasdruck(s, a.kette.front().note, a.expression);
-    std::vector<double> summe(static_cast<std::size_t>(frames), 0.0);
-    std::size_t aktiv = 0;
-    const std::int64_t schwankungAb = std::min(frames, halten) * 4 / 5;
+    const auto hold = static_cast<std::int64_t>(std::llround(a.holdS * fs));
+    const double pressureMax = st.pressurePa > 0.0 ? st.pressurePa : blowingPressure(s, a.chain.front().note, a.expression);
+    std::vector<double> sum(static_cast<std::size_t>(frames), 0.0);
+    std::size_t active = 0;
+    const std::int64_t fluctuationFrom = std::min(frames, hold) * 4 / 5;
     double pkMin = 1e300, pkMax = -1e300;
-    const bool kesselMerken = innen != nullptr && innen->kesselMerken;
-    if (kesselMerken)
+    const bool rememberCup = inner != nullptr && inner->rememberCup;
+    if (rememberCup)
     {
-        innen->kessel.assign(static_cast<std::size_t>(frames), 0.0);
-        innen->fluss.assign(static_cast<std::size_t>(frames), 0.0);
-        innen->spalt.assign(static_cast<std::size_t>(frames), 0.0);
+        inner->cup.assign(static_cast<std::size_t>(frames), 0.0);
+        inner->flow.assign(static_cast<std::size_t>(frames), 0.0);
+        inner->gap.assign(static_cast<std::size_t>(frames), 0.0);
     }
-    const double laengeGanz = laenge(s.bohrung.eingang) + s.bohrung.zylinderLaengeM + laenge(s.bohrung.rest);
+    const double wholeLength = length(s.bore.input) + s.bore.cylinderLengthM + length(s.bore.rest);
     // 34m-8: mit festem Blasdruck (Stimmer, Messung) folgt nichts der Expression
     // 34m-10h-1: eine Kette fuehrt Staerke, Druck, Zug und Ventile je Glied; ein einzelnes Glied rechnet wie vorher
-    std::optional<Kettenlauf> kettenlauf;
-    if (a.kette.size() > 1) kettenlauf.emplace(s, a, st);
-    std::vector<double> kettenPegel(kettenlauf ? static_cast<std::size_t>(frames) : 0, 1.0);
-    const bool expressionLaeuft = !kettenlauf && !a.expressionVerlauf.points.empty() && st.druckPa <= 0.0;
+    std::optional<ChainRun> chainRun;
+    if (a.chain.size() > 1) chainRun.emplace(s, a, st);
+    std::vector<double> chainLevel(chainRun ? static_cast<std::size_t>(frames) : 0, 1.0);
+    const bool expressionRunning = !chainRun && !a.expressionContour.points.empty() && st.pressurePa <= 0.0;
     // die Kurven je Note einmal gelesen (siehe `druckAusSchwelle`)
-    const int noteDruck = std::clamp(a.kette.front().note, s.noteMin, s.noteMax);
-    const double schwelleFest = expressionLaeuft ? schwelleBei(s, noteDruck) : 0.0;
-    const bool mitEnde = !s.endeJeNote.points.empty();
-    const double endeFest = expressionLaeuft && mitEnde ? valueAtNote(s.endeJeNote, noteDruck, Scale::Logarithmic) : 0.0;
-    std::array<double, 3> lippeDrei{};
-    if (expressionLaeuft)
-        lippeDrei = {lin(s.lippeJeNoteLeise, noteDruck), lin(s.lippeJeNote, noteDruck), lin(s.lippeJeNoteLaut, noteDruck)};
-    const bool growlIrgendwo = std::any_of(a.kette.begin(), a.kette.end(), [](const Glied& g) { return g.growl; });
+    const int pressureNote = std::clamp(a.chain.front().note, s.noteMin, s.noteMax);
+    const double fixedThreshold = expressionRunning ? thresholdAt(s, pressureNote) : 0.0;
+    const bool withEnd = !s.endPerNote.points.empty();
+    const double fixedEnd = expressionRunning && withEnd ? valueAtNote(s.endPerNote, pressureNote, Scale::Logarithmic) : 0.0;
+    std::array<double, 3> lipThree{};
+    if (expressionRunning)
+        lipThree = {lin(s.lipPerNoteSoft, pressureNote), lin(s.lipPerNote, pressureNote), lin(s.lipPerNoteLoud, pressureNote)};
+    const bool growlAnywhere = std::any_of(a.chain.begin(), a.chain.end(), [](const ChainLink& g) { return g.growl; });
     // 34m-10d-1 (SA1 a): Schwankung und Strahlrauschen nur mit einer Saat — ohne sie kein Schritt anders als vorher
-    const bool zufall = a.saat != 0 && mitZufall(s);
-    std::optional<Zufallsfolge> folge;
-    std::optional<Schwankung> schwankung;
-    std::optional<Strahlrauschen> strahl;
-    if (zufall)
+    const bool random = a.seed != 0 && withRandom(s);
+    std::optional<RandomSequence> sequence;
+    std::optional<Fluctuation> fluctuation;
+    std::optional<JetNoise> jet;
+    if (random)
     {
-        folge.emplace(a.saat);
-        schwankung.emplace(*folge);
-        if (s.strahlRauschenPp > 0.0 || s.strahlRauschenMf > 0.0 || s.strahlRauschenFf > 0.0)
-            strahl.emplace(fs, s.strahlRauschenQ, s.strahlRauschenJeU);
+        sequence.emplace(a.seed);
+        fluctuation.emplace(*sequence);
+        if (s.jetNoisePp > 0.0 || s.jetNoiseMf > 0.0 || s.jetNoiseFf > 0.0)
+            jet.emplace(fs, s.jetNoiseQ, s.jetNoisePerU);
     }
     for (std::int64_t n = 0; n < frames; ++n)
     {
         const double t = static_cast<double>(n) * dt;
-        while (aktiv + 1 < a.kette.size() && t >= a.kette[aktiv + 1].abS) ++aktiv;
-        const Glied& kn = a.kette[aktiv];
+        while (active + 1 < a.chain.size() && t >= a.chain[active + 1].abS) ++active;
+        const ChainLink& kn = a.chain[active];
         // der Druck: Anstieg, Halten, Absetzen
         double env = std::min(1.0, t / std::max(1e-4, s.anblasS));
-        if (n >= halten) env *= std::max(0.0, 1.0 - (t - a.haltenS) / std::max(1e-4, s.absetzenS));
+        if (n >= hold) env *= std::max(0.0, 1.0 - (t - a.holdS) / std::max(1e-4, s.detachS));
         // 34m-8: laeuft die Expression, folgen Blasdruck (LR14 a) und Lippe (pp / mf / ff) ihr je Frame
-        double lippe = st.lippeJeNote[aktiv];
-        double druckJetzt = druckMax;
-        double eJetzt = a.expression;
-        if (kettenlauf)
+        double lip = st.lipPerNote[active];
+        double pressureNow = pressureMax;
+        double eNow = a.expression;
+        if (chainRun)
         {
-            kettenlauf->rueckeAuf(t);
-            eJetzt = kettenlauf->expression(aktiv, n);
-            druckJetzt = kettenlauf->druck(t, n);
-            lippe = kettenlauf->lippe(aktiv, eJetzt);
-            kettenPegel[static_cast<std::size_t>(n)] = kettenlauf->pegel(t, n);
+            chainRun->advanceTo(t);
+            eNow = chainRun->expression(active, n);
+            pressureNow = chainRun->pressure(t, n);
+            lip = chainRun->lip(active, eNow);
+            chainLevel[static_cast<std::size_t>(n)] = chainRun->level(t, n);
         }
-        else if (expressionLaeuft)
+        else if (expressionRunning)
         {
-            const double e = std::clamp(laneValue(a.expressionVerlauf, n, a.expression), 0.0, 1.0);
-            eJetzt = e;
-            druckJetzt = druckAusSchwelle(s, schwelleFest, mitEnde, endeFest, e);
-            lippe = zwischenStaerken(lippeDrei[0], lippeDrei[1], lippeDrei[2], e);
+            const double e = std::clamp(laneValue(a.expressionContour, n, a.expression), 0.0, 1.0);
+            eNow = e;
+            pressureNow = pressureFromThreshold(s, fixedThreshold, withEnd, fixedEnd, e);
+            lip = betweenStrengths(lipThree[0], lipThree[1], lipThree[2], e);
         }
-        double druck = druckJetzt * env;
+        double pressure = pressureNow * env;
         // 34m-10d-1 (AT1-1 a): die Schwankung an Blasdruck und Lippe, Staerke und Ecke ueber der Expression wie die Lippe
-        double lippeSchwankung = 1.0;
-        if (zufall)
+        double lipFluctuation = 1.0;
+        if (random)
         {
-            schwankung->schritt(*folge, dt, zwischenStaerken(s.streuEckPp, s.streuEckMf, s.streuEckFf, eJetzt));
-            druck *= 1.0 + zwischenStaerken(s.druckStreuPp, s.druckStreuMf, s.druckStreuFf, eJetzt) * schwankung->erster();
-            lippeSchwankung = 1.0 + zwischenStaerken(s.lippeStreuPp, s.lippeStreuMf, s.lippeStreuFf, eJetzt) * schwankung->zweiter();
+            fluctuation->step(*sequence, dt, betweenStrengths(s.spreadCornerPp, s.spreadCornerMf, s.spreadCornerFf, eNow));
+            pressure *= 1.0 + betweenStrengths(s.pressureSpreadPp, s.pressureSpreadMf, s.pressureSpreadFf, eNow) * fluctuation->first();
+            lipFluctuation = 1.0 + betweenStrengths(s.lipSpreadPp, s.lipSpreadMf, s.lipSpreadFf, eNow) * fluctuation->second();
         }
         // die Lippe: Note, Bend, Vibrato, Fall/Doit
-        const double pitchJetzt = a.pitchVerlauf.points.empty() ? a.pitchCent : laneValue(a.pitchVerlauf, n, a.pitchCent);
-        const double vibratoJetzt = a.vibratoVerlauf.points.empty() ? a.vibratoCent : laneValue(a.vibratoVerlauf, n, a.vibratoCent);
-        double cent = pitchJetzt;
+        const double pitchNow = a.pitchContour.points.empty() ? a.pitchCent : laneValue(a.pitchContour, n, a.pitchCent);
+        const double vibratoNow = a.vibratoContour.points.empty() ? a.vibratoCent : laneValue(a.vibratoContour, n, a.vibratoCent);
+        double cent = pitchNow;
         phaseVib += 2.0 * kPi * a.vibratoHz * dt;
-        cent += vibratoJetzt * std::sin(phaseVib);
-        const double rest0 = a.haltenS - s.endeLaengeS;
-        if (a.ende != Endart::Normal && t > rest0)
+        cent += vibratoNow * std::sin(phaseVib);
+        const double rest0 = a.holdS - s.endLengthS;
+        if (a.end != EndKind::Normal && t > rest0)
         {
-            const double anteil = std::min(1.0, (t - rest0) / std::max(1e-3, s.endeLaengeS));
-            cent += (a.ende == Endart::Fall ? -1.0 : 1.0) * 100.0 * s.endeTiefe * anteil * anteil;
+            const double share = std::min(1.0, (t - rest0) / std::max(1e-3, s.endLengthS));
+            cent += (a.end == EndKind::Fall ? -1.0 : 1.0) * 100.0 * s.endDepth * share * share;
         }
         // 34m-10e (AT3 a): die Linie *Lippe* stellt nur die Lippe, nicht den Zug (oben)
-        if (mitLippe) cent += a.lippeVerlauf.points.empty() ? a.lippeCent : laneValue(a.lippeVerlauf, n, a.lippeCent);
-        double fL = (kettenlauf ? kettenlauf->lippenHz(aktiv, t, n, kn.hz * lippe) : kn.hz * lippe) * std::exp2(cent / 1200.0);
-        if (zufall) fL *= lippeSchwankung;
+        if (withLip) cent += a.lipContour.points.empty() ? a.lipCent : laneValue(a.lipContour, n, a.lipCent);
+        double fL = (chainRun ? chainRun->lipHzAt(active, t, n, kn.hz * lip) : kn.hz * lip) * std::exp2(cent / 1200.0);
+        if (random) fL *= lipFluctuation;
         const double wL = 2.0 * kPi * fL;
         // der Zug: auf der Laenge der Note (in einer Kette mit der Zeit der Hand), mit dem Bend (eine Zugbewegung, hoechstens
         // mit `zugBewegungS`); Ventile in einer Kette mit `ventilZeitS`
         if (!modal)
         {
-            const double zusatzNote = kettenlauf ? kettenlauf->zusatz(t) : st.zusatz[aktiv];
-            if (s.zugMaxM > 0.0)
+            const double extraNote = chainRun ? chainRun->extra(t) : st.extra[active];
+            if (s.slideMaxM > 0.0)
             {
-                const double l = laengeGanz + zusatzNote;
-                const double ziel = zusatzNote + l * (std::exp2(-pitchJetzt / 1200.0) - 1.0);
-                const double schritt = s.zugMaxM / std::max(1e-3, s.zugBewegungS) * dt;
-                const double vorher = zusatzJetzt;
-                zusatzJetzt = std::clamp(zusatzJetzt + std::clamp(ziel - zusatzJetzt, -schritt, schritt), 0.0, s.zugMaxM);
-                if (zusatzJetzt != vorher) setzeZusatz(zusatzJetzt);
+                const double l = wholeLength + extraNote;
+                const double target = extraNote + l * (std::exp2(-pitchNow / 1200.0) - 1.0);
+                const double step = s.slideMaxM / std::max(1e-3, s.slideMotionS) * dt;
+                const double previous = extraNow;
+                extraNow = std::clamp(extraNow + std::clamp(target - extraNow, -step, step), 0.0, s.slideMaxM);
+                if (extraNow != previous) setExtra(extraNow);
             }
-            else if (zusatzNote != zusatzJetzt)
+            else if (extraNote != extraNow)
             {
-                zusatzJetzt = zusatzNote;
-                setzeZusatz(zusatzJetzt);
+                extraNow = extraNote;
+                setExtra(extraNow);
             }
-            if (mitWah) schleife->setzeHand(1.0 - std::clamp(oeffnung(t), 0.0, 1.0));
+            if (withWah) loop->setHand(1.0 - std::clamp(opening(t), 0.0, 1.0));
         }
-        const double vorherRohr = modal ? kern->vorher() : schleife->vorher();
-        const double durchRohr = modal ? kern->durchgriff() : schleife->durchgriff();
+        const double beforeTube = modal ? core->previous() : loop->previous();
+        const double throughTube = modal ? core->passThrough() : loop->passThrough();
         // der Mund: ohne Growl der Druck der Lunge, mit Growl der Raum hinter dem zweiten Ventil
-        double quelle = druck;
+        double source = pressure;
         if (kn.growl)
         {
-            phaseGrowl += 2.0 * kPi * kn.hz * std::exp2(s.growlIntervall / 12.0) * dt;
-            const double offen = s.growlFlaecheM2 * 0.5 * (1.0 + std::sin(phaseGrowl));
-            const double dpg = druck - pMund;
-            const double ug = offen * std::sqrt(2.0 * std::abs(dpg) / luft.dichte) * (dpg >= 0.0 ? 1.0 : -1.0);
-            quelle = pMund;
-            pMund += dt * ug / mundC;
+            phaseGrowl += 2.0 * kPi * kn.hz * std::exp2(s.growlInterval / 12.0) * dt;
+            const double open = s.growlAreaM2 * 0.5 * (1.0 + std::sin(phaseGrowl));
+            const double dpg = pressure - pMouth;
+            const double ug = open * std::sqrt(2.0 * std::abs(dpg) / air.density) * (dpg >= 0.0 ? 1.0 : -1.0);
+            source = pMouth;
+            pMouth += dt * ug / mouthC;
         }
-        else if (growlIrgendwo)
-            pMund = druck;  // BW2 a: setzt der Growl an einer spaeteren Note ein, beginnt der Mundraum beim Blasdruck
+        else if (growlAnywhere)
+            pMouth = pressure;  // BW2 a: setzt der Growl an einer spaeteren Note ein, beginnt der Mundraum beim Blasdruck
         // Lippe offen, Fluss nach Bernoulli, im selben Takt mit dem Rohr (und dem Vokaltrakt) geloest:
         // U = k·sgn(X − D·U)·√|X − D·U|
-        const double h = std::max(0.0, mitQuer ? ruhespalt(s, fL) + y + y2 : ruhespalt(s, fL) + y);
-        double kA = s.lippeBreiteM * h * std::sqrt(2.0 / luft.dichte);
+        const double h = std::max(0.0, withTransverse ? restGap(s, fL) + y + y2 : restGap(s, fL) + y);
+        double kA = s.lipWidthM * h * std::sqrt(2.0 / air.density);
         // AT2-3 a: die Turbulenz des Strahls im Kessel als Drucksprung ε · ½ρU² · ξ (U ueber 10 ms geglaettet: die Wirbel
         // laufen nach dem Schliessen nach), als Fluss Δp / d neben dem Fluss am Spalt in die Bohrung (Messbericht S279 §3f)
-        double uRausch = 0.0;
-        if (strahl && durchRohr > 0.0)
+        double uNoise = 0.0;
+        if (jet && throughTube > 0.0)
         {
-            const double ug = strahl->geglaettet();
-            const double eps = zwischenStaerken(s.strahlRauschenPp, s.strahlRauschenMf, s.strahlRauschenFf, eJetzt);
-            uRausch = eps * 0.5 * luft.dichte * ug * ug * strahl->schritt(*folge) / durchRohr;
+            const double ug = jet->smoothed();
+            const double eps = betweenStrengths(s.jetNoisePp, s.jetNoiseMf, s.jetNoiseFf, eNow);
+            uNoise = eps * 0.5 * air.density * ug * ug * jet->step(*sequence) / throughTube;
         }
-        double x = quelle - vorherRohr;
-        double d = durchRohr;
-        if (mitVokal)
+        double x = source - beforeTube;
+        double d = throughTube;
+        if (withVowel)
         {
-            x -= vokal.vorher();
-            d += vokal.durchgriff();
+            x -= vowel.previous();
+            d += vowel.passThrough();
         }
         double u = 0.0;
         if (kA > 0.0)
@@ -545,93 +545,93 @@ void simuliere(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung
             else
                 u = -0.5 * (-a2 * d + std::sqrt(a2 * a2 * d * d - 4.0 * a2 * x));
         }
-        if (strahl && h > 1e-7 && u > 0.0) strahl->geschwindigkeit(u / (s.lippeBreiteM * h));  // die Strahlgeschwindigkeit
+        if (jet && h > 1e-7 && u > 0.0) jet->setVelocity(u / (s.lipWidthM * h));  // die Strahlgeschwindigkeit
         const double dp = x - d * u;  // Druck ueber der Lippe
-        const double pLippe = vorherRohr + durchRohr * u;
-        if (mitVokal) vokal.nachher(u);
-        if (kn.growl) pMund -= dt * u / mundC;
+        const double pLip = beforeTube + throughTube * u;
+        if (withVowel) vowel.after(u);
+        if (kn.growl) pMouth -= dt * u / mouthC;
         // die Lippe nach aussen schlagend
-        const double mu = mitMasseGesetz ? lippenMasse(s, fL) : s.lippeMasseJeFlaeche;
-        v += dt * (dp / mu - wL / s.lippeGuete * v - wL * wL * y);
+        const double mu = withMassLaw ? lipMass(s, fL) : s.lipMassPerArea;
+        v += dt * (dp / mu - wL / s.lipQFactor * v - wL * wL * y);
         y += dt * v;
-        if (mitQuer)
+        if (withTransverse)
         {
-            const double w2 = wL * s.lippeQuerVerhaeltnis;
+            const double w2 = wL * s.lipTransverseRatio;
             // 34m-10g-2e (LQ1 a): a2 als Gesetz ueber der Lippenfrequenz; ohne Gesetz kein Schritt anders
-            const double a2 = s.lippeQuerBeiHz > 0.0 ? querStaerke(s, fL) : s.lippeQuerStaerke;
-            v2 += dt * (-a2 * dp / mu - w2 / s.lippeQuerGuete * v2 - w2 * w2 * y2);
+            const double a2 = s.lipTransverseAtHz > 0.0 ? transverseStrength(s, fL) : s.lipTransverseStrength;
+            v2 += dt * (-a2 * dp / mu - w2 / s.lipTransverseQFactor * v2 - w2 * w2 * y2);
             y2 += dt * v2;
         }
-        double abgestrahlt = 0.0;
+        double radiated = 0.0;
         if (modal)
         {
-            kern->nachher(u + uRausch);
-            abgestrahlt = ausgang->schritt(u + uRausch);
+            core->after(u + uNoise);
+            radiated = output->step(u + uNoise);
         }
         else
-            abgestrahlt = schleife->nachher(u + uRausch);
-        if (kesselMerken)
+            radiated = loop->after(u + uNoise);
+        if (rememberCup)
         {
-            innen->kessel[static_cast<std::size_t>(n)] = pLippe;
-            innen->fluss[static_cast<std::size_t>(n)] = u;
-            innen->spalt[static_cast<std::size_t>(n)] = h;
+            inner->cup[static_cast<std::size_t>(n)] = pLip;
+            inner->flow[static_cast<std::size_t>(n)] = u;
+            inner->gap[static_cast<std::size_t>(n)] = h;
         }
-        if (n >= schwankungAb && n < halten)
+        if (n >= fluctuationFrom && n < hold)
         {
-            pkMin = std::min(pkMin, pLippe);
-            pkMax = std::max(pkMax, pLippe);
-            lpMax = std::max(lpMax, mitQuer ? y + y2 : y);
+            pkMin = std::min(pkMin, pLip);
+            pkMax = std::max(pkMax, pLip);
+            lpMax = std::max(lpMax, withTransverse ? y + y2 : y);
         }
-        summe[static_cast<std::size_t>(n)] = a.kesselAusgeben ? pLippe : abgestrahlt;
+        sum[static_cast<std::size_t>(n)] = a.outputCup ? pLip : radiated;
     }
-    if (innen != nullptr)
+    if (inner != nullptr)
     {
-        innen->summe = summe;
-        innen->kesselMin = pkMin;
-        innen->kesselMax = pkMax;
-        innen->lippeMax = lpMax;
-        innen->druckMax = druckMax;
+        inner->sum = sum;
+        inner->cupMin = pkMin;
+        inner->cupMax = pkMax;
+        inner->lipMax = lpMax;
+        inner->pressureMax = pressureMax;
     }
-    const auto blende = std::min<std::int64_t>(frames, std::max<std::int64_t>(1, std::llround(kAusblendenS * fs)));
+    const auto fade = std::min<std::int64_t>(frames, std::max<std::int64_t>(1, std::llround(kFadeOutS * fs)));
     for (std::int64_t k = 0; k < frames; ++k)
     {
         // BD3 a: 1 ausser unter der Dynamik; SB1-1 a: ueber die Zeit, wenn ein laufender Schub den Rest aendert
         // 34m-10h-1: in einer Kette je Glied, ueber den Wechsel wie der Blasdruck
-        const double pegel = kettenlauf                           ? kettenPegel[static_cast<std::size_t>(k)]
-                             : a.pegelVerlauf.points.empty() ? a.pegel
-                                                             : laneValue(a.pegelVerlauf, k, a.pegel);
-        double wert = summe[static_cast<std::size_t>(k)] / s.ausgangBezug * pegel;
+        const double level = chainRun                           ? chainLevel[static_cast<std::size_t>(k)]
+                             : a.levelContour.points.empty() ? a.level
+                                                             : laneValue(a.levelContour, k, a.level);
+        double value = sum[static_cast<std::size_t>(k)] / s.outputReference * level;
         const std::int64_t rest1 = frames - 1 - k;
-        if (rest1 < blende) wert *= static_cast<double>(rest1) / static_cast<double>(blende);
-        mono[static_cast<std::size_t>(k)] = static_cast<float>(wert);
+        if (rest1 < fade) value *= static_cast<double>(rest1) / static_cast<double>(fade);
+        mono[static_cast<std::size_t>(k)] = static_cast<float>(value);
     }
 }
 
 }  // namespace
 
-double oeffnungAn(const BlechSpiel& s, int note, double expression)
+double openingAt(const BrassPerformance& s, int note, double expression)
 {
     // LR16 a (neu): wie `lippeAn` zwischen pp, mf, ff; 0 (Lippe in Ruhe), solange die drei Kurven nicht gestimmt sind
-    if (s.oeffnungJeNote.points.empty() || s.oeffnungJeNoteLeise.points.empty() || s.oeffnungJeNoteLaut.points.empty()) return 0.0;
-    const double leise = lin(s.oeffnungJeNoteLeise, note), mitte = lin(s.oeffnungJeNote, note), laut = lin(s.oeffnungJeNoteLaut, note);
+    if (s.openingPerNote.points.empty() || s.openingPerNoteSoft.points.empty() || s.openingPerNoteLoud.points.empty()) return 0.0;
+    const double soft = lin(s.openingPerNoteSoft, note), center = lin(s.openingPerNote, note), loud = lin(s.openingPerNoteLoud, note);
     const double e = std::clamp(expression, 0.0, 1.0);
-    return std::max(0.0, e < 0.5 ? leise + (mitte - leise) * e / 0.5 : mitte + (laut - mitte) * (e - 0.5) / 0.5);
+    return std::max(0.0, e < 0.5 ? soft + (center - soft) * e / 0.5 : center + (loud - center) * (e - 0.5) / 0.5);
 }
 
-bool mitZufall(const BlechSpiel& s)
+bool withRandom(const BrassPerformance& s)
 {
-    return s.lippeStreuPp > 0.0 || s.lippeStreuMf > 0.0 || s.lippeStreuFf > 0.0 || s.druckStreuPp > 0.0 || s.druckStreuMf > 0.0 ||
-           s.druckStreuFf > 0.0 || s.strahlRauschenPp > 0.0 || s.strahlRauschenMf > 0.0 || s.strahlRauschenFf > 0.0;
+    return s.lipSpreadPp > 0.0 || s.lipSpreadMf > 0.0 || s.lipSpreadFf > 0.0 || s.pressureSpreadPp > 0.0 || s.pressureSpreadMf > 0.0 ||
+           s.pressureSpreadFf > 0.0 || s.jetNoisePp > 0.0 || s.jetNoiseMf > 0.0 || s.jetNoiseFf > 0.0;
 }
 
 namespace
 {
 
 /// 34m-10f-1: ln Q bei ln f aus den Punkten einer Staerke (siehe `flussBeiHz`); NaN ohne Punkt.
-double lnFlussJeStaerke(const std::vector<FlussPunkt>& punkte, double FlussPunkt::* q, double lnF)
+double lnFlowPerStrength(const std::vector<FlowPoint>& points, double FlowPoint::* q, double lnF)
 {
     std::vector<std::pair<double, double>> p;  // (ln f, ln Q), aufsteigend
-    for (const FlussPunkt& x : punkte)
+    for (const FlowPoint& x : points)
         if (x.hz > 0.0 && x.*q > 0.0) p.emplace_back(std::log(x.hz), std::log(x.*q));
     if (p.empty()) return std::numeric_limits<double>::quiet_NaN();
     std::sort(p.begin(), p.end());
@@ -654,88 +654,88 @@ double lnFlussJeStaerke(const std::vector<FlussPunkt>& punkte, double FlussPunkt
     my /= static_cast<double>(p.size());
     double sxy = 0.0, sxx = 0.0;
     for (const auto& [x, y] : p) sxy += (x - mx) * (y - my), sxx += (x - mx) * (x - mx);
-    const double neigung = sxx > 0.0 ? sxy / sxx : 0.0;
-    const auto& rand = lnF < p.front().first ? p.front() : p.back();
-    return rand.second + neigung * (lnF - rand.first);
+    const double tilt = sxx > 0.0 ? sxy / sxx : 0.0;
+    const auto& rim = lnF < p.front().first ? p.front() : p.back();
+    return rim.second + tilt * (lnF - rim.first);
 }
 
 }  // namespace
 
-bool mitFluss(const BlechSpiel& s)
+bool withFlow(const BrassPerformance& s)
 {
-    const auto hat = [&](double FlussPunkt::* q) {
-        return std::any_of(s.fluss.begin(), s.fluss.end(), [&](const FlussPunkt& x) { return x.hz > 0.0 && x.*q > 0.0; });
+    const auto has = [&](double FlowPoint::* q) {
+        return std::any_of(s.flow.begin(), s.flow.end(), [&](const FlowPoint& x) { return x.hz > 0.0 && x.*q > 0.0; });
     };
-    return hat(&FlussPunkt::pp) && hat(&FlussPunkt::mf) && hat(&FlussPunkt::ff);
+    return has(&FlowPoint::pp) && has(&FlowPoint::mf) && has(&FlowPoint::ff);
 }
 
-double flussBeiHz(const BlechSpiel& s, double hz, double staerke)
+double flowAtHz(const BrassPerformance& s, double hz, double strength)
 {
-    if (!mitFluss(s) || hz <= 0.0) return 0.0;
+    if (!withFlow(s) || hz <= 0.0) return 0.0;
     const double lnF = std::log(hz);
-    const double pp = lnFlussJeStaerke(s.fluss, &FlussPunkt::pp, lnF);
-    const double mf = lnFlussJeStaerke(s.fluss, &FlussPunkt::mf, lnF);
-    const double ff = lnFlussJeStaerke(s.fluss, &FlussPunkt::ff, lnF);
-    return std::exp(zwischenStaerken(pp, mf, ff, staerke));
+    const double pp = lnFlowPerStrength(s.flow, &FlowPoint::pp, lnF);
+    const double mf = lnFlowPerStrength(s.flow, &FlowPoint::mf, lnF);
+    const double ff = lnFlowPerStrength(s.flow, &FlowPoint::ff, lnF);
+    return std::exp(betweenStrengths(pp, mf, ff, strength));
 }
 
-double flussLs(const BlechSpiel& s, int note, double staerke)
+double flowLs(const BrassPerformance& s, int note, double strength)
 {
-    if (!spielbar(s, note)) return 0.0;
-    return flussBeiHz(s, zieltonHz(s, note), staerke);
+    if (!playable(s, note)) return 0.0;
+    return flowAtHz(s, targetToneHz(s, note), strength);
 }
 
 namespace
 {
 /// SB1-1 a (S284), XB1 a (S296): die Stufe mit dem Faktor der Spuren — Stufe + 40 · lg Faktor, hoechstens 0 dB (ff)
-double schubStufe(double stufeDb, double faktor)
+double thrustLevel(double velocityLevelDb, double factor)
 {
-    return std::min(0.0, stufeDb + 40.0 * std::log10(std::clamp(faktor, 1e-4, kAtemFaktorMax)));
+    return std::min(0.0, velocityLevelDb + 40.0 * std::log10(std::clamp(factor, 1e-4, kBreathFactorMax)));
 }
 }  // namespace
 
-double pegelDbBei(const BlechSpiel& s, int note, double stufeDb, double faktor)
+double levelDbAt(const BrassPerformance& s, int note, double velocityLevelDb, double factor)
 {
     const int n = std::clamp(note, s.noteMin, s.noteMax);
-    const double f = std::clamp(faktor, 0.0, 1.0);
-    const bool gestimmt = static_cast<int>(s.staerkeJeStufe.size()) == dynamik::kStufen &&
-                          std::none_of(s.staerkeJeStufe.begin(), s.staerkeJeStufe.end(), [](const Curve& k) { return k.points.empty(); });
+    const double f = std::clamp(factor, 0.0, 1.0);
+    const bool tuned = static_cast<int>(s.strengthPerLevel.size()) == dynamics::kLevels &&
+                          std::none_of(s.strengthPerLevel.begin(), s.strengthPerLevel.end(), [](const Curve& k) { return k.points.empty(); });
     // SB1-1 a (S284), XB1 a (S296): der Faktor wirkt auf der Stufe
-    if (faktor > 1.0 || (gestimmt && f != 1.0)) return pegelDbBei(s, n, schubStufe(stufeDb, faktor), 1.0);
-    if (!gestimmt) return stufeDb + 40.0 * std::log10(std::max(f, 1e-6));
-    const dynamik::AnStufe an = stufeBei(s, n, stufeDb);
-    const double e = an.staerke * f;
+    if (factor > 1.0 || (tuned && f != 1.0)) return levelDbAt(s, n, thrustLevel(velocityLevelDb, factor), 1.0);
+    if (!tuned) return velocityLevelDb + 40.0 * std::log10(std::max(f, 1e-6));
+    const dynamics::AtLevel an = levelAt(s, n, velocityLevelDb);
+    const double e = an.strength * f;
     // die Stuetzstellen (Staerke, dB) wie `dynamik::anStufe`: (1, 0), je Stufe ueber der Dynamik, zuletzt (0, −Dynamik)
-    const bool mitDynamik = !s.dynamikDb.points.empty();
-    const double dyn = mitDynamik ? std::max(0.0, valueAtNote(s.dynamikDb, n, Scale::Linear)) : 0.0;
-    std::vector<std::pair<double, double>> punkte{{1.0, 0.0}};
-    for (int k = 0; k < dynamik::kStufen; ++k)
+    const bool withDynamics = !s.dynamicsDb.points.empty();
+    const double dyn = withDynamics ? std::max(0.0, valueAtNote(s.dynamicsDb, n, Scale::Linear)) : 0.0;
+    std::vector<std::pair<double, double>> points{{1.0, 0.0}};
+    for (int k = 0; k < dynamics::kLevels; ++k)
     {
-        const double db = dynamik::stufeDb(k);
-        if (mitDynamik && db <= -dyn) break;
-        punkte.emplace_back(std::clamp(valueAtNote(s.staerkeJeStufe[static_cast<std::size_t>(k)], n, Scale::Linear), 0.0, 1.0), db);
+        const double db = dynamics::velocityLevelDb(k);
+        if (withDynamics && db <= -dyn) break;
+        points.emplace_back(std::clamp(valueAtNote(s.strengthPerLevel[static_cast<std::size_t>(k)], n, Scale::Linear), 0.0, 1.0), db);
     }
-    if (mitDynamik && -dyn < punkte.back().second) punkte.emplace_back(0.0, -dyn);
-    double db = punkte.back().second;
-    for (std::size_t i = 1; i < punkte.size(); ++i)
-        if (e >= punkte[i].first)
+    if (withDynamics && -dyn < points.back().second) points.emplace_back(0.0, -dyn);
+    double db = points.back().second;
+    for (std::size_t i = 1; i < points.size(); ++i)
+        if (e >= points[i].first)
         {
-            const auto& [eA, dbA] = punkte[i - 1];
-            const auto& [eB, dbB] = punkte[i];
+            const auto& [eA, dbA] = points[i - 1];
+            const auto& [eB, dbB] = points[i];
             db = eA > eB ? dbB + (e - eB) / (eA - eB) * (dbA - dbB) : dbB;
             break;
         }
     // unter der Dynamik der Rest als Pegel (BD3 a)
-    return db + 20.0 * std::log10(std::max(an.pegel, 1e-12));
+    return db + 20.0 * std::log10(std::max(an.level, 1e-12));
 }
 
-double flussStaerkeBeiPegel(const BlechSpiel& s, int note, double pegelDb)
+double flowStrengthAtLevel(const BrassPerformance& s, int note, double levelDb)
 {
-    if (s.dynamikTafel.empty()) return -1.0;
+    if (s.dynamicsTable.empty()) return -1.0;
     // die Tafel an der Taste: linear zwischen zwei Tasten, ausserhalb die naechste
-    std::vector<DynamikPunkt> t = s.dynamikTafel;
-    std::sort(t.begin(), t.end(), [](const DynamikPunkt& a, const DynamikPunkt& b) { return a.note < b.note; });
-    DynamikPunkt d = t.front();
+    std::vector<DynamicsPoint> t = s.dynamicsTable;
+    std::sort(t.begin(), t.end(), [](const DynamicsPoint& a, const DynamicsPoint& b) { return a.note < b.note; });
+    DynamicsPoint d = t.front();
     if (note >= t.back().note)
         d = t.back();
     else if (note > t.front().note)
@@ -743,123 +743,123 @@ double flussStaerkeBeiPegel(const BlechSpiel& s, int note, double pegelDb)
             if (note <= t[i].note)
             {
                 const double w = static_cast<double>(note - t[i - 1].note) / (t[i].note - t[i - 1].note);
-                d = DynamikPunkt{note, t[i - 1].pp + w * (t[i].pp - t[i - 1].pp), t[i - 1].mf + w * (t[i].mf - t[i - 1].mf),
+                d = DynamicsPoint{note, t[i - 1].pp + w * (t[i].pp - t[i - 1].pp), t[i - 1].mf + w * (t[i].mf - t[i - 1].mf),
                                  t[i - 1].ff + w * (t[i].ff - t[i - 1].ff)};
                 break;
             }
-    if (pegelDb <= d.pp) return 0.0;
-    if (pegelDb <= d.mf) return d.mf > d.pp ? 0.5 * (pegelDb - d.pp) / (d.mf - d.pp) : 0.5;
-    if (pegelDb >= d.ff) return 1.0;
-    return d.ff > d.mf ? 0.5 + 0.5 * (pegelDb - d.mf) / (d.ff - d.mf) : 1.0;
+    if (levelDb <= d.pp) return 0.0;
+    if (levelDb <= d.mf) return d.mf > d.pp ? 0.5 * (levelDb - d.pp) / (d.mf - d.pp) : 0.5;
+    if (levelDb >= d.ff) return 1.0;
+    return d.ff > d.mf ? 0.5 + 0.5 * (levelDb - d.mf) / (d.ff - d.mf) : 1.0;
 }
 
-int teiltonAn(const BlechSpiel& s, int note)
+int partialAt(const BrassPerformance& s, int note)
 {
-    if (!spielbar(s, note)) return 0;
-    for (const Taste& t : s.tasten)
-        if (t.note == note && t.naturton > 0) return t.naturton;
-    if (s.rohrGrundHz <= 0.0) return 0;
-    const double zusatz = s.zugJeNote.points.empty() ? 0.0 : std::max(0.0, lin(s.zugJeNote, note));
-    const double f = 1.0 / (1.0 / s.rohrGrundHz + 2.0 * zusatz / s.luft().schall);
-    return std::max(1, static_cast<int>(std::lround(zieltonHz(s, note) / f)));
+    if (!playable(s, note)) return 0;
+    for (const Key& t : s.keys)
+        if (t.note == note && t.naturalTone > 0) return t.naturalTone;
+    if (s.tubeFundamentalHz <= 0.0) return 0;
+    const double extra = s.slidePerNote.points.empty() ? 0.0 : std::max(0.0, lin(s.slidePerNote, note));
+    const double f = 1.0 / (1.0 / s.tubeFundamentalHz + 2.0 * extra / s.air().speedOfSound);
+    return std::max(1, static_cast<int>(std::lround(targetToneHz(s, note) / f)));
 }
 
-double streuungCent(const BlechSpiel& s, int note)
+double spreadCent(const BrassPerformance& s, int note)
 {
-    if (s.streuung.empty()) return 0.0;
-    const int n = teiltonAn(s, note);
+    if (s.spread.empty()) return 0.0;
+    const int n = partialAt(s, note);
     if (n <= 0) return 0.0;
-    std::vector<StreuPunkt> t = s.streuung;
-    std::sort(t.begin(), t.end(), [](const StreuPunkt& a, const StreuPunkt& b) { return a.teilton < b.teilton; });
-    if (n <= t.front().teilton) return t.front().cent;
-    if (n >= t.back().teilton) return t.back().cent;
+    std::vector<SpreadPoint> t = s.spread;
+    std::sort(t.begin(), t.end(), [](const SpreadPoint& a, const SpreadPoint& b) { return a.partial < b.partial; });
+    if (n <= t.front().partial) return t.front().cent;
+    if (n >= t.back().partial) return t.back().cent;
     for (std::size_t i = 1; i < t.size(); ++i)
-        if (n <= t[i].teilton)
+        if (n <= t[i].partial)
         {
-            if (t[i].teilton == t[i - 1].teilton) return t[i].cent;
-            const double w = static_cast<double>(n - t[i - 1].teilton) / (t[i].teilton - t[i - 1].teilton);
+            if (t[i].partial == t[i - 1].partial) return t[i].cent;
+            const double w = static_cast<double>(n - t[i - 1].partial) / (t[i].partial - t[i - 1].partial);
             return t[i - 1].cent + w * (t[i].cent - t[i - 1].cent);
         }
     return t.back().cent;
 }
 
-double streuungAufLippe(const BlechSpiel& s, int note)
+double spreadOnLip(const BrassPerformance& s, int note)
 {
-    const double sd = streuungCent(s, note);
+    const double sd = spreadCent(s, note);
     if (sd <= 0.0) return 0.0;
-    const double anteil = s.lippenAnteilJeNote.points.empty() ? 1.0 : std::abs(lin(s.lippenAnteilJeNote, note));
-    return anteil * kStreuungLippeMaxCent > sd ? sd / anteil : kStreuungLippeMaxCent;
+    const double share = s.lipSharePerNote.points.empty() ? 1.0 : std::abs(lin(s.lipSharePerNote, note));
+    return share * kSpreadLipMaxCent > sd ? sd / share : kSpreadLipMaxCent;
 }
 
-bool spielbar(const BlechSpiel& s, int note)
+bool playable(const BrassPerformance& s, int note)
 {
-    if (s.tasten.empty()) return note >= s.noteMin && note <= s.noteMax;
-    return std::any_of(s.tasten.begin(), s.tasten.end(), [&](const Taste& t) { return t.note == note; });
+    if (s.keys.empty()) return note >= s.noteMin && note <= s.noteMax;
+    return std::any_of(s.keys.begin(), s.keys.end(), [&](const Key& t) { return t.note == note; });
 }
 
-double zieltonHz(const BlechSpiel& s, int note)
+double targetToneHz(const BrassPerformance& s, int note)
 {
-    for (const Taste& t : s.tasten)
-        if (t.note == note && t.naturton > 0) return t.naturton * s.naturGrundHz;
+    for (const Key& t : s.keys)
+        if (t.note == note && t.naturalTone > 0) return t.naturalTone * s.naturalFundamentalHz;
     return 440.0 * std::exp2((note - 69) / 12.0);
 }
 
-double ruhespalt(const BlechSpiel& s, double lippeHz)
+double restGap(const BrassPerformance& s, double lipHz)
 {
-    if (s.lippeSpaltBeiHz <= 0.0 || lippeHz <= 0.0) return s.lippeSpaltM;
-    if (s.lippeSpaltExponent == -1.0) return s.lippeSpaltM * s.lippeSpaltBeiHz / lippeHz;
-    return s.lippeSpaltM * std::pow(lippeHz / s.lippeSpaltBeiHz, s.lippeSpaltExponent);
+    if (s.lipGapAtHz <= 0.0 || lipHz <= 0.0) return s.lipGapM;
+    if (s.lipGapExponent == -1.0) return s.lipGapM * s.lipGapAtHz / lipHz;
+    return s.lipGapM * std::pow(lipHz / s.lipGapAtHz, s.lipGapExponent);
 }
 
-double lippenMasse(const BlechSpiel& s, double lippeHz)
+double lipMass(const BrassPerformance& s, double lipHz)
 {
-    if (s.lippeMasseBeiHz <= 0.0 || s.lippeMasseExponent == 0.0 || lippeHz <= 0.0) return s.lippeMasseJeFlaeche;
-    return s.lippeMasseJeFlaeche * std::pow(lippeHz / s.lippeMasseBeiHz, s.lippeMasseExponent);
+    if (s.lipMassAtHz <= 0.0 || s.lipMassExponent == 0.0 || lipHz <= 0.0) return s.lipMassPerArea;
+    return s.lipMassPerArea * std::pow(lipHz / s.lipMassAtHz, s.lipMassExponent);
 }
 
-double querGesetz(double staerke, double beiHz, double exponent, double hoechstens, double rundung, double lippeHz)
+double transverseLaw(double strength, double atHz, double exponent, double maximum, double rounding, double lipHz)
 {
-    const double x = staerke * std::pow(lippeHz / beiHz, exponent);
-    if (rundung <= 0.0) return std::min(hoechstens, x);
-    if (x <= 0.0 || hoechstens <= 0.0) return 0.0;
-    return hoechstens * std::pow(1.0 + std::pow(hoechstens / x, rundung), -1.0 / rundung);
+    const double x = strength * std::pow(lipHz / atHz, exponent);
+    if (rounding <= 0.0) return std::min(maximum, x);
+    if (x <= 0.0 || maximum <= 0.0) return 0.0;
+    return maximum * std::pow(1.0 + std::pow(maximum / x, rounding), -1.0 / rounding);
 }
 
-double querStaerke(const BlechSpiel& s, double lippeHz)
+double transverseStrength(const BrassPerformance& s, double lipHz)
 {
-    if (s.lippeQuerBeiHz <= 0.0 || lippeHz <= 0.0) return s.lippeQuerStaerke;
-    return querGesetz(s.lippeQuerStaerke, s.lippeQuerBeiHz, s.lippeQuerExponent, s.lippeQuerHoechstens, s.lippeQuerRundung, lippeHz);
+    if (s.lipTransverseAtHz <= 0.0 || lipHz <= 0.0) return s.lipTransverseStrength;
+    return transverseLaw(s.lipTransverseStrength, s.lipTransverseAtHz, s.lipTransverseExponent, s.lipTransverseMax, s.lipTransverseRounding, lipHz);
 }
 
-double betaWirksam(const BlechSpiel& s, double zusatzM)
+double effectiveBeta(const BrassPerformance& s, double extraM)
 {
-    return betaMit(s, festesPotential(s), zusatzM);
+    return betaWith(s, fixedPotential(s), extraM);
 }
 
-double blasdruck(const BlechSpiel& s, int note, double expression)
+double blowingPressure(const BrassPerformance& s, int note, double expression)
 {
     const int n = std::clamp(note, s.noteMin, s.noteMax);
-    const bool mitEnde = !s.endeJeNote.points.empty();
-    return druckAusSchwelle(s, schwelleBei(s, n), mitEnde, mitEnde ? valueAtNote(s.endeJeNote, n, Scale::Logarithmic) : 0.0, expression);
+    const bool withEnd = !s.endPerNote.points.empty();
+    return pressureFromThreshold(s, thresholdAt(s, n), withEnd, withEnd ? valueAtNote(s.endPerNote, n, Scale::Logarithmic) : 0.0, expression);
 }
 
-dynamik::AnStufe stufeBei(const BlechSpiel& s, int note, double stufeDb)
+dynamics::AtLevel levelAt(const BrassPerformance& s, int note, double velocityLevelDb)
 {
-    return dynamik::anStufe(s.staerkeJeStufe, s.dynamikDb, std::clamp(note, s.noteMin, s.noteMax), stufeDb);
+    return dynamics::atLevel(s.strengthPerLevel, s.dynamicsDb, std::clamp(note, s.noteMin, s.noteMax), velocityLevelDb);
 }
 
-dynamik::AnStufe stufeMitFaktor(const BlechSpiel& s, int note, double stufeDb, double faktor)
+dynamics::AtLevel levelWithFactor(const BrassPerformance& s, int note, double velocityLevelDb, double factor)
 {
     // XB1 a (S296): auch unter 1 auf der Stufe in dB (bis S295 dort die Staerke mal dem Faktor, AT3-2 a)
-    return dynamik::anStufeMitFaktor(s.staerkeJeStufe, s.dynamikDb, std::clamp(note, s.noteMin, s.noteMax), stufeDb,
-                                     std::clamp(faktor, 0.0, kAtemFaktorMax));
+    return dynamics::atLevelWithFactor(s.strengthPerLevel, s.dynamicsDb, std::clamp(note, s.noteMin, s.noteMax), velocityLevelDb,
+                                     std::clamp(factor, 0.0, kBreathFactorMax));
 }
 
-Bohrung ganzeBohrung(const BlechSpiel& s, double zusatzM) { return core_models::ganzeBohrung(s.bohrung, zusatzM); }
+Bore wholeBore(const BrassPerformance& s, double extraM) { return core_models::wholeBore(s.bore, extraM); }
 
-double handZeitS(const BlechSpiel& s, double aenderungM)
+double handTimeS(const BrassPerformance& s, double changeM)
 {
-    return 2.0 * std::sqrt(0.5 * std::abs(aenderungM) / std::max(1e-3, s.handBeschleunigung));
+    return 2.0 * std::sqrt(0.5 * std::abs(changeM) / std::max(1e-3, s.handAcceleration));
 }
 
 namespace
@@ -867,160 +867,160 @@ namespace
 
 /// 34m-10h-2: aus der Bindung je Glied Stoss und Glissando; ein *Slide* am Zug setzt Lage und Lippe des Glieds (Kopf von
 /// `Blech.hpp`).
-void bindeGlieder(const BlechSpiel& s, const BlechAnschlag& a, BlechSteuerung& st)
+void slurMembers(const BrassPerformance& s, const BrassStroke& a, BrassController& st)
 {
-    const bool zug = s.resonator == Resonator::Schleife && s.zugMaxM > 0.0;
-    const double laengeGanz = laenge(s.bohrung.eingang) + s.bohrung.zylinderLaengeM + laenge(s.bohrung.rest);
-    const bool je = a.jeGlied.size() == a.kette.size();
-    st.wechsel.assign(a.kette.size(), Gliedwechsel{});
-    st.wechsel.front().lippeNote = a.kette.front().note;
-    int teilton = teiltonAn(s, a.kette.front().note);  // auf dem das laufende Glied klingt
-    for (std::size_t k = 1; k < a.kette.size(); ++k)
+    const bool tension = s.resonator == Resonator::Loop && s.slideMaxM > 0.0;
+    const double wholeLength = length(s.bore.input) + s.bore.cylinderLengthM + length(s.bore.rest);
+    const bool je = a.perLink.size() == a.chain.size();
+    st.changes.assign(a.chain.size(), LinkChange{});
+    st.changes.front().lipNote = a.chain.front().note;
+    int partial = partialAt(s, a.chain.front().note);  // auf dem das laufende Glied klingt
+    for (std::size_t k = 1; k < a.chain.size(); ++k)
     {
-        const Glied &g = a.kette[k], &vor = a.kette[k - 1];
-        Gliedwechsel& w = st.wechsel[k];
-        w.lippeNote = g.note;
-        const int gestimmt = teiltonAn(s, g.note);
-        const double halbtoene = std::abs(12.0 * std::log2(g.hz / vor.hz));
-        bool gleitet = g.bindung == Slur::Slide && halbtoene > 0.0;
-        bool ausweichlage = false;
-        if (gleitet && zug && gestimmt != teilton)
+        const ChainLink &g = a.chain[k], &before = a.chain[k - 1];
+        LinkChange& w = st.changes[k];
+        w.lipNote = g.note;
+        const int tuned = partialAt(s, g.note);
+        const double semitones = std::abs(12.0 * std::log2(g.hz / before.hz));
+        bool glides = g.slur == Slur::Slide && semitones > 0.0;
+        bool alternatePosition = false;
+        if (glides && tension && tuned != partial)
         {
-            const double z = st.zusatz[k - 1] + (laengeGanz + st.zusatz[k - 1]) * (vor.hz / g.hz - 1.0);
-            ausweichlage = gleitet = z >= 0.0 && z <= s.zugMaxM;
-            if (ausweichlage)
+            const double z = st.extra[k - 1] + (wholeLength + st.extra[k - 1]) * (before.hz / g.hz - 1.0);
+            alternatePosition = glides = z >= 0.0 && z <= s.slideMaxM;
+            if (alternatePosition)
             {
-                st.zusatz[k] = z;
-                w.lippeNote = st.wechsel[k - 1].lippeNote;
-                st.lippeJeNote[k] = lippeAn(s, std::clamp(w.lippeNote, s.noteMin, s.noteMax), je ? a.jeGlied[k].expression : a.expression);
+                st.extra[k] = z;
+                w.lipNote = st.changes[k - 1].lipNote;
+                st.lipPerNote[k] = lipAt(s, std::clamp(w.lipNote, s.noteMin, s.noteMax), je ? a.perLink[k].expression : a.expression);
             }
         }
-        if (!ausweichlage) teilton = gestimmt;
-        const double weg = st.zusatz[k] - st.zusatz[k - 1];
-        if (gleitet)
-            w.gleitenS = std::min(g.abS - vor.abS, std::max(s.glissandoS * halbtoene, zug ? handZeitS(s, weg) : 0.0));
+        if (!alternatePosition) partial = tuned;
+        const double displacement = st.extra[k] - st.extra[k - 1];
+        if (glides)
+            w.glideS = std::min(g.abS - before.abS, std::max(s.glissandoS * semitones, tension ? handTimeS(s, displacement) : 0.0));
         else
         {
-            const bool laeuft = zug && std::abs(1200.0 * std::log2((laengeGanz + st.zusatz[k]) / (laengeGanz + st.zusatz[k - 1]))) > kZugLaeuftCent;
-            w.stoss = std::max(g.bindung == Slur::Soft ? s.stossTiefe : 0.0, laeuft ? s.legatoStossTiefe : 0.0);
+            const bool running = tension && std::abs(1200.0 * std::log2((wholeLength + st.extra[k]) / (wholeLength + st.extra[k - 1]))) > kSlideRunningCent;
+            w.tonguing = std::max(g.slur == Slur::Soft ? s.tonguingDepth : 0.0, running ? s.legatoTonguingDepth : 0.0);
         }
     }
 }
 
 }  // namespace
 
-BlechSteuerung steuerungAus(const BlechSpiel& s, const BlechAnschlag& a)
+BrassController controllerFrom(const BrassPerformance& s, const BrassStroke& a)
 {
-    BlechSteuerung st;
-    const bool je = a.jeGlied.size() == a.kette.size();  // 34m-10h-1: jedes Glied mit seiner Staerke
-    for (std::size_t i = 0; i < a.kette.size(); ++i)
+    BrassController st;
+    const bool je = a.perLink.size() == a.chain.size();  // 34m-10h-1: jedes Glied mit seiner Staerke
+    for (std::size_t i = 0; i < a.chain.size(); ++i)
     {
-        const int n = std::clamp(a.kette[i].note, s.noteMin, s.noteMax);
-        st.lippeJeNote.push_back(lippeAn(s, n, je ? a.jeGlied[i].expression : a.expression));
-        st.zusatz.push_back(std::clamp(lin(s.zugJeNote, n), 0.0, std::max(s.zugMaxM, 10.0)));
+        const int n = std::clamp(a.chain[i].note, s.noteMin, s.noteMax);
+        st.lipPerNote.push_back(lipAt(s, n, je ? a.perLink[i].expression : a.expression));
+        st.extra.push_back(std::clamp(lin(s.slidePerNote, n), 0.0, std::max(s.slideMaxM, 10.0)));
     }
-    if (a.kette.size() > 1) bindeGlieder(s, a, st);
-    if (!a.kette.empty()) st.lippeAnfang = oeffnungAn(s, std::clamp(a.kette.front().note, s.noteMin, s.noteMax), a.expression);
+    if (a.chain.size() > 1) slurMembers(s, a, st);
+    if (!a.chain.empty()) st.lipStart = openingAt(s, std::clamp(a.chain.front().note, s.noteMin, s.noteMax), a.expression);
     return st;
 }
 
-void rechneBlechTon(const BlechSpiel& s, const BlechAnschlag& a, std::vector<float>& mono, std::int64_t frames, BlechInnen* innen)
+void computeBrassTone(const BrassPerformance& s, const BrassStroke& a, std::vector<float>& mono, std::int64_t frames, BrassInner* inner)
 {
-    simuliere(s, a, steuerungAus(s, a), mono, frames, innen);
+    simulate(s, a, controllerFrom(s, a), mono, frames, inner);
 }
 
-void rechneBlechTonGesteuert(const BlechSpiel& s, const BlechAnschlag& a, const BlechSteuerung& st, std::vector<float>& mono,
-                             std::int64_t frames, BlechInnen* innen)
+void computeBrassToneControlled(const BrassPerformance& s, const BrassStroke& a, const BrassController& st, std::vector<float>& mono,
+                             std::int64_t frames, BrassInner* inner)
 {
-    if (st.lippeJeNote.size() < a.kette.size() || st.zusatz.size() < a.kette.size())
+    if (st.lipPerNote.size() < a.chain.size() || st.extra.size() < a.chain.size())
     {
         mono.assign(static_cast<std::size_t>(std::max<std::int64_t>(0, frames)), 0.0f);
         return;
     }
-    simuliere(s, a, st, mono, frames, innen);
+    simulate(s, a, st, mono, frames, inner);
 }
 
-std::vector<double> registerSpitzen(const BlechSpiel& s, double zusatzM, double bisHz)
+std::vector<double> registerPeaks(const BrassPerformance& s, double extraM, double toHz)
 {
-    const Luft luft = s.luft();
-    const Bohrung b = ganzeBohrung(s, zusatzM);
-    const auto betrag = [&](double hz) { return std::abs(eingangsImpedanz(b, hz, luft)); };
-    std::vector<double> spitzen;
-    const double schritt = 0.5;
-    double y0 = betrag(schritt), y1 = betrag(2 * schritt);
-    for (double f = 3 * schritt; f <= bisHz; f += schritt)
+    const Air air = s.air();
+    const Bore b = wholeBore(s, extraM);
+    const auto magnitude = [&](double hz) { return std::abs(inputImpedance(b, hz, air)); };
+    std::vector<double> peaks;
+    const double step = 0.5;
+    double y0 = magnitude(step), y1 = magnitude(2 * step);
+    for (double f = 3 * step; f <= toHz; f += step)
     {
-        const double y2 = betrag(f);
+        const double y2 = magnitude(f);
         if (y1 > y0 && y1 >= y2)
         {
             const double d = 0.5 * (y0 - y2) / (y0 - 2.0 * y1 + y2);
-            spitzen.push_back(f - schritt + d * schritt);
+            peaks.push_back(f - step + d * step);
         }
         y0 = y1;
         y1 = y2;
     }
-    return spitzen;
+    return peaks;
 }
 
-Complex impedanzImKern(const BlechSpiel& s, double zusatzM, double hz, int daempfer)
+Complex impedanceInCore(const BrassPerformance& s, double extraM, double hz, int damper)
 {
-    const std::shared_ptr<const BlechVorbereitet> vb = vorbereitetVon(s);
-    if (s.resonator == Resonator::Modal) return vb->impedanz.bei(hz);
-    const auto i = static_cast<std::size_t>(daempfer >= 0 && daempfer < static_cast<int>(s.daempfer.size()) ? daempfer + 1 : 0);
-    const double w = vb->zusatzGanzM > 0.0 ? std::clamp(zusatzM / vb->zusatzGanzM, 0.0, 1.0) : 0.0;
-    return schleifenImpedanz(vb->glied, vb->zu[i], vb->zusatzGanzM > 0.0 ? vb->ganz[i] : SchleifenFilter{}, w,
-                             s.bohrung.zylinderLaengeM + zusatzM, hz, kVorbereitetRate, s.luft());
+    const std::shared_ptr<const BrassPrepared> vb = preparedOf(s);
+    if (s.resonator == Resonator::Modal) return vb->impedance.at(hz);
+    const auto i = static_cast<std::size_t>(damper >= 0 && damper < static_cast<int>(s.dampers.size()) ? damper + 1 : 0);
+    const double w = vb->extraWholeM > 0.0 ? std::clamp(extraM / vb->extraWholeM, 0.0, 1.0) : 0.0;
+    return loopImpedance(vb->term, vb->zu[i], vb->extraWholeM > 0.0 ? vb->whole[i] : LoopFilter{}, w,
+                             s.bore.cylinderLengthM + extraM, hz, kPreparedRate, s.air());
 }
 
 namespace
 {
 
-std::shared_ptr<BlechVorbereitet> bereiteBei(const BlechSpiel& s, int rate)
+std::shared_ptr<BrassPrepared> prepareAt(const BrassPerformance& s, int rate)
 {
-    auto vb = std::make_shared<BlechVorbereitet>();
+    auto vb = std::make_shared<BrassPrepared>();
     vb->rate = rate;
-    const Luft luft = s.luft();
+    const Air air = s.air();
     if (s.resonator == Resonator::Modal)
     {
-        const Bohrung b = ganzeBohrung(s, 0.0);
-        const std::vector<UebertragungsPol> pole = poleAusUebertragung(b, kAusgangPoleBisHz, 0.25, luft);
-        std::vector<UebertragungsPol> unten(pole.begin(), pole.begin() + static_cast<std::ptrdiff_t>(std::min<std::size_t>(pole.size(), std::max(1, s.modalPole))));
-        std::vector<UebertragungsPol> bank;
-        for (const UebertragungsPol& p : pole)
-            if (p.hz < kAusgangPoleBisHz) bank.push_back(p);
-        if (!unten.empty())
+        const Bore b = wholeBore(s, 0.0);
+        const std::vector<TransferPole> pole = polesFromTransfer(b, kOutputPolesToHz, 0.25, air);
+        std::vector<TransferPole> bottom(pole.begin(), pole.begin() + static_cast<std::ptrdiff_t>(std::min<std::size_t>(pole.size(), std::max(1, s.modalPole))));
+        std::vector<TransferPole> bank;
+        for (const TransferPole& p : pole)
+            if (p.hz < kOutputPolesToHz) bank.push_back(p);
+        if (!bottom.empty())
         {
-            const auto z = [&](double f) { return eingangsImpedanz(b, f, luft); };
-            const double rest = mittlererRealteil(z, unten.back().hz, kImpedanzRestBisHz);
-            vb->impedanz = passeResiduenMitHochpass(unten, z, 30.0, unten.back().hz, rate, rest, kImpedanzEckeAnteil * unten.back().hz);
+            const auto z = [&](double f) { return inputImpedance(b, f, air); };
+            const double rest = meanRealPart(z, bottom.back().hz, kImpedanceResidualToHz);
+            vb->impedance = fitResidualsWithHighPass(bottom, z, 30.0, bottom.back().hz, rate, rest, kImpedanceCornerShare * bottom.back().hz);
         }
-        const AbstrahlungJeFluss ziel(b, rate, luft);
-        const auto firTakte = static_cast<std::size_t>(std::lround(kAusgangFirTakteBei48k * rate / 48000.0));
-        vb->ausgang = passeAusgang(bank, std::cref(ziel), firTakte, rate, kAusgangBisAnteilRate * rate);
+        const RadiationPerFlow target(b, rate, air);
+        const auto firTaps = static_cast<std::size_t>(std::lround(kOutputFirTapsAt48k * rate / 48000.0));
+        vb->output = fitOutput(bank, std::cref(target), firTaps, rate, kOutputToRateShare * rate);
     }
     else
     {
-        vb->glied = eingangsglied(s.bohrung.eingang, s.bohrung.zylinderRadiusM, rate, kGliedTakte, luft);
-        vb->zusatzGanzM = zusatzGanz(s);
-        std::vector<double> laengen{s.bohrung.zylinderLaengeM};
-        if (vb->zusatzGanzM > 0.0) laengen.push_back(s.bohrung.zylinderLaengeM + vb->zusatzGanzM);
-        for (int i = 0; i <= static_cast<int>(s.daempfer.size()); ++i)
+        vb->term = inputTerm(s.bore.input, s.bore.cylinderRadiusM, rate, kTermTaps, air);
+        vb->extraWholeM = extraWhole(s);
+        std::vector<double> lengths{s.bore.cylinderLengthM};
+        if (vb->extraWholeM > 0.0) lengths.push_back(s.bore.cylinderLengthM + vb->extraWholeM);
+        for (int i = 0; i <= static_cast<int>(s.dampers.size()); ++i)
         {
-            std::vector<SchleifenFilter> f = schleifenFilterFestJe(restMitDaempfer(s, i, false), s.bohrung.zylinderRadiusM, laengen,
-                                                                   rate, kReflexionTakte, kAbstrahlungTakte, luft);
+            std::vector<LoopFilter> f = fixedLoopFiltersPerLength(remainderWithMute(s, i, false), s.bore.cylinderRadiusM, lengths,
+                                                                   rate, kReflectionTaps, kRadiationTaps, air);
             vb->zu.push_back(f.front());
-            vb->ganz.push_back(f.size() > 1 ? f[1] : SchleifenFilter{});
-            if (i > 0 && s.daempfer[static_cast<std::size_t>(i - 1)].restZu > 0.0)
+            vb->whole.push_back(f.size() > 1 ? f[1] : LoopFilter{});
+            if (i > 0 && s.dampers[static_cast<std::size_t>(i - 1)].restZu > 0.0)
             {
-                std::vector<SchleifenFilter> h = schleifenFilterFestJe(restMitDaempfer(s, i, true), s.bohrung.zylinderRadiusM, laengen,
-                                                                       rate, kReflexionTakte, kAbstrahlungTakte, luft);
+                std::vector<LoopFilter> h = fixedLoopFiltersPerLength(remainderWithMute(s, i, true), s.bore.cylinderRadiusM, lengths,
+                                                                       rate, kReflectionTaps, kRadiationTaps, air);
                 vb->handZu.push_back(h.front());
-                vb->handGanz.push_back(h.size() > 1 ? h[1] : SchleifenFilter{});
+                vb->handWhole.push_back(h.size() > 1 ? h[1] : LoopFilter{});
             }
             else
             {
                 vb->handZu.emplace_back();
-                vb->handGanz.emplace_back();
+                vb->handWhole.emplace_back();
             }
         }
     }
@@ -1029,48 +1029,48 @@ std::shared_ptr<BlechVorbereitet> bereiteBei(const BlechSpiel& s, int rate)
 
 }  // namespace
 
-void bereite(BlechSpiel& s)
+void prepare(BrassPerformance& s)
 {
-    s.vorbereitet = bereiteBei(s, kVorbereitetRate);
+    s.prepared = prepareAt(s, kPreparedRate);
 }
 
-std::shared_ptr<const BlechVorbereitet> vorbereitetBei(const BlechSpiel& s, int rate)
+std::shared_ptr<const BrassPrepared> preparedAt(const BrassPerformance& s, int rate)
 {
-    const std::shared_ptr<const BlechVorbereitet> grund = vorbereitetVon(s);
-    if (rate == grund->rate) return grund;
-    const std::lock_guard<std::mutex> sperre(grund->jeRateSperre);
-    std::shared_ptr<const BlechVorbereitet>& satz = grund->jeRate[rate];
-    if (!satz) satz = bereiteBei(s, rate);
-    return satz;
+    const std::shared_ptr<const BrassPrepared> base = preparedOf(s);
+    if (rate == base->rate) return base;
+    const std::lock_guard<std::mutex> lock(base->perRateLock);
+    std::shared_ptr<const BrassPrepared>& preparedSet = base->jeRate[rate];
+    if (!preparedSet) preparedSet = prepareAt(s, rate);
+    return preparedSet;
 }
 
-void richteBlechSpiel(BlechSpiel& s)
+void sanitizeBrassPerformance(BrassPerformance& s)
 {
-    s.lippeMasseJeFlaeche = std::clamp(s.lippeMasseJeFlaeche, 0.05, 50.0);
-    s.lippeGuete = std::clamp(s.lippeGuete, 0.3, 100.0);
-    s.lippeMasseBeiHz = std::clamp(s.lippeMasseBeiHz, 0.0, 5000.0);
-    s.lippeMasseExponent = std::clamp(s.lippeMasseExponent, -3.0, 3.0);
-    s.lippeBreiteM = std::clamp(s.lippeBreiteM, 1e-3, 0.05);
-    s.lippeSpaltM = std::clamp(s.lippeSpaltM, 0.0, 1e-2);
-    s.lippeSpaltBeiHz = std::clamp(s.lippeSpaltBeiHz, 0.0, 5000.0);
-    s.lippeSpaltExponent = std::clamp(s.lippeSpaltExponent, -3.0, 3.0);
-    s.lippeQuerStaerke = std::clamp(s.lippeQuerStaerke, 0.0, 5.0);
-    s.lippeQuerVerhaeltnis = std::clamp(s.lippeQuerVerhaeltnis, 1.01, 3.0);
-    s.lippeQuerGuete = std::clamp(s.lippeQuerGuete, 0.3, 100.0);
-    s.lippeQuerRundung = std::clamp(s.lippeQuerRundung, 0.0, 20.0);
-    s.druckHoechstPa = std::clamp(s.druckHoechstPa, 0.0, 1e5);
-    s.zugZugabe = std::clamp(s.zugZugabe, 0.0, 1.0);
-    s.zugLageCent = std::clamp(s.zugLageCent, 0.0, 200.0);
-    s.ppFaktor = std::clamp(s.ppFaktor, 1.0, 20.0);
-    s.ffFaktor = std::clamp(s.ffFaktor, s.ppFaktor, 50.0);
+    s.lipMassPerArea = std::clamp(s.lipMassPerArea, 0.05, 50.0);
+    s.lipQFactor = std::clamp(s.lipQFactor, 0.3, 100.0);
+    s.lipMassAtHz = std::clamp(s.lipMassAtHz, 0.0, 5000.0);
+    s.lipMassExponent = std::clamp(s.lipMassExponent, -3.0, 3.0);
+    s.lipWidthM = std::clamp(s.lipWidthM, 1e-3, 0.05);
+    s.lipGapM = std::clamp(s.lipGapM, 0.0, 1e-2);
+    s.lipGapAtHz = std::clamp(s.lipGapAtHz, 0.0, 5000.0);
+    s.lipGapExponent = std::clamp(s.lipGapExponent, -3.0, 3.0);
+    s.lipTransverseStrength = std::clamp(s.lipTransverseStrength, 0.0, 5.0);
+    s.lipTransverseRatio = std::clamp(s.lipTransverseRatio, 1.01, 3.0);
+    s.lipTransverseQFactor = std::clamp(s.lipTransverseQFactor, 0.3, 100.0);
+    s.lipTransverseRounding = std::clamp(s.lipTransverseRounding, 0.0, 20.0);
+    s.pressureMaxPa = std::clamp(s.pressureMaxPa, 0.0, 1e5);
+    s.slideExtra = std::clamp(s.slideExtra, 0.0, 1.0);
+    s.slidePositionCent = std::clamp(s.slidePositionCent, 0.0, 200.0);
+    s.ppFactor = std::clamp(s.ppFactor, 1.0, 20.0);
+    s.ffFactor = std::clamp(s.ffFactor, s.ppFactor, 50.0);
     s.beta = std::clamp(s.beta, 0.0, 2.0);
-    s.vokalGewicht = std::clamp(s.vokalGewicht, 0.0, 1.0);
-    s.zugMaxM = std::clamp(s.zugMaxM, 0.0, 2.0);
-    s.ventilZeitS = std::clamp(s.ventilZeitS, 0.0, 0.5);
-    s.handBeschleunigung = std::clamp(s.handBeschleunigung, 0.5, 1000.0);
-    s.stossTiefe = std::clamp(s.stossTiefe, 0.0, 1.0);
-    s.stossBreiteS = std::clamp(s.stossBreiteS, 0.005, 0.3);
-    s.legatoStossTiefe = std::clamp(s.legatoStossTiefe, 0.0, 1.0);
+    s.vowelWeight = std::clamp(s.vowelWeight, 0.0, 1.0);
+    s.slideMaxM = std::clamp(s.slideMaxM, 0.0, 2.0);
+    s.valveTimeS = std::clamp(s.valveTimeS, 0.0, 0.5);
+    s.handAcceleration = std::clamp(s.handAcceleration, 0.5, 1000.0);
+    s.tonguingDepth = std::clamp(s.tonguingDepth, 0.0, 1.0);
+    s.tonguingWidthS = std::clamp(s.tonguingWidthS, 0.005, 0.3);
+    s.legatoTonguingDepth = std::clamp(s.legatoTonguingDepth, 0.0, 1.0);
     s.glissandoS = std::clamp(s.glissandoS, 0.025, 1.0);
     s.modalPole = std::clamp(s.modalPole, 1, 256);
 }

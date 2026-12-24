@@ -81,7 +81,7 @@ StegTon rechneStegTon(const core_models::ToneCore& kern, core_models::ToneJob au
     std::int64_t naechstes = 0;    // Beginn des naechsten Fensters
     double lautestes = 0.0;
     std::int64_t ende = hoechstens;
-    const double skala = core_models::hammer::kHammerKraftBezug / core_models::hammer::kSchalldruckBezug;
+    const double skala = core_models::hammer::kHammerForceReference / core_models::hammer::kSoundPressureReference;
     const double tief = std::pow(10.0, -kStegTonTiefDb / 10.0);
 
     while (fertig < hoechstens && ende == hoechstens)

@@ -17,27 +17,27 @@
 #include <string>
 #include <vector>
 
-namespace lumi::messung
+namespace lumi::measure
 {
 
-using namespace core_models::stab;
+using namespace core_models::tonebar;
 using core_models::EvidenceLevel;
 using core_models::Curve;
 
 namespace
 {
 
-double hzVon(int note)
+double hzOf(int note)
 {
     return 440.0 * std::exp2((note - 69) / 12.0);
 }
 
-double rms(std::span<const float> werte)
+double rms(std::span<const float> values)
 {
-    if (werte.empty()) return 0.0;
+    if (values.empty()) return 0.0;
     double s = 0.0;
-    for (const float w : werte) s += static_cast<double>(w) * w;
-    return std::sqrt(s / static_cast<double>(werte.size()));
+    for (const float w : values) s += static_cast<double>(w) * w;
+    return std::sqrt(s / static_cast<double>(values.size()));
 }
 
 double dB(double x)
@@ -45,59 +45,59 @@ double dB(double x)
     return x > 0.0 ? 20.0 * std::log10(x) : -300.0;
 }
 
-Curve konstant(double wert, std::string herkunft, std::vector<std::string> quellen, const StabSpiel& s)
+Curve constant(double value, std::string origin, std::vector<std::string> sources, const ToneBarPerformance& s)
 {
-    Curve k = core_models::constantCurve(wert, EvidenceLevel::Calculation, std::move(herkunft), s.noteMin, s.noteMax);
-    k.sources = std::move(quellen);
+    Curve k = core_models::constantCurve(value, EvidenceLevel::Calculation, std::move(origin), s.noteMin, s.noteMax);
+    k.sources = std::move(sources);
     return k;
 }
 
-bool enthaelt(const std::vector<std::string>& namen, std::string_view name)
+bool contains(const std::vector<std::string>& names, std::string_view name)
 {
-    return std::find(namen.begin(), namen.end(), name) != namen.end();
+    return std::find(names.begin(), names.end(), name) != names.end();
 }
 
 }  // namespace
 
-Curve stabPartnerPegel(const StabSpiel& spiel)
+Curve toneBarPartnerLevel(const ToneBarPerformance& performance)
 {
-    if (spiel.partner == PartnerArt::Keiner || (spiel.abnahme != Abnahme::Akustisch && spiel.abnahme != Abnahme::Steg))
-        return konstant(1.0, "without effect: no acoustic partner", {"lumiviz"}, spiel);
+    if (performance.partner == PartnerArt::None || (performance.pickupPoint != PickupPoint::Acoustic && performance.pickupPoint != PickupPoint::Bridge))
+        return constant(1.0, "without effect: no acoustic partner", {"lumiviz"}, performance);
     // IC setzePartnerAbstrahl (vor normiere: Bezug 1)
-    StabSpiel s = spiel;
-    s.ausgangBezug = 1.0;
-    char ziel[96];
-    std::snprintf(ziel, sizeof ziel, "+%g dB with the partner at key %d", s.partnerZielDb, s.partnerZielNote);
-    const std::string herkunft = std::string("tuned through the model: ") + ziel + " (\"by as much as 15 dB\", Rucz & Ulveczki 2021 p. 7)";
-    StabAnschlag a;
-    a.note = s.partnerZielNote;
-    a.hz = hzVon(s.partnerZielNote);
-    a.stufe = -6;
+    ToneBarPerformance s = performance;
+    s.outputReference = 1.0;
+    char target[96];
+    std::snprintf(target, sizeof target, "+%g dB with the partner at key %d", s.partnerTargetDb, s.partnerTargetNote);
+    const std::string origin = std::string("tuned through the model: ") + target + " (\"by as much as 15 dB\", Rucz & Ulveczki 2021 p. 7)";
+    ToneBarStroke a;
+    a.note = s.partnerTargetNote;
+    a.hz = hzOf(s.partnerTargetNote);
+    a.velocityLevel = -6;
     const auto frames = static_cast<std::int64_t>(0.5 * a.rate);
-    StabSpiel ohne = s;
-    ohne.partner = PartnerArt::Keiner;
-    std::vector<float> ton;
-    rechneStabTon(ohne, a, ton, frames);
-    const double bezug = rms(ton);
-    double unten = -6.0, oben = 6.0;  // log10 des Gewichts
+    ToneBarPerformance without = s;
+    without.partner = PartnerArt::None;
+    std::vector<float> tone;
+    computeToneBarTone(without, a, tone, frames);
+    const double reference = rms(tone);
+    double bottom = -6.0, top = 6.0;  // log10 des Gewichts
     for (int i = 0; i < 40; ++i)
     {
-        pruefeAbbruch();
-        const double mitte = 0.5 * (unten + oben);
-        s.partnerAbstrahl = konstant(std::pow(10.0, mitte), herkunft, {"rucz2021"}, s);
-        rechneStabTon(s, a, ton, frames);
-        if (dB(rms(ton) / bezug) < s.partnerZielDb)
-            unten = mitte;
+        checkCancel();
+        const double center = 0.5 * (bottom + top);
+        s.partnerRadiation = constant(std::pow(10.0, center), origin, {"rucz2021"}, s);
+        computeToneBarTone(s, a, tone, frames);
+        if (dB(rms(tone) / reference) < s.partnerTargetDb)
+            bottom = center;
         else
-            oben = mitte;
+            top = center;
     }
-    return konstant(std::pow(10.0, 0.5 * (unten + oben)), herkunft, {"rucz2021"}, s);
+    return constant(std::pow(10.0, 0.5 * (bottom + top)), origin, {"rucz2021"}, s);
 }
 
-double stabSpielHz(const StabMessung& messung, int rate)
+double toneBarPlayingHz(const ToneBarMeasurement& measurement, int rate)
 {
-    if (messung.gehalten.empty()) return 0.0;
-    const Tonhoehe th = tonhoehe(messung.gehalten, rate, 30.0, 4000.0);
+    if (measurement.held.empty()) return 0.0;
+    const Pitch th = pitch(measurement.held, rate, 30.0, 4000.0);
     std::vector<double> hz;
     for (const double x : th.hz)
         if (x > 0.0) hz.push_back(x);
@@ -106,134 +106,134 @@ double stabSpielHz(const StabMessung& messung, int rate)
     return hz[hz.size() / 2];
 }
 
-BogenFenster stabBogenFenster(const StabSpiel& s)
+BowWindow toneBarBowWindow(const ToneBarPerformance& s)
 {
-    BogenFenster aus;
-    if (!s.bogen)
+    BowWindow out;
+    if (!s.bow)
     {
         for (int i = 0; i < 3; ++i)
         {
-            aus.unten[static_cast<std::size_t>(i)] = konstant(1.0, "without effect: no bow", {"lumiviz"}, s);
-            aus.oben[static_cast<std::size_t>(i)] = konstant(1.0, "without effect: no bow", {"lumiviz"}, s);
+            out.bottom[static_cast<std::size_t>(i)] = constant(1.0, "without effect: no bow", {"lumiviz"}, s);
+            out.top[static_cast<std::size_t>(i)] = constant(1.0, "without effect: no bow", {"lumiviz"}, s);
         }
-        return aus;
+        return out;
     }
     // IC stimmeBogen (Herleitung im Kopf)
-    std::vector<double> raster;
-    for (double f = 1e-2; f <= 200.0; f *= std::pow(2.0, 0.125)) raster.push_back(f);
-    std::vector<int> noten;
-    for (int n = s.noteMin; n <= s.noteMax; n += 3) noten.push_back(n);
-    if (noten.back() != s.noteMax) noten.push_back(s.noteMax);
-    const std::array<double, 3> vbs = {s.bogenVbPp, std::sqrt(s.bogenVbPp * s.bogenVbFf), s.bogenVbFf};
-    std::vector<std::array<double, 2>> fenster(3 * noten.size(), {0.0, 0.0});
-    parallelAbbrechbar(3 * noten.size(), [&](std::size_t jj) {
-        const std::size_t j = jj / 3, stufe = jj % 3;
-        const int note = noten[j];
-        const double vb = vbs[stufe];
-        std::vector<double> pegel(raster.size(), 0.0), cent(raster.size(), 1e9), haft(raster.size(), 0.0);
-        for (std::size_t i = 0; i < raster.size(); ++i)
+    std::vector<double> grid;
+    for (double f = 1e-2; f <= 200.0; f *= std::pow(2.0, 0.125)) grid.push_back(f);
+    std::vector<int> notes;
+    for (int n = s.noteMin; n <= s.noteMax; n += 3) notes.push_back(n);
+    if (notes.back() != s.noteMax) notes.push_back(s.noteMax);
+    const std::array<double, 3> vbs = {s.bowVbPp, std::sqrt(s.bowVbPp * s.bowVbFf), s.bowVbFf};
+    std::vector<std::array<double, 2>> window(3 * notes.size(), {0.0, 0.0});
+    parallelCancellable(3 * notes.size(), [&](std::size_t jj) {
+        const std::size_t j = jj / 3, velocityLevel = jj % 3;
+        const int note = notes[j];
+        const double vb = vbs[velocityLevel];
+        std::vector<double> level(grid.size(), 0.0), cent(grid.size(), 1e9), adhesion(grid.size(), 0.0);
+        for (std::size_t i = 0; i < grid.size(); ++i)
         {
-            pruefeAbbruch();
-            StabAnschlag a;
+            checkCancel();
+            ToneBarStroke a;
             a.note = note;
             a.hz = 440.0 * std::exp2((note - 69) / 12.0);
-            a.gestrichen = true;
-            a.haltenS = 0.8;
-            a.bogenKraftN = raster[i];
-            a.bogenVbMS = vb;
-            std::vector<float> ton;
-            StabMessung m;
+            a.bowed = true;
+            a.holdS = 0.8;
+            a.bowForceN = grid[i];
+            a.bowVbMS = vb;
+            std::vector<float> tone;
+            ToneBarMeasurement m;
             const auto frames = static_cast<std::int64_t>(0.8 * a.rate);
-            rechneStabTon(s, a, ton, frames, &m);
+            computeToneBarTone(s, a, tone, frames, &m);
             double e = 0.0;
-            for (std::int64_t k = frames / 2; k < frames; ++k) e += double(ton[static_cast<std::size_t>(k)]) * ton[static_cast<std::size_t>(k)];
-            pegel[i] = e;
-            const double spielHz = stabSpielHz(m, a.rate);
-            if (spielHz > 0.0) cent[i] = 1200.0 * std::log2(spielHz / (a.hz * core_models::valueAtNote(s.grundJeNote, note, core_models::Scale::Linear)));
-            haft[i] = m.haftAnteil;
+            for (std::int64_t k = frames / 2; k < frames; ++k) e += double(tone[static_cast<std::size_t>(k)]) * tone[static_cast<std::size_t>(k)];
+            level[i] = e;
+            const double playingHz = toneBarPlayingHz(m, a.rate);
+            if (playingHz > 0.0) cent[i] = 1200.0 * std::log2(playingHz / (a.hz * core_models::valueAtNote(s.fundamentalPerNote, note, core_models::Scale::Linear)));
+            adhesion[i] = m.stickShare;
         }
-        std::vector<bool> spielt(raster.size(), false);
-        for (std::size_t i = 0; i < raster.size(); ++i)
-            spielt[i] = pegel[i] > 100.0 * pegel[0] && std::abs(cent[i]) < 15.0 && haft[i] > 0.05 && haft[i] < 0.98;
-        std::size_t besterA = 0, besteL = 0;
-        for (std::size_t i = 0; i < raster.size();)
+        std::vector<bool> isPlaying(grid.size(), false);
+        for (std::size_t i = 0; i < grid.size(); ++i)
+            isPlaying[i] = level[i] > 100.0 * level[0] && std::abs(cent[i]) < 15.0 && adhesion[i] > 0.05 && adhesion[i] < 0.98;
+        std::size_t bestA = 0, bestL = 0;
+        for (std::size_t i = 0; i < grid.size();)
         {
-            if (!spielt[i])
+            if (!isPlaying[i])
             {
                 ++i;
                 continue;
             }
             std::size_t k = i;
-            while (k < raster.size() && spielt[k]) ++k;
-            if (k - i > besteL)
+            while (k < grid.size() && isPlaying[k]) ++k;
+            if (k - i > bestL)
             {
-                besteL = k - i;
-                besterA = i;
+                bestL = k - i;
+                bestA = i;
             }
             i = k;
         }
-        if (besteL == 0) return;
-        std::size_t lo = besterA, hi = besterA + besteL - 1;
-        if (besteL >= 4)
+        if (bestL == 0) return;
+        std::size_t lo = bestA, hi = bestA + bestL - 1;
+        if (bestL >= 4)
         {
             ++lo;
             --hi;
         }
-        fenster[jj] = {raster[lo], raster[hi]};
+        window[jj] = {grid[lo], grid[hi]};
     });
-    for (std::size_t stufe = 0; stufe < 3; ++stufe)
+    for (std::size_t velocityLevel = 0; velocityLevel < 3; ++velocityLevel)
         for (int q = 0; q < 2; ++q)
         {
             Curve k;
             k.evidenceLevel = EvidenceLevel::Calculation;
             k.origin = "window of the bow force at the model (tuner): starts (+20 dB), +-15 cent at f_1, sticking 5-98 %";
             k.sources = {"lumiviz"};
-            for (std::size_t j = 0; j < noten.size(); ++j)
+            for (std::size_t j = 0; j < notes.size(); ++j)
             {
-                const double w = fenster[3 * j + stufe][static_cast<std::size_t>(q)];
-                if (w > 0.0) k.points.push_back({noten[j], w});
+                const double w = window[3 * j + velocityLevel][static_cast<std::size_t>(q)];
+                if (w > 0.0) k.points.push_back({notes[j], w});
             }
-            (q == 0 ? aus.unten : aus.oben)[stufe] = k;
+            (q == 0 ? out.bottom : out.top)[velocityLevel] = k;
         }
-    return aus;
+    return out;
 }
 
-Stimmer stabStimmer()
+Tuner toneBarTuner()
 {
-    return Stimmer{std::string(kKernName), [](const core_models::Factory& fabrik, const core_models::Values& werte, const std::vector<std::string>& namen) {
-                       StabSpiel s = spielAus(werte);
-                       GestimmteWerte aus;
+    return Tuner{std::string(kCoreName), [](const core_models::Factory& factory, const core_models::Values& values, const std::vector<std::string>& names) {
+                       ToneBarPerformance s = performanceFrom(values);
+                       TunedValues out;
                        // KS2 a: zuerst der Pegel des Partners, die Fenster nehmen ihn
-                       if (enthaelt(namen, kPartnerPegel))
+                       if (contains(names, kPartnerLevel))
                        {
-                           s.partnerAbstrahl = stabPartnerPegel(s);
-                           aus.emplace_back(std::string(kPartnerPegel), s.partnerAbstrahl);
+                           s.partnerRadiation = toneBarPartnerLevel(s);
+                           out.emplace_back(std::string(kPartnerLevel), s.partnerRadiation);
                        }
-                       bool fensterNeu = false;
-                       for (int i = 0; i < 3; ++i) fensterNeu = fensterNeu || enthaelt(namen, kBogenUnten[i]) || enthaelt(namen, kBogenOben[i]);
-                       if (!fensterNeu) return aus;
+                       bool windowRenewed = false;
+                       for (int i = 0; i < 3; ++i) windowRenewed = windowRenewed || contains(names, kBowLow[i]) || contains(names, kBowHigh[i]);
+                       if (!windowRenewed) return out;
                        // IC: die Fenster nach normiere — mit dem Bezug des Spiels, der zu diesem Pegel gehoert
-                       if (s.bogen)
+                       if (s.bow)
                        {
-                           core_models::Values w = werte;
-                           w.set(std::string(kPartnerPegel), s.partnerAbstrahl);
+                           core_models::Values w = values;
+                           w.set(std::string(kPartnerLevel), s.partnerRadiation);
                            // die Probe des Bezugs ist angeschlagen: die Fenster wirken dort nicht — fehlen sie (beim
                            // ersten Stimmen), steht ein Platzhalter, damit die Tafel die Werte annimmt
                            for (int i = 0; i < 3; ++i)
-                               for (const std::string_view n : {kBogenUnten[i], kBogenOben[i]})
-                                   if (const core_models::Value* alt = w.find(n); alt == nullptr || !std::holds_alternative<Curve>(*alt) ||
-                                                                           std::get<Curve>(*alt).points.empty())
-                                       w.set(std::string(n), konstant(1.0, "placeholder", {"lumiviz"}, s));
-                           const double bezug = core_models::normalizeByTable(fabrik, kKernName, w);
-                           s.ausgangBezug = bezug > 0.0 ? bezug : 1.0;
+                               for (const std::string_view n : {kBowLow[i], kBowHigh[i]})
+                                   if (const core_models::Value* old = w.find(n); old == nullptr || !std::holds_alternative<Curve>(*old) ||
+                                                                           std::get<Curve>(*old).points.empty())
+                                       w.set(std::string(n), constant(1.0, "placeholder", {"lumiviz"}, s));
+                           const double reference = core_models::normalizeByTable(factory, kCoreName, w);
+                           s.outputReference = reference > 0.0 ? reference : 1.0;
                        }
-                       const BogenFenster f = stabBogenFenster(s);
+                       const BowWindow f = toneBarBowWindow(s);
                        for (int i = 0; i < 3; ++i)
                        {
-                           if (enthaelt(namen, kBogenUnten[i])) aus.emplace_back(std::string(kBogenUnten[i]), f.unten[static_cast<std::size_t>(i)]);
-                           if (enthaelt(namen, kBogenOben[i])) aus.emplace_back(std::string(kBogenOben[i]), f.oben[static_cast<std::size_t>(i)]);
+                           if (contains(names, kBowLow[i])) out.emplace_back(std::string(kBowLow[i]), f.bottom[static_cast<std::size_t>(i)]);
+                           if (contains(names, kBowHigh[i])) out.emplace_back(std::string(kBowHigh[i]), f.top[static_cast<std::size_t>(i)]);
                        }
-                       return aus;
+                       return out;
                    }};
 }
 

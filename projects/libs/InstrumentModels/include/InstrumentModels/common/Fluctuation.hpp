@@ -33,63 +33,63 @@ namespace lumi::core_models
 {
 
 /// Eine Zufallsfolge aus einer Saat: gleichverteilt (0, 1) und normalverteilt N(0, 1).
-class Zufallsfolge
+class RandomSequence
 {
 public:
-    explicit Zufallsfolge(std::uint64_t saat);
+    explicit RandomSequence(std::uint64_t seed);
     /// gleichverteilt in (0, 1), nie 0
-    [[nodiscard]] double gleich();
+    [[nodiscard]] double uniform();
     /// normalverteilt N(0, 1) (Box–Muller, je zwei Werte aus einem Paar)
     [[nodiscard]] double normal();
 
 private:
-    std::uint64_t m_zustand;
-    bool m_hatZweiten = false;
-    double m_zweiter = 0.0;
+    std::uint64_t m_state;
+    bool m_hasSecond = false;
+    double m_second = 0.0;
 };
 
 /// Zwei langsame Zufallsprozesse (Ornstein-Uhlenbeck, Varianz 1) mit gemeinsamer Ecke.
-class Schwankung
+class Fluctuation
 {
 public:
     /// Startwerte aus der Folge (im stationaeren Zustand, Varianz 1).
-    explicit Schwankung(Zufallsfolge& folge);
+    explicit Fluctuation(RandomSequence& sequence);
     /// Einen Takt der Laenge `dt` (s) bei der Ecke `eckHz`.
-    void schritt(Zufallsfolge& folge, double dt, double eckHz);
-    [[nodiscard]] double erster() const { return m_x1; }
-    [[nodiscard]] double zweiter() const { return m_x2; }
+    void step(RandomSequence& sequence, double dt, double cornerHz);
+    [[nodiscard]] double first() const { return m_x1; }
+    [[nodiscard]] double second() const { return m_x2; }
 
 private:
     double m_x1 = 0.0;
     double m_x2 = 0.0;
-    double m_von1 = 0.0, m_von2 = 0.0, m_ziel1 = 0.0, m_ziel2 = 0.0;
-    int m_zaehler = 0;
+    double m_from1 = 0.0, m_from2 = 0.0, m_target1 = 0.0, m_target2 = 0.0;
+    int m_counter = 0;
 };
 
 /// RZ8 a: so viele Takte liegen zwischen zwei Schritten der Schwankung (dazwischen linear).
-inline constexpr int kSchwankungAlle = 16;
+inline constexpr int kFluctuationInterval = 16;
 
 /// Rauschen durch einen Bandpass mit wandernder Mitte K · U, auf Varianz 1 im Band normiert.
-class Strahlrauschen
+class JetNoise
 {
 public:
     /// `rate` in Hz, `q` die Guete des Bandpasses, `jeU` die Mitte je Strahlgeschwindigkeit (Hz je m/s).
-    Strahlrauschen(double rate, double q, double jeU);
+    JetNoise(double rate, double q, double jeU);
     /// Die Strahlgeschwindigkeit dieses Takts (m/s; nur wenn der Spalt offen ist und Luft fliesst) — sie wird ueber 10 ms
     /// geglaettet und setzt die Mitte.
-    void geschwindigkeit(double u);
+    void setVelocity(double u);
     /// Der naechste Wert ξ (Varianz 1 im Band).
-    [[nodiscard]] double schritt(Zufallsfolge& folge);
+    [[nodiscard]] double step(RandomSequence& sequence);
     /// Die geglaettete Strahlgeschwindigkeit (m/s).
-    [[nodiscard]] double geglaettet() const { return m_u; }
+    [[nodiscard]] double smoothed() const { return m_u; }
 
 private:
-    void setzeMitte(double hz);
-    double m_rate, m_q, m_jeU, m_glatt;
+    void setCenter(double hz);
+    double m_rate, m_q, m_jeU, m_smooth;
     double m_u = 0.0;
     double m_b0 = 0.0, m_b2 = 0.0, m_a1 = 0.0, m_a2 = 0.0, m_norm = 1.0;
     double m_x1 = 0.0, m_x2 = 0.0, m_y1 = 0.0, m_y2 = 0.0;
-    int m_zaehler = 0;
+    int m_counter = 0;
 };
 
 }  // namespace lumi::kern

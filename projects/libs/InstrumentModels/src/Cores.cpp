@@ -19,27 +19,27 @@
 namespace lumi::core_models
 {
 
-const Factory& kerne()
+const Factory& cores()
 {
-    static const Factory eingebaut = [] {
+    static const Factory builtIn = [] {
         Factory f;
-        [[maybe_unused]] const std::vector<std::string> fehler = f.registerType(hammer::kernTyp());
-        assert(fehler.empty());
-        [[maybe_unused]] const std::vector<std::string> fehlerStab = f.registerType(stab::kernTyp());  // 34g: Klasse 4
-        assert(fehlerStab.empty());
-        [[maybe_unused]] const std::vector<std::string> fehlerTrommel = f.registerType(trommel::kernTyp());  // 34h: Klasse 5
-        assert(fehlerTrommel.empty());
-        [[maybe_unused]] const std::vector<std::string> fehlerSaite = f.registerType(saite::kernTyp());  // 34i: Klasse 1 Rest
-        assert(fehlerSaite.empty());
-        [[maybe_unused]] const std::vector<std::string> fehlerZunge = f.registerType(zunge::kernTyp());  // 34j: Klasse 10
-        assert(fehlerZunge.empty());
-        [[maybe_unused]] const std::vector<std::string> fehlerZupf = f.registerType(zupf::kernTyp());  // 34k: Klasse 2
-        assert(fehlerZupf.empty());
-        [[maybe_unused]] const std::vector<std::string> fehlerBlech = f.registerType(blech::kernTyp());  // 34m: Klasse 7
-        assert(fehlerBlech.empty());
+        [[maybe_unused]] const std::vector<std::string> errorText = f.registerType(hammer::coreType());
+        assert(errorText.empty());
+        [[maybe_unused]] const std::vector<std::string> errorsToneBar = f.registerType(tonebar::coreType());  // 34g: Klasse 4
+        assert(errorsToneBar.empty());
+        [[maybe_unused]] const std::vector<std::string> errorsDrum = f.registerType(drum::coreType());  // 34h: Klasse 5
+        assert(errorsDrum.empty());
+        [[maybe_unused]] const std::vector<std::string> errorsString = f.registerType(struckstring::coreType());  // 34i: Klasse 1 Rest
+        assert(errorsString.empty());
+        [[maybe_unused]] const std::vector<std::string> errorsReed = f.registerType(reed::coreType());  // 34j: Klasse 10
+        assert(errorsReed.empty());
+        [[maybe_unused]] const std::vector<std::string> errorsPluck = f.registerType(pluck::coreType());  // 34k: Klasse 2
+        assert(errorsPluck.empty());
+        [[maybe_unused]] const std::vector<std::string> errorsBrass = f.registerType(brass::coreType());  // 34m: Klasse 7
+        assert(errorsBrass.empty());
         return f;
     }();
-    return eingebaut;
+    return builtIn;
 }
 
 }  // namespace lumi::kern

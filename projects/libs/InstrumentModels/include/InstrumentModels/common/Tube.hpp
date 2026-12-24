@@ -46,11 +46,11 @@ namespace lumi::core_models
 
 /// Die Luft (20 °C, Meereshoehe) — Lehrbuchwerte, Belegkraft „Rechnung“: ρ = 1,2041 kg/m³, c = 343,2 m/s,
 /// η = 1,8205·10⁻⁵ Pa·s, γ = 1,4, Pr = 0,71 (offen: aus dem Gedaechtnis).
-struct Luft
+struct Air
 {
-    double dichte = 1.2041;
-    double schall = 343.2;
-    double zaehigkeit = 1.8205e-5;
+    double density = 1.2041;
+    double speedOfSound = 343.2;
+    double viscosity = 1.8205e-5;
     double gamma = 1.4;
     double prandtl = 0.71;
 };
@@ -59,20 +59,20 @@ struct Luft
 /// c = 347,23·(1 + 0,00166·ΔT) m/s, ρ = 1,1769·(1 − 0,00335·ΔT) kg/m³, η = 1,846·10⁻⁵·(1 + 0,0025·ΔT) Pa·s,
 /// √Pr = 0,8410·(1 − 0,0002·ΔT), γ = 1,4017·(1 − 0,00002·ΔT); gueltig um ±10 K). 34m-10g-2a (LF1 a, S287): die Luft in
 /// der gespielten Bohrung ist `luftBei(26.85)`; die Vorgabe `Luft{}` (20 °C, Lehrbuchwerte) bleibt, wie sie ist.
-[[nodiscard]] Luft luftBei(double celsius);
+[[nodiscard]] Air airAt(double celsius);
 
 /// Ein Abschnitt der Bohrung: Laenge und Radius am Anfang und am Ende (Kegelstumpf; gleich = Zylinder).
-struct Abschnitt
+struct Section
 {
-    double laengeM = 0.1;
-    double radiusEinM = 0.01;
-    double radiusAusM = 0.01;
+    double lengthM = 0.1;
+    double radiusInM = 0.01;
+    double radiusOutM = 0.01;
 };
 
-enum class Abschluss
+enum class Termination
 {
-    Offen,        ///< Abstrahlung ohne Flansch, Naeherung kleiner ka (Levine–Schwinger, siehe Kopf)
-    Geschlossen,  ///< starr (Resonator der Stabspiele am Boden)
+    Open,        ///< Abstrahlung ohne Flansch, Naeherung kleiner ka (Levine–Schwinger, siehe Kopf)
+    Closed,  ///< starr (Resonator der Stabspiele am Boden)
     Ideal,        ///< Druck 0 (ohne Abstrahlung, fuer analytische Tests)
     /// Abstrahlung ohne Flansch ueber den ganzen Bereich (34m-7a, LR20 a): R = −|R|·e^(−2ik·l) mit den rationalen
     /// Naeherungen von |R| und l/a nach Silva, Guillemain, Kergomard, Mallaroni & Norris 2009 (J. Sound Vib. 322,
@@ -80,110 +80,110 @@ enum class Abschluss
     /// |R| = (1 + 0,800·x) / (1 + 1,300·x + 0,266·x² + 0,0263·x³),
     /// l/a = 0,6133·(1 + 0,0599·x) / (1 + 0,238·x − 0,0153·x² + 0,00150·x³); Z_L = Z_c·(1 + R)/(1 − R).
     /// Fuer kleine ka gleich `Offen`, fuer grosse geht Z_L gegen Z_c (Herleitung S250 §9.7 Punkt 3).
-    Unbeflanscht,
+    Unflanged,
 };
 
 /// Eine Bohrung vom Eingang (Mundstueck) zum Ende.
-struct Bohrung
+struct Bore
 {
-    std::vector<Abschnitt> abschnitte;
-    Abschluss ende = Abschluss::Offen;
-    bool verluste = true;
+    std::vector<Section> sections;
+    Termination end = Termination::Open;
+    bool losses = true;
     /// Ein Daempfer am offenen Ende (Klasse 7, T3b a): ein Helmholtz-Resonator parallel zur Abstrahlung der
     /// Restflaeche — Z_D = Z_c·(1/Q + i(ω/ω_D − ω_D/ω)); 0 Hz = ohne.
-    double daempferHz = 0.0;
-    double daempferQ = 5.0;
-    double daempferRest = 1.0;
+    double muteHz = 0.0;
+    double muteQ = 5.0;
+    double muteRemainder = 1.0;
     /// Die Grenzfrequenz eines Gitters offener Tonloecher hinter dem Ende (Benade; Klasse 8 mit der wirksamen Laenge
     /// je Griff): darunter reflektiert das Ende wie offen, darueber laeuft die Welle weiter — Z_L → Z_c mit dem
     /// Gewicht x⁸/(1 + x⁸), x = f/f_c (die Form des Uebergangs ist offen; mit x⁴ daempfte der Widerstand schon die tiefen Moden); 0 Hz = ohne.
-    double gitterGrenzeHz = 0.0;
-    std::string herkunft;
+    double latticeLimitHz = 0.0;
+    std::string origin;
 };
 
 /// Die Gesamtlaenge.
-[[nodiscard]] double laenge(const Bohrung& b);
+[[nodiscard]] double length(const Bore& b);
 
 /// Die Kettenmatrix [p_ein; U_ein] = [[a, b], [c, d]]·[p_aus; U_aus] der Abschnitte (ohne Abschluss) bei f.
-struct Kettenmatrix
+struct ChainMatrix
 {
     Complex a{1.0, 0.0}, b{0.0, 0.0}, c{0.0, 0.0}, d{1.0, 0.0};
 };
-[[nodiscard]] Kettenmatrix kettenmatrix(const Bohrung& b, double hz, const Luft& luft = {});
+[[nodiscard]] ChainMatrix chainMatrix(const Bore& b, double hz, const Air& air = {});
 
 /// Die Abschlussimpedanz am Ende (offen: Levine–Schwinger genaehert; unbeflanscht: Silva u. a. 2009; geschlossen:
 /// unendlich → 1e300; ideal: 0).
-[[nodiscard]] Complex abschlussImpedanz(const Bohrung& b, double hz, const Luft& luft = {});
+[[nodiscard]] Complex terminationImpedance(const Bore& b, double hz, const Air& air = {});
 
 /// Die Wellenzahl Γ eines Zylinders mit Radius r bei f (mit Wandverlusten, wenn `verluste`).
-[[nodiscard]] Complex wellenzahl(double radiusM, double hz, const Luft& luft = {}, bool verluste = true);
+[[nodiscard]] Complex wavenumber(double radiusM, double hz, const Air& air = {}, bool losses = true);
 
 /// Die Eingangsimpedanz Z = p/U [Pa·s/m³] bei f.
-[[nodiscard]] Complex eingangsImpedanz(const Bohrung& b, double hz, const Luft& luft = {});
+[[nodiscard]] Complex inputImpedance(const Bore& b, double hz, const Air& air = {});
 
 /// Die Wellenimpedanz ρc/S am Eingang.
-[[nodiscard]] double wellenImpedanz(const Bohrung& b, const Luft& luft = {});
+[[nodiscard]] double waveImpedance(const Bore& b, const Air& air = {});
 
 /// Eine Mode der Impedanz.
-struct ImpedanzMode
+struct ImpedanceMode
 {
     double hz = 0.0;
     double q = 10.0;
-    double spitze = 0.0;  ///< |Z| bzw. |Y| an der Spitze
+    double peak = 0.0;  ///< |Z| bzw. |Y| an der Spitze
 };
 
 /// Die Spitzen der Eingangsimpedanz (`admittanz` = falsch) bzw. -admittanz (wahr) bis `bisHz`, aus einem Raster
 /// mit `schrittHz` und Nachschaerfen (Goldener Schnitt auf 10⁻⁶ Hz), Q aus der Halbwertsbreite (−3 dB).
-[[nodiscard]] std::vector<ImpedanzMode> impedanzModen(const Bohrung& b, double bisHz, bool admittanz = false,
-                                                      double schrittHz = 0.5, const Luft& luft = {});
+[[nodiscard]] std::vector<ImpedanceMode> impedanceModes(const Bore& b, double toHz, bool admittance = false,
+                                                      double stepHz = 0.5, const Air& air = {});
 
 /// Der Durchgriff D = ½·Σ C_n / rate.
-[[nodiscard]] double durchgriffAus(const std::vector<ImpedanzMode>& moden, double rate);
+[[nodiscard]] double passThroughFrom(const std::vector<ImpedanceMode>& modes, double rate);
 
 /// Dasselbe fuer eine beliebige Betragskurve (etwa die Impedanz mit einem Mundstueck parallel) von `vonHz` bis `bisHz`.
 /// `hoechstens` > 0: die Suche endet nach so vielen Moden.
-[[nodiscard]] std::vector<ImpedanzMode> modenAusBetrag(const std::function<double(double)>& betrag, double vonHz, double bisHz,
-                                                       double schrittHz = 0.5, std::size_t hoechstens = 0);
+[[nodiscard]] std::vector<ImpedanceMode> modesFromMagnitude(const std::function<double(double)>& magnitude, double fromHz, double toHz,
+                                                       double stepHz = 0.5, std::size_t maximum = 0);
 
 /// Der Rohr-Kern im Zeitbereich: Moden der Impedanz, p = p_vorher + D·u.
-class RohrKern
+class TubeCore
 {
 public:
-    RohrKern() = default;
-    RohrKern(const std::vector<ImpedanzMode>& moden, double rate);
+    TubeCore() = default;
+    TubeCore(const std::vector<ImpedanceMode>& modes, double rate);
 
     /// Der Druck aus der Vergangenheit (ohne den Fluss dieses Takts).
-    [[nodiscard]] double vorher() const;
+    [[nodiscard]] double previous() const;
     /// Der Durchgriff: so viel Druck je m³/s Fluss in diesem Takt.
-    [[nodiscard]] double durchgriff() const { return m_durchgriff; }
+    [[nodiscard]] double passThrough() const { return m_passThrough; }
     /// Den Fluss dieses Takts eintragen und einen Takt weiter.
-    void nachher(double fluss);
+    void after(double flow);
     /// Die Moden.
-    [[nodiscard]] std::size_t anzahl() const { return m_pol.size(); }
+    [[nodiscard]] std::size_t count() const { return m_pol.size(); }
     /// Ein Ausgang aus den Moden mit komplexen Gewichten je Mode: Σ 2·Re(g_n·z_n) (etwa der abgestrahlte Druck, wenn
     /// g_n das Verhaeltnis p_Abstrahlung/p_Eingang an der Mode ist).
-    [[nodiscard]] double ausgang(const std::vector<Complex>& gewichte) const;
+    [[nodiscard]] double output(const std::vector<Complex>& weights) const;
     /// Die Moden ueberblenden (Griffwechsel, Maestre 2018): die Zustaende bleiben, Pol und Gewicht gehen in
     /// `schritte` Takten linear auf die neuen ueber. Gleiche Zahl der Moden noetig, sonst sofort.
-    void blendeAuf(const std::vector<ImpedanzMode>& moden, int schritte);
+    void fadeTo(const std::vector<ImpedanceMode>& modes, int steps);
 
 private:
-    void setze(const std::vector<ImpedanzMode>& moden, std::vector<Complex>& pol, std::vector<Complex>& gewicht) const;
+    void set(const std::vector<ImpedanceMode>& modes, std::vector<Complex>& pol, std::vector<Complex>& weight) const;
     double m_rate = 48000.0;
-    std::vector<Complex> m_zustand;
+    std::vector<Complex> m_state;
     std::vector<Complex> m_pol;
-    std::vector<Complex> m_gewicht;  // C·r: so viel bringt u·Δt
-    std::vector<Complex> m_polZiel;
-    std::vector<Complex> m_gewichtZiel;
+    std::vector<Complex> m_weight;  // C·r: so viel bringt u·Δt
+    std::vector<Complex> m_targetPole;
+    std::vector<Complex> m_targetWeight;
     std::vector<Complex> m_polStart;
-    std::vector<Complex> m_gewichtStart;
-    int m_blende = 0;
-    int m_blendeSchritte = 0;
-    double m_durchgriff = 0.0;
+    std::vector<Complex> m_startWeight;
+    int m_fade = 0;
+    int m_fadeSteps = 0;
+    double m_passThrough = 0.0;
 };
 
 /// Die geschlossenen Faelle (fuer Tests): ein verlustfreier Zylinder der Laenge L, am Ende ideal offen (p = 0),
 /// hat bei geschlossenem Eingang Spitzen von Z bei f_n = (2n − 1)·c/(4L); am Ende geschlossen bei f_n = n·c/(2L).
-[[nodiscard]] double zylinderSpitzeHz(double laengeM, int n, bool endeOffen, const Luft& luft = {});
+[[nodiscard]] double cylinderPeakHz(double lengthM, int n, bool openEnd, const Air& air = {});
 
 }  // namespace lumi::kern

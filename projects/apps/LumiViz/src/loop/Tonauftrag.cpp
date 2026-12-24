@@ -135,7 +135,7 @@ void Tonauftrag::setzeFolge(const std::vector<double>& rangJeName)
         {
             std::int64_t spanne = 0;
             for (const MitschwingTon& t : fenster.toene) spanne = std::max(spanne, t.bis);
-            rang[einer] += static_cast<double>(spanne) * m_rate / core_models::hammer::kMitschwingRate;
+            rang[einer] += static_cast<double>(spanne) * m_rate / core_models::hammer::kSympatheticRate;
         }
     std::stable_sort(m_folge.begin(), m_folge.end(), [&rang](std::size_t a, std::size_t b) { return rang[a] < rang[b]; });
 }

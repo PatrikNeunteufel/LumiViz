@@ -39,22 +39,22 @@
 #include <cstddef>
 #include <vector>
 
-namespace lumi::core_models::zupf
+namespace lumi::core_models::pluck
 {
 
 /// So lange rechnet der Rest (s): der Finger nimmt ihm je Umlauf einige dB (ρ 0,3: 5,4 dB bei n = 2).
-inline constexpr double kRestDauer = 0.2;
+inline constexpr double kResidualDuration = 0.2;
 /// Die FFT des Rests im Takt des Kerns (0,34 s).
-inline constexpr std::size_t kRestLaenge = std::size_t{1} << 14;
+inline constexpr std::size_t kResidualLength = std::size_t{1} << 14;
 /// Der Hochpass des Rests (2. Ordnung, siehe Kopf), Hz.
-inline constexpr double kRestHochpassHz = 10.0;
+inline constexpr double kResidualHighPassHz = 10.0;
 /// So lange vor `kRestDauer` blendet der Rest aus (halber Kosinus), s: sein Ende ist kein Sprung.
-inline constexpr double kRestAusblenden = 0.02;
+inline constexpr double kResidualFadeOut = 0.02;
 
 /// Der Rest des Flageoletts einer Saite (siehe Kopf): die Kraft senkrecht am Stegpunkt, je Frame im Takt des Kerns ab dem
 /// Beginn der Note (der Ton setzt `vorlauf` danach ein), `kRestDauer · kKernRate` Werte. `steg` und `punkt` duerfen null
 /// sein (starrer Steg). Leer, wenn `zupf.teilton` < 2.
-[[nodiscard]] std::vector<double> flageolettRest(const umlauf::Saitenwerte& saite, double laenge, const Zupfangabe& zupf, double touch,
-                                                 const Bridge* steg, const Bridge::Point* punkt, double vorlauf);
+[[nodiscard]] std::vector<double> flageoletResidual(const roundtrip::StringValues& stringIndex, double length, const PluckSpec& pluck, double touch,
+                                                 const Bridge* bridge, const Bridge::Point* point, double preRoll);
 
 }  // namespace lumi::kern::zupf

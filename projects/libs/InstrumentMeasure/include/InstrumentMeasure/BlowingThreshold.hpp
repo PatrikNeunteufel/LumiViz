@@ -37,132 +37,132 @@
 #include <functional>
 #include <vector>
 
-namespace lumi::messung
+namespace lumi::measure
 {
 
 /// Die Lippe fuer die Analyse.
-struct LippeLinear
+struct LipLinear
 {
-    double masseJeFlaeche = 1.3;  ///< µ, kg/m²
+    double massPerArea = 1.3;  ///< µ, kg/m²
     /// 34m-10g-2b (S288): µ(f_L) = µ · (f_L / masseBeiHz)^masseExponent; 0 Hz = fest
-    double masseBeiHz = 0.0;
-    double masseExponent = 0.0;
-    double guete = 5.0;
-    double breiteM = 0.01;
-    double spaltM = 2.9e-4;       ///< Ruhespalt H (fest, wenn `spaltMalHz` 0)
-    double spaltMalHz = 0.0;      ///< > 0: H = spaltMalHz / f_L (Mattéoli u. a. 2021 nach Elliott & Bowsher 1982)
+    double massAtHz = 0.0;
+    double massExponent = 0.0;
+    double qFactor = 5.0;
+    double widthM = 0.01;
+    double gapM = 2.9e-4;       ///< Ruhespalt H (fest, wenn `spaltMalHz` 0)
+    double gapTimesHz = 0.0;      ///< > 0: H = spaltMalHz / f_L (Mattéoli u. a. 2021 nach Elliott & Bowsher 1982)
     /// Mit `spaltMalHz`: H = spaltMalHz · f_L^(−spaltExponent) (Trompete und Alphorn nach Doc u. a. 2023 Tab. II,
     /// Herleitung S250 §3.2, §3.3: 0,333 bzw. 0,608); 1 = wie oben.
-    double spaltExponent = 1.0;
+    double gapExponent = 1.0;
     /// 34m-10g (LB1-1 a): die zweite Schwingung nach innen (Cullen u. a. 2000) — K = K1 − a2 · K2 mit w2 = Verhaeltnis · w_L;
     /// Staerke 0 = ohne (die Analyse rechnet wie mit einer Schwingung)
-    double querStaerke = 0.0;
-    double querVerhaeltnis = 1.18;
-    double querGuete = 24.0;
+    double transverseStrength = 0.0;
+    double transverseRatio = 1.18;
+    double transverseQFactor = 24.0;
     /// 34m-10g-2e (LQ1 a, S291): a2 als Gesetz ueber der Lippenfrequenz, a2 · (f_L / `querBeiHz`)^Exponent, hoechstens
     /// `querHoechstens`; 0 Hz = fest
-    double querBeiHz = 0.0;
-    double querExponent = 0.0;
-    double querHoechstens = 5.0;
-    double querRundung = 0.0;  ///< 34m-10g-2d (S292): `BlechSpiel::lippeQuerRundung`; 0 = harter Knick
+    double transverseAtHz = 0.0;
+    double transverseExponent = 0.0;
+    double transverseMax = 5.0;
+    double transverseRounding = 0.0;  ///< 34m-10g-2d (S292): `BlechSpiel::lippeQuerRundung`; 0 = harter Knick
     /// 34m-10g-2a (LF1 a, S287): die Luft am Spalt (Dichte in der Stroemung nach Bernoulli); `lippeAus` nimmt die des Spiels
-    core_models::Luft luft;
+    core_models::Air air;
 };
 
 /// Die Lippe eines Spiels.
-[[nodiscard]] LippeLinear lippeAus(const core_models::blech::BlechSpiel& s);
+[[nodiscard]] LipLinear lipFrom(const core_models::brass::BrassPerformance& s);
 
 /// Die Admittanz Y = 1/Z auf einem Raster (vonHz + i·schrittHz) und der Gleichanteil der Impedanz.
-struct AdmittanzRaster
+struct AdmittanceGrid
 {
-    double vonHz = 15.0;
-    double schrittHz = 0.1;
+    double fromHz = 15.0;
+    double stepHz = 0.1;
     std::vector<core_models::Complex> y;
-    double gleichZ = 0.0;  ///< Z bei 0 Hz, Pa·s/m³ (die genaue Bohrung: 0)
+    double dcZ = 0.0;  ///< Z bei 0 Hz, Pa·s/m³ (die genaue Bohrung: 0)
 };
 
 /// Das Raster aus einer Impedanz z(f) (mit allem, was die Lippe sieht).
-[[nodiscard]] AdmittanzRaster rasterAus(const std::function<core_models::Complex(double)>& z, double vonHz, double bisHz,
-                                        double schrittHz = 0.1, double gleichZ = 0.0);
+[[nodiscard]] AdmittanceGrid gridFrom(const std::function<core_models::Complex(double)>& z, double fromHz, double toHz,
+                                        double stepHz = 0.1, double dcZ = 0.0);
 
 /// Das Raster der genauen Bohrung eines Spiels bei Zusatzlaenge `zusatzM` (das Mundstueck ist Teil der Bohrung).
-[[nodiscard]] AdmittanzRaster rasterDerBohrung(const core_models::blech::BlechSpiel& s, double zusatzM, double bisHz = 1400.0,
-                                               double schrittHz = 0.1);
+[[nodiscard]] AdmittanceGrid gridOfBore(const core_models::brass::BrassPerformance& s, double extraM, double toHz = 1400.0,
+                                               double stepHz = 0.1);
 
 /// Eine Spitze von |Z|.
-struct ImpedanzSpitze
+struct ImpedancePeak
 {
     double hz = 0.0;
-    double betrag = 0.0;  ///< |Z|, Pa·s/m³
+    double magnitude = 0.0;  ///< |Z|, Pa·s/m³
 };
 
 /// Die Spitzen von |Z| auf dem Raster (parabolisch nachgeschaerft).
-[[nodiscard]] std::vector<ImpedanzSpitze> spitzenAus(const AdmittanzRaster& r);
+[[nodiscard]] std::vector<ImpedancePeak> peaksFrom(const AdmittanceGrid& r);
 
 /// Eine Schwelle; `druckPa` 0: keine.
-struct Schwelle
+struct Threshold
 {
-    double druckPa = 0.0;   ///< Blasdruck P = Δp₀ + Z₀·U₀
+    double pressurePa = 0.0;   ///< Blasdruck P = Δp₀ + Z₀·U₀
     double hz = 0.0;        ///< Ton an der Schwelle
-    double lippeHz = 0.0;
-    double spaltM = 0.0;    ///< h₀ im Gleichgewicht
+    double lipHz = 0.0;
+    double gapM = 0.0;    ///< h₀ im Gleichgewicht
 };
 
 /// Die kleinste Schwelle bei Lippenfrequenz `lippeHz` (Ton zwischen f_L und 2,5·f_L).
-[[nodiscard]] Schwelle schwelleBei(const AdmittanzRaster& r, const LippeLinear& l, double lippeHz);
+[[nodiscard]] Threshold thresholdAt(const AdmittanceGrid& r, const LipLinear& l, double lipHz);
 
 /// Je Spitze die kleinste Schwelle ueber f_L (das Tal der U-Kurve), f_L von `lippeVonHz` in Schritten von 0,5 % bis
 /// `lippeBisHz`; zugeordnet der Spitze unter dem Ton.
-struct SchwelleDerSpitze
+struct PeakThreshold
 {
-    ImpedanzSpitze spitze;
-    Schwelle schwelle;
+    ImpedancePeak peak;
+    Threshold threshold;
 };
-[[nodiscard]] std::vector<SchwelleDerSpitze> schwelleJeSpitze(const AdmittanzRaster& r, const LippeLinear& l,
-                                                              double lippeVonHz = 30.0, double lippeBisHz = 1100.0);
+[[nodiscard]] std::vector<PeakThreshold> thresholdPerPeak(const AdmittanceGrid& r, const LipLinear& l,
+                                                              double lipFromHz = 30.0, double lipToHz = 1100.0);
 
 /// Die Impedanz, die die Lippe im Kern sieht (siehe Kopf), auf `rate` Hz.
-struct SchleifenImpedanz
+struct LoopImpedance
 {
     std::vector<core_models::Complex> z;  ///< je Bin der FFT
     double binHz = 0.0;
-    double gleichZ = 0.0;          ///< Z bei 0 Hz (die Summe der Antwort)
-    bool abgeklungen = true;       ///< falsch: die Antwort klingt in der Messzeit nicht ab (die Schleife allein ist nicht passiv)
+    double dcZ = 0.0;          ///< Z bei 0 Hz (die Summe der Antwort)
+    bool hasDecayed = true;       ///< falsch: die Antwort klingt in der Messzeit nicht ab (die Schleife allein ist nicht passiv)
     int rate = 48000;
     /// Z bei f (linear zwischen den Bins)
-    [[nodiscard]] core_models::Complex bei(double hz) const;
+    [[nodiscard]] core_models::Complex at(double hz) const;
 };
-[[nodiscard]] SchleifenImpedanz schleifenImpedanz(const core_models::blech::BlechSpiel& s, double zusatzM, int rate = 48000);
+[[nodiscard]] LoopImpedance loopImpedance(const core_models::brass::BrassPerformance& s, double extraM, int rate = 48000);
 
 /// Die Schwelle des Kerns im Zeitbereich bei Lippenfrequenz `lippeHz` (siehe Kopf), gesucht zwischen `vonPa` und `bisPa`.
-struct KernSchwelle
+struct CoreThreshold
 {
-    double druckPa = 0.0;  ///< 0: bis `bisPa` keine
+    double pressurePa = 0.0;  ///< 0: bis `bisPa` keine
     double hz = 0.0;       ///< Ton knapp ueber der Schwelle (Nulldurchgaenge im Kessel)
-    bool unterVon = false; ///< schon bei `vonPa` ueber der Schwelle
+    bool belowFrom = false; ///< schon bei `vonPa` ueber der Schwelle
 };
-[[nodiscard]] KernSchwelle kernSchwelle(const core_models::blech::BlechSpiel& s, double lippeHz, double zusatzM, double vonPa,
-                                        double bisPa, int schritte = 10);
+[[nodiscard]] CoreThreshold coreThreshold(const core_models::brass::BrassPerformance& s, double lipHz, double extraM, double fromPa,
+                                        double toPa, int steps = 10);
 
 /// Dasselbe nach dem Mass des Stimmers (Schwankung ≥ 0,3 nach 0,4 s); ohne Ton.
-[[nodiscard]] KernSchwelle stimmerSchwelle(const core_models::blech::BlechSpiel& s, double lippeHz, double zusatzM, double vonPa,
-                                           double bisPa, int schritte = 10);
+[[nodiscard]] CoreThreshold tunerThreshold(const core_models::brass::BrassPerformance& s, double lipHz, double extraM, double fromPa,
+                                           double toPa, int steps = 10);
 
 /// Ein Lauf des Kerns bei festem Druck (fuer Messfaelle): Wachstum σ (1/s) zwischen den Fenstern, Spitze–Spitze im
 /// zweiten Fenster ueber dem Blasdruck, Ton aus den Nulldurchgaengen, Druck im Kessel gemittelt.
-struct KernLauf
+struct CoreRun
 {
-    double wachstum = 0.0;
-    double schwankung = 0.0;
+    double growth = 0.0;
+    double fluctuation = 0.0;
     double hz = 0.0;
-    double kesselMittel = 0.0;
-    bool endlich = true;
-    [[nodiscard]] bool ueberSchwelle() const { return endlich && (wachstum > 0.0 || schwankung > 0.1); }
+    double cupMean = 0.0;
+    bool isFinite = true;
+    [[nodiscard]] bool isAboveThreshold() const { return isFinite && (growth > 0.0 || fluctuation > 0.1); }
 };
-[[nodiscard]] KernLauf kernLauf(const core_models::blech::BlechSpiel& s, double lippeHz, double zusatzM, double druckPa);
+[[nodiscard]] CoreRun coreRun(const core_models::brass::BrassPerformance& s, double lipHz, double extraM, double pressurePa);
 
 /// Der Druck im Kessel je Frame bei festem Druck wie in `kernLauf` (fuer Bilder in Messfaellen), `dauerS` lang.
-[[nodiscard]] std::vector<double> kesselVerlauf(const core_models::blech::BlechSpiel& s, double lippeHz, double zusatzM, double druckPa,
-                                                double dauerS);
+[[nodiscard]] std::vector<double> cupContour(const core_models::brass::BrassPerformance& s, double lipHz, double extraM, double pressurePa,
+                                                double durationS);
 
 }  // namespace lumi::messung

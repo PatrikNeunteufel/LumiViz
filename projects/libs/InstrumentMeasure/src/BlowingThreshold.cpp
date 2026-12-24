@@ -16,14 +16,14 @@
 #include <memory>
 #include <numbers>
 
-namespace lumi::messung
+namespace lumi::measure
 {
 
 using core_models::Complex;
-using core_models::blech::BlechAnschlag;
-using core_models::blech::BlechInnen;
-using core_models::blech::BlechSpiel;
-using core_models::blech::BlechSteuerung;
+using core_models::brass::BrassStroke;
+using core_models::brass::BrassInner;
+using core_models::brass::BrassPerformance;
+using core_models::brass::BrassController;
 
 namespace
 {
@@ -32,243 +32,243 @@ constexpr double kPi = std::numbers::pi;
 
 // Kern im Zeitbereich: Anstieg, zwei Fenster, Dauer (s). Am Alphorn waechst die Schwingung knapp ueber der Schwelle nur
 // mit σ ≈ 1–3 1/s (Posaune 10–14): die Fenster liegen 0,9 s auseinander
-constexpr double kAnstiegS = 0.1;
-constexpr double kFenster1Von = 0.30, kFenster1Bis = 0.60;
-constexpr double kFenster2Von = 1.20, kFenster2Bis = 1.50;
+constexpr double kRiseS = 0.1;
+constexpr double kWindow1From = 0.30, kWindow1To = 0.60;
+constexpr double kWindow2From = 1.20, kWindow2To = 1.50;
 constexpr int kRate = 48000;
 
 /// Effektivwert und Spitze–Spitze um die Ausgleichsgerade (der Gleichdruck setzt sich langsam), Mittelwert, Ton aus den
 /// steigenden Nulldurchgaengen um die Gerade.
-struct Fenster
+struct Window
 {
-    double rms = 0.0, spitzeSpitze = 0.0, mittel = 0.0, hz = 0.0;
+    double rms = 0.0, peakToPeak = 0.0, mean = 0.0, hz = 0.0;
 };
 
-Fenster miss(const std::vector<double>& x, double vonS, double bisS)
+Window miss(const std::vector<double>& x, double fromS, double toS)
 {
-    Fenster f;
-    const auto von = static_cast<std::size_t>(vonS * kRate), bis = std::min(x.size(), static_cast<std::size_t>(bisS * kRate));
-    if (bis <= von + 2) return f;
+    Window f;
+    const auto from = static_cast<std::size_t>(fromS * kRate), to = std::min(x.size(), static_cast<std::size_t>(toS * kRate));
+    if (to <= from + 2) return f;
     // die Ausgleichsgerade ueber dem Index relativ zur Mitte
-    const double anzahl = static_cast<double>(bis - von), mitte = 0.5 * (anzahl - 1.0);
-    double summe = 0.0, summeTx = 0.0, summeTt = 0.0;
-    for (std::size_t i = von; i < bis; ++i)
+    const double count = static_cast<double>(to - from), center = 0.5 * (count - 1.0);
+    double sum = 0.0, sumTx = 0.0, sumTt = 0.0;
+    for (std::size_t i = from; i < to; ++i)
     {
-        const double t = static_cast<double>(i - von) - mitte;
-        summe += x[i];
-        summeTx += t * x[i];
-        summeTt += t * t;
+        const double t = static_cast<double>(i - from) - center;
+        sum += x[i];
+        sumTx += t * x[i];
+        sumTt += t * t;
     }
-    f.mittel = summe / anzahl;
-    const double steigung = summeTt > 0.0 ? summeTx / summeTt : 0.0;
-    const auto rest = [&](std::size_t i) { return x[i] - f.mittel - steigung * (static_cast<double>(i - von) - mitte); };
+    f.mean = sum / count;
+    const double slope = sumTt > 0.0 ? sumTx / sumTt : 0.0;
+    const auto rest = [&](std::size_t i) { return x[i] - f.mean - slope * (static_cast<double>(i - from) - center); };
     double q = 0.0, lo = 1e300, hi = -1e300;
-    double erster = -1.0, letzter = -1.0;
-    int durchgaenge = 0;
-    for (std::size_t i = von; i < bis; ++i)
+    double first = -1.0, last = -1.0;
+    int passes = 0;
+    for (std::size_t i = from; i < to; ++i)
     {
         const double w = rest(i);
         q += w * w;
         lo = std::min(lo, w);
         hi = std::max(hi, w);
-        if (i > von)
+        if (i > from)
         {
             const double v = rest(i - 1);
             if (v < 0.0 && w >= 0.0)
             {
                 const double t = (static_cast<double>(i - 1) + v / (v - w)) / kRate;
-                if (erster < 0.0) erster = t;
-                letzter = t;
-                ++durchgaenge;
+                if (first < 0.0) first = t;
+                last = t;
+                ++passes;
             }
         }
     }
-    f.rms = std::sqrt(q / static_cast<double>(bis - von));
-    f.spitzeSpitze = hi - lo;
-    if (durchgaenge >= 3 && letzter > erster) f.hz = (durchgaenge - 1) / (letzter - erster);
+    f.rms = std::sqrt(q / static_cast<double>(to - from));
+    f.peakToPeak = hi - lo;
+    if (passes >= 3 && last > first) f.hz = (passes - 1) / (last - first);
     return f;
 }
 
 /// Ein Lauf des Kerns mit fester Lippe und festem Druck; der Druck im Kessel je Frame.
-bool rechneKessel(const BlechSpiel& s, double lippeHz, double zusatzM, double druckPa, double anblasS, double dauerS,
-                  std::vector<double>& kessel, BlechInnen* aussen = nullptr)
+bool computeCup(const BrassPerformance& s, double lipHz, double extraM, double pressurePa, double anblasS, double durationS,
+                  std::vector<double>& cup, BrassInner* outer = nullptr)
 {
-    BlechSpiel t = s;
+    BrassPerformance t = s;
     if (anblasS > 0.0) t.anblasS = anblasS;
-    BlechAnschlag a;
+    BrassStroke a;
     // eine spielbare Taste; die Lippe steht mit dem Verhaeltnis 1 auf `lippeHz`
-    a.kette = {{0.0, s.tasten.empty() ? s.noteMin : s.tasten.front().note, lippeHz}};
+    a.chain = {{0.0, s.keys.empty() ? s.noteMin : s.keys.front().note, lipHz}};
     a.expression = 0.0;
-    a.haltenS = aussen != nullptr ? dauerS : dauerS + 1.0;
+    a.holdS = outer != nullptr ? durationS : durationS + 1.0;
     a.rate = kRate;
-    const BlechSteuerung st{{1.0}, {zusatzM}, druckPa};
-    BlechInnen innen;
-    innen.kesselMerken = aussen == nullptr;
+    const BrassController st{{1.0}, {extraM}, pressurePa};
+    BrassInner inner;
+    inner.rememberCup = outer == nullptr;
     std::vector<float> mono;
-    core_models::blech::rechneBlechTonGesteuert(t, a, st, mono, static_cast<std::int64_t>(std::llround(dauerS * kRate)), &innen);
-    kessel = std::move(innen.kessel);
-    if (aussen != nullptr) *aussen = std::move(innen);
-    for (const double w : kessel)
+    core_models::brass::computeBrassToneControlled(t, a, st, mono, static_cast<std::int64_t>(std::llround(durationS * kRate)), &inner);
+    cup = std::move(inner.cup);
+    if (outer != nullptr) *outer = std::move(inner);
+    for (const double w : cup)
         if (!std::isfinite(w)) return false;
     return true;
 }
 
 }  // namespace
 
-LippeLinear lippeAus(const BlechSpiel& s)
+LipLinear lipFrom(const BrassPerformance& s)
 {
-    LippeLinear l;
-    l.masseJeFlaeche = s.lippeMasseJeFlaeche;
-    l.masseBeiHz = s.lippeMasseBeiHz;
-    l.masseExponent = s.lippeMasseExponent;
-    l.guete = s.lippeGuete;
-    l.breiteM = s.lippeBreiteM;
-    l.spaltM = s.lippeSpaltM;
+    LipLinear l;
+    l.massPerArea = s.lipMassPerArea;
+    l.massAtHz = s.lipMassAtHz;
+    l.massExponent = s.lipMassExponent;
+    l.qFactor = s.lipQFactor;
+    l.widthM = s.lipWidthM;
+    l.gapM = s.lipGapM;
     // LR25 a: H0 = H_ref·(f_L/f_ref)^k = (H_ref·f_ref^(−k))·f_L^k
-    if (s.lippeSpaltBeiHz > 0.0)
+    if (s.lipGapAtHz > 0.0)
     {
-        l.spaltMalHz = s.lippeSpaltExponent == -1.0 ? s.lippeSpaltM * s.lippeSpaltBeiHz : s.lippeSpaltM * std::pow(s.lippeSpaltBeiHz, -s.lippeSpaltExponent);
-        l.spaltExponent = -s.lippeSpaltExponent;
+        l.gapTimesHz = s.lipGapExponent == -1.0 ? s.lipGapM * s.lipGapAtHz : s.lipGapM * std::pow(s.lipGapAtHz, -s.lipGapExponent);
+        l.gapExponent = -s.lipGapExponent;
     }
-    l.querStaerke = s.lippeQuerStaerke;
-    l.querVerhaeltnis = s.lippeQuerVerhaeltnis;
-    l.querGuete = s.lippeQuerGuete;
-    l.querBeiHz = s.lippeQuerBeiHz;
-    l.querExponent = s.lippeQuerExponent;
-    l.querHoechstens = s.lippeQuerHoechstens;
-    l.querRundung = s.lippeQuerRundung;
-    l.luft = s.luft();
+    l.transverseStrength = s.lipTransverseStrength;
+    l.transverseRatio = s.lipTransverseRatio;
+    l.transverseQFactor = s.lipTransverseQFactor;
+    l.transverseAtHz = s.lipTransverseAtHz;
+    l.transverseExponent = s.lipTransverseExponent;
+    l.transverseMax = s.lipTransverseMax;
+    l.transverseRounding = s.lipTransverseRounding;
+    l.air = s.air();
     return l;
 }
 
-AdmittanzRaster rasterAus(const std::function<Complex(double)>& z, double vonHz, double bisHz, double schrittHz, double gleichZ)
+AdmittanceGrid gridFrom(const std::function<Complex(double)>& z, double fromHz, double toHz, double stepHz, double dcZ)
 {
-    AdmittanzRaster r;
-    r.vonHz = vonHz;
-    r.schrittHz = schrittHz;
-    r.gleichZ = gleichZ;
-    const auto n = static_cast<std::size_t>(std::floor((bisHz - vonHz) / schrittHz + 1e-9)) + 1;
+    AdmittanceGrid r;
+    r.fromHz = fromHz;
+    r.stepHz = stepHz;
+    r.dcZ = dcZ;
+    const auto n = static_cast<std::size_t>(std::floor((toHz - fromHz) / stepHz + 1e-9)) + 1;
     r.y.resize(n);
-    for (std::size_t i = 0; i < n; ++i) r.y[i] = 1.0 / z(vonHz + static_cast<double>(i) * schrittHz);
+    for (std::size_t i = 0; i < n; ++i) r.y[i] = 1.0 / z(fromHz + static_cast<double>(i) * stepHz);
     return r;
 }
 
-AdmittanzRaster rasterDerBohrung(const BlechSpiel& s, double zusatzM, double bisHz, double schrittHz)
+AdmittanceGrid gridOfBore(const BrassPerformance& s, double extraM, double toHz, double stepHz)
 {
-    const core_models::Luft luft = s.luft();
-    const core_models::Bohrung b = core_models::blech::ganzeBohrung(s, zusatzM);
-    return rasterAus([&](double hz) { return core_models::eingangsImpedanz(b, hz, luft); }, 15.0, bisHz, schrittHz, 0.0);
+    const core_models::Air air = s.air();
+    const core_models::Bore b = core_models::brass::wholeBore(s, extraM);
+    return gridFrom([&](double hz) { return core_models::inputImpedance(b, hz, air); }, 15.0, toHz, stepHz, 0.0);
 }
 
-std::vector<ImpedanzSpitze> spitzenAus(const AdmittanzRaster& r)
+std::vector<ImpedancePeak> peaksFrom(const AdmittanceGrid& r)
 {
-    std::vector<ImpedanzSpitze> sp;
+    std::vector<ImpedancePeak> sp;
     for (std::size_t i = 1; i + 1 < r.y.size(); ++i)
     {
         const double a = 1.0 / std::abs(r.y[i - 1]), b = 1.0 / std::abs(r.y[i]), d = 1.0 / std::abs(r.y[i + 1]);
         if (b > a && b >= d)
         {
             const double v = 0.5 * (a - d) / (a - 2.0 * b + d);
-            sp.push_back({r.vonHz + (static_cast<double>(i) + v) * r.schrittHz, b});
+            sp.push_back({r.fromHz + (static_cast<double>(i) + v) * r.stepHz, b});
         }
     }
     return sp;
 }
 
-Schwelle schwelleBei(const AdmittanzRaster& r, const LippeLinear& l, double lippeHz)
+Threshold thresholdAt(const AdmittanceGrid& r, const LipLinear& l, double lipHz)
 {
-    const core_models::Luft& luft = l.luft;
-    const double wl = 2.0 * kPi * lippeHz;
+    const core_models::Air& air = l.air;
+    const double wl = 2.0 * kPi * lipHz;
     // 34m-10g-2b: die Masse als Gesetz ueber der Lippenfrequenz (ohne Gesetz der feste Wert, Bit fuer Bit)
-    const double mu = l.masseBeiHz > 0.0 && l.masseExponent != 0.0 ? l.masseJeFlaeche * std::pow(lippeHz / l.masseBeiHz, l.masseExponent)
-                                                                  : l.masseJeFlaeche;
-    const double hRuhe = l.spaltMalHz <= 0.0         ? l.spaltM
-                         : l.spaltExponent == 1.0 ? l.spaltMalHz / lippeHz
-                                                  : l.spaltMalHz * std::pow(lippeHz, -l.spaltExponent);
+    const double mu = l.massAtHz > 0.0 && l.massExponent != 0.0 ? l.massPerArea * std::pow(lipHz / l.massAtHz, l.massExponent)
+                                                                  : l.massPerArea;
+    const double hRest = l.gapTimesHz <= 0.0         ? l.gapM
+                         : l.gapExponent == 1.0 ? l.gapTimesHz / lipHz
+                                                  : l.gapTimesHz * std::pow(lipHz, -l.gapExponent);
     // 34m-10g: die zweite Schwingung schliesst mit dem Druck ueber der Lippe (statisch −a2 · Δp / (µ w2²))
-    const bool quer = l.querStaerke > 0.0;
+    const bool transverse = l.transverseStrength > 0.0;
     // 34m-10g-2e (LQ1 a): a2 als Gesetz ueber der Lippenfrequenz (ohne Gesetz der feste Wert)
-    const double a2 = l.querBeiHz > 0.0
-                          ? core_models::blech::querGesetz(l.querStaerke, l.querBeiHz, l.querExponent, l.querHoechstens, l.querRundung, lippeHz)
-                          : l.querStaerke;
-    const double w2 = wl * l.querVerhaeltnis;
-    const auto ruhe = [&](double pm) {
-        const double h = hRuhe + pm / (mu * wl * wl);
-        return quer ? h - a2 * pm / (mu * w2 * w2) : h;
+    const double a2 = l.transverseAtHz > 0.0
+                          ? core_models::brass::transverseLaw(l.transverseStrength, l.transverseAtHz, l.transverseExponent, l.transverseMax, l.transverseRounding, lipHz)
+                          : l.transverseStrength;
+    const double w2 = wl * l.transverseRatio;
+    const auto rest = [&](double pm) {
+        const double h = hRest + pm / (mu * wl * wl);
+        return transverse ? h - a2 * pm / (mu * w2 * w2) : h;
     };
-    const auto gleichgewicht = [&](double pm, double& h0, double& druck) {
-        h0 = ruhe(pm);
-        druck = pm + r.gleichZ * l.breiteM * h0 * std::sqrt(2.0 * pm / luft.dichte);
+    const auto equilibrium = [&](double pm, double& h0, double& pressure) {
+        h0 = rest(pm);
+        pressure = pm + r.dcZ * l.widthM * h0 * std::sqrt(2.0 * pm / air.density);
     };
-    Schwelle beste;
-    bool hatVor = false;
-    double fVor = 0.0, pmVor = 0.0, hzVor = 0.0;
-    const auto i0 = static_cast<std::size_t>(std::max(0.0, std::ceil((lippeHz - r.vonHz) / r.schrittHz)));
+    Threshold best;
+    bool hasPrevious = false;
+    double fPrevious = 0.0, pmPrevious = 0.0, hzPrevious = 0.0;
+    const auto i0 = static_cast<std::size_t>(std::max(0.0, std::ceil((lipHz - r.fromHz) / r.stepHz)));
     for (std::size_t i = i0; i < r.y.size(); ++i)
     {
-        const double hz = r.vonHz + static_cast<double>(i) * r.schrittHz;
-        if (hz > 2.5 * lippeHz) break;
+        const double hz = r.fromHz + static_cast<double>(i) * r.stepHz;
+        if (hz > 2.5 * lipHz) break;
         const Complex y = r.y[i];
         const double om = 2.0 * kPi * hz;
-        const double d = (wl * wl - om * om) * (wl * wl - om * om) + (om * wl / l.guete) * (om * wl / l.guete);
-        double imG = -(om * wl / l.guete) / d / mu, reG = (wl * wl - om * om) / d / mu;
-        if (quer)
+        const double d = (wl * wl - om * om) * (wl * wl - om * om) + (om * wl / l.qFactor) * (om * wl / l.qFactor);
+        double imG = -(om * wl / l.qFactor) / d / mu, reG = (wl * wl - om * om) / d / mu;
+        if (transverse)
         {
-            const double d2 = (w2 * w2 - om * om) * (w2 * w2 - om * om) + (om * w2 / l.querGuete) * (om * w2 / l.querGuete);
-            imG -= a2 * (-(om * w2 / l.querGuete) / d2 / mu);
+            const double d2 = (w2 * w2 - om * om) * (w2 * w2 - om * om) + (om * w2 / l.transverseQFactor) * (om * w2 / l.transverseQFactor);
+            imG -= a2 * (-(om * w2 / l.transverseQFactor) / d2 / mu);
             reG -= a2 * ((w2 * w2 - om * om) / d2 / mu);
         }
         // A = −Im(Y) / Im(K) muss positiv sein: mit einer Schwingung nur bei nachgiebiger Last (Im Y > 0)
-        if (quer ? (imG == 0.0 || -y.imag() / imG <= 0.0) : y.imag() <= 0.0)
+        if (transverse ? (imG == 0.0 || -y.imag() / imG <= 0.0) : y.imag() <= 0.0)
         {
-            hatVor = false;
+            hasPrevious = false;
             continue;
         }
         const double a = -y.imag() / imG;
-        const double pm = 0.5 * luft.dichte * (a / l.breiteM) * (a / l.breiteM);
-        const double h0 = ruhe(pm);
+        const double pm = 0.5 * air.density * (a / l.widthM) * (a / l.widthM);
+        const double h0 = rest(pm);
         if (h0 <= 0.0)
         {
-            hatVor = false;
+            hasPrevious = false;
             continue;
         }
-        const double b = l.breiteM * h0 / std::sqrt(2.0 * luft.dichte * pm);
+        const double b = l.widthM * h0 / std::sqrt(2.0 * air.density * pm);
         const double f = y.real() + a * reG + b;
-        if (hatVor && (f > 0.0) != (fVor > 0.0))
+        if (hasPrevious && (f > 0.0) != (fPrevious > 0.0))
         {
-            const double t = fVor / (fVor - f);
-            const double p = pmVor + t * (pm - pmVor);
-            double hGleich = 0.0, druck = 0.0;
-            gleichgewicht(p, hGleich, druck);
-            if (beste.druckPa == 0.0 || druck < beste.druckPa) beste = {druck, hzVor + t * (hz - hzVor), lippeHz, hGleich};
+            const double t = fPrevious / (fPrevious - f);
+            const double p = pmPrevious + t * (pm - pmPrevious);
+            double hSteady = 0.0, pressure = 0.0;
+            equilibrium(p, hSteady, pressure);
+            if (best.pressurePa == 0.0 || pressure < best.pressurePa) best = {pressure, hzPrevious + t * (hz - hzPrevious), lipHz, hSteady};
         }
-        hatVor = true;
-        fVor = f;
-        pmVor = pm;
-        hzVor = hz;
+        hasPrevious = true;
+        fPrevious = f;
+        pmPrevious = pm;
+        hzPrevious = hz;
     }
-    return beste;
+    return best;
 }
 
-std::vector<SchwelleDerSpitze> schwelleJeSpitze(const AdmittanzRaster& r, const LippeLinear& l, double lippeVonHz, double lippeBisHz)
+std::vector<PeakThreshold> thresholdPerPeak(const AdmittanceGrid& r, const LipLinear& l, double lipFromHz, double lipToHz)
 {
-    const std::vector<ImpedanzSpitze> sp = spitzenAus(r);
-    std::vector<SchwelleDerSpitze> je(sp.size());
-    for (std::size_t n = 0; n < sp.size(); ++n) je[n].spitze = sp[n];
+    const std::vector<ImpedancePeak> sp = peaksFrom(r);
+    std::vector<PeakThreshold> je(sp.size());
+    for (std::size_t n = 0; n < sp.size(); ++n) je[n].peak = sp[n];
     if (sp.empty()) return je;
-    for (double fl = lippeVonHz; fl < lippeBisHz; fl *= 1.005)
+    for (double fl = lipFromHz; fl < lipToHz; fl *= 1.005)
     {
-        const Schwelle s = schwelleBei(r, l, fl);
-        if (s.druckPa <= 0.0) continue;
+        const Threshold s = thresholdAt(r, l, fl);
+        if (s.pressurePa <= 0.0) continue;
         std::size_t n = 0;
         while (n + 1 < sp.size() && sp[n + 1].hz < s.hz) ++n;
         if (sp[n].hz > s.hz) continue;
-        if (je[n].schwelle.druckPa == 0.0 || s.druckPa < je[n].schwelle.druckPa) je[n].schwelle = s;
+        if (je[n].threshold.pressurePa == 0.0 || s.pressurePa < je[n].threshold.pressurePa) je[n].threshold = s;
     }
     return je;
 }
 
-Complex SchleifenImpedanz::bei(double hz) const
+Complex LoopImpedance::at(double hz) const
 {
     if (z.size() < 2 || binHz <= 0.0) return {};
     const double k = std::clamp(hz / binHz, 0.0, static_cast<double>(z.size() - 1));
@@ -277,83 +277,83 @@ Complex SchleifenImpedanz::bei(double hz) const
     return z[i] + t * (z[i + 1] - z[i]);
 }
 
-SchleifenImpedanz schleifenImpedanz(const BlechSpiel& s, double zusatzM, int rate)
+LoopImpedance loopImpedance(const BrassPerformance& s, double extraM, int rate)
 {
     // die Filter bzw. Pole sind fuer 48 kHz vorbereitet (`bereite`)
     (void)rate;
-    BlechSpiel t = s;
-    const core_models::Luft luft = t.luft();
-    if (!t.vorbereitet) core_models::blech::bereite(t);
-    const core_models::blech::BlechVorbereitet& vb = *t.vorbereitet;
-    const bool modal = t.resonator == core_models::blech::Resonator::Modal;
-    std::unique_ptr<core_models::Wellenschleife> schleife;
-    std::unique_ptr<core_models::ModalKern> kernModal;
+    BrassPerformance t = s;
+    const core_models::Air air = t.air();
+    if (!t.prepared) core_models::brass::prepare(t);
+    const core_models::brass::BrassPrepared& vb = *t.prepared;
+    const bool modal = t.resonator == core_models::brass::Resonator::Modal;
+    std::unique_ptr<core_models::WaveLoop> loop;
+    std::unique_ptr<core_models::ModalCore> coreModal;
     if (modal)
-        kernModal = std::make_unique<core_models::ModalKern>(vb.impedanz);
+        coreModal = std::make_unique<core_models::ModalCore>(vb.impedance);
     else
     {
-        schleife = std::make_unique<core_models::Wellenschleife>(vb.glied, vb.zu.front(), t.bohrung.zylinderLaengeM + zusatzM, kRate, luft);
-        if (vb.zusatzGanzM > 0.0)
+        loop = std::make_unique<core_models::WaveLoop>(vb.term, vb.zu.front(), t.bore.cylinderLengthM + extraM, kRate, air);
+        if (vb.extraWholeM > 0.0)
         {
-            schleife->setzeZweitSatz(vb.ganz.front());
-            schleife->setzeMischung(std::clamp(zusatzM / vb.zusatzGanzM, 0.0, 1.0));
+            loop->setSecondSet(vb.whole.front());
+            loop->setMix(std::clamp(extraM / vb.extraWholeM, 0.0, 1.0));
         }
     }
-    constexpr std::size_t kMessen = std::size_t{1} << 17;
+    constexpr std::size_t kMeasureLength = std::size_t{1} << 17;
     constexpr std::size_t kFft = std::size_t{1} << 19;
     std::vector<double> h(kFft, 0.0);
-    double gesamt = 0.0, spaet = 0.0;
-    for (std::size_t n = 0; n < kMessen; ++n)
+    double total = 0.0, late = 0.0;
+    for (std::size_t n = 0; n < kMeasureLength; ++n)
     {
         // der Druck an der Lippe auf einen Fluss-Impuls von 1 m³/s in einem Takt (linear)
         const double u = n == 0 ? 1.0 : 0.0;
         if (modal)
         {
-            h[n] = kernModal->vorher() + kernModal->durchgriff() * u;
-            kernModal->nachher(u);
+            h[n] = coreModal->previous() + coreModal->passThrough() * u;
+            coreModal->after(u);
         }
         else
         {
-            h[n] = schleife->vorher() + schleife->durchgriff() * u;
-            (void)schleife->nachher(u);
+            h[n] = loop->previous() + loop->passThrough() * u;
+            (void)loop->after(u);
         }
-        gesamt += h[n] * h[n];
-        if (n >= kMessen - kMessen / 8) spaet += h[n] * h[n];
+        total += h[n] * h[n];
+        if (n >= kMeasureLength - kMeasureLength / 8) late += h[n] * h[n];
     }
-    const int rateKern = kRate;
-    SchleifenImpedanz z;
-    z.rate = rateKern;
-    z.binHz = static_cast<double>(rateKern) / static_cast<double>(kFft);
-    z.abgeklungen = std::isfinite(gesamt) && spaet <= 1e-8 * gesamt;
+    const int coreRate = kRate;
+    LoopImpedance z;
+    z.rate = coreRate;
+    z.binHz = static_cast<double>(coreRate) / static_cast<double>(kFft);
+    z.hasDecayed = std::isfinite(total) && late <= 1e-8 * total;
     z.z.resize(kFft / 2 + 1);
     core_models::fft().forward(h, z.z);
-    z.gleichZ = z.z.front().real();
+    z.dcZ = z.z.front().real();
     return z;
 }
 
-std::vector<double> kesselVerlauf(const BlechSpiel& s, double lippeHz, double zusatzM, double druckPa, double dauerS)
+std::vector<double> cupContour(const BrassPerformance& s, double lipHz, double extraM, double pressurePa, double durationS)
 {
-    std::vector<double> kessel;
-    (void)rechneKessel(s, lippeHz, zusatzM, druckPa, kAnstiegS, dauerS, kessel);
-    return kessel;
+    std::vector<double> cup;
+    (void)computeCup(s, lipHz, extraM, pressurePa, kRiseS, durationS, cup);
+    return cup;
 }
 
-KernLauf kernLauf(const BlechSpiel& s, double lippeHz, double zusatzM, double druckPa)
+CoreRun coreRun(const BrassPerformance& s, double lipHz, double extraM, double pressurePa)
 {
-    KernLauf l;
-    std::vector<double> kessel;
-    l.endlich = rechneKessel(s, lippeHz, zusatzM, druckPa, kAnstiegS, kFenster2Bis, kessel);
-    if (!l.endlich) return l;
-    const Fenster a = miss(kessel, kFenster1Von, kFenster1Bis), b = miss(kessel, kFenster2Von, kFenster2Bis);
+    CoreRun l;
+    std::vector<double> cup;
+    l.isFinite = computeCup(s, lipHz, extraM, pressurePa, kRiseS, kWindow2To, cup);
+    if (!l.isFinite) return l;
+    const Window a = miss(cup, kWindow1From, kWindow1To), b = miss(cup, kWindow2From, kWindow2To);
     // unter 1e-9 des Blasdrucks steht nur noch Rundungsrauschen: das Fenster gilt als abgeklungen
-    const double boden = 1e-9 * std::max(1.0, druckPa);
-    if (b.rms <= boden)
-        l.wachstum = -1e3;
+    const double noiseFloor = 1e-9 * std::max(1.0, pressurePa);
+    if (b.rms <= noiseFloor)
+        l.growth = -1e3;
     else
-        l.wachstum = std::log(b.rms / std::max(a.rms, boden)) / (kFenster2Von - kFenster1Von);
-    l.schwankung = b.spitzeSpitze / std::max(1.0, druckPa);
+        l.growth = std::log(b.rms / std::max(a.rms, noiseFloor)) / (kWindow2From - kWindow1From);
+    l.fluctuation = b.peakToPeak / std::max(1.0, pressurePa);
     l.hz = b.hz;
-    l.kesselMittel = b.mittel;
+    l.cupMean = b.mean;
     return l;
 }
 
@@ -363,29 +363,29 @@ namespace
 /// Der kleinste Druck zwischen `vonPa` und `bisPa`, bei dem `ueber` gilt: zuerst ein Raster in ln P (ueber der Schwelle
 /// kann das Schwingen bei hohem Druck wieder verloeschen — die Lippe steht dann weit offen), dann Halbierung zwischen dem
 /// letzten Punkt darunter und dem ersten darueber. `ueber` gibt den Ton zurueck (0, wo er nicht gemessen wird).
-template <typename Ueber>
-KernSchwelle sucheSchwelle(double vonPa, double bisPa, int raster, int schritte, Ueber ueber)
+template <typename OnProgress>
+CoreThreshold searchThreshold(double fromPa, double toPa, int grid, int steps, OnProgress onProgress)
 {
-    KernSchwelle k;
-    const double lv = std::log(vonPa), lb = std::log(bisPa);
+    CoreThreshold k;
+    const double lv = std::log(fromPa), lb = std::log(toPa);
     double hz = 0.0;
-    int erster = -1;
-    for (int i = 0; i < raster && erster < 0; ++i)
-        if (ueber(std::exp(lv + (lb - lv) * i / (raster - 1)), hz)) erster = i;
-    if (erster < 0) return k;
-    if (erster == 0)
+    int first = -1;
+    for (int i = 0; i < grid && first < 0; ++i)
+        if (onProgress(std::exp(lv + (lb - lv) * i / (grid - 1)), hz)) first = i;
+    if (first < 0) return k;
+    if (first == 0)
     {
-        k.druckPa = vonPa;
+        k.pressurePa = fromPa;
         k.hz = hz;
-        k.unterVon = true;
+        k.belowFrom = true;
         return k;
     }
-    double lo = lv + (lb - lv) * (erster - 1) / (raster - 1), hi = lv + (lb - lv) * erster / (raster - 1);
-    for (int i = 0; i < schritte; ++i)
+    double lo = lv + (lb - lv) * (first - 1) / (grid - 1), hi = lv + (lb - lv) * first / (grid - 1);
+    for (int i = 0; i < steps; ++i)
     {
         const double m = 0.5 * (lo + hi);
         double h = 0.0;
-        if (ueber(std::exp(m), h))
+        if (onProgress(std::exp(m), h))
         {
             hi = m;
             hz = h;
@@ -393,33 +393,33 @@ KernSchwelle sucheSchwelle(double vonPa, double bisPa, int raster, int schritte,
         else
             lo = m;
     }
-    k.druckPa = std::exp(0.5 * (lo + hi));
+    k.pressurePa = std::exp(0.5 * (lo + hi));
     k.hz = hz;
     return k;
 }
 
-constexpr int kRaster = 13;
+constexpr int kGrid = 13;
 
 }  // namespace
 
-KernSchwelle kernSchwelle(const BlechSpiel& s, double lippeHz, double zusatzM, double vonPa, double bisPa, int schritte)
+CoreThreshold coreThreshold(const BrassPerformance& s, double lipHz, double extraM, double fromPa, double toPa, int steps)
 {
-    return sucheSchwelle(vonPa, bisPa, kRaster, schritte, [&](double p, double& hz) {
-        const KernLauf l = kernLauf(s, lippeHz, zusatzM, p);
+    return searchThreshold(fromPa, toPa, kGrid, steps, [&](double p, double& hz) {
+        const CoreRun l = coreRun(s, lipHz, extraM, p);
         hz = l.hz;
-        return l.ueberSchwelle();
+        return l.isAboveThreshold();
     });
 }
 
-KernSchwelle stimmerSchwelle(const BlechSpiel& s, double lippeHz, double zusatzM, double vonPa, double bisPa, int schritte)
+CoreThreshold tunerThreshold(const BrassPerformance& s, double lipHz, double extraM, double fromPa, double toPa, int steps)
 {
-    return sucheSchwelle(vonPa, bisPa, kRaster, schritte, [&](double p, double& hz) {
+    return searchThreshold(fromPa, toPa, kGrid, steps, [&](double p, double& hz) {
         hz = 0.0;
-        std::vector<double> kessel;
-        BlechInnen innen;
-        if (!rechneKessel(s, lippeHz, zusatzM, p, 0.0, 0.4, kessel, &innen)) return false;
-        const double schwankung = innen.kesselMax > innen.kesselMin ? (innen.kesselMax - innen.kesselMin) / std::max(1.0, innen.druckMax) : 0.0;
-        return std::isfinite(schwankung) && schwankung >= 0.3;
+        std::vector<double> cup;
+        BrassInner inner;
+        if (!computeCup(s, lipHz, extraM, p, 0.0, 0.4, cup, &inner)) return false;
+        const double fluctuation = inner.cupMax > inner.cupMin ? (inner.cupMax - inner.cupMin) / std::max(1.0, inner.pressureMax) : 0.0;
+        return std::isfinite(fluctuation) && fluctuation >= 0.3;
     });
 }
 

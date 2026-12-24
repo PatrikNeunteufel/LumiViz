@@ -25,42 +25,42 @@
 #include <string_view>
 #include <vector>
 
-namespace lumi::core_models::dynamik
+namespace lumi::core_models::dynamics
 {
 
 /// Die Stufen der Kurven Stufe → Staerke: −2, −4 … −20 dB.
-inline constexpr int kStufen = 10;
-[[nodiscard]] constexpr int stufeDb(int k) { return -2 * (k + 1); }  ///< k = 0 … kStufen − 1
+inline constexpr int kLevels = 10;
+[[nodiscard]] constexpr int velocityLevelDb(int k) { return -2 * (k + 1); }  ///< k = 0 … kStufen − 1
 /// Der Name der gestimmten Kurve der Stufe k: `strengthAtLevel2` … `strengthAtLevel20`.
-[[nodiscard]] std::string stufenName(int k);
+[[nodiscard]] std::string levelName(int k);
 /// Der Name der gestimmten Kurve der Dynamik je Taste (dB, Staerke 1 gegen 0).
-inline constexpr std::string_view kDynamik = "dynamicRange";
+inline constexpr std::string_view kDynamics = "dynamicRange";
 
 /// Was eine Stufe an einer Taste ergibt.
-struct AnStufe
+struct AtLevel
 {
-    double staerke = 1.0;  ///< die Expression, mit der der Kern blaest (mal der Spur `expression`, SK4 a)
-    double pegel = 1.0;    ///< der Faktor am Ausgang (unter der Dynamik der Taste < 1, sonst 1)
+    double strength = 1.0;  ///< die Expression, mit der der Kern blaest (mal der Spur `expression`, SK4 a)
+    double level = 1.0;    ///< der Faktor am Ausgang (unter der Dynamik der Taste < 1, sonst 1)
 };
 
 /// Die Stufe `stufeDb` (≤ 0) an der Taste `note` (schon auf den Umfang geklemmt) aus den Kurven (siehe Kopf). Ohne
 /// gestimmte Kurven Staerke und Pegel 1 (die Stufe wirkt nicht); ohne Dynamik kein Rest (unter −20 dB der Wert dort).
-[[nodiscard]] AnStufe anStufe(const std::vector<Curve>& staerkeJeStufe, const Curve& dynamikDb, int note, double stufeDb);
+[[nodiscard]] AtLevel atLevel(const std::vector<Curve>& strengthPerLevel, const Curve& dynamicsDb, int note, double velocityLevelDb);
 
 /// Seit 0.60.0 (S296, XB1 a): dieselbe Stufe mit einem Faktor der Spuren (Expression, am Blech mal dem Atem): er wirkt auf der
 /// Stufe in dB — Stufe + 40 · lg Faktor (der Pegel e² der Expression, SK9 a), hoechstens 0 dB —, unter der Dynamik der Taste
 /// bleibt der Rest als Pegel (BD3 a). So folgt die Lautheit der gezeichneten Kurve und die Klangfarbe der Anregung. Faktor 1:
 /// genau `anStufe`. Ohne gestimmte Kurven (die Stufe wirkt dort nicht) die Staerke mal dem Faktor, hoechstens 1.
-[[nodiscard]] AnStufe anStufeMitFaktor(const std::vector<Curve>& staerkeJeStufe, const Curve& dynamikDb, int note, double stufeDb, double faktor);
+[[nodiscard]] AtLevel atLevelWithFactor(const std::vector<Curve>& strengthPerLevel, const Curve& dynamicsDb, int note, double velocityLevelDb, double factor);
 
 /// Seit 0.60.0 (XB1 a): Staerke und Rest ueber die Zeit aus einer oder zwei Spuren, deren Produkt der Faktor ist.
-struct StufenVerlauf
+struct LevelContour
 {
-    AnStufe anfang;      ///< am Frame 0
-    Lane staerke, rest;  ///< leer, wo nichts laeuft (es gilt `anfang`); sonst je Millisekunde und an jedem Punkt
+    AtLevel start;      ///< am Frame 0
+    Lane strength, rest;  ///< leer, wo nichts laeuft (es gilt `anfang`); sonst je Millisekunde und an jedem Punkt
 };
 /// `a` und `b` in Frames ab dem Beginn des Tons (leer = 1); `anBei` die Stufe zum Faktor (`anStufeMitFaktor`). Tragen beide hoechstens
 /// einen Punkt, laeuft nichts.
-[[nodiscard]] StufenVerlauf stufenVerlauf(const Lane& a, const Lane& b, double rate, const std::function<AnStufe(double faktor)>& anBei);
+[[nodiscard]] LevelContour levelContour(const Lane& a, const Lane& b, double rate, const std::function<AtLevel(double factor)>& atFactor);
 
 }  // namespace lumi::kern::dynamik

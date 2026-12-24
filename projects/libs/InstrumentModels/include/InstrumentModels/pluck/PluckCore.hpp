@@ -35,52 +35,52 @@
 #include <string_view>
 #include <vector>
 
-namespace lumi::core_models::zupf
+namespace lumi::core_models::pluck
 {
 
 /// Der Name des Kerns in der Fabrik und in der `.lvinst` (`"core"`, IK2-8 a: nach dem Verfahren).
-inline constexpr std::string_view kKernName = "pluckedString";
+inline constexpr std::string_view kCoreName = "pluckedString";
 /// Die Fassung der Rechnung (ZB1 a: 2 seit 34k-7d-4).
-inline constexpr int kRechenFassung = 2;
+inline constexpr int kAlgorithmVersion = 2;
 /// Der Bezug des Ausgangs.
-inline constexpr std::string_view kBezug = "outputReference";
+inline constexpr std::string_view kReference = "outputReference";
 
 /// Die Art des Kerns: Tafel, Auskunft und `erzeuge`.
-[[nodiscard]] const CoreType& kernTyp();
+[[nodiscard]] const CoreType& coreType();
 
 /// Die Werte eines Spiels in der Reihenfolge der Tafel (ohne Abdruecke).
-[[nodiscard]] Values werteAus(const ZupfSpiel& spiel);
+[[nodiscard]] Values valuesFrom(const PluckPerformance& performance);
 /// Das Spiel aus gerichteten Werten; fehlt ein Wert, bleibt die Vorgabe von `ZupfSpiel`.
-[[nodiscard]] ZupfSpiel spielAus(const Values& werte);
+[[nodiscard]] PluckPerformance performanceFrom(const Values& values);
 /// 34k-8b (ZG2 a): der Saitensatz des Spiels fuer die App — je Chor die leere Saite, Mensur, Buende, bundlos; ohne Satz (Harfe,
 /// Cembalo) leer.
-[[nodiscard]] CoreStringSet saitensatzVon(const ZupfSpiel& spiel);
+[[nodiscard]] CoreStringSet stringSetOf(const PluckPerformance& performance);
 
 /// Eine Vorlage: ein Instrument des Kerns — Name der Datei, Titel, die Werte ohne gestimmte Tafel und Bezug (die setzt
 /// `InstrumentTuneTool`). Die Dateien kommen mit 34k-9.
-struct Vorlage
+struct Preset
 {
     std::string name;
-    std::string titel;
-    ZupfSpiel spiel;
+    std::string title;
+    PluckPerformance performance;
     /// QM1 a: die Quellen der Werte ohne Kurve, die nicht die eigene Vorgabe (`lumiviz`) sind
-    SourcesPerValue quellen;
+    SourcesPerValue sources;
     /// mit Datei unter `asset/loop/instruments/` (wie KL1 a): seit 34k-9 alle fuenf (`test_LoopZupfInstrumente.cpp`)
-    bool ausgeliefert = true;
+    bool shipped = true;
     /// GS-4-2 a (S261): der Koerper unter `asset/loop/instrument_bodies/`, leer = derselbe Name (die Gitarre in D klingt am
     /// Koerper der Gitarre)
-    std::string koerper;
+    std::string body;
 };
 /// Die Vorlagen (Cembalo, Harfe, Gitarre, Gitarre in D, Laute, Oud; GZ1 a, GZ1-1 a, GS-4-1 a).
-[[nodiscard]] const std::vector<Vorlage>& vorlagen();
+[[nodiscard]] const std::vector<Preset>& templates();
 /// Die Werte einer Vorlage mit ihren Quellen (QM1 a).
-[[nodiscard]] Values werteVon(const Vorlage& vorlage);
+[[nodiscard]] Values valuesOf(const Preset& templateValue);
 
 /// Eine gezupfte Saite hinter `Tonkern`.
-class ZupfKern final : public ToneCore
+class PluckCore final : public ToneCore
 {
 public:
-    explicit ZupfKern(ZupfSpiel spiel);
+    explicit PluckCore(PluckPerformance performance);
 
     /// Nach dem Ende der Note: Vorlauf, `dampingTime`, die langsamste Mode des Stegs im Auftrag bis −60 dB
     /// (ln 1000 / (π f η)), dazu 20 ms; mit Steg und mitschwingenden Saiten wenigstens bis die langsamste von ihnen ab dem
@@ -93,10 +93,10 @@ public:
     /// Dasselbe in Stuecken, zusammen Bit fuer Bit gleich (NK1 a).
     [[nodiscard]] std::unique_ptr<BridgeCalculation> beginAtBridge(const ToneJob& job) const override;
 
-    [[nodiscard]] const ZupfSpiel& spiel() const { return m_spiel; }
+    [[nodiscard]] const PluckPerformance& performance() const { return m_performance; }
 
 private:
-    ZupfSpiel m_spiel;
+    PluckPerformance m_performance;
 };
 
 }  // namespace lumi::kern::zupf

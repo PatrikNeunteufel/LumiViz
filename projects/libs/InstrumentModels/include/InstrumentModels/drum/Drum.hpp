@@ -38,98 +38,98 @@
 #include <string>
 #include <vector>
 
-namespace lumi::core_models::trommel
+namespace lumi::core_models::drum
 {
 
-enum class Schlag
+enum class Strike
 {
     Normal,     ///< an der Schlagstelle der Art
-    Mitte,      ///< in der Mitte (nur m = 0; an der Pauke ein tonloser Schlag — Packer, nur Inhalt)
-    Rand,       ///< nahe am Rand (r = 0,85·a)
-    Randschlag, ///< Rimshot: Fell und Reifen zugleich (Klick des Reifens offen)
-    Reifen,     ///< Cross-Stick: nur der Reifen (Klick), das Fell schwach
-    Gedaempft,  ///< die Hand liegt auf: Daempfung ×6 (offen)
+    Center,      ///< in der Mitte (nur m = 0; an der Pauke ein tonloser Schlag — Packer, nur Inhalt)
+    Rim,       ///< nahe am Rand (r = 0,85·a)
+    Rimshot, ///< Rimshot: Fell und Reifen zugleich (Klick des Reifens offen)
+    Hoop,     ///< Cross-Stick: nur der Reifen (Klick), das Fell schwach
+    Damped,  ///< die Hand liegt auf: Daempfung ×6 (offen)
 };
 
 /// Der Belag eines Fells als Werte (IC: eine Funktion in `Fell::belag`, `Vorgaben.cpp` Tabla): die Dichte relativ zum
 /// Fell 1 + (σ² − 1)·½(1 − tanh((x − kante)/breite)) ueber x = r/a (Sathej & Adhikari 2008 — nur Bericht; die Deutung
 /// von σ² offen).
-struct Belag
+struct Padding
 {
     bool an = false;
     double sigma = 1.0;
-    double kante = 0.5;
-    double breite = 0.1;
+    double edge = 0.5;
+    double width = 0.1;
 };
 
 /// Die Dichte des Belags ueber r/a als Funktion fuer `Fell::belag` (leer, wenn er nicht an ist).
-[[nodiscard]] std::function<double(double)> belagFunktion(const Belag& belag);
+[[nodiscard]] std::function<double(double)> paddingFunction(const Padding& padding);
 
-struct TrommelSpiel
+struct DrumPerformance
 {
     std::string name;
     int note = 36;                    ///< die Rolle im Kit (feste Note); Pauke: tiefste Note des Umfangs
     int noteMax = 36;                 ///< Pauke: hoechste Note (Pedal); sonst = note
-    bool stimmbar = false;            ///< Pauke (F-5 a): die Note waehlt die Spannung, (1,1) auf der Note
-    std::vector<Fell> felle;          ///< Schlagfell, (Resonanzfell)
-    std::vector<Belag> belaege;       ///< je Fell der Belag als Werte (kuerzer = ohne); `belag` der Felle folgt ihm
-    Kessel kessel;
-    double schlagstelleRel = 0.4;     ///< r/a (Pauke ¼ Radius vom Rand: 0,75 — nur Bericht)
-    ImpulseExciter schlaegel;
+    bool tunable = false;            ///< Pauke (F-5 a): die Note waehlt die Spannung, (1,1) auf der Note
+    std::vector<Fell> membranes;          ///< Schlagfell, (Resonanzfell)
+    std::vector<Padding> paddings;       ///< je Fell der Belag als Werte (kuerzer = ohne); `belag` der Felle folgt ihm
+    Kettle kettle;
+    double strikePositionRel = 0.4;     ///< r/a (Pauke ¼ Radius vom Rand: 0,75 — nur Bericht)
+    ImpulseExciter mallet;
     double tempoPp = 1.0, tempoFf = 8.0;  ///< m/s (Dahl: Akzent ≈ doppelte Geschwindigkeit; Torin 5 m/s; offen)
-    double bisHz = 4000.0;
+    double toHz = 4000.0;
     // --- Gleiten (Marogna et al. 2010): E·h, ν des Fells ---
     double youngH = 3.5e9 * 0.2e-3;  ///< E·h in N/m (Avanzini & Marogna S. 898: 3,5 GPa, 0,2 mm — nur Bericht)
     double nu = 0.2;
     // --- Teppich (Snare) ---
-    bool teppich = false;
+    bool snares = false;
     // die Rauschanteile relativ zum normierten Ausgang (ein ff-Schlag hat die Spitze 0,5):
-    double teppichPegel = 0.0;       ///< je Schnelle des Resonanzfells / Auftreffgeschwindigkeit (offen)
-    double hochPegel = 0.02;         ///< statistischer Teil ueber `bisHz`, je 100 N Kraft (offen)
-    double klickPegel = 0.3;         ///< Reifen (Rimshot, Cross-Stick) bei ff — halbphysikalisch (offen)
+    double snaresLevel = 0.0;       ///< je Schnelle des Resonanzfells / Auftreffgeschwindigkeit (offen)
+    double highLevel = 0.02;         ///< statistischer Teil ueber `bisHz`, je 100 N Kraft (offen)
+    double clickLevel = 0.3;         ///< Reifen (Rimshot, Cross-Stick) bei ff — halbphysikalisch (offen)
     // --- Wirbel ---
-    double wirbelHz = 14.0;          ///< Schlaege je s (offen)
-    int prellen = 1;                 ///< Aufschlaege je Schlag (Snare-Buzz 4–9, Miura — nur Bericht)
-    double ausgangBezug = 1.0;
+    double rollHz = 14.0;          ///< Schlaege je s (offen)
+    int bounces = 1;                 ///< Aufschlaege je Schlag (Snare-Buzz 4–9, Miura — nur Bericht)
+    double outputReference = 1.0;
     /// die gerechneten Moden (bei der Spannung der Vorgabe); geteilt, damit Kopien billig sind
-    std::shared_ptr<const std::vector<FellMode>> moden;
-    double referenzHz = 0.0;         ///< Pauke: (1,1) bei der Spannung der Vorgabe
+    std::shared_ptr<const std::vector<FellMode>> modes;
+    double referenceHz = 0.0;         ///< Pauke: (1,1) bei der Spannung der Vorgabe
 };
 
-struct TrommelAnschlag
+struct DrumStrike
 {
-    double staerke = 0.5;     ///< 0 … 1 (Geschwindigkeit geometrisch zwischen pp und ff)
+    double strength = 0.5;     ///< 0 … 1 (Geschwindigkeit geometrisch zwischen pp und ff)
     double tempo = 0.0;       ///< > 0: die Geschwindigkeit des Kopfes in m/s statt aus `staerke` (TM1 a, der Adapter)
-    Schlag schlag = Schlag::Normal;
+    Strike strike = Strike::Normal;
     int note = 0;             ///< Pauke: die Note; sonst egal
     double glissandoCent = 0.0;  ///< Pauke: Pedal ueber die Dauer (F-5 a, Pitch-Spur)
     Lane pitch;               ///< mit Punkten (Cent, Frames ab dem Schlag) statt `glissandoCent` (34h-3)
-    double wirbelS = 0.0;     ///< > 0: Wirbel ueber diese Dauer (F-4 a)
-    bool ohneTeppich = false; ///< Snare: Teppich ab
+    double rollS = 0.0;     ///< > 0: Wirbel ueber diese Dauer (F-4 a)
+    bool withoutSnares = false; ///< Snare: Teppich ab
     int rate = 48000;
 };
 
-struct TrommelMessung
+struct DrumMeasurement
 {
-    double kontaktS = 0.0;
-    double kraftSpitzeN = 0.0;
-    double gleitenCent = 0.0;  ///< die Tonhoehe der tiefsten Mode 10 ms nach dem Schlag gegen 1 s danach
+    double contactS = 0.0;
+    double forcePeakN = 0.0;
+    double glideCent = 0.0;  ///< die Tonhoehe der tiefsten Mode 10 ms nach dem Schlag gegen 1 s danach
 };
 
 /// Die Moden einmal rechnen (an der Spannung der Vorgabe).
-void bereite(TrommelSpiel& s);
-void rechneTrommelTon(const TrommelSpiel& s, const TrommelAnschlag& a, std::vector<float>& mono, std::int64_t frames,
-                      TrommelMessung* messung = nullptr);
+void prepare(DrumPerformance& s);
+void computeDrumTone(const DrumPerformance& s, const DrumStrike& a, std::vector<float>& mono, std::int64_t frames,
+                      DrumMeasurement* measurement = nullptr);
 /// So viele Frames klingt der Ton ab dem Schlag, bis die langsamste Mode um 60 dB gefallen ist (nach den Schlaegen
 /// eines Wirbels), hoechstens `hoechstens` (34h-3; IC kennt keinen Nachklang).
-[[nodiscard]] std::int64_t trommelNachklang(const TrommelSpiel& s, const TrommelAnschlag& a, std::int64_t hoechstens);
+[[nodiscard]] std::int64_t drumTail(const DrumPerformance& s, const DrumStrike& a, std::int64_t maximum);
 
-[[nodiscard]] TrommelSpiel baueVorgabeTom();
-[[nodiscard]] TrommelSpiel baueVorgabePauke();
-[[nodiscard]] TrommelSpiel baueVorgabeBassdrum();
-[[nodiscard]] TrommelSpiel baueVorgabeSnare();
-[[nodiscard]] TrommelSpiel baueVorgabeTabla();
-[[nodiscard]] TrommelSpiel baueVorgabeConga();
-[[nodiscard]] TrommelSpiel baueVorgabeBongo();
+[[nodiscard]] DrumPerformance buildDefaultTom();
+[[nodiscard]] DrumPerformance buildDefaultTimpani();
+[[nodiscard]] DrumPerformance buildDefaultBassDrum();
+[[nodiscard]] DrumPerformance buildDefaultSnare();
+[[nodiscard]] DrumPerformance buildDefaultTabla();
+[[nodiscard]] DrumPerformance buildDefaultConga();
+[[nodiscard]] DrumPerformance buildDefaultBongo();
 
 }  // namespace lumi::kern::trommel

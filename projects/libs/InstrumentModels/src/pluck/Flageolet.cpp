@@ -12,7 +12,7 @@
 #include <numbers>
 #include <utility>
 
-namespace lumi::core_models::zupf
+namespace lumi::core_models::pluck
 {
 
 namespace
@@ -22,33 +22,33 @@ constexpr double kPi = std::numbers::pi;
 constexpr cplx kI{0.0, 1.0};
 
 /// Die Kette vom Steg bis zum Ende (siehe Kopf): (E, g) fuer Punkte (Ort, Impedanz) und Kraefte (Ort, Kraft).
-std::pair<cplx, cplx> kette(cplx k, cplx z, double L, const std::vector<std::pair<double, cplx>>& punkte,
-                            const std::vector<std::pair<double, cplx>>& kraefte)
+std::pair<cplx, cplx> chain(cplx k, cplx z, double L, const std::vector<std::pair<double, cplx>>& points,
+                            const std::vector<std::pair<double, cplx>>& forces)
 {
-    struct Stelle
+    struct Position
     {
         double x;
-        bool punkt;
+        bool point;
         cplx q;
     };
-    std::vector<Stelle> stellen;
-    for (const auto& [x, q] : punkte) stellen.push_back({x, true, q});
-    for (const auto& [x, q] : kraefte) stellen.push_back({x, false, q});
-    std::stable_sort(stellen.begin(), stellen.end(), [](const Stelle& a, const Stelle& b) { return a.x < b.x; });
+    std::vector<Position> positions;
+    for (const auto& [x, q] : points) positions.push_back({x, true, q});
+    for (const auto& [x, q] : forces) positions.push_back({x, false, q});
+    std::stable_sort(positions.begin(), positions.end(), [](const Position& a, const Position& b) { return a.x < b.x; });
     cplx a00 = 1.0, a01 = 1.0, a10 = z, a11 = -z, b0 = 0.0, b1 = 0.0;
-    const auto stueck = [&](double l) {
+    const auto piece = [&](double l) {
         const cplx c = std::cos(k * l), s = std::sin(k * l);
         const cplx n00 = c * a00 - kI * s / z * a10, n10 = -kI * z * s * a00 + c * a10;
         const cplx n01 = c * a01 - kI * s / z * a11, n11 = -kI * z * s * a01 + c * a11;
         const cplx m0 = c * b0 - kI * s / z * b1, m1 = -kI * z * s * b0 + c * b1;
         a00 = n00, a10 = n10, a01 = n01, a11 = n11, b0 = m0, b1 = m1;
     };
-    double ort = 0.0;
-    for (const Stelle& s : stellen)
+    double place = 0.0;
+    for (const Position& s : positions)
     {
-        stueck(s.x - ort);
-        ort = s.x;
-        if (s.punkt)
+        piece(s.x - place);
+        place = s.x;
+        if (s.point)
         {
             a10 -= s.q * a00;
             a11 -= s.q * a01;
@@ -57,35 +57,35 @@ std::pair<cplx, cplx> kette(cplx k, cplx z, double L, const std::vector<std::pai
         else
             b1 += s.q;
     }
-    stueck(L - ort);
+    piece(L - place);
     return {a00 / a01, -b0 / a01};
 }
 }  // namespace
 
-std::vector<double> flageolettRest(const umlauf::Saitenwerte& saite, double laenge, const Zupfangabe& zupf, double touch, const Bridge* steg,
-                                   const Bridge::Point* punkt, double vorlauf)
+std::vector<double> flageoletResidual(const roundtrip::StringValues& stringIndex, double length, const PluckSpec& pluck, double touch, const Bridge* bridge,
+                                   const Bridge::Point* point, double preRoll)
 {
-    if (zupf.teilton < 2) return {};
-    const std::size_t n = kRestLaenge;
-    const double rate = kKernRate;
+    if (pluck.partial < 2) return {};
+    const std::size_t n = kResidualLength;
+    const double rate = kCoreRate;
     const double s0 = 8.0 * rate / static_cast<double>(n);
-    const double wc = 2.0 * kPi * kRestHochpassHz;
-    const double T = saite.zug, m = saite.masse, L = laenge, xp = zupf.ort, d = zupf.auslenkung;
-    const double zLang = std::sqrt(T * m);
-    const double xFinger = L - L / zupf.teilton;
-    const std::vector<std::pair<double, double>> bilder = flageolettBilder(xp, L, zupf.teilton);
+    const double wc = 2.0 * kPi * kResidualHighPassHz;
+    const double T = stringIndex.tension, m = stringIndex.mass, L = length, xp = pluck.place, d = pluck.displacement;
+    const double zLongWave = std::sqrt(T * m);
+    const double xFinger = L - L / pluck.partial;
+    const std::vector<std::pair<double, double>> images = flageoletImages(xp, L, pluck.partial);
 
     // das Quellfilter (Neigung je Stufe und Bandgrenze, kausal) auf dieser Geraden: seine Antwort liegt bei der Rate der
     // Schleife vor, dieselbe Dauer mit kUeberabtastung-mal so vielen Werten gibt dasselbe Raster
     std::vector<cplx> filter(n / 2 + 1);
     {
-        const std::shared_ptr<const std::vector<double>> h = quellfilterKausal(zupf.neigung * zupf.kipp);
-        const std::size_t nh = n * kUeberabtastung;
-        std::vector<double> gedaempft(nh);
-        for (std::size_t t = 0; t < nh; ++t) gedaempft[t] = (*h)[t] * std::exp(-s0 * static_cast<double>(t) / kSchleifenRate);
-        std::vector<cplx> fein(nh / 2 + 1);
-        fft().forward(gedaempft, fein);
-        std::copy(fein.begin(), fein.begin() + static_cast<std::ptrdiff_t>(filter.size()), filter.begin());
+        const std::shared_ptr<const std::vector<double>> h = causalSourceFilter(pluck.tilt * pluck.tiltPerLevel);
+        const std::size_t nh = n * kOversampling;
+        std::vector<double> damped(nh);
+        for (std::size_t t = 0; t < nh; ++t) damped[t] = (*h)[t] * std::exp(-s0 * static_cast<double>(t) / kLoopRate);
+        std::vector<cplx> fine(nh / 2 + 1);
+        fft().forward(damped, fine);
+        std::copy(fine.begin(), fine.begin() + static_cast<std::ptrdiff_t>(filter.size()), filter.begin());
     }
     // die Moden am Punkt je Richtung und der Daempfer (nur senkrecht, mit sp = pp = 0), als Felder: Y = i ω Σ e e / D mit
     // D = ω_n² − ω² + i η ω_n ω — der Zaehler ist allen gemein, je Mode bleibt 1 / D, reell gerechnet
@@ -98,39 +98,39 @@ std::vector<double> flageolettRest(const umlauf::Saitenwerte& saite, double laen
         sp.push_back(p);
         pp.push_back(q);
     };
-    if (steg != nullptr && punkt != nullptr)
+    if (bridge != nullptr && point != nullptr)
     {
-        for (std::size_t i = 0; i < steg->modes.size() && i < punkt->form.size(); ++i)
+        for (std::size_t i = 0; i < bridge->modes.size() && i < point->form.size(); ++i)
         {
-            const Bridge::Mode& mo = steg->modes[i];
-            const double a = mo.angleDegrees * kPi / 180.0, es = punkt->form[i] * std::cos(a), ep = punkt->form[i] * std::sin(a);
+            const Bridge::Mode& mo = bridge->modes[i];
+            const double a = mo.angleDegrees * kPi / 180.0, es = point->form[i] * std::cos(a), ep = point->form[i] * std::sin(a);
             mode(mo.hz, mo.loss, es * es, es * ep, ep * ep);
         }
-        const Daempfer daempfer = daempferAn(steg->density, punkt->spread);
-        for (std::size_t j = 0; j < kDaempferMitten.size(); ++j)
-            if (daempfer.gewichte[j] > 0.0) mode(kDaempferMitten[j], kDaempferVerlust, daempfer.gewichte[j], 0.0, 0.0);
+        const Damper damper = damperAt(bridge->density, point->spread);
+        for (std::size_t j = 0; j < kDamperCenters.size(); ++j)
+            if (damper.weights[j] > 0.0) mode(kDamperCenters[j], kDamperLoss, damper.weights[j], 0.0, 0.0);
     }
     const std::size_t M = wn2.size();
-    std::vector<std::pair<double, cplx>> kraefte(bilder.size() + 1);
+    std::vector<std::pair<double, cplx>> forces(images.size() + 1);
 
-    const std::shared_ptr<const umlauf::KausalerVerlustAufGerade> verlust = umlauf::kausalerVerlustAuf(saite, s0);
-    const umlauf::KausalAngepasst angepasst = umlauf::kausalAngepasst(saite, L);
-    const double winkel = zupf.winkelGrad * kPi / 180.0;
-    std::vector<cplx> spektrum(n / 2 + 1, cplx{0.0});
-    for (std::size_t q = 0; q < spektrum.size(); ++q)  // auch q = 0: auf der Geraden ist ω = −i s₀, nicht null
+    const std::shared_ptr<const roundtrip::CausalLossOnStraightLine> loss = roundtrip::causalLossOn(stringIndex, s0);
+    const roundtrip::CausallyFitted fitted = roundtrip::causallyFitted(stringIndex, L);
+    const double angle = pluck.angleDegrees * kPi / 180.0;
+    std::vector<cplx> spectrum(n / 2 + 1, cplx{0.0});
+    for (std::size_t q = 0; q < spectrum.size(); ++q)  // auch q = 0: auf der Geraden ist ω = −i s₀, nicht null
     {
         const cplx w(2.0 * kPi * static_cast<double>(q) * rate / static_cast<double>(n), -s0);
-        const Welle wl = welleBei(saite, w, *verlust, angepasst);
-        const cplx x = wl.steife;
-        const cplx zKette = wl.z0 * (1.0 + x);
+        const Wave wl = waveAt(stringIndex, w, *loss, fitted);
+        const cplx x = wl.stiffness;
+        const cplx zChain = wl.z0 * (1.0 + x);
         const cplx zr = wl.z0 * (1.0 + x) * (1.0 + x) / (1.0 + 2.0 * x);                       // ZI1 a, `stegimpedanz`
         const cplx zs = zr + kI * wl.z0 * std::pow(x, 1.5) * std::sqrt(1.0 + x) / (1.0 + 2.0 * x);
         // die Zupfkraft am Zupfpunkt wie die Quelle (Kraftstufe, Fingerbreite, Quellfilter), weniger ihrer Bilder
-        const cplx arg = w * zupf.breite / std::sqrt(T / m);
+        const cplx arg = w * pluck.width / std::sqrt(T / m);
         const cplx f = -(T * d * L / (xp * (L - xp))) / (kI * w) * std::exp(-(arg * arg)) * filter[q];
-        kraefte[0] = {xp, f};
-        for (std::size_t b = 0; b < bilder.size(); ++b) kraefte[b + 1] = {bilder[b].first, -bilder[b].second * f};
-        const auto [E, g] = kette(wl.k, zKette, L, {{xFinger, touch * zLang}}, kraefte);
+        forces[0] = {xp, f};
+        for (std::size_t b = 0; b < images.size(); ++b) forces[b + 1] = {images[b].first, -images[b].second * f};
+        const auto [E, g] = chain(wl.k, zChain, L, {{xFinger, touch * zLongWave}}, forces);
         // Y am Punkt (2 × 2: senkrecht, parallel); mit ω = a − i s₀: −ω² = s₀² − a² + 2 i a s₀, i η ω_n ω = η ω_n s₀ + i η ω_n a
         const double wa = w.real(), ws = -w.imag();
         double sr = 0.0, si = 0.0, pr = 0.0, pi = 0.0, qr = 0.0, qi = 0.0;
@@ -153,21 +153,21 @@ std::vector<double> flageolettRest(const umlauf::Saitenwerte& saite, double laen
         // v⁺ = (I + E (M − I))⁻¹ g (cos, sin)
         const cplx s00 = 1.0 + E * (m00 - 1.0), s01 = E * m01, s10 = E * m10, s11 = 1.0 + E * (m11 - 1.0);
         const cplx ds = s00 * s11 - s01 * s10;
-        const cplx g0 = g * std::cos(winkel), g1 = g * std::sin(winkel);
+        const cplx g0 = g * std::cos(angle), g1 = g * std::sin(angle);
         const cplx v0 = (s11 * g0 - s01 * g1) / ds, v1 = (s00 * g1 - s10 * g0) / ds;
         const cplx F = 2.0 * zr * v0 - zs * (m00 * v0 + m01 * v1);  // senkrecht
         const cplx hp = (kI * w) * (kI * w) / ((kI * w + wc) * (kI * w + wc));
-        spektrum[q] = F * hp * std::exp(-kI * w * vorlauf);
+        spectrum[q] = F * hp * std::exp(-kI * w * preRoll);
     }
-    std::vector<double> zeit(n);
-    fft().backward(spektrum, zeit);
-    const auto frames = std::min(n, static_cast<std::size_t>(std::llround(kRestDauer * kKernRate)));
+    std::vector<double> time(n);
+    fft().backward(spectrum, time);
+    const auto frames = std::min(n, static_cast<std::size_t>(std::llround(kResidualDuration * kCoreRate)));
     std::vector<double> rest(frames, 0.0);
-    for (std::size_t t = 0; t < frames; ++t) rest[t] = zeit[t] * rate * std::exp(s0 * static_cast<double>(t) / rate);
+    for (std::size_t t = 0; t < frames; ++t) rest[t] = time[t] * rate * std::exp(s0 * static_cast<double>(t) / rate);
     // das Ende ohne Sprung: die letzten `kRestAusblenden` Sekunden mit einem halben Kosinus (der Rest liegt dort ≤ −54 dB, S235)
-    const auto blende = std::min(frames, static_cast<std::size_t>(std::llround(kRestAusblenden * kKernRate)));
-    for (std::size_t i = 0; i < blende; ++i)
-        rest[frames - blende + i] *= 0.5 * (1.0 + std::cos(kPi * static_cast<double>(i + 1) / static_cast<double>(blende)));
+    const auto fade = std::min(frames, static_cast<std::size_t>(std::llround(kResidualFadeOut * kCoreRate)));
+    for (std::size_t i = 0; i < fade; ++i)
+        rest[frames - fade + i] *= 0.5 * (1.0 + std::cos(kPi * static_cast<double>(i + 1) / static_cast<double>(fade)));
     return rest;
 }
 

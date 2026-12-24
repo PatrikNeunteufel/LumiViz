@@ -24,11 +24,11 @@
 
 #include <cstddef>
 
-namespace lumi::core_models::zupf
+namespace lumi::core_models::pluck
 {
 
 /// Die Felder der Moden (je Feld N Werte; `e` D Zeilen zu N, Zeile d die Formwerte der Richtung d).
-struct ModenFelder
+struct ModeFields
 {
     double* zR = nullptr;
     double* zI = nullptr;
@@ -43,26 +43,26 @@ struct ModenFelder
     std::size_t N = 0, D = 0;
     /// LS3-2 a (S254): je Zeile so viele Moden vorne (ein Vielfaches von 4 bis N & ~3, oder N); dahinter sind die Formwerte
     /// der Zeile null und werden uebersprungen. `nullptr` = jede Zeile N (Bit fuer Bit wie vorher).
-    const std::size_t* laenge = nullptr;
+    const std::size_t* length = nullptr;
 };
 
 /// Ein Weg: `vor` — die Moden einen Takt weiter, die Bewegung je Richtung nach `uf` (D Werte, in vier festen Bahnen summiert);
 /// `zurueck` — die Kraft je Richtung (D Werte) auf die Moden (`ef`) und in die Zustaende.
-struct ModenWeg
+struct ModePath
 {
-    void (*vor)(const ModenFelder&, double* uf) = nullptr;
-    void (*zurueck)(const ModenFelder&, const double* kraft) = nullptr;
+    void (*before)(const ModeFields&, double* uf) = nullptr;
+    void (*back)(const ModeFields&, const double* force) = nullptr;
     const char* name = "";
 };
 
 /// Die Wahl des Wegs (seit S270 die gemeinsame Wahl aus `gemeinsam/Avx`).
-using ModenWahl = SimdWahl;
+using ModeSelection = SimdSelection;
 
 /// Der Weg nach der Wahl (Vorgabe: automatisch).
-[[nodiscard]] const ModenWeg& modenWeg();
+[[nodiscard]] const ModePath& modePath();
 /// Kann dieser Rechner den AVX-Weg rechnen?
-[[nodiscard]] bool modenAvxMoeglich();
+[[nodiscard]] bool modesAvxPossible();
 /// Fuer Tests: einen Weg erzwingen (gilt ab dem naechsten Aufruf von `Schleife::weiter`).
-void setzeModenWeg(ModenWahl wahl);
+void setModePath(ModeSelection choice);
 
 }  // namespace lumi::kern::zupf

@@ -57,7 +57,7 @@
 using namespace lumi::loop;
 namespace core_models = lumi::core_models;
 namespace hammer = lumi::core_models::hammer;
-namespace saite = lumi::core_models::saite;
+namespace struckstring = lumi::core_models::struckstring;
 
 namespace
 {
@@ -126,16 +126,16 @@ std::map<std::string, std::string> icAbdruecke()
 }
 
 /// Der Bezug wie IC `SaitenVorgaben.cpp` `normiere` (siehe test_InstrumentModelsKlasse1.cpp).
-double icBezug(saite::SaitenSpiel s)
+double icBezug(struckstring::StringPerformance s)
 {
-    s.ausgangBezug = 1.0;
-    saite::SaitenAnschlag a;
+    s.outputReference = 1.0;
+    struckstring::StringStroke a;
     a.note = (s.noteMin + s.noteMax) / 2;
     a.hz = 440.0 * std::exp2((a.note - 69) / 12.0);
-    a.stufe = 0;
-    a.halten = a.rate / 2;
+    a.velocityLevel = 0;
+    a.hold = a.rate / 2;
     std::vector<float> ton;
-    saite::rechneSaitenTon(s, a, ton, a.rate / 2);
+    struckstring::computeStringTone(s, a, ton, a.rate / 2);
     double sp = 0.0;
     for (const float x : ton) sp = std::max(sp, static_cast<double>(std::abs(x)));
     return sp > 0.0 ? sp / 0.5 : 1.0;
@@ -163,10 +163,10 @@ TEST_CASE("Loop Klasse1 34i die mitgelieferten Instrumente der Klasse 1 tragen i
             REQUIRE(aus.write(QJsonDocument(alsJson(i)).toJson(QJsonDocument::Indented)) > 0);
             MESSAGE(name << ".lvinst geschrieben — danach InstrumentTuneTool (Clavinet --reference), dann instrument_katalog.py");
         };
-        for (const hammer::Vorlage& v : hammer::vorlagen())
-            if (v.ausgeliefert) schreib(v.name, instrumentVon(v.titel, hammer::kKernName, hammer::werteVon(v), v.name));
-        for (const saite::Vorlage& v : saite::vorlagen())
-            if (v.ausgeliefert) schreib(v.name, instrumentVon(v.titel, saite::kKernName, saite::werteVon(v), v.name));
+        for (const hammer::Preset& v : hammer::templates())
+            if (v.shipped) schreib(v.name, instrumentVon(v.title, hammer::kCoreName, hammer::valuesOf(v), v.name));
+        for (const struckstring::Preset& v : struckstring::templates())
+            if (v.shipped) schreib(v.name, instrumentVon(v.title, struckstring::kCoreName, struckstring::valuesOf(v), v.name));
     }
 
     const std::map<std::string, std::string> ic = icAbdruecke();
@@ -176,8 +176,8 @@ TEST_CASE("Loop Klasse1 34i die mitgelieferten Instrumente der Klasse 1 tragen i
     // die drei auf dem Kern des Fluegels: Werte wie die Vorlage, der Ton an Taste 60 Bit fuer Bit wie IC
     const std::map<std::string, std::string> hammerNamen = {
         {"upright_piano", "klasse1_Upright_m60_a-12"}, {"honky_tonk_piano", "klasse1_Honkytonk_m60_a-12"}, {"electric_grand_piano", "klasse1_CP70_m60_a-12"}};
-    const core_models::ParameterTable& htafel = hammer::kernTyp().table;
-    for (const hammer::Vorlage& v : hammer::vorlagen())
+    const core_models::ParameterTable& htafel = hammer::coreType().table;
+    for (const hammer::Preset& v : hammer::templates())
     {
         CAPTURE(v.name);
         const Instrument ist = liesDatei(v.name);
@@ -188,7 +188,7 @@ TEST_CASE("Loop Klasse1 34i die mitgelieferten Instrumente der Klasse 1 tragen i
         REQUIRE(ist.tastatur.has_value());
         CHECK(*ist.tastatur == tastaturVon(v.name));
         CHECK(core_models::isUnmeasured(htafel, s.kernWerte));
-        core_models::Values soll = hammer::werteVon(v);
+        core_models::Values soll = hammer::valuesOf(v);
         REQUIRE(core_models::sanitizeValues(htafel, soll).empty());
         for (const core_models::ParameterSpec& a : htafel.values)
         {
@@ -197,25 +197,25 @@ TEST_CASE("Loop Klasse1 34i die mitgelieferten Instrumente der Klasse 1 tragen i
             REQUIRE(w != nullptr);
             CHECK_MESSAGE(*w == *soll.find(a.name), "veraltet — LUMIVIZ_KLASSE1_INSTRUMENTE_SCHREIBEN=1, instrument_katalog.py");
         }
-        CHECK(core_models::keyRangeOf(htafel, s.kernWerte) == v.umfang);
-        hammer::HammerAnschlag a;
-        a.taste = 60;
+        CHECK(core_models::keyRangeOf(htafel, s.kernWerte) == v.keyRange);
+        hammer::HammerStrike a;
+        a.key = 60;
         a.hz = 440.0 * std::exp2((60 - 69) / 12.0);
-        a.stufe = -12;
-        a.halten = 24000;
-        a.gedaempft = 60 < hammer::pedalwerteAus(s.kernWerte).ungedaempftAb;
+        a.velocityLevel = -12;
+        a.hold = 24000;
+        a.damped = 60 < hammer::pedalValuesFrom(s.kernWerte).undampedFrom;
         std::vector<float> ton;
-        hammer::rechneHammerTon(hammer::saiteAus(s.kernWerte), a, ton, 48000);
+        hammer::computeHammerTone(hammer::stringFrom(s.kernWerte), a, ton, 48000);
         CHECK(core_models::fingerprint(ton) == ic.at(hammerNamen.at(v.name)));
         ++geprueft;
     }
 
     // das Clavinet auf `struckString`: der Bezug der Datei gleich IC `normiere`, der Ton wie IC
-    const core_models::ParameterTable& stafel = saite::kernTyp().table;
-    for (const saite::Vorlage& v : saite::vorlagen())
+    const core_models::ParameterTable& stafel = struckstring::coreType().table;
+    for (const struckstring::Preset& v : struckstring::templates())
     {
         CAPTURE(v.name);
-        if (!v.ausgeliefert)
+        if (!v.shipped)
         {
             CHECK_FALSE(QFile::exists(dateiVon(v.name)));  // KL1 a: Hackbrett und Cimbalom gehen nicht mit
             continue;
@@ -228,7 +228,7 @@ TEST_CASE("Loop Klasse1 34i die mitgelieferten Instrumente der Klasse 1 tragen i
         REQUIRE(ist.tastatur.has_value());
         CHECK(*ist.tastatur == tastaturVon(v.name));
         CHECK(core_models::isUnmeasured(stafel, s.kernWerte));
-        core_models::Values soll = saite::werteVon(v);
+        core_models::Values soll = struckstring::valuesOf(v);
         (void)core_models::sanitizeValues(stafel, soll);
         for (const core_models::ParameterSpec& a : stafel.values)
         {
@@ -238,15 +238,15 @@ TEST_CASE("Loop Klasse1 34i die mitgelieferten Instrumente der Klasse 1 tragen i
             REQUIRE(w != nullptr);
             CHECK_MESSAGE(*w == *soll.find(a.name), "veraltet — LUMIVIZ_KLASSE1_INSTRUMENTE_SCHREIBEN=1, InstrumentTuneTool, instrument_katalog.py");
         }
-        const saite::SaitenSpiel spiel = saite::spielAus(s.kernWerte);
-        CHECK(spiel.ausgangBezug == icBezug(v.spiel));
-        saite::SaitenAnschlag a;
+        const struckstring::StringPerformance spiel = struckstring::performanceFrom(s.kernWerte);
+        CHECK(spiel.outputReference == icBezug(v.performance));
+        struckstring::StringStroke a;
         a.note = 60;
         a.hz = 440.0 * std::exp2((60 - 69) / 12.0);
-        a.stufe = -12;
-        a.halten = 24000;
+        a.velocityLevel = -12;
+        a.hold = 24000;
         std::vector<float> ton;
-        saite::rechneSaitenTon(spiel, a, ton, 48000);
+        struckstring::computeStringTone(spiel, a, ton, 48000);
         CHECK(core_models::fingerprint(ton) == ic.at("klasse1_Clavinet_m60_a-12"));
         ++geprueft;
     }
@@ -338,9 +338,9 @@ TEST_CASE("Loop Klasse1 34i Hoerproben (LUMIVIZ_34I_WAV) — Liste fuer HoerTest
     };
     // je Instrument drei Lagen und drei Staerken
     std::map<QString, std::pair<int, int>> umfang;
-    for (const hammer::Vorlage& v : hammer::vorlagen()) umfang[QString::fromStdString(v.name)] = v.umfang;
-    for (const saite::Vorlage& v : saite::vorlagen())
-        if (v.ausgeliefert) umfang[QString::fromStdString(v.name)] = {v.spiel.noteMin, v.spiel.noteMax};
+    for (const hammer::Preset& v : hammer::templates()) umfang[QString::fromStdString(v.name)] = v.keyRange;
+    for (const struckstring::Preset& v : struckstring::templates())
+        if (v.shipped) umfang[QString::fromStdString(v.name)] = {v.performance.noteMin, v.performance.noteMax};
     for (const QString name : {QStringLiteral("upright_piano"), QStringLiteral("honky_tonk_piano"), QStringLiteral("electric_grand_piano"),
                                QStringLiteral("clavinet_modal")})
     {
@@ -386,33 +386,33 @@ TEST_CASE("Loop Klasse1 34i Hoerproben (LUMIVIZ_34I_WAV) — Liste fuer HoerTest
     // LumiViz, gestimmt wie vom Werkzeug; dazu je eine Folge je Clip mit und ohne Mitschwingen der anderen Choere (wie IC
     // `hoerproben.cpp`: C4 E4 G4 C5 im Abstand 0,25 s, Stufe −12, ohne Daempfer, 4 s)
     int deluxe = 0;
-    for (const saite::Vorlage& v : saite::vorlagen())
+    for (const struckstring::Preset& v : struckstring::templates())
     {
-        if (v.ausgeliefert) continue;
-        const Instrument inst = vorlage::wieAusDerDatei(instrumentVon(v.titel, saite::kKernName, saite::werteVon(v), v.name),
+        if (v.shipped) continue;
+        const Instrument inst = vorlage::wieAusDerDatei(instrumentVon(v.title, struckstring::kCoreName, struckstring::valuesOf(v), v.name),
                                                         QString::fromStdString(v.name));
-        for (const int hoehe : {v.spiel.noteMin + 5, (v.spiel.noteMin + v.spiel.noteMax) / 2, v.spiel.noteMax - 5})
+        for (const int hoehe : {v.performance.noteMin + 5, (v.performance.noteMin + v.performance.noteMax) / 2, v.performance.noteMax - 5})
             for (const Staerke& st : staerken) einzel(ablegen(inst, inst.titel, hoehe, st, QStringLiteral("deluxe")), inst.titel);
-        const saite::SaitenSpiel spiel = saite::spielAus(inst.schichten[0].kernWerte);
-        std::vector<saite::SaitenClipNote> clip;
+        const struckstring::StringPerformance spiel = struckstring::performanceFrom(inst.schichten[0].kernWerte);
+        std::vector<struckstring::StringClipNote> clip;
         for (const int d : {0, 4, 7, 12})
         {
-            saite::SaitenAnschlag a;
+            struckstring::StringStroke a;
             a.note = 60 + d;
             a.hz = 440.0 * std::exp2((a.note - 69) / 12.0);
-            a.stufe = -12;
-            a.halten = 4 * kRate;
-            a.gedaempft = false;
+            a.velocityLevel = -12;
+            a.hold = 4 * kRate;
+            a.damped = false;
             clip.push_back({0.25 * d / 4.0, a});
         }
         std::vector<float> mit;
-        saite::rechneSaitenClip(spiel, clip, mit, 4 * kRate);
+        struckstring::computeStringClip(spiel, clip, mit, 4 * kRate);
         std::vector<double> summe(mit.size(), 0.0);
-        for (const saite::SaitenClipNote& cn : clip)
+        for (const struckstring::StringClipNote& cn : clip)
         {
             const auto ab = static_cast<std::size_t>(std::llround(cn.abS * kRate));
             std::vector<float> t;
-            saite::rechneSaitenTon(spiel, cn.anschlag, t, static_cast<std::int64_t>(mit.size() - ab));
+            struckstring::computeStringTone(spiel, cn.stroke, t, static_cast<std::int64_t>(mit.size() - ab));
             for (std::size_t i = 0; i < t.size(); ++i) summe[ab + i] += t[i];
         }
         const auto stereo = [](const auto& mono) {

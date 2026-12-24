@@ -6,82 +6,82 @@
  */
 #include "InstrumentMeasure/GrandPianoMeasurement.hpp"
 
-namespace lumi::messung
+namespace lumi::measure
 {
 
-std::vector<SalamanderTaste> salamanderTasten()
+std::vector<SalamanderKey> salamanderKeys()
 {
-    static const char* const namen[] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
-    std::vector<SalamanderTaste> tasten;
+    static const char* const names[] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+    std::vector<SalamanderKey> keys;
     for (int midi = 21; midi <= 108; midi += 3)
-        tasten.push_back({midi, std::string(namen[midi % 12]) + std::to_string(midi / 12 - 1)});
-    return tasten;
+        keys.push_back({midi, std::string(names[midi % 12]) + std::to_string(midi / 12 - 1)});
+    return keys;
 }
 
-std::filesystem::path salamanderDatei(const std::filesystem::path& ordner, const SalamanderTaste& taste, int ebene)
+std::filesystem::path salamanderFile(const std::filesystem::path& folder, const SalamanderKey& key, int layer)
 {
-    const std::filesystem::path unter = ordner / "48khz24bit";
-    const std::filesystem::path basis = std::filesystem::is_directory(unter) ? unter : ordner;
-    return basis / (taste.name + "v" + std::to_string(ebene) + ".wav");
+    const std::filesystem::path below = folder / "48khz24bit";
+    const std::filesystem::path basis = std::filesystem::is_directory(below) ? below : folder;
+    return basis / (key.name + "v" + std::to_string(layer) + ".wav");
 }
 
-double tastenFrequenz(int midi)
+double keyFrequency(int midi)
 {
     return 440.0 * std::exp2((midi - 69) / 12.0);
 }
 
-std::array<double, 3> huellkurveZeiten(std::span<const double> ton, int rate)
+std::array<double, 3> envelopeTimes(std::span<const double> tone, int rate)
 {
-    std::array<double, 3> zeiten{};
-    if (rate <= 0) return zeiten;
+    std::array<double, 3> times{};
+    if (rate <= 0) return times;
     const auto n = static_cast<std::size_t>(std::max(1, rate / 20));
-    if (ton.size() < 2 * n) return zeiten;
-    std::vector<double> summe(ton.size() + 1, 0.0);
-    for (std::size_t i = 0; i < ton.size(); ++i) summe[i + 1] = summe[i] + ton[i] * ton[i];
-    const std::size_t rahmen = ton.size() - n + 1;
-    std::vector<double> db(rahmen);
-    for (std::size_t i = 0; i < rahmen; ++i)
-        db[i] = 10.0 * std::log10(std::max((summe[i + n] - summe[i]) / static_cast<double>(n), 1e-30));
-    const auto spitze = static_cast<std::size_t>(std::max_element(db.begin(), db.end()) - db.begin());
-    constexpr double kGrenzen[3] = {-20.0, -30.0, -40.0};
+    if (tone.size() < 2 * n) return times;
+    std::vector<double> sum(tone.size() + 1, 0.0);
+    for (std::size_t i = 0; i < tone.size(); ++i) sum[i + 1] = sum[i] + tone[i] * tone[i];
+    const std::size_t frameCount = tone.size() - n + 1;
+    std::vector<double> db(frameCount);
+    for (std::size_t i = 0; i < frameCount; ++i)
+        db[i] = 10.0 * std::log10(std::max((sum[i + n] - sum[i]) / static_cast<double>(n), 1e-30));
+    const auto peak = static_cast<std::size_t>(std::max_element(db.begin(), db.end()) - db.begin());
+    constexpr double kLimits[3] = {-20.0, -30.0, -40.0};
     for (std::size_t g = 0; g < 3; ++g)
-        for (std::size_t i = spitze; i < rahmen; ++i)
-            if (db[i] <= db[spitze] + kGrenzen[g])
+        for (std::size_t i = peak; i < frameCount; ++i)
+            if (db[i] <= db[peak] + kLimits[g])
             {
-                zeiten[g] = static_cast<double>(i - spitze) / rate;
+                times[g] = static_cast<double>(i - peak) / rate;
                 break;
             }
-    return zeiten;
+    return times;
 }
 
-KanalMessung messeKanal(std::span<const double> ton, int rate, double nennFrequenz, const lumi::core_models::Fft& fft,
-                               bool mitPhantomen, std::vector<Teilton>* huellen)
+ChannelMeasurement measureChannel(std::span<const double> tone, int rate, double nominalFrequency, const lumi::core_models::Fft& fft,
+                               bool withPhantoms, std::vector<Partial>* envelopes)
 {
-    KanalMessung m;
-    m.huelleS = huellkurveZeiten(ton, rate);
-    const Ergebnis e = miss(ton, rate, nennFrequenz, fft);
-    if (huellen != nullptr)
-        for (const Teilton& t : e.teiltoene)
-            if (t.k <= kKurvenTeiltoene) huellen->push_back(t);
-    if (!e.erkannt) return m;
-    m.erkannt = true;
-    m.einsatzS = e.einsatzS;
+    ChannelMeasurement m;
+    m.envelopeS = envelopeTimes(tone, rate);
+    const Result e = miss(tone, rate, nominalFrequency, fft);
+    if (envelopes != nullptr)
+        for (const Partial& t : e.partials)
+            if (t.k <= kCurvePartials) envelopes->push_back(t);
+    if (!e.detected) return m;
+    m.detected = true;
+    m.onsetS = e.onsetS;
     m.f0 = e.f0;
     m.b = e.b;
-    m.bFehler = e.bFehler;
-    m.hochErkannt = e.hochErkannt;
+    m.bError = e.bError;
+    m.highDetected = e.highDetected;
     m.sigmaB1 = e.sigmaB1;
     m.sigmaB3 = e.sigmaB3;
     m.highDecay = e.highDecay;
-    for (const Teilton& t : e.teiltoene) m.teiltoene.push_back({t.k, t.frequenz, t.anfangDb, t.abklingen, t.schwebung, t.vorwaerts});
-    m.pegelDb = pegelZuBeginn(ton, rate, e.einsatzS);
-    m.direktDb = direktschallDb(ton, rate, e.einsatzS);
-    m.terzDb = terzPegel(ton, rate, e.einsatzS, fft);
-    if (mitPhantomen) m.phantome = phantome(ton, rate, e, fft);
+    for (const Partial& t : e.partials) m.partials.push_back({t.k, t.frequency, t.startDb, t.decay, t.beating, t.forward});
+    m.levelDb = levelAtStart(tone, rate, e.onsetS);
+    m.directDb = directSoundDb(tone, rate, e.onsetS);
+    m.thirdOctaveDb = thirdOctaveLevels(tone, rate, e.onsetS, fft);
+    if (withPhantoms) m.phantoms = phantoms(tone, rate, e, fft);
     return m;
 }
 
-std::pair<std::vector<double>, std::vector<double>> trenne(std::span<const float> stereo)
+std::pair<std::vector<double>, std::vector<double>> separate(std::span<const float> stereo)
 {
     std::pair<std::vector<double>, std::vector<double>> lr;
     lr.first.reserve(stereo.size() / 2);
@@ -94,769 +94,769 @@ std::pair<std::vector<double>, std::vector<double>> trenne(std::span<const float
     return lr;
 }
 
-Teilton kanalMittel(const Teilton& a, const Teilton& b)
+Partial channelMean(const Partial& a, const Partial& b)
 {
-    if (b.pegelDb.empty()) return a;
-    if (a.pegelDb.empty()) return b;
-    Teilton m;
+    if (b.levelDb.empty()) return a;
+    if (a.levelDb.empty()) return b;
+    Partial m;
     m.k = a.k;
-    m.frequenz = 0.5 * (a.frequenz + b.frequenz);
-    const auto mittel = [](const std::vector<double>& x, const std::vector<double>& y) {
+    m.frequency = 0.5 * (a.frequency + b.frequency);
+    const auto mean = [](const std::vector<double>& x, const std::vector<double>& y) {
         std::vector<double> z(std::min(x.size(), y.size()));
         for (std::size_t i = 0; i < z.size(); ++i)
             z[i] = 10.0 * std::log10(std::max(0.5 * (std::pow(10.0, x[i] / 10.0) + std::pow(10.0, y[i] / 10.0)), 1e-300));
         return z;
     };
-    m.pegelDb = mittel(a.pegelDb, b.pegelDb);
-    m.bodenDb = mittel(a.bodenDb, b.bodenDb);
-    const bool hatA = a.bereichBis > a.bereichVon;
-    const bool hatB = b.bereichBis > b.bereichVon;
-    m.bereichVon = hatA && hatB ? std::max(a.bereichVon, b.bereichVon) : (hatA ? a.bereichVon : b.bereichVon);
-    m.bereichBis = std::min(m.pegelDb.size(), hatA && hatB ? std::max(a.bereichBis, b.bereichBis) : (hatA ? a.bereichBis : b.bereichBis));
-    if (m.bereichBis <= m.bereichVon) m.bereichVon = m.bereichBis = 0;
+    m.levelDb = mean(a.levelDb, b.levelDb);
+    m.floorDb = mean(a.floorDb, b.floorDb);
+    const bool hasA = a.rangeTo > a.rangeFrom;
+    const bool hasB = b.rangeTo > b.rangeFrom;
+    m.rangeFrom = hasA && hasB ? std::max(a.rangeFrom, b.rangeFrom) : (hasA ? a.rangeFrom : b.rangeFrom);
+    m.rangeTo = std::min(m.levelDb.size(), hasA && hasB ? std::max(a.rangeTo, b.rangeTo) : (hasA ? a.rangeTo : b.rangeTo));
+    if (m.rangeTo <= m.rangeFrom) m.rangeFrom = m.rangeTo = 0;
     return m;
 }
 
-TonKurven kurvenAus(const std::vector<Teilton>& links, const std::vector<Teilton>& rechts, double schrittS)
+ToneCurves curvesFrom(const std::vector<Partial>& left, const std::vector<Partial>& right, double stepS)
 {
-    TonKurven kurven;
-    for (int k = 1; k <= kKurvenTeiltoene; ++k)
+    ToneCurves curves;
+    for (int k = 1; k <= kCurvePartials; ++k)
     {
-        const auto finde = [k](const std::vector<Teilton>& v) {
-            for (const Teilton& t : v)
+        const auto find = [k](const std::vector<Partial>& v) {
+            for (const Partial& t : v)
                 if (t.k == k) return t;
-            return Teilton{};
+            return Partial{};
         };
-        const Teilton t = kanalMittel(finde(links), finde(rechts));
-        TeiltonKurven& z = kurven[static_cast<std::size_t>(k - 1)];
-        if (t.bereichBis <= t.bereichVon) continue;
-        z.bereichVon = t.bereichVon;
-        z.bereichBis = t.bereichBis;
-        z.kurve = schroederKurve(t, schrittS, t.bereichVon, t.bereichBis);
-        z.kovarianz = autokovarianz(t, schrittS, t.bereichVon, t.bereichBis);
-        z.erkannt = !z.kurve.db.empty();
+        const Partial t = channelMean(find(left), find(right));
+        PartialCurves& z = curves[static_cast<std::size_t>(k - 1)];
+        if (t.rangeTo <= t.rangeFrom) continue;
+        z.rangeFrom = t.rangeFrom;
+        z.rangeTo = t.rangeTo;
+        z.curve = schroederCurve(t, stepS, t.rangeFrom, t.rangeTo);
+        z.covariance = autocovariance(t, stepS, t.rangeFrom, t.rangeTo);
+        z.detected = !z.curve.db.empty();
     }
-    return kurven;
+    return curves;
 }
 
-const Teilton* teiltonK(const std::vector<Teilton>& v, int k)
+const Partial* partialK(const std::vector<Partial>& v, int k)
 {
-    for (const Teilton& t : v)
+    for (const Partial& t : v)
         if (t.k == k) return &t;
     return nullptr;
 }
 
-std::array<KanalMessung, 2> messeTon(std::span<const float> stereo, int rate, double nennFrequenz,
-                                            const lumi::core_models::Fft& fft, bool mitPhantomen, TonKurven* kurven,
-                                            std::array<KanalMessung, 2>* einzeln, TonHuellen* huellen)
+std::array<ChannelMeasurement, 2> measureTone(std::span<const float> stereo, int rate, double nominalFrequency,
+                                            const lumi::core_models::Fft& fft, bool withPhantoms, ToneCurves* curves,
+                                            std::array<ChannelMeasurement, 2>* perChannel, ToneEnvelopes* envelopes)
 {
-    auto [links, rechts] = trenne(stereo);
-    const double laengeS = static_cast<double>(links.size()) / rate;
-    std::vector<double> summe(links.size());
-    for (std::size_t i = 0; i < summe.size(); ++i) summe[i] = links[i] + rechts[i];
-    const std::size_t ende = endeVorBlende(summe, rate);
-    links.resize(ende);
-    rechts.resize(ende);
-    std::vector<Teilton> huellenL;
-    std::vector<Teilton> huellenR;
-    std::array<KanalMessung, 2> ton{messeKanal(links, rate, nennFrequenz, fft, mitPhantomen, &huellenL),
-                                    messeKanal(rechts, rate, nennFrequenz, fft, mitPhantomen, &huellenR)};
-    for (KanalMessung& k : ton)
+    auto [left, right] = separate(stereo);
+    const double lengthS = static_cast<double>(left.size()) / rate;
+    std::vector<double> sum(left.size());
+    for (std::size_t i = 0; i < sum.size(); ++i) sum[i] = left[i] + right[i];
+    const std::size_t end = endBeforeFade(sum, rate);
+    left.resize(end);
+    right.resize(end);
+    std::vector<Partial> envelopesL;
+    std::vector<Partial> envelopesR;
+    std::array<ChannelMeasurement, 2> tone{measureChannel(left, rate, nominalFrequency, fft, withPhantoms, &envelopesL),
+                                    measureChannel(right, rate, nominalFrequency, fft, withPhantoms, &envelopesR)};
+    for (ChannelMeasurement& k : tone)
     {
-        k.endeS = static_cast<double>(ende) / rate;
-        k.laengeS = laengeS;
+        k.endS = static_cast<double>(end) / rate;
+        k.lengthS = lengthS;
     }
-    if (kurven != nullptr) *kurven = kurvenAus(huellenL, huellenR, Einstellungen{}.schrittS);
+    if (curves != nullptr) *curves = curvesFrom(envelopesL, envelopesR, Settings{}.stepS);
     // 7.5.7 (ZF4 a): jeder Kanal fuer sich, bevor die Huellkurve vorwaerts und der ganze Ton durch das Kanalmittel
     // ersetzt werden — daran misst `toleranzen` den Abstand der beiden Kanaele.
-    if (einzeln != nullptr) *einzeln = ton;
-    if (huellen != nullptr)
+    if (perChannel != nullptr) *perChannel = tone;
+    if (envelopes != nullptr)
     {
-        huellen->links = huellenL;
-        huellen->rechts = huellenR;
-        huellen->mittel.clear();
-        for (int k = 1; k <= kKurvenTeiltoene; ++k)
+        envelopes->left = envelopesL;
+        envelopes->right = envelopesR;
+        envelopes->mean.clear();
+        for (int k = 1; k <= kCurvePartials; ++k)
         {
-            const Teilton* l = teiltonK(huellenL, k);
-            const Teilton* r = teiltonK(huellenR, k);
+            const Partial* l = partialK(envelopesL, k);
+            const Partial* r = partialK(envelopesR, k);
             if (l == nullptr && r == nullptr) continue;
-            huellen->mittel.push_back(kanalMittel(l != nullptr ? *l : Teilton{}, r != nullptr ? *r : Teilton{}));
+            envelopes->mean.push_back(channelMean(l != nullptr ? *l : Partial{}, r != nullptr ? *r : Partial{}));
         }
     }
     // HU2 a (S159): die Huellkurve vorwaerts und der ganze Ton aus dem Kanalmittel in der Energie (wie die Kurven, K1 a) —
     // in beiden Kanaelen derselbe Wert. Grund: an Salamander laufen die Kanaele auseinander (C4, Teilton 1: links faellt
     // der Grundton in den ersten 0,5 s mit 12 dB/s, rechts mit 23 dB/s — der linke Kanal ist dort 5 dB leiser und traegt
     // frueh mehr Nachklang); der Median ueber beide Kanaele laege dazwischen und beschriebe keinen von beiden.
-    const Einstellungen einst;
-    for (int k = 1; k <= kKurvenTeiltoene; ++k)
+    const Settings settings;
+    for (int k = 1; k <= kCurvePartials; ++k)
     {
-        const auto finde = [k](const std::vector<Teilton>& h) -> const Teilton* {
-            for (const Teilton& t : h)
+        const auto find = [k](const std::vector<Partial>& h) -> const Partial* {
+            for (const Partial& t : h)
                 if (t.k == k) return &t;
             return nullptr;
         };
-        const Teilton* l = finde(huellenL);
-        const Teilton* r = finde(huellenR);
-        if (l == nullptr || r == nullptr || l->pegelDb.empty() || r->pegelDb.empty()) continue;
-        const std::size_t n = std::min(l->pegelDb.size(), r->pegelDb.size());
-        std::vector<double> mitte(n);
+        const Partial* l = find(envelopesL);
+        const Partial* r = find(envelopesR);
+        if (l == nullptr || r == nullptr || l->levelDb.empty() || r->levelDb.empty()) continue;
+        const std::size_t n = std::min(l->levelDb.size(), r->levelDb.size());
+        std::vector<double> center(n);
         for (std::size_t i = 0; i < n; ++i)
-            mitte[i] = 10.0 * std::log10(0.5 * (std::pow(10.0, l->pegelDb[i] / 10.0) + std::pow(10.0, r->pegelDb[i] / 10.0)));
-        const std::size_t suche = std::min(n, static_cast<std::size_t>(0.5 / einst.schrittS) + 1);
-        const auto hoechster = static_cast<std::size_t>(std::max_element(mitte.begin(), mitte.begin() + static_cast<std::ptrdiff_t>(suche)) -
-                                                        mitte.begin());
-        const std::size_t von = std::max(l->bereichVon, r->bereichVon);
-        const std::size_t bis = std::min({l->bereichBis, r->bereichBis, n});
-        const Abklingen a = bis > von && static_cast<double>(bis - von) * einst.schrittS >= 0.3 ? detail::zweiStufen(mitte, einst.schrittS, von, bis)
-                                                                                                   : Abklingen{};
-        const Vorwaerts v = detail::huellkurveVorwaerts(mitte, einst.schrittS, hoechster, von, bis, einst.vorwaertsS, a);
-        for (KanalMessung& km : ton)
-            for (TeiltonKurz& tk : km.teiltoene)
-                if (tk.k == k) tk.vorwaerts = v;
+            center[i] = 10.0 * std::log10(0.5 * (std::pow(10.0, l->levelDb[i] / 10.0) + std::pow(10.0, r->levelDb[i] / 10.0)));
+        const std::size_t searchFrames = std::min(n, static_cast<std::size_t>(0.5 / settings.stepS) + 1);
+        const auto highest = static_cast<std::size_t>(std::max_element(center.begin(), center.begin() + static_cast<std::ptrdiff_t>(searchFrames)) -
+                                                        center.begin());
+        const std::size_t from = std::max(l->rangeFrom, r->rangeFrom);
+        const std::size_t to = std::min({l->rangeTo, r->rangeTo, n});
+        const Decay a = to > from && static_cast<double>(to - from) * settings.stepS >= 0.3 ? detail::twoStage(center, settings.stepS, from, to)
+                                                                                                   : Decay{};
+        const Forward v = detail::envelopeForward(center, settings.stepS, highest, from, to, settings.forwardS, a);
+        for (ChannelMeasurement& km : tone)
+            for (PartialBrief& tk : km.partials)
+                if (tk.k == k) tk.forward = v;
     }
-    std::vector<double> mono(ende);
-    for (std::size_t i = 0; i < ende; ++i) mono[i] = std::sqrt(0.5 * (links[i] * links[i] + rechts[i] * rechts[i]));
-    const std::array<double, 3> huelle = huellkurveZeiten(mono, rate);
-    for (KanalMessung& km : ton) km.huelleS = huelle;
-    return ton;
+    std::vector<double> mono(end);
+    for (std::size_t i = 0; i < end; ++i) mono[i] = std::sqrt(0.5 * (left[i] * left[i] + right[i] * right[i]));
+    const std::array<double, 3> envelope = envelopeTimes(mono, rate);
+    for (ChannelMeasurement& km : tone) km.envelopeS = envelope;
+    return tone;
 }
 
 namespace detail
 {
 
-Wert medianWert(std::vector<double> werte)
+Value medianValue(std::vector<double> values)
 {
-    const auto anzahl = static_cast<int>(werte.size());
-    if (anzahl == 0) return {};
-    return {median(std::move(werte)), anzahl};
+    const auto count = static_cast<int>(values.size());
+    if (count == 0) return {};
+    return {median(std::move(values)), count};
 }
 }  // namespace detail
 
-TastenWerte verdichte(int midi, const std::vector<std::array<KanalMessung, 2>>& messungen)
+KeyValues condense(int midi, const std::vector<std::array<ChannelMeasurement, 2>>& measurements)
 {
-    TastenWerte w;
+    KeyValues w;
     w.midi = midi;
-    std::vector<double> b, frueh, spaet, knick, zwei, ausgleich, hoch, cent, tiefe, tiefeLeise, tiefeLaut, direkt;
-    std::array<std::vector<double>, 2> fruehK, spaetK, zweiK;  // Teilton 2 und 3
-    std::vector<double> vorw, knickT;                           // HU2 a: Teilton 1
-    std::array<std::vector<double>, 2> vorwK, knickK;           // Teilton 2 und 3
-    std::array<std::vector<double>, 3> huelle;                  // der ganze Ton
-    for (std::size_t e = 0; e < messungen.size(); ++e)
-        for (const KanalMessung& m : messungen[e])
+    std::vector<double> b, early, late, kink, two, leastSquares, highDamping, cent, depth, depthSoft, depthLoud, direct;
+    std::array<std::vector<double>, 2> earlyK, lateK, twoK;  // Teilton 2 und 3
+    std::vector<double> forward, kinkT;                           // HU2 a: Teilton 1
+    std::array<std::vector<double>, 2> forwardK, kinkK;           // Teilton 2 und 3
+    std::array<std::vector<double>, 3> envelope;                  // der ganze Ton
+    for (std::size_t e = 0; e < measurements.size(); ++e)
+        for (const ChannelMeasurement& m : measurements[e])
         {
-            if (!m.erkannt) continue;
+            if (!m.detected) continue;
             if (e + 1 >= 6)
             {
                 for (int k = 1; k <= 3; ++k)
-                    if (const TeiltonKurz* t = m.teilton(k); t != nullptr && t->vorwaerts.erkannt)
+                    if (const PartialBrief* t = m.partial(k); t != nullptr && t->forward.detected)
                     {
-                        (k == 1 ? vorw : vorwK[static_cast<std::size_t>(k - 2)]).push_back(t->vorwaerts.t60);
-                        if (t->vorwaerts.knickErkannt)
-                            (k == 1 ? knickT : knickK[static_cast<std::size_t>(k - 2)]).push_back(t->vorwaerts.knickTiefeDb);
+                        (k == 1 ? forward : forwardK[static_cast<std::size_t>(k - 2)]).push_back(t->forward.t60);
+                        if (t->forward.kinkDetected)
+                            (k == 1 ? kinkT : kinkK[static_cast<std::size_t>(k - 2)]).push_back(t->forward.kinkDepthDb);
                     }
                 for (std::size_t g = 0; g < 3; ++g)
-                    if (m.huelleS[g] > 0.0) huelle[g].push_back(m.huelleS[g]);
+                    if (m.envelopeS[g] > 0.0) envelope[g].push_back(m.envelopeS[g]);
             }
-            if (m.teiltoene.size() >= 5) b.push_back(m.b);
-            if (m.hochErkannt)
+            if (m.partials.size() >= 5) b.push_back(m.b);
+            if (m.highDetected)
             {
-                hoch.push_back(m.highDecay);
+                highDamping.push_back(m.highDecay);
                 const double w1 = 2.0 * std::numbers::pi * m.f0 * std::sqrt(1.0 + m.b);
                 const double s1 = m.sigmaB1 + m.sigmaB3 * w1 * w1;
-                if (s1 > 0.0) ausgleich.push_back(std::log(1000.0) / s1);
+                if (s1 > 0.0) leastSquares.push_back(std::log(1000.0) / s1);
             }
             for (int k = 1; k <= 3; ++k)
-                if (const TeiltonKurz* t = m.teilton(k); t != nullptr && t->schwebung.erkannt)
-                    cent.push_back(1200.0 * std::log2(1.0 + t->schwebung.frequenz / t->frequenz));
+                if (const PartialBrief* t = m.partial(k); t != nullptr && t->beating.detected)
+                    cent.push_back(1200.0 * std::log2(1.0 + t->beating.frequency / t->frequency));
             if (e + 1 >= 6)
                 for (int k = 1; k <= 3; ++k)
-                    if (const TeiltonKurz* t = m.teilton(k); t != nullptr && t->schwebung.erkannt)
+                    if (const PartialBrief* t = m.partial(k); t != nullptr && t->beating.detected)
                     {
-                        tiefe.push_back(t->schwebung.einbruchDb);
-                        if (e + 1 <= 10) tiefeLeise.push_back(t->schwebung.einbruchDb);
-                        if (e + 1 >= 12) tiefeLaut.push_back(t->schwebung.einbruchDb);
+                        depth.push_back(t->beating.dipDb);
+                        if (e + 1 <= 10) depthSoft.push_back(t->beating.dipDb);
+                        if (e + 1 >= 12) depthLoud.push_back(t->beating.dipDb);
                     }
             if (e + 1 >= 6)
                 for (int k = 2; k <= 3; ++k)
-                    if (const TeiltonKurz* t = m.teilton(k); t != nullptr && t->abklingen.erkannt)
+                    if (const PartialBrief* t = m.partial(k); t != nullptr && t->decay.detected)
                     {
                         const auto j = static_cast<std::size_t>(k - 2);
-                        fruehK[j].push_back(t->abklingen.t60Frueh);
-                        zweiK[j].push_back(t->abklingen.zweiStufen ? 1.0 : 0.0);
-                        if (t->abklingen.zweiStufen) spaetK[j].push_back(t->abklingen.t60Spaet);
+                        earlyK[j].push_back(t->decay.t60Early);
+                        twoK[j].push_back(t->decay.twoStage ? 1.0 : 0.0);
+                        if (t->decay.twoStage) lateK[j].push_back(t->decay.t60Late);
                     }
             if (e + 1 >= 6)
-                if (const TeiltonKurz* t = m.teilton(1); t != nullptr && t->abklingen.erkannt)
+                if (const PartialBrief* t = m.partial(1); t != nullptr && t->decay.detected)
                 {
-                    frueh.push_back(t->abklingen.t60Frueh);
-                    zwei.push_back(t->abklingen.zweiStufen ? 1.0 : 0.0);
-                    if (t->abklingen.zweiStufen)
+                    early.push_back(t->decay.t60Early);
+                    two.push_back(t->decay.twoStage ? 1.0 : 0.0);
+                    if (t->decay.twoStage)
                     {
-                        spaet.push_back(t->abklingen.t60Spaet);
-                        knick.push_back(t->abklingen.knickS);
+                        late.push_back(t->decay.t60Late);
+                        kink.push_back(t->decay.kinkS);
                     }
                 }
-            if (e + 1 == kEbenen) direkt.push_back(m.direktDb);
+            if (e + 1 == kLayers) direct.push_back(m.directDb);
         }
-    w.b = detail::medianWert(b);
-    w.t60Frueh = detail::medianWert(frueh);
-    w.t60Spaet = detail::medianWert(spaet);
-    w.knickS = detail::medianWert(knick);
-    if (!zwei.empty())
+    w.b = detail::medianValue(b);
+    w.t60Early = detail::medianValue(early);
+    w.t60Late = detail::medianValue(late);
+    w.kinkS = detail::medianValue(kink);
+    if (!two.empty())
     {
         double s = 0.0;
-        for (const double z : zwei) s += z;
-        w.zweiStufenAnteil = {s / static_cast<double>(zwei.size()), static_cast<int>(zwei.size())};
+        for (const double z : two) s += z;
+        w.twoStageShare = {s / static_cast<double>(two.size()), static_cast<int>(two.size())};
     }
     for (std::size_t j = 0; j < 2; ++j)
     {
-        w.t60FruehK[j] = detail::medianWert(fruehK[j]);
-        w.t60SpaetK[j] = detail::medianWert(spaetK[j]);
-        if (!zweiK[j].empty())
+        w.t60EarlyK[j] = detail::medianValue(earlyK[j]);
+        w.t60LateK[j] = detail::medianValue(lateK[j]);
+        if (!twoK[j].empty())
         {
             double s = 0.0;
-            for (const double z : zweiK[j]) s += z;
-            w.zweiStufenAnteilK[j] = {s / static_cast<double>(zweiK[j].size()), static_cast<int>(zweiK[j].size())};
+            for (const double z : twoK[j]) s += z;
+            w.twoStageShareK[j] = {s / static_cast<double>(twoK[j].size()), static_cast<int>(twoK[j].size())};
         }
     }
-    w.t60Ausgleich = detail::medianWert(ausgleich);
-    w.highDecay = detail::medianWert(hoch);
-    w.vorwaertsT60 = detail::medianWert(vorw);
-    w.knickTiefe = detail::medianWert(knickT);
+    w.t60LeastSquares = detail::medianValue(leastSquares);
+    w.highDecay = detail::medianValue(highDamping);
+    w.forwardT60 = detail::medianValue(forward);
+    w.kinkDepth = detail::medianValue(kinkT);
     for (std::size_t j = 0; j < 2; ++j)
     {
-        w.vorwaertsT60K[j] = detail::medianWert(vorwK[j]);
-        w.knickTiefeK[j] = detail::medianWert(knickK[j]);
+        w.forwardT60K[j] = detail::medianValue(forwardK[j]);
+        w.kinkDepthK[j] = detail::medianValue(kinkK[j]);
     }
-    for (std::size_t g = 0; g < 3; ++g) w.huelle[g] = detail::medianWert(huelle[g]);
-    w.schwebungCent = detail::medianWert(cent);
-    w.tiefeDb = detail::medianWert(tiefe);
-    w.tiefeLeise = detail::medianWert(tiefeLeise);
-    w.tiefeLaut = detail::medianWert(tiefeLaut);
-    w.direkt = detail::medianWert(direkt);
+    for (std::size_t g = 0; g < 3; ++g) w.envelope[g] = detail::medianValue(envelope[g]);
+    w.beatingCent = detail::medianValue(cent);
+    w.depthDb = detail::medianValue(depth);
+    w.depthSoft = detail::medianValue(depthSoft);
+    w.depthLoud = detail::medianValue(depthLoud);
+    w.direct = detail::medianValue(direct);
 
     // Helligkeit (V1 a): je Kanal die Steigung von (Teilton n − Teilton 1) ueber Teilton 1, dann Median
     for (int n = 2; n <= 8; ++n)
     {
-        std::vector<double> steigungen;
-        for (std::size_t kanal = 0; kanal < 2; ++kanal)
+        std::vector<double> slopes;
+        for (std::size_t channel = 0; channel < 2; ++channel)
         {
             std::vector<double> x, y;
-            for (const auto& ebene : messungen)
+            for (const auto& layer : measurements)
             {
-                if (!ebene[kanal].erkannt) continue;
-                const TeiltonKurz* t1 = ebene[kanal].teilton(1);
-                const TeiltonKurz* tn = ebene[kanal].teilton(n);
+                if (!layer[channel].detected) continue;
+                const PartialBrief* t1 = layer[channel].partial(1);
+                const PartialBrief* tn = layer[channel].partial(n);
                 if (t1 == nullptr || tn == nullptr) continue;
-                x.push_back(t1->anfangDb);
-                y.push_back(tn->anfangDb - t1->anfangDb);
+                x.push_back(t1->startDb);
+                y.push_back(tn->startDb - t1->startDb);
             }
             if (x.size() < 6) continue;
-            const detail::Geraden geraden(x, y);
-            steigungen.push_back(geraden.ueber(0, x.size()).steigung);
+            const detail::StraightLines straightLines(x, y);
+            slopes.push_back(straightLines.fitOver(0, x.size()).slope);
         }
-        w.helligkeit.push_back(detail::medianWert(steigungen));
+        w.brightness.push_back(detail::medianValue(slopes));
     }
 
     // Pegelumfang: der Pegel des ganzen Tons zu Beginn, v16 gegen v1, Median der Kanaele (Teilton 1 ist im
     // Diskant leise kaum messbar — Befund S152: am gerechneten C8 gab er 110 dB statt 51)
-    if (messungen.size() == kEbenen)
+    if (measurements.size() == kLayers)
     {
-        std::vector<double> umfang;
-        for (std::size_t kanal = 0; kanal < 2; ++kanal)
-            if (messungen.front()[kanal].erkannt && messungen.back()[kanal].erkannt)
-                umfang.push_back(messungen.back()[kanal].pegelDb - messungen.front()[kanal].pegelDb);
-        w.pegelumfang = detail::medianWert(umfang);
-        w.terzL = messungen[11][0].terzDb;
-        w.terzR = messungen[11][1].terzDb;
+        std::vector<double> extent;
+        for (std::size_t channel = 0; channel < 2; ++channel)
+            if (measurements.front()[channel].detected && measurements.back()[channel].detected)
+                extent.push_back(measurements.back()[channel].levelDb - measurements.front()[channel].levelDb);
+        w.levelRange = detail::medianValue(extent);
+        w.thirdOctaveL = measurements[11][0].thirdOctaveDb;
+        w.thirdOctaveR = measurements[11][1].thirdOctaveDb;
         std::map<int, std::vector<double>> je;
-        for (const KanalMessung& m : messungen.back())
-            for (const Phantom& p : m.phantome) je[p.n].push_back(p.abstandDb);
-        for (auto& [n, werte] : je)
-            if (werte.size() == 2) w.phantome.emplace_back(n, 0.5 * (werte[0] + werte[1]));
+        for (const ChannelMeasurement& m : measurements.back())
+            for (const Phantom& p : m.phantoms) je[p.n].push_back(p.distanceDb);
+        for (auto& [n, values] : je)
+            if (values.size() == 2) w.phantoms.emplace_back(n, 0.5 * (values[0] + values[1]));
     }
     return w;
 }
 
-void setzeRelativePegel(std::vector<TastenWerte>& werte,
-                               const std::vector<std::vector<std::array<KanalMessung, 2>>>& messungen)
+void setRelativeLevels(std::vector<KeyValues>& values,
+                               const std::vector<std::vector<std::array<ChannelMeasurement, 2>>>& measurements)
 {
-    for (std::size_t kanal = 0; kanal < 2; ++kanal)
+    for (std::size_t channel = 0; channel < 2; ++channel)
     {
-        std::vector<std::vector<double>> abstaende(werte.size());
-        for (std::size_t e = 0; e < static_cast<std::size_t>(kEbenen); ++e)
+        std::vector<std::vector<double>> distances(values.size());
+        for (std::size_t e = 0; e < static_cast<std::size_t>(kLayers); ++e)
         {
-            double summe = 0.0;
-            int zahl = 0;
-            for (const auto& taste : messungen)
-                if (e < taste.size() && taste[e][kanal].erkannt)
+            double sum = 0.0;
+            int number = 0;
+            for (const auto& key : measurements)
+                if (e < key.size() && key[e][channel].detected)
                 {
-                    summe += taste[e][kanal].pegelDb;
-                    ++zahl;
+                    sum += key[e][channel].levelDb;
+                    ++number;
                 }
-            if (zahl == 0) continue;
-            const double mittel = summe / zahl;
-            for (std::size_t t = 0; t < messungen.size(); ++t)
-                if (e < messungen[t].size() && messungen[t][e][kanal].erkannt)
-                    abstaende[t].push_back(messungen[t][e][kanal].pegelDb - mittel);
+            if (number == 0) continue;
+            const double mean = sum / number;
+            for (std::size_t t = 0; t < measurements.size(); ++t)
+                if (e < measurements[t].size() && measurements[t][e][channel].detected)
+                    distances[t].push_back(measurements[t][e][channel].levelDb - mean);
         }
-        for (std::size_t t = 0; t < werte.size(); ++t)
-            (kanal == 0 ? werte[t].pegelL : werte[t].pegelR) = detail::medianWert(abstaende[t]);
+        for (std::size_t t = 0; t < values.size(); ++t)
+            (channel == 0 ? values[t].levelL : values[t].levelR) = detail::medianValue(distances[t]);
     }
 }
 
-void schreibeZeile(std::ostream& aus, int midi, const char* groesse, const Wert& w)
+void writeLine(std::ostream& out, int midi, const char* size, const Value& w)
 {
-    aus << midi << '\t' << groesse << '\t' << w.wert << '\t' << w.anzahl << '\n';
+    out << midi << '\t' << size << '\t' << w.value << '\t' << w.count << '\n';
 }
 
-bool schreibeWerte(const std::filesystem::path& pfad, const std::vector<TastenWerte>& werte, const char* kopf)
+bool writeValues(const std::filesystem::path& filePath, const std::vector<KeyValues>& values, const char* header)
 {
-    std::ofstream aus(pfad, std::ios::binary);
-    if (!aus) return false;
-    aus.precision(6);
-    aus << kopf;
-    for (const TastenWerte& w : werte)
+    std::ofstream out(filePath, std::ios::binary);
+    if (!out) return false;
+    out.precision(6);
+    out << header;
+    for (const KeyValues& w : values)
     {
-        schreibeZeile(aus, w.midi, "B", w.b);
-        schreibeZeile(aus, w.midi, "t60_frueh", w.t60Frueh);
-        schreibeZeile(aus, w.midi, "t60_spaet", w.t60Spaet);
-        schreibeZeile(aus, w.midi, "knick_s", w.knickS);
-        schreibeZeile(aus, w.midi, "zwei_stufen", w.zweiStufenAnteil);
+        writeLine(out, w.midi, "B", w.b);
+        writeLine(out, w.midi, "t60_frueh", w.t60Early);
+        writeLine(out, w.midi, "t60_spaet", w.t60Late);
+        writeLine(out, w.midi, "knick_s", w.kinkS);
+        writeLine(out, w.midi, "zwei_stufen", w.twoStageShare);
         for (std::size_t j = 0; j < 2; ++j)
         {
             const std::string k = std::to_string(j + 2);
-            schreibeZeile(aus, w.midi, ("t60_frueh_" + k).c_str(), w.t60FruehK[j]);
-            schreibeZeile(aus, w.midi, ("t60_spaet_" + k).c_str(), w.t60SpaetK[j]);
-            schreibeZeile(aus, w.midi, ("zwei_stufen_" + k).c_str(), w.zweiStufenAnteilK[j]);
+            writeLine(out, w.midi, ("t60_frueh_" + k).c_str(), w.t60EarlyK[j]);
+            writeLine(out, w.midi, ("t60_spaet_" + k).c_str(), w.t60LateK[j]);
+            writeLine(out, w.midi, ("zwei_stufen_" + k).c_str(), w.twoStageShareK[j]);
         }
-        schreibeZeile(aus, w.midi, "t60_ausgleich", w.t60Ausgleich);
-        schreibeZeile(aus, w.midi, "high_decay", w.highDecay);
-        schreibeZeile(aus, w.midi, "schwebung_cent", w.schwebungCent);
-        schreibeZeile(aus, w.midi, "tiefe_db", w.tiefeDb);
-        schreibeZeile(aus, w.midi, "tiefe_leise_db", w.tiefeLeise);
-        schreibeZeile(aus, w.midi, "tiefe_laut_db", w.tiefeLaut);
-        schreibeZeile(aus, w.midi, "vorwaerts_t60", w.vorwaertsT60);
-        schreibeZeile(aus, w.midi, "knick_tiefe_db", w.knickTiefe);
+        writeLine(out, w.midi, "t60_ausgleich", w.t60LeastSquares);
+        writeLine(out, w.midi, "high_decay", w.highDecay);
+        writeLine(out, w.midi, "schwebung_cent", w.beatingCent);
+        writeLine(out, w.midi, "tiefe_db", w.depthDb);
+        writeLine(out, w.midi, "tiefe_leise_db", w.depthSoft);
+        writeLine(out, w.midi, "tiefe_laut_db", w.depthLoud);
+        writeLine(out, w.midi, "vorwaerts_t60", w.forwardT60);
+        writeLine(out, w.midi, "knick_tiefe_db", w.kinkDepth);
         for (std::size_t j = 0; j < 2; ++j)
         {
             const std::string k = std::to_string(j + 2);
-            schreibeZeile(aus, w.midi, ("vorwaerts_t60_" + k).c_str(), w.vorwaertsT60K[j]);
-            schreibeZeile(aus, w.midi, ("knick_tiefe_db_" + k).c_str(), w.knickTiefeK[j]);
+            writeLine(out, w.midi, ("vorwaerts_t60_" + k).c_str(), w.forwardT60K[j]);
+            writeLine(out, w.midi, ("knick_tiefe_db_" + k).c_str(), w.kinkDepthK[j]);
         }
-        schreibeZeile(aus, w.midi, "huelle_20_s", w.huelle[0]);
-        schreibeZeile(aus, w.midi, "huelle_30_s", w.huelle[1]);
-        schreibeZeile(aus, w.midi, "huelle_40_s", w.huelle[2]);
-        for (std::size_t i = 0; i < w.helligkeit.size(); ++i)
-            schreibeZeile(aus, w.midi, ("helligkeit_" + std::to_string(i + 2)).c_str(), w.helligkeit[i]);
-        schreibeZeile(aus, w.midi, "pegelumfang", w.pegelumfang);
-        schreibeZeile(aus, w.midi, "pegel_links", w.pegelL);
-        schreibeZeile(aus, w.midi, "pegel_rechts", w.pegelR);
-        schreibeZeile(aus, w.midi, "direktschall", w.direkt);
-        for (const auto& [name, terz] : {std::pair{"terz_links", &w.terzL}, std::pair{"terz_rechts", &w.terzR}})
+        writeLine(out, w.midi, "huelle_20_s", w.envelope[0]);
+        writeLine(out, w.midi, "huelle_30_s", w.envelope[1]);
+        writeLine(out, w.midi, "huelle_40_s", w.envelope[2]);
+        for (std::size_t i = 0; i < w.brightness.size(); ++i)
+            writeLine(out, w.midi, ("helligkeit_" + std::to_string(i + 2)).c_str(), w.brightness[i]);
+        writeLine(out, w.midi, "pegelumfang", w.levelRange);
+        writeLine(out, w.midi, "pegel_links", w.levelL);
+        writeLine(out, w.midi, "pegel_rechts", w.levelR);
+        writeLine(out, w.midi, "direktschall", w.direct);
+        for (const auto& [name, third] : {std::pair{"terz_links", &w.thirdOctaveL}, std::pair{"terz_rechts", &w.thirdOctaveR}})
         {
-            aus << w.midi << '\t' << name;
-            for (const double v : *terz) aus << '\t' << v;
-            aus << '\n';
+            out << w.midi << '\t' << name;
+            for (const double v : *third) out << '\t' << v;
+            out << '\n';
         }
-        aus << w.midi << "\tphantome";
-        for (const auto& [n, db] : w.phantome) aus << '\t' << n << ':' << db;
-        aus << '\n';
+        out << w.midi << "\tphantome";
+        for (const auto& [n, db] : w.phantoms) out << '\t' << n << ':' << db;
+        out << '\n';
     }
-    return static_cast<bool>(aus);
+    return static_cast<bool>(out);
 }
 
-std::optional<SalamanderWerte> liesWerte(const std::filesystem::path& pfad)
+std::optional<SalamanderValues> readValues(const std::filesystem::path& filePath)
 {
-    std::ifstream ein(pfad, std::ios::binary);
-    if (!ein) return std::nullopt;
-    SalamanderWerte werte;
-    std::string zeile;
-    while (std::getline(ein, zeile))
+    std::ifstream in(filePath, std::ios::binary);
+    if (!in) return std::nullopt;
+    SalamanderValues values;
+    std::string line;
+    while (std::getline(in, line))
     {
-        if (!zeile.empty() && zeile.back() == '\r') zeile.pop_back();
-        if (zeile.empty() || zeile.front() == '#') continue;
-        std::vector<std::string> teile;
-        std::stringstream s(zeile);
-        std::string teil;
-        while (std::getline(s, teil, '\t')) teile.push_back(teil);
-        if (teile.size() < 2) return std::nullopt;
-        werte[std::stoi(teile[0])][teile[1]] = std::vector<std::string>(teile.begin() + 2, teile.end());
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.empty() || line.front() == '#') continue;
+        std::vector<std::string> parts;
+        std::stringstream s(line);
+        std::string part;
+        while (std::getline(s, part, '\t')) parts.push_back(part);
+        if (parts.size() < 2) return std::nullopt;
+        values[std::stoi(parts[0])][parts[1]] = std::vector<std::string>(parts.begin() + 2, parts.end());
     }
-    return werte;
+    return values;
 }
 
-std::vector<TastenWerte> tastenWerteAus(const SalamanderWerte& gelesen)
+std::vector<KeyValues> keyValuesFrom(const SalamanderValues& loaded)
 {
-    std::vector<TastenWerte> liste;
-    for (const auto& [midi, zeilen] : gelesen)
+    std::vector<KeyValues> list;
+    for (const auto& [midi, rows] : loaded)
     {
-        TastenWerte w;
+        KeyValues w;
         w.midi = midi;
-        const auto wert = [&zeilen](const std::string& name) -> Wert {
-            const auto it = zeilen.find(name);
-            if (it == zeilen.end() || it->second.size() < 2) return {};
+        const auto value = [&rows](const std::string& name) -> Value {
+            const auto it = rows.find(name);
+            if (it == rows.end() || it->second.size() < 2) return {};
             return {std::stod(it->second[0]), std::stoi(it->second[1])};
         };
-        const auto zahlen = [&zeilen](const std::string& name) {
+        const auto numbers = [&rows](const std::string& name) {
             std::vector<double> z;
-            if (const auto it = zeilen.find(name); it != zeilen.end())
+            if (const auto it = rows.find(name); it != rows.end())
                 for (const std::string& s : it->second) z.push_back(std::stod(s));
             return z;
         };
-        w.b = wert("B");
-        w.t60Frueh = wert("t60_frueh");
-        w.t60Spaet = wert("t60_spaet");
-        w.knickS = wert("knick_s");
-        w.zweiStufenAnteil = wert("zwei_stufen");
+        w.b = value("B");
+        w.t60Early = value("t60_frueh");
+        w.t60Late = value("t60_spaet");
+        w.kinkS = value("knick_s");
+        w.twoStageShare = value("zwei_stufen");
         for (std::size_t j = 0; j < 2; ++j)
         {
             const std::string k = std::to_string(j + 2);
-            w.t60FruehK[j] = wert("t60_frueh_" + k);
-            w.t60SpaetK[j] = wert("t60_spaet_" + k);
-            w.zweiStufenAnteilK[j] = wert("zwei_stufen_" + k);
+            w.t60EarlyK[j] = value("t60_frueh_" + k);
+            w.t60LateK[j] = value("t60_spaet_" + k);
+            w.twoStageShareK[j] = value("zwei_stufen_" + k);
         }
-        w.t60Ausgleich = wert("t60_ausgleich");
-        w.highDecay = wert("high_decay");
-        w.schwebungCent = wert("schwebung_cent");
-        w.tiefeDb = wert("tiefe_db");
-        w.tiefeLeise = wert("tiefe_leise_db");
-        w.tiefeLaut = wert("tiefe_laut_db");
-        w.vorwaertsT60 = wert("vorwaerts_t60");
-        w.knickTiefe = wert("knick_tiefe_db");
+        w.t60LeastSquares = value("t60_ausgleich");
+        w.highDecay = value("high_decay");
+        w.beatingCent = value("schwebung_cent");
+        w.depthDb = value("tiefe_db");
+        w.depthSoft = value("tiefe_leise_db");
+        w.depthLoud = value("tiefe_laut_db");
+        w.forwardT60 = value("vorwaerts_t60");
+        w.kinkDepth = value("knick_tiefe_db");
         for (std::size_t j = 0; j < 2; ++j)
         {
             const std::string k = std::to_string(j + 2);
-            w.vorwaertsT60K[j] = wert("vorwaerts_t60_" + k);
-            w.knickTiefeK[j] = wert("knick_tiefe_db_" + k);
+            w.forwardT60K[j] = value("vorwaerts_t60_" + k);
+            w.kinkDepthK[j] = value("knick_tiefe_db_" + k);
         }
-        w.huelle[0] = wert("huelle_20_s");
-        w.huelle[1] = wert("huelle_30_s");
-        w.huelle[2] = wert("huelle_40_s");
-        for (int n = 2; n <= 8; ++n) w.helligkeit.push_back(wert("helligkeit_" + std::to_string(n)));
-        w.pegelumfang = wert("pegelumfang");
-        w.pegelL = wert("pegel_links");
-        w.pegelR = wert("pegel_rechts");
-        w.direkt = wert("direktschall");
-        w.terzL = zahlen("terz_links");
-        w.terzR = zahlen("terz_rechts");
-        if (const auto it = zeilen.find("phantome"); it != zeilen.end())
+        w.envelope[0] = value("huelle_20_s");
+        w.envelope[1] = value("huelle_30_s");
+        w.envelope[2] = value("huelle_40_s");
+        for (int n = 2; n <= 8; ++n) w.brightness.push_back(value("helligkeit_" + std::to_string(n)));
+        w.levelRange = value("pegelumfang");
+        w.levelL = value("pegel_links");
+        w.levelR = value("pegel_rechts");
+        w.direct = value("direktschall");
+        w.thirdOctaveL = numbers("terz_links");
+        w.thirdOctaveR = numbers("terz_rechts");
+        if (const auto it = rows.find("phantome"); it != rows.end())
             for (const std::string& s : it->second)
-                if (const auto doppelpunkt = s.find(':'); doppelpunkt != std::string::npos)
-                    w.phantome.emplace_back(std::stoi(s.substr(0, doppelpunkt)), std::stod(s.substr(doppelpunkt + 1)));
-        liste.push_back(std::move(w));
+                if (const auto colon = s.find(':'); colon != std::string::npos)
+                    w.phantoms.emplace_back(std::stoi(s.substr(0, colon)), std::stod(s.substr(colon + 1)));
+        list.push_back(std::move(w));
     }
-    return liste;
+    return list;
 }
 
-bool schreibeKurven(const std::filesystem::path& pfad, const KurvenBezug& bezug)
+bool writeCurves(const std::filesystem::path& filePath, const CurveReference& reference)
 {
-    std::ofstream aus(pfad, std::ios::binary);
-    if (!aus) return false;
-    aus << kKurvenKopf;
-    for (const auto& [s, z] : bezug)
+    std::ofstream out(filePath, std::ios::binary);
+    if (!out) return false;
+    out << kCurvesHeader;
+    for (const auto& [s, z] : reference)
     {
-        if (!z.erkannt) continue;
-        aus << s.midi << '\t' << s.ebene << '\t' << s.k << "\tschroeder\t" << z.bereichVon << '\t' << z.bereichBis << '\t'
-            << z.kurve.ersterPunkt << '\t' << z.kurve.gueltig;
-        aus << std::fixed << std::setprecision(2);
-        for (const double v : z.kurve.db) aus << '\t' << v;
-        aus << '\n' << std::defaultfloat << std::setprecision(4);
-        aus << s.midi << '\t' << s.ebene << '\t' << s.k << "\tkovarianz";
-        for (const double v : z.kovarianz.db2) aus << '\t' << v;
-        aus << '\n' << std::defaultfloat;
+        if (!z.detected) continue;
+        out << s.midi << '\t' << s.layer << '\t' << s.k << "\tschroeder\t" << z.rangeFrom << '\t' << z.rangeTo << '\t'
+            << z.curve.firstPoint << '\t' << z.curve.validCount;
+        out << std::fixed << std::setprecision(2);
+        for (const double v : z.curve.db) out << '\t' << v;
+        out << '\n' << std::defaultfloat << std::setprecision(4);
+        out << s.midi << '\t' << s.layer << '\t' << s.k << "\tkovarianz";
+        for (const double v : z.covariance.db2) out << '\t' << v;
+        out << '\n' << std::defaultfloat;
     }
-    return static_cast<bool>(aus);
+    return static_cast<bool>(out);
 }
 
-std::optional<KurvenBezug> liesKurven(const std::filesystem::path& pfad)
+std::optional<CurveReference> readCurves(const std::filesystem::path& filePath)
 {
-    std::ifstream ein(pfad, std::ios::binary);
-    if (!ein) return std::nullopt;
-    KurvenBezug bezug;
-    std::string zeile;
-    while (std::getline(ein, zeile))
+    std::ifstream in(filePath, std::ios::binary);
+    if (!in) return std::nullopt;
+    CurveReference reference;
+    std::string line;
+    while (std::getline(in, line))
     {
-        if (!zeile.empty() && zeile.back() == '\r') zeile.pop_back();
-        if (zeile.empty() || zeile.front() == '#') continue;
-        std::vector<std::string> teile;
-        std::stringstream s(zeile);
-        std::string teil;
-        while (std::getline(s, teil, '\t')) teile.push_back(teil);
-        if (teile.size() < 4) return std::nullopt;
-        TeiltonKurven& z = bezug[{std::stoi(teile[0]), std::stoi(teile[1]), std::stoi(teile[2])}];
-        if (teile[3] == "schroeder")
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.empty() || line.front() == '#') continue;
+        std::vector<std::string> parts;
+        std::stringstream s(line);
+        std::string part;
+        while (std::getline(s, part, '\t')) parts.push_back(part);
+        if (parts.size() < 4) return std::nullopt;
+        PartialCurves& z = reference[{std::stoi(parts[0]), std::stoi(parts[1]), std::stoi(parts[2])}];
+        if (parts[3] == "schroeder")
         {
-            if (teile.size() < 8) return std::nullopt;
-            z.erkannt = true;
-            z.bereichVon = std::stoul(teile[4]);
-            z.bereichBis = std::stoul(teile[5]);
-            z.kurve.rasterS = 0.05;
-            z.kurve.ersterPunkt = std::stoul(teile[6]);
-            z.kurve.gueltig = std::stoul(teile[7]);
-            for (std::size_t i = 8; i < teile.size(); ++i) z.kurve.db.push_back(std::stod(teile[i]));
+            if (parts.size() < 8) return std::nullopt;
+            z.detected = true;
+            z.rangeFrom = std::stoul(parts[4]);
+            z.rangeTo = std::stoul(parts[5]);
+            z.curve.gridS = 0.05;
+            z.curve.firstPoint = std::stoul(parts[6]);
+            z.curve.validCount = std::stoul(parts[7]);
+            for (std::size_t i = 8; i < parts.size(); ++i) z.curve.db.push_back(std::stod(parts[i]));
         }
-        else if (teile[3] == "kovarianz")
+        else if (parts[3] == "kovarianz")
         {
-            z.kovarianz.rasterS = 0.02;
-            for (std::size_t i = 4; i < teile.size(); ++i) z.kovarianz.db2.push_back(std::stod(teile[i]));
+            z.covariance.gridS = 0.02;
+            for (std::size_t i = 4; i < parts.size(); ++i) z.covariance.db2.push_back(std::stod(parts[i]));
         }
         else
             return std::nullopt;
     }
-    return bezug;
+    return reference;
 }
 
-const char* skalaName(Skala s)
+const char* scaleName(Scale s)
 {
     switch (s)
     {
-    case Skala::Faktor: return "faktor";
-    case Skala::Dezibel: return "db";
-    case Skala::Cent: return "cent";
+    case Scale::Factor: return "faktor";
+    case Scale::Decibel: return "db";
+    case Scale::Cent: return "cent";
     }
     return "?";
 }
 
-std::optional<Skala> skalaAus(const std::string& name)
+std::optional<Scale> scaleFrom(const std::string& name)
 {
-    if (name == "faktor") return Skala::Faktor;
-    if (name == "db") return Skala::Dezibel;
-    if (name == "cent") return Skala::Cent;
+    if (name == "faktor") return Scale::Factor;
+    if (name == "db") return Scale::Decibel;
+    if (name == "cent") return Scale::Cent;
     return std::nullopt;
 }
 
-double abstandIn(Skala s, double a, double b)
+double distanceIn(Scale s, double a, double b)
 {
-    return s == Skala::Faktor ? std::abs(std::log(a / b)) : std::abs(a - b);
+    return s == Scale::Factor ? std::abs(std::log(a / b)) : std::abs(a - b);
 }
 
-double mittelIn(Skala s, double a, double b)
+double meanIn(Scale s, double a, double b)
 {
-    return s == Skala::Faktor ? std::sqrt(a * b) : 0.5 * (a + b);
+    return s == Scale::Factor ? std::sqrt(a * b) : 0.5 * (a + b);
 }
 
 namespace detail
 {
 
-std::optional<double> vorwaertsT60Von(const KanalMessung& m, int k)
+std::optional<double> forwardT60Of(const ChannelMeasurement& m, int k)
 {
-    const TeiltonKurz* t = m.teilton(k);
-    return t != nullptr && t->vorwaerts.erkannt && t->vorwaerts.t60 > 0.0 ? std::optional<double>(t->vorwaerts.t60) : std::nullopt;
+    const PartialBrief* t = m.partial(k);
+    return t != nullptr && t->forward.detected && t->forward.t60 > 0.0 ? std::optional<double>(t->forward.t60) : std::nullopt;
 }
 
-std::optional<double> knickTiefeVon(const KanalMessung& m, int k)
+std::optional<double> kinkDepthOf(const ChannelMeasurement& m, int k)
 {
-    const TeiltonKurz* t = m.teilton(k);
-    return t != nullptr && t->vorwaerts.knickErkannt ? std::optional<double>(t->vorwaerts.knickTiefeDb) : std::nullopt;
+    const PartialBrief* t = m.partial(k);
+    return t != nullptr && t->forward.kinkDetected ? std::optional<double>(t->forward.kinkDepthDb) : std::nullopt;
 }
 
-std::optional<double> t60SpaetVon(const KanalMessung& m, int k)
+std::optional<double> t60LateOf(const ChannelMeasurement& m, int k)
 {
-    const TeiltonKurz* t = m.teilton(k);
-    return t != nullptr && t->abklingen.erkannt && t->abklingen.zweiStufen && t->abklingen.t60Spaet > 0.0
-               ? std::optional<double>(t->abklingen.t60Spaet)
+    const PartialBrief* t = m.partial(k);
+    return t != nullptr && t->decay.detected && t->decay.twoStage && t->decay.t60Late > 0.0
+               ? std::optional<double>(t->decay.t60Late)
                : std::nullopt;
 }
 
-std::optional<double> schwebungCentVon(const KanalMessung& m, int k)
+std::optional<double> beatingCentOf(const ChannelMeasurement& m, int k)
 {
-    const TeiltonKurz* t = m.teilton(k);
-    return t != nullptr && t->schwebung.erkannt && t->frequenz > 0.0
-               ? std::optional<double>(1200.0 * std::log2(1.0 + t->schwebung.frequenz / t->frequenz))
+    const PartialBrief* t = m.partial(k);
+    return t != nullptr && t->beating.detected && t->frequency > 0.0
+               ? std::optional<double>(1200.0 * std::log2(1.0 + t->beating.frequency / t->frequency))
                : std::nullopt;
 }
 
-std::optional<double> tiefeVon(const KanalMessung& m, int k)
+std::optional<double> depthOf(const ChannelMeasurement& m, int k)
 {
-    const TeiltonKurz* t = m.teilton(k);
-    return t != nullptr && t->schwebung.erkannt ? std::optional<double>(t->schwebung.einbruchDb) : std::nullopt;
+    const PartialBrief* t = m.partial(k);
+    return t != nullptr && t->beating.detected ? std::optional<double>(t->beating.dipDb) : std::nullopt;
 }
 
-std::optional<double> huelleVon(const KanalMessung& m, int g)
+std::optional<double> envelopeOf(const ChannelMeasurement& m, int g)
 {
-    const double s = m.huelleS[static_cast<std::size_t>(g)];
+    const double s = m.envelopeS[static_cast<std::size_t>(g)];
     return s > 0.0 ? std::optional<double>(s) : std::nullopt;
 }
 }  // namespace detail
 
-std::vector<SetzGroesse> setzGroessen()
+std::vector<FitQuantity> fitQuantities()
 {
-    std::vector<SetzGroesse> g;
-    for (int k = 1; k <= kKurvenTeiltoene; ++k)
+    std::vector<FitQuantity> g;
+    for (int k = 1; k <= kCurvePartials; ++k)
     {
         const std::string n = k == 1 ? "" : "_" + std::to_string(k);
-        g.push_back({"vorwaerts_t60" + n, Skala::Faktor, &detail::vorwaertsT60Von, k});
-        g.push_back({"knick_tiefe_db" + n, Skala::Dezibel, &detail::knickTiefeVon, k});
-        g.push_back({"t60_spaet" + n, Skala::Faktor, &detail::t60SpaetVon, k});
-        g.push_back({"schwebung_cent_" + std::to_string(k), Skala::Cent, &detail::schwebungCentVon, k});
-        g.push_back({"tiefe_db_" + std::to_string(k), Skala::Dezibel, &detail::tiefeVon, k});
+        g.push_back({"vorwaerts_t60" + n, Scale::Factor, &detail::forwardT60Of, k});
+        g.push_back({"knick_tiefe_db" + n, Scale::Decibel, &detail::kinkDepthOf, k});
+        g.push_back({"t60_spaet" + n, Scale::Factor, &detail::t60LateOf, k});
+        g.push_back({"schwebung_cent_" + std::to_string(k), Scale::Cent, &detail::beatingCentOf, k});
+        g.push_back({"tiefe_db_" + std::to_string(k), Scale::Decibel, &detail::depthOf, k});
     }
-    for (int i = 0; i < 3; ++i) g.push_back({"huelle_" + std::to_string(20 + 10 * i) + "_s", Skala::Faktor, &detail::huelleVon, i});
+    for (int i = 0; i < 3; ++i) g.push_back({"huelle_" + std::to_string(20 + 10 * i) + "_s", Scale::Factor, &detail::envelopeOf, i});
     return g;
 }
 
-Toleranz toleranzAus(Skala skala, const std::vector<EbenenWerte>& ebenen)
+Tolerance toleranceFrom(Scale scale, const std::vector<LayerValues>& layers)
 {
-    std::vector<double> ebenenAbstand;
-    std::vector<double> kanalAbstand;
-    for (std::size_t i = 0; i < ebenen.size(); ++i)
+    std::vector<double> layerDistance;
+    std::vector<double> channelDistance;
+    for (std::size_t i = 0; i < layers.size(); ++i)
     {
-        if (i + 1 < ebenen.size() && ebenen[i].mittel && ebenen[i + 1].mittel)
-            ebenenAbstand.push_back(abstandIn(skala, *ebenen[i].mittel, *ebenen[i + 1].mittel));
-        if (ebenen[i].kanaele[0] && ebenen[i].kanaele[1])
-            kanalAbstand.push_back(abstandIn(skala, *ebenen[i].kanaele[0], *ebenen[i].kanaele[1]));
+        if (i + 1 < layers.size() && layers[i].mean && layers[i + 1].mean)
+            layerDistance.push_back(distanceIn(scale, *layers[i].mean, *layers[i + 1].mean));
+        if (layers[i].channels[0] && layers[i].channels[1])
+            channelDistance.push_back(distanceIn(scale, *layers[i].channels[0], *layers[i].channels[1]));
     }
-    Toleranz tol;
-    tol.skala = skala;
-    tol.paareEbenen = static_cast<int>(ebenenAbstand.size());
-    tol.paareKanaele = static_cast<int>(kanalAbstand.size());
-    if (!ebenenAbstand.empty()) tol.ebenen = detail::median(std::move(ebenenAbstand));
-    if (!kanalAbstand.empty()) tol.kanaele = detail::median(std::move(kanalAbstand));
+    Tolerance tol;
+    tol.scale = scale;
+    tol.layerPairs = static_cast<int>(layerDistance.size());
+    tol.channelPairs = static_cast<int>(channelDistance.size());
+    if (!layerDistance.empty()) tol.layers = detail::median(std::move(layerDistance));
+    if (!channelDistance.empty()) tol.channels = detail::median(std::move(channelDistance));
     return tol;
 }
 
-Wert zielAus(const std::vector<EbenenWerte>& ebenen)
+Value targetFrom(const std::vector<LayerValues>& layers)
 {
     std::vector<double> w;
-    for (const EbenenWerte& e : ebenen)
-        if (e.mittel) w.push_back(*e.mittel);
-    return detail::medianWert(std::move(w));
+    for (const LayerValues& e : layers)
+        if (e.mean) w.push_back(*e.mean);
+    return detail::medianValue(std::move(w));
 }
 
-std::vector<GroesseJeEbene> erkennungsGroessen(const std::vector<std::array<KanalMessung, 2>>& messungen,
-                                                      const std::vector<std::array<KanalMessung, 2>>& einzeln)
+std::vector<QuantityPerLayer> detectionQuantities(const std::vector<std::array<ChannelMeasurement, 2>>& measurements,
+                                                      const std::vector<std::array<ChannelMeasurement, 2>>& perChannel)
 {
-    std::vector<GroesseJeEbene> alle;
-    for (const SetzGroesse& g : setzGroessen())
+    std::vector<QuantityPerLayer> all;
+    for (const FitQuantity& g : fitQuantities())
     {
-        GroesseJeEbene je{g.name, g.skala, {}};
-        for (std::size_t e = static_cast<std::size_t>(kKurvenEbeneAb) - 1; e < messungen.size(); ++e)
+        QuantityPerLayer je{g.name, g.scale, {}};
+        for (std::size_t e = static_cast<std::size_t>(kCurvesFromLayer) - 1; e < measurements.size(); ++e)
         {
-            EbenenWerte w;
-            const std::optional<double> l = messungen[e][0].erkannt ? g.wert(messungen[e][0], g.k) : std::nullopt;
-            const std::optional<double> r = messungen[e][1].erkannt ? g.wert(messungen[e][1], g.k) : std::nullopt;
-            if (l && r) w.mittel = mittelIn(g.skala, *l, *r);
-            else if (l || r) w.mittel = l ? *l : *r;
-            const auto& k = e < einzeln.size() ? einzeln[e] : messungen[e];
-            w.kanaele[0] = k[0].erkannt ? g.wert(k[0], g.k) : std::nullopt;
-            w.kanaele[1] = k[1].erkannt ? g.wert(k[1], g.k) : std::nullopt;
-            je.ebenen.push_back(w);
+            LayerValues w;
+            const std::optional<double> l = measurements[e][0].detected ? g.value(measurements[e][0], g.k) : std::nullopt;
+            const std::optional<double> r = measurements[e][1].detected ? g.value(measurements[e][1], g.k) : std::nullopt;
+            if (l && r) w.mean = meanIn(g.scale, *l, *r);
+            else if (l || r) w.mean = l ? *l : *r;
+            const auto& k = e < perChannel.size() ? perChannel[e] : measurements[e];
+            w.channels[0] = k[0].detected ? g.value(k[0], g.k) : std::nullopt;
+            w.channels[1] = k[1].detected ? g.value(k[1], g.k) : std::nullopt;
+            je.layers.push_back(w);
         }
-        alle.push_back(std::move(je));
+        all.push_back(std::move(je));
     }
-    return alle;
+    return all;
 }
 
-TastenToleranzen toleranzen(const std::vector<GroesseJeEbene>& groessen)
+KeyTolerances tolerances(const std::vector<QuantityPerLayer>& quantities)
 {
-    TastenToleranzen t;
-    for (const GroesseJeEbene& g : groessen)
-        if (const Toleranz tol = toleranzAus(g.skala, g.ebenen); tol.gemessen()) t[g.name] = tol;
+    KeyTolerances t;
+    for (const QuantityPerLayer& g : quantities)
+        if (const Tolerance tol = toleranceFrom(g.scale, g.layers); tol.isMeasured()) t[g.name] = tol;
     return t;
 }
 
-TastenToleranzen toleranzen(const std::vector<std::array<KanalMessung, 2>>& messungen,
-                                   const std::vector<std::array<KanalMessung, 2>>& einzeln)
+KeyTolerances tolerances(const std::vector<std::array<ChannelMeasurement, 2>>& measurements,
+                                   const std::vector<std::array<ChannelMeasurement, 2>>& perChannel)
 {
-    return toleranzen(erkennungsGroessen(messungen, einzeln));
+    return tolerances(detectionQuantities(measurements, perChannel));
 }
 
-TastenZiele ziele(const std::vector<GroesseJeEbene>& groessen)
+KeyTargets targets(const std::vector<QuantityPerLayer>& quantities)
 {
-    TastenZiele z;
-    for (const GroesseJeEbene& g : groessen)
+    KeyTargets z;
+    for (const QuantityPerLayer& g : quantities)
     {
-        const Wert ziel = zielAus(g.ebenen);
-        const Toleranz tol = toleranzAus(g.skala, g.ebenen);
-        if (ziel.anzahl > 0 && tol.gemessen()) z[g.name] = {g.skala, ziel, tol};
+        const Value target = targetFrom(g.layers);
+        const Tolerance tol = toleranceFrom(g.scale, g.layers);
+        if (target.count > 0 && tol.isMeasured()) z[g.name] = {g.scale, target, tol};
     }
     return z;
 }
 
-bool schreibeZiele(const std::filesystem::path& pfad, const Ziele& ziele)
+bool writeTargets(const std::filesystem::path& filePath, const Targets& targets)
 {
-    std::ofstream aus(pfad, std::ios::binary);
-    if (!aus) return false;
-    aus.precision(6);
-    aus << kZielKopf;
-    for (const auto& [midi, je] : ziele)
+    std::ofstream out(filePath, std::ios::binary);
+    if (!out) return false;
+    out.precision(6);
+    out << kTargetHeader;
+    for (const auto& [midi, je] : targets)
         for (const auto& [name, z] : je)
-            if (z.ziel.anzahl > 0 && z.toleranz.gemessen())
-                aus << midi << '\t' << name << '\t' << skalaName(z.skala) << '\t' << z.ziel.wert << '\t' << z.ziel.anzahl << '\t'
-                    << z.toleranz.wert() << '\t' << z.toleranz.ebenen << '\t' << z.toleranz.kanaele << '\t' << z.toleranz.paareEbenen << '\t'
-                    << z.toleranz.paareKanaele << '\n';
-    return static_cast<bool>(aus);
+            if (z.target.count > 0 && z.tolerance.isMeasured())
+                out << midi << '\t' << name << '\t' << scaleName(z.scale) << '\t' << z.target.value << '\t' << z.target.count << '\t'
+                    << z.tolerance.value() << '\t' << z.tolerance.layers << '\t' << z.tolerance.channels << '\t' << z.tolerance.layerPairs << '\t'
+                    << z.tolerance.channelPairs << '\n';
+    return static_cast<bool>(out);
 }
 
-std::optional<Ziele> liesZiele(const std::filesystem::path& pfad)
+std::optional<Targets> readTargets(const std::filesystem::path& filePath)
 {
-    std::ifstream ein(pfad, std::ios::binary);
-    if (!ein) return std::nullopt;
-    Ziele alle;
-    std::string zeile;
-    while (std::getline(ein, zeile))
+    std::ifstream in(filePath, std::ios::binary);
+    if (!in) return std::nullopt;
+    Targets all;
+    std::string line;
+    while (std::getline(in, line))
     {
-        if (!zeile.empty() && zeile.back() == '\r') zeile.pop_back();
-        if (zeile.empty() || zeile.front() == '#') continue;
-        std::vector<std::string> teile;
-        std::stringstream s(zeile);
-        std::string teil;
-        while (std::getline(s, teil, '\t')) teile.push_back(teil);
-        if (teile.size() != 10) return std::nullopt;
-        const std::optional<Skala> skala = skalaAus(teile[2]);
-        if (!skala) return std::nullopt;
-        ZielGroesse z;
-        z.skala = *skala;
-        z.ziel = {std::stod(teile[3]), std::stoi(teile[4])};
-        z.toleranz.skala = *skala;
-        z.toleranz.ebenen = std::stod(teile[6]);
-        z.toleranz.kanaele = std::stod(teile[7]);
-        z.toleranz.paareEbenen = std::stoi(teile[8]);
-        z.toleranz.paareKanaele = std::stoi(teile[9]);
-        alle[std::stoi(teile[0])][teile[1]] = z;
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.empty() || line.front() == '#') continue;
+        std::vector<std::string> parts;
+        std::stringstream s(line);
+        std::string part;
+        while (std::getline(s, part, '\t')) parts.push_back(part);
+        if (parts.size() != 10) return std::nullopt;
+        const std::optional<Scale> scale = scaleFrom(parts[2]);
+        if (!scale) return std::nullopt;
+        TargetQuantity z;
+        z.scale = *scale;
+        z.target = {std::stod(parts[3]), std::stoi(parts[4])};
+        z.tolerance.scale = *scale;
+        z.tolerance.layers = std::stod(parts[6]);
+        z.tolerance.channels = std::stod(parts[7]);
+        z.tolerance.layerPairs = std::stoi(parts[8]);
+        z.tolerance.channelPairs = std::stoi(parts[9]);
+        all[std::stoi(parts[0])][parts[1]] = z;
     }
-    return alle;
+    return all;
 }
 
-BodenVergleich vergleicheBoden(const std::vector<int>& tasten, const std::vector<std::vector<double>>& a,
-                                      const std::vector<std::vector<double>>& b, double umfangDb)
+FloorComparison compareFloor(const std::vector<int>& keys, const std::vector<std::vector<double>>& a,
+                                      const std::vector<std::vector<double>>& b, double rangeDb)
 {
-    const std::vector<double> mitten = terzMitten();
-    const auto lautestes = [](const std::vector<std::vector<double>>& x, std::size_t t) {
+    const std::vector<double> centers = thirdOctaveCenters();
+    const auto loudest = [](const std::vector<std::vector<double>>& x, std::size_t t) {
         return t < x.size() && !x[t].empty() ? *std::max_element(x[t].begin(), x[t].end()) : 0.0;
     };
-    const auto gilt = [&](std::size_t t, std::size_t band) {
+    const auto valid = [&](std::size_t t, std::size_t band) {
         return t < a.size() && t < b.size() && band < a[t].size() && band < b[t].size() &&
-               mitten[band] >= 0.8 * tastenFrequenz(tasten[t]) && a[t][band] >= lautestes(a, t) - umfangDb &&
-               b[t][band] >= lautestes(b, t) - umfangDb;
+               centers[band] >= 0.8 * keyFrequency(keys[t]) && a[t][band] >= loudest(a, t) - rangeDb &&
+               b[t][band] >= loudest(b, t) - rangeDb;
     };
-    BodenVergleich v;
-    v.mittelDb.assign(mitten.size(), -300.0);
-    for (std::size_t band = 0; band < mitten.size(); ++band)
+    FloorComparison v;
+    v.meanDb.assign(centers.size(), -300.0);
+    for (std::size_t band = 0; band < centers.size(); ++band)
     {
-        double summe = 0.0;
-        int zahl = 0;
-        for (std::size_t t = 0; t < tasten.size(); ++t)
-            if (gilt(t, band))
+        double sum = 0.0;
+        int number = 0;
+        for (std::size_t t = 0; t < keys.size(); ++t)
+            if (valid(t, band))
             {
-                summe += a[t][band] - b[t][band];
-                ++zahl;
+                sum += a[t][band] - b[t][band];
+                ++number;
             }
-        if (zahl > 0) v.mittelDb[band] = summe / zahl;
+        if (number > 0) v.meanDb[band] = sum / number;
     }
-    for (std::size_t t = 0; t < tasten.size(); ++t)
+    for (std::size_t t = 0; t < keys.size(); ++t)
     {
-        double summe = 0.0;
-        int zahl = 0;
-        for (std::size_t band = 0; band < mitten.size(); ++band)
-            if (gilt(t, band))
+        double sum = 0.0;
+        int number = 0;
+        for (std::size_t band = 0; band < centers.size(); ++band)
+            if (valid(t, band))
             {
-                const double d = a[t][band] - b[t][band] - v.mittelDb[band];
-                summe += d * d;
-                ++zahl;
+                const double d = a[t][band] - b[t][band] - v.meanDb[band];
+                sum += d * d;
+                ++number;
             }
-        v.abweichungDb.push_back(zahl > 0 ? std::sqrt(summe / zahl) : 0.0);
+        v.deviationDb.push_back(number > 0 ? std::sqrt(sum / number) : 0.0);
     }
     return v;
 }

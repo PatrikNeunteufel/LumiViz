@@ -35,9 +35,9 @@ inline lumi::loop::Instrument wieAusDerDatei(lumi::loop::Instrument roh, const Q
     for (lumi::loop::Schicht& s : roh.schichten)
     {
         if (!lumi::loop::istKernSchicht(s)) continue;
-        const lumi::messung::StimmBericht b = lumi::messung::stimmeUndNormiere(lumi::core_models::kerne(), lumi::messung::stimmer(),
+        const lumi::measure::TuningReport b = lumi::measure::tuneAndNormalize(lumi::core_models::cores(), lumi::measure::tuners(),
                                                                                s.kernName.toStdString(), s.kernWerte, true, true);
-        for (const std::string& e : b.fehler) FAIL_CHECK(name.toStdString() << ": " << e);
+        for (const std::string& e : b.errorText) FAIL_CHECK(name.toStdString() << ": " << e);
     }
     lumi::loop::Instrument i;
     REQUIRE_MESSAGE(lumi::loop::ausJson(lumi::loop::alsJson(roh), i), name.toStdString() << " nach dem Stimmen nicht lesbar");

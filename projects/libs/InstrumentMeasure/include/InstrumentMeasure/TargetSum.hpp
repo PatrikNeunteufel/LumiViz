@@ -32,79 +32,79 @@
 #include <utility>
 #include <vector>
 
-namespace lumi::messung
+namespace lumi::measure
 {
 
 /// Die Untergrenze der Toleranz (UG1 a): die Messgenauigkeit an synthetischen Signalen (Spielweisen_Konzept 31d-1:
 /// Abklingzeiten auf 3 %, Pegel auf 0,5 dB, Schwebung auf 2 %).
-inline const double kUntergrenzeFaktor = std::log(1.03);
-inline constexpr double kUntergrenzeDb = 0.5;
-inline constexpr double kUntergrenzeCentAnteil = 0.02;
+inline const double kLowerLimitFactor = std::log(1.03);
+inline constexpr double kLowerLimitDb = 0.5;
+inline constexpr double kLowerLimitCentShare = 0.02;
 
 /// Das Verhaeltnis einer Groesse mit Ziel, die das Modell nicht hergibt (Lesart Claude S161).
-inline constexpr double kFehltVerhaeltnis = 10.0;
+inline constexpr double kMissingRatio = 10.0;
 
 /// Die kleinste Toleranz in der Skala einer Groesse (UG1 a); bei Cent ein Anteil am Ziel.
-double untergrenze(Skala skala, double ziel);
+double lowerLimit(Scale scale, double target);
 
 /// Eine Groesse an einer Taste: Modellwert, Ziel, wirksame Toleranz (mit Untergrenze) und ihr Verhaeltnis.
-struct Abweichung
+struct Deviation
 {
-    std::string groesse;
-    Skala skala = Skala::Dezibel;
-    double modell = 0.0;
-    double ziel = 0.0;
-    double toleranz = 0.0;
-    double verhaeltnis = 0.0;
+    std::string size;
+    Scale scale = Scale::Decibel;
+    double model = 0.0;
+    double target = 0.0;
+    double tolerance = 0.0;
+    double ratio = 0.0;
     /// Das Verhaeltnis mit Vorzeichen (7.5.10): (m − z) / τ, bei Faktor ln(m/z) / τ — das Residuum der Suche; |residuum|
     /// = verhaeltnis. Fehlt der Modellwert, `kFehltVerhaeltnis`.
-    double residuum = 0.0;
-    bool getroffen = false;
-    bool fehlt = false;
+    double residual = 0.0;
+    bool hit = false;
+    bool missing = false;
 };
 
 /// Eine Taste: ihre Groessen (in der Reihenfolge des Ziels), Σ r², wie viele getroffen und wie viele fehlen.
-struct TastenSumme
+struct KeySum
 {
     int midi = 0;
-    std::vector<Abweichung> groessen;
-    double summe = 0.0;
-    int getroffen = 0;
-    int fehlend = 0;
-    bool fertig = false;
+    std::vector<Deviation> quantities;
+    double sum = 0.0;
+    int hit = 0;
+    int missingCount = 0;
+    bool done = false;
 };
 
 /// Vergleicht die Groessen des Modells an einer Taste (`modell`: je Groesse die Werte je Ebene) mit ihrem Ziel.
-TastenSumme vergleiche(int midi, const TastenZiele& ziel, const std::vector<GroesseJeEbene>& modell);
+KeySum compare(int midi, const KeyTargets& target, const std::vector<QuantityPerLayer>& model);
 
 /// Die Groessen des Modells an einer Taste (ZF2 a mit HU2 a): an der Struktur des Ziels je Teilton 1–3
 /// (`strukturGroessen`) und der ganze Ton bis −20/−30/−40 dB. `ebenen[e]` und `messungen[e]` sind dieselbe Ebene
 /// des Modells (aus `messeTon` mit `huellen`); der ganze Ton steht dort in beiden Kanaelen gleich (Kanalmittel).
 /// Anders als `huellenGroessen` zaehlt jede uebergebene Ebene — das Modell rechnet nur die Ebenen der Suche (SG1 a).
-std::vector<GroesseJeEbene> modellGroessen(const std::vector<TonHuellen>& ebenen,
-                                                  const std::vector<std::array<KanalMessung, 2>>& messungen, const TonStruktur& struktur);
+std::vector<QuantityPerLayer> modelQuantities(const std::vector<ToneEnvelopes>& layers,
+                                                  const std::vector<std::array<ChannelMeasurement, 2>>& measurements, const ToneStructure& structure);
 
 /// Die Residuen aller Tasten hintereinander, je Taste in der Reihenfolge ihrer Groessen (die des Ziels) — der Vektor,
 /// dessen Quadratsumme Levenberg–Marquardt senkt (7.5.10). Die Zeilen einer Taste liegen beisammen.
-std::vector<double> residuen(const std::vector<TastenSumme>& tasten);
+std::vector<double> residuals(const std::vector<KeySum>& keys);
 
 /// Ueber alle Tasten: Σ r², getroffene und alle Groessen, fehlende, fertige Tasten und die Ausreisser (eine Taste ueber
 /// dem Dreifachen des Mittels der Tastensummen, SP2 a).
-struct Gesamt
+struct Total
 {
-    double summe = 0.0;
-    int groessen = 0;
-    int getroffen = 0;
-    int fehlend = 0;
-    int tasten = 0;
-    int fertig = 0;
-    std::vector<int> ausreisser;
+    double sum = 0.0;
+    int quantities = 0;
+    int hit = 0;
+    int missingCount = 0;
+    int keys = 0;
+    int done = 0;
+    std::vector<int> outliers;
 };
 
-Gesamt gesamt(const std::vector<TastenSumme>& tasten);
+Total total(const std::vector<KeySum>& keys);
 
 /// Der Bericht: je Taste eine Zeile (Σ r², getroffen / alle, fehlend, die drei groessten r mit Groesse), dann die
 /// Gesamtzeile; mit `einzeln` dazu je Taste jede Groesse (Modell, Ziel, Toleranz, r).
-std::string berichte(const std::vector<TastenSumme>& tasten, bool einzeln = false);
+std::string formatReport(const std::vector<KeySum>& keys, bool itemized = false);
 
 }  // namespace lumi::messung

@@ -13,89 +13,89 @@
 #include <algorithm>
 #include <cmath>
 
-namespace lumi::messung
+namespace lumi::measure
 {
 
-const std::vector<Stimmer>& stimmer()
+const std::vector<Tuner>& tuners()
 {
     // die Klassen bringen ihre mit: Klasse 4 in 34g (KS2 a, KS3 a), Klasse 10 in 34j, Klasse 2 in 34k
-    static const std::vector<Stimmer> liste{stabStimmer(), zungeStimmer(), zupfStimmer(), blechStimmer()};  // 34j-3: Klasse 10, 34k-3: Klasse 2, 34m-3: Klasse 7
-    return liste;
+    static const std::vector<Tuner> list{toneBarTuner(), reedTuner(), pluckTuner(), brassTuner()};  // 34j-3: Klasse 10, 34k-3: Klasse 2, 34m-3: Klasse 7
+    return list;
 }
 
-const Stimmer* stimmerFuer(const std::vector<Stimmer>& liste, std::string_view kern)
+const Tuner* tunerFor(const std::vector<Tuner>& list, std::string_view core)
 {
-    const auto it = std::find_if(liste.begin(), liste.end(), [&](const Stimmer& s) { return s.kern == kern; });
-    return it != liste.end() ? &*it : nullptr;
+    const auto it = std::find_if(list.begin(), list.end(), [&](const Tuner& s) { return s.core == core; });
+    return it != list.end() ? &*it : nullptr;
 }
 
 namespace
 {
-StimmBericht rechneStimmung(const core_models::Factory& fabrik, const std::vector<Stimmer>& liste, std::string_view kern, core_models::Values& werte,
-                            bool alle, bool bezug)
+TuningReport computeTuning(const core_models::Factory& factory, const std::vector<Tuner>& list, std::string_view core, core_models::Values& values,
+                            bool all, bool reference)
 {
-    StimmBericht b;
-    const core_models::CoreType* typ = fabrik.type(kern);
-    if (typ == nullptr)
+    TuningReport b;
+    const core_models::CoreType* type = factory.type(core);
+    if (type == nullptr)
     {
-        b.fehler.push_back("unknown core: " + std::string(kern));
+        b.errorText.push_back("unknown core: " + std::string(core));
         return b;
     }
-    const core_models::ParameterTable& tafel = typ->table;
-    std::vector<std::string> zuStimmen;
-    for (const core_models::ParameterSpec& a : tafel.values)
-        if (a.tuned) zuStimmen.push_back(a.name);
-    if (!alle)
+    const core_models::ParameterTable& table = type->table;
+    std::vector<std::string> toTune;
+    for (const core_models::ParameterSpec& a : table.values)
+        if (a.tuned) toTune.push_back(a.name);
+    if (!all)
     {
         // KS2 a: wird ein gestimmter Wert neu gestimmt, auch jeder spaetere, der von ihm abhaengt (in Reihenfolge)
-        const std::vector<std::string> alt = core_models::staleTunedValues(tafel, werte);
-        zuStimmen.clear();
-        for (const core_models::ParameterSpec& a : tafel.values)
+        const std::vector<std::string> old = core_models::staleTunedValues(table, values);
+        toTune.clear();
+        for (const core_models::ParameterSpec& a : table.values)
         {
             if (!a.tuned) continue;
-            bool mit = std::find(alt.begin(), alt.end(), a.name) != alt.end();
-            for (const std::string& vorher : zuStimmen)
-                if (a.dependsOn.empty() || std::find(a.dependsOn.begin(), a.dependsOn.end(), vorher) != a.dependsOn.end()) mit = true;
-            if (mit) zuStimmen.push_back(a.name);
+            bool included = std::find(old.begin(), old.end(), a.name) != old.end();
+            for (const std::string& previous : toTune)
+                if (a.dependsOn.empty() || std::find(a.dependsOn.begin(), a.dependsOn.end(), previous) != a.dependsOn.end()) included = true;
+            if (included) toTune.push_back(a.name);
         }
     }
-    if (!zuStimmen.empty())
+    if (!toTune.empty())
     {
-        const Stimmer* s = stimmerFuer(liste, kern);
-        if (s == nullptr || !s->stimme)
+        const Tuner* s = tunerFor(list, core);
+        if (s == nullptr || !s->tune)
         {
-            b.fehler.push_back("no tuner for core: " + std::string(kern));
+            b.errorText.push_back("no tuner for core: " + std::string(core));
             return b;
         }
-        const GestimmteWerte neu = s->stimme(fabrik, werte, zuStimmen);
-        for (const std::string& name : zuStimmen)
+        const TunedValues fresh = s->tune(factory, values, toTune);
+        for (const std::string& name : toTune)
         {
-            const auto it = std::find_if(neu.begin(), neu.end(), [&](const auto& p) { return p.first == name; });
-            if (it == neu.end())
+            const auto it = std::find_if(fresh.begin(), fresh.end(), [&](const auto& p) { return p.first == name; });
+            if (it == fresh.end())
             {
-                b.fehler.push_back("tuner gave no value: " + name);
+                b.errorText.push_back("tuner gave no value: " + name);
                 continue;
             }
-            werte.set(name, it->second);
-            b.gestimmt.push_back(name);
+            values.set(name, it->second);
+            b.tuned.push_back(name);
         }
         // die Abdruecke erst, wenn alle gesetzt sind: ein spaeterer haengt an den neuen Kurven der frueheren (KS2 a; der
         // Stimmer rechnet die Kette selbst in der Reihenfolge der Tafel)
-        for (const std::string& name : b.gestimmt) werte.rememberFingerprint(name, core_models::inputsFingerprint(tafel, werte, name));
+        for (const std::string& name : b.tuned) values.rememberFingerprint(name, core_models::inputsFingerprint(table, values, name));
     }
-    if (!tafel.referenceValue.empty())
+    if (!table.referenceValue.empty())
     {
-        b.mitBezug = true;
-        if (const core_models::Value* w = werte.find(tafel.referenceValue); w != nullptr && std::holds_alternative<double>(*w)) b.bezugVorher = std::get<double>(*w);
-        b.bezug = b.bezugVorher;
-        if (bezug)
+        b.withReference = true;
+        if (const core_models::Value* w = values.find(table.referenceValue); w != nullptr && std::holds_alternative<double>(*w)) b.referenceBefore = std::get<double>(*w);
+        b.reference = b.referenceBefore;
+        if (reference)
         {
-            pruefeAbbruch();
-            const double neu = core_models::normalizeByTable(fabrik, kern, werte, &b.fehler);
-            if (neu > 0.0)
+            checkCancel();
+            const double fresh = core_models::normalizeByTable(factory, core, values, &b.errorText);
+            if (fresh > 0.0)
             {
-                werte.set(tafel.referenceValue, neu);
-                b.bezug = neu;
+                values.set(table.referenceValue, fresh);
+                b.reference = fresh;
             }
         }
     }
@@ -103,43 +103,43 @@ StimmBericht rechneStimmung(const core_models::Factory& fabrik, const std::vecto
 }
 }  // namespace
 
-StimmBericht stimmeUndNormiere(const core_models::Factory& fabrik, const std::vector<Stimmer>& liste, std::string_view kern, core_models::Values& werte,
-                               bool alle, bool bezug, const std::atomic<bool>* abbruch)
+TuningReport tuneAndNormalize(const core_models::Factory& factory, const std::vector<Tuner>& list, std::string_view core, core_models::Values& values,
+                               bool all, bool reference, const std::atomic<bool>* cancel)
 {
-    if (abbruch == nullptr) return rechneStimmung(fabrik, liste, kern, werte, alle, bezug);
-    const AbbruchBereich bereich(abbruch);
+    if (cancel == nullptr) return computeTuning(factory, list, core, values, all, reference);
+    const CancelScope range(cancel);
     try
     {
-        core_models::Values neu = werte;  // erst das ganze Ergebnis kommt in die Werte
-        StimmBericht b = rechneStimmung(fabrik, liste, kern, neu, alle, bezug);
-        pruefeAbbruch();
-        werte = std::move(neu);
+        core_models::Values fresh = values;  // erst das ganze Ergebnis kommt in die Werte
+        TuningReport b = computeTuning(factory, list, core, fresh, all, reference);
+        checkCancel();
+        values = std::move(fresh);
         return b;
     }
-    catch (const Abgebrochen&)
+    catch (const Cancelled&)
     {
-        StimmBericht b;
-        b.abgebrochen = true;
+        TuningReport b;
+        b.cancelled = true;
         return b;
     }
 }
 
-std::vector<std::string> veralteteWerte(const core_models::Factory& fabrik, std::string_view kern, const core_models::Values& werte)
+std::vector<std::string> staleValues(const core_models::Factory& factory, std::string_view core, const core_models::Values& values)
 {
-    const core_models::CoreType* typ = fabrik.type(kern);
-    return typ != nullptr ? core_models::staleTunedValues(typ->table, werte) : std::vector<std::string>{};
+    const core_models::CoreType* type = factory.type(core);
+    return type != nullptr ? core_models::staleTunedValues(type->table, values) : std::vector<std::string>{};
 }
 
-bool bezugVeraltet(const core_models::Factory& fabrik, std::string_view kern, const core_models::Values& werte, double toleranz, double* neu)
+bool referenceStale(const core_models::Factory& factory, std::string_view core, const core_models::Values& values, double tolerance, double* fresh)
 {
-    const core_models::CoreType* typ = fabrik.type(kern);
-    if (typ == nullptr || typ->table.referenceValue.empty()) return false;
-    const double gerechnet = core_models::normalizeByTable(fabrik, kern, werte);
-    if (neu != nullptr) *neu = gerechnet;
-    const core_models::Value* w = werte.find(typ->table.referenceValue);
+    const core_models::CoreType* type = factory.type(core);
+    if (type == nullptr || type->table.referenceValue.empty()) return false;
+    const double computed = core_models::normalizeByTable(factory, core, values);
+    if (fresh != nullptr) *fresh = computed;
+    const core_models::Value* w = values.find(type->table.referenceValue);
     if (w == nullptr || !std::holds_alternative<double>(*w)) return true;
-    const double ist = std::get<double>(*w);
-    return std::abs(ist - gerechnet) > toleranz * std::max(std::abs(gerechnet), 1e-300);
+    const double actual = std::get<double>(*w);
+    return std::abs(actual - computed) > tolerance * std::max(std::abs(computed), 1e-300);
 }
 
 }  // namespace lumi::messung

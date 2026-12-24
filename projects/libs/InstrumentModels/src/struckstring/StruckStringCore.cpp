@@ -11,7 +11,7 @@
 #include <memory>
 #include <utility>
 
-namespace lumi::core_models::saite
+namespace lumi::core_models::struckstring
 {
 
 namespace
@@ -19,178 +19,178 @@ namespace
 
 constexpr std::string_view kNameNoteMin = "noteMin";
 constexpr std::string_view kNameNoteMax = "noteMax";
-constexpr std::string_view kAbnehmerStellen = "pickupPositions";
-constexpr std::string_view kStelle = "position";
+constexpr std::string_view kPickupPositions = "pickupPositions";
+constexpr std::string_view kPosition = "position";
 
-ParameterSpec angabe(std::string_view name, std::string_view titel, std::string_view gruppe, ValueKind art, std::string_view einheit = {},
-                       double von = 0.0, double bis = 1.0)
+ParameterSpec spec(std::string_view name, std::string_view title, std::string_view group, ValueKind art, std::string_view unit = {},
+                       double from = 0.0, double to = 1.0)
 {
     ParameterSpec a;
     a.name = std::string(name);
-    a.title = std::string(titel);
-    a.group = std::string(gruppe);
+    a.title = std::string(title);
+    a.group = std::string(group);
     a.art = art;
     a.rendering = renderingFor(art);
-    a.unit = std::string(einheit);
-    a.from = von;
-    a.to = bis;
+    a.unit = std::string(unit);
+    a.from = from;
+    a.to = to;
     a.evidenceLevel = EvidenceLevel::Open;
     a.sources = {"lumiviz"};
     return a;
 }
 
 /// Ein Wert des Spiels in der Tafel (auch eine Kurve oder die Liste der Tonabnehmer): Angabe, Lesen, Setzen.
-struct Feld
+struct Field
 {
-    ParameterSpec angabe;
-    std::function<Value(const SaitenSpiel&)> lies;
-    std::function<void(SaitenSpiel&, const Value&)> setze;
+    ParameterSpec spec;
+    std::function<Value(const StringPerformance&)> read;
+    std::function<void(StringPerformance&, const Value&)> set;
 };
 
-Feld zahl(std::string_view name, std::string_view titel, std::string_view gruppe, std::string_view einheit, double von, double bis,
-          double SaitenSpiel::* feld)
+Field number(std::string_view name, std::string_view title, std::string_view group, std::string_view unit, double from, double to,
+          double StringPerformance::* field)
 {
-    return Feld{angabe(name, titel, gruppe, ValueKind::Number, einheit, von, bis), [feld](const SaitenSpiel& s) { return Value{s.*feld}; },
-                [feld](SaitenSpiel& s, const Value& w) {
-                    if (const auto* d = std::get_if<double>(&w)) s.*feld = *d;
+    return Field{spec(name, title, group, ValueKind::Number, unit, from, to), [field](const StringPerformance& s) { return Value{s.*field}; },
+                [field](StringPerformance& s, const Value& w) {
+                    if (const auto* d = std::get_if<double>(&w)) s.*field = *d;
                 }};
 }
 
-Feld ganzzahl(std::string_view name, std::string_view titel, std::string_view gruppe, std::string_view einheit, double von, double bis,
-              int SaitenSpiel::* feld)
+Field integer(std::string_view name, std::string_view title, std::string_view group, std::string_view unit, double from, double to,
+              int StringPerformance::* field)
 {
-    return Feld{angabe(name, titel, gruppe, ValueKind::Integer, einheit, von, bis),
-                [feld](const SaitenSpiel& s) { return Value{static_cast<std::int64_t>(s.*feld)}; },
-                [feld](SaitenSpiel& s, const Value& w) {
-                    if (const auto* g = std::get_if<std::int64_t>(&w)) s.*feld = static_cast<int>(*g);
+    return Field{spec(name, title, group, ValueKind::Integer, unit, from, to),
+                [field](const StringPerformance& s) { return Value{static_cast<std::int64_t>(s.*field)}; },
+                [field](StringPerformance& s, const Value& w) {
+                    if (const auto* g = std::get_if<std::int64_t>(&w)) s.*field = static_cast<int>(*g);
                 }};
 }
 
-Feld schalter(std::string_view name, std::string_view titel, std::string_view gruppe, bool SaitenSpiel::* feld)
+Field switchControl(std::string_view name, std::string_view title, std::string_view group, bool StringPerformance::* field)
 {
-    return Feld{angabe(name, titel, gruppe, ValueKind::Switch), [feld](const SaitenSpiel& s) { return Value{s.*feld}; },
-                [feld](SaitenSpiel& s, const Value& w) {
-                    if (const auto* b = std::get_if<bool>(&w)) s.*feld = *b;
+    return Field{spec(name, title, group, ValueKind::Switch), [field](const StringPerformance& s) { return Value{s.*field}; },
+                [field](StringPerformance& s, const Value& w) {
+                    if (const auto* b = std::get_if<bool>(&w)) s.*field = *b;
                 }};
 }
 
 template <typename E>
-Feld wahl(std::string_view name, std::string_view titel, std::string_view gruppe, std::vector<std::pair<std::string, E>> wahlen,
-          E SaitenSpiel::* feld)
+Field choice(std::string_view name, std::string_view title, std::string_view group, std::vector<std::pair<std::string, E>> choices,
+          E StringPerformance::* field)
 {
-    ParameterSpec a = angabe(name, titel, gruppe, ValueKind::Choice);
-    for (const auto& [n, e] : wahlen) a.choices.push_back(n);
-    return Feld{std::move(a),
-                [feld, wahlen](const SaitenSpiel& s) {
-                    for (const auto& [n, e] : wahlen)
-                        if (e == s.*feld) return Value{n};
-                    return Value{wahlen.front().first};
+    ParameterSpec a = spec(name, title, group, ValueKind::Choice);
+    for (const auto& [n, e] : choices) a.choices.push_back(n);
+    return Field{std::move(a),
+                [field, choices](const StringPerformance& s) {
+                    for (const auto& [n, e] : choices)
+                        if (e == s.*field) return Value{n};
+                    return Value{choices.front().first};
                 },
-                [feld, wahlen](SaitenSpiel& s, const Value& w) {
+                [field, choices](StringPerformance& s, const Value& w) {
                     if (const auto* t = std::get_if<std::string>(&w))
-                        for (const auto& [n, e] : wahlen)
-                            if (n == *t) s.*feld = e;
+                        for (const auto& [n, e] : choices)
+                            if (n == *t) s.*field = e;
                 }};
 }
 
 /// Eine Kurve, die Grenzen aus `richteSaitenSpiel`.
-Feld kurve(std::string_view name, std::string_view titel, std::string_view gruppe, std::string_view einheit, Scale skala, double von,
-           double bis, Curve SaitenSpiel::* feld)
+Field curve(std::string_view name, std::string_view title, std::string_view group, std::string_view unit, Scale scale, double from,
+           double to, Curve StringPerformance::* field)
 {
-    ParameterSpec a = angabe(name, titel, gruppe, ValueKind::Curve, einheit, von, bis);
-    a.scale = skala;
-    return Feld{std::move(a), [feld](const SaitenSpiel& s) { return Value{s.*feld}; },
-                [feld](SaitenSpiel& s, const Value& w) {
-                    if (const auto* k = std::get_if<Curve>(&w)) s.*feld = *k;
+    ParameterSpec a = spec(name, title, group, ValueKind::Curve, unit, from, to);
+    a.scale = scale;
+    return Field{std::move(a), [field](const StringPerformance& s) { return Value{s.*field}; },
+                [field](StringPerformance& s, const Value& w) {
+                    if (const auto* k = std::get_if<Curve>(&w)) s.*field = *k;
                 }};
 }
 
-Feld schlaegelZahl(std::string_view name, std::string_view titel, std::string_view einheit, double von, double bis, double ImpulseExciter::* feld)
+Field malletNumber(std::string_view name, std::string_view title, std::string_view unit, double from, double to, double ImpulseExciter::* field)
 {
-    return Feld{angabe(name, titel, "Excitation", ValueKind::Number, einheit, von, bis),
-                [feld](const SaitenSpiel& s) { return Value{s.schlaegel.*feld}; },
-                [feld](SaitenSpiel& s, const Value& w) {
-                    if (const auto* d = std::get_if<double>(&w)) s.schlaegel.*feld = *d;
+    return Field{spec(name, title, "Excitation", ValueKind::Number, unit, from, to),
+                [field](const StringPerformance& s) { return Value{s.mallet.*field}; },
+                [field](StringPerformance& s, const Value& w) {
+                    if (const auto* d = std::get_if<double>(&w)) s.mallet.*field = *d;
                 }};
 }
 
 /// Alle Werte der Tafel ausser dem Bezug, in ihrer Reihenfolge (Gruppen wie `SaitenSpiel`).
-const std::vector<Feld>& felder()
+const std::vector<Field>& fields()
 {
     using L = Scale;
-    static const std::vector<Feld> f = [] {
-        std::vector<Feld> v;
-        v.push_back(ganzzahl(kNameNoteMin, "Lowest key", "Keys", "MIDI", kSaitenUmfangMin, kSaitenUmfangMax, &SaitenSpiel::noteMin));
-        v.push_back(ganzzahl(kNameNoteMax, "Highest key", "Keys", "MIDI", kSaitenUmfangMin, kSaitenUmfangMax, &SaitenSpiel::noteMax));
-        v.push_back(kurve("stringLength", "String length", "String", "m", L::Logarithmic, 0.02, 8.0, &SaitenSpiel::laengeM));
-        v.push_back(kurve("stringDiameter", "String diameter", "String", "mm", L::Logarithmic, 0.05, 5.0, &SaitenSpiel::durchmesserMm));  // CL1 a (S183)
-        v.push_back(kurve("inharmonicity", "Inharmonicity", "String", "", L::Logarithmic, 1e-7, 0.1, &SaitenSpiel::inharmonizitaet));
-        v.push_back(kurve("decay", "Decay", "Decay", "s", L::Logarithmic, 0.01, 120.0, &SaitenSpiel::t60S));
-        v.push_back(kurve("lateDecay", "Late decay", "Decay", "s", L::Logarithmic, 0.01, 120.0, &SaitenSpiel::t60SpaetS));
-        v.push_back(kurve("highDecay", "High decay", "Decay", "", L::Logarithmic, 0.001, 1.0, &SaitenSpiel::abklingHoch));
-        v.push_back(kurve("strings", "Strings", "Course", "", L::Linear, 1.0, 5.0, &SaitenSpiel::chor));
-        v.push_back(kurve("detune", "Detune", "Course", "cent", L::Linear, 0.0, 20.0, &SaitenSpiel::verstimmungCent));
-        v.push_back(kurve("polarizationAngle", "Polarization angle", "Course", "deg", L::Linear, 0.0, 90.0, &SaitenSpiel::polarisationWinkelGrad));
-        v.push_back(kurve("polarizationDetune", "Polarization detune", "Course", "cent", L::Linear, 0.01, 20.0, &SaitenSpiel::polarisationCent));
-        v.push_back(kurve("horizontalRatio", "Horizontal ratio", "Course", "", L::Linear, 0.0, 1.0, &SaitenSpiel::waagrechtVerhaeltnis));
-        v.push_back(zahl("middleBridgeSplit", "Middle bridge split", "Course", "", 0.0, 0.95, &SaitenSpiel::stegTeilung));
-        v.push_back(zahl("middleBridgeCoupling", "Middle bridge coupling", "Course", "", 0.0, 10.0, &SaitenSpiel::mittelstegKopplung));
-        v.push_back(schalter("sympathetic", "Other courses resonate", "Course", &SaitenSpiel::mitschwingen));
-        v.push_back(zahl("sympatheticCoupling", "Resonance coupling", "Course", "", 0.0, 10.0, &SaitenSpiel::mitschwingKopplung));
-        v.push_back(wahl<Anregung>("excitation", "Excitation", "Excitation", {{"mallet", Anregung::Schlaegel}, {"tangent", Anregung::Tangente}},
-                                   &SaitenSpiel::anregung));
-        v.push_back(kurve("strikePosition", "Strike position", "Excitation", "", L::Linear, 0.0, 1.0, &SaitenSpiel::anschlagStelle));
-        v.push_back(schlaegelZahl("malletMass", "Mallet mass", "kg", 1e-4, 10.0, &ImpulseExciter::massKg));
-        v.push_back(schlaegelZahl("malletStiffness", "Mallet stiffness", "N/mm^p", 1e-6, 1e9, &ImpulseExciter::q0));
-        v.push_back(schlaegelZahl("malletExponent", "Mallet exponent", "", 1.0, 6.0, &ImpulseExciter::p));
-        v.push_back(schlaegelZahl("malletHysteresis", "Mallet hysteresis", "", 0.0, 0.999, &ImpulseExciter::eps));
-        v.push_back(schlaegelZahl("malletRelaxation", "Mallet relaxation", "s", 0.0, 1.0, &ImpulseExciter::tauS));
-        v.push_back(Feld{angabe("malletHuntCrossley", "Hunt–Crossley contact", "Excitation", ValueKind::Switch),
-                         [](const SaitenSpiel& s) { return Value{s.schlaegel.huntCrossley}; },
-                         [](SaitenSpiel& s, const Value& w) {
-                             if (const auto* b = std::get_if<bool>(&w)) s.schlaegel.huntCrossley = *b;
+    static const std::vector<Field> f = [] {
+        std::vector<Field> v;
+        v.push_back(integer(kNameNoteMin, "Lowest key", "Keys", "MIDI", kStringKeyRangeMin, kStringKeyRangeMax, &StringPerformance::noteMin));
+        v.push_back(integer(kNameNoteMax, "Highest key", "Keys", "MIDI", kStringKeyRangeMin, kStringKeyRangeMax, &StringPerformance::noteMax));
+        v.push_back(curve("stringLength", "String length", "String", "m", L::Logarithmic, 0.02, 8.0, &StringPerformance::lengthM));
+        v.push_back(curve("stringDiameter", "String diameter", "String", "mm", L::Logarithmic, 0.05, 5.0, &StringPerformance::diameterMm));  // CL1 a (S183)
+        v.push_back(curve("inharmonicity", "Inharmonicity", "String", "", L::Logarithmic, 1e-7, 0.1, &StringPerformance::inharmonicity));
+        v.push_back(curve("decay", "Decay", "Decay", "s", L::Logarithmic, 0.01, 120.0, &StringPerformance::t60S));
+        v.push_back(curve("lateDecay", "Late decay", "Decay", "s", L::Logarithmic, 0.01, 120.0, &StringPerformance::t60LateS));
+        v.push_back(curve("highDecay", "High decay", "Decay", "", L::Logarithmic, 0.001, 1.0, &StringPerformance::decayHigh));
+        v.push_back(curve("strings", "Strings", "Course", "", L::Linear, 1.0, 5.0, &StringPerformance::course));
+        v.push_back(curve("detune", "Detune", "Course", "cent", L::Linear, 0.0, 20.0, &StringPerformance::detuneCent));
+        v.push_back(curve("polarizationAngle", "Polarization angle", "Course", "deg", L::Linear, 0.0, 90.0, &StringPerformance::polarizationAngleDegrees));
+        v.push_back(curve("polarizationDetune", "Polarization detune", "Course", "cent", L::Linear, 0.01, 20.0, &StringPerformance::polarizationCent));
+        v.push_back(curve("horizontalRatio", "Horizontal ratio", "Course", "", L::Linear, 0.0, 1.0, &StringPerformance::horizontalRatio));
+        v.push_back(number("middleBridgeSplit", "Middle bridge split", "Course", "", 0.0, 0.95, &StringPerformance::bridgeDivision));
+        v.push_back(number("middleBridgeCoupling", "Middle bridge coupling", "Course", "", 0.0, 10.0, &StringPerformance::centerBridgeCoupling));
+        v.push_back(switchControl("sympathetic", "Other courses resonate", "Course", &StringPerformance::sympatheticResonance));
+        v.push_back(number("sympatheticCoupling", "Resonance coupling", "Course", "", 0.0, 10.0, &StringPerformance::sympatheticCoupling));
+        v.push_back(choice<Excitation>("excitation", "Excitation", "Excitation", {{"mallet", Excitation::Mallet}, {"tangent", Excitation::Tangent}},
+                                   &StringPerformance::excitation));
+        v.push_back(curve("strikePosition", "Strike position", "Excitation", "", L::Linear, 0.0, 1.0, &StringPerformance::strikePosition));
+        v.push_back(malletNumber("malletMass", "Mallet mass", "kg", 1e-4, 10.0, &ImpulseExciter::massKg));
+        v.push_back(malletNumber("malletStiffness", "Mallet stiffness", "N/mm^p", 1e-6, 1e9, &ImpulseExciter::q0));
+        v.push_back(malletNumber("malletExponent", "Mallet exponent", "", 1.0, 6.0, &ImpulseExciter::p));
+        v.push_back(malletNumber("malletHysteresis", "Mallet hysteresis", "", 0.0, 0.999, &ImpulseExciter::eps));
+        v.push_back(malletNumber("malletRelaxation", "Mallet relaxation", "s", 0.0, 1.0, &ImpulseExciter::tauS));
+        v.push_back(Field{spec("malletHuntCrossley", "Hunt–Crossley contact", "Excitation", ValueKind::Switch),
+                         [](const StringPerformance& s) { return Value{s.mallet.huntCrossley}; },
+                         [](StringPerformance& s, const Value& w) {
+                             if (const auto* b = std::get_if<bool>(&w)) s.mallet.huntCrossley = *b;
                          }});
-        v.push_back(schlaegelZahl("malletDampingHc", "Hunt–Crossley damping", "s/mm", 0.0, 1.0, &ImpulseExciter::lambdaHc));
-        v.push_back(zahl("velocityMax", "Speed at full strength", "Excitation", "m/s", 0.01, 20.0, &SaitenSpiel::tempoMax));
-        v.push_back(ganzzahl("oversampling", "Oversampling of the contact", "Excitation", "", 1, 256, &SaitenSpiel::ueberabtastung));
-        v.push_back(zahl("tangentTravel", "Tangent travel", "Tangent", "mm", 0.01, 10.0, &SaitenSpiel::tangenteWegMm));
-        v.push_back(zahl("wholePerSpeaking", "Whole string per speaking part", "Tangent", "", 1.0, 4.0, &SaitenSpiel::ganzJeKlingend));
-        v.push_back(kurve("yarnDecay", "Decay under the yarn", "Tangent", "s", L::Logarithmic, 0.01, 10.0, &SaitenSpiel::garnT60S));
-        v.push_back(zahl("keyPressureLimit", "Key pressure limit", "Tangent", "cent", 0.0, 100.0, &SaitenSpiel::tastendruckGrenzeCent));
-        v.push_back(schalter("damper", "Damper", "Damper", &SaitenSpiel::daempfer));
-        v.push_back(kurve("damperDecay", "Damper", "Damper", "s", L::Logarithmic, 0.01, 10.0, &SaitenSpiel::daempferT60S));
-        v.push_back(kurve("sliderDecay", "Damper slider", "Damper", "s", L::Logarithmic, 0.01, 10.0, &SaitenSpiel::schieberT60S));
-        v.push_back(wahl<Abnahme>("pickup", "Pickup", "Pickups", {{"bridge", Abnahme::Steg}, {"magnetic", Abnahme::Magnetisch}},
-                                  &SaitenSpiel::abnahme));
+        v.push_back(malletNumber("malletDampingHc", "Hunt–Crossley damping", "s/mm", 0.0, 1.0, &ImpulseExciter::lambdaHc));
+        v.push_back(number("velocityMax", "Speed at full strength", "Excitation", "m/s", 0.01, 20.0, &StringPerformance::tempoMax));
+        v.push_back(integer("oversampling", "Oversampling of the contact", "Excitation", "", 1, 256, &StringPerformance::oversampling));
+        v.push_back(number("tangentTravel", "Tangent travel", "Tangent", "mm", 0.01, 10.0, &StringPerformance::tangentTravelMm));
+        v.push_back(number("wholePerSpeaking", "Whole string per speaking part", "Tangent", "", 1.0, 4.0, &StringPerformance::wholePerSounding));
+        v.push_back(curve("yarnDecay", "Decay under the yarn", "Tangent", "s", L::Logarithmic, 0.01, 10.0, &StringPerformance::yarnT60S));
+        v.push_back(number("keyPressureLimit", "Key pressure limit", "Tangent", "cent", 0.0, 100.0, &StringPerformance::keyPressureLimitCent));
+        v.push_back(switchControl("damper", "Damper", "Damper", &StringPerformance::damper));
+        v.push_back(curve("damperDecay", "Damper", "Damper", "s", L::Logarithmic, 0.01, 10.0, &StringPerformance::damperT60S));
+        v.push_back(curve("sliderDecay", "Damper slider", "Damper", "s", L::Logarithmic, 0.01, 10.0, &StringPerformance::sliderT60S));
+        v.push_back(choice<PickupPoint>("pickup", "Pickup", "Pickups", {{"bridge", PickupPoint::Bridge}, {"magnetic", PickupPoint::Magnetic}},
+                                  &StringPerformance::pickupPoint));
         {
-            ParameterSpec l = angabe(kAbnehmerStellen, "Pickup positions", "Pickups", ValueKind::List);
-            ParameterSpec e = angabe(kStelle, "Position", "", ValueKind::Number, "x/L", 0.0, 1.0);
+            ParameterSpec l = spec(kPickupPositions, "Pickup positions", "Pickups", ValueKind::List);
+            ParameterSpec e = spec(kPosition, "Position", "", ValueKind::Number, "x/L", 0.0, 1.0);
             e.defaultValue = 0.1;
             l.fields.push_back(std::move(e));
             l.entriesMin = 0;
             l.entriesMax = 2;
-            v.push_back(Feld{std::move(l),
-                             [](const SaitenSpiel& s) {
+            v.push_back(Field{std::move(l),
+                             [](const StringPerformance& s) {
                                  List li;
-                                 for (const double x : s.abnehmerStellen)
+                                 for (const double x : s.pickupPositions)
                                  {
                                      Values w;
-                                     w.set(std::string(kStelle), x);
+                                     w.set(std::string(kPosition), x);
                                      li.entries.push_back(std::move(w));
                                  }
                                  return Value{std::move(li)};
                              },
-                             [](SaitenSpiel& s, const Value& w) {
+                             [](StringPerformance& s, const Value& w) {
                                  if (const List* li = std::get_if<List>(&w))
                                  {
-                                     s.abnehmerStellen.clear();
+                                     s.pickupPositions.clear();
                                      for (const Values& e : li->entries)
-                                         if (const Value* x = e.find(kStelle))
-                                             if (const auto* d = std::get_if<double>(x)) s.abnehmerStellen.push_back(*d);
+                                         if (const Value* x = e.find(kPosition))
+                                             if (const auto* d = std::get_if<double>(x)) s.pickupPositions.push_back(*d);
                                  }
                              }});
         }
-        v.push_back(schalter("amplifier", "Amplifier", "Amp", &SaitenSpiel::verstaerker));
+        v.push_back(switchControl("amplifier", "Amplifier", "Amp", &StringPerformance::amplifier));
         return v;
     }();
     return f;
@@ -198,38 +198,38 @@ const std::vector<Feld>& felder()
 
 /// Belegkraft und Herkunft der Werte ohne Kurve (tafelweit; die Kurven tragen ihre aus der ersten Vorlage); die Quellen
 /// stehen je Vorlage (QM1 a, `quellenDerSaite` unten).
-void belege(ParameterSpec& a)
+void evidence(ParameterSpec& a)
 {
-    const auto setze = [&](EvidenceLevel b, std::string h) {
+    const auto set = [&](EvidenceLevel b, std::string h) {
         a.evidenceLevel = b;
         a.origin = std::move(h);
     };
     const std::string& n = a.name;
     if (n == kNameNoteMin || n == kNameNoteMax)
-        setze(EvidenceLevel::Open, "clavinet F1-E6, 60 keys (open); dulcimer G2-D6, cimbalom D2-E6 (IC, open)");
+        set(EvidenceLevel::Open, "clavinet F1-E6, 60 keys (open); dulcimer G2-D6, cimbalom D2-E6 (IC, open)");
     else if (n == "velocityMax")
-        setze(EvidenceLevel::Source, "clavinet: key speed \"1 to 4 m/s\" (Gabrielli et al. 2013 p. 11); dulcimer and cimbalom 4 m/s (open)");
+        set(EvidenceLevel::Source, "clavinet: key speed \"1 to 4 m/s\" (Gabrielli et al. 2013 p. 11); dulcimer and cimbalom 4 m/s (open)");
     else if (n == "wholePerSpeaking")
-        setze(EvidenceLevel::Source, "clavinet: \"the pitch decrease after release is three semitones\" (Gabrielli et al. 2013 p. 6): 2^(3/12)");
+        set(EvidenceLevel::Source, "clavinet: \"the pitch decrease after release is three semitones\" (Gabrielli et al. 2013 p. 6): 2^(3/12)");
     else if (n == "amplifier")
-        setze(EvidenceLevel::Source, "shelves -3 dB at 130 Hz, +3 dB at 4 kHz (Gabrielli et al. 2013 p. 6), read as RBJ shelf S = 1 (open)");
-    else if (n == kAbnehmerStellen)
-        setze(EvidenceLevel::Open, "clavinet 0.10 and 0.30 of the speaking length (after Remaggi et al. 2012: 4 cm and 6.5-18.5 cm, report only)");
+        set(EvidenceLevel::Source, "shelves -3 dB at 130 Hz, +3 dB at 4 kHz (Gabrielli et al. 2013 p. 6), read as RBJ shelf S = 1 (open)");
+    else if (n == kPickupPositions)
+        set(EvidenceLevel::Open, "clavinet 0.10 and 0.30 of the speaking length (after Remaggi et al. 2012: 4 cm and 6.5-18.5 cm, report only)");
     else if (n == "keyPressureLimit")
-        setze(EvidenceLevel::Open, "0 until a measurement (IC K1 F-4-1 a)");
+        set(EvidenceLevel::Open, "0 until a measurement (IC K1 F-4-1 a)");
     else if (n.rfind("mallet", 0) == 0)
-        setze(EvidenceLevel::Open, "dulcimer: 8-12 g (Peterson 2005, report only), stiffness of the Orff mallet (Rucz & Ulveczki 2021, "
+        set(EvidenceLevel::Open, "dulcimer: 8-12 g (Peterson 2005, report only), stiffness of the Orff mallet (Rucz & Ulveczki 2021, "
                                  "transferred); cimbalom: felt after Stulov at MIDI 40 (transferred); clavinet without mallet");
     else if (n == "middleBridgeSplit")
-        setze(EvidenceLevel::Open, "dulcimer and cimbalom 3 : 2 (Peterson 1994, report only)");
+        set(EvidenceLevel::Open, "dulcimer and cimbalom 3 : 2 (Peterson 1994, report only)");
     else
-        setze(EvidenceLevel::Open, "IC SaitenVorgaben.cpp for each instrument (switch, choice or setting; open)");
+        set(EvidenceLevel::Open, "IC SaitenVorgaben.cpp for each instrument (switch, choice or setting; open)");
 }
 
 /// QM1 a: die Quellen eines Werts ohne Kurve in einer Vorlage, sonst die eigene Vorgabe.
-std::vector<std::string> quellenIn(const Vorlage& v, std::string_view name)
+std::vector<std::string> sourcesIn(const Preset& v, std::string_view name)
 {
-    for (const auto& [n, q] : v.quellen)
+    for (const auto& [n, q] : v.sources)
         if (n == name) return q;
     return {"lumiviz"};
 }
@@ -239,46 +239,46 @@ std::vector<std::string> quellenIn(const Vorlage& v, std::string_view name)
 ///   Lagen der Tonabnehmer nach Remaggi et al. 2012 (nur Bericht).
 /// - Hackbrett: Masse des Schlaegels nach Peterson 2005, Steife und Exponent vom Orff-Schlaegel nach Rucz & Ulveczki 2021.
 /// - Cimbalom: der Filz nach Stulov & Kartofelev 2009 (an MIDI 40 uebertragen), die Masse nach Peterson 2005.
-SourcesPerValue quellenDerSaite(std::string_view name)
+SourcesPerValue sourcesOfString(std::string_view name)
 {
     SourcesPerValue q;
-    const auto dazu = [&](std::string_view wert, std::vector<std::string> schluessel) { q.emplace_back(std::string(wert), std::move(schluessel)); };
+    const auto add = [&](std::string_view value, std::vector<std::string> sourceKeys) { q.emplace_back(std::string(value), std::move(sourceKeys)); };
     if (name == "clavinet_modal")
     {
-        for (const std::string_view w : {"velocityMax", "wholePerSpeaking", "amplifier"}) dazu(w, {"gabrielli2013"});
-        dazu(kAbnehmerStellen, {"remaggi2012"});
+        for (const std::string_view w : {"velocityMax", "wholePerSpeaking", "amplifier"}) add(w, {"gabrielli2013"});
+        add(kPickupPositions, {"remaggi2012"});
     }
     else if (name == "hammered_dulcimer")
     {
-        dazu("malletMass", {"peterson2005"});
-        dazu("malletStiffness", {"rucz2021"});
-        dazu("malletExponent", {"rucz2021"});
+        add("malletMass", {"peterson2005"});
+        add("malletStiffness", {"rucz2021"});
+        add("malletExponent", {"rucz2021"});
     }
     else if (name == "cimbalom")
     {
-        dazu("malletMass", {"peterson2005"});
-        for (const std::string_view w : {"malletExponent", "malletRelaxation"}) dazu(w, {"stulov2009"});
-        for (const std::string_view w : {"malletStiffness", "malletHysteresis"}) dazu(w, {"kartofelev2014"});  // HS-3 a
+        add("malletMass", {"peterson2005"});
+        for (const std::string_view w : {"malletExponent", "malletRelaxation"}) add(w, {"stulov2009"});
+        for (const std::string_view w : {"malletStiffness", "malletHysteresis"}) add(w, {"kartofelev2014"});  // HS-3 a
     }
     return q;
 }
 
-ParameterTable baueTafel(const Vorlage& vorlage)
+ParameterTable buildTable(const Preset& templateValue)
 {
-    const SaitenSpiel& vorgabe = vorlage.spiel;
+    const StringPerformance& defaultValue = templateValue.performance;
     ParameterTable t;
-    t.core = std::string(kKernName);
+    t.core = std::string(kCoreName);
     t.title = "Struck string";
     t.algorithmVersion = 2;  // S183 (CL1 a): Durchmesser statt Masse, der magnetische Tonabnehmer mit d² gewichtet
-    t.noteMin = kSaitenUmfangMin;
-    t.noteMax = kSaitenUmfangMax;
+    t.noteMin = kStringKeyRangeMin;
+    t.noteMax = kStringKeyRangeMax;
     t.groups = {"Keys", "String", "Decay", "Course", "Excitation", "Tangent", "Damper", "Pickups", "Amp", "Output"};
     t.keyRangeFrom = std::string(kNameNoteMin);
     t.keyRangeTo = std::string(kNameNoteMax);
-    for (const Feld& f : felder())
+    for (const Field& f : fields())
     {
-        ParameterSpec a = f.angabe;
-        a.defaultValue = f.lies(vorgabe);
+        ParameterSpec a = f.spec;
+        a.defaultValue = f.read(defaultValue);
         if (a.art == ValueKind::Curve)
         {
             const Curve& k = std::get<Curve>(a.defaultValue);
@@ -288,140 +288,140 @@ ParameterTable baueTafel(const Vorlage& vorlage)
         }
         else
         {
-            belege(a);
-            a.sources = quellenIn(vorlage, a.name);
+            evidence(a);
+            a.sources = sourcesIn(templateValue, a.name);
         }
         a.definesSound = a.name != kNameNoteMin && a.name != kNameNoteMax;
         t.values.push_back(std::move(a));
     }
-    ParameterSpec bezug = angabe(kBezug, "Output reference", "Output", ValueKind::Number, "", 1e-12, 1e12);
-    bezug.defaultValue = 1.0;
-    bezug.evidenceLevel = EvidenceLevel::Calculation;
-    bezug.origin = "normiere: peak 0.5 at the middle key of the instrument, level 0 (IK2-10 a)";
-    bezug.definesSound = false;
-    t.values.push_back(std::move(bezug));
-    t.referenceValue = std::string(kBezug);
+    ParameterSpec reference = spec(kReference, "Output reference", "Output", ValueKind::Number, "", 1e-12, 1e12);
+    reference.defaultValue = 1.0;
+    reference.evidenceLevel = EvidenceLevel::Calculation;
+    reference.origin = "normiere: peak 0.5 at the middle key of the instrument, level 0 (IK2-10 a)";
+    reference.definesSound = false;
+    t.values.push_back(std::move(reference));
+    t.referenceValue = std::string(kReference);
     t.referenceRounds = 1;
     return t;
 }
 
-double spurAmBeginn(const ToneJob& auftrag, std::string_view name, Frames beginn, double ohne)
+double laneAtStart(const ToneJob& job, std::string_view name, Frames start, double without)
 {
-    const Lane* s = findLane(auftrag, name);
-    return s != nullptr ? laneValue(*s, beginn, ohne) : ohne;
+    const Lane* s = findLane(job, name);
+    return s != nullptr ? laneValue(*s, start, without) : without;
 }
 
 }  // namespace
 
-const std::vector<Vorlage>& vorlagen()
+const std::vector<Preset>& templates()
 {
-    static const std::vector<Vorlage> v = [] {
-        std::vector<Vorlage> l = {
-            {"clavinet_modal", "Clavinet modal", baueVorgabeClavinet(), true, {}},  // KL2 a: bis zu den Hoerproben neben `clavinet`
-            {"hammered_dulcimer", "Hammered dulcimer", baueVorgabeHackbrett(), false, {}},  // nicht `dulcimer` (das LumiViz-Instrument)
-            {"cimbalom", "Cimbalom", baueVorgabeCimbalom(), false, {}},
+    static const std::vector<Preset> v = [] {
+        std::vector<Preset> l = {
+            {"clavinet_modal", "Clavinet modal", buildDefaultClavinet(), true, {}},  // KL2 a: bis zu den Hoerproben neben `clavinet`
+            {"hammered_dulcimer", "Hammered dulcimer", buildDefaultDulcimer(), false, {}},  // nicht `dulcimer` (das LumiViz-Instrument)
+            {"cimbalom", "Cimbalom", buildDefaultCimbalom(), false, {}},
         };
-        for (Vorlage& x : l) x.quellen = quellenDerSaite(x.name);
+        for (Preset& x : l) x.sources = sourcesOfString(x.name);
         return l;
     }();
     return v;
 }
 
-Values werteVon(const Vorlage& vorlage)
+Values valuesOf(const Preset& templateValue)
 {
-    Values w = werteAus(vorlage.spiel);
-    for (const ParameterSpec& a : kernTyp().table.values)
-        if (a.art != ValueKind::Curve) w.setSources(a.name, quellenIn(vorlage, a.name));
+    Values w = valuesFrom(templateValue.performance);
+    for (const ParameterSpec& a : coreType().table.values)
+        if (a.art != ValueKind::Curve) w.setSources(a.name, sourcesIn(templateValue, a.name));
     return w;
 }
 
-const CoreType& kernTyp()
+const CoreType& coreType()
 {
-    static const CoreType typ = [] {
+    static const CoreType type = [] {
         CoreType t;
-        t.table = baueTafel(vorlagen().front());
+        t.table = buildTable(templates().front());
         t.info.computePath = ComputePath::Note;
         t.info.velocityLevelInName = true;
-        t.info.lanes = {std::string(kSpurSchieber), std::string(kSpurTastendruck), std::string(kSpurAbnehmer)};
+        t.info.lanes = {std::string(kLaneSlider), std::string(kLaneKeyPressure), std::string(kLanePickup)};
         t.info.innerQuantities = {"contact", "release"};
         t.info.preparationExpensive = false;
         t.info.bodyOnLayer = false;
-        t.create = [](const Values& w) -> std::shared_ptr<const ToneCore> { return std::make_shared<const SaiteKern>(spielAus(w)); };
+        t.create = [](const Values& w) -> std::shared_ptr<const ToneCore> { return std::make_shared<const StringCore>(performanceFrom(w)); };
         return t;
     }();
-    return typ;
+    return type;
 }
 
-Values werteAus(const SaitenSpiel& spiel)
+Values valuesFrom(const StringPerformance& performance)
 {
     Values w;
-    for (const Feld& f : felder()) w.fields.emplace_back(f.angabe.name, f.lies(spiel));
-    w.fields.emplace_back(std::string(kBezug), spiel.ausgangBezug);
+    for (const Field& f : fields()) w.fields.emplace_back(f.spec.name, f.read(performance));
+    w.fields.emplace_back(std::string(kReference), performance.outputReference);
     return w;
 }
 
-SaitenSpiel spielAus(const Values& werte)
+StringPerformance performanceFrom(const Values& values)
 {
-    SaitenSpiel s;
-    for (const Feld& f : felder())
-        if (const Value* w = werte.find(f.angabe.name)) f.setze(s, *w);
-    if (const Value* w = werte.find(kBezug))
-        if (const auto* d = std::get_if<double>(w)) s.ausgangBezug = *d;
+    StringPerformance s;
+    for (const Field& f : fields())
+        if (const Value* w = values.find(f.spec.name)) f.set(s, *w);
+    if (const Value* w = values.find(kReference))
+        if (const auto* d = std::get_if<double>(w)) s.outputReference = *d;
     // die Regel L11 und die Grenzen der Zahlen, die die Tafel nicht kennt (wie IC)
-    richteSaitenSpiel(s, s);
+    sanitizeStringPerformance(s, s);
     return s;
 }
 
-AbnehmerWahl abnehmerWahlAus(double wert)
+PickupSelection pickupSelectionFrom(double value)
 {
-    const int i = std::clamp(static_cast<int>(std::lround(wert)), 0, 3);
-    constexpr AbnehmerWahl kWahlen[4] = {AbnehmerWahl::Beide, AbnehmerWahl::Steg, AbnehmerWahl::Mitte, AbnehmerWahl::Gegenphase};
-    return kWahlen[i];
+    const int i = std::clamp(static_cast<int>(std::lround(value)), 0, 3);
+    constexpr PickupSelection kChoices[4] = {PickupSelection::Both, PickupSelection::Bridge, PickupSelection::Middle, PickupSelection::OutOfPhase};
+    return kChoices[i];
 }
 
-SaitenAnschlag anschlagAus(const SaitenSpiel& spiel, const ToneJob& auftrag)
+StringStroke strokeFrom(const StringPerformance& performance, const ToneJob& job)
 {
-    (void)spiel;
-    SaitenAnschlag a;
-    a.rate = static_cast<int>(auftrag.rate);
-    a.stufe = auftrag.velocityLevel;
-    if (auftrag.notes.empty()) return a;
-    const ChainNote& n = auftrag.notes.front();
+    (void)performance;
+    StringStroke a;
+    a.rate = static_cast<int>(job.rate);
+    a.velocityLevel = job.velocityLevel;
+    if (job.notes.empty()) return a;
+    const ChainNote& n = job.notes.front();
     a.note = n.note;
     a.hz = n.hz;
-    a.halten = n.end - n.start;
-    a.gedaempft = true;  // Sustain steht in der Planung (die Note haelt laenger)
-    a.schieber = spurAmBeginn(auftrag, kSpurSchieber, n.start, 0.0);
-    a.tastendruckCent = spurAmBeginn(auftrag, kSpurTastendruck, n.start, 0.0);
-    a.abnehmerWahl = abnehmerWahlAus(spurAmBeginn(auftrag, kSpurAbnehmer, n.start, 0.0));
-    a.mitschwingen = false;  // nur je Clip (Rechenweg Clip, 31e/34k)
+    a.hold = n.end - n.start;
+    a.damped = true;  // Sustain steht in der Planung (die Note haelt laenger)
+    a.slider = laneAtStart(job, kLaneSlider, n.start, 0.0);
+    a.keyPressureCent = laneAtStart(job, kLaneKeyPressure, n.start, 0.0);
+    a.pickupSelection = pickupSelectionFrom(laneAtStart(job, kLanePickup, n.start, 0.0));
+    a.sympatheticResonance = false;  // nur je Clip (Rechenweg Clip, 31e/34k)
     return a;
 }
 
-SaiteKern::SaiteKern(SaitenSpiel spiel) : m_spiel(std::move(spiel)) {}
+StringCore::StringCore(StringPerformance performance) : m_performance(std::move(performance)) {}
 
-Frames SaiteKern::tail(const ToneJob& auftrag, Frames hoechstens) const
+Frames StringCore::tail(const ToneJob& job, Frames maximum) const
 {
-    if (auftrag.notes.empty()) return std::min<Frames>(hoechstens, 1);
-    const SaitenAnschlag a = anschlagAus(m_spiel, auftrag);
-    return std::clamp<Frames>(saitenNachklang(m_spiel, a, hoechstens), 1, std::max<Frames>(1, hoechstens));
+    if (job.notes.empty()) return std::min<Frames>(maximum, 1);
+    const StringStroke a = strokeFrom(m_performance, job);
+    return std::clamp<Frames>(stringTail(m_performance, a, maximum), 1, std::max<Frames>(1, maximum));
 }
 
-void SaiteKern::compute(const ToneJob& auftrag, std::vector<float>& ton, InnerQuantities* innere) const
+void StringCore::compute(const ToneJob& job, std::vector<float>& tone, InnerQuantities* innerQuantities) const
 {
-    if (auftrag.notes.empty())
+    if (job.notes.empty())
     {
-        ton.assign(static_cast<std::size_t>(std::max<Frames>(0, auftrag.frames)), 0.0f);
+        tone.assign(static_cast<std::size_t>(std::max<Frames>(0, job.frames)), 0.0f);
         return;
     }
     const auto will = [&](std::string_view name) {
-        return innere != nullptr && std::find(innere->requested.begin(), innere->requested.end(), name) != innere->requested.end();
+        return innerQuantities != nullptr && std::find(innerQuantities->requested.begin(), innerQuantities->requested.end(), name) != innerQuantities->requested.end();
     };
-    const bool messen = will("contact") || will("release");
-    SaitenMessung messung;
-    rechneSaitenTon(m_spiel, anschlagAus(m_spiel, auftrag), ton, auftrag.frames, messen ? &messung : nullptr);
-    if (will("contact")) innere->result.push_back(InnerQuantity{"contact", "s, N", {messung.kontaktS, messung.kraftSpitzeN}});
-    if (will("release")) innere->result.push_back(InnerQuantity{"release", "Hz", {messung.hzNachLoslassen}});
+    const bool measure = will("contact") || will("release");
+    StringMeasurement measurement;
+    computeStringTone(m_performance, strokeFrom(m_performance, job), tone, job.frames, measure ? &measurement : nullptr);
+    if (will("contact")) innerQuantities->result.push_back(InnerQuantity{"contact", "s, N", {measurement.contactS, measurement.forcePeakN}});
+    if (will("release")) innerQuantities->result.push_back(InnerQuantity{"release", "Hz", {measurement.hzAfterRelease}});
 }
 
 }  // namespace lumi::kern::saite
