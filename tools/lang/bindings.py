@@ -46,7 +46,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import lexer
-from code_diff import NameMap
+from code_diff import NameMap, is_text
 
 MACRO_FILE = Path(__file__).with_name("windows_macros.txt")
 PARTS = 24
@@ -480,7 +480,7 @@ def differences(before: dict, after: dict, names: NameMap) -> list[str]:
 
 def macro_clashes(names: NameMap, macros: set[str]) -> list[str]:
     return [f"map: new name '{n}' (for '{old}') is a macro of the platform headers"
-            for old, new in names.entries() if old[0] != '"' for n in new if n in macros and n != old]
+            for old, new in names.entries() if not is_text(old) for n in new if n in macros and n != old]
 
 
 def macros() -> set[str]:

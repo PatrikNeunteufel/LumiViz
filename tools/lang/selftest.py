@@ -57,6 +57,9 @@ def check_code() -> None:
     code("name not listed", "int zahl;", "int number;", True, "names", names)
     code("literal changed on the way", 'f(wert, "wert");', 'f(value, "value");', True, "names", names)
     code("listed literal", 'TEST_CASE("Alter Fall")', 'TEST_CASE("Old case")', False, "names", '"Alter Fall" "Old case"\n')
+    code("listed piece of an f-string", 'print(f"Wert: {x}")\n', 'print(f"Value: {x}")\n', False, "names", 'f"Wert: " f"Value: "\n', "a/x.py")
+    code("piece of an f-string, not listed", 'print(f"Wert: {x}")\n', 'print(f"Value: {x}")\n', True, "names", "wert value\n", "a/x.py")
+    code("listed literal in single quotes", "f('Alt')\n", "f('Old')\n", False, "names", "'Alt' 'Old'\n", "a/x.py")
     code("include follows the file", '#include "loop/Klang.hpp"', '#include "loop/Sound.hpp"', False, "names",
          "p/loop/Klang.hpp p/loop/Sound.hpp\n")
     code("include forgotten", '#include "loop/Klang.hpp"', '#include "loop/Klang.hpp"', True, "names",
