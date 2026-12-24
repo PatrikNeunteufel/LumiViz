@@ -1,26 +1,26 @@
 /**
- * @file KernDatei.hpp
- * @brief Loop: die Werte eines Kerns in der Datei — `coreParams` einer Schicht, allgemein nach der Tafel
- *        (Instrumente_IC_Konzept.md IK2-4 a, IK2-11 a; Stufe 34d)
+ * @file CoreFile.hpp
+ * @brief Loop: the values of a core in the file — `coreParams` of a layer, generic according to the parameter table
+ *        (Instrumente_IC_Konzept.md IK2-4 a, IK2-11 a; stage 34d)
  *
- * Kein Code je Kern: was eine Tafel nennt, wird so geschrieben und gelesen —
- * - Zahl → Zahl, Ganzzahl → ganze Zahl, Schalter → `true`/`false`, Wahl → Text;
- * - Kurve → `{"points": [[note, wert], …], "overrides": [[note, wert], …], "evidence": "measured" | "source" |
- *   "computed" | "open", "source": "<Herkunft>"}` (bis Fassung 20 ohne `evidence` und `source` im Block
+ * No code per core: what a parameter table names is written and read like this —
+ * - number → number, integer → whole number, switch → `true`/`false`, choice → text;
+ * - curve → `{"points": [[note, wert], …], "overrides": [[note, wert], …], "evidence": "measured" | "source" |
+ *   "computed" | "open", "source": "<Herkunft>"}` (up to version 20 without `evidence` and `source` in the block
  *   `hammerString`);
- * - Liste → `[{…}, …]` je Eintrag mit den Feldern seiner Angabe.
- * Alle Werte werden immer geschrieben, in der Reihenfolge der Tafel. Die Abdruecke gestimmter Werte stehen daneben
- * unter `tuned` (`{"<name>": "<sha256>"}`), nur wenn es welche gibt.
+ * - list → `[{…}, …]` per entry with the fields of its spec.
+ * All values are always written, in the order of the parameter table. The fingerprints of tuned values are next to them
+ * under `tuned` (`{"<name>": "<sha256>"}`), only if there are any.
  *
- * Seit Fassung 23 (QM1 a, S180) steht neben `coreParams` der Block `coreSources`: je Wert ohne Kurve die Schluessel
- * seiner Quellen im Register (`{"<name>": ["<schluessel>", …]}`), immer geschrieben, in der Reihenfolge der Tafel, auch
- * leer; eine Kurve traegt ihre in `sources`.
+ * Since version 23 (QM1 a, S180) the block `coreSources` is next to `coreParams`: per value without a curve the keys
+ * of its sources in the register (`{"<name>": ["<schluessel>", …]}`), always written, in the order of the parameter
+ * table, even if empty; a curve carries its own in `sources`.
  *
- * Gelesen wird ungerichtet: was die Datei nicht als die Art der Tafel traegt, fehlt danach — `richteWerte` meldet es.
- * Ein Name, den die Tafel nicht kennt, wird mitgelesen und von `richteWerte` gemeldet. Fehlt `coreSources` (bis
- * Fassung 22) oder ein Name darin, setzt `richteWerte` die Quellen der Angabe.
+ * Reading does not sanitize: whatever the file does not carry as the kind in the parameter table is missing afterwards —
+ * `sanitizeValues` reports it. A name the parameter table does not know is read as well and reported by `sanitizeValues`.
+ * If `coreSources` is missing (up to version 22) or a name in it, `sanitizeValues` sets the sources of the spec.
  *
- * Kein Qt-Widget, keine Audio-Engine.
+ * No Qt widget, no audio engine.
  */
 #pragma once
 
@@ -32,18 +32,19 @@
 namespace lumi::loop
 {
 
-/// Eine Kurve als JSON (mit Belegkraft und Herkunft) und zurueck (ungerichtet; fehlt `evidence`, gilt *Open*).
+/// A curve as JSON (with evidence level and origin) and back (not sanitized; if `evidence` is missing, *Open* applies).
 [[nodiscard]] QJsonObject curveToJson(const core_models::Curve& curve);
 [[nodiscard]] core_models::Curve curveFromJson(const QJsonValue& value);
 
-/// Die Werte nach der Tafel als `coreParams`; `tuned` dazu, wenn ein gestimmter Wert einen Abdruck hat.
+/// The values according to the parameter table as `coreParams`; plus `tuned` if a tuned value has a fingerprint.
 [[nodiscard]] QJsonObject valuesToJson(const core_models::ParameterTable& table, const core_models::Values& values);
-/// `coreParams` nach der Tafel lesen (ungerichtet, danach `kern::richteWerte`).
+/// Read `coreParams` according to the parameter table (not sanitized, `core::sanitizeValues` afterwards).
 [[nodiscard]] core_models::Values valuesFromJson(const core_models::ParameterTable& table, const QJsonObject& o);
 
-/// QM1 a: die Quellen der Werte ohne Kurve als `coreSources` (jeder Wert der Tafel, auch ohne Quellen: `[]`).
+/// QM1 a: the sources of the values without a curve as `coreSources` (every value of the parameter table, also without
+/// sources: `[]`).
 [[nodiscard]] QJsonObject sourcesToJson(const core_models::ParameterTable& table, const core_models::Values& values);
-/// `coreSources` in die Werte lesen (je Name der Tafel ohne Kurve, der in `o` steht; ungerichtet).
+/// Read `coreSources` into the values (per name of the parameter table without a curve that is in `o`; not sanitized).
 void sourcesFromJson(const core_models::ParameterTable& table, const QJsonObject& o, core_models::Values& values);
 
 }  // namespace lumi::loop

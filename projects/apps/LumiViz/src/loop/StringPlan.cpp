@@ -1,6 +1,6 @@
 /**
- * @file Saitenplan.cpp
- * @brief Loop: Saitenwahl und Abdaempfen beim Planen (Stufe 23b)
+ * @file StringPlan.cpp
+ * @brief Loop: string choice and damping during planning (stage 23b)
  */
 
 #include "loop/StringPlan.hpp"
@@ -23,19 +23,19 @@ namespace lumi::loop
 namespace
 {
 
-/// So viele Moeglichkeiten prueft die Suche je Anschlag hoechstens; danach gilt
-/// die beste bis dahin. Bei sechs Noten auf sechs Saiten sind es 720 — die
-/// Grenze greift erst bei sehr vielen Saiten und Noten zugleich.
+/// The search checks at most this many possibilities per stroke; after that the
+/// best one so far applies. With six notes on six strings there are 720 — the
+/// limit only takes effect with very many strings and notes at once.
 constexpr long kAttemptsMax = 200000;
 
-/// Was eine Moeglichkeit kostet — kleiner ist besser, Stelle fuer Stelle: nicht
-/// greifbar, Flageoletts (Stufe 24b), Abstand der Buende, Weg der Hand, Summe
-/// der Buende. Ohne Noten mit *Harmonic* ist die zweite Stelle immer 0 — die
-/// Wahl ist dieselbe wie bis Stufe 23.
+/// What a possibility costs — smaller is better, position by position: not
+/// reachable, flageolets (stage 24b), distance of the frets, travel of the hand, sum
+/// of the frets. Without notes with *Harmonic* the second position is always 0 — the
+/// choice is the same as up to stage 23.
 using Cost = std::tuple<int, int, int, int, int>;
 
-/// Was ein Flageolett kostet (S-W7 a): ein natuerliches sein n, ein kuenstliches
-/// mehr als jedes natuerliche.
+/// What a flageolet costs (S-W7 a): a natural one its n, an artificial one
+/// more than any natural one.
 int flageoletCost(const Flageolet& f)
 {
     return f.artificial ? kFlageoletPartialMax + 1 : f.partial;
@@ -46,14 +46,14 @@ bool isFlageolet(const Note& note)
     return (note.articulations & kHarmonic) != 0;
 }
 
-/// Ist `note` auf `saite` spielbar — gegriffen, oder bei *Harmonic* als Flageolett?
+/// Is `note` playable on `stringIndex` — fretted, or with *Harmonic* as a flageolet?
 bool playableOn(const StringSet& strings, int stringIndex, const Note& note)
 {
     return isFlageolet(note) ? flageoletOn(strings, stringIndex, note.height).partial > 0
                                : grabbableOn(strings, stringIndex, note.height);
 }
 
-/// Der Griff einer spielbaren Note auf `saite`.
+/// The grip of a playable note on `stringIndex`.
 Handle gripOn(const StringSet& strings, int stringIndex, const Note& note)
 {
     if (isFlageolet(note))
@@ -64,8 +64,8 @@ Handle gripOn(const StringSet& strings, int stringIndex, const Note& note)
     return Handle{stringIndex, fretOn(strings, stringIndex, note.height), true};
 }
 
-/// Die naechstbeste Saite einer Note, die nirgends frei greifbar ist: die mit
-/// dem kleinsten Weg bis in den greifbaren Bereich, bei Gleichstand die erste.
+/// The next best string for a note that is not freely reachable anywhere: the one with
+/// the shortest travel into the reachable range, the first one on a tie.
 int nextBestString(const StringSet& strings, int height)
 {
     int best = 0;
@@ -73,7 +73,7 @@ int nextBestString(const StringSet& strings, int height)
     for (int s = 0; s < strings.count(); ++s)
     {
         const int fret = fretOn(strings, s, height);
-        const int limit = highestFret(strings);  // 34k-8e: die Grenze des Instruments
+        const int limit = highestFret(strings);  // 34k-8e: the limit of the instrument
         const int path = fret < 0 ? -fret : fret > limit ? fret - limit : 0;
         if (path < bestPath)
         {
@@ -84,12 +84,12 @@ int nextBestString(const StringSet& strings, int height)
     return best;
 }
 
-/// Die vorige Note einer Note mit *Legato* oder *Slide* (Stufe 25b, S-L1 a): die
-/// letzte, die vor ihrem Anschlag (`a`, der erste Platz ihres Anschlags) auf einer
-/// Saite anschlug, auf der beide spielbar sind — bei einer gesetzten Saite nur auf
-/// dieser. Unter mehreren die spaeteste, dann die naechste in der Tonhoehe, dann
-/// die tiefere Saite (von Claude gesetzt). Eine Pause dazwischen trennt nicht: die
-/// Saite klingt nach. −1 = keine.
+/// The previous note of a note with *Legato* or *Slide* (stage 25b, S-L1 a): the
+/// last one that, before its stroke (`a`, the first slot of its stroke), was struck on a
+/// string on which both are playable — with a string that is set, only on
+/// that one. Among several the latest, then the nearest in pitch, then
+/// the lower string (chosen by Claude). A rest in between does not separate them: the
+/// string keeps ringing. −1 = none.
 int previousNote(const std::vector<Note>& notes, const std::vector<Handle>& grips, const StringSet& strings,
                std::size_t i, std::size_t a)
 {
@@ -102,7 +102,7 @@ int previousNote(const std::vector<Note>& notes, const std::vector<Handle>& grip
         if (!g.playable || g.stringIndex < 0) continue;
         if (isSet && g.stringIndex != note.stringIndex) continue;
         if (!playableOn(strings, g.stringIndex, note)) continue;
-        // die letzte auf ihrer Saite vor dem Anschlag?
+        // the last one on its string before the stroke?
         bool later = false;
         for (std::size_t k = j + 1; k < a && !later; ++k)
             later = grips[k].playable && grips[k].stringIndex == g.stringIndex;
@@ -132,22 +132,22 @@ std::vector<Handle> gripNotes(const Pattern& pattern, const StringSet& strings)
     if (!strings.isStringInstrument()) return grips;
     const int count = strings.count();
     const bool hand = pattern.stringChoice == StringChoice::Hand;
-    int previousPlacement = -1;  // die Lage des vorigen Anschlags; −1 = noch keine
+    int previousPlacement = -1;  // the placement of the previous stroke; −1 = none yet
 
     for (std::size_t a = 0; a < notes.size();)
     {
-        // ein Anschlag: die Noten, die am selben Schritt beginnen (gerichtet: nach Schritt sortiert)
+        // one stroke: the notes that start on the same step (sanitized: sorted by step)
         std::size_t b = a;
         while (b < notes.size() && notes[b].step == notes[a].step) ++b;
         const int step = notes[a].step;
 
-        // belegt: Saiten von Noten, die noch gehalten werden
+        // occupied: strings of notes that are still held
         std::vector<bool> occupied(static_cast<std::size_t>(count), false);
         for (std::size_t i = 0; i < a; ++i)
             if (grips[i].playable && notes[i].step + notes[i].length > step)
                 occupied[static_cast<std::size_t>(grips[i].stringIndex)] = true;
 
-        // eine Note mit greifbarer Saite behaelt sie (S-M2 a); zwei auf derselben: die erste
+        // a note with a reachable string keeps it (S-M2 a); two on the same one: the first
         std::vector<std::size_t> open;
         std::vector<bool> inStroke(static_cast<std::size_t>(count), false);
         std::vector<int> fixedFrets;
@@ -155,8 +155,8 @@ std::vector<Handle> gripNotes(const Pattern& pattern, const StringSet& strings)
         for (std::size_t i = a; i < b; ++i)
         {
             const Note& note = notes[i];
-            // Stufe 25b (S-L1 a): Legato oder Slide — auf die Saite der vorigen Note; die ist von ihr
-            // belegt, aber sie klingt in dieser weiter
+            // Stage 25b (S-L1 a): Legato or Slide — onto the string of the previous note; it is occupied by
+            // that note, but that note goes on sounding in this one
             if ((note.articulations & kConnected) != 0)
             {
                 const int previous = previousNote(notes, grips, strings, i, a);
@@ -184,7 +184,7 @@ std::vector<Handle> gripNotes(const Pattern& pattern, const StringSet& strings)
                 open.push_back(i);
         }
 
-        // die uebrigen: alle Moeglichkeiten auf freien Saiten, die beste nach `Kosten`
+        // the remaining ones: all possibilities on free strings, the best by `Cost`
         std::vector<int> choice(open.size(), -1);
         std::vector<int> best(open.size(), -1);
         Cost bestCost{std::numeric_limits<int>::max(), 0, 0, 0, 0};
@@ -216,7 +216,7 @@ std::vector<Handle> gripNotes(const Pattern& pattern, const StringSet& strings)
                 {
                     const Flageolet f = flageoletOn(strings, choice[k], note.height);
                     flageolets += flageoletCost(f);
-                    countFret(f.fret);  // ein natuerliches greift nicht
+                    countFret(f.fret);  // a natural one does not fret
                 }
                 else
                     countFret(fretOn(strings, choice[k], note.height));
@@ -248,7 +248,7 @@ std::vector<Handle> gripNotes(const Pattern& pattern, const StringSet& strings)
                 search(k + 1);
                 inStroke[slot] = false;
             }
-            choice[k] = -1;  // auch ohne Saite weiter: eine Note zu viel verhindert die anderen nicht
+            choice[k] = -1;  // carry on even without a string: one note too many does not block the others
             search(k + 1);
         };
         search(0);
@@ -271,7 +271,7 @@ std::vector<Handle> gripNotes(const Pattern& pattern, const StringSet& strings)
             if (grips[i].playable && grips[i].fret > 0) placement = std::min(placement, grips[i].fret);
             grips[i].connectionMissing = missing[i - a];
         }
-        if (placement != std::numeric_limits<int>::max()) previousPlacement = placement;  // nur leere Saiten: die Hand bleibt
+        if (placement != std::numeric_limits<int>::max()) previousPlacement = placement;  // only open strings: the hand stays
         a = b;
     }
     return grips;
@@ -285,7 +285,7 @@ std::vector<StrokePlan> planStrokes(const Pattern& pattern, const StringSet& str
     if (!strings.isStringInstrument() || grips.size() != notes.size()) return plan;
     for (std::size_t a = 0; a < notes.size();)
     {
-        // ein Akkord: die Noten, die am selben Schritt anschlagen (gerichtet: nach Schritt sortiert)
+        // a chord: the notes struck on the same step (sanitized: sorted by step)
         std::size_t b = a;
         while (b < notes.size() && notes[b].step == notes[a].step) ++b;
         const int step = notes[a].step;
@@ -293,7 +293,7 @@ std::vector<StrokePlan> planStrokes(const Pattern& pattern, const StringSet& str
         const StrokeKind art = deviation != nullptr ? deviation->art : StrokeKind::Hand;
         const double spreadMs =
             deviation != nullptr && deviation->spreadMs >= 0.0 ? deviation->spreadMs : pattern.strum.spreadMs;
-        Direction direction = Direction::Ab;  // auch bei Together
+        Direction direction = Direction::Ab;  // with Together too
         if (art == StrokeKind::Up)
             direction = Direction::Up;
         else if (art == StrokeKind::Hand)
@@ -313,8 +313,8 @@ std::vector<StrokePlan> planStrokes(const Pattern& pattern, const StringSet& str
             plan[i].direction = direction;
             const int stringIndex = grips[i].stringIndex;
             if (art == StrokeKind::Together || stringIndex < 0) continue;
-            // Down: die erste Saite am Instrument zuerst, Up: die letzte — je Saite des Wegs bis hierher
-            // um Spread spaeter (S-W12 a)
+            // Down: the first string on the instrument first, Up: the last one — later by Spread for each string
+            // of the way up to here (S-W12 a)
             const int path = direction == Direction::Ab ? stringIndex - first : last - stringIndex;
             plan[i].offsetMs = spreadMs * path;
         }
@@ -331,10 +331,10 @@ std::vector<ClipTones> tonesInChannel(const Loop& loop, std::size_t channelIndex
     tones.resize(channel.clips.size());
     if (!stringsOf || loop.bpm <= 0.0 || loop.stepsPerBeat <= 0) return tones;
 
-    // dieselbe Stelle wie `plane`, in Millisekunden — SPT-3 ueber die Tempoachse; ohne Tempo-Spur
-    // `schritt * schrittMs` mit `schrittMs = 60000 / bpm / schritteJeSchlag`
+    // the same position as `plane`, in milliseconds — SPT-3 via the tempo map; without a tempo lane
+    // `step * stepMs` with `stepMs = 60000 / bpm / stepsPerBeat`
     const TempoMap axis = loop.timeline();
-    // Stufe 15a (RS1-1 a): der Swing je Muster, wie in `plane`, in der Laenge des Schritts an der Stelle
+    // Stage 15a (RS1-1 a): the swing per pattern, as in `plane`, in the length of the step at that position
     const auto swingMsAt = [&](const Pattern& m, double step) { return swingOf(loop, m) * 0.5 * axis.stepMsAt(step); };
     const int perBar = loop.stepsPerBar();
     const double passMs = loop.passMs();
@@ -344,13 +344,13 @@ std::vector<ClipTones> tonesInChannel(const Loop& loop, std::size_t channelIndex
         StringSet strings;
         std::vector<Handle> grips;
         std::vector<StrokePlan> stroke;
-        /// Stufe 25c: je Note ihre Kette, wenn sie deren Kopf ist und Glieder hat; sonst −1
+        /// Stage 25c: per note its chain, if the note is the chain's head and the chain has links; otherwise −1
         std::vector<int> chain;
         std::vector<Chain> chains;
-        /// S244 (34k-10): ein Kern mit Saitensatz traegt die Anschlagstufe im Ton wie eine Hammer-Saite (`plane` rechnet
-        /// fuer ihn nur den Rest als Pegel) — Gitarre, Laute, Oud auf `pluckedString`
+        /// S244 (34k-10): a core with a string set carries the velocity level in the tone like a hammer string (for it
+        /// `plane` computes only the rest as level) — guitar, lute, oud on `pluckedString`
         bool velocityLevelInName = false;
-        /// GS-5-1 (GS12 a): die Schalter des Kerns, die Schalter-Spuren des Musters setzen
+        /// GS-5-1 (GS12 a): set the switches of the core, the switch lanes of the pattern
         std::vector<CoreSwitch> switchControl;
     };
     std::map<const Pattern*, Fretted> fretted;
@@ -362,18 +362,18 @@ std::vector<ClipTones> tonesInChannel(const Loop& loop, std::size_t channelIndex
         double startMs;
         const Pattern* pattern;
         int stringIndex;
-        bool extra = false;   ///< das Ende gilt dem Ton der Saite einer Kette (Stufe 25c)
-        bool letRing = false;   ///< Let ring: bei einer Kette das ihrer letzten Note
+        bool extra = false;   ///< the end applies to the string tone of a chain (stage 25c)
+        bool letRing = false;   ///< Let ring: for a chain that of its last note
     };
     std::vector<Occurrence> occurrences;
-    // je Muster und Saite die Anschlaege im Durchlauf (S-M3 a: derselbe Kanal, dasselbe Muster)
+    // per pattern and string the strokes in the pass (S-M3 a: the same channel, the same pattern)
     std::map<std::pair<const Pattern*, int>, std::vector<double>> strokes;
 
     for (std::size_t c = 0; c < channel.clips.size(); ++c)
     {
         const LoopClip& clip = channel.clips[c];
-        // FZ8 a (S259): ein Clip in seiner Fassung bringt seine Toene aus dem ganzen Loop mit — sie gelten, und seine
-        // Anschlaege daempfen hier nichts (er ist der einzige im Kanal)
+        // FZ8 a (S259): a clip in its version brings its tones from the whole loop — they apply, and its
+        // strokes damp nothing here (it is the only one in the channel)
         if (clip.stringsInLoop)
         {
             tones[c] = *clip.stringsInLoop;
@@ -416,26 +416,26 @@ std::vector<ClipTones> tonesInChannel(const Loop& loop, std::size_t channelIndex
                 PlannedTone& tone = tones[c][r][i];
                 tone.instrument = pattern->instrument;
                 tone.height = note.height;
-                // SPT-3: die Dauer an der Stelle der Note; ohne Tempo-Spur `Loop::notenMs`
-                // 34m-10f-2 (AZ1 a): ein Atemzeichen kuerzt die Note
+                // SPT-3: the duration at the position of the note; without a tempo lane `Loop::noteMs`
+                // 34m-10f-2 (AZ1 a): a breath mark shortens the note
                 tone.durationMs = noteMsWithBreath(time, *pattern, patternSteps, static_cast<int>(r), note);
                 tone.stringIndex = grip.stringIndex;
-                // Stufe 24b: Richtung und Versatz des Akkords, die Artikulationen, das Flageolett
+                // Stage 24b: direction and offset of the chord, the articulations, the flageolet
                 tone.direction = g.stroke[i].direction;
                 tone.offsetMs = g.stroke[i].offsetMs;
                 tone.articulations = note.articulations & (kPalmMute | kTapping);
                 tone.partial = grip.playable ? grip.partial : 1;
-                // S244 (34k-10): die Anschlagstufe wie ohne Saiten (`Loop::klangNamen`, `plane`); ohne Kern 0
+                // S244 (34k-10): the velocity level as without strings (`Loop::soundNames`, `plane`); without a core 0
                 tone.velocityLevel = velocityLevelOfNote(note, g.velocityLevelInName);
-                // GS-5-1 (GS12 a): die Schalter am Anschlag, mit dem Ton an den Kern
+                // GS-5-1 (GS12 a): the switches at the onset, passed to the core with the tone
                 tone.coreTracks = switchesAtOnset(*pattern, i, g.switchControl);
-                // Stufe 25c (S-L1 a, S-L12 a): ein Glied einer Kette schlaegt die Saite nicht an — es
-                // spielt nur seine Schichten mit Own note, daempft nicht und wird nicht gedaempft
-                // Stufe 28b (SF6 a, SF7 a): die Saite hat kein Pedal — die Pedale halten nur die
-                // Schichten mit Own note; die der Saite folgen, klingen mit ihr
+                // Stage 25c (S-L1 a, S-L12 a): a link of a chain does not strike the string — it
+                // plays only its layers with Own note, does not damp and is not damped
+                // Stage 28b (SF6 a, SF7 a): the string has no pedal — the pedals hold only the
+                // layers with Own note; those that follow the string sound along with it
                 const int held = heldMs(loop, *pattern, clip.repeats, static_cast<int>(r), i, clip.startBar);
-                // Stufe 28c-2a: die Spuren Pitch und Vibrato ueber jedem Ton, ab seiner Note und
-                // so lange er gehalten wird (welche Schicht sie nimmt, entscheidet das Instrument)
+                // Stage 28c-2a: the Pitch and Vibrato lanes over every tone, from its note and
+                // for as long as it is held (which layer takes them is decided by the instrument)
                 const auto lanes = [&](ToneSpec& t, std::size_t fromNote) {
                     setLanes(t, loop, *pattern, clip.repeats, static_cast<int>(r), fromNote, clip.startBar);
                 };
@@ -451,29 +451,29 @@ std::vector<ClipTones> tonesInChannel(const Loop& loop, std::size_t channelIndex
                 bool letRing = (note.articulations & kLetRing) != 0;
                 if (const int k = g.chain[i]; k >= 0)
                 {
-                    // der Kopf: die Saite (und was ihr folgt) als ein Ton ueber die Kette, die
-                    // Schichten mit Own note wie gewohnt
+                    // the head: the string (and what follows it) as one tone across the chain, the
+                    // layers with Own note as usual
                     const Chain& chain = g.chains[static_cast<std::size_t>(k)];
                     ToneSpec stringIndex = tone;
                     stringIndex.part = TonePart::Following;
                     setChain(stringIndex, loop, *pattern, chain, clip.startBar, static_cast<int>(r));
-                    lanes(stringIndex, i);  // ueber die ganze Kette, ab dem Kopf
+                    lanes(stringIndex, i);  // across the whole chain, from the head
                     tone.extra.push_back(std::move(stringIndex));
                     tone.part = TonePart::Own;
                     extra = true;
                     letRing = (pattern->notes[chain.members.back()].articulations & kLetRing) != 0;
-                    tone.durationMs = std::max(tone.durationMs, held);  // die Schichten mit Own note
+                    tone.durationMs = std::max(tone.durationMs, held);  // the layers with Own note
                     lanes(tone, i);
                 }
                 else
                 {
-                    if (!note.bend.empty())  // ein Bend allein: im Ton selbst
+                    if (!note.bend.empty())  // a bend alone: in the tone itself
                         setChain(tone, loop, *pattern, Chain{i, {}}, clip.startBar, static_cast<int>(r));
                     lanes(tone, i);
                     if (held > tone.durationMs)
                     {
-                        // gehalten: die Saite und was ihr folgt wie ohne Pedal, die Schichten mit
-                        // Own note als eigener Ton, so lange das Pedal haelt
+                        // held: the string and what follows it as without a pedal, the layers with
+                        // Own note as a tone of their own, for as long as the pedal holds
                         ToneSpec own = tone;
                         own.part = TonePart::Own;
                         own.durationMs = held;
@@ -482,7 +482,7 @@ std::vector<ClipTones> tonesInChannel(const Loop& loop, std::size_t channelIndex
                         tone.extra.push_back(std::move(own));
                     }
                 }
-                if (!grip.playable) continue;  // eine nicht greifbare Note daempft nicht und wird nicht gedaempft
+                if (!grip.playable) continue;  // an unreachable note does not damp and is not damped
                 const bool shifted = (note.step % loop.stepsPerBeat) % 2 == 1;
                 const double step = static_cast<double>(stepBefore + note.step);
                 const double startMs = axis.msAt(step) + (shifted ? swingMsAt(*pattern, step) : 0.0) + tone.offsetMs;
@@ -493,8 +493,8 @@ std::vector<ClipTones> tonesInChannel(const Loop& loop, std::size_t channelIndex
     }
     for (auto& [key, positions] : strokes) std::sort(positions.begin(), positions.end());
 
-    // das Ende: wo die naechste Note auf derselben Saite anschlaegt — nach dem
-    // letzten die erste im naechsten Durchlauf
+    // the end: where the next note is struck on the same string — after the
+    // last one the first in the next pass
     for (const Occurrence& v : occurrences)
     {
         if (passMs <= 0.0) break;
@@ -502,20 +502,20 @@ std::vector<ClipTones> tonesInChannel(const Loop& loop, std::size_t channelIndex
         const auto after = std::upper_bound(positions.begin(), positions.end(), v.startMs);
         const double next = after != positions.end() ? *after : positions.front() + passMs;
         PlannedTone& planned = tones[v.clip][v.round][v.note];
-        // bei einer Kette gilt das Ende dem Ton der Saite (Stufe 25c), die uebrigen Schichten klingen aus
+        // for a chain the end applies to the string tone (stage 25c), the other layers ring out
         ToneSpec& tone = v.extra ? planned.extra.front() : static_cast<ToneSpec&>(planned);
         tone.endMs = std::max(1, static_cast<int>(std::lround(next - v.startMs)));
-        // Let ring (S-W6 a): gehalten, bis die naechste Note auf derselben Saite sie abdaempft
+        // Let ring (S-W6 a): held until the next note on the same string damps it
         if (v.letRing) tone.durationMs = std::max(tone.durationMs, tone.endMs);
     }
 
-    // Stufe 28c-2b (SK12 a): die Expression ueber jedem Ton, ab seinem Anschlag (mit Swing und
-    // Strum) bis zum Ende des Clips oder seinem eigenen — erst jetzt, da das Ende feststeht
+    // Stage 28c-2b (SK12 a): the expression over every tone, from its onset (with swing and
+    // strum) to the end of the clip or its own — only now, because the end is now known
     for (std::size_t c = 0; c < tones.size(); ++c)
     {
         if (tones[c].empty()) continue;
         const LoopClip& clip = channel.clips[c];
-        if (clip.stringsInLoop) continue;  // FZ8 a: mit der Expression schon im ganzen Loop gesetzt
+        if (clip.stringsInLoop) continue;  // FZ8 a: already set in the whole loop with the expression
         const Pattern* pattern = loop.findPattern(clip.pattern);
         if (pattern == nullptr) continue;
         if (pattern->timeLanes.from(ControlLane::Expression).empty() && clip.expression.empty()) continue;
@@ -541,7 +541,7 @@ std::vector<Chain> chainsInPattern(const Pattern& pattern, const std::vector<Han
     std::vector<Chain> chains;
     const std::size_t n = pattern.notes.size();
     if (grips.size() != n) return chains;
-    // je Note die Kette, zu der sie gehoert: die vorige liegt im Muster immer davor
+    // per note the chain it belongs to: the previous one always comes earlier in the pattern
     std::vector<std::size_t> slot(n, 0);
     for (std::size_t i = 0; i < n; ++i)
     {
@@ -565,8 +565,8 @@ void setChain(ToneSpec& tone, const Loop& loop, const Pattern& pattern, const Ch
     tone.contour.clear();
     tone.bend.clear();
     if (chain.header >= pattern.notes.size() || loop.bpm <= 0.0 || loop.stepsPerBeat <= 0) return;
-    // dieselben Stellen wie `toeneImKanal`: Schritte mal Schrittlaenge, mit Swing — SPT-3 an der Stelle
-    // der Wiederholung `runde` im Clip ab `startTakt`; ohne Tempo-Spur `note.schritt * schrittMs`
+    // the same positions as `tonesInChannel`: steps times step length, with swing — SPT-3 at the position
+    // of repeat `round` in the clip from `startBar`; without a tempo lane `note.step * stepMs`
     const TimeInClip time = loop.timeInClip(startBar);
     const double before = static_cast<double>(round) * pattern.bars * loop.stepsPerBar();
     const auto startMs = [&](const Note& note) {
@@ -574,7 +574,7 @@ void setChain(ToneSpec& tone, const Loop& loop, const Pattern& pattern, const Ch
         const double position = before + note.step;
         return time.ms(before, position) + (shifted ? swingOf(loop, pattern) * 0.5 * time.stepMsAt(position) : 0.0);
     };
-    // 34m-10f-2 (AZ1 a): mit den Atemzeichen wie jede Note
+    // 34m-10f-2 (AZ1 a): with the breath marks like every note
     const double patternSteps = static_cast<double>(pattern.bars) * loop.stepsPerBar();
     const auto durationMs = [&](const Note& note) { return noteMsWithBreath(time, pattern, patternSteps, round, note); };
     const Note& header = pattern.notes[chain.header];
@@ -592,8 +592,8 @@ void setChain(ToneSpec& tone, const Loop& loop, const Pattern& pattern, const Ch
     }
     tone.durationMs = std::max(tone.durationMs, static_cast<int>(std::lround(endMs)));
 
-    // die Biegung: je Note ihr Bend auf ihrer Zeit; dazwischen haelt sie, bis die naechste Note
-    // ohne Bend sie springend loest (S-L2 a)
+    // the bend: per note its bend on its time; in between it holds until the next note
+    // without a bend releases it with a jump (S-L2 a)
     const auto set = [&tone](int ms, int quarter) {
         if (!tone.bend.empty() && tone.bend.back() == ToneBend{ms, quarter}) return;
         tone.bend.push_back(ToneBend{ms, quarter});

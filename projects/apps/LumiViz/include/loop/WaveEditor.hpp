@@ -1,33 +1,33 @@
 /**
  * @file WaveEditor.hpp
- * @brief Loop: der **Wave editor** — Datei, Ausschnitt, Lage, Gain, Blenden und die Spur
- *        Expression eines Wave-Musters, als eigenes Fenster (docs/audio/Loop_Konzept.md
- *        §4p, Stufe 15d; Skizze SK15-1 a gebilligt, Patrik S168)
+ * @brief Loop: the **Wave editor** — file, excerpt, placement, gain, fades and the
+ *        Expression lane of a wave pattern, as a window of its own (docs/audio/Loop_Konzept.md
+ *        §4p, stage 15d; sketch SK15-1 a approved, Patrik S168)
  *
- * Wie Drum- und Instrument-Editor: ein Fenster, die Basis wechselt darin. **Kopf:** Base
- * mit der Zahl ihrer Clips, Fit, Bars, Play pattern, FX, Peak. **Zeile Datei:** File (die
- * Nennung, Laenge, Rate, Kanaele), Browse..., Record..., Edit sample..., Gain, Fade in, Fade
- * out. **Zeile Tempo:** Reference tempo, Set to loop tempo, Follow tempo, Pitch method.
- * **Zeile Raster:** das Raster des Loops (ohne Swing offset). **Flaeche** (`WaveFlaeche`)
- * ueber einem Taktlineal: oben die Spur Expression, in der Mitte die Welle, unten die Spur
- * Autotune.
+ * Like the drum and instrument editors: one window in which the base changes. **Header:** Base
+ * with the number of its clips, Fit, Bars, Play pattern, FX, Peak. **File row:** File (the
+ * ref, length, rate, channels), Browse..., Record..., Edit sample..., Gain, Fade in, Fade
+ * out. **Tempo row:** Reference tempo, Set to loop tempo, Follow tempo, Pitch method.
+ * **Grid row:** the grid of the loop (without Swing offset). **Canvas** (`WaveCanvas`)
+ * over a bar ruler: the Expression lane at the top, the wave in the middle, the Autotune lane
+ * at the bottom.
  *
- * **Spur Autotune** (Stufe 15i, WV4 a): die gemessene Tonhoehe (pYIN, im Hintergrund gemessen und
- * je Datei gemerkt) gestrichelt, die korrigierte fein darueber, die Zielnoten als Kaesten; unter
- * der Flaeche Key, Scale, *Detect notes*, Strength, Speed und *Selected section only*. Findet
- * *Detect notes* eine Stimme, schlaegt der Editor *Voice* vor (WV6 a).
+ * **Autotune lane** (stage 15i, WV4 a): the measured pitch (pYIN, measured in the background and
+ * remembered per file) dashed, the corrected one fine above it, the target notes as boxes; below
+ * the canvas Key, Scale, *Detect notes*, Strength, Speed and *Selected section only*. If
+ * *Detect notes* finds a voice, the editor suggests *Voice* (WV6 a).
  *
- * *Follow tempo* (Stufe 15j) dehnt auf das Tempo des Loops; die Welle zeigt die Datei dann
- * gedehnt, die Griffe und Zielnoten folgen.
+ * *Follow tempo* (stage 15j) stretches to the tempo of the loop; the wave then shows the file
+ * stretched, handles and target notes follow.
  *
- * Er aendert den Loop nicht selbst: er meldet die neue Fassung mit `bearbeitet`, das
- * Loop-Panel fuehrt sie ueber Undo aus und gibt sie mit `setLoop` zurueck.
+ * It does not change the loop itself: it reports the new version with `edited`, the
+ * Loop panel carries it out via undo and returns it with `setLoop`.
  */
 #pragma once
 
-#include "loop/Editing.hpp"  // ClipOrt
+#include "loop/Editing.hpp"  // ClipPlace
 #include "loop/Loop.hpp"
-#include "loop/PYin.hpp"        // Tonhoehenverlauf
+#include "loop/PYin.hpp"        // Pitch contour
 #include "loop/ToneJob.hpp"  // Dekodierer
 
 #include <QPointer>
@@ -57,44 +57,44 @@ namespace lumi::loop
 class RecordingWindow;
 class GridRow;
 
-/// Was von einer Tondatei zu zeigen ist: ihre Spitzen und was sie ist.
+/// What there is to show of an audio file: its peaks and what it is.
 struct WaveImage
 {
-    /// Je `kSpitzenFrames` Abtastwerte der Betrag der groessten Spitze (beide Seiten), 0 … 1.
+    /// Per `kPeakFrames` samples the magnitude of the largest peak (both sides), 0 … 1.
     std::vector<float> peaks;
-    double seconds = 0.0;  ///< die Laenge der Datei; 0 = nicht zu lesen
-    int rate = 0;           ///< ihre Abtastrate (aus dem Kopf einer WAV); 0 = unbekannt
-    int channels = 0;        ///< ihre Kanaele (aus dem Kopf einer WAV); 0 = unbekannt
+    double seconds = 0.0;  ///< the length of the file; 0 = not readable
+    int rate = 0;           ///< its sample rate (from the header of a WAV); 0 = unknown
+    int channels = 0;        ///< its channels (from the header of a WAV); 0 = unknown
 
-    /// So viele Abtastwerte bei `kBildRate` fasst eine Spitze.
+    /// One peak covers this many samples at `kImageRate`.
     static constexpr int kPeakFrames = 256;
-    /// In dieser Rate wird zum Zeigen dekodiert.
+    /// Files are decoded for display at this rate.
     static constexpr int kImageRate = 22050;
 };
 
-/// Das Bild einer Datei rechnen: dekodiert ueber `dekodierer` (bis `maxSekunden`), Rate und
-/// Kanaele aus dem Kopf, wenn es eine WAV ist. Leer (sekunden 0) = nicht zu lesen.
+/// Compute the image of a file: decoded via `decoder` (up to `maxSeconds`), rate and
+/// channels from the header if it is a WAV. Empty (seconds 0) = not readable.
 [[nodiscard]] WaveImage waveImageOf(const QString& file, const Decoder& decoder, double maxSeconds = 3600.0);
-/// Die groesste Spitze zwischen den Sekunden `von` und `bis` der Datei; 0 ausserhalb.
+/// The largest peak between the seconds `from` and `to` of the file; 0 outside.
 [[nodiscard]] float wavePeak(const WaveImage& image, double from, double to);
 
-/// Die Flaeche: Taktlineal, Spuren Expression und Pitch, Welle, Spur Autotune. Sie rollt
-/// selbst waagrecht (`setRoll`); ihr Muster haelt sie bis zum Loslassen, dann meldet sie es
-/// einmal.
+/// The canvas: bar ruler, lanes Expression and Pitch, wave, Autotune lane. It scrolls
+/// horizontally by itself (`setRoll`); it keeps its pattern until release, then it reports it
+/// once.
 ///
-/// Welle: der Ausschnitt farbig, der Rest der Datei grau, ausserhalb des Musters
-/// schraffiert. An seinen Kanten zieht man den Ausschnitt (der Ton bleibt, wo er ist); in
-/// ihm verschiebt man die ganze Welle — sie rastet in Schritten, mit Shift in Bruchteilen.
-/// Spuren wie im Instrument-Editor: ein Klick setzt einen Punkt auf den Schritt (mit Alt
-/// frei) und zieht ihn weiter, ein Punkt laesst sich ziehen, ein Doppelklick nimmt ihn weg;
-/// im Menue *Delete point* und *Clear lane*. Pitch (Stufe 15f) zeigt ±`kPitchBereich`
-/// Halbtoene und rastet auf ganze Halbtoene, mit Shift auf Hundertstel. Ein Klick ins Lineal
-/// waehlt die Stelle, an der *Play pattern* beginnt.
+/// Wave: the excerpt in color, the rest of the file gray, hatched outside the
+/// pattern. The excerpt is dragged at its edges (the tone stays where it is); inside
+/// it the whole wave is moved — it snaps to steps, to fractions with Shift.
+/// Lanes as in the instrument editor: a click sets a point on the step (freely with
+/// Alt) and keeps dragging it, a point can be dragged, a double click removes it;
+/// the menu has *Delete point* and *Clear lane*. Pitch (stage 15f) shows ±`kPitchRange`
+/// semitones and snaps to whole semitones, with Shift to hundredths. A click in the ruler
+/// selects the position where *Play pattern* starts.
 ///
-/// Spur Autotune (Stufe 15i): ein Klick waehlt eine Zielnote; ziehen verschiebt sie in der Zeit
-/// und in Halbtoenen (mit Shift in Cent), an ihren Kanten kuerzt oder verlaengert man sie;
-/// Ziehen auf freier Flaeche legt eine neue an (Ton unter der Maus, Strength und Speed der
-/// Vorgabe); Ctrl+Klick teilt sie, ein Doppelklick oder Entf nimmt sie weg; im Menue *Split
+/// Autotune lane (stage 15i): a click selects a target note; dragging moves it in time
+/// and in semitones (in cents with Shift), at its edges it is shortened or lengthened;
+/// dragging on a free area creates a new one (tone under the mouse, Strength and Speed from the
+/// default); Ctrl+click splits it, a double click or Del removes it; the menu has *Split
 /// here*, *Join with next*, *Delete note*, *Clear notes*.
 class WaveCanvas : public QWidget
 {
@@ -107,40 +107,40 @@ public:
     [[nodiscard]] const Pattern& pattern() const { return m_pattern; }
     void setImage(WaveImage image);
     [[nodiscard]] const WaveImage& image() const { return m_image; }
-    /// Der gemessene Tonhoehenverlauf der Datei (Stufe 15i); leer = (noch) keiner.
+    /// The measured pitch contour of the file (stage 15i); empty = none (yet).
     void setContour(PitchContour contour);
     [[nodiscard]] const PitchContour& contour() const { return m_contour; }
-    /// Die gewaehlte Zielnote (Platz in `autotune.abschnitte`); −1 = keine.
+    /// The selected target note (slot in `autotune.sections`); −1 = none.
     [[nodiscard]] int selectedNote() const { return m_note; }
     void selectNote(int note);
-    /// Die Abspielmarke im Muster (Schritt mit Bruchteil); unter null = keine.
+    /// The playhead in the pattern (step with fraction); below zero = none.
     void setMarker(double step);
     [[nodiscard]] double marker() const { return m_marker; }
 
-    // --- Lage und Masse (auch fuer Tests) ----------------------------------------
+    // --- Position and dimensions (also for tests) ----------------------------------------
     [[nodiscard]] double stepWidth() const { return m_stepWidth; }
     void setStepWidth(double pixel);
-    /// Das ganze Muster in der Breite.
+    /// The whole pattern across the width.
     void fitTo();
-    /// Der erste sichtbare Schritt.
+    /// The first visible step.
     [[nodiscard]] double roll() const { return m_roll; }
     void setRoll(double step);
     [[nodiscard]] double steps() const;
     [[nodiscard]] double xFromStep(double step) const;
     [[nodiscard]] double stepOfX(double x) const;
-    /// Wo die Sekunde `sekunde` der Datei im Muster liegt, in Schritten.
+    /// Where the second `seconds` of the file lies in the pattern, in steps.
     [[nodiscard]] double stepOfFile(double seconds) const;
-    /// Das Ende des Ausschnitts in Sekunden der Datei (bei `ende` 0 ihr Ende).
+    /// The end of the excerpt in seconds of the file (with `end` 0 the end of the file).
     [[nodiscard]] double excerptEnd() const;
 
     static constexpr int kRulerHeight = 18;
     static constexpr int kLaneHeight = 40;
     static constexpr int kAutotuneHeight = 120;
-    /// Die Spur Autotune zeigt mindestens so viele Halbtoene (von Claude gesetzt, 15i).
+    /// The Autotune lane shows at least this many semitones (chosen by Claude, 15i).
     static constexpr int kAutotuneToneMin = 12;
-    static constexpr int kHandleReach = 5;  ///< so weit neben einer Kante greift man sie
-    /// Die Spur Pitch zeigt so viele Halbtoene nach oben und unten (von Claude gesetzt, 15f);
-    /// was weiter reicht, steht gekappt am Rand.
+    static constexpr int kHandleReach = 5;  ///< an edge is grabbed from this far beside it
+    /// The Pitch lane shows this many semitones up and down (chosen by Claude, 15f);
+    /// what goes further is shown truncated at the border.
     static constexpr double kPitchRange = 12.0;
     [[nodiscard]] int laneTop(ControlLane lane = ControlLane::Expression) const
     {
@@ -148,39 +148,39 @@ public:
     }
     [[nodiscard]] int waveTop() const { return kRulerHeight + 2 * kLaneHeight; }
     [[nodiscard]] int waveBottom() const { return height() - kAutotuneHeight; }
-    /// Die Spur unter `y`: Expression oder Pitch; liegt `y` in keiner, ist `*getroffen` false.
+    /// The lane under `y`: Expression or Pitch; if `y` is in neither, `*hit` is false.
     [[nodiscard]] ControlLane laneAt(int y, bool* hit = nullptr) const;
 
-    /// Der Wert der Spur unter `y` (Pitch auf ganze Halbtoene, mit `fein` auf Hundertstel); der
-    /// Punkt unter dem Ort (−1 = keiner).
+    /// The value of the lane under `y` (Pitch to whole semitones, with `fine` to hundredths); the
+    /// point under the place (−1 = none).
     [[nodiscard]] double laneValueOfY(int y, ControlLane lane = ControlLane::Expression, bool fine = false) const;
     [[nodiscard]] int lanePointAt(QPoint place, ControlLane lane = ControlLane::Expression) const;
 
-    // --- Spur Autotune (Stufe 15i) -------------------------------------------------
+    // --- Autotune lane (stage 15i) -------------------------------------------------
     [[nodiscard]] int autotuneTop() const { return waveBottom(); }
-    /// Der tiefste und hoechste gezeigte Ton (MIDI): aus Messung und Zielnoten, mindestens
-    /// `kAutotuneTonMin` Halbtoene.
+    /// The lowest and highest tone shown (MIDI): from measurement and target notes, at least
+    /// `kAutotuneToneMin` semitones.
     [[nodiscard]] int lowestTone() const { return m_lowestTone; }
     [[nodiscard]] int highestTone() const { return m_highestTone; }
     [[nodiscard]] double yOfMidi(double midi) const;
     [[nodiscard]] double midiOfY(double y) const;
     [[nodiscard]] double xOfFile(double seconds) const { return xFromStep(stepOfFile(seconds)); }
     [[nodiscard]] double fileOfX(double x) const;
-    /// Die Zielnote unter dem Ort (−1 = keine).
+    /// The target note under the place (−1 = none).
     [[nodiscard]] int noteAt(QPoint place) const;
-    /// Findet der Verlauf im Ausschnitt (oder zwischen `von` und `bis`, Sekunden der Datei)
-    /// mindestens einen gesungenen Rahmen? Ohne Verlauf false.
+    /// Does the contour find at least one sung frame in the excerpt (or between `from` and `to`,
+    /// seconds of the file)? Without a contour false.
     [[nodiscard]] bool sungInExcerpt() const;
     [[nodiscard]] bool sungBetween(double from, double to) const;
 
 Q_SIGNALS:
-    /// Ein Zug ist fertig: das neue Muster und ein Wort fuer Undo.
+    /// A drag is finished: the new pattern and a word for undo.
     void changed(const lumi::loop::Pattern& fresh, const QString& was);
-    /// Ein Klick ins Lineal: dort beginnt *Play pattern*.
+    /// A click in the ruler: *Play pattern* starts there.
     void playheadSelected(int step);
-    /// Die Breite eines Schritts hat sich geaendert (Ctrl+Rad, Fit) — der Rollbalken folgt.
+    /// The width of a step has changed (Ctrl+wheel, Fit) — the scroll bar follows.
     void scaleChanged();
-    /// Eine andere Zielnote ist gewaehlt (−1 = keine) — Strength und Speed zeigen sie.
+    /// Another target note is selected (−1 = none) — Strength and Speed show it.
     void noteSelected(int note);
 
 protected:
@@ -199,55 +199,55 @@ private:
     enum class Drag
     {
         None,
-        Start,  ///< die linke Kante des Ausschnitts
-        End,    ///< die rechte Kante
-        Placement,    ///< die ganze Welle
-        Point,   ///< ein Punkt einer Spur (`m_spur`)
-        Note,        ///< eine Zielnote, in Zeit und Ton
-        NoteStart,  ///< ihre linke Kante
-        NoteEnd,    ///< ihre rechte Kante
-        NewNote,    ///< eine neue, aufgezogen auf freier Flaeche
+        Start,  ///< the left edge of the excerpt
+        End,    ///< the right edge
+        Placement,    ///< the whole wave
+        Point,   ///< a point of a lane (`m_lane`)
+        Note,        ///< a target note, in time and tone
+        NoteStart,  ///< its left edge
+        NoteEnd,    ///< its right edge
+        NewNote,    ///< a new one, drawn on a free area
     };
-    /// Was in der Spur Autotune unter dem Ort zu greifen ist.
+    /// What can be grabbed in the Autotune lane under the place.
     [[nodiscard]] Drag noteHandleAt(QPoint place, int* note) const;
     void dragNote(QPoint place, bool fine);
     void computeToneRange();
     void drawAutotune(QPainter& p, const QRectF& lane);
     void noteMenu(QContextMenuEvent* event);
-    /// Wert und Lage einer Spur: unten, oben, der Wert ohne Punkte.
+    /// Value and position of a lane: bottom, top, the value without points.
     [[nodiscard]] static double laneBottom(ControlLane lane);
     [[nodiscard]] static double laneUpperLimit(ControlLane lane);
     [[nodiscard]] double yOfValue(ControlLane lane, double value) const;
-    /// Was unter dem Ort in der Welle zu greifen ist.
+    /// What can be grabbed in the wave under the place.
     [[nodiscard]] Drag handleAt(QPoint place) const;
     void showCursor(QPoint place);
     void dragWave(QPoint place, bool free);
     void dragLanePoint(QPoint place, bool free, bool fine);
     [[nodiscard]] double stepMs() const { return m_stepMs; }
-    /// So viele Sekunden der Datei liegen in einem Schritt — mit *Follow tempo* mal den Faktor (15j).
+    /// A step holds this many seconds of the file — with *Follow tempo* times the factor (15j).
     [[nodiscard]] double filePerStep() const { return m_stepMs / 1000.0 * m_tempo; }
     void notify(const QString& was);
 
     Pattern m_pattern;
-    Pattern m_before;  ///< vor dem Zug — gemeldet wird nur, was sich geaendert hat
-    double m_stepMs = 125.0;  ///< ein Schritt beim Tempo des Loops
-    double m_tempo = 1.0;        ///< Stufe 15j: `waveTempoFaktor` des Musters
+    Pattern m_before;  ///< before the drag — only what has changed is reported
+    double m_stepMs = 125.0;  ///< one step at the tempo of the loop
+    double m_tempo = 1.0;        ///< Stage 15j: `waveTempoFactor` of the pattern
     int m_stepsPerBar = 16;
     WaveImage m_image;
     double m_marker = -1.0;
     double m_stepWidth = 12.0;
     double m_roll = 0.0;
     Drag m_drag = Drag::None;
-    int m_point = -1;          ///< beim Ziehen eines Punkts: sein Platz in der Spur
-    ControlLane m_lane = ControlLane::Expression;  ///< die Spur dieses Punkts
-    double m_dragStep = 0.0;  ///< wo der Zug begann, in Schritten
-    // Stufe 15i
+    int m_point = -1;          ///< while dragging a point: its slot in the lane
+    ControlLane m_lane = ControlLane::Expression;  ///< the lane of this point
+    double m_dragStep = 0.0;  ///< where the drag started, in steps
+    // Stage 15i
     PitchContour m_contour;
-    int m_note = -1;            ///< die gewaehlte Zielnote
+    int m_note = -1;            ///< the selected target note
     int m_lowestTone = 48;
     int m_highestTone = 72;
-    double m_dragSecond = 0.0;  ///< wo ein Zug in der Spur Autotune begann, in Sekunden der Datei
-    double m_dragMidi = 0.0;     ///< und auf welchem Ton
+    double m_dragSecond = 0.0;  ///< where a drag in the Autotune lane started, in seconds of the file
+    double m_dragMidi = 0.0;     ///< and on which tone
 };
 
 class WaveEditor : public QWidget
@@ -258,50 +258,50 @@ public:
     explicit WaveEditor(QWidget* parent = nullptr);
     ~WaveEditor() override;
 
-    /// Diese Basis des Loops zeigen. false = es gibt sie nicht (oder sie ist kein
-    /// Wave-Muster) — der Editor bleibt, wie er war.
+    /// Show this base of the loop. false = it does not exist (or it is not a
+    /// wave pattern) — the editor stays as it was.
     bool showState(const Loop& loop, const QString& pattern);
-    /// Eine andere Fassung desselben Loops (nach einer Aenderung, nach Undo). Heisst die
-    /// Basis jetzt anders, folgt der Editor ihr; gibt es sie nicht mehr, schliesst er sich.
+    /// Another version of the same loop (after a change, after undo). If the
+    /// base now has another name, the editor follows it; if it no longer exists, the editor closes.
     void setLoop(const Loop& loop);
     [[nodiscard]] const QString& pattern() const { return m_pattern; }
     [[nodiscard]] const Loop& loop() const { return m_loop; }
     [[nodiscard]] WaveCanvas* area() const { return m_canvas; }
     [[nodiscard]] GridRow* gridRow() const { return m_gridRow; }
 
-    /// Womit die Datei zum Zeigen dekodiert wird (das Loop-Panel reicht den der Engine).
-    /// Ohne ihn zeigt die Flaeche keine Welle.
+    /// What the file is decoded with for display (the Loop panel passes in the one of the engine).
+    /// Without it the canvas shows no wave.
     void setDecoder(Decoder decoder);
-    /// Wer die Engine nennt, ueber die das Fenster *Record sample* spielt (Stufe 15e).
+    /// Whoever names the engine through which the *Record sample* window plays (stage 15e).
     void setEngineProvider(std::function<IAudioEngine*()> provider);
-    /// *Edit sample...*: das eigene Sample im Fenster *Record sample* oeffnen (wie im
-    /// Instrument-Creator). Speichert es, gilt danach die neue Fassung — unter neuem Namen
-    /// (*Save as...*) nennt das Muster diesen; was vorn weggeschnitten wurde, rueckt den
-    /// Ausschnitt mit, der Ton bleibt, wo er ist. false = kein eigenes Sample, nicht zu lesen
-    /// oder laenger als das Fenster fasst. `zeigen` false fuellt es nur (fuer Tests).
+    /// *Edit sample...*: open the user sample in the *Record sample* window (as in the
+    /// Instrument Creator). If that window saves it, the new version applies afterwards — under a new name
+    /// (*Save as...*) the pattern refers to that one; what was cut off at the front moves the
+    /// excerpt along, the tone stays where it is. false = not a user sample, not readable
+    /// or longer than the window holds. `showWindow` false only fills it (for tests).
     bool openSampleEdit(bool showWindow = true);
     [[nodiscard]] RecordingWindow* recordingWindow() const;
-    /// Ein Satz in der Zeile Datei: warum Play pattern gerade still ist. Leer = keiner.
+    /// A sentence in the File row: why Play pattern is silent right now. Empty = none.
     void setHint(const QString& text);
 
-    /// Spielt gerade dieses Muster allein — und wo steht es (Schritt im Muster)?
+    /// Is this pattern playing alone right now — and where is it (step in the pattern)?
     void setPlaying(bool isPlaying, double step);
-    /// Die Marke allein, ohne den Knopf Play pattern; −1 = keine.
+    /// The playhead alone, without the Play pattern button; −1 = none.
     void showMarker(double step);
-    /// Die Spitze der Summe, solange etwas spielt; unter null = keine Anzeige.
+    /// The peak of the sum while something is playing; below zero = no display.
     void setPeak(double peak);
-    /// Welcher Clip im Loop markiert ist (E1 a); leer = keiner.
+    /// Which clip in the loop is marked (E1 a); empty = none.
     void setMarkedClip(std::optional<ClipPlace> place);
     [[nodiscard]] std::optional<ClipPlace> referenceClip() const;
-    /// Der Knopf FX: der Schalter des Bezugsclips. false = kein Bezugsclip, oder er stand schon so.
+    /// The FX button: the switch of the reference clip. false = no reference clip, or it was already set that way.
     bool setEffectsOn(bool an);
 
-    // --- was die Bedienelemente ausloesen (auch fuer Tests) ------------------------
+    // --- what the controls trigger (also for tests) ------------------------
     void setBars(int bars);
-    /// Eine Nennung als Datei setzen (`user:`, `lib:` oder ein Pfad).
+    /// Set a ref as the file (`user:`, `lib:` or a path).
     void setFile(const QString& soundRef);
-    /// Was Browse... nach der Rueckfrage S2 a tut: zu den eigenen Samples kopieren und
-    /// `user:<name>` setzen, oder den Pfad. false = nicht zu kopieren; das Muster bleibt.
+    /// What Browse... does after the prompt S2 a: copy to the user samples and set
+    /// `user:<name>`, or the path. false = could not be copied; the pattern stays.
     bool takeFile(const QString& filePath, bool copy);
     void setGain(double db);
     void setFadeIn(double ms);
@@ -309,46 +309,46 @@ public:
     void setReferenceBpm(double bpm);
     /// *Set to loop tempo*.
     void setReferenceToLoop();
-    /// *Follow tempo* (Stufe 15j): auf das Tempo des Loops gedehnt, die Tonhoehe bleibt.
+    /// *Follow tempo* (stage 15j): stretched to the tempo of the loop, the pitch stays.
     void setFollowsTempo(bool an);
     void setPitchKind(PitchKind art);
 
-    // --- Spur Autotune (Stufe 15i) ---------------------------------------------------
-    /// Key und Scale fuer *Detect notes*.
+    // --- Autotune lane (stage 15i) ---------------------------------------------------
+    /// Key and Scale for *Detect notes*.
     void setMusicalKey(int rootNote, Scale scale);
-    /// Strength (0 … 1) und Speed (ms): der gewaehlten Zielnote, ohne Wahl die Vorgabe am Muster.
+    /// Strength (0 … 1) and Speed (ms): of the selected target note, without a selection the default on the pattern.
     void setStrength(double strength);
     void setSpeed(double ms);
-    /// *Detect notes*: im Ausschnitt — mit *Selected section only* und einer gewaehlten Note nur in
-    /// ihrer Zeit — die Zielnoten neu. false = noch nichts gemessen oder nichts gefunden.
+    /// *Detect notes*: the target notes anew in the excerpt — with *Selected section only* and a selected note
+    /// only within its time. false = nothing measured yet or nothing found.
     bool detectNotes();
     void setSelectedOnly(bool an);
-    /// Ist der Verlauf gemessen? Und bis er es ist warten (Tests).
+    /// Has the contour been measured? And wait until it has (tests).
     [[nodiscard]] bool pitchReady() const;
     void waitForPitch();
-    /// Hat *Detect notes* eine Stimme gefunden, waehrend *General* gilt? Dann steht *Use Voice* da.
+    /// Has *Detect notes* found a voice while *General* applies? Then *Use Voice* is shown.
     [[nodiscard]] bool voiceSuggested() const;
     [[nodiscard]] QString autotuneHint() const;
 
-    /// Wie die Datei in der Zeile steht: Titel, Laenge, Rate, Kanaele (fuer Tests).
+    /// How the file is shown in the row: title, length, rate, channels (for tests).
     [[nodiscard]] QString fileText() const;
     [[nodiscard]] QString fileInfoText() const;
-    /// Der Hinweis hinter Follow tempo: „plays 1.25× as fast when on“.
+    /// The hint after Follow tempo: "plays 1.25× as fast when on".
     [[nodiscard]] QString tempoHint() const;
 
-    /// Groesse und Lage merken (wie die anderen Editoren); in der Test-Exe aus.
+    /// Remember size and position (like the other editors); off in the test exe.
     static void setGeometryRemembered(bool an);
 
 Q_SIGNALS:
-    /// Eine Aenderung ist fertig: die neue Fassung des Loops und ein Wort fuer Undo.
+    /// A change is finished: the new version of the loop and a word for undo.
     void edited(const lumi::loop::Loop& fresh, const QString& was);
     /// „Play pattern" / „Stop".
     void playRequested(bool play);
-    /// Ein Klick ins Lineal: spielt das Muster allein, springt es dorthin.
+    /// A click in the ruler: if the pattern is playing alone, it jumps there.
     void playheadSelected(int step);
-    /// *Edit sample...* hat die Datei neu geschrieben: wer spielt, laedt den Klang neu.
+    /// *Edit sample...* has rewritten the file: whoever is playing reloads the sound.
     void soundsChanged();
-    /// *Record...* (Stufe 15k-1): in dieses Muster aufnehmen, am laufenden Loop.
+    /// *Record...* (stage 15k-1): record into this pattern, along with the running loop.
     void recordingRequested();
 
 protected:
@@ -362,19 +362,19 @@ private:
     void loadImage();
     void fitScrollBars();
     [[nodiscard]] const Pattern* basis() const { return m_loop.findPattern(m_pattern); }
-    /// Das Muster aendern und melden; false = es aenderte sich nichts.
+    /// Change the pattern and report it; false = nothing changed.
     bool change(const QString& was, const std::function<void(Pattern&)>& modification);
-    /// Was das Fenster *Record sample* gespeichert hat.
+    /// What the *Record sample* window has saved.
     void takeEdited(const QString& soundRef, double trimmedFrontMs);
-    /// Stufe 15i: den Verlauf der Datei messen (im Hintergrund, gemerkt je Inhalt).
+    /// Stage 15i: measure the contour of the file (in the background, remembered per content).
     void startPitch(const QString& file, const QString& status);
     void pollPitch();
     void showAutotune();
 
     struct Measurement;
-    std::unique_ptr<Measurement> m_measurement;  ///< nullptr = es wird nicht gemessen
+    std::unique_ptr<Measurement> m_measurement;  ///< nullptr = nothing is being measured
     QTimer* m_measurementDoneTimer = nullptr;
-    QString m_contourSource;  ///< fuer welche Datei (und welchen Stand) der Verlauf gilt
+    QString m_contourSource;  ///< which file (and which status) the contour applies to
     bool m_voiceSuggestion = false;
     QComboBox* m_rootNote = nullptr;
     QComboBox* m_scale = nullptr;
@@ -387,7 +387,7 @@ private:
 
     std::function<IAudioEngine*()> m_engineProvider;
     QPointer<RecordingWindow> m_recording;
-    QString m_edited;  ///< das Sample, das *Edit sample...* geoeffnet hat
+    QString m_edited;  ///< the sample opened by *Edit sample...*
     QLabel* m_hint = nullptr;
 
     Loop m_loop;
@@ -396,7 +396,7 @@ private:
     bool m_shown = false;
     std::optional<ClipPlace> m_marked;
     Decoder m_decoder;
-    QString m_imageSource;  ///< fuer welche Datei (und welchen Stand) das Bild gilt
+    QString m_imageSource;  ///< which file (and which status) the image applies to
 
     QLabel* m_basisName = nullptr;
     QLabel* m_users = nullptr;

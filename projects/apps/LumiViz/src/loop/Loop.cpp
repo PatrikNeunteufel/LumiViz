@@ -1,13 +1,13 @@
 /**
  * @file Loop.cpp
- * @brief Loop: Datenmodell und Datei `.lvloop`
+ * @brief Loop: data model and file `.lvloop`
  */
 
 #include "loop/Loop.hpp"
 
-#include "loop/Exchange.hpp"  // die Huelle der Herkunft eines Wave-Musters (Stufe 15b)
-#include "loop/Noises.hpp"  // Loslassen und Pedal (S303)
-#include "loop/SympatheticResonance.hpp"  // die Fenster des Mitschwingens (31e-2)
+#include "loop/Exchange.hpp"  // the wrapper for the origin of a wave pattern (stage 15b)
+#include "loop/Noises.hpp"  // Release and pedal (S303)
+#include "loop/SympatheticResonance.hpp"  // the windows of the sympathetic resonance (31e-2)
 #include "loop/PedalPlan.hpp"
 #include "loop/StringPlan.hpp"
 #include "loop/Sample.hpp"
@@ -33,79 +33,79 @@ namespace
 {
 
 const QString kFormat = QStringLiteral("lumiviz-loop");
-// 2 (S108): ein Arrangement — Kanaele mit Clips, das Kit im Muster. Fassung 1
-// (Kit am Loop, Abfolge als Liste) gab es nur einen Tag und wird nicht gelesen.
-// 3 (S113, Entscheid F2 a): die Effekte am Clip. Fassung 2 wird weiter
-// gelesen, geschrieben wird immer 3.
-// 4 (S115, Stufe 11c, Entscheide K1 a und K2 a): eine Spur nennt auch ein
-// eigenes Sample (`user:<name>`) oder ein Instrument mit Note und Laenge.
-// 5 (S118, Stufe 16a, Entscheide K1 a, K3 a, K4 a): die Effekte am Clip sind
-// eine Reihe von Bausteinen — `path` statt `effects`, mit dem Filter als
-// viertem Baustein. Fassung 2 bis 4 werden weiter gelesen: ihre `effects`
-// werden zur Reihe Distortion, Echo, Reverb.
-// 6 (S124, Entscheid B1 a): ein Muster kann 1 bis 3 Takte lang sein — ein
-// aelteres Programm streckte es auf 4 und haengte Stille an; es liest die Datei
-// weiter, meldet aber, dass sie neuer ist.
-// 7 (S124, Entscheid E1 a): der Schalter `fxOn` am Clip — ein aelteres
-// Programm spielte einen abgeschalteten Clip mit Effekten.
-// 8 (S132, Stufe 23a, Entscheide S-M2 a, S-M2c a): eine Note kann als fuenften
-// Wert ihre Saite tragen, ein Instrument-Muster das Feld `stringChoice` — ein
-// aelteres Programm verloere beides still.
-// 9 (S134, Stufe 24a, Entscheide S-W2 a bis S-W4 a, S-W11 a): ein Instrument-Muster
-// traegt immer `strum`, dazu `strokes`, wenn es welche gibt; eine Note als sechsten Wert ihre Artikulationen
-// (dann steht die Saite als fuenfter Wert da, −1 = keine).
-// 10 (S136, Stufe 25a, Entscheide S-L1 a, S-L2 a): die Artikulationen Legato (16)
-// und Slide (32), eine Note als siebten Wert ihren Bend (`[[zeit, halbtoene], …]`,
-// dann stehen Saite und Artikulationen davor) — ein aelteres Programm verloere
-// beides still.
-// 11 (S139, Stufe 27e-1, Entscheid LL3 a): der Fader je Kanal `gain` in dB — ein
-// aelteres Programm spielte jeden Kanal mit 0 dB. Dazu (27e-3, LL7 a) `limiter`
-// am Loop.
-// 12 (S140, Stufe 28a, Entscheide SF5 d, SK1 a bis SK8 a): die Spuren ueber der Zeit —
-// am Instrument-Muster `lanes` (Sustain, Sostenuto, Expression, Vibrato, Pitch und
-// `switches`), am Clip `expression`, beide immer geschrieben — ein aelteres Programm
-// verloere beides still.
-// 13 (S144, Stufe 30f, Entscheid FV2 a): am Clip `frozen`, der Abdruck des
-// eingefrorenen Stands, immer geschrieben (leer = nicht eingefroren) — ein
-// aelteres Programm verloere ihn still.
-// 14 (S157, Stufe 31d-9, Entscheide HD2 a, HD2-1 a, N1 a): je Note die Stimme und der
-// Versatz von Anfang und Ende in Bruchteilen eines Schritts (in der Zeile der Note, wenn
-// gesetzt), am Instrument-Muster die Namen der Stimmen `voices` (immer geschrieben) — ein
-// aelteres Programm verloere beides still.
-// 15 (S168, Stufe 15a, Entscheid RS1-1 a): je Muster `swingOffset`, der Abstand seines Swings
-// zum Swing des Loops, immer geschrieben — ein aelteres Programm swingte still falsch.
-// 16 (S169, Stufe 15b, Entscheide WV1 a bis WV9 a): die Art `wave` — ein Muster spielt eine
-// Tondatei, alle Felder immer geschrieben; ein aelteres Programm liesse das Muster mit
-// seinen Clips weg (unbekannte Art, mit Zeile im Bericht).
-// 17 (S171, Stufe 15l, Entscheide WV5 a, ST1 a, ST2 a): je Kanal die Kennung `id` (immer
-// geschrieben) und der Baustein `sidechain`, der einen Kanal ueber die Kennung nennt — ein
-// aelteres Programm liesse den Baustein weg (unbekannt, mit Zeile im Bericht) und vergaesse
-// die Kennungen.
-// 18 (Stufe 34h-5, TM2 a): `coreTracks` an einer Drum-Spur mit Instrument.
-// 19 (S265, SPT-1, Entscheide SV1 a, SV2 a, SPT1-1 a): jede Steuer-Spur und die Expression am
-// Clip sind Linien — vor dem ersten Punkt gilt die Vorgabe, zwei Punkte an einer Stelle sind
-// ein Sprung, die Pedale laufen als Linie (Schalter bleiben Stufen). Beim Lesen einer aelteren
-// Datei bekommt eine Kurve, deren erster Punkt nach dem Anfang liegt, dort einen Punkt mit
-// dessen Wert, und jede Stufe eines Pedals wird ein Sprung — sie klingt gleich. Ein aelteres
-// Programm laese zwei Punkte an einer Stelle als einen und Pedal-Rampen als Stufen.
-// 20 (S266, SPT-3, Entscheide TP1 a, TP1-1 a): die Tempo-Spur `tempo` am Loop (Stelle in
-// Schritten, BPM, q der Rampe), immer geschrieben — ein aelteres Programm spielte still im
-// festen Tempo.
-// 21 (S280, 34m-10e, AT3-1 a): die Linien des Kerns `lines` in `lanes` (etwa `breath`, `lip`
-// am Blech), immer geschrieben — ein aelteres Programm liess sie still weg.
-// 22 (S281, 34m-10f-2, AZ1 a): die Atemzeichen `breaths` in `lanes` (Stelle in Schritten,
-// Dauer in Sekunden), immer geschrieben — ein aelteres Programm spielte die Noten ungekuerzt;
-// dazu (34m-10f-3, LV1 a, FS1-1 a) am Instrument-Muster die Lunge `lungs` (`on`, `capacity` in Litern,
+// 2 (S108): an arrangement — channels with clips, the kit in the pattern. Version 1
+// (kit at the loop, sequence as a list) existed for only one day and is not read.
+// 3 (S113, decision F2 a): the effects at the clip. Version 2 is still
+// read, 3 is always written.
+// 4 (S115, stage 11c, decisions K1 a and K2 a): a track can also name an
+// own sample (`user:<name>`) or an instrument with note and length.
+// 5 (S118, stage 16a, decisions K1 a, K3 a, K4 a): the effects at the clip are
+// a chain of effect blocks — `path` instead of `effects`, with the filter as the
+// fourth effect block. Versions 2 to 4 are still read: their `effects`
+// become the chain Distortion, Echo, Reverb.
+// 6 (S124, decision B1 a): a pattern can be 1 to 3 bars long — an
+// older program stretched it to 4 and appended silence; it still reads the file,
+// but reports that it is newer.
+// 7 (S124, decision E1 a): the switch `fxOn` at the clip — an older
+// program played a switched-off clip with effects.
+// 8 (S132, stage 23a, decisions S-M2 a, S-M2c a): a note can carry its string as the fifth
+// value, an instrument pattern the field `stringChoice` — an
+// older program would silently lose both.
+// 9 (S134, stage 24a, decisions S-W2 a to S-W4 a, S-W11 a): an instrument pattern
+// always carries `strum`, plus `strokes` if there are any; a note its articulations as the sixth value
+// (the string is then there as the fifth value, −1 = none).
+// 10 (S136, stage 25a, decisions S-L1 a, S-L2 a): the articulations legato (16)
+// and slide (32), a note its bend as the seventh value (`[[time, semitones], …]`,
+// string and articulations then come before it) — an older program would
+// silently lose both.
+// 11 (S139, stage 27e-1, decision LL3 a): the fader per channel `gain` in dB — an
+// older program played every channel at 0 dB. Plus (27e-3, LL7 a) `limiter`
+// at the loop.
+// 12 (S140, stage 28a, decisions SF5 d, SK1 a to SK8 a): the lanes over time —
+// at the instrument pattern `lanes` (Sustain, Sostenuto, Expression, Vibrato, Pitch and
+// `switches`), at the clip `expression`, both always written — an older program
+// would silently lose both.
+// 13 (S144, stage 30f, decision FV2 a): at the clip `frozen`, the fingerprint of the
+// frozen revision, always written (empty = not frozen) — an
+// older program would silently lose it.
+// 14 (S157, stage 31d-9, decisions HD2 a, HD2-1 a, N1 a): per note the voice and the
+// offset of start and end in fractions of a step (in the note's line, if
+// set), at the instrument pattern the names of the voices `voices` (always written) — an
+// older program would silently lose both.
+// 15 (S168, stage 15a, decision RS1-1 a): per pattern `swingOffset`, the distance of its swing
+// from the loop's swing, always written — an older program silently swung wrong.
+// 16 (S169, stage 15b, decisions WV1 a to WV9 a): the kind `wave` — a pattern plays an
+// audio file, all fields always written; an older program would drop the pattern with
+// its clips (unknown kind, with a line in the report).
+// 17 (S171, stage 15l, decisions WV5 a, ST1 a, ST2 a): per channel the id `id` (always
+// written) and the effect block `sidechain`, which names a channel by its id — an
+// older program would drop the effect block (unknown, with a line in the report) and forget
+// the ids.
+// 18 (stage 34h-5, TM2 a): `coreTracks` on a drum track with an instrument.
+// 19 (S265, SPT-1, decisions SV1 a, SV2 a, SPT1-1 a): every control lane and the expression at the
+// clip are lines — before the first point the default applies, two points at one position are
+// a jump, the pedals run as a line (switches stay steps). When an older file is read,
+// a curve whose first point lies after the start gets a point there with
+// that point's value, and every step of a pedal becomes a jump — it sounds the same. An older
+// program would read two points at one position as one and pedal ramps as steps.
+// 20 (S266, SPT-3, decisions TP1 a, TP1-1 a): the tempo lane `tempo` at the loop (position in
+// steps, BPM, q of the ramp), always written — an older program silently played at the
+// fixed tempo.
+// 21 (S280, 34m-10e, AT3-1 a): the lines of the core `lines` in `lanes` (such as `breath`, `lip`
+// for brass), always written — an older program silently dropped them.
+// 22 (S281, 34m-10f-2, AZ1 a): the breath marks `breaths` in `lanes` (position in steps,
+// duration in seconds), always written — an older program played the notes unshortened;
+// plus (34m-10f-3, LV1 a, FS1-1 a) at the instrument pattern the lungs `lungs` (`on`, `capacity` in litres,
 // `dynamicScale`),
-// immer geschrieben — ein aelteres Programm spielte ohne Lunge.
-// 23 (S284, 34m-10f-8, EA1 a): ein Atemzeichen in `breaths` als Tripel [Schritt, Dauer, Menge] (Menge
-// 0,05 … 1 des Vorrats), immer geschrieben; ein Paar aus Fassung 22 atmet ganz — ein aelteres Programm
-// liest die Menge nicht und atmet an jedem Zeichen ganz.
-// 24 (S295, 34m-10h-3, BH1 a): die Artikulation Soft tongue (512) an der Note; Legato (16) und Slide (32)
-// binden jetzt auch geblasene Noten — ein aelteres Programm liess das Bit weg und stiesse jede Note neu an.
-// 25 (S304, 31g, RG2 a): das obere Manual des Cembalos (1024) an der Note — ein aelteres Programm liess das Bit weg und
-// spielte die Note auf dem unteren.
-// Geschrieben wird immer die neueste.
+// always written — an older program played without lungs.
+// 23 (S284, 34m-10f-8, EA1 a): a breath mark in `breaths` as a triple [step, duration, amount] (amount
+// 0.05 … 1 of the supply), always written; a pair from version 22 is a full breath — an older program
+// does not read the amount and takes a full breath at every mark.
+// 24 (S295, 34m-10h-3, BH1 a): the articulation Soft tongue (512) at the note; legato (16) and slide (32)
+// now slur blown notes as well — an older program dropped the bit and tongued every note anew.
+// 25 (S304, 31g, RG2 a): the upper manual of the harpsichord (1024) at the note — an older program dropped the bit and
+// played the note on the lower one.
+// The newest one is always written.
 constexpr int kVersion = kLoopFormatVersion;
 constexpr int kVersionOldest = 2;
 const QString kKitPrefix = QStringLiteral("kit:");
@@ -115,7 +115,7 @@ const QString kArtDrumkit = QStringLiteral("drumkit");
 const QString kArtInstrument = QStringLiteral("instrument");
 const QString kArtWave = QStringLiteral("wave");
 
-/// Sieht der Text aus wie ein Abdruck (`clipAbdruck`: 40 Zeichen 0–9, a–f)?
+/// Does the text look like a fingerprint (`clipFingerprint`: 40 characters 0–9, a–f)?
 bool isFingerprint(const QString& text)
 {
     return text.size() == 40 && std::all_of(text.begin(), text.end(), [](QChar z) {
@@ -127,8 +127,8 @@ const QString kInstrumentDefault = QStringLiteral("piano");
 const QString kInstrumentExtension = QStringLiteral(".lvinst");
 const QString kKitExtension = QStringLiteral(".lvkit");
 
-// Pfade wie in der `.lvcomp` (composer/Komposition.cpp): relativ zum Ordner
-// der Datei, wenn das Sample darunter liegt, sonst absolut.
+// Paths as in the `.lvcomp` (composer/Composition.cpp): relative to the folder
+// of the file if the sample is below it, otherwise absolute.
 QString forFile(const QString& file, const QString& baseFolder)
 {
     if (file.isEmpty() || baseFolder.isEmpty()) return QDir::fromNativeSeparators(file);
@@ -151,9 +151,9 @@ double inLimits(double value, double from, double to, double fallback)
     return std::isfinite(value) ? std::clamp(value, from, to) : fallback;
 }
 
-/// Qt schreibt jede Zahl einer Liste auf eine eigene Zeile — bei 64 Schritten
-/// je Spur wird die Datei unlesbar lang. Listen, die nur Zahlen enthalten,
-/// kommen hier auf eine Zeile.
+/// Qt writes every number of a list on a line of its own — with 64 steps
+/// per track the file becomes unreadably long. Lists that contain only numbers
+/// are put on one line here.
 QByteArray numberSeriesOnOneLine(const QByteArray& json)
 {
     static const QRegularExpression kSeries(QStringLiteral("\\[\\s*(-?[0-9][-0-9.eE+,\\s]*)\\]"));
@@ -175,7 +175,7 @@ QByteArray numberSeriesOnOneLine(const QByteArray& json)
     return out.toUtf8();
 }
 
-// --- Effekte am Clip ---
+// --- Effects at the clip ---
 
 struct TimeName
 {
@@ -243,8 +243,8 @@ void sanitizeEffectBlock(ClipSidechain& s)
     s.releaseMs = inLimits(s.releaseMs, kSidechainReleaseMinMs, kSidechainReleaseMaxMs, defaultValue.releaseMs);
 }
 
-/// Die Reihe eines Clips: hoechstens `kBausteineMax` (K4 a — was dahinter
-/// steht, faellt weg), jeder Wert in seinen Grenzen.
+/// The chain of a clip: at most `kEffectBlocksMax` (K4 a — whatever is behind
+/// that is dropped), every value within its limits.
 void sanitizeEffects(ClipEffects& e)
 {
     if (e.series.size() > static_cast<std::size_t>(kEffectBlocksMax))
@@ -311,8 +311,8 @@ QJsonObject effectBlockToJson(const ClipSidechain& s)
     return v;
 }
 
-/// Die Reihe als Liste `path`, von vorn nach hinten. Ein Clip ohne Bausteine
-/// traegt das Feld nicht; ein ausgeschalteter Baustein steht mit seinen Werten da.
+/// The chain as the list `path`, from front to back. A clip without effect blocks
+/// does not carry the field; a switched-off effect block is there with its values.
 QJsonArray chainToJson(const ClipEffects& e)
 {
     QJsonArray series;
@@ -386,8 +386,8 @@ ClipSidechain sidechainFromJson(const QJsonObject& v)
     return s;
 }
 
-/// Die Liste `path` (seit Fassung 5). Einen Baustein, den dieses Programm
-/// nicht kennt, laesst es weg — das steht im Bericht.
+/// The list `path` (since version 5). An effect block this program
+/// does not know is dropped — that is in the report.
 ClipEffects chainFromJson(const QJsonArray& series, QStringList* report)
 {
     ClipEffects e;
@@ -403,7 +403,7 @@ ClipEffects chainFromJson(const QJsonArray& series, QStringList* report)
             e.series.emplace_back(echoFromJson(v, report));
         else if (art == kEffectBlockReverb)
             e.series.emplace_back(reverbFromJson(v));
-        else if (art == kEffectBlockSidechain)  // seit Fassung 17
+        else if (art == kEffectBlockSidechain)  // since version 17
             e.series.emplace_back(sidechainFromJson(v));
         else if (report != nullptr)
         {
@@ -414,10 +414,10 @@ ClipEffects chainFromJson(const QJsonArray& series, QStringList* report)
     return e;
 }
 
-/// Das Feld `effects` bis Fassung 4: drei feste Effekte, von denen nur in der
-/// Datei stand, was von der Vorgabe abwich. Daraus wird die Reihe in der
-/// Folge, in der sie gerechnet wurden — Distortion, Echo, Reverb; was nicht
-/// in der Datei stand, wird kein Baustein.
+/// The field `effects` up to version 4: three fixed effects of which the file
+/// contained only what differed from the default. It becomes the chain in the
+/// sequence in which they were computed — Distortion, Echo, Reverb; whatever was not
+/// in the file does not become an effect block.
 ClipEffects effectsFromJson(const QJsonObject& o, QStringList* report)
 {
     ClipEffects e;
@@ -430,10 +430,10 @@ ClipEffects effectsFromJson(const QJsonObject& o, QStringList* report)
     return e;
 }
 
-// --- Klaenge und Wave-Muster ---
+// --- Sounds and wave patterns ---
 
-/// Die Zeile fuer den Bericht, wenn ein genannter Klang fehlt — ein eigenes oder
-/// mitgeliefertes Sample, eine Datei; leer = er ist da (oder ein Klang des Kits, oder keiner).
+/// The line for the report if a named sound is missing — an own or
+/// bundled sample, a file; empty = it is there (or a sound of the kit, or none).
 QString missingSound(const QString& sound)
 {
     if (isOwnSound(sound) || isLibrarySound(sound))
@@ -447,12 +447,12 @@ QString missingSound(const QString& sound)
     return {};
 }
 
-/// Ein Wave-Muster in `o` (Name, Takte und Art stehen schon da): seit Fassung 16, alle
-/// Felder immer geschrieben.
+/// A wave pattern in `o` (name, bars and kind are already there): since version 16, all
+/// fields always written.
 QJsonObject waveAlsJson(const Pattern& m, const QString& baseFolder, QJsonObject o)
 {
     const WaveSpec& w = m.wave;
-    // eine Nennung wie eine Sample-Schicht (WV2 a): ein eigenes oder mitgeliefertes beim Namen
+    // a reference like that of a sample layer (WV2 a): an own or bundled one by name
     o[QStringLiteral("file")] =
         isBundledSound(w.file) || isOwnSound(w.file) ? w.file : forFile(w.file, baseFolder);
     o[QStringLiteral("start")] = w.start;
@@ -465,7 +465,7 @@ QJsonObject waveAlsJson(const Pattern& m, const QString& baseFolder, QJsonObject
     o[QStringLiteral("followTempo")] = w.followsTempo;
     o[QStringLiteral("pitchMethod")] = pitchKindName(w.pitchKind);
     o[QStringLiteral("lanes")] = timeLanesToJson(m.timeLanes);
-    // Autotune: je Abschnitt eine Zeile Anfang, Ende, Zielton, Cent, Strength, Speed
+    // Autotune: per section one line with start, end, target tone, cents, Strength, Speed
     QJsonArray sections;
     for (const AutotuneSection& a : w.autotune.sections)
         sections.append(QJsonArray{a.start, a.end, a.targetPitch, a.targetCent, a.strength, a.speedMs});
@@ -476,7 +476,7 @@ QJsonObject waveAlsJson(const Pattern& m, const QString& baseFolder, QJsonObject
         {QStringLiteral("speed"), w.autotune.speedMs},
         {QStringLiteral("sections"), sections},
     };
-    // die Herkunft nach Bounce (WV7 a) in der Huelle einer `.lvclip` (§4o); leer = keine
+    // the origin after Bounce (WV7 a) in the wrapper of a `.lvclip` (§4o); empty = none
     o[QStringLiteral("origin")] =
         w.origin.empty() ? QJsonObject{} : exchangeToJson(ExchangeKind::Clip, w.origin.clip(), baseFolder);
     return o;
@@ -520,7 +520,7 @@ void waveFromJson(const QJsonObject& o, Pattern& m, const QString& baseFolder, Q
     }
     const QJsonObject origin = o.value(QStringLiteral("origin")).toObject();
     if (origin.isEmpty()) return;
-    // was in der Herkunft fehlt, meldet erst *Bounce again* — gespielt wird sie nicht
+    // what is missing in the origin is reported only by *Bounce again* — it is not played
     Loop clip;
     if (exchangeFromJson(origin, ExchangeKind::Clip, clip, baseFolder))
         w.origin = Origin(std::move(clip));
@@ -583,7 +583,7 @@ std::vector<CoreLaneValue> sanitizeCoreLanes(std::vector<CoreLaneValue> values)
         if (!std::all_of(w.name.begin(), w.name.end(), [](QChar c) { return c.isLetter() && c.unicode() < 128; })) continue;
         const auto da = std::find_if(out.begin(), out.end(), [&w](const CoreLaneValue& x) { return x.name == w.name; });
         if (da != out.end())
-            da->value = w.value;  // der letzte gilt
+            da->value = w.value;  // the last one applies
         else
             out.push_back(std::move(w));
     }
@@ -609,7 +609,7 @@ std::vector<CoreLaneValue> coreLanesFromJson(const QJsonObject& object)
 QString Track::isPlaying() const
 {
     if (instrument.isEmpty()) return sound;
-    if (coreTracks.empty()) return toneSound(instrument, height, durationMs);  // derselbe Name wie bis Stufe 34h
+    if (coreTracks.empty()) return toneSound(instrument, height, durationMs);  // the same name as up to stage 34h
     ToneSpec tone;
     tone.instrument = instrument;
     tone.height = height;
@@ -642,23 +642,23 @@ QString toneSound(const ToneSpec& tone)
 {
     QString name = toneSound(tone.instrument, tone.height, tone.durationMs);
     if (tone.stringIndex >= 0) name += QStringLiteral(":s%1").arg(tone.stringIndex);
-    if (tone.partial > 1) name += QStringLiteral(":h%1").arg(tone.partial);  // seit Stufe 24b
+    if (tone.partial > 1) name += QStringLiteral(":h%1").arg(tone.partial);  // since stage 24b
     if (tone.direction == Direction::Up) name += QStringLiteral(":u");
     if ((tone.articulations & kPalmMute) != 0) name += QStringLiteral(":m");
     if ((tone.articulations & kTapping) != 0) name += QStringLiteral(":t");
-    // seit Stufe 34m-8 (BW1 a, BW2 a): Fall, Doit, Growl
+    // since stage 34m-8 (BW1 a, BW2 a): Fall, Doit, Growl
     if ((tone.articulations & kFall) != 0) name += QStringLiteral(":f");
     if ((tone.articulations & kDoit) != 0) name += QStringLiteral(":d");
     if ((tone.articulations & kGrowl) != 0) name += QStringLiteral(":g");
-    if ((tone.articulations & kUpperManual) != 0) name += QStringLiteral(":o");  // seit S304 (RG2 a)
-    // seit Stufe 25b (S-L6 a): der Verlauf und der Bend, lesbar
+    if ((tone.articulations & kUpperManual) != 0) name += QStringLiteral(":o");  // since S304 (RG2 a)
+    // since stage 25b (S-L6 a): the contour and the bend, readable
     if (!tone.contour.empty())
     {
         QStringList parts;
         for (const ToneChange& w : tone.contour)
         {
             QString part = QStringLiteral("%1%2%3").arg(w.ms).arg(w.glides ? QLatin1Char('g') : w.soft ? QLatin1Char('w') : QLatin1Char('l')).arg(w.height);
-            if (w.velocityLevel) part += QLatin1Char('a') + QString::number(*w.velocityLevel);  // seit 34m-10h-3
+            if (w.velocityLevel) part += QLatin1Char('a') + QString::number(*w.velocityLevel);  // since 34m-10h-3
             if (w.growl) part += QLatin1Char('g');
             parts << part;
         }
@@ -670,8 +670,8 @@ QString toneSound(const ToneSpec& tone)
         for (const ToneBend& b : tone.bend) parts << QStringLiteral("%1-%2").arg(b.ms).arg(b.quarter);
         name += QStringLiteral(":b") + parts.join(QLatin1Char(','));
     }
-    // seit Stufe 28c-1b: die Spuren Pitch und Vibrato, je Punkt ms und Cent; seit 28c-2b
-    // Expression, je Punkt ms und Tausendstel
+    // since stage 28c-1b: the lanes Pitch and Vibrato, per point ms and cents; since 28c-2b
+    // Expression, per point ms and thousandths
     const auto contourText = [](const auto& points, auto value) {
         QStringList parts;
         for (const auto& p : points) parts << QStringLiteral("%1=%2").arg(p.ms).arg(p.*value);
@@ -681,15 +681,15 @@ QString toneSound(const ToneSpec& tone)
     if (!tone.vibrato.empty()) name += QStringLiteral(":w") + contourText(tone.vibrato, &TonePoint::cent);
     if (!tone.patternExpression.empty()) name += QStringLiteral(":x") + contourText(tone.patternExpression, &LevelPoint::thousandths);
     if (!tone.clipExpression.empty()) name += QStringLiteral(":y") + contourText(tone.clipExpression, &LevelPoint::thousandths);
-    if (tone.part != TonePart::All) name += QStringLiteral(":p%1").arg(static_cast<int>(tone.part));  // seit Stufe 25c
-    // seit Stufe 34h-5 (TM2 a): die festen Werte der Spuren des Kerns, geordnet
+    if (tone.part != TonePart::All) name += QStringLiteral(":p%1").arg(static_cast<int>(tone.part));  // since stage 25c
+    // since stage 34h-5 (TM2 a): the fixed values of the core's tracks, ordered
     if (const std::vector<CoreLaneValue> values = sanitizeCoreLanes(tone.coreTracks); !values.empty())
     {
         QStringList parts;
         for (const CoreLaneValue& w : values) parts << w.name + QLatin1Char('=') + QString::number(w.value, 'g', 12);
         name += QStringLiteral(":k") + parts.join(QLatin1Char(','));
     }
-    // seit Stufe 34m-8 (BW5 a): Schalter-Spuren ueber die Zeit
+    // since stage 34m-8 (BW5 a): switch lanes over time
     if (!tone.switchContour.empty())
     {
         QStringList lanes;
@@ -701,8 +701,8 @@ QString toneSound(const ToneSpec& tone)
         }
         name += QStringLiteral(":z") + lanes.join(QLatin1Char('/'));
     }
-    if (tone.seed != 0) name += QStringLiteral(":r%1").arg(tone.seed);  // seit Stufe 34m-10d-1 (SA1 a)
-    if (tone.velocityLevel < 0) name += QStringLiteral(":a%1").arg(tone.velocityLevel);  // seit Stufe 31a (HK2 a)
+    if (tone.seed != 0) name += QStringLiteral(":r%1").arg(tone.seed);  // since stage 34m-10d-1 (SA1 a)
+    if (tone.velocityLevel < 0) name += QStringLiteral(":a%1").arg(tone.velocityLevel);  // since stage 31a (HK2 a)
     if (tone.endMs > 0) name += QStringLiteral(":e%1").arg(tone.endMs);
     return name;
 }
@@ -710,8 +710,8 @@ QString toneSound(const ToneSpec& tone)
 namespace
 {
 
-/// `:v240l59,480g62` — je Wechsel ms, `l`, `g` oder (34m-10h-3) `w`, die Tonhoehe; an geblasenen Noten dahinter `a<stufe>`
-/// und `g` bei Growl (`240w62a-6g`).
+/// `:v240l59,480g62` — per change ms, `l`, `g` or (34m-10h-3) `w`, the pitch; on blown notes followed by `a<velocityLevel>`
+/// and `g` for growl (`240w62a-6g`).
 bool parseContour(QStringView text, std::vector<ToneChange>& contour)
 {
     for (const QStringView part : text.split(QLatin1Char(',')))
@@ -744,7 +744,7 @@ bool parseContour(QStringView text, std::vector<ToneChange>& contour)
     }
     return !contour.empty();
 }
-/// `:b0-0,90-8` — je Punkt ms und Viertel.
+/// `:b0-0,90-8` — per point ms and quarters.
 bool parseBend(QStringView text, std::vector<ToneBend>& bend)
 {
     for (const QStringView part : text.split(QLatin1Char(',')))
@@ -760,8 +760,8 @@ bool parseBend(QStringView text, std::vector<ToneBend>& bend)
     }
     return !bend.empty();
 }
-/// `:q0=0,500=-150` — je Punkt ms und Cent (Stufe 28c-1b; der Wert darf negativ sein);
-/// `:x0=1000,500=250` — je Punkt ms und Tausendstel (Stufe 28c-2b; 0 … 1000).
+/// `:q0=0,500=-150` — per point ms and cents (stage 28c-1b; the value may be negative);
+/// `:x0=1000,500=250` — per point ms and thousandths (stage 28c-2b; 0 … 1000).
 template <class Point>
 bool parsePoints(QStringView text, std::vector<Point>& points)
 {
@@ -781,7 +781,7 @@ bool parsePoints(QStringView text, std::vector<Point>& points)
     return !points.empty();
 }
 
-/// `:zmute@0=2/wah@0=1,120=1,120=0` — je Schalter-Spur der Name, `@`, die Punkte ms=wert (Stufe 34m-8, BW5 a).
+/// `:zmute@0=2/wah@0=1,120=1,120=0` — per switch lane the name, `@`, the points ms=value (stage 34m-8, BW5 a).
 bool parseSwitchContour(QStringView text, std::vector<SwitchContour>& contour)
 {
     for (const QStringView lane : text.split(QLatin1Char('/')))
@@ -804,7 +804,7 @@ bool parseSwitchContour(QStringView text, std::vector<SwitchContour>& contour)
     return !contour.empty();
 }
 
-/// `:kroll=1,stroke=4` — je Wert der Name (Buchstaben) und die Zahl (Stufe 34h-5).
+/// `:kroll=1,stroke=4` — per value the name (letters) and the number (stage 34h-5).
 bool parseCoreLanes(QStringView text, std::vector<CoreLaneValue>& values)
 {
     for (const QStringView part : text.split(QLatin1Char(',')))
@@ -819,11 +819,11 @@ bool parseCoreLanes(QStringView text, std::vector<CoreLaneValue>& values)
     return !values.empty();
 }
 
-/// Den Namen eines Tons zerlegen (ohne Vorsatz). Von hinten: die Zusaetze
-/// `:e<ms>`, `:s<n>` (seit Stufe 23b), `:h<n>`, `:u`, `:m`, `:t` (seit Stufe
-/// 24b), `:v…`, `:b…` (seit Stufe 25b), `:q…`, `:w…` (seit Stufe 28c-1b), `:x…`, `:y…` (seit Stufe 28c-2b),
-/// `:p1`, `:p2` (seit Stufe 25c), `:a<stufe>` (seit Stufe 31a), dann Dauer und Tonhoehe als reine Zahlen — davor
-/// das Instrument, das als Pfad selbst einen Doppelpunkt tragen kann (C:/…).
+/// Split the name of a tone (without the prefix). From the back: the extras
+/// `:e<ms>`, `:s<n>` (since stage 23b), `:h<n>`, `:u`, `:m`, `:t` (since stage
+/// 24b), `:v…`, `:b…` (since stage 25b), `:q…`, `:w…` (since stage 28c-1b), `:x…`, `:y…` (since stage 28c-2b),
+/// `:p1`, `:p2` (since stage 25c), `:a<velocityLevel>` (since stage 31a), then duration and pitch as pure numbers —
+/// before them the instrument, which as a path may itself contain a colon (C:/…).
 bool parseToneRemainder(QString rest, ToneSpec& tone)
 {
     ToneSpec extra;
@@ -876,18 +876,18 @@ bool parseToneRemainder(QString rest, ToneSpec& tone)
         }
         else if (piece.front() == QLatin1Char('k') && piece.size() > 1 && piece[1].isLetter())
         {
-            // seit Stufe 34h-5 (TM2 a): feste Werte der Spuren des Kerns
+            // since stage 34h-5 (TM2 a): fixed values of the core's tracks
             if (!parseCoreLanes(piece.mid(1), extra.coreTracks)) return false;
             extra.coreTracks = sanitizeCoreLanes(std::move(extra.coreTracks));
         }
         else if (piece.front() == QLatin1Char('z') && piece.size() > 1 && piece[1].isLetter())
         {
-            // seit Stufe 34m-8 (BW5 a): Schalter-Spuren ueber die Zeit
+            // since stage 34m-8 (BW5 a): switch lanes over time
             if (!parseSwitchContour(piece.mid(1), extra.switchContour)) return false;
         }
         else if (piece.front() == QLatin1Char('r') && piece.size() > 1 && piece[1].isDigit())
         {
-            // seit Stufe 34m-10d-1 (SA1 a): die Saat eines Kerns mit Zufall, nie 0
+            // since stage 34m-10d-1 (SA1 a): the seed of a core with randomness, never 0
             bool ok = false;
             const qulonglong seed = piece.mid(1).toULongLong(&ok);
             if (!ok || seed == 0 || seed > 0xFFFFFFFFull) return false;
@@ -895,7 +895,7 @@ bool parseToneRemainder(QString rest, ToneSpec& tone)
         }
         else if (piece.front() == QLatin1Char('a') && piece.size() > 2 && piece[1] == QLatin1Char('-'))
         {
-            // seit Stufe 31a (HK2 a): die Anschlagstufe, immer unter 0
+            // since stage 31a (HK2 a): the velocity level, always below 0
             bool ok = false;
             const int velocityLevel = piece.mid(1).toInt(&ok);
             if (!ok || velocityLevel >= 0) return false;
@@ -952,14 +952,14 @@ const Pattern* Loop::findPattern(const QString& name) const
 
 double swingOf(const Loop& loop, const Pattern& pattern)
 {
-    // ohne Offset genau der Swing des Loops — alte Loops rechnen Bit fuer Bit wie bis Fassung 14
+    // without an offset exactly the loop's swing — old loops compute bit for bit as up to version 14
     if (pattern.swingOffset == 0.0) return loop.swing;
     return std::clamp(loop.swing + pattern.swingOffset, 0.0, 1.0);
 }
 
 double Channel::gainFactor() const
 {
-    if (gainDb <= kChannelGainMinDb) return 0.0;  // an der unteren Grenze: −∞
+    if (gainDb <= kChannelGainMinDb) return 0.0;  // at the lower limit: −∞
     return std::pow(10.0, std::min(gainDb, kChannelGainMaxDb) / 20.0);
 }
 
@@ -980,7 +980,7 @@ int Loop::passBars() const
 double Loop::passMs() const
 {
     if (bpm <= 0.0 || stepsPerBeat <= 0) return 0.0;
-    // SPT-3: ohne Tempo-Spur genau `durchlaufSchritte() * 60000.0 / bpm / schritteJeSchlag`
+    // SPT-3: without a tempo lane exactly `passSteps() * 60000.0 / bpm / stepsPerBeat`
     return timeline().durationMs(0.0, passSteps());
 }
 
@@ -1028,8 +1028,8 @@ std::vector<double> Loop::positionsInPattern(double step, const QString& name) c
         int startBar;
         double position;
     };
-    // eingeschaltete Kanaele zuerst: was man hoert, geht vor — ein ausgeschalteter nur,
-    // wenn sonst keiner dort liegt
+    // switched-on channels first: what is heard takes precedence — a switched-off one only
+    // if no other one is there
     for (const bool onlyOn : {true, false})
     {
         std::vector<Match> matches;
@@ -1047,7 +1047,7 @@ std::vector<double> Loop::positionsInPattern(double step, const QString& name) c
         }
         if (matches.empty()) continue;
         if (!onlyOn) return {matches.front().position};
-        // W8-2 a: der zuletzt begonnene zuerst — bei gleichem Anfang bleibt der obere Kanal vorn
+        // W8-2 a: the one that started last first — with the same start the upper channel stays in front
         std::stable_sort(matches.begin(), matches.end(),
                          [](const Match& a, const Match& b) { return a.startBar > b.startBar; });
         std::vector<double> positions;
@@ -1077,12 +1077,12 @@ QStringList Loop::soundNames(const InstrumentLookup& strings, const Frozen& froz
         seen.insert(sound);
         names << sound;
     };
-    // eingefrorene Clips (Stufe 30f) spielen ihre Wellenform, nicht ihre Toene
+    // frozen clips (stage 30f) play their waveform, not their tones
     const auto isFrozen = [&](std::size_t k, const LoopClip& clip) {
         return frozen.contains({static_cast<int>(k), clip.startBar});
     };
-    // ein Muster, das nur in eingefrorenen Clips liegt, braucht keine Klaenge — eines ohne
-    // Clip nennt sie wie bisher
+    // a pattern that is only in frozen clips needs no sounds — one without a
+    // clip names them as before
     const auto used = [&](const Pattern& m) {
         if (frozen.empty()) return true;
         bool isPlaced = false;
@@ -1095,7 +1095,7 @@ QStringList Loop::soundNames(const InstrumentLookup& strings, const Frozen& froz
             }
         return !isPlaced;
     };
-    // die Toene der Saiteninstrumente je Vorkommen (Stufe 23b) — dieselbe Rechnung wie `plane`
+    // the tones of the string instruments per occurrence (stage 23b) — the same calculation as `plane`
     std::vector<std::vector<ClipTones>> perChannel;
     if (strings)
         for (std::size_t k = 0; k < channels.size(); ++k) perChannel.push_back(tonesInChannel(*this, k, strings));
@@ -1104,14 +1104,14 @@ QStringList Loop::soundNames(const InstrumentLookup& strings, const Frozen& froz
         if (!used(m)) continue;
         if (m.art == PatternKind::Wave)
         {
-            // Stufe 15c (WV8 a): je Wave-Muster ein vorab gerechneter Klang; ohne Datei keiner
+            // Stage 15c (WV8 a): per wave pattern one sound computed ahead; none without a file
             if (m.wave.file.isEmpty()) continue;
             if (tempo.empty())
             {
                 take(waveSoundName(waveSoundOf(*this, m)));
                 continue;
             }
-            // SPT-3 (SPT3-1 a): mit Tempo-Spur je Wiederholung eines Clips einer — dieselbe Rechnung wie `plane`
+            // SPT-3 (SPT3-1 a): with a tempo lane one per repeat of a clip — the same calculation as `plane`
             for (std::size_t k = 0; k < channels.size(); ++k)
                 for (const LoopClip& clip : channels[k].clips)
                 {
@@ -1128,29 +1128,29 @@ QStringList Loop::soundNames(const InstrumentLookup& strings, const Frozen& froz
         const InstrumentInfo info = strings ? strings(m.instrument) : InstrumentInfo{};
         if (!info.strings.isStringInstrument())
         {
-            // GS-5-5: an der Harfe auch mit *Let ring*; SPT-3: mit Tempo-Spur haengt jede Dauer an ihrer Stelle
-            // XB1 a (S296): mit Expression im Ton ebenso
+            // GS-5-5: for the harp also with *Let ring*; SPT-3: with a tempo lane every duration depends on its position
+            // XB1 a (S296): with expression in the tone likewise
             if (!playsPerOccurrence(m, info) && tempo.empty() && !playsExpressionInTone(*this, m, info))
             {
                 for (const Note& note : m.notes)
                 {
-                    // Stufe 31b (HK2 a): an einer Hammer-Saite mit der Anschlagstufe — wie in `plane`
+                    // Stage 31b (HK2 a): on a hammered string with the velocity level — as in `plane`
                     ToneSpec tone;
                     tone.instrument = m.instrument;
                     tone.height = note.height;
                     tone.durationMs = noteMs(note);
                     tone.velocityLevel = velocityLevelOfNote(note, info.velocityLevelInName);
-                    tone.partial = partialOfNote(note, info);  // GS-5-4 (GS13 a), wie `tonImClip`
+                    tone.partial = partialOfNote(note, info);  // GS-5-4 (GS13 a), like `toneInClip`
                     take(toneSound(tone));
                 }
                 continue;
             }
-            // mit Pedal (Stufe 28b), Pitch oder Vibrato (28c-1b): je Vorkommen — dieselbe Rechnung wie `plane`
+            // with pedal (stage 28b), pitch or vibrato (28c-1b): per occurrence — the same calculation as `plane`
             for (std::size_t k = 0; k < channels.size(); ++k)
                 for (const LoopClip& clip : channels[k].clips)
                 {
                     if (clip.pattern != m.name || isFrozen(k, clip)) continue;
-                    // S259: die Enden von *Let ring* an der Harfe einmal je Clip (sonst quadratisch in den Noten)
+                    // S259: the ends of *Let ring* for the harp once per clip (otherwise quadratic in the notes)
                     const std::vector<double> harpEnds = harpEndsInClip(*this, m, clip.repeats, info);
                     const std::uint32_t reason = seedBaseOf(channels[k], clip);  // 34m-10d-1 (SA1 a)
                     const std::vector<int> lungs = lungsInClip(*this, m, clip, info);  // 34m-10f-3 (LV1 a)
@@ -1159,7 +1159,7 @@ QStringList Loop::soundNames(const InstrumentLookup& strings, const Frozen& froz
                         for (std::size_t i = 0; i < m.notes.size(); ++i)
                             for (const ToneSpec& tone : tonesInClip(*this, m, clip.repeats, r, i, info, harpEnds, clip.startBar,
                                                                     reason, lungs, slurs, &clip))
-                                take(toneSound(tone));  // ohne Vorrat keiner, in einer Kette der des Kopfes
+                                take(toneSound(tone));  // without a supply none, in a chain that of the head
                 }
             continue;
         }
@@ -1171,7 +1171,7 @@ QStringList Loop::soundNames(const InstrumentLookup& strings, const Frozen& froz
                     for (const PlannedTone& tone : round)
                     {
                         take(toneSound(tone));
-                        for (const ToneSpec& extra : tone.extra) take(toneSound(extra));  // Stufe 25c
+                        for (const ToneSpec& extra : tone.extra) take(toneSound(extra));  // Stage 25c
                     }
             }
     }
@@ -1179,10 +1179,10 @@ QStringList Loop::soundNames(const InstrumentLookup& strings, const Frozen& froz
         for (const LoopClip& clip : channels[k].clips)
             if (const auto place = frozen.find({static_cast<int>(k), clip.startBar}); place != frozen.end())
                 take(frozenSound(place->second));
-    // S303 (GR2 a): je Kanal die Geraeusche der Mechanik — dieselbe Rechnung wie `plane`
+    // S303 (GR2 a): per channel the noises of the mechanics — the same calculation as `plane`
     for (std::size_t k = 0; k < channels.size(); ++k)
         for (const PlannedNoise& g : noisesInChannel(*this, k, strings, frozen)) take(g.name);
-    // 31e-2 (MS1 a): je Kanal die Fenster des Mitschwingens — dieselbe Rechnung wie `plane`
+    // 31e-2 (MS1 a): per channel the windows of the sympathetic resonance — the same calculation as `plane`
     for (std::size_t k = 0; k < channels.size(); ++k)
         for (const PlannedSympatheticResonance& window : sympatheticResonanceInChannel(*this, k, strings, frozen)) take(window.name);
     return names;
@@ -1191,7 +1191,7 @@ QStringList Loop::soundNames(const InstrumentLookup& strings, const Frozen& froz
 int Loop::noteMs(const Note& note) const
 {
     if (bpm <= 0.0 || stepsPerBeat <= 0) return 1;
-    // mit dem Versatz des Endes (31d-9, N1 a); ohne ihn wie bis Fassung 13
+    // with the offset of the end (31d-9, N1 a); without it as up to version 13
     return std::max(1, static_cast<int>(std::lround(noteDuration(note) * 60000.0 / bpm / stepsPerBeat)));
 }
 
@@ -1217,7 +1217,7 @@ void sanitizeStrokes(Pattern& pattern)
     std::vector<Stroke>& list = pattern.strokes;
     for (Stroke& stroke : list)
     {
-        // −1 heisst „wie das Muster"; was keine Zahl oder negativ ist, auch
+        // −1 means "like the pattern"; so does anything that is not a number or is negative
         stroke.spreadMs = std::isfinite(stroke.spreadMs) && stroke.spreadMs >= 0.0
                                 ? std::min(stroke.spreadMs, kSpreadMaxMs)
                                 : -1.0;
@@ -1247,8 +1247,8 @@ void applyDefaults(Pattern& pattern, const StringSet& strings)
 
 void switchDefaults(Pattern& pattern, const StringSet& old, const StringSet& fresh)
 {
-    // ohne Saiten gelten die leeren Vorgaben — so wird eine neue Basis mit der
-    // ersten Gitarre zu einer Gitarre mit deren Vorgaben
+    // without strings the empty defaults apply — that way a new base with the
+    // first guitar becomes a guitar with that guitar's defaults
     const StringSet without;
     const StringSet& previous = old.isStringInstrument() ? old : without;
     const StringSet& after = fresh.isStringInstrument() ? fresh : without;
@@ -1280,8 +1280,8 @@ void Loop::sanitize(QStringList* report)
         m.swingOffset = inLimits(m.swingOffset, -kSwingOffsetMax, kSwingOffsetMax, 0.0);
         if (m.art == PatternKind::Wave)
         {
-            // eine Tondatei hat weder Spuren noch Noten, keinen Swing offset (RS1-1 a) und von
-            // den Spuren ueber der Zeit nur Expression und Pitch (Stufe 15b)
+            // an audio file has neither tracks nor notes, no swing offset (RS1-1 a) and of
+            // the lanes over time only Expression and Pitch (stage 15b)
             m.lanes.clear();
             m.rows.clear();
             m.kit.clear();
@@ -1298,8 +1298,8 @@ void Loop::sanitize(QStringList* report)
             for (const ControlLane lane : kAllControlLanes)
                 if (lane != ControlLane::Expression && lane != ControlLane::Pitch) m.timeLanes.from(lane).clear();
             m.timeLanes.switchControl.clear();
-            m.timeLanes.lines.clear();  // 34m-10e: ein Wave-Muster hat keinen Kern
-            m.timeLanes.breath.clear();    // 34m-10f-2: und keine Noten, die ein Atem kuerzt
+            m.timeLanes.lines.clear();  // 34m-10e: a wave pattern has no core
+            m.timeLanes.breath.clear();    // 34m-10f-2: nor any notes a breath would shorten
             m.lungs = Lungs{};            // 34m-10f-3
             m.spread = false;           // 34m-10f-5
             const double steps = static_cast<double>(m.bars) * stepsPerBar();
@@ -1307,10 +1307,10 @@ void Loop::sanitize(QStringList* report)
             sanitizeWave(m.wave, steps);
             continue;
         }
-        m.wave = WaveSpec{};  // nur ein Wave-Muster traegt sie
+        m.wave = WaveSpec{};  // only a wave pattern carries them
         if (m.art == PatternKind::Instrument)
         {
-            // ein Instrument hat keine Spuren; seine Noten bleiben im Muster
+            // an instrument has no tracks; its notes stay in the pattern
             m.lanes.clear();
             m.rows.clear();
             if (m.instrument.isEmpty()) m.instrument = kInstrumentDefault;
@@ -1325,8 +1325,8 @@ void Loop::sanitize(QStringList* report)
                 if (note.stringIndex < -1 || note.stringIndex >= kStringsMax) note.stringIndex = -1;
                 note.articulations &= kAllArticulations;
                 sanitizeBend(note.bend);
-                // 31d-9: Stimme 0 … 16 (HD2-1 a), Versatz des Anfangs 0 … < 1, des Endes > −1 … 0 (N1 a);
-                // die Note endet nicht hinter dem Muster
+                // 31d-9: voice 0 … 16 (HD2-1 a), offset of the start 0 … < 1, of the end > −1 … 0 (N1 a);
+                // the note does not end behind the pattern
                 note.voice = std::clamp(note.voice, 0, kVoicesMax);
                 note.startOffset = inLimits(note.startOffset, 0.0, kOffsetMax, 0.0);
                 note.endOffset = inLimits(note.endOffset, -kOffsetMax, 0.0, 0.0);
@@ -1341,8 +1341,8 @@ void Loop::sanitize(QStringList* report)
                                              return n.step < 0 || n.step >= steps || n.loudness <= 0.0;
                                          }),
                           m.notes.end());
-            // nach Anfang (Schritt, dann Versatz), dann Tonhoehe; je Anfang und Tonhoehe eine (31d-9:
-            // zwei gleiche Toene im selben Schritt mit verschiedenem Versatz bleiben beide)
+            // by start (step, then offset), then pitch; one per start and pitch (31d-9:
+            // two equal tones in the same step with different offsets both stay)
             std::stable_sort(m.notes.begin(), m.notes.end(), [](const Note& a, const Note& b) {
                 if (a.step != b.step) return a.step < b.step;
                 if (a.startOffset != b.startOffset) return a.startOffset < b.startOffset;
@@ -1356,7 +1356,7 @@ void Loop::sanitize(QStringList* report)
                           m.notes.end());
             sanitizeStrokes(m);
             sanitizeTimeLanes(m.timeLanes, steps);
-            // 34m-10f-3 (LV1 a): der Vorrat in seinen Grenzen
+            // 34m-10f-3 (LV1 a): the supply within its limits
             m.lungs.airSupplyL = std::isfinite(m.lungs.airSupplyL) ? std::clamp(m.lungs.airSupplyL, kLungsMinL, kLungsMaxL) : kLungsDefaultL;
             m.lungs.scaleFactor = std::isfinite(m.lungs.scaleFactor) ? std::clamp(m.lungs.scaleFactor, kDynamicsScaleMin, kDynamicsScaleMax) : 1.0;
             continue;
@@ -1366,9 +1366,9 @@ void Loop::sanitize(QStringList* report)
         m.stringChoice = StringChoice::PerSound;
         m.strum = Strum{};
         m.strokes.clear();
-        m.timeLanes = TimeLanes{};  // ein Drumkit traegt keine Spuren ueber der Zeit
-        m.lungs = Lungs{};            // 34m-10f-3: und atmet nicht
-        m.spread = false;           // 34m-10f-5: und streut nicht
+        m.timeLanes = TimeLanes{};  // a drum kit carries no lanes over time
+        m.lungs = Lungs{};            // 34m-10f-3: nor does it breathe
+        m.spread = false;           // 34m-10f-5: nor does it have a spread
         m.loudness = 1.0;
         m.pan = 0.0;
         m.muted = false;
@@ -1388,7 +1388,7 @@ void Loop::sanitize(QStringList* report)
 
     for (Channel& channel : channels)
     {
-        // Clips ohne Muster gehen: sie haetten keine Laenge
+        // Clips without a pattern go: they would have no length
         const auto missing = [&](const LoopClip& clip) {
             if (names.contains(clip.pattern)) return false;
             if (report != nullptr) report->append(QStringLiteral("Pattern not found: %1").arg(clip.pattern));
@@ -1400,8 +1400,8 @@ void Loop::sanitize(QStringList* report)
             clip.startBar = std::max(0, clip.startBar);
             clip.repeats = std::max(1, clip.repeats);
             sanitizeEffects(clip.effects);
-            sanitizePoints(clip.expression, 0.0, 1.0);  // Punkte hinter dem Ende bleiben (SK8 a)
-            // Freeze (30f): nur ein Abdruck zaehlt, sonst nicht eingefroren
+            sanitizePoints(clip.expression, 0.0, 1.0);  // Points behind the end stay (SK8 a)
+            // Freeze (30f): only a fingerprint counts, otherwise not frozen
             if (!clip.frozen.isEmpty() && !isFingerprint(clip.frozen))
             {
                 if (report != nullptr) report->append(QStringLiteral("Frozen mark not valid: %1").arg(clip.frozen));
@@ -1410,7 +1410,7 @@ void Loop::sanitize(QStringList* report)
         }
         std::stable_sort(channel.clips.begin(), channel.clips.end(),
                          [](const LoopClip& a, const LoopClip& b) { return a.startBar < b.startBar; });
-        // Ueberlappung: der spaetere Clip beginnt, wo der fruehere endet
+        // Overlap: the later clip starts where the earlier one ends
         int free = 0;
         for (LoopClip& clip : channel.clips)
         {
@@ -1419,8 +1419,8 @@ void Loop::sanitize(QStringList* report)
         }
     }
 
-    // Stufe 15l (ST2 a): eine fehlende oder doppelte Kennung bekommt die naechste freie
-    // (`freieKennung`); die erste von zweien gleichen bleibt
+    // Stage 15l (ST2 a): a missing or duplicate id gets the next free one
+    // (`freeId`); the first of two equal ones stays
     int next = freeId(*this);
     QSet<int> taken;
     for (Channel& channel : channels)
@@ -1428,7 +1428,7 @@ void Loop::sanitize(QStringList* report)
         if (channel.id <= 0 || taken.contains(channel.id)) channel.id = next++;
         taken.insert(channel.id);
     }
-    // ein Verweis ins Leere oder im Kreis bleibt stehen und klingt ohne Steuersignal (WV5 a)
+    // a link into nowhere or in a circle stays and sounds without a control signal (WV5 a)
     if (report == nullptr) return;
     for (std::size_t k = 0; k < channels.size(); ++k)
         for (const LoopClip& clip : channels[k].clips)
@@ -1503,7 +1503,7 @@ int controlChannel(const Loop& loop, int channel, const ClipEffectBlock& effectB
 {
     const int target = channelWithId(loop, controlId(effectBlock));
     if (target < 0) return -1;
-    // ein Kreis: vom genannten Kanal fuehren Steuersignale (jeder Baustein, an oder aus) zurueck zu `kanal`
+    // a circle: from the named channel, control signals (every effect block, on or off) lead back to `channel`
     std::vector<bool> seen(loop.channels.size(), false);
     std::vector<int> open{target};
     while (!open.empty())
@@ -1530,9 +1530,9 @@ QJsonObject alsJson(const Loop& loop, const QString& baseFolder)
     root[QStringLiteral("stepsPerBeat")] = loop.stepsPerBeat;
     root[QStringLiteral("swing")] = loop.swing;
     root[QStringLiteral("volume")] = loop.loudness;
-    root[QStringLiteral("limiter")] = loop.limiter;  // seit Fassung 11, immer geschrieben
-    root[QStringLiteral("tempo")] = tempoAlsJson(loop.tempo);  // seit Fassung 20, immer geschrieben
-    // die Tags: nur, was gesetzt ist — ein Loop ohne Tags traegt den Block nicht
+    root[QStringLiteral("limiter")] = loop.limiter;  // since version 11, always written
+    root[QStringLiteral("tempo")] = tempoAlsJson(loop.tempo);  // since version 20, always written
+    // the tags: only what is set — a loop without tags does not carry the block
     QJsonObject tags;
     const auto tag = [&tags](const char* name, const QString& value) {
         if (!value.isEmpty()) tags[QLatin1String(name)] = value;
@@ -1554,28 +1554,28 @@ QJsonObject alsJson(const Loop& loop, const QString& baseFolder)
         o[QStringLiteral("bars")] = m.bars;
         if (m.art == PatternKind::Wave)
         {
-            // seit Fassung 16, alle Felder immer — ohne Swing offset (RS1-1 a)
+            // since version 16, all fields always — without a swing offset (RS1-1 a)
             o[QStringLiteral("kind")] = kArtWave;
             pattern.append(waveAlsJson(m, baseFolder, o));
             continue;
         }
-        o[QStringLiteral("swingOffset")] = m.swingOffset;  // seit Fassung 15, immer
+        o[QStringLiteral("swingOffset")] = m.swingOffset;  // since version 15, always
         if (m.art == PatternKind::Instrument)
         {
             o[QStringLiteral("kind")] = kArtInstrument;
-            // ein mitgeliefertes beim Namen, eine eigene Datei beim Pfad — wie ein Sample
+            // a bundled one by name, an own file by path — like a sample
             o[QStringLiteral("instrument")] =
                 isInstrumentFile(m.instrument) ? forFile(m.instrument, baseFolder) : m.instrument;
             o[QStringLiteral("volume")] = m.loudness;
             o[QStringLiteral("pan")] = m.pan;
             o[QStringLiteral("mute")] = m.muted;
-            // je Note eine Zeile: Schritt, Laenge, Tonhoehe, Lautstaerke — seit
-            // Fassung 8 als fuenfter Wert die Saite, nur wenn die Note eine traegt;
-            // seit Fassung 9 als sechster die Artikulationen (die Saite dann als −1),
-            // seit Fassung 10 als siebter der Bend (Saite und Artikulationen dann davor);
-            // seit Fassung 14 als achter bis zehnter Stimme, Versatz des Anfangs, Versatz des
-            // Endes — nur wenn einer davon gesetzt ist (alles davor dann ausgeschrieben). Die
-            // Zeile traegt, was die Note braucht; „keine Stimme, auf dem Raster“ aendert sich nie
+            // one line per note: step, length, pitch, volume — since
+            // version 8 the string as the fifth value, only if the note carries one;
+            // since version 9 the articulations as the sixth (the string then as −1),
+            // since version 10 the bend as the seventh (string and articulations then before it);
+            // since version 14 as the eighth to tenth voice, offset of the start, offset of the
+            // end — only if one of them is set (everything before it then written out). The
+            // line carries what the note needs; "no voice, on the grid" never changes
             QJsonArray notes;
             for (const Note& note : m.notes)
             {
@@ -1594,11 +1594,11 @@ QJsonObject alsJson(const Loop& loop, const QString& baseFolder)
                 notes.append(row);
             }
             o[QStringLiteral("notes")] = notes;
-            o[QStringLiteral("voices")] = QJsonArray::fromStringList(m.voices);  // seit Fassung 14, immer
-            // seit Fassung 8; Per chord ist die Vorgabe und steht nicht da
+            o[QStringLiteral("voices")] = QJsonArray::fromStringList(m.voices);  // since version 14, always
+            // since version 8; Per chord is the default and is not written
             if (m.stringChoice != StringChoice::PerSound)
                 o[QStringLiteral("stringChoice")] = stringChoiceName(m.stringChoice);
-            // seit Fassung 9, immer (S-W11 a): die Datei klingt gleich, wie immer die Vorgabe spaeter lautet
+            // since version 9, always (S-W11 a): the file sounds the same whatever the default will be later
             o[QStringLiteral("strum")] = strumAlsJson(m.strum);
             if (!m.strokes.empty())
             {
@@ -1612,12 +1612,12 @@ QJsonObject alsJson(const Loop& loop, const QString& baseFolder)
                 }
                 o[QStringLiteral("strokes")] = strokes;
             }
-            o[QStringLiteral("lanes")] = timeLanesToJson(m.timeLanes);  // seit Fassung 12, immer
-            // 34m-10f-3 (LV1 a): die Lunge, seit Fassung 22 immer
+            o[QStringLiteral("lanes")] = timeLanesToJson(m.timeLanes);  // since version 12, always
+            // 34m-10f-3 (LV1 a): the lungs, always since version 22
             o[QStringLiteral("lungs")] = QJsonObject{{QStringLiteral("on"), m.lungs.an},
                                                      {QStringLiteral("capacity"), m.lungs.airSupplyL},
                                                      {QStringLiteral("dynamicScale"), m.lungs.scaleFactor}};
-            o[QStringLiteral("spread")] = m.spread;  // 34m-10f-5 (ST1 a): seit Fassung 22 immer
+            o[QStringLiteral("spread")] = m.spread;  // 34m-10f-5 (ST1 a): always since version 22
             pattern.append(o);
             continue;
         }
@@ -1635,19 +1635,19 @@ QJsonObject alsJson(const Loop& loop, const QString& baseFolder)
             s[QStringLiteral("mute")] = lane.muted;
             if (!lane.instrument.isEmpty())
             {
-                // seit Fassung 4; `sound` bleibt daneben stehen — ein aelteres Programm spielt dann den
+                // since version 4; `sound` stays next to it — an older program then plays that one
                 s[QStringLiteral("instrument")] =
                     isInstrumentFile(lane.instrument) ? forFile(lane.instrument, baseFolder) : lane.instrument;
                 s[QStringLiteral("note")] = lane.height;
                 s[QStringLiteral("length")] = lane.durationMs;
-                s[QStringLiteral("coreTracks")] = coreLanesToJson(lane.coreTracks);  // seit Fassung 18, immer geschrieben
+                s[QStringLiteral("coreTracks")] = coreLanesToJson(lane.coreTracks);  // since version 18, always written
             }
-            // seit S123 (Entscheid K1 a): freiwillig, ein aelteres Programm liest es nicht
+            // since S123 (decision K1 a): optional, an older program does not read it
             if (!lane.role.isEmpty()) s[QStringLiteral("role")] = lane.role;
             lanes.append(s);
         }
         o[QStringLiteral("tracks")] = lanes;
-        // seit S123 (Entscheid K4 a): das zuletzt angewendete Kit, freiwillig
+        // since S123 (decision K4 a): the kit applied most recently, optional
         if (!m.kit.isEmpty())
             o[QStringLiteral("kit")] = m.kit.endsWith(kKitExtension, Qt::CaseInsensitive) ? forFile(m.kit, baseFolder) : m.kit;
         QJsonArray rows;
@@ -1668,8 +1668,8 @@ QJsonObject alsJson(const Loop& loop, const QString& baseFolder)
         QJsonObject k;
         k[QStringLiteral("name")] = channel.name;
         k[QStringLiteral("enabled")] = channel.an;
-        k[QStringLiteral("gain")] = channel.gainDb;  // seit Fassung 11, immer geschrieben
-        k[QStringLiteral("id")] = channel.id;   // seit Fassung 17, immer geschrieben
+        k[QStringLiteral("gain")] = channel.gainDb;  // since version 11, always written
+        k[QStringLiteral("id")] = channel.id;   // since version 17, always written
         QJsonArray clips;
         for (const LoopClip& clip : channel.clips)
         {
@@ -1678,9 +1678,9 @@ QJsonObject alsJson(const Loop& loop, const QString& baseFolder)
             c[QStringLiteral("start")] = clip.startBar;
             c[QStringLiteral("repeat")] = clip.repeats;
             if (!clip.effects.series.empty()) c[QStringLiteral("path")] = chainToJson(clip.effects);
-            if (!clip.effectsOn) c[QStringLiteral("fxOn")] = false;  // seit Fassung 7
-            c[QStringLiteral("expression")] = pointsToJson(clip.expression);  // seit Fassung 12, immer
-            c[QStringLiteral("frozen")] = clip.frozen;                         // seit Fassung 13, immer
+            if (!clip.effectsOn) c[QStringLiteral("fxOn")] = false;  // since version 7
+            c[QStringLiteral("expression")] = pointsToJson(clip.expression);  // since version 12, always
+            c[QStringLiteral("frozen")] = clip.frozen;                         // since version 13, always
             clips.append(c);
         }
         k[QStringLiteral("clips")] = clips;
@@ -1704,8 +1704,8 @@ bool fromJson(const QJsonObject& root, Loop& loop, const QString& baseFolder, QS
     fresh.stepsPerBeat = root.value(QStringLiteral("stepsPerBeat")).toInt(fresh.stepsPerBeat);
     fresh.swing = root.value(QStringLiteral("swing")).toDouble(fresh.swing);
     fresh.loudness = root.value(QStringLiteral("volume")).toDouble(fresh.loudness);
-    fresh.limiter = root.value(QStringLiteral("limiter")).toBool(true);  // seit Fassung 11; fehlt es: an
-    fresh.tempo = tempoFromJson(root.value(QStringLiteral("tempo")).toArray());  // seit Fassung 20; fehlt sie: fest
+    fresh.limiter = root.value(QStringLiteral("limiter")).toBool(true);  // since version 11; if it is missing: on
+    fresh.tempo = tempoFromJson(root.value(QStringLiteral("tempo")).toArray());  // since version 20; if it is missing: fixed
     const QJsonObject tags = root.value(QStringLiteral("tags")).toObject();
     fresh.tags.title = tags.value(QStringLiteral("title")).toString();
     fresh.tags.artist = tags.value(QStringLiteral("artist")).toString();
@@ -1720,8 +1720,8 @@ bool fromJson(const QJsonObject& root, Loop& loop, const QString& baseFolder, QS
         const QJsonObject o = mv.toObject();
         Pattern m;
         m.name = o.value(QStringLiteral("name")).toString();
-        // eine Art, die diese Fassung nicht kennt: das Muster bleibt weg,
-        // seine Clips meldet `richte`
+        // a kind this version does not know: the pattern is left out,
+        // its clips are reported by `sanitize`
         const QString art = o.value(QStringLiteral("kind")).toString(kArtDrumkit);
         if (art != kArtDrumkit && art != kArtInstrument && art != kArtWave)
         {
@@ -1730,14 +1730,15 @@ bool fromJson(const QJsonObject& root, Loop& loop, const QString& baseFolder, QS
             continue;
         }
         m.bars = o.value(QStringLiteral("bars")).toInt(kBarsNew);
-        if (art == kArtWave)  // seit Fassung 16
+        if (art == kArtWave)  // since version 16
         {
             m.art = PatternKind::Wave;
             waveFromJson(o, m, baseFolder, report);
             fresh.pattern.push_back(std::move(m));
             continue;
         }
-        m.swingOffset = o.value(QStringLiteral("swingOffset")).toDouble(0.0);  // seit Fassung 15; fehlt es: wie der Loop
+        m.swingOffset = o.value(QStringLiteral("swingOffset")).toDouble(0.0);  // since version 15; if it is missing: like
+                                                                               // the loop
         if (art == kArtInstrument)
         {
             m.art = PatternKind::Instrument;
@@ -1764,19 +1765,19 @@ bool fromJson(const QJsonObject& root, Loop& loop, const QString& baseFolder, QS
                 note.length = values[1].toInt(1);
                 note.height = values[2].toInt(60);
                 note.loudness = values.size() > 3 ? values[3].toDouble(1.0) : 1.0;
-                note.stringIndex = values.size() > 4 ? values[4].toInt(-1) : -1;  // seit Fassung 8
-                note.articulations = values.size() > 5 ? values[5].toInt(0) : 0;  // seit Fassung 9
-                if (values.size() > 6) note.bend = bendFromJson(values[6].toArray());  // seit Fassung 10
-                // seit Fassung 14; fehlen sie: keine Stimme, auf dem Raster
+                note.stringIndex = values.size() > 4 ? values[4].toInt(-1) : -1;  // since version 8
+                note.articulations = values.size() > 5 ? values[5].toInt(0) : 0;  // since version 9
+                if (values.size() > 6) note.bend = bendFromJson(values[6].toArray());  // since version 10
+                // since version 14; if they are missing: no voice, on the grid
                 note.voice = values.size() > 7 ? values[7].toInt(0) : 0;
                 note.startOffset = values.size() > 8 ? values[8].toDouble(0.0) : 0.0;
                 note.endOffset = values.size() > 9 ? values[9].toDouble(0.0) : 0.0;
                 m.notes.push_back(std::move(note));
             }
-            for (const QJsonValue& name : o.value(QStringLiteral("voices")).toArray())  // seit Fassung 14
+            for (const QJsonValue& name : o.value(QStringLiteral("voices")).toArray())  // since version 14
                 m.voices.append(name.toString());
             m.stringChoice = stringChoiceFromName(o.value(QStringLiteral("stringChoice")).toString());
-            // seit Fassung 9; fehlt es, gilt die Vorgabe
+            // since version 9; if it is missing, the default applies
             m.strum = strumFromJson(o.value(QStringLiteral("strum")).toObject());
             for (const QJsonValue& av : o.value(QStringLiteral("strokes")).toArray())
             {
@@ -1787,14 +1788,14 @@ bool fromJson(const QJsonObject& root, Loop& loop, const QString& baseFolder, QS
                 stroke.spreadMs = a.value(QStringLiteral("spread")).toDouble(-1.0);
                 m.strokes.push_back(stroke);
             }
-            // seit Fassung 12; fehlt es, gelten die Vorgaben des Instruments
+            // since version 12; if it is missing, the defaults of the instrument apply
             m.timeLanes = timeLanesFromJson(o.value(QStringLiteral("lanes")).toObject());
-            // 34m-10f-3: seit Fassung 22; davor ohne Lunge
+            // 34m-10f-3: since version 22; before that without lungs
             const QJsonObject lungs = o.value(QStringLiteral("lungs")).toObject();
             m.lungs.an = lungs.value(QStringLiteral("on")).toBool(false);
             m.lungs.airSupplyL = lungs.value(QStringLiteral("capacity")).toDouble(kLungsDefaultL);
             m.lungs.scaleFactor = lungs.value(QStringLiteral("dynamicScale")).toDouble(1.0);
-            m.spread = o.value(QStringLiteral("spread")).toBool(false);  // 34m-10f-5: fehlt es, ohne Streuung
+            m.spread = o.value(QStringLiteral("spread")).toBool(false);  // 34m-10f-5: if it is missing, without spread
             fresh.pattern.push_back(std::move(m));
             continue;
         }
@@ -1808,18 +1809,18 @@ bool fromJson(const QJsonObject& root, Loop& loop, const QString& baseFolder, QS
             lane.loudness = s.value(QStringLiteral("volume")).toDouble(1.0);
             lane.pan = s.value(QStringLiteral("pan")).toDouble(0.0);
             lane.muted = s.value(QStringLiteral("mute")).toBool(false);
-            // seit Fassung 4: ein Instrument mit Note und Laenge
+            // since version 4: an instrument with note and length
             lane.instrument = s.value(QStringLiteral("instrument")).toString();
             if (isInstrumentFile(lane.instrument)) lane.instrument = fromFile(lane.instrument, baseFolder);
             lane.height = std::clamp(s.value(QStringLiteral("note")).toInt(lane.height), 0, 127);
             lane.durationMs = std::clamp(s.value(QStringLiteral("length")).toInt(lane.durationMs), kTrackDurationMinMs, kTrackDurationMaxMs);
-            // seit Fassung 18 (Stufe 34h-5): die Spielweise des Instruments; davor gibt es keine
+            // since version 18 (stage 34h-5): the articulation of the instrument; before that there is none
             if (!lane.instrument.isEmpty()) lane.coreTracks = coreLanesFromJson(s.value(QStringLiteral("coreTracks")).toObject());
-            // seit S123: die Rolle im Kit, so wie sie dasteht (geprueft wird sie beim Kitwechsel, DrumKit.hpp)
+            // since S123: the role in the kit, as it is (it is checked when the kit is changed, DrumKit.hpp)
             lane.role = s.value(QStringLiteral("role")).toString().trimmed().toLower();
             if (report != nullptr)
             {
-                // was fehlt, steht im Bericht — fuer den Klang nur, wenn die Spur ihn auch spielt
+                // what is missing is in the report — for the sound only if the track actually plays it
                 QString row;
                 if (!lane.instrument.isEmpty())
                 {
@@ -1838,7 +1839,7 @@ bool fromJson(const QJsonObject& root, Loop& loop, const QString& baseFolder, QS
             for (const QJsonValue& value : zv.toArray()) row.push_back(value.toDouble());
             m.rows.push_back(std::move(row));
         }
-        // seit S123: das zuletzt angewendete Kit
+        // since S123: the kit applied most recently
         m.kit = o.value(QStringLiteral("kit")).toString();
         if (m.kit.endsWith(kKitExtension, Qt::CaseInsensitive)) m.kit = fromFile(m.kit, baseFolder);
         fresh.pattern.push_back(std::move(m));
@@ -1850,9 +1851,9 @@ bool fromJson(const QJsonObject& root, Loop& loop, const QString& baseFolder, QS
         Channel channel;
         channel.name = k.value(QStringLiteral("name")).toString();
         channel.an = k.value(QStringLiteral("enabled")).toBool(true);
-        // seit Fassung 11; fehlt es: 0 dB
+        // since version 11; if it is missing: 0 dB
         channel.gainDb = std::clamp(k.value(QStringLiteral("gain")).toDouble(0.0), kChannelGainMinDb, kChannelGainMaxDb);
-        channel.id = k.value(QStringLiteral("id")).toInt(0);  // seit Fassung 17; fehlt es: `richte` vergibt
+        channel.id = k.value(QStringLiteral("id")).toInt(0);  // since version 17; if it is missing: `sanitize` assigns it
         for (const QJsonValue& cv : k.value(QStringLiteral("clips")).toArray())
         {
             const QJsonObject c = cv.toObject();
@@ -1861,9 +1862,9 @@ bool fromJson(const QJsonObject& root, Loop& loop, const QString& baseFolder, QS
             clip.startBar = c.value(QStringLiteral("start")).toInt(0);
             clip.repeats = c.value(QStringLiteral("repeat")).toInt(1);
             clip.effectsOn = c.value(QStringLiteral("fxOn")).toBool(true);
-            clip.expression = pointsFromJson(c.value(QStringLiteral("expression")).toArray());  // seit Fassung 12
-            clip.frozen = c.value(QStringLiteral("frozen")).toString();  // seit Fassung 13; fehlt es: nicht eingefroren
-            // seit Fassung 5 die Reihe `path`; davor die drei festen `effects`
+            clip.expression = pointsFromJson(c.value(QStringLiteral("expression")).toArray());  // since version 12
+            clip.frozen = c.value(QStringLiteral("frozen")).toString();  // since version 13; if it is missing: not frozen
+            // since version 5 the chain `path`; before that the three fixed `effects`
             if (const QJsonValue series = c.value(QStringLiteral("path")); series.isArray())
                 clip.effects = chainFromJson(series.toArray(), report);
             else
@@ -1873,8 +1874,8 @@ bool fromJson(const QJsonObject& root, Loop& loop, const QString& baseFolder, QS
         fresh.channels.push_back(std::move(channel));
     }
 
-    // bis Fassung 18 galt vor dem ersten Punkt einer Kurve ihr Wert und ein Pedal als Stufe —
-    // seit 19 die Vorgabe und eine Linie (SV1 a, SV2 a, SPT-1): umgestellt, so klingt die Datei gleich
+    // up to version 18, before the first point of a curve its value applied, and a pedal as a step —
+    // since 19 the default and a line (SV1 a, SV2 a, SPT-1): converted, so that the file sounds the same
     if (version < 19)
     {
         for (Pattern& m : fresh.pattern) timeLanesBeforeVersion19(m.timeLanes);

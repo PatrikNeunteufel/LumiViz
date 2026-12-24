@@ -1,6 +1,6 @@
 /**
- * @file KoerperBauplan.cpp
- * @brief Die Datei `.lvinstbodyplan` (Stufe 31c-1, BM3 a; Fassung 2 mit Hoerorten seit 31c-5a, BM6 a)
+ * @file BodyBuildPlan.cpp
+ * @brief The file `.lvinstbodyplan` (stage 31c-1, BM3 a; version 2 with listening points since 31c-5a, BM6 a)
  */
 
 #include "loop/BodyBuildPlan.hpp"
@@ -74,7 +74,7 @@ bool lineFromJson(const QJsonValue& v, std::vector<Point2>& line)
 
 QJsonArray numbersToJson(const std::vector<double>& numbers)
 {
-    // NaN kennt JSON nicht: es steht als null in der Datei
+    // JSON does not know NaN: it is null in the file
     QJsonArray a;
     for (const double z : numbers) a.append(std::isnan(z) ? QJsonValue() : QJsonValue(z));
     return a;
@@ -195,7 +195,7 @@ QJsonObject alsJson(const BuildPlan& plan)
     {
         points.append(QJsonObject{
             {QStringLiteral("key"), s.key},
-            {QStringLiteral("bridge"), s.bridge},  // seit Fassung 12 (GZ12 a), immer geschrieben
+            {QStringLiteral("bridge"), s.bridge},  // since version 12 (GZ12 a), always written
             {QStringLiteral("x"), s.place.x},
             {QStringLiteral("y"), s.place.y},
             {QStringLiteral("source"), text(s.source)},
@@ -224,14 +224,14 @@ QJsonObject alsJson(const BuildPlan& plan)
             {QStringLiteral("z"), o.height},
             {QStringLiteral("area"), o.area},
             {QStringLiteral("lipLength"), o.lip},
-            {QStringLiteral("length"), o.length},  // seit Fassung 11 (KQ71 a), immer geschrieben
+            {QStringLiteral("length"), o.length},  // since version 11 (KQ71 a), always written
             {QStringLiteral("source"), text(o.source)},
         });
     }
     QJsonArray crossSections;
     for (const body::CrossSection& q : plan.cavity.tube.crossSections)
         crossSections.append(QJsonObject{{QStringLiteral("y"), q.y}, {QStringLiteral("area"), q.area}});
-    // seit Fassung 11 (KQ71 a): der innere Verlust, gemessen mit den Oeffnungen `openings` offen
+    // since version 11 (KQ71 a): the inner loss, measured with the openings `openings` open
     QJsonArray innerOpen, innerPoints;
     for (const int i : plan.cavity.inner.open) innerOpen.append(i);
     for (const body::QFactorPoint& g : plan.cavity.inner.points)
@@ -276,14 +276,14 @@ QJsonObject alsJson(const BuildPlan& plan)
              {QStringLiteral("outline"), lineToJson(p.outline)},
              {QStringLiteral("thickness"), p.thickness},
              {QStringLiteral("thicknessGrid"), gridToJson(p.thicknessGrid)},
-             // seit Fassung 4 (KQ7 a), immer geschrieben
+             // since version 4 (KQ7 a), always written
              {QStringLiteral("holes"), holes},
          }},
         {QStringLiteral("ribs"), ribsToJson(plan.ribs)},
         {QStringLiteral("bridges"), ribsToJson(plan.bridges)},
         {QStringLiteral("bridgePoints"), points},
         {QStringLiteral("listeningPoints"), listeningPoints},
-        // seit Fassung 3 (HU4 a, HU4-1 a), immer geschrieben
+        // since version 3 (HU4 a, HU4-1 a), always written
         {QStringLiteral("backside"),
          QJsonObject{
              {QStringLiteral("rimDepth"), plan.backSide.rimDepth},
@@ -298,16 +298,16 @@ QJsonObject alsJson(const BuildPlan& plan)
              {QStringLiteral("law"), QStringLiteral("alpha(f) = a f^2 + b f + c in 1/s, f in Hz; eta = alpha / (2 pi f)")},
              {QStringLiteral("source"), text(plan.damping.source)},
          }},
-        // seit Fassung 4 (F-K1 a, KQ8 a), immer geschrieben
+        // since version 4 (F-K1 a, KQ8 a), always written
         {QStringLiteral("cavity"),
          QJsonObject{
              {QStringLiteral("volume"), plan.cavity.volumeM3},
              {QStringLiteral("endCorrection"), plan.cavity.mouthOpening},
              {QStringLiteral("q"), plan.cavity.qFactor},
              {QStringLiteral("source"), text(plan.cavity.source)},
-             // seit Fassung 5 (KQ17 a), immer geschrieben
+             // since version 5 (KQ17 a), always written
              {QStringLiteral("openings"), openings},
-             // seit Fassung 10 (KQ59 a, KQ61 a, KQ63 a), immer geschrieben
+             // since version 10 (KQ59 a, KQ61 a, KQ63 a), always written
              {QStringLiteral("kind"), plan.cavity.art == body::CavityKind::Tube ? QStringLiteral("tube") : QStringLiteral("singlePressure")},
              {QStringLiteral("tube"),
               QJsonObject{
@@ -315,7 +315,7 @@ QJsonObject alsJson(const BuildPlan& plan)
                   {QStringLiteral("q"), plan.cavity.tube.qFactor},
                   {QStringLiteral("source"), text(plan.cavity.tube.source)},
               }},
-             // seit Fassung 11 (KQ71 a), immer geschrieben
+             // since version 11 (KQ71 a), always written
              {QStringLiteral("openingModel"),
               plan.cavity.model == body::OpeningModel::Geometry ? QStringLiteral("geometry") : QStringLiteral("endCorrection")},
              {QStringLiteral("surroundings"),
@@ -327,19 +327,19 @@ QJsonObject alsJson(const BuildPlan& plan)
                   {QStringLiteral("source"), text(plan.cavity.inner.source)},
               }},
          }},
-        // seit Fassung 6 (KQ18 a), immer geschrieben
+        // since version 6 (KQ18 a), always written
         {QStringLiteral("rim"),
          QJsonObject{
              {QStringLiteral("support"), plan.rim.isElastic() ? QStringLiteral("elastic") : QStringLiteral("clamped")},
              {QStringLiteral("rotationalStiffness"), plan.rim.torsionSpring},
              {QStringLiteral("source"), text(plan.rim.source)},
-             // seit Fassung 7 (KQ20 a), immer geschrieben
+             // since version 7 (KQ20 a), always written
              {QStringLiteral("sections"), sections},
          }},
-        // seit Fassung 8 (KQ31-1 a), immer geschrieben
+        // since version 8 (KQ31-1 a), always written
         {QStringLiteral("barOverlap"), plan.ribStacking == body::RibStacking::Add ? QStringLiteral("add")
                                                                                                            : QStringLiteral("first")},
-        // seit Fassung 9 (KQ46 a, KQ49 a), immer geschrieben: Federn an Punkten, N/m gegen w
+        // since version 9 (KQ46 a, KQ49 a), always written: springs at points, N/m against w
         {QStringLiteral("pointSprings"), pointSprings},
     };
 }
@@ -364,7 +364,7 @@ bool fromJson(const QJsonObject& root, BuildPlan& plan, bool* tooNew)
     if (!lineFromJson(plate.value(QStringLiteral("outline")), fresh.plate.outline)) return false;
     fresh.plate.thickness = plate.value(QStringLiteral("thickness")).toDouble();
     fresh.plate.thicknessGrid = gridFromJson(plate.value(QStringLiteral("thicknessGrid")).toObject());
-    // seit Fassung 4 (KQ7 a); fehlt die Liste, hat die Platte keine Loecher
+    // since version 4 (KQ7 a); if the list is missing, the plate has no holes
     for (const QJsonValue& e : plate.value(QStringLiteral("holes")).toArray())
     {
         std::vector<Point2> hole;
@@ -379,9 +379,10 @@ bool fromJson(const QJsonObject& root, BuildPlan& plan, bool* tooNew)
         fresh.bridgePoints.push_back({o.value(QStringLiteral("key")).toInt(),
                                   {o.value(QStringLiteral("x")).toDouble(), o.value(QStringLiteral("y")).toDouble()},
                                   text(o.value(QStringLiteral("source"))),
-                                  o.value(QStringLiteral("bridge")).toInt()});  // seit Fassung 12; davor der Hauptsteg
+                                  o.value(QStringLiteral("bridge")).toInt()});  // since version 12; before that the main
+                                                                                // bridge
     }
-    // seit Fassung 2; in Fassung 1 fehlt die Liste — dann keine Hoerorte
+    // since version 2; in version 1 the list is missing — then no listening points
     for (const QJsonValue& e : root.value(QStringLiteral("listeningPoints")).toArray())
     {
         const QJsonObject o = e.toObject();
@@ -390,12 +391,12 @@ bool fromJson(const QJsonObject& root, BuildPlan& plan, bool* tooNew)
                                 o.value(QStringLiteral("z")).toDouble(),
                                 text(o.value(QStringLiteral("source")))});
     }
-    // seit Fassung 3; fehlt der Block, bleibt die Rueckseite aus (Schallwand wie bis Fassung 2)
+    // since version 3; if the block is missing, the back side is left out (baffle as up to version 2)
     const QJsonObject back = root.value(QStringLiteral("backside")).toObject();
     fresh.backSide.rimDepth = back.value(QStringLiteral("rimDepth")).toDouble();
     fresh.backSide.shadowHz = back.value(QStringLiteral("shadowHz")).toDouble();
     fresh.backSide.source = text(back.value(QStringLiteral("source")));
-    // seit Fassung 3 (HU4-1 a); fehlt der Block, gilt RT-0425 Gl. 1 mit c = 0 wie bis Fassung 2
+    // since version 3 (HU4-1 a); if the block is missing, RT-0425 eq. 1 applies with c = 0 as up to version 2
     if (root.contains(QStringLiteral("damping")))
     {
         const QJsonObject d = root.value(QStringLiteral("damping")).toObject();
@@ -405,7 +406,7 @@ bool fromJson(const QJsonObject& root, BuildPlan& plan, bool* tooNew)
         fresh.damping.c = d.value(QStringLiteral("c")).toDouble(defaultValue.c);
         fresh.damping.source = text(d.value(QStringLiteral("source")));
     }
-    // seit Fassung 4 (F-K1 a); fehlt der Block, gibt es keinen Hohlraum (die Platte allein wie bis Fassung 3)
+    // since version 4 (F-K1 a); if the block is missing, there is no cavity (the plate alone as up to version 3)
     if (root.contains(QStringLiteral("cavity")))
     {
         const QJsonObject c = root.value(QStringLiteral("cavity")).toObject();
@@ -414,7 +415,7 @@ bool fromJson(const QJsonObject& root, BuildPlan& plan, bool* tooNew)
         fresh.cavity.mouthOpening = c.value(QStringLiteral("endCorrection")).toDouble(defaultValue.mouthOpening);
         fresh.cavity.qFactor = c.value(QStringLiteral("q")).toDouble(defaultValue.qFactor);
         fresh.cavity.source = text(c.value(QStringLiteral("source")));
-        // seit Fassung 5 (KQ17 a); fehlt die Liste, tritt die Luft nur durch die Loecher der Platte
+        // since version 5 (KQ17 a); if the list is missing, the air passes only through the holes of the plate
         for (const QJsonValue& e : c.value(QStringLiteral("openings")).toArray())
         {
             const QJsonObject o = e.toObject();
@@ -423,11 +424,12 @@ bool fromJson(const QJsonObject& root, BuildPlan& plan, bool* tooNew)
             oe.height = o.value(QStringLiteral("z")).toDouble();
             oe.area = o.value(QStringLiteral("area")).toDouble();
             oe.lip = o.value(QStringLiteral("lipLength")).toDouble();
-            oe.length = o.value(QStringLiteral("length")).toDouble();  // seit Fassung 11 (KQ71 a); davor 0
+            oe.length = o.value(QStringLiteral("length")).toDouble();  // since version 11 (KQ71 a); before that 0
             oe.source = text(o.value(QStringLiteral("source")));
             fresh.cavity.openings.push_back(std::move(oe));
         }
-        // seit Fassung 10 (KQ59 a); fehlt das Feld, ein Druck wie bis Fassung 9. Eine unbekannte Art: nicht raten
+        // since version 10 (KQ59 a); if the field is missing, one pressure as up to version 9. An unknown kind: do not
+        // guess
         const QString art = c.value(QStringLiteral("kind")).toString(QStringLiteral("singlePressure"));
         if (art == QLatin1String("tube")) fresh.cavity.art = body::CavityKind::Tube;
         else if (art != QLatin1String("singlePressure")) return false;
@@ -439,8 +441,8 @@ bool fromJson(const QJsonObject& root, BuildPlan& plan, bool* tooNew)
             const QJsonObject o = e.toObject();
             fresh.cavity.tube.crossSections.push_back({o.value(QStringLiteral("y")).toDouble(), o.value(QStringLiteral("area")).toDouble()});
         }
-        // seit Fassung 11 (KQ71 a); fehlen die Felder, Muendungskorrektur und Gueten wie bis Fassung 10. Unbekannte
-        // Werte: nicht raten
+        // since version 11 (KQ71 a); if the fields are missing, end correction and Q factors as up to version 10. Unknown
+        // values: do not guess
         const QString model = c.value(QStringLiteral("openingModel")).toString(QStringLiteral("endCorrection"));
         if (model == QLatin1String("geometry")) fresh.cavity.model = body::OpeningModel::Geometry;
         else if (model != QLatin1String("endCorrection")) return false;
@@ -456,16 +458,16 @@ bool fromJson(const QJsonObject& root, BuildPlan& plan, bool* tooNew)
         }
         fresh.cavity.inner.source = text(inner.value(QStringLiteral("source")));
     }
-    // seit Fassung 6 (KQ18 a); fehlt der Block, ist der Rand eingespannt wie bis Fassung 5
+    // since version 6 (KQ18 a); if the block is missing, the rim is clamped as up to version 5
     if (root.contains(QStringLiteral("rim")))
     {
         const QJsonObject r = root.value(QStringLiteral("rim")).toObject();
         const QString support = r.value(QStringLiteral("support")).toString();
         if (support == QLatin1String("elastic")) fresh.rim.support = body::Rim::Support::Elastic;
-        else if (support != QLatin1String("clamped")) return false;  // ein unbekannter Halt: nicht raten
+        else if (support != QLatin1String("clamped")) return false;  // an unknown support: do not guess
         fresh.rim.torsionSpring = r.value(QStringLiteral("rotationalStiffness")).toDouble();
         fresh.rim.source = text(r.value(QStringLiteral("source")));
-        // seit Fassung 7 (KQ20 a); fehlt die Liste, traegt der ganze Rand den einen Halt
+        // since version 7 (KQ20 a); if the list is missing, the whole rim has the one support
         for (const QJsonValue& e : r.value(QStringLiteral("sections")).toArray())
         {
             const QJsonObject o = e.toObject();
@@ -481,14 +483,14 @@ bool fromJson(const QJsonObject& root, BuildPlan& plan, bool* tooNew)
             fresh.rim.sections.push_back(std::move(a));
         }
     }
-    // seit Fassung 8 (KQ31-1 a); fehlt das Feld, zaehlt nur die erste Leiste wie bis Fassung 7
+    // since version 8 (KQ31-1 a); if the field is missing, only the first rib counts as up to version 7
     if (root.contains(QStringLiteral("barOverlap")))
     {
         const QString art = root.value(QStringLiteral("barOverlap")).toString();
         if (art == QLatin1String("add")) fresh.ribStacking = body::RibStacking::Add;
-        else if (art != QLatin1String("first")) return false;  // eine unbekannte Art: nicht raten
+        else if (art != QLatin1String("first")) return false;  // an unknown kind: do not guess
     }
-    // seit Fassung 9 (KQ46 a, KQ49 a); fehlt die Liste, gibt es keine Federn an Punkten
+    // since version 9 (KQ46 a, KQ49 a); if the list is missing, there are no springs at points
     for (const QJsonValue& e : root.value(QStringLiteral("pointSprings")).toArray())
     {
         const QJsonObject o = e.toObject();

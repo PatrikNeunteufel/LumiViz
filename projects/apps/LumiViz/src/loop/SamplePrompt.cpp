@@ -1,6 +1,6 @@
 /**
- * @file SampleFrage.cpp
- * @brief Loop: die Rueckfrage zu einer gewaehlten Tondatei (Entscheid S2 a)
+ * @file SamplePrompt.cpp
+ * @brief Loop: the prompt for a chosen audio file (decision S2 a)
  */
 
 #include "loop/SamplePrompt.hpp"
@@ -27,7 +27,7 @@ QString text(const char* source)
 
 SampleCopy selectSampleCopy(QWidget* parent, const QString& filePath, const QString& withoutCopy, const QString& targetObjectName)
 {
-    // Liegt die Datei schon bei den eigenen Samples, ist nichts zu fragen.
+    // If the file is already among the user samples, there is nothing to ask.
     const bool alreadyOwn = QDir::cleanPath(QFileInfo(filePath).absolutePath())
                                 .compare(QDir::cleanPath(ownSampleFolder()), Qt::CaseInsensitive) == 0;
     if (alreadyOwn) return SampleCopy::Copy;

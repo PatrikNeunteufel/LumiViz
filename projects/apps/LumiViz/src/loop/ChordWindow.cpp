@@ -1,14 +1,14 @@
 /**
- * @file AkkordFenster.cpp
- * @brief Loop: das Fenster *Chords* (Saiten_Konzept.md S-T8 a bis S-T10 a, S-T12 b; Stufe 26e-2, S138)
+ * @file ChordWindow.cpp
+ * @brief Loop: the window *Chords* (Saiten_Konzept.md S-T8 a to S-T10 a, S-T12 b; stage 26e-2, S138)
  */
 
 #include "loop/ChordWindow.hpp"
 
-#include "UI/widgets/Bedienhilfe.hpp"  // fuehreDialogAus: in Tests abfragbar
+#include "UI/widgets/Bedienhilfe.hpp"  // executeDialog: can be intercepted in tests
 #include "loop/ChordDialog.hpp"
 #include "loop/ChordDiagramImage.hpp"
-#include "loop/Instrument.hpp"  // kEigenVorsatz, tonName
+#include "loop/Instrument.hpp"  // kOwnPrefix, toneName
 
 #include <QApplication>
 #include <QButtonGroup>
@@ -73,9 +73,9 @@ QString kindFolder(int rootNote, const QString& art)
     return QStringLiteral("root:%1:%2").arg(rootNote).arg(art);
 }
 
-/// Wo eine Art in der Reihe steht: die Arten der Tabelle in ihrer Reihenfolge,
-/// dahinter alle anderen (Slash, `alt`, `7sg`).
-/// Wo eine Lage eines Voicings in ihrer Gruppe steht: Grundstellung, Umkehrungen, weit.
+/// Where a type stands in the order: the types of the table in their order,
+/// after them all others (slash, `old`, `7sg`).
+/// Where a position of a voicing stands in its group: root position, inversions, open.
 int rankOfPlacement(const Chord& chord)
 {
     static const QStringList kOrder = {QStringLiteral("root"),     QStringLiteral("1st inv."), QStringLiteral("2nd inv."),
@@ -99,7 +99,7 @@ bool kindBefore(const QString& a, const QString& b)
     return ra != rb ? ra < rb : a < b;
 }
 
-/// Der Kopf einer Gruppe: „C major", „C minor", sonst das Akkordsymbol („C7", „C/E").
+/// The header of a group: "C major", "C minor", otherwise the chord symbol ("C7", "C/E").
 QString headerOf(const Chord& chord)
 {
     const QString tone = rootNoteNames().at(chord.rootNote);
@@ -163,7 +163,7 @@ void ChordGallery::arrange()
         y += ((number + columns - 1) / columns) * kCellHeight + 4;
     }
     const int pitch = y + kBorder;
-    if (minimumHeight() != pitch) setMinimumHeight(pitch);  // in der Rolle: so hoch wie der Inhalt
+    if (minimumHeight() != pitch) setMinimumHeight(pitch);  // in the scroll area: as high as the content
 }
 
 QRect ChordGallery::cell(const QString& ref) const
@@ -231,7 +231,7 @@ void ChordGallery::mousePressEvent(QMouseEvent* event)
     const QString ref = refAt(event->position().toPoint());
     m_press = event->position().toPoint();
     m_pressRef = ref;
-    // markiert wird ueber das Fenster (es waehlt und setzt die Verschiebung zurueck)
+    // marking goes through the window (it selects and resets the shift)
     if (!ref.isEmpty()) Q_EMIT clicked(ref);
 }
 
@@ -301,7 +301,7 @@ QButtonGroup* buildPlayingStyleButtons(QWidget* parent, QHBoxLayout* series)
     return group;
 }
 
-// --- das Fenster ---------------------------------------------------------------
+// --- The window ----------------------------------------------------------------
 
 void ChordWindow::setRememberPlayingStyle(bool an)
 {
@@ -313,19 +313,19 @@ ChordWindow::ChordWindow(QWidget* parent) : QWidget(parent, Qt::Window)
     setObjectName(QStringLiteral("chordWindow"));
     setWindowTitle(tr("Chords"));
 
-    // Ctrl+Z / Ctrl+Y: das Fenster ist ein eigenes (wie Instruments, Z1 a)
+    // Ctrl+Z / Ctrl+Y: the window is one of its own (like Instruments, Z1 a)
     auto* back = new QShortcut(QKeySequence::Undo, this);
     connect(back, &QShortcut::activated, this, &ChordWindow::undo);
     auto* before = new QShortcut(QKeySequence::Redo, this);
     connect(before, &QShortcut::activated, this, &ChordWindow::redo);
 
     auto* outer = new QVBoxLayout(this);
-    // A: fuer wen
+    // A: for whom
     m_targetRow = new QLabel(this);
     m_targetRow->setObjectName(QStringLiteral("chordTarget"));
     m_targetRow->setEnabled(false);
     outer->addWidget(m_targetRow);
-    // B: suchen, Art
+    // B: search, type
     m_search = new QLineEdit(this);
     m_search->setObjectName(QStringLiteral("chordSearch"));
     m_search->setPlaceholderText(tr("Search: Cm7, sus, C/E"));
@@ -342,7 +342,7 @@ ChordWindow::ChordWindow(QWidget* parent) : QWidget(parent, Qt::Window)
         series->addWidget(m_art);
         outer->addLayout(series);
     }
-    // C und D: Baum und Galerie
+    // C and D: tree and gallery
     auto* division = new QSplitter(Qt::Horizontal, this);
     m_tree = new QTreeWidget(division);
     m_tree->setObjectName(QStringLiteral("chordFolders"));
@@ -361,7 +361,7 @@ ChordWindow::ChordWindow(QWidget* parent) : QWidget(parent, Qt::Window)
     division->setSizes({170, 470});
     outer->addWidget(division, 1);
 
-    // E, F, G: die Leiste
+    // E, F, G: the bar
     auto* bar = new QHBoxLayout;
     m_field = new ChordDiagramField(this);
     m_field->setFixedSize(120, 140);
@@ -439,7 +439,7 @@ ChordWindow::ChordWindow(QWidget* parent) : QWidget(parent, Qt::Window)
         right->addLayout(playRow);
     }
     {
-        // H (Stufe 26e-3): eigene Griffbilder
+        // H (stage 26e-3): the user's own chord diagrams
         auto* own = new QHBoxLayout;
         m_new = new QPushButton(tr("New..."), this);
         m_new->setObjectName(QStringLiteral("chordNew"));
@@ -485,7 +485,7 @@ ChordWindow::ChordWindow(QWidget* parent) : QWidget(parent, Qt::Window)
     connect(m_art, &QComboBox::activated, this, [this] { showGallery(); });
     connect(m_tree, &QTreeWidget::currentItemChanged, this, [this] { showGallery(); });
     connect(m_gallery, &ChordGallery::clicked, this, [this](const QString& ref) {
-        // ein anderes Bild: waehlen, die Verschiebung beginnt bei 0; dasselbe behaelt sie
+        // a different image: select, the shift starts at 0; the same one keeps it
         if (ref != selected()) (void)select(ref);
         (void)audition();
     });
@@ -507,7 +507,7 @@ ChordWindow::ChordWindow(QWidget* parent) : QWidget(parent, Qt::Window)
 void ChordWindow::setTarget(const QString& pattern, const QString& instrumentTitle, const StringSet& strings,
                               const Strum& strum, int stepsPerBeat, int octaveStart)
 {
-    // seit 34k-8f auch, wenn sich die Grenze der Buende ueber dem Capo aendert (ein Instrument des Kerns)
+    // since 34k-8f also when the limit of the frets above the capo changes (an instrument of the core)
     const bool otherTuning = strings.openNote != m_strings.openNote || octaveStart != m_octaveStart || highestFret(strings) != highestFret(m_strings);
     m_octaveStart = octaveStart;
     m_gallery->setOctaveStart(octaveStart);
@@ -538,10 +538,10 @@ void ChordWindow::reread()
         m_favorites = settings.value(QLatin1String(kFavorites)).toStringList();
         m_mostRecent = settings.value(QLatin1String(kMostRecent)).toStringList();
     }
-    m_all = bundledChords(m_strings);  // nur die Sammlungen dieser Stimmung (AK1 a)
+    m_all = bundledChords(m_strings);  // only the collections of this tuning (AK1 a)
     for (Chord& own : fittingChords(ownChords(), m_strings)) m_all.push_back(std::move(own));
     {
-        // die Arten, die es zu dieser Stimmung gibt — die Wahl bleibt, wenn es sie noch gibt
+        // the types that exist for this tuning — the selection stays if it still exists
         const QString previous = m_art->currentData().toString();
         std::vector<QString> kinds;
         for (const Chord& a : m_all)
@@ -590,7 +590,7 @@ std::vector<ChordGallery::Group> ChordWindow::groupsOf(const QString& folder) co
             if (const Chord* a = findChord(n); a != nullptr && fits(*a)) g.chords.push_back(*a);
         if (!g.chords.empty()) groups.push_back(std::move(g));
     };
-    // mit Suche ueber alle, gleich welcher Ordner gewaehlt ist
+    // with a search across all, whichever folder is selected
     const bool search = !m_search->text().trimmed().isEmpty();
     if (!search && (folder == kFolderFavorites || folder == kFolderMostRecent))
     {
@@ -599,7 +599,7 @@ std::vector<ChordGallery::Group> ChordWindow::groupsOf(const QString& folder) co
         return groups;
     }
 
-    // sonst nach Grundton und Art, in der Reihenfolge der Arten
+    // otherwise by root note and type, in the order of the types
     const QStringList parts = folder.split(QLatin1Char(':'));
     const int rootNote = parts.size() >= 2 ? parts[1].toInt() : -1;
     const QString kindOnly = parts.size() >= 3 ? parts.mid(2).join(QLatin1Char(':')) : QString();
@@ -671,7 +671,7 @@ void ChordWindow::buildTree()
     }
     const int own = static_cast<int>(std::count_if(m_all.begin(), m_all.end(), [](const Chord& a) { return ownChord(a.name); }));
     entry(new QTreeWidgetItem(m_tree), tr("Your chords (%1)").arg(own), kFolderOwn);
-    // der vorige Ordner, sonst C
+    // the previous folder, otherwise C
     if (!selectFolder(previous) && !selectFolder(rootNoteFolder(0)) && m_tree->topLevelItemCount() > 0)
         m_tree->setCurrentItem(m_tree->topLevelItem(0));
     showGallery();
@@ -713,7 +713,7 @@ void ChordWindow::showGallery()
 
 void ChordWindow::setSearch(const QString& text)
 {
-    m_search->setText(text);  // zeigt ueber textChanged
+    m_search->setText(text);  // shows through textChanged
 }
 
 void ChordWindow::setKind(const QString& art)
@@ -857,11 +857,11 @@ void ChordWindow::startDrag(const QString& ref)
 
 void ChordWindow::showDetail()
 {
-    if (m_use == nullptr) return;  // waehrend des Aufbaus
+    if (m_use == nullptr) return;  // during construction
     const Chord* a = findChord(selected());
     const std::optional<Chord> l = placement();
     m_field->setChord(l ? *l : Chord{}, m_lowest);
-    // Griffbild oder Voicing (S-T14 a F, G): was zur Art gehoert, steht da
+    // chord diagram or voicing (S-T14 a F, G): what belongs to the kind is shown
     const bool voicing = showsVoicings();
     m_lower->setVisible(!voicing);
     m_higher->setVisible(!voicing);
@@ -902,7 +902,7 @@ void ChordWindow::showDetail()
         m_favorite->setChecked(da && isFavorite(selected()));
     }
     m_use->setEnabled(da && !m_pattern.isEmpty());
-    // H: Edit und Duplicate an jeder Lage, Delete nur an einem eigenen
+    // H: Edit and Duplicate on every position, Delete only on a user chord
     m_new->setEnabled(!m_pattern.isEmpty() || m_strings.isStringInstrument());
     m_edit->setEnabled(da);
     m_edit->setToolTip(a != nullptr && ownChord(a->name) ? tr("Edit your chord")
@@ -980,11 +980,11 @@ bool ChordWindow::fresh()
     empty.art = QStringLiteral("major");
     if (showsVoicings())
     {
-        m_lowest = m_octaveStart;  // ein leeres Voicing: die Klaviatur ab seiner Oktave
+        m_lowest = m_octaveStart;  // an empty voicing: the keyboard from its octave up
         return openDialog(empty);
     }
     empty.emptyStrings = m_strings.openNote;
-    empty.frets.assign(m_strings.openNote.size(), -1);  // noch keine Saite spielt
+    empty.frets.assign(m_strings.openNote.size(), -1);  // no string plays yet
     empty.finger.assign(m_strings.openNote.size(), 0);
     return openDialog(empty);
 }
@@ -994,7 +994,7 @@ bool ChordWindow::edit()
     const Chord* a = findChord(selected());
     std::optional<Chord> l = placement();
     if (a == nullptr || !l) return false;
-    if (!ownChord(a->name)) l->name.clear();  // eine Vorlage: eine eigene Kopie
+    if (!ownChord(a->name)) l->name.clear();  // a preset: a copy of the user's own
     return openDialog(*l);
 }
 

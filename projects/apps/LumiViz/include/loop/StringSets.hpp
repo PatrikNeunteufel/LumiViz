@@ -1,17 +1,17 @@
 /**
- * @file Saiten.hpp
- * @brief Loop: die Saiten eines Saiteninstruments — Stimmung, Capo und die
- *        Regel, nach der eine Note ihre Saite bekommt
- *        (docs/audio/Saiten_Konzept.md, Stufe 23a; Entscheide Patrik S132:
+ * @file StringSets.hpp
+ * @brief Loop: the strings of a string instrument — tuning, capo and the
+ *        rule by which a note gets its string
+ *        (docs/audio/Saiten_Konzept.md, stage 23a; decisions Patrik S132:
  *        S-M1 a, S-M2 a, S-M2b, S-M2c a)
  *
- * Die Saiten gehoeren dem **Instrument** (S-M1 a): ein `Saitensatz` traegt je
- * Saite den Ton der leeren Saite und das Capo. Ein Instrument ohne Saiten ist
- * wie bis Stufe 22. Eine Note kann ihre Saite tragen (S-M2 a); traegt sie
- * keine, waehlt das Programm sie nach der Regel des Musters (S-M2b, S-M2c a).
+ * The strings belong to the **instrument** (S-M1 a): a `StringSet` carries per
+ * string the tone of the open string and the capo. An instrument without strings is
+ * as up to stage 22. A note can carry its string (S-M2 a); if it carries
+ * none, the program selects it by the rule of the pattern (S-M2b, S-M2c a).
  *
- * Hier steht nur das Modell — welche Saite eine Note bekommt, rechnet erst
- * Stufe 23b. Kein Qt-Widget, keine Audio-Engine.
+ * Only the model lives here — which string a note gets is not computed until
+ * stage 23b. No Qt widget, no audio engine.
  */
 #pragma once
 
@@ -27,70 +27,64 @@
 namespace lumi::loop
 {
 
-/// So viele Saiten traegt ein Instrument hoechstens (eine Zwoelfsaitige).
+/// The maximum number of strings of an instrument (a twelve-string).
 inline constexpr int kStringsMax = 12;
-/// So weit kann das Capo hinauf, in Buenden.
+/// How far up the capo can go, in frets.
 inline constexpr int kCapoMax = 12;
-/// So viele Buende ueber der leeren Saite (mit Capo) ist ein Ton noch greifbar
-/// (Stufe 23b, von Claude gesetzt: eine Gitarre mit 24 Buenden).
+/// How many frets above the open string (with capo) a tone can still be fretted (stage 23b, set by Claude: a guitar with
+/// 24 frets).
 inline constexpr int kFretsMax = 24;
 
-/// Die Regel fuer eine Note ohne eigene Saite (S-M2b, beide schaltbar).
+/// The rule for a note without a string of its own (S-M2b, both selectable).
 enum class StringChoice : int
 {
-    /// *Per chord*: Noten, die zugleich klingen, auf verschiedenen Saiten mit
-    /// dem kleinsten Abstand der Buende; bei Gleichstand die tiefste Lage.
-    /// Ohne Gedaechtnis.
+    /// *Per chord*: notes that sound at the same time on different strings with the smallest distance of the frets; if
+    /// equal, the lowest hand position. Without memory.
     PerSound = 0,
-    /// *Follow hand*: wie JeKlang, unter mehreren Moeglichkeiten aber die
-    /// naechste zur Lage des vorigen Klangs.
+    /// *Follow hand*: like PerSound, but among several possibilities the one nearest to the hand position of the
+    /// previous sound.
     Hand = 1,
 };
 
-/// Wie die Regel in einer Datei steht: `perChord`, `followHand`.
+/// How the rule is written in a file: `perChord`, `followHand`.
 [[nodiscard]] inline QLatin1String stringChoiceName(StringChoice choice)
 {
     return QLatin1String(choice == StringChoice::Hand ? "followHand" : "perChord");
 }
-/// Fehlt die Regel oder ist sie unbekannt, gilt *Per chord*.
+/// If the rule is missing or unknown, *Per chord* applies.
 [[nodiscard]] inline StringChoice stringChoiceFromName(const QString& name)
 {
     return name == QLatin1String("followHand") ? StringChoice::Hand : StringChoice::PerSound;
 }
 
-/// Die Saiten eines Instruments.
+/// The strings of an instrument.
 struct StringSet
 {
-    /// Je Saite der Ton der leeren Saite (MIDI-Nummer, 0 … 127), in der
-    /// Reihenfolge am Instrument — bei der Gitarre von der tiefen E-Saite an
-    /// (`E2 A2 D3 G3 B3 E4`), bei der Ukulele `G4 C4 E4 A4` (die G-Saite ist
-    /// hoch). Die Stelle in der Liste ist die Saite einer Note (`Note::saite`).
-    /// Leer = kein Saiteninstrument.
+    /// Per string the tone of the open string (MIDI number, 0 … 127), in the order on the instrument — for the guitar
+    /// from the low E string on (`E2 A2 D3 G3 B3 E4`), for the ukulele `G4 C4 E4 A4` (the G string is high). The
+    /// position in the list is the string of a note (`Note::stringIndex`). Empty = not a string instrument.
     std::vector<int> openNote;
-    int capo = 0;  ///< 0 … `kCapoMax`: so viele Buende hoeher klingt jede leere Saite
-    /// Die Regel, die ein neues Muster dieses Instruments bekommt (S-M2c a).
+    int capo = 0;  ///< 0 … `kCapoMax`: how many frets higher every open string sounds
+    /// The rule a new pattern of this instrument gets (S-M2c a).
     StringChoice choice = StringChoice::PerSound;
-    /// Scale: die Mensur, die schwingende Laenge vom Sattel zum Steg, in mm
-    /// (Stufe 23d, Entscheid S-U3 a); 0 = nicht gesetzt — dann gilt
-    /// `kMensurVorgabeMm`. Lagen am Instrument (Tonabnehmer) stehen in mm vom
-    /// Steg und werden mit ihr zum Anteil der Saite.
+    /// Scale: the scale length, the vibrating length from nut to bridge, in mm (stage 23d, decision S-U3 a); 0 = not
+    /// set — then `kScaleLengthDefaultMm` applies. Positions on the instrument (pickups) are given in mm from the
+    /// bridge and are turned into a share of the string with it.
     double scaleLengthMm = 0.0;
-    /// Strum, das ein neues Muster dieses Instruments bekommt (Stufe 24a,
-    /// S-W2 a) — wie `wahl`.
+    /// The strum a new pattern of this instrument gets (stage 24a, S-W2 a) — like `choice`.
     Strum strum;
-    /// *Fretless* (Stufe 25c, S-L9 a): ohne Buende — ein Slide gleitet stetig statt
-    /// von Bund zu Bund; die Tabs zeigen keine Bundzahl.
+    /// *Fretless* (stage 25c, S-L9 a): without frets — a slide glides continuously instead of from fret to fret; the
+    /// tabs show no fret number.
     bool fretless = false;
-    /// *Tremolo arm* (Stufe 28c-2a, SK11 a): so weit senkt und hebt der Vibratohebel den
-    /// Ton, in Halbtoenen (0 … `kHebelMaxHt`); beide 0 = kein Hebel — dann wirkt die Spur
-    /// Pitch an der Saite nicht (SF6 a). In der Datei `tremoloDown`, `tremoloUp` (seit
-    /// `.lvinst` Fassung 15, immer).
+    /// *Tremolo arm* (stage 28c-2a, SK11 a): how far the tremolo arm lowers and raises the tone, in semitones
+    /// (0 … `kTremoloArmMaxHt`); both 0 = no arm — then the Pitch lane has no effect on the string (SF6 a). In the file
+    /// `tremoloDown`, `tremoloUp` (since `.lvinst` version 15, always).
     double tremoloArmDownHt = 0.0;
     double tremoloArmUpHt = 0.0;
-    /// Seit 34k-8e (ZG2 a): so weit greift die Hand auf dem Instrument, in Halbtoenen ueber der leeren
-    /// Saite ohne Capo — der Satz eines Kerns (`kern::KernSaitensatz::buende`; Gitarre 19, Laute und Oud
-    /// 12). 0 = keine Grenze des Instruments: dann `kBuendeMax` ab dem Capo. Nicht in der Datei: ein Kern
-    /// gibt sie beim Laden (`uebernimmKernSaiten`, Instrument.hpp).
+    /// Since 34k-8e (ZG2 a): how far the hand reaches on the instrument, in semitones above the open string without
+    /// capo — the set of a core (`core::CoreStringSet::frets`; guitar 19, lute and oud 12). 0 = no limit of the
+    /// instrument: then `kFretsMax` from the capo. Not in the file: a core provides it when loading
+    /// (`adoptCoreStrings`, Instrument.hpp).
     int frets = 0;
 
     [[nodiscard]] bool isStringInstrument() const { return !openNote.empty(); }
@@ -100,32 +94,31 @@ struct StringSet
     [[nodiscard]] bool operator==(const StringSet&) const = default;
 };
 
-/// Der Vibratohebel (SK11 a): die Grenze je Richtung, und was gilt, wenn man ihn im
-/// Creator einschaltet (von Claude gesetzt, in den Hoerproben zu pruefen).
+/// The tremolo arm (SK11 a): the limit per direction, and what applies when it is switched on in the creator (set by
+/// Claude, to be checked in the listening samples).
 inline constexpr double kTremoloArmMaxHt = 24.0;
 inline constexpr double kTremoloArmDownDefault = 2.0;
 inline constexpr double kTremoloArmUpDefault = 1.0;
 
-/// Die Grenzen der Mensur, in mm; und was gilt, solange keine gesetzt ist
-/// (von Claude gesetzt: eine Gitarre mit 648 mm, bis die Vorlagen ihre eigene
-/// mit Quelle tragen — S-U3 a).
+/// The limits of the scale length, in mm; and what applies as long as none is set (set by Claude: a guitar with 648 mm,
+/// until the presets carry their own with a source — S-U3 a).
 inline constexpr double kScaleLengthMinMm = 100.0;
 inline constexpr double kScaleLengthMaxMm = 1200.0;
 inline constexpr double kScaleLengthDefaultMm = 648.0;
-/// Die Mensur, mit der gerechnet wird: die gesetzte oder die Vorgabe.
+/// The scale length used for computing: the one set or the default.
 [[nodiscard]] inline double scaleLengthOf(const StringSet& strings)
 {
     return strings.scaleLengthMm > 0.0 ? strings.scaleLengthMm : kScaleLengthDefaultMm;
 }
 
-/// Der Bund, in dem `hoehe` auf `saite` liegt — gezaehlt ab dem Capo (0 = die
-/// leere Saite mit Capo). Greifbar ist er in 0 … `hoechsterBund`.
+/// The fret at which `height` lies on `stringIndex` — counted from the capo (0 = the open string with capo). It can be
+/// fretted in 0 … `highestFret`.
 [[nodiscard]] inline int fretOn(const StringSet& strings, int stringIndex, int height)
 {
     return height - strings.openNote[static_cast<std::size_t>(stringIndex)] - strings.capo;
 }
-/// Der hoechste greifbare Bund ab dem Capo: `kBuendeMax`, oder seit 34k-8e an einem Instrument mit
-/// eigener Grenze (`Saitensatz::buende`) was ueber dem Capo davon bleibt.
+/// The highest playable fret from the capo: `kFretsMax`, or since 34k-8e on an instrument with a limit of its own
+/// (`StringSet::frets`) what remains of it above the capo.
 [[nodiscard]] inline int highestFret(const StringSet& strings)
 {
     return strings.frets > 0 ? std::max(0, strings.frets - strings.capo) : kFretsMax;
@@ -137,48 +130,47 @@ inline constexpr double kScaleLengthDefaultMm = 648.0;
     return fret >= 0 && fret <= highestFret(strings);
 }
 
-/// Der hoechste Teilton eines Flageoletts (S-W7 a, von Claude gesetzt: n bis 6).
+/// The highest partial of a flageolet (S-W7 a, set by Claude: n up to 6).
 inline constexpr int kFlageoletPartialMax = 6;
 
-/// Wie ein Ton als Flageolett auf einer Saite entsteht (S-W7 a).
+/// How a tone is produced as a flageolet on a string (S-W7 a).
 struct Flageolet
 {
-    int partial = 0;          ///< 2 … `kFlageolettTeiltonMax`; 0 = auf dieser Saite keines
-    int fret = 0;             ///< gegriffen (ab dem Capo): 0 bei einem natuerlichen
-    bool artificial = false;  ///< gegriffen, der Knoten 12 Buende darueber (n = 2)
+    int partial = 0;          ///< 2 … `kFlageoletPartialMax`; 0 = none on this string
+    int fret = 0;             ///< fretted (from the capo): 0 for a natural one
+    bool artificial = false;  ///< fretted, the node 12 frets above it (n = 2)
 
     [[nodiscard]] bool operator==(const Flageolet&) const = default;
 };
-/// So viele Halbtoene liegt der Teilton `n` ueber dem Grundton, gerundet:
-/// 12, 19, 24, 28, 31 fuer n = 2 … 6 (n = 5 klingt 14 Cent tiefer, n = 6 2 Cent).
+/// How many semitones the partial `n` lies above the fundamental, rounded: 12, 19, 24, 28, 31 for n = 2 … 6 (n = 5 sounds
+/// 14 cents lower, n = 6 2 cents higher).
 [[nodiscard]] int partialSemitones(int partial);
-/// Das Flageolett, mit dem `hoehe` (der klingende Ton) auf `saite` entsteht:
-/// zuerst ein natuerliches (leere Saite, das kleinste n), sonst ein
-/// kuenstliches (gegriffen auf Bund f, bis f + 12 ≤ `hoechsterBund`).
+/// The flageolet with which `height` (the sounding tone) is produced on `stringIndex`: first a natural one (open
+/// string, the smallest n), otherwise an artificial one (fretted at fret f, up to f + 12 ≤ `highestFret`).
 [[nodiscard]] Flageolet flageoletOn(const StringSet& strings, int stringIndex, int height);
 
-/// Werte in ihre Grenzen: hoechstens `kSaitenMax` Saiten (was dahinter steht,
-/// faellt weg), jeder Ton in 0 … 127, das Capo in 0 … `kCapoMax`.
+/// Clamps the values to their limits: at most `kStringsMax` strings (anything beyond
+/// is dropped), each tone to 0 … 127, the capo to 0 … `kCapoMax`.
 void sanitizeStrings(StringSet& strings);
 
-/// Eine Stimmung, wie sie im Creator unter *Tuning* zur Wahl steht (S-U1 a).
+/// A tuning as offered in the Creator under *Tuning* (S-U1 a).
 struct TuningTemplate
 {
     const char* key;  ///< `guitar`, `dropD` …
-    const char* title;       ///< wie es im Programm steht: „Guitar standard"
-    std::vector<int> openNote;   ///< die Toene der leeren Saiten, wie `Saitensatz::leer`
-    /// Die uebliche Mensur in mm (S-U3 a, S-K7 a; Belege in
-    /// docs/audio/Saiten_Konzept.md §6b) — wer die Vorlage waehlt, bekommt sie.
+    const char* title;       ///< as shown in the program: "Guitar standard"
+    std::vector<int> openNote;   ///< the tones of the open strings, like `StringSet::openNote`
+    /// The usual scale length in mm (S-U3 a, S-K7 a; evidence in
+    /// docs/audio/Saiten_Konzept.md §6b) — whoever selects the template gets it.
     double scaleLengthMm = 0.0;
-    /// Ohne Buende (Stufe 25c, S-L9 a) — wer die Vorlage waehlt, bekommt es (die Violine).
+    /// Without frets (stage 25c, S-L9 a) — whoever selects the template gets it (the violin).
     bool fretless = false;
 };
 
-/// Die Vorlagen in der Reihenfolge der Auswahl — ohne *None* und *Custom*.
+/// The templates in the order of the selection — without *None* and *Custom*.
 [[nodiscard]] const std::vector<TuningTemplate>& tuningTemplates();
-/// Die Vorlage, deren Toene `saiten` traegt (das Capo zaehlt nicht) — oder
-/// nullptr: kein Saiteninstrument oder eine eigene Stimmung (*Custom*). Die
-/// Vorlage steht nicht in der Datei; sie folgt aus den Toenen.
+/// The template whose tones `strings` carries (the capo does not count) — or
+/// nullptr: no string instrument or a tuning of its own (*Custom*). The
+/// template is not stored in the file; it follows from the tones.
 [[nodiscard]] const TuningTemplate* templateOf(const StringSet& strings);
 
 }  // namespace lumi::loop

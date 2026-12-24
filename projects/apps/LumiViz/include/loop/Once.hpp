@@ -1,13 +1,13 @@
 /**
- * @file Einmal.hpp
- * @brief Loop: ein Ergebnis je Schluessel einmal rechnen und merken — verlangen es mehrere Threads zugleich, rechnet der erste,
- *        die anderen warten auf ihn (S304)
+ * @file Once.hpp
+ * @brief Loop: compute a result once per key and remember it — when several threads request it at the same time, the
+ *        first one computes and the others wait for it (S304)
  *
- * Fuer Vorbereitungen, die viel teurer sind als ein Ton (der Kern eines Instruments, das Modell des Mitschwingens, ein
- * Koerper). Vorher rechnete jeder Thread selbst, bis der erste fertig war: das Alphorn 2,6 s allein, 16,5 s mit 15 Threads.
- * Klaenge merkt der Tonspeicher (`rechneEinmal`).
+ * For preparations that cost far more than a tone (the core of an instrument, the model of the sympathetic resonance, a
+ * body). Before, every thread computed for itself until the first was done: the alphorn took 2.6 s alone, 16.5 s with
+ * 15 threads. Sounds are remembered by the tone cache (`computeOnce`).
  *
- * `rechne` laeuft ohne Sperre; es darf andere Schluessel und andere `EinmalJe` verlangen, nie denselben Schluessel.
+ * `compute` runs without a lock; it may request other keys and other `OncePer`, never the same key.
  */
 #pragma once
 
@@ -29,11 +29,11 @@ class OncePer
 public:
     using Pointer = std::shared_ptr<const Value>;
 
-    /// Hoechstens so viele Ergebnisse bleiben gemerkt; sind es mehr, fallen alle fertigen weg (0 = ohne Grenze).
+    /// At most this many results stay remembered; beyond that all finished ones are dropped (0 = no limit).
     explicit OncePer(std::size_t maximum = 0) : m_maximum(maximum) {}
 
-    /// Das gemerkte Ergebnis oder das von `rechne()`. Ein leeres (nullptr) und eine Ausnahme gehen an alle, die warten, und
-    /// bleiben nicht gemerkt: der naechste Aufruf rechnet wieder.
+    /// The remembered result or the one from `compute()`. An empty one (nullptr) and an exception go to everyone
+    /// waiting and are not remembered: the next call computes again.
     template <class Compute>
     [[nodiscard]] Pointer hole(const Key& key, Compute&& compute)
     {

@@ -1,6 +1,6 @@
 /**
- * @file SignalWeg.cpp
- * @brief Loop: die Zeile „Signal path"
+ * @file SignalPath.cpp
+ * @brief Loop: the "Signal path" row
  */
 
 #include "loop/SignalPath.hpp"
@@ -22,19 +22,19 @@ namespace lumi::loop
 namespace
 {
 
-constexpr int kBoxWidth = 64;  ///< mindestens; sonst so breit wie sein Text
+constexpr int kBoxWidth = 64;  ///< at least; otherwise as wide as its text
 constexpr int kBoxHeight = 38;
-constexpr int kBoxPadding = 7;    ///< Luft links und rechts vom Text
+constexpr int kBoxPadding = 7;    ///< padding left and right of the text
 constexpr int kAddWidth = 56;
-constexpr int kArrow = 14;         ///< der Platz zwischen zwei Kaesten: dort steht der Pfeil
+constexpr int kArrow = 14;         ///< the space between two boxes: the arrow goes there
 constexpr int kRowSpacing = 6;
-constexpr int kBorder = 1;           ///< Luft fuer den kraeftigen Rand des gewaehlten Kastens
+constexpr int kBorder = 1;           ///< padding for the bold border of the selected box
 
 }  // namespace
 
 SignalPath::SignalPath(QWidget* parent) : QWidget(parent)
 {
-    setMouseTracking(true);  // der Zeiger sagt, was sich greifen laesst
+    setMouseTracking(true);  // the cursor shows what can be grabbed
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 }
 
@@ -74,13 +74,13 @@ void SignalPath::arrangeBoxes()
         x += b + kArrow;
         return r;
     };
-    // jeder Kasten ist so breit wie sein Text: ein abgeschnittener Kurzwert sagt nichts
-    // (im Bild aus dem Test gesehen: „High-pass …“)
+    // every box is as wide as its text: a truncated short value says nothing
+    // (seen in the image from the test: "High-pass …")
     const QFontMetrics bold(titleFont());
     const QFontMetrics tiny(valueFont());
     for (std::size_t i = 0; i < m_boxes.size(); ++i)
     {
-        // der Knopf Add steht vor dem letzten Kasten
+        // the Add button is in front of the last box
         if (i + 1 == m_boxes.size() && m_boxes.size() >= 2)
             m_add = set(std::max(kAddWidth, tiny.horizontalAdvance(m_addText) + 2 * kBoxPadding));
         const int text = std::max(bold.horizontalAdvance(m_boxes[i].title), tiny.horizontalAdvance(m_boxes[i].value));
@@ -142,13 +142,13 @@ bool SignalPath::draggable(int slot) const
 
 int SignalPath::targetAt(QPoint place) const
 {
-    // der Baustein, dessen Mitte dem Punkt am naechsten liegt
+    // the effect block whose center is nearest to the point
     int best = -1;
     int distance = std::numeric_limits<int>::max();
     for (int i = 1; i + 1 < static_cast<int>(m_rects.size()); ++i)
     {
         const QPoint center = m_rects[static_cast<std::size_t>(i)].center();
-        // die Zeile zaehlt mehr als die Spalte: wer in der zweiten Zeile zieht, meint sie
+        // the row counts more than the column: whoever drags in the second row means that row
         const int d = std::abs(center.x() - place.x()) + 4 * std::abs(center.y() - place.y());
         if (d < distance)
         {
@@ -168,7 +168,7 @@ void SignalPath::showCursor(QPoint place)
     }
     const int slot = boxAt(place);
     if (draggable(slot) && static_cast<int>(m_boxes.size()) > 3)
-        setCursor(Qt::OpenHandCursor);  // er laesst sich ziehen
+        setCursor(Qt::OpenHandCursor);  // it can be dragged
     else if (slot >= 0 || (m_add.contains(place) && m_addPossible))
         setCursor(Qt::PointingHandCursor);
     else
@@ -266,13 +266,13 @@ bool SignalPath::event(QEvent* event)
 
 QColor SignalPath::deviationColor(const QPalette& colors)
 {
-    // auf dunklem Grund ein helles Bernstein, auf hellem ein dunkles — beide heben sich vom Blau der Wahl ab
+    // a light amber on a dark background, a dark one on a light background — both stand out from the blue of the selection
     return colors.color(QPalette::Window).lightness() < 128 ? QColor(0xF0, 0xA0, 0x30) : QColor(0xA8, 0x62, 0x00);
 }
 
 QColor SignalPath::deviationArea(const QPalette& colors)
 {
-    // der Grund eines Kastens, zu einem guten Fuenftel in Bernstein getoent
+    // the background of a box, tinted a good fifth in amber
     constexpr double kShare = 0.22;
     const QColor reason = colors.color(QPalette::Base);
     const QColor tone = deviationColor(colors);
@@ -283,8 +283,8 @@ QColor SignalPath::deviationArea(const QPalette& colors)
 
 QColor SignalPath::deviationText(const QPalette& colors)
 {
-    // auf der getoenten Flaeche muss der Kurzwert sauber zu lesen sein (Patrik S119): im dunklen
-    // Design heller, im hellen dunkler als der Ton der Flaeche — der Test misst den Abstand
+    // the short value must be clearly readable on the tinted area (Patrik S119): in the dark
+    // theme lighter, in the light theme darker than the tone of the area — the test measures the distance
     return colors.color(QPalette::Window).lightness() < 128 ? QColor(0xFF, 0xE0, 0xA8) : QColor(0x5C, 0x33, 0x00);
 }
 
@@ -293,8 +293,8 @@ void SignalPath::paintEvent(QPaintEvent*)
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing, true);
     const QPalette colors = palette();
-    // der Rand aus der Schriftfarbe: `Mid` war im dunklen Design kaum zu sehen — und mit ihm
-    // nicht, dass die Envelope gestrichelt umrandet ist (im Bild aus dem Test gesehen)
+    // the border from the text color: `Mid` was barely visible in the dark theme — and with it neither was
+    // the fact that the Envelope has a dashed border (seen in the image from the test)
     QColor rim = colors.color(QPalette::WindowText);
     rim.setAlpha(120);
     const QColor choice = colors.color(QPalette::Highlight);
@@ -303,7 +303,7 @@ void SignalPath::paintEvent(QPaintEvent*)
     const QFont bold = titleFont();
     const QFont tiny = valueFont();
 
-    // --- die Pfeile: von jedem Stueck zum naechsten in derselben Zeile
+    // --- the arrows: from each piece to the next in the same row
     std::vector<QRect> sequence;
     for (std::size_t i = 0; i < m_rects.size(); ++i)
     {
@@ -313,7 +313,7 @@ void SignalPath::paintEvent(QPaintEvent*)
     p.setPen(QPen(matt, 1.2));
     for (std::size_t i = 0; i + 1 < sequence.size(); ++i)
     {
-        if (sequence[i].top() != sequence[i + 1].top()) continue;  // Umbruch: kein Pfeil ueber die Zeile
+        if (sequence[i].top() != sequence[i + 1].top()) continue;  // wrap: no arrow across rows
         const int y = sequence[i].center().y();
         const int from = sequence[i].right() + 3;
         const int to = sequence[i + 1].left() - 3;
@@ -322,7 +322,7 @@ void SignalPath::paintEvent(QPaintEvent*)
         p.drawLine(to - 4, y + 3, to, y);
     }
 
-    // --- die Kaesten
+    // --- the boxes
     for (std::size_t i = 0; i < m_boxes.size(); ++i)
     {
         const PathBox& box = m_boxes[i];
@@ -332,10 +332,10 @@ void SignalPath::paintEvent(QPaintEvent*)
         QPen pen(selected ? choice : rim, selected ? 2.0 : box.dashed ? 1.4 : 1.0);
         if (box.dashed) pen.setStyle(Qt::DashLine);
         p.setPen(pen);
-        // weicht ab: die Flaeche bernsteinfarben getoent — der Rand bleibt frei fuer die Wahl,
-        // die Toenung ist auch am gewaehlten Kasten zu sehen (Vorschlag Patrik S119)
+        // deviates: the area tinted amber — the border stays free for the selection,
+        // the tint is visible on the selected box too (suggestion Patrik S119)
         const QColor area = box.deviates ? deviationArea(colors) : colors.color(QPalette::Base);
-        p.setBrush(fixed ? QBrush(Qt::NoBrush) : QBrush(area));  // fest: ohne Flaeche, grau geschrieben
+        p.setBrush(fixed ? QBrush(Qt::NoBrush) : QBrush(area));  // fixed: no fill, gray text
         p.setOpacity(m_isDragging && static_cast<int>(i) == m_pressed ? 0.5 : 1.0);
         p.drawRoundedRect(r, 5, 5);
         const QRect inner = r.adjusted(kBoxPadding, 3, -kBoxPadding, -3);
@@ -350,7 +350,7 @@ void SignalPath::paintEvent(QPaintEvent*)
         p.setOpacity(1.0);
     }
 
-    // --- der Knopf Add
+    // --- the Add button
     if (!m_add.isNull())
     {
         p.setPen(QPen(m_addPossible ? rim : matt, 1.0, m_addPossible ? Qt::SolidLine : Qt::DotLine));
@@ -361,7 +361,7 @@ void SignalPath::paintEvent(QPaintEvent*)
         p.drawText(m_add, Qt::AlignCenter, m_addText);
     }
 
-    // --- beim Ziehen: ein Strich, wo der Baustein hinkaeme
+    // --- while dragging: a line where the effect block would go
     if (m_isDragging && m_target >= 0 && m_target != m_pressed)
     {
         const QRect target = m_rects[static_cast<std::size_t>(m_target)];

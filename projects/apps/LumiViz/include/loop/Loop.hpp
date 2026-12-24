@@ -1,27 +1,27 @@
 /**
  * @file Loop.hpp
- * @brief Loop: das Datenmodell eines Loops und die Datei `.lvloop`
+ * @brief Loop: the data model of a loop and the file `.lvloop`
  *        (docs/audio/Loop_Konzept.md §4)
  *
- * Ein Loop ist ein **Arrangement in Takten** (Entscheide Patrik S108, L3 neu
- * und L8 a): Kanaele, in den Kanaelen Clips. Ein Clip spielt ein **Muster**
- * (die „Basis") und wiederholt es; mehrere Clips koennen dasselbe Muster
- * spielen — wer das Muster aendert, aendert sie alle.
+ * A loop is an **arrangement in bars** (decisions Patrik S108, L3 new
+ * and L8 a): channels, in the channels clips. A clip plays a **pattern**
+ * (the "base") and repeats it; several clips can play the same
+ * pattern — whoever changes the pattern changes them all.
  *
- * Ein Muster traegt alles, was sein Editor einstellt: bei einem Drumkit die
- * Spuren (das Kit) und je Spur die Schritte. Eine Spur verweist auf einen
- * Klang: einen Namen aus dem mitgelieferten Kit (`kit:<Name>`) oder eine
- * Sample-Datei — eingebettet wird nichts. Bei einem Instrument (Stufe 9,
- * Entscheid I1 c) sind es das Instrument und die Noten.
+ * A pattern carries everything its editor sets: for a drum kit the
+ * tracks (the kit) and the steps per track. A track refers to a
+ * sound: a name from the bundled kit (`kit:<Name>`) or a
+ * sample file — nothing is embedded. For an instrument (stage 9,
+ * decision I1 c) it is the instrument and the notes.
  *
- * Tempo und Raster stehen im Loop und gelten fuer alles darin (L2 b). Die
- * Datei `.lvloop` ist das ganze Arrangement. Kein Qt-Widget, keine
- * Audio-Engine: reines Modell.
+ * Tempo and grid are in the loop and apply to everything in it (L2 b). The
+ * file `.lvloop` is the whole arrangement. No Qt widget, no
+ * audio engine: a pure model.
  */
 #pragma once
 
 #include "loop/EffectBlocks.hpp"
-#include "loop/Info.hpp"  // InstrumentVon (HT5 a); bringt Saiten.hpp mit
+#include "loop/Info.hpp"  // InstrumentLookup (HT5 a); brings in StringSets.hpp
 #include "loop/Tempo.hpp"
 #include "loop/WavePattern.hpp"
 #include "loop/TimeLane.hpp"
@@ -42,53 +42,54 @@
 namespace lumi::loop
 {
 
-/// Die Fassung der Datei `.lvloop`, die das Programm schreibt (Verlauf in `Loop.cpp`); Tests pruefen gegen sie, nie
-/// gegen eine Zahl. 25 seit S304 (31g, RG2 a: das obere Manual an der Note); 23 seit S284 (34m-10f-8: Atemzeichen mit Menge, EA1 a); 22 seit S281 (34m-10f-2: die Atemzeichen
-/// `breaths` am Muster, AZ1 a); 21 seit S280 (34m-10e: die Linien des Kerns `lines` am Muster, AT3-1 a); 20 seit S266
-/// (SPT-3: die Tempo-Spur `tempo`, TP1 a, TP1-1 a).
+/// The version of the file `.lvloop` the program writes (history in `Loop.cpp`); tests check against it, never
+/// against a number. 25 since S304 (31g, RG2 a: the upper manual at the note); 23 since S284 (34m-10f-8: breath marks
+/// with an amount, EA1 a); 22 since S281 (34m-10f-2: the breath marks `breaths` at the pattern, AZ1 a); 21 since S280
+/// (34m-10e: the lines of the core `lines` at the pattern, AT3-1 a); 20 since S266 (SPT-3: the tempo lane `tempo`, TP1
+/// a, TP1-1 a).
 inline constexpr int kLoopFormatVersion = 25;
 inline constexpr double kBpmMin = 20.0;
 inline constexpr double kBpmMax = 400.0;
-inline constexpr int kGridMax = 16;  ///< hoechstens so viele Schlaege je Takt und Schritte je Schlag
-/// Ein Muster ist mindestens so lang (Entscheid Patrik B1 a, S124: zum
-/// Probieren ein Takt; bis S124 war es 4).
+inline constexpr int kGridMax = 16;  ///< the maximum number of beats per bar and steps per beat
+/// A pattern is at least this long (decision Patrik B1 a, S124: one bar for
+/// trying things out; until S124 it was 4).
 inline constexpr int kBarsMin = 1;
-/// So lang beginnt ein neues Muster — und ein neuer Clip (Vorgabe Patrik S108,
-/// bestaetigt mit B1 a).
+/// The length a new pattern starts with — and a new clip (specified by Patrik S108,
+/// confirmed with B1 a).
 inline constexpr int kBarsNew = 4;
-inline constexpr int kBarsMax = 64;   ///< hoechstens so viele Takte je Muster
-/// Der Abstand des Swings eines Musters zum Swing des Loops (Stufe 15a, Entscheid Patrik
-/// RS1-1 a): −1 … 1 wie `Loop::swing` (0 … 1), im Programm in Prozentpunkten.
+inline constexpr int kBarsMax = 64;   ///< the maximum number of bars per pattern
+/// The distance of a pattern's swing from the loop's swing (stage 15a, decision Patrik
+/// RS1-1 a): −1 … 1 like `Loop::swing` (0 … 1), in the program in percentage points.
 inline constexpr double kSwingOffsetMax = 1.0;
 
-/// Der Vorsatz eines Klangs aus dem mitgelieferten Kit: `kit:kick`.
+/// The prefix of a sound from the bundled kit: `kit:kick`.
 [[nodiscard]] bool isKitSound(const QString& sound);
-/// Der Vorsatz eines mitgelieferten Samples: `lib:voice_female_ah` — die Datei
-/// `asset/loop/samples/voice_female_ah.wav` (Entscheid 1 a, Patrik S123).
+/// The prefix of a bundled sample: `lib:voice_female_ah` — the file
+/// `asset/loop/samples/voice_female_ah.wav` (decision 1 a, Patrik S123).
 [[nodiscard]] bool isLibrarySound(const QString& sound);
-/// Mitgeliefert und schreibgeschuetzt: ein Klang des Kits oder ein
-/// mitgeliefertes Sample. Eine Datei nennt ihn beim Namen, nie als Pfad.
+/// Bundled and read-only: a sound of the kit or a
+/// bundled sample. A file refers to it by name, never by path.
 [[nodiscard]] bool isBundledSound(const QString& sound);
 
-/// Ein Pfad, wie ihn eine Datei des Loops traegt: relativ zu `basisOrdner`,
-/// wenn die Datei darunter liegt, sonst absolut (wie in der `.lvcomp`).
+/// A path as a file of the loop carries it: relative to `baseFolder`
+/// if the file is below it, otherwise absolute (as in the `.lvcomp`).
 [[nodiscard]] QString pathForFile(const QString& file, const QString& baseFolder);
-/// Der Rueckweg: ein relativer Eintrag gilt ab `basisOrdner`.
+/// The way back: a relative entry is resolved from `baseFolder`.
 [[nodiscard]] QString pathFromFile(const QString& entry, const QString& baseFolder);
-/// Der Vorsatz eines eigenen Samples aus dem Benutzerordner: `user:table_knock`
-/// (Sample.hpp, Entscheid S1 a).
+/// The prefix of an own sample from the user folder: `user:table_knock`
+/// (Sample.hpp, decision S1 a).
 [[nodiscard]] bool isOwnSound(const QString& sound);
 
-/// So lang wird der Ton einer Spur gehalten, die ein Instrument spielt: die
-/// Vorgabe und die Grenzen, in Millisekunden (Entscheid K2 a, Patrik S115).
+/// How long the tone of a track that plays an instrument is held: the
+/// default and the limits, in milliseconds (decision K2 a, Patrik S115).
 inline constexpr int kTrackDurationMs = 250;
 inline constexpr int kTrackDurationMinMs = 1;
 inline constexpr int kTrackDurationMaxMs = 30000;
 
-/// Ein fester Wert einer Spur des Kerns (Stufe 34h-5, TM2 a): die Spielweise, mit der eine Drum-Spur oder eine
-/// Kit-Rolle ihr Instrument spielt — `stroke` 4 (Cross-Stick), `roll` 1, `snaresOff` 1 (InstrumentModels/trommel/
-/// TrommelKern.hpp). Am Beginn jedes Schlags gesetzt; ein Kern liest nur die Spuren, die er kennt, eine Schicht ohne
-/// Kern keine. Werte je Schritt kommen mit 31g.
+/// A fixed value of a track of the core (stage 34h-5, TM2 a): the articulation with which a drum track or a
+/// kit role plays its instrument — `stroke` 4 (cross-stick), `roll` 1, `snaresOff` 1 (InstrumentModels/trommel/
+/// DrumCore.hpp). Set at the start of every beat; a core reads only the tracks it knows, a layer without a
+/// core none. Values per step come with 31g.
 struct CoreLaneValue
 {
     QString name;
@@ -96,57 +97,58 @@ struct CoreLaneValue
 
     [[nodiscard]] bool operator==(const CoreLaneValue&) const = default;
 };
-/// Nach Namen geordnet, jeder Name einmal (der letzte gilt), Namen nur aus Buchstaben — so traegt sie der Name des Tons.
+/// Ordered by name, every name once (the last one applies), names of letters only — that way the name of the tone can
+/// carry them.
 [[nodiscard]] std::vector<CoreLaneValue> sanitizeCoreLanes(std::vector<CoreLaneValue> values);
-/// In der Datei (`.lvloop`, `.lvkit`): `coreTracks` als Objekt Name → Zahl, immer geschrieben, wo ein Instrument spielt.
+/// In the file (`.lvloop`, `.lvkit`): `coreTracks` as an object name → number, always written where an instrument plays.
 [[nodiscard]] QJsonObject coreLanesToJson(const std::vector<CoreLaneValue>& values);
 [[nodiscard]] std::vector<CoreLaneValue> coreLanesFromJson(const QJsonObject& object);
 
-/// Eine Spur eines Drumkits: ein Klang mit Lautstaerke und Panorama.
-/// Seit Fassung 4 (Stufe 11c, Entscheid K1 a) hat sie drei Arten von Klang: einen
-/// aus dem Kit, ein eigenes Sample — oder ein Instrument, das bei jedem
-/// Schlag einen Ton spielt, immer dieselbe Note, immer gleich lang.
+/// A track of a drum kit: a sound with volume and pan.
+/// Since version 4 (stage 11c, decision K1 a) it has three kinds of sound: one
+/// from the kit, an own sample — or an instrument that plays a tone at every
+/// beat, always the same note, always the same length.
 struct Track
 {
     QString name;
-    /// `kit:<Name>`, `user:<name>` (ein eigenes Sample) oder der Pfad einer
-    /// Sample-Datei (absolut); leer = kein Klang. Zaehlt nicht, solange
-    /// `instrument` gesetzt ist — bleibt aber stehen.
+    /// `kit:<Name>`, `user:<name>` (an own sample) or the path of a
+    /// sample file (absolute); empty = no sound. Does not count as long as
+    /// `instrument` is set — but stays there.
     QString sound;
     double loudness = 1.0;   ///< 0…1
-    double pan = 0.0;    ///< -1 (links) … 1 (rechts)
+    double pan = 0.0;    ///< -1 (left) … 1 (right)
     bool muted = false;
-    /// Das Instrument, das die Spur spielt — genannt wie in einem Muster: ein
-    /// mitgeliefertes beim Namen, ein eigenes als `user:<name>`, eine Datei
-    /// beim Pfad. Leer = die Spur spielt `klang`.
+    /// The instrument the track plays — referred to as in a pattern: a
+    /// bundled one by name, an own one as `user:<name>`, a file
+    /// by path. Empty = the track plays `sound`.
     QString instrument;
-    int height = 60;                ///< Note: die Tonhoehe jedes Schlags (MIDI-Nummer, 0…127)
-    int durationMs = kTrackDurationMs;    ///< Length: so lang wird der Ton gehalten, danach klingt er aus
-    /// Die Rolle im Kit (`loop/DrumKit.hpp`, Entscheide K1 a, K5 a, Patrik S123):
-    /// „kick", „tom 2", „perc 1" … Leer = noch keine; ein Kitwechsel raet sie dann.
-    /// In der Datei das freiwillige Feld `role` (keine neue Fassung).
+    int height = 60;                ///< Note: the pitch of every beat (MIDI number, 0…127)
+    int durationMs = kTrackDurationMs;    ///< Length: how long the tone is held, after that it fades out
+    /// The role in the kit (`loop/DrumKit.hpp`, decisions K1 a, K5 a, Patrik S123):
+    /// "kick", "tom 2", "perc 1" … Empty = none yet; a kit change then guesses it.
+    /// In the file the optional field `role` (no new version).
     QString role;
-    /// Seit Fassung 18 (Stufe 34h-5, TM2 a): die festen Werte der Spuren des Kerns, mit denen das Instrument jeden Schlag
-    /// spielt (`richteKernSpuren`); leer = keine. In der Datei `coreTracks`, neben `instrument` immer geschrieben.
+    /// Since version 18 (stage 34h-5, TM2 a): the fixed values of the core's tracks with which the instrument plays
+    /// every beat (`sanitizeCoreLanes`); empty = none. In the file `coreTracks`, always written next to `instrument`.
     std::vector<CoreLaneValue> coreTracks;
 
     Track() = default;
-    /// Eine Spur mit einem Klang — wie sie bis Fassung 3 ganz beschrieben war.
+    /// A track with a sound — the way it was fully described up to version 3.
     Track(QString trackName, QString trackSound, double volume = 1.0, double panorama = 0.0, bool isMuted = false)
         : name(std::move(trackName)), sound(std::move(trackSound)), loudness(volume), pan(panorama), muted(isMuted)
     {
     }
 
-    /// Was der Rechenkern fuer diese Spur spielt: der Klang — oder der Name
-    /// des Tons ihres Instruments (`tonKlang`). Leer = nichts.
+    /// What the compute core plays for this track: the sound — or the name
+    /// of its instrument's tone (`toneSound`). Empty = nothing.
     [[nodiscard]] QString isPlaying() const;
 
     [[nodiscard]] bool operator==(const Track&) const = default;
 };
 
-/// Die Art eines Musters — sie bestimmt seinen Editor: ein Drumkit (Spuren und
-/// Schritte), ein Instrument (Noten mit Tonhoehe und Laenge, Stufe 9) oder eine
-/// Tondatei (Wave, Stufe 15b, WV1 a).
+/// The kind of a pattern — it determines its editor: a drum kit (tracks and
+/// steps), an instrument (notes with pitch and length, stage 9) or an
+/// audio file (wave, stage 15b, WV1 a).
 enum class PatternKind : int
 {
     Drumkit = 0,
@@ -154,105 +156,101 @@ enum class PatternKind : int
     Wave = 2,
 };
 
-/// So viele Takte traegt ein Muster dieser Art hoechstens: ein Wave-Muster
-/// `kWaveTakteMax` (WV3 a), die uebrigen `kTakteMax`.
+/// The maximum number of bars a pattern of this kind carries: a wave pattern
+/// `kWaveBarsMax` (WV3 a), the others `kBarsMax`.
 [[nodiscard]] constexpr int maxBars(PatternKind art)
 {
     return art == PatternKind::Wave ? kWaveBarsMax : kBarsMax;
 }
 
-/// Die Tonhoehen einer Note, als MIDI-Nummer: A0 bis C8, der Umfang eines
-/// Klaviers (60 = C4, 69 = A4 mit 440 Hz). Bis Stufe 22 C1 bis C7; erweitert
-/// mit Stufe 23a (Entscheid Patrik S-T1 a, S132) fuer die tiefe B-Saite eines
-/// fuenfsaitigen Basses (B0) und die hohen Lagen einer Violine (bis A7).
+/// The pitches of a note, as MIDI numbers: A0 to C8, the key range of a piano (60 = C4, 69 = A4 at 440 Hz).
+/// Up to stage 22 C1 to C7; extended in stage 23a (decision Patrik S-T1 a, S132) for the low B string of a
+/// five-string bass (B0) and the high positions of a violin (up to A7).
 inline constexpr int kPitchMin = 21;
 inline constexpr int kPitchMax = 108;
 
-/// Eine Note eines Instrument-Musters: ab einem Schritt, so viele Schritte
-/// lang, in einer Tonhoehe.
+/// A note of an instrument pattern: from a step on, so many steps long, at one pitch.
 struct Note
 {
-    int step = 0;    ///< 0 = der erste Schritt des Musters
-    int length = 1;     ///< in Schritten, mindestens 1
-    int height = 60;     ///< MIDI-Nummer, `kHoeheMin` … `kHoeheMax`
-    double loudness = 1.0;  ///< 0…1 (groesser als 0 — eine Note ohne Lautstaerke gibt es nicht)
-    /// Die Saite, auf der die Note gespielt wird (Stufe 23a, Entscheid S-M2 a):
-    /// die Stelle in `Saitensatz::leer` des Instruments, 0 … `kSaitenMax` − 1;
-    /// −1 = keine — dann waehlt das Programm sie nach der Regel des Musters.
-    /// Die Piano-Roll setzt sie nicht von selbst, die Tabs immer. Ob die Note
-    /// auf dieser Saite greifbar ist, weiss erst, wer das Instrument kennt.
+    int step = 0;    ///< 0 = the first step of the pattern
+    int length = 1;     ///< in steps, at least 1
+    int height = 60;     ///< MIDI number, `kPitchMin` … `kPitchMax`
+    double loudness = 1.0;  ///< 0…1 (greater than 0 — there is no note without volume)
+    /// The string the note is played on (stage 23a, decision S-M2 a): the position in `StringSet::empty` of the
+    /// instrument, 0 … `kStringsMax` − 1; −1 = none — then the program selects it by the rule of the pattern.
+    /// The piano roll does not set it on its own, the tabs always do. Whether the note can be fretted on this string
+    /// is only known to whoever knows the instrument.
     int stringIndex = -1;
-    /// Die Artikulationen (Stufe 24a, S-W4 a): Bits aus `Artikulation`
-    /// (Spielweise.hpp), 0 = keine. Wirken nur bei einem Instrument mit Saiten.
+    /// The articulations (stage 24a, S-W4 a): bits from `Articulation` (Articulation.hpp), 0 = none. They only take
+    /// effect on an instrument with strings.
     int articulations = 0;
-    /// Der Bend (Stufe 25a, S-L2 a): die Kurve der Biegung ueber dem gegriffenen
-    /// Ton, leer = keiner. Wirkt nur bei einem Instrument mit Saiten.
-    /// Mit Vorgabe `{}`: so meldet clang bei `Note{schritt, laenge, hoehe}` kein
-    /// fehlendes Feld (anders als bei `Saitensatz::strum`).
+    /// The bend (stage 25a, S-L2 a): the curve of the bend above the fretted tone, empty = none. Only takes effect on
+    /// an instrument with strings.
+    /// With the default `{}`: that way clang reports no missing field for `Note{step, length, height}` (unlike
+    /// `StringSet::strum`).
     std::vector<BendPoint> bend{};
-    /// Die Stimme (Stufe 31d-9, HD2 a, HD2-1 a): 0 = keine, 1 … `kStimmenMax`; ihr Name
-    /// steht am Muster (`Muster::stimmen`). Wirkt nicht auf den Klang — nur auf Anzeige
-    /// und Bearbeitung (etwa die Hand am Fluegel).
+    /// The voice (stage 31d-9, HD2 a, HD2-1 a): 0 = none, 1 … `kVoicesMax`; its name is stored in the pattern
+    /// (`Pattern::voices`). Does not affect the sound — only display and editing (such as the hand on the grand piano).
     int voice = 0;
-    /// Versatz des Anfangs in Bruchteilen eines Schritts (31d-9, N1 a), 0 … < 1: die Note
-    /// schlaegt bei `schritt + versatzAnfang` an. 0 = auf dem Raster.
+    /// Offset of the start in fractions of a step (31d-9, N1 a), 0 … < 1: the note starts at `step + startOffset`.
+    /// 0 = on the grid.
     double startOffset = 0.0;
-    /// Versatz des Endes in Bruchteilen eines Schritts (N1 a), > −1 … 0: die Note klingt
-    /// `laenge + versatzEnde` Schritte lang — so auch kuerzer als ein Schritt (ein Vorschlag).
+    /// Offset of the end in fractions of a step (N1 a), > −1 … 0: the note sounds for `length + endOffset` steps — so
+    /// it can also be shorter than a step (a grace note).
     double endOffset = 0.0;
 
     [[nodiscard]] bool operator==(const Note&) const = default;
 };
 
-/// So viele Stimmen traegt ein Muster hoechstens (HD2-1 a: die Kanaele von MIDI).
+/// The maximum number of voices in a pattern (HD2-1 a: the channels of MIDI).
 inline constexpr int kVoicesMax = 16;
-/// So weit reicht ein Versatz hoechstens (N1 a): knapp unter einem Schritt — der
-/// Anfang bleibt in seinem Schritt, die Dauer groesser als 0.
+/// The maximum reach of an offset (N1 a): just below one step — the start stays in its step, the duration stays
+/// greater than 0.
 inline constexpr double kOffsetMax = 0.999;
 
-/// Wo die Note anschlaegt, in Schritten ab dem Anfang des Musters, mit Bruchteil (N1 a).
+/// Where the note starts, in steps from the start of the pattern, with fraction (N1 a).
 [[nodiscard]] inline double noteStart(const Note& note)
 {
     return note.step + note.startOffset;
 }
-/// Wie lange die Note klingt, in Schritten mit Bruchteil (N1 a); immer groesser als 0.
+/// How long the note sounds, in steps with fraction (N1 a); always greater than 0.
 [[nodiscard]] inline double noteDuration(const Note& note)
 {
     return note.length + note.endOffset;
 }
 
-/// Nennt ein Muster sein Instrument beim Pfad einer eigenen Datei (`.lvinst`)
-/// — statt beim Namen eines mitgelieferten?
+/// Does a pattern name its instrument by the path of a user file (`.lvinst`) — instead of by the name of a
+/// bundled one?
 [[nodiscard]] bool isInstrumentFile(const QString& soundRef);
-/// Das Instrument eines neuen Musters und eines Musters ohne Angabe: `piano`.
+/// The instrument of a new pattern and of a pattern without a spec: `piano`.
 [[nodiscard]] QString instrumentDefault();
 
-/// Der Vorsatz eines gerechneten Tons unter den Klaengen: `inst:piano:60:500`
-/// — Instrument (Name oder Pfad), Tonhoehe, Dauer in Millisekunden.
+/// The prefix of a computed tone among the sounds: `inst:piano:60:500` — instrument (name or path), pitch,
+/// duration in milliseconds.
 [[nodiscard]] bool isTone(const QString& sound);
-/// Der Name des Klangs zu einem Ton eines Instruments.
+/// The name of the sound for a tone of an instrument.
 [[nodiscard]] QString toneSound(const QString& instrument, int height, int durationMs);
-/// Den Namen wieder zerlegen. false = kein Ton. Ein Ton mit Saite und Ende
-/// zerlegt sich hier auch — Saite und Ende fallen dabei weg.
+/// Split the name again. false = not a tone. A tone with string and end can be split here too — string and end are
+/// dropped.
 bool parseTone(const QString& sound, QString& instrument, int& height, int& durationMs);
 
-/// Ein Wechsel der Tonhoehe im Ton einer Kette verbundener Noten (Stufe 25b,
-/// S-L1 a): ab `ms` nach dem Anschlag die gegriffene Tonhoehe `hoehe` — als
-/// Sprung (Legato) oder gleitend (Slide).
+/// A change of pitch within the tone of a chain of slurred notes (stage 25b, S-L1 a): from `ms` after the onset on
+/// the fretted pitch `height` — as a jump (legato) or gliding (slide).
 struct ToneChange
 {
     int ms = 0;
     int height = 60;
-    bool glides = false;  ///< Slide; sonst Legato (Hammer-on oder Pull-off)
-    // --- seit Stufe 34m-10h-3 (BH1 a): an einer Kette geblasener Noten ---
+    bool glides = false;  ///< Slide; otherwise legato (hammer-on or pull-off)
+    // --- since stage 34m-10h-3 (BH1 a): in a chain of blown notes ---
     bool soft = false;            ///< *Soft tongue*
-    std::optional<int> velocityLevel{};    ///< die Anschlagstufe dieser Note; leer = die des Tons (an der Saite immer)
+    std::optional<int> velocityLevel{};    ///< the velocity level of this note; empty = that of the tone (always on a
+                                           ///< string)
     bool growl = false;            ///< *Growl* dieser Note
 
     [[nodiscard]] bool operator==(const ToneChange&) const = default;
 };
-/// Ein Punkt der Biegung eines Tons (Stufe 25b, S-L2 a): `ms` nach dem Anschlag,
-/// die Biegung in Vierteltoenen ueber der gegriffenen Tonhoehe.
+/// A point of the bend of a tone (stage 25b, S-L2 a): `ms` after the onset, the bend in quarter tones above the
+/// fretted pitch.
 struct ToneBend
 {
     int ms = 0;
@@ -261,8 +259,8 @@ struct ToneBend
     [[nodiscard]] bool operator==(const ToneBend&) const = default;
 };
 
-/// Ein Punkt eines Verlaufs im Ton (Stufe 28c-1b): `ms` nach dem Anschlag ein Wert in
-/// Cent — die Tonhoehe der Spur Pitch oder die Tiefe der Spur Vibrato.
+/// A point of a contour within the tone (stage 28c-1b): `ms` after the onset a value in cents — the pitch of the
+/// Pitch lane or the depth of the Vibrato lane.
 struct TonePoint
 {
     int ms = 0;
@@ -271,8 +269,8 @@ struct TonePoint
     [[nodiscard]] bool operator==(const TonePoint&) const = default;
 };
 
-/// Ein Punkt eines Pegelverlaufs im Ton (Stufe 28c-2b, SK12 a): `ms` nach dem Anschlag
-/// die Stärke der Expression in Tausendsteln (0 … 1000).
+/// A point of a level contour within the tone (stage 28c-2b, SK12 a): `ms` after the onset the strength of the
+/// expression in thousandths (0 … 1000).
 struct LevelPoint
 {
     int ms = 0;
@@ -281,7 +279,7 @@ struct LevelPoint
     [[nodiscard]] bool operator==(const LevelPoint&) const = default;
 };
 
-/// Ein Punkt einer Schalter-Spur im Ton (Stufe 34m-8, BW5 a): `ms` nach dem Anschlag ihr Wert.
+/// A point of a switch lane within the tone (stage 34m-8, BW5 a): `ms` after the onset its value.
 struct SwitchPoint
 {
     int ms = 0;
@@ -289,7 +287,7 @@ struct SwitchPoint
 
     [[nodiscard]] bool operator==(const SwitchPoint&) const = default;
 };
-/// Eine Schalter-Spur ueber dem Ton (BW5 a).
+/// A switch lane over the tone (BW5 a).
 struct SwitchContour
 {
     QString name;
@@ -298,113 +296,105 @@ struct SwitchContour
     [[nodiscard]] bool operator==(const SwitchContour&) const = default;
 };
 
-/// Welche Schichten ein Ton rechnet (Stufe 25c, S-L12 a): in einer Kette verbundener
-/// Noten laeuft die Saite (*Extended KS*, *Waveguide*) als ein Ton ueber die Kette, mit
-/// ihr jede Schicht mit *Follow string* (seit 25c-4); die uebrigen spielen je Note
-/// (*Own note*). Welche folgt, sagt `folgtDerSaite` (Instrument.hpp).
+/// Which layers a tone computes (stage 25c, S-L12 a): in a chain of slurred notes the string (*Extended KS*,
+/// *Waveguide*) runs as one tone over the chain, and with it every layer with *Follow string* (since 25c-4); the
+/// others play per note (*Own note*). `layerFollowsString` (Instrument.hpp) tells which one follows.
 enum class TonePart : int
 {
     All = 0,
-    Following = 1,  ///< nur die Schichten, die der Saite folgen (`:p1`)
-    Own = 2,    ///< nur die Schichten mit *Own note* (`:p2`)
+    Following = 1,  ///< only the layers that follow the string (`:p1`)
+    Own = 2,    ///< only the layers with *Own note* (`:p2`)
 };
 
-/// Ein gerechneter Ton mit allem, was ihn ausmacht (seit Stufe 23b): bei einem
-/// Saiteninstrument auch die Saite und das Ende, an dem die naechste Note auf
-/// derselben Saite ihn abdaempft (Entscheid S-M3 a).
+/// A computed tone with everything that defines it (since stage 23b): for a string instrument also the string and
+/// the end at which the next note on the same string damps it (decision S-M3 a).
 struct ToneSpec
 {
     QString instrument;
     int height = 60;
-    int durationMs = 1;  ///< so lang wird der Ton gehalten
-    int stringIndex = -1;   ///< −1 = keine (kein Saiteninstrument oder nicht greifbar)
-    /// Spaetestens hier, ab dem Anschlag gezaehlt, ist der Ton still — die
-    /// letzten Millisekunden blendet er aus (`kAbdaempfenMs`). 0 = kein Ende,
-    /// er klingt aus wie bisher.
+    int durationMs = 1;  ///< how long the tone is held
+    int stringIndex = -1;   ///< −1 = none (not a string instrument, or not playable there)
+    /// At the latest here, counted from the onset, the tone is silent — it fades out over the last milliseconds
+    /// (`kDampOutMs`). 0 = no end, it decays as before.
     int endMs = 0;
-    // --- seit Stufe 24b (S-W2 a, S-W6 a, S-W7 a): was den Klang des Anschlags aendert ---
-    Direction direction = Direction::Ab;  ///< Up: von der anderen Seite angeschlagen
-    /// Nur die Bits, die den Klang aendern: `kPalmMute`, `kTapping`, seit 34m-8 `kFall`, `kDoit`, `kGrowl`, seit S304 `kOberesManual`. *Let ring*
-    /// steckt in Dauer und Ende, *Harmonic* in `teilton`.
+    // --- since stage 24b (S-W2 a, S-W6 a, S-W7 a): what changes the sound of the stroke ---
+    Direction direction = Direction::Ab;  ///< Up: struck from the other side
+    /// Only the bits that change the sound: `kPalmMute`, `kTapping`, since 34m-8 `kFall`, `kDoit`, `kGrowl`, since S304
+    /// `kUpperManual`. *Let ring* is contained in duration and end, *Harmonic* in `partial`.
     int articulations = 0;
-    /// Ein Flageolett: der Teilton, der klingt (2 … 6); 1 = keines. Die Tonhoehe
-    /// ist die klingende, gegriffen ist sie um diesen Teilton tiefer.
+    /// A flageolet: the partial that sounds (2 … 6); 1 = none. The pitch is the sounding one; the fretted one is lower
+    /// by this partial.
     int partial = 1;
-    // --- seit Stufe 25b (S-L1 a, S-L2 a): der Verlauf einer Kette und der Bend ---
-    /// Die Wechsel der Tonhoehe, nach `ms` sortiert; leer = einer Tonhoehe. Der Ton
-    /// beginnt mit `hoehe`.
+    // --- since stage 25b (S-L1 a, S-L2 a): the contour of a chain and the bend ---
+    /// The changes of pitch, sorted by `ms`; empty = a single pitch. The tone starts with `height`.
     std::vector<ToneChange> contour{};
-    /// Die Biegung, linear zwischen den Punkten, nach `ms` sortiert (zwei Punkte an
-    /// derselben Stelle: ein Sprung); leer = keine.
+    /// The bend, linear between the points, sorted by `ms` (two points at the same position: a jump); empty = none.
     std::vector<ToneBend> bend{};
-    /// Seit Stufe 25c (S-L12 a): welche Schichten dieser Ton rechnet.
+    /// Since stage 25c (S-L12 a): which layers this tone computes.
     TonePart part = TonePart::All;
-    // --- seit Stufe 28c-1b (SF4 a, SK3 a, SK10 a): die Spuren des Musters ueber dem Ton ---
-    /// Die Spur Pitch: Cent ueber der Note, linear zwischen den Punkten, nach dem letzten
-    /// der letzte; zwei Punkte an derselben Stelle: ein Sprung (an der Naht). Leer = keine.
+    // --- since stage 28c-1b (SF4 a, SK3 a, SK10 a): the lanes of the pattern over the tone ---
+    /// The Pitch lane: cents above the note, linear between the points, after the last one the last value; two points at
+    /// the same position: a jump (at the seam). Empty = none.
     std::vector<TonePoint> pitch{};
-    /// Die Spur Vibrato: die Tiefe in Cent, ebenso. Leer = das Vibrato der Schicht.
+    /// The Vibrato lane: the depth in cents, likewise. Empty = the vibrato of the layer.
     std::vector<TonePoint> vibrato{};
-    // --- seit Stufe 28c-2b (SF6 a, SF7 a, SK12 a): Expression an einem Instrument mit Saiten ---
-    /// Die Spur Expression des Musters ueber dem Ton, bis zum Ende des Clips (auch im
-    /// Ausklang), linear zwischen den Punkten, danach der letzte; zwei Punkte an derselben
-    /// Stelle: ein Sprung (an der Naht). Leer = 1.
+    // --- since stage 28c-2b (SF6 a, SF7 a, SK12 a): expression on an instrument with strings ---
+    /// The Expression lane of the pattern over the tone, up to the end of the clip (also in the release tail), linear
+    /// between the points, after that the last one; two points at the same position: a jump (at the seam). Empty = 1.
     std::vector<LevelPoint> patternExpression{};
-    /// Die Kurve Expression am Clip ueber dem Ton, ebenso. Leer = 1. Je Abtastwert werden
-    /// beide malgenommen, der Pegel ist das Quadrat (SK9 a).
+    /// The Expression curve of the clip over the tone, likewise. Empty = 1. Both are multiplied per sample, the level is
+    /// the square (SK9 a).
     std::vector<LevelPoint> clipExpression{};
-    // --- seit Stufe 31a (HA3 a, HK2 a): die Anschlagstaerke einer Hammer-Saite ---
-    /// Die Stufe der Hammergeschwindigkeit (`anschlagStufe`, HammerSaite.hpp), ≤ 0;
-    /// 0 = volle Staerke — und jeder Ton eines Instruments ohne Hammer.
+    // --- since stage 31a (HA3 a, HK2 a): the strike strength of a hammer string ---
+    /// The step of the hammer velocity (`velocityLevel`, HammerString.hpp), ≤ 0; 0 = full strength — and every tone of an
+    /// instrument without a hammer.
     int velocityLevel = 0;
-    // --- seit Stufe 34h-5 (TM2 a): die Spielweise einer Kern-Schicht ---
-    /// Feste Werte der Spuren des Kerns am Beginn des Tons (geordnet, `richteKernSpuren`); leer = keine.
+    // --- since stage 34h-5 (TM2 a): the articulation of a core layer ---
+    /// Fixed values of the lanes of the core at the start of the tone (ordered, `sanitizeCoreLanes`); empty = none.
     std::vector<CoreLaneValue> coreTracks{};
-    // --- seit Stufe 34m-8 (BW5 a): Schalter-Spuren ueber die Zeit fuer Kerne mit dauernder Anregung ---
-    /// Je Schalter-Spur (nach Namen geordnet) ihre Stufen ueber den Ton: `ms` ab dem Anschlag, an einem Wechsel zwei Punkte
-    /// an derselben Stelle; der erste Punkt ist der erste der Spur im Ton (davor gilt die Vorgabe des Instruments). Eine
-    /// Spur steht hier oder in `kernSpuren`, nie in beiden. Leer = keine.
+    // --- since stage 34m-8 (BW5 a): switch lanes over time for cores with sustained excitation ---
+    /// Per switch lane (ordered by name) its steps over the tone: `ms` from the onset, at a change two points at the same
+    /// position; the first point is the first of the lane within the tone (before it the default of the instrument
+    /// applies). A lane is stored here or in `coreTracks`, never in both. Empty = none.
     std::vector<SwitchContour> switchContour{};
-    // --- seit Stufe 34m-10d-1 (SA1 a): die Saat eines Kerns, der je Vorkommen anders klingt ---
-    /// Aus Kennung des Kanals, Anfang des Clips, Wiederholung und Nummer der Note (`saatImClip`); 0 = keine (jedes Instrument,
-    /// dessen Kern mit seinen Werten keinen Zufall rechnet — `InstrumentAuskunft::zufallJeVorkommen`).
+    // --- since stage 34m-10d-1 (SA1 a): the seed of a core that sounds different per occurrence ---
+    /// From the id of the channel, start of the clip, repeat and index of the note (`seedInClip`); 0 = none (every
+    /// instrument whose core computes no randomness with its values — `InstrumentInfo::randomPerOccurrence`).
     std::uint32_t seed = 0;
 
     [[nodiscard]] bool operator==(const ToneSpec&) const = default;
 };
-/// Der Name: wie `tonKlang`, bei einer Saite `:s<saite>` dahinter, dann (seit
-/// Stufe 24b) `:h<teilton>` bei einem Flageolett, `:u` bei Up, `:m` bei Palm
-/// mute, `:t` bei Tapping, (seit Stufe 25b, S-L6 a) `:v<ms><l|g><hoehe>,…` bei
-/// einem Verlauf (seit 34m-10h-3 an geblasenen Noten auch `w` fuer Soft tongue und hinter der Hoehe `a<stufe>` und `g`
-/// fuer Growl) und `:b<ms>-<viertel>,…` bei einem Bend, (seit Stufe 28c-1b)
-/// `:q<ms>=<cent>,…` bei der Spur Pitch und `:w<ms>=<cent>,…` bei der Spur Vibrato,
-/// (seit Stufe 28c-2b) `:x<ms>=<tausendstel>,…` bei der Spur Expression und
-/// `:y<ms>=<tausendstel>,…` bei der Kurve am Clip, (seit Stufe 25c) `:p1` nur die
-/// Saite, `:p2` ohne die Saite, (seit Stufe 34h-5, TM2 a) `:k<name>=<wert>,…` bei
-/// festen Werten der Spuren des Kerns, (seit Stufe 34m-8, BW5 a) `:z<name>@<ms>=<wert>,…/<name>@…` bei Schalter-Spuren
-/// ueber die Zeit, (seit Stufe 34m-10d-1, SA1 a) `:r<saat>` bei einer Saat, (seit Stufe 31a, HK2 a) `:a<stufe>` bei einer
-/// Anschlagstufe unter 0, zuletzt `:e<ms>` bei einem Ende — ohne alles derselbe
-/// Name wie bis Stufe 22.
+/// The name: like `toneSound`, for a string followed by `:s<stringIndex>`, then (since stage 24b) `:h<partial>` for a
+/// flageolet, `:u` for Up, `:m` for palm mute, `:t` for tapping, (since stage 25b, S-L6 a) `:v<ms><l|g><height>,…` for a
+/// contour (since 34m-10h-3 on blown notes also `w` for soft tongue, and after the pitch `a<velocityLevel>` and `g` for
+/// growl) and `:b<ms>-<quarter>,…` for a bend, (since stage 28c-1b) `:q<ms>=<cent>,…` for the Pitch lane and
+/// `:w<ms>=<cent>,…` for the Vibrato lane, (since stage 28c-2b) `:x<ms>=<thousandths>,…` for the Expression lane and
+/// `:y<ms>=<thousandths>,…` for the curve of the clip, (since stage 25c) `:p1` only the string, `:p2` without the
+/// string, (since stage 34h-5, TM2 a) `:k<name>=<value>,…` for fixed values of the lanes of the core, (since stage
+/// 34m-8, BW5 a) `:z<name>@<ms>=<value>,…/<name>@…` for switch lanes over time, (since stage 34m-10d-1, SA1 a)
+/// `:r<seed>` for a seed, (since stage 31a, HK2 a) `:a<velocityLevel>` for a velocity level below 0, finally `:e<ms>`
+/// for an end — without any of these the same name as up to stage 22.
 [[nodiscard]] QString toneSound(const ToneSpec& tone);
-/// Den Namen wieder zerlegen. false = kein Ton.
+/// Split the name again. false = not a tone.
 bool parseTone(const QString& sound, ToneSpec& tone);
 
-/// Seit Fassung 22 (34m-10f-3, LV1 a): der Vorrat eines Spielers in Litern, wenn nichts anderes gesetzt ist (von Claude
-/// gesetzt, S281, Skizze AZ1-S a: Vitalkapazitaet der Trompeter 5,3–5,7 l, eine Posaunistin blaest je Ton 3,5–3,8 l aus —
-/// Bericht lippe-rohr/recherche/2026-12-17_S281 §3), und seine Grenzen.
+/// Since version 22 (34m-10f-3, LV1 a): the air supply of a player in litres when nothing else is set (set by Claude,
+/// S281, sketch AZ1-S a: vital capacity of trumpeters 5.3–5.7 l, a female trombonist exhales 3.5–3.8 l per tone —
+/// report lippe-rohr/recherche/2026-12-17_S281 §3), and its limits.
 inline constexpr double kLungsDefaultL = 4.0;
 inline constexpr double kLungsMinL = 0.5;
 inline constexpr double kLungsMaxL = 10.0;
-/// Seit 34m-10f-3: so lange muss eine Luecke zwischen zwei Noten wenigstens dauern, damit der Spieler einatmet — die
-/// kuerzeste Einatempause nach Fuks 1998 (wie `kAtemDauerVorgabeS`). Kuerzer atmet er nur an einem Atemzeichen.
+/// Since 34m-10f-3: the minimum duration of a gap between two notes for the player to breathe in — the shortest
+/// inhalation pause after Fuks 1998 (like `kDefaultBreathDurationS`). For anything shorter he only breathes at a
+/// breath mark.
 inline constexpr double kBreathGapS = 0.3;
 
-/// Seit Fassung 22 (34m-10f-3, LV1 a): die Lunge eines Instrument-Musters. Aus (Vorgabe): wie bisher, Bit fuer Bit. An und
-/// das Instrument atmet (`InstrumentAuskunft::fluss`): der Vorrat sinkt mit dem Fluss je Note, ein Atemzeichen oder eine
-/// Luecke von wenigstens `kLueckeAtemS` fuellt ihn ganz (Annahme von Claude, S281: gemessen ist kein Einatemfluss am Blech;
-/// Kipppunkt die Texte von Bouhuys), leer endet der Ton — die Noten bis zum naechsten Einatmen bleiben stumm
-/// (`lungeImClip`). In der Datei `lungs` (`on`, `capacity`), immer geschrieben.
-/// FS1-1 a (S281): die Grenzen des Massstabs der Dynamik eines Musters (von Claude gesetzt).
+/// Since version 22 (34m-10f-3, LV1 a): the lungs of an instrument pattern. Off (default): as before, bit for bit. On,
+/// and the instrument breathes (`InstrumentInfo::flow`): the air supply drops with the flow per note, a breath mark or
+/// a gap of at least `kBreathGapS` fills it completely (assumption by Claude, S281: no inhalation flow has been
+/// measured on brass; tipping point the texts of Bouhuys), when empty the tone ends — the notes up to the next breath
+/// stay silent (`lungsInClip`). In the file `lungs` (`on`, `capacity`), always written.
+/// FS1-1 a (S281): the limits of the dynamic scale of a pattern (set by Claude).
 inline constexpr double kDynamicsScaleMin = 0.1;
 inline constexpr double kDynamicsScaleMax = 2.0;
 
@@ -412,126 +402,107 @@ struct Lungs
 {
     bool an = false;
     double airSupplyL = kLungsDefaultL;
-    /// FS1-1 a (S281): wie die Stufen des Musters zur gespielten Dynamik stehen — 1 = sie sind sie, 0,5 = sie sind auf die
-    /// Haelfte gestaucht (die ganzen Stuecke des Blechs, AR4 a, GL1 a); der Fluss liest den Pegel durch ihn geteilt
-    /// (`kern::Flussgesetz`). In der Datei `dynamicScale` in `lungs`.
+    /// FS1-1 a (S281): how the levels of the pattern relate to the played dynamics — 1 = they are the dynamics, 0.5 = they
+    /// are compressed to half (the whole brass pieces, AR4 a, GL1 a); the flow reads the level divided by it
+    /// (`core::FlowLaw`). In the file `dynamicScale` in `lungs`.
     double scaleFactor = 1.0;
 
     [[nodiscard]] bool operator==(const Lungs&) const = default;
 };
 
-/// Ein Muster, die „Basis" eines oder mehrerer Clips. Ein **Drumkit** traegt
-/// das Kit und je Spur eine Zeile, je Schritt eine Lautstaerke (0 = aus). Ein
-/// **Instrument** traegt den Namen seines Instruments, Lautstaerke und
-/// Panorama und seine Noten; es spielt mehrere Toene zugleich.
+/// A pattern, the "basis" of one or more clips. A **drum kit** carries the kit and one row per track, per step a volume
+/// (0 = off). An **instrument** carries the name of its instrument, volume and pan and its notes; it plays several
+/// tones at once.
 struct Pattern
 {
     QString name;
     PatternKind art = PatternKind::Drumkit;
     int bars = kBarsNew;
-    /// Swing offset (Stufe 15a, RS1-1 a): so viel swingt das Muster mehr (+) oder weniger
-    /// (−) als der Loop, −`kSwingOffsetMax` … `kSwingOffsetMax`; 0 = wie der Loop. Gespielt
-    /// wird `swingVon`. In der Datei `swingOffset` (seit Fassung 15, immer geschrieben).
+    /// Swing offset (stage 15a, RS1-1 a): how much more (+) or less (−) the pattern swings than the loop,
+    /// −`kSwingOffsetMax` … `kSwingOffsetMax`; 0 = like the loop. `swingOf` is what gets played. In the file `swingOffset`
+    /// (since version 15, always written).
     double swingOffset = 0.0;
 
     // --- Drumkit ---
     std::vector<Track> lanes;
-    /// Das Kit, das zuletzt auf das Muster angewendet wurde — seine Nennung
-    /// (`808`, `user:mein_trap`, ein Pfad); leer = keines (Entscheid K4 a, S123).
-    /// In der Datei das freiwillige Feld `kit` (keine neue Fassung).
+    /// The kit last applied to the pattern — its ref (`808`, `user:mein_trap`, a path); empty = none (decision K4 a, S123).
+    /// In the file the optional field `kit` (no new version).
     QString kit;
-    /// `zeilen[spur][schritt]`, 0…1; nach `Loop::richte` je Spur eine Zeile
-    /// mit `takte * schritteJeTakt()` Schritten.
+    /// `rows[lane][step]`, 0…1; after `Loop::sanitize` one row per track with `bars * stepsPerBar()` steps.
     std::vector<std::vector<double>> rows;
 
     // --- Instrument ---
-    /// Das Instrument (`loop/Instrument.hpp`): der Name eines mitgelieferten,
-    /// etwa `piano`, oder der Pfad einer eigenen Datei `.lvinst` (absolut).
+    /// The instrument (`loop/Instrument.hpp`): the name of a bundled one, such as `piano`, or the path of a user file
+    /// `.lvinst` (absolute).
     QString instrument;
     double loudness = 1.0;   ///< 0…1
-    double pan = 0.0;    ///< -1 (links) … 1 (rechts)
+    double pan = 0.0;    ///< -1 (left) … 1 (right)
     bool muted = false;
-    /// Nach `Loop::richte` nach Anfang (Schritt, dann Versatz), dann Tonhoehe
-    /// sortiert; je Anfang und Tonhoehe hoechstens eine, keine reicht ueber das
-    /// Ende des Musters.
+    /// After `Loop::sanitize` sorted by start (step, then offset), then pitch; at most one per start and pitch, none
+    /// extends beyond the end of the pattern.
     std::vector<Note> notes;
-    /// Die Namen der Stimmen (31d-9, HD2 a): `stimmen[0]` ist Stimme 1 einer Note,
-    /// hoechstens `kStimmenMax`; leer = keine benannt. In der Datei `voices` (seit
-    /// Fassung 14, immer geschrieben; Stimme und Versatz einer Note stehen in ihrer
-    /// Zeile nur, wenn einer davon gesetzt ist — wie Saite und Bend).
+    /// The names of the voices (31d-9, HD2 a): `voices[0]` is voice 1 of a note, at most `kVoicesMax`; empty = none named.
+    /// In the file `voices` (since version 14, always written; voice and offset of a note are in its line only if one of
+    /// them is set — like string and bend).
     QStringList voices;
-    /// String choice (Stufe 23a, Entscheid S-M2c a): die Regel fuer Noten ohne
-    /// eigene Saite. Ein neues Muster bekommt die Vorgabe seines Instruments
-    /// (`Saitensatz::wahl`). Gilt nur, wenn das Instrument Saiten traegt.
+    /// String choice (stage 23a, decision S-M2c a): the rule for notes without a string of their own. A new pattern gets
+    /// the default of its instrument (`StringSet::choice`). Only applies if the instrument has strings.
     StringChoice stringChoice = StringChoice::PerSound;
-    /// Strum (Stufe 24a, S-W2 a, S-W3 a): Versatz der Saiten und das Muster der
-    /// Hand fuer alle Akkorde dieses Musters. Ein neues Muster bekommt die
-    /// Vorgabe seines Instruments (`Saitensatz::strum`). Gilt nur, wenn das
-    /// Instrument Saiten traegt.
+    /// Strum (stage 24a, S-W2 a, S-W3 a): offset of the strings and the pattern of the hand for all chords of this pattern.
+    /// A new pattern gets the default of its instrument (`StringSet::strum`). Only applies if the instrument has strings.
     Strum strum;
-    /// Die Akkorde, die davon abweichen (S-W4 a): je Schritt hoechstens ein
-    /// Eintrag, nach Schritt sortiert, nur an Schritten, an denen eine Note
-    /// anschlaegt (`Loop::richte`). Wer Noten verschiebt, kopiert oder dreht,
-    /// nimmt den Eintrag ihres Schritts mit (Auswahl.hpp, Bearbeiten.hpp).
+    /// The chords that deviate from it (S-W4 a): at most one entry per step, sorted by step, only at steps where a note
+    /// starts (`Loop::sanitize`). Whoever moves, copies or rotates notes takes the entry of their step along
+    /// (Selection.hpp, Editing.hpp).
     std::vector<Stroke> strokes;
-    /// Die Spuren ueber der Zeit (Stufe 28a, SF5 d): Sustain, Sostenuto,
-    /// Expression, Vibrato, Pitch und die Schalter der Klang-Spielweisen, in
-    /// Schritten dieses Musters (Zeitspur.hpp). Leer = die Vorgaben des
-    /// Instruments. In der Datei `lanes` (seit Fassung 12, immer geschrieben).
-    /// Ein Wave-Muster traegt hier nur Expression und Pitch (Stufe 15b).
+    /// The lanes over time (stage 28a, SF5 d): sustain, sostenuto, expression, vibrato, pitch and the switches of the sound
+    /// articulations, in steps of this pattern (TimeLane.hpp). Empty = the defaults of the instrument. In the file `lanes`
+    /// (since version 12, always written). A wave pattern only has expression and pitch here (stage 15b).
     TimeLanes timeLanes;
-    /// Seit Fassung 22 (34m-10f-3, LV1 a): die Lunge (`Lunge`, oben).
+    /// Since version 22 (34m-10f-3, LV1 a): the lungs (`Lungs`, above).
     Lungs lungs;
-    /// Seit Fassung 22 (34m-10f-5, ST1 a, ST1-1 a): *Spread* — zwei Spieler desselben Musters intonieren verschieden. An und das
-    /// Instrument streut (`InstrumentAuskunft::streuung`): je Vorkommen einer Note ein fester Versatz aus ihrer Saat auf der
-    /// Linie des Kerns (am Blech *lip*), Standardabweichung nach dem Teilton der Taste (`tonImClip`). Aus (Vorgabe): wie
-    /// bisher, Bit fuer Bit. In der Datei `spread`, immer geschrieben.
+    /// Since version 22 (34m-10f-5, ST1 a, ST1-1 a): *Spread* — two players of the same pattern intone differently. On, and
+    /// the instrument spreads (`InstrumentInfo::spread`): per occurrence of a note a fixed offset from its seed on the line
+    /// of the core (*lip* on brass), standard deviation according to the partial of the key (`toneInClip`). Off
+    /// (default): as before, bit for bit. In the file `spread`, always written.
     bool spread = false;
 
-    // --- Wave (Stufe 15b) ---
-    /// Datei, Ausschnitt, Lage, Gain, Blenden, Tempo, Verfahren, Autotune und Herkunft
-    /// (WaveMuster.hpp); Laenge `takte` und Spuren `zeitspuren` stehen oben. Bei den
-    /// anderen Arten die Vorgaben. In der Datei seit Fassung 16 (`kind: "wave"`).
+    // --- Wave (stage 15b) ---
+    /// File, excerpt, placement, gain, fades, tempo, method, autotune and origin (WavePattern.hpp); length `bars` and lanes
+    /// `timeLanes` are above. For the other kinds the defaults. In the file since version 16 (`kind: "wave"`).
     WaveSpec wave;
 
     [[nodiscard]] bool operator==(const Pattern&) const = default;
 };
 
-/// Der Eintrag eines Musters an einem Schritt — oder nullptr: der Akkord dort
-/// folgt dem Muster.
+/// The entry of a pattern at a step — or nullptr: the chord there follows the pattern.
 [[nodiscard]] const Stroke* strokeAt(const Pattern& pattern, int step);
-/// Einen Eintrag setzen (ersetzt den am selben Schritt); einer, der nicht
-/// abweicht, entfernt ihn.
+/// Set an entry (replaces the one at the same step); one that does not deviate removes it.
 void setStroke(Pattern& pattern, const Stroke& stroke);
-/// Die Eintraege in ihre Grenzen: nach Schritt sortiert, je Schritt einer (der
-/// erste bleibt), keiner, der nicht abweicht, keiner an einem Schritt ohne
-/// anschlagende Note. Nach jeder Aenderung an den Noten (auch in `richte`).
+/// Bring the entries within their limits: sorted by step, one per step (the first stays), none that does not deviate,
+/// none at a step without a starting note. After every change to the notes (also in `sanitize`).
 void sanitizeStrokes(Pattern& pattern);
-/// Ein Muster bekommt die Vorgaben seines Instruments: *String choice* und
-/// Strum (S-M2c a, S-W2 a) — fuer ein neues Muster und beim Wechsel des
-/// Instruments.
+/// A pattern gets the defaults of its instrument: *String choice* and strum (S-M2c a, S-W2 a) — for a new pattern and
+/// when the instrument changes.
 void applyDefaults(Pattern& pattern, const StringSet& strings);
-/// Beim Wechsel des Instruments (S-W13 a): je Feld (*String choice*, Strum) die
-/// Vorgabe des neuen — nur, wo das Muster noch die des alten traegt. Ein
-/// Instrument ohne Saiten zaehlt mit den leeren Vorgaben (`Saitensatz{}`).
-/// *Anschlaege* bleiben.
+/// When the instrument changes (S-W13 a): per field (*String choice*, strum) the default of the new one — only where the
+/// pattern still has that of the old one. An instrument without strings counts with the empty defaults (`StringSet{}`).
+/// *Strokes* stay.
 void switchDefaults(Pattern& pattern, const StringSet& old, const StringSet& fresh);
 
-// --- Effekte am Clip (Stufe 12, Entscheide Patrik S113: E2 b, F2 a) ---
-// Jeder Clip traegt seine eigenen Effekte mit allen Einstellungen, gleich ob
-// Drumkit oder Instrument. Seit Stufe 16a (Entscheide Patrik S117: K1 a,
-// K3 a, K4 a) sind sie eine **Reihe von Bausteinen**: Filter, Distortion,
-// Echo, Reverb, jeder beliebig oft, in freier Reihenfolge, hoechstens
-// `kBausteineMax`. Hier steht nur das Modell.
+// --- Effects on the clip (stage 12, decisions Patrik S113: E2 b, F2 a) ---
+// Every clip has its own effects with all settings, whether drum kit or instrument. Since stage 16a (decisions Patrik
+// S117: K1 a, K3 a, K4 a) they are a **chain of effect blocks**: Filter, Distortion, Echo, Reverb, each any number of
+// times, in any order, at most `kEffectBlocksMax`. Only the model lives here.
 
-inline constexpr double kEchoFeedbackMax = 0.9;  ///< darueber klaenge ein Echo nie aus
+inline constexpr double kEchoFeedbackMax = 0.9;  ///< above this an echo would never die out
 inline constexpr double kReverbSecMin = 0.2;
 inline constexpr double kReverbSecMax = 8.0;
-/// Die Grenze des Filters am Clip, in Hertz — er folgt keiner Tonhoehe.
+/// The cutoff of the filter on the clip, in hertz — it does not follow any pitch.
 inline constexpr double kClipFilterHzMin = 40.0;
 inline constexpr double kClipFilterHzMax = 18000.0;
 
-/// Die Zeit eines Echos als Notenwert — sie folgt dem Tempo des Loops.
+/// The time of an echo as a note value — it follows the tempo of the loop.
 enum class EchoTime : int
 {
     Sixteenth = 0,
@@ -541,17 +512,16 @@ enum class EchoTime : int
     Half = 4,
 };
 
-/// Die Laenge eines Notenwerts in Schlaegen (eine Viertel = 1).
+/// The length of a note value in beats (a quarter = 1).
 [[nodiscard]] double echoBeats(EchoTime time);
 
-/// Distortion: verzerrt die Summe des Clips (Drive je Schicht im Instrument
-/// bleibt daneben und verzerrt je Ton).
+/// Distortion: distorts the sum of the clip (Drive per layer in the instrument stays alongside and distorts per tone).
 struct ClipDistortion
 {
     bool an = false;
     double drive = 0.3;  ///< 0…1
     double tone = 0.5;    ///< 0 (dunkel) … 1 (hell)
-    double mix = 1.0;    ///< 0…1, der Anteil des bearbeiteten Tons
+    double mix = 1.0;    ///< 0…1, the share of the processed tone
 
     [[nodiscard]] bool operator==(const ClipDistortion&) const = default;
 };
@@ -560,8 +530,8 @@ struct ClipEcho
 {
     bool an = false;
     EchoTime time = EchoTime::DottedEighth;
-    double feedback = 0.4;   ///< 0…`kEchoFeedbackMax`: was jede Wiederholung an die naechste weitergibt
-    double damping = 0.3;  ///< 0…1: wie schnell die Wiederholungen dunkler werden
+    double feedback = 0.4;   ///< 0…`kEchoFeedbackMax`: what each repeat passes on to the next
+    double damping = 0.3;  ///< 0…1: how fast the repeats get darker
     double mix = 0.35;       ///< 0…1
 
     [[nodiscard]] bool operator==(const ClipEcho&) const = default;
@@ -570,16 +540,16 @@ struct ClipEcho
 struct ClipHall
 {
     bool an = false;
-    double size = 0.5;    ///< 0…1, die Groesse des Raums
-    double seconds = 1.8;   ///< der Nachklang, `kHallSekMin` … `kHallSekMax`
-    double damping = 0.4;  ///< 0…1: wie schnell die Hoehen im Nachklang verschwinden
+    double size = 0.5;    ///< 0…1, the size of the room
+    double seconds = 1.8;   ///< the reverb tail, `kReverbSecMin` … `kReverbSecMax`
+    double damping = 0.4;  ///< 0…1: how fast the highs disappear in the reverb tail
     double mix = 0.25;       ///< 0…1
 
     [[nodiscard]] bool operator==(const ClipHall&) const = default;
 };
 
-/// Filter: Art und Resonanz wie an der Schicht eines Instruments, die Grenze
-/// aber in Hertz und ohne Filter envelope (K3 a).
+/// Filter: kind and resonance as on the layer of an instrument, but the cutoff in hertz and without filter envelope
+/// (K3 a).
 struct ClipFilter
 {
     bool an = false;
@@ -590,44 +560,42 @@ struct ClipFilter
     [[nodiscard]] bool operator==(const ClipFilter&) const = default;
 };
 
-/// Die Grenzen des Bausteins Sidechain (Stufe 15l, ST1 a), von Claude gesetzt.
+/// The limits of the Sidechain effect block (stage 15l, ST1 a), set by Claude.
 inline constexpr double kSidechainDepthMaxDb = 48.0;
 inline constexpr double kSidechainAttackMinMs = 0.1;
 inline constexpr double kSidechainAttackMaxMs = 100.0;
 inline constexpr double kSidechainReleaseMinMs = 10.0;
 inline constexpr double kSidechainReleaseMaxMs = 2000.0;
 
-/// Sidechain (Stufe 15l, Entscheide Patrik WV5 a, ST1 a): der Pegel des Clips sinkt, wenn der
-/// genannte Kanal laut ist — der erste Baustein mit einem **Steuersignal**. Abgegriffen wird
-/// der Kanal hinter den Effekten seiner Clips, vor Fader und Schalter (ein ausgeschalteter
-/// Kanal steuert weiter). Die Huelle des Steuersignals e (Spitze beider Seiten, mit Attack
-/// und Release, hoechstens 1) senkt den Clip um `tiefeDb` · e dB. Ohne Steuersignal (kein
-/// Kanal, Kanal fehlt, Kreis — `steuerKanal`) laesst er den Ton, wie er ist.
+/// Sidechain (stage 15l, decisions Patrik WV5 a, ST1 a): the level of the clip drops when the named channel is loud —
+/// the first effect block with a **control signal**. The channel is tapped after the effects of its clips, before fader
+/// and switch (a channel that is switched off keeps controlling). The envelope of the control signal e (peak of both
+/// sides, with attack and release, at most 1) lowers the clip by `depthDb` · e dB. Without a control signal (no channel,
+/// channel missing, cycle — `controlChannel`) it leaves the tone as it is.
 struct ClipSidechain
 {
     bool an = false;
-    int channel = 0;            ///< die Kennung des Kanals (`Kanal::kennung`); 0 = keiner
-    double depthDb = 12.0;    ///< 0 … `kSidechainTiefeMaxDb`
+    int channel = 0;            ///< the id of the channel (`Channel::id`); 0 = none
+    double depthDb = 12.0;    ///< 0 … `kSidechainDepthMaxDb`
     double attackMs = 5.0;    ///< `kSidechainAttackMinMs` … `kSidechainAttackMaxMs`
     double releaseMs = 150.0; ///< `kSidechainReleaseMinMs` … `kSidechainReleaseMaxMs`
 
     [[nodiscard]] bool operator==(const ClipSidechain&) const = default;
 };
 
-/// Ein Baustein in der Reihe eines Clips. Ausgeschaltet (`an`) steht er in
-/// der Reihe und wird uebersprungen. Die Folge der Arten ist die, in der bis
-/// Fassung 4 der `.lvloop` fest gerechnet wurde — mit dem Filter davor; Sidechain
-/// (Stufe 15l) kam hinten dazu.
+/// An effect block in the chain of a clip. Switched off (`an`) it stays in the chain and is skipped. The sequence of the
+/// kinds is the fixed one of the calculation up to version 4 of the `.lvloop` — with the filter in front; Sidechain
+/// (stage 15l) was added at the end.
 using ClipEffectBlock = std::variant<ClipFilter, ClipDistortion, ClipEcho, ClipHall, ClipSidechain>;
 
 struct ClipEffects
 {
-    /// Der Weg des Tons, von vorn nach hinten; leer = der Clip klingt, wie er
-    /// ist. Nach `Loop::richte` hoechstens `kBausteineMax`.
+    /// The signal path, from front to back; empty = the clip sounds as it is. After `Loop::sanitize` at most
+    /// `kEffectBlocksMax`.
     std::vector<ClipEffectBlock> series;
 
     [[nodiscard]] bool operator==(const ClipEffects&) const = default;
-    /// Ist einer eingeschaltet? Dann zeigt der Clip die Marke „fx".
+    /// Is one switched on? Then the clip shows the "fx" marker.
     [[nodiscard]] bool anyOn() const
     {
         return std::any_of(series.begin(), series.end(), [](const ClipEffectBlock& effectBlock) {
@@ -635,13 +603,12 @@ struct ClipEffects
         });
     }
 
-    // --- der erste Baustein einer Art -----------------------------------
-    // Kurzwege fuer den, der eine Reihe von Hand baut oder nachsieht (Tests):
-    // der erste Baustein einer Art, in der alten Folge Distortion, Echo,
-    // Reverb. Fenster und Klangerzeuger arbeiten seit Stufe 16 mit der
-    // ganzen Reihe.
+    // --- the first effect block of a kind -------------------------------
+    // Shortcuts for whoever builds or inspects a chain by hand (tests): the first effect block of a kind, in the old
+    // sequence Distortion, Echo, Reverb. The window and the sound generator have worked with the whole chain since
+    // stage 16.
 
-    /// Der erste Baustein dieser Art; nullptr = keiner.
+    /// The first effect block of this kind; nullptr = none.
     template <class Art>
     [[nodiscard]] const Art* first() const
     {
@@ -649,16 +616,15 @@ struct ClipEffects
             if (const Art* values = std::get_if<Art>(&effectBlock)) return values;
         return nullptr;
     }
-    /// Seine Werte — oder die Vorgabe (ausgeschaltet), wenn es keinen gibt.
+    /// Its values — or the default (switched off) if there is none.
     template <class Art>
     [[nodiscard]] Art value() const
     {
         const Art* values = first<Art>();
         return values != nullptr ? *values : Art{};
     }
-    /// Der erste Baustein dieser Art zum Aendern; fehlt er, kommt er mit der
-    /// Vorgabe dazu — vor den ersten Baustein einer Art, die in der alten
-    /// Folge nach ihm kommt.
+    /// The first effect block of this kind for changing; if it is missing, it is added with the default — before the first
+    /// effect block of a kind that comes after it in the old sequence.
     template <class Art>
     Art& hole()
     {
@@ -671,52 +637,50 @@ struct ClipEffects
     }
 };
 
-struct PlannedTone;  // Saitenplan.hpp
+struct PlannedTone;  // StringPlan.hpp
 
-/// Ein Clip im Kanal: ein Muster ab einem Takt, einmal oder mehrfach
-/// hintereinander. Seine Laenge ist immer ein Vielfaches der Musterlaenge.
+/// A clip in the channel: a pattern from a bar on, once or several times in a row. Its length is always a multiple of
+/// the pattern length.
 struct LoopClip
 {
-    QString pattern;          ///< Name des Musters
-    int startBar = 0;       ///< 0 = der erste Takt
-    int repeats = 1;  ///< mindestens 1
-    /// Gehoeren zum Clip, nicht zum Muster: zwei Clips derselben Basis
-    /// koennen verschieden klingen.
+    QString pattern;          ///< Name of the pattern
+    int startBar = 0;       ///< 0 = the first bar
+    int repeats = 1;  ///< at least 1
+    /// Belong to the clip, not to the pattern: two clips of the same basis can sound different.
     ClipEffects effects;
-    /// Der Schalter fuer die ganze Reihe (Entscheid Patrik E1 a, S124): aus =
-    /// der Clip klingt trocken, die Reihe bleibt, wie sie ist (die Marke „fx"
-    /// steht matt). In der Datei `fxOn`, nur wenn aus.
+    /// The switch for the whole chain (decision Patrik E1 a, S124): off = the clip sounds dry, the chain stays as it is
+    /// (the "fx" marker is dimmed). In the file `fxOn`, only when off.
     bool effectsOn = true;
-    /// Der Verlauf Expression ueber den Clip (Stufe 28a, SF5 d, SK8 a): 0 … 1, in
-    /// Takten ab dem Anfang des Clips, mit der Spur des Musters malgenommen; leer
-    /// = 1. Punkte hinter dem Ende bleiben und sind nicht zu hoeren. In der Datei
-    /// `expression` (seit Fassung 12, immer geschrieben).
+    /// The Expression contour over the clip (stage 28a, SF5 d, SK8 a): 0 … 1, in bars from the start of the clip,
+    /// multiplied by the lane of the pattern; empty = 1. Points beyond the end stay and are not audible. In the file
+    /// `expression` (since version 12, always written).
     std::vector<LanePoint> expression;
-    /// Freeze (Stufe 30f, Entscheid FV2 a): der Abdruck (`clipAbdruck`, 40 Hex-Zeichen)
-    /// des Stands, der beim letzten Speichern eingefroren wurde; leer = nicht
-    /// eingefroren. Gespielt wird die Wellenform zum **jetzigen** Abdruck — weicht er
-    /// hiervon ab, ist der Clip seit dem Einfrieren veraendert. Geht nicht in den
-    /// Abdruck ein. In der Datei `frozen` (seit Fassung 13, immer geschrieben).
+    /// Freeze (stage 30f, decision FV2 a): the fingerprint (`clipFingerprint`, 40 hex characters) of the revision that was
+    /// frozen at the last save; empty = not frozen. What plays is the waveform for the **current** fingerprint — if it
+    /// differs from this one, the clip has changed since it was frozen. Is not part of the fingerprint. In the file
+    /// `frozen` (since version 13, always written).
     QString frozen;
-    /// FZ8 a (S259): nur in der Fassung eines Clips (`clipFassung`, `abdruckFassung`) — die Toene seiner Saiten
-    /// `[Wiederholung][Note]`, wie der Saitenplan sie im ganzen Loop setzt: mit den Enden an der Naht des Durchlaufs und an
-    /// den Anschlaegen der anderen Clips im Kanal. `toeneImKanal` nimmt sie, statt sie im Clip allein neu zu setzen — so
-    /// spielt der Clip allein dieselben Klaenge wie im Loop (Sanduhr, Freeze, Bounce). Leer = neu setzen. Nie in einer Datei.
+    /// FZ8 a (S259): only in the version of a clip (`clipVersion`, `fingerprintVersion`) — the tones of its strings
+    /// `[Wiederholung][Note]`, as the string plan places them in the whole loop: with the ends at the seam of the pass
+    /// and at the strokes of the other clips in the channel. `tonesInChannel` takes them instead of placing them anew
+    /// in the clip alone — so the clip alone plays the same sounds as in the loop (hourglass, freeze, bounce). Empty =
+    /// place anew. Never in a file.
     std::shared_ptr<const std::vector<std::vector<PlannedTone>>> stringsInLoop;
-    /// 34m-10d-1 (SA1 a), wie FZ8 a: nur in der Fassung eines Clips — der Grund der Saat seiner Toene aus Kennung des Kanals
-    /// und Anfang im ganzen Loop (`saatGrund`). Die Fassung setzt beides neu (Kennung 1, Takt 0); mit diesem Grund klingt der
-    /// Clip allein wie im Loop (Sanduhr, Freeze, Bounce). Leer = aus Kanal und Clip. Nie in einer Datei.
+    /// 34m-10d-1 (SA1 a), like FZ8 a: only in the version of a clip — the base of the seed of its tones from the id of the
+    /// channel and the start in the whole loop (`seedBase`). The version resets both (id 1, bar 0); with this base the clip
+    /// alone sounds as in the loop (hourglass, freeze, bounce). Empty = from channel and clip. Never in a file.
     std::optional<std::uint32_t> seedInLoop;
-    /// 31e-2 (MS1 a), wie FZ8 a: nur in der Fassung eines Clips — die Fenster des Mitschwingens, die im ganzen Loop mit einem
-    /// Ton dieses Clips beginnen, je Name und Anfang (Takte bei 6 kHz im Durchlauf, `mitschwingenImKanal`). Die Fenster
-    /// haengen am ganzen Kanal (die Toene der anderen Clips, die Naht des Durchlaufs); mit dieser Liste spielt der Clip allein
-    /// dieselben (Sanduhr, Freeze, Bounce). Leer = neu planen. Nie in einer Datei.
+    /// 31e-2 (MS1 a), like FZ8 a: only in the version of a clip — the windows of the sympathetic resonance that start
+    /// with a tone of this clip in the whole loop, by name and start (samples at 6 kHz within the pass,
+    /// `sympatheticResonanceInChannel`). The windows depend on the whole channel (the tones of the other clips, the seam of
+    /// the pass); with this list the clip alone plays the same ones (hourglass, freeze, bounce). Empty = plan anew.
+    /// Never in a file.
     std::shared_ptr<const std::vector<std::pair<QString, std::int64_t>>> sympatheticResonanceInLoop;
-    /// Wirken seine Effekte gerade — Schalter an und ein Baustein an?
+    /// Are its effects active right now — switch on and an effect block on?
     [[nodiscard]] bool effectsActive() const { return effectsOn && effects.anyOn(); }
 
-    // Mit Konstruktor statt als Aggregat: `{muster, start, wiederholungen}`
-    // steht an vielen Stellen und soll ohne die Effekte gueltig bleiben.
+    // With a constructor instead of as an aggregate: `{pattern, start, repeats}` is used in many places and should
+    // stay valid without the effects.
     LoopClip() = default;
     LoopClip(QString patternName, int start, int howOften, ClipEffects clipEffects = {})
         : pattern(std::move(patternName)), startBar(start), repeats(howOften), effects(std::move(clipEffects))
@@ -726,8 +690,8 @@ struct LoopClip
     [[nodiscard]] bool operator==(const LoopClip&) const = default;
 };
 
-/// Die Grenzen des Faders je Kanal in dB (Entscheid Patrik S139, LL3 a: wie das
-/// Gain im Composer bis +24 dB). An der unteren Grenze schweigt der Kanal (−∞).
+/// The limits of the fader per channel in dB (decision Patrik S139, LL3 a: like the gain in the Composer up to +24 dB).
+/// At the lower limit the channel is silent (−∞).
 inline constexpr double kChannelGainMinDb = -60.0;
 inline constexpr double kChannelGainMaxDb = 24.0;
 
@@ -735,28 +699,25 @@ struct Channel
 {
     QString name;
     bool an = true;
-    /// Nach `Loop::richte` nach Start sortiert und ueberlappungsfrei.
+    /// After `Loop::sanitize` sorted by start and free of overlaps.
     std::vector<LoopClip> clips;
-    /// Der Fader (Stufe 27e-1, LL3 a): `kKanalGainMinDb` … `kKanalGainMaxDb`,
-    /// 0 = unveraendert. Er wirkt nach den Effekten der Clips, wie an einem
-    /// Mischpult. In der Datei `gain` (seit Fassung 11, immer geschrieben).
+    /// The fader (stage 27e-1, LL3 a): `kChannelGainMinDb` … `kChannelGainMaxDb`, 0 = unchanged. It acts after the
+    /// effects of the clips, as on a mixing console. In the file `gain` (since version 11, always written).
     double gainDb = 0.0;
-    /// Die Kennung (Stufe 15l, Entscheid Patrik ST2 a): eindeutig im Loop, ab 1; ein Baustein
-    /// mit Steuersignal nennt den Kanal so — Umbenennen und Verschieben aendern nichts. 0 =
-    /// noch keine: `Loop::richte` vergibt sie. In der Datei `id` (seit Fassung 17, immer).
+    /// The id (stage 15l, decision Patrik ST2 a): unique in the loop, from 1; an effect block with a control signal
+    /// names the channel by it — renaming and moving change nothing. 0 = none yet: `Loop::sanitize` assigns it. In the
+    /// file `id` (since version 17, always).
     int id = 0;
 
-    /// `gainDb` als Faktor auf die Amplitude: 0 dB = genau 1, an der unteren Grenze 0.
+    /// `gainDb` as a factor on the amplitude: 0 dB = exactly 1, at the lower limit 0.
     [[nodiscard]] double gainFactor() const;
 
     [[nodiscard]] bool operator==(const Channel&) const = default;
 };
 
-/// Die Tags eines Loops — dasselbe Schema wie bei einem Song (Vorgabe Patrik
-/// S109): liegt der Loop als Clip im Composer, zaehlt er als laufender Song,
-/// und Player-Panel, Text-Vorlagen und Karaoke lesen hier, was sie bei einer
-/// MP3 aus der Datei lesen. Alle Felder sind freiwillig; ohne Titel gilt der
-/// Dateiname.
+/// The tags of a loop — the same schema as for a song (requirement Patrik S109): if the loop is used as a clip in the
+/// Composer, it counts as the running song, and player panel, text templates and karaoke read here what they read from
+/// the file for an MP3. All fields are optional; without a title the file name applies.
 struct LoopTags
 {
     QString title;
@@ -764,22 +725,21 @@ struct LoopTags
     QString album;
     QString year;
     QString genre;
-    QString trackNumber;  ///< Titelnummer
-    /// Songtext wie in den Tags einer Datei abgelegt — er darf selbst
-    /// LRC-Zeitmarken tragen.
+    QString trackNumber;  ///< Track number
+    /// Lyrics as stored in the tags of a file — they may themselves contain LRC time stamps.
     QString text;
 
     [[nodiscard]] bool operator==(const LoopTags&) const = default;
 };
 
-/// Die Clips, die ihre eingefrorene Wellenform spielen (Stufe 30f): je Clip — Kanal
-/// (Index) und Starttakt — der Abdruck der Wellenform. Wer sie fuellt, hat nachgesehen,
-/// dass die Datei zum jetzigen Abdruck vorliegt; leer = alles live, wie bis Stufe 30e.
+/// The clips that play their frozen waveform (stage 30f): per clip — channel (index) and start bar — the fingerprint of
+/// the waveform. Whoever fills it has checked that the file for the current fingerprint exists; empty = everything live,
+/// as up to stage 30e.
 using Frozen = std::map<std::pair<int, int>, QString>;
 
-/// Der Klangname einer eingefrorenen Wellenform (Stufe 30f): `frozen:<abdruck>`.
+/// The sound name of a frozen waveform (stage 30f): `frozen:<fingerprint>`.
 [[nodiscard]] QString frozenSound(const QString& fingerprint);
-/// Der Abdruck aus einem solchen Namen; leer = kein eingefrorener Klang.
+/// The fingerprint from such a name; empty = not a frozen sound.
 [[nodiscard]] QString fingerprintOfSound(const QString& sound);
 
 struct Loop
@@ -788,21 +748,17 @@ struct Loop
     double bpm = 120.0;
     int beatsPerBar = 4;
     int stepsPerBeat = 4;
-    /// 0…1: verzoegert jeden zweiten Schritt eines Schlags, bei 1 um einen halben Schritt.
+    /// 0…1: delays every second step of a beat, at 1 by half a step.
     double swing = 0.0;
-    /// 0…1, die Lautstaerke des ganzen Loops. Die Vorgabe laesst Luft nach
-    /// oben: die Spuren addieren sich, begrenzt wird nichts (Entscheid Patrik
-    /// S108, L6 a). Sie wirkt nach den Effekten der Clips, wie ein Summenregler
-    /// (Stufe 30, WX5 a).
+    /// 0…1, the volume of the whole loop. The default leaves headroom: the lanes add up, nothing is limited (decision
+    /// Patrik S108, L6 a). It acts after the effects of the clips, like a master fader (stage 30, WX5 a).
     double loudness = 0.5;
-    /// Der Begrenzer am Ausgang (Stufe 27e-3, Entscheide Patrik LL7 a, LL13 a): haelt
-    /// die Summe unter 0 dB, solange das Loop-Panel den Loop spielt — im Composer gilt
-    /// allein der Limiter der Komposition. In der Datei `limiter` (Fassung 11, immer
-    /// geschrieben); fehlt es, ist er an.
+    /// The limiter at the output (stage 27e-3, decisions Patrik LL7 a, LL13 a): keeps the sum below 0 dB while the Loop
+    /// panel plays the loop — in the Composer only the limiter of the composition applies. In the file `limiter`
+    /// (version 11, always written); if it is missing, it is on.
     bool limiter = true;
-    /// Die Tempo-Spur (SPT-3, TP1 a): Punkte in Schritten des Arrangements; vor dem ersten
-    /// gilt `bpm`. Leer = das feste Tempo `bpm`, Bit fuer Bit wie bis Fassung 19. In der
-    /// Datei `tempo` (Fassung 20, immer geschrieben).
+    /// The tempo lane (SPT-3, TP1 a): points in steps of the arrangement; before the first one `bpm` applies. Empty = the
+    /// fixed tempo `bpm`, bit for bit as up to version 19. In the file `tempo` (version 20, always written).
     std::vector<TempoPoint> tempo;
 
     std::vector<Pattern> pattern;
@@ -811,115 +767,98 @@ struct Loop
     [[nodiscard]] bool operator==(const Loop&) const = default;
 
     [[nodiscard]] int stepsPerBar() const { return beatsPerBar * stepsPerBeat; }
-    /// Die Tempoachse Schritt <-> Zeit aus `bpm`, Raster und Tempo-Spur (SPT-3).
+    /// The tempo map step <-> time from `bpm`, grid and tempo lane (SPT-3).
     [[nodiscard]] TempoMap timeline() const { return TempoMap(bpm, stepsPerBeat, tempo); }
-    /// Wie viele Takte ab `startTakt` `sekunden` brauchen, als Bruch (SPT-3): ohne Tempo-Spur
-    /// genau `sekunden / (schlaegeJeTakt * 60 / bpm)`; 0 bei ungueltigem Tempo.
+    /// How many bars from `startBar` on take `seconds`, as a fraction (SPT-3): without a tempo lane exactly
+    /// `seconds / (beatsPerBar * 60 / bpm)`; 0 for an invalid tempo.
     [[nodiscard]] double barsForSeconds(int startBar, double seconds) const;
-    /// Die Sekunden der Takte `startTakt` bis `startTakt + takte` (SPT-3): ohne Tempo-Spur
-    /// genau `takte * (schlaegeJeTakt * 60 / bpm)`.
+    /// The seconds of the bars `startBar` to `startBar + bars` (SPT-3): without a tempo lane exactly
+    /// `bars * (beatsPerBar * 60 / bpm)`.
     [[nodiscard]] double secondsOfBars(int startBar, double bars) const;
-    /// Die Zeit in einem Clip, der am Takt `startTakt` beginnt (SPT-3, TP1-5 a).
+    /// The time within a clip that starts at bar `startBar` (SPT-3, TP1-5 a).
     [[nodiscard]] TimeInClip timeInClip(int startBar) const
     {
         return TimeInClip(timeline(), static_cast<double>(startBar) * stepsPerBar());
     }
-    /// Das erste Muster dieses Namens; nullptr = keins.
+    /// The first pattern with this name; nullptr = none.
     [[nodiscard]] const Pattern* findPattern(const QString& name) const;
-    /// Laenge eines Clips in Takten: Wiederholungen mal Musterlaenge; 0, wenn
-    /// es sein Muster nicht gibt.
+    /// Length of a clip in bars: repeats times pattern length; 0 if its pattern does not exist.
     [[nodiscard]] int clipBars(const LoopClip& clip) const;
-    /// Takte eines Durchlaufs: das Ende des letzten Clips, gleich ob sein
-    /// Kanal an ist. Ohne Clips ein Takt (Stille).
+    /// Bars of a pass: the end of the last clip, whether its channel is on or not. Without clips one bar (silence).
     [[nodiscard]] int passBars() const;
     [[nodiscard]] int passSteps() const { return passBars() * stepsPerBar(); }
-    /// Dauer eines Durchlaufs in Millisekunden (ohne Swing gerechnet — der
-    /// letzte Schritt endet davon unberuehrt am Durchlauf).
+    /// Duration of a pass in milliseconds (computed without swing — the last step still ends at the end of the pass).
     [[nodiscard]] double passMs() const;
-    /// Die Klaenge aller Spuren aller Muster, jeder einmal, in der
-    /// Reihenfolge ihres ersten Auftretens; Spuren ohne Klang zaehlen nicht.
-    /// Dazu je Instrument-Muster die Toene seiner Noten (`tonKlang`): je
-    /// Tonhoehe und Dauer einer — die Dauer haengt am Tempo.
-    /// Mit `saiten` (Stufe 23b, Entscheid S-A1 a): ein Muster, dessen
-    /// Instrument Saiten traegt, nennt seine Toene je Vorkommen in einem Clip,
-    /// mit Saite und Ende (`toeneImKanal`, Saitenplan.hpp) — dieselbe Rechnung
-    /// wie `plane`. Ohne `saiten` wie bis Stufe 22.
-    /// Mit `eingefroren` (Stufe 30f): ein eingefrorener Clip nennt seine Wellenform
-    /// (`frozenKlang`, hinten angehaengt in der Reihenfolge der Kanaele und Clips) statt
-    /// seiner Toene — ein Muster, das nur in eingefrorenen Clips liegt, nennt keine.
-    /// Ohne `eingefroren` wie bis Stufe 30e.
-    /// Ein Wave-Muster mit Datei (Stufe 15c, WV8 a) nennt seinen vorab gerechneten Klang
-    /// (`waveKlangName`, WaveKlang.hpp).
+    /// The sounds of all tracks of all patterns, each once, in the order of their first occurrence; tracks without a
+    /// sound do not count. In addition, per instrument pattern the tones of its notes (`toneSound`): one per pitch and
+    /// duration — the duration depends on the tempo.
+    /// With `strings` (stage 23b, decision S-A1 a): a pattern whose instrument has strings names its tones per
+    /// occurrence in a clip, with string and end (`tonesInChannel`, StringPlan.hpp) — the same calculation as `plane`.
+    /// Without `strings` as up to stage 22.
+    /// With `frozen` (stage 30f): a frozen clip names its waveform (`frozenSound`, appended at the end in the order of the
+    /// channels and clips) instead of its tones — a pattern that is only used in frozen clips names none. Without
+    /// `frozen` as up to stage 30e.
+    /// A wave pattern with a file (stage 15c, WV8 a) names its sound computed ahead (`waveSoundName`, WaveSound.hpp).
     [[nodiscard]] QStringList soundNames(const InstrumentLookup& strings = {}, const Frozen& frozen = {}) const;
-    /// Die Dauer einer Note in Millisekunden, gerundet — wie sie im Namen
-    /// ihres Tons steht.
+    /// The duration of a note in milliseconds, rounded — as it appears in the name of its tone.
     [[nodiscard]] int noteMs(const Note& note) const;
 
-    /// Eine Stelle im Durchlauf in Millisekunden als Stelle in Schritten (linear,
-    /// ohne Swing — wie die Marke sie zeigt).
+    /// A position in the pass in milliseconds as a position in steps (linear, without swing — as the marker shows it).
     [[nodiscard]] double stepsFromMs(double ms) const;
-    /// Wo das Muster `muster` an der Stelle `schritt` des Arrangements steht,
-    /// in Schritten des Musters (S127, Entscheid Patrik W1 a): liegt die Stelle
-    /// in einem Clip dieses Musters, die Stelle darin (Wiederholungen
-    /// eingerechnet). Liegen mehrere Clips dieses Musters dort, die erste von
-    /// `stellenImMuster`. -1 = kein Clip dieses Musters liegt dort.
+    /// Where the pattern `pattern` is at the position `step` of the arrangement, in steps of the pattern (S127, decision
+    /// Patrik W1 a): if the position lies in a clip of this pattern, the position within it (repeats taken into
+    /// account). If several clips of this pattern lie there, the first of `positionsInPattern`. -1 = no clip of this
+    /// pattern lies there.
     [[nodiscard]] double positionInPattern(double step, const QString& pattern) const;
-    /// Alle Stellen im Muster `muster` an der Stelle `schritt` — je Clip dieses
-    /// Musters, der dort in einem eingeschalteten Kanal liegt, eine (S130,
-    /// Entscheid Patrik W8-2 a): zuerst der zuletzt begonnene, dann die frueher
-    /// begonnenen (bei gleichem Anfang der obere Kanal zuerst). Liegt keiner in
-    /// einem eingeschalteten Kanal, der erste in einem ausgeschalteten (eine
-    /// Stelle). Leer = kein Clip dieses Musters liegt dort.
+    /// All positions in the pattern `pattern` at the position `step` — one per clip of this pattern that lies there in a
+    /// channel that is switched on (S130, decision Patrik W8-2 a): first the one started most recently, then those started
+    /// earlier (for the same start the upper channel first). If none lies in a channel that is switched on, the first
+    /// in one that is switched off (one position). Empty = no clip of this pattern lies there.
     [[nodiscard]] std::vector<double> positionsInPattern(double step, const QString& pattern) const;
 
-    /// Unsinn richten: Werte in ihre Grenzen, je Muster eine Zeile je Spur in
-    /// voller Laenge, Muster ohne Namen benennen; Clips nach Start sortieren,
-    /// Ueberlappung im selben Kanal aufloesen (der spaetere Clip beginnt, wo
-    /// der fruehere endet), Clips ohne Muster entfernen. Was auffaellt, steht
-    /// danach im `bericht`.
+    /// Sanitize nonsense: values into their limits, per pattern one row per track in full length, name patterns without a
+    /// name; sort clips by start, resolve overlaps in the same channel (the later clip starts where the earlier one ends),
+    /// remove clips without a pattern. Anything noteworthy is then in `report`.
     void sanitize(QStringList* report = nullptr);
 };
 
-/// Der Swing, mit dem `muster` spielt (Stufe 15a, RS1-1 a): der des Loops und der Offset
-/// des Musters, auf 0 … 1. Mit Offset 0 genau `loop.swing`.
+/// The swing `pattern` plays with (stage 15a, RS1-1 a): that of the loop plus the offset of the pattern, clamped to
+/// 0 … 1. With offset 0 exactly `loop.swing`.
 [[nodiscard]] double swingOf(const Loop& loop, const Pattern& pattern);
 
-// --- Steuersignal (Stufe 15l, Entscheide Patrik WV5 a, ST2 a) ---
+// --- Control signal (stage 15l, decisions Patrik WV5 a, ST2 a) ---
 
-/// Die Kennung des Kanals, den `baustein` als Steuersignal nennt; 0 = keinen (auch jeder
-/// Baustein ohne Steuersignal).
+/// The id of the channel that `effectBlock` names as its control signal; 0 = none (also every effect block without a
+/// control signal).
 [[nodiscard]] int controlId(const ClipEffectBlock& effectBlock);
-/// Die naechste freie Kennung: ueber jeder eines Kanals und jeder, die ein Baustein nennt
-/// (sonst schloesse ein neuer Kanal still an den Verweis auf einen geloeschten an).
+/// The next free id: above every id of a channel and every id named by an effect block (otherwise a new channel would
+/// silently attach to the reference to a deleted one).
 [[nodiscard]] int freeId(const Loop& loop);
-/// Der Index des Kanals mit dieser Kennung; -1 = keiner (auch bei Kennung 0).
+/// The index of the channel with this id; -1 = none (also for id 0).
 [[nodiscard]] int channelWithId(const Loop& loop, int id);
-/// Der Kanal, dessen Steuersignal `baustein` in einem Clip des Kanals `kanal` bekommt: sein
-/// Index. -1 = keiner — der Baustein nennt keinen, die Kennung fehlt im Loop, oder es waere
-/// ein **Kreis**: der genannte Kanal ist `kanal` selbst oder haengt (auch ueber andere) an
-/// einem Steuersignal aus `kanal`. Fuer den Kreis zaehlt jeder Baustein, ob an oder aus —
-/// so kippt er nicht mit einem Schalter.
+/// The channel whose control signal `effectBlock` gets in a clip of the channel `channel`: its index. -1 = none — the
+/// effect block names none, the id is missing in the loop, or it would be a **cycle**: the named channel is `channel`
+/// itself or depends (also via others) on a control signal from `channel`. For the cycle every effect block counts,
+/// whether on or off — so it does not flip with a switch.
 [[nodiscard]] int controlChannel(const Loop& loop, int channel, const ClipEffectBlock& effectBlock);
-/// Ist der Baustein eingeschaltet?
+/// Is the effect block switched on?
 [[nodiscard]] bool effectBlockOn(const ClipEffectBlock& effectBlock);
-/// Die Kanaele, deren Steuersignal `clip` im Kanal `kanal` braucht, auch mittelbar (die
-/// genannten Kanaele brauchen selbst eins), nach Index aufsteigend: je wirksamer Baustein
-/// (Effekte des Clips wirken, Baustein an, kein Kreis). Leer = keins.
+/// The channels whose control signal `clip` in the channel `channel` needs, also indirectly (the named channels need one
+/// themselves), ascending by index: per effective effect block (effects of the clip are active, effect block on, no
+/// cycle). Empty = none.
 [[nodiscard]] std::vector<int> controlSources(const Loop& loop, int channel, const LoopClip& clip);
 
-/// Der Loop als JSON. Pfade von Sample-Dateien werden relativ zu
-/// `basisOrdner` abgelegt, wenn sie darunter liegen — sonst absolut.
+/// The loop as JSON. Paths of sample files are stored relative to `baseFolder` if they lie below it — otherwise absolute.
 [[nodiscard]] QJsonObject alsJson(const Loop& loop, const QString& baseFolder = {});
-/// Liest einen Loop und richtet ihn. false = kein Loop (falsches Format oder
-/// eine Fassung vor 2); `loop` bleibt dann, wie er war. Fehlt eine
-/// Sample-Datei, steht das im `bericht`.
+/// Reads a loop and sanitizes it. false = not a loop (wrong format or a version before 2); `loop` then stays as it was. If
+/// a sample file is missing, `report` says so.
 bool fromJson(const QJsonObject& root, Loop& loop, const QString& baseFolder = {},
              QStringList* report = nullptr);
 
 bool saveLoop(const Loop& loop, const QString& filePath);
 bool loadLoop(const QString& filePath, Loop& loop, QStringList* report = nullptr);
-/// JSON als Text, wie eine `.lvloop` ihn schreibt: eingerueckt, Zahlenreihen auf
-/// einer Zeile (auch fuer Dateien, die einen Loop tragen — Stufe 33, `Austausch.hpp`).
+/// JSON as text, the way a `.lvloop` writes it: indented, number series on one line (also for files that carry a loop —
+/// stage 33, `Exchange.hpp`).
 [[nodiscard]] QByteArray loopFileText(const QJsonObject& root);
 
 }  // namespace lumi::loop

@@ -1,18 +1,18 @@
 /**
- * @file ExportFenster.hpp
- * @brief Loop: das Fenster *Export audio* (docs/audio/Spielweisen_Konzept.md §4.4,
- *        Stufe 30c; Entscheide WX2 a, WX6 a, WX9 a)
+ * @file ExportWindow.hpp
+ * @brief Loop: the *Export audio* window (docs/audio/Spielweisen_Konzept.md §4.4,
+ *        stage 30c; decisions WX2 a, WX6 a, WX9 a)
  *
- * Drei Zustaende in einem Fenster (WX6 a): **vor dem Export** *Clip*, *Contains*,
- * *File* mit **Browse...**, *Format* (32-bit float, 24-bit, 16-bit mit Dither) und
- * beim ganzen Loop *Ending* (Seamless loop, With tail) und *Passes*; **beim
- * Export** „Preparing sounds… n / m“, dann „Rendering… n %“, mit **Cancel**;
- * **am Ende** Dauer, Nachklang, Format und Groesse, eine Zeile in Warnfarbe bei
- * Kappung, **Show in folder** und **Close**. Gemerkt werden Format, Ordner,
- * Ending und Passes (in den Einstellungen unter `loop/export…`).
+ * Three states in one window (WX6 a): **before the export** *Clip*, *Contains*,
+ * *File* with **Browse...**, *Format* (32-bit float, 24-bit, 16-bit with dither) and,
+ * for the whole loop, *Ending* (Seamless loop, With tail) and *Passes*; **during the
+ * export** "Preparing sounds… n / m", then "Rendering… n %", with **Cancel**;
+ * **at the end** duration, tail, format and size, a line in the warning color if it
+ * clipped, **Show in folder** and **Close**. Format, folder, Ending and Passes are
+ * remembered (in the settings under `loop/export…`).
  *
- * Die Arbeit tut ein `ExportAuftrag`; das Fenster fragt ihn je Takt einer Uhr ab.
- * Geschlossen bricht es ab und wartet — der Auftrag endet vor dem Fenster.
+ * An `ExportJob` does the work; the window polls it on each tick of a timer.
+ * When closed it cancels and waits — the job ends before the window.
  */
 #pragma once
 
@@ -40,26 +40,26 @@ class ExportWindow : public QDialog
 {
     Q_OBJECT
 public:
-    /// `vorlage` sagt, was exportiert wird (Art, Loop, Clip, Versatz, Laenge, Rate);
-    /// Datei, Format, Ending und Passes waehlt das Fenster. `loopName` fuer den Vorschlag
-    /// des Dateinamens, `clipText` fuer die Zeile *Clip*.
+    /// `initialRequest` says what is exported (kind, loop, clip, offset, length, rate);
+    /// the window selects file, format, Ending and Passes. `loopName` for the suggested
+    /// file name, `clipText` for the *Clip* row.
     ExportWindow(ExportRequest initialRequest, QString loopName, QString clipText, Decoder decoder,
                   QWidget* parent = nullptr);
     ~ExportWindow() override;
 
-    /// Den Export beginnen, wie **Export** (fuer Tests). false = keine Datei angegeben.
+    /// Start the export, like **Export** (for tests). false = no file given.
     bool start();
-    /// Laeuft ein Export?
+    /// Is an export running?
     [[nodiscard]] bool running() const { return m_job != nullptr && !m_job->finished(); }
-    /// Das Ergebnis des letzten Exports; leer, solange keiner fertig ist.
+    /// The result of the last export; empty while none has finished.
     [[nodiscard]] std::optional<ExportResult> exportResult() const { return m_result; }
-    /// Warten, bis der Export fertig ist, und den Stand zeigen (fuer Tests).
+    /// Wait until the export is done and show the status (for tests).
     void waitForEnd();
 
-    /// Was **Show in folder** tut (Vorgabe: den Ordner im Dateimanager oeffnen) — fuer Tests.
+    /// What **Show in folder** does (default: open the folder in the file manager) — for tests.
     static void setFolderRevealerForTests(std::function<void(const QString& file)> pointer);
 
-    /// Die Texte der Zeile *Contains* (WX6 a).
+    /// The texts of the *Contains* row (WX6 a).
     [[nodiscard]] static QString containedText(const ExportRequest& request);
 
 protected:
@@ -91,7 +91,7 @@ private:
     QRadioButton* m_seamless = nullptr;
     QRadioButton* m_withTail = nullptr;
     QSpinBox* m_passes = nullptr;
-    QWidget* m_selection = nullptr;           ///< alles, was vor dem Export gewaehlt wird
+    QWidget* m_selection = nullptr;           ///< everything that is selected before the export
     QProgressBar* m_progressBar = nullptr;
     QLabel* m_status = nullptr;
     QLabel* m_warning = nullptr;

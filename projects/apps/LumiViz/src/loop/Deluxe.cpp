@@ -1,6 +1,6 @@
 /**
  * @file Deluxe.cpp
- * @brief Loop: welche Instrumente *Deluxe* sind (Deluxe.hpp)
+ * @brief Loop: which instruments are *Deluxe* (Deluxe.hpp)
  */
 #include "loop/Deluxe.hpp"
 
@@ -28,8 +28,8 @@ const std::vector<DeluxeMethod>& deluxeMethods()
                         "their force goes through the soundboard"),
          QStringLiteral("The strings and the ringing of the soundboard are computed for each key, length and strength of "
                         "a note")},
-        // DX1 a (S302): die gezupfte Saite mit Koerper — Harfe, Laute, Oud, Gitarren und Cembalo brauchen mehr Zeit als der
-        // Fluegel (Pegelfall LP3 a: 34–140 s gegen 30 s)
+        // DX1 a (S302): the plucked string with a body — harp, lute, oud, guitars and harpsichord need more time than the
+        // grand piano (level case LP3 a: 34–140 s against 30 s)
         {alsQString(core_models::pluck::kCoreName),
          QStringLiteral("Every note is computed from a physical model: the plucked string, the string course and the "
                         "other strings ringing along, and their force goes through the body"),

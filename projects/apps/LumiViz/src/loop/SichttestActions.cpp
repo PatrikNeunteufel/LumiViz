@@ -1,6 +1,6 @@
 /**
- * @file SichttestAktionen.cpp
- * @brief Loop: die Aktionen der Sichttest-Steuerung im Panel Loop
+ * @file SichttestActions.cpp
+ * @brief Loop: the actions of the Sichttest control in the Loop panel
  */
 
 #include "loop/SichttestActions.hpp"
@@ -31,7 +31,7 @@ Result loadLoop(LoopPanel& panel, const QString& root, const QJsonObject& argume
     if (file.isEmpty())
         return invalid(QStringLiteral("File not found: %1 (relative paths start at %2)")
                              .arg(QDir::toNativeSeparators(spec), QDir::toNativeSeparators(root)));
-    panel.stop();  // jeder Abschnitt beginnt im selben Zustand: nichts spielt
+    panel.stop();  // every section starts in the same state: nothing is playing
     if (!panel.load(file))
         return errorText(QStringLiteral("Not a loop file: %1").arg(QDir::toNativeSeparators(file)));
     return ok();
@@ -78,13 +78,13 @@ LoopPanel* panel()
     return nullptr;
 }
 
-}  // namespace sichttestaktion
+}  // namespace sichttestaction
 
 void registerSichttestActions(lumi::sichttest::Connector& connector)
 {
     using lumi::sichttest::Result;
     const QString root = connector.root();
-    // das Panel wird bei jedem Aufruf gesucht: es kann spaeter entstehen als die Anmeldung
+    // the panel is looked up on every call: it may be created later than the registration
     const auto withPanel = [](const auto& tu) -> Result {
         LoopPanel* panel = sichttestaction::panel();
         return panel != nullptr ? tu(*panel) : lumi::sichttest::errorText(QStringLiteral("There is no Loop panel."));

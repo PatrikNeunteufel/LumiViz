@@ -1,12 +1,12 @@
 /**
  * @file InstrumentEditor.cpp
- * @brief Loop: der Instrument-Editor — die Noten einer Basis ueber einer
- *        Klaviatur (Stufe 9b)
+ * @brief Loop: the instrument editor — the notes of a base above a
+ *        keyboard (stage 9b)
  */
 
 #include "loop/InstrumentEditor.hpp"
 
-#include "UI/widgets/Bedienhilfe.hpp"  // zeigeMenue, frageText: in Tests abfragbar
+#include "UI/widgets/Bedienhilfe.hpp"  // showMenu, askText: can be queried in tests
 #include "UI/widgets/PresetTypeIcons.hpp"
 #include "loop/ChordWindow.hpp"
 #include "loop/Editing.hpp"
@@ -14,7 +14,7 @@
 #include "loop/Instrument.hpp"
 #include "loop/InstrumentCreator.hpp"
 #include "loop/InstrumentPalette.hpp"
-#include "loop/PedalPlan.hpp"  // atemAusNoten, lungenStaendeImClip (34m-10f-6a)
+#include "loop/PedalPlan.hpp"  // breathFromNotes, lungsStatesInClip (34m-10f-6a)
 #include "loop/Voices.hpp"
 #include "loop/VoiceRow.hpp"
 #include "loop/StrumRow.hpp"
@@ -76,9 +76,9 @@ namespace lumi::loop
 namespace
 {
 
-/// 34m-10f-6a (AZ1-S a): was die Summe der Zeile Breath nennt — die Luft der groessten Phrase (vom Einatmen bis zum
-/// naechsten) und die Stellen, an denen der Vorrat leer wird (die Note endet frueher oder bleibt stumm), ueber alle
-/// Vorkommen des Musters; ohne Clip eines am Anfang (wie `atemAusNoten`).
+/// 34m-10f-6a (AZ1-S a): what the summary of the Breath row names — the air of the largest phrase (from one inhalation
+/// to the next) and the positions where the supply runs out (the note ends earlier or stays silent), over all
+/// occurrences of the pattern; without a clip, one at the start (like `breathFromNotes`).
 struct BreathSum
 {
     double used = 0.0;
@@ -101,7 +101,7 @@ BreathSum breathSumOf(const Loop& loop, const Pattern& pattern, const Instrument
         for (std::size_t k = 0; k < st.size(); ++k)
         {
             const bool muted = k < ends.size() && ends[k] == 0;
-            if (!muted) sum.used = std::max(sum.used, full - st[k].after);  // die Phrase beginnt voll
+            if (!muted) sum.used = std::max(sum.used, full - st[k].after);  // the phrase starts full
         }
         sum.empty += static_cast<int>(std::count_if(ends.begin(), ends.end(), [](int e) { return e >= 0; }));
     }
@@ -110,8 +110,9 @@ BreathSum breathSumOf(const Loop& loop, const Pattern& pattern, const Instrument
 
 const char* const kInstrumentFolder = "loop/lastInstrumentDir";
 const char* const kRightClickDeletes = "loop/notesRightClickDeletes";
-const char* const kGeometry = "loop/instrumentEditorGeometry";  ///< ein Pfad der Fensterlage: geht nie in einen Export
-/// F (Stufe 26c): ob die Tab-Linien zu sehen sind — gemerkt wie die Lage (in der Test-Exe nicht)
+const char* const kGeometry = "loop/instrumentEditorGeometry";  ///< a path of the window placement: never goes into an
+                                                                ///< export
+/// F (stage 26c): whether the tab lines are visible — remembered like the placement (not in the test exe)
 const char* const kShownTab = "loop/instrumentEditorTab";
 
 bool& geometryRemembered()
@@ -120,9 +121,9 @@ bool& geometryRemembered()
     return an;
 }
 constexpr int kPitchCount = kPitchMax - kPitchMin + 1;
-constexpr double kVolumeMin = 0.05;  ///< leiser wird eine Note nicht — ohne Lautstaerke gaebe es sie nicht
+constexpr double kVolumeMin = 0.05;  ///< a note does not get softer than this — without volume it would not exist
 
-/// Die Saiten eines Instruments; leer, wenn es keine traegt oder sich nicht finden laesst.
+/// The strings of an instrument; empty if it carries none or cannot be found.
 StringSet stringsOf(const QString& soundRef)
 {
     Instrument instrument;
@@ -143,15 +144,15 @@ int floorDivide(int valueBox, int divisor)
 }  // namespace
 
 // =============================================================================
-// NotenRaster
+// NoteGrid
 // =============================================================================
 
 NoteGrid::NoteGrid(QWidget* parent) : QWidget(parent)
 {
     setObjectName(QStringLiteral("loopNotes"));
     setFocusPolicy(Qt::StrongFocus);
-    setAcceptDrops(true);  // D (Stufe 26e-2): Griffbilder aus dem Fenster Chords
-    setMouseTracking(true);  // der Mauszeiger zeigt, was ein Klick taete
+    setAcceptDrops(true);  // D (stage 26e-2): chord diagrams from the Chords window
+    setMouseTracking(true);  // the mouse cursor shows what a click would do
 }
 
 bool NoteGrid::atEdge(const Note& note, int x) const
@@ -168,31 +169,31 @@ void NoteGrid::showCursor(QPoint place)
     else if (place.x() < kKeyboardWidth && pitchAt(place.y()) >= 0)
         form = Qt::PointingHandCursor;
     else if (strumAt(place) >= 0)
-        form = Qt::PointingHandCursor;  // J: ein Anschlag in der Spur Strum laesst sich schalten
+        form = Qt::PointingHandCursor;  // J: a stroke in the Strum lane can be toggled
     else if (m_breathes && place.y() >= breathTop() && place.y() < gridTop() && place.x() >= kKeyboardWidth)
         form = breathMarkAt(place) >= 0 ? Qt::OpenHandCursor : Qt::CrossCursor;  // 34m-10f-6b
     else if (const int nr = laneAt(place.y()); nr >= 0 && place.y() < tabTop() && place.x() >= kKeyboardWidth)
-        // §4q (SPT-2): ueber einem Punkt die offene Hand, ueber dem Strich eines Sprungs der Doppelpfeil, sonst das
-        // Fadenkreuz (ein Klick setzt einen Punkt); GS-5-3: die Pedale oeffnen ein Fenster
+        // §4q (SPT-2): over a point the open hand, over the line of a jump the double arrow, otherwise the
+        // crosshair (a click sets a point); GS-5-3: the pedals open a window
         form = visibleLanes()[static_cast<std::size_t>(nr)].pedals ? Qt::PointingHandCursor
                : lanePointAt(nr, place) >= 0                           ? Qt::OpenHandCursor
                : jumpLineAt(nr, place) >= 0                        ? Qt::SizeHorCursor
                                                                       : Qt::CrossCursor;
-    // S304: die Note unter der Maus mit ihrem Manual
+    // S304: the note under the mouse with its manual
     if (const QString text = manualText(noteAt(place)); text != m_manualText)
     {
         m_manualText = text;
         Q_EMIT manualChanged(text);
     }
-    // die Hinweiszeile nennt die Geste unter der Maus (§4q)
+    // the hint line names the gesture under the mouse (§4q)
     if (const QString gesture = laneGesture(place); gesture != m_gesture)
     {
         m_gesture = gesture;
         Q_EMIT gestureChanged(gesture);
     }
     else if (tabStringAt(place.y()) >= 0)
-        // Stufe 26c: eine Zahl laesst sich auf eine andere Saite ziehen, eine leere Stelle nimmt einen Bund,
-        // der Name der Saite spielt sie an
+        // Stage 26c: a number can be dragged to another string, an empty position takes a fret,
+        // the name of the string auditions it
         form = place.x() < kKeyboardWidth ? Qt::PointingHandCursor : tabNoteAt(place) >= 0 ? Qt::SizeVerCursor : Qt::IBeamCursor;
     if (cursor().shape() != form) setCursor(form);
 }
@@ -205,32 +206,32 @@ void NoteGrid::setPattern(const Pattern& pattern, int beatsPerBar, int stepsPerB
     m_drag = Drag::None;
     m_frame = {};
     if (selection() < 0) m_selectionStep = m_selectionPitch = -1;
-    // 31g: etwa nach Undo — ohne Stimmen steht kein Auge mehr da, das etwas wieder zeigte
+    // 31g: after Undo, for instance — without voices there is no eye left that would show anything again
     const int voices = voiceCount(m_pattern);
     if (m_activeVoice > voices) m_activeVoice = 0;
     if (voices == 0) m_voiceVisible.fill(true);
-    alignMarkers();  // was es nicht mehr gibt, faellt aus den Marken
+    alignMarkers();  // what no longer exists drops out of the marks
     m_pasteButton = std::clamp(m_pasteButton, 0, steps());
     m_playhead = std::clamp(m_playhead, 0, std::max(0, steps() - 1));
-    if (m_tabStep >= steps()) m_tabStep = m_tabString = -1;  // Stufe 26c: das Muster ist kuerzer geworden
-    // kommt nicht die Fassung zurueck, die das Verschieben erzeugt hat, beginnt es neu
+    if (m_tabStep >= steps()) m_tabStep = m_tabString = -1;  // Stage 26c: the pattern has become shorter
+    // if the version that comes back is not the one the move produced, it starts afresh
     if (m_moveValid && m_pattern.notes != m_moveResult.notes) m_moveValid = false;
-    setScroll(m_rollX, m_rollY);  // das Muster kann kuerzer geworden sein
+    setScroll(m_rollX, m_rollY);  // the pattern may have become shorter
     update();
 }
 
-// --- Saiten (Stufe 23f; Skizze gebilligt, Patrik S133: S-U2 a, S-U2b a) -----------
+// --- Strings (stage 23f; sketch approved, Patrik S133: S-U2 a, S-U2b a) -----------
 
 void NoteGrid::setStrings(const StringSet& strings)
 {
     if (strings == m_strings) return;
     m_strings = strings;
-    if (m_tabString >= m_strings.count()) m_tabStep = m_tabString = -1;  // Stufe 26c
-    setScroll(m_rollX, m_rollY);  // mit den Tab-Linien aendert sich die Hoehe der Noten
+    if (m_tabString >= m_strings.count()) m_tabStep = m_tabString = -1;  // Stage 26c
+    setScroll(m_rollX, m_rollY);  // the tab lines change the height of the notes
     update();
 }
 
-// --- Stumme Tasten (34m-9, NT1 a; Skizze gebilligt, Patrik S273) ---------------------
+// --- Silent keys (34m-9, NT1 a; sketch approved, Patrik S273) ---------------------
 
 void NoteGrid::setPlayable(std::vector<core_models::PlayableKey> keys)
 {
@@ -247,7 +248,7 @@ bool NoteGrid::keySoundsHere(int height) const
 QString NoteGrid::mutedHint(int height) const
 {
     if (height < 0 || keySoundsHere(height)) return {};
-    // die beiden naechsten spielbaren Tasten, darunter und darueber
+    // the two nearest playable keys, below and above
     const core_models::PlayableKey* bottom = nullptr;
     const core_models::PlayableKey* top = nullptr;
     for (const core_models::PlayableKey& t : m_playable)
@@ -273,8 +274,8 @@ void NoteGrid::plane(std::vector<Handle>* grips, std::vector<StrokePlan>* stroke
     if (grips != nullptr) grips->assign(number, Handle{});
     if (strokes != nullptr) strokes->assign(number, StrokePlan{});
     if (!m_strings.isStringInstrument()) return;
-    // die Planung will das Muster gerichtet — waehrend eines Zugs ist es das nicht immer:
-    // auf einer sortierten Kopie planen und das Ergebnis zurueck an die Plaetze legen
+    // the planning wants the pattern sanitized — during a drag it not always is:
+    // plan on a sorted copy and put the result back into the slots
     std::vector<std::size_t> sequence(number);
     std::iota(sequence.begin(), sequence.end(), std::size_t{0});
     std::stable_sort(sequence.begin(), sequence.end(), [this](std::size_t a, std::size_t b) {
@@ -300,7 +301,7 @@ std::vector<Handle> NoteGrid::grips() const
     return result;
 }
 
-// --- Spielweisen (Stufe 24e; Skizze gebilligt, Patrik S134, S-W5 a) --------------
+// --- Articulations (stage 24e; sketch approved, Patrik S134, S-W5 a) --------------
 
 void NoteGrid::setTempo(double bpm)
 {
@@ -318,7 +319,7 @@ std::vector<StrokePlan> NoteGrid::strokes() const
 
 int NoteGrid::offsetPixels(double offsetMs) const
 {
-    // ein Schritt dauert 60000 / bpm / Schritte je Schlag ms und ist schrittBreite() breit
+    // a step lasts 60000 / bpm / steps per beat ms and is stepWidth() wide
     const double stepMs = 60000.0 / m_bpm / std::max(1, m_perBeat);
     return static_cast<int>(std::lround(offsetMs / stepMs * stepWidth()));
 }
@@ -329,8 +330,8 @@ bool NoteGrid::toggleStroke(int step)
     const auto number = std::count_if(m_pattern.notes.begin(), m_pattern.notes.end(),
                                     [step](const Note& n) { return n.step == step; });
     if (number < 1) return false;
-    // Follow hand → Down → Up → Together → Follow hand; eine einzelne Note ohne Together
-    // (auf einer Saite dasselbe wie Down, S-W15 a); ein eigener Spread bleibt
+    // Follow hand → Down → Up → Together → Follow hand; a single note without Together
+    // (on one string the same as Down, S-W15 a); an own Spread stays
     const Stroke* entry = strokeAt(m_pattern, step);
     const StrokeKind now = entry != nullptr ? entry->art : StrokeKind::Hand;
     const StrokeKind advance = now == StrokeKind::Hand ? StrokeKind::Ab
@@ -401,15 +402,15 @@ QString NoteGrid::manualText(int slot) const
 
 bool NoteGrid::toggleArticulation(int bit)
 {
-    // 34m-8 (Skizze S271): Fall, Doit, Growl an einem geblasenen Instrument, die uebrigen an einem mit Saiten
-    // 34m-10h-4 (XB2 a): Legato und Slide an Saiten oder an einem Instrument, das geblasene Noten bindet; Soft tongue nur dort
-    if ((bit & kUpperManual) != 0) return false;  // S304: das setzt `setzeManual`
+    // 34m-8 (sketch S271): Fall, Doit, Growl on a blown instrument, the others on one with strings
+    // 34m-10h-4 (XB2 a): Legato and Slide on strings or on an instrument that slurs blown notes; Soft tongue only there
+    if ((bit & kUpperManual) != 0) return false;  // S304: this is set by `setManual`
     const bool allowed = (bit & kBlown) != 0  ? m_blown
                          : (bit & kSoft) != 0   ? m_slurs
                          : (bit & kConnected) != 0 ? m_slurs || m_strings.isStringInstrument()
                                                    : m_strings.isStringInstrument();
     if (!allowed || m_markers.empty() || (bit & kAllArticulations) == 0) return false;
-    // tragen sie alle markierten, geht er weg — sonst bekommen ihn alle
+    // if all marked ones carry it, it goes away — otherwise all of them get it
     bool all = true;
     for (const Note& note : m_pattern.notes)
         if (isMarked(note)) all = all && (note.articulations & bit) != 0;
@@ -418,9 +419,9 @@ bool NoteGrid::toggleArticulation(int bit)
     {
         if (!isMarked(note)) continue;
         note.articulations = all ? note.articulations & ~bit : note.articulations | bit;
-        // Stufe 26d (S-L3 a E): Legato und Slide schliessen sich aus — eine Note kommt auf eine Art her
+        // Stage 26d (S-L3 a E): Legato and Slide exclude each other — a note is reached in one way
         if (!all && (bit & kSlurred) != 0) note.articulations &= ~(kSlurred & ~bit);
-        // 34m-8 (Skizze S271): Fall und Doit schliessen sich aus — eine Note endet auf eine Art
+        // 34m-8 (sketch S271): Fall and Doit exclude each other — a note ends in one way
         if (!all && (bit == kFall || bit == kDoit)) note.articulations &= ~((kFall | kDoit) & ~bit);
     }
     if (fresh == m_pattern) return false;
@@ -429,7 +430,7 @@ bool NoteGrid::toggleArticulation(int bit)
     return true;
 }
 
-// --- Gebundene geblasene Noten (34m-10h-4, XB2 a; Skizze gebilligt, Patrik S296) -------------
+// --- Slurred blown notes (34m-10h-4, XB2 a; sketch approved, Patrik S296) -------------
 
 void NoteGrid::setSlurs(bool an, std::vector<int> soundingKeys)
 {
@@ -442,7 +443,7 @@ void NoteGrid::setSlurs(bool an, std::vector<int> soundingKeys)
 Slurs NoteGrid::slurs() const
 {
     if (!m_slurs) return {};
-    // die Planung braucht nur das Raster; was sie ueber das Instrument wissen will, steht hier
+    // the planning needs only the grid; what it wants to know about the instrument is given here
     Loop loop;
     loop.stepsPerBeat = m_perBeat;
     InstrumentInfo info;
@@ -515,7 +516,7 @@ void NoteGrid::drawSlurs(QPainter& p, const Slurs& b, const QColor& color)
         p.setBrush(Qt::NoBrush);
         if ((note.articulations & kSlide) != 0)
         {
-            // aus der zweiten Haelfte der vorigen bis an den Anfang der Note, mit Pfeil
+            // from the second half of the previous one to the start of the note, with an arrow
             const bool upward = note.height >= before.height;
             const QPointF from(xBefore + 0.6 * before.length * width, yOfPitch(before.height) + (before.height == note.height ? rowHeight() / 2.0 : upward ? 1.0 : rowHeight() - 1.0));
             const QPointF to(xNote, yOfPitch(note.height) + rowHeight() / 2.0);
@@ -527,7 +528,7 @@ void NoteGrid::drawSlurs(QPainter& p, const Slurs& b, const QColor& color)
             p.drawPolygon(peak, 3);
             continue;
         }
-        // der Bogen von der Mitte der vorigen zur Mitte der Note, ueber beiden
+        // the arc from the middle of the previous note to the middle of the note, above both
         const QPointF a(xBefore + 0.5 * before.length * width, yOfPitch(before.height) - 1.0);
         const QPointF z(xNote + 0.5 * note.length * width, yOfPitch(note.height) - 1.0);
         const double high = std::min(a.y(), z.y()) - 14.0;
@@ -536,7 +537,7 @@ void NoteGrid::drawSlurs(QPainter& p, const Slurs& b, const QColor& color)
         p.drawPath(filePath);
         if ((note.articulations & kSoft) != 0)
         {
-            // an der hoechsten Stelle des Bogens
+            // at the highest position of the arc
             QPointF center = a;
             for (int k = 0; k <= 40; ++k)
                 if (const QPointF q = filePath.pointAtPercent(k / 40.0); q.y() < center.y()) center = q;
@@ -559,7 +560,7 @@ void NoteGrid::askSpread(double defaultValue)
     valueBox->setRange(-1.0, kSpreadMaxMs);
     valueBox->setDecimals(1);
     valueBox->setSuffix(tr(" ms"));
-    // ganz unten: wie das Muster (die Zeile Strum)
+    // at the very bottom: like the pattern (the Strum row)
     valueBox->setSpecialValueText(tr("Like the pattern (%1 ms)").arg(m_pattern.strum.spreadMs));
     valueBox->setValue(defaultValue);
     form->addWidget(valueBox);
@@ -579,9 +580,9 @@ QString NoteGrid::articulationName(int bit)
     case kLetRing: return tr("Let ring");
     case kTapping: return tr("Tapping");
     case kHarmonic: return tr("Harmonic");
-    case kLegato: return tr("Legato (hammer-on / pull-off)");  // Stufe 26d, S-L3 a E
+    case kLegato: return tr("Legato (hammer-on / pull-off)");  // Stage 26d, S-L3 a E
     case kSlide: return tr("Slide");
-    case kFall: return tr("Fall");  // 34m-8 (Skizze S271)
+    case kFall: return tr("Fall");  // 34m-8 (sketch S271)
     case kDoit: return tr("Doit");
     case kGrowl: return tr("Growl");
     case kSoft: return tr("Soft tongue");  // 34m-10h-4
@@ -596,7 +597,7 @@ QString NoteGrid::articulationAbbreviation(int articulations)
     if ((articulations & kLetRing) != 0) abbreviation << QStringLiteral("LR");
     if ((articulations & kTapping) != 0) abbreviation << QStringLiteral("T");
     if ((articulations & kHarmonic) != 0) abbreviation << QString::fromUtf8("◇");
-    // 34m-8 (Skizze S271)
+    // 34m-8 (sketch S271)
     if ((articulations & kGrowl) != 0) abbreviation << QStringLiteral("Gr");
     if ((articulations & kFall) != 0) abbreviation << QString::fromUtf8("↘");
     if ((articulations & kDoit) != 0) abbreviation << QString::fromUtf8("↗");
@@ -624,20 +625,20 @@ int NoteGrid::strumAt(QPoint place) const
     return occupied ? step : -1;
 }
 
-// --- Tab-Linien (Stufe 26c; Skizze gebilligt, Patrik S137, S-T5 a A, B, F) -------
+// --- Tab lines (stage 26c; sketch approved, Patrik S137, S-T5 a A, B, F) -------
 
 namespace
 {
 
-/// Was an einer Note in den Tab-Linien steht: der Bund, ohne Buende der Tonname,
-/// nicht greifbar „!" (B).
+/// What is written at a note in the tab lines: the fret, without frets the tone name,
+/// "!" if it cannot be fretted (B).
 QString tabSymbol(const Note& note, const Handle& handleWidth, const StringSet& strings)
 {
     if (!handleWidth.playable) return QStringLiteral("!");
     return strings.fretless ? toneName(note.height) : QString::number(handleWidth.fret);
 }
 
-/// Der Ton einer leeren Saite ohne Oktave: „E", „F#".
+/// The tone of an open string without the octave: "E", "F#".
 QString stringTone(int height)
 {
     QString name = toneName(height);
@@ -652,7 +653,7 @@ void NoteGrid::setTabAn(bool an)
     if (an == m_tabAn) return;
     m_tabAn = an;
     if (!an) m_tabStep = m_tabString = -1;
-    setScroll(m_rollX, m_rollY);  // die Noten sind hoeher oder niedriger geworden
+    setScroll(m_rollX, m_rollY);  // the notes have become taller or shorter
     update();
 }
 
@@ -673,7 +674,7 @@ int NoteGrid::tabNoteAt(QPoint place) const
     {
         const auto slot = static_cast<std::size_t>(i);
         if (allGrips[slot].stringIndex != position || covered(m_pattern.notes[slot])) continue;
-        // die Zahl steht am Anschlag; getroffen wird sie auf einem Schritt Breite, mindestens 16 Pixeln
+        // the number is at the onset; it is hit within the width of one step, at least 16 pixels
         const int left = xFromStep(m_pattern.notes[slot].step) + offsetPixels(allStrokes[slot].offsetMs);
         if (place.x() >= left && place.x() < left + std::max(16, stepWidth())) return i;
     }
@@ -712,12 +713,12 @@ std::vector<QRect> NoteGrid::tabFields(const std::vector<Handle>& allGrips, cons
 QRect NoteGrid::bendField(std::size_t slot, const std::vector<QRect>& fields) const
 {
     if (slot >= m_pattern.notes.size() || fields[slot].isNull() || m_pattern.notes[slot].bend.empty()) return {};
-    // ueber der Spitze des Pfeils, im Band zur Linie darueber
+    // above the tip of the arrow, in the band to the line above
     const QRect& field = fields[slot];
     const int y = field.center().y();
     const QString height = bendText(bendHeight(m_pattern.notes[slot].bend));
     const QRect text(field.right() + 10, y - kTabRow, QFontMetrics(tabFont()).horizontalAdvance(height) + 2, kTabRow);
-    // Befund S137: bei kurzen Noten laege die Hoehe auf der naechsten Zahl — dann steht sie nicht da
+    // Finding S137: with short notes the amount would lie on the next number — then it is not shown
     for (std::size_t j = 0; j < fields.size(); ++j)
         if (j != slot && !fields[j].isNull() && text.intersects(fields[j])) return {};
     return text;
@@ -737,17 +738,17 @@ void NoteGrid::setTabMarker(int step, int position)
     const bool valid = tabHeight() > 0 && step >= 0 && step < steps() && position >= 0 && position < m_strings.count();
     m_tabStep = valid ? step : -1;
     m_tabString = valid ? position : -1;
-    m_tabDigit = -1;  // eine neue Stelle: die naechste Ziffer beginnt einen neuen Bund
+    m_tabDigit = -1;  // a new position: the next digit starts a new fret
     update();
 }
 
 bool NoteGrid::setFret(int fret)
 {
     if (tabHeight() == 0 || m_tabStep < 0 || m_tabString < 0 || m_tabString >= m_strings.count()) return false;
-    if (fret < 0 || fret > highestFret(m_strings)) return false;  // seit 34k-8e/8f: die Grenze des Instruments
+    if (fret < 0 || fret > highestFret(m_strings)) return false;  // since 34k-8e/8f: the limit of the instrument
     const int height = m_strings.openNote[static_cast<std::size_t>(m_tabString)] + m_strings.capo + fret;
     if (height < kPitchMin || height > kPitchMax) return false;
-    // liegt am Schritt schon eine Note auf dieser Saite, bekommt sie den Bund
+    // if there already is a note on this string at the step, it gets the fret
     const std::vector<Handle> allGrips = grips();
     int slot = -1;
     for (std::size_t i = 0; i < m_pattern.notes.size(); ++i)
@@ -757,14 +758,14 @@ bool NoteGrid::setFret(int fret)
     {
         Note& note = fresh.notes[static_cast<std::size_t>(slot)];
         if (note.height == height && note.stringIndex == m_tabString) return false;
-        if (note.height != height && occupied(m_tabStep, height, slot)) return false;  // derselbe Ton klingt dort schon
+        if (note.height != height && occupied(m_tabStep, height, slot)) return false;  // the same tone already sounds there
         note.height = height;
-        note.stringIndex = m_tabString;  // die Tabs setzen die Saite immer (S-M2 a)
+        note.stringIndex = m_tabString;  // the tabs always set the string (S-M2 a)
     }
     else
     {
         if (occupied(m_tabStep, height, -1)) return false;
-        Note note{m_tabStep, 1, height, 1.0};  // so lang wie ein Klick in der Piano-Roll
+        Note note{m_tabStep, 1, height, 1.0};  // as long as a click in the piano roll
         note.stringIndex = m_tabString;
         note.voice = voiceForNew();
         fresh.notes.push_back(note);
@@ -780,23 +781,23 @@ bool NoteGrid::placeOnString(int slot, int position)
     Pattern fresh = m_pattern;
     Note& note = fresh.notes[static_cast<std::size_t>(slot)];
     if (note.stringIndex == position) return false;
-    note.stringIndex = position;  // derselbe Ton; ist er dort nicht greifbar, zeigt die Note „!"
+    note.stringIndex = position;  // the same tone; if it cannot be fretted there, the note shows "!"
     apply(fresh, {{note.step, note.height}}, tr("String %1").arg(stringNumber(m_strings, position)));
     return true;
 }
 
-// --- Griffbilder (Stufe 26e-2; S-T5 a D, S-T8 a D) -----------------------------------
+// --- Chord diagrams (stage 26e-2; S-T5 a D, S-T8 a D) -----------------------------------
 
 bool NoteGrid::setChord(const Chord& placement, int step, int reference)
 {
     if (step < 0 || step >= steps()) return false;
-    // ein Griffbild ist schon verschoben (Bezug 0), ein Voicing liegt auf seinem tiefsten Ton;
-    // einen Schritt lang wie eine getippte Zahl
+    // a chord diagram is already shifted (reference 0), a voicing lies on its lowest tone;
+    // one step long, like a typed number
     std::vector<Note> newNotes = chordNotes(placement, m_strings, step, 1, placement.isChordDiagram() ? 0 : reference);
     if (newNotes.empty()) return false;
     const int voice = voiceForNew();  // 31g
     for (Note& note : newNotes) note.voice = voice;
-    // was am Schritt auf einer seiner Saiten liegt oder einen seiner Toene spielt, weicht
+    // whatever lies at the step on one of its strings or plays one of its tones gives way
     const std::vector<Handle> allGrips = grips();
     Pattern fresh = m_pattern;
     fresh.notes.clear();
@@ -839,7 +840,7 @@ void NoteGrid::dropEvent(QDropEvent* event)
     if (parts.size() < 2 || step < 0 || !getChord(parts[0], chord)) return event->ignore();
     if (!chord.isChordDiagram())
     {
-        // ein Voicing (S-T6 a): der tiefste Ton auf der Zeile unter der Maus, sonst wie im Fenster
+        // a voicing (S-T6 a): the lowest tone on the line under the mouse, otherwise as in the window
         const int row = pitchAt(event->position().toPoint().y());
         if (!setChord(chord, step, row >= 0 ? row : parts[1].toInt())) return event->ignore();
         event->acceptProposedAction();
@@ -850,7 +851,7 @@ void NoteGrid::dropEvent(QDropEvent* event)
     event->acceptProposedAction();
 }
 
-// --- Legato, Slide, Bend (Stufe 26d; S-L3 a A–G, S-T5 a C, E) ----------------------
+// --- Legato, Slide, Bend (stage 26d; S-L3 a A–G, S-T5 a C, E) ----------------------
 
 bool NoteGrid::changeMarked(const std::function<void(Note&)>& change, const QString& was)
 {
@@ -865,7 +866,7 @@ bool NoteGrid::changeMarked(const std::function<void(Note&)>& change, const QStr
 
 const std::vector<double>& NoteGrid::bendHeights()
 {
-    // ½, full, 1½, 2 — bis zur Grenze aus S-L15 b (vier Halbtoene)
+    // ½, full, 1½, 2 — up to the limit from S-L15 b (four semitones)
     static const std::vector<double> kBendHeights = {1.0, 2.0, 3.0, 4.0};
     return kBendHeights;
 }
@@ -888,7 +889,7 @@ bool NoteGrid::setBendTemplate(BendTemplate art)
     return changeMarked(
         [art](Note& note) {
             const double height = bendHeight(note.bend);
-            note.bend = bendTemplate(art, height > 0.0 ? height : 2.0);  // ohne Bend: ein Ganzton, „full"
+            note.bend = bendTemplate(art, height > 0.0 ? height : 2.0);  // without a bend: a whole tone, "full"
         },
         art == BendTemplate::None ? tr("No bend") : tr("Bend: %1").arg(bendTemplateName(art)));
 }
@@ -905,10 +906,10 @@ bool NoteGrid::setBendHeight(double semitones)
             }
             if (const auto art = bendTemplateOf(note.bend); art && *art != BendTemplate::None)
             {
-                note.bend = bendTemplate(*art, semitones);  // die Vorlage behaelt ihre Form
+                note.bend = bendTemplate(*art, semitones);  // the template keeps its shape
                 return;
             }
-            const double old = bendHeight(note.bend);  // eine eigene Kurve wird gestreckt
+            const double old = bendHeight(note.bend);  // an own curve is stretched
             for (BendPoint& point : note.bend) point.semitones = point.semitones * semitones / old;
             sanitizeBend(note.bend);
         },
@@ -955,7 +956,7 @@ void NoteGrid::askBend()
     hint->setEnabled(false);
     hint->setWordWrap(true);
     form->addWidget(hint);
-    // was die Kurve gerade ist: eine Vorlage (sonst keine Wahl — eine eigene Form) und ihre Hoehe
+    // what the curve currently is: a template (otherwise no choice — an own shape) and its height
     const auto showSelection = [templateValue, height, curve] {
         std::vector<BendPoint> points = curve->points();
         sanitizeBend(points);
@@ -996,7 +997,7 @@ void NoteGrid::drawTab(QPainter& p, const std::vector<Handle>& allGrips, const s
     p.setFont(tabFont());
     p.setPen(soft);
     p.drawLine(0, top + high - 1, width(), top + high - 1);
-    // links in der Spalte der Klaviatur: Nummer und Ton der leeren Saite (mit Capo der klingende)
+    // on the left in the keyboard column: number and tone of the open string (with a capo the sounding one)
     for (int position = 0; position < m_strings.count(); ++position)
     {
         const int y = tabLineY(position);
@@ -1012,7 +1013,7 @@ void NoteGrid::drawTab(QPainter& p, const std::vector<Handle>& allGrips, const s
     line.setAlpha(90);
     p.setPen(QPen(line, 1.0));
     for (int position = 0; position < m_strings.count(); ++position) p.drawLine(kKeyboardWidth, tabLineY(position), right, tabLineY(position));
-    // die Tab-Marke: dort landet ein getippter Bund
+    // the tab marker: a typed fret lands there
     if (m_tabStep >= 0 && m_tabString >= 0)
     {
         const QRect marker(xFromStep(m_tabStep), tabLineY(m_tabString) - kTabRow / 2, stepWidth(), kTabRow);
@@ -1023,24 +1024,24 @@ void NoteGrid::drawTab(QPainter& p, const std::vector<Handle>& allGrips, const s
         p.drawRect(marker.adjusted(0, 0, -1, -1));
         p.setBrush(Qt::NoBrush);
     }
-    // je Note das Feld ihrer Zahl — fuer die Zeichen zwischen zwei Zahlen (Stufe 26d)
+    // per note the field of its number — for the signs between two numbers (stage 26d)
     const std::vector<QRect> fields = tabFields(allGrips, allStrokes);
     const bool colored = voicesColored();  // 31g
-    // zuerst Dauer und Bend, darueber die Zahlen: eine Zahl bleibt immer lesbar (Befund S137)
+    // first duration and bend, the numbers on top: a number always stays readable (finding S137)
     for (std::size_t i = 0; i < m_pattern.notes.size(); ++i)
     {
         const Note& note = m_pattern.notes[i];
         if (fields[i].isNull()) continue;
-        if (covered(note)) continue;  // 31g: von einer ausgeblendeten nur die Zahl, blass
+        if (covered(note)) continue;  // 31g: of a hidden one only the number, pale
         const QRect& field = fields[i];
         const int y = field.center().y();
-        // die Dauer: ein blasser Strich hinter der Zahl
+        // the duration: a pale line behind the number
         QColor duration = colored ? voiceColor(note.voice) : an;
         duration.setAlpha(m_pattern.muted ? 40 : 80);
         p.setPen(QPen(duration, 3.0, Qt::SolidLine, Qt::FlatCap));
         p.drawLine(field.left() + 1, y, field.left() - 1 + note.length * stepWidth() - 2, y);
-        // Stufe 26d (S-T5 a C, S-L3 a D, E): der Bend als Pfeil hinauf mit seiner Hoehe — die Hoehe nur,
-        // wo sie keine andere Zahl verdeckt; sonst nennt sie der Tooltip
+        // Stage 26d (S-T5 a C, S-L3 a D, E): the bend as an arrow upwards with its amount — the amount only
+        // where it covers no other number; otherwise the tooltip names it
         if (!note.bend.empty())
         {
             const QPointF foot(field.right() + 2, y);
@@ -1063,21 +1064,21 @@ void NoteGrid::drawTab(QPainter& p, const std::vector<Handle>& allGrips, const s
         if (fields[i].isNull()) continue;
         const QRect& field = fields[i];
         const bool marked = isMarked(note);
-        // die Zahl schneidet die Linie: ein Feld in der Farbe des Grunds, markiert hervorgehoben
+        // the number cuts the line: a field in the background colour, highlighted when marked
         p.setPen(Qt::NoPen);
         p.setBrush(marked ? an : pal.color(QPalette::Base));
         p.drawRect(field);
         p.setBrush(Qt::NoBrush);
         p.setPen(covered(note) ? soft : !handleWidth.playable ? QColor(226, 75, 74) : marked ? pal.color(QPalette::HighlightedText) : text);
         p.drawText(field, Qt::AlignCenter, tabSymbol(note, handleWidth, m_strings));
-        // verbunden ohne vorige ein „!"
+        // connected without a previous one: a "!"
         if (handleWidth.connectionMissing)
         {
             p.setPen(QColor(226, 75, 74));
             p.drawText(QRect(field.left() - 8, field.top(), 7, field.height()), Qt::AlignRight | Qt::AlignVCenter, QStringLiteral("!"));
         }
     }
-    // A–C: zwischen zwei Zahlen auf derselben Linie — ein Bogen mit h oder p, ein „/" oder „\" beim Slide
+    // A–C: between two numbers on the same line — an arc with h or p, a "/" or "\" for the slide
     for (std::size_t i = 0; i < m_pattern.notes.size(); ++i)
     {
         const Note& note = m_pattern.notes[i];
@@ -1106,7 +1107,7 @@ void NoteGrid::drawTab(QPainter& p, const std::vector<Handle>& allGrips, const s
         p.drawText(QRectF((from.x() + to.x()) / 2.0 - 6, slurTop - 10, 12, 10), Qt::AlignCenter,
                    note.height >= before.height ? QStringLiteral("h") : QStringLiteral("p"));
     }
-    // beim Ziehen einer Zahl: die Saite, auf die sie kaeme
+    // when dragging a number: the string it would land on
     if (m_drag == Drag::TabString && m_tabTarget >= 0)
     {
         QColor target = an;
@@ -1120,9 +1121,9 @@ void NoteGrid::drawTab(QPainter& p, const std::vector<Handle>& allGrips, const s
 
 bool NoteGrid::event(QEvent* event)
 {
-    // Stufe 28d: in den Spuren ueber der Zeit — bei jedem Instrument
+    // Stage 28d: in the lanes over time — for every instrument
     if (event->type() == QEvent::ToolTip && laneTooltip(*static_cast<QHelpEvent*>(event))) return true;
-    // 34m-10f-6b: ein Atemzeichen nennt seine Dauer
+    // 34m-10f-6b: a breath mark names its duration
     if (event->type() == QEvent::ToolTip)
     {
         const auto* help = static_cast<QHelpEvent*>(event);
@@ -1135,7 +1136,7 @@ bool NoteGrid::event(QEvent* event)
                                this);
             return true;
         }
-        // 34m-10f-6c: in der Spur Lungs der Vorrat am Zeiger und der Fluss der Note dort
+        // 34m-10f-6c: in the Lungs lane, the supply at the cursor and the flow of the note there
         if (m_breathes && help->pos().y() >= lungsTop() && help->pos().x() >= kKeyboardWidth)
         {
             if (!m_lungs.an)
@@ -1160,7 +1161,7 @@ bool NoteGrid::event(QEvent* event)
             return true;
         }
     }
-    // 34m-9 (NT1 a): eine Note oder eine Taste, die der Kern nicht spielt
+    // 34m-9 (NT1 a): a note or a key the core does not play
     if (event->type() == QEvent::ToolTip && !m_playable.empty())
     {
         const auto* help = static_cast<QHelpEvent*>(event);
@@ -1174,7 +1175,7 @@ bool NoteGrid::event(QEvent* event)
             return true;
         }
     }
-    // S304 (RG2 a): das Manual der Note und ob dort ein Register zupft
+    // S304 (RG2 a): the manual of the note and whether a register plucks there
     if (event->type() == QEvent::ToolTip && hasTwoManuals())
     {
         const auto* help = static_cast<QHelpEvent*>(event);
@@ -1184,7 +1185,7 @@ bool NoteGrid::event(QEvent* event)
             return true;
         }
     }
-    // 34m-10h-4 (XB2 a): wie eine Note gebunden ist — oder warum nicht
+    // 34m-10h-4 (XB2 a): how a note is slurred — or why not
     if (event->type() == QEvent::ToolTip && m_slurs)
     {
         const auto* help = static_cast<QHelpEvent*>(event);
@@ -1197,7 +1198,7 @@ bool NoteGrid::event(QEvent* event)
     if (event->type() == QEvent::ToolTip && m_strings.isStringInstrument())
     {
         const auto* help = static_cast<QHelpEvent*>(event);
-        // J: in der Spur Strum sagen, was gilt und was ein Klick tut
+        // J: in the Strum lane, say what applies and what a click does
         if (const int step = strumAt(help->pos()); step >= 0)
         {
             const Stroke* entry = strokeAt(m_pattern, step);
@@ -1213,7 +1214,7 @@ bool NoteGrid::event(QEvent* event)
                                this);
             return true;
         }
-        // Stufe 26c: eine leere Stelle der Tab-Linien sagt, was ein Klick tut
+        // Stage 26c: an empty position of the tab lines says what a click does
         if (const int position = tabStringAt(help->pos().y()); position >= 0 && tabNoteAt(help->pos()) < 0)
         {
             QToolTip::showText(help->globalPos(),
@@ -1233,7 +1234,8 @@ bool NoteGrid::event(QEvent* event)
             if (handleWidth.playable && note.stringIndex >= 0 && note.stringIndex == handleWidth.stringIndex) text += tr(" — set by you");
             if (note.stringIndex >= 0 && note.stringIndex != handleWidth.stringIndex)
                 text += tr(" (set to string %1, which cannot play it here)").arg(stringNumber(m_strings, note.stringIndex));
-            // Befund S137: die Hoehe des Bends steht auch hier — in den Tab-Linien fehlt sie, wo kein Platz ist
+            // Finding S137: the amount of the bend is given here, too — in the tab lines it is missing where there is
+            // no room
             if (!note.bend.empty()) text += tr(", bend %1").arg(bendText(bendHeight(note.bend)));
             if (tabNoteAt(help->pos()) == slot) text += tr(" — drag to another line: the same note on that string");
             QToolTip::showText(help->globalPos(), text, this);
@@ -1271,13 +1273,13 @@ void NoteGrid::alignMarkers()
             existing.push_back(place);
     if (existing.size() <= 1)
     {
-        // eine einzelne Marke folgt der gewaehlten Note
+        // a single mark follows the selected note
         m_markers.clear();
         if (selection() >= 0) m_markers.push_back({m_selectionStep, m_selectionPitch});
         return;
     }
     m_markers = std::move(existing);
-    // die gewaehlte gehoert zu den markierten — sonst wird es die erste von ihnen
+    // the selected one belongs to the marked ones — otherwise the first of them becomes it
     if (std::find(m_markers.begin(), m_markers.end(), NotePlace{m_selectionStep, m_selectionPitch}) == m_markers.end())
     {
         m_selectionStep = m_markers.front().step;
@@ -1295,7 +1297,7 @@ void NoteGrid::mark(const std::vector<NotePlace>& places)
     std::vector<NotePlace> fresh;
     for (const NotePlace& place : places)
         if (markable(place) && std::find(fresh.begin(), fresh.end(), place) == fresh.end()) fresh.push_back(place);
-    // die gewaehlte Note: bleibt, wenn sie dabei ist — sonst die erste
+    // the selected note: stays if it is among them — otherwise the first
     const bool included = std::find(fresh.begin(), fresh.end(), NotePlace{m_selectionStep, m_selectionPitch}) != fresh.end();
     if (!included)
     {
@@ -1316,7 +1318,7 @@ void NoteGrid::toggleMark(NotePlace place)
     if (slot == fresh.end())
     {
         fresh.push_back(place);
-        m_selectionStep = place.step;  // die zuletzt dazugenommene ist die gewaehlte
+        m_selectionStep = place.step;  // the one added last is the selected one
         m_selectionPitch = place.height;
     }
     else
@@ -1335,7 +1337,7 @@ void NoteGrid::markAll()
     std::vector<NotePlace> all;
     for (const Note& note : m_pattern.notes) all.push_back({note.step, note.height});
     mark(all);
-    // B3 a: Ctrl+A nimmt das ganze Muster als Zeitraum
+    // B3 a: Ctrl+A takes the whole pattern as the time span
     m_timeSpan = std::pair<int, int>{0, steps()};
     m_timeSpanMarkers = m_markers;
 }
@@ -1365,17 +1367,17 @@ void NoteGrid::setInsertMarker(int step)
 
 bool NoteGrid::apply(const Pattern& fresh, const std::vector<NotePlace>& markers, const QString& was)
 {
-    if (!hiddenStay(m_pattern, fresh))  // 31g: ausgeblendete Noten aendern sich nicht
+    if (!hiddenStay(m_pattern, fresh))  // 31g: hidden notes do not change
     {
         reportHidden();
         return false;
     }
-    const bool different = fresh != m_pattern;  // seit Stufe 24e auch die Anschlaege (J), nicht nur die Noten
+    const bool different = fresh != m_pattern;  // since stage 24e the strokes as well (J), not only the notes
     m_pattern = fresh;
     m_markers = markers;
     m_selectionStep = markers.empty() ? -1 : markers.front().step;
     m_selectionPitch = markers.empty() ? -1 : markers.front().height;
-    alignMarkers();  // 31g: Eingefuegtes kann in einer ausgeblendeten Stimme liegen
+    alignMarkers();  // 31g: pasted notes may lie in a hidden voice
     update();
     Q_EMIT selectionChanged();
     if (different) Q_EMIT changed(m_pattern, was);
@@ -1384,7 +1386,7 @@ bool NoteGrid::apply(const Pattern& fresh, const std::vector<NotePlace>& markers
 
 void NoteGrid::setMessage(const NoteRemainder& rest)
 {
-    // nichts still weglassen: sagen, was nicht gepasst hat
+    // leave nothing out silently: say what did not fit
     QStringList parts;
     if (rest.path > 0) parts << tr("%n note(s) did not fit into the pattern", nullptr, rest.path);
     if (rest.shortened > 0) parts << tr("%n note(s) shortened at the end of the pattern", nullptr, rest.shortened);
@@ -1397,7 +1399,7 @@ bool NoteGrid::copy()
     if (copy.empty()) return false;
     m_copy = copy;
     m_message.clear();
-    Q_EMIT selectionChanged();  // Paste ist jetzt moeglich
+    Q_EMIT selectionChanged();  // Paste is possible now
     return true;
 }
 
@@ -1425,7 +1427,7 @@ bool NoteGrid::insertAt(int step)
 bool NoteGrid::paste()
 {
     if (!insertAt(m_pasteButton)) return false;
-    // die Marke rueckt weiter: noch einmal Ctrl+V fuellt den naechsten Abschnitt
+    // the marker moves on: another Ctrl+V fills the next section
     setInsertMarker(m_pasteButton + m_copy.steps);
     return true;
 }
@@ -1437,7 +1439,7 @@ bool NoteGrid::duplicate()
     if (copy.empty()) return false;
     int first = m_markers.front().step;
     for (const NotePlace& place : m_markers) first = std::min(first, place.step);
-    if (const auto space = timeSpan()) first = std::min(first, space->first);  // B3 a: hinter den Rahmen
+    if (const auto space = timeSpan()) first = std::min(first, space->first);  // B3 a: behind the frame
     Pattern fresh = m_pattern;
     std::vector<NotePlace> inserted;
     setMessage(insertNotes(fresh, copy, first + copy.steps, steps(), &inserted));
@@ -1453,8 +1455,8 @@ bool NoteGrid::duplicate()
 bool NoteGrid::moveMarked(int stepOffset, int pitchOffset, bool wrapAround)
 {
     if (m_markers.empty() || m_drag != Drag::None) return false;
-    // eine Folge von Tasten zaehlt vom Stand beim ersten Druck: so bleibt
-    // stehen, was die Auswahl unterwegs ueberdeckt
+    // a sequence of key presses counts from the state at the first press: that way
+    // whatever the selection covers on its way stays in place
     if (!m_moveValid || m_moveWrapAround != wrapAround || m_markers != m_moveMarkers ||
         m_pattern.notes != m_moveResult.notes)
     {
@@ -1475,7 +1477,7 @@ bool NoteGrid::moveMarked(int stepOffset, int pitchOffset, bool wrapAround)
     {
         const bool worked = wrapAround ? rotateNotes(fresh, places, totalStep, number, &shortened)
                                   : shiftNotes(fresh, places, totalStep, fullPitch, number);
-        if (!worked) return false;  // am Rand: nichts bewegt sich (V3 a)
+        if (!worked) return false;  // at the edge: nothing moves (V3 a)
     }
     m_moveStep = totalStep;
     m_dragPitch = fullPitch;
@@ -1535,7 +1537,7 @@ bool NoteGrid::deleteSelection()
         return true;
     }
     m_pattern.notes.erase(m_pattern.notes.begin() + slot);
-    sanitizeStrokes(m_pattern);  // ein Akkord ohne Noten hat keine Abweichung mehr (S-W4 a)
+    sanitizeStrokes(m_pattern);  // a chord without notes no longer has a deviation (S-W4 a)
     m_selectionStep = m_selectionPitch = -1;
     m_markers.clear();
     update();
@@ -1618,7 +1620,7 @@ void NoteGrid::paintEvent(QPaintEvent*)
     soft.setAlpha(130);
     const int number = steps();
     const int perBar = m_beats * m_perBeat;
-    const int top = gridTop();  // seit S-W14 a liegt mit Saiten die Spur Strum darueber
+    const int top = gridTop();  // since S-W14 a, with strings the Strum lane lies above it
     const int bottom = loudnessTop();
     const QRect field(kKeyboardWidth, top, viewWidth(), bottom - top);
     const int right = std::min(width(), xFromStep(number));
@@ -1626,7 +1628,7 @@ void NoteGrid::paintEvent(QPaintEvent*)
     QFont tiny = font();
     tiny.setPointSizeF(std::max(6.5, tiny.pointSizeF() - 1.0));
 
-    // --- die Zeilen der Tonhoehen: die der schwarzen Tasten abgesetzt, jedes C mit einer Linie
+    // --- the rows of the pitches: those of the black keys set off, every C with a line
     p.setClipRect(field);
     for (int height = kPitchMin; height <= kPitchMax; ++height)
     {
@@ -1640,7 +1642,7 @@ void NoteGrid::paintEvent(QPaintEvent*)
         }
         if (!keySoundsHere(height))
         {
-            // 34m-9 (NT1 a): eine Taste, die der Kern nicht spielt, schraffiert
+            // 34m-9 (NT1 a): a key the core does not play, hatched
             QColor divider = text;
             divider.setAlpha(45);
             p.fillRect(QRect(kKeyboardWidth, y, right - kKeyboardWidth, rowHeight()), QBrush(divider, Qt::BDiagPattern));
@@ -1653,7 +1655,7 @@ void NoteGrid::paintEvent(QPaintEvent*)
             p.drawLine(kKeyboardWidth, y + rowHeight() - 1, right, y + rowHeight() - 1);
         }
     }
-    // --- die Schritte: jeder Schlag kraeftiger, jeder Takt am kraeftigsten
+    // --- the steps: every beat stronger, every bar strongest
     for (int i = 0; i <= number; ++i)
     {
         const int x = xFromStep(i);
@@ -1663,9 +1665,9 @@ void NoteGrid::paintEvent(QPaintEvent*)
         p.setPen(line);
         p.drawLine(x, top, x, bottom);
     }
-    // --- die Noten: so kraeftig, wie sie laut sind; die gewaehlte mit Rand
+    // --- the notes: as strong as they are loud; the selected one with a border
     const int selected = selection();
-    // Stufe 23f: mit Saiten traegt jede Note die Nummer ihrer Saite (S-U2 a, C–E)
+    // Stage 23f: with strings every note carries the number of its string (S-U2 a, C–E)
     const bool withStrings = m_strings.isStringInstrument();
     std::vector<Handle> allGrips;
     std::vector<StrokePlan> allStrokes;
@@ -1679,21 +1681,21 @@ void NoteGrid::paintEvent(QPaintEvent*)
     {
         const Note& note = m_pattern.notes[static_cast<std::size_t>(i)];
         if (covered(note)) continue;
-        // I (Stufe 24e): um den Versatz des Strum verschoben
+        // I (stage 24e): shifted by the Strum offset
         const int offset = offsetPixels(allStrokes[static_cast<std::size_t>(i)].offsetMs);
         const QRect r(xFromStep(note.step) + 1 + offset, yOfPitch(note.height) + 1,
                       note.length * stepWidth() - 1, rowHeight() - 2);
         const Handle& handleWidth = allGrips[static_cast<std::size_t>(i)];
         const bool notGrabbable = withStrings && !handleWidth.playable;
-        // 34m-10f-6c: an dieser Note wird der Vorrat leer — rot (AZ1-S a)
+        // 34m-10f-6c: the supply runs out at this note — red (AZ1-S a)
         QColor color = notGrabbable || lungsEmptyAt(i) ? QColor(226, 75, 74) : m_pattern.muted ? text : colored ? voiceColor(note.voice) : an;
-        // mit Farben je Stimme ist eine leise Note weniger blass, sonst waeren sie nicht zu unterscheiden (31g)
+        // with colours per voice a soft note is less pale, otherwise they could not be told apart (31g)
         color.setAlphaF(m_pattern.muted ? 0.2 + 0.25 * note.loudness : colored ? 0.6 + 0.4 * note.loudness : 0.4 + 0.6 * note.loudness);
-        // markierte Noten tragen einen Rand (die gewaehlte gehoert dazu)
+        // marked notes have a border (the selected one is among them)
         p.setPen(i == selected || isMarked(note) ? QPen(text, m_markers.size() > 1 ? 1.6 : 1.0) : Qt::NoPen);
         p.setBrush(color);
-        // 34m-10f-6b (AZ1-S a): kuerzt ein Atemzeichen die Note, steht der gekuerzte Teil gestrichelt — die Note bleibt
-        // 34m-10f-6c: ebenso der stumme Rest nach leerem Vorrat
+        // 34m-10f-6b (AZ1-S a): if a breath mark shortens the note, the shortened part is dashed — the note stays
+        // 34m-10f-6c: likewise the silent rest after the supply has run out
         if (const double breathEnd = m_breathes ? std::min(breathEndOf(i), lungsEndOf(i)) : noteStart(note) + noteDuration(note);
             breathEnd < noteStart(note) + noteDuration(note) - 1e-9)
         {
@@ -1709,7 +1711,7 @@ void NoteGrid::paintEvent(QPaintEvent*)
         }
         else if (manuals && !registerAn(i))
         {
-            // S304 (Skizze gebilligt, Patrik): kein Register ihres Manuals ist an — gestrichelt, die Note bleibt stumm
+            // S304 (sketch approved, Patrik): no register of its manual is on — dashed, the note stays silent
             QColor divider = color;
             divider.setAlpha(230);
             if (!isMarked(note)) p.setPen(QPen(divider, 1.2, Qt::DashLine));
@@ -1733,11 +1735,11 @@ void NoteGrid::paintEvent(QPaintEvent*)
             p.setPen(bright);
             p.drawText(r.adjusted(5, 0, 0, 0), Qt::AlignLeft | Qt::AlignVCenter, QStringLiteral("U"));
         }
-        // 31g: ab der neunten Stimme ein Streifen links
+        // 31g: from the ninth voice on, a strip on the left
         if (colored && voiceWithStrip(note.voice))
             p.fillRect(QRect(r.left(), r.top(), std::clamp(static_cast<int>(r.width()) / 3, 1, 3), r.height()), text);
-        // GS-5-3 (GS15 a): unter dem Diagramm an ihrem Anfang nicht spielbar — rot umrandet mit „!"; ebenso (34m-9, NT1 a)
-        // eine Note auf einer Taste, die der Kern nicht spielt
+        // GS-5-3 (GS15 a): not playable under the diagram at its start — outlined in red with "!"; likewise (34m-9, NT1 a)
+        // a note on a key the core does not play
         if (!pedalPlayable(i) || !keySoundsHere(note.height))
         {
             p.setPen(QPen(QColor(226, 75, 74), 1.6));
@@ -1747,7 +1749,8 @@ void NoteGrid::paintEvent(QPaintEvent*)
         }
         if (!withStrings && m_blown)
         {
-            // 34m-8 / 34m-10h-4 (Skizzen S271, S296): die Kuerzel einer geblasenen Note; bindet sie nicht, ein rotes „!" davor
+            // 34m-8 / 34m-10h-4 (sketches S271, S296): the abbreviations of a blown note; if it does not slur, a red
+            // "!" before them
             const auto slot = static_cast<std::size_t>(i);
             const bool notSlurred = slot < slurred.obstacle.size() && slurred.obstacle[slot] != SlurObstacle::Nothing;
             if (notSlurred)
@@ -1771,12 +1774,12 @@ void NoteGrid::paintEvent(QPaintEvent*)
         if (!withStrings) continue;
         if (notGrabbable)
         {
-            // E: nicht greifbar — rot schraffiert
+            // E: cannot be fretted — hatched in red
             p.setPen(Qt::NoPen);
-            p.setBrush(QBrush(QColor(255, 255, 255, 70), Qt::BDiagPattern));  // durchscheinend: die Schrift bleibt lesbar
+            p.setBrush(QBrush(QColor(255, 255, 255, 70), Qt::BDiagPattern));  // translucent: the text stays readable
             p.drawRoundedRect(r, 2, 2);
         }
-        // D: selbst gesetzt (und dort gespielt) — eine Nadel vor der Nummer
+        // D: set by the user (and played there) — a pin before the number
         const bool needle = handleWidth.playable && note.stringIndex >= 0 && note.stringIndex == handleWidth.stringIndex;
         int left = r.left() + 3;
         const QColor textColor = notGrabbable ? QColor(Qt::white) : pal.color(QPalette::HighlightedText);
@@ -1791,10 +1794,10 @@ void NoteGrid::paintEvent(QPaintEvent*)
         }
         const QString numberText = QString::number(stringNumber(m_strings, handleWidth.stringIndex));
         QString character = !notGrabbable ? numberText : r.width() >= 20 ? QStringLiteral("! ") + numberText : QStringLiteral("!");
-        // K (Stufe 24e): die Artikulationen hinter der Nummer — was nicht passt, schneidet der Balken ab
+        // K (stage 24e): the articulations after the number — what does not fit is cut off by the bar
         if (const QString abbreviation = articulationAbbreviation(note.articulations); !abbreviation.isEmpty())
             character += QLatin1Char(' ') + abbreviation;
-        // A–D (Stufe 26d, S-L3 a): H oder P nach der Richtung, SL, ↗ mit der Hoehe des Bends
+        // A–D (stage 26d, S-L3 a): H or P depending on the direction, SL, ↗ with the amount of the bend
         if ((note.articulations & kLegato) != 0)
             character += handleWidth.previous < 0 ? QStringLiteral(" H/P")
                        : note.height >= m_pattern.notes[static_cast<std::size_t>(handleWidth.previous)].height ? QStringLiteral(" H")
@@ -1803,13 +1806,13 @@ void NoteGrid::paintEvent(QPaintEvent*)
         if (!note.bend.empty()) character += QString::fromUtf8(" ↗") + bendText(bendHeight(note.bend));
         p.setPen(textColor);
         p.drawText(QRect(left, r.top(), std::max(0, r.right() - left), r.height()), Qt::AlignLeft | Qt::AlignVCenter, character);
-        // E: verbunden, aber ohne vorige Note auf der Saite — sie schlaegt normal an: ein rotes „!" davor
+        // E: connected, but without a previous note on the string — it is struck normally: a red "!" before it
         if (handleWidth.connectionMissing)
         {
             p.setPen(QColor(226, 75, 74));
             p.drawText(QRect(r.left() - 10, r.top() - 2, 9, r.height() + 4), Qt::AlignRight | Qt::AlignVCenter, QStringLiteral("!"));
         }
-        // D: der Bend als Kurve in der Note bis zur Zeile des erreichten Tons, gestrichelt das Ziel
+        // D: the bend as a curve in the note up to the row of the tone reached, the target dashed
         if (!note.bend.empty())
         {
             const double center = yOfPitch(note.height) + rowHeight() / 2.0;
@@ -1831,14 +1834,14 @@ void NoteGrid::paintEvent(QPaintEvent*)
                        bendText(bendHeight(note.bend)));
         }
     }
-    // 34m-10h-4 (XB2 a): die Boegen und Linien gebundener geblasener Noten
+    // 34m-10h-4 (XB2 a): the arcs and lines of slurred blown notes
     {
         QColor slurColor = text;
         slurColor.setAlpha(220);
         drawSlurs(p, slurred, slurColor);
     }
-    // A–C (Stufe 26d, S-L3 a): von der vorigen Note auf derselben Saite her — Hammer-on und Pull-off
-    // als Bogen mit h oder p, ein Slide als schraege Linie mit Pfeil
+    // A–C (stage 26d, S-L3 a): coming from the previous note on the same string — hammer-on and pull-off
+    // as an arc with h or p, a slide as a slanted line with an arrow
     if (withStrings)
     {
         QColor slurColor = text;
@@ -1868,7 +1871,7 @@ void NoteGrid::paintEvent(QPaintEvent*)
                 p.setBrush(Qt::NoBrush);
                 continue;
             }
-            // der Bogen ueber beide Noten, von der Oberkante der vorigen zur Oberkante der Zielnote
+            // the arc above both notes, from the top edge of the previous one to the top edge of the target note
             const QPointF a(from.x() - 4, from.y() - rowHeight() / 2.0);
             const QPointF b(to.x() + 4, to.y() - rowHeight() / 2.0);
             const double high = std::min(a.y(), b.y()) - 9.0;
@@ -1880,8 +1883,8 @@ void NoteGrid::paintEvent(QPaintEvent*)
                        note.height >= before.height ? QStringLiteral("h") : QStringLiteral("p"));
         }
     }
-    // I (Stufe 24e): je Akkord ein feiner Strich durch die Anschlaege, in der Reihenfolge
-    // des Anschlags; der Punkt sitzt an der zuerst angeschlagenen Note
+    // I (stage 24e): per chord a fine line through the onsets, in stroke order;
+    // the dot sits at the note struck first
     if (withStrings)
     {
         QColor divider = text;
@@ -1920,7 +1923,7 @@ void NoteGrid::paintEvent(QPaintEvent*)
     }
     p.setFont(font());
     p.setBrush(Qt::NoBrush);
-    // --- der Rahmen, der Noten markiert
+    // --- the frame that marks notes
     if (m_drag == Drag::Frame && !m_frame.isEmpty())
     {
         QColor area = an;
@@ -1930,7 +1933,7 @@ void NoteGrid::paintEvent(QPaintEvent*)
         p.drawRect(m_frame);
         p.setBrush(Qt::NoBrush);
     }
-    // --- die Abspielstelle (B4 b): dort beginnt Play pattern — gruen
+    // --- the playhead (B4 b): Play pattern starts there — green
     {
         const int x = xFromStep(m_playhead);
         if (x >= kKeyboardWidth && x <= width())
@@ -1939,7 +1942,7 @@ void NoteGrid::paintEvent(QPaintEvent*)
             p.drawLine(x, top, x, bottom);
         }
     }
-    // --- die Einfuegemarke: dort landet Ctrl+V
+    // --- the insertion marker: Ctrl+V lands there
     {
         const int x = xFromStep(m_pasteButton);
         if (x >= kKeyboardWidth && x <= width())
@@ -1949,7 +1952,7 @@ void NoteGrid::paintEvent(QPaintEvent*)
         }
     }
 
-    // --- die Klaviatur
+    // --- the keyboard
     p.setClipRect(QRect(0, top, kKeyboardWidth, bottom - top));
     p.setFont(tiny);
     for (int height = kPitchMin; height <= kPitchMax; ++height)
@@ -1958,7 +1961,7 @@ void NoteGrid::paintEvent(QPaintEvent*)
         if (y + rowHeight() < top || y > bottom) continue;
         const QRect key(0, y, kKeyboardWidth - 1, rowHeight());
         const bool black = blackKey(height);
-        // 34m-9 (NT1 a): eine stumme Taste grau, eine mit Naturton traegt seine Nummer
+        // 34m-9 (NT1 a): a silent key gray, one with a natural tone carries its number
         const bool soundingRect = keySoundsHere(height);
         p.fillRect(key, height == m_key ? an
                           : !soundingRect        ? (black ? QColor(105, 105, 108) : QColor(150, 150, 148))
@@ -1976,7 +1979,7 @@ void NoteGrid::paintEvent(QPaintEvent*)
             p.drawText(key.adjusted(4, 0, -2, 0), Qt::AlignLeft | Qt::AlignVCenter, name);
         }
     }
-    // B (Stufe 23f): ein Punkt auf den Tasten der leeren Saiten — mit Capo der klingende Ton
+    // B (stage 23f): a dot on the keys of the open strings — with a capo the sounding tone
     if (withStrings)
     {
         p.setPen(Qt::NoPen);
@@ -1989,14 +1992,14 @@ void NoteGrid::paintEvent(QPaintEvent*)
         p.setBrush(Qt::NoBrush);
     }
 
-    // --- der Kopf: die Takte
+    // --- the header: the bars
     p.setClipRect(QRect(kKeyboardWidth, 0, viewWidth(), kHeaderHeight));
     p.setPen(soft);
     for (int bar = 0; bar < m_pattern.bars; ++bar)
         p.drawText(QRect(xFromStep(bar * perBar) + 3, 0, 80, kHeaderHeight), Qt::AlignLeft | Qt::AlignVCenter,
                    tr("Bar %1").arg(bar + 1));
     {
-        // die Abspielstelle im Kopf: eine gruene Flagge (B4 b)
+        // the playhead in the header: a green flag (B4 b)
         const int x = xFromStep(m_playhead);
         p.setPen(Qt::NoPen);
         p.setBrush(QColor(80, 200, 120));
@@ -2005,7 +2008,7 @@ void NoteGrid::paintEvent(QPaintEvent*)
         p.setBrush(Qt::NoBrush);
     }
     {
-        // die Einfuegemarke im Kopf: ein kleines Dreieck
+        // the insertion marker in the header: a small triangle
         const int x = xFromStep(m_pasteButton);
         p.setPen(Qt::NoPen);
         p.setBrush(an.lighter(150));
@@ -2014,13 +2017,13 @@ void NoteGrid::paintEvent(QPaintEvent*)
         p.setBrush(Qt::NoBrush);
     }
 
-    // --- unten: die Lautstaerke je Note, an ihrem Einsatz
+    // --- at the bottom: the volume per note, at its onset
     p.setClipRect(QRect(kKeyboardWidth, bottom, viewWidth(), kLoudnessHeight));
     p.setPen(soft);
     p.drawLine(kKeyboardWidth, bottom, width(), bottom);
     p.setPen(Qt::NoPen);
-    // 31g: beginnen mehrere Stimmen an einem Schritt, teilen sie sich seine Breite — uebereinander ergaeben ihre
-    // Farben eine, die zu keiner gehoert. Je Schritt ein Bit je Stimme, „keine" zuletzt.
+    // 31g: if several voices start at one step, they share its width — on top of each other their colours
+    // would give one that belongs to none of them. Per step one bit per voice, "none" last.
     const auto bitOf = [](const Note& note) { return note.voice > 0 ? note.voice - 1 : kVoicesMax; };
     std::vector<unsigned> voicesAt(colored ? static_cast<std::size_t>(std::max(0, steps())) : 0, 0U);
     for (const Note& note : m_pattern.notes)
@@ -2050,20 +2053,20 @@ void NoteGrid::paintEvent(QPaintEvent*)
     p.setFont(font());
     p.setPen(soft);
     p.setFont(tiny);
-    // (die Spalte der Klaviatur ist schmal: „Note volume" passt nicht hinein)
+    // (the keyboard column is narrow: "Note volume" does not fit in)
     p.drawText(QRect(2, bottom, kKeyboardWidth - 4, kLoudnessHeight), Qt::AlignLeft | Qt::AlignVCenter, tr("Note\nvol."));
 
-    // --- J (Stufe 24e, S-W14 a, S-W15 a): die Spur Strum zwischen den Takten und den Noten —
-    // an jedem Schritt, an dem eine Note beginnt, die Richtung
+    // --- J (stage 24e, S-W14 a, S-W15 a): the Strum lane between the bars and the notes —
+    // at every step at which a note starts, the direction
     if (withStrings)
     {
         const int strumY = strumTop();
         p.setPen(soft);
-        p.drawLine(0, strumY, width(), strumY);  // gegen die Zeile der Takte abgesetzt
+        p.drawLine(0, strumY, width(), strumY);  // set off against the row of bars
         p.drawLine(0, strumY + kStrumHeight - 1, width(), strumY + kStrumHeight - 1);
         p.drawText(QRect(2, strumY, kKeyboardWidth - 4, kStrumHeight), Qt::AlignLeft | Qt::AlignVCenter, tr("Strum"));
         p.setClipRect(QRect(kKeyboardWidth, strumY, viewWidth(), kStrumHeight));
-        // je Schritt: wie viele Noten anschlagen, die Richtung der ersten, ob nur getippt wird
+        // per step: how many notes are struck, the direction of the first one, whether there are only taps
         std::vector<int> countPer(static_cast<std::size_t>(std::max(0, number)), 0);
         std::vector<Direction> directionPer(countPer.size(), Direction::Ab);
         std::vector<char> tappedOnly(countPer.size(), 1);
@@ -2085,7 +2088,7 @@ void NoteGrid::paintEvent(QPaintEvent*)
             if (cell.right() < kKeyboardWidth || cell.left() > width()) continue;
             const Stroke* entry = strokeAt(m_pattern, s);
             const QColor color = entry != nullptr ? an : soft;
-            // ein getippter Ton hat keine Richtung (§5o): „T"; sonst der Pfeil, auch bei einer einzelnen Note
+            // a tapped tone has no direction (§5o): "T"; otherwise the arrow, for a single note as well
             const QString character = tappedOnly[static_cast<std::size_t>(s)] != 0 ? QStringLiteral("T")
                                     : count > 1 && entry != nullptr && entry->art == StrokeKind::Together
                                         ? QString::fromUtf8("≡")
@@ -2095,7 +2098,7 @@ void NoteGrid::paintEvent(QPaintEvent*)
             p.drawText(cell, Qt::AlignCenter, character);
             if (entry != nullptr)
             {
-                // die Nadel: von dir gesetzt (wie D an den Noten)
+                // the pin: set by you (like D at the notes)
                 p.setPen(Qt::NoPen);
                 p.setBrush(color);
                 p.drawEllipse(QPoint(cell.right() - 2, cell.top() + 3), 2, 2);
@@ -2107,16 +2110,16 @@ void NoteGrid::paintEvent(QPaintEvent*)
         p.setClipping(false);
         p.setFont(font());
     }
-    // --- Stufe 28d (Skizze §1a): die Spuren ueber der Zeit unter der Spur Strum
+    // --- Stage 28d (sketch §1a): the lanes over time below the Strum lane
     drawLanes(p);
     p.setFont(font());
-    // --- A, B (Stufe 26c, S-T5 a): die Tab-Linien zwischen den Spuren und den Noten
+    // --- A, B (stage 26c, S-T5 a): the tab lines between the lanes and the notes
     if (withStrings && tabHeight() > 0) drawTab(p, allGrips, allStrokes);
-    // --- 34m-10f-6b (AZ1-S a): die Spur Breath marks direkt ueber den Noten; 6c: die Spur Lungs ganz unten
+    // --- 34m-10f-6b (AZ1-S a): the Breath marks lane directly above the notes; 6c: the Lungs lane at the very bottom
     drawBreath(p);
     drawLungs(p);
 
-    // --- W8 a (S130): die Stellen der leiseren Clips desselben Loops im Composer, blasser
+    // --- W8 a (S130): the positions of the softer clips of the same loop in the composer, paler
     p.setPen(QPen(QColor(255, 90, 70, 120), 2.0));
     for (const double beside : m_secondaryMarkers)
     {
@@ -2124,7 +2127,7 @@ void NoteGrid::paintEvent(QPaintEvent*)
         const int x = kKeyboardWidth + static_cast<int>(beside * stepWidth()) - m_rollX;
         if (x >= kKeyboardWidth) p.drawLine(x, 0, x, height());
     }
-    // --- die Abspielmarke
+    // --- the playback marker
     if (m_marker >= 0.0 && m_marker < number)
     {
         const int x = kKeyboardWidth + static_cast<int>(m_marker * stepWidth()) - m_rollX;
@@ -2142,7 +2145,7 @@ void NoteGrid::dragAt(QPoint place)
     if (number <= 0) return;
     if (m_drag == Drag::Breath)
     {
-        // 34m-10f-6b: das Zeichen folgt der Maus (auf den Schritt, mit Alt frei); nie auf ein anderes
+        // 34m-10f-6b: the mark follows the mouse (to the step, freely with Alt); never onto another one
         std::vector<lumi::loop::BreathMark>& breath = m_pattern.timeLanes.breath;
         if (m_breathIndex < 0 || m_breathIndex >= static_cast<int>(breath.size())) return;
         const double position = std::clamp(positionAt(place.x(), (QGuiApplication::keyboardModifiers() & Qt::AltModifier) != 0), 0.0,
@@ -2155,7 +2158,7 @@ void NoteGrid::dragAt(QPoint place)
     }
     if (m_drag == Drag::TabString)
     {
-        // Stufe 26c: die Saite unter der Maus — gesetzt wird erst beim Loslassen
+        // Stage 26c: the string under the mouse — it is only set on release
         const int y = std::clamp(place.y(), tabTop() + kTabMargin, tabTop() + tabHeight() - kTabMargin - 1);
         if (const int position = tabStringAt(y); position >= 0 && position != m_tabTarget)
         {
@@ -2171,7 +2174,7 @@ void NoteGrid::dragAt(QPoint place)
         if (step < 0) return;
         const double height = 1.0 - static_cast<double>(place.y() - loudnessTop() - 3) / (kLoudnessHeight - 6);
         const double loudness = std::clamp(std::round(height * 100.0) / 100.0, kVolumeMin, 1.0);
-        // die gewaehlte Note, wenn sie hier beginnt — sonst alle, die hier beginnen
+        // the selected note if it starts here — otherwise all that start here
         const int selected = selection();
         const bool selectedOnly =
             selected >= 0 && m_pattern.notes[static_cast<std::size_t>(selected)].step == step;
@@ -2185,7 +2188,7 @@ void NoteGrid::dragAt(QPoint place)
     }
     if (m_drag == Drag::Frame)
     {
-        // was der Rahmen beruehrt — mit Ctrl zu dem dazu, was schon markiert war
+        // what the frame touches — with Ctrl in addition to what was already marked
         m_frame = QRect(m_frameStart, place).normalized();
         std::vector<NotePlace> places = m_markersBefore;
         for (const Note& note : m_pattern.notes)
@@ -2194,7 +2197,7 @@ void NoteGrid::dragAt(QPoint place)
             if (r.intersects(m_frame)) places.push_back({note.step, note.height});
         }
         mark(places);
-        // B3 a: der Zeitraum des Rahmens, auf Schritte gerundet — mit Ctrl um den bisherigen erweitert
+        // B3 a: the time span of the frame, rounded to steps — with Ctrl extended by the previous one
         {
             const int number = steps();
             int from = std::clamp(stepUnder(m_frame.left() + stepWidth() / 2), 0, number);
@@ -2213,16 +2216,15 @@ void NoteGrid::dragAt(QPoint place)
     }
     if (m_drag == Drag::Group)
     {
-        // Alle markierten um dieselben Schritte und Halbtoene. Ist dort fuer
-        // eine kein Platz mehr (ein Rand), bleibt die Gruppe an der letzten
-        // Stelle, an der Platz war.
+        // All marked ones by the same steps and semitones. If there is no room there for one of
+        // them any more (an edge), the group stays at the last position where there was room.
         const NotePlace dragged{m_selectionStep, m_selectionPitch};
         const auto nr = std::find(m_markers.begin(), m_markers.end(), dragged) - m_markers.begin();
         const auto attempts = [this, number](int stepOffset, int pitchOffset) {
             Pattern probe = m_beforeDrag;
             std::vector<NotePlace> places = m_markersBefore;
             if ((stepOffset != 0 || pitchOffset != 0) && !shiftNotes(probe, places, stepOffset, pitchOffset, number)) return false;
-            if (!hiddenStay(m_beforeDrag, probe)) return false;  // 31g: dort liegt eine ausgeblendete
+            if (!hiddenStay(m_beforeDrag, probe)) return false;  // 31g: a hidden one lies there
             m_pattern = std::move(probe);
             m_markers = std::move(places);
             return true;
@@ -2236,7 +2238,7 @@ void NoteGrid::dragAt(QPoint place)
         }
         else
             (void)attempts(m_goodStep, m_goodPitch);
-        // die gegriffene Note bleibt die gewaehlte
+        // the grabbed note stays the selected one
         if (nr < static_cast<std::ptrdiff_t>(m_markers.size()))
         {
             m_selectionStep = m_markers[static_cast<std::size_t>(nr)].step;
@@ -2256,15 +2258,15 @@ void NoteGrid::dragAt(QPoint place)
     {
         const int step = std::clamp(rawStep - m_grabStep, 0, number - note.length);
         const int height = std::clamp(kPitchMax - floorDivide(place.y() - gridTop() + m_rollY, rowHeight()), kPitchMin, kPitchMax);
-        if (occupied(step, height, slot)) return;  // dort beginnt schon eine Note dieser Tonhoehe
+        if (occupied(step, height, slot)) return;  // a note of this pitch already starts there
         note.step = step;
         note.height = height;
         m_selectionStep = step;
         m_selectionPitch = height;
-        m_markers = {{step, height}};  // die Marke geht mit der Note
-        // die Abweichung ihres Akkords geht mit — gerechnet vom Stand vor dem Zug, damit sie nicht an
-        // Akkorden haengen bleibt, ueber die die Note nur hinweggezogen wird (S-W4 a). Waehrend des
-        // Zugs ordnet niemand die Noten um: der Platz ist derselbe wie vorher.
+        m_markers = {{step, height}};  // the marker moves with the note
+        // the deviation of its chord moves along — computed from the state before the drag, so that it does not
+        // stick to chords the note is merely dragged across (S-W4 a). During the drag nobody reorders the
+        // notes: the slot is the same as before.
         if (static_cast<std::size_t>(slot) < m_beforeDrag.notes.size())
         {
             const Note& previous = m_beforeDrag.notes[static_cast<std::size_t>(slot)];
@@ -2280,10 +2282,9 @@ void NoteGrid::mousePressEvent(QMouseEvent* event)
     setFocus(Qt::MouseFocusReason);
     if (event->button() == Qt::RightButton)
     {
-        // Mit dem Haken „Right-click deletes" loescht der Rechtsklick die Note
-        // darunter sofort. Sonst — und auf einer von mehreren markierten oder
-        // einer freien Stelle — oeffnet sich das Menue (`contextMenuEvent`);
-        // eine einzelne Note wird dafuer markiert, damit „Delete" sie trifft.
+        // With "Right-click deletes" checked, the right click deletes the note under it at once.
+        // Otherwise — and on one of several marked ones or a free position — the menu opens
+        // (`contextMenuEvent`); a single note is marked for this so that "Delete" hits it.
         m_rightClickDeleted = false;
         const int slot = noteAt(place);
         if (slot < 0 || m_drag != Drag::None) return;
@@ -2306,7 +2307,7 @@ void NoteGrid::mousePressEvent(QMouseEvent* event)
     m_clickCollects = false;
     if (place.y() < kHeaderHeight)
     {
-        // die Zeile der Takte (B4 b): ein Klick setzt die Abspielstelle, Shift+Klick die Einfuegemarke
+        // the row of bars (B4 b): a click sets the playhead, Shift+click the insertion marker
         if (place.x() < kKeyboardWidth) return;
         if (shift)
             setInsertMarker(std::clamp(stepUnder(place.x() + stepWidth() / 2), 0, steps()));
@@ -2314,26 +2315,26 @@ void NoteGrid::mousePressEvent(QMouseEvent* event)
         {
             const int step = std::clamp(stepUnder(place.x()), 0, std::max(0, steps() - 1));
             if (step == m_playhead)
-                Q_EMIT playheadSelected(m_playhead);  // derselbe Schritt noch einmal: wieder dorthin springen
+                Q_EMIT playheadSelected(m_playhead);  // the same step once more: jump there again
             else
                 setPlayhead(step);
         }
         return;
     }
-    // J (Stufe 24e, S-W14 a): ein Klick in die Spur Strum schaltet den Anschlag an diesem Schritt weiter
+    // J (stage 24e, S-W14 a): a click into the Strum lane advances the stroke at this step
     if (place.y() < lanesTop())
     {
         if (const int step = stepAt(place.x()); step >= 0) (void)toggleStroke(step);
         return;
     }
-    // Stufe 28d: in einer Spur ueber der Zeit einen Punkt greifen — oder einen setzen und weiterziehen
+    // Stage 28d: grab a point in a lane over time — or set one and keep dragging
     if (place.y() < tabTop())
     {
         const int nr = laneAt(place.y());
         if (nr < 0 || place.x() < kKeyboardWidth) return;
         if (visibleLanes()[static_cast<std::size_t>(nr)].pedals)
         {
-            askPedals(pedalPositionAt(place.x()));  // GS-5-3 (GS15 a): das Fenster an diesem Wechsel oder Schritt
+            askPedals(pedalPositionAt(place.x()));  // GS-5-3 (GS15 a): the window at this change or step
             return;
         }
         const bool free = (event->modifiers() & Qt::AltModifier) != 0;
@@ -2348,7 +2349,7 @@ void NoteGrid::mousePressEvent(QMouseEvent* event)
             const auto i = static_cast<std::size_t>(m_laneIndex);
             const bool jump = (i > 0 && points[i - 1].position == points[i].position) ||
                                 (i + 1 < points.size() && points[i + 1].position == points[i].position);
-            // §4q (SPT-2): Shift+Klick macht den Punkt zum Sprung — der zweite Griff wird gleich gezogen
+            // §4q (SPT-2): Shift+click turns the point into a jump — the second handle is dragged right away
             if ((event->modifiers() & Qt::ShiftModifier) != 0 && !jump)
             {
                 if (const int second = placeJump(m_laneDrag, m_laneIndex); second >= 0)
@@ -2358,26 +2359,26 @@ void NoteGrid::mousePressEvent(QMouseEvent* event)
                 }
             }
             else if (jump)
-                m_drag = Drag::LaneHandle;  // ein Griff eines Sprungs nur senkrecht
+                m_drag = Drag::LaneHandle;  // a handle of a jump only vertically
         }
         else if (const int divider = jumpLineAt(nr, place); divider >= 0)
         {
             m_new = false;
             m_laneIndex = divider;
-            m_drag = Drag::LaneJump;  // der Strich eines Sprungs: beide Punkte waagrecht
+            m_drag = Drag::LaneJump;  // the line of a jump: both points horizontally
         }
         else
             m_laneIndex = placeLanePoint(m_laneDrag, {positionAt(place.x(), free), valueAt(nr, place.y())});
         if (m_laneIndex < 0)
         {
             m_drag = Drag::None;
-            return;  // hinter dem Ende des Musters, oder die Spur ist voll
+            return;  // behind the end of the pattern, or the lane is full
         }
         if (cursor().shape() != Qt::ClosedHandCursor && m_drag != Drag::LaneJump) setCursor(Qt::ClosedHandCursor);
         update();
         return;
     }
-    // 34m-10f-6b (AZ1-S a): in der Spur Breath marks ein Zeichen greifen — oder eines anlegen und weiterziehen
+    // 34m-10f-6b (AZ1-S a): grab a mark in the Breath marks lane — or create one and keep dragging
     if (m_breathes && place.y() >= breathTop() && place.y() < gridTop())
     {
         if (place.x() < kKeyboardWidth) return;
@@ -2398,8 +2399,8 @@ void NoteGrid::mousePressEvent(QMouseEvent* event)
         update();
         return;
     }
-    // B (Stufe 26c, S-T5 a): die Tab-Linien — eine Zahl greifen (auf eine andere Linie ziehen),
-    // sonst die Tab-Marke setzen; links der Name der Saite spielt die leere an
+    // B (stage 26c, S-T5 a): the tab lines — grab a number (drag it to another line),
+    // otherwise set the tab marker; on the left the name of the string plays the open one
     if (place.y() < gridTop())
     {
         const int position = tabStringAt(place.y());
@@ -2415,7 +2416,7 @@ void NoteGrid::mousePressEvent(QMouseEvent* event)
             m_selectionStep = note.step;
             m_selectionPitch = note.height;
             mark({{note.step, note.height}});
-            setTabMarker(note.step, position);  // eine getippte Zahl aendert jetzt ihren Bund
+            setTabMarker(note.step, position);  // a typed number now changes its fret
             m_beforeDrag = m_pattern;
             m_new = false;
             m_tabTarget = position;
@@ -2427,7 +2428,7 @@ void NoteGrid::mousePressEvent(QMouseEvent* event)
     }
     if (shift && place.x() >= kKeyboardWidth && place.y() < loudnessTop())
     {
-        // ein Rahmen: markiert die Noten, die er beruehrt
+        // a frame: marks the notes it touches
         m_drag = Drag::Frame;
         m_new = false;
         m_frameStart = place;
@@ -2440,7 +2441,7 @@ void NoteGrid::mousePressEvent(QMouseEvent* event)
     }
     if (ctrl && place.x() >= kKeyboardWidth && place.y() < loudnessTop())
     {
-        // eine Note dazu oder heraus; gesetzt und gezogen wird dabei nichts
+        // add or remove a note; nothing is set or dragged in the process
         if (const int slot = noteAt(place); slot >= 0)
         {
             const Note& note = m_pattern.notes[static_cast<std::size_t>(slot)];
@@ -2451,7 +2452,7 @@ void NoteGrid::mousePressEvent(QMouseEvent* event)
     if (place.y() >= loudnessTop())
     {
         if (place.x() < kKeyboardWidth) return;
-        if (m_breathes && place.y() >= lungsTop()) return;  // 34m-10f-6c: die Spur Lungs zeigt nur
+        if (m_breathes && place.y() >= lungsTop()) return;  // 34m-10f-6c: the Lungs lane is display only
         m_drag = Drag::Loudness;
         m_new = false;
         m_beforeDrag = m_pattern;
@@ -2462,7 +2463,7 @@ void NoteGrid::mousePressEvent(QMouseEvent* event)
     if (height < 0) return;
     if (place.x() < kKeyboardWidth)
     {
-        m_key = height;  // sie leuchtet, solange die Maus gedrueckt ist
+        m_key = height;  // it glows as long as the mouse button is held down
         update();
         Q_EMIT toneRequested(height);
         return;
@@ -2482,7 +2483,7 @@ void NoteGrid::mousePressEvent(QMouseEvent* event)
         m_grabStep = step - note.step;
         if (inGroup && !edge)
         {
-            // eine von mehreren markierten: die Marken bleiben, die Gruppe laesst sich ziehen
+            // one of several marked ones: the marks stay, the group can be dragged
             m_drag = Drag::Group;
             m_clickCollects = true;
             m_markersBefore = m_markers;
@@ -2493,17 +2494,17 @@ void NoteGrid::mousePressEvent(QMouseEvent* event)
         }
         else
         {
-            // die Kante gehoert einer Note: danach ist nur sie markiert
+            // the edge belongs to one note: afterwards only that one is marked
             m_markers = {{note.step, note.height}};
             m_drag = edge ? Drag::Length : Drag::Move;
         }
     }
     else
     {
-        // eine neue Note von einem Schritt; weitergezogen wird sie laenger
+        // a new note of one step; dragging on makes it longer
         if (occupied(step, height, -1))
         {
-            reportHidden();  // 31g: sichtbar beginnt hier keine, also eine ausgeblendete
+            reportHidden();  // 31g: no visible one starts here, so it is a hidden one
             return;
         }
         Note fresh{step, 1, height, 1.0};
@@ -2544,7 +2545,7 @@ void NoteGrid::mouseReleaseEvent(QMouseEvent* event)
     m_clickCollects = false;
     if (tension == Drag::TabString)
     {
-        // Stufe 26c: auf eine andere Linie gezogen — derselbe Ton auf dieser Saite
+        // Stage 26c: dragged to another line — the same tone on that string
         const int slot = selection();
         const int target = m_tabTarget;
         m_tabTarget = -1;
@@ -2555,13 +2556,13 @@ void NoteGrid::mouseReleaseEvent(QMouseEvent* event)
     }
     if (tension == Drag::Frame)
     {
-        m_frame = {};  // markieren aendert das Muster nicht
+        m_frame = {};  // marking does not change the pattern
         update();
         return;
     }
     if (tension == Drag::Breath)
     {
-        // 34m-10f-6b: ein gesetztes oder gezogenes Atemzeichen — ein Schritt fuer Undo, gerichtet
+        // 34m-10f-6b: a breath mark set or dragged — one step for Undo, sanitized
         m_breathIndex = -1;
         sanitizeTimeLanes(m_pattern.timeLanes, steps());
         showCursor(event->position().toPoint());
@@ -2571,8 +2572,8 @@ void NoteGrid::mouseReleaseEvent(QMouseEvent* event)
     }
     if (tension == Drag::LanePoint || tension == Drag::LaneHandle || tension == Drag::LaneJump)
     {
-        // Stufe 28d: ein gesetzter oder gezogener Punkt — ein Schritt fuer Undo; gerichtet (ein Sprung mit gleichen
-        // Werten wird ein Punkt, SV2 a)
+        // Stage 28d: a point set or dragged — one step for Undo; sanitized (a jump with equal
+        // values becomes a point, SV2 a)
         m_laneIndex = -1;
         sanitizeTimeLanes(m_pattern.timeLanes, steps());
         showCursor(event->position().toPoint());
@@ -2587,7 +2588,7 @@ void NoteGrid::mouseReleaseEvent(QMouseEvent* event)
     }
     if (m_pattern == m_beforeDrag)
     {
-        // ein Klick ohne Zug auf eine von mehreren markierten: nur sie bleibt
+        // a click without dragging on one of several marked ones: only that one stays
         if (tension == Drag::Group && collects) mark({{m_selectionStep, m_selectionPitch}});
         return;
     }
@@ -2602,9 +2603,9 @@ void NoteGrid::mouseReleaseEvent(QMouseEvent* event)
 
 void NoteGrid::mouseDoubleClickEvent(QMouseEvent* event)
 {
-    // §4q (SPT-2): ein Doppelklick auf einen Punkt einer Spur oeffnet das Feld fuer seinen Wert
+    // §4q (SPT-2): a double click on a point of a lane opens the field for its value
     const QPoint place = event->position().toPoint();
-    // 34m-10f-6b: ein Doppelklick auf ein Atemzeichen fragt seine Dauer
+    // 34m-10f-6b: a double click on a breath mark asks for its duration
     if (event->button() == Qt::LeftButton && m_breathes && place.y() >= breathTop() && place.y() < gridTop())
     {
         if (const int character = breathMarkAt(place); character >= 0) askBreathDuration(character);
@@ -2624,8 +2625,8 @@ void NoteGrid::keyPressEvent(QKeyEvent* event)
 {
     const Qt::KeyboardModifiers keys = event->modifiers() & ~Qt::KeypadModifier;
     const bool ctrlOnly = keys == Qt::ControlModifier;
-    // B (Stufe 26c): eine Ziffer an der Tab-Marke setzt dort einen Bund; folgt die zweite
-    // kurz darauf, wird er zweistellig (1, 2 → 12) — wie man Tabs tippt
+    // B (stage 26c): a digit at the tab marker sets a fret there; if the second one follows
+    // shortly after, it becomes two-digit (1, 2 → 12) — the way tabs are typed
     if (m_tabStep >= 0 && keys == Qt::NoModifier && event->key() >= Qt::Key_0 && event->key() <= Qt::Key_9)
     {
         const int digit = event->key() - Qt::Key_0;
@@ -2633,7 +2634,7 @@ void NoteGrid::keyPressEvent(QKeyEvent* event)
         const bool advance = m_tabDigit >= 0 && now - m_tabDigitTime <= kTabDigitMs && m_tabDigit * 10 + digit <= highestFret(m_strings);
         const int fret = advance ? m_tabDigit * 10 + digit : digit;
         (void)setFret(fret);
-        m_tabDigit = advance ? -1 : digit;  // nach zwei Ziffern beginnt die naechste einen neuen Bund
+        m_tabDigit = advance ? -1 : digit;  // after two digits the next one starts a new fret
         m_tabDigitTime = now;
         return;
     }
@@ -2670,7 +2671,7 @@ void NoteGrid::keyPressEvent(QKeyEvent* event)
                 return;
             }
             break;
-        // 34m-10h-4 (XB2 a): L, T, S schalten Legato, Soft tongue, Slide an den markierten geblasenen Noten
+        // 34m-10h-4 (XB2 a): L, T, S toggle Legato, Soft tongue, Slide on the marked blown notes
         case Qt::Key_L:
         case Qt::Key_T:
         case Qt::Key_S:
@@ -2683,7 +2684,7 @@ void NoteGrid::keyPressEvent(QKeyEvent* event)
         case Qt::Key_Escape:
             if (m_tabStep >= 0 && m_drag == Drag::None)
             {
-                setTabMarker(-1, -1);  // zuerst die Tab-Marke, beim naechsten Mal die Marken
+                setTabMarker(-1, -1);  // first the tab marker, the next time the marks
                 return;
             }
             if (!m_markers.empty() && m_drag == Drag::None)
@@ -2708,7 +2709,7 @@ void NoteGrid::keyPressEvent(QKeyEvent* event)
         case Qt::Key_Up:
         case Qt::Key_Down:
         {
-            // ein Halbton, mit Shift eine Oktave
+            // a semitone, with Shift an octave
             if (m_markers.empty() || (keys != Qt::NoModifier && keys != Qt::ShiftModifier)) break;
             const int semitones = (keys == Qt::ShiftModifier ? 12 : 1) * (event->key() == Qt::Key_Up ? 1 : -1);
             (void)shift(0, semitones);
@@ -2722,21 +2723,21 @@ void NoteGrid::keyPressEvent(QKeyEvent* event)
 
 void NoteGrid::contextMenuEvent(QContextMenuEvent* event)
 {
-    // der Rechtsklick hat gerade eine Note geloescht: kein Menue dazu
+    // the right click has just deleted a note: no menu on top of that
     if (m_rightClickDeleted)
     {
         m_rightClickDeleted = false;
         return;
     }
-    if (laneMenu(*event)) return;  // Stufe 28d: Delete point, Clear lane
+    if (laneMenu(*event)) return;  // Stage 28d: Delete point, Clear lane
     const QPoint place = event->pos();
-    // 34m-10f-6b: in der Spur Breath marks loescht der Rechtsklick das Zeichen darunter; sonst nichts
+    // 34m-10f-6b: in the Breath marks lane the right click deletes the mark under it; otherwise nothing
     if (m_breathes && place.y() >= breathTop() && place.y() < gridTop())
     {
         if (const int character = breathMarkAt(place); character >= 0) (void)deleteBreathMark(character);
         return;
     }
-    // Stufe 26d (S-T5 a C): auch in den Tab-Linien — eine Zahl wird dafuer markiert wie eine Note
+    // Stage 26d (S-T5 a C): in the tab lines as well — a number is marked for this like a note
     const bool inTab = tabStringAt(place.y()) >= 0;
     if (inTab)
     {
@@ -2760,7 +2761,7 @@ void NoteGrid::contextMenuEvent(QContextMenuEvent* event)
         ->setEnabled(anything);
     addVoiceMenu(menu);  // 31g
     addManualMenu(menu);   // S304
-    // F (Stufe 23f, S-U2 a): die Saite der markierten Noten — Auto oder eine bestimmte
+    // F (stage 23f, S-U2 a): the string of the marked notes — Auto or a particular one
     if (m_strings.isStringInstrument())
     {
         QMenu* stringIndex = menu.addMenu(tr("String"));
@@ -2770,7 +2771,7 @@ void NoteGrid::contextMenuEvent(QContextMenuEvent* event)
         std::vector<std::size_t> marked;
         for (std::size_t i = 0; i < m_pattern.notes.size(); ++i)
             if (isMarked(m_pattern.notes[i])) marked.push_back(i);
-        // die gemeinsame Einstellung der markierten; -2 = verschieden
+        // the common setting of the marked ones; -2 = different
         int shared = marked.empty() ? -2 : m_pattern.notes[marked.front()].stringIndex;
         for (const std::size_t i : marked)
             if (m_pattern.notes[i].stringIndex != shared) shared = -2;
@@ -2792,12 +2793,12 @@ void NoteGrid::contextMenuEvent(QContextMenuEvent* event)
             entry->setEnabled(possible);
         }
 
-        // L (Stufe 24e, S-W5 a): Strum fuer die Schritte der markierten Noten
+        // L (stage 24e, S-W5 a): Strum for the steps of the marked notes
         QMenu* strum = menu.addMenu(tr("Strum"));
         strum->setObjectName(QStringLiteral("instrumentStrumMenu"));
         strum->setEnabled(anything);
         const std::vector<int> strumSteps = markedSteps();
-        // die gemeinsame Art und der gemeinsame Spread; leer = verschieden
+        // the common kind and the common Spread; empty = different
         std::optional<StrokeKind> art;
         std::optional<double> spread;
         for (std::size_t k = 0; k < strumSteps.size(); ++k)
@@ -2829,12 +2830,12 @@ void NoteGrid::contextMenuEvent(QContextMenuEvent* event)
                                             : tr("Spread...");
         strum->addAction(spreadText, this, [this, spread] { askSpread(spread.value_or(-1.0)); });
 
-        // L: die Artikulationen der markierten Noten als Haken
+        // L: the articulations of the marked notes as check marks
         menu.addSeparator();
         std::vector<std::size_t> allMarked;
         for (std::size_t i = 0; i < m_pattern.notes.size(); ++i)
             if (isMarked(m_pattern.notes[i])) allMarked.push_back(i);
-        // E (Stufe 26d, S-L3 a): darunter Legato und Slide
+        // E (stage 26d, S-L3 a): below them Legato and Slide
         for (const int bit : {kPalmMute, kLetRing, kTapping, kHarmonic, kLegato, kSlide})
         {
             bool allCarry = !allMarked.empty();
@@ -2846,11 +2847,11 @@ void NoteGrid::contextMenuEvent(QContextMenuEvent* event)
             checkBox->setEnabled(anything);
         }
 
-        // F (Stufe 26d, S-L3 a): Bend — die Vorlagen, die Hoehe, Edit bend...
+        // F (stage 26d, S-L3 a): Bend — the templates, the amount, Edit bend...
         QMenu* bend = menu.addMenu(tr("Bend"));
         bend->setObjectName(QStringLiteral("instrumentBendMenu"));
         bend->setEnabled(anything);
-        // was alle markierten gemeinsam tragen; sonst kein Haken
+        // what all marked ones have in common; otherwise no check mark
         std::optional<std::optional<BendTemplate>> form;
         std::optional<double> height;
         for (std::size_t k = 0; k < allMarked.size(); ++k)
@@ -2881,11 +2882,11 @@ void NoteGrid::contextMenuEvent(QContextMenuEvent* event)
         bend->addSeparator();
         bend->addAction(tr("Edit bend..."), this, [this] { askBend(); });
     }
-    // 34m-10h-4 (Skizze gebilligt, Patrik S296, XB2 a): wie die markierten Noten an die vorige gebunden sind — genau eines
+    // 34m-10h-4 (sketch approved, Patrik S296, XB2 a): how the marked notes are slurred to the previous one — exactly one
     if (m_slurs)
     {
         menu.addSeparator();
-        menu.addAction(tr("Bind to the previous note"))->setEnabled(false);  // die Ueberschrift der Wahl
+        menu.addAction(tr("Bind to the previous note"))->setEnabled(false);  // the heading of the choice
         auto* group = new QActionGroup(&menu);
         const std::tuple<int, QString, QKeySequence> kinds[] = {{0, tr("Tongued (not bound)"), QKeySequence()},
                                                                 {kLegato, tr("Legato"), QKeySequence(Qt::Key_L)},
@@ -2904,7 +2905,7 @@ void NoteGrid::contextMenuEvent(QContextMenuEvent* event)
             choice->setEnabled(anything);
         }
     }
-    // 34m-8 (Skizze gebilligt, Patrik S271): Fall, Doit, Growl an einem Instrument, dessen Kern sie liest
+    // 34m-8 (sketch approved, Patrik S271): Fall, Doit, Growl on an instrument whose core reads them
     if (m_blown)
     {
         menu.addSeparator();
@@ -2930,7 +2931,7 @@ void NoteGrid::zoomTime(double factor, int fixedX)
     const double old = m_stepWidth;
     const double fresh = std::clamp(old * factor, kStepWidthMin, kStepWidthMax);
     if (fresh == old) return;
-    // der Schritt unter xFest bleibt an seiner Stelle im Fenster
+    // the step under fixedX stays at its position in the window
     const int front = std::max(0, fixedX - kKeyboardWidth);
     const double step = (front + m_rollX) / static_cast<double>(stepWidth());
     m_stepWidth = fresh;
@@ -2943,7 +2944,7 @@ void NoteGrid::setRowPercent(int percent, int fixedY)
 {
     const int fresh = std::clamp(percent, lumi::ui::Achse::kHoeheMin, lumi::ui::Achse::kHoeheMax);
     if (fresh == m_rowPercent) return;
-    // die Tonhoehe unter yFest bleibt an ihrer Stelle
+    // the pitch under fixedY stays at its position
     const int top = fixedY < 0 ? 0 : std::max(0, fixedY - gridTop());
     const double row = (top + m_rollY) / static_cast<double>(rowHeight());
     m_rowPercent = fresh;
@@ -2954,11 +2955,11 @@ void NoteGrid::setRowPercent(int percent, int fixedY)
 
 void NoteGrid::fitTo()
 {
-    // die Breite: das ganze Muster — abgerundet, denn gezeichnet wird mit ganzen Pixeln
-    // (`schrittBreite()` rundet; ein Bruchteil ab 0,5 liesse das Muster ueber den Rand ragen)
+    // the width: the whole pattern — rounded down, because drawing uses whole pixels
+    // (`stepWidth()` rounds; a fraction of 0.5 or more would let the pattern extend beyond the edge)
     const int number = std::max(1, steps());
     m_stepWidth = std::clamp(std::floor(static_cast<double>(viewWidth()) / number), kStepWidthMin, kStepWidthMax);
-    // die Hoehe: die Noten mit einer Zeile Luft darueber und darunter (ohne Noten: Normalhoehe um C4)
+    // the height: the notes with one row of clearance above and below (without notes: normal height around C4)
     int low = 60;
     int high = 60;
     if (!m_pattern.notes.empty())
@@ -2977,17 +2978,17 @@ void NoteGrid::fitTo()
     setScroll(0, m_rollY);
     showPitch((low + high) / 2);
     update();
-    Q_EMIT scrolled();  // die Rollbalken des Fensters ziehen nach
+    Q_EMIT scrolled();  // the scroll bars of the window follow
 }
 
 void NoteGrid::wheelEvent(QWheelEvent* event)
 {
     const Qt::KeyboardModifiers keys =
         event->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier | Qt::AltModifier);
-    // mit einer Taste kann das System das Rad als waagrecht melden: es zaehlt die Achse, die sich bewegt
+    // with a modifier key the system may report the wheel as horizontal: what counts is the axis that moves
     const int notches = event->angleDelta().y() != 0 ? event->angleDelta().y() : event->angleDelta().x();
     if (notches == 0) return;
-    // E-Z1 a: Ctrl+Rad die Zeit, Alt+Rad die Hoehe, Ctrl+Alt+Rad beides — wie die Zeitachse
+    // E-Z1 a: Ctrl+wheel the time, Alt+wheel the height, Ctrl+Alt+wheel both — like the timeline
     const bool time = keys == Qt::ControlModifier || keys == (Qt::ControlModifier | Qt::AltModifier);
     const bool height = keys == Qt::AltModifier || keys == (Qt::ControlModifier | Qt::AltModifier);
     if (time || height)
@@ -2997,7 +2998,7 @@ void NoteGrid::wheelEvent(QWheelEvent* event)
                       static_cast<int>(event->position().x()));
         if (height)
         {
-            // die Hoehe geht in ganzen Schritten: ein feines Rad sammelt, bis es eine Raste ist
+            // the height goes in whole steps: a fine wheel accumulates until it makes one detent
             m_radRest += notches;
             const int whole = m_radRest / 120;
             m_radRest -= whole * 120;
@@ -3009,7 +3010,7 @@ void NoteGrid::wheelEvent(QWheelEvent* event)
         event->accept();
         return;
     }
-    // das Rad rollt die Tonhoehen, mit Shift die Zeit
+    // the wheel scrolls the pitches, with Shift the time
     if (event->modifiers() & Qt::ShiftModifier)
         setScroll(m_rollX - notches * stepWidth() * 4 / 120, m_rollY);
     else
@@ -3044,13 +3045,13 @@ void InstrumentEditor::setupUI()
     m_basisName->setObjectName(QStringLiteral("instrumentBase"));
     m_users = new QLabel(this);
     m_users->setObjectName(QStringLiteral("instrumentUsers"));
-    m_users->setEnabled(false);  // grau: eine Auskunft
+    m_users->setEnabled(false);  // gray: information
     m_bars = new QSpinBox(this);
     m_bars->setObjectName(QStringLiteral("instrumentBars"));
     m_bars->setRange(kBarsMin, kBarsMax);
     m_bars->setKeyboardTracking(false);
     m_bars->setToolTip(tr("Length of the pattern in bars; its clips grow and shrink with it"));
-    // B2 a (S124): laenger gestellt, wiederholen die neuen Takte die bisherigen
+    // B2 a (S124): when made longer, the new bars repeat the previous ones
     m_repeat = new QCheckBox(tr("Repeat when lengthening"), this);
     m_repeat->setObjectName(QStringLiteral("instrumentRepeatBars"));
     m_repeat->setToolTip(tr("On: more bars repeat the bars you have — one bar becomes four of the same. Off: "
@@ -3068,8 +3069,8 @@ void InstrumentEditor::setupUI()
     header->addWidget(m_basisName);
     header->addWidget(m_users);
     header->addStretch(1);
-    // E-Z1 a (S135): Fit — das ganze Muster in der Breite, die Noten in der Hoehe; der
-    // Tooltip nennt die Gesten wie in der Zeitachse (ohne die mittlere Maustaste)
+    // E-Z1 a (S135): Fit — the whole pattern in width, the notes in height; the
+    // tooltip names the gestures as in the timeline (without the middle mouse button)
     auto* fit = new QPushButton(tr("Fit"), this);
     fit->setObjectName(QStringLiteral("instrumentFit"));
     fit->setToolTip(tr("The whole pattern in width, the notes in height") + QStringLiteral("\n") +
@@ -3081,7 +3082,7 @@ void InstrumentEditor::setupUI()
     header->addWidget(m_bars);
     header->addWidget(m_repeat);
     header->addWidget(m_play);
-    // E1 a (S124): die Effekte des Bezugsclips an oder aus — derselbe Schalter wie im Loop
+    // E1 a (S124): the effects of the reference clip on or off — the same switch as in the loop
     m_fx = new QPushButton(QStringLiteral("FX"), this);
     m_fx->setObjectName(QStringLiteral("instrumentFx"));
     m_fx->setCheckable(true);
@@ -3093,8 +3094,8 @@ void InstrumentEditor::setupUI()
     outer->addLayout(header);
 
     auto* row = new QHBoxLayout;
-    // der Name des Instruments als Text; gewaehlt wird im Fenster „Instruments"
-    // (Stufe 14c, Entscheid P1 a — bis S113 stand hier eine Dropdown-Liste)
+    // the name of the instrument as text; it is selected in the "Instruments" window
+    // (stage 14c, decision P1 a — until S113 there was a drop-down list here)
     m_instrument = new QLabel(this);
     m_instrument->setObjectName(QStringLiteral("instrumentSound"));
     m_instrument->setMinimumWidth(130);
@@ -3134,7 +3135,7 @@ void InstrumentEditor::setupUI()
     m_chords->setToolTip(tr("Open the Chords window: chord shapes for this tuning — listen, and insert one\n"
                              "at the insert marker or drag it onto the tab lines or the piano roll"));
     row->addWidget(new QLabel(tr("Instrument"), this));
-    // das Datei-Icon der Instrumente vor dem Namen (S120, Entscheid Patrik A2 a)
+    // the file icon of the instruments before the name (S120, decision Patrik A2 a)
     if (const QIcon marker = lumi::ui::dateiArtIcon(QStringLiteral("lvinst")); !marker.isNull())
     {
         auto* icon = new QLabel(this);
@@ -3147,7 +3148,7 @@ void InstrumentEditor::setupUI()
     row->addWidget(m_instrumentEdit);
     row->addWidget(m_instrumentLoad);
     row->addWidget(m_chords);
-    // A (Stufe 23f, S-U2 a): String choice — nur, wenn das Instrument Saiten traegt
+    // A (stage 23f, S-U2 a): String choice — only if the instrument carries strings
     m_stringChoiceName = new QLabel(tr("String choice"), this);
     m_stringChoice = new QComboBox(this);
     m_stringChoice->setObjectName(QStringLiteral("instrumentStringChoice"));
@@ -3168,31 +3169,31 @@ void InstrumentEditor::setupUI()
     row->addWidget(m_muted);
     m_hint = new QLabel(this);
     m_hint->setObjectName(QStringLiteral("instrumentHint"));
-    m_hint->setEnabled(false);  // grau: eine Auskunft
+    m_hint->setEnabled(false);  // gray: information
     row->addSpacing(12);
     row->addWidget(m_hint);
     row->addStretch(1);
-    // SPT-2 (§4q): die Geste unter der Maus in den Spuren, rechts in derselben Zeile
+    // SPT-2 (§4q): the gesture under the mouse in the lanes, on the right in the same row
     m_gestureHint = new QLabel(this);
     m_gestureHint->setObjectName(QStringLiteral("instrumentGestureHint"));
     m_gestureHint->setEnabled(false);
     row->addWidget(m_gestureHint);
     outer->addLayout(row);
-    // Stufe 15a (RS1 a, SK15a-1 a): das Raster des Loops nur angezeigt, dazu der Swing offset
-    // dieses Musters (RS1-1 a) — dieselbe Zeile wie im Drum-Editor
+    // Stage 15a (RS1 a, SK15a-1 a): the loop's grid, display only, plus the Swing offset
+    // of this pattern (RS1-1 a) — the same row as in the drum editor
     m_gridRow = new GridRow(QStringLiteral("instrument"), this);
     connect(m_gridRow, &GridRow::offsetChanged, this, &InstrumentEditor::setSwingOffset);
     outer->addWidget(m_gridRow);
-    // H (Stufe 24e, S-W5 a): Strum dieses Musters — dasselbe Element wie N im Creator,
-    // im Raster des Loops; nur, wenn das Instrument Saiten traegt
+    // H (stage 24e, S-W5 a): Strum of this pattern — the same element as N in the creator,
+    // in the loop's grid; only if the instrument carries strings
     m_strumRow = new StrumRow(QStringLiteral("editorStrum"), this);
     m_strumRow->setHint(tr("for every chord of this pattern"));
     connect(m_strumRow, &StrumRow::changed, this, [this](const Strum& strum) { setStrum(strum); });
     outer->addWidget(m_strumRow);
     {
-        // Stufe 28d (Skizze §1a, SK1 a): die Zeile Lanes — je Spur, die das Instrument traegt,
-        // ein Haken mit dem vollen Namen (die Haken setzt `zeigeSpurZeile`); am Ende der Haken
-        // Tab (F, Stufe 26c, S-T5 a; bis Stufe 28c am Ende der Zeile Strum)
+        // Stage 28d (sketch §1a, SK1 a): the Lanes row — per lane the instrument carries,
+        // a check box with the full name (the check boxes are set by `showLaneRow`); at the end the Tab
+        // check box (F, stage 26c, S-T5 a; until stage 28c at the end of the Strum row)
         m_laneRow = new QWidget(this);
         m_laneRow->setObjectName(QStringLiteral("editorLanes"));
         auto* series = new QHBoxLayout(m_laneRow);
@@ -3208,7 +3209,7 @@ void InstrumentEditor::setupUI()
                                   "the fret at every note. Click a line and type a fret; drag a number to another line"));
         m_tabCheckBox->setChecked(!geometryRemembered() || QSettings().value(QLatin1String(kShownTab), true).toBool());
         series->addWidget(m_tabCheckBox);
-        // 31g (Skizze gebilligt, Patrik S304): der Haken Voices, darunter ihre Zeile
+        // 31g (sketch approved, Patrik S304): the Voices check box, below it its row
         m_voicesCheckBox = new QCheckBox(tr("Voices"), m_laneRow);
         m_voicesCheckBox->setObjectName(QStringLiteral("editorVoicesOn"));
         m_voicesCheckBox->setToolTip(tr("Colour the notes by voice — the hands at the piano, the parts of a score. "
@@ -3220,7 +3221,7 @@ void InstrumentEditor::setupUI()
         outer->addWidget(m_voiceRow);
     }
     {
-        // 34m-10f-6a (Skizze AZ1-S a): die Zeile Breath unter Lanes — nur fuer ein Instrument, das atmet
+        // 34m-10f-6a (sketch AZ1-S a): the Breath row below Lanes — only for an instrument that breathes
         m_breathRow = new QWidget(this);
         m_breathRow->setObjectName(QStringLiteral("editorBreath"));
         auto* series = new QHBoxLayout(m_breathRow);
@@ -3258,7 +3259,7 @@ void InstrumentEditor::setupUI()
         series->addWidget(m_breathButton);
         m_breathSum = new QLabel(m_breathRow);
         m_breathSum->setObjectName(QStringLiteral("editorBreathSum"));
-        m_breathSum->setEnabled(false);  // grau: eine Auskunft
+        m_breathSum->setEnabled(false);  // gray: information
         series->addSpacing(8);
         series->addWidget(m_breathSum);
         m_breathMessage = new QLabel(m_breathRow);
@@ -3278,14 +3279,14 @@ void InstrumentEditor::setupUI()
         connect(m_breathDoneTimer, &QTimer::timeout, this, &InstrumentEditor::checkBreath);
     }
 
-    // --- das Raster mit seinen Rollbalken
+    // --- the grid with its scroll bars
     auto* body = new QGridLayout;
     body->setSpacing(0);
     m_grid = new NoteGrid(this);
     m_grid->setTabAn(m_tabCheckBox->isChecked());
     connect(m_tabCheckBox, &QCheckBox::toggled, this, [this](bool an) {
         m_grid->setTabAn(an);
-        fitScrollBars();  // die Noten haben mehr oder weniger Hoehe
+        fitScrollBars();  // the notes have more or less height
         if (geometryRemembered()) QSettings().setValue(QLatin1String(kShownTab), an);
     });
     m_rollY = new QScrollBar(Qt::Vertical, this);
@@ -3296,9 +3297,9 @@ void InstrumentEditor::setupUI()
     body->setRowStretch(0, 1);
     body->setColumnStretch(0, 1);
     outer->addLayout(body, 1);
-    // G (Stufe 23f, S-U2 a): was die Zeichen an den Noten heissen — nur mit Saiten
-    // M (Stufe 24e, S-W5 a): dazu die Pfeile der Spur Strum und die Kuerzel der Artikulationen
-    // G (Stufe 26c, S-T5 a): dazu die Tab-Linien
+    // G (stage 23f, S-U2 a): what the signs at the notes mean — only with strings
+    // M (stage 24e, S-W5 a): plus the arrows of the Strum lane and the abbreviations of the articulations
+    // G (stage 26c, S-T5 a): plus the tab lines
     m_stringHint = new QLabel(tr("number = string (1 = highest) · pin = set by you · ! = not playable, sounds on the "
                                     "nearest string · Strum lane (top): ↓ ↑ grey = from the hand, blue = set by you, ≡ = "
                                     "together, T = tapped, click to change · Tab lines: click a line and type a fret (two "
@@ -3311,7 +3312,7 @@ void InstrumentEditor::setupUI()
     m_stringHint->setEnabled(false);
     m_stringHint->setWordWrap(true);
     outer->addWidget(m_stringHint);
-    // 34m-10h-4 (XB2 a, E): dasselbe fuer geblasene Noten
+    // 34m-10h-4 (XB2 a, E): the same for blown notes
     m_slurHint = new QLabel(tr("arc = legato, arc with dash (ST) = soft tongue, line with arrow (SL) = slide · Gr growl · "
                                       "↘ fall · ↗ doit · red ! = not bound, hover says why · right-click a note, or select notes "
                                       "and press L / T / S: bind to the previous note"),
@@ -3333,13 +3334,13 @@ void InstrumentEditor::setupUI()
     m_manualHint->setWordWrap(true);
     m_manualHint->setVisible(false);
     outer->addWidget(m_manualHint);
-    // wie man mehrere Noten markiert — oder was markiert ist und was die Tasten tun
+    // how to mark several notes — or what is marked and what the keys do
     m_selectionLine = new QLabel(this);
     m_selectionLine->setObjectName(QStringLiteral("instrumentSelection"));
     m_selectionLine->setEnabled(false);
     m_selectionLine->setWordWrap(true);
-    // „Right-click deletes" (Wunsch Patrik S113): an = der Rechtsklick loescht
-    // die Note sofort; aus = er oeffnet das Menue. Die App merkt die Stellung.
+    // "Right-click deletes" (request by Patrik, S113): on = the right click deletes
+    // the note at once; off = it opens the menu. The app remembers the state.
     m_rightClickDeletes = new QCheckBox(tr("Right-click deletes"), this);
     m_rightClickDeletes->setObjectName(QStringLiteral("instrumentRightClickDeletes"));
     m_rightClickDeletes->setToolTip(tr("On: a right-click deletes the note under the mouse at once. Off: it opens the "
@@ -3358,7 +3359,7 @@ void InstrumentEditor::setupUI()
     connect(m_instrumentEdit, &QPushButton::clicked, this, [this] { (void)openCreator(); });
     connect(m_instrumentLoad, &QPushButton::clicked, this, [this] {
         QSettings settings;
-        // beim ersten Mal: die eigenen Dokumente — eine fremde Datei liegt irgendwo
+        // the first time: the user's documents — a foreign file may be anywhere
         QString folder = settings.value(QLatin1String(kInstrumentFolder)).toString();
         if (folder.isEmpty() || !QFileInfo(folder).isDir())
             folder = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
@@ -3366,8 +3367,8 @@ void InstrumentEditor::setupUI()
             QFileDialog::getOpenFileName(this, tr("Load instrument"), folder, tr("Instrument (*.lvinst);;All files (*)"));
         if (filePath.isEmpty()) return;
         settings.setValue(QLatin1String(kInstrumentFolder), QFileInfo(filePath).absolutePath());
-        // Entscheid E3 a (S117): zu den eigenen kopieren oder am Ort lassen. Liegt
-        // die Datei schon bei den eigenen, ist nichts zu fragen.
+        // Decision E3 a (S117): copy to the own ones or leave in place. If the file already lies
+        // among the own ones, there is nothing to ask.
         bool copy = QDir::cleanPath(QFileInfo(filePath).absolutePath())
                             .compare(QDir::cleanPath(ownInstrumentFolder()), Qt::CaseInsensitive) == 0;
         if (!copy)
@@ -3392,7 +3393,7 @@ void InstrumentEditor::setupUI()
             QMessageBox::warning(this, tr("Instrument"),
                                  tr("Could not copy %1 to My files").arg(QDir::toNativeSeparators(filePath)));
     });
-    // ein Schieber meldet beim Loslassen — nicht jeden Pixel als Schritt fuer Undo
+    // a slider reports on release — not every pixel as a step for Undo
     const auto slider = [this](QSlider* control, bool pan) {
         const auto notify = [this, control, pan] {
             if (pan)
@@ -3412,23 +3413,23 @@ void InstrumentEditor::setupUI()
         Loop version = m_loop;
         Pattern* target = patternIn(version, m_pattern);
         if (target == nullptr) return;
-        // was das Raster bearbeitet: die Noten und (seit Stufe 24a/24e) die Anschlaege — die
-        // wandern beim Ziehen mit und werden in der Spur Strum und im Menue gesetzt
+        // what the grid edits: the notes and (since stage 24a/24e) the strokes — they move along
+        // when dragging and are set in the Strum lane and in the menu
         target->notes = fresh.notes;
         target->strokes = fresh.strokes;
-        target->timeLanes = fresh.timeLanes;  // Stufe 28d: die Spuren ueber der Zeit
-        target->voices = fresh.voices;        // 31g: die Namen der Stimmen
-        version.sanitize();  // sortiert die Noten, kuerzt am Ende des Musters
+        target->timeLanes = fresh.timeLanes;  // Stage 28d: the lanes over time
+        target->voices = fresh.voices;        // 31g: the names of the voices
+        version.sanitize();  // sorts the notes, shortens at the end of the pattern
         if (version == m_loop)
         {
-            showAll();  // nichts geaendert: das Raster zeigt wieder, was gilt
+            showAll();  // nothing changed: the grid shows again what applies
             return;
         }
         Q_EMIT edited(version, was);
     });
     connect(m_grid, &NoteGrid::toneRequested, this, &InstrumentEditor::toneRequested);
     connect(m_grid, &NoteGrid::selectionChanged, this, &InstrumentEditor::showSelection);
-    // --- 31g: die Stimmen — was gilt, haelt das Raster
+    // --- 31g: the voices — the grid holds what applies
     connect(m_grid, &NoteGrid::voicesChanged, this, &InstrumentEditor::showVoiceRow);
     connect(m_voicesCheckBox, &QCheckBox::toggled, m_grid, &NoteGrid::setVoicesOn);
     connect(m_voiceRow, &VoiceRow::selected, this,
@@ -3500,13 +3501,13 @@ void InstrumentEditor::fitScrollBars()
     m_rollY->setPageStep(std::max(1, m_grid->viewHeight()));
     m_rollY->setSingleStep(m_grid->rowHeight());
     m_rollY->setValue(m_grid->rollY());
-    // ein Balken, der nichts zu rollen hat, bleibt weg
+    // a bar that has nothing to scroll stays away
     m_rollX->setVisible(m_grid->rollXMax() > 0);
 }
 
 void InstrumentEditor::showExcerpt()
 {
-    // auf die Noten — ohne Noten um C4 (bei der Hoehe des Fensters rund C3 bis C5)
+    // onto the notes — without notes around C4 (at the window's height roughly C3 to C5)
     int center = 60;
     if (const Pattern* target = basis(); target != nullptr && !target->notes.empty())
     {
@@ -3537,17 +3538,17 @@ bool InstrumentEditor::showState(const Loop& loop, const QString& pattern)
     const Pattern* target = loop.findPattern(pattern);
     if (target == nullptr || target->art != PatternKind::Instrument) return false;
     const bool other = pattern != m_pattern;
-    // der Creator gehoert zum Instrument der Basis, die gerade gezeigt wird:
-    // bei einer anderen Basis schliesst er sich (und fragt nach Ungespeichertem)
+    // the creator belongs to the instrument of the base being shown:
+    // for another base it closes (and asks about unsaved changes)
     if (other && m_creator != nullptr && m_creator->isVisible() && !m_creator->close()) return false;
     m_loop = loop;
     m_pattern = pattern;
     showAll();
     if (other)
     {
-        // SK1 a: beim Oeffnen eines Musters sind die Spuren mit Werten eingeblendet
+        // SK1 a: when a pattern is opened, the lanes with values are shown
         m_grid->showLanesWithValues();
-        m_grid->beginVoices();  // 31g: Voices ist an, wenn das Muster Stimmen traegt
+        m_grid->beginVoices();  // 31g: Voices is on if the pattern carries voices
         showLaneRow();
         fitScrollBars();
         showExcerpt();
@@ -3559,7 +3560,7 @@ void InstrumentEditor::showLaneRow()
 {
     const std::vector<NoteGrid::StripLane> lanes = m_grid->offeredLanes();
     auto* series = static_cast<QHBoxLayout*>(m_laneRow->layout());
-    // S304: der Strich vor den Registern steht erst wieder, wenn die Haken stimmen
+    // S304: the separator before the registers is only right again once the check boxes are
     if (m_registerSeparator == nullptr)
     {
         auto* divider = new QFrame(m_laneRow);
@@ -3568,7 +3569,7 @@ void InstrumentEditor::showLaneRow()
         m_registerSeparator = divider;
     }
     series->removeWidget(m_registerSeparator);
-    // je angebotener Spur ein Haken; die Zahl aendert sich mit dem Instrument und den Schaltern
+    // one check box per lane offered; the number changes with the instrument and the switches
     while (m_laneCheckBoxes.size() > lanes.size())
     {
         delete m_laneCheckBoxes.back();
@@ -3583,8 +3584,8 @@ void InstrumentEditor::showLaneRow()
             const std::vector<NoteGrid::StripLane> now = m_grid->offeredLanes();
             if (slot >= static_cast<int>(now.size())) return;
             m_grid->setLaneVisible(now[static_cast<std::size_t>(slot)], an);
-            showLaneRow();      // der Punkt hinter dem Namen
-            fitScrollBars();   // die Noten haben mehr oder weniger Hoehe
+            showLaneRow();      // the dot after the name
+            fitScrollBars();   // the notes have more or less height
         });
         series->insertWidget(1 + slot, checkBox);
         m_laneCheckBoxes.push_back(checkBox);
@@ -3597,7 +3598,7 @@ void InstrumentEditor::showLaneRow()
         const bool hidden = !visible && m_grid->hasValues(lane);
         const bool carried = !lane.line.isEmpty() ? m_grid->coreLineOf(lane.line) != nullptr
                                                     : !lane.switchControl.isEmpty() || m_grid->carries(lane.controller);
-        // SK1 a: traegt eine ausgeblendete Spur Werte, steht ein Punkt hinter ihrem Namen
+        // SK1 a: if a hidden lane carries values, there is a dot after its name
         checkBox->setText(NoteGrid::laneName(lane) + (hidden ? QString::fromUtf8(" •") : QString()));
         QString help = hidden ? tr("hidden, still playing") : QString();
         if (!carried)
@@ -3610,7 +3611,7 @@ void InstrumentEditor::showLaneRow()
     const auto first = std::find_if(lanes.begin(), lanes.end(), [](const NoteGrid::StripLane& s) { return NoteGrid::registerSlot(s) >= 0; });
     m_registerSeparator->setVisible(first != lanes.end() && first != lanes.begin());
     series->insertWidget(1 + static_cast<int>(first - lanes.begin()), m_registerSeparator);
-    m_laneTitle->setVisible(!lanes.empty());  // der Haken Voices steht immer da (31g)
+    m_laneTitle->setVisible(!lanes.empty());  // the Voices check box is always there (31g)
 }
 
 void InstrumentEditor::showVoiceRow()
@@ -3637,7 +3638,7 @@ void InstrumentEditor::setLoop(const Loop& loop)
     m_loop = loop;
     if (sequence.isEmpty())
     {
-        // die Basis gibt es nicht mehr (ihr letzter Clip ist geloescht, ein anderer Loop geladen)
+        // the base no longer exists (its last clip was deleted, another loop loaded)
         m_pattern.clear();
         if (m_palette != nullptr) m_palette->setTarget(QString());
         close();
@@ -3661,10 +3662,10 @@ void InstrumentEditor::showAll()
         const QSignalBlocker e(m_muted);
         m_bars->setValue(target->bars);
         const QSignalBlocker repeat(m_repeat);
-        m_repeat->setChecked(repeatWhenLengthening());  // der andere Editor kann ihn umgestellt haben
+        m_repeat->setChecked(repeatWhenLengthening());  // the other editor may have changed it
         showFx();
-        // ein eigenes und eine Datei stehen mit ihrem Titel da; was sich nicht
-        // finden laesst, bleibt stehen — es schweigt
+        // an own one and a file are shown with their title; what cannot be
+        // found stays as it is — it is silent
         m_instrument->setText(instrumentDisplay(target->instrument));
         m_instrument->setToolTip(isInstrumentFile(target->instrument)
                                      ? QDir::toNativeSeparators(target->instrument)
@@ -3676,32 +3677,32 @@ void InstrumentEditor::showAll()
         if (!m_pan->isSliderDown()) m_pan->setValue(static_cast<int>(std::lround(target->pan * 100.0)));
         m_muted->setChecked(target->muted);
     }
-    // Stufe 23f: die Saiten des Instruments — ohne sie ist von alledem nichts zu sehen
+    // Stage 23f: the strings of the instrument — without them nothing of all this is visible
     {
         Instrument instrument;
         const bool found = holeInstrument(target->instrument, instrument);
         const StringSet strings = found ? instrument.strings : StringSet{};
         const bool withStrings = strings.isStringInstrument();
         m_grid->setStrings(strings);
-        // Stufe 28d (SF6 a, SF7 a): nur die Spuren, die das Instrument traegt; ein Instrument,
-        // das sich nicht finden laesst, zeigt alle
+        // Stage 28d (SF6 a, SF7 a): only the lanes the instrument carries; an instrument
+        // that cannot be found shows all
         std::array<bool, kControlLanes> carries{true, true, true, true, true};
         if (found)
             for (const ControlLane s : kAllControlLanes) carries[static_cast<std::size_t>(s)] = carriesLane(instrument, s);
-        // SV1 a: die Vorgabe der Spur Vibrato ist die Tiefe der Schicht — gezeigt die der ersten
+        // SV1 a: the default of the Vibrato lane is the depth of the layer — shown is that of the first one
         m_grid->setCarriedLanes(carries, found ? instrumentPitchRangeHt(instrument) : kPitchSemitonesMax,
                                        found && !instrument.layers.empty() ? instrument.layers.front().vibratoCent : 0.0);
-        // GS-5-3 (GS15 a): die Spur Pedals nur mit Pedalmechanik
+        // GS-5-3 (GS15 a): the Pedals lane only with a pedal mechanism
         m_grid->setHarpPedals(found ? harpPedals(instrument) : std::nullopt);
-        // 34m-8 (Skizze S271): die Schalter des Kerns als Spuren, Fall / Doit / Growl an einem geblasenen Instrument
+        // 34m-8 (sketch S271): the switches of the core as lanes, Fall / Doit / Growl on a blown instrument
         if (found)
         {
             const InstrumentInfo a = infoOf(instrument);
             m_grid->setCoreSwitches(a.switches, a.blown);
             m_grid->setSlurs(a.slurs, a.soundingKeys);  // 34m-10h-4
-            m_grid->setCoreLines(a.lines);  // 34m-10e (Skizze S280): Atem und Lippe am Blech
+            m_grid->setCoreLines(a.lines);  // 34m-10e (sketch S280): breath and lip for brass
             showBreathRow(*target, &a);            // 34m-10f-6a
-            m_grid->setBreathes(a.flow.has_value());  // 34m-10f-6b: die Spur Breath marks
+            m_grid->setBreathes(a.flow.has_value());  // 34m-10f-6b: the Breath marks lane
         }
         else
         {
@@ -3711,7 +3712,7 @@ void InstrumentEditor::showAll()
             showBreathRow(*target, nullptr);
             m_grid->setBreathes(false);
         }
-        // 34m-9 (NT1 a, Skizze S273): die Tasten, die der Kern nicht spielt, schraffiert; Noten dort rot mit „!"
+        // 34m-9 (NT1 a, sketch S273): the keys the core does not play hatched; notes there red with "!"
         m_grid->setPlayable(found ? corePlayableKeys(instrument) : std::vector<core_models::PlayableKey>{});
         m_stringChoiceName->setVisible(withStrings);
         m_stringChoice->setVisible(withStrings);
@@ -3720,12 +3721,12 @@ void InstrumentEditor::showAll()
         m_manualHint->setVisible(m_grid->hasTwoManuals());  // S304
         const QSignalBlocker rest(m_stringChoice);
         m_stringChoice->setCurrentIndex(m_stringChoice->findData(static_cast<int>(target->stringChoice)));
-        // H (Stufe 24e): die Zeile Strum im Raster des Loops
+        // H (stage 24e): the Strum row in the loop's grid
         m_strumRow->setGrid(m_loop.beatsPerBar, m_loop.stepsPerBeat);
         m_strumRow->showState(target->strum);
         m_strumRow->setVisible(withStrings);
-        m_tabCheckBox->setVisible(withStrings);  // F (Stufe 26c)
-        // D (Stufe 26e-2): bei jedem Instrument — mit Saiten Griffbilder, sonst Voicings (26f, S-T14 a)
+        m_tabCheckBox->setVisible(withStrings);  // F (stage 26c)
+        // D (stage 26e-2): for every instrument — with strings chord diagrams, otherwise voicings (26f, S-T14 a)
     }
     m_gridRow->showState(m_loop, *target);
     m_grid->setTempo(m_loop.bpm);
@@ -3734,14 +3735,14 @@ void InstrumentEditor::showAll()
     showVoiceRow();
     fitScrollBars();
     showSelection();
-    // das Fenster „Instruments" waehlt fuer diese Basis
+    // the "Instruments" window selects for this base
     if (m_palette != nullptr) m_palette->setTarget(m_pattern);
-    // und das Fenster Chords fuer ihre Stimmung
+    // and the Chords window for its tuning
     if (m_chordWindow != nullptr)
     {
         Instrument instrument;
         const QString title = holeInstrument(target->instrument, instrument) ? instrument.title : target->instrument;
-        // ein Voicing beginnt in der Oktave 3, bei einem Bass in der Oktave 2 (S-T14 a F)
+        // a voicing starts in octave 3, for a bass in octave 2 (S-T14 a F)
         const int octave = InstrumentPalette::pitchForKind(instrument.art) <= 36 ? 36 : 48;
         m_chordWindow->setTarget(m_pattern, title, m_grid->strings(), target->strum, m_loop.stepsPerBeat, octave);
     }
@@ -3774,9 +3775,9 @@ void InstrumentEditor::openPalette(bool showWindow)
     {
         m_palette = new InstrumentPalette(this);
         connect(m_palette, &InstrumentPalette::useRequested, this, &InstrumentEditor::setInstrument);
-        // ein Klick im Fenster spielt das Instrument an — auf demselben Weg wie der Creator
+        // a click in the window auditions the instrument — the same way as in the creator
         connect(m_palette, &InstrumentPalette::toneRequested, this, &InstrumentEditor::instrumentToneRequested);
-        // Ctrl+Z / Ctrl+Y im Fenster: weiter ans Panel, dort liegt Undo
+        // Ctrl+Z / Ctrl+Y in the window: passed on to the panel, Undo lives there
         connect(m_palette, &InstrumentPalette::undoRequested, this, &InstrumentEditor::undoRequested);
     }
     m_palette->setTarget(m_pattern);
@@ -3784,7 +3785,7 @@ void InstrumentEditor::openPalette(bool showWindow)
         m_palette->showInFront();
     else
         m_palette->reread();
-    // das Instrument der Basis ist gewaehlt — ohne es anzuspielen
+    // the instrument of the base is selected — without auditioning it
     if (const Pattern* target = basis()) (void)m_palette->select(target->instrument);
 }
 
@@ -3798,17 +3799,17 @@ void InstrumentEditor::openChords(bool showWindow)
     if (m_chordWindow == nullptr)
     {
         m_chordWindow = new ChordWindow(this);
-        // Use: an die Einfuegemarke des Rasters
+        // Use: at the insertion marker of the grid
         connect(m_chordWindow, &ChordWindow::useRequested, this, [this](const Chord& placement, int reference) {
             (void)m_grid->setChord(placement, m_grid->insertMarker(), reference);
         });
-        // anhoeren mit dem Instrument dieses Musters
+        // listen with the instrument of this pattern
         connect(m_chordWindow, &ChordWindow::previewRequested, this, [this](const Pattern& notes) {
             if (const Pattern* target = basis()) Q_EMIT chordPreviewRequested(target->instrument, notes);
         });
         connect(m_chordWindow, &ChordWindow::undoRequested, this, &InstrumentEditor::undoRequested);
     }
-    showAll();  // setzt das Ziel des Fensters
+    showAll();  // sets the target of the window
     if (showWindow)
         m_chordWindow->showInFront();
     else
@@ -3820,7 +3821,7 @@ void InstrumentEditor::showSelection()
     const auto number = m_grid->marked().size();
     QString text;
     if (number == 0)
-        // sonst findet es niemand: sagen, wie man markiert
+        // otherwise nobody finds it: say how to mark
         text = tr("Shift+drag selects notes · Ctrl+click adds or removes one · a click in the bar row sets where Play "
                   "starts, Shift+click the paste marker · Ctrl+wheel zooms the time, Alt+wheel the height");
     else if (number == 1)
@@ -3843,7 +3844,7 @@ void InstrumentEditor::setPlaying(bool isPlaying, double step)
         m_play->setText(isPlaying ? tr("Stop") : tr("Play pattern"));
     }
     m_grid->setMarker(isPlaying ? step : -1.0);
-    if (isPlaying) m_grid->setSecondaryMarkers({});  // eigenes Play: nur die eine Marke
+    if (isPlaying) m_grid->setSecondaryMarkers({});  // own Play: only the one marker
 }
 
 void InstrumentEditor::showMarker(double step, lumi::ui::Achse::Mitlaufen art, std::vector<double> beside)
@@ -3853,7 +3854,7 @@ void InstrumentEditor::showMarker(double step, lumi::ui::Achse::Mitlaufen art, s
     if (step < 0.0 || m_rollX->isSliderDown() || m_rollX->maximum() <= 0) return;
     const int inContent = static_cast<int>(step * m_grid->stepWidth());
     const int target = lumi::ui::Achse::rollFuerMarke(art, inContent, m_grid->viewWidth(), m_rollX->value());
-    if (target != m_rollX->value()) m_rollX->setValue(target);  // der Balken klemmt und rollt das Raster
+    if (target != m_rollX->value()) m_rollX->setValue(target);  // the bar clamps and scrolls the grid
 }
 
 InstrumentCreator* InstrumentEditor::creator() const
@@ -3869,25 +3870,25 @@ bool InstrumentEditor::openCreator(bool showWindow)
     if (m_creator == nullptr)
     {
         m_creator = new InstrumentCreator(this);
-        // gespeichert: die Basis nennt jetzt diese Datei (bei Save in dieselbe
-        // Datei aendert sich am Loop nichts — nur der Klang)
+        // saved: the base now names this file (with Save into the same
+        // file nothing changes in the loop — only the sound)
         connect(m_creator, &InstrumentCreator::saved, this, [this](const QString& filePath) {
             setInstrument(filePath);
             Q_EMIT instrumentSaved();
-            // ein neues oder geaendertes eigenes: das Fenster „Instruments" zeigt es gleich
+            // a new or changed own one: the "Instruments" window shows it at once
             if (m_palette != nullptr)
             {
                 m_palette->reread();
                 (void)m_palette->select(filePath);
             }
-            showAll();  // der Titel in der Zeile kann sich geaendert haben, auch wenn die Nennung blieb
+            showAll();  // the title in the row may have changed even if the reference stayed the same
         });
         connect(m_creator, &InstrumentCreator::previewRequested, this, &InstrumentEditor::instrumentPreviewRequested);
-        // die Aufnahme einer Sample-Schicht (Stufe 11a): dekodieren kann nur, wer die Audio-Engine hat
+        // the recording of a sample layer (stage 11a): only whoever has the audio engine can decode
         connect(m_creator, &InstrumentCreator::sampleRequested, this, &InstrumentEditor::sampleRequested);
-        m_creator->setEngineProvider(m_engineProvider);  // fuer „Record..." (Stufe 11b)
+        m_creator->setEngineProvider(m_engineProvider);  // for "Record..." (stage 11b)
     }
-    m_creator->setBeatMs(60000.0 / m_loop.bpm);  // „Repeat note" im Tempo des Loops
+    m_creator->setBeatMs(60000.0 / m_loop.bpm);  // "Repeat note" at the loop's tempo
     m_creator->openInstrument(instrument);
     if (showWindow)
     {
@@ -3908,11 +3909,11 @@ void InstrumentEditor::setPeak(double peak)
     const QString text = peak < 0.0 ? QStringLiteral("–") : QString::number(peak, 'f', 2);
     if (text == m_peak->text()) return;
     m_peak->setText(text);
-    // ueber 1 uebersteuert die Summe (L6 a)
+    // above 1 the sum overdrives (L6 a)
     m_peak->setStyleSheet(peak > 1.0 ? QStringLiteral("color: #e05050; font-weight: bold;") : QString());
 }
 
-// --- die Aenderungen: jede meldet eine neue Fassung des Loops ----------------
+// --- the changes: each one reports a new version of the loop ----------------
 
 void InstrumentEditor::setBars(int bars)
 {
@@ -3926,7 +3927,7 @@ void InstrumentEditor::setInstrument(const QString& name)
     Loop fresh = m_loop;
     Pattern* target = patternIn(fresh, m_pattern);
     if (target == nullptr || name.isEmpty() || target->instrument == name) return;
-    // S-W13 a: String choice und Strum folgen dem neuen, wo das Muster die Vorgabe des alten traegt
+    // S-W13 a: String choice and Strum follow the new one where the pattern carries the default of the old one
     switchDefaults(*target, stringsOf(target->instrument), stringsOf(name));
     target->instrument = name;
     if (fresh == m_loop) return;
@@ -3938,7 +3939,7 @@ bool InstrumentEditor::takeInstrumentFile(const QString& filePath, bool copy)
     const QString soundRef = copy ? addToOwnInstruments(filePath) : filePath;
     if (soundRef.isEmpty()) return false;
     setInstrument(soundRef);
-    // ein neues eigenes: das Fenster „Instruments" zeigt es gleich
+    // a new own one: the "Instruments" window shows it at once
     if (copy && m_palette != nullptr)
     {
         m_palette->reread();
@@ -4009,7 +4010,8 @@ void InstrumentEditor::setMarkedClip(std::optional<ClipPlace> place)
 {
     m_marked = place;
     if (m_fx != nullptr) showFx();
-    if (m_breathDoneTimer != nullptr && !m_pattern.isEmpty()) startSum();  // 34m-10f-6c: die Spur Lungs zeigt den Bezugsclip
+    if (m_breathDoneTimer != nullptr && !m_pattern.isEmpty()) startSum();  // 34m-10f-6c: the Lungs lane shows the
+                                                                           // reference clip
 }
 
 std::optional<ClipPlace> InstrumentEditor::referenceClip() const
@@ -4023,7 +4025,7 @@ bool InstrumentEditor::setEffectsOn(bool an)
     Loop fresh = m_loop;
     if (!place || !lumi::loop::setEffectsOn(fresh, *place, an))
     {
-        showFx();  // der Knopf steht wieder, wie der Clip ist
+        showFx();  // the button is back to what the clip is
         return false;
     }
     Q_EMIT edited(fresh, an ? tr("Effects on") : tr("Effects off"));
@@ -4049,11 +4051,11 @@ void InstrumentEditor::showFx()
                              .arg(clipText(m_loop, *place), reference->effectsOn ? tr("on") : tr("off")));
 }
 
-// --- 34m-10f-6a (Skizze AZ1-S a): die Zeile Breath ------------------------------------------------------------------
+// --- 34m-10f-6a (sketch AZ1-S a): the Breath row ------------------------------------------------------------------
 
 struct InstrumentEditor::BreathJob
 {
-    Loop basis;  ///< so stand der Loop beim Start: ist er beim Ende anders, gilt das Ergebnis nicht
+    Loop basis;  ///< the state of the loop at the start: if it is different at the end, the result does not count
     BreathPrefill result;
     std::thread thread;
     std::atomic<bool> done{false};
@@ -4065,10 +4067,10 @@ struct InstrumentEditor::BreathJob
 
 struct InstrumentEditor::SumJob
 {
-    Loop basis;     ///< so stand der Loop beim Start
+    Loop basis;     ///< the state of the loop at the start
     QString pattern;
     BreathSum result;
-    std::vector<LungsState> states;  ///< 34m-10f-6c: der erste Durchlauf des Bezugsclips, je Note
+    std::vector<LungsState> states;  ///< 34m-10f-6c: the first pass of the reference clip, per note
     std::vector<int> ends;
     std::thread thread;
     std::atomic<bool> done{false};
@@ -4084,7 +4086,7 @@ void InstrumentEditor::startSum()
 {
     if (m_sumJob != nullptr)
     {
-        m_sumStale = true;  // danach noch einmal, mit dem Loop, wie er dann ist
+        m_sumStale = true;  // afterwards once more, with the loop as it is then
         return;
     }
     m_sumStale = false;
@@ -4097,7 +4099,7 @@ void InstrumentEditor::startSum()
     SumJob* job = m_sumJob.get();
     job->basis = m_loop;
     job->pattern = m_pattern;
-    // 34m-10f-6c: die Spur Lungs zeigt den Bezugsclip (der im Loop markierte, sonst der erste der Basis)
+    // 34m-10f-6c: the Lungs lane shows the reference clip (the one marked in the loop, otherwise the first of the base)
     LoopClip clip(m_pattern, 0, 1);
     if (const std::optional<ClipPlace> place = referenceClip())
         if (const int nr = findClip(m_loop, *place); nr >= 0)
@@ -4109,7 +4111,7 @@ void InstrumentEditor::startSum()
         const std::size_t n = pattern.notes.size();
         if (st.size() >= n && ends.size() >= n)
         {
-            st.resize(n);  // der erste Durchlauf
+            st.resize(n);  // the first pass
             ends.resize(n);
             job->states = std::move(st);
             job->ends = std::move(ends);
@@ -4139,14 +4141,14 @@ void InstrumentEditor::showBreathRow(const Pattern& pattern, const InstrumentInf
     {
         NoteGrid::LungsDisplay out;
         out.full = pattern.lungs.airSupplyL;
-        m_grid->setLungsDisplay(std::move(out));  // 34m-10f-6c: die Spur Lungs ausgegraut
+        m_grid->setLungsDisplay(std::move(out));  // 34m-10f-6c: the Lungs lane grayed out
         m_breathSum->setText(tr("off – sounds as before"));
         m_breathSum->setToolTip(tr("Lungs off: every note sounds as long as it is written; breath marks still shorten "
                                    "the note before them"));
         m_breathSum->setStyleSheet(QString());
         return;
     }
-    // die Summe rechnet ein eigener Faden (im Kuehreihen ~120 ms je Aenderung); bis dahin bleibt die letzte stehen
+    // the summary is computed by a thread of its own (~120 ms per change in the Kühreihen); until then the last one stays
     if (!m_breathSum->text().startsWith(QStringLiteral("Lungs ")))
         m_breathSum->setText(tr("Lungs %1 l · …").arg(QString::number(pattern.lungs.airSupplyL, 'f', 1)));
     m_breathSum->setToolTip(tr("used: the air of the largest phrase, from one breath to the next\n"
@@ -4197,7 +4199,7 @@ bool InstrumentEditor::breatheFromNotes()
     m_breathJob = std::make_unique<BreathJob>();
     BreathJob* job = m_breathJob.get();
     job->basis = m_loop;
-    // der Faden rechnet auf seiner eigenen Kopie: `basis` bleibt fuer den Vergleich am Ende
+    // the thread computes on its own copy: `basis` is kept for the comparison at the end
     job->thread = std::thread([job, loop = m_loop, name = m_pattern, info = std::move(info)] {
         job->result = breathFromNotes(loop, name, info);
         job->done.store(true);
@@ -4222,7 +4224,7 @@ void InstrumentEditor::checkBreath()
         m_sumJob.reset();
         const Pattern* target = basis();
         if (!unchanged)
-            startSum();  // inzwischen geaendert
+            startSum();  // changed in the meantime
         else if (target != nullptr && target->lungs.an)
         {
             display.an = true;
@@ -4231,7 +4233,7 @@ void InstrumentEditor::checkBreath()
             m_breathSum->setText(tr("Lungs %1 l · used %2 l · %3 empty")
                                      .arg(QString::number(target->lungs.airSupplyL, 'f', 1), QString::number(s.used, 'f', 1))
                                      .arg(s.empty));
-            // ein leerer Vorrat ist ein Befund: rot wie in der Spur Lungs (AZ1-S a)
+            // an empty supply is a finding: red as in the Lungs lane (AZ1-S a)
             m_breathSum->setStyleSheet(s.empty > 0 ? QStringLiteral("color: #c0392b;") : QString());
         }
     }
@@ -4246,7 +4248,7 @@ void InstrumentEditor::checkBreath()
     m_breathButton->setText(tr("Breathe from notes..."));
     if (!unchanged)
     {
-        (void)breatheFromNotes();  // inzwischen geaendert: an den Noten, wie sie jetzt sind
+        (void)breatheFromNotes();  // changed in the meantime: on the notes as they are now
         return;
     }
     const int placed = result.atGaps + result.inPhrases;

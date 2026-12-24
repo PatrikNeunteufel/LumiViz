@@ -1,21 +1,21 @@
 /**
- * @file KoerperBauplan.hpp
- * @brief Die Datei `.lvinstbodyplan`: der Bauplan eines Instrumentkoerpers als JSON,
- *        und wo die mitgelieferten liegen (docs/audio/Spielweisen_Konzept.md §4.1;
- *        Entscheide Patrik S147: BM3 a, BM3-1 a, BM3-2 a, BM5 a; Stufe 31c-1)
+ * @file BodyBuildPlan.hpp
+ * @brief The file `.lvinstbodyplan`: the build plan of an instrument body as JSON,
+ *        and where the bundled ones are (docs/audio/Spielweisen_Konzept.md §4.1;
+ *        decisions Patrik S147: BM3 a, BM3-1 a, BM3-2 a, BM5 a; stage 31c-1)
  *
- * Was ein Bauplan ist, steht in der Bibliothek `InstrumentBody`
- * (`InstrumentBody/Bauplan.hpp`, reines C++). Hier nur die Datei: lesen und
- * schreiben mit Qt-JSON, einmal fuer die App und fuer das Werkzeug
- * `InstrumentBodyTool`, das diese Datei direkt mitkompiliert (BM5 a).
+ * What a build plan is, is described in the library `InstrumentBody`
+ * (`InstrumentBody/BuildPlan.hpp`, pure C++). Here only the file: reading and
+ * writing with Qt JSON, once for both the app and the tool
+ * `InstrumentBodyTool`, which compiles this file in directly (BM5 a).
  *
- * Mitgelieferte Bauplaene liegen unter `asset/loop/instrument_bodies/` neben dem
- * gerechneten Koerper (`.lvinstbody`) und heissen beim Namen der Datei ohne
- * Endung (`steinway_d`); eine `.lvinst` nennt den Koerper `lib:steinway_d`.
- * Eigene Koerper gibt es erst mit einem Editor.
+ * Bundled build plans are under `asset/loop/instrument_bodies/` next to the
+ * computed body (`.lvinstbody`) and go by the name of the file without its
+ * extension (`steinway_d`); an `.lvinst` names the body `lib:steinway_d`.
+ * Own bodies will only exist once there is an editor.
  *
- * Jedes Feld wird immer geschrieben, auch wenn es leer ist (Memory „Datei-Felder
- * immer schreiben"). Kein Widget, keine Qt-Anwendung noetig.
+ * Every field is always written, even if it is empty (memory "Datei-Felder
+ * immer schreiben"). No widget, no Qt application needed.
  */
 #pragma once
 
@@ -27,24 +27,24 @@
 namespace lumi::loop
 {
 
-/// Die Endung eines Bauplans, mit Punkt (BM3-2 a).
+/// The extension of a build plan, with the dot (BM3-2 a).
 inline constexpr const char* kBuildPlanExtension = ".lvinstbodyplan";
-/// Die Endung eines gerechneten Koerpers, mit Punkt (BM3-2 a).
+/// The extension of a computed body, with the dot (BM3-2 a).
 inline constexpr const char* kBodyExtension = ".lvinstbody";
-/// `format` im Bauplan.
+/// `format` in the build plan.
 inline constexpr const char* kBuildPlanFormat = "lumiviz-instrument-body-plan";
 
-/// Der Bauplan als JSON, alle Felder.
+/// The build plan as JSON, all fields.
 [[nodiscard]] QJsonObject alsJson(const body::BuildPlan& plan);
-/// Liest einen Bauplan. false = kein Bauplan (falsches `format`) oder eine
-/// Fassung, die dieses Programm nicht kennt — dann ist `zuNeu` gesetzt; `plan`
-/// bleibt, wie er war. Ob der Bauplan in sich stimmt, sagt `koerper::pruefe`.
+/// Reads a build plan. false = not a build plan (wrong `format`) or a
+/// version this program does not know — then `tooNew` is set; `plan`
+/// stays as it was. Whether the build plan is consistent in itself is told by `body::check`.
 bool fromJson(const QJsonObject& root, body::BuildPlan& plan, bool* tooNew = nullptr);
 bool saveBuildPlan(const body::BuildPlan& plan, const QString& filePath);
 bool loadBuildPlan(const QString& filePath, body::BuildPlan& plan, bool* tooNew = nullptr);
 
-/// Der Ordner der mitgelieferten Koerper: `asset/loop/instrument_bodies`.
-/// Leer = nicht gefunden.
+/// The folder of the bundled bodies: `asset/loop/instrument_bodies`.
+/// Empty = not found.
 [[nodiscard]] QString bundledBodyFolder();
 
 }  // namespace lumi::loop

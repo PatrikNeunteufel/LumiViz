@@ -1,12 +1,12 @@
 /**
  * @file MidiLoop.cpp
- * @brief Loop: aus einer gelesenen MIDI-Datei ein Arrangement machen (Stufe 35c)
+ * @brief Loop: make an arrangement from a MIDI file that has been read (stage 35c)
  */
 #include "loop/MidiLoop.hpp"
 
-#include "loop/Exchange.hpp"  // setzeEin
+#include "loop/Exchange.hpp"  // insertInto
 #include "loop/DrumKit.hpp"
-#include "loop/Instrument.hpp"  // hatUnaCorda (ME4 a)
+#include "loop/Instrument.hpp"  // hasUnaCorda (ME4 a)
 
 #include <algorithm>
 #include <array>
@@ -24,20 +24,20 @@ namespace lumi::loop::midi
 namespace
 {
 
-/// Gleitkomma: ein Rest unter dieser Grenze gilt als genau auf dem Schritt (wie `rechneUm`).
+/// Floating point: a remainder below this limit counts as exactly on the step (like `convertGrid`).
 constexpr double kExact = 1e-9;
-/// So weit neben dem Schritt zaehlt ein Anfang noch als „auf dem Raster“ (in Schritten): die Ticks einer Datei treffen
-/// Triolen nicht genau (von Claude gesetzt, S300).
+/// This far beside the step a start still counts as "on the grid" (in steps): the ticks of a file do not hit triplets
+/// exactly (set by Claude, S300).
 constexpr double kOnGrid = 0.02;
-/// Der letzte Punkt eines Verlaufs liegt so weit vor dem Ende des Musters (in Schritten) — einer genau am Ende fiele beim
-/// Richten weg.
+/// The last point of a contour lies this far before the end of the pattern (in steps) — one exactly at the end would be
+/// dropped when sanitizing.
 constexpr double kBeforeEnd = 1e-6;
-/// Folgen zwei Werte eines Reglers dichter als so viele Schlaege, ist es eine Bewegung (Linie), sonst haelt der erste Wert
-/// bis zum zweiten (Sprung). Von Claude gesetzt, S300.
+/// If two values of a controller follow each other more closely than this many beats, it is a motion (line), otherwise the
+/// first value holds until the second (jump). Set by Claude, S300.
 constexpr double kMotionBeats = 0.25;
-/// So kurz wird eine Note hoechstens (in Schritten): manche Dateien schreiben Laenge 0.
+/// The shortest a note gets (in steps): some files write length 0.
 constexpr double kShortestNote = 0.05;
-/// Ohne Angabe steht das Volume eines Kanals nach General MIDI auf 100.
+/// If not specified, the volume of a channel is 100 according to General MIDI.
 constexpr int kVolumeDefault = 100;
 
 enum Control : int
@@ -55,7 +55,7 @@ enum Control : int
     kRpnCoarse = 101,
 };
 
-// --- Raster ----------------------------------------------------------------------
+// --- Grid ------------------------------------------------------------------------
 
 struct Grid
 {
@@ -63,7 +63,7 @@ struct Grid
     int beatsPerBar = 4;
     int stepsPerBeat = 4;
     double stepsPerTick = 0.0;
-    bool replaced = false;  ///< die Taktart der Datei passt nicht: 4/4
+    bool replaced = false;  ///< the time signature of the file does not fit: 4/4
 
     [[nodiscard]] int stepsPerBar() const { return beatsPerBar * stepsPerBeat; }
 };
@@ -74,7 +74,7 @@ Grid gridOf(const MidiFile& file, int stepsPerBeat, int targetBeats)
     r.stepsPerBeat = std::clamp(stepsPerBeat, 1, kGridMax);
     int counter = file.timeSignatures.empty() ? 4 : file.timeSignatures.front().numerator;
     int denominator = file.timeSignatures.empty() ? 4 : file.timeSignatures.front().denominator;
-    // ein Takt mit mehr Schlaegen, als der Loop traegt: in doppelt so langen zaehlen
+    // a bar with more beats than the loop can carry: count in beats twice as long
     while (counter > kGridMax && counter % 2 == 0 && denominator > 1)
     {
         counter /= 2;
@@ -87,7 +87,7 @@ Grid gridOf(const MidiFile& file, int stepsPerBeat, int targetBeats)
     }
     if (targetBeats <= 0)
     {
-        // liegt ein Tempo ausserhalb des Loops, in halb oder doppelt so langen Schlaegen zaehlen, wenn der Takt es hergibt
+        // if a tempo is outside the loop's range, count in beats half or twice as long if the bar allows it
         double slow = 120.0;
         double fast = 120.0;
         if (!file.tempo.empty())
@@ -114,15 +114,15 @@ Grid gridOf(const MidiFile& file, int stepsPerBeat, int targetBeats)
     {
         r.beatsPerBar = std::clamp(targetBeats, 1, kGridMax);
         r.beatsPerQuarter = r.beatsPerBar == counter ? denominator / 4.0 : 1.0;
-        r.replaced = false;  // es gilt ohnehin die Taktart des Loops
+        r.replaced = false;  // the time signature of the loop applies anyway
     }
     r.stepsPerTick = r.beatsPerQuarter * r.stepsPerBeat / file.ticksPerQuarter;
     return r;
 }
 
-// --- Toene -----------------------------------------------------------------------
+// --- Tones -----------------------------------------------------------------------
 
-/// Eine Note in Schritten ab dem Anfang des Stuecks.
+/// A note in steps from the start of the piece.
 struct Sound
 {
     double start = 0.0;
@@ -137,7 +137,7 @@ double volumeOf(int strength)
     return v * v;
 }
 
-/// Die Noten einer Stimme, die kein Schlagzeug ist.
+/// The notes of a voice that is not drums.
 std::vector<Sound> soundsOf(const MidiVoice& voice, const Grid& grid, bool snap, MidiMessages& m)
 {
     std::vector<Sound> out;
@@ -146,7 +146,7 @@ std::vector<Sound> soundsOf(const MidiVoice& voice, const Grid& grid, bool snap,
     {
         if (note.height < kPitchMin || note.height > kPitchMax)
         {
-            ++m.outside;  // nicht klemmen: das gaebe einen falschen Ton
+            ++m.outside;  // do not clamp: that would give a wrong tone
             continue;
         }
         Sound k{static_cast<double>(note.start) * grid.stepsPerTick, static_cast<double>(note.end) * grid.stepsPerTick,
@@ -191,20 +191,20 @@ Note alsNote(const Sound& k, double from, double to, int voice)
     return n;
 }
 
-// --- Verlaeufe -------------------------------------------------------------------
+// --- Contours --------------------------------------------------------------------
 
-/// Baut aus einzelnen Werten eine Linie mit Spruengen (SV2 a), in Schritten ab dem Anfang des Stuecks.
+/// Builds a line with jumps from single values (SV2 a), in steps from the start of the piece.
 class Contour
 {
 public:
-    /// `bewegung`: so nahe beieinander (in Schritten) laufen zwei Werte als Linie; 0 = immer Spruenge.
+    /// `motion`: two values this close together (in steps) run as a line; 0 = always jumps.
     Contour(double defaultValue, double motion) : m_defaultValue(defaultValue), m_value(defaultValue), m_motion(motion) {}
 
     void set(double position, double value)
     {
         if (m_hasValue && position - m_position < kExact && !m_points.empty() && std::abs(m_points.back().position - position) < kExact)
         {
-            m_points.back().value = m_value = value;  // zur selben Zeit gilt der letzte
+            m_points.back().value = m_value = value;  // at the same time the last one applies
             return;
         }
         if (value != m_value)
@@ -221,7 +221,7 @@ public:
         m_hasValue = true;
     }
 
-    /// Das Stueck von `von` bis `bis`, ab `von` gezaehlt; leer, wenn dort nur die Vorgabe gilt.
+    /// The segment from `from` to `to`, counted from `from`; empty if only the default applies there.
     [[nodiscard]] std::vector<LanePoint> excerpt(double from, double to) const
     {
         std::vector<LanePoint> out;
@@ -237,7 +237,7 @@ public:
     }
 
 private:
-    /// Laesst Punkte weg, die fast auf der Linie ihrer Nachbarn liegen, bis die Spur sie fasst.
+    /// Drops points that lie almost on the line of their neighbours until the lane can hold them.
     static void thinOut(std::vector<LanePoint>& points)
     {
         for (double limit = 0.002; points.size() > static_cast<std::size_t>(kTimeLanePointsMax); limit *= 2.0)
@@ -264,18 +264,18 @@ private:
     std::vector<LanePoint> m_points;
 };
 
-/// Was fuer alle Stimmen eines Kanals gilt.
+/// What applies to all voices of a channel.
 struct ChannelPerformance
 {
     Contour sustain{0.0, 0.0};
     Contour sostenuto{0.0, 0.0};
     Contour expression{1.0, 0.0};
     Contour pitch{0.0, 0.0};
-    Contour unaCorda{0.0, 0.0};  ///< Stufe 35f (ME4 a): 67 ab 64 getreten
-    int unaPresses = 0;           ///< so oft wird Una corda getreten
-    int volume = kVolumeDefault;  ///< der hoechste Wert, der ab der ersten Note gilt
+    Contour unaCorda{0.0, 0.0};  ///< Stage 35f (ME4 a): 67, pressed from 64 on
+    int unaPresses = 0;           ///< how often una corda is pressed
+    int volume = kVolumeDefault;  ///< the highest value that applies from the first note on
     double pan = 0.0;
-    std::vector<std::pair<double, double>> pedalDown;  ///< Sustain getreten: von, bis (Schritte)
+    std::vector<std::pair<double, double>> pedalDown;  ///< sustain pressed: from, to (steps)
 };
 
 ChannelPerformance performanceOf(const MidiChannel& channel, const Grid& grid, std::int64_t firstNote)
@@ -286,7 +286,7 @@ ChannelPerformance performanceOf(const MidiChannel& channel, const Grid& grid, s
     performance.pitch = Contour(0.0, motion);
     const auto step = [&grid](std::int64_t tick) { return static_cast<double>(tick) * grid.stepsPerTick; };
 
-    // Ein Pedal mit nur zwei Werten ist ein Schalter (ab 64 getreten, so die Norm); mit mehr Werten ein halbes Pedal
+    // A pedal with only two values is a switch (pressed from 64 on, as in the standard); with more values a half pedal
     std::set<int> pedalValues;
     int volume = kVolumeDefault;
     int highest = -1;
@@ -314,7 +314,7 @@ ChannelPerformance performanceOf(const MidiChannel& channel, const Grid& grid, s
     volume = kVolumeDefault;
     int expression = 127;
     bool unaDown = false;
-    // Pitch bend range: RPN 0 ueber 101/100, dann der Wert ueber 6 (Halbtoene) und 38 (Cent)
+    // Pitch bend range: RPN 0 via 101/100, then the value via 6 (semitones) and 38 (cents)
     int rpnCoarse = 127;
     int rpnFine = 127;
     double range = 2.0;
@@ -353,7 +353,7 @@ ChannelPerformance performanceOf(const MidiChannel& channel, const Grid& grid, s
             case kVolume:
             case kExpression:
                 (w.number == kVolume ? volume : expression) = w.value;
-                // dieselbe Kurve wie die Expression des Loops: die Anteile multiplizieren sich
+                // the same curve as the expression of the loop: the shares multiply
                 performance.expression.set(
                     position, performance.volume > 0 ? std::min(1.0, static_cast<double>(volume) / performance.volume) * expression / 127.0 : 1.0);
                 break;
@@ -373,9 +373,9 @@ ChannelPerformance performanceOf(const MidiChannel& channel, const Grid& grid, s
     return performance;
 }
 
-// --- Schlagzeug ------------------------------------------------------------------
+// --- Drums -----------------------------------------------------------------------
 
-/// Die Rolle einer Taste nach General MIDI; Percussion bekommt ihre Nummer spaeter, nach dem, was die Datei spielt.
+/// The role of a key according to General MIDI; percussion gets its number later, according to what the file plays.
 Role roleOfKey(int height)
 {
     const auto r = [](const char* art, int number = 1) { return Role{QString::fromLatin1(art), number}; };
@@ -407,7 +407,7 @@ Role roleOfKey(int height)
     }
 }
 
-/// Die Rollen der gespielten Tasten, je Taste eine.
+/// The roles of the played keys, one per key.
 std::map<int, Role> rolesOf(const std::set<int>& keys)
 {
     std::map<int, Role> out;
@@ -416,7 +416,7 @@ std::map<int, Role> rolesOf(const std::set<int>& keys)
     for (const int height : keys)
     {
         Role role = roleOfKey(height);
-        // Toms und Percussion der Reihe nach: ein Kit mit drei Toms soll drei verschiedene spielen, nicht dreimal das hoechste
+        // toms and percussion in order: a kit with three toms should play three different ones, not three times the highest
         if (role.art == QLatin1String("perc")) role.number = ++perc;
         if (role.art == QLatin1String("tom")) role.number = ++toms;
         out.emplace(height, role);
@@ -424,7 +424,7 @@ std::map<int, Role> rolesOf(const std::set<int>& keys)
     return out;
 }
 
-/// Der Klang des Kits fuer eine Rolle — fehlt die Art, der einer verwandten.
+/// The sound of the kit for a role — if the kind is missing, that of a related one.
 const KitSound* soundFor(const DrumKit& kit, const Role& role)
 {
     if (const KitSound* sound = kit.findFor(role)) return sound;
@@ -464,13 +464,13 @@ Drums drumsOf(const MidiVoice& voice, const QString& kitRef, const Grid& grid, M
 {
     Drums out;
     DrumKit kit;
-    holeKit(kitRef, kit);  // nicht gefunden: ein leeres — jeder Schlag wird als ohne Klang gemeldet
+    holeKit(kitRef, kit);  // not found: an empty one — every beat is reported as having no sound
     out.kit = kitRef;
     std::set<int> keys;
     for (const MidiNote& note : voice.notes) keys.insert(note.height);
     const std::map<int, Role> roles = rolesOf(keys);
 
-    // die Spuren in der Reihenfolge der Rollen, wie ein Kit sie anbietet
+    // the tracks in the order of the roles, as a kit offers them
     std::vector<std::pair<int, Role>> ordered(roles.begin(), roles.end());
     std::stable_sort(ordered.begin(), ordered.end(), [](const auto& a, const auto& b) {
         const auto place = [](const Role& r) { return std::pair(roleKinds().indexOf(r.art), r.number); };
@@ -513,10 +513,10 @@ Drums drumsOf(const MidiVoice& voice, const QString& kitRef, const Grid& grid, M
     return out;
 }
 
-// --- Teilen ----------------------------------------------------------------------
+// --- Splitting -------------------------------------------------------------------
 
-/// Die Takte, an denen ein Muster beginnt, und zuletzt das Ende. Laenger als 64 Takte: geteilt wird dort, wo die wenigsten
-/// Noten und Pedale ueber den Taktstrich reichen, frueh genug nach 32 Takten.
+/// The bars at which a pattern starts, and finally the end. Longer than 64 bars: it is split where the fewest notes and
+/// pedals extend over the bar line, early enough after 32 bars.
 std::vector<int> parts(int bars, const std::vector<int>& crossing)
 {
     std::vector<int> limits{0};
@@ -532,7 +532,7 @@ std::vector<int> parts(int bars, const std::vector<int>& crossing)
     return limits;
 }
 
-/// Zaehlt je Taktstrich zwischen `von` und `bis` (Schritte) einen dazu.
+/// Adds one per bar line between `from` and `to` (steps).
 void countCrossing(std::vector<int>& crossing, double from, double to, int stepsPerBar)
 {
     const double last = static_cast<double>(crossing.size()) - 1.0;
@@ -554,7 +554,7 @@ bool isDrums(const MidiVoice& voice)
     return voice.channel == kDrumChannel;
 }
 
-/// Das Tempo der Datei als Vorgabe und Spur; Wechsel sind Spruenge, wie die Datei sie schreibt.
+/// The tempo of the file as default and lane; changes are jumps, as the file writes them.
 void setTempo(Loop& loop, const MidiFile& file, const Grid& grid, MidiMessages& m)
 {
     const auto bpmOf = [&](double quarter)
@@ -567,7 +567,7 @@ void setTempo(Loop& loop, const MidiFile& file, const Grid& grid, MidiMessages& 
     loop.bpm = now;
     for (const MidiTempo& t : file.tempo)
     {
-        if (t.tick > file.end) break;  // genau am Ende kann noch eine Note der Laenge 0 stehen
+        if (t.tick > file.end) break;  // a note of length 0 can still be exactly at the end
         const double bpm = bpmOf(t.bpm);
         if (t.tick == 0 || bpm == now) continue;
         const double position = static_cast<double>(t.tick) * grid.stepsPerTick;
@@ -584,32 +584,32 @@ void setTempo(Loop& loop, const MidiFile& file, const Grid& grid, MidiMessages& 
 
 }  // namespace
 
-// --- Namen nach General MIDI -------------------------------------------------------
+// --- Names according to General MIDI ----------------------------------------------
 
 QString instrumentForProgram(int program)
 {
     static constexpr std::array<const char*, 128> kInstruments{
-        // Klaviere
+        // pianos
         "grand_piano", "upright_piano", "electric_grand_piano", "honky_tonk_piano", "tine_electric_piano",
         "reed_electric_piano", "harpsichord", "clavinet",
-        // Stabspiele
+        // mallet percussion
         "celesta", "glockenspiel", "celesta", "vibraphone", "marimba", "xylophone", "tubular_bells", "dulcimer",
-        // Orgeln
+        // organs
         "organ", "house_organ", "organ", "organ", "harmonium", "accordion", "harmonica", "accordion",
-        // Gitarren
+        // guitars
         "classical_guitar", "guitar", "jazz_guitar", "clean_guitar", "muted_guitar", "overdrive_guitar", "overdrive_guitar",
         "overdrive_guitar",
-        // Baesse
+        // basses
         "upright_bass", "finger_bass", "finger_bass", "round_bass", "slap_bass", "slap_bass", "bass", "acid_bass",
-        // Streicher, Harfe, Pauken
+        // strings, harp, timpani
         "violin", "violin", "strings", "strings", "strings", "pizzicato_violin", "concert_harp", "timpani",
-        // Ensemble und Stimmen
+        // ensemble and voices
         "strings", "strings", "strings", "warm_pad", "female_choir", "hum_pad", "vocal_lead", "chord_stab",
-        // Blech
+        // brass
         "trumpet", "trombone", "trombone", "trumpet", "brass", "brass", "brass", "brass",
-        // Rohrblatt
+        // reeds
         "sax", "alto_sax", "sax", "sax", "sax", "sax", "sax", "sax",
-        // Floeten
+        // flutes
         "flute", "flute", "flute", "flute", "alto_flute", "shakuhachi", "flute", "alto_flute",
         // Synth lead
         "lead", "super_saw", "lead", "lead", "hoover", "vocal_lead", "fifth_pad", "lead",
@@ -617,11 +617,11 @@ QString instrumentForProgram(int program)
         "warm_pad", "warm_pad", "trance_lead", "female_choir", "warm_pad", "warm_pad", "hum_pad", "warm_pad",
         // Synth effects
         "cascade", "fifth_pad", "bell", "angel_harp", "trance_pluck", "ghost", "cascade", "alien_choir",
-        // aus aller Welt
+        // from around the world
         "oud", "ukulele", "koto", "koto", "kalimba", "harmonium", "violin", "sax",
-        // Schlaginstrumente mit Tonhoehe
+        // percussion instruments with pitch
         "glockenspiel", "cowbell", "steel_drum", "clave", "bass_drum", "low_tom", "drum_tom", "reverse_swell",
-        // Geraeusche
+        // noises
         "muted_guitar", "wind_voices", "ghost", "siren", "bell", "ghost", "drum_clap", "drum_snare"};
     if (program < 0 || program >= static_cast<int>(kInstruments.size())) return QStringLiteral("grand_piano");
     return QString::fromLatin1(kInstruments[static_cast<std::size_t>(program)]);
@@ -682,12 +682,12 @@ bool hasUnaCorda(const QString& instrument)
                        [](const CoreSwitch& s) { return s.name == QLatin1String(kLaneUnaCorda); });
 }
 
-// --- Vorauswahl ----------------------------------------------------------------------
+// --- Preselection --------------------------------------------------------------------
 
 namespace
 {
 
-/// Der Rest des ersten Texts der Stimme mit diesem Vorsatz (ME4 a); leer = keiner.
+/// The rest of the first text of the voice with this prefix (ME4 a); empty = none.
 QString textAfter(const MidiVoice& voice, std::string_view prefix)
 {
     for (const std::string& text : voice.texts)
@@ -713,7 +713,7 @@ QStringList voiceNames(const MidiFile& file)
     QStringList requests;
     for (const MidiVoice& voice : file.voices)
     {
-        // in Format 0 ist der Name der einen Spur der des Stuecks, nicht der einer Stimme
+        // in format 0 the name of the single track is that of the piece, not that of a voice
         QString name = file.format == 0 ? QString() : QString::fromUtf8(voice.name.data(), static_cast<qsizetype>(voice.name.size()));
         if (name.isEmpty() && isDrums(voice)) name = QStringLiteral("Drums");
         if (name.isEmpty()) name = programName(programOf(file, voice));
@@ -765,7 +765,7 @@ MidiOptions suggestion(const MidiFile& file)
         MidiSelection choice;
         if (!isDrums(voice))
         {
-            // ME4 a: das Instrument, das der Text nennt, wenn es das gibt — sonst nach dem Programm
+            // ME4 a: the instrument named by the text, if it exists — otherwise by the program
             const QString named = textAfter(voice, kTextInstrument);
             Instrument found;
             choice.instrument = !named.isEmpty() && holeInstrument(named, found) ? named
@@ -786,7 +786,7 @@ MidiOptions suggestion(const MidiFile& file)
                 return std::count_if(voice.notes.begin(), voice.notes.end(),
                                      [&](const MidiNote& note) { return kit.findFor(roles.at(note.height)) != nullptr; });
             };
-            // das Kit `classic`, solange es fast alles spielt; sonst das mit den meisten Treffern
+            // the kit `classic` as long as it plays almost everything; otherwise the one with the most matches
             choice.kit = QStringLiteral("classic");
             DrumKit classic;
             std::ptrdiff_t best = holeKit(choice.kit, classic) ? hits(classic) : -1;
@@ -803,7 +803,7 @@ MidiOptions suggestion(const MidiFile& file)
     return options;
 }
 
-// --- Umsetzung -----------------------------------------------------------------------
+// --- Conversion ----------------------------------------------------------------------
 
 MidiConversion alsLoop(const MidiFile& file, const MidiOptions& options, const QString& title)
 {
@@ -829,13 +829,13 @@ MidiConversion alsLoop(const MidiFile& file, const MidiOptions& options, const Q
         std::optional<Drums> drums;
         const MidiSelection* choice = nullptr;
         const ChannelPerformance* performance = nullptr;
-        bool unaCorda = false;  ///< die Spur `unaCorda` mitnehmen (ME4 a)
+        bool unaCorda = false;  ///< take the `unaCorda` lane along (ME4 a)
     };
     const QStringList names = voiceNames(file);
     std::vector<Work> workItems;
     std::map<std::pair<int, int>, ChannelPerformance> performances;
-    std::map<QString, bool> unaByInstrument;                 // je Instrument einmal nachgesehen
-    std::set<std::pair<int, int>> unaReported;      // je Kanal einmal gemeldet
+    std::map<QString, bool> unaByInstrument;                 // looked up once per instrument
+    std::set<std::pair<int, int>> unaReported;      // reported once per channel
     double end = 0.0;
     for (std::size_t i = 0; i < file.voices.size() && i < options.voices.size(); ++i)
     {
@@ -866,7 +866,7 @@ MidiConversion alsLoop(const MidiFile& file, const MidiOptions& options, const Q
             }
         }
         a.performance = &performances.at(place);
-        // Stufe 35f (ME4 a): Una corda auf die Spur, wo das Instrument sie kennt — sonst gemeldet, je Kanal einmal
+        // Stage 35f (ME4 a): una corda to the lane where the instrument knows it — otherwise reported, once per channel
         if (a.performance->unaPresses > 0)
         {
             const auto knows = [&unaByInstrument](const QString& instrument) {
@@ -913,7 +913,7 @@ MidiConversion alsLoop(const MidiFile& file, const MidiOptions& options, const Q
     {
         Channel channel;
         channel.name = a.name;
-        // der lauteste Kanal steht auf 0 dB, die anderen im Abstand der Datei darunter
+        // the loudest channel is at 0 dB, the others below it at the distance given by the file
         if (loudest > 0)
             channel.gainDb = a.performance->volume > 0 ? std::max(kChannelGainMinDb, 40.0 * std::log10(static_cast<double>(a.performance->volume) / loudest))
                                                : kChannelGainMinDb;
@@ -943,10 +943,10 @@ MidiConversion alsLoop(const MidiFile& file, const MidiOptions& options, const Q
                 pattern.art = PatternKind::Instrument;
                 pattern.instrument = a.choice->instrument;
                 pattern.pan = a.performance->pan;
-                pattern.strum.spreadMs = 0.0;  // die Datei sagt selbst, wann jede Saite klingt
+                pattern.strum.spreadMs = 0.0;  // the file itself says when each string sounds
                 for (const Sound& k : a.sounds)
                 {
-                    // ein Rest unter der Rechengenauigkeit vor dem Taktstrich gehoert schon in das naechste Muster
+                    // a remainder below the arithmetic precision before the bar line already belongs to the next pattern
                     if (k.start < from - kExact || k.start >= to - kExact) continue;
                     if (k.end > to + kBeforeEnd) ++m.shortened;
                     pattern.notes.push_back(alsNote({std::max(k.start, from), k.end, k.height, k.loudness}, from, to, 0));
@@ -978,7 +978,7 @@ MidiPreview preview(const MidiFile& file, const MidiOptions& options, std::size_
     if (voice >= file.voices.size() || voice >= options.voices.size()) return out;
     MidiOptions only = options;
     for (std::size_t i = 0; i < only.voices.size(); ++i) only.voices[i].an = i == voice;
-    // die ganze Stimme umsetzen und dann kuerzen: so klingt jeder Ton, wie er im Loop klaenge
+    // convert the whole voice and then shorten: that way every tone sounds as it would in the loop
     Loop loop = alsLoop(file, only).loop;
     if (loop.channels.empty()) return out;
     if (bpm)
@@ -987,7 +987,7 @@ MidiPreview preview(const MidiFile& file, const MidiOptions& options, std::size_
         loop.tempo.clear();
     }
     const int perBar = loop.stepsPerBar();
-    const std::vector<LoopClip> clips = loop.channels[0].clips;  // alsLoop legt jedes Muster genau einmal
+    const std::vector<LoopClip> clips = loop.channels[0].clips;  // alsLoop places every pattern exactly once
     std::int64_t first = std::numeric_limits<std::int64_t>::max();
     for (const LoopClip& clip : clips)
     {
@@ -1022,7 +1022,7 @@ MidiPreview preview(const MidiFile& file, const MidiOptions& options, std::size_
             for (std::size_t s = 0; s < row.size(); ++s)
                 if (start + static_cast<std::int64_t>(s) >= to) row[s] = 0.0;
     }
-    // zwei leere Takte danach: im Ausklang beginnt der Loop nicht von vorn
+    // two empty bars after it: the loop does not start over during the release tail
     Pattern still;
     still.name = QStringLiteral("(silence)");
     still.bars = 2;
@@ -1047,14 +1047,14 @@ int insertTracks(Loop& target, const Loop& part, int bar)
     int number = 0;
     for (const Channel& channel : part.channels)
     {
-        // eine Spur wie aus einer `.lvtrack`: ein Kanal und die Muster, die er nennt
+        // a track as from a `.lvtrack`: a channel and the patterns it names
         Loop lane = part;
         lane.channels = {channel};
         for (LoopClip& clip : lane.channels[0].clips) clip.startBar += std::max(0, bar);
         std::erase_if(lane.pattern, [&channel](const Pattern& m) {
             return std::none_of(channel.clips.begin(), channel.clips.end(), [&m](const LoopClip& c) { return c.pattern == m.name; });
         });
-        // die Datei bringt ihre Zeiten mit: der Swing des Loops soll sie nicht noch einmal verschieben
+        // the file brings its own times: the swing of the loop should not shift them once more
         for (Pattern& m : lane.pattern) m.swingOffset = -target.swing;
         if (insertInto(target, std::move(lane), ExchangeKind::Lane).channel >= 0) ++number;
     }

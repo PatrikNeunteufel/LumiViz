@@ -1,6 +1,6 @@
 /**
- * @file Offen.cpp
- * @brief Loop: der Loop, den das Loop-Panel gerade offen hat
+ * @file OpenLoops.cpp
+ * @brief Loop: the loop the Loop panel currently has open
  */
 
 #include "loop/OpenLoops.hpp"
@@ -48,7 +48,7 @@ std::uint64_t openVersion()
 bool getOpenLoop(const QString& file, Loop& loop)
 {
     const Store& a = store();
-    // dieselbe Datei, gleich wie der Pfad geschrieben ist
+    // the same file, no matter how the path is written
     if (a.file.isEmpty() || file.isEmpty() || QFileInfo(a.file) != QFileInfo(file)) return false;
     loop = a.loop;
     return true;

@@ -1,13 +1,13 @@
 /**
  * @file WaveEditor.cpp
- * @brief Loop: der Wave editor (Stufe 15d, Skizze SK15-1 a, S169)
+ * @brief Loop: the Wave editor (stage 15d, sketch SK15-1 a, S169)
  */
 
 #include "loop/WaveEditor.hpp"
 
 #include "loop/RecordingWindow.hpp"
 #include "loop/Autotune.hpp"
-#include "loop/Kit.hpp"  // klangDatei
+#include "loop/Kit.hpp"  // soundFile
 #include "loop/PitchCache.hpp"
 #include "loop/GridRow.hpp"
 #include "loop/Sample.hpp"
@@ -58,8 +58,8 @@ namespace lumi::loop
 namespace
 {
 
-const char* const kGeometry = "loop/waveEditorGeometry";  ///< ein Pfad der Fensterlage: geht nie in einen Export
-const char* const kFolder = "loop/waveEditorFolder";  ///< wo Browse... zuletzt war
+const char* const kGeometry = "loop/waveEditorGeometry";  ///< a path of the window placement: never goes into an export
+const char* const kFolder = "loop/waveEditorFolder";  ///< where Browse... was last
 
 bool& geometryRemembered()
 {
@@ -67,13 +67,13 @@ bool& geometryRemembered()
     return an;
 }
 
-/// So kurz darf der Ausschnitt hoechstens werden, in Sekunden der Datei.
+/// The shortest the excerpt may become, in seconds of the file.
 constexpr double kExcerptMin = 0.01;
 constexpr double kStepWidthMin = 0.25;
 constexpr double kStepWidthMax = 80.0;
 constexpr int kPointCatch = 5;
 
-/// Rate und Kanaele aus dem Kopf einer WAV-Datei; 0, 0 = keine WAV.
+/// Rate and channels from the header of a WAV file; 0, 0 = not a WAV.
 std::pair<int, int> wavHeader(const QString& file)
 {
     QFile f(file);
@@ -99,14 +99,14 @@ std::pair<int, int> wavHeader(const QString& file)
     return {0, 0};
 }
 
-/// Ein Wert der Spur Expression als Text — wie im Instrument-Editor (SK9 a).
+/// A value of the Expression lane as text — as in the instrument editor (SK9 a).
 QString expressionText(double value)
 {
     return value <= 0.0 ? WaveCanvas::tr("%1 (silent)").arg(value, 0, 'f', 2)
                        : WaveCanvas::tr("%1 (%2 dB)").arg(value, 0, 'f', 2).arg(expressionDb(value), 0, 'f', 1);
 }
 
-/// Ein Wert einer Spur als Text: Expression wie oben, Pitch in Halbtoenen wie im Instrument-Editor.
+/// A value of a lane as text: Expression as above, Pitch in semitones as in the instrument editor.
 QString laneText(ControlLane lane, double value)
 {
     if (lane == ControlLane::Pitch)
@@ -121,20 +121,20 @@ QString laneName(ControlLane lane)
 
 constexpr std::array<ControlLane, 2> kCanvasLanes{ControlLane::Expression, ControlLane::Pitch};
 
-/// Stufe 15i: in dieser Rate misst der Editor die Tonhoehe (die Zeiten haengen nicht an ihr).
+/// Stage 15i: the editor measures the pitch at this rate (the times do not depend on it).
 constexpr int kPitchRate = 44100;
-/// So kurz darf eine Zielnote hoechstens werden, in Sekunden der Datei.
+/// The shortest a target note may become, in seconds of the file.
 constexpr double kNoteMin = 0.02;
 
 const std::array<const char*, 12> kToneNames{"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 
-/// Ein Ton als Name: „C4“ (MIDI 60), „A#3“.
+/// A tone as a name: "C4" (MIDI 60), "A#3".
 QString toneName(int midi)
 {
     return QString::fromLatin1(kToneNames[static_cast<std::size_t>(((midi % 12) + 12) % 12)]) + QString::number(midi / 12 - 1);
 }
 
-/// Eine Zielnote als Text: „C4 +12 ct · 80 %“.
+/// A target note as text: "C4 +12 ct · 80 %".
 QString noteText(const AutotuneSection& a)
 {
     QString text = toneName(a.targetPitch);
@@ -142,7 +142,7 @@ QString noteText(const AutotuneSection& a)
     return text + QStringLiteral(" · %1 %").arg(std::lround(a.strength * 100.0));
 }
 
-/// Gemessen, aber im Ausschnitt nichts gesungen (S170, nach dem ersten Versuch im Programm).
+/// Measured, but nothing sung in the excerpt (S170, after the first attempt in the program).
 QString noSingingText()
 {
     return WaveCanvas::tr("No sung pitch in this section — Autotune needs a single sung voice (not beatbox or speech)");
@@ -182,7 +182,7 @@ float wavePeak(const WaveImage& image, double from, double to)
     return peak;
 }
 
-// --- die Flaeche ------------------------------------------------------------------------
+// --- the canvas ------------------------------------------------------------------------
 
 WaveCanvas::WaveCanvas(QWidget* parent) : QWidget(parent)
 {
@@ -195,7 +195,7 @@ WaveCanvas::WaveCanvas(QWidget* parent) : QWidget(parent)
 void WaveCanvas::setPattern(const Pattern& pattern, const Loop& loop)
 {
     m_pattern = pattern;
-    // ein Schritt in ms — wie `waveKlangVon` ihn rechnet
+    // one step in ms — as `waveSoundOf` computes it
     m_stepMs = loop.bpm > 0.0 && loop.stepsPerBeat > 0 ? 60000.0 / loop.bpm / loop.stepsPerBeat : 0.0;
     m_stepsPerBar = loop.stepsPerBar();
     m_tempo = waveTempoFactor(pattern.wave, loop.bpm);
@@ -230,7 +230,7 @@ void WaveCanvas::selectNote(int note)
 
 void WaveCanvas::computeToneRange()
 {
-    // die gesungenen Toene im Ausschnitt und die Zielnoten; sonst um C4
+    // the sung tones in the excerpt and the target notes; otherwise around C4
     double bottom = 1e9;
     double top = -1e9;
     const double from = m_pattern.wave.start;
@@ -318,7 +318,7 @@ WaveCanvas::Drag WaveCanvas::noteHandleAt(QPoint place, int* note) const
         const double y = yOfMidi(all[i].targetPitch + all[i].targetCent / 100.0);
         if (std::abs(place.y() - y) > half || place.x() < left - kHandleReach || place.x() > right + kHandleReach) continue;
         *note = static_cast<int>(i);
-        // die Kanten nur, wo die Note breit genug ist, dass auch die Mitte bleibt
+        // the edges only where the note is wide enough that the center remains too
         if (right - left > 3 * kHandleReach && std::abs(place.x() - left) <= kHandleReach) return Drag::NoteStart;
         if (right - left > 3 * kHandleReach && std::abs(place.x() - right) <= kHandleReach) return Drag::NoteEnd;
         return Drag::Note;
@@ -417,7 +417,7 @@ double WaveCanvas::laneValueOfY(int y, ControlLane lane, bool fine) const
     const double bottom = laneTop(lane) + kLaneHeight - 4.0;
     const double share = std::clamp(1.0 - (y - top) / (bottom - top), 0.0, 1.0);
     const double value = laneBottom(lane) + share * (laneUpperLimit(lane) - laneBottom(lane));
-    // Pitch rastet auf ganze Halbtoene, mit Shift auf Hundertstel (von Claude gesetzt, 15f)
+    // Pitch snaps to whole semitones, with Shift to hundredths (chosen by Claude, 15f)
     if (lane == ControlLane::Pitch) return fine ? std::round(value * 100.0) / 100.0 : std::round(value);
     return value;
 }
@@ -483,7 +483,7 @@ void WaveCanvas::paintEvent(QPaintEvent*)
     const double all = steps();
     const int totalWidth = width();
 
-    // --- das Taktlineal: Takte mit Nummer, Schlaege als kurze Striche
+    // --- the bar ruler: bars with number, beats as short ticks
     p.fillRect(QRect(0, 0, totalWidth, kRulerHeight), colors.window());
     p.setPen(colors.color(QPalette::Mid));
     for (int s = static_cast<int>(std::floor(m_roll)); s <= static_cast<int>(all); ++s)
@@ -501,7 +501,7 @@ void WaveCanvas::paintEvent(QPaintEvent*)
         }
     }
 
-    // --- die Spuren Expression und Pitch (Pitch seit 15f)
+    // --- the lanes Expression and Pitch (Pitch since 15f)
     for (const ControlLane controller : kCanvasLanes)
     {
         const QRectF lane(0, laneTop(controller), totalWidth, kLaneHeight);
@@ -510,10 +510,10 @@ void WaveCanvas::paintEvent(QPaintEvent*)
         p.drawLine(lane.bottomLeft(), lane.bottomRight());
         const std::vector<LanePoint>& points = m_pattern.timeLanes.from(controller);
         const auto yOf = [&](double value) { return yOfValue(controller, value); };
-        // der Name unten links: dort liegt die Kurve nur bei sehr leiser Expression oder tiefem Pitch
+        // the name at the bottom left: the curve lies there only with very soft expression or low pitch
         p.setPen(colors.color(QPalette::PlaceholderText));
         p.drawText(QPointF(4.0, laneTop(controller) + kLaneHeight - 4.0), laneName(controller));
-        const double without = controller == ControlLane::Pitch ? 0.0 : 1.0;  // der Wert ohne Punkte
+        const double without = controller == ControlLane::Pitch ? 0.0 : 1.0;  // the value without points
         if (points.empty())
         {
             QPen tick(colors.color(QPalette::Mid), 1.0, Qt::DashLine);
@@ -523,7 +523,7 @@ void WaveCanvas::paintEvent(QPaintEvent*)
         }
         if (controller == ControlLane::Pitch)
         {
-            // die Null als feine Linie: darueber hoeher, darunter tiefer
+            // zero as a fine line: above it higher, below it lower
             p.setPen(QPen(colors.color(QPalette::Mid), 1.0, Qt::DotLine));
             p.drawLine(QPointF(0, yOf(0.0)), QPointF(totalWidth, yOf(0.0)));
         }
@@ -538,7 +538,7 @@ void WaveCanvas::paintEvent(QPaintEvent*)
         p.setBrush(Qt::NoBrush);
     }
 
-    // --- die Welle
+    // --- the wave
     const int waveTopY = waveTop();
     const int waveBottomY = waveBottom();
     const double center = (waveTopY + waveBottomY) / 2.0;
@@ -550,12 +550,12 @@ void WaveCanvas::paintEvent(QPaintEvent*)
     if (!m_image.peaks.empty() && ms > 0.0)
     {
         const QColor bright = colors.color(QPalette::Highlight);
-        // der Rest der Datei: deutlich zu sehen, aber matt — in hellem und dunklem Thema
+        // the rest of the file: clearly visible but dim — in the light and the dark theme
         QColor gray = colors.color(QPalette::WindowText);
         gray.setAlpha(80);
         for (int x = 0; x < totalWidth; ++x)
         {
-            // die Sekunden der Datei unter dieser Spalte
+            // the seconds of the file under this column
             const double s0 = stepOfX(x);
             const double s1 = stepOfX(x + 1);
             const double f0 = m_pattern.wave.start + (s0 - m_pattern.wave.offset) * filePerStep();
@@ -578,13 +578,13 @@ void WaveCanvas::paintEvent(QPaintEvent*)
         p.setPen(colors.color(QPalette::PlaceholderText));
         p.drawText(QRectF(0, waveTopY, totalWidth, waveBottomY - waveTopY), Qt::AlignCenter, tr("No file — choose one with Browse..."));
     }
-    // ausserhalb des Musters schraffiert: dort ist nichts zu hoeren
+    // hatched outside the pattern: nothing can be heard there
     const QBrush hatching(colors.color(QPalette::Mid), Qt::BDiagPattern);
     const double xStart = xFromStep(0.0);
     const double xEnd = xFromStep(all);
     if (xStart > 0.0) p.fillRect(QRectF(0, waveTopY, xStart, waveBottomY - waveTopY), hatching);
     if (xEnd < totalWidth) p.fillRect(QRectF(xEnd, waveTopY, totalWidth - xEnd, waveBottomY - waveTopY), hatching);
-    // die Kanten des Ausschnitts mit ihren Griffen
+    // the edges of the excerpt with their handles
     if (!m_pattern.wave.file.isEmpty() && ms > 0.0)
     {
         p.setPen(QPen(colors.color(QPalette::WindowText), 1.5));
@@ -596,10 +596,10 @@ void WaveCanvas::paintEvent(QPaintEvent*)
         if (end > 0.0) edge(xFromStep(stepOfFile(end)));
     }
 
-    // --- die Spur Autotune (Stufe 15i)
+    // --- the Autotune lane (stage 15i)
     drawAutotune(p, QRectF(0, waveBottomY, totalWidth, kAutotuneHeight));
 
-    // --- die Abspielmarke
+    // --- the playhead
     if (m_marker >= 0.0)
     {
         const double x = xFromStep(m_marker);
@@ -617,7 +617,7 @@ void WaveCanvas::drawAutotune(QPainter& p, const QRectF& lane)
     p.setPen(colors.color(QPalette::Midlight));
     p.drawLine(lane.topLeft(), lane.topRight());
     const double totalWidth = lane.width();
-    // die Halbtoene als feine Linien, je C mit Namen
+    // the semitones as fine lines, every C with its name
     for (int tone = m_lowestTone; tone <= m_highestTone; ++tone)
     {
         const double y = yOfMidi(tone);
@@ -637,7 +637,7 @@ void WaveCanvas::drawAutotune(QPainter& p, const QRectF& lane)
         p.restore();
         return;
     }
-    // die Zielnoten als Kaesten, einen Halbton hoch
+    // the target notes as boxes, one semitone high
     const double height = std::max(8.0, yOfMidi(0.0) - yOfMidi(1.0));
     const std::vector<AutotuneSection>& all = m_pattern.wave.autotune.sections;
     for (std::size_t i = 0; i < all.size(); ++i)
@@ -646,14 +646,14 @@ void WaveCanvas::drawAutotune(QPainter& p, const QRectF& lane)
         const QRectF box(QPointF(xOfFile(a.start), yOfMidi(a.targetPitch + a.targetCent / 100.0) - height / 2.0),
                             QPointF(xOfFile(a.end), yOfMidi(a.targetPitch + a.targetCent / 100.0) + height / 2.0));
         if (box.right() < 0.0 || box.left() > totalWidth) continue;
-        // hell gefuellt, damit die Kurven darin zu sehen bleiben; die Staerke als Deckkraft
+        // filled lightly so that the curves in them stay visible; the strength as opacity
         const bool selected = static_cast<int>(i) == m_note;
         QColor fillColor = colors.color(QPalette::Highlight);
         fillColor.setAlpha((selected ? 90 : 35) + static_cast<int>(50 * a.strength));
         p.fillRect(box, fillColor);
         p.setPen(QPen(colors.color(selected ? QPalette::WindowText : QPalette::Highlight), selected ? 2.0 : 1.0));
         p.drawRect(box);
-        // der Name ueber dem Kasten: im Kasten (ein Halbton hoch) waere er nicht zu lesen
+        // the name above the box: in the box (one semitone high) it could not be read
         if (box.width() > 40.0)
         {
             p.setPen(colors.color(selected ? QPalette::WindowText : QPalette::PlaceholderText));
@@ -668,13 +668,13 @@ void WaveCanvas::drawAutotune(QPainter& p, const QRectF& lane)
         p.restore();
         return;
     }
-    // gemessen, aber nichts gesungen: Zielnoten taeten nichts — das sagen, statt still zu bleiben
+    // measured, but nothing sung: target notes would do nothing — say so instead of staying silent
     if (!sungInExcerpt())
     {
         p.setPen(colors.color(QPalette::WindowText));
         p.drawText(lane.adjusted(40, 0, 0, 0), Qt::AlignVCenter | Qt::AlignLeft, noSingingText());
     }
-    // die gesungene Tonhoehe gestrichelt, die korrigierte fein darueber
+    // the sung pitch dashed, the corrected one fine above it
     const std::vector<double> correction = autotuneCorrection(all, m_contour);
     QPainterPath sung;
     QPainterPath corrected;
@@ -716,7 +716,7 @@ void WaveCanvas::mousePressEvent(QMouseEvent* event)
     m_dragStep = stepOfX(place.x());
     if (place.y() >= autotuneTop())
     {
-        // Stufe 15i: eine Zielnote waehlen, teilen, ziehen — oder eine neue aufziehen
+        // Stage 15i: select, divide, drag a target note — or draw a new one
         if (stepMs() <= 0.0 || m_pattern.wave.file.isEmpty()) return;
         int note = -1;
         m_drag = noteHandleAt(place, &note);
@@ -749,7 +749,7 @@ void WaveCanvas::mousePressEvent(QMouseEvent* event)
     }
     if (place.y() < waveTop())
     {
-        // eine Spur: einen Punkt greifen — oder einen setzen und weiterziehen
+        // a lane: grab a point — or set one and keep dragging
         m_lane = laneAt(place.y());
         m_point = lanePointAt(place, m_lane);
         if (m_point < 0)
@@ -758,7 +758,7 @@ void WaveCanvas::mousePressEvent(QMouseEvent* event)
             const bool fine = (event->modifiers() & Qt::ShiftModifier) != 0;
             double position = std::clamp(free ? m_dragStep : std::round(m_dragStep), 0.0, steps());
             std::vector<LanePoint>& points = m_pattern.timeLanes.from(m_lane);
-            // je Stelle ein Punkt: der neue ersetzt den dort
+            // one point per position: the new one replaces the one there
             points.erase(std::remove_if(points.begin(), points.end(), [position](const LanePoint& p) { return p.position == position; }),
                          points.end());
             const auto slot = std::lower_bound(points.begin(), points.end(), position,
@@ -806,7 +806,7 @@ void WaveCanvas::mouseReleaseEvent(QMouseEvent* event)
         case Drag::NoteEnd: notify(tr("Trim note")); break;
         case Drag::NewNote:
         {
-            // ohne Laenge (ein Klick auf freie Flaeche): keine Note, keine Wahl
+            // without a length (a click on a free area): no note, no selection
             std::vector<AutotuneSection>& all = m_pattern.wave.autotune.sections;
             if (m_note >= 0 && m_note < static_cast<int>(all.size()) &&
                 all[static_cast<std::size_t>(m_note)].end - all[static_cast<std::size_t>(m_note)].start < kNoteMin)
@@ -841,7 +841,7 @@ void WaveCanvas::dragNote(QPoint place, bool fine)
             const double tone = midiOfY(place.y()) - m_dragMidi;
             if (fine)
             {
-                // in Cent: der Ton nimmt auf, was ueber einen halben Halbton hinausgeht
+                // in cents: the tone absorbs what goes beyond half a semitone
                 const auto cent = old.targetPitch * 100 + old.targetCent + static_cast<int>(std::lround(tone * 100.0));
                 a.targetPitch = static_cast<int>(std::lround(cent / 100.0));
                 a.targetCent = cent - 100 * a.targetPitch;
@@ -870,7 +870,7 @@ void WaveCanvas::mouseDoubleClickEvent(QMouseEvent* event)
     const QPoint place = event->position().toPoint();
     if (place.y() >= autotuneTop())
     {
-        // Stufe 15i: ein Doppelklick auf eine Zielnote nimmt sie weg
+        // Stage 15i: a double click on a target note removes it
         const int note = noteAt(place);
         if (note < 0) return QWidget::mouseDoubleClickEvent(event);
         m_drag = Drag::None;
@@ -887,7 +887,7 @@ void WaveCanvas::mouseDoubleClickEvent(QMouseEvent* event)
     m_drag = Drag::None;
     m_before = m_pattern;
     std::vector<LanePoint>& points = m_pattern.timeLanes.from(lane);
-    // der erste Klick des Doppelklicks hat ihn gegriffen; der Doppelklick nimmt ihn weg
+    // the first click of the double click grabbed it; the double click removes it
     points.erase(points.begin() + point);
     notify(tr("Delete point"));
 }
@@ -936,7 +936,7 @@ void WaveCanvas::noteMenu(QContextMenuEvent* event)
 
 void WaveCanvas::keyPressEvent(QKeyEvent* event)
 {
-    // Stufe 15i: Entf nimmt die gewaehlte Zielnote weg
+    // Stage 15i: Del removes the selected target note
     if ((event->key() == Qt::Key_Delete || event->key() == Qt::Key_Backspace) && m_note >= 0)
     {
         m_before = m_pattern;
@@ -988,7 +988,7 @@ void WaveCanvas::wheelEvent(QWheelEvent* event)
     const double steps = event->angleDelta().y() / 120.0;
     if ((event->modifiers() & Qt::ControlModifier) != 0)
     {
-        // Ctrl+Rad: die Zeit um die Stelle unter der Maus (wie in den anderen Editoren)
+        // Ctrl+wheel: the time around the position under the mouse (as in the other editors)
         const double below = stepOfX(event->position().x());
         setStepWidth(m_stepWidth * std::pow(1.25, steps));
         setRoll(below - event->position().x() / m_stepWidth);
@@ -1034,7 +1034,7 @@ bool WaveCanvas::event(QEvent* event)
             case Drag::End: text = tr("End of the section: %1 s in the file — drag").arg(excerptEnd(), 0, 'f', 3); break;
             case Drag::Placement: text = tr("Drag to move the wave in steps (Shift: in fractions of a step)"); break;
             case Drag::None:
-            case Drag::Point:  // griffBei liefert diese nie
+            case Drag::Point:  // handleAt never returns this one
             case Drag::Note:
             case Drag::NoteStart:
             case Drag::NoteEnd:
@@ -1067,19 +1067,19 @@ void WaveCanvas::resizeEvent(QResizeEvent* event)
 
 void WaveCanvas::dragWave(QPoint place, bool free)
 {
-    const double perStep = filePerStep();  // mit Follow tempo gedehnt (15j)
+    const double perStep = filePerStep();  // stretched with Follow tempo (15j)
     if (perStep <= 0.0) return;
     const double step = stepOfX(place.x());
     WaveSpec& w = m_pattern.wave;
     const WaveSpec& old = m_before.wave;
-    // die Sekunde der Datei unter der Maus, wie das Muster vor dem Zug lag
+    // the second of the file under the mouse, as the pattern lay before the drag
     const double seconds = old.start + (step - old.offset) * perStep;
     const double end = old.end > 0.0 ? old.end : (m_image.seconds > 0.0 ? m_image.seconds : 0.0);
     switch (m_drag)
     {
         case Drag::Start:
         {
-            // der Ton bleibt, wo er ist: mit dem Anfang rueckt die Lage
+            // the tone stays where it is: the placement moves with the start
             const double to = end > 0.0 ? end - kExcerptMin : seconds;
             const double fresh = std::clamp(seconds, 0.0, std::max(0.0, to));
             w.start = fresh;
@@ -1089,14 +1089,14 @@ void WaveCanvas::dragWave(QPoint place, bool free)
         case Drag::End:
         {
             double fresh = std::max(seconds, old.start + kExcerptMin);
-            if (m_image.seconds > 0.0 && fresh >= m_image.seconds) fresh = 0.0;  // bis zum Ende der Datei
+            if (m_image.seconds > 0.0 && fresh >= m_image.seconds) fresh = 0.0;  // to the end of the file
             w.end = fresh;
             break;
         }
         case Drag::Placement:
         {
             double fresh = old.offset + (step - m_dragStep);
-            if (!free) fresh = std::round(fresh);  // rastet in Schritten, mit Shift Bruchteile
+            if (!free) fresh = std::round(fresh);  // snaps to steps, fractions with Shift
             w.offset = std::clamp(fresh, -steps(), steps());
             break;
         }
@@ -1110,7 +1110,7 @@ void WaveCanvas::dragLanePoint(QPoint place, bool free, bool fine)
     std::vector<LanePoint>& points = m_pattern.timeLanes.from(m_lane);
     if (m_point < 0 || m_point >= static_cast<int>(points.size())) return;
     const auto i = static_cast<std::size_t>(m_point);
-    // zwischen seinen Nachbarn, im Muster
+    // between its neighbors, inside the pattern
     const double left = i > 0 ? points[i - 1].position : 0.0;
     const double right = i + 1 < points.size() ? points[i + 1].position : steps();
     const double raw = stepOfX(place.x());
@@ -1122,10 +1122,10 @@ void WaveCanvas::dragLanePoint(QPoint place, bool free, bool fine)
 
 void WaveCanvas::notify(const QString& was)
 {
-    // je Stelle ein Punkt, in den Grenzen — wie `richte` es hielte
+    // one point per position, within the limits — as `sanitize` would keep it
     for (const ControlLane lane : kCanvasLanes)
         sanitizePoints(m_pattern.timeLanes.from(lane), laneMin(lane), laneMax(lane), steps());
-    // die Zielnoten gerichtet; die gewaehlte bleibt gewaehlt, auch wenn sie den Platz wechselt
+    // the target notes sanitized; the selected one stays selected even if it changes its slot
     std::vector<AutotuneSection>& all = m_pattern.wave.autotune.sections;
     const std::optional<AutotuneSection> selected =
         m_note >= 0 && m_note < static_cast<int>(all.size()) ? std::optional(all[static_cast<std::size_t>(m_note)]) : std::nullopt;
@@ -1139,7 +1139,7 @@ void WaveCanvas::notify(const QString& was)
                 fresh = static_cast<int>(i);
                 break;
             }
-        m_note = -2;  // erzwingt die Meldung, auch wenn der Platz gleich bleibt
+        m_note = -2;  // forces the report even if the slot stays the same
         selectNote(fresh);
     }
     if (m_pattern == m_before) return;
@@ -1147,15 +1147,15 @@ void WaveCanvas::notify(const QString& was)
     Q_EMIT changed(m_pattern, was);
 }
 
-// --- das Fenster ------------------------------------------------------------------------
+// --- the window ------------------------------------------------------------------------
 
-/// Stufe 15i: der Thread schreibt `verlauf` und setzt danach `fertig`; gelesen wird erst nach
-/// `join` (wie die Messung im Instrument-Creator, CR1 a).
+/// Stage 15i: the thread writes `contour` and then sets `done`; it is only read after
+/// `join` (like the measurement in the Instrument Creator, CR1 a).
 struct WaveEditor::Measurement
 {
     std::thread thread;
     std::atomic<bool> done{false};
-    QString status;  ///< fuer welche Datei und welchen Stand
+    QString status;  ///< for which file and which status
     std::optional<PitchContour> contour;
 };
 
@@ -1167,7 +1167,7 @@ WaveEditor::WaveEditor(QWidget* parent) : QWidget(parent, Qt::Window)
 
 WaveEditor::~WaveEditor()
 {
-    // eine Messung laesst sich nicht abbrechen; was sie misst, ist danach gemerkt
+    // a measurement cannot be cancelled; what it measures is remembered afterwards
     if (m_measurement != nullptr && m_measurement->thread.joinable()) m_measurement->thread.join();
 }
 
@@ -1221,7 +1221,7 @@ void WaveEditor::setupUI()
     header->addWidget(m_peak);
     outer->addLayout(header);
 
-    // --- Zeile Datei
+    // --- File row
     auto* file = new QHBoxLayout;
     m_file = new QLabel(this);
     m_file->setObjectName(QStringLiteral("waveFile"));
@@ -1290,7 +1290,7 @@ void WaveEditor::setupUI()
     file->addStretch(1);
     outer->addLayout(file);
 
-    // --- Zeile Tempo
+    // --- Tempo row
     auto* tempo = new QHBoxLayout;
     m_reference = new QDoubleSpinBox(this);
     m_reference->setObjectName(QStringLiteral("waveReferenceTempo"));
@@ -1328,18 +1328,18 @@ void WaveEditor::setupUI()
     tempo->addStretch(1);
     outer->addLayout(tempo);
 
-    // --- Zeile Raster: das Raster des Loops, ohne Swing offset (RS1-1 a)
+    // --- Grid row: the grid of the loop, without Swing offset (RS1-1 a)
     m_gridRow = new GridRow(QStringLiteral("wave"), this, false);
     outer->addWidget(m_gridRow);
 
-    // --- die Flaeche mit ihrem Rollbalken
+    // --- the canvas with its scroll bar
     m_canvas = new WaveCanvas(this);
     m_rollX = new QScrollBar(Qt::Horizontal, this);
     m_rollX->setObjectName(QStringLiteral("waveScroll"));
     outer->addWidget(m_canvas, 1);
     outer->addWidget(m_rollX);
 
-    // --- Zeile Autotune (Stufe 15i, SK15-1 a): unter der Flaeche
+    // --- Autotune row (stage 15i, SK15-1 a): below the canvas
     auto* autotune = new QHBoxLayout;
     m_rootNote = new QComboBox(this);
     m_rootNote->setObjectName(QStringLiteral("waveKey"));
@@ -1436,7 +1436,7 @@ void WaveEditor::setupUI()
                                                           tr("Audio (*.wav *.mp3 *.flac *.ogg);;All files (*)"));
         if (filePath.isEmpty()) return;
         settings.setValue(QLatin1String(kFolder), QFileInfo(filePath).absolutePath());
-        // WV2 a: dieselbe Frage wie bei einer Sample-Schicht (S2 a), mit demselben Merker
+        // WV2 a: the same prompt as for a sample layer (S2 a), with the same flag
         const SampleCopy choice = selectSampleCopy(this, filePath, tr("Without a copy the pattern names the file at"),
                                                    QStringLiteral("waveSampleCopyDialog"));
         if (choice == SampleCopy::Ask) return;
@@ -1464,7 +1464,7 @@ void WaveEditor::setupUI()
     connect(m_useVoice, &QPushButton::clicked, this, [this] { setPitchKind(PitchKind::Voice); });
     connect(m_canvas, &WaveCanvas::scaleChanged, this, &WaveEditor::fitScrollBars);
     connect(m_rollX, &QScrollBar::valueChanged, this, [this](int value) {
-        m_canvas->setRoll(value / 100.0);  // der Balken zaehlt in Hundertsteln eines Schritts
+        m_canvas->setRoll(value / 100.0);  // the bar counts in hundredths of a step
     });
 
     resize(1100, 600);
@@ -1509,7 +1509,7 @@ bool WaveEditor::openSampleEdit(bool showWindow)
         connect(m_recording, &RecordingWindow::saved, this,
                 [this](const QString& soundRef, double trimmedFrontMs) { takeEdited(soundRef, trimmedFrontMs); });
     }
-    // die Engine, wie sie jetzt ist — sie kann seit dem letzten Mal eine andere sein
+    // the engine as it is now — it may be a different one since the last time
     m_recording->setEngine(m_engineProvider ? m_engineProvider() : nullptr);
     m_edited = m->wave.file;
     m_recording->edit(m_edited, std::move(stereo), kSampleRate);
@@ -1526,13 +1526,13 @@ void WaveEditor::takeEdited(const QString& soundRef, double trimmedFrontMs)
 {
     const Pattern* m = basis();
     if (m == nullptr) return;
-    // die Datei ist neu geschrieben: Bild und Klang neu
+    // the file has been rewritten: image and sound anew
     m_imageSource.clear();
     if (soundRef != m->wave.file)
-        setFile(soundRef);  // Save as...: das Muster nennt die neue Datei
+        setFile(soundRef);  // Save as...: the pattern refers to the new file
     else if (trimmedFrontMs > 0.0 && soundRef == m_edited)
     {
-        // vorn weggeschnitten: der Ausschnitt rueckt mit, der Ton bleibt, wo er ist
+        // cut off at the front: the excerpt moves along, the tone stays where it is
         const double path = trimmedFrontMs / 1000.0;
         (void)change(tr("Edit sample"), [path](Pattern& pattern) {
             pattern.wave.start = std::max(0.0, pattern.wave.start - path);
@@ -1616,7 +1616,7 @@ void WaveEditor::loadImage()
     const Pattern* target = basis();
     const QString file = target != nullptr ? soundFile(target->wave.file) : QString();
     const QFileInfo info(file);
-    // je Datei und Stand einmal dekodiert
+    // decoded once per file and status
     const QString status = file.isEmpty() || !info.isFile()
                               ? file
                               : file + QLatin1Char('|') + QString::number(info.size()) + QLatin1Char('|') +
@@ -1641,7 +1641,7 @@ void WaveEditor::startPitch(const QString& file, const QString& status)
     if (m_measurement != nullptr)
     {
         showAutotune();
-        return;  // laeuft: danach sieht `sieheNachTonhoehe`, ob es noch die Datei ist
+        return;  // running: afterwards `pollPitch` checks whether it is still the file
     }
     m_measurement = std::make_unique<Measurement>();
     Measurement* measurement = m_measurement.get();
@@ -1668,7 +1668,7 @@ void WaveEditor::pollPitch()
         showAutotune();
         return;
     }
-    // inzwischen eine andere Datei: die, wie sie jetzt ist
+    // a different file in the meantime: that one, as it is now
     const QString now = m_contourSource;
     m_contourSource.clear();
     const Pattern* target = basis();
@@ -1779,7 +1779,7 @@ bool WaveEditor::detectNotes()
     const Pattern* target = basis();
     const PitchContour& contour = m_canvas->contour();
     if (target == nullptr || contour.hz.empty()) return false;
-    // der Bereich: der Ausschnitt — oder die Zeit der gewaehlten Note
+    // the range: the excerpt — or the time of the selected note
     double from = target->wave.start;
     double to = m_canvas->excerptEnd() > 0.0 ? m_canvas->excerptEnd() : 1e9;
     const int note = m_canvas->selectedNote();
@@ -1792,7 +1792,7 @@ bool WaveEditor::detectNotes()
     const NoteDetection found = lumi::loop::detectNotes(contour, target->wave.autotune, from, to);
     if (found.sections.empty())
     {
-        // nichts ersetzen, aber sagen, warum nichts geschieht
+        // replace nothing, but say why nothing happens
         m_autotuneHint->setText(m_canvas->sungBetween(from, to) ? tr("No notes found — the sung parts are too short")
                                                                          : tr("No notes found — nothing sung in this section"));
         return false;
@@ -1921,7 +1921,7 @@ bool WaveEditor::change(const QString& was, const std::function<void(Pattern&)>&
     fresh.sanitize();
     if (fresh == m_loop)
     {
-        showAll();  // die Felder stehen wieder, wie das Muster ist
+        showAll();  // the fields again show what the pattern holds
         return false;
     }
     Q_EMIT edited(fresh, was);
@@ -1989,7 +1989,7 @@ void WaveEditor::showEvent(QShowEvent* event)
     QWidget::showEvent(event);
     if (m_shown) return;
     m_shown = true;
-    m_canvas->fitTo();  // beim ersten Zeigen: das ganze Muster
+    m_canvas->fitTo();  // when shown for the first time: the whole pattern
 }
 
 void WaveEditor::hideEvent(QHideEvent* event)

@@ -1,16 +1,18 @@
 /**
- * @file KernKurvenEditor.hpp
- * @brief Loop: eine Kurve ueber die Tastatur bearbeiten — Stuetzpunkte und eigene Werte einzelner Tasten
- *        (Instrumente_IC_Konzept.md §6a Punkt 5, CK2 a; Spielweisen_Konzept.md UF12 a, HA1 a; Stufe 31g)
+ * @file CoreCurveEditor.hpp
+ * @brief Loop: edit a curve over the keyboard — support points and own values of single keys
+ *        (Instrumente_IC_Konzept.md §6a item 5, CK2 a; Spielweisen_Konzept.md UF12 a, HA1 a; stage 31g)
  *
- * Das Feld zeigt die Kurve ueber den Tastenumfang des Instruments, auf der Skala der Tafel (linear oder logarithmisch).
- * - **Ziehen** an einem Stuetzpunkt (rund) bewegt ihn: waagrecht bis neben seinen Nachbarn, senkrecht in den Grenzen der
- *   Tafel; mit Shift nur den Wert. Ziehen am eigenen Wert einer Taste (Raute) bewegt nur ihren Wert.
- * - **Doppelklick** neben einem Punkt legt dort einen Stuetzpunkt an.
- * - **Rechtsklick** auf eine Taste: ihr einen eigenen Wert geben oder nehmen; auf einem Stuetzpunkt: ihn entfernen.
+ * The field shows the curve over the key range of the instrument, on the scale of the parameter table (linear or
+ * logarithmic).
+ * - **Dragging** a support point (round) moves it: horizontally up to next to its neighbours, vertically within the
+ *   limits of the parameter table; with Shift only the value. Dragging the own value of a key (diamond) moves only its
+ *   value.
+ * - **Double click** next to a point creates a support point there.
+ * - **Right click** on a key: give it an own value or take it away; on a support point: remove it.
  *
- * Gemeldet wird erst beim Loslassen: jede Aenderung rechnet im Creator Bilder und Pegel neu.
- * Stuetzpunkte ausserhalb des Umfangs bleiben, wie sie sind (KL4-1 a). Kein Ton, keine Audio-Engine.
+ * Reporting happens only on release: every change recomputes images and level in the creator.
+ * Support points outside the key range stay as they are (KL4-1 a). No audio, no audio engine.
  */
 #pragma once
 
@@ -28,19 +30,19 @@ class CoreCurveEditor : public QWidget
     Q_OBJECT
 
 public:
-    /// So nah (in Pixeln) greift der Zeiger einen Punkt.
+    /// How close (in pixels) the cursor grabs a point.
     static constexpr double kHandleReach = 10.0;
 
-    /// Was das Feld zeigt.
+    /// What the field shows.
     struct Spec
     {
         QString unit;
-        double from = 0.0;  ///< Grenzen eines Punkts nach der Tafel
+        double from = 0.0;  ///< Limits of a point according to the parameter table
         double to = 1.0;
         core_models::Scale scale = core_models::Scale::Linear;
-        int noteMin = 21;  ///< der Tastenumfang des Instruments
+        int noteMin = 21;  ///< the key range of the instrument
         int noteMax = 108;
-        bool editable = true;  ///< false: gestimmte Werte, nur zum Ansehen
+        bool editable = true;  ///< false: tuned values, for viewing only
 
         [[nodiscard]] bool operator==(const Spec&) const = default;
     };
@@ -48,24 +50,24 @@ public:
     explicit CoreCurveEditor(QWidget* parent = nullptr);
 
     void set(const core_models::Curve& curve, const Spec& spec);
-    /// Die Kurve, wie sie gezeichnet ist (waehrend eines Zugs die gezogene).
+    /// The curve as drawn (during a drag the dragged one).
     [[nodiscard]] const core_models::Curve& curve() const { return m_curve; }
 
-    /// CK2 a: eine zweite Kurve blass dahinter, zum Vergleich der Form — auf ihrer eigenen Skala ueber die Hoehe des Felds;
-    /// ohne Punkte keine.
+    /// CK2 a: a second curve pale behind it, for comparing the shape — on its own scale over the height of the field;
+    /// none without points.
     void setComparison(const core_models::Curve& curve, core_models::Scale scale, const QString& title);
     [[nodiscard]] const core_models::Curve& comparison() const { return m_comparison; }
 
-    /// Wo eine Taste und ein Wert im Feld liegen, und zurueck (auch fuer Tests).
+    /// Where a key and a value lie in the field, and back (also for tests).
     [[nodiscard]] QPointF placeOf(int note, double value) const;
     [[nodiscard]] int noteAn(double x) const;
     [[nodiscard]] double valueAtPlace(double y) const;
 
-    /// Ein Stuetzpunkt an dieser Taste (traegt sie schon einen, bekommt er den Wert). false = nicht bearbeitbar.
+    /// A support point at this key (if it already carries one, that one gets the value). false = not editable.
     bool insertPoint(int note, double value);
-    /// Den Stuetzpunkt entfernen; der letzte bleibt (false).
+    /// Remove the support point; the last one stays (false).
     bool removePoint(int note);
-    /// Der Taste einen eigenen Wert geben oder nehmen.
+    /// Give the key an own value or take it away.
     bool setOwn(int note, double value);
     bool removeOwn(int note);
 
@@ -73,7 +75,7 @@ public:
     [[nodiscard]] QSize minimumSizeHint() const override { return {260, 150}; }
 
 Q_SIGNALS:
-    /// Die Kurve ist geaendert (nach dem Loslassen).
+    /// The curve has changed (after release).
     void curveChanged(const lumi::core_models::Curve& curve);
 
 protected:
@@ -89,11 +91,11 @@ private:
     struct Handle
     {
         bool own = false;
-        int note = -1;  ///< −1 = nichts
+        int note = -1;  ///< −1 = nothing
     };
     [[nodiscard]] Handle handleAt(QPointF wo) const;
     [[nodiscard]] QRectF field() const;
-    /// Der gezeigte Bereich der Werte: um die Kurve, mit Luft zum Ziehen, in den Grenzen der Tafel.
+    /// The range of values shown: around the curve, with room for dragging, within the limits of the parameter table.
     void measureRange();
     void notify();
     void askValue(int note, bool own);
@@ -107,7 +109,7 @@ private:
     double m_top = 1.0;
     Handle m_drag;
     bool m_moved = false;
-    int m_cursor = -1;  ///< die Taste unter dem Zeiger, −1 = keine
+    int m_cursor = -1;  ///< the key under the cursor, −1 = none
 };
 
 }  // namespace lumi::loop

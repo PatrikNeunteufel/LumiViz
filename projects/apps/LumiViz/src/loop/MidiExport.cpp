@@ -1,6 +1,6 @@
 /**
  * @file MidiExport.cpp
- * @brief Loop: einen Loop oder einen Kanal als MIDI-Datei (Stufe 35f)
+ * @brief Loop: a loop or a channel as a MIDI file (stage 35f)
  */
 #include "loop/MidiExport.hpp"
 
@@ -26,12 +26,12 @@ namespace lumi::loop::midi
 namespace
 {
 
-/// Die MIDI-Kanaele fuer Instrumente, ab 0 gezaehlt: alle ausser dem des Schlagzeugs (ME2 a).
+/// The MIDI channels for instruments, counted from 0: all except the drum channel (ME2 a).
 constexpr std::array<int, 15> kInstrumentChannels{0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15};
-/// Eine Linie wird je Achtel eines Schlags abgetastet: der Import liest Werte, die dichter als ein Viertel eines Schlags
-/// folgen, als Linie (`kBewegungSchlaege` in MidiLoop.cpp).
+/// A line is sampled every eighth of a beat: the import reads values that follow each other more closely than a quarter
+/// of a beat as a line (`kMotionBeats` in MidiLoop.cpp).
 constexpr double kSamplingBeats = 0.125;
-/// So weit vor einer Stelle (in Schritten) gilt der Wert von links.
+/// This far before a position (in steps) the value from the left applies.
 constexpr double kLeft = 1e-7;
 constexpr double kSame = 1e-12;
 
@@ -49,14 +49,14 @@ enum Controller : int
     kRpnCoarse = 101,
 };
 
-/// Freie Tasten nach General MIDI fuer Spuren ohne eigene Rolle (Percussion), in dieser Folge.
+/// Free keys according to General MIDI for tracks without a role of their own (percussion), in this order.
 constexpr std::array<int, 26> kPercKeys{54, 56, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70,
                                           71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 58, 34};
 
-/// Was der Export von einem Instrument wissen muss.
+/// What the export needs to know about an instrument.
 struct Specs
 {
-    double range = kPitchSemitonesMax;  ///< *Pitch range*; 0 = Pitch wirkt nicht. Nicht gefunden: die ganze Spur
+    double range = kPitchSemitonesMax;  ///< *Pitch range*; 0 = pitch has no effect. Not found: the whole lane
     int program = 0;
 };
 
@@ -82,8 +82,8 @@ int strengthOf(double loudness)
     return std::clamp(static_cast<int>(std::lround(127.0 * std::sqrt(std::max(0.0, loudness)))), 1, 127);
 }
 
-/// Werte einer Linie `f` ueber [0, `laenge`) Schritte: an jeder Stuetzstelle ein Wert, dazwischen — wo sich etwas aendert —
-/// je `raster` einer; vor einem Sprung zuerst der Wert von links (so liest der Import einen Sprung, keine Linie).
+/// Values of a line `f` over [0, `length`) steps: one value at every node, between them — where something changes — one per
+/// `grid`; before a jump first the value from the left (that way the import reads a jump, not a line).
 std::vector<LanePoint> sampleCurve(const std::function<double(double)>& f, std::vector<double> positions, double length, double grid)
 {
     positions.push_back(0.0);
@@ -118,19 +118,19 @@ std::vector<LanePoint> sampleCurve(const std::function<double(double)>& f, std::
     return out;
 }
 
-/// Was ein Kanal des Loops beitraegt.
+/// What a channel of the loop contributes.
 struct Contribution
 {
-    std::vector<MidiNote> notes;     ///< auf seinem MIDI-Kanal
-    std::vector<MidiNote> beats;  ///< auf Kanal 10
+    std::vector<MidiNote> notes;     ///< on its MIDI channel
+    std::vector<MidiNote> beats;  ///< on channel 10
     std::vector<MidiValue> control;
     std::vector<MidiValue> bend;
     std::vector<MidiValue> programme;
-    QString instrument;  ///< das erste
-    QString kit;         ///< das erste
+    QString instrument;  ///< the first one
+    QString kit;         ///< the first one
 };
 
-/// Eine Spur der Datei: ein Kanal des Loops.
+/// A track of the file: a channel of the loop.
 struct Output
 {
     QString name;
@@ -138,15 +138,15 @@ struct Output
     Contribution contribution;
 };
 
-/// Zu jeder Taste die Note davor nicht laenger als bis zu ihrem Anfang; zwei an derselben Stelle: die lautere bleibt
-/// (wie der Import). So liest `liesMidi` jede Note zurueck, wie sie geschrieben wurde.
+/// For every key the previous note no longer than up to its start; of two at the same position the louder one stays (like
+/// the import). That way `readMidi` reads every note back as it was written.
 void untangle(std::vector<MidiNote>& notes)
 {
     std::stable_sort(notes.begin(), notes.end(), [](const MidiNote& x, const MidiNote& y) {
         return x.start != y.start ? x.start < y.start : x.height < y.height;
     });
     std::vector<MidiNote> out;
-    std::map<int, std::size_t> last;  // Taste -> Stelle in `aus`
+    std::map<int, std::size_t> last;  // key -> position in `out`
     for (MidiNote n : notes)
     {
         n.end = std::max(n.end, n.start + 1);
@@ -200,7 +200,7 @@ MidiExport alsMidi(const Loop& loop, const QString& title, std::optional<int> on
     d.timeSignatures = {{0, std::max(1, loop.beatsPerBar), 4}};
 
     const auto tickAtStep = [&](double step) { return static_cast<std::int64_t>(std::llround(step * ticksPerStep)); };
-    // je Schritt laeuft die Datei mit dem mittleren Tempo des Schritts: innerhalb eines Schritts ist die Zeit linear in Ticks
+    // per step the file runs at the mean tempo of the step: within a step time is linear in ticks
     const auto tickAtMs = [&](double ms) {
         const double k = std::floor(axis.stepAtMs(ms));
         const double a = axis.msAt(k);
@@ -219,7 +219,7 @@ MidiExport alsMidi(const Loop& loop, const QString& title, std::optional<int> on
         const Channel& channel = loop.channels[channelIndex];
         if (onlyChannel ? static_cast<int>(channelIndex) != *onlyChannel : !channel.an) continue;
         Contribution b;
-        // welche Verlaeufe der Kanal traegt: nur die, die eines seiner Muster setzt
+        // which contours the channel carries: only those set by one of its patterns
         bool withSustain = false;
         bool withSostenuto = false;
         bool withExpression = false;
@@ -238,8 +238,8 @@ MidiExport alsMidi(const Loop& loop, const QString& title, std::optional<int> on
                 withUna = withUna || (s.art == QLatin1String(kLaneUnaCorda) && !s.points.empty());
         }
 
-        // Drum-Spuren auf Tasten: zuerst nach der Rolle, dann nach dem Namen der Taste, sonst eine freie
-        std::map<std::pair<QString, std::size_t>, int> keyOf;  // (Muster, Spur) -> Taste
+        // drum tracks to keys: first by role, then by the name of the key, otherwise a free one
+        std::map<std::pair<QString, std::size_t>, int> keyOf;  // (pattern, track) -> key
         std::set<int> taken;
         const auto keyFor = [&](const Pattern& pattern, std::size_t s) {
             const auto [place, fresh] = keyOf.try_emplace({pattern.name, s}, -1);
@@ -249,8 +249,8 @@ MidiExport alsMidi(const Loop& loop, const QString& title, std::optional<int> on
             if (!role)
                 if (const QString art = guessRoleKind(lane); !art.isEmpty()) role = Role{art, 1};
             int key = -1;
-            // der Name der Taste (so nennt der Import seine Spuren), dann eine freie Taste mit dieser Rolle, dann mit ihrer
-            // Art (Percussion hat keine eigene), sonst eine freie fuer Percussion
+            // the name of the key (that is how the import names its tracks), then a free key with this role, then with
+            // its kind (percussion has none of its own), otherwise a free one for percussion
             for (int t = 35; key < 0 && t <= 81; ++t)
                 if (drumName(t) == lane.name && !taken.contains(t)) key = t;
             for (int t = 35; role && role->art != QLatin1String("perc") && t <= 81 && key < 0; ++t)
@@ -266,7 +266,7 @@ MidiExport alsMidi(const Loop& loop, const QString& title, std::optional<int> on
         };
 
         QString currentInstrument;
-        double currentPan = 2.0;  // keins
+        double currentPan = 2.0;  // none
         for (const LoopClip& clip : channel.clips)
         {
             const Pattern* pattern = loop.findPattern(clip.pattern);
@@ -304,7 +304,7 @@ MidiExport alsMidi(const Loop& loop, const QString& title, std::optional<int> on
                             const double value = row[static_cast<std::size_t>(i)];
                             if (value <= 0.0) continue;
                             const double step = before + i;
-                            // die Kurve Expression des Clips wirkt am Schlagzeug als Pegel e² (SK9 a): in die Staerke
+                            // the Expression curve of the clip acts on drums as level e² (SK9 a): into the strength
                             const double e = curveAt(clip.expression, (step - clipStep) / perBar, 1.0);
                             const double loudness = value * e * e;
                             if (loudness <= 0.0) continue;
@@ -318,7 +318,7 @@ MidiExport alsMidi(const Loop& loop, const QString& title, std::optional<int> on
                 continue;
             }
 
-            // --- ein Instrument
+            // --- an instrument
             if (pattern->muted) continue;
             const std::int64_t clipTick = tickAtStep(clipStep);
             const Specs& specs = specsOf(remembered, pattern->instrument);
@@ -330,7 +330,7 @@ MidiExport alsMidi(const Loop& loop, const QString& title, std::optional<int> on
                 b.programme.push_back({tick, 0, specs.program});
                 if (withPitch && specs.range > 0.0)
                 {
-                    // RPN 0: die Reichweite des Pitch Bend in Halbtoenen und Cent, danach RPN „keiner“
+                    // RPN 0: the range of the pitch bend in semitones and cents, then RPN "none"
                     const int semitones = static_cast<int>(std::floor(specs.range));
                     const int cent = static_cast<int>(std::lround((specs.range - semitones) * 100.0));
                     for (const auto& [number, value] : std::array<std::pair<int, int>, 6>{
@@ -371,7 +371,7 @@ MidiExport alsMidi(const Loop& loop, const QString& title, std::optional<int> on
                 }
             }
 
-            // die Verlaeufe ueber den ganzen Clip, alle Wiederholungen
+            // the contours over the whole clip, all repeats
             const double length = patternSteps * times;
             const auto inPattern = [patternSteps](double x) { return std::fmod(x, patternSteps); };
             std::vector<double> starts;
@@ -403,7 +403,7 @@ MidiExport alsMidi(const Loop& loop, const QString& title, std::optional<int> on
                 }, true);
             if (withExpression)
             {
-                // die Spur des Musters mal die Kurve am Clip (in Takten ab dem Anfang des Clips)
+                // the lane of the pattern times the curve of the clip (in bars from the start of the clip)
                 const std::vector<LanePoint>& points = z.from(ControlLane::Expression);
                 const auto f = [&](double x) { return curveAt(points, inPattern(x), 1.0) * curveAt(clip.expression, x / perBar, 1.0); };
                 std::vector<double> positions = positionsOf(points);
@@ -413,7 +413,7 @@ MidiExport alsMidi(const Loop& loop, const QString& title, std::optional<int> on
             }
             if (withUna)
             {
-                // ein Schalter: je Wiederholung der Wert am Anfang, dann jeder Punkt
+                // a switch: per repeat the value at the start, then every point
                 const auto una = std::find_if(z.switchControl.begin(), z.switchControl.end(),
                                               [](const SwitchLane& s) { return s.art == QLatin1String(kLaneUnaCorda); });
                 static const std::vector<LanePoint> kNone;
@@ -432,7 +432,8 @@ MidiExport alsMidi(const Loop& loop, const QString& title, std::optional<int> on
         lanes.push_back({channel.name, channel.gainDb, std::move(b)});
     }
 
-    // der Fader als Volume (ME3 a): 0 dB ist 127 — liegt ein Kanal darueber, steht der lauteste auf 127 (40 · lg wie Expression)
+    // the fader as volume (ME3 a): 0 dB is 127 — if a channel is above that, the loudest is at 127 (40 · lg like
+    // expression)
     double loudest = 0.0;
     for (const Output& lane : lanes) loudest = std::max(loudest, lane.gainDb);
 
@@ -488,7 +489,7 @@ MidiExport alsMidi(const Loop& loop, const QString& title, std::optional<int> on
     for (const MidiVoice& s : d.voices)
         for (const MidiNote& n : s.notes) d.end = std::max(d.end, n.end);
 
-    // das Tempo: fest eine Angabe, mit Tempo-Spur je Schritt das mittlere des Schritts (ME3 a)
+    // the tempo: one event if fixed, with a tempo lane per step the mean tempo of the step (ME3 a)
     const auto microsOf = [](double msPerBeat) { return std::clamp(std::llround(msPerBeat * 1000.0), 1LL, 0xFFFFFFLL); };
     long long previous = -1;
     const auto steps = static_cast<long long>(std::ceil(endSteps));

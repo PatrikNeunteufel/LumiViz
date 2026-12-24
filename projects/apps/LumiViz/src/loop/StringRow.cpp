@@ -1,10 +1,10 @@
 /**
- * @file SaitenZeile.cpp
- * @brief Die Zeile Tuning des Instrument-Creators (Stufe 23e)
+ * @file StringRow.cpp
+ * @brief The Tuning row of the Instrument Creator (stage 23e)
  */
 #include "loop/StringRow.hpp"
 
-#include "loop/Instrument.hpp"  // tonName
+#include "loop/Instrument.hpp"  // toneName
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -23,8 +23,8 @@ namespace lumi::loop
 namespace
 {
 
-/// Ein Layout, das seine Teile nebeneinander legt und umbricht, wenn die
-/// Breite nicht reicht — die Hoehe folgt der Zahl der Zeilen.
+/// A layout that places its parts side by side and wraps when the
+/// width is not sufficient — the height follows the number of rows.
 class FlowLayout : public QLayout
 {
 public:
@@ -64,7 +64,7 @@ public:
     }
 
 private:
-    /// Die Teile in den Rahmen legen (`setzen`) oder nur die Hoehe ausrechnen.
+    /// Place the parts in the frame (`isSetting`) or only compute the height.
     int place(const QRect& frame, bool isSetting) const
     {
         const int distance = spacing() >= 0 ? spacing() : 6;
@@ -73,7 +73,7 @@ private:
         int rowHeight = 0;
         for (QLayoutItem* part : m_parts)
         {
-            if (part->isEmpty()) continue;  // ausgeblendet
+            if (part->isEmpty()) continue;  // hidden
             const QSize size = part->sizeHint();
             if (x > frame.x() && x + size.width() > frame.right() + 1)
             {
@@ -91,7 +91,7 @@ private:
     std::vector<QLayoutItem*> m_parts;
 };
 
-/// Ein Name und sein Feld, die beim Umbruch zusammenbleiben.
+/// A name and its field, which stay together when wrapping.
 QWidget* pair(QWidget* parent, QLabel* name, QWidget* field)
 {
     auto* both = new QWidget(parent);
@@ -104,7 +104,7 @@ QWidget* pair(QWidget* parent, QLabel* name, QWidget* field)
 
 }  // namespace
 
-// --- TonFeld --------------------------------------------------------------
+// --- ToneField --------------------------------------------------------------
 
 ToneField::ToneField(QWidget* parent) : QSpinBox(parent)
 {
@@ -153,13 +153,13 @@ int ToneField::valueFromText(const QString& text) const
 QValidator::State ToneField::validate(QString& text, int& /*pos*/) const
 {
     if (pitchFrom(text) >= 0) return QValidator::Acceptable;
-    // was beim Tippen auf dem Weg zu einem Namen liegt: „C", „C#", „Eb", „-"
+    // what occurs while typing on the way to a name: "C", "C#", "Eb", "-"
     const QString t = text.trimmed();
     if (t.isEmpty() || t.size() <= 3) return QValidator::Intermediate;
     return QValidator::Invalid;
 }
 
-// --- SaitenZeile ----------------------------------------------------------
+// --- StringRow ----------------------------------------------------------
 
 StringRow::StringRow(QWidget* parent) : QWidget(parent)
 {
@@ -174,11 +174,11 @@ StringRow::StringRow(QWidget* parent) : QWidget(parent)
     const std::vector<TuningTemplate>& templates = tuningTemplates();
     for (std::size_t i = 0; i < templates.size(); ++i) m_template->addItem(QLatin1String(templates[i].title), static_cast<int>(i));
     m_template->addItem(tr("Custom"), kOwn);
-    // Custom waehlt man nicht: es steht da, wenn die Toene zu keiner Vorlage passen
+    // Custom cannot be selected: it appears when the tones match no template
     if (auto* model = qobject_cast<QStandardItemModel*>(m_template->model()))
         model->item(m_template->count() - 1)->setEnabled(false);
     placement->addWidget(pair(this, new QLabel(tr("Tuning"), this), m_template));
-    // 34k-8f: steht der Satz im Kern, nennt die Zeile ihn hier statt der Auswahl
+    // 34k-8f: if the set is in the core, the row names it here instead of the selection
     m_coreField = new QLabel(this);
     m_coreField->setObjectName(QStringLiteral("creatorTuningCore"));
     m_coreField->setEnabled(false);
@@ -190,7 +190,7 @@ StringRow::StringRow(QWidget* parent) : QWidget(parent)
     m_count->setObjectName(QStringLiteral("creatorStringCount"));
     m_count->setRange(1, kStringsMax);
     m_count->setToolTip(tr("How many strings (up to %1)").arg(kStringsMax));
-    // so breit wie der Inhalt und die Pfeile — sonst bricht die Zeile schon bei 1280 px um
+    // as wide as the content and the arrows — otherwise the row already wraps at 1280 px
     const auto fitting = [](QAbstractSpinBox* field, const QString& longest, int rim = 40) {
         field->setFixedWidth(field->fontMetrics().horizontalAdvance(longest) + rim);
     };
@@ -226,7 +226,7 @@ StringRow::StringRow(QWidget* parent) : QWidget(parent)
     m_scaleLength->setToolTip(tr("Scale length: the vibrating length from nut to bridge — pickup positions are measured from the bridge"));
     placement->addWidget(pair(this, m_scaleLengthName, m_scaleLength));
 
-    // 34k-8f: die Grenze der Buende eines Instruments des Kerns — nur angezeigt
+    // 34k-8f: the fret limit of an instrument of the core — display only
     m_fretsName = new QLabel(tr("Frets"), this);
     m_frets = new QSpinBox(this);
     m_frets->setObjectName(QStringLiteral("creatorFrets"));
@@ -246,14 +246,14 @@ StringRow::StringRow(QWidget* parent) : QWidget(parent)
                           "Follow hand: the same, but staying near where the hand was."));
     placement->addWidget(pair(this, m_choiceName, m_selection));
 
-    // Stufe 25c (S-L9 a): ohne Buende gleitet ein Slide stetig
+    // Stage 25c (S-L9 a): without frets a slide glides continuously
     m_fretless = new QCheckBox(tr("Fretless"), this);
     m_fretless->setObjectName(QStringLiteral("creatorFretless"));
     m_fretless->setToolTip(tr("No frets (upright bass, violin): a slide glides smoothly instead of stepping from fret to fret"));
     placement->addWidget(m_fretless);
     connect(m_fretless, &QCheckBox::toggled, this, [this](bool an) { setFretless(an); });
 
-    // Stufe 28c-2a (SK11 a): der Vibratohebel — wie weit er senkt und hebt
+    // Stage 28c-2a (SK11 a): the tremolo arm — how far it lowers and raises
     m_tremoloArm = new QCheckBox(tr("Tremolo arm"), this);
     m_tremoloArm->setObjectName(QStringLiteral("creatorTremoloArm"));
     m_tremoloArm->setToolTip(tr("A tremolo arm (whammy bar): the Pitch lane of a pattern bends the strings within its range.\n"
@@ -314,7 +314,7 @@ int StringRow::templateSlot() const
 
 void StringRow::selectTemplate(int slot)
 {
-    if (fromCore()) return;  // 34k-8f: die Stimmung gibt der Kern
+    if (fromCore()) return;  // 34k-8f: the core provides the tuning
     const std::vector<TuningTemplate>& templates = tuningTemplates();
     if (slot == kNone)
         m_strings.openNote.clear();
@@ -325,7 +325,7 @@ void StringRow::selectTemplate(int slot)
         m_strings.fretless = templates[static_cast<std::size_t>(slot)].fretless;
     }
     else
-        return;  // Custom waehlt man nicht
+        return;  // Custom cannot be selected
     notify();
 }
 
@@ -354,7 +354,7 @@ void StringRow::setTone(int stringIndex, int height)
 
 void StringRow::setCapo(int capo)
 {
-    // 34k-8f: an einem Instrument mit eigener Grenze nicht hoeher als seine Buende
+    // 34k-8f: on an instrument with its own limit no higher than its frets
     capo = std::clamp(capo, 0, m_strings.frets > 0 ? std::min(kCapoMax, m_strings.frets) : kCapoMax);
     if (!m_strings.isStringInstrument() || capo == m_strings.capo) return;
     m_strings.capo = capo;
@@ -420,7 +420,7 @@ void StringRow::showFields()
         const QSignalBlocker rest(m_template);
         m_template->setCurrentIndex(m_template->findData(templateSlot()));
     }
-    // 34k-8f (Skizze gebilligt S240): der Satz des Kerns gesperrt, Capo und String choice frei, kein Hebel
+    // 34k-8f (sketch approved S240): the set of the core locked, capo and String choice free, no tremolo arm
     const QString fromCoreTip = tr("Set by the core %1: tuning, scale and frets come from its strings. Capo and String choice stay yours.")
                                     .arg(m_fromCore);
     m_template->setVisible(!core);
@@ -456,7 +456,7 @@ void StringRow::showFields()
         const QSignalBlocker rest(m_fretless);
         m_fretless->setChecked(m_strings.fretless);
     }
-    // Stufe 28c-2a: die Grenzen des Hebels nur, wenn es einen gibt
+    // Stage 28c-2a: the limits of the arm only if there is one
     m_tremoloArm->setVisible(strings && !core);
     m_tremoloArmDown->setVisible(strings && !core && m_strings.hasTremoloArm());
     m_tremoloArmUp->setVisible(strings && !core && m_strings.hasTremoloArm());
@@ -479,7 +479,7 @@ void StringRow::showFields()
         field->setVisible(da);
         if (!da) continue;
         field->setEnabled(!core);
-        // gezaehlt wie am Instrument (S-U2b a): die letzte der Liste ist 1
+        // counted as on the instrument (S-U2b a): the last in the list is 1
         field->setToolTip(core ? fromCoreTip
                               : tr("String %1 — pitch of the open string: type a name (E2, C#4, Bb3) or use the arrows")
                                     .arg(m_strings.count() - i));

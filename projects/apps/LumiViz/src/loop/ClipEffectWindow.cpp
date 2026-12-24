@@ -1,6 +1,6 @@
 /**
- * @file ClipEffektFenster.cpp
- * @brief Loop: das Fenster „Clip effects"
+ * @file ClipEffectWindow.cpp
+ * @brief Loop: the window "Clip effects"
  */
 
 #include "loop/ClipEffectWindow.hpp"
@@ -36,17 +36,17 @@ struct TimeEntry
     EchoTime time;
     const char* name;
 };
-// Namen wie in der Skizze; „Delay" kommt nicht vor (S111 als Echo gelesen)
+// names as in the sketch; "Delay" does not occur (S111 read as Echo)
 constexpr TimeEntry kTimes[] = {
     {EchoTime::Sixteenth, "1/16"}, {EchoTime::Eighth, "1/8"}, {EchoTime::DottedEighth, "1/8 dotted"},
     {EchoTime::Quarter, "1/4"},      {EchoTime::Half, "1/2"},
 };
 
-/// Die Seiten unter der Zeile: je Art eines Bausteins eine, davor die ohne Regler.
-/// Die Folge der Arten ist die des `ClipBaustein`: Seite = Art + 1.
+/// The pages below the row: one per kind of an effect block, before them the one without controls.
+/// The sequence of the kinds is that of `ClipEffectBlock`: page = kind + 1.
 constexpr int kPageEmpty = 0;
 
-/// Cutoff: der Schieber geht gleichmaessig in Oktaven von `kClipFilterHzMin` bis `kClipFilterHzMax`.
+/// Cutoff: the slider moves evenly in octaves from `kClipFilterHzMin` to `kClipFilterHzMax`.
 constexpr int kCutoffSteps = 1000;
 
 double hzOf(double velocityLevel)
@@ -85,19 +85,19 @@ QString artName(FilterArt art)
                                         : ClipEffectWindow::tr("Low-pass");
 }
 
-/// Wie ein Baustein in der Zeile heisst, sein Kurzwert, und worin die Clips abweichen.
+/// What an effect block is called in the row, its brief value, and where the clips differ.
 struct Brief
 {
     QString title;
     QString value;
     bool an;
-    /// Die Regler, in denen die Clips mit derselben Folge abweichen, wie sie im Fenster heissen
-    /// (auch die, die im Kurzwert nicht stehen); leer = ueberall gleich.
+    /// The controls in which the clips with the same sequence differ, as they are called in the window
+    /// (also those not shown in the brief value); empty = the same everywhere.
     QStringList different = {};
 };
 
-/// Steht dieses Feld des Bausteins am Platz `platz` in allen Reihen gleich? Die Reihen haben
-/// dieselbe Folge wie die gezeigte — an dem Platz steht ueberall dieselbe Art.
+/// Is this field of the effect block at index `slot` the same in all chains? The chains have
+/// the same sequence as the one shown — at that index there is the same kind everywhere.
 template <class Art, class Field>
 bool everywhere(const std::vector<ClipEffects>& all, std::size_t slot, Field Art::* field, const Art& shown)
 {
@@ -105,8 +105,8 @@ bool everywhere(const std::vector<ClipEffects>& all, std::size_t slot, Field Art
                        [&](const ClipEffects& e) { return std::get<Art>(e.series[slot]).*field == shown.*field; });
 }
 
-/// Die Teile eines Kurzwerts: wo die Clips abweichen, steht statt des Werts „mixed" — sind es
-/// alle Teile, nur das eine Wort.
+/// The parts of a brief value: where the clips differ, "mixed" stands instead of the value — if it is
+/// all parts, just the one word.
 QString join(const QString& separator, std::initializer_list<std::pair<QString, bool>> parts)
 {
     const QString mixed = ClipEffectWindow::tr("mixed");
@@ -120,7 +120,7 @@ QString join(const QString& separator, std::initializer_list<std::pair<QString, 
     return anySame ? texts.join(separator) : mixed;
 }
 
-/// Der Kanal, den ein Sidechain nennt (Stufe 15l), wie die Zeile ihn zeigt.
+/// The channel a sidechain refers to (stage 15l), as the row shows it.
 QString channelText(const Loop& loop, int id)
 {
     if (id <= 0) return ClipEffectWindow::tr("no channel");
@@ -133,11 +133,11 @@ QString decibels(double db)
     return QStringLiteral("%1 dB").arg(db, 0, 'f', 0);
 }
 
-/// Der Baustein am Platz `platz` der gezeigten Reihe, mit Blick auf alle Reihen derselben Folge.
+/// The effect block at index `slot` of the chain shown, taking into account all chains of the same sequence.
 Brief brief(const ClipEffectBlock& effectBlock, const std::vector<ClipEffects>& all, std::size_t slot, const Loop& loop)
 {
     const QString point = QString::fromUtf8(" · ");
-    // jedes Feld, in dem ein Clip abweicht, beim Namen seines Reglers — auch die, die der Kurzwert nicht zeigt (X5 a)
+    // every field in which a clip differs, by the name of its control — also those the brief value does not show (X5 a)
     QStringList different;
     const auto check = [&](const auto& values, std::initializer_list<std::pair<bool, const char*>> fields) {
         if (!everywhere(all, slot, &std::remove_cvref_t<decltype(values)>::an, values)) different << ClipEffectWindow::tr("On/off");
@@ -198,7 +198,7 @@ Brief brief(const ClipEffectBlock& effectBlock, const std::vector<ClipEffects>& 
             different};
 }
 
-/// Ein Baustein fuer sich: sein Name, und ob er eingeschaltet ist.
+/// An effect block on its own: its name, and whether it is enabled.
 Brief brief(const ClipEffectBlock& effectBlock)
 {
     if (const auto* filter = std::get_if<ClipFilter>(&effectBlock))
@@ -215,7 +215,7 @@ Brief brief(const ClipEffectBlock& effectBlock)
             hall.an};
 }
 
-/// Haben zwei Reihen dieselbe Folge von Bausteinen — gleich viele, je Platz dieselbe Art?
+/// Do two chains have the same sequence of effect blocks — equally many, the same kind at each index?
 bool sameSequence(const ClipEffects& a, const ClipEffects& b)
 {
     return a.series.size() == b.series.size() &&
@@ -266,8 +266,8 @@ void ClipEffectWindow::newControl(QVBoxLayout* group, const QString& name, const
         const double value = control.slider->value() / control.factor;
         (void)change([&control, value](ClipEffects& e) { control.set(e, value); });
     };
-    // im Zug laeuft nur die Anzeige mit; gemeldet wird beim Loslassen — und
-    // bei jeder Aenderung ohne Zug (Tasten, Mausrad, Klick in die Bahn)
+    // during the drag only the display follows; reporting happens on release — and
+    // on every change without a drag (keys, mouse wheel, click into the track)
     connect(slider, &QSlider::valueChanged, this, [this, nr, notify](int status) {
         const Control& control = m_controls[nr];
         if (m_filling) return;
@@ -308,27 +308,27 @@ void ClipEffectWindow::setupUI()
         return k;
     };
 
-    // --- der Kopf: wie viele Clips, welche, und die Spitze
+    // --- the header: how many clips, which ones, and the peak
     auto* header = new QHBoxLayout;
     m_header = new QLabel(this);
     m_header->setObjectName(QStringLiteral("fxHead"));
     bold(m_header);
     m_clips = new QLabel(this);
     m_clips->setObjectName(QStringLiteral("fxClips"));
-    m_clips->setEnabled(false);  // grau: eine Auskunft
-    // wird es eng, kuerzt die Liste der Namen — nicht die Zahl der Clips davor
+    m_clips->setEnabled(false);  // gray: information
+    // when space gets tight, the list of names shortens — not the number of clips before it
     m_header->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);
     m_clips->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     m_peak = new QLabel(QStringLiteral("–"), this);
     m_peak->setObjectName(QStringLiteral("fxPeak"));
     m_peak->setMinimumWidth(36);
     m_peak->setToolTip(tr("Peak of the mixed loop while it plays, effects included; above 1 it clips"));
-    // Showing (K5 a): nur zu sehen, wenn die markierten Clips verschiedene Reihen haben
+    // Showing (K5 a): visible only when the marked clips have different chains
     m_showingName = new QLabel(tr("Showing"), this);
     m_showingSelection = new QComboBox(this);
     m_showingSelection->setObjectName(QStringLiteral("fxShowing"));
     m_showingSelection->setToolTip(tr("The selected clips have different paths — this one is shown"));
-    // E1 a (S124): der Schalter der ganzen Reihe — aus klingen die Clips trocken, die Reihe bleibt
+    // E1 a (S124): the switch of the whole chain — off, the clips sound dry, the chain stays
     m_allOn = new QCheckBox(tr("Effects on"), this);
     m_allOn->setObjectName(QStringLiteral("fxClipOn"));
     m_allOn->setToolTip(tr("Off: the selected clips play dry; their effects stay as they are and \"fx\" turns pale. "
@@ -344,14 +344,14 @@ void ClipEffectWindow::setupUI()
     outer->addLayout(header);
     connect(m_showingSelection, &QComboBox::activated, this, [this](int slot) { showClip(m_showingSelection->itemData(slot).toInt()); });
 
-    // --- der Hinweis bei verschiedenen Reihen
+    // --- the hint for different chains
     auto* hintFrame = new QFrame(this);
     hintFrame->setObjectName(QStringLiteral("fxDifferRow"));
     hintFrame->setFrameShape(QFrame::StyledPanel);
     m_hintRow = hintFrame;
     {
         auto* row = new QHBoxLayout(m_hintRow);
-        // zwei feste Zeilen, kein Umbruch: umbrochen war der Satz im Bild aus dem Test abgeschnitten
+        // two fixed lines, no wrapping: when wrapped, the sentence was cut off in the image from the test
         m_hint = new QLabel(m_hintRow);
         m_hint->setObjectName(QStringLiteral("fxDiffer"));
         m_match = button(QString(), "fxUseForAll",
@@ -362,7 +362,7 @@ void ClipEffectWindow::setupUI()
     outer->addWidget(m_hintRow);
     connect(m_match, &QPushButton::clicked, this, [this] { (void)match(); });
 
-    // --- die Zeile Signal path
+    // --- the row Signal path
     m_path = new SignalPath(this);
     m_path->setObjectName(QStringLiteral("fxPath"));
     outer->addWidget(m_path);
@@ -370,11 +370,11 @@ void ClipEffectWindow::setupUI()
         const int last = static_cast<int>(m_path->boxes().size()) - 1;
         selectPosition(slot <= 0 ? kPositionClip : slot >= last ? kPositionOut : slot - 1);
     });
-    // die Plaetze der Zeile zaehlen den Kasten Clip mit: der erste Baustein steht dort auf Platz 1
+    // the indices of the row include the Clip box: the first effect block is at index 1 there
     connect(m_path, &SignalPath::shifted, this, [this](int from, int to) { (void)moveEffectBlock(from - 1, to - 1); });
     connect(m_path, &SignalPath::addRequested, this, &ClipEffectWindow::showAddMenu);
 
-    // --- der gewaehlte Baustein: sein Haken, Move und Remove
+    // --- the selected effect block: its check box, Move and Remove
     {
         auto* row = new QHBoxLayout;
         m_an = new QCheckBox(this);
@@ -393,8 +393,8 @@ void ClipEffectWindow::setupUI()
         row->addWidget(m_moveEffectBlockRight);
         row->addWidget(m_removeEffectBlock);
         outer->addLayout(row);
-        // `clicked`, nicht `toggled`: nur der Mensch meldet. Ein Haken, der
-        // teils an zeigte, geht beim Klick fuer alle an.
+        // `clicked`, not `toggled`: only the human reports. A check box that was
+        // partly on goes on for all when clicked.
         connect(m_an, &QCheckBox::clicked, this, [this] {
             const bool an = m_an->checkState() != Qt::Unchecked;
             const int slot = m_position;
@@ -407,7 +407,7 @@ void ClipEffectWindow::setupUI()
         connect(m_removeEffectBlock, &QPushButton::clicked, this, [this] { (void)removeEffectBlock(); });
     }
 
-    // --- die Regler: je Art eine Seite; das Fenster ist so hoch wie die hoechste
+    // --- the controls: one page per kind; the window is as high as the highest
     m_pages = new QStackedWidget(this);
     m_pages->setObjectName(QStringLiteral("fxPages"));
     const auto newPage = [this] {
@@ -418,7 +418,7 @@ void ClipEffectWindow::setupUI()
         return content;
     };
     {
-        QVBoxLayout* empty = newPage();  // kSeiteLeer
+        QVBoxLayout* empty = newPage();  // kPageEmpty
         m_emptyText = new QLabel(m_pages);
         m_emptyText->setObjectName(QStringLiteral("fxEmpty"));
         m_emptyText->setEnabled(false);
@@ -427,7 +427,7 @@ void ClipEffectWindow::setupUI()
         empty->addStretch(1);
     }
 
-    // --- Filter (Stufe 16d; K3 a): die Grenze in Hertz, sie folgt keiner Tonhoehe
+    // --- Filter (stage 16d; K3 a): the cutoff in hertz, it follows no pitch
     {
         QVBoxLayout* filter = newPage();
         auto* row = new QHBoxLayout;
@@ -520,7 +520,7 @@ void ClipEffectWindow::setupUI()
         hall->addStretch(1);
     }
 
-    // --- Sidechain (Stufe 15l; WV5 a, ST1 a): ein anderer Kanal senkt den Clip
+    // --- Sidechain (stage 15l; WV5 a, ST1 a): another channel lowers the clip
     {
         QVBoxLayout* sidechain = newPage();
         auto* row = new QHBoxLayout;
@@ -574,7 +574,7 @@ void ClipEffectWindow::setupUI()
     connect(m_copyButton, &QPushButton::clicked, this, [this] { (void)copy(); });
     connect(m_pasteButton, &QPushButton::clicked, this, [this] { (void)paste(); });
     connect(m_resetButton, &QPushButton::clicked, this, [this] { (void)reset(); });
-    setMinimumWidth(520);  // Clip, drei Bausteine, Add und Out in einer Zeile
+    setMinimumWidth(520);  // Clip, three effect blocks, Add and Out in one row
 }
 
 const ClipEffects* ClipEffectWindow::effectsOf(const Loop& loop, int slot) const
@@ -622,7 +622,7 @@ QString ClipEffectWindow::clipName(int slot) const
 void ClipEffectWindow::showState(const Loop& loop, const std::vector<ClipPlace>& places)
 {
     m_loop = loop;
-    // erst sammeln, dann setzen: `orte` kann die eigene Liste sein
+    // first collect, then set: `places` may be our own list
     std::vector<ClipPlace> existing;
     for (const ClipPlace& place : places)
         if (findClip(m_loop, place) >= 0) existing.push_back(place);
@@ -630,7 +630,7 @@ void ClipEffectWindow::showState(const Loop& loop, const std::vector<ClipPlace>&
     m_places = std::move(existing);
     if (other)
     {
-        // andere Clips: der erste wird gezeigt, gewaehlt ist sein erster Baustein
+        // different clips: the first one is shown, its first effect block is selected
         m_showing = 0;
         m_position = shownChain().series.empty() ? kPositionClip : 0;
     }
@@ -677,7 +677,7 @@ void ClipEffectWindow::fill()
     m_pasteButton->setEnabled(!empty && m_remembered.has_value());
     m_resetButton->setEnabled(!empty);
 
-    // --- der Kopf
+    // --- the header
     if (empty)
     {
         m_header->setText(tr("No clip selected"));
@@ -686,14 +686,14 @@ void ClipEffectWindow::fill()
     else
     {
         m_header->setText(m_places.size() == 1 ? tr("Signal path — 1 clip") : tr("Signal path — %1 clips").arg(m_places.size()));
-        // welche: Basis und Takt, hoechstens drei beim Namen
+        // which ones: basis and bar, at most three by name
         QStringList names;
         for (int i = 0; i < static_cast<int>(m_places.size()) && i < 3; ++i) names << clipName(i);
         if (m_places.size() > 3) names << tr("+ %1 more").arg(m_places.size() - 3);
         m_clips->setText(names.join(QString::fromUtf8(" · ")));
     }
 
-    // --- Showing und der Hinweis: nur bei verschiedenen Reihen (K5 a)
+    // --- Showing and the hint: only for different chains (K5 a)
     m_showingName->setVisible(different);
     m_showingSelection->setVisible(different);
     m_hintRow->setVisible(different);
@@ -719,17 +719,17 @@ void ClipEffectWindow::fill()
         m_match->setText(tr("Use this path for all %1").arg(total));
     }
 
-    // --- die Zeile: Clip, die Bausteine des gezeigten Clips, Add, Out
+    // --- the row: Clip, the effect blocks of the clip shown, Add, Out
     {
         std::vector<PathBox> boxes;
         boxes.push_back(PathBox{tr("Clip"), tr("dry"), false, false, tr("The clip as its pattern plays it")});
         for (int i = 0; i < number; ++i)
         {
             const ClipEffectBlock& effectBlock = shown.series[static_cast<std::size_t>(i)];
-            // der Kurzwert des gezeigten Clips; wo einer mit derselben Folge abweicht, steht „mixed“
+            // the brief value of the clip shown; where one with the same sequence differs, it says "mixed"
             const Brief k = brief(effectBlock, all, static_cast<std::size_t>(i), m_loop);
-            // weicht irgendein Wert ab — auch einer, den der Kurzwert nicht zeigt —, sagt es der Kasten:
-            // „≠“ davor, Bernstein, und der Tooltip nennt die Regler (Befund Patrik S119, X5 a)
+            // if any value differs — also one the brief value does not show —, the box says so:
+            // "≠" in front, amber, and the tooltip names the controls (finding Patrik S119, X5 a)
             const bool deviates = !k.different.isEmpty();
             QStringList help;
             if (!k.an) help << tr("Switched off: it stays in the path and is skipped");
@@ -746,7 +746,7 @@ void ClipEffectWindow::fill()
                            full ? tr("%1 of %1").arg(kEffectBlocksMax) : tr("+ Add"));
     }
 
-    // --- der gewaehlte Baustein
+    // --- the selected effect block
     const bool selected = !empty && m_position >= 0;
     m_an->setVisible(selected);
     m_moveEffectBlockLeft->setVisible(selected);
@@ -762,7 +762,7 @@ void ClipEffectWindow::fill()
         for (const ClipEffects& e : all)
             if (brief(e.series[slot]).an) ++an;
         const QSignalBlocker rest(m_an);
-        // teils an: der Haken zeigt es; ein Klick schaltet dann alle an
+        // partly on: the check box shows it; a click then enables all
         m_an->setTristate(an > 0 && an < static_cast<int>(all.size()));
         m_an->setCheckState(an == 0 ? Qt::Unchecked : an == static_cast<int>(all.size()) ? Qt::Checked : Qt::PartiallyChecked);
         m_pages->setCurrentIndex(static_cast<int>(shown.series[slot].index()) + 1);
@@ -776,7 +776,7 @@ void ClipEffectWindow::fill()
                         : tr("Click a block in the path to see its controls."));
     }
 
-    // --- die Regler: der Wert des gezeigten Clips; weicht einer mit derselben Folge ab, steht „mixed" da
+    // --- the controls: the value of the clip shown; if one with the same sequence differs, it says "mixed"
     for (const Control& control : m_controls)
     {
         const double first = control.read(shown);
@@ -796,7 +796,7 @@ void ClipEffectWindow::fill()
         });
         const QSignalBlocker rest(m_time);
         m_time->setCurrentIndex(same ? m_time->findData(static_cast<int>(first)) : -1);
-        // die Zeit in Millisekunden, im Tempo des Loops
+        // the time in milliseconds, at the tempo of the loop
         m_timeMs->setText(empty || !same || m_loop.bpm <= 0.0
                               ? QString()
                               : tr("%1 ms").arg(std::lround(echoBeats(first) * 60000.0 / m_loop.bpm)));
@@ -812,7 +812,7 @@ void ClipEffectWindow::fill()
         m_filterArt->setCurrentIndex(same ? m_filterArt->findData(static_cast<int>(first)) : -1);
     }
     {
-        // Sidechain (15l): None und jeder Kanal ausser dem des gezeigten Clips, beim Namen
+        // Sidechain (15l): None and every channel except that of the clip shown, by name
         const ClipSidechain* sidechain = effectBlock<ClipSidechain>(shown);
         const int first = sidechain != nullptr ? sidechain->channel : 0;
         const bool same = std::all_of(all.begin(), all.end(), [&](const ClipEffects& e) {
@@ -825,10 +825,10 @@ void ClipEffectWindow::fill()
         m_controlChannel->addItem(tr("None"), 0);
         for (std::size_t k = 0; k < m_loop.channels.size(); ++k)
             if (static_cast<int>(k) != own) m_controlChannel->addItem(m_loop.channels[k].name, m_loop.channels[k].id);
-        // eine Kennung, die es nicht mehr gibt, bleibt sichtbar
+        // an id that no longer exists stays visible
         if (first > 0 && channelWithId(m_loop, first) < 0) m_controlChannel->addItem(tr("(channel missing)"), first);
         m_controlChannel->setCurrentIndex(same ? m_controlChannel->findData(first) : -1);
-        // ob der gezeigte Clip ein Signal bekommt — oder warum nicht
+        // whether the clip shown gets a signal — or why not
         QString hint;
         if (sidechain != nullptr && same && first > 0 && own >= 0)
         {
@@ -847,7 +847,7 @@ bool ClipEffectWindow::notify(const Loop& fresh)
 {
     if (fresh == m_loop)
     {
-        fill();  // ein Regler steht vielleicht anders, als die Clips sind
+        fill();  // a control may be set differently from the clips
         return false;
     }
     m_loop = fresh;
@@ -918,11 +918,11 @@ bool ClipEffectWindow::newEffectBlock(const ClipEffectBlock& effectBlock)
     if (m_places.empty()) return false;
     const int number = static_cast<int>(shownChain().series.size());
     if (number >= kEffectBlocksMax) return false;
-    // hinter dem gewaehlten: bei Clip vorn, bei Out hinten
+    // after the selected one: with Clip at the front, with Out at the back
     const int slot = m_position == kPositionOut ? number : m_position < 0 ? 0 : std::min(m_position + 1, number);
     ClipEffectBlock fresh = effectBlock;
-    onFlagOf(fresh) = true;  // wer einen Baustein holt, will ihn hoeren
-    m_position = slot;   // vor dem Aendern: die Anzeige soll schon den neuen zeigen
+    onFlagOf(fresh) = true;  // whoever fetches an effect block wants to hear it
+    m_position = slot;   // before the change: the display should already show the new one
     return change([&fresh, slot](ClipEffects& e) { e.series.insert(e.series.begin() + slot, fresh); });
 }
 
@@ -957,7 +957,7 @@ bool ClipEffectWindow::removeEffectBlock()
     const int number = static_cast<int>(shownChain().series.size());
     if (m_position < 0 || m_position >= number) return false;
     const int slot = m_position;
-    // danach ist gewaehlt, was an seinen Platz rueckt — oder der davor, oder der Kasten Clip
+    // afterwards the one that moves into its place is selected — or the one before it, or the Clip box
     m_position = number <= 1 ? kPositionClip : std::min(slot, number - 2);
     return change([slot](ClipEffects& e) { e.series.erase(e.series.begin() + slot); });
 }
@@ -1005,10 +1005,10 @@ void ClipEffectWindow::setPeak(double peak)
     const QString text = peak < 0.0 ? QStringLiteral("–") : QString::number(peak, 'f', 2);
     if (text == m_peak->text()) return;
     m_peak->setText(text);
-    // ueber 1 uebersteuert die Summe (L6 a)
+    // above 1 the sum clips (L6 a)
     m_peak->setStyleSheet(peak > 1.0 ? QStringLiteral("color: #e05050; font-weight: bold;") : QString());
-    // der Kasten Out zeigt sie auch — nur sein Wert wird neu gesetzt: die Spitze kommt laufend,
-    // waehrend jemand zieht oder eine Auswahl offen hat
+    // the Out box shows it too — only its value is set anew: the peak arrives continuously
+    // while someone is dragging or has a selection open
     m_peakValue = peak;
     m_path->setBoxValue(static_cast<int>(m_path->boxes().size()) - 1,
                           peak < 0.0 ? QString::fromUtf8("–") : tr("Peak %1").arg(peak, 0, 'f', 2));

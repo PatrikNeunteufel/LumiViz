@@ -1,13 +1,13 @@
 /**
- * @file Wellenform.cpp
- * @brief Loop: ein Clip als Wellenform (Stufe 30a; der ganze Loop seit 30c)
+ * @file Waveform.cpp
+ * @brief Loop: a clip as a waveform (stage 30a; the whole loop since 30c)
  */
 
 #include "loop/Waveform.hpp"
 
 #include "audio/Limiter.hpp"
-#include "loop/SympatheticResonance.hpp"  // die Fenster des Clips im ganzen Loop (31e-2)
-#include "loop/PedalPlan.hpp"  // saatGrund (34m-10d-1)
+#include "loop/SympatheticResonance.hpp"  // the windows of the clip in the whole loop (31e-2)
+#include "loop/PedalPlan.hpp"  // seedBase (34m-10d-1)
 #include "loop/StringPlan.hpp"
 
 #include <algorithm>
@@ -20,7 +20,7 @@ namespace lumi::loop
 namespace
 {
 
-/// Der Name des leeren Musters, das den Durchlauf verlaengert — eines, das der Loop nicht hat.
+/// The name of the empty pattern that extends the pass — one that the loop does not have.
 QString freeName(const Loop& loop)
 {
     QString name = QStringLiteral("~tail");
@@ -28,11 +28,11 @@ QString freeName(const Loop& loop)
     return name;
 }
 
-/// Hinter `abTakt` Platz fuer den laengsten Nachklang: ein ausgeschalteter Kanal zaehlt beim
-/// Durchlauf mit, ein Muster ohne Spuren klingt nicht.
+/// After `fromBar` room for the longest tail: a channel that is switched off counts in the
+/// pass, a pattern without tracks makes no sound.
 void makeRoomForTail(Loop& version, const Loop& model, int fromBar)
 {
-    // SPT-3: mit Tempo-Spur nach dem langsamsten Tempo — der Nachklang braucht dann die meisten Takte
+    // SPT-3: with a tempo lane by the slowest tempo — the tail then needs the most bars
     double bpm = model.bpm;
     for (const TempoPoint& p : model.tempo) bpm = std::min(bpm, p.bpm);
     const double msPerBar = 60000.0 / bpm * model.beatsPerBar;
@@ -48,9 +48,9 @@ void makeRoomForTail(Loop& version, const Loop& model, int fromBar)
     version.channels.push_back(std::move(end));
 }
 
-/// `frames` Abtastwerte ab der gesetzten Stelle rechnen und anhaengen, in Bloecken wie im
-/// Mixer. `weiter` sieht jeden Block (Anfang in Frames, Zahl der Frames) und sagt, ob es
-/// weitergeht.
+/// Compute and append `frames` samples from the set position, in blocks as in the
+/// mixer. `advance` sees every block (start in frames, number of frames) and says whether to
+/// continue.
 template <typename Advance>
 void computeBlocks(SoundGenerator& generator, std::int64_t frames, std::vector<float>& samples, Advance&& advance)
 {
@@ -67,9 +67,9 @@ void computeBlocks(SoundGenerator& generator, std::int64_t frames, std::vector<f
     }
 }
 
-/// Ab `anfang` den Clip (`clipFrames`) und seinen Nachklang rechnen: er endet, wenn die
-/// Summe `kNachklangStilleMs` lang unter `kNachklangStilleDb` bleibt, sonst nach
-/// `kNachklangHoechstensMs`. false = abgebrochen.
+/// Compute the clip (`clipFrames`) and its tail from `start`: the tail ends when the
+/// sum stays below `kTailSilenceDb` for `kTailSilenceMs`, otherwise after
+/// `kTailMaxMs`. false = cancelled.
 bool computeWithTail(const std::shared_ptr<const Program>& program, std::int64_t start, Waveform& waveform,
                         const Progress& progress)
 {
@@ -81,8 +81,8 @@ bool computeWithTail(const std::shared_ptr<const Program>& program, std::int64_t
     SoundGenerator generator;
     generator.setProgram(program);
     generator.setPosition(start);
-    std::int64_t silentSince = -1;  // seit wann hinter dem Ende alles unter der Grenze liegt
-    std::int64_t still = -1;      // wo der Nachklang endet
+    std::int64_t silentSince = -1;  // since when everything after the end has been below the limit
+    std::int64_t still = -1;      // where the tail ends
     bool cancelled = false;
     computeBlocks(generator, maximum, waveform.sound.data, [&](std::size_t ab, int n) {
         const float* values = waveform.sound.data.data() + 2 * ab;
@@ -115,8 +115,8 @@ bool computeWithTail(const std::shared_ptr<const Program>& program, std::int64_t
     return true;
 }
 
-/// Den Limiter des Loops ueber alles legen, wie im Panel (27e-3). Er verzoegert um
-/// `verzoegerungFrames()`: so viele Frames Stille kommen hinten dazu, vorn fallen so viele weg.
+/// Apply the limiter of the loop over everything, as in the panel (27e-3). It delays by
+/// `delayFrames()`: this many frames of silence are added at the end, the same number is dropped at the front.
 void limitPeaks(std::vector<float>& samples, int rate, std::size_t postRoll = 0)
 {
     MasterLimiter limiter(rate);
@@ -138,17 +138,18 @@ std::optional<Loop> clipVersion(const Loop& loop, ClipPlace place, const Instrum
     LoopClip clip = channel.clips[static_cast<std::size_t>(nr)];
     const Pattern* pattern = loop.findPattern(clip.pattern);
     if (pattern == nullptr || loop.bpm <= 0.0) return std::nullopt;
-    // FZ8 a (S259): die Toene seiner Saiten, wie sie im ganzen Loop liegen — allein klaengen die Saiten ueber die Naht
-    // des Durchlaufs und ueber die Anschlaege der anderen Clips im Kanal hinaus
+    // FZ8 a (S259): the tones of its strings as they lie in the whole loop — alone, the strings would ring across the seam
+    // of the pass and beyond the strokes of the other clips in the channel
     if (strings && !clip.stringsInLoop)
     {
         std::vector<ClipTones> tones = tonesInChannel(loop, static_cast<std::size_t>(place.channel), strings);
         if (static_cast<std::size_t>(nr) < tones.size() && !tones[static_cast<std::size_t>(nr)].empty())
             clip.stringsInLoop = std::make_shared<const ClipTones>(std::move(tones[static_cast<std::size_t>(nr)]));
     }
-    // 34m-10d-1 (SA1 a), wie FZ8 a: der Grund der Saat aus dem ganzen Loop — die Fassung setzt Kennung und Anfang neu
+    // 34m-10d-1 (SA1 a), like FZ8 a: the base of the seed from the whole loop — the version sets id and start anew
     if (!clip.seedInLoop) clip.seedInLoop = seedBase(channel.id, clip.startBar);
-    // 31e-2 (MS1 a), wie FZ8 a: die Fenster des Mitschwingens, die im ganzen Loop mit einem Ton dieses Clips beginnen
+    // 31e-2 (MS1 a), like FZ8 a: the windows of the sympathetic resonance that start with a tone of this clip in the
+    // whole loop
     if (strings && !clip.sympatheticResonanceInLoop)
     {
         std::vector<std::pair<QString, std::int64_t>> window;
@@ -158,20 +159,20 @@ std::optional<Loop> clipVersion(const Loop& loop, ClipPlace place, const Instrum
     }
 
     Loop version = loop;
-    version.loudness = 1.0;  // nach den Effekten, bleibt live (WX5 a)
+    version.loudness = 1.0;  // after the effects, stays live (WX5 a)
     version.pattern = {*pattern};
     Channel own = channel;
     own.an = true;
-    own.gainDb = 0.0;  // der Fader bleibt live (F3 a)
+    own.gainDb = 0.0;  // the fader stays live (F3 a)
     own.clips = {clip};
     version.channels = {std::move(own)};
-    // Stufe 15l (WV5 a): die Kanaele, die seine Bausteine als Steuersignal nennen, ausgeschaltet
-    // dabei — sie steuern, klingen aber nicht; ihre Muster kommen mit
+    // Stage 15l (WV5 a): the channels that its effect blocks name as control signals are included,
+    // switched off — they control but do not sound; their patterns come along
     for (const int source : controlSources(loop, place.channel, clip))
     {
         Channel named = loop.channels[static_cast<std::size_t>(source)];
         named.an = false;
-        named.gainDb = 0.0;  // abgegriffen vor dem Fader: er zaehlt nicht
+        named.gainDb = 0.0;  // tapped before the fader: it does not count
         for (const LoopClip& c : named.clips)
             if (version.findPattern(c.pattern) == nullptr)
                 if (const Pattern* m = loop.findPattern(c.pattern)) version.pattern.push_back(*m);
@@ -189,8 +190,8 @@ std::optional<Waveform> computeClip(const Loop& loop, ClipPlace place, int rate,
     const LoopClip& clip = version->channels.front().clips.front();
     const std::shared_ptr<const Program> program = buildProgram(*version, rate, std::move(sounds), strings);
     const double perBar = version->stepsPerBar();
-    // dieselbe Stelle wie live: der Clip bleibt an seinem Takt — SPT-3 ueber die Tempoachse, ohne
-    // Tempo-Spur `takt * jeTakt * schrittFrames`
+    // the same position as live: the clip stays at its bar — SPT-3 via the tempo map, without a
+    // tempo lane `bar * perBar * stepFrames`
     const TempoMap axis = version->timeline();
     const std::int64_t start = std::llround(axis.frameAt(clip.startBar * perBar, rate));
     const std::int64_t end = std::llround(axis.frameAt((clip.startBar + version->clipBars(clip)) * perBar, rate));
@@ -211,7 +212,7 @@ std::optional<Loop> loopVersion(const Loop& loop, int passes)
     const int times = std::clamp(passes, 1, kPassesMax);
     const int bars = loop.passBars();
     Loop version = loop;
-    // SPT-3 (TP1-6 a): jeder Durchlauf spielt die Tempo-Spur von vorn
+    // SPT-3 (TP1-6 a): every pass plays the tempo lane from the beginning
     version.tempo = tempoForPasses(loop.tempo, loop.bpm, loop.stepsPerBeat,
                                          static_cast<double>(bars) * loop.stepsPerBar(), times);
     for (Channel& channel : version.channels)
@@ -257,7 +258,7 @@ std::optional<Waveform> computeLoop(const Loop& loop, LoopEnd end, int passes, i
         return waveform;
     }
 
-    // nahtlos: der erste Durchlauf gibt Effekten und Limiter ihr Gedaechtnis und faellt weg
+    // seamless: the first pass gives effects and limiter their memory and is dropped
     const std::shared_ptr<const Program> program = buildProgram(loop, rate, std::move(sounds), strings);
     const std::int64_t pass = program->procedure.passFrames;
     if (pass <= 0) return std::nullopt;
@@ -293,7 +294,7 @@ std::optional<Waveform> computeExcerpt(const Loop& loop, double offsetMs, double
     const std::int64_t pass = program->procedure.passFrames;
     const auto frames = static_cast<std::int64_t>(std::llround(lengthMs * rate / 1000.0));
     if (pass <= 0 || frames <= 0) return std::nullopt;
-    // wie die Tonfuehrung: die Stelle im Durchlauf, er wiederholt sich
+    // like the audio routing: the position in the pass, it repeats
     const double passMs = 1000.0 * static_cast<double>(pass) / rate;
     double rest = std::fmod(offsetMs, passMs);
     if (rest < 0.0) rest += passMs;

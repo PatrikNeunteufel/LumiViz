@@ -1,15 +1,15 @@
 /**
- * @file Tastatur.hpp
- * @brief Loop: der Block *Keyboard* eines Instruments — Pedale auf ihren Plaetzen, Grenze von *Bass sustain*
+ * @file Keyboard.hpp
+ * @brief Loop: the *Keyboard* block of an instrument — pedals in their slots, limit of *Bass sustain*
  *        (docs/audio/Spielweisen_Konzept.md §4.1, HA2 a, HA4 a; Instrumente_IC_Konzept.md FU2 a, KL4 a)
  *
- * Bis S175 stand das mit der Hammer-Saite in `loop/HammerSaite.hpp`. Seit 34d (FU2 a) traegt der Block nur, was die
- * Planung und der Editor brauchen; was die Rechnung eines Kerns bestimmt (`undampedFrom`, Soft, Moderator), steht in
- * seiner Tafel (`InstrumentModels/hammer/HammerKern.hpp`). *Bass sustain* und seine Grenze kommen aus IC (Klasse 1 F-2 a).
- * Den Umfang (`range` bis Fassung 23) traegt seit Fassung 24 die Tafel des Kerns (`noteMin`/`noteMax`, KL4 a); ein
- * `range` in einer aelteren Datei wird ueberlesen.
+ * Until S175 this was in `loop/HammerString.hpp` together with the hammer string. Since 34d (FU2 a) the block carries only
+ * what planning and the editor need; what determines the calculation of a core (`undampedFrom`, Soft, moderator) is in
+ * its table (`InstrumentModels/hammer/HammerCore.hpp`). *Bass sustain* and its limit come from IC (class 1 F-2 a).
+ * The key range (`range` until version 23) has been carried by the table of the core since version 24
+ * (`noteMin`/`noteMax`, KL4 a); a `range` in an older file is ignored.
  *
- * Kein Qt-Widget, keine Audio-Engine.
+ * No Qt widget, no audio engine.
  */
 #pragma once
 
@@ -20,23 +20,23 @@
 namespace lumi::loop
 {
 
-/// Der Umfang einer Tastatur: A0 bis C8 (wie `kHoeheMin`, `kHoeheMax` in Loop.hpp).
+/// The range of a keyboard: A0 to C8 (like `kPitchMin`, `kPitchMax` in Loop.hpp).
 inline constexpr int kKeyboardMin = 21;
 inline constexpr int kKeyboardMax = 108;
 
-/// Die Art eines Pedals; je Platz sind nur bestimmte erlaubt (`pedalErlaubt`).
+/// The kind of a pedal; only certain ones are allowed per slot (`pedalAllowed`).
 enum class PedalArt : int
 {
     None = 0,
-    UnaCorda = 1,     ///< links: die Mechanik verschiebt sich, der Hammer trifft weniger Saiten
-    Soft = 2,        ///< links, *Soft*: die Haemmer ruecken naeher an die Saiten
-    Sostenuto = 3,    ///< Mitte: haelt die Daempfer, die beim Treten oben sind
-    Moderator = 4,    ///< Mitte, *Practice*: ein Filz zwischen Hammer und Saite
-    Sustain = 5,      ///< rechts: hebt alle Daempfer
-    BassSustain = 6,  ///< Mitte, *Bass sustain* (aus IC, Klasse 1 F-2 a): hebt die Daempfer unter `bassSustainBis`
+    UnaCorda = 1,     ///< left: the action shifts, the hammer hits fewer strings
+    Soft = 2,        ///< left, *Soft*: the hammers move closer to the strings
+    Sostenuto = 3,    ///< middle: holds the dampers that are up when the pedal is pressed
+    Moderator = 4,    ///< middle, *Practice*: a felt between hammer and string
+    Sustain = 5,      ///< right: lifts all dampers
+    BassSustain = 6,  ///< middle, *Bass sustain* (from IC, class 1 F-2 a): lifts the dampers below `bassSustainTo`
 };
 
-/// Der Platz eines Pedals.
+/// The slot of a pedal.
 enum class PedalSlot : int
 {
     Left = 0,
@@ -44,44 +44,44 @@ enum class PedalSlot : int
     Right = 2,
 };
 
-/// Darf diese Art auf diesem Platz stehen (HA4 a)? Keins ueberall.
+/// May this kind be in this slot (HA4 a)? None may be anywhere.
 [[nodiscard]] bool pedalAllowed(PedalSlot slot, PedalArt art);
-/// Wie die Art in einer Datei steht: `none`, `unaCorda`, `soft`, `sostenuto`, `practice`, `sustain`, `bassSustain`.
+/// How the kind is written in a file: `none`, `unaCorda`, `soft`, `sostenuto`, `practice`, `sustain`, `bassSustain`.
 [[nodiscard]] QLatin1String pedalName(PedalArt art);
-/// Fehlt die Art oder ist sie unbekannt: keins.
+/// If the kind is missing or unknown: none.
 [[nodiscard]] PedalArt pedalFromName(const QString& name);
 
-/// Die Geraeusche der Mechanik (seit Fassung 25, GR2 a, `loop/Geraeusche.hpp`): Loslassen der Tasten und Sustain-Pedal.
+/// The noises of the mechanics (since version 25, GR2 a, `loop/Noises.hpp`): release of the keys and the sustain pedal.
 enum class KeyNoises : int
 {
     None = 0,
-    GrandPiano = 1,  ///< `grand`: der Satz `asset/loop/samples/noises/grand_*.wav`
+    GrandPiano = 1,  ///< `grand`: the set `asset/loop/samples/noises/grand_*.wav`
 };
-/// Der Name in der Datei: none, grand — zugleich der Anfang der Dateinamen des Satzes.
+/// The name in the file: none, grand — also the start of the file names of the set.
 [[nodiscard]] QLatin1String noisesName(KeyNoises art);
-/// Fehlt der Name oder ist er unbekannt: keine.
+/// If the name is missing or unknown: none.
 [[nodiscard]] KeyNoises noisesFromName(const QString& name);
 
-/// Die Ausstattung einer Tastatur (HA4 a). Die Vorgaben der Pedale sind die des Fluegels; die Geraeusche sind zuerst aus, ein
-/// Instrument schaltet sie ein.
+/// The equipment of a keyboard (HA4 a). The pedal defaults are those of the grand piano; the noises are off at first, an
+/// instrument switches them on.
 struct Keyboard
 {
     PedalArt left = PedalArt::UnaCorda;
     PedalArt center = PedalArt::Sostenuto;
     PedalArt right = PedalArt::Sustain;
-    /// *Bass sustain*: die erste Taste, deren Daempfer nicht gehoben wird (IC F-2 a; offen, Vorgabe C4).
+    /// *Bass sustain*: the first key whose damper is not lifted (IC F-2 a; open, default C4).
     int bassSustainTo = 60;
     KeyNoises noises = KeyNoises::None;
 
     [[nodiscard]] bool operator==(const Keyboard&) const = default;
 };
 
-/// In die Grenzen: `bassSustainBis` in `kTastaturMin` … `kTastaturMax` + 1, ein Pedal, das auf seinem Platz nicht
-/// erlaubt ist, wird keins.
+/// Clamp to the limits: `bassSustainTo` to `kKeyboardMin` … `kKeyboardMax` + 1; a pedal that is not
+/// allowed in its slot becomes none.
 void sanitizeKeyboard(Keyboard& keyboard);
-/// Der Block `keyboard`: `{"pedals": {"left": …, "middle": …, "right": …}, "bassSustainBelow": …, "noises": …}` — und zurueck
-/// (gerichtet). Ein `undampedFrom` aus Fassung 20 und ein `range` bis Fassung 23 werden ueberlesen (sie stehen in der
-/// Tafel des Kerns).
+/// The `keyboard` block: `{"pedals": {"left": …, "middle": …, "right": …}, "bassSustainBelow": …, "noises": …}` — and back
+/// (sanitized). An `undampedFrom` from version 20 and a `range` up to version 23 are ignored (they are in the
+/// table of the core).
 [[nodiscard]] QJsonObject keyboardToJson(const Keyboard& keyboard);
 [[nodiscard]] Keyboard keyboardFromJson(const QJsonObject& o);
 

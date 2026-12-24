@@ -1,14 +1,14 @@
 /**
- * @file BounceAuftrag.hpp
- * @brief Loop: einen Clip fuer *Bounce* rechnen, ohne Oberflaeche (Stufe 15k-2; Entscheid WV7 a)
+ * @file BounceJob.hpp
+ * @brief Loop: compute a clip for *Bounce*, without an interface (stage 15k-2; decision WV7 a)
  *
- * Wie ein Clip in `FreezeAuftrag`: auf einem eigenen Thread die Toene ueber einen `Tonauftrag`
- * (aus dem Tonspeicher oder gerechnet), dann die Wellenform mit Nachklang (`rechneClip`, F3 a).
- * Wer ihn haelt, fragt `beendet` ab und nimmt danach die `welle`; die Datei legt er selbst ab
- * (auf dem Thread der Oberflaeche, `speichereAufnahme`).
+ * Like a clip in `FreezeJob`: on a thread of its own the tones through a `ToneJob`
+ * (from the tone cache or computed), then the waveform with its tail (`computeClip`, F3 a).
+ * Whoever holds it polls `finished` and then takes the `waveform`; the holder stores the file itself
+ * (on the interface thread, `saveRecording`).
  *
- * Lebenszyklus (Bootstrap_Integration.md §6.7): der Dekodierer nutzt die Engine — der Destruktor
- * bricht ab und wartet auf den Thread.
+ * Lifecycle (Bootstrap_Integration.md §6.7): the decoder uses the engine — the destructor
+ * cancels and waits for the thread.
  */
 #pragma once
 
@@ -31,7 +31,7 @@ namespace lumi::loop
 class BounceJob
 {
 public:
-    /// Beginnt sofort. `loop` gerichtet; `ort` der Drum- oder Instrument-Clip darin.
+    /// Starts immediately. `loop` sanitized; `place` the drum or instrument clip in it.
     BounceJob(Loop loop, ClipPlace place, int rate, Decoder decoder);
     ~BounceJob();
     BounceJob(const BounceJob&) = delete;
@@ -40,12 +40,12 @@ public:
     void abort();
     void wait();
     [[nodiscard]] bool finished() const { return m_finished.load(); }
-    /// 0 … 1: Toene bis 0,5, Rechnen bis 1.
+    /// 0 … 1: tones up to 0.5, computing up to 1.
     [[nodiscard]] double share() const;
-    /// Erst, wenn `beendet`: die Wellenform; leer = nicht gelungen oder abgebrochen.
+    /// Only once `finished`: the waveform; empty = failed or cancelled.
     [[nodiscard]] std::optional<Waveform> waveform() const;
     [[nodiscard]] QStringList report() const;
-    /// Der Loop, in dem gerechnet wurde, und der Clip darin.
+    /// The loop that was used for computing, and the clip in it.
     [[nodiscard]] const Loop& loop() const { return m_loop; }
     [[nodiscard]] ClipPlace place() const { return m_place; }
 
@@ -59,10 +59,10 @@ private:
     std::atomic<bool> m_cancel{false};
     std::atomic<bool> m_finished{false};
     std::atomic<double> m_share{0.0};
-    mutable std::mutex m_lock;  ///< fuer Ergebnis, Bericht und den Tonauftrag
+    mutable std::mutex m_lock;  ///< for result, report and the tone job
     std::optional<Waveform> m_waveform;
     QStringList m_report;
-    ToneJob* m_tones = nullptr;  ///< solange er laedt (unter der Sperre)
+    ToneJob* m_tones = nullptr;  ///< while it is loading (under the lock)
     std::thread m_thread;
 };
 

@@ -1,6 +1,6 @@
 /**
- * @file Tonhoehenspeicher.cpp
- * @brief Loop: den Tonhoehenverlauf einer Datei einmal messen und merken (Stufe 15g, S169)
+ * @file PitchCache.cpp
+ * @brief Loop: measure and remember the pitch contour of a file once (stage 15g, S169)
  */
 
 #include "loop/PitchCache.hpp"
@@ -95,7 +95,7 @@ std::optional<PitchContour> readPitchContour(const QString& file)
     qint32 step = 0;
     qint64 frame = 0;
     s >> version >> rate >> step >> frame;
-    // eine andere Fassung oder unsinnige Zahlen: nicht diese Messung
+    // another version or nonsensical numbers: not this measurement
     if (s.status() != QDataStream::Ok || version != kPitchVersion || rate <= 0 || step <= 0 || frame < 0 ||
         frame * 8 > in.size())
         return std::nullopt;
@@ -122,7 +122,7 @@ std::optional<PitchContour> pitchContourOf(const QString& filePath, const Decode
     std::optional<PitchContour> contour = file.isEmpty() ? std::nullopt : readPitchContour(file);
     if (!contour)
     {
-        // neu messen — ausserhalb der Sperre, die Messung dauert
+        // measure anew — outside the lock, the measurement takes time
         if (!decoder) return std::nullopt;
         const std::vector<float> stereo = decoder(filePath, rate, 3600.0 * 24.0);
         if (stereo.empty()) return std::nullopt;

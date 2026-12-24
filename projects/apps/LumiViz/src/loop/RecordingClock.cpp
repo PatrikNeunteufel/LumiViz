@@ -1,6 +1,6 @@
 /**
- * @file AufnahmeUhr.cpp
- * @brief Loop: eine Aufnahme an der Wiedergabe (Stufe 15k-1, S169)
+ * @file RecordingClock.cpp
+ * @brief Loop: a recording tied to the playback (stage 15k-1, S169)
  */
 
 #include "loop/RecordingClock.hpp"
@@ -26,7 +26,7 @@ std::int64_t median(std::vector<std::int64_t> values)
     return *center;
 }
 
-/// Ein Name fuer die Latenz in den Einstellungen: ohne `/` und `\` (sie trennten Gruppen).
+/// A name for the latency in the settings: without `/` and `\` (they would separate groups).
 QString keyPart(QString name)
 {
     name.replace(QLatin1Char('/'), QLatin1Char('_'));
@@ -43,7 +43,7 @@ QString latencyKey(const QString& input, const QString& output)
 
 std::optional<std::int64_t> clockOffset(const std::vector<IAudioEngine::RecordClockMark>& markers)
 {
-    // nur Bloecke, waehrend derer die Uhr lief — vor dem Start der Wiedergabe steht sie still
+    // only blocks during which the clock was running — before the playback starts it stands still
     std::vector<std::int64_t> distances;
     distances.reserve(markers.size());
     for (std::size_t i = 1; i < markers.size(); ++i)
@@ -70,7 +70,7 @@ float clickValue(std::int64_t i, int rate)
     const auto length = static_cast<std::int64_t>(kClickS * rate);
     if (i < 0 || i >= length || rate <= 0) return 0.0f;
     const double t = static_cast<double>(i) / rate;
-    // ein Ton von 1 kHz, der in 10 ms abklingt — kurz und scharf, gut wiederzufinden
+    // a tone of 1 kHz that decays in 10 ms — short and sharp, easy to find again
     return static_cast<float>(0.8 * std::sin(2.0 * std::numbers::pi * 1000.0 * t) * (1.0 - t / kClickS));
 }
 
@@ -99,14 +99,14 @@ LatencyMeasurement measureLatency(const std::vector<float>& stereo, std::int64_t
     const auto magnitude = [&stereo](std::int64_t k) {
         return std::max(std::abs(stereo[static_cast<std::size_t>(2 * k)]), std::abs(stereo[static_cast<std::size_t>(2 * k + 1)]));
     };
-    // das Rauschen: die Spitze vor dem ersten Klick (dort spielt noch nichts)
+    // the noise: the peak before the first click (nothing plays there yet)
     float whiteNoise = 0.0f;
     for (std::int64_t k = 0; k < std::min(n, clicks.front() - offset); ++k) whiteNoise = std::max(whiteNoise, magnitude(k));
     const auto window = static_cast<std::int64_t>(kMaxLatencyS * rate);
     std::vector<std::int64_t> latencies;
     for (const std::int64_t click : clicks)
     {
-        // gesucht wird ab der Stelle, an der der Klick ohne Latenz ankaeme
+        // the search starts at the position where the click would arrive without latency
         const std::int64_t from = std::max<std::int64_t>(0, click - offset);
         const std::int64_t to = std::min(n, from + window);
         if (to <= from) continue;
@@ -147,7 +147,7 @@ std::vector<float> cutTake(const std::vector<float>& stereo, std::int64_t offset
 {
     if (toClock <= fromClock) return {};
     const auto n = static_cast<std::int64_t>(stereo.size() / 2);
-    // Abtastwert k gehoert zur gespielten Stelle k + versatz − latenz
+    // sample k belongs to the played position k + offset − latency
     const std::int64_t first = fromClock - offset + latency;
     std::vector<float> take(static_cast<std::size_t>(2 * (toClock - fromClock)), 0.0f);
     for (std::int64_t i = 0; i < toClock - fromClock; ++i)
@@ -166,23 +166,23 @@ RecordingVersion recordingVersion(const Loop& loop, const WaveRecordingPlan& pla
     f.loop = loop;
     const int start = std::max(0, plan.startBar);
     const int countIn = std::clamp(plan.countIn, 0, 2);
-    // reicht das Einzaehlen vor Takt 0, ruecken alle Clips nach hinten
+    // if the count-in reaches before bar 0, all clips move back
     const int shifted = std::max(0, countIn - start);
     for (Channel& channel : f.loop.channels)
         for (LoopClip& clip : channel.clips) clip.startBar += shifted;
     f.recordingBar = start + shifted;
     f.playbackBar = f.recordingBar - countIn;
 
-    // die Takte des Takes, die die Fassung traegt: bei Loop and click bis Stop bis zum Ende des
-    // Loops (dann beginnt er von vorn); bei Click only schweigt der Loop ab dem Take, und der
-    // Klick muss bis zur hoechsten Laenge reichen, sonst sprang der Spieler zurueck an den Anfang
+    // the bars of the take that the version carries: with Loop and click until Stop to the end of the
+    // loop (then it starts over); with Click only the loop is silent from the take on, and the click
+    // must reach to the maximum length, otherwise the player jumped back to the start
     const int pass = f.loop.passBars();
     const double barS = f.loop.bpm > 0.0 ? 60.0 / f.loop.bpm * f.loop.beatsPerBar : 2.0;
     const int recording = plan.bars > 0                                  ? plan.bars
                          : plan.monitor == Monitor::LoopAndClick ? std::max(1, pass - f.recordingBar)
                                                                          : static_cast<int>(std::ceil(kTakeMaxSeconds / barS)) + 1;
     if (plan.monitor != Monitor::LoopAndClick) cutFrom(f.loop, f.recordingBar);
-    // der Klick: auf jedem Schlag, die Eins lauter
+    // the click: on every beat, beat one louder
     Pattern click;
     click.name = kClickName;
     for (int n = 2; f.loop.findPattern(click.name) != nullptr; ++n) click.name = kClickName + QStringLiteral(" %1").arg(n);
@@ -222,8 +222,8 @@ void cutFrom(Loop& loop, int bar)
             }
             const int rest = before - whole * length;
             if (whole >= clip.repeats || rest <= 0) continue;
-            // die angeschnittene Wiederholung: das Muster auf die Takte davor gekuerzt (richte
-            // nimmt, was dahinter liegt) — ein anderer Klang, also nicht eingefroren
+            // the repeat that is cut into: the pattern shortened to the bars before it (sanitizing
+            // removes what lies behind) — a different sound, so not frozen
             Pattern brief = *pattern;
             const QString basis = pattern->name + QStringLiteral(" (count-in)");
             brief.name = basis;
@@ -238,7 +238,7 @@ void cutFrom(Loop& loop, int bar)
             c.startBar = clip.startBar + whole * length;
             c.repeats = 1;
             c.frozen.clear();
-            for (LanePoint& p : c.expression) p.position -= whole * length;  // die Kurve bleibt, wo sie war
+            for (LanePoint& p : c.expression) p.position -= whole * length;  // the curve stays where it was
             remaining.push_back(std::move(c));
             copies.push_back(std::move(brief));
         }
@@ -260,7 +260,7 @@ IndicatorLight indicatorLightAt(std::int64_t position, const Loop& loop, int rat
     if (position < 0 || loop.bpm <= 0.0 || loop.beatsPerBar <= 0 || rate <= 0) return IndicatorLight::Off;
     if (!loop.tempo.empty() && loop.stepsPerBeat > 0)
     {
-        // SPT-3: der Schlag an der Stelle ueber die Tempoachse, das Leuchten ab seinem Anfang
+        // SPT-3: the beat at the position through the tempo map, the light from its start
         const TempoMap axis = loop.timeline();
         const double step = axis.stepAtMs(static_cast<double>(position) * 1000.0 / rate);
         const auto number = static_cast<std::int64_t>(std::floor(step / loop.stepsPerBeat + 1e-9));

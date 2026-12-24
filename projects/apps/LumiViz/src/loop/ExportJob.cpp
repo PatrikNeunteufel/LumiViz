@@ -1,6 +1,6 @@
 /**
- * @file ExportAuftrag.cpp
- * @brief Loop: *Export audio…* ohne Oberflaeche (Stufe 30c)
+ * @file ExportJob.cpp
+ * @brief Loop: *Export audio…* without the interface (stage 30c)
  */
 
 #include "loop/ExportJob.hpp"
@@ -25,7 +25,7 @@ QString text(const char* source)
     return QCoreApplication::translate("lumi::loop::ExportJob", source);
 }
 
-/// Was in Dateinamen nicht geht, wird zu `_`.
+/// Whatever is not allowed in file names becomes `_`.
 QString toFileName(QString name)
 {
     static const QRegularExpression forbidden(QStringLiteral(R"([\\/:*?"<>|\x00-\x1f])"));
@@ -91,14 +91,14 @@ void ExportJob::endWith(ExportPhase phase, ExportResult result)
         const std::lock_guard<std::mutex> support(m_lock);
         m_result = std::move(result);
     }
-    m_phase.store(static_cast<int>(phase));  // zuletzt: wer `beendet` sieht, findet das Ergebnis
+    m_phase.store(static_cast<int>(phase));  // last: whoever sees `finished` finds the result
 }
 
 void ExportJob::work()
 {
     ExportResult result;
     result.rate = m_request.rate;
-    // die Auskunft ueber die Saiten lebt auf diesem Thread — nur er fragt sie
+    // the info about the strings lives on this thread — only this thread asks for it
     const InstrumentLookup strings = instrumentInfo();
     QStringList names;
     switch (m_request.art)
@@ -120,7 +120,7 @@ void ExportJob::work()
         break;
     }
 
-    // --- die Toene: aus dem Speicher, sonst auf mehreren Kernen
+    // --- the tones: from the cache, otherwise on several CPU cores
     std::shared_ptr<const Sounds> sounds;
     {
         ToneJob tones(names, m_request.rate, m_decoder);
@@ -148,7 +148,7 @@ void ExportJob::work()
         result.report = tones.report();
     }
 
-    // --- die Wellenform
+    // --- the waveform
     m_phase.store(static_cast<int>(ExportPhase::Computing));
     const Progress progress = [this](double share) {
         m_share.store(share);
@@ -180,7 +180,7 @@ void ExportJob::work()
         return;
     }
 
-    // --- die Datei: 16 Bit mit Dither (WX2 a)
+    // --- the file: 16 bit with dither (WX2 a)
     m_phase.store(static_cast<int>(ExportPhase::Writing));
     result.frames = waveform->sound.frames();
     result.clipFrames = waveform->clipFrames;

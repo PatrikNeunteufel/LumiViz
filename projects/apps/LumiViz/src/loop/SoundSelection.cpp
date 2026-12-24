@@ -1,12 +1,12 @@
 /**
- * @file KlangAuswahl.cpp
- * @brief Loop: die Auswahl „Sound" — im Drum-Editor und im Fenster Kits
+ * @file SoundSelection.cpp
+ * @brief Loop: the "Sound" selection — in the drum editor and in the Kits window
  */
 
 #include "loop/SoundSelection.hpp"
 
 #include "loop/Instrument.hpp"
-#include "loop/InstrumentEditor.hpp"  // instrumentAnzeige
+#include "loop/InstrumentEditor.hpp"  // instrumentDisplay
 #include "loop/Sample.hpp"
 
 #include <QAbstractItemView>
@@ -31,21 +31,21 @@ void SoundSelection::fill(const Track& lane, const QStringList& kitSounds, const
     m_instrument = lane.instrument;
     const auto header = [this](const QString& text) {
         addItem(text, kSoundSelectionHeader);
-        // eine Ueberschrift: grau, nicht zu waehlen
+        // a heading: gray, not selectable
         if (auto* itemModel = qobject_cast<QStandardItemModel*>(model()))
             if (QStandardItem* entry = itemModel->item(count() - 1)) entry->setFlags(Qt::NoItemFlags);
     };
     const QString& sound = lane.sound;
     const bool instrument = !lane.instrument.isEmpty();
-    // ganz oben, was die Spur spielt, wenn es kein Klang der Listen darunter ist
+    // at the very top what the track plays if it is not a sound of the lists below
     if (instrument)
         addItem(InstrumentEditor::instrumentDisplay(lane.instrument), kSoundSelectionCurrent);
     else if (sound.isEmpty())
         addItem(tr("(none)"), QString());
     header(tr("Kit"));
-    for (const QString& kit : kitSounds) addItem(kit.mid(4), kit);  // ohne den Vorsatz „kit:"
+    for (const QString& kit : kitSounds) addItem(kit.mid(4), kit);  // without the prefix "kit:"
     if (isKitSound(sound) && !kitSounds.contains(sound)) addItem(sound.mid(4), sound);
-    // die mitgelieferten Samples (`lib:`, Entscheid 1 a, S123)
+    // the bundled samples (`lib:`, decision 1 a, S123)
     const bool bundledMissing = isLibrarySound(sound) && !library.contains(sound);
     if (!library.isEmpty() || bundledMissing)
     {
@@ -62,7 +62,7 @@ void SoundSelection::fill(const Track& lane, const QStringList& kitSounds, const
     }
     if (!sound.isEmpty() && !isBundledSound(sound) && !isOwnSound(sound))
     {
-        // eine Tondatei an freiem Ort
+        // an audio file in a free place
         header(tr("File"));
         addItem(QFileInfo(sound).fileName(), sound);
     }
@@ -71,7 +71,7 @@ void SoundSelection::fill(const Track& lane, const QStringList& kitSounds, const
     addItem(tr("Sample file..."), kSoundSelectionFile);
     if (withRecording) addItem(tr("Record sample..."), kSoundSelectionRecording);
     setCurrentIndex(instrument ? 0 : findData(sound));
-    // der ganze Name steht im Tooltip — im Feld kann er gekuerzt sein
+    // the full name is in the tooltip — in the field it may be shortened
     if (instrument)
         setToolTip(tr("Plays the instrument %1 — note %2, held %3 ms")
                        .arg(InstrumentEditor::instrumentDisplay(lane.instrument), toneName(lane.height))
@@ -113,7 +113,7 @@ QString SoundSelection::visibleText() const
 
 void SoundSelection::paintEvent(QPaintEvent*)
 {
-    // wie QComboBox, nur dass ein zu langer Name mit „…" endet, statt abgeschnitten zu werden
+    // like QComboBox, except that a name that is too long ends with "…" instead of being cut off
     QStylePainter painter(this);
     painter.setPen(palette().color(QPalette::Text));
     QStyleOptionComboBox option;
@@ -125,7 +125,7 @@ void SoundSelection::paintEvent(QPaintEvent*)
 
 void SoundSelection::showPopup()
 {
-    // die Liste so breit wie ihr laengster Eintrag, mindestens so breit wie das Feld
+    // the list as wide as its longest entry, at least as wide as the field
     int totalWidth = width();
     for (int i = 0; i < count(); ++i) totalWidth = std::max(totalWidth, fontMetrics().horizontalAdvance(itemText(i)) + 48);
     view()->setMinimumWidth(totalWidth);

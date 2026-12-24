@@ -1,13 +1,13 @@
 /**
- * @file Rechenkern.cpp
- * @brief Loop: aus einem Loop und einer Stelle werden Abtastwerte
+ * @file ComputeCore.cpp
+ * @brief Loop: turns a loop and a position into samples
  */
 
 #include "loop/ComputeCore.hpp"
 
-#include "InstrumentCore/Strike.hpp"  // anschlagRest (Stufe 31b, seit S175 in der Bibliothek)
-#include "loop/Noises.hpp"  // Loslassen und Pedal (S303)
-#include "loop/SympatheticResonance.hpp"  // die Fenster des Mitschwingens (31e-2)
+#include "InstrumentCore/Strike.hpp"  // velocityRemainder (stage 31b, in the library since S175)
+#include "loop/Noises.hpp"  // release and pedal (S303)
+#include "loop/SympatheticResonance.hpp"  // the windows of the sympathetic resonance (31e-2)
 #include "loop/PedalPlan.hpp"
 #include "loop/StringPlan.hpp"
 #include "loop/Piecewise.hpp"
@@ -27,17 +27,17 @@ namespace lumi::loop
 namespace
 {
 
-/// Die Stimme eines Wave-Musters in `stimmeVon`: keine Spur hat diese Nummer.
+/// The voice of a wave pattern in `voiceOf`: no track has this number.
 constexpr std::size_t kWaveVoice = std::numeric_limits<std::size_t>::max();
 
-/// Die Kurve einer Spur ueber die Wiederholungen eines Clips (Stufe 28c-1): je
-/// Durchlauf am Anfang der erste Wert, die Punkte, bis zur Naht der letzte.
+/// The curve of a lane over the repeats of a clip (stage 28c-1): per pass the first value at the start, the points, the
+/// last one up to the seam.
 Pieces overRepeats(const std::vector<LanePoint>& lane, double clipStep, double steps, int times,
                                const TempoMap& axis, int rate)
 {
     Pieces pieces;
     if (lane.empty()) return pieces;
-    // SPT-3: ohne Tempo-Spur `(clipSchritt + schritt) * schrittFrames`
+    // SPT-3: without a tempo lane `(clipStep + step) * stepFrames`
     const auto frame = [&](double step) { return std::llround(axis.frameAt(clipStep + step, rate)); };
     for (int r = 0; r < times; ++r)
     {
@@ -49,9 +49,9 @@ Pieces overRepeats(const std::vector<LanePoint>& lane, double clipStep, double s
     return pieces;
 }
 
-/// Die Kanaele, deren Steuersignal die Bausteine im Kanal `kanal` bekommen (Stufe 15l): nur
-/// wirksame — der Clip nicht eingefroren (seine Effekte stecken in der Wellenform), seine
-/// Effekte wirken, der Baustein ist an —, ohne Kreis (`steuerKanal`).
+/// The channels whose control signal the effect blocks in the channel `channel` get (stage 15l): only effective ones — the
+/// clip not frozen (its effects are contained in the waveform), its effects active, the effect block on —, without a cycle
+/// (`controlChannel`).
 std::vector<int> namedChannels(const Loop& loop, std::size_t channel, const Frozen& frozen)
 {
     std::vector<int> targets;
@@ -65,10 +65,9 @@ std::vector<int> namedChannels(const Loop& loop, std::size_t channel, const Froz
     return targets;
 }
 
-/// Die Abgriffe (Stufe 15l, WV5 a): ausgehend von den eingeschalteten Kanaelen jeder Kanal,
-/// den ein wirksamer Baustein nennt, auch mittelbar — je einer, jeder hinter denen, deren
-/// Signal er selbst braucht (ohne Kreis ist das immer moeglich). `abgriffVon` bekommt je
-/// Kanal den Index oder -1.
+/// The taps (stage 15l, WV5 a): starting from the channels that are switched on, every channel named by an effective effect
+/// block, also indirectly — one each, each after those whose signal it needs itself (always possible without a cycle).
+/// `tapOf` gets the index or -1 per channel.
 std::vector<Tap> planTaps(const Loop& loop, const Frozen& frozen, std::vector<int>& tapOf)
 {
     std::vector<Tap> taps;
@@ -80,7 +79,7 @@ std::vector<Tap> planTaps(const Loop& loop, const Frozen& frozen, std::vector<in
             const auto z = static_cast<std::size_t>(target);
             if (visited[z]) continue;
             visited[z] = true;
-            self(self, z);  // zuerst, was der genannte Kanal selbst braucht
+            self(self, z);  // first what the named channel itself needs
             tapOf[z] = static_cast<int>(taps.size());
             taps.push_back(Tap{target, 0.0f, {}});
         }
@@ -110,48 +109,47 @@ Procedure plane(const Loop& loop, int rate, const InstrumentLookup& strings, con
     procedure.stepsPerBeat = loop.stepsPerBeat;
     if (rate <= 0 || loop.bpm <= 0.0 || loop.stepsPerBeat <= 0) return procedure;
 
-    // SPT-3: die Stelle eines Schritts in Frames ueber die Tempoachse — ohne Tempo-Spur genau
-    // `schritt * schrittFrames` mit `schrittFrames = rate * 60 / bpm / schritteJeSchlag`
+    // SPT-3: the position of a step in frames via the tempo map — without a tempo lane exactly `step * stepFrames` with
+    // `stepFrames = rate * 60 / bpm / stepsPerBeat`
     const TempoMap axis = loop.timeline();
     const auto frameAt = [&](double step) { return axis.frameAt(step, rate); };
     const auto stepFramesAt = [&](double step) { return axis.stepFramesAt(step, rate); };
     const double stepFrames = stepFramesAt(0.0);
     procedure.stepFrames = stepFrames;
-    // Stufe 15a (RS1-1 a): der Swing je Muster — der des Loops mit dem Offset des Musters, in der
-    // Laenge des Schritts an seiner Stelle
+    // Stage 15a (RS1-1 a): the swing per pattern — that of the loop with the offset of the pattern, in the length of
+    // the step at its position
     const auto swingFramesAt = [&](const Pattern& m, double step) {
         return swingOf(loop, m) * 0.5 * stepFramesAt(step);
     };
     const int perBar = loop.stepsPerBar();
     QHash<QString, int> soundOf;
     for (int i = 0; i < procedure.soundNames.size(); ++i) soundOf.insert(procedure.soundNames[i], i);
-    // Stufe 15l (WV5 a): die Kanaele, die ein Baustein als Steuersignal nennt
+    // Stage 15l (WV5 a): the channels an effect block names as its control signal
     std::vector<int> tapOf;
     procedure.taps = planTaps(loop, frozen, tapOf);
 
     for (std::size_t channelIndex = 0; channelIndex < loop.channels.size(); ++channelIndex)
     {
         const Channel& channel = loop.channels[channelIndex];
-        // ein genannter Kanal klingt auch ausgeschaltet — nur als Steuersignal (vor dem Schalter)
+        // a named channel sounds even when switched off — only as a control signal (before the switch)
         const int tap = tapOf[channelIndex];
         if (!channel.an && tap < 0) continue;
-        // der Fader (Stufe 27e-1) und die Lautstaerke des Loops (Stufe 30, WX5 a): ohne
-        // Effekte am Schlag, mit Effekten am Bus — nach den Effekten, wie an einem Mischpult.
-        // In einem genannten Kanal traegt beides der Abgriff, nach dem Steuersignal (15l).
+        // the fader (stage 27e-1) and the volume of the loop (stage 30, WX5 a): without effects on the beat, with
+        // effects on the bus — after the effects, as on a mixing console. In a named channel the tap carries both,
+        // after the control signal (15l).
         const double fader = channel.gainFactor();
         const auto output = static_cast<float>(channel.an ? fader * loop.loudness : 0.0);
         if (tap >= 0) procedure.taps[static_cast<std::size_t>(tap)].factor = output;
         const double faderWithoutBus = tap < 0 ? fader : 1.0;
         const double loopWithoutBus = tap < 0 ? loop.loudness : 1.0;
-        // je Kanal: (Muster, Spur) -> Stimme
+        // per channel: (pattern, track) -> voice
         std::map<std::pair<const Pattern*, std::size_t>, std::size_t> voiceOf;
-        // je Kanal: (Instrument-Muster, Ton) -> Stimme. Jeder Ton — Tonhoehe
-        // und Dauer — ist eine eigene Stimme: ein Akkord klingt zusammen, und
-        // nur derselbe Ton schneidet sich selbst ab.
+        // per channel: (instrument pattern, tone) -> voice. Every tone — pitch and duration — is a voice of its own: a
+        // chord sounds together, and only the same tone cuts itself off.
         std::map<std::pair<const Pattern*, int>, std::size_t> toneVoiceOf;
-        // die Toene der Saiteninstrumente je Vorkommen (Stufe 23b); leer ohne `saiten`
+        // the tones of the string instruments per occurrence (stage 23b); empty without `strings`
         const std::vector<ClipTones> stringTones = tonesInChannel(loop, channelIndex, strings);
-        // 31e-2: je Clip, was ein Fenster des Mitschwingens am Schlag traegt (Lautstaerke, Bus, Expression, Abgriff)
+        // 31e-2: per clip what a window of the sympathetic resonance carries on its beat (volume, bus, expression, tap)
         struct AtStrike
         {
             bool isSet = false;
@@ -168,8 +166,8 @@ Procedure plane(const Loop& loop, int rate, const InstrumentLookup& strings, con
             const ClipTones& tonesOfClip = stringTones[clipNr];
             const Pattern* pattern = loop.findPattern(clip.pattern);
             if (pattern == nullptr) continue;
-            // eingefroren (Stufe 30f): die Wellenform als ein Klang ab dem Anfang des Clips, mit
-            // Fader und Lautstaerke des Loops (F3 a) — Effekte und Expression stecken in ihr
+            // frozen (stage 30f): the waveform as one sound from the start of the clip, with fader and volume of the
+            // loop (F3 a) — effects and expression are contained in it
             if (const auto place = frozen.find({static_cast<int>(channelIndex), clip.startBar}); place != frozen.end())
             {
                 Voice voice;
@@ -184,15 +182,15 @@ Procedure plane(const Loop& loop, int rate, const InstrumentLookup& strings, con
                 procedure.voices.push_back(std::move(voice));
                 continue;
             }
-            // ein Clip mit Effekten: seine Schlaege gehen in einen eigenen Bus —
-            // nicht, wenn sein Schalter aus ist (E1 a): dann klingt er trocken
+            // a clip with effects: its beats go into a bus of their own — not if its switch is off (E1 a): then it
+            // sounds dry
             int bus = -1;
             if (clip.effectsActive())
             {
                 bus = static_cast<int>(procedure.buses.size());
                 Bus fresh{static_cast<int>(channelIndex), clip.startBar, clip.effects,
                         tap < 0 ? static_cast<float>(fader * loop.loudness) : output};
-                // Stufe 15l: je Baustein das Steuersignal, das er bekommt
+                // Stage 15l: per effect block the control signal it gets
                 fresh.tap = tap;
                 for (const ClipEffectBlock& effectBlock : clip.effects.series)
                 {
@@ -206,10 +204,10 @@ Procedure plane(const Loop& loop, int rate, const InstrumentLookup& strings, con
             const double faderAtStrike = bus < 0 ? faderWithoutBus : 1.0;
             const double loopAtStrike = bus < 0 ? loopWithoutBus : 1.0;
             const int tapAtStrike = bus < 0 ? tap : -1;
-            // Expression (Stufe 28c-1): die Spur des Musters und die Kurve am Clip — an einem
-            // Drumkit nur die Kurve; ein Instrument mit Saiten traegt sie im Ton (28c-2b, SK12 a);
-            // ein Wave-Muster (Stufe 15c) wie ein Instrument ohne Saiten
-            // XB1 a (S296): ein Instrument mit dauernder Anregung (Blech, Zunge) traegt sie im Ton, als Staerke der Anregung
+            // Expression (stage 28c-1): the lane of the pattern and the curve of the clip — for a drum kit only the
+            // curve; an instrument with strings carries it in the tone (28c-2b, SK12 a); a wave pattern (stage 15c)
+            // like an instrument without strings XB1 a (S296): an instrument with sustained excitation (brass, reed)
+            // carries it in the tone, as the strength of the excitation
             int expression = -1;
             const bool inTone = pattern->art == PatternKind::Instrument && strings && expressionInTone(strings(pattern->instrument));
             if (tonesOfClip.empty() && !inTone)
@@ -235,14 +233,14 @@ Procedure plane(const Loop& loop, int rate, const InstrumentLookup& strings, con
             atStrike[clipNr] = {true, loopAtStrike * faderAtStrike, pattern->pan, bus, expression, tapAtStrike};
             if (pattern->art == PatternKind::Wave)
             {
-                // Stufe 15c (WV8 a): je Wiederholung ein Schlag am Anfang des Musters — ohne Swing,
-                // ohne Panorama; die naechste Wiederholung schneidet die vorige ab (sie endet dort)
+                // Stage 15c (WV8 a): per repeat one beat at the start of the pattern — without swing, without pan; the
+                // next repeat cuts off the previous one (it ends there)
                 if (pattern->wave.file.isEmpty()) continue;
                 const auto loudness = static_cast<float>(loopAtStrike * faderAtStrike);
                 if (!loop.tempo.empty())
                 {
-                    // SPT-3 (SPT3-1 a): je Wiederholung ihr eigener Klang — Lage, Laenge und Dehnung an ihrer
-                    // Stelle; eine Stimme je Klang (sie enden am Ende ihrer Wiederholung)
+                    // SPT-3 (SPT3-1 a): per repeat a sound of its own — placement, length and stretch at its position;
+                    // one voice per sound (they end at the end of their repeat)
                     for (int round = 0; round < clip.repeats; ++round)
                     {
                         const int sound = soundOf.value(waveSoundName(waveSoundOf(loop, *pattern, clip.startBar, round)), -1);
@@ -289,11 +287,11 @@ Procedure plane(const Loop& loop, int rate, const InstrumentLookup& strings, con
             {
                 if (pattern->muted) continue;
                 const double patternVolume = pattern->loudness * loopAtStrike * faderAtStrike;
-                // Stufe 31b (HK2 a): an einer Hammer-Saite traegt der Ton die Stufe, der Rest ist Pegel
-                // GS-5-1: die ganze Auskunft — Stufe und die Schalter des Kerns gehoeren zum Namen des Tons
+                // Stage 31b (HK2 a): on a hammer string the tone carries the step, the rest is level
+                // GS-5-1: the whole info — step and the switches of the core belong to the name of the tone
                 const InstrumentInfo info = strings ? strings(pattern->instrument) : InstrumentInfo{};
                 const bool hammer = info.velocityLevelInName;
-                // S259: die Enden von *Let ring* an der Harfe einmal je Clip (sonst quadratisch in den Noten)
+                // S259: the ends of *Let ring* on the harp once per clip (otherwise quadratic in the notes)
                 const std::vector<double> harpEnds = harpEndsInClip(loop, *pattern, clip.repeats, info);
                 const std::uint32_t reason = seedBaseOf(channel, clip);  // 34m-10d-1 (SA1 a)
                 const std::vector<int> lungs = lungsInClip(loop, *pattern, clip, info);  // 34m-10f-3 (LV1 a)
@@ -308,10 +306,10 @@ Procedure plane(const Loop& loop, int rate, const InstrumentLookup& strings, con
                         const PlannedTone* planned =
                             tonesOfClip.empty() ? nullptr : &tonesOfClip[static_cast<std::size_t>(round)][noteNr];
                         const bool shifted = (note.step % loop.stepsPerBeat) % 2 == 1;
-                        // Strum (Stufe 24b): eine Saite des Akkords schlaegt so viel spaeter an
+                        // Strum (stage 24b): a string of the chord is struck this much later
                         const double strumFrames = planned == nullptr ? 0.0 : planned->offsetMs * rate / 1000.0;
-                        // 31d-9 (N1 a): der Versatz des Anfangs in Bruchteilen eines Schritts; ohne ihn + 0
-                        // SPT-3: Swing und Versatz in der Laenge des Schritts an der Stelle der Note
+                        // 31d-9 (N1 a): the offset of the start in fractions of a step; without it + 0
+                        // SPT-3: swing and offset in the length of the step at the position of the note
                         const double step = static_cast<double>(stepBefore + note.step);
                         const double position = frameAt(step) + (shifted ? swingFramesAt(*pattern, step) : 0.0) +
                                               strumFrames + note.startOffset * stepFramesAt(step);
@@ -335,18 +333,19 @@ Procedure plane(const Loop& loop, int rate, const InstrumentLookup& strings, con
                             strike.tap = tapAtStrike;
                             procedure.voices[place->second].strikes.push_back(strike);
                         };
-                        // ohne Saiten: so lange, wie die Pedale halten (Stufe 28b), mit Pitch und
-                        // Vibrato (28c-1b) — ohne Spuren derselbe Name wie bis Stufe 27
+                        // without strings: as long as the pedals hold (stage 28b), with pitch and vibrato (28c-1b) —
+                        // without lanes the same name as up to stage 27
                         if (planned == nullptr)
                         {
-                            // 34m-10f-3: ohne Vorrat keiner; 34m-10h-3: gebundene geblasene Noten klingen im Ton ihres Kopfes
+                            // 34m-10f-3: none without air supply; 34m-10h-3: slurred blown notes sound in the tone of
+                            // their head
                             for (const ToneSpec& tone : tonesInClip(loop, *pattern, clip.repeats, round, noteNr, info, harpEnds,
                                                                     clip.startBar, reason, lungs, slurs, &clip))
                                 strum(toneSound(tone));
                         }
                         else
                             strum(toneSound(*planned));
-                        // Stufe 25c (S-L12 a): beim Kopf einer Kette die Saite ueber die ganze Kette
+                        // Stage 25c (S-L12 a): at the head of a chain the string over the whole chain
                         if (planned != nullptr)
                             for (const ToneSpec& extra : planned->extra) strum(toneSound(extra));
                     }
@@ -392,9 +391,9 @@ Procedure plane(const Loop& loop, int rate, const InstrumentLookup& strings, con
                 }
             }
         }
-        // S303 (GR2 a): die Geraeusche der Mechanik — je Klang eine Stimme, die sich nicht selbst schneidet. Was genau am Ende
-        // des Durchlaufs liegt (die letzte Taste, das Pedal am Ende des Clips), schlaegt in dessen letztem Frame an und klingt
-        // ueber die Naht
+        // S303 (GR2 a): the noises of the mechanics — one voice per sound that does not cut itself. What lies exactly
+        // at the end of the pass (the last key, the pedal at the end of the clip) starts in its last frame and sounds
+        // across the seam
         std::map<QString, std::size_t> noiseVoice;
         const std::int64_t last = std::llround(frameAt(static_cast<double>(loop.passSteps()))) - 1;
         for (const PlannedNoise& g : noisesInChannel(loop, channelIndex, strings, frozen))
@@ -418,8 +417,8 @@ Procedure plane(const Loop& loop, int rate, const InstrumentLookup& strings, con
             strike.tap = c.tap;
             procedure.voices[place->second].strikes.push_back(strike);
         }
-        // 31e-2 (MS1 a): die Fenster des Mitschwingens — je eines eine Stimme mit einem Schlag an seinem Anfang, die sich nicht
-        // selbst schneidet (ihr Nachklang reicht in das naechste Fenster und ueber die Naht), mit dem Clip seines ersten Tons
+        // 31e-2 (MS1 a): the windows of the sympathetic resonance — each a voice with one beat at its start that does
+        // not cut itself (its tail extends into the next window and across the seam), with the clip of its first tone
         for (const PlannedSympatheticResonance& window : sympatheticResonanceInChannel(loop, channelIndex, strings, frozen))
         {
             const AtStrike& c = atStrike[window.clip];
@@ -470,13 +469,12 @@ void compute(const Procedure& procedure, const Sounds& sounds, std::int64_t from
         if (length == 0) continue;
         const float* sound = soundOfVoice.data.data();
 
-        // Die Schlaege der Stimme ueber alle Durchlaeufe, durchgezaehlt ab 0.
+        // The beats of the voice over all passes, numbered consecutively from 0.
         const auto startOf = [&](std::int64_t g) {
             return (g / count) * pass + strikes[static_cast<std::size_t>(g % count)].frame;
         };
-        // Der letzte Schlag, der bei `ab` schon begonnen hat — und der davor:
-        // er kann noch in seiner Schnitt-Blende klingen. Schneidet die Stimme sich
-        // nicht (FV1 a), so weit zurueck, wie ihr Klang reicht.
+        // The last beat that has already started at `ab` — and the one before it: it may still sound in its cut fade.
+        // If the voice does not cut itself (FV1 a), as far back as its sound reaches.
         const std::int64_t round = ab / pass;
         std::int64_t g = 0;
         if (voice.cuts)
@@ -498,10 +496,10 @@ void compute(const Procedure& procedure, const Sounds& sounds, std::int64_t from
             const std::int64_t end =
                 voice.cuts ? std::min(start + length, next + kCutFrames) : start + length;
             const Strike& strike = strikes[static_cast<std::size_t>(g % count)];
-            // auch die Schnitt-Blende eines Schlags bleibt in seinem Bus (oder Abgriff, 15l)
+            // the cut fade of a beat also stays in its bus (or tap, 15l)
             float* target = out;
-            // ohne Busse geht ein Schlag mit Effekten unbearbeitet nach `aus` — dann mit dem Fader;
-            // ebenso ohne Abgriffe ein Schlag eines genannten Kanals
+            // without buses a beat with effects goes unprocessed to `out` — then with the fader; likewise a beat of a
+            // named channel without taps
             float fader = 1.0f;
             if (strike.bus >= 0)
             {
@@ -530,8 +528,8 @@ void compute(const Procedure& procedure, const Sounds& sounds, std::int64_t from
                 }
                 continue;
             }
-            // Expression (Stufe 28c-1, SK9 a): der Pegel e² an der Stelle des Abtastwerts im
-            // Durchlauf — hinter dem Ende des Clips der Wert dort
+            // Expression (stage 28c-1, SK9 a): the level e² at the position of the sample in the pass — beyond the end
+            // of the clip the value there
             const Expression& expression = procedure.expressions[static_cast<std::size_t>(strike.expression)];
             PieceReader pattern(expression.pattern);
             PieceReader clip(expression.clip);

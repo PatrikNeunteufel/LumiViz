@@ -7,7 +7,7 @@
 #include "InstrumentBody/StringLoad.hpp"
 #include "InstrumentBody/Statistics.hpp"
 #include "InstrumentModels/Cores.hpp"
-#include "InstrumentModels/hammer/HammerTone.hpp"  // kHammerKraftBezug, kSchalldruckBezug
+#include "InstrumentModels/hammer/HammerTone.hpp"  // kHammerForceReference, kSoundPressureReference
 #include "loop/Instrument.hpp"
 #include "loop/Body.hpp"
 #include "loop/BodyBuildPlan.hpp"
@@ -53,7 +53,7 @@ std::vector<double> soundboardResponse(const std::vector<body::ModeInBody>& mode
     const std::vector<std::complex<double>> h = body::responseSpectrum(modes, bridgePoint, listeningPoint, rate, n);
     std::vector<double> time(n);
     implementation.backward(h, time);
-    // die periodische Antwort: was vor t = 0 liegt, steht an ihrem Ende (VB1 a)
+    // the periodic response: what lies before t = 0 is at its end (VB1 a)
     std::vector<double> response(before + frames);
     std::copy(time.end() - static_cast<std::ptrdiff_t>(before), time.end(), response.begin());
     std::copy_n(time.begin(), frames, response.begin() + static_cast<std::ptrdiff_t>(before));
@@ -73,7 +73,7 @@ std::vector<double> soundPressure(std::span<const float> force, std::span<const 
 namespace
 {
 
-/// Der Hoerort dieses Namens, sonst `ersatz` (in den Grenzen der vorhandenen).
+/// The listening point with this name, otherwise `fallback` (within the limits of the existing ones).
 int listeningPointNamed(const body::Body& body, const char* name, int fallback)
 {
     for (std::size_t h = 0; h < body.listeningPoints.size(); ++h)
@@ -117,7 +117,7 @@ std::shared_ptr<const SoundboardInSound> soundboardOf(const QString& link)
     if (filePath.isEmpty()) return nullptr;
 
     static OncePer<QString, SoundboardInSound> remembered;
-    return remembered.hole(filePath, [&]() -> std::shared_ptr<const SoundboardInSound> { return loadSoundboard(filePath); });  // rund 0,1 s
+    return remembered.hole(filePath, [&]() -> std::shared_ptr<const SoundboardInSound> { return loadSoundboard(filePath); });  // around 0.1 s
 }
 
 std::shared_ptr<const SoundboardInSound> soundboardFor(const Layer& layer)
@@ -177,14 +177,14 @@ void convolveWithSoundboard(std::span<const float> force, const Sound& response,
         stereo.clear();
         return;
     }
-    const std::size_t length = force.size() + longFrames - 1;  // die ganze Faltung, ab dem Vorlauf der Antwort
+    const std::size_t length = force.size() + longFrames - 1;  // the whole convolution, from the pre-roll of the response
     const std::size_t n = core_models::powerOfTwoFrom(length);
-    // die Kraft einmal ins Spektrum, je Seite die Antwort (FT1 a)
+    // the force once into the spectrum, the response per side (FT1 a)
     std::vector<double> time(n, 0.0);
     for (std::size_t i = 0; i < force.size(); ++i) time[i] = static_cast<double>(force[i]) * core_models::hammer::kHammerForceReference;
     std::vector<std::complex<double>> f(n / 2 + 1), h(n / 2 + 1);
     implementation.forward(time, f);
-    const std::size_t out = length - before;  // ab dem Beginn des Tons (VB1 a)
+    const std::size_t out = length - before;  // from the start of the tone (VB1 a)
     stereo.assign(2 * out, 0.0f);
     for (std::size_t side = 0; side < 2; ++side)
     {

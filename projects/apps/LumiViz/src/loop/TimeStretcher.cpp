@@ -1,6 +1,6 @@
 /**
- * @file Dehner.cpp
- * @brief Loop: Dauer und Tonhoehe mit Signalsmith Stretch (Stufe 15f, S169)
+ * @file TimeStretcher.cpp
+ * @brief Loop: duration and pitch with Signalsmith Stretch (stage 15f, S169)
  */
 
 #include "loop/TimeStretcher.hpp"
@@ -20,11 +20,11 @@ namespace lumi::loop
 namespace
 {
 
-/// Der Samen der Zufallszahlen (von Claude gesetzt): Stretch verteilt die Zeit je Band ein
-/// wenig zufaellig. Fest, damit derselbe Klang immer gleich gerechnet wird (Tonspeicher, Freeze).
+/// The seed of the random numbers (set by Claude): Stretch distributes the time per band
+/// slightly at random. Fixed, so that the same sound is always computed the same way (tone cache, Freeze).
 constexpr long kSeed = 0x4C756D69;  // „Lumi"
 
-/// Zwei Kanaele als Zeiger, ab einer Stelle — so liest und schreibt Stretch (`kanal[c][i]`).
+/// Two channels as pointers, from a position on — this is how Stretch reads and writes (`channel[c][i]`).
 struct Channels
 {
     float* left = nullptr;
@@ -32,13 +32,13 @@ struct Channels
     float* operator[](int c) const { return c == 0 ? left : right; }
 };
 
-/// Signalsmith Stretch (externals/signalsmith-stretch, WV6 a): fuer jedes Material, *General*.
-/// Fuer ein Stueck fester Laenge wie im README der Bibliothek: am Anfang `seek` mit
-/// `inputLatency()` Abtastwerten, am Ende `inputLatency()` Stille und `flush`; das Ergebnis traegt
-/// `outputLatency()` Vorlauf, der wegfaellt.
-/// Mit `formanten` haelt Stretch die Huelle des Spektrums fest (`setFormantFactor(1, true)`,
-/// Grundton fuer die Huelle je Block aus pYIN, `setFormantBase`) — der Gegenkandidat zu PSOLA im
-/// Pruefstein 15h.
+/// Signalsmith Stretch (externals/signalsmith-stretch, WV6 a): for any material, *General*.
+/// For a piece of fixed length as in the README of the library: at the start `seek` with
+/// `inputLatency()` samples, at the end `inputLatency()` silence and `flush`; the result carries
+/// `outputLatency()` of pre-roll, which is dropped.
+/// With `formants` Stretch keeps the envelope of the spectrum fixed (`setFormantFactor(1, true)`,
+/// fundamental for the envelope per block from pYIN, `setFormantBase`) — the rival candidate to PSOLA
+/// in benchmark 15h.
 class TimeStretcherSignalsmith final : public TimeStretcher
 {
 public:
@@ -65,8 +65,8 @@ public:
         const std::int64_t in = stretch.inputLatency();
         const std::int64_t out = stretch.outputLatency();
 
-        // getrennt nach Kanaelen, hinten Stille: `ein` Abtastwerte, damit die Rechnung das Ende
-        // erreicht — und bei einem Klang kuerzer als `ein` so viel, dass `seek` `ein` lesen kann
+        // separated by channel, silence at the back: `in` samples so that the computation reaches the
+        // end — and for a sound shorter than `in` as much as lets `seek` read `in`
         const std::int64_t all = std::max(n, in) + in;
         std::vector<float> left(static_cast<std::size_t>(all), 0.0f);
         std::vector<float> right(static_cast<std::size_t>(all), 0.0f);
@@ -79,7 +79,7 @@ public:
         std::vector<float> outRight(static_cast<std::size_t>(outFrames + out), 0.0f);
 
         const double ratio = static_cast<double>(n) / static_cast<double>(outFrames);
-        // die Stelle der Eingabe unter Abtastwert o des Ergebnisses; ohne Karte genau `o * verhaeltnis` (SPT3-1 a)
+        // the position of the input under sample o of the result; without a map exactly `o * ratio` (SPT3-1 a)
         const auto inputAt = [&](std::int64_t o) {
             return map ? map(static_cast<double>(o)) : static_cast<double>(o) * ratio;
         };
@@ -87,13 +87,13 @@ public:
                                           static_cast<double>(std::min<std::int64_t>(kTimeStretcherBlock, outFrames))
                                     : ratio;
         stretch.seek(Channels{left.data(), right.data()}, static_cast<int>(in), first);
-        // die Stelle der Eingabe, bis zu der gelesen ist: nach `seek` steht die Rechnung am Anfang
-        // des Klangs, gelesen sind seine ersten `ein` Abtastwerte; `process` liest danach genau n
+        // the position of the input up to which has been read: after `seek` the computation is at the
+        // start of the sound, its first `in` samples have been read; `process` then reads exactly n
         const std::int64_t start = in;
         std::int64_t loaded = start;
         double pitch = std::nan("");
-        // mit Formanterhalt: der Grundton fuer die Huelle aus pYIN statt der eigenen Schaetzung von
-        // Stretch (die bei tiefen Stimmen eine Oktave daneben lag, Pruefstein 15h)
+        // with formant preservation: the fundamental for the envelope from pYIN instead of Stretch's own
+        // estimate (which was an octave off for low voices, benchmark 15h)
         const PitchContour contour = m_formants ? measurePitchContour(stereo, rate) : PitchContour{};
         double rootNote = std::nan("");
         for (std::int64_t k = 0; k < outFrames; k += kTimeStretcherBlock)
@@ -104,16 +104,16 @@ public:
                 const auto frame = std::clamp<std::int64_t>(
                     std::llround(inputAt(k + block / 2) / contour.step), 0,
                     static_cast<std::int64_t>(contour.hz.size()) - 1);
-                const double hz = contour.hz[static_cast<std::size_t>(frame)];  // 0 = stumm: Stretch schaetzt selbst
+                const double hz = contour.hz[static_cast<std::size_t>(frame)];  // 0 = silent: Stretch estimates by itself
                 if (!(hz == rootNote))
                 {
-                    // in Bruchteilen der Abtastrate wie alle Frequenzen von Stretch (`stft.freqToBin`)
+                    // in fractions of the sample rate like all frequencies of Stretch (`stft.freqToBin`)
                     stretch.setFormantBase(static_cast<float>(hz / rate));
                     rootNote = hz;
                 }
             }
-            // die Tonhoehe gilt an der Stelle, die gerade gerechnet wird — `aus` vor der Ausgabe,
-            // also genau bei Abtastwert k des Ergebnisses
+            // the pitch applies at the position being computed right now — `out` before the output,
+            // so exactly at sample k of the result
             const double ht = semitones ? semitones(k + block / 2) : 0.0;
             if (!(ht == pitch))
             {

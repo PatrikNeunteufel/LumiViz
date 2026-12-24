@@ -1,6 +1,6 @@
 /**
- * @file Grundton.cpp
- * @brief Loop: den Grundton einer Aufnahme messen (Stufe 11a, Schritt 3)
+ * @file Fundamental.cpp
+ * @brief Loop: measure the fundamental of a recording (stage 11a, step 3)
  */
 
 #include "loop/Fundamental.hpp"
@@ -16,19 +16,19 @@ namespace lumi::loop
 namespace
 {
 
-constexpr std::int64_t kWindowMax = 2048;  ///< so viele Abtastwerte werden je Stelle verglichen
-constexpr std::int64_t kFramesMin = 1024;   ///< darunter wird nicht gemessen
-constexpr int kPositions = 5;                 ///< an so vielen Stellen der Aufnahme
-constexpr double kThreshold = 0.15;          ///< darunter gilt eine Verschiebung als Periode
-constexpr double kThresholdWide = 0.30;      ///< ohne eine solche: das kleinste, wenn es darunter liegt
-constexpr double kSilentLevel = 1e-3;             ///< eine Stelle unter diesem Pegel zaehlt nicht
-constexpr double kAgreementSemitones = 0.5;     ///< so nah muessen die Stellen beieinander liegen
+constexpr std::int64_t kWindowMax = 2048;  ///< this many samples are compared per position
+constexpr std::int64_t kFramesMin = 1024;   ///< nothing is measured below this
+constexpr int kPositions = 5;                 ///< at this many positions of the recording
+constexpr double kThreshold = 0.15;          ///< below this a shift counts as a period
+constexpr double kThresholdWide = 0.30;      ///< without such a one: the smallest, if it lies below this
+constexpr double kSilentLevel = 1e-3;             ///< a position below this level does not count
+constexpr double kAgreementSemitones = 0.5;     ///< the positions must lie this close together
 
-/// Die Periode an einer Stelle, in Abtastwerten (mit Bruchteil); 0 = keine.
+/// The period at a position, in samples (with fraction); 0 = none.
 double periodAt(const std::vector<double>& mono, std::int64_t ab, std::int64_t window, std::int64_t tauFrom,
                   std::int64_t tauTo)
 {
-    // die Abweichung von sich selbst je Verschiebung, bezogen auf ihren laufenden Mittelwert
+    // the deviation from itself per shift, relative to its running mean
     std::vector<double> d(static_cast<std::size_t>(tauTo + 1), 1.0);
     double sum = 0.0;
     for (std::int64_t tau = 1; tau <= tauTo; ++tau)
@@ -42,8 +42,8 @@ double periodAt(const std::vector<double>& mono, std::int64_t ab, std::int64_t w
         sum += deviation;
         d[static_cast<std::size_t>(tau)] = sum > 0.0 ? deviation * static_cast<double>(tau) / sum : 1.0;
     }
-    // die erste Verschiebung unter der Schwelle, bis in ihr Tal — so gewinnt die Periode
-    // und nicht ihr Doppeltes
+    // the first shift below the threshold, down into its valley — so the period wins
+    // and not its double
     std::int64_t best = 0;
     for (std::int64_t tau = tauFrom; tau <= tauTo; ++tau)
     {
@@ -60,7 +60,7 @@ double periodAt(const std::vector<double>& mono, std::int64_t ab, std::int64_t w
         if (d[static_cast<std::size_t>(smallest)] >= kThresholdWide) return 0.0;
         best = smallest;
     }
-    // zwischen den Abtastwerten: der Scheitel einer Parabel durch drei Punkte
+    // between the samples: the vertex of a parabola through three points
     if (best > tauFrom && best < tauTo)
     {
         const double a = d[static_cast<std::size_t>(best - 1)];
@@ -92,13 +92,13 @@ Fundamental measureFundamental(const std::vector<float>& stereo, int rate, std::
     }
     if (peak < kSilentLevel) return result;
 
-    // ein Fenster und dahinter Platz fuer die laengste Verschiebung
+    // a window and behind it room for the longest shift
     const std::int64_t window = std::min(kWindowMax, frames / 2);
     const auto tauFrom = std::max<std::int64_t>(2, static_cast<std::int64_t>(rate / kFundamentalToHz));
     const std::int64_t tauTo = std::min(static_cast<std::int64_t>(rate / kFundamentalFromHz), frames - window - 1);
     if (tauTo <= tauFrom + 2) return result;
 
-    // die Stellen: hinter dem Anschlag, ueber die erste Haelfte verteilt — dort klingt ein Ton am klarsten
+    // the positions: after the onset, spread over the first half — a tone sounds clearest there
     const std::int64_t performance = frames - window - tauTo - 1;
     std::vector<double> semitones;
     int measured = 0;
@@ -107,17 +107,17 @@ Fundamental measureFundamental(const std::vector<float>& stereo, int rate, std::
         const std::int64_t from = performance <= 0 ? 0 : static_cast<std::int64_t>(static_cast<double>(performance) * (0.10 + 0.125 * position));
         double energy = 0.0;
         for (std::int64_t j = 0; j < window; ++j) energy += mono[static_cast<std::size_t>(from + j)] * mono[static_cast<std::size_t>(from + j)];
-        if (std::sqrt(energy / static_cast<double>(window)) < kSilentLevel) continue;  // hier ist nichts zu hoeren
+        if (std::sqrt(energy / static_cast<double>(window)) < kSilentLevel) continue;  // nothing can be heard here
         ++measured;
         const double period = periodAt(mono, from, window, tauFrom, tauTo);
         if (period > 0.0) semitones.push_back(69.0 + 12.0 * std::log2(rate / period / 440.0));
-        if (performance <= 0) break;  // die Aufnahme reicht nur fuer eine Stelle
+        if (performance <= 0) break;  // the recording is long enough for one position only
     }
     if (semitones.empty() || 2 * static_cast<int>(semitones.size()) < measured) return result;
 
     std::sort(semitones.begin(), semitones.end());
     const double center = semitones[semitones.size() / 2];
-    // einig: wenigstens die Haelfte der gemessenen Stellen liegt beim mittleren Wert
+    // in agreement: at least half of the measured positions lie at the median value
     double sum = 0.0;
     int agreeing = 0;
     for (const double value : semitones)

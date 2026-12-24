@@ -1,21 +1,21 @@
 /**
- * @file MidiSchreiben.hpp
- * @brief Loop: eine Standard-MIDI-Datei schreiben (docs/audio/Loop_Konzept.md §4r, Stufe 35f; ME2 a, ME3 a, Patrik S302)
+ * @file MidiWriter.hpp
+ * @brief Loop: write a standard MIDI file (docs/audio/Loop_Konzept.md §4r, stage 35f; ME2 a, ME3 a, Patrik S302)
  *
- * Die Umkehrung von `liesMidi` (MidiDatei.hpp): aus einer `MidiDatei` die Bytes einer Datei im **Format 1**. Gedeutet wird
- * nichts — was im Loop wohin gehoert, entscheidet der Export (MidiExport.hpp).
+ * The inverse of `readMidi` (MidiFile.hpp): turns a `MidiFile` into the bytes of a file in **format 1**. Nothing is
+ * interpreted — what goes where in the loop is decided by the export (MidiExport.hpp).
  *
- * - **Spur 0** traegt den Titel (Meta 0x03), Tempo (0x51) und Taktart (0x58); die Spur `n` die Stimmen mit `spur == n`,
- *   mit dem Namen und den Texten (0x01) ihrer ersten Stimme (die Texte aller Stimmen der Spur, jeder einmal).
- * - Regler, Pitch Bend und Programme eines Kanals stehen in der Spur seiner ersten Stimme, sonst in Spur 0 — so liest
- *   `liesMidi` sie in derselben Folge zurueck.
- * - Zu einer Zeit: Meta, Tempo und Taktart, Note-Off, Programm, Regler, Pitch Bend, Note-On; innerhalb einer Art in der
- *   Folge der Listen.
+ * - **Track 0** carries the title (Meta 0x03), tempo (0x51) and time signature (0x58); track `n` carries the voices with
+ *   `lane == n`, with the name and the texts (0x01) of their first voice (the texts of all voices of the track, each once).
+ * - Controllers, pitch bend and programs of a channel are in the track of its first voice, otherwise in track 0 — that way
+ *   `readMidi` reads them back in the same order.
+ * - At one time: meta, tempo and time signature, note-off, program, controllers, pitch bend, note-on; within a kind in the
+ *   order of the lists.
  *
- * Fuer eine `MidiDatei`, wie `liesMidi` sie liefert (Format 1, ganze Ticks je Viertel, Noten nach Anfang und Hoehe, keine
- * zwei Noten einer Taste, die sich so ueberlappen, dass die spaetere zuerst endet), gilt `liesMidi(schreibeMidi(d)) == d`.
+ * For a `MidiFile` as delivered by `readMidi` (format 1, whole ticks per quarter, notes by start and pitch, no two
+ * notes of a key overlapping such that the later one ends first), `readMidi(writeMidi(d)) == d` holds.
  *
- * Reines C++ ohne Qt und ohne fremdes Paket.
+ * Pure C++ without Qt and without third-party packages.
  */
 #pragma once
 
@@ -26,7 +26,7 @@
 namespace lumi::loop::midi
 {
 
-/// Die Bytes der Datei (Format 1, `ticksJeViertel` gerundet auf 1 … 32767).
+/// The bytes of the file (format 1, `ticksPerQuarter` rounded to 1 … 32767).
 [[nodiscard]] std::string writeMidi(const MidiFile& file);
 
 }  // namespace lumi::loop::midi

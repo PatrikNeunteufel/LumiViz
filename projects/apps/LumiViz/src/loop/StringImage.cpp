@@ -1,6 +1,6 @@
 /**
- * @file SaitenBild.cpp
- * @brief Das Saitenbild der Gruppe String (Stufe 23e)
+ * @file StringImage.cpp
+ * @brief The string image of the String group (stage 23e)
  */
 #include "loop/StringImage.hpp"
 
@@ -18,9 +18,9 @@ namespace lumi::loop
 namespace
 {
 
-constexpr int kBorder = 14;            ///< links und rechts: Platz fuer Sattel, Steg und Beschriftung
+constexpr int kBorder = 14;            ///< left and right: room for nut, bridge and labels
 constexpr int kStrokeColor = 0xe8a33d;
-constexpr double kPlacementMin = 0.002;   ///< wie die Abnahme sie begrenzt (Instrument.cpp)
+constexpr double kPlacementMin = 0.002;   ///< limited the same way as by the pickup point (Instrument.cpp)
 constexpr double kPlacementMax = 0.998;
 
 QColor color(int rgb)
@@ -33,7 +33,7 @@ QColor color(int rgb)
 StringImage::StringImage(QWidget* parent) : QWidget(parent)
 {
     setObjectName(QStringLiteral("creatorStringPicture"));
-    setMouseTracking(true);  // der Zeiger wechselt schon ueber einer Marke, nicht erst beim Druecken
+    setMouseTracking(true);  // the cursor changes as soon as it is over a marker, not only on press
     setToolTip(tr("Nut left, bridge right. Drag pluck to change where the string is plucked;\n"
                   "with Waveguide, drag neck and bridge to move the pickups"));
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
@@ -93,7 +93,7 @@ QPoint StringImage::placeOf(Handle handle) const
 
 StringImage::Handle StringImage::gripAt(QPoint place) const
 {
-    // ueber der Saite die Marke pluck, darunter die Tonabnehmer
+    // above the string the pluck marker, below it the pickups
     if (place.y() <= stringY() + 2)
         return std::abs(place.x() - xOf(m_stroke)) <= kHandleReach ? HandleStroke : NoHandle;
     Handle best = NoHandle;
@@ -104,7 +104,7 @@ StringImage::Handle StringImage::gripAt(QPoint place) const
         if (!draggable(slot)) continue;
         const Pickup& a = m_pickups[static_cast<std::size_t>(slot)];
         int distance = std::abs(place.x() - xOf(a.mmFromBridge / m_scaleLength));
-        // ein Humbucker greift man auch an seiner zweiten Spule
+        // a humbucker can be grabbed at its second coil too
         if (a.art == PickupKind::Humbucker)
             distance = std::min(distance, std::abs(place.x() - xOf((a.mmFromBridge + kHumbuckerDistanceMm) / m_scaleLength)));
         if (distance < nearest)
@@ -180,7 +180,7 @@ void StringImage::paintEvent(QPaintEvent* /*event*/)
     tiny.setPointSizeF(tiny.pointSizeF() * 0.85);
     painter.setFont(tiny);
     const QFontMetrics mass(tiny);
-    // eine Beschriftung mittig unter oder ueber x, aber im Bild
+    // a label centered below or above x, but inside the image
     const auto drawLabel = [&](int x, int baseline, const QString& word, const QColor& f) {
         const int totalWidth = mass.horizontalAdvance(word);
         const int left = std::clamp(x - totalWidth / 2, 0, std::max(0, width() - totalWidth));
@@ -188,15 +188,15 @@ void StringImage::paintEvent(QPaintEvent* /*event*/)
         painter.drawText(left, baseline, word);
     };
 
-    // Sattel und Steg
+    // nut and bridge
     painter.setPen(QPen(text, 4, Qt::SolidLine, Qt::FlatCap));
     painter.drawLine(left(), y - 9, left(), y + 9);
     painter.drawLine(right(), y - 9, right(), y + 9);
-    // die Saite
+    // the string
     painter.setPen(QPen(matt, 1.6));
     painter.drawLine(left(), y, right(), y);
 
-    // die Tonabnehmer: unter der Saite, ein Strich je Spule
+    // the pickups: below the string, one line per coil
     if (m_withPickups)
         for (int slot = 0; slot < 2; ++slot)
         {
@@ -205,7 +205,7 @@ void StringImage::paintEvent(QPaintEvent* /*event*/)
             const QString name = slot == 0 ? tr("neck") : tr("bridge");
             if (a.art == PickupKind::Piezo)
             {
-                // fest am Steg, nicht zu ziehen
+                // fixed at the bridge, not draggable
                 painter.fillRect(QRect(right() - 6, y + 4, 6, 10), matt);
                 drawLabel(right() - 3, y + 30, tr("piezo"), matt);
                 continue;
@@ -218,7 +218,7 @@ void StringImage::paintEvent(QPaintEvent* /*event*/)
                        QStringLiteral("%1 %2 mm").arg(name).arg(static_cast<int>(std::lround(a.mmFromBridge))), pickupColor);
         }
 
-    // die Marke pluck: ein Dreieck ueber der Saite, die Spitze auf ihr
+    // the pluck marker: a triangle above the string, its tip on the string
     {
         const int x = xOf(m_stroke);
         QPainterPath triangle;
@@ -231,7 +231,7 @@ void StringImage::paintEvent(QPaintEvent* /*event*/)
                    color(kStrokeColor));
     }
 
-    // unten: was wo ist, und dass sich etwas ziehen laesst
+    // bottom: what is where, and that something can be dragged
     const int bottom = height() - 4;
     painter.setPen(matt);
     painter.drawText(left() - 4, bottom, tr("nut"));

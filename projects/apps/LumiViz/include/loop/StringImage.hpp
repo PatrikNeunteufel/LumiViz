@@ -1,18 +1,18 @@
 /**
- * @file SaitenBild.hpp
- * @brief Loop: das Saitenbild der Gruppe String im Instrument-Creator
- *        (docs/audio/Saiten_Konzept.md §4, Stufe 23e; Skizze gebilligt,
- *        Patrik S132: S-U1 a, Nachtrag S-U3 a)
+ * @file StringImage.hpp
+ * @brief Loop: the string image of the String group in the Instrument Creator
+ *        (docs/audio/Saiten_Konzept.md §4, stage 23e; sketch approved,
+ *        Patrik S132: S-U1 a, addendum S-U3 a)
  *
- * Sattel links, Steg rechts, die Saite dazwischen — massstaeblich: die Breite
- * ist die Mensur. Darauf eine Marke **pluck** (die Anschlagstelle) und, bei
- * Waveguide, je Tonabnehmer eine Marke **neck** und **bridge** (ein Humbucker
- * als zwei Striche, `kHumbuckerAbstandMm` auseinander; ein Piezo steht fest
- * am Steg und laesst sich nicht ziehen). Die Marken lassen sich mit der Maus
- * ziehen und stellen dieselben Werte wie ihre Regler.
+ * Nut on the left, bridge on the right, the string in between — to scale: the width
+ * is the scale length. On it a marker **pluck** (the pluck position) and, with
+ * Waveguide, one marker per pickup, **neck** and **bridge** (a humbucker
+ * as two lines, `kHumbuckerDistanceMm` apart; a piezo is fixed
+ * at the bridge and cannot be dragged). The markers can be dragged with the mouse
+ * and set the same values as their controls.
  *
- * Kein Modell: das Bild zeigt, was es gesagt bekommt, und meldet, wohin
- * gezogen wird.
+ * Not a model: the image shows what it is told and reports where
+ * something is dragged to.
  */
 #pragma once
 
@@ -32,13 +32,13 @@ class StringImage : public QWidget
 public:
     explicit StringImage(QWidget* parent = nullptr);
 
-    /// Was das Bild zeigt. `anschlagOrt`: Anteil der Saite vom Steg;
-    /// `mensurMm`: die Laenge vom Sattel zum Steg; `abnehmer`: Neck und
-    /// Bridge (eine Art *None* hat keine Marke); `mitAbnehmern`: false = keine
-    /// Tonabnehmer-Marken (Extended KS).
+    /// What the image shows. `pluckPosition`: fraction of the string from the bridge;
+    /// `scaleLengthMm`: the length from nut to bridge; `pickup`: Neck and
+    /// Bridge (a kind of *None* has no marker); `withPickups`: false = no
+    /// pickup markers (Extended KS).
     void set(double pluckPosition, double scaleLengthMm, const std::array<Pickup, 2>& pickup, bool withPickups);
 
-    /// Die Marken, die sich greifen lassen.
+    /// The markers that can be grabbed.
     enum Handle : int
     {
         NoHandle = -1,
@@ -46,14 +46,14 @@ public:
         HandleNeck = 1,
         HandleBridge = 2,
     };
-    /// Die Marke unter einem Punkt; `KeinGriff` = keine in Reichweite.
+    /// The marker under a point; `NoHandle` = none within reach.
     [[nodiscard]] Handle gripAt(QPoint place) const;
-    /// Wo eine Marke steht (fuer Tests); eine, die es nicht gibt: (-1, -1).
+    /// Where a marker is (for tests); one that does not exist: (-1, -1).
     [[nodiscard]] QPoint placeOf(Handle handle) const;
-    /// So weit neben einer Marke greift die Maus sie noch.
+    /// The mouse still grabs a marker this far beside it.
     static constexpr int kHandleReach = 8;
 
-    /// x eines Anteils der Saite vom Steg, und umgekehrt.
+    /// x of a fraction of the string from the bridge, and the reverse.
     [[nodiscard]] int xOf(double shareFromBridge) const;
     [[nodiscard]] double shareAt(int x) const;
 
@@ -61,9 +61,9 @@ public:
     [[nodiscard]] QSize minimumSizeHint() const override { return {160, 92}; }
 
 Q_SIGNALS:
-    /// Die Marke pluck wird gezogen: der neue Anteil vom Steg (in den Grenzen der Schicht).
+    /// The pluck marker is being dragged: the new fraction from the bridge (within the limits of the layer).
     void strokeDragged(double shareFromBridge);
-    /// Eine Tonabnehmer-Marke wird gezogen: `platz` 0 = Neck, 1 = Bridge; die Lage in mm vom Steg.
+    /// A pickup marker is being dragged: `slot` 0 = Neck, 1 = Bridge; the position in mm from the bridge.
     void pickupDragged(int slot, double mmFromBridge);
 
 protected:
@@ -74,7 +74,7 @@ protected:
     void leaveEvent(QEvent* event) override;
 
 private:
-    /// Die Saite von links (Sattel) nach rechts (Steg), in Punkten.
+    /// The string from left (nut) to right (bridge), in points.
     [[nodiscard]] int left() const;
     [[nodiscard]] int right() const;
     [[nodiscard]] int stringY() const;

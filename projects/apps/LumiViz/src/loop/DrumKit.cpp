@@ -1,13 +1,13 @@
 /**
  * @file DrumKit.cpp
- * @brief Loop: Kits als eigene Einheit (Stufe 21a, S123)
+ * @brief Loop: kits as a unit of their own (stage 21a, S123)
  */
 
 #include "loop/DrumKit.hpp"
 
 #include "core/Bundled.hpp"
-#include "loop/Editing.hpp"  // musterIn
-#include "loop/Instrument.hpp"  // istEigenerName, kEigenVorsatz
+#include "loop/Editing.hpp"  // patternIn
+#include "loop/Instrument.hpp"  // isOwnName, kOwnPrefix
 
 #include <QDir>
 #include <QFile>
@@ -38,7 +38,7 @@ double inLimits(double value, double from, double to, double fallback)
     return std::isfinite(value) ? std::clamp(value, from, to) : fallback;
 }
 
-/// Die Woerter eines Namens, klein: „drum_hat_open" → drum, hat, open; „Hi-Hat" → hi, hat.
+/// The words of a name, lower case: "drum_hat_open" → drum, hat, open; "Hi-Hat" → hi, hat.
 QStringList words(const QString& text)
 {
     static const QRegularExpression separator(QStringLiteral("[^a-z0-9]+"));
@@ -50,7 +50,7 @@ bool hasAny(const QStringList& w, std::initializer_list<const char*> list)
     return std::any_of(list.begin(), list.end(), [&w](const char* word) { return w.contains(QLatin1String(word)); });
 }
 
-/// Die Art aus den Woertern eines Namens; leer = keine.
+/// The kind from the words of a name; empty = none.
 QString kindFrom(const QStringList& w)
 {
     const bool isHiHat = hasAny(w, {"hat", "hh", "hihat", "chh", "ohh", "openhat"});
@@ -70,7 +70,7 @@ QString kindFrom(const QStringList& w)
     return {};
 }
 
-/// Der Name hinter einer Nennung: ohne Vorsatz, ohne Ordner und Endung.
+/// The name behind a ref: without prefix, without folder and extension.
 QString core(const QString& soundRef)
 {
     if (soundRef.isEmpty()) return {};
@@ -80,7 +80,7 @@ QString core(const QString& soundRef)
     return QFileInfo(soundRef).completeBaseName();
 }
 
-/// Tief vor hoch: low und floor zuerst, high zuletzt (fuer die Nummern der Toms).
+/// Low before high: low and floor first, high last (for the numbers of the toms).
 int placement(const Track& lane)
 {
     QStringList w = words(lane.name);
@@ -114,7 +114,7 @@ std::vector<DrumKit> readFolder(const QString& folder, const QString& prefix)
     for (const QString& file : files)
     {
         const QString name = QFileInfo(file).completeBaseName();
-        if (!isOwnName(name)) continue;  // ein Name, den kein Muster nennen kann
+        if (!isOwnName(name)) continue;  // a name no pattern can refer to
         DrumKit kit;
         if (!loadKit(QDir(folder).filePath(file), kit)) continue;
         kit.name = prefix + name;
@@ -127,7 +127,7 @@ std::vector<DrumKit> readFolder(const QString& folder, const QString& prefix)
 
 }  // namespace
 
-// --- Rollen ------------------------------------------------------------------
+// --- Roles -------------------------------------------------------------------
 
 const QStringList& roleKinds()
 {
@@ -172,7 +172,7 @@ QString guessRoleKind(const Track& lane)
 void guessRoles(Pattern& pattern)
 {
     std::map<QString, std::set<int>> taken;
-    std::map<QString, std::vector<std::size_t>> without;  // je Art die Spuren ohne gueltige Rolle
+    std::map<QString, std::vector<std::size_t>> without;  // per kind the tracks without a valid role
     for (std::size_t i = 0; i < pattern.lanes.size(); ++i)
     {
         const Track& lane = pattern.lanes[i];
@@ -197,7 +197,7 @@ void guessRoles(Pattern& pattern)
     }
 }
 
-// --- Das Kit -----------------------------------------------------------------
+// --- The kit -----------------------------------------------------------------
 
 const KitSound* DrumKit::findFor(const Role& role) const
 {
@@ -236,7 +236,7 @@ QJsonObject alsJson(const DrumKit& kit, const QString& baseFolder)
                 isInstrumentFile(sound.instrument) ? pathForFile(sound.instrument, baseFolder) : sound.instrument;
             r[QStringLiteral("note")] = sound.height;
             r[QStringLiteral("length")] = sound.durationMs;
-            r[QStringLiteral("coreTracks")] = coreLanesToJson(sound.coreTracks);  // seit Fassung 2, immer geschrieben
+            r[QStringLiteral("coreTracks")] = coreLanesToJson(sound.coreTracks);  // since version 2, always written
         }
         r[QStringLiteral("volume")] = sound.loudness;
         r[QStringLiteral("pan")] = sound.pan;
@@ -252,7 +252,7 @@ bool fromJson(const QJsonObject& root, DrumKit& kit, const QString& baseFolder, 
     if (root.value(QStringLiteral("format")).toString() != kFormat) return false;
     if (root.value(QStringLiteral("version")).toInt(1) > kKitFormatVersion)
     {
-        if (tooNew != nullptr) *tooNew = true;  // eine Fassung von morgen: lieber nichts als etwas Falsches
+        if (tooNew != nullptr) *tooNew = true;  // a version from tomorrow: rather nothing than something wrong
         return false;
     }
     DrumKit fresh;
@@ -264,10 +264,10 @@ bool fromJson(const QJsonObject& root, DrumKit& kit, const QString& baseFolder, 
     {
         const QJsonObject r = value.toObject();
         const std::optional<Role> role = readRole(r.value(QStringLiteral("role")).toString());
-        if (!role) continue;  // eine Rolle, die dieses Programm nicht kennt
+        if (!role) continue;  // a role this program does not know
         KitSound sound;
         sound.role = roleText(*role);
-        if (seen.contains(sound.role)) continue;  // doppelt: die erste gilt
+        if (seen.contains(sound.role)) continue;  // duplicate: the first one counts
         seen << sound.role;
         sound.sound = fromFileEntry(r.value(QStringLiteral("sound")).toString(), baseFolder);
         sound.instrument = r.value(QStringLiteral("instrument")).toString();
@@ -308,7 +308,7 @@ bool saveKit(const QString& filePath, const DrumKit& kit)
     return file.write(doc.toJson(QJsonDocument::Indented)) >= 0 && file.commit();
 }
 
-// --- Ablage ------------------------------------------------------------------
+// --- Store -------------------------------------------------------------------
 
 QString bundledKitFolder()
 {
@@ -320,7 +320,7 @@ QString bundledKitFolder()
 
 const std::vector<DrumKit>& bundledKits()
 {
-    // einmal gelesen und gemerkt — aber nur, wenn der Ordner da war
+    // read once and remembered — but only if the folder was there
     static std::vector<DrumKit> all;
     if (all.empty()) all = readFolder(bundledKitFolder(), QString());
     return all;
@@ -370,7 +370,7 @@ bool holeKit(const QString& soundRef, DrumKit& kit)
     return true;
 }
 
-// --- Kitwechsel --------------------------------------------------------------
+// --- Kit change --------------------------------------------------------------
 
 KitChange applyKit(Pattern& pattern, const DrumKit& kit)
 {
@@ -380,7 +380,7 @@ KitChange applyKit(Pattern& pattern, const DrumKit& kit)
     for (Track& lane : pattern.lanes)
     {
         const std::optional<Role> role = readRole(lane.role);
-        if (!role) continue;  // nicht zu erraten: die Spur bleibt, wie sie ist
+        if (!role) continue;  // cannot be guessed: the track stays as it is
         occupied << roleText(*role);
         const KitSound* sound = kit.findFor(*role);
         if (sound == nullptr)
@@ -388,9 +388,10 @@ KitChange applyKit(Pattern& pattern, const DrumKit& kit)
             changes.withoutCounterpart << lane.role;
             continue;
         }
-        if (!sound->sound.isEmpty()) lane.sound = sound->sound;  // neben einem Instrument bleibt der alte stehen, wenn das Kit keinen nennt
+        if (!sound->sound.isEmpty()) lane.sound = sound->sound;  // next to an instrument the old one stays if the kit
+                                                                 // names none
         lane.instrument = sound->instrument;
-        lane.coreTracks = sound->coreTracks;  // Stufe 34h-5: die Spielweise wandert mit (ohne Instrument leer)
+        lane.coreTracks = sound->coreTracks;  // Stage 34h-5: the articulation moves along (empty without an instrument)
         if (!sound->instrument.isEmpty())
         {
             lane.height = sound->height;
@@ -440,8 +441,8 @@ KitChange applyKit(Loop& loop, const QString& pattern, const DrumKit& kit, const
     Pattern* target = patternIn(loop, pattern);
     if (target == nullptr) return {};
     KitChange changes = applyKit(*target, kit);
-    target->rows.resize(target->lanes.size());  // je Spur eine Zeile, auch in einer unordentlichen Datei
-    // der Platz einer Rolle im Kit; was das Kit nicht kennt, steht hinten
+    target->rows.resize(target->lanes.size());  // one row per track, also in an untidy file
+    // the index of a role in the kit; what the kit does not know is at the back
     const auto slotInKit = [&kit](const QString& role) {
         for (std::size_t i = 0; i < kit.sounds.size(); ++i)
             if (kit.sounds[i].role == role) return static_cast<int>(i);
@@ -452,9 +453,9 @@ KitChange applyKit(Loop& loop, const QString& pattern, const DrumKit& kit, const
         {
             const Track& lane = target->lanes[static_cast<std::size_t>(s)];
             const std::optional<Role> role = readRole(lane.role);
-            if (!role || kit.findFor(*role) != nullptr) continue;  // ohne Rolle oder im Kit: bleibt
+            if (!role || kit.findFor(*role) != nullptr) continue;  // without a role or in the kit: stays
             const std::vector<double>& row = target->rows[static_cast<std::size_t>(s)];
-            if (std::any_of(row.begin(), row.end(), [](double w) { return w > 0.0; })) continue;  // traegt Schritte
+            if (std::any_of(row.begin(), row.end(), [](double w) { return w > 0.0; })) continue;  // carries steps
             changes.withoutCounterpart.removeOne(lane.role);
             changes.removed.prepend(lane.name);
             target->lanes.erase(target->lanes.begin() + s);
@@ -511,7 +512,7 @@ DrumKit kitFromPattern(const Pattern& pattern, const QString& title)
         if (!role) continue;
         const QString text = roleText(*role);
         if (std::any_of(kit.sounds.begin(), kit.sounds.end(), [&text](const KitSound& k) { return k.role == text; }))
-            continue;  // zwei Spuren mit derselben Rolle: die erste gilt
+            continue;  // two tracks with the same role: the first one counts
         KitSound sound;
         sound.role = text;
         sound.sound = lane.sound;
@@ -529,7 +530,7 @@ DrumKit kitFromPattern(const Pattern& pattern, const QString& title)
     return kit;
 }
 
-// --- Wer ein Kit nennt -------------------------------------------------------
+// --- Who refers to a kit -----------------------------------------------------
 
 namespace
 {

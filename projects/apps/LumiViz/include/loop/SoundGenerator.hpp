@@ -1,21 +1,20 @@
 /**
- * @file Klangerzeuger.hpp
- * @brief Loop: die lebende Quelle im Mixer (docs/audio/Loop_Konzept.md,
- *        Entscheid L1 a, Stufe 5)
+ * @file SoundGenerator.hpp
+ * @brief Loop: the live source in the mixer (docs/audio/Loop_Konzept.md,
+ *        decision L1 a, stage 5)
  *
- * Der Klangerzeuger haengt als `IAudioGenerator` im Mixer der Audio-Engine und
- * rechnet im Ton-Thread, Block fuer Block, was sein **Programm** an seiner
- * **Stelle** hoeren laesst. Beides wird von aussen gesetzt, ohne den Ton-Thread
- * anzuhalten:
+ * The sound generator is attached to the audio engine's mixer as an `IAudioGenerator` and
+ * computes in the audio thread, block by block, what its **program** makes audible at its
+ * **position**. Both are set from outside, without stopping the audio thread:
  *
- * - Das Programm ist ein fertig uebersetzter Loop mit seinen Klaengen und
- *   aendert sich nie. Wer am Loop dreht, baut ein neues und setzt es; es gilt
- *   ab dem naechsten Block.
- * - Die Stelle fuehrt der Klangerzeuger selbst (Beleg §6: BASSmix setzt sie
- *   nicht). Sie zaehlt Abtastwerte seit dem Anfang und laeuft ueber die
- *   Durchlaeufe hinweg weiter.
+ * - The program is a completely compiled loop with its sounds and
+ *   never changes. Whoever adjusts the loop builds a new one and sets it; it applies
+ *   from the next block on.
+ * - The position is kept by the sound generator itself (evidence §6: BASSmix does not
+ *   set it). It counts samples since the start and runs on across the
+ *   passes.
  *
- * Ob er laeuft, bestimmt der Mixer: eine angehaltene Quelle wird nicht gerufen.
+ * Whether it runs is decided by the mixer: a paused source is not called.
  */
 #pragma once
 
@@ -33,55 +32,55 @@
 namespace lumi::loop
 {
 
-/// So viele Abtastwerte rechnet der Klangerzeuger am Stueck, wenn Clips
-/// Effekte haben — der Mixer holt Bloecke bis ueber 8000 (Beleg §6), die
-/// Bloecke der Busse sind aber fest.
+/// The number of samples the sound generator computes in one go if clips
+/// have effects — the mixer fetches blocks of up to more than 8000 (evidence §6), but
+/// the blocks of the buses are fixed.
 inline constexpr int kEffectFrames = 1024;
-/// Springt die Stelle weiter als das, vergessen Echo und Hall, was sie
-/// gehoert haben; darunter (das Nachsetzen nach T1 a) klingen sie weiter
-/// (Entscheid Patrik S113, G1 b — der Wert ist von Claude gesetzt).
+/// If the position jumps further than this, echo and reverb forget what they
+/// have heard; below it (the re-seeking according to T1 a) they keep sounding
+/// (decision Patrik S113, G1 b — the value was set by Claude).
 inline constexpr int kJumpMs = 200;
 
-/// Das Gedaechtnis der Effekte eines Programms (G1 b): je Bus des Ablaufs
-/// eine Kette und ein Block fuer seinen unbearbeiteten Ton. Angelegt mit dem
-/// Programm, danach **nur vom Ton-Thread** angefasst.
+/// The memory of a program's effects (G1 b): per bus of the procedure
+/// a chain and a block for its unprocessed audio. Created with the
+/// program, afterwards touched **only by the audio thread**.
 struct EffectState
 {
     std::vector<ClipEffectChain> chains;
-    std::vector<std::int64_t> tail;  ///< je Bus: so lange klingt er nach seinem letzten Ton, in Abtastwerten
-    std::vector<std::int64_t> silence;     ///< je Bus: so lange kam kein Ton mehr hinein
-    std::vector<float> buffer;            ///< je Bus `2 * kEffektBlock` Werte
-    std::vector<float*> pointer;           ///< je Bus der Anfang seines Blocks
-    /// Stufe 15l: je Abgriff des Ablaufs `2 * kEffektBlock` Werte und der Anfang seines Blocks
+    std::vector<std::int64_t> tail;  ///< per bus: how long it sounds after its last tone, in samples
+    std::vector<std::int64_t> silence;     ///< per bus: for how long no tone has come in
+    std::vector<float> buffer;            ///< per bus `2 * kEffectFrames` values
+    std::vector<float*> pointer;           ///< per bus the start of its block
+    /// Stage 15l: per tap of the procedure `2 * kEffectFrames` values and the start of its block
     std::vector<float> tapBuffer;
     std::vector<float*> tapPointers;
-    /// Je Bus und Baustein seiner Reihe der Block des Steuersignals oder nullptr; leer = keins
+    /// Per bus and effect block of its chain the block of the control signal or nullptr; empty = none
     std::vector<std::vector<const float*>> controller;
-    /// SPT-3: mit Tempo-Spur die Tempoachse des Loops — ein gleitendes Echo hoert je Block das
-    /// Tempo an seiner Stelle; ohne Spur leer.
+    /// SPT-3: with a tempo lane the tempo map of the loop — a gliding echo hears per block the
+    /// tempo at its position; empty without a lane.
     std::optional<TempoMap> tempoMap;
 };
 
-/// Ein uebersetzter Loop mit seinen Klaengen — unveraenderlich. Die Klaenge
-/// werden geteilt: aendert sich nur ein Muster, bleibt der Satz derselbe.
+/// A compiled loop with its sounds — immutable. The sounds
+/// are shared: if only a pattern changes, the set stays the same.
 struct Program
 {
     Procedure procedure;
     std::shared_ptr<const Sounds> sounds;
-    /// nullptr, wenn kein Clip Effekte hat und kein Kanal als Steuersignal klingt
-    /// (Stufe 15l). Das Programm bleibt, wie es ist —
-    /// was sich hier aendert, ist nur, was die Effekte gehoert haben.
+    /// nullptr if no clip has effects and no channel sounds as a control signal
+    /// (stage 15l). The program stays as it is —
+    /// what changes here is only what the effects have heard.
     std::shared_ptr<EffectState> effects;
-    /// LS2 a (S253): bis zu dieser Stelle (Abtastwerte seit dem Anfang, wie `Klangerzeuger::stelle`) sind die Klaenge
-    /// da; dort haelt der Klangerzeuger an — still, die Stelle steht —, bis ein Programm mit spaeterer Grenze kommt.
-    /// Die Vorgabe: kein Halt.
+    /// LS2 a (S253): up to this position (samples since the start, like `SoundGenerator::position`) the sounds are
+    /// there; there the sound generator pauses — silent, the position stands still — until a program with a later limit
+    /// comes. The default: no pause.
     std::int64_t readyUntil = std::numeric_limits<std::int64_t>::max();
 };
 
-/// Einen gerichteten Loop fuer `rate` uebersetzen und mit seinen Klaengen
-/// (je Spur einer, in derselben Rate) zu einem Programm fuegen. `saiten` wie
-/// bei `plane` (Stufe 23b): dieselbe Auskunft, mit der die Klaenge zu
-/// `loop.klangNamen(saiten)` geladen wurden; `eingefroren` ebenso (Stufe 30f).
+/// Compile a sanitized loop for `rate` and join it with its sounds
+/// (one per track, at the same rate) into a program. `strings` as
+/// for `plane` (stage 23b): the same info with which the sounds for
+/// `loop.soundNames(strings)` were loaded; `frozen` likewise (stage 30f).
 [[nodiscard]] std::shared_ptr<const Program> buildProgram(const Loop& loop, int rate,
                                                            std::shared_ptr<const Sounds> sounds,
                                                            const InstrumentLookup& strings = {},
@@ -95,48 +94,48 @@ public:
     SoundGenerator(const SoundGenerator&) = delete;
     SoundGenerator& operator=(const SoundGenerator&) = delete;
 
-    /// Ein neues Programm setzen (nullptr = Stille). Die Stelle bleibt
-    /// **musikalisch** dieselbe: aendert sich das Tempo, wird sie auf die neue
-    /// Schrittlaenge umgerechnet — der Loop springt nicht im Takt.
+    /// Set a new program (nullptr = silence). The position stays
+    /// **musically** the same: if the tempo changes, it is converted to the new
+    /// step length — the loop does not jump within the bar.
     void setProgram(std::shared_ptr<const Program> program);
     [[nodiscard]] std::shared_ptr<const Program> program() const { return m_program.load(); }
 
-    /// Die Stelle in Abtastwerten seit dem Anfang.
+    /// The position in samples since the start.
     void setPosition(std::int64_t frame) { m_position.store(frame < 0 ? 0 : frame); }
     [[nodiscard]] std::int64_t position() const { return m_position.load(); }
-    /// Die Stelle im laufenden Durchlauf; 0 ohne Programm.
+    /// The position in the current pass; 0 without a program.
     [[nodiscard]] std::int64_t positionInPass() const;
 
-    /// Im Ton-Thread (`IAudioGenerator`): einen Block rechnen und die Stelle
-    /// weiterzaehlen. Ohne Programm Stille; die Stelle bleibt dann stehen.
+    /// In the audio thread (`IAudioGenerator`): compute a block and count the
+    /// position on. Without a program silence; the position then stands still.
     void render(float* out, int frames) override;
 
-    /// Der groesste Betrag der Summe seit dem letzten Aufruf (Entscheid Patrik
-    /// S108, L6 a: der Kern begrenzt nicht — ueber 1 uebersteuert sie); setzt
-    /// ihn auf null zurueck.
+    /// The largest magnitude of the sum since the last call (decision Patrik
+    /// S108, L6 a: the core does not limit — above 1 it overdrives); resets
+    /// it to zero.
     [[nodiscard]] float takePeak() { return m_peak.exchange(0.0f); }
 
 private:
     std::atomic<float> m_peak{0.0f};
     std::atomic<std::shared_ptr<const Program>> m_program;
-    /// Das zuletzt abgeloeste Programm: haelt es am Leben, damit sein Speicher
-    /// nicht im Ton-Thread frei wird, der es noch einen Block lang benutzt.
+    /// The program replaced most recently: keeps it alive so that its memory
+    /// is not freed in the audio thread, which still uses it for one more block.
     std::shared_ptr<const Program> m_before;
     std::atomic<std::int64_t> m_position{0};
 
-    // --- nur im Ton-Thread ---
-    /// Das Programm, das der Ton-Thread zuletzt gerechnet hat: von ihm
-    /// uebernimmt das naechste das Gedaechtnis seiner Effekte.
+    // --- only in the audio thread ---
+    /// The program the audio thread computed most recently: from it
+    /// the next one takes over the memory of its effects.
     std::shared_ptr<const Program> m_inAudioThread;
-    /// Die Stelle, an der der naechste Block beginnt, wenn niemand springt.
+    /// The position at which the next block starts if nobody jumps.
     std::int64_t m_expected = -1;
 
-    // --- Uebergabe vom Ton-Thread zurueck ---
-    /// Der Ton-Thread gibt ein Programm, das er nicht mehr braucht, hier ab,
-    /// statt es selbst loszulassen (sein Speicher soll nicht im Ton-Thread
-    /// frei werden); `setzeProgramm` raeumt es weg. Ist der Platz belegt,
-    /// laesst der Ton-Thread es doch selbst los — dazu muessten zwei Wechsel
-    /// ankommen, ohne dass dazwischen `setzeProgramm` lief.
+    // --- handover from the audio thread back ---
+    /// The audio thread hands over a program it no longer needs here
+    /// instead of releasing it itself (its memory should not be freed in the
+    /// audio thread); `setProgram` cleans it up. If the slot is occupied,
+    /// the audio thread does release it itself after all — for that two changes
+    /// would have to arrive without `setProgram` having run in between.
     std::shared_ptr<const Program> m_handedOver;
     std::atomic<bool> m_handedOverFull{false};
 };

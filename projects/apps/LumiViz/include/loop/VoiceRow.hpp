@@ -1,14 +1,14 @@
 /**
- * @file StimmenZeile.hpp
- * @brief Loop: die Zeile **Voices** des Instrument-Editors (31g; Skizze gebilligt, Patrik S304)
+ * @file VoiceRow.hpp
+ * @brief Loop: the **Voices** row of the instrument editor (31g; sketch approved, Patrik S304)
  *
- * Von links: **Voices**, je Stimme ein Feld mit Farbe, Nummer, Name und Auge, **+ Voice**. Ein
- * Klick auf ein Feld waehlt die Stimme fuer neue Noten (heller Rahmen), noch ein Klick waehlt sie
- * ab. Das Auge blendet ihre Noten aus und ein. Rechtsklick: *Select its notes*, *Show only this
- * voice*, *Show all voices*, *Rename...*, *Remove voice*. Ab sieben Feldern steht nur die Nummer
- * da, der Name im Tooltip. Gibt es Noten ohne Stimme, steht am Ende ein graues Feld fuer sie.
+ * From the left: **Voices**, per voice a field with color, number, name and eye, **+ Voice**. A
+ * click on a field selects the voice for new notes (light frame), another click deselects
+ * it. The eye hides and shows its notes. Right click: *Select its notes*, *Show only this
+ * voice*, *Show all voices*, *Rename...*, *Remove voice*. From seven fields on only the number
+ * is shown, the name in the tooltip. If there are notes without a voice, a gray field for them is at the end.
  *
- * Die Zeile zeigt nur und meldet; was gilt, haelt das Raster (`NotenRaster`).
+ * The row only shows and reports; what applies is held by the grid (`NoteGrid`).
  */
 #pragma once
 
@@ -32,7 +32,7 @@ class VoiceRow : public QWidget
     Q_OBJECT
 
 public:
-    /// Was das Menue einer Stimme anbietet.
+    /// What the menu of a voice offers.
     enum class Action
     {
         Mark,
@@ -43,16 +43,16 @@ public:
     };
     Q_ENUM(Action)
 
-    /// Ab so vielen Feldern steht nur noch die Nummer da.
+    /// From this many fields on only the number is shown.
     static constexpr int kShortFrom = 7;
 
     explicit VoiceRow(QWidget* parent = nullptr);
 
-    /// Zeigen: die Stimmen des Musters, je Nummer (0 = ohne Stimme) sichtbar oder nicht, und die fuer neue Noten.
+    /// Show: the voices of the pattern, visible or not per number (0 = without a voice), and the one for new notes.
     void showState(const Pattern& pattern, const std::array<bool, kVoicesMax + 1>& visible, int active);
-    /// Die Nummern der gezeigten Felder, in ihrer Reihenfolge (fuer Tests).
+    /// The numbers of the fields shown, in their order (for tests).
     [[nodiscard]] std::vector<int> numbers() const;
-    /// Der Knopf mit dem Namen und das Auge einer Stimme (fuer Tests); nullptr = sie steht nicht da.
+    /// The button with the name and the eye of a voice (for tests); nullptr = it is not shown.
     [[nodiscard]] QToolButton* button(int nr) const;
     [[nodiscard]] QToolButton* eye(int nr) const;
     [[nodiscard]] QPushButton* fresh() const { return m_new; }

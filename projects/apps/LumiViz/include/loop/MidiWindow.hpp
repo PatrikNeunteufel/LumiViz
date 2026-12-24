@@ -1,18 +1,18 @@
 /**
- * @file MidiFenster.hpp
- * @brief Loop: das Fenster *Import MIDI* (docs/audio/Loop_Konzept.md §4r, Stufe 35d;
- *        Entscheide MI1 a bis MI4 a, Skizze SK-MI1 a, Patrik S300)
+ * @file MidiWindow.hpp
+ * @brief Loop: the *Import MIDI* window (docs/audio/Loop_Konzept.md §4r, stage 35d;
+ *        decisions MI1 a to MI4 a, sketch SK-MI1 a, Patrik S300)
  *
- * Zwei Titel, ein Fenster (MI1 a): *Import MIDI as new loop* (ueber *Load...*) und
- * *Import MIDI tracks into this loop* (ueber die Taktachse) — dann steht das Raster des Loops fest, und *Start at bar*
- * sagt, wohin die Spuren kommen.
+ * Two titles, one window (MI1 a): *Import MIDI as new loop* (via *Load...*) and
+ * *Import MIDI tracks into this loop* (via the bar ruler) — in that case the grid of the loop is fixed, and *Start at bar*
+ * says where the tracks go.
  *
- * Von oben nach unten: Dateiname, Takte, Laenge, Taktart, Tempo · je Stimme eine Zeile mit Haken, Anspielen, Name
- * (darunter, was sie mitbringt), Zahl der Noten und der Auswahl des Instruments (*Browse...* oeffnet *Instruments*; am
- * Schlagzeug ein Kit) · *Timing* · die Meldungen, bevor etwas geschieht · *Cancel*, *Import*.
+ * From top to bottom: file name, bars, length, time signature, tempo · one row per voice with check box, audition, name
+ * (below it what it brings along), number of notes and the instrument selection (*Browse...* opens *Instruments*; for drums
+ * a kit) · *Timing* · the messages, before anything happens · *Cancel*, *Import*.
  *
- * Das Fenster aendert keinen Loop und spielt nicht selbst: es bittet (`anspielenVerlangt`, `tonVerlangt`) und haelt
- * nach *Import* das Ergebnis bereit (`umsetzung`, `startTakt`).
+ * The window changes no loop and does not play itself: it requests (`auditionRequested`, `toneRequested`) and after
+ * *Import* holds the result ready (`conversion`, `startBar`).
  */
 #pragma once
 
@@ -38,11 +38,11 @@ namespace lumi::loop
 
 class InstrumentPalette;
 
-/// Liest eine MIDI-Datei. nichts = nicht zu lesen; `meldung` sagt dann, warum (ein ganzer Satz mit dem Dateinamen).
+/// Reads a MIDI file. nothing = not readable; `message` then says why (a full sentence with the file name).
 [[nodiscard]] std::optional<midi::MidiFile> readMidiFile(const QString& filePath, QString* message = nullptr);
-/// Ist das eine MIDI-Datei, nach ihrer Endung (`.mid`, `.midi`, `.rmi`)?
+/// Is this a MIDI file, judging by its extension (`.mid`, `.midi`, `.rmi`)?
 [[nodiscard]] bool isMidiFile(const QString& filePath);
-/// Der Filter fuer die Dateiwahl.
+/// The filter for the file dialog.
 [[nodiscard]] QString midiFilter();
 
 class MidiWindow : public QDialog
@@ -50,36 +50,36 @@ class MidiWindow : public QDialog
     Q_OBJECT
 
 public:
-    /// `pfad` gibt den Namen und, traegt die Datei keinen, den Titel des Loops. `ziel` = der offene Loop, in den die Spuren
-    /// kommen, ab `takt` (0 = der erste); nullptr = ein neuer Loop.
+    /// `filePath` gives the name and, if the file has none, the title of the loop. `target` = the open loop the tracks
+    /// go into, from `bar` on (0 = the first); nullptr = a new loop.
     MidiWindow(midi::MidiFile file, const QString& filePath, const Loop* target = nullptr, int bar = 0,
                 QWidget* parent = nullptr);
 
-    /// Was gerade gewaehlt ist, umgesetzt.
+    /// What is currently selected, converted.
     [[nodiscard]] const midi::MidiConversion& conversion() const { return m_conversion; }
     [[nodiscard]] const midi::MidiOptions& options() const { return m_options; }
-    /// Der Takt aus *Start at bar*, ab 0 gezaehlt; bei einem neuen Loop 0.
+    /// The bar from *Start at bar*, counted from 0; 0 for a new loop.
     [[nodiscard]] int startBar() const;
-    /// Die Saetze unter *Timing*, wie das Fenster sie zeigt.
+    /// The sentences below *Timing*, as the window shows them.
     [[nodiscard]] const QStringList& messages() const { return m_messages; }
 
-    // --- was die Bedienelemente ausloesen (auch fuer Tests) ---
-    /// Das Instrument (oder am Schlagzeug das Kit) einer Stimme setzen. false = es gibt die Stimme oder die Nennung nicht.
+    // --- what the controls trigger (also for tests) ---
+    /// Set the instrument (or, for drums, the kit) of a voice. false = the voice or the ref does not exist.
     bool setSound(int voice, const QString& soundRef);
-    /// Das Fenster *Instruments* fuer eine Stimme oeffnen; `zeigen` false fuellt es nur (fuer Tests).
+    /// Open the *Instruments* window for a voice; `showWindow` false only fills it (for tests).
     void selectInstrument(int voice, bool showWindow = true);
     [[nodiscard]] InstrumentPalette* palette() const { return m_palette; }
 
-    /// Der Stand des Anspielens, vom Panel gemeldet: `spielt` = der Ausschnitt oder ein Ton klingt (noch); `gesperrt` =
-    /// warum gerade nichts anzuspielen ist (leer = es geht).
+    /// The status of the audition, reported by the panel: `isPlaying` = the excerpt or a tone is (still) sounding;
+    /// `locked` = why nothing can be auditioned right now (empty = it can).
     void setAudition(bool isPlaying, const QString& locked);
 
 Q_SIGNALS:
-    /// Diesen Loop ab `startSchritt` so lange spielen (die ersten Takte einer Stimme).
+    /// Play this loop from `startStep` for this long (the first bars of a voice).
     void auditionRequested(const lumi::loop::Loop& loop, int startStep, int durationMs);
-    /// Das Anspielen beenden.
+    /// End the audition.
     void stopRequested();
-    /// Einen Ton anspielen (aus dem Fenster *Instruments*).
+    /// Audition a tone (from the *Instruments* window).
     void toneRequested(const QString& soundRef, int height);
 
 protected:
@@ -103,25 +103,25 @@ private:
     [[nodiscard]] bool isDrums(int voice) const;
     void soundSelected(int voice);
     void audition(int voice);
-    /// Neu umsetzen und Raster-Satz, Meldungen, Zahl der Spuren und *Import* zeigen.
+    /// Convert anew and show the grid sentence, messages, number of tracks and *Import*.
     void compute();
     [[nodiscard]] QStringList messageTexts() const;
     [[nodiscard]] QString headerText() const;
-    /// So viele Schlaege haette ein Takt, wuerde die Datei ein neuer Loop.
+    /// A bar would have this many beats if the file became a new loop.
     [[nodiscard]] int suggestedBar() const;
 
     midi::MidiFile m_file;
     midi::MidiOptions m_options;
     midi::MidiConversion m_conversion;
     QStringList m_messages;
-    QStringList m_names;     ///< je Stimme
+    QStringList m_names;     ///< per voice
     QString m_fileName;
-    QString m_title;         ///< der Titel des Loops, wenn die Datei keinen traegt
-    bool m_inLoop = false;   ///< in einen offenen Loop
+    QString m_title;         ///< the title of the loop if the file carries none
+    bool m_inLoop = false;   ///< into an open loop
     double m_targetBpm = 120.0;
-    double m_share = 0.0;   ///< Anteil der Noten auf dem Raster
-    int m_playing = -1;       ///< die Stimme, die angespielt wird; -1 = keine
-    int m_paletteFor = -1;  ///< die Stimme, fuer die *Instruments* waehlt
+    double m_share = 0.0;   ///< share of the notes on the grid
+    int m_playing = -1;       ///< the voice being auditioned; -1 = none
+    int m_paletteFor = -1;  ///< the voice for which *Instruments* selects
 
     std::vector<Row> m_rows;
     QRadioButton* m_exact = nullptr;

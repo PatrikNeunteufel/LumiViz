@@ -1,11 +1,11 @@
 /**
- * @file BounceAuftrag.cpp
- * @brief Loop: einen Clip fuer *Bounce* rechnen (Stufe 15k-2, S170)
+ * @file BounceJob.cpp
+ * @brief Loop: compute a clip for *Bounce* (stage 15k-2, S170)
  */
 
 #include "loop/BounceJob.hpp"
 
-#include "loop/Instrument.hpp"  // instrumentAuskunft
+#include "loop/Instrument.hpp"  // instrumentInfo
 
 #include <QCoreApplication>
 
@@ -59,7 +59,7 @@ QStringList BounceJob::report() const
 
 void BounceJob::work()
 {
-    // die Auskunft ueber die Saiten lebt auf diesem Thread — nur er fragt sie (wie bei Freeze)
+    // the info about the strings lives on this thread — only it queries it (as with Freeze)
     const InstrumentLookup strings = instrumentInfo();
     std::optional<Waveform> waveform;
     QStringList report;
@@ -99,7 +99,7 @@ void BounceJob::work()
         m_waveform = std::move(waveform);
         m_report = std::move(report);
     }
-    m_finished.store(true);  // zuletzt: wer `beendet` sieht, findet das Ergebnis
+    m_finished.store(true);  // last: whoever sees `finished` finds the result
 }
 
 }  // namespace lumi::loop

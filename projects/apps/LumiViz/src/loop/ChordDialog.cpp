@@ -1,13 +1,13 @@
 /**
- * @file AkkordDialog.cpp
- * @brief Loop: der Dialog *Edit chord* (Saiten_Konzept.md S-T11 a; Stufe 26e-3, S138)
+ * @file ChordDialog.cpp
+ * @brief Loop: the dialog *Edit chord* (Saiten_Konzept.md S-T11 a; stage 26e-3, S138)
  */
 
 #include "loop/ChordDialog.hpp"
 
-#include "UI/widgets/Bedienhilfe.hpp"  // zeigeMenue: in Tests abfragbar
-#include "loop/ChordWindow.hpp"      // baueSpielartKnoepfe
-#include "loop/Instrument.hpp"         // kEigenVorsatz, tonName
+#include "UI/widgets/Bedienhilfe.hpp"  // showMenu: can be intercepted in tests
+#include "loop/ChordWindow.hpp"      // buildPlayingStyleButtons
+#include "loop/Instrument.hpp"         // kOwnPrefix, toneName
 
 #include <QAbstractButton>
 #include <QButtonGroup>
@@ -31,7 +31,7 @@
 namespace lumi::loop
 {
 
-// --- das Griffbrett zum Setzen (N) --------------------------------------------
+// --- The fretboard for placing dots (N) --------------------------------------
 
 ChordDiagramInput::ChordDiagramInput(QWidget* parent) : ChordDiagramField(parent)
 {
@@ -54,7 +54,7 @@ void ChordDiagramInput::paintEvent(QPaintEvent* event)
         return;
     }
     if (!m_cursor) return;
-    // das Feld unter der Maus, gestrichelt (S-T11 a N)
+    // the field under the mouse, dashed (S-T11 a N)
     const ChordDiagramPlacement l = placement();
     const double r = l.radius() * 1.35;
     const QPointF center = m_cursor->fret == 0 ? l.top(m_cursor->stringIndex) : l.point(m_cursor->stringIndex, m_cursor->fret);
@@ -118,14 +118,14 @@ void ChordDiagramInput::mouseReleaseEvent(QMouseEvent* event)
     m_press.reset();
     const std::optional<ChordDiagramPlacement::Match> los = placement().hits(event->position());
     if (!los) return;
-    // von einem Punkt ueber andere Saiten gezogen: ein Barre auf seinem Bund
+    // dragged from a dot across other strings: a barre on its fret
     const bool fromPoint = pressure.fret > 0 && chord().frets[static_cast<std::size_t>(pressure.stringIndex)] == pressure.fret;
     if (fromPoint && los->stringIndex != pressure.stringIndex)
     {
         Q_EMIT barreDragged(pressure.stringIndex, los->stringIndex, pressure.fret);
         return;
     }
-    if (*los != pressure) return;  // anderswo losgelassen: nichts
+    if (*los != pressure) return;  // released elsewhere: nothing
     if (pressure.fret == 0)
         Q_EMIT topClicked(pressure.stringIndex);
     else
@@ -140,14 +140,14 @@ void ChordDiagramInput::leaveEvent(QEvent* event)
     ChordDiagramField::leaveEvent(event);
 }
 
-// --- der Dialog ----------------------------------------------------------------
+// --- The dialog ----------------------------------------------------------------
 
 ChordDialog::ChordDialog(const Chord& chordTemplate, const StringSet& strings, const Strum& strum, int stepsPerBeat,
                            ChordPlayingStyle playingStyle, QWidget* parent, int lowest)
     : QDialog(parent), m_chord(chordTemplate), m_strings(strings), m_strum(strum), m_perBeat(std::max(1, stepsPerBeat)),
       m_playingStyle(playingStyle), m_lowest(lowest)
 {
-    // die Klaviatur eines Voicings: drei Oktaven ab dem C eine Oktave unter dem tiefsten Ton
+    // the keyboard of a voicing: three octaves from the C one octave below the lowest tone
     m_keyboardFrom = std::max(12, m_lowest - (m_lowest % 12) - 12);
     setObjectName(QStringLiteral("chordEditDialog"));
     if (chordTemplate.name.startsWith(QLatin1String(kOwnPrefix)))
@@ -156,7 +156,7 @@ ChordDialog::ChordDialog(const Chord& chordTemplate, const StringSet& strings, c
     sanitizeChord(m_chord);
     m_first = chordDiagramWindow(m_chord).first;
 
-    // O: das eigene Undo des Dialogs
+    // O: the dialog's own undo
     auto* undoShortcut = new QShortcut(QKeySequence::Undo, this);
     connect(undoShortcut, &QShortcut::activated, this, [this] { (void)undo(); });
     auto* before = new QShortcut(QKeySequence::Redo, this);
@@ -166,7 +166,7 @@ ChordDialog::ChordDialog(const Chord& chordTemplate, const StringSet& strings, c
     auto* center = new QHBoxLayout;
     outer->addLayout(center, 1);
 
-    // I, N, J: links das Griffbrett
+    // I, N, J: the fretboard on the left
     auto* left = new QVBoxLayout;
     m_tuning = new QLabel(this);
     m_tuning->setObjectName(QStringLiteral("chordEditTuning"));
@@ -213,7 +213,7 @@ ChordDialog::ChordDialog(const Chord& chordTemplate, const StringSet& strings, c
     }
     center->addLayout(left);
 
-    // K, L, M, N: rechts die Felder
+    // K, L, M, N: the fields on the right
     auto* right = new QVBoxLayout;
     auto* fields = new QFormLayout;
     m_title = new QLineEdit(this);
@@ -265,7 +265,7 @@ ChordDialog::ChordDialog(const Chord& chordTemplate, const StringSet& strings, c
         m_play->setObjectName(QStringLiteral("chordPlay"));
         series->addWidget(m_play);
         connect(m_play, &QPushButton::clicked, this, [this] { (void)audition(); });
-        // ein Voicing klingt ohne Saiten zugleich: ein Knopf statt der Spielarten (S-T14 a G)
+        // a voicing sounds at once without strings: one button instead of the playing styles (S-T14 a G)
         m_play->setVisible(isVoicing());
         for (QAbstractButton* button : m_playingStyles->buttons()) button->setVisible(!isVoicing());
         series->addStretch(1);
@@ -284,7 +284,7 @@ ChordDialog::ChordDialog(const Chord& chordTemplate, const StringSet& strings, c
     right->addStretch(1);
     center->addLayout(right, 1);
 
-    // O, P: unten
+    // O, P: at the bottom
     m_hint = new QLabel(this);
     m_hint->setObjectName(QStringLiteral("chordEditHint"));
     m_hint->setStyleSheet(QStringLiteral("QLabel { color: #A32D2D; }"));
@@ -302,7 +302,7 @@ ChordDialog::ChordDialog(const Chord& chordTemplate, const StringSet& strings, c
     bottom->addWidget(buttons);
     outer->addLayout(bottom);
 
-    // die Felder aus der Vorlage
+    // the fields from the preset
     m_title->setText(chordTemplate.title);
     m_rootNote->setCurrentIndex(m_chord.rootNote);
     m_art->setCurrentText(m_chord.art);
@@ -494,9 +494,9 @@ bool ChordDialog::save()
     done.art = m_art->currentText().trimmed().isEmpty() ? QStringLiteral("major") : m_art->currentText().trimmed();
     done.title = m_title->text().trimmed();
     if (done.title.isEmpty())
-        done.title = chordSymbol(ChordName{done.rootNote, done.art, -1});  // ohne Titel: das Symbol
+        done.title = chordSymbol(ChordName{done.rootNote, done.art, -1});  // without a title: the symbol
     done.description = m_description->text().trimmed();
-    done.origin.clear();  // selbst gezeichnet (S-T4 a: nur Vorlagen tragen `computed`)
+    done.origin.clear();  // drawn by the user (S-T4 a: only presets carry `computed`)
     const QString name = m_ownName.isEmpty() ? freeChordName(done.title) : m_ownName;
     const QString file = ownChordFile(name);
     if (file.isEmpty() || !saveChord(file, done))

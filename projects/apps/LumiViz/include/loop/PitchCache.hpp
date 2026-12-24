@@ -1,17 +1,17 @@
 /**
- * @file Tonhoehenspeicher.hpp
- * @brief Loop: den Tonhoehenverlauf einer Datei einmal messen und merken (docs/audio/Loop_Konzept.md
- *        §4p, WV8 a, Stufe 15g)
+ * @file PitchCache.hpp
+ * @brief Loop: measure and remember the pitch contour of a file once (docs/audio/Loop_Konzept.md
+ *        §4p, WV8 a, stage 15g)
  *
- * pYIN braucht die ganze Datei (`messeTonhoehenverlauf`). Gemessen wird je Datei einmal, gemerkt
- * unter dem **Abdruck ihres Inhalts** (SHA-1 der Bytes und der Fassung der Messung) — im
- * Arbeitsspeicher und als kleine Datei im Ordner `pitch` des Benutzerbereichs, neben `frozen`.
- * Ein Speicher, kein Werk: jederzeit neu zu messen, nicht in der Datensicherung. Eine
- * umbenannte Datei hat denselben Abdruck, eine geaenderte einen neuen.
+ * pYIN needs the whole file (`measurePitchContour`). Each file is measured once and remembered
+ * under the **fingerprint of its content** (SHA-1 of the bytes and the version of the measurement) — in
+ * memory and as a small file in the folder `pitch` of the user area, next to `frozen`.
+ * A cache, not a work: it can be measured anew at any time and is not in the backup. A
+ * renamed file has the same fingerprint, a changed one a new one.
  *
- * Gemessen wird in der Rate, die der Aufrufer verlangt und in der der Dekodierer liefert; der
- * Verlauf nennt seine Rate und seinen Schritt, seine Zeiten haengen nicht an der Rate.
- * Thread-sicher.
+ * The measurement runs at the rate that the caller requests and at which the decoder delivers; the
+ * contour states its rate and its step, its times do not depend on the rate.
+ * Thread-safe.
  */
 #pragma once
 
@@ -26,29 +26,29 @@
 namespace lumi::loop
 {
 
-/// Die Fassung der Messung: aendert sich die Rechnung, kommt eine neue — alte Dateien gelten nicht mehr.
-/// 2 seit PY2 a (S170, Talregel in Stufe 1 von pYIN).
+/// The version of the measurement: if the calculation changes, there is a new one — old files are no longer valid.
+/// 2 since PY2 a (S170, valley rule in stage 1 of pYIN).
 inline constexpr int kPitchVersion = 2;
 
-/// Der Ordner `pitch` im Benutzerbereich; leer = keiner.
+/// The folder `pitch` in the user area; empty = none.
 [[nodiscard]] QString pitchFolder();
-/// Nur fuer Tests: ein Wegwerf-Ordner statt des Benutzerbereichs; leer = wieder der echte.
+/// For tests only: a throwaway folder instead of the user area; empty = the real one again.
 void setPitchFolderForTests(const QString& folder);
 
-/// Der Abdruck einer Datei: SHA-1 ueber `kTonhoehenFassung` und ihren Inhalt, 40 Hex-Zeichen.
-/// Leer = nicht zu lesen.
+/// The fingerprint of a file: SHA-1 over `kPitchVersion` and its content, 40 hex characters.
+/// Empty = not readable.
 [[nodiscard]] QByteArray pitchFingerprint(const QString& filePath);
 
-/// Den Verlauf einer Datei holen: aus dem Arbeitsspeicher, aus `pitch/<abdruck>.lvpitch` oder neu
-/// gemessen (mit `dekodierer` in `rate`, dann gemerkt). Leer, wenn die Datei nicht zu lesen ist.
+/// Get the contour of a file: from memory, from `pitch/<abdruck>.lvpitch` or measured
+/// anew (with `decoder` at `rate`, then remembered). Empty if the file is not readable.
 [[nodiscard]] std::optional<PitchContour> pitchContourOf(const QString& filePath, const Decoder& decoder, int rate);
 
-/// Die Datei eines Verlaufs schreiben und lesen (fuer Tests auch einzeln): Kopf `LVPITCH`, Fassung,
-/// Rate, Schritt, Zahl der Rahmen, dann je Rahmen hz und stimmhaft als float.
+/// Write and read the file of a contour (for tests also separately): header `LVPITCH`, version,
+/// rate, step, number of frames, then per frame hz and voicing as float.
 bool writePitchContour(const QString& file, const PitchContour& contour);
 [[nodiscard]] std::optional<PitchContour> readPitchContour(const QString& file);
 
-/// Den Arbeitsspeicher leeren (Tests); die Dateien bleiben.
+/// Clear the memory (tests); the files stay.
 void forgetPitchContours();
 
 }  // namespace lumi::loop

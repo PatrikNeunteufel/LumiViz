@@ -1,6 +1,6 @@
 /**
- * @file StrumZeile.cpp
- * @brief Die Zeile Strum (Stufe 24d, 24e)
+ * @file StrumRow.cpp
+ * @brief The Strum row (stage 24d, 24e)
  */
 #include "loop/StrumRow.hpp"
 
@@ -122,7 +122,7 @@ void StrumRow::setHandGrid(HandGrid grid)
 void StrumRow::flipPosition(int position)
 {
     if (position < 0 || position >= positions()) return;
-    // bis zur Stelle aufschreiben, was ohnehin gilt, dann umdrehen
+    // write out up to the position what applies anyway, then flip it
     while (static_cast<int>(m_strum.hand.size()) <= position)
     {
         const auto slot = static_cast<int>(m_strum.hand.size());

@@ -1,22 +1,22 @@
 /**
  * @file DrumKit.hpp
- * @brief Loop: Kits als eigene Einheit — Rollen, die Datei `.lvkit`, der
- *        Kitwechsel (docs/audio/Loop_Konzept.md §4l, Entscheide K1 a bis K9 a,
- *        Patrik S123; Stufe 21a)
+ * @brief Loop: kits as a unit of their own — roles, the `.lvkit` file, the
+ *        kit change (docs/audio/Loop_Konzept.md §4l, decisions K1 a to K9 a,
+ *        Patrik S123; stage 21a)
  *
- * Ein Kit nennt je **Rolle** einen Klang mit Volume und Pan (K3 a). Eine
- * Drum-Spur traegt ihre Rolle (`Spur::rolle`, K1 a); ein Kitwechsel gibt jeder
- * Spur den Klang ihrer Rolle aus dem neuen Kit und laesst die Schritte stehen.
+ * A kit names a sound with volume and pan per **role** (K3 a). A drum track
+ * carries its role (`Lane::role`, K1 a); a kit change gives every track the sound
+ * of its role from the new kit and leaves the steps alone.
  *
- * - **Rollen** (K5 a): kick, snare, clap, rim, hat, open hat, ride, crash, tom,
- *   perc, fx — jede nummeriert mehrfach. Als Text: tom und perc immer mit
- *   Nummer („tom 1"), die anderen erst ab der zweiten („crash 2").
- * - **Kitwechsel** (K2 a, K5 a): gleiche Rolle mit gleicher Nummer; fehlt die
- *   Nummer im Kit, die hoechste vorhandene derselben Art; fehlt die Art, behaelt
- *   die Spur ihren Klang. Rollen des Kits ohne Spur werden nicht angelegt.
- * - **Ablage** (K3 a): mitgeliefert unter `asset/loop/kits`, beim Dateinamen
- *   genannt (`808`); eigene im Benutzerordner unter `kits`, als `user:<name>`;
- *   sonst der Pfad einer Datei.
+ * - **Roles** (K5 a): kick, snare, clap, rim, hat, open hat, ride, crash, tom,
+ *   perc, fx — each possible several times, numbered. As text: tom and perc always
+ *   with a number ("tom 1"), the others only from the second one ("crash 2").
+ * - **Kit change** (K2 a, K5 a): same role with the same number; if the number is
+ *   missing in the kit, the highest existing one of the same kind; if the kind is
+ *   missing, the track keeps its sound. Roles of the kit without a track are not created.
+ * - **Store** (K3 a): bundled under `asset/loop/kits`, referred to by file name
+ *   (`808`); the user's own ones in the user folder under `kits`, as `user:<name>`;
+ *   otherwise the path of a file.
  */
 #pragma once
 
@@ -32,12 +32,12 @@
 namespace lumi::loop
 {
 
-// --- Rollen ------------------------------------------------------------------
+// --- Roles -------------------------------------------------------------------
 
-/// Die Arten von Rollen, in der Reihenfolge, in der sie angeboten werden.
+/// The kinds of roles, in the order in which they are offered.
 [[nodiscard]] const QStringList& roleKinds();
 
-/// Eine Rolle: ihre Art und ihre Nummer (ab 1).
+/// A role: its kind and its number (from 1).
 struct Role
 {
     QString art;
@@ -46,34 +46,34 @@ struct Role
     [[nodiscard]] bool operator==(const Role&) const = default;
 };
 
-/// „tom 2" → {tom, 2}; „Open Hat" → {open hat, 1}; „tom" → {tom, 1}. Leer, wenn
-/// die Art keine bekannte ist oder die Nummer kein Zaehler ab 1.
+/// "tom 2" → {tom, 2}; "Open Hat" → {open hat, 1}; "tom" → {tom, 1}. Empty if
+/// the kind is not a known one or the number is not a counter from 1.
 [[nodiscard]] std::optional<Role> readRole(const QString& text);
-/// Die Rolle als Text: tom und perc immer mit Nummer, die anderen ab der zweiten.
+/// The role as text: tom and perc always with a number, the others from the second one.
 [[nodiscard]] QString roleText(const Role& role);
 
-/// Die Art der Rolle, die eine Spur wohl spielt — aus ihrem Instrument, ihrem
-/// Klang, sonst ihrem Namen (K1 a). Leer = nicht zu erraten.
+/// The kind of the role a track probably plays — from its instrument, its
+/// sound, otherwise its name (K1 a). Empty = cannot be guessed.
 [[nodiscard]] QString guessRoleKind(const Track& lane);
-/// Gibt jeder Drum-Spur ohne Rolle eine geratene und nummeriert je Art weiter,
-/// ohne vergebene Nummern doppelt zu nutzen; Toms von tief nach hoch, wenn der
-/// Name es sagt (low, floor vor high). Spuren mit Rolle bleiben, wie sie sind.
+/// Gives every drum track without a role a guessed one and continues the numbering per
+/// kind without using taken numbers twice; toms from low to high if the name says so
+/// (low, floor before high). Tracks with a role stay as they are.
 void guessRoles(Pattern& pattern);
 
-// --- Das Kit -----------------------------------------------------------------
+// --- The kit -----------------------------------------------------------------
 
-/// Ein Klang des Kits fuer eine Rolle — die Felder wie an einer Drum-Spur.
+/// A sound of the kit for a role — the fields as on a drum track.
 struct KitSound
 {
-    QString role;                ///< als Text (`rollenText`)
-    QString sound;                ///< `kit:`, `lib:`, `user:` oder ein Pfad; bleibt neben einem Instrument stehen
-    QString instrument;           ///< leer = es spielt `klang`
-    int height = 36;               ///< Note des Instruments (C2, wie die Drums gebaut sind)
-    int durationMs = kTrackDurationMs;   ///< Length des Instruments
+    QString role;                ///< as text (`roleText`)
+    QString sound;                ///< `kit:`, `lib:`, `user:` or a path; stays stored next to an instrument
+    QString instrument;           ///< empty = it plays `sound`
+    int height = 36;               ///< note of the instrument (C2, the way the drums are built)
+    int durationMs = kTrackDurationMs;   ///< Length of the instrument
     double loudness = 1.0;            ///< 0…1
     double pan = 0.0;             ///< -1…1
-    /// Seit Fassung 2 (Stufe 34h-5, TM2 a): die Spielweise des Instruments (`Spur::kernSpuren`) — die Rolle *rim* ist die
-    /// Snare mit `stroke` 4. In der Datei `coreTracks`, neben `instrument` immer geschrieben.
+    /// Since version 2 (stage 34h-5, TM2 a): the articulation of the instrument (`Lane::coreTracks`) — the role *rim*
+    /// is the snare with `stroke` 4. In the file `coreTracks`, always written next to `instrument`.
     std::vector<CoreLaneValue> coreTracks;
 
     [[nodiscard]] bool operator==(const KitSound&) const = default;
@@ -81,109 +81,109 @@ struct KitSound
 
 struct DrumKit
 {
-    QString name;         ///< die Nennung: `808`, `user:mein_trap` oder der Pfad; steht nicht in der Datei
+    QString name;         ///< the ref: `808`, `user:mein_trap` or the path; not stored in the file
     QString title;
     QString description;
     std::vector<KitSound> sounds;
 
-    /// Der Klang fuer eine Rolle nach den Regeln des Kitwechsels: gleiche Nummer,
-    /// sonst die hoechste derselben Art; nullptr = die Art fehlt.
+    /// The sound for a role by the rules of the kit change: same number,
+    /// otherwise the highest of the same kind; nullptr = the kind is missing.
     [[nodiscard]] const KitSound* findFor(const Role& role) const;
 
     [[nodiscard]] bool operator==(const DrumKit&) const = default;
 };
 
-inline constexpr int kKitFormatVersion = 2;  // seit Stufe 34h-5 (TM2 a): `coreTracks` je Rolle mit Instrument
+inline constexpr int kKitFormatVersion = 2;  // since stage 34h-5 (TM2 a): `coreTracks` per role with an instrument
 inline constexpr const char* kKitFileExtension = ".lvkit";
 
-/// Als JSON; ein Pfad unter `basisOrdner` steht relativ (wie in der `.lvloop`).
+/// As JSON; a path under `baseFolder` is relative (as in the `.lvloop`).
 [[nodiscard]] QJsonObject alsJson(const DrumKit& kit, const QString& baseFolder = {});
-/// Aus JSON; unbekannte Rollen und doppelte fallen weg. `zuNeu` = eine Fassung
-/// von morgen (dann false).
+/// From JSON; unknown roles and duplicates are dropped. `tooNew` = a version
+/// from tomorrow (then false).
 bool fromJson(const QJsonObject& root, DrumKit& kit, const QString& baseFolder = {}, bool* tooNew = nullptr);
 bool loadKit(const QString& filePath, DrumKit& kit, bool* tooNew = nullptr);
 bool saveKit(const QString& filePath, const DrumKit& kit);
 
-// --- Ablage ------------------------------------------------------------------
+// --- Store -------------------------------------------------------------------
 
-/// `asset/loop/kits` — neben der Exe oder im Projektordner. Leer = nicht da.
+/// `asset/loop/kits` — next to the exe or in the project folder. Empty = not there.
 [[nodiscard]] QString bundledKitFolder();
-/// Die mitgelieferten Kits, nach Titel; einmal gelesen.
+/// The bundled kits, by title; read once.
 [[nodiscard]] const std::vector<DrumKit>& bundledKits();
-/// Der Ordner der eigenen Kits im Benutzerordner (`kits`).
+/// The folder of the user kits in the user folder (`kits`).
 [[nodiscard]] QString ownKitFolder();
 void setOwnKitFolderForTests(const QString& folder);
-/// Die Datei eines eigenen Kits beim Namen (`eigenerName`); leer = kein gueltiger Name.
+/// The file of a user kit by name (`ownName`); empty = not a valid name.
 [[nodiscard]] QString ownKitFile(const QString& name);
-/// Die eigenen Kits als `user:<name>`, nach Titel; jedes Mal neu gelesen.
+/// The user kits as `user:<name>`, by title; read again every time.
 [[nodiscard]] std::vector<DrumKit> ownKits();
-/// Ein Kit nach seiner Nennung holen: mitgeliefert, `user:<name>` oder Pfad.
+/// Get a kit by its ref: bundled, `user:<name>` or path.
 bool holeKit(const QString& soundRef, DrumKit& kit);
 
-// --- Kitwechsel --------------------------------------------------------------
+// --- Kit change --------------------------------------------------------------
 
 struct KitChange
 {
-    int hit = 0;            ///< so viele Spuren haben einen Klang aus dem Kit bekommen
-    QStringList withoutCounterpart;  ///< Rollen der Spuren, die das Kit nicht hat (sie behalten ihren Klang)
-    QStringList missing;          ///< Rollen des Kits ohne Spur (fuer Add track, K2 a)
-    QStringList created;         ///< Rollen, fuer die eine Spur angelegt wurde (K10 a)
-    QStringList removed;         ///< Namen der leeren Spuren, die wegfielen (K10 a)
+    int hit = 0;            ///< the number of tracks that got a sound from the kit
+    QStringList withoutCounterpart;  ///< roles of the tracks that the kit does not have (they keep their sound)
+    QStringList missing;          ///< roles of the kit without a track (for Add track, K2 a)
+    QStringList created;         ///< roles for which a track was created (K10 a)
+    QStringList removed;         ///< names of the empty tracks that were dropped (K10 a)
 };
 
-/// Die beiden Haken im Menue des Knopfs Kit (Entscheid K10 a, S124).
+/// The two check boxes in the menu of the button Kit (decision K10 a, S124).
 struct KitOptions
 {
-    /// „Add all roles of the kit": Rollen des Kits ohne Spur werden Spuren.
+    /// "Add all roles of the kit": roles of the kit without a track become tracks.
     bool allRoles = false;
-    /// „Remove empty tracks the kit doesn't have": eine Spur, deren Rolle das
-    /// Kit nicht hat und die keinen gesetzten Schritt traegt, faellt weg.
+    /// "Remove empty tracks the kit doesn't have": a track whose role the kit does
+    /// not have and that carries no set step is dropped.
     bool removeEmpty = false;
 };
 
-/// Das Kit auf ein Drum-Muster anwenden: erst die fehlenden Rollen raten, dann
-/// je Spur Klang, Instrument, Note, Length, Volume und Pan aus dem Kit; die
-/// Schritte bleiben. Setzt `muster.kit`.
+/// Apply the kit to a drum pattern: first guess the missing roles, then per track
+/// sound, instrument, Note, Length, Volume and Pan from the kit; the steps
+/// stay. Sets `pattern.kit`.
 KitChange applyKit(Pattern& pattern, const DrumKit& kit);
-/// Das Kit auf ein Drum-Muster des Loops anwenden, mit den Haken aus K10 a:
-/// erst wie `wendeKitAn(Muster&, …)`, dann (wenn verlangt) leere Spuren mit
-/// einer Rolle, die das Kit nicht hat, weg — Spuren ohne Rolle bleiben immer —
-/// und fuer jede fehlende Rolle eine Spur mit leeren Schritten, an ihrem Platz
-/// in der Reihenfolge des Kits (vor der ersten Spur, deren Rolle im Kit spaeter
-/// kommt; Spuren, die das Kit nicht kennt, bleiben dahinter). Die Felder der
-/// neuen Spur kommen aus dem Kit (`spurAusKitKlang`). Ohne das Muster: leer.
+/// Apply the kit to a drum pattern of the loop, with the check boxes from K10 a:
+/// first like `applyKit(Pattern&, …)`, then (if requested) empty tracks with a role
+/// the kit does not have go — tracks without a role always stay — and for every
+/// missing role a track with empty steps is added, at its place in the order of the
+/// kit (before the first track whose role comes later in the kit; tracks the kit
+/// does not know stay behind it). The fields of the new track come from the kit
+/// (`trackFromKitSound`). Without the pattern: empty.
 KitChange applyKit(Loop& loop, const QString& pattern, const DrumKit& kit, const KitOptions& options);
-/// Eine neue Spur fuer einen Klang des Kits: Name aus der Rolle („Open hat"),
-/// Rolle, Klang, Instrument mit Note und Length, Volume und Pan.
+/// A new track for a sound of the kit: name from the role ("Open hat"),
+/// role, sound, instrument with Note and Length, Volume and Pan.
 [[nodiscard]] Track trackFromKitSound(const KitSound& sound);
-/// „open hat" → „Open hat"; vergeben im Muster, dann „Open hat (2)", …
+/// "open hat" → "Open hat"; if taken in the pattern, then "Open hat (2)", …
 [[nodiscard]] QString freeTrackName(const Pattern& pattern, const QString& role);
 
-/// Weicht das Muster vom Kit ab, das es nennt — „(changed)" (K4 a)? Eine Spur
-/// ohne Rolle oder mit einer Rolle, die das Kit nicht hat, zaehlt nicht.
+/// Does the pattern differ from the kit it refers to — "(changed)" (K4 a)? A track
+/// without a role or with a role the kit does not have does not count.
 [[nodiscard]] bool deviates(const Pattern& pattern, const DrumKit& kit);
-/// Ein Kit aus den Spuren eines Musters (Save as kit...): je Spur mit Rolle ein
-/// Klang; Spuren ohne Rolle bekommen vorher eine geratene.
+/// A kit from the tracks of a pattern (Save as kit...): one sound per track with a
+/// role; tracks without a role get a guessed one first.
 [[nodiscard]] DrumKit kitFromPattern(const Pattern& pattern, const QString& title);
 
-// --- Wer ein Kit nennt (Stufe 21c, „Used by" im Fenster Kits) ----------------
+// --- Who refers to a kit (stage 21c, "Used by" in the window Kits) ----------
 
-/// So viele zuletzt geoeffnete Loops merkt sich das Programm.
+/// The number of recently opened loops the program remembers.
 inline constexpr int kRecentLoopsMax = 10;
-/// Ein Loop ist geladen oder gespeichert worden: vorn in die Liste.
+/// A loop has been loaded or saved: to the front of the list.
 void rememberOpenedLoop(const QString& filePath);
-/// Die zuletzt geoeffneten Loops, juengster zuerst, nur die, die es noch gibt.
+/// The recently opened loops, most recent first, only those that still exist.
 [[nodiscard]] QStringList recentlyOpenedLoops();
-/// Die mitgelieferten Loops: jede `.lvloop` unter `asset/loop`, auch in Unterordnern.
+/// The bundled loops: every `.lvloop` under `asset/loop`, also in subfolders.
 [[nodiscard]] QStringList bundledLoopFiles();
-/// In Tests: statt des Ordners diese Dateien — die Liste aus `asset/Asset.cmake`, damit
-/// Arbeitsdateien unter `asset/loop` nicht mitzaehlen (KF1 a, S167, wie W1 a). Ohne Wert
-/// (`std::nullopt`) zurueck auf den Ordner.
+/// In tests: these files instead of the folder — the list from `asset/Asset.cmake`, so that
+/// working files under `asset/loop` do not count (KF1 a, S167, like W1 a). Without a value
+/// (`std::nullopt`) back to the folder.
 void setBundledLoopsForTests(std::optional<QStringList> files);
-/// Nennt ein Muster des Loops dieses Kit (Feld `kit`, K4 a)?
+/// Does a pattern of the loop refer to this kit (field `kit`, K4 a)?
 [[nodiscard]] bool namesKit(const Loop& loop, const QString& soundRef);
-/// Die Dateien unter `dateien`, deren Loop das Kit nennt — beim Dateinamen ohne
-/// Endung, jede einmal, in der Reihenfolge von `dateien`.
+/// The files among `files` whose loop refers to the kit — by file name without
+/// extension, each one once, in the order of `files`.
 [[nodiscard]] QStringList loopsWithKit(const QString& soundRef, const QStringList& files);
 
 }  // namespace lumi::loop

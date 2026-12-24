@@ -1,6 +1,6 @@
 /**
- * @file Auswahl.cpp
- * @brief Loop: mehrere Schritte oder Noten eines Musters zugleich
+ * @file Selection.cpp
+ * @brief Loop: several steps or notes of a pattern at once
  */
 
 #include "loop/Selection.hpp"
@@ -13,7 +13,7 @@ namespace lumi::loop
 namespace
 {
 
-/// Der Wert des Schritts zum Aendern; nullptr = diese Stelle gibt es nicht.
+/// The value of the step for changing it; nullptr = this position does not exist.
 double* stepIn(Pattern& pattern, StepPlace place)
 {
     if (place.lane < 0 || place.lane >= static_cast<int>(pattern.rows.size())) return nullptr;
@@ -27,7 +27,7 @@ const double* stepIn(const Pattern& pattern, StepPlace place)
     return stepIn(const_cast<Pattern&>(pattern), place);
 }
 
-/// Jeden Ort einmal, in der Reihenfolge des ersten Auftretens.
+/// Every place once, in the order of its first appearance.
 template <typename Place>
 std::vector<Place> uniquePlaces(const std::vector<Place>& places)
 {
@@ -37,7 +37,7 @@ std::vector<Place> uniquePlaces(const std::vector<Place>& places)
     return withoutDuplicates;
 }
 
-/// Wie `Loop::richte` die Noten ordnet: nach Schritt, dann Tonhoehe.
+/// How `Loop::sanitize` orders the notes: by step, then pitch.
 void sortNotes(Pattern& pattern)
 {
     std::stable_sort(pattern.notes.begin(), pattern.notes.end(), [](const Note& a, const Note& b) {
@@ -47,7 +47,7 @@ void sortNotes(Pattern& pattern)
 
 }  // namespace
 
-// --- Schritte ----------------------------------------------------------------
+// --- Steps -------------------------------------------------------------------
 
 StepPlace startOf(const std::vector<StepPlace>& places)
 {
@@ -118,12 +118,12 @@ bool shiftSteps(Pattern& pattern, std::vector<StepPlace>& places, int trackOffse
     if (trackOffset == 0 && stepOffset == 0) return false;
     const std::vector<StepPlace> sources = uniquePlaces(places);
     if (sources.empty()) return false;
-    // erst pruefen: jeder muss es geben, und jeder muss am Ziel Platz im Muster haben
+    // check first: each one must exist, and each one must have room in the pattern at the target
     for (const StepPlace& place : sources)
         if (stepIn(pattern, place) == nullptr ||
             stepIn(pattern, {place.lane + trackOffset, place.step + stepOffset}) == nullptr)
             return false;
-    // herausnehmen, dann schreiben — so stoert es nicht, wenn Quelle und Ziel sich ueberdecken
+    // take out, then write — so it does no harm if source and target overlap
     std::vector<double> values;
     values.reserve(sources.size());
     for (const StepPlace& place : sources)
@@ -169,7 +169,7 @@ bool rotateSteps(Pattern& pattern, std::vector<StepPlace>& places, int stepOffse
     return true;
 }
 
-// --- Noten -------------------------------------------------------------------
+// --- Notes -------------------------------------------------------------------
 
 int findNote(const Pattern& pattern, NotePlace place)
 {
@@ -188,10 +188,10 @@ NoteCopy copyNotes(const Pattern& pattern, const std::vector<NotePlace>& places,
     if (copy.notes.empty()) return copy;
     int first = copy.notes.front().step;
     for (const Note& note : copy.notes) first = std::min(first, note.step);
-    if (timeSpan) first = std::min(first, timeSpan->first);  // B3 a: der Rahmen beginnt, wo er beginnt
+    if (timeSpan) first = std::min(first, timeSpan->first);  // B3 a: the frame starts where it starts
     for (Note& note : copy.notes)
     {
-        // die Abweichung des Akkords geht mit (S-W4 a) — einmal je Schritt
+        // the deviation of the chord goes along (S-W4 a) — once per step
         if (const Stroke* stroke = strokeAt(pattern, note.step);
             stroke != nullptr && std::none_of(copy.strokes.begin(), copy.strokes.end(),
                                                 [&](const Stroke& a) { return a.step == note.step - first; }))
@@ -230,7 +230,7 @@ NoteRemainder insertNotes(Pattern& pattern, const NoteCopy& copy, int step, int 
             note.length = stepsInPattern - note.step;
             ++rest.shortened;
         }
-        // je Schritt und Tonhoehe gibt es eine Note: die neue ersetzt die alte
+        // there is one note per step and pitch: the new one replaces the old one
         const NotePlace place{note.step, note.height};
         if (const int slot = findNote(pattern, place); slot >= 0)
             pattern.notes[static_cast<std::size_t>(slot)] = note;
@@ -238,7 +238,7 @@ NoteRemainder insertNotes(Pattern& pattern, const NoteCopy& copy, int step, int 
             pattern.notes.push_back(note);
         if (inserted != nullptr) inserted->push_back(place);
     }
-    // die Abweichungen der Akkorde der Kopie ersetzen die an ihrem Ziel (S-W4 a)
+    // the deviations of the chords of the copy replace those at their target (S-W4 a)
     for (Stroke stroke : copy.strokes)
     {
         stroke.step += step;
@@ -258,7 +258,7 @@ bool deleteNotes(Pattern& pattern, const std::vector<NotePlace>& places)
                                                  places.end();
                                       }),
                        pattern.notes.end());
-    sanitizeStrokes(pattern);  // ein Akkord ohne Noten hat keine Abweichung mehr
+    sanitizeStrokes(pattern);  // a chord without notes no longer has a deviation
     return pattern.notes.size() != previous;
 }
 
@@ -270,14 +270,14 @@ void carryStrokesAlong(Pattern& pattern, const Pattern& previous, const std::vec
         });
     };
     std::vector<Stroke> fresh;
-    // was bleibt: ein Eintrag, an dessen Schritt eine nicht bewegte Note anschlaegt
+    // what stays: an entry at whose step a note that was not moved starts
     for (const Stroke& stroke : previous.strokes)
         if (std::any_of(previous.notes.begin(), previous.notes.end(), [&](const Note& note) {
                 return note.step == stroke.step && !moved(note);
             }))
             fresh.push_back(stroke);
     pattern.strokes = std::move(fresh);
-    // was mitgeht: der Eintrag des alten Schritts an den neuen
+    // what goes along: the entry of the old step to the new one
     for (const auto& [place, to] : moves)
         if (const Stroke* stroke = strokeAt(previous, place.step); stroke != nullptr)
         {
@@ -297,7 +297,7 @@ bool shiftNotes(Pattern& pattern, std::vector<NotePlace>& places, int stepOffset
     if (stepOffset == 0 && pitchOffset == 0) return false;
     const std::vector<NotePlace> sources = uniquePlaces(places);
     if (sources.empty()) return false;
-    // erst pruefen: keine darf ueber einen Rand geraten
+    // check first: none may go beyond an edge
     std::vector<Note> moved;
     for (const NotePlace& place : sources)
     {
@@ -320,7 +320,7 @@ bool shiftNotes(Pattern& pattern, std::vector<NotePlace>& places, int stepOffset
     {
         const NotePlace place{note.step, note.height};
         if (const int slot = findNote(pattern, place); slot >= 0)
-            pattern.notes[static_cast<std::size_t>(slot)] = note;  // eine nicht markierte dort wird ersetzt
+            pattern.notes[static_cast<std::size_t>(slot)] = note;  // an unmarked one there is replaced
         else
             pattern.notes.push_back(note);
         targets.push_back(place);

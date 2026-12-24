@@ -1,27 +1,26 @@
 /**
- * @file KitFenster.hpp
- * @brief Loop: das Fenster **Kits** — Kits ansehen, kopieren, bearbeiten
- *        (docs/audio/Loop_Konzept.md §4l, Entscheide K7 a, K8 a, Patrik S123;
- *        Stufe 21c)
+ * @file KitWindow.hpp
+ * @brief Loop: the **Kits** window — view, copy, edit kits
+ *        (docs/audio/Loop_Konzept.md §4l, decisions K7 a, K8 a, Patrik S123;
+ *        stage 21c)
  *
- * Geoeffnet mit **Edit kits...** im Menue des Knopfs Kit im Drum-Editor.
+ * Opened with **Edit kits...** in the menu of the Kit button in the drum editor.
+ * - **Header:** "Kits", on the right **Undo** and **Redo** (Ctrl+Z, Ctrl+Y) — they
+ *   apply to the changes to the open kit until it is saved or another one
+ *   is selected.
+ * - **On the left the list:** *Built-in kits* (with a lock) and *My kits*; below it
+ *   **Duplicate** (an own copy, written at once), **Rename** and
+ *   **Delete** (own ones only, written at once). Rename changes the title, the
+ *   file keeps its name — loops that name the kit still find it.
+ * - **On the right the selected kit:** title; for a bundled one the sentence
+ *   "Built-in, read-only — Duplicate makes your own copy". The table: per
+ *   role **Role**, **Sound** (the selection from `SoundSelection`), **Volume**,
+ *   **Pan**, ▶. Below it **Add role ▾**, **Remove role**, on the right **Play all**.
+ * - **Footer:** "Used by: …" (the bundled loops, the recently opened ones
+ *   and the open one), **Close**, **Save**.
  *
- * - **Kopf:** „Kits", rechts **Undo** und **Redo** (Ctrl+Z, Ctrl+Y) — sie
- *   gelten den Aenderungen am offenen Kit, bis es gespeichert oder ein anderes
- *   gewaehlt ist.
- * - **Links die Liste:** *Built-in kits* (mit Schloss) und *My kits*; darunter
- *   **Duplicate** (eine eigene Kopie, sofort geschrieben), **Rename** und
- *   **Delete** (nur eigene, sofort geschrieben). Rename aendert den Titel, die
- *   Datei behaelt ihren Namen — Loops, die das Kit nennen, finden es weiter.
- * - **Rechts das gewaehlte Kit:** Titel; bei einem mitgelieferten der Satz
- *   „Built-in, read-only — Duplicate makes your own copy". Die Tabelle: je
- *   Rolle **Role**, **Sound** (die Auswahl aus `KlangAuswahl`), **Volume**,
- *   **Pan**, ▶. Darunter **Add role ▾**, **Remove role**, rechts **Play all**.
- * - **Fuss:** „Used by: …" (die mitgelieferten Loops, die zuletzt geoeffneten
- *   und der offene), **Close**, **Save**.
- *
- * Das Fenster spielt nicht selbst: es bittet mit `anspielenVerlangt`, und wer
- * den Loop spielt, laesst die Schlaege hoeren.
+ * The window does not play by itself: it asks with `auditionRequested`, and whoever
+ * plays the loop makes the beats audible.
  */
 #pragma once
 
@@ -58,108 +57,108 @@ class KitWindow : public QWidget
 public:
     explicit KitWindow(QWidget* parent = nullptr);
 
-    /// Die Liste neu lesen (eigene Kits koennen sich geaendert haben) und
-    /// dieses Kit oeffnen; gibt es es nicht, das erste der Liste.
+    /// Read the list again (own kits may have changed) and
+    /// open this kit; if it does not exist, the first of the list.
     void openFile(const QString& soundRef);
-    /// Nur die Liste neu lesen (nach einem Import, S125); das offene Kit und
-    /// seine ungesicherten Aenderungen bleiben.
+    /// Only read the list again (after an import, S125); the open kit and
+    /// its unsaved changes stay.
     void reloadList();
-    /// Die Klaenge des Kits fuer die Auswahl Sound (`kit:<Name>`).
+    /// The sounds of the kit for the Sound selection (`kit:<Name>`).
     void setKitSounds(const QStringList& sounds);
-    /// Der Loop, der gerade offen ist — er zaehlt bei „Used by" mit.
+    /// The loop that is open right now — it counts in "Used by".
     void setOpenLoop(const Loop& loop);
 
-    // --- die Liste ------------------------------------------------------------
-    /// Ein anderes Kit oeffnen; ungesicherte Aenderungen fallen weg (die Frage
-    /// danach stellt die Liste). false = es gibt es nicht.
+    // --- the list ------------------------------------------------------------
+    /// Open another kit; unsaved changes are dropped (the question
+    /// about them is asked by the list). false = it does not exist.
     bool select(const QString& soundRef);
-    /// Die Liste von oben nach unten: `[Built-in kits]`, `[My kits]`, je Kit
-    /// seine Nennung, das offene mit `*` davor.
+    /// The list from top to bottom: `[Built-in kits]`, `[My kits]`, per kit
+    /// its reference, the open one with `*` before it.
     [[nodiscard]] QStringList listRows() const;
-    /// **Duplicate:** das offene Kit, wie es dasteht, als eigenes Kit „<Titel>
-    /// copy" schreiben und oeffnen. Leer = nicht geschrieben; sonst die Nennung.
+    /// **Duplicate:** write the open kit as it is, as an own kit "<Titel>
+    /// copy", and open it. Empty = not written; otherwise the reference.
     QString duplicate();
-    /// **Rename:** den Titel eines eigenen Kits aendern und gleich schreiben.
-    /// false = kein eigenes offen, oder der Titel ist leer.
+    /// **Rename:** change the title of an own kit and write it at once.
+    /// false = no own one open, or the title is empty.
     bool renameTo(const QString& title);
-    /// **Delete:** das offene eigene Kit loeschen und das erste der Liste
-    /// oeffnen. false = kein eigenes offen.
+    /// **Delete:** delete the open own kit and open the first of the
+    /// list. false = no own one open.
     bool deleteKit();
 
-    // --- das offene Kit -------------------------------------------------------
+    // --- the open kit -------------------------------------------------------
     [[nodiscard]] const DrumKit& kit() const { return m_kit; }
     [[nodiscard]] const QString& soundRef() const { return m_kit.name; }
-    /// Mitgeliefert: nichts zu aendern (Duplicate macht eine eigene Kopie).
+    /// Bundled: nothing can be changed (Duplicate makes an own copy).
     [[nodiscard]] bool isWriteProtected() const;
-    /// Weicht es von dem ab, was geoeffnet oder zuletzt gespeichert wurde?
+    /// Does it differ from what was opened or last saved?
     [[nodiscard]] bool changed() const { return !(m_kit == m_template); }
-    /// Die Zeile der Tabelle, die gewaehlt ist; -1 = keine.
+    /// The row of the table that is selected; -1 = none.
     [[nodiscard]] int row() const;
     void selectRow(int row);
 
-    // --- was die Bedienelemente ausloesen (auch fuer Tests) -------------------
-    // Jede Aenderung ist ein Schritt fuer Undo; an einem mitgelieferten Kit geschieht nichts.
-    /// Die Rolle in dieser Zeile spielt diesen Klang (wie `DrumEditor::setzeKlang`).
+    // --- what the controls trigger (also for tests) -------------------
+    // Every change is a step for Undo; on a bundled kit nothing happens.
+    /// The role in this row plays this sound (like `DrumEditor::setSound`).
     bool setSound(int row, const QString& sound);
-    /// Die Rolle spielt dieses Instrument; Note nach seiner Art, Length 250 ms,
-    /// wenn sie vorher keins spielte.
+    /// The role plays this instrument; Note according to its kind, Length 250 ms
+    /// if it did not play one before.
     bool setInstrument(int row, const QString& soundRef);
     bool setLoudness(int row, double loudness);
     bool setPan(int row, double pan);
-    /// Was **Add role ▾** anbietet: je Art die Nummer hinter der hoechsten
-    /// vergebenen (K5 a) — „kick", wenn es keinen gibt, sonst „kick 2".
+    /// What **Add role ▾** offers: per kind the number after the highest one
+    /// taken (K5 a) — "kick" if there is none, otherwise "kick 2".
     [[nodiscard]] QStringList freeRoles() const;
-    /// Eine Rolle ohne Klang dazu, an ihren Platz in der Reihenfolge der
-    /// Rollen; sie ist danach gewaehlt. -1 = schon da, unbekannt oder schreibgeschuetzt.
+    /// Add a role without a sound, at its place in the order of the
+    /// roles; it is selected afterwards. -1 = already there, unknown or read-only.
     int addRole(const QString& role);
-    /// **Remove role.** false = keine solche Zeile, oder schreibgeschuetzt.
+    /// **Remove role.** false = no such row, or read-only.
     bool removeRole(int row);
     bool undo();
     bool redo();
     [[nodiscard]] bool canUndo() const { return !m_undoStack.empty(); }
     [[nodiscard]] bool canRedo() const { return !m_before.empty(); }
-    /// **Save:** das eigene Kit schreiben. Leer = schreibgeschuetzt oder nicht
-    /// zu schreiben; sonst die Nennung, die auch als `gespeichert` hinausgeht.
+    /// **Save:** write the own kit. Empty = read-only or cannot be
+    /// written; otherwise the reference that is also sent out as `saved`.
     QString save();
 
-    /// ▶ einer Zeile: ihre Rolle einmal anspielen. false = sie spielt nichts.
+    /// ▶ of a row: audition its role once. false = it plays nothing.
     bool playRole(int row);
-    /// **Play all:** die Rollen nacheinander, je Schlag eine. false = keine spielt etwas.
+    /// **Play all:** the roles one after another, one per beat. false = none plays anything.
     bool playAll();
 
-    /// Die Auswahl Sound einer Zeile, wie `KlangAuswahl::zeilen`.
+    /// The Sound selection of a row, like `SoundSelection::rows`.
     [[nodiscard]] QStringList soundLines(int row) const;
-    /// Die Auswahl selbst (fuer Tests); nullptr = keine solche Zeile.
+    /// The selection itself (for tests); nullptr = no such row.
     [[nodiscard]] SoundSelection* soundSelection(int row) const;
-    /// Die Zeile links im Fuss: „Used by: …".
+    /// The line on the left in the footer: "Used by: …".
     [[nodiscard]] QString userLine() const { return m_userText; }
-    /// Die Zeile unter dem Titel: leer bei einem eigenen Kit.
+    /// The line below the title: empty for an own kit.
     [[nodiscard]] QString hintLine() const;
     [[nodiscard]] QTreeWidget* list() const { return m_list; }
     [[nodiscard]] QTableWidget* table() const { return m_table; }
-    /// Das Fenster Instruments, das Instrument... oeffnet; nullptr = noch nie.
+    /// The Instruments window that Instrument... opens; nullptr = never yet.
     [[nodiscard]] InstrumentPalette* instrumentWindow() const { return m_palette; }
-    /// **Instrument...** in der Auswahl einer Zeile: das Fenster Instruments
-    /// fuer diese Rolle oeffnen. `zeigen` false fuellt es nur (fuer Tests).
+    /// **Instrument...** in the selection of a row: open the Instruments window
+    /// for this role. `showWindow` false only fills it (for tests).
     bool openPalette(int row, bool showWindow = true);
-    /// **Sample file...** ohne Dialog: kopiert (`user:<name>`) oder am Ort.
+    /// **Sample file...** without a dialog: copied (`user:<name>`) or in place.
     bool takeSampleFile(int row, const QString& filePath, bool copy);
 
 Q_SIGNALS:
-    /// Diese Schlaege anspielen: je Spur einen, einen Schlag nach dem anderen.
+    /// Audition these beats: one per track, one beat after another.
     void auditionRequested(const std::vector<lumi::loop::Track>& lanes);
-    /// Ein Ton eines Instruments (aus dem Fenster Instruments).
+    /// A tone of an instrument (from the Instruments window).
     void instrumentToneRequested(const QString& soundRef, int height);
-    /// Ein eigenes Kit ist geschrieben (Save, Rename) — wer es nennt, zeigt es neu.
+    /// An own kit has been written (Save, Rename) — whoever names it shows it anew.
     void saved(const QString& soundRef);
-    /// Eigene Kits sind dazugekommen oder weggefallen (Duplicate, Delete).
+    /// Own kits have been added or dropped (Duplicate, Delete).
     void kitsChanged();
 
 protected:
     void closeEvent(QCloseEvent* event) override;
 
 private:
-    /// Eine Zeile der Tabelle.
+    /// A row of the table.
     struct Row
     {
         QLabel* role = nullptr;
@@ -170,27 +169,27 @@ private:
     };
     void setupUI();
     void buildList();
-    /// Titel, Hinweis, Tabelle, Knoepfe aus `m_kit`.
+    /// Title, hint, table, buttons from `m_kit`.
     void showAll();
     void showTable();
     void showButtons();
-    /// Eine Aenderung am offenen Kit: merken fuer Undo, ausfuehren, zeigen.
+    /// A change to the open kit: remember for Undo, execute, show.
     bool change(const std::function<void(DrumKit&)>& tu);
     bool changeRow(int row, const std::function<void(KitSound&)>& tu);
     void soundSelected(int row, const QString& choice);
     void askForSampleFile(int row);
     void computeUsers();
-    /// Vor dem Wechsel: ungesicherte Aenderungen speichern, verwerfen oder bleiben? false = bleiben.
+    /// Before the change: save unsaved changes, discard them or stay? false = stay.
     bool mayLeave();
     void askAndRename();
     void askAndDelete();
-    /// Das Menue von Add role: beim Aufklappen gefuellt, mit den Rollen aus `freieRollen`.
+    /// The menu of Add role: filled when it opens, with the roles from `freeRoles`.
     void fillRoleMenu(QMenu* menu);
-    /// Eine Rolle als Schlag einer Spur.
+    /// A role as a beat of a track.
     [[nodiscard]] static Track asTrack(const KitSound& sound);
 
     DrumKit m_kit;
-    DrumKit m_template;  ///< wie geoeffnet oder zuletzt gespeichert
+    DrumKit m_template;  ///< as opened or last saved
     std::vector<DrumKit> m_undoStack;
     std::vector<DrumKit> m_before;
     QStringList m_kitSounds;

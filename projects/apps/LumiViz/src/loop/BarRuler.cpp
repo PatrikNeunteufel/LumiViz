@@ -1,24 +1,24 @@
 /**
- * @file Taktachse.cpp
- * @brief Loop: die Achse des Loop-Panels
+ * @file BarRuler.cpp
+ * @brief Loop: the timeline of the Loop panel
  */
 
 #include "loop/BarRuler.hpp"
 
-#include "UI/widgets/Farbreihen.hpp"  // dieselben Farbreihen wie die Kanaele des Composers (S128, N1 b)
+#include "UI/widgets/Farbreihen.hpp"  // the same color series as the channels of the composer (S128, N1 b)
 #include "loop/Editing.hpp"
-#include "loop/Bounce.hpp"  // Stufe 15k-2
+#include "loop/Bounce.hpp"  // Stage 15k-2
 
 #include <QAction>
 #include <QContextMenuEvent>
 #include <QHelpEvent>
 #include <QInputDialog>
 
-#include "UI/widgets/Bedienhilfe.hpp"  // zeigeMenue, frageText: in Tests abfragbar
-#include "loop/Instrument.hpp"           // eigenerName
-#include "loop/Kit.hpp"                  // klangDatei (Stufe 15e)
+#include "UI/widgets/Bedienhilfe.hpp"  // showMenu, askText: can be queried in tests
+#include "loop/Instrument.hpp"           // ownName
+#include "loop/Kit.hpp"                  // soundFile (stage 15e)
 #include "loop/Sample.hpp"
-#include "loop/SamplePrompt.hpp"          // S2 a beim neuen Wave-Clip
+#include "loop/SamplePrompt.hpp"          // S2 a for the new wave clip
 #include <QDateTime>
 #include <QDir>
 #include <QFileDialog>
@@ -46,12 +46,12 @@ namespace lumi::loop
 namespace
 {
 
-/// So nah an einer Kante des Clips greift die Maus die Kante statt des Clips.
+/// This close to an edge of the clip the mouse grabs the edge instead of the clip.
 constexpr int kEdgeProximity = 6;
-const char* const kWaveFolder = "loop/newWaveClipFolder";  ///< wo New wave clip... zuletzt war (Stufe 15e)
+const char* const kWaveFolder = "loop/newWaveClipFolder";  ///< where New wave clip... was last (stage 15e)
 
-/// Abstand der Striche im Lineal, in Ticks: die kleinste Zahl ganzer Takte,
-/// bei der die Beschriftungen nicht zusammenstossen (48 Pixel).
+/// Distance of the ticks on the ruler, in MIDI ticks: the smallest number of whole bars
+/// at which the labels do not collide (48 pixels).
 std::int64_t tickSpacing(double ticksJePixel)
 {
     static constexpr std::array<int, 9> kSteps = {1, 2, 4, 8, 16, 32, 64, 128, 256};
@@ -62,7 +62,7 @@ std::int64_t tickSpacing(double ticksJePixel)
     return kSteps.back() * BarRuler::kTicksPerBar;
 }
 
-/// Der naechste ganze Takt zu einer Stelle in Ticks (auch vor dem Anfang).
+/// The nearest whole bar to a position in ticks (also before the start).
 int nextBar(std::int64_t ticks)
 {
     return static_cast<int>(std::floor(static_cast<double>(ticks) / BarRuler::kTicksPerBar + 0.5));
@@ -73,16 +73,16 @@ int nextBar(std::int64_t ticks)
 BarRuler::BarRuler(QWidget* parent) : lumi::ui::Achse(1, kFinestTicksPerPixel, parent)
 {
     setObjectName(QStringLiteral("loopTaktachse"));
-    setzeKopfAnteil(kTempoShare);  // SPT-5: die Kopfzeile ist die Tempo-Zeile
-    setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);  // sie rollt selbst
-    setFocusPolicy(Qt::StrongFocus);                                // Entf und Esc
-    setMouseTracking(true);                                         // der Zeiger an den Kanten der Clips
+    setzeKopfAnteil(kTempoShare);  // SPT-5: the header row is the tempo row
+    setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);  // it scrolls itself
+    setFocusPolicy(Qt::StrongFocus);                                // Del and Esc
+    setMouseTracking(true);                                         // the cursor at the edges of the clips
 }
 
 int BarRuler::displayBars(const Loop& loop)
 {
-    // Luft hinter dem Ende: sonst liesse sich nichts ueber das Ende hinaus
-    // ziehen. Ein leerer Loop zeigt 16 Takte.
+    // Margin after the end: otherwise nothing could be dragged beyond
+    // the end. An empty loop shows 16 bars.
     const int bars = loop.passBars();
     return std::max(16, bars + std::max(4, bars / 4));
 }
@@ -112,11 +112,11 @@ void BarRuler::showEdited(const Loop& loop)
     m_loop = loop;
     setzeLaenge(displayBars(loop) * kTicksPerBar);
     m_frame = {};
-    sanitizeGroup();  // was es nicht mehr gibt, faellt aus den Marken
+    sanitizeGroup();  // what no longer exists is dropped from the marks
     updateGeometry();
     passeRollenAn();
     update();
-    Q_EMIT selectionChanged();  // auch bei gleicher Auswahl: der Clip kann neue Takte haben
+    Q_EMIT selectionChanged();  // even with the same selection: the clip may have new bars
 }
 
 ClipPlace BarRuler::placeOf(int channel, int clip) const
@@ -131,7 +131,7 @@ void BarRuler::sanitizeGroup()
 {
     if (m_group.size() <= 1)
     {
-        // ein einzelner Clip: die Marke folgt dem angeklickten
+        // a single clip: the mark follows the clicked one
         m_group.clear();
         if (selection() != nullptr)
             m_group.push_back(placeOf(m_channel, m_clip));
@@ -147,7 +147,7 @@ void BarRuler::sanitizeGroup()
         if (findClip(m_loop, place) >= 0 && std::find(existing.begin(), existing.end(), place) == existing.end())
             existing.push_back(place);
     m_group = std::move(existing);
-    // der angeklickte gehoert zu den markierten — sonst wird es der erste von ihnen
+    // the clicked one is among the marked ones — otherwise it becomes the first of them
     if (selection() == nullptr ||
         std::find(m_group.begin(), m_group.end(), placeOf(m_channel, m_clip)) == m_group.end())
     {
@@ -177,7 +177,7 @@ void BarRuler::toggleMark(int channel, int clip)
     else
     {
         m_group.erase(slot);
-        // der angeklickte ist jetzt der zuletzt dazugenommene, der noch markiert ist
+        // the clicked one is now the one added last that is still marked
         m_channel = m_group.empty() ? -1 : m_group.back().channel;
         m_clip = m_group.empty() ? -1 : findClip(m_loop, m_group.back());
     }
@@ -266,7 +266,7 @@ void BarRuler::select(int channel, int clip)
     if (channel == m_channel && clip == m_clip && m_group.size() <= 1) return;
     m_channel = channel;
     m_clip = clip;
-    m_group.clear();  // nur noch dieser eine
+    m_group.clear();  // only this one is left
     sanitizeGroup();
     update();
     Q_EMIT selectionChanged();
@@ -304,7 +304,7 @@ QColor BarRuler::baseColor(const QString& pattern, bool an) const
     int nr = 0;
     for (std::size_t i = 0; i < m_loop.pattern.size(); ++i)
         if (m_loop.pattern[i].name == pattern) nr = static_cast<int>(i);
-    // zwoelf Toene: erst die kuehle, dann die warme Reihe
+    // twelve tones: first the cool, then the warm series
     const int series = 2 * lumi::ui::kReihenFarben;
     const bool warm = nr % series >= lumi::ui::kReihenFarben;
     const std::int32_t rgb = lumi::ui::reihenFarbe(warm ? lumi::ui::Farbreihe::Warm : lumi::ui::Farbreihe::Kuehl,
@@ -314,11 +314,11 @@ QColor BarRuler::baseColor(const QString& pattern, bool an) const
     return color;
 }
 
-// --- Die Expression am Clip (Stufe 28e; Skizze §1a, SK8 a, SK13 a) -----------------
+// --- The expression on the clip (stage 28e; sketch §1a, SK8 a, SK13 a) -----------------
 
 int BarRuler::yOfExpression(const QRect& clip, double value)
 {
-    // vier Pixel Luft oben und unten: die Linie bei 1 liegt nicht auf dem Rand
+    // four pixels of margin at top and bottom: the line at 1 does not lie on the border
     const int span = std::max(1, clip.height() - 8);
     return clip.bottom() - 4 - static_cast<int>(std::lround(std::clamp(value, 0.0, 1.0) * span));
 }
@@ -356,7 +356,7 @@ void BarRuler::setOverlay(const QString& id)
 {
     if (!id.isEmpty() && clipCurve(id) == nullptr) return;
     if (id == m_overlay) return;
-    abortDrag();  // ein laufender Zug endet, wie er begann
+    abortDrag();  // a running drag ends the way it started
     m_overlay = id;
     if (const ClipCurve* curve = activeCurve())
     {
@@ -387,7 +387,7 @@ QRect BarRuler::overlayButton(int nr) const
 
 bool BarRuler::curveGrabbable(int channel, int clip) const
 {
-    // Stufe 28g (Ü1 a): in der Ueberlagerung jeder Clip, sonst keiner
+    // Stage 28g (Ü1 a): in the overlay every clip, otherwise none
     return activeCurve() != nullptr && !clipRectangle(channel, clip).isEmpty();
 }
 
@@ -416,7 +416,7 @@ int BarRuler::expressionPointAt(int channel, int clip, QPoint place) const
 
 bool BarRuler::onExpression(int channel, int clip, QPoint place) const
 {
-    // Stufe 28g (Ü1 a): in der Ueberlagerung setzt ein Klick irgendwo im Clip einen Punkt
+    // Stage 28g (Ü1 a): in the overlay a click anywhere in the clip sets a point
     return curveGrabbable(channel, clip) && clipRectangle(channel, clip).contains(place);
 }
 
@@ -426,7 +426,7 @@ int BarRuler::placeExpressionPoint(LoopClip& clip, LanePoint point) const
     const auto same = std::find_if(points.begin(), points.end(), [&](const LanePoint& p) { return p.position == point.position; });
     if (same != points.end())
     {
-        same->value = point.value;  // je Stelle ein Punkt: er ersetzt den alten
+        same->value = point.value;  // one point per position: it replaces the old one
         return static_cast<int>(same - points.begin());
     }
     if (static_cast<int>(points.size()) >= kTimeLanePointsMax) return -1;
@@ -479,7 +479,7 @@ void BarRuler::dragExpression(QPoint place, bool free)
     LoopClip& c = m_loop.channels[static_cast<std::size_t>(m_dragChannel)].clips[static_cast<std::size_t>(m_dragClip)];
     std::vector<LanePoint>& points = curve.change(c);
     if (m_expressionIndex < 0 || m_expressionIndex >= static_cast<int>(points.size())) return;
-    // zwischen den Nachbarn (je Stelle ein Punkt, die Reihenfolge bleibt) und im Clip
+    // between the neighbors (one point per position, the order stays) and inside the clip
     const double before = m_expressionIndex > 0 ? points[static_cast<std::size_t>(m_expressionIndex - 1)].position : -1e9;
     const double after = m_expressionIndex + 1 < static_cast<int>(points.size())
                               ? points[static_cast<std::size_t>(m_expressionIndex + 1)].position
@@ -498,8 +498,8 @@ void BarRuler::drawExpression(QPainter& p, int channel, int clip, const QRect& r
     const ClipCurve& curve = curveToEdit();
     const std::vector<LanePoint>& points = curve.read(c);
     const bool grabbable = curveGrabbable(channel, clip);
-    if (points.empty() && !grabbable) return;  // ohne Kurve zeichnet der Clip nichts (die Vorgabe)
-    // Stufe 28g (Skizze S280): in der Ueberlagerung kraeftig und hellblau auf den grauen Clips, sonst blass weiss
+    if (points.empty() && !grabbable) return;  // without a curve the clip draws nothing (the default)
+    // Stage 28g (sketch S280): in the overlay strong and light blue on the gray clips, otherwise pale white
     const QColor pen = grabbable ? QColor(130, 200, 255) : QColor(255, 255, 255, 150);
     const double length = m_loop.clipBars(c);
     const auto yOf = [&](double value) { return yOfExpression(r, curve.share(value)); };
@@ -508,7 +508,7 @@ void BarRuler::drawExpression(QPainter& p, int channel, int clip, const QRect& r
     p.setClipRect(inner, Qt::IntersectClip);
     if (points.empty())
     {
-        // ohne Kurve: die Linie bei der Vorgabe, an der man ansetzt
+        // without a curve: the line at the default, where one starts
         p.setPen(QPen(pen, 1.0, Qt::DashLine));
         const int y = yOf(curve.defaultValue);
         p.drawLine(r.left() + 2, y, r.right() - 2, y);
@@ -524,8 +524,8 @@ void BarRuler::drawExpression(QPainter& p, int channel, int clip, const QRect& r
         p.restore();
         return;
     }
-    // die Kurve: vor dem ersten Punkt die Vorgabe (SV1 a), hinter dem letzten dessen Wert — bis zum Ende des Clips;
-    // zwei Punkte an einer Stelle sind ein Sprung (SV2 a)
+    // the curve: before the first point the default (SV1 a), after the last one its value — up to the end of the clip;
+    // two points at one position are a jump (SV2 a)
     QPolygon line;
     line << QPoint(r.left(), yOf(curveAt(points, 0.0, curve.defaultValue)));
     if (points.front().position > 0.0 && points.front().position < length)
@@ -537,7 +537,7 @@ void BarRuler::drawExpression(QPainter& p, int channel, int clip, const QRect& r
     p.drawPolyline(line);
     p.restore();
     if (!grabbable) return;
-    // die Punkte; hinter dem Ende (oder vor dem Anfang) blass — nicht zu hoeren (SK8 a)
+    // the points; after the end (or before the start) pale — not audible (SK8 a)
     for (int i = 0; i < static_cast<int>(points.size()); ++i)
     {
         const LanePoint& point = points[static_cast<std::size_t>(i)];
@@ -570,7 +570,7 @@ void BarRuler::paintEvent(QPaintEvent*)
     QColor line = text;
     line.setAlpha(50);
     const int channels = static_cast<int>(m_loop.channels.size());
-    // die Unterkante der Zeile fuer einen neuen Kanal (gerollt kann sie ueber dem Rand liegen)
+    // the bottom edge of the row for a new channel (when scrolled it may lie above the border)
     const int bottom = std::max(kLinealHoehe, zeileOben(channels + 1));
     const Flaechen excerpts = flaechen();
 
@@ -579,13 +579,13 @@ void BarRuler::paintEvent(QPaintEvent*)
     for (const Channel& channel : m_loop.channels) hasClips = hasClips || !channel.clips.empty();
     const int xEnd = xOfBar(m_loop.passBars());
 
-    // Was senkrecht durch Lineal und Zeilen laeuft, wird in beiden Gaengen
-    // gezeichnet; der Ausschnitt laesst jeweils nur seinen Teil durch.
+    // What runs vertically through ruler and rows is drawn in both
+    // passes; the clipping lets only its own part through each time.
     const auto drawBackdrop = [&] {
-        // --- die Striche des Lineals: jeder traegt die Nummer seines Takts
+        // --- the ticks of the ruler: each carries the number of its bar
         zeichneLinealStriche(p, step, bottom,
                              [](std::int64_t ticks) { return QString::number(ticks / kTicksPerBar + 1); });
-        // --- das Ende des Durchlaufs: dort beginnt der Loop wieder von vorn
+        // --- the end of the pass: there the loop starts from the beginning again
         if (hasClips)
         {
             QColor end = text;
@@ -597,7 +597,7 @@ void BarRuler::paintEvent(QPaintEvent*)
     const auto drawTopLayer = [&] {
         if (!m_playing)
         {
-            // B4: wo Play beginnt — eine gruene Marke, wenn es nicht der Anfang ist
+            // B4: where Play starts — a green marker if it is not the beginning
             if (m_startSteps <= 0.0) return;
             const int perBar = std::max(1, m_loop.stepsPerBar());
             const int x = xVon(static_cast<std::int64_t>(m_startSteps / perBar * static_cast<double>(kTicksPerBar)));
@@ -611,8 +611,8 @@ void BarRuler::paintEvent(QPaintEvent*)
             p.setBrush(Qt::NoBrush);
             return;
         }
-        // W8 a (S130): spielt der Composer diesen Loop mehrfach, die leiseren Clips blasser
-        // — wie die zweite Marke im Fenster der Ueberlappung des Composers
+        // W8 a (S130): if the composer plays this loop several times, the softer clips paler
+        // — like the second marker in the overlap window of the composer
         const int perBar = std::max(1, m_loop.stepsPerBar());
         p.setPen(QPen(QColor(255, 90, 70, 120), 2.0));
         for (const double beside : m_secondarySteps)
@@ -625,7 +625,7 @@ void BarRuler::paintEvent(QPaintEvent*)
         p.drawLine(x, 0, x, bottom);
     };
 
-    // --- erster Gang: die Zeilen, unter dem Lineal
+    // --- first pass: the rows, below the ruler
     p.setClipRect(excerpts.zeilenZeit);
     drawBackdrop();
     p.setFont(font());
@@ -633,13 +633,13 @@ void BarRuler::paintEvent(QPaintEvent*)
     {
         const int top = zeileOben(k);
         const int high = zeileHoch(k);
-        if (top + high < kLinealHoehe || top > height()) continue;  // aus dem Fenster gerollt
+        if (top + high < kLinealHoehe || top > height()) continue;  // scrolled out of the window
         p.setClipRect(excerpts.zeilen);
         p.setPen(line);
         p.drawLine(0, top + high, width(), top + high);
         if (k == channels)
         {
-            // die Zeile, auf der ein neuer Kanal entsteht
+            // the row on which a new channel is created
             p.setPen(pal.color(QPalette::Disabled, QPalette::Text));
             if (namePasst(high))
                 p.drawText(QRect(8, top, headerWidth() - 12, high), Qt::AlignLeft | Qt::AlignVCenter,
@@ -653,7 +653,7 @@ void BarRuler::paintEvent(QPaintEvent*)
         const QString title = channel.an ? channel.name : tr("%1 (off)").arg(channel.name);
         if (namePasst(high))
         {
-            // der Fader (27e-2, LL12 a): rechts im Kopf; bei 0 dB matt, sonst gerahmt
+            // the fader (27e-2, LL12 a): on the right in the header; dim at 0 dB, otherwise framed
             const QRect field = faderField(k);
             const int nameWidth = std::max(0, field.left() - 8 - 6);
             p.drawText(QRect(8, top, nameWidth, high), Qt::AlignLeft | Qt::AlignVCenter,
@@ -678,8 +678,8 @@ void BarRuler::paintEvent(QPaintEvent*)
         {
             const LoopClip& clip = channel.clips[static_cast<std::size_t>(c)];
             const QRect r = clipRectangle(k, c);
-            if (r.right() < headerWidth() || r.left() > width()) continue;  // aus dem Fenster gerollt
-            // Stufe 28g (Skizze S280): in der Ueberlagerung sind die Clips grau und nicht markiert
+            if (r.right() < headerWidth() || r.left() > width()) continue;  // scrolled out of the window
+            // Stage 28g (sketch S280): in the overlay the clips are gray and not marked
             const bool overlaid = activeCurve() != nullptr;
             const bool selected = !overlaid && isMarked(k, c);
             QColor color = baseColor(clip.pattern, channel.an);
@@ -687,18 +687,18 @@ void BarRuler::paintEvent(QPaintEvent*)
                 color = QColor::fromHsv(std::max(0, color.hue()), std::min(color.saturation(), 25), channel.an ? 115 : 85);
             p.setPen(selected ? QPen(pal.color(QPalette::Highlight), 2.0) : QPen(color.darker(150), 1.0));
             p.setBrush(color);
-            // hineingezoomt kann ein Clip viele tausend Pixel breit sein: gezeichnet
-            // wird nur, was im Fenster liegt (und etwas mehr, fuer die runden Ecken)
+            // zoomed in, a clip can be many thousands of pixels wide: only what lies
+            // in the window is drawn (and a little more, for the rounded corners)
             p.drawRoundedRect(
                 r.intersected(QRect(headerWidth() - 12, r.top(), width() - headerWidth() + 24, r.height())), 4, 4);
             p.setBrush(Qt::NoBrush);
-            // Stufe 15e (SK15-1 a): ein Wave-Clip zeigt seine Welle, unter Kurve und Namen
+            // Stage 15e (SK15-1 a): a wave clip shows its wave, below curve and name
             if (const Pattern* waveform = m_loop.findPattern(clip.pattern); waveform != nullptr && waveform->art == PatternKind::Wave)
                 drawWave(p, *waveform, clip, r);
-            // Stufe 28e (Skizze §1a): die Expression als Kurve auf dem Clip, unter dem Namen
+            // Stage 28e (sketch §1a): the expression as a curve on the clip, below the name
             drawExpression(p, k, c, r);
 
-            // die Wiederholungen: ein gestrichelter Strich an jeder Mustergrenze
+            // the repeats: a dashed line at every pattern boundary
             const Pattern* basis = m_loop.findPattern(clip.pattern);
             if (basis != nullptr && clip.repeats > 1)
             {
@@ -711,13 +711,13 @@ void BarRuler::paintEvent(QPaintEvent*)
             }
 
             p.setPen(Qt::white);
-            // der Name bleibt am linken Rand des Fensters stehen, wenn der
-            // Anfang des Clips hinausgerollt ist
+            // the name stays at the left border of the window when the
+            // start of the clip has scrolled out
             QRect nameField = r.adjusted(6, 0, -4, 0);
             nameField.setLeft(std::max(r.left(), headerWidth()) + 6);
-            int free = r.right() - 3;  // bis hierher ist rechts Platz fuer Marken
-            // die Marke „fx": an diesem Clip ist ein Effekt eingeschaltet (Stufe 12);
-            // ist sein Schalter aus (E1 a), steht sie matt da — die Reihe bleibt
+            int free = r.right() - 3;  // up to here there is room for badges on the right
+            // the "fx" badge: an effect is switched on at this clip (stage 12);
+            // if its switch is off (E1 a), it is shown dim — the chain stays
             if (clip.effects.anyOn() && r.width() >= 48 && namePasst(r.height()))
             {
                 const QString marker = QStringLiteral("fx");
@@ -733,9 +733,9 @@ void BarRuler::paintEvent(QPaintEvent*)
                 p.drawText(field, Qt::AlignCenter, marker);
                 nameField.setRight(field.left() - 4);
                 free = field.left() - 4;
-                p.setPen(Qt::white);  // der Name bleibt hell, auch neben einer matten Marke
+                p.setPen(Qt::white);  // the name stays bright, even next to a dim badge
             }
-            // Stufe 15e (SK15-1 a): die Marken eines Wave-Clips — ~ Follow tempo, ♪ Autotune
+            // Stage 15e (SK15-1 a): the badges of a wave clip — ~ Follow tempo, ♪ Autotune
             if (basis != nullptr && basis->art == PatternKind::Wave && r.width() >= 48 && namePasst(r.height()))
             {
                 if (const QString marker = waveMarker(*basis, m_loop); !marker.isEmpty())
@@ -753,12 +753,12 @@ void BarRuler::paintEvent(QPaintEvent*)
                     free = field.left() - 4;
                 }
             }
-            // die Marke Freeze (Stufe 30g, FZ4 a A): links vom „fx" — durchgezogen eingefroren,
-            // gepunktet beim Rechnen, gestrichelt und matter, wenn der Clip live spielt; ist kein
-            // Platz fuer den Text, nur die Flocke (der Text steht im Tooltip)
+            // the Freeze badge (stage 30g, FZ4 a A): to the left of "fx" — solid when frozen,
+            // dotted while computing, dashed and dimmer when the clip plays live; if there is no
+            // room for the text, only the snowflake (the text is in the tooltip)
             const auto fm = m_freeze.find({k, clip.startBar});
-            // die Sanduhr (Stufe 30h, FZ5 a A): an der Stelle der Marke, nur ohne Marke; ohne Platz
-            // fuer die Zahl nur die Sanduhr
+            // the hourglass (stage 30h, FZ5 a A): in the place of the badge, only without a badge; without room
+            // for the number only the hourglass
             if (fm != m_freeze.end() && fm->second.state == FrozenState::Off && fm->second.showTime &&
                 namePasst(r.height()))
             {
@@ -785,15 +785,15 @@ void BarRuler::paintEvent(QPaintEvent*)
                 const FreezeMarker& marker = fm->second;
                 const int left = std::max(r.left(), headerWidth()) + 6;
                 QString text = freezeText(marker);
-                // dem Namen bleibt Platz fuer ein Stueck (hoechstens 60 px), der Rest gehoert der Marke
+                // the name keeps room for a piece (at most 60 px), the rest belongs to the badge
                 const int nameSpace = std::min(fontMetrics().horizontalAdvance(clip.pattern) + 8, 60);
                 const bool brief = fontMetrics().horizontalAdvance(text) + 8 > free - left - nameSpace;
                 if (brief)
                     text = marker.isComputing ? QStringLiteral("%1 %").arg(std::lround(100.0 * marker.share))
                                          : QString(QChar(0x2744));
                 const bool live = !marker.isComputing && marker.state != FrozenState::Frozen;
-                // kurz und live (veraendert, fehlt): die Flocke in einem Warndreieck (Patrik S144) —
-                // im Quadrat sieht sie aus wie eingefroren
+                // short and live (changed, missing): the snowflake in a warning triangle (Patrik S144) —
+                // in the square it looks as if frozen
                 const bool triangle = brief && live;
                 const int markerHeight = std::min(r.height() - 4, fontMetrics().height() + 2);
                 const int labelWidth = triangle ? markerHeight + markerHeight / 3 : fontMetrics().horizontalAdvance(text) + 8;
@@ -812,7 +812,7 @@ void BarRuler::paintEvent(QPaintEvent*)
                                               QPointF(field.left() + 0.5, field.bottom() + 0.5)});
                         p.drawPolygon(form);
                         p.setBrush(Qt::NoBrush);
-                        // die Flocke im unteren, breiteren Teil des Dreiecks, etwas kleiner
+                        // the snowflake in the lower, wider part of the triangle, slightly smaller
                         QFont tiny = p.font();
                         if (tiny.pointSizeF() > 0.0)
                             tiny.setPointSizeF(tiny.pointSizeF() * 0.8);
@@ -835,13 +835,13 @@ void BarRuler::paintEvent(QPaintEvent*)
             QString label = clip.repeats > 1
                                        ? tr("%1 × %2").arg(clip.pattern).arg(clip.repeats)
                                        : clip.pattern;
-            // Stufe 28g (Befund S280): ein Clip, der auf ganzer Laenge still ist, sagt es
+            // Stage 28g (finding S280): a clip that is silent over its whole length says so
             if (silentOverWholeLength(clip, m_loop.clipBars(clip))) label = tr("%1 · silent").arg(label);
             if (namePasst(r.height()))
             {
                 const QString caption =
                     fontMetrics().elidedText(label, Qt::ElideRight, std::max(0, nameField.width()));
-                // Stufe 28e: kreuzt die Kurve den Namen, bleibt er auf einem leichten Grund lesbar
+                // Stage 28e: if the curve crosses the name, the name stays readable on a light backing
                 if (!clip.expression.empty() && !caption.isEmpty())
                 {
                     const QRect reason =
@@ -856,12 +856,12 @@ void BarRuler::paintEvent(QPaintEvent*)
             }
         }
     }
-    drawTempo(p);  // SPT-5: die Tempo-Zeile unter dem Lineal
+    drawTempo(p);  // SPT-5: the tempo row below the ruler
     p.setClipRect(excerpts.zeilen);
     p.setPen(line);
     p.drawLine(headerWidth() - 1, 0, headerWidth() - 1, bottom);
-    // --- ein Kanal wird am Namen gezogen (7b a, wie im Composer): seine Zeile
-    //     hervorgehoben, ein Strich an der Kante der Zeile, an der er landet
+    // --- a channel is dragged by its name (7b a, as in the composer): its row
+    //     highlighted, a line at the edge of the row where it lands
     if (m_channelDrag >= 0 && m_channelTarget >= 0 && m_channelDrag < channels)
     {
         QColor bright = pal.color(QPalette::Highlight);
@@ -869,7 +869,7 @@ void BarRuler::paintEvent(QPaintEvent*)
         p.fillRect(QRect(0, zeileOben(m_channelDrag), width(), zeileHoch(m_channelDrag)), bright);
         if (m_channelTarget != m_channelDrag)
         {
-            // nach unten gezogen landet er UNTER der Zielzeile, nach oben ueber ihr
+            // dragged down it lands BELOW the target row, dragged up above it
             const int y = zeileOben(m_channelTarget + (m_channelTarget > m_channelDrag ? 1 : 0));
             p.setPen(QPen(pal.color(QPalette::Highlight), 3.0));
             p.drawLine(0, y, width(), y);
@@ -878,7 +878,7 @@ void BarRuler::paintEvent(QPaintEvent*)
     p.setClipRect(excerpts.zeilenZeit);
     if (m_handle == Handle::Frame && m_dragRunning)
     {
-        // der Rahmen, der Clips markiert
+        // the frame that marks clips
         QColor area = pal.color(QPalette::Highlight);
         p.setPen(QPen(area, 1.0, Qt::DashLine));
         area.setAlpha(40);
@@ -888,7 +888,7 @@ void BarRuler::paintEvent(QPaintEvent*)
     }
     drawTopLayer();
 
-    // --- zweiter Gang: das Lineal, ueber allem, was darunter gerollt ist
+    // --- second pass: the ruler, above everything that has scrolled beneath it
     p.setClipRect(excerpts.lineal);
     p.fillRect(excerpts.lineal, pal.color(QPalette::AlternateBase));
     p.setClipRect(excerpts.linealZeit);
@@ -896,7 +896,7 @@ void BarRuler::paintEvent(QPaintEvent*)
     p.setClipRect(excerpts.lineal);
     p.setPen(line);
     p.drawLine(headerWidth() - 1, 0, headerWidth() - 1, bottom);
-    // Stufe 28g (Ü1 a, Skizze S280): links im Kopf die Knoepfe der Ueberlagerungen
+    // Stage 28g (Ü1 a, sketch S280): on the left in the header the buttons of the overlays
     if (overlayButton(0).isValid())
     {
         p.setPen(pal.color(QPalette::Disabled, QPalette::Text));
@@ -933,7 +933,7 @@ BarRuler::Handle BarRuler::gripAt(QPoint place, int* channel, int* clip) const
         if (!r.contains(place)) continue;
         *channel = k;
         *clip = c;
-        // ein schmaler Clip laesst sich nur verschieben: sonst traefe man ihn nie in der Mitte
+        // a narrow clip can only be moved: otherwise one would never hit its center
         if (r.width() >= 4 * kEdgeProximity)
         {
             if (place.x() - r.left() < kEdgeProximity) return Handle::EdgeLeft;
@@ -946,7 +946,7 @@ BarRuler::Handle BarRuler::gripAt(QPoint place, int* channel, int* clip) const
 
 void BarRuler::mousePressEvent(QMouseEvent* event)
 {
-    merkeTaste(true);  // so lange laeuft der Ausschnitt nicht mit
+    merkeTaste(true);  // for this long the view does not follow along
     if (m_loaded && event->button() == Qt::MiddleButton && m_handle == Handle::None)
     {
         beginneSchwenken(event->position().toPoint());
@@ -956,7 +956,7 @@ void BarRuler::mousePressEvent(QMouseEvent* event)
     const QPoint place = event->position().toPoint();
     if (place.y() < kLinealHoehe && place.x() < headerWidth())
     {
-        // Stufe 28g (Ü1 a): ein Knopf einer Ueberlagerung schaltet sie ein oder aus
+        // Stage 28g (Ü1 a): an overlay button switches the overlay on or off
         const auto& curves = clipCurves();
         for (int nr = 0; nr < static_cast<int>(curves.size()); ++nr)
             if (overlayButton(nr).contains(place))
@@ -968,18 +968,18 @@ void BarRuler::mousePressEvent(QMouseEvent* event)
     }
     if (place.y() < kLinealHoehe)
     {
-        // B4 (S124): ein Klick ins Lineal waehlt die Stelle — dorthin springen oder dort beginnen
+        // B4 (S124): a click in the ruler selects the position — jump there or start there
         m_inRuler = true;
         Q_EMIT positionSelected(stepAtX(place.x()));
         return;
     }
-    // SPT-5 (§4q): in der Tempo-Zeile ein Punkt der Tempo-Spur
+    // SPT-5 (§4q): in the tempo row a point of the tempo lane
     if (zeileBei(place.y()) == -1)
     {
         if (place.x() >= headerWidth()) pressTempo(place, event->modifiers());
         return;
     }
-    // am Fader (27e-2, LL12 a): Ctrl+Klick setzt 0 dB, sonst zieht die Maus ihn senkrecht
+    // at the fader (27e-2, LL12 a): Ctrl+click sets 0 dB, otherwise the mouse drags it vertically
     if (const int fader = faderAt(place); fader >= 0)
     {
         if ((event->modifiers() & Qt::ControlModifier) != 0)
@@ -993,8 +993,8 @@ void BarRuler::mousePressEvent(QMouseEvent* event)
         m_beforeDrag = m_loop;
         return;
     }
-    // am Kanalnamen (7b a): der Kanal laesst sich an einen anderen Platz ziehen —
-    // vorbereitet wird es hier, gezogen erst, wenn die Maus sich bewegt
+    // at the channel name (7b a): the channel can be dragged to another slot —
+    // it is prepared here and dragged only once the mouse moves
     if (place.x() < headerWidth() && channelAt(place.y()) >= 0)
     {
         m_channelDrag = channelAt(place.y());
@@ -1007,8 +1007,8 @@ void BarRuler::mousePressEvent(QMouseEvent* event)
     const Handle grip = gripAt(place, &channel, &clip);
     const bool ctrl = (event->modifiers() & Qt::ControlModifier) != 0;
     m_clickCollects = false;
-    // Stufe 28g (Ü1 a): in der Ueberlagerung einen Punkt greifen — oder irgendwo im Clip einen
-    // setzen und weiterziehen; Clips werden dabei weder verschoben noch markiert
+    // Stage 28g (Ü1 a): in the overlay grab a point — or set one anywhere in the clip
+    // and keep dragging; clips are neither moved nor marked by this
     if (const ClipCurve* curve = activeCurve())
     {
         if (grip == Handle::None) return;
@@ -1037,8 +1037,8 @@ void BarRuler::mousePressEvent(QMouseEvent* event)
     }
     if (grip == Handle::None)
     {
-        // freie Flaeche: von hier laesst sich ein Rahmen aufziehen; mit Ctrl
-        // kommt, was er trifft, zu den Marken dazu
+        // free area: from here a frame can be drawn; with Ctrl
+        // what it hits is added to the marks
         if (place.x() >= headerWidth())
         {
             m_handle = Handle::Frame;
@@ -1053,12 +1053,12 @@ void BarRuler::mousePressEvent(QMouseEvent* event)
     }
     if (ctrl)
     {
-        toggleMark(channel, clip);  // dazu oder heraus; gezogen wird dabei nichts
+        toggleMark(channel, clip);  // added or removed; nothing is dragged here
         return;
     }
-    // Ein Druck auf einen von mehreren markierten Clips laesst die Marken
-    // stehen: so laesst sich die Gruppe ziehen. Eine Kante gehoert immer nur
-    // einem Clip.
+    // A press on one of several marked clips leaves the marks
+    // in place: this way the group can be dragged. An edge always belongs to only
+    // one clip.
     if (grip == Handle::Move && m_group.size() > 1 && isMarked(channel, clip))
     {
         m_clickCollects = true;
@@ -1094,9 +1094,9 @@ void BarRuler::dragTo(QPoint place)
     const std::int64_t mouse = stelleVon(place.x());
     if (m_handle == Handle::Move && m_groupBefore.size() > 1)
     {
-        // Die Gruppe als Ganzes: alle um dieselben Takte und Kanaele. Ist an
-        // der Stelle unter der Maus kein Platz, bleibt sie an der letzten, an
-        // der Platz war.
+        // The group as a whole: all by the same bars and channels. If there is no
+        // room at the position under the mouse, it stays at the last one where
+        // there was room.
         const auto& previous = m_beforeDrag.channels[static_cast<std::size_t>(m_dragChannel)].clips;
         const ClipPlace dragged{m_dragChannel, previous[static_cast<std::size_t>(m_dragClip)].startBar};
         const int channels = static_cast<int>(m_beforeDrag.channels.size());
@@ -1123,7 +1123,7 @@ void BarRuler::dragTo(QPoint place)
         }
         else
             (void)attempts(m_goodChannel, m_goodBar);
-        // der gezogene Clip bleibt der angeklickte
+        // the dragged clip stays the clicked one
         const auto nr = std::find(m_groupBefore.begin(), m_groupBefore.end(), dragged) - m_groupBefore.begin();
         if (nr < static_cast<std::ptrdiff_t>(m_group.size()))
         {
@@ -1140,7 +1140,7 @@ void BarRuler::dragTo(QPoint place)
     {
         case Handle::Move:
         {
-            // die Zeile unter der Maus: der Clip wechselt den Kanal
+            // the row under the mouse: the clip changes its channel
             const int channels = static_cast<int>(m_beforeDrag.channels.size());
             const int requestedChannel = std::clamp(zeileBei(place.y()), 0, channels - 1);
             const int fresh = shiftClip(m_loop, m_dragChannel, m_dragClip, requestedChannel, nextBar(mouse - m_dragOffset));
@@ -1158,7 +1158,7 @@ void BarRuler::dragTo(QPoint place)
             slot = setEnd(m_loop, m_dragChannel, m_dragClip, nextBar(mouse));
             break;
         case Handle::Frame:
-        case Handle::Expression:  // zieht `zieheAusdruck`
+        case Handle::Expression:  // drags `dragExpression`
         case Handle::None:
             return;
     }
@@ -1166,9 +1166,9 @@ void BarRuler::dragTo(QPoint place)
     m_clip = slot;
     m_group.clear();
     sanitizeGroup();
-    // die Laenge der Achse bleibt im Zug, wie sie war: aenderte sich der
-    // Massstab unter der Maus, liefe der Clip ihr davon. Neu gemessen wird
-    // beim Loslassen.
+    // the length of the timeline stays as it was during the drag: if the
+    // scale changed under the mouse, the clip would run away from it. It is measured anew
+    // on release.
     update();
 }
 
@@ -1179,12 +1179,12 @@ void BarRuler::abortDrag()
         m_frame = {};
     else if (m_handle == Handle::Expression)
     {
-        m_loop = m_beforeDrag;  // Stufe 28e: der Punkt geht zurueck (ein neuer verschwindet)
+        m_loop = m_beforeDrag;  // Stage 28e: the point goes back (a new one disappears)
         m_expressionIndex = -1;
     }
     else if (m_handle == Handle::Tempo || m_handle == Handle::TempoHandle || m_handle == Handle::TempoLine)
     {
-        m_loop = m_beforeDrag;  // SPT-5: die Tempo-Spur wie vor dem Druck
+        m_loop = m_beforeDrag;  // SPT-5: the tempo lane as before the press
         m_tempoIndex = -1;
         unsetCursor();
     }
@@ -1206,7 +1206,7 @@ void BarRuler::mouseMoveEvent(QMouseEvent* event)
     const QPoint place = event->position().toPoint();
     if (m_inRuler && (event->buttons() & Qt::LeftButton))
     {
-        Q_EMIT positionSelected(stepAtX(place.x()));  // Ziehen im Lineal: die Stelle folgt
+        Q_EMIT positionSelected(stepAtX(place.x()));  // Dragging in the ruler: the position follows
         return;
     }
     if (schwenkt())
@@ -1216,7 +1216,7 @@ void BarRuler::mouseMoveEvent(QMouseEvent* event)
     }
     if (m_faderDrag >= 0 && (event->buttons() & Qt::LeftButton))
     {
-        // 0,1 dB je Pixel in Schritten von 0,5 dB; mit Shift 0,02 dB je Pixel in Schritten von 0,1 dB
+        // 0.1 dB per pixel in steps of 0.5 dB; with Shift 0.02 dB per pixel in steps of 0.1 dB
         const bool fine = (event->modifiers() & Qt::ShiftModifier) != 0;
         const double step = fine ? 0.1 : 0.5;
         const double raw = m_faderStartDb + (m_faderStartY - place.y()) * (fine ? 0.02 : 0.1);
@@ -1230,7 +1230,7 @@ void BarRuler::mouseMoveEvent(QMouseEvent* event)
     }
     if (m_channelDrag >= 0 && (event->buttons() & Qt::LeftButton))
     {
-        // ein Kanal wird am Namen gezogen: er fiele auf die Zeile unter der Maus
+        // a channel is dragged by its name: it would drop on the row under the mouse
         if (m_channelTarget < 0 && (place - m_channelDragStart).manhattanLength() < 4) return;
         const int rows = static_cast<int>(m_loop.channels.size());
         m_channelTarget = std::clamp(zeileBei(place.y()), 0, std::max(0, rows - 1));
@@ -1250,7 +1250,7 @@ void BarRuler::mouseMoveEvent(QMouseEvent* event)
         dragTempo(place, (event->modifiers() & Qt::AltModifier) != 0);
         return;
     }
-    // SPT-5: ueber der Tempo-Zeile sagen Zeiger und Hinweis, was geht (§4q)
+    // SPT-5: over the tempo row cursor and hint say what is possible (§4q)
     if (m_loaded && m_handle == Handle::None && zeileBei(place.y()) == -1 && place.x() >= headerWidth())
     {
         setFaderUnderMouse(-1);
@@ -1280,7 +1280,7 @@ void BarRuler::mouseMoveEvent(QMouseEvent* event)
     const Handle grip = gripAt(place, &channel, &clip);
     const int fader = faderAt(place);
     setFaderUnderMouse(fader);
-    // Stufe 28g (Ü1 a): in der Ueberlagerung sagen Zeiger und Hinweis ueber jedem Clip, was geht
+    // Stage 28g (Ü1 a): in the overlay cursor and hint say over every clip what is possible
     if (const ClipCurve* curve = activeCurve(); curve != nullptr && grip != Handle::None)
     {
         const int point = expressionPointAt(channel, clip, place);
@@ -1297,7 +1297,7 @@ void BarRuler::mouseMoveEvent(QMouseEvent* event)
     }
     if (activeCurve() != nullptr && fader < 0)
     {
-        // in der Ueberlagerung neben den Clips: kein Zeiger zum Ziehen von Kanten
+        // in the overlay beside the clips: no cursor for dragging edges
         if (m_hintExpression)
         {
             m_hintExpression = false;
@@ -1315,9 +1315,9 @@ void BarRuler::mouseMoveEvent(QMouseEvent* event)
         Q_EMIT hint(QString());
     }
     if (fader >= 0)
-        setCursor(Qt::SizeVerCursor);  // am Fader: senkrecht ziehen
+        setCursor(Qt::SizeVerCursor);  // at the fader: drag vertically
     else if (place.x() < headerWidth() && channelAt(place.y()) >= 0)
-        setCursor(Qt::OpenHandCursor);  // am Kanalnamen: der Kanal laesst sich verschieben
+        setCursor(Qt::OpenHandCursor);  // at the channel name: the channel can be moved
     else if (grip == Handle::EdgeLeft || grip == Handle::EdgeRight)
         setCursor(Qt::SizeHorCursor);
     else
@@ -1329,7 +1329,7 @@ void BarRuler::mouseReleaseEvent(QMouseEvent* event)
     merkeTaste(event->buttons() != Qt::NoButton);
     if (m_faderDrag >= 0 && event->button() == Qt::LeftButton)
     {
-        // ein Zug am Fader ist ein Undo-Schritt, wie weit er auch ging
+        // a drag on the fader is one undo step, however far it went
         const Loop dragged = m_loop;
         m_loop = m_beforeDrag;
         m_faderDrag = -1;
@@ -1348,13 +1348,13 @@ void BarRuler::mouseReleaseEvent(QMouseEvent* event)
     }
     if (schwenkt())
     {
-        if (event->button() != Qt::MiddleButton) return;  // eine andere Taste: das Schwenken laeuft weiter
+        if (event->button() != Qt::MiddleButton) return;  // another button: the panning goes on
         beendeSchwenken();
         return;
     }
     if (m_channelDrag >= 0 && event->button() == Qt::LeftButton)
     {
-        // der Kanal faellt auf seinen neuen Platz — ohne Bewegung war es nur ein Klick
+        // the channel drops into its new slot — without movement it was only a click
         const int from = m_channelDrag;
         const int to = m_channelTarget;
         m_channelDrag = -1;
@@ -1366,7 +1366,7 @@ void BarRuler::mouseReleaseEvent(QMouseEvent* event)
     }
     if (m_handle == Handle::Expression && event->button() == Qt::LeftButton)
     {
-        // Stufe 28e: ein gesetzter oder gezogener Punkt — ein Undo-Schritt
+        // Stage 28e: a point set or dragged — one undo step
         const Loop dragged = m_loop;
         m_loop = m_beforeDrag;
         m_handle = Handle::None;
@@ -1383,7 +1383,7 @@ void BarRuler::mouseReleaseEvent(QMouseEvent* event)
     if ((m_handle == Handle::Tempo || m_handle == Handle::TempoHandle || m_handle == Handle::TempoLine) &&
         event->button() == Qt::LeftButton)
     {
-        // SPT-5: ein gesetzter, gezogener oder neuer Sprung — ein Undo-Schritt
+        // SPT-5: a jump set, dragged or new — one undo step
         const Loop dragged = m_loop;
         const Handle grip = m_handle;
         m_loop = m_beforeDrag;
@@ -1410,7 +1410,7 @@ void BarRuler::mouseReleaseEvent(QMouseEvent* event)
     {
         if (dragged)
         {
-            // was der Rahmen beruehrt — mit Ctrl zu dem dazu, was schon markiert war
+            // what the frame touches — with Ctrl added to what was already marked
             std::vector<ClipPlace> places = m_groupBefore;
             for (const ClipPlace& place : clipsIm(m_frame)) places.push_back(place);
             m_frame = {};
@@ -1421,7 +1421,7 @@ void BarRuler::mouseReleaseEvent(QMouseEvent* event)
     }
     if (!dragged)
     {
-        // ein Klick ohne Zug auf einen von mehreren markierten: nur er bleibt
+        // a click without a drag on one of several marked ones: only that one stays
         if (collects) select(m_channel, m_clip);
         return;
     }
@@ -1429,7 +1429,7 @@ void BarRuler::mouseReleaseEvent(QMouseEvent* event)
     passeRollenAn();
     update();
     if (m_loop == m_beforeDrag) return;
-    Q_EMIT selectionChanged();  // der Clip hat neue Takte
+    Q_EMIT selectionChanged();  // the clip has new bars
     Q_EMIT edited(m_loop, grip != Handle::Move ? tr("Resize clip")
                               : m_group.size() > 1       ? tr("Move clips")
                                                           : tr("Move clip"));
@@ -1439,7 +1439,7 @@ void BarRuler::keyPressEvent(QKeyEvent* event)
 {
     if (event->key() == Qt::Key_Escape && m_channelDrag >= 0)
     {
-        // einen Kanal gezogen: Esc laesst ihn, wo er war
+        // a channel dragged: Esc leaves it where it was
         m_channelDrag = -1;
         m_channelTarget = -1;
         unsetCursor();
@@ -1451,7 +1451,7 @@ void BarRuler::keyPressEvent(QKeyEvent* event)
         abortDrag();
         return;
     }
-    // Stufe 28g (Ü2 a): je Ueberlagerung eine Taste ohne Modifier — ein, um, aus; Esc aus
+    // Stage 28g (Ü2 a): one key without a modifier per overlay — on, switch, off; Esc off
     if (m_handle == Handle::None && m_loaded && event->modifiers() == Qt::NoModifier)
     {
         for (const ClipCurve& curve : clipCurves())
@@ -1466,7 +1466,7 @@ void BarRuler::keyPressEvent(QKeyEvent* event)
             return;
         }
     }
-    // in der Ueberlagerung wird nicht markiert: Ctrl+A, Entf und Ctrl+D gelten dann nicht
+    // in the overlay nothing is marked: Ctrl+A, Del and Ctrl+D then do not apply
     if (!m_overlay.isEmpty())
     {
         QWidget::keyPressEvent(event);
@@ -1514,7 +1514,7 @@ bool BarRuler::newClip(int channel, int bar, PatternKind art)
     Loop fresh = m_loop;
     const int slot = lumi::loop::newClip(fresh, channel, bar, art);
     if (slot < 0) return false;
-    m_group.clear();  // markiert ist danach der neue Clip
+    m_group.clear();  // afterwards the new clip is marked
     apply(fresh, channel, slot, tr("New clip"));
     return true;
 }
@@ -1525,7 +1525,7 @@ bool BarRuler::duplicateSelection()
     Loop fresh = m_loop;
     if (m_group.size() > 1)
     {
-        // die Gruppe als Ganzes; markiert sind danach die Kopien
+        // the group as a whole; afterwards the copies are marked
         std::vector<ClipPlace> places = m_group;
         if (!duplicateClips(fresh, places)) return false;
         m_group = places;
@@ -1578,7 +1578,7 @@ bool BarRuler::newBaseAndEdit()
 {
     const LoopClip* clip = selection();
     if (clip == nullptr || m_handle != Handle::None) return false;
-    // spielt nur dieser Clip die Basis, gibt es nichts zu loesen: sie ist schon seine eigene
+    // if only this clip plays the base, there is nothing to detach: it is already its own
     if (baseUsers(m_loop, clip->pattern) <= 1) return editBase();
     Loop fresh = m_loop;
     const QString name = newBaseFrom(fresh, m_channel, m_clip);
@@ -1640,7 +1640,7 @@ QString BarRuler::freezeText(const FreezeMarker& marker)
 QString BarRuler::timeText(const FreezeMarker& marker)
 {
     if (!marker.showTime || marker.state != FrozenState::Off) return {};
-    // FZ9 a: „~“, solange noch nicht jeder Klang gemessen ist
+    // FZ9 a: "~" as long as not every sound has been measured yet
     return tr("%1 %2%3 s").arg(QChar(0x23F3)).arg(marker.estimated ? QStringLiteral("~") : QString()).arg(marker.shownS(), 0, 'f', 1);
 }
 
@@ -1672,7 +1672,7 @@ bool BarRuler::event(QEvent* event)
     if (event->type() == QEvent::ToolTip)
     {
         const auto* help = static_cast<QHelpEvent*>(event);
-        // Stufe 28g (Ü2 a): der Knopf einer Ueberlagerung nennt ihre Taste
+        // Stage 28g (Ü2 a): the button of an overlay names its key
         const auto& curves = clipCurves();
         for (int nr = 0; nr < static_cast<int>(curves.size()); ++nr)
             if (overlayButton(nr).contains(help->pos()))
@@ -1701,7 +1701,7 @@ bool BarRuler::event(QEvent* event)
 void BarRuler::mouseDoubleClickEvent(QMouseEvent* event)
 {
     if (!m_loaded || event->button() != Qt::LeftButton) return;
-    // SPT-5 (§4q): ein Doppelklick auf einen Punkt der Tempo-Spur — das Feld fuer sein Tempo
+    // SPT-5 (§4q): a double click on a point of the tempo lane — the field for its tempo
     if (const int point = tempoPointAt(event->position().toPoint()); point >= 0)
     {
         askTempoValue(point);
@@ -1709,7 +1709,7 @@ void BarRuler::mouseDoubleClickEvent(QMouseEvent* event)
     }
     if (const int fader = faderAt(event->position().toPoint()); fader >= 0)
     {
-        // am Fader (27e-2): den Wert tippen — „-6.5", „-6,5", „+3", „-inf"
+        // at the fader (27e-2): type the value — "-6.5", "-6,5", "+3", "-inf"
         m_faderDrag = -1;
         bool ok = false;
         const double now = m_loop.channels[static_cast<std::size_t>(fader)].gainDb;
@@ -1740,8 +1740,8 @@ void BarRuler::mouseDoubleClickEvent(QMouseEvent* event)
     int channel = -1;
     int clip = -1;
     if (gripAt(event->position().toPoint(), &channel, &clip) == Handle::None) return;
-    // Stufe 28g (Ü1 a): in der Ueberlagerung nimmt der Doppelklick einen Punkt weg — und oeffnet
-    // nie den Editor
+    // Stage 28g (Ü1 a): in the overlay the double click removes a point — and never opens
+    // the editor
     if (activeCurve() != nullptr)
     {
         abortDrag();
@@ -1749,7 +1749,7 @@ void BarRuler::mouseDoubleClickEvent(QMouseEvent* event)
             (void)deleteExpressionPoint(channel, clip, point);
         return;
     }
-    abortDrag();  // der zweite Druck hat einen Zug vorbereitet
+    abortDrag();  // the second press has prepared a drag
     select(channel, clip);
     (void)editBase();
 }
@@ -1767,13 +1767,13 @@ void BarRuler::removeChannel(int channel)
     if (!m_loaded || m_handle != Handle::None) return;
     Loop fresh = m_loop;
     if (!lumi::loop::removeChannel(fresh, channel)) return;
-    // die Marken folgen ihren Kanaelen; was im geloeschten lag, faellt
+    // the marks follow their channels; what was in the deleted one is dropped
     m_group.erase(std::remove_if(m_group.begin(), m_group.end(),
                                   [channel](const ClipPlace& place) { return place.channel == channel; }),
                    m_group.end());
     for (ClipPlace& place : m_group)
         if (place.channel > channel) --place.channel;
-    // die Auswahl folgt ihrem Kanal; lag sie im geloeschten, faellt sie
+    // the selection follows its channel; if it was in the deleted one, it is dropped
     const int selected = m_channel == channel ? -1 : m_channel > channel ? m_channel - 1 : m_channel;
     apply(fresh, selected, selected < 0 ? -1 : m_clip, tr("Delete channel"));
 }
@@ -1791,7 +1791,7 @@ void BarRuler::shiftChannel(int from, int to)
     if (!m_loaded || m_handle != Handle::None) return;
     Loop fresh = m_loop;
     if (!lumi::loop::shiftChannel(fresh, from, to)) return;
-    // Marken und Auswahl bleiben bei ihrem Kanal
+    // marks and selection stay with their channel
     for (ClipPlace& place : m_group) place.channel = slotAfterMove(place.channel, from, to);
     apply(fresh, m_channel >= 0 ? slotAfterMove(m_channel, from, to) : m_channel, m_clip, tr("Move channel"));
 }
@@ -1854,7 +1854,7 @@ void BarRuler::leaveEvent(QEvent* event)
 
 void BarRuler::wheelEvent(QWheelEvent* event)
 {
-    // ueber dem Fader (27e-2): das Rad stellt ihn — 0,5 dB je Raste, mit Shift 0,1 dB
+    // over the fader (27e-2): the wheel sets it — 0.5 dB per notch, with Shift 0.1 dB
     const Qt::KeyboardModifiers keys =
         event->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier | Qt::AltModifier);
     const int fader = faderAt(event->position().toPoint());
@@ -1864,7 +1864,8 @@ void BarRuler::wheelEvent(QWheelEvent* event)
         return;
     }
     const QPoint degrees = event->angleDelta();
-    m_faderRadRest += degrees.y() != 0 ? degrees.y() : degrees.x();  // mit Shift meldet das System das Rad oft waagrecht
+    m_faderRadRest += degrees.y() != 0 ? degrees.y() : degrees.x();  // with Shift the system often reports the wheel as
+                                                                     // horizontal
     const int notches = m_faderRadRest / 120;
     m_faderRadRest -= notches * 120;
     if (notches != 0)
@@ -1884,7 +1885,7 @@ void BarRuler::setChannelOn(int channel, bool an)
     apply(fresh, m_channel, m_clip, an ? tr("Channel on") : tr("Channel off"));
 }
 
-// --- Stufe 33: Muster, Clips und Spuren als Dateien ---------------------------------
+// --- Stage 33: patterns, clips and tracks as files ---------------------------------
 
 namespace
 {
@@ -1917,14 +1918,14 @@ QString wordOf(ExchangeKind art)
     return {};
 }
 
-/// Eine Meldung ueber den Dialog-Weg der Bedienhilfe (in Tests abfragbar).
+/// A message via the dialog path of the UI helper (can be queried in tests).
 void notify(QWidget* parent, QMessageBox::Icon art, const QString& title, const QString& text)
 {
     QMessageBox box(art, title, text, QMessageBox::Ok, parent);
     lumi::ui::fuehreDialogAus(box);
 }
 
-/// Fragt nach der Datei — vorgeschlagen im Benutzerordner der Art unter `name`.
+/// Asks for the file — suggested in the user folder of the kind under `name`.
 QString askForFile(QWidget* parent, bool saving, ExchangeKind art, const QString& title, const QString& name)
 {
     const QString folder = ownExchangeFolder(art);
@@ -1959,7 +1960,7 @@ QString BarRuler::askForFilePath(QWidget* parent, bool saving, const QString& ti
                      : QFileDialog::getOpenFileName(parent, title, suggestion, filter);
 }
 
-// --- Stufe 15e: Wave-Clips -------------------------------------------------------------
+// --- Stage 15e: wave clips -------------------------------------------------------------
 
 bool BarRuler::newWaveClip(int channel, int bar)
 {
@@ -1971,7 +1972,7 @@ bool BarRuler::newWaveClip(int channel, int bar)
     const QString filePath = askForFilePath(this, false, title, folder, filter);
     if (filePath.isEmpty()) return false;
     settings.setValue(QLatin1String(kWaveFolder), QFileInfo(filePath).absolutePath());
-    // WV2 a: dieselbe Frage wie bei einer Sample-Schicht (S2 a), mit demselben Merker
+    // WV2 a: the same prompt as for a sample layer (S2 a), with the same flag
     const SampleCopy choice =
         selectSampleCopy(this, filePath, tr("Without a copy the pattern names the file at"), QStringLiteral("loopWaveCopyDialog"));
     if (choice == SampleCopy::Ask) return false;
@@ -1992,7 +1993,7 @@ bool BarRuler::insertWaveClip(int channel, int bar, const QString& soundRef)
     const std::optional<ClipPlace> place =
         lumi::loop::newWaveClip(fresh, channel, bar, soundRef, QFileInfo(soundFile(soundRef)).completeBaseName(), seconds);
     if (!place) return false;
-    m_group.clear();  // markiert ist danach der neue Clip
+    m_group.clear();  // afterwards the new clip is marked
     apply(fresh, place->channel, findClip(fresh, *place), tr("New wave clip"));
     return true;
 }
@@ -2024,7 +2025,7 @@ QString BarRuler::waveMarker(const Pattern& basis)
 
 QString BarRuler::waveMarker(const Pattern& basis, const Loop& loop)
 {
-    // Stufe 15k-2 (WV7 a): nach Bounce, wenn das Muster der Herkunft nicht mehr so ist
+    // Stage 15k-2 (WV7 a): after Bounce, if the pattern it originates from is no longer the same
     QString marker = waveMarker(basis);
     if (sourceChanged(loop, basis)) marker += (marker.isEmpty() ? QString() : QStringLiteral(" ")) + tr("source changed");
     return marker;
@@ -2043,14 +2044,14 @@ void BarRuler::drawWave(QPainter& p, const Pattern& basis, const LoopClip& clip,
     const double stepS = 60.0 / m_loop.bpm / m_loop.stepsPerBeat;
     const WaveSpec& w = basis.wave;
     const double end = w.end > 0.0 ? std::min(w.end, image.seconds) : image.seconds;
-    const double tempo = waveTempoFactor(w, m_loop.bpm);  // Stufe 15j: mit Follow tempo gedehnt
+    const double tempo = waveTempoFactor(w, m_loop.bpm);  // Stage 15j: stretched with Follow tempo
     const double center = r.center().y();
     const double half = r.height() * 0.4;
     p.setPen(QColor(255, 255, 255, 110));
     const int left = std::max(r.left() + 1, headerWidth());
     const int right = std::min(r.right() - 1, width());
-    // SPT-3 (SPT3-1 a): unter einer Tempo-Spur folgt die Datei mit *Follow tempo* den Schritten zum
-    // Bezugstempo, ohne laeuft sie in der Zeit ab dem Anfang ihrer Wiederholung
+    // SPT-3 (SPT3-1 a): under a tempo lane the file follows the steps to the reference tempo with
+    // *Follow tempo*; without it the file runs in time from the start of its repeat
     const bool withLane = !m_loop.tempo.empty();
     const TempoMap axis = m_loop.timeline();
     const double clipStep = static_cast<double>(clip.startBar) * stepsPerBar;
@@ -2063,7 +2064,7 @@ void BarRuler::drawWave(QPainter& p, const Pattern& basis, const LoopClip& clip,
     };
     for (int x = left; x < right; ++x)
     {
-        // die Stelle im Muster (jede Wiederholung beginnt neu) und die Sekunden der Datei dort
+        // the position in the pattern (every repeat starts anew) and the seconds of the file there
         const double s0 = std::fmod((x - r.left()) / pxPerBar * stepsPerBar, patternSteps);
         const double s1 = s0 + stepsPerBar / pxPerBar;
         const double imClip = (x - r.left()) / pxPerBar * stepsPerBar;
@@ -2120,7 +2121,7 @@ bool BarRuler::importData(ExchangeKind art, int channel, int bar)
     Loop fresh = m_loop;
     const Insertion e = insertInto(fresh, std::move(part), art, channel, bar);
     if (e.channel < 0) return false;
-    // markiert ist danach der eingesetzte Clip (bei einer Spur keiner)
+    // afterwards the inserted clip is marked (none for a track)
     int clip = -1;
     if (art != ExchangeKind::Lane)
         clip = findClip(fresh, ClipPlace{e.channel, std::max(0, bar)});
@@ -2188,18 +2189,18 @@ void BarRuler::contextMenuEvent(QContextMenuEvent* event)
         return;
     }
     if (tempoMenu(*event)) return;  // SPT-5: Delete point, Ramp shape, Clear tempo
-    if (overlayMenu(*event)) return;  // Stufe 28g: Delete point, Clear …, zurueck zu den Clips
+    if (overlayMenu(*event)) return;  // Stage 28g: Delete point, Clear …, back to the clips
     const int channel = channelAt(place.y());
     if (channel >= 0 && place.x() < headerWidth())
     {
-        // am Kanalnamen
+        // at the channel name
         const Channel& k = m_loop.channels[static_cast<std::size_t>(channel)];
         menu.addAction(tr("Rename channel..."), this, [this, channel, name = k.name] {
             bool ok = false;
             const QString fresh = lumi::ui::frageText(this, tr("Rename channel"), tr("Name:"), name, &ok);
             if (ok) renameChannel(channel, fresh);
         });
-        // 7b a: wie im Composer — auch durch Ziehen am Namen
+        // 7b a: as in the composer — also by dragging the name
         QAction* high = menu.addAction(tr("Move channel up"), this, [this, channel] { shiftChannel(channel, channel - 1); });
         high->setObjectName(QStringLiteral("loopMoveChannelUp"));
         high->setEnabled(channel > 0);
@@ -2210,11 +2211,11 @@ void BarRuler::contextMenuEvent(QContextMenuEvent* event)
         menu.addAction(k.an ? tr("Turn channel off") : tr("Turn channel on"), this,
                        [this, channel, an = k.an] { setChannelOn(channel, !an); });
         menu.addAction(tr("Delete channel"), this, [this, channel] { removeChannel(channel); });
-        // Stufe 33 (PE1, PE3 b): der Kanal mit allen Clips und ihren Mustern als Datei
+        // Stage 33 (PE1, PE3 b): the channel with all clips and their patterns as a file
         menu.addSeparator();
         menu.addAction(tr("Export track..."), this, [this, channel] { (void)exportChannelToFile(channel); })
             ->setObjectName(QStringLiteral("loopExportTrack"));
-        // Stufe 35f (ME1 a): derselbe Kanal als MIDI-Datei
+        // Stage 35f (ME1 a): the same channel as a MIDI file
         menu.addAction(tr("Export track as MIDI..."), this, [this, channel] { Q_EMIT midiExportRequested(channel); })
             ->setObjectName(QStringLiteral("loopExportTrackMidi"));
         lumi::ui::zeigeMenue(menu, event->globalPos());
@@ -2225,8 +2226,8 @@ void BarRuler::contextMenuEvent(QContextMenuEvent* event)
     int clip = -1;
     if (gripAt(place, &clipChannel, &clip) != Handle::None)
     {
-        // der Rechtsklick auf einen von mehreren markierten Clips laesst die
-        // Marken stehen: Duplicate und Delete gelten dann fuer alle
+        // the right click on one of several marked clips leaves the
+        // marks in place: Duplicate and Delete then apply to all of them
         const bool group = m_group.size() > 1 && isMarked(clipChannel, clip);
         if (group)
         {
@@ -2238,25 +2239,25 @@ void BarRuler::contextMenuEvent(QContextMenuEvent* event)
         else
             select(clipChannel, clip);
         const int number = static_cast<int>(m_group.size());
-        // die Basis gehoert einem Clip: bei mehreren sind diese Eintraege grau
+        // the base belongs to one clip: with several these entries are grayed out
         menu.addAction(tr("Edit base"), this, [this] { (void)editBase(); })->setEnabled(!group);
         menu.addAction(tr("Make new base and edit"), this, [this] { (void)newBaseAndEdit(); })
             ->setEnabled(!group);
-        // die Effekte gelten fuer alle markierten (Entscheid Patrik S113, E2 b)
+        // the effects apply to all marked ones (decision Patrik S113, E2 b)
         menu.addAction(group ? tr("Effects of %1 clips...").arg(number) : tr("Effects..."), this,
                        [this] { (void)requestEffects(); });
-        // Stufe 30c (WX6 a): ein Clip als WAV — nur einer
+        // Stage 30c (WX6 a): a clip as WAV — only one
         QAction* exportAction = menu.addAction(tr("Export audio..."), this, [this] { (void)requestExport(); });
         exportAction->setObjectName(QStringLiteral("loopClipExportAudio"));
         exportAction->setEnabled(!group);
-        // Stufe 30g (FZ4 a B): sind alle markierten eingefroren, „Unfreeze"; sonst „Freeze"
+        // Stage 30g (FZ4 a B): if all marked ones are frozen, "Unfreeze"; otherwise "Freeze"
         const bool allFrozen = std::all_of(m_group.begin(), m_group.end(), [this](const ClipPlace& place) {
             const int nr = findClip(m_loop, place);
             return nr >= 0 && !m_loop.channels[static_cast<std::size_t>(place.channel)].clips[static_cast<std::size_t>(nr)].frozen.isEmpty();
         });
         QString freezeEntry = allFrozen ? (group ? tr("Unfreeze %1 clips").arg(number) : tr("Unfreeze clip"))
                                                 : (group ? tr("Freeze %1 clips").arg(number) : tr("Freeze clip"));
-        // Stufe 30h (FZ5 a C): ein Clip mit Sanduhr nennt seine Zeit
+        // Stage 30h (FZ5 a C): a clip with an hourglass states its time
         if (!group && !allFrozen)
         {
             const FreezeMarker marker =
@@ -2268,7 +2269,7 @@ void BarRuler::contextMenuEvent(QContextMenuEvent* event)
         }
         QAction* freeze = menu.addAction(freezeEntry, this, [this, in = !allFrozen] { (void)requestFreeze(in); });
         freeze->setObjectName(QStringLiteral("loopClipFreeze"));
-        // Stufe 15k-2 (WV7 a): ein Drum- oder Instrument-Clip wird zum Wave-Clip; nach Bounce zurueck oder neu
+        // Stage 15k-2 (WV7 a): a drum or instrument clip becomes a wave clip; after Bounce back or anew
         {
             const int start = m_loop.channels[static_cast<std::size_t>(clipChannel)].clips[static_cast<std::size_t>(clip)].startBar;
             const Pattern* basis =
@@ -2292,7 +2293,7 @@ void BarRuler::contextMenuEvent(QContextMenuEvent* event)
                 bounce->setEnabled(!group);
             }
         }
-        // Stufe 33 (PE1, LC1 a): die Basis oder der Clip als Datei — nur einer
+        // Stage 33 (PE1, LC1 a): the base or the clip as a file — only one
         QAction* exportPatternAction =
             menu.addAction(tr("Export pattern..."), this, [this, clipChannel, clip] { (void)exportPatternToFile(clipChannel, clip); });
         exportPatternAction->setObjectName(QStringLiteral("loopExportPattern"));
@@ -2314,7 +2315,7 @@ void BarRuler::contextMenuEvent(QContextMenuEvent* event)
         rename->setEnabled(!group);
         menu.addAction(group ? tr("Delete %1 clips").arg(number) : tr("Delete"), this,
                        [this] { (void)deleteSelection(); });
-        // Stufe 28e: die Kurve dieses Clips weg; Stufe 28g (Ü1 a): bearbeitet wird sie in der Ueberlagerung
+        // Stage 28e: remove the curve of this clip; stage 28g (Ü1 a): it is edited in the overlay
         menu.addSeparator();
         const bool curve =
             !m_loop.channels[static_cast<std::size_t>(clipChannel)].clips[static_cast<std::size_t>(clip)].expression.empty();
@@ -2336,16 +2337,16 @@ void BarRuler::contextMenuEvent(QContextMenuEvent* event)
                 (void)newClip(channel, bar, PatternKind::Instrument);
             });
             instrument->setEnabled(fresh->isEnabled());
-            // Stufe 15e (SK15-1 a): eine Tondatei; reicht der Platz nicht, kommt sie in einen neuen Kanal
+            // Stage 15e (SK15-1 a): an audio file; if there is not enough room, it goes into a new channel
             QAction* wave = menu.addAction(tr("New wave clip..."), this, [this, channel, bar] { (void)newWaveClip(channel, bar); });
             wave->setObjectName(QStringLiteral("loopNewWaveClip"));
             wave->setEnabled(isFree(m_loop, channel, bar, 1));
-            // Stufe 15k-1 (SK15k-1 a): am laufenden Loop aufnehmen, ab diesem Takt
+            // Stage 15k-1 (SK15k-1 a): record along with the running loop, from this bar
             QAction* recording =
                 menu.addAction(tr("Record wave clip..."), this, [this, channel, bar] { Q_EMIT waveRecordingRequested(channel, bar); });
             recording->setObjectName(QStringLiteral("loopRecordWaveClip"));
             recording->setEnabled(wave->isEnabled());
-            // Stufe 33 (PE1, LC1 a): ab diesem Takt; ohne Platz in einem neuen Kanal
+            // Stage 33 (PE1, LC1 a): from this bar; without room into a new channel
             menu.addAction(tr("Import pattern..."), this,
                            [this, channel, bar] { (void)importData(ExchangeKind::Pattern, channel, bar); })
                 ->setObjectName(QStringLiteral("loopImportPattern"));
@@ -2356,7 +2357,7 @@ void BarRuler::contextMenuEvent(QContextMenuEvent* event)
         menu.addAction(tr("Add channel"), this, [this] { addChannel(); });
         menu.addAction(tr("Import track..."), this, [this] { (void)importData(ExchangeKind::Lane); })
             ->setObjectName(QStringLiteral("loopImportTrack"));
-        // Stufe 35d (MI1 a): ab dem Takt unter der Maus, im Fenster zu aendern
+        // Stage 35d (MI1 a): from the bar under the mouse, can be changed in the window
         menu.addAction(tr("Import MIDI tracks..."), this, [this, bar = std::max(0, barAt(place.x()))] { Q_EMIT midiRequested(bar); })
             ->setObjectName(QStringLiteral("loopImportMidi"));
         menu.addAction(tr("Select all clips"), QKeySequence(Qt::CTRL | Qt::Key_A), this, [this] { markAll(); });

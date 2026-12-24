@@ -1,14 +1,14 @@
 /**
- * @file KitFenster.cpp
- * @brief Loop: das Fenster Kits (Stufe 21c)
+ * @file KitWindow.cpp
+ * @brief Loop: the Kits window (stage 21c)
  */
 
 #include "loop/KitWindow.hpp"
 
 #include "UI/dialogs/PaketDialoge.hpp"
-#include "loop/Instrument.hpp"  // holeInstrument, eigenerName, kEigenVorsatz
+#include "loop/Instrument.hpp"  // holeInstrument, ownName, kOwnPrefix
 #include "loop/InstrumentPalette.hpp"
-#include "loop/Kit.hpp"  // bibliotheksKlaenge
+#include "loop/Kit.hpp"  // librarySounds
 #include "loop/SoundSelection.hpp"
 #include "loop/Sample.hpp"
 #include "loop/SamplePrompt.hpp"
@@ -48,9 +48,9 @@ namespace lumi::loop
 namespace
 {
 
-const char* const kSampleFolder = "loop/lastSampleDir";  // derselbe Ordner wie im Drum-Editor
+const char* const kSampleFolder = "loop/lastSampleDir";  // the same folder as in the drum editor
 constexpr int kListWidth = 210;
-constexpr int kUsersByName = 4;  ///< so viele Loops stehen bei „Used by" beim Namen
+constexpr int kUsersByName = 4;  ///< how many loops are listed by name in "Used by"
 
 enum Column : int
 {
@@ -62,7 +62,7 @@ enum Column : int
     kColumnCount
 };
 
-/// Ein Schloss fuer die mitgelieferten Kits, in der Farbe des Texts gezeichnet.
+/// A lock for the bundled kits, drawn in the colour of the text.
 QIcon makeLockIcon(const QColor& color)
 {
     QPixmap image(16, 16);
@@ -71,23 +71,23 @@ QIcon makeLockIcon(const QColor& color)
     painter.setRenderHint(QPainter::Antialiasing);
     painter.setPen(QPen(color, 1.6));
     painter.setBrush(Qt::NoBrush);
-    painter.drawArc(QRectF(4.8, 2.0, 6.4, 8.0), 0, 180 * 16);  // der Buegel
+    painter.drawArc(QRectF(4.8, 2.0, 6.4, 8.0), 0, 180 * 16);  // the shackle
     painter.drawLine(QPointF(4.8, 6.0), QPointF(4.8, 8.0));
     painter.drawLine(QPointF(11.2, 6.0), QPointF(11.2, 8.0));
     painter.setPen(Qt::NoPen);
     painter.setBrush(color);
-    painter.drawRoundedRect(QRectF(3.0, 7.5, 10.0, 7.0), 1.5, 1.5);  // der Koerper
+    painter.drawRoundedRect(QRectF(3.0, 7.5, 10.0, 7.0), 1.5, 1.5);  // the body
     return QIcon(image);
 }
 
-/// `user:mein_kit` → `mein_kit`; leer = kein eigenes Kit.
+/// `user:mein_kit` → `mein_kit`; empty = not an own kit.
 QString ownCore(const QString& soundRef)
 {
     return soundRef.startsWith(QLatin1String(kOwnPrefix)) ? soundRef.mid(static_cast<int>(qstrlen(kOwnPrefix)))
                                                             : QString();
 }
 
-/// Der Platz einer Rolle in der Reihenfolge der Rollen: Art, dann Nummer.
+/// The slot of a role in the order of the roles: kind, then number.
 std::pair<int, int> slotOf(const QString& role)
 {
     const std::optional<Role> loaded = readRole(role);
@@ -108,7 +108,7 @@ void KitWindow::setupUI()
 {
     auto* mainLayout = new QVBoxLayout(this);
 
-    // --- Kopf: „Kits", rechts Undo und Redo
+    // --- header: "Kits", on the right Undo and Redo
     auto* header = new QHBoxLayout;
     auto* name = new QLabel(tr("Kits"), this);
     QFont bold = name->font();
@@ -130,7 +130,7 @@ void KitWindow::setupUI()
     mainLayout->addLayout(header);
 
     auto* center = new QHBoxLayout;
-    // --- links die Liste
+    // --- on the left the list
     auto* left = new QVBoxLayout;
     m_list = new QTreeWidget(this);
     m_list->setObjectName(QStringLiteral("kitsList"));
@@ -154,7 +154,7 @@ void KitWindow::setupUI()
     left->addLayout(listButtons);
     center->addLayout(left);
 
-    // --- rechts das gewaehlte Kit
+    // --- on the right the selected kit
     auto* right = new QVBoxLayout;
     m_title = new QLabel(this);
     m_title->setObjectName(QStringLiteral("kitsTitle"));
@@ -178,7 +178,7 @@ void KitWindow::setupUI()
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_table->setSelectionMode(QAbstractItemView::SingleSelection);
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    // Anmerkung Patrik zu K8 a: die Spalte Sound nimmt den freien Platz
+    // Remark by Patrik on K8 a: the Sound column takes the free space
     QHeaderView* columns = m_table->horizontalHeader();
     columns->setSectionResizeMode(kColumnRole, QHeaderView::Fixed);
     columns->setSectionResizeMode(kColumnSound, QHeaderView::Stretch);
@@ -195,7 +195,7 @@ void KitWindow::setupUI()
     m_newRole = new QPushButton(tr("Add role"), this);
     m_newRole->setObjectName(QStringLiteral("kitsAddRole"));
     m_newRole->setToolTip(tr("Adds a role to the kit — choose its sound in the row"));
-    // ein Knopf mit Menue zeichnet den Pfeil selbst (wie der Knopf Kit im Drum-Editor)
+    // a button with a menu draws the arrow itself (like the Kit button in the drum editor)
     auto* roleMenu = new QMenu(m_newRole);
     m_newRole->setMenu(roleMenu);
     connect(roleMenu, &QMenu::aboutToShow, this, [this, roleMenu] { fillRoleMenu(roleMenu); });
@@ -242,7 +242,7 @@ void KitWindow::setupUI()
         if (mayLeave())
             (void)select(soundRef);
         else
-            buildList();  // die Liste steht wieder auf dem offenen Kit
+            buildList();  // the list is back at the open kit
     });
     connect(m_duplicate, &QPushButton::clicked, this, [this] { (void)duplicate(); });
     connect(m_rename, &QPushButton::clicked, this, &KitWindow::askAndRename);
@@ -255,10 +255,10 @@ void KitWindow::setupUI()
         if (save().isEmpty())
             QMessageBox::warning(this, tr("Kits"), tr("Could not save the kit %1").arg(m_kit.title));
     });
-    // Publish (Publish_Konzept.md P2 a): das gewaehlte Kit, wie es gespeichert ist
+    // Publish (Publish_Konzept.md P2 a): the selected kit as it is saved
     connect(m_publish, &QPushButton::clicked, this, [this] {
         const QString file = lumi::package::fileOfRef(lumi::package::Art::Kit, m_kit.name, {});
-        if (file.isEmpty())  // ein mitgeliefertes: die Meldung, kein Speichern
+        if (file.isEmpty())  // a bundled one: the message, no saving
         {
             lumi::ui::veroeffentlicheAusFenster(this, lumi::package::Art::Kit, file, false);
             return;
@@ -270,7 +270,7 @@ void KitWindow::setupUI()
     resize(880, 520);
 }
 
-// --- die Liste ---------------------------------------------------------------
+// --- the list ---------------------------------------------------------------
 
 void KitWindow::reloadList()
 {
@@ -327,7 +327,7 @@ void KitWindow::openFile(const QString& soundRef)
 {
     if (!soundRef.isEmpty() && soundRef == m_kit.name)
     {
-        buildList();  // eigene koennen dazugekommen sein
+        buildList();  // own ones may have been added
         showAll();
         return;
     }
@@ -337,7 +337,7 @@ void KitWindow::openFile(const QString& soundRef)
         return;
     }
     if (select(soundRef)) return;
-    // das Kit gibt es nicht (oder keins genannt): das erste der Liste
+    // the kit does not exist (or none was named): the first of the list
     if (!bundledKits().empty())
         (void)select(bundledKits().front().name);
     else if (const std::vector<DrumKit> own = ownKits(); !own.empty())
@@ -357,7 +357,7 @@ bool KitWindow::select(const QString& soundRef)
     m_template = kit;
     m_undoStack.clear();
     m_before.clear();
-    m_table->setRowCount(0);  // ein anderes Kit: die Zeilen von vorn
+    m_table->setRowCount(0);  // another kit: the rows from scratch
     m_rows.clear();
     computeUsers();
     buildList();
@@ -383,7 +383,7 @@ void KitWindow::setOpenLoop(const Loop& loop)
 QString KitWindow::duplicate()
 {
     if (m_kit.name.isEmpty()) return {};
-    // „808 copy", „808 copy 2", …: der erste Titel, dessen Datei es noch nicht gibt
+    // "808 copy", "808 copy 2", …: the first title whose file does not exist yet
     const QString basis = tr("%1 copy").arg(m_kit.title);
     QString title = basis;
     QString name = ownName(title);
@@ -398,7 +398,7 @@ QString KitWindow::duplicate()
     copy.title = title;
     copy.name = QLatin1String(kOwnPrefix) + name;
     if (!saveKit(file, copy)) return {};
-    // die Kopie ist offen, wie sie geschrieben ist (Pfade, wie sie wieder gelesen werden)
+    // the copy is open as it was written (paths as they are read back)
     Q_EMIT kitsChanged();
     (void)select(copy.name);
     return copy.name;
@@ -409,7 +409,7 @@ bool KitWindow::renameTo(const QString& title)
     const QString core = ownCore(m_kit.name);
     const QString clean = title.trimmed();
     if (core.isEmpty() || clean.isEmpty()) return false;
-    // geschrieben wird, was gespeichert war — mit dem neuen Titel; Aenderungen von Hand bleiben offen
+    // what gets written is what was saved — with the new title; changes made by hand stay unsaved
     DrumKit file = m_template;
     file.title = clean;
     if (!saveKit(ownKitFile(core), file)) return false;
@@ -463,7 +463,7 @@ bool KitWindow::mayLeave()
                               QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
     if (choice == QMessageBox::Cancel) return false;
     if (choice == QMessageBox::Save) return !save().isEmpty();
-    m_kit = m_template;  // verworfen
+    m_kit = m_template;  // discarded
     m_undoStack.clear();
     m_before.clear();
     showAll();
@@ -480,7 +480,7 @@ void KitWindow::closeEvent(QCloseEvent* event)
     QWidget::closeEvent(event);
 }
 
-// --- das offene Kit ------------------------------------------------------------
+// --- the open kit ------------------------------------------------------------
 
 bool KitWindow::isWriteProtected() const
 {
@@ -525,9 +525,9 @@ void KitWindow::showTable()
 {
     const int selected = row();
     const int count = static_cast<int>(m_kit.sounds.size());
-    // Dieselben Rollen in derselben Reihenfolge: die Zeilen an Ort und Stelle
-    // nachstellen. Neu gebaut wird nur, wenn sich die Rollen aendern — eine
-    // Auswahl, die gerade meldet, darf nicht unter ihrem Aufruf geloescht werden.
+    // The same roles in the same order: update the rows in place.
+    // Rebuilding happens only when the roles change — a selection
+    // that is reporting right now must not be deleted during its own call.
     bool same = m_table->rowCount() == count && static_cast<int>(m_rows.size()) == count;
     for (int z = 0; same && z < count; ++z)
         same = m_table->item(z, kColumnRole) != nullptr &&
@@ -544,7 +544,7 @@ void KitWindow::showTable()
             auto* role = new QTableWidgetItem(m_kit.sounds[static_cast<std::size_t>(z)].role);
             m_table->setItem(z, kColumnRole, role);
             for (const int column : {kColumnSound, kColumnVolume, kColumnPan, kColumnPlay})
-                m_table->setItem(z, column, new QTableWidgetItem);  // damit ein Klick daneben die Zeile waehlt
+                m_table->setItem(z, column, new QTableWidgetItem);  // so that a click beside it selects the row
             parts.sound = new SoundSelection;
             parts.sound->setObjectName(QStringLiteral("kitsSound%1").arg(z));
             parts.loudness = new QSlider(Qt::Horizontal);
@@ -570,7 +570,7 @@ void KitWindow::showTable()
                 selectRow(z);
                 (void)playRole(z);
             });
-            // ein Schieber meldet beim Loslassen — nicht jeden Pixel als Schritt fuer Undo
+            // a slider reports on release — not every pixel as a step for Undo
             const auto slider = [this, z](QSlider* control, bool pan) {
                 const auto notify = [this, z, control, pan] {
                     if (pan)
@@ -591,7 +591,7 @@ void KitWindow::showTable()
         if (selected >= 0 && count > 0) m_table->selectRow(std::min(selected, count - 1));
     }
     const bool changeable = !isWriteProtected();
-    const QStringList own = ownSamples();  // einmal gelesen, fuer alle Zeilen
+    const QStringList own = ownSamples();  // read once, for all rows
     const QStringList library = librarySounds();
     for (int z = 0; z < count; ++z)
     {
@@ -636,7 +636,7 @@ bool KitWindow::change(const std::function<void(DrumKit&)>& tu)
     tu(fresh);
     if (fresh == m_kit)
     {
-        showAll();  // eine Auswahl, die dasselbe noch einmal nennt, steht wieder richtig
+        showAll();  // a selection that names the same thing again is right again
         return false;
     }
     m_undoStack.push_back(m_kit);
@@ -656,7 +656,7 @@ bool KitWindow::setSound(int row, const QString& sound)
 {
     return changeRow(row, [&sound](KitSound& k) {
         k.sound = sound;
-        // die Rolle spielt wieder einen Klang: kein Instrument, Note und Length auf der Vorgabe
+        // the role plays a sound again: no instrument, Note and Length at their defaults
         k.instrument.clear();
         k.coreTracks.clear();
         k.height = KitSound().height;
@@ -669,10 +669,10 @@ bool KitWindow::setInstrument(int row, const QString& soundRef)
     if (soundRef.isEmpty()) return false;
     return changeRow(row, [&soundRef](KitSound& k) {
         const bool first = k.instrument.isEmpty();
-        // Stufe 34h-5: die Spielweise gehoert zum Instrument — ein anderes faengt ohne sie an
+        // Stage 34h-5: the articulation belongs to the instrument — another one starts without it
         if (k.instrument != soundRef) k.coreTracks.clear();
         k.instrument = soundRef;
-        if (!first) return;  // ein anderes Instrument: Note und Length bleiben
+        if (!first) return;  // another instrument: Note and Length stay
         Instrument instrument;
         k.height = holeInstrument(soundRef, instrument) ? InstrumentPalette::pitchForKind(instrument.art) : KitSound().height;
         k.durationMs = kTrackDurationMs;
@@ -691,7 +691,7 @@ bool KitWindow::setPan(int row, double pan)
 
 QStringList KitWindow::freeRoles() const
 {
-    // je Art die naechste Nummer hinter der hoechsten vergebenen (K5 a)
+    // per kind the next number after the highest one taken (K5 a)
     std::map<QString, int> highest;
     for (const KitSound& k : m_kit.sounds)
         if (const std::optional<Role> r = readRole(k.role)) highest[r->art] = std::max(highest[r->art], r->number);
@@ -707,7 +707,7 @@ int KitWindow::addRole(const QString& role)
     const QString text = roleText(*loaded);
     if (std::any_of(m_kit.sounds.begin(), m_kit.sounds.end(), [&text](const KitSound& k) { return k.role == text; }))
         return -1;
-    // an ihren Platz: nach der Reihenfolge der Arten, dann der Nummer
+    // at its place: by the order of the kinds, then by number
     const auto slot = std::find_if(m_kit.sounds.begin(), m_kit.sounds.end(),
                                     [&text](const KitSound& k) { return slotOf(text) < slotOf(k.role); });
     const int row = static_cast<int>(slot - m_kit.sounds.begin());
@@ -763,7 +763,7 @@ QString KitWindow::save()
     return m_kit.name;
 }
 
-// --- Klang, Anspielen, Used by -------------------------------------------------
+// --- sound, auditioning, Used by -------------------------------------------------
 
 Track KitWindow::asTrack(const KitSound& sound)
 {
@@ -820,7 +820,7 @@ void KitWindow::soundSelected(int row, const QString& choice)
     }
     if (choice == kSoundSelectionInstrument)
     {
-        showTable();  // die Auswahl zeigt wieder, was die Rolle spielt — geaendert wird im Fenster
+        showTable();  // the selection shows again what the role plays — changing happens in the window
         (void)openPalette(row);
         return;
     }
@@ -835,16 +835,16 @@ void KitWindow::askForSampleFile(int row)
                                      tr("Audio (*.wav *.mp3 *.flac *.ogg);;All files (*)"));
     if (filePath.isEmpty())
     {
-        showTable();  // die Auswahl steht wieder auf dem Klang der Rolle
+        showTable();  // the selection is back at the sound of the role
         return;
     }
     settings.setValue(QLatin1String(kSampleFolder), QFileInfo(filePath).absolutePath());
-    // Entscheid S2 a: kopieren oder am Ort lassen — dieselbe Frage wie im Drum-Editor
+    // Decision S2 a: copy or leave in place — the same question as in the drum editor
     const SampleCopy choice = selectSampleCopy(this, filePath, tr("Without a copy the kit names the file at"),
                                                QStringLiteral("kitSampleCopyDialog"));
     if (choice == SampleCopy::Ask)
     {
-        showTable();  // abgebrochen
+        showTable();  // cancelled
         return;
     }
     if (!takeSampleFile(row, filePath, choice == SampleCopy::Copy))
@@ -868,11 +868,11 @@ bool KitWindow::openPalette(int row, bool showWindow)
     if (m_palette == nullptr)
     {
         m_palette = new InstrumentPalette(this);
-        // Use: das Instrument kommt in die Rolle, fuer die das Fenster gerade waehlt
+        // Use: the instrument goes into the role the window is currently selecting for
         connect(m_palette, &InstrumentPalette::useRequested, this,
                 [this](const QString& soundRef) { (void)setInstrument(m_paletteRow, soundRef); });
         connect(m_palette, &InstrumentPalette::toneRequested, this, &KitWindow::instrumentToneRequested);
-        // Ctrl+Z / Ctrl+Y im Fenster Instruments: hier gilt das Undo des Kits
+        // Ctrl+Z / Ctrl+Y in the Instruments window: here the kit's Undo applies
         connect(m_palette, &InstrumentPalette::undoRequested, this, [this](bool isRedo) {
             (void)(isRedo ? redo() : undo());
         });
@@ -898,7 +898,7 @@ void KitWindow::computeUsers()
         m_userText.clear();
         return;
     }
-    // die Loops, die LumiViz kennt: die mitgelieferten, die zuletzt geoeffneten und der offene
+    // the loops LumiViz knows: the bundled ones, the recently opened ones and the open one
     QStringList users = loopsWithKit(m_kit.name, bundledLoopFiles() + recentlyOpenedLoops());
     if (m_hasOpen && namesKit(m_open, m_kit.name)) users.prepend(tr("the open loop"));
     const QString counted = tr("built-in loops, the open one and the last %1 opened").arg(kRecentLoopsMax);

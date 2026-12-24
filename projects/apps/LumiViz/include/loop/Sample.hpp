@@ -1,20 +1,20 @@
 /**
  * @file Sample.hpp
- * @brief Loop: eigene Samples — wo sie liegen, wie eine Schicht sie nennt, und
- *        ihre geladenen Daten (docs/audio/Loop_Konzept.md §4h, Stufe 11a;
- *        Entscheide S1 a und S2 a, Patrik S115)
+ * @brief Loop: user samples — where they are stored, how a layer refers to them, and
+ *        their loaded data (docs/audio/Loop_Konzept.md §4h, stage 11a;
+ *        decisions S1 a and S2 a, Patrik S115)
  *
- * Ein eigenes Sample liegt als Tondatei im Benutzerordner der App unter
- * `samples`, und eine Schicht nennt es als `user:<name>` — dieselbe Regel wie
- * bei den eigenen Instrumenten (P2 a). Eine Datei an freiem Ort steht beim
- * Pfad. Aufnahmen sind `<name>.wav`; eine hineinkopierte Datei behaelt ihre
- * Endung, der Name ohne Endung ist im Ordner eindeutig.
+ * A user sample is stored as an audio file in the user folder of the app under
+ * `samples`, and a layer refers to it as `user:<name>` — the same rule as
+ * for user instruments (P2 a). A file at an arbitrary place is given by its
+ * path. Recordings are `<name>.wav`; a file copied in keeps its
+ * extension, the name without extension is unique in the folder.
  *
- * Die Daten eines Samples werden einmal dekodiert und gemerkt — in
- * `kSampleRate`, Stereo. Dekodieren kann nur, wer eine Audio-Engine hat
- * (`ladeKlaenge` in Kit.hpp); `rendereTon` nimmt, was gemerkt ist.
+ * The data of a sample is decoded once and remembered — in
+ * `kSampleRate`, stereo. Only code that has an audio engine can decode
+ * (`loadSounds` in Kit.hpp); `renderTone` takes what is remembered.
  *
- * Kein Qt-Widget, keine Audio-Engine.
+ * No Qt widget, no audio engine.
  */
 #pragma once
 
@@ -28,74 +28,74 @@
 namespace lumi::loop
 {
 
-/// Der Vorsatz eines eigenen Samples: `user:table_knock`.
+/// The prefix of a user sample: `user:table_knock`.
 inline constexpr const char* kSamplePrefix = "user:";
 
-/// Nennt `nennung` ein eigenes Sample (`user:<name>`)?
+/// Does `soundRef` refer to a user sample (`user:<name>`)?
 [[nodiscard]] bool isOwnSample(const QString& soundRef);
-/// Der Ordner der eigenen Samples (wird nicht angelegt); leer = Qt nennt
-/// keinen Benutzerordner.
+/// The folder of the user samples (it is not created); empty = Qt reports
+/// no user folder.
 [[nodiscard]] QString ownSampleFolder();
-/// Nur fuer Tests: ein anderer Ordner; leer = wieder der echte.
+/// For tests only: another folder; empty = the real one again.
 void setOwnSampleFolderForTests(const QString& folder);
-/// Die Endungen, die im Ordner als Sample gelten (klein, ohne Punkt).
+/// The extensions that count as a sample in the folder (lower case, without the dot).
 [[nodiscard]] const QStringList& sampleExtensions();
-/// Die Datei eines eigenen Samples — die im Ordner liegt, mit welcher Endung
-/// auch immer. Leer = kein gueltiger Name (`istEigenerName`), kein Ordner oder
-/// keine solche Datei.
+/// The file of a user sample — the one in the folder, whatever its
+/// extension. Empty = not a valid name (`isOwnName`), no folder or
+/// no such file.
 [[nodiscard]] QString ownSampleFile(const QString& name);
-/// Die eigenen Samples als `user:<name>`, nach Namen sortiert. Jedes Mal neu
-/// gelesen. Dateien mit einem Namen, den keine Schicht nennen kann, fehlen.
+/// The user samples as `user:<name>`, sorted by name. Read anew every
+/// time. Files with a name that no layer can use are left out.
 [[nodiscard]] QStringList ownSamples();
-/// Die Datei zu dem, was eine Schicht nennt: ein eigenes beim Namen, ein
-/// Klang des mitgelieferten Kits (`kit:kick`, seit Stufe 11c), ein
-/// mitgeliefertes Sample (`lib:<name>`, S123), sonst die Nennung selbst als
-/// Pfad. Leer = nichts genannt oder nicht gefunden.
+/// The file for what a layer refers to: a user sample by name, a
+/// sound of the bundled kit (`kit:kick`, since stage 11c), a
+/// bundled sample (`lib:<name>`, S123), otherwise the ref itself as a
+/// path. Empty = nothing given or not found.
 [[nodiscard]] QString sampleFile(const QString& soundRef);
-/// Wie ein Sample im Programm heisst: „table_knock" bzw. der Dateiname.
+/// What a sample is called in the program: "table_knock" or the file name.
 [[nodiscard]] QString sampleTitle(const QString& soundRef);
 
-/// Eine Tondatei zu den eigenen Samples kopieren (S2 a: „Copy the file to My
-/// samples"). Der Name entsteht aus dem Dateinamen (`eigenerName`); liegt
-/// unter ihm schon dieselbe Datei (gleicher Inhalt), wird sie genommen, bei
-/// anderem Inhalt bekommt die Kopie eine Zahl dahinter (`cello_2`).
-/// Leer = die Quelle fehlt, ihr Name ergibt keinen, oder das Schreiben
-/// gelang nicht; sonst die Nennung `user:<name>`.
+/// Copy an audio file to the user samples (S2 a: "Copy the file to My
+/// samples"). The name is derived from the file name (`ownName`); if
+/// the same file (same content) already exists under it, that one is taken; with
+/// different content the copy gets a number appended (`cello_2`).
+/// Empty = the source is missing, its name yields none, or writing
+/// failed; otherwise the ref `user:<name>`.
 [[nodiscard]] QString addToOwn(const QString& source);
-/// Ein eigenes Sample loeschen. false = es gab keins.
+/// Delete a user sample. false = there was none.
 bool deleteOwnSample(const QString& name);
 
-/// Was mit einer ueber „File..." gewaehlten Tondatei geschieht (Entscheid
-/// S2 a): gefragt wird, bis „Don't ask again" die Wahl merkt
-/// (`loop/sampleCopyChoice`); in den Settings laesst sie sich aendern.
+/// What happens to an audio file chosen via "File..." (decision
+/// S2 a): the user is asked until "Don't ask again" remembers the choice
+/// (`loop/sampleCopyChoice`); it can be changed in the Settings.
 enum class SampleCopy : int
 {
     Ask = 0,
-    Copy,  ///< zu den eigenen Samples, `user:<name>`
-    InPlace,     ///< die Datei bleibt, wo sie ist, und steht beim Pfad
+    Copy,  ///< to the user samples, `user:<name>`
+    InPlace,     ///< the file stays where it is and is given by its path
 };
 [[nodiscard]] SampleCopy sampleCopyChoice();
 void setSampleCopyChoice(SampleCopy choice);
 
-// --- die geladenen Daten ------------------------------------------------------
+// --- the loaded data ------------------------------------------------------
 
-/// In dieser Abtastrate werden Samples dekodiert und gemerkt.
+/// Samples are decoded and remembered at this sample rate.
 inline constexpr int kSampleRate = 48000;
 
-/// Die Daten eines Samples, wie sie dekodiert wurden.
+/// The data of a sample as it was decoded.
 struct SampleData
 {
-    int rate = 0;  ///< Abtastrate von `klang`
+    int rate = 0;  ///< Sample rate of `sound`
     Sound sound;   ///< Stereo
 };
 
-/// Die gemerkten Daten zu einer Nennung; nullptr = (noch) nicht geladen, oder
-/// die Datei hat sich seither geaendert — dann sind sie vergessen.
+/// The remembered data for a ref; nullptr = not loaded (yet), or
+/// the file has changed since — then the data is forgotten.
 [[nodiscard]] std::shared_ptr<const SampleData> sampleData(const QString& soundRef);
-/// Daten merken — wer dekodiert hat (`ladeKlaenge`), eine Aufnahme, ein Test.
-/// Leere Daten werden nicht gemerkt.
+/// Remember data — whoever decoded it (`loadSounds`), a recording, a test.
+/// Empty data is not remembered.
 void rememberSampleData(const QString& soundRef, int rate, std::vector<float> stereo);
-/// Vergessen: eines, oder mit leerer Nennung alle.
+/// Forget: one, or with an empty ref all of them.
 void forgetSampleData(const QString& soundRef = {});
 
 }  // namespace lumi::loop

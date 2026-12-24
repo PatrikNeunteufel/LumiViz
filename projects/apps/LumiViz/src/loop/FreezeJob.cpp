@@ -1,6 +1,6 @@
 /**
- * @file FreezeAuftrag.cpp
- * @brief Loop: Clips einfrieren ohne Oberflaeche (Stufe 30g)
+ * @file FreezeJob.cpp
+ * @brief Loop: freeze clips without the interface (stage 30g)
  */
 
 #include "loop/FreezeJob.hpp"
@@ -59,7 +59,7 @@ FreezeStatus FreezeJob::status() const
     status.share = m_share.load();
     {
         const std::lock_guard<std::mutex> support(m_lock);
-        // beim Laden der Toene: ihr Anteil bis zur Haelfte
+        // while loading the tones: their share up to one half
         if (m_tones != nullptr && m_tones->total() > 0)
             status.share = 0.5 * static_cast<double>(m_tones->doneCount()) / m_tones->total();
     }
@@ -90,12 +90,12 @@ void FreezeJob::work()
         const std::lock_guard<std::mutex> support(m_lock);
         m_result = std::move(result);
     }
-    m_finished.store(true);  // zuletzt: wer `beendet` sieht, findet das Ergebnis
+    m_finished.store(true);  // last: whoever sees `finished` finds the result
 }
 
 bool FreezeJob::freeze(const ClipPlace& place, FreezeResult& result)
 {
-    // die Auskunft ueber die Saiten lebt auf diesem Thread — nur er fragt sie
+    // the info about the strings lives on this thread — only this thread asks for it
     const InstrumentLookup strings = instrumentInfo();
     const QByteArray fingerprint = clipFingerprint(m_loop, place, m_rate, strings);
     const std::optional<Loop> version = clipVersion(m_loop, place, strings);
@@ -105,14 +105,14 @@ bool FreezeJob::freeze(const ClipPlace& place, FreezeResult& result)
         result.report << text("Clip not found: bar %1").arg(place.startBar + 1);
         return true;
     }
-    // schon da (gleiche Clips teilen eine Datei): nichts zu rechnen
+    // already there (identical clips share a file): nothing to compute
     if (QFileInfo(frozenFile(fingerprint)).isFile())
     {
         result.stored.push_back(place);
         return true;
     }
 
-    // --- die Toene: aus dem Speicher, sonst auf mehreren Kernen
+    // --- the tones: from the cache, otherwise on several CPU cores
     std::shared_ptr<const Sounds> sounds;
     {
         ToneJob tones(version->soundNames(strings), m_rate, m_decoder);
@@ -133,7 +133,7 @@ bool FreezeJob::freeze(const ClipPlace& place, FreezeResult& result)
             if (!result.report.contains(row)) result.report << row;
     }
 
-    // --- die Wellenform (F3 a) und die Datei
+    // --- the waveform (F3 a) and the file
     m_share.store(0.5);
     const Progress progress = [this](double share) {
         m_share.store(0.5 + 0.5 * share);

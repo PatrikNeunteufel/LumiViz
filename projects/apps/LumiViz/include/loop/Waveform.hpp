@@ -1,27 +1,27 @@
 /**
- * @file Wellenform.hpp
- * @brief Loop: ein Clip als Wellenform (docs/audio/Spielweisen_Konzept.md §4.4,
- *        Stufe 30a; Entscheide F3 a, WX1 a, WX3 a, WX4 a, WX5 a)
+ * @file Waveform.hpp
+ * @brief Loop: a clip as a waveform (docs/audio/Spielweisen_Konzept.md §4.4,
+ *        stage 30a; decisions F3 a, WX1 a, WX3 a, WX4 a, WX5 a)
  *
- * Zwei Rechnungen, beide ohne Engine und ohne Oberflaeche, beide durch den
- * `Klangerzeuger` selbst — derselbe Weg wie live:
+ * Two calculations, both without engine and without user interface, both through the
+ * `SoundGenerator` itself — the same path as live:
  *
- * - **Ein Clip im Loop-Panel** (F3 a): nur dieser Clip an seiner Stelle, ueber
- *   alle seine Wiederholungen, mit seinen Effekten und der Kurve am Clip — ohne
- *   Fader seines Kanals und ohne die Lautstaerke des Loops (beide wirken nach
- *   den Effekten, WX5 a, und bleiben live). Dahinter der **Nachklang**:
- *   ausklingende Toene, Hall, Echo. Damit dabei nichts zum Anfang umspringt
- *   (die Saitenplanung daempft sonst die letzten Toene mit den ersten), spielt
- *   die Rechnung einen Durchlauf, der laenger ist als der Nachklang.
- * - **Der ganze Loop im Loop-Panel** (WX7 a, WX9 a): wie das Panel ihn spielt, mit
- *   seinem Limiter — nahtlos oder mit Nachklang, ueber einen oder mehrere Durchlaeufe.
- * - **Ein Loop-Clip im Composer** (WX3 a): der Loop ab seinem Versatz ueber die
- *   Laenge des Clips, mit Fadern und Schaltern seiner Kanaele und seiner
- *   Lautstaerke — ohne Gain, Blenden und Pegelkurve des Composers, ohne Limiter
- *   und ohne Nachklang: die Datei endet, wo der Clip endet.
+ * - **A clip in the Loop panel** (F3 a): only this clip at its position, over
+ *   all its repeats, with its effects and the curve on the clip — without the
+ *   fader of its channel and without the volume of the loop (both act after
+ *   the effects, WX5 a, and stay live). After it the **tail**:
+ *   tones ringing out, reverb, echo. So that nothing wraps around to the start
+ *   (string planning would otherwise damp the last tones with the first), the
+ *   calculation plays a pass that is longer than the tail.
+ * - **The whole loop in the Loop panel** (WX7 a, WX9 a): as the panel plays it, with
+ *   its limiter — seamless or with tail, over one or several passes.
+ * - **A loop clip in the composer** (WX3 a): the loop from its offset over the
+ *   length of the clip, with faders and switches of its channels and its
+ *   volume — without gain, fades and level curve of the composer, without limiter
+ *   and without tail: the file ends where the clip ends.
  *
- * Die Klaenge reicht herein, wer ruft (etwa ueber einen `Tonauftrag`), in der
- * Reihenfolge von `klangNamen` der Fassung, die gerechnet wird.
+ * The sounds are passed in by the caller (for example via a `ToneJob`), in the
+ * order of `soundNames` of the version being computed.
  */
 #pragma once
 
@@ -40,75 +40,75 @@
 namespace lumi::loop
 {
 
-/// Der Nachklang endet, wenn die Summe so lange unter dieser Grenze bleibt — hoechstens
-/// so lange nach dem Ende des Clips (Stufe 30a, WX4 a; Werte von Claude gesetzt).
+/// The tail ends when the sum stays below this limit for this long — at most
+/// this long after the end of the clip (stage 30a, WX4 a; values chosen by Claude).
 inline constexpr double kTailSilenceDb = -96.0;
 inline constexpr int kTailSilenceMs = 500;
 inline constexpr int kTailMaxMs = 30000;
 
-/// Was `rechneClip` spielt: der Loop mit nur diesem Clip in seinem Kanal, Fader 0 dB,
-/// Lautstaerke 1, nur sein Muster — und ein Durchlauf, der fuer den laengsten Nachklang
-/// reicht (ein ausgeschalteter Kanal mit einem leeren Muster dahinter). Leer = den Clip
-/// oder sein Muster gibt es nicht. Seine `klangNamen(saiten)` sind die Klaenge, die
-/// `rechneClip` braucht. Nennt ein wirksamer Baustein des Clips einen Kanal als
-/// Steuersignal (Stufe 15l, `steuerQuellen`), kommt dieser Kanal ausgeschaltet mit — mit
-/// allen Clips an ihrer Stelle und ihren Mustern, hinter dem eigenen, in der Folge der
-/// Kanaele: er steuert, klingt aber nicht. Mit `saiten` (wie beim Planen, `instrumentAuskunft`) traegt der Clip die Toene
-/// seiner Saiten aus dem ganzen Loop (`LoopClip::saitenImLoop`, FZ8 a): er spielt allein dieselben Klaenge wie im Loop.
+/// What `computeClip` plays: the loop with only this clip in its channel, fader 0 dB,
+/// volume 1, only its pattern — and a pass that suffices for the longest tail
+/// (a channel switched off with an empty pattern after it). Empty = the clip
+/// or its pattern does not exist. Its `soundNames(strings)` are the sounds that
+/// `computeClip` needs. If an active effect block of the clip names a channel as
+/// control signal (stage 15l, `controlSources`), this channel is included, switched off — with
+/// all clips at their positions and their patterns, after the clip's own channel, in the order of the
+/// channels: it controls but does not sound. With `strings` (as in planning, `instrumentInfo`) the clip carries the tones
+/// of its strings from the whole loop (`LoopClip::stringsInLoop`, FZ8 a): alone it plays the same sounds as in the loop.
 [[nodiscard]] std::optional<Loop> clipVersion(const Loop& loop, ClipPlace place, const InstrumentLookup& strings);
 
-/// Ein gerechneter Clip.
+/// A computed clip.
 struct Waveform
 {
-    Sound sound;                        ///< Stereo, links und rechts im Wechsel
+    Sound sound;                        ///< Stereo, left and right alternating
     int rate = 0;
-    std::int64_t clipFrames = 0;        ///< bis zum Ende des Clips; dahinter der Nachklang
-    bool tailTruncated = false;      ///< nach `kNachklangHoechstensMs` noch nicht still
+    std::int64_t clipFrames = 0;        ///< up to the end of the clip; after it the tail
+    bool tailTruncated = false;      ///< not yet silent after `kTailMaxMs`
 };
 
-/// Fortschritt 0 … 1; false = abbrechen.
+/// Progress 0 … 1; false = cancel.
 using Progress = std::function<bool(double)>;
 
-/// Den Clip an `ort` rechnen (F3 a, siehe oben). `klaenge` gehoeren zu
-/// `clipFassung(loop, ort, saiten)->klangNamen(saiten)`. Leer = den Clip gibt es nicht, oder
-/// `fortschritt` hat abgebrochen.
+/// Compute the clip at `place` (F3 a, see above). `sounds` belong to
+/// `clipVersion(loop, place, strings)->soundNames(strings)`. Empty = the clip does not exist, or
+/// `progress` has cancelled.
 [[nodiscard]] std::optional<Waveform> computeClip(const Loop& loop, ClipPlace place, int rate,
                                                    std::shared_ptr<const Sounds> sounds, const InstrumentLookup& strings,
                                                    const Progress& progress = {});
 
-/// Wie der ganze Loop endet (WX9 a).
+/// How the whole loop ends (WX9 a).
 enum class LoopEnd
 {
-    Seamless,    ///< Durchlaeufe, wie sie ab dem zweiten klingen — wiederholbar ohne Luecke
-    Tail,  ///< aus der Stille, hinten klingt es aus
+    Seamless,    ///< Passes as they sound from the second one on — repeatable without a gap
+    Tail,  ///< starting from silence, ringing out at the end
 };
 
-/// Hoechstens so viele Durchlaeufe am Stueck (*Passes*, WX9 a).
+/// At most this many passes in one go (*Passes*, WX9 a).
 inline constexpr int kPassesMax = 64;
 
-/// Was `rechneLoop` mit Nachklang spielt: die Clips jedes Kanals `durchlaeufe`-mal
-/// hintereinander (die Saitenplanung laeuft so ueber die Durchlaeufe wie im Kreis),
-/// dahinter Platz fuer den laengsten Nachklang. Ohne Clips leer.
+/// What `computeLoop` plays with a tail: the clips of every channel `passes` times
+/// in a row (string planning thus runs across the passes as in a circle),
+/// after them room for the longest tail. Empty without clips.
 [[nodiscard]] std::optional<Loop> loopVersion(const Loop& loop, int passes);
 
-/// Die Klaenge, die `rechneLoop` braucht — je nach Ende andere (mit Nachklang die der
-/// `loopFassung`).
+/// The sounds that `computeLoop` needs — different ones depending on the end (with a tail those of
+/// `loopVersion`).
 [[nodiscard]] QStringList loopSoundNames(const Loop& loop, LoopEnd end, int passes, const InstrumentLookup& strings);
 
-/// Den ganzen Loop rechnen, wie das Loop-Panel ihn spielt (WX7 a, WX9 a): mit Fadern,
-/// Schaltern, Lautstaerke und — wenn er an ist — seinem Limiter. `Nahtlos`: ein Durchlauf
-/// vorweg fuer Effekte und Limiter, verworfen, dann `durchlaeufe` Durchlaeufe. `Nachklang`:
-/// ab der Stille, dahinter der Nachklang wie bei `rechneClip`; Effekte am Clip haben je
-/// Durchlauf ihr eigenes Gedaechtnis (ein Drive ueber den Nachklang des vorigen hinweg
-/// kann sich darum leicht von live unterscheiden). `clipFrames` = die Durchlaeufe.
-/// `klaenge` gehoeren zu `loopKlangNamen`.
+/// Compute the whole loop as the Loop panel plays it (WX7 a, WX9 a): with faders,
+/// switches, volume and — if it is on — its limiter. `Seamless`: one pass
+/// ahead for effects and limiter, discarded, then `passes` passes. `Tail`:
+/// from silence, after it the tail as in `computeClip`; effects on the clip have their own
+/// memory per pass (a drive across the tail of the previous one
+/// can therefore differ slightly from live). `clipFrames` = the passes.
+/// `sounds` belong to `loopSoundNames`.
 [[nodiscard]] std::optional<Waveform> computeLoop(const Loop& loop, LoopEnd end, int passes, int rate,
                                                    std::shared_ptr<const Sounds> sounds, const InstrumentLookup& strings,
                                                    const Progress& progress = {});
 
-/// Einen Loop-Clip des Composers rechnen (WX3 a): `loop` ab `versatzMs` ueber `laengeMs`,
-/// wie die Tonfuehrung ihn spielt (der Durchlauf wiederholt sich). `klaenge` gehoeren zu
-/// `loop.klangNamen(saiten)`. Leer = nichts zu rechnen, oder abgebrochen.
+/// Compute a loop clip of the composer (WX3 a): `loop` from `offsetMs` over `lengthMs`,
+/// as the audio routing plays it (the pass repeats). `sounds` belong to
+/// `loop.soundNames(strings)`. Empty = nothing to compute, or cancelled.
 [[nodiscard]] std::optional<Waveform> computeExcerpt(const Loop& loop, double offsetMs, double lengthMs, int rate,
                                                          std::shared_ptr<const Sounds> sounds,
                                                          const InstrumentLookup& strings, const Progress& progress = {});

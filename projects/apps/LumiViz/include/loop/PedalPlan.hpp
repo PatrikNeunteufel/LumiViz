@@ -1,39 +1,37 @@
 /**
- * @file Pedalplan.hpp
- * @brief Loop: wie lange Sustain und Sostenuto eine Note halten
- *        (docs/audio/Spielweisen_Konzept.md, Stufe 28b; Entscheide Patrik S140:
+ * @file PedalPlan.hpp
+ * @brief Loop: how long sustain and sostenuto hold a note
+ *        (docs/audio/Spielweisen_Konzept.md, stage 28b; decisions Patrik S140:
  *        SK5 a, SK6 a, SF7 a)
  *
- * Die Pedale verlaengern eine Note ueber ihr Ende hinaus — so wird ihr Ton
- * laenger gehalten und klingt erst danach aus. Gerechnet wird je **Vorkommen**
- * einer Note in einem Clip, denn wie lange sie haelt, haengt an der Stelle im
- * Clip (SK5 a):
+ * The pedals extend a note beyond its end — so its tone is held longer and only
+ * decays afterwards. The calculation is done per **occurrence** of a note in a
+ * clip, because how long it holds depends on the position in the clip (SK5 a):
  *
- * - Die Spur wird wie das Muster gelesen, Durchlauf fuer Durchlauf. Vor dem
- *   ersten Punkt eines Durchlaufs ist das Pedal oben — an der Naht haelt es nur,
- *   wenn die Spur dort einen Punkt traegt, der gedrueckt ist.
- * - Am letzten Ende des Clips gilt das Pedal als losgelassen.
- * - Eine Synth-Schicht liest beide Pedale als Schalter (SK6 a): ab
- *   `kPedalSchwelle` gedrueckt. An einem Instrument, dessen Kern den Daempfer
- *   rechnet (`InstrumentAuskunft::daempfer`, die Hammer-Saite), ist Sustain seit
- *   S306 stufenlos (HP7-3 a): steht es unter einer klingenden Note dazwischen,
- *   traegt der Ton den Verlauf des Daempfers (`daempferVerlauf`). Sostenuto
- *   schaltet ueberall.
- * - **Sustain** haelt eine Note, deren Ende bei gedruecktem Pedal liegt, bis es
- *   losgelassen wird. **Sostenuto** haelt nur die Noten, die beim Treten schon
- *   angeschlagen und noch nicht zu Ende sind (eine im selben Moment
- *   angeschlagene zaehlt mit), bis es losgelassen wird.
- * - Schlaegt dieselbe Tonhoehe im Clip neu an, endet der gehaltene Ton dort
- *   (von Claude gesetzt: eine Taste hat eine Saite — der neue Anschlag nimmt den
- *   gehaltenen Ton ab, wie im Rechenkern derselbe Ton sich selbst abschneidet).
+ * - The lane is read like the pattern, pass by pass. Before the first point of a
+ *   pass the pedal is up — at the seam it only holds if the lane has a point
+ *   there that is pressed.
+ * - At the very end of the clip the pedal counts as released.
+ * - A synth layer reads both pedals as switches (SK6 a): pressed from
+ *   `kPedalThreshold` on. On an instrument whose core computes the damper
+ *   (`InstrumentInfo::damper`, the hammer string), sustain has been continuous
+ *   since S306 (HP7-3 a): if it is partly pressed while a note
+ *   sounds, the tone carries the contour of the damper (`damperContour`).
+ *   Sostenuto is a switch everywhere.
+ * - **Sustain** holds a note whose end lies within a pressed pedal until the
+ *   pedal is released. **Sostenuto** only holds the notes that have already
+ *   started and not yet ended when it is pressed (one that starts at the same
+ *   moment counts too), until it is released.
+ * - If the same pitch is struck again in the clip, the held tone ends there
+ *   (set by Claude: a key has one string — the new stroke takes over the held
+ *   tone, just as the same tone cuts itself off in the compute core).
  *
- * Seit GS-5-5 (GS14 a): an der Harfe haelt *Let ring* eine Note bis zum naechsten
- * Zupf derselben Saite (unter dem Diagramm der Pedal-Spuren, dieselbe Regel wie
- * der Kern) oder bis zum Wechsel ihres Pedals (`harfeKlingtBis`).
+ * Since GS-5-5 (GS14 a): on the harp *Let ring* holds a note until the next pluck
+ * of the same string (under the diagram of the pedal lanes, the same rule as the
+ * core) or until its pedal changes (`harpPlaysUntil`).
  *
- * Ein Muster ohne Punkte auf den Pedalen bleibt, wie es war: seine Toene
- * heissen wie bis Stufe 27 (`tonKlang` mit `notenMs`). Kein Qt-Widget, keine
- * Audio-Engine.
+ * A pattern without points on the pedals stays as it was: its tones are named as
+ * up to stage 27 (`toneSound` with `noteMs`). No Qt widget, no audio engine.
  */
 #pragma once
 
@@ -48,25 +46,24 @@
 namespace lumi::loop
 {
 
-/// Ab hier gilt ein Pedal an einer Synth-Schicht als gedrueckt (SK6 a).
+/// From here on a pedal counts as pressed on a synth layer (SK6 a).
 inline constexpr double kPedalThreshold = 0.5;
 
-/// Traegt das Muster einen Punkt auf Sustain oder Sostenuto?
+/// Does the pattern have a point on sustain or sostenuto?
 [[nodiscard]] bool hasPedal(const Pattern& pattern);
 
-/// Bis wohin die Note `note` in der Wiederholung `runde` eines Clips mit
-/// `wiederholungen` Wiederholungen klingt, in Schritten ab dem Anfang des Clips:
-/// ihr Ende — oder spaeter, wenn ein Pedal sie haelt. Nie hinter dem Ende des
-/// Clips, nie hinter dem naechsten Anschlag derselben Tonhoehe darin.
+/// How far the note `note` sounds in the repeat `round` of a clip with `repeats` repeats, in steps from the start of
+/// the clip: its end — or later if a pedal holds it. Never beyond the end of the clip, never beyond the next onset of
+/// the same pitch in it.
 [[nodiscard]] double heldUntil(const Loop& loop, const Pattern& pattern, int repeats, int round, std::size_t note);
 
-/// 31e-2 (UF8 a): die Strecken eines Clips mit `wiederholungen` Wiederholungen, in denen das Sustain-Pedal getreten ist —
-/// [von, bis) in Schritten ab dem Anfang des Clips, wie `gehaltenBis` es liest (vor dem ersten Punkt oben, am Ende des
-/// Clips losgelassen). Ohne Spur leer.
+/// 31e-2 (UF8 a): the stretches of a clip with `repeats` repeats in which the sustain pedal is pressed — [from, to) in
+/// steps from the start of the clip, as `heldUntil` reads it (up before the first point, released at the end of the
+/// clip). Empty without a lane.
 [[nodiscard]] std::vector<std::pair<double, double>> sustainPressed(const Loop& loop, const Pattern& pattern, int repeats);
 
-/// S306 (HP7-4 a): eine Strecke [von, bis) des Clips in Schritten, in der das Sustain-Pedal auf einer Stufe des Daempfers
-/// steht (1 … `kern::kDaempferStufen`, diese = ganz getreten).
+/// S306 (HP7-4 a): a stretch [from, to) of the clip in steps in which the sustain pedal is on one damper step
+/// (1 … `core::kDamperSteps`, the latter = fully pressed).
 struct SustainStretch
 {
     double from = 0.0;
@@ -75,221 +72,219 @@ struct SustainStretch
 
     [[nodiscard]] bool operator==(const SustainStretch&) const = default;
 };
-/// Die Strecken mit einer Stufe ueber 0, an jedem Wechsel der Stufe geteilt; eine Rampe wechselt, wo sie eine halbe Stufe
-/// kreuzt. Eine Spur, die nur zwischen 0 und 1 springt, gibt die Strecken aus `sustainGetreten`.
+/// The stretches with a step above 0, divided at every change of the step; a ramp changes where it crosses half a step. A
+/// lane that only jumps between 0 and 1 gives the stretches from `sustainPressed`.
 [[nodiscard]] std::vector<SustainStretch> sustainSteps(const Loop& loop, const Pattern& pattern, int repeats);
-/// S306 (HP7-3 a): der Verlauf des Daempfers ueber den Ton dieses Vorkommens — der erste Punkt am Loslassen der Taste (das
-/// Ende der Note oder was Sostenuto haelt), dann jeder Wechsel der Stufe, in ms ab dem Anschlag, Werte Stufe /
-/// `kern::kDaempferStufen`; Stufe 0 am naechsten Anschlag derselben Tonhoehe und am Ende des Clips. Nur so weit, wie die Taste
-/// noch klingt (`DaempferAuskunft::gesetz`, −60 dB). Leer, wenn der Daempfer dort nur ganz an oder ganz frei steht — dann haelt
-/// das Pedal wie bisher (`gehaltenMs`) —, die Taste keinen hat oder das Muster kein Sustain.
+/// S306 (HP7-3 a): the contour of the damper over the tone of this occurrence — the first point at the release of the
+/// key (the end of the note or what sostenuto holds), then every change of the step, in ms from the onset, values step /
+/// `core::kDamperSteps`; step 0 at the next onset of the same pitch and at the end of the clip. Only as far as the key
+/// still sounds (`DamperInfo::law`, −60 dB). Empty if the damper is only fully on or fully free there — then the pedal
+/// holds as before (`heldMs`) —, if the key has none or the pattern has no sustain.
 [[nodiscard]] std::vector<SwitchPoint> damperContour(const Loop& loop, const Pattern& pattern, int repeats, int round,
                                                          std::size_t note, const DamperInfo& damper, int startBar = 0);
 
-/// Die Dauer der Note in Millisekunden, gerundet, an ihrer Stelle `anschlag` im Clip (SPT-3):
-/// ohne Tempo-Spur genau `Loop::notenMs`.
+/// The duration of the note in milliseconds, rounded, at its position `stroke` in the clip (SPT-3): without a tempo lane
+/// exactly `Loop::noteMs`.
 [[nodiscard]] int noteMsAt(const TimeInClip& time, const Note& note, double stroke);
 
-/// 34m-10f-2 (AZ1 a): die Dauer `dauerMs` des Vorkommens `runde` der Note nach den Atemzeichen des Musters
-/// (`Zeitspuren::atem`, `schritte` = Laenge des Musters in Schritten): klingt die Note bis in den Atem vor einem Zeichen, das
-/// nach ihrem Anschlag liegt (in dieser oder der naechsten Wiederholung), endet sie um seine Dauer vor ihm, hoechstens auf
-/// `kAtemNoteMinMs` gekuerzt; nie laenger als `dauerMs`. Ohne Atemzeichen genau `dauerMs`.
+/// 34m-10f-2 (AZ1 a): the duration `durationMs` of the occurrence `round` of the note according to the breath marks of the
+/// pattern (`TimeLanes::breath`, `steps` = length of the pattern in steps): if the note sounds into the breath before a
+/// mark that lies after its onset (in this or the next repeat), it ends before the mark by the duration of the breath,
+/// shortened to no less than `kBreathNoteMinMs`; never longer than `durationMs`. Without breath marks exactly `durationMs`.
 [[nodiscard]] int breathMs(const TimeInClip& time, const Pattern& pattern, double steps, int round, const Note& note, int durationMs);
-/// … mit der Dauer der Note (`notenMsAn`): die Dauer ohne Pedal, wie sie jede Planung nimmt.
+/// … with the duration of the note (`noteMsAt`): the duration without a pedal, as every planning uses it.
 [[nodiscard]] int noteMsWithBreath(const TimeInClip& time, const Pattern& pattern, double steps, int round, const Note& note);
 
-/// Wie lange der Ton dieses Vorkommens gehalten wird, in Millisekunden: ohne
-/// Pedal die Dauer der Note (`notenMsAn`), sonst die Zeit vom Anschlag bis `gehaltenBis`.
-/// `startTakt` ist der Anfang des Clips im Arrangement — mit der Tempo-Spur haengt die Zeit
-/// an der Stelle (SPT-3, TP1-5 a); ohne Spur wirkt er nicht. Gilt fuer alle Funktionen hier
-/// mit `startTakt`.
+/// How long the tone of this occurrence is held, in milliseconds: without a pedal the duration of the note (`noteMsAt`),
+/// otherwise the time from the onset to `heldUntil`. `startBar` is the start of the clip in the arrangement — with the
+/// tempo lane the time depends on the position (SPT-3, TP1-5 a); without a lane it has no effect. Applies to all
+/// functions here with `startBar`.
 [[nodiscard]] int heldMs(const Loop& loop, const Pattern& pattern, int repeats, int round, std::size_t note,
                              int startBar = 0);
 
-/// Rechnet das Muster seine Toene je Vorkommen (Pedal, Pitch, Vibrato oder seit GS-5-1 ein
-/// Schalter tragen Punkte)? Sonst heissen sie wie bis Stufe 27, je Tonhoehe und Dauer einer.
+/// Does the pattern compute its tones per occurrence (pedal, pitch, vibrato or, since GS-5-1, a switch have points)?
+/// Otherwise they are named as up to stage 27, one per pitch and duration.
 [[nodiscard]] bool playsPerOccurrence(const Pattern& pattern);
 
-/// Die Werte der Schalter am Anfang der Note `note` (GS-5-1, GS12 a): je Schalter-Spur des Musters,
-/// deren Name `schalter` nennt und die Punkte traegt, der Wert der Stufe dort (`stufeBei`), in den
-/// Bereich des Schalters gelegt, ganzzahlig gerundet, wo er es ist. Vor dem ersten Punkt kein Wert —
-/// dort gilt die Vorgabe des Instruments. Gelesen im Muster, also in jedem Durchlauf gleich.
-/// Geordnet wie `richteKernSpuren`; ohne Spuren leer.
+/// The values of the switches at the start of the note `note` (GS-5-1, GS12 a): per switch lane of the pattern whose
+/// name is given by `switchControl` and which has points, the value of the step there (`levelAt`), put into the range
+/// of the switch, rounded to an integer where it is one. No value before the first point — the default of the
+/// instrument applies there. Read in the pattern, hence the same in every pass. Ordered like `sanitizeCoreLanes`; empty
+/// without lanes.
 [[nodiscard]] std::vector<CoreLaneValue> switchesAtOnset(const Pattern& pattern, std::size_t note,
                                                            const std::vector<CoreSwitch>& switchControl);
 
-/// Hat ein Instrument mit diesen Schaltern zwei Manuale (S304, 31g, RG2 a: das Cembalo mit seiner Koppel)? Dann traegt die
-/// Note mit `kOberesManual` das obere.
+/// Does an instrument with these switches have two manuals (S304, 31g, RG2 a: the harpsichord with its coupler)? Then
+/// the note with `kUpperManual` is on the upper one.
 [[nodiscard]] bool hasManuals(const std::vector<CoreSwitch>& switchControl);
-/// Zupft an der Note `note` wenigstens ein Register ihres Manuals (RG1 a: kein Register an = stumm)? Unten *8' back* und *4'*,
-/// mit Koppel auch *8' front*; oben nur *8' front*. Ohne zwei Manuale immer.
+/// Does at least one register of its manual pluck at the note `note` (RG1 a: no register on = silent)? Lower: *8' back* and
+/// *4'*, with the coupler also *8' front*; upper: only *8' front*. Always without two manuals.
 [[nodiscard]] bool registerIsPlaying(const Pattern& pattern, std::size_t note, const std::vector<CoreSwitch>& switchControl);
 
-/// Der Ton dieses Vorkommens eines Instruments ohne Saiten (Stufe 28c-1b): Dauer nach
-/// den Pedalen (`gehaltenMs`), dazu die Spuren Pitch und Vibrato ueber ihm — in ms ab
-/// dem Anschlag, ueber die Naht in die naechste Wiederholung, hinter dem Ende des Clips
-/// der Wert dort. Gelesen bis zum Ende der gehaltenen Note; im Ausklang gilt der letzte
-/// Wert (von Claude gesetzt). Eine Spur Pitch, die ueberall 0 ist, faellt weg — der Ton
-/// heisst dann wie ohne sie. Mit `hammer` (das Instrument traegt eine Hammer-Saite,
-/// `InstrumentAuskunft::hammer`) traegt er die Anschlagstufe der Note (HK2 a,
-/// `anschlagStufe`); ohne bleibt sie 0.
+/// The tone of this occurrence of an instrument without strings (stage 28c-1b): duration according to the pedals
+/// (`heldMs`), plus the Pitch and Vibrato lanes over it — in ms from the onset, across the seam into the next repeat,
+/// beyond the end of the clip the value there. Read up to the end of the held note; in the release tail the last value
+/// applies (set by Claude). A Pitch lane that is 0 everywhere is dropped — the tone is then named as without it. With
+/// `hammer` (the instrument has a hammer string, `InstrumentInfo::hammer`) it carries the velocity level of the note
+/// (HK2 a, `velocityLevel`); without it stays 0.
 [[nodiscard]] ToneSpec toneInClip(const Loop& loop, const Pattern& pattern, int repeats, int round, std::size_t note,
                                   bool hammer = false, int startBar = 0);
-/// Wie oben mit der ganzen Auskunft (GS-5-1): Stufe nach `auskunft.stufeImNamen`, dazu die
-/// Schalter am Anschlag als feste Werte der Spuren des Kerns (`schalterAmAnschlag`); seit GS-5-4 der Teilton
-/// (`teiltonDerNote`).
+/// As above with the whole info (GS-5-1): step according to `info.velocityLevelInName`, plus the switches at the onset
+/// as fixed values of the lanes of the core (`switchesAtOnset`); since GS-5-4 the partial (`partialOfNote`).
 [[nodiscard]] ToneSpec toneInClip(const Loop& loop, const Pattern& pattern, int repeats, int round, std::size_t note,
                                   const InstrumentInfo& info, int startBar = 0);
-/// Seit GS-5-4 (GS13 a): der Teilton des Tons einer Note ohne Saitenplan — 2 bei *Harmonic* an einem Kern, der das
-/// Flageolett ohne Saitensatz spielt (`InstrumentAuskunft::harfe`), sonst 1.
+/// Since GS-5-4 (GS13 a): the partial of the tone of a note without a string plan — 2 for *Harmonic* on a core that
+/// plays the flageolet without a string set (`InstrumentInfo::harp`), otherwise 1.
 [[nodiscard]] int partialOfNote(const Note& note, const InstrumentInfo& info);
-/// Wie oben, mit der Auskunft: seit GS-5-5 (GS14 a) auch an der Harfe mit einer Note *Let ring* (ihr Ende haengt an den
-/// Noten danach).
+/// As above, with the info: since GS-5-5 (GS14 a) also on the harp with a *Let ring* note (its end depends on the notes
+/// after it).
 [[nodiscard]] bool playsPerOccurrence(const Pattern& pattern, const InstrumentInfo& info);
-/// GS-5-5 (GS14 a): das Diagramm der Harfe an `stelle` (Schritte im Muster) — je Pedal die Stufe seiner Schalter-Spur
-/// (`pedalC` … `pedalB`, gerundet auf −1 … 1), vor ihrem ersten Punkt die Tafel; wie `schalterAmAnschlag`.
+/// GS-5-5 (GS14 a): the diagram of the harp at `position` (steps in the pattern) — per pedal the step of its switch lane
+/// (`pedalC` … `pedalB`, rounded to −1 … 1), before its first point the table; like `switchesAtOnset`.
 [[nodiscard]] std::array<int, 7> harpDiagramAt(const Pattern& pattern, double position, const HarpInfo& harp);
-/// GS-5-5: die Saite (ihr Stammton), die die Note `note` unter dem Diagramm an ihrem Anfang zupft — mit *Harmonic* die
-/// Saite eine Oktave tiefer (GS13 a); dieselbe Regel wie der Kern (`kern::zupf::gespielterStamm`). −1 ohne Note.
+/// GS-5-5: the string (its natural note) that the note `note` plucks under the diagram at its start — with *Harmonic* the
+/// string an octave lower (GS13 a); the same rule as the core (`core::pluck::playedNaturalNote`). −1 without a note.
 [[nodiscard]] int harpStringOfNote(const Pattern& pattern, std::size_t note, const HarpInfo& harp);
-/// GS-5-5 (GS14 a): bis wohin eine Note mit *Let ring* an der Harfe klingt (Schritte ab dem Anfang des Clips): bis zum
-/// naechsten Anschlag derselben Saite oder zum naechsten Wechsel ihres Pedals; nach dem letzten im Clip zaehlt der
-/// naechste Durchlauf (wie der Saitenplan, S-W6 a). −1 ohne *Let ring*.
+/// GS-5-5 (GS14 a): how far a note with *Let ring* sounds on the harp (steps from the start of the clip): until the next
+/// stroke of the same string or the next change of its pedal; after the last one in the clip the next pass counts (like the
+/// string plan, S-W6 a). −1 without *Let ring*.
 [[nodiscard]] double harpPlaysUntil(const Loop& loop, const Pattern& pattern, int repeats, int round, std::size_t note,
                                     const HarpInfo& harp);
-/// S259: dasselbe fuer alle Noten eines Clips in einem Durchgang (Index `runde · Noten + note`; −1 ohne *Let ring*) — die
-/// Saite jeder Note einmal, je Saite und Pedal sortierte Listen; O(n log n) statt quadratisch.
+/// S259: the same for all notes of a clip in one pass (index `round · Noten + note`; −1 without *Let ring*) — the string of
+/// each note once, sorted lists per string and pedal; O(n log n) instead of quadratic.
 [[nodiscard]] std::vector<double> harpPlaysUntilAll(const Loop& loop, const Pattern& pattern, int repeats,
                                                      const HarpInfo& harp);
-/// S259: die Enden fuer `tonImClip` einmal je Clip — leer ohne Harfe; wer ueber alle Noten eines Clips laeuft (`plane`,
-/// `Loop::klangNamen`), rechnet sie vorher und gibt sie mit.
+/// S259: the ends for `toneInClip` once per clip — empty without a harp; whoever runs over all notes of a clip (`plane`,
+/// `Loop::soundNames`) computes them beforehand and passes them along.
 [[nodiscard]] std::vector<double> harpEndsInClip(const Loop& loop, const Pattern& pattern, int repeats,
                                                     const InstrumentInfo& info);
-/// Wie `tonImClip` mit Auskunft, mit den Enden aus `harfenEndenImClip` desselben Clips. Seit 34m-10d-1 (SA1 a) traegt der
-/// Ton eines Instruments mit Zufall je Vorkommen (`InstrumentAuskunft::zufallJeVorkommen`) die Saat aus dem Grund `grund` des
-/// Clips (`saatGrundVon`), der Wiederholung und der Note (`saatImClip`).
-/// Seit 34m-10f-3 (LV1 a) mit `lunge` aus `lungeImClip` desselben Clips: ein Vorkommen mit 0 bleibt stumm (`dauerMs` 0 — wer
-/// plant, laesst den Ton weg), eines mit > 0 endet nach so vielen ms; `nullptr` oder leer = ohne Lunge.
-/// Seit 34m-10f-5 (ST1 a) mit *Spread* am Muster und Streuung am Instrument (`InstrumentAuskunft::streuung`) der Versatz
-/// `intonationImClip` dieses Vorkommens auf der Linie des Kerns: zu ihren Punkten bzw. ihrem Wert am Anschlag dazu, ohne
-/// Punkte als Wert am Anschlag (Vorgabe plus Versatz), in den Grenzen der Linie.
+/// Like `toneInClip` with info, with the ends from `harpEndsInClip` of the same clip. Since 34m-10d-1 (SA1 a) the tone
+/// of an instrument with randomness per occurrence (`InstrumentInfo::randomPerOccurrence`) carries the seed from the
+/// base `reason` of the clip (`seedBaseOf`), the repeat and the note (`seedInClip`).
+/// Since 34m-10f-3 (LV1 a) with `lungs` from `lungsInClip` of the same clip: an occurrence with 0 stays silent
+/// (`durationMs` 0 — whoever plans leaves the tone out), one with > 0 ends after that many ms; `nullptr` or empty =
+/// without lungs. Since 34m-10f-5 (ST1 a) with *Spread* on the pattern and spread on the instrument
+/// (`InstrumentInfo::spread`) the offset `intonationImClip` of this occurrence on the line of the core: added to its
+/// points or its value at the onset, without points as the value at the onset (default plus offset), within the limits
+/// of the line.
 [[nodiscard]] ToneSpec toneInClip(const Loop& loop, const Pattern& pattern, int repeats, int round, std::size_t note,
                                   const InstrumentInfo& info, const std::vector<double>& harpEnds,
                                   int startBar = 0, std::uint32_t reason = 0, const std::vector<int>* lungs = nullptr);
-/// 34m-10h-3 (BH1 a): die Bindungen eines Musters an einem Instrument, das geblasene Noten bindet (`InstrumentAuskunft::bindet`)
-/// — je Note die Nummer der vorigen, an die sie gebunden ist, sonst −1; leer, wenn das Instrument nicht bindet oder keine Note
-/// *Legato*, *Slide* oder *Soft tongue* traegt. Die vorige ist die juengste Note derselben Stimme, die vor ihr anschlaegt
-/// (mehrere zugleich: die naechste in der Tonhoehe) und noch keine Nachfolgerin hat. Nicht gebunden wird nach einer Pause von
-/// wenigstens einem Schritt (eine kleinere Luecke ist ein gekuerztes Ende, N1 a), ueber ein Atemzeichen hinweg, nach *Fall* oder
-/// *Doit* und an einer Taste, die nicht klingt; ueber die Naht einer Wiederholung nie.
+/// 34m-10h-3 (BH1 a): the slurs of a pattern on an instrument that slurs blown notes (`InstrumentInfo::slurs`) — per
+/// note the index of the previous one it is slurred to, otherwise −1; empty if the instrument does not slur or no note
+/// carries *Legato*, *Slide* or *Soft tongue*. The previous one is the most recent note of the same voice that starts
+/// before it (several at once: the nearest in pitch) and does not have a successor yet. No slur is made after a rest of
+/// at least one step (a smaller gap is a shortened end, N1 a), across a breath mark, after *Fall* or *Doit* and on a
+/// key that does not sound; never across the seam of a repeat.
 [[nodiscard]] std::vector<int> slursInPattern(const Loop& loop, const Pattern& pattern, const InstrumentInfo& info);
-/// 34m-10h-4 (XB2 a): warum eine Note mit *Legato*, *Slide* oder *Soft tongue* nicht bindet — der Editor zeigt es als rotes „!".
+/// 34m-10h-4 (XB2 a): why a note with *Legato*, *Slide* or *Soft tongue* does not slur — the editor shows it as a red "!".
 enum class SlurObstacle : int
 {
-    Nothing = 0,   ///< sie bindet, oder sie will nicht binden
-    NoPrevious,  ///< vor ihr schlaegt keine Note ihrer Stimme an (oder die vorige hat schon eine Nachfolgerin)
-    Muted,        ///< ihre eigene Taste klingt an diesem Instrument nicht
-    PreviousMuted,  ///< die Taste der vorigen klingt nicht
-    EndGesture,     ///< die vorige endet mit *Fall* oder *Doit*
-    Pause,        ///< davor liegt eine Pause von wenigstens einem Schritt
-    Breath,         ///< dazwischen steht ein Atemzeichen
+    Nothing = 0,   ///< it slurs, or it does not want to slur
+    NoPrevious,  ///< no note of its voice starts before it (or the previous one already has a successor)
+    Muted,        ///< its own key does not sound on this instrument
+    PreviousMuted,  ///< the key of the previous one does not sound
+    EndGesture,     ///< the previous one ends with *Fall* or *Doit*
+    Pause,        ///< there is a rest of at least one step before it
+    Breath,         ///< there is a breath mark in between
 };
 struct Slurs
 {
-    std::vector<int> previous;                     ///< je Note wie `bindungenImMuster`
-    std::vector<SlurObstacle> obstacle;    ///< je Note, warum sie trotz Artikulation nicht bindet
+    std::vector<int> previous;                     ///< per note like `slursInPattern`
+    std::vector<SlurObstacle> obstacle;    ///< per note, why it does not slur despite its articulation
 };
-/// `bindungenImMuster` mit dem Grund je Note; beide leer, wenn das Instrument nicht bindet oder keine Note binden will.
+/// `slursInPattern` with the reason per note; both empty if the instrument does not slur or no note wants to slur.
 [[nodiscard]] Slurs slursWithReason(const Loop& loop, const Pattern& pattern, const InstrumentInfo& info);
-/// 34m-10h-3: hoechstens so lang wird ein Ton aus gebundenen Noten (s) — laengere Ketten setzen an der naechsten Note neu an
-/// (ein Ton rechnet hoechstens `kTonMaxSekunden`, der Ausklang eingerechnet; von Claude gesetzt).
+/// 34m-10h-3: the maximum length of a tone made of slurred notes (s) — longer chains start anew at the next note (a tone
+/// computes at most `kToneMaxSeconds`, release tail included; set by Claude).
 inline constexpr double kChainMaxS = 26.0;
-/// 34m-10h-3: die Toene eines Vorkommens an einem Instrument ohne Saiten. Ohne Bindung der Ton aus `tonImClip` (keiner ohne
-/// Vorrat). Mit Bindung traegt der Kopf die Kette (`TonAngabe::verlauf`: je Glied Zeit, Taste, Art, Stufe und Growl): Dauer bis
-/// zum Ende der letzten Note, Spuren ueber die ganze Kette, *Fall* und *Doit* der letzten, der Versatz der Intonation je Note
-/// als Stufen auf der Linie des Kerns, die Saat des Kopfes; endet der Vorrat der Lunge in einer Note, endet die Kette dort. Ein
-/// Glied hat keinen eigenen Ton — ausser an einem Instrument mit Schichten, die der Kette nicht folgen: die spielen je Note
-/// (`TonTeil::Eigen`).
+/// 34m-10h-3: the tones of an occurrence on an instrument without strings. Without a slur the tone from `toneInClip` (none
+/// without air supply). With a slur the head carries the chain (`ToneSpec::contour`: per link time, key, kind, level and
+/// growl): duration up to the end of the last note, lanes over the whole chain, *Fall* and *Doit* of the last one, the
+/// intonation offset per note as steps on the line of the core, the seed of the head; if the air supply of the lungs ends
+/// within a note, the chain ends there. A link has no tone of its own — except on an instrument with layers that do not
+/// follow the chain: these play per note (`TonePart::Own`).
 [[nodiscard]] std::vector<ToneSpec> tonesInClip(const Loop& loop, const Pattern& pattern, int repeats, int round, std::size_t note,
                                                  const InstrumentInfo& info, const std::vector<double>& harpEnds, int startBar,
                                                  std::uint32_t reason, const std::vector<int>& lungs, const std::vector<int>& slurs,
                                                  const LoopClip* clip = nullptr);
-/// XB1 a (S296): nimmt ein Instrument die Expression im Ton (eine Schicht mit dauernder Anregung, `InstrumentAuskunft::
-/// schalterUeberDieZeit`, und keine Saiten)? Dann traegt sie der Ton (`toeneImClip` mit `clip`: die Spur des Musters und die Kurve
-/// am Clip, gelesen bis zum Ende der gehaltenen Note), und `plane` legt keinen Pegel mehr dahinter.
+/// XB1 a (S296): does an instrument take the expression within the tone (a layer with sustained excitation,
+/// `InstrumentInfo:: switchesOverTime`, and no strings)? Then the tone carries it (`tonesInClip` with `clip`: the lane
+/// of the pattern and the curve of the clip, read up to the end of the held note), and `plane` no longer puts a level
+/// behind it.
 [[nodiscard]] bool expressionInTone(const InstrumentInfo& info);
-/// … und traegt dieses Muster in irgendeinem Clip eine (Spur oder Kurve)? Dann heissen seine Toene je Vorkommen.
+/// … and does this pattern have one (lane or curve) in any clip? Then its tones are named per occurrence.
 [[nodiscard]] bool playsExpressionInTone(const Loop& loop, const Pattern& pattern, const InstrumentInfo& info);
-/// 34m-10f-3 (LV1 a): die Lunge eines Clips — je Vorkommen (Index `runde · Noten + note`) −1 (klingt, wie geplant), 0
-/// (stumm: kein Vorrat) oder die Zeit in ms, nach der der Vorrat leer ist und der Ton endet. Leer, wenn das Muster keine
-/// Lunge an hat oder das Instrument nicht atmet (`InstrumentAuskunft::fluss`). Der Vorrat beginnt voll mit dem Clip, sinkt
-/// je Note mit dem Fluss (Taste, Stufe der Note, Faktor Expression von Muster und Clip × Atem-Linie, alle 10 ms) und fuellt
-/// sich vor einer Note, vor der der Spieler einatmet: an den Atemzeichen seit dem Anschlag der vorigen um ihre Menge
-/// (34m-10f-8, EA1 a: Summe der Mengen × Vorrat, hoechstens voll), ohne Zeichen nach einer Luecke von wenigstens
-/// `kLueckeAtemS` ganz; zwischen gebundenen Noten atmet er nicht (34m-10h-3). Noten, die sich ueberlappen, zehren je fuer sich (das Blech spielt einstimmig).
+/// 34m-10f-3 (LV1 a): the lungs of a clip — per occurrence (index `round · Noten + note`) −1 (sounds as planned), 0
+/// (silent: no air supply) or the time in ms after which the supply is empty and the tone ends. Empty if the pattern
+/// has no lungs switched on or the instrument does not breathe (`InstrumentInfo::flow`). The supply starts full with
+/// the clip, drops per note with the flow (key, level of the note, expression factor of pattern and clip × breath line,
+/// every 10 ms) and fills up before a note that the player breathes in before: at the breath marks since the onset of
+/// the previous one by their amount (34m-10f-8, EA1 a: sum of the amounts × supply, at most full), without a mark
+/// completely after a gap of at least `kBreathGapS`; between slurred notes he does not breathe (34m-10h-3). Notes that
+/// overlap each draw on it separately (brass plays monophonically).
 [[nodiscard]] std::vector<int> lungsInClip(const Loop& loop, const Pattern& pattern, const LoopClip& clip,
                                            const InstrumentInfo& info);
-/// … der Vorrat in Litern ueber die Zeit fuer die Anzeige (34m-10f-6): je Vorkommen der Vorrat am Anschlag und am Ende des
-/// Tons; leer wie `lungeImClip`.
+/// … the air supply in litres over time for the display (34m-10f-6): per occurrence the supply at the onset and at the
+/// end of the tone; empty like `lungsInClip`.
 struct LungsState
 {
-    double onsetMs = 0.0;  ///< ab dem Anfang des Clips
-    double endMs = 0.0;      ///< so lange klingt der Ton (0 = stumm)
-    double previous = 0.0;      ///< Liter am Anschlag (nach dem Einatmen)
-    double after = 0.0;     ///< Liter am Ende des Tons
-    double durationMs = 0.0;     ///< 34m-10f-4: so lange waere der Ton ohne Lunge (gehalten, mit Atemzeichen)
-    bool inhaled = false;  ///< 34m-10f-4: vor dieser Note fuellte sich der Vorrat (die erste Note: ja)
-    /// 34m-10f-8 (EA1 a): das Einatmen vor dieser Note als Rampe von `einVonMs` bis `einBisMs` (ab dem Anfang des Clips) — an
-    /// Atemzeichen ueber ihre Dauer (nicht vor dem Ende der Note davor) bis zum letzten Zeichen; an einer Luecke ohne Zeichen
-    /// und ohne Einatmen beide am Anschlag (ein Sprung)
+    double onsetMs = 0.0;  ///< from the start of the clip
+    double endMs = 0.0;      ///< how long the tone sounds (0 = silent)
+    double previous = 0.0;      ///< litres at the onset (after breathing in)
+    double after = 0.0;     ///< litres at the end of the tone
+    double durationMs = 0.0;     ///< 34m-10f-4: how long the tone would be without lungs (held, with breath marks)
+    bool inhaled = false;  ///< 34m-10f-4: the supply filled up before this note (the first note: yes)
+    /// 34m-10f-8 (EA1 a): the inhalation before this note as a ramp from `inhaleFromMs` to `inhaleToMs` (from the start
+    /// of the clip) — at breath marks over their duration (not before the end of the previous note) up to the last
+    /// mark; at a gap without a mark and without inhalation both at the onset (a jump)
     double inhaleFromMs = 0.0;
     double inhaleToMs = 0.0;
 };
 [[nodiscard]] std::vector<LungsState> lungsStatesInClip(const Loop& loop, const Pattern& pattern, const LoopClip& clip,
                                                           const InstrumentInfo& info);
 
-/// 34m-10f-4 (AZ2 a, AZ3 a): was „Breathe from notes“ an einem Muster ergibt.
+/// 34m-10f-4 (AZ2 a, AZ3 a): what "Breathe from notes" yields for a pattern.
 struct BreathPrefill
 {
-    std::vector<BreathMark> breath;  ///< alle Atemzeichen danach (die vorhandenen bleiben, mit ihrer Menge), gerichtet
-    int atGaps = 0;            ///< dazu an Luecken von wenigstens der Atemdauer (sie aendern keinen Ton)
-    int inPhrases = 0;            ///< dazu in Phrasen, wo der Vorrat nicht reicht
-    int withoutRemedy = 0;          ///< Noten, die allein mehr Luft brauchen, als der volle Vorrat hat
+    std::vector<BreathMark> breath;  ///< all breath marks afterwards (the existing ones stay, with their amount), sanitized
+    int atGaps = 0;            ///< added at gaps of at least the breath duration (they change no tone)
+    int inPhrases = 0;            ///< added within phrases where the supply does not suffice
+    int withoutRemedy = 0;          ///< notes that on their own need more air than the full supply holds
 };
-/// 34m-10f-4: setzt Atemzeichen aus den Noten des Musters `muster` (beim Namen) im Loop, ohne Wirkung, wenn das Instrument nicht
-/// atmet. (1) An jeder Luecke vor einer Note, die in **jedem** Vorkommen (alle Clips, alle Wiederholungen; vor der ersten Note
-/// auch bis zum Ende des Clips) wenigstens `kAtemDauerVorgabeS` lang ist — so aendert das Zeichen keinen Ton. (2) Dann so lange
-/// das erste Vorkommen, in dem der Vorrat leer wird, ein Zeichen braucht (AZ3 a): nach der laengsten Note, nachdem die Haelfte
-/// des Vorrats verbraucht ist, bei Gleichstand der spaeteren; gibt es keine, vor der Note, die nicht mehr reicht (AZ2 a). Das
-/// Zeichen steht am Anfang der folgenden Note und dauert `kAtemDauerVorgabeS`. Gerechnet mit *Lungs* an und dem Vorrat und
-/// Massstab des Musters.
+/// 34m-10f-4: sets breath marks from the notes of the pattern `pattern` (by name) in the loop, no effect if the
+/// instrument does not breathe. (1) At every gap before a note that is at least `kDefaultBreathDurationS` long in
+/// **every** occurrence (all clips, all repeats; before the first note also up to the end of the clip) — so the mark
+/// changes no tone. (2) Then as long as the first occurrence in which the supply runs empty needs a mark (AZ3 a): after
+/// the longest note once half the supply has been used up, the later one if equal; if there is none, before the note
+/// that no longer has enough (AZ2 a). The mark is at the start of the following note and lasts
+/// `kDefaultBreathDurationS`. Computed with *Lungs* on and the supply and scale of the pattern.
 [[nodiscard]] BreathPrefill breathFromNotes(const Loop& loop, const QString& pattern, const InstrumentInfo& info);
-/// 34m-10d-1 (SA1 a): der Grund der Saat eines Clips aus der Kennung seines Kanals und seinem Anfang — zwei Kanaele mit
-/// demselben Muster bekommen verschiedene, derselbe Clip bei jedem Abspielen dieselbe.
+/// 34m-10d-1 (SA1 a): the base of the seed of a clip from the id of its channel and its start — two channels with the same
+/// pattern get different ones, the same clip gets the same one on every playback.
 [[nodiscard]] std::uint32_t seedBase(int id, int startBar);
-/// … der Grund eines Clips in seinem Kanal: in der Fassung eines Clips der aus dem ganzen Loop (`LoopClip::saatImLoop`).
+/// … the base of a clip in its channel: in the version of a clip that from the whole loop (`LoopClip::seedInLoop`).
 [[nodiscard]] std::uint32_t seedBaseOf(const Channel& channel, const LoopClip& clip);
-/// … die Saat einer Note: aus dem Grund, der Wiederholung und der Nummer der Note; nie 0 (0 = ohne Zufall).
+/// … the seed of a note: from the base, the repeat and the index of the note; never 0 (0 = without randomness).
 [[nodiscard]] std::uint32_t seedInClip(std::uint32_t reason, int round, std::size_t note);
-/// 34m-10f-5 (ST1 a, ST1-1 a): der feste Versatz der Intonation eines Vorkommens in Cent — normalverteilt mit
-/// Standardabweichung `sdCent` aus einer eigenen Folge an derselben Stelle wie `saatImClip` (Box–Muller), auf 0,1 Cent
-/// gerundet; 0 ohne Streuung. Zwei Kanaele mit demselben Muster ziehen so verschieden, derselbe Clip bei jedem Abspielen gleich.
+/// 34m-10f-5 (ST1 a, ST1-1 a): the fixed intonation offset of an occurrence in cents — normally distributed with standard
+/// deviation `sdCent` from a sequence of its own at the same place as `seedInClip` (Box–Muller), rounded to 0.1 cents; 0
+/// without spread. Two channels with the same pattern thus draw differently, the same clip the same on every playback.
 [[nodiscard]] double intonationImClip(double sdCent, std::uint32_t reason, int round, std::size_t note);
-/// Die Anschlagstufe einer Note an einem Instrument mit oder ohne Hammer (HK2 a) — so
-/// heisst ihr Ton, und den Rest gleicht `anschlagRest` als Pegel aus.
+/// The velocity level of a note on an instrument with or without a hammer (HK2 a) — this is how its tone is named, and
+/// `velocityRemainder` compensates the rest as a level.
 [[nodiscard]] int velocityLevelOfNote(const Note& note, bool hammer);
-/// Die Spuren Pitch und Vibrato ueber einen Ton legen, der mit der Note `note` dieses
-/// Vorkommens anschlaegt und `ton.dauerMs` gehalten wird — wie in `tonImClip`; auch fuer
-/// die Toene eines Instruments mit Saiten (Stufe 28c-2a, `toeneImKanal`).
+/// Put the Pitch and Vibrato lanes over a tone that starts with the note `note` of this occurrence and is held for
+/// `tone.durationMs` — as in `toneInClip`; also for the tones of an instrument with strings (stage 28c-2a,
+/// `tonesInChannel`).
 void setLanes(ToneSpec& tone, const Loop& loop, const Pattern& pattern, int repeats, int round, std::size_t note,
                  int startBar = 0);
-/// Die Expression ueber einen Ton eines Instruments mit Saiten legen (Stufe 28c-2b; SF6 a,
-/// SF7 a, SK12 a): die Spur des Musters und die Kurve am Clip, je fuer sich, in ms ab dem
-/// Anschlag — der liegt `versatzMs` hinter dem Schritt der Note (Swing, Strum). Gelesen bis
-/// zum Ende des Clips, auch im Ausklang; traegt der Ton ein Ende (`endeMs`, vorher setzen),
-/// bis dorthin. Hinter dem Ende des Clips gilt der Wert dort. Ein Verlauf, der ueberall 1
-/// ist, faellt weg — der Ton heisst dann wie ohne ihn. Ein Instrument ohne Saiten nimmt
-/// Expression im Rechenkern (Stufe 28c-1a).
+/// Put the expression over a tone of an instrument with strings (stage 28c-2b; SF6 a, SF7 a, SK12 a): the lane of the
+/// pattern and the curve of the clip, each separately, in ms from the onset — which lies `offsetMs` behind the step of
+/// the note (swing, strum). Read up to the end of the clip, also in the release tail; if the tone has an end (`endMs`,
+/// set beforehand), up to there. Beyond the end of the clip the value there applies. A contour that is 1 everywhere is
+/// dropped — the tone is then named as without it. An instrument without strings takes expression in the compute core
+/// (stage 28c-1a).
 void setExpression(ToneSpec& tone, const Loop& loop, const Pattern& pattern, const LoopClip& clip, int round, std::size_t note,
                    double offsetMs);
 

@@ -1,20 +1,20 @@
 /**
- * @file Zeitspur.hpp
- * @brief Loop: die Spuren ueber der Zeit — Pedale, Expression, Vibrato, Pitch
- *        und die Schalter der Klang-Spielweisen (docs/audio/Spielweisen_Konzept.md,
- *        Stufe 28a; Entscheide Patrik S139/S140: SF5 d, SK1 a bis SK8 a)
+ * @file TimeLane.hpp
+ * @brief Loop: the lanes over time — pedals, Expression, Vibrato, Pitch
+ *        and the switches of the sound articulations (docs/audio/Spielweisen_Konzept.md,
+ *        stage 28a; decisions Patrik S139/S140: SF5 d, SK1 a to SK8 a)
  *
- * Ein Instrument-Muster traegt fuenf **Steuer-Spuren** (SF3 a, SF5 d) und die
- * **Schalter** seiner Klang-Spielweisen (SF8 a) — die Regler eines Keyboards
- * ueber der Zeit, in Schritten des Musters. Ein Clip traegt dazu einen Verlauf
- * **Expression** in Takten ab seinem Anfang (SK8 a), mit der Spur des Musters
- * malgenommen.
+ * An instrument pattern carries five **control lanes** (SF3 a, SF5 d) and the
+ * **switches** of its sound articulations (SF8 a) — the controls of a keyboard
+ * over time, in steps of the pattern. A clip additionally carries an
+ * **Expression** contour in bars from its start (SK8 a), multiplied by the lane of the
+ * pattern.
  *
- * Eine leere Spur ist die Vorgabe des Instruments: kein Pedal, Expression 1,
- * Vibrato und Pitch von der Schicht. Hier steht nur das Modell — wie es klingt,
- * rechnen die Stufen 28b und 28c. Kein Qt-Widget, keine Audio-Engine.
+ * An empty lane is the default of the instrument: no pedal, Expression 1,
+ * Vibrato and Pitch from the layer. Only the model is here — how it sounds
+ * is computed by stages 28b and 28c. No Qt widget, no audio engine.
  *
- * `Spur` heisst im Loop schon die Spur eines Drumkits; daher `Zeitspur`.
+ * `Lane` is already the name of the track of a drum kit in the loop; hence `Zeitspur`.
  */
 #pragma once
 
@@ -30,8 +30,8 @@
 namespace lumi::loop
 {
 
-/// Ein Punkt einer Spur: an einer Stelle ein Wert. Die Stelle zaehlt im Muster
-/// in Schritten, am Clip in Takten, jeweils mit Bruchteil.
+/// A point of a lane: a value at a position. In the pattern the position counts
+/// in steps, on the clip in bars, each with a fraction.
 struct LanePoint
 {
     double position = 0.0;
@@ -40,118 +40,121 @@ struct LanePoint
     [[nodiscard]] bool operator==(const LanePoint&) const = default;
 };
 
-/// So viele Punkte traegt eine Spur hoechstens (von Claude gesetzt: eine Grenze
-/// fuer die Datei — ein Muster von 64 Takten mit 16 Punkten je Takt braucht 1024).
+/// A lane carries at most this many points (chosen by Claude: a limit
+/// for the file — a pattern of 64 bars with 16 points per bar needs 1024).
 inline constexpr int kTimeLanePointsMax = 4096;
 
-/// Die fuenf Steuer-Spielweisen (SF3 a), in der Reihenfolge der Spuren im Editor
-/// (Skizze §1a).
+/// The five control articulations (SF3 a), in the order of the lanes in the editor
+/// (sketch §1a).
 enum class ControlLane : int
 {
-    Sustain = 0,    ///< Pedal: Noten klingen weiter, bis es losgelassen wird
-    Sostenuto = 1,  ///< Pedal: nur die beim Treten klingenden Noten werden gehalten
-    Expression = 2, ///< Staerke ueber der Zeit, 0 … 1 (SK4 a)
-    Vibrato = 3,    ///< Tiefe ueber der Zeit, in Cent (SF4 a)
-    Pitch = 4,      ///< Tonhoehe ueber der Zeit, in Halbtoenen (SK3 a)
+    Sustain = 0,    ///< Pedal: notes keep sounding until it is released
+    Sostenuto = 1,  ///< Pedal: only the notes sounding when it is pressed are held
+    Expression = 2, ///< Strength over time, 0 … 1 (SK4 a)
+    Vibrato = 3,    ///< Depth over time, in cents (SF4 a)
+    Pitch = 4,      ///< Pitch over time, in semitones (SK3 a)
 };
 inline constexpr int kControlLanes = 5;
 inline constexpr std::array<ControlLane, kControlLanes> kAllControlLanes{
     ControlLane::Sustain, ControlLane::Sostenuto, ControlLane::Expression, ControlLane::Vibrato, ControlLane::Pitch};
 
-/// Die Grenzen der Werte: Pedale und Expression 0 … 1, Vibrato in Cent wie
-/// `vibratoDepth` einer Schicht, Pitch so weit, wie die groesste *Pitch range*
-/// reicht (SK3 a: die Grenze des Instruments gilt erst beim Rechnen).
+/// The limits of the values: pedals and Expression 0 … 1, Vibrato in cents like
+/// `vibratoDepth` of a layer, Pitch as far as the largest *Pitch range*
+/// reaches (SK3 a: the limit of the instrument applies only when computing).
 inline constexpr double kVibratoCentMax = 100.0;
 inline constexpr double kPitchSemitonesMax = 24.0;
 [[nodiscard]] double laneMin(ControlLane lane);
 [[nodiscard]] double laneMax(ControlLane lane);
-/// Die Tiefe des Vibratos „wie die Schicht“: die Vorgabe der Spur Vibrato (SV1 a). Die Spur
-/// selbst traegt nie diesen Wert; im Verlauf eines Tons (`TonPunkt::cent`) steht er, wo die
-/// Spur noch keinen Punkt hat — die Schicht setzt dort ihre eigene Tiefe ein.
+/// The depth of the vibrato "as the layer": the default of the Vibrato lane (SV1 a). The lane
+/// itself never carries this value; in the contour of a tone (`TonePoint::cent`) it stands where the
+/// lane has no point yet — the layer uses its own depth there.
 inline constexpr double kVibratoOfLayer = -1.0;
-/// Die Vorgabe einer Steuer-Spur (SV1 a): sie gilt bis zum ersten Punkt — Pedale 0 (oben),
-/// Expression 1, Pitch 0, Vibrato die Tiefe der Schicht (`kVibratoDerSchicht`).
+/// The default of a control lane (SV1 a): it applies up to the first point — pedals 0 (up),
+/// Expression 1, Pitch 0, Vibrato the depth of the layer (`kVibratoOfLayer`).
 [[nodiscard]] double laneDefault(ControlLane lane);
-/// Wie die Spur in einer Datei heisst: `sustain`, `sostenuto`, `expression`,
+/// What the lane is called in a file: `sustain`, `sostenuto`, `expression`,
 /// `vibrato`, `pitch`.
 [[nodiscard]] QLatin1String controlLaneName(ControlLane lane);
-/// Der Pegel einer Expression `e` in dB (SK9 a: e², also 40 · lg e); bei 0 −∞.
+/// The level of an expression `e` in dB (SK9 a: e², that is 40 · lg e); at 0 −∞.
 [[nodiscard]] inline double expressionDb(double e)
 {
     return 40.0 * std::log10(e);
 }
 
-/// Die Grenzen eines Schalters in der Datei (SR2 a, S273): ein Schutz, kein Bereich — gerundet und geklemmt wird beim Lesen
-/// nach dem Bereich des Kerns (`KernSchalter::von`, `bis`, `ganzzahl`); bis S273 ganz von −1 bis 1 (GS-5-3, GS12 a).
+/// The limits of a switch in the file (SR2 a, S273): a safeguard, not a range — it is rounded and clamped when read
+/// according to the range of the core (`CoreSwitch::from`, `to`, `integer`); until S273 integer from −1 to 1 (GS-5-3,
+/// GS12 a).
 inline constexpr double kSwitchMin = -16.0;
 inline constexpr double kSwitchMax = 16.0;
 
-/// Ein Schalter einer Klang-Spielweise ueber der Zeit (SF8 a), etwa *Una corda*:
-/// an (1) oder aus (0) ab jeder Stelle; seit GS-5-3 (GS12 a) auch −1 — die Pedale
-/// der Harfe stehen auf ♭ (−1), ♮ (0) oder ♯ (1). Beim Namen genannt; welche es
-/// gibt, bringen die Bauarten (ab der Hammer-Saite); was ein Schalter davon nimmt,
-/// sagt der Kern (`KernSchalter`).
+/// A switch of a sound articulation over time (SF8 a), such as *Una corda*:
+/// on (1) or off (0) from each position; since GS-5-3 (GS12 a) also −1 — the pedals
+/// of the harp are at ♭ (−1), ♮ (0) or ♯ (1). Identified by name; which ones
+/// exist is determined by the instrument designs (from the hammer string on); what a switch takes from it
+/// is stated by the core (`CoreSwitch`).
 struct SwitchLane
 {
-    QString art;  ///< der Name in der Datei, etwa `unaCorda`
+    QString art;  ///< the name in the file, such as `unaCorda`
     std::vector<LanePoint> points;
 
     [[nodiscard]] bool operator==(const SwitchLane&) const = default;
 };
 
-/// Die Grenzen einer Linie des Kerns in der Datei (34m-10e, AT3-1 a): ein Schutz wie bei den Schaltern — geklemmt wird
-/// beim Lesen nach dem Bereich des Kerns (`KernLinieAngabe::von`, `bis`).
+/// The limits of a line of the core in the file (34m-10e, AT3-1 a): a safeguard as for the switches — it is clamped
+/// when read according to the range of the core (`CoreLineSpec::from`, `to`).
 inline constexpr double kLineMin = -100000.0;
 inline constexpr double kLineMax = 100000.0;
 
-/// Seit Fassung 21 (34m-10e, AT3-1 a): eine Linie, die der Kern eines Instruments liest, etwa *Atem* (`breath`) und *Lippe*
-/// (`lip`) am Blech — beim Namen wie ein Schalter, aber linear zwischen den Punkten wie die Steuer-Spuren (SV1 a, SV2 a);
-/// was sie bedeutet und welchen Bereich sie hat, sagt der Kern (`KernLinieAngabe`).
+/// Since version 21 (34m-10e, AT3-1 a): a line read by the core of an instrument, such as *Breath* (`breath`) and *Lip*
+/// (`lip`) for brass — by name like a switch, but linear between the points like the control lanes (SV1 a, SV2 a);
+/// what it means and which range it has is stated by the core (`CoreLineSpec`).
 struct LineLane
 {
-    QString name;  ///< der Name in der Datei, etwa `breath`
+    QString name;  ///< the name in the file, such as `breath`
     std::vector<LanePoint> points;
 
     [[nodiscard]] bool operator==(const LineLane&) const = default;
 };
 
-/// Seit Fassung 22 (34m-10f-2, AZ1 a): ein Atemzeichen dauert so lange, wenn nichts anderes gesetzt ist — die kuerzeste
-/// Einatempause nach Fuks 1998 (Rohrblatt; Bericht lippe-rohr/recherche/2026-12-17_S281 §4).
+/// Since version 22 (34m-10f-2, AZ1 a): a breath mark lasts this long if nothing else is set — the shortest
+/// inhalation pause after Fuks 1998 (reed; report lippe-rohr/recherche/2026-12-17_S281 §4).
 inline constexpr double kDefaultBreathDurationS = 0.3;
-/// Die Grenzen der Dauer eines Atemzeichens (von Claude gesetzt, S281: ein Schnappen bis ein langes Atemholen).
+/// The limits of the duration of a breath mark (chosen by Claude, S281: from a snatched to a long breath).
 inline constexpr double kBreathDurationMinS = 0.05;
 inline constexpr double kBreathDurationMaxS = 5.0;
-/// So kurz wird eine Note vor einem Atemzeichen hoechstens (von Claude gesetzt, S281): ist sie kuerzer als der Atem, bleibt
-/// ihr Anschlag hoerbar.
+/// The shortest a note before a breath mark becomes (chosen by Claude, S281): if it is shorter than the breath, its
+/// onset stays audible.
 inline constexpr int kBreathNoteMinMs = 30;
-/// 34m-10f-8 (EA1 a): so wenig atmet ein Zeichen hoechstens ein (von Claude gesetzt, S284: 5 % des Vorrats — darunter ist es
-/// kein Atemzug mehr).
+/// 34m-10f-8 (EA1 a): the least a mark breathes in (chosen by Claude, S284: 5 % of the air supply — below that it is
+/// no longer a breath).
 inline constexpr double kBreathAmountMin = 0.05;
 
-/// Seit Fassung 22 (34m-10f-2, AZ1 a), mit Menge seit Fassung 23 (34m-10f-8, EA1 a): ein Atemzeichen. In der Datei ein Tripel
-/// `[Schritt, Dauer, Menge]`, immer geschrieben; ein Paar (Fassung 22) atmet ganz.
+/// Since version 22 (34m-10f-2, AZ1 a), with an amount since version 23 (34m-10f-8, EA1 a): a breath mark. In the file
+/// a triple `[Step, Dauer, Menge]`, always written; a pair (version 22) breathes in fully.
 struct BreathMark
 {
-    double position = 0.0;                ///< in Schritten des Musters
-    double duration = kDefaultBreathDurationS;  ///< Sekunden: so lange vor dem Zeichen endet die Note davor, so lange fuellt er
-    double amount = 1.0;                 ///< der Anteil des Vorrats (*Lungs*), den er einatmet (`kAtemMengeMin` … 1)
+    double position = 0.0;                ///< in steps of the pattern
+    double duration = kDefaultBreathDurationS;  ///< Seconds: the note before the mark ends this long before it, the
+                                                ///< player fills up for this long
+    double amount = 1.0;                 ///< the share of the air supply (*Lungs*) that the player breathes in
+                                         ///< (`kBreathAmountMin` … 1)
 
     [[nodiscard]] bool operator==(const BreathMark&) const = default;
 };
-/// 34m-10f-8: die Atemzeichen gerichtet — im Muster von 0 bis vor das Ende `schritte` (ohne Ende: jede Stelle), Dauer und Menge
-/// in ihren Grenzen, nach der Stelle geordnet, je Stelle eines (das spaetere gilt).
+/// 34m-10f-8: the breath marks sanitized — in the pattern from 0 to before the end `steps` (without an end: any
+/// position), duration and amount within their limits, ordered by position, one per position (the later one applies).
 void sanitizeBreath(std::vector<BreathMark>& breath, double steps);
 
-/// Die Spuren eines Instrument-Musters.
+/// The lanes of an instrument pattern.
 struct TimeLanes
 {
     std::array<std::vector<LanePoint>, kControlLanes> controller{};
     std::vector<SwitchLane> switchControl;
-    std::vector<LineLane> lines;  ///< seit Fassung 21, nach dem Namen geordnet
-    /// Seit Fassung 22 (34m-10f-2, AZ1 a): die Atemzeichen (`Atemzeichen`). Jede Note, die vor dem Zeichen anschlaegt und bis in
-    /// den Atem klingt, endet um die Dauer vor ihm (die Note selbst bleibt, `atemMs` in Pedalplan.hpp). Ein Zeichen am Anfang
-    /// des Musters gilt am Ende der vorigen Wiederholung (und am Ende des Clips). Je Stelle eines; in der Datei `breaths` in
-    /// `lanes`, immer geschrieben
+    std::vector<LineLane> lines;  ///< since version 21, ordered by name
+    /// Since version 22 (34m-10f-2, AZ1 a): the breath marks (`BreathMark`). Every note that is struck before the mark
+    /// and sounds into the breath ends before the mark by the duration (the note itself stays, `breathMs` in
+    /// PedalPlan.hpp). A mark at the start of the pattern applies at the end of the previous repeat (and at the end of
+    /// the clip). One per position; in the file `breaths` in `lanes`, always written
     std::vector<BreathMark> breath;
 
     [[nodiscard]] std::vector<LanePoint>& from(ControlLane lane) { return controller[static_cast<std::size_t>(lane)]; }
@@ -159,59 +162,59 @@ struct TimeLanes
     {
         return controller[static_cast<std::size_t>(lane)];
     }
-    /// Traegt keine Spur einen Punkt?
+    /// Does no lane carry a point?
     [[nodiscard]] bool empty() const;
 
     [[nodiscard]] bool operator==(const TimeLanes&) const = default;
 };
 
-/// Wie eine Spur zwischen ihren Punkten verlaeuft (SV2 a, SPT1-1 a).
+/// How a lane runs between its points (SV2 a, SPT1-1 a).
 enum class LaneKind
 {
-    Line,  ///< linear zwischen den Punkten; zwei Punkte an einer Stelle sind ein Sprung (Steuer-Spuren, Clip, Tempo)
-    Step,  ///< ein Punkt gilt bis zum naechsten (Schalter: sie kennen keine Werte dazwischen)
+    Line,  ///< linear between the points; two points at one position are a jump (control lanes, clip, tempo)
+    Step,  ///< a point applies until the next one (switches: they have no values in between)
 };
 
-/// Punkte in ihre Grenzen: Werte auf `min` … `max`; nach der Stelle sortiert;
-/// hoechstens `kZeitspurPunkteMax`. Je Stelle: als Linie hoechstens zwei Punkte — der
-/// erste und der letzte, ein Sprung (SV2 a; gleiche Werte werden einer) —, als Stufe
-/// einer (der spaetere gilt). Mit `ende` > 0 (im Muster) liegen die Stellen in
-/// 0 … `ende`, Punkte ab dem Ende gehen, wie Noten. Am Clip (`ende` = 0) bleiben
-/// Punkte vor dem Anfang und hinter dem Ende stehen (SK8 a) — sie sind nur nicht
-/// zu hoeren.
+/// Clamp points to their limits: values to `min` … `max`; sorted by position;
+/// at most `kTimeLanePointsMax`. Per position: as a line at most two points — the
+/// first and the last, a jump (SV2 a; equal values become one) —, as a step
+/// one (the later one applies). With `end` > 0 (in the pattern) the positions lie in
+/// 0 … `end`, points from the end on are removed, like notes. On the clip (`end` = 0) points
+/// before the start and after the end stay (SK8 a) — they are just not
+/// audible.
 void sanitizePoints(std::vector<LanePoint>& points, double min, double max, double end = 0.0, LaneKind art = LaneKind::Line);
-/// Alle Spuren eines Musters von `schritte` Schritten richten (Steuer-Spuren und Linien
-/// des Kerns als Linie, Schalter als Stufe); Schalter und Linien ohne Namen gehen, je Name
-/// bleibt der erste, sortiert nach dem Namen (wie in der Datei).
+/// Sanitize all lanes of a pattern of `steps` steps (control lanes and lines
+/// of the core as a line, switches as a step); switches and lines without a name are removed, the first
+/// one per name stays, sorted by name (as in the file).
 void sanitizeTimeLanes(TimeLanes& lanes, double steps);
 
-/// Der Wert einer Stufenspur (Schalter) an `stelle`: der des letzten Punkts davor
-/// (oder an ihr); vor dem ersten `vorher`. Ohne Punkte `vorher`.
+/// The value of a step lane (switch) at `position`: that of the last point before it
+/// (or at it); before the first `previous`. Without points `previous`.
 [[nodiscard]] double levelAt(const std::vector<LanePoint>& points, double position, double previous = 0.0);
-/// Der Wert einer Linie an `stelle` (SV1 a, SV2 a): vor dem ersten Punkt die `vorgabe`,
-/// linear zwischen den Punkten, nach dem letzten dessen Wert; an einem Sprung (zwei
-/// Punkte an einer Stelle) genau dort der Wert des zweiten. Ohne Punkte `vorgabe`.
+/// The value of a line at `position` (SV1 a, SV2 a): before the first point the `defaultValue`,
+/// linear between the points, after the last one its value; at a jump (two
+/// points at one position) exactly there the value of the second. Without points `defaultValue`.
 [[nodiscard]] double curveAt(const std::vector<LanePoint>& points, double position, double defaultValue);
 
-/// Liest eine Linie aus einer Datei vor Fassung 19 (SV1 a): liegt ihr erster Punkt nach
-/// dem Anfang, bekommt sie dort einen Punkt mit dessen Wert — bis Fassung 18 galt vor
-/// dem ersten Punkt sein Wert, nicht die Vorgabe. So klingt eine alte Datei gleich.
+/// Reads a line from a file before version 19 (SV1 a): if its first point is after
+/// the start, it gets a point there with that value — up to version 18, before
+/// the first point its value applied, not the default. This way an old file sounds the same.
 void completeStart(std::vector<LanePoint>& points);
-/// Liest ein Pedal aus einer Datei vor Fassung 19 (SV2 a): bis dahin galt ein Wert bis
-/// zum naechsten Punkt; jetzt laeuft die Spur als Linie — vor jedem Punkt, dessen Wert
-/// ein anderer ist als der davor, steht derselbe Ort mit dem alten Wert (ein Sprung).
+/// Reads a pedal from a file before version 19 (SV2 a): until then a value applied until
+/// the next point; now the lane runs as a line — before every point whose value
+/// differs from the one before, the same place is given the old value (a jump).
 void stepToLine(std::vector<LanePoint>& points, double previous = 0.0);
-/// Alle Steuer-Spuren eines Musters aus einer Datei vor Fassung 19: Pedale als Linie,
-/// Expression, Vibrato und Pitch mit dem Punkt am Anfang. Schalter bleiben Stufen.
+/// All control lanes of a pattern from a file before version 19: pedals as a line,
+/// Expression, Vibrato and Pitch with the point at the start. Switches stay steps.
 void timeLanesBeforeVersion19(TimeLanes& lanes);
 
-/// In einer Datei je Punkt `[stelle, wert]`. Gelesen wird ungerichtet — wer
-/// liest, richtet.
+/// In a file `[position, value]` per point. Values are read unsanitized — the
+/// reader sanitizes.
 [[nodiscard]] QJsonArray pointsToJson(const std::vector<LanePoint>& points);
 [[nodiscard]] std::vector<LanePoint> pointsFromJson(const QJsonArray& values);
-/// Die Spuren eines Musters in der `.lvloop` (seit Fassung 12, immer geschrieben):
-/// je Steuer-Spur ihr Name, dazu `switches` mit je Schalter seinem Namen, seit Fassung 21
-/// `lines` mit je Linie des Kerns ihrem Namen.
+/// The lanes of a pattern in the `.lvloop` (since version 12, always written):
+/// per control lane its name, plus `switches` with the name of each switch, since version 21
+/// `lines` with the name of each line of the core.
 [[nodiscard]] QJsonObject timeLanesToJson(const TimeLanes& lanes);
 [[nodiscard]] TimeLanes timeLanesFromJson(const QJsonObject& o);
 

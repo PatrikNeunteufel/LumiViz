@@ -1,6 +1,6 @@
 /**
- * @file RasterZeile.cpp
- * @brief Die Zeile mit dem Raster des Loops und dem Swing offset (Stufe 15a)
+ * @file GridRow.cpp
+ * @brief The row with the grid of the loop and the swing offset (stage 15a)
  */
 #include "loop/GridRow.hpp"
 
@@ -27,12 +27,12 @@ GridRow::GridRow(const QString& id, QWidget* parent, bool withOffset) : QWidget(
 
     m_grid = new QLabel(this);
     m_grid->setObjectName(id + QStringLiteral("Grid"));
-    m_grid->setEnabled(false);  // grau: eine Auskunft
+    m_grid->setEnabled(false);  // gray: information only
     m_grid->setToolTip(tr("The grid of the whole loop. Set in the Loop panel, next to BPM"));
     series->addWidget(m_grid);
     if (!withOffset)
     {
-        // ein Wave-Muster swingt nicht (Stufe 15d, RS1-1 a): nur das Raster
+        // a wave pattern does not swing (stage 15d, RS1-1 a): only the grid
         series->addStretch(1);
         return;
     }
@@ -43,7 +43,7 @@ GridRow::GridRow(const QString& id, QWidget* parent, bool withOffset) : QWidget(
     m_offset->setObjectName(id + QStringLiteral("SwingOffset"));
     m_offset->setRange(-kSwingOffsetMax * 100.0, kSwingOffsetMax * 100.0);
     m_offset->setDecimals(0);
-    m_offset->setKeyboardTracking(false);  // erst die fertige Zahl gilt — nicht jede Ziffer ein Schritt fuer Undo
+    m_offset->setKeyboardTracking(false);  // only the finished number counts — not every digit an undo step
     m_offset->setToolTip(tr("How much more (+) or less (−) this pattern swings than the loop, in percentage points.\n"
                             "0 = the swing of the loop. A soloist often swings a little less than the drums"));
     series->addWidget(m_offset);

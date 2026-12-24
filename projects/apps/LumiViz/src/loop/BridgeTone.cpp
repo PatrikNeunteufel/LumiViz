@@ -1,7 +1,7 @@
 #include "loop/BridgeTone.hpp"
 
 #include "InstrumentCore/Fft.hpp"
-#include "InstrumentModels/hammer/HammerTone.hpp"  // kHammerKraftBezug, kSchalldruckBezug
+#include "InstrumentModels/hammer/HammerTone.hpp"  // kHammerForceReference, kSoundPressureReference
 #include "loop/ToneState.hpp"
 
 #include <algorithm>
@@ -19,7 +19,7 @@ namespace
 
 using Spectrum = std::vector<std::complex<double>>;
 
-/// Die Antwort eines Stegpunkts im Spektrum, links und rechts.
+/// The response of a bridge point in the spectrum, left and right.
 struct PointResponse
 {
     Spectrum side[2];
@@ -37,7 +37,7 @@ BridgeTone computeBridgeTone(const core_models::ToneCore& core, core_models::Ton
     const std::int64_t block = std::max<std::int64_t>(1, std::llround(kBridgeToneBlockS * rate));
 
     const std::unique_ptr<core_models::BridgeCalculation> run = core.beginAtBridge(job);
-    std::vector<core_models::BridgeForce> am;  // am Stueck, wenn der Kern nicht in Stuecken rechnet
+    std::vector<core_models::BridgeForce> am;  // in one go if the core does not compute in pieces
     if (!run)
     {
         job.frames = maximum + before;
@@ -45,9 +45,9 @@ BridgeTone computeBridgeTone(const core_models::ToneCore& core, core_models::Ton
     }
 
     const core_models::Fft& fft = core_models::fft();
-    std::size_t longestFrames = 0;  // Laenge der Antworten mit Vorlauf
+    std::size_t longestFrames = 0;  // Length of the responses with pre-roll
     std::size_t n = 0;
-    std::map<std::pair<int, int>, std::shared_ptr<const PointResponse>> responses;  // je Steg und Taste
+    std::map<std::pair<int, int>, std::shared_ptr<const PointResponse>> responses;  // per bridge and key
     std::vector<double> time;
     const auto responseFor = [&](int key, int bridge) -> const PointResponse* {
         const std::pair<int, int> place{bridge, key};
@@ -72,13 +72,13 @@ BridgeTone computeBridgeTone(const core_models::ToneCore& core, core_models::Ton
         return responses.emplace(place, std::move(p)).first->second.get();
     };
 
-    // der Druck ab dem Vorlauf der Antwort; was davor faellt, faellt weg (VB1 a)
+    // the pressure from the pre-roll of the response on; what falls before it is dropped (VB1 a)
     std::vector<double> pressure[2];
-    std::int64_t done = 0;       // so viele Frames des Tons stehen fest
-    std::int64_t computed = 0;    // so viele Frames Kraft
+    std::int64_t done = 0;       // this many frames of the tone are final
+    std::int64_t computed = 0;    // this many frames of force
     const std::int64_t window = std::max<std::int64_t>(2, std::llround(kBridgeToneWindowS * rate));
     const std::int64_t step = window / 2;
-    std::int64_t next = 0;    // Beginn des naechsten Fensters
+    std::int64_t next = 0;    // Start of the next window
     double loudest = 0.0;
     std::int64_t end = maximum;
     const double scale = core_models::hammer::kHammerForceReference / core_models::hammer::kSoundPressureReference;
@@ -110,7 +110,7 @@ BridgeTone computeBridgeTone(const core_models::ToneCore& core, core_models::Ton
             for (const core_models::BridgeForce& k : piece)
             {
                 const PointResponse* a = responseFor(k.key, k.bridge);
-                if (a == nullptr) continue;  // ohne Stegpunkt im Koerper: kein Weg zum Hoerort
+                if (a == nullptr) continue;  // without a bridge point in the body: no path to the listening point
                 std::fill(time.begin(), time.end(), 0.0);
                 for (std::size_t i = 0; i < k.force.size(); ++i) time[i] = static_cast<double>(k.force[i]) * scale;
                 fft.forward(time, f);
@@ -124,10 +124,10 @@ BridgeTone computeBridgeTone(const core_models::ToneCore& core, core_models::Ton
             }
         }
         computed += block;
-        // LS1 a: der Stand gegen die obere Grenze des Tons; ist der Auftrag abgebrochen, gilt der Ton nicht mehr
+        // LS1 a: the progress against the upper limit of the tone; if the job is cancelled, the tone is no longer valid
         reportToneShare(static_cast<double>(computed) / static_cast<double>(maximum + before));
         if (toneCancelled()) return BridgeTone{};
-        // Der Druck des Frames t steht an t + vor; fest ist er, wenn alle Kraft bis dorthin gerechnet ist
+        // The pressure of frame t is at t + vor; it is final once all force up to there is computed
         done = std::min(maximum, computed - before);
         while (!upToLimit && next + window <= done)
         {
@@ -143,7 +143,7 @@ BridgeTone computeBridgeTone(const core_models::ToneCore& core, core_models::Ton
             }
             next += step;
         }
-        if (n == 0) break;  // kein Stegpunkt mit Antwort: still
+        if (n == 0) break;  // no bridge point with a response: silent
     }
     if (n == 0) return tone;
 

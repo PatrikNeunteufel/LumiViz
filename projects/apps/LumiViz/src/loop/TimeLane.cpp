@@ -1,6 +1,6 @@
 /**
- * @file Zeitspur.cpp
- * @brief Loop: die Spuren ueber der Zeit (Stufe 28a)
+ * @file TimeLane.cpp
+ * @brief Loop: the lanes over time (stage 28a)
  */
 
 #include "loop/TimeLane.hpp"
@@ -84,7 +84,7 @@ void sanitizeBreath(std::vector<BreathMark>& breath, double steps)
     std::vector<BreathMark> single;
     for (const BreathMark& a : sanitized)
         if (!single.empty() && single.back().position == a.position)
-            single.back() = a;  // je Stelle eines: das spaetere gilt
+            single.back() = a;  // one per position: the later one applies
         else
             single.push_back(a);
     if (single.size() > static_cast<std::size_t>(kTimeLanePointsMax)) single.resize(static_cast<std::size_t>(kTimeLanePointsMax));
@@ -100,7 +100,7 @@ void sanitizePoints(std::vector<LanePoint>& points, double min, double max, doub
         if (!std::isfinite(p.position)) continue;
         if (end > 0.0)
         {
-            // im Muster: von 0 bis vor das Ende, wie Noten
+            // in the pattern: from 0 to before the end, like notes
             p.position = std::max(0.0, p.position);
             if (p.position >= end) continue;
         }
@@ -112,14 +112,14 @@ void sanitizePoints(std::vector<LanePoint>& points, double min, double max, doub
     std::vector<LanePoint> single;
     for (std::size_t i = 0; i < sanitized.size();)
     {
-        // alle Punkte an dieser Stelle: [i, j)
+        // all points at this position: [i, j)
         std::size_t j = i + 1;
         while (j < sanitized.size() && sanitized[j].position == sanitized[i].position) ++j;
         if (art == LaneKind::Step || sanitized[j - 1].value == sanitized[i].value)
-            single.push_back(sanitized[j - 1]);  // ein Punkt: der spaetere gilt (wie beim Bend)
+            single.push_back(sanitized[j - 1]);  // one point: the later one applies (as for the bend)
         else
         {
-            single.push_back(sanitized[i]);  // ein Sprung: vom ersten zum letzten (SV2 a)
+            single.push_back(sanitized[i]);  // a jump: from the first to the last (SV2 a)
             single.push_back(sanitized[j - 1]);
         }
         i = j;
@@ -138,16 +138,17 @@ void sanitizeTimeLanes(TimeLanes& lanes, double steps)
         s.art = s.art.trimmed();
         if (s.art.isEmpty()) continue;
         if (std::any_of(sanitized.begin(), sanitized.end(), [&s](const SwitchLane& g) { return g.art == s.art; }))
-            continue;  // je Name bleibt der erste
-        // SR2 a (S273): ein Schalter behaelt seinen Wert (die Stufen von `mute` 0 … 3, `wah` in Hundertsteln); gerundet und
-        // geklemmt wird beim Lesen nach dem Kern (`schalterAmAnschlag`, `stufenImTon`, `harfenDiagrammBei`, Editor)
-        sanitizePoints(s.points, kSwitchMin, kSwitchMax, steps, LaneKind::Step);  // SPT1-1 a: Schalter sind Stufen
+            continue;  // the first one per name stays
+        // SR2 a (S273): a switch keeps its value (the steps of `mute` 0 … 3, `wah` in hundredths); it is rounded and
+        // clamped when read according to the core (`switchesAtOnset`, `stepsInTone`, `harpDiagramAt`, editor)
+        sanitizePoints(s.points, kSwitchMin, kSwitchMax, steps, LaneKind::Step);  // SPT1-1 a: switches are steps
         sanitized.push_back(std::move(s));
     }
-    // nach dem Namen — so steht es auch in der Datei (ein JSON-Objekt sortiert seine Schluessel)
+    // by name — this is also how it is in the file (a JSON object sorts its keys)
     std::sort(sanitized.begin(), sanitized.end(), [](const SwitchLane& a, const SwitchLane& b) { return a.art < b.art; });
     lanes.switchControl = std::move(sanitized);
-    // 34m-10e (AT3-1 a): die Linien des Kerns wie die Schalter beim Namen, aber als Linie; geklemmt nach dem Kern beim Lesen
+    // 34m-10e (AT3-1 a): the lines of the core by name like the switches, but as a line; clamped according to the core
+    // when read
     std::vector<LineLane> lines;
     for (LineLane& l : lanes.lines)
     {
@@ -159,7 +160,7 @@ void sanitizeTimeLanes(TimeLanes& lanes, double steps)
     }
     std::sort(lines.begin(), lines.end(), [](const LineLane& a, const LineLane& b) { return a.name < b.name; });
     lanes.lines = std::move(lines);
-    // 34m-10f-2 (AZ1 a): je Stelle ein Atemzeichen (das spaetere gilt), die Dauer in ihren Grenzen
+    // 34m-10f-2 (AZ1 a): one breath mark per position (the later one applies), the duration within its limits
     sanitizeBreath(lanes.breath, steps);
 }
 
@@ -176,9 +177,9 @@ double levelAt(const std::vector<LanePoint>& points, double position, double pre
 
 double curveAt(const std::vector<LanePoint>& points, double position, double defaultValue)
 {
-    // SV1 a: vor dem ersten Punkt die Vorgabe
+    // SV1 a: before the first point the default
     if (points.empty() || position < points.front().position) return defaultValue;
-    // der letzte Punkt an oder vor der Stelle — an einem Sprung der zweite (SV2 a)
+    // the last point at or before the position — at a jump the second (SV2 a)
     std::size_t i = 0;
     while (i + 1 < points.size() && points[i + 1].position <= position) ++i;
     if (i + 1 == points.size()) return points.back().value;
@@ -207,7 +208,7 @@ void completeStart(std::vector<LanePoint>& points)
 void stepToLine(std::vector<LanePoint>& points, double previous)
 {
     sortByPosition(points);
-    // bis Fassung 18: je Stelle ein Punkt, der spaetere gilt
+    // up to version 18: one point per position, the later one applies
     std::vector<LanePoint> steps;
     for (const LanePoint& p : points)
     {
@@ -220,7 +221,7 @@ void stepToLine(std::vector<LanePoint>& points, double previous)
     double before = previous;
     for (const LanePoint& p : steps)
     {
-        // vor dem ersten Punkt gilt die Vorgabe (SV1 a) — dort braucht es keinen Punkt mit ihr
+        // before the first point the default applies (SV1 a) — no point with it is needed there
         if (!line.empty() && p.value != before) line.push_back(LanePoint{p.position, before});
         line.push_back(p);
         before = p.value;
@@ -261,15 +262,15 @@ std::vector<LanePoint> pointsFromJson(const QJsonArray& values)
 QJsonObject timeLanesToJson(const TimeLanes& lanes)
 {
     QJsonObject o;
-    // immer alle fuenf (Datei-Felder immer schreiben): eine leere Spur ist die Vorgabe
+    // always all five (always write file fields): an empty lane is the default
     for (const ControlLane lane : kAllControlLanes) o[controlLaneName(lane)] = pointsToJson(lanes.from(lane));
     QJsonObject switchControl;
     for (const SwitchLane& s : lanes.switchControl) switchControl[s.art] = pointsToJson(s.points);
     o[QStringLiteral("switches")] = switchControl;
-    QJsonObject lines;  // 34m-10e: immer geschrieben, auch leer
+    QJsonObject lines;  // 34m-10e: always written, even when empty
     for (const LineLane& l : lanes.lines) lines[l.name] = pointsToJson(l.points);
     o[QStringLiteral("lines")] = lines;
-    // 34m-10f-2: immer geschrieben, auch leer; seit Fassung 23 (34m-10f-8, EA1 a) als Tripel [Schritt, Dauer, Menge]
+    // 34m-10f-2: always written, even when empty; since version 23 (34m-10f-8, EA1 a) as a triple [step, duration, amount]
     QJsonArray breath;
     for (const BreathMark& a : lanes.breath) breath.append(QJsonArray{a.position, a.duration, a.amount});
     o[QStringLiteral("breaths")] = breath;
@@ -283,10 +284,10 @@ TimeLanes timeLanesFromJson(const QJsonObject& o)
     const QJsonObject switchControl = o.value(QStringLiteral("switches")).toObject();
     for (auto it = switchControl.begin(); it != switchControl.end(); ++it)
         lanes.switchControl.push_back(SwitchLane{it.key(), pointsFromJson(it.value().toArray())});
-    const QJsonObject lines = o.value(QStringLiteral("lines")).toObject();  // seit Fassung 21
+    const QJsonObject lines = o.value(QStringLiteral("lines")).toObject();  // since version 21
     for (auto it = lines.begin(); it != lines.end(); ++it)
         lanes.lines.push_back(LineLane{it.key(), pointsFromJson(it.value().toArray())});
-    // seit Fassung 22; ein Paar (Fassung 22) atmet ganz, ein Tripel traegt die Menge (Fassung 23)
+    // since version 22; a pair (version 22) breathes in fully, a triple carries the amount (version 23)
     for (const QJsonValue& v : o.value(QStringLiteral("breaths")).toArray())
     {
         const QJsonArray t = v.toArray();

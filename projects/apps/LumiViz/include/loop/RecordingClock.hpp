@@ -1,24 +1,24 @@
 /**
- * @file AufnahmeUhr.hpp
- * @brief Loop: eine Aufnahme an der Wiedergabe — wo ein aufgenommener Abtastwert in der Uhr
- *        der Wiedergabe liegt, die Latenz, der Take und der Loop, der dazu spielt
- *        (docs/audio/Loop_Konzept.md §4p, Stufe 15k-1; Entscheide Patrik WV10 a, WV10-1 a,
- *        WR1 a, Skizze SK15k-1 a)
+ * @file RecordingClock.hpp
+ * @brief Loop: a recording tied to the playback — where a recorded sample lies in the clock
+ *        of the playback, the latency, the take and the loop that plays along
+ *        (docs/audio/Loop_Konzept.md §4p, stage 15k-1; Patrik's decisions WV10 a, WV10-1 a,
+ *        WR1 a, sketch SK15k-1 a)
  *
- * **Die Uhr.** Waehrend aufgenommen wird, liest die Engine bei jedem Block eine Uhr der
- * Wiedergabe (`IAudioEngine::setRecordClock`) — beim Loop die Stelle des Klangerzeugers.
- * Aus den Marken folgt ein **Versatz**: Abtastwert k der Aufnahme kam an, als die Uhr bei
- * k + Versatz stand (der Median ueber alle Bloecke: das Ruckeln der Bloecke faellt heraus).
+ * **The clock.** While recording, the engine reads a clock of the playback at every block
+ * (`IAudioEngine::setRecordClock`) — for the loop the position of the sound generator.
+ * The markers yield an **offset**: sample k of the recording arrived when the clock was at
+ * k + offset (the median over all blocks: the jitter of the blocks drops out).
  *
- * **Die Latenz.** Was die Uhr gerade spielt, hoert man spaeter, und was man singt, kommt
- * spaeter an — beides zusammen ist die Latenz L in Abtastwerten. Gespielt wurde zu
- * Abtastwert k also die Stelle k + Versatz − L. Gemessen wird sie mit derselben Uhr:
- * `KlickGeber` spielt Klicks an bekannten Stellen, `messeLatenz` findet sie in der Aufnahme.
- * Was die Uhr an festem Abstand zum Hoeren hat, steckt so mit in L — der Wert gilt fuer
- * jeden Generator im Mixer der Engine, also auch fuer den Loop.
+ * **The latency.** What the clock is playing is heard later, and what is sung arrives
+ * later — both together are the latency L in samples. So at sample k the position
+ * k + offset − L was played. It is measured with the same clock:
+ * `ClickProvider` plays clicks at known positions, `measureLatency` finds them in the recording.
+ * Any fixed distance between the clock and what is heard is thus contained in L — the value holds
+ * for every generator in the mixer of the engine, so for the loop too.
  *
- * Die Uhr haengt nicht an Wave-Clips: Noten nutzen sie spaeter (Live-Loop-Modus, WV10 a).
- * Kein Qt-Widget.
+ * The clock is not tied to wave clips: notes will use it later (live loop mode, WV10 a).
+ * No Qt widget.
  */
 #pragma once
 
@@ -35,39 +35,39 @@
 namespace lumi::loop
 {
 
-/// Der Versatz der Aufnahme gegen die Uhr: der Median von Uhr − aufgenommen ueber die
-/// Marken, an denen die Uhr seit der vorigen weiterlief (vorher steht sie still). Leer =
-/// keine solche Marke.
+/// The offset of the recording against the clock: the median of clock − recorded over the
+/// markers at which the clock had advanced since the previous one (before that it stands still).
+/// Empty = no such marker.
 [[nodiscard]] std::optional<std::int64_t> clockOffset(const std::vector<IAudioEngine::RecordClockMark>& markers);
 
-// --- die Latenz messen (*Measure latency*, SK15k-1 a B) ------------------------------
+// --- Measuring the latency (*Measure latency*, SK15k-1 a B) --------------------------
 
-/// So viele Klicks, in diesem Abstand, der erste nach diesem Vorlauf (von Claude gesetzt).
+/// The number of clicks, their distance, and the pre-roll before the first one (set by Claude).
 inline constexpr int kLatencyClicks = 5;
 inline constexpr double kClickDistanceS = 0.5;
 inline constexpr double kClickPreRollS = 0.3;
-/// Bis so weit hinter einem Klick wird er in der Aufnahme gesucht.
+/// How far behind a click it is searched for in the recording.
 inline constexpr double kMaxLatencyS = 0.4;
-/// So lang ist ein Klick: ein abklingender Ton von 1 kHz.
+/// The length of a click: a decaying tone of 1 kHz.
 inline constexpr double kClickS = 0.01;
 
-/// Wo die Klicks in der Uhr des `KlickGeber` liegen, in Abtastwerten.
+/// Where the clicks lie in the clock of the `ClickProvider`, in samples.
 [[nodiscard]] std::vector<std::int64_t> clickPositions(int rate);
-/// So lang laeuft eine Messung: bis nach dem letzten Klick Zeit fuer die Latenz bleibt.
+/// The length of a measurement: until time is left for the latency after the last click.
 [[nodiscard]] std::int64_t measurementFrames(int rate);
-/// Der Wert eines Klicks `i` Abtastwerte nach seinem Anfang; 0 danach.
+/// The value of a click `i` samples after its start; 0 after it.
 [[nodiscard]] float clickValue(std::int64_t i, int rate);
 
-/// Spielt die Klicks einer Messung — ein Generator im Mixer der Engine. Seine Stelle ist
-/// die Uhr der Messung.
+/// Plays the clicks of a measurement — a generator in the mixer of the engine. Its position is
+/// the clock of the measurement.
 class ClickProvider final : public IAudioGenerator
 {
 public:
     explicit ClickProvider(int rate);
     void render(float* out, int frames) override;
-    /// Die Uhr: so viele Abtastwerte sind gerechnet.
+    /// The clock: the number of samples computed.
     [[nodiscard]] std::int64_t clock() const { return m_position.load(); }
-    /// Alle Klicks gespielt und Zeit fuer ihre Latenz vergangen?
+    /// Have all clicks been played and has the time for their latency passed?
     [[nodiscard]] bool done() const { return clock() >= measurementFrames(m_rate); }
     [[nodiscard]] int rate() const { return m_rate; }
 
@@ -77,111 +77,111 @@ private:
     std::atomic<std::int64_t> m_position{0};
 };
 
-/// Was eine Messung fand.
+/// What a measurement found.
 struct LatencyMeasurement
 {
-    std::optional<double> ms;  ///< der Median der gefundenen Klicks; leer = zu wenige gefunden
-    double spreadMs = 0.0;   ///< groesste minus kleinste
+    std::optional<double> ms;  ///< the median of the clicks found; empty = too few found
+    double spreadMs = 0.0;   ///< largest minus smallest
     int found = 0;
     int expected = 0;
 };
 
-/// Die Klicks `klicks` (Stellen in der Uhr) in der Aufnahme `stereo` suchen, die mit
-/// `versatz` an der Uhr liegt: je Klick der erste Abtastwert, der die Haelfte der Spitze in
-/// seinem Fenster (bis `kLatenzHoechstensS`) erreicht — nur, wenn die Spitze deutlich ueber
-/// dem Rauschen vor dem ersten Klick liegt. Gefunden sein muessen mindestens drei.
+/// Search for the clicks `clicks` (positions in the clock) in the recording `stereo`, which is
+/// aligned to the clock with `offset`: per click the first sample that reaches half of the peak in
+/// its window (up to `kMaxLatencyS`) — only if the peak lies clearly above the noise before the
+/// first click. At least three must be found.
 [[nodiscard]] LatencyMeasurement measureLatency(const std::vector<float>& stereo, std::int64_t offset,
                                         const std::vector<std::int64_t>& clicks, int rate);
 
-/// Die gemerkte Latenz fuer dieses Paar aus Eingang und Ausgang (Namen der Geraete), in ms;
-/// leer = noch keine.
+/// The remembered latency for this pair of input and output (names of the devices), in ms;
+/// empty = none yet.
 [[nodiscard]] std::optional<double> rememberedLatencyMs(const QString& input, const QString& output);
 void rememberLatencyMs(const QString& input, const QString& output, double ms);
 
-// --- der Take ------------------------------------------------------------------------
+// --- The take ------------------------------------------------------------------------
 
-/// Aus der Aufnahme `stereo` (mit `versatz` an der Uhr, Latenz `latenz`) das Stueck, das zur
-/// Wiedergabe von `vonUhr` bis `bisUhr` gehoert. Was vor dem Beginn der Aufnahme laege, ist
-/// still — so bleibt der Take an seinem Platz.
+/// From the recording `stereo` (aligned to the clock with `offset`, latency `latency`) the segment
+/// that belongs to the playback from `fromClock` to `toClock`. What would lie before the start of the
+/// recording is silent — so the take stays in its place.
 [[nodiscard]] std::vector<float> cutTake(const std::vector<float>& stereo, std::int64_t offset,
                                               std::int64_t latency, std::int64_t fromClock, std::int64_t toClock);
 
-// --- der Loop, der zur Aufnahme spielt -------------------------------------------------
+// --- The loop that plays along with the recording --------------------------------------
 
-/// So lang wird ein Take hoechstens (von Claude gesetzt).
+/// The maximum length of a take (set by Claude).
 inline constexpr double kTakeMaxSeconds = 600.0;
 
-/// *Play while recording* (Entscheide Patrik MH1 a, MH2 a, S169): was waehrend des Takes zu
-/// hoeren ist. Ohne Kopfhoerer hoert das Mikrofon die Lautsprecher — dann nichts. Die Werte
-/// stehen so in den Einstellungen (`loop/recordPlayWhile`).
+/// *Play while recording* (Patrik's decisions MH1 a, MH2 a, S169): what can be heard during the
+/// take. Without headphones the microphone hears the speakers — then nothing. The values are
+/// stored like this in the settings (`loop/recordPlayWhile`).
 enum class Monitor
 {
-    LoopAndClick = 0,  ///< *Loop and click*: einzaehlen, der Take sitzt im Takt (Kopfhoerer)
-    ClickOnly = 1,      ///< *Click only*: einzaehlen, nur der Klick spielt weiter (Kopfhoerer)
-    Free = 2,          ///< *Nothing — record right away*: wie ein Sample, nichts spielt (MH2 a)
+    LoopAndClick = 0,  ///< *Loop and click*: count in, the take sits in time (headphones)
+    ClickOnly = 1,      ///< *Click only*: count in, only the click keeps playing (headphones)
+    Free = 2,          ///< *Nothing — record right away*: like a sample, nothing plays (MH2 a)
 };
 
-/// Was aufgenommen wird (SK15k-1 a A).
+/// What is recorded (SK15k-1 a A).
 struct WaveRecordingPlan
 {
-    int startBar = 0;   ///< *Starts at bar*: hier beginnt der Take (0 = der erste Takt)
-    int countIn = 1;  ///< *Count-in* in Takten, 0 … 2
-    int bars = 0;       ///< *Length* in Takten; 0 = bis *Stop*
-    Monitor monitor = Monitor::Free;  ///< *Play while recording* (Vorgabe MH2 a)
+    int startBar = 0;   ///< *Starts at bar*: the take starts here (0 = the first bar)
+    int countIn = 1;  ///< *Count-in* in bars, 0 … 2
+    int bars = 0;       ///< *Length* in bars; 0 = until *Stop*
+    Monitor monitor = Monitor::Free;  ///< *Play while recording* (default MH2 a)
 
     [[nodiscard]] bool operator==(const WaveRecordingPlan&) const = default;
 };
 
-/// Der Loop, den der Spieler zur Aufnahme spielt, und wo darin gespielt und aufgenommen wird.
+/// The loop the player plays for the recording, and where in it playing and recording happen.
 struct RecordingVersion
 {
     Loop loop;
-    int playbackBar = 0;   ///< hier beginnt die Wiedergabe (mit dem Einzaehlen)
-    int recordingBar = 0;  ///< hier beginnt der Take
+    int playbackBar = 0;   ///< the playback starts here (with the count-in)
+    int recordingBar = 0;  ///< the take starts here
 };
 
-/// Die Fassung zum Aufnehmen: reicht das Einzaehlen vor Takt 0, ruecken alle Clips um so viele
-/// Takte nach hinten; dazu ein Kanal mit dem Klick (`kit:hat_closed` auf jedem Schlag, die
-/// Eins lauter) — beim Einzaehlen und waehrend der Aufnahme. Bei *Loop and click* bis zum
-/// Ende des Takes, bei *Length* „bis Stop“ bis zum Ende des Loops. Bei *Click only* endet der
-/// Loop am Aufnahmetakt (`schneideAb`), und der Klick reicht bis zum Ende des Takes — bei „bis
-/// Stop“ bis `kTakeHoechstensSekunden`, damit der Spieler nicht an den Anfang zurueckspringt.
-/// `Mithoeren::Frei` spielt keine Fassung (das Fenster nimmt dann wie ein Sample auf).
+/// The version for recording: if the count-in reaches before bar 0, all clips move back by that
+/// many bars; plus a channel with the click (`kit:hat_closed` on every beat, beat one
+/// louder) — during the count-in and the recording. With *Loop and click* to the end of the take,
+/// with *Length* "until Stop" to the end of the loop. With *Click only* the loop ends at the
+/// recording bar (`cutFrom`), and the click reaches to the end of the take — with "until Stop"
+/// to `kTakeMaxSeconds`, so that the player does not jump back to the start.
+/// `Monitor::Free` plays no version (the window then records like a sample).
 [[nodiscard]] RecordingVersion recordingVersion(const Loop& loop, const WaveRecordingPlan& plan);
 
-/// Der Loop endet am Takt `takt`: Clips ab dort fallen weg, eine Wiederholung, die ueber ihn
-/// reicht, spielt eine auf die Takte davor gekuerzte Kopie ihres Musters (`<Name> (count-in)`,
-/// mit Effekten und Kurve des Clips, nicht eingefroren). Danach `richte`.
+/// The loop ends at the bar `bar`: clips from there on are dropped, a repeat that reaches across it
+/// plays a copy of its pattern shortened to the bars before it (`<Name> (count-in)`, with
+/// effects and curve of the clip, not frozen). Then `sanitize`.
 void cutFrom(Loop& loop, int bar);
 
-/// Ein Takt in Abtastwerten bei `rate` (wie der Rechenkern ihn rechnet).
+/// One bar in samples at `rate` (the way the compute core computes it).
 [[nodiscard]] double barFrames(const Loop& loop, int rate);
 
-// --- die Leuchte (Entscheid Patrik LD1 a, S169) ----------------------------------------
+// --- The indicator light (decision Patrik LD1 a, S169) ---------------------------------
 
-/// Was die Leuchte im Fenster zeigt: auf jedem Schlag kurz an, auf der Eins hell.
+/// What the light in the window shows: briefly on at every beat, bright on beat one.
 enum class IndicatorLight
 {
     Off,
     Beat,
     One,
 };
-/// So lang leuchtet sie je Schlag, in Sekunden (von Claude gesetzt).
+/// How long it is lit per beat, in seconds (set by Claude).
 inline constexpr double kIndicatorLightS = 0.12;
-/// Die Leuchte an der Stelle `stelle` (Abtastwerte ab dem Anfang von Takt 0, bei `rate`):
-/// Schlaege und Takte nach Tempo und Taktart von `loop`. Vor 0: aus.
+/// The light at the position `position` (samples from the start of bar 0, at `rate`):
+/// beats and bars by tempo and time signature of `loop`. Before 0: off.
 [[nodiscard]] IndicatorLight indicatorLightAt(std::int64_t position, const Loop& loop, int rate);
 
-/// Eine Uhr, die nur blockweise weiterzaehlt (die Aufnahme alle 25 ms, der Spieler je Puffer),
-/// zwischen den Bloecken nach der vergangenen Zeit fortgeschrieben — sonst ruckelte die Leuchte
-/// um einen Block. Hoechstens `kVorausS` ueber den letzten Stand hinaus.
+/// A clock that only advances in blocks (the recording every 25 ms, the player per buffer),
+/// extrapolated between the blocks by the elapsed time — otherwise the light would jitter by one
+/// block. At most `kAheadS` beyond the last reading.
 class SmoothClock
 {
 public:
     static constexpr double kAheadS = 0.05;
-    /// Den rohen Stand `roh` zur Zeit `ms` lesen; die Zeit merkt sie nur, wenn er sich aendert.
+    /// Read the raw reading `raw` at the time `ms`; the time is only remembered when the reading changes.
     void read(std::int64_t raw, std::int64_t ms);
-    /// Die Stelle zur Zeit `ms` bei `rate`; vor dem ersten Lesen 0.
+    /// The position at the time `ms` at `rate`; 0 before the first read.
     [[nodiscard]] std::int64_t now(std::int64_t ms, int rate) const;
     void forget() { m_raw = -1; }
 

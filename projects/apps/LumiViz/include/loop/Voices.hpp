@@ -1,11 +1,11 @@
 /**
- * @file Stimmen.hpp
- * @brief Loop: die Stimmen eines Instrument-Musters — Zahl, Namen, Farben (31g;
+ * @file Voices.hpp
+ * @brief Loop: the voices of an instrument pattern — number, names, colors (31g;
  *        docs/audio/Spielweisen_Konzept.md HD2 a, HD2-1 a)
  *
- * Eine Stimme sagt, wozu eine Note gehoert (die Hand am Fluegel, eine Stimme der Partitur).
- * Sie wirkt nicht auf den Klang. Die Nummer steht an der Note (`Note::stimme`, 0 = keine),
- * der Name am Muster (`Muster::stimmen`). Hier ohne Fenster, ohne Zustand.
+ * A voice says what a note belongs to (the hand at the grand piano, a voice of the score).
+ * It has no effect on the sound. The number is on the note (`Note::tune`, 0 = none),
+ * the name on the pattern (`Pattern::voices`). No window and no state here.
  */
 #pragma once
 
@@ -17,26 +17,26 @@
 namespace lumi::loop
 {
 
-/// So viele eigene Farben gibt es; die Stimmen darueber wiederholen sie mit einem Streifen.
+/// There are this many distinct colors; the voices beyond them repeat the colors with a stripe.
 inline constexpr int kVoiceColors = 8;
 
-/// So viele Stimmen kennt das Muster: die benannten — oder mehr, wenn eine Note eine hoehere traegt.
+/// The number of voices the pattern knows: the named ones — or more if a note carries a higher one.
 [[nodiscard]] int voiceCount(const Pattern& pattern);
-/// Der Name der Stimme `nr` (1 …); ohne eigenen „Voice <nr>"; 0 = „No voice".
+/// The name of voice `nr` (1 …); without a name of its own "Voice <nr>"; 0 = "No voice".
 [[nodiscard]] QString voiceName(const Pattern& pattern, int nr);
-/// Die Farbe der Stimme; 0 = grau. Rot gibt es nicht: es heisst „nicht spielbar".
+/// The color of the voice; 0 = gray. There is no red: it means "not playable".
 [[nodiscard]] QColor voiceColor(int nr);
-/// Traegt die Stimme den Streifen links an der Note?
+/// Does the voice carry the stripe at the left of the note?
 [[nodiscard]] inline bool voiceWithStrip(int nr)
 {
     return nr > kVoiceColors;
 }
 
-/// Eine Stimme anhaengen; ihre Nummer, 0 = es sind schon `kStimmenMax`.
+/// Append a voice; its number, 0 = there are already `kVoicesMax`.
 int createVoice(Pattern& pattern, const QString& name);
-/// Der Stimme einen Namen geben. false = es gibt sie nicht.
+/// Give the voice a name. false = it does not exist.
 bool renameVoice(Pattern& pattern, int nr, const QString& name);
-/// Die Stimme weg: ihre Noten bleiben und tragen keine mehr, die hoeheren ruecken nach. false = es gibt sie nicht.
+/// Remove the voice: its notes stay and no longer carry any, the higher ones move up. false = it does not exist.
 bool removeVoice(Pattern& pattern, int nr);
 
 }  // namespace lumi::loop

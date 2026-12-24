@@ -1,6 +1,6 @@
 /**
  * @file Freeze.cpp
- * @brief Loop: Freeze — der Fingerabdruck eines Clips (Stufe 30d; Dateien ueber ihren Inhalt seit FZ2 a)
+ * @brief Loop: Freeze — the fingerprint of a clip (stage 30d; files by their content since FZ2 a)
  */
 
 #include "loop/Freeze.hpp"
@@ -40,12 +40,12 @@ namespace lumi::loop
 namespace
 {
 
-/// Namen, die nicht klingen, werden fest — so teilen gleiche Clips einen Abdruck.
+/// Names that make no sound are fixed — so that identical clips share a fingerprint.
 constexpr char kClipName[] = "clip";
 constexpr char kPlaceholderName[] = "~tail";
 
-/// Der Inhalts-Hash einer Datei, gemerkt zu Ort, Groesse und Aenderungszeit (FZ2 a): gelesen
-/// wird nur, wenn sich davon etwas geaendert hat. Von jedem Thread aus benutzbar.
+/// The content hash of a file, remembered with location, size and modification time (FZ2 a): it is
+/// read only if one of these has changed. Usable from any thread.
 struct FileRevision
 {
     qint64 size = -1;
@@ -65,7 +65,7 @@ std::map<QString, FileRevision>& contents()
     return remembered;
 }
 
-/// Leer = keine Datei.
+/// Empty = no file.
 QByteArray contentOf(const QString& file)
 {
     const QFileInfo info(file);
@@ -88,15 +88,15 @@ QByteArray contentOf(const QString& file)
     return result;
 }
 
-/// Ein Verweis auf eine Datei, ersetzt durch ihren Inhalt; fehlt sie, bleibt die Nennung.
+/// A reference to a file, replaced by its content; if the file is missing, the ref stays.
 QString link(const QString& soundRef, const QString& file)
 {
     const QByteArray hash = contentOf(file);
     return hash.isEmpty() ? QStringLiteral("missing:") + soundRef : QStringLiteral("content:") + QString::fromLatin1(hash);
 }
 
-/// SPT-4 (TP1-4 a): klingt nach dem Ende des Clips ein Echo, das dem Tempo folgt? Sein eigenes,
-/// oder eines in den Kanaelen, die ihn steuern (Stufe 15l) — sie laufen mit, solange er nachklingt.
+/// SPT-4 (TP1-4 a): does an echo that follows the tempo still sound after the end of the clip? Its own,
+/// or one in the channels that control it (stage 15l) — they run along while it rings out.
 bool echoRingsOn(const Loop& loop, int channel, const LoopClip& clip, const std::vector<int>& sources)
 {
     const auto withEcho = [](const LoopClip& c) {
@@ -116,7 +116,7 @@ bool echoRingsOn(const Loop& loop, int channel, const LoopClip& clip, const std:
     return false;
 }
 
-/// Je Instrument einmal: es selbst mit seinen Samples und Zeichnungen, aus dem Inhalt.
+/// Once per instrument: the instrument itself with its samples and drawings, from the content.
 class Instruments
 {
 public:
@@ -133,7 +133,7 @@ public:
         for (Layer& layer : instrument.layers)
         {
             if (layer.oscillation == Oscillation::Sample) layer.sample = link(layer.sample, sampleFile(layer.sample));
-            // 34k-7e: der Koerper einer Kern-Schicht, wie jede Datei aus ihrem Inhalt (FZ2 a)
+            // 34k-7e: the body of a core layer, like every file from its content (FZ2 a)
             if (isCoreLayer(layer) && !layer.bodyRef.isEmpty()) layer.bodyRef = link(layer.bodyRef, soundboardFile(layer.bodyRef));
             if (layer.oscillation == Oscillation::Form)
             {
@@ -165,21 +165,22 @@ std::optional<Loop> fingerprintVersion(const Loop& loop, ClipPlace place, const 
     const int nr = findClip(loop, place);
     if (nr < 0) return std::nullopt;
     Loop copy = loop;
-    // FZ8 a (S259): die Toene der Saiten an der Stelle im ganzen Loop — sie gehen ueber die Namen in den Abdruck
+    // FZ8 a (S259): the tones of the strings at the position in the whole loop — they go into the fingerprint through
+    // the names
     const std::optional<Loop> imLoop = clipVersion(loop, place, strings);
     if (!imLoop) return std::nullopt;
     LoopClip clip = imLoop->channels.front().clips.front();
     const int startImLoop = clip.startBar;
-    // die Stelle im Loop klingt nicht: der Clip allein auf Takt 0 — ausser er bekommt ein
-    // Steuersignal (Stufe 15l): dann klingt, wo er zu den genannten Kanaelen liegt
+    // the position in the loop makes no sound: the clip alone at bar 0 — unless it gets a
+    // control signal (stage 15l): then its position relative to the named channels is audible
     const std::vector<int> sources = controlSources(loop, place.channel, clip);
     if (sources.empty()) clip.startBar = 0;
-    clip.frozen.clear();  // die Marke klingt nicht (30f) — sonst aenderte das Einfrieren den Abdruck
+    clip.frozen.clear();  // the marker makes no sound (30f) — otherwise freezing would change the fingerprint
     copy.channels[static_cast<std::size_t>(place.channel)].clips = {clip};
-    // SPT-4 (TP1-4 a): von der Tempo-Spur nur, was der Clip hoert — die Takte mit allen
-    // Wiederholungen, verschoben auf seinen Anfang, mit dem Tempo dort als Vorgabe. Klingt ein
-    // Echo nach (sein Abstand ist ein Notenwert, er gleitet mit dem Tempo), reicht der
-    // Ausschnitt ueber den Nachklang. Ohne Spur bleibt alles wie bis Fassung 19.
+    // SPT-4 (TP1-4 a): from the tempo lane only what the clip hears — the bars with all
+    // repeats, shifted to its start, with the tempo there as the default. If an echo rings
+    // out (its distance is a note value, it glides with the tempo), the
+    // excerpt extends over the tail. Without a lane everything stays as up to version 19.
     if (!loop.tempo.empty())
     {
         const double perBar = loop.stepsPerBar();
@@ -191,7 +192,7 @@ std::optional<Loop> fingerprintVersion(const Loop& loop, ClipPlace place, const 
             const TempoMap axis = loop.timeline();
             to = axis.stepAtMs(axis.msAt(end) + static_cast<double>(kTailMaxMs));
         }
-        // mit Steuersignal bleibt der Clip an seinem Takt — die Spur dann ab dem Anfang des Loops
+        // with a control signal the clip stays at its bar — the lane then from the start of the loop
         const double from = sources.empty() ? start : 0.0;
         const TempoExcerpt out = tempoExcerpt(loop.tempo, loop.bpm, loop.stepsPerBeat, from, to);
         copy.bpm = out.bpm;
@@ -200,9 +201,9 @@ std::optional<Loop> fingerprintVersion(const Loop& loop, ClipPlace place, const 
     std::optional<Loop> version = clipVersion(copy, ClipPlace{place.channel, clip.startBar}, strings);
     if (!version || version->pattern.size() < 2 || version->channels.size() < 2) return std::nullopt;
 
-    // was nicht klingt, faellt weg oder wird fest: der eigene Kanal mit dem Muster `clip`
-    // und Kennung 1, die genannten Kanaele (15l) mit `clip~1` … und Kennung 2 …, dahinter der
-    // Platz `~tail` ohne Kennung — Namen, Kennungen und Marken anderswo im Loop klingen nicht
+    // what makes no sound is dropped or fixed: the clip's own channel with the pattern `clip`
+    // and id 1, the named channels (15l) with `clip~1` … and id 2 …, after them the
+    // slot `~tail` without an id — names, ids and markers elsewhere in the loop make no sound
     version->tags = {};
     version->limiter = true;
     const QString placeholderPattern = version->channels.back().clips.front().pattern;
@@ -244,15 +245,15 @@ QByteArray clipFingerprint(const Loop& loop, ClipPlace place, int rate, const In
 {
     const std::optional<Loop> version = fingerprintVersion(loop, place, strings);
     if (!version || rate <= 0) return {};
-    const QStringList names = version->soundNames(strings);  // mit den Nennungen: zum Nachschlagen
+    const QStringList names = version->soundNames(strings);  // with the refs: for looking up
 
-    // jeder Verweis auf eine Datei wird ihr Inhalt (FZ2 a)
+    // every reference to a file becomes its content (FZ2 a)
     Instruments instruments;
     Loop content = *version;
     for (Pattern& pattern : content.pattern)
     {
         if (!pattern.instrument.isEmpty()) pattern.instrument = instruments.content(pattern.instrument);
-        // ein Wave-Muster (Stufe 15c): seine Datei als Inhalt; die Herkunft klingt nicht
+        // a wave pattern (stage 15c): its file as content; the origin makes no sound
         if (!pattern.wave.file.isEmpty()) pattern.wave.file = link(pattern.wave.file, soundFile(pattern.wave.file));
         pattern.wave.origin = Origin{};
         for (Track& lane : pattern.lanes)
@@ -284,7 +285,7 @@ QByteArray clipFingerprint(const Loop& loop, ClipPlace place, int rate, const In
         }
         else if (SympatheticWindow window; parseSympatheticSound(name, window))
         {
-            // 31e-2: ein Fenster des Mitschwingens — das Instrument und jeder seiner Toene als Inhalt, wie ein Ton
+            // 31e-2: a window of the sympathetic resonance — the instrument and each of its tones as content, like a tone
             window.instrument = instruments.content(window.instrument);
             for (SympatheticTone& t : window.tones)
                 if (ToneSpec tone; parseTone(t.tone, tone))
@@ -296,7 +297,7 @@ QByteArray clipFingerprint(const Loop& loop, ClipPlace place, int rate, const In
         }
         else if (WaveSound wave; parseWaveSound(name, wave))
         {
-            wave.file = link(wave.file, soundFile(wave.file));  // Stufe 15c
+            wave.file = link(wave.file, soundFile(wave.file));  // stage 15c
             hash.addData(waveSoundName(wave).toUtf8());
         }
         else
@@ -305,7 +306,7 @@ QByteArray clipFingerprint(const Loop& loop, ClipPlace place, int rate, const In
     return hash.result().toHex();
 }
 
-// --- die Dateien (Stufe 30e) ----------------------------------------------------------
+// --- the files (stage 30e) ----------------------------------------------------------
 
 namespace
 {
@@ -318,14 +319,14 @@ QString& frozenFolderInTest()
     return folder;
 }
 
-/// Heisst die Datei wie ein Abdruck (40 Hex-Zeichen, `.wav`)?
+/// Is the file named like a fingerprint (40 hex characters, `.wav`)?
 bool isFrozenName(const QString& name)
 {
     static const QRegularExpression pattern(QStringLiteral("^[0-9a-f]{40}\\.wav$"));
     return pattern.match(name).hasMatch();
 }
 
-/// Die eingefrorenen Wellenformen im Ordner, die am laengsten nicht gespielte zuerst.
+/// The frozen waveforms in the folder, the one not played for the longest time first.
 QFileInfoList frozenFiles()
 {
     const QString folder = frozenFolder();
@@ -361,7 +362,7 @@ QString frozenFile(const QByteArray& fingerprint)
 namespace
 {
 
-/// Abdruecke, deren Datei sich nicht lesen liess (30f) — bis sie neu abgelegt werden.
+/// Fingerprints whose file could not be read (30f) — until they are stored again.
 std::mutex& unreadableLock()
 {
     static std::mutex lock;
@@ -380,7 +381,7 @@ std::atomic<std::uint64_t>& frozenCounter()
     return counter;
 }
 
-/// Liegt die Wellenform zum Abdruck vor — und liess sie sich bisher lesen?
+/// Is the waveform for the fingerprint present — and has it been readable so far?
 bool isPresent(const QByteArray& fingerprint)
 {
     {
@@ -412,7 +413,7 @@ FrozenStoreResult storeFrozenData(const QByteArray& fingerprint, const QByteArra
     const QString file = frozenFile(fingerprint);
     if (file.isEmpty() || rate <= 0 || !QDir().mkpath(QFileInfo(file).absolutePath())) return FrozenStoreResult::Invalid;
     if (isPresent(fingerprint)) return FrozenStoreResult::AlreadyThere;
-    // erst neben dem Ziel unter einem Namen, der nicht wie ein Abdruck heisst, lesen, dann umbenennen
+    // first read it next to the target under a name that does not look like a fingerprint, then rename
     const QString part = file + QStringLiteral(".part");
     {
         QFile target(part);
@@ -424,7 +425,7 @@ FrozenStoreResult storeFrozenData(const QByteArray& fingerprint, const QByteArra
         (void)QFile::remove(part);
         return FrozenStoreResult::Invalid;
     }
-    (void)QFile::remove(file);  // eine, die sich nicht lesen liess
+    (void)QFile::remove(file);  // one that could not be read
     if (!QFile::rename(part, file))
     {
         (void)QFile::remove(part);
@@ -450,7 +451,7 @@ std::optional<std::vector<float>> holeFrozen(const QByteArray& fingerprint, int 
     if (file.isEmpty() || !QFileInfo(file).isFile()) return std::nullopt;
     std::optional<audio::WavContent> content = audio::readWav(file);
     if (!content || content->rate != rate) return std::nullopt;
-    // gerade gespielt: die Aenderungszeit ist der letzte Gebrauch
+    // just played: the modification time is the last use
     QFile time(file);
     if (time.open(QIODevice::ReadWrite)) (void)time.setFileTime(QDateTime::currentDateTime(), QFileDevice::FileModificationTime);
     return std::move(content->stereo);
@@ -514,7 +515,7 @@ void rememberFrozenLimitMb(int mb)
     enforceFrozenLimit();
 }
 
-// --- abspielen (Stufe 30f) -------------------------------------------------------------
+// --- playing (stage 30f) -------------------------------------------------------------
 
 Frozen frozenOf(const Loop& loop, int rate, const InstrumentLookup& strings)
 {
@@ -524,12 +525,12 @@ Frozen frozenOf(const Loop& loop, int rate, const InstrumentLookup& strings)
         {
             if (clip.frozen.isEmpty()) continue;
             const ClipPlace place{static_cast<int>(k), clip.startBar};
-            // der jetzige Abdruck, nicht der gespeicherte (FV2 a)
+            // the current fingerprint, not the saved one (FV2 a)
             const QByteArray fingerprint = clipFingerprint(loop, place, rate, strings);
             if (!isPresent(fingerprint)) continue;
             const QString file = frozenFile(fingerprint);
-            // gebraucht: die Aenderungszeit ist der letzte Gebrauch (auch wenn der Klang
-            // dann aus dem Tonspeicher kommt)
+            // used: the modification time is the last use (even if the sound
+            // then comes from the tone cache)
             QFile time(file);
             if (time.open(QIODevice::ReadWrite)) (void)time.setFileTime(QDateTime::currentDateTime(), QFileDevice::FileModificationTime);
             frozen[{place.channel, place.startBar}] = QString::fromLatin1(fingerprint);
@@ -547,7 +548,7 @@ void forgetFrozen(const QByteArray& fingerprint)
     ++frozenCounter();
 }
 
-// --- bedienen (Stufe 30g) --------------------------------------------------------------
+// --- operation (stage 30g) --------------------------------------------------------------
 
 namespace
 {
@@ -578,7 +579,7 @@ std::vector<ClipPlace> setFrozenMarkers(Loop& loop, const std::vector<ClipPlace>
     {
         LoopClip* clip = clipAn(loop, place);
         if (clip == nullptr) continue;
-        // der Abdruck sieht die Marke nicht: es ist gleich, ob sie vorher schon stand
+        // the fingerprint does not see the marker: it does not matter whether it was set before
         const QByteArray now = clipFingerprint(loop, place, rate, strings);
         if (now.isEmpty()) continue;
         clip->frozen = QString::fromLatin1(now);
@@ -615,13 +616,13 @@ std::vector<ClipPlace> missingFrozen(const Loop& loop, int rate, const Instrumen
     return missing;
 }
 
-// --- messen (Stufe 30h) ----------------------------------------------------------------
+// --- measuring (stage 30h) ----------------------------------------------------------------
 
 std::optional<double> clipComputeTimeMs(const Loop& loop, ClipPlace place, int rate, const InstrumentLookup& strings)
 {
     const std::optional<Loop> version = clipVersion(loop, place, strings);
     if (!version || rate <= 0) return std::nullopt;
-    // die Klaenge, wie der Clip sie live braucht — die Schluessel findet der Tonauftrag, ohne zu laden
+    // the sounds as the clip needs them live — the tone job finds the keys without loading
     ToneJob lookUp(version->soundNames(strings), rate, {});
     return lookUp.cachedComputeTimeMs();
 }

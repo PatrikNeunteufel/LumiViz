@@ -1,17 +1,17 @@
 /**
- * @file FreezeAuftrag.hpp
- * @brief Loop: Clips einfrieren ohne Oberflaeche — Toene laden, rechnen, ablegen
- *        (docs/audio/Spielweisen_Konzept.md §4.4, Stufe 30g; Entscheide F2 a, F3 a, FZ4 a)
+ * @file FreezeJob.hpp
+ * @brief Loop: freeze clips without the interface — load tones, compute, store
+ *        (docs/audio/Spielweisen_Konzept.md §4.4, stage 30g; decisions F2 a, F3 a, FZ4 a)
  *
- * Ein Auftrag laeuft auf einem eigenen Thread und nimmt die Clips nacheinander: je
- * Clip die Toene ueber einen `Tonauftrag` (aus dem Tonspeicher oder gerechnet, auf
- * mehreren Kernen), die Wellenform (`rechneClip`, F3 a) und die Datei im Ordner
- * `frozen` (`legeFrozen`) unter dem **jetzigen** Abdruck des Clips. Liegt sie schon
- * vor, wird nichts gerechnet. Wer ihn haelt, fragt `stand` ab (etwa je Takt einer
- * Uhr) und kann ihn abbrechen; danach steht das `ergebnis` da.
+ * A job runs on a thread of its own and takes the clips one after another: for each
+ * clip the tones through a `ToneJob` (from the tone cache or computed, on
+ * several CPU cores), the waveform (`computeClip`, F3 a) and the file in the folder
+ * `frozen` (`storeFrozen`) under the **current** fingerprint of the clip. If it already
+ * exists, nothing is computed. Whoever holds the job polls `status` (for example on each tick
+ * of a timer) and can cancel it; afterwards the `result` is available.
  *
- * Lebenszyklus (Bootstrap_Integration.md §6.7): der Dekodierer nutzt die Engine —
- * der Destruktor bricht ab und wartet auf den Thread.
+ * Life cycle (Bootstrap_Integration.md §6.7): the decoder uses the engine —
+ * the destructor cancels and waits for the thread.
  */
 #pragma once
 
@@ -33,44 +33,44 @@ namespace lumi::loop
 
 struct FreezeStatus
 {
-    int clip = 0;          ///< der wievielte gerade dran ist, ab 0
-    int clips = 0;         ///< so viele sind es
-    double share = 0.0;   ///< am laufenden Clip: Toene bis 0,5, Rechnen bis 1
+    int clip = 0;          ///< the index of the current one, from 0
+    int clips = 0;         ///< how many there are
+    double share = 0.0;   ///< within the running clip: tones up to 0.5, rendering up to 1
     bool finished = false;
 };
 
 struct FreezeResult
 {
     bool cancelled = false;
-    std::vector<ClipPlace> stored;     ///< Clips, deren Wellenform jetzt vorliegt (auch die schon da war)
+    std::vector<ClipPlace> stored;     ///< clips whose waveform now exists (including those that were already there)
     std::vector<ClipPlace> failed;
-    QStringList report;             ///< Klaenge, die nicht zu laden waren; was nicht gelang
+    QStringList report;             ///< sounds that could not be loaded; what did not succeed
 };
 
 class FreezeJob
 {
 public:
-    /// Beginnt sofort, auf einem eigenen Thread. `loop` gerichtet.
+    /// Starts immediately, on a thread of its own. `loop` sanitized.
     FreezeJob(Loop loop, std::vector<ClipPlace> places, int rate, Decoder decoder);
     ~FreezeJob();
     FreezeJob(const FreezeJob&) = delete;
     FreezeJob& operator=(const FreezeJob&) = delete;
 
-    /// Anhalten; wartet nicht. Was schon abgelegt ist, bleibt.
+    /// Stop; does not wait. What has already been stored stays.
     void abort();
-    /// Warten, bis der Thread fertig ist (fuer Tests).
+    /// Wait until the thread is done (for tests).
     void wait();
 
     [[nodiscard]] FreezeStatus status() const;
     [[nodiscard]] bool finished() const { return m_finished.load(); }
-    /// Erst, wenn `beendet`.
+    /// Only once `finished`.
     [[nodiscard]] std::optional<FreezeResult> result() const;
-    /// Die Clips des Auftrags (fuer die Marke „computing…“).
+    /// The clips of the job (for the marker "computing…").
     [[nodiscard]] const std::vector<ClipPlace>& places() const { return m_places; }
 
 private:
     void work();
-    /// Einen Clip; false = abgebrochen.
+    /// One clip; false = cancelled.
     bool freeze(const ClipPlace& place, FreezeResult& result);
 
     Loop m_loop;
@@ -81,9 +81,9 @@ private:
     std::atomic<bool> m_finished{false};
     std::atomic<int> m_clip{0};
     std::atomic<double> m_share{0.0};
-    mutable std::mutex m_lock;           ///< fuer das Ergebnis und den Tonauftrag
+    mutable std::mutex m_lock;           ///< for the result and the tone job
     std::optional<FreezeResult> m_result;
-    ToneJob* m_tones = nullptr;         ///< solange er laedt (unter der Sperre)
+    ToneJob* m_tones = nullptr;         ///< while it is loading (under the lock)
     std::thread m_thread;
 };
 

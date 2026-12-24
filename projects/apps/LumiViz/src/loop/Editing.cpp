@@ -1,6 +1,6 @@
 /**
- * @file Bearbeiten.cpp
- * @brief Loop: das Arrangement bearbeiten
+ * @file Editing.cpp
+ * @brief Loop: edit the arrangement
  */
 
 #include "loop/Editing.hpp"
@@ -29,8 +29,8 @@ bool hasClip(const Loop& loop, int channel, int clip)
            clip >= 0 && clip < static_cast<int>(loop.channels[static_cast<std::size_t>(channel)].clips.size());
 }
 
-/// Die Clips des Kanals nach Start sortieren; gibt den Platz des Clips zurueck,
-/// der bei `startTakt` beginnt.
+/// Sort the clips of the channel by start; returns the index of the clip that
+/// starts at `startBar`.
 int arrange(Channel& channel, int startBar)
 {
     std::stable_sort(channel.clips.begin(), channel.clips.end(),
@@ -40,7 +40,7 @@ int arrange(Channel& channel, int startBar)
     return -1;
 }
 
-/// Basen entfernen, die kein Clip mehr spielt.
+/// Remove bases that no clip plays any more.
 void cleanUpBases(Loop& loop)
 {
     loop.pattern.erase(std::remove_if(loop.pattern.begin(), loop.pattern.end(),
@@ -48,7 +48,7 @@ void cleanUpBases(Loop& loop)
                       loop.pattern.end());
 }
 
-/// Der erste Name aus `vorsatz` und einer Zahl ab 1, den `vergeben` nicht kennt.
+/// The first name from `prefix` and a number from 1 that `assign` does not know.
 template <typename IsTaken>
 QString freeName(const QString& prefix, IsTaken assign)
 {
@@ -109,7 +109,7 @@ std::optional<ClipPlace> newWaveClip(Loop& loop, int channel, int startBar, cons
     const auto assign = [&loop](const QString& name) { return loop.findPattern(name) != nullptr; };
     basis.name = assign(prefix) ? freeName(prefix, assign) : prefix;
     basis.art = PatternKind::Wave;
-    // WV3 a: die Laenge bei Bezugstempo (= Tempo des Loops), aufgerundet auf Takte; SPT-3 ab der Stelle
+    // WV3 a: the length at the reference tempo (= tempo of the loop), rounded up to bars; SPT-3 from the position
     const double bars = loop.barsForSeconds(startBar, seconds);
     basis.bars = seconds > 0.0 && bars > 0.0
                       ? std::clamp(static_cast<int>(std::ceil(bars - 1e-9)), kBarsMin, kWaveBarsMax)
@@ -121,10 +121,10 @@ std::optional<ClipPlace> newWaveClip(Loop& loop, int channel, int startBar, cons
     clip.startBar = startBar;
     if (!isFree(loop, channel, startBar, basis.bars))
     {
-        // kein Platz: ein neuer Kanal am Ende, wie beim Import (§4o)
+        // no room: a new channel at the end, as with the import (§4o)
         Channel fresh;
         fresh.name = basis.name;
-        fresh.id = freeId(loop);  // Stufe 15l (ST2 a)
+        fresh.id = freeId(loop);  // Stage 15l (ST2 a)
         loop.channels.push_back(std::move(fresh));
         channel = static_cast<int>(loop.channels.size()) - 1;
     }
@@ -162,7 +162,7 @@ int shiftClip(Loop& loop, int channel, int clip, int targetChannel, int startBar
     const int request = std::max(0, startBar);
     const int except = targetChannel == channel ? clip : -1;
 
-    // der Wunsch selbst — und die Kanten der Clips im Zielkanal, davor und dahinter
+    // the request itself — and the edges of the clips in the target channel, before and after
     std::vector<int> positions = {request};
     const auto& other = loop.channels[static_cast<std::size_t>(targetChannel)].clips;
     for (int c = 0; c < static_cast<int>(other.size()); ++c)
@@ -197,7 +197,7 @@ int setEnd(Loop& loop, int channel, int clip, int endBar)
     const Pattern* basis = loop.findPattern(target.pattern);
     if (basis == nullptr) return -1;
     const int bars = basis->bars;
-    // so oft, dass das Ende moeglichst nah an der Maus liegt
+    // as many times as puts the end as close as possible to the mouse
     int times = (endBar - target.startBar + bars / 2) / bars;
     if (clip + 1 < static_cast<int>(clips.size()))
         times = std::min(times, (clips[static_cast<std::size_t>(clip) + 1].startBar - target.startBar) / bars);
@@ -222,8 +222,8 @@ int setStart(Loop& loop, int channel, int clip, int startBar)
     target.repeats = times;
     const int oldStart = target.startBar;
     target.startBar = end - times * bars;
-    // die Expression bleibt an ihrer Stelle im Arrangement (SK8 a); Punkte vor dem
-    // neuen Anfang bleiben, wie die hinter dem Ende
+    // the expression stays at its position in the arrangement (SK8 a); points before the
+    // new start stay, like those after the end
     for (LanePoint& p : target.expression) p.position += oldStart - target.startBar;
     return clip;
 }
@@ -234,7 +234,7 @@ int duplicate(Loop& loop, int channel, int clip)
     Channel& target = loop.channels[static_cast<std::size_t>(channel)];
     const LoopClip templateValue = target.clips[static_cast<std::size_t>(clip)];
     const int bars = loop.clipBars(templateValue);
-    // hinter der Vorlage — oder hinter dem ersten spaeteren Clip, nach dem sie passt
+    // after the original — or after the first later clip behind which it fits
     int position = -1;
     for (int c = clip; c < static_cast<int>(target.clips.size()) && position < 0; ++c)
     {
@@ -270,8 +270,8 @@ int findClip(const Loop& loop, ClipPlace place)
 namespace
 {
 
-/// Die genannten Clips aus dem Loop nehmen (jeden einmal); false = einen gibt
-/// es nicht. `orte` und `clips` laufen danach gleich.
+/// Take the given clips out of the loop (each one once); false = one does not
+/// exist. `places` and `clips` run in parallel afterwards.
 bool takeOut(Loop& loop, std::vector<ClipPlace>& places, std::vector<LoopClip>& clips)
 {
     std::vector<ClipPlace> single;
@@ -290,7 +290,7 @@ bool takeOut(Loop& loop, std::vector<ClipPlace>& places, std::vector<LoopClip>& 
     return true;
 }
 
-/// Die Clips an ihre Orte legen; false = an einem ist kein Platz.
+/// Put the clips at their places; false = there is no room at one of them.
 bool putIn(Loop& loop, const std::vector<ClipPlace>& places, const std::vector<LoopClip>& clips)
 {
     for (std::size_t i = 0; i < places.size(); ++i)
@@ -314,7 +314,7 @@ bool shiftClips(Loop& loop, std::vector<ClipPlace>& places, int channelOffset, i
     std::vector<ClipPlace> targets = places;
     std::vector<LoopClip> clips;
     if (!takeOut(probe, targets, clips)) return false;
-    // der Versatz, so weit er fuer alle geht
+    // the offset as far as it is possible for all
     int firstBar = targets.front().startBar;
     int firstChannel = targets.front().channel;
     int lastChannel = targets.front().channel;
@@ -353,7 +353,7 @@ bool duplicateClips(Loop& loop, std::vector<ClipPlace>& places)
         start = std::min(start, templates[i].startBar);
         end = std::max(end, templates[i].startBar + loop.clipBars(clips[i]));
     }
-    // hinter dem Ende des ganzen Loops ist immer Platz: dort endet die Suche
+    // after the end of the whole loop there is always room: the search ends there
     const int furthest = std::max(end, loop.passBars()) - start;
     for (int offset = end - start; offset <= furthest; ++offset)
     {
@@ -416,9 +416,9 @@ QString newBaseFrom(Loop& loop, int channel, int clip)
     }
     const QString old = target.pattern;
     target.pattern = copy.name;
-    loop.pattern.push_back(copy);  // `basis` zeigt ab hier nicht mehr sicher auf das Original
+    loop.pattern.push_back(copy);  // from here on `basis` no longer safely points to the original
     const QString fresh = loop.pattern.back().name;
-    if (baseUsers(loop, old) == 0) cleanUpBases(loop);  // der Clip war der einzige: das Original geht
+    if (baseUsers(loop, old) == 0) cleanUpBases(loop);  // the clip was the only one: the original goes
     return fresh;
 }
 
@@ -429,10 +429,10 @@ bool setPatternBars(Loop& loop, const QString& pattern, int bars, bool repeat)
     const int old = target->bars;
     target->bars = std::clamp(bars, kBarsMin, maxBars(target->art));
     const int fresh = target->bars;
-    // Zeilen auf die neue Laenge, und Clips, die jetzt ineinander reichten, ruecken nach hinten
+    // rows to the new length, and clips that would now reach into each other move back
     loop.sanitize();
     if (!repeat || fresh <= old || old <= 0) return true;
-    // B2 a: die neuen Takte wiederholen die bisherigen der Reihe nach
+    // B2 a: the new bars repeat the existing ones in order
     target = patternIn(loop, pattern);
     const int perBar = loop.stepsPerBar();
     const int oldSteps = old * perBar;
@@ -448,12 +448,12 @@ bool setPatternBars(Loop& loop, const QString& pattern, int bars, bool repeat)
         {
             Note copy = note;
             copy.step = start;
-            copy.length = std::min(copy.length, newSteps - start);  // endet spaetestens mit dem Muster
+            copy.length = std::min(copy.length, newSteps - start);  // ends with the pattern at the latest
             added.push_back(copy);
         }
     }
     target->notes.insert(target->notes.end(), added.begin(), added.end());
-    // die Abweichungen der Akkorde wiederholen sich mit (S-W4 a)
+    // the deviations of the chords repeat along (S-W4 a)
     std::vector<Stroke> with;
     for (const Stroke& stroke : target->strokes)
     {
@@ -466,8 +466,8 @@ bool setPatternBars(Loop& loop, const QString& pattern, int bars, bool repeat)
         }
     }
     target->strokes.insert(target->strokes.end(), with.begin(), with.end());
-    // die Spuren ueber der Zeit wiederholen sich mit den Noten (Stufe 28a)
-    // Punkte und Atemzeichen (34m-10f-8: mit Dauer und Menge) gleich
+    // the lanes over time repeat with the notes (stage 28a)
+    // points and breath marks (34m-10f-8: with duration and amount) alike
     const auto repeatPart = [oldSteps, newSteps](auto& points) {
         std::remove_reference_t<decltype(points)> added;
         for (const auto& p : points)
@@ -519,7 +519,7 @@ Loop soloVersion(const Loop& loop, const QString& pattern, std::optional<ClipPla
     Loop alone = loop;
     alone.pattern = {*solo};
     LoopClip clip{pattern, 0, 1};
-    // SPT-3: ohne Clip im Tempo des BPM-Felds, sonst im Tempo an der Stelle des Bezugsclips
+    // SPT-3: without a clip at the tempo of the BPM field, otherwise at the tempo at the position of the reference clip
     alone.tempo.clear();
     if (const std::optional<ClipPlace> reference = referenceClip(loop, pattern, marked))
     {
@@ -569,9 +569,9 @@ bool setGrid(Loop& loop, int beatsPerBar, int stepsPerBeat)
     if (beats == oldBeatsPerBar && steps == oldStepsPerBeat) return false;
     for (Pattern& m : loop.pattern)
     {
-        // Noten: der Einsatz bleibt an seiner Stelle im Takt, wo das neue Raster
-        // sie kennt — sonst geht die Note; die Laenge bleibt dieselbe Zeit, auf
-        // ganze Schritte gerundet
+        // Notes: the onset stays at its position in the bar where the new grid
+        // knows it — otherwise the note goes; the length stays the same time, rounded
+        // to whole steps
         std::vector<Note> notes;
         for (const Note& note : m.notes)
         {
@@ -586,7 +586,7 @@ bool setGrid(Loop& loop, int beatsPerBar, int stepsPerBeat)
             notes.push_back(fresh);
         }
         m.notes = std::move(notes);
-        // die Abweichungen der Akkorde gehen mit ihren Noten — nach derselben Regel (S-W4 a)
+        // the deviations of the chords go along with their notes — by the same rule (S-W4 a)
         std::vector<Stroke> strokes;
         for (const Stroke& stroke : m.strokes)
         {
@@ -600,13 +600,13 @@ bool setGrid(Loop& loop, int beatsPerBar, int stepsPerBeat)
             strokes.push_back(fresh);
         }
         m.strokes = std::move(strokes);
-        // die Spuren ueber der Zeit (Stufe 28a): jeder Punkt bleibt an derselben Stelle
-        // im Schlag; einer in einem Schlag, den es nicht mehr gibt, geht
-        const auto convert = [=](auto& points) {  // Punkte und Atemzeichen (34m-10f-8) gleich
+        // the lanes over time (stage 28a): every point stays at the same position
+        // in the beat; one in a beat that no longer exists goes
+        const auto convert = [=](auto& points) {  // points and breath marks (34m-10f-8) alike
             std::remove_reference_t<decltype(points)> fresh;
             for (const auto& p : points)
             {
-                const double oldBeat = p.position / oldStepsPerBeat;  // Schlaege ab dem Anfang des Musters
+                const double oldBeat = p.position / oldStepsPerBeat;  // beats from the start of the pattern
                 const double bar = std::floor(oldBeat / oldBeatsPerBar);
                 const double inBar = oldBeat - bar * oldBeatsPerBar;
                 if (inBar >= beats) continue;
@@ -627,7 +627,7 @@ bool setGrid(Loop& loop, int beatsPerBar, int stepsPerBeat)
                 for (int strike = 0; strike < std::min(beats, oldBeatsPerBar); ++strike)
                     for (int part = 0; part < steps; ++part)
                     {
-                        // derselbe Bruchteil des Schlags — nur, wenn das alte Raster ihn kannte
+                        // the same fraction of the beat — only if the old grid knew it
                         if ((part * oldStepsPerBeat) % steps != 0) continue;
                         const auto old = static_cast<std::size_t>((bar * oldBeatsPerBar + strike) * oldStepsPerBeat +
                                                                   part * oldStepsPerBeat / steps);
@@ -639,7 +639,7 @@ bool setGrid(Loop& loop, int beatsPerBar, int stepsPerBeat)
     }
     loop.beatsPerBar = beats;
     loop.stepsPerBeat = steps;
-    loop.sanitize();  // eine Note, die jetzt ueber das Ende ihres Musters reichte, wird kuerzer
+    loop.sanitize();  // a note that would now reach beyond the end of its pattern becomes shorter
     return true;
 }
 
@@ -693,7 +693,7 @@ int addChannel(Loop& loop)
         return std::any_of(loop.channels.begin(), loop.channels.end(),
                            [&name](const Channel& k) { return k.name == name; });
     });
-    channel.id = freeId(loop);  // Stufe 15l (ST2 a)
+    channel.id = freeId(loop);  // Stage 15l (ST2 a)
     loop.channels.push_back(channel);
     return static_cast<int>(loop.channels.size()) - 1;
 }
@@ -722,7 +722,7 @@ bool setChannelOn(Loop& loop, int channel, bool an)
 
 namespace
 {
-/// Ein Element von `von` nach `nach` legen; die dazwischen ruecken nach.
+/// Move an element from `from` to `to`; those in between close up.
 template <typename T>
 void place(std::vector<T>& list, int from, int to)
 {

@@ -1,13 +1,13 @@
 /**
- * @file Pedalplan.cpp
- * @brief Loop: wie lange Sustain und Sostenuto eine Note halten (Stufe 28b)
+ * @file PedalPlan.cpp
+ * @brief Loop: how long sustain and sostenuto hold a note (stage 28b)
  */
 
 #include "loop/PedalPlan.hpp"
 #include "loop/Articulation.hpp"  // kHarmonic (GS-5-4), kLetRing (GS-5-5)
 
-#include "InstrumentCore/Strike.hpp"  // anschlagStufe (Stufe 31b, seit S175 in der Bibliothek)
-#include "InstrumentModels/pluck/Pedals.hpp"  // gespielterStamm, pedalVon (GS-5-5: dieselbe Regel wie der Kern)
+#include "InstrumentCore/Strike.hpp"  // velocityLevel (stage 31b, in the library since S175)
+#include "InstrumentModels/pluck/Pedals.hpp"  // playedNaturalNote, pedalOf (GS-5-5: the same rule as the core)
 
 #include <algorithm>
 #include <array>
@@ -26,7 +26,7 @@ namespace lumi::loop
 namespace
 {
 
-/// Ein Wechsel eines Pedals im Clip: ab `stelle` (Schritte ab dem Anfang des Clips) der Wert.
+/// A change of a pedal in the clip: from `position` on (steps from the start of the clip) the value.
 struct Change
 {
     double position = 0.0;
@@ -38,11 +38,10 @@ bool pressed(double value)
     return value >= kPedalThreshold;
 }
 
-/// Die Wechsel einer Pedal-Spur ueber den ganzen Clip: je Durchlauf am Anfang der
-/// Wert dort (vor dem ersten Punkt oben, SK5 a, SV1 a), dann ihre Punkte; am Ende des
-/// Clips losgelassen. Die Spur ist eine Linie (SV2 a): wo eine Rampe die Schwelle kreuzt,
-/// steht ein Wechsel (SK6 a; das halbe Pedal der Hammer-Saite: `stufenImClip`); zwei Punkte
-/// an einer Stelle sind ein Sprung.
+/// The changes of a pedal lane over the whole clip: per pass at the start the value there (up before the first point,
+/// SK5 a, SV1 a), then its points; released at the end of the clip. The lane is a line (SV2 a): where a ramp crosses
+/// the threshold there is a change (SK6 a; the half pedal of the hammer string: `stepsInClip`); two points at one
+/// position are a jump.
 std::vector<Change> changesInClip(const std::vector<LanePoint>& lane, double steps, int repeats)
 {
     std::vector<Change> changes;
@@ -54,8 +53,8 @@ std::vector<Change> changesInClip(const std::vector<LanePoint>& lane, double ste
         for (std::size_t i = 0; i < lane.size(); ++i)
         {
             const LanePoint& p = lane[i];
-            if (p.position <= 0.0) continue;  // im Wert am Anfang enthalten
-            // eine Rampe vom Punkt davor (nicht vom ersten Punkt aus der Vorgabe, nicht ueber einen Sprung)
+            if (p.position <= 0.0) continue;  // contained in the value at the start
+            // a ramp from the previous point (not to the first point from the default, not across a jump)
             if (i > 0 && lane[i - 1].position < p.position)
             {
                 const LanePoint& a = lane[i - 1];
@@ -72,7 +71,7 @@ std::vector<Change> changesInClip(const std::vector<LanePoint>& lane, double ste
     return changes;
 }
 
-/// Ein Wechsel der Stufe des Daempfers im Clip (S306): ab `stelle` gilt `stufe`.
+/// A change of the damper step in the clip (S306): from `position` on `velocityLevel` applies.
 struct StepChange
 {
     double position = 0.0;
@@ -84,14 +83,14 @@ int stepOf(double value)
     return static_cast<int>(std::lround(std::clamp(value, 0.0, 1.0) * core_models::kDamperSteps));
 }
 
-/// Die Stufen einer Sustain-Spur ueber den ganzen Clip, gelesen wie `wechselImClip`: nur die Stellen, an denen die Stufe
-/// wechselt (die erste bei 0); eine Rampe wechselt, wo sie eine halbe Stufe kreuzt; am Ende des Clips 0.
+/// The steps of a sustain lane over the whole clip, read like `changesInClip`: only the positions where the step
+/// changes (the first at 0); a ramp changes where it crosses half a step; 0 at the end of the clip.
 std::vector<StepChange> stepsInClip(const std::vector<LanePoint>& lane, double steps, int repeats)
 {
     std::vector<StepChange> changes;
     if (lane.empty()) return changes;
     const auto set = [&](double position, int velocityLevel) {
-        while (!changes.empty() && changes.back().position >= position) changes.pop_back();  // an einer Stelle gilt der letzte
+        while (!changes.empty() && changes.back().position >= position) changes.pop_back();  // at one position the last one applies
         if (changes.empty() || changes.back().velocityLevel != velocityLevel) changes.push_back({position, velocityLevel});
     };
     for (int r = 0; r < repeats; ++r)
@@ -101,7 +100,7 @@ std::vector<StepChange> stepsInClip(const std::vector<LanePoint>& lane, double s
         for (std::size_t i = 0; i < lane.size(); ++i)
         {
             const LanePoint& p = lane[i];
-            if (p.position <= 0.0) continue;  // im Wert am Anfang enthalten
+            if (p.position <= 0.0) continue;  // contained in the value at the start
             if (i > 0 && lane[i - 1].position < p.position)
             {
                 const LanePoint& a = lane[i - 1];
@@ -121,7 +120,7 @@ std::vector<StepChange> stepsInClip(const std::vector<LanePoint>& lane, double s
     return changes;
 }
 
-/// Der Wert an `stelle`: der des letzten Wechsels davor (oder an ihr); vor dem ersten oben.
+/// The value at `position`: that of the last change before it (or at it); up before the first one.
 double valueAt(const std::vector<Change>& changes, double position)
 {
     double value = 0.0;
@@ -133,7 +132,7 @@ double valueAt(const std::vector<Change>& changes, double position)
     return value;
 }
 
-/// Der erste Wechsel nach `stelle`, an dem das Pedal oben ist (spaetestens das Ende des Clips).
+/// The first change after `position` at which the pedal is up (at the latest the end of the clip).
 double releasedAfter(const std::vector<Change>& changes, double position)
 {
     for (const Change& w : changes)
@@ -151,25 +150,25 @@ bool hasPedal(const Pattern& pattern)
 namespace
 {
 
-/// `gehaltenBis`, auf Wunsch ohne Sustain (S306: das Loslassen der Taste, wenn der Daempfer dem Pedal stufenlos folgt).
+/// `heldUntil`, on request without sustain (S306: the release of the key when the damper follows the pedal continuously).
 double held(const Loop& loop, const Pattern& pattern, int repeats, int round, std::size_t note, bool withSustain)
 {
     if (note >= pattern.notes.size()) return 0.0;
     const Note& n = pattern.notes[note];
     const double steps = static_cast<double>(pattern.bars) * loop.stepsPerBar();
     const int times = std::max(1, repeats);
-    // 31d-9 (N1 a): Anfang und Dauer mit Versatz; ohne ihn wie bis Fassung 13
+    // 31d-9 (N1 a): start and duration with offset; without it as up to version 13
     const double stroke = round * steps + noteStart(n);
     const double end = stroke + noteDuration(n);
     if (!hasPedal(pattern)) return end;
     double to = end;
 
-    // Sustain: liegt das Ende bei gedruecktem Pedal, haelt es bis zum Loslassen
+    // sustain: if the end lies within a pressed pedal, it holds until the pedal is released
     const std::vector<Change> sustain =
         withSustain ? changesInClip(pattern.timeLanes.from(ControlLane::Sustain), steps, times) : std::vector<Change>{};
     if (pressed(valueAt(sustain, end))) to = std::max(to, releasedAfter(sustain, end));
 
-    // Sostenuto: getreten, waehrend die Note klingt (auch im Moment ihres Anschlags)
+    // sostenuto: pressed while the note sounds (also at the moment of its onset)
     const std::vector<Change> sostenuto = changesInClip(pattern.timeLanes.from(ControlLane::Sostenuto), steps, times);
     double previous = 0.0;
     for (const Change& w : sostenuto)
@@ -179,9 +178,9 @@ double held(const Loop& loop, const Pattern& pattern, int repeats, int round, st
         if (w.position >= end) break;
         if (pressedAt && w.position >= stroke) to = std::max(to, releasedAfter(sostenuto, w.position));
     }
-    // sass das Pedal schon vor dem Anschlag, faengt es die Note nicht (nur, was beim Treten klang)
+    // if the pedal was already down before the onset, it does not catch the note (only what sounded when it was pressed)
 
-    // derselbe Ton schlaegt im Clip neu an: dort endet der gehaltene
+    // the same tone is struck again in the clip: the held one ends there
     for (int r = 0; r < times; ++r)
         for (const Note& other : pattern.notes)
         {
@@ -222,12 +221,12 @@ std::vector<SwitchPoint> damperContour(const Loop& loop, const Pattern& pattern,
     const Note& n = pattern.notes[note];
     const TimeInClip time = loop.timeInClip(startBar);
     const double stroke = round * steps + noteStart(n);
-    // die Taste ist los: am Ende der Note, oder wo Sostenuto sie freigibt
+    // the key is released: at the end of the note, or where sostenuto lets it go
     const double los = held(loop, pattern, repeats, round, note, false);
     const auto msAt = [&](double position) { return static_cast<int>(std::lround(time.ms(stroke, position))); };
     const int losMs = los > stroke + noteDuration(n) ? breathMs(time, pattern, steps, round, n, std::max(1, msAt(los)))
                                                      : noteMsWithBreath(time, pattern, steps, round, n);
-    // spaetestens dort liegt der Daempfer wieder ganz an: derselbe Ton schlaegt neu an, der Clip endet, der Spieler atmet
+    // at the latest there the damper rests fully again: the same tone is struck again, the clip ends, the player breathes
     double zu = times * steps;
     for (int r = 0; r < times; ++r)
         for (const Note& other : pattern.notes)
@@ -235,8 +234,8 @@ std::vector<SwitchPoint> damperContour(const Loop& loop, const Pattern& pattern,
                 if (const double fresh = r * steps + noteStart(other); fresh > stroke) zu = std::min(zu, fresh);
     const int zuMs = breathMs(time, pattern, steps, round, n, std::max(1, msAt(zu)));
 
-    // die Stufe am Loslassen, dann jeder Wechsel danach
-    std::vector<std::pair<int, int>> points;  // ms, Stufe
+    // the step at the release, then every change after it
+    std::vector<std::pair<int, int>> points;  // ms, step
     const auto set = [&](int ms, int velocityLevel) {
         while (!points.empty() && points.back().first >= ms) points.pop_back();
         if (points.empty() || points.back().second != velocityLevel) points.emplace_back(ms, velocityLevel);
@@ -252,13 +251,13 @@ std::vector<SwitchPoint> damperContour(const Loop& loop, const Pattern& pattern,
             if (const int ms = msAt(w.position); w.position > los && ms < zuMs) set(std::max(ms, losMs), w.velocityLevel);
         set(zuMs, 0);
     }
-    // nur, solange die Taste klingt (60 dB ueber die Stufen hinweg) — was danach kommt, hoert niemand, und der Name bliebe
-    // sonst je Vorkommen verschieden
+    // only as long as the key sounds (60 dB across the steps) — nobody hears what comes after, and the name would
+    // otherwise stay different per occurrence
     double rest = 1.0;
     for (std::size_t i = 0; i < points.size(); ++i)
     {
         const double soundingMs = (*damper.law)(n.height, points[i].second) * 1000.0;
-        if (soundingMs <= 0.0) return {};  // kein Daempfer an dieser Taste
+        if (soundingMs <= 0.0) return {};  // no damper on this key
         if (i + 1 == points.size()) break;
         const double length = points[i + 1].first - points[i].first;
         if (length >= rest * soundingMs)
@@ -295,7 +294,7 @@ std::vector<std::pair<double, double>> sustainPressed(const Loop& loop, const Pa
 
 int noteMsAt(const TimeInClip& time, const Note& note, double stroke)
 {
-    // ohne Tempo-Spur genau `Loop::notenMs`: lround(notenDauer · 60000 / bpm / schritteJeSchlag), mindestens 1
+    // without a tempo lane exactly `Loop::noteMs`: lround(noteDuration · 60000 / bpm / stepsPerBeat), at least 1
     return std::max(1, static_cast<int>(std::lround(time.durationMs(stroke, noteDuration(note)))));
 }
 
@@ -304,7 +303,7 @@ int breathMs(const TimeInClip& time, const Pattern& pattern, double steps, int r
     if (pattern.timeLanes.breath.empty() || steps <= 0.0) return durationMs;
     const double stroke = round * steps + noteStart(note);
     double end = durationMs;
-    // ein Zeichen am Anfang des Musters liegt am Ende der vorigen Wiederholung: die naechste zaehlt mit
+    // a mark at the start of the pattern lies at the end of the previous repeat: the next one counts too
     for (int r = round; r <= round + 1; ++r)
         for (const BreathMark& a : pattern.timeLanes.breath)
         {
@@ -328,11 +327,11 @@ int heldMs(const Loop& loop, const Pattern& pattern, int repeats, int round, std
     const TimeInClip time = loop.timeInClip(startBar);
     const double steps = static_cast<double>(pattern.bars) * loop.stepsPerBar();
     const double stroke = round * steps + noteStart(n);
-    // 34m-10f-2: ein Atemzeichen kuerzt die Note, gehalten oder nicht
+    // 34m-10f-2: a breath mark shortens the note, held or not
     const int withoutPedal = noteMsWithBreath(time, pattern, steps, round, n);
     if (!hasPedal(pattern) || loop.bpm <= 0.0 || loop.stepsPerBeat <= 0) return withoutPedal;
     const double to = heldUntil(loop, pattern, repeats, round, note);
-    if (to <= stroke + noteDuration(n)) return withoutPedal;  // nicht gehalten: wie ohne Pedal
+    if (to <= stroke + noteDuration(n)) return withoutPedal;  // not held: as without a pedal
     return breathMs(time, pattern, steps, round, n, std::max(withoutPedal, static_cast<int>(std::lround(time.ms(stroke, to)))));
 }
 
@@ -356,7 +355,7 @@ std::vector<CoreLaneValue> switchesAtOnset(const Pattern& pattern, std::size_t n
         if (lane.points.empty()) continue;
         const auto k = std::find_if(switchControl.begin(), switchControl.end(), [&](const CoreSwitch& s) { return s.name == lane.art; });
         if (k == switchControl.end()) continue;
-        // vor dem ersten Punkt die Vorgabe des Instruments (die Punkte sind nach der Stelle geordnet, `richtePunkte`)
+        // before the first point the default of the instrument (the points are ordered by position, `sanitizePoints`)
         const double first =
             std::min_element(lane.points.begin(), lane.points.end(), [](const LanePoint& a, const LanePoint& b) { return a.position < b.position; })
                 ->position;
@@ -391,22 +390,21 @@ bool registerIsPlaying(const Pattern& pattern, std::size_t note, const std::vect
 namespace
 {
 
-/// Eine Kurve der Spur ueber den Ton: von `anschlag` bis `bis` (Schritte ab dem Anfang
-/// des Clips), in Cent (`jeWert` Cent je Wert der Spur); vor dem ersten Punkt eines
-/// Durchlaufs die `vorgabe` der Spur (SV1 a).
+/// A curve of the lane over the tone: from `stroke` to `to` (steps from the start of the clip), in cents (`perValue` cents
+/// per value of the lane); before the first point of a pass the `defaultValue` of the lane (SV1 a).
 std::vector<TonePoint> curveInTone(const std::vector<LanePoint>& lane, double defaultValue, double steps, int times, double stroke,
                                  double to, const TimeInClip& time, double perValue)
 {
     std::vector<TonePoint> points;
     if (lane.empty()) return points;
     const double clipEnd = times * steps;
-    // der Wert an `x`: in seiner Wiederholung (`ab` = der Durchlauf, dessen Anfang gilt), hinter dem Clip der Wert dort
+    // the value at `x`: in its repeat (`ab` = the pass whose start applies), beyond the clip the value there
     const auto value = [&](double x, int pass) {
         const double inPass = std::min(x, clipEnd) - pass * steps;
         return curveAt(lane, inPass, defaultValue);
     };
     const auto set = [&](double x, double w) {
-        // SPT-3: die Zeit ab dem Anschlag an dieser Stelle; ohne Tempo-Spur `(x - anschlag) * schrittMs`
+        // SPT-3: the time from the onset at this position; without a tempo lane `(x - stroke) * stepMs`
         const TonePoint p{static_cast<int>(std::lround(time.ms(stroke, x))), static_cast<int>(std::lround(w * perValue))};
         if (!points.empty() && points.back() == p) return;
         points.push_back(p);
@@ -420,7 +418,7 @@ std::vector<TonePoint> curveInTone(const std::vector<LanePoint>& lane, double de
         if (before >= to) break;
         if (r > first)
         {
-            // die Naht: der letzte Wert des vorigen Durchlaufs, dann der erste dieses
+            // the seam: the last value of the previous pass, then the first of this one
             set(before, value(before - 1e-9, r - 1));
             set(before, curveAt(lane, 0.0, defaultValue));
         }
@@ -429,7 +427,7 @@ std::vector<TonePoint> curveInTone(const std::vector<LanePoint>& lane, double de
             const LanePoint& p = lane[i];
             const double x = before + p.position;
             if (x <= stroke || x >= to) continue;
-            // der erste Punkt nach dem Anfang: bis zu ihm die Vorgabe, dort ein Sprung (SV1 a) — nicht dorthin gleiten
+            // the first point after the start: up to it the default, there a jump (SV1 a) — do not glide there
             if (i == 0 && p.position > 0.0) set(x, defaultValue);
             set(x, p.value);
         }
@@ -438,9 +436,9 @@ std::vector<TonePoint> curveInTone(const std::vector<LanePoint>& lane, double de
     return points;
 }
 
-/// 34m-10e (AT3-1 a): eine Linie des Kerns ueber den Ton, von `anschlag` bis `bis` (Schritte ab dem Anfang des Clips), wie
-/// `kurveImTon` — vor dem ersten Punkt eines Durchlaufs die Vorgabe des Kerns, dort ein Sprung (SV1 a), an der Naht der letzte
-/// Wert des vorigen Durchlaufs und der erste dieses —, aber mit Werten als Zahl, geklemmt auf den Bereich des Kerns.
+/// 34m-10e (AT3-1 a): a line of the core over the tone, from `stroke` to `to` (steps from the start of the clip), like
+/// `curveInTone` — before the first point of a pass the default of the core, there a jump (SV1 a), at the seam the last
+/// value of the previous pass and the first of this one —, but with values as numbers, clamped to the range of the core.
 std::vector<SwitchPoint> lineInTone(const std::vector<LanePoint>& lane, const CoreLineSpec& k, double steps, int times,
                                       double stroke, double to, const TimeInClip& time)
 {
@@ -479,9 +477,9 @@ std::vector<SwitchPoint> lineInTone(const std::vector<LanePoint>& lane, const Co
     return points;
 }
 
-/// 34m-8 (BW5 a): die Stufen einer Schalter-Spur ueber den Ton, von `anschlag` bis `bis` (Schritte ab dem Anfang des Clips),
-/// in jeder Wiederholung vor dem ersten Punkt der Wert ohne Spur (`KernSchalter::vorgabe`, wie `schalterAmAnschlag`); an
-/// einem Wechsel zwei Punkte an derselben Stelle.
+/// 34m-8 (BW5 a): the steps of a switch lane over the tone, from `stroke` to `to` (steps from the start of the clip), in
+/// every repeat before the first point the value without a lane (`CoreSwitch::defaultValue`, like `switchesAtOnset`); at a
+/// change two points at the same position.
 std::vector<SwitchPoint> stepsInTone(const std::vector<LanePoint>& lane, const CoreSwitch& k, double steps, int times,
                                        double stroke, double to, const TimeInClip& time)
 {
@@ -532,22 +530,22 @@ int velocityLevelOfNote(const Note& note, bool hammer)
 
 int partialOfNote(const Note& note, const InstrumentInfo& info)
 {
-    // GS-5-4 (GS13 a): *Harmonic* an der Harfe — die Note ist die klingende Hoehe, der Kern zupft die Saite eine Oktave tiefer
+    // GS-5-4 (GS13 a): *Harmonic* on the harp — the note is the sounding pitch, the core plucks the string an octave lower
     return info.harp && (note.articulations & kHarmonic) != 0 ? 2 : 1;
 }
 
 bool playsPerOccurrence(const Pattern& pattern, const InstrumentInfo& info)
 {
-    // GS-5-5 (GS14 a): an der Harfe haengt das Ende von *Let ring* an den Noten danach
-    // 34m-10d-1 (SA1 a): ein Kern mit Zufall klingt je Vorkommen anders
-    // 34m-10f-3 (LV1 a): mit Lunge haengt jeder Ton an den Noten davor
-    // 34m-10f-5 (ST1 a): mit *Spread* intoniert jedes Vorkommen anders
+    // GS-5-5 (GS14 a): on the harp the end of *Let ring* depends on the notes after it
+    // 34m-10d-1 (SA1 a): a core with randomness sounds different per occurrence
+    // 34m-10f-3 (LV1 a): with lungs every tone depends on the notes before it
+    // 34m-10f-5 (ST1 a): with *Spread* every occurrence is intoned differently
     return playsPerOccurrence(pattern) || info.randomPerOccurrence || (pattern.lungs.an && info.flow) ||
            (pattern.spread && info.spread) ||
-           // 34m-10h-3 (BH1 a): gebundene geblasene Noten klingen in einem Ton
+           // 34m-10h-3 (BH1 a): slurred blown notes sound in one tone
            (info.slurs && std::any_of(pattern.notes.begin(), pattern.notes.end(), [](const Note& n) { return (n.articulations & kSlurred) != 0; })) ||
            (info.harp && std::any_of(pattern.notes.begin(), pattern.notes.end(), [](const Note& n) { return (n.articulations & kLetRing) != 0; })) ||
-           // S304 (RG2 a): eine Note auf dem oberen Manual klingt anders als dieselbe auf dem unteren
+           // S304 (RG2 a): a note on the upper manual sounds different from the same one on the lower
            (hasManuals(info.switches) &&
             std::any_of(pattern.notes.begin(), pattern.notes.end(), [](const Note& n) { return (n.articulations & kUpperManual) != 0; }));
 }
@@ -562,7 +560,7 @@ std::array<int, 7> harpDiagramAt(const Pattern& pattern, double position, const 
         for (std::size_t i = 0; i < kNames.size(); ++i)
         {
             if (lane.art != QLatin1String(kNames[i])) continue;
-            // wie `schalterAmAnschlag`: vor dem ersten Punkt die Tafel, sonst die Stufe, gerundet auf −1 … 1
+            // like `switchesAtOnset`: before the first point the table, otherwise the step, rounded to −1 … 1
             const double first =
                 std::min_element(lane.points.begin(), lane.points.end(), [](const LanePoint& a, const LanePoint& b) { return a.position < b.position; })
                     ->position;
@@ -576,7 +574,7 @@ int harpStringOfNote(const Pattern& pattern, std::size_t note, const HarpInfo& h
 {
     if (note >= pattern.notes.size()) return -1;
     const Note& n = pattern.notes[note];
-    const int pluckedNote = n.height - ((n.articulations & kHarmonic) != 0 ? 12 : 0);  // GS13 a: die Saite eine Oktave tiefer
+    const int pluckedNote = n.height - ((n.articulations & kHarmonic) != 0 ? 12 : 0);  // GS13 a: the string an octave lower
     return core_models::pluck::playedNaturalNote(pluckedNote, harpDiagramAt(pattern, noteStart(n), harp), harp.noteMin, harp.noteMax);
 }
 
@@ -589,8 +587,8 @@ double harpPlaysUntil(const Loop& loop, const Pattern& pattern, int repeats, int
 
 std::vector<double> harpPlaysUntilAll(const Loop& loop, const Pattern& pattern, int repeats, const HarpInfo& harp)
 {
-    // S259: in einem Durchgang — die Saite jeder Note einmal (bis S259 je Note die Saite jeder anderen: quadratisch, das
-    // Laden des ganzen Faure hing 22 s auf dem Fenster-Thread). Dasselbe Ergebnis wie dort beschrieben (`harfeKlingtBis`).
+    // S259: in one pass — the string of each note once (up to S259 per note the string of every other one: quadratic,
+    // loading the whole Faure hung on the window thread for 22 s). The same result as described there (`harpPlaysUntil`).
     const std::size_t n = pattern.notes.size();
     const int times = std::max(1, repeats);
     std::vector<double> to(static_cast<std::size_t>(times) * n, -1.0);
@@ -599,7 +597,7 @@ std::vector<double> harpPlaysUntilAll(const Loop& loop, const Pattern& pattern, 
         return to;
     const double clipLength = times * steps;
 
-    // die Saite und die Stellung ihres Pedals am Anfang jeder Note; je Saite die Anfaenge ihrer Noten, sortiert
+    // the string and the setting of its pedal at the start of each note; per string the starts of its notes, sorted
     std::vector<double> start(n);
     std::vector<int> naturalNote(n), pedal(n);
     std::map<int, std::vector<double>> strokes;
@@ -615,8 +613,9 @@ std::vector<double> harpPlaysUntilAll(const Loop& loop, const Pattern& pattern, 
     }
     for (auto& [s, positions] : strokes) std::sort(positions.begin(), positions.end());
 
-    // je Pedal (C … H) die Stellen im Durchlauf, an denen es wechselt: der Anfang (vor dem ersten Punkt gilt die Tafel,
-    // gegen das Ende des vorigen Durchlaufs) und jeder Punkt einer Pedal-Spur, an dem die Stellung eine andere wird
+    // per pedal (C … B) the positions in the pass where it changes: the start (before the first point the table
+    // applies, versus the end of the previous pass) and every point of a pedal lane at which the setting becomes a
+    // different one
     std::vector<double> positions = {0.0};
     for (const SwitchLane& lane : pattern.timeLanes.switchControl)
         for (const LanePoint& p : lane.points)
@@ -633,7 +632,7 @@ std::vector<double> harpPlaysUntilAll(const Loop& loop, const Pattern& pattern, 
             if (diagrams[k][i] != before[i]) changes[i].push_back(positions[k]);
     }
 
-    // das naechste Ereignis echt nach `a` in einer sortierten Liste des Durchlaufs, ueber die Naht in den naechsten
+    // the next event strictly after `a` in a sorted list of the pass, across the seam into the next one
     const auto next = [&](const std::vector<double>& list, double a) {
         if (list.empty()) return clipLength;
         const auto after = std::upper_bound(list.begin(), list.end(), a);
@@ -660,7 +659,7 @@ ToneSpec toneInClip(const Loop& loop, const Pattern& pattern, int repeats, int r
     tone.instrument = pattern.instrument;
     tone.height = n.height;
     tone.durationMs = heldMs(loop, pattern, repeats, round, note, startBar);
-    tone.velocityLevel = velocityLevelOfNote(n, hammer);  // Stufe 31b (HK2 a)
+    tone.velocityLevel = velocityLevelOfNote(n, hammer);  // Stage 31b (HK2 a)
     setLanes(tone, loop, pattern, repeats, round, note, startBar);
     return tone;
 }
@@ -680,7 +679,7 @@ Slurs slursWithReason(const Loop& loop, const Pattern& pattern, const Instrument
     const auto isPlaying = [&](const Note& n) {
         return info.soundingKeys.empty() || std::binary_search(info.soundingKeys.begin(), info.soundingKeys.end(), n.height);
     };
-    // nach dem Anfang geordnet, damit eine fruehere Note ihre Nachfolgerin zuerst findet
+    // ordered by start, so that an earlier note finds its successor first
     std::vector<std::size_t> sequence(notes.size());
     for (std::size_t i = 0; i < sequence.size(); ++i) sequence[i] = i;
     std::stable_sort(sequence.begin(), sequence.end(), [&](std::size_t a, std::size_t b) { return noteStart(notes[a]) < noteStart(notes[b]); });
@@ -713,7 +712,7 @@ Slurs slursWithReason(const Loop& loop, const Pattern& pattern, const Instrument
         reason = SlurObstacle::EndGesture;
         if ((v.articulations & (kFall | kDoit)) != 0) continue;
         reason = SlurObstacle::Pause;
-        if (start - (noteStart(v) + noteDuration(v)) >= 1.0 - 1e-9) continue;  // eine Pause
+        if (start - (noteStart(v) + noteDuration(v)) >= 1.0 - 1e-9) continue;  // a rest
         const bool breathes = std::any_of(pattern.timeLanes.breath.begin(), pattern.timeLanes.breath.end(),
                                        [&](const BreathMark& a) { return a.position > noteStart(v) && a.position <= start + 1e-9; });
         reason = SlurObstacle::Breath;
@@ -728,7 +727,7 @@ Slurs slursWithReason(const Loop& loop, const Pattern& pattern, const Instrument
 namespace
 {
 
-/// 34m-10h-3: je Note die, die an sie gebunden ist, sonst −1 (die Umkehrung von `bindungenImMuster`).
+/// 34m-10h-3: per note the one slurred to it, otherwise −1 (the inverse of `slursInPattern`).
 std::vector<int> successorsOf(const std::vector<int>& slurs)
 {
     std::vector<int> r(slurs.size(), -1);
@@ -737,7 +736,7 @@ std::vector<int> successorsOf(const std::vector<int>& slurs)
     return r;
 }
 
-/// Der Anschlag eines Vorkommens in ms ab dem Anfang des Clips, mit Swing und Versatz wie `plane`.
+/// The onset of an occurrence in ms from the start of the clip, with swing and offset like `plane`.
 double onsetMsIn(const Loop& loop, const Pattern& pattern, const TimeInClip& time, double steps, int round, const Note& note)
 {
     const double position = round * steps + noteStart(note);
@@ -778,7 +777,7 @@ ToneSpec toneInClip(const Loop& loop, const Pattern& pattern, int repeats, int r
 namespace
 {
 
-/// 34m-10f-3: die Lunge eines Clips (siehe `lungeImClip`); `enden` je Vorkommen −1, 0 oder ms.
+/// 34m-10f-3: the lungs of a clip (see `lungsInClip`); `ends` per occurrence −1, 0 or ms.
 std::vector<LungsState> computeLungs(const Loop& loop, const Pattern& pattern, const LoopClip& clip, const InstrumentInfo& info,
                                      std::vector<int>* ends)
 {
@@ -795,10 +794,10 @@ std::vector<LungsState> computeLungs(const Loop& loop, const Pattern& pattern, c
     const double full = std::clamp(pattern.lungs.airSupplyL, kLungsMinL, kLungsMaxL);
     const auto inPattern = [&](double position) { return position - std::floor(position / steps) * steps; };
 
-    // die Atem-Linie des Kerns (AT3-2 a) mit ihrer Vorgabe; ohne sie zaehlt die Expression allein
+    // the breath line of the core (AT3-2 a) with its default; without it only the expression counts
     const std::vector<LanePoint>* breathLine = nullptr;
     double breathDefault = 1.0;
-    double breathTo = 1.0;  // SB1 a (S284): der Bereich, den der Kern ankuendigt (am Blech bis 2, ueber 1 ein Schub)
+    double breathTo = 1.0;  // SB1 a (S284): the range the core announces (up to 2 on brass, above 1 a push)
     if (!info.flow->breathLine.isEmpty())
     {
         for (const LineLane& l : pattern.timeLanes.lines)
@@ -818,7 +817,7 @@ std::vector<LungsState> computeLungs(const Loop& loop, const Pattern& pattern, c
                                               : std::clamp(curveAt(*breathLine, inPattern(position), breathDefault), 0.0, breathTo);
         return e * c * a;
     };
-    // die Atemzeichen im Clip in ms, aufsteigend, mit Dauer und Menge (34m-10f-8)
+    // the breath marks in the clip in ms, ascending, with duration and amount (34m-10f-8)
     struct Breath
     {
         double ms, durationMs, amount;
@@ -831,11 +830,11 @@ std::vector<LungsState> computeLungs(const Loop& loop, const Pattern& pattern, c
 
     std::vector<LungsState> states(static_cast<std::size_t>(times) * n);
     if (ends != nullptr) ends->assign(states.size(), -1);
-    constexpr double kIntervalMs = 10.0;  // so fein zehrt der Fluss (von Claude gesetzt)
+    constexpr double kIntervalMs = 10.0;  // the flow draws on the supply in steps this fine (set by Claude)
     double airSupply = full;
     bool hasPlayed = false;
     double lastEnd = 0.0, lastOnset = 0.0;
-    // 34m-10h-3: gebundene Noten — dazwischen wird nicht geatmet, und eine klingt, bis die naechste uebernimmt
+    // 34m-10h-3: slurred notes — no breath is taken in between, and one sounds until the next takes over
     const std::vector<int> slurs = slursInPattern(loop, pattern, info);
     const std::vector<int> successors = successorsOf(slurs);
     for (int r = 0; r < times; ++r)
@@ -850,7 +849,8 @@ std::vector<LungsState> computeLungs(const Loop& loop, const Pattern& pattern, c
                 duration = std::max(1, static_cast<int>(std::lround(
                                         onsetMsIn(loop, pattern, time, steps, r, pattern.notes[static_cast<std::size_t>(successors[i])]) - stroke)));
             const bool slurred = !slurs.empty() && slurs[i] >= 0;
-            // einatmen: an den Atemzeichen seit dem vorigen Anschlag um ihre Menge (EA1 a), ohne Zeichen nach einer Luecke ganz
+            // breathe in: at the breath marks since the previous onset by their amount (EA1 a), without a mark fully
+            // after a gap
             bool fresh = !hasPlayed;
             double inhaleFrom = stroke, inhaleTo = stroke;
             if (hasPlayed && !slurred)
@@ -886,7 +886,7 @@ std::vector<LungsState> computeLungs(const Loop& loop, const Pattern& pattern, c
             if (airSupply <= 0.0)
             {
                 if (ends != nullptr) (*ends)[static_cast<std::size_t>(r) * n + i] = 0;
-                continue;  // stumm: der Spieler blaest nicht, die Luecke laeuft weiter
+                continue;  // silent: the player does not blow, the gap continues
             }
             const int velocityLevel = velocityLevelOfNote(note, true);
             double end = duration;
@@ -894,7 +894,8 @@ std::vector<LungsState> computeLungs(const Loop& loop, const Pattern& pattern, c
             {
                 const double dt = std::min(kIntervalMs, duration - t);
                 const double q = law(note.height, static_cast<double>(velocityLevel), factorAt(time.stepAfter(position, t + 0.5 * dt)),
-                                        pattern.lungs.scaleFactor);  // l/s; FS1-1 a: der Pegel durch den Massstab des Musters
+                                        pattern.lungs.scaleFactor);  // l/s; FS1-1 a: the level divided by the scale of
+                                                                     // the pattern
                 const double consumed = q * dt / 1000.0;
                 if (consumed >= airSupply && q > 0.0)
                 {
@@ -939,7 +940,7 @@ BreathPrefill breathFromNotes(const Loop& loop, const QString& name, const Instr
     m.lungs.an = true;
     const std::size_t n = m.notes.size();
     const double steps = static_cast<double>(m.bars) * loop.stepsPerBar();
-    // die Vorkommen: jeder Clip des Musters; ohne Clip einer am Anfang
+    // the occurrences: every clip of the pattern; without a clip one at the start
     std::vector<LoopClip> clips;
     for (const Channel& k : loop.channels)
         for (const LoopClip& c : k.clips)
@@ -954,7 +955,7 @@ BreathPrefill breathFromNotes(const Loop& loop, const QString& name, const Instr
         return std::any_of(out.breath.begin(), out.breath.end(), [&](const BreathMark& p) { return std::abs(p.position - position) < 1e-9; });
     };
 
-    // (1) an Luecken, die in jedem Vorkommen wenigstens so lang sind wie der Atem — kein Ton aendert sich
+    // (1) at gaps that are at least as long as the breath in every occurrence — no tone changes
     std::vector<bool> gap(n, true);
     for (const LoopClip& c : clips)
     {
@@ -978,8 +979,8 @@ BreathPrefill breathFromNotes(const Loop& loop, const QString& name, const Instr
     }
     sanitize();
 
-    // (2) in Phrasen, so lange ein Vorkommen leer wird (AZ3 a), nach der Regel AZ2 a
-    std::vector<std::pair<std::size_t, std::size_t>> without;  // (Clip, Vorkommen), die kein Zeichen heilt
+    // (2) within phrases, as long as an occurrence runs empty (AZ3 a), by the rule AZ2 a
+    std::vector<std::pair<std::size_t, std::size_t>> without;  // (clip, occurrence) that no mark can cure
     const double full = std::clamp(m.lungs.airSupplyL, kLungsMinL, kLungsMaxL);
     for (int rounds = 0; rounds < 4 * static_cast<int>(n) + 16; ++rounds)
     {
@@ -992,25 +993,25 @@ BreathPrefill breathFromNotes(const Loop& loop, const QString& name, const Instr
             {
                 if (ends[k] < 0) continue;
                 if (std::find(without.begin(), without.end(), std::make_pair(c, k)) != without.end()) continue;
-                // die Gruppe seit dem letzten Einatmen
+                // the group since the last breath
                 std::size_t g0 = k;
                 while (g0 > 0 && !st[g0].inhaled) --g0;
                 if (g0 == k)
                 {
-                    without.emplace_back(c, k);  // die Note allein braucht mehr als den vollen Vorrat
+                    without.emplace_back(c, k);  // the note alone needs more than the full supply
                     ++out.withoutRemedy;
                     continue;
                 }
                 std::size_t choice = k - 1;
                 double longest = -1.0;
-                // 34m-10h-3: ein Zeichen loest eine Bindung — nur, wenn keine andere Stelle traegt
+                // 34m-10h-3: a mark breaks a slur — only if no other position works
                 const std::vector<int> slurs = slursInPattern(loop, m, info);
                 const auto beforeSlur = [&](std::size_t j) { return !slurs.empty() && slurs[(j + 1) % n] >= 0; };
                 const auto search = [&](bool alsoSlurred) {
                     for (std::size_t j = g0; j < k; ++j)
                     {
                         if (ends[j] == 0 || (!alsoSlurred && beforeSlur(j))) continue;
-                        if (full - st[j].after < 0.5 * full) continue;  // erst, wenn die Haelfte verbraucht ist
+                        if (full - st[j].after < 0.5 * full) continue;  // only once half has been used up
                         const double length = ends[j] > 0 ? ends[j] : st[j].durationMs;
                         if (length >= longest)
                         {
@@ -1024,7 +1025,7 @@ BreathPrefill breathFromNotes(const Loop& loop, const QString& name, const Instr
                 const double position = noteStart(m.notes[(choice + 1) % n]);
                 if (has(position))
                 {
-                    without.emplace_back(c, k);  // dort steht schon eines: ein weiteres heilt nichts
+                    without.emplace_back(c, k);  // there is already one there: another one cures nothing
                     ++out.withoutRemedy;
                     continue;
                 }
@@ -1042,7 +1043,7 @@ BreathPrefill breathFromNotes(const Loop& loop, const QString& name, const Instr
 namespace
 {
 
-/// 34m-10h-3: ein Glied einer Kette geblasener Noten — die Note und ihr Beginn in ms ab dem Anschlag des Kopfes.
+/// 34m-10h-3: a link of a chain of blown notes — the note and its start in ms from the onset of the head.
 struct ChainLink
 {
     std::size_t note = 0;
@@ -1066,8 +1067,8 @@ std::vector<ToneSpec> tonesInClip(const Loop& loop, const Pattern& pattern, int 
                                    const InstrumentInfo& info, const std::vector<double>& harpEnds, int startBar, std::uint32_t reason,
                                    const std::vector<int>& lungs, const std::vector<int>& slurs, const LoopClip* clip)
 {
-    // XB1 a (S296): die Expression ueber jeden Ton, so lange er gehalten wird; im Ausklang gilt der letzte Wert (wie Pitch und
-    // Vibrato). Der Anschlag liegt um den Swing hinter dem Schritt
+    // XB1 a (S296): the expression over every tone as long as it is held; in the release tail the last value applies
+    // (like pitch and vibrato). The onset lies behind the step by the swing
     if (clip != nullptr && expressionInTone(info) && note < pattern.notes.size() && loop.bpm > 0.0 && loop.stepsPerBeat > 0)
     {
         std::vector<ToneSpec> tones =
@@ -1092,14 +1093,14 @@ std::vector<ToneSpec> tonesInClip(const Loop& loop, const Pattern& pattern, int 
     const std::vector<int> successors = successorsOf(slurs);
     if (slurs[note] < 0 && successors[note] < 0) return whenSounding(alone());
 
-    // die ganze Kette vom Kopf an, mit dem Anschlag jeder Note
+    // the whole chain from the head on, with the onset of each note
     std::size_t header = note;
     while (slurs[header] >= 0) header = static_cast<std::size_t>(slurs[header]);
     const TimeInClip time = loop.timeInClip(startBar);
     const double steps = static_cast<double>(pattern.bars) * loop.stepsPerBar();
     const auto onsetMs = [&](std::size_t i) { return onsetMsIn(loop, pattern, time, steps, round, pattern.notes[i]); };
     const auto held = [&](std::size_t i) { return heldMs(loop, pattern, repeats, round, i, startBar); };
-    // in Toene von hoechstens `kKetteMaxS` geteilt: der Teil mit dieser Note
+    // divided into tones of at most `kChainMaxS`: the part with this note
     std::size_t start = header;
     double startMs = onsetMs(header);
     std::vector<ChainLink> members;
@@ -1118,7 +1119,7 @@ std::vector<ToneSpec> tonesInClip(const Loop& loop, const Pattern& pattern, int 
         members.push_back({g, static_cast<int>(std::lround(ms - startMs))});
     }
 
-    // die Schichten, die der Kette nicht folgen, spielen jede Note fuer sich
+    // the layers that do not follow the chain play every note on its own
     std::vector<ToneSpec> tones;
     if (info.ownLayers)
         if (ToneSpec own = alone(); own.durationMs > 0)
@@ -1128,7 +1129,7 @@ std::vector<ToneSpec> tonesInClip(const Loop& loop, const Pattern& pattern, int 
         }
     if (note != start) return tones;
 
-    // die Lunge (34m-10f-3): endet der Vorrat in einer Note, endet die Kette dort
+    // the lungs (34m-10f-3): if the supply ends within a note, the chain ends there
     const auto lungsOf = [&](std::size_t i) {
         const std::size_t v = static_cast<std::size_t>(std::max(0, round)) * pattern.notes.size() + i;
         return v < lungs.size() ? lungs[v] : -1;
@@ -1156,13 +1157,13 @@ std::vector<ToneSpec> tonesInClip(const Loop& loop, const Pattern& pattern, int 
 namespace
 {
 
-/// `tonImClip` fuer eine Note oder den Kopf einer Kette (34m-10h-3): mit Gliedern dauert der Ton `ketteMs`, die Spuren laufen
-/// darueber, und die Streuung der Intonation wechselt je Note.
+/// `toneInClip` for a note or the head of a chain (34m-10h-3): with links the tone lasts `chainMs`, the lanes run over
+/// it, and the spread of the intonation changes per note.
 ToneSpec toneWithChain(const Loop& loop, const Pattern& pattern, int repeats, int round, std::size_t note,
                       const InstrumentInfo& info, const std::vector<double>& harpEnds, int startBar, std::uint32_t reason,
                       const std::vector<int>* lungs, const std::vector<ChainLink>& members, int chainMs)
 {
-    // 34m-10f-3 (LV1 a): ohne Vorrat stumm — der Ton entfaellt
+    // 34m-10f-3 (LV1 a): silent without air supply — the tone is dropped
     const std::size_t occurrence = static_cast<std::size_t>(std::max(0, round)) * pattern.notes.size() + note;
     const int lungsMs = lungs != nullptr && occurrence < lungs->size() ? (*lungs)[occurrence] : -1;
     if (lungsMs == 0)
@@ -1189,13 +1190,13 @@ ToneSpec toneWithChain(const Loop& loop, const Pattern& pattern, int repeats, in
     }
     else if (lungsMs > 0 && lungsMs < tone.durationMs)
     {
-        // der Vorrat ist leer: der Spieler setzt ab — die Spuren ueber die kuerzere Dauer
+        // the supply is empty: the player stops blowing — the lanes over the shorter duration
         tone.durationMs = lungsMs;
         setLanes(tone, loop, pattern, repeats, round, note, startBar);
     }
     tone.coreTracks = switchesAtOnset(pattern, note, info.switches);  // GS-5-1 (GS12 a)
-    // 34m-10e (AT3-1 a): die Linien des Kerns mit ihrem Wert am Anschlag (ein Kern mit dauernder Anregung bekommt sie unten
-    // ueber die Zeit); ohne Punkte keine Angabe — der Kern nimmt seine Vorgabe
+    // 34m-10e (AT3-1 a): the lines of the core with their value at the onset (a core with sustained excitation gets
+    // them over time below); without points no spec — the core uses its default
     if (note < pattern.notes.size() && !info.lines.empty())
     {
         for (const LineLane& lane : pattern.timeLanes.lines)
@@ -1206,13 +1207,13 @@ ToneSpec toneWithChain(const Loop& loop, const Pattern& pattern, int repeats, in
         }
         tone.coreTracks = sanitizeCoreLanes(std::move(tone.coreTracks));
     }
-    // 34m-8 (BW1 a, BW2 a): Fall, Doit und Growl der Note, nur an einem Kern, der sie liest
+    // 34m-8 (BW1 a, BW2 a): fall, doit and growl of the note, only on a core that reads them
     if (info.blown && note < pattern.notes.size()) tone.articulations |= pattern.notes[note].articulations & kBlown;
-    if (info.blown && !members.empty())  // 34m-10h-3: Fall und Doit der letzten Note beenden die Kette
+    if (info.blown && !members.empty())  // 34m-10h-3: fall and doit of the last note end the chain
         tone.articulations |= pattern.notes[members.back().note].articulations & (kFall | kDoit);
-    // S304 (RG2 a): das obere Manual, nur an einem Instrument mit zweien
+    // S304 (RG2 a): the upper manual, only on an instrument with two
     if (note < pattern.notes.size() && hasManuals(info.switches)) tone.articulations |= pattern.notes[note].articulations & kUpperManual;
-    // 34m-8 (BW5 a): ein Kern mit dauernder Anregung bekommt die Schalter-Spuren ueber die ganze Dauer des Tons
+    // 34m-8 (BW5 a): a core with sustained excitation gets the switch lanes over the whole duration of the tone
     if (info.switchesOverTime && note < pattern.notes.size() && loop.bpm > 0.0 && loop.stepsPerBeat > 0)
     {
         const TimeInClip time = loop.timeInClip(startBar);
@@ -1228,7 +1229,7 @@ ToneSpec toneWithChain(const Loop& loop, const Pattern& pattern, int repeats, in
             std::erase_if(tone.coreTracks, [&](const CoreLaneValue& w) { return w.name == lane.art; });
             tone.switchContour.push_back(std::move(v));
         }
-        // 34m-10e (AT3-1 a): die Linien des Kerns ueber die ganze Dauer, auf derselben Bahn wie die Schalter
+        // 34m-10e (AT3-1 a): the lines of the core over the whole duration, on the same path as the switches
         for (const LineLane& lane : pattern.timeLanes.lines)
         {
             const auto k = std::find_if(info.lines.begin(), info.lines.end(), [&](const CoreLineSpec& l) { return l.name == lane.name; });
@@ -1241,8 +1242,9 @@ ToneSpec toneWithChain(const Loop& loop, const Pattern& pattern, int repeats, in
         std::sort(tone.switchContour.begin(), tone.switchContour.end(),
                   [](const SwitchContour& a, const SwitchContour& b) { return a.name < b.name; });
     }
-    // S306 (HP7-3 a): steht das Pedal unter der klingenden Note dazwischen, traegt der Ton den Verlauf des Daempfers. Er wird dann
-    // nur bis zum Loslassen der Taste gehalten — ausser neben Schichten ohne Daempfer, die das Pedal weiter ab der Schwelle haelt
+    // S306 (HP7-3 a): if the pedal is partly pressed while the note sounds, the tone carries the contour of the
+    // damper. It is then held only until the key is released — except next to layers without a damper, which the pedal
+    // keeps holding from the threshold on
     if (info.damper)
         if (std::vector<SwitchPoint> contour = damperContour(loop, pattern, repeats, round, note, *info.damper, startBar); !contour.empty())
         {
@@ -1253,8 +1255,8 @@ ToneSpec toneWithChain(const Loop& loop, const Pattern& pattern, int repeats, in
             }
             tone.switchContour.push_back({info.damper->lane, std::move(contour)});
         }
-    // 34m-10f-5 (ST1 a, ST1-1 a): *Spread* — ein fester Versatz dieses Vorkommens auf der Linie des Kerns (am Blech *lip*), zu
-    // ihren Punkten dazu; ohne Punkte die Vorgabe der Linie plus Versatz als Wert am Anschlag
+    // 34m-10f-5 (ST1 a, ST1-1 a): *Spread* — a fixed offset of this occurrence on the line of the core (*lip* on
+    // brass), added to its points; without points the default of the line plus offset as the value at the onset
     if (pattern.spread && info.spread && info.spread->law && *info.spread->law && note < pattern.notes.size())
     {
         const QString& name = info.spread->line;
@@ -1265,7 +1267,7 @@ ToneSpec toneWithChain(const Loop& loop, const Pattern& pattern, int repeats, in
         const double cent = centOf(note);
         if (!members.empty() && k != info.lines.end())
         {
-            // 34m-10h-3: je Note der Kette ihr Versatz, am Wechsel ein Sprung — ueber der Linie, wie sie laeuft
+            // 34m-10h-3: per note of the chain its offset, a jump at the change — on top of the line as it runs
             std::vector<SwitchPoint> baseline{{0, k->defaultValue}};
             if (const auto v = std::find_if(tone.switchContour.begin(), tone.switchContour.end(), [&](const SwitchContour& x) { return x.name == name; });
                 v != tone.switchContour.end())
@@ -1279,7 +1281,7 @@ ToneSpec toneWithChain(const Loop& loop, const Pattern& pattern, int repeats, in
                 baseline = {{0, f->value}};
                 tone.coreTracks.erase(f);
             }
-            const auto at = [&](int ms) {  // zwischen den Punkten linear, an einem Sprung der Wert danach
+            const auto at = [&](int ms) {  // linear between the points, at a jump the value after it
                 const auto b = std::upper_bound(baseline.begin(), baseline.end(), ms, [](int x, const SwitchPoint& p) { return x < p.ms; });
                 if (b == baseline.begin()) return baseline.front().value;
                 const SwitchPoint& a = *std::prev(b);
@@ -1290,7 +1292,7 @@ ToneSpec toneWithChain(const Loop& loop, const Pattern& pattern, int repeats, in
             std::size_t g = 0;
             double offset = cent;
             const auto set = [&](int ms, double value) { fresh.points.push_back({ms, std::clamp(value + offset, k->from, k->to)}); };
-            const auto switchUntil = [&](int to) {  // alle Wechsel vor `bis`
+            const auto switchUntil = [&](int to) {  // all changes before `to`
                 for (; g < members.size() && members[g].ms < to; ++g)
                 {
                     set(members[g].ms, at(members[g].ms));
@@ -1327,8 +1329,8 @@ ToneSpec toneWithChain(const Loop& loop, const Pattern& pattern, int repeats, in
         }
     }
     if (note < pattern.notes.size()) tone.partial = partialOfNote(pattern.notes[note], info);  // GS-5-4 (GS13 a)
-    // GS-5-5 (GS14 a): *Let ring* an der Harfe — gehalten bis zum naechsten Zupf derselben Saite oder zum Wechsel ihres
-    // Pedals, dort abgedaempft (wie der Saitenplan, S-W6 a); die Enden einmal je Clip (`harfenEndenImClip`)
+    // GS-5-5 (GS14 a): *Let ring* on the harp — held until the next pluck of the same string or until its pedal
+    // changes, damped there (like the string plan, S-W6 a); the ends once per clip (`harpEndsInClip`)
     const std::size_t position = static_cast<std::size_t>(std::max(0, round)) * pattern.notes.size() + note;
     if (info.harp && loop.bpm > 0.0 && loop.stepsPerBeat > 0 && note < pattern.notes.size() && position < harpEnds.size())
         if (const double to = harpEnds[position]; to >= 0.0)
@@ -1338,14 +1340,14 @@ ToneSpec toneWithChain(const Loop& loop, const Pattern& pattern, int repeats, in
             const double stroke = round * steps + noteStart(pattern.notes[note]);
             tone.endMs = std::max(1, static_cast<int>(std::lround(time.ms(stroke, to))));
             tone.durationMs = std::max(tone.durationMs, tone.endMs);
-            setLanes(tone, loop, pattern, repeats, round, note, startBar);  // Pitch und Vibrato ueber die ganze Dauer
+            setLanes(tone, loop, pattern, repeats, round, note, startBar);  // pitch and vibrato over the whole duration
         }
-    // 34m-10d-1 (SA1 a): ein Kern mit Zufall klingt je Vorkommen anders — die Saat aus Clip, Wiederholung und Note
+    // 34m-10d-1 (SA1 a): a core with randomness sounds different per occurrence — the seed from clip, repeat and note
     if (info.randomPerOccurrence) tone.seed = seedInClip(reason, round, note);
     return tone;
 }
 
-/// SplitMix64, auf 32 Bit gefaltet (34m-10d-1)
+/// SplitMix64, folded to 32 bits (34m-10d-1)
 std::uint32_t mix(std::uint64_t x)
 {
     x += 0x9E3779B97F4A7C15ull;
@@ -1377,7 +1379,7 @@ std::uint32_t seedInClip(std::uint32_t reason, int round, std::size_t note)
 double intonationImClip(double sdCent, std::uint32_t reason, int round, std::size_t note)
 {
     if (!(sdCent > 0.0) || !std::isfinite(sdCent)) return 0.0;
-    // eigene Folge neben der Saat des Kerns (Schwankung, Rauschen): derselbe Ort, ein anderes Salz
+    // a sequence of its own beside the seed of the core (fluctuation, white noise): the same place, a different salt
     const std::uint32_t s = seedInClip(reason, round, note);
     const std::uint32_t a = mix((static_cast<std::uint64_t>(s) << 32) | 0x53505244u);  // "SPRD"
     const std::uint32_t b = mix((static_cast<std::uint64_t>(a) << 32) | 0x53505244u);
@@ -1385,7 +1387,7 @@ double intonationImClip(double sdCent, std::uint32_t reason, int round, std::siz
     const double u1 = (static_cast<double>(a) + 1.0) / 4294967296.0;
     const double u2 = static_cast<double>(b) / 4294967296.0;
     const double z = std::sqrt(-2.0 * std::log(u1)) * std::cos(2.0 * std::numbers::pi * u2);
-    // auf ein Zehntel Cent: der Name des Tons bleibt kurz, Rechnung und Name stimmen ueberein
+    // to a tenth of a cent: the name of the tone stays short, calculation and name agree
     return std::round(sdCent * z * 10.0) / 10.0;
 }
 
@@ -1399,13 +1401,13 @@ void setLanes(ToneSpec& tone, const Loop& loop, const Pattern& pattern, int repe
     const TimeInClip time = loop.timeInClip(startBar);
     const double steps = static_cast<double>(pattern.bars) * loop.stepsPerBar();
     const int times = std::max(1, repeats);
-    const double stroke = round * steps + noteStart(n);  // 31d-9 (N1 a): mit Versatz
+    const double stroke = round * steps + noteStart(n);  // 31d-9 (N1 a): with offset
     const double to = time.stepAfter(stroke, tone.durationMs);
     tone.pitch = curveInTone(pattern.timeLanes.from(ControlLane::Pitch), laneDefault(ControlLane::Pitch), steps, times,
                               stroke, to, time, 100.0);
     if (std::all_of(tone.pitch.begin(), tone.pitch.end(), [](const TonePoint& p) { return p.cent == 0; }))
         tone.pitch.clear();
-    // vor dem ersten Punkt `kVibratoDerSchicht` (−1 Cent): die Schicht setzt dort ihre Tiefe ein (SV1 a)
+    // before the first point `kVibratoOfLayer` (−1 cent): the layer inserts its depth there (SV1 a)
     tone.vibrato = curveInTone(pattern.timeLanes.from(ControlLane::Vibrato), laneDefault(ControlLane::Vibrato), steps, times,
                              stroke, to, time, 1.0);
     if (std::all_of(tone.vibrato.begin(), tone.vibrato.end(), [](const TonePoint& p) { return p.cent < 0; }))
@@ -1423,8 +1425,8 @@ void setExpression(ToneSpec& tone, const Loop& loop, const Pattern& pattern, con
     const double steps = static_cast<double>(pattern.bars) * perBar;
     const int times = std::max(1, clip.repeats);
     const double clipEnd = times * steps;
-    const double stroke = time.stepAfter(round * steps + noteStart(pattern.notes[note]), offsetMs);  // 31d-9: mit Versatz
-    // bis zum Ende des Clips, bei einem Ende des Tons bis dorthin (dahinter klingt er nicht)
+    const double stroke = time.stepAfter(round * steps + noteStart(pattern.notes[note]), offsetMs);  // 31d-9: with offset
+    // up to the end of the clip, or up to the end of the tone if it has one (it does not sound beyond that)
     double to = clipEnd;
     if (tone.endMs > 0) to = std::min(to, time.stepAfter(stroke, tone.endMs));
     if (to <= stroke) to = stroke;
@@ -1432,14 +1434,14 @@ void setExpression(ToneSpec& tone, const Loop& loop, const Pattern& pattern, con
         return std::all_of(points.begin(), points.end(), [](const LevelPoint& p) { return p.thousandths == 1000; });
     };
 
-    // die Spur des Musters, Durchlauf fuer Durchlauf wie Pitch und Vibrato
+    // the lane of the pattern, pass by pass like pitch and vibrato
     for (const TonePoint& p : curveInTone(pattern.timeLanes.from(ControlLane::Expression), laneDefault(ControlLane::Expression),
                                         steps, times, stroke, to, time, 1000.0))
         tone.patternExpression.push_back({p.ms, std::clamp(p.cent, 0, 1000)});
     if (full(tone.patternExpression)) tone.patternExpression.clear();
 
-    // die Kurve am Clip (SK8 a, in Takten ab dem Anfang des Clips); hinter dem Ende des Clips der
-    // Wert dort — auch wenn die Kurve dahinter Punkte traegt (ein gekuerzter Clip)
+    // the curve of the clip (SK8 a, in bars from the start of the clip); beyond the end of the clip the value there —
+    // even if the curve has points beyond it (a shortened clip)
     if (!clip.expression.empty())
     {
         const auto set = [&](double x) {

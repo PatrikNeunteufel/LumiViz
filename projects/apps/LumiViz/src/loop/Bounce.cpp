@@ -1,11 +1,11 @@
 /**
  * @file Bounce.cpp
- * @brief Loop: *Bounce to wave clip* — den Loop aendern und pruefen (Stufe 15k-2, S170)
+ * @brief Loop: *Bounce to wave clip* — change and check the loop (stage 15k-2, S170)
  */
 
 #include "loop/Bounce.hpp"
 
-#include "loop/Exchange.hpp"  // clipDatei
+#include "loop/Exchange.hpp"  // clipFile
 
 #include <algorithm>
 #include <cmath>
@@ -16,7 +16,7 @@ namespace lumi::loop
 namespace
 {
 
-/// „<vorsatz>“, sonst „<vorsatz> 2“, „<vorsatz> 3“ … — der erste Name, den der Loop nicht hat.
+/// "<vorsatz>", otherwise "<vorsatz> 2", "<vorsatz> 3" … — the first name the loop does not have.
 QString freePatternName(const Loop& loop, const QString& prefix)
 {
     if (loop.findPattern(prefix) == nullptr) return prefix;
@@ -27,7 +27,7 @@ QString freePatternName(const Loop& loop, const QString& prefix)
     }
 }
 
-/// Der Ursprungsclip der Herkunft (ab Takt 0) und sein Muster; nullptr = keine Herkunft.
+/// The original clip of the origin (from bar 0) and its pattern; nullptr = no origin.
 const LoopClip* originClip(const Pattern& wave)
 {
     if (wave.wave.origin.empty()) return nullptr;
@@ -56,11 +56,11 @@ int bounceBars(const Loop& loop, ClipPlace place, const Waveform& waveform, bool
     const LoopClip& c = k.clips[static_cast<std::size_t>(clip)];
     const int clipBars = loop.clipBars(c);
     int bars = clipBars;
-    // SPT-3: die Takte, die die Wellenform ab dem Clip braucht; ohne Tempo-Spur Sekunden durch Taktlaenge
+    // SPT-3: the bars the waveform needs from the clip on; without a tempo lane seconds divided by bar length
     const double neededBars =
         waveform.rate > 0 ? loop.barsForSeconds(c.startBar, static_cast<double>(waveform.sound.frames()) / waveform.rate) : 0.0;
     if (neededBars > 0.0) bars = std::max(clipBars, static_cast<int>(std::ceil(neededBars - 1e-9)));
-    // hoechstens bis zum Anfang des naechsten Clips im Kanal
+    // at most up to the start of the next clip in the channel
     for (const LoopClip& other : k.clips)
         if (other.startBar > c.startBar && other.startBar - c.startBar < bars)
         {
@@ -85,12 +85,12 @@ QString insertBounce(Loop& loop, ClipPlace place, const QString& soundRef, const
     wave.art = PatternKind::Wave;
     wave.bars = bars;
     wave.wave.file = soundRef;
-    wave.wave.referenceBpm = loop.bpm;  // WV7 a: das Tempo des Loops, Follow tempo aus
+    wave.wave.referenceBpm = loop.bpm;  // WV7 a: the tempo of the loop, Follow tempo off
     wave.wave.followsTempo = false;
     if (cutOff) wave.wave.fadeOutMs = kBounceFadeMs;
     wave.wave.origin = Origin(*origin);
 
-    // der Clip an seinem Ort: eine Wiederholung, keine Effekte, keine Expression (eingerechnet)
+    // the clip in its place: one repeat, no effects, no expression (included in the computation)
     const QString name = wave.name;
     c = LoopClip(name, c.startBar, 1);
     loop.pattern.push_back(std::move(wave));
@@ -115,7 +115,7 @@ bool renewBounce(Loop& loop, const QString& wave, const Loop& source, ClipPlace 
     target->wave.fadeOutMs = cutOff ? kBounceFadeMs : 0.0;
     const bool longer = bars != target->bars;
     loop.sanitize();
-    // die Laenge ueber den ueblichen Weg: Clips dahinter ruecken, wenn noetig
+    // the length in the usual way: clips behind it move if necessary
     return !longer || setPatternBars(loop, wave, bars);
 }
 
@@ -142,7 +142,7 @@ bool restoreSource(Loop& loop, ClipPlace place)
     LoopClip original = *originClip(*wave);
     const Pattern originPattern = wave->wave.origin.clip().pattern.front();
     original.startBar = place.startBar;
-    // das jetzige gleichnamige Muster, sonst das der Herkunft — erst pruefen, ob der Platz reicht
+    // the current pattern of the same name, otherwise that of the origin — first check whether there is enough room
     const Pattern* present = loop.findPattern(originPattern.name);
     const int bars = (present != nullptr ? present->bars : originPattern.bars) * std::max(1, original.repeats);
     if (!isFree(loop, place.channel, place.startBar, bars, clip)) return false;

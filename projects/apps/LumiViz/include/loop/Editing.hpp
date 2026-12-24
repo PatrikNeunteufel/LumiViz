@@ -1,19 +1,19 @@
 /**
- * @file Bearbeiten.hpp
- * @brief Loop: das Arrangement bearbeiten — Clips anlegen, verschieben,
- *        verlaengern, kuerzen, kopieren, loeschen; Kanaele
- *        (docs/audio/Loop_Konzept.md §4c, Stufe 6a)
+ * @file Editing.hpp
+ * @brief Loop: edit the arrangement — create, move, extend, shorten, copy
+ *        and delete clips; channels
+ *        (docs/audio/Loop_Konzept.md §4c, stage 6a)
  *
- * Reine Funktionen auf dem Modell, ohne Fenster: das Loop-Panel ruft sie aus
- * seinen Gesten, die Tests direkt. Jede haelt die Regeln des Modells ein:
+ * Pure functions on the model, without a window: the loop panel calls them from
+ * its gestures, the tests directly. Each one keeps the rules of the model:
  *
- * - Clips liegen auf **ganzen Takten** und ueberlappen sich im Kanal nicht.
- * - Ein Clip ist immer ein **Vielfaches seines Musters** lang (mindestens eins).
- * - Kopien bleiben **verbunden** (Entscheid Patrik S108, L8 a): sie nennen
- *   dasselbe Muster, die „Basis".
+ * - Clips lie on **whole bars** and do not overlap in the channel.
+ * - The length of a clip is always a **multiple of its pattern** (at least one).
+ * - Copies stay **linked** (decision Patrik S108, L8 a): they refer to the same
+ *   pattern, the "basis".
  *
- * Nach jeder Aenderung sind die Clips des Kanals nach Start sortiert; wo eine
- * Funktion einen Clip zurueckgibt, ist es sein Platz danach.
+ * After every change the clips of the channel are sorted by start; where a
+ * function returns a clip, it is its index afterwards.
  */
 #pragma once
 
@@ -28,52 +28,50 @@
 namespace lumi::loop
 {
 
-/// Liegen die Takte [`startTakt`, `startTakt + takte`) im Kanal frei? Der Clip
-/// `ausser` zaehlt nicht mit (der, der gerade bewegt wird).
+/// Are the bars [`startBar`, `startBar + bars`) free in the channel? The clip
+/// `except` does not count (the one being moved).
 [[nodiscard]] bool isFree(const Loop& loop, int channel, int startBar, int bars, int except = -1);
-/// So viele Clips aller Kanaele spielen dieses Muster.
+/// The number of clips of all channels that play this pattern.
 [[nodiscard]] int baseUsers(const Loop& loop, const QString& pattern);
-/// Wo steht die Basis `name` aus `alt` in der Fassung `neu`? Ihr Name, wenn es
-/// sie dort noch gibt; der neue Name, wenn sie umbenannt wurde (eine Basis,
-/// die `alt` nicht kennt, mit demselben Inhalt); leer = es gibt sie nicht mehr.
-/// So folgt ein Editor-Fenster seiner Basis.
+/// Where is the basis `name` from `old` in the version `fresh`? Its name if it
+/// still exists there; the new name if it was renamed (a basis that `old` does
+/// not know, with the same content); empty = it no longer exists.
+/// This is how an editor window follows its basis.
 [[nodiscard]] QString followBase(const Loop& old, const QString& name, const Loop& fresh);
 
-/// Einen leeren Drumkit-Clip anlegen (Vorgabe Patrik S108): eine neue Basis
-/// „Pattern N", `kTakteMin` Takte lang, ohne Spuren. Liegt dort schon ein Clip
-/// oder reicht der Platz bis zum naechsten nicht: -1, nichts geaendert.
-/// Mit `MusterArt::Instrument` ein leerer Instrument-Clip (Stufe 9): dieselbe
-/// Laenge, ohne Noten, das Instrument ist das erste der Auswahl.
+/// Create an empty drum kit clip (specified by Patrik S108): a new basis
+/// "Pattern N", `kBarsMin` bars long, without tracks. If there is already a clip
+/// there or not enough room up to the next one: -1, nothing changed.
+/// With `PatternKind::Instrument` an empty instrument clip (stage 9): the same
+/// length, without notes, the instrument is the first one of the selection.
 int newClip(Loop& loop, int channel, int startBar, PatternKind art = PatternKind::Drumkit);
 
-/// Den Clip nach `zielKanal` an `startTakt` legen. Ist dort kein Platz, rueckt
-/// er an die naechste freie Stelle — an die Kante des Clips, der im Weg liegt,
-/// davor oder dahinter, was naeher am Wunsch ist. -1 = kein Platz, nichts
-/// geaendert.
+/// Put the clip into `targetChannel` at `startBar`. If there is no room, it moves
+/// to the nearest free position — to the edge of the clip in the way, before or
+/// after it, whichever is closer to the request. -1 = no room, nothing changed.
 int shiftClip(Loop& loop, int channel, int clip, int targetChannel, int startBar);
-/// Die rechte Kante ziehen: der Clip wiederholt sein Muster so oft, dass er
-/// moeglichst nah an `endeTakt` endet — mindestens einmal, hoechstens bis zum
-/// naechsten Clip.
+/// Drag the right edge: the clip repeats its pattern as many times as makes it end
+/// as close as possible to `endBar` — at least once, at most up to the next clip.
 int setEnd(Loop& loop, int channel, int clip, int endBar);
-/// Die linke Kante ziehen: das Ende bleibt, der Anfang rueckt in ganzen
-/// Mustern — hoechstens bis zum Clip davor oder bis Takt 0. Die Expression des
-/// Clips bleibt an ihrer Stelle im Arrangement (SK8 a).
+/// Drag the left edge: the end stays, the start moves in whole patterns — at most
+/// to the clip before it or to bar 0. The expression of the clip stays at its
+/// position in the arrangement (SK8 a).
 int setStart(Loop& loop, int channel, int clip, int startBar);
-/// Eine verbundene Kopie hinter den Clip legen, an die erste Stelle, an die
-/// sie passt. Gibt ihren Platz zurueck.
+/// Put a linked copy after the clip, at the first position where it fits.
+/// Returns its index.
 int duplicate(Loop& loop, int channel, int clip);
-/// Den Clip entfernen. Spielt danach kein Clip mehr seine Basis, geht sie mit
-/// (sie waere nicht mehr zu erreichen).
+/// Remove the clip. If no clip plays its basis afterwards, the basis goes too
+/// (it could not be reached any more).
 bool deleteClip(Loop& loop, int channel, int clip);
-/// Die Basis umbenennen — fuer alle Clips, die sie spielen. false = der Name
-/// ist leer oder schon vergeben.
+/// Rename the basis — for all clips that play it. false = the name is empty or
+/// already taken.
 bool renameBase(Loop& loop, const QString& old, const QString& fresh);
 
-// --- Mehrere Clips zugleich (Stufe 12c) --------------------------------------
+// --- Several clips at once (stage 12c) ---------------------------------------
 
-/// Ein Clip, benannt nach Kanal und Starttakt — im Kanal eindeutig, und
-/// anders als sein Platz in der Liste bleibt es gueltig, wenn andere Clips
-/// dazukommen oder gehen.
+/// A clip, identified by channel and start bar — unique in the channel, and
+/// unlike its index in the list it stays valid when other clips are added or
+/// removed.
 struct ClipPlace
 {
     int channel = -1;
@@ -82,97 +80,95 @@ struct ClipPlace
     [[nodiscard]] bool operator==(const ClipPlace&) const = default;
 };
 
-/// Der Platz des Clips in seinem Kanal; -1 = es gibt ihn nicht.
+/// The index of the clip in its channel; -1 = it does not exist.
 [[nodiscard]] int findClip(const Loop& loop, ClipPlace place);
 
-/// Einen Wave-Clip anlegen (Stufe 15e, WV2 a, WV3 a): eine neue Basis, benannt nach der
-/// Datei (`titel`; ist er vergeben: „titel 1", „titel 2" …), die `nennung` spielt — so viele
-/// Takte, wie `sekunden` beim Tempo des Loops brauchen, aufgerundet (unbekannt, also 0:
-/// `kTakteNeu`); Bezugstempo = das Tempo des Loops. Ist im Kanal ab `startTakt` kein Platz
-/// dafuer, kommt der Clip in einen neuen Kanal am Ende, benannt nach der Basis (wie *Import
-/// pattern...*). Leer = kein solcher Kanal oder keine Nennung; nichts geaendert.
+/// Create a wave clip (stage 15e, WV2 a, WV3 a): a new basis, named after the
+/// file (`title`; if it is taken: "titel 1", "titel 2" …), that plays `soundRef` — as many
+/// bars as `seconds` need at the tempo of the loop, rounded up (unknown, that is 0:
+/// `kBarsNew`); reference tempo = the tempo of the loop. If there is no room for it in the
+/// channel from `startBar`, the clip goes into a new channel at the end, named after the basis
+/// (like *Import pattern...*). Empty = no such channel or no ref; nothing changed.
 std::optional<ClipPlace> newWaveClip(Loop& loop, int channel, int startBar, const QString& soundRef,
                                      const QString& title, double seconds);
-/// Der Clip, dessen Effekte ein Editor beim Abspielen seines Musters nimmt
-/// (Entscheid E1 a, S124): `markiert`, wenn er dieses Muster spielt — sonst
-/// der erste Clip des Musters (Kanaele und Clips der Reihe nach). Leer = das
-/// Muster hat keinen Clip.
+/// The clip whose effects an editor uses when playing its pattern
+/// (decision E1 a, S124): `marked` if it plays this pattern — otherwise
+/// the first clip of the pattern (channels and clips in order). Empty = the
+/// pattern has no clip.
 [[nodiscard]] std::optional<ClipPlace> referenceClip(const Loop& loop, const QString& pattern, std::optional<ClipPlace> marked);
-/// „Drums, bar 5": wie ein Clip in Texten heisst.
+/// "Drums, bar 5": how a clip is called in texts.
 [[nodiscard]] QString clipText(const Loop& loop, ClipPlace place);
-/// Was „Play pattern" spielt: ein Loop aus einem Kanal „Solo" mit einem Clip
-/// dieses Musters ab Takt 1 — mit den Effekten und dem Schalter des
-/// Bezugsclips (`bezugsclip`, E1 a). Ohne das Muster: der Loop, wie er ist.
+/// What "Play pattern" plays: a loop of one channel "Solo" with one clip
+/// of this pattern from bar 1 — with the effects and the switch of the
+/// reference clip (`referenceClip`, E1 a). Without the pattern: the loop as it is.
 [[nodiscard]] Loop soloVersion(const Loop& loop, const QString& pattern, std::optional<ClipPlace> marked);
-/// Den Schalter der Effekte eines Clips setzen. false = es gibt ihn nicht, oder er stand schon so.
+/// Set the switch of the effects of a clip. false = it does not exist, or it was already set that way.
 bool setEffectsOn(Loop& loop, ClipPlace place, bool an);
-/// Alle genannten Clips um dieselben Takte und Kanaele versetzen — ihre Lage
-/// zueinander bleibt. Der Versatz wird so weit gekuerzt, dass kein Clip vor
-/// Takt 0 oder ausserhalb der Kanaele landet. Anders als ein einzelner Clip
-/// rueckt die Gruppe nicht an eine freie Kante: liegt an einem der Ziele ein
-/// anderer Clip, geschieht nichts. true = versetzt, `orte` nennt die neuen
-/// Stellen; false = nichts geaendert (auch bei Versatz null).
+/// Shift all given clips by the same bars and channels — their placement relative to
+/// each other stays. The offset is reduced so far that no clip lands before bar 0
+/// or outside the channels. Unlike a single clip the group does not move to a free
+/// edge: if another clip lies at one of the targets, nothing happens. true = shifted,
+/// `places` names the new positions; false = nothing changed (also for a zero offset).
 bool shiftClips(Loop& loop, std::vector<ClipPlace>& places, int channelOffset, int barOffset);
-/// Verbundene Kopien aller genannten Clips anlegen, als Gruppe nach hinten
-/// versetzt: an die erste Stelle hinter der Gruppe, an der alle Kopien Platz
-/// haben. `orte` nennt danach die Kopien. Die Effekte eines Clips gehen mit.
+/// Create linked copies of all given clips, shifted back as a group: to the first
+/// position after the group where all copies have room. `places` names the copies
+/// afterwards. The effects of a clip go along.
 bool duplicateClips(Loop& loop, std::vector<ClipPlace>& places);
-/// Alle genannten Clips entfernen; Basen ohne Clip gehen mit.
+/// Remove all given clips; bases without a clip go too.
 bool deleteClips(Loop& loop, const std::vector<ClipPlace>& places);
 
-// --- Muster: was der Drum-Editor aendert (Stufe 6b) --------------------------
+// --- Patterns: what the drum editor changes (stage 6b) -----------------------
 
-/// Den Clip von seiner Basis loesen (Entscheid Patrik S108, L8 a): das Muster
-/// wird unter einem neuen Namen kopiert („<Name> 2", die erste freie Zahl),
-/// der Clip spielt die Kopie, das Original bleibt den anderen. Gibt den neuen
-/// Namen zurueck; leer = den Clip gibt es nicht.
+/// Detach the clip from its basis (decision Patrik S108, L8 a): the pattern is
+/// copied under a new name ("<Name> 2", the first free number), the clip plays the
+/// copy, the original stays with the others. Returns the new name; empty = the clip
+/// does not exist.
 QString newBaseFrom(Loop& loop, int channel, int clip);
-/// Die Laenge des Musters setzen (`kTakteMin` bis `kTakteMax`): kuerzer
-/// schneidet die hinteren Schritte ab, laenger haengt leere an — oder, mit
-/// `wiederholen` (Entscheid B2 a), wiederholt in den neuen Takten die
-/// bisherigen der Reihe nach (aus 1 Takt vier gleiche, aus 3 auf 4 die Takte
-/// 1, 2, 3, 1): Schritte mit ihrer Lautstaerke, Noten, die Spuren ueber der
-/// Zeit (Stufe 28a); eine Note, die ueber das Ende reichte, wird gekuerzt. Seine Clips werden mit ihm laenger oder
-/// kuerzer; ein Clip dahinter, in den einer hineinwuechse, rueckt nach hinten.
+/// Set the length of the pattern (`kBarsMin` to `kBarsMax`): shorter cuts off the
+/// steps at the back, longer appends empty ones — or, with `repeat` (decision
+/// B2 a), repeats the existing bars in order in the new ones (1 bar becomes four
+/// equal ones, 3 to 4 gives the bars 1, 2, 3, 1): steps with their volume, notes,
+/// the lanes over time (stage 28a); a note that would reach beyond the end is
+/// shortened. Its clips become longer or shorter with it; a clip behind that one
+/// would grow into moves back.
 bool setPatternBars(Loop& loop, const QString& pattern, int bars, bool repeat = false);
-/// Der Haken „Repeat when lengthening" beider Editoren (B2 a): das Programm
-/// merkt ihn, zuerst ist er an.
+/// The check box "Repeat when lengthening" of both editors (B2 a): the program
+/// remembers it, initially it is on.
 [[nodiscard]] bool repeatWhenLengthening();
 void setRepeatWhenLengthening(bool an);
-/// Das Raster des ganzen Loops setzen (je 1 bis `kRasterMax`). Jeder Schritt
-/// bleibt an seiner Stelle im Takt, wo das neue Raster sie kennt: ein Schlag,
-/// den es nicht mehr gibt, und ein Schritt, der zwischen zwei neue faellt,
-/// gehen verloren. Ein Punkt einer Spur ueber der Zeit (Stufe 28a) bleibt an
-/// derselben Stelle im Schlag, auch zwischen zwei Schritten; nur in einem Schlag,
-/// den es nicht mehr gibt, geht er.
+/// Set the grid of the whole loop (1 to `kGridMax` each). Every step stays at its
+/// position in the bar where the new grid knows it: a beat that no longer exists
+/// and a step that falls between two new ones are lost. A point of a lane over time
+/// (stage 28a) stays at the same position in the beat, also between two steps; only
+/// in a beat that no longer exists does it go.
 bool setGrid(Loop& loop, int beatsPerBar, int stepsPerBeat);
-/// Den Swing offset eines Musters setzen (Stufe 15a, RS1-1 a), begrenzt auf
-/// −`kSwingOffsetMax` … `kSwingOffsetMax`. false = das Muster gibt es nicht, oder
-/// es aendert sich nichts.
+/// Set the swing offset of a pattern (stage 15a, RS1-1 a), limited to
+/// −`kSwingOffsetMax` … `kSwingOffsetMax`. false = the pattern does not exist, or
+/// nothing changes.
 bool setSwingOffset(Loop& loop, const QString& pattern, double offset);
-/// Eine Spur an das Muster haengen („Track N"), mit einer leeren Zeile. Ihr
-/// Klang ist der erste aus `kitKlaenge`, den das Muster noch nicht spielt —
-/// sind alle vergeben oder ist die Liste leer, bleibt sie ohne Klang. Gibt
-/// ihren Platz zurueck, -1 = das Muster gibt es nicht.
+/// Append a track to the pattern ("Track N"), with an empty row. Its sound is the
+/// first one from `kitSounds` that the pattern does not play yet — if all are taken
+/// or the list is empty, it stays without a sound. Returns its index, -1 = the
+/// pattern does not exist.
 int addTrack(Loop& loop, const QString& pattern, const QStringList& kitSounds);
 bool deleteTrack(Loop& loop, const QString& pattern, int lane);
-/// Die Spur `von` an den Platz `nach` legen, mit ihrer Zeile (S127, Entscheid
-/// Patrik 7b a); die anderen ruecken nach. false = gibt es nicht, oder nichts zu tun.
+/// Move the track `from` to the index `to`, with its row (S127, decision
+/// Patrik 7b a); the others close up. false = does not exist, or nothing to do.
 bool moveTrack(Loop& loop, const QString& pattern, int from, int to);
-/// Wo ein Platz `platz` liegt, nachdem einer von `von` nach `nach` gelegt
-/// wurde (fuer Auswahl und Marken, die ihrem Kanal oder ihrer Spur folgen).
+/// Where an index `slot` lies after one was moved from `from` to `to` (for
+/// selection and markers that follow their channel or track).
 [[nodiscard]] int slotAfterMove(int slot, int from, int to);
-/// Das Muster zum Aendern; nullptr = es gibt keins dieses Namens.
+/// The pattern for changing it; nullptr = there is none with this name.
 [[nodiscard]] Pattern* patternIn(Loop& loop, const QString& name);
 
-/// Einen leeren Kanal anhaengen („Channel N"); gibt seinen Platz zurueck.
+/// Append an empty channel ("Channel N"); returns its index.
 int addChannel(Loop& loop);
-/// Den Kanal mit seinen Clips entfernen; Basen ohne Clip gehen mit.
+/// Remove the channel with its clips; bases without a clip go too.
 bool removeChannel(Loop& loop, int channel);
 bool renameChannel(Loop& loop, int channel, const QString& name);
 bool setChannelOn(Loop& loop, int channel, bool an);
-/// Den Kanal `von` an den Platz `nach` legen, mit seinen Clips (S127, 7b a). Der
-/// Klang aendert sich nicht. false = gibt es nicht, oder nichts zu tun.
+/// Move the channel `from` to the index `to`, with its clips (S127, 7b a). The
+/// sound does not change. false = does not exist, or nothing to do.
 bool shiftChannel(Loop& loop, int from, int to);
 
 }  // namespace lumi::loop

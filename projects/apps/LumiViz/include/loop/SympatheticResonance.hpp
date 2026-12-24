@@ -1,36 +1,36 @@
 /**
- * @file Mitschwingen.hpp
- * @brief Loop: das Mitschwingen der ungedaempften Saiten des Fluegels als Klang je Pedalfenster
- *        (docs/audio/Spielweisen_Konzept.md Stufe 31e-2; Entscheide UF8 a, UF9 a, MS1 a, MS2 a)
+ * @file SympatheticResonance.hpp
+ * @brief Loop: the sympathetic resonance of the undamped strings of the grand piano as a sound per pedal window
+ *        (docs/audio/Spielweisen_Konzept.md stage 31e-2; decisions UF8 a, UF9 a, MS1 a, MS2 a)
  *
- * Gerechnet wird im Kern (`kern::hammer::Mitschwingen`, InstrumentModels); hier steht, wie die Planung es einteilt, wie
- * ein Fenster heisst und wie sein Klang entsteht.
+ * The computing is done in the core (`core::hammer::SympatheticResonance`, InstrumentModels); this file defines how the
+ * planning divides it, what a window is called and how its sound is created.
  *
- * - **Wer mitschwingt:** ein Instrument mit einer eingeschalteten Kern-Schicht `hammerString` mit Koerper — die erste
- *   solche (`mitschwingSchicht`). Ein Instrument ohne sie klingt Bit fuer Bit wie bis 31e-1.
- * - **Fenster** (MS1 a): je Kanal und Instrument die Strecken zwischen zwei Mal Treten des Sustain-Pedals, ihre Grenzen auf
- *   20 ms gelegt (`kMitschwingRaster`: so faellt der Anfang bei 44,1, 48, 88,2 und 96 kHz auf einen ganzen Frame).
- *   Eine Strecke ueber 4 s zerfaellt in gleich lange Stuecke, die Nachbarn ueberblenden dort 1 s (MS1-4 a,
- *   `kMitschwingHoechstensS`, `kMitschwingBlendeS`): ohne Pedal reichte ein Fenster sonst ueber das ganze Stueck. Das
- *   System ist linear: der Klang eines Fensters ist die Antwort auf die Kraefte aller Toene, soweit sie in ihm wirken, weiter
- *   durch die spaeteren Daempferlagen, bis er 0,5 s lang 80 dB unter seiner Spitze bleibt (MS1-1 a,
- *   `kMitschwingEndeDb`); die Summe ueber die Fenster ist der Klang des Ganzen bis auf diesen Rest (gemessen −84 dB
- *   gegen das Mitschwingen, −91 dB gegen den Ton).
- * - **Offen** ist eine Saite (UF8 a), solange das Sustain-Pedal getreten oder ihre Taste gehalten ist — gehalten heisst
- *   wie in der Planung ohne Sustain (`gehaltenBis`: die Note und was Sostenuto faengt) —, ab `undampedFrom` immer.
- * - **Der Name** (`mit:`) traegt alles, wovon der Klang abhaengt: das Instrument, je Ton seinen Namen, seine Stelle, sein
- *   Ende (der naechste Anschlag derselben Stimme schneidet ihn) und seinen Faktor (Rest der Anschlagstufe mal Lautstaerke
- *   des Musters), dazu die Strecken der Saiten, die das Fenster anregen kann, bis es verklungen ist
- *   (`kern::hammer::Mitschwingen::reichweite`). Zeiten in Takten der Rechnung (6 kHz) ab dem Anfang des Fensters — der
- *   Name haengt nicht an der Rate der Ausgabe und nicht an der Lage im Loop; der Tonspeicher merkt ihn unter Rate und
- *   Abdruck des Instruments wie einen Ton. Eine Bearbeitung rechnet nur die Fenster neu, deren Name sich aendert.
- * - **Die Kraefte** der Toene (bei 6 kHz, in Einheiten von `kHammerKraftBezug`) legt `rendereTon` beim Rechnen jedes Tons
- *   im Tonspeicher ab (`legeKraftAb`); fehlt eine, rechnet das Fenster den Ton (`kraftFuer`).
- * - **Im Ablauf** (`plane`) ist ein Fenster eine Stimme mit einem Schlag am Anfang des Fensters, die sich nicht selbst
- *   schneidet (wie eine eingefrorene Wellenform), mit Fader, Lautstaerke des Loops, Bus, Expression und Panorama des
- *   Clips seines ersten Tons. Sein Nachklang reicht ueber das Ende des Durchlaufs in den naechsten.
+ * - **What resonates:** an instrument with an enabled core layer `hammerString` with a body — the first such layer
+ *   (`sympatheticLayer`). An instrument without it sounds bit for bit as up to 31e-1.
+ * - **Windows** (MS1 a): per channel and instrument the stretches between two presses of the sustain pedal, their limits
+ *   placed on 20 ms (`kSympatheticGrid`: that way the start falls on a whole frame at 44.1, 48, 88.2 and 96 kHz).
+ *   A stretch longer than 4 s is divided into segments of equal length, where the neighbours crossfade over 1 s (MS1-4 a,
+ *   `kSympatheticMaxS`, `kSympatheticFadeS`): without a pedal a window would otherwise extend over the whole piece. The
+ *   system is linear: the sound of a window is the response to the forces of all tones as far as they act within it, on
+ *   through the later damper positions until it stays 80 dB below its peak for 0.5 s (MS1-1 a,
+ *   `kSympatheticEndDb`); the sum over the windows is the sound of the whole except for this remainder (measured −84 dB
+ *   relative to the sympathetic resonance, −91 dB relative to the tone).
+ * - A string is **open** (UF8 a) as long as the sustain pedal is pressed or its key is held — held means as in the planning
+ *   without sustain (`heldUntil`: the note and what sostenuto catches) —, from `undampedFrom` on always.
+ * - **The name** (`with:`) carries everything the sound depends on: the instrument, for each tone its name, its
+ *   position, its end (the next stroke of the same voice cuts it) and its factor (remainder of the velocity level times
+ *   volume of the pattern), plus the stretches of the strings the window can excite until it has decayed
+ *   (`core::hammer::SympatheticResonance::reach`). Times in samples of the calculation (6 kHz) from the start of the
+ *   window — the name does not depend on the output rate nor on the placement in the loop; the tone cache remembers it
+ *   under rate and fingerprint of the instrument like a tone. An edit recomputes only the windows whose name changes.
+ * - **The forces** of the tones (at 6 kHz, in units of `kHammerForceReference`) are stored in the tone cache by
+ *   `renderTone` when it computes each tone (`storeForce`); if one is missing, the window computes the tone (`forceFor`).
+ * - **In the procedure** (`plane`) a window is a voice with one stroke at the start of the window that does not cut itself
+ *   (like a frozen waveform), with fader, volume of the loop, bus, expression and pan of the clip of its first tone. Its
+ *   tail extends beyond the end of the pass into the next one.
  *
- * Kein Qt-Widget, keine Audio-Engine.
+ * No Qt widget, no audio engine.
  */
 #pragma once
 
@@ -57,49 +57,51 @@ struct SoundboardInSound;
 struct Instrument;
 struct Layer;
 
-/// Die Grenzen der Fenster liegen auf diesem Raster (Takte bei 6 kHz): 20 ms.
+/// The limits of the windows lie on this grid (samples at 6 kHz): 20 ms.
 inline constexpr std::int64_t kSympatheticGrid = 120;
-/// Hoechstens so lange klingt ein Fenster nach dem Ende seiner Kraefte (wie ein Ton, `kTonMaxSekunden`).
+/// A window sounds at most this long after the end of its forces (like a tone, `kToneMaxSeconds`).
 inline constexpr double kSympatheticTailMaxS = 30.0;
-/// Ein Fenster endet, wenn sein Druck 0,5 s lang so weit (dB) unter seiner Spitze bleibt (MS1-1 a: 198 statt 320 MB an
-/// der Nocturne Op. 9 Nr. 2, Rest −84 dB gegen das Mitschwingen). Teil der Klangfassung: wer ihn aendert, zaehlt
-/// `kKlangfassung` hoch.
+/// A window ends when its pressure stays this far (dB) below its peak for 0.5 s (MS1-1 a: 198 instead of 320 MB for the
+/// Nocturne Op. 9 No. 2, remainder −84 dB relative to the sympathetic resonance). Part of the sound revision: whoever
+/// changes it increments `kSoundRevision`.
 inline constexpr double kSympatheticEndDb = 80.0;
 
-/// MS1-4 a (S304): laenger ist keine Strecke eines Fensters (s) — eine laengere zwischen zwei Mal Treten zerfaellt in gleich
-/// lange Stuecke. Sonst reicht ein Fenster ohne Pedal ueber das ganze Stueck, und der Start wartet darauf (Etude 31 s).
+/// MS1-4 a (S304): no stretch of a window is longer (s) — a longer one between two pedal presses is divided into
+/// segments of equal length. Otherwise a window without a pedal extends over the whole piece, and the start waits for
+/// it (Etude 31 s).
 inline constexpr double kSympatheticMaxS = 4.0;
-/// So lange (s) ueberblenden zwei Stuecke an einer solchen Teilung: die Gewichte ihrer Kraefte sind zusammen 1, die Summe
-/// bleibt dieselbe, und keines beginnt oder endet mit einem Sprung. Hoechstens die Haelfte von `kMitschwingHoechstensS`
-/// (das kuerzeste Stueck). Beide sind Teil der Klangfassung.
+/// Two segments crossfade for this long (s) at such a division: the weights of their forces add up to 1, the sum stays the
+/// same, and none starts or ends with a jump. At most half of `kSympatheticMaxS` (the shortest segment). Both are part of
+/// the sound revision.
 inline constexpr double kSympatheticFadeS = 1.0;
 
-/// Der Vorsatz der Namen: `mit:`.
+/// The prefix of the names: `with:`.
 [[nodiscard]] bool isSympatheticSound(const QString& sound);
 
-/// Ein Ton in einem Fenster: Zeiten in Takten bei 6 kHz ab dem Anfang des Fensters.
+/// A tone in a window: times in samples at 6 kHz from the start of the window.
 struct SympatheticTone
 {
-    QString tone;               ///< sein Name (`tonKlang`)
-    std::int64_t ab = 0;       ///< sein Anschlag (vor dem Fenster negativ)
-    std::int64_t to = 0;      ///< bis hierher wirkt seine Kraft im Fenster (Ende des Fensters, Schnitt der Stimme)
-    double factor = 1.0;       ///< Rest der Anschlagstufe mal Lautstaerke des Musters
+    QString tone;               ///< its name (`toneSound`)
+    std::int64_t ab = 0;       ///< its stroke (negative before the window)
+    std::int64_t to = 0;      ///< its force acts in the window up to here (end of the window, cut of the voice)
+    double factor = 1.0;       ///< remainder of the velocity level times volume of the pattern
 
     [[nodiscard]] bool operator==(const SympatheticTone&) const = default;
 };
 
-/// Ein Fenster, wie sein Name es beschreibt.
+/// A window as described by its name.
 struct SympatheticWindow
 {
     QString instrument;
-    std::int64_t end = 0;  ///< so weit rechnet es (`reichweite`)
+    std::int64_t end = 0;  ///< it computes up to here (`reach`)
     std::vector<SympatheticTone> tones;
-    /// MS1-4 a: die Ueberblendung mit dem Nachbarn an einer Teilung ohne Treten — die Kraefte steigen in [0, blendeEin)
-    /// von 0 auf 1 und fallen ab `blendeAusAb` in `blendeAus` Takten von 1 auf 0; 0 = harte Grenze (an jedem Treten).
+    /// MS1-4 a: the crossfade with the neighbour at a division without a pedal press — the forces rise in [0, fadeIn)
+    /// from 0 to 1 and fall from `fadeOutFrom` on within `fadeOut` samples from 1 to 0; 0 = hard limit (at every pedal
+    /// press).
     std::int64_t fadeIn = 0;
     std::int64_t fadeOutFrom = 0;
     std::int64_t fadeOut = 0;
-    /// je Taste mit Daempfer, deren Saite es anregen kann, ihre Strecken in [0, ende)
+    /// per key with a damper whose string it can excite, its stretches in [0, end)
     std::vector<std::pair<int, std::vector<core_models::hammer::OpenStretch>>> open;
 
     [[nodiscard]] bool operator==(const SympatheticWindow&) const = default;
@@ -108,44 +110,44 @@ struct SympatheticWindow
 [[nodiscard]] QString sympatheticSound(const SympatheticWindow& window);
 [[nodiscard]] bool parseSympatheticSound(const QString& sound, SympatheticWindow& window);
 
-/// Die Schicht, deren Toene mitschwingen lassen: die erste eingeschaltete Kern-Schicht `hammerString` mit Koerper, den es
-/// gibt; −1 = keine.
+/// The layer whose tones cause sympathetic resonance: the first enabled core layer `hammerString` with a body that exists;
+/// −1 = none.
 [[nodiscard]] int sympatheticLayer(const Instrument& instrument);
-/// Die Auskunft fuer ein Instrument; leer ohne `mitschwingSchicht`.
+/// The info for an instrument; empty without `sympatheticLayer`.
 [[nodiscard]] std::optional<SympatheticInfo> sympatheticInfo(const Instrument& instrument);
-/// Das Modell einer Schicht (gemerkt unter dem Abdruck ihrer Werte und ihres Koerpers); nullptr, wenn sie keine
-/// `hammerString` mit Koerper ist.
+/// The model of a layer (remembered under the fingerprint of its values and its body); nullptr if it is not a
+/// `hammerString` with a body.
 [[nodiscard]] std::shared_ptr<const core_models::hammer::SympatheticResonance> sympatheticModelFor(const Layer& layer);
-/// Der Koerper fuer das Mitschwingen: die Moden der Datei, der Formwert senkrecht, die Abstrahlung zu den Hoerorten links
-/// und rechts des Klangs (`BodenImKlang::links`, `rechts`).
+/// The body for the sympathetic resonance: the modes of the file, the vertical mode-shape value, the radiation to the
+/// listening points left and right of the sound (`SoundboardInSound::left`, `right`).
 [[nodiscard]] core_models::hammer::SympatheticBody sympatheticBodyFrom(const SoundboardInSound& noiseFloor);
 
-/// Ein Fenster, wie `plane` es braucht.
+/// A window as `plane` needs it.
 struct PlannedSympatheticResonance
 {
     QString name;
-    std::int64_t bar = 0;   ///< der Anfang im Durchlauf, Takte bei 6 kHz (ein Vielfaches von `kMitschwingRaster`)
-    std::size_t clip = 0;    ///< der Clip seines ersten Tons im Kanal
+    std::int64_t bar = 0;   ///< the start in the pass, samples at 6 kHz (a multiple of `kSympatheticGrid`)
+    std::size_t clip = 0;    ///< the clip of its first tone in the channel
 };
 
-/// Die Fenster eines Kanals (siehe Kopf). Ohne Auskunft oder ohne Instrument, das mitschwingt, keine. Die Toene eingefrorener
-/// Clips regen mit an; ein Fenster, dessen erster Ton in einem eingefrorenen Clip liegt, faellt weg (es steckt in dessen
-/// Wellenform). Traegt ein Clip `LoopClip::mitschwingenImLoop` (die Fassung eines Clips, FZ8 a), gelten diese Fenster, ohne
-/// neu zu planen. `horizontDb`: bis zu welchem Pegel einer Saite ihre
-/// Strecken in den Namen kommen (`reichweite`); die Planung nimmt die Vorgabe −120 dB, ein Messfall vergleicht andere.
-/// `hoechstensS`: die groesste Strecke eines Fensters (MS1-4 a); 0 = ohne Grenze (nur Messfall und Test).
+/// The windows of a channel (see header). None without info or without an instrument that resonates. The tones of frozen
+/// clips excite as well; a window whose first tone lies in a frozen clip is dropped (it is contained in its waveform). If a
+/// clip carries `LoopClip::sympatheticResonanceInLoop` (the version of a clip, FZ8 a), these windows apply without planning
+/// anew. `horizonDb`: down to which level of a string its stretches get into the name (`reach`); the planning uses the
+/// default −120 dB, a measurement case compares others.
+/// `maxS`: the longest stretch of a window (MS1-4 a); 0 = no limit (measurement case and test only).
 [[nodiscard]] std::vector<PlannedSympatheticResonance> sympatheticResonanceInChannel(const Loop& loop, std::size_t channel, const InstrumentLookup& strings,
                                                                      const Frozen& frozen = {},
                                                                      double horizonDb = core_models::hammer::kSympatheticThresholdDb,
                                                                      double maxS = kSympatheticMaxS);
 
-/// Die Kraft eines Tons bei 6 kHz ablegen (aus `rendereTon`): `mono` bei `rate` in Einheiten von `kHammerKraftBezug`, ab dem
-/// Einsatz `einsatz` (Frames) der Schicht. Nur fuer die Schicht `mitschwingSchicht`.
+/// Store the force of a tone at 6 kHz (from `renderTone`): `mono` at `rate` in units of `kHammerForceReference`, from the
+/// onset `onset` (frames) of the layer on. Only for the layer `sympatheticLayer`.
 void storeForce(const Instrument& instrument, const ToneSpec& tone, int rate, std::span<const float> mono, std::int64_t onset);
 
-/// Solange es lebt, nimmt `legeKraftAb` auf diesem Thread diesen Abdruck des Instruments (`instrumentAbdruck`), statt ihn je
-/// Ton neu zu bilden (er liest das ganze Instrument als JSON). Wer Toene eines Instruments rechnet und den Abdruck schon kennt
-/// (der Tonauftrag), setzt ihn um `rendereTon`.
+/// As long as it lives, `storeForce` on this thread takes this fingerprint of the instrument (`instrumentFingerprint`)
+/// instead of building it anew per tone (which reads the whole instrument as JSON). Whoever computes tones of an instrument
+/// and already knows the fingerprint (the tone job) puts it around `renderTone`.
 class ForceFingerprintOnThread
 {
 public:
@@ -157,13 +159,13 @@ public:
 private:
     const QByteArray* m_before = nullptr;
 };
-/// Die Kraft eines Tons bei 6 kHz (Mono in `Klang::daten`) aus dem Tonspeicher — sonst wird der Ton gerechnet (und als Ton
-/// abgelegt). nullptr = das Instrument laesst ihn nicht mitschwingen.
+/// The force of a tone at 6 kHz (mono in `Sound::data`) from the tone cache — otherwise the tone is computed (and
+/// stored as a tone). nullptr = the instrument does not let it cause sympathetic resonance.
 [[nodiscard]] std::shared_ptr<const Sound> forceFor(const Instrument& instrument, const QByteArray& fingerprint, const QString& tone, int rate);
-/// Der Klang eines Fensters bei `rate` (Stereo, in Einheiten von `kSchalldruckBezug`, mal Lautstaerke des Instruments und
-/// Pan der Schicht). `abdruck` = `instrumentAbdruck(instrument)`. Leer ohne `mitschwingSchicht`. `stilleDb`: die Rechnung
-/// endet, wenn der Druck ueber 0,5 s so weit unter seiner Spitze bleibt (die Planung nimmt `kMitschwingEndeDb`, ein
-/// Messfall vergleicht andere).
+/// The sound of a window at `rate` (stereo, in units of `kSoundPressureReference`, times volume of the instrument and
+/// pan of the layer). `fingerprint` = `instrumentFingerprint(instrument)`. Empty without `sympatheticLayer`.
+/// `silenceDb`: the calculation ends when the pressure stays this far below its peak over 0.5 s (the planning uses
+/// `kSympatheticEndDb`, a measurement case compares others).
 [[nodiscard]] Sound renderSympatheticResonance(const Instrument& instrument, const QByteArray& fingerprint, const SympatheticWindow& window, int rate,
                                         double silenceDb = kSympatheticEndDb);
 

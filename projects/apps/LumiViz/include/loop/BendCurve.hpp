@@ -1,12 +1,12 @@
 /**
- * @file BendKurve.hpp
- * @brief Loop: die Kurve eines Bends zum Bearbeiten — im Dialog *Edit bend...* des
- *        Instrument-Editors (docs/audio/Saiten_Konzept.md S-L3 a G; Stufe 26d, S137)
+ * @file BendCurve.hpp
+ * @brief Loop: the curve of a bend for editing — in the dialog *Edit bend...* of the
+ *        instrument editor (docs/audio/Saiten_Konzept.md S-L3 a G; stage 26d, S137)
  *
- * Waagrecht die Zeit ueber die Laenge der Note (0 … 1), senkrecht die Biegung in
- * Vierteltoenen von 0 bis `kBendHalbtoeneMax` (beschriftet in Ganztoenen wie in Tabs:
- * ½, full, 1½, 2). Punkte ziehen; ein Doppelklick auf eine freie Stelle setzt einen, auf
- * einen Punkt nimmt ihn weg. Ein Punkt bleibt zwischen seinen Nachbarn.
+ * Horizontally the time over the length of the note (0 … 1), vertically the bend in
+ * quarter tones from 0 to `kBendSemitonesMax` (labeled in whole tones as in tabs:
+ * ½, full, 1½, 2). Drag points; a double-click on a free position sets one, on a
+ * point it removes it. A point stays between its neighbors.
  */
 #pragma once
 
@@ -29,14 +29,14 @@ public:
     void setPoints(const std::vector<BendPoint>& points);
     [[nodiscard]] const std::vector<BendPoint>& points() const { return m_points; }
 
-    // --- Geometrie (auch fuer Tests) ------------------------------------------
-    /// Wo ein Punkt im Widget liegt.
+    // --- Geometry (also for tests) --------------------------------------------
+    /// Where a point lies in the widget.
     [[nodiscard]] QPointF placeOf(const BendPoint& point) const;
-    /// Der Punkt zu einer Stelle im Widget: Zeit 0 … 1, Biegung im Raster.
+    /// The point for a position in the widget: time 0 … 1, bend on the grid.
     [[nodiscard]] BendPoint pointAt(QPointF place) const;
-    /// Der Punkt der Kurve unter der Stelle (bis 7 Pixel daneben); -1 = keiner.
+    /// The point of the curve under the position (up to 7 pixels away); -1 = none.
     [[nodiscard]] int pointNear(QPointF place) const;
-    static constexpr int kBorder = 28;  ///< links fuer die Beschriftung, sonst rundum
+    static constexpr int kBorder = 28;  ///< left for the labels, otherwise all around
 
     [[nodiscard]] QSize sizeHint() const override { return {420, 220}; }
     [[nodiscard]] QSize minimumSizeHint() const override { return {240, 140}; }
@@ -54,7 +54,7 @@ protected:
 private:
     [[nodiscard]] QRectF field() const;
     std::vector<BendPoint> m_points;
-    int m_dragged = -1;  ///< der Punkt, der gerade gezogen wird
+    int m_dragged = -1;  ///< the point currently being dragged
 };
 
 }  // namespace lumi::loop

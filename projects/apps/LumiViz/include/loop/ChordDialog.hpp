@@ -1,18 +1,18 @@
 /**
- * @file AkkordDialog.hpp
- * @brief Loop: der Dialog *Edit chord* — ein eigenes Griffbild zeichnen oder ein
- *        vorhandenes bearbeiten (docs/audio/Saiten_Konzept.md S-T11 a I–P; Stufe 26e-3, S138)
+ * @file ChordDialog.hpp
+ * @brief Loop: the dialog *Edit chord* — draw a chord diagram of your own or edit an
+ *        existing one (docs/audio/Saiten_Konzept.md S-T11 a I–P; stage 26e-3, S138)
  *
- * **I** die Stimmung steht fest (bei *New* die des Instruments, bei *Edit* die des
- * Griffbilds); **J** *First fret* ‹ ›; **K** *Title*, *Root*, *Type*, *Description*;
- * **L** die Toene und ein Vorschlag *sounds like: …* mit **Use name**; **M** die vier
- * Symbole zum Anhoeren (S-T9 a, dieselbe Spielart wie im Fenster); **N** Klick auf einen
- * Bund setzt oder nimmt den Punkt, Klick ueber dem Sattel ○ / ×, Rechtsklick auf einen
- * Punkt waehlt den Finger, einen Punkt ueber Saiten ziehen setzt ein Barre (die Regeln in
- * `Akkord.hpp`, `schaltePunkt` …); **O** Ctrl+Z / Ctrl+Y im Dialog; **P** *Cancel*,
- * *Save* — ein eigenes ersetzt sich, sonst entsteht ein neues `user:<name>`.
+ * **I** the tuning is fixed (for *New* that of the instrument, for *Edit* that of the chord
+ * diagram); **J** *First fret* ‹ ›; **K** *Title*, *Root*, *Type*, *Description*;
+ * **L** the tones and a suggestion *sounds like: …* with **Use name**; **M** the four
+ * symbols for the audition (S-T9 a, the same playing style as in the window); **N** a click on
+ * a fret sets or removes the dot, a click above the nut ○ / ×, a right-click on a dot
+ * selects the finger, dragging a dot across strings sets a barre (the rules in
+ * `Chord.hpp`, `togglePoint` …); **O** Ctrl+Z / Ctrl+Y in the dialog; **P** *Cancel*,
+ * *Save* — a user chord replaces itself, otherwise a new `user:<name>` is created.
  *
- * Gezeigt wird ueber `lumi::ui::fuehreDialogAus` (Tests fangen ihn ab).
+ * Shown through `lumi::ui::executeDialog` (tests intercept it).
  */
 #pragma once
 
@@ -33,7 +33,7 @@ class QPushButton;
 namespace lumi::loop
 {
 
-/// Das Griffbrett zum Setzen (N): meldet Klicks, Rechtsklicks und gezogene Barres.
+/// The fretboard for placing dots (N): reports clicks, right-clicks and dragged barres.
 class ChordDiagramInput : public ChordDiagramField
 {
     Q_OBJECT
@@ -42,7 +42,7 @@ public:
     explicit ChordDiagramInput(QWidget* parent = nullptr);
     [[nodiscard]] QSize sizeHint() const override { return {220, 260}; }
     [[nodiscard]] QSize minimumSizeHint() const override { return {180, 210}; }
-    /// Das Feld unter der Maus (gestrichelt); nichts = keins.
+    /// The field under the mouse (dashed); nothing = none.
     [[nodiscard]] const std::optional<ChordDiagramPlacement::Match>& cursorHit() const { return m_cursor; }
 
 Q_SIGNALS:
@@ -50,7 +50,7 @@ Q_SIGNALS:
     void topClicked(int stringIndex);
     void fingerRequested(int stringIndex, QPoint global);
     void barreDragged(int from, int to, int fret);
-    /// Ein Voicing (S-T14 a H): eine Taste der Klaviatur.
+    /// A voicing (S-T14 a H): a key of the keyboard.
     void toneClicked(int pitch);
 
 protected:
@@ -62,8 +62,8 @@ protected:
 
 private:
     std::optional<ChordDiagramPlacement::Match> m_cursor;
-    std::optional<ChordDiagramPlacement::Match> m_press;  ///< wo die linke Taste gedrueckt wurde
-    std::optional<int> m_cursorTone;  ///< Voicing: die Taste unter der Maus
+    std::optional<ChordDiagramPlacement::Match> m_press;  ///< where the left button was pressed
+    std::optional<int> m_cursorTone;  ///< Voicing: the key under the mouse
     std::optional<int> m_pressTone;
 };
 
@@ -72,74 +72,74 @@ class ChordDialog : public QDialog
     Q_OBJECT
 
 public:
-    /// `vorlage`: was bearbeitet wird — ein eigenes (`user:<name>`) ersetzt sich beim
-    /// Speichern, alles andere wird ein neues eigenes. `saiten`, `strum`,
-    /// `schritteJeSchlag` und `spielart` fuer das Anhoeren (M).
-    /// Ein Voicing (S-T14 a H) zeigt eine Klaviatur; `tiefster` ist sein tiefster Ton
-    /// (bei einem leeren die Oktave, in der die Klaviatur beginnt).
+    /// `chordTemplate`: what is edited — a user chord (`user:<name>`) replaces itself on
+    /// saving, everything else becomes a new user chord. `strings`, `strum`,
+    /// `stepsPerBeat` and `playingStyle` for the audition (M).
+    /// A voicing (S-T14 a H) shows a keyboard; `lowest` is its lowest tone
+    /// (for an empty one the octave in which the keyboard starts).
     ChordDialog(const Chord& chordTemplate, const StringSet& strings, const Strum& strum, int stepsPerBeat,
                  ChordPlayingStyle playingStyle, QWidget* parent = nullptr, int lowest = 48);
 
-    // --- was die Bedienelemente ausloesen (auch fuer Tests) -------------------
+    // --- What the controls trigger (also for tests) ---------------------------
     [[nodiscard]] const Chord& chord() const { return m_chord; }
     void clickFret(int stringIndex, int fret);
     void clickTop(int stringIndex);
     void selectFinger(int stringIndex, int finger);
     void dragBarre(int from, int to, int fret);
-    /// H bei einem Voicing: einen Ton setzen oder nehmen.
+    /// H for a voicing: set or remove a tone.
     void clickTone(int pitch);
     [[nodiscard]] int lowest() const { return m_lowest; }
-    /// Bei einem Voicing: ab welchem Ton (einem C) die Klaviatur drei Oktaven zeigt.
+    /// For a voicing: the tone (a C) from which the keyboard shows three octaves.
     void setKeyboardFrom(int tone);
     [[nodiscard]] int keyboardFrom() const { return m_keyboardFrom; }
     [[nodiscard]] bool isVoicing() const { return !m_chord.isChordDiagram(); }
-    /// J: der erste gezeigte Bund (1 … `kBuendeMax`).
+    /// J: the first fret shown (1 … `kFretsMax`).
     void setFirstFret(int fret);
     [[nodiscard]] int firstFret() const { return m_first; }
-    /// O: einen Schritt zurueck oder wieder vor. false = es gibt keinen.
+    /// O: one step back or forward again. false = there is none.
     bool undo();
     bool redo();
     void setTitle(const QString& title);
     void setRootNote(int rootNote);
     void setKind(const QString& art);
     void setDescription(const QString& text);
-    /// L: wie die gesetzten Toene klingen; nichts = kein Vorschlag.
+    /// L: what the placed tones sound like; nothing = no suggestion.
     [[nodiscard]] std::optional<ChordName> suggestion() const;
-    /// **Use name**: Grundton, Art und Titel aus dem Vorschlag. false = keiner.
+    /// **Use name**: root note, type and title from the suggestion. false = none.
     bool applySuggestion();
     bool audition();
     void setPlayingStyle(ChordPlayingStyle art, bool withAudition = false);
-    /// P: speichern — false (mit Hinweis im Dialog), wenn keine Saite spielt oder die
-    /// Datei nicht zu schreiben ist; sonst schliesst der Dialog angenommen.
+    /// P: save — false (with a hint in the dialog) if no string plays or the file
+    /// cannot be written; otherwise the dialog closes as accepted.
     bool save();
-    /// Was gespeichert wurde: `user:<name>`; leer = nichts.
+    /// What was saved: `user:<name>`; empty = nothing.
     [[nodiscard]] const QString& saved() const { return m_saved; }
     [[nodiscard]] QString hint() const;
     [[nodiscard]] ChordDiagramInput* input() const { return m_input; }
-    /// So viele Buende zeigt das Griffbrett (von Claude gesetzt).
+    /// The number of frets the fretboard shows (set by Claude).
     static constexpr int kFretsInDialog = 5;
 
 Q_SIGNALS:
     void previewRequested(const lumi::loop::Pattern& notes);
-    /// Die Spielart ist im Dialog gewechselt — das Fenster merkt sie (S-T10 a).
+    /// The playing style was changed in the dialog — the window remembers it (S-T10 a).
     void playingStyleSelected(lumi::loop::ChordPlayingStyle art);
 
 private:
-    /// Eine Aenderung am Griffbild: den Stand vorher fuer Ctrl+Z merken.
+    /// A change to the chord diagram: remember the previous state for Ctrl+Z.
     void change(const Chord& fresh, int lowest);
     void showState();
     void askFinger(int stringIndex, QPoint global);
 
     Chord m_chord;
-    QString m_ownName;  ///< ein eigenes, das sich ersetzt; leer = ein neues
+    QString m_ownName;  ///< a user chord that replaces itself; empty = a new one
     StringSet m_strings;
     Strum m_strum;
     int m_perBeat = 4;
     ChordPlayingStyle m_playingStyle = ChordPlayingStyle::Ab;
     int m_first = 1;
     int m_lowest = 48;     ///< Voicing
-    int m_keyboardFrom = 36;  ///< Voicing: der erste Ton der Klaviatur
-    std::vector<std::pair<Chord, int>> m_undoStack;  ///< je Schritt das Griffbild und der tiefste Ton
+    int m_keyboardFrom = 36;  ///< Voicing: the first tone of the keyboard
+    std::vector<std::pair<Chord, int>> m_undoStack;  ///< per step the chord diagram and the lowest tone
     std::vector<std::pair<Chord, int>> m_before;
     QString m_saved;
 

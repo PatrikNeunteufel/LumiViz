@@ -1,6 +1,6 @@
 /**
- * @file Tonstand.cpp
- * @brief Loop: der Stand eines Tons am rechnenden Thread (LS1 a)
+ * @file ToneState.cpp
+ * @brief Loop: the state of a tone on the computing thread (LS1 a)
  */
 
 #include "loop/ToneState.hpp"

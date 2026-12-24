@@ -1,6 +1,6 @@
 /**
- * @file WaveMuster.cpp
- * @brief Loop: die Angaben eines Wave-Musters (Stufe 15b, S169)
+ * @file WavePattern.cpp
+ * @brief Loop: the specs of a wave pattern (stage 15b, S169)
  */
 
 #include "loop/WavePattern.hpp"
@@ -36,7 +36,7 @@ Origin::Origin(Loop clip)
 
 bool Origin::operator==(const Origin& other) const
 {
-    if (m_clip == other.m_clip) return true;  // dieselbe oder beide leer
+    if (m_clip == other.m_clip) return true;  // the same one or both empty
     if (!m_clip || !other.m_clip) return false;
     return *m_clip == *other.m_clip;
 }
@@ -62,7 +62,7 @@ void sanitizeAutotune(Autotune& autotune)
     }
     std::stable_sort(list.begin(), list.end(),
                      [](const AutotuneSection& a, const AutotuneSection& b) { return a.start < b.start; });
-    // Ueberlappung: der spaetere beginnt, wo der fruehere endet; was dann keine Laenge hat, geht
+    // Overlap: the later one starts where the earlier one ends; what then has no length is removed
     double free = 0.0;
     for (AutotuneSection& a : list)
     {
@@ -87,7 +87,7 @@ void sanitizeWave(WaveSpec& wave, double steps)
     wave.file = wave.file.trimmed();
     wave.start = abNull(wave.start);
     wave.end = abNull(wave.end);
-    if (wave.end > 0.0 && wave.end <= wave.start) wave.end = 0.0;  // ein leerer Ausschnitt: bis zum Ende
+    if (wave.end > 0.0 && wave.end <= wave.start) wave.end = 0.0;  // an empty excerpt: to the end
     const double farEnd = std::max(0.0, steps);
     wave.offset = inLimits(wave.offset, -farEnd, farEnd, 0.0);
     wave.gainDb = inLimits(wave.gainDb, kWaveGainMinDb, kWaveGainMaxDb, 0.0);

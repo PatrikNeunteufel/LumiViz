@@ -1,15 +1,15 @@
 /**
- * @file InstrumentEditorSpuren.cpp
- * @brief Loop: die Spuren ueber der Zeit im Raster des Instrument-Editors —
- *        Pedale, Expression, Vibrato, Pitch und die Schalter (Stufe 28d;
+ * @file InstrumentEditorLanes.cpp
+ * @brief Loop: the lanes over time in the grid of the instrument editor —
+ *        pedals, Expression, Vibrato, Pitch and the switches (stage 28d;
  *        docs/audio/Spielweisen_Konzept.md §1a, SK1 a, SK2 a)
  */
 
 #include "loop/InstrumentEditor.hpp"
 
-#include "InstrumentModels/pluck/Pedals.hpp"  // GS-5-3: spielbar, pedaleVorschlag
-#include "UI/widgets/Bedienhilfe.hpp"  // zeigeMenue, fuehreDialogAus: in Tests abfragbar
-#include "loop/PedalPlan.hpp"  // hatManuale, registerKlingt (S304)
+#include "InstrumentModels/pluck/Pedals.hpp"  // GS-5-3: playable, suggestedPedals
+#include "UI/widgets/Bedienhilfe.hpp"  // showMenu, executeDialog: can be queried in tests
+#include "loop/PedalPlan.hpp"  // hasManuals, registerIsPlaying (S304)
 
 #include <QButtonGroup>
 #include <QContextMenuEvent>
@@ -41,7 +41,7 @@ namespace lumi::loop
 namespace
 {
 
-/// Ohne Pitch-Bereich am Instrument zeigt die Spur so weit (Vorgabe der *Pitch range*).
+/// Without a pitch range at the instrument the lane shows this much (default of the *Pitch range*).
 constexpr double kPitchRangeWithout = 2.0;
 
 }  // namespace
@@ -52,31 +52,31 @@ void NoteGrid::setCarriedLanes(const std::array<bool, kControlLanes>& carries, d
     m_carries = carries;
     m_pitchRange = instrumentPitchRangeHt;
     m_vibratoDefault = std::clamp(vibratoCent, 0.0, kVibratoCentMax);
-    setScroll(m_rollX, m_rollY);  // die Noten koennen mehr oder weniger Hoehe haben
+    setScroll(m_rollX, m_rollY);  // the notes may have more or less height
     update();
 }
 
 namespace
 {
 
-/// Ist `name` einer der sieben Schalter der Harfenpedale?
+/// Is `name` one of the seven switches of the harp pedals?
 bool isPedal(const QString& name)
 {
     const std::array<QString, 7>& names = NoteGrid::pedalNames();
     return std::find(names.begin(), names.end(), name) != names.end();
 }
 
-/// Die Stellung eines Pedals als Zeichen.
+/// The setting of a pedal as a character.
 QString symbolOf(int pedalPosition)
 {
     return pedalPosition < 0 ? QStringLiteral("♭") : pedalPosition > 0 ? QStringLiteral("♯") : QStringLiteral("♮");
 }
 
-/// Die Reihenfolge im Diagramm (Index in C D E F G A H): links D C H, rechts E F G A.
+/// The order in the diagram (index into C D E F G A B): left D C B, right E F G A.
 constexpr std::array<int, 7> kDiagramSequence = {1, 0, 6, 2, 3, 4, 5};
 constexpr std::array<const char*, 7> kPedalLetters = {"C", "D", "E", "F", "G", "A", "B"};
 
-/// 34m-10e (Skizze S280): was eine Linie des Blechs bedeutet — fuer Tooltip und Hinweiszeile; leer = nichts dazu.
+/// 34m-10e (sketch S280): what a line of the brass means — for tooltip and hint line; empty = nothing on it.
 QString lineMeaning(const QString& line)
 {
     if (line == QLatin1String("breath"))
@@ -86,7 +86,7 @@ QString lineMeaning(const QString& line)
     return {};
 }
 
-/// S304 (Skizze gebilligt, Patrik): die Register des Cembalos in ihrer festen Reihenfolge, mit Namen
+/// S304 (sketch approved, Patrik): the registers of the harpsichord in their fixed order, with names
 struct RegisterName
 {
     const char* lane;
@@ -150,25 +150,25 @@ std::vector<NoteGrid::StripLane> NoteGrid::offeredLanes() const
     std::vector<StripLane> lanes;
     for (const ControlLane s : kAllControlLanes)
         if (carries(s) || !m_pattern.timeLanes.from(s).empty()) lanes.push_back({s, {}});
-    // 34m-10e (Skizze S280): die Linien des Kerns, auch ohne Punkte, dann die des Musters, die der Kern nicht kennt
+    // 34m-10e (sketch S280): the lines of the core, even without points, then those of the pattern the core does not know
     for (const CoreLineSpec& l : m_coreLines) lanes.push_back({ControlLane::Sustain, {}, false, l.name});
     for (const LineLane& l : m_pattern.timeLanes.lines)
     {
         const StripLane s{ControlLane::Sustain, {}, false, l.name};
         if (std::find(lanes.begin(), lanes.end(), s) == lanes.end()) lanes.push_back(s);
     }
-    // GS-5-3 (GS15 a): mit Pedalmechanik die sieben Pedale als eine Spur
+    // GS-5-3 (GS15 a): with a pedal mechanism the seven pedals as one lane
     if (hasHarpPedals()) lanes.push_back({ControlLane::Sustain, {}, true});
     for (const SwitchLane& switchControl : m_pattern.timeLanes.switchControl)
         if (!hasHarpPedals() || !isPedal(switchControl.art)) lanes.push_back({ControlLane::Sustain, switchControl.art});
-    // 34m-8 (Skizze S271): jeder Schalter des Kerns, auch ohne Punkte (die Pedale der Harfe haben ihre eigene Zeile)
+    // 34m-8 (sketch S271): every switch of the core, even without points (the pedals of the harp have their own row)
     for (const CoreSwitch& k : m_coreSwitches)
     {
         if (hasHarpPedals() && isPedal(k.name)) continue;
         const StripLane s{ControlLane::Sustain, k.name};
         if (std::find(lanes.begin(), lanes.end(), s) == lanes.end()) lanes.push_back(s);
     }
-    // S304: die Register zuletzt, in ihrer festen Reihenfolge — auch wenn eines Punkte traegt
+    // S304: the registers last, in their fixed order — even if one carries points
     std::stable_sort(lanes.begin(), lanes.end(), [](const StripLane& a, const StripLane& b) { return registerSlot(a) < registerSlot(b); });
     return lanes;
 }
@@ -204,7 +204,7 @@ const CoreLineSpec* NoteGrid::coreLineOf(const QString& name) const
 
 QString NoteGrid::laneValueText(const StripLane& lane, double value) const
 {
-    // 34m-10e: eine Linie des Kerns in ihrer Einheit (Cent ganz, sonst Hundertstel)
+    // 34m-10e: a line of the core in its unit (cents whole, otherwise hundredths)
     if (!lane.line.isEmpty())
     {
         const CoreLineSpec* l = coreLineOf(lane.line);
@@ -330,7 +330,7 @@ int NoteGrid::laneAt(int y) const
 std::pair<double, double> NoteGrid::laneRange(const StripLane& lane) const
 {
     if (lane.pedals) return {-1.0, 1.0};
-    // 34m-10e: der Bereich des Kerns; eine Linie, die der Kern nicht kennt, 0 … 1
+    // 34m-10e: the range of the core; a line the core does not know, 0 … 1
     if (!lane.line.isEmpty())
     {
         if (const CoreLineSpec* l = coreLineOf(lane.line); l != nullptr && l->to > l->from) return {l->from, l->to};
@@ -338,13 +338,14 @@ std::pair<double, double> NoteGrid::laneRange(const StripLane& lane) const
     }
     if (!lane.switchControl.isEmpty())
     {
-        // 34m-8: der Bereich der Tafel (mit Namen bis zur letzten Stufe); ein Schalter, den der Kern nicht kennt, an und aus
+        // 34m-8: the range of the parameter table (with names up to the last step); a switch the core does not know, on
+        // and off
         if (const CoreSwitch* k = coreSwitchOf(lane.switchControl); k != nullptr && k->to > k->from) return {k->from, k->to};
         return {0.0, 1.0};
     }
     if (lane.controller == ControlLane::Pitch)
     {
-        // SK3 a: der Bereich des Instruments — was dahinter liegt, wird gekappt gezeichnet
+        // SK3 a: the range of the instrument — what lies beyond it is drawn truncated
         const double range = m_pitchRange > 0.0 ? m_pitchRange : kPitchRangeWithout;
         return {-range, range};
     }
@@ -357,7 +358,7 @@ int NoteGrid::yOfValue(int nr, double value) const
     if (nr < 0 || nr >= static_cast<int>(lanes.size())) return -1;
     const auto [bottom, top] = laneRange(lanes[static_cast<std::size_t>(nr)]);
     const double share = std::clamp((value - bottom) / (top - bottom), 0.0, 1.0);
-    // drei Pixel Luft oben und unten
+    // three pixels of clearance at the top and bottom
     return laneTop(nr) + kLaneHeight - 4 - static_cast<int>(std::lround(share * (kLaneHeight - 8)));
 }
 
@@ -370,7 +371,7 @@ double NoteGrid::valueAt(int nr, int y) const
     const double share = std::clamp(static_cast<double>(laneTop(nr) + kLaneHeight - 4 - y) / (kLaneHeight - 8), 0.0, 1.0);
     if (!lane.line.isEmpty())
     {
-        // 34m-10e: in Cent ganz, sonst Hundertstel
+        // 34m-10e: whole in cents, otherwise hundredths
         const CoreLineSpec* l = coreLineOf(lane.line);
         const double w = bottom + share * (top - bottom);
         const bool cent = l != nullptr && l->unit == QLatin1String("cent");
@@ -380,12 +381,12 @@ double NoteGrid::valueAt(int nr, int y) const
     {
         const CoreSwitch* k = coreSwitchOf(lane.switchControl);
         if (k == nullptr) return share >= 0.5 ? 1.0 : 0.0;
-        // 34m-8: ganzzahlig auf die Stufe, sonst Hundertstel
+        // 34m-8: integer values to the step, otherwise hundredths
         const double w = bottom + share * (top - bottom);
         return std::clamp(k->integer ? std::round(w) : std::round(w * 100.0) / 100.0, bottom, top);
     }
     double value = bottom + share * (top - bottom);
-    // auf eine lesbare Stufe: Hundertstel, Vibrato ganze Cent, Pitch Hundertstel eines Halbtons
+    // to a readable step: hundredths, Vibrato whole cents, Pitch hundredths of a semitone
     value = lane.controller == ControlLane::Vibrato ? std::round(value) : std::round(value * 100.0) / 100.0;
     return std::clamp(value, bottom, top);
 }
@@ -399,11 +400,11 @@ double NoteGrid::positionAt(int x, bool free) const
 namespace
 {
 
-/// Die Punkte einer Spur im Muster, fuer ein veraenderliches und ein festes Muster.
+/// The points of a lane in the pattern, for a mutable and a const pattern.
 template <class M, class Lane>
 auto pointsIn(M& pattern, const Lane& lane) -> decltype(&pattern.timeLanes.from(lane.controller))
 {
-    if (lane.pedals) return nullptr;  // GS-5-3: sieben Spuren, keine eigene Punktliste
+    if (lane.pedals) return nullptr;  // GS-5-3: seven lanes, no point list of its own
     if (!lane.line.isEmpty())
     {
         for (auto& line : pattern.timeLanes.lines)
@@ -416,14 +417,14 @@ auto pointsIn(M& pattern, const Lane& lane) -> decltype(&pattern.timeLanes.from(
     return nullptr;
 }
 
-/// SPT-2 (§4q): eine Steuer-Spur ist eine Linie mit Spruengen (SV2 a); ein Schalter bleibt eine Stufe (SPT1-1 a).
+/// SPT-2 (§4q): a control lane is a line with jumps (SV2 a); a switch stays a step (SPT1-1 a).
 template <class Lane>
 bool isLine(const Lane& lane)
 {
     return !lane.pedals && lane.switchControl.isEmpty();
 }
 
-/// Gehoert der Punkt `i` zu einem Sprung (ein zweiter Punkt an derselben Stelle davor oder danach)?
+/// Does the point `i` belong to a jump (a second point at the same position before or after it)?
 bool inJump(const std::vector<lumi::loop::LanePoint>& points, std::size_t i)
 {
     return (i > 0 && points[i - 1].position == points[i].position) ||
@@ -434,17 +435,17 @@ bool inJump(const std::vector<lumi::loop::LanePoint>& points, std::size_t i)
 
 double NoteGrid::defaultOfLane(const StripLane& lane) const
 {
-    // 34m-8: vor dem ersten Punkt eines Schalters des Kerns sein Wert ohne Spur (wie `schalterAmAnschlag`)
+    // 34m-8: before the first point of a switch of the core, its value without a lane (like `switchesAtOnset`)
     if (!lane.switchControl.isEmpty())
         if (const CoreSwitch* k = coreSwitchOf(lane.switchControl)) return k->defaultValue;
-    // 34m-10e: die Vorgabe des Kerns (breath 1, lip 0)
+    // 34m-10e: the default of the core (breath 1, lip 0)
     if (!lane.line.isEmpty())
     {
         const CoreLineSpec* l = coreLineOf(lane.line);
         return l != nullptr ? l->defaultValue : 0.0;
     }
     if (!isLine(lane)) return 0.0;
-    // SV1 a: Vibrato auf der Tiefe der Schicht (das Instrument gibt sie, `setzeGetrageneSpuren`)
+    // SV1 a: Vibrato at the depth of the layer (given by the instrument, `setCarriedLanes`)
     return lane.controller == ControlLane::Vibrato ? m_vibratoDefault : laneDefault(lane.controller);
 }
 
@@ -457,7 +458,7 @@ int NoteGrid::jumpLineAt(int nr, QPoint place) const
     for (std::size_t i = 0; i + 1 < points->size(); ++i)
     {
         if ((*points)[i + 1].position != (*points)[i].position) continue;
-        // der senkrechte Strich zwischen den Griffen, ohne die Griffe selbst
+        // the vertical line between the handles, without the handles themselves
         const int a = yOfValue(nr, (*points)[i].value);
         const int b = yOfValue(nr, (*points)[i + 1].value);
         const int top = std::min(a, b) + 4;
@@ -473,7 +474,7 @@ int NoteGrid::placeJump(const StripLane& lane, int index)
     std::vector<lumi::loop::LanePoint>* points = pointsOf(m_pattern, lane);
     if (!isLine(lane) || points == nullptr || index < 0 || index >= static_cast<int>(points->size())) return -1;
     if (inJump(*points, static_cast<std::size_t>(index)) || static_cast<int>(points->size()) >= kTimeLanePointsMax) return -1;
-    // zwei Punkte an derselben Stelle (SV2 a); der zweite ist der Griff, der danach gezogen wird
+    // two points at the same position (SV2 a); the second is the handle that is dragged afterwards
     points->insert(points->begin() + index + 1, (*points)[static_cast<std::size_t>(index)]);
     return index + 1;
 }
@@ -582,8 +583,8 @@ int NoteGrid::placeLanePoint(const StripLane& lane, lumi::loop::LanePoint point)
 {
     std::vector<lumi::loop::LanePoint>* points = pointsOf(m_pattern, lane);
     if (point.position < 0.0 || point.position >= steps()) return -1;
-    // 34m-10e: eine Linie des Kerns — und ein Schalter des Kerns (34m-8) —, die das Muster noch nicht traegt, legt der erste
-    // Punkt an
+    // 34m-10e: a line of the core — and a switch of the core (34m-8) — that the pattern does not carry yet is created by
+    // the first point
     if (points == nullptr && !lane.line.isEmpty())
     {
         m_pattern.timeLanes.lines.push_back(LineLane{lane.line, {}});
@@ -595,7 +596,7 @@ int NoteGrid::placeLanePoint(const StripLane& lane, lumi::loop::LanePoint point)
         points = &m_pattern.timeLanes.switchControl.back().points;
     }
     if (points == nullptr) return -1;
-    // an einer Stelle mit Punkt: er ersetzt ihn — an einem Sprung den zweiten (SV2 a)
+    // at a position with a point: it replaces it — at a jump the second one (SV2 a)
     const auto place = std::find_if(points->rbegin(), points->rend(),
                                   [&](const lumi::loop::LanePoint& p) { return p.position == point.position; });
     if (place != points->rend())
@@ -625,7 +626,7 @@ bool NoteGrid::deleteLanePoint(const StripLane& lane, int index)
 {
     std::vector<lumi::loop::LanePoint>* points = pointsOf(m_pattern, lane);
     if (points == nullptr || index < 0 || index >= static_cast<int>(points->size())) return false;
-    // an einem Sprung nur diese Seite: der andere Punkt bleibt, die Spur laeuft dort wieder als Linie
+    // at a jump only this side: the other point stays, the lane runs as a line there again
     points->erase(points->begin() + index);
     reportLanes(tr("Delete lane point"));
     return true;
@@ -662,7 +663,7 @@ QString NoteGrid::valueText(const StripLane& lane, double value)
         case ControlLane::Sostenuto:
             return tr("%1 %").arg(std::lround(value * 100.0));
         case ControlLane::Expression:
-            // SK9 a: der Pegel e², in dB 40 · lg e
+            // SK9 a: the level e², in dB 40 · lg e
             return value <= 0.0 ? tr("%1 (silent)").arg(value, 0, 'f', 2)
                                : tr("%1 (%2 dB)").arg(value, 0, 'f', 2).arg(expressionDb(value), 0, 'f', 1);
         case ControlLane::Vibrato:
@@ -681,8 +682,8 @@ void NoteGrid::dragLanePoint(QPoint place, bool free)
     const auto nr = static_cast<int>(std::find(lanes.begin(), lanes.end(), m_laneDrag) - lanes.begin());
     if (nr >= static_cast<int>(lanes.size())) return;
     const auto i = static_cast<std::size_t>(m_laneIndex);
-    // SPT-2 (§4q): ein Griff eines Sprungs nur senkrecht; der Strich eines Sprungs beide Punkte waagrecht; sonst
-    // ein Punkt in Stelle und Wert — zwischen den Nachbarn, die Reihenfolge bleibt
+    // SPT-2 (§4q): a handle of a jump only vertically; the line of a jump both points horizontally; otherwise
+    // a point in position and value — between its neighbours, the order stays
     const bool tick = m_drag == Drag::LaneJump && i + 1 < points->size();
     const std::size_t last = tick ? i + 1 : i;
     if (m_drag != Drag::LaneHandle)
@@ -704,7 +705,7 @@ void NoteGrid::drawLanes(QPainter& p)
     const QPalette pal = palette();
     const QColor text = pal.color(QPalette::Text);
     const QColor an = pal.color(QPalette::Highlight);
-    // die Schalter anders gefaerbt als die Steuer-Spuren (Skizze §1a)
+    // the switches coloured differently from the control lanes (sketch §1a)
     const QColor switchColor = pal.color(QPalette::Link);
     QColor soft = text;
     soft.setAlpha(130);
@@ -721,7 +722,7 @@ void NoteGrid::drawLanes(QPainter& p)
     {
         const StripLane& lane = lanes[static_cast<std::size_t>(nr)];
         const int y0 = laneTop(nr);
-        // 34m-10e: eine Linie traegt das Instrument, wenn sein Kern sie kennt
+        // 34m-10e: the instrument carries a line if its core knows it
         const bool carried = !lane.line.isEmpty() ? coreLineOf(lane.line) != nullptr : !lane.switchControl.isEmpty() || carries(lane.controller);
         p.setClipping(false);
         p.setPen(soft);
@@ -729,7 +730,7 @@ void NoteGrid::drawLanes(QPainter& p)
         p.setFont(tiny);
         p.setPen(carried ? soft : pale);
         {
-            // S304: ein Name, der breiter ist als der Rand (8' front, Coupler), steht kleiner, nicht abgeschnitten
+            // S304: a name that is wider than the margin (8' front, Coupler) is written smaller, not cut off
             const QString abbreviation = laneAbbreviation(lane);
             const int slot = kKeyboardWidth - 4;
             const int width = QFontMetrics(tiny).horizontalAdvance(abbreviation);
@@ -740,7 +741,7 @@ void NoteGrid::drawLanes(QPainter& p)
             p.setFont(tiny);
         }
         p.setClipRect(QRect(left, y0, viewWidth(), kLaneHeight - 1));
-        // die Schlaege leise, die Takte kraeftiger
+        // the beats faint, the bars stronger
         for (int i = 0; i <= number; i += m_perBeat)
         {
             const int x = xFromStep(i);
@@ -757,7 +758,7 @@ void NoteGrid::drawLanes(QPainter& p)
         }
         const std::vector<lumi::loop::LanePoint>* points = pointsOf(m_pattern, lane);
         const bool empty = points == nullptr || points->empty();
-        // Pitch: die Mittellinie ist die gespielte Hoehe
+        // Pitch: the centre line is the pitch played
         const CoreLineSpec* coreLine = lane.line.isEmpty() ? nullptr : coreLineOf(lane.line);
         if ((lane.controller == ControlLane::Pitch && isLine(lane) && lane.line.isEmpty()) ||
             (coreLine != nullptr && coreLine->from < 0.0 && coreLine->to > 0.0))  // 34m-10e: lip um 0 Cent
@@ -766,8 +767,8 @@ void NoteGrid::drawLanes(QPainter& p)
             const int null = yOfValue(nr, 0.0);
             p.drawLine(left, null, right, null);
         }
-        // SV1 a, §4q: die Vorgabe grau gestrichelt auf ihrer wahren Hoehe bis zum ersten Punkt, beschriftet mit dem Wert
-        // 34m-8 (Skizze S271): an einem Schalter des Kerns ebenso — vor dem ersten Punkt gilt sein Wert ohne Spur
+        // SV1 a, §4q: the default dashed in gray at its true height up to the first point, labelled with the value
+        // 34m-8 (sketch S271): likewise for a switch of the core — before the first point its value without a lane applies
         const CoreSwitch* coreSwitch = lane.switchControl.isEmpty() ? nullptr : coreSwitchOf(lane.switchControl);
         if (isLine(lane) || empty || coreSwitch != nullptr)
         {
@@ -787,13 +788,13 @@ void NoteGrid::drawLanes(QPainter& p)
             }
         }
         if (empty) continue;
-        // 34m-10e (Skizze S280): die Linien des Kerns in ihrer eigenen Farbe
+        // 34m-10e (sketch S280): the lines of the core in their own colour
         const QColor color = !carried ? pale : !lane.line.isEmpty() ? QColor(29, 158, 117) : !lane.switchControl.isEmpty() ? switchColor : an;
         const bool steps = !isLine(lane);
         const int noiseFloor = yOfValue(nr, laneRange(lane).first);
         if (steps)
         {
-            // als Flaeche von unten: der Wert gilt bis zum naechsten Punkt, vor dem ersten oben (aus)
+            // as an area from the bottom: the value applies up to the next point, before the first one the top (off)
             QColor area = color;
             area.setAlpha(110);
             for (std::size_t i = 0; i < points->size(); ++i)
@@ -801,7 +802,7 @@ void NoteGrid::drawLanes(QPainter& p)
                 const double from = (*points)[i].position;
                 const double to = i + 1 < points->size() ? (*points)[i + 1].position : static_cast<double>(number);
                 const int top = yOfValue(nr, (*points)[i].value);
-                // 34m-8 (Skizze S271): eine Spur mit Namen der Stufen traegt den Namen in jedem Abschnitt, der breit genug ist
+                // 34m-8 (sketch S271): a lane with names of the steps carries the name in every section that is wide enough
                 if (coreSwitch != nullptr && !coreSwitch->steps.empty() && xOfPosition(to) - xOfPosition(from) > 50)
                 {
                     p.setPen(color);
@@ -814,7 +815,7 @@ void NoteGrid::drawLanes(QPainter& p)
         }
         else
         {
-            // als Linie (SV2 a): durch die Punkte — zwei an einer Stelle sind ein Sprung, ein senkrechter Strich
+            // as a line (SV2 a): through the points — two at one position are a jump, a vertical line
             QPainterPath filePath;
             filePath.moveTo(xOfPosition(points->front().position), yOfValue(nr, points->front().value));
             for (const lumi::loop::LanePoint& point : *points) filePath.lineTo(xOfPosition(point.position), yOfValue(nr, point.value));
@@ -828,14 +829,14 @@ void NoteGrid::drawLanes(QPainter& p)
                     p.setPen(QPen(color, 2.5));
                     p.drawLine(x, yOfValue(nr, (*points)[i].value), x, yOfValue(nr, (*points)[i + 1].value));
                 }
-            // nach dem letzten Punkt sein Wert bis zum Ende, gepunktet (§4q)
+            // after the last point its value up to the end, dotted (§4q)
             QPen end(color, 1.5);
             end.setStyle(Qt::DotLine);
             p.setPen(end);
             const int yEnd = yOfValue(nr, points->back().value);
             p.drawLine(xOfPosition(points->back().position), yEnd, xFromStep(number), yEnd);
         }
-        // die Punkte; einer jenseits des Bereichs (Pitch, SK3 a) hohl und rot — gekappt, nicht geaendert
+        // the points; one beyond the range (Pitch, SK3 a) hollow and red — truncated, not changed
         const auto [bottom, top] = laneRange(lane);
         for (int i = 0; i < static_cast<int>(points->size()); ++i)
         {
@@ -852,7 +853,7 @@ void NoteGrid::drawLanes(QPainter& p)
     p.setClipping(false);
 }
 
-// ---------------------------------------------------------------- GS-5-3: die Pedale der Harfe (GS15 a)
+// ---------------------------------------------------------------- GS-5-3: the pedals of the harp (GS15 a)
 
 const std::array<QString, 7>& NoteGrid::pedalNames()
 {
@@ -907,7 +908,7 @@ bool NoteGrid::setPedalChange(double position, const std::array<int, 7>& diagram
             lane = std::prev(m_pattern.timeLanes.switchControl.end());
         }
         std::vector<lumi::loop::LanePoint>& points = lane->points;
-        // der Stand davor: ohne einen Punkt an dieser Stelle
+        // the state before: without a point at this position
         std::vector<lumi::loop::LanePoint> without;
         for (const lumi::loop::LanePoint& p : points)
             if (p.position != position) without.push_back(p);
@@ -920,7 +921,7 @@ bool NoteGrid::setPedalChange(double position, const std::array<int, 7>& diagram
                         lumi::loop::LanePoint{position, static_cast<double>(value)});
         points = std::move(without);
     }
-    // ein Pedal ohne Punkte braucht keine Spur in der Datei
+    // a pedal without points needs no lane in the file
     std::erase_if(m_pattern.timeLanes.switchControl, [](const SwitchLane& s) { return isPedal(s.art) && s.points.empty(); });
     sanitizeTimeLanes(m_pattern.timeLanes, steps());
     if (m_pattern == previous) return false;
@@ -982,7 +983,7 @@ void NoteGrid::drawPedals(QPainter& p, int y0)
     tiny.setPointSizeF(std::max(6.5, tiny.pointSizeF() - 1.0));
     p.setFont(tiny);
     std::vector<double> positions = pedalChanges();
-    // am Anfang das Diagramm der Tafel (oder was dort gilt), wenn dort kein Wechsel steht
+    // at the start the diagram of the parameter table (or whatever applies there) if there is no change there
     if (positions.empty() || positions.front() > 0.0) positions.insert(positions.begin(), 0.0);
     std::array<int, 7> previous = m_pedalTable.value_or(std::array<int, 7>{});
     for (std::size_t n = 0; n < positions.size(); ++n)
@@ -996,7 +997,7 @@ void NoteGrid::drawPedals(QPainter& p, int y0)
         p.drawRoundedRect(box, 3, 3);
         const int center = box.center().y();
         p.drawLine(box.left() + 3, center, box.right() - 3, center);
-        // je Pedal eine Marke von 4 px im Abstand 7, zwischen D C H und E F G A der Strich
+        // per pedal a mark of 4 px at a distance of 7, the line between D C B and E F G A
         const int dividerX = box.left() + 5 + 3 * 7 + 1;
         p.drawLine(dividerX, box.top() + 3, dividerX, box.bottom() - 3);
         QStringList changed;
@@ -1004,13 +1005,13 @@ void NoteGrid::drawPedals(QPainter& p, int y0)
         {
             const auto i = static_cast<std::size_t>(kDiagramSequence[k]);
             const int x = box.left() + 5 + static_cast<int>(k) * 7 + (k >= 3 ? 5 : 0);
-            // oben ♭, Mitte ♮, unten ♯ (wie das gedruckte Diagramm)
+            // top ♭, middle ♮, bottom ♯ (like the printed diagram)
             const int y = center + status[i] * 7;
-            const bool fresh = status[i] != previous[i];  // am Anfang gegen die Tafel
+            const bool fresh = status[i] != previous[i];  // at the start against the parameter table
             p.fillRect(QRect(x, y - 3, 4, 6), fresh ? blue : text);
             if (fresh) changed << QLatin1String(kPedalLetters[i]) + symbolOf(status[i]);
         }
-        // der Text bis vor das naechste Diagramm, gekuerzt; ganz steht er im Tooltip
+        // the text up to the next diagram, shortened; the tooltip has it in full
         const int to = n + 1 < positions.size() ? xOfPosition(positions[n + 1]) - 2 : box.right() + 160;
         if (const int slot = to - box.right() - 4; !changed.isEmpty() && slot >= 14)
         {
@@ -1046,12 +1047,12 @@ void NoteGrid::askPedals(double position)
         {
             auto* button = new QRadioButton(&prompt);
             button->setObjectName(QStringLiteral("harpPedal_%1_%2").arg(QLatin1String(kPedalLetters[i])).arg(r - 1));
-            groups[i]->addButton(button, r);  // die Kennung ist die Stellung + 1 (−1 vergaebe Qt selbst)
+            groups[i]->addButton(button, r);  // the id is the setting + 1 (Qt would assign −1 itself)
             gridValue->addWidget(button, r + 1, column, Qt::AlignHCenter);
         }
         groups[i]->button(status[i] + 1)->setChecked(true);
     }
-    gridValue->setColumnMinimumWidth(4, 12);  // zwischen D C B und E F G A
+    gridValue->setColumnMinimumWidth(4, 12);  // between D C B and E F G A
     form->addLayout(gridValue);
     auto* row = new QHBoxLayout;
     auto* suggestion = new QPushButton(tr("Suggest from notes"), &prompt);
@@ -1097,10 +1098,11 @@ bool NoteGrid::laneTooltip(const QHelpEvent& help)
     QString text;
     const bool carried = lane.pedals || (!lane.line.isEmpty() ? coreLineOf(lane.line) != nullptr : !lane.switchControl.isEmpty() || carries(lane.controller));
     if (place.x() < kKeyboardWidth)
-        text = laneName(lane) + lineMeaning(lane.line);  // SK2 a: der volle Name ueber dem Kuerzel; 34m-10e: was die Linie bedeutet
+        text = laneName(lane) + lineMeaning(lane.line);  // SK2 a: the full name above the abbreviation; 34m-10e: what
+                                                         // the line means
     else if (lane.pedals)
     {
-        // GS-5-3: das Diagramm an der Stelle unter der Maus, in Worten
+        // GS-5-3: the diagram at the position under the mouse, in words
         const double position = std::max(0.0, positionAt(place.x(), true));
         const std::array<int, 7> status = pedalState(position);
         QStringList parts;
@@ -1129,7 +1131,7 @@ bool NoteGrid::laneMenu(const QContextMenuEvent& event)
     const StripLane lane = visibleLanes()[static_cast<std::size_t>(nr)];
     if (lane.pedals)
     {
-        // GS-5-3: ein Wechsel nimmt alle Pedale an seiner Stelle weg
+        // GS-5-3: a change removes all pedals at its position
         const double position = pedalPositionAt(place.x());
         const std::vector<double> changes = pedalChanges();
         const bool isPresent = std::find(changes.begin(), changes.end(), position) != changes.end();
@@ -1140,7 +1142,7 @@ bool NoteGrid::laneMenu(const QContextMenuEvent& event)
         lumi::ui::zeigeMenue(menu, event.globalPos());
         return true;
     }
-    // §4q (SPT-2): ein Rechtsklick auf einen Punkt loescht ihn; an einer freien Stelle das Menue
+    // §4q (SPT-2): a right click on a point deletes it; at a free position the menu
     if (const int point = lanePointAt(nr, place); point >= 0)
     {
         (void)deleteLanePoint(lane, point);
@@ -1153,7 +1155,7 @@ bool NoteGrid::laneMenu(const QContextMenuEvent& event)
     return true;
 }
 
-// --- 34m-10f-6b (Skizze AZ1-S a): die Spur Breath marks ---------------------------------------------------------------
+// --- 34m-10f-6b (sketch AZ1-S a): the Breath marks lane ---------------------------------------------------------------
 
 void NoteGrid::setBreathes(bool an)
 {
@@ -1217,7 +1219,8 @@ double NoteGrid::breathEndOf(int slot) const
     double end = stroke + noteDuration(note);
     const double totalSteps = steps();
     if (m_pattern.timeLanes.breath.empty() || totalSteps <= 0.0 || m_bpm <= 0.0 || m_perBeat <= 0) return end;
-    // wie `atemMs` im ersten Durchlauf, ohne Tempo-Spur: ein Zeichen am Anfang des Musters gilt am Ende des Durchlaufs
+    // like `breathMs` in the first pass, without a tempo lane: a mark at the start of the pattern applies at the end of
+    // the pass
     const double stepsPerS = m_bpm / 60.0 * m_perBeat;
     const double minSteps = kBreathNoteMinMs / 1000.0 * stepsPerS;
     for (int r = 0; r <= 1; ++r)
@@ -1243,7 +1246,7 @@ void NoteGrid::askBreathDuration(int index)
 {
     if (index < 0 || index >= static_cast<int>(m_pattern.timeLanes.breath.size())) return;
     const lumi::loop::BreathMark& a = m_pattern.timeLanes.breath[static_cast<std::size_t>(index)];
-    // 34m-10f-8 (EA1 a): Dauer und Menge in einem Dialog
+    // 34m-10f-8 (EA1 a): duration and amount in one dialog
     QDialog dialog(this);
     dialog.setObjectName(QStringLiteral("instrumentBreathDialog"));
     dialog.setWindowTitle(tr("Breath mark"));
@@ -1296,7 +1299,8 @@ void NoteGrid::drawBreath(QPainter& p)
     {
         const int x = xOfPosition(a.position);
         if (x < kKeyboardWidth - 20 || x > width()) continue;
-        // das Atemzeichen als Komma an der Stelle (wie in den Noten ueber dem System): ein Kopf und ein Schwanz nach links unten
+        // the breath mark as a comma at the position (as above the staff in sheet music): a head and a tail to the
+        // bottom left
         const QPointF header(x, top + 6.5);
         p.setPen(Qt::NoPen);
         p.setBrush(an);
@@ -1308,7 +1312,7 @@ void NoteGrid::drawBreath(QPainter& p)
         p.drawPath(tail);
         p.setFont(tiny);
         p.setPen(soft);
-        // 34m-10f-8: die Menge nur, wenn er nicht ganz atmet
+        // 34m-10f-8: the amount only if it is not a full breath
         p.drawText(QRect(x + 6, top, 90, kBreathHeight), Qt::AlignLeft | Qt::AlignVCenter,
                    a.amount < 1.0 ? tr("%1 s · %2 %").arg(QString::number(a.duration, 'g', 3), QString::number(std::lround(a.amount * 100.0)))
                                  : tr("%1 s").arg(QString::number(a.duration, 'g', 3)));
@@ -1318,7 +1322,7 @@ void NoteGrid::drawBreath(QPainter& p)
     p.setFont(font());
 }
 
-// --- 34m-10f-6c (Skizze AZ1-S a): die Spur Lungs ----------------------------------------------------------------------
+// --- 34m-10f-6c (sketch AZ1-S a): the Lungs lane ----------------------------------------------------------------------
 
 void NoteGrid::setLungsDisplay(LungsDisplay display)
 {
@@ -1350,7 +1354,7 @@ int NoteGrid::yOfLiters(double liters) const
 {
     const double full = std::max(0.1, m_lungs.full);
     const double share = std::clamp(liters / full, 0.0, 1.0);
-    // oben Platz fuer den Namen der Spur in der linken Spalte
+    // room at the top for the name of the lane in the left column
     return lungsTop() + 24 + static_cast<int>(std::lround((1.0 - share) * (kLungsHeight - 30)));
 }
 
@@ -1363,7 +1367,7 @@ double NoteGrid::airSupplyAt(double position) const
     {
         const LungsState& s = m_lungs.states[k];
         const double a = noteStart(m_pattern.notes[k]);
-        // 34m-10f-8 (EA1 a): das Einatmen als Rampe vor dem Anschlag
+        // 34m-10f-8 (EA1 a): the inhalation as a ramp before the onset
         const double inhaleFrom = a + (s.inhaleFromMs - s.onsetMs) * jeMs;
         const double inhaleTo = a + (s.inhaleToMs - s.onsetMs) * jeMs;
         if (k > 0 && position >= inhaleFrom && position < a)
@@ -1397,7 +1401,7 @@ void NoteGrid::drawLungs(QPainter& p)
     p.drawText(QRect(2, top + 1, kKeyboardWidth - 4, 15), Qt::AlignLeft | Qt::AlignVCenter, tr("Lungs"));
     if (!m_lungs.an)
     {
-        // aus: ausgegraut, wie es klingt
+        // off: grayed out, the way it sounds
         QColor gray = pal.color(QPalette::Text);
         gray.setAlpha(18);
         p.fillRect(lane, gray);
@@ -1407,7 +1411,7 @@ void NoteGrid::drawLungs(QPainter& p)
     }
     const int yFull = yOfLiters(m_lungs.full);
     const int yEmpty = yOfLiters(0.0);
-    // die Skala in der linken Spalte, rechtsbuendig auf der Hoehe ihrer Linie: der Vorrat oben, 0 unten
+    // the scale in the left column, right-aligned at the height of its line: the full supply at the top, 0 at the bottom
     p.setPen(soft);
     p.drawText(QRect(2, yFull - 7, kKeyboardWidth - 6, 14), Qt::AlignRight | Qt::AlignVCenter,
                tr("%1 l").arg(QString::number(m_lungs.full, 'f', 1)));
@@ -1423,7 +1427,7 @@ void NoteGrid::drawLungs(QPainter& p)
     {
         p.setClipping(false);
         p.setFont(font());
-        return;  // die Staende passen noch nicht zu den Noten (der Faden rechnet noch)
+        return;  // the levels do not match the notes yet (the thread is still computing)
     }
     const double jeMs = stepsPerMs();
     const QColor an = pal.color(QPalette::Highlight).lighter(130);
@@ -1438,7 +1442,7 @@ void NoteGrid::drawLungs(QPainter& p)
         const LungsState& s = m_lungs.states[k];
         const double a = noteStart(m_pattern.notes[k]);
         const double e = a + s.endMs * jeMs;
-        // 34m-10f-8 (EA1 a): das Einatmen an Atemzeichen als Rampe ueber ihre Dauer, an einer Luecke ein Sprung am Anschlag
+        // 34m-10f-8 (EA1 a): the inhalation at breath marks as a ramp over its duration, at a gap a jump at the onset
         const double inhaleFrom = a + (s.inhaleFromMs - s.onsetMs) * jeMs;
         const double inhaleTo = a + (s.inhaleToMs - s.onsetMs) * jeMs;
         line << QPointF(x(inhaleFrom), yOfLiters(last)) << QPointF(x(inhaleTo), yOfLiters(s.previous)) << QPointF(x(a), yOfLiters(s.previous))
@@ -1449,7 +1453,7 @@ void NoteGrid::drawLungs(QPainter& p)
     p.setPen(QPen(an, 1.6));
     p.setBrush(Qt::NoBrush);
     p.drawPolyline(line);
-    // rot, wo der Vorrat leer ist: von der Note, an der er leer wird, bis zu ihrem geschriebenen Ende auf der Null
+    // red where the supply is empty: from the note at which it runs out to its written end, at zero
     p.setPen(QPen(red, 2.4));
     for (int k = 0; k < static_cast<int>(m_pattern.notes.size()); ++k)
     {

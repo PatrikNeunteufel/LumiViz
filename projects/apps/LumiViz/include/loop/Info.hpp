@@ -1,15 +1,15 @@
 /**
- * @file Auskunft.hpp
- * @brief Loop: was die Planung ueber ein Instrument erfaehrt — die Auskunft beim
- *        Namen (Entscheide Patrik S132: S-A1 a; S146: HT5 a)
+ * @file Info.hpp
+ * @brief Loop: what the planning learns about an instrument — the info by
+ *        name (Patrik's decisions S132: S-A1 a; S146: HT5 a)
  *
- * Die Planung (`plane`, `Loop::klangNamen`, Freeze, Export, Composer) kennt keine
- * Instrumente; sie bekommt eine Auskunft herein. Seit Stufe 31b (HT5 a) traegt sie
- * alles, was die Namen der Toene bestimmt: die Saiten eines Saiteninstruments und
- * ob die Toene die Anschlagstufe tragen (seit 34d aus der Auskunft des Kerns, HK2 a).
- * Wer Instrumente kennt, liefert sie (`instrumentAuskunft`, Instrument.hpp).
+ * The planning (`plane`, `Loop::soundNames`, Freeze, Export, Composer) knows no
+ * instruments; it is handed an info. Since stage 31b (HT5 a) the info carries
+ * everything that determines the names of the tones: the strings of a string instrument and
+ * whether the tones carry the velocity level (since 34d from the info of the core, HK2 a).
+ * Whoever knows instruments supplies it (`instrumentInfo`, Instrument.hpp).
  *
- * Kein Qt-Widget, keine Audio-Engine.
+ * No Qt widget, no audio engine.
  */
 #pragma once
 
@@ -17,9 +17,9 @@
 
 #include <QString>
 
-#include "loop/Keyboard.hpp"  // TastenGeraeusche (S303)
+#include "loop/Keyboard.hpp"  // KeyNoises (S303)
 
-#include "InstrumentCore/ToneCore.hpp"  // kern::Flussgesetz (34m-10f-3)
+#include "InstrumentCore/ToneCore.hpp"  // core::FlowLaw (34m-10f-3)
 
 #include <array>
 #include <functional>
@@ -30,41 +30,43 @@
 namespace lumi::loop
 {
 
-/// Ein Schalter, den der Kern eines Instruments liest (GS-5-1, GS12 a): eine Schalter-Spur des Musters mit diesem Namen
-/// setzt ihn am Anfang jeder Note. Der Bereich kommt aus der Angabe gleichen Namens in der Tafel des Kerns (die Pedale der
-/// Harfe −1 … 1, ganzzahlig), sonst 0 … 1.
+/// A switch read by the core of an instrument (GS-5-1, GS12 a): a switch lane of the pattern with this name
+/// sets it at the start of every note. The range comes from the spec of the same name in the table of the core (the pedals
+/// of the harp −1 … 1, integer), otherwise 0 … 1.
 struct CoreSwitch
 {
     QString name;
     double from = 0.0;
     double to = 1.0;
     bool integer = false;
-    /// Seit 34m-8 (BW5 a): der Wert ohne Spur — der des Instruments (`Schicht::kernWerte`), sonst die Vorgabe der Tafel;
-    /// er gilt vor dem ersten Punkt einer Spur in jedem Durchlauf
+    /// Since 34m-8 (BW5 a): the value without a lane — that of the instrument (`Layer::coreValues`), otherwise the
+    /// default of the table; it applies before the first point of a lane in every pass
     double defaultValue = 0.0;
-    /// Seit 34m-8 (Skizze S271): die Namen der Stufen 0, 1, … einer ganzzahligen Spur (`kern::KernTyp::stufenNamen`, etwa
-    /// `mute`: open, straight, cup, harmon); leer = ohne Namen. Gibt es Namen, reicht die Spur bis zur letzten Stufe.
+    /// Since 34m-8 (sketch S271): the names of the steps 0, 1, … of an integer lane (`core::CoreType::stepNames`, for
+    /// example `mute`: open, straight, cup, harmon); empty = without names. If there are names, the lane reaches to the
+    /// last step.
     std::vector<QString> steps;
 
     [[nodiscard]] bool operator==(const CoreSwitch&) const = default;
 };
 
-/// Seit 34m-10e (AT3-1 a): eine Linie, die der Kern eines Instruments liest (`kern::KernLinie`) — eine Linien-Spur des
-/// Musters mit diesem Namen gibt ihm ihre Werte ueber den Ton, geklemmt auf `von` … `bis`; ohne Punkte gilt `vorgabe`.
+/// Since 34m-10e (AT3-1 a): a line read by the core of an instrument (`core::CoreLine`) — a line lane of the
+/// pattern with this name gives it its values over the tone, clamped to `from` … `to`; without points `defaultValue`
+/// applies.
 struct CoreLineSpec
 {
     QString name;
     double from = 0.0;
     double to = 1.0;
     double defaultValue = 0.0;
-    QString unit;  ///< etwa `cent`; leer = ohne
+    QString unit;  ///< for example `cent`; empty = without
 
     [[nodiscard]] bool operator==(const CoreLineSpec&) const = default;
 };
 
-/// Seit GS-5-4 / GS-5-5 (GS13 a, GS14 a): eine Harfe mit Pedalmechanik — das Diagramm der Tafel (C D E F G A H, −1 … 1)
-/// und der Umfang ihrer Saiten. Damit findet die Planung die Saite einer Note unter dem Diagramm (`gespielterStamm`, wie der
-/// Kern), das Flageolett (Teilton 2) und das Ende von *Let ring*.
+/// Since GS-5-4 / GS-5-5 (GS13 a, GS14 a): a harp with pedal mechanism — the diagram of the table (C D E F G A B, −1 … 1)
+/// and the range of its strings. With it the planning finds the string of a note under the diagram
+/// (`playedNaturalNote`, like the core), the flageolet (partial 2) and the end of *Let ring*.
 struct HarpInfo
 {
     std::array<int, 7> table{};
@@ -74,20 +76,20 @@ struct HarpInfo
     [[nodiscard]] bool operator==(const HarpInfo&) const = default;
 };
 
-/// Seit 34m-10f-3 (AZ1 a, LV1 a): wie ein Instrument atmet — sein Flussgesetz (`kern::KernTyp::flussAus` aus den Werten der
-/// ersten eingeschalteten Kern-Schicht mit Gesetz) und die Linie, die mit der Expression den Faktor bildet. Gleich heisst:
-/// dasselbe Gesetz (derselbe Zeiger) und dieselbe Linie.
+/// Since 34m-10f-3 (AZ1 a, LV1 a): how an instrument breathes — its flow law (`core::CoreType::flowLawFrom` from the
+/// values of the first enabled core layer with a law) and the line that forms the factor together with the expression.
+/// Equal means: the same law (the same pointer) and the same line.
 struct FlowInfo
 {
     std::shared_ptr<const core_models::FlowLaw> law;
-    QString breathLine;  ///< leer = keine (der Faktor ist dann die Expression allein)
+    QString breathLine;  ///< empty = none (the factor is then the expression alone)
 
     [[nodiscard]] bool operator==(const FlowInfo& o) const { return law == o.law && breathLine == o.breathLine; }
 };
 
-/// Seit 34m-10f-5 (ST1 a, ST1-1 a): wie die Intonation eines Instruments streut — je Taste die Standardabweichung in Cent
-/// (`kern::KernTyp::streuungAus` aus den Werten der ersten eingeschalteten Kern-Schicht mit Gesetz) und die Linie des Kerns,
-/// auf die der Versatz je Vorkommen geht. Gleich heisst: dasselbe Gesetz (derselbe Zeiger) und dieselbe Linie.
+/// Since 34m-10f-5 (ST1 a, ST1-1 a): how the intonation of an instrument spreads — per key the standard deviation in cents
+/// (`core::CoreType::spreadLawFrom` from the values of the first enabled core layer with a law) and the line of the core
+/// to which the offset per occurrence goes. Equal means: the same law (the same pointer) and the same line.
 struct SpreadInfo
 {
     std::shared_ptr<const core_models::SpreadLaw> law;
@@ -96,15 +98,15 @@ struct SpreadInfo
     [[nodiscard]] bool operator==(const SpreadInfo& o) const { return law == o.law && line == o.line; }
 };
 
-/// Seit S306 (HP7-3 a, HP7-4 a): der Daempfer eines Instruments mit Hammer-Saite — die Spur *Sustain* setzt ihn auf 16 Stufen.
-/// Gleich heisst: dasselbe Gesetz (derselbe Zeiger), dieselbe Spur, dieselben Schichten.
+/// Since S306 (HP7-3 a, HP7-4 a): the damper of an instrument with a hammer string — the lane *Sustain* sets it to 16
+/// steps. Equal means: the same law (the same pointer), the same lane, the same layers.
 struct DamperInfo
 {
-    /// So lange (s bis −60 dB) klingt eine gespielte Hoehe auf einer Stufe — die laengste der Schichten mit Daempfer, ihr
-    /// Versatz eingerechnet; 0 = kein Daempfer an dieser Taste.
+    /// How long (s to −60 dB) a played pitch sounds at a step — the longest of the layers with a damper, their
+    /// offset included; 0 = no damper at this key.
     std::shared_ptr<const core_models::DamperLaw> law;
-    QString lane;  ///< die Spur des Kerns (`kern::KernAuskunft::daempferSpur`)
-    /// Klingen daneben Schichten ohne Daempfer? Die haelt das Pedal wie bisher ab `kPedalSchwelle` (SK6 a).
+    QString lane;  ///< the lane of the core (`core::CoreInfo::damperLane`)
+    /// Do layers without a damper sound alongside? The pedal holds those as before from `kPedalThreshold` (SK6 a).
     bool otherLayers = false;
 
     [[nodiscard]] bool operator==(const DamperInfo& o) const
@@ -123,20 +125,21 @@ class SympatheticResonance;
 namespace lumi::loop
 {
 
-/// Seit 31e-2 (UF8 a, MS1 a): was die Planung vom Mitschwingen eines Instruments braucht (`loop/Mitschwingen.hpp`) — das
-/// Modell des Kerns, den Kern der Schicht (er sagt, wie lange die Kraft eines Tons wirkt), Versatz und Einsatz der Schicht.
-/// Gleich heisst: dasselbe Modell und derselbe Kern (dieselben Zeiger), dieselbe Schicht.
+/// Since 31e-2 (UF8 a, MS1 a): what the planning needs for the sympathetic resonance of an instrument
+/// (`loop/SympatheticResonance.hpp`) — the model of the core, the core of the layer (it says how long the force of a
+/// tone acts), offset and onset of the layer. Equal means: the same model and the same core (the same pointers), the
+/// same layer.
 struct SympatheticInfo
 {
     std::shared_ptr<const core_models::hammer::SympatheticResonance> model;
     std::shared_ptr<const core_models::ToneCore> toneCore;
-    int offset = 0;         ///< Halbtoene der Schicht
-    double onsetMs = 0.0;  ///< ihr Einsatz
+    int offset = 0;         ///< semitones of the layer
+    double onsetMs = 0.0;  ///< its onset
 
     [[nodiscard]] bool operator==(const SympatheticInfo&) const = default;
 };
 
-/// Seit S303 (GR2 a): die Geraeusche der Mechanik (`loop/Geraeusche.hpp`) — welcher Satz und das `level` des Instruments.
+/// Since S303 (GR2 a): the noises of the mechanism (`loop/Noises.hpp`) — which set and the `level` of the instrument.
 struct NoiseInfo
 {
     KeyNoises set = KeyNoises::GrandPiano;
@@ -145,56 +148,61 @@ struct NoiseInfo
     [[nodiscard]] bool operator==(const NoiseInfo&) const = default;
 };
 
-/// Was die Planung ueber ein Instrument wissen muss.
+/// What the planning must know about an instrument.
 struct InstrumentInfo
 {
-    /// Die Saiten; leer = kein Saiteninstrument.
+    /// The strings; empty = not a string instrument.
     StringSet strings;
-    /// Tragen die Toene die Anschlagstufe im Namen (`:a<stufe>`, HK2 a)? Ja, wenn eine eingeschaltete Kern-Schicht
-    /// einen Kern traegt, dessen Auskunft es sagt (`kern::KernAuskunft::stufeImNamen`, 34d; bis dahin `hammer`).
+    /// Do the tones carry the velocity level in their name (`:a<velocityLevel>`, HK2 a)? Yes, if an enabled core layer
+    /// has a core whose info says so (`core::CoreInfo::velocityLevelInName`, 34d; until then `hammer`).
     bool velocityLevelInName = false;
-    /// Seit GS-5-1 (GS12 a): die Schalter der eingeschalteten Kern-Schichten — die Spuren des Kerns ohne Expression,
-    /// Pitch, Vibrato und Bend (`kern::KernAuskunft::spuren`), nach Namen geordnet. Leer = keine (jede Schalter-Spur
-    /// bleibt ohne Wirkung).
+    /// Since GS-5-1 (GS12 a): the switches of the enabled core layers — the lanes of the core without expression,
+    /// pitch, vibrato and bend (`core::CoreInfo::lanes`), ordered by name. Empty = none (every switch lane
+    /// stays without effect).
     std::vector<CoreSwitch> switches;
-    /// Seit 34m-10e (AT3-1 a): die Linien der eingeschalteten Kern-Schichten (`kern::KernAuskunft::linien`), nach Namen
-    /// geordnet; sie stehen nicht unter `schalter`. Leer = keine (jede Linien-Spur bleibt ohne Wirkung).
+    /// Since 34m-10e (AT3-1 a): the lines of the enabled core layers (`core::CoreInfo::lines`), ordered by
+    /// name; they are not listed under `switches`. Empty = none (every line lane stays without effect).
     std::vector<CoreLineSpec> lines;
-    /// Seit 34m-8 (BW5 a): eine eingeschaltete Kern-Schicht regt dauernd an (`kern::KernAuskunft::anregungDauernd`) — dann
-    /// bekommen ihre Toene die Schalter-Spuren ueber die ganze Dauer (`TonAngabe::schalterVerlauf`), sonst den Wert am Anschlag.
+    /// Since 34m-8 (BW5 a): an enabled core layer excites continuously (`core::CoreInfo::continuousExcitation`) — then
+    /// its tones get the switch lanes over the whole duration (`ToneSpec::switchContour`), otherwise the value at the
+    /// onset.
     bool switchesOverTime = false;
-    /// Seit 34m-8 (BW1 a, BW2 a): eine eingeschaltete Kern-Schicht liest Fall, Doit und Growl der Note
-    /// (`kern::KernAuskunft::geblaseneSpielweise`) — die Toene tragen dann diese Bits (`TonAngabe::artikulationen`).
+    /// Since 34m-8 (BW1 a, BW2 a): an enabled core layer reads Fall, Doit and Growl of the note
+    /// (`core::CoreInfo::blownArticulation`) — the tones then carry these bits (`ToneSpec::articulations`).
     bool blown = false;
-    /// Seit 34m-10h-3 (BH1 a): eine eingeschaltete Kern-Schicht spielt gebundene geblasene Noten als einen Ton (`bindetGeblasen`:
-    /// Rechenweg Kette, dauernde Anregung, geblasene Spielweise) — *Legato*, *Slide* und *Soft tongue* binden dann ohne Saitensatz
-    /// (`bindungenImMuster`).
+    /// Since 34m-10h-3 (BH1 a): an enabled core layer plays slurred blown notes as one tone (`slursBlown`:
+    /// computation path chain, continuous excitation, blown articulation) — *Legato*, *Slide* and *Soft tongue* then
+    /// slur without a string set (`slursInPattern`).
     bool slurs = false;
-    /// Seit 34m-10h-3: neben ihr klingen Schichten, die der Kette nicht folgen (*Own note*) — sie spielen je Note ihren Ton.
+    /// Since 34m-10h-3: layers that do not follow the chain sound alongside it (*Own note*) — they play their own tone
+    /// per note.
     bool ownLayers = false;
-    /// Seit 34m-10h-3: die klingenden Tasten eines solchen Instruments, aufsteigend; leer = alle. Eine stumme Taste bindet nicht.
+    /// Since 34m-10h-3: the sounding keys of such an instrument, ascending; empty = all. A silent key does not slur.
     std::vector<int> soundingKeys;
-    /// Seit GS-5-4 (GS13 a, GS14 a): die Harfe (`harfeVon`); leer an jedem anderen Instrument. Ihr Kern spielt *Harmonic*
-    /// ohne Saitensatz als Flageolett mit Teilton 2 auf der Saite eine Oktave tiefer, und *Let ring* haelt bis zum
-    /// naechsten Zupf derselben Saite oder dem Wechsel ihres Pedals (`tonImClip`).
+    /// Since GS-5-4 (GS13 a, GS14 a): the harp (`harpOf`); empty for any other instrument. Its core plays *Harmonic*
+    /// without a string set as a flageolet with partial 2 on the string an octave lower, and *Let ring* holds until the
+    /// next pluck of the same string or the change of its pedal (`toneInClip`).
     std::optional<HarpInfo> harp;
-    /// Seit 34m-10d-1 (SA1 a): eine eingeschaltete Kern-Schicht rechnet mit ihren Werten Zufall
-    /// (`kern::KernTyp::zufallJeVorkommenAus`) — dann plant die App die Toene je Vorkommen, jeder mit seiner Saat
-    /// (`TonAngabe::saat`).
+    /// Since 34m-10d-1 (SA1 a): an enabled core layer computes randomness with its values
+    /// (`core::CoreType::randomPerOccurrenceFrom`) — then the app plans the tones per occurrence, each with its own seed
+    /// (`ToneSpec::seed`).
     bool randomPerOccurrence = false;
-    /// Seit 34m-10f-3: das Instrument atmet (`FlussAuskunft`); leer = nicht — ein Muster mit *Lungs* bleibt dann ohne Wirkung.
+    /// Since 34m-10f-3: the instrument breathes (`FlowInfo`); empty = it does not — a pattern with *Lungs* then stays
+    /// without effect.
     std::optional<FlowInfo> flow;
-    /// Seit 34m-10f-5: die Intonation streut (`StreuAuskunft`); leer = nicht — ein Muster mit *Spread* bleibt dann ohne Wirkung.
+    /// Since 34m-10f-5: the intonation spreads (`SpreadInfo`); empty = it does not — a pattern with *Spread* then stays
+    /// without effect.
     std::optional<SpreadInfo> spread;
-    /// Seit S306: der Daempfer folgt der Spur *Sustain* stufenlos (`DaempferAuskunft`); leer = das Pedal schaltet nur.
+    /// Since S306: the damper follows the lane *Sustain* continuously (`DamperInfo`); empty = the pedal only switches.
     std::optional<DamperInfo> damper;
-    /// Seit 31e-2: die Saiten schwingen ueber den Koerper mit (`loop/Mitschwingen.hpp`); leer = nicht — kein Fenster.
+    /// Since 31e-2: the strings resonate sympathetically through the body (`loop/SympatheticResonance.hpp`); empty =
+    /// they do not — no window.
     std::optional<SympatheticInfo> sympatheticResonance;
-    /// Seit S303 (GR2 a): Loslass- und Pedalgeraeusche; leer = keine.
+    /// Since S303 (GR2 a): release and pedal noises; empty = none.
     std::optional<NoiseInfo> noises;
 
     InstrumentInfo() = default;
-    /// Eine Auskunft, die nur Saiten kennt — ohne Stufe im Namen.
+    /// An info that only knows strings — without a level in the name.
     InstrumentInfo(StringSet instrumentStrings, bool withVelocityLevel = false)  // NOLINT(google-explicit-constructor)
         : strings(std::move(instrumentStrings)), velocityLevelInName(withVelocityLevel)
     {
@@ -203,8 +211,8 @@ struct InstrumentInfo
     [[nodiscard]] bool operator==(const InstrumentInfo&) const = default;
 };
 
-/// Die Auskunft beim Namen, den ein Muster nennt. Leer (keine Funktion) = jedes
-/// Instrument gilt als eines ohne Saiten und ohne Hammer — alles wie bis Stufe 22.
+/// The info by the name a pattern refers to. Empty (no function) = every instrument
+/// counts as one without strings and without a hammer — everything as up to stage 22.
 using InstrumentLookup = std::function<InstrumentInfo(const QString& instrument)>;
 
 }  // namespace lumi::loop

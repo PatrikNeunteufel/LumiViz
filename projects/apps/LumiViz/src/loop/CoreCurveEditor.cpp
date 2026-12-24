@@ -1,12 +1,12 @@
 /**
- * @file KernKurvenEditor.cpp
- * @brief Loop: eine Kurve ueber die Tastatur bearbeiten (§6a Punkt 5, UF12 a; Stufe 31g)
+ * @file CoreCurveEditor.cpp
+ * @brief Loop: edit a curve over the keyboard (§6a item 5, UF12 a; stage 31g)
  */
 
 #include "loop/CoreCurveEditor.hpp"
 
 #include "UI/widgets/Bedienhilfe.hpp"
-#include "loop/Instrument.hpp"  // tonName
+#include "loop/Instrument.hpp"  // toneName
 
 #include <QAction>
 #include <QContextMenuEvent>
@@ -37,7 +37,7 @@ QString shortNumber(double value)
     return QString::number(value, 'g', 3);
 }
 
-/// Auf drei gueltige Stellen, wie er dasteht.
+/// To three significant digits, as it is displayed.
 double rounded3(double value)
 {
     return QString::number(value, 'g', 3).toDouble();
@@ -70,7 +70,7 @@ CoreCurveEditor::CoreCurveEditor(QWidget* parent) : QWidget(parent)
 
 void CoreCurveEditor::set(const core_models::Curve& curve, const Spec& spec)
 {
-    if (m_drag.note >= 0) return;  // es wird gezogen: der Zug gilt
+    if (m_drag.note >= 0) return;  // a drag is in progress: the drag applies
     m_curve = curve;
     m_spec = spec;
     measureRange();
@@ -174,7 +174,7 @@ void CoreCurveEditor::notify()
 {
     measureRange();
     update();
-    Q_EMIT curveChanged(core_models::Curve(m_curve));  // eine Kopie: der Empfaenger setzt die Kurve neu
+    Q_EMIT curveChanged(core_models::Curve(m_curve));  // a copy: the receiver sets the curve anew
 }
 
 bool CoreCurveEditor::insertPoint(int note, double value)
@@ -256,7 +256,7 @@ void CoreCurveEditor::mouseMoveEvent(QMouseEvent* event)
     place->value = value;
     if (!m_drag.own && !(event->modifiers() & Qt::ShiftModifier))
     {
-        // bis neben die Nachbarn: die Reihenfolge der Punkte bleibt
+        // up to next to the neighbours: the order of the points stays
         const int from = place == list.begin() ? m_spec.noteMin : std::max(m_spec.noteMin, std::prev(place)->note + 1);
         const int to = std::next(place) == list.end() ? m_spec.noteMax : std::min(m_spec.noteMax, std::next(place)->note - 1);
         if (from <= to) place->note = std::clamp(noteAn(event->position().x()), from, to);
@@ -322,7 +322,7 @@ void CoreCurveEditor::paintEvent(QPaintEvent* /*event*/)
     const QRectF f = field();
     const QColor weak = palette().color(QPalette::PlaceholderText);
     p.fillRect(f, palette().color(QPalette::Base));
-    // --- je Oktave eine Linie am C, links drei Werte
+    // --- one line per octave at the C, three values on the left
     p.setFont(font());
     for (int note = m_spec.noteMin; note <= m_spec.noteMax; ++note)
     {
@@ -341,7 +341,7 @@ void CoreCurveEditor::paintEvent(QPaintEvent* /*event*/)
         p.setPen(weak);
         p.drawText(QRectF(0.0, y - 8.0, kLeft - 5.0, 16.0), Qt::AlignRight | Qt::AlignVCenter, shortNumber(valueAtPlace(y)));
     }
-    // --- die zweite Kurve (CK2 a): blass, zwischen ihrem kleinsten und groessten Wert ueber acht Zehntel der Hoehe
+    // --- the second curve (CK2 a): pale, between its smallest and largest value over eight tenths of the height
     if (!m_comparison.points.empty())
     {
         std::vector<double> values;
@@ -368,7 +368,7 @@ void CoreCurveEditor::paintEvent(QPaintEvent* /*event*/)
         p.drawText(f.adjusted(6.0, 3.0, -6.0, 0.0), Qt::AlignLeft | Qt::AlignTop, tr("Dashed: %1 (own scale)").arg(m_comparisonTitle));
     }
     if (m_curve.points.empty()) return;
-    // --- die Kurve ohne die eigenen Werte, die Punkte, die eigenen Werte als Rauten
+    // --- the curve without the own values, the points, the own values as diamonds
     core_models::Curve without = m_curve;
     without.deviations.clear();
     QPainterPath path;
@@ -397,7 +397,7 @@ void CoreCurveEditor::paintEvent(QPaintEvent* /*event*/)
         p.drawPolygon(QPolygonF({o + QPointF(0, -6), o + QPointF(6, 0), o + QPointF(0, 6), o + QPointF(-6, 0)}));
     }
     p.restore();
-    // --- die Taste unter dem Zeiger mit ihrem Wert
+    // --- the key under the cursor with its value
     const int note = m_drag.note >= 0 ? m_drag.note : m_cursor;
     if (note >= 0)
     {

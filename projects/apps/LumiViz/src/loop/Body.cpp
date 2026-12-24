@@ -1,6 +1,6 @@
 /**
- * @file Koerper.cpp
- * @brief Die Datei `.lvinstbody` (Stufe 31c-5d, BM3 a)
+ * @file Body.cpp
+ * @brief The file `.lvinstbody` (stage 31c-5d, BM3 a)
  */
 
 #include "loop/Body.hpp"
@@ -93,12 +93,12 @@ QJsonObject alsJson(const Body& k)
             {QStringLiteral("f"), m.frequencyHz},
             {QStringLiteral("eta"), m.lossFactor},
             {QStringLiteral("airShare"), m.airShare},
-            {QStringLiteral("springShare"), m.springShare},  // KQ53 a (Fassung 6): immer geschrieben
-            {QStringLiteral("tubeShare"), m.tubeShare},     // KQ59 a, KQ63 a (Fassung 7): immer geschrieben
-            {QStringLiteral("airLoss"), m.airLoss},      // KQ71 a (Fassung 8): immer geschrieben
+            {QStringLiteral("springShare"), m.springShare},  // KQ53 a (version 6): always written
+            {QStringLiteral("tubeShare"), m.tubeShare},     // KQ59 a, KQ63 a (version 7): always written
+            {QStringLiteral("airLoss"), m.airLoss},      // KQ71 a (version 8): always written
             {QStringLiteral("materialShares"), numbersToJson(m.materialShare)},
             {QStringLiteral("bridge"), numbersToJson(m.atBridgePoint)},
-            {QStringLiteral("bridgeAngle"), m.bridgeAngleDegrees},  // KQ35-2 a (Fassung 5): immer geschrieben
+            {QStringLiteral("bridgeAngle"), m.bridgeAngleDegrees},  // KQ35-2 a (version 5): always written
             {QStringLiteral("radiation"), complexToJson(m.radiation)},
         });
     }
@@ -126,7 +126,7 @@ QJsonObject alsJson(const Body& k)
                               "moves the bridge, degrees from the normal of the plate (0 for a body from a plan); "
                               "radiation: complex pressure per modal acceleration at the listening point, sqrt(kg)/m^2 "
                               "(Rayleigh, baffled plate)")},
-        // KQ25 a (Fassung 4): woraus der Koerper stammt — beides immer geschrieben
+        // KQ25 a (version 4): where the body comes from — both always written
         {QStringLiteral("origin"), k.origin == body::Origin::Measurement ? QStringLiteral("measurement") : QStringLiteral("plan")},
         {QStringLiteral("plan"),
          QJsonObject{{QStringLiteral("file"), text(k.buildPlan)}, {QStringLiteral("fingerprint"), text(k.buildPlanFingerprint)}}},
@@ -147,7 +147,7 @@ QJsonObject alsJson(const Body& k)
              {QStringLiteral("seconds"), r.seconds},
          }},
         {QStringLiteral("bridgePoints"), keys},
-        {QStringLiteral("bridgePointBridges"), bridges},  // GZ12 a (Fassung 9): immer geschrieben
+        {QStringLiteral("bridgePointBridges"), bridges},  // GZ12 a (version 9): always written
         {QStringLiteral("listeningPoints"), places},
         {QStringLiteral("air"),
          QJsonObject{{QStringLiteral("density"), k.air.density}, {QStringLiteral("speedOfSound"), k.air.speedOfSound}}},
@@ -157,7 +157,7 @@ QJsonObject alsJson(const Body& k)
              {QStringLiteral("a"), k.damping.a},
              {QStringLiteral("b"), k.damping.b},
              {QStringLiteral("c"), k.damping.c},
-             {QStringLiteral("source"), text(k.damping.source)},  // seit HU4-1 a aus dem Bauplan
+             {QStringLiteral("source"), text(k.damping.source)},  // since HU4-1 a from the build plan
              {QStringLiteral("perMaterial"),
               QStringLiteral("eta = law + sum over materials with lossFactor > 0 of share * (lossFactor - law); share = strain "
                              "energy of the mode in that material / total (DM1 a, S149)")},
@@ -171,7 +171,7 @@ QJsonObject alsJson(const Body& k)
              {QStringLiteral("density"), s.density},
              {QStringLiteral("rise"), s.rise},
              {QStringLiteral("bridgeSpread"), numbersToJson(s.bridgeSpread)},
-             // KQ35-2 a, KQ35-1 a (Fassung 5): beides immer geschrieben
+             // KQ35-2 a, KQ35-1 a (version 5): both always written
              {QStringLiteral("bridgeAngle"), s.bridgeAngleDegrees},
              {QStringLiteral("parallelFactor"), s.parallelShare},
              {QStringLiteral("radiation"), numbersToJson(s.listeningMagnitude)},
@@ -201,7 +201,7 @@ bool fromJson(const QJsonObject& root, Body& body, bool* tooNew)
     const QJsonObject plan = root.value(QStringLiteral("plan")).toObject();
     fresh.buildPlan = text(plan.value(QStringLiteral("file")));
     fresh.buildPlanFingerprint = text(plan.value(QStringLiteral("fingerprint")));
-    // seit Fassung 4 (KQ25 a); davor immer aus einem Bauplan. Eine unbekannte Herkunft macht die Datei unlesbar.
+    // since version 4 (KQ25 a); before that always from a build plan. An unknown origin makes the file unreadable.
     const QString origin = root.value(QStringLiteral("origin")).toString(QStringLiteral("plan"));
     if (origin == QLatin1String("measurement"))
         fresh.origin = body::Origin::Measurement;
@@ -222,7 +222,8 @@ bool fromJson(const QJsonObject& root, Body& body, bool* tooNew)
     fresh.calculation.freeQuantities = r.value(QStringLiteral("unknowns")).toInt();
     fresh.calculation.seconds = r.value(QStringLiteral("seconds")).toDouble();
     for (const QJsonValue& e : root.value(QStringLiteral("bridgePoints")).toArray()) fresh.bridgeKeys.push_back(e.toInt());
-    // seit Fassung 9 (GZ12 a); davor liegt jeder Punkt auf dem Hauptsteg. Nur 0 heisst leer — so liest sich eine alte Datei gleich
+    // since version 9 (GZ12 a); before that every point lies on the main bridge. Only 0 means empty — so an old file
+    // reads the same
     for (const QJsonValue& e : root.value(QStringLiteral("bridgePointBridges")).toArray()) fresh.bridgeIndices.push_back(e.toInt());
     if (!fresh.bridgeIndices.empty() && fresh.bridgeIndices.size() != fresh.bridgeKeys.size()) return false;
     if (std::all_of(fresh.bridgeIndices.begin(), fresh.bridgeIndices.end(), [](int s) { return s == 0; })) fresh.bridgeIndices.clear();
@@ -233,7 +234,7 @@ bool fromJson(const QJsonObject& root, Body& body, bool* tooNew)
     const QJsonObject d = root.value(QStringLiteral("damping")).toObject();
     fresh.damping = {d.value(QStringLiteral("a")).toDouble(), d.value(QStringLiteral("b")).toDouble(),
                      d.value(QStringLiteral("c")).toDouble(), text(d.value(QStringLiteral("source")))};
-    // seit Fassung 2 (DM1 a); Fassung 1 hat keine — dann leer
+    // since version 2 (DM1 a); version 1 has none — then empty
     for (const QJsonValue& e : root.value(QStringLiteral("materials")).toArray())
     {
         const QJsonObject o = e.toObject();
@@ -246,19 +247,19 @@ bool fromJson(const QJsonObject& root, Body& body, bool* tooNew)
         ModeInBody m;
         m.frequencyHz = o.value(QStringLiteral("f")).toDouble();
         m.lossFactor = o.value(QStringLiteral("eta")).toDouble();
-        m.airShare = o.value(QStringLiteral("airShare")).toDouble();  // seit Fassung 3 (F-K1 a); davor 0
-        m.springShare = o.value(QStringLiteral("springShare")).toDouble();  // seit Fassung 6 (KQ53 a); davor 0
+        m.airShare = o.value(QStringLiteral("airShare")).toDouble();  // since version 3 (F-K1 a); before that 0
+        m.springShare = o.value(QStringLiteral("springShare")).toDouble();  // since version 6 (KQ53 a); before that 0
         if (!(m.springShare >= 0.0 && m.springShare <= 1.0)) return false;
-        m.tubeShare = o.value(QStringLiteral("tubeShare")).toDouble();  // seit Fassung 7 (KQ59 a); davor 0
+        m.tubeShare = o.value(QStringLiteral("tubeShare")).toDouble();  // since version 7 (KQ59 a); before that 0
         if (!(m.tubeShare >= 0.0 && m.tubeShare <= m.airShare + 1e-12)) return false;
-        m.airLoss = o.value(QStringLiteral("airLoss")).toDouble();  // seit Fassung 8 (KQ71 a); davor 0
+        m.airLoss = o.value(QStringLiteral("airLoss")).toDouble();  // since version 8 (KQ71 a); before that 0
         if (!(m.airLoss >= 0.0)) return false;
         if (!numbersFromJson(o.value(QStringLiteral("materialShares")), m.materialShare)) return false;
         if (!numbersFromJson(o.value(QStringLiteral("bridge")), m.atBridgePoint)) return false;
-        m.bridgeAngleDegrees = o.value(QStringLiteral("bridgeAngle")).toDouble();  // seit Fassung 5 (KQ35-2 a); davor 0
+        m.bridgeAngleDegrees = o.value(QStringLiteral("bridgeAngle")).toDouble();  // since version 5 (KQ35-2 a); before that 0
         if (!(std::abs(m.bridgeAngleDegrees) <= 90.0)) return false;
         if (!complexFromJson(o.value(QStringLiteral("radiation")), m.radiation)) return false;
-        // je Mode so viele Werte, wie es Stegpunkte und Hoerorte gibt — und Werkstoffe, wenn sie Anteile traegt
+        // per mode as many values as there are bridge points and listening points — and materials, if it carries shares
         if (m.atBridgePoint.size() != fresh.bridgeKeys.size() || m.radiation.size() != fresh.listeningPoints.size()) return false;
         if (!m.materialShare.empty() && m.materialShare.size() != fresh.materialNames.size()) return false;
         fresh.modes.push_back(std::move(m));
@@ -271,7 +272,7 @@ bool fromJson(const QJsonObject& root, Body& body, bool* tooNew)
     st.rise = s.value(QStringLiteral("rise")).toDouble();
     if (!numbersFromJson(s.value(QStringLiteral("bridgeSpread")), st.bridgeSpread)) return false;
     if (!numbersFromJson(s.value(QStringLiteral("radiation")), st.listeningMagnitude)) return false;
-    // seit Fassung 5 (KQ35-2 a, KQ35-1 a); davor 0
+    // since version 5 (KQ35-2 a, KQ35-1 a); before that 0
     st.bridgeAngleDegrees = s.value(QStringLiteral("bridgeAngle")).toDouble();
     st.parallelShare = s.value(QStringLiteral("parallelFactor")).toDouble();
     if (!(st.bridgeAngleDegrees >= 0.0 && st.bridgeAngleDegrees < 90.0) || !(st.parallelShare >= 0.0)) return false;
@@ -313,7 +314,7 @@ bool loadBody(const QString& filePath, Body& body, bool* tooNew)
 
 QString measurementFingerprint(const QByteArray& content)
 {
-    // ohne Wagenruecklauf: der Abdruck haengt nicht daran, mit welchen Zeilenenden Git die Datei auscheckt
+    // without carriage returns: the fingerprint does not depend on the line endings Git checks the file out with
     QByteArray without = content;
     without.replace('\r', "");
     return QString::fromLatin1(QCryptographicHash::hash(without, QCryptographicHash::Sha256).toHex());
@@ -321,8 +322,9 @@ QString measurementFingerprint(const QByteArray& content)
 
 QString buildPlanFingerprint(const body::BuildPlan& plan)
 {
-    // Fassung 12 (GZ12 a) gibt jedem Stegpunkt nur dazu, auf welchem Steg er liegt — die Rechnung liest das nicht. Liegt alles auf
-    // dem Hauptsteg, ist der Abdruck deshalb der der Fassung 11: die Koerper aus diesen Bauplaenen gelten weiter.
+    // Version 12 (GZ12 a) only adds to every bridge point which bridge it lies on — the calculation does not read that.
+    // If everything lies on the main bridge, the fingerprint is therefore that of version 11: the bodies from these
+    // build plans remain valid.
     QJsonObject content = alsJson(plan);
     if (std::all_of(plan.bridgePoints.begin(), plan.bridgePoints.end(), [](const body::BridgePoint& s) { return s.bridge == 0; }))
     {

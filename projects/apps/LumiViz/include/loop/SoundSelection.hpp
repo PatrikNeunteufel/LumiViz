@@ -1,16 +1,16 @@
 /**
- * @file KlangAuswahl.hpp
- * @brief Loop: die Auswahl „Sound" einer Drum-Spur oder einer Rolle im Kit —
- *        dieselbe im Drum-Editor und im Fenster Kits (Stufe 11c, Schritt 2;
- *        Stufe 21c, Anmerkung Patrik zu K8 a)
+ * @file SoundSelection.hpp
+ * @brief Loop: the "Sound" selection of a drum track or of a role in the kit —
+ *        the same in the drum editor and in the Kits window (stage 11c, step 2;
+ *        stage 21c, remark by Patrik on K8 a)
  *
- * Von oben: was die Spur spielt, wenn es kein Klang der Listen ist (ihr
- * Instrument, sonst „(none)"); die Gruppen **Kit**, **Samples**, **My samples**
- * und **File**; darunter die Wege **Instrument...**, **Sample file...** und —
- * wo es eine Aufnahme gibt — **Record sample...**.
+ * From the top: what the track plays if it is not a sound of the lists (its
+ * instrument, otherwise "(none)"); the groups **Kit**, **Samples**, **My samples**
+ * and **File**; below them the paths **Instrument...**, **Sample file...** and —
+ * where there is a recording — **Record sample...**.
  *
- * Ist das Feld schmaler als der Name, endet er mit „…" und steht ganz im
- * Tooltip; die aufgeklappte Liste ist so breit wie ihr laengster Eintrag.
+ * If the field is narrower than the name, it ends with "…" and is in full in the
+ * tooltip; the opened list is as wide as its longest entry.
  */
 #pragma once
 
@@ -23,12 +23,12 @@
 namespace lumi::loop
 {
 
-// Die Eintraege, die kein Klang sind (ihr Wert in `itemData`):
-inline const QString kSoundSelectionFile = QStringLiteral("?file");              ///< „Sample file...": fragt nach einer Tondatei
-inline const QString kSoundSelectionInstrument = QStringLiteral("?instrument");   ///< „Instrument...": das Fenster Instruments
-inline const QString kSoundSelectionRecording = QStringLiteral("?record");         ///< „Record sample...": das Fenster Record sample
-inline const QString kSoundSelectionCurrent = QStringLiteral("?current");           ///< das Instrument, das gerade spielt
-inline const QString kSoundSelectionHeader = QStringLiteral("?head");               ///< eine Ueberschrift, nicht zu waehlen
+// The entries that are not a sound (their value in `itemData`):
+inline const QString kSoundSelectionFile = QStringLiteral("?file");              ///< "Sample file...": asks for an audio file
+inline const QString kSoundSelectionInstrument = QStringLiteral("?instrument");   ///< "Instrument...": the Instruments window
+inline const QString kSoundSelectionRecording = QStringLiteral("?record");         ///< "Record sample...": the Record sample window
+inline const QString kSoundSelectionCurrent = QStringLiteral("?current");           ///< the instrument that is playing right now
+inline const QString kSoundSelectionHeader = QStringLiteral("?head");               ///< a heading, not selectable
 
 class SoundSelection : public QComboBox
 {
@@ -37,17 +37,17 @@ class SoundSelection : public QComboBox
 public:
     explicit SoundSelection(QWidget* parent = nullptr);
 
-    /// Die Auswahl fuer diese Spur fuellen; gewaehlt ist, was sie spielt.
-    /// `kitKlaenge` als `kit:<Name>`, `eigene` und `bibliothek` wie
-    /// `eigeneSamples` und `bibliotheksKlaenge` — einmal gelesen, fuer alle
-    /// Auswahlen eines Fensters. `mitAufnahme` = „Record sample..." anbieten.
+    /// Fill the selection for this track; selected is what it plays.
+    /// `kitSounds` as `kit:<Name>`, `own` and `library` like
+    /// `ownSamples` and `librarySounds` — read once, for all
+    /// selections of a window. `withRecording` = offer "Record sample...".
     void fill(const Track& lane, const QStringList& kitSounds, const QStringList& own, const QStringList& library,
                 bool withRecording);
-    /// Was die Auswahl anbietet, von oben nach unten: je Klang seine Nennung,
-    /// die Ueberschriften als `[Kit]`, `[My samples]`, die Wege bei ihrem Text,
-    /// ein Instrument als `instrument:<Nennung>`. Trennlinien fehlen.
+    /// What the selection offers, from top to bottom: per sound its reference,
+    /// the headings as `[Kit]`, `[My samples]`, the paths by their text,
+    /// an instrument as `instrument:<Ref>`. Separators are left out.
     [[nodiscard]] QStringList rows() const;
-    /// Der Text im geschlossenen Feld, wie er dasteht (gekuerzt mit „…").
+    /// The text in the closed field as displayed (shortened with "…").
     [[nodiscard]] QString visibleText() const;
 
 protected:
@@ -55,7 +55,7 @@ protected:
     void showPopup() override;
 
 private:
-    QString m_instrument;  ///< das Instrument der gefuellten Spur; leer = keins
+    QString m_instrument;  ///< the instrument of the filled track; empty = none
 };
 
 }  // namespace lumi::loop

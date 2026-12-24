@@ -1,10 +1,10 @@
 /**
  * @file Tempo.cpp
- * @brief Loop: die Tempo-Spur und die Tempoachse Schritt <-> Zeit (SPT-3, TP1-1 a)
+ * @brief Loop: the tempo lane and the tempo map step <-> time (SPT-3, TP1-1 a)
  */
 #include "loop/Tempo.hpp"
 
-#include "loop/TimeLane.hpp"  // kZeitspurPunkteMax
+#include "loop/TimeLane.hpp"  // kTimeLanePointsMax
 
 #include <QJsonObject>
 
@@ -17,8 +17,8 @@ namespace lumi::loop
 namespace
 {
 
-/// Unter diesem |w^q - 1| gilt eine Rampe als gleiches Tempo (linear) — die geschlossene
-/// Form teilt sonst durch fast 0.
+/// Below this |w^q - 1| a ramp counts as constant tempo (linear) — otherwise the closed
+/// form divides by almost 0.
 constexpr double kSameTempo = 1e-12;
 
 }  // namespace
@@ -35,7 +35,7 @@ bool sanitizeTempo(std::vector<TempoPoint>& points, double bpmMin, double bpmMax
     }
     std::stable_sort(points.begin(), points.end(),
                      [](const TempoPoint& a, const TempoPoint& b) { return a.position < b.position; });
-    // je Stelle der erste und der letzte Punkt (SV2 a); gleiche Werte werden einer
+    // per position the first and the last point (SV2 a); equal values become one
     std::vector<TempoPoint> fresh;
     for (std::size_t i = 0; i < points.size();)
     {
@@ -43,7 +43,7 @@ bool sanitizeTempo(std::vector<TempoPoint>& points, double bpmMin, double bpmMax
         while (j + 1 < points.size() && points[j + 1].position == points[i].position) ++j;
         fresh.push_back(points[i]);
         if (j > i && points[j].bpm != points[i].bpm) fresh.push_back(points[j]);
-        else if (j > i) fresh.back().q = points[j].q;  // die Rampe von hier nimmt das q des letzten
+        else if (j > i) fresh.back().q = points[j].q;  // the ramp from here takes the q of the last one
         i = j + 1;
     }
     if (fresh.size() > static_cast<std::size_t>(kTimeLanePointsMax)) fresh.resize(static_cast<std::size_t>(kTimeLanePointsMax));
@@ -85,12 +85,12 @@ TempoMap::TempoMap(double bpm, int stepsPerBeat, std::vector<TempoPoint> points)
 {
     m_valid = bpm > 0.0 && stepsPerBeat > 0;
     if (!m_valid) return;
-    // genau der Ausdruck bis Fassung 19 (Pedalplan, Saitenplan, Panel)
+    // exactly the expression used up to version 19 (pedal plan, string plan, panel)
     m_stepMs = 60000.0 / bpm / stepsPerBeat;
     if (points.empty()) return;
 
-    // Stuecke: vor dem ersten Punkt die Vorgabe, je Paar verschiedener Stellen eine Rampe,
-    // nach dem letzten Punkt dessen Tempo; ein Sprung (zwei Punkte an einer Stelle) gibt kein Stueck
+    // Pieces: before the first point the default, a ramp for each pair of different positions,
+    // after the last point its tempo; a jump (two points at one position) gives no piece
     if (points.front().position > 0.0) m_pieces.push_back(Piece{0.0, 0.0, 0.0, bpm, bpm, kDefaultTempoQ});
     for (std::size_t i = 0; i < points.size(); ++i)
     {
@@ -98,7 +98,7 @@ TempoMap::TempoMap(double bpm, int stepsPerBeat, std::vector<TempoPoint> points)
         if (i + 1 < points.size())
         {
             const TempoPoint& n = points[i + 1];
-            if (n.position <= p.position) continue;  // Sprung: es gilt der zweite
+            if (n.position <= p.position) continue;  // Jump: the second applies
             m_pieces.push_back(Piece{p.position, n.position, 0.0, p.bpm, n.bpm, p.q});
         }
         else
@@ -110,7 +110,7 @@ TempoMap::TempoMap(double bpm, int stepsPerBeat, std::vector<TempoPoint> points)
 
 const TempoMap::Piece* TempoMap::segmentAt(double step) const
 {
-    // das letzte Stueck, das an oder vor der Stelle beginnt; davor das erste
+    // the last piece that starts at or before the position; before that the first
     auto it = std::upper_bound(m_pieces.begin(), m_pieces.end(), step,
                                [](double s, const Piece& st) { return s < st.from; });
     if (it == m_pieces.begin()) return &m_pieces.front();
@@ -119,7 +119,7 @@ const TempoMap::Piece* TempoMap::segmentAt(double step) const
 
 double TempoMap::msInPiece(const Piece& s, double step) const
 {
-    const double c = 60000.0 / (s.startBpm * m_stepsPerBeat);  // ms je Schritt am Anfang
+    const double c = 60000.0 / (s.startBpm * m_stepsPerBeat);  // ms per step at the start
     const double dx = step - s.from;
     const double length = s.to - s.from;
     if (s.startBpm == s.endBpm || length <= 0.0 || dx <= 0.0) return s.ms + dx * c;
@@ -136,8 +136,8 @@ double TempoMap::msInPiece(const Piece& s, double step) const
         const double p = 1.0 - 1.0 / s.q;
         t = c * length * (std::pow(1.0 + k * u, p) - 1.0) / (k * p);
     }
-    // ueber das Ende hinaus: mit dem Endtempo weiter (beim Aufbau der Stuecke, sonst endet eine
-    // Rampe am naechsten Punkt)
+    // beyond the end: continue with the end tempo (while building the pieces; otherwise a
+    // ramp ends at the next point)
     if (dx > length) t += (dx - length) * 60000.0 / (s.endBpm * m_stepsPerBeat);
     return s.ms + t;
 }
@@ -180,7 +180,7 @@ double TempoMap::stepAtMs(double ms) const
 {
     if (!m_valid) return 0.0;
     if (fixed()) return ms / m_stepMs;
-    // das letzte Stueck, das zu dieser Zeit schon begonnen hat
+    // the last piece that has already started at this time
     auto it = std::upper_bound(m_pieces.begin(), m_pieces.end(), ms,
                                [](double t, const Piece& st) { return t < st.ms; });
     const Piece& s = it == m_pieces.begin() ? m_pieces.front() : *(it - 1);
@@ -190,7 +190,7 @@ double TempoMap::stepAtMs(double ms) const
     if (s.startBpm == s.endBpm || length <= 0.0 || dt <= 0.0) return s.from + dt / c;
     const double w = s.endBpm / s.startBpm;
     const double k = std::pow(w, s.q) - 1.0;
-    const double r = dt / (c * length);  // Zeit relativ zur Rampe bei Anfangstempo
+    const double r = dt / (c * length);  // Time relative to the ramp at the start tempo
     double u = 0.0;
     if (std::abs(k) < kSameTempo)
         u = r;
@@ -202,7 +202,7 @@ double TempoMap::stepAtMs(double ms) const
         u = (std::pow(1.0 + r * k * p, 1.0 / p) - 1.0) / k;
     }
     if (u <= 1.0) return s.from + u * length;
-    // hinter dem Ende der Rampe (nur am letzten Stueck nicht moeglich): mit dem Endtempo weiter
+    // after the end of the ramp (impossible only on the last piece): continue with the end tempo
     const double end = msInPiece(s, s.to);
     return s.to + (ms - end) * s.endBpm * m_stepsPerBeat / 60000.0;
 }
@@ -210,7 +210,7 @@ double TempoMap::stepAtMs(double ms) const
 double TempoMap::frameAt(double step, int rate) const
 {
     if (!m_valid || rate <= 0) return 0.0;
-    // fest genau der Ausdruck des Rechenkerns bis Fassung 19
+    // when fixed, exactly the expression of the compute core up to version 19
     if (fixed()) return step * (rate * 60.0 / m_bpm / m_stepsPerBeat);
     return msAt(step) * rate / 1000.0;
 }
@@ -229,8 +229,8 @@ TempoExcerpt tempoExcerpt(const std::vector<TempoPoint>& points, double bpm, int
     const TempoMap tempoMap(bpm, stepsPerBeat, points);
     TempoExcerpt out;
     out.bpm = tempoMap.bpmAt(from);
-    // die Rampe, die an `x` laeuft: ihr Anfang vor oder (mit `anDerStelle`) an `x`, ihr Ende danach;
-    // ihr q, -1 = keine
+    // the ramp running at `x`: its start before or (with `atPosition`) at `x`, its end after it;
+    // its q, -1 = none
     const auto rampAt = [&](double x, bool atPosition) {
         for (std::size_t i = 0; i + 1 < points.size(); ++i)
         {
@@ -240,7 +240,7 @@ TempoExcerpt tempoExcerpt(const std::vector<TempoPoint>& points, double bpm, int
         return -1;
     };
     if (const int q = rampAt(from, true); q > 0) out.points.push_back(TempoPoint{0.0, out.bpm, q});
-    // die Punkte danach bis zum Ende — auch einer genau am Ende: dort endet eine Rampe
+    // the points after it up to the end — including one exactly at the end: a ramp ends there
     for (const TempoPoint& p : points)
         if (p.position > from && p.position <= to) out.points.push_back(TempoPoint{p.position - from, p.bpm, p.q});
     if (const int q = rampAt(to, false); to > from && q > 0) out.points.push_back(TempoPoint{to - from, tempoMap.bpmAt(to), q});
@@ -257,12 +257,12 @@ std::vector<TempoPoint> tempoForPasses(const std::vector<TempoPoint>& points, do
     for (int r = 1; r < times; ++r)
     {
         const double seam = r * pass;
-        // die Naht: vom Tempo am Ende auf das am Anfang (ohne die beiden Punkte liefe eine Rampe hinueber)
+        // the seam: from the tempo at the end to the one at the start (without the two points a ramp would run across)
         all.push_back(TempoPoint{seam, atEnd, kDefaultTempoQ});
         all.push_back(TempoPoint{seam, single.bpm, kDefaultTempoQ});
         for (const TempoPoint& p : single.points) all.push_back(TempoPoint{seam + p.position, p.bpm, p.q});
     }
-    // je Stelle der erste und der letzte (an der Naht: Ende und der Punkt des Anfangs)
+    // per position the first and the last (at the seam: the end and the point of the start)
     sanitizeTempo(all, 0.0, 1e300);
     return all;
 }

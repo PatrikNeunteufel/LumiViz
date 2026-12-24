@@ -1,6 +1,6 @@
 /**
- * @file ExportFenster.cpp
- * @brief Loop: das Fenster *Export audio* (Stufe 30c)
+ * @file ExportWindow.cpp
+ * @brief Loop: the *Export audio* window (stage 30c)
  */
 
 #include "loop/ExportWindow.hpp"
@@ -38,7 +38,7 @@ constexpr char kFormat[] = "loop/exportFormat";
 constexpr char kFolder[] = "loop/exportFolder";
 constexpr char kEnd[] = "loop/exportEnding";
 constexpr char kPasses[] = "loop/exportPasses";
-/// Die Warnfarbe wie im Dialog Match loudness (LautheitsDialog) und im Feld Zeit des Composers.
+/// The warning color as in the Match loudness dialog (LoudnessDialog) and in the Composer's time field.
 constexpr char kWarningColor[] = "color: #d8b400;";
 
 std::function<void(const QString&)>& folderRevealer()
@@ -90,7 +90,7 @@ ExportWindow::ExportWindow(ExportRequest initialRequest, QString loopName, QStri
 
 ExportWindow::~ExportWindow()
 {
-    m_job.reset();  // bricht ab und wartet, bevor die Felder gehen
+    m_job.reset();  // cancels and waits before the fields go away
 }
 
 void ExportWindow::setFolderRevealerForTests(std::function<void(const QString&)> pointer)
@@ -129,7 +129,7 @@ void ExportWindow::build()
     m_contained->setWordWrap(true);
     form->addRow(tr("Contains:"), m_contained);
 
-    // die Datei: Vorschlag im gemerkten Ordner
+    // the file: suggestion in the remembered folder
     QSettings settings;
     QString folder = settings.value(QLatin1String(kFolder)).toString();
     if (folder.isEmpty() || !QFileInfo(folder).isDir()) folder = QStandardPaths::writableLocation(QStandardPaths::MusicLocation);
@@ -147,7 +147,7 @@ void ExportWindow::build()
     connect(m_select, &QPushButton::clicked, this, [this] { selectFile(); });
     connect(m_file, &QLineEdit::textChanged, this, [this] { checkFile(); });
 
-    // das Format (WX2 a): 32-bit float vorgewaehlt, die letzte Wahl gemerkt
+    // the format (WX2 a): 32-bit float preselected, the last choice remembered
     auto* formats = new QWidget(m_selection);
     auto* formatLayout = new QVBoxLayout(formats);
     formatLayout->setContentsMargins(0, 0, 0, 0);
@@ -170,7 +170,7 @@ void ExportWindow::build()
     (format == QLatin1String("pcm24") ? m_pcm24 : format == QLatin1String("pcm16") ? m_pcm16 : m_float)->setChecked(true);
     form->addRow(tr("Format:"), formats);
 
-    // beim ganzen Loop: Ending und Passes (WX9 a)
+    // for the whole loop: Ending and Passes (WX9 a)
     if (m_template.art == ExportArt::Loop)
     {
         auto* ends = new QWidget(m_selection);
@@ -199,7 +199,7 @@ void ExportWindow::build()
     }
     outer->addWidget(m_selection);
 
-    // Fortschritt, Ergebnis, Warnung
+    // progress, result, warning
     m_progressBar = new QProgressBar(this);
     m_progressBar->setObjectName(QStringLiteral("exportProgress"));
     m_progressBar->setRange(0, 100);
@@ -305,7 +305,7 @@ void ExportWindow::remember() const
 
 bool ExportWindow::start()
 {
-    // solange ein Auftrag da ist — laufend oder noch nicht gezeigt —, beginnt kein zweiter
+    // as long as a job exists — running or not yet shown — no second one starts
     if (m_job != nullptr || m_file->text().trimmed().isEmpty()) return false;
     const ExportRequest request = requestNow();
     m_file->setText(QDir::toNativeSeparators(request.file));
@@ -403,7 +403,7 @@ void ExportWindow::reject()
 {
     if (running())
     {
-        // Cancel waehrend des Exports bricht ab — das Fenster bleibt
+        // Cancel during the export cancels it — the window stays
         m_job->abort();
         return;
     }

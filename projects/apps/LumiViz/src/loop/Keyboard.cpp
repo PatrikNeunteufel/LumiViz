@@ -1,6 +1,6 @@
 /**
- * @file Tastatur.cpp
- * @brief Loop: der Block *Keyboard* (bis S175 in `src/loop/HammerSaite.cpp`)
+ * @file Keyboard.cpp
+ * @brief Loop: the *Keyboard* block (until S175 in `src/loop/HammerString.cpp`)
  */
 #include "loop/Keyboard.hpp"
 
@@ -67,13 +67,13 @@ void sanitizeKeyboard(Keyboard& t)
 
 QJsonObject keyboardToJson(const Keyboard& t)
 {
-    // KL4 a (Fassung 24): ohne `range` — den Umfang traegt die Tafel des Kerns
+    // KL4 a (version 24): without `range` — the table of the core carries the key range
     return QJsonObject{{QStringLiteral("pedals"), QJsonObject{{QStringLiteral("left"), pedalName(t.left)},
                                                               {QStringLiteral("middle"), pedalName(t.center)},
                                                               {QStringLiteral("right"), pedalName(t.right)}}},
-                       // seit Fassung 21 (FU2 a, aus IC F-2 a), immer geschrieben
+                       // since version 21 (FU2 a, from IC F-2 a), always written
                        {QStringLiteral("bassSustainBelow"), t.bassSustainTo},
-                       // seit Fassung 25 (GR2 a), immer geschrieben
+                       // since version 25 (GR2 a), always written
                        {QStringLiteral("noises"), noisesName(t.noises)}};
 }
 
@@ -82,7 +82,7 @@ Keyboard keyboardFromJson(const QJsonObject& o)
     Keyboard t;
     t.bassSustainTo = o.value(QStringLiteral("bassSustainBelow")).toInt(t.bassSustainTo);
     const QJsonObject pedals = o.value(QStringLiteral("pedals")).toObject();
-    // fehlt der Eintrag eines Platzes, gilt die Vorgabe; ein unbekannter heisst keins
+    // if the entry of a slot is missing, the default applies; an unknown one means none
     const auto pedal = [&pedals](const char* slot, PedalArt defaultValue) {
         const QJsonValue value = pedals.value(QLatin1String(slot));
         return value.isString() ? pedalFromName(value.toString()) : defaultValue;

@@ -1,10 +1,10 @@
 /**
- * @file SampleFrage.hpp
- * @brief Loop: die Rueckfrage zu einer gewaehlten Tondatei — kopieren oder am
- *        Ort lassen (docs/audio/Loop_Konzept.md §4h, Entscheid S2 a)
+ * @file SamplePrompt.hpp
+ * @brief Loop: the prompt for a chosen audio file — copy it or leave it
+ *        in place (docs/audio/Loop_Konzept.md §4h, decision S2 a)
  *
- * Gestellt im Instrument-Creator („File...") und im Drum-Editor („Sample
- * file..."). Die gemerkte Wahl steht in `Sample.hpp` (`sampleKopieWahl`).
+ * Asked in the Instrument Creator ("File...") and in the drum editor ("Sample
+ * file..."). The remembered choice is in `Sample.hpp` (`sampleCopyChoice`).
  */
 #pragma once
 
@@ -17,12 +17,12 @@ class QWidget;
 namespace lumi::loop
 {
 
-/// Was mit der Tondatei `pfad` geschieht: `Kopieren` oder `AmOrt` — oder
-/// `Fragen`, wenn der Dialog abgebrochen wurde. Gefragt wird nur, solange
-/// keine Wahl gemerkt ist; eine Datei, die schon bei den eigenen Samples
-/// liegt, gilt ohne Frage als kopiert. `ohneKopie` ist der Satz vor dem Pfad
-/// („Without a copy the instrument names the file at"), `objektName` der Name
-/// des Dialogs.
+/// What happens to the audio file `filePath`: `Copy` or `InPlace` — or
+/// `Ask` if the dialog was cancelled. The user is asked only as long as
+/// no choice is remembered; a file that is already among the user samples
+/// counts as copied without asking. `withoutCopy` is the sentence before the path
+/// ("Without a copy the instrument names the file at"), `targetObjectName` the name
+/// of the dialog.
 [[nodiscard]] SampleCopy selectSampleCopy(QWidget* parent, const QString& filePath, const QString& withoutCopy,
                                             const QString& targetObjectName);
 

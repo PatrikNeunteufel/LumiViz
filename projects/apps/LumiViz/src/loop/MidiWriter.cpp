@@ -1,6 +1,6 @@
 /**
- * @file MidiSchreiben.cpp
- * @brief Loop: eine Standard-MIDI-Datei schreiben (Stufe 35f)
+ * @file MidiWriter.cpp
+ * @brief Loop: write a standard MIDI file (stage 35f)
  */
 #include "loop/MidiWriter.hpp"
 
@@ -17,7 +17,7 @@ namespace lumi::loop::midi
 namespace
 {
 
-/// Die Folge zu einer Zeit (siehe Kopf).
+/// The sequence at one time (see header).
 enum Rank : int
 {
     kMeta = 0,
@@ -42,10 +42,10 @@ void large(std::string& target, std::uint32_t value, int length)
     for (int i = length - 1; i >= 0; --i) target += static_cast<char>((value >> (8 * i)) & 0xFF);
 }
 
-/// Eine Zahl veraenderlicher Laenge.
+/// A number of variable length.
 void length(std::string& target, std::uint64_t value)
 {
-    value = std::min<std::uint64_t>(value, 0x0FFFFFFF);  // die Norm traegt hoechstens vier Bytes
+    value = std::min<std::uint64_t>(value, 0x0FFFFFFF);  // the standard carries at most four bytes
     std::string part(1, static_cast<char>(value & 0x7F));
     for (value >>= 7; value > 0; value >>= 7) part.insert(part.begin(), static_cast<char>((value & 0x7F) | 0x80));
     target += part;
@@ -65,7 +65,7 @@ std::string channelMessage(int status, int channel, int a, int b, bool two = tru
     return out;
 }
 
-/// Eine Spur als Block `MTrk`.
+/// A track as an `MTrk` block.
 std::string trackBlock(std::vector<MidiEvent> events)
 {
     std::stable_sort(events.begin(), events.end(), [](const MidiEvent& x, const MidiEvent& y)
@@ -99,7 +99,7 @@ std::string writeMidi(const MidiFile& file)
         list.push_back({std::max<std::int64_t>(0, tick), rank, list.size(), std::move(bytes)});
     };
 
-    // Kopf jeder Spur: Name, Texte, Ausgang
+    // header of every track: name, texts, port
     for (int lane = 0; lane < lanes; ++lane)
     {
         std::string name = lane == 0 ? file.title : std::string();
@@ -123,7 +123,7 @@ std::string writeMidi(const MidiFile& file)
         if (port != 0) add(lane, 0, kMeta, meta(0x21, std::string(1, static_cast<char>(port & 0x7F))));
     }
 
-    // Tempo und Taktart in Spur 0
+    // tempo and time signature in track 0
     for (const MidiTempo& t : file.tempo)
     {
         if (t.bpm <= 0.0) continue;
@@ -141,7 +141,7 @@ std::string writeMidi(const MidiFile& file)
         add(0, t.tick, kConductor, meta(0x58, values));
     }
 
-    // Noten je Stimme
+    // notes per voice
     for (const MidiVoice& s : file.voices)
         for (const MidiNote& n : s.notes)
         {
@@ -149,7 +149,7 @@ std::string writeMidi(const MidiFile& file)
             add(s.track, std::max(n.end, n.start), kNoteOff, channelMessage(0x80, s.channel, n.height, 0));
         }
 
-    // Regler, Pitch Bend, Programme in der Spur der ersten Stimme des Kanals
+    // controllers, pitch bend, programs in the track of the first voice of the channel
     for (const MidiChannel& k : file.channels)
     {
         int lane = 0;

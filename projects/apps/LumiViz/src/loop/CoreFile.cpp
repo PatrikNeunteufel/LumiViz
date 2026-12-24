@@ -1,6 +1,6 @@
 /**
- * @file KernDatei.cpp
- * @brief Loop: `coreParams` nach der Tafel (34d, IK2-4 a)
+ * @file CoreFile.cpp
+ * @brief Loop: `coreParams` according to the parameter table (34d, IK2-4 a)
  */
 #include "loop/CoreFile.hpp"
 
@@ -73,7 +73,7 @@ QJsonValue valueToJson(const core_models::ParameterSpec& a, const core_models::V
         }
         break;
     }
-    return QJsonValue();  // eine Art, die nicht passt: null — beim Lesen fehlt der Wert dann
+    return QJsonValue();  // a kind that does not match: null — on reading the value is then missing
 }
 
 bool valueFromJson(const core_models::ParameterSpec& a, const QJsonValue& v, core_models::Value& w)
@@ -133,7 +133,8 @@ core_models::Values specsFromJson(const std::vector<core_models::ParameterSpec>&
         core_models::Value w;
         if (valueFromJson(a, v, w)) values.fields.emplace_back(a.name, std::move(w));
     }
-    // was die Tafel nicht kennt, wird mitgelesen — `richteWerte` meldet es (als Zahl, damit der Name erhalten bleibt)
+    // what the parameter table does not know is read as well — `sanitizeValues` reports it (as a number, so that the
+    // name is kept)
     for (auto it = o.begin(); it != o.end(); ++it)
     {
         const std::string name = it.key().toStdString();
@@ -143,7 +144,7 @@ core_models::Values specsFromJson(const std::vector<core_models::ParameterSpec>&
     return values;
 }
 
-/// WZ1 a: die Schluessel der Quellen, immer geschrieben (auch leer)
+/// WZ1 a: the keys of the sources, always written (even if empty)
 QJsonArray keysToJson(const std::vector<std::string>& sources)
 {
     QJsonArray a;

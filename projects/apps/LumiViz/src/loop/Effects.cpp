@@ -1,6 +1,6 @@
 /**
- * @file Effekte.cpp
- * @brief Loop: die Effekte am Clip als Rechenbausteine
+ * @file Effects.cpp
+ * @brief Loop: the effects on the clip as processing units
  */
 
 #include "loop/Effects.hpp"
@@ -16,15 +16,15 @@ namespace
 {
 
 constexpr double kPi = 3.14159265358979323846;
-/// Unter diesem Betrag gilt ein Nachklang als verklungen (60 dB).
+/// Below this magnitude a tail counts as died away (60 dB).
 constexpr double kDecayed = 0.001;
 
-/// Sehr kleine Werte in den Rueckfuehrungen bremsen den Prozessor aus
-/// (Denormale); ein Wert weit unter der Hoerschwelle haelt sie fern.
+/// Very small values in the feedback paths slow down the processor
+/// (denormals); a value far below the hearing threshold keeps them away.
 constexpr float kTiny = 1.0e-18f;
 
-/// Der Beiwert eines Tiefpasses erster Ordnung fuer eine Grenzfrequenz:
-/// `y += beiwert * (x - y)`.
+/// The coefficient of a first-order low-pass for a cutoff frequency:
+/// `y += coefficient * (x - y)`.
 float lowPassCoefficient(double hertz, int rate)
 {
     if (rate <= 0) return 1.0f;
@@ -32,13 +32,13 @@ float lowPassCoefficient(double hertz, int rate)
     return static_cast<float>(std::clamp(coefficient, 0.0, 1.0));
 }
 
-// Die Laengen von Freeverb, fuer 44100 Hz; rechts um `kSpreizung` laenger.
+// The lengths of Freeverb, for 44100 Hz; on the right longer by `kSpread`.
 constexpr int kCombLengths[] = {1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617};
 constexpr int kAllpassLengths[] = {556, 441, 341, 225};
 constexpr int kSpread = 23;
 constexpr float kAllpassFeedback = 0.5f;
-/// Acht Kaemme addieren sich: die Eingabe kommt so leise hinein, dass der
-/// Hall bei vollem Mix in der Groessenordnung der Eingabe bleibt.
+/// Eight combs add up: the input goes in so softly that the reverb at full mix
+/// stays in the order of magnitude of the input.
 constexpr float kReverbInput = 0.015f;
 constexpr float kReverbOutput = 3.0f;
 
@@ -46,14 +46,14 @@ constexpr float kReverbOutput = 3.0f;
 
 double tailSeconds(const ClipEffects& effects, double bpm)
 {
-    // jeder Baustein, der nachklingt, haengt seinen Nachklang an den davor
+    // every effect block that rings on appends its tail to the one before it
     double seconds = 0.0;
     for (const ClipEffectBlock& effectBlock : effects.series)
     {
         if (const auto* echo = std::get_if<ClipEcho>(&effectBlock); echo != nullptr && echo->an && bpm > 0.0)
         {
             const double time = echoBeats(echo->time) * 60.0 / bpm;
-            // so viele Wiederholungen, bis feedback^n unter 60 dB liegt
+            // as many repeats as it takes until feedback^n lies below 60 dB
             const double feedback = std::clamp(echo->feedback, 0.0, kEchoFeedbackMax);
             const double repeats =
                 feedback > 0.0 ? std::ceil(std::log(kDecayed) / std::log(feedback)) : 0.0;
@@ -63,7 +63,7 @@ double tailSeconds(const ClipEffects& effects, double bpm)
             seconds += hall->seconds;
         else if (const auto* filter = std::get_if<ClipFilter>(&effectBlock); filter != nullptr && filter->an)
         {
-            // ein Filter mit Resonanz schwingt nach: um 60 dB gefallen nach ln(1000) * Guete / (pi * Grenze)
+            // a filter with resonance rings: fallen by 60 dB after ln(1000) * Q / (pi * cutoff)
             const double qFactor = 0.70710678118654752 * std::exp2(4.0 * std::clamp(filter->resonance, 0.0, 1.0));
             seconds += std::log(1.0 / kDecayed) * qFactor / (kPi * std::clamp(filter->hz, kClipFilterHzMin, kClipFilterHzMax));
         }
@@ -78,7 +78,7 @@ void FilterEffect::setUp(const ClipFilter& values, int rate)
     m_an = values.an && rate > 0;
     clear();
     if (!m_an) return;
-    // die Formeln des Filters einer Schicht (Instrument.cpp), mit fester Grenze
+    // the formulas of the filter of a layer (Instrument.cpp), with a fixed cutoff
     constexpr double kNeutralQFactor = 0.70710678118654752;
     const double resonance = std::isfinite(values.resonance) ? std::clamp(values.resonance, 0.0, 1.0) : 0.0;
     const double qFactor = kNeutralQFactor * std::exp2(4.0 * resonance);
@@ -139,15 +139,15 @@ void FilterEffect::compute(float* stereo, int frames)
     }
 }
 
-// --- Verzerrer ---
+// --- Distortion ---
 
 void Distortion::setUp(const ClipDistortion& values, int rate)
 {
     m_an = values.an && values.mix > 0.0 && values.drive > 0.0;
-    // dieselbe Kennlinie wie Drive je Schicht im Instrument (§4f)
+    // the same characteristic curve as Drive per layer in the instrument (§4f)
     m_strength = static_cast<float>(8.0 * values.drive);
     m_norm = m_strength > 0.0f ? 1.0f / std::tanh(m_strength) : 1.0f;
-    // Tone 0 = 800 Hz, 1 = 18 kHz, dazwischen gleichmaessig in Oktaven
+    // Tone 0 = 800 Hz, 1 = 18 kHz, in between evenly in octaves
     m_low = lowPassCoefficient(800.0 * std::pow(18000.0 / 800.0, values.tone), rate);
     m_mix = static_cast<float>(values.mix);
     clear();
@@ -182,7 +182,7 @@ void EchoEffect::setUp(const ClipEcho& values, int rate, double bpm, double slow
     m_sliding = false;
     if (rate > 0 && bpm > 0.0 && slowestBpm > 0.0)
     {
-        // SPT-3 (TP1 a): gleitend — der Speicher fuer das langsamste Tempo, zwei Abtastwerte Rand fuer das Lesen
+        // SPT-3 (TP1 a): gliding — the memory for the slowest tempo, two samples of margin for reading
         m_sliding = true;
         m_beatsTimesRate = echoBeats(values.time) * 60.0 * rate;
         m_length = static_cast<int>(std::ceil(m_beatsTimesRate / std::min(bpm, slowestBpm))) + 2;
@@ -193,7 +193,7 @@ void EchoEffect::setUp(const ClipEcho& values, int rate, double bpm, double slow
         m_length = std::max(1, static_cast<int>(std::lround(echoBeats(values.time) * 60.0 / bpm * rate)));
     m_an = values.an && values.mix > 0.0 && m_length > 0;
     m_feedback = static_cast<float>(std::clamp(values.feedback, 0.0, kEchoFeedbackMax));
-    // Damping 0 = offen (jede Wiederholung klingt wie die davor), 1 = 1 kHz
+    // Damping 0 = open (every repeat sounds like the one before), 1 = 1 kHz
     m_damping = values.damping <= 0.0
                       ? 1.0f
                       : lowPassCoefficient(18000.0 * std::pow(1000.0 / 18000.0, values.damping), rate);
@@ -229,7 +229,7 @@ void EchoEffect::computeSliding(float* stereo, int frames)
     const double step = frames > 0 ? (m_delayTo - m_delayFrom) / frames : 0.0;
     for (int f = 0; f < frames; ++f)
     {
-        // gelesen vor der Verzoegerung an diesem Abtastwert, linear zwischen den Nachbarn
+        // read before the delay at this sample, linearly between the neighbors
         const double d = m_delayFrom + step * f;
         double readPosition = static_cast<double>(m_position) - d;
         if (readPosition < 0.0) readPosition += m_length;
@@ -265,7 +265,7 @@ void EchoEffect::compute(float* stereo, int frames)
         {
             float& value = stereo[2 * f + side];
             float& slot = memory[2 * m_position + side];
-            const float echo = slot;  // was vor einer Echo-Zeit hineinging
+            const float echo = slot;  // what went in one echo time ago
             float& state = m_state[static_cast<std::size_t>(side)];
             state += m_damping * (echo - state) + kTiny;
             slot = value + state * m_feedback;
@@ -281,9 +281,9 @@ void ReverbEffect::setUp(const ClipHall& values, int rate)
 {
     m_an = values.an && values.mix > 0.0 && rate > 0;
     m_mix = static_cast<float>(values.mix);
-    // Damping: der Anteil, den der Tiefpass im Kamm vom alten Wert behaelt
+    // Damping: the share of the old value that the low-pass in the comb keeps
     m_damping = static_cast<float>(std::clamp(values.damping, 0.0, 1.0) * 0.8);
-    // Size streckt die Laengen: 0 = 0,6-fach, 1 = 1,4-fach
+    // Size stretches the lengths: 0 = 0.6 times, 1 = 1.4 times
     const double stretch = (0.6 + 0.8 * std::clamp(values.size, 0.0, 1.0)) * (rate > 0 ? rate / 44100.0 : 1.0);
     const double seconds = std::clamp(values.seconds, kReverbSecMin, kReverbSecMax);
     for (int side = 0; side < 2; ++side)
@@ -294,7 +294,7 @@ void ReverbEffect::setUp(const ClipHall& values, int rate)
             const int length =
                 std::max(1, static_cast<int>(std::lround((kCombLengths[i] + side * kSpread) * stretch)));
             comb.memory.assign(m_an ? static_cast<std::size_t>(length) : 0, 0.0f);
-            // nach `sekunden` um 60 dB gefallen: je Umlauf 10^(-3 * Laenge / (Sekunden * Rate))
+            // fallen by 60 dB after `seconds`: per round trip 10^(-3 * length / (seconds * rate))
             comb.feedback = m_an ? static_cast<float>(std::pow(10.0, -3.0 * length / (seconds * rate))) : 0.0f;
         }
         for (int i = 0; i < kAllPasses; ++i)
@@ -330,7 +330,7 @@ void ReverbEffect::compute(float* stereo, int frames)
     if (!m_an) return;
     for (int f = 0; f < frames; ++f)
     {
-        // der Raum hoert beide Seiten zusammen
+        // the room hears both sides together
         const float input = (stereo[2 * f] + stereo[2 * f + 1]) * kReverbInput + kTiny;
         for (int side = 0; side < 2; ++side)
         {
@@ -358,7 +358,7 @@ void ReverbEffect::compute(float* stereo, int frames)
     }
 }
 
-// --- Kette ---
+// --- Chain ---
 
 void ClipEffectChain::setTempo(double bpmStart, double bpmEnd)
 {
@@ -386,13 +386,13 @@ void ClipEffectChain::setUp(const ClipEffects& effects, int rate, double bpm, do
     m_an = effects.anyOn();
 }
 
-// --- Sidechain (Stufe 15l) ---
+// --- Sidechain (stage 15l) ---
 
 void SidechainEffect::setUp(const ClipSidechain& values, int rate)
 {
     m_an = values.an;
     m_depth = static_cast<float>(std::log(10.0) / 20.0 * std::clamp(values.depthDb, 0.0, kSidechainDepthMaxDb));
-    // ein Tiefpass erster Ordnung mit der Zeitkonstante Attack bzw. Release
+    // a first-order low-pass with the time constant Attack or Release respectively
     const auto coefficient = [rate](double ms) {
         return rate > 0 ? static_cast<float>(1.0 - std::exp(-1000.0 / (ms * rate))) : 1.0f;
     };
@@ -456,7 +456,7 @@ void ReverbEffect::apply(ReverbEffect& old)
 
 void ClipEffectChain::apply(ClipEffectChain& old)
 {
-    // der n-te Baustein einer Art hier gehoert zum n-ten derselben Art dort
+    // the n-th effect block of a kind here belongs to the n-th of the same kind there
     std::array<std::size_t, std::variant_size_v<ChainLink>> seen{};
     for (ChainLink& link : m_chainMembers)
     {

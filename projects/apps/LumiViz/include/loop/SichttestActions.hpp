@@ -1,14 +1,14 @@
 /**
- * @file SichttestAktionen.hpp
- * @brief Loop: die Aktionen, die der Tester `Sichttest.exe` im Panel Loop
- *        ausloest (docs/Sichttest_Steuerung.md §3; docs/audio/Loop_Konzept.md §4c)
+ * @file SichttestActions.hpp
+ * @brief Loop: the actions that the tester `Sichttest.exe` triggers in the Loop
+ *        panel (docs/Sichttest_Steuerung.md §3; docs/audio/Loop_Konzept.md §4c)
  *
- * Die Abschnitte der Sichttest-Liste zum Loop beginnen mit „Vorbereiten": einen
- * Loop laden, den Drum-Editor einer Basis oeffnen. Diese Handgriffe gibt es
- * hier als Aktionen — jede eine Funktion, die sich auch ohne Tester rufen
- * laesst (so prueft sie `test_LoopSpieler.cpp`).
+ * The sections of the Sichttest list for the loop start with "Vorbereiten" (prepare): load a
+ * loop, open the drum editor of a base. These steps are available
+ * here as actions — each a function that can also be called without the
+ * tester (this is how `test_LoopLoopPlayer.cpp` checks them).
  *
- * Threads: GUI-Thread. Keine Aktion oeffnet einen Dialog.
+ * Threads: GUI thread. No action opens a dialog.
  */
 #pragma once
 
@@ -25,33 +25,33 @@ class LoopPanel;
 namespace sichttestaction
 {
 
-/// `loop_laden datei=<pfad>` — eine `.lvloop` ohne Dialog ins Panel Loop
-/// laden; eine relative Datei gilt ab `root`. Danach **haelt** der Loop: ein
-/// spielender wird angehalten, jeder Abschnitt beginnt im selben Zustand.
-/// Ungespeichertes geht ohne Rueckfrage verloren (der Tester fragt vorher,
-/// Schalter `FragtNach`). Bemerkungen des Ladens (ein fehlendes Sample) kommen
-/// nicht in die Antwort — sie stehen im Bericht des Panels.
+/// `loop_laden file=<filePath>` — load an `.lvloop` into the Loop panel without a
+/// dialog; a relative file counts from `root`. Afterwards the loop is **stopped**: a
+/// playing one is halted, every section starts in the same state.
+/// Unsaved work is lost without a prompt (the tester asks beforehand,
+/// switch `AsksFirst`). Remarks from loading (a missing sample) do not
+/// go into the response — they are in the report of the panel.
 [[nodiscard]] lumi::sichttest::Result loadLoop(LoopPanel& panel, const QString& root,
                                                   const QJsonObject& arguments);
-/// `loop_wiedergabe start|stopp` — Play und Stop des Panels Loop. `start`
-/// spielt den ganzen Loop von vorn; hat der Composer den Ton, scheitert es
-/// und sagt, warum (Entscheid L7 a).
+/// `loop_wiedergabe start|stop` — Play and Stop of the Loop panel. `start`
+/// plays the whole loop from the beginning; if the composer has the audio, it fails
+/// and says why (decision L7 a).
 [[nodiscard]] lumi::sichttest::Result playback(LoopPanel& panel, const QJsonObject& arguments);
-/// `loop_editor basis=<Name>` — den Editor dieser Basis oeffnen, wie **Edit
-/// base** am Clip: den Drum-Editor oder, bei einem Instrument-Muster, den
-/// Instrument-Editor. Gibt es die Basis nicht, nennt die Antwort die, die
-/// es gibt. `zeigen` false fuellt den Editor nur (fuer Tests ohne Fenster).
+/// `loop_editor basis=<Name>` — open the editor of this base, like **Edit
+/// base** on the clip: the drum editor or, for an instrument pattern, the
+/// instrument editor. If the base does not exist, the response names those that
+/// do. `showWindow` false only fills the editor (for tests without a window).
 [[nodiscard]] lumi::sichttest::Result editor(LoopPanel& panel, const QJsonObject& arguments,
                                                bool showWindow = true);
 
-/// Das Panel Loop des Programms — in einem Dock oder abgedockt. nullptr = es
-/// gibt keines.
+/// The Loop panel of the program — in a dock or undocked. nullptr = there
+/// is none.
 [[nodiscard]] LoopPanel* panel();
 
-}  // namespace sichttestaktion
+}  // namespace sichttestaction
 
-/// Die Aktionen des Loops bei der Sichttest-Steuerung anmelden. Vor
-/// `Anbindung::verbinde()` rufen.
+/// Register the actions of the loop with the Sichttest control. Call before
+/// `Connector::connect()`.
 void registerSichttestActions(lumi::sichttest::Connector& connector);
 
 }  // namespace lumi::loop

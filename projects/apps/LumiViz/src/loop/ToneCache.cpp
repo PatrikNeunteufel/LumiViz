@@ -1,6 +1,6 @@
 /**
- * @file Tonspeicher.cpp
- * @brief Loop: ein Speicher je Ton fuer das ganze Programm (Stufe 29b)
+ * @file ToneCache.cpp
+ * @brief Loop: one cache per tone for the whole program (stage 29b)
  */
 
 #include "loop/ToneCache.hpp"
@@ -29,7 +29,7 @@ namespace
 
 constexpr char kLimitSetting[] = "loop/soundMemoryMB";
 
-/// Ort, Groesse und Aenderungszeit einer Datei — wie `sampleDaten` sie vergleicht.
+/// Place, size and modification time of a file — as `sampleData` compares them.
 QByteArray fileRevision(const QString& file)
 {
     const QFileInfo info(file);
@@ -46,7 +46,7 @@ std::shared_ptr<const Sound> ToneCache::hole(const QString& key)
     const auto place = m_places.find(key);
     if (place == m_places.end())
     {
-        // FZ9 a: an der Grenze gegangen, aber noch gehalten (vom Spieler, einem Auftrag)
+        // FZ9 a: evicted at the limit but still held (by the loop player, a job)
         const auto held = m_held.find(key);
         if (held == m_held.end()) return nullptr;
         std::shared_ptr<const Sound> sound = held->second.lock();
@@ -58,7 +58,7 @@ std::shared_ptr<const Sound> ToneCache::hole(const QString& key)
         ++m_status.matches;
         return sound;
     }
-    m_recentOrder.splice(m_recentOrder.begin(), m_recentOrder, place->second);  // gerade gebraucht: nach vorn
+    m_recentOrder.splice(m_recentOrder.begin(), m_recentOrder, place->second);  // just used: to the front
     ++m_status.matches;
     return place->second->sound;
 }
@@ -81,7 +81,7 @@ void ToneCache::store(const QString& key, std::shared_ptr<const Sound> sound, do
     m_status.bytes += bytes;
     ++m_status.stored;
     enforceLimit();
-    // FZ9 a: losgelassene Toene aus der Liste der gehaltenen, wenn sie deutlich laenger ist als der Speicher
+    // FZ9 a: remove released tones from the list of the held ones when it is considerably longer than the cache
     if (m_held.size() > 2 * m_places.size() + 1024)
         std::erase_if(m_held, [](const auto& entry) { return entry.second.expired(); });
 }
@@ -127,8 +127,8 @@ void ToneCache::clear()
 
 void ToneCache::enforceLimit()
 {
-    // hinten der am laengsten nicht gebrauchte; auch der eben gelegte geht, wenn er allein
-    // ueber der Grenze liegt — wer ihn gelegt hat, haelt ihn noch
+    // at the back the least recently used one; the one just stored is evicted too if it alone
+    // exceeds the limit — whoever stored it still holds it
     while (m_status.bytes > m_limit && !m_recentOrder.empty())
     {
         const Entry& last = m_recentOrder.back();
@@ -209,7 +209,7 @@ QByteArray instrumentFingerprint(const Instrument& instrument)
     hash.addData(QJsonDocument(alsJson(instrument)).toJson(QJsonDocument::Compact));
     for (const Layer& layer : instrument.layers)
     {
-        // 34k-7e (GZ7 a): der Koerper einer Kern-Schicht, aus dem Inhalt seiner Datei
+        // 34k-7e (GZ7 a): the body of a core layer, from the content of its file
         if (isCoreLayer(layer) && !layer.bodyRef.isEmpty())
         {
             hash.addData(QByteArrayView("|body|"));

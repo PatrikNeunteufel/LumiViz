@@ -1,17 +1,17 @@
 /**
- * @file Koerper.hpp
- * @brief Die Datei `.lvinstbody`: ein gerechneter Instrumentkoerper als JSON
- *        (docs/audio/Spielweisen_Konzept.md §4.1; Entscheide Patrik S147/S148: BM3 a, BM5 a,
- *        PL31c-5 a; Stufe 31c-5d)
+ * @file Body.hpp
+ * @brief The file `.lvinstbody`: a computed instrument body as JSON
+ *        (docs/audio/Spielweisen_Konzept.md §4.1; decisions Patrik S147/S148: BM3 a, BM5 a,
+ *        PL31c-5 a; stage 31c-5d)
  *
- * Was ein Koerper ist, steht in der Bibliothek `InstrumentBody` (`InstrumentBody/Koerper.hpp`).
- * Hier nur die Datei: lesen und schreiben mit Qt-JSON, einmal fuer die App und fuer das Werkzeug
- * `InstrumentBodyTool`, das diese Datei direkt mitkompiliert (BM5 a), dazu der Abdruck eines
- * Bauplans — der Waechter vergleicht ihn mit dem, den der Koerper traegt.
+ * What a body is, is described in the library `InstrumentBody` (`InstrumentBody/Body.hpp`).
+ * Here only the file: reading and writing with Qt JSON, once for both the app and the tool
+ * `InstrumentBodyTool`, which compiles this file in directly (BM5 a), plus the fingerprint of a
+ * build plan — the guard compares it with the one the body carries.
  *
- * Jedes Feld wird immer geschrieben. Zahlen schreibt Qt so kurz, dass sie genau
- * zurueckkommen: Hin- und Rueckweg geben denselben Koerper. Der Samen des statistischen Teils
- * steht als Text (64 Bit passen nicht in eine JSON-Zahl). Kein Widget, keine Qt-Anwendung noetig.
+ * Every field is always written. Qt writes numbers as short as possible while they still come back
+ * exactly: there and back gives the same body. The seed of the statistical part
+ * is stored as text (64 bits do not fit into a JSON number). No widget, no Qt application needed.
  */
 #pragma once
 
@@ -25,29 +25,30 @@
 namespace lumi::loop
 {
 
-/// `format` im Koerper.
+/// `format` in the body.
 inline constexpr const char* kBodyFormat = "lumiviz-instrument-body";
 
-/// Der Koerper als JSON, alle Felder.
+/// The body as JSON, all fields.
 [[nodiscard]] QJsonObject alsJson(const body::Body& body);
-/// Liest einen Koerper. false = kein Koerper (falsches `format`, kaputte Felder) oder eine Fassung,
-/// die dieses Programm nicht kennt — dann ist `zuNeu` gesetzt; `koerper` bleibt, wie er war.
+/// Reads a body. false = not a body (wrong `format`, broken fields) or a version
+/// this program does not know — then `tooNew` is set; `body` stays as it was.
 bool fromJson(const QJsonObject& root, body::Body& body, bool* tooNew = nullptr);
 bool saveBody(const body::Body& body, const QString& filePath);
 bool loadBody(const QString& filePath, body::Body& body, bool* tooNew = nullptr);
 
-/// Der Abdruck eines Bauplans: SHA-256 (hex) ueber sein JSON in kompakter Form — gleich, solange
-/// sich am Bauplan nichts aendert, was in der Datei steht.
+/// The fingerprint of a build plan: SHA-256 (hex) over its JSON in compact form — the same as long
+/// as nothing in the build plan changes that is in the file.
 [[nodiscard]] QString buildPlanFingerprint(const body::BuildPlan& plan);
 
-/// `format` in der Beschreibung eines Modalfits `.lvinstbodyfit` (KQ25 a): woraus ein gemessener Koerper stammt
-/// (Datensatz, Kanaele, Lage von Schlag und Aufnehmern, Einstellungen des Fits, Stegpunkte, Hoerorte, Annahmen).
-/// Geschrieben von `asset/loop/instrument_bodies/make_gitarre.py`; das Programm liest sie nicht, nur der Waechter.
+/// `format` in the description of a modal fit `.lvinstbodyfit` (KQ25 a): where a measured body comes from
+/// (data set, channels, placement of strike and sensors, settings of the fit, bridge points, listening points,
+/// assumptions). Written by `asset/loop/instrument_bodies/make_guitar.py`; the program does not read it, only the guard
+/// does.
 inline constexpr const char* kFitFormat = "lumiviz-instrument-body-fit";
 inline constexpr const char* kFitExtension = ".lvinstbodyfit";
 
-/// Der Abdruck einer Beschreibung `.lvinstbodyfit`: SHA-256 (hex) ueber die Bytes der Datei ohne Wagenruecklauf —
-/// so haengt er nicht an den Zeilenenden, mit denen Git die Datei auscheckt.
+/// The fingerprint of a description `.lvinstbodyfit`: SHA-256 (hex) over the bytes of the file without carriage returns —
+/// that way it does not depend on the line endings Git checks the file out with.
 [[nodiscard]] QString measurementFingerprint(const QByteArray& content);
 
 }  // namespace lumi::loop

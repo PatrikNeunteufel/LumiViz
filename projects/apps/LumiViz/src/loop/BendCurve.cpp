@@ -1,6 +1,6 @@
 /**
- * @file BendKurve.cpp
- * @brief Loop: die Kurve eines Bends zum Bearbeiten (Stufe 26d, S137)
+ * @file BendCurve.cpp
+ * @brief Loop: the curve of a bend for editing (stage 26d, S137)
  */
 
 #include "loop/BendCurve.hpp"
@@ -26,7 +26,7 @@ BendCurve::BendCurve(QWidget* parent) : QWidget(parent)
 void BendCurve::setPoints(const std::vector<BendPoint>& points)
 {
     m_points = points;
-    // ohne Bend: eine flache Linie zum Ziehen — zwei Punkte, ohne Biegung
+    // without a bend: a flat line to drag — two points, without bending
     if (m_points.empty()) m_points = {{0.0, 0.0}, {1.0, 0.0}};
     update();
 }
@@ -76,7 +76,7 @@ void BendCurve::paintEvent(QPaintEvent*)
     const QColor an = pal.color(QPalette::Highlight);
     p.fillRect(rect(), pal.color(QPalette::Base));
     const QRectF f = field();
-    // je Viertelton eine feine Linie, je Halbton eine kraeftigere mit der Hoehe in Ganztoenen
+    // a fine line per quarter tone, a stronger one per semitone with the height in whole tones
     for (int quarter = 0; quarter <= static_cast<int>(kBendSemitonesMax / kBendGrid); ++quarter)
     {
         const double h = quarter * kBendGrid;
@@ -100,7 +100,7 @@ void BendCurve::paintEvent(QPaintEvent*)
         const double x = f.left() + f.width() * part / 4.0;
         p.drawLine(QPointF(x, f.top()), QPointF(x, f.bottom()));
     }
-    // die Kurve: vor dem ersten Punkt und nach dem letzten waagrecht weiter
+    // the curve: before the first point and after the last one it continues horizontally
     QPainterPath curve;
     curve.moveTo(placeOf({0.0, m_points.front().semitones}));
     for (const BendPoint& point : m_points) curve.lineTo(placeOf(point));
@@ -130,7 +130,7 @@ void BendCurve::mouseMoveEvent(QMouseEvent* event)
         return;
     }
     BendPoint fresh = pointAt(event->position());
-    // zwischen den Nachbarn: die Reihe der Punkte bleibt, wie sie ist
+    // between the neighbors: the order of the points stays as it is
     const auto i = static_cast<std::size_t>(m_dragged);
     if (i > 0) fresh.time = std::max(fresh.time, m_points[i - 1].time);
     if (i + 1 < m_points.size()) fresh.time = std::min(fresh.time, m_points[i + 1].time);
@@ -152,7 +152,7 @@ void BendCurve::mouseDoubleClickEvent(QMouseEvent* event)
     if (event->button() != Qt::LeftButton) return;
     if (const int nearest = pointNear(event->position()); nearest >= 0)
     {
-        // einen nehmen — einer bleibt immer
+        // remove one — one always stays
         if (m_points.size() > 1) m_points.erase(m_points.begin() + nearest);
     }
     else

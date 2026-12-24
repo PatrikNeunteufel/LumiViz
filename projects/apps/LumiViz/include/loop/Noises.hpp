@@ -1,24 +1,24 @@
 /**
- * @file Geraeusche.hpp
- * @brief Loop: die Geraeusche der Mechanik eines Fluegels — Loslassen der Tasten und Sustain-Pedal
+ * @file Noises.hpp
+ * @brief Loop: the mechanical noises of a grand piano — key release and sustain pedal
  *        (docs/audio/Spielweisen_Konzept.md §4.1, UF10 a, GR2 a)
  *
- * Ein Instrument mit `Tastatur::geraeusche` spielt sie als Ausstattung der Tastatur, nicht als Schicht: die Planung setzt
- * je Note ein Loslassen an ihr Ende (die Taste geht hoch, auch wenn das Pedal den Ton haelt) und an jeden Wechsel der
- * Sustain-Spur ein Pedalgeraeusch. Die Klaenge sind Dateien unter `asset/loop/samples/noises` (`make_noises.py`, aus
- * *Salamander Grand Piano V3*), ihr Name `noise:<Datei>`; `klangDatei` loest ihn auf, geladen werden sie wie jedes Sample.
+ * An instrument with `Keyboard::noises` plays them as equipment of the keyboard, not as a layer: planning puts
+ * a release at the end of each note (the key goes up even if the pedal holds the tone) and a pedal noise at every
+ * change of the sustain lane. The sounds are files under `asset/loop/samples/noises` (`make_noises.py`, from
+ * *Salamander Grand Piano V3*), their name is `noise:<File>`; `soundFile` resolves it, they are loaded like any sample.
  *
- * Der Pegel folgt der SFZ von *Salamander* (Loslassen −37 dB, 2 dB weniger je Sekunde Haltezeit, Anschlagfolge 82 %; Pedal
- * ab −20 dB, auf −19 dB), umgerechnet auf unseren Fluegel: er liegt bei `level` 4,7215 im Median 3,85 dB unter der Aufnahme
- * (12 Tasten ff gegen v16, S303; `docs/modellierung/hammer-saite/2026-12-21_S302_befund_geraeusche.md`). Sie folgen dem
- * `level` des Instruments.
+ * The level follows the SFZ of *Salamander* (release −37 dB, 2 dB less per second of hold time, velocity tracking 82 %;
+ * pedal down −20 dB, up −19 dB), converted to our grand piano: at `level` 4.7215 its median is 3.85 dB below the recording
+ * (12 keys ff against v16, S303; `docs/modellierung/hammer-saite/2026-12-21_S302_befund_geraeusche.md`). They follow the
+ * `level` of the instrument.
  *
- * Kein Qt-Widget, keine Audio-Engine.
+ * No Qt widget, no audio engine.
  */
 #pragma once
 
 #include "loop/Info.hpp"
-#include "loop/Loop.hpp"  // Eingefroren
+#include "loop/Loop.hpp"  // Frozen
 
 #include <QString>
 
@@ -31,29 +31,29 @@ namespace lumi::loop
 
 struct Instrument;
 
-/// Traegt der Name den Vorsatz `noise:`?
+/// Does the name have the prefix `noise:`?
 [[nodiscard]] bool isNoiseSound(const QString& sound);
-/// Der Dateiname ohne Endung zu einem Geraeusch; leer = kein Geraeusch oder ein Name mit unerlaubten Zeichen.
+/// The file name without extension for a noise; empty = not a noise or a name with characters that are not allowed.
 [[nodiscard]] QString noiseName(const QString& sound);
 
-/// Die Auskunft fuer ein Instrument; leer ohne Tastatur oder ohne Geraeusche.
+/// The info for an instrument; empty without a keyboard or without noises.
 [[nodiscard]] std::optional<NoiseInfo> noiseInfo(const Instrument& instrument);
 
-/// Der Faktor des Loslassens einer Note mit der Lautstaerke `laut` nach `haltenS` Sekunden, ohne Muster und Fader.
+/// The factor of the release of a note with the volume `loudness` after `holdS` seconds, without pattern and fader.
 [[nodiscard]] double releaseFactor(const NoiseInfo& info, double loudness, double holdS);
-/// Der Faktor des Pedalgeraeuschs, `ab` = getreten.
+/// The factor of the pedal noise, `ab` = pressed.
 [[nodiscard]] double pedalFactor(const NoiseInfo& info, bool ab);
 
-/// Ein Geraeusch, wie `plane` es braucht.
+/// A noise as `plane` needs it.
 struct PlannedNoise
 {
     QString name;
-    double step = 0.0;  ///< seine Stelle im Durchlauf, in Schritten
-    double factor = 0.0;   ///< Pegel mal Lautstaerke des Musters
-    std::size_t clip = 0;  ///< sein Clip im Kanal
+    double step = 0.0;  ///< its position in the pass, in steps
+    double factor = 0.0;   ///< level times volume of the pattern
+    std::size_t clip = 0;  ///< its clip in the channel
 };
 
-/// Die Geraeusche eines Kanals, nach Stelle geordnet. Eingefrorene Clips und stumme Muster haben keine.
+/// The noises of a channel, ordered by position. Frozen clips and muted patterns have none.
 [[nodiscard]] std::vector<PlannedNoise> noisesInChannel(const Loop& loop, std::size_t channel, const InstrumentLookup& strings,
                                                                 const Frozen& frozen = {});
 

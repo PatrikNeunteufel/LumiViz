@@ -1,6 +1,6 @@
 /**
- * @file MidiDatei.cpp
- * @brief Loop: eine Standard-MIDI-Datei lesen (Stufe 35b)
+ * @file MidiFile.cpp
+ * @brief Loop: read a standard MIDI file (stage 35b)
  */
 #include "loop/MidiFile.hpp"
 
@@ -16,7 +16,7 @@ namespace lumi::loop::midi
 namespace
 {
 
-/// Liest Bytes der Reihe nach; hinter dem Ende ist `gut` false und jeder Wert 0.
+/// Reads bytes in order; beyond the end `good` is false and every value 0.
 class Reader
 {
 public:
@@ -35,7 +35,7 @@ public:
         }
         return static_cast<unsigned char>(m_bytes[m_position++]);
     }
-    /// Das naechste Byte, ohne es zu verbrauchen; 0 am Ende.
+    /// The next byte without consuming it; 0 at the end.
     [[nodiscard]] int peek() const { return atEnd() ? 0 : static_cast<unsigned char>(m_bytes[m_position]); }
     std::uint32_t number(int bytes)
     {
@@ -43,7 +43,7 @@ public:
         for (int i = 0; i < bytes; ++i) value = (value << 8) | static_cast<std::uint32_t>(byte());
         return value;
     }
-    /// Eine Zahl veraenderlicher Laenge, nach der Norm hoechstens vier Bytes.
+    /// A number of variable length, at most four bytes according to the standard.
     std::uint32_t length()
     {
         std::uint32_t value = 0;
@@ -56,7 +56,7 @@ public:
         m_good = false;
         return 0;
     }
-    /// So viele Bytes am Stueck; reichen sie nicht, der Rest und `gut` false.
+    /// That many bytes in one piece; if there are not enough, the rest and `good` false.
     std::string_view piece(std::size_t bytes)
     {
         const std::size_t da = std::min(bytes, rest());
@@ -72,7 +72,7 @@ private:
     bool m_good = true;
 };
 
-/// Ist der Text gueltiges UTF-8 (ohne ueberlange Formen und Surrogate)?
+/// Is the text valid UTF-8 (without overlong forms and surrogates)?
 bool isUtf8(std::string_view text)
 {
     for (std::size_t i = 0; i < text.size();)
@@ -92,8 +92,8 @@ bool isUtf8(std::string_view text)
     return true;
 }
 
-/// Die Norm legt keine Kodierung fest: UTF-8, wenn es eines ist, sonst Latin-1. Steuerzeichen werden zu Leerzeichen,
-/// Leerraum am Rand faellt weg.
+/// The standard does not define an encoding: UTF-8 if it is valid UTF-8, otherwise Latin-1. Control characters become
+/// spaces, white space at the edges is dropped.
 std::string alsUtf8(std::string_view text)
 {
     const bool utf8 = isUtf8(text);
@@ -114,17 +114,17 @@ std::string alsUtf8(std::string_view text)
     return out.substr(first, out.find_last_not_of(' ') - first + 1);
 }
 
-using Place = std::pair<int, int>;  ///< Ausgang, Kanal
+using Place = std::pair<int, int>;  ///< port, channel
 
-/// Sammelt, was die Spuren gemeinsam fuellen.
+/// Collects what the tracks fill jointly.
 struct Collection
 {
     MidiFile file;
     std::map<Place, MidiChannel> channels;
-    bool smpte = false;  ///< Zeit in Sekunden: Tempo-Angaben gelten nicht
+    bool smpte = false;  ///< time in seconds: tempo events do not apply
 };
 
-/// Eine Spur. false = sie war nicht bis zum Ende lesbar; was davor stand, ist uebernommen.
+/// One track. false = it could not be read to the end; what came before is kept.
 bool readTrack(std::string_view bytes, int number, Collection& all)
 {
     Reader reader(bytes);
@@ -132,9 +132,9 @@ bool readTrack(std::string_view bytes, int number, Collection& all)
     int status = 0;
     int port = 0;
     std::string name;
-    std::vector<std::string> texts;  // Stufe 35f (ME4 a)
+    std::vector<std::string> texts;  // Stage 35f (ME4 a)
     std::map<Place, std::vector<MidiNote>> notes;
-    // je Ausgang, Kanal und Taste die offenen Noten, die aelteste zuerst: ein Note-Off beendet sie
+    // per port, channel and key the open notes, oldest first: a note-off ends them
     std::map<std::tuple<int, int, int>, std::deque<std::size_t>> open;
     bool intact = true;
 
@@ -158,7 +158,7 @@ bool readTrack(std::string_view bytes, int number, Collection& all)
                 intact = false;
                 break;
             }
-            if (art == 0x2F) break;  // Ende der Spur
+            if (art == 0x2F) break;  // end of track
             if (art == 0x03 && name.empty()) name = alsUtf8(content.piece(length));
             else if (art == 0x01) texts.push_back(alsUtf8(content.piece(length)));
             else if (art == 0x21 && length >= 1) port = content.byte();
@@ -186,8 +186,8 @@ bool readTrack(std::string_view bytes, int number, Collection& all)
             }
             continue;
         }
-        // Der Status einer Kanalnachricht gilt weiter, bis einer kommt — auch ueber Meta und SysEx hinweg: die Norm
-        // verbietet es, manche Programme schreiben so.
+        // The status of a channel message stays valid until a new one comes — also across meta and SysEx: the standard
+        // forbids it, but some programs write it that way.
         if ((reader.peek() & 0x80) != 0) status = reader.byte();
         if (status < 0x80 || status >= 0xF0)
         {
@@ -253,7 +253,7 @@ void arrange(Values& values)
     std::stable_sort(values.begin(), values.end(), [](const auto& x, const auto& y) { return x.tick < y.tick; });
 }
 
-/// Nach der Zeit, je Zeit nur der letzte der Datei.
+/// By time, per time only the last one in the file.
 template <typename Values>
 void arrangeSingle(Values& values)
 {
@@ -273,7 +273,7 @@ std::optional<MidiFile> rejected(MidiError reason, MidiError* errorText)
     return std::nullopt;
 }
 
-/// Der Inhalt einer RIFF-Huelle (`RIFF … RMID`, darin `data`); sonst die Bytes selbst.
+/// The content of a RIFF wrapper (`RIFF … RMID`, inside it `data`); otherwise the bytes themselves.
 std::string_view withoutWrapper(std::string_view bytes)
 {
     if (bytes.size() < 20 || !bytes.starts_with("RIFF") || bytes.substr(8, 4) != "RMID") return bytes;
@@ -313,7 +313,7 @@ std::optional<MidiFile> readMidi(std::string_view bytes, MidiError* errorText)
     const std::uint32_t header = reader.number(4);
     Collection all;
     all.file.format = static_cast<int>(reader.number(2));
-    reader.number(2);  // Zahl der Spuren: es zaehlt, was wirklich da ist
+    reader.number(2);  // number of tracks: what counts is what is really there
     const std::uint32_t division = reader.number(2);
     if (!reader.good() || header < 6 || division == 0) return rejected(MidiError::NoMidiFile, errorText);
     if (all.file.format == 2) return rejected(MidiError::Format2, errorText);
@@ -321,7 +321,7 @@ std::optional<MidiFile> readMidi(std::string_view bytes, MidiError* errorText)
     reader.piece(header - 6);
     if ((division & 0x8000) != 0)
     {
-        // Bilder je Sekunde (als negative Zahl; 29 steht fuer 30000/1001) mal Ticks je Bild
+        // frames per second (as a negative number; 29 stands for 30000/1001) times ticks per frame
         const int images = 256 - static_cast<int>(division >> 8);
         const auto perFrame = static_cast<double>(division & 0xFF);
         if (perFrame <= 0.0) return rejected(MidiError::NoMidiFile, errorText);
@@ -336,7 +336,7 @@ std::optional<MidiFile> readMidi(std::string_view bytes, MidiError* errorText)
     {
         const std::string_view art = reader.piece(4);
         const std::uint32_t length = reader.number(4);
-        if (!reader.good()) break;  // ein Rest hinter der letzten Spur, kein ganzer Kopf mehr
+        if (!reader.good()) break;  // a remainder after the last track, no longer a complete header
         const std::string_view content = reader.piece(length);
         if (art == "MTrk")
         {

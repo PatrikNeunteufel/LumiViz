@@ -1,21 +1,20 @@
 /**
- * @file ComposerAbfragen.hpp
- * @brief Loop: was der Loop vom Composer wissen muss — als Schnittstelle, bei der
- *        sich der Composer anmeldet (S128, Entscheid Patrik N1 b)
+ * @file ComposerQueries.hpp
+ * @brief Loop: what the loop must know about the composer — as an interface with which
+ *        the composer registers (S128, decision Patrik N1 b)
  *
- * Der Composer steht über dem Loop (Entscheid Patrik S108, L4): führt er den
- * Ton, spielt das Panel Loop nicht. Seit S127 zeigt das Panel außerdem die
- * Stelle, an der der Composer den Loop spielt (W1 a, W2 a), und rollt mit der
- * Marke so, wie es für den Composer eingestellt ist (W3 a).
+ * The composer stands above the loop (decision Patrik S108, L4): if it is in charge of
+ * the audio, the Loop panel does not play. Since S127 the panel also shows the position
+ * at which the composer plays the loop (W1 a, W2 a), and scrolls with the marker the way
+ * it is set for the composer (W3 a).
  *
- * Die Abhängigkeit läuft in einer Richtung: der Composer kennt den Loop, der
- * Loop kennt den Composer nicht. Er fragt über die drei Funktionen hier; der
- * Composer meldet beim Aufbau der App ein, was sie antworten
- * (`composer::meldeLoopAbfragenAn`). Ohne Anmeldung — etwa in einem Test ohne
- * Composer — gilt: der Composer führt nicht, spielt den Loop nicht, die Marke
- * rollt stetig.
+ * The dependency runs in one direction: the composer knows the loop, the loop does not
+ * know the composer. It asks through the three functions here; the composer registers
+ * what they answer when the app is built up (`composer::registerLoopQueries`). Without
+ * registration — for example in a test without the composer — the following holds: the
+ * composer is not in charge, does not play the loop, the marker scrolls continuously.
  *
- * Nur im UI-Thread benutzt; angemeldet wird einmal, bevor ein Panel fragt.
+ * Used only in the UI thread; registration happens once, before a panel asks.
  */
 #pragma once
 
@@ -29,21 +28,21 @@ namespace lumi::loop
 
 struct ComposerQueries
 {
-    /// Führt der Composer gerade den Ton?
+    /// Is the composer currently in charge of the audio?
     std::function<bool()> leadsAudio;
-    /// Die Stellen im Durchlauf des Loops `datei`, wie der Composer ihn spielt (ms): der
-    /// lauteste Clip zuerst, dann die leiseren (S130, W8 a); leer = er spielt ihn nicht.
+    /// The positions in the pass of the loop `file` as the composer plays it (ms): the
+    /// loudest clip first, then the softer ones (S130, W8 a); empty = it does not play it.
     std::function<std::vector<double>(const QString& file)> loopPositionsMs;
-    /// Rollt eine Achse mit der Marke seitenweise statt stetig (die Einstellung des Composers)?
+    /// Does a timeline scroll with the marker page by page instead of continuously (the setting of the composer)?
     std::function<bool()> followPlayheadPageWise;
 };
 
-/// Die Antworten des Composers anmelden; eine leere Funktion gilt als nicht angemeldet.
+/// Register the answers of the composer; an empty function counts as not registered.
 void setComposerQueries(ComposerQueries queries);
 
 [[nodiscard]] bool composerLeadsAudio();
 [[nodiscard]] std::vector<double> composerLoopPositionsMs(const QString& file);
-/// Die erste davon (der lauteste Clip); -1 = keine.
+/// The first of them (the loudest clip); -1 = none.
 [[nodiscard]] double composerLoopPositionMs(const QString& file);
 [[nodiscard]] bool followPlayheadPageWise();
 

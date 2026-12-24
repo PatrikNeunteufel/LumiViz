@@ -1,16 +1,16 @@
 /**
- * @file AufnahmeFenster.cpp
- * @brief Loop: das Fenster „Record sample" (Stufe 11b, Schritt 2)
+ * @file RecordingWindow.cpp
+ * @brief Loop: the window "Record sample" (stage 11b, step 2)
  */
 
 #include "loop/RecordingWindow.hpp"
 
 #include "UI/dialogs/PaketDialoge.hpp"
 #include "loop/Instrument.hpp"
-#include "loop/InstrumentCreator.hpp"  // KurvenBild
+#include "loop/InstrumentCreator.hpp"  // CurveImage
 #include "loop/Kit.hpp"
-#include "loop/LatencyWindow.hpp"  // Stufe 15k-1
-#include "loop/Loop.hpp"  // istKitKlang
+#include "loop/LatencyWindow.hpp"  // Stage 15k-1
+#include "loop/Loop.hpp"  // isKitSound
 #include "loop/Sample.hpp"
 
 #include <QCheckBox>
@@ -53,7 +53,7 @@ QString seconds(double value, int positions)
 }  // namespace
 
 // =============================================================================
-// AusschnittQuelle
+// ExcerptSource
 // =============================================================================
 
 void ExcerptSource::setData(std::shared_ptr<const std::vector<float>> stereo, int rate, int outputRate)
@@ -82,7 +82,7 @@ void ExcerptSource::render(float* out, int frames)
     if (m_data == nullptr || m_rate <= 0 || m_done.load()) return;
     const std::vector<float>& raw = *m_data;
     const auto all = static_cast<std::int64_t>(raw.size() / 2);
-    // der Ausschnitt gilt, wie er in diesem Block steht — er darf sich unter dem Spielen aendern
+    // the section applies as it is in this block — it may change while playing
     const auto from = static_cast<double>(std::clamp<std::int64_t>(m_from.load(), 0, all));
     const auto to = static_cast<double>(std::clamp<std::int64_t>(m_to.load(), 0, all));
     if (to - from < 2.0) return;
@@ -95,7 +95,7 @@ void ExcerptSource::render(float* out, int frames)
 
     for (int i = 0; i < frames; ++i)
     {
-        if (m_playPosition < from) m_playPosition = from;  // der Anfang wurde hinter die Stelle gezogen
+        if (m_playPosition < from) m_playPosition = from;  // the start was dragged behind the position
         if (m_playPosition >= to - 1.0)
         {
             if (!repeat)
@@ -107,7 +107,7 @@ void ExcerptSource::render(float* out, int frames)
         }
         const auto f = static_cast<std::size_t>(m_playPosition);
         const double rest = m_playPosition - static_cast<double>(f);
-        // an beiden Enden kurz auf null, wie beim Speichern
+        // briefly to zero at both ends, as when saving
         const double rim = std::min(fadeFront ? m_playPosition - from : fade, fadeBack ? to - 1.0 - m_playPosition : fade);
         const double g = factor * (fade > 0.0 ? std::min(1.0, rim / fade) : 1.0);
         for (std::size_t side = 0; side < 2; ++side)
@@ -122,7 +122,7 @@ void ExcerptSource::render(float* out, int frames)
 }
 
 // =============================================================================
-// AufnahmeFenster
+// RecordingWindow
 // =============================================================================
 
 RecordingWindow::RecordingWindow(QWidget* parent) : QWidget(parent, Qt::Tool)
@@ -143,7 +143,7 @@ void RecordingWindow::setupUI()
 {
     auto* outer = new QVBoxLayout(this);
 
-    // --- Input und Pegel
+    // --- Input and level
     m_input = new QComboBox(this);
     m_input->setObjectName(QStringLiteral("recordInput"));
     m_input->setToolTip(tr("Where the recording comes from"));
@@ -162,13 +162,13 @@ void RecordingWindow::setupUI()
     top->addWidget(m_level);
     outer->addLayout(top);
 
-    // --- Stufe 15k-1 (SK15k-1 a A): die Zeile fuer Wave-Clips, nur in diesem Modus
+    // --- Stage 15k-1 (SK15k-1 a A): the row for wave clips, only in this mode
     m_waveRow = new QWidget(this);
     m_waveRow->setObjectName(QStringLiteral("recordWaveRow"));
     {
         auto* columns = new QVBoxLayout(m_waveRow);
         columns->setContentsMargins(0, 0, 0, 0);
-        // MH1 a: das Mikrofon hoert die Lautsprecher — direkt unter dem Eingang gesagt
+        // MH1 a: the microphone hears the speakers — said directly below the input
         m_headphones = new QLabel(tr("Without headphones the microphone hears the speakers — then play nothing; "
                                      "with headphones the click or the loop can play along."),
                                   m_waveRow);
@@ -230,7 +230,7 @@ void RecordingWindow::setupUI()
         m_strip = new QLabel(m_waveRow);
         m_strip->setObjectName(QStringLiteral("recordStrip"));
         m_strip->setFrameShape(QFrame::StyledPanel);
-        // LD1 a: die Leuchte — auf jedem Schlag kurz an, auf der Eins hell
+        // LD1 a: the indicator light — briefly on at every beat, bright on beat one
         m_indicatorLightImage = new QLabel(m_waveRow);
         m_indicatorLightImage->setObjectName(QStringLiteral("recordBeatLight"));
         m_indicatorLightImage->setFixedSize(18, 18);
@@ -243,7 +243,7 @@ void RecordingWindow::setupUI()
         m_indicatorLightTick->setInterval(10);
         connect(m_indicatorLightTick, &QTimer::timeout, this, &RecordingWindow::indicatorLightTick);
         m_time.start();
-        m_indicatorLight = IndicatorLight::Beat;  // damit setzeLeuchte die Farbe sicher setzt
+        m_indicatorLight = IndicatorLight::Beat;  // so that setIndicatorLight is sure to set the color
         setIndicatorLight(IndicatorLight::Off);
         connect(measureButton, &QPushButton::clicked, this, [this] { (void)openLatencyMeasurement(); });
         connect(m_latency, &QSpinBox::valueChanged, this, [this] { showAll(); });
@@ -259,7 +259,7 @@ void RecordingWindow::setupUI()
     m_waveRow->hide();
     outer->addWidget(m_waveRow);
 
-    // --- Record, Stop, Stand
+    // --- Record, Stop, status
     m_record = new QPushButton(tr("● Record"), this);
     m_record->setObjectName(QStringLiteral("recordStart"));
     m_record->setToolTip(tr("Start a new recording — it replaces the one in the picture"));
@@ -274,7 +274,7 @@ void RecordingWindow::setupUI()
     buttons->addWidget(m_status, 1);
     outer->addLayout(buttons);
 
-    // --- das Bild der Aufnahme mit den beiden Griffen
+    // --- the image of the recording with the two handles
     m_image = new CurveImage(this);
     m_image->setObjectName(QStringLiteral("recordPicture"));
     m_image->setMirrored(true);
@@ -286,7 +286,7 @@ void RecordingWindow::setupUI()
     m_hint->setEnabled(false);
     outer->addWidget(m_hint);
 
-    // --- Play, Repeat, der Ausschnitt in Zahlen
+    // --- Play, Repeat, the section in numbers
     m_play = new QPushButton(tr("▶ Play"), this);
     m_play->setObjectName(QStringLiteral("recordPlay"));
     m_play->setCheckable(true);
@@ -317,7 +317,7 @@ void RecordingWindow::setupUI()
     checkBox->addStretch(1);
     outer->addLayout(checkBox);
 
-    // --- Cancel, Save as..., Save (Stufe 17, M2 b und M2b a: kein Namensfeld mehr)
+    // --- Cancel, Save as..., Save (stage 17, M2 b and M2b a: no name field any more)
     auto* cancel = new QPushButton(tr("Cancel"), this);
     cancel->setObjectName(QStringLiteral("recordCancel"));
     m_saveAs = new QPushButton(tr("Save as..."), this);
@@ -328,7 +328,7 @@ void RecordingWindow::setupUI()
     m_publish = new QPushButton(tr("Publish..."), this);
     m_publish->setObjectName(QStringLiteral("recordPublish"));
     m_publish->setToolTip(tr("Pass the sample on as one file"));
-    // Stufe 15k-1: im Modus fuer Wave-Clips statt Save
+    // Stage 15k-1: in the mode for wave clips instead of Save
     m_discard = new QPushButton(tr("Discard"), this);
     m_discard->setObjectName(QStringLiteral("recordDiscard"));
     m_discard->setToolTip(tr("Throw this take away and record again"));
@@ -374,7 +374,7 @@ void RecordingWindow::setupUI()
     connect(cancel, &QPushButton::clicked, this, &QWidget::close);
     connect(m_save, &QPushButton::clicked, this, &RecordingWindow::askAndSave);
     connect(m_saveAs, &QPushButton::clicked, this, &RecordingWindow::askAndSaveAs);
-    // Publish (Publish_Konzept.md P2 a): das gespeicherte Sample — Save schliesst das Fenster
+    // Publish (Publish_Konzept.md P2 a): the saved sample — Save closes the window
     connect(m_publish, &QPushButton::clicked, this, [this] {
         lumi::ui::veroeffentlicheAusFenster(this, lumi::package::Art::Sample,
                                             lumi::package::fileOfRef(lumi::package::Art::Sample, m_soundRef, {}),
@@ -411,7 +411,7 @@ void RecordingWindow::readInputs()
     for (const AudioDeviceInfo& input : m_engine->getRecordDevices())
     {
         if (!input.isEnabled) continue;
-        // der Mitschnitt nimmt auf, was der Rechner gerade spielt — das soll man der Liste ansehen
+        // the loopback records what the computer is playing right now — the list should show that
         m_input->addItem(input.isLoopback ? tr("%1 — what the computer plays").arg(input.name) : input.name, input.id);
         const int index = m_input->count() - 1;
         m_input->setItemData(index, input.name, Qt::UserRole + 1);
@@ -426,7 +426,7 @@ void RecordingWindow::begin()
     stop();
     if (m_engine != nullptr && m_isRecording) (void)m_engine->recordStop();
     if (m_wave && m_wave->stop && m_phase != WavePhase::Ready) m_wave->stop();
-    m_wave.reset();  // Stufe 15k-1: wieder ein Sample
+    m_wave.reset();  // Stage 15k-1: a sample again
     m_phase = WavePhase::Ready;
     m_takeBars = 0;
     m_isRecording = false;
@@ -438,7 +438,7 @@ void RecordingWindow::begin()
     m_fresh = false;
     m_message.clear();
     {
-        // nach einer Aufnahme stehen die Griffe am Ton — auch wenn vorher ein Sample offen war
+        // after a recording the handles sit at the tone — even if a sample was open before
         const QSignalBlocker rest(m_withoutSilence);
         m_withoutSilence->setChecked(true);
     }
@@ -456,7 +456,7 @@ void RecordingWindow::edit(const QString& soundRef, std::vector<float> stereo, i
     m_soundRef = soundRef;
     m_fresh = false;
     {
-        // oeffnen und speichern aendert nichts: kein Schnitt, kein Anheben
+        // opening and saving changes nothing: no cut, no raising
         const QSignalBlocker silenceBlocker(m_withoutSilence);
         const QSignalBlocker normalBlocker(m_normal);
         m_withoutSilence->setChecked(false);
@@ -465,7 +465,7 @@ void RecordingWindow::edit(const QString& soundRef, std::vector<float> stereo, i
     m_data = std::make_shared<const std::vector<float>>(std::move(stereo));
     m_rate = rate;
     m_excerpt = Excerpt{0, frames()};
-    m_saved = false;  // ob es etwas zu verlieren gibt, sagt `geaendert`
+    m_saved = false;  // `changed` says whether there is something to lose
     m_source.setGain(1.0f);
     readInputs();
     showImage();
@@ -503,7 +503,7 @@ bool RecordingWindow::startRecording()
     m_message.clear();
     if (!m_engine->recordStart(m_input->currentData().toInt(), kSampleRate, kMaxSeconds))
     {
-        // keine Meldung im eigenen Fenster: die Zeile sagt, warum — und was man tun kann
+        // no message in a window of its own: the line says why — and what can be done
         m_message = tr("Could not open this input. Is the microphone allowed for desktop apps in the Windows privacy settings?");
         showAll();
         return false;
@@ -520,7 +520,7 @@ bool RecordingWindow::stopRecording()
     {
         if (m_phase == WavePhase::Ready && m_isRecording)
         {
-            // frei (LD1 a): beim Einzaehlen nichts behalten; sonst bis zum Ende dieses Takts weiter
+            // free (LD1 a): keep nothing during the count-in; otherwise continue to the end of this bar
             const std::int64_t now = m_engine->recordedFrames();
             const double bar = barFrames(m_wave->loop, m_wave->rate);
             if (now < m_freeFrom || bar <= 0.0)
@@ -568,12 +568,12 @@ void RecordingWindow::setRecording(std::vector<float> stereo, int rate)
     m_saved = false;
     if (!m_soundRef.isEmpty() && !m_fresh)
     {
-        // die erste Aufnahme ueber einem geoeffneten Sample: Trim silence wie nach jeder Aufnahme
+        // the first recording over an opened sample: Trim silence as after every recording
         const QSignalBlocker rest(m_withoutSilence);
         m_withoutSilence->setChecked(true);
     }
-    // ueber einem Klang des Kits oder einer Datei aufgenommen: mit ihnen hat das Bild nichts mehr zu tun.
-    // Ein eigenes Sample bleibt offen — Save schreibt die Aufnahme unter seinem Namen (M4 a).
+    // recorded over a kit sound or a file: the image has nothing to do with them any more.
+    // A user sample stays open — Save writes the recording under its name (M4 a).
     if (origin() != Origin::Own) m_soundRef.clear();
     m_fresh = true;
     m_excerpt = m_withoutSilence->isChecked() ? withoutSilenceHere() : Excerpt{0, frames()};
@@ -589,7 +589,7 @@ void RecordingWindow::setExcerpt(Excerpt excerpt)
     excerpt.to = std::clamp<std::int64_t>(excerpt.to, std::min(all, excerpt.from + minFrames()), all);
     if (excerpt == m_excerpt) return;
     m_excerpt = excerpt;
-    // was gerade spielt, folgt sofort
+    // what is playing follows immediately
     m_source.setExcerpt(m_excerpt);
     m_source.setFades(fades());
     setNormalize(m_normal->isChecked());
@@ -611,7 +611,7 @@ void RecordingWindow::setNormalize(bool an)
         const QSignalBlocker rest(m_normal);
         m_normal->setChecked(an);
     }
-    // auch beim Anhoeren: so laut, wie es gespeichert wuerde
+    // in the audition too: as loud as it would be saved
     float factor = 1.0f;
     if (an && m_data != nullptr)
     {
@@ -675,8 +675,8 @@ void RecordingWindow::stop()
 std::vector<float> RecordingWindow::result() const
 {
     if (m_data == nullptr) return {};
-    // ein Take im Takt bleibt, wie er ankam: Blenden und Gain traegt das Wave-Muster (15c), Normalize
-    // und Trim silence sind dann nicht zu sehen; frei aufgenommen gilt, was fuer ein Sample gilt (MH2 a)
+    // a take in time stays as it arrived: the wave pattern carries fades and gain (15c), Normalize
+    // and Trim silence are not visible then; recorded freely, what applies to a sample applies (MH2 a)
     if (m_wave && !m_takeFree) return *m_data;
     return cutOut(*m_data, m_rate, m_excerpt, m_normal->isChecked(), fades());
 }
@@ -692,7 +692,7 @@ QString RecordingWindow::write(const QString& name)
     const std::vector<float> data = result();
     if (data.empty() || name.isEmpty()) return {};
     stop();
-    // eine frische Aufnahme ist ein anderer Klang: dort gibt es keinen Einsatz mitzuziehen
+    // a fresh recording is a different sound: there is no onset to drag along
     const double trimmedFrontMs = m_fresh ? -1.0 : 1000.0 * static_cast<double>(m_excerpt.from) / m_rate;
     const QString soundRef = saveRecording(data, m_rate, name);
     if (soundRef.isEmpty()) return {};
@@ -711,7 +711,7 @@ QString RecordingWindow::save()
 QString RecordingWindow::saveAs(const QString& title)
 {
     const QString name = ownName(title);
-    // einen vergebenen Namen nimmt Save as... nicht — ersetzen kann nur Save (M2 b)
+    // Save as... does not take a name in use — only Save can replace (M2 b)
     if (name.isEmpty() || !ownSampleFile(name).isEmpty()) return {};
     return write(name);
 }
@@ -818,7 +818,7 @@ void RecordingWindow::bar()
     }
     if (m_wave && m_isRecording)
     {
-        // frei (MH2 a, LD1 a): Pegel wie beim Sample; zu Ende am Ende des Takts nach Stop, oder voll
+        // free (MH2 a, LD1 a): level as for a sample; finished at the end of the bar after Stop, or full
         const float peak = m_engine->recordLevel();
         const double db = peak > 0.0f ? 20.0 * std::log10(static_cast<double>(peak)) : -100.0;
         m_level->setValue(static_cast<int>(std::clamp((db + 48.0) / 48.0, 0.0, 1.0) * 100.0));
@@ -833,13 +833,13 @@ void RecordingWindow::bar()
     }
     if (m_isRecording)
     {
-        // der Pegel: der groesste Betrag seit dem letzten Takt, in Dezibel auf die Breite gelegt (-48 dB bis 0)
+        // the level: the largest magnitude since the last timer tick, in decibels mapped to the width (-48 dB to 0)
         const float peak = m_engine->recordLevel();
         const double db = peak > 0.0f ? 20.0 * std::log10(static_cast<double>(peak)) : -100.0;
         m_level->setValue(static_cast<int>(std::clamp((db + 48.0) / 48.0, 0.0, 1.0) * 100.0));
         if (!m_engine->isRecording())
         {
-            (void)stopRecording();  // die hoechste Laenge ist erreicht
+            (void)stopRecording();  // the maximum length has been reached
             return;
         }
         showAll();
@@ -861,7 +861,7 @@ void RecordingWindow::showImage()
     std::vector<float> values;
     if (m_data != nullptr && frames() > 1)
     {
-        // je Stueck der groesste Betrag beider Seiten, auf die Spitze bezogen — auch eine leise Aufnahme ist zu sehen
+        // per segment the largest magnitude of both sides, relative to the peak — a soft recording is visible too
         constexpr std::int64_t kPieces = 600;
         const std::int64_t all = frames();
         values.assign(static_cast<std::size_t>(kPieces), 0.0f);
@@ -892,7 +892,7 @@ void RecordingWindow::showAll()
     m_stop->setEnabled(m_isRecording);
 
     QString status;
-    // ein Take fuer einen Wave-Clip darf laenger sein, und er nimmt in der Rate der Wiedergabe auf
+    // a take for a wave clip may be longer, and it records at the rate of the playback
     const QString maximum = tr("up to %1 s").arg(seconds(m_wave ? kWaveMaxSeconds : kMaxSeconds, 0));
     const int recordingRate = m_wave && m_wave->rate > 0 ? m_wave->rate : kSampleRate;
     if (!m_message.isEmpty())
@@ -903,7 +903,7 @@ void RecordingWindow::showAll()
         status = tr("%1 s recorded").arg(seconds(static_cast<double>(all) / m_rate, 1));
     else if (recordingPresent)
     {
-        // ein geoeffnetes Sample: wie lang es ist und woher es kommt
+        // an opened sample: how long it is and where it comes from
         QString cameFrom = tr("My samples");
         if (origin() == Origin::Bundled) cameFrom = tr("Built-in, read-only");
         if (origin() == Origin::File) cameFrom = tr("File, read-only");
@@ -918,7 +918,7 @@ void RecordingWindow::showAll()
     m_status->setText(status);
     m_status->setWordWrap(!m_message.isEmpty());
 
-    // die Griffe und der Ausschnitt in Zahlen
+    // the handles and the section in numbers
     if (recordingPresent && !m_isRecording)
     {
         m_image->setHandles(-1.0, static_cast<double>(m_excerpt.from) / static_cast<double>(all),
@@ -943,7 +943,7 @@ void RecordingWindow::showAll()
     m_withoutSilence->setEnabled(recordingPresent && !m_isRecording);
     m_normal->setEnabled(recordingPresent && !m_isRecording);
 
-    // der Titel sagt, was offen ist; Save gibt es nur fuer ein eigenes Sample
+    // the title says what is open; Save exists only for a user sample
     setWindowTitle(m_soundRef.isEmpty() ? tr("Record sample") : tr("Edit sample – %1").arg(sampleTitle(m_soundRef)));
     const bool own = origin() == Origin::Own;
     m_saveAs->setEnabled(recordingPresent && !m_isRecording);
@@ -971,7 +971,7 @@ void RecordingWindow::closeEvent(QCloseEvent* event)
     if (m_engine != nullptr && m_isRecording) (void)m_engine->recordStop();
     if (m_wave && m_phase != WavePhase::Ready)
     {
-        // Stufe 15k-1: der Loop spielte zur Aufnahme — er haelt mit dem Fenster
+        // Stage 15k-1: the loop played for the recording — it stops with the window
         if (m_engine != nullptr) m_engine->setRecordClock({});
         if (m_wave->stop) m_wave->stop();
         m_phase = WavePhase::Ready;
@@ -983,20 +983,20 @@ void RecordingWindow::closeEvent(QCloseEvent* event)
     QWidget::closeEvent(event);
 }
 
-// --- Stufe 15k-1: Aufnahme in einen Wave-Clip --------------------------------------------
+// --- Stage 15k-1: recording into a wave clip ---------------------------------------------
 
 void RecordingWindow::beginWaveClip(WaveRecording job)
 {
     begin();
     WaveRecordingPlan plan = job.plan;
-    // MH1 a: was beim letzten Mal waehrend des Takes spielte — ohne Kopfhoerer bleibt es so
+    // MH1 a: what played during the take last time — without headphones it stays that way
     if (const QVariant remembered = QSettings().value(QLatin1String(kRememberedMonitor)); remembered.isValid())
         plan.monitor = static_cast<Monitor>(std::clamp(remembered.toInt(), 0, static_cast<int>(Monitor::Free)));
     m_wave = std::move(job);
     m_takeFree = false;
     setPlan(plan);
     updateCheckBoxes();
-    // die gemerkte Latenz fuer dieses Paar aus Eingang und Ausgang (WV10-1 a)
+    // the remembered latency for this pair of input and output (WV10-1 a)
     const std::optional<double> remembered =
         rememberedLatencyMs(m_input->currentData(Qt::UserRole + 1).toString(), m_wave->output);
     setLatencyMs(remembered.value_or(0.0));
@@ -1023,7 +1023,7 @@ void RecordingWindow::setPlan(const WaveRecordingPlan& plan)
     const QSignalBlocker d(m_monitor);
     m_startBar->setValue(plan.startBar + 1);
     m_countIn->setCurrentIndex(std::max(0, m_countIn->findData(std::clamp(plan.countIn, 0, 2))));
-    // eine Laenge, die die Liste nicht kennt (die eines Musters), kommt dazu
+    // a length the list does not know (that of a pattern) is added
     int index = m_length->findData(plan.bars);
     if (index < 0)
     {
@@ -1091,9 +1091,9 @@ bool RecordingWindow::startWave()
     m_data.reset();
     m_takeBars = 0;
     m_version = recordingVersion(m_wave->loop, plan());
-    // die Stelle, an der der Take beginnt — wie der Rechenkern einen Takt rechnet
+    // the position at which the take starts — the way the compute core computes a bar
     const Loop& f = m_version.loop;
-    // SPT-3: ueber die Tempoachse; ohne Tempo-Spur `takt * schritteJeTakt * schrittFrames`
+    // SPT-3: through the tempo map; without a tempo lane `bar * stepsPerBar * stepFrames`
     const TempoMap axis = f.timeline();
     m_fromClock = std::llround(axis.frameAt(static_cast<double>(m_version.recordingBar) * f.stepsPerBar(), m_wave->rate));
     const int bars = plan().bars;
@@ -1121,7 +1121,7 @@ void RecordingWindow::tickWave()
     const std::int64_t clock = m_wave->clock();
     if (m_phase == WavePhase::Waiting)
     {
-        // erst wenn der Loop hoerbar spielt: dann laeuft die Uhr, und die Aufnahme haengt an ihr
+        // only when the loop plays audibly: then the clock runs, and the recording is tied to it
         if (m_wave->ready && !m_wave->ready()) return;
         m_engine->setRecordClock(m_wave->clock);
         if (!m_engine->recordStart(m_input->currentData().toInt(), m_wave->rate, kWaveMaxSeconds))
@@ -1137,11 +1137,11 @@ void RecordingWindow::tickWave()
         m_isRecording = true;
         m_phase = WavePhase::Recording;
     }
-    // der Pegel wie beim Sample
+    // the level as for a sample
     const float peak = m_engine->recordLevel();
     const double db = peak > 0.0f ? 20.0 * std::log10(static_cast<double>(peak)) : -100.0;
     m_level->setValue(static_cast<int>(std::clamp((db + 48.0) / 48.0, 0.0, 1.0) * 100.0));
-    // zu Ende: nach dem Ende des Takes und der Latenz, und einem Rest fuer die Bloecke
+    // finished: after the end of the take and the latency, and a remainder for the blocks
     const auto rest = static_cast<std::int64_t>(0.1 * m_wave->rate);
     if (m_toClock >= 0 && clock >= m_toClock + latencyFrames() + rest)
     {
@@ -1150,7 +1150,7 @@ void RecordingWindow::tickWave()
     }
     if (!m_engine->isRecording())
     {
-        // die hoechste Laenge ist erreicht: der Take endet, wo er ist
+        // the maximum length has been reached: the take ends where it is
         if (m_toClock < 0) m_toClock = std::max(m_fromClock + 1, clock - latencyFrames());
         finishWave();
         return;
@@ -1163,21 +1163,21 @@ void RecordingWindow::stopWave()
     const std::int64_t heard = m_wave->clock() - latencyFrames();
     if (m_phase == WavePhase::Waiting || heard < m_fromClock)
     {
-        // noch vor dem Take (beim Einzaehlen): nichts behalten
+        // still before the take (during the count-in): keep nothing
         if (m_isRecording) (void)m_engine->recordStop();
         m_engine->setRecordClock({});
         m_isRecording = false;
         if (m_wave->stop) m_wave->stop();
         m_phase = WavePhase::Ready;
         m_tickTimer->stop();
-        m_level->setValue(0);  // der Pegel blieb sonst stehen (Bild Patrik S169)
+        m_level->setValue(0);  // the level would freeze otherwise (image Patrik S169)
         showAll();
         return;
     }
     if (m_phase != WavePhase::Recording) return;
     if (m_toClock < 0)
     {
-        // bis Stop: der Take endet am Ende des Takts, in dem Stop gehoert wurde
+        // until Stop: the take ends at the end of the bar in which Stop was heard
         const double bar = barFramesNow();
         const auto bars = std::max<std::int64_t>(1, static_cast<std::int64_t>(std::ceil((heard - m_fromClock) / bar)));
         m_toClock = m_fromClock + std::llround(static_cast<double>(bars) * bar);
@@ -1207,7 +1207,7 @@ void RecordingWindow::finishWave()
     m_takeBars = bar > 0.0 ? std::max(1, static_cast<int>(std::lround(static_cast<double>(m_toClock - m_fromClock) / bar))) : 0;
     m_takeFree = false;
     setRecording(cutTake(data, *offset, latencyFrames(), m_fromClock, m_toClock), m_wave->rate);
-    // ein Take wird nicht an der Stille geschnitten: er sitzt im Takt
+    // a take is not cut at the silence: it sits in time
     m_excerpt = Excerpt{0, frames()};
     showAll();
 }
@@ -1217,8 +1217,8 @@ bool RecordingWindow::startFree()
     if (m_engine == nullptr || m_input->count() == 0 || m_isRecording || m_wave->rate <= 0) return false;
     stop();
     m_message.clear();
-    // LD1 a: die Aufnahme ist die Uhr — erst zaehlt die Leuchte still ein, dann beginnt der Take
-    // auf der Eins; mit einer festen Laenge steht sein Ende schon fest
+    // LD1 a: the recording is the clock — first the light counts in silently, then the take starts
+    // on beat one; with a fixed length its end is already determined
     const double bar = barFrames(m_wave->loop, m_wave->rate);
     const WaveRecordingPlan p = plan();
     m_freeFrom = std::llround(std::clamp(p.countIn, 0, 2) * bar);
@@ -1251,19 +1251,19 @@ void RecordingWindow::stopFree()
         showAll();
         return;
     }
-    // voll geworden ohne Stop: bis zum Ende des Takts, der Rest ist still
+    // became full without Stop: to the end of the bar, the rest is silent
     const std::int64_t to = m_freeTo >= 0 ? m_freeTo
                                             : m_freeFrom + std::llround(std::ceil((da - m_freeFrom) / bar) * bar);
     m_takeBars = std::max(1, static_cast<int>(std::lround((to - m_freeFrom) / bar)));
     m_takeFree = true;
-    // der Take ab der Eins nach dem Einzaehlen; Trim silence wie beim Sample, aber nur hinten
+    // the take from beat one after the count-in; Trim silence as for a sample, but only at the end
     setRecording(cutTake(data, 0, 0, m_freeFrom, to), m_wave->rate);
 }
 
 Excerpt RecordingWindow::withoutSilenceHere() const
 {
     Excerpt a = withoutSilence(*m_data, m_rate);
-    if (m_wave && m_takeFree) a.from = 0;  // LD1 a: der Take beginnt auf der Eins
+    if (m_wave && m_takeFree) a.from = 0;  // LD1 a: the take starts on beat one
     return a;
 }
 
@@ -1273,18 +1273,18 @@ void RecordingWindow::indicatorLightTick()
     const qint64 ms = m_time.elapsed();
     if (m_wave && m_engine != nullptr && m_phase == WavePhase::Ready && m_isRecording)
     {
-        // frei: Abtastwert 0 der Aufnahme ist die Eins des ersten Einzaehltakts
+        // free: sample 0 of the recording is beat one of the first count-in bar
         m_smooth.read(m_engine->recordedFrames(), ms);
         position = m_smooth.now(ms, m_wave->rate);
     }
     else if (m_wave && m_wave->clock && m_phase != WavePhase::Ready && !(m_wave->ready && !m_wave->ready()))
     {
-        // im Takt: die Uhr der Wiedergabe steht auf Takten des Loops
+        // in time: the clock of the playback is at bars of the loop
         m_smooth.read(m_wave->clock(), ms);
         position = m_smooth.now(ms, m_wave->rate);
     }
     else if (m_phase == WavePhase::Ready)
-        m_indicatorLightTick->stop();  // nichts laeuft mehr (beim Laden des Loops wartet sie)
+        m_indicatorLightTick->stop();  // nothing is running any more (it waits while the loop loads)
     setIndicatorLight(m_wave ? indicatorLightAt(position, m_wave->loop, m_wave->rate) : IndicatorLight::Off);
 }
 
@@ -1300,7 +1300,7 @@ void RecordingWindow::setIndicatorLight(IndicatorLight indicatorLight)
 void RecordingWindow::updateCheckBoxes()
 {
     if (!m_wave) return;
-    // frei: wie ein Sample, vorn und hinten ohne Stille — im Takt: wie er ankam
+    // free: like a sample, without silence at the front and back — in time: as it arrived
     const bool free = plan().monitor == Monitor::Free;
     const QSignalBlocker a(m_withoutSilence);
     const QSignalBlocker b(m_normal);
@@ -1320,7 +1320,7 @@ int RecordingWindow::takeBars() const
 QString RecordingWindow::keepTake()
 {
     if (!m_wave || takeBars() <= 0 || frames() <= 0) return {};
-    // der erste freie Name „Take 1", „Take 2" …
+    // the first free name "Take 1", "Take 2" …
     QString name;
     for (int n = 1; n < 10000 && name.isEmpty(); ++n)
     {
@@ -1354,7 +1354,7 @@ QString RecordingWindow::stripText() const
     QStringList parts;
     if (p.monitor == Monitor::Free && m_phase == WavePhase::Ready)
     {
-        // MH2 a, LD1 a: nichts spielt — die Leuchte zaehlt still ein, der Take beginnt auf der Eins
+        // MH2 a, LD1 a: nothing plays — the light counts in silently, the take starts on beat one
         if (m_isRecording && m_wave->rate > 0)
         {
             const double bar = std::max(1.0, barFrames(m_wave->loop, m_wave->rate));
@@ -1394,7 +1394,7 @@ QString RecordingWindow::stripText() const
     else
         parts << (p.bars > 0 ? tr("bar %1 – %2 · recording").arg(start).arg(start + p.bars - 1)
                               : tr("from bar %1 · recording until Stop, to the end of that bar").arg(start));
-    // MH1 a: was waehrend des Takes spielt, wenn es nicht der Loop ist
+    // MH1 a: what plays during the take when it is not the loop
     if (p.monitor == Monitor::ClickOnly) parts << tr("only the click plays");
     return parts.join(QStringLiteral(" | "));
 }
@@ -1408,7 +1408,7 @@ void RecordingWindow::showWave()
     m_save->setVisible(!wave);
     m_saveAs->setVisible(!wave);
     m_publish->setVisible(!wave);
-    // MH2 a: frei aufgenommen gilt, was fuer ein Sample gilt — im Takt sind die Haken nicht zu sehen
+    // MH2 a: recorded freely, what applies to a sample applies — in time the check boxes are not visible
     const bool free = wave && (plan().monitor == Monitor::Free || m_takeFree);
     m_withoutSilence->setVisible(!wave || free);
     m_normal->setVisible(!wave || free);
@@ -1420,7 +1420,7 @@ void RecordingWindow::showWave()
     for (QWidget* field : std::initializer_list<QWidget*>{m_startBar, m_monitor, m_input})
         field->setEnabled(!running);
     for (QWidget* field : std::initializer_list<QWidget*>{m_countIn, m_length}) field->setEnabled(!running);
-    // frei spielt nichts: es gibt keinen Weg zum Lautsprecher und zurueck, keine Latenz abzuziehen
+    // free plays nothing: there is no path to the speaker and back, no latency to subtract
     m_latency->setEnabled(!running && plan().monitor != Monitor::Free);
     m_strip->setText(stripText());
     m_keep->setEnabled(!running && takeBars() > 0 && frames() > 0);

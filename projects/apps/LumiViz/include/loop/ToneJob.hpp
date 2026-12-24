@@ -1,25 +1,25 @@
 /**
- * @file Tonauftrag.hpp
- * @brief Loop: die Klaenge eines Loops laden — im Hintergrund auf mehreren Kernen
- *        (docs/audio/Spielweisen_Konzept.md §4.5, Stufe 29c; Entscheide H1 a, TV3 a)
+ * @file ToneJob.hpp
+ * @brief Loop: load the sounds of a loop — in the background on several cores
+ *        (docs/audio/Spielweisen_Konzept.md §4.5, stage 29c; decisions H1 a, TV3 a)
  *
- * Ein Auftrag bekommt Klangnamen (`Loop::klangNamen`, `Ablauf::klangNamen`) und
- * eine Rate und liefert je Name einen Klang: aus dem Tonspeicher, gerechnet
- * (`rendereTon`), dekodiert oder — `frozen:<abdruck>`, seit Stufe 30f — als
- * eingefrorene Wellenform aus dem Ordner `frozen` gelesen. Jeder Name wird einmal geladen, auch wenn er
- * mehrfach vorkommt. Dekodiert wird ueber einen `Dekodierer` — eine Funktion,
- * nicht die ganze Engine (TV3 a); er muss von mehreren Threads zugleich gerufen
- * werden duerfen.
+ * A job gets sound names (`Loop::soundNames`, `Procedure::soundNames`) and
+ * a rate and delivers one sound per name: from the tone cache, computed
+ * (`renderTone`), decoded or — `frozen:<fingerprint>`, since stage 30f — read as a
+ * frozen waveform from the folder `frozen`. Every name is loaded once, even if it
+ * occurs several times. Decoding goes through a `Decoder` — a function,
+ * not the whole engine (TV3 a); it must be callable from several threads at
+ * once.
  *
- * Zwei Wege mit derselben Arbeit: `rechneHier` laedt auf dem rufenden Thread
- * (so laedt `ladeKlaenge`), `starte` auf einem Pool von Threads (Kerne − 1);
- * dann zeigen `erledigt`/`gesamt` den Fortschritt, `brichAb` haelt an, `fertig`
- * sagt, ob alles da ist. Der Bericht steht in der Reihenfolge der Namen, gleich
- * welcher Thread was zuerst fand.
+ * Two ways with the same work: `computeHere` loads on the calling thread
+ * (this is how `loadSounds` loads), `start` on a pool of threads (cores − 1);
+ * then `doneCount`/`total` show the progress, `abort` stops, `done`
+ * says whether everything is there. The report is in the order of the names, no matter
+ * which thread found what first.
  *
- * Lebenszyklus (Bootstrap_Integration.md §6.7): ein Auftrag, dessen Dekodierer
- * eine Engine nutzt, wird abgebrochen und zerstoert, bevor die Engine herunterfaehrt;
- * der Destruktor bricht ab und wartet auf seine Threads.
+ * Life cycle (Bootstrap_Integration.md §6.7): a job whose decoder
+ * uses an engine is cancelled and destroyed before the engine shuts down;
+ * the destructor cancels and waits for its threads.
  */
 #pragma once
 
@@ -40,7 +40,7 @@
 namespace lumi::loop
 {
 
-/// Eine Datei dekodieren: ganz, Stereo, in `rate`, hoechstens `maxSekunden`. Leer = nicht zu lesen.
+/// Decode a file: completely, stereo, at `rate`, at most `maxSeconds`. Empty = not readable.
 using Decoder = std::function<std::vector<float>(const QString& file, int rate, double maxSeconds)>;
 
 class ToneJob
@@ -51,114 +51,115 @@ public:
     ToneJob(const ToneJob&) = delete;
     ToneJob& operator=(const ToneJob&) = delete;
 
-    /// Nur nachsehen (TV6 a): liegt jeder Klang schon im Tonspeicher, ist der Auftrag danach
-    /// fertig, ohne dass etwas gerechnet oder dekodiert wurde — true. Sonst false; was sich
-    /// fand, ist gemerkt, und `rechneHier` oder `starte` laden den Rest. Holt die
-    /// Instrumente (ihre Dateien), dekodiert aber nichts.
+    /// Only look (TV6 a): if every sound is already in the tone cache, the job is
+    /// done afterwards without anything having been computed or decoded — true. Otherwise false; what was
+    /// found is remembered, and `computeHere` or `start` load the rest. Fetches the
+    /// instruments (their files) but decodes nothing.
     [[nodiscard]] bool fromCache();
-    /// Alles auf dem rufenden Thread laden; danach ist der Auftrag fertig.
+    /// Load everything on the calling thread; afterwards the job is done.
     void computeHere();
-    /// Im Hintergrund laden, auf `threads` Threads (0 = Kerne − 1, mindestens einer).
+    /// Load in the background, on `threads` threads (0 = cores − 1, at least one).
     void start(int threads = 0);
-    /// LS2 a (S253): die Folge, in der gerechnet wird — je Name (Reihenfolge der Namen) ein Rang, kleiner zuerst: der
-    /// erste Einsatz in Frames bei der Rate des Auftrags (ein Fenster des Mitschwingens rueckt darin um seine Kraefte). Kommt ein Name mehrfach vor, gilt sein kleinster Rang; gleiche Raenge
-    /// bleiben in der Reihenfolge der Namen. Vor `starte`; ohne Aufruf die Reihenfolge der Namen.
+    /// LS2 a (S253): the order in which things are computed — per name (order of the names) a rank, smaller first: the
+    /// first onset in frames at the rate of the job (a window of the sympathetic resonance moves within it by its
+    /// forces). If a name occurs several times, its smallest rank applies; equal ranks
+    /// stay in the order of the names. Before `start`; without a call the order of the names.
     void setSequence(const std::vector<double>& rankPerName);
 
-    /// LS1-1 a (S253): was der Auftrag waehrend des Rechnens schaetzt.
+    /// LS1-1 a (S253): what the job estimates while computing.
     struct Estimate
     {
-        /// 0 … 1, gewichtet nach der (geschaetzten) Rechenzeit je Klang, nicht nach der Zahl
+        /// 0 … 1, weighted by the (estimated) compute time per sound, not by the number
         double share = 0.0;
-        /// so viele Sekunden noch, bis alles fertig ist; leer = noch nicht zu schaetzen
+        /// this many seconds until everything is done; empty = cannot be estimated yet
         std::optional<double> restS;
-        /// je Name (Reihenfolge der Namen): in so vielen Sekunden ist er fertig, 0 = fertig; leer = nicht zu schaetzen
+        /// per name (order of the names): done in this many seconds, 0 = done; empty = cannot be estimated
         std::vector<std::optional<double>> endS;
     };
-    /// Die Schaetzung jetzt. Ein Klang, der gerade rechnet und seinen Anteil meldet (`Tonstand`), braucht Verstrichenes
-    /// durch Anteil; einer ohne Meldung und jeder, der noch wartet, so lange wie im Mittel die fertigen Klaenge seines
-    /// Instruments (aus dem Speicher geholte zaehlen nicht) — ohne fertigen so lange wie der laengste laufende seines
-    /// Instruments, sonst ist er nicht zu schaetzen. Laeuft einer ohne Meldung schon laenger als dieser
-    /// Mittelwert, rechnet sie noch einmal das Verstrichene dazu (S304). Die Wartenden verteilt sie in der Folge auf die
-    /// Threads. Nur ein fertiger Klang hat das Ende 0.
+    /// The estimate now. A sound that is computing right now and reports its share (`ToneState`) takes the elapsed time
+    /// divided by the share; one without a report, and every one still waiting, takes as long as the finished sounds of its
+    /// instrument on average (those fetched from the cache do not count) — without a finished one, as long as the
+    /// longest running one of its instrument, otherwise it cannot be estimated. If one without a report has already
+    /// been running longer than this mean, the estimate adds the elapsed time once more (S304). The waiting ones are
+    /// distributed in order over the threads. Only a finished sound has the end 0.
     [[nodiscard]] Estimate estimate() const;
-    /// Je Name der Klang, soweit er schon fertig ist (sonst `nullptr`) — sicher, waehrend gerechnet wird.
+    /// Per name the sound, if it is already done (otherwise `nullptr`) — safe while computing.
     [[nodiscard]] Sounds soundsSoFar() const;
 
-    /// Anhalten: kein neuer Name wird mehr begonnen; ein Ton, der in Stuecken rechnet (`Tonstand`), hoert mitten im Ton
-    /// auf und gilt nicht. Wartet nicht.
+    /// Stop: no new name is started; a tone that is computed in pieces (`ToneState`) stops in the middle of the tone
+    /// and is not valid. Does not wait.
     void abort();
-    /// Warten, bis alle Threads fertig oder abgebrochen sind.
+    /// Wait until all threads are done or cancelled.
     void wait();
 
     [[nodiscard]] bool done() const { return m_doneCount.load() == total(); }
-    /// Kein Thread des Auftrags arbeitet mehr (fertig oder nach `brichAb` angehalten) —
-    /// dann blockiert der Destruktor nicht.
+    /// No thread of the job is working any more (done or stopped after `abort`) —
+    /// then the destructor does not block.
     [[nodiscard]] bool isResting() const { return m_running.load() == 0; }
     [[nodiscard]] bool cancelled() const { return m_cancel.load(); }
     [[nodiscard]] int doneCount() const { return m_doneCount.load(); }
-    /// Die verschiedenen Namen — so viel ist zu tun.
+    /// The distinct names — this much is to be done.
     [[nodiscard]] int total() const { return static_cast<int>(m_uniqueNames.size()); }
 
-    /// Je Name ein Klang, in der Reihenfolge der Namen; `nullptr` = nicht zu laden
-    /// (oder noch nicht da). Erst nach `warte` oder `rechneHier` vollstaendig.
+    /// One sound per name, in the order of the names; `nullptr` = cannot be loaded
+    /// (or not there yet). Complete only after `wait` or `computeHere`.
     [[nodiscard]] Sounds sounds() const;
-    /// Was nicht zu laden war, in der Reihenfolge der Namen, jede Zeile einmal.
+    /// What could not be loaded, in the order of the names, every line once.
     [[nodiscard]] QStringList report() const;
 
-    /// Die Summe der Zeiten, die die Klaenge zum Rechnen oder Dekodieren brauchten, so wie
-    /// der Tonspeicher sie gemerkt hat (Stufe 30h, F4 a, FZ6 a) — jeder Name einmal; was nicht
-    /// zu laden ist, zaehlt nicht. Leer = einer liegt nicht im Speicher. Laedt nichts.
+    /// The sum of the times the sounds took to compute or decode, as
+    /// the tone cache remembered them (stage 30h, F4 a, FZ6 a) — every name once; what cannot
+    /// be loaded does not count. Empty = one is not in the cache. Loads nothing.
     [[nodiscard]] std::optional<double> cachedComputeTimeMs();
-    /// FZ9 a (S259): wie `rechenzeitImSpeicherMs`, aber auch, solange erst ein Teil gemessen ist.
+    /// FZ9 a (S259): like `cachedComputeTimeMs`, but also while only a part has been measured.
     struct ComputeTime
     {
-        double measuredMs = 0.0;  ///< die Summe der gemessenen
-        int measuredCount = 0;         ///< so viele Namen mit Zeit
-        int open = 0;            ///< so viele zu ladende Namen ohne Zeit
+        double measuredMs = 0.0;  ///< the sum of the measured ones
+        int measuredCount = 0;         ///< this many names with a time
+        int open = 0;            ///< this many names to load without a time
     };
     [[nodiscard]] ComputeTime computeTimeSoFar();
 
-    /// So viele Threads rechnen in einem Auftrag, wenn `starte` sie waehlt: Kerne − 1, mindestens einer — Kerne, nicht
-    /// logische Prozessoren (LS3-1 a, S253); ist ihre Zahl nicht zu erfahren, die logischen.
+    /// This many threads compute in a job when `start` chooses the number: cores − 1, at least one — cores, not
+    /// logical processors (LS3-1 a, S253); if their number cannot be determined, the logical ones.
     [[nodiscard]] static int computeThreads();
 
 private:
-    struct Shared;  ///< je Instrument einmal geholt, unter einer Sperre
+    struct Shared;  ///< fetched once per instrument, under a lock
     struct Fetched;
-    /// Je einzelnem Namen, was beim Rechnen geschieht (LS1-1 a) — der Thread schreibt, `schaetze` liest.
+    /// Per single name what happens during computation (LS1-1 a) — the thread writes, `estimate` reads.
     struct Run
     {
-        std::atomic<int> phase{0};          ///< 0 wartet, 1 rechnet, 2 fertig (dann gilt `m_ergebnis`)
-        std::atomic<bool> computed{false}; ///< wirklich gerechnet oder dekodiert, nicht aus dem Speicher
-        std::atomic<double> startS{0.0};   ///< seit `m_beginn`
+        std::atomic<int> phase{0};          ///< 0 waits, 1 computes, 2 done (then `m_result` applies)
+        std::atomic<bool> computed{false}; ///< actually computed or decoded, not from the cache
+        std::atomic<double> startS{0.0};   ///< since `m_start`
         std::atomic<double> durationS{0.0};
         ToneState status;
-        QString art;                        ///< das Instrument eines Tons; leer bei einer Datei
+        QString art;                        ///< the instrument of a tone; empty for a file
     };
     [[nodiscard]] double sinceStartS() const;
     void work();
-    /// true = der Klang wurde gerechnet oder dekodiert (nicht aus dem Speicher geholt)
+    /// true = the sound was computed or decoded (not fetched from the cache)
     bool load(std::size_t single);
-    /// Den Klang aus dem Speicher holen, ohne zu rechnen; der Schluessel fuer `lade`.
-    /// `geholt` = das Instrument eines Tons (nullptr bei einer Datei).
+    /// Fetch the sound from the cache without computing; the key for `load`.
+    /// `fetched` = the instrument of a tone (nullptr for a file).
     bool fromCache(std::size_t single, QString& key, Fetched*& fetched);
 
     QStringList m_names;
     int m_rate = 0;
     Decoder m_decoder;
-    std::vector<QString> m_uniqueNames;           ///< jeder Name einmal
-    std::vector<std::size_t> m_slot;         ///< je Name: sein Index in `m_einzeln`
-    std::vector<std::shared_ptr<const Sound>> m_result;  ///< je einzelnem Namen
-    std::vector<QStringList> m_reportLines;        ///< je einzelnem Namen sein Bericht
+    std::vector<QString> m_uniqueNames;           ///< every name once
+    std::vector<std::size_t> m_slot;         ///< per name: its index in `m_uniqueNames`
+    std::vector<std::shared_ptr<const Sound>> m_result;  ///< per single name
+    std::vector<QStringList> m_reportLines;        ///< per single name its report
     std::unique_ptr<Shared> m_shared;
-    std::unique_ptr<Run[]> m_runs;            ///< je einzelnem Namen
-    std::vector<std::size_t> m_sequence;         ///< die Indizes in `m_einzeln` in der Folge des Rechnens
+    std::unique_ptr<Run[]> m_runs;            ///< per single name
+    std::vector<std::size_t> m_sequence;         ///< the indices in `m_uniqueNames` in the order of computation
     std::chrono::steady_clock::time_point m_start = std::chrono::steady_clock::now();
     std::atomic<std::size_t> m_next{0};
     std::atomic<int> m_doneCount{0};
     std::atomic<bool> m_cancel{false};
-    std::atomic<int> m_running{0};            ///< Threads, die noch arbeiten
+    std::atomic<int> m_running{0};            ///< Threads that are still working
     std::vector<std::thread> m_threads;
 };
 

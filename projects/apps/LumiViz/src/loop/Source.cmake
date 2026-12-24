@@ -2,8 +2,8 @@
 # Source.cmake for src/loop/
 # CMake Architecture V2 - App-Container Template
 # ==============================================================================
-# Loop (docs/audio/Loop_Konzept.md): Modell, Datei `.lvloop`, Rechenkern,
-# Klangerzeuger (die Quelle im Mixer), Kit, Spieler (der Loop allein), Panel.
+# Loop (docs/audio/Loop_Konzept.md): model, file `.lvloop`, compute core,
+# sound generator (the source in the mixer), kit, loop player (the loop alone), panel.
 # ==============================================================================
 
 dbg(DBG_OFTEN

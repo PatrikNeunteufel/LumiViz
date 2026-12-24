@@ -1,21 +1,21 @@
 /**
- * @file WaveMuster.hpp
- * @brief Loop: die Angaben eines Wave-Musters — eine Tondatei als dritte Art des
- *        Musters (docs/audio/Loop_Konzept.md §4p, Stufe 15b; Entscheide Patrik
- *        S168: WV1 a bis WV9 a, SK15-1 a)
+ * @file WavePattern.hpp
+ * @brief Loop: the specs of a wave pattern — an audio file as the third kind of
+ *        pattern (docs/audio/Loop_Konzept.md §4p, stage 15b; decisions Patrik
+ *        S168: WV1 a to WV9 a, SK15-1 a)
  *
- * Ein Wave-Muster spielt einen **Ausschnitt** seiner Datei, ohne in sie einzugreifen
- * (WV3 a): `start`/`ende` in Sekunden der Datei, die **Lage** `versatz` in Schritten ab
- * dem Anfang des Musters (auch negativ — ein Auftakt). Dazu Gain und Blenden, ein
- * **Bezugstempo** mit *Follow tempo* (WV1-1 a), das Verfahren fuer Dauer und Tonhoehe
- * (WV6 a), die Spur **Autotune** aus Zielnoten (WV4 a, WV9 a) und nach *Bounce* die
- * **Herkunft** (WV7 a).
+ * A wave pattern plays an **excerpt** of its file without modifying the file
+ * (WV3 a): `start`/`end` in seconds of the file, the **placement** `offset` in steps from
+ * the start of the pattern (also negative — a pickup). In addition gain and fades, a
+ * **reference tempo** with *Follow tempo* (WV1-1 a), the method for duration and pitch
+ * (WV6 a), the **Autotune** lane of target notes (WV4 a, WV9 a) and, after *Bounce*, the
+ * **origin** (WV7 a).
  *
- * Laenge (`Muster::takte`) und die Spuren Expression und Pitch (`Muster::zeitspuren`)
- * stehen am Muster wie bei einem Instrument. Hier steht nur das Modell — wie es
- * klingt, rechnet Stufe 15c. Kein Qt-Widget, keine Audio-Engine.
+ * Length (`Pattern::bars`) and the lanes Expression and Pitch (`Pattern::timeLanes`)
+ * are on the pattern as for an instrument. Only the model is here — how it
+ * sounds is computed by stage 15c. No Qt widget, no audio engine.
  *
- * `Wellenform` heisst im Loop schon die gerechnete Welle eines Clips (Freeze); daher
+ * `Waveform` is already the name of the computed wave of a clip in the loop (Freeze); hence
  * `WaveMuster`.
  */
 #pragma once
@@ -30,31 +30,31 @@ namespace lumi::loop
 
 struct Loop;
 
-/// So viele Takte traegt ein Wave-Muster hoechstens (WV3 a, von Claude gesetzt); die
-/// uebrigen Muster behalten `kTakteMax`.
+/// A wave pattern carries at most this many bars (WV3 a, chosen by Claude); the
+/// other patterns keep `kBarsMax`.
 inline constexpr int kWaveBarsMax = 512;
-/// Gain und Blenden (von Claude gesetzt, S168): Gain wie der Fader eines Kanals.
+/// Gain and fades (chosen by Claude, S168): gain like the fader of a channel.
 inline constexpr double kWaveGainMinDb = -60.0;
 inline constexpr double kWaveGainMaxDb = 24.0;
 inline constexpr double kWaveFadeMaxMs = 10000.0;
-/// Autotune: Strength 0 … 1, Speed (die Zeit bis zum Zielton) 0 … 500 ms, hoechstens so
-/// viele Abschnitte (von Claude gesetzt, S168).
+/// Autotune: Strength 0 … 1, Speed (the time to reach the target tone) 0 … 500 ms, at most this
+/// many sections (chosen by Claude, S168).
 inline constexpr double kAutotuneSpeedMaxMs = 500.0;
 inline constexpr int kAutotuneSectionsMax = 4096;
-/// Der Zielton eines Abschnitts: eine MIDI-Nummer und Cent daneben, bis zum halben
-/// Halbton (von Claude gesetzt, S169 — weiter waere der Nachbarton).
+/// The target tone of a section: a MIDI number and cents beside it, up to half a
+/// semitone (chosen by Claude, S169 — further would be the neighboring tone).
 inline constexpr int kAutotuneCentMax = 50;
 
-/// Das Verfahren fuer Dauer und Tonhoehe (WV6 a, *Pitch method*): *General*
-/// (Signalsmith Stretch, jedes Material) oder *Voice* (TD-PSOLA, einstimmiger Gesang).
+/// The method for duration and pitch (WV6 a, *Pitch method*): *General*
+/// (Signalsmith Stretch, any material) or *Voice* (TD-PSOLA, monophonic singing).
 enum class PitchKind : int
 {
-    General = 0,  ///< *General* — die Vorgabe
+    General = 0,  ///< *General* — the default
     Voice = 1,     ///< *Voice*
 };
 
-/// Die Tonart, nach der *Detect notes* Zielnoten vorschlaegt (WV4 a): ein Grundton und
-/// eine Skala — oder chromatisch (jeder Halbton ist ein Ziel).
+/// The musical key by which *Detect notes* suggests target notes (WV4 a): a root note and
+/// a scale — or chromatic (every semitone is a target).
 enum class Scale : int
 {
     Chromatic = 0,
@@ -62,13 +62,13 @@ enum class Scale : int
     Moll = 2,
 };
 
-/// Ein Abschnitt der Spur Autotune (WV4 a): von `anfang` bis `ende` (Sekunden der Datei)
-/// zieht er die gesungene Tonhoehe zum Zielton.
+/// A section of the Autotune lane (WV4 a): from `start` to `end` (seconds of the file)
+/// it pulls the sung pitch toward the target tone.
 struct AutotuneSection
 {
     double start = 0.0;
     double end = 0.0;
-    int targetPitch = 60;  ///< MIDI-Nummer, 0 … 127
+    int targetPitch = 60;  ///< MIDI number, 0 … 127
     int targetCent = 0;    ///< −`kAutotuneCentMax` … `kAutotuneCentMax`
     double strength = 1.0;  ///< Strength 0 … 1
     double speedMs = 0.0;  ///< Speed 0 … `kAutotuneSpeedMaxMs`
@@ -76,26 +76,26 @@ struct AutotuneSection
     [[nodiscard]] bool operator==(const AutotuneSection&) const = default;
 };
 
-/// Die Spur Autotune eines Wave-Musters: die Tonart, die Vorgaben fuer neue Abschnitte
-/// und die Abschnitte. Ohne Abschnitt klingt der Ton wie gesungen.
+/// The Autotune lane of a wave pattern: the musical key, the defaults for new sections
+/// and the sections. Without a section the tone sounds as sung.
 struct Autotune
 {
     int rootNote = 0;  ///< 0 = C … 11 = H
     Scale scale = Scale::Chromatic;
-    /// Die Vorgabe am Muster fuer neue Abschnitte (von Claude gesetzt: 100 % und 20 ms —
-    /// gezogen, aber ohne Sprung).
+    /// The default on the pattern for new sections (chosen by Claude: 100 % and 20 ms —
+    /// pulled, but without a jump).
     double strength = 1.0;
     double speedMs = 20.0;
-    /// Nach `richteAutotune` nach Anfang sortiert, ohne Ueberlappung, hoechstens
-    /// `kAutotuneAbschnitteMax`.
+    /// After `sanitizeAutotune` sorted by start, without overlap, at most
+    /// `kAutotuneSectionsMax`.
     std::vector<AutotuneSection> sections;
 
     [[nodiscard]] bool operator==(const Autotune&) const = default;
 };
 
-/// Die Herkunft nach *Bounce* (WV7 a): der Ursprungsclip als kleiner Loop in der Gestalt
-/// einer `.lvclip` (Austausch.hpp) — ein Kanal mit einem Clip ab Takt 0 und sein Muster.
-/// Leer = keine Herkunft. Zwei Herkuenfte sind gleich, wenn ihre Loops gleich sind.
+/// The origin after *Bounce* (WV7 a): the original clip as a small loop in the layout
+/// of an `.lvclip` (Exchange.hpp) — one channel with one clip from bar 0 and its pattern.
+/// Empty = no origin. Two origins are equal if their loops are equal.
 class Origin
 {
 public:
@@ -103,34 +103,34 @@ public:
     explicit Origin(Loop clip);
 
     [[nodiscard]] bool empty() const { return !m_clip; }
-    /// Der kleine Loop; nur gueltig, wenn nicht `leer`.
+    /// The small loop; only valid if not `empty`.
     [[nodiscard]] const Loop& clip() const { return *m_clip; }
 
     [[nodiscard]] bool operator==(const Origin& other) const;
 
 private:
-    /// Geteilt und unveraenderlich: ein Muster wird oft kopiert (Undo, Austausch), die
-    /// Herkunft nie geaendert, nur ersetzt.
+    /// Shared and immutable: a pattern is copied often (undo, exchange), the
+    /// origin is never changed, only replaced.
     std::shared_ptr<const Loop> m_clip;
 };
 
-/// Was ein Wave-Muster neben Laenge und Spuren traegt („Was festliegt“, §4p).
+/// What a wave pattern carries besides length and lanes ("Was festliegt", §4p).
 struct WaveSpec
 {
-    /// Die Tondatei, genannt wie eine Sample-Schicht (WV2 a): `user:<name>`, `lib:<name>`,
-    /// sonst ein Pfad (absolut). Leer = keine Datei, das Muster schweigt.
+    /// The audio file, referred to like a sample layer (WV2 a): `user:<name>`, `lib:<name>`,
+    /// otherwise a path (absolute). Empty = no file, the pattern is silent.
     QString file;
-    double start = 0.0;  ///< Sekunden der Datei, ab 0
-    double end = 0.0;   ///< Sekunden der Datei; 0 = bis zum Ende
-    /// Die Lage in Schritten ab dem Anfang des Musters, mit Bruchteil, auch negativ (ein
-    /// Auftakt, hoerbar ab dem Musteranfang).
+    double start = 0.0;  ///< Seconds of the file, from 0
+    double end = 0.0;   ///< Seconds of the file; 0 = to the end
+    /// The placement in steps from the start of the pattern, with fraction, also negative (a
+    /// pickup, audible from the start of the pattern).
     double offset = 0.0;
     double gainDb = 0.0;     ///< `kWaveGainMinDb` … `kWaveGainMaxDb`
-    double fadeInMs = 0.0;   ///< 0 … `kWaveBlendeMaxMs`
-    double fadeOutMs = 0.0;  ///< 0 … `kWaveBlendeMaxMs`; schneidet auch am Musterende
-    /// Das Tempo, in dem die Datei gespielt ist (WV1-1 a): beim Einfuegen das des Loops.
+    double fadeInMs = 0.0;   ///< 0 … `kWaveFadeMaxMs`
+    double fadeOutMs = 0.0;  ///< 0 … `kWaveFadeMaxMs`; also cuts at the end of the pattern
+    /// The tempo at which the file was played (WV1-1 a): on insertion that of the loop.
     double referenceBpm = 120.0;
-    bool followsTempo = false;  ///< *Follow tempo*: auf das Tempo des Loops gedehnt
+    bool followsTempo = false;  ///< *Follow tempo*: stretched to the tempo of the loop
     PitchKind pitchKind = PitchKind::General;
     Autotune autotune;
     Origin origin;
@@ -138,25 +138,25 @@ struct WaveSpec
     [[nodiscard]] bool operator==(const WaveSpec&) const = default;
 };
 
-/// Die Abschnitte in ihre Grenzen: Anfang ab 0, ein Abschnitt ohne Laenge geht; nach
-/// Anfang sortiert, der spaetere beginnt, wo der fruehere endet (wie Clips); Zielton,
-/// Strength, Speed in ihre Grenzen; hoechstens `kAutotuneAbschnitteMax`.
+/// Clamp the sections to their limits: start from 0, a section without length is removed; sorted by
+/// start, the later one starts where the earlier one ends (like clips); target tone,
+/// Strength, Speed clamped to their limits; at most `kAutotuneSectionsMax`.
 void sanitizeAutotune(Autotune& autotune);
 
-/// Die Angaben in ihre Grenzen. `schritte` = die Laenge des Musters in Schritten — so weit
-/// reicht die Lage in beide Richtungen (weiter waere nichts zu hoeren).
+/// Clamp the specs to their limits. `steps` = the length of the pattern in steps — this is how far
+/// the placement reaches in both directions (further, nothing would be audible).
 void sanitizeWave(WaveSpec& wave, double steps);
 
-/// *Follow tempo* (Stufe 15j, WV1-1 a): so viel schneller spielt die Datei — Tempo des Loops durch
-/// Bezugstempo; ohne *Follow tempo* (oder ohne Tempo) genau 1. Die Tonhoehe bleibt. Eine Sekunde
-/// der Datei dauert im Muster 1 / Faktor Sekunden; die Lage bleibt in Schritten.
+/// *Follow tempo* (stage 15j, WV1-1 a): the file plays this much faster — tempo of the loop divided by
+/// reference tempo; without *Follow tempo* (or without a tempo) exactly 1. The pitch stays. One second
+/// of the file lasts 1 / factor seconds in the pattern; the placement stays in steps.
 [[nodiscard]] double waveTempoFactor(const WaveSpec& wave, double loopBpm);
 
-/// Wie die Werte in einer Datei heissen: `general`/`voice`, `chromatic`/`major`/`minor`.
+/// What the values are called in a file: `general`/`voice`, `chromatic`/`major`/`minor`.
 [[nodiscard]] QString pitchKindName(PitchKind art);
 [[nodiscard]] PitchKind pitchKindFromName(const QString& name);
 [[nodiscard]] QString scaleName(Scale scale);
-/// Ein unbekannter Name: chromatisch.
+/// An unknown name: chromatic.
 [[nodiscard]] Scale scaleFromName(const QString& name);
 
 }  // namespace lumi::loop

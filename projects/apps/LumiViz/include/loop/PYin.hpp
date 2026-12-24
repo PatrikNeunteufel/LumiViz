@@ -1,36 +1,36 @@
 /**
  * @file PYin.hpp
- * @brief Loop: der Tonhoehenverlauf einer einstimmigen Aufnahme mit pYIN — eigener Nachbau nach
- *        Mauch & Dixon, „PYIN: A fundamental frequency estimator using probabilistic threshold
- *        distributions“, ICASSP 2014 (docs/audio/Loop_Konzept.md §4p, WV6 a, Stufe 15g)
+ * @brief Loop: the pitch contour of a monophonic recording with pYIN — our own reimplementation after
+ *        Mauch & Dixon, "PYIN: A fundamental frequency estimator using probabilistic threshold
+ *        distributions", ICASSP 2014 (docs/audio/Loop_Konzept.md §4p, WV6 a, stage 15g)
  *
- * **Stufe 1 (§2.1 des Papers):** je Rahmen die Differenzfunktion d(τ) (Gl. 1, ueber die
- * Autokorrelation Gl. 2 und 3 mit `loop/Fft`), normiert wie bei YIN zu d′(τ). Statt einer
- * Schwelle s gelten 100 Schwellen 0,01 … 1 mit einer Beta-Verteilung als Gewicht; je Schwelle
- * waehlt YIN eine Periode (das erste Tal mit d′ < s im Bereich des HMM; sonst das tiefste Tal im
- * Bereich mit dem Gewicht p_a = 0,01). Die Summe der Gewichte je Periode ist ihre Wahrscheinlichkeit (Gl. 4, 5);
- * die Frequenz wird wie bei YIN parabolisch verfeinert.
+ * **Stage 1 (§2.1 of the paper):** per frame the difference function d(τ) (Eq. 1, via the
+ * autocorrelation Eq. 2 and 3 with `loop/Fft`), normalized to d′(τ) as in YIN. Instead of one
+ * threshold s, 100 thresholds 0.01 … 1 apply with a beta distribution as weight; per threshold
+ * YIN selects a period (the first valley with d′ < s within the range of the HMM; otherwise the deepest
+ * valley within the range with the weight p_a = 0.01). The sum of the weights per period is its probability (Eq. 4, 5);
+ * the frequency is refined parabolically as in YIN.
  *
- * **Stufe 2 (§2.2):** ein HMM mit 480 Stufen zu 10 Cent von 55 Hz bis knapp 880 Hz, je Stufe ein
- * Zustand gesungen und einer nicht gesungen; Beobachtung nach Gl. 6, Wechsel gesungen / nicht
- * gesungen 0,99 / 0,01 (Gl. 7), die Tonhoehe springt hoechstens 25 Stufen je Rahmen,
- * dreieckig gewichtet (Gl. 8); Anfang gleich verteilt ueber die Zustaende nicht gesungen;
+ * **Stage 2 (§2.2):** an HMM with 480 steps of 10 cents from 55 Hz to just below 880 Hz, per step one
+ * voiced and one unvoiced state; observation after Eq. 6, voiced / unvoiced transition
+ * 0.99 / 0.01 (Eq. 7), the pitch jumps at most 25 steps per frame,
+ * with triangular weights (Eq. 8); start uniformly distributed over the unvoiced states;
  * Viterbi.
  *
- * **Abweichungen vom Text des Papers:** (1) dort steht fuer die Beta-Verteilungen „α = 1“; Bild 2
- * und die genannten Mittelwerte 0,1 / 0,15 / 0,2 passen nur zu α = 2 (Herleitung in
- * docs/modellierung/wave-clips/recherche/2026-11-01_S169_pyin.md). (2) **Talregel** (Entscheid
- * Patrik PY2 a, S170; wie librosa `pyin`): das Paper sucht ab τ = 2 die erste Stelle unter s. Bei
- * hohen Stimmen liegt die halbe Periode (oder ein Tal bei einem Formanten um 1 kHz) dann ueber
- * der obersten Stufe des HMM, faellt weg, und der Rahmen gilt als stumm — ein Sopran bei 440 Hz
- * war zu 0 % gesungen, mit der Regel zu 99,6 %; an vocadito gleich (Bericht
+ * **Deviations from the text of the paper:** (1) it states "α = 1" for the beta distributions; Fig. 2
+ * and the given means 0.1 / 0.15 / 0.2 only fit α = 2 (derivation in
+ * docs/modellierung/wave-clips/recherche/2026-11-01_S169_pyin.md). (2) **Valley rule** (decision
+ * Patrik PY2 a, S170; like librosa `pyin`): the paper searches from τ = 2 on for the first position below s. For
+ * high voices half the period (or a valley at a formant around 1 kHz) then lies above
+ * the top step of the HMM, is dropped, and the frame counts as silent — a soprano at 440 Hz
+ * was 0 % voiced, with the rule 99.6 %; the same on vocadito (report
  * docs/modellierung/wave-clips/proben/S170_pruefstein_15h.md).
  *
- * Rahmen 2048, Schritt 256 bei 44,1 kHz wie im Paper — bei anderer Rate dieselben Zeiten.
- * Rahmen k beginnt W / 2 vor dem Abtastwert k · Schritt (W = halbe Rahmenlaenge; vor dem
- * Anfang und hinter dem Ende Stille): d(τ) misst um Anfang + (W + τ) / 2, so liegt die gemessene
- * Stelle τ / 2 hinter k · Schritt (das Paper legt den Zeitbezug nicht fest; von Claude gesetzt,
- * gegengeprueft an vocadito). Reines C++ ohne Qt; derselbe Aufruf gibt dieselben Werte.
+ * Frame 2048, hop 256 at 44.1 kHz as in the paper — the same times at another rate.
+ * Frame k starts W / 2 before sample k · hop (W = half the frame length; silence before the
+ * start and after the end): d(τ) measures around start + (W + τ) / 2, so the measured
+ * position lies τ / 2 behind k · hop (the paper does not define the time reference; set by Claude,
+ * cross-checked on vocadito). Pure C++ without Qt; the same call gives the same values.
  */
 #pragma once
 
@@ -40,54 +40,54 @@
 namespace lumi::loop
 {
 
-/// Wie im Paper (§2.2): 480 Stufen zu 10 Cent ab 55 Hz.
+/// As in the paper (§2.2): 480 steps of 10 cents from 55 Hz.
 inline constexpr int kPYinSteps = 480;
 inline constexpr double kPYinBottomHz = 55.0;
-/// Rahmen und Schritt bei 44,1 kHz (§3).
+/// Frame and hop at 44.1 kHz (§3).
 inline constexpr int kPYinFrame441 = 2048;
 inline constexpr int kPYinHop441 = 256;
 
-/// Die Einstellungen; die Vorgaben sind die des Papers.
+/// The settings; the defaults are those of the paper.
 struct PYinSettings
 {
-    /// Der Mittelwert der Beta-Verteilung der Schwellen (0,10, 0,15 oder 0,20 im Paper; α = 2).
-    /// 0,20 als Vorgabe (Entscheid Patrik PY1 a, S169): an vocadito das beste F-Mass (94,2 % gegen
-    /// 91,4 % mit 0,10) und die wenigsten falschen Rahmen; das Paper bevorzugt an synthetischem
-    /// Gesang knapp 0,10 (Bericht docs/modellierung/wave-clips/proben/S169_pyin_vocadito.md).
+    /// The mean of the beta distribution of the thresholds (0.10, 0.15 or 0.20 in the paper; α = 2). 0.20 as the default
+    /// (decision Patrik PY1 a, S169): on vocadito the best F-measure (94.2 % versus 91.4 % with 0.10) and the fewest wrong
+    /// frames; on synthetic singing the paper slightly prefers 0.10 (report
+    /// docs/modellierung/wave-clips/proben/S169_pyin_vocadito.md).
     double thresholdMean = 0.20;
-    double pa = 0.01;            ///< Gewicht des kleinsten d′, wenn keine Periode unter der Schwelle liegt (Gl. 5)
-    double changes = 0.01;       ///< Wechsel gesungen / nicht gesungen je Rahmen (Gl. 7)
-    int jumpSteps = 25;       ///< so weit springt die Tonhoehe hoechstens je Rahmen (Gl. 8)
+    double pa = 0.01;            ///< weight of the smallest d′ if no period lies below the threshold (Eq. 5)
+    double changes = 0.01;       ///< voiced / unvoiced transition per frame (Eq. 7)
+    int jumpSteps = 25;       ///< the pitch jumps at most this far per frame (Eq. 8)
 };
 
-/// Ein Kandidat aus Stufe 1.
+/// A candidate from stage 1.
 struct PYinCandidate
 {
     double hz = 0.0;
-    double p = 0.0;  ///< seine Wahrscheinlichkeit (Gl. 4)
+    double p = 0.0;  ///< its probability (Eq. 4)
 };
 
-/// Der Verlauf: je Rahmen die Frequenz (0 = nicht gesungen) und wie sicher Stufe 1 einen Ton sah.
+/// The contour: per frame the frequency (0 = unvoiced) and how certain stage 1 was of a tone.
 struct PitchContour
 {
     int rate = 0;
-    int step = 0;              ///< Abtastwerte je Rahmen
-    std::vector<float> hz;        ///< je Rahmen; 0 = nicht gesungen
-    std::vector<float> voiced; ///< je Rahmen die Summe der Kandidaten (0 … 1)
+    int step = 0;              ///< samples per frame
+    std::vector<float> hz;        ///< per frame; 0 = unvoiced
+    std::vector<float> voiced; ///< per frame the sum of the candidates (0 … 1)
 
     [[nodiscard]] double timeS(std::size_t frame) const { return rate > 0 ? static_cast<double>(frame) * step / rate : 0.0; }
     [[nodiscard]] bool operator==(const PitchContour&) const = default;
 };
 
-/// Stufe 1 allein, fuer Tests: die Kandidaten des Rahmens um Abtastwert `mitte` (Mono).
+/// Stage 1 alone, for tests: the candidates of the frame around sample `center` (mono).
 [[nodiscard]] std::vector<PYinCandidate> pyinCandidates(const std::vector<double>& mono, int rate, std::int64_t center,
                                                        const PYinSettings& settings = {});
 
-/// Den Verlauf messen: `stereo` (links und rechts im Wechsel; gemessen an ihrer Mitte) in `rate`.
+/// Measure the contour: `stereo` (left and right interleaved; measured on their centre) at `rate`.
 [[nodiscard]] PitchContour measurePitchContour(const std::vector<float>& stereo, int rate,
                                                      const PYinSettings& settings = {});
 
-/// Die Frequenz der Stufe `stufe` (0 … 479) des HMM.
+/// The frequency of the step `velocityLevel` (0 … 479) of the HMM.
 [[nodiscard]] double pyinStepHz(int velocityLevel);
 
 }  // namespace lumi::loop

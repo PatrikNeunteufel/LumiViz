@@ -1,6 +1,6 @@
 /**
- * @file ClipKurve.cpp
- * @brief Loop: die Kurven am Clip (Stufe 28g, Ü1 a, Ü2 a)
+ * @file ClipCurve.cpp
+ * @brief Loop: the curves on the clip (stage 28g, Ü1 a, Ü2 a)
  */
 #include "loop/ClipCurve.hpp"
 
@@ -50,8 +50,8 @@ bool silentOverWholeLength(const LoopClip& clip, double bars)
 {
     const std::vector<LanePoint>& points = clip.expression;
     if (points.empty()) return false;
-    // die Linie ist stueckweise linear: still ist sie, wenn sie an beiden Enden und an jedem
-    // Punkt dazwischen 0 ist (ein Sprung sind zwei Punkte an einer Stelle — beide zaehlen)
+    // the line is piecewise linear: it is silent if it is 0 at both ends and at every
+    // point in between (a jump is two points at one position — both count)
     if (curveAt(points, 0.0, 1.0) > 0.0 || curveAt(points, bars, 1.0) > 0.0) return false;
     return std::all_of(points.begin(), points.end(),
                        [bars](const LanePoint& p) { return p.position <= 0.0 || p.position >= bars || p.value <= 0.0; });

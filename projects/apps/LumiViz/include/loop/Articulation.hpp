@@ -1,21 +1,21 @@
 /**
- * @file Spielweise.hpp
- * @brief Loop: die Spielweisen eines Saiteninstruments — Strum und die
- *        Artikulationen einer Note (docs/audio/Saiten_Konzept.md, Stufe 24a;
- *        Entscheide Patrik S134: S-W2 a, S-W3 a, S-W4 a, S-W6 a)
+ * @file Articulation.hpp
+ * @brief Loop: the articulations of a string instrument — strum and the
+ *        articulations of a note (docs/audio/Saiten_Konzept.md, stage 24a;
+ *        decisions Patrik S134: S-W2 a, S-W3 a, S-W4 a, S-W6 a)
  *
- * **Strum** (S-W2 a) steht als Vorgabe am Muster: der Versatz der Saiten
- * (*Spread*) und das Muster der Hand (*Hand*, S-W3 a) — je Stelle eines Takts
- * ein Anschlag nach unten oder oben. Ein neues Muster bekommt die Vorgabe des
- * Instruments (`Saitensatz::strum`). Ein Akkord — die Noten, die am selben
- * Schritt anschlagen — kann abweichen: ein `Anschlag` in der Liste des Musters
+ * **Strum** (S-W2 a) is a default on the pattern: the offset of the strings
+ * (*Spread*) and the pattern of the hand (*Hand*, S-W3 a) — for each position of a bar
+ * a stroke down or up. A new pattern gets the default of the
+ * instrument (`StringSet::strum`). A chord — the notes struck on the same
+ * step — can deviate: a `Stroke` in the list of the pattern
  * (S-W4 a).
  *
- * Die **Artikulationen** gehoeren der Note (S-W4 a: was eine Saite betrifft,
- * steht an der Note; was die Hand betrifft, am Zeitpunkt).
+ * The **articulations** belong to the note (S-W4 a: what concerns a string
+ * is on the note; what concerns the hand is on the point in time).
  *
- * Hier steht nur das Modell — wie es klingt und wann es anschlaegt, rechnen
- * erst die Stufen 24b und 24c. Kein Qt-Widget, keine Audio-Engine.
+ * Only the model is here — how it sounds and when it is struck is computed
+ * only in stages 24b and 24c. No Qt widget, no audio engine.
  */
 #pragma once
 
@@ -31,178 +31,178 @@
 namespace lumi::loop
 {
 
-/// Die Richtung eines Anschlags der Hand.
+/// The direction of a stroke of the hand.
 enum class Direction : int
 {
-    Ab = 0,   ///< Down: die tiefe Saite zuerst
-    Up = 1,  ///< Up: die hohe Saite zuerst
+    Ab = 0,   ///< Down: the low string first
+    Up = 1,  ///< Up: the high string first
 };
 
-/// Das Raster der Hand (S-W3 a): so dicht liegen die Stellen eines Takts, an
-/// denen sie ab und auf geht.
+/// The grid of the hand (S-W3 a): how densely the positions of a bar at which it
+/// moves down and up are spaced.
 enum class HandGrid : int
 {
     Strike = 0,        ///< *Beat*
-    HalfBeat = 1,  ///< *1/2 beat* — die Vorgabe (von Claude gesetzt: Achtel bei 4/4)
+    HalfBeat = 1,  ///< *1/2 beat* — the default (chosen by Claude: eighths in 4/4)
     Step = 2,       ///< *Step*
 };
 
-/// Spread: der Abstand zweier benachbarter Saiten beim Anschlag, in ms
-/// (S-W12 a) — die Vorgabe nach Freire 2018 (SMC, Table 6, S. 547:
-/// sechssaitig gestrummt 8–11 ms je Saite, „adagio"), die Grenze von Claude
-/// gesetzt (ein langsam gebrochener Akkord).
+/// Spread: the interval between two neighboring strings in a stroke, in ms
+/// (S-W12 a) — the default from Freire 2018 (SMC, Table 6, p. 547:
+/// strummed on six strings 8–11 ms per string, "adagio"), the limit chosen by
+/// Claude (a slowly arpeggiated chord).
 inline constexpr double kDefaultSpreadMs = 8.0;
 inline constexpr double kSpreadMaxMs = 100.0;
-/// So viele Stellen traegt das Muster der Hand hoechstens: ein Takt im
-/// feinsten Raster (`kRasterMax` Schlaege mit je `kRasterMax` Schritten).
+/// The pattern of the hand carries at most this many positions: one bar in the
+/// finest grid (`kGridMax` beats with `kGridMax` steps each).
 inline constexpr int kHandPositionsMax = 256;
 
-/// Strum: die Vorgabe eines Musters — und eines Instruments fuer neue Muster.
+/// Strum: the default of a pattern — and of an instrument for new patterns.
 struct Strum
 {
-    double spreadMs = kDefaultSpreadMs;  ///< Spread: von einer Saite zur naechsten, 0 … `kSpreadMaxMs`
+    double spreadMs = kDefaultSpreadMs;  ///< Spread: from one string to the next, 0 … `kSpreadMaxMs`
     HandGrid grid = HandGrid::HalfBeat;
-    /// Je Stelle eines Takts die Richtung; eine Stelle dahinter wechselt ab
-    /// (gerade Stellen Down, ungerade Up). Leer = *Alternate*. Gerichtet steht
-    /// hier nichts, was ohnehin abwechselt (`richteStrum`).
+    /// For each position of a bar the direction; a position beyond the end alternates
+    /// (even positions Down, odd ones Up). Empty = *Alternate*. When sanitized, this holds
+    /// nothing that alternates anyway (`sanitizeStrum`).
     std::vector<Direction> hand;
 
     [[nodiscard]] bool operator==(const Strum&) const = default;
 };
 
-/// Die Richtung an einer Stelle der Hand: die gesetzte oder die abwechselnde.
+/// The direction at a position of the hand: the one set or the alternating one.
 [[nodiscard]] inline Direction directionAtPosition(const Strum& strum, int position)
 {
     if (position >= 0 && position < static_cast<int>(strum.hand.size())) return strum.hand[static_cast<std::size_t>(position)];
     return position % 2 == 0 ? Direction::Ab : Direction::Up;
 }
-/// So viele Stellen hat ein Takt im Raster der Hand.
+/// The number of positions a bar has in the grid of the hand.
 [[nodiscard]] int handPositions(HandGrid grid, int beatsPerBar, int stepsPerBeat);
-/// Die Stelle der Hand, auf der ein Schritt des Musters anschlaegt — liegt er
-/// zwischen zwei Stellen, die vorige (von Claude gesetzt, S-W3 a).
+/// The position of the hand on which a step of the pattern is struck — if it lies
+/// between two positions, the previous one (chosen by Claude, S-W3 a).
 [[nodiscard]] int handPositionOf(HandGrid grid, int step, int beatsPerBar, int stepsPerBeat);
-/// Werte in ihre Grenzen; das Muster der Hand hoechstens `stellen` lang, und
-/// hinten weg, was ohnehin abwechselt.
+/// Clamps the values to their limits; the pattern of the hand at most `positions` long, and
+/// what alternates anyway is dropped from the end.
 void sanitizeStrum(Strum& strum, int positions = kHandPositionsMax);
 
-/// Wie das Raster in einer Datei steht: `beat`, `halfBeat`, `step`.
+/// How the grid is written in a file: `beat`, `halfBeat`, `step`.
 [[nodiscard]] QLatin1String handGridName(HandGrid grid);
-/// Fehlt es oder ist es unbekannt: `halfBeat`.
+/// If missing or unknown: `halfBeat`.
 [[nodiscard]] HandGrid handGridFromName(const QString& name);
-/// Das Muster der Hand als Text, je Stelle `D` oder `U`; und zurueck — ein
-/// anderes Zeichen gilt als die abwechselnde Richtung an dieser Stelle.
+/// The pattern of the hand as text, `D` or `U` per position; and back — any
+/// other character counts as the alternating direction at that position.
 [[nodiscard]] QString handAlsText(const std::vector<Direction>& hand);
 [[nodiscard]] std::vector<Direction> handFromText(const QString& text);
-/// Strum in einer Datei (`.lvloop` am Muster, `.lvinst` unter `strings`):
-/// `spread` in ms, `hand` das Raster, `pattern` das Muster der Hand (nur, wenn
-/// es eines gibt). Gelesen wird ungerichtet — wer liest, richtet.
+/// Strum in a file (`.lvloop` on the pattern, `.lvinst` under `strings`):
+/// `spread` in ms, `hand` the grid, `pattern` the pattern of the hand (only if
+/// there is one). Values are read unsanitized — the reader sanitizes.
 [[nodiscard]] QJsonObject strumAlsJson(const Strum& strum);
 [[nodiscard]] Strum strumFromJson(const QJsonObject& o);
 
-/// Wie ein Akkord angeschlagen wird, der vom Muster abweicht (S-W4 a).
+/// How a chord that deviates from the pattern is struck (S-W4 a).
 enum class StrokeKind : int
 {
-    Hand = 0,      ///< *Follow hand*: die Richtung der Stelle — dann weicht nur der Versatz ab
+    Hand = 0,      ///< *Follow hand*: the direction of the position — then only the offset deviates
     Ab = 1,        ///< *Down*
     Up = 2,       ///< *Up*
-    Together = 3,  ///< *Together*: alle Saiten zugleich
+    Together = 3,  ///< *Together*: all strings at once
 };
 
-/// Die Abweichung eines Akkords: am Schritt, an dem seine Noten anschlagen.
+/// The deviation of a chord: at the step on which its notes are struck.
 struct Stroke
 {
     int step = 0;
     StrokeKind art = StrokeKind::Hand;
-    double spreadMs = -1.0;  ///< −1 = wie das Muster, sonst 0 … `kSpreadMaxMs`
+    double spreadMs = -1.0;  ///< −1 = like the pattern, otherwise 0 … `kSpreadMaxMs`
 
-    /// Weicht er ueberhaupt ab? Ein Eintrag „wie das Muster" in beidem faellt weg.
+    /// Does it deviate at all? An entry that is "like the pattern" in both is dropped.
     [[nodiscard]] bool deviates() const { return art != StrokeKind::Hand || spreadMs >= 0.0; }
     [[nodiscard]] bool operator==(const Stroke&) const = default;
 };
 
-/// Wie die Art in einer Datei steht: `hand`, `down`, `up`, `together`.
+/// How the kind is written in a file: `hand`, `down`, `up`, `together`.
 [[nodiscard]] QLatin1String strokeKindName(StrokeKind art);
-/// Unbekannt: `hand`.
+/// Unknown: `hand`.
 [[nodiscard]] StrokeKind strokeKindFromName(const QString& name);
 
-/// Die Artikulationen einer Note (S-W1 a, erste Stufe) als Bits von
-/// `Note::artikulationen`; frei kombinierbar (von Claude gesetzt).
+/// The articulations of a note (S-W1 a, first stage) as bits of
+/// `Note::articulations`; freely combinable (chosen by Claude).
 enum Articulation : int
 {
-    kPalmMute = 1,  ///< *Palm mute*: der Handballen daempft am Steg
-    kLetRing = 2,   ///< *Let ring*: klingt bis zur naechsten Note auf derselben Saite
-    kTapping = 4,   ///< *Tapping*: am Bund angeschlagen
-    kHarmonic = 8,  ///< *Harmonic*: ein Flageolett (S-W7 a)
-    // --- zweite Stufe (Stufe 25a, S-L1 a): an der Zielnote, sie kommt von der vorigen
-    // Note auf derselben Saite und wird nicht angeschlagen
-    kLegato = 16,  ///< *Legato*: Hammer-on (hoeher) oder Pull-off (tiefer) — nach der Richtung benannt
-    kSlide = 32,   ///< *Slide*: gleitet von der vorigen Note auf derselben Saite her
-    // --- Stufe 34m-8 (BW1 a, BW2 a): geblasene Noten, an einem Kern mit `geblaseneSpielweise`
-    kFall = 64,    ///< *Fall*: am Ende gleitet die Lippe abwaerts
-    kDoit = 128,   ///< *Doit*: am Ende gleitet die Lippe aufwaerts
-    kGrowl = 256,  ///< *Growl*: in den Ton gesungen
-    // --- Stufe 34m-10h-3 (BH1 a): wie Legato und Slide an der Zielnote, nur an einem geblasenen Instrument
-    kSoft = 512,  ///< *Soft tongue*: gebunden mit weichem Stoss der Zunge
-    // --- S304 (31g, RG2 a): nur an einem Instrument mit zwei Manualen (`hatManuale`)
-    kUpperManual = 1024,  ///< *Manual: Upper*: die Note liegt auf dem oberen Manual; ohne das Bit auf dem unteren
+    kPalmMute = 1,  ///< *Palm mute*: the heel of the hand damps at the bridge
+    kLetRing = 2,   ///< *Let ring*: sounds until the next note on the same string
+    kTapping = 4,   ///< *Tapping*: struck at the fret
+    kHarmonic = 8,  ///< *Harmonic*: a flageolet (S-W7 a)
+    // --- second stage (stage 25a, S-L1 a): on the target note, which comes from the previous
+    // note on the same string and is not struck
+    kLegato = 16,  ///< *Legato*: hammer-on (higher) or pull-off (lower) — named by the direction
+    kSlide = 32,   ///< *Slide*: glides from the previous note on the same string
+    // --- Stage 34m-8 (BW1 a, BW2 a): blown notes, on a core with `blownArticulation`
+    kFall = 64,    ///< *Fall*: at the end the lip glides downward
+    kDoit = 128,   ///< *Doit*: at the end the lip glides upward
+    kGrowl = 256,  ///< *Growl*: sung into the tone
+    // --- Stage 34m-10h-3 (BH1 a): like Legato and Slide on the target note, but only on a blown instrument
+    kSoft = 512,  ///< *Soft tongue*: slurred with a soft attack of the tongue
+    // --- S304 (31g, RG2 a): only on an instrument with two manuals (`hasManuals`)
+    kUpperManual = 1024,  ///< *Manual: Upper*: the note is on the upper manual; without the bit on the lower one
 };
-/// Alle Bits, die dieses Programm kennt — andere fallen beim Lesen weg.
+/// All bits this program knows — others are dropped when reading.
 inline constexpr int kAllArticulations = kPalmMute | kLetRing | kTapping | kHarmonic | kLegato | kSlide | kFall | kDoit | kGrowl | kSoft | kUpperManual;
-/// Die Bits einer geblasenen Note (34m-8); Fall und Doit schliessen sich aus.
+/// The bits of a blown note (34m-8); Fall and Doit are mutually exclusive.
 inline constexpr int kBlown = kFall | kDoit | kGrowl;
-/// Die Bits, die eine Note mit der vorigen auf ihrer Saite verbinden.
+/// The bits that connect a note to the previous one on its string.
 inline constexpr int kConnected = kLegato | kSlide;
-/// … und die, die eine geblasene Note an die vorige binden (34m-10h-3, BH1 a); sie schliessen sich aus.
+/// … and those that slur a blown note to the previous one (34m-10h-3, BH1 a); they are mutually exclusive.
 inline constexpr int kSlurred = kLegato | kSlide | kSoft;
 
-/// Ein Punkt der Kurve eines Bends (Stufe 25a, S-L2 a).
+/// A point of the curve of a bend (stage 25a, S-L2 a).
 struct BendPoint
 {
-    double time = 0.0;       ///< Anteil der Notenlaenge, 0 … 1 — wird die Note laenger, dehnt sich der Bend
-    double semitones = 0.0;  ///< die Biegung ueber dem gegriffenen Ton, 0 … `kBendHalbtoeneMax`, in Vierteln
+    double time = 0.0;       ///< Fraction of the note length, 0 … 1 — if the note gets longer, the bend stretches
+    double semitones = 0.0;  ///< the bend above the fretted tone, 0 … `kBendSemitonesMax`, in quarters
 
     [[nodiscard]] bool operator==(const BendPoint&) const = default;
 };
-/// So weit biegt ein Bend hoechstens (S-L15 b: vier Halbtoene, zwei Ganztoene — vorher
-/// drei nach S-L2 a) — und in welchem Raster (Vierteltoene).
+/// The most a bend can bend (S-L15 b: four semitones, two whole tones — previously
+/// three under S-L2 a) — and in which grid (quarter tones).
 inline constexpr double kBendSemitonesMax = 4.0;
 inline constexpr double kBendGrid = 0.25;
-/// So viele Punkte traegt eine Kurve hoechstens (von Claude gesetzt: die Vorlagen
-/// brauchen vier, eine gezeichnete Kurve selten mehr als acht).
+/// A curve carries at most this many points (chosen by Claude: the templates
+/// need four, a drawn curve rarely more than eight).
 inline constexpr int kBendPointsMax = 16;
 
-/// Werte in ihre Grenzen, die Biegung ins Raster, nach der Zeit sortiert;
-/// zweimal dieselbe Zeit: der spaetere Punkt gilt (er ist der Sprung); hoechstens
-/// `kBendPunkteMax`. Biegt die Kurve nirgends, ist sie leer — kein Bend.
+/// Clamps the values to their limits, snaps the bend to the grid, sorts by time;
+/// the same time twice: the later point applies (it is the jump); at most
+/// `kBendPointsMax`. If the curve bends nowhere, it is empty — no bend.
 void sanitizeBend(std::vector<BendPoint>& bend);
-/// Die Biegung zur Zeit `zeit` (Anteil der Note), linear zwischen den Punkten;
-/// vor dem ersten der erste, nach dem letzten der letzte; ohne Punkte 0.
+/// The bend at time `time` (fraction of the note), linear between the points;
+/// before the first the first, after the last the last; without points 0.
 [[nodiscard]] double bendAt(const std::vector<BendPoint>& bend, double time);
-/// Die Vorlagen eines Bends (Stufe 26d, S-L2 a, S-L3 a F): sie schreiben Punkte —
-/// gespeichert wird die Kurve, nicht der Name.
+/// The templates of a bend (stage 26d, S-L2 a, S-L3 a F): they write points —
+/// the curve is saved, not the name.
 enum class BendTemplate : int
 {
-    None = 0,       ///< None: kein Bend
-    Bend,            ///< hinauf und gehalten
-    BendRelease,     ///< Bend and release: hinauf, gehalten, zurueck
-    PreBend,         ///< Pre-bend: schon gebogen angeschlagen, gehalten
-    PreBendRelease,  ///< Pre-bend and release: gebogen angeschlagen, dann zurueck
+    None = 0,       ///< None: no bend
+    Bend,            ///< up and held
+    BendRelease,     ///< Bend and release: up, held, back
+    PreBend,         ///< Pre-bend: struck already bent, held
+    PreBendRelease,  ///< Pre-bend and release: struck bent, then back
 };
-/// Die Punkte einer Vorlage mit dieser Hoehe (Halbtoene, im Raster, bis
-/// `kBendHalbtoeneMax`). Die Zeiten sind von Claude gesetzt (S137): Bend steigt im
-/// ersten Drittel der Note; Bend and release steigt bis 0,3, haelt bis 0,6, ist bei 0,9
-/// zurueck; Pre-bend and release haelt bis 0,5 und ist bei 0,8 zurueck.
+/// The points of a template with this height (semitones, on the grid, up to
+/// `kBendSemitonesMax`). The times are chosen by Claude (S137): Bend rises in the
+/// first third of the note; Bend and release rises until 0.3, holds until 0.6, is back at
+/// 0.9; Pre-bend and release holds until 0.5 and is back at 0.8.
 [[nodiscard]] std::vector<BendPoint> bendTemplate(BendTemplate art, double semitones);
-/// Die Vorlage, deren Form die Kurve hat (gleich welche Hoehe); nichts = eine eigene Form.
+/// The template whose shape the curve has (whatever its height); nothing = a shape of its own.
 [[nodiscard]] std::optional<BendTemplate> bendTemplateOf(const std::vector<BendPoint>& bend);
-/// Die hoechste Biegung einer Kurve; 0 = kein Bend.
+/// The highest bend of a curve; 0 = no bend.
 [[nodiscard]] double bendHeight(const std::vector<BendPoint>& bend);
-/// Wie die Hoehe eines Bends geschrieben wird, in Ganztoenen wie in Tabs: „½" (ein
-/// Halbton), „full" (zwei), „1½" (drei), „2" (vier); dazwischen Achtel und Viertel („¼", „¾", „1¼").
+/// How the height of a bend is written, in whole tones as in tabs: "½" (one
+/// semitone), "full" (two), "1½" (three), "2" (four); eighths and quarters in between ("¼", "¾", "1¼").
 [[nodiscard]] QString bendText(double semitones);
 
-/// Der Bend in der `.lvloop` (seit Fassung 10): je Punkt `[zeit, halbtoene]`.
-/// Gelesen wird ungerichtet — wer liest, richtet.
+/// The bend in the `.lvloop` (since version 10): per point `[time, semitones]`.
+/// Values are read unsanitized — the reader sanitizes.
 [[nodiscard]] QJsonArray bendAlsJson(const std::vector<BendPoint>& bend);
 [[nodiscard]] std::vector<BendPoint> bendFromJson(const QJsonArray& values);
 

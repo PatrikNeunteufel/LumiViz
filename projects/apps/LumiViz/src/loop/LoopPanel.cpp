@@ -1,38 +1,38 @@
 /**
  * @file LoopPanel.cpp
- * @brief Loop: das Panel — das Arrangement eines Loops (Stufe 6a)
+ * @brief Loop: the panel — the arrangement of a loop (stage 6a)
  */
 
 #include "loop/LoopPanel.hpp"
 
 #include "UI/dialogs/PaketDialoge.hpp"
 #include "UI/widgets/Achse.hpp"
-#include "UI/widgets/Bedienhilfe.hpp"  // zeigeMenue, frageText: in Tests abfragbar
+#include "UI/widgets/Bedienhilfe.hpp"  // showMenu, askText: can be queried in tests
 #include "UI/widgets/PresetTypeIcons.hpp"
 #include "audio/IAudioEngine.hpp"
 #include "audio/IAudioPlayer.hpp"
 #include "loop/Editing.hpp"
 #include "loop/ClipEffectWindow.hpp"
-#include "loop/ComposerQueries.hpp"  // der Composer steht ueber dem Loop (S128, N1 b)
+#include "loop/ComposerQueries.hpp"  // the Composer takes precedence over the loop (S128, N1 b)
 #include "loop/DrumEditor.hpp"
-#include "loop/DrumKit.hpp"  // merkeGeoeffnetenLoop
+#include "loop/DrumKit.hpp"  // rememberOpenedLoop
 #include "loop/ExportWindow.hpp"
-#include "loop/Instrument.hpp"  // zaehleInstrumentFassung
+#include "loop/Instrument.hpp"  // countInstrumentRevision
 #include "loop/InstrumentEditor.hpp"
 #include "loop/Kit.hpp"
-#include "loop/MidiExport.hpp"     // Stufe 35f
-#include "loop/MidiWindow.hpp"    // Stufe 35d
-#include "loop/MidiWriter.hpp"  // Stufe 35f
+#include "loop/MidiExport.hpp"     // Stage 35f
+#include "loop/MidiWindow.hpp"    // Stage 35d
+#include "loop/MidiWriter.hpp"  // Stage 35f
 #include "loop/OpenLoops.hpp"
 #include "loop/Sample.hpp"
 #include "loop/BarRuler.hpp"
-#include "loop/RecordingWindow.hpp"  // Stufe 15k-1
-#include "loop/Recording.hpp"        // speichereAufnahme (Stufe 15k-2)
-#include "loop/Exchange.hpp"       // clipDatei
+#include "loop/RecordingWindow.hpp"  // Stage 15k-1
+#include "loop/Recording.hpp"        // saveRecording (stage 15k-2)
+#include "loop/Exchange.hpp"       // clipFile
 #include "loop/Bounce.hpp"
 #include "loop/ToneCache.hpp"
 #include "loop/WaveEditor.hpp"
-#include "shape/Contour.hpp"  // zaehleZeichnungFassung
+#include "shape/Contour.hpp"  // incrementDrawingVersion
 #include "services/ICommandBus.hpp"
 #include "services/ServiceContainer.hpp"
 #include "services/events/UIEvents.hpp"
@@ -78,10 +78,10 @@ namespace
 const char* const kLastFolder = "loop/lastDir";
 const char* const kLastFile = "loop/lastFile";
 const char* const kLastMidiFolder = "loop/lastMidiDir";
-/// Stufe 35f (ME1 a): der Ordner des letzten MIDI-Exports; ohne ihn der des letzten MIDI-Imports
+/// Stage 35f (ME1 a): the folder of the last MIDI export; without it that of the last MIDI import
 const char* const kLastMidiExportFolder = "loop/lastMidiExportDir";
 
-/// Ein Name als Teil eines Dateinamens: Zeichen, die Windows im Namen nicht nimmt, werden `_`.
+/// A name as part of a file name: characters that Windows does not accept in names become `_`.
 QString toFileName(QString name)
 {
     for (QChar& character : name)
@@ -89,10 +89,10 @@ QString toFileName(QString name)
     return name.trimmed();
 }
 
-/// Einstellung: die Hoehe der Zeilen in der Achse, in Prozent.
+/// Setting: the height of the rows in the axis, in percent.
 const char* const kRowPercent = "loop/rowHeightPercent";
 constexpr int kIntervalMs = 33;
-/// Einstellung: Scroll with playhead (S127, W3 a), Vorgabe an.
+/// Setting: Scroll with playhead (S127, W3 a), on by default.
 const char* const kFollowPlayhead = "loop/scrollWithPlayhead";
 
 void setLabelText(QLabel* label, const QString& text)
@@ -100,9 +100,8 @@ void setLabelText(QLabel* label, const QString& text)
     if (label->text() != text) label->setText(text);
 }
 
-/// Ein Schritt des Bearbeitens fuer Undo / Redo: die Fassung davor und danach.
-/// Gilt nur fuer die Ladung, in der er entstand — nach New oder Load tut er
-/// nichts mehr.
+/// An editing step for undo / redo: the version before and after. Only valid for the load in which it was created — after
+/// New or Load it does nothing any more.
 class LoopCommand : public ICommand
 {
 public:
@@ -141,11 +140,11 @@ private:
 
 LoopPanel::LoopPanel(ServiceContainer& services, QWidget* parent)
     : PanelBase(services, "loop", tr("Loop"), parent),
-      // Rangfolge (Entscheid Patrik S108, L4): der Composer steht ueber dem Loop
+      // Precedence (decision Patrik S108, L4): the Composer takes precedence over the loop
       m_loopPlayer([] { return composerLeadsAudio(); })
 {
     setupUI();
-    // der zuletzt geladene Loop steht wieder im Panel (gespielt wird nicht von selbst)
+    // the most recently loaded loop is back in the panel (it does not start playing on its own)
     const QString last = QSettings().value(QLatin1String(kLastFile)).toString();
     if (!last.isEmpty() && QFileInfo::exists(last)) load(last);
     showFile();
@@ -155,20 +154,20 @@ LoopPanel::LoopPanel(ServiceContainer& services, QWidget* parent)
     if (auto* bus = eventBus())
         m_loadSubscription = bus->subscribeScoped<LoadLoopEvent>(
             [this](const LoadLoopEvent& e) { (void)openFile(QString::fromStdString(e.path)); });
-    // nach Import data oder Import package (S125): eigene Dateien koennen ersetzt sein —
-    // gerechnete Toene, Samples und Formen vergessen, offene Listen neu lesen
+    // after Import data or Import package (S125): user files may have been replaced — forget computed tones, samples and
+    // shapes, reread open lists
     if (auto* bus = eventBus())
         m_importSubscription = bus->subscribeScoped<UserDataImportedEvent>([this](const UserDataImportedEvent&) {
             countInstrumentRevision();
             forgetSampleData();
-            toneCache().clear();  // wie die Samples: ein Archiv kann Dateien mit altem Stand ersetzen
+            toneCache().clear();  // like the samples: an archive can replace files with an old revision
             lumi::shape::incrementDrawingVersion();
             if (m_editor) m_editor->rereadOwn();
             if (m_instrumentEditor) m_instrumentEditor->rereadOwn();
             if (m_preview == 0) m_loopPlayer.setLoop(playVersion());
             reportStatus();
         });
-    // ▶ im Dialog Import package (Publish, S125): ein Sample einen Schlag lang, ein Instrument C4
+    // ▶ in the Import package dialog (Publish, S125): a sample for one beat, an instrument C4
     if (auto* bus = eventBus())
         m_previewSubscription = bus->subscribeScoped<PreviewSoundFileEvent>([this](const PreviewSoundFileEvent& e) {
             const QString filePath = QString::fromStdString(e.path);
@@ -177,7 +176,7 @@ LoopPanel::LoopPanel(ServiceContainer& services, QWidget* parent)
             else
                 (void)playStrikes({Track(QString(), filePath)});
         });
-    // vor dem Beenden der App fragt das Hauptfenster hier nach (MainWindow::closeEvent)
+    // before the app quits, the main window asks here (MainWindow::closeEvent)
     registerQuitPrompt(this, [this](const QString& title) { return mayReplace(title); });
 
     m_tickTimer = new QTimer(this);
@@ -188,20 +187,19 @@ LoopPanel::LoopPanel(ServiceContainer& services, QWidget* parent)
 
 LoopPanel::~LoopPanel()
 {
-    // die Audio-Engine lebt laenger als die Panels: hier noch freigeben
+    // the audio engine outlives the panels: release it here while there is still time
     m_loopPlayer.stop(false);
-    m_freeze.reset();  // Stufe 30g: sein Dekodierer nutzt die Engine (Bootstrap_Integration.md §6.7)
-    m_bounce.reset();  // Stufe 15k-2: ebenso
+    m_freeze.reset();  // Stage 30g: its decoder uses the engine (Bootstrap_Integration.md §6.7)
+    m_bounce.reset();  // Stage 15k-2: likewise
     if (m_reportsSong) reportRunningLoop(nullptr);
     forgetQuitPrompt(this);
-    reportOpen({}, {});  // niemand hat mehr einen Loop offen
+    reportOpen({}, {});  // nobody has a loop open any more
 }
 
 void LoopPanel::reportStatus()
 {
-    // Wer dieselbe Datei spielt — ein Clip im Composer —, hoert die Fassung
-    // des Panels, auch die ungespeicherte (Entscheid Patrik S108, L7 a). Ein
-    // Loop ohne Datei kann nirgends als Clip liegen.
+    // Whoever plays the same file — a clip in the Composer — hears the version of the panel, also the unsaved one (decision
+    // Patrik S108, L7 a). A loop without a file cannot be used as a clip anywhere.
     reportOpen(m_loaded ? m_file : QString(), m_loop);
 }
 
@@ -273,8 +271,8 @@ void LoopPanel::setupUI()
     auto* outer = new QVBoxLayout(this);
 
     auto* fileLayout = new QHBoxLayout;
-    // das Datei-Icon der Loops vor dem Namen, wie im Panel Composer (S120,
-    // Entscheid Patrik A2 a); zu sehen, solange ein Loop geladen ist
+    // the file icon of loops in front of the name, as in the Composer panel (S120, decision Patrik A2 a); visible as
+    // long as a loop is loaded
     m_fileIcon = new QLabel(this);
     m_fileIcon->setObjectName(QStringLiteral("loopFileIcon"));
     if (const QIcon marker = lumi::ui::dateiArtIcon(QStringLiteral("lvloop")); !marker.isNull())
@@ -297,12 +295,12 @@ void LoopPanel::setupUI()
     m_publish->setObjectName(QStringLiteral("loopPublish"));
     m_publish->setToolTip(tr("Pass the loop on as one file, with the instruments, kits, shapes and samples "
                              "of your own it uses"));
-    // Stufe 30c (WX8 a): der ganze Loop als WAV, zwischen Save As... und Publish...
+    // Stage 30c (WX8 a): the whole loop as WAV, between Save As... and Publish...
     m_export = new QPushButton(tr("Export audio..."), this);
     m_export->setObjectName(QStringLiteral("loopExportAudio"));
     m_export->setToolTip(tr("Write the whole loop as you hear it here — with faders, loop volume and limiter — "
                                  "into a WAV file"));
-    // Stufe 35f (ME1 a): der ganze Loop als MIDI-Datei, neben Export audio...
+    // Stage 35f (ME1 a): the whole loop as a MIDI file, next to Export audio...
     m_exportMidi = new QPushButton(tr("Export MIDI..."), this);
     m_exportMidi->setObjectName(QStringLiteral("loopExportMidi"));
     m_exportMidi->setToolTip(tr("Write the notes of the loop into a MIDI file (.mid) — with tempo, pedals, expression "
@@ -331,10 +329,10 @@ void LoopPanel::setupUI()
     m_bpm->setObjectName(QStringLiteral("loopBpm"));
     m_bpm->setRange(kBpmMin, kBpmMax);
     m_bpm->setDecimals(1);
-    m_bpm->setKeyboardTracking(false);  // erst die fertige Zahl gilt — nicht jede Ziffer ein Schritt fuer Undo
+    m_bpm->setKeyboardTracking(false);  // only the finished number counts — not every digit an undo step
     m_bpm->setToolTip(tr("Tempo of the whole loop, in beats per minute"));
-    // Stufe 15a (RS1 a, SK15a-1 a): das Raster und der Swing des ganzen Loops — bis S168 nur im
-    // Drum-Editor, obwohl sie fuer jedes Muster gelten
+    // Stage 15a (RS1 a, SK15a-1 a): the grid and the swing of the whole loop — up to S168 only in the drum editor, although
+    // they apply to every pattern
     m_beats = new QSpinBox(this);
     m_beats->setObjectName(QStringLiteral("loopBeats"));
     m_beats->setRange(1, kGridMax);
@@ -371,7 +369,7 @@ void LoopPanel::setupUI()
     playLayout->addWidget(new QLabel(tr("Swing"), this));
     playLayout->addWidget(m_swing);
     playLayout->addWidget(m_info, 1);
-    // LS1 a (S253): solange Toene rechnen, ein Balken nach der geschaetzten Rechenzeit (nicht nach der Zahl der Toene)
+    // LS1 a (S253): while tones are being computed, a bar based on the estimated compute time (not on the number of tones)
     m_toneProgress = new QProgressBar(this);
     m_toneProgress->setObjectName(QStringLiteral("loopSoundProgress"));
     m_toneProgress->setRange(0, 1000);
@@ -382,7 +380,7 @@ void LoopPanel::setupUI()
     m_toneProgress->hide();
     playLayout->addWidget(m_toneProgress);
     playLayout->addWidget(m_position);
-    // Mitlaufen (S127, Entscheid Patrik W3 a): wie im Composer, Vorgabe an
+    // Follow playhead (S127, decision Patrik W3 a): as in the Composer, on by default
     m_followPlayhead = new QCheckBox(tr("Scroll with playhead"), this);
     m_followPlayhead->setObjectName(QStringLiteral("loopScrollWithPlayhead"));
     m_followPlayhead->setChecked(QSettings().value(QLatin1String(kFollowPlayhead), true).toBool());
@@ -392,7 +390,7 @@ void LoopPanel::setupUI()
            "Continuous or page by page as set for the Composer (Settings). While you drag a scroll "
            "bar, nothing moves."));
     connect(m_followPlayhead, &QCheckBox::toggled, this, [](bool an) { QSettings().setValue(QLatin1String(kFollowPlayhead), an); });
-    // der Begrenzer am Ausgang (27e-3, Entscheide Patrik LL7 a, LL13 a): gehoert zum Loop, Vorgabe an
+    // the limiter at the output (27e-3, decisions Patrik LL7 a, LL13 a): belongs to the loop, on by default
     m_limiter = new QCheckBox(tr("Limiter"), this);
     m_limiter->setObjectName(QStringLiteral("loopLimiter"));
     m_limiter->setChecked(true);
@@ -415,7 +413,7 @@ void LoopPanel::setupUI()
 
     m_barRuler = new BarRuler(this);
     m_barRuler->setZeilenProzent(QSettings().value(QLatin1String(kRowPercent), 100).toInt());
-    // Stufe 15e: Wave-Dateien liest die Taktachse ueber die Engine, wie sie beim Lesen ist
+    // Stage 15e: the bar ruler reads wave files via the engine, as it is at the time of reading
     m_barRuler->setDecoder([this](const QString& file, int rate, double maxSeconds) {
         IAudioEngine* engine = services().tryResolve<IAudioEngine>();
         return engine != nullptr ? engine->decodeStereo(file, rate, maxSeconds) : std::vector<float>{};
@@ -446,7 +444,7 @@ void LoopPanel::setupUI()
     connect(m_tags, &QPushButton::clicked, this, &LoopPanel::askForTags);
     connect(m_save, &QPushButton::clicked, this, [this] { (void)saveWithDialog(false); });
     connect(m_saveAs, &QPushButton::clicked, this, [this] { (void)saveWithDialog(true); });
-    // Publish (Publish_Konzept.md P2 a): die gespeicherte Datei; ungespeichert bietet es Speichern an
+    // Publish (Publish_Konzept.md P2 a): the saved file; if unsaved, it offers to save
     connect(m_publish, &QPushButton::clicked, this, [this] {
         lumi::ui::veroeffentlicheAusFenster(this, lumi::package::Art::Loop, m_file, m_file.isEmpty() || unsaved(),
                                             [this] { return saveWithDialog(m_file.isEmpty()) ? m_file : QString(); },
@@ -474,7 +472,7 @@ void LoopPanel::setupUI()
 
     connect(m_barRuler, &BarRuler::edited, this, &LoopPanel::edit);
     connect(m_barRuler, &BarRuler::selectionChanged, this, &LoopPanel::showClip);
-    // am Fader (27e-2): die Zeile unter der Achse nennt die Gesten; ohne Hinweis wieder den Clip
+    // on the fader (27e-2): the line below the axis names the gestures; without a hint the clip again
     connect(m_barRuler, &BarRuler::hint, this, [this](const QString& text) {
         if (text.isEmpty())
             showClip();
@@ -482,25 +480,25 @@ void LoopPanel::setupUI()
             m_clipRow->setText(text);
     });
     connect(m_barRuler, &BarRuler::editorRequested, this, [this](const QString& pattern) { (void)openEditor(pattern); });
-    // Stufe 15k-1: am laufenden Loop in einen Wave-Clip aufnehmen
+    // Stage 15k-1: record into a wave clip while the loop is running
     connect(m_barRuler, &BarRuler::waveRecordingRequested, this, [this](int channel, int bar) { (void)recordWaveClip(channel, bar); });
-    // Stufe 35d (MI1 a): Spuren einer MIDI-Datei in den offenen Loop
+    // Stage 35d (MI1 a): tracks of a MIDI file into the open loop
     connect(m_barRuler, &BarRuler::midiRequested, this, [this](int bar) { (void)importMidiTracks(bar); });
     connect(m_barRuler, &BarRuler::effectsRequested, this, [this] { (void)openEffects(); });
-    // Stufe 30c (WX6 a, WX8 a): ein Clip oder der ganze Loop als WAV
+    // Stage 30c (WX6 a, WX8 a): a clip or the whole loop as WAV
     connect(m_barRuler, &BarRuler::exportRequested, this,
             [this](int channel, int startBar) { (void)openExport(ClipPlace{channel, startBar}); });
     connect(m_export, &QPushButton::clicked, this, [this] { (void)openExport(); });
-    // Stufe 35f (ME1 a): der ganze Loop oder ein Kanal als MIDI-Datei
+    // Stage 35f (ME1 a): the whole loop or one channel as a MIDI file
     connect(m_exportMidi, &QPushButton::clicked, this, [this] { (void)exportMidi(); });
     connect(m_barRuler, &BarRuler::midiExportRequested, this, [this](int channel) { (void)exportMidi(channel); });
-    // Stufe 30g (FZ4 a B): Freeze clip / Unfreeze clip
+    // Stage 30g (FZ4 a B): Freeze clip / Unfreeze clip
     connect(m_barRuler, &BarRuler::freezeRequested, this, [this](bool shouldFreeze) { (void)freeze(shouldFreeze); });
     connect(m_barRuler, &BarRuler::bounceRequested, this, [this](int channel, int start, bool again) {
         (void)(again ? bounceAgain(ClipPlace{channel, start}) : bounce(ClipPlace{channel, start}));
     });
     connect(m_barRuler, &BarRuler::sourceRequested, this, [this](int channel, int start) { (void)restoreSourceOf(ClipPlace{channel, start}); });
-    // B4 (S124): ein Klick ins Lineal — dorthin springen, oder dort beginnen
+    // B4 (S124): a click into the ruler — jump there, or start there
     connect(m_barRuler, &BarRuler::positionSelected, this, &LoopPanel::setStartPosition);
     connect(m_barRuler, &BarRuler::zeilenProzentGeaendert, this,
             [](int percent) { QSettings().setValue(QLatin1String(kRowPercent), percent); });
@@ -514,7 +512,7 @@ bool LoopPanel::mayReplace(const QString& title, const std::function<Confirmatio
         choice = prompt();
     else
     {
-        // dieselbe Frage wie im Composer (`composer::darfKompositionErsetzen`)
+        // the same question as in the Composer (`composer::mayReplaceComposition`)
         const QString name = m_file.isEmpty() ? tr("untitled") : QFileInfo(m_file).fileName();
         const QMessageBox::StandardButton button =
             QMessageBox::question(this, title, tr("The loop '%1' has unsaved changes.").arg(name),
@@ -532,7 +530,7 @@ void LoopPanel::askForFilePath()
     if (!mayReplace(tr("Load Loop"))) return;
     QSettings settings;
     QString folder = settings.value(QLatin1String(kLastFolder)).toString();
-    // beim ersten Mal: der Ordner mit dem mitgelieferten Beispiel
+    // the first time: the folder with the bundled example
     if (folder.isEmpty() && !kitFolder().isEmpty()) folder = QDir::cleanPath(kitFolder() + QStringLiteral("/.."));
     const QString filePath =
         BarRuler::askForFilePath(this, false, tr("Load loop"), folder,
@@ -546,7 +544,7 @@ void LoopPanel::askForFilePath()
     }
     if (!load(filePath))
     {
-        // was geladen war, bleibt; die Meldung steht, bis wieder etwas geladen wird
+        // what was loaded stays; the message stays until something is loaded again
         m_loadReport = {tr("Not a loop file: %1").arg(QDir::toNativeSeparators(filePath))};
         showStatus();
     }
@@ -560,7 +558,7 @@ bool LoopPanel::saveWithDialog(bool saveAs)
     {
         QSettings settings;
         QString suggestion = m_file.isEmpty() ? settings.value(QLatin1String(kLastFolder)).toString() : m_file;
-        // ME5 a: aus einer MIDI-Datei ihr Name, im letzten Ordner der Loops
+        // ME5 a: from a MIDI file its name, in the last folder of the loops
         if (m_file.isEmpty() && !m_midiFile.isEmpty())
             suggestion = QDir(suggestion).filePath(toFileName(QFileInfo(m_midiFile).completeBaseName()) + QStringLiteral(".lvloop"));
         filePath = BarRuler::askForFilePath(this, true, tr("Save loop"), suggestion, tr("Loop (*.lvloop)"));
@@ -586,17 +584,17 @@ bool LoopPanel::loadMidi(const QString& filePath)
     std::optional<midi::MidiFile> file = readMidiFile(filePath, &message);
     if (!file)
     {
-        // was geladen war, bleibt; die Meldung steht, bis wieder etwas geladen wird
+        // what was loaded stays; the message stays until something is loaded again
         m_loadReport = {message};
         showStatus();
         return false;
     }
     MidiWindow window(std::move(*file), filePath, nullptr, 0, this);
     if (!executeMidi(window)) return false;
-    showNew(window.conversion().loop, Loop{});  // steht in keiner Datei: ungespeichert
-    m_midiFile = filePath;                             // ME5 a: Save schlaegt ihren Namen vor
+    showNew(window.conversion().loop, Loop{});  // is not in any file: unsaved
+    m_midiFile = filePath;                             // ME5 a: Save suggests its name
     setStartPosition(0);
-    // H1 a: die Toene schon jetzt im Hintergrund rechnen, wie beim Laden
+    // H1 a: compute the tones in the background already now, as when loading
     if (IAudioEngine* engine = services().tryResolve<IAudioEngine>()) m_loopPlayer.preload(*engine);
     return true;
 }
@@ -628,7 +626,7 @@ bool LoopPanel::importMidiTracks(int bar)
 
 bool LoopPanel::executeMidi(MidiWindow& window)
 {
-    // spielt der Loop, weicht er dem Anspielen: das Fenster ist modal, Stop waere nicht zu erreichen
+    // if the loop is playing, it gives way to the audition: the window is modal, Stop would be out of reach
     const auto giveWay = [this] {
         if (m_loopPlayer.isPlaying() && !isPreviewing()) stop();
     };
@@ -642,7 +640,7 @@ bool LoopPanel::executeMidi(MidiWindow& window)
         Pattern tone;
         tone.art = PatternKind::Instrument;
         tone.instrument = soundRef;
-        (void)playPreview(tone, height);  // auch, wenn noch kein Loop geladen ist
+        (void)playPreview(tone, height);  // even if no loop is loaded yet
     });
     m_midi = &window;
     showStatus();
@@ -665,7 +663,7 @@ void LoopPanel::showNew(const Loop& loop, const Loop& saved)
     m_solo.clear();
     m_loopPlayer.setLoop(m_loop);
     m_barRuler->setLoop(m_loop, true);
-    if (m_editor != nullptr) m_editor->setLoop(m_loop);  // seine Basis gibt es nicht mehr: er schliesst sich
+    if (m_editor != nullptr) m_editor->setLoop(m_loop);  // its basis no longer exists: it closes
     if (m_instrumentEditor != nullptr) m_instrumentEditor->setLoop(m_loop);
     if (m_waveEditor != nullptr) m_waveEditor->setLoop(m_loop);
     determineFreeze();
@@ -690,15 +688,15 @@ bool LoopPanel::load(const QString& filePath)
     m_solo.clear();
     m_loopPlayer.setLoop(m_loop);
     m_barRuler->setLoop(m_loop, true);
-    if (m_editor != nullptr) m_editor->setLoop(m_loop);  // gibt es seine Basis hier nicht, schliesst er sich
+    if (m_editor != nullptr) m_editor->setLoop(m_loop);  // if its basis does not exist here, it closes
     if (m_instrumentEditor != nullptr) m_instrumentEditor->setLoop(m_loop);
     if (m_waveEditor != nullptr) m_waveEditor->setLoop(m_loop);
-    // H1 a: die Toene schon jetzt im Hintergrund rechnen — Play findet sie dann im Speicher
+    // H1 a: compute the tones in the background already now — Play then finds them in memory
     if (IAudioEngine* engine = services().tryResolve<IAudioEngine>()) m_loopPlayer.preload(*engine);
     QSettings().setValue(QLatin1String(kLastFile), filePath);
-    rememberOpenedLoop(filePath);  // fuer „Used by" im Fenster Kits
-    setStartPosition(0);         // ein anderer Loop beginnt wieder vorn
-    determineFreeze();            // Stufe 30g: fehlt eine Wellenform, wird sie gerechnet (F5 a)
+    rememberOpenedLoop(filePath);  // for "Used by" in the Kits window
+    setStartPosition(0);         // another loop starts from the beginning again
+    determineFreeze();            // Stage 30g: if a waveform is missing, it is computed (F5 a)
     showFile();
     showClip();
     showStatus();
@@ -711,13 +709,13 @@ bool LoopPanel::openFile(const QString& filePath)
     const bool loaded = load(filePath);
     if (!loaded)
     {
-        // was geladen war, bleibt; die Meldung steht, bis wieder etwas geladen wird
+        // what was loaded stays; the message stays until something is loaded again
         m_loadReport = {tr("Not a loop file: %1").arg(QDir::toNativeSeparators(filePath))};
         showStatus();
     }
     else
         QSettings().setValue(QLatin1String(kLastFolder), QFileInfo(filePath).absolutePath());
-    // das Dock, in dem das Panel sitzt (auch unter einer Rollflaeche): nach vorn
+    // the dock the panel sits in (also below a scroll area): to the front
     for (QWidget* w = this; w != nullptr; w = w->parentWidget())
         if (auto* dock = qobject_cast<ads::CDockWidget*>(w))
         {
@@ -731,8 +729,8 @@ bool LoopPanel::openFile(const QString& filePath)
 bool LoopPanel::save(const QString& filePath)
 {
     if (!m_loaded || filePath.isEmpty()) return false;
-    // F2 a: eingefrorene Clips gelten mit dem Stand, der jetzt gespeichert wird — ihre Marken
-    // bekommen den jetzigen Abdruck, was fehlt, rechnet danach im Hintergrund
+    // F2 a: frozen clips are valid with the revision being saved now — their markers get the current fingerprint;
+    // whatever is missing is computed in the background afterwards
     Loop saved = m_loop;
     const std::vector<ClipPlace> toCompute = refreshFrozenMarkers(saved, freezeRate(), instrumentInfo());
     if (!saveLoop(saved, filePath)) return false;
@@ -744,7 +742,7 @@ bool LoopPanel::save(const QString& filePath)
     startFreeze(toCompute);
     determineFreeze();
     m_file = filePath;
-    m_midiFile.clear();  // ME5 a: nach dem ersten Speichern gilt die Datei
+    m_midiFile.clear();  // ME5 a: after the first save the file applies
     m_saved = m_loop;
     QSettings().setValue(QLatin1String(kLastFile), filePath);
     rememberOpenedLoop(filePath);
@@ -763,15 +761,15 @@ void LoopPanel::edit(const Loop& fresh, const QString& was)
 
 void LoopPanel::setLoop(const Loop& loop)
 {
-    finishPreview();  // sonst spielte statt des angespielten Tons ploetzlich der Loop
+    finishPreview();  // otherwise the loop would suddenly play instead of the auditioned tone
     m_loop = loop;
-    m_loopPlayer.setLoop(playVersion());  // spielt er, gilt die Fassung ab dem naechsten Block
-    m_peak = 0.0f;                      // die Spitze der Fassung davor sagt nichts mehr
+    m_loopPlayer.setLoop(playVersion());  // if it is playing, the version applies from the next block on
+    m_peak = 0.0f;                      // the peak of the previous version means nothing any more
     m_barRuler->showEdited(m_loop);
     if (m_editor != nullptr) m_editor->setLoop(m_loop);
     if (m_instrumentEditor != nullptr) m_instrumentEditor->setLoop(m_loop);
     if (m_waveEditor != nullptr) m_waveEditor->setLoop(m_loop);
-    determineFreeze();  // Stufe 30g: veraendert, oder (nach Undo) wieder eingefroren
+    determineFreeze();  // Stage 30g: changed, or (after undo) frozen again
     showFile();
     showClip();
     showStatus();
@@ -782,10 +780,10 @@ Loop LoopPanel::playVersion()
     const Pattern* solo = m_solo.isEmpty() ? nullptr : m_loop.findPattern(m_solo);
     if (solo == nullptr)
     {
-        m_solo.clear();  // das Muster gibt es nicht mehr: wieder der ganze Loop
+        m_solo.clear();  // the pattern no longer exists: the whole loop again
         return m_loop;
     }
-    // E1 a (S124): mit den Effekten des Bezugsclips — der markierte, sonst der erste der Basis
+    // E1 a (S124): with the effects of the reference clip — the marked one, otherwise the first of the basis
     return soloVersion(m_loop, m_solo, markedClip());
 }
 
@@ -795,12 +793,12 @@ bool LoopPanel::play()
     IAudioEngine* engine = services().tryResolve<IAudioEngine>();
     IAudioPlayer* player = services().tryResolve<IAudioPlayer>();
     if (engine == nullptr || player == nullptr) return false;
-    m_preview = 0;  // ein angespielter Ton weicht: sein Zeitgeber haelt nichts mehr an
+    m_preview = 0;  // an auditioned tone gives way: its timer no longer stops anything
     m_solo.clear();
     m_loopPlayer.setLoop(m_loop);
     m_peak = 0.0f;
     const bool isPlaying = m_loopPlayer.start(*engine, *player);
-    if (isPlaying && m_startStep > 0) (void)m_loopPlayer.jumpTo(m_startStep);  // B4: dort beginnen
+    if (isPlaying && m_startStep > 0) (void)m_loopPlayer.jumpTo(m_startStep);  // B4: start there
     showStatus();
     return isPlaying;
 }
@@ -809,7 +807,7 @@ void LoopPanel::setStartPosition(int step)
 {
     m_startStep = std::max(0, step);
     m_barRuler->setStartMarker(m_startStep);
-    // spielt der ganze Loop, springt er; ein Muster allein gehoert seinem Editor
+    // if the whole loop is playing, it jumps; a pattern on its own belongs to its editor
     if (m_loopPlayer.isPlaying() && m_solo.isEmpty() && m_preview == 0) (void)m_loopPlayer.jumpTo(m_startStep);
 }
 
@@ -860,7 +858,7 @@ WaveEditor* LoopPanel::waveEditor() const
     return m_waveEditor;
 }
 
-// --- Stufe 15k-1: Aufnahme in einen Wave-Clip (SK15k-1 a) --------------------------------
+// --- Stage 15k-1: recording into a wave clip (SK15k-1 a) --------------------------------
 
 RecordingWindow* LoopPanel::waveRecording() const
 {
@@ -883,7 +881,7 @@ bool LoopPanel::recordWaveClip(int channel, int bar, const QString& pattern, boo
     job.plan.startBar = std::max(0, bar);
     if (const Pattern* basis = pattern.isEmpty() ? nullptr : m_loop.findPattern(pattern))
     {
-        // Record... im Wave editor: ab dem ersten Clip des Musters, so lang wie das Muster
+        // Record... in the wave editor: from the first clip of the pattern on, as long as the pattern
         if (const std::optional<ClipPlace> reference = referenceClip(m_loop, pattern, markedClip())) job.plan.startBar = reference->startBar;
         job.plan.bars = basis->bars;
     }
@@ -914,8 +912,8 @@ bool LoopPanel::playRecording(const Loop& version, int playbackBar)
     if (engine == nullptr || player == nullptr) return false;
     finishPreview();
     m_solo.clear();
-    // die Fassung zum Aufnehmen: mit Einzaehlen und Klick, ab dem Einzaehltakt (wartet der Spieler
-    // auf seine Klaenge, beginnt er dort)
+    // the version for recording: with count-in and click, from the count-in bar on (if the player is waiting for its
+    // sounds, it starts there)
     m_loopPlayer.setLoop(version);
     m_peak = 0.0f;
     if (!m_loopPlayer.start(*engine, *player))
@@ -940,7 +938,7 @@ void LoopPanel::applyTake(const QString& soundRef, int startBar, int bars)
     Loop fresh = m_loop;
     if (!m_recordingPattern.isEmpty())
     {
-        // Record... im Wave editor: der Take ist die neue Datei des Musters, von seinem Anfang an
+        // Record... in the wave editor: the take is the new file of the pattern, from its start
         Pattern* target = patternIn(fresh, m_recordingPattern);
         if (target == nullptr) return;
         target->wave.file = soundRef;
@@ -986,7 +984,7 @@ bool LoopPanel::openExport(std::optional<ClipPlace> clip)
         const LoopClip& c = channel.clips[static_cast<std::size_t>(nr)];
         text = tr("%1 · %2, bars %3–%4").arg(channel.name, c.pattern).arg(c.startBar + 1).arg(c.startBar + templateValue.loop.clipBars(c));
     }
-    // dekodiert wird ueber die Engine (TV3 a); ohne Engine bleiben Samples still
+    // decoding goes through the engine (TV3 a); without an engine samples stay silent
     Decoder decoder = [engine](const QString& file, int rate, double maxSeconds) {
         return engine != nullptr ? engine->decodeStereo(file, rate, maxSeconds) : std::vector<float>{};
     };
@@ -1014,7 +1012,7 @@ bool LoopPanel::exportMidi(std::optional<int> channel)
     };
     Loop loop = m_loop;
     loop.sanitize();
-    // ME5 a: der Name des Loops (fuer einen Kanal mit dessen Namen), als Titel in Spur 0, wenn die Tags keinen tragen
+    // ME5 a: the name of the loop (for a channel with its name), as the title in track 0 if the tags carry none
     const QString name = suggestedName();
     const midi::MidiExport result = midi::alsMidi(loop, name, channel);
     if (result.file.voices.empty())
@@ -1040,7 +1038,7 @@ bool LoopPanel::exportMidi(std::optional<int> channel)
         return false;
     }
     target.close();
-    // ME3 a: was MIDI nicht traegt, steht danach da
+    // ME3 a: what MIDI does not carry is listed afterwards
     if (const QStringList texts = midi::exportTexts(result.messages); !texts.isEmpty())
         notify(QMessageBox::Information, tr("Written to %1. Not in the file:\n• %2")
                                             .arg(QFileInfo(filePath).fileName(), texts.join(QStringLiteral("\n• "))));
@@ -1070,7 +1068,7 @@ bool LoopPanel::playTone(const QString& pattern, int height)
 {
     const Pattern* basis = m_loaded ? m_loop.findPattern(pattern) : nullptr;
     if (basis == nullptr || basis->art != PatternKind::Instrument) return false;
-    // mit Lautstaerke und Panorama des Musters
+    // with volume and pan of the pattern
     return playPreview(*basis, height);
 }
 
@@ -1099,7 +1097,7 @@ bool LoopPanel::previewChord(const QString& soundRef, const Pattern& notes)
     tone.art = PatternKind::Instrument;
     tone.instrument = soundRef;
     tone.muted = false;
-    int end = 0;  // in Schritten: wo die letzte Note aufhoert
+    int end = 0;  // in steps: where the last note ends
     for (const Note& note : tone.notes)
     {
         if (note.height < kPitchMin || note.height > kPitchMax || note.step < 0) return false;
@@ -1124,13 +1122,13 @@ bool LoopPanel::playPreview(const Pattern& templateValue, int height, int soundi
     if (height < kPitchMin || height > kPitchMax) return false;
     Pattern tone = templateValue;
     tone.notes = {{0, 1, height, 1.0}};
-    tone.strokes.clear();  // die Abweichungen der Akkorde des Musters gelten fuer diesen einen Ton nicht
+    tone.strokes.clear();  // the deviations of the chords of the pattern do not apply to this one tone
     return playPreviewNotes(tone, soundingMs);
 }
 
 bool LoopPanel::playPreviewNotes(const Pattern& templateValue, int soundingMs)
 {
-    // die Noten des Musters, jede an Schritt 0 und einen Schlag lang (ein Akkord bleibt einer)
+    // the notes of the pattern, each at step 0 and one beat long (a chord stays a chord)
     Pattern tone = templateValue;
     tone.muted = false;
     for (Note& note : tone.notes)
@@ -1141,9 +1139,9 @@ bool LoopPanel::playPreviewNotes(const Pattern& templateValue, int soundingMs)
     }
     for (Stroke& stroke : tone.strokes) stroke.step = 0;
     if (tone.notes.empty()) return false;
-    // der Ton und sein Ausklang — oder so lang, wie „Repeat note" ihn klingen laesst
+    // the tone and its release tail — or as long as "Repeat note" lets it sound
     const int durationMs = soundingMs > 0 ? soundingMs : m_loop.noteMs(tone.notes.front()) + 600;
-    // so viele Takte, dass das Muster nicht von vorn beginnt, bevor die Zeit um ist
+    // enough bars that the pattern does not start over before the time is up
     const double barMs = 60000.0 / m_loop.bpm * m_loop.beatsPerBar;
     tone.bars = std::clamp(static_cast<int>(std::ceil(durationMs / barMs)) + 1, kBarsMin, kBarsMax);
     return playAlone(tone, durationMs);
@@ -1165,20 +1163,20 @@ bool LoopPanel::playStrikes(const std::vector<Track>& tracks)
         if (!lane.isPlaying().isEmpty()) play.push_back(lane);
     if (play.empty()) return false;
     for (Track& lane : play) lane.muted = false;
-    // ein Instrument klingt Length lang und klingt dann aus; ein Klang ist so lang wie seine Datei —
-    // angespielt werden davon hoechstens zwei Sekunden; der letzte Schlag kommt nach den anderen
+    // an instrument sounds for Length and then decays; a sound is as long as its file — at most two seconds of it are
+    // auditioned; the last beat comes after the others
     const double beatMs = 60000.0 / m_loop.bpm;
     const Track& last = play.back();
     const int durationMs = static_cast<int>(std::ceil(beatMs * static_cast<double>(play.size() - 1))) +
                         (last.instrument.isEmpty() ? 2000 : last.durationMs) + 600;
-    // ein Muster mit diesen Spuren, je Spur ein Schlag, einen Schlag nach dem anderen — so lang,
-    // dass es nicht von vorn beginnt, bevor der letzte verklungen ist
+    // a pattern with these tracks, one beat per track, one beat after the other — long enough not to start over before the
+    // last one has decayed
     const double barMs = beatMs * m_loop.beatsPerBar;
     Pattern strike;
     strike.art = PatternKind::Drumkit;
     strike.bars = std::clamp(static_cast<int>(std::ceil(durationMs / barMs)) + 1, kBarsMin, kBarsMax);
     const int steps = strike.bars * m_loop.stepsPerBar();
-    // mehr Schlaege, als das laengste Muster fasst, faellt weg
+    // more beats than the longest pattern can hold are dropped
     while (static_cast<int>(play.size() - 1) * m_loop.stepsPerBeat >= steps) play.pop_back();
     strike.lanes = play;
     strike.rows.assign(play.size(), std::vector<double>(static_cast<std::size_t>(steps), 0.0));
@@ -1192,7 +1190,7 @@ bool LoopPanel::playAlone(const Pattern& pattern, int durationMs)
     Pattern tone = pattern;
     tone.name = QStringLiteral("Preview");
     Loop alone = m_loop;
-    alone.tempo.clear();  // SPT-3: Anspielen im Tempo des BPM-Felds — die Dauern oben rechnen damit
+    alone.tempo.clear();  // SPT-3: audition at the tempo of the BPM field — the durations above are based on it
     alone.pattern = {tone};
     alone.channels = {Channel{QStringLiteral("Preview"), true, {LoopClip{tone.name, 0, 1}}}};
     return playAlone(alone, 0, durationMs);
@@ -1200,7 +1198,7 @@ bool LoopPanel::playAlone(const Pattern& pattern, int durationMs)
 
 bool LoopPanel::playAlone(const Loop& alone, int startStep, int durationMs)
 {
-    // spielt der Loop oder ein Muster, hoert man es schon — das Anspielen wuerde es unterbrechen
+    // if the loop or a pattern is playing, it is already audible — auditioning would interrupt it
     if (m_loopPlayer.isPlaying() && m_preview == 0) return false;
     IAudioEngine* engine = services().tryResolve<IAudioEngine>();
     IAudioPlayer* player = services().tryResolve<IAudioPlayer>();
@@ -1218,7 +1216,7 @@ bool LoopPanel::playAlone(const Loop& alone, int startStep, int durationMs)
     if (startStep > 0) (void)m_loopPlayer.jumpTo(startStep);
     const int number = ++m_previewNumber;
     m_preview = number;
-    // wird sein Klang noch gerechnet (TV6 a), laeuft die Zeit erst, wenn er da ist
+    // if its sound is still being computed (TV6 a), the time only starts once it is there
     m_previewDurationMs = 0;
     if (m_loopPlayer.isWaiting())
         m_previewDurationMs = std::max(1, durationMs);
@@ -1230,7 +1228,7 @@ bool LoopPanel::playAlone(const Loop& alone, int startStep, int durationMs)
 
 void LoopPanel::finishPreviewAfter(int durationMs)
 {
-    // nach dem Ton und seinem Ausklang haelt der Spieler wieder — ausser ein neuerer Ton laeuft
+    // after the tone and its release tail the player stops again — unless a newer tone is running
     const int number = m_preview;
     QTimer::singleShot(durationMs, this, [this, number] {
         if (m_preview == number) finishPreview();
@@ -1250,7 +1248,7 @@ bool LoopPanel::openEditor(const QString& pattern, bool showWindow)
 {
     const Pattern* basis = m_loaded ? m_loop.findPattern(pattern) : nullptr;
     if (basis == nullptr) return false;
-    // Stufe 15e: ein Wave-Muster oeffnet den Wave editor (15d)
+    // Stage 15e: a wave pattern opens the wave editor (15d)
     if (basis->art == PatternKind::Wave)
     {
         if (m_waveEditor == nullptr)
@@ -1267,14 +1265,14 @@ bool LoopPanel::openEditor(const QString& pattern, bool showWindow)
                 if (m_waveEditor != nullptr && m_loopPlayer.isPlaying() && m_solo == m_waveEditor->pattern())
                     (void)m_loopPlayer.jumpTo(step);
             });
-            // Edit sample... hat die Datei neu geschrieben: der Klang wird neu geladen
+            // Edit sample... has rewritten the file: the sound is reloaded
             connect(m_waveEditor, &WaveEditor::soundsChanged, this, [this] {
                 if (m_preview == 0) m_loopPlayer.setLoop(playVersion());
                 m_barRuler->update();
                 reportStatus();
             });
             m_waveEditor->setEngineProvider([this] { return services().tryResolve<IAudioEngine>(); });
-            // Stufe 15k-1: Record... — in dieses Muster aufnehmen
+            // Stage 15k-1: Record... — record into this pattern
             connect(m_waveEditor, &WaveEditor::recordingRequested, this, [this] {
                 if (m_waveEditor != nullptr) (void)recordWaveClip(-1, 0, m_waveEditor->pattern());
             });
@@ -1294,7 +1292,7 @@ bool LoopPanel::openEditor(const QString& pattern, bool showWindow)
         showStatus();
         return true;
     }
-    // die Art der Basis bestimmt den Editor (Stufe 9b): je Art ein Fenster
+    // the kind of the basis determines the editor (stage 9b): one window per kind
     if (basis->art == PatternKind::Instrument)
     {
         if (m_instrumentEditor == nullptr)
@@ -1304,7 +1302,7 @@ bool LoopPanel::openEditor(const QString& pattern, bool showWindow)
             connect(m_instrumentEditor, &InstrumentEditor::playRequested, this, [this](bool play) {
                 if (play && m_instrumentEditor != nullptr)
                 {
-                    // B4 b: Play pattern beginnt an der Abspielstelle des Editors
+                    // B4 b: Play pattern starts at the playhead of the editor
                     if (playPattern(m_instrumentEditor->pattern()))
                         (void)m_loopPlayer.jumpTo(m_instrumentEditor->grid()->playhead());
                 }
@@ -1318,32 +1316,32 @@ bool LoopPanel::openEditor(const QString& pattern, bool showWindow)
             connect(m_instrumentEditor, &InstrumentEditor::toneRequested, this, [this](int height) {
                 if (m_instrumentEditor != nullptr) (void)playTone(m_instrumentEditor->pattern(), height);
             });
-            // der Instrument-Creator (Stufe 10b): er spielt sein Instrument an, auch ungespeichert
+            // the instrument creator (stage 10b): it auditions its instrument, also unsaved
             connect(m_instrumentEditor, &InstrumentEditor::instrumentToneRequested, this,
                     [this](const QString& soundRef, int height) { (void)playInstrumentTone(soundRef, height); });
-            // der Creator mit den Noten nach Play as (Stufe 24d); mit „Repeat note" bis zum naechsten
+            // the creator with the notes according to Play as (stage 24d); with "Repeat note" until the next one
             connect(m_instrumentEditor, &InstrumentEditor::instrumentPreviewRequested, this,
                     [this](const QString& soundRef, const Pattern& notes, int soundingMs) {
                         (void)playCreatorNotes(soundRef, notes, soundingMs);
                     });
-            // das Fenster Chords spielt ein Griffbild an (Stufe 26e-2)
+            // the Chords window auditions a chord diagram (stage 26e-2)
             connect(m_instrumentEditor, &InstrumentEditor::chordPreviewRequested, this,
                     [this](const QString& soundRef, const Pattern& notes) { (void)previewChord(soundRef, notes); });
-            // eine Instrument-Datei ist neu geschrieben: wer sie spielt, rechnet ihre Toene neu
+            // an instrument file has been rewritten: whoever plays it recomputes its tones
             connect(m_instrumentEditor, &InstrumentEditor::instrumentSaved, this, [this] {
                 if (m_preview == 0) m_loopPlayer.setLoop(playVersion());
-                reportStatus();  // auch ein Clip im Composer, der diesen Loop spielt
+                reportStatus();  // also a clip in the Composer that plays this loop
             });
-            // der Creator zeigt die Aufnahme einer Sample-Schicht (Stufe 11a): hier wird sie dekodiert
+            // the creator shows the recording of a sample layer (stage 11a): it is decoded here
             connect(m_instrumentEditor, &InstrumentEditor::sampleRequested, this, [this](const QString& soundRef) {
                 IAudioEngine* engine = services().tryResolve<IAudioEngine>();
                 const QString file = sampleFile(soundRef);
                 if (engine != nullptr && !file.isEmpty())
                     rememberSampleData(soundRef, kSampleRate, engine->decodeStereo(file, kSampleRate, kSoundMaxSeconds));
             });
-            // „Record..." im Creator (Stufe 11b): die Engine, wie sie beim Oeffnen des Fensters ist
+            // "Record..." in the creator (stage 11b): the engine, as it is when the window opens
             m_instrumentEditor->setEngineProvider([this] { return services().tryResolve<IAudioEngine>(); });
-            // Ctrl+Z / Ctrl+Y im Fenster „Instruments" (Z1 a, S115): derselbe Undo wie Edit → Undo
+            // Ctrl+Z / Ctrl+Y in the "Instruments" window (Z1 a, S115): the same undo as Edit → Undo
             connect(m_instrumentEditor, &InstrumentEditor::undoRequested, this, [this](bool repeat) {
                 if (auto* bus = services().tryResolve<ICommandBus>())
                     (void)(repeat ? bus->redo() : bus->undo());
@@ -1368,21 +1366,21 @@ bool LoopPanel::openEditor(const QString& pattern, bool showWindow)
         connect(m_editor, &DrumEditor::playRequested, this, [this](bool play) {
             if (play && m_editor != nullptr)
             {
-                // B4 b: Play pattern beginnt an der Abspielstelle des Editors
+                // B4 b: Play pattern starts at the playhead of the editor
                 if (playPattern(m_editor->pattern())) (void)m_loopPlayer.jumpTo(m_editor->grid()->playhead());
             }
             else
                 stop();
         });
-        // B4 b: ein Klick in die Taktzeile — spielt das Muster allein, springt es
+        // B4 b: a click into the bar row — if the pattern is playing on its own, it jumps
         connect(m_editor, &DrumEditor::playheadSelected, this, [this](int step) {
             if (m_editor != nullptr && m_loopPlayer.isPlaying() && m_solo == m_editor->pattern()) (void)m_loopPlayer.jumpTo(step);
         });
-        // der Klang einer Spur (Stufe 11c, Schritt 2): Play im Feld hinter „…", das Fenster
-        // Instruments, der Creator und „Record sample" — dieselben Wege wie beim Instrument-Editor
+        // the sound of a track (stage 11c, step 2): Play in the field behind "…", the Instruments window, the creator and
+        // "Record sample" — the same paths as in the instrument editor
         connect(m_editor, &DrumEditor::trackToneRequested, this,
                 [this](const QString& basisName, int lane) { (void)playTrack(basisName, lane); });
-        // ▶ und Play all im Fenster Kits (Stufe 21c)
+        // ▶ and Play all in the Kits window (stage 21c)
         connect(m_editor, &DrumEditor::kitAuditionRequested, this,
                 [this](const std::vector<Track>& tracks) { (void)playStrikes(tracks); });
         connect(m_editor, &DrumEditor::instrumentToneRequested, this,
@@ -1421,15 +1419,15 @@ bool LoopPanel::openEditor(const QString& pattern, bool showWindow)
 void LoopPanel::reportSong()
 {
     IEventBus* bus = eventBus();
-    // ein Loop ohne Datei (noch nie gespeichert) meldet sich nicht: ein Song ohne
-    // Datei heisst fuer Player-Panel und Tag View „kein Titel“
+    // a loop without a file (never saved yet) does not report itself: for player panel and Tag View a song without a file
+    // means "no title"
     const bool reports =
         m_loaded && !m_file.isEmpty() && m_loopPlayer.isPlaying() && m_solo.isEmpty() && m_preview == 0;
     if (reports)
     {
         const IAudioEngine* engine = services().tryResolve<IAudioEngine>();
         const TrackInfo song = loopAlsSong(m_loop, m_file, engine != nullptr ? engine->getSampleRate() : 0);
-        // ein neuer Song: zum ersten Mal, oder Tags, Datei oder Laenge haben sich geaendert
+        // a new song: for the first time, or tags, file or length have changed
         const bool fresh = !m_reportsSong || song.filePath != m_reported.filePath || song.title != m_reported.title ||
                          song.artist != m_reported.artist || song.album != m_reported.album ||
                          song.lyricsPlain != m_reported.lyricsPlain || song.durationMs != m_reported.durationMs;
@@ -1455,8 +1453,8 @@ void LoopPanel::reportSong()
             MultiEffectVisualizer::notifyPlayState(true);
             m_reportedPosition = -1;
         }
-        // die Stelle im Durchlauf: an den Renderer in jedem Takt, an den Bus etwa
-        // zehnmal je Sekunde und nach einem Sprung — wie der Composer
+        // the position in the pass: to the renderer on every tick, to the bus about ten times per second and after a
+        // jump — like the Composer
         const double msPerStep =
             m_loop.passSteps() > 0 ? m_loop.passMs() / m_loop.passSteps() : 0.0;
         const int position = static_cast<int>(std::lround(m_loopPlayer.positionSteps() * msPerStep));
@@ -1477,9 +1475,9 @@ void LoopPanel::reportSong()
     if (!m_reportsSong) return;
     m_reportsSong = false;
     reportRunningLoop(nullptr);
-    // hat der Composer den Ton uebernommen, meldet er seinen Song selbst
+    // if the Composer has taken over the audio, it reports its song itself
     if (composerLeadsAudio()) return;
-    // sonst gilt wieder der Song des Players — wie nach dem Composer (Sitzung::gibTonFrei)
+    // otherwise the song of the player applies again — as after the Composer (Session::releaseAudio)
     IAudioPlayer* player = services().tryResolve<IAudioPlayer>();
     const bool isPlaying = player != nullptr && player->isPlaying();
     if (bus != nullptr)
@@ -1497,7 +1495,7 @@ void LoopPanel::reportSong()
             bus->publish(place);
         }
         else
-            bus->publish(TrackChangedEvent{});  // kein Titel: das Player-Panel ruht
+            bus->publish(TrackChangedEvent{});  // no title: the player panel is idle
         PlaybackStateEvent state;
         state.state = isPlaying ? PlaybackState::Playing : PlaybackState::Paused;
         state.previousState = PlaybackState::Playing;
@@ -1510,14 +1508,14 @@ void LoopPanel::reportSong()
 void LoopPanel::onTick()
 {
     m_loopPlayer.bar();
-    // ein angespielter Ton, dessen Klang gerade fertig wurde: jetzt laeuft seine Zeit (TV6 a)
+    // an auditioned tone whose sound has just been finished: now its time runs (TV6 a)
     if (m_preview != 0 && m_previewDurationMs > 0 && !m_loopPlayer.isWaiting())
     {
         finishPreviewAfter(m_previewDurationMs);
         m_previewDurationMs = 0;
     }
     reportSong();
-    // der Composer kann den Ton uebernommen haben: dann spielt auch kein Muster mehr allein
+    // the Composer may have taken over the audio: then no pattern plays on its own any more either
     if (!m_loopPlayer.isPlaying() && (!m_solo.isEmpty() || m_preview != 0))
     {
         m_solo.clear();
@@ -1525,10 +1523,10 @@ void LoopPanel::onTick()
         m_loopPlayer.setLoop(m_loop);
     }
     m_peak = std::max(m_peak, m_loopPlayer.takePeak());
-    checkFreeze();  // Stufe 30g
-    checkBounce();  // Stufe 15k-2
-    // Stufe 30h: neue Toene im Speicher — neu messen; die Settings etwa jede Sekunde. FZ9 a: hoechstens etwa jede Sekunde
-    // (das Messen geht alle Klaenge des Clips durch — am ganzen Faure 3000, waehrend sie gerechnet werden)
+    checkFreeze();  // Stage 30g
+    checkBounce();  // Stage 15k-2
+    // Stage 30h: new tones in memory — measure anew; the settings about every second. FZ9 a: at most about every second
+    // (measuring goes through all sounds of the clip — for the whole Faure 3000, while they are being computed)
     ++m_timeTicks;
     if (toneCache().status().stored != m_placedSeen && m_timeTicks >= 30)
     {
@@ -1556,7 +1554,7 @@ void LoopPanel::showFile()
     m_beats->setEnabled(m_loaded);
     m_perBeat->setEnabled(m_loaded);
     m_swing->setEnabled(m_loaded);
-    reportStatus();  // jede Aenderung an Loop oder Datei kommt hier vorbei
+    reportStatus();  // every change to loop or file passes through here
     m_fileIcon->setVisible(m_loaded && !m_fileIcon->pixmap().isNull());
     if (!m_loaded)
     {
@@ -1565,7 +1563,7 @@ void LoopPanel::showFile()
         m_info->clear();
         return;
     }
-    // der Stern wie im Composer: es gibt Ungespeichertes
+    // the asterisk as in the Composer: there are unsaved changes
     m_fileRow->setText((m_file.isEmpty() ? tr("untitled") : QFileInfo(m_file).fileName()) +
                           (unsaved() ? QStringLiteral(" *") : QString()));
     m_fileRow->setToolTip(m_file.isEmpty() ? QString() : QDir::toNativeSeparators(m_file));
@@ -1600,18 +1598,18 @@ std::optional<ClipPlace> LoopPanel::markedClip() const
 
 void LoopPanel::showClip()
 {
-    // E1 a: der markierte Clip ist der Bezugsclip der Editoren — sie zeigen seinen Schalter,
-    // und ein Muster, das allein spielt, spielt mit seinen Effekten
+    // E1 a: the marked clip is the reference clip of the editors — they show its switch, and a pattern that plays on
+    // its own plays with its effects
     if (m_editor != nullptr) m_editor->setMarkedClip(markedClip());
     if (m_instrumentEditor != nullptr) m_instrumentEditor->setMarkedClip(markedClip());
     if (m_waveEditor != nullptr) m_waveEditor->setMarkedClip(markedClip());
     if (!m_solo.isEmpty() && m_preview == 0) m_loopPlayer.setLoop(playVersion());
-    // das Fenster der Effekte folgt den Marken — und jeder neuen Fassung
+    // the effects window follows the markers — and every new version
     if (m_effects != nullptr) m_effects->showState(m_barRuler->loop(), m_barRuler->marked());
     const LoopClip* clip = m_barRuler->selection();
     if (clip == nullptr)
     {
-        // sagt auch, wie man mehrere markiert — sonst findet es niemand
+        // also tells how to mark several — otherwise nobody finds out
         m_clipRow->setText(m_loaded ? tr("Right-click a channel to add a clip · Ctrl+click or drag a frame on "
                                             "empty space to select several clips")
                                        : QString());
@@ -1648,14 +1646,14 @@ void LoopPanel::showClip()
 
 void LoopPanel::showStatus()
 {
-    // ein angespielter Ton zaehlt nicht als Spielen: Play bleibt Play, keine Marke laeuft
+    // an auditioned tone does not count as playing: Play stays Play, no marker runs
     const bool isPlaying = m_loopPlayer.isPlaying() && m_preview == 0;
     const bool may = m_loopPlayer.mayPlay();
-    // die Stelle im Arrangement (Schritte), -1 = keine: das eigene Play — oder der
-    // Composer, der diesen Loop gerade spielt (S127, Entscheide Patrik W1 a, W2 a)
+    // the position in the arrangement (steps), -1 = none: the panel's own Play — or the Composer that is playing this loop
+    // right now (S127, decisions Patrik W1 a, W2 a)
     double arrangement = -1.0;
-    // spielt der Composer diesen Loop mehrfach zugleich, die Stellen der leiseren Clips
-    // (S130, Entscheid Patrik W8 a) — blassere Marken; der lauteste fuehrt
+    // if the Composer plays this loop several times at once, the positions of the softer clips (S130, decision Patrik W8 a)
+    // — paler markers; the loudest one leads
     std::vector<double> beside;
     if (isPlaying && m_solo.isEmpty())
         arrangement = m_loopPlayer.positionSteps();
@@ -1665,9 +1663,9 @@ void LoopPanel::showStatus()
         if (!positions.empty()) arrangement = m_loop.stepsFromMs(positions.front());
         for (std::size_t i = 1; i < positions.size(); ++i) beside.push_back(m_loop.stepsFromMs(positions[i]));
     }
-    // TV5 a: was gerechnet wird, steht an der Stelle von „Bar · Step"
+    // TV5 a: what is being computed is shown in place of "Bar · Step"
     const bool isPreparing = isPlaying && m_solo.isEmpty() && m_loopPlayer.isWaiting();
-    // LS1 a (S253): der Anteil nach der geschaetzten Rechenzeit, dazu die Restzeit, sobald sie zu schaetzen ist
+    // LS1 a (S253): the share by estimated compute time, plus the remaining time as soon as it can be estimated
     const bool isComputing = isPlaying && m_loopPlayer.isPreparing();
     const double share = isComputing ? m_loopPlayer.preparationShare() : 1.0;
     const std::optional<double> restS = isComputing ? m_loopPlayer.preparationRemainingS() : std::nullopt;
@@ -1676,7 +1674,7 @@ void LoopPanel::showStatus()
               : tr("%1 %").arg(std::lround(100.0 * share));
     m_toneProgress->setVisible(isComputing);
     if (isComputing) m_toneProgress->setValue(static_cast<int>(std::lround(1000.0 * share)));
-    // Stufe 30g (FZ4 a D): was gerade eingefroren wird; Stufe 15k-2: was gebounct wird
+    // Stage 30g (FZ4 a D): what is being frozen right now; stage 15k-2: what is being bounced
     QString freezeText = freezeHint();
     if (m_bounce != nullptr)
     {
@@ -1691,7 +1689,7 @@ void LoopPanel::showStatus()
         const int step = static_cast<int>(arrangement);
         const QString position =
             tr("Bar %1 · Step %2").arg(step / m_loop.stepsPerBar() + 1).arg(step % m_loop.stepsPerBar() + 1);
-        // LS2 a: spielt er vorab, rechnet er noch; steht er an einem fehlenden Ton, wartet er still
+        // LS2 a: if it plays ahead, it is still computing; if it is stopped at a missing tone, it waits silently
         const QString withTones = !isComputing                  ? position
                                   : m_loopPlayer.isHalted()     ? position + tr(" · waiting for sounds %1").arg(prepared)
                                   : m_loopPlayer.isPlayingAhead() ? position + tr(" · computing sounds %1").arg(prepared)
@@ -1712,26 +1710,25 @@ void LoopPanel::showStatus()
     m_hint->setVisible(!may);
     m_fit->setEnabled(m_barRuler->zoomVerstellt());
 
-    // die Abspielmarke; mit Scroll with playhead folgt ihr der Ausschnitt (W3 a), in
-    // der Art, die fuer den Composer eingestellt ist
+    // the playback marker; with Scroll with playhead the visible section follows it (W3 a), in the way set for the Composer
     using FollowPlayhead = lumi::ui::Achse::Mitlaufen;
     const FollowPlayhead art = !m_followPlayhead->isChecked()                  ? FollowPlayhead::Aus
                           : followPlayheadPageWise()                 ? FollowPlayhead::Seitenweise
                                                                    : FollowPlayhead::Stetig;
-    // spielt ein Muster allein, laeuft die Marke im Editor — im Arrangement gibt es dafuer keine Stelle
+    // if a pattern plays on its own, the marker runs in the editor — the arrangement has no position for it
     m_barRuler->setMitlaufen(arrangement >= 0.0 ? art : FollowPlayhead::Aus);
     m_barRuler->setPlaying(arrangement >= 0.0);
     if (arrangement >= 0.0) m_barRuler->setPositionSteps(arrangement);
     m_barRuler->setSecondaryPositionSteps(beside);
-    // die Kaskade in die Editoren: allein gespielt die Stelle im Muster, sonst die
-    // Stelle des Arrangements in einem Clip dieses Musters (W1 a, Zusatz Patrik) —
-    // liegt das Muster dort mehrfach, die des zuletzt begonnenen Clips (W8-2 a)
+    // the cascade into the editors: when played alone the position in the pattern, otherwise the position of the
+    // arrangement in a clip of this pattern (W1 a, addition Patrik) — if the pattern lies there several times, that of
+    // the most recently started clip (W8-2 a)
     const auto inPattern = [&](const QString& pattern, bool alone) {
         if (alone) return m_loopPlayer.positionSteps();
         return arrangement >= 0.0 ? m_loop.positionInPattern(arrangement, pattern) : -1.0;
     };
-    // ... und blasser die uebrigen: die frueher begonnenen Clips dieses Musters an derselben
-    // Stelle (W8-2 a) und alle Clips dieses Musters an den Stellen der leiseren Composer-Clips (W8 a)
+    // ... and paler the others: the earlier started clips of this pattern at the same position (W8-2 a) and all clips
+    // of this pattern at the positions of the softer Composer clips (W8 a)
     const auto besideInPattern = [&](const QString& pattern, bool alone) {
         std::vector<double> imClip;
         if (alone) return imClip;
@@ -1754,7 +1751,7 @@ void LoopPanel::showStatus()
         m_editor->setPlaying(alone, m_loopPlayer.positionSteps());
         m_editor->showMarker(inPattern(m_editor->pattern(), alone), art, besideInPattern(m_editor->pattern(), alone));
         m_editor->setPeak(isPlaying ? static_cast<double>(m_peak) : -1.0);
-        // warum Play pattern still ist — oder noch (TV5 a, D; Patrik S142: wie im Instrument-Editor)
+        // why Play pattern is silent — or still is (TV5 a, D; Patrik S142: as in the instrument editor)
         const bool toneIsWaiting = m_loopPlayer.isWaiting() && m_preview != 0;
         const bool patternIsWaiting = m_loopPlayer.isWaiting() && m_solo == m_editor->pattern();
         m_editor->setHint(!may          ? tr("The Composer plays the audio — Play pattern is silent")
@@ -1770,7 +1767,7 @@ void LoopPanel::showStatus()
         m_instrumentEditor->showMarker(inPattern(m_instrumentEditor->pattern(), alone), art,
                                        besideInPattern(m_instrumentEditor->pattern(), alone));
         m_instrumentEditor->setPeak(isPlaying ? static_cast<double>(m_peak) : -1.0);
-        // warum ein Klick auf eine Taste gerade nichts hoeren laesst — oder noch nicht (TV5 a, D; TV6 a)
+        // why a click on a key is not audible right now — or not yet (TV5 a, D; TV6 a)
         const bool toneIsWaiting = m_loopPlayer.isWaiting() && m_preview != 0;
         const bool patternIsWaiting = m_loopPlayer.isWaiting() && m_solo == m_instrumentEditor->pattern();
         m_instrumentEditor->setHint(!may          ? tr("The Composer plays the audio — keys and Play pattern are silent")
@@ -1784,7 +1781,7 @@ void LoopPanel::showStatus()
         m_midi->setAudition(m_preview != 0, may ? QString() : tr("The Composer plays the audio — the preview is silent"));
     if (m_waveEditor != nullptr)
     {
-        // Stufe 15e: wie die anderen Editoren — Marke, Spitze, warum Play pattern still ist
+        // Stage 15e: like the other editors — marker, peak, why Play pattern is silent
         const bool alone = isPlaying && !m_solo.isEmpty() && m_solo == m_waveEditor->pattern();
         m_waveEditor->setPlaying(alone, m_loopPlayer.positionSteps());
         if (!alone) m_waveEditor->showMarker(inPattern(m_waveEditor->pattern(), false));
@@ -1799,13 +1796,13 @@ void LoopPanel::showStatus()
     QStringList rows = m_loadReport;
     rows << m_loopPlayer.report();
     rows << m_freezeReport;
-    rows << m_bounceReport;  // 15k-2: was beim Bounce nicht ging (fehlte bis S171 in der Zeile)
+    rows << m_bounceReport;  // 15k-2: what did not work during the bounce (was missing in the line up to S171)
     const QString text = rows.join(QLatin1Char('\n'));
     setLabelText(m_report, text);
     m_report->setVisible(!text.isEmpty());
 }
 
-// --- Freeze (Stufe 30g) -------------------------------------------------------
+// --- Freeze (stage 30g) -------------------------------------------------------
 
 int LoopPanel::freezeRate()
 {
@@ -1828,7 +1825,7 @@ bool LoopPanel::freeze(bool shouldFreeze)
     const bool several = places.size() > 1;
     edit(fresh, shouldFreeze ? (several ? tr("Freeze clips") : tr("Freeze clip"))
                               : (several ? tr("Unfreeze clips") : tr("Unfreeze clip")));
-    startFreeze(std::move(toCompute));  // FZ4 a C: gleich, nicht erst beim Speichern
+    startFreeze(std::move(toCompute));  // FZ4 a C: right away, not only when saving
     showFreezeMarkers();
     return true;
 }
@@ -1844,7 +1841,7 @@ void LoopPanel::startFreeze(std::vector<ClipPlace> places)
         return;
     }
     IAudioEngine* engine = services().tryResolve<IAudioEngine>();
-    // dekodiert wird ueber die Engine (TV3 a); ohne Engine bleiben Samples still
+    // decoding goes through the engine (TV3 a); without an engine samples stay silent
     Decoder decoder = [engine](const QString& file, int rate, double maxSeconds) {
         return engine != nullptr ? engine->decodeStereo(file, rate, maxSeconds) : std::vector<float>{};
     };
@@ -1870,7 +1867,7 @@ void LoopPanel::checkFreeze()
                                   result->failed.end());
     }
     m_freeze.reset();
-    // der Spieler plant von selbst neu (`frozenFassung`), der Composer ebenso
+    // the player replans on its own (`frozenRevision`), and so does the Composer
     std::vector<ClipPlace> next;
     next.swap(m_freezeQueue);
     startFreeze(std::move(next));
@@ -1878,7 +1875,7 @@ void LoopPanel::checkFreeze()
     showStatus();
 }
 
-// --- Bounce (Stufe 15k-2) ------------------------------------------------------------------
+// --- Bounce (stage 15k-2) ------------------------------------------------------------------
 
 bool LoopPanel::bounce(ClipPlace place)
 {
@@ -1898,7 +1895,7 @@ bool LoopPanel::bounceAgain(ClipPlace place)
     const int clip = findClip(calculation, place);
     if (clip < 0) return false;
     const QString wave = calculation.channels[static_cast<std::size_t>(place.channel)].clips[static_cast<std::size_t>(clip)].pattern;
-    // gerechnet wird der Ursprungsclip mit dem jetzigen Muster, an der Stelle des Wave-Clips
+    // what is computed is the original clip with the current pattern, at the position of the wave clip
     if (!restoreSource(calculation, place)) return false;
     startBounce(std::move(calculation), place, wave);
     return true;
@@ -1933,7 +1930,7 @@ void LoopPanel::checkBounce()
     const ClipPlace place = done->place();
     m_bounceReport = done->report();
     const std::optional<Waveform> waveform = done->waveform();
-    // der Clip, wie er jetzt ist — hat er sich seit dem Start geaendert, gilt die Rechnung nicht
+    // the clip as it is now — if it has changed since the start, the calculation is not valid
     Loop now = m_loop;
     now.sanitize();
     const bool again = !m_bounceWave.isEmpty();
@@ -1947,7 +1944,7 @@ void LoopPanel::checkBounce()
         showStatus();
         return;
     }
-    // die Datei: ein eigenes Sample (WV2 a), benannt nach dem Muster, nie ueber ein vorhandenes
+    // the file: a user sample (WV2 a), named after the pattern, never over an existing one
     const LoopClip& source = done->loop().channels[static_cast<std::size_t>(place.channel)].clips[static_cast<std::size_t>(findClip(done->loop(), place))];
     QString title = source.pattern + QStringLiteral(" bounce");
     if (!ownSampleFile(ownName(title)).isEmpty()) title = suggestCopyTitle(title);
@@ -2016,8 +2013,8 @@ void LoopPanel::determineFreeze(bool afterChange)
             }
     }
     determineTimes();
-    // F5 a: unveraendert, aber die Datei fehlt — neu rechnen (nicht, was schon dran ist,
-    // und nicht, was gerade misslang)
+    // F5 a: unchanged, but the file is missing — compute anew (not what is already in progress, and not what has just
+    // failed)
     std::erase_if(missing, [this](const ClipPlace& place) {
         return std::find(m_freezeFailed.begin(), m_freezeFailed.end(), place) != m_freezeFailed.end();
     });
@@ -2041,9 +2038,9 @@ void LoopPanel::determineTimes()
     for (std::size_t k = 0; k < m_loop.channels.size(); ++k)
         for (const LoopClip& clip : m_loop.channels[k].clips)
         {
-            if (!clip.frozen.isEmpty()) continue;  // eingefroren: keine Sanduhr (FZ5 a A)
+            if (!clip.frozen.isEmpty()) continue;  // frozen: no hourglass (FZ5 a A)
             const ClipPlace place{static_cast<int>(k), clip.startBar};
-            // FZ9 a: auch geschaetzt, solange nicht jeder Klang gemessen ist
+            // FZ9 a: also estimated as long as not every sound has been measured
             if (const std::optional<ClipComputeTime> time = clipComputeTime(m_loop, place, rate, strings))
                 m_freezeTime[{place.channel, place.startBar}] = *time;
         }
@@ -2053,7 +2050,7 @@ void LoopPanel::showFreezeMarkers()
 {
     std::map<std::pair<int, int>, FreezeMarker> markers;
     for (const auto& [place, state] : m_freezeState) markers[place].state = state;
-    // die Sanduhren (Stufe 30h): ueber der Schwelle, in der Art aus den Settings (FZ7 a)
+    // the hourglasses (stage 30h): above the threshold, in the style from the settings (FZ7 a)
     const double threshold = rememberedFreezeHintS();
     const bool waiting = rememberedFreezeHintKind() == FreezeHintKind::Waiting;
     const int threads = ToneJob::computeThreads();
@@ -2074,9 +2071,9 @@ void LoopPanel::showFreezeMarkers()
         const std::vector<ClipPlace>& places = m_freeze->places();
         for (std::size_t i = 0; i < places.size(); ++i)
         {
-            if (static_cast<int>(i) < status.clip) continue;  // schon fertig
+            if (static_cast<int>(i) < status.clip) continue;  // already done
             const auto place = markers.find({places[i].channel, places[i].startBar});
-            if (place == markers.end()) continue;  // inzwischen geloest
+            if (place == markers.end()) continue;  // detached in the meantime
             place->second.isComputing = true;
             place->second.share = static_cast<int>(i) == status.clip ? status.share : 0.0;
         }

@@ -1,6 +1,6 @@
 /**
- * @file ComposerAbfragen.cpp
- * @brief Loop: was der Loop vom Composer wissen muss (S128, N1 b)
+ * @file ComposerQueries.cpp
+ * @brief Loop: what the loop must know about the composer (S128, N1 b)
  */
 
 #include "loop/ComposerQueries.hpp"

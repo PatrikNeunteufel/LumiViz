@@ -1,17 +1,17 @@
 /**
- * @file Grundton.hpp
- * @brief Loop: den Grundton einer Aufnahme messen — fuer **Detect** im
- *        Instrument-Creator (docs/audio/Loop_Konzept.md §4h, Stufe 11a,
- *        Schritt 3; Skizze gebilligt, Patrik S115)
+ * @file Fundamental.hpp
+ * @brief Loop: measure the fundamental of a recording — for **Detect** in the
+ *        Instrument Creator (docs/audio/Loop_Konzept.md §4h, stage 11a,
+ *        step 3; sketch approved, Patrik S115)
  *
- * Gemessen wird die Periode: an mehreren Stellen der Aufnahme wird gesucht,
- * um wie viele Abtastwerte verschoben sie sich selbst am aehnlichsten ist
- * (die mittlere quadratische Abweichung, auf ihren laufenden Mittelwert
- * bezogen — das Verfahren „YIN"). Stimmen genug Stellen ueberein, gilt ihr
- * mittlerer Wert; sonst gibt es keinen klaren Ton — ein Schlag, Rauschen,
- * ein Akkord.
+ * The period is measured: at several positions of the recording the search looks for
+ * the shift, in samples, at which it is most similar to itself
+ * (the mean squared deviation, relative to its running mean —
+ * the "YIN" method). If enough positions agree, their
+ * median value applies; otherwise there is no clear tone — a strike, white noise,
+ * a chord.
  *
- * Derselbe Aufruf ergibt dieselben Werte. Kein Qt-Widget, keine Audio-Engine.
+ * The same call yields the same values. No Qt widget, no audio engine.
  */
 #pragma once
 
@@ -23,27 +23,27 @@
 namespace lumi::loop
 {
 
-/// Was die Messung ergab.
+/// What the measurement yielded.
 struct Fundamental
 {
-    bool found = false;  ///< false = kein klarer Ton
-    double hz = 0.0;        ///< die gemessene Frequenz
-    int height = 0;          ///< die naechste Tonhoehe (MIDI-Nummer)
-    double cent = 0.0;      ///< so weit liegt der Ton ueber (+) oder unter ihr, -50 bis +50
+    bool found = false;  ///< false = no clear tone
+    double hz = 0.0;        ///< the measured frequency
+    int height = 0;          ///< the nearest pitch (MIDI number)
+    double cent = 0.0;      ///< how far the tone lies above (+) or below it, -50 to +50
 
     [[nodiscard]] bool operator==(const Fundamental&) const = default;
 };
 
-/// Der tiefste und der hoechste Ton, den die Messung findet.
+/// The lowest and the highest tone the measurement finds.
 inline constexpr double kFundamentalFromHz = 40.0;
 inline constexpr double kFundamentalToHz = 2000.0;
 
-/// Den Grundton messen: `stereo` sind Abtastwerte, links und rechts im
-/// Wechsel, in `rate`; gemessen wird ab `abFrame`. Zu kurz (unter rund 50 ms),
-/// zu leise oder ohne klaren Ton: `gefunden` ist false.
+/// Measure the fundamental: `stereo` are samples, left and right
+/// alternating, at `rate`; measured from `abFrame` on. Too short (under about 50 ms),
+/// too soft or without a clear tone: `found` is false.
 [[nodiscard]] Fundamental measureFundamental(const std::vector<float>& stereo, int rate, std::int64_t abFrame = 0);
 
-/// Wie das Ergebnis im Programm steht: „A3 +12 ct", „C4" — leer, wenn nichts gefunden ist.
+/// How the result is shown in the program: "A3 +12 ct", "C4" — empty if nothing was found.
 [[nodiscard]] QString fundamentalText(const Fundamental& fundamental);
 
 }  // namespace lumi::loop

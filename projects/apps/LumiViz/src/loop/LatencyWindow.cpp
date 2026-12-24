@@ -1,6 +1,6 @@
 /**
- * @file LatenzFenster.cpp
- * @brief Loop: das Fenster Measure latency (Stufe 15k-1, S169)
+ * @file LatencyWindow.cpp
+ * @brief Loop: the Measure latency window (stage 15k-1, S169)
  */
 
 #include "loop/LatencyWindow.hpp"
@@ -96,7 +96,7 @@ bool LatencyWindow::startMeasurement()
         showState();
         return false;
     }
-    // erst der Eingang, dann die Klicks: die Uhr ist die Stelle des Klickgebers
+    // first the input, then the clicks: the clock is the position of the click provider
     ClickProvider* clock = provider.get();
     m_engine->setRecordClock([clock] { return clock->clock(); });
     const double seconds = static_cast<double>(measurementFrames(rate)) / rate + 1.0;

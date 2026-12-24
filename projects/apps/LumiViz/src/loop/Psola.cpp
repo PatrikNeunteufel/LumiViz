@@ -1,6 +1,6 @@
 /**
  * @file Psola.cpp
- * @brief Loop: TD-PSOLA fuer einstimmigen Gesang (Stufe 15h, S170)
+ * @brief Loop: TD-PSOLA for monophonic singing (stage 15h, S170)
  */
 
 #include "loop/Psola.hpp"
@@ -16,20 +16,19 @@ namespace lumi::loop
 namespace
 {
 
-/// Bis hierhin glaettet der Tiefpass vor der Suche nach dem Gipfel (von Claude gesetzt): ueber
-/// dem Grundton jeder Stimme, unter den meisten zweiten Formanten — der Gipfel je Periode ist
-/// dann der Puls, nicht ein Nachschwingen des Formanten.
+/// The low-pass smooths up to here before the peak search (set by Claude): above the fundamental of every voice, below most
+/// second formants — the peak per period is then the pulse, not a ringing of the formant.
 constexpr double kSmoothingHz = 1000.0;
-/// So weit (Anteil der Periode) um die erwartete Stelle wird der Gipfel gesucht.
+/// The peak is searched this far (share of the period) around the expected position.
 constexpr double kSearchShare = 0.2;
 
-/// Das Lesen auf Bruchteile: gefensterter Sinc, 16 Stuetzen (k = −7 … 8 um den Abtastwert vor der
-/// Stelle), Kaiser β = 8, 1024 Phasen, je Phase auf die Summe 1 gebracht (von Claude gesetzt).
+/// Reading at fractions: windowed sinc, 16 nodes (k = −7 … 8 around the sample before the position), Kaiser β = 8, 1024
+/// phases, normalized to the sum 1 per phase (set by Claude).
 constexpr int kSupportPoints = 16;
 constexpr int kPhases = 1024;
 constexpr double kKaiserBeta = 8.0;
 
-/// I0, die modifizierte Besselfunktion erster Art, als Reihe (fuer das Kaiser-Fenster).
+/// I0, the modified Bessel function of the first kind, as a series (for the Kaiser window).
 double besselI0(double x)
 {
     double sum = 1.0;
@@ -57,7 +56,7 @@ const SincTable& sincTable()
             double sum = 0.0;
             for (int k = 0; k < kSupportPoints; ++k)
             {
-                const double x = fraction - static_cast<double>(k - (kSupportPoints / 2 - 1));  // Abstand zur Stuetze k − 7
+                const double x = fraction - static_cast<double>(k - (kSupportPoints / 2 - 1));  // distance to the node k − 7
                 const double sinc = x == 0.0 ? 1.0 : std::sin(std::numbers::pi * x) / (std::numbers::pi * x);
                 const double r = x / half;
                 const double window = std::abs(r) >= 1.0 ? 0.0 : besselI0(kKaiserBeta * std::sqrt(1.0 - r * r)) / norm;
@@ -71,7 +70,7 @@ const SincTable& sincTable()
     return table;
 }
 
-/// Ein Kanal (`kanal` 0 oder 1) von `stereo` an der Stelle `q` mit Bruchteil; ausserhalb Stille.
+/// One channel (`channel` 0 or 1) of `stereo` at the position `q` with fraction; silence outside.
 double read(const std::vector<float>& stereo, std::int64_t n, int channel, double q)
 {
     auto bottom = static_cast<std::int64_t>(std::floor(q));
@@ -92,7 +91,7 @@ double read(const std::vector<float>& stereo, std::int64_t n, int channel, doubl
     return sum;
 }
 
-/// Ein Pol vorwaerts und rueckwaerts: ohne Versatz in der Zeit.
+/// One pole forward and backward: no offset in time.
 std::vector<double> smoothed(const std::vector<double>& x, int rate)
 {
     const double a = std::exp(-2.0 * std::numbers::pi * kSmoothingHz / rate);
@@ -104,8 +103,7 @@ std::vector<double> smoothed(const std::vector<double>& x, int rate)
     return y;
 }
 
-/// Die Frequenz des Verlaufs an Abtastwert `t`; 0 = nicht gesungen. Zwischen zwei gesungenen
-/// Rahmen linear, sonst der naechste Rahmen.
+/// The frequency of the contour at sample `t`; 0 = unvoiced. Linear between two voiced frames, otherwise the nearest frame.
 double hzAt(const PitchContour& v, double t)
 {
     if (v.hz.empty() || v.step <= 0) return 0.0;
@@ -123,7 +121,7 @@ double hzAt(const PitchContour& v, double t)
     return j - static_cast<double>(bottom) < 0.5 ? a : b;
 }
 
-/// Wo im Bereich [von, bis] das Signal am hoechsten ist, parabolisch ueber die Nachbarn verfeinert.
+/// Where the signal is highest in the range [from, to], refined parabolically over the neighbours.
 double findPeak(const std::vector<double>& x, std::int64_t from, std::int64_t to)
 {
     std::int64_t best = from;
@@ -137,7 +135,7 @@ double findPeak(const std::vector<double>& x, std::int64_t from, std::int64_t to
     return static_cast<double>(best) + (denominator < 0.0 ? std::clamp(0.5 * (l - r) / denominator, -0.5, 0.5) : 0.0);
 }
 
-/// Hann je Haelfte: 1 an der Marke, 0 an der Nachbarmarke.
+/// Hann per half: 1 at the marker, 0 at the neighbouring marker.
 double window(double share)
 {
     return 0.5 * (1.0 + std::cos(std::numbers::pi * share));
@@ -160,13 +158,13 @@ public:
         const auto n = static_cast<std::int64_t>(stereo.size() / 2);
         if (n == 0) return result;
 
-        // die Tonhoehe je Block, gefragt in der Mitte des Blocks (Vertrag von `Dehner`)
+        // the pitch per block, asked for in the centre of the block (contract of `TimeStretcher`)
         std::vector<double> beta(static_cast<std::size_t>((outFrames + kTimeStretcherBlock - 1) / kTimeStretcherBlock), 1.0);
         for (std::size_t b = 0; b < beta.size(); ++b)
         {
             const auto k = static_cast<std::int64_t>(b) * kTimeStretcherBlock;
             const std::int64_t block = std::min<std::int64_t>(kTimeStretcherBlock, outFrames - k);
-            // begrenzt auf drei Oktaven, damit der Abstand der Koerner nie gegen null geht
+            // limited to three octaves, so that the distance of the grains never approaches zero
             beta[b] = semitones ? std::pow(2.0, std::clamp(semitones(k + block / 2), -36.0, 36.0) / 12.0) : 1.0;
         }
 
@@ -184,9 +182,9 @@ public:
         const double ratio = static_cast<double>(n) / static_cast<double>(outFrames);
         const double muted = std::max(1.0, std::round(kPsolaUnvoicedDistanceS * rate));
 
-        // SPT3-1 a: die Stelle der Eingabe unter Abtastwert o des Ergebnisses; ohne Karte genau `o * verhaeltnis`
+        // SPT3-1 a: the position in the input for sample o of the result; without a map exactly `o * ratio`
         const auto inputAt = [&](double o) { return map ? map(o) : o * ratio; };
-        // und umgekehrt fuer die erste Marke (mit Karte durch Halbieren — sie steigt)
+        // and the other way round for the first marker (with a map by bisection — it is increasing)
         const auto outputAt = [&](double e) {
             if (!map) return e / ratio;
             double lo = 0.0;
@@ -201,14 +199,14 @@ public:
         double ts = outputAt(position(0));
         while (ts < static_cast<double>(outFrames))
         {
-            // die Marke, die der Stelle der Eingabe am naechsten liegt
+            // the marker nearest to the position in the input
             const double ta = inputAt(ts);
             auto i = static_cast<std::int64_t>(
                 std::lower_bound(markers.begin(), markers.end(), ta, [](const PsolaMarker& mk, double t) { return mk.position < t; }) -
                 markers.begin());
             if (i == m || (i > 0 && ta - position(i - 1) < position(i) - ta)) --i;
             const PsolaMarker& marker = markers[static_cast<std::size_t>(i)];
-            // mindestens ein Abtastwert, damit der Schritt nie null wird
+            // at least one sample, so that the step never becomes zero
             const double toRight =
                 std::max(1.0, i + 1 < m ? position(i + 1) - marker.position : (i > 0 ? marker.position - position(i - 1) : muted));
             const double toLeft = std::max(1.0, i > 0 ? marker.position - position(i - 1) : toRight);
@@ -216,7 +214,7 @@ public:
             const auto block = std::min<std::size_t>(static_cast<std::size_t>(ts) / kTimeStretcherBlock, beta.size() - 1);
             const double b = marker.sung ? beta[block] : 1.0;
             const double factor = b < 1.0 ? std::sqrt(1.0 / b) : 1.0;
-            // das Korn liegt auf ts (mit Bruchteil); Abtastwert o liest den Klang an marke + (o − ts)
+            // the grain lies at ts (with fraction); sample o reads the sound at marker + (o − ts)
             const auto from = std::max<std::int64_t>(0, static_cast<std::int64_t>(std::floor(ts - toLeft)) + 1);
             const auto to = std::min<std::int64_t>(outFrames - 1, static_cast<std::int64_t>(std::ceil(ts + toRight)) - 1);
             for (std::int64_t o = from; o <= to; ++o)
@@ -255,13 +253,13 @@ std::vector<PsolaMarker> psolaMarkers(const std::vector<double>& mono, int rate,
     const std::vector<double> smooth = smoothed(mono, rate);
     const auto muted = std::max<std::int64_t>(1, std::llround(kPsolaUnvoicedDistanceS * rate));
 
-    std::int64_t t = 0;  // ab hier wird die naechste Marke gesucht
+    std::int64_t t = 0;  // the next marker is searched from here on
     while (t < n)
     {
         const double hz = hzAt(contour, static_cast<double>(t));
         if (hz <= 0.0)
         {
-            // nach einer gesungenen Marke nicht gleich daneben, sondern im Abstand der stummen
+            // after a voiced marker not right next to it, but at the distance of the unvoiced ones
             const std::int64_t s =
                 markers.empty() ? t : std::max(t, static_cast<std::int64_t>(std::ceil(markers.back().position)) + muted);
             if (s >= n) break;
@@ -274,7 +272,7 @@ std::vector<PsolaMarker> psolaMarkers(const std::vector<double>& mono, int rate,
         std::int64_t to = t + std::llround(period) - 1;
         if (!markers.empty() && markers.back().sung)
         {
-            // um die erwartete Stelle: eine Periode nach der vorigen Marke
+            // around the expected position: one period after the previous marker
             const double expected = markers.back().position + period;
             from = std::max<std::int64_t>(static_cast<std::int64_t>(std::floor(markers.back().position)) + 1,
                            std::llround(expected - kSearchShare * period));

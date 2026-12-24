@@ -1,15 +1,15 @@
 /**
- * @file Offen.hpp
- * @brief Loop: der Loop, den das Loop-Panel gerade offen hat — fuer alle, die
- *        dieselbe Datei spielen (docs/audio/Loop_Konzept.md §4e, Stufe 7)
+ * @file OpenLoops.hpp
+ * @brief Loop: the loop the Loop panel currently has open — for everyone who
+ *        plays the same file (docs/audio/Loop_Konzept.md §4e, stage 7)
  *
- * Entscheid Patrik S108, L7 a: liegt der Loop als Clip in der Komposition, ist
- * jede Aenderung im Loop-Panel ueber den Composer zu hoeren. Dafuer meldet das
- * Panel hier seine Fassung — auch die ungespeicherte —, und die Tonfuehrung
- * des Composers fragt je Takt, ob es zu ihrer Datei eine neuere gibt.
+ * Decision Patrik S108, L7 a: if the loop is used as a clip in the composition,
+ * every change in the Loop panel is audible through the Composer. For this the
+ * panel reports its version here — also the unsaved one —, and the audio routing
+ * of the Composer asks on every tick whether there is a newer one for its file.
  *
- * Eine Ablage fuer das ganze Programm, nur im UI-Thread benutzt: kein Qt-Objekt,
- * kein Ereignis-Bus, keine Sperre.
+ * One store for the whole program, used only in the UI thread: no Qt object,
+ * no event bus, no lock.
  */
 #pragma once
 
@@ -24,38 +24,34 @@
 namespace lumi::loop
 {
 
-/// Das Loop-Panel hat diese Datei mit dieser Fassung offen. Eine leere Datei
-/// heisst: keine (nichts geladen, oder der Loop ist noch nie gespeichert).
+/// The Loop panel has this file open with this version. An empty file means: none (nothing loaded, or the loop has never
+/// been saved).
 void reportOpen(const QString& file, const Loop& loop);
-/// Zaehlt jede Meldung — wer sie sich merkt, sieht billig, ob sich etwas getan hat.
+/// Counts every report — whoever remembers it can cheaply see whether anything has happened.
 [[nodiscard]] std::uint64_t openVersion();
-/// Die offene Fassung dieser Datei. false = das Panel hat sie nicht offen;
-/// `loop` bleibt dann, wie er war.
+/// The open version of this file. false = the panel does not have it open; `loop` then stays as it was.
 bool getOpenLoop(const QString& file, Loop& loop);
 
-// --- der Loop als laufender Song (S127, Entscheid Patrik 7a) -------------------
+// --- the loop as the running song (S127, decision Patrik 7a) -------------------
 
-/// Der Loop als Song, wie Player-Panel, Text-Vorlagen und Karaoke ihn lesen
-/// (Entscheid Patrik S109): die Tags, ohne Titel der Dateiname; die Laenge ein
-/// Durchlauf. Fuer den Loop-Clip im Composer und das Panel Loop.
+/// The loop as a song, as player panel, text templates and karaoke read it (decision Patrik S109): the tags, without a
+/// title the file name; the length is one pass. For the loop clip in the Composer and the Loop panel.
 [[nodiscard]] TrackInfo loopAlsSong(const Loop& loop, const QString& file, int rate);
-/// Das Panel Loop spielt den ganzen Loop allein und meldet ihn als laufenden
-/// Song (`song`), oder nicht mehr (nullptr). Das Player-Panel zeigt dann
-/// „Loop - <Titel>“.
+/// The Loop panel plays the whole loop on its own and reports it as the running song (`song`), or no longer (nullptr). The
+/// player panel then shows "Loop - <title>".
 void reportRunningLoop(const TrackInfo* song);
-/// Der Loop, den das Panel Loop gerade als laufenden Song meldet; nullptr = keiner.
+/// The loop the Loop panel currently reports as the running song; nullptr = none.
 [[nodiscard]] const TrackInfo* runningLoop();
 
-// --- vor dem Beenden der App --------------------------------------------------
+// --- before the app quits ------------------------------------------------------
 
-/// Das Loop-Panel traegt hier ein, wie es vor dem Beenden nach Ungespeichertem
-/// fragt (`wer` = das Panel selbst). Ein zweites Panel loest das erste ab.
+/// The Loop panel registers here how it asks about unsaved changes before quitting (`who` = the panel itself). A second
+/// panel replaces the first.
 void registerQuitPrompt(const void* who, std::function<bool(const QString& title)> prompt);
-/// Das Panel geht: seine Frage gilt nicht mehr. Die eines anderen Panels bleibt.
+/// The panel goes away: its question no longer applies. That of another panel stays.
 void forgetQuitPrompt(const void* who);
-/// Darf die App beenden? true = es gibt kein Panel, nichts Ungespeichertes, oder
-/// es ist gespeichert oder verworfen; false = bleiben. `titel` ist der Titel
-/// der Rueckfrage.
+/// May the app quit? true = there is no panel, nothing unsaved, or it has been saved or discarded; false = stay. `title` is
+/// the title of the confirmation.
 [[nodiscard]] bool mayQuit(const QString& title);
 
 }  // namespace lumi::loop

@@ -1,6 +1,6 @@
 /**
- * @file Spielweise.cpp
- * @brief Loop: Strum und die Artikulationen einer Note (Stufe 24a)
+ * @file Articulation.cpp
+ * @brief Loop: strum and the articulations of a note (stage 24a)
  */
 
 #include "loop/Articulation.hpp"
@@ -40,8 +40,8 @@ int handPositionOf(HandGrid grid, int step, int beatsPerBar, int stepsPerBeat)
     case HandGrid::HalfBeat:
         break;
     }
-    // ganzzahlig abgerundet: bei einer ungeraden Zahl von Schritten je Schlag
-    // (Triolen) liegt die halbe Stelle zwischen zwei Schritten — es gilt die vorige
+    // rounded down to an integer: with an odd number of steps per beat
+    // (triplets) the half position lies between two steps — the previous one applies
     return inBar * 2 / steps;
 }
 
@@ -53,7 +53,7 @@ void sanitizeStrum(Strum& strum, int positions)
     if (strum.hand.size() > limit) strum.hand.resize(limit);
     for (Direction& direction : strum.hand)
         if (direction != Direction::Up) direction = Direction::Ab;
-    // hinten weg, was ohnehin abwechselt: ein Muster hat genau eine Schreibweise
+    // drop from the end what alternates anyway: a pattern has exactly one notation
     while (!strum.hand.empty())
     {
         const int last = static_cast<int>(strum.hand.size()) - 1;
@@ -158,7 +158,7 @@ void sanitizeBend(std::vector<BendPoint>& bend)
         p.semitones = std::round(h / kBendGrid) * kBendGrid;
     }
     std::stable_sort(bend.begin(), bend.end(), [](const BendPoint& a, const BendPoint& b) { return a.time < b.time; });
-    // zweimal dieselbe Zeit: der spaetere gilt — der Sprung (etwa ein Pre-bend, der am Anfang steht)
+    // the same time twice: the later one applies — the jump (such as a pre-bend that is at the start)
     std::vector<BendPoint> sanitized;
     for (const BendPoint& p : bend)
     {
@@ -207,8 +207,8 @@ std::optional<BendTemplate> bendTemplateOf(const std::vector<BendPoint>& bend)
 
 QString bendText(double semitones)
 {
-    // in Ganztoenen, auf Achtel gerundet: so schreiben Tabs die Hoehe eines Bends
-    const int eighth = static_cast<int>(std::lround(std::max(0.0, semitones) * 4.0));  // ein Halbton = vier Achtel
+    // in whole tones, rounded to eighths: this is how tabs write the height of a bend
+    const int eighth = static_cast<int>(std::lround(std::max(0.0, semitones) * 4.0));  // one semitone = four eighths
     const int whole = eighth / 8;
     static const char* const kFraction[] = {"", "⅛", "¼", "⅜", "½", "⅝", "¾", "⅞"};
     const QString fraction = QString::fromUtf8(kFraction[eighth % 8]);

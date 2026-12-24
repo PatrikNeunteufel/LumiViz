@@ -1,14 +1,14 @@
 /**
- * @file FormFenster.cpp
- * @brief Klang aus einer Form: das Fenster „Edit shape" (Stufe 20a)
+ * @file ShapeWindow.cpp
+ * @brief Sound from a shape: the "Edit shape" window (stage 20a)
  */
 
 #include "loop/ShapeWindow.hpp"
 
 #include "UI/dialogs/PaketDialoge.hpp"
-#include "loop/Instrument.hpp"  // eigeneInstrumenteMitForm, zaehleInstrumentFassung
+#include "loop/Instrument.hpp"  // ownInstrumentsWithShape, countInstrumentRevision
 #include "shape/ImageContours.hpp"
-#include "shape/ToneShape.hpp"  // sprungLinien, brueckeErlaubt
+#include "shape/ToneShape.hpp"  // jumpLines, bridgingAllowed
 #include "shape/SvgContours.hpp"
 #include "shape/Drawing.hpp"
 
@@ -56,24 +56,24 @@ namespace lumi::loop
 namespace
 {
 
-/// So viele Schritte merkt Undo.
+/// The number of steps Undo remembers.
 constexpr std::size_t kStepsMax = 100;
-/// So gross ist eine leere Zeichnung — wie die mitgelieferten Formen (rund 200 Einheiten).
+/// The size of an empty drawing — like the bundled shapes (about 200 units).
 const QRectF kEmptyView(0.0, 0.0, 200.0, 200.0);
-/// Mit diesem Pegel spielt Play (der fernste Punkt der Form hat den Abstand 1).
+/// Play uses this level (the farthest point of the shape has the distance 1).
 constexpr float kPlayLevel = 0.4f;
-/// Hier merkt sich Open SVG... den Ordner der letzten Datei.
+/// Open SVG... remembers the folder of the last file here.
 const char* const kLastSvgFolder = "shape/lastSvgFolder";
-/// Und Open image... den seinen.
+/// And Open image... remembers its own.
 const char* const kLastImageFolder = "shape/lastImageFolder";
-/// Hier merkt sich das Programm den Haken Apply live (R2 a).
+/// The program remembers the Apply live check box here (R2 a).
 const char* const kImageLive = "shape/imageApplyLive";
-/// So lange nach der letzten Bewegung eines Reglers wird erkannt.
+/// Detection runs this long after the last movement of a control.
 constexpr int kImagePauseMs = 150;
-/// So deckend steht das Bild hinter den Konturen.
+/// The opacity of the image behind the contours.
 constexpr double kImageOpacity = 0.35;
 
-/// „1 contour", „3 contours" — ohne Uebersetzungsdatei setzt tr() mit %n keine Mehrzahl ein.
+/// "1 contour", "3 contours" — without a translation file tr() with %n does not insert a plural.
 QString numberWith(int number, const char* one, const char* more)
 {
     return QStringLiteral("%1 %2").arg(number).arg(number == 1 ? ShapeWindow::tr(one) : ShapeWindow::tr(more));
@@ -84,7 +84,7 @@ QString contourTitle(const shape::Contour& contour, int slot)
     return QStringLiteral("%1 %2").arg(slot + 1).arg(contour.name.isEmpty() ? ShapeWindow::tr("Contour") : contour.name);
 }
 
-/// Ein Farbpunkt fuer die Liste.
+/// A color dot for the list.
 QIcon colorDot(const QString& color)
 {
     QPixmap image(12, 12);
@@ -100,7 +100,7 @@ QIcon colorDot(const QString& color)
 }  // namespace
 
 // =============================================================================
-// FormFlaeche — die Zeichenflaeche
+// ShapeCanvas — the drawing canvas
 // =============================================================================
 
 ShapeCanvas::ShapeCanvas(QWidget* parent) : QWidget(parent)
@@ -126,7 +126,7 @@ void ShapeCanvas::setView(const QRectF& view)
 void ShapeCanvas::setTool(Tool tool)
 {
     if (tool == m_tool) return;
-    // wer Pen verlaesst, behaelt, was sich schliessen laesst; der Rest ist zu wenig fuer eine Kontur
+    // leaving Pen keeps what can be closed; the rest is too little for a contour
     if (!m_started.isEmpty() && !closePath()) discard();
     m_tool = tool;
     m_pressed = false;
@@ -191,7 +191,7 @@ double ShapeCanvas::unitPerPoint() const
 
 void ShapeCanvas::click(QPointF point)
 {
-    // auf dem ersten Punkt: schliessen
+    // on the first point: close
     const std::vector<QPointF> anchor = shape::anchorPoints(m_started);
     if (!anchor.empty() && QLineF(inImage(anchor.front()), inImage(point)).length() <= kSnapRadius && closePath()) return;
     if (shape::appendCorner(m_started, point))
@@ -205,7 +205,7 @@ void ShapeCanvas::drag(const std::vector<QPointF>& tension)
 {
     if (tension.empty()) return;
     (void)shape::appendFreehand(m_started, tension, kSmoothing * unitPerPoint());
-    // ein Zug, der am ersten Punkt endet, schliesst die Kontur
+    // a drag that ends at the first point closes the contour
     const std::vector<QPointF> anchor = shape::anchorPoints(m_started);
     if (anchor.size() > 1 && QLineF(inImage(anchor.front()), inImage(tension.back())).length() <= kSnapRadius && closePath()) return;
     update();
@@ -237,7 +237,7 @@ std::pair<int, int> ShapeCanvas::anchorAt(QPointF place) const
     if (m_drawing == nullptr) return {0, -1};
     const QPointF point = inDrawing(place);
     const double radius = kSnapRadius * unitPerPoint();
-    // die zuletzt gezeichnete liegt oben
+    // the one drawn last is on top
     for (auto it = m_drawing->contours.rbegin(); it != m_drawing->contours.rend(); ++it)
         if (const int anchor = shape::nearestAnchor(it->path, point, radius); anchor >= 0) return {it->id, anchor};
     return {0, -1};
@@ -332,7 +332,7 @@ void ShapeCanvas::mouseReleaseEvent(QMouseEvent* event)
 
 void ShapeCanvas::mouseDoubleClickEvent(QMouseEvent* event)
 {
-    // der erste Klick hat seinen Punkt schon gesetzt; der zweite schliesst
+    // the first click has already set its point; the second one closes
     if (event->button() == Qt::LeftButton && m_tool == Tool::Pen)
     {
         (void)closePath();
@@ -387,7 +387,7 @@ void ShapeCanvas::paintEvent(QPaintEvent*)
     image.scale(mass(), mass());
     image.translate(-m_view.center().x(), -m_view.center().y());
 
-    // das Bild blass dahinter (Show image)
+    // the image pale behind it (Show image)
     if (m_image != nullptr && !m_image->isNull() && m_showImage)
     {
         p.save();
@@ -396,7 +396,7 @@ void ShapeCanvas::paintEvent(QPaintEvent*)
         p.drawImage(QPointF(0.0, 0.0), *m_image);
         p.restore();
     }
-    // was From image ohne Apply live vorschlaegt: duenn und grau
+    // what From image suggests without Apply live: thin and gray
     if (!m_preview.empty())
     {
         QColor gray = pal.color(QPalette::Text);
@@ -430,7 +430,7 @@ void ShapeCanvas::paintEvent(QPaintEvent*)
             p.drawPath(tension);
             const std::vector<QPointF> anchor = shape::anchorPoints(k.path);
             if (anchor.empty()) continue;
-            // der Startpunkt gefuellt; bei Move point jeder Punkt als Griff
+            // the start point filled; with Move point every point as a handle
             if (m_tool == Tool::Move)
             {
                 p.setPen(QPen(color, 1.2));
@@ -443,7 +443,7 @@ void ShapeCanvas::paintEvent(QPaintEvent*)
         }
     }
 
-    // die Spruenge des Stifts (One path): grau gestrichelt, an beiden Enden ein Punkt
+    // the jumps of the pen (One path): dashed gray, a dot at both ends
     if (!m_jumps.empty())
     {
         QColor gray = pal.color(QPalette::Text);
@@ -459,7 +459,7 @@ void ShapeCanvas::paintEvent(QPaintEvent*)
             p.drawEllipse(inImage(to), 2.8, 2.8);
         }
     }
-    // Bridge: der erste Punkt einer Bruecke, die gerade entsteht, und die Linie zur Maus
+    // Bridge: the first point of a bridge being created, and the line to the mouse
     if (m_bridgingStart.has_value())
     {
         const QColor choice = pal.color(QPalette::Highlight);
@@ -473,7 +473,7 @@ void ShapeCanvas::paintEvent(QPaintEvent*)
         }
     }
 
-    // was Pen gerade zeichnet
+    // what Pen is currently drawing
     const QColor pen = pal.color(QPalette::Highlight);
     if (!m_started.isEmpty())
     {
@@ -484,14 +484,14 @@ void ShapeCanvas::paintEvent(QPaintEvent*)
         p.setPen(Qt::NoPen);
         p.setBrush(pen);
         for (const QPointF& a : anchor) p.drawEllipse(inImage(a), 2.5, 2.5);
-        // der erste Punkt als Ring: dort schliesst ein Klick
+        // the first point as a ring: a click there closes
         if (!anchor.empty())
         {
             p.setBrush(Qt::NoBrush);
             p.setPen(QPen(pen, 1.5));
             p.drawEllipse(inImage(anchor.front()), kSnapRadius, kSnapRadius);
         }
-        // die Strecke, die der naechste Klick setzen wuerde
+        // the segment the next click would set
         if (!m_pressed && m_mouse.x() >= 0.0 && m_tool == Tool::Pen)
         {
             QColor rubberBand = pen;
@@ -511,7 +511,7 @@ void ShapeCanvas::paintEvent(QPaintEvent*)
 }
 
 // =============================================================================
-// FormVerlauf — Preview
+// ShapeCourse — Preview
 // =============================================================================
 
 ShapeCourse::ShapeCourse(QWidget* parent) : QWidget(parent)
@@ -579,7 +579,7 @@ void ShapeCourse::paintEvent(QPaintEvent*)
         return tension;
     };
     const QColor left = pal.color(QPalette::Highlight);
-    // R in der Textfarbe: keine Farbe einer Kontur, damit die Kurve keiner zu gehoeren scheint
+    // R in the text color: not the color of a contour, so that the curve does not seem to belong to one
     const QColor right = pal.color(QPalette::Text);
     p.setPen(QPen(left, 1.5));
     p.drawPolyline(curve(m_left));
@@ -592,7 +592,7 @@ void ShapeCourse::paintEvent(QPaintEvent*)
 }
 
 // =============================================================================
-// FormFenster
+// ShapeWindow
 // =============================================================================
 
 ShapeWindow::ShapeWindow(QWidget* parent) : QWidget(parent, Qt::Tool)
@@ -605,8 +605,8 @@ ShapeWindow::ShapeWindow(QWidget* parent) : QWidget(parent, Qt::Tool)
 ShapeWindow::~ShapeWindow()
 {
     stop();
-    // die Kinder werden nach diesem Rumpf geloescht; was sie dabei melden (die Liste
-    // ihre aktuelle Zeile), traefe ein halb abgebautes Fenster
+    // the children are deleted after this body; what they report while going (the list
+    // its current row) would hit a half torn down window
     for (QObject* kind : findChildren<QObject*>()) kind->blockSignals(true);
 }
 
@@ -614,7 +614,7 @@ void ShapeWindow::setupUI()
 {
     auto* outer = new QVBoxLayout(this);
 
-    // --- Kopf: der Ort, die Wege von aussen (Z2 a: kein Draw)
+    // --- header: the location, the ways in from outside (Z2 a: no Draw)
     m_position = new QLabel(this);
     m_position->setObjectName(QStringLiteral("shapeLocation"));
     m_position->setEnabled(false);
@@ -630,7 +630,7 @@ void ShapeWindow::setupUI()
     header->addWidget(m_image);
     outer->addLayout(header);
 
-    // --- Mitte: die Zeichenflaeche links, die Liste rechts
+    // --- middle: the canvas on the left, the list on the right
     auto* center = new QHBoxLayout;
     auto* left = new QVBoxLayout;
     m_canvas = new ShapeCanvas(this);
@@ -709,13 +709,13 @@ void ShapeWindow::setupUI()
     center->addLayout(right, 2);
     outer->addLayout(center, 1);
 
-    // --- drei Gruppen: From image und Use as kommen mit 20c und 20d, Preview gilt
+    // --- three groups: From image and Use as come with 20c and 20d, Preview is in effect
     auto* groups = new QHBoxLayout;
     {
         m_fromImage = new QGroupBox(tr("From image"), this);
         m_fromImage->setObjectName(QStringLiteral("shapeFromImage"));
         auto* g = new QGridLayout(m_fromImage);
-        // die Reihenfolge wie shape::Teilung
+        // the order as in shape::Division
         m_division = new QComboBox(m_fromImage);
         m_division->setObjectName(QStringLiteral("shapeSplitBy"));
         m_division->addItems({tr("Colour"), tr("Brightness"), tr("Transparency")});
@@ -756,7 +756,7 @@ void ShapeWindow::setupUI()
         auto* usage = new QGroupBox(tr("Use as"), this);
         usage->setObjectName(QStringLiteral("shapeUseAs"));
         auto* g = new QVBoxLayout(usage);
-        // grau, aber mit dem, was in der Datei steht (die Reihenfolge wie `shape::Nutzung`, `shape::Spruenge`)
+        // gray, but with what the file says (the order as in `shape::Usage`, `shape::Jumps`)
         m_usageLayers = new QRadioButton(tr("Layers, one per contour"), usage);
         m_usageLayers->setToolTip(tr("Saved from the Instrument Creator, every ticked contour gets a layer of its own"));
         m_usageLayers->setObjectName(QStringLiteral("shapeUseAsLayers"));
@@ -794,7 +794,7 @@ void ShapeWindow::setupUI()
         g->addWidget(m_course, 1);
         m_harmonicsControl = new QSlider(Qt::Horizontal, preview);
         m_harmonicsControl->setObjectName(QStringLiteral("shapeHarmonics"));
-        m_harmonicsControl->setRange(0, 360);  // wie im Creator: 40 Schritte je Verdopplung
+        m_harmonicsControl->setRange(0, 360);  // as in the Creator: 40 steps per doubling
         m_harmonicsControl->setToolTip(tr("How many partials draw the shape — only for trying it out here"));
         m_harmonicsValue = new QLabel(preview);
         m_harmonicsValue->setMinimumWidth(32);
@@ -812,7 +812,7 @@ void ShapeWindow::setupUI()
     }
     outer->addLayout(groups);
 
-    // --- Fuss: wer die Form spielt, Cancel, Save as..., Save
+    // --- footer: who plays the shape, Cancel, Save as..., Save
     m_users = new QLabel(this);
     m_users->setObjectName(QStringLiteral("shapeUsedBy"));
     m_users->setEnabled(false);
@@ -839,7 +839,7 @@ void ShapeWindow::setupUI()
     connect(m_canvas, &ShapeCanvas::contourDone, this, [this](const QPainterPath& filePath) { (void)addContour(filePath); });
     connect(m_canvas, &ShapeCanvas::startedChanged, this, &ShapeWindow::showButtons);
     connect(m_canvas, &ShapeCanvas::anchorDragged, this, [this](int id, int anchor, QPointF target) {
-        // waehrend des Ziehens nur das Bild; gemerkt wird einmal, gerechnet beim Loslassen
+        // only the image while dragging; it is remembered once and computed on release
         if (!m_isMoving)
         {
             remember();
@@ -941,8 +941,8 @@ void ShapeWindow::setupUI()
     m_live = QSettings().value(QLatin1String(kImageLive), true).toBool();
     connect(m_save, &QPushButton::clicked, this, &ShapeWindow::askAndSave);
     connect(m_saveAs, &QPushButton::clicked, this, &ShapeWindow::askAndSaveAs);
-    // Publish (Publish_Konzept.md P2 a): die gespeicherte Form — Save schliesst das Fenster, darum
-    // fragt Publish nur, ob die gespeicherte Fassung gehen soll
+    // Publish (Publish_Konzept.md P2 a): the saved shape — Save closes the window, so
+    // Publish only asks whether the saved version should go
     connect(m_publish, &QPushButton::clicked, this, [this] {
         lumi::ui::veroeffentlicheAusFenster(this, lumi::package::Art::Contour,
                                             lumi::package::fileOfRef(lumi::package::Art::Contour, m_soundRef, {}),
@@ -959,7 +959,7 @@ void ShapeWindow::setupUI()
         const QSignalBlocker rest(m_harmonicsControl);
         m_harmonicsControl->setValue(static_cast<int>(std::lround(40.0 * std::log2(m_harmonics))));
     }
-    // seit 20d tragen Hinweis und Use as mehrere Zeilen: bei 820 × 600 ueberdeckte die Werkzeugzeile die Flaeche
+    // since 20d the hint and Use as have several rows: at 820 × 600 the tool row covered the canvas
     resize(900, 720);
 }
 
@@ -1037,7 +1037,7 @@ void ShapeWindow::fitView()
         m_canvas->setView(kEmptyView);
         return;
     }
-    // mit Rand, und nie schmaler als ein Viertel der laengeren Seite (eine Linie bleibt zeichenbar)
+    // with a margin, and never narrower than a quarter of the longer side (a line stays drawable)
     const double side = std::max(all.width(), all.height());
     const double rim = 0.25 * side;
     const double width = std::max(all.width(), 0.25 * side) + 2.0 * rim;
@@ -1139,7 +1139,7 @@ bool ShapeWindow::remove(int id)
     remember();
     (void)m_drawing.remove(id);
     changedNow();
-    // die naechste in der Liste ist danach gewaehlt
+    // the next one in the list is selected afterwards
     if (!m_drawing.contours.empty())
         select(m_drawing.contours[std::min(static_cast<std::size_t>(slot), m_drawing.contours.size() - 1)].id);
     return true;
@@ -1225,7 +1225,7 @@ void ShapeWindow::computeShape()
 double ShapeWindow::share(int id) const
 {
     if (m_form == nullptr) return -1.0;
-    // die Form enthaelt die Konturen mit Haken, in der Reihenfolge der Liste
+    // the shape contains the checked contours, in the order of the list
     std::size_t slot = 0;
     for (const shape::Contour& k : m_drawing.contours)
     {
@@ -1257,7 +1257,7 @@ bool ShapeWindow::play()
     stop();
     m_source.setData(std::make_shared<const std::vector<float>>(sound()), kPlayRate, m_engine->getSampleRate());
     m_source.setExcerpt(Excerpt{0, kPlayRate});
-    m_source.setFades(Fades{false, false});  // eine Sekunde aus ganzen Umlaeufen: sie wiederholt ohne Naht
+    m_source.setFades(Fades{false, false});  // one second of whole round trips: it repeats without a seam
     m_source.setRepeat(true);
     const AudioStreamHandle mixer = m_engine->createMixer();
     if (mixer == INVALID_STREAM) return false;
@@ -1331,10 +1331,10 @@ void ShapeWindow::showList()
 {
     const int previous = current();
     const QSignalBlocker rest(m_list);
-    // Dieselben Konturen in derselben Reihenfolge: die Zeilen an Ort und Stelle
-    // nachstellen. Neu gebaut wird nur, wenn sich Zahl oder Reihenfolge aendert —
-    // ein Haken meldet sich aus `setData` der Zeile; wer sie dort loescht, loescht
-    // sie unter dem laufenden Aufruf weg.
+    // The same contours in the same order: update the rows in place. They are
+    // rebuilt only when the number or the order changes — a check box reports
+    // from the row's `setData`; deleting the row there deletes it from under
+    // the running call.
     bool same = m_list->topLevelItemCount() == static_cast<int>(m_drawing.contours.size());
     for (int n = 0; same && n < m_list->topLevelItemCount(); ++n)
         same = m_list->topLevelItem(n)->data(0, Qt::UserRole).toInt() == m_drawing.contours[static_cast<std::size_t>(n)].id;
@@ -1390,7 +1390,7 @@ void ShapeWindow::showButtons()
     }
     if (m_engine == nullptr) m_play->setToolTip(tr("No audio engine — Play is not available"));
 
-    // From image (R1 a, R2 a): nur mit einem Bild; Take contours nur ohne Apply live
+    // From image (R1 a, R2 a): only with an image; Take contours only without Apply live
     m_fromImage->setEnabled(hasImage());
     m_fromImage->setToolTip(hasImage() ? QString() : tr("Open a picture with Open image... — the picture is not kept in the shape file"));
     m_showImage->setEnabled(hasImage());
@@ -1424,18 +1424,18 @@ int ShapeWindow::takeSvg(const QString& file, InsertMode art)
     int path = svg.dropped;
     if (replace)
     {
-        // wie eine leere Zeichnung: die Kennungen laufen weiter, damit keine Schicht eine neue Kontur fuer eine alte haelt
+        // like an empty drawing: the ids keep counting, so that no layer takes a new contour for an old one
         m_drawing.contours.clear();
         m_drawing.bridgings.clear();
         m_drawing.origin = shape::Origin{shape::OriginKind::Svg, QFileInfo(file).fileName(), {}};
     }
     else
     {
-        // Add: das SVG fuellt den Ausschnitt ohne seinen Rand (O1 a), mit gleichem Mass in x und y
+        // Add: the SVG fills the visible part without its margin (O1 a), with the same scale in x and y
         QRectF source;
         for (const shape::SvgPart& t : svg.parts) source = source.isNull() ? t.path.boundingRect() : source.united(t.path.boundingRect());
         const QRectF view = m_canvas->view();
-        const QSizeF inner = view.size() / 1.5;  // passeAnsichtAn legt ein Viertel der laengeren Seite je Seite als Rand dazu
+        const QSizeF inner = view.size() / 1.5;  // fitView adds a quarter of the longer side as a margin on each side
         const double mass = std::min(inner.width() / std::max(source.width(), 1e-9), inner.height() / std::max(source.height(), 1e-9));
         placement.translate(view.center().x(), view.center().y());
         placement.scale(mass, mass);
@@ -1448,7 +1448,7 @@ int ShapeWindow::takeSvg(const QString& file, InsertMode art)
         const int id = m_drawing.newContour(placement.map(t.path), QString(), t.color);
         if (id == 0)
         {
-            ++path;  // die Zeichnung ist voll
+            ++path;  // the drawing is full
             continue;
         }
         m_drawing.contours.back().selected = t.selected;
@@ -1472,7 +1472,7 @@ void ShapeWindow::askForSvg()
     InsertMode art = InsertMode::Replace;
     if (!m_drawing.contours.empty())
     {
-        // O1 a: stehen schon Konturen da, entscheidet der Nutzer
+        // O1 a: if there are contours already, the user decides
         QMessageBox prompt(QMessageBox::Question, windowTitle(),
                           tr("The shape already holds %1. Replace them with the contours of %2, or add those?")
                               .arg(numberWith(static_cast<int>(m_drawing.contours.size()), "contour", "contours"), QFileInfo(file).fileName()),
@@ -1497,7 +1497,7 @@ void ShapeWindow::askForSvg()
 }
 
 // =============================================================================
-// Open image... und From image (Stufe 20c)
+// Open image... and From image (stage 20c)
 // =============================================================================
 
 bool ShapeWindow::fromImage(int id) const
@@ -1513,7 +1513,7 @@ bool ShapeWindow::atBorder(int id) const
 int ShapeWindow::takeImage(const QString& file, InsertMode art)
 {
     QImageReader reader(file);
-    reader.setAutoTransform(true);  // ein Foto steht, wie es aufgenommen ist
+    reader.setAutoTransform(true);  // a photo stands the way it was taken
     const QImage image = reader.read();
     if (image.isNull()) return -1;
     return takeImage(image, QFileInfo(file).fileName(), art);
@@ -1529,7 +1529,7 @@ int ShapeWindow::takeImage(const QImage& image, const QString& name, InsertMode 
     m_imagePlacement = QTransform();
     if (!replace)
     {
-        // Add: das Bild fuellt den Ausschnitt ohne seinen Rand, wie ein SVG (O1 a)
+        // Add: the image fills the visible part without its margin, like an SVG (O1 a)
         const QRectF view = m_canvas->view();
         const QSizeF inner = view.size() / 1.5;
         const double mass = std::min(inner.width() / m_imageData.width(), inner.height() / m_imageData.height());
@@ -1540,7 +1540,7 @@ int ShapeWindow::takeImage(const QImage& image, const QString& name, InsertMode 
     m_canvas->setImage(&m_imageData, m_imagePlacement, m_showImage->isChecked());
     if (!m_live)
     {
-        // R2 a: nur vorschlagen — uebernommen wird mit Take contours
+        // R2 a: only suggest — Take contours applies them
         m_imageIds.clear();
         computePreview();
         if (replace) fitView();
@@ -1555,7 +1555,7 @@ int ShapeWindow::takeImage(const QImage& image, const QString& name, InsertMode 
         m_borderIds.clear();
         m_drawing.origin = shape::Origin{shape::OriginKind::Image, name, m_imageSettings.alsJson()};
     }
-    m_imageIds.clear();  // was aus einem frueheren Bild kam, bleibt, wie es ist
+    m_imageIds.clear();  // what came from an earlier image stays as it is
     const int add = setImageContours();
     fitView();
     changedNow();
@@ -1573,7 +1573,7 @@ int ShapeWindow::setImageContours()
         const int id = m_drawing.newContour(m_imagePlacement.map(k.path));
         if (id == 0)
         {
-            ++path;  // die Zeichnung ist voll
+            ++path;  // the drawing is full
             continue;
         }
         m_drawing.contours.back().selected = k.selected;
@@ -1582,7 +1582,7 @@ int ShapeWindow::setImageContours()
         ++add;
     }
     m_dropped = path;
-    // die Herkunft traegt die Regler, solange sie dieses Bild nennt
+    // the origin carries the controls as long as they name this image
     if (m_drawing.origin.art == shape::OriginKind::Image && m_drawing.origin.source == m_imageName)
         m_drawing.origin.settings = m_imageSettings.alsJson();
     return add;
@@ -1597,7 +1597,7 @@ void ShapeWindow::detectAgain()
         computePreview();
         return;
     }
-    // R1 a: genau die Konturen aus dem Bild ersetzen; gezeichnete und SVG-Konturen bleiben
+    // R1 a: replace exactly the contours from the image; drawn and SVG contours stay
     remember();
     for (const int id : m_imageIds)
     {
@@ -1640,7 +1640,7 @@ int ShapeWindow::applyPreview(InsertMode art)
 void ShapeWindow::setImageSettings(const shape::ImageSettings& settings)
 {
     m_imageSettings = settings;
-    m_imageSettings.fromJson(settings.alsJson());  // in die Grenzen
+    m_imageSettings.fromJson(settings.alsJson());  // into the limits
     showImageControls();
     detectAgain();
 }
@@ -1652,7 +1652,7 @@ void ShapeWindow::setLive(bool an)
         const QSignalBlocker rest(m_liveCheckBox);
         m_liveCheckBox->setChecked(an);
     }
-    computePreview();  // aus: vorschlagen; an: die Vorschau verschwindet
+    computePreview();  // off: suggest; on: the preview disappears
 }
 
 void ShapeWindow::showImageControls()
@@ -1681,7 +1681,7 @@ void ShapeWindow::askForImage()
     InsertMode art = InsertMode::Replace;
     if (m_live && !m_drawing.contours.empty())
     {
-        // O1 a: stehen schon Konturen da, entscheidet der Nutzer (ohne Apply live erst bei Take contours)
+        // O1 a: if there are contours already, the user decides (without Apply live only at Take contours)
         QMessageBox prompt(QMessageBox::Question, windowTitle(),
                           tr("The shape already holds %1. Replace them with the contours of %2, or add those?")
                               .arg(numberWith(static_cast<int>(m_drawing.contours.size()), "contour", "contours"), QFileInfo(file).fileName()),
@@ -1698,14 +1698,14 @@ void ShapeWindow::askForImage()
     }
     else if (!m_drawing.contours.empty())
     {
-        art = InsertMode::Add;  // ohne Apply live: das Bild liegt eingepasst neben den Konturen, Take contours fragt
+        art = InsertMode::Add;  // without Apply live: the image lies fitted next to the contours, Take contours asks
     }
     if (takeImage(file, art) < 0)
         QMessageBox::warning(this, windowTitle(), tr("Could not read %1 as a picture").arg(QDir::toNativeSeparators(file)));
 }
 
 // =============================================================================
-// Use as und Bridge (Stufe 20d)
+// Use as and Bridge (stage 20d)
 // =============================================================================
 
 void ShapeWindow::setUsage(shape::Usage usage)
@@ -1729,7 +1729,7 @@ bool ShapeWindow::setBridging(int from, QPointF fromPoint, int to, QPointF toPoi
     if (!shape::bridgingAllowed(m_drawing, from, to)) return false;
     remember();
     m_drawing.bridgings.push_back(shape::Bridging{from, fromPoint, to, toPoint});
-    // eine Bruecke wirkt nur bei One path mit Drawn by hand — wer eine setzt, meint das
+    // a bridge only has an effect with One path and Drawn by hand — whoever sets one means that
     m_drawing.usage = shape::Usage::OnePath;
     m_drawing.jumps = shape::Jumps::ByHand;
     changedNow();
@@ -1754,7 +1754,7 @@ std::pair<int, QPointF> ShapeWindow::contourAt(QPointF point) const
     for (const shape::Contour& k : m_drawing.contours)
         for (const shape::Point& p : shape::sample(k.path, 512))
         {
-            const QPointF here(p.real(), -p.imag());  // abtasten dreht y nach oben
+            const QPointF here(p.real(), -p.imag());  // sampling turns y upward
             if (const double d = QLineF(here, point).length(); d <= nearest)
             {
                 nearest = d;
@@ -1768,7 +1768,7 @@ std::pair<int, QPointF> ShapeWindow::contourAt(QPointF point) const
 void ShapeWindow::bridgingClick(QPointF point)
 {
     const double radius = ShapeCanvas::kSnapRadius * m_canvas->unitPerPoint();
-    // ein Klick auf eine bestehende Bruecke entfernt sie
+    // a click on an existing bridge removes it
     if (!m_bridgingStart.has_value())
         for (std::size_t i = 0; i < m_drawing.bridgings.size(); ++i)
         {
@@ -1777,7 +1777,7 @@ void ShapeWindow::bridgingClick(QPointF point)
             const double length2 = line.dx() * line.dx() + line.dy() * line.dy();
             const double t = length2 > 0.0 ? std::clamp(((point.x() - b.fromPoint.x()) * line.dx() + (point.y() - b.fromPoint.y()) * line.dy()) / length2, 0.0, 1.0) : 0.0;
             const QPointF foot = b.fromPoint + t * (b.toPoint - b.fromPoint);
-            // nicht an ihren Enden: dort beginnt eher eine neue
+            // not at its ends: a new one is more likely to start there
             if (QLineF(foot, point).length() <= radius && t > 0.1 && t < 0.9)
             {
                 (void)removeBridging(static_cast<int>(i));
@@ -1823,7 +1823,7 @@ QString ShapeWindow::numbersLine() const
                     numberWith(static_cast<int>(jumps.size()), "jump", "jumps");
     if (m_drawing.jumps == shape::Jumps::ByHand && checked > 1)
     {
-        // wie viele keine Bruecke erreicht (G2 a): die kommen in Reihenfolge der Liste dazu
+        // how many are reached by no bridge (G2 a): they are added in list order
         std::vector<int> reached;
         for (const shape::Bridging& b : m_drawing.bridgings)
         {
@@ -1902,7 +1902,7 @@ QString ShapeWindow::write(const QString& name)
     stop();
     shape::Drawing fresh = m_drawing;
     if (!shape::saveOwnDrawing(fresh, name)) return {};
-    countInstrumentRevision();  // wer Toene mit dieser Form gerechnet hat, rechnet neu
+    countInstrumentRevision();  // whoever computed tones with this shape computes again
     m_drawing = fresh;
     m_template = fresh;
     m_soundRef = fresh.name;

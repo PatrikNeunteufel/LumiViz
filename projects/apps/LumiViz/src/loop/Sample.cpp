@@ -1,6 +1,6 @@
 /**
  * @file Sample.cpp
- * @brief Loop: eigene Samples (Stufe 11a)
+ * @brief Loop: user samples (stage 11a)
  */
 
 #include "loop/Sample.hpp"
@@ -38,7 +38,7 @@ QString nameFrom(const QString& soundRef)
     return soundRef.mid(static_cast<int>(qstrlen(kSamplePrefix)));
 }
 
-/// Der Inhalt einer Datei als Pruefsumme; leer = nicht lesbar.
+/// The content of a file as a checksum; empty = not readable.
 QByteArray checksum(const QString& filePath)
 {
     QFile file(filePath);
@@ -47,11 +47,11 @@ QByteArray checksum(const QString& filePath)
     return sum.addData(&file) ? sum.result() : QByteArray();
 }
 
-/// Was gemerkt ist, und der Stand der Datei, als es gemerkt wurde.
+/// What is remembered, and the status of the file when it was remembered.
 struct Entry
 {
     std::shared_ptr<const SampleData> data;
-    qint64 size = -1;  ///< -1 = es gab keine Datei
+    qint64 size = -1;  ///< -1 = there was no file
     QDateTime changed;
 };
 
@@ -67,8 +67,8 @@ std::map<QString, Entry>& remembered()
     return all;
 }
 
-/// Der Schluessel im Speicher: die Datei, wenn es eine gibt — zwei Nennungen
-/// derselben Datei teilen sich die Daten —, sonst die Nennung.
+/// The key in the cache: the file, if there is one — two refs to
+/// the same file share the data —, otherwise the ref.
 QString keyOf(const QString& soundRef, qint64& size, QDateTime& changed)
 {
     const QString file = sampleFile(soundRef);
@@ -105,7 +105,7 @@ void setOwnSampleFolderForTests(const QString& folder)
 
 const QStringList& sampleExtensions()
 {
-    // was die Audio-Engine dekodiert (BASS mit BASSFLAC)
+    // what the audio engine decodes (BASS with BASSFLAC)
     static const QStringList kExtensions = {QStringLiteral("wav"), QStringLiteral("flac"), QStringLiteral("mp3"),
                                           QStringLiteral("ogg"), QStringLiteral("aiff"), QStringLiteral("aif")};
     return kExtensions;
@@ -133,9 +133,9 @@ QStringList ownSamples()
     for (const QString& file : QDir(folder).entryList(pattern, QDir::Files, QDir::Name))
     {
         const QString name = QFileInfo(file).completeBaseName();
-        if (!isOwnName(name)) continue;  // von Hand hineingelegt, mit einem Namen, den keine Schicht nennen kann
+        if (!isOwnName(name)) continue;  // placed there by hand, with a name that no layer can use
         const QString soundRef = QLatin1String(kSamplePrefix) + name;
-        if (!all.contains(soundRef)) all << soundRef;  // derselbe Name mit zwei Endungen: einmal
+        if (!all.contains(soundRef)) all << soundRef;  // the same name with two extensions: once
     }
     all.sort();
     return all;
@@ -144,8 +144,8 @@ QStringList ownSamples()
 QString sampleFile(const QString& soundRef)
 {
     if (soundRef.isEmpty()) return {};
-    // ein Klang des mitgelieferten Kits (Stufe 11c): aus einer Spur wird so ein Instrument, das ueberall klingt
-    // ein mitgeliefertes Sample (`lib:`, S123) ebenso
+    // a sound of the bundled kit (stage 11c): this is how a track becomes an instrument that sounds anywhere
+    // a bundled sample (`lib:`, S123) likewise
     if (isBundledSound(soundRef)) return soundFile(soundRef);
     return isOwnSample(soundRef) ? ownSampleFile(nameFrom(soundRef)) : soundRef;
 }
@@ -153,7 +153,7 @@ QString sampleFile(const QString& soundRef)
 QString sampleTitle(const QString& soundRef)
 {
     if (soundRef.isEmpty()) return {};
-    if (isBundledSound(soundRef)) return soundRef.mid(4);  // ohne den Vorsatz „kit:" oder „lib:"
+    if (isBundledSound(soundRef)) return soundRef.mid(4);  // without the prefix "kit:" or "lib:"
     return isOwnSample(soundRef) ? nameFrom(soundRef) : QFileInfo(soundRef).fileName();
 }
 
@@ -175,10 +175,10 @@ QString addToOwn(const QString& source)
         {
             const QString target = QDir(folder).filePath(name + QLatin1Char('.') + extension);
             if (!QFile::copy(source, target)) return {};
-            countInstrumentRevision();  // wer Toene gerechnet hat, rechnet neu
+            countInstrumentRevision();  // whoever has computed tones recomputes them
             return QLatin1String(kSamplePrefix) + name;
         }
-        // dieselbe Datei liegt schon da (auch: sie wurde aus dem Ordner selbst gewaehlt)
+        // the same file is already there (also: it was chosen from the folder itself)
         if (checksum(da) == content) return QLatin1String(kSamplePrefix) + name;
     }
     return {};
@@ -188,7 +188,7 @@ bool deleteOwnSample(const QString& name)
 {
     const QString filePath = ownSampleFile(name);
     if (filePath.isEmpty()) return false;
-    forgetSampleData(QLatin1String(kSamplePrefix) + name);  // solange die Datei noch da ist: ihr Schluessel
+    forgetSampleData(QLatin1String(kSamplePrefix) + name);  // as long as the file is still there: its key
     if (!QFile::remove(filePath)) return false;
     countInstrumentRevision();
     return true;
@@ -223,7 +223,7 @@ std::shared_ptr<const SampleData> sampleData(const QString& soundRef)
     if (place == remembered().end()) return nullptr;
     if (place->second.size != size || place->second.changed != changed)
     {
-        remembered().erase(place);  // die Datei ist eine andere geworden
+        remembered().erase(place);  // the file has become a different one
         return nullptr;
     }
     return place->second.data;
@@ -253,7 +253,7 @@ void forgetSampleData(const QString& soundRef)
     else
     {
         remembered().erase(key);
-        remembered().erase(soundRef);  // falls gemerkt wurde, als es die Datei noch nicht gab
+        remembered().erase(soundRef);  // in case it was remembered when the file did not exist yet
     }
 }
 

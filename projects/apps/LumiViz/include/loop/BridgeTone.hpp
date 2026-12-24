@@ -1,12 +1,12 @@
 /**
- * @file StegTon.hpp
- * @brief Loop: der Ton eines Kerns, der den Koerper am Steg in seiner Schleife rechnet (`KernAuskunft::stegImAuftrag` — die
- *        gezupfte Saite; docs/audio/Instrumente_IC_Konzept.md GZ5 a, GZ7 a, NK1 a, RU1 a; 34k-7e)
+ * @file BridgeTone.hpp
+ * @brief Loop: the tone of a core that computes the body at the bridge within its loop (`CoreInfo::bridgeInJob` — the
+ *        plucked string; docs/audio/Instrumente_IC_Konzept.md GZ5 a, GZ7 a, NK1 a, RU1 a; 34k-7e)
  *
- * Der Kern gibt je Stegpunkt eine Kraft aus, jede wird mit der Antwort des Koerpers an ihrem Punkt gefaltet und alles
- * zusammengelegt. Gerechnet wird in Bloecken: der Ton endet, sobald der Druck nach dem Ende der Note ueber 0,4 s um 60 dB
- * unter dem lautesten solchen Fenster liegt (beide Hoerorte zusammen), spaetestens an der Grenze. Kein Qt-Widget, keine
- * Audio-Engine.
+ * The core outputs one force per bridge point; each is convolved with the response of the body at its point and everything
+ * is added together. It is computed in blocks: the tone ends as soon as the pressure after the end of the note is 60 dB
+ * below the loudest such window over 0.4 s (both listening points together), at the latest at the limit. No Qt widget, no
+ * audio engine.
  */
 #pragma once
 
@@ -19,25 +19,26 @@
 namespace lumi::loop
 {
 
-/// Das Ende des Tons (NK1 a): so viel unter dem lautesten Fenster, ueber so lange.
+/// The end of the tone (NK1 a): this far below the loudest window, over this long.
 inline constexpr double kBridgeToneDepthDb = 60.0;
 inline constexpr double kBridgeToneWindowS = 0.4;
-/// Am Ende blendet der Ton so lange aus.
+/// At the end the tone fades out for this long.
 inline constexpr double kBridgeToneFadeS = 0.05;
-/// So lang ist ein Block.
+/// The length of a block.
 inline constexpr double kBridgeToneBlockS = 0.5;
 
-/// Ein gerechneter Ton.
+/// A computed tone.
 struct BridgeTone
 {
-    std::vector<float> stereo;  ///< verschraenkt, bei `auftrag.rate`, wie `falteMitBoden` (Einheiten von `kSchalldruckBezug`)
-    bool still = false;         ///< endete am Druck (sonst an der Grenze)
-    int points = 0;             ///< so viele Stegpunkte
+    std::vector<float> stereo;  ///< interleaved, at `job.rate`, like `convolveWithSoundboard` (units of
+                                ///< `kSoundPressureReference`)
+    bool still = false;         ///< ended by the pressure (otherwise at the limit)
+    int points = 0;             ///< this many bridge points
 };
 
-/// Rechnet die Note des Auftrags (Rate des Kerns; `noten.front().ende` ihr Ende, `steg` der Koerper) mit `boden`, hoechstens
-/// `hoechstens` Frames. Kann der Kern nicht in Stuecken (`beginneAmSteg` leer), rechnet er am Stueck bis zur Grenze.
-/// `bisZurGrenze` schaltet das Ende am Druck ab (fuer Tests).
+/// Computes the note of the job (rate of the core; `notes.front().end` its end, `bridge` the body) with `noiseFloor`,
+/// at most `maximum` frames. If the core cannot work in pieces (`beginAtBridge` empty), it computes in one go up to the
+/// limit. `upToLimit` switches off the end by pressure (for tests).
 [[nodiscard]] BridgeTone computeBridgeTone(const core_models::ToneCore& core, core_models::ToneJob job, const SoundboardInSound& noiseFloor, std::int64_t maximum,
                                     bool upToLimit = false);
 

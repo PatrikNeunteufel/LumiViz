@@ -1,11 +1,11 @@
 /**
- * @file GriffbildBild.cpp
- * @brief Loop: ein Griffbild zeichnen (Stufe 26e, S138)
+ * @file ChordDiagramImage.cpp
+ * @brief Loop: draw a chord diagram (stage 26e, S138)
  */
 
 #include "loop/ChordDiagramImage.hpp"
 
-#include "loop/Instrument.hpp"  // tonName
+#include "loop/Instrument.hpp"  // toneName
 
 #include <QFont>
 #include <QPainter>
@@ -27,7 +27,7 @@ ChordDiagramWindow chordDiagramWindow(const Chord& chord)
             low = std::min(low, fret);
             high = std::max(high, fret);
         }
-    if (high <= 4) return {1, 4};  // passt an den Sattel (auch: nichts gegriffen)
+    if (high <= 4) return {1, 4};  // fits at the nut (also: nothing fretted)
     return {low, std::max(4, high - low + 1)};
 }
 
@@ -83,7 +83,7 @@ ChordDiagramPlacement chordDiagramPlacementIn(const QRectF& outer, const Chord& 
 {
     const ChordDiagramWindow f = fretWindow ? *fretWindow : chordDiagramWindow(chord);
     const int strings = std::max(1, static_cast<int>(chord.emptyStrings.size()));
-    // Raender (von Claude gesetzt): links Platz fuer die Bundzahl, oben fuer × / ○
+    // margins (set by Claude): on the left room for the fret number, at the top for × / ○
     const double left = outer.width() * (size == ChordDiagramSize::Small ? 0.22 : 0.2);
     const double right = outer.width() * 0.08;
     const double top = outer.height() * (size == ChordDiagramSize::Small ? 0.16 : 0.12);
@@ -109,7 +109,7 @@ void drawChordDiagram(QPainter& p, const QRectF& outer, const Chord& chord, Chor
     const QColor point = palette.color(QPalette::Highlight);
     const QColor onPoint = palette.color(QPalette::HighlightedText);
 
-    // Saiten und Buende; am Sattel die erste Linie dick
+    // strings and frets; at the nut the first line is thick
     p.setPen(QPen(line, 1.0));
     for (int s = 0; s < strings; ++s) p.drawLine(QPointF(placement.xOfString(s), brett.top()), QPointF(placement.xOfString(s), brett.bottom()));
     for (int b = f.first; b <= f.first - 1 + f.count; ++b)
@@ -128,13 +128,13 @@ void drawChordDiagram(QPainter& p, const QRectF& outer, const Chord& chord, Chor
         p.setFont(textFont);
         p.setPen(palette.color(QPalette::Text));
         const double y = placement.point(0, f.first).y();
-        // links vom Punkt (und vom Balken eines Barres), nicht darunter
+        // to the left of the dot (and of the beam of a barre), not below it
         const double rim = brett.left() - placement.radius() - 2.0;
         p.drawText(QRectF(outer.left(), y - brett.height(), std::max(1.0, rim - outer.left()), 2 * brett.height()),
                    Qt::AlignRight | Qt::AlignVCenter, QString::number(f.first));
     }
 
-    // ueber dem Sattel: × nicht gespielt, ○ leer
+    // above the nut: × not played, ○ open
     const double character = std::max(2.0, placement.radius() * 0.75);
     p.setPen(QPen(palette.color(QPalette::Text), large ? 1.4 : 1.0));
     p.setBrush(Qt::NoBrush);
@@ -150,12 +150,12 @@ void drawChordDiagram(QPainter& p, const QRectF& outer, const Chord& chord, Chor
             p.drawEllipse(o, character, character);
     }
 
-    // Barres als Balken von der ersten bis zur letzten Saite auf diesem Bund
+    // barres as beams from the first to the last string on this fret
     const double r = placement.radius();
     p.setPen(Qt::NoPen);
     p.setBrush(point);
-    std::vector<std::pair<int, int>> inBarre;   // (Saite, Bund), vom Balken gezeichnet
-    std::vector<std::pair<int, int>> barreStart;  // dort steht der Finger des Balkens
+    std::vector<std::pair<int, int>> inBarre;   // (string, fret), drawn by the beam
+    std::vector<std::pair<int, int>> barreStart;  // the finger of the beam is there
     for (const int fret : chord.barre)
     {
         if (fret < f.first || fret > f.first - 1 + f.count) continue;
@@ -175,7 +175,7 @@ void drawChordDiagram(QPainter& p, const QRectF& outer, const Chord& chord, Chor
             if (chord.frets[static_cast<std::size_t>(s)] == fret) inBarre.emplace_back(s, fret);
     }
 
-    // die Punkte, gross mit dem Finger
+    // the dots, large ones with the finger
     QFont textFont = p.font();
     textFont.setPixelSize(std::max(8, static_cast<int>(r * 1.3)));
     p.setFont(textFont);
@@ -202,19 +202,19 @@ void drawChordDiagram(QPainter& p, const QRectF& outer, const Chord& chord, Chor
     p.restore();
 }
 
-// --- Voicings: eine Klaviatur ---------------------------------------------------
+// --- Voicings: a keyboard ---------------------------------------------------
 
 namespace
 {
 
-/// Die Stelle einer weissen Taste in der Oktave (C = 0 … B = 6); −1 = eine schwarze.
+/// The position of a white key in the octave (C = 0 … B = 6); −1 = a black one.
 int whiteSlot(int pitchClass)
 {
     static constexpr int kSlot[12] = {0, -1, 1, -1, 2, 3, -1, 4, -1, 5, -1, 6};
     return kSlot[((pitchClass % 12) + 12) % 12];
 }
 
-/// Wo die Klaviatur in einem Bild liegt: in der Mitte, so hoch wie es ihr steht.
+/// Where the keyboard lies in an image: centered, as high as suits it.
 QRectF keyboardField(const QRectF& outer, ChordDiagramSize size)
 {
     const double rim = size == ChordDiagramSize::Small ? 2.0 : 6.0;
@@ -240,7 +240,7 @@ bool KeyboardPlacement::black(int tone)
 QRectF KeyboardPlacement::key(int tone) const
 {
     if (tone < m_from || tone > m_to) return {};
-    // die weissen Tasten vor diesem Ton: eine weisse beginnt dort, eine schwarze sitzt auf der Kante
+    // the white keys before this tone: a white one starts there, a black one sits on the edge
     int whiteBefore = 0;
     for (int t = m_from; t < tone; ++t) whiteBefore += black(t) ? 0 : 1;
     if (!black(tone)) return {m_field.left() + whiteBefore * m_whiteWidth, m_field.top(), m_whiteWidth, m_field.height()};
@@ -277,8 +277,8 @@ void drawKeyboard(QPainter& p, const QRectF& field, int from, int to, const std:
     const KeyboardPlacement placement(field, from, to);
     p.save();
     p.setRenderHint(QPainter::Antialiasing);
-    // die Tasten in ihren eigenen Farben, gleich in hellem und dunklem Design — sonst
-    // kehrt ein dunkles Design Weiss und Schwarz um (von Claude gesetzt, S138)
+    // the keys in colors of their own, the same in light and dark themes — otherwise
+    // a dark theme inverts white and black (set by Claude, S138)
     const QColor line(0x88, 0x87, 0x80);
     const QColor blackKey(0x2C, 0x2C, 0x2A);
     p.setPen(QPen(line, 0.8));
@@ -289,7 +289,7 @@ void drawKeyboard(QPainter& p, const QRectF& field, int from, int to, const std:
     p.setBrush(blackKey);
     for (int t = from; t <= to; ++t)
         if (KeyboardPlacement::black(t)) p.drawRect(placement.key(t));
-    // die Punkte; gross mit einem Ring um das C, damit man die Oktave findet
+    // the dots; large ones with a ring around the C, so that the octave can be found
     const double r = std::max(1.5, std::min(placement.key(from).width() * 0.32, field.height() * 0.12));
     p.setBrush(palette.color(QPalette::Highlight));
     for (const int t : tones)
@@ -377,7 +377,7 @@ void ChordDiagramField::paintEvent(QPaintEvent*)
         drawChordDiagram(p, QRectF(rect()), m_chord, ChordDiagramSize::Large, palette(), m_window);
         return;
     }
-    if (m_chord.intervals.empty() && !m_keyboard && m_chord.title.isEmpty() && m_chord.art.isEmpty()) return;  // nichts gewaehlt
+    if (m_chord.intervals.empty() && !m_keyboard && m_chord.title.isEmpty() && m_chord.art.isEmpty()) return;  // nothing selected
     const KeyboardPlacement placement = keyboardPlacement();
     drawKeyboard(p, keyboardField(QRectF(rect()), ChordDiagramSize::Large), placement.from(), placement.to(), tones(),
                      ChordDiagramSize::Large, palette());

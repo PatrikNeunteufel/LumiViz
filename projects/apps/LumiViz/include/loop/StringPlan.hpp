@@ -1,138 +1,138 @@
 /**
- * @file Saitenplan.hpp
- * @brief Loop: welche Saite eine Note spielt und wann die naechste auf
- *        derselben Saite sie abdaempft (docs/audio/Saiten_Konzept.md, Stufe
- *        23b; Entscheide Patrik S132: S-M2 a, S-M2b, S-M3 a, S-A1 a)
+ * @file StringPlan.hpp
+ * @brief Loop: which string a note plays and when the next one on
+ *        the same string damps it (docs/audio/Saiten_Konzept.md, stage
+ *        23b; decisions Patrik S132: S-M2 a, S-M2b, S-M3 a, S-A1 a)
  *
- * Zwei Schritte:
+ * Two steps:
  *
- * - `greifeNoten` waehlt je Note eines Musters die Saite — nach der Regel des
- *   Musters (*Per chord* oder *Follow hand*), es sei denn, die Note traegt eine
- *   greifbare. Das haengt nur am Muster und an den Saiten.
- * - `toeneImKanal` macht daraus je **Vorkommen** einer Note in einem Kanal
- *   einen Ton (`TonAngabe`): mit Saite und dem Ende, an dem die naechste Note
- *   auf derselben Saite beginnt — ueber die Wiederholungen eines Clips, ueber
- *   Clips desselben Musters im Kanal und ueber das Ende des Durchlaufs hinweg
- *   (der Loop wiederholt sich).
+ * - `gripNotes` selects the string for each note of a pattern — by the rule of the
+ *   pattern (*Per chord* or *Follow hand*), unless the note carries a
+ *   reachable one. This depends only on the pattern and the strings.
+ * - `tonesInChannel` turns this into a tone (`ToneSpec`) per **occurrence** of a note in a
+ *   channel: with string and the end at which the next note
+ *   on the same string starts — across the repeats of a clip, across
+ *   clips of the same pattern in the channel and across the end of the pass
+ *   (the loop repeats).
  *
- * `Loop::klangNamen` und `plane` rechnen beide hiermit; so passen die Namen
- * der Klaenge und die Schlaege zusammen. Kein Qt-Widget, keine Audio-Engine.
+ * `Loop::soundNames` and `plane` both compute with this; that way the names
+ * of the sounds and the beats match. No Qt widget, no audio engine.
  */
 #pragma once
 
 #include "loop/Loop.hpp"
-#include "loop/Info.hpp"  // InstrumentVon (HT5 a); bringt Saiten.hpp mit
+#include "loop/Info.hpp"  // InstrumentLookup (HT5 a); brings in StringSets.hpp
 
 #include <vector>
 
 namespace lumi::loop
 {
 
-/// So lange blendet ein Ton aus, den die naechste Note auf derselben Saite
-/// abdaempft — er ist still, wenn sie anschlaegt (S-M3 a; die Zahl von Claude
-/// gesetzt).
+/// A tone damped by the next note on the same string fades out for this
+/// long — it is silent when that note is struck (S-M3 a; the number chosen by
+/// Claude).
 inline constexpr int kDampOutMs = 5;
 
-/// Wie eine Note gegriffen wird.
+/// How a note is gripped.
 struct Handle
 {
-    int stringIndex = -1;         ///< die Stelle in `Saitensatz::leer`
-    int fret = 0;           ///< ab dem Capo; nur bei `greifbar` in 0 … `kBuendeMax`
-    /// false: auf keiner freien Saite greifbar (zu tief, zu hoch, mehr Noten
-    /// zugleich als Saiten). Die Note klingt trotzdem, auf der naechstbesten
-    /// Saite — sie daempft keine andere und wird von keiner gedaempft.
+    int stringIndex = -1;         ///< the position in `StringSet::empty`
+    int fret = 0;           ///< from the capo; only with `playable` in 0 … `kFretsMax`
+    /// false: not reachable on any free string (too low, too high, more notes
+    /// at once than strings). The note sounds anyway, on the next best
+    /// string — it damps no other note and is damped by none.
     bool playable = false;
-    /// Ein Flageolett (Stufe 24b, S-W7 a): der Teilton, der klingt; 1 = keines.
-    /// Bei einem natuerlichen ist `bund` 0 (die Hand greift nicht), bei einem
-    /// kuenstlichen der gegriffene Bund.
+    /// A flageolet (stage 24b, S-W7 a): the partial that sounds; 1 = none.
+    /// For a natural one `fret` is 0 (the hand does not fret), for an
+    /// artificial one it is the fretted fret.
     int partial = 1;
-    /// Stufe 25b (S-L1 a): bei *Legato* oder *Slide* die Note, von der sie kommt —
-    /// ihr Platz im Muster; −1 = keine. Sie liegt auf derselben Saite.
+    /// Stage 25b (S-L1 a): with *Legato* or *Slide* the note it comes from —
+    /// its slot in the pattern; −1 = none. It lies on the same string.
     int previous = -1;
-    /// Die Note traegt *Legato* oder *Slide*, hat aber keine vorige Note auf einer
-    /// Saite, auf der beide spielbar sind — sie schlaegt normal an (gezeigt mit „!“).
+    /// The note carries *Legato* or *Slide* but has no previous note on a
+    /// string on which both are playable — it is struck normally (shown with "!").
     bool connectionMissing = false;
 
     [[nodiscard]] bool operator==(const Handle&) const = default;
 };
 
-/// Eine Kette verbundener Noten auf einer Saite (Stufe 25b, S-L1 a): die erste
-/// schlaegt an, die weiteren kommen per Legato oder Slide von der jeweils
-/// vorigen. Plaetze im Muster, in der Reihe der Kette.
+/// A chain of connected notes on one string (stage 25b, S-L1 a): the first
+/// is struck, the others come by legato or slide from the respective
+/// previous one. Slots in the pattern, in the order of the chain.
 struct Chain
 {
     std::size_t header = 0;
-    std::vector<std::size_t> members;  ///< ohne den Kopf; leer = eine Note allein
+    std::vector<std::size_t> members;  ///< without the head; empty = a single note
 
     [[nodiscard]] bool operator==(const Chain&) const = default;
 };
-/// Die Ketten eines Musters aus seinen Griffen: je Note, die nicht von einer
-/// anderen kommt, eine Kette (auch eine allein), in der Reihe der Koepfe.
+/// The chains of a pattern from its grips: one chain (even of a single note) for each note that
+/// does not come from another one, in the order of the heads.
 [[nodiscard]] std::vector<Chain> chainsInPattern(const Pattern& pattern, const std::vector<Handle>& grips);
-/// Den Ton des Kopfes zur Kette machen (Stufe 25b, S-L1 a, S-L2 a): `verlauf` je
-/// Glied (ms ab dem Anschlag des Kopfes, die Tonhoehe, Slide oder Legato),
-/// `biegung` aus den Bends aller Noten der Kette, `dauerMs` bis zum Ende des
-/// letzten Glieds. Die Zeiten wie in der Planung: Schritte mal Schrittlaenge,
-/// mit Swing. Fuer eine Note allein nur ihr Bend. Mit der Tempo-Spur (SPT-3) an der Stelle
-/// der Wiederholung `runde` eines Clips ab `startTakt`; ohne Spur wirken beide nicht.
+/// Turn the tone of the head into the chain (stage 25b, S-L1 a, S-L2 a): `contour` per
+/// link (ms from the onset of the head, the pitch, slide or legato),
+/// `bend` from the bends of all notes of the chain, `durationMs` up to the end of the
+/// last link. The times as in planning: steps times step length,
+/// with swing. For a single note only its bend. With the tempo lane (SPT-3) at the position
+/// of repeat `round` of a clip from `startBar`; without a lane neither has any effect.
 void setChain(ToneSpec& tone, const Loop& loop, const Pattern& pattern, const Chain& chain, int startBar = 0,
                 int round = 0);
 
-/// Je Note des Musters (in seiner Reihenfolge) der Griff. Ohne Saiten: lauter
-/// leere Griffe. Das Muster muss gerichtet sein (`Loop::richte`).
+/// For each note of the pattern (in its order) the grip. Without strings: only
+/// empty grips. The pattern must be sanitized (`Loop::sanitize`).
 ///
-/// Die Noten werden nach ihrem Anschlag gruppiert. Wer an einem Schritt
-/// anschlaegt, bekommt verschiedene Saiten; Saiten von Noten, die noch
-/// gehalten werden, sind belegt. Unter den Moeglichkeiten zaehlt zuerst, wie
-/// viele greifbar sind; dann bei Noten mit *Harmonic* das Flageolett (ein
-/// natuerliches vor einem kuenstlichen, das kleinere n zuerst — S-W7 a); dann
-/// der kleinste Abstand der gegriffenen Buende (leere Saiten und natuerliche
-/// Flageoletts zaehlen nicht mit); bei *Per chord* danach die tiefste Lage, bei
-/// *Follow hand* danach die Naehe zur Lage des vorigen Anschlags, dann die
-/// tiefste. Eine Note mit *Harmonic*, die sich nirgends als Flageolett bilden
-/// laesst, ist nicht greifbar und klingt als gewoehnlicher Ton.
+/// The notes are grouped by their onset. Notes struck on the same step
+/// get different strings; strings of notes that are still
+/// held are occupied. Among the possibilities, what counts first is how
+/// many are reachable; then for notes with *Harmonic* the flageolet (a
+/// natural one before an artificial one, the smaller n first — S-W7 a); then
+/// the smallest distance of the fretted frets (open strings and natural
+/// flageolets do not count); with *Per chord* after that the lowest placement, with
+/// *Follow hand* after that the proximity to the placement of the previous stroke, then the
+/// lowest. A note with *Harmonic* that cannot be formed as a flageolet
+/// anywhere is not reachable and sounds as an ordinary tone.
 [[nodiscard]] std::vector<Handle> gripNotes(const Pattern& pattern, const StringSet& strings);
 
-/// Wie eine Note angeschlagen wird (Stufe 24b, S-W2 a bis S-W4 a, S-W10 a).
+/// How a note is struck (stage 24b, S-W2 a to S-W4 a, S-W10 a).
 struct StrokePlan
 {
     Direction direction = Direction::Ab;
-    /// So viel spaeter als ihr Schritt schlaegt sie an, in ms: bei Down die
-    /// erste Saite des Akkords nach der Reihenfolge am Instrument zuerst, bei Up
-    /// die letzte; je Saite dazwischen um *Spread* spaeter (S-W12 a: der
-    /// Abstand zweier benachbarter Saiten).
+    /// How much later than its step it is struck, in ms: with Down the
+    /// first string of the chord in the order on the instrument comes first, with Up
+    /// the last; later by *Spread* for each string in between (S-W12 a: the
+    /// interval between two neighboring strings).
     double offsetMs = 0.0;
 
     [[nodiscard]] bool operator==(const StrokePlan&) const = default;
 };
-/// Je Note des Musters (in seiner Reihenfolge) der Anschlag — aus der
-/// Abweichung ihres Akkords (`Muster::anschlaege`) oder aus Strum des Musters
-/// (Spread, Muster der Hand an ihrer Stelle). *Together*: kein Versatz,
-/// Richtung Down. Ohne Saiten: lauter Down ohne Versatz.
+/// For each note of the pattern (in its order) the stroke — from the
+/// deviation of its chord (`Pattern::strokes`) or from Strum of the pattern
+/// (Spread, pattern of the hand at its position). *Together*: no offset,
+/// direction Down. Without strings: only Down without offset.
 [[nodiscard]] std::vector<StrokePlan> planStrokes(const Pattern& pattern, const StringSet& strings,
                                                   const std::vector<Handle>& grips, int beatsPerBar,
                                                   int stepsPerBeat);
 
-/// Ein Ton, wie die Planung ihn setzt: die Angabe (`TonAngabe`, sie macht den
-/// Klang und seinen Namen) und wann er nach seinem Schritt anschlaegt.
+/// A tone as planning sets it: the spec (`ToneSpec`, it makes the
+/// sound and its name) and how long after its step it is struck.
 struct PlannedTone : ToneSpec
 {
-    double offsetMs = 0.0;  ///< Strum (Stufe 24b) — nicht im Namen
-    /// Stufe 25c (S-L12 a): beim Kopf einer Kette der Ton der Saite ueber die ganze
-    /// Kette (`TonTeil::Folgend`, mit Verlauf und Bend: die Saite und jede Schicht mit
-    /// *Follow string*, seit 25c-4) — er schlaegt mit dem Kopf an; der Ton oben spielt
-    /// dann nur die Schichten mit *Own note*. Leer = keiner.
+    double offsetMs = 0.0;  ///< Strum (stage 24b) — not in the name
+    /// Stage 25c (S-L12 a): for the head of a chain the tone of the string across the whole
+    /// chain (`TonePart::Following`, with contour and bend: the string and every layer with
+    /// *Follow string*, since 25c-4) — it is struck with the head; the tone above then
+    /// plays only the layers with *Own note*. Empty = none.
     std::vector<ToneSpec> extra{};
 };
 
-/// Die Toene eines Clips: `[Wiederholung][Note]`.
+/// The tones of a clip: `[repeat][note]`.
 using ClipTones = std::vector<std::vector<PlannedTone>>;
 
-/// Je Clip des Kanals (in seiner Reihenfolge) die Toene — leer fuer einen Clip,
-/// dessen Muster kein Instrument mit Saiten spielt oder fehlt. Ohne `saiten`
-/// (leere Funktion) lauter leere. Seit Stufe 24b mit Richtung, Versatz und den
-/// Artikulationen; eine Note mit *Let ring* wird gehalten, bis die naechste auf
-/// ihrer Saite sie abdaempft.
+/// For each clip of the channel (in its order) the tones — empty for a clip
+/// whose pattern does not play an instrument with strings or is missing. Without `strings`
+/// (empty function) all empty. Since stage 24b with direction, offset and the
+/// articulations; a note with *Let ring* is held until the next one on
+/// its string damps it.
 [[nodiscard]] std::vector<ClipTones> tonesInChannel(const Loop& loop, std::size_t channel, const InstrumentLookup& strings);
 
 }  // namespace lumi::loop

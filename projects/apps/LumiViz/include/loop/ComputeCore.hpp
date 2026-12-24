@@ -1,33 +1,33 @@
 /**
- * @file Rechenkern.hpp
- * @brief Loop: aus einem Loop und einer Stelle werden Abtastwerte
- *        (docs/audio/Loop_Konzept.md, Entscheid L1 a)
+ * @file ComputeCore.hpp
+ * @brief Loop: turns a loop and a position into samples
+ *        (docs/audio/Loop_Konzept.md, decision L1 a)
  *
- * Zwei Schritte:
+ * Two steps:
  *
- * - `plane` uebersetzt einen Loop fuer eine Abtastrate in einen `Ablauf`: je
- *   **Stimme** die Schlaege eines Durchlaufs, jeder mit seiner Stelle in
- *   Abtastwerten und seiner Lautstaerke links und rechts. Eine Stimme ist
- *   eine Spur eines Musters in einem Kanal — oder, bei einem
- *   Instrument-Muster, ein Ton (Tonhoehe und Dauer): seine Noten sind die
- *   Schlaege, sein Klang ist vorab gerechnet (`loop/Instrument.hpp`).
- * - `rechne` fuellt einen Block: was der Ablauf, endlos wiederholt, an den
- *   Abtastwerten `[von, von + frames)` hoeren laesst.
+ * - `plane` translates a loop for a sample rate into a `Procedure`: per
+ *   **voice** the beats of one pass, each with its position in
+ *   samples and its volume left and right. A voice is
+ *   a track of a pattern in a channel — or, for an
+ *   instrument pattern, a tone (pitch and duration): its notes are the
+ *   beats, its sound is computed ahead (`loop/Instrument.hpp`).
+ * - `compute` fills a block: what the procedure, repeated endlessly, makes
+ *   audible at the samples `[from, from + frames)`.
  *
- * `rechne` hat **kein Gedaechtnis**: derselbe Bereich ergibt dieselben Werte,
- * gleich in welchen Bloecken und in welcher Reihenfolge gerechnet wird. So
- * laesst sich die Stelle frei setzen (die Quelle im Mixer fuehrt sie selbst,
- * Beleg §6), und ein Test zaehlt die Werte ohne Tonausgabe nach. Es holt
- * keinen Speicher und liest keine Datei — es darf im Ton-Thread laufen.
+ * `compute` has **no memory**: the same range gives the same values,
+ * no matter in which blocks and in which order they are computed. That way
+ * the position can be set freely (the source in the mixer keeps track of it itself,
+ * evidence §6), and a test verifies the values without audio output. It allocates
+ * no memory and reads no file — it may run in the audio thread.
  *
- * Ein neuer Schlag einer Stimme schneidet ihren noch klingenden ab, mit einer
- * Blende ueber `kSchnittFrames` (wie eine Drum-Maschine) — auch ueber die
- * Wiederholungen eines Clips und ueber Clips desselben Musters im Kanal
- * hinweg. Verschiedene Stimmen schneiden einander nicht. Die Stimme eines
- * eingefrorenen Clips (Stufe 30f) schneidet sich auch selbst nicht (FV1 a). Vor dem Abtastwert 0
- * gibt es nichts: der erste Durchlauf beginnt ohne Ausklang eines frueheren.
+ * A new beat of a voice cuts off its still sounding one, with a
+ * fade over `kCutFrames` (like a drum machine) — also across the
+ * repeats of a clip and across clips of the same pattern in the channel.
+ * Different voices do not cut each other. The voice of a
+ * frozen clip (stage 30f) does not cut itself either (FV1 a). Before sample 0
+ * there is nothing: the first pass starts without the release tail of an earlier one.
  *
- * Keine Audio-Engine.
+ * No audio engine.
  */
 #pragma once
 
@@ -43,59 +43,53 @@
 namespace lumi::loop
 {
 
-/// So lange klingt ein abgeschnittener Schlag noch aus, in Abtastwerten.
-/// Zwei Schlaege einer Stimme liegen immer weiter auseinander (bei 400 BPM
-/// und 16 Schritten je Schlag sind es an 44100 Hz noch 413).
+/// How long a cut beat still fades out, in samples. Two beats of a voice are always further apart (at 400 BPM and 16
+/// steps per beat it is still 413 at 44100 Hz).
 inline constexpr int kCutFrames = 64;
 
-/// Ein Klang in der Abtastrate des Ablaufs: Stereo, links und rechts im Wechsel.
+/// A sound at the sample rate of the procedure: stereo, left and right interleaved.
 struct Sound
 {
     std::vector<float> data;
     [[nodiscard]] std::int64_t frames() const { return static_cast<std::int64_t>(data.size() / 2); }
 };
 
-/// Die Klaenge eines Ablaufs, je Name einer (Stufe 29b, Entscheid TV4 a): geteilt mit
-/// dem Tonspeicher und mit jedem anderen Programm, das denselben Ton spielt.
-/// `nullptr` = kein Klang, die Stimme schweigt (wie ein leerer).
+/// The sounds of a procedure, one per name (stage 29b, decision TV4 a): shared with the tone cache and with every other
+/// program that plays the same tone. `nullptr` = no sound, the voice is silent (like an empty one).
 using Sounds = std::vector<std::shared_ptr<const Sound>>;
 
-/// Ein Schlag im Durchlauf.
+/// A beat in the pass.
 struct Strike
 {
-    std::int64_t frame = 0;  ///< Stelle im Durchlauf
-    /// Lautstaerke: Schritt mal Spur, mit Panorama; ohne Bus auch mal Fader und Loop
-    /// (mit Bus traegt der Bus beide, nach den Effekten — WX5 a)
+    std::int64_t frame = 0;  ///< position in the pass
+    /// Volume: step times track, with pan; without a bus also times fader and loop (with a bus the bus carries both,
+    /// after the effects — WX5 a)
     float left = 0.0f;
     float right = 0.0f;
-    /// Index in `Ablauf::busse`, wenn der Clip des Schlags Effekte hat; -1 =
-    /// der Schlag geht unbearbeitet in die Summe.
+    /// Index into `Procedure::buses` if the clip of the beat has effects; -1 = the beat goes unprocessed into the sum.
     int bus = -1;
-    /// Index in `Ablauf::ausdruecke`, wenn sein Clip einen Verlauf Expression
-    /// traegt (Stufe 28c-1); -1 = keiner, der Ton klingt, wie er ist.
+    /// Index into `Procedure::expressions` if its clip has an expression contour (stage 28c-1); -1 = none, the tone
+    /// sounds as it is.
     int expression = -1;
-    /// Index in `Ablauf::abgriffe`, wenn der Schlag ohne Bus in einem Kanal liegt, den ein
-    /// Baustein als Steuersignal nennt (Stufe 15l); seine Lautstaerke traegt dann weder Fader
-    /// noch Loop — beides traegt der Abgriff. -1 = keiner.
+    /// Index into `Procedure::taps` if the beat without a bus lies in a channel that an effect block names as its
+    /// control signal (stage 15l); its volume then carries neither fader nor loop — the tap carries both. -1 = none.
     int tap = -1;
 };
 
-/// Der Verlauf Expression eines Clips (Stufe 28c-1; Entscheide Patrik SF5 d, SK4 a,
-/// SK9 a): die Spur des Musters ueber alle Wiederholungen und die Kurve am Clip, beide
-/// 0 … 1, in Abtastwerten des Durchlaufs. Ein Ton des Clips wird mit dem Pegel an
-/// seiner Stelle malgenommen — auch sein Nachklang, mit dem Wert am Ende des Clips.
+/// The expression contour of a clip (stage 28c-1; decisions Patrik SF5 d, SK4 a, SK9 a): the lane of the pattern over all
+/// repeats and the curve of the clip, both 0 … 1, in samples of the pass. A tone of the clip is multiplied by the level
+/// at its position — its tail too, by the value at the end of the clip.
 struct Expression
 {
-    /// Die Spur des Musters: je Durchlauf ihre Punkte, davor und dahinter der erste
-    /// und der letzte Wert; zwei Eintraege an derselben Stelle sind ein Sprung (an
-    /// der Naht). Leer = 1.
+    /// The lane of the pattern: per pass its points, before and after them the first and the last value; two entries at
+    /// the same position are a jump (at the seam). Empty = 1.
     std::vector<std::pair<std::int64_t, double>> pattern;
-    /// Die Kurve am Clip (SK8 a); leer = 1.
+    /// The curve of the clip (SK8 a); empty = 1.
     std::vector<std::pair<std::int64_t, double>> clip;
-    std::int64_t end = 0;  ///< das Ende des Clips — dahinter gilt der Wert dort
+    std::int64_t end = 0;  ///< the end of the clip — beyond it the value there applies
 
-    /// e = Muster mal Clip an `frame`; der Pegel einer Synth-Schicht ist e² (SK9 a:
-    /// 40 · lg e dB, wie die MIDI-Empfehlung).
+    /// e = pattern times clip at `frame`; the level of a synth layer is e² (SK9 a: 40 · lg e dB, like the MIDI
+    /// recommendation).
     [[nodiscard]] double value(std::int64_t frame) const;
     [[nodiscard]] double level(std::int64_t frame) const
     {
@@ -104,116 +98,100 @@ struct Expression
     }
 };
 
-/// Ein Clip mit eingeschalteten Effekten (Stufe 12, G1 b): seine Schlaege
-/// kommen getrennt von der Summe heraus, damit seine Effekte nur ihn treffen.
+/// A clip with effects switched on (stage 12, G1 b): its beats come out separately from the sum, so that its effects only
+/// affect it.
 struct Bus
 {
-    int channel = 0;      ///< Index des Kanals im Loop
-    int startBar = 0;  ///< zusammen mit dem Kanal: welcher Clip
+    int channel = 0;      ///< index of the channel in the loop
+    int startBar = 0;  ///< together with the channel: which clip
     ClipEffects effects;
-    /// Der Fader des Kanals (Stufe 27e-1) mal die Lautstaerke des Loops (Stufe 30,
-    /// WX5 a): wer den Bus nach den Effekten dazumischt, nimmt ihn mal diesen
-    /// Faktor. Die Schlaege im Bus tragen beides nicht — so verstellt die
-    /// Lautstaerke des Loops nicht die Zerrung eines Clips. In einem ausgeschalteten
-    /// Kanal, der nur als Steuersignal klingt (Stufe 15l), 0.
+    /// The fader of the channel (stage 27e-1) times the volume of the loop (stage 30, WX5 a): whoever mixes in the bus
+    /// after the effects multiplies it by this factor. The beats in the bus carry neither — that way the volume of the
+    /// loop does not alter the distortion of a clip. 0 in a channel that is switched off and only sounds as a control
+    /// signal (stage 15l).
     float factor = 1.0f;
-    /// Index in `Ablauf::abgriffe`, wenn sein Kanal als Steuersignal genannt ist (Stufe 15l):
-    /// der Bus geht nach den Effekten in den Abgriff, nicht mit `faktor` in die Summe. -1 = nicht.
+    /// Index into `Procedure::taps` if its channel is named as a control signal (stage 15l): after the effects the bus
+    /// goes into the tap, not with `factor` into the sum. -1 = not.
     int tap = -1;
-    /// Je Baustein der Reihe der Index des Abgriffs, den er als Steuersignal bekommt
-    /// (`steuerKanal`); -1 = keins. Leer = keiner hat eins.
+    /// Per effect block of the chain the index of the tap it gets as its control signal (`controlChannel`); -1 = none.
+    /// Empty = none of them has one.
     std::vector<int> controller;
 };
 
-/// Ein Kanal, den ein Baustein als Steuersignal nennt (Stufe 15l, Entscheid Patrik WV5 a):
-/// sein Klang hinter den Effekten seiner Clips, vor Fader und Schalter. Wer rechnet,
-/// sammelt ihn in einem eigenen Block, gibt ihn den Bausteinen, die ihn nennen, und mischt
-/// ihn mal `faktor` in die Summe.
+/// A channel that an effect block names as its control signal (stage 15l, decision Patrik WV5 a): its sound after the
+/// effects of its clips, before fader and switch. Whoever computes collects it in a block of its own, passes it to the
+/// effect blocks that name it, and mixes it times `factor` into the sum.
 struct Tap
 {
-    int channel = 0;                ///< Index des Kanals im Loop
-    float factor = 0.0f;          ///< Fader mal Lautstaerke des Loops; 0, wenn der Kanal aus ist
-    std::vector<int> buses;       ///< Indizes in `Ablauf::busse`: die Clips des Kanals mit Effekten
+    int channel = 0;                ///< index of the channel in the loop
+    float factor = 0.0f;          ///< fader times volume of the loop; 0 if the channel is off
+    std::vector<int> buses;       ///< indices into `Procedure::buses`: the clips of the channel with effects
 };
 
-/// Eine Spur eines Musters in einem Kanal, mit allen ihren Schlaegen.
+/// A track of a pattern in a channel, with all its beats.
 struct Voice
 {
-    int sound = -1;                 ///< Index in `Ablauf::klangNamen`; -1 = kein Klang
-    std::vector<Strike> strikes;   ///< nach Stelle aufsteigend
-    /// Schneidet ein neuer Schlag den klingenden ab? Nicht bei einer eingefrorenen
-    /// Wellenform (Stufe 30f, Entscheid FV1 a): ihr Nachklang klingt unter den
-    /// naechsten Durchlaeufen zu Ende, wie Hall und Echo live ueber die Naht klingen.
+    int sound = -1;                 ///< Index into `Procedure::soundNames`; -1 = no sound
+    std::vector<Strike> strikes;   ///< ascending by position
+    /// Does a new beat cut off the sounding one? Not for a frozen waveform (stage 30f, decision FV1 a): its tail sounds
+    /// to the end below the next passes, just as reverb and echo sound across the seam when live.
     bool cuts = true;
 };
 
-/// Ein Loop, fuer eine Abtastrate uebersetzt. Aendert sich der Loop, entsteht
-/// ein neuer Ablauf — dieser bleibt, wie er ist.
+/// A loop, translated for a sample rate. If the loop changes, a new procedure is created — this one stays as it is.
 struct Procedure
 {
     int rate = 0;
-    double stepFrames = 0.0;         ///< Laenge eines Schritts in Abtastwerten (nicht ganzzahlig)
-    std::int64_t passFrames = 0;   ///< Laenge eines Durchlaufs; 0 = nichts zu spielen
-    /// Die Klaenge, die der Ablauf braucht (`Loop::klangNamen`): wer `rechne`
-    /// ruft, reicht sie in dieser Reihenfolge herein.
+    double stepFrames = 0.0;         ///< length of a step in samples (not an integer)
+    std::int64_t passFrames = 0;   ///< length of a pass; 0 = nothing to play
+    /// The sounds the procedure needs (`Loop::soundNames`): whoever calls `compute` passes them in in this order.
     QStringList soundNames;
-    std::vector<Voice> voices;        ///< nur Stimmen mit Schlaegen
-    double bpm = 0.0;                   ///< das Tempo des Loops — die Echo-Zeit haengt daran
-    /// Die Tempo-Spur des Loops (SPT-3); leer = fest, `schrittFrames` gilt ueberall. Mit
-    /// Punkten gilt `schrittFrames` nur vor dem ersten — die Stelle in Schritten rechnet
-    /// `zeitachse()`.
+    std::vector<Voice> voices;        ///< only voices with beats
+    double bpm = 0.0;                   ///< the tempo of the loop — the echo time depends on it
+    /// The tempo lane of the loop (SPT-3); empty = fixed, `stepFrames` applies everywhere. With points `stepFrames`
+    /// only applies before the first one — `timeline()` computes the position in steps.
     std::vector<TempoPoint> tempo;
     int stepsPerBeat = 0;
     [[nodiscard]] TempoMap timeline() const { return TempoMap(bpm, stepsPerBeat, tempo); }
-    /// Je Clip mit eingeschalteten Effekten in einem Kanal, der an ist, einer
-    /// — auch wenn der Clip gerade keinen Schlag hat: sein Nachklang soll
-    /// nicht abreissen, wenn jemand den letzten Schritt loescht.
+    /// One per clip with effects switched on in a channel that is on — even if the clip has no beat right now: its tail
+    /// should not be cut short when someone deletes the last step.
     std::vector<Bus> buses;
-    /// Je Clip mit einem Verlauf Expression einer (Stufe 28c-1): ein Drumkit mit der
-    /// Kurve am Clip, ein Instrument ohne Saiten dazu mit der Spur des Musters. Ein
-    /// Instrument mit Saiten traegt Expression im Ton (Stufe 28c-2b, SK12 a:
-    /// `TonAngabe::ausdruckMuster`, `ausdruckClip`) und hat hier keinen Eintrag.
+    /// One per clip with an expression contour (stage 28c-1): a drum kit with the curve of the clip, an instrument
+    /// without strings also with the lane of the pattern. An instrument with strings carries expression in the tone
+    /// (stage 28c-2b, SK12 a: `ToneSpec::patternExpression`, `clipExpression`) and has no entry here.
     std::vector<Expression> expressions;
-    /// Je Kanal, den ein wirksamer Baustein als Steuersignal nennt (auch mittelbar, auch
-    /// ausgeschaltet), einer (Stufe 15l, WV5 a) — **in der Folge, in der sie zu rechnen
-    /// sind**: ein Abgriff steht hinter jedem, dessen Signal seine Busse brauchen. Leer =
-    /// keiner, alles wie bis Stufe 15k.
+    /// One per channel that an effective effect block names as its control signal (also indirectly, also when switched off)
+    /// (stage 15l, WV5 a) — **in the order in which they have to be computed**: a tap comes after every one whose
+    /// signal its buses need. Empty = none, everything as up to stage 15k.
     std::vector<Tap> taps;
 };
 
-/// Den Loop uebersetzen. Er muss gerichtet sein (`Loop::richte`). Kanaele,
-/// die aus sind, und stumme Spuren haben keine Stimme; die Laenge des
-/// Durchlaufs aendern sie nicht.
-/// Panorama: in der Mitte beide Seiten voll, zur Seite faellt die andere ab.
-/// Mit `saiten` (Stufe 23b, Entscheid S-A1 a) spielt ein Muster, dessen
-/// Instrument Saiten traegt, je Vorkommen den Ton aus `toeneImKanal`
-/// (Saitenplan.hpp) — mit Saite und Ende; die Namen stimmen mit
-/// `loop.klangNamen(saiten)` ueberein. Ohne `saiten` wie bis Stufe 22.
-/// Mit `eingefroren` (Stufe 30f) spielt ein eingefrorener Clip eine Stimme mit seiner
-/// Wellenform: je Durchlauf ein Schlag am Anfang des Clips, mit Fader und Lautstaerke
-/// des Loops (beide live, F3 a), ohne Bus und ohne Expression (beides steckt in der
-/// Wellenform), ohne sich selbst abzuschneiden (FV1 a). Die Namen stimmen dann mit
-/// `loop.klangNamen(saiten, eingefroren)` ueberein.
-/// Ein Wave-Muster (Stufe 15c, WV8 a) ist je Kanal eine Stimme: je Wiederholung ein Schlag
-/// am Anfang des Musters, ohne Swing und Panorama, mit Expression des Musters und am Clip.
-/// Ein Kanal, den ein wirksamer Baustein als Steuersignal nennt (Stufe 15l), hat einen
-/// Abgriff — auch ausgeschaltet (dann klingt er nicht, steuert aber); ohne solchen Baustein
-/// rechnet alles Bit fuer Bit wie bis Stufe 15k.
+/// Translate the loop. It must be sanitized (`Loop::sanitize`). Channels that are off and muted tracks have no voice;
+/// they do not change the length of the pass.
+/// Pan: in the centre both sides full, towards one side the other drops off.
+/// With `strings` (stage 23b, decision S-A1 a) a pattern whose instrument has strings plays per occurrence the tone from
+/// `tonesInChannel` (StringPlan.hpp) — with string and end; the names match `loop.soundNames(strings)`. Without
+/// `strings` as up to stage 22.
+/// With `frozen` (stage 30f) a frozen clip plays one voice with its waveform: per pass one beat at the start of the
+/// clip, with fader and volume of the loop (both live, F3 a), without a bus and without expression (both are contained
+/// in the waveform), without cutting itself off (FV1 a). The names then match `loop.soundNames(strings, frozen)`.
+/// A wave pattern (stage 15c, WV8 a) is one voice per channel: per repeat one beat at the start of the pattern, without
+/// swing and pan, with the expression of the pattern and of the clip.
+/// A channel that an effective effect block names as its control signal (stage 15l) has a tap — even when switched off
+/// (then it does not sound but still controls); without such an effect block everything computes bit for bit as up to
+/// stage 15k.
 [[nodiscard]] Procedure plane(const Loop& loop, int rate, const InstrumentLookup& strings = {}, const Frozen& frozen = {});
 
-/// `frames` Abtastwerte ab `von` nach `aus` schreiben (Stereo, `2 * frames`
-/// Werte; der Block wird ueberschrieben). `klaenge[i]` ist der Klang zu
-/// `ablauf.klangNamen[i]`; fehlt er, ist er `nullptr` oder leer, schweigt die Stimme.
+/// Write `frames` samples from `from` on to `out` (stereo, `2 * frames` values; the block is overwritten). `sounds[i]`
+/// is the sound for `procedure.soundNames[i]`; if it is missing, is `nullptr` or empty, the voice is silent.
 ///
-/// `busAus`: je Eintrag in `ablauf.busse` ein eigener Block derselben Groesse
-/// (auch er wird ueberschrieben) — die Schlaege eines Clips mit Effekten
-/// landen dann dort statt in `aus`, unbearbeitet; wer ruft, rechnet die
-/// Effekte und mischt dazu. Ohne `busAus` geht alles unbearbeitet nach `aus`.
+/// `busOutputs`: per entry in `procedure.buses` a block of its own of the same size (also overwritten) — the beats of a
+/// clip with effects then end up there instead of in `out`, unprocessed; the caller computes the effects and mixes them
+/// in. Without `busOutputs` everything goes unprocessed to `out`.
 ///
-/// `abgriffAus` (Stufe 15l): je Eintrag in `ablauf.abgriffe` ein Block — die Schlaege ohne
-/// Bus eines genannten Kanals landen dort, ohne Fader und Loop; wer ruft, gibt die Busse
-/// des Kanals dazu und mischt den Block mal `Abgriff::faktor`. Ohne `abgriffAus` gehen sie
-/// mit diesem Faktor nach `aus`.
+/// `tapOutputs` (stage 15l): per entry in `procedure.taps` a block — the beats without a bus of a named channel end up
+/// there, without fader and loop; the caller adds the buses of the channel and mixes the block times `Tap::factor`. Without
+/// `tapOutputs` they go to `out` with this factor.
 void compute(const Procedure& procedure, const Sounds& sounds, std::int64_t from, int frames, float* out,
             float* const* busOutputs = nullptr, float* const* tapOutputs = nullptr);
 

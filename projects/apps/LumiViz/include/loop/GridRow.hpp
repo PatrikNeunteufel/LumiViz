@@ -1,16 +1,16 @@
 /**
- * @file RasterZeile.hpp
- * @brief Loop: die Zeile mit dem Raster des Loops und dem **Swing offset** eines
- *        Musters — in Drum- und Instrument-Editor gleich (docs/audio/Loop_Konzept.md
- *        §4p, Stufe 15a; Entscheide Patrik RS1 a, RS1-1 a, Skizze SK15a-1 a, S168)
+ * @file GridRow.hpp
+ * @brief Loop: the row with the grid of the loop and the **swing offset** of a
+ *        pattern — the same in the drum and instrument editor (docs/audio/Loop_Konzept.md
+ *        §4p, stage 15a; decisions Patrik RS1 a, RS1-1 a, sketch SK15a-1 a, S168)
  *
- * Links grau das Raster des ganzen Loops — *Beats per bar*, *Steps per beat* und
- * *Swing* stellt man im Kopf des Loop-Panels ein (RS1 a), hier stehen sie nur.
- * Rechts **Swing offset** in Prozentpunkten und dahinter, mit welchem Swing das
- * Muster spielt (`swingVon`).
+ * On the left in gray the grid of the whole loop — *Beats per bar*, *Steps per beat* and
+ * *Swing* are set in the header of the Loop panel (RS1 a), here they are only shown.
+ * On the right **Swing offset** in percentage points and after it the swing the
+ * pattern plays with (`swingOf`).
  *
- * Die Zeile haelt nichts fest; jede Aenderung meldet sie mit `offsetGeaendert`.
- * Kein Ton, keine Datei.
+ * The row stores nothing; it reports every change with `offsetChanged`.
+ * No audio, no file.
  */
 #pragma once
 
@@ -29,20 +29,19 @@ class GridRow : public QWidget
     Q_OBJECT
 
 public:
-    /// `kennung`: der Vorsatz der Objektnamen (`drum`, `instrument`) — die Teile
-    /// heissen `<kennung>Grid`, `<kennung>SwingOffset`, `<kennung>SwingPlays`. Ohne
-    /// `mitOffset` (Wave editor, Stufe 15d) nur das Raster.
+    /// `id`: the prefix of the object names (`drum`, `instrument`) — the parts are called `<id>Grid`,
+    /// `<id>SwingOffset`, `<id>SwingPlays`. Without `withOffset` (wave editor, stage 15d) only the grid.
     explicit GridRow(const QString& id, QWidget* parent = nullptr, bool withOffset = true);
 
-    /// Raster und Swing von `loop`, den Offset von `muster` zeigen — ohne `offsetGeaendert`.
+    /// Show grid and swing of `loop`, the offset of `pattern` — without `offsetChanged`.
     void showState(const Loop& loop, const Pattern& pattern);
 
-    /// Die Texte, wie sie dastehen (fuer Tests).
+    /// The texts as they are displayed (for tests).
     [[nodiscard]] QString gridText() const;
     [[nodiscard]] QString playsText() const;
 
 Q_SIGNALS:
-    /// Der Offset im Feld, als Bruchteil wie `Muster::swingOffset` (−1 … 1).
+    /// The offset in the field, as a fraction like `Pattern::swingOffset` (−1 … 1).
     void offsetChanged(double offset);
 
 private:
@@ -51,7 +50,7 @@ private:
     QLabel* m_playing = nullptr;
 };
 
-/// Wie ein Swing im Programm steht: „20 %“.
+/// How a swing is written in the program: "20 %".
 [[nodiscard]] QString swingText(double swing);
 
 }  // namespace lumi::loop

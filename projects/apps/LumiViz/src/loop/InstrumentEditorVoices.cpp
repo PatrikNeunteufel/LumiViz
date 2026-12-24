@@ -1,11 +1,11 @@
 /**
- * @file InstrumentEditorStimmen.cpp
- * @brief Loop: die Stimmen im Raster des Instrument-Editors (31g; HD2 a, HD2-1 a)
+ * @file InstrumentEditorVoices.cpp
+ * @brief Loop: the voices in the grid of the instrument editor (31g; HD2 a, HD2-1 a)
  */
 
 #include "loop/InstrumentEditor.hpp"
 
-#include "UI/widgets/Bedienhilfe.hpp"  // frageText: in Tests abfragbar
+#include "UI/widgets/Bedienhilfe.hpp"  // askText: can be queried in tests
 #include "loop/Voices.hpp"
 
 #include <QMenu>
@@ -26,7 +26,7 @@ void NoteGrid::beginVoices()
 
 void NoteGrid::voiceViewChanged()
 {
-    alignMarkers();  // ausgeblendete Noten sind nicht markiert
+    alignMarkers();  // hidden notes are not marked
     update();
     Q_EMIT voicesChanged();
     Q_EMIT selectionChanged();
@@ -70,7 +70,7 @@ void NoteGrid::setVoiceVisible(int nr, bool visible)
 {
     if (nr < 0 || nr > kVoicesMax || m_voiceVisible[static_cast<std::size_t>(nr)] == visible) return;
     m_voiceVisible[static_cast<std::size_t>(nr)] = visible;
-    // in eine ausgeblendete Stimme kommt keine neue Note
+    // no new note goes into a hidden voice
     if (!visible && nr == m_activeVoice) m_activeVoice = 0;
     voiceViewChanged();
 }
@@ -101,7 +101,7 @@ void NoteGrid::setActiveVoice(int nr)
 int NoteGrid::voiceForNew()
 {
     if (!m_voicesOn) return 0;
-    // was man zeichnet, sieht man: auch „keine Stimme" kann ausgeblendet sein
+    // what is drawn is visible: "no voice" can be hidden, too
     bool& visible = m_voiceVisible[static_cast<std::size_t>(m_activeVoice)];
     if (!visible)
     {
@@ -171,7 +171,7 @@ bool NoteGrid::removeVoice(int nr)
 {
     Pattern fresh = m_pattern;
     if (!lumi::loop::removeVoice(fresh, nr)) return false;
-    // die Ansicht rueckt mit den Nummern nach; was keine Stimme mehr traegt, ist zu sehen
+    // the view follows the numbers as they move up; whatever no longer carries a voice is visible
     std::move(m_voiceVisible.begin() + nr + 1, m_voiceVisible.end(), m_voiceVisible.begin() + nr);
     m_voiceVisible.back() = true;
     m_voiceVisible.front() = true;
@@ -203,7 +203,7 @@ void NoteGrid::addVoiceMenu(QMenu& menu)
     QMenu* voice = menu.addMenu(tr("Voice"));
     voice->setObjectName(QStringLiteral("instrumentVoiceMenu"));
     voice->setEnabled(!m_markers.empty());
-    // die gemeinsame Stimme der markierten; -1 = verschieden, -2 = nichts markiert
+    // the common voice of the marked ones; -1 = different, -2 = nothing marked
     int shared = -2;
     for (const Note& note : m_pattern.notes)
         if (isMarked(note)) shared = shared == -2 || shared == note.voice ? note.voice : -1;
@@ -222,7 +222,7 @@ void NoteGrid::addVoiceMenu(QMenu& menu)
 
 void NoteGrid::drawHidden(QPainter& p)
 {
-    // gestrichelter Umriss in ihrer Farbe, unter allen anderen
+    // dashed outline in its colour, below all others
     p.setBrush(Qt::NoBrush);
     for (const Note& note : m_pattern.notes)
     {

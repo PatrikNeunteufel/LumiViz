@@ -1,6 +1,7 @@
 /**
- * @file Mitschwingen.cpp
- * @brief Loop: das Mitschwingen der ungedaempften Saiten des Fluegels als Klang je Pedalfenster (31e-2, MS1 a, MS2 a)
+ * @file SympatheticResonance.cpp
+ * @brief Loop: the sympathetic resonance of the undamped strings of the grand piano as a sound per pedal window (31e-2,
+ *        MS1 a, MS2 a)
  */
 
 #include "loop/SympatheticResonance.hpp"
@@ -11,9 +12,9 @@
 #include "loop/PedalPlan.hpp"
 #include "loop/ToneCache.hpp"
 
-#include "InstrumentCore/Strike.hpp"     // anschlagRest
-#include "InstrumentCore/Checksum.hpp"   // der Abdruck des Modells
-#include "InstrumentCore/Resampler.hpp"     // 6 kHz hin und zurueck
+#include "InstrumentCore/Strike.hpp"     // velocityRemainder
+#include "InstrumentCore/Checksum.hpp"   // the fingerprint of the model
+#include "InstrumentCore/Resampler.hpp"     // 6 kHz there and back
 #include "InstrumentModels/hammer/HammerCore.hpp"
 
 #include <QStringList>
@@ -37,12 +38,13 @@ constexpr int kRate = km::kSympatheticRate;
 constexpr int kKeyCount = km::kKeyMax - km::kKeyMin + 1;
 const QString kPrefix = QStringLiteral("mit:");
 const QString kVersion = QStringLiteral("1");
-/// So viel laenger als geschaetzt kann die Kraft eines Tons sein (Rundung und Umsetzer), s.
+/// The force of a tone can be this much longer than estimated (rounding and resampler), s.
 constexpr double kForceMarginS = 0.05;
 
-/// Die Kraft eines Tons zuletzt auf diesem Thread (`legeKraftAb`) — falls der Tonspeicher sie gleich wieder verwirft.
+/// The force of a tone most recently on this thread (`storeForce`) — in case the tone cache discards it right away.
 thread_local std::shared_ptr<const Sound> t_lastForce;
-/// Der Abdruck des Instruments, das dieser Thread gerade rechnet (`KraftAbdruckAmThread`); nullptr = je Ton bilden.
+/// The fingerprint of the instrument this thread is currently computing (`ForceFingerprintOnThread`); nullptr = build
+/// it per tone.
 thread_local const QByteArray* t_fingerprint = nullptr;
 
 QString forceKey(const QString& tone, int rate, const QByteArray& fingerprint)
@@ -50,8 +52,8 @@ QString forceKey(const QString& tone, int rate, const QByteArray& fingerprint)
     return QStringLiteral("kraft|") + toneKey(tone, rate, fingerprint);
 }
 
-/// Strecken vereinigen (sortiert, ohne Ueberlappung): wo sich zwei ueberlappen, gilt die hoehere Stufe des Daempfers (S306),
-/// Nachbarn gleicher Stufe werden eine.
+/// Merge stretches (sorted, without overlap): where two overlap, the higher damper step applies (S306), neighbours of the
+/// same step become one.
 std::vector<km::OpenStretch> merge(const std::vector<km::OpenStretch>& s)
 {
     struct Rim
@@ -70,7 +72,7 @@ std::vector<km::OpenStretch> merge(const std::vector<km::OpenStretch>& s)
     }
     std::sort(edges.begin(), edges.end(), [](const Rim& a, const Rim& b) { return a.bar < b.bar; });
     std::vector<km::OpenStretch> out;
-    std::array<int, core_models::kDamperSteps + 1> open{};  // so viele Strecken liegen gerade auf jeder Stufe
+    std::array<int, core_models::kDamperSteps + 1> open{};  // this many stretches currently lie on each step
     for (std::size_t i = 0; i < edges.size();)
     {
         const std::int64_t ab = edges[i].bar;
@@ -96,8 +98,8 @@ bool isSympatheticSound(const QString& sound)
 
 QString sympatheticSound(const SympatheticWindow& window)
 {
-    // mit:1|<instrument>|<ende>|[B<ein>;<aus ab>;<aus>|]T<ab>;<bis>;<faktor>;<ton>|…|O<taste>:<von>-<bis>[s<stufe>],…|…  (Takte bei 6 kHz;
-    // s: halb getreten, S306)
+    // mit:1|<instrument>|<end>|[B<in>;<out from>;<out>|]T<from>;<to>;<factor>;<tone>|…|O<key>:<from>-<to>[s<step>],…|…  (samples at 6 kHz;
+    // s: half pressed, S306)
     QStringList parts;
     parts << kPrefix + kVersion << window.instrument << QString::number(window.end);
     if (window.fadeIn > 0 || window.fadeOut > 0)
@@ -146,7 +148,7 @@ bool parseSympatheticSound(const QString& sound, SympatheticWindow& window)
             tone.ab = x[0].toLongLong(&a);
             tone.to = x[1].toLongLong(&b);
             tone.factor = x[2].toDouble(&c);
-            tone.tone = x.mid(3).join(QLatin1Char(';'));  // ein Name mit ';' bleibt ganz
+            tone.tone = x.mid(3).join(QLatin1Char(';'));  // a name with ';' stays whole
             if (!a || !b || !c) return false;
             f.tones.push_back(std::move(tone));
         }
@@ -184,7 +186,8 @@ int sympatheticLayer(const Instrument& instrument)
     {
         const Layer& s = instrument.layers[i];
         if (!s.an || !isCoreLayer(s) || s.coreName != QLatin1String(km::kCoreName) || s.bodyRef.isEmpty()) continue;
-        if (soundboardOf(s.bodyRef) == nullptr) continue;  // „Body not found“: der Ton klingt ohne Boden, also auch ohne Mitschwingen
+        if (soundboardOf(s.bodyRef) == nullptr) continue;  // "Body not found": the tone sounds without a soundboard,
+                                                           // hence also without sympathetic resonance
         return static_cast<int>(i);
     }
     return -1;
@@ -193,7 +196,7 @@ int sympatheticLayer(const Instrument& instrument)
 km::SympatheticBody sympatheticBodyFrom(const SoundboardInSound& noiseFloor)
 {
     km::SympatheticBody k;
-    // nur der Hauptsteg: der Fluegel hat je Taste einen Punkt (GZ12 a: ein zweiter Steg traegt dieselben Tasten noch einmal)
+    // only the main bridge: the grand piano has one point per key (GZ12 a: a second bridge carries the same keys once more)
     std::vector<std::size_t> mainEntries;
     for (std::size_t p = 0; p < noiseFloor.body.bridgeKeys.size(); ++p)
         if (noiseFloor.body.bridgeOf(p) == 0) mainEntries.push_back(p);
@@ -219,9 +222,9 @@ std::shared_ptr<const km::SympatheticResonance> sympatheticModelFor(const Layer&
 {
     if (!layer.an || !isCoreLayer(layer) || layer.coreName != QLatin1String(km::kCoreName) || layer.bodyRef.isEmpty())
         return nullptr;
-    const std::shared_ptr<const SoundboardInSound> noiseFloor = soundboardFor(layer);  // 31i-8: der bespannte
+    const std::shared_ptr<const SoundboardInSound> noiseFloor = soundboardFor(layer);  // 31i-8: the strung one
     if (noiseFloor == nullptr) return nullptr;
-    // gemerkt unter dem Abdruck der Werte und des Koerpers (wie `tonkernFuer`)
+    // remembered under the fingerprint of the values and of the body (like `toneCoreFor`)
     core_models::Sha256 sha;
     sha.add(layer.coreName.toStdString() + "\n");
     for (const auto& [name, value] : layer.coreValues.fields) sha.add(name + " " + core_models::valueAsText(value) + "\n");
@@ -251,7 +254,7 @@ std::optional<SympatheticInfo> sympatheticInfo(const Instrument& instrument)
     return a;
 }
 
-// --- die Planung ---------------------------------------------------------------------------------------------------
+// --- the planning --------------------------------------------------------------------------------------------------
 
 std::vector<PlannedSympatheticResonance> sympatheticResonanceInChannel(const Loop& loop, std::size_t channelIndex, const InstrumentLookup& strings,
                                                        const Frozen& frozen, double horizonDb,
@@ -260,7 +263,7 @@ std::vector<PlannedSympatheticResonance> sympatheticResonanceInChannel(const Loo
     std::vector<PlannedSympatheticResonance> plan;
     if (!strings || channelIndex >= loop.channels.size() || loop.bpm <= 0.0 || loop.stepsPerBeat <= 0) return plan;
     const Channel& channel = loop.channels[channelIndex];
-    // die Fassung eines Clips (FZ8 a): seine Fenster, wie sie im ganzen Loop liegen
+    // the version of a clip (FZ8 a): its windows as they lie in the whole loop
     if (std::any_of(channel.clips.begin(), channel.clips.end(), [](const LoopClip& c) { return c.sympatheticResonanceInLoop != nullptr; }))
     {
         for (std::size_t c = 0; c < channel.clips.size(); ++c)
@@ -278,10 +281,10 @@ std::vector<PlannedSympatheticResonance> sympatheticResonanceInChannel(const Loo
     {
         QString tone;
         std::int64_t bar = 0;
-        std::int64_t forceUntil = 0;  ///< so lange wirkt seine Kraft (geschaetzt, mit Zuschlag)
+        std::int64_t forceUntil = 0;  ///< how long its force acts (estimated, with a margin)
         double factor = 1.0;
         std::size_t clip = 0;
-        QString voice;  ///< Muster und Ton: wer ihn schneidet (wie `plane`)
+        QString voice;  ///< pattern and tone: who cuts it (like `plane`)
     };
     struct Group
     {
@@ -295,8 +298,8 @@ std::vector<PlannedSympatheticResonance> sympatheticResonanceInChannel(const Loo
 
     for (std::size_t clipNr = 0; clipNr < channel.clips.size(); ++clipNr)
     {
-        // ein eingefrorener Clip zaehlt mit: seine Toene regen die Saiten an wie live (seine eigenen Fenster traegt die
-        // Wellenform, sie fallen unten weg)
+        // a frozen clip counts too: its tones excite the strings as when live (its own windows are carried by the
+        // waveform, they are dropped below)
         const LoopClip& clip = channel.clips[clipNr];
         const Pattern* pattern = loop.findPattern(clip.pattern);
         if (pattern == nullptr || pattern->art != PatternKind::Instrument || pattern->muted) continue;
@@ -312,13 +315,13 @@ std::vector<PlannedSympatheticResonance> sympatheticResonanceInChannel(const Loo
         const int undampedFrom = ma.model->undampedFrom();
         const double clipStep = static_cast<double>(clip.startBar) * perBar;
         const int times = std::max(1, clip.repeats);
-        // das Sustain-Pedal: dann sind alle Saiten mit Daempfer frei, halb getreten halb (S306, HP7-4 a)
+        // the sustain pedal: then all strings with a damper are free, half pressed half free (S306, HP7-4 a)
         for (const SustainStretch& s : sustainSteps(loop, *pattern, times))
             group->pedal.push_back({std::llround(barAt(clipStep + s.from)), std::llround(barAt(clipStep + s.to)), s.velocityLevel});
-        // gehalten ohne Sustain: die Note und was Sostenuto faengt (wie die Planung)
+        // held without sustain: the note and what sostenuto catches (like the planning)
         Pattern withoutSustain = *pattern;
         withoutSustain.timeLanes.from(ControlLane::Sustain).clear();
-        // die Toene wie `plane`
+        // the tones like `plane`
         const std::vector<double> harpEnds = harpEndsInClip(loop, *pattern, clip.repeats, info);
         const std::uint32_t reason = seedBaseOf(channel, clip);
         const std::vector<int> lungs = lungsInClip(loop, *pattern, clip, info);
@@ -340,12 +343,12 @@ std::vector<PlannedSympatheticResonance> sympatheticResonanceInChannel(const Loo
                 for (const ToneSpec& tone : tonesInClip(loop, *pattern, clip.repeats, round, noteNr, info, harpEnds,
                                                         clip.startBar, reason, lungs, slurs, &clip))
                 {
-                    // so lange wirkt die Kraft: gehalten, dann der Nachklang des Kerns (wie `rendereTon`, hoechstens 30 s)
+                    // how long the force acts: held, then the tail of the core (like `renderTone`, at most 30 s)
                     const int key = std::clamp(tone.height + ma.offset, 0, 127);
                     const auto hold = std::max<std::int64_t>(1, std::llround(std::max(1.0, tone.durationMs - ma.onsetMs) * kRate / 1000.0));
                     const std::int64_t onset = std::llround(ma.onsetMs * kRate / 1000.0);
                     core_models::ToneJob job = core_models::singleNote(key, toneHz(key), tone.velocityLevel, hold, 0, kRate);
-                    appendDamper(tone, std::string(km::kLaneMute), kRate, onset, job);  // S306: halbes Pedal
+                    appendDamper(tone, std::string(km::kLaneMute), kRate, onset, job);  // S306: half pedal
                     const std::int64_t tail = ma.toneCore->tail(job, static_cast<std::int64_t>(kToneMaxSeconds * kRate));
                     const std::int64_t length = std::min<std::int64_t>(onset + hold + tail + std::llround(kForceMarginS * kRate),
                                                                        static_cast<std::int64_t>((kToneMaxSeconds + kForceMarginS) * kRate));
@@ -364,7 +367,7 @@ std::vector<PlannedSympatheticResonance> sympatheticResonanceInChannel(const Loo
     {
         if (g.tones.empty()) continue;
         const km::SympatheticResonance& model = *g.info.model;
-        // der Schnitt: der naechste Anschlag derselben Stimme, nach dem letzten der erste im naechsten Durchlauf
+        // the cut: the next stroke of the same voice, after the last one the first in the next pass
         std::map<QString, std::vector<std::size_t>> voices;
         for (std::size_t i = 0; i < g.tones.size(); ++i) voices[g.tones[i].voice].push_back(i);
         for (auto& [name, list] : voices)
@@ -378,7 +381,7 @@ std::vector<PlannedSympatheticResonance> sympatheticResonanceInChannel(const Loo
                 e.forceUntil = std::min(e.forceUntil, std::max(cut, e.bar));
             }
         }
-        // je Taste mit Daempfer die Strecken in einem Durchlauf: Pedal oder gehalten
+        // per key with a damper the stretches in one pass: pedal or held
         std::vector<std::vector<km::OpenStretch>> open(kKeyCount);
         for (int j = 0; j < kKeyCount; ++j)
         {
@@ -387,13 +390,13 @@ std::vector<PlannedSympatheticResonance> sympatheticResonanceInChannel(const Loo
             raw.insert(raw.end(), g.held[static_cast<std::size_t>(j)].begin(), g.held[static_cast<std::size_t>(j)].end());
             open[static_cast<std::size_t>(j)] = merge(raw);
         }
-        // die Grenzen der Fenster: jedes Treten und jeder Wechsel zwischen zwei Stufen, auf das Raster gelegt
+        // the limits of the windows: every pedal press and every change between two steps, placed on the grid
         std::vector<std::int64_t> presses{0};
         for (const km::OpenStretch& p : g.pedal)
             presses.push_back(std::max<std::int64_t>(0, (p.from + kSympatheticGrid / 2) / kSympatheticGrid * kSympatheticGrid));
         std::sort(presses.begin(), presses.end());
         presses.erase(std::unique(presses.begin(), presses.end()), presses.end());
-        // MS1-4 a: eine Strecke ueber `hoechstensS` in gleich lange Stuecke; an diesen Teilungen ueberblenden die Nachbarn
+        // MS1-4 a: a stretch longer than `maxS` into segments of equal length; at these divisions the neighbours crossfade
         struct Limit
         {
             std::int64_t bar = 0;
@@ -447,7 +450,8 @@ std::vector<PlannedSympatheticResonance> sympatheticResonanceInChannel(const Loo
             std::sort(window.tones.begin(), window.tones.end(), [](const SympatheticTone& x, const SympatheticTone& y) {
                 return std::tie(x.ab, x.tone, x.to) < std::tie(y.ab, y.tone, y.to);
             });
-            // die Strecken ab dem Anfang des Fensters, so weit es reichen kann — ueber das Ende des Durchlaufs in die naechsten
+            // the stretches from the start of the window as far as it can reach — beyond the end of the pass into the
+            // next ones
             const std::int64_t farEnd = forceEnd + tailMax + static_cast<std::int64_t>(std::ceil(model.bodyS() * kRate)) + kRate;
             km::OpenStrings relative(kKeyCount);
             for (int j = 0; j < kKeyCount; ++j)
@@ -464,7 +468,7 @@ std::vector<PlannedSympatheticResonance> sympatheticResonanceInChannel(const Loo
             }
             const km::SympatheticReach r = model.reach(relative, forceEnd, horizonDb);
             window.end = std::min(r.end, forceEnd + tailMax);
-            // je Saite ihre Strecken nur, bis sie still ist — was danach kommt, aendert das Fenster nicht
+            // per string its stretches only until it is silent — what comes after does not change the window
             for (std::size_t i = 0; i < r.keys.size(); ++i)
             {
                 const std::int64_t still = std::min(r.to[i], window.end);
@@ -473,7 +477,7 @@ std::vector<PlannedSympatheticResonance> sympatheticResonanceInChannel(const Loo
                     if (x.from < still) s.push_back({x.from, std::min(x.to, still), x.velocityLevel});
                 if (!s.empty()) window.open.emplace_back(r.keys[i], std::move(s));
             }
-            // ein Fenster, das in einem eingefrorenen Clip beginnt, steckt in dessen Wellenform (`clipFassung`)
+            // a window that starts in a frozen clip is contained in its waveform (`clipVersion`)
             if (frozen.contains({static_cast<int>(channelIndex), channel.clips[firstClip].startBar})) continue;
             plan.push_back({sympatheticSound(window), a, firstClip});
         }
@@ -481,7 +485,7 @@ std::vector<PlannedSympatheticResonance> sympatheticResonanceInChannel(const Loo
     return plan;
 }
 
-// --- das Rechnen ---------------------------------------------------------------------------------------------------
+// --- the calculation -----------------------------------------------------------------------------------------------
 
 void storeForce(const Instrument& instrument, const ToneSpec& tone, int rate, std::span<const float> mono, std::int64_t onset)
 {
@@ -513,13 +517,13 @@ std::shared_ptr<const Sound> forceFor(const Instrument& instrument, const QByteA
     ToneSpec spec;
     if (!parseTone(tone, spec)) return nullptr;
     const ForceFingerprintOnThread amThread(fingerprint);
-    // der Ton selbst: einmal gerechnet (rechnet ihn gerade ein anderer Thread, wartet es auf ihn) — er legt die Kraft ab
+    // the tone itself: computed once (if another thread is computing it, this waits for it) — it stores the force
     const QString toneName = toneKey(tone, rate, fingerprint);
     t_lastForce.reset();
     if (toneCache().hole(toneName) == nullptr) (void)computeOnce(toneName, [&] { return renderTone(instrument, spec, rate); });
     if (std::shared_ptr<const Sound> k = toneCache().hole(key)) return k;
     if (t_lastForce) return t_lastForce;
-    // im Speicher war der Ton, die Kraft nicht (verworfen): noch einmal rechnen
+    // the tone was in memory, the force was not (discarded): compute once more
     (void)renderTone(instrument, spec, rate);
     return t_lastForce;
 }
@@ -551,7 +555,7 @@ Sound renderSympatheticResonance(const Instrument& instrument, const QByteArray&
         q.force.resize(static_cast<std::size_t>(i1 - i0));
         const auto factor = static_cast<float>(t.factor * km::kHammerForceReference);
         for (std::int64_t i = i0; i < i1; ++i) q.force[static_cast<std::size_t>(i - i0)] = k[static_cast<std::size_t>(i)] * factor;
-        if (window.fadeIn > 0 || window.fadeOut > 0)  // MS1-4 a: die Gewichte der Nachbarn sind zusammen 1
+        if (window.fadeIn > 0 || window.fadeOut > 0)  // MS1-4 a: the weights of the neighbours add up to 1
             for (std::size_t i = 0; i < q.force.size(); ++i)
             {
                 const auto bar = static_cast<double>(q.start + static_cast<std::int64_t>(i));
@@ -569,7 +573,7 @@ Sound renderSympatheticResonance(const Instrument& instrument, const QByteArray&
     const std::vector<float> pressure = model->compute(sources, open, window.end, silenceDb);
     if (pressure.empty()) return sound;
     sound.data = core_models::resample(pressure, 2, kRate, rate);
-    // in Einheiten von `kSchalldruckBezug`, mal Lautstaerke des Instruments und Pan der Schicht (wie `rendereTon`)
+    // in units of `kSoundPressureReference`, times volume of the instrument and pan of the layer (like `renderTone`)
     const double loudness = std::clamp(instrument.loudness, 0.0, kInstrumentLoudnessMax) / km::kSoundPressureReference;
     const double pan = std::clamp(layer.pan, -1.0, 1.0);
     const auto left = static_cast<float>(loudness * std::min(1.0, 1.0 - pan));

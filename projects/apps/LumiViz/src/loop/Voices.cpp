@@ -1,6 +1,6 @@
 /**
- * @file Stimmen.cpp
- * @brief Loop: die Stimmen eines Instrument-Musters (31g)
+ * @file Tuning.cpp
+ * @brief Loop: the voices of an instrument pattern (31g)
  */
 
 #include "loop/Voices.hpp"
@@ -28,7 +28,7 @@ QString voiceName(const Pattern& pattern, int nr)
 
 QColor voiceColor(int nr)
 {
-    // die erste ist das Blau, in dem Noten ohne Stimmen stehen
+    // the first is the blue in which notes without voices are shown
     static constexpr QRgb colors[kVoiceColors] = {0xff0078d7, 0xffe08a1e, 0xff2fa36b, 0xffb565d8,
                                                     0xff17a7b8, 0xffd65a94, 0xffa5a52a, 0xff8a7bf0};
     if (nr <= 0) return QColor(140, 140, 140);
@@ -39,7 +39,7 @@ int createVoice(Pattern& pattern, const QString& name)
 {
     const int nr = voiceCount(pattern) + 1;
     if (nr > kVoicesMax) return 0;
-    // traegt eine Note eine hoehere Stimme als benannt ist, bleiben die dazwischen ohne Namen
+    // if a note carries a higher voice than has been named, those in between stay without a name
     while (pattern.voices.size() < nr - 1) pattern.voices.append(QString());
     pattern.voices.append(name);
     return nr;

@@ -1,11 +1,11 @@
 /**
- * @file StimmenZeile.cpp
- * @brief Loop: die Zeile **Voices** des Instrument-Editors (31g)
+ * @file VoiceRow.cpp
+ * @brief Loop: the **Voices** row of the instrument editor (31g)
  */
 
 #include "loop/VoiceRow.hpp"
 
-#include "UI/widgets/Bedienhilfe.hpp"  // zeigeMenue: in Tests abfragbar
+#include "UI/widgets/Bedienhilfe.hpp"  // showMenu: can be queried in tests
 #include "loop/Voices.hpp"
 
 #include <QFrame>
@@ -27,7 +27,7 @@ namespace lumi::loop
 namespace
 {
 
-constexpr int kLongName = 18;  ///< laengere Namen stehen gekuerzt da, ganz im Tooltip
+constexpr int kLongName = 18;  ///< longer names are shown shortened, in full in the tooltip
 
 QPixmap emptyImage(int side, qreal density)
 {
@@ -37,7 +37,7 @@ QPixmap emptyImage(int side, qreal density)
     return image;
 }
 
-/// Das Farbfeld einer Stimme: gefuellt, ausgeblendet nur umrandet, ab der neunten mit Streifen.
+/// The color field of a voice: filled, only outlined when hidden, with a stripe from the ninth on.
 QIcon colorField(int nr, bool visible, const QColor& strip, qreal density)
 {
     QPixmap image = emptyImage(12, density);
@@ -50,7 +50,7 @@ QIcon colorField(int nr, bool visible, const QColor& strip, qreal density)
     return QIcon(image);
 }
 
-/// Ein Auge; ausgeblendet durchgestrichen.
+/// An eye; crossed out when hidden.
 QIcon eyeImage(bool open, const QColor& color, qreal density)
 {
     QPixmap image = emptyImage(16, density);
@@ -91,10 +91,10 @@ void VoiceRow::showState(const Pattern& pattern, const std::array<bool, kVoicesM
     const int number = voiceCount(pattern);
     std::vector<int> numbers;
     for (int nr = 1; nr <= number; ++nr) numbers.push_back(nr);
-    // Noten ohne Stimme liessen sich sonst weder ausblenden noch markieren
+    // otherwise notes without a voice could be neither hidden nor marked
     if (number > 0 && std::any_of(pattern.notes.begin(), pattern.notes.end(), [](const Note& n) { return n.voice == 0; }))
         numbers.push_back(0);
-    // spaeter loeschen: der Klick, der hierher fuehrt, kann aus einem dieser Felder kommen
+    // delete later: the click that leads here may come from one of these fields
     while (m_fields.size() > numbers.size())
     {
         m_fields.back().frame->hide();
@@ -143,7 +143,7 @@ void VoiceRow::showState(const Pattern& pattern, const std::array<bool, kVoicesM
         const auto notes =
             std::count_if(pattern.notes.begin(), pattern.notes.end(), [nr](const Note& n) { return n.voice == nr; });
         QString shown = name.size() > kLongName ? name.left(kLongName - 1) + QChar(0x2026) : name;
-        shown.replace(QLatin1Char('&'), QStringLiteral("&&"));  // sonst ein Kuerzel
+        shown.replace(QLatin1Char('&'), QStringLiteral("&&"));  // otherwise a shortcut
         field.name->setObjectName(QStringLiteral("editorVoice%1").arg(nr));
         field.eye->setObjectName(QStringLiteral("editorVoiceEye%1").arg(nr));
         field.frame->setObjectName(QStringLiteral("editorVoiceFrame%1").arg(nr));

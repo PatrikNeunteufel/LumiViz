@@ -1,18 +1,18 @@
 /**
- * @file StrumZeile.hpp
- * @brief Loop: die Zeile **Strum** — Spread, das Raster der Hand und ihr Muster
- *        je Stelle eines Takts (docs/audio/Saiten_Konzept.md §4b und §3 S-W5 a;
- *        Skizzen gebilligt, Patrik S134: N im Creator, H im Instrument-Editor)
+ * @file StrumRow.hpp
+ * @brief Loop: the **Strum** row — Spread, the grid of the hand and its pattern
+ *        for each position of a bar (docs/audio/Saiten_Konzept.md §4b and §3 S-W5 a;
+ *        sketches approved, Patrik S134: N in the Creator, H in the instrument editor)
  *
- * Von links: **Strum**, **Spread** (ms von Saite zu Saite, S-W12 a), **Hand**
- * (*Beat*, *1/2 beat*, *Step*), je Stelle eines Takts ein Feld ↓ oder ↑ — ein
- * Klick dreht es um, ein Feld, das vom Wechsel abweicht, ist hinterlegt —,
- * **Alternate** (alle zurueck auf ↓ ↑ ↓ ↑) und ein Hinweis. Dasselbe Element
- * steht im Creator (die Vorgabe des Instruments, `Saitensatz::strum`) und im
- * Instrument-Editor (Strum des Musters, `Muster::strum`).
+ * From the left: **Strum**, **Spread** (ms from string to string, S-W12 a), **Hand**
+ * (*Beat*, *1/2 beat*, *Step*), for each position of a bar a field ↓ or ↑ — a
+ * click flips it, a field that deviates from the alternation is highlighted —,
+ * **Alternate** (all back to ↓ ↑ ↓ ↑) and a hint. The same element
+ * is in the Creator (the default of the instrument, `StringSet::strum`) and in the
+ * instrument editor (Strum of the pattern, `Pattern::strum`).
  *
- * Die Zeile haelt eine Kopie; jede Aenderung meldet sie mit `geaendert`. Kein
- * Ton, keine Datei.
+ * The row holds a copy; it reports every change with `changed`. No
+ * tone, no file.
  */
 #pragma once
 
@@ -37,33 +37,33 @@ class StrumRow : public QWidget
     Q_OBJECT
 
 public:
-    /// `kennung`: der Vorsatz der Objektnamen (`creatorStrum`, `editorStrum`) —
-    /// die Teile heissen `<kennung>Spread`, `<kennung>Hand`, `<kennung>Cell1` …,
-    /// `<kennung>Alternate`, `<kennung>Hint`.
+    /// `id`: the prefix of the object names (`creatorStrum`, `editorStrum`) —
+    /// the parts are called `<id>Spread`, `<id>Hand`, `<id>Cell1` …,
+    /// `<id>Alternate`, `<id>Hint`.
     explicit StrumRow(const QString& id, QWidget* parent = nullptr);
 
-    /// Diesen Strum zeigen — ohne `geaendert`.
+    /// Show this strum — without `changed`.
     void showState(const Strum& strum);
     [[nodiscard]] const Strum& strum() const { return m_strum; }
-    /// Das Raster des Loops: so viele Stellen hat ein Takt im Raster der Hand
-    /// (`handStellen`). Ohne Loop (im Creator) gilt 4/4 mit 4 Schritten je Schlag.
+    /// The grid of the loop: a bar has this many positions in the grid of the hand
+    /// (`handPositions`). Without a loop (in the Creator) 4/4 with 4 steps per beat applies.
     void setGrid(int beatsPerBar, int stepsPerBeat);
-    /// Der Text hinter Alternate (im Creator: „default for new patterns").
+    /// The text after Alternate (in the Creator: "default for new patterns").
     void setHint(const QString& text);
 
-    /// So viele Felder stehen da.
+    /// The number of fields shown.
     [[nodiscard]] int positions() const;
-    /// Das Feld einer Stelle (fuer Tests); nullptr = keine.
+    /// The field of a position (for tests); nullptr = none.
     [[nodiscard]] QToolButton* field(int position) const;
-    /// Weicht die Stelle vom Wechsel ab (das Feld ist hinterlegt)?
+    /// Does the position deviate from the alternation (the field is highlighted)?
     [[nodiscard]] bool deviates(int position) const;
 
-    // --- was die Bedienelemente ausloesen (auch fuer Tests) -------------------
+    // --- what the controls trigger (also for tests) -------------------
     void setSpread(double ms);
     void setHandGrid(HandGrid grid);
-    /// Ein Klick auf ein Feld: die Richtung an dieser Stelle umdrehen.
+    /// A click on a field: flip the direction at this position.
     void flipPosition(int position);
-    /// **Alternate:** alle Stellen zurueck auf den Wechsel.
+    /// **Alternate:** all positions back to the alternation.
     void setAlternating();
 
 Q_SIGNALS:

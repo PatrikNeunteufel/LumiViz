@@ -1,6 +1,6 @@
 /**
  * @file InstrumentPalette.cpp
- * @brief Loop: das Fenster „Instruments" (Loop_Konzept.md §4h, Stufe 14c)
+ * @brief Loop: the "Instruments" window (Loop_Konzept.md §4h, stage 14c)
  */
 
 #include "loop/InstrumentPalette.hpp"
@@ -46,8 +46,8 @@ const char* const kFavorites = "instrumentPalette/favorites";
 const char* const kMostRecent = "instrumentPalette/recent";
 const char* const kGeometry = "instrumentPalette/geometry";
 
-constexpr int kRoleSoundRef = Qt::UserRole + 1;  ///< an einem Blatt: wie ein Muster das Instrument nennt
-constexpr int kRoleHeader = Qt::UserRole + 2;     ///< an einem Kopf: sein Name ohne Zahl
+constexpr int kRoleSoundRef = Qt::UserRole + 1;  ///< on a leaf: what a pattern calls the instrument
+constexpr int kRoleHeader = Qt::UserRole + 2;     ///< on a header: its name without the number
 
 const QString kHeaderFavorites = QStringLiteral("Favorites");
 const QString kHeaderRecent = QStringLiteral("Recently used");
@@ -56,13 +56,13 @@ const QString kHeaderOwn = QStringLiteral("My files");
 constexpr int kPitchBass = 36;    // C2
 constexpr int kPitchOther = 60;   // C4
 
-constexpr int kMeasurementTickMs = 100;    // so oft sieht das Fenster nach, ob die Messung fertig ist
+constexpr int kMeasurementTickMs = 100;    // how often the window checks whether the measurement is done
 
 }  // namespace
 
 int InstrumentPalette::pitchForKind(const QString& art)
 {
-    // ein Bass und ein Schlag fuer eine Drum-Spur (K3 a) spielen tief
+    // a bass and a beat for a drum track (K3 a) play low
     const QString key = validKind(art);
     return key == QLatin1String("bass") || key == QLatin1String("drums") ? kPitchBass : kPitchOther;
 }
@@ -72,9 +72,9 @@ InstrumentPalette::InstrumentPalette(QWidget* parent) : QWidget(parent, Qt::Wind
     setObjectName(QStringLiteral("instrumentPalette"));
     setWindowTitle(tr("Instruments"));
 
-    // Ctrl+Z / Ctrl+Y (Z1 a, S115): das Fenster ist ein eigenes — das Kuerzel von
-    // Edit → Undo im Hauptfenster gilt hier nicht, und nach Use ist dieses Fenster
-    // das aktive. In der Suche nimmt das Eingabefeld die Tasten selbst.
+    // Ctrl+Z / Ctrl+Y (Z1 a, S115): the window is one of its own — the shortcut of
+    // Edit → Undo in the main window does not apply here, and after Use this window
+    // is the active one. In the search the input field takes the keys itself.
     auto* back = new QShortcut(QKeySequence::Undo, this);
     back->setObjectName(QStringLiteral("instrumentPaletteUndo"));
     connect(back, &QShortcut::activated, this, &InstrumentPalette::undo);
@@ -84,7 +84,7 @@ InstrumentPalette::InstrumentPalette(QWidget* parent) : QWidget(parent, Qt::Wind
 
     auto* outer = new QVBoxLayout(this);
 
-    // --- oben: suchen und nach Genre sichten
+    // --- at the top: search and browse by genre
     m_search = new QLineEdit(this);
     m_search->setObjectName(QStringLiteral("instrumentPaletteSearch"));
     m_search->setPlaceholderText(tr("Search"));
@@ -103,14 +103,14 @@ InstrumentPalette::InstrumentPalette(QWidget* parent) : QWidget(parent, Qt::Wind
 
     m_targetRow = new QLabel(this);
     m_targetRow->setObjectName(QStringLiteral("instrumentPaletteTarget"));
-    m_targetRow->setEnabled(false);  // grau: eine Auskunft
+    m_targetRow->setEnabled(false);  // gray: information
     outer->addWidget(m_targetRow);
 
-    // --- der Baum
+    // --- the tree
     m_tree = new QTreeWidget(this);
     m_tree->setObjectName(QStringLiteral("instrumentPaletteTree"));
     m_tree->setHeaderHidden(true);
-    // die zweite Spalte (27f): wie weit ein eigenes Instrument von den anderen abweicht
+    // the second column (27f): how far an own instrument deviates from the others
     m_tree->setColumnCount(2);
     m_tree->header()->setStretchLastSection(false);
     m_tree->header()->setSectionResizeMode(0, QHeaderView::Stretch);
@@ -119,7 +119,7 @@ InstrumentPalette::InstrumentPalette(QWidget* parent) : QWidget(parent, Qt::Wind
     m_tree->setContextMenuPolicy(Qt::CustomContextMenu);
     outer->addWidget(m_tree, 1);
 
-    // --- unten: was gewaehlt ist
+    // --- at the bottom: what is selected
     m_title = new QLabel(this);
     m_title->setObjectName(QStringLiteral("instrumentPaletteTitle"));
     m_title->setTextFormat(Qt::RichText);
@@ -141,7 +141,7 @@ InstrumentPalette::InstrumentPalette(QWidget* parent) : QWidget(parent, Qt::Wind
     m_favorite = new QToolButton(this);
     m_favorite->setObjectName(QStringLiteral("instrumentPaletteFavorite"));
     m_favorite->setCheckable(true);
-    m_favorite->setText(QString::fromUtf8("★"));  // wie in der Effect Palette
+    m_favorite->setText(QString::fromUtf8("★"));  // as in the Effect Palette
     m_favorite->setToolTip(tr("Favorite (shown at the top)"));
     m_use = new QPushButton(tr("Use"), this);
     m_use->setObjectName(QStringLiteral("instrumentPaletteUse"));
@@ -169,7 +169,7 @@ InstrumentPalette::InstrumentPalette(QWidget* parent) : QWidget(parent, Qt::Wind
     connect(m_search, &QLineEdit::textChanged, this, [this] { applyFilter(); });
     connect(m_genre, &QComboBox::activated, this, [this] { applyFilter(); });
     connect(m_tree, &QTreeWidget::currentItemChanged, this, [this](QTreeWidgetItem* fresh, QTreeWidgetItem*) {
-        // ein anderes Instrument: die Tonhoehe seiner Art
+        // another instrument: the pitch of its kind
         if (fresh != nullptr)
             if (const Instrument* instrument = findInstrument(fresh->data(0, kRoleSoundRef).toString()))
                 setPreviewPitch(pitchForKind(instrument->art));
@@ -192,8 +192,8 @@ InstrumentPalette::InstrumentPalette(QWidget* parent) : QWidget(parent, Qt::Wind
         if (m_measurement != nullptr && m_measurement->done.load()) applyMeasurement();
     });
 
-    // nur lesen: gemessen wird, wenn das Fenster gezeigt oder neu gelesen wird (IP1 a) —
-    // wer es baut, ruft gleich danach `zeigeVorn` oder `liesNeu`
+    // read only: measuring happens when the window is shown or read again (IP1 a) —
+    // whoever builds it calls `showInFront` or `reread` right afterwards
     read(false);
     setTarget(QString());
 }
@@ -203,7 +203,7 @@ InstrumentPalette::~InstrumentPalette()
     finishMeasurement();
 }
 
-// --- der Baum ----------------------------------------------------------------
+// --- the tree ----------------------------------------------------------------
 
 const Instrument* InstrumentPalette::findInstrument(const QString& soundRef) const
 {
@@ -225,7 +225,7 @@ QTreeWidgetItem* InstrumentPalette::leaf(QTreeWidgetItem* header, const Instrume
 
 void InstrumentPalette::showDistance(QTreeWidgetItem* entry, const QString& soundRef)
 {
-    // die Marke *Deluxe* (UF16 a), dahinter die Abweichung vom Bezug (27f)
+    // the *Deluxe* mark (UF16 a), followed by the deviation from the reference (27f)
     QStringList texts;
     QStringList hints;
     if (const Instrument* instrument = findInstrument(soundRef))
@@ -246,13 +246,13 @@ void InstrumentPalette::showDistance(QTreeWidgetItem* entry, const QString& soun
     entry->setToolTip(1, hints.join(QStringLiteral("\n")));
     if (distance)
         entry->setForeground(1, QColor(0xd9, 0xa4, 0x3a));
-    else  // eine Auskunft, keine Warnung: wie die grauen Zeilen des Fensters
+    else  // information, not a warning: like the gray rows of the window
         entry->setForeground(1, m_tree->palette().brush(QPalette::PlaceholderText));
 }
 
 void InstrumentPalette::showDistances()
 {
-    // nur die Spalte: der Baum bleibt, wie er ist (Auswahl, Rollen, Filter)
+    // only the column: the tree stays as it is (selection, scrolling, filter)
     for (int i = 0; i < m_tree->topLevelItemCount(); ++i)
     {
         QTreeWidgetItem* header = m_tree->topLevelItem(i);
@@ -273,7 +273,7 @@ void InstrumentPalette::rememberDistance(const QString& soundRef, const std::opt
         m_distances.erase(soundRef);
 }
 
-// --- die Messung der Abweichungen (IP1 a) -------------------------------------
+// --- the measurement of the deviations (IP1 a) -------------------------------------
 
 void InstrumentPalette::startMeasurement(std::vector<Instrument> open)
 {
@@ -295,7 +295,7 @@ void InstrumentPalette::finishMeasurement()
     if (m_measurement == nullptr) return;
     m_measurement->cancel.store(true);
     if (m_measurement->thread.joinable()) m_measurement->thread.join();
-    m_measurement.reset();  // was schon gemessen ist, ist gemerkt
+    m_measurement.reset();  // what has already been measured is remembered
     m_measurementTimer->stop();
 }
 
@@ -327,18 +327,18 @@ void InstrumentPalette::reread()
 
 void InstrumentPalette::read(bool measure)
 {
-    finishMeasurement();  // eine laufende misst die alten Dateien
+    finishMeasurement();  // one that is running measures the old files
     {
-        // Favoriten und Zuletzt, wie sie jetzt gemerkt sind: das Fenster gibt es je Editor
-        // einmal (Instrument-Editor, Drum-Editor) — das andere kann sie geaendert haben
+        // Favourites and recent ones as they are remembered now: the window exists once per editor
+        // (instrument editor, drum editor) — the other one may have changed them
         QSettings settings;
         m_favorites = settings.value(QLatin1String(kFavorites)).toStringList();
         m_mostRecent = settings.value(QLatin1String(kMostRecent)).toStringList();
     }
     m_all = instruments();
     for (Instrument& own : ownInstruments()) m_all.push_back(std::move(own));
-    // 27f: wie weit die eigenen vom Bezug liegen — die mitgelieferten stehen darauf. Gemerktes
-    // sofort, der Rest auf dem Thread (IP1 a): die Oberflaeche rechnet hier nichts
+    // 27f: how far the own ones are from the reference — the bundled ones are at it. Remembered values
+    // at once, the rest on the thread (IP1 a): the UI computes nothing here
     m_distances.clear();
     std::vector<Instrument> open;
     for (const Instrument& instrument : m_all)
@@ -350,7 +350,7 @@ void InstrumentPalette::read(bool measure)
             open.push_back(instrument);
     }
     {
-        // die Genres, die es gibt — die Wahl bleibt, wenn es sie noch gibt
+        // the genres that exist — the selection stays if it still exists
         const QString selectedGenre = m_genre->currentData().toString();
         const QSignalBlocker rest(m_genre);
         m_genre->clear();
@@ -365,7 +365,7 @@ void InstrumentPalette::read(bool measure)
 void InstrumentPalette::buildTree()
 {
     const QString previous = selected();
-    // welche Koepfe zugeklappt waren, bleiben es
+    // the headers that were folded stay folded
     QStringList zu;
     for (int i = 0; i < m_tree->topLevelItemCount(); ++i)
         if (!m_tree->topLevelItem(i)->isExpanded()) zu << m_tree->topLevelItem(i)->data(0, kRoleHeader).toString();
@@ -400,7 +400,7 @@ void InstrumentPalette::buildTree()
         if (isOwnInstrument(instrument.name)) leaf(own, instrument);
     if (own->childCount() == 0)
     {
-        // noch nichts Eigenes: sagen, wie etwas hierher kommt
+        // nothing of the user's own yet: say how something gets here
         auto* empty = new QTreeWidgetItem(own);
         empty->setText(0, tr("Save an instrument in the creator to see it here"));
         empty->setFlags(Qt::NoItemFlags);
@@ -447,14 +447,14 @@ void InstrumentPalette::applyFilter()
             entry->setHidden(!showWindow);
             if (showWindow) ++visible;
         }
-        // die Favoriten tragen den Stern des Knopfs, wie in der Effect Palette
+        // the favourites carry the star of the button, as in the Effect Palette
         const QString headerName = header->data(0, kRoleHeader).toString();
         const QString name = headerName == kHeaderFavorites ? QString::fromUtf8("★ ") + headerName : headerName;
         header->setText(0, visible > 0 ? QStringLiteral("%1  (%2)").arg(name).arg(visible) : name);
-        // ein Kopf ohne Treffer verschwindet — nur „My files" bleibt ohne Filter stehen und sagt, wie man es fuellt
+        // a header without a match disappears — only "My files" stays without a filter and says how to fill it
         header->setHidden(visible == 0 && !(placeholder && !filtered));
     }
-    // das gewaehlte ist weggefiltert: nichts ist gewaehlt
+    // the selected one is filtered out: nothing is selected
     if (QTreeWidgetItem* current = m_tree->currentItem(); current != nullptr && current->isHidden())
         m_tree->setCurrentItem(nullptr);
     showDetail();
@@ -493,7 +493,7 @@ QStringList InstrumentPalette::below(const QString& headerName) const
     return soundRefs;
 }
 
-// --- was die Bedienelemente ausloesen ----------------------------------------
+// --- what the controls trigger ----------------------------------------
 
 void InstrumentPalette::setTarget(const QString& pattern, const QString& lane)
 {
@@ -530,7 +530,7 @@ bool InstrumentPalette::showKind(const QString& art)
 
 void InstrumentPalette::setSearch(const QString& text)
 {
-    m_search->setText(text);  // filtert ueber textChanged
+    m_search->setText(text);  // filters via textChanged
 }
 
 void InstrumentPalette::setGenre(const QString& genre)
@@ -542,7 +542,7 @@ void InstrumentPalette::setGenre(const QString& genre)
 bool InstrumentPalette::select(const QString& soundRef)
 {
     if (soundRef.isEmpty()) return false;
-    // lieber das Blatt unter seiner Art oder unter „My files" als das unter Favorites
+    // rather the leaf under its kind or under "My files" than the one under Favorites
     QTreeWidgetItem* found = nullptr;
     for (int i = m_tree->topLevelItemCount() - 1; i >= 0 && found == nullptr; --i)
     {
@@ -638,7 +638,7 @@ void InstrumentPalette::remember() const
 
 void InstrumentPalette::showDetail()
 {
-    if (m_use == nullptr) return;  // waehrend des Aufbaus
+    if (m_use == nullptr) return;  // during construction
     const Instrument* instrument = findInstrument(selected());
     if (instrument == nullptr)
     {
@@ -725,7 +725,7 @@ void InstrumentPalette::hideEvent(QHideEvent* event)
 
 bool InstrumentPalette::eventFilter(QObject* object, QEvent* event)
 {
-    // aus der Suche mit Pfeil hinunter in den Baum; Enter verwendet, was gewaehlt ist
+    // from the search with the down arrow into the tree; Enter uses what is selected
     if (object == m_search && event->type() == QEvent::KeyPress)
     {
         const auto* keyEvent = static_cast<QKeyEvent*>(event);

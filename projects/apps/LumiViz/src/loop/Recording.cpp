@@ -1,6 +1,6 @@
 /**
- * @file Aufnahme.cpp
- * @brief Loop: eine Aufnahme zuschneiden und speichern (Stufe 11b)
+ * @file Recording.cpp
+ * @brief Loop: trim and save a recording (stage 11b)
  */
 
 #include "loop/Recording.hpp"
@@ -82,14 +82,14 @@ std::vector<float> cutOut(const std::vector<float>& stereo, int rate, Excerpt ex
             for (float& value : out) value *= factor;
         }
     }
-    // an beiden Enden kurz auf null: ein Schnitt mitten im Ton knackt sonst
+    // briefly to zero at both ends: a cut in the middle of the tone would click otherwise
     const std::int64_t fade = std::min<std::int64_t>(static_cast<std::int64_t>(kCutFadeMs * rate / 1000.0), frames / 2);
     for (std::int64_t f = 0; f < fade; ++f)
     {
         const float share = static_cast<float>(f) / static_cast<float>(fade);
         for (const std::int64_t position : {f, frames - 1 - f})
         {
-            // ein Ende, an dem nicht geschnitten wurde, bleibt wie es ist — der Anschlag eines Schlags etwa
+            // an end that was not cut stays as it is — the onset of a hit, for example
             if (position == f ? !fades.front : !fades.back) continue;
             out[static_cast<std::size_t>(2 * position)] *= share;
             out[static_cast<std::size_t>(2 * position + 1)] *= share;
@@ -100,7 +100,7 @@ std::vector<float> cutOut(const std::vector<float>& stereo, int rate, Excerpt ex
 
 bool writeWav(const QString& filePath, const std::vector<float>& stereo, int rate)
 {
-    // derselbe Schreiber wie Export audio… und Freeze (Stufe 30b) — 16 Bit ohne Dither, wie seit 11b
+    // the same writer as Export audio… and Freeze (stage 30b) — 16 bit without dither, as since 11b
     if (framesOf(stereo) <= 0 || rate <= 0) return false;
     return audio::writeWav(filePath, stereo, rate, audio::WavDepth::Pcm16).written;
 }
@@ -117,7 +117,7 @@ QString suggestRecordingTitle()
 
 QString suggestCopyTitle(const QString& title)
 {
-    // der Name ohne Endung: aus „cello.mp3" wird „cello 2", nicht „cello.mp3 2"
+    // the name without extension: "cello.mp3" becomes "cello 2", not "cello.mp3 2"
     const QString reason = QFileInfo(title).completeBaseName();
     if (ownName(reason).isEmpty()) return suggestRecordingTitle();
     for (int number = 2;; ++number)
@@ -136,14 +136,14 @@ QString saveRecording(const std::vector<float>& stereo, int rate, const QString&
     const QString soundRef = QLatin1String(kSamplePrefix) + name;
     const QString target = QDir(folder).filePath(name + QStringLiteral(".wav"));
 
-    // was unter dem Namen gemerkt ist, gilt nicht mehr — solange die alte Datei noch da ist: ihr Schluessel
+    // what is remembered under the name is no longer valid — while the old file is still there: its key
     forgetSampleData(soundRef);
     if (!writeWav(target, stereo, rate)) return {};
-    // derselbe Name mit anderer Endung waere ein zweites Sample dieses Namens: weg damit
+    // the same name with a different extension would be a second sample of this name: remove it
     for (const QString& extension : sampleExtensions())
         if (extension != QLatin1String("wav")) QFile::remove(QDir(folder).filePath(name + QLatin1Char('.') + extension));
     forgetSampleData(soundRef);
-    countInstrumentRevision();  // wer Toene mit diesem Sample gerechnet hat, rechnet neu
+    countInstrumentRevision();  // whoever has computed tones with this sample computes them again
     return soundRef;
 }
 

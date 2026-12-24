@@ -1,17 +1,17 @@
 /**
- * @file ExportAuftrag.hpp
- * @brief Loop: *Export audio…* ohne Oberflaeche — Toene laden, rechnen, schreiben
- *        (docs/audio/Spielweisen_Konzept.md §4.4, Stufe 30c; Entscheide WX1 a bis WX9 a)
+ * @file ExportJob.hpp
+ * @brief Loop: *Export audio…* without the interface — load tones, compute, write
+ *        (docs/audio/Spielweisen_Konzept.md §4.4, stage 30c; decisions WX1 a to WX9 a)
  *
- * Ein Auftrag laeuft auf einem eigenen Thread, in drei Schritten: die Toene ueber
- * einen `Tonauftrag` (aus dem Tonspeicher oder gerechnet, auf mehreren Kernen),
- * die Wellenform (`loop/Wellenform`), die Datei (`audio::schreibeWav`). Wer ihn
- * haelt, fragt `stand` ab (etwa je Takt einer Uhr) und kann ihn abbrechen; danach
- * steht das `ergebnis` da.
+ * A job runs on a thread of its own, in three steps: the tones through
+ * a `ToneJob` (from the tone cache or computed, on several CPU cores),
+ * the waveform (`loop/Wellenform`), the file (`audio::writeWav`). Whoever holds
+ * it polls `status` (for example on each tick of a timer) and can cancel it; afterwards
+ * the `result` is available.
  *
- * Lebenszyklus (Bootstrap_Integration.md §6.7): der Dekodierer nutzt die Engine —
- * der Destruktor bricht ab und wartet auf den Thread; ein Auftrag endet also vor
- * der Engine, wenn sein Halter es tut.
+ * Life cycle (Bootstrap_Integration.md §6.7): the decoder uses the engine —
+ * the destructor cancels and waits for the thread; so a job ends before
+ * the engine if its holder does.
  */
 #pragma once
 
@@ -34,23 +34,23 @@
 namespace lumi::loop
 {
 
-/// Was exportiert wird.
+/// What is exported.
 enum class ExportArt
 {
-    Clip,        ///< ein Clip im Loop-Panel (F3 a)
-    Loop,        ///< der ganze Loop im Loop-Panel (WX7 a)
-    Excerpt,  ///< ein Loop-Clip des Composers (WX3 a)
+    Clip,        ///< a clip in the Loop panel (F3 a)
+    Loop,        ///< the whole loop in the Loop panel (WX7 a)
+    Excerpt,  ///< a loop clip of the Composer (WX3 a)
 };
 
 struct ExportRequest
 {
     ExportArt art = ExportArt::Clip;
-    Loop loop;                            ///< gerichtet
-    ClipPlace clip;                         ///< nur `Clip`
-    LoopEnd end = LoopEnd::Seamless;    ///< nur `Loop`
-    int passes = 1;                  ///< nur `Loop`
-    double offsetMs = 0.0;               ///< nur `Ausschnitt`: die Stelle im Loop, an der der Clip beginnt
-    double lengthMs = 0.0;                ///< nur `Ausschnitt`: die Laenge des Clips
+    Loop loop;                            ///< sanitized
+    ClipPlace clip;                         ///< `Clip` only
+    LoopEnd end = LoopEnd::Seamless;    ///< `Loop` only
+    int passes = 1;                  ///< `Loop` only
+    double offsetMs = 0.0;               ///< `Excerpt` only: the position in the loop where the clip starts
+    double lengthMs = 0.0;                ///< `Excerpt` only: the length of the clip
     QString file;
     audio::WavDepth depth = audio::WavDepth::Float32;
     int rate = 44100;
@@ -58,9 +58,9 @@ struct ExportRequest
 
 enum class ExportPhase
 {
-    Tones,      ///< die Toene werden geladen
-    Computing,    ///< die Wellenform entsteht
-    Writing,  ///< die Datei
+    Tones,      ///< the tones are being loaded
+    Computing,    ///< the waveform is being rendered
+    Writing,  ///< the file
     Done,
     Cancelled,
     Error,
@@ -71,39 +71,39 @@ struct ExportStatus
     ExportPhase phase = ExportPhase::Tones;
     int tonesDone = 0;
     int tonesTotal = 0;
-    double share = 0.0;  ///< beim Rechnen: 0 … 1
+    double share = 0.0;  ///< while computing: 0 … 1
 };
 
 struct ExportResult
 {
-    QString errorText;                      ///< leer = geschrieben
-    std::int64_t frames = 0;             ///< in der Datei
-    std::int64_t clipFrames = 0;         ///< davon Clip oder Durchlaeufe, der Rest ist Nachklang
+    QString errorText;                      ///< empty = written
+    std::int64_t frames = 0;             ///< in the file
+    std::int64_t clipFrames = 0;         ///< of which clip or passes, the rest is tail
     bool tailTruncated = false;
     int rate = 0;
     audio::WavResult wav;
-    qint64 bytes = 0;                    ///< so gross ist die Datei
-    QStringList report;                 ///< Klaenge, die nicht zu laden waren
+    qint64 bytes = 0;                    ///< the size of the file
+    QStringList report;                 ///< sounds that could not be loaded
 };
 
 class ExportJob
 {
 public:
-    /// Beginnt sofort, auf einem eigenen Thread.
+    /// Starts immediately, on a thread of its own.
     ExportJob(ExportRequest request, Decoder decoder);
     ~ExportJob();
     ExportJob(const ExportJob&) = delete;
     ExportJob& operator=(const ExportJob&) = delete;
 
-    /// Anhalten; wartet nicht. Danach endet der Auftrag mit `Abgebrochen`, ohne Datei.
+    /// Stop; does not wait. The job then ends with `Cancelled`, without a file.
     void abort();
-    /// Warten, bis der Thread fertig ist (fuer Tests).
+    /// Wait until the thread is done (for tests).
     void wait();
 
     [[nodiscard]] ExportStatus status() const;
-    /// Fertig, abgebrochen oder fehlgeschlagen?
+    /// Finished, cancelled or failed?
     [[nodiscard]] bool finished() const;
-    /// Erst, wenn `beendet`.
+    /// Only once `finished`.
     [[nodiscard]] std::optional<ExportResult> result() const;
 
 private:
@@ -117,18 +117,18 @@ private:
     std::atomic<int> m_tonesDone{0};
     std::atomic<int> m_tonesTotal{0};
     std::atomic<double> m_share{0.0};
-    mutable std::mutex m_lock;           ///< fuer das Ergebnis und den Tonauftrag
+    mutable std::mutex m_lock;           ///< for the result and the tone job
     std::optional<ExportResult> m_result;
-    ToneJob* m_tones = nullptr;         ///< solange er laedt (unter der Sperre)
+    ToneJob* m_tones = nullptr;         ///< while it is loading (under the lock)
     std::thread m_thread;
 };
 
-/// Der Vorschlag fuer den Dateinamen: `<Loop>_<Basis>_bar<N>.wav` fuer einen Clip,
-/// `<Loop>.wav` fuer den ganzen Loop, `<Loop>_<m-ss>.wav` fuer einen Loop-Clip des
-/// Composers (die Stelle im Loop). Zeichen, die in Dateinamen nicht gehen, werden zu `_`.
+/// The suggested file name: `<Loop>_<Basis>_bar<N>.wav` for a clip,
+/// `<Loop>.wav` for the whole loop, `<Loop>_<m-ss>.wav` for a loop clip of the
+/// Composer (the position in the loop). Characters not allowed in file names become `_`.
 [[nodiscard]] QString exportName(const QString& loopName, const ExportRequest& request);
 
-/// Die Art als Text im Fenster und in der Rueckmeldung: „32-bit float“, „24-bit“, „16-bit“.
+/// The kind as text in the window and in the feedback message: "32-bit float", "24-bit", "16-bit".
 [[nodiscard]] QString depthText(audio::WavDepth depth);
 
 }  // namespace lumi::loop

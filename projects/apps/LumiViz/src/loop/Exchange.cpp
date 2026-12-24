@@ -1,6 +1,6 @@
 /**
- * @file Austausch.cpp
- * @brief Loop: Muster, Clips und Spuren als Dateien (Stufe 33, S167)
+ * @file Exchange.cpp
+ * @brief Loop: patterns, clips and tracks as files (stage 33, S167)
  */
 
 #include "loop/Exchange.hpp"
@@ -34,7 +34,7 @@ QString formatOf(ExchangeKind art)
     return {};
 }
 
-/// Ein leerer Loop mit Tempo, Taktart, Raster und Swing von `loop`.
+/// An empty loop with tempo, time signature, grid and swing of `loop`.
 Loop frameOf(const Loop& loop)
 {
     Loop part;
@@ -45,7 +45,7 @@ Loop frameOf(const Loop& loop)
     return part;
 }
 
-/// Hat der kleine Loop die Gestalt seiner Art?
+/// Does the small loop have the layout of its kind?
 bool hasLayout(ExchangeKind art, const Loop& part)
 {
     switch (art)
@@ -125,7 +125,7 @@ std::optional<Loop> clipFile(const Loop& loop, int channel, int clip)
     part.pattern = {*pattern};
     Channel only;
     only.name = k.name;
-    only.id = k.id;  // Stufe 15l: ein Verweis des Clips auf seinen Kanal bleibt einer
+    only.id = k.id;  // Stage 15l: a link of the clip to its channel stays one
     only.clips = {std::move(c)};
     part.channels = {std::move(only)};
     return part;
@@ -189,7 +189,7 @@ bool exchangeFromJson(const QJsonObject& envelope, ExchangeKind art, Loop& part,
     if (envelope.value(QStringLiteral("format")).toString() != formatOf(art)) return false;
     if (envelope.value(QStringLiteral("version")).toInt(1) > kExchangeFormatVersion)
     {
-        if (tooNew != nullptr) *tooNew = true;  // eine Fassung von morgen: lieber nichts als etwas Falsches
+        if (tooNew != nullptr) *tooNew = true;  // a version from tomorrow: rather nothing than something wrong
         return false;
     }
     Loop loaded;
@@ -204,15 +204,15 @@ bool exchangeFromJson(const QJsonObject& envelope, ExchangeKind art, Loop& part,
 
 Conversion convertGrid(Loop& part, int beatsPerBar, int stepsPerBeat)
 {
-    // Gleitkomma: ein Rest unter dieser Grenze gilt als genau auf dem Schritt
+    // floating point: a remainder below this limit counts as exactly on the step
     constexpr double kExact = 1e-9;
     Conversion u;
     beatsPerBar = std::clamp(beatsPerBar, 1, kGridMax);
     stepsPerBeat = std::clamp(stepsPerBeat, 1, kGridMax);
     if (part.beatsPerBar == beatsPerBar && part.stepsPerBeat == stepsPerBeat) return u;
 
-    const double step = static_cast<double>(stepsPerBeat) / part.stepsPerBeat;  // alt → neu
-    const double bar = static_cast<double>(part.beatsPerBar) / beatsPerBar;        // alt → neu
+    const double step = static_cast<double>(stepsPerBeat) / part.stepsPerBeat;  // old → new
+    const double bar = static_cast<double>(part.beatsPerBar) / beatsPerBar;        // old → new
     for (Pattern& m : part.pattern)
     {
         const int beats = m.bars * part.beatsPerBar;
@@ -220,8 +220,8 @@ Conversion convertGrid(Loop& part, int beatsPerBar, int stepsPerBeat)
                                      kBarsMin, maxBars(m.art));
         const int steps = bars * beatsPerBar * stepsPerBeat;
 
-        // ein Wave-Muster (Stufe 15b): die Lage in Schritten; Ausschnitt und Autotune stehen
-        // in Sekunden der Datei und bleiben, die Herkunft traegt ihr eigenes Raster
+        // a wave pattern (stage 15b): the placement in steps; section and autotune are given
+        // in seconds of the file and stay, the origin carries its own grid
         m.wave.offset *= step;
 
         for (Note& n : m.notes)
@@ -273,8 +273,8 @@ Conversion convertGrid(Loop& part, int beatsPerBar, int stepsPerBeat)
 namespace
 {
 
-/// Der Name, unter dem `muster` in `ziel` steht: der eigene, `_2`, `_3`, … — der erste,
-/// der frei ist oder ein Muster gleichen Inhalts traegt. `true` = es steht schon dort.
+/// The name under which `pattern` is stored in `target`: its own, `_2`, `_3`, … — the first one
+/// that is free or holds a pattern with the same content. `true` = it is already there.
 std::pair<QString, bool> nameIn(const Loop& target, const Pattern& pattern)
 {
     for (int n = 1;; ++n)
@@ -288,7 +288,7 @@ std::pair<QString, bool> nameIn(const Loop& target, const Pattern& pattern)
     }
 }
 
-/// Hat der Kanal ab `takt` fuer `takte` Takte Platz?
+/// Does the channel have room from `bar` for `bars` bars?
 bool hasRoom(const Loop& loop, const Channel& channel, int bar, int bars)
 {
     return std::none_of(channel.clips.begin(), channel.clips.end(), [&](const LoopClip& c) {
@@ -307,8 +307,8 @@ Insertion insertInto(Loop& target, Loop part, ExchangeKind art, int channel, int
     e.converted = part.beatsPerBar != target.beatsPerBar || part.stepsPerBeat != target.stepsPerBeat;
     e.conversion = convertGrid(part, target.beatsPerBar, target.stepsPerBeat);
 
-    // die Muster: mitbenutzen oder unter freiem Namen; danach nennen die Clips den neuen
-    // (erst alle Namen, dann die Clips — sonst traefe ein neuer Name einen alten der Datei)
+    // the patterns: share or store under a free name; after that the clips refer to the new one
+    // (first all names, then the clips — otherwise a new name would match an old one of the file)
     std::map<QString, QString> newNames;
     for (Pattern& m : part.pattern)
     {
@@ -322,10 +322,10 @@ Insertion insertInto(Loop& target, Loop part, ExchangeKind art, int channel, int
         for (LoopClip& c : k.clips)
             if (const auto it = newNames.find(c.pattern); it != newNames.end()) c.pattern = it->second;
 
-    // Stufe 15l (ST2 a): der Kanal der Datei bekommt im Ziel seine Kennung — eine neue oder die
-    // des Kanals, in den der Clip kommt; ein Baustein, der ihn nennt, folgt. Nennt einer einen
-    // Kanal ausserhalb der Datei, bleibt er ohne Steuersignal: die Kennung eines anderen Loops
-    // traefe hier einen beliebigen Kanal.
+    // Stage 15l (ST2 a): the channel of the file gets its id in the target — a new one or that of the
+    // channel the clip goes into; an effect block that refers to it follows. If one refers to a channel
+    // outside the file, it is left without a control signal: the id of another loop would hit an
+    // arbitrary channel here.
     const int old = part.channels.empty() ? 0 : part.channels[0].id;
     const auto references = [&](int id) {
         for (Channel& k : part.channels)

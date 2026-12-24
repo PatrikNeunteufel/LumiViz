@@ -1,16 +1,16 @@
 /**
- * @file TaktachseTempo.cpp
- * @brief Loop: die Tempo-Zeile der Taktachse (Loop_Konzept §4q; Spielweisen_Konzept SPT-5;
- *        Entscheide Patrik SK-T1 a, SV2 a, TP1-1 a, TP1-3 a)
+ * @file BarRulerTempo.cpp
+ * @brief Loop: the tempo row of the timeline (Loop_Konzept §4q; Spielweisen_Konzept SPT-5;
+ *        decisions Patrik SK-T1 a, SV2 a, TP1-1 a, TP1-3 a)
  *
- * Die Kopfzeile unter dem Lineal. Gezeichnet: die Vorgabe (Feld BPM) grau gestrichelt bis
- * zum ersten Punkt, die Rampen als Kurve nach der Tempoachse, ein Sprung als senkrechter
- * Strich, nach dem letzten Punkt sein Tempo gepunktet, an jedem Punkt die Zahl. Bedient wie
- * die Spuren im Instrument-Editor (SPT-2); das q einer Rampe im Menue.
+ * The header row below the ruler. Drawn: the default (BPM field) dashed gray up
+ * to the first point, the ramps as a curve following the tempo map, a jump as a vertical
+ * line, after the last point its tempo dotted, the number at every point. Operated like
+ * the lanes in the instrument editor (SPT-2); the q of a ramp in the menu.
  */
 #include "loop/BarRuler.hpp"
 
-#include "UI/widgets/Bedienhilfe.hpp"  // zeigeMenue, fuehreDialogAus: in Tests abfragbar
+#include "UI/widgets/Bedienhilfe.hpp"  // showMenu, executeDialog: can be queried in tests
 
 #include <QActionGroup>
 #include <QContextMenuEvent>
@@ -30,11 +30,11 @@ namespace lumi::loop
 namespace
 {
 
-constexpr int kTempoSnap = 5;      ///< so weit daneben greift die Maus einen Punkt
-constexpr int kTempoMargin = 4;      ///< frei oben und unten in der Zeile
-const QColor kTempoColor(150, 95, 225);  ///< violett (Skizze SK-T1 a)
+constexpr int kTempoSnap = 5;      ///< the mouse grabs a point from this far beside it
+constexpr int kTempoMargin = 4;      ///< free at top and bottom of the row
+const QColor kTempoColor(150, 95, 225);  ///< violet (sketch SK-T1 a)
 
-/// Die Zahl eines Tempos: ganz ohne Nachkomma, sonst eine Stelle.
+/// The number of a tempo: a whole number without decimals, otherwise one decimal.
 QString tempoNumber(double bpm)
 {
     return bpm == std::round(bpm) ? QString::number(bpm, 'f', 0) : QString::number(bpm, 'f', 1);
@@ -107,7 +107,7 @@ int BarRuler::tempoLineAt(QPoint place) const
     for (std::size_t i = 0; i + 1 < points.size(); ++i)
     {
         if (points[i + 1].position != points[i].position) continue;
-        // der senkrechte Strich zwischen den Griffen, ohne die Griffe selbst
+        // the vertical line between the handles, without the handles themselves
         const int a = yOfTempo(points[i].bpm);
         const int b = yOfTempo(points[i + 1].bpm);
         if (std::abs(place.x() - xOfTempoPosition(points[i].position)) <= 3 && place.y() >= std::min(a, b) + 4 &&
@@ -177,7 +177,7 @@ bool BarRuler::setTempoShape(int index, int q)
 bool BarRuler::deleteTempoPoint(int index)
 {
     if (index < 0 || index >= static_cast<int>(m_loop.tempo.size())) return false;
-    // an einem Sprung nur diese Seite: der andere Punkt bleibt, dort laeuft die Spur wieder als Linie
+    // at a jump only this side: the other point stays, there the lane continues as a line
     Loop fresh = m_loop;
     fresh.tempo.erase(fresh.tempo.begin() + index);
     return reportTempo(std::move(fresh), tr("Delete tempo point"));
@@ -204,7 +204,7 @@ void BarRuler::pressTempo(QPoint place, Qt::KeyboardModifiers keys)
         const bool jump = inTempoJump(points, static_cast<std::size_t>(index));
         if ((keys & Qt::ShiftModifier) != 0 && !jump)
         {
-            // Shift+Klick (§4q): zwei Punkte an derselben Stelle; gezogen wird der zweite, nur senkrecht
+            // Shift+click (§4q): two points at the same position; the second is dragged, vertically only
             index = placeTempoJump(points, index);
             m_tempoJumpNew = index >= 0;
             grip = Handle::TempoHandle;
@@ -219,7 +219,7 @@ void BarRuler::pressTempo(QPoint place, Qt::KeyboardModifiers keys)
     }
     else
     {
-        // ein neuer Punkt mit dem Tempo der Linie an dieser Stelle, sofort ziehbar (§4q)
+        // a new point with the tempo of the line at this position, draggable at once (§4q)
         const double position = tempoPositionAt(place.x(), (keys & Qt::AltModifier) != 0);
         index = placeTempoPoint(points, TempoPoint{position, m_loop.timeline().bpmAt(position), kDefaultTempoQ});
         m_tempoNew = true;
@@ -242,8 +242,8 @@ void BarRuler::dragTempo(QPoint place, bool free)
     std::vector<TempoPoint>& points = m_loop.tempo;
     if (m_tempoIndex < 0 || m_tempoIndex >= static_cast<int>(points.size())) return;
     const auto i = static_cast<std::size_t>(m_tempoIndex);
-    // ein Griff eines Sprungs nur senkrecht; der Strich beide Punkte waagrecht; sonst Stelle und
-    // Tempo — zwischen den Nachbarn, die Reihenfolge bleibt
+    // a handle of a jump vertically only; the line both points horizontally; otherwise position and
+    // tempo — between the neighbors, the order stays
     const bool tick = m_handle == Handle::TempoLine && i + 1 < points.size();
     const std::size_t last = tick ? i + 1 : i;
     if (m_handle != Handle::TempoHandle)
@@ -287,7 +287,7 @@ bool BarRuler::tempoMenu(const QContextMenuEvent& event)
     if (point >= 0)
     {
         menu.addAction(tr("Delete point"), this, [this, point] { (void)deleteTempoPoint(point); });
-        // TP1-1 a: die Kruemmung der Rampe, die hier beginnt — 1, 2, 3, Vorgabe 3
+        // TP1-1 a: the curvature of the ramp that starts here — 1, 2, 3, default 3
         QMenu* form = menu.addMenu(tr("Ramp shape"));
         form->setObjectName(QStringLiteral("loopTempoShapeMenu"));
         auto* group = new QActionGroup(form);
@@ -315,7 +315,7 @@ void BarRuler::drawTempo(QPainter& p)
 {
     const int top = zeileOben(-1);
     const int high = zeileHoch(-1);
-    if (top + high < kLinealHoehe || top > height()) return;  // aus dem Fenster gerollt
+    if (top + high < kLinealHoehe || top > height()) return;  // scrolled out of the window
     const QPalette pal = palette();
     const QColor text = pal.color(QPalette::Text);
     QColor soft = text;
@@ -325,9 +325,9 @@ void BarRuler::drawTempo(QPainter& p)
     const Flaechen excerpts = flaechen();
     const QRect row(0, top, width(), high);
 
-    // --- die Zeile und ihr Kopf: „Tempo“, der Wertebereich, die Vorgabe aus dem Feld
+    // --- the row and its header: "Tempo", the value range, the default from the field
     p.setClipRect(excerpts.zeilen.intersected(row));
-    QColor reason = kTempoColor;  // ein Hauch der Farbe der Spur, auf hellem wie dunklem Grund
+    QColor reason = kTempoColor;  // a touch of the lane's color, on light as well as dark backgrounds
     reason.setAlpha(22);
     p.fillRect(row, reason);
     p.setPen(line);
@@ -353,13 +353,13 @@ void BarRuler::drawTempo(QPainter& p)
                    tr("♩ = %1 from BPM").arg(tempoNumber(m_loop.bpm)));
     }
 
-    // --- die Spur rechts der Namensspalte
+    // --- the lane to the right of the name column
     const QRect r = tempoRectangle();
     p.setClipRect(excerpts.zeilenZeit.intersected(row));
     const int left = std::max(r.left(), xVon(0));
     const int right = std::min(width(), xOfBar(displayBars(m_loop)));
     const std::vector<TempoPoint>& points = m_loop.tempo;
-    // die Vorgabe grau gestrichelt bis zum ersten Punkt, beschriftet (§4q)
+    // the default dashed gray up to the first point, labeled (§4q)
     {
         const int y = yOfTempo(m_loop.bpm);
         const int to = points.empty() ? right : xOfTempoPosition(points.front().position);
@@ -381,14 +381,14 @@ void BarRuler::drawTempo(QPainter& p)
         const auto positionOfX = [&](int x) {
             return static_cast<double>(stelleVon(x)) * perBar / static_cast<double>(kTicksPerBar);
         };
-        // die Kurve mit Bruchteilen eines Pixels — auf ganze Pixel gerundet wird eine flache Rampe treppig
+        // the curve with fractions of a pixel — rounded to whole pixels, a shallow ramp becomes stepped
         const QRect rz = tempoRectangle();
         const TempoRange b = currentTempoRange();
         const auto yFine = [&](double bpm) {
             const double share = b.top > b.bottom ? std::clamp((bpm - b.bottom) / (b.top - b.bottom), 0.0, 1.0) : 0.5;
             return rz.top() + rz.height() - kTempoMargin - share * (rz.height() - 2 * kTempoMargin);
         };
-        // die Rampen als Kurve nach der Tempoachse, ein Sprung als senkrechter Strich
+        // the ramps as a curve following the tempo map, a jump as a vertical line
         for (std::size_t i = 0; i + 1 < points.size(); ++i)
         {
             const int xa = xOfTempoPosition(points[i].position);
@@ -409,13 +409,13 @@ void BarRuler::drawTempo(QPainter& p)
             p.setBrush(Qt::NoBrush);
             p.drawPath(filePath);
         }
-        // nach dem letzten Punkt sein Tempo bis zum Ende, gepunktet
+        // after the last point its tempo up to the end, dotted
         QPen end(kTempoColor, 1.5);
         end.setStyle(Qt::DotLine);
         p.setPen(end);
         const int yEnd = yOfTempo(points.back().bpm);
         p.drawLine(xOfTempoPosition(points.back().position), yEnd, right, yEnd);
-        // die Punkte mit ihrer Zahl; der gezogene hell
+        // the points with their number; the dragged one bright
         const bool isDragging = m_handle == Handle::Tempo || m_handle == Handle::TempoHandle || m_handle == Handle::TempoLine;
         p.setFont(tiny);
         for (int i = 0; i < static_cast<int>(points.size()); ++i)
@@ -429,9 +429,9 @@ void BarRuler::drawTempo(QPainter& p)
             p.setBrush(dragged ? QBrush(text) : QBrush(kTempoColor));
             p.drawEllipse(QPoint(x, y), 3, 3);
             p.setBrush(Qt::NoBrush);
-            // die Zahl einmal je Hoehe: hat der Punkt davor dasselbe Tempo, steht sie dort schon
+            // the number once per height: if the point before has the same tempo, it is already shown there
             if (i > 0 && points[static_cast<std::size_t>(i - 1)].bpm == point.bpm && !dragged) continue;
-            // an einem Sprung die Zahl rechts des zweiten, links des ersten
+            // at a jump the number to the right of the second, to the left of the first
             const bool jump = inTempoJump(points, static_cast<std::size_t>(i));
             const bool second = jump && i > 0 && points[static_cast<std::size_t>(i - 1)].position == point.position;
             const QString number = tempoNumber(point.bpm);

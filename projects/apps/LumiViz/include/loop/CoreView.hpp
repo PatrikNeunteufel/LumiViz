@@ -1,28 +1,28 @@
 /**
- * @file KernAnsicht.hpp
- * @brief Loop: eine Kern-Schicht im Creator ansehen und bearbeiten — Kasten *Core* und *Body* (Instrumente_IC_Konzept.md FU3 a, §6a
- *        CK1 a, CK2 a; Stufe 34d, Bearbeitung Stufe 31g)
+ * @file CoreView.hpp
+ * @brief Loop: view and edit a core layer in the creator — boxes *Core* and *Body* (Instrumente_IC_Konzept.md FU3 a, §6a
+ *        CK1 a, CK2 a; stage 34d, editing stage 31g)
  *
- * Kein Code je Kern: alles kommt aus der Parametertafel des Kerns (`kern::kerne().typ(name)->tafel`).
- * - **Core:** Kopf „Core · <Titel>“ mit dem Namen des Kerns und seinem Tastenumfang, die Marke *Unmeasured*
- *   (`kern::ungemessen`), darunter die **Gruppen der Tafel** in ihrer Reihenfolge, einklappbar. Je Wert eine Zeile:
- *   Titel, Wert mit Einheit (eine Kurve als kleine Form ueber den Tastenumfang mit kleinstem und groesstem Wert) und die
- *   Marke der Belegkraft (*Measured*, *Source*, *Computed*, *Open*); die Herkunft steht im Tooltip.
- * - **Body** (FU1 a): der Koerper an der Schicht, den die App mit der Kraft des Kerns faltet — oder „none“.
+ * No code per core: everything comes from the parameter table of the core (`core::cores().type(name)->table`).
+ * - **Core:** header "Core · <title>" with the name of the core and its key range, the *Unmeasured* mark
+ *   (`core::isUnmeasured`), below it the **groups of the parameter table** in their order, foldable. One row per value:
+ *   title, value with unit (a curve as a small shape over the key range with its smallest and largest value) and the
+ *   mark of the evidence level (*Measured*, *Source*, *Computed*, *Open*); the origin is in the tooltip.
+ * - **Body** (FU1 a): the body at the layer that the app convolves with the force of the core — or "none".
  *
- * **Bearbeiten** (Stufe 31g; UF12 a, §6a): je Art der Tafel ein Bedienteil — Zahl ein Regler, Ganzzahl ein Zahlenfeld, Wahl
- * eine Liste, Schalter ein Haken, eine Liste von Eintraegen (Choere, Felle) *Edit...* mit einer Tabelle; ein Klick auf eine
- * Kurve oeffnet sie im Kurveneditor (`kurvenFeld`, im Creator rechts).
- * Ein geaenderter Wert verliert seinen Beleg: er heisst *Set by you* und traegt statt der Quellen `kVonHand`, eine Kurve
- * dazu die Belegkraft *Open*; zurueck auf dem Wert der Vorlage (`setzeVorlage`) gilt deren Beleg wieder. Nur angezeigt
- * werden gestimmte Werte und der Bezug des Ausgangs: beide setzt *Retune*.
- * Passen gestimmte Werte nicht mehr zu ihren Eingaben, steht ueber den Gruppen, was sich geaendert hat, und *Retune*.
+ * **Editing** (stage 31g; UF12 a, §6a): one control per kind in the parameter table — number a slider, integer a number
+ * field, choice a list, switch a check box, a list of entries (courses, membranes) *Edit...* with a table; a click on a
+ * curve opens it in the curve editor (`curveField`, on the right in the creator).
+ * A changed value loses its evidence: it reads *Set by you* and carries `kByHand` instead of the sources, a curve
+ * also the evidence level *Open*; back at the value of the preset (`setTemplate`) the preset's evidence applies again.
+ * Tuned values and the reference of the output are display only: both are set by *Retune*.
+ * If tuned values no longer fit their inputs, what has changed is shown above the groups, and *Retune*.
  *
- * Werte, die die Tafel als einstellbar nennt (`ParameterAngabe::einstellbar`, 34m-10h-4, XB2 a; am Blech *Bound notes*):
- * ihre Gruppe steht oben, dazu *Defaults*; ein Wert ohne Wirkung an diesem Instrument (`KernTyp::ohneWirkung`) steht grau
- * mit dem Grund. Hat ein Kern solche Werte, sind die uebrigen Gruppen zuerst eingeklappt.
+ * Values the parameter table names as adjustable (`ParameterSpec::adjustable`, 34m-10h-4, XB2 a; for brass *Bound notes*):
+ * their group is at the top, plus *Defaults*; a value without effect on this instrument (`CoreType::withoutEffect`) is gray
+ * with the reason. If a core has such values, the other groups are folded at first.
  *
- * Kein Ton, keine Audio-Engine.
+ * No audio, no audio engine.
  */
 #pragma once
 
@@ -51,8 +51,8 @@ namespace lumi::loop
 
 class CoreCurveEditor;
 
-/// Eine Kurve je Note als kleine Form: ueber den Tastenumfang, zwischen ihrem kleinsten und groessten Wert; eigene
-/// Werte einzelner Tasten als Punkte.
+/// A curve per note as a small shape: over the key range, between its smallest and largest value; own
+/// values of single keys as dots.
 class CoreCurveImage : public QWidget
 {
     Q_OBJECT
@@ -60,9 +60,9 @@ class CoreCurveImage : public QWidget
 public:
     explicit CoreCurveImage(QWidget* parent = nullptr);
     void set(const core_models::Curve& curve, core_models::Scale scale, int noteMin, int noteMax);
-    /// Die Werte, wie gezeichnet: je Note des Umfangs einer (fuer Tests).
+    /// The values as drawn: one per note of the key range (for tests).
     [[nodiscard]] const std::vector<double>& values() const { return m_values; }
-    /// Mit einem Rahmen: diese Kurve steht im Kurveneditor.
+    /// With a frame: this curve is in the curve editor.
     void setSelected(bool an);
     [[nodiscard]] QSize sizeHint() const override { return {120, 22}; }
 
@@ -71,7 +71,7 @@ protected:
 
 private:
     std::vector<double> m_values;
-    std::vector<int> m_own;  ///< Plaetze in `m_werte` mit eigenem Wert
+    std::vector<int> m_own;  ///< Slots in `m_values` with an own value
     bool m_selected = false;
 };
 
@@ -80,97 +80,97 @@ class CoreView : public QWidget
     Q_OBJECT
 
 public:
-    /// Welcher Kasten der Zeile *Signal path* gewaehlt ist.
+    /// Which box of the *Signal path* row is selected.
     enum class Part
     {
-        Core,     ///< *Core*: die Tafel
-        Body,  ///< *Body*: der Koerper an der Schicht
+        Core,     ///< *Core*: the parameter table
+        Body,  ///< *Body*: the body at the layer
     };
 
     explicit CoreView(QWidget* parent = nullptr);
 
-    /// Diese Schicht zeigen (eine Kern-Schicht; sonst bleibt die Ansicht leer).
+    /// Show this layer (a core layer; otherwise the view stays empty).
     void showState(const Layer& layer, Part part);
 
-    /// Womit *Reset curve* und der Beleg verglichen werden (31g): die Schicht, wie geoeffnet oder zuletzt gespeichert;
-    /// ohne sie die Vorgaben der Tafel.
+    /// What *Reset curve* and the evidence are compared with (31g): the layer as opened or last saved;
+    /// without it the defaults of the parameter table.
     void setTemplate(std::optional<Layer> templateValue);
-    /// Der Kurveneditor mit Titel, Herkunft und *Reset curve*: steht unter der Ansicht, bis ihn der Creator rechts
-    /// einbaut; er zeigt ihn, solange *Core* zu sehen ist (`kurveOffen`).
+    /// The curve editor with title, origin and *Reset curve*: it is below the view until the creator installs it on the
+    /// right; the creator shows it as long as *Core* is visible (`curveOpen`).
     [[nodiscard]] QWidget* curveField() const { return m_curveField; }
     [[nodiscard]] bool curveOpen() const;
-    /// *Retune* laeuft (der Knopf heisst *Cancel*), dazu eine Meldung; leer = die uebliche. Mit einer Meldung im Lauf ist der
-    /// Knopf grau: *Cancel* ist gedrueckt.
+    /// *Retune* is running (the button reads *Cancel*), plus a message; empty = the usual one. With a message during
+    /// the run the button is gray: *Cancel* has been pressed.
     void setTuning(bool running, const QString& message = {});
 
-    /// Der Schluessel, den ein von Hand gesetzter Wert statt seiner Quellen traegt (31g).
+    /// The key a value set by hand carries instead of its sources (31g).
     static constexpr const char* kByHand = "user";
-    /// Einen Wert einer Kern-Schicht von Hand setzen: mit dem Beleg *Set by you* — oder, gleicht er dem der Vorlage, mit
-    /// deren Beleg. Ein Umfang bleibt richtig herum.
+    /// Set a value of a core layer by hand: with the evidence *Set by you* — or, if it equals that of the preset, with
+    /// the preset's evidence. A key range stays the right way round.
     static void setByHand(Layer& layer, const QString& name, core_models::Value value, const Layer* templateValue);
 
-    /// Der Titel des Kerns (aus der Tafel; der Name, wenn es ihn nicht gibt).
+    /// The title of the core (from the parameter table; the name if it does not exist).
     [[nodiscard]] static QString coreTitle(const Layer& layer);
-    /// Wie eine Belegkraft in der Ansicht heisst: *Measured*, *Source*, *Computed*, *Open*.
+    /// What an evidence level is called in the view: *Measured*, *Source*, *Computed*, *Open*.
     [[nodiscard]] static QString evidenceLevelTitle(core_models::EvidenceLevel evidenceLevel);
-    /// Ob eine Kern-Schicht ungemessen ist (Z2 a, IK2-9): ein klangbestimmender Wert ohne *Measured*.
+    /// Whether a core layer is unmeasured (Z2 a, IK2-9): a value that determines the sound without *Measured*.
     [[nodiscard]] static bool isUnmeasured(const Layer& layer);
 
-    // --- fuer Tests ----------------------------------------------------------
-    /// Der Kopf, wie er dasteht („Core · Grand piano“).
+    // --- for tests ----------------------------------------------------------
+    /// The header as displayed ("Core · Grand piano").
     [[nodiscard]] QString header() const;
-    /// Die Zeile darunter (Kern und Tasten; seit 34m-9 mit den spielbaren Tasten, NT1 a).
+    /// The line below it (core and keys; since 34m-9 with the playable keys, NT1 a).
     [[nodiscard]] QString subtitle() const;
-    /// Je Zeile „<Gruppe> / <Titel>: <Wert> [<Belegkraft>]“ in der Reihenfolge der Ansicht.
+    /// Per row "<group> / <title>: <value> [<evidence level>]" in the order of the view.
     [[nodiscard]] const QStringList& rows() const { return m_rows; }
-    /// Die Gruppen in ihrer Reihenfolge.
+    /// The groups in their order.
     [[nodiscard]] const QStringList& groups() const { return m_groupNames; }
-    /// Eine Gruppe ein- oder ausklappen (wie ein Klick auf ihre Ueberschrift).
+    /// Fold or unfold a group (like a click on its heading).
     void setGroupClosed(const QString& group, bool zu);
     [[nodiscard]] bool groupClosed(const QString& group) const { return m_zu.contains(group); }
-    /// Ist die Marke *Unmeasured* zu sehen?
+    /// Is the *Unmeasured* mark visible?
     [[nodiscard]] bool unmeasuredMarker() const;
-    /// Die Marke *Unmeasured* im Kopf der Ansicht zeigen (Vorgabe: ja). Der Creator schaltet sie ab — dort steht sie
-    /// neben *Type* (§6a 2).
+    /// Show the *Unmeasured* mark in the header of the view (default: yes). The creator switches it off — there it is
+    /// next to *Type* (§6a 2).
     void setMarkerHere(bool an);
-    /// 34m-10h-4: der Regler eines einstellbaren Werts (0 … `kReglerSchritte`); `nullptr` = keiner.
+    /// 34m-10h-4: the slider of an adjustable value (0 … `kSliderSteps`); `nullptr` = none.
     [[nodiscard]] QSlider* sliderOf(const QString& name) const;
     static constexpr int kSliderSteps = 1000;
-    /// 31g: die Kurve im Kurveneditor (ihr Name in der Tafel; leer = keine) und das Feld selbst.
+    /// 31g: the curve in the curve editor (its name in the parameter table; empty = none) and the field itself.
     void selectCurve(const QString& name);
     [[nodiscard]] const QString& selectedCurve() const { return m_curve; }
-    /// CK2 a: eine zweite Kurve blass dahinter (Ctrl+Klick auf ihre Zeile; dieselbe noch einmal nimmt sie weg).
+    /// CK2 a: a second curve pale behind it (Ctrl+click on its row; the same one again takes it away).
     void compareCurve(const QString& name);
     [[nodiscard]] const QString& comparisonCurve() const { return m_comparison; }
     [[nodiscard]] CoreCurveEditor* curveEditor() const { return m_editor; }
-    /// Der Hinweis zu den gestimmten Werten; leer = nichts zu sagen.
+    /// The hint on the tuned values; empty = nothing to say.
     [[nodiscard]] QString tuningHint() const;
 
 Q_SIGNALS:
-    /// Ein Bedienteil steht auf einem neuen Wert (von der Art der Tafel); *Defaults* meldet jeden Wert seiner Gruppe.
+    /// A control is at a new value (of the kind in the parameter table); *Defaults* reports every value of its group.
     void valueChanged(const QString& name, const lumi::core_models::Value& value);
-    /// Der Koerper ist gewaehlt: `lib:<name>` oder leer.
+    /// The body has been selected: `lib:<name>` or empty.
     void bodyChanged(const QString& link);
-    /// *Retune* ist gedrueckt — oder, solange es laeuft, *Cancel*.
+    /// *Retune* has been pressed — or, as long as it is running, *Cancel*.
     void tuningRequested();
     void tuningCancelRequested();
 
 protected:
-    /// Das Mausrad rollt die Ansicht, es verstellt kein Bedienteil; ein Klick in eine Zeile mit Kurve waehlt sie, mit
-    /// Ctrl kommt sie zum Vergleich dahinter.
+    /// The mouse wheel scrolls the view, it changes no control; a click into a row with a curve selects it, with
+    /// Ctrl it goes behind for comparison.
     bool eventFilter(QObject* object, QEvent* event) override;
 
 private:
     void build();
-    /// Die Werte aller Zeilen, ohne neu zu bauen (ein Bedienteil, das gerade meldet, bleibt).
+    /// The values of all rows, without rebuilding (a control that is reporting right now stays).
     void showValues();
     void showHeader();
     void showBody();
     void showCurve();
     void showTuning();
-    /// *Edit...* einer Liste: eine Tabelle, je Eintrag eine Zeile, je Feld eine Spalte.
+    /// *Edit...* of a list: a table, one row per entry, one column per field.
     void editList(const core_models::ParameterSpec& spec);
-    /// Der Wert der Vorlage oder die Vorgabe der Tafel.
+    /// The value of the preset or the default of the parameter table.
     [[nodiscard]] const core_models::Value* valueInTemplate(const core_models::ParameterSpec& spec) const;
     struct ControlValue
     {
@@ -182,20 +182,20 @@ private:
         QLabel* name = nullptr;
         QLabel* value = nullptr;
         QLabel* marker = nullptr;
-        qsizetype row = 0;  ///< in `m_zeilen`
+        qsizetype row = 0;  ///< in `m_rows`
     };
     QHash<QString, ControlValue> m_controlValues;
     std::optional<Layer> m_template;
-    QString m_curve;          ///< die Kurve im Editor
-    QString m_comparison;      ///< die zweite, blass dahinter; leer = keine
+    QString m_curve;          ///< the curve in the editor
+    QString m_comparison;      ///< the second one, pale behind it; empty = none
     bool m_isTuning = false;
     QString m_tuningMessage;
-    QSet<QString> m_folded;  ///< Kerne, deren uebrige Gruppen schon einmal eingeklappt wurden
+    QSet<QString> m_folded;  ///< Cores whose other groups have already been folded once
 
     bool m_markerHere = true;
     Layer m_layer;
     Part m_part = Part::Core;
-    QSet<QString> m_zu;  ///< eingeklappte Gruppen (gilt fuer jede Schicht, solange das Fenster lebt)
+    QSet<QString> m_zu;  ///< folded groups (applies to every layer as long as the window lives)
     QStringList m_rows;
     QStringList m_groupNames;
 

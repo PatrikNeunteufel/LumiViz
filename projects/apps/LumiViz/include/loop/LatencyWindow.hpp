@@ -1,12 +1,12 @@
 /**
- * @file LatenzFenster.hpp
- * @brief Loop: das kleine Fenster **Measure latency** (docs/audio/Loop_Konzept.md §4p,
- *        Stufe 15k-1; Entscheide Patrik WV10-1 a, Skizze SK15k-1 a B)
+ * @file LatencyWindow.hpp
+ * @brief Loop: the small **Measure latency** window (docs/audio/Loop_Konzept.md §4p,
+ *        stage 15k-1; decisions Patrik WV10-1 a, sketch SK15k-1 a B)
  *
- * Spielt fuenf Klicks ueber einen eigenen Mixer der Engine (`KlickGeber`) und nimmt
- * zugleich vom gewaehlten Eingang auf, mit der Stelle des Klickgebers als Uhr. Danach steht
- * da, wie spaet die Klicks ankamen (Median, Streuung, wie viele gefunden). **Use** merkt
- * den Wert fuer das Paar aus Eingang und Ausgang und meldet ihn.
+ * Plays five clicks through a mixer of its own in the engine (`ClickProvider`) and at the same
+ * time records from the selected input, with the position of the click provider as the clock.
+ * Afterwards it shows how late the clicks arrived (median, spread, how many were found). **Use**
+ * remembers the value for the pair of input and output and reports it.
  */
 #pragma once
 
@@ -33,21 +33,21 @@ public:
     explicit LatencyWindow(QWidget* parent = nullptr);
     ~LatencyWindow() override;
 
-    /// Die Engine (nullptr = keine: Measure ist aus) und der Eingang, von dem gemessen
-    /// wird; `ausgang` ist der Name des Ausgabegeraets — unter beiden wird der Wert gemerkt.
+    /// The engine (nullptr = none: Measure is off) and the input to measure
+    /// from; `output` is the name of the output device — the value is remembered under both.
     void set(IAudioEngine* engine, int input, const QString& inputName, const QString& output);
 
-    // --- was die Knoepfe ausloesen (auch fuer Tests) -------------------------------
-    /// **Measure.** false = keine Engine, oder Mixer oder Eingang lassen sich nicht oeffnen.
+    // --- what the buttons trigger (also for tests) -------------------------------
+    /// **Measure.** false = no engine, or mixer or input cannot be opened.
     bool startMeasurement();
     [[nodiscard]] bool isMeasuring() const { return m_provider != nullptr; }
-    /// Ein Takt: ist die Messung durch, wird sie ausgewertet.
+    /// One timer tick: if the measurement is through, it is evaluated.
     void bar();
     [[nodiscard]] const LatencyMeasurement& result() const { return m_result; }
     [[nodiscard]] QString resultText() const;
-    /// **Use:** den Wert merken und melden, das Fenster schliesst. false = kein Ergebnis.
+    /// **Use:** remember and report the value, the window closes. false = no result.
     bool take();
-    /// Der Klickgeber der laufenden Messung (fuer Tests); nullptr = keine.
+    /// The click provider of the running measurement (for tests); nullptr = none.
     [[nodiscard]] ClickProvider* provider() const { return m_provider.get(); }
 
 Q_SIGNALS:

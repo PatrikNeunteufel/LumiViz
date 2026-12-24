@@ -1,6 +1,6 @@
 /**
  * @file Kit.cpp
- * @brief Loop: die Klaenge einer Spur finden und laden (Stufe 5)
+ * @brief Loop: find and load the sounds of a track (stage 5)
  */
 
 #include "loop/Kit.hpp"
@@ -29,17 +29,17 @@ namespace lumi::loop
 namespace
 {
 
-constexpr int kPrefixLength = 4;  // "kit:" und "lib:"
+constexpr int kPrefixLength = 4;  // "kit:" and "lib:"
 
-/// `asset/loop/<unter>` — neben der Exe oder im Projektordner
-/// (core/Mitgeliefert.hpp, S114).
+/// `asset/loop/<below>` — next to the exe or in the project folder
+/// (core/Bundled.hpp, S114).
 QString searchBelowLoop(const QString& below)
 {
     const QString loop = lumi::core::bundled::folder(QStringLiteral("loop"));
     return loop.isEmpty() ? QString() : loop + QLatin1Char('/') + below;
 }
 
-/// Die WAV-Dateien eines mitgelieferten Ordners als `<vorsatz><Name>`, nach Namen sortiert.
+/// The WAV files of a bundled folder as `<prefix><Name>`, sorted by name.
 QStringList soundsIn(const QString& folder, const QString& prefix)
 {
     if (folder.isEmpty()) return {};
@@ -48,7 +48,7 @@ QStringList soundsIn(const QString& folder, const QString& prefix)
     for (const QString& file : files)
     {
         const QString sound = prefix + QFileInfo(file).completeBaseName();
-        if (!soundFile(sound).isEmpty()) sounds << sound;  // nur Namen, die `klangDatei` auch annimmt
+        if (!soundFile(sound).isEmpty()) sounds << sound;  // only names that `soundFile` accepts as well
     }
     return sounds;
 }
@@ -57,7 +57,7 @@ QStringList soundsIn(const QString& folder, const QString& prefix)
 
 QString kitFolder()
 {
-    // einmal aufgeloest und gemerkt
+    // resolved once and remembered
     static const QString kFolder = searchBelowLoop(QStringLiteral("kit"));
     return kFolder;
 }
@@ -80,10 +80,11 @@ QStringList librarySounds()
 
 QString soundFile(const QString& sound)
 {
-    if (isTone(sound) || isSympatheticSound(sound)) return {};  // ein gerechneter Ton hat keine Datei (31e-2: ein Fenster ebenso)
+    if (isTone(sound) || isSympatheticSound(sound)) return {};  // a computed tone has no file (31e-2: neither does a
+                                                                // window)
     if (isNoiseSound(sound))
     {
-        // S303 (GR2 a): die Geraeusche der Mechanik liegen in einem Unterordner — sie stehen in keiner Auswahl
+        // S303 (GR2 a): the noises of the mechanics are in a subfolder — they are in no selection
         const QString noise = noiseName(sound);
         if (noise.isEmpty() || libraryFolder().isEmpty()) return {};
         return QDir(libraryFolder()).filePath(QStringLiteral("noises/") + noise + QStringLiteral(".wav"));
@@ -102,7 +103,7 @@ QString soundFile(const QString& sound)
 
 Sounds loadSounds(const QStringList& names, IAudioEngine& engine, int rate, QStringList* report)
 {
-    // seit Stufe 29c dieselbe Arbeit wie im Hintergrund, hier auf dem rufenden Thread
+    // since stage 29c the same work as in the background, here on the calling thread
     ToneJob job(names, rate, [&engine](const QString& file, int r, double maxSeconds) {
         return engine.decodeStereo(file, r, maxSeconds);
     });

@@ -1,11 +1,11 @@
 /**
- * @file TempoZeile.cpp
- * @brief Loop: die Tempo-Zeile ohne Widget (Loop_Konzept §4q, SPT-5, TP1-3 a)
+ * @file TempoRow.cpp
+ * @brief Loop: the tempo row without a widget (Loop_Konzept §4q, SPT-5, TP1-3 a)
  */
 #include "loop/TempoRow.hpp"
 
 #include "loop/Loop.hpp"      // kBpmMin, kBpmMax
-#include "loop/TimeLane.hpp"  // kZeitspurPunkteMax
+#include "loop/TimeLane.hpp"  // kTimeLanePointsMax
 
 #include <algorithm>
 #include <iterator>
@@ -44,7 +44,7 @@ bool beginsTempoRamp(const std::vector<TempoPoint>& points, std::size_t i)
 int placeTempoPoint(std::vector<TempoPoint>& points, TempoPoint point)
 {
     if (point.position < 0.0) return -1;
-    // an einer Stelle mit Punkt: er nimmt dessen Tempo — an einem Sprung der zweite
+    // at a position with a point: that point takes the tempo — at a jump the second one
     const auto place =
         std::find_if(points.rbegin(), points.rend(), [&](const TempoPoint& p) { return p.position == point.position; });
     if (place != points.rend())
@@ -55,7 +55,7 @@ int placeTempoPoint(std::vector<TempoPoint>& points, TempoPoint point)
     if (static_cast<int>(points.size()) >= kTimeLanePointsMax) return -1;
     const auto after = std::upper_bound(points.begin(), points.end(), point,
                                          [](const TempoPoint& a, const TempoPoint& b) { return a.position < b.position; });
-    // mitten in einer Rampe: beide Teile behalten ihre Form (TP1-1 a)
+    // in the middle of a ramp: both parts keep their shape (TP1-1 a)
     if (after != points.begin() && after != points.end()) point.q = std::prev(after)->q;
     const auto fresh = points.insert(after, point);
     return static_cast<int>(fresh - points.begin());

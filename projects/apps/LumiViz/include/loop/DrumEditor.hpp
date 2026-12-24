@@ -1,35 +1,35 @@
 /**
  * @file DrumEditor.hpp
- * @brief Loop: der Drum-Editor — das Schritt-Raster einer Basis, als eigenes
- *        Fenster (docs/audio/Loop_Konzept.md §4d, Stufe 6b)
+ * @brief Loop: the drum editor — the step grid of a basis, as a window of
+ *        its own (docs/audio/Loop_Konzept.md §4d, stage 6b)
  *
- * Oeffnet sich ueber „Edit base" am Clip (Entscheid Patrik S108, L8 a: die
- * Aenderung gilt fuer alle Clips der Basis). **Kopf:** Basis und Zahl ihrer
- * Clips, Takte des Musters, „Play pattern", die Spitze der Summe (L6 a).
- * **Raster des ganzen Loops:** Schlaege je Takt, Schritte je Schlag, Swing.
- * **Spuren:** je Spur Stumm, Name, Klang, Lautstaerke, Panorama und ihre
- * Schritte; darunter die Lautstaerke je Schritt der angeklickten Spur.
+ * Opens through "Edit base" on the clip (decision Patrik S108, L8 a: the
+ * change applies to all clips of the basis). **Header:** basis and number of its
+ * clips, bars of the pattern, "Play pattern", the peak of the sum (L6 a).
+ * **Grid of the whole loop:** beats per bar, steps per beat, swing.
+ * **Tracks:** per track mute, name, sound, volume, pan and its steps;
+ * below them the volume per step of the clicked track.
  *
- * **Der Klang einer Spur** (Stufe 11c, Schritt 2; Entscheid K1 a, Skizze
- * gebilligt S115): die Auswahl nennt die Klaenge des **Kit**, die eigenen
- * Samples unter **My samples**, und darunter **Instrument...** (das Fenster
- * Instruments), **Sample file...** (mit der Frage aus S2 a) und **Record
- * sample...** (das Fenster Record sample). Spielt die Spur ein Instrument,
- * steht sein Titel in der Auswahl, und der Knopf **…** daneben oeffnet ein
- * kleines Feld mit **Note**, **Length**, **Play**, **Browse...** und **Edit
+ * **The sound of a track** (stage 11c, step 2; decision K1 a, sketch
+ * approved S115): the selection lists the sounds of the **Kit**, the user
+ * samples under **My samples**, and below them **Instrument...** (the window
+ * Instruments), **Sample file...** (with the question from S2 a) and **Record
+ * sample...** (the window Record sample). If the track plays an instrument,
+ * its title is in the selection, and the button **…** next to it opens a
+ * small panel with **Note**, **Length**, **Play**, **Browse...** and **Edit
  * instrument...**.
  *
- * Der Editor aendert den Loop nicht selbst: er meldet die neue Fassung mit
- * `bearbeitet`, das Loop-Panel fuehrt sie ueber Undo aus und gibt sie mit
- * `setLoop` zurueck.
+ * The editor does not change the loop itself: it reports the new version with
+ * `edited`, the loop panel carries it out through undo and hands it back with
+ * `setLoop`.
  */
 #pragma once
 
 #include "loop/Selection.hpp"
-#include "loop/Editing.hpp"  // ClipOrt
-#include "loop/DrumKit.hpp"  // KitOptionen
+#include "loop/Editing.hpp"  // ClipPlace
+#include "loop/DrumKit.hpp"  // KitOptions
 #include "loop/Loop.hpp"
-#include "UI/widgets/Achse.hpp"  // Mitlaufen
+#include "UI/widgets/Achse.hpp"  // FollowPlayhead
 
 #include <QPoint>
 #include <QPointer>
@@ -68,11 +68,10 @@ class GridRow;
 struct Instrument;
 struct Layer;
 
-/// Das Raster: je Spur eine Zeile Schritte, darunter die Lautstaerke je Schritt
-/// der angeklickten Spur. Ein Klick schaltet einen Schritt an (volle
-/// Lautstaerke) oder aus; mit gedrueckter Taste weitergezogen bekommen die
-/// ueberfahrenen Schritte derselben Spur denselben Zustand. In der unteren
-/// Zeile zieht man die Lautstaerke. Gemeldet wird beim Loslassen, einmal.
+/// The grid: one row of steps per track, below it the volume per step of the
+/// clicked track. A click switches a step on (full volume) or off; when dragging
+/// on with the button pressed, the steps of the same track passed over get the
+/// same state. In the bottom row the volume is dragged. Reported once, on release.
 class StepGrid : public QWidget
 {
     Q_OBJECT
@@ -84,113 +83,113 @@ public:
     [[nodiscard]] const Pattern& pattern() const { return m_pattern; }
     void setTrack(int track);
     [[nodiscard]] int track() const { return m_track; }
-    /// Die Abspielmarke: der Schritt im Muster (mit Bruchteil); unter null = keine.
+    /// The playback marker: the step in the pattern (with fraction); below zero = none.
     void setMarker(double step);
-    /// Weitere Stellen im Muster, an denen der Composer diesen Loop zugleich
-    /// spielt — die leiseren Clips, blasser (S130, Entscheid Patrik W8 a).
+    /// Further positions in the pattern at which the composer plays this loop at the
+    /// same time — the softer clips, paler (S130, decision Patrik W8 a).
     void setSecondaryMarkers(std::vector<double> steps);
     [[nodiscard]] const std::vector<double>& secondaryMarkers() const { return m_secondaryMarkers; }
 
-    // --- Mehrere Schritte zugleich (Stufe 13b, Skizze §4i) -------------------
-    // Markiert wird mit Shift+Ziehen (ein Bereich, auch ueber mehrere Spuren)
-    // und Ctrl+Klick (ein Schritt dazu oder heraus). Ein Klick in die Zeile
-    // der Takte setzt die Einfuegemarke. Alles Folgende loesen auch Tasten und
-    // das Menue des Rechtsklicks aus.
+    // --- Several steps at once (stage 13b, sketch §4i) -----------------------
+    // Marking works with Shift+drag (an area, also across several tracks) and
+    // Ctrl+click (add or remove one step). A click into the row of bars sets the
+    // insertion marker. Everything below is also triggered by keys and the
+    // right-click menu.
     [[nodiscard]] const std::vector<StepPlace>& marked() const { return m_markers; }
     [[nodiscard]] bool isMarked(int track, int step) const;
     void mark(const std::vector<StepPlace>& places);
     void toggleMark(int track, int step);
     void markAll();
-    /// Der Schritt, an dem Ctrl+V einfuegt (0 bis zur Laenge des Musters).
-    /// Gesetzt mit Shift+Klick in die Zeile der Takte (Entscheid Patrik B4 b, S124).
+    /// The step at which Ctrl+V inserts (0 to the length of the pattern).
+    /// Set with Shift+click into the row of bars (decision Patrik B4 b, S124).
     void setInsertMarker(int step);
     [[nodiscard]] int insertMarker() const { return m_insertMarker; }
-    /// Wo **Play pattern** beginnt und wohin ein Klick in die Zeile der Takte
-    /// springt, solange das Muster spielt (B4 b); 0 = der Anfang.
+    /// Where **Play pattern** starts and where a click into the row of bars jumps
+    /// while the pattern plays (B4 b); 0 = the start.
     void setPlayhead(int step);
     [[nodiscard]] int playhead() const { return m_playhead; }
     [[nodiscard]] bool hasCopy() const { return !m_copy.empty(); }
-    /// Die markierten Schritte merken. false = nichts markiert.
+    /// Remember the marked steps. false = nothing marked.
     bool copy();
-    /// Merken und leeren.
+    /// Remember and clear.
     bool cutOut();
-    /// Das Gemerkte an der Einfuegemarke einfuegen, in der Spur, in der die
-    /// kopierte Auswahl begann; die Marke rueckt um die eingefuegte Laenge
-    /// weiter. `ersetzen` (Entscheid Patrik S113, V1 a) schreibt auch die
-    /// leeren Schritte der Kopie; false legt nur dazu.
+    /// Insert what was remembered at the insertion marker, in the track in which the
+    /// copied selection started; the marker moves on by the inserted length.
+    /// `replace` (decision Patrik S113, V1 a) also writes the empty steps of the
+    /// copy; false only adds.
     bool paste(bool replace = true);
-    /// Dasselbe an einer bestimmten Stelle („Paste here"); die Marke bleibt.
+    /// The same at a given position ("Paste here"); the marker stays.
     bool insertAt(StepPlace target, bool replace = true);
-    /// Die markierten Schritte direkt hinter sich selbst noch einmal einfuegen.
+    /// Insert the marked steps once more directly after themselves.
     bool duplicate();
     bool clearMarked();
-    /// Die markierten versetzen; am Rand haelt die ganze Auswahl an (V3 a).
-    /// Mehrere Schritte hintereinander gehen von der Stelle aus, an der die
-    /// Auswahl beim ersten stand: was sie unterwegs ueberfaehrt, bleibt.
+    /// Shift the marked ones; at the edge the whole selection stops (V3 a).
+    /// Several steps in a row start from the position where the selection was at the
+    /// first one: what it passes over on the way stays.
     bool shift(int trackOffset, int stepOffset);
-    /// Die markierten in der Zeit im Kreis versetzen (Alt+Pfeil).
+    /// Shift the marked ones in time in a circle (Alt+arrow).
     bool rotate(int stepOffset);
-    /// Was beim letzten Einfuegen nicht gepasst hat; leer = alles.
+    /// What did not fit at the last insertion; empty = everything did.
     [[nodiscard]] const QString& message() const { return m_message; }
-    /// Der Haken „Right-click deletes" (Wunsch Patrik S113): an = der
-    /// Rechtsklick auf einen gesetzten Schritt schaltet ihn sofort aus; aus =
-    /// er oeffnet immer das Menue, in dem es dafuer einen Eintrag gibt.
+    /// The check box "Right-click deletes" (Patrik's request S113): on = the
+    /// right-click on a set step switches it off immediately; off = it always opens
+    /// the menu, which has an entry for that.
     void setRightClickDeletes(bool an) { m_rightClickDeletes = an; }
     [[nodiscard]] bool rightClickDeletes() const { return m_rightClickDeletes; }
-    /// Einen Schritt ausschalten (das Menue: „Clear this step"). false = er war aus.
+    /// Switch off a step (the menu: "Clear this step"). false = it was off.
     bool clearStep(StepPlace place);
 
-    // --- Zoom (Entscheid Patrik E-Z1 a, S135) — dieselben Gesten wie die Zeitachse (S102) --
-    // Ctrl+Rad zoomt die Zeit, Alt+Rad die Hoehe der Spuren, Ctrl+Alt+Rad beides, um die
-    // Stelle unter der Maus. Die Hoehe geht nicht unter 100 %: links stehen in jeder
-    // Spur Bedienelemente, die so hoch sind (von Claude gesetzt, S135). „Fit": das
-    // ganze Muster in der Breite, die Spuren in Normalhoehe — sie sind immer alle zu sehen.
+    // --- Zoom (decision Patrik E-Z1 a, S135) — the same gestures as the timeline (S102) --
+    // Ctrl+wheel zooms the time, Alt+wheel the height of the tracks, Ctrl+Alt+wheel both, around
+    // the position under the mouse. The height does not go below 100 %: on the left every track
+    // has controls that are this high (set by Claude, S135). "Fit": the whole pattern in
+    // the width, the tracks at normal height — they are always all visible.
     static constexpr double kStepWidthMin = 4.0;
     static constexpr double kStepWidthMax = 96.0;
     static constexpr int kRowPercentMin = 100;
     [[nodiscard]] int stepWidth() const { return static_cast<int>(m_stepWidth + 0.5); }
     [[nodiscard]] int rowHeight() const { return kRowHeight * m_rowPercent / 100; }
     [[nodiscard]] int rowPercent() const { return m_rowPercent; }
-    /// Die Zeit zoomen: `faktor` ueber 1 = hinein. `xFest` im Raster; die Stelle dort
-    /// meldet `gezoomt` vorher und nachher — das Fenster rollt so, dass sie stehen bleibt.
+    /// Zoom the time: `factor` above 1 = in. `fixedX` in the grid; the position there is
+    /// reported by `zoomed` before and after — the window scrolls so that it stays put.
     void zoomTime(double factor, int fixedX);
-    /// Die Hoehe der Spuren in Prozent (100 … `Achse::kHoeheMax`); meldet `hoeheGeaendert`.
+    /// The height of the tracks in percent (100 … `Axis::kPitchMax`); emits `heightChanged`.
     void setRowPercent(int percent);
-    /// **Fit:** das ganze Muster auf `sichtBreite`, die Spuren in Normalhoehe.
+    /// **Fit:** the whole pattern to `viewWidth`, the tracks at normal height.
     void fitTo(int viewWidth);
     [[nodiscard]] bool zoomChanged() const { return stepWidth() != kStepWidth || m_rowPercent != 100; }
 
-    // --- Geometrie (auch fuer Tests) ----------------------------------------
-    static constexpr int kHeaderHeight = 18;    ///< die Zeile mit den Takten
-    static constexpr int kRowHeight = 26;  ///< je Spur ohne Zoom — so hoch wie ihre Kopfzeile links
-    static constexpr int kGapHeight = 30;    ///< zwischen den Spuren und der Lautstaerke (links: „Add track")
-    static constexpr int kLoudnessHeight = 52;    ///< die Lautstaerke je Schritt
-    static constexpr int kStepWidth = 12;  ///< ohne Zoom
+    // --- Geometry (also for tests) ------------------------------------------
+    static constexpr int kHeaderHeight = 18;    ///< the row with the bars
+    static constexpr int kRowHeight = 26;  ///< per track without zoom — as high as its header row on the left
+    static constexpr int kGapHeight = 30;    ///< between the tracks and the volume (on the left: "Add track")
+    static constexpr int kLoudnessHeight = 52;    ///< the volume per step
+    static constexpr int kStepWidth = 12;  ///< without zoom
     static constexpr int kStepGap = 2;
-    static constexpr int kBeatGap = 5;    ///< zusaetzlich zwischen zwei Schlaegen
+    static constexpr int kBeatGap = 5;    ///< additionally between two beats
     [[nodiscard]] int xFromStep(int step) const;
-    /// Die Abspielmarke in Schritten des Musters; -1 = keine.
+    /// The playback marker in steps of the pattern; -1 = none.
     [[nodiscard]] double marker() const { return m_marker; }
-    /// Der Schritt unter `x`; -1 = keiner (eine Luecke, ausserhalb).
+    /// The step under `x`; -1 = none (a gap, outside).
     [[nodiscard]] int stepAt(int x) const;
     [[nodiscard]] int yFromTrack(int track) const { return kHeaderHeight + track * rowHeight(); }
-    /// Oberkante der Zeile mit der Lautstaerke je Schritt.
+    /// Top edge of the row with the volume per step.
     [[nodiscard]] int loudnessTop() const;
     [[nodiscard]] QSize sizeHint() const override;
     [[nodiscard]] QSize minimumSizeHint() const override { return sizeHint(); }
 
 Q_SIGNALS:
     void trackSelected(int track);
-    /// Die Schritte sind geaendert: das Muster danach und ein Wort fuer Undo.
+    /// The steps have changed: the pattern afterwards and a word for undo.
     void changed(const lumi::loop::Pattern& fresh, const QString& was);
-    /// Marken, Einfuegemarke oder Meldung haben sich geaendert.
+    /// Marks, insertion marker or message have changed.
     void selectionChanged();
-    /// Ein Klick in die Zeile der Takte hat die Abspielstelle gesetzt (B4 b).
+    /// A click into the row of bars has set the playhead (B4 b).
     void playheadSelected(int step);
-    /// E-Z1 a: die Zeit ist gezoomt — die Stelle unter der Maus lag bei `xVorher`
-    /// im Raster und liegt jetzt bei `xNachher`.
+    /// E-Z1 a: the time has been zoomed — the position under the mouse was at `xBefore`
+    /// in the grid and is now at `xAfter`.
     void zoomed(int xBefore, int xAfter);
-    /// E-Z1 a: die Spuren sind hoeher oder niedriger geworden.
+    /// E-Z1 a: the tracks have become higher or lower.
     void heightChanged();
 
 protected:
@@ -205,52 +204,52 @@ protected:
 private:
     [[nodiscard]] int steps() const;
     void paintAt(QPoint place);
-    /// Der Schritt, der `x` am naechsten liegt — auch in einer Luecke und am Rand.
+    /// The step nearest to `x` — also in a gap and at the edge.
     [[nodiscard]] int stepNear(int x) const;
-    /// Die Spur unter `y`, auf die vorhandenen begrenzt; -1 = es gibt keine.
+    /// The track under `y`, limited to the existing ones; -1 = there is none.
     [[nodiscard]] int trackNear(int y) const;
     void frameTo(QPoint place);
-    /// Eine eigene Aenderung uebernehmen: zeigen, melden, die Marken setzen.
+    /// Apply a change of our own: show, report, set the marks.
     void apply(const Pattern& fresh, const std::vector<StepPlace>& markers, const QString& was);
     bool moveMarked(int trackOffset, int stepOffset, bool wrapAround);
 
     Pattern m_pattern;
-    double m_stepWidth = kStepWidth;  ///< E-Z1 a: der Zoom der Zeit
-    int m_rowPercent = 100;                ///< E-Z1 a: der Zoom der Hoehe
-    int m_radRest = 0;  ///< was vom Mausrad noch keine ganze Raste ergab (Hoehen-Zoom)
-    /// Wie weit ein Schritt im Schnitt reicht (Breite, Luft, Anteil der Schlag-Luft).
+    double m_stepWidth = kStepWidth;  ///< E-Z1 a: the zoom of the time
+    int m_rowPercent = 100;                ///< E-Z1 a: the zoom of the height
+    int m_radRest = 0;  ///< what the mouse wheel has not yet turned into a full notch (height zoom)
+    /// How far a step reaches on average (width, spacing, share of the beat spacing).
     [[nodiscard]] double stepExtent() const;
     int m_beats = 4;
     int m_perBeat = 4;
     int m_track = -1;
     double m_marker = -1.0;
-    std::vector<double> m_secondaryMarkers;  ///< W8 a: die blasseren Marken
+    std::vector<double> m_secondaryMarkers;  ///< W8 a: the paler markers
 
-    /// Was die gedrueckte Maus gerade tut.
+    /// What the pressed mouse is currently doing.
     enum class Drag
     {
         None,
-        Set,   ///< Schritte anschalten
-        Delete, ///< Schritte ausschalten
-        Loudness,     ///< die Lautstaerke je Schritt ziehen
-        Frame,   ///< mit Shift: einen Bereich markieren
+        Set,   ///< switch steps on
+        Delete, ///< switch steps off
+        Loudness,     ///< drag the volume per step
+        Frame,   ///< with Shift: mark an area
     };
     Drag m_drag = Drag::None;
     int m_dragTrack = -1;
     Pattern m_beforeDrag;
 
     bool m_rightClickDeletes = false;
-    bool m_rightClickDeleted = false;  ///< der Rechtsklick hat eben einen Schritt geleert: kein Menue dazu
+    bool m_rightClickDeleted = false;  ///< the right-click has just cleared a step: no menu on top of that
     std::vector<StepPlace> m_markers;
-    std::vector<StepPlace> m_beforeFrame;  ///< die Marken beim Druck (mit Ctrl bleiben sie)
+    std::vector<StepPlace> m_beforeFrame;  ///< the marks at the press (with Ctrl they stay)
     StepPlace m_frameStart;
     int m_insertMarker = 0;
     int m_playhead = 0;  ///< B4 b
     StepCopy m_copy;
-    int m_copyTrack = 0;  ///< die Spur, in der die kopierte Auswahl begann
+    int m_copyTrack = 0;  ///< the track in which the copied selection started
     QString m_message;
-    // Mehrere Pfeiltasten hintereinander: gerechnet wird vom Stand beim ersten
-    // Druck, mit dem ganzen Versatz seither.
+    // Several arrow keys in a row: computed from the state at the first press,
+    // with the whole offset since then.
     Pattern m_moveBase;
     std::vector<StepPlace> m_movePlaces;
     Pattern m_moveResult;
@@ -268,263 +267,261 @@ class DrumEditor : public QWidget
 public:
     explicit DrumEditor(QWidget* parent = nullptr);
 
-    /// Diese Basis des Loops zeigen. false = es gibt sie nicht (oder sie ist
-    /// kein Drumkit) — der Editor bleibt, wie er war.
+    /// Show this basis of the loop. false = it does not exist (or it is not a
+    /// drum kit) — the editor stays as it was.
     bool showPattern(const Loop& loop, const QString& pattern);
-    /// Eine andere Fassung desselben Loops (nach einer Aenderung, nach Undo).
-    /// Heisst die Basis jetzt anders, folgt der Editor ihr; gibt es sie nicht
-    /// mehr, schliesst er sich.
+    /// A different version of the same loop (after a change, after undo).
+    /// If the basis now has a different name, the editor follows it; if it no
+    /// longer exists, the editor closes.
     void setLoop(const Loop& loop);
     [[nodiscard]] const QString& pattern() const { return m_pattern; }
     [[nodiscard]] const Loop& loop() const { return m_loop; }
     [[nodiscard]] StepGrid* grid() const { return m_grid; }
 
-    /// Die Klaenge des Kits fuer die Auswahl je Spur (`kit:<Name>`).
+    /// The sounds of the kit for the selection per track (`kit:<Name>`).
     void setKitSounds(const QStringList& sounds);
-    /// Spielt gerade dieses Muster allein — und wo steht es (Schritt im Muster)?
+    /// Is this pattern alone playing right now — and where is it (step in the pattern)?
     void setPlaying(bool isPlaying, double step);
-    /// Ein Satz am Ende der Kopfzeile: warum Play pattern gerade still ist (der Composer
-    /// hat den Ton, die Klaenge werden gerechnet — Stufe 29d). Leer = kein Hinweis.
+    /// A sentence at the end of the header row: why Play pattern is silent right now (the composer
+    /// has the audio, the sounds are being computed — stage 29d). Empty = no hint.
     void setHint(const QString& text);
-    /// Die Marke allein, ohne den Knopf Play pattern (S127, W1 a): das Arrangement
-    /// oder der Composer spielt dieses Muster gerade; -1 = keine. Mit `art` folgt
-    /// der Ausschnitt ihr (W3 a) — nicht, solange am Rollbalken gezogen wird.
-    /// `neben`: die Stellen der leiseren Clips desselben Loops im Composer,
-    /// blasser gezeichnet (S130, W8 a); der Ausschnitt folgt nur `schritt`.
+    /// The marker alone, without the button Play pattern (S127, W1 a): the arrangement
+    /// or the composer is playing this pattern right now; -1 = none. With `art` the
+    /// visible part follows it (W3 a) — not while the scroll bar is being dragged.
+    /// `beside`: the positions of the softer clips of the same loop in the composer,
+    /// drawn paler (S130, W8 a); the visible part only follows `step`.
     void showMarker(double step, lumi::ui::Achse::Mitlaufen art, std::vector<double> beside = {});
-    /// Wo das Raster gerade steht (der Rollbalken), in Pixeln — fuer Tests.
+    /// Where the grid currently is (the scroll bar), in pixels — for tests.
     [[nodiscard]] int rollX() const;
-    /// Die Spitze der Summe, solange etwas spielt; unter null = keine Anzeige.
+    /// The peak of the sum while something plays; below zero = no display.
     void setPeak(double peak);
 
-    // --- was die Bedienelemente ausloesen (auch fuer Tests) -----------------
+    // --- What the controls trigger (also for tests) -------------------------
     void setBars(int bars);
-    /// Der Swing offset des Musters (Stufe 15a, RS1-1 a) — Raster und Swing des Loops
-    /// stellt das Loop-Panel ein (RS1 a).
+    /// The swing offset of the pattern (stage 15a, RS1-1 a) — grid and swing of the loop
+    /// are set by the loop panel (RS1 a).
     void setSwingOffset(double offset);
     void addTrack();
     void deleteTrack(int track);
     void renameTrack(int track, const QString& name);
-    /// Die Spur an einen anderen Platz legen (S127, Entscheid Patrik 7b a) — auch
-    /// durch Ziehen am Namen oder Rechtsklick „Move track up/down". Schritte,
-    /// Klang und Auswahl gehen mit; ein Undo-Schritt.
+    /// Move the track to another place (S127, decision Patrik 7b a) — also by
+    /// dragging the name or right-click "Move track up/down". Steps, sound and
+    /// selection go along; one undo step.
     void moveTrack(int from, int to);
-    /// Die Zeile einer Spur (Name, Klang, Regler); nullptr = gibt es nicht. Fuer Tests.
+    /// The row of a track (name, sound, controls); nullptr = does not exist. For tests.
     [[nodiscard]] QWidget* trackRow(int track) const;
-    /// Die Spur, die gerade am Namen gezogen wird, und wo sie landete (-1 = keine).
+    /// The track currently being dragged by its name, and where it would land (-1 = none).
     [[nodiscard]] int draggedTrack() const { return m_trackDrag; }
     [[nodiscard]] int trackTarget() const { return m_trackTarget; }
-    /// Die Spur spielt diesen Klang: `kit:<Name>`, `user:<name>` oder der Pfad
-    /// einer Tondatei. Spielte sie ein Instrument, spielt sie es danach nicht
-    /// mehr — Note und Length stehen wieder auf ihrer Vorgabe.
+    /// The track plays this sound: `kit:<Name>`, `user:<name>` or the path of an
+    /// audio file. If it played an instrument, it no longer does afterwards —
+    /// Note and Length are back at their default.
     void setSound(int track, const QString& sound);
     void setLoudness(int track, double loudness);
     void setPan(int track, double pan);
     void setMuted(int track, bool muted);
 
-    // --- der Klang einer Spur: Instrument, Datei, Aufnahme (Stufe 11c, Schritt 2) ---
-    /// Die Spur spielt dieses Instrument (genannt wie in einem Muster). Spielte
-    /// sie bisher keins, steht die Note nach seiner Art (Bass und Drums C2,
-    /// sonst C4) und Length auf 250 ms (K2 a); spielte sie schon eins, bleiben
-    /// beide. Der Klang der Spur bleibt daneben stehen.
+    // --- The sound of a track: instrument, file, recording (stage 11c, step 2) ------
+    /// The track plays this instrument (referred to as in a pattern). If it did not play
+    /// one so far, the note is set by its kind (bass and drums C2, otherwise C4) and
+    /// Length to 250 ms (K2 a); if it already played one, both stay. The sound of the
+    /// track stays stored alongside.
     void setTrackInstrument(int track, const QString& soundRef);
-    /// **Note** und **Length** einer Instrument-Spur; bei einer anderen Spur geschieht nichts.
+    /// **Note** and **Length** of an instrument track; for another track nothing happens.
     void setNote(int track, int height);
     void setDuration(int track, int ms);
-    /// Eine gewaehlte Tondatei nehmen (Entscheid S2 a): zu den eigenen Samples
-    /// kopiert (`user:<name>`) oder am Ort gelassen (ihr Pfad). false = die
-    /// Kopie gelang nicht.
+    /// Take a selected audio file (decision S2 a): copied to the user samples
+    /// (`user:<name>`) or left in place (its path). false = the copy failed.
     bool takeSampleFile(int track, const QString& filePath, bool copy);
-    /// **Play** im Feld hinter „…": einen Schlag der Spur anspielen
-    /// (`spurTonVerlangt`). false = die Spur spielt kein Instrument.
+    /// **Play** in the panel behind "…": audition one hit of the track
+    /// (`trackToneRequested`). false = the track does not play an instrument.
     bool playTrack(int track);
-    /// **Instrument...** und **Browse...**: das Fenster Instruments fuer diese
-    /// Spur oeffnen (es entsteht beim ersten Mal); **Use** dort setzt das
-    /// Instrument in die Spur. `zeigen` false fuellt es nur (fuer Tests).
-    /// false = die Spur gibt es nicht.
+    /// **Instrument...** and **Browse...**: open the window Instruments for this
+    /// track (it is created the first time); **Use** there puts the instrument into
+    /// the track. `showWindow` false only fills it (for tests).
+    /// false = the track does not exist.
     bool openPalette(int track, bool showWindow = true);
-    /// Das Fenster; nullptr, solange es noch nie geoeffnet wurde.
+    /// The window; nullptr as long as it has never been opened.
     [[nodiscard]] InstrumentPalette* palette() const;
-    /// **Edit instrument...**: den Creator mit dem Instrument der Spur oeffnen.
-    /// Speichert er, nennt die Spur danach, was er gespeichert hat. false =
-    /// die Spur spielt kein Instrument, oder es laesst sich nicht finden.
+    /// **Edit instrument...**: open the creator with the instrument of the track.
+    /// If it saves, the track refers to what it saved afterwards. false = the
+    /// track does not play an instrument, or it cannot be found.
     bool openCreator(int track, bool showWindow = true);
     [[nodiscard]] InstrumentCreator* creator() const;
-    /// **Edit sound...** (Stufe 11c, Schritt 3; Entscheid K1 a): aus dem, was
-    /// die Spur spielt, ein Instrument machen und im Creator oeffnen. Ein
-    /// Klang des Kits, ein eigenes Sample oder eine Tondatei wird ein neues
-    /// Instrument der Art Drums mit einer Sample-Schicht (`instrumentAusKlang`)
-    /// — am Loop aendert sich nichts, bis der Creator speichert: dann spielt
-    /// die Spur das Instrument, die Note auf dem Root note der Schicht, Length
-    /// so lang wie die Aufnahme (K2 a). Spielt die Spur schon ein Instrument,
-    /// ist es dasselbe wie Edit instrument.... false = die Spur spielt nichts.
+    /// **Edit sound...** (stage 11c, step 3; decision K1 a): turn what the track
+    /// plays into an instrument and open it in the creator. A kit sound, a user
+    /// sample or an audio file becomes a new instrument of the kind Drums with one
+    /// sample layer (`instrumentFromSound`) — nothing changes in the loop until the
+    /// creator saves: then the track plays the instrument, the note at the Root note
+    /// of the layer, Length as long as the recording (K2 a). If the track already
+    /// plays an instrument, it is the same as Edit instrument.... false = the track
+    /// plays nothing.
     bool editSound(int track, bool showWindow = true);
-    /// Das Instrument, das „Edit sound..." aus einem Klang macht: eine
-    /// Sample-Schicht, die die Aufnahme bei C4 spielt, wie sie ist.
+    /// The instrument that "Edit sound..." makes from a sound: one sample
+    /// layer that plays the recording at C4 as it is.
     [[nodiscard]] static Instrument instrumentFromSound(const QString& sound);
-    /// Wer die Audio-Engine nennt, ueber die „Record sample" aufnimmt — hier
-    /// und im Creator.
+    /// Who provides the audio engine that "Record sample" records with — here
+    /// and in the creator.
     void setEngineProvider(std::function<IAudioEngine*()> provider);
-    /// **Record sample...**: das Fenster oeffnen (von vorn); was dort mit Save
-    /// and use gespeichert wird, ist danach der Klang der Spur. false = die
-    /// Spur gibt es nicht.
+    /// **Record sample...**: open the window (from scratch); what is saved there with
+    /// Save and use is the sound of the track afterwards. false = the track does not
+    /// exist.
     bool openRecording(int track, bool showWindow = true);
     [[nodiscard]] RecordingWindow* recordingWindow() const;
-    /// Der Knopf **…** einer Instrument-Spur: das Feld mit Note, Length, Play,
-    /// Browse..., Edit instrument.... false = die Spur spielt kein Instrument.
+    /// The button **…** of an instrument track: the panel with Note, Length, Play,
+    /// Browse..., Edit instrument.... false = the track does not play an instrument.
     bool openDetail(int track, bool showWindow = true);
-    /// Das Feld; nullptr, solange es noch nie geoeffnet wurde.
+    /// The panel; nullptr as long as it has never been opened.
     [[nodiscard]] QWidget* detail() const { return m_detail; }
-    /// Die Spur, fuer die das Feld gerade gilt; -1 = keine.
+    /// The track the panel currently applies to; -1 = none.
     [[nodiscard]] int detailTrack() const { return m_detailTrack; }
-    /// Was die Auswahl „Sound" einer Spur anbietet, von oben nach unten: je
-    /// Klang seine Nennung, die Ueberschriften als `[Kit]`, `[My samples]`,
-    /// die drei Wege darunter bei ihrem Text; das Instrument einer Spur als
-    /// `instrument:<Nennung>`. Trennlinien fehlen.
+    /// What the selection "Sound" of a track offers, from top to bottom: per sound
+    /// its ref, the headings as `[Kit]`, `[My samples]`, the three ways below them
+    /// by their text; the instrument of a track as `instrument:<Ref>`.
+    /// Separators are left out.
     [[nodiscard]] QStringList soundLines(int track) const;
 
-    // --- Kits (Stufe 21b; Entscheide K1 a bis K5 a, Skizze gezeigt S123) -----
-    // Im Kopf der Knopf **Kit: <Titel> ▾** (nach einer Aenderung von Hand mit
-    // „(changed)", K4 a); sein Menue: Built-in kits, My kits, Save as kit...,
-    // Edit kits... (das Fenster Kits, Stufe 21c). Darunter zwei Haken (K10 a, S124),
-    // die das Programm merkt: Add all roles of the kit, Remove empty tracks the
-    // kit doesn't have. Eine Spur, deren Rolle das Kit nicht hat, traegt im
-    // Etikett ein * in der Hinweisfarbe; eine Zeile unter dem Raster sagt, was es
-    // heisst (K11 a). Je Spur das Etikett **Role**: ein
-    // Klick waehlt die Rolle; eine geratene steht in Klammern, eine, die das
-    // Kit nicht hat, durchgestrichen (K2 a). **Add track** bietet die Rollen
-    // des Kits an, die keine Spur hat.
+    // --- Kits (stage 21b; decisions K1 a to K5 a, sketch shown S123) ---------
+    // In the header the button **Kit: <Titel> ▾** (after a manual change with
+    // "(changed)", K4 a); its menu: Built-in kits, My kits, Save as kit...,
+    // Edit kits... (the window Kits, stage 21c). Below them two check boxes (K10 a, S124)
+    // that the program remembers: Add all roles of the kit, Remove empty tracks the
+    // kit doesn't have. A track whose role the kit does not have carries a * in the
+    // hint color in its label; a line below the grid says what it means (K11 a). Per
+    // track the label **Role**: a click selects the role; a guessed one is in
+    // parentheses, one the kit does not have is struck through (K2 a). **Add track**
+    // offers the roles of the kit that no track has.
 
-    /// Das Kit anwenden (`wendeKitAn`, DrumKit.hpp): jede Spur bekommt den Klang
-    /// ihrer Rolle, die Schritte bleiben; mit den Haken (`kitOptionen`) kommen
-    /// fehlende Rollen dazu und leere fremde Spuren fallen weg — ein Schritt
-    /// fuer Undo. false = kein Kit dieses Namens.
+    /// Apply the kit (`applyKit`, DrumKit.hpp): every track gets the sound of its
+    /// role, the steps stay; with the check boxes (`kitOptions`) missing roles are
+    /// added and empty foreign tracks are dropped — one undo step.
+    /// false = no kit with this name.
     bool applyKit(const QString& soundRef);
-    /// Die Rolle einer Spur setzen; leer = keine. Eine ungueltige wird nicht gesetzt.
+    /// Set the role of a track; empty = none. An invalid one is not set.
     void setRole(int track, const QString& role);
-    /// Eine Spur fuer eine Rolle des Kits anlegen, mit dessen Klang und leeren
-    /// Schritten (Add track, K2 a). -1 = das Muster nennt kein Kit, oder es hat die Rolle nicht.
+    /// Create a track for a role of the kit, with its sound and empty steps
+    /// (Add track, K2 a). -1 = the pattern refers to no kit, or the kit does not have the role.
     int trackFromKit(const QString& role);
-    /// **Save as kit...**: die Spuren als eigenes Kit mit diesem Titel speichern
-    /// (`kitAusMuster`); danach nennt das Muster es. Leer = nicht gespeichert
-    /// (kein gueltiger Name, oder vergeben und `ueberschreiben` aus); sonst die Nennung.
+    /// **Save as kit...**: save the tracks as a user kit with this title
+    /// (`kitFromPattern`); afterwards the pattern refers to it. Empty = not saved
+    /// (not a valid name, or taken and `overwrite` off); otherwise the ref.
     QString saveAsKit(const QString& title, bool overwrite = false);
-    /// Was der Knopf Kit zeigt.
+    /// What the button Kit shows.
     [[nodiscard]] QString kitText() const;
-    /// Die Rollen des Kits, die keine Spur hat (die Eintraege oben in Add track).
+    /// The roles of the kit that no track has (the entries at the top of Add track).
     [[nodiscard]] QStringList missingRoles() const;
-    /// Das Etikett Role einer Spur, wie es dasteht.
+    /// The label Role of a track as it is displayed.
     [[nodiscard]] QString roleLabel(int track) const;
-    /// Steht das Etikett durchgestrichen (die Rolle fehlt im Kit)?
+    /// Is the label struck through (the role is missing in the kit)?
     [[nodiscard]] bool roleMissingInKit(int track) const;
-    /// Das Menue des Knopfs Kit von oben nach unten: Ueberschriften als
-    /// `[Built-in kits]`, `[My kits]`, je Kit seine Nennung (das gewaehlte mit
-    /// `*` davor), dann die Eintraege bei ihrem Text.
+    /// The menu of the button Kit from top to bottom: headings as
+    /// `[Built-in kits]`, `[My kits]`, per kit its ref (the selected one with
+    /// `*` in front), then the entries by their text.
     [[nodiscard]] QStringList kitLines() const;
-    /// Was der letzte Kitwechsel getan hat (die Zeile unter dem Kopf); leer = keiner.
+    /// What the last kit change did (the line below the header); empty = none.
     [[nodiscard]] QString kitMessage() const;
-    /// Die beiden Haken im Menue (K10 a); das Programm merkt sie, beide sind zuerst an.
+    /// The two check boxes in the menu (K10 a); the program remembers them, both are initially on.
     [[nodiscard]] static KitOptions kitOptions();
     static void setKitOptions(const KitOptions& options);
-    /// Die Zeile unter dem Raster, die das * erklaert; leer = keine Spur ohne Gegenstueck im Kit.
+    /// The line below the grid that explains the *; empty = no track without a counterpart in the kit.
     [[nodiscard]] QString foreignLine() const;
-    // --- Groesse und Lage (S125, Offene_Punkte §6 Loop) ---------------------
-    /// Das Fenster merkt Groesse und Lage beim Verstecken und stellt sie beim
-    /// Bauen wieder her. Die Test-Exe schaltet das ab (sonst hinge der Ausgang
-    /// der Tests an dem, was im Programm zuletzt stand).
+    // --- Size and placement (S125, Offene_Punkte §6 Loop) -------------------
+    /// The window remembers size and placement when hidden and restores them when
+    /// built. The test exe turns this off (otherwise the outcome of the tests would
+    /// depend on what was last set in the program).
     static void setGeometryRemembered(bool an);
-    /// Groesse und Lage jetzt merken (das Verstecken ruft es; fuer Tests).
+    /// Remember size and placement now (called on hiding; for tests).
     void rememberGeometry() const;
 
-    // --- Effekte beim Abspielen (Entscheid Patrik E1 a, S124) ------------------
-    // Play pattern spielt mit den Effekten des Bezugsclips: der im Loop
-    // markierte, wenn er dieses Muster spielt, sonst der erste der Basis. Der
-    // Knopf **FX** im Kopf schaltet dessen Reihe an oder aus — derselbe Schalter
-    // wie im Loop (die Marke „fx" steht dann matt).
-    /// Welcher Clip im Loop markiert ist (das Panel sagt es); leer = keiner.
+    // --- Effects during playback (decision Patrik E1 a, S124) -----------------
+    // Play pattern plays with the effects of the reference clip: the one marked in the
+    // loop if it plays this pattern, otherwise the first one of the basis. The button
+    // **FX** in the header switches its chain on or off — the same switch as in the
+    // loop (the marker "fx" is dimmed then).
+    /// Which clip is marked in the loop (the panel says so); empty = none.
     void setMarkedClip(std::optional<ClipPlace> place);
-    /// Der Clip, dessen Effekte gelten; leer = die Basis hat keinen Clip.
+    /// The clip whose effects apply; empty = the basis has no clip.
     [[nodiscard]] std::optional<ClipPlace> referenceClip() const;
-    /// Der Knopf FX: den Schalter des Bezugsclips setzen (ein Schritt fuer Undo).
-    /// false = kein Bezugsclip, oder er stand schon so.
+    /// The button FX: set the switch of the reference clip (one undo step).
+    /// false = no reference clip, or it was already set that way.
     bool setEffectsOn(bool an);
-    /// **Edit kits...** (Stufe 21c, K7 a): das Fenster Kits oeffnen, auf dem Kit
-    /// des Musters (sonst dem ersten). `zeigen` false fuellt es nur (fuer Tests).
+    /// **Edit kits...** (stage 21c, K7 a): open the window Kits, on the kit of the
+    /// pattern (otherwise the first one). `showWindow` false only fills it (for tests).
     void openKits(bool showWindow = true);
-    /// Das Fenster; nullptr, solange es noch nie geoeffnet wurde.
+    /// The window; nullptr as long as it has never been opened.
     [[nodiscard]] KitWindow* kitWindow() const;
-    /// Das Menue des Rechtsklicks auf eine Spur (Edit sound, Rename track..., Remove
-    /// track); oeffentlich fuer Tests (S125), gezeigt ueber `lumi::ui::zeigeMenue`.
+    /// The right-click menu of a track (Edit sound, Rename track..., Remove
+    /// track); public for tests (S125), shown through `lumi::ui::showMenu`.
     void trackMenu(int track, QPoint place);
-    /// Nach einem Import (S125): die Spuren mit ihrer Auswahl Sound, das Fenster
-    /// Instruments und die Liste im Fenster Kits neu lesen.
+    /// After an import (S125): read the tracks with their Sound selection, the window
+    /// Instruments and the list in the window Kits again.
     void rereadOwn();
 
 Q_SIGNALS:
-    /// Eine Aenderung ist fertig: die neue Fassung des Loops und ein Wort fuer Undo.
+    /// A change is complete: the new version of the loop and a word for undo.
     void edited(const lumi::loop::Loop& fresh, const QString& was);
-    /// „Play pattern" / „Stop": dieses Muster allein spielen, oder anhalten.
+    /// "Play pattern" / "Stop": play this pattern alone, or stop.
     void playRequested(bool play);
-    /// Einen Schlag dieser Spur des Musters anspielen (Play im Feld hinter „…").
+    /// Audition one hit of this track of the pattern (Play in the panel behind "…").
     void trackToneRequested(const QString& pattern, int track);
-    /// Ein Klick in die Zeile der Takte (B4 b): spielt das Muster allein, springt es dorthin.
+    /// A click into the row of bars (B4 b): if the pattern plays alone, it jumps there.
     void playheadSelected(int step);
-    /// Creator und Fenster Instruments wollen einen Ton eines Instruments hoeren.
+    /// The creator and the window Instruments want to hear a tone of an instrument.
     void instrumentToneRequested(const QString& soundRef, int height);
-    /// Der Creator spielt an (seit Stufe 24d mit den Noten nach *Play as*):
-    /// `klingtMs` > 0 von „Repeat note" — so lang darf es klingen.
+    /// The creator auditions (since stage 24d with the notes according to *Play as*):
+    /// `soundingMs` > 0 from "Repeat note" — how long it may sound.
     void instrumentPreviewRequested(const QString& soundRef, const Pattern& notes, int soundingMs);
-    /// Eine Datei, die ein Klang nennt, ist neu geschrieben (ein Instrument im
-    /// Creator, eine Aufnahme unter demselben Namen): wer spielt, laedt neu.
+    /// A file that a sound refers to has been rewritten (an instrument in the
+    /// creator, a recording under the same name): whoever plays loads it again.
     void soundsChanged();
-    /// Der Creator braucht die Daten einer Aufnahme: dekodieren und merken, noch im Signal.
+    /// The creator needs the data of a recording: decode and remember, while still in the signal.
     void sampleRequested(const QString& soundRef);
-    /// Das Fenster Instruments bittet um Undo (false) oder Redo (true).
+    /// The window Instruments asks for undo (false) or redo (true).
     void undoRequested(bool repeat);
-    /// Das Fenster Kits will Schlaege hoeren: je Spur einen, einen Schlag nach dem anderen.
+    /// The window Kits wants to hear hits: one per track, one beat after another.
     void kitAuditionRequested(const std::vector<lumi::loop::Track>& tracks);
 
 protected:
-    /// Ein Klick in die Kopfzeile einer Spur waehlt sie.
+    /// A click into the header row of a track selects it.
     bool eventFilter(QObject* object, QEvent* event) override;
     void hideEvent(QHideEvent* event) override;
-    /// Esc bricht das Ziehen einer Spur ab.
+    /// Esc cancels the dragging of a track.
     void keyPressEvent(QKeyEvent* event) override;
 
 private:
-    /// Die Bedienelemente einer Spur, links neben ihrer Zeile im Raster.
+    /// The controls of a track, to the left of its row in the grid.
     struct TrackRow
     {
         QWidget* series = nullptr;
         QToolButton* muted = nullptr;
         QLabel* name = nullptr;
-        QToolButton* role = nullptr;  ///< das Etikett Role (Stufe 21b)
+        QToolButton* role = nullptr;  ///< the label Role (stage 21b)
         SoundSelection* sound = nullptr;
-        QToolButton* more = nullptr;  ///< „…": nur an einer Instrument-Spur zu sehen
+        QToolButton* more = nullptr;  ///< "…": visible only on an instrument track
         QSlider* loudness = nullptr;
         QSlider* pan = nullptr;
     };
     void setupUI();
-    /// Kopf, Raster und Spuren aus `m_loop` neu fuellen.
+    /// Fill header, grid and tracks from `m_loop` again.
     void showAll();
     void buildTracks(const Pattern& pattern);
-    /// E-Z1 a: die Kopfzeilen der Spuren so hoch wie die Spuren im Raster, die Flaeche darum mit.
+    /// E-Z1 a: the header rows of the tracks as high as the tracks in the grid, and the area around them too.
     void fitTrackHeight();
-    /// Was in der Auswahl gewaehlt wurde: ein Klang — oder einer der drei Wege darunter.
+    /// What was chosen in the selection: a sound — or one of the three ways below.
     void soundSelected(int track, const QString& choice);
     void askForSampleFile(int track);
     void selectTrack(int track);
-    /// Das Feld hinter „…" aus der Spur fuellen; spielt sie kein Instrument mehr, schliesst es.
+    /// Fill the panel behind "…" from the track; if it no longer plays an instrument, it closes.
     void showDetail();
     [[nodiscard]] const Pattern* basis() const { return m_loop.findPattern(m_pattern); }
-    /// Die Spur des gezeigten Musters; nullptr = es gibt sie nicht.
+    /// The track of the pattern shown; nullptr = it does not exist.
     [[nodiscard]] const Track* trackAt(int track) const;
-    /// Eine Spur aendern und die neue Fassung melden. false = es gibt sie
-    /// nicht, oder es hat sich nichts geaendert.
+    /// Change a track and report the new version. false = it does not
+    /// exist, or nothing has changed.
     bool changeTrack(int track, const QString& was, const std::function<void(Track&)>& tu);
 
-    /// Das Ziehen einer Spur am Namen (7b a): das Ziel unter der Maus bestimmen
-    /// und den Strich setzen; `ende` = losgelassen (verschieben) oder abgebrochen.
+    /// Dragging a track by its name (7b a): determine the target under the mouse
+    /// and set the line; `end` = released (move) or cancelled.
     void dragTrackTo(QPoint global);
     void finishTrackDrag(bool applyMove);
 
@@ -532,38 +529,38 @@ private:
     QString m_pattern;
     QStringList m_kitSounds;
     bool m_playing = false;
-    int m_trackDrag = -1;            ///< die Spur, die am Namen gezogen wird (7b)
-    int m_trackTarget = -1;           ///< der Platz, auf den sie fiele
-    QPoint m_trackDragStart;         ///< wo gedrueckt wurde (global)
-    QWidget* m_trackDropLine = nullptr;  ///< der Strich, der zeigt, wo sie landet
+    int m_trackDrag = -1;            ///< the track being dragged by its name (7b)
+    int m_trackTarget = -1;           ///< the index at which it would land
+    QPoint m_trackDragStart;         ///< where the press happened (global)
+    QWidget* m_trackDropLine = nullptr;  ///< the line that shows where it lands
     std::function<IAudioEngine*()> m_engineProvider;
     QPointer<InstrumentPalette> m_palette;
     QPointer<InstrumentCreator> m_creator;
     QPointer<RecordingWindow> m_recording;
     QPointer<KitWindow> m_kits;
-    int m_paletteTrack = -1;   ///< fuer diese Spur waehlt das Fenster Instruments; -1 = keine
-    int m_creatorTrack = -1;   ///< das Instrument dieser Spur ist im Creator offen
-    /// „Edit sound..." hat fuer diese Spur ein neues Instrument geoeffnet: beim
-    /// ersten Save wird sie zur Instrument-Spur — wenn sie dann noch
-    /// `m_wandelKlang` spielt. -1 = nichts steht aus.
+    int m_paletteTrack = -1;   ///< the window Instruments selects for this track; -1 = none
+    int m_creatorTrack = -1;   ///< the instrument of this track is open in the creator
+    /// "Edit sound..." has opened a new instrument for this track: with the first
+    /// Save it becomes an instrument track — if it still plays
+    /// `m_convertSound` then. -1 = nothing is pending.
     int m_convertTrack = -1;
     QString m_convertSound;
-    /// Den Creator anlegen, wenn es ihn noch nicht gibt.
+    /// Create the creator if it does not exist yet.
     void setUpCreator();
-    /// So lang ist die Aufnahme einer Sample-Schicht ab Sample start, in den Grenzen von Length.
+    /// The length of the recording of a sample layer from Sample start, within the limits of Length.
     [[nodiscard]] int recordingMs(const Layer& layer);
-    int m_recordingTrack = -1;  ///< fuer diese Spur nimmt „Record sample" auf
-    QWidget* m_detail = nullptr;  ///< das Feld hinter „…"
+    int m_recordingTrack = -1;  ///< "Record sample" records for this track
+    QWidget* m_detail = nullptr;  ///< the panel behind "…"
     int m_detailTrack = -1;
     QComboBox* m_detailNote = nullptr;
     QSpinBox* m_detailDuration = nullptr;
     QLabel* m_detailTitle = nullptr;
 
-    // --- Kits (Stufe 21b)
+    // --- Kits (stage 21b)
     QPushButton* m_kitButton = nullptr;
     QLabel* m_kitLine = nullptr;
     QString m_kitMessage;
-    /// Das Kit, das das gezeigte Muster nennt. false = keines, oder es fehlt.
+    /// The kit the pattern shown refers to. false = none, or it is missing.
     bool currentKit(DrumKit& kit) const;
     void showKit();
     void fillKitMenu(QMenu* menu);
@@ -576,18 +573,18 @@ private:
     QPushButton* m_play = nullptr;
     QLabel* m_peak = nullptr;
     QLabel* m_hint = nullptr;
-    GridRow* m_gridRow = nullptr;  ///< Raster des Loops und Swing offset (Stufe 15a)
+    GridRow* m_gridRow = nullptr;  ///< grid of the loop and swing offset (stage 15a)
     QVBoxLayout* m_trackColumn = nullptr;
     std::vector<TrackRow> m_tracks;
     QPushButton* m_newTrack = nullptr;
     QLabel* m_loudnessName = nullptr;
-    QLabel* m_emptyHint = nullptr;  ///< steht da, solange das Muster keine Spur hat
+    QLabel* m_emptyHint = nullptr;  ///< shown as long as the pattern has no track
     QLabel* m_foreignLine = nullptr;   ///< „* not in the kit …" (K11 a)
-    QLabel* m_selectionLine = nullptr; ///< wie man markiert — oder was markiert ist und was die Tasten tun
+    QLabel* m_selectionLine = nullptr; ///< how to mark — or what is marked and what the keys do
     QCheckBox* m_rightClickDeletes = nullptr;  ///< „Right-click deletes"
     QCheckBox* m_repeat = nullptr;    ///< „Repeat when lengthening" (B2 a)
-    std::optional<ClipPlace> m_marked;  ///< E1 a: der im Loop markierte Clip
-    QPushButton* m_fx = nullptr;         ///< E1 a: der Knopf FX
+    std::optional<ClipPlace> m_marked;  ///< E1 a: the clip marked in the loop
+    QPushButton* m_fx = nullptr;         ///< E1 a: the button FX
     void showFx();
     void showSelection();
     QScrollArea* m_scrollArea = nullptr;

@@ -1,13 +1,13 @@
 /**
- * @file Pegel.cpp
- * @brief Loop: die Standardprobe und ihre Messung (Loop_Konzept §4n, Stufe 27b)
+ * @file Level.cpp
+ * @brief Loop: the standard probe and its measurement (Loop_Konzept §4n, stage 27b)
  */
 
 #include "loop/Level.hpp"
 
-#include "loop/Freeze.hpp"  // kKlangfassung
+#include "loop/Freeze.hpp"  // kSoundRevision
 #include "loop/Sample.hpp"
-#include "loop/ToneCache.hpp"  // instrumentAbdruck
+#include "loop/ToneCache.hpp"  // instrumentFingerprint
 
 #include <QByteArray>
 
@@ -25,7 +25,7 @@ namespace
 
 constexpr int kSteps[] = {0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24};
 constexpr int kChord[] = {0, 4, 7, 12};
-constexpr int kBars = 4;  // drei Takte Probe, einer Ausklang
+constexpr int kBars = 4;  // three bars of probe, one of release tail
 
 }  // namespace
 
@@ -61,7 +61,7 @@ std::vector<float> computeStandardProbe(const Instrument& instrument, int rate)
     const InstrumentInfo info = infoOf(instrument);
     const InstrumentLookup infoByName = [info](const QString&) { return info; };
     const Procedure procedure = plane(probe, rate, infoByName);
-    // das Instrument, wie es gerade ist (auch ungespeichert): ohne den Tonspeicher gerechnet
+    // the instrument as it is right now (also unsaved): computed without the tone cache
     Sounds sounds;
     sounds.reserve(static_cast<std::size_t>(procedure.soundNames.size()));
     for (const QString& soundName : procedure.soundNames)
@@ -100,7 +100,7 @@ std::optional<double> distanceToReference(const Instrument& instrument, int rate
 namespace
 {
 
-// IP1 a: die gemerkten Abstaende, fuer das ganze Programm
+// IP1 a: the remembered distances, for the whole program
 std::mutex& distanceMutex()
 {
     static std::mutex lockIcon;
@@ -144,7 +144,7 @@ std::optional<double> rememberedDistanceToReference(const Instrument& instrument
         const auto place = rememberedDistances().find(key);
         if (place != rememberedDistances().end()) return place->second;
     }
-    // ausserhalb der Sperre gemessen: zwei Threads koennen dasselbe messen, das Ergebnis ist gleich
+    // measured outside the lock: two threads may measure the same thing, the result is the same
     const std::optional<double> distance = distanceToReference(instrument, rate);
     ++distanceMeasurements();
     const std::lock_guard<std::mutex> hold(distanceMutex());
@@ -187,7 +187,7 @@ std::vector<float> computeDrumProbe(const Sound& strike, int rate)
     Pattern m;
     m.name = QStringLiteral("Probe");
     m.art = PatternKind::Drumkit;
-    m.bars = 3;  // zwei Takte Probe, einer Ausklang
+    m.bars = 3;  // two bars of probe, one of release tail
     m.lanes = {Track(QStringLiteral("Probe"), QStringLiteral("kit:probe"), 1.0, 0.0)};
     m.rows = {std::vector<double>(static_cast<std::size_t>(3 * 16), 0.0)};
     for (int step = 0; step < 2 * 16; step += 4) m.rows[0][static_cast<std::size_t>(step)] = 1.0;

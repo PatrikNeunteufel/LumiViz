@@ -1,17 +1,17 @@
 /**
- * @file Pegel.hpp
- * @brief Loop: wie laut ein Instrument oder ein Drum-Klang ist — die
- *        Standardprobe und ihre Messung nach EBU R128 (Loop_Konzept §4n,
- *        Entscheide Patrik S139, LL2 a und LL4 a; Stufe 27b)
+ * @file Level.hpp
+ * @brief Loop: how loud an instrument or a drum sound is — the
+ *        standard probe and its measurement after EBU R128 (Loop_Konzept §4n,
+ *        decisions Patrik S139, LL2 a and LL4 a; stage 27b)
  *
- * Ohne Engine und ohne Fenster. Ein Instrument wird mit der **Standardprobe**
- * gemessen: eine Tonleiter ueber zwei Oktaven und ein Akkord, gerechnet wie
- * das Programm einen Loop rechnet (`plane` mit den Saiten des Instruments,
- * Klaenge aus `rendereTon`, `rechne`); das Mass ist das **Short-term-
- * Maximum** (3 s). Ein Drum-Klang wird mit **einem Schlag** gemessen, das
- * Mass ist das **Momentary-Maximum** (0,4 s). Sample-Schichten spielen, was
- * zu ihrer Aufnahme gemerkt ist (`sampleDaten`, Sample.hpp) — wer misst,
- * sorgt dafuer, dass es gemerkt ist.
+ * Without engine and without window. An instrument is measured with the
+ * **standard probe**: a scale over two octaves and a chord, computed the way
+ * the program computes a loop (`plane` with the strings of the instrument,
+ * sounds from `renderTone`, `compute`); the measure is the **short-term
+ * maximum** (3 s). A drum sound is measured with **one beat**, the measure is
+ * the **momentary maximum** (0.4 s). Sample layers play what is remembered
+ * for their recording (`sampleData`, Sample.hpp) — whoever measures makes
+ * sure that it is remembered.
  */
 #pragma once
 
@@ -26,75 +26,65 @@
 namespace lumi::loop
 {
 
-/// Der Bezug (Entscheide Patrik S139, LL2 a, LL7 a): so laut misst die
-/// Standardprobe jedes mitgelieferten Instruments ausser den Drums — der Median
-/// vor Stufe 27c, Short-term-Maximum bei Loop 1. `asset/loop/instrument_pegel.py`
-/// traegt denselben Wert (`BEZUG_LUFS`; ein Test vergleicht beide).
+/// The reference (decisions Patrik S139, LL2 a, LL7 a): this is how loud the standard probe of every bundled instrument
+/// except the drums measures — the median before stage 27c, short-term maximum at loop 1.
+/// `asset/loop/instrument_levels.py` carries the same value (`REFERENCE_LUFS`; a test compares the two).
 inline constexpr double kInstrumentReferenceLufs = -13.4;
 
-/// So weit darf ein Instrument vom Bezug abweichen, ohne dass der Creator fragt
-/// oder das Fenster *Instruments* es markiert (Stufe 27f, Entscheid Patrik LL14 a).
+/// How far an instrument may deviate from the reference without the creator asking or the *Instruments* window marking it
+/// (stage 27f, decision Patrik LL14 a).
 inline constexpr double kReferenceToleranceDb = 1.0;
 
-/// Die Rate, in der der Creator und das Fenster *Instruments* messen (27f) — eine,
-/// damit beide denselben gemerkten Wert finden (IP1 a, CR1 a).
+/// The rate at which the creator and the *Instruments* window measure (27f) — a single one, so that both find the same
+/// remembered value (IP1 a, CR1 a).
 inline constexpr int kLevelRate = 44100;
 
-/// Wie weit die Standardprobe von `instrument` vom Bezug abweicht, in dB
-/// (positiv = lauter als die anderen). Leer = nicht zu messen: die Art `drums`
-/// (sie folgen den Kits, LL10 a), eine Sample-Schicht, deren Aufnahme nicht
-/// gemerkt ist (sie schwiege und verfaelschte die Messung), oder Stille.
+/// How far the standard probe of `instrument` deviates from the reference, in dB (positive = louder than the others).
+/// Empty = cannot be measured: the kind `drums` (they follow the kits, LL10 a), a sample layer whose recording is not
+/// remembered (it would be silent and falsify the measurement), or silence.
 [[nodiscard]] std::optional<double> distanceToReference(const Instrument& instrument, int rate);
-/// Das Volume, mit dem `instrument` auf dem Bezug laege — begrenzt auf
-/// 0 … `kInstrumentLautMax`. Leer wie oben.
+/// The volume at which `instrument` would match the reference — clamped to 0 … `kInstrumentLoudnessMax`. Empty as above.
 [[nodiscard]] std::optional<double> volumeAtReference(const Instrument& instrument, int rate);
 
-/// Ob `abstandZumBezug` dieses Instrument misst: nicht die Art `drums`, nicht mit
-/// einer Sample-Schicht, deren Aufnahme nicht gemerkt ist.
+/// Whether `distanceToReference` measures this instrument: not the kind `drums`, not with a sample layer whose recording is
+/// not remembered.
 [[nodiscard]] bool levelMeasurable(const Instrument& instrument);
 
-/// Wie `abstandZumBezug`, aber gemerkt (Entscheid Patrik IP1 a, S149): unter dem
-/// Abdruck des Instruments (`instrumentAbdruck`, wie im Tonspeicher), der
-/// Klangfassung und der Rate. Ein unveraendertes Instrument wird nur einmal
-/// gemessen. Nicht gemerkt wird, was `pegelMessbar` ablehnt — eine Aufnahme kann
-/// spaeter gemerkt sein. Von jedem Thread aus.
+/// Like `distanceToReference`, but remembered (decision Patrik IP1 a, S149): under the fingerprint of the instrument
+/// (`instrumentFingerprint`, as in the tone cache), the sound revision and the rate. An unchanged instrument is
+/// measured only once. What `levelMeasurable` rejects is not remembered — a recording may be remembered later. From any
+/// thread.
 [[nodiscard]] std::optional<double> rememberedDistanceToReference(const Instrument& instrument, int rate);
-/// Was gemerkt ist, ohne zu messen: aussen leer = nichts gemerkt.
+/// What is remembered, without measuring: outer empty = nothing remembered.
 [[nodiscard]] std::optional<std::optional<double>> rememberedDistance(const Instrument& instrument, int rate);
-/// So oft hat `abstandZumBezugGemerkt` wirklich gemessen (fuer Tests).
+/// How often `rememberedDistanceToReference` has really measured (for tests).
 [[nodiscard]] int measuredDistanceCount();
-/// Alles Gemerkte vergessen (fuer Tests).
+/// Forget everything remembered (for tests).
 void forgetRememberedDistances();
 
-/// Die Standardprobe als Loop: 120 BPM, 4/4, Sechzehntel; eine Dur-Tonleiter
-/// ueber zwei Oktaven (15 Toene, je zwei Schritte, Lautstaerke 0,9), zwei
-/// Schritte Pause, dann der Akkord Grundton, Terz, Quinte, Oktave ueber einen
-/// Takt (0,7); dahinter ein leerer Takt fuer den Ausklang. Grundton C4, fuer
-/// die Art `bass` C2. Loop und Muster mit Lautstaerke 1, Muster in der Mitte.
+/// The standard probe as a loop: 120 BPM, 4/4, sixteenths; a major scale over two octaves (15 tones, two steps each, volume
+/// 0.9), two steps of rest, then the chord root, third, fifth, octave over one bar (0.7); after it an empty bar for the
+/// release tail. Root C4, for the kind `bass` C2. Loop and pattern at volume 1, pattern in the centre.
 [[nodiscard]] Loop standardProbe(const QString& instrument, const QString& art);
 
-/// Die Standardprobe von `instrument` rechnen — ein Durchlauf, Stereo, in
-/// `rate`. Die Planung bekommt die Saiten dieses Instruments (auch wenn es
-/// noch keine Datei hat), jeder Ton wird mit ihm gerechnet.
+/// Compute the standard probe of `instrument` — one pass, stereo, at `rate`. The planning gets the strings of this
+/// instrument (even if it has no file yet), every tone is computed with it.
 [[nodiscard]] std::vector<float> computeStandardProbe(const Instrument& instrument, int rate);
 
-/// Die Standardprobe messen; das Mass fuer den Bezug ist `kurzzeitMaxLufs`.
+/// Measure the standard probe; the measure for the reference is `shortTermMaxLufs`.
 [[nodiscard]] audio::Loudness measureInstrument(const Instrument& instrument, int rate);
 
-/// Einen Schlag messen: der Klang einmal, dahinter eine Sekunde Stille (damit
-/// auch ein kurzer Klang das Fenster von 0,4 s fuellt); das Mass fuer den
-/// Bezug ist `momentanMaxLufs`.
+/// Measure one beat: the sound once, followed by one second of silence (so that even a short sound fills the window of
+/// 0.4 s); the measure for the reference is `momentaryMaxLufs`.
 [[nodiscard]] audio::Loudness measureStrike(const Sound& sound, int rate);
 
-/// Ein Instrument als Drum-Klang: einmal auf C2, `kSpurDauerMs` lang — wie
-/// eine Drum-Spur es spielt — und als Schlag gemessen.
+/// An instrument as a drum sound: once at C2, `kTrackDurationMs` long — as a drum track plays it — and measured as a beat.
 [[nodiscard]] audio::Loudness measureDrumInstrument(const Instrument& instrument, int rate);
 
-/// Die Standardprobe fuer Drums (Stufe 27d, Entscheid Patrik LL10 a): `schlag`
-/// auf jedem Viertel, zwei Takte bei 120 BPM, dahinter ein leerer Takt —
-/// gerechnet wie ein Loop (`plane`, `rechne`), Spur und Loop mit Volume 1.
-/// Gemessen wie die Probe der Instrumente: das Mass ist `kurzzeitMaxLufs`.
-/// So liegt die Kick eines Kits auf derselben Skala wie ein Instrument.
+/// The standard probe for drums (stage 27d, decision Patrik LL10 a): `strike` on every quarter, two bars at 120 BPM,
+/// followed by an empty bar — computed like a loop (`plane`, `compute`), track and loop at volume 1. Measured like the
+/// probe of the instruments: the measure is `shortTermMaxLufs`. That way the kick of a kit lies on the same scale as an
+/// instrument.
 [[nodiscard]] std::vector<float> computeDrumProbe(const Sound& strike, int rate);
 [[nodiscard]] audio::Loudness measureDrumProbe(const Sound& strike, int rate);
 

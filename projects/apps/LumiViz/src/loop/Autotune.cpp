@@ -1,6 +1,6 @@
 /**
  * @file Autotune.cpp
- * @brief Loop: die Spur Autotune rechnen (Stufe 15i, S170)
+ * @brief Loop: compute the Autotune lane (stage 15i, S170)
  */
 
 #include "loop/Autotune.hpp"
@@ -15,12 +15,12 @@ namespace lumi::loop
 namespace
 {
 
-/// Die Stufen von Dur und natuerlichem Moll ab dem Grundton.
+/// The degrees of major and natural minor from the root note.
 constexpr std::array<int, 7> kDur{0, 2, 4, 5, 7, 9, 11};
 constexpr std::array<int, 7> kMoll{0, 2, 3, 5, 7, 8, 10};
 
-/// Der Abschnitt, in dem Sekunde `t` liegt (Abschnitte nach Anfang sortiert, ohne Ueberlappung);
-/// nullptr = keiner.
+/// The section that contains second `t` (sections sorted by start, without overlap);
+/// nullptr = none.
 const AutotuneSection* sectionAt(const std::vector<AutotuneSection>& sections, double t)
 {
     const auto to = std::upper_bound(sections.begin(), sections.end(), t,
@@ -30,7 +30,7 @@ const AutotuneSection* sectionAt(const std::vector<AutotuneSection>& sections, d
     return t < a.end ? &a : nullptr;
 }
 
-/// Wie weit ein Pol in `dt` Sekunden zum Ziel geht, mit `speedMs` (95 % nach Speed).
+/// How far a pole moves toward the target in `dt` seconds, with `speedMs` (95 % after Speed).
 double stepShare(double speedMs, double dt)
 {
     if (speedMs <= 0.0) return 1.0;
@@ -71,8 +71,8 @@ std::vector<double> autotuneCorrection(const std::vector<AutotuneSection>& secti
     std::vector<double> correction(contour.hz.size(), 0.0);
     if (sections.empty() || contour.rate <= 0 || contour.step <= 0) return correction;
     const double dt = static_cast<double>(contour.step) / contour.rate;
-    double value = 0.0;     // die Korrektur, wie sie dem Ziel folgt
-    double held = 0.0; // der letzte Zielwert im Abschnitt (fuer stumme Rahmen)
+    double value = 0.0;     // the correction as it follows the target
+    double held = 0.0; // the last target value in the section (for silent frames)
     const AutotuneSection* previous = nullptr;
     double releaseMs = 0.0;
     for (std::size_t k = 0; k < contour.hz.size(); ++k)
@@ -83,7 +83,7 @@ std::vector<double> autotuneCorrection(const std::vector<AutotuneSection>& secti
         double speedMs = releaseMs;
         if (a != nullptr)
         {
-            if (a != previous) held = 0.0;  // ein neuer Abschnitt haelt nichts vom alten
+            if (a != previous) held = 0.0;  // a new section holds nothing from the old one
             if (contour.hz[k] > 0.0f)
                 held = a->strength * (a->targetPitch + a->targetCent / 100.0 - midiFromHz(contour.hz[k]));
             target = held;
@@ -114,7 +114,7 @@ NoteDetection detectNotes(const PitchContour& contour, const Autotune& autotune,
     if (contour.rate <= 0 || contour.step <= 0 || contour.hz.empty() || !(to > from)) return result;
     const double dt = static_cast<double>(contour.step) / contour.rate;
 
-    // die laufende Note: ihr Ton, der erste und letzte gesungene Rahmen
+    // the running note: its tone, the first and the last sung frame
     int tone = -1;
     std::size_t first = 0;
     std::size_t last = 0;
@@ -174,7 +174,7 @@ void replaceSections(Autotune& autotune, const std::vector<AutotuneSection>& new
             remaining.push_back(a);
             continue;
         }
-        // ragt hinein: die Teile ausserhalb bleiben
+        // reaches in: the parts outside stay
         if (a.start < from)
         {
             AutotuneSection front = a;

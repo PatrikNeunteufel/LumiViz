@@ -1,6 +1,6 @@
 /**
- * @file KernAnsicht.cpp
- * @brief Loop: eine Kern-Schicht im Creator ansehen und bearbeiten (FU3 a, Stufe 34d; UF12 a, Stufe 31g)
+ * @file CoreView.cpp
+ * @brief Loop: view and edit a core layer in the creator (FU3 a, stage 34d; UF12 a, stage 31g)
  */
 
 #include "loop/CoreView.hpp"
@@ -53,12 +53,12 @@ QString qs(const std::string& text)
     return QString::fromStdString(text);
 }
 
-/// Eine Zahl kurz: drei gueltige Stellen, ohne Exponent zwischen 0,001 und 99 999.
+/// A number in short form: three significant digits, without an exponent between 0.001 and 99 999.
 QString numberText(double value)
 {
     const double magnitude = std::abs(value);
     if (magnitude != 0.0 && (magnitude < 1e-3 || magnitude >= 1e5)) return QString::number(value, 'g', 3);
-    if (magnitude >= 1000.0) return QString::number(value, 'f', 0);  // 9600, nicht 9599.69 und nicht 9.6e+03
+    if (magnitude >= 1000.0) return QString::number(value, 'f', 0);  // 9600, not 9599.69 and not 9.6e+03
     return QString::number(value, 'g', 3);
 }
 
@@ -67,7 +67,7 @@ QString withUnit(const QString& value, const std::string& unit)
     return unit.empty() ? value : value + QLatin1Char(' ') + qs(unit);
 }
 
-/// Die Farbe einer Marke der Belegkraft: gemessen gruen, Quelle blau, Rechnung grau, offen bernstein.
+/// The colour of a mark of the evidence level: measured green, source blue, calculation gray, open amber.
 QColor evidenceColor(core_models::EvidenceLevel b, const QPalette& colors)
 {
     const bool dark = colors.color(QPalette::Window).lightness() < 128;
@@ -81,7 +81,7 @@ QColor evidenceColor(core_models::EvidenceLevel b, const QPalette& colors)
     return colors.color(QPalette::WindowText);
 }
 
-/// Ein Layout leeren: seine Widgets und die verschachtelter Layouts loeschen.
+/// Clear a layout: delete its widgets and those of nested layouts.
 void clear(QLayout* layout)
 {
     while (QLayoutItem* part = layout->takeAt(0))
@@ -92,7 +92,8 @@ void clear(QLayout* layout)
     }
 }
 
-/// Der Wert eines Reglers als Text (34m-10h-4): ein Anteil 0 … 1 in Prozent, Zeiten in ms, sonst mit der Einheit der Tafel.
+/// The value of a control as text (34m-10h-4): a share 0 … 1 in percent, times in ms, otherwise with the unit from the
+/// parameter table.
 QString controlText(double value, const core_models::ParameterSpec& a)
 {
     if (a.unit.empty() && a.from == 0.0 && a.to == 1.0) return QStringLiteral("%1 %").arg(std::lround(100.0 * value));
@@ -100,7 +101,7 @@ QString controlText(double value, const core_models::ParameterSpec& a)
     return withUnit(numberText(value), a.unit);
 }
 
-/// Die Stelle eines Werts auf seinem Regler und zurueck, auf der Skala der Tafel.
+/// The position of a value on its control and back, on the scale of the parameter table.
 int positionOf(double value, const core_models::ParameterSpec& a)
 {
     const double w = std::clamp(value, a.from, a.to);
@@ -112,7 +113,7 @@ double valueAtPosition(int position, const core_models::ParameterSpec& a)
 {
     const double u = static_cast<double>(position) / CoreView::kSliderSteps;
     const double w = a.scale == core_models::Scale::Logarithmic && a.from > 0.0 ? a.from * std::pow(a.to / a.from, u) : a.from + u * (a.to - a.from);
-    // auf drei gueltige Stellen, wie er dasteht
+    // to three significant digits, as it is displayed
     return std::clamp(QString::number(w, 'g', 3).toDouble(), a.from, a.to);
 }
 
@@ -132,7 +133,7 @@ QString keyText(int note)
     return QStringLiteral("%1 (%2)").arg(toneName(note)).arg(note);
 }
 
-/// Ein Zahlenfeld fuer eine Taste: „F6 (89)“, getippt wird die Nummer.
+/// A number field for a key: "F6 (89)", the number is what is typed.
 class KeyNumber final : public QSpinBox
 {
 public:
@@ -148,26 +149,26 @@ protected:
     QValidator::State validate(QString& /*text*/, int& /*ort*/) const override { return QValidator::Acceptable; }
 };
 
-/// Setzt diesen Wert ein Mensch? Nicht die gestimmten und den Bezug (beide setzt *Retune*).
+/// Is this value set by a human? Not the tuned ones and the reference (both are set by *Retune*).
 bool settableByHand(const core_models::ParameterTable& table, const core_models::ParameterSpec& a)
 {
     return !a.tuned && a.name != table.referenceValue;
 }
 
-/// Traegt er schon den Schluessel von Hand?
+/// Does it already carry the set-by-hand key?
 bool isByHand(const core_models::Values& values, const core_models::ParameterSpec& a)
 {
     const auto carries = [](const std::vector<std::string>& q) { return std::find(q.begin(), q.end(), CoreView::kByHand) != q.end(); };
     const core_models::Value* w = values.find(a.name);
     if (w == nullptr) return false;
     if (const auto* k = std::get_if<core_models::Curve>(w)) return carries(k->sources);
-    if (a.adjustable) return *w != a.defaultValue;  // XB2 a: an der Vorgabe gemessen
+    if (a.adjustable) return *w != a.defaultValue;  // XB2 a: measured at the default
     const std::vector<std::string>* q = values.sourcesOf(a.name);
     return q != nullptr && carries(*q);
 }
 
-/// Ein Feld eines Eintrags als Zelle der Tabelle: Schalter ein Haken, Wahl eine Liste, Zahlen als Text; was sich so nicht
-/// schreiben laesst (eine Kurve, eine Liste im Eintrag), nur als Kurzform.
+/// A field of an entry as a cell of the table: switches a check box, a choice a list, numbers as text; what cannot be
+/// written this way (a curve, a list inside the entry) only as a short form.
 void setCell(QTableWidget& table, int row, int column, const core_models::Value& value, const core_models::ParameterSpec& field)
 {
     auto* cell = new QTableWidgetItem;
@@ -196,8 +197,8 @@ void setCell(QTableWidget& table, int row, int column, const core_models::Value&
     }
 }
 
-/// Die Zelle zurueck in den Wert (`wert` traegt den alten und seine Art); was keine Zahl ist, laesst ihn stehen. Eine Zahl
-/// kommt in die Grenzen des Felds — unveraenderter Text laesst sie Bit fuer Bit.
+/// The cell back into the value (`value` carries the old one and its kind); what is not a number leaves it as it is. A
+/// number is brought within the limits of the field — unchanged text leaves it bit for bit.
 void readCell(const QTableWidget& table, int row, int column, core_models::Value& value, const core_models::ParameterSpec& field)
 {
     const QTableWidgetItem* cell = table.item(row, column);
@@ -222,12 +223,12 @@ void readCell(const QTableWidget& table, int row, int column, core_models::Value
     }
 }
 
-constexpr const char* kCurveName = "kernKurve";  ///< Eigenschaft der Teile einer Zeile mit Kurve: ihr Name
+constexpr const char* kCurveName = "kernKurve";  ///< Property of the parts of a row with a curve: its name
 
 }  // namespace
 
 // =============================================================================
-// KernKurvenBild
+// CoreCurveImage
 // =============================================================================
 
 CoreCurveImage::CoreCurveImage(QWidget* parent) : QWidget(parent)
@@ -287,7 +288,7 @@ void CoreCurveImage::paintEvent(QPaintEvent* /*event*/)
 }
 
 // =============================================================================
-// KernAnsicht
+// CoreView
 // =============================================================================
 
 CoreView::CoreView(QWidget* parent) : QWidget(parent)
@@ -320,7 +321,7 @@ CoreView::CoreView(QWidget* parent) : QWidget(parent)
     m_hint->setEnabled(false);
     m_hint->setWordWrap(true);
     outer->addWidget(m_hint);
-    // §6a 6: passen gestimmte Werte nicht mehr, was sich geaendert hat, und Retune
+    // §6a 6: if tuned values no longer fit, what has changed, and Retune
     m_tuningRow = new QWidget(this);
     auto* tuningLayout = new QHBoxLayout(m_tuningRow);
     tuningLayout->setContentsMargins(0, 0, 0, 0);
@@ -358,7 +359,7 @@ CoreView::CoreView(QWidget* parent) : QWidget(parent)
     m_content->setAutoFillBackground(false);
     outer->addWidget(m_scrollArea, 1);
 
-    // --- der Kurveneditor (§6a 5): eine Kurve, die gewaehlte
+    // --- the curve editor (§6a 5): one curve, the selected one
     m_curveField = new QWidget(this);
     m_curveField->setObjectName(QStringLiteral("creatorCoreCurveField"));
     auto* field = new QVBoxLayout(m_curveField);
@@ -461,7 +462,7 @@ bool CoreView::eventFilter(QObject* object, QEvent* event)
 {
     if (event->type() == QEvent::Wheel && !object->property(kCurveName).isValid())
     {
-        event->ignore();  // weiter an das Feld, das rollt
+        event->ignore();  // passed on to the area that scrolls
         return true;
     }
     if (event->type() == QEvent::MouseButtonPress && static_cast<QMouseEvent*>(event)->button() == Qt::LeftButton)
@@ -516,7 +517,7 @@ void CoreView::setByHand(Layer& layer, const QString& name, core_models::Value v
     const std::string key = name.toStdString();
     const core_models::ParameterSpec* a = type != nullptr ? core_models::findSpec(type->table, key) : nullptr;
     if (a == nullptr) return;
-    // ein Umfang bleibt richtig herum: ein Ende schiebt das andere nicht, es haelt vor ihm an
+    // a key range stays the right way round: one end does not push the other, it stops before it
     if (auto* g = std::get_if<std::int64_t>(&value))
     {
         const auto otherOne = [&](const std::string& n) { return std::get_if<std::int64_t>(layer.coreValues.find(n)); };
@@ -528,7 +529,7 @@ void CoreView::setByHand(Layer& layer, const QString& name, core_models::Value v
     const core_models::Value* old = templateValue != nullptr && templateValue->coreName == layer.coreName ? templateValue->coreValues.find(key) : nullptr;
     if (old != nullptr && *old == value)
     {
-        // wieder wie in der Vorlage: samt ihrem Beleg
+        // as in the preset again: including its evidence
         layer.coreValues.set(key, *old);
         if (const std::vector<std::string>* q = templateValue->coreValues.sourcesOf(key)) layer.coreValues.setSources(key, *q);
         return;
@@ -805,7 +806,7 @@ void CoreView::showValues()
                 text = tr("%1 entries").arg(l->entries.size());
         }
         const QString evidenceText = !reason.empty() ? QString() : own ? tr("Set by you") : evidenceLevelTitle(evidence);
-        // der Tooltip einer von Hand gesetzten Zahl nennt weiter, woher ihre Vorgabe kommt
+        // the tooltip of a number set by hand still names where its default comes from
         const QString help = origin.isEmpty() ? evidenceLevelTitle(evidence) : evidenceLevelTitle(evidence) + QStringLiteral(": ") + origin;
         if (controlValue.value != nullptr) controlValue.value->setText(text);
         if (controlValue.marker != nullptr)
@@ -824,7 +825,7 @@ void CoreView::showValues()
 
 void CoreView::showState(const Layer& layer, Part part)
 {
-    // derselbe Kern und derselbe Kasten: nichts neu bauen, nur nachfuehren — ein Bedienteil meldet vielleicht gerade selbst
+    // the same core and the same box: build nothing anew, only update — a control may be reporting right now
     if (typeOf(layer) != nullptr && part == m_part && m_layer.coreName == layer.coreName &&
         (part == Part::Body ? m_bodySelection != nullptr : !m_controlValues.isEmpty()))
     {
@@ -841,7 +842,7 @@ void CoreView::showState(const Layer& layer, Part part)
         return;
     }
     if (m_layer.coreName != layer.coreName) m_tuningMessage.clear();
-    // hat der Kern Werte zum Stellen, stehen sie oben, und die uebrigen Gruppen sind zuerst zu
+    // if the core has values to adjust, they are at the top, and the other groups are folded at first
     if (const core_models::CoreType* type = typeOf(layer); type != nullptr && !m_folded.contains(layer.coreName) &&
                                                     std::any_of(type->table.groups.begin(), type->table.groups.end(),
                                                                 [&](const std::string& g) { return hasAdjustable(type->table, g); }))
@@ -886,19 +887,19 @@ void CoreView::showHeader()
     const core_models::CoreType* type = typeOf(m_layer);
     if (type == nullptr) return;
     const core_models::ParameterTable& table = type->table;
-    // die Marke steht im Creator neben Type (§6a 2); hier nur, wo die Ansicht allein steht
+    // the mark is next to Type in the creator (§6a 2); here only where the view stands alone
     m_unmeasured->setVisible(m_markerHere && m_part == Part::Core && core_models::isUnmeasured(table, m_layer.coreValues));
     if (m_part == Part::Body)
     {
-        // FU1 a: der Koerper an der Schicht — die App faltet die Kraft des Kerns mit seiner Antwort
+        // FU1 a: the body at the layer — the app convolves the force of the core with its response
         m_headPitch->setText(tr("Body"));
         m_subtitle->setText(tr("The resonance body the force of the core sounds through, heard at two places above it"));
         return;
     }
     m_headPitch->setText(tr("Core · %1").arg(qs(table.title)));
-    // KS1 a: der Umfang des Instruments, wo der Kern vielen dient (sonst der der Tafel)
+    // KS1 a: the key range of the instrument where the core serves many (otherwise that of the parameter table)
     const auto [noteMin, noteMax] = core_models::keyRangeOf(table, m_layer.coreValues);
-    // NT1 a (Skizze S273): nennt der Kern seine Tasten, die Zahl der spielbaren, am Alphorn mit den Naturtoenen
+    // NT1 a (sketch S273): if the core names its keys, the number of playable ones, for the alphorn with the natural tones
     const std::vector<core_models::PlayableKey> playable = core_models::playableKeys(*type, m_layer.coreValues);
     const bool gaps = static_cast<int>(playable.size()) != noteMax - noteMin + 1;
     if (!gaps)
@@ -918,7 +919,7 @@ void CoreView::showHeader()
 
 void CoreView::build()
 {
-    // das Gitter von vorn: eine Tafel hat wenige Dutzend Zeilen (eine Zeile mit Kurve ist ein eigenes Layout)
+    // the grid layout from scratch: a parameter table has a few dozen rows (a row with a curve is a layout of its own)
     clear(m_grid);
     m_rows.clear();
     m_groupNames.clear();
@@ -940,13 +941,13 @@ void CoreView::build()
     const core_models::ParameterTable& table = type->table;
     showHeader();
     m_hint->setVisible(m_part == Part::Core);
-    // 34m-10h-4 (XB2 a): die Gruppen zum Stellen zuerst
+    // 34m-10h-4 (XB2 a): the groups to adjust first
     std::vector<std::string> groups = table.groups;
     std::stable_partition(groups.begin(), groups.end(), [&](const std::string& g) { return hasAdjustable(table, g); });
 
     if (m_part == Part::Body)
     {
-        // UF12 a: der Koerper aus der Liste der mitgelieferten oder „none“; der Hoerort gehoert zu ihm und wird nur genannt
+        // UF12 a: the body from the list of bundled ones or "none"; the listening point belongs to it and is only named
         m_bodySelection = new QComboBox(m_content);
         m_bodySelection->setObjectName(QStringLiteral("creatorCoreBody"));
         m_bodySelection->setToolTip(tr("The bodies that come with the program. A key without a point on the bridge of the body plays without it"));
@@ -971,7 +972,7 @@ void CoreView::build()
         showBody();
         return;
     }
-    // eine Kurve steht immer im Editor: die gewaehlte, sonst die erste, die sich aendern laesst
+    // there is always a curve in the editor: the selected one, otherwise the first that can be changed
     if (const core_models::ParameterSpec* a = core_models::findSpec(table, m_curve.toStdString()); a == nullptr || a->art != core_models::ValueKind::Curve)
     {
         m_curve.clear();
@@ -997,7 +998,7 @@ void CoreView::build()
         QFont bold = header->font();
         bold.setBold(true);
         header->setFont(bold);
-        // verzoegert: das Neubauen loescht den Knopf, der gerade meldet
+        // delayed: rebuilding deletes the button that is reporting right now
         connect(header, &QToolButton::clicked, this, [this, group] { setGroupClosed(group, !groupClosed(group)); }, Qt::QueuedConnection);
         m_grid->addWidget(header, row, 0, 1, 2, Qt::AlignLeft);
         if (hasAdjustable(table, groupStd) && !zu)
@@ -1015,7 +1016,7 @@ void CoreView::build()
         for (const core_models::ParameterSpec& a : table.values)
         {
             if (a.group != groupStd) continue;
-            // Text, Marke und Stellung setzt `zeigeWerte`
+            // text, mark and state are set by `showValues`
             ControlValue controlValue;
             controlValue.row = m_rows.size();
             m_rows << QString();
@@ -1030,7 +1031,7 @@ void CoreView::build()
             controlValue.value->setObjectName(QStringLiteral("creatorCoreValue_") + qs(name));
             controlValue.marker = new QLabel(m_content);
             controlValue.marker->setObjectName(QStringLiteral("creatorCoreEvidence_") + qs(name));
-            QWidget* part = nullptr;  // was sich bedienen laesst
+            QWidget* part = nullptr;  // what can be operated
             if (a.art == core_models::ValueKind::Curve)
             {
                 controlValue.image = new CoreCurveImage(m_content);
@@ -1046,7 +1047,7 @@ void CoreView::build()
             }
             else if (!settableByHand(table, a))
             {
-                // nur Text: der Bezug des Ausgangs, gestimmte Listen
+                // text only: the reference of the output, tuned lists
             }
             else if (a.art == core_models::ValueKind::List)
             {
@@ -1063,7 +1064,7 @@ void CoreView::build()
                 controlValue.slider->setPageStep(kSliderSteps / 20);
                 controlValue.slider->setMinimumWidth(120);
                 controlValue.slider->setToolTip(a.origin.empty() ? evidenceLevelTitle(a.evidenceLevel) : evidenceLevelTitle(a.evidenceLevel) + QStringLiteral(": ") + qs(a.origin));
-                // klangbestimmende Werte rechnen Bilder und Pegel neu: gemeldet beim Loslassen, der Text laeuft mit
+                // values that determine the sound recompute images and level: reported on release, the text runs along
                 controlValue.slider->setTracking(a.adjustable);
                 connect(controlValue.slider, &QSlider::sliderMoved, this, [this, spec = &a](int position) {
                     if (QLabel* text = m_controlValues.value(qs(spec->name)).value) text->setText(controlText(valueAtPosition(position, *spec), *spec));
@@ -1082,7 +1083,7 @@ void CoreView::build()
                 if (a.unit != "MIDI" && !a.unit.empty()) controlValue.number->setSuffix(QLatin1Char(' ') + qs(a.unit));
                 connect(controlValue.number, &QSpinBox::valueChanged, this, [this, spec = &a](int value) {
                     Q_EMIT valueChanged(qs(spec->name), core_models::Value(static_cast<std::int64_t>(value)));
-                    showValues();  // hielt ein Umfang vor seinem anderen Ende an, steht das Feld sonst daneben
+                    showValues();  // if a key range stopped before its other end, the field would otherwise be off
                 });
                 part = controlValue.number;
             }
@@ -1109,7 +1110,7 @@ void CoreView::build()
             if (part != nullptr)
             {
                 auto* column = new QHBoxLayout;
-                // Zahlenfeld, Haken und Auswahl zeigen ihren Wert selbst
+                // number field, check box and selection show their value themselves
                 const bool names = controlValue.slider != nullptr || controlValue.image != nullptr || a.art == core_models::ValueKind::List;
                 column->addWidget(part, controlValue.slider != nullptr || controlValue.image != nullptr ? 1 : 0);
                 column->addWidget(controlValue.value);

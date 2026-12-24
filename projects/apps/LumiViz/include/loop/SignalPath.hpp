@@ -1,18 +1,18 @@
 /**
- * @file SignalWeg.hpp
- * @brief Loop: die Zeile „Signal path" — der Weg des Tons als Reihe von
- *        Kaesten (docs/audio/Loop_Konzept.md §4j, Stufe 16c; Skizze gebilligt,
- *        Patrik S118, Entscheid S1 a)
+ * @file SignalPath.hpp
+ * @brief Loop: the "Signal path" row — the path of the tone as a series of
+ *        boxes (docs/audio/Loop_Konzept.md §4j, stage 16c; sketch approved,
+ *        Patrik S118, decision S1 a)
  *
- * Von links nach rechts Kaesten, mit Pfeilen verbunden: vorn und hinten je ein
- * fester (im Creator Source und Level), dazwischen die Bausteine, vor dem
- * letzten der Knopf **+ Add**. Jeder Kasten traegt einen Namen und eine Zeile
- * Kurzwert. Ein Klick waehlt einen Kasten, Ziehen ordnet die Bausteine um.
- * Passt die Reihe nicht in die Breite, bricht sie in eine weitere Zeile um.
+ * From left to right boxes connected by arrows: one fixed box each at the front and
+ * back (in the Creator Source and Level), the effect blocks in between, and before the
+ * last one the button **+ Add**. Every box carries a name and a line with a
+ * short value. A click selects a box, dragging reorders the effect blocks.
+ * If the series does not fit the width, it wraps into another row.
  *
- * Das Widget kennt weder Schicht noch Clip: wer es benutzt, nennt ihm die
- * Kaesten und hoert auf seine Signale — der Creator fuer die Schicht, das
- * Fenster Clip effects fuer den Clip (Stufe 16d).
+ * The widget knows neither layer nor clip: whoever uses it gives it the
+ * boxes and listens to its signals — the Creator for the layer, the
+ * Clip effects window for the clip (stage 16d).
  */
 #pragma once
 
@@ -29,20 +29,20 @@
 namespace lumi::loop
 {
 
-/// Ein Kasten der Zeile.
+/// A box of the row.
 struct PathBox
 {
     QString title;             ///< „Filter"
-    QString value;              ///< die Zeile darunter: „High-pass ×2.3"
-    bool dashed = false;  ///< gestrichelt umrandet: es gibt ihn genau einmal (Envelope)
-    bool matt = false;         ///< grau geschrieben: er tut gerade nichts (ausgeschaltet, uebersprungen)
-    QString help;             ///< Tooltip; leer = der allgemeine
-    /// Der Kasten steht fuer mehrere, die nicht in allem gleich sind (Clip
-    /// effects mit mehreren Clips; Befund Patrik S119, Entscheide X5 a und
-    /// X5b a): seine Flaeche ist bernsteinfarben getoent
-    /// (`SignalWeg::abweichFlaeche`), sein Kurzwert steht in
-    /// `abweichSchrift`; der Rand bleibt frei fuer die Wahl. Das Zeichen im
-    /// Kurzwert setzt, wer ihn nennt.
+    QString value;              ///< the line below: "High-pass ×2.3"
+    bool dashed = false;  ///< dashed border: it exists exactly once (Envelope)
+    bool matt = false;         ///< gray text: it is not doing anything right now (switched off, skipped)
+    QString help;             ///< Tooltip; empty = the general one
+    /// The box stands for several that are not the same in everything (Clip
+    /// effects with several clips; finding Patrik S119, decisions X5 a and
+    /// X5b a): its area is tinted amber
+    /// (`SignalPath::deviationArea`), its short value is in
+    /// `deviationText`; the border stays free for the selection. The sign in the
+    /// short value is set by whoever provides it.
     bool deviates = false;
 
     [[nodiscard]] bool operator==(const PathBox&) const = default;
@@ -55,46 +55,46 @@ class SignalPath : public QWidget
 public:
     explicit SignalPath(QWidget* parent = nullptr);
 
-    /// Die Kaesten setzen: der erste und der letzte sind fest (grau hinterlegt,
-    /// lassen sich nicht ziehen), die dazwischen sind die Bausteine. `gewaehlt`
-    /// ist der Platz des gewaehlten Kastens (-1 = keiner). `addText` steht auf
-    /// dem Knopf vor dem letzten Kasten; `addMoeglich` = false zeigt ihn grau.
+    /// Set the boxes: the first and the last are fixed (gray background,
+    /// not draggable), those in between are the effect blocks. `selected`
+    /// is the slot of the selected box (-1 = none). `addText` is on
+    /// the button before the last box; `addPossible` = false shows it grayed out.
     void setBoxes(std::vector<PathBox> boxes, int selected, bool addPossible, const QString& addText);
     [[nodiscard]] const std::vector<PathBox>& boxes() const { return m_boxes; }
-    /// Nur den Kurzwert eines Kastens neu setzen — fuer einen Wert, der sich laufend aendert
-    /// (die Spitze im Kasten Out), ohne Auswahl und Zug anzufassen.
+    /// Set only the short value of a box anew — for a value that changes continuously
+    /// (the peak in the Out box), without touching selection and drag.
     void setBoxValue(int slot, const QString& value);
     [[nodiscard]] int selected() const { return m_selected; }
     [[nodiscard]] bool addPossible() const { return m_addPossible; }
     [[nodiscard]] const QString& addText() const { return m_addText; }
 
-    /// Wo ein Kasten steht, und wo der Knopf Add.
+    /// Where a box is, and where the Add button is.
     [[nodiscard]] QRect boxRect(int slot) const;
     [[nodiscard]] QRect addRect() const;
-    /// Der Kasten unter einem Punkt; -1 = keiner.
+    /// The box under a point; -1 = none.
     [[nodiscard]] int boxAt(QPoint place) const;
-    /// Laesst sich dieser Kasten ziehen? Der erste und der letzte nicht.
+    /// Can this box be dragged? The first and the last cannot.
     [[nodiscard]] bool draggable(int slot) const;
-    /// So viele Zeilen braucht die Reihe in der heutigen Breite.
+    /// The number of rows the series needs at the current width.
     [[nodiscard]] int rows() const { return m_rows; }
 
-    /// Der Ton fuer „weicht ab": Bernstein, im dunklen Design heller.
+    /// The tone for "deviates": amber, lighter in the dark theme.
     [[nodiscard]] static QColor deviationColor(const QPalette& colors);
-    /// Die Flaeche eines Kastens, der abweicht: sein Grund, in diesem Ton getoent.
+    /// The area of a box that deviates: its background, tinted in this tone.
     [[nodiscard]] static QColor deviationArea(const QPalette& colors);
-    /// Die Schrift seines Kurzwerts — auf der getoenten Flaeche gut zu lesen.
+    /// The text color of its short value — easy to read on the tinted area.
     [[nodiscard]] static QColor deviationText(const QPalette& colors);
 
     [[nodiscard]] QSize sizeHint() const override;
     [[nodiscard]] QSize minimumSizeHint() const override;
 
 Q_SIGNALS:
-    /// Ein Kasten wurde angeklickt.
+    /// A box was clicked.
     void selectedChanged(int slot);
-    /// Ein Baustein wurde gezogen: er soll von `von` an den Platz `nach`
-    /// (beides Plaetze unter den Kaesten, die festen mitgezaehlt).
+    /// An effect block was dragged: it is to move from `from` to the slot `to`
+    /// (both are slots among the boxes, counting the fixed ones).
     void shifted(int from, int to);
-    /// Der Knopf Add wurde gedrueckt; `unten` ist die Stelle fuer ein Menue.
+    /// The Add button was pressed; `bottom` is the position for a menu.
     void addRequested(QPoint bottom);
 
 protected:
@@ -107,26 +107,26 @@ protected:
     bool event(QEvent* event) override;
 
 private:
-    /// Kaesten und Knopf in die Breite legen; die Hoehe folgt der Zahl der Zeilen.
+    /// Lay out boxes and button within the width; the height follows the number of rows.
     void arrangeBoxes();
-    /// Der Platz, an den ein gezogener Baustein unter diesem Punkt kaeme.
+    /// The slot a dragged effect block would get under this point.
     [[nodiscard]] int targetAt(QPoint place) const;
     void showCursor(QPoint place);
-    [[nodiscard]] QFont titleFont() const;  ///< fett: der Name eines Kastens
-    [[nodiscard]] QFont valueFont() const;   ///< etwas kleiner: sein Kurzwert
+    [[nodiscard]] QFont titleFont() const;  ///< bold: the name of a box
+    [[nodiscard]] QFont valueFont() const;   ///< slightly smaller: its short value
 
     std::vector<PathBox> m_boxes;
-    std::vector<QRect> m_rects;  ///< je Kasten
+    std::vector<QRect> m_rects;  ///< per box
     QRect m_add;
     int m_selected = -1;
     bool m_addPossible = true;
     QString m_addText;
     int m_rows = 1;
 
-    int m_pressed = -1;  ///< der Kasten unter der gedrueckten Maus
+    int m_pressed = -1;  ///< the box under the pressed mouse
     QPoint m_pressPlace;
     bool m_isDragging = false;
-    int m_target = -1;       ///< waehrend des Ziehens: hierhin kaeme er
+    int m_target = -1;       ///< while dragging: where it would go
 };
 
 }  // namespace lumi::loop

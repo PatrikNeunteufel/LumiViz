@@ -1,29 +1,29 @@
 /**
  * @file Instrument.cpp
- * @brief Loop: gerechnete Instrumente (Stufe 9)
+ * @brief Loop: computed instruments (stage 9)
  */
 
 #include "loop/Instrument.hpp"
 
 #include "loop/Once.hpp"
 
-#include "loop/Soundboard.hpp"      // der Resonanzboden im Klang (Stufe 31c-7)
-#include "loop/CoreFile.hpp"  // coreParams einer Kern-Schicht (Stufe 34d)
+#include "loop/Soundboard.hpp"      // the soundboard in the sound (stage 31c-7)
+#include "loop/CoreFile.hpp"  // coreParams of a core layer (stage 34d)
 
-#include "InstrumentModels/Cores.hpp"  // die eingebauten Kerne (BK1 a)
+#include "InstrumentModels/Cores.hpp"  // the built-in cores (BK1 a)
 
-#include "InstrumentCore/Checksum.hpp"  // der Abdruck der Werte eines Kerns (tonkernFuer)
-#include "InstrumentCore/Resampler.hpp"    // die feste Rate eines Kerns (RU1 a)
+#include "InstrumentCore/Checksum.hpp"  // the fingerprint of the values of a core (toneCoreFor)
+#include "InstrumentCore/Resampler.hpp"    // the fixed rate of a core (RU1 a)
 #include "loop/Kit.hpp"
 #include "loop/Noises.hpp"
-#include "loop/SympatheticResonance.hpp"  // die Kraft fuer das Mitschwingen (31e-2)
-#include "loop/StringPlan.hpp"  // kAbdaempfenMs (Stufe 23b)
-#include "loop/BridgeTone.hpp"     // der Koerper am Steg (Stufe 34k-7e)
+#include "loop/SympatheticResonance.hpp"  // the force for the sympathetic resonance (31e-2)
+#include "loop/StringPlan.hpp"  // kDampOutMs (stage 23b)
+#include "loop/BridgeTone.hpp"     // the body at the bridge (stage 34k-7e)
 #include "loop/Sample.hpp"
-#include "loop/Piecewise.hpp"  // die Expression im Ton (Stufe 28c-2b)
-#include "loop/ToneState.hpp"     // LS1 a: Abbruch mitten im Ton
-#include "shape/Contour.hpp"   // die Farbe einer Shape-Schicht (Stufe 20d)
-#include "shape/ToneShape.hpp"  // die Schwingung Form (Stufe 19c)
+#include "loop/Piecewise.hpp"  // the expression in the tone (stage 28c-2b)
+#include "loop/ToneState.hpp"     // LS1 a: cancel in the middle of the tone
+#include "shape/Contour.hpp"   // the color of a shape layer (stage 20d)
+#include "shape/ToneShape.hpp"  // the oscillation Shape (stage 19c)
 
 #include <QDir>
 #include <QFile>
@@ -51,14 +51,14 @@ namespace
 {
 
 constexpr double kPi = 3.14159265358979323846;
-constexpr int kTableSize = 2048;        ///< Abtastwerte eines Wellenzugs
-constexpr int kPartialsMax = 512;  ///< mehr traegt die Tafel nicht sauber
-constexpr double kLevel = 0.5;      ///< Luft nach oben: ein Akkord addiert sich (Entscheid L6 a)
-/// Die hoechste Spitze eines Saitentons bei Lautstaerke 1, vor dem Signal path —
-/// die Grenze der Bemessung eines magnetischen Tonabnehmers (Entscheid S-K11 a).
+constexpr int kTableSize = 2048;        ///< samples of one waveform cycle
+constexpr int kPartialsMax = 512;  ///< the table does not carry more cleanly
+constexpr double kLevel = 0.5;      ///< headroom: a chord adds up (decision L6 a)
+/// The highest peak of a string tone at volume 1, before the Signal path —
+/// the limit for dimensioning a magnetic pickup (decision S-K11 a).
 constexpr double kStringPeakMax = 0.9;
 
-/// Der Anteil des k-ten Teiltons (k ab 1) an der Schwingung.
+/// The share of the k-th partial (k from 1) in the oscillation.
 double partial(const Layer& layer, int k)
 {
     switch (layer.oscillation)
@@ -77,13 +77,13 @@ double partial(const Layer& layer, int k)
     case Oscillation::Sample:
     case Oscillation::WhiteNoise:
     case Oscillation::Form:
-        break;  // kein Wellenzug: die Saite, die Aufnahme, das Rauschen und die Form rechnen eigens
+        break;  // no waveform cycle: string, recording, white noise and shape compute on their own
     }
     return 0.0;
 }
 
-/// Ein Wellenzug der Schwingung, ohne Teiltoene ueber `hoechsterTeilton`, auf
-/// den Betrag 1 gebracht. Ein Wert mehr als `kTafel`: der erste noch einmal.
+/// One waveform cycle of the oscillation, without partials above `highestPartial`, scaled
+/// to the magnitude 1. One value more than `kTableSize`: the first one again.
 std::vector<float> waveTrain(const Layer& layer, int highestPartial)
 {
     std::vector<double> sum(kTableSize, 0.0);
@@ -102,16 +102,16 @@ std::vector<float> waveTrain(const Layer& layer, int highestPartial)
     return table;
 }
 
-/// Die Huellkurve: Anstieg, Abfall auf `halten`, nach dem Ende der Note der
-/// Ausklang — der am letzten Abtastwert bei null ankommt.
+/// The envelope: rise, falloff to `hold`, after the end of the note the
+/// release tail — which arrives at zero at the last sample.
 struct Envelope
 {
-    double rise = 1.0;   ///< in Abtastwerten
-    double falloff = 1.0;    ///< Zeitkonstante des Abfalls
+    double rise = 1.0;   ///< in samples
+    double falloff = 1.0;    ///< time constant of the falloff
     double hold = 1.0;
-    std::int64_t end = 0;  ///< hier endet die Note
-    std::int64_t out = 1;   ///< so lang ist der Ausklang
-    double releaseTail = 1.0;  ///< seine Zeitkonstante
+    std::int64_t end = 0;  ///< the note ends here
+    std::int64_t out = 1;   ///< the length of the release tail
+    double releaseTail = 1.0;  ///< its time constant
 
     [[nodiscard]] double held(std::int64_t t) const
     {
@@ -140,11 +140,11 @@ Envelope envelopeFor(const Layer& layer, double durationMs, int rate)
     return h;
 }
 
-/// Der Verzerrer: formt den Augenblickswert um, ohne Gedaechtnis. Der Betrag
-/// bleibt bei hoechstens 1; mit `staerke` gegen 0 geht er in nichts ueber.
+/// The distortion: reshapes the instantaneous value, without memory. The magnitude
+/// stays at 1 at most; with `strength` towards 0 it fades into nothing.
 struct Distortion
 {
-    double strength = 0.0;  ///< 0 = aus
+    double strength = 0.0;  ///< 0 = off
     double norm = 1.0;
 
     explicit Distortion(double distortion)
@@ -155,15 +155,15 @@ struct Distortion
     [[nodiscard]] double at(double value) const { return strength > 0.0 ? std::tanh(strength * value) * norm : value; }
 };
 
-/// Der Filter einer Schicht fuer eine Seite des Tons (Stufe 11e).
+/// The filter of a layer for one side of the tone (stage 11e).
 ///
-/// Ein **Tiefpass ohne Resonanz** ist der Filter bis Stufe 11d, unveraendert:
-/// zwei Stufen erster Ordnung hintereinander — jedes Instrument von frueher
-/// ergibt dieselben Werte. Alles andere rechnet ein Biquad (die Formeln des
-/// Kits, `make_kit.py`): Hochpass, Bandpass mit gleichbleibender Spitze, und
-/// der Tiefpass mit Resonanz. Die Guete waechst mit `resonanz` von 0,707
-/// (keine Betonung) bis rund 11; bei Tiefpass und Hochpass wird der Ton dabei
-/// leiser gestellt, damit die Spitze an der Grenze nicht davonlaeuft.
+/// A **low-pass without resonance** is the filter up to stage 11d, unchanged:
+/// two first-order stages in series — every instrument from earlier
+/// yields the same values. Everything else is computed by a biquad (the formulas of the
+/// kit, `make_kit.py`): high-pass, band-pass with constant peak, and
+/// the low-pass with resonance. The Q factor grows with `resonance` from 0.707
+/// (no emphasis) to about 11; with low-pass and high-pass the tone is
+/// turned down along with it, so that the peak at the cutoff does not run away.
 struct Filter
 {
     Filter(const LayerFilter& values, int rate) : m_art(values.art), m_rate(rate), m_an(values.partial > 0.0)
@@ -174,7 +174,7 @@ struct Filter
         if (m_art != FilterArt::Bandpass) m_loudness = 1.0 / std::sqrt(m_qFactor / kNeutralQFactor);
     }
     [[nodiscard]] bool an() const { return m_an; }
-    /// Ein Abtastwert durch den Filter; `grenzeHz` darf sich von Wert zu Wert aendern.
+    /// One sample through the filter; `limitHz` may change from value to value.
     [[nodiscard]] double at(double value, double limitHz)
     {
         if (m_old)
@@ -186,7 +186,7 @@ struct Filter
         }
         if (limitHz != m_limit)
         {
-            // nur neu rechnen, wenn die Grenze sich bewegt hat (Envelope)
+            // compute again only when the cutoff has moved (Envelope)
             m_limit = limitHz;
             const double w = 2.0 * kPi * limitHz / m_rate;
             const double alpha = std::sin(w) / (2.0 * m_qFactor);
@@ -243,14 +243,14 @@ private:
     double m_y2 = 0.0;
 };
 
-/// Pitch sweep (Stufe 11d): das Verhaeltnis zur Tonhoehe der Note, je
-/// Abtastwert. Die Frequenz laeuft von ihrem Start auf die der Note zu —
-/// `f = ziel + (start − ziel) · e^(−t/τ)`, wie der Gleitton des Kits
-/// (`asset/loop/kit/make_kit.py`); τ ist ein Drittel der Zeit, wie bei Decay.
+/// Pitch sweep (stage 11d): the ratio to the pitch of the note, per
+/// sample. The frequency moves from its start towards that of the note —
+/// `f = target + (start − target) · e^(−t/τ)`, like the glide tone of the kit
+/// (`asset/loop/kit/make_kit.py`); τ is a third of the time, as with Decay.
 struct TonePath
 {
-    double more = 0.0;  ///< um so viel liegt der Start ueber der Note, als Anteil; 0 = aus
-    double tau = 1.0;   ///< in Abtastwerten
+    double more = 0.0;  ///< how far the start lies above the note, as a share; 0 = off
+    double tau = 1.0;   ///< in samples
 
     TonePath(const Layer& layer, int rate)
     {
@@ -264,22 +264,22 @@ struct TonePath
     {
         return more == 0.0 ? 1.0 : 1.0 + more * std::exp(-static_cast<double>(t) / tau);
     }
-    /// Das groesste Verhaeltnis, das vorkommt (am Anfang einer fallenden Note).
+    /// The largest ratio that occurs (at the start of a falling note).
     [[nodiscard]] double highest() const { return std::max(1.0, 1.0 + more); }
 
 private:
     static double inRange(double value, double from, double to) { return std::isfinite(value) ? std::clamp(value, from, to) : 0.0; }
 };
 
-/// Der Weg der Tonhoehe eines Tons mit Verlauf oder Bend (Stufe 25c; seit 25c-4 aus
-/// der `Bahn` geloest, damit jede Schicht mit *Follow string* ihm folgt; seit 34k-8c,
-/// ZG3 b, in `InstrumentCore` als `kern::Handweg` — hier nur die Umrechnung der
-/// Millisekunden in Frames, wie vorher mit `llround(ms · rate / 1000)`, Bit fuer Bit).
+/// The pitch path of a tone with a contour or bend (stage 25c; since 25c-4 detached from
+/// the `Trajectory`, so that every layer with *Follow string* follows it; since 34k-8c,
+/// ZG3 b, in `InstrumentCore` as `core::HandPath` — here only the conversion of the
+/// milliseconds into frames, as before with `llround(ms · rate / 1000)`, bit for bit).
 class HandPath : public core_models::HandPath
 {
 public:
-    /// `kopfTon` ist die Tonhoehe am Anschlag, `versatz` kommt auf jede Hoehe des
-    /// Verlaufs dazu (Transpose der Schicht).
+    /// `headTone` is the pitch at the onset, `offset` is added to every pitch of the
+    /// contour (Transpose of the layer).
     HandPath(int rate, int headTone, int offset, const std::vector<ToneChange>& contour,
             const std::vector<ToneBend>& bend, bool fretless, double msPerSemitone)
         : core_models::HandPath(static_cast<double>(rate), headTone, changesFrom(rate, offset, contour), bendFrom(rate, bend), fretless,
@@ -287,10 +287,10 @@ public:
     {
     }
 
-    /// Die Spuren Pitch und Vibrato des Musters (Stufe 28c-1b): die Tonhoehe in Cent,
-    /// gekappt auf −`untenHt` … +`obenHt` Halbtoene (*Pitch range*, SK3 a; an der Saite
-    /// der Vibratohebel, SK11 a), und die Tiefe des Vibratos in Cent mit `vibratoHz` und
-    /// dem Einsatz der Schicht (SF4 a, SK10 a).
+    /// The Pitch and Vibrato lanes of the pattern (stage 28c-1b): the pitch in cents,
+    /// clamped to −`bottomHt` … +`topHt` semitones (*Pitch range*, SK3 a; on the string
+    /// the tremolo arm, SK11 a), and the depth of the vibrato in cents with `vibratoHz` and
+    /// the onset of the layer (SF4 a, SK10 a).
     void setLanes(int rate, const std::vector<TonePoint>& pitch, double bottomHt, double topHt,
                      const std::vector<TonePoint>& vibrato, double vibratoHz, double onsetMs)
     {
@@ -320,17 +320,17 @@ private:
     }
 };
 
-/// Der Weg des Tons einer Schicht fuer eine Seite (Stufe 16b; Entscheide Patrik
-/// S117, K1 a und K2 a): die Bausteine der Reihe, von vorn nach hinten — jeder
-/// Filter mit eigenem Gedaechtnis, Drive, und die Stelle, an der die Huellkurve
-/// den Ton formt. Ein offener Filter (Cutoff 0) und ein Drive mit 0 tun nichts
-/// und kommen nicht vor. Fuer die Reihe Filter, Drive, Envelope ergibt das Wert
-/// fuer Wert, was bis Stufe 16a fest gerechnet wurde.
+/// The path of a layer's tone for one side (stage 16b; decisions Patrik
+/// S117, K1 a and K2 a): the effect blocks of the chain, from front to back — every
+/// filter with a memory of its own, Drive, and the position at which the envelope
+/// shapes the tone. An open filter (Cutoff 0) and a Drive with 0 do nothing
+/// and do not appear. For the chain Filter, Drive, Envelope this yields, value
+/// for value, what was computed in fixed form up to stage 16a.
 class FilterChain
 {
 public:
-    /// `mitFilter` = false: die Saite klingt von selbst aus und hatte nie einen
-    /// Filter — sie ueberspringt die Filter der Reihe weiter.
+    /// `withFilter` = false: the string decays by itself and never had a
+    /// filter — it keeps skipping the filters of the chain.
     FilterChain(const Layer& layer, int rate, bool withFilter = true) : m_limitMax(rate * 0.45)
     {
         bool envelope = false;
@@ -350,11 +350,11 @@ public:
                 m_steps.push_back(VelocityLevel{Art::Envelope, Filter(LayerFilter{}, rate), Distortion(0.0), 0.0, 0.0});
             }
         }
-        // eine Reihe ohne Envelope gibt es nach `richteReihe` nicht — sonst formt sie am Ende
+        // after `sanitizeChain` there is no chain without Envelope — otherwise it shapes at the end
         if (!envelope) m_steps.push_back(VelocityLevel{Art::Envelope, Filter(LayerFilter{}, rate), Distortion(0.0), 0.0, 0.0});
     }
-    /// Ein Abtastwert durch die Reihe. `h` ist die Huellkurve an dieser Stelle (sie oeffnet
-    /// auch jeden Filter, gleich wo er steht), `hz` die Tonhoehe, der die Filter folgen.
+    /// One sample through the chain. `h` is the envelope at this position (it also opens
+    /// every filter, no matter where it stands), `hz` the pitch the filters follow.
     [[nodiscard]] double at(double value, double h, double hz)
     {
         for (VelocityLevel& velocityLevel : m_steps)
@@ -387,15 +387,15 @@ private:
         Art art;
         Filter filter;
         Distortion distortion;
-        double partial;  ///< nur Filter: Cutoff
-        double envelope;   ///< nur Filter: Filter envelope
+        double partial;  ///< filter only: Cutoff
+        double envelope;   ///< filter only: Filter envelope
     };
     double m_limitMax;
     std::vector<VelocityLevel> m_steps;
 };
 
-/// Steht in der Reihe ein Filter, der rechnet, hinter der Envelope? Dann schwingt er nach,
-/// wenn die Huellkurve schon bei null ist — der Ton endete nicht mehr bei null.
+/// Is there a filter in the chain that computes and stands behind Envelope? Then it rings on
+/// when the envelope is already at zero — the tone would no longer end at zero.
 bool filterAfterEnvelope(const Layer& layer)
 {
     bool envelope = false;
@@ -409,7 +409,7 @@ bool filterAfterEnvelope(const Layer& layer)
     return false;
 }
 
-/// Die letzten Millisekunden eines Tons geradlinig auf null fuehren.
+/// Take the last milliseconds of a tone to zero in a straight line.
 void fadeOut(std::vector<float>& data, int rate)
 {
     const auto frames = static_cast<std::int64_t>(data.size() / 2);
@@ -423,28 +423,28 @@ void fadeOut(std::vector<float>& data, int rate)
     }
 }
 
-/// `hand` (Stufe 25c-4): die Tonhoehe folgt der Saite (*Follow string*); nullptr = sie
-/// bleibt, Bit fuer Bit wie bisher. Dasselbe bei den anderen Schwingungsarten.
+/// `hand` (stage 25c-4): the pitch follows the string (*Follow string*); nullptr = it
+/// stays, bit for bit as before. The same for the other kinds of oscillation.
 void computeOscillation(const Layer& layer, double hz, const Envelope& envelope, int rate, std::vector<float>& data,
                       const HandPath* hand = nullptr)
 {
     const auto frames = static_cast<std::int64_t>(data.size() / 2);
     const TonePath path(layer, rate);
-    // Vibrato und Verstimmung heben den Ton leicht: etwas Abstand zur halben Abtastrate.
-    // Eine fallende Note beginnt hoeher: die Tafel traegt nur, was auch dort darunter bleibt.
-    // Folgt sie der Saite, auch was der hoechste Griff und der Bend erreichen.
+    // Vibrato and detune raise the tone slightly: some distance to half the sample rate.
+    // A falling note starts higher: the table carries only what stays below it there too.
+    // If it follows the string, also what the highest grip and the bend reach.
     const double handHighest = hand != nullptr ? hand->highest() : 1.0;
     const int highest = std::clamp(static_cast<int>(rate / 2.0 / (hz * 1.06 * path.highest() * handHighest)), 1, kPartialsMax);
     const std::vector<float> table = waveTrain(layer, highest);
     const int voices = std::clamp(layer.voices, 1, 3);
     std::array<double, 3> ratio = {1.0, 1.0, 1.0};
-    std::array<double, 3> phase = {0.0, 0.33, 0.67};  // fest: derselbe Ton ergibt dieselben Werte
+    std::array<double, 3> phase = {0.0, 0.33, 0.67};  // fixed: the same tone yields the same values
     if (voices == 2) ratio = {std::exp2(-layer.detuneCent / 1200.0), std::exp2(layer.detuneCent / 1200.0), 1.0};
     if (voices == 3) ratio = {1.0, std::exp2(-layer.detuneCent / 1200.0), std::exp2(layer.detuneCent / 1200.0)};
     const double perVoice = 1.0 / std::sqrt(static_cast<double>(voices));
 
     const double onset = std::max(1.0, layer.vibratoOnsetMs * rate / 1000.0);
-    // fuehrt die Spur Vibrato (Stufe 28c-1b), schweigt das der Schicht: die Spur setzt die Tiefe
+    // if the Vibrato lane leads (stage 28c-1b), that of the layer is silent: the lane sets the depth
     const bool vibrato = layer.vibratoHz > 0.0 && layer.vibratoCent > 0.0 && (hand == nullptr || !hand->drivesVibrato());
     FilterChain series(layer, rate);
     const double level = kLevel * layer.loudness;
@@ -477,9 +477,9 @@ void computeOscillation(const Layer& layer, double hz, const Envelope& envelope,
     }
 }
 
-/// Den Ring fuer eine `Bahn` (Stufe 25c) oder eine folgende Saite *Classic* (25c-4)
-/// vergroessern: jeder Wert behaelt sein Alter — was q Abtastwerte zurueck lag,
-/// liegt danach ebenso weit zurueck.
+/// Enlarge the ring for a `Trajectory` (stage 25c) or a following *Classic* string (25c-4):
+/// every value keeps its age — what lay q samples back
+/// lies just as far back afterwards.
 std::vector<double> enlargeRing(const std::vector<double>& ring, std::size_t newSize)
 {
     const std::size_t old = ring.size();
@@ -489,20 +489,20 @@ std::vector<double> enlargeRing(const std::vector<double>& ring, std::size_t new
     return fresh;
 }
 
-/// Die gezupfte Saite (Karplus-Strong): ein Stoss Rauschen laeuft durch eine
-/// Verzoegerung von einer Schwingung Laenge und wird bei jedem Umlauf weicher
-/// und leiser. Folgt sie der Saite (`hand`, Stufe 25c-4), aendert sich die Laenge des Umlaufs mit der
-/// Tonhoehe, der Verlust je Umlauf mit ihr; der Stoss bleibt derselbe.
+/// The plucked string (Karplus-Strong): an impulse of white noise runs through a
+/// delay one oscillation long and becomes smoother and softer with every round trip.
+/// If it follows the string (`hand`, stage 25c-4), the length of the round trip changes with the
+/// pitch, and the loss per round trip with it; the impulse stays the same.
 void computeString(const Layer& layer, int height, double hz, const Envelope& envelope, int rate,
                  std::vector<float>& data, const HandPath* hand = nullptr)
 {
     const auto frames = static_cast<std::int64_t>(data.size() / 2);
-    FilterChain series(layer, rate, false);  // ohne die Filter: die Saite hatte nie einen
-    // das Mitteln zweier Werte verzoegert um einen halben Abtastwert
+    FilterChain series(layer, rate, false);  // without the filters: the string never had one
+    // averaging two values delays by half a sample
     const double delay = std::max(2.0, rate / hz - 0.5);
     std::size_t size = static_cast<std::size_t>(delay) + 4;
     std::vector<double> ring(size, 0.0);
-    // der Stoss: Rauschen aus einer festen Folge je Tonhoehe
+    // the impulse: white noise from a fixed sequence per pitch
     std::uint32_t sequence = 12345u + static_cast<std::uint32_t>(height) * 7919u;
     double whiteNoiseBefore = 0.0;
     for (double& value : ring)
@@ -512,13 +512,13 @@ void computeString(const Layer& layer, int height, double hz, const Envelope& en
         value = 0.5 * (whiteNoise + whiteNoiseBefore);
         whiteNoiseBefore = whiteNoise;
     }
-    // der Verlust je Umlauf so, dass alle Tonhoehen aehnlich lang klingen
-    // (`saiteDaempfung` gilt bei 220 Hz)
+    // the loss per round trip such that all pitches sound for a similar time
+    // (`stringDamping` applies at 220 Hz)
     const double damping = std::clamp(layer.stringDamping, 0.9, 0.9999);
     const double perRoundTrip = std::exp(std::log(damping) * 220.0 / hz);
     const double level = kLevel * layer.loudness;
     const double rise = std::max(1.0, layer.attackMs * rate / 1000.0);
-    // der laengste Umlauf, der vorkommt: der Ring waechst, jeder Wert behaelt sein Alter
+    // the longest round trip that occurs: the ring grows, every value keeps its age
     if (hand != nullptr)
     {
         size = std::max(size, static_cast<std::size_t>(std::max(2.0, rate / (hz * hand->lowest()) - 0.5)) + 4);
@@ -547,7 +547,7 @@ void computeString(const Layer& layer, int height, double hz, const Envelope& en
         before = y;
         writeIndex = (writeIndex + 1) % size;
 
-        // die Saite klingt von selbst aus; die Huelle nimmt nur Einsatz und Ende
+        // the string decays by itself; the envelope takes only onset and end
         double h = std::min(1.0, static_cast<double>(t) / rise);
         if (t >= envelope.end)
         {
@@ -560,50 +560,50 @@ void computeString(const Layer& layer, int height, double hz, const Envelope& en
     }
 }
 
-/// Wie weit ein Filter mit dem Frequenzgang `h` (bei der Kreisfrequenz `w`, je
-/// Abtastwert) den Ton verzoegert, in Abtastwerten.
+/// How far a filter with the frequency response `h` (at the angular frequency `w`, per
+/// sample) delays the tone, in samples.
 double phaseDelay(std::complex<double> h, double w)
 {
     return -std::arg(h) / w;
 }
 
-/// Ein Tiefpass erster Ordnung (1 + a) / (1 + a z^-1), a in (−1, 0]: bei 0
-/// laesst er alles, je kleiner a, desto mehr nimmt er den Hoehen. Bei DC 1.
+/// A first-order low-pass (1 + a) / (1 + a z^-1), a in (−1, 0]: at 0
+/// it lets everything through, the smaller a, the more it takes from the highs. 1 at DC.
 std::complex<double> firstOrderLowPass(double a, double w)
 {
     return (1.0 + a) / (1.0 + a * std::polar(1.0, -w));
 }
 
-/// Ein Allpass erster Ordnung (a + z^-1) / (1 + a z^-1).
+/// A first-order all-pass (a + z^-1) / (1 + a z^-1).
 std::complex<double> firstOrderAllpass(double a, double w)
 {
     const std::complex<double> z1 = std::polar(1.0, -w);
     return (a + z1) / (1.0 + a * z1);
 }
 
-/// Der Umlauf einer Saite *Extended KS* oder *Waveguide* (Stufe 23c, 23d):
-/// der Verlust- und der Steifheitsfilter, wie sie in der Saitensynthese
-/// ueblich entworfen werden (Vaelimaeki u. a.), und die Laenge der Verzoegerung.
+/// The round trip of an *Extended KS* or *Waveguide* string (stage 23c, 23d):
+/// the loss filter and the stiffness filter as they are usually designed in string
+/// synthesis (Vaelimaeki et al.), and the length of the delay.
 ///
-/// - ein **Tiefpass erster Ordnung mit Verstaerkung** (Verlust): der Grundton
-///   faellt in *Ring time* um 60 dB, Toene bei 2 kHz in *Ring time* mal
-///   10^(−2 · High damping) — beides gleich bei jeder Tonhoehe;
-/// - **acht Allpaesse** (Steifheit): sie lassen hohe Teiltoene schneller
-///   umlaufen; eingestellt so, dass der achte Teilton liegt, wo ihn die
-///   Inharmonizitaet B = 0,001 · Stiffness² hinlegt (f_n = n f_1 √(1 + B n²)).
+/// - a **first-order low-pass with gain** (loss): the fundamental
+///   falls by 60 dB in *Ring time*, tones at 2 kHz in *Ring time* times
+///   10^(−2 · High damping) — both the same at every pitch;
+/// - **eight all-passes** (stiffness): they let high partials travel round
+///   faster; set so that the eighth partial lies where the
+///   inharmonicity B = 0.001 · Stiffness² puts it (f_n = n f_1 √(1 + B n²)).
 ///
-/// Die Verzoegerung ist um die Laufzeit der Filter beim Grundton kuerzer — so
-/// stimmt die Tonhoehe. Bei keiner Frequenz waechst der Ton im Umlauf.
-/// `dicke`, 0 … 1 (String variation): macht die Saite dunkler und steifer.
+/// The delay is shorter by the transit time of the filters at the fundamental — so
+/// the pitch is right. At no frequency does the tone grow in the round trip.
+/// `thickness`, 0 … 1 (String variation): makes the string darker and stiffer.
 struct RoundTrip
 {
     static constexpr int kAllPasses = 8;
-    double a = 0.0;             ///< Tiefpass des Verlusts
-    double gain = 1.0;  ///< je Umlauf
-    double fundamentalPerRoundTrip = 1.0; ///< so viel bleibt dem Grundton je Umlauf (das Ziel aus Ring time)
-    double c = 0.0;             ///< Allpaesse der Steifheit; 0 = keine
-    double delay = 2.0;        ///< Laenge der Verzoegerung, in Abtastwerten
-    std::size_t size = 6;    ///< Platz im Ring
+    double a = 0.0;             ///< low-pass of the loss
+    double gain = 1.0;  ///< per round trip
+    double fundamentalPerRoundTrip = 1.0; ///< what remains of the fundamental per round trip (the target from Ring time)
+    double c = 0.0;             ///< all-passes of the stiffness; 0 = none
+    double delay = 2.0;        ///< length of the delay, in samples
+    std::size_t size = 6;    ///< room in the ring
     [[nodiscard]] bool withAllpass() const { return c != 0.0; }
 };
 
@@ -613,7 +613,7 @@ RoundTrip designRoundTrip(const Layer& layer, double hz, int rate, double thickn
     const double period = rate / hz;
     const double w0 = 2.0 * kPi * hz / rate;
 
-    // --- Verlust: Ziel je Umlauf beim Grundton und bei 2 kHz (hoeher, wenn der Ton es ist)
+    // --- loss: target per round trip at the fundamental and at 2 kHz (higher if the tone is)
     const double seconds = std::clamp(layer.ringSeconds, kRingSecondsMin, kRingSecondsMax);
     const double treble = std::clamp(layer.highDamping + 0.4 * thickness, 0.0, 1.0);
     const double targetFundamental = std::pow(10.0, -3.0 / (hz * seconds));
@@ -621,7 +621,7 @@ RoundTrip designRoundTrip(const Layer& layer, double hz, int rate, double thickn
     const double highHz = std::min(0.45 * rate, std::max(2000.0, 1.5 * hz));
     const double highW = 2.0 * kPi * highHz / rate;
     const double targetHigh = std::pow(10.0, -3.0 / (hz * seconds * std::pow(10.0, -2.0 * treble)));
-    // a so, dass der Tiefpass bei 2 kHz gegen den Grundton um zielHoch / zielGrund faellt
+    // a such that the low-pass falls by targetHigh / targetFundamental at 2 kHz against the fundamental
     const double ratio = targetHigh / targetFundamental;
     const auto falls = [&](double a) { return std::abs(firstOrderLowPass(a, highW)) / std::abs(firstOrderLowPass(a, w0)); };
     if (ratio < 1.0)
@@ -641,21 +641,21 @@ RoundTrip designRoundTrip(const Layer& layer, double hz, int rate, double thickn
         }
     }
     const double a = u.a;
-    // die Verstaerkung: der Grundton trifft sein Ziel — hoechstens knapp unter 1, auch bei DC
+    // the gain: the fundamental hits its target — at most just below 1, also at DC
     u.gain = std::min(0.99995, targetFundamental / std::abs(firstOrderLowPass(a, w0)));
 
-    // --- Steifheit: acht Allpaesse mit gleichem c; der Bezugsteilton liegt unter der Bandgrenze
+    // --- stiffness: eight all-passes with the same c; the reference partial lies below the band limit
     const double stiffness = std::clamp(layer.stiffness + 0.4 * thickness, 0.0, 1.0);
     const double inharmonic = 0.001 * stiffness * stiffness;
     const int reference = std::min(8, static_cast<int>(0.45 * kPi / w0));
-    // die Laufzeit der Filter beim Grundton, und daraus die Laenge der Verzoegerung
+    // the transit time of the filters at the fundamental, and from it the length of the delay
     const auto filterPhaseDelay = [&](double coefficient, double w) {
         return phaseDelay(firstOrderLowPass(a, w), w) + RoundTrip::kAllPasses * phaseDelay(firstOrderAllpass(coefficient, w), w);
     };
     const auto delayFor = [&](double coefficient) { return period - filterPhaseDelay(coefficient, w0); };
     if (inharmonic > 0.0 && reference >= 2)
     {
-        // die Phase eines Umlaufs: Verzoegerung plus Filter; ein Teilton liegt, wo sie 2 pi n ist
+        // the phase of a round trip: delay plus filters; a partial lies where it is 2 pi n
         const auto partialW = [&](double coefficient, int n) {
             const double delay = delayFor(coefficient);
             const auto phase = [&](double w) { return w * delay + w * filterPhaseDelay(coefficient, w); };
@@ -672,7 +672,7 @@ RoundTrip designRoundTrip(const Layer& layer, double hz, int rate, double thickn
             reference * std::sqrt(1.0 + inharmonic * reference * reference) / std::sqrt(1.0 + inharmonic);
         double without = 0.0;
         double with = -0.95;
-        // die Verzoegerung darf nicht unter zwei Abtastwerte fallen: so weit geht c hoechstens
+        // the delay must not fall below two samples: c goes at most this far
         while (delayFor(with) < 2.0 && with < -1e-4) with *= 0.5;
         if (partialW(with, reference) / w0 <= targetRatio)
             u.c = with;
@@ -691,16 +691,16 @@ RoundTrip designRoundTrip(const Layer& layer, double hz, int rate, double thickn
     return u;
 }
 
-/// Die Glaettung des Anschlags beim *Tapping* (Stufe 24c): ein Finger braucht
-/// rund 0,5 ms auf den Bund — ein Tiefpass bei 1/(pi · 0,5 ms) ≈ 640 Hz
-/// (abgeleitet von Claude, S134: Saitenlage 1,5 mm und 3 m/s Fingertempo nach der
-/// Simulation von Bilbao und Torin, DAFx-14, S. 7 — keine Messung).
+/// The smoothing of the onset with *Tapping* (stage 24c): a finger needs
+/// about 0.5 ms to reach the fret — a low-pass at 1/(pi · 0.5 ms) ≈ 640 Hz
+/// (derived by Claude, S134: string action 1.5 mm and 3 m/s finger speed after the
+/// simulation by Bilbao and Torin, DAFx-14, p. 7 — not a measurement).
 inline constexpr double kTappingSmoothingHz = 640.0;
 
-/// Zweimal ein Tiefpass erster Ordnung mit der Grenze nach der Haerte des
-/// Anschlags (Pluck): vom Doppelten bis zum Achtzigfachen des Grundtons; beim
-/// *Tapping* `kTappingGlaettenHz`. 0 = er laesst alles (die Grenze liegt ueber
-/// der Bandgrenze).
+/// Twice a first-order low-pass with the cutoff according to the hardness of the
+/// stroke (Pluck): from twice to eighty times the fundamental; with
+/// *Tapping* `kTappingSmoothingHz`. 0 = it lets everything through (the cutoff lies above
+/// the band limit).
 double smoothingFor(const Layer& layer, double hz, int rate, bool tapping = false)
 {
     const double hardness = std::clamp(layer.pluckHardness, 0.0, 1.0);
@@ -708,7 +708,7 @@ double smoothingFor(const Layer& layer, double hz, int rate, bool tapping = fals
     return limitHz >= 0.45 * rate ? 0.0 : std::exp(-2.0 * kPi * limitHz / rate);
 }
 
-/// Ohne Gleichanteil und gleich laut wie der Stoss von Classic (Effektivwert 1/sqrt(6)).
+/// Without a DC component and as loud as the impulse of Classic (RMS value 1/sqrt(6)).
 void normalizeImpulse(std::vector<double>& ring)
 {
     double mean = 0.0;
@@ -725,39 +725,39 @@ void normalizeImpulse(std::vector<double>& ring)
         for (double& value : ring) value *= (1.0 / std::sqrt(6.0)) / effective;
 }
 
-/// Ein Daempfer an einem Punkt der Saite (Stufe 24c, S-W6 a): der Handballen
-/// bei *Palm mute*, der Finger auf dem Knoten bei *Harmonic*. Nach Pakarinen
-/// (EUSIPCO 2005, Gl. 2 und 3: ein Widerstand R an einem Serienknoten zweier
-/// gleicher Saitenstuecke Z0): durch geht 2/(2 + rho), zurueck kommt
-/// −rho/(2 + rho), rho = R/Z0.
+/// A damper at one point of the string (stage 24c, S-W6 a): the heel of the hand
+/// with *Palm mute*, the finger on the node with *Harmonic*. After Pakarinen
+/// (EUSIPCO 2005, eq. 2 and 3: a resistance R at a series node of two
+/// equal string segments Z0): 2/(2 + rho) passes through, −rho/(2 + rho)
+/// comes back, rho = R/Z0.
 struct PointDamper
 {
-    double place = 0.5;  ///< Anteil der schwingenden Saite vom Steg aus
+    double place = 0.5;  ///< share of the vibrating string measured from the bridge
     double rho = 0.0;  ///< R/Z0
 };
 
-/// Eine Saite, deren Laenge oder Spannung sich waehrend des Klingens aendert
-/// (Stufe 25c, S-L1 a bis S-L11 a): Legato, Slide, Bend. Je Abtastwert sagt
-/// `stand`, wie lang der Umlauf ist, welche Filter gelten und mit welchem Faktor
-/// zurueckgeschrieben wird.
+/// A string whose length or tension changes while it sounds
+/// (stage 25c, S-L1 a to S-L11 a): Legato, Slide, Bend. Per sample
+/// `status` says how long the round trip is, which filters apply and with which factor
+/// values are written back.
 ///
-/// - **Tonhoehe der Hand und Bend:** der `Handweg` mit `Slide time` der Saite.
-/// - **Filter:** je gegriffener Tonhoehe ein eigener Umlauf (`entwerfeUmlauf`); im
-///   Slide dazwischen gemischt, nach einem Sprung in `kWechselMs` (von Claude
-///   gesetzt: ein rekursiver Filter knackt, wenn seine Werte springen — Valimaki
-///   1995 S. 117).
-/// - **Faktor beim Schreiben (S-L8 a):** fuer Auslenkungswellen g = 1 bei Laenge und
-///   Sprung, beim Bend die Amplitude mit √(Verzoegerung); im Slide der Mehrverlust
-///   `kSlideVerlustDb` ueber die Gleitdauer.
+/// - **Pitch of the hand and bend:** the `HandPath` with `Slide time` of the string.
+/// - **Filters:** a separate round trip per fretted pitch (`designRoundTrip`); mixed
+///   in between during a slide, and after a jump within `kChangeMs` (set by
+///   Claude: a recursive filter clicks when its values jump — Valimaki
+///   1995 p. 117).
+/// - **Factor when writing (S-L8 a):** for displacement waves g = 1 for length and
+///   jump, with a bend the amplitude with √(delay); in a slide the extra loss
+///   `kSlideLossDb` over the glide duration.
 class Trajectory
 {
 public:
-    /// Wo ein Legato die Saite neu anregt (S-L11 a).
+    /// Where a legato excites the string anew (S-L11 a).
     struct Excitation
     {
         std::int64_t frame = 0;
-        bool hammer = true;  ///< Hammer-on (hoeher); sonst Pull-off
-        double beta = 0.0;   ///< Anteil der neuen Laenge vom Sattel her
+        bool hammer = true;  ///< Hammer-on (higher); otherwise Pull-off
+        double beta = 0.0;   ///< share of the new length measured from the nut
     };
     struct Revision
     {
@@ -767,9 +767,9 @@ public:
         double c = 0.0;
         double writeFactor = 1.0;
     };
-    /// Der Mehrverlust eines Slide (S-L8 a; IDMT-SMT-Guitar, Median, Recherche 25 §3).
+    /// The extra loss of a slide (S-L8 a; IDMT-SMT-Guitar, median, research 25 §3).
     static constexpr double kSlideLossDb = 2.0;
-    /// So lange gleiten die Filter nach einem Sprung zum neuen Satz (von Claude gesetzt).
+    /// How long the filters glide to the new set after a jump (set by Claude).
     static constexpr double kChangeMs = 1.0;
 
     Trajectory(const Layer& layer, int rate, double thickness, int headTone, int offset, const std::vector<ToneChange>& contour,
@@ -780,7 +780,7 @@ public:
             const double hz = toneHz(tone);
             const RoundTrip u = designRoundTrip(layer, hz, rate, thickness);
             m_roundTrips.push_back(u);
-            m_filterDelay.push_back(rate / hz - u.delay);  // die Laufzeit der Filter beim Grundton
+            m_filterDelay.push_back(rate / hz - u.delay);  // the transit time of the filters at the fundamental
             m_size = std::max(m_size, u.size + 8);
         };
         newTone(headTone);
@@ -794,9 +794,9 @@ public:
         }
     }
 
-    /// Stufe 28c-2a: die Spuren Pitch (nur mit Vibratohebel, gekappt auf seine Grenzen) und
-    /// Vibrato ueber die Spannung. Ein Hebel senkt den Ton unter alles, was die Noten
-    /// greifen: der Ring waechst mit dem tiefsten Stand.
+    /// Stage 28c-2a: the lanes Pitch (only with a tremolo arm, clamped to its limits) and
+    /// Vibrato through the tension. An arm lowers the tone below everything the notes
+    /// fret: the ring grows with the lowest position.
     void setLanes(int rate, const std::vector<TonePoint>& pitch, double bottomHt, double topHt,
                      const std::vector<TonePoint>& vibrato, double vibratoHz, double onsetMs)
     {
@@ -818,15 +818,15 @@ public:
         s.gain = u0.gain + (u1.gain - u0.gain) * w;
         s.c = u0.c + (u1.c - u0.c) * w;
         s.delay = now.delay;
-        // der Bend (S-L14 a): es gilt der Verlust der gebogenen Hoehe — der Gewinn beim Grundton
-        // mit dem Verhaeltnis der Perioden, g0^(P/P0); so klingt er wie gegriffen auf dieser Hoehe
+        // the bend (S-L14 a): the loss of the bent pitch applies — the gain at the fundamental
+        // with the ratio of the periods, g0^(P/P0); so it sounds as if fretted at this pitch
         if (now.bend != 0.0)
         {
             const double reason = u0.fundamentalPerRoundTrip + (u1.fundamentalPerRoundTrip - u0.fundamentalPerRoundTrip) * w;
             s.gain *= std::pow(reason, std::exp2(-now.bend / 12.0) - 1.0);
         }
-        // der Bend: die Amplitude der Auslenkung mit √(Verzoegerung) — je Umlauf der Faktor
-        // aus dem Verhaeltnis zum Stand einen Umlauf frueher
+        // the bend: the amplitude of the displacement with √(delay) — per round trip the factor
+        // from the ratio to the state one round trip earlier
         const Placement earlier = placement(t - static_cast<std::int64_t>(now.delay));
         if (earlier.bendRatio > 0.0) s.writeFactor = std::sqrt(now.bendRatio / earlier.bendRatio);
         if (now.glideFrames > 0.0)
@@ -838,25 +838,25 @@ private:
     struct Placement
     {
         double delay = 2.0;
-        double bendRatio = 1.0;  ///< Verzoegerung mit Bend durch die ohne
-        double bend = 0.0;             ///< die Biegung, in Halbtoenen
+        double bendRatio = 1.0;  ///< delay with bend divided by the one without
+        double bend = 0.0;             ///< the bend, in semitones
         std::size_t filterFrom = 0;
         std::size_t filterTo = 0;
         double filterMix = 0.0;
-        double glideFrames = 0.0;  ///< > 0: mitten in einem Slide, so lang ist er
+        double glideFrames = 0.0;  ///< > 0: in the middle of a slide, this is its length
     };
 
     [[nodiscard]] Placement placement(std::int64_t t) const
     {
         Placement l;
         double tone = m_path.headPitch();
-        const std::size_t k = m_path.begun(t);  // der zuletzt erreichte Abschnitt + 1 (0 = noch der Kopf)
+        const std::size_t k = m_path.begun(t);  // the section reached last + 1 (0 = still the head)
         double filterDelay = m_filterDelay[0];
         if (k == 0) l.filterFrom = l.filterTo = 0;
         else
         {
             const HandPath::Section& ab = m_path.sections()[k - 1];
-            const std::size_t from = k - 1;  // die Umlaeufe: 0 der Kopf, k der k-te Wechsel
+            const std::size_t from = k - 1;  // the round trips: 0 the head, k the k-th change
             const std::size_t to = k;
             if (t < ab.arrival)
             {
@@ -880,7 +880,7 @@ private:
             filterDelay = m_filterDelay[l.filterFrom] + (m_filterDelay[l.filterTo] - m_filterDelay[l.filterFrom]) * l.filterMix;
         }
         const double withoutBend = m_rate / (440.0 * std::exp2((tone - 69.0) / 12.0)) - filterDelay;
-        // Stufe 28c-2a: Vibrato und Vibratohebel aendern die Spannung wie der Bend
+        // Stage 28c-2a: vibrato and tremolo arm change the tension like the bend
         l.bend = m_path.bendAt(t) + m_path.laneAt(t);
         const double withBend = m_rate / (440.0 * std::exp2((tone + l.bend - 69.0) / 12.0)) - filterDelay;
         l.delay = std::max(2.0, withBend);
@@ -896,9 +896,9 @@ private:
     std::vector<Excitation> m_excitations;
 };
 
-/// Die Expression eines Tons (Stufe 28c-2b; SF6 a, SF7 a, SK9 a, SK12 a): die Spur des
-/// Musters und die Kurve am Clip in Abtastwerten ab dem Anschlag. Gelesen wird je Schicht
-/// mit eigenen Lesern (`pegel`); der Pegel ist e², e das Produkt beider.
+/// The expression of a tone (stage 28c-2b; SF6 a, SF7 a, SK9 a, SK12 a): the lane of the
+/// pattern and the curve on the clip in samples from the onset. It is read per layer
+/// with separate readers (`level`); the level is e², e the product of both.
 class ExpressionPath
 {
 public:
@@ -906,7 +906,7 @@ public:
         : m_pattern(pieces(rate, pattern)), m_clip(pieces(rate, clip))
     {
     }
-    /// Ein Leser des Pegels, vorwaerts: `bei(t)` mit `t` in Abtastwerten ab dem Anschlag.
+    /// A reader of the level, forward: `at(t)` with `t` in samples from the onset.
     class Reader
     {
     public:
@@ -934,42 +934,42 @@ private:
     Pieces m_clip;
 };
 
-/// Wie die Saite gespielt wird (Stufe 24c): ohne Daempfer und ohne Tapping
-/// rechnet sie Bit fuer Bit wie bis Stufe 24b.
+/// How the string is played (stage 24c): without a damper and without tapping
+/// it computes bit for bit as up to stage 24b.
 struct PlayingStyle
 {
     std::vector<PointDamper> damper;
-    bool tapping = false;  ///< am Bund angeschlagen, weich (statt an der Anschlagstelle)
-    /// Stufe 25c: Legato, Slide, Bend — nullptr = eine Laenge, wie bisher.
+    bool tapping = false;  ///< struck at the fret, soft (instead of at the pluck position)
+    /// Stage 25c: Legato, Slide, Bend — nullptr = one length, as before.
     const Trajectory* trajectory = nullptr;
-    /// Stufe 25c (S-L11 a): wie fest Hammer-on und Pull-off neu anregen.
+    /// Stage 25c (S-L11 a): how firmly Hammer-on and Pull-off excite anew.
     double legatoLevel = 0.0;
-    /// Stufe 28c-2b (SK12 a): die Expression — sie wirkt nur hinter einem Tonabnehmer, vor
-    /// der Reihe der Schicht; nullptr = keine. `ausdruckAb`: so viele Abtastwerte nach dem
-    /// Anschlag setzt die Schicht ein.
+    /// Stage 28c-2b (SK12 a): the expression — it only acts behind a pickup, before
+    /// the chain of the layer; nullptr = none. `expressionFrom`: the layer sets in this many
+    /// samples after the onset.
     const ExpressionPath* expression = nullptr;
     std::int64_t expressionFrom = 0;
 };
 
-/// Wo der Handballen bei *Palm mute* liegt, in mm vom Steg (Stufe 24c):
-/// abgeleitet von Claude (S134) aus dem Abklingen der Teiltoene gedaempfter Toene
-/// in IDMT-SMT-Guitar (Datensatz 2, drei Gitarren, ≈ 40 mm, Spanne 5–96 mm);
-/// passt zu Biral et al. (ICMC 2014, S. 1485: „the first few centimeters of each
+/// Where the heel of the hand lies with *Palm mute*, in mm from the bridge (stage 24c):
+/// derived by Claude (S134) from the decay of the partials of damped tones
+/// in IDMT-SMT-Guitar (dataset 2, three guitars, ≈ 40 mm, span 5–96 mm);
+/// matches Biral et al. (ICMC 2014, p. 1485: "the first few centimeters of each
 /// string").
 inline constexpr double kHandFromBridgeMm = 40.0;
 
-/// Einen Wert `d` Abtastwerte zurueck aus dem Ring lesen, mit Lagrange 5. Ordnung
-/// (Stufe 25c, S-L7 a, nach PPV08 S. 46): sechs Abgriffe so gelegt, dass die
-/// Verzoegerung im Fenster zwischen 2 und 3 liegt — dort ist der Interpolator
-/// nahezu flach und bleibt passiv. `ring[(jetzt − q) mod groesse]` liegt q zurueck;
-/// `abQ` ist der juengste Abgriff, der schon gilt (1 vor dem Schreiben des Takts,
-/// sonst 0). Fuer sehr kleine `d` rueckt das Fenster an `abQ` heran.
+/// Read a value `d` samples back from the ring, with 5th-order Lagrange
+/// (stage 25c, S-L7 a, after PPV08 p. 46): six taps placed so that the
+/// delay lies between 2 and 3 in the window — there the interpolator is
+/// nearly flat and stays passive. `ring[(now − q) mod size]` lies q back;
+/// `abQ` is the most recent tap that is already valid (1 before writing the current sample,
+/// otherwise 0). For very small `d` the window moves up to `abQ`.
 double readLagrange(const std::vector<double>& ring, std::size_t now, double d, int abQ)
 {
     const std::size_t size = ring.size();
     const auto m = static_cast<int>(std::floor(d));
     const int first = std::max(abQ, m - 2);
-    const double placement = d - first;  // die Verzoegerung im Fenster, sonst 2 … 3
+    const double placement = d - first;  // the delay in the window, otherwise 2 … 3
     double sum = 0.0;
     for (int k = 0; k < 6; ++k)
     {
@@ -982,9 +982,9 @@ double readLagrange(const std::vector<double>& ring, std::size_t now, double d, 
     return sum;
 }
 
-/// Was `abnahme` zum Lesen bekommt: `lese(d)` die Welle, die vor `d` Abtastwerten
-/// den Steg verliess, und `verzug`, wie lang der Umlauf gerade ist (Stufe 25c:
-/// bei Legato, Slide und Bend aendert er sich — ein Tonabnehmer bleibt am Ort).
+/// What `pickupPoint` gets for reading: `read(d)` the wave that left the bridge `d` samples
+/// ago, and `delay`, how long the round trip currently is (stage 25c:
+/// with Legato, Slide and Bend it changes — a pickup stays in place).
 struct Reader
 {
     const std::vector<double>& ring;
@@ -993,23 +993,23 @@ struct Reader
     double operator()(double d) const { return readLagrange(ring, writeIndex, d, 0); }
 };
 
-/// Den Umlauf rechnen: lesen, Verlust und Steifheit, zurueckschreiben. Was in
-/// den Ton geht, sagt `abnahme(y, lese)`: `y` ist die Welle, die am Steg
-/// ankommt; `lese(d)` die Welle, die vor `d` Abtastwerten den Steg verliess
-/// (der eben geschriebene Wert ist d = 0). Ein Punkt x der Saite liegt im
-/// Umlauf zweimal: auf dem Weg zum Sattel bei x · L/2, auf dem Rueckweg (am
-/// Sattel umgedreht) bei (2 − x) · L/2 — dort greifen die Daempfer an. Mit einer
-/// `Bahn` (Stufe 25c) aendern sich Laenge, Filter und Faktor je Abtastwert, und
-/// `anregen(ring, schreib, verzug, anregung)` setzt die Anregungen eines Legato.
+/// Compute the round trip: read, loss and stiffness, write back. What goes into
+/// the tone is up to `pickupPoint(y, read)`: `y` is the wave that arrives at the
+/// bridge; `read(d)` the wave that left the bridge `d` samples ago
+/// (the value just written is d = 0). A point x of the string lies in the
+/// round trip twice: on the way to the nut at x · L/2, on the way back (inverted
+/// at the nut) at (2 − x) · L/2 — the dampers act there. With a
+/// `Trajectory` (stage 25c) length, filters and factor change per sample, and
+/// `excite(ring, writeIndex, delay, excitation)` sets the excitations of a legato.
 template <class PickupPoint, class Excite>
 void runRoundTrips(const Layer& layer, double hz, const Envelope& envelope, int rate, const RoundTrip& u, std::vector<double> ring,
              std::vector<float>& data, const PlayingStyle& performance, PickupPoint pickupPoint, Excite excite)
 {
     struct Node
     {
-        double x = 0.5;        ///< Anteil der Saite vom Steg
-        std::size_t forwardOffset = 0;   ///< so weit vom eben geschriebenen Wert: die Welle zum Sattel
-        std::size_t her = 0;   ///< die Welle zurueck zum Steg
+        double x = 0.5;        ///< share of the string from the bridge
+        std::size_t forwardOffset = 0;   ///< this far from the value just written: the wave towards the nut
+        std::size_t her = 0;   ///< the wave back towards the bridge
         double share = 0.0;   ///< rho/(2 + rho)
     };
     const std::size_t size = ring.size();
@@ -1026,20 +1026,20 @@ void runRoundTrips(const Layer& layer, double hz, const Envelope& envelope, int 
         if (place(k, u.delay)) nodes.push_back(k);
     }
     const auto frames = static_cast<std::int64_t>(data.size() / 2);
-    FilterChain series(layer, rate, false);  // die Saite ueberspringt die Filter wie Classic
+    FilterChain series(layer, rate, false);  // the string skips the filters like Classic
     const double level = kLevel * layer.loudness;
     const double rise = std::max(1.0, layer.attackMs * rate / 1000.0);
     std::array<double, RoundTrip::kAllPasses> apIn{};
     std::array<double, RoundTrip::kAllPasses> apOut{};
     std::size_t writeIndex = 0;
-    double low = 0.0;  // das Gedaechtnis des Tiefpasses
-    // Lagrange 5. Ordnung (S-L7 a, bis Stufe 25b linear): nach dem Schreiben gilt der eben
-    // geschriebene Wert (d = 0)
+    double low = 0.0;  // the memory of the low-pass
+    // 5th-order Lagrange (S-L7 a, linear up to stage 25b): after writing, the value just
+    // written is valid (d = 0)
     Reader read{ring, writeIndex, u.delay};
     std::size_t nextExcitation = 0;
     for (std::int64_t t = 0; t < frames; ++t)
     {
-        // ohne Bahn: der feste Umlauf, Bit fuer Bit wie bis Stufe 25b
+        // without a trajectory: the fixed round trip, bit for bit as up to stage 25b
         Trajectory::Revision st{u.delay, u.a, u.gain, u.c, 1.0};
         if (performance.trajectory != nullptr)
         {
@@ -1047,9 +1047,9 @@ void runRoundTrips(const Layer& layer, double hz, const Envelope& envelope, int 
             read.delay = st.delay;
             for (Node& k : nodes) (void)place(k, st.delay);
         }
-        // vor dem Schreiben: am Platz `schreib` steht noch der aelteste Wert
+        // before writing: the slot `writeIndex` still holds the oldest value
         const double y = readLagrange(ring, writeIndex, st.delay, 1);
-        // Verlust: y_n = g (1 + a) x_n − a y_(n−1)
+        // loss: y_n = g (1 + a) x_n − a y_(n−1)
         low = st.gain * (1.0 + st.a) * y - st.a * low;
         double v = low;
         if (st.c != 0.0)
@@ -1061,13 +1061,13 @@ void runRoundTrips(const Layer& layer, double hz, const Envelope& envelope, int 
                 v = out;
             }
         ring[writeIndex] = performance.trajectory != nullptr ? v * st.writeFactor : v;
-        // Stufe 25c: ein Legato regt die Saite an seinem Schritt neu an (S-L11 a)
+        // stage 25c: a legato excites the string anew at its step (S-L11 a)
         if (performance.trajectory != nullptr)
             for (const auto& excitations = performance.trajectory->excitations();
                  nextExcitation < excitations.size() && excitations[nextExcitation].frame <= t; ++nextExcitation)
                 excite(ring, writeIndex, st.delay, excitations[nextExcitation]);
-        // die Daempfer: beide Wellen am Punkt geben denselben Anteil ihrer Summe ab (die Welle
-        // zurueck steht im Umlauf mit umgedrehtem Vorzeichen)
+        // the dampers: both waves at the point give up the same share of their sum (the wave
+        // back is in the round trip with inverted sign)
         for (const Node& k : nodes)
         {
             if (k.her >= size || k.forwardOffset >= k.her) continue;
@@ -1080,7 +1080,7 @@ void runRoundTrips(const Layer& layer, double hz, const Envelope& envelope, int 
         const double tone = pickupPoint(y, read);
         writeIndex = (writeIndex + 1) % size;
 
-        // die Saite klingt von selbst aus; die Huelle nimmt nur Einsatz und Ende (wie Classic)
+        // the string decays by itself; the envelope takes only onset and end (like Classic)
         double h = std::min(1.0, static_cast<double>(t) / rise);
         if (t >= envelope.end)
         {
@@ -1093,43 +1093,43 @@ void runRoundTrips(const Layer& layer, double hz, const Envelope& envelope, int 
     }
 }
 
-/// Ein Schwinger des Korpus: eine Mode von Decke oder Boden, oder die Luft im
-/// Schallloch — ein Kolben mit wirksamer Masse und Flaeche (Wright 1996,
-/// Gl. A.20–A.24, fuer beliebig viele Kolben).
+/// An oscillator of the body: a mode of top plate or back plate, or the air in the
+/// sound hole — a piston with effective mass and area (Wright 1996,
+/// eq. A.20–A.24, for any number of pistons).
 struct BodyPiston
 {
-    double mass = 1.0;      ///< wirksame Masse, kg
-    double stiffness = 0.0;     ///< Steife ohne die Luft im Korpus, N/m
+    double mass = 1.0;      ///< effective mass, kg
+    double stiffness = 0.0;     ///< stiffness without the air in the body, N/m
     double damping = 0.0;  ///< R, Ns/m
-    double area = 0.0;    ///< wirksame Flaeche, m^2; nach aussen positiv
-    bool driven = false;  ///< die Kraft am Steg greift an (Decke) — nicht am Boden, nicht an der Luft
+    double area = 0.0;    ///< effective area, m^2; positive outwards
+    bool driven = false;  ///< the force at the bridge acts on it (top plate) — not on the back plate, not on the air
 };
 
-/// Ein Kolben aus den entkoppelten Werten einer Mode, wie Wright sie angibt:
-/// die Frequenz bei geschlossenem Schallloch — die Luft im Korpus federt mit
-/// alpha A^2 (Gl. A.12, A.28) —, die wirksame Masse und Flaeche, die Guete.
+/// A piston from the uncoupled values of a mode, as Wright gives them:
+/// the frequency with the sound hole closed — the air in the body acts as a spring with
+/// alpha A^2 (eq. A.12, A.28) —, the effective mass and area, the Q factor.
 BodyPiston pistonFromMode(double hz, double mass, double area, double qFactor, bool driven, double alpha)
 {
     const double w = 2.0 * kPi * hz;
     return {mass, mass * w * w - alpha * area * area, mass * w / qFactor, area, driven};
 }
 
-/// Der Korpus (Stufe 23d, S-K8 a; Classical S-K10 a): Decke, Boden und Luft
-/// als gekoppelte Schwinger nach Christensen und Vistisen (1980), wie Wright
-/// (1996) Gl. A.1 bis A.7 und A.20 bis A.24 sie schreibt — je Kolben i
+/// The body (stage 23d, S-K8 a; Classical S-K10 a): top plate, back plate and air
+/// as coupled oscillators after Christensen and Vistisen (1980), as Wright
+/// (1996) writes them in eq. A.1 to A.7 and A.20 to A.24 — per piston i
 ///
 ///   m_i x_i'' = F_i − k_i x_i − R_i x_i' + A_i P,   P = −(rho c² / V) Σ A_j x_j,
 ///
-/// die Luft im Schallloch ein Kolben ohne eigene Steife. Die Kraft F greift
-/// am Steg an, an jeder Mode der Decke (wirksame Massen am Steg); abgestrahlt
-/// wird, was der Volumenfluss U = Σ A_i x_i' sich aendert (eine Punktquelle,
-/// Wright Gl. 4.17). Die Werte:
-/// - *Parlor*: Hess (2013), Tab. 1 — eine Decke und die Luft;
-/// - *Classical guitar*: Wright, Satz TOP26 (S. 138–140): zehn Moden der Decke
-///   und B(1,1) aus Tab. 7.1, Luft f_h = 133 Hz, Q_h = 30, A_h, V.
-/// Gerechnet mit der Trapezregel — stabil, und bei 900 Hz an 44,1 kHz kaum
-/// verschoben. Weil alle Kolben nur ueber den einen Druck P gekoppelt sind,
-/// loest sich der Schritt je Kolben, und P ergibt sich aus einer Gleichung.
+/// the air in the sound hole a piston without stiffness of its own. The force F acts
+/// at the bridge, on every mode of the top plate (effective masses at the bridge); what is
+/// radiated is the change of the volume flow U = Σ A_i x_i' (a point source,
+/// Wright eq. 4.17). The values:
+/// - *Parlor*: Hess (2013), Tab. 1 — one top plate and the air;
+/// - *Classical guitar*: Wright, set TOP26 (p. 138–140): ten modes of the top plate
+///   and B(1,1) from Tab. 7.1, air f_h = 133 Hz, Q_h = 30, A_h, V.
+/// Computed with the trapezoidal rule — stable, and at 900 Hz hardly shifted
+/// at 44.1 kHz. Because all pistons are coupled only through the one pressure P,
+/// the step is solved per piston, and P results from one equation.
 class Body
 {
 public:
@@ -1161,17 +1161,17 @@ public:
         m_h = h;
     }
     [[nodiscard]] bool an() const { return m_an; }
-    /// Ein Abtastwert: die Kraft am Steg hinein, der abgestrahlte Schall heraus.
+    /// One sample: the force at the bridge in, the radiated sound out.
     [[nodiscard]] double step(double force)
     {
         if (!m_an) return 0.0;
-        // der Druck im Korpus jetzt, und der Schall jetzt: die Aenderung des Volumenflusses
+        // the pressure in the body now, and the sound now: the change of the volume flow
         double volumeM3 = 0.0;
         for (const State& z : m_pistons) volumeM3 += z.piston.area * z.x;
         const double pressure = -m_alpha * volumeM3;
         double speedOfSound = 0.0;
-        // weiter zum naechsten Abtastwert: die Trapezregel nimmt diese Kraft und die davor
-        // (die naechste ist noch unbekannt — der Korpus hoert die Saite einen Abtastwert spaeter)
+        // on to the next sample: the trapezoidal rule takes this force and the one before
+        // (the next is still unknown — the body hears the string one sample later)
         double sum = 0.0;
         for (State& z : m_pistons)
         {
@@ -1208,25 +1208,25 @@ private:
     void setParlor()
     {
         // Hess, Tab. 1
-        constexpr double c = 343.0;          // Schallgeschwindigkeit, m/s
-        constexpr double rho = 1.205;        // Dichte der Luft, kg/m^3
-        constexpr double volumeM3 = 0.01183;  // Korpus, m^3
+        constexpr double c = 343.0;          // speed of sound, m/s
+        constexpr double rho = 1.205;        // density of the air, kg/m^3
+        constexpr double volumeM3 = 0.01183;  // body, m^3
         m_alpha = rho * c * c / volumeM3;
-        // Decke: Masse, Steife, Daempfung, wirksame Flaeche
+        // top plate: mass, stiffness, damping, effective area
         m_pistons.push_back({BodyPiston{0.06653, 9.995e4, 8.994, 0.03747, true}});
-        // Luft im Schallloch: Masse, Daempfung, Flaeche des Schalllochs
+        // air in the sound hole: mass, damping, area of the sound hole
         m_pistons.push_back({BodyPiston{0.001182, 0.0, 0.03803, 0.008107, false}});
     }
 
     void setClassical()
     {
-        // Wright, S. 138: A_h und V; die Luft wie beim Parlor (Wright nennt rho und c nicht)
+        // Wright, p. 138: A_h and V; the air as with the Parlor (Wright does not give rho and c)
         constexpr double c = 343.0;
         constexpr double rho = 1.205;
         constexpr double volumeM3 = 14e-3;     // m^3
         constexpr double soundHole = 5.7e-3;  // m^2
         m_alpha = rho * c * c / volumeM3;
-        // Tab. 7.1: Frequenz (entkoppelt), wirksame Masse, wirksame Flaeche, Guete
+        // Tab. 7.1: frequency (uncoupled), effective mass, effective area, Q factor
         struct Mode
         {
             double hz, mass, area, qFactor;
@@ -1234,7 +1234,7 @@ private:
         };
         constexpr std::array<Mode, 11> top26 = {{
             {185.0, 0.080, 0.0381, 20.0, true},     // T(1,1)
-            {215.0, 0.150, 0.0250, 25.0, false},    // B(1,1), der Boden
+            {215.0, 0.150, 0.0250, 25.0, false},    // B(1,1), the back plate
             {243.9, 0.488, 0.0, 36.0, true},        // T(2,1)
             {435.8, 2.715, -0.1215, 47.0, true},    // T(1,2)
             {506.8, 0.256, -0.0265, 35.0, true},    // T(3,1)
@@ -1247,7 +1247,7 @@ private:
         }};
         for (const Mode& m : top26)
             m_pistons.push_back({pistonFromMode(m.hz, m.mass, m.area, m.qFactor, m.topPlate, m_alpha)});
-        // die Luft: f_h = 133 Hz, Q_h = 30 (Tab. 7.1); aus omega_h² = alpha A_h² / m_h (Gl. A.14)
+        // the air: f_h = 133 Hz, Q_h = 30 (Tab. 7.1); from omega_h² = alpha A_h² / m_h (eq. A.14)
         const double wh = 2.0 * kPi * 133.0;
         const double mh = m_alpha * soundHole * soundHole / (wh * wh);
         m_pistons.push_back({BodyPiston{mh, 0.0, mh * wh / 30.0, soundHole, false}});
@@ -1261,11 +1261,11 @@ private:
     double m_before = 0.0;
 };
 
-/// Den Umlauf rechnen, mit Korpus (`amSteg`: der Ton wird am Steg abgenommen —
-/// ohne Tonabnehmer). Der Korpus ist so bemessen, dass er im ersten Zehntel
-/// einer Sekunde so laut ist wie die Saite allein (Effektivwert, der Anfang
-/// einmal vorab gerechnet); Body amount mischt beide. `fabrik()` gibt je Lauf
-/// eine frische Abnahme (mit eigenem Gedaechtnis).
+/// Compute the round trip, with a body (`atBridge`: the tone is picked up at the bridge —
+/// without a pickup). The body is dimensioned so that in the first tenth
+/// of a second it is as loud as the string alone (RMS value, the start
+/// computed once ahead); Body amount mixes both. `factory()` gives a
+/// fresh pickup point per run (with a memory of its own).
 template <class Factory, class Excite>
 void runWithBody(const Layer& layer, double hz, const Envelope& envelope, int rate, const RoundTrip& u,
                     std::vector<double> ring, std::vector<float>& data, const PlayingStyle& performance, Factory factory,
@@ -1298,12 +1298,12 @@ void runWithBody(const Layer& layer, double hz, const Envelope& envelope, int ra
     }, excite);
 }
 
-/// Die Saite *Extended KS* (Stufe 23c; S-K1 b, S-K3 a): das erweiterte
-/// Karplus-Strong nach Jaffe und Smith (1983). Ein Stoss Rauschen — durch die
-/// Haerte des Anschlags gefiltert und an der Anschlagstelle gekaemmt (die
-/// Teiltoene mit einem Knoten dort fehlen) — laeuft durch den Umlauf
-/// (`entwerfeUmlauf`). Der Ton ist die Welle, die am Steg ankommt. Beim
-/// *Tapping* (Stufe 24c) liegt die Anschlagstelle am Bund, der Stoss ist weich.
+/// The *Extended KS* string (stage 23c; S-K1 b, S-K3 a): the extended
+/// Karplus-Strong after Jaffe and Smith (1983). An impulse of white noise — filtered by the
+/// hardness of the stroke and combed at the pluck position (the
+/// partials with a node there are missing) — runs through the round trip
+/// (`designRoundTrip`). The tone is the wave that arrives at the bridge. With
+/// *Tapping* (stage 24c) the pluck position lies at the fret and the impulse is soft.
 void computeStringKs(const Layer& layer, int height, double hz, const Envelope& envelope, int rate, double thickness,
                    const PlayingStyle& performance, std::vector<float>& data)
 {
@@ -1312,7 +1312,7 @@ void computeStringKs(const Layer& layer, int height, double hz, const Envelope& 
     const std::size_t size = u.size;
     std::vector<double> ring(size, 0.0);
 
-    // --- der Stoss: dieselbe feste Folge je Tonhoehe wie Classic, durch die Haerte gefiltert
+    // --- the impulse: the same fixed sequence per pitch as Classic, filtered by the hardness
     std::uint32_t sequence = 12345u + static_cast<std::uint32_t>(height) * 7919u;
     const double smooth = smoothingFor(layer, hz, rate, performance.tapping);
     std::vector<double> impulse(size, 0.0);
@@ -1326,16 +1326,16 @@ void computeStringKs(const Layer& layer, int height, double hz, const Envelope& 
         two = (1.0 - smooth) * one + smooth * two;
         value = two;
     }
-    // an der Anschlagstelle gekaemmt: (1 - z^-M), M = Anteil mal Periode, im Umlauf gezaehlt
+    // combed at the pluck position: (1 - z^-M), M = share times period, counted in the round trip
     const double pluckPosition = performance.tapping ? kPluckPositionMin : std::clamp(layer.pluckPosition, kPluckPositionMin, kPluckPositionMax);
     const auto comb = static_cast<std::size_t>(std::max<long long>(1, std::llround(pluckPosition * period)));
     for (std::size_t i = 0; i < size; ++i) ring[i] = impulse[i] - impulse[(i + size - comb % size) % size];
     normalizeImpulse(ring);
     if (performance.trajectory != nullptr) ring = enlargeRing(ring, performance.trajectory->size());
 
-    // Stufe 25c (S-L11 a): ein Legato regt neu an — ein Stoss wie der Anschlag, gekaemmt an der
-    // Stelle des Fingers (vom Sattel her gezaehlt; der Kamm ist von beiden Enden gleich), beim
-    // Pull-off weich wie ein Finger, beim Hammer-on hart (von Claude gesetzt)
+    // Stage 25c (S-L11 a): a legato excites anew — an impulse like the stroke, combed at the
+    // position of the finger (counted from the nut; the comb is the same from both ends), with
+    // Pull-off soft like a finger, with Hammer-on hard (set by Claude)
     const auto excite = [&layer, &performance, rate, height](std::vector<double>& r, std::size_t writeIndex, double delay,
                                                          const Trajectory::Excitation& a) {
         const auto length = static_cast<std::size_t>(std::max(2.0, std::floor(delay)));
@@ -1364,55 +1364,55 @@ void computeStringKs(const Layer& layer, int height, double hz, const Envelope& 
         [] { return [](double y, const auto&) { return y; }; }, true, excite);
 }
 
-/// Der Hochpass eines Piezo-Tonabnehmers (S-K5 a): eine kapazitive Quelle an
-/// einem Widerstand, f = 1 / (2 pi R C) — mit 1,5 nF und 1 MOhm 106 Hz
+/// The high-pass of a piezo pickup (S-K5 a): a capacitive source into
+/// a resistance, f = 1 / (2 pi R C) — with 1.5 nF and 1 MOhm 106 Hz
 /// (Zollner, *Physics of the Electric Guitar* 6.2).
 inline constexpr double kPiezoHighPassHz = 106.0;
 
-/// Die Saite *Waveguide* (Stufe 23d; S-K1 a, S-K5 a, S-U3 a): die Saite als
-/// zwei gegenlaeufige Wellen zwischen Steg und Sattel. Gerechnet wird ein
-/// Umlauf (`entwerfeUmlauf`) — eine Welle laeuft vom Steg zum Sattel, kehrt
-/// dort mit umgedrehtem Vorzeichen um und kommt zurueck; am Steg sitzen
-/// Verlust und Steifheit. Die Auslenkung an der Stelle x (Anteil der Saite vom
-/// Steg) ist die Summe beider Wellen dort: die eine vor x · L/2 vom Steg
-/// losgelaufen, die andere vor (2 − x) · L/2 und am Sattel umgedreht.
+/// The *Waveguide* string (stage 23d; S-K1 a, S-K5 a, S-U3 a): the string as
+/// two waves travelling in opposite directions between bridge and nut. One
+/// round trip is computed (`designRoundTrip`) — a wave runs from the bridge to the nut, turns
+/// round there with inverted sign and comes back; loss and stiffness sit at
+/// the bridge. The displacement at the position x (share of the string from the
+/// bridge) is the sum of both waves there: one left the bridge x · L/2
+/// ago, the other (2 − x) · L/2 ago and was inverted at the nut.
 ///
-/// - **Anschlag:** die Saite wird an der Anschlagstelle zu einem Dreieck
-///   ausgelenkt und losgelassen (beide Wellen je die Haelfte); die Haerte
-///   rundet die Spitze.
-/// - **Abnahme:** ohne Tonabnehmer die Welle am Steg (wie akustisch). Ein
-///   magnetischer Tonabnehmer misst die Geschwindigkeit der Saite an seiner
-///   Stelle (Single coil: eine Stelle; Humbucker: zwei, 18 mm auseinander, zur
-///   Haelfte je); ein Piezo die Kraft am Steg, durch seinen Hochpass. Ein
-///   magnetischer Tonabnehmer ist so bemessen, dass er im ersten Zehntel einer
-///   Sekunde so laut ist wie die Saite am Steg (im Effektivwert), mit der Spitze
-///   des fertigen Tons hoechstens bei `kSpitzeSaiteMax` (S-K11 a) — der Anfang
-///   wird dafuer einmal vorab gerechnet. *Pickup select* nimmt einen oder
-///   beide (zur Haelfte je).
-/// - **Spielart** (Stufe 24c): beim *Tapping* die Spitze des Dreiecks am Bund
-///   (am sattelseitigen Ende, gerechnet als die gleichwertige Stelle
-///   `kAnschlagOrtMin`), weich; die Daempfer greifen im Umlauf an (`laufeUm`).
+/// - **Stroke:** the string is displaced into a triangle at the pluck position
+///   and released (each wave one half); the hardness
+///   rounds the peak.
+/// - **Pickup point:** without a pickup the wave at the bridge (as acoustic). A
+///   magnetic pickup measures the velocity of the string at its
+///   position (Single coil: one position; Humbucker: two, 18 mm apart, one
+///   half each); a piezo the force at the bridge, through its high-pass. A
+///   magnetic pickup is dimensioned so that in the first tenth of a
+///   second it is as loud as the string at the bridge (in RMS value), with the peak
+///   of the finished tone at `kStringPeakMax` at most (S-K11 a) — the start
+///   is computed once ahead for this. *Pickup select* takes one or
+///   both (one half each).
+/// - **Playing style** (stage 24c): with *Tapping* the peak of the triangle at the fret
+///   (at the nut-side end, computed as the equivalent position
+///   `kPluckPositionMin`), soft; the dampers act in the round trip (`runRoundTrips`).
 void computeStringWg(const Layer& layer, double hz, const Envelope& envelope, int rate, double thickness, double scaleLengthMm,
                    const PlayingStyle& performance, std::vector<float>& data)
 {
     const RoundTrip u = designRoundTrip(layer, hz, rate, thickness);
-    const double length = u.delay;  // der Umlauf: zweimal die Saite
+    const double length = u.delay;  // the round trip: twice the string
     const std::size_t size = u.size;
 
-    // --- der Anschlag: ein Dreieck mit der Spitze an der Anschlagstelle, die Spitze durch die Haerte gerundet
+    // --- the stroke: a triangle with its peak at the pluck position, the peak rounded by the hardness
     const double place = performance.tapping ? kPluckPositionMin : std::clamp(layer.pluckPosition, kPluckPositionMin, kPluckPositionMax);
     const auto triangle = [place](double x) { return x <= place ? x / place : (1.0 - x) / (1.0 - place); };
     std::vector<double> ring(size, 0.0);
     for (std::size_t alter = 0; alter < size; ++alter)
     {
         const double k = std::min(static_cast<double>(alter), length);
-        // bis zur halben Laenge die Welle zum Sattel hin, danach die zurueck (am Sattel umgedreht)
+        // up to half the length the wave towards the nut, after that the one back (inverted at the nut)
         const double value = k <= 0.5 * length ? 0.5 * triangle(2.0 * k / length) : -0.5 * triangle(2.0 - 2.0 * k / length);
         ring[(size - alter) % size] = value;
     }
     if (const double smooth = smoothingFor(layer, hz, rate, performance.tapping); smooth > 0.0)
     {
-        // im Kreis geglaettet: zwei Runden, damit der Anfang nicht anders ist als das Ende
+        // smoothed in a circle: two rounds, so that the start is no different from the end
         double one = 0.0;
         double two = 0.0;
         for (int round = 0; round < 2; ++round)
@@ -1426,9 +1426,9 @@ void computeStringWg(const Layer& layer, double hz, const Envelope& envelope, in
     normalizeImpulse(ring);
     if (performance.trajectory != nullptr) ring = enlargeRing(ring, performance.trajectory->size());
 
-    // Stufe 25c (S-L11 a): ein Legato regt neu an — ein Dreieck der Auslenkung mit der Spitze am
-    // Finger, vom Sattel her gezaehlt: beim Hammer-on hart am neuen Bund, beim Pull-off an der
-    // alten Bundstelle, weich wie ein Finger (von Claude gesetzt)
+    // Stage 25c (S-L11 a): a legato excites anew — a triangle of the displacement with its peak at the
+    // finger, counted from the nut: with Hammer-on hard at the new fret, with Pull-off at the
+    // old fret position, soft like a finger (set by Claude)
     const auto excite = [&layer, &performance, rate](std::vector<double>& r, std::size_t writeIndex, double delay,
                                                   const Trajectory::Excitation& a) {
         const double peak = std::clamp(1.0 - a.beta, kPluckPositionMin, 1.0 - kPluckPositionMin);
@@ -1457,13 +1457,13 @@ void computeStringWg(const Layer& layer, double hz, const Envelope& envelope, in
         for (std::size_t alter = 0; alter < length; ++alter) r[(writeIndex + g - alter) % g] += performance.legatoLevel * fresh[alter];
     };
 
-    // --- die Abnahme
+    // --- the pickup point
     const double scaleLength = scaleLengthMm > 0.0 ? scaleLengthMm : kScaleLengthDefaultMm;
     struct Position
     {
-        double x = 0.0;      ///< Anteil vom Steg
-        double before = 0.0;  ///< die Auslenkung im Abtastwert davor
-        bool first = true;  ///< noch kein Abtastwert: die Saite ruht beim Loslassen (Geschwindigkeit 0)
+        double x = 0.0;      ///< share from the bridge
+        double before = 0.0;  ///< the displacement in the previous sample
+        bool first = true;  ///< no sample yet: the string is at rest when released (velocity 0)
     };
     struct Slot
     {
@@ -1471,8 +1471,8 @@ void computeStringWg(const Layer& layer, double hz, const Envelope& envelope, in
         std::array<Position, 2> positions{};
         double piezoInputBefore = 0.0;
         double piezoOutputBefore = 0.0;
-        double factor = 1.0;  ///< die Bemessung eines magnetischen Tonabnehmers
-        // die Resonanz mit Kabel und Last: ein Tiefpass zweiter Ordnung (RBJ), normiert auf a0
+        double factor = 1.0;  ///< the dimensioning of a magnetic pickup
+        // the resonance with cable and load: a second-order low-pass (RBJ), normalized to a0
         double b0 = 1.0, b1 = 0.0, b2 = 0.0, a1 = 0.0, a2 = 0.0;
         double x1 = 0.0, x2 = 0.0, y1 = 0.0, y2 = 0.0;
         [[nodiscard]] double resonance(double x)
@@ -1510,28 +1510,28 @@ void computeStringWg(const Layer& layer, double hz, const Envelope& envelope, in
     const bool takeBridge = bridge && (layer.pickupSelection != PickupSelection::Neck || !neck);
     const double piezo = 1.0 / (1.0 + 2.0 * kPi * kPiezoHighPassHz / rate);
 
-    // ein Tonabnehmer an seinem Platz: was er bei jedem Abtastwert abgibt (`y` die Welle am Steg)
+    // a pickup in its place: what it outputs at every sample (`y` the wave at the bridge)
     const auto signal = [&](Slot& p, double y, const auto& read) {
         if (p.art == PickupKind::Piezo)
         {
-            // die Kraft am Steg, durch den Hochpass
+            // the force at the bridge, through the high-pass
             const double out = piezo * (p.piezoOutputBefore + y - p.piezoInputBefore);
             p.piezoInputBefore = y;
             p.piezoOutputBefore = out;
             return out;
         }
-        // magnetisch: die Geschwindigkeit der Saite an der Stelle (bei zwei Spulen je zur Haelfte)
+        // magnetic: the velocity of the string at the position (with two coils one half each)
         const int coils = p.art == PickupKind::Humbucker ? 2 : 1;
         double sum = 0.0;
         for (int s = 0; s < coils; ++s)
         {
             Position& position = p.positions[static_cast<std::size_t>(s)];
-            // die Laenge des Umlaufs, wie sie gerade ist (Stufe 25c: Legato, Slide, Bend)
+            // the length of the round trip as it currently is (stage 25c: Legato, Slide, Bend)
             const double now = read(position.x * 0.5 * read.delay) - read((2.0 - position.x) * 0.5 * read.delay);
             if (position.first)
             {
-                // die Saite ist ausgelenkt, aber in Ruhe — ohne das waere der erste Abtastwert ein
-                // Sprung um die ganze Auslenkung, und die Bemessung richtete sich nach ihm
+                // the string is displaced but at rest — without this the first sample would be a
+                // jump by the whole displacement, and the dimensioning would go by it
                 position.before = now;
                 position.first = false;
             }
@@ -1544,8 +1544,8 @@ void computeStringWg(const Layer& layer, double hz, const Envelope& envelope, in
     std::array<Slot, 2> slotList = {slot(layer.pickupNeck), slot(layer.pickupBridge)};
     if ((takeNeck && slotList[0].art != PickupKind::Piezo) || (takeBridge && slotList[1].art != PickupKind::Piezo))
     {
-        // die Bemessung: ein magnetischer Tonabnehmer ist im ersten Zehntel einer Sekunde so laut
-        // wie die Saite am Steg (im Effektivwert) — dafuer wird der Anfang einmal vorab gerechnet
+        // the dimensioning: in the first tenth of a second a magnetic pickup is as loud
+        // as the string at the bridge (in RMS value) — for this the start is computed once ahead
         std::vector<float> start(static_cast<std::size_t>(2 * std::max(1, rate / 10)), 0.0f);
         std::array<Slot, 2> probe = slotList;
         std::array<double, 2> squares{};
@@ -1562,23 +1562,23 @@ void computeStringWg(const Layer& layer, double hz, const Envelope& envelope, in
                 }
             return y;
         }, excite);
-        // so laut wie am Steg (S-K11 a) — die Spitze darf ueber der am Steg liegen (die
-        // Geschwindigkeit hebt jeden Teilton an, ein tiefer Ton nah am Steg hat Hunderte), der
-        // fertige Ton aber hoechstens bei kSpitzeSaiteMax
+        // as loud as at the bridge (S-K11 a) — the peak may lie above that at the bridge (the
+        // velocity raises every partial, a low tone close to the bridge has hundreds), but the
+        // finished tone at kStringPeakMax at most
         for (std::size_t k = 0; k < 2; ++k)
             if (slotList[k].art != PickupKind::None && slotList[k].art != PickupKind::Piezo && squares[k] > 0.0)
                 slotList[k].factor = std::min(std::sqrt(bridgeSquares / squares[k]), kStringPeakMax / kLevel / peaks[k]);
     }
 
-    // je Lauf eine frische Abnahme mit eigenem Gedaechtnis der Tonabnehmer
-    // Stufe 28c-2b (SK12 a): die Expression direkt hinter dem Tonabnehmer, wie der Knopf am
-    // Instrument — vor der Reihe der Schicht (ein leiserer Ton zerrt weniger)
+    // per run a fresh pickup point with its own memory of the pickups
+    // Stage 28c-2b (SK12 a): the expression directly behind the pickup, like the knob on the
+    // instrument — before the chain of the layer (a softer tone distorts less)
     const auto factory = [&] {
         std::optional<ExpressionPath::Reader> expression;
         if (performance.expression != nullptr) expression.emplace(*performance.expression);
         return [&signal, takeNeck, takeBridge, own = slotList, expression, t = performance.expressionFrom](double y,
                                                                                                 const auto& read) mutable {
-            if (!takeNeck && !takeBridge) return y;  // akustisch: die Welle am Steg
+            if (!takeNeck && !takeBridge) return y;  // acoustic: the wave at the bridge
             const double fromNeck = takeNeck ? signal(own[0], y, read) : 0.0;
             const double fromBridge = takeBridge ? signal(own[1], y, read) : 0.0;
             const double out = takeNeck && takeBridge ? 0.5 * (fromNeck + fromBridge) : fromNeck + fromBridge;
@@ -1588,11 +1588,11 @@ void computeStringWg(const Layer& layer, double hz, const Envelope& envelope, in
     runWithBody(layer, hz, envelope, rate, u, std::move(ring), data, performance, factory, !takeNeck && !takeBridge, excite);
 }
 
-/// Das Rauschen (Stufe 11d): gleichverteilt, aus einem festen Zaehlwerk —
-/// dasselbe wie im Kit (`rauschen` in `make_kit.py`) und bei jeder Note
-/// dieselbe Folge: derselbe Ton ergibt dieselben Werte. Es hat keine
-/// Tonhoehe; die Note (mit Transpose) bewegt nur den Filter, der ihr folgt.
-/// Zwei Rauschen-Schichten eines Instruments tragen dieselbe Folge.
+/// The white noise (stage 11d): uniformly distributed, from a fixed counter —
+/// the same as in the kit (`whiteNoise` in `make_kit.py`) and the same
+/// sequence for every note: the same tone yields the same values. It has no
+/// pitch; the note (with Transpose) moves only the filter that follows it.
+/// Two white noise layers of an instrument carry the same sequence.
 void computeWhiteNoise(const Layer& layer, double hz, const Envelope& envelope, int rate, std::vector<float>& data,
                     const HandPath* hand = nullptr)
 {
@@ -1605,25 +1605,25 @@ void computeWhiteNoise(const Layer& layer, double hz, const Envelope& envelope, 
         const double h = envelope.at(t);
         sequence = sequence * 1664525u + 1013904223u;
         const double value = static_cast<double>(sequence >> 8) / 8388608.0 - 1.0;
-        const double soundingHz = hand != nullptr ? hz * hand->ratio(t) : hz;  // der Filter folgt
+        const double soundingHz = hand != nullptr ? hz * hand->ratio(t) : hz;  // the filter follows
         const auto out = static_cast<float>(series.at(value, h, soundingHz) * level);
         data[static_cast<std::size_t>(2 * t)] = out;
         data[static_cast<std::size_t>(2 * t + 1)] = out;
     }
 }
 
-/// So lang blendet ein Sustain loop an seiner Naht hoechstens ueber.
+/// The longest crossfade of a sustain loop at its seam.
 constexpr double kSeamMs = 10.0;
 
-/// Eine Aufnahme, je Note schneller oder langsamer abgespielt (Stufe 11a):
-/// der Abstand zum Grundton bestimmt das Tempo, zwischen den Abtastwerten
-/// wird geradlinig gelesen. Solange die Note dauert, wiederholt sich der
-/// Sustain loop — an seiner Naht kurz ueberblendet; danach laeuft die
-/// Aufnahme weiter bis an ihr Ende. Ist zu `schicht.sample` nichts gemerkt,
-/// bleibt die Schicht still. Die beiden Seiten der Aufnahme bleiben getrennt.
-/// Die Aufnahme spielt so laut, wie sie ist — ohne die Luft nach oben, die eine
-/// gerechnete Schwingung bekommt (`kPegel`): bei der Note ihres Grundtons
-/// klingt sie wie die Datei (seit Stufe 11c; davor halb so laut).
+/// A recording, played faster or slower per note (stage 11a):
+/// the distance to the fundamental determines the speed, between the samples
+/// it is read linearly. As long as the note lasts, the
+/// sustain loop repeats — briefly crossfaded at its seam; after that the
+/// recording runs on to its end. If nothing is remembered for `layer.sample`,
+/// the layer stays silent. The two sides of the recording stay separate.
+/// The recording plays as loud as it is — without the headroom a
+/// computed oscillation gets (`kLevel`): at the note of its fundamental
+/// it sounds like the file (since stage 11c; half as loud before).
 void computeSample(const Layer& layer, int height, double hz, const Envelope& envelope, int rate, std::vector<float>& data,
                   const HandPath* hand = nullptr)
 {
@@ -1653,20 +1653,21 @@ void computeSample(const Layer& layer, int height, double hz, const Envelope& en
         return a + (b - a) * rest;
     };
 
-    std::array<FilterChain, 2> series = {FilterChain(layer, rate), FilterChain(layer, rate)};  // je Seite einer: jeder Filter hat sein Gedaechtnis  // je Seite einer
+    std::array<FilterChain, 2> series = {FilterChain(layer, rate), FilterChain(layer, rate)};  // one per side: every filter has its
+                                                                                               // memory  // one per side
     const double level = layer.loudness;
-    // Pitch sweep (N2 a): die Aufnahme laeuft am Anfang schneller (oder langsamer) und kommt
-    // auf ihr Tempo — der Sustain loop rechnet mit jedem Schritt
+    // Pitch sweep (N2 a): the recording runs faster (or slower) at the start and reaches
+    // its speed — the sustain loop accounts for every step
     const TonePath path(layer, rate);
 
     for (std::int64_t t = 0; t < frames; ++t)
     {
-        if (place >= length - 1.0) break;  // die Aufnahme ist zu Ende: der Rest bleibt still
+        if (place >= length - 1.0) break;  // the recording is over: the rest stays silent
         const double h = envelope.at(t);
         const double follows = hand != nullptr ? hand->ratio(t) : 1.0;
         const double soundingHz = hand != nullptr ? hz * follows : hz;
         const bool held = loop && t < envelope.end;
-        // an der Naht: was gleich wieder beginnt, kommt schon dazu
+        // at the seam: what is about to start again is already added
         const double fade = held && seam > 0.0 && place > to - seam ? (place - (to - seam)) / seam : 0.0;
         for (std::size_t side = 0; side < 2; ++side)
         {
@@ -1682,42 +1683,42 @@ void computeSample(const Layer& layer, int height, double hz, const Envelope& en
     }
 }
 
-/// Die Form (Stufe 19c, Shape_Konzept §5): der Stift faehrt mit der Tonhoehe
-/// der Note um die Kontur, der Ton ist seine Bewegung. Gerechnet wird je
-/// Abtastwert die Reihe selbst — Harmonics darf sich mit der Huellkurve von
-/// Wert zu Wert aendern, ohne dass etwas springt (Z4 a). Stimmen, Verstimmung,
-/// Vibrato und Pitch sweep wie bei `rechneSchwingung`.
+/// The shape (stage 19c, Shape_Konzept §5): the pen travels round the contour at the pitch
+/// of the note, the tone is its movement. The series itself is computed per
+/// sample — Harmonics may change with the envelope from
+/// value to value without anything jumping (Z4 a). Voices, detune,
+/// vibrato and Pitch sweep as in `computeOscillation`.
 void computeShape(const Layer& layer, double hz, const Envelope& envelope, int rate, std::vector<float>& data,
                 const HandPath* hand = nullptr)
 {
     const std::shared_ptr<const shape::ToneShape> form = shape::toneShapeFor(layer.form, layer.shapeContour);
-    if (form == nullptr || form->empty()) return;  // keine Form: die Schicht schweigt
+    if (form == nullptr || form->empty()) return;  // no shape: the layer is silent
     const auto frames = static_cast<std::int64_t>(data.size() / 2);
     const TonePath path(layer, rate);
-    // Die Bandgrenze je Note: kein Teilton ueber 0,45 der Abtastrate. Vibrato und Verstimmung
-    // heben den Ton leicht, eine fallende Note beginnt hoeher (wie bei den anderen Schwingungen).
+    // The band limit per note: no partial above 0.45 of the sample rate. Vibrato and detune
+    // raise the tone slightly, a falling note starts higher (as with the other oscillations).
     const double handHighest = hand != nullptr ? hand->highest() : 1.0;
     const double highest = std::max(1.0, 0.45 * rate / (hz * 1.06 * path.highest() * handHighest));
     const int voices = std::clamp(layer.voices, 1, 3);
     std::array<double, 3> ratio = {1.0, 1.0, 1.0};
-    std::array<double, 3> phase = {0.0, 0.33, 0.67};  // fest: derselbe Ton ergibt dieselben Werte
+    std::array<double, 3> phase = {0.0, 0.33, 0.67};  // fixed: the same tone yields the same values
     if (voices == 2) ratio = {std::exp2(-layer.detuneCent / 1200.0), std::exp2(layer.detuneCent / 1200.0), 1.0};
     if (voices == 3) ratio = {1.0, std::exp2(-layer.detuneCent / 1200.0), std::exp2(layer.detuneCent / 1200.0)};
     const double perVoice = 1.0 / std::sqrt(static_cast<double>(voices));
 
     const double onset = std::max(1.0, layer.vibratoOnsetMs * rate / 1000.0);
-    // fuehrt die Spur Vibrato (Stufe 28c-1b), schweigt das der Schicht
+    // if the Vibrato lane leads (stage 28c-1b), that of the layer is silent
     const bool vibrato = layer.vibratoHz > 0.0 && layer.vibratoCent > 0.0 && (hand == nullptr || !hand->drivesVibrato());
     const auto inRange = [](double value, double from, double to, double fallback) {
         return std::isfinite(value) ? std::clamp(value, from, to) : fallback;
     };
     const double harmonics = inRange(layer.harmonics, 1.0, kShapeHarmonicsMax, 1.0);
     const double withEnvelope = inRange(layer.harmonicsEnvelope, -kShapeEnvelopeMax, kShapeEnvelopeMax, 0.0);
-    // Angle: z' = e^(−i·θ)·z; Start: ein anderer Anfang im Umlauf; Reverse: andersherum
+    // Angle: z' = e^(−i·θ)·z; Start: a different start in the round trip; Reverse: the other way round
     const shape::Point rotate = std::polar(1.0, -inRange(layer.angleDegrees, 0.0, 360.0, 0.0) * kPi / 180.0);
     const double start = inRange(layer.shapeStartPercent, 0.0, 100.0, 0.0) / 100.0;
     const double direction = layer.backward ? -1.0 : 1.0;
-    std::array<FilterChain, 2> series = {FilterChain(layer, rate), FilterChain(layer, rate)};  // je Seite einer: jeder Filter hat sein Gedaechtnis
+    std::array<FilterChain, 2> series = {FilterChain(layer, rate), FilterChain(layer, rate)};  // one per side: every filter has its memory
     const double level = kLevel * layer.loudness;
 
     for (std::int64_t t = 0; t < frames; ++t)
@@ -1751,7 +1752,7 @@ void computeShape(const Layer& layer, double hz, const Envelope& envelope, int r
 }  // namespace
 
 // =============================================================================
-// Die Datei `.lvinst`
+// The `.lvinst` file
 // =============================================================================
 
 namespace
@@ -1778,7 +1779,7 @@ double inLimits(double value, double from, double to, double fallback)
     return std::isfinite(value) ? std::clamp(value, from, to) : fallback;
 }
 
-/// Atomar (Stufe 29a): Toene werden im Hintergrund gerechnet, die Fassung liest jeder Thread.
+/// Atomic (stage 29a): tones are computed in the background, every thread reads the revision.
 std::atomic<std::uint64_t>& version()
 {
     static std::atomic<std::uint64_t> one{0};
@@ -1794,7 +1795,7 @@ const QString kEffectBlockFilter = QStringLiteral("filter");
 const QString kEffectBlockDrive = QStringLiteral("drive");
 const QString kEffectBlockEnvelope = QStringLiteral("envelope");
 
-/// Ein Baustein der Reihe als Eintrag von `path`.
+/// An effect block of the chain as an entry of `path`.
 struct EffectBlockToJson
 {
     QJsonObject operator()(const LayerFilter& filter) const
@@ -1822,7 +1823,7 @@ struct EffectBlockToJson
     }
 };
 
-/// Die Werte eines Bausteins in ihre Grenzen.
+/// Clamp the values of an effect block to their limits.
 struct SanitizeEffectBlock
 {
     void operator()(LayerFilter& filter) const
@@ -1843,7 +1844,7 @@ QJsonObject layerToJson(const Layer& layer)
     o[QStringLiteral("on")] = layer.an;
     o[QStringLiteral("transpose")] = layer.offsetSemitones;
     o[QStringLiteral("startOffset")] = layer.onsetMs;
-    // Stufe 25c-4 (S-L12 a): immer, ausser an der Saite, die ohnehin folgt
+    // stage 25c-4 (S-L12 a): always, except on the string, which follows anyway
     if (!isStringLayer(layer))
         o[QStringLiteral("inALegato")] = layer.followsString ? QStringLiteral("followString") : QStringLiteral("ownNote");
     for (const WaveName& waveform : kWaves)
@@ -1860,20 +1861,20 @@ QJsonObject layerToJson(const Layer& layer)
     o[QStringLiteral("vibratoRate")] = layer.vibratoHz;
     o[QStringLiteral("vibratoDepth")] = layer.vibratoCent;
     o[QStringLiteral("vibratoDelay")] = layer.vibratoOnsetMs;
-    o[QStringLiteral("pitchRange")] = layer.pitchRangeHt;  // seit Fassung 14, immer
+    o[QStringLiteral("pitchRange")] = layer.pitchRangeHt;  // since version 14, always
     o[QStringLiteral("damping")] = layer.stringDamping;
     o[QStringLiteral("level")] = layer.loudness;
-    o[QStringLiteral("pan")] = layer.pan;  // seit Fassung 8
-    // seit Fassung 5 (Pitch sweep): Halbtoene neben der Note, und die Zeit des Wegs
+    o[QStringLiteral("pan")] = layer.pan;  // since version 8
+    // since version 5 (Pitch sweep): semitones beside the note, and the time of the path
     o[QStringLiteral("pitchStart")] = layer.pitchStartHt;
     o[QStringLiteral("pitchTime")] = layer.pitchTimeMs;
-    // seit Fassung 7: der Weg des Tons als Reihe, von vorn nach hinten
+    // since version 7: the path of the tone as a chain, from front to back
     QJsonArray series;
     for (const LayerEffectBlock& effectBlock : layer.series) series.append(std::visit(EffectBlockToJson{}, effectBlock));
     o[QStringLiteral("path")] = series;
     if (layer.oscillation == Oscillation::Sample)
     {
-        // seit Fassung 4; nur eine Sample-Schicht traegt sie
+        // since version 4; only a sample layer carries them
         o[QStringLiteral("sample")] = layer.sample;
         o[QStringLiteral("rootNote")] = layer.rootNote;
         o[QStringLiteral("fineTune")] = layer.fineCent;
@@ -1884,7 +1885,7 @@ QJsonObject layerToJson(const Layer& layer)
     }
     if (layer.oscillation == Oscillation::Form)
     {
-        // seit Fassung 9; nur eine Shape-Schicht traegt sie
+        // since version 9; only a shape layer carries them
         o[QStringLiteral("shape")] = layer.form;
         o[QStringLiteral("shapeContour")] = layer.shapeContour;
         o[QStringLiteral("shapeHarmonics")] = layer.harmonics;
@@ -1896,13 +1897,13 @@ QJsonObject layerToJson(const Layer& layer)
     }
     if (isStringLayer(layer))
     {
-        // seit Fassung 10 (Stufe 23c); eine Saite Classic traegt sie nicht — sie bleibt, wie sie war
+        // since version 10 (stage 23c); a Classic string does not carry them — it stays as it was
         const bool waveguide = layer.stringModel == StringModel::Waveguide;
         o[QStringLiteral("stringModel")] = waveguide ? QStringLiteral("waveguide") : QStringLiteral("extendedKS");
-        o[QStringLiteral("excitation")] = QStringLiteral("pluck");  // seit Fassung 16 (HA2 a), immer
+        o[QStringLiteral("excitation")] = QStringLiteral("pluck");  // since version 16 (HA2 a), always
         if (waveguide)
         {
-            // Stufe 23d: die Tonabnehmer, nur am Waveguide
+            // stage 23d: the pickups, only on the Waveguide
             const auto pickup = [](const Pickup& a) {
                 return QJsonObject{{QStringLiteral("type"), pickupKindName(a.art)},
                                    {QStringLiteral("position"), a.mmFromBridge}};
@@ -1924,35 +1925,35 @@ QJsonObject layerToJson(const Layer& layer)
                                     : layer.body == BodyKind::Classical ? QStringLiteral("classical")
                                                                            : QStringLiteral("none");
         o[QStringLiteral("bodyAmount")] = layer.bodyAmount;
-        // seit Fassung 11 (Stufe 24a): die Spielweisen
+        // since version 11 (stage 24a): the articulations
         o[QStringLiteral("playing")] = QJsonObject{{QStringLiteral("upLevel"), layer.upstrokeLevel},
                                                    {QStringLiteral("mute"), layer.handDamping},
                                                    {QStringLiteral("tapLevel"), layer.tappingLevel},
                                                    {QStringLiteral("touch"), layer.nodePressure},
-                                                   // seit Fassung 12 (S-L10 a, S-L11 a)
+                                                   // since version 12 (S-L10 a, S-L11 a)
                                                    {QStringLiteral("slideTime"), layer.glideMsPerSemitone},
                                                    {QStringLiteral("legatoLevel"), layer.legatoLevel}};
     }
     if (isCoreLayer(layer))
     {
-        // seit Fassung 21 (Stufe 34d, IK2-4 a, FU1 a): der Kern, seine Werte nach der Tafel und der Koerper, immer
+        // since version 21 (stage 34d, IK2-4 a, FU1 a): the core, its values according to the table and the body, always
         o[QStringLiteral("core")] = layer.coreName;
         if (const core_models::CoreType* type = core_models::cores().type(layer.coreName.toStdString()))
         {
             o[QStringLiteral("coreParams")] = valuesToJson(type->table, layer.coreValues);
-            // seit Fassung 23 (QM1 a): die Quellen je Wert ohne Kurve, immer
+            // since version 23 (QM1 a): the sources per value without a curve, always
             o[QStringLiteral("coreSources")] = sourcesToJson(type->table, layer.coreValues);
         }
         o[QStringLiteral("body")] = layer.bodyRef;
     }
-    // die eigene Farbe (F1 a, Stufe 20d); ohne sie die abgeleitete
+    // the own color (F1 a, stage 20d); without it the derived one
     if (!layer.color.isEmpty()) o[QStringLiteral("color")] = layer.color;
     return o;
 }
 
-/// Eine Schicht lesen: aus einem Eintrag von `layers` — oder aus der Wurzel
-/// einer Datei der Fassung 1, die dieselben Felder flach traegt. Was an einer
-/// Kern-Schicht nicht stimmt, kommt nach `fehler` (34d).
+/// Read a layer: from an entry of `layers` — or from the root
+/// of a version 1 file, which carries the same fields flat. Whatever is wrong with a
+/// core layer goes to `errorText` (34d).
 Layer layerFromJson(const QJsonObject& root, std::vector<std::string>* errorText)
 {
     const Layer defaultValue;
@@ -1980,14 +1981,15 @@ Layer layerFromJson(const QJsonObject& root, std::vector<std::string>* errorText
     fresh.vibratoHz = number("vibratoRate", defaultValue.vibratoHz, 0.0, 20.0);
     fresh.vibratoCent = number("vibratoDepth", defaultValue.vibratoCent, 0.0, 100.0);
     fresh.vibratoOnsetMs = number("vibratoDelay", defaultValue.vibratoOnsetMs, 0.0, 5000.0);
-    fresh.pitchRangeHt = number("pitchRange", defaultValue.pitchRangeHt, 0.0, kPitchRangeMax);  // seit Fassung 14
+    fresh.pitchRangeHt = number("pitchRange", defaultValue.pitchRangeHt, 0.0, kPitchRangeMax);  // since version 14
     fresh.stringDamping = number("damping", defaultValue.stringDamping, 0.9, 0.9999);
     fresh.loudness = number("level", defaultValue.loudness, 0.0, 1.0);
-    fresh.pan = number("pan", defaultValue.pan, -1.0, 1.0);  // seit Fassung 8; fehlt es, steht die Schicht in der Mitte
+    fresh.pan = number("pan", defaultValue.pan, -1.0, 1.0);  // since version 8; if it is missing, the layer is in the
+                                                             // center
     fresh.onsetMs = number("startOffset", defaultValue.onsetMs, 0.0, 1000.0);
-    // Stufe 25c-4 (S-L12 a); fehlt es oder ist es unbekannt: Own note
+    // stage 25c-4 (S-L12 a); if missing or unknown: Own note
     fresh.followsString = root.value(QStringLiteral("inALegato")).toString() == QLatin1String("followString");
-    // seit Fassung 4; in einer aelteren Datei und an anderen Schichten fehlen sie
+    // since version 4; missing in an older file and on other layers
     const double longestMs = kSoundMaxSeconds * 1000.0;
     fresh.sample = root.value(QStringLiteral("sample")).toString();
     fresh.rootNote = std::clamp(root.value(QStringLiteral("rootNote")).toInt(defaultValue.rootNote), 0, 127);
@@ -1996,10 +1998,10 @@ Layer layerFromJson(const QJsonObject& root, std::vector<std::string>* errorText
     fresh.loop = root.value(QStringLiteral("sustainLoop")).toBool(false);
     fresh.loopFromMs = number("loopFrom", defaultValue.loopFromMs, 0.0, longestMs);
     fresh.loopToMs = number("loopTo", defaultValue.loopToMs, 0.0, longestMs);
-    // seit Fassung 5; in einer aelteren Datei fehlen sie — dann kein Pitch sweep
+    // since version 5; missing in an older file — then no Pitch sweep
     fresh.pitchStartHt = number("pitchStart", defaultValue.pitchStartHt, kPitchStartMin, kPitchStartMax);
     fresh.pitchTimeMs = number("pitchTime", defaultValue.pitchTimeMs, 0.0, kPitchTimeMaxMs);
-    // seit Fassung 9; in einer aelteren Datei und an anderen Schichten fehlen sie
+    // since version 9; missing in an older file and on other layers
     fresh.form = root.value(QStringLiteral("shape")).toString();
     fresh.shapeContour = std::max(0, root.value(QStringLiteral("shapeContour")).toInt(defaultValue.shapeContour));
     fresh.harmonics = number("shapeHarmonics", defaultValue.harmonics, 1.0, kShapeHarmonicsMax);
@@ -2008,25 +2010,25 @@ Layer layerFromJson(const QJsonObject& root, std::vector<std::string>* errorText
     fresh.shapeStartPercent = number("shapeStart", defaultValue.shapeStartPercent, 0.0, 100.0);
     fresh.stereoXY = root.value(QStringLiteral("shapeStereoXY")).toBool(false);
     fresh.backward = root.value(QStringLiteral("shapeReverse")).toBool(false);
-    // seit Fassung 10 (Stufe 23c); fehlt `stringModel` oder ist es unbekannt: Classic
+    // since version 10 (stage 23c); if `stringModel` is missing or unknown: Classic
     const QString model = root.value(QStringLiteral("stringModel")).toString();
-    // `modal` (Fassung 16–20) ist seit Fassung 21 der Kern `hammerString` und wird nicht mehr gelesen (Classic)
+    // `modal` (version 16–20) has been the core `hammerString` since version 21 and is no longer read (Classic)
     fresh.stringModel = model == QLatin1String("extendedKS")  ? StringModel::ExtendedKs
                        : model == QLatin1String("waveguide") ? StringModel::Waveguide
                                                               : StringModel::Classic;
-    // seit Fassung 21 (Stufe 34d, IK2-4 a, FU1 a): eine Kern-Schicht — der Kern, seine Werte nach der Tafel, der Koerper
+    // since version 21 (stage 34d, IK2-4 a, FU1 a): a core layer — the core, its values according to the table, the body
     fresh.coreName = root.value(QStringLiteral("core")).toString();
     if (!fresh.coreName.isEmpty())
     {
         if (const core_models::CoreType* type = core_models::cores().type(fresh.coreName.toStdString()))
         {
             fresh.coreValues = valuesFromJson(type->table, root.value(QStringLiteral("coreParams")).toObject());
-            // seit Fassung 23 (QM1 a); fehlen sie, setzt `richteWerte` die der Tafel
+            // since version 23 (QM1 a); if missing, `sanitizeValues` sets those of the table
             sourcesFromJson(type->table, root.value(QStringLiteral("coreSources")).toObject(), fresh.coreValues);
         }
         fresh.bodyRef = root.value(QStringLiteral("body")).toString();
     }
-    // Stufe 23d: die Tonabnehmer; fehlen sie, gelten die Vorgaben
+    // stage 23d: the pickups; if missing, the defaults apply
     const auto pickup = [&](const char* key, const Pickup& defaultPickup) {
         const QJsonObject o = root.value(QLatin1String(key)).toObject();
         Pickup a;
@@ -2038,7 +2040,7 @@ Layer layerFromJson(const QJsonObject& root, std::vector<std::string>* errorText
     fresh.pickupNeck = pickup("pickupNeck", defaultValue.pickupNeck);
     fresh.pickupBridge = pickup("pickupBridge", defaultValue.pickupBridge);
     fresh.cablePf = number("cable", defaultValue.cablePf, kCableMinPf, kCableMaxPf);
-    // ein Korpus, den dieses Programm nicht kennt: keiner
+    // a body this program does not know: none
     const QString body = root.value(QStringLiteral("body")).toString();
     fresh.body = body == QLatin1String("parlor")      ? BodyKind::Parlor
                  : body == QLatin1String("classical") ? BodyKind::Classical
@@ -2054,7 +2056,7 @@ Layer layerFromJson(const QJsonObject& root, std::vector<std::string>* errorText
     fresh.highDamping = number("highDamping", defaultValue.highDamping, 0.0, 1.0);
     fresh.stiffness = number("stiffness", defaultValue.stiffness, 0.0, 1.0);
     fresh.stringVariation = number("stringVariation", defaultValue.stringVariation, 0.0, 1.0);
-    // seit Fassung 11 (Stufe 24a); fehlen sie, gelten die Vorgaben
+    // since version 11 (stage 24a); if missing, the defaults apply
     const QJsonObject performance = root.value(QStringLiteral("playing")).toObject();
     const auto performanceNumber = [&performance](const char* key, double fallback) {
         return inLimits(performance.value(QLatin1String(key)).toDouble(fallback), 0.0, 1.0, fallback);
@@ -2063,18 +2065,18 @@ Layer layerFromJson(const QJsonObject& root, std::vector<std::string>* errorText
     fresh.handDamping = performanceNumber("mute", defaultValue.handDamping);
     fresh.tappingLevel = performanceNumber("tapLevel", defaultValue.tappingLevel);
     fresh.nodePressure = performanceNumber("touch", defaultValue.nodePressure);
-    // seit Fassung 12 (S-L10 a, S-L11 a)
+    // since version 12 (S-L10 a, S-L11 a)
     fresh.glideMsPerSemitone = inLimits(performance.value(QLatin1String("slideTime")).toDouble(defaultValue.glideMsPerSemitone), kGlideMsMin,
                                      kGlideMsMax, defaultValue.glideMsPerSemitone);
     fresh.legatoLevel = performanceNumber("legatoLevel", defaultValue.legatoLevel);
-    // die eigene Farbe (Stufe 20d); fehlt sie oder ist sie keine, gilt die abgeleitete
+    // the own color (stage 20d); if missing or not a color, the derived one applies
     if (const QColor color(root.value(QStringLiteral("color")).toString()); color.isValid())
         fresh.color = color.name(QColor::HexRgb);
     fresh.series.clear();
     if (const QJsonValue series = root.value(QStringLiteral("path")); series.isArray())
     {
-        // seit Fassung 7: die Reihe steht in der Datei. Einen Baustein, den dieses Programm
-        // nicht kennt, laesst es weg.
+        // since version 7: the chain is in the file. An effect block this program
+        // does not know is dropped.
         for (const QJsonValue& entry : series.toArray())
         {
             const QJsonObject b = entry.toObject();
@@ -2096,10 +2098,10 @@ Layer layerFromJson(const QJsonObject& root, std::vector<std::string>* errorText
     }
     else
     {
-        // bis Fassung 6: flache Felder, gerechnet wurde fest Filter, Drive, Envelope. Ein Filter
-        // mit Cutoff 0 und ein Drive mit 0 taten nichts — sie werden kein Baustein (K2 a).
-        // `filterType` und `filterResonance` gibt es seit Fassung 6; fehlt die Art oder ist sie
-        // unbekannt, gilt der Tiefpass.
+        // up to version 6: flat fields, computed in the fixed order Filter, Drive, Envelope. A filter
+        // with Cutoff 0 and a Drive with 0 did nothing — they do not become an effect block (K2 a).
+        // `filterType` and `filterResonance` exist since version 6; if the kind is missing or
+        // unknown, the low-pass applies.
         LayerFilter filter;
         filter.partial = root.value(QStringLiteral("filterCutoff")).toDouble(0.0);
         filter.envelope = root.value(QStringLiteral("filterEnvelope")).toDouble(0.0);
@@ -2129,7 +2131,7 @@ void sanitizeLayer(Layer& layer, std::vector<std::string>* errorText)
         if (errorText != nullptr) errorText->push_back("unknown core: " + layer.coreName.toStdString());
         return;
     }
-    // die Werte nach der Tafel (IK2-4 a): Grenzen, Reihenfolge; was fehlt oder nicht passt, wird gemeldet, nicht ersetzt
+    // the values according to the table (IK2-4 a): limits, order; what is missing or does not fit is reported, not replaced
     const std::vector<std::string> f = core_models::sanitizeValues(type->table, layer.coreValues);
     if (errorText != nullptr) errorText->insert(errorText->end(), f.begin(), f.end());
 }
@@ -2163,13 +2165,13 @@ std::vector<core_models::PlayableKey> corePlayableKeys(const Instrument& instrum
     for (const Layer& s : instrument.layers)
     {
         if (!s.an) continue;
-        if (!isCoreLayer(s)) return {};  // eine andere Schicht klingt auf jeder Taste
+        if (!isCoreLayer(s)) return {};  // any other layer sounds on every key
         const core_models::CoreType* type = core_models::cores().type(s.coreName.toStdString());
         if (type == nullptr) continue;
         if (type->playableKeysFrom && !type->playableKeysFrom(s.coreValues).empty()) anyNames = true;
         for (core_models::PlayableKey t : core_models::playableKeys(*type, s.coreValues))
         {
-            t.note -= s.offsetSemitones;  // die Schicht spielt Note + Versatz: diese Note klingt
+            t.note -= s.offsetSemitones;  // the layer plays note + offset: this note sounds
             const auto da = std::find_if(keys.begin(), keys.end(), [&](const core_models::PlayableKey& x) { return x.note == t.note; });
             if (da == keys.end()) keys.push_back(t);
         }
@@ -2213,14 +2215,14 @@ void adoptCoreStrings(Instrument& instrument)
     StringSet& strings = instrument.strings;
     if (!set.isStringSet())
     {
-        strings.frets = 0;  // 34k-8f: ohne Kern keine Grenze des Instruments (die Kern-Schicht ist weg)
+        strings.frets = 0;  // 34k-8f: without a core no limit of the instrument (the core layer is gone)
         return;
     }
     strings.openNote = set.openStrings;
     strings.scaleLengthMm = set.scaleLength * 1000.0;
     strings.fretless = set.fretless;
     strings.frets = set.frets;
-    strings.tremoloArmDownHt = 0.0;  // ZG2 a: der Kern hat keinen Hebel
+    strings.tremoloArmDownHt = 0.0;  // ZG2 a: the core has no lever
     strings.tremoloArmUpHt = 0.0;
     sanitizeStrings(strings);
 }
@@ -2243,7 +2245,7 @@ bool slursBlown(const Layer& layer)
 namespace
 {
 
-/// Punkte in ms ab dem Anschlag als Spurpunkte in Frames ab dem Einsatz der Schicht.
+/// Points in ms from the onset as lane points in frames from the onset of the layer.
 template <typename P, typename W>
 std::vector<core_models::LanePoint> lanePoints(const std::vector<P>& points, W value, int rate, std::int64_t onset)
 {
@@ -2260,7 +2262,7 @@ std::vector<TonePoint> vibratoWithLayer(const std::vector<TonePoint>& vibrato, d
     std::vector<TonePoint> v = vibrato;
     const int depth = static_cast<int>(std::lround(std::max(0.0, layerCent)));
     for (TonePoint& p : v)
-        if (p.cent < 0) p.cent = depth;  // `kVibratoDerSchicht`: vor dem ersten Punkt der Spur (SV1 a)
+        if (p.cent < 0) p.cent = depth;  // `kVibratoOfLayer`: before the first point of the lane (SV1 a)
     return v;
 }
 
@@ -2277,8 +2279,8 @@ void appendContours(const ToneSpec& tone, int rate, std::int64_t onset, core_mod
 {
     const auto thousandths = [](const LevelPoint& p) { return p.thousandths / 1000.0; };
     const auto cent = [](const TonePoint& p) { return static_cast<double>(p.cent); };
-    // die Expression: Muster mal Clip (SK4 a). Ist eine leer, die andere wie sie ist; sonst das Produkt an jedem Punkt
-    // beider und dazwischen je Millisekunde (zwei lineare Stuecke ergeben eine Parabel)
+    // the expression: pattern times clip (SK4 a). If one is empty, the other as it is; otherwise the product at every point
+    // of both and every millisecond in between (two linear pieces yield a parabola)
     if (!tone.patternExpression.empty() || !tone.clipExpression.empty())
     {
         core_models::Lane e{std::string(core_models::lane::kExpression), {}};
@@ -2297,7 +2299,7 @@ void appendContours(const ToneSpec& tone, int rate, std::int64_t onset, core_mod
             positions.erase(std::unique(positions.begin(), positions.end()), positions.end());
             const core_models::Frames ms = std::max<core_models::Frames>(1, rate / 1000);
             const auto at = [&](core_models::Frames f) { return core_models::laneValue(m, f, 1.0) * core_models::laneValue(c, f, 1.0); };
-            // an einem Sprung (zwei Punkte an derselben Stelle) der Wert davor und danach
+            // at a jump (two points at the same position) the value before and after
             const auto before = [&](core_models::Frames f) { return core_models::laneValue(m, f - 1, 1.0) * core_models::laneValue(c, f - 1, 1.0); };
             for (std::size_t i = 0; i < positions.size(); ++i)
             {
@@ -2311,7 +2313,7 @@ void appendContours(const ToneSpec& tone, int rate, std::int64_t onset, core_mod
         job.lanes.push_back(std::move(e));
     }
     if (!tone.pitch.empty()) job.lanes.push_back({std::string(core_models::lane::kPitch), lanePoints(tone.pitch, cent, rate, onset)});
-    // 34m-8 (BW5 a): Schalter-Spuren ueber die Zeit (die Stufen wie gezeichnet; vor dem ersten Punkt nimmt der Kern seine Vorgabe)
+    // 34m-8 (BW5 a): switch lanes over time (the steps as drawn; before the first point the core takes its default)
     for (const SwitchContour& v : tone.switchContour)
         job.lanes.push_back({v.name.toStdString(), lanePoints(v.points, [](const SwitchPoint& p) { return p.value; }, rate, onset)});
     if (!tone.vibrato.empty())
@@ -2322,13 +2324,14 @@ void appendContours(const ToneSpec& tone, int rate, std::int64_t onset, core_mod
 std::shared_ptr<const core_models::ToneCore> toneCoreFor(const Layer& layer)
 {
     if (!isCoreLayer(layer)) return nullptr;
-    // gemerkt unter dem Abdruck von Kern und Werten (IK2-3 a); die Vorbereitung rechnet je Abdruck einmal, auch wenn viele
-    // Threads sie zugleich verlangen (S304: das Alphorn 2,6 s, vorher 15-mal nebeneinander 16,5 s)
+    // remembered under the fingerprint of core and values (IK2-3 a); the preparation computes once per fingerprint,
+    // even if many threads request it at the same time (S304: the alphorn 2.6 s, before that 15 times side by side 16.5 s)
     core_models::Sha256 sha;
     sha.add(layer.coreName.toStdString() + "\n");
     for (const auto& [name, value] : layer.coreValues.fields) sha.add(name + " " + core_models::valueAsText(value) + "\n");
     const std::string fingerprint = sha.finish();
-    static OncePer<std::string, core_models::ToneCore> remembered(256);  // eine Suche (31d) rechnet tausende Saiten nacheinander
+    static OncePer<std::string, core_models::ToneCore> remembered(256);  // a search (31d) computes thousands of strings
+                                                                         // one after another
     return remembered.hole(fingerprint, [&]() -> std::shared_ptr<const core_models::ToneCore> {
         return core_models::cores().create(layer.coreName.toStdString(), layer.coreValues);
     });
@@ -2337,14 +2340,14 @@ std::shared_ptr<const core_models::ToneCore> toneCoreFor(const Layer& layer)
 void sanitizeChain(std::vector<LayerEffectBlock>& series)
 {
     const auto isEnvelope = [](const LayerEffectBlock& effectBlock) { return std::holds_alternative<LayerEnvelope>(effectBlock); };
-    // genau eine Envelope: von mehreren bleibt die erste
+    // exactly one Envelope: of several the first stays
     auto first = std::find_if(series.begin(), series.end(), isEnvelope);
     if (first != series.end()) series.erase(std::remove_if(first + 1, series.end(), isEnvelope), series.end());
     const auto limit = static_cast<std::size_t>(kEffectBlocksMax);
     if (series.size() > limit) series.erase(series.begin() + kEffectBlocksMax, series.end());
     if (std::none_of(series.begin(), series.end(), isEnvelope))
     {
-        // sie fehlte — oder stand hinter dem achten: sie kommt ans Ende, der letzte weicht ihr
+        // it was missing — or stood behind the eighth: it goes to the end, the last one makes way for it
         if (series.size() == limit) series.pop_back();
         series.emplace_back(LayerEnvelope{});
     }
@@ -2395,8 +2398,8 @@ QJsonObject alsJson(const Instrument& instrument)
     QJsonArray layers;
     for (const Layer& layer : instrument.layers) layers.append(layerToJson(layer));
     o[QStringLiteral("layers")] = layers;
-    // seit Fassung 10: die Saiten gehoeren dem Instrument (S-M1 a); seit 34k-8e (ZG2 a) traegt ein Instrument mit dem
-    // Saitensatz seines Kerns nur die Felder der Planung (Capo, Saitenwahl, Strum) — den Satz gibt der Kern
+    // since version 10: the strings belong to the instrument (S-M1 a); since 34k-8e (ZG2 a) an instrument with the
+    // string set of its core carries only the fields for planning (Capo, string choice, Strum) — the core provides the set
     if (const bool fromCore = stringsFromCore(instrument); fromCore || instrument.strings.isStringInstrument())
     {
         QJsonObject strings;
@@ -2408,19 +2411,19 @@ QJsonObject alsJson(const Instrument& instrument)
         }
         strings[QStringLiteral("capo")] = instrument.strings.capo;
         strings[QStringLiteral("stringChoice")] = stringChoiceName(instrument.strings.choice);
-        if (!fromCore && instrument.strings.scaleLengthMm > 0.0) strings[QStringLiteral("scale")] = instrument.strings.scaleLengthMm;  // Stufe 23d
-        // seit Fassung 11 (Stufe 24a): die Vorgabe fuer neue Muster — immer (S-W11 a)
+        if (!fromCore && instrument.strings.scaleLengthMm > 0.0) strings[QStringLiteral("scale")] = instrument.strings.scaleLengthMm;  // stage 23d
+        // since version 11 (stage 24a): the default for new patterns — always (S-W11 a)
         strings[QStringLiteral("strum")] = strumAlsJson(instrument.strings.strum);
         if (!fromCore)
         {
-            strings[QStringLiteral("fretless")] = instrument.strings.fretless;  // seit Fassung 12 (S-L9 a), immer
-            // seit Fassung 15 (Stufe 28c-2a, SK11 a): der Vibratohebel, immer
+            strings[QStringLiteral("fretless")] = instrument.strings.fretless;  // since version 12 (S-L9 a), always
+            // since version 15 (stage 28c-2a, SK11 a): the tremolo arm, always
             strings[QStringLiteral("tremoloDown")] = instrument.strings.tremoloArmDownHt;
             strings[QStringLiteral("tremoloUp")] = instrument.strings.tremoloArmUpHt;
         }
         o[QStringLiteral("strings")] = strings;
     }
-    // seit Fassung 16 (Stufe 31a, HA4 a): die Tastatur, wenn das Instrument eine hat
+    // since version 16 (stage 31a, HA4 a): the keyboard, if the instrument has one
     if (instrument.keyboard) o[QStringLiteral("keyboard")] = keyboardToJson(*instrument.keyboard);
     return o;
 }
@@ -2432,14 +2435,14 @@ bool fromJson(const QJsonObject& root, Instrument& instrument, bool* tooNew)
     const int version = root.value(QStringLiteral("version")).toInt(1);
     if (version > kInstrumentFormatVersion)
     {
-        // eine Fassung von morgen: lieber schweigen als etwas anderes spielen
+        // a version from tomorrow: better silent than playing something else
         if (tooNew != nullptr) *tooNew = true;
         return false;
     }
     Instrument fresh;
     fresh.name = instrument.name;
     fresh.title = root.value(QStringLiteral("title")).toString();
-    // seit Fassung 3; in einer aelteren Datei fehlen sie einfach
+    // since version 3; in an older file they are simply missing
     fresh.art = root.value(QStringLiteral("category")).toString().trimmed();
     for (const QJsonValue& genre : root.value(QStringLiteral("genres")).toArray())
     {
@@ -2448,16 +2451,16 @@ bool fromJson(const QJsonObject& root, Instrument& instrument, bool* tooNew)
     }
     fresh.description = root.value(QStringLiteral("description")).toString().trimmed();
     fresh.layers.clear();
-    // was an einer Kern-Schicht nicht stimmt (34d): die Datei gilt als nicht lesbar — kein stiller Ersatz (IK2-11 a)
+    // whatever is wrong with a core layer (34d): the file counts as not readable — no silent fallback (IK2-11 a)
     std::vector<std::string> errorText;
     if (version < 2)
     {
-        // Fassung 1 ist flach: eine Schicht, `level` ist ihre Lautstaerke
+        // version 1 is flat: one layer, `level` is its volume
         fresh.layers.push_back(layerFromJson(root, &errorText));
     }
     else
     {
-        // seit Fassung 13 auch ueber 1 (LL6 a); aeltere trugen nie mehr als 1
+        // since version 13 also above 1 (LL6 a); older ones never carried more than 1
         fresh.loudness = inLimits(root.value(QStringLiteral("level")).toDouble(1.0), 0.0, kInstrumentLoudnessMax, 1.0);
         for (const QJsonValue& layer : root.value(QStringLiteral("layers")).toArray())
         {
@@ -2467,20 +2470,20 @@ bool fromJson(const QJsonObject& root, Instrument& instrument, bool* tooNew)
     }
     if (!errorText.empty()) return false;
     if (fresh.layers.empty()) fresh.layers.push_back(Layer{});
-    // seit Fassung 10; fehlt der Block, ist es kein Saiteninstrument
+    // since version 10; if the block is missing, it is not a string instrument
     const QJsonObject strings = root.value(QStringLiteral("strings")).toObject();
     for (const QJsonValue& tone : strings.value(QStringLiteral("open")).toArray())
         if (tone.isDouble()) fresh.strings.openNote.push_back(tone.toInt());
     fresh.strings.capo = strings.value(QStringLiteral("capo")).toInt(0);
     fresh.strings.choice = stringChoiceFromName(strings.value(QStringLiteral("stringChoice")).toString());
     fresh.strings.scaleLengthMm = strings.value(QStringLiteral("scale")).toDouble(0.0);
-    fresh.strings.strum = strumFromJson(strings.value(QStringLiteral("strum")).toObject());  // seit Fassung 11
-    fresh.strings.fretless = strings.value(QStringLiteral("fretless")).toBool(false);       // seit Fassung 12
-    fresh.strings.tremoloArmDownHt = strings.value(QStringLiteral("tremoloDown")).toDouble(0.0);  // seit Fassung 15
+    fresh.strings.strum = strumFromJson(strings.value(QStringLiteral("strum")).toObject());  // since version 11
+    fresh.strings.fretless = strings.value(QStringLiteral("fretless")).toBool(false);       // since version 12
+    fresh.strings.tremoloArmDownHt = strings.value(QStringLiteral("tremoloDown")).toDouble(0.0);  // since version 15
     fresh.strings.tremoloArmUpHt = strings.value(QStringLiteral("tremoloUp")).toDouble(0.0);
     sanitizeStrings(fresh.strings);
-    adoptCoreStrings(fresh);  // 34k-8e (ZG2 a): der Saitensatz eines Kerns geht vor, was die Datei nennt
-    // seit Fassung 16; fehlt der Block, hat das Instrument keine Tastatur
+    adoptCoreStrings(fresh);  // 34k-8e (ZG2 a): the string set of a core takes precedence over what the file names
+    // since version 16; if the block is missing, the instrument has no keyboard
     if (const QJsonValue keyboard = root.value(QStringLiteral("keyboard")); keyboard.isObject())
         fresh.keyboard = keyboardFromJson(keyboard.toObject());
     instrument = std::move(fresh);
@@ -2493,7 +2496,7 @@ bool saveInstrument(const Instrument& instrument, const QString& filePath)
     if (!file.open(QIODevice::WriteOnly)) return false;
     if (file.write(QJsonDocument(alsJson(instrument)).toJson(QJsonDocument::Indented)) < 0 || !file.commit())
         return false;
-    ++version();  // wer Toene dieses Instruments gerechnet hat, rechnet neu
+    ++version();  // whoever computed tones of this instrument computes again
     return true;
 }
 
@@ -2531,9 +2534,9 @@ QString instrumentFolder()
 
 const std::vector<Instrument>& instruments()
 {
-    // einmal gelesen und gemerkt — aber nur, wenn der Ordner da war. Seit Stufe 29a von jedem
-    // Thread aus: `alle` wird genau einmal gesetzt, unter der Sperre, und danach nie mehr
-    // veraendert; leer zurueckgegeben wird eine eigene Liste, die niemand fuellt.
+    // read once and remembered — but only if the folder was there. Since stage 29a from any
+    // thread: `all` is set exactly once, under the lock, and never changed
+    // after that; when empty, a separate list is returned that nobody fills.
     static const std::vector<Instrument> kNone;
     static std::mutex lock;
     static std::vector<Instrument> all;
@@ -2547,7 +2550,7 @@ const std::vector<Instrument>& instruments()
     {
         Instrument instrument;
         if (!loadInstrument(QDir(folder).filePath(file), instrument)) continue;
-        instrument.name = QFileInfo(file).completeBaseName();  // ein mitgeliefertes heisst wie seine Datei
+        instrument.name = QFileInfo(file).completeBaseName();  // a bundled one is named like its file
         loaded.push_back(std::move(instrument));
     }
     if (loaded.empty()) return kNone;
@@ -2558,7 +2561,7 @@ const std::vector<Instrument>& instruments()
     return all;
 }
 
-// --- die Arten ---------------------------------------------------------------
+// --- the kinds ---------------------------------------------------------------
 
 const std::vector<InstrumentArt>& instrumentKinds()
 {
@@ -2570,7 +2573,7 @@ const std::vector<InstrumentArt>& instrumentKinds()
         {"plucked", "Plucked"},
         {"wind", "Wind"},
         {"percussion", "Percussion"},
-        {"drums", "Drums"},  // seit S115 (Entscheid K3 a): Schlaege fuer eine Drum-Spur
+        {"drums", "Drums"},  // since S115 (decision K3 a): strikes for a drum track
         {"unusual", "Unusual"},
     };
     return kKinds;
@@ -2592,7 +2595,7 @@ QString kindTitle(const QString& art)
     return {};
 }
 
-// --- eigene Instrumente im Benutzerordner -----------------------------------
+// --- own instruments in the user folder -----------------------------------
 
 namespace
 {
@@ -2629,7 +2632,7 @@ QString ownName(const QString& title)
             (character >= QLatin1Char('0') && character <= QLatin1Char('9')))
             name.append(character);
         else if (!name.isEmpty() && !name.endsWith(QLatin1Char('_')))
-            name.append(QLatin1Char('_'));  // alles andere wird ein Trenner, nie zwei hintereinander
+            name.append(QLatin1Char('_'));  // everything else becomes a separator, never two in a row
     }
     while (name.endsWith(QLatin1Char('_'))) name.chop(1);
     return name.left(64);
@@ -2656,7 +2659,7 @@ std::vector<Instrument> ownInstruments()
     for (const QString& file : files)
     {
         const QString name = QFileInfo(file).completeBaseName();
-        if (!isOwnName(name)) continue;  // von Hand hineingelegt, mit einem Namen, den kein Muster nennen kann
+        if (!isOwnName(name)) continue;  // put there by hand, with a name no pattern can refer to
         Instrument instrument;
         if (!loadInstrument(QDir(folder).filePath(file), instrument)) continue;
         instrument.name = QLatin1String(kOwnPrefix) + name;
@@ -2699,7 +2702,7 @@ QStringList ownInstrumentsWithShape(const QString& soundRef)
 namespace
 {
 
-/// Vier Abstufungen je Familie (F1 a): die n-te Schicht derselben Art bekommt die n-te.
+/// Four shades per family (F1 a): the n-th layer of the same kind gets the n-th.
 struct Family
 {
     Oscillation oscillation;
@@ -2715,7 +2718,7 @@ constexpr std::array<Family, 7> kFamilies = {{
     {Oscillation::Sample, {"#9160d9", "#b590f0", "#653ba3", "#d2bdf6"}},
 }};
 
-/// Die Farbe einer Kontur in einer Form — gelesen einmal je Nennung und Fassung der Zeichnungen.
+/// The color of a contour in a shape — read once per ref and revision of the drawings.
 QColor contourColorIn(const QString& soundRef, int contour)
 {
     struct ReadResult
@@ -2738,7 +2741,7 @@ QColor contourColorIn(const QString& soundRef, int contour)
             fresh.found = shape::getDrawing(soundRef, fresh.drawing);
             it = remembered.insert_or_assign(soundRef, std::move(fresh)).first;
         }
-        if (!it->second.found) return QColor(0x8c, 0x8c, 0x8c);  // nicht gefunden: grau wie eine stumme Schicht
+        if (!it->second.found) return QColor(0x8c, 0x8c, 0x8c);  // not found: gray like a muted layer
         drawing = it->second.drawing;
     }
     for (const shape::Contour& k : drawing.contours)
@@ -2781,7 +2784,7 @@ bool deleteOwn(const QString& name)
 {
     const QString filePath = ownFile(name);
     if (filePath.isEmpty() || !QFile::remove(filePath)) return false;
-    ++version();  // wer Toene dieses Instruments gerechnet hat, rechnet neu
+    ++version();  // whoever computed tones of this instrument computes again
     return true;
 }
 
@@ -2791,7 +2794,7 @@ QString addToOwnInstruments(const QString& source)
     const QString folder = ownInstrumentFolder();
     Instrument instrument;
     if (!info.isFile() || folder.isEmpty() || !loadInstrument(source, instrument)) return {};
-    // der Name der Datei — und wenn daraus keiner wird, der Titel des Instruments
+    // the name of the file — and if that does not yield one, the title of the instrument
     QString reason = ownName(info.completeBaseName());
     if (reason.isEmpty()) reason = ownName(instrument.title);
     if (reason.isEmpty()) return {};
@@ -2810,10 +2813,10 @@ QString addToOwnInstruments(const QString& source)
         if (!QFileInfo::exists(target))
         {
             if (!QFile::copy(source, target)) return {};
-            ++version();  // ein eigenes ist dazugekommen
+            ++version();  // an own one has been added
             return QLatin1String(kOwnPrefix) + name;
         }
-        // dieselbe Datei liegt schon da (auch: sie wurde aus dem Ordner selbst gewaehlt)
+        // the same file is already there (also: it was selected from the folder itself)
         if (contentOf(target) == content) return QLatin1String(kOwnPrefix) + name;
     }
     return {};
@@ -2880,9 +2883,9 @@ QString toneName(int height)
 namespace
 {
 
-/// Wie dick eine Saite gegen die duennste des Instruments ist, mal String
-/// variation der Schicht (Stufe 23c): 0 bei der hoechsten leeren Saite, 1 bei
-/// der tiefsten; ohne Saite oder mit nur einer 0.
+/// How thick a string is compared with the thinnest of the instrument, times String
+/// variation of the layer (stage 23c): 0 for the highest open string, 1 for
+/// the lowest; 0 without a string or with only one.
 double stringThickness(const StringSet& strings, int stringIndex)
 {
     if (stringIndex < 0 || stringIndex >= strings.count() || strings.count() < 2) return 0.0;
@@ -2891,14 +2894,14 @@ double stringThickness(const StringSet& strings, int stringIndex)
     return static_cast<double>(*high - strings.openNote[static_cast<std::size_t>(stringIndex)]) / static_cast<double>(*high - *low);
 }
 
-/// Wie eine Saiten-Schicht *Extended KS* oder *Waveguide* einen Ton spielt
-/// (Stufe 24c, S-W6 a, S-W7 a, S-W8 a): ihr Grundton, die Spielart, der
-/// Faktor auf den fertigen Ton. Ohne Spielweise: der Ton, keine Spielart, 1.
+/// How an *Extended KS* or *Waveguide* string layer plays a tone
+/// (stage 24c, S-W6 a, S-W7 a, S-W8 a): its fundamental, the playing style, the
+/// factor on the finished tone. Without an articulation: the tone, no playing style, 1.
 struct StringPerformance
 {
-    int tone = 60;          ///< die Tonhoehe der schwingenden Saite (bei einem Flageolett tiefer als die klingende)
+    int tone = 60;          ///< the pitch of the vibrating string (for a flageolet lower than the sounding one)
     PlayingStyle art;
-    double factor = 1.0;   ///< Up: −Up level (das Vorzeichen dreht sich um); Tapping: Tap level
+    double factor = 1.0;   ///< Up: −Up level (the sign is inverted); Tapping: Tap level
 };
 
 StringPerformance stringPerformanceFor(const Instrument& instrument, const Layer& layer, int tone, const ToneSpec* spec)
@@ -2908,32 +2911,32 @@ StringPerformance stringPerformanceFor(const Instrument& instrument, const Layer
     if (spec == nullptr) return performance;
     const int partial = std::clamp(spec->partial, 1, kFlageoletPartialMax);
     performance.tone = tone - partialSemitones(partial);
-    // die schwingende Laenge: von der Stelle, an der die Saite gegriffen ist, bis zum Steg
+    // the vibrating length: from the position where the string is fretted to the bridge
     const StringSet& strings = instrument.strings;
     int aboveOpen = 0;
     if (spec->stringIndex >= 0 && spec->stringIndex < strings.count())
         aboveOpen = std::max(0, spec->height - partialSemitones(partial) - strings.openNote[static_cast<std::size_t>(spec->stringIndex)]);
     const double vibratingMm = scaleLengthOf(strings) * std::exp2(-aboveOpen / 12.0);
-    // Palm mute: der Handballen bei kHandVomStegMm, rho = Mute² (die gemessenen Stufen liegen so
-    // gleichmaessig ueber dem Regler — von Claude gesetzt nach der Messung, S134)
+    // Palm mute: the heel of the hand at kHandFromBridgeMm, rho = Mute² (this spreads the measured steps
+    // evenly over the control — set by Claude after the measurement, S134)
     if ((spec->articulations & kPalmMute) != 0 && layer.handDamping > 0.0)
     {
         const double m = std::clamp(layer.handDamping, 0.0, 1.0);
         performance.art.damper.push_back({std::min(0.5, kHandFromBridgeMm / vibratingMm), m * m});
     }
-    // Harmonic: der Finger auf dem Knoten 1/n vom Sattel (ueber dem Griffbrett), rho = Touch; er
-    // bleibt die ganze Note liegen (die Moden mit Knoten dort beruehrt er nicht)
+    // Harmonic: the finger on the node 1/n from the nut (above the fretboard), rho = Touch; it
+    // stays there for the whole note (it does not touch the modes with a node there)
     if (partial > 1 && layer.nodePressure > 0.0)
         performance.art.damper.push_back({1.0 - 1.0 / partial, std::clamp(layer.nodePressure, 0.0, 1.0)});
     performance.art.tapping = (spec->articulations & kTapping) != 0;
-    if (performance.art.tapping)  // ein getippter Ton hat keine Richtung
+    if (performance.art.tapping)  // a tapped tone has no direction
         performance.factor = tappingFactor(layer.tappingLevel, toneHz(performance.tone));
     else if (spec->direction == Direction::Up)
         performance.factor = -std::clamp(layer.upstrokeLevel, 0.0, 1.0);
     return performance;
 }
 
-/// Ein Kern, der den Koerper am Steg in seiner Schleife rechnet (34k-7e)?
+/// A core that computes the body at the bridge in its loop (34k-7e)?
 bool bridgeInJob(const Layer& layer)
 {
     if (!isCoreLayer(layer)) return false;
@@ -2949,16 +2952,16 @@ core_models::ToneJob jobAtBridge(const Instrument& instrument, const Layer& laye
     const auto inCore = [&](std::int64_t frames) { return frames * coreRate / rate; };
     core_models::ToneJob job = core_models::singleNote(tone, hz, spec != nullptr ? spec->velocityLevel : 0, std::max<std::int64_t>(1, inCore(end)), 0, coreRate);
     if (spec == nullptr) return job;
-    job.seed = spec->seed;  // 34m-10d-1 (SA1 a): je Vorkommen
+    job.seed = spec->seed;  // 34m-10d-1 (SA1 a): per occurrence
     for (const CoreLaneValue& w : spec->coreTracks)
         job.lanes.push_back(core_models::Lane{w.name.toStdString(), {core_models::LanePoint{0, w.value}}});
-    // ZK2 a: Saite und Bund aus der Saitenwahl — nur fuer die Note selbst (eine versetzte Schicht liegt woanders). Seit 34k-8e
-    // zaehlt der Bund eines Flageoletts die gegriffene Stelle (die Note ist die klingende Hoehe, KettenNote::teilton)
+    // ZK2 a: string and fret from the string choice — only for the note itself (a transposed layer lies elsewhere).
+    // Since 34k-8e the fret of a flageolet counts the fretted position (the note is the sounding pitch, ChainNote::partial)
     const StringSet& strings = instrument.strings;
     const bool thisNote = tone == spec->height;
     const bool onString = thisNote && spec->stringIndex >= 0 && spec->stringIndex < strings.count();
     const int partial = std::clamp(spec->partial, 1, core_models::kFlageoletPartialMax);
-    // nur ein greifbarer Bund (seit 34k-8e: bis zur Grenze des Instruments) — sonst waehlt der Kern selbst
+    // only a fret that can be reached (since 34k-8e: up to the limit of the instrument) — otherwise the core chooses itself
     const auto playable = [&](int fret) { return fret >= 0 && fret <= highestFret(strings) ? fret : -1; };
     const auto fretOf = [&](int sounding, int n) {
         return onString ? playable(fretOn(strings, spec->stringIndex, sounding - partialSemitones(n))) : -1;
@@ -2969,17 +2972,18 @@ core_models::ToneJob jobAtBridge(const Instrument& instrument, const Layer& laye
         header.stringIndex = spec->stringIndex;
         header.fret = fret;
     }
-    // GS-5-4 (GS13 a): an der Harfe das Flageolett der Note selbst (die Planung setzt den Teilton nur dort, der Kern prueft es)
+    // GS-5-4 (GS13 a): on the harp the flageolet of the note itself (planning sets the partial only there, the core
+    // checks it)
     if (thisNote) header.partial = partial;
     if ((spec->articulations & kUpperManual) != 0) header.manual = core_models::Manual::Top;  // S304 (RG2 a)
-    if (!corePlaysStrings(layer)) return job;  // die Harfe, das Cembalo: Saite, Bund und Teilton, sonst nichts
+    if (!corePlaysStrings(layer)) return job;  // the harp, the harpsichord: string, fret and partial, nothing else
 
-    // 34k-8e (ZG1 a, GZ1-1 a): die Spielweise der Note — der Kern rechnet sie selbst (34k-8d)
+    // 34k-8e (ZG1 a, GZ1-1 a): the articulation of the note — the core computes it itself (34k-8d)
     header.direction = spec->direction == Direction::Up ? core_models::StrokeDirection::Up : core_models::StrokeDirection::Ab;
     header.damped = (spec->articulations & kPalmMute) != 0;
     header.tapped = (spec->articulations & kTapping) != 0;
     header.partial = partial;
-    // die Kette (ZG3 b): je Wechsel eine gebundene Note auf derselben Saite; die vorige endet, wo die naechste beginnt
+    // the chain (ZG3 b): per change a slurred note on the same string; the previous one ends where the next starts
     const std::int64_t ab = inCore(onset);
     const auto frameOf = [&](int ms) { return std::llround(ms * static_cast<double>(coreRate) / 1000.0) - ab; };
     const int offset = tone - spec->height;
@@ -2987,7 +2991,7 @@ core_models::ToneJob jobAtBridge(const Instrument& instrument, const Layer& laye
     {
         core_models::ChainNote& previous = job.notes.back();
         const core_models::Frames start = std::max<core_models::Frames>(frameOf(w.ms), previous.start + 1);
-        if (start >= previous.end) break;  // nach dem Ende der Note: kein Glied mehr
+        if (start >= previous.end) break;  // after the end of the note: no more links
         core_models::ChainNote link = previous;
         link.start = start;
         link.note = std::clamp(w.height + offset, 0, 127);
@@ -2995,12 +2999,12 @@ core_models::ToneJob jobAtBridge(const Instrument& instrument, const Layer& laye
         link.slur = w.glides ? core_models::Slur::Slide : core_models::Slur::Legato;
         link.fret = previous.stringIndex >= 0 ? playable(fretOn(strings, previous.stringIndex, link.note)) : -1;
         if (link.fret < 0) link.stringIndex = -1;
-        link.tapped = false;  // die Hand bindet, sie schlaegt nicht an
+        link.tapped = false;  // the hand slurs, it does not strike
         link.partial = 1;
         previous.end = start;
         job.notes.push_back(link);
     }
-    // Bend und Vibrato als Spuren, wenn der Kern sie liest (Pitch nicht: der Kern hat keinen Hebel, ZG2 a)
+    // bend and vibrato as lanes if the core reads them (not Pitch: the core has no lever, ZG2 a)
     if (!spec->bend.empty() && coreReadsLane(layer, core_models::lane::kBend))
         job.lanes.push_back({std::string(core_models::lane::kBend),
                                   lanePoints(spec->bend, [](const ToneBend& b) { return 50.0 * b.quarter; }, coreRate, ab)});
@@ -3014,9 +3018,9 @@ core_models::ToneJob jobAtBridge(const Instrument& instrument, const Layer& laye
 namespace
 {
 
-/// Der Ton eines solchen Kerns, stereo verschraenkt bei `rate`: gerechnet bei der Rate des Kerns (RU1 a) und einmal umgesetzt,
-/// hoechstens `hoechstens` Frames; `ende` ist das Ende der Note und `einsatz` der Einsatz der Schicht in Frames bei `rate` (der
-/// Auftrag aus `auftragAmSteg`). Ohne Koerper der Ton des Kerns (starrer Steg), auf beiden Seiten gleich.
+/// The tone of such a core, stereo interleaved at `rate`: computed at the rate of the core (RU1 a) and resampled once,
+/// at most `maximum` frames; `end` is the end of the note and `onset` the onset of the layer in frames at `rate` (the
+/// job from `jobAtBridge`). Without a body the tone of the core (rigid bridge), the same on both sides.
 std::vector<float> computeAtBridge(const Instrument& instrument, const Layer& layer, const core_models::ToneCore& toneCore, int tone, double hz,
                                 const ToneSpec* spec, std::int64_t end, std::int64_t onset, std::int64_t maximum, int rate)
 {
@@ -3031,7 +3035,7 @@ std::vector<float> computeAtBridge(const Instrument& instrument, const Layer& la
     {
         job.bridge = noiseFloor->bridge;
         stereo = computeBridgeTone(toneCore, job, *noiseFloor, limit).stereo;
-        if (toneCancelled()) return {};  // LS1 a: der Auftrag ist abgebrochen — nicht noch ohne Koerper rechnen
+        if (toneCancelled()) return {};  // LS1 a: the job is cancelled — do not compute it without a body on top
     }
     if (stereo.empty())
     {
@@ -3047,10 +3051,10 @@ std::vector<float> computeAtBridge(const Instrument& instrument, const Layer& la
     return stereo;
 }
 
-/// Einen Ton rechnen; `saite` ist die Saite des Tons (−1 = keine), sie gibt
-/// einer Saite *Extended KS* ihre Dicke (String variation). `angabe` (seit
-/// Stufe 24c) traegt die Spielweise — sie wirkt nur auf Saiten *Extended KS*
-/// und *Waveguide*; jede andere Schicht spielt die klingende Tonhoehe wie immer.
+/// Compute a tone; `stringIndex` is the string of the tone (−1 = none), it gives
+/// an *Extended KS* string its thickness (String variation). `spec` (since
+/// stage 24c) carries the articulation — it only acts on *Extended KS*
+/// and *Waveguide* strings; every other layer plays the sounding pitch as always.
 Sound renderToneOnString(const Instrument& instrument, int height, double durationMs, int rate, int stringIndex,
                          const ToneSpec* spec = nullptr)
 {
@@ -3060,12 +3064,12 @@ Sound renderToneOnString(const Instrument& instrument, int height, double durati
     const auto maximum = static_cast<std::int64_t>(kToneMaxSeconds * rate);
     std::vector<float> one;
     bool first = true;
-    // Stufe 25c-4 (S-L12 a): was der Saite folgt, gleitet so schnell wie sie — mit Slide time
-    // der ersten Saiten-Schicht
+    // Stage 25c-4 (S-L12 a): what follows the string glides as fast as it does — with the Slide time
+    // of the first string layer
     const bool withContour = spec != nullptr && (!spec->contour.empty() || !spec->bend.empty());
     double glideMs = kGlideMsDefault;
-    // Stufe 28c-2a: das Vibrato der Saite (Rate und Einsatz der ersten Saiten-Schicht, ohne
-    // Rate die Vorgabe, SK10 a) — was ihr folgt, schwingt mit ihr
+    // Stage 28c-2a: the vibrato of the string (rate and onset of the first string layer, without a
+    // rate the default, SK10 a) — what follows it oscillates with it
     double stringVibratoHz = kVibratoHzDefault;
     double stringVibratoOnsetMs = 0.0;
     for (const Layer& layer : instrument.layers)
@@ -3081,7 +3085,8 @@ Sound renderToneOnString(const Instrument& instrument, int height, double durati
         }
         else if (layer.an && corePlaysStrings(layer))
         {
-            // 34k-8e: ist ein Kern die Saite, gleitet und schwingt, was ihr folgt, mit seinen Werten (ZG3 b: Werte des Kerns)
+            // 34k-8e: if a core is the string, what follows it glides and oscillates with its values (ZG3 b: values of
+            // the core)
             const auto number = [&](std::string_view name, double without) {
                 const core_models::Value* w = layer.coreValues.find(name);
                 const double* d = w != nullptr ? std::get_if<double>(w) : nullptr;
@@ -3094,45 +3099,46 @@ Sound renderToneOnString(const Instrument& instrument, int height, double durati
         }
     const bool withLanes = spec != nullptr && (!spec->pitch.empty() || !spec->vibrato.empty());
     const bool lever = instrument.strings.hasTremoloArm();
-    // Stufe 28c-2b (SF6 a, SF7 a, SK12 a): Expression — an der Saite nur mit Tonabnehmer, an
-    // jeder anderen Schicht immer
+    // Stage 28c-2b (SF6 a, SF7 a, SK12 a): Expression — on the string only with a pickup, on
+    // every other layer always
     std::optional<ExpressionPath> expression;
     if (spec != nullptr && (!spec->patternExpression.empty() || !spec->clipExpression.empty()))
         expression.emplace(rate, spec->patternExpression, spec->clipExpression);
-    // 31e-2: die Schicht, deren Kraft das Mitschwingen braucht (nur fuer einen Ton aus der Planung, mit Angabe)
+    // 31e-2: the layer whose force the sympathetic resonance needs (only for a tone from planning, with a spec)
     const int sympatheticSlot = spec != nullptr ? sympatheticLayer(instrument) : -1;
     for (const Layer& layer : instrument.layers)
     {
         if (!layer.an) continue;
-        // Stufe 25c (S-L12 a): in einer Kette rechnet der Ton der Saite die Saite und was ihr
-        // folgt, die Toene der Noten die Schichten mit Own note
+        // Stage 25c (S-L12 a): in a chain the tone of the string computes the string and what
+        // follows it, the tones of the notes the layers with Own note
         if (spec != nullptr && spec->part != TonePart::All &&
             (layerFollowsString(layer) || slursBlown(layer)) != (spec->part == TonePart::Following))
             continue;
-        // die Schicht setzt spaeter ein und endet mit der Note; ist die Note
-        // kuerzer als der Einsatz, bleibt ein kurzer Anschlag
+        // the layer sets in later and ends with the note; if the note is
+        // shorter than the onset delay, a short stroke remains
         const double onsetMs = std::clamp(layer.onsetMs, 0.0, 1000.0);
         const auto onset = std::min<std::int64_t>(std::llround(onsetMs * rate / 1000.0), maximum - 2);
         const int tone = height + std::clamp(layer.offsetSemitones, -24, 24);
         const double hz = toneHz(tone);
         Envelope envelope = envelopeFor(layer, std::max(1.0, durationMs - onsetMs), rate);
-        // Stufe 34d (IK2-3 a): eine Kern-Schicht rechnet ihren Ton im Kern — eine Note mit Stufe,
-        // gehalten bis zum Ende der Huelle; sie klingt danach so lange, wie der Kern es sagt
-        // (die Hammer-Saite: Daempfer und Saite, nicht Release)
+        // Stage 34d (IK2-3 a): a core layer computes its tone in the core — a note with a velocity level,
+        // held until the end of the envelope; after that it sounds for as long as the core says
+        // (the hammer string: damper and string, not Release)
         const std::shared_ptr<const core_models::ToneCore> toneCore = toneCoreFor(layer);
         core_models::ToneJob job;
-        // Stufe 31c-7 (AW1 a, FT1 a): mit Koerper klingt der Ton durch seine Antwort — er wird
-        // um ihre Laenge laenger
+        // Stage 31c-7 (AW1 a, FT1 a): with a body the tone sounds through its response — it becomes
+        // longer by the length of the response
         std::shared_ptr<const Sound> soundboardSound;
         std::int64_t afterSoundboard = 0;
-        // Stufe 34k-7e: ein Kern mit dem Koerper am Steg rechnet seinen Ton gleich hier — sein Ende ergibt sich am Druck (NK1 a)
+        // Stage 34k-7e: a core with the body at the bridge computes its tone right here — its end follows from the
+        // pressure (NK1 a)
         std::vector<float> atBridge;
         if (toneCore && bridgeInJob(layer))
         {
             std::int64_t slot = maximum - onset;
-            // RA1 a (S241): endet der Ton am Abdaempfen (`endeMs`), rechnet der Kern nur bis dorthin und eine Reserve — der Rest fiele
-            // in `rendereTon` ohnehin weg. Die Reserve deckt die Blende von `rechneStegTon` und die Breite des Umsetzers, so bleibt
-            // jeder behaltene Wert Bit fuer Bit wie mit der Grenze `kTonMaxSekunden`.
+            // RA1 a (S241): if the tone ends by damping (`endMs`), the core computes only up to there plus a reserve —
+            // the rest would be dropped in `renderTone` anyway. The reserve covers the fade of `computeBridgeTone` and
+            // the width of the resampler, so every value kept stays bit for bit as with the limit `kToneMaxSeconds`.
             if (spec != nullptr && spec->endMs > 0)
             {
                 const std::int64_t toEnd = std::llround(spec->endMs * static_cast<double>(rate) / 1000.0) - onset +
@@ -3148,23 +3154,23 @@ Sound renderToneOnString(const Instrument& instrument, int height, double durati
         else if (toneCore)
         {
             job = core_models::singleNote(tone, hz, spec != nullptr ? spec->velocityLevel : 0, envelope.end, 0, rate);
-            // 34m-8 (BW1 a, BW2 a): Fall, Doit und Growl der Note (nur ein Kern mit `geblaseneSpielweise` liest sie)
+            // 34m-8 (BW1 a, BW2 a): Fall, Doit and Growl of the note (only a core with `blownArticulation` reads them)
             if (spec != nullptr)
             {
-                job.seed = spec->seed;  // 34m-10d-1 (SA1 a): je Vorkommen
+                job.seed = spec->seed;  // 34m-10d-1 (SA1 a): per occurrence
                 core_models::ChainNote& n = job.notes.front();
                 n.endGesture = (spec->articulations & kFall) != 0   ? core_models::EndGesture::Fall
                              : (spec->articulations & kDoit) != 0 ? core_models::EndGesture::Doit
                                                                      : core_models::EndGesture::None;
                 n.growl = (spec->articulations & kGrowl) != 0;
-                // 34m-10h-3 (BH1 a): die gebundenen Noten als Glieder derselben Kette — die Endgeste gehoert der letzten
+                // 34m-10h-3 (BH1 a): the slurred notes as links of the same chain — the end gesture belongs to the last one
                 if (slursBlown(layer))
                     for (const ToneChange& w : spec->contour)
                     {
                         core_models::ChainNote& previous = job.notes.back();
                         const core_models::Frames start =
                             std::max<core_models::Frames>(std::llround(w.ms * static_cast<double>(rate) / 1000.0) - onset, previous.start + 1);
-                        if (start >= previous.end) break;  // nach dem Ende des Tons: kein Glied mehr
+                        if (start >= previous.end) break;  // after the end of the tone: no more links
                         core_models::ChainNote link;
                         link.start = start;
                         link.end = previous.end;
@@ -3178,12 +3184,12 @@ Sound renderToneOnString(const Instrument& instrument, int height, double durati
                         job.notes.push_back(link);
                     }
             }
-            // Stufe 34h-5 (TM2 a): die festen Werte der Spuren des Kerns am Beginn des Tons (Spielweise einer Drum-Spur
-            // oder Kit-Rolle) — vor dem Nachklang, ein Wirbel verlaengert ihn
+            // Stage 34h-5 (TM2 a): the fixed values of the core's lanes at the start of the tone (articulation of a
+            // drum track or kit role) — before the tail, a roll extends it
             if (spec != nullptr)
                 for (const CoreLaneValue& w : spec->coreTracks)
                     job.lanes.push_back(core_models::Lane{w.name.toStdString(), {core_models::LanePoint{0, w.value}}});
-            // Stufe 34j-7 (ZV3 a): ein Kern mit dauernder Anregung liest Expression, Pitch und Vibrato ueber die Zeit
+            // Stage 34j-7 (ZV3 a): a core with sustained excitation reads Expression, Pitch and Vibrato over time
             if (spec != nullptr && continuousExcitation(layer))
                 appendContours(*spec, rate, onset, job, layer.vibratoCent);
             else if (const core_models::CoreType* type = spec != nullptr ? core_models::cores().type(layer.coreName.toStdString()) : nullptr; type != nullptr)
@@ -3192,7 +3198,7 @@ Sound renderToneOnString(const Instrument& instrument, int height, double durati
                 if (const std::shared_ptr<const SoundboardInSound> noiseFloor = soundboardFor(layer))
                 {
                     soundboardSound = soundboardResponseFor(*noiseFloor, tone, rate);
-                    // 31i-8 (LT2 a): der Boden bremst die Saite
+                    // 31i-8 (LT2 a): the soundboard brakes the string
                     if (soundboardSound && core_models::cores().type(layer.coreName.toStdString())->stringLoadFrom) job.bridge = noiseFloor->bridge;
                 }
             if (soundboardSound) afterSoundboard = soundboardReleaseTail(*soundboardSound, rate);
@@ -3208,9 +3214,9 @@ Sound renderToneOnString(const Instrument& instrument, int height, double durati
             StringPerformance performance = stringPerformanceFor(instrument, layer, tone, spec);
             const double stringHz = performance.tone == tone ? hz : toneHz(performance.tone);
             const double layerThickness = std::clamp(layer.stringVariation, 0.0, 1.0) * thickness;
-            // Stufe 25c: ein Ton mit Verlauf oder Bend laeuft auf einer Bahn (Legato, Slide, Bend)
+            // Stage 25c: a tone with a contour or bend runs on a trajectory (Legato, Slide, Bend)
             std::optional<Trajectory> trajectory;
-            // Stufe 28c-2a (SF6 a): Vibrato hat jede Saite (der Finger), Pitch nur mit Vibratohebel
+            // Stage 28c-2a (SF6 a): every string has Vibrato (the finger), Pitch only with a tremolo arm
             static const std::vector<TonePoint> kNone;
             const std::vector<TonePoint>& stringPitch = spec != nullptr && lever ? spec->pitch : kNone;
             const bool stringLanes = spec != nullptr && (!stringPitch.empty() || !spec->vibrato.empty());
@@ -3239,21 +3245,21 @@ Sound renderToneOnString(const Instrument& instrument, int height, double durati
         }
         else
         {
-            // Stufe 25c-4: Follow string — die Tonhoehe geht den Weg der Hand mit; Own note
-            // spielt die Note, wie sie ist (auch beim Bend)
+            // Stage 25c-4: Follow string — the pitch follows the path of the hand; Own note
+            // plays the note as it is (also with a bend)
             std::optional<HandPath> hand;
             if (withContour && layer.followsString)
                 hand.emplace(rate, tone, std::clamp(layer.offsetSemitones, -24, 24), spec->contour, spec->bend,
                              instrument.strings.fretless, glideMs);
-            // Stufe 28c-1b: die Spuren Pitch und Vibrato des Musters — die Tonhoehe bis
-            // *Pitch range*, das Vibrato mit Rate und Einsatz der Schicht, ohne Rate 5,5 Hz
-            // ohne Einsatz (SK10 a)
+            // Stage 28c-1b: the Pitch and Vibrato lanes of the pattern — the pitch up to
+            // *Pitch range*, the vibrato with rate and onset of the layer, without a rate 5.5 Hz
+            // without an onset delay (SK10 a)
             if (withLanes)
             {
                 if (!hand) hand.emplace(rate, tone, 0, std::vector<ToneChange>{}, std::vector<ToneBend>{}, true, glideMs);
-                // Stufe 28c-2a (SF7 a): eine Schicht mit Follow string folgt der Saite, wo die Saite
-                // die Spur traegt — dem Vibrato immer, Pitch mit Vibratohebel in seinen Grenzen;
-                // ohne Hebel rechnet sie Pitch selbst, mit ihrer Pitch range
+                // Stage 28c-2a (SF7 a): a layer with Follow string follows the string where the string
+                // carries the lane — the vibrato always, Pitch with a tremolo arm within its limits;
+                // without an arm it computes Pitch itself, with its own Pitch range
                 const bool follows = layer.followsString && instrument.strings.isStringInstrument();
                 const bool ownRate = layer.vibratoHz > 0.0;
                 const double bottom = follows && lever ? instrument.strings.tremoloArmDownHt : layer.pitchRangeHt;
@@ -3268,13 +3274,14 @@ Sound renderToneOnString(const Instrument& instrument, int height, double durati
                 std::copy_n(atBridge.begin(), std::min(atBridge.size(), one.size()), one.begin());
             else if (toneCore)
             {
-                // Stufe 34d: der Kern (der Fluegel: `kern::hammer::HammerKern`) — ohne Koerper der Ton auf
-                // beiden Seiten gleich, mit Koerper (31c-7) gefaltet mit seiner Antwort je Hoerort
+                // Stage 34d: the core (the grand piano: `core::hammer::HammerCore`) — without a body the tone is
+                // the same on both sides, with a body (31c-7) convolved with its response per listening point
                 job.notes.front().end = envelope.end;
                 job.frames = std::max<std::int64_t>(1, frames - afterSoundboard);
                 std::vector<float> mono;
                 toneCore->compute(job, mono);
-                // 31e-2 (MS1 a): die Kraft der Schicht, die mitschwingen laesst, fuer die Fenster des Mitschwingens ablegen
+                // 31e-2 (MS1 a): store the force of the layer that drives the sympathetic resonance for the windows of
+                // that resonance
                 if (soundboardSound && spec != nullptr && sympatheticSlot >= 0 &&
                     &layer == &instrument.layers[static_cast<std::size_t>(sympatheticSlot)])
                     storeForce(instrument, *spec, rate, mono, onset);
@@ -3297,10 +3304,10 @@ Sound renderToneOnString(const Instrument& instrument, int height, double durati
                 computeShape(layer, hz, envelope, rate, one, path);
             else
                 computeOscillation(layer, hz, envelope, rate, one, path);
-            // Stufe 28c-2b (SK12 a): eine Schicht ohne Saite nimmt die Expression am Ende — ausser ein Kern mit dauernder
-            // Anregung (34j-7, SK4 a): dort ist sie der Wind und steht schon im Auftrag
-            // seit 34k-8e (EX1 a): ein Kern, der die Saiten spielt, nimmt sie nur, wenn er die Spur liest — wie eine Saite ohne
-            // Tonabnehmer (SF6 a)
+            // Stage 28c-2b (SK12 a): a layer without a string takes the expression at the end — except a core with
+            // sustained excitation (34j-7, SK4 a): there it is the wind and is already in the job
+            // since 34k-8e (EX1 a): a core that plays the strings takes it only if it reads the lane — like a string
+            // without a pickup (SF6 a)
             if (expression && !(toneCore && continuousExcitation(layer)) &&
                 !(corePlaysStrings(layer) && !coreReadsLane(layer, core_models::lane::kExpression)))
             {
@@ -3313,12 +3320,12 @@ Sound renderToneOnString(const Instrument& instrument, int height, double durati
                 }
             }
         }
-        // der Klang endet bei null — auch wenn hinter der Envelope ein Filter nachschwingt
-        // (die Saite und eine Kern-Schicht enden von selbst; bis 34d war der Fluegel eine Saite)
+        // the sound ends at zero — even if a filter behind the Envelope rings on
+        // (the string and a core layer end by themselves; up to 34d the grand piano was a string)
         if (!isCoreLayer(layer) && layer.oscillation != Oscillation::String && filterAfterEnvelope(layer))
             fadeOut(one, rate);
-        // Pan (Stufe 18): das Gesetz von Spur und Muster. In der Mitte bleibt jeder Wert,
-        // wie er ist — alte Instrumente rechnen Bit fuer Bit wie vorher.
+        // Pan (stage 18): the law of lane and pattern. In the center every value stays
+        // as it is — old instruments compute bit for bit as before.
         if (const double pan = std::clamp(layer.pan, -1.0, 1.0); pan != 0.0)
         {
             const auto left = static_cast<float>(std::min(1.0, 1.0 - pan));
@@ -3331,7 +3338,7 @@ Sound renderToneOnString(const Instrument& instrument, int height, double durati
         }
         if (first && onset == 0)
         {
-            sound.data.swap(one);  // eine Schicht allein: ihre Werte, unveraendert
+            sound.data.swap(one);  // a single layer: its values, unchanged
             first = false;
             continue;
         }
@@ -3342,7 +3349,7 @@ Sound renderToneOnString(const Instrument& instrument, int height, double durati
     }
     if (sound.data.empty())
     {
-        // keine Schicht an: so lang wie die Note, still
+        // no layer on: as long as the note, silent
         const std::int64_t frames = std::min<std::int64_t>(std::max<std::int64_t>(1, std::llround(durationMs * rate / 1000.0)), maximum);
         sound.data.assign(static_cast<std::size_t>(2 * frames), 0.0f);
     }
@@ -3372,11 +3379,11 @@ bool carriesLane(const Instrument& instrument, ControlLane lane)
     {
         case ControlLane::Sustain:
         case ControlLane::Sostenuto:
-            // Stufe 28b: mit Saiten halten die Pedale nur die Schichten mit Own note
+            // Stage 28b: with strings the pedals hold only the layers with Own note
             return anyLayer([&](const Layer& s) { return !withStrings || !layerFollowsString(s); });
         case ControlLane::Expression:
-            // Stufe 28c-2b: an der Saite nur mit Tonabnehmer; seit 34k-8e (EX1 a) an einem Kern, der die Saiten spielt, nur
-            // wenn er die Spur liest (die akustische Saite des Kerns hat keinen Tonabnehmer, SF6 a)
+            // Stage 28c-2b: on the string only with a pickup; since 34k-8e (EX1 a) on a core that plays the strings only
+            // if it reads the lane (the acoustic string of the core has no pickup, SF6 a)
             return anyLayer([&](const Layer& s) {
                 if (corePlaysStrings(s)) return coreReadsLane(s, core_models::lane::kExpression);
                 return !withStrings || !isStringLayer(s) || hasPickup(s);
@@ -3384,8 +3391,8 @@ bool carriesLane(const Instrument& instrument, ControlLane lane)
         case ControlLane::Vibrato:
             return anyLayer([](const Layer& s) { return !corePlaysStrings(s) || coreReadsLane(s, core_models::lane::kVibrato); });
         case ControlLane::Pitch:
-            // Stufe 28c-2a: an der Saite nur mit Vibratohebel; seit 34k-8e an einem Kern, der die Saiten spielt, nur wenn er
-            // die Spur liest (ZG2 a: kein Hebel)
+            // Stage 28c-2a: on the string only with a tremolo arm; since 34k-8e on a core that plays the strings only if
+            // it reads the lane (ZG2 a: no lever)
             return anyLayer([&](const Layer& s) {
                 if (corePlaysStrings(s)) return coreReadsLane(s, core_models::lane::kPitch);
                 return !isStringLayer(s) || instrument.strings.hasTremoloArm();
@@ -3426,7 +3433,7 @@ std::vector<double> bodyImpulseResponse(BodyKind art, int rate, int frames)
 
 Resonance pickupResonance(PickupKind art, double cablePf)
 {
-    // je Bauart: Bezugsfrequenz, Bezugskapazitaet, Guete (Belege in Instrument.hpp)
+    // per type: reference frequency, reference capacitance, Q factor (evidence in Instrument.hpp)
     double referenceHz = 0.0;
     double referencePf = 0.0;
     double qFactor = 0.0;
@@ -3434,7 +3441,7 @@ Resonance pickupResonance(PickupKind art, double cablePf)
     {
         referenceHz = 3500.0;
         referencePf = 600.0;
-        qFactor = std::pow(10.0, 4.0 / 20.0);  // +4 dB Ueberhoehung, 20 lg Q
+        qFactor = std::pow(10.0, 4.0 / 20.0);  // +4 dB resonance peak, 20 lg Q
     }
     else if (art == PickupKind::Humbucker)
     {
@@ -3452,9 +3459,9 @@ Sound renderTone(const Instrument& instrument, const ToneSpec& tone, int rate)
 {
     Sound sound = renderToneOnString(instrument, tone.height, tone.durationMs, rate, tone.stringIndex, &tone);
     if (tone.endMs <= 0 || rate <= 0) return sound;
-    // abdaempfen (S-M3 a): bis zum Ende still, die letzten Millisekunden ausgeblendet
+    // damp (S-M3 a): silent by the end, the last milliseconds faded out
     const std::int64_t end = std::max<std::int64_t>(1, std::llround(tone.endMs * static_cast<double>(rate) / 1000.0));
-    if (sound.frames() <= end) return sound;  // er endet von selbst vorher
+    if (sound.frames() <= end) return sound;  // it ends by itself before that
     const std::int64_t fade = std::min<std::int64_t>(end, std::max<std::int64_t>(1, std::llround(kDampOutMs * rate / 1000.0)));
     const std::int64_t ab = end - fade;
     for (std::int64_t f = ab; f < end; ++f)
@@ -3469,16 +3476,16 @@ Sound renderTone(const Instrument& instrument, const ToneSpec& tone, int rate)
 
 std::vector<CoreSwitch> coreSwitches(const Instrument& instrument)
 {
-    // GS-5-1 (GS12 a): die Spuren der eingeschalteten Kern-Schichten ohne die Steuer-Spuren; der Bereich aus der Angabe
-    // gleichen Namens in der Tafel (Ganzzahl oder Zahl), sonst ein Schalter 0 … 1
+    // GS-5-1 (GS12 a): the lanes of the enabled core layers without the control lanes; the range from the spec
+    // of the same name in the table (integer or number), otherwise a switch 0 … 1
     static const std::vector<std::string_view> controller = {core_models::lane::kExpression, core_models::lane::kPitch, core_models::lane::kVibrato,
                                                          core_models::lane::kBend};
-    // 31f/31g (UF12 a, SF6 a): ein Pedal der Tastatur nur, wo die Ausstattung es traegt — der Fluegel Una corda, das Upright
-    // Soft und Practice
+    // 31f/31g (UF12 a, SF6 a): a pedal of the keyboard only where the equipment carries it — the grand piano Una corda,
+    // the upright Soft and Practice
     const auto missingPedal = [&](const std::string& name) {
         const PedalArt art = pedalFromName(QString::fromStdString(name));
         if (art != PedalArt::UnaCorda && art != PedalArt::Soft && art != PedalArt::Moderator) return false;
-        if (!instrument.keyboard) return false;  // ohne Angabe zur Tastatur wie bisher
+        if (!instrument.keyboard) return false;  // without a keyboard spec as before
         const Keyboard& t = *instrument.keyboard;
         return t.left != art && t.center != art && t.right != art;
     };
@@ -3492,8 +3499,9 @@ std::vector<CoreSwitch> coreSwitches(const Instrument& instrument)
         {
             if (std::find(controller.begin(), controller.end(), name) != controller.end()) continue;
             if (missingPedal(name)) continue;
-            if (type->readsLane && !type->readsLane(s.coreValues, name)) continue;  // S304 (RG1 a): Register nur am Cembalo
-            // 34m-10e (AT3-1 a): eine Linie ist kein Schalter
+            if (type->readsLane && !type->readsLane(s.coreValues, name)) continue;  // S304 (RG1 a): registers only on the
+                                                                                    // harpsichord
+            // 34m-10e (AT3-1 a): a line is not a switch
             if (std::any_of(type->info.lines.begin(), type->info.lines.end(), [&](const core_models::CoreLine& l) { return l.name == name; }))
                 continue;
             CoreSwitch k{QString::fromStdString(name)};
@@ -3503,7 +3511,7 @@ std::vector<CoreSwitch> coreSwitches(const Instrument& instrument)
                 k.from = a->from;
                 k.to = a->to;
                 k.integer = a->art == core_models::ValueKind::Integer;
-                // 34m-8 (BW5 a): der Wert ohne Spur — der des Instruments, sonst die Vorgabe der Tafel
+                // 34m-8 (BW5 a): the value without a lane — that of the instrument, otherwise the default of the table
                 const auto numberOf = [](const core_models::Value& w, double fallback) {
                     if (const auto* d = std::get_if<double>(&w)) return *d;
                     if (const auto* i = std::get_if<std::int64_t>(&w)) return static_cast<double>(*i);
@@ -3512,7 +3520,7 @@ std::vector<CoreSwitch> coreSwitches(const Instrument& instrument)
                 k.defaultValue = numberOf(a->defaultValue, 0.0);
                 if (const core_models::Value* w = s.coreValues.find(name)) k.defaultValue = numberOf(*w, k.defaultValue);
             }
-            // S304 (RG1 a): der Lautenzug steht in der Tafel als Wahl off / on
+            // S304 (RG1 a): the buff stop is in the table as the choice off / on
             else if (a != nullptr && a->art == core_models::ValueKind::Choice && a->choices == std::vector<std::string>{"off", "on"})
             {
                 const core_models::Value* w = s.coreValues.find(name);
@@ -3520,7 +3528,8 @@ std::vector<CoreSwitch> coreSwitches(const Instrument& instrument)
                 k.integer = true;
                 k.defaultValue = text != nullptr && *text == "on" ? 1.0 : 0.0;
             }
-            // 34m-8 (Skizze S271): die Namen der Stufen aus den Werten des Instruments (mute: open und die Art je Daempfer)
+            // 34m-8 (sketch S271): the names of the steps from the values of the instrument (mute: open and the kind
+            // per mute)
             if (type->stepNames)
                 for (const std::string& n : type->stepNames(s.coreValues, name)) k.steps.push_back(QString::fromStdString(n));
             if (!k.steps.empty()) k.to = std::min(k.to, static_cast<double>(k.steps.size() - 1));
@@ -3534,7 +3543,7 @@ std::vector<CoreSwitch> coreSwitches(const Instrument& instrument)
 
 std::vector<CoreLineSpec> coreLines(const Instrument& instrument)
 {
-    // 34m-10e (AT3-1 a): die Linien der eingeschalteten Kern-Schichten, je Name die erste
+    // 34m-10e (AT3-1 a): the lines of the enabled core layers, the first one per name
     std::vector<CoreLineSpec> lines;
     for (const Layer& s : instrument.layers)
     {
@@ -3595,7 +3604,7 @@ InstrumentInfo infoOf(const Instrument& instrument)
         const core_models::CoreType* type = core_models::cores().type(s.coreName.toStdString());
         return type != nullptr && type->info.blownArticulation;
     });  // 34m-8 (BW1 a, BW2 a)
-    // 34m-10h-3 (BH1 a): bindet eine Schicht geblasene Noten, welche klingen neben ihr, und welche Tasten klingen
+    // 34m-10h-3 (BH1 a): does a layer slur blown notes, which ones sound beside it, and which keys sound
     info.slurs = !instrument.strings.isStringInstrument() &&
                       std::any_of(instrument.layers.begin(), instrument.layers.end(), [](const Layer& s) { return s.an && slursBlown(s); });
     if (info.slurs)
@@ -3612,7 +3621,7 @@ InstrumentInfo infoOf(const Instrument& instrument)
         const core_models::CoreType* type = core_models::cores().type(s.coreName.toStdString());
         return type != nullptr && type->randomPerOccurrenceFrom && type->randomPerOccurrenceFrom(s.coreValues);
     });  // 34m-10d-1 (SA1 a)
-    // 34m-10f-3: das Flussgesetz der ersten eingeschalteten Kern-Schicht, die eines hat
+    // 34m-10f-3: the flow law of the first enabled core layer that has one
     for (const Layer& s : instrument.layers)
     {
         if (!s.an || !isCoreLayer(s)) continue;
@@ -3624,7 +3633,7 @@ InstrumentInfo infoOf(const Instrument& instrument)
                                        QString::fromStdString(type->info.breathLine)};
         break;
     }
-    // 34m-10f-5 (ST1 a): die Streuung der Intonation der ersten eingeschalteten Kern-Schicht, die eine hat — nur mit einer Linie
+    // 34m-10f-5 (ST1 a): the spread of the intonation of the first enabled core layer that has one — only with a line
     for (const Layer& s : instrument.layers)
     {
         if (!s.an || !isCoreLayer(s)) continue;
@@ -3636,8 +3645,8 @@ InstrumentInfo infoOf(const Instrument& instrument)
                                           QString::fromStdString(type->info.spreadLine)};
         break;
     }
-    // S306 (HP7-3 a): die Schichten, deren Daempfer der Spur *Sustain* folgt
-    std::vector<std::pair<int, core_models::DamperLaw>> damper;  // Versatz der Schicht, Gesetz
+    // S306 (HP7-3 a): the layers whose damper follows the *Sustain* lane
+    std::vector<std::pair<int, core_models::DamperLaw>> damper;  // offset of the layer, law
     bool other = false;
     QString damperLane;
     for (const Layer& s : instrument.layers)

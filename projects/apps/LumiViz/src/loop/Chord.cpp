@@ -1,12 +1,12 @@
 /**
- * @file Akkord.cpp
- * @brief Loop: Akkorde — Griffbild oder Voicing, die Datei `.lvchord` (Stufe 26a, S137)
+ * @file Chord.cpp
+ * @brief Loop: chords — chord diagram or voicing, the `.lvchord` file (stage 26a, S137)
  */
 
 #include "loop/Chord.hpp"
 
 #include "core/Bundled.hpp"
-#include "loop/Instrument.hpp"  // istEigenerName, kEigenVorsatz
+#include "loop/Instrument.hpp"  // isOwnName, kOwnPrefix
 
 #include <QDir>
 #include <QDirIterator>
@@ -54,11 +54,11 @@ void arrangeByTitle(std::vector<Chord>& all)
 {
     std::stable_sort(all.begin(), all.end(), [](const Chord& a, const Chord& b) {
         const int title = a.title.compare(b.title, Qt::CaseInsensitive);
-        return title != 0 ? title < 0 : a.name < b.name;  // gleiche Titel (Lagen): nach Nennung
+        return title != 0 ? title < 0 : a.name < b.name;  // same title (hand positions): by ref
     });
 }
 
-/// Die Akkorde eines Ordners (ohne Unterordner), genannt `vorsatz` + Dateiname.
+/// The chords of a folder (without subfolders), named `prefix` + file name.
 std::vector<Chord> readFolder(const QString& folder, const QString& prefix)
 {
     std::vector<Chord> all;
@@ -68,7 +68,7 @@ std::vector<Chord> readFolder(const QString& folder, const QString& prefix)
     {
         const QString filePath = run.next();
         const QString name = QFileInfo(filePath).completeBaseName();
-        if (!isOwnName(name)) continue;  // ein Name, den niemand nennen kann
+        if (!isOwnName(name)) continue;  // a name nobody can refer to
         Chord chord;
         if (!loadChord(filePath, chord)) continue;
         chord.name = prefix + name;
@@ -80,7 +80,7 @@ std::vector<Chord> readFolder(const QString& folder, const QString& prefix)
 
 const QString kCollectionFormat = QStringLiteral("lumiviz-chord-collection");
 
-/// Der Kopf einer Sammlung: Format, Fassung, Beschreibung, Stimmung — die Akkorde bleiben.
+/// The header of a collection: format, version, description, tuning — the chords stay.
 bool readCollectionHeader(const QJsonObject& root, ChordCollection& collection, bool* tooNew)
 {
     if (tooNew != nullptr) *tooNew = false;
@@ -96,7 +96,7 @@ bool readCollectionHeader(const QJsonObject& root, ChordCollection& collection, 
     return true;
 }
 
-/// Die Akkorde unter `chords` in die Sammlung, deren Kopf schon gelesen ist.
+/// The chords under `chords` into the collection whose header has already been read.
 void readCollectionChords(const QJsonArray& field, ChordCollection& collection)
 {
     const QString prefix = collection.name + QLatin1Char('/');
@@ -106,21 +106,21 @@ void readCollectionChords(const QJsonArray& field, ChordCollection& collection)
     {
         const QJsonObject o = value.toObject();
         const QString name = o.value(QStringLiteral("name")).toString();
-        if (!isOwnName(name)) continue;  // ein Name, den niemand nennen kann
+        if (!isOwnName(name)) continue;  // a name nobody can refer to
         Chord chord;
         if (!fromJson(o, chord)) continue;
-        // die Stimmung der Sammlung gilt fuer jedes Griffbild; ohne Stimmung nur Voicings
+        // the tuning of the collection applies to every chord diagram; without a tuning only voicings
         if (chord.emptyStrings != collection.emptyStrings) continue;
         chord.name = prefix + name;
         if (chord.title.isEmpty()) chord.title = name;
-        if (named.contains(chord.name)) continue;  // doppelt: der erste gilt
+        if (named.contains(chord.name)) continue;  // duplicate: the first one counts
         named.insert(chord.name);
         collection.chords.push_back(std::move(chord));
     }
 }
 
-/// Die mitgelieferten Sammlungen: beim ersten Bedarf jede Datei gelesen und ihr Kopf
-/// gemerkt (sechs Dateien), die Akkorde einer Sammlung erst, wenn sie gebraucht wird.
+/// The bundled collections: on first use every file is read and its header remembered (six files),
+/// the chords of a collection only once it is needed.
 class BundledCollections
 {
 public:
@@ -130,7 +130,7 @@ public:
         return store;
     }
 
-    /// Die Akkorde der Sammlungen, fuer die `waehle(kopf)` gilt, nach Titel.
+    /// The chords of the collections for which `select(header)` holds, by title.
     template <typename Choice>
     std::vector<Chord> chords(Choice select)
     {
@@ -147,7 +147,7 @@ public:
         return all;
     }
 
-    /// Einen Akkord bei seiner Nennung `<sammlung>/<name>`; liest nur diese Sammlung.
+    /// A chord by its ref `<collection>/<name>`; reads only this collection.
     std::optional<Chord> find(const QString& ref)
     {
         const QString collection = ref.section(QLatin1Char('/'), 0, 0);
@@ -166,14 +166,14 @@ public:
 private:
     struct Entry
     {
-        ChordCollection collection;  ///< Kopf; die Akkorde nach `liesAkkorde`
-        QJsonArray raw;           ///< `chords`, bis die Akkorde gelesen sind
+        ChordCollection collection;  ///< header; the chords after `readChords`
+        QJsonArray raw;           ///< `chords` until the chords have been read
         bool loaded = false;
     };
 
     void readHeaders()
     {
-        // nur, wenn der Ordner da war — sonst beim naechsten Mal noch einmal
+        // only if the folder was there — otherwise try again next time
         if (!m_entries.empty()) return;
         const QString folder = bundledChordFolder();
         if (folder.isEmpty()) return;
@@ -242,7 +242,7 @@ void sanitizeChord(Chord& chord)
     {
         if (chord.emptyStrings.size() > static_cast<std::size_t>(kStringsMax)) chord.emptyStrings.resize(static_cast<std::size_t>(kStringsMax));
         for (int& tone : chord.emptyStrings) tone = std::clamp(tone, 0, 127);
-        chord.frets.resize(chord.emptyStrings.size(), -1);  // fehlt ein Bund: die Saite spielt nicht
+        chord.frets.resize(chord.emptyStrings.size(), -1);  // a fret is missing: the string does not play
         chord.finger.resize(chord.emptyStrings.size(), 0);
         for (int& fret : chord.frets) fret = std::clamp(fret, -1, kFretsMax);
         for (int& finger : chord.finger) finger = std::clamp(finger, 0, 4);
@@ -259,7 +259,7 @@ void sanitizeChord(Chord& chord)
     std::erase_if(a, [](int velocityLevel) { return velocityLevel < 0 || velocityLevel > kVoicingExtentMax; });
     std::sort(a.begin(), a.end());
     a.erase(std::unique(a.begin(), a.end()), a.end());
-    // der tiefste Ton ist der Bezug: alles rueckt auf ihn
+    // the lowest tone is the reference: everything shifts relative to it
     if (!a.empty() && a.front() != 0)
         for (int i = static_cast<int>(a.size()) - 1; i >= 0; --i) a[static_cast<std::size_t>(i)] -= a.front();
     if (a.size() > static_cast<std::size_t>(kVoicingTonesMax)) a.resize(static_cast<std::size_t>(kVoicingTonesMax));
@@ -295,14 +295,14 @@ bool fromJson(const QJsonObject& root, Chord& chord, bool* tooNew)
     if (root.value(QStringLiteral("format")).toString() != kFormat) return false;
     if (root.value(QStringLiteral("version")).toInt(1) > kChordVersion)
     {
-        if (tooNew != nullptr) *tooNew = true;  // eine Fassung von morgen: lieber nichts als etwas Falsches
+        if (tooNew != nullptr) *tooNew = true;  // a version from tomorrow: rather nothing than something wrong
         return false;
     }
     Chord fresh;
     fresh.name = chord.name;
     fresh.title = root.value(QStringLiteral("title")).toString().trimmed();
     const std::optional<int> rootNote = rootNoteFromName(root.value(QStringLiteral("root")).toString());
-    if (!rootNote) return false;  // ohne Grundton kein Akkord
+    if (!rootNote) return false;  // no chord without a root note
     fresh.rootNote = *rootNote;
     fresh.art = root.value(QStringLiteral("type")).toString().trimmed();
     fresh.origin = root.value(QStringLiteral("origin")).toString().trimmed();
@@ -319,7 +319,7 @@ bool fromJson(const QJsonObject& root, Chord& chord, bool* tooNew)
     else
         fresh.intervals = fromArray(root.value(QStringLiteral("voicing")), -1);
     sanitizeChord(fresh);
-    // ein Griffbild ohne gespielte Saite, ein Voicing ohne Ton: nichts zu setzen
+    // a chord diagram without a played string, a voicing without a tone: nothing to place
     if (fresh.isChordDiagram() ? std::none_of(fresh.frets.begin(), fresh.frets.end(), [](int b) { return b >= 0; })
                            : fresh.intervals.empty())
         return false;
@@ -368,7 +368,7 @@ bool loadChordCollection(const QString& filePath, ChordCollection& collection, b
     return true;
 }
 
-// --- Ablage ------------------------------------------------------------------
+// --- Store -------------------------------------------------------------------
 
 QString bundledChordFolder()
 {
@@ -385,11 +385,11 @@ std::vector<Chord> bundledChords()
 
 std::vector<Chord> bundledChords(const StringSet& strings)
 {
-    // eine Sammlung traegt eine Stimmung: sie passt ganz oder gar nicht (wie `passtZu`)
+    // a collection carries one tuning: it fits entirely or not at all (like `fitsWith`)
     std::vector<Chord> fitting = BundledCollections::store().chords([&strings](const ChordCollection& header) {
         return header.emptyStrings.empty() ? !strings.isStringInstrument() : header.emptyStrings == strings.openNote;
     });
-    // seit 34k-8f: nur, was in der Grenze des Instruments liegt (`passtZu`)
+    // since 34k-8f: only what lies within the limit of the instrument (`fitsWith`)
     if (strings.frets > 0) std::erase_if(fitting, [&strings](const Chord& a) { return !fitsWith(a, strings); });
     return fitting;
 }
@@ -453,17 +453,17 @@ bool deleteOwnChord(const QString& ref)
     return !file.isEmpty() && QFile::remove(file);
 }
 
-// --- ein Griffbild bearbeiten ----------------------------------------------------
+// --- Editing a chord diagram -----------------------------------------------------
 
 namespace
 {
 
-/// Nach einer Aenderung: in die Grenzen, und ein Barre ohne Saite auf seinem Bund faellt weg.
+/// After a change: clamp to the limits, and a barre without a string on its fret is dropped.
 void sanitizeAfterChange(Chord& chord)
 {
     sanitizeChord(chord);
     std::erase_if(chord.barre, [&](int fret) {
-        return std::count(chord.frets.begin(), chord.frets.end(), fret) < 2;  // ein Barre greift mindestens zwei
+        return std::count(chord.frets.begin(), chord.frets.end(), fret) < 2;  // a barre covers at least two
     });
 }
 
@@ -507,20 +507,20 @@ void setBarre(Chord& chord, int from, int to, int fret)
     for (int s = from; s <= to; ++s)
     {
         int& here = chord.frets[static_cast<std::size_t>(s)];
-        if (here < fret) here = fret;  // leer, nicht gespielt oder tiefer: unter den Barre
+        if (here < fret) here = fret;  // open, not played or lower: under the barre
         if (here == fret) chord.finger[static_cast<std::size_t>(s)] = finger;
     }
     if (std::find(chord.barre.begin(), chord.barre.end(), fret) == chord.barre.end()) chord.barre.push_back(fret);
     sanitizeAfterChange(chord);
 }
 
-// --- Was zu einem Instrument passt, und die Noten -----------------------------
+// --- What fits an instrument, and the notes -----------------------------------
 
 bool fitsWith(const Chord& chord, const StringSet& strings)
 {
     if (!chord.isChordDiagram()) return !strings.isStringInstrument();
     if (chord.emptyStrings != strings.openNote) return false;
-    // seit 34k-8f: jeder gegriffene Bund in der Grenze des Instruments ueber dem Capo (ohne Grenze 24 wie bisher)
+    // since 34k-8f: every fretted fret within the limit of the instrument above the capo (without a limit 24 as before)
     const int limit = highestFret(strings);
     return std::all_of(chord.frets.begin(), chord.frets.end(), [limit](int fret) { return fret <= limit; });
 }
@@ -542,7 +542,7 @@ std::optional<std::vector<ChordTone>> tonesOfChordDiagram(const Chord& chord, co
     for (std::size_t s = 0; s < placement->frets.size(); ++s)
     {
         const int fret = placement->frets[s];
-        if (fret < 0) continue;  // nicht gespielt
+        if (fret < 0) continue;  // not played
         tones.push_back({strings.openNote[s] + strings.capo + fret, static_cast<int>(s)});
     }
     for (const ChordTone& tone : tones)
@@ -584,8 +584,8 @@ std::optional<Chord> shiftedChordDiagram(const Chord& chord, int shift)
     Chord placement = chord;
     for (int& fret : placement.frets)
     {
-        if (fret < 0) continue;  // nicht gespielt
-        // der Griff wandert, eine leere Saite wird mitgegriffen (Barre der Hand)
+        if (fret < 0) continue;  // not played
+        // the grip moves, an open string is fretted along with it (barre of the hand)
         fret += shift;
         if (fret < 0 || fret > kFretsMax) return std::nullopt;
     }
@@ -597,7 +597,7 @@ std::optional<Chord> shiftedChordDiagram(const Chord& chord, int shift)
     return placement;
 }
 
-// --- Arten und Namen ---------------------------------------------------------
+// --- Types and names ---------------------------------------------------------
 
 bool loadChordKinds(const QString& filePath, std::vector<ChordKind>& kinds)
 {
@@ -617,7 +617,7 @@ bool loadChordKinds(const QString& filePath, std::vector<ChordKind>& kinds)
         ChordKind art;
         art.name = o.value(QStringLiteral("name")).toString();
         art.degrees = fromArray(o.value(QStringLiteral("steps")), -1);
-        // gueltig: ein Name, einmal; aufsteigend ab 0, in der Weite eines Voicings
+        // valid: one name, once; ascending from 0, within the extent of a voicing
         if (art.name.isEmpty() || art.degrees.empty() || art.degrees.front() != 0 ||
             !std::is_sorted(art.degrees.begin(), art.degrees.end()) ||
             std::adjacent_find(art.degrees.begin(), art.degrees.end()) != art.degrees.end() ||
@@ -633,7 +633,7 @@ bool loadChordKinds(const QString& filePath, std::vector<ChordKind>& kinds)
 
 const std::vector<ChordKind>& chordKinds()
 {
-    // einmal gelesen und gemerkt — aber nur, wenn die Datei da war (S-T13 a)
+    // read once and remembered — but only if the file was there (S-T13 a)
     static std::vector<ChordKind> kinds;
     if (kinds.empty())
         if (const QString folder = bundledChordFolder(); !folder.isEmpty())
@@ -644,7 +644,7 @@ const std::vector<ChordKind>& chordKinds()
 namespace
 {
 
-/// Die Tonklassen einer Art (0 … 11), als Bitfeld.
+/// The pitch classes of a type (0 … 11), as a bit field.
 int classesOfKind(const ChordKind& art)
 {
     int pitchClasses = 0;
@@ -652,7 +652,7 @@ int classesOfKind(const ChordKind& art)
     return pitchClasses;
 }
 
-/// Ein Bitfeld um `grundton` gedreht: die Klassen ueber diesem Ton.
+/// A bit field rotated by `rootNote`: the classes above this tone.
 int rotated(int pitchClasses, int rootNote)
 {
     int fresh = 0;
@@ -679,12 +679,11 @@ std::optional<ChordName> detectChord(const std::vector<int>& pitches)
     const int bass = ((*std::min_element(pitches.begin(), pitches.end()) % 12) + 12) % 12;
     constexpr int kFifth = 1 << 7;
     const std::vector<ChordKind>& kinds = chordKinds();
-    // Vorrang: vollstaendig mit dem Grundton im Bass, dann Dur oder Moll ueber einem
-    // anderen Bass (C-E-A ist Am/C, nicht C6 ohne Quinte), dann ohne Quinte; je Stufe
-    // die Reihenfolge der Arten
+    // Priority: complete with the root note in the bass, then major or minor over a different bass
+    // (C-E-A is Am/C, not C6 without its fifth), then without the fifth; at each step the order of the types
     for (const ChordKind& art : kinds)
         if (rotated(pitchClasses, bass) == classesOfKind(art)) return ChordName{bass, art.name, -1};
-    // Slash: der Bass darf zum Akkord gehoeren (C/E) oder nicht (A/G#)
+    // Slash: the bass may belong to the chord (C/E) or not (A/G#)
     std::vector<const ChordKind*> durMoll;
     for (const ChordKind& art : kinds)
         if (art.name == QLatin1String("major") || art.name == QLatin1String("minor")) durMoll.push_back(&art);
@@ -714,7 +713,7 @@ std::optional<int> lowestPitchClass(const Chord& voicing)
         for (const int s : art.degrees) expected |= 1 << (s % 12);
         for (int bottom = 0; bottom < 12; ++bottom)
         {
-            int actual = 0;  // die Klassen ueber dem Grundton, liegt `unten` ueber ihm unten
+            int actual = 0;  // the classes above the root note, if `bottom` lies above it at the bottom
             for (const int a : voicing.intervals) actual |= 1 << ((bottom + a) % 12);
             if (actual == expected) return (voicing.rootNote + bottom) % 12;
         }
@@ -745,7 +744,7 @@ void toggleVoicingTone(Chord& voicing, int& lowest, int pitch)
     else
         tones.push_back(pitch);
     std::sort(tones.begin(), tones.end());
-    // nicht weiter als ein Voicing reicht, nicht mehr Toene: dann bleibt es, wie es war
+    // no wider than a voicing reaches, no more tones: then it stays as it was
     if (!tones.empty() && (tones.back() - tones.front() > kVoicingExtentMax || static_cast<int>(tones.size()) > kVoicingTonesMax))
         return;
     voicing.intervals.clear();
@@ -774,7 +773,7 @@ QString chordSymbol(const ChordName& name)
 std::optional<std::vector<int>> foreignPitchClasses(const Chord& chord)
 {
     if (!chord.isChordDiagram()) return std::nullopt;
-    // die Art ohne den Bass: `m/E` ist Moll, `/E` Dur — der Bass gehoert dazu
+    // the type without the bass: `m/E` is minor, `/E` major — the bass is part of it
     const QString front = chord.art.section(QLatin1Char('/'), 0, 0);
     const QString art = chord.art.contains(QLatin1Char('/'))
                             ? (front == QLatin1String("m") ? QStringLiteral("minor") : front.isEmpty() ? QStringLiteral("major") : front)
@@ -803,7 +802,7 @@ QString placementText(const Chord& chord)
 {
     if (!chord.isChordDiagram())
     {
-        // die Vorlagen nennen ihre Lage; sonst aus dem tiefsten Ton und der Weite
+        // the presets name their placement; otherwise from the lowest tone and the extent
         static const std::pair<const char*, const char*> kNames[] = {
             {"Root position", "root"},      {"First inversion", "1st inv."}, {"Second inversion", "2nd inv."},
             {"Third inversion", "3rd inv."}, {"Open position", "open"},     {"Drop 2", "drop 2"},
@@ -813,7 +812,7 @@ QString placementText(const Chord& chord)
         if (chord.intervals.empty()) return {};
         const int bottom = lowestPitchClass(chord).value_or(chord.rootNote);
         if (bottom == chord.rootNote) return chord.intervals.back() > 12 ? QStringLiteral("open") : QStringLiteral("root");
-        // die wievielte Stufe der Art unten liegt: 1st, 2nd, 3rd
+        // which degree of the type is at the bottom: 1st, 2nd, 3rd
         std::vector<int> steps;
         for (const ChordKind& art : chordKinds())
             if (art.name == chord.art)
@@ -839,7 +838,7 @@ Pattern chordForListening(const Chord& placement, const StringSet& strings, cons
     notes.art = PatternKind::Instrument;
     if (!placement.isChordDiagram())
     {
-        // ein Voicing: alle Toene zugleich, zwei Schlaege — ohne Saiten gibt es keinen Anschlag
+        // a voicing: all tones at once, two beats — without strings there is no stroke
         if (const auto tones = tonesOfVoicing(placement, lowest))
             for (const ChordTone& tone : *tones) notes.notes.push_back(Note{0, 2 * std::max(1, stepsPerBeat), tone.pitch, 1.0});
         return notes;
@@ -849,7 +848,7 @@ Pattern chordForListening(const Chord& placement, const StringSet& strings, cons
     if (!tones || tones->empty()) return notes;
     const int beat = std::max(1, stepsPerBeat);
     const int half = std::max(1, beat / 2);
-    // ein Anschlag: alle Toene an `schritt`, `laenge` Schritte lang, in dieser Richtung
+    // a stroke: all tones at `step`, `length` steps long, in this direction
     const auto strike = [&](int step, int length, StrokeKind direction) {
         for (const ChordTone& tone : *tones) notes.notes.push_back(Note{step, length, tone.pitch, 1.0, tone.stringIndex});
         notes.strokes.push_back(Stroke{step, direction});

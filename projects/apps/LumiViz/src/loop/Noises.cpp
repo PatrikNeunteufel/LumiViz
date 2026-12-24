@@ -1,6 +1,6 @@
 /**
- * @file Geraeusche.cpp
- * @brief Loop: Loslass- und Pedalgeraeusche des Fluegels (S303, GR2 a)
+ * @file Noises.cpp
+ * @brief Loop: release and pedal noises of the grand piano (S303, GR2 a)
  */
 
 #include "loop/Noises.hpp"
@@ -20,13 +20,13 @@ namespace
 
 const QLatin1String kPrefix("noise:");
 
-// die SFZ von Salamander (Alexander Holm, CC BY 3.0)
+// the SFZ of Salamander (Alexander Holm, CC BY 3.0)
 constexpr double kReleaseDb = -37.0;       // volume=-37
 constexpr double kReleasePerSecond = 2.0;  // rt_decay=2
 constexpr double kReleaseTracking = 0.82;     // amp_veltrack=82
 constexpr double kPedalAbDb = -20.0;
 constexpr double kPedalUpDb = -19.0;
-// der Bezug auf unseren Fluegel (gemessen S303, siehe Kopf)
+// the reference to our grand piano (measured S303, see header)
 constexpr double kReferenceDb = -3.85;
 constexpr double kReferenceLevel = 4.7215;
 
@@ -89,7 +89,7 @@ std::vector<PlannedNoise> noisesInChannel(const Loop& loop, std::size_t channelI
         const QString set = kPrefix + noisesName(info->set);
         const double clipStep = static_cast<double>(clip.startBar) * perBar;
 
-        // das Sustain-Pedal: jedes Treten und Loslassen, die zwei Aufnahmen abwechselnd
+        // the sustain pedal: every press and release, alternating between the two recordings
         const std::vector<std::pair<double, double>> pressed = sustainPressed(loop, *pattern, clip.repeats);
         for (std::size_t i = 0; i < pressed.size(); ++i)
         {
@@ -100,7 +100,7 @@ std::vector<PlannedNoise> noisesInChannel(const Loop& loop, std::size_t channelI
                             pedalFactor(*info, false) * pattern->loudness, clipNr});
         }
 
-        // je Note das Loslassen der Taste, an der Stelle, an der `plane` sie enden laesst — ohne Pedal
+        // per note the release of the key, at the position where `plane` lets it end — without the pedal
         const double swing = swingOf(loop, *pattern);
         for (int round = 0; round < clip.repeats; ++round)
         {
