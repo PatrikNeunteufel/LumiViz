@@ -1,3 +1,7 @@
+projects/exec/common/AudioDateiQuelle.cpp projects/exec/common/AudioFileSource.cpp
+projects/exec/common/AudioDateiQuelle.hpp projects/exec/common/AudioFileSource.hpp
+projects/exec/common/MusikProfil.hpp projects/exec/common/MusicProfile.hpp
+projects/exec/common/RefBildschirm.hpp projects/exec/common/RefScreen.hpp
 projects/libs/AudioCore/include/AudioCore/Lautheit.hpp projects/libs/AudioCore/include/AudioCore/Loudness.hpp
 projects/libs/AudioCore/src/Lautheit.cpp projects/libs/AudioCore/src/Loudness.cpp
 projects/libs/InstrumentBody/include/InstrumentBody/Antwort.hpp projects/libs/InstrumentBody/include/InstrumentBody/Response.hpp

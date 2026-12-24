@@ -347,6 +347,6 @@ inline bool musterAusText(const char* text, Muster& aus)
 // haelt SynthAudio.hpp fuer alle vier Werkzeuge selbstgenuegsam — der Typ
 // `MusikProfil` ist an dieser Stelle bereits bekannt, und der Include-Waechter
 // der Profil-Datei bricht die Rueckbindung auf.
-#include "MusikProfil.hpp"
+#include "MusicProfile.hpp"
 
 #endif  // LUMI_SYNTH_AUDIO_HPP

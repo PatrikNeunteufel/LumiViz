@@ -54,8 +54,8 @@
 #include "visualizers/multieffect/ChainSerializer.hpp"
 #include "services/LiveVideoFeed.hpp"  // Kamera-Freigabe + Teardown-Messung (S71)
 
-#include "AudioDateiQuelle.hpp"
-#include "RefBildschirm.hpp"
+#include "AudioFileSource.hpp"
+#include "RefScreen.hpp"
 #include "SynthAudio.hpp"
 
 #include <QAudioDevice>

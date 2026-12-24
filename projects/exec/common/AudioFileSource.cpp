@@ -5,7 +5,7 @@
  ****************************************************************************************
  */
 
-#include "AudioDateiQuelle.hpp"
+#include "AudioFileSource.hpp"
 
 #include <QAudioBuffer>
 #include <QAudioDecoder>

@@ -54,8 +54,8 @@
 #include "visualizers/MilkdropVisualizer.hpp"
 #include "visualizers/milkdrop/MilkdropTrace.hpp"
 
-#include "AudioDateiQuelle.hpp"
-#include "RefBildschirm.hpp"
+#include "AudioFileSource.hpp"
+#include "RefScreen.hpp"
 #include "SynthAudio.hpp"
 
 #include <QAudioDevice>
