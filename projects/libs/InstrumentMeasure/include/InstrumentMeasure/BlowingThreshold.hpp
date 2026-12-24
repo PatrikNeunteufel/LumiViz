@@ -1,34 +1,34 @@
 /**
- * @file Anblasschwelle.hpp
- * @brief Pruefstand Anblasschwelle am Kern `lipReed` (Klasse 7; Instrumente_IC_Konzept.md 34m-4): die lineare
- *        Stabilitaetsanalyse an einer Eingangsimpedanz, die Impedanz, die die Lippe im Kern sieht, und die Schwelle des
- *        Kerns im Zeitbereich
+ * @file BlowingThreshold.hpp
+ * @brief Test bench for the blowing threshold at the `lipReed` core (family 7; Instrumente_IC_Konzept.md 34m-4): the linear
+ *        stability analysis on an input impedance, the impedance the lip sees in the core, and the threshold of the
+ *        core in the time domain
  *
- * **Analyse** (aus `docs/modellierung/lippe-rohr/proben/2026-12-06_S246_schwelle_linear.cpp`, Modell wie die Vorlage und
- * wie Mattéoli u. a. 2021, arXiv 2112.08751, Gl. 1–3): Lippe ÿ + (ω_L/Q)·ẏ + ω_L²·(h − H) = Δp/µ, Fluss
- * u = w·h·√(2Δp/ρ), p = Z·U. Um das Gleichgewicht linearisiert gilt an der Schwelle 1/Z + A·G + B = 0 mit
- * A = w·√(2Δp₀/ρ), B = w·h₀/√(2ρΔp₀), G = (1/µ)/(ω_L² − Ω² + iΩω_L/Q). Je Ω gibt der Imaginaerteil A (also Δp₀), der
- * Realteil den Rest; seine Nullstellen sind Schwellen. Gegen die Probe erweitert: ein Gleichanteil Z₀ der Impedanz (die
- * Schleife des Kerns traegt einen, weil das gekuerzte Filter bei 0 Hz nicht genau −1 reflektiert) — das Gleichgewicht
- * haengt dann am Druck ueber der Lippe Δp₀, der Blasdruck ist P = Δp₀ + Z₀·U₀. Mit Z₀ = 0 rechnet die Analyse wie die
- * Probe (das Raster ohne aufsummierte Schritte).
+ * **Analysis** (from `docs/modellierung/lippe-rohr/proben/2026-12-06_S246_schwelle_linear.cpp`, model as in the
+ * original and as in Mattéoli et al. 2021, arXiv 2112.08751, eq. 1–3): lip ÿ + (ω_L/Q)·ẏ + ω_L²·(h − H) = Δp/µ, flow
+ * u = w·h·√(2Δp/ρ), p = Z·U. Linearized around the equilibrium, 1/Z + A·G + B = 0 holds at the threshold with
+ * A = w·√(2Δp₀/ρ), B = w·h₀/√(2ρΔp₀), G = (1/µ)/(ω_L² − Ω² + iΩω_L/Q). For each Ω the imaginary part gives A (hence Δp₀),
+ * the real part gives the residual; its zeros are thresholds. Extended compared with the probe: a static part Z₀ of the
+ * impedance (the loop of the core carries one, because the truncated filter does not reflect exactly −1 at 0 Hz) — the
+ * equilibrium then depends on the pressure across the lip Δp₀, and the blowing pressure is P = Δp₀ + Z₀·U₀. With Z₀ = 0 the
+ * analysis computes like the probe (the grid without accumulated steps).
  *
- * **Die Impedanz im Kern** (`schleifenImpedanz`; seit 34m-7b nach LR28 a an der Rechenfassung 2): das Rohr des Kerns
- * (die Schleife mit Eingangsglied, linear, bzw. der modale Resonator) mit einem Fluss-Impuls angestossen; der Druck an
- * der Lippe p = vorher + D·U durch die FFT. Lippe und Rohr loesen im selben Takt — die Verschiebung um einen Takt der
- * Rechenfassung 1 (`ohneTakt`) entfaellt.
+ * **The impedance in the core** (`loopImpedance`; since 34m-7b, per LR28 a, on algorithm version 2): the tube of the core
+ * (the loop with its input term, linear, or the modal resonator) excited with a flow impulse; the pressure at
+ * the lip p = before + D·U through the FFT. Lip and tube are solved in the same sample — the one-sample shift of
+ * algorithm version 1 (`ohneTakt`) no longer applies.
  *
- * **Die Schwelle im Kern** (`kernSchwelle`): der Kern mit fester Lippe und festem Druck, der Druck in 0,1 s angehoben
- * (der Knick am Ende stoesst die Schwingung klein an); ueber der Schwelle waechst der Druck im Kessel zwischen den
- * Fenstern 0,30–0,60 s und 1,20–1,50 s (je um die Ausgleichsgerade, weil sich der Gleichdruck langsam setzt; am Alphorn
- * waechst die Schwingung knapp ueber der Schwelle nur mit σ ≈ 1–3 1/s) oder steht schon gross (Spitze–Spitze ueber
- * 10 % des Blasdrucks). Gesucht auf
- * einem Raster von 13 Punkten in ln P (ueber der Schwelle kann das Schwingen bei hohem Druck wieder verloeschen), dann
- * gehalbiert zwischen dem letzten Punkt darunter und dem ersten darueber; der Ton aus den Nulldurchgaengen des Kessels im
- * zweiten Fenster beim kleinsten Druck darueber. Dazu das Mass des Stimmers (`stimmerSchwelle`: Schwankung ≥ 0,3 nach
- * 0,4 s, Anblasen der Vorgabe), ebenso gesucht.
+ * **The threshold in the core** (`coreThreshold`): the core with a fixed lip and fixed pressure, the pressure raised within
+ * 0.1 s (the kink at the end gives the oscillation a small push); above the threshold the pressure in the cup grows between
+ * the windows 0.30–0.60 s and 1.20–1.50 s (each around the least-squares line, because the static pressure settles
+ * slowly; on the alphorn the oscillation just above the threshold grows only with σ ≈ 1–3 1/s) or is already large
+ * (peak-to-peak above 10 % of the blowing pressure). Searched on
+ * a grid of 13 points in ln P (above the threshold the oscillation can die out again at high pressure), then
+ * bisected between the last point below and the first above; the tone from the zero crossings of the cup in the
+ * second window at the smallest pressure above. In addition the tuner's criterion (`tunerThreshold`: fluctuation ≥ 0.3
+ * after 0.4 s, blowing onset of the defaults), searched the same way.
  *
- * Ohne Qt, deterministisch.
+ * Without Qt, deterministic.
  */
 #pragma once
 
@@ -40,79 +40,80 @@
 namespace lumi::measure
 {
 
-/// Die Lippe fuer die Analyse.
+/// The lip for the analysis.
 struct LipLinear
 {
     double massPerArea = 1.3;  ///< µ, kg/m²
-    /// 34m-10g-2b (S288): µ(f_L) = µ · (f_L / masseBeiHz)^masseExponent; 0 Hz = fest
+    /// 34m-10g-2b (S288): µ(f_L) = µ · (f_L / massAtHz)^massExponent; 0 Hz = fixed
     double massAtHz = 0.0;
     double massExponent = 0.0;
     double qFactor = 5.0;
     double widthM = 0.01;
-    double gapM = 2.9e-4;       ///< Ruhespalt H (fest, wenn `spaltMalHz` 0)
-    double gapTimesHz = 0.0;      ///< > 0: H = spaltMalHz / f_L (Mattéoli u. a. 2021 nach Elliott & Bowsher 1982)
-    /// Mit `spaltMalHz`: H = spaltMalHz · f_L^(−spaltExponent) (Trompete und Alphorn nach Doc u. a. 2023 Tab. II,
-    /// Herleitung S250 §3.2, §3.3: 0,333 bzw. 0,608); 1 = wie oben.
+    double gapM = 2.9e-4;       ///< Rest gap H (fixed if `gapTimesHz` is 0)
+    double gapTimesHz = 0.0;      ///< > 0: H = gapTimesHz / f_L (Mattéoli et al. 2021 after Elliott & Bowsher 1982)
+    /// With `gapTimesHz`: H = gapTimesHz · f_L^(−gapExponent) (trumpet and alphorn after Doc et al. 2023 Tab. II,
+    /// derivation S250 §3.2, §3.3: 0.333 and 0.608); 1 = as above.
     double gapExponent = 1.0;
-    /// 34m-10g (LB1-1 a): die zweite Schwingung nach innen (Cullen u. a. 2000) — K = K1 − a2 · K2 mit w2 = Verhaeltnis · w_L;
-    /// Staerke 0 = ohne (die Analyse rechnet wie mit einer Schwingung)
+    /// 34m-10g (LB1-1 a): the second oscillation inwards (Cullen et al. 2000) — K = K1 − a2 · K2 with w2 = ratio · w_L;
+    /// strength 0 = without (the analysis computes as with one oscillation)
     double transverseStrength = 0.0;
     double transverseRatio = 1.18;
     double transverseQFactor = 24.0;
-    /// 34m-10g-2e (LQ1 a, S291): a2 als Gesetz ueber der Lippenfrequenz, a2 · (f_L / `querBeiHz`)^Exponent, hoechstens
-    /// `querHoechstens`; 0 Hz = fest
+    /// 34m-10g-2e (LQ1 a, S291): a2 as a law over the lip frequency, a2 · (f_L / `transverseAtHz`)^exponent, at most
+    /// `transverseMax`; 0 Hz = fixed
     double transverseAtHz = 0.0;
     double transverseExponent = 0.0;
     double transverseMax = 5.0;
-    double transverseRounding = 0.0;  ///< 34m-10g-2d (S292): `BlechSpiel::lippeQuerRundung`; 0 = harter Knick
-    /// 34m-10g-2a (LF1 a, S287): die Luft am Spalt (Dichte in der Stroemung nach Bernoulli); `lippeAus` nimmt die des Spiels
+    double transverseRounding = 0.0;  ///< 34m-10g-2d (S292): `BrassPerformance::lipTransverseRounding`; 0 = hard kink
+    /// 34m-10g-2a (LF1 a, S287): the air at the gap (density in the flow after Bernoulli); `lipFrom` takes that of the
+    /// performance
     core_models::Air air;
 };
 
-/// Die Lippe eines Spiels.
+/// The lip of a performance.
 [[nodiscard]] LipLinear lipFrom(const core_models::brass::BrassPerformance& s);
 
-/// Die Admittanz Y = 1/Z auf einem Raster (vonHz + i·schrittHz) und der Gleichanteil der Impedanz.
+/// The admittance Y = 1/Z on a grid (fromHz + i·stepHz) and the static part of the impedance.
 struct AdmittanceGrid
 {
     double fromHz = 15.0;
     double stepHz = 0.1;
     std::vector<core_models::Complex> y;
-    double dcZ = 0.0;  ///< Z bei 0 Hz, Pa·s/m³ (die genaue Bohrung: 0)
+    double dcZ = 0.0;  ///< Z at 0 Hz, Pa·s/m³ (the exact bore: 0)
 };
 
-/// Das Raster aus einer Impedanz z(f) (mit allem, was die Lippe sieht).
+/// The grid from an impedance z(f) (with everything the lip sees).
 [[nodiscard]] AdmittanceGrid gridFrom(const std::function<core_models::Complex(double)>& z, double fromHz, double toHz,
                                         double stepHz = 0.1, double dcZ = 0.0);
 
-/// Das Raster der genauen Bohrung eines Spiels bei Zusatzlaenge `zusatzM` (das Mundstueck ist Teil der Bohrung).
+/// The grid of a performance's exact bore with extra length `extraM` (the mouthpiece is part of the bore).
 [[nodiscard]] AdmittanceGrid gridOfBore(const core_models::brass::BrassPerformance& s, double extraM, double toHz = 1400.0,
                                                double stepHz = 0.1);
 
-/// Eine Spitze von |Z|.
+/// A peak of |Z|.
 struct ImpedancePeak
 {
     double hz = 0.0;
     double magnitude = 0.0;  ///< |Z|, Pa·s/m³
 };
 
-/// Die Spitzen von |Z| auf dem Raster (parabolisch nachgeschaerft).
+/// The peaks of |Z| on the grid (refined parabolically).
 [[nodiscard]] std::vector<ImpedancePeak> peaksFrom(const AdmittanceGrid& r);
 
-/// Eine Schwelle; `druckPa` 0: keine.
+/// A threshold; `pressurePa` 0: none.
 struct Threshold
 {
-    double pressurePa = 0.0;   ///< Blasdruck P = Δp₀ + Z₀·U₀
-    double hz = 0.0;        ///< Ton an der Schwelle
+    double pressurePa = 0.0;   ///< Blowing pressure P = Δp₀ + Z₀·U₀
+    double hz = 0.0;        ///< Tone at the threshold
     double lipHz = 0.0;
-    double gapM = 0.0;    ///< h₀ im Gleichgewicht
+    double gapM = 0.0;    ///< h₀ at equilibrium
 };
 
-/// Die kleinste Schwelle bei Lippenfrequenz `lippeHz` (Ton zwischen f_L und 2,5·f_L).
+/// The smallest threshold at lip frequency `lipHz` (tone between f_L and 2.5·f_L).
 [[nodiscard]] Threshold thresholdAt(const AdmittanceGrid& r, const LipLinear& l, double lipHz);
 
-/// Je Spitze die kleinste Schwelle ueber f_L (das Tal der U-Kurve), f_L von `lippeVonHz` in Schritten von 0,5 % bis
-/// `lippeBisHz`; zugeordnet der Spitze unter dem Ton.
+/// Per peak the smallest threshold over f_L (the valley of the U curve), f_L from `lipFromHz` in steps of 0.5 % to
+/// `lipToHz`; assigned to the peak below the tone.
 struct PeakThreshold
 {
     ImpedancePeak peak;
@@ -121,35 +122,37 @@ struct PeakThreshold
 [[nodiscard]] std::vector<PeakThreshold> thresholdPerPeak(const AdmittanceGrid& r, const LipLinear& l,
                                                               double lipFromHz = 30.0, double lipToHz = 1100.0);
 
-/// Die Impedanz, die die Lippe im Kern sieht (siehe Kopf), auf `rate` Hz.
+/// The impedance the lip sees in the core (see header), at `rate` Hz.
 struct LoopImpedance
 {
-    std::vector<core_models::Complex> z;  ///< je Bin der FFT
+    std::vector<core_models::Complex> z;  ///< per bin of the FFT
     double binHz = 0.0;
-    double dcZ = 0.0;          ///< Z bei 0 Hz (die Summe der Antwort)
-    bool hasDecayed = true;       ///< falsch: die Antwort klingt in der Messzeit nicht ab (die Schleife allein ist nicht passiv)
+    double dcZ = 0.0;          ///< Z at 0 Hz (the sum of the response)
+    bool hasDecayed = true;       ///< false: the response does not decay within the measuring time (the loop alone is
+                                  ///< not passive)
     int rate = 48000;
-    /// Z bei f (linear zwischen den Bins)
+    /// Z at f (linear between the bins)
     [[nodiscard]] core_models::Complex at(double hz) const;
 };
 [[nodiscard]] LoopImpedance loopImpedance(const core_models::brass::BrassPerformance& s, double extraM, int rate = 48000);
 
-/// Die Schwelle des Kerns im Zeitbereich bei Lippenfrequenz `lippeHz` (siehe Kopf), gesucht zwischen `vonPa` und `bisPa`.
+/// The threshold of the core in the time domain at lip frequency `lipHz` (see header), searched between `fromPa` and
+/// `toPa`.
 struct CoreThreshold
 {
-    double pressurePa = 0.0;  ///< 0: bis `bisPa` keine
-    double hz = 0.0;       ///< Ton knapp ueber der Schwelle (Nulldurchgaenge im Kessel)
-    bool belowFrom = false; ///< schon bei `vonPa` ueber der Schwelle
+    double pressurePa = 0.0;  ///< 0: none up to `toPa`
+    double hz = 0.0;       ///< Tone just above the threshold (zero crossings in the cup)
+    bool belowFrom = false; ///< already above the threshold at `fromPa`
 };
 [[nodiscard]] CoreThreshold coreThreshold(const core_models::brass::BrassPerformance& s, double lipHz, double extraM, double fromPa,
                                         double toPa, int steps = 10);
 
-/// Dasselbe nach dem Mass des Stimmers (Schwankung ≥ 0,3 nach 0,4 s); ohne Ton.
+/// The same by the tuner's criterion (fluctuation ≥ 0.3 after 0.4 s); without a tone.
 [[nodiscard]] CoreThreshold tunerThreshold(const core_models::brass::BrassPerformance& s, double lipHz, double extraM, double fromPa,
                                            double toPa, int steps = 10);
 
-/// Ein Lauf des Kerns bei festem Druck (fuer Messfaelle): Wachstum σ (1/s) zwischen den Fenstern, Spitze–Spitze im
-/// zweiten Fenster ueber dem Blasdruck, Ton aus den Nulldurchgaengen, Druck im Kessel gemittelt.
+/// One run of the core at fixed pressure (for measurement cases): growth σ (1/s) between the windows, peak-to-peak in the
+/// second window over the blowing pressure, tone from the zero crossings, mean pressure in the cup.
 struct CoreRun
 {
     double growth = 0.0;
@@ -161,8 +164,8 @@ struct CoreRun
 };
 [[nodiscard]] CoreRun coreRun(const core_models::brass::BrassPerformance& s, double lipHz, double extraM, double pressurePa);
 
-/// Der Druck im Kessel je Frame bei festem Druck wie in `kernLauf` (fuer Bilder in Messfaellen), `dauerS` lang.
+/// The pressure in the cup per frame at fixed pressure as in `coreRun` (for images in measurement cases), `durationS` long.
 [[nodiscard]] std::vector<double> cupContour(const core_models::brass::BrassPerformance& s, double lipHz, double extraM, double pressurePa,
                                                 double durationS);
 
-}  // namespace lumi::messung
+}  // namespace lumi::measure

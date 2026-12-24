@@ -1,8 +1,8 @@
 /**
  * @file   Probe.cpp
- * @brief  Die Rechnung zu `InstrumentMeasure/Probe.hpp` (Herleitung dort). Wortgleich aus dem Kopf der
- *         Unit-Tests gezogen (Instrumente_IC_Konzept.md, Teilplan 34e-1): in der .cpp, damit die Schalter nach
- *         E1 a (PRIVATE) gelten.
+ * @brief  The calculation for `InstrumentMeasure/Probe.hpp` (derivation there). Moved verbatim out of the
+ *         unit test header (Instrumente_IC_Konzept.md, subplan 34e-1): into the .cpp so that the switches of
+ *         E1 a (PRIVATE) apply.
  */
 #include "InstrumentMeasure/Probe.hpp"
 
@@ -64,7 +64,7 @@ std::vector<KeySum> readReport(const std::filesystem::path& filePath)
         }
         if (const std::size_t separator = z.find(" | "); separator != std::string::npos && !z.empty() && std::isdigit(static_cast<unsigned char>(z.front())))
         {
-            // die Summe aus der Zeile der Taste (aus den gerundeten r nachgerechnet wiche sie um Hundertstel ab)
+            // the sum from the key's line (recomputed from the rounded r it would be off by hundredths)
             KeySum t;
             t.midi = std::stoi(z.substr(0, separator));
             t.sum = std::stod(z.substr(separator + 3));
@@ -177,4 +177,4 @@ HearingCounts hearingCounts(const HearingThresholds& thresholds, const std::vect
     return z;
 }
 
-}  // namespace lumi::messung
+}  // namespace lumi::measure

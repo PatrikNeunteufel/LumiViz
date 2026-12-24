@@ -1,8 +1,8 @@
 /**
  * @file   NelderMead.cpp
- * @brief  Die Rechnung zu `InstrumentMeasure/NelderMead.hpp` (Herleitung dort). Wortgleich aus dem Kopf der
- *         Unit-Tests gezogen (Instrumente_IC_Konzept.md, Teilplan 34e-1): in der .cpp, damit die Schalter nach
- *         E1 a (PRIVATE) gelten.
+ * @brief  The calculation for `InstrumentMeasure/NelderMead.hpp` (derivation there). Moved verbatim out of the
+ *         unit test header (Instrumente_IC_Konzept.md, subplan 34e-1): into the .cpp so that the switches of
+ *         E1 a (PRIVATE) apply.
  */
 #include "InstrumentMeasure/NelderMead.hpp"
 
@@ -34,7 +34,7 @@ NelderMead nelderMead(const std::function<double(const std::vector<double>&)>& f
         std::sort(order.begin(), order.end(), [&](std::size_t a, std::size_t b) { return residuals[a] < residuals[b]; });
         const std::size_t best = order.front();
         const std::size_t worst = order.back();
-        const std::size_t second = order[d - 1];  // der zweitschlechteste
+        const std::size_t second = order[d - 1];  // the second worst
         if (residuals[worst] - residuals[best] < 1e-4) break;
         std::vector<double> center(d, 0.0);
         for (std::size_t i = 0; i <= d; ++i)
@@ -81,4 +81,4 @@ NelderMead nelderMead(const std::function<double(const std::vector<double>&)>& f
     return {points[best], residuals[best], evaluations};
 }
 
-}  // namespace lumi::messung
+}  // namespace lumi::measure

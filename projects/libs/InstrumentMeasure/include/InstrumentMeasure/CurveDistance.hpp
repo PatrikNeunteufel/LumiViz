@@ -1,28 +1,28 @@
 /**
  ****************************************************************************************
- * @file   Kurvenabstand.hpp
- * @brief  Stufe 31d-7 B, 7.5.3: der Abstand der Kurven eines Teiltons zwischen Modell und
- *         *Salamander* (docs/audio/Spielweisen_Konzept.md §4.1; Entscheide Patrik S154/S155:
+ * @file   CurveDistance.hpp
+ * @brief  Stage 31d-7 B, 7.5.3: the distance between the curves of a partial in the model and in
+ *         *Salamander* (docs/audio/Spielweisen_Konzept.md §4.1; decisions Patrik S154/S155:
  *         SM4 a, K2 a, K3 a, K5 a, K6 a, K6-1 a)
  *
  * @details
- * Reines C++ ohne Qt (IK1). Beide Seiten liegen als `TeiltonKurven` vor (`Fluegelmessung.hpp`):
- * die Kurve nach Schroeder bis zum Ende des eigenen Bereichs und die Autokovarianz des Rests.
+ * Pure C++ without Qt (IK1). Both sides are given as `PartialCurves` (`GrandPianoMeasurement.hpp`):
+ * the Schroeder curve up to the end of its own range and the autocovariance of the residual.
  *
- * - *Gemeinsamer Bereich* (K5 a, K6 a): vom spaeteren ersten Punkt bis zum frueheren Ende beider
- *   Kurven. Die Kurve, die laenger reicht, wird auf das gemeinsame Ende gekuerzt — aus L allein:
- *   10^(L/10) ist das Restintegral bezogen auf den Anfang, also I(t) − I(T) fuer das kuerzere T.
- *   Beide neu auf den gemeinsamen ersten Punkt bezogen.
- * - *Verglichen* bis 1 s vor dem gemeinsamen Ende (K6-1 a).
- * - *Anteil Abklingen* (K3 a (1)): RMS der Differenz in dB ueber die verglichenen Punkte.
- * - *Anteil Schwebung* (K3 a (2)): Wurzel aus der RMS-Differenz der Autokovarianzen ueber die
- *   gemeinsamen Verzoegerungen, in dB.
- * - *Gewicht* (K3 a): der Fall der Kurve von *Salamander* ueber die verglichenen Punkte durch 60 dB,
- *   hoechstens 1 — die Datei traegt den Boden nicht; der Fall bis 1 s vor dem Ende eines Bereichs, der
- *   10 dB ueber dem Boden endet, steht fuer den Bereich ueber dem Boden (festgelegt im Bau, S155).
- * - *Fehlt dem Modell die Kurve* (RV1 a): sie zaehlt als sofort bis zur Untergrenze (−100 dB) gefallen.
- * - *Je Taste* (K2 a): d² = Abklingen² + Schwebung² je Kurve (1 : 1), gewichtet gemittelt ueber
- *   Ebenen und Teiltoene, die Wurzel daraus.
+ * - *Common range* (K5 a, K6 a): from the later first point to the earlier end of both
+ *   curves. The curve that reaches further is truncated to the common end — from L alone:
+ *   10^(L/10) is the remaining integral relative to the start, hence I(t) − I(T) for the shorter T.
+ *   Both are re-referenced to the common first point.
+ * - *Compared* up to 1 s before the common end (K6-1 a).
+ * - *Decay part* (K3 a (1)): RMS of the difference in dB over the compared points.
+ * - *Beating part* (K3 a (2)): root of the RMS difference of the autocovariances over the
+ *   common lags, in dB.
+ * - *Weight* (K3 a): the fall of the *Salamander* curve over the compared points divided by 60 dB,
+ *   at most 1 — the file does not carry the floor; the fall up to 1 s before the end of a range that ends
+ *   10 dB above the floor stands for the range above the floor (fixed during the build, S155).
+ * - *If the model lacks the curve* (RV1 a): it counts as having fallen to the lower limit (−100 dB) at once.
+ * - *Per key* (K2 a): d² = decay² + beating² per curve (1 : 1), weighted mean over
+ *   layers and partials, and the root of it.
  ****************************************************************************************
  */
 
@@ -39,36 +39,36 @@
 namespace lumi::measure
 {
 
-/// Der Abstand einer Kurve.
+/// The distance of one curve.
 struct CurveDistance
 {
     bool valid = false;
     double decayDb = 0.0;  ///< K3 a (1)
     double beatingDb = 0.0;  ///< K3 a (2)
     double weight = 0.0;
-    std::size_t points = 0;    ///< verglichene Punkte der Kurve nach Schroeder
-    double endShare = 0.0;   ///< Anteil der letzten 20 % der Punkte an der Summe der Quadrate (Kipppunkt K6-1 a)
-    std::size_t fromPoint = 0;  ///< absolut (Punkt · Raster = Zeit nach dem Einsatz)
-    std::size_t endPoint = 0; ///< gemeinsames Ende, absolut
+    std::size_t points = 0;    ///< compared points of the Schroeder curve
+    double endShare = 0.0;   ///< share of the last 20 % of the points in the sum of squares (tipping point K6-1 a)
+    std::size_t fromPoint = 0;  ///< absolute (point · grid = time after the onset)
+    std::size_t endPoint = 0; ///< common end, absolute
 };
 
-/// So tief reicht eine neu bezogene Kurve hoechstens (`detail::neuBezogen`: 10^(−10)), in dB unter ihrem Anfang.
+/// The lowest a re-referenced curve can reach (`detail::rereferenced`: 10^(−10)), in dB below its start.
 inline constexpr double kCurveLowerLimitDb = 100.0;
 
 namespace detail
 {
 
-/// L einer Kurve auf [von, ende) (absolute Punkte) neu bezogen: gekuerzt auf `ende`, 0 dB bei `von`.
+/// L of a curve on [from, end) (absolute points) re-referenced: truncated to `end`, 0 dB at `from`.
 std::vector<double> rereferenced(const DecayCurve& k, std::size_t from, std::size_t end);
 
 }  // namespace detail
 
-/// Der Abstand einer Kurve des Modells `m` zur Kurve von *Salamander* `s` (K3 a, K6 a, K6-1 a). Beide auf dem Raster
-/// nach K5 a. `randS` wie K6-1 a.
+/// The distance of a curve of the model `m` to the curve of *Salamander* `s` (K3 a, K6 a, K6-1 a). Both on the grid
+/// of K5 a. `marginS` as in K6-1 a.
 CurveDistance curveDistance(const PartialCurves& m, const PartialCurves& s, double marginS = 1.0);
 
-/// Der Abstand einer Taste: d² = Abklingen² + Schwebung² je Kurve, gewichtet gemittelt, die Wurzel (K2 a, K3 a).
-/// Kurven, die nicht gelten, zaehlen nicht; ohne geltende Kurve kein Wert.
+/// The distance of a key: d² = decay² + beating² per curve, weighted mean, and the root (K2 a, K3 a).
+/// Curves that are not valid do not count; without a valid curve there is no value.
 std::optional<double> keyDistance(const std::vector<CurveDistance>& curves);
 
-}  // namespace lumi::messung
+}  // namespace lumi::measure

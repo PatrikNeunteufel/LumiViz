@@ -1,6 +1,6 @@
 /**
  * @file Polbank.cpp
- * @brief Gemeinsam: eine Bank komplexer Pole im Zeitschritt, skalar oder mit AVX (siehe Kopf von `Polbank.hpp`)
+ * @brief Common: a bank of complex poles in the time step, scalar or with AVX (see header of `PoleBank.hpp`)
  */
 #include "InstrumentModels/common/Polbank.hpp"
 
@@ -22,7 +22,7 @@ struct Fields
     const double* gi;
     double* zr;
     double* zi;
-    std::size_t n;  ///< ein Vielfaches von 4
+    std::size_t n;  ///< a multiple of 4
 };
 
 double scalarProduct(const Fields& f, double e)
@@ -92,4 +92,4 @@ double PoleBank::step(double input)
     return scalarProduct(f, input);
 }
 
-}  // namespace lumi::kern
+}  // namespace lumi::core_models

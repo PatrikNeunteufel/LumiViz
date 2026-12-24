@@ -1,20 +1,20 @@
 /**
- * @file Bohrungen.hpp
- * @brief Klasse 7: die vermessenen Bohrungen der Rechenfassung 2 (34m-7a; Herleitung
- *        `docs/modellierung/lippe-rohr/2026-12-07_S250_herleitung.md` §1.1, §4.1, §9.7 Punkt 6, §10.1)
+ * @file Bores.hpp
+ * @brief Class 7: the measured bores of algorithm version 2 (34m-7a; derivation
+ *        `docs/modellierung/lippe-rohr/2026-12-07_S250_herleitung.md` §1.1, §4.1, §9.7 item 6, §10.1)
  *
- * - **Posaune (LR7 a):** Conn 88H nach Braden 2006 (Dissertation Edinburgh), Tab. 5.1 (PDF S. 89, gedruckt 72) und das
- *   Glied 1 (Mundstueck und Mundrohr, 26,1 cm) aus den Vektordaten der Abb. 5.3 (PDF S. 88). Zielgroesse ist die gemessene
- *   Eingangsimpedanz der Abb. 8.3.
- * - **Trompete (LR22 a):** Smith-Watkins nach Harrison-Harsley 2018 Abb. 4.15 (PDF S. 152, gedruckt 130), 59 Punkte aus
- *   den Vektordaten, 1,3813 m; dazu der Stimmzug 58,1 mm (im mf am Dauerzustand gestimmt, §10.1) im Zylinder.
- * - **Alphorn (LR19 a, LR11-2 a):** Mundstueck nach Schneider 1995 S. 15–16 mit dem Kessel als Napf (Tiefe 23 mm, Weite
- *   18 mm, Paraboloid, 3,5 cm³; Form angenommen, Schneider nennt sie), Kegel nach Marcinnò u. a. 2026 Tab. 3 Horn 3,
- *   Becher nach Abb. 3b (S249 §4); die Verlaengerung auf Fis sitzt in Kegel 1 (0,787114 m statt 0,53992 m; 3,422 m ohne
- *   Mundstueck), die uebrigen Kegel und der Becher ungestreckt (Herleitung
+ * - **Trombone (LR7 a):** Conn 88H after Braden 2006 (Edinburgh dissertation), Tab. 5.1 (PDF p. 89, printed 72) and
+ *   element 1 (mouthpiece and leadpipe, 26.1 cm) from the vector data of Fig. 5.3 (PDF p. 88). The target quantity is
+ *   the measured input impedance of Fig. 8.3.
+ * - **Trumpet (LR22 a):** Smith-Watkins after Harrison-Harsley 2018 Fig. 4.15 (PDF p. 152, printed 130), 59 points from
+ *   the vector data, 1.3813 m; plus the tuning slide 58.1 mm (tuned at mf in the steady state, §10.1) in the cylinder.
+ * - **Alphorn (LR19 a, LR11-2 a):** mouthpiece after Schneider 1995 pp. 15–16 with the cup as a bowl (depth 23 mm, width
+ *   18 mm, paraboloid, 3.5 cm³; shape assumed, Schneider names it), cones after Marcinnò et al. 2026 Tab. 3 horn 3,
+ *   bell after Fig. 3b (S249 §4); the extension to F sharp sits in cone 1 (0.787114 m instead of 0.53992 m; 3.422 m without
+ *   mouthpiece), the other cones and the bell are not stretched (derivation
  *   `docs/modellierung/lippe-rohr/2026-12-14_S273_herleitung_alphorn.md` §2.3, §6).
  *
- * Alle mit dem Abschluss ohne Flansch ueber den ganzen Bereich (`Abschluss::Unbeflanscht`, LR20 a).
+ * All with the unflanged termination over the whole range (`Termination::Unflanged`, LR20 a).
  */
 #pragma once
 
@@ -23,28 +23,28 @@
 namespace lumi::core_models::brass
 {
 
-/// Die Posaune Conn 88H, Zug zu (die erste Lage); der Zug verlaengert den Zylinder um bis zu `kZugConn88HM` (hin und
-/// zurueck: der Zylinder steht fuer den Weg durch beide Rohre des Zugs).
+/// The trombone Conn 88H, slide closed (first position); the slide lengthens the cylinder by up to `kSlideConn88HM`
+/// (there and back: the cylinder stands for the path through both tubes of the slide).
 [[nodiscard]] SplitBore tromboneConn88H();
 inline constexpr double kSlideConn88HM = 1.06;
 
-/// Der Stimmzug der Trompete nach LF2 a (S287, aendert LR22 a: 58,1 mm waren am Ton der Lippe mit einer Schwingung
-/// gestellt): an der gemessenen Impedanz (Harrison-Harsley 2018 Abb. 4.16, Spitzen 2–6 der offenen Bohrung bei 20 °C auf
-/// −7 … +9 Cent).
+/// The tuning slide of the trumpet after LF2 a (S287, changes LR22 a: 58.1 mm had been set on the tone of the lip with one
+/// oscillation): on the measured impedance (Harrison-Harsley 2018 Fig. 4.16, peaks 2–6 of the open bore at 20 °C to within
+/// −7 … +9 cents).
 inline constexpr double kTrumpetTuningSlideM = 0.021;
-/// Die Trompete Smith-Watkins mit Stimmzug (Vorgabe 21 mm), Ventile offen.
+/// The trumpet Smith-Watkins with tuning slide (default 21 mm), valves open.
 [[nodiscard]] SplitBore trumpetSmithWatkins(double tuningSlideM = kTrumpetTuningSlideM);
-/// Der Zusatz aller drei Ventile (Griff 123 als Summe, Herleitung §10.1: L = c/(2·116,54 Hz) bei 26,85 °C mal
-/// (2^(2/12) − 1) + (2^(1/12) − 1) + (2^(3/12) − 1)) — fuer die Mischung der Saetze; die Ventile selbst in 34m-7b.
+/// The extra length of all three valves (fingering 123 as a sum, derivation §10.1: L = c/(2·116.54 Hz) at 26.85 °C times
+/// (2^(2/12) − 1) + (2^(1/12) − 1) + (2^(3/12) − 1)) — for mixing the sets; the valves themselves in 34m-7b.
 inline constexpr double kAllValvesM = 0.1824 + 0.0886 + 0.2819;
 
-/// Das Alphorn (ganze Bohrung, fuer den modalen Resonator) mit der Laenge von Kegel 1 (Vorgabe `kAlphornKegel1M`).
+/// The alphorn (whole bore, for the modal resonator) with the length of cone 1 (default `kAlphornCone1M`).
 [[nodiscard]] Bore alphorn(double cone1M);
 [[nodiscard]] Bore alphorn();
-/// Die Laenge von Kegel 1 des Alphorns mit der Verlaengerung auf Fis (LR11-2 a), gestellt nach LF2 a (S287, S293) mit der
-/// Lippe mit zwei Schwingungen und der Luft nach LF1 a: im mf liegt der Ton auf der Mitte des klingenden Bereichs der
-/// Lippe (Naturtoene 4–12 im Median 0 Cent; mit 0,787 m, 3,422 m, −16,5), in der Herstellerspanne 3,40–3,47 m: 3,400 m
-/// ohne Mundstueck, der zweite Naturton erreichbar (Proben `2026-12-19_S293_alphorn_laenge_*`).
+/// The length of cone 1 of the alphorn with the extension to F sharp (LR11-2 a), set after LF2 a (S287, S293) with the
+/// two-oscillation lip and the air after LF1 a: at mf the tone lies at the center of the sounding range of the
+/// lip (natural tones 4–12 at a median of 0 cents; with 0.787 m, 3.422 m, −16.5), within the maker's span of 3.40–3.47
+/// m: 3.400 m without mouthpiece, the second natural tone reachable (probes `2026-12-19_S293_alphorn_laenge_*`).
 inline constexpr double kAlphornCone1M = 0.76531;
 
-}  // namespace lumi::kern::blech
+}  // namespace lumi::core_models::brass

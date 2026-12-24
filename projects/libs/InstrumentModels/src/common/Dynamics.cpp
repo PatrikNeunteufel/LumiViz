@@ -1,6 +1,7 @@
 /**
- * @file Dynamik.cpp
- * @brief InstrumentModels, gemeinsam: Stufe → Staerke und Rest als Pegel (Herleitung im Kopf von `Dynamik.hpp`)
+ * @file Dynamics.cpp
+ * @brief InstrumentModels, common: velocity level → strength and remainder as a level (derivation in the header of
+ *        `Dynamics.hpp`)
  */
 #include "InstrumentModels/common/Dynamics.hpp"
 
@@ -23,14 +24,14 @@ AtLevel atLevel(const std::vector<Curve>& strengthPerLevel, const Curve& dynamic
         return r;
     const bool withDynamics = !dynamicsDb.points.empty();
     const double dyn = withDynamics ? std::max(0.0, valueAtNote(dynamicsDb, note, Scale::Linear)) : 0.0;
-    // BD3 a: unter der Dynamik der Taste Staerke 0, der Rest als Pegel
+    // BD3 a: below the dynamics of the key strength 0, the remainder as a level
     if (withDynamics && velocityLevel <= -dyn)
     {
         r.strength = 0.0;
         r.level = std::pow(10.0, (velocityLevel + dyn) / 20.0);
         return r;
     }
-    // von 0 dB (Staerke 1) ueber die Stufen ueber der Dynamik, zuletzt (−Dynamik, 0); dazwischen linear
+    // from 0 dB (strength 1) over the velocity levels above the dynamics, finally (−dynamics, 0); linear in between
     double previousDb = 0.0, previousS = 1.0;
     for (int k = 0; k < kLevels; ++k)
     {
@@ -77,7 +78,7 @@ LevelContour levelContour(const Lane& a, const Lane& b, double rate, const std::
     positions.erase(std::unique(positions.begin(), positions.end()), positions.end());
     const Frames ms = std::max<Frames>(1, static_cast<Frames>(rate / 1000.0));
     v.strength.name = std::string(lane::kExpression);
-    v.rest.name = "level";  // nur im Kern, keine Spur der App
+    v.rest.name = "level";  // only in the core, not a lane of the app
     const auto add = [&](Frames f, const AtLevel& an) {
         v.strength.points.push_back({f, an.strength});
         v.rest.points.push_back({f, an.level});
@@ -86,10 +87,10 @@ LevelContour levelContour(const Lane& a, const Lane& b, double rate, const std::
     {
         const Frames f = positions[i];
         const AtLevel here = at(f);
-        // dazwischen je Millisekunde — vor dem Beginn des Tons genuegt der Wert an den Punkten
+        // in between per millisecond — before the start of the tone the value at the points is enough
         if (i > 0 && f > 0)
             for (Frames m = std::max<Frames>(positions[i - 1], 0) + ms; m < f; m += ms) add(m, at(m));
-        // an einem Sprung (zwei Punkte an derselben Stelle) der Wert davor und danach
+        // at a jump (two points at the same position) the value before and after it
         if (i > 0)
             if (const AtLevel before = at(f - 1);
                 (before.strength != here.strength || before.level != here.level) && (v.strength.points.empty() || f - 1 > v.strength.points.back().frame))
@@ -100,4 +101,4 @@ LevelContour levelContour(const Lane& a, const Lane& b, double rate, const std::
     return v;
 }
 
-}  // namespace lumi::kern::dynamik
+}  // namespace lumi::core_models::dynamics

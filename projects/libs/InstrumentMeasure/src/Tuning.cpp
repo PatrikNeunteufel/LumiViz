@@ -1,6 +1,6 @@
 /**
- * @file Stimmen.cpp
- * @brief Gestimmte Werte und der Bezug als Werkzeug (Herleitung im Kopf von `Stimmen.hpp`)
+ * @file Tuning.cpp
+ * @brief Tuned values and the reference as a tool (derivation in the header of `Tuning.hpp`)
  */
 #include "InstrumentMeasure/Tuning.hpp"
 
@@ -18,8 +18,9 @@ namespace lumi::measure
 
 const std::vector<Tuner>& tuners()
 {
-    // die Klassen bringen ihre mit: Klasse 4 in 34g (KS2 a, KS3 a), Klasse 10 in 34j, Klasse 2 in 34k
-    static const std::vector<Tuner> list{toneBarTuner(), reedTuner(), pluckTuner(), brassTuner()};  // 34j-3: Klasse 10, 34k-3: Klasse 2, 34m-3: Klasse 7
+    // the families bring their own: family 4 in 34g (KS2 a, KS3 a), family 10 in 34j, family 2 in 34k
+    static const std::vector<Tuner> list{toneBarTuner(), reedTuner(), pluckTuner(), brassTuner()};  // 34j-3: family 10, 34k-3: family 2,
+                                                                                                    // 34m-3: family 7
     return list;
 }
 
@@ -47,7 +48,7 @@ TuningReport computeTuning(const core_models::Factory& factory, const std::vecto
         if (a.tuned) toTune.push_back(a.name);
     if (!all)
     {
-        // KS2 a: wird ein gestimmter Wert neu gestimmt, auch jeder spaetere, der von ihm abhaengt (in Reihenfolge)
+        // KS2 a: if a tuned value is retuned, so is every later one that depends on it (in order)
         const std::vector<std::string> old = core_models::staleTunedValues(table, values);
         toTune.clear();
         for (const core_models::ParameterSpec& a : table.values)
@@ -79,8 +80,8 @@ TuningReport computeTuning(const core_models::Factory& factory, const std::vecto
             values.set(name, it->second);
             b.tuned.push_back(name);
         }
-        // die Abdruecke erst, wenn alle gesetzt sind: ein spaeterer haengt an den neuen Kurven der frueheren (KS2 a; der
-        // Stimmer rechnet die Kette selbst in der Reihenfolge der Tafel)
+        // the fingerprints only once all are set: a later one depends on the new curves of the earlier ones (KS2 a; the
+        // tuner computes the chain itself in the order of the table)
         for (const std::string& name : b.tuned) values.rememberFingerprint(name, core_models::inputsFingerprint(table, values, name));
     }
     if (!table.referenceValue.empty())
@@ -110,7 +111,7 @@ TuningReport tuneAndNormalize(const core_models::Factory& factory, const std::ve
     const CancelScope range(cancel);
     try
     {
-        core_models::Values fresh = values;  // erst das ganze Ergebnis kommt in die Werte
+        core_models::Values fresh = values;  // only the complete result goes into the values
         TuningReport b = computeTuning(factory, list, core, fresh, all, reference);
         checkCancel();
         values = std::move(fresh);
@@ -142,4 +143,4 @@ bool referenceStale(const core_models::Factory& factory, std::string_view core, 
     return std::abs(actual - computed) > tolerance * std::max(std::abs(computed), 1e-300);
 }
 
-}  // namespace lumi::messung
+}  // namespace lumi::measure

@@ -1,7 +1,7 @@
 /**
- * @file Blech.cpp
- * @brief InstrumentModels, Klasse 7: der Ton eines Blechblasinstruments, Rechenfassung 2 (Herleitung im Kopf von
- *        `Blech.hpp`)
+ * @file Brass.cpp
+ * @brief InstrumentModels, family 7: the tone of a brass instrument, algorithm version 2 (derivation in the header of
+ *        `Brass.hpp`)
  */
 #include "InstrumentModels/brass/Brass.hpp"
 
@@ -24,21 +24,21 @@ namespace
 constexpr double kPi = std::numbers::pi;
 constexpr double kFadeOutS = 0.005;
 constexpr int kPreparedRate = 48000;
-/// LR27 a: der Ausgang des modalen Resonators aus den Polen bis 6 kHz und einem FIR; RT2 a (Patrik S273): das FIR hat
-/// eine feste Dauer, 1024 Takte bei 48 kHz (21,3 ms), und Bank und FIR werden bis 0,47 · Rate angepasst.
+/// LR27 a: the output of the modal resonator from the poles up to 6 kHz and an FIR; RT2 a (Patrik S273): the FIR has
+/// a fixed duration, 1024 ticks at 48 kHz (21.3 ms), and bank and FIR are fitted up to 0.47 · rate.
 constexpr double kOutputPolesToHz = 6000.0;
 constexpr double kOutputFirTapsAt48k = 1024.0;
 constexpr double kOutputToRateShare = 0.47;
-/// RT3 e (Patrik S274): ueber dem letzten Pol der Eingangsimpedanz ein Hochpass mit der Ecke bei der Haelfte des letzten
-/// Pols, dessen Realteil ueber dem Band im Mittel der genauen Re Z bis 20 kHz entspricht.
+/// RT3 e (Patrik S274): above the last pole of the input impedance a high-pass with its corner at half of the last
+/// pole, whose real part above the band corresponds on average to the exact Re Z up to 20 kHz.
 constexpr double kImpedanceResidualToHz = 20000.0;
 constexpr double kImpedanceCornerShare = 0.5;
-/// §2.2: Eingangsglied 512, Reflexion 2048, Abstrahlung 512 Takte.
+/// §2.2: input term 512, reflection 2048, radiation 512 ticks.
 constexpr std::size_t kTermTaps = 512, kReflectionTaps = 2048, kRadiationTaps = 512;
 
 double lin(const Curve& k, int n) { return valueAtNote(k, n, Scale::Linear); }
 
-/// ∫ 1/D dx ueber Abschnitte ab der Stelle `abM` (Kegel geschlossen, Zylinder als Sonderfall).
+/// ∫ 1/D dx over sections from the position `abM` on (cone closed, cylinder as a special case).
 double integralOneOverD(const std::vector<Section>& sections, double abM)
 {
     double x = 0.0, sum = 0.0;
@@ -56,8 +56,9 @@ double integralOneOverD(const std::vector<Section>& sections, double abM)
     return sum;
 }
 
-/// Das Brassiness-Potential der festen Teile der Bohrung (vor und hinter dem Zylinder) — ueber alle Abschnitte, deshalb einmal je
-/// Ton gerechnet: an einer laufenden Zusatzlaenge aendert sich nur der Zylinder (34m-10h-2, vorher je Takt).
+/// The brassiness potential of the fixed parts of the bore (before and behind the cylinder) — over all sections,
+/// therefore computed once per tone: with a running extra length only the cylinder changes (34m-10h-2, previously per
+/// tick).
 struct FixedPotential
 {
     double input = 0.0, rest = 0.0;
@@ -96,10 +97,10 @@ double extraWhole(const BrassPerformance& s)
     return sum;
 }
 
-/// Der Vokaltrakt in Reihe (zwei Resonanzen, Fletcher et al. 2006 II) als Moden der Impedanz.
+/// The vocal tract in series (two resonances, Fletcher et al. 2006 II) as modes of the impedance.
 std::vector<ImpedanceMode> vowelModes(const BrassPerformance& s, double vowel)
 {
-    (void)vowel;  // die Abbildung der Spur „Vokal“ ist offen (Vorgabe: unveraendert)
+    (void)vowel;  // the mapping of the "Vowel" lane is open (default: unchanged)
     return {{s.vowelHz1, s.vowelQ, s.vowelPeakPa * s.vowelWeight}, {s.vowelHz2, s.vowelQ, s.vowelPeakPa * s.vowelWeight}};
 }
 
@@ -111,22 +112,23 @@ std::shared_ptr<const BrassPrepared> preparedOf(const BrassPerformance& s)
     return t.prepared;
 }
 
-/// Zwischen den Werten bei pp, mf, ff in der Expression linear (e auf 0 … 1).
+/// Linear in the expression between the values at pp, mf, ff (e to 0 … 1).
 double betweenStrengths(double soft, double center, double loud, double expression)
 {
     const double e = std::clamp(expression, 0.0, 1.0);
     return e < 0.5 ? soft + (center - soft) * e / 0.5 : center + (loud - center) * (e - 0.5) / 0.5;
 }
 
-/// Die Lippe je Note bei der Staerke `expression` aus den drei gestimmten Kurven (in e linear zwischen pp, mf, ff).
+/// The lip per note at the strength `expression` from the three tuned curves (linear in e between pp, mf, ff).
 double lipAt(const BrassPerformance& s, int note, double expression)
 {
     return betweenStrengths(lin(s.lipPerNoteSoft, note), lin(s.lipPerNote, note), lin(s.lipPerNoteLoud, note), expression);
 }
 
-/// Der Blasdruck nach LR14 a aus der Schwelle und dem Ende der Taste (schon gelesen): Schwelle · pp · (ff/pp)^e, hoechstens
-/// das Ende. 34m-8 (S272): die Kurven liest `wertAn` mit Steigungen ueber alle Punkte — je Frame zu teuer, deshalb liest
-/// die laufende Expression sie je Note einmal und rechnet je Frame nur dies (Bit fuer Bit wie `blasdruck`).
+/// The blowing pressure after LR14 a from the threshold and the end of the key (already read): threshold · pp ·
+/// (ff/pp)^e, at most the end. 34m-8 (S272): `valueAtNote` reads the curves with slopes over all points — too expensive
+/// per frame, so the running expression reads them once per note and computes only this per frame (bit for bit like
+/// `blowingPressure`).
 double pressureFromThreshold(const BrassPerformance& s, double threshold, bool withEnd, double end, double expression)
 {
     const double e = std::clamp(expression, 0.0, 1.0);
@@ -140,7 +142,7 @@ double thresholdAt(const BrassPerformance& s, int n)
     return s.thresholdPerNote.points.empty() ? s.thresholdWithoutTuningPa : valueAtNote(s.thresholdPerNote, n, Scale::Logarithmic);
 }
 
-/// Halber Kosinus von 0 (bis `von`) nach 1 (ab `bis`); `bis` ≤ `von`: Sprung.
+/// Half cosine from 0 (until `from`) to 1 (from `to` on); `to` ≤ `from`: jump.
 double transition(double t, double from, double to)
 {
     if (t >= to) return 1.0;
@@ -148,7 +150,7 @@ double transition(double t, double from, double to)
     return 0.5 - 0.5 * std::cos(kPi * (t - from) / (to - from));
 }
 
-/// Von `a` nach `b` mit dem Gewicht w, logarithmisch (an einem Wert ≤ 0 linear).
+/// From `a` to `b` with the weight w, logarithmic (linear if a value is ≤ 0).
 double mixLog(double a, double b, double w)
 {
     if (w <= 0.0) return a;
@@ -156,8 +158,8 @@ double mixLog(double a, double b, double w)
     return a > 0.0 && b > 0.0 ? a * std::pow(b / a, w) : a + (b - a) * w;
 }
 
-/// 34m-10h-1: was eine Kette aus mehr als einem Glied ueber die Zeit fuehrt — Staerke, Blasdruck und Rest je Glied, Zug und
-/// Ventile ueber die Wechsel (Kopf von `Blech.hpp`). Aufrufe mit wachsender Zeit (`rueckeAuf`).
+/// 34m-10h-1: what a chain of more than one link carries over time — strength, blowing pressure and remainder per link,
+/// slide and valves across the changes (header of `Brass.hpp`). Calls with increasing time (`advanceTo`).
 class ChainRun
 {
 public:
@@ -207,8 +209,9 @@ public:
                 g.ab = ab;
                 if (withChange && st.changes[k].glideS > 0.0)
                 {
-                    // 34m-10h-2 (BH3 a): alles gleitet gemeinsam und kommt am Beginn des Glieds an; die Ventile in der Mitte — am Ende
-                    // reisst der Ton aufwaerts ab (58 → 62 pp), am Anfang wird die Mulde abwaerts tiefer (Protokoll S295)
+                    // 34m-10h-2 (BH3 a): everything glides together and arrives at the start of the link; the valves in
+                    // the middle — at the end the tone breaks off going upward (58 → 62 pp), at the start the dip gets
+                    // deeper going downward (log S295)
                     g.glide = st.changes[k].glideS;
                     g.pressureFrom = ab - g.glide;
                     g.pressureTo = ab;
@@ -231,7 +234,7 @@ public:
         for (std::size_t k = m_pieces.size() - 1; k > 1; --k) m_pieces[k - 1].start = std::min(m_pieces[k - 1].start, m_pieces[k].start);
     }
 
-    /// Auf die Zeit t (s ab dem Beginn der Kette) vorruecken.
+    /// Advance to the time t (s from the start of the chain).
     void advanceTo(double t)
     {
         while (m_base + 1 < m_pieces.size() && m_pieces[m_base + 1].done <= t) ++m_base;
@@ -252,14 +255,15 @@ public:
             const Piece& g = m_pieces[k];
             return g.running ? pressureFromThreshold(m_performance, g.threshold, m_withEnd, g.end, expression(k, n)) : g.pressurePa;
         });
-        // 34m-10h-2 (BH1 a): der Stoss der Zunge, eine Mulde im Blasdruck mit der Mitte am Wechsel
+        // 34m-10h-2 (BH1 a): the impulse of the tongue, a dip in the blowing pressure centered on the change
         for (std::size_t k = m_base + 1; k < m_pieces.size() && m_pieces[k].start <= t; ++k)
             if (const Piece& g = m_pieces[k]; g.tonguing > 0.0)
                 if (const double x = (t - g.ab) / std::max(1e-4, m_performance.tonguingWidthS) + 0.5; x > 0.0 && x < 1.0)
                     p *= 1.0 - g.tonguing * (0.5 - 0.5 * std::cos(2.0 * kPi * x));
         return p;
     }
-    /// 34m-10h-2 (BH3 a): die Lippenfrequenz — die des Glieds `k` (`hz`), im Glissando auf das naechste geometrisch zu dessen
+    /// 34m-10h-2 (BH3 a): the lip frequency — that of the link `k` (`hz`), in a glissando geometrically towards that of
+    /// the next one
     [[nodiscard]] double lipHzAt(std::size_t k, double t, std::int64_t n, double hz) const
     {
         if (k + 1 >= m_pieces.size()) return hz;
@@ -294,11 +298,11 @@ private:
         bool running = false;
         double pressurePa = 0.0, threshold = 0.0, end = 0.0, lip = 1.0, extra = 0.0;
         std::array<double, 3> lipThree{};
-        /// der Wechsel auf dieses Glied (ab dem zweiten)
+        /// the change to this link (from the second one on)
         double pressureFrom = 0.0, pressureTo = 0.0, slideFrom = 0.0, slideTo = 0.0;
         double ab = 0.0, hz = 0.0, glide = 0.0, tonguing = 0.0;
-        double start = 0.0;                                       ///< frueheste Wirkung dieses oder eines spaeteren Wechsels
-        double done = -std::numeric_limits<double>::infinity();  ///< ab hier sind dieser und alle frueheren vorbei
+        double start = 0.0;                                       ///< earliest effect of this change or a later one
+        double done = -std::numeric_limits<double>::infinity();  ///< from here on this one and all earlier ones are over
     };
 
     template <typename F>
@@ -316,7 +320,7 @@ private:
     std::size_t m_base = 0;
 };
 
-/// Der Ton mit vorgegebener Steuerung.
+/// The tone with a given control.
 void simulate(const BrassPerformance& s, const BrassStroke& a, const BrassController& st, std::vector<float>& mono, std::int64_t frames,
                BrassInner* inner)
 {
@@ -324,11 +328,11 @@ void simulate(const BrassPerformance& s, const BrassStroke& a, const BrassContro
     if (frames <= 0 || a.rate <= 0 || a.chain.empty() || !playable(s, a.chain.front().note)) return;
     const double fs = a.rate;
     const double dt = 1.0 / fs;
-    const Air air = s.air();  // LF1 a: die Luft des Instruments
-    const std::shared_ptr<const BrassPrepared> vb = preparedAt(s, a.rate);  // S273: die Filter zur Rate des Tons
+    const Air air = s.air();  // LF1 a: the air of the instrument
+    const std::shared_ptr<const BrassPrepared> vb = preparedAt(s, a.rate);  // S273: the filters for the rate of the tone
     const bool modal = s.resonator == Resonator::Modal;
     const double whole = vb->extraWholeM;
-    // --- das Rohr
+    // --- the tube
     const int index = !modal && a.dampers >= 0 && a.dampers < static_cast<int>(s.dampers.size()) ? a.dampers + 1 : 0;
     const auto i = static_cast<std::size_t>(index);
     std::unique_ptr<WaveLoop> loop;
@@ -366,23 +370,23 @@ void simulate(const BrassPerformance& s, const BrassStroke& a, const BrassContro
             }
         return a.wah.back().second;
     };
-    // Vokaltrakt (T5 a): p_Mund = P − Z_V·U, normal null
+    // vocal tract (T5 a): p_mouth = P − Z_V·U, normally zero
     const bool withVowel = s.vowelWeight > 0.0;
     TubeCore vowel(vowelModes(s, a.vowel), fs);
-    // Growl: Mundraum zwischen Stimmlippen und Lippe
+    // growl: mouth cavity between vocal folds and lip
     const double mouthC = s.mouthM3 / (air.density * air.speedOfSound * air.speedOfSound);
     double pMouth = 0.0;
-    // LR16 a (neu): beim Loesen der Zunge steht die Lippe auf ihrer groessten Oeffnung im Dauerzustand, Geschwindigkeit null
-    // 34m-10e (AT3 a): ohne Linie *Lippe* kein Schritt anders als vorher
+    // LR16 a (new): when the tongue releases, the lip is at its largest opening of the steady state, velocity zero
+    // 34m-10e (AT3 a): without a *Lip* line no step differs from before
     const bool withLip = a.lipCent != 0.0 || !a.lipContour.points.empty();
     const double lipStartFactor =
         withLip ? std::exp2((a.lipContour.points.empty() ? a.lipCent : laneValue(a.lipContour, 0, a.lipCent)) / 1200.0) : 1.0;
     double y = st.lipStart > 0.0 ? st.lipStart * restGap(s, a.chain.front().hz * st.lipPerNote.front() * lipStartFactor) : 0.0;
     double v = 0.0;
-    // 34m-10g (LB1-1 a): die zweite Schwingung der Lippe (nach innen); ohne Staerke kein Schritt anders als vorher
+    // 34m-10g (LB1-1 a): the second oscillation of the lip (inward); without strength no step differs from before
     const bool withTransverse = s.lipTransverseStrength > 0.0;
     double y2 = 0.0, v2 = 0.0;
-    // 34m-10g-2b: die Masse als Gesetz ueber der Lippenfrequenz; ohne Gesetz kein Schritt anders als vorher
+    // 34m-10g-2b: the mass as a law over the lip frequency; without a law no step differs from before
     const bool withMassLaw = s.lipMassAtHz > 0.0 && s.lipMassExponent != 0.0;
     double lpMax = -1e300;
     double phaseVib = 0.0, phaseGrowl = 0.0;
@@ -400,13 +404,13 @@ void simulate(const BrassPerformance& s, const BrassStroke& a, const BrassContro
         inner->gap.assign(static_cast<std::size_t>(frames), 0.0);
     }
     const double wholeLength = length(s.bore.input) + s.bore.cylinderLengthM + length(s.bore.rest);
-    // 34m-8: mit festem Blasdruck (Stimmer, Messung) folgt nichts der Expression
-    // 34m-10h-1: eine Kette fuehrt Staerke, Druck, Zug und Ventile je Glied; ein einzelnes Glied rechnet wie vorher
+    // 34m-8: with a fixed blowing pressure (tuner, measurement) nothing follows the expression
+    // 34m-10h-1: a chain carries strength, pressure, slide and valves per link; a single link computes as before
     std::optional<ChainRun> chainRun;
     if (a.chain.size() > 1) chainRun.emplace(s, a, st);
     std::vector<double> chainLevel(chainRun ? static_cast<std::size_t>(frames) : 0, 1.0);
     const bool expressionRunning = !chainRun && !a.expressionContour.points.empty() && st.pressurePa <= 0.0;
-    // die Kurven je Note einmal gelesen (siehe `druckAusSchwelle`)
+    // the curves read once per note (see `pressureFromThreshold`)
     const int pressureNote = std::clamp(a.chain.front().note, s.noteMin, s.noteMax);
     const double fixedThreshold = expressionRunning ? thresholdAt(s, pressureNote) : 0.0;
     const bool withEnd = !s.endPerNote.points.empty();
@@ -415,7 +419,7 @@ void simulate(const BrassPerformance& s, const BrassStroke& a, const BrassContro
     if (expressionRunning)
         lipThree = {lin(s.lipPerNoteSoft, pressureNote), lin(s.lipPerNote, pressureNote), lin(s.lipPerNoteLoud, pressureNote)};
     const bool growlAnywhere = std::any_of(a.chain.begin(), a.chain.end(), [](const ChainLink& g) { return g.growl; });
-    // 34m-10d-1 (SA1 a): Schwankung und Strahlrauschen nur mit einer Saat — ohne sie kein Schritt anders als vorher
+    // 34m-10d-1 (SA1 a): fluctuation and jet noise only with a seed — without one no step differs from before
     const bool random = a.seed != 0 && withRandom(s);
     std::optional<RandomSequence> sequence;
     std::optional<Fluctuation> fluctuation;
@@ -432,10 +436,10 @@ void simulate(const BrassPerformance& s, const BrassStroke& a, const BrassContro
         const double t = static_cast<double>(n) * dt;
         while (active + 1 < a.chain.size() && t >= a.chain[active + 1].abS) ++active;
         const ChainLink& kn = a.chain[active];
-        // der Druck: Anstieg, Halten, Absetzen
+        // the pressure: rise, hold, release
         double env = std::min(1.0, t / std::max(1e-4, s.anblasS));
         if (n >= hold) env *= std::max(0.0, 1.0 - (t - a.holdS) / std::max(1e-4, s.detachS));
-        // 34m-8: laeuft die Expression, folgen Blasdruck (LR14 a) und Lippe (pp / mf / ff) ihr je Frame
+        // 34m-8: if the expression runs, blowing pressure (LR14 a) and lip (pp / mf / ff) follow it per frame
         double lip = st.lipPerNote[active];
         double pressureNow = pressureMax;
         double eNow = a.expression;
@@ -455,7 +459,8 @@ void simulate(const BrassPerformance& s, const BrassStroke& a, const BrassContro
             lip = betweenStrengths(lipThree[0], lipThree[1], lipThree[2], e);
         }
         double pressure = pressureNow * env;
-        // 34m-10d-1 (AT1-1 a): die Schwankung an Blasdruck und Lippe, Staerke und Ecke ueber der Expression wie die Lippe
+        // 34m-10d-1 (AT1-1 a): the fluctuation of blowing pressure and lip, strength and corner over the expression
+        // like the lip
         double lipFluctuation = 1.0;
         if (random)
         {
@@ -463,7 +468,7 @@ void simulate(const BrassPerformance& s, const BrassStroke& a, const BrassContro
             pressure *= 1.0 + betweenStrengths(s.pressureSpreadPp, s.pressureSpreadMf, s.pressureSpreadFf, eNow) * fluctuation->first();
             lipFluctuation = 1.0 + betweenStrengths(s.lipSpreadPp, s.lipSpreadMf, s.lipSpreadFf, eNow) * fluctuation->second();
         }
-        // die Lippe: Note, Bend, Vibrato, Fall/Doit
+        // the lip: note, bend, vibrato, fall/doit
         const double pitchNow = a.pitchContour.points.empty() ? a.pitchCent : laneValue(a.pitchContour, n, a.pitchCent);
         const double vibratoNow = a.vibratoContour.points.empty() ? a.vibratoCent : laneValue(a.vibratoContour, n, a.vibratoCent);
         double cent = pitchNow;
@@ -475,13 +480,13 @@ void simulate(const BrassPerformance& s, const BrassStroke& a, const BrassContro
             const double share = std::min(1.0, (t - rest0) / std::max(1e-3, s.endLengthS));
             cent += (a.end == EndKind::Fall ? -1.0 : 1.0) * 100.0 * s.endDepth * share * share;
         }
-        // 34m-10e (AT3 a): die Linie *Lippe* stellt nur die Lippe, nicht den Zug (oben)
+        // 34m-10e (AT3 a): the *Lip* line sets only the lip, not the slide (above)
         if (withLip) cent += a.lipContour.points.empty() ? a.lipCent : laneValue(a.lipContour, n, a.lipCent);
         double fL = (chainRun ? chainRun->lipHzAt(active, t, n, kn.hz * lip) : kn.hz * lip) * std::exp2(cent / 1200.0);
         if (random) fL *= lipFluctuation;
         const double wL = 2.0 * kPi * fL;
-        // der Zug: auf der Laenge der Note (in einer Kette mit der Zeit der Hand), mit dem Bend (eine Zugbewegung, hoechstens
-        // mit `zugBewegungS`); Ventile in einer Kette mit `ventilZeitS`
+        // the slide: at the length of the note (in a chain with the time of the hand), with the bend (a slide motion,
+        // at most with `slideMotionS`); valves in a chain with `valveTimeS`
         if (!modal)
         {
             const double extraNote = chainRun ? chainRun->extra(t) : st.extra[active];
@@ -503,7 +508,7 @@ void simulate(const BrassPerformance& s, const BrassStroke& a, const BrassContro
         }
         const double beforeTube = modal ? core->previous() : loop->previous();
         const double throughTube = modal ? core->passThrough() : loop->passThrough();
-        // der Mund: ohne Growl der Druck der Lunge, mit Growl der Raum hinter dem zweiten Ventil
+        // the mouth: without growl the pressure of the lungs, with growl the cavity behind the second valve
         double source = pressure;
         if (kn.growl)
         {
@@ -515,13 +520,15 @@ void simulate(const BrassPerformance& s, const BrassStroke& a, const BrassContro
             pMouth += dt * ug / mouthC;
         }
         else if (growlAnywhere)
-            pMouth = pressure;  // BW2 a: setzt der Growl an einer spaeteren Note ein, beginnt der Mundraum beim Blasdruck
-        // Lippe offen, Fluss nach Bernoulli, im selben Takt mit dem Rohr (und dem Vokaltrakt) geloest:
+            pMouth = pressure;  // BW2 a: if the growl sets in at a later note, the mouth cavity starts at the blowing
+                                // pressure
+        // Lip open, flow after Bernoulli, solved in the same tick together with the tube (and the vocal tract):
         // U = k·sgn(X − D·U)·√|X − D·U|
         const double h = std::max(0.0, withTransverse ? restGap(s, fL) + y + y2 : restGap(s, fL) + y);
         double kA = s.lipWidthM * h * std::sqrt(2.0 / air.density);
-        // AT2-3 a: die Turbulenz des Strahls im Kessel als Drucksprung ε · ½ρU² · ξ (U ueber 10 ms geglaettet: die Wirbel
-        // laufen nach dem Schliessen nach), als Fluss Δp / d neben dem Fluss am Spalt in die Bohrung (Messbericht S279 §3f)
+        // AT2-3 a: the turbulence of the jet in the cup as a pressure jump ε · ½ρU² · ξ (U smoothed over 10 ms: the
+        // vortices keep running after the closing), as a flow Δp / d beside the flow at the gap into the bore
+        // (measurement report S279 §3f)
         double uNoise = 0.0;
         if (jet && throughTube > 0.0)
         {
@@ -545,19 +552,19 @@ void simulate(const BrassPerformance& s, const BrassStroke& a, const BrassContro
             else
                 u = -0.5 * (-a2 * d + std::sqrt(a2 * a2 * d * d - 4.0 * a2 * x));
         }
-        if (jet && h > 1e-7 && u > 0.0) jet->setVelocity(u / (s.lipWidthM * h));  // die Strahlgeschwindigkeit
-        const double dp = x - d * u;  // Druck ueber der Lippe
+        if (jet && h > 1e-7 && u > 0.0) jet->setVelocity(u / (s.lipWidthM * h));  // the jet velocity
+        const double dp = x - d * u;  // pressure across the lip
         const double pLip = beforeTube + throughTube * u;
         if (withVowel) vowel.after(u);
         if (kn.growl) pMouth -= dt * u / mouthC;
-        // die Lippe nach aussen schlagend
+        // the outward-striking lip
         const double mu = withMassLaw ? lipMass(s, fL) : s.lipMassPerArea;
         v += dt * (dp / mu - wL / s.lipQFactor * v - wL * wL * y);
         y += dt * v;
         if (withTransverse)
         {
             const double w2 = wL * s.lipTransverseRatio;
-            // 34m-10g-2e (LQ1 a): a2 als Gesetz ueber der Lippenfrequenz; ohne Gesetz kein Schritt anders
+            // 34m-10g-2e (LQ1 a): a2 as a law over the lip frequency; without a law no step differs
             const double a2 = s.lipTransverseAtHz > 0.0 ? transverseStrength(s, fL) : s.lipTransverseStrength;
             v2 += dt * (-a2 * dp / mu - w2 / s.lipTransverseQFactor * v2 - w2 * w2 * y2);
             y2 += dt * v2;
@@ -595,8 +602,8 @@ void simulate(const BrassPerformance& s, const BrassStroke& a, const BrassContro
     const auto fade = std::min<std::int64_t>(frames, std::max<std::int64_t>(1, std::llround(kFadeOutS * fs)));
     for (std::int64_t k = 0; k < frames; ++k)
     {
-        // BD3 a: 1 ausser unter der Dynamik; SB1-1 a: ueber die Zeit, wenn ein laufender Schub den Rest aendert
-        // 34m-10h-1: in einer Kette je Glied, ueber den Wechsel wie der Blasdruck
+        // BD3 a: 1 except below the dynamics; SB1-1 a: over time, if a running thrust changes the remainder
+        // 34m-10h-1: per link in a chain, across the change like the blowing pressure
         const double level = chainRun                           ? chainLevel[static_cast<std::size_t>(k)]
                              : a.levelContour.points.empty() ? a.level
                                                              : laneValue(a.levelContour, k, a.level);
@@ -611,7 +618,7 @@ void simulate(const BrassPerformance& s, const BrassStroke& a, const BrassContro
 
 double openingAt(const BrassPerformance& s, int note, double expression)
 {
-    // LR16 a (neu): wie `lippeAn` zwischen pp, mf, ff; 0 (Lippe in Ruhe), solange die drei Kurven nicht gestimmt sind
+    // LR16 a (new): like `lipAt` between pp, mf, ff; 0 (lip at rest) as long as the three curves are not tuned
     if (s.openingPerNote.points.empty() || s.openingPerNoteSoft.points.empty() || s.openingPerNoteLoud.points.empty()) return 0.0;
     const double soft = lin(s.openingPerNoteSoft, note), center = lin(s.openingPerNote, note), loud = lin(s.openingPerNoteLoud, note);
     const double e = std::clamp(expression, 0.0, 1.0);
@@ -627,10 +634,10 @@ bool withRandom(const BrassPerformance& s)
 namespace
 {
 
-/// 34m-10f-1: ln Q bei ln f aus den Punkten einer Staerke (siehe `flussBeiHz`); NaN ohne Punkt.
+/// 34m-10f-1: ln Q at ln f from the points of one strength (see `flowAtHz`); NaN without a point.
 double lnFlowPerStrength(const std::vector<FlowPoint>& points, double FlowPoint::* q, double lnF)
 {
-    std::vector<std::pair<double, double>> p;  // (ln f, ln Q), aufsteigend
+    std::vector<std::pair<double, double>> p;  // (ln f, ln Q), ascending
     for (const FlowPoint& x : points)
         if (x.hz > 0.0 && x.*q > 0.0) p.emplace_back(std::log(x.hz), std::log(x.*q));
     if (p.empty()) return std::numeric_limits<double>::quiet_NaN();
@@ -647,7 +654,7 @@ double lnFlowPerStrength(const std::vector<FlowPoint>& points, double FlowPoint:
             }
         return p.back().second;
     }
-    // ausserhalb: vom naechsten Punkt aus mit der Neigung der Ausgleichsgeraden ueber alle Punkte
+    // outside: from the nearest point on with the slope of the least-squares line over all points
     double mx = 0.0, my = 0.0;
     for (const auto& [x, y] : p) mx += x, my += y;
     mx /= static_cast<double>(p.size());
@@ -687,7 +694,8 @@ double flowLs(const BrassPerformance& s, int note, double strength)
 
 namespace
 {
-/// SB1-1 a (S284), XB1 a (S296): die Stufe mit dem Faktor der Spuren — Stufe + 40 · lg Faktor, hoechstens 0 dB (ff)
+/// SB1-1 a (S284), XB1 a (S296): the velocity level with the factor of the lanes — level + 40 · lg factor, at most 0 dB
+/// (ff)
 double thrustLevel(double velocityLevelDb, double factor)
 {
     return std::min(0.0, velocityLevelDb + 40.0 * std::log10(std::clamp(factor, 1e-4, kBreathFactorMax)));
@@ -700,12 +708,13 @@ double levelDbAt(const BrassPerformance& s, int note, double velocityLevelDb, do
     const double f = std::clamp(factor, 0.0, 1.0);
     const bool tuned = static_cast<int>(s.strengthPerLevel.size()) == dynamics::kLevels &&
                           std::none_of(s.strengthPerLevel.begin(), s.strengthPerLevel.end(), [](const Curve& k) { return k.points.empty(); });
-    // SB1-1 a (S284), XB1 a (S296): der Faktor wirkt auf der Stufe
+    // SB1-1 a (S284), XB1 a (S296): the factor acts on the velocity level
     if (factor > 1.0 || (tuned && f != 1.0)) return levelDbAt(s, n, thrustLevel(velocityLevelDb, factor), 1.0);
     if (!tuned) return velocityLevelDb + 40.0 * std::log10(std::max(f, 1e-6));
     const dynamics::AtLevel an = levelAt(s, n, velocityLevelDb);
     const double e = an.strength * f;
-    // die Stuetzstellen (Staerke, dB) wie `dynamik::anStufe`: (1, 0), je Stufe ueber der Dynamik, zuletzt (0, −Dynamik)
+    // the sample points (strength, dB) like `dynamics::atLevel`: (1, 0), each velocity level above the dynamics,
+    // finally (0, −dynamics)
     const bool withDynamics = !s.dynamicsDb.points.empty();
     const double dyn = withDynamics ? std::max(0.0, valueAtNote(s.dynamicsDb, n, Scale::Linear)) : 0.0;
     std::vector<std::pair<double, double>> points{{1.0, 0.0}};
@@ -725,14 +734,14 @@ double levelDbAt(const BrassPerformance& s, int note, double velocityLevelDb, do
             db = eA > eB ? dbB + (e - eB) / (eA - eB) * (dbA - dbB) : dbB;
             break;
         }
-    // unter der Dynamik der Rest als Pegel (BD3 a)
+    // below the dynamics the remainder as a level (BD3 a)
     return db + 20.0 * std::log10(std::max(an.level, 1e-12));
 }
 
 double flowStrengthAtLevel(const BrassPerformance& s, int note, double levelDb)
 {
     if (s.dynamicsTable.empty()) return -1.0;
-    // die Tafel an der Taste: linear zwischen zwei Tasten, ausserhalb die naechste
+    // the table at the key: linear between two keys, outside the nearest one
     std::vector<DynamicsPoint> t = s.dynamicsTable;
     std::sort(t.begin(), t.end(), [](const DynamicsPoint& a, const DynamicsPoint& b) { return a.note < b.note; });
     DynamicsPoint d = t.front();
@@ -850,7 +859,7 @@ dynamics::AtLevel levelAt(const BrassPerformance& s, int note, double velocityLe
 
 dynamics::AtLevel levelWithFactor(const BrassPerformance& s, int note, double velocityLevelDb, double factor)
 {
-    // XB1 a (S296): auch unter 1 auf der Stufe in dB (bis S295 dort die Staerke mal dem Faktor, AT3-2 a)
+    // XB1 a (S296): below 1 too on the velocity level in dB (until S295 the strength times the factor there, AT3-2 a)
     return dynamics::atLevelWithFactor(s.strengthPerLevel, s.dynamicsDb, std::clamp(note, s.noteMin, s.noteMax), velocityLevelDb,
                                      std::clamp(factor, 0.0, kBreathFactorMax));
 }
@@ -865,8 +874,8 @@ double handTimeS(const BrassPerformance& s, double changeM)
 namespace
 {
 
-/// 34m-10h-2: aus der Bindung je Glied Stoss und Glissando; ein *Slide* am Zug setzt Lage und Lippe des Glieds (Kopf von
-/// `Blech.hpp`).
+/// 34m-10h-2: impulse and glissando per link from the slur; a *Slide* on the slide sets placement and lip of the link
+/// (header of `Brass.hpp`).
 void slurMembers(const BrassPerformance& s, const BrassStroke& a, BrassController& st)
 {
     const bool tension = s.resonator == Resonator::Loop && s.slideMaxM > 0.0;
@@ -874,7 +883,7 @@ void slurMembers(const BrassPerformance& s, const BrassStroke& a, BrassControlle
     const bool je = a.perLink.size() == a.chain.size();
     st.changes.assign(a.chain.size(), LinkChange{});
     st.changes.front().lipNote = a.chain.front().note;
-    int partial = partialAt(s, a.chain.front().note);  // auf dem das laufende Glied klingt
+    int partial = partialAt(s, a.chain.front().note);  // on which the running link sounds
     for (std::size_t k = 1; k < a.chain.size(); ++k)
     {
         const ChainLink &g = a.chain[k], &before = a.chain[k - 1];
@@ -912,7 +921,7 @@ void slurMembers(const BrassPerformance& s, const BrassStroke& a, BrassControlle
 BrassController controllerFrom(const BrassPerformance& s, const BrassStroke& a)
 {
     BrassController st;
-    const bool je = a.perLink.size() == a.chain.size();  // 34m-10h-1: jedes Glied mit seiner Staerke
+    const bool je = a.perLink.size() == a.chain.size();  // 34m-10h-1: each link with its strength
     for (std::size_t i = 0; i < a.chain.size(); ++i)
     {
         const int n = std::clamp(a.chain[i].note, s.noteMin, s.noteMax);
@@ -1075,4 +1084,4 @@ void sanitizeBrassPerformance(BrassPerformance& s)
     s.modalPole = std::clamp(s.modalPole, 1, 256);
 }
 
-}  // namespace lumi::kern::blech
+}  // namespace lumi::core_models::brass

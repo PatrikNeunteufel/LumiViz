@@ -1,50 +1,50 @@
 /**
- * @file Wellenschleife.hpp
- * @brief Gemeinsam: die Schleife der Rechenfassung 2 fuer Blechblasinstrumente (Klasse 7, 34m-7a) — Mundstueck und
- *        Mundrohr als Eingangsglied vor dem Zylinder, im selben Takt mit der Lippe geloest; der Zylinder als
- *        Verzoegerung (Zug, Schmettern); der Rest der Bohrung als Reflexion und Abstrahlung fester Laenge, je zwei
- *        Saetze nach Zuglaenge bzw. Griff gemischt (LR20 a)
+ * @file WaveLoop.hpp
+ * @brief Common: the loop of algorithm version 2 for brass instruments (class 7, 34m-7a) — mouthpiece and
+ *        leadpipe as the input term in front of the cylinder, solved in the same sample with the lip; the cylinder as a
+ *        delay (slide, brassiness); the rest of the bore as reflection and radiation of fixed length, two
+ *        sets each, mixed by slide length or fingering (LR20 a)
  *
- * **Herleitung** (`docs/modellierung/lippe-rohr/2026-12-07_S250_herleitung.md` §2.1): das Eingangsglied ist ein
- * Zweitor mit der Kettenmatrix [p₁; U₁] = [[A, B], [C, D]]·[p₂; U₂] aus `gemeinsam/Rohr` — Tor 1 an der Lippe, Tor 2 am
- * Anfang des Zylinders mit der Wellenimpedanz Z_c, dort p₂ = p⁺ + p⁻, U₂ = (p⁺ − p⁻)/Z_c. Daraus (det = 1)
+ * **Derivation** (`docs/modellierung/lippe-rohr/2026-12-07_S250_herleitung.md` §2.1): the input term is a
+ * two-port with the chain matrix [p₁; U₁] = [[A, B], [C, D]]·[p₂; U₂] from `gemeinsam/Rohr` — port 1 at the lip, port 2
+ * at the start of the cylinder with the wave impedance Z_c, there p₂ = p⁺ + p⁻, U₂ = (p⁺ − p⁻)/Z_c. Hence (det = 1)
  *
- * - p⁺ = H_tu·U + H_rr·p⁻ mit H_tu = Z_c/(Z_c·C + D), H_rr = (D − Z_c·C)/(D + Z_c·C)
- * - p_Lippe = H_zz·U + H_zr·p⁻ mit H_zz = (Z_c·A + B)/(Z_c·C + D), H_zr = 2/(Z_c·C + D)
+ * - p⁺ = H_tu·U + H_rr·p⁻ with H_tu = Z_c/(Z_c·C + D), H_rr = (D − Z_c·C)/(D + Z_c·C)
+ * - p_lip = H_zz·U + H_zr·p⁻ with H_zz = (Z_c·A + B)/(Z_c·C + D), H_zr = 2/(Z_c·C + D)
  *
- * Die vier Antworten sind die des Glieds mit reflexionsfreiem Abschluss Z_c, also kurz; als FIR fester Laenge aus der
- * inversen FFT (512 Takte, §2.2: die Resonanz von Kessel und Engnis klingt gegen Z_c nur langsam ab). h_zz[0] ist der
- * **Durchgriff** des laufenden Flusses: der Druck an der Lippe ist p = `vorher()` + `durchgriff()`·U, die Lippe loest
- * ihre Gleichung im selben Takt (dieselbe Schnittstelle wie `RohrKern` und `ModalKern`).
+ * The four responses are those of the term with the reflection-free termination Z_c, hence short; as FIR of fixed
+ * length from the inverse FFT (512 samples, §2.2: the resonance of cup and throat decays only slowly against Z_c).
+ * h_zz[0] is the **pass-through** of the current flow: the pressure at the lip is p = `previous()` + `passThrough()`·U,
+ * the lip solves its equation in the same sample (the same interface as `TubeCore` and `ModalCore`).
  *
- * **Je Takt n:** vorher = Σ_{k≥1} h_zz[k]·U[n−k] + Σ_{k≥0} h_zr[k]·p⁻[n−k]; die Lippe gibt U[n];
- * p⁺[n] = Σ h_tu[k]·U[n−k] + Σ h_rr[k]·p⁻[n−k] laeuft in den Zylinder (Geschwindigkeit c + β·p⁺/(ρc) wie in
- * `Rohrschleife`, β = 0 linear); am Ende des Zylinders Reflexion und Abstrahlung als FIR ueber die Geschichte am Ende;
- * die reflektierte Welle kommt nach L/c (gebrochen gelesen) als p⁻ am Eingang an.
+ * **Per sample n:** before = Σ_{k≥1} h_zz[k]·U[n−k] + Σ_{k≥0} h_zr[k]·p⁻[n−k]; the lip gives U[n];
+ * p⁺[n] = Σ h_tu[k]·U[n−k] + Σ h_rr[k]·p⁻[n−k] runs into the cylinder (velocity c + β·p⁺/(ρc) as in
+ * `Rohrschleife`, β = 0 linear); at the end of the cylinder reflection and radiation as FIR over the history at the end;
+ * the reflected wave arrives at the input as p⁻ after L/c (read fractionally).
  *
- * **Laufstrecke im Zylinder (Rechenfassung 3, SS1 a, S277; Herleitung
- * `docs/modellierung/lippe-rohr/2026-12-14_S275_herleitung_ff_periodisch.md` §3, Weg C):** die verlustfreie Ausbreitung
- * mit amplitudenabhaengiger Laufzeit ist die Burgers-Gleichung; ihre Loesung mit Stoessen (Entropieloesung,
- * Flaechenregel: der Stoss laeuft mit dem Mittel der Geschwindigkeiten vor und hinter ihm, Hamilton & Blackstock
- * Gl. 4.162) ist die **obere konkave Huelle** der Punkte (j, Φ_j − j²/2), Φ_j = Σ s, s_j = −L_j/c_j·f_s (Bec & Khanin
- * 2007 §3.1.3): je Takt kommt ein Punkt hinten an, Punkte darunter fallen weg. Eine Kante zwischen Nachbarn ist eine
- * Welle (Ankunft = −Steigung, Wert = Mittel der beiden), eine Kante ueber eine Luecke ein Stoss (Zeit = −Steigung, Sprung
- * = Differenz der Enden). Das Mittel an der Kante daempft im linearen Fall je Umlauf bis cos²(πf/f_s) (an der Trompete
- * 0,93 dB gegen die lineare Analyse, S277); ein Linienzug durch die Charakteristiken der Eckpunkte waere dort genau, setzt
- * aber auf der diskreten Huelle den Stoss an den Fuss der Front zurueck (Gegenprobe S277: 39 Faelle ueber −40 dB am
- * Waechter 34m-K1). Der Linienzug am Ende wird **bandbegrenzt** abgetastet: jeder Sprung als BLEP, jeder Knick, an
- * dem ein Stueck kuerzer als ein halber Takt ist (eine zusammengeschobene Front), als BLAMP (Kaiser-Sinc ±16 Takte,
- * 70 dB, Durchlass bis 0,365 · Rate; Stilson & Smith 1996, Esqueda u. a. 2016); der Vorgriff von 24 Takten liegt in der
- * Laufzeit des Zylinders. Bis Rechenfassung 2 setzte eine ueberholende Ankunft den Stoss an den Fuss der Front und wurde
- * am Takt abgetastet (Faltung und eine zweite Schwingung im ff, Befund K1).
+ * **Propagation stretch in the cylinder (algorithm version 3, SS1 a, S277; derivation
+ * `docs/modellierung/lippe-rohr/2026-12-14_S275_herleitung_ff_periodisch.md` §3, path C):** lossless propagation
+ * with amplitude-dependent travel time is the Burgers equation; its solution with shocks (entropy solution,
+ * equal-area rule: the shock travels with the mean of the velocities ahead of and behind it, Hamilton & Blackstock
+ * Eq. 4.162) is the **upper concave hull** of the points (j, Φ_j − j²/2), Φ_j = Σ s, s_j = −L_j/c_j·f_s (Bec & Khanin
+ * 2007 §3.1.3): one point is added at the back per sample, points below it are dropped. An edge between neighbors is a
+ * wave (arrival = −slope, value = mean of the two), an edge across a gap is a shock (time = −slope, jump
+ * = difference of the ends). In the linear case the mean at the edge damps by up to cos²(πf/f_s) per round trip (on the
+ * trumpet 0.93 dB against the linear analysis, S277); a polyline through the characteristics of the corner points would
+ * be exact there, but on the discrete hull it sets the shock back to the foot of the front (cross-check S277: 39 cases
+ * above −40 dB at guard 34m-K1). The polyline at the end is sampled **band-limited**: every jump as BLEP, every kink at
+ * which a segment is shorter than half a sample (a compressed front) as BLAMP (Kaiser sinc ±16 samples,
+ * 70 dB, passband up to 0.365 · rate; Stilson & Smith 1996, Esqueda et al. 2016); the look-ahead of 24 samples lies
+ * within the travel time of the cylinder. Until algorithm version 2 an overtaking arrival put the shock at the foot of
+ * the front and was sampled at the sample instant (aliasing and a second oscillation at ff, finding K1).
  *
- * **Abstrahlung** nach LR26 a (Patrik S269): der Druck in 1 m aus der Leistung ueber alle Richtungen (`abstrahlFaktor`).
+ * **Radiation** after LR26 a (Patrik S269): the pressure at 1 m from the power over all directions (`radiationFactor`).
  *
- * **Mischung** (§2.2 Punkt 3, §9.6): die Verluste des Zylinders folgen dem Zug. Zwei Saetze (Zug zu / ganz, Griff
- * offen / alle Ventile) werden linear gemischt — die Mischung der Impulsantworten ist die Impulsantwort der gemischten
- * Uebertragung (wie `Rohrschleife::setzeZweitFilter`).
+ * **Mixing** (§2.2 item 3, §9.6): the losses of the cylinder follow the slide. Two sets (slide closed / fully out,
+ * fingering open / all valves) are mixed linearly — the mix of the impulse responses is the impulse response of the mixed
+ * transfer (like `Rohrschleife::setzeZweitFilter`).
  *
- * Reines C++ ohne Qt, deterministisch.
+ * Pure C++ without Qt, deterministic.
  */
 #pragma once
 
@@ -59,108 +59,108 @@
 namespace lumi::core_models
 {
 
-/// Eine Bohrung, geteilt fuer die Schleife: Eingangsglied (Lippe bis Anfang des Zylinders), Zylinder, Rest.
+/// A bore, divided for the loop: input term (lip to start of the cylinder), cylinder, rest.
 struct SplitBore
 {
     Bore input;
     double cylinderRadiusM = 0.006;
-    double cylinderLengthM = 0.5;  ///< ohne Zug und Ventile
+    double cylinderLengthM = 0.5;  ///< without slide and valves
     Bore rest;
     std::string origin;
 };
 
-/// Die ganze Bohrung (fuer die genaue Eingangsimpedanz), der Zylinder um `zusatzM` verlaengert.
+/// The whole bore (for the exact input impedance), the cylinder lengthened by `extraM`.
 [[nodiscard]] Bore wholeBore(const SplitBore& g, double extraM = 0.0);
 
-/// Das Eingangsglied als vier FIR.
+/// The input term as four FIR.
 struct InputTerm
 {
-    std::vector<double> zz;  ///< Druck an der Lippe je Fluss der Lippe (zz[0] = Durchgriff)
-    std::vector<double> zr;  ///< Druck an der Lippe je p⁻ am Anfang des Zylinders
-    std::vector<double> tu;  ///< p⁺ je Fluss der Lippe
-    std::vector<double> rr;  ///< p⁺ je p⁻ (Reflexion des Glieds von hinten)
+    std::vector<double> zz;  ///< pressure at the lip per flow of the lip (zz[0] = pass-through)
+    std::vector<double> zr;  ///< pressure at the lip per p⁻ at the start of the cylinder
+    std::vector<double> tu;  ///< p⁺ per flow of the lip
+    std::vector<double> rr;  ///< p⁺ per p⁻ (reflection of the term from behind)
     double cylinderZc = 0.0;
 };
 
-/// Das Eingangsglied aus der Bohrung `eingang` vor einem Zylinder mit Radius `zylinderRadiusM`, `takte` lang.
+/// The input term from the bore `input` in front of a cylinder with radius `cylinderRadiusM`, `taps` long.
 [[nodiscard]] InputTerm inputTerm(const Bore& input, double cylinderRadiusM, int rate, std::size_t taps = 512,
                                           const Air& air = {});
 
-/// Die Eingangsimpedanz, die die Lippe an der Schleife sieht, im Frequenzbereich an den abgetasteten Filtern:
-/// Z = H_zz + H_zr·G·H_tu/(1 − H_rr·G), G = R(ω)·e^(−2iωL/c), R gemischt (1 − w)·R_a + w·R_b (§2.2). `b` darf leer sein.
+/// The input impedance that the lip sees at the loop, in the frequency domain at the sampled filters:
+/// Z = H_zz + H_zr·G·H_tu/(1 − H_rr·G), G = R(ω)·e^(−2iωL/c), R mixed (1 − w)·R_a + w·R_b (§2.2). `b` may be empty.
 [[nodiscard]] Complex loopImpedance(const InputTerm& term, const LoopFilter& a, const LoopFilter& b, double w,
                                         double cylinderLengthM, double hz, int rate, const Air& air = {});
 
-/// Die Antwort eines FIR bei f.
+/// The response of an FIR at f.
 [[nodiscard]] Complex firResponse(const std::vector<double>& h, double hz, int rate);
 
-/// Die Schleife im Zeitbereich.
+/// The loop in the time domain.
 class WaveLoop
 {
 public:
     WaveLoop(InputTerm term, LoopFilter filterSet, double cylinderLengthM, int rate, const Air& air = {});
 
-    /// Der zweite Satz (vor dem ersten Takt), zwischen denen `setzeMischung` linear mischt (Zug, Ventile).
+    /// The second set (before the first sample), between which and the first `setMix` mixes linearly (slide, valves).
     void setSecondSet(LoopFilter second);
-    /// Zwei Saetze bei geschlossener Hand am Daempfer (Wah-Wah, vor dem ersten Takt): zum ersten bzw. zweiten Satz.
-    /// Gemischt wird bilinear: (1 − h)·[(1 − w)·A + w·B] + h·[(1 − w)·C + w·D].
+    /// Two sets with the hand closed on the mute (wah-wah, before the first sample): for the first and the second set.
+    /// Mixing is bilinear: (1 − h)·[(1 − w)·A + w·B] + h·[(1 − w)·C + w·D].
     void setHandSets(LoopFilter zuA, LoopFilter zuB);
-    /// w: 0 = der erste Satz, 1 = der zweite.
+    /// w: 0 = the first set, 1 = the second.
     void setMix(double w) { m_mix = w; }
-    /// h: 0 = Hand offen, 1 = Hand zu.
+    /// h: 0 = hand open, 1 = hand closed.
     void setHand(double h) { m_hand = h; }
-    /// Die Laenge des Zylinders ab dem naechsten Takt (Zug, Ventile).
+    /// The length of the cylinder from the next sample on (slide, valves).
     void setCylinderLength(double lengthM);
-    /// Das Schmettern nach LR12 a: die Welle laeuft hin mit c + β·(p⁺ − p⁺₀)/(ρc), p⁺₀ der Gleichanteil (Tiefpass erster
-    /// Ordnung `eckHz`; Herleitung S250 §7.1 — der Gleichanteil des mittleren Flusses verschob sonst den Ton). β = 0 linear
-    /// (Vorgabe).
+    /// The brassiness after LR12 a: the wave travels forward with c + β·(p⁺ − p⁺₀)/(ρc), p⁺₀ the DC component (first-order
+    /// low-pass `cornerHz`; derivation S250 §7.1 — otherwise the DC component of the mean flow shifted the tone). β = 0
+    /// linear (default).
     void setNonlinear(double beta, double cornerHz = 2.0);
 
-    /// Der Druck an der Lippe aus der Vergangenheit (ohne den Fluss dieses Takts).
+    /// The pressure at the lip from the past (without the flow of this sample).
     [[nodiscard]] double previous() const { return m_before; }
-    /// So viel Druck je m³/s Fluss in diesem Takt.
+    /// This much pressure per m³/s of flow in this sample.
     [[nodiscard]] double passThrough() const { return m_term.zz.empty() ? 0.0 : m_term.zz.front(); }
-    /// Den Fluss dieses Takts eintragen und einen Takt weiter; liefert den abgestrahlten Druck dieses Takts.
+    /// Enter the flow of this sample and advance by one sample; returns the radiated pressure of this sample.
     double after(double flow);
 
-    /// So viele Spruenge bzw. Knicke kamen zu spaet fuer ihren ganzen bandbegrenzten Beitrag (der Vorgriff reichte nicht;
-    /// 0 im Betrieb, fuer Tests).
+    /// This many jumps or kinks came too late for their whole band-limited contribution (the look-ahead was not enough;
+    /// 0 in operation, for tests).
     [[nodiscard]] std::size_t discarded() const { return m_discarded; }
-    /// So viele Stoesse hat die Laufstrecke bisher ausgegeben (fuer Tests).
+    /// This many shocks the propagation stretch has output so far (for tests).
     [[nodiscard]] std::size_t shocks() const { return m_shocks; }
 
 private:
     void prepare();
 
-    /// Rechenfassung 3: ein Punkt der konkaven Huelle (Takt, p⁺, Φ bis zum Takt).
+    /// Algorithm version 3: a point of the concave hull (sample, p⁺, Φ up to the sample).
     struct Node
     {
         std::int64_t j;
         double p, phi;
     };
     [[nodiscard]] static double slope(const Node& a, const Node& b);
-    /// Den Wert p⁺ am Ende zum Takt n (die Kanten der Huelle bis zum Vorgriff abgearbeitet, bandbegrenzt).
+    /// The value p⁺ at the end at sample n (the edges of the hull processed up to the look-ahead, band-limited).
     [[nodiscard]] double atEndTo(std::int64_t n);
-    /// Der Stuetzpunkt (t, v) des Linienzugs am Ende: ganze Takte bis t linear fuellen, steile Knicke bandbegrenzt.
+    /// The control point (t, v) of the polyline at the end: fill whole samples up to t linearly, steep kinks band-limited.
     void addNode(double t, double v, std::int64_t n);
     void blep(double t, double jump, std::int64_t n);
     void blamp(double t, double kink, std::int64_t n);
 
     void updateEndQuantity();
-    /// 34m-7c: Reflexion und Abstrahlung am Ende aus der Geschichte `h`, nach Zug und Hand gemischt (linear, dasselbe
-    /// Modell auf jedem Weg). Der Zug in Bewegung (Mischung anders als im Takt davor): die Ausgaenge der Saetze gemischt
-    /// wie bis S269, bis zu vier Skalarprodukte je Art. Der Zug in Ruhe: die Saetze einmal nach dem Zug gemischt; bewegt
-    /// sich die Hand, zwei Skalarprodukte je Art und die Ausgaenge gemischt, steht auch sie, die Filter einmal nach der Hand
-    /// gemischt und ein Skalarprodukt je Art.
+    /// 34m-7c: reflection and radiation at the end from the history `h`, mixed by slide and hand (linear, the same
+    /// model on every path). Slide in motion (mix different from the previous sample): the outputs of the sets mixed
+    /// as until S269, up to four dot products per kind. Slide at rest: the sets mixed once by the slide; if
+    /// the hand moves, two dot products per kind and the outputs mixed; if it is at rest too, the filters mixed once by
+    /// the hand and one dot product per kind.
     void reflectionAndRadiation(const double* h, double& refl, double& radiated);
-    /// Die Saetze nach dem Zug gemischt (`m_offen`, `m_zu`), neu nur fuer ein neues w.
+    /// The sets mixed by the slide (`m_open`, `m_zu`), renewed only for a new w.
     void afterSlide(double w);
     static void mixSet(const LoopFilter& a, const LoopFilter& b, double x, LoopFilter& out);
 
-    LoopFilter m_open, m_zu;  ///< nach dem Zug gemischt: Hand offen, Hand zu
-    LoopFilter m_mixed;     ///< dazu nach der Hand
-    double m_slideFor = -1.0, m_handFor = -1.0;    ///< wofuer `m_offen` / `m_zu` und `m_gemischt` gelten
-    double m_lastW = -1.0, m_lastHand = -1.0;  ///< Mischung und Hand im Takt davor
+    LoopFilter m_open, m_zu;  ///< mixed by the slide: hand open, hand closed
+    LoopFilter m_mixed;     ///< additionally by the hand
+    double m_slideFor = -1.0, m_handFor = -1.0;    ///< what `m_open` / `m_zu` and `m_mixed` are valid for
+    double m_lastW = -1.0, m_lastHand = -1.0;  ///< mix and hand in the previous sample
 
     InputTerm m_term;
     LoopFilter m_a;
@@ -183,18 +183,19 @@ private:
     History m_flow;
     History m_returnAtInput;
     History m_atEnd;
-    // Rechenfassung 3: die Laufstrecke als konkave Huelle mit bandbegrenzter Ausgabe
+    // Algorithm version 3: the propagation stretch as a concave hull with band-limited output
     std::deque<Node> m_envelope;
-    std::vector<double> m_out;  // Ring: p⁺ am Ende je Takt (Linienzug und bandbegrenzte Beitraege)
-    std::int64_t m_n = 0;       // Takte in der Laufstrecke
+    std::vector<double> m_out;  // Ring: p⁺ at the end per sample (polyline and band-limited contributions)
+    std::int64_t m_n = 0;       // Samples in the propagation stretch
     double m_endPhi = 0.0, m_lastS = 0.0;
     bool m_hasLast = false;
-    double m_tS = 0.0, m_vS = 0.0, m_previousSlope = 0.0, m_previousDuration = 1.0;  // letzter Stuetzpunkt, Steigung und Dauer davor
+    double m_tS = 0.0, m_vS = 0.0, m_previousSlope = 0.0, m_previousDuration = 1.0;  // last control point, slope and duration
+                                                                                     // before it
     bool m_hasNode = false;
-    std::int64_t m_fillIndex = 0;  // der erste noch nicht gefuellte Takt
+    std::int64_t m_fillIndex = 0;  // the first sample not yet filled
     std::size_t m_discarded = 0, m_shocks = 0;
     std::vector<double> m_returnRing;  // Ring: Reflexion am Ende, je Takt
     std::size_t m_pos = 0;
 };
 
-}  // namespace lumi::kern
+}  // namespace lumi::core_models

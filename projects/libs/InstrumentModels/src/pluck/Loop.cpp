@@ -1,6 +1,6 @@
 /**
- * @file Schleife.cpp
- * @brief Die Saitenschleife des Kerns `pluckedString` Rechenfassung 2 (34k-7d-4 (a)) — siehe Kopf
+ * @file Loop.cpp
+ * @brief The string loop of the core `pluckedString` algorithm version 2 (34k-7d-4 (a)) — see header
  */
 #include "InstrumentModels/pluck/Loop.hpp"
 
@@ -26,30 +26,32 @@ using cplx = std::complex<double>;
 constexpr double kPi = std::numbers::pi;
 constexpr cplx kI{0.0, 1.0};
 
-/// ∫₀ᴸ y₀(x) e^(−i κ x) dx fuer das Dreieck y₀ (Spitze d bei a, null an beiden Enden), geschlossen.
+/// ∫₀ᴸ y₀(x) e^(−i κ x) dx for the triangle y₀ (peak d at a, zero at both ends), in closed form.
 cplx triangleIntegral(cplx kappa, double a, double L, double d)
 {
     const cplx Ea = std::exp(-kI * kappa * a), EL = std::exp(-kI * kappa * L);
     return d * (Ea - 1.0) / (a * kappa * kappa) - d * (EL - Ea) / ((L - a) * kappa * kappa);
 }
 
-/// Die Impedanz der Saite am Steg im Takt: fest √(T μ), die der langen Wellen ohne Steife.
+/// The impedance of the string at the bridge in the tick: fixed √(T μ), that of the long waves without stiffness.
 double impedanceAtSample(const roundtrip::StringValues& sa)
 {
     return std::sqrt(sa.tension * sa.mass);
 }
 
-/// Die Quelle g(ω) einer Saite (`quelle` des Bezugs, Geschwindigkeit als Kraftstoss); `filter` der Faktor des
-/// Quellfilters an diesem ω (Neigung je Stufe und Bandgrenze, kausal: `quellfilterKausal`, VL2 a, VL5 a).
+/// The source g(ω) of a string (`source` of the reference, velocity as a force impulse); `filter` the factor of the
+/// source filter at this ω (tilt per velocity level and band limit, causal: `causalSourceFilter`, VL2 a, VL5 a).
 ///
-/// ZT1 a (S225): die Kraft am Steg ist z (2 v⁺ − u) mit festem z (`impedanzImTakt`), die Quelle v⁺ ∝ f / (2 z(ω)). Mit
-/// z(ω) = T k / ω des Bezugs stand in der Kraft z / z(ω) — an steifen Saiten ueber 4 kHz bis +2 dB (Cembalo 36 +0,10 LU
-/// am Hoerort). Die Quelle nimmt darum den Anteil der Steife heraus: sie rechnet mit z(ω) · √(T′μ) / (T′ k_vf / ω). Der
-/// Verlust bleibt darin — er kuerzt sich mit dem in k (mit festem z allein blieb bei tiefen Frequenzen ein Anteil ∝ 1/ω).
+/// ZT1 a (S225): the force at the bridge is z (2 v⁺ − u) with fixed z (`impedanceAtSample`), the source v⁺ ∝ f / (2
+/// z(ω)). With z(ω) = T k / ω of the reference the force contained z / z(ω) — on stiff strings above 4 kHz up to +2 dB
+/// (harpsichord 36 +0.10 LU at the listening point). The source therefore takes out the share of the stiffness: it
+/// computes with z(ω) · √(T′μ) / (T′ k_vf / ω). The loss stays in — it cancels with the one in k (with fixed z alone a
+/// share ∝ 1/ω remained at low frequencies).
 ///
-/// ZI1 a (S225): die steife Saite ist am Steg gelenkig. Ihre Kraft am starren Steg ist f (1 + x) / (1 + 2 x) = f v_ph / v_g
-/// mit x = EI′ k² / T′ — die Quelle traegt diesen Faktor. Die Impedanz am Steg √(T μ) [(1 + x)^1,5 + i x^1,5] / (1 + 2 x)
-/// liegt nahe am festen √(T μ) (am Hoerort ≤ 0,006 LU; `proben/2026-11-29_S225_impedanz_steife_saite.txt`).
+/// ZI1 a (S225): the stiff string is hinged at the bridge. Its force at the rigid bridge is f (1 + x) / (1 + 2 x) = f
+/// v_ph / v_g with x = EI′ k² / T′ — the source carries this factor. The impedance at the bridge √(T μ) [(1 + x)^1.5 +
+/// i x^1.5] / (1 + 2 x) lies close to the fixed √(T μ) (at the listening point ≤ 0.006 LU;
+/// `proben/2026-11-29_S225_impedanz_steife_saite.txt`).
 cplx sourceAt(const roundtrip::StringValues& sa, double L, const PluckSpec& z, cplx w, cplx filter, double R, double a,
                const roundtrip::CausalLossOnStraightLine& loss, const roundtrip::CausallyFitted& fitted)
 {
@@ -58,9 +60,9 @@ cplx sourceAt(const roundtrip::StringValues& sa, double L, const PluckSpec& z, c
     const double T = sa.tension, m = sa.mass, xp = z.place, d = z.displacement;
     if (z.endTempo > 0.0)
     {
-        // 34k-8d-3 (ZG8 a): die Schnelle des Saitenendes (Hammer-on, Tapping), v_Ende e^(−i k L). Die Kraft am Steg traegt mit
-        // festem z (ZT1 a) und gelenkig steif (ZI1 a) wie die Kraftquellen oben z_r / z_lang mit dem verlustfreien z: der Faktor
-        // z_vf (1 + x)² / ((1 + 2 x) z_lang)
+        // 34k-8d-3 (ZG8 a): the velocity of the string end (hammer-on, tapping), v_end e^(−i k L). With fixed z (ZT1 a) and
+        // hinged stiffness (ZI1 a) the force at the bridge carries, like the force sources above, z_r / z_long with the
+        // lossless z: the factor z_vf (1 + x)² / ((1 + 2 x) z_long)
         const double tau = z.endHeight / z.endTempo;
         const cplx x = wl.stiffness;
         const cplx v = -z.endHeight * (1.0 - std::exp(-kI * w * tau)) / (kI * w * tau) * filter;
@@ -68,11 +70,11 @@ cplx sourceAt(const roundtrip::StringValues& sa, double L, const PluckSpec& z, c
     }
     if (z.partial >= 2)
     {
-        // 34k-8d-2 (ZG5 a): das Flageolett — die n Bilder derselben Kraftstufe, dazu die Kuppe als Tiefpass (mit der
-        // Fingerbreite ein Gauss). Ein Bild an x_m = x_p + 2 L m / n (auf 0 … 2 L gefaltet) traegt am starren Sattel,
-        // gespiegelt oder nicht, (e^(−i k x_m) − e^(−i k (2 L − x_m))) / n (`flageolettBilder`): die Phasen als Reihe mit dem
-        // Schritt e^(−i k 2 L / n), beim Falten mal e^(2 i k L) = Schritt^(−n). Ein Flageolett gibt es nur am Saitensatz, nie
-        // mit Lautenzug
+        // 34k-8d-2 (ZG5 a): the flageolet — the n images of the same force step, plus the fingertip as a low-pass
+        // (together with the finger width one Gaussian). An image at x_m = x_p + 2 L m / n (folded to 0 … 2 L)
+        // contributes at the rigid nut, mirrored or not, (e^(−i k x_m) − e^(−i k (2 L − x_m))) / n (`flageoletImages`):
+        // the phases as a series with the step e^(−i k 2 L / n), when folding times e^(2 i k L) = step^(−n). A
+        // flageolet exists only with a string set, never with a buff stop
         const cplx arg2 = w * w * (z.width * z.width + z.fingertipWidth * z.fingertipWidth) / (T / m);
         const cplx fb = -(T * d * L / (xp * (L - xp))) / (kI * w) * std::exp(-arg2) * filter;
         const int n = z.partial;
@@ -101,20 +103,20 @@ cplx sourceAt(const roundtrip::StringValues& sa, double L, const PluckSpec& z, c
     const cplx arg = w * z.width / std::sqrt(T / m);
     const cplx wide = std::exp(-(arg * arg)) * filter;
     const cplx f = -(T * d * L / (xp * (L - xp))) / (kI * w) * wide;
-    const bool filz = R > 0.0;  // Lautenzug: die Spiegelung am Sattel
+    const bool filz = R > 0.0;  // buff stop: the reflection at the nut
     const cplx rho = filz ? nutAt(wl.k, wl.z0, R, a) : cplx(-1.0);
     cplx g = filz ? f / (2.0 * z0) * (std::exp(-kI * wl.k * xp) + rho * std::exp(-kI * wl.k * (2.0 * L - xp)))
                   : f / (2.0 * z0) * (std::exp(-kI * wl.k * xp) - std::exp(-kI * wl.k * (2.0 * L - xp)));
     if (z.tempo != 0.0)
     {
-        const cplx q = -m * (z.tempo / d) * wide;  // Kraftstoss je Laenge und Auslenkung: μ v₀(x) = q y₀(x)
+        const cplx q = -m * (z.tempo / d) * wide;  // force impulse per length and displacement: μ v₀(x) = q y₀(x)
         g += q / (2.0 * z0) *
              (triangleIntegral(wl.k, xp, L, d) + (filz ? rho : cplx(-1.0)) * std::exp(-2.0 * kI * wl.k * L) * triangleIntegral(-wl.k, xp, L, d));
     }
     return g;
 }
 
-/// Eine Mode im Takt, „genau fuer stueckweise lineare Kraft“ (`moden_diskret` „foh“ des Kandidaten S200).
+/// A mode in the tick, "exact for piecewise linear force" (`moden_diskret` "foh" of candidate S200).
 struct SampleMode
 {
     cplx pol, b0, b1;
@@ -155,7 +157,7 @@ double conductanceForDecay(double z0, double roundTrips, double seconds)
     const double target = -std::log(1000.0) / std::max(roundTrips * seconds, 1e-12);  // ∫₀¹ ln ρ dx
     const auto integral = [](double a) { return -((1.0 - a) * std::log(1.0 - a) + (1.0 + a) * std::log(1.0 + a)) / a; };
     double lo = 1e-12, hi = 0.999;
-    if (integral(hi) > target) return hi / z0;  // auch der staerkste Daempfer reicht nicht in der Zeit
+    if (integral(hi) > target) return hi / z0;  // even the strongest damper does not suffice in the time
     for (int i = 0; i < 200; ++i)
     {
         const double center = 0.5 * (lo + hi);
@@ -199,9 +201,9 @@ Wave waveAt(const roundtrip::StringValues& s, double length, cplx w)
 
 Wave waveAt(const roundtrip::StringValues& s, cplx w, const roundtrip::CausalLossOnStraightLine& v, const roundtrip::CausallyFitted& a)
 {
-    // VL7 a: der Verlust kausal — die verlustfreie Wellenzahl mit angepasstem Zug und Biegesteife, fortgesetzt auf die
-    // Gerade ω − i s₀, und Δk + i Im k als eine analytische Funktion dorthin fortgesetzt (`umlauf::kausalerVerlustAuf`;
-    // `wellen_kausal` des Bezugs). z₀ mit dem Zug der Saite.
+    // VL7 a: the causal loss — the lossless wavenumber with fitted tension and bending stiffness, continued to the
+    // line ω − i s₀, and Δk + i Im k continued there as one analytic function (`roundTrip::causalLossOn`;
+    // `wellen_kausal` of the reference). z₀ with the tension of the string.
     const double T = s.tension, m = s.mass, EI = s.bendingStiffness;
     const cplx kvf = roundtrip::wavenumberLossless(T * a.tensionFactor, m, EI * a.stiffnessFactor, w);
     const cplx k = kvf + v.at(w.real());
@@ -210,9 +212,10 @@ Wave waveAt(const roundtrip::StringValues& s, cplx w, const roundtrip::CausalLos
 
 std::shared_ptr<const std::vector<double>> causalSourceFilter(double tiltDb)
 {
-    // VL2 a, VL5 a: der Betrag 10^(p lb(max(f, 20 Hz) / 1 kHz) / 20) mal der Bandgrenze (1 bis kBandDurchlass, darueber mit
-    // einem halben Kosinus bis kBandSperre auf kBandBodenDb, darueber der Boden) auf kNeigungFein Werten der reellen Achse, das reelle Cepstrum
-    // gefaltet (kausal), h = IFFT(exp(FFT(gefaltet))) — wie `quellfilter` des Bezugs. Je p einmal gerechnet.
+    // VL2 a, VL5 a: the magnitude 10^(p lb(max(f, 20 Hz) / 1 kHz) / 20) times the band limit (1 up to kBandPass, above
+    // that with a half cosine until kBandStop to kBandFloorDb, above that the floor) on kTiltFine values of the real
+    // axis, the real cepstrum folded (causal), h = IFFT(exp(FFT(folded))) — like `quellfilter` of the reference.
+    // Computed once per p.
     static std::mutex lock;
     static std::map<double, std::shared_ptr<const std::vector<double>>> remembered;
     {
@@ -269,13 +272,13 @@ NutFilter nutFilterFor(const roundtrip::StringValues& sa, double R, double a)
 std::vector<double> sourceInTick(const roundtrip::StringValues& stringIndex, double length, const PluckSpec& pluck, std::size_t frames, double preRoll,
                                  double nutResistance, double nutDistance)
 {
-    // VL3 a: die FFT richtet sich nach der Quelle, nicht nach der Note — immer kQuelleLaenge Werte auf der Geraden
-    // ω − i s₀ mit s₀ · Dauer = 8 (wie der Bezug: 4 s · 2 1/s); genutzt wird nur die erste Haelfte. Was vor dem Loslassen
-    // liegt, faltet die FFT ans Ende (dort um e^(s₀ n) = e⁸ gehoben), was ueber das Ende reicht, um e⁻⁸ gedaempft auf den
-    // Anfang; beides bleibt so ausserhalb der genutzten Haelfte bzw. unter −70 dB. Bis S224 reichte die FFT ueber die Note
-    // (hoechstens 2¹⁸) mit s₀ = 2: an Noten ueber 5,4 s sprang die Kraft um 20–90 dB (`proben/2026-11-27_S224_vorlauf.txt`).
-    // g selbst ist kurz (zwei Stufen im Abstand 2 (L − x_p) / c, geglaettet), die Neigung (VL2 a, kausal) gibt ihm einen
-    // Auslaeufer, der in der halben FFT (2,7 s) abklingt. Das Quellfilter (Neigung und Bandgrenze, VL5 a) gilt immer.
+    // VL3 a: the FFT depends on the source, not on the note — always kSourceLength values on the line
+    // ω − i s₀ with s₀ · duration = 8 (like the reference: 4 s · 2 1/s); only the first half is used. What lies before the
+    // release the FFT folds to the end (raised there by e^(s₀ n) = e⁸), what reaches beyond the end it folds to the
+    // start, damped by e⁻⁸; both thus stay outside the used half or below −70 dB. Until S224 the FFT covered the note
+    // (at most 2¹⁸) with s₀ = 2: on notes above 5.4 s the force jumped by 20–90 dB (`proben/2026-11-27_S224_vorlauf.txt`).
+    // g itself is short (two steps at a distance of 2 (L − x_p) / c, smoothed), the tilt (VL2 a, causal) gives it a
+    // tail that decays within half the FFT (2.7 s). The source filter (tilt and band limit, VL5 a) always applies.
     const std::size_t n = kSourceLength;
     if (preRoll * kLoopRate >= static_cast<double>(n / 2))
         throw std::invalid_argument("plucked string loop: the lead-in must be shorter than half the source window");
@@ -287,7 +290,7 @@ std::vector<double> sourceInTick(const roundtrip::StringValues& stringIndex, dou
         for (std::size_t t = 0; t < n; ++t) damped[t] = (*h)[t] * std::exp(-s0 * static_cast<double>(t) / kLoopRate);
         fft().forward(damped, filter);
     }
-    // RK2 a (S232): die Merkwerte des Verlusts einmal je Saite (vorher je Frequenz, unter einer Sperre aus einer Map)
+    // RK2 a (S232): the remembered values of the loss once per string (previously per frequency, under a lock from a map)
     const std::shared_ptr<const roundtrip::CausalLossOnStraightLine> loss = roundtrip::causalLossOn(stringIndex, s0);
     const roundtrip::CausallyFitted fitted = roundtrip::causallyFitted(stringIndex, length);
     std::vector<cplx> spectrum(n / 2 + 1);
@@ -304,15 +307,15 @@ std::vector<double> sourceInTick(const roundtrip::StringValues& stringIndex, dou
     return g;
 }
 
-// ---------------------------------------------------------------- 34k-8c: die Lage ueber die Zeit (ZG3 b)
+// ---------------------------------------------------------------- 34k-8c: the placement over time (ZG3 b)
 
 PlacementRun::PlacementRun(roundtrip::StringTable table, roundtrip::StringValues values, double placementStart, HandPath path, long long preRollFrames,
                    double slideLossDb)
     : m_table(std::move(table)), m_values(values), m_start(placementStart), m_path(std::move(path)), m_preRoll(preRollFrames)
 {
     if (m_table.frets <= 0 || m_table.loss.empty()) return;
-    // das Raster ueber alle Lagen, die der Weg erreicht, eine Stelle Rand zu jeder Seite — vor den Gleitfenstern: ihre Suche
-    // liest den Umlauf aus ihm (UB1 a, S238)
+    // the grid over all placements that the path reaches, one point of margin on each side — before the glide windows:
+    // their search reads the round trip from it (UB1 a, S238)
     {
         const double bottom = m_start + 12.0 * std::log2(m_path.lowest()) - kPlacementGrid;
         const double top = m_start + 12.0 * std::log2(m_path.highest()) + kPlacementGrid;
@@ -332,7 +335,7 @@ PlacementRun::PlacementRun(roundtrip::StringTable table, roundtrip::StringValues
             m_maxDelay = std::max(m_maxDelay, f.delayWhole);
         }
     }
-    // 34k-8d-4 (ZG8 a, GW1 a): je Slide ein Fenster ueber die Gleitdauer, die Spitze auf den Verlust gesucht
+    // 34k-8d-4 (ZG8 a, GW1 a): per slide a window over the glide duration, the peak searched to give the loss
     const long long ue = static_cast<long long>(kOversampling);
     for (const HandPath::Section& ab : m_path.sections())
     {
@@ -342,17 +345,18 @@ PlacementRun::PlacementRun(roundtrip::StringTable table, roundtrip::StringValues
         GlideWindow g;
         g.from = (ab.start + m_preRoll) * ue;
         g.to = (ab.arrival + m_preRoll) * ue;
-        // GW2 a: wenigstens ein Umlauf vor der Ankunft — kuerzer trifft der Widerstand nur den Teil der Welle, der gerade am
-        // Ende vorbeikommt (E2, ein Bund in 5 ms: im Mittel ueber die Phase +0,06 statt −2 dB); S136 misst die 2 dB schon bei 5 ms
+        // GW2 a: at least one round trip before the arrival — if shorter, the resistance hits only the part of the wave
+        // that is just passing at the end (E2, one fret in 5 ms: on average over the phase +0.06 instead of −2 dB);
+        // S136 measures the 2 dB already at 5 ms
         g.from = std::min(g.from, g.to - static_cast<long long>(std::ceil(roundTripAt(g.to))));
-        // Die Welle im Ring kommt je Umlauf einmal am Ende vorbei: eine Stelle der Phase φ (ein Umlauf vor dem Fenster) zu den
-        // Zeiten φ, φ + N(φ), … mit N = f_s / f₁ an der Lage (je kLageSchritt Takte, wie die Schleife ihr Filter nimmt). Der
-        // Verlust ist die Energie danach, gemittelt ueber die Phase: 10 lg ⟨Π r(t_k)²⟩ — ist das Fenster kuerzer als ein Umlauf
-        // (5 ms an E2), trifft der Widerstand nur einen Teil der Welle (die Summe ueber die Umlaeufe allein laege dort bis
-        // 1,8 dB daneben)
+        // The wave in the ring passes the end once per round trip: a position of phase φ (one round trip before the
+        // window) at the times φ, φ + N(φ), … with N = f_s / f₁ at the placement (per kPlacementStep ticks, the way the
+        // loop takes its filter). The loss is the energy afterwards, averaged over the phase: 10 lg ⟨Π r(t_k)²⟩ — if
+        // the window is shorter than a round trip (5 ms on E2), the resistance hits only a part of the wave (the sum
+        // over the round trips alone would be off there by up to 1.8 dB)
         const double n0 = roundTripAt(g.from);
         const auto phases = static_cast<long long>(std::ceil(n0));
-        std::vector<std::vector<std::pair<long long, double>>> crossings(static_cast<std::size_t>(phases));  // je Phase: Takt, Glocke
+        std::vector<std::vector<std::pair<long long, double>>> crossings(static_cast<std::size_t>(phases));  // per phase: tick, bell
         for (long long ph = 0; ph < phases; ++ph)
         {
             double t = static_cast<double>(g.from - phases + ph);
@@ -389,7 +393,7 @@ PlacementRun::PlacementRun(roundtrip::StringTable table, roundtrip::StringValues
         }
         else
         {
-            // halbiert: der Verlust faellt streng mit a
+            // by bisection: the loss decreases strictly with a
             double bottom = 0.0, top = kGlidePeakMax;
             for (int step = 0; step < 60 && top - bottom > 1e-14; ++step)
             {
@@ -429,8 +433,9 @@ double PlacementRun::roundTripAt(long long tick) const
 {
     const long long block = tick - ((tick % kPlacementStep) + kPlacementStep) % kPlacementStep;
     if (m_targets.size() < 2) return kLoopRate / roundtrip::fundamentalOfString(m_values, lengthAt(placementAt(block)));
-    // UB1 a (S238): der Grundton aus dem Raster, aus dem auch das Glied gestimmt wird, dazwischen linear — N passt so zum
-    // Filter, das die Schleife rechnet (der genaue Grundton je Block kostete am glatten Slide der Oud bis 156 % der Echtzeit)
+    // UB1 a (S238): the fundamental from the grid from which the term is tuned as well, linear in between — so N
+    // matches the filter that the loop computes (the exact fundamental per block cost up to 156 % of real time on the
+    // smooth slide of the oud)
     const double x = (placementAt(block) - m_from) / kPlacementGrid;
     const auto i = static_cast<std::size_t>(std::clamp(std::floor(x), 0.0, static_cast<double>(m_targets.size() - 2)));
     const double u = x - static_cast<double>(i);
@@ -466,7 +471,7 @@ void restIntoCenter(std::vector<double>& ring, std::size_t position, std::size_t
     const std::size_t r = ring.size();
     if (!(old < fresh && fresh + before < r)) throw std::invalid_argument("plucked string loop: the ring cannot take this longer string");
     const std::size_t halfSize = old / 2, more = fresh - old;
-    // GW5 a: die `davor` Takte hinter dem aeltesten ruecken mit (dort liest das Glied seine Eingaenge), aelteste zuerst
+    // GW5 a: the `before` ticks behind the oldest one move along (the term reads its inputs there), oldest first
     for (std::size_t k = before; k >= 1; --k) ring[(position + 2 * r - fresh - k) % r] = ring[(position + 2 * r - old - k) % r];
     for (std::size_t i = 0; i < halfSize; ++i) ring[(position + r - fresh + i) % r] = ring[(position + r - old + i) % r];
     for (std::size_t i = 0; i < more; ++i) ring[(position + r - fresh + halfSize + i) % r] = 0.0;
@@ -494,7 +499,7 @@ std::optional<roundtrip::RoundTripFilter> PlacementRun::filterAn(double placemen
     return f;
 }
 
-/// Alles, was von Takt zu Takt bleibt, und was beim Bauen einmal gerechnet wird.
+/// Everything that persists from tick to tick, and what is computed once on construction.
 struct Loop::State
 {
     struct DamperMode
@@ -505,7 +510,7 @@ struct Loop::State
         cplx z = 0.0;
         double ef = 0.0;
     };
-    /// Ein Zupf im Takt der Schleife.
+    /// A pluck at the loop rate.
     struct Source
     {
         std::vector<double> g;
@@ -519,8 +524,8 @@ struct Loop::State
         }
     };
 
-    /// 34k-8d (ZG7 a): die Punkte im Ring einer Polarisation — je Stueck bis zum letzten Punkt Hin- und Rueckweg gleicher Laenge
-    /// (gelesen wird, was vor so vielen Takten geschrieben wurde), je Punkt die Streuung.
+    /// 34k-8d (ZG7 a): the points in the ring of one polarization — per piece up to the last point an outward and a
+    /// return path of equal length (what gets read was written that many ticks before), per point the scattering.
     struct Hand
     {
         struct Piece
@@ -529,42 +534,43 @@ struct Loop::State
             std::size_t i = 0;
         };
         std::vector<Piece> pieces;
-        std::vector<double> reflection, transmission;  ///< je Punkt −ρ / (2 + ρ), 2 / (2 + ρ)
-        long long advance = 0;                   ///< der Abstand des letzten Punkts, Takte
-        double back = 0.0;                        ///< was der Ring in diesem Takt zurueckgibt (nach Filter und Daempfer)
-        std::vector<double> forwardOut, backwardOut;        ///< die Ausgaenge der Stuecke in diesem Takt
+        std::vector<double> reflection, transmission;  ///< per point −ρ / (2 + ρ), 2 / (2 + ρ)
+        long long advance = 0;                   ///< the distance of the last point, ticks
+        double back = 0.0;                        ///< what the ring returns in this tick (after filter and damper)
+        std::vector<double> forwardOut, backwardOut;        ///< the outputs of the pieces in this tick
     };
 
     std::size_t S = 0, P = 0, K = 0, D = 0, N = 0;
     std::vector<LoopString> strings;
-    std::vector<Hand> hand;  ///< je Polarisation; leer = keine Punkte
+    std::vector<Hand> hand;  ///< per polarization; empty = no points
     std::vector<Damper> damper;
     std::vector<double> polR, polI, b0R, b0I, b1R, b1I, zR, zI, ef, e;
-    std::vector<std::size_t> rowLength;  ///< LS3-2 a: je Richtung die Moden, an die sie koppelt (vorne; N = alle)
+    std::vector<std::size_t> rowLength;  ///< LS3-2 a: per direction the modes it couples to (at the front; N = all)
     std::vector<DamperMode> width;
     Matrix M{1, 1};
     std::vector<double> z0, A;
     std::vector<std::size_t> direction;
-    std::vector<std::vector<Source>> sources;  ///< je Saite
+    std::vector<std::vector<Source>> sources;  ///< per string
     std::vector<roundtrip::RoundTripRunner> runners;
     std::vector<NutFilter> nut;
     std::vector<std::vector<double>> ring;
     std::vector<std::size_t> position;
-    /// 34k-8c: wo gelesen wird — `verzug` Takte hinter `stelle`; bei festem Verzug ist der Ring so lang wie er, dann
-    /// `lese` = `stelle` (Bit fuer Bit wie vorher)
+    /// 34k-8c: where reading happens — `delay` ticks behind `position`; with a fixed delay the ring is as long as the
+    /// delay, then `readIndices` = `position` (bit for bit as before)
     std::vector<std::size_t> readIndices;
-    std::vector<std::size_t> withPlacement;  ///< die Saiten mit wechselnder Lage
-    std::vector<long long> lastPlacement; ///< je Saite die gerundete Lage (`kLageTeile`)
-    std::vector<double> lastGrip;  ///< 34k-8d-3: je Saite die gegriffene Lage beim letzten Schritt
-    std::vector<std::map<long long, roundtrip::RoundTripFilter>> remembered;  ///< je Saite die Filter je gerundeter Lage
-    /// 34k-8d-4: die Saiten mit Slide (Verlust am Saitenende oder glattes Gleiten), je Polarisation der Faktor des glatten
-    /// Gleitens exp(m(t) − m(t − N)) (je `kLageSchritt` Takte neu), je Saite (1 − a) / (1 + a) des Verlusts in diesem Takt
+    std::vector<std::size_t> withPlacement;  ///< the strings with changing placement
+    std::vector<long long> lastPlacement; ///< per string the rounded placement (`kPlacementParts`)
+    std::vector<double> lastGrip;  ///< 34k-8d-3: per string the fretted placement at the last step
+    std::vector<std::map<long long, roundtrip::RoundTripFilter>> remembered;  ///< per string the filters per rounded placement
+    /// 34k-8d-4: the strings with a slide (loss at the string end or smooth glide), per polarization the factor of the
+    /// smooth glide exp(m(t) − m(t − N)) (anew every `kPlacementStep` ticks), per string (1 − a) / (1 + a) of the loss
+    /// in this tick
     std::vector<std::size_t> withSlide;
     std::vector<double> smooth;
     std::vector<double> slideFactor;
     bool impulse = false;
     double impulsePeak = 0.0, impulseWidth = 0.0, preRoll = 0.0;
-    std::vector<double> v, w, uf, force;  ///< w = 2 v⁺ − u: die Kraft je Impedanz
+    std::vector<double> v, w, uf, force;  ///< w = 2 v⁺ − u: the force per impedance
     long long tick = 0;
 
     explicit State(const LoopJob& a);
@@ -607,7 +613,7 @@ Loop::State::State(const LoopJob& a)
     preRoll = a.preRoll;
     for (std::size_t k = 0; k < K; ++k) damper.push_back(damperAt(a.bridge->density, a.points[k]->spread));
 
-    // die Moden der Datei, je Feld hintereinander; die Formwerte je Richtung d (2 · Punkt: senkrecht, + 1: parallel)
+    // the modes of the file, contiguous per field; the shape values per direction d (2 · point: vertical, + 1: parallel)
     for (std::vector<double>* field : {&polR, &polI, &b0R, &b0I, &b1R, &b1I, &zR, &zI, &ef}) field->assign(N, 0.0);
     e.assign(N * D, 0.0);
     for (std::size_t n = 0; n < N; ++n)
@@ -624,8 +630,9 @@ Loop::State::State(const LoopJob& a)
             e[(2 * k + 1) * N + n] = a.points[k]->form[n] * std::sin(angle);
         }
     }
-    // LS3-2 a, LS3-2-1 a: an Punkten ohne gezupfte Saite die Formwerte ueber der Grenze null (vor dem Durchgriff, der dieselben
-    // Formen traegt), die Zeile endet nach dem letzten Wert ungleich null — auf ein Vielfaches von 4 gerundet, sonst N
+    // LS3-2 a, LS3-2-1 a: at points without a plucked string the shape values above the limit are zero (before the
+    // pass-through, which carries the same shapes), the row ends after the last nonzero value — rounded to a multiple
+    // of 4, otherwise N
     rowLength.assign(D, N);
     if (std::any_of(a.bridge->modes.begin(), a.bridge->modes.end(), [&](const Bridge::Mode& m) { return m.hz > a.sympatheticToHz; }))
     {
@@ -641,7 +648,7 @@ Loop::State::State(const LoopJob& a)
         for (std::size_t k = 0; k < K; ++k)
         {
             if (pluckedAt[k]) continue;
-            std::size_t last = 0;  // eins hinter dem letzten Wert ungleich null
+            std::size_t last = 0;  // one past the last nonzero value
             for (std::size_t n = 0; n < N; ++n)
                 if (a.bridge->modes[n].hz > a.sympatheticToHz)
                     e[2 * k * N + n] = e[(2 * k + 1) * N + n] = 0.0;
@@ -651,13 +658,14 @@ Loop::State::State(const LoopJob& a)
             rowLength[2 * k] = rowLength[2 * k + 1] = rounded <= N4 ? rounded : N;
         }
     }
-    // der Daempfer, an jedem Punkt fuer sich und nur senkrecht
+    // the damper, at each point on its own and only vertical
     for (std::size_t k = 0; k < K; ++k)
         for (std::size_t j = 0; j < kDamperCenters.size(); ++j)
             if (damper[k].weights[j] > 0.0)
                 width.push_back({2 * k, sampleMode(kDamperCenters[j], kDamperLoss), std::sqrt(damper[k].weights[j])});
 
-    // der Durchgriff ueber alle Punkte (DSP1 a): M = Σ Re B0 e eᵀ je Paar von Richtungen, A = (I + M Z)⁻¹ mit Z je Saite √(T m)
+    // the pass-through over all points (DSP1 a): M = Σ Re B0 e eᵀ per pair of directions, A = (I + M Z)⁻¹ with Z per
+    // string √(T m)
     M = Matrix(D, D);
     for (std::size_t c = 0; c < D; ++c)
         for (std::size_t d = 0; d < D; ++d)
@@ -678,7 +686,7 @@ Loop::State::State(const LoopJob& a)
     Matrix IMZ(P, P);
     for (std::size_t p = 0; p < P; ++p)
         for (std::size_t q = 0; q < P; ++q) IMZ(p, q) = (p == q ? 1.0 : 0.0) + M(direction[p], direction[q]) * z0[q];
-    A.assign(P * P, 0.0);  // (I + M Z)⁻¹, spaltenweise
+    A.assign(P * P, 0.0);  // (I + M Z)⁻¹, column by column
     for (std::size_t q = 0; q < P; ++q)
     {
         std::vector<double> one(P, 0.0);
@@ -687,13 +695,13 @@ Loop::State::State(const LoopJob& a)
         std::copy(x.begin(), x.end(), A.begin() + static_cast<std::ptrdiff_t>(q * P));
     }
 
-    // die Quelle je Zupf, der Umlauf je Saite und Polarisation. Die Quelle ist ab der halben FFT null (VL3 a): so viele Werte
-    // genuegen fuer jede Laenge
+    // the source per pluck, the round trip per string and polarization. The source is zero from half the FFT on (VL3
+    // a): this many values suffice for any length
     ring.resize(P);
     hand.resize(P);
     position.assign(P, 0);
     readIndices.assign(P, 0);
-    lastPlacement.assign(S, std::numeric_limits<long long>::min());  // der erste Schritt setzt das Filter an der Lage
+    lastPlacement.assign(S, std::numeric_limits<long long>::min());  // the first step sets the filter at the placement
     lastGrip.assign(S, 0.0);
     for (std::size_t i = 0; i < S; ++i)
         if (a.strings[i].placement) lastGrip[i] = a.strings[i].placement->gripAt(0);
@@ -714,10 +722,11 @@ Loop::State::State(const LoopJob& a)
             if (z.stringIndex == i) sourceFor(i, z.pluck, z.start, z.length);
         for (int pol = 0; pol < 2; ++pol)
         {
-            runners.emplace_back(sa.filter, sa.placement != nullptr);  // GW5 a: mit wechselnder Lage in Direktform I am Ring
+            runners.emplace_back(sa.filter, sa.placement != nullptr);  // GW5 a: with changing placement in direct form
+                                                                       // I at the ring
             nut.push_back(nutFilterFor(sa.values, sa.nutResistance, sa.nutDistance));
             const std::size_t p = 2 * i + static_cast<std::size_t>(pol);
-            // 34k-8d (ZG7 a): die Stuecke bis zum letzten Punkt; der Ring dahinter ist um zweimal dessen Abstand kuerzer
+            // 34k-8d (ZG7 a): the pieces up to the last point; the ring behind it is shorter by twice its distance
             Hand& h = hand[p];
             std::size_t front = 0;
             for (const RingPoint& r : sa.points)
@@ -734,8 +743,8 @@ Loop::State::State(const LoopJob& a)
             h.forwardOut.assign(h.pieces.size(), 0.0);
             h.backwardOut.assign(h.pieces.size(), 0.0);
             const std::size_t delay = static_cast<std::size_t>(sa.filter.delayWhole) - nut.back().advance - 2 * front;
-            // 34k-8c: mit wechselnder Lage traegt der Ring den groessten Verzug des Wegs; gelesen wird `verzug` dahinter
-            // (GW5 a: dazu die Takte hinter dem Lesezeiger, an denen das Glied liest)
+            // 34k-8c: with changing placement the ring holds the largest delay of the path; reading happens `delay` behind
+            // (GW5 a: plus the ticks behind the read pointer at which the term reads)
             const std::size_t length =
                 sa.placement ? std::max(delay, static_cast<std::size_t>(sa.placement->maxDelay())) + 2 + roundtrip::kTermTapsAtRing : delay;
             ring[p].assign(length, 0.0);
@@ -747,7 +756,7 @@ Loop::State::State(const LoopJob& a)
     smooth.assign(P, 1.0);
     slideFactor.assign(S, 1.0);
 
-    // der Tastenstoss (GZ10 a): ein Gauss um den Vorlauf, senkrecht am ersten Punkt
+    // the key impulse (GZ10 a): a Gaussian around the pre-roll, vertical at the first point
     impulse = a.impulseMomentum != 0.0 && a.impulseWidth > 0.0;
     impulseWidth = a.impulseWidth;
     impulsePeak = impulse ? a.impulseMomentum / (a.impulseWidth * std::sqrt(2.0 * kPi)) : 0.0;
@@ -760,7 +769,7 @@ Loop::State::State(const LoopJob& a)
 
 LoopForce Loop::State::advance(std::size_t frames)
 {
-    // SU1 a: die Schleife im eigenen Takt, die Kraft je kUeberabtastung Takte ein Wert (ueber 24 kHz traegt sie nichts)
+    // SU1 a: the loop at its own rate, the force one value per kOversampling ticks (above 24 kHz it carries nothing)
     const std::size_t ticks = frames * kOversampling;
     const long long ue = static_cast<long long>(kOversampling);
     LoopForce out;
@@ -771,25 +780,26 @@ LoopForce Loop::State::advance(std::size_t frames)
         out.points[k].parallel.assign(frames, 0.0);
         out.points[k].damper = damper[k];
     }
-    // RK2 a: die Moden ueber `ModenSchritt` (skalar oder AVX, einmal je Aufruf gewaehlt, Bit fuer Bit gleich); die Felder
-    // aendern ihre Groesse in `weiter` nicht
+    // RK2 a: the modes via `ModenSchritt` (scalar or AVX, selected once per call, identical bit for bit); the arrays
+    // do not change their size in `advance`
     const ModePath& modes = modePath();
     const ModeFields fields{zR.data(), zI.data(), ef.data(), polR.data(), polI.data(), b0R.data(), b0I.data(), b1R.data(), b1I.data(), e.data(), N, D, rowLength.data()};
-    // RK1 a: die Grenzen lokal (ein Feld des Zustands liest der Compiler nach jedem Schreiben neu, "uncountable loop"),
-    // Zeiger ohne Ueberlappung
+    // RK1 a: the limits local (the compiler reads a field of the state again after every write, "uncountable loop"),
+    // pointers without overlap
     const std::size_t nP = P;
     double* __restrict mw = w.data();
     const double* __restrict mA = A.data();
     for (std::size_t here = 0; here < ticks; ++here, ++tick)
     {
         const long long t = tick;
-        // 34k-8c (ZG3 b): je `kLageSchritt` Takte das Filter an der Lage der Saiten mit wechselnder Lage, der Lesezeiger dazu
+        // 34k-8c (ZG3 b): every `kPlacementStep` ticks the filter at the placement of the strings with changing
+        // placement, plus the read pointer
         if (!withPlacement.empty() && t % kPlacementStep == 0)
             for (const std::size_t i : withPlacement)
             {
                 const long long rounded = std::llround(strings[i].placement->placementAt(t) * kPlacementParts);
-                // 34k-8d-3: wird die Saite wirklich laenger (die Hand, nicht der Bend), ruht das neue Stueck — ausser die Hand
-                // gleitet glatt (34k-8d-4: dann wird die Welle gedehnt, `gleitetGlattBei`)
+                // 34k-8d-3: if the string really gets longer (the hand, not the bend), the new piece is at rest —
+                // unless the hand glides smoothly (34k-8d-4: then the wave is stretched, `glidesSmoothlyAt`)
                 const double grip = strings[i].placement->gripAt(t);
                 const bool longer = grip < lastGrip[i] && !strings[i].placement->glidesSmoothlyAt(t);
                 lastGrip[i] = grip;
@@ -799,7 +809,7 @@ LoopForce Loop::State::advance(std::size_t frames)
                 if (da == remembered[i].end())
                 {
                     const std::optional<roundtrip::RoundTripFilter> fresh = strings[i].placement->filterAn(static_cast<double>(rounded) / kPlacementParts);
-                    if (!fresh) continue;  // das Glied passt nicht: das vorige bleibt
+                    if (!fresh) continue;  // the term does not fit: the previous one stays
                     da = remembered[i].emplace(rounded, *fresh).first;
                 }
                 const roundtrip::RoundTripFilter* f = &da->second;
@@ -807,7 +817,7 @@ LoopForce Loop::State::advance(std::size_t frames)
                 {
                     runners[p].set(*f);
                     const std::size_t r = ring[p].size();
-                    // 34k-8d: hinter den Punkten im Ring um zweimal den Abstand des letzten kuerzer (wenigstens 1)
+                    // 34k-8d: behind the points in the ring shorter by twice the distance of the last one (at least 1)
                     const long long whole = std::max<long long>(1, f->delayWhole - 2 * hand[p].advance);
                     const std::size_t delay = std::min(static_cast<std::size_t>(whole), r - 1 - roundtrip::kTermTapsAtRing);
                     const std::size_t old = (position[p] + r - readIndices[p]) % r;
@@ -815,9 +825,9 @@ LoopForce Loop::State::advance(std::size_t frames)
                     readIndices[p] = (position[p] + r - delay) % r;
                 }
             }
-        // 34k-8d-4 (ZG8 a, GW1 a): der Verlust je Slide in diesem Takt; beim glatten Gleiten je `kLageSchritt` Takte der Faktor
-        // ueber den Umlauf, der gerade zurueckkommt (N = f_s / f₁ an der Lage: Ring, Glied und Kette; mit dem Verzug des Rings
-        // allein schloss sich die Summe nicht, an der Oud wirkte der Faktor nur zu 70 %)
+        // 34k-8d-4 (ZG8 a, GW1 a): the loss per slide in this tick; for the smooth glide every `kPlacementStep` ticks
+        // the factor over the round trip that is just returning (N = f_s / f₁ at the placement: ring, term and chain;
+        // with the delay of the ring alone the sum did not close, on the oud the factor took effect only to 70 %)
         for (const std::size_t i : withSlide)
         {
             const PlacementRun& l = *strings[i].placement;
@@ -852,7 +862,7 @@ LoopForce Loop::State::advance(std::size_t frames)
             Hand& h = hand[p];
             if (!h.pieces.empty())
             {
-                // 34k-8d: am Steg kommt an, was das erste Stueck zurueck traegt; Ring und Quelle wirken am letzten Punkt
+                // 34k-8d: at the bridge arrives what the first piece carries back; ring and source act at the last point
                 h.back = back;
                 const Hand::Piece& st = h.pieces.front();
                 v[p] = st.her[st.i];
@@ -866,8 +876,8 @@ LoopForce Loop::State::advance(std::size_t frames)
                 v[p] = sum - back;
             }
         }
-        // die Moden einen Takt weiter (`ef` ist ihre Kraft aus dem letzten Takt), die Bewegung je Richtung — in vier festen
-        // Bahnen summiert: das Ergebnis haengt nicht davon ab, wie vektorisiert wird (RK1 a, RK2 a: `ModenSchritt`)
+        // the modes one tick further (`ef` is their force from the last tick), the motion per direction — summed in
+        // four fixed lanes: the result does not depend on how it is vectorized (RK1 a, RK2 a: `ModenSchritt`)
         modes.before(fields, uf.data());
         for (DamperMode& m : width)
         {
@@ -879,9 +889,9 @@ LoopForce Loop::State::advance(std::size_t frames)
         {
             const double x = (static_cast<double>(t) / kLoopRate - preRoll) / impulseWidth;
             fImpulse = impulsePeak * std::exp(-0.5 * x * x);
-            for (std::size_t d = 0; d < D; ++d) uf[d] += M(d, 0) * fImpulse;  // sein Durchgriff
+            for (std::size_t d = 0; d < D; ++d) uf[d] += M(d, 0) * fImpulse;  // its pass-through
         }
-        // F = Z A (2 v⁺ − u_frei)
+        // F = Z A (2 v⁺ − u_free)
         for (std::size_t p = 0; p < nP; ++p) mw[p] = 0.0;
         for (std::size_t q = 0; q < nP; ++q)
         {
@@ -891,7 +901,7 @@ LoopForce Loop::State::advance(std::size_t frames)
         }
         std::fill(force.begin(), force.end(), 0.0);
         for (std::size_t p = 0; p < nP; ++p) force[direction[p]] += z0[p] * mw[p];
-        if (impulse) force[0] += fImpulse;  // der Boden traegt Saite und Stoss
+        if (impulse) force[0] += fImpulse;  // the soundboard carries string and impulse
         modes.back(fields, force.data());
         for (DamperMode& m : width)
         {
@@ -905,18 +915,18 @@ LoopForce Loop::State::advance(std::size_t frames)
                 ring[p][position[p]] = v[p] - mw[p];  // u − v⁺
             else
             {
-                // 34k-8d (ZG7 a): erst alle Ausgaenge lesen, dann je Punkt streuen und schreiben
+                // 34k-8d (ZG7 a): first read all outputs, then scatter and write per point
                 const std::size_t J = h.pieces.size();
                 for (std::size_t j = 0; j < J; ++j)
                 {
                     h.forwardOut[j] = h.pieces[j].forward[h.pieces[j].i];
                     h.backwardOut[j] = h.pieces[j].her[h.pieces[j].i];
                 }
-                // was hinter dem letzten Punkt auf ihn zulaeuft: der Ring und die Quelle, um den Abstand frueher
+                // what runs towards the last point from behind it: the ring and the source, earlier by the distance
                 const std::vector<Source>& q = sources[p / 2];
                 double back = -h.back;
                 for (const Source& z : q) back += z.at(t + h.advance) * (p % 2 == 0 ? z.cz : z.sz);
-                double intoSegment = v[p] - mw[p];  // u − v⁺ in das erste Stueck
+                double intoSegment = v[p] - mw[p];  // u − v⁺ into the first piece
                 for (std::size_t j = 0; j < J; ++j)
                 {
                     const double a = h.forwardOut[j];
@@ -957,4 +967,4 @@ LoopForce computeLoop(const LoopJob& a)
     return Loop(a).advance(a.frames);
 }
 
-}  // namespace lumi::kern::zupf
+}  // namespace lumi::core_models::pluck

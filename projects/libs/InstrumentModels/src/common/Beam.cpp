@@ -1,7 +1,7 @@
 /**
- * @file Balken.cpp
- * @brief InstrumentModels, gemeinsam: Balken aus finiten Elementen (Euler–Bernoulli, Hermite); Herleitung und Herkunft
- *        im Kopf von `Balken.hpp`
+ * @file Beam.cpp
+ * @brief InstrumentModels, common: beams from finite elements (Euler–Bernoulli, Hermite); derivation and origin
+ *        in the header of `Beam.hpp`
  */
 #include "InstrumentModels/common/Beam.hpp"
 
@@ -27,7 +27,7 @@ double atC(const std::vector<double>& a, int n, int z, int s)
     return a[static_cast<std::size_t>(z) * static_cast<std::size_t>(n) + static_cast<std::size_t>(s)];
 }
 
-/// Nullstellen von f in [a, b] (n Stueck, aufsteigend), je durch Halbieren nach einer Vorzeichensuche.
+/// Zeros of f in [a, b] (n of them, ascending), each by bisection after a search for sign changes.
 std::vector<double> zeroCrossings(const std::function<double(double)>& f, double ab, int count)
 {
     std::vector<double> x;
@@ -67,7 +67,7 @@ std::vector<BeamMode> bendingModes(const Beam& b, int count)
 {
     const int ne = std::max(2, b.elements);
     const int nk = ne + 1;
-    const int nf = 2 * nk;  // je Knoten Auslenkung, Neigung
+    const int nf = 2 * nk;  // per node displacement, slope
     std::vector<double> k(static_cast<std::size_t>(nf) * nf, 0.0);
     std::vector<double> m(static_cast<std::size_t>(nf) * nf, 0.0);
     const double l = b.lengthM / ne;
@@ -93,7 +93,7 @@ std::vector<BeamMode> bendingModes(const Beam& b, int count)
                 if (b.rotaryInertia) at(m, nf, gi, gj) += b.densityKgM3 * inertia / (30.0 * l) * re[i][j];
             }
     }
-    // die Lager: festgehaltene Freiheitsgrade fallen weg
+    // the supports: constrained degrees of freedom are dropped
     std::vector<bool> fixed(static_cast<std::size_t>(nf), false);
     const auto applySupport = [&](Support support, int nodes) {
         if (support == Support::Hinged || support == Support::Clamped) fixed[static_cast<std::size_t>(2 * nodes)] = true;
@@ -121,7 +121,7 @@ std::vector<BeamMode> bendingModes(const Beam& b, int count)
             for (int q = 0; q < j; ++q) s -= atC(lc, n, i, q) * atC(lc, n, j, q);
             at(lc, n, i, j) = i == j ? std::sqrt(std::max(s, 1e-300)) : s / atC(lc, n, j, j);
         }
-    // A = L⁻¹·K·L⁻ᵀ: erst Y = L⁻¹·K (vorwaerts je Spalte), dann A = Y·L⁻ᵀ = (L⁻¹·Yᵀ)ᵀ
+    // A = L⁻¹·K·L⁻ᵀ: first Y = L⁻¹·K (forward per column), then A = Y·L⁻ᵀ = (L⁻¹·Yᵀ)ᵀ
     const auto forward = [&](std::vector<double>& x) {
         for (int i = 0; i < n; ++i)
         {
@@ -148,9 +148,9 @@ std::vector<BeamMode> bendingModes(const Beam& b, int count)
     for (int i = 0; i < n; ++i)
         for (int j = i + 1; j < n; ++j) at(a, n, i, j) = at(a, n, j, i) = 0.5 * (atC(a, n, i, j) + atC(a, n, j, i));
     const SymmetricDecomposition z = decomposeSymmetric(n, a);
-    // die Form φ = L⁻ᵀ·v (rueckwaerts), M-normiert, weil v euklidisch normiert ist
+    // the shape φ = L⁻ᵀ·v (backward), M-normalized because v is normalized in the Euclidean sense
     std::vector<BeamMode> modes;
-    // Starrkoerpermoden: frei–frei zwei (Verschiebung, Drehung), frei–gelenkig eine (Drehung um das Lager)
+    // rigid-body modes: free–free two (translation, rotation), free–hinged one (rotation about the support)
     const int fixedSupports = (b.left == Support::Free ? 0 : 1) + (b.right == Support::Free ? 0 : 1);
     const bool clamped = b.left == Support::Clamped || b.right == Support::Clamped;
     const int starr = clamped ? 0 : std::max(0, 2 - fixedSupports);
@@ -173,7 +173,7 @@ std::vector<BeamMode> bendingModes(const Beam& b, int count)
             const int g = free[static_cast<std::size_t>(i)];
             if (g % 2 == 0) mode.displacement[static_cast<std::size_t>(g / 2)] = phi[static_cast<std::size_t>(i)];
         }
-        // Vorzeichen fest: die groesste Auslenkung positiv (deterministisch)
+        // sign fixed: the largest displacement positive (deterministic)
         const auto largest = std::max_element(mode.displacement.begin(), mode.displacement.end(),
                                                [](double p, double q) { return std::abs(p) < std::abs(q); });
         if (*largest < 0.0)
@@ -206,4 +206,4 @@ std::vector<double> cantileverBetaL(int count)
     return zeroCrossings([](double x) { return std::cos(x) * std::cosh(x) + 1.0; }, 0.5, count);
 }
 
-}  // namespace lumi::kern
+}  // namespace lumi::core_models

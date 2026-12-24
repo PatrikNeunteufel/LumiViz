@@ -1,12 +1,12 @@
 /**
  * @file Avx.hpp
- * @brief Gemeinsam: kann dieser Rechner AVX rechnen? — einmal geprueft, fuer jeden Kern, der einen AVX-Weg zur Laufzeit
- *        waehlt (RK2 a, S232: `zupf/ModenSchritt`; 34m-7c, S270: `gemeinsam/Skalarprodukt`)
+ * @brief Common: can this machine compute AVX? — checked once, for every core that selects an AVX path at runtime
+ *        (RK2 a, S232: `zupf/ModenSchritt`; 34m-7c, S270: `gemeinsam/Skalarprodukt`)
  *
- * AVX, wenn der Prozessor es kann (CPUID) und das Betriebssystem die YMM-Register sichert (XGETBV). Ein AVX-Weg steht
- * als Intrinsics in seiner .cpp-Datei, nicht als Schalter fuer die ganze Datei: unter clang und gcc tragen seine
- * Funktionen `LUMI_AVX` (`target("avx")`), MSVC erlaubt die Intrinsics ohne Schalter. So traegt nur dieser Code
- * AVX-Befehle, und jede Rechnung steht in ihrer Reihenfolge (kein FMA).
+ * AVX if the processor supports it (CPUID) and the operating system saves the YMM registers (XGETBV). An AVX path is
+ * written as intrinsics in its .cpp file, not as a switch for the whole file: under clang and gcc its functions
+ * carry `LUMI_AVX` (`target("avx")`), MSVC allows the intrinsics without a switch. So only this code carries
+ * AVX instructions, and every calculation keeps its order (no FMA).
  */
 #pragma once
 
@@ -23,23 +23,23 @@
 namespace lumi::core_models
 {
 
-/// Kann dieser Rechner den AVX-Weg rechnen? (einmal geprueft)
+/// Can this machine compute the AVX path? (checked once)
 [[nodiscard]] bool avxPossible();
 
-/// Die Wahl eines Wegs mit und ohne AVX (fuer Tests erzwingbar).
+/// The choice of a path with and without AVX (can be forced for tests).
 enum class SimdSelection
 {
-    Automatic,  ///< AVX, wenn moeglich
+    Automatic,  ///< AVX if possible
     Scalar,
-    Avx,  ///< nur, wenn moeglich — sonst skalar
+    Avx,  ///< only if possible — otherwise scalar
 };
 
-/// Die Bausteine des Takts der Klasse 7 (`gemeinsam/Skalarprodukt`, `gemeinsam/Polbank`): rechnen sie mit AVX? (Der Kern
-/// `pluckedString` waehlt seinen Weg eigens, `zupf::setzeModenWeg`.)
+/// The building blocks of the class 7 sample step (`gemeinsam/Skalarprodukt`, `gemeinsam/Polbank`): do they compute
+/// with AVX? (The core `pluckedString` selects its path separately, `pluck::setModePath`.)
 [[nodiscard]] bool tickWithAvx();
-/// Der Name des Wegs der Bausteine des Takts („scalar“ oder „avx“).
+/// The name of the path of the sample-step building blocks ("scalar" or "avx").
 [[nodiscard]] const char* tickPath();
-/// Fuer Tests und Messungen: den Weg der Bausteine des Takts erzwingen (gilt ab dem naechsten Aufruf).
+/// For tests and measurements: force the path of the sample-step building blocks (applies from the next call).
 void setTickPath(SimdSelection choice);
 
-}  // namespace lumi::kern
+}  // namespace lumi::core_models

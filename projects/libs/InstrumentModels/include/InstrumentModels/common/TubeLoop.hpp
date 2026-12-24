@@ -1,19 +1,19 @@
 /**
- * @file Rohrschleife.hpp
- * @brief Gemeinsam: die linearen Teile der Schleife eines Blechblasinstruments — Reflexion und Abstrahlung des Rests der
- *        Bohrung hinter dem Zylinder als FIR fester Laenge (Rechenfassung 2, 34m-7a; die Schleife selbst ist
+ * @file TubeLoop.hpp
+ * @brief Common: the linear parts of the loop of a brass instrument — reflection and radiation of the rest of the
+ *        bore behind the cylinder as FIR of fixed length (algorithm version 2, 34m-7a; the loop itself is
  *        `gemeinsam/Wellenschleife`)
  *
- * **Rest** (Bohrung hinter dem Zylinder bis zur Abstrahlung): die Reflexion R(ω) = (Z − Z_c)/(Z + Z_c) mit den
- * Wandverlusten des Zylinders hin und zurueck, e^(−2(Γ − ik)L_z), und der Druck in 1 m je ankommender Welle aus der
- * Uebertragungsmatrix (`gemeinsam/Rohr`); beides als FIR durch die inverse FFT, fest gekuerzt, das letzte Fuenftel
- * weich ausgeblendet (Herleitung `docs/modellierung/lippe-rohr/2026-12-07_S250_herleitung.md` §2.2, §9.6: Reflexion
- * 2048 Takte, Abstrahlung 512). Die Abstrahlung aus der Leistung ueber alle Richtungen (LR26 a, `abstrahlFaktor`).
+ * **Rest** (bore behind the cylinder up to the radiation): the reflection R(ω) = (Z − Z_c)/(Z + Z_c) with the
+ * wall losses of the cylinder there and back, e^(−2(Γ − ik)L_z), and the pressure at 1 m per arriving wave from the
+ * transfer matrix (`gemeinsam/Rohr`); both as FIR via the inverse FFT, truncated to a fixed length, the last fifth
+ * faded out smoothly (derivation `docs/modellierung/lippe-rohr/2026-12-07_S250_herleitung.md` §2.2, §9.6: reflection
+ * 2048 samples, radiation 512). The radiation from the power over all directions (LR26 a, `radiationFactor`).
  *
- * **Bis 34m-7b** stand hier auch die Schleife der Rechenfassung 1 (Kessel als Volumen, `Rohrschleife`, Filter auf 99,99 %
- * der Energie gekuerzt; IC T5 a) — mit LR28 a entfernt (Rechenfassung 2 ersetzt 1; die Uebernahme ist mit S247 belegt).
+ * **Until 34m-7b** the loop of algorithm version 1 was also here (cup as a volume, `Rohrschleife`, filters truncated to
+ * 99.99 % of the energy; IC T5 a) — removed with LR28 a (algorithm version 2 replaces 1; the port is evidenced by S247).
  *
- * Reines C++ ohne Qt, deterministisch.
+ * Pure C++ without Qt, deterministic.
  */
 #pragma once
 
@@ -25,16 +25,17 @@
 namespace lumi::core_models
 {
 
-/// Die linearen Teile einer Schleife: Reflexion und Abstrahlung als FIR.
+/// The linear parts of a loop: reflection and radiation as FIR.
 struct LoopFilter
 {
-    std::vector<double> reflection;   ///< p⁻ am Zylinderende je p⁺ dort (inkl. Wandverluste des Zylinders hin und zurueck)
-    std::vector<double> radiation; ///< Druck in 1 m je p⁺ am Zylinderende
+    std::vector<double> reflection;   ///< p⁻ at the cylinder end per p⁺ there (including the wall losses of the
+                                      ///< cylinder there and back)
+    std::vector<double> radiation; ///< pressure at 1 m per p⁺ at the cylinder end
     double cylinderZc = 0.0;
 };
 
-/// Eine Geschichte rueckwaerts und doppelt geschrieben: `daten()[k]` ist der Wert vor k Eintraegen, zusammenhaengend
-/// (das Skalarprodukt mit einem FIR laeuft ohne Modulo).
+/// A history written backwards and twice: `data()[k]` is the value k entries ago, contiguous
+/// (the dot product with an FIR runs without modulo).
 class History
 {
 public:
@@ -53,33 +54,33 @@ private:
     std::size_t m_head = 0;
 };
 
-/// Die Laenge der FFT, aus der die Filter fester Laenge entstehen (Aufloesung 2,9 Hz bei 48 kHz).
+/// The length of the FFT from which the fixed-length filters are made (resolution 2.9 Hz at 48 kHz).
 inline constexpr std::size_t kFixedFft = std::size_t{1} << 14;
 
-/// Ein FIR fester Laenge aus seinem Spektrum (n/2 + 1 Werte): die ersten `laenge` Werte der inversen FFT, das letzte
-/// Fuenftel weich ausgeblendet, ohne Kuerzung nach der Energie.
+/// An FIR of fixed length from its spectrum (n/2 + 1 values): the first `length` values of the inverse FFT, the last
+/// fifth faded out smoothly, without truncation by energy.
 [[nodiscard]] std::vector<double> fixedFir(const std::vector<Complex>& spectrum, std::size_t n, std::size_t length);
 
-/// Der Faktor der Abstrahlung ueber ka = 1 (LR26 a, Patrik S269): der Druck in 1 m aus der Leistung ueber alle
-/// Richtungen, |p| = |U_Ende|·√(ρc·Re Z_L/(4π)), statt des Monopols ωρ|U_Ende|/(4π) — als Faktor auf den Monopol mit dem
-/// Betrag √(4πc·Re Z_L/(ρω²)), minimalphasig (reelles Cepstrum), auf n/2 + 1 Bins. Fuer kleine ka 1; mit Daempfer die
-/// Restflaeche als Oeffnung; geschlossen oder ideal ueberall 1. Begruendung und Zahlen:
+/// The radiation factor beyond ka = 1 (LR26 a, Patrik S269): the pressure at 1 m from the power over all
+/// directions, |p| = |U_end|·√(ρc·Re Z_L/(4π)), instead of the monopole ωρ|U_end|/(4π) — as a factor on the monopole with the
+/// magnitude √(4πc·Re Z_L/(ρω²)), minimum-phase (real cepstrum), on n/2 + 1 bins. 1 for small ka; with a mute the
+/// remaining area as the opening; closed or ideal 1 everywhere. Reasoning and numbers:
 /// `docs/modellierung/lippe-rohr/proben/2026-12-13_S269_messfall_34m7a.md` §3, §4.
 [[nodiscard]] std::vector<Complex> radiationFactor(const Bore& b, int rate, std::size_t n = kFixedFft, const Air& air = {});
 
-/// Die Filter fuer einen Rest `rest` hinter einem Zylinder mit Radius `zylinderRadiusM` je Zylinderlaenge in `laengen`
-/// (die Verluste des Zylinders gehen mit der Laenge ein; die Uebertragung des Rests wird je Frequenz einmal gerechnet,
-/// auf Threads — das Ergebnis haengt nicht an der Zahl der Threads). Reflexion 2048 und Abstrahlung 512 Takte treffen die
-/// Zielgroessen (§2.2: ±5 Cent, ±10 %; Abstrahlung an den Teiltoenen bis 7 kHz 0,23 dB an der Posaune, 0,28 dB an der
-/// Trompete).
+/// The filters for a rest `rest` behind a cylinder of radius `cylinderRadiusM`, per cylinder length in `lengths`
+/// (the losses of the cylinder depend on the length; the transfer of the rest is computed once per frequency,
+/// on threads — the result does not depend on the number of threads). Reflection 2048 and radiation 512 samples meet the
+/// target quantities (§2.2: ±5 cents, ±10 %; radiation at the partials up to 7 kHz 0.23 dB on the trombone, 0.28 dB on the
+/// trumpet).
 [[nodiscard]] std::vector<LoopFilter> fixedLoopFiltersPerLength(const Bore& rest, double cylinderRadiusM,
                                                                  const std::vector<double>& lengths, int rate,
                                                                  std::size_t reflectionTaps = 2048, std::size_t radiationTaps = 512,
                                                                  const Air& air = {});
 
-/// Dasselbe fuer eine Laenge.
+/// The same for one length.
 [[nodiscard]] LoopFilter fixedLoopFilter(const Bore& rest, double cylinderRadiusM, double cylinderLengthM, int rate,
                                                   std::size_t reflectionTaps = 2048, std::size_t radiationTaps = 512,
                                                   const Air& air = {});
 
-}  // namespace lumi::kern
+}  // namespace lumi::core_models

@@ -1,11 +1,11 @@
 /**
- * @file HammerTon.cpp
- * @brief InstrumentModels, Kern `hammerString`: ein Ton der Hammer-Saite (Stufe 31b; Herleitung des Chors in
- *        docs/audio/Spielweisen_Konzept.md §4.1 nach HT3 a)
+ * @file HammerTone.cpp
+ * @brief InstrumentModels, core `hammerString`: a tone of the hammer string (stage 31b; derivation of the course in
+ *        docs/audio/Spielweisen_Konzept.md §4.1 after HT3 a)
  *
- * Bis S175 `src/loop/HammerTon.cpp` der App; seit 34d hier, mit den beiden Erweiterungen des IC-Ports
- * (`klassen/01_hammer_saite/HammerTon.cpp`, `bb7e6d6`): `tempoFaktor` (Soft) und der Moderator in Reihe (Practice).
- * Mit den Vorgaben (1, 0) rechnet der Ton Bit fuer Bit wie vorher (Uebernahme-Journal J12).
+ * Until S175 `src/loop/HammerTone.cpp` of the app; since 34d here, with the two extensions of the IC port
+ * (`klassen/01_hammer_saite/HammerTone.cpp`, `bb7e6d6`): `tempoFactor` (Soft) and the moderator in series (Practice).
+ * With the defaults (1, 0) the tone computes bit for bit as before (adoption journal J12).
  */
 #include "InstrumentModels/hammer/HammerTone.hpp"
 
@@ -26,50 +26,51 @@ using Complex = std::complex<double>;
 
 /// −60 dB: e^(−σ·T60) = 1/1000.
 constexpr double kLn1000 = 6.907755278982137;
-/// So lange laeuft der Kontakt hoechstens (ein Bass-Hammer liegt rund 4 ms an).
+/// The contact runs at most this long (a bass hammer stays in contact for about 4 ms).
 constexpr double kContactMaxS = 0.03;
-/// So lange muss der Hammer frei sein, bis der Kontakt als vorbei gilt.
+/// The hammer must be free for this long before the contact counts as over.
 constexpr double kFreeS = 0.001;
-/// Am Ende blendet der Ton so lange aus.
+/// At its end the tone fades out for this long.
 constexpr double kFadeOutS = 0.005;
-/// Die Laengsmoden klingen zehnmal schneller ab als die Quermoden: „the decay time of the
-/// longitudinal modes are an order of a magnitude lower than that of the transverse modes“
-/// (Bank, Dissertation 2006, S. 80).
+/// The longitudinal modes decay ten times faster than the transverse modes: "the decay time of the
+/// longitudinal modes are an order of a magnitude lower than that of the transverse modes"
+/// (Bank, dissertation 2006, p. 80).
 constexpr double kLongitudinalSpeedRatio = 10.0;
-/// Die Laengskraft wird gerechnet, bis ihr Spannungsanteil 100 dB unter seiner Spitze liegt
-/// (sie ist quadratisch in der Auslenkung und klingt doppelt so schnell ab) — hoechstens so lange.
+/// The longitudinal force is computed until its tension share lies 100 dB below its peak
+/// (it is quadratic in the displacement and decays twice as fast) — at most this long.
 constexpr double kLongitudinalMaxS = 10.0;
-/// Der Hochpass auf der Laengskraft: die Spannung traegt einen Gleichanteil, den sonst erst der
-/// Resonanzboden (31c) wegnaehme (von Claude gesetzt).
+/// The high-pass on the longitudinal force: the tension carries a DC component that otherwise only the
+/// soundboard (31c) would remove (set by Claude).
 constexpr double kLongitudinalHighPassHz = 20.0;
 
-/// Die Werte der Kurven an einer Taste, in SI.
+/// The values of the curves at a key, in SI.
 struct Values
 {
-    double f0 = 0.0;           ///< Grundfrequenz der Saite ohne Steife (der erste Teilton liegt bei f0·√(1+B))
+    double f0 = 0.0;           ///< fundamental frequency of the string without stiffness (the first partial lies at
+                               ///< f0·√(1+B))
     double b = 0.0;
-    double sigmaEarly1 = 0.0;  ///< erste Stufe am ersten Teilton, 1/s
-    double lateToEarly = 1.0; ///< σ_spät/σ_früh, ueber die Teiltoene fest
-    double highDamping = 0.0;         ///< σ_k = σ_1·(1 + hoch·((f_k/f_1)² − 1))
+    double sigmaEarly1 = 0.0;  ///< first stage at the first partial, 1/s
+    double lateToEarly = 1.0; ///< σ_late/σ_early, constant over the partials
+    double highDamping = 0.0;         ///< σ_k = σ_1·(1 + high·((f_k/f_1)² − 1))
     int course = 1;
     double cent = 0.0;
     double hammerKg = 0.01;
-    double q0 = 1.0;           ///< N/mm^p, die statische Steife
+    double q0 = 1.0;           ///< N/mm^p, the static stiffness
     double p = 2.5;
-    double eps = 0.0;          ///< Hysterese ε (HU3-1 c): F0 = q0/(1 − ε)
+    double eps = 0.0;          ///< hysteresis ε (HU3-1 c): F0 = q0/(1 − ε)
     double tauS = 0.0;         ///< Relaxation τ, s
     double position = 0.12;
     double sigmaDamper = 0.0;
     double length = 1.0;       ///< m
     double mu = 0.005;         ///< kg/m
     double t0 = 700.0;         ///< N
-    double es = 0.0;           ///< N — aus f_l0 = (1/2L)·√(ES/µ)
-    double longitudinalF0 = 0.0;     ///< Hz, die Grundfrequenz der Laengsschwingung
-    double angle = 0.0;       ///< rad, der Winkel der Saite am Steg (HT4 a)
-    double gamma = 0.0;        ///< rad, die erste Eigenrichtung gegen die Senkrechte (P2 a)
-    double deltaCent = 0.0;    ///< so viel hoeher liegt die zweite Eigenrichtung
-    double ratioH = 0.0; ///< so viel nimmt der Steg waagrecht im Verhaeltnis zu senkrecht (P3-1 a)
-    double impulse = 0.0;        ///< u, der ungleiche Stoss je Saite an dieser Stufe (US2 a)
+    double es = 0.0;           ///< N — from f_l0 = (1/2L)·√(ES/µ)
+    double longitudinalF0 = 0.0;     ///< Hz, the fundamental frequency of the longitudinal oscillation
+    double angle = 0.0;       ///< rad, the angle of the string at the bridge (HT4 a)
+    double gamma = 0.0;        ///< rad, the first principal direction against the vertical (P2 a)
+    double deltaCent = 0.0;    ///< the second principal direction lies this much higher
+    double ratioH = 0.0; ///< the bridge takes this much horizontally relative to vertically (P3-1 a)
+    double impulse = 0.0;        ///< u, the unequal impulse per string at this velocity level (US2 a)
 };
 
 Values valuesAt(const HammerString& s, const HammerStrike& a)
@@ -79,7 +80,7 @@ Values valuesAt(const HammerString& s, const HammerStrike& a)
     const auto lin = [t](const Curve& k) { return valueAtNote(k, t, Scale::Linear); };
     Values w;
     w.b = log(s.inharmonicity);
-    w.f0 = a.hz / std::sqrt(1.0 + w.b);  // der erste Teilton liegt auf der Tonhoehe
+    w.f0 = a.hz / std::sqrt(1.0 + w.b);  // the first partial lies at the pitch
     const double early = log(s.decayS);
     const double late = std::max(early, log(s.decayLateS));
     w.sigmaEarly1 = kLn1000 / early;
@@ -103,14 +104,14 @@ Values valuesAt(const HammerString& s, const HammerStrike& a)
     w.gamma = lin(s.polarizationAngleDegrees) * std::numbers::pi / 180.0;
     w.deltaCent = lin(s.polarizationCent);
     w.ratioH = std::clamp(lin(s.horizontalRatio), 0.0, 1.0);
-    // der Stoss: leise und laut an ihren Stufen, dazwischen linear, an den Grenzen festgehalten (US2 a)
+    // the impulse: soft and loud at their velocity levels, linear in between, held at the limits (US2 a)
     const double interpolated = std::clamp(static_cast<double>(a.velocityLevel - kImpulseLevelSoft) / (kImpulseLevelLoud - kImpulseLevelSoft), 0.0, 1.0);
     const double soft = std::clamp(lin(s.impulseSoft), 0.0, 1.0);
     w.impulse = soft + interpolated * (std::clamp(lin(s.impulseLoud), 0.0, 1.0) - soft);
     return w;
 }
 
-/// Die Verstimmung der Saiten im Chor in Cent: bei zwei ±c/2, bei drei −c/2, 0, +c/2.
+/// The detune of the strings in the course in cents: with two ±c/2, with three −c/2, 0, +c/2.
 std::vector<double> courseCent(int n, double c)
 {
     if (n <= 1) return {0.0};
@@ -118,44 +119,44 @@ std::vector<double> courseCent(int n, double c)
     return {-c / 2.0, 0.0, c / 2.0};
 }
 
-/// Eine Mode beim Rechnen: ihr Zustand ist komplex, die Auslenkung sein Imaginaerteil.
+/// A mode during the calculation: its state is complex, the displacement is its imaginary part.
 struct Mode
 {
     Complex state;
-    Complex input;   ///< (b0/ω)·g·sin(kπx_H): so viel bringt eine Kraft von 1 N·s
+    Complex input;   ///< (b0/ω)·g·sin(kπx_H): what a force of 1 N·s contributes
     Complex pol;       ///< e^(λΔt)
-    Complex poleFine;   ///< e^(λΔt/U), waehrend des Kontakts
+    Complex poleFine;   ///< e^(λΔt/U), during the contact
     Complex poleDamper;
-    Complex lambda;    ///< der Eigenwert, fuer die Zwischenstellungen des Daempfers (S306)
-    double pickupPoint = 0.0;  ///< sin(kπx_H)/N: die Auslenkung am Hammer
-    Complex pickupUna;    ///< *Una corda* (UF11 a): sin(kπx_H) · `getroffeneAuslenkung`
-    double bridge = 0.0;     ///< kπT0/L: die Kraft am Steg
+    Complex lambda;    ///< the eigenvalue, for the intermediate positions of the damper (S306)
+    double pickupPoint = 0.0;  ///< sin(kπx_H)/N: the displacement at the hammer
+    Complex pickupUna;    ///< *Una corda* (UF11 a): sin(kπx_H) · `struckDisplacement`
+    double bridge = 0.0;     ///< kπT0/L: the force at the bridge
     int partial = 1;
-    double hz = 0.0;       ///< die Frequenz des Teiltons
-    /// Je Stelle 2j + a (Saite j, Eigenrichtung a) die Auslenkung je Einheit des Zustands — nur die von null
-    /// verschiedenen (`EbenenMode::form`; fuer die Laengsschwingung, P5 a).
+    double hz = 0.0;       ///< the frequency of the partial
+    /// Per position 2j + a (string j, principal direction a) the displacement per unit of the state — only the
+    /// nonzero ones (`PlaneMode::form`; for the longitudinal oscillation, P5 a).
     std::vector<std::pair<int, Complex>> form;
 };
 
-/// Eine Laengsmode (Bank 2010, Gl. 20, 27, 28): nur ihre dynamische Antwort zaehlt — die volle
-/// minus die statische, ein Hochpass zweiter Ordnung.
+/// A longitudinal mode (Bank 2010, eqs. 20, 27, 28): only its dynamic response counts — the full one
+/// minus the static one, a second-order high-pass.
 struct LongitudinalMode
 {
     Complex state;
     Complex pol;
-    double input = 0.0;   ///< 2/(Lµω): die volle Antwort je N·s
-    double staticPart = 0.0;  ///< 2/(Lµω²): die Antwort unter der Resonanz
-    double bridge = 0.0;      ///< N·ES·kπ/L: die Kraft am Steg aus allen Saiten
-    bool even = false;    ///< gerade Moden nehmen die Kraft von Mode 4, ungerade die von Mode 3
-    double previous = 0.0;    ///< die Kraft des vorigen Schritts (die volle Antwort kommt einen Takt spaeter)
+    double input = 0.0;   ///< 2/(Lµω): the full response per N·s
+    double staticPart = 0.0;  ///< 2/(Lµω²): the response below the resonance
+    double bridge = 0.0;      ///< N·ES·kπ/L: the force at the bridge from all strings
+    bool even = false;    ///< even modes take the force of mode 4, odd ones that of mode 3
+    double previous = 0.0;    ///< the force of the previous step (the full response comes one tick later)
 };
 
-/// Die Laengskraft am Steg (Bank 2010, Abschnitt V): die gleichmaessige Spannung (Gl. 26) und
-/// die dynamische Antwort der Laengsmoden (Gl. 27, 28), angeregt von Paaren der Quermoden
-/// (Gl. 22b) — eine Kraft fuer die ungeraden (wie Mode 3), eine fuer die geraden (wie Mode 4).
-/// Je Saite aus ihren beiden Ebenen (Bank 2006, Gl. 2.9–2.10: (∂y/∂x)² + (∂z/∂x)²; P5 a), die
-/// Auslenkungen aus den Eigenvektoren der Moden; die Laengsmoden aller Saiten sind gleich, ihre
-/// Antwort am Steg ist die auf die Summe der Kraefte.
+/// The longitudinal force at the bridge (Bank 2010, section V): the uniform tension (eq. 26) and
+/// the dynamic response of the longitudinal modes (eqs. 27, 28), excited by pairs of the transverse modes
+/// (eq. 22b) — one force for the odd ones (like mode 3), one for the even ones (like mode 4).
+/// Per string from its two planes (Bank 2006, eqs. 2.9–2.10: (∂y/∂x)² + (∂z/∂x)²; P5 a), the
+/// displacements from the eigenvectors of the modes; the longitudinal modes of all strings are equal, their
+/// response at the bridge is the one to the sum of the forces.
 class Longitudinal
 {
 public:
@@ -165,20 +166,20 @@ public:
         const double pi = std::numbers::pi;
         const double l2 = w.length * w.length;
         m_slots = 2 * w.course;
-        m_tension = w.es * pi * pi / (4.0 * l2);                   // Gl. 26, je Saite
+        m_tension = w.es * pi * pi / (4.0 * l2);                   // eq. 26, per string
         m_excitation = -2.0 * w.es * std::pow(pi, 3.0) / (8.0 * l2);  // Gl. 22b
-        // Quermoden in die Produkte nur bis fs/4 (Bank 2010, S. 8: kein Aliasing)
+        // transverse modes enter the products only up to fs/4 (Bank 2010, p. 8: no aliasing)
         for (const Mode& m : modes)
             if (m.hz < 0.25 * fs) m_partials = std::max(m_partials, m.partial);
         m_x.assign((static_cast<std::size_t>(m_partials) + 5) * static_cast<std::size_t>(m_slots), 0.0);
-        // nur die Stellen, die eine Mode traegt (mit γ = 0 die senkrechten)
+        // only the positions that a mode carries (with γ = 0 the vertical ones)
         std::vector<bool> carried(static_cast<std::size_t>(m_slots), false);
         for (const Mode& m : modes)
             for (const auto& [position, f] : m.form) carried[static_cast<std::size_t>(position)] = true;
         for (int i = 0; i < m_slots; ++i)
             if (carried[static_cast<std::size_t>(i)]) m_carried.push_back(static_cast<std::size_t>(i));
-        // die Beitraege der Moden zu den Auslenkungen flach, in der Reihenfolge der Moden (S156: die Formen
-        // liegen sonst je Mode verstreut im Speicher; gerechnet wird gleich)
+        // the contributions of the modes to the displacements flat, in the order of the modes (S156: otherwise the shapes
+        // are scattered in memory per mode; the calculation is the same)
         const auto positions = static_cast<std::size_t>(m_slots);
         for (std::size_t j = 0; j < modes.size(); ++j)
         {
@@ -197,11 +198,11 @@ public:
             lm.pol = std::exp(Complex(-sigma, omega) / fs);
             lm.input = 2.0 / (w.length * w.mu * omega);
             lm.staticPart = 2.0 / (w.length * w.mu * omega * omega);
-            lm.bridge = w.es * k * pi / w.length;  // je Saite; angeregt von der Summe ueber die Saiten
+            lm.bridge = w.es * k * pi / w.length;  // per string; excited by the sum over the strings
             lm.even = k % 2 == 0;
             m_modes.push_back(lm);
         }
-        m_weight = std::sin(w.angle);  // am Steg wirkt sie mit sin α (HT4 a)
+        m_weight = std::sin(w.angle);  // at the bridge it acts with sin α (HT4 a)
         m_an = m_partials > 0 && m_weight > 0.0;
         const double rc = 1.0 / (2.0 * pi * kLongitudinalHighPassHz);
         m_highPass = rc / (rc + 1.0 / fs);
@@ -209,18 +210,18 @@ public:
 
     [[nodiscard]] bool an() const { return m_an; }
 
-    /// Einen Schritt: die Laengskraft am Steg aus den Zustaenden der Quermoden.
+    /// One step: the longitudinal force at the bridge from the states of the transverse modes.
     double step(const std::vector<Mode>& modes, double dt)
     {
         std::fill(m_x.begin(), m_x.end(), 0.0);
         const auto positions = static_cast<std::size_t>(m_slots);
         for (const Contribution& b : m_contributions)
         {
-            // Im(f·z), ausgeschrieben
+            // Im(f·z), written out
             const Complex& z = modes[b.mode].state;
             m_x[b.position] += b.re * z.imag() + b.im * z.real();
         }
-        // je Saite und Ebene; die Summen sind gegen die Drehung γ unveraendert (beide Teiltoene einer Taste)
+        // per string and plane; the sums do not change under the rotation γ (both partials of a key)
         double squares = 0.0;
         double odd = 0.0;
         double even = 0.0;
@@ -245,18 +246,18 @@ public:
         }
         m_peak = std::max(m_peak, tension);
         m_last = tension;
-        // der Gleichanteil der Spannung strahlt nicht ab: ein Hochpass erster Ordnung
+        // the DC component of the tension does not radiate: a first-order high-pass
         const double input = tension + dynamicPart;
         m_out = m_highPass * (m_out + input - m_previousInput);
         m_previousInput = input;
         return m_out * m_weight;
     }
 
-    /// Liegt die Spannung so weit unter ihrer Spitze, dass die Laengskraft nicht mehr zaehlt?
+    /// Is the tension so far below its peak that the longitudinal force no longer counts?
     [[nodiscard]] bool hasDecayed() const { return m_peak > 0.0 && m_last < 1e-5 * m_peak; }
 
 private:
-    /// Ein Beitrag einer Mode zu einer Auslenkung: f an der Stelle `stelle` von `m_x`.
+    /// A contribution of a mode to a displacement: f at the position `position` of `m_x`.
     struct Contribution
     {
         std::size_t mode = 0;
@@ -267,12 +268,12 @@ private:
 
     bool m_an = false;
     std::vector<Contribution> m_contributions;
-    int m_slots = 2;  ///< 2N: Saite j, Eigenrichtung a an 2j + a
+    int m_slots = 2;  ///< 2N: string j, principal direction a at 2j + a
     int m_partials = 0;
     double m_tension = 0.0;
     double m_excitation = 0.0;
-    std::vector<double> m_x;  ///< je Teilton n und Stelle die Auslenkung, an n·2N + Stelle
-    std::vector<std::size_t> m_carried;  ///< die Stellen, die eine Mode traegt
+    std::vector<double> m_x;  ///< per partial n and position the displacement, at n·2N + position
+    std::vector<std::size_t> m_carried;  ///< the positions that a mode carries
     std::vector<LongitudinalMode> m_modes;
     double m_peak = 0.0;
     double m_last = 0.0;
@@ -294,11 +295,11 @@ std::vector<CourseMode> courseModes(const std::vector<double>& omega, double sig
     const auto [smallest, large] = std::minmax_element(omega.begin(), omega.end());
     if (n == 1 || *large - *smallest <= 1e-12 * std::max(1.0, center))
     {
-        // ohne Verstimmung bleibt die Gleichlage allein: die Gegenlagen bekommen nichts
+        // without detune only the in-phase mode remains: the opposed modes get nothing
         return {CourseMode{Complex(-sigmaString - n * sigmaBridge, center), Complex(1.0, 0.0)}};
     }
-    // A = D − σ_b·J: die Eigenwerte sind die Nullstellen von R(z) = Q(z) + σ_b·Q'(z),
-    // Q(z) = Π (z − d_j), d_j = i(ω_j − ω̄) − σ_s (eine Stoerung vom Rang eins)
+    // A = D − σ_b·J: the eigenvalues are the zeros of R(z) = Q(z) + σ_b·Q'(z),
+    // Q(z) = Π (z − d_j), d_j = i(ω_j − ω̄) − σ_s (a rank-one perturbation)
     std::vector<Complex> d(n);
     for (int j = 0; j < n; ++j) d[j] = Complex(-sigmaString, omega[j] - center);
     const auto r = [&](Complex z) {
@@ -311,7 +312,7 @@ std::vector<CourseMode> courseModes(const std::vector<double>& omega, double sig
         }
         return q + sigmaBridge * dq;
     };
-    // Durand–Kerner, begonnen an den Diagonalwerten (leicht versetzt, damit sie verschieden sind)
+    // Durand–Kerner, started at the diagonal values (slightly offset so that they are distinct)
     std::vector<Complex> z(n);
     for (int j = 0; j < n; ++j) z[j] = d[j] - sigmaBridge + Complex(0.0, 1e-3 * (j + 1) * (*large - *smallest));
     for (int round = 0; round < 200; ++round)
@@ -332,7 +333,7 @@ std::vector<CourseMode> courseModes(const std::vector<double>& omega, double sig
     modes.reserve(n);
     for (const Complex& value : z)
     {
-        // Eigenvektor v = (D − λ)⁻¹·1; A ist komplex symmetrisch, der linke ist vᵀ:
+        // Eigenvector v = (D − λ)⁻¹·1; A is complex symmetric, the left one is vᵀ:
         // g = (1ᵀv)² / (N·vᵀv)
         Complex sum(0.0, 0.0);
         Complex squares(0.0, 0.0);
@@ -360,14 +361,14 @@ std::vector<double> impulseUnaCorda(int course, double u)
     std::vector<double> impulse = impulsePerString(course, u);
     if (impulse.empty()) impulse.assign(static_cast<std::size_t>(course), 1.0);
     impulse.front() = 0.0;
-    if (course == 2) impulse.back() = 1.0;  // die eine getroffene bekommt alles (auch bei u = 1)
+    if (course == 2) impulse.back() = 1.0;  // the one that is struck gets everything (also with u = 1)
     return impulse;
 }
 
 std::complex<double> struckDisplacement(const PlaneMode& mode, int course, double gamma)
 {
     Complex sum(0.0, 0.0);
-    for (int j = 1; j < course; ++j)  // die erste Saite bleibt frei
+    for (int j = 1; j < course; ++j)  // the first string stays free
     {
         const auto i = static_cast<std::size_t>(2 * j);
         if (i + 1 >= mode.form.size()) break;
@@ -381,7 +382,7 @@ std::vector<PlaneMode> planeModes(const std::vector<double>& omega, double delta
 {
     const auto n = static_cast<int>(omega.size());
     if (n == 0) return {};
-    // der Stoss je Saite, auf das Mittel 1 bezogen
+    // the impulse per string, relative to the mean 1
     std::vector<double> impulse(static_cast<std::size_t>(n), 1.0);
     if (excitation.size() == static_cast<std::size_t>(n))
     {
@@ -394,7 +395,7 @@ std::vector<PlaneMode> planeModes(const std::vector<double>& omega, double delta
     for (const double o : omega) center += o;
     center /= n;
     const double higher = std::exp2(deltaCent / 1200.0);
-    // Stelle 2j + a: Saite j, Eigenrichtung a; um die Mitte verschoben (wie `chorModen`)
+    // position 2j + a: string j, principal direction a; shifted about the center (like `courseModes`)
     SmallMatrix a(2 * n);
     std::vector<double> vertical(static_cast<std::size_t>(2 * n));
     std::vector<double> horizontal(static_cast<std::size_t>(2 * n));
@@ -408,13 +409,13 @@ std::vector<PlaneMode> planeModes(const std::vector<double>& omega, double delta
         horizontal[static_cast<std::size_t>(2 * j)] = std::sin(gamma);
         horizontal[static_cast<std::size_t>(2 * j + 1)] = std::cos(gamma);
     }
-    // der Steg nimmt auf die Summe: senkrecht σ_V, waagrecht σ_H (P2 a, ohne Kreuzterm)
+    // the bridge takes from the sum: vertical σ_V, horizontal σ_H (P2 a, without a cross term)
     for (int z = 0; z < 2 * n; ++z)
         for (int s = 0; s < 2 * n; ++s)
             a(z, s) -= sigmaV * vertical[static_cast<std::size_t>(z)] * vertical[static_cast<std::size_t>(s)] +
                        sigmaH * horizontal[static_cast<std::size_t>(z)] * horizontal[static_cast<std::size_t>(s)];
     const EigenDecomposition zer = decomposeSmall(a);
-    // der Hammer stoesst senkrecht mit F/N, am Steg zaehlt die Summe der senkrechten Anteile
+    // the hammer pushes vertically with F/N, at the bridge the sum of the vertical shares counts
     std::vector<PlaneMode> modes;
     double largest = 0.0;
     for (int m = 0; m < 2 * n; ++m)
@@ -455,7 +456,8 @@ std::vector<DamperPiece> damperPieces(const HammerStrike& strike)
         if (pieces.empty() || pieces.back().share != share) pieces.push_back({ab, share});
     };
     const std::int64_t los = std::max<std::int64_t>(0, strike.hold);
-    // die Stufen ab dem Loslassen: die letzte davor (ohne eine davor die erste), dann die Wechsel danach
+    // the steps from the release on: the last one before it (if there is none before it, the first one), then the
+    // changes after it
     int velocityLevel = strike.dampers.empty() ? 0 : strike.dampers.front().velocityLevel;
     std::vector<DamperPoint> changes;
     for (const DamperPoint& p : strike.dampers)
@@ -465,14 +467,14 @@ std::vector<DamperPiece> damperPieces(const HammerStrike& strike)
             changes.push_back(p);
     changes.insert(changes.begin(), DamperPoint{los, velocityLevel});
     const auto duration = std::max<std::int64_t>(1, std::llround(kTouchS * strike.rate));
-    bool free = true;                  // bis zum Loslassen haelt die Taste den Daempfer weg
+    bool free = true;                  // until the release the key holds the damper off
     std::int64_t touchedUntil = 0;
     for (std::size_t i = 0; i < changes.size(); ++i)
     {
         const std::int64_t ab = changes[i].abFrame;
         const int s = std::clamp(changes[i].velocityLevel, 0, kDamperSteps);
         const std::int64_t to = i + 1 < changes.size() ? changes[i + 1].abFrame : std::numeric_limits<std::int64_t>::max();
-        if (to <= ab) continue;  // zwei Punkte an einer Stelle: der letzte gilt
+        if (to <= ab) continue;  // two points at one position: the last one applies
         if (s >= kDamperSteps)
         {
             free = true;
@@ -495,7 +497,7 @@ std::vector<DamperPiece> damperPieces(const HammerStrike& strike)
 namespace
 {
 
-/// Die Rate des Verlusts mit dem Anteil g des Daempfers; an den Enden genau die freie und die gedaempfte.
+/// The rate of the loss with the share g of the damper; at the ends exactly the free and the damped one.
 double sigmaWithDamper(double sigma, double sigmaDamper, double share)
 {
     if (share <= 0.0) return sigma;
@@ -503,7 +505,7 @@ double sigmaWithDamper(double sigma, double sigmaDamper, double share)
     return share >= 1.0 ? zu : sigma + (zu - sigma) * share;
 }
 
-/// Der Pol einer Mode in einem Stueck; an den Enden genau `pol` und `polDaempfer`.
+/// The pole of a mode in one piece; at the ends exactly `pol` and `poleDamper`.
 Complex poleWithDamper(const Mode& m, double sigmaDamper, double share, double dt)
 {
     if (share <= 0.0) return m.pol;
@@ -524,7 +526,7 @@ double damperReleaseTailS(const HammerString& stringIndex, int key, int velocity
 std::int64_t hammerTail(const HammerString& stringIndex, const HammerStrike& strike, std::int64_t maxFrames)
 {
     const Values w = valuesAt(stringIndex, strike);
-    // die 60 dB fallen ueber die Stuecke nach dem Loslassen; ohne Verlauf ist es eines
+    // the 60 dB fall over the pieces after the release; without a contour it is one piece
     const std::vector<DamperPiece> pieces = damperPieces(strike);
     const std::int64_t los = std::max<std::int64_t>(0, strike.hold);
     double rest = kLn1000;
@@ -566,11 +568,11 @@ std::vector<PartialModes> hammerPartialModes(const HammerString& stringIndex, co
         const double ratio = fk / f1;
         const double sigmaEarly = w.sigmaEarly1 * std::max(1.0, 1.0 + w.highDamping * (ratio * ratio - 1.0));
         const double sigmaLate = sigmaEarly * w.lateToEarly;
-        // P3-1 a: die zweite Stufe ist der innere Verlust, die erste dazu der senkrechte am Steg; waagrecht
-        // nimmt der Steg im Verhaeltnis h
+        // P3-1 a: the second stage is the internal loss, the first one adds the vertical loss at the bridge; horizontally
+        // the bridge takes in the ratio h
         const double sigmaString = sigmaLate;
         double atBridge = sigmaEarly - sigmaString;
-        // 31i-8 (LT2 a): der Boden bremst diesen Teilton mehr oder weniger als ueblich
+        // 31i-8 (LT2 a): the soundboard brakes this partial more or less than usual
         if (static_cast<std::size_t>(k) <= strike.braking.size())
             atBridge = std::max(0.0, atBridge + strike.braking[static_cast<std::size_t>(k - 1)]);
         const double sigmaV = atBridge / w.course;
@@ -594,10 +596,10 @@ void computeHammerTone(const HammerString& stringIndex, const HammerStrike& stri
     const double dtFine = dt / oversampling;
     const double pi = std::numbers::pi;
 
-    // *Una corda* (31f, UF11 a): nur ein Chor hat eine Saite, die frei bleiben kann
+    // *Una corda* (31f, UF11 a): only a course has a string that can stay free
     const bool una = strike.unaCorda && w.course > 1;
 
-    // --- die Moden: je Teilton der Chor (HT3 a) ---
+    // --- the modes: per partial the course (HT3 a) ---
     std::vector<Mode> modes;
     const double b0 = 2.0 / (w.length * w.mu);  // Bank 2010, Gl. 4c
     for (const PartialModes& t : hammerPartialModes(stringIndex, strike))
@@ -613,17 +615,17 @@ void computeHammerTone(const HammerString& stringIndex, const HammerStrike& stri
             mode.lambda = m.lambda;
             mode.pol = std::exp(m.lambda * dt);
             mode.poleFine = std::exp(m.lambda * dtFine);
-            // der Daempfer verkuerzt die Abklingzeit (Bank 2010, S. 12), nie verlaengert er sie
+            // the damper shortens the decay time (Bank 2010, p. 12), it never lengthens it
             const Complex damped(std::min(m.lambda.real(), -w.sigmaDamper), m.lambda.imag());
             mode.poleDamper = std::exp(damped * dt);
             mode.pickupPoint = sinus / w.course;
             if (una) mode.pickupUna = sinus * struckDisplacement(m, w.course, w.gamma);
-            // Gl. 16; am Steg wirkt die Querkraft mit cos α (HT4 a)
+            // eq. 16; at the bridge the transverse force acts with cos α (HT4 a)
             mode.bridge = k * pi * w.t0 / w.length * std::cos(w.angle);
             mode.partial = k;
             mode.hz = fk;
-            // nur, was zaehlt: mit γ = 0 bleibt die waagrechte Seite einer senkrechten Mode beim Zerlegen
-            // nur im Rauschen (um 10⁻¹⁷) von null verschieden
+            // only what counts: with γ = 0 the horizontal side of a vertical mode differs from zero after the decomposition
+            // only in the noise (around 10⁻¹⁷)
             double largest = 0.0;
             for (const Complex& f : m.form) largest = std::max(largest, std::abs(f));
             for (std::size_t i = 0; i < m.form.size(); ++i)
@@ -635,9 +637,9 @@ void computeHammerTone(const HammerString& stringIndex, const HammerStrike& stri
     std::vector<double> sum(mono.size(), 0.0);
     Longitudinal longitudinal(w, modes, fs);
 
-    // --- der Kontakt: Hammer und Saite, achtfach feiner ---
+    // --- the contact: hammer and string, eight times finer ---
     const double tempo = hammerTempo(strike.velocityLevel) * strike.tempoFactor;
-    double hammerY = 0.0;  // m, zur Saite hin positiv
+    double hammerY = 0.0;  // m, positive towards the string
     double hammerV = tempo;
     const auto contactMax = std::min<std::int64_t>(frames, std::llround(kContactMaxS * fs));
     const auto freeRequired = std::max<std::int64_t>(1, std::llround(kFreeS * fs * oversampling));
@@ -651,7 +653,7 @@ void computeHammerTone(const HammerString& stringIndex, const HammerStrike& stri
         *measurement = HammerMeasurement{};
         measurement->withForceContour = forceCourse;
     }
-    // die groesste Auslenkung einer Saite an neun Stellen (nur mit `messung`)
+    // the largest displacement of a string at nine positions (only with `measurement`)
     const auto displacement = [&]() {
         if (measurement == nullptr) return;
         for (int position = 1; position <= 9; ++position)
@@ -662,10 +664,10 @@ void computeHammerTone(const HammerString& stringIndex, const HammerStrike& stri
         }
     };
     const auto measureEnd = std::llround(0.03 * fs);
-    // Stulov Gl. 2 (HU3-1 c): F = F0·[φ − (ε/τ)·∫φ(ξ)·e^(−(t−ξ)/τ)dξ], φ = (Δy)₊^p, F0 = Q0/(1 − ε) — das
-    // Gedaechtnis des Filzes als Rekursion ueber den feinen Schritt (φ je Schritt konstant):
-    // I ← I·e^(−Δt/τ) + φ·τ·(1 − e^(−Δt/τ)); bei stehendem φ wird I = φ·τ und F = Q0·φ. Mit ε = 0 rechnet der
-    // Hammer wie vor HU3-1 (F = Q0·φ). Unter null zieht der Filz nicht.
+    // Stulov eq. 2 (HU3-1 c): F = F0·[φ − (ε/τ)·∫φ(ξ)·e^(−(t−ξ)/τ)dξ], φ = (Δy)₊^p, F0 = Q0/(1 − ε) — the
+    // memory of the felt as a recursion over the fine step (φ constant per step):
+    // I ← I·e^(−Δt/τ) + φ·τ·(1 − e^(−Δt/τ)); with φ standing still I = φ·τ and F = Q0·φ. With ε = 0 the
+    // hammer computes as before HU3-1 (F = Q0·φ). Below zero the felt does not pull.
     const double f0Hammer = w.q0 / (1.0 - w.eps);
     const double core = w.tauS > 0.0 ? std::exp(-dtFine / w.tauS) : 0.0;
     double memory = 0.0;
@@ -686,9 +688,9 @@ void computeHammerTone(const HammerString& stringIndex, const HammerStrike& stri
             double pressure = (hammerY - stringY) * 1000.0;  // mm
             if (strike.moderatorStiffness > 0.0 && pressure > 0.0)
             {
-                // der Moderator in Reihe (aus IC, Klasse 1 Rest, Session 4): die Eindrueckung teilt sich so, dass
-                // beide Filze dieselbe Kraft tragen — Q_m·(δ − δ_H)^p_m = F_H(δ_H), F_H mit dem Gedaechtnis des
-                // vorigen Schritts; halbiert
+                // the moderator in series (from IC, family 1 rest, session 4): the compression divides so that
+                // both felts carry the same force — Q_m·(δ − δ_H)^p_m = F_H(δ_H), F_H with the memory of the
+                // previous step; by bisection
                 double bottom = 0.0, top = pressure;
                 for (int i = 0; i < 60; ++i)
                 {
@@ -706,7 +708,7 @@ void computeHammerTone(const HammerString& stringIndex, const HammerStrike& stri
             memory = memory * core + phi * w.tauS * (1.0 - core);
             const double force = std::max(0.0, f0Hammer * (phi - (w.tauS > 0.0 ? w.eps * memory / w.tauS : 0.0)));
             if (forceCourse) measurement->forceN.push_back(force);
-            // die Moden sehen die Kraft erst im naechsten Schritt (Impulsinvarianz, Gl. 10)
+            // the modes see the force only in the next step (impulse invariance, eq. 10)
             for (Mode& m : modes) m.state = m.poleFine * (m.state + m.input * (force * dtFine));
             hammerV -= force / w.hammerKg * dtFine;
             hammerY += hammerV * dtFine;
@@ -734,7 +736,7 @@ void computeHammerTone(const HammerString& stringIndex, const HammerStrike& stri
         }
     }
 
-    // --- der Daempfer: Stuecke mit festem Anteil (halbes Pedal, S306); waehrend des Kontakts wirkt er nicht ---
+    // --- the damper: pieces with a fixed share (half pedal, S306); it does not act during the contact ---
     const std::vector<DamperPiece> pieces = damperPieces(strike);
     const auto segmentAt = [&](std::int64_t frame) {
         std::size_t s = 0;
@@ -743,12 +745,12 @@ void computeHammerTone(const HammerString& stringIndex, const HammerStrike& stri
     };
     const auto segmentEnd = [&](std::size_t s) { return s + 1 < pieces.size() ? std::min(pieces[s + 1].abFrame, frames) : frames; };
 
-    // --- frei mit Laengskraft: Takt fuer Takt ueber alle Moden, bis die Spannung verklungen ist ---
+    // --- free with longitudinal force: tick by tick over all modes until the tension has died away ---
     if (longitudinal.an())
     {
         std::vector<Complex> pole(modes.size());
         std::size_t piece = 0;
-        std::int64_t changes = n;  // dort sind die Pole neu zu holen
+        std::int64_t changes = n;  // there the poles have to be fetched anew
         const auto longitudinalEnd = std::min<std::int64_t>(frames, std::llround(kLongitudinalMaxS * fs));
         for (; n < longitudinalEnd && !longitudinal.hasDecayed(); ++n)
         {
@@ -771,7 +773,7 @@ void computeHammerTone(const HammerString& stringIndex, const HammerStrike& stri
         }
     }
 
-    // --- frei: je Mode ein abklingender Zeiger, je Stueck des Daempfers mit seinem Pol ---
+    // --- free: per mode a decaying phasor, per piece of the damper with its pole ---
     double largest = 0.0;
     for (const Mode& m : modes) largest += std::abs(m.bridge * m.state);
     const double threshold = 1e-7 * largest;
@@ -798,7 +800,7 @@ void computeHammerTone(const HammerString& stringIndex, const HammerStrike& stri
         }
     }
 
-    // in Einheiten von kHammerKraftBezug; am Ende ausgeblendet, damit der Klang bei null endet
+    // in units of kHammerForceReference; faded out at the end so that the sound ends at zero
     const auto fade = std::min<std::int64_t>(frames, std::max<std::int64_t>(1, std::llround(kFadeOutS * fs)));
     for (std::int64_t i = 0; i < frames; ++i)
     {
@@ -809,4 +811,4 @@ void computeHammerTone(const HammerString& stringIndex, const HammerStrike& stri
     }
 }
 
-}  // namespace lumi::kern::hammer
+}  // namespace lumi::core_models::hammer

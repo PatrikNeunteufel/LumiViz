@@ -1,6 +1,6 @@
 /**
- * @file Dynamik.cpp
- * @brief Messen: Stufe → Staerke und Dynamik einer Taste (siehe Kopf von `Dynamik.hpp`)
+ * @file Dynamics.cpp
+ * @brief Measuring: velocity level → strength and dynamics of a key (see the header of `Dynamics.hpp`)
  */
 #include "InstrumentMeasure/Dynamics.hpp"
 
@@ -15,7 +15,7 @@ namespace lumi::measure
 
 Dynamics measureDynamics(const std::function<double(double)>& levelDb)
 {
-    constexpr int kGrid = 21;  // Staerke 0, 0,05 … 1
+    constexpr int kGrid = 21;  // strength 0, 0.05 … 1
     std::vector<double> rel(kGrid);
     for (int j = 0; j < kGrid; ++j) rel[static_cast<std::size_t>(j)] = levelDb(j / 20.0);
     const double full = rel.back();
@@ -27,10 +27,11 @@ Dynamics measureDynamics(const std::function<double(double)>& levelDb)
         const double target = core_models::dynamics::velocityLevelDb(k);
         if (target <= rel.front())
         {
-            d.strengthPerLevel.push_back(0.0);  // unter der Dynamik der Taste
+            d.strengthPerLevel.push_back(0.0);  // below the dynamics of the key
             continue;
         }
-        // von oben die erste Stelle, an der die Kurve den Pegel erreicht: das groesste j mit rel[j] ≤ ziel < rel[j + 1]
+        // from the top, the first position where the curve reaches the level: the largest j with rel[j] ≤ target <
+        // rel[j + 1]
         int j = kGrid - 2;
         while (j > 0 && rel[static_cast<std::size_t>(j)] > target) --j;
         double lo = j / 20.0, hi = (j + 1) / 20.0;
@@ -59,4 +60,4 @@ Dynamics measureDynamics(const std::function<double(double)>& levelDb)
     return d;
 }
 
-}  // namespace lumi::messung
+}  // namespace lumi::measure

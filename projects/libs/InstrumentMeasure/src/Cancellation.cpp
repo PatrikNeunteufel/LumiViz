@@ -1,6 +1,6 @@
 /**
- * @file Abbruch.cpp
- * @brief InstrumentMeasure: eine lange Rechnung anhalten (Herleitung im Kopf von `Abbruch.hpp`)
+ * @file Cancellation.cpp
+ * @brief InstrumentMeasure: stopping a long calculation (derivation in the header of `Cancellation.hpp`)
  */
 #include "InstrumentMeasure/Cancellation.hpp"
 
@@ -42,7 +42,7 @@ void parallelCancellable(std::size_t count, const std::function<void(std::size_t
         core_models::parallelJe(count, task, threads);
         return;
     }
-    // der Pool wirft die erste Ausnahme erst nach dem Ende aller Threads weiter; die uebrigen Aufgaben enden an der ersten Zeile
+    // the pool rethrows the first exception only after all threads have ended; the remaining tasks end at their first line
     core_models::parallelJe(
         count,
         [&](std::size_t i) {
@@ -53,4 +53,4 @@ void parallelCancellable(std::size_t count, const std::function<void(std::size_t
         threads);
 }
 
-}  // namespace lumi::messung
+}  // namespace lumi::measure

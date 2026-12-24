@@ -1,7 +1,8 @@
 /**
- * @file Zupf.cpp
- * @brief InstrumentModels, Kern `pluckedString` Rechenfassung 2: die Saiten aus den Kurven und die Note in der Schleife
- *        (34k-7d-4 (c); Herleitung im Kopf von `Zupf.hpp`). Die Fassung aus IC (Rechenfassung 1) stand hier bis S224 (ZB1 a).
+ * @file Pluck.cpp
+ * @brief InstrumentModels, core `pluckedString` algorithm version 2: the strings from the curves and the note in the loop
+ *        (34k-7d-4 (c); derivation in the header of `Pluck.hpp`). The version from IC (algorithm version 1) was here
+ *        until S224 (ZB1 a).
  */
 #include "InstrumentModels/pluck/Pluck.hpp"
 
@@ -43,7 +44,7 @@ bool isStringOfKey(const PluckPerformance& s, const HarpString& h)
 {
     if (h.pedal == 0) return true;
     if (h.pedal > 0) return !isNaturalNote(h.key());
-    return !isNaturalNote(h.key()) && (h.key() < s.noteMin + 1);  // die tiefste Saite leer
+    return !isNaturalNote(h.key()) && (h.key() < s.noteMin + 1);  // the lowest string open
 }
 
 HarpString harpStringOfKey(const PluckPerformance& s, int key)
@@ -59,7 +60,7 @@ HarpString playedHarpString(const PluckPerformance& s, int note)
 
 HarpString playedHarpString(const PluckPerformance& s, int note, const Pedals& diagram)
 {
-    // GS-5-5: dieselbe Regel, die die Planung fuer *Let ring* nimmt (PD3 a, sonst die Saite der Taste nach KQ22 a)
+    // GS-5-5: the same rule that the planning uses for *Let ring* (PD3 a, otherwise the string of the key after KQ22 a)
     const int naturalNote = playedNaturalNote(note, diagram, s.noteMin, s.noteMax);
     return {naturalNote, note - naturalNote};
 }
@@ -83,7 +84,7 @@ std::optional<KeyString> keyStringFrom(const PluckPerformance& s, const HarpStri
     const double factor = std::exp2(-h.pedal / 12.0);
     t->length *= factor;
     t->pluckPoint *= factor;
-    return t;  // der Stegpunkt bleibt der der weissen Taste
+    return t;  // the bridge point stays that of the white key
 }
 
 std::vector<HarpString> pedalPositions(const PluckPerformance& s)
@@ -119,8 +120,8 @@ void setStringsPerKey(PluckPerformance& s, const std::function<std::optional<Key
 
 namespace
 {
-/// Die Saite einer Taste (Harfe, Cembalo) mit ihrem Filter; `saitenTaste` wie in der Tafel (−1: die Saite der Taste); leer mit
-/// `fehler`, wenn es nicht geht.
+/// The string of a key (harp, harpsichord) with its filter; `stringKey` as in the table (−1: the string of the key);
+/// empty with `errorText` if it does not work.
 std::optional<LoopString> stringOfKey(const std::vector<RoundTripEntry>& table, const KeyString& t, int key, int stringKey,
                                             bool withFilter, std::string& errorText)
 {
@@ -145,7 +146,7 @@ std::optional<LoopString> stringOfKey(const std::vector<RoundTripEntry>& table, 
     return LoopString{t.values, t.length, f};
 }
 
-/// Die Saiten eines Chors in einer Lage; leer mit `fehler`, wenn eine nicht geht.
+/// The strings of a course at a placement; empty with `errorText` if one does not work.
 std::vector<LoopString> stringsOfCourse(const PluckPerformance& s, std::size_t c, int placement, bool withFilter, std::string& errorText)
 {
     const StringSet& stringSet = s.stringSet;
@@ -160,7 +161,7 @@ std::vector<LoopString> stringsOfCourse(const PluckPerformance& s, std::size_t c
             strings.push_back({cs.values, length, {}});
             continue;
         }
-        // jede Saite hat eine Tafel, im Einklang die der ersten (34k-7d-3)
+        // every string has a table, in unison that of the first one (34k-7d-3)
         auto e = std::find_if(s.roundTrip.begin(), s.roundTrip.end(),
                               [&](const RoundTripEntry& u) { return u.course == static_cast<int>(c) && u.string == static_cast<int>(i); });
         if (e == s.roundTrip.end())
@@ -178,7 +179,7 @@ std::vector<LoopString> stringsOfCourse(const PluckPerformance& s, std::size_t c
         roundtrip::StringTable table = e->table;
         table.frets = stringSet.frets;
         table.scaleLength = stringSet.scaleLength;
-        // die Lage der Laenge: ein im Einklang verstimmter Chor liegt um −12 lb(Faktor) Buende verschoben
+        // the placement of the length: a course detuned in unison is shifted by −12 lb(factor) frets
         const double placementLength = placement - 12.0 * std::log2(cs.lengthFactor);
         const std::optional<roundtrip::RoundTripFilter> f = roundtrip::filterAn(table, cs.values, placementLength);
         if (!f)
@@ -191,8 +192,8 @@ std::vector<LoopString> stringsOfCourse(const PluckPerformance& s, std::size_t c
     return strings;
 }
 
-/// Der Chor einer Note: der angegebene, ohne Angabe der hoechste, dessen leere Taste nicht ueber der Note liegt (wie der
-/// Pruefstand).
+/// The course of a note: the given one; if not given, the highest one whose open key is not above the note (like the
+/// test bench).
 std::size_t courseOfNote(const StringSet& stringSet, int note, int stringIndex)
 {
     if (stringIndex >= 0 && static_cast<std::size_t>(stringIndex) < stringSet.courses.size()) return static_cast<std::size_t>(stringIndex);
@@ -232,8 +233,8 @@ std::vector<FreeString> freeStrings(const PluckPerformance& s, int note, int str
     }
     else if (s.sympatheticResonance == SympatheticResonance::OctavesFifthsFourths && !s.perString())
     {
-        // PD2 a: die Saiten in der Stellung ihres Pedals, deren Ton 0, 5 oder 7 Halbtoene modulo 12 von der Note liegt; die
-        // gespielte (PD3 a) nicht
+        // PD2 a: the strings in the position of their pedal whose tone is 0, 5 or 7 semitones modulo 12 from the note;
+        // not the one played (PD3 a)
         const Pedals none{0, 0, 0, 0, 0, 0, 0};
         const Pedals& diagram = s.hasPedals ? pedals : none;
         const HarpString played = s.hasPedals ? playedHarpString(s, note, diagram) : harpStringOfKey(s, note);
@@ -286,7 +287,7 @@ PluckNote pluckNote(const PluckPerformance& s, int note, int stringIndex, double
     double xp = 0.0;
     if (!s.perString())
     {
-        // PD3 a: an der Harfe bestimmt das Diagramm die Saite
+        // PD3 a: on the harp the diagram determines the string
         const HarpString h = s.hasPedals ? playedHarpString(s, note, pedals) : HarpString{note, 0};
         const bool own = s.hasPedals && !isStringOfKey(s, h);
         const std::optional<KeyString> t = own ? keyStringFrom(s, h) : keyStringFrom(s, note);
@@ -313,11 +314,11 @@ PluckNote pluckNote(const PluckPerformance& s, int note, int stringIndex, double
         }
         n.strings = stringsOfCourse(s, c, placement, true, n.errorText);
         if (!n.errorText.empty()) return n;
-        n.bridgeKey = stringSet.courses[c].bridgeKey;  // GS-4-2 a: der Ort der Saite am Steg, nicht ihre Stimmung
+        n.bridgeKey = stringSet.courses[c].bridgeKey;  // GS-4-2 a: the place of the string at the bridge, not its tuning
         xp = valueAtNote(s.pluckPoint, note, Scale::Linear);
     }
-    // der Zupf nach der Stufe (GZ6 a, GZ10 a, ZD1 a, ZD2 a): Auslenkung bzw. Kraft und das Abloesetempo im selben
-    // Verhaeltnis, dazu die Neigung ohne Pegel
+    // the pluck by velocity level (GZ6 a, GZ10 a, ZD1 a, ZD2 a): displacement or force and the release velocity in the same
+    // ratio, plus the tilt without a level
     const double factor = std::pow(10.0, s.levelPerVelocityLevel * velocityLevel / 20.0);
     const KeyString first{n.strings.front().values, n.strings.front().length, xp, n.bridgeKey};
     double d = s.displacement * factor;
@@ -328,7 +329,7 @@ PluckNote pluckNote(const PluckPerformance& s, int note, int stringIndex, double
     }
     n.pluck = {xp, d, s.angleDegrees, s.width, s.tempo * factor, velocityLevel, s.tiltPerVelocityLevel};
     n.impulseMomentum = s.impulseMomentum * std::pow(10.0, s.impulsePerVelocityLevel * velocityLevel / 20.0);  // GZ10 a
-    // ZN1 a: der Daempfer am Sattel ab dem Ende der Note, in `daempfenS` um 60 dB
+    // ZN1 a: the damper at the nut from the end of the note on, by 60 dB in `dampS`
     const long long ab = std::llround(kPreRoll * rate) + std::max(0LL, hold);
     for (LoopString& sa : n.strings)
     {
@@ -386,11 +387,12 @@ std::vector<RegisterString> registerStrings(const PluckPerformance& s, const Plu
     const LoopString& basis = back.strings.front();
     const bool top = manual == Manual::Top;
     const bool onlyPlucked = s.sympatheticResonance != SympatheticResonance::Register;
-    // eine weitere Saite der Taste: gezupft mit der Kraft `faktor` mal der des hinteren 8', gedaempft zur selben Zeit
+    // another string of the key: plucked with `factor` times the force of the back 8', damped at the same time
     const auto add = [&](const std::vector<RoundTripEntry>& table, const KeyString& t, double factor, int bridge, bool plucked) {
         std::string reason;
         std::optional<LoopString> sa = stringOfKey(table, t, key, -1, true, reason);
-        if (!sa && !plucked) return true;  // eine stumme Saite ohne Filter fehlt nur beim Mitschwingen (die Stimmung meldet sie)
+        if (!sa && !plucked) return true;  // a silent string without a filter is missing only from the sympathetic
+                                           // resonance (the tuning reports it)
         if (!sa)
         {
             errorText = reason;
@@ -413,7 +415,7 @@ std::vector<RegisterString> registerStrings(const PluckPerformance& s, const Plu
         RegisterString r{basis, back.pluck, 0, registerState.eightBack};
         r.stringIndex.plucked = registerState.eightBack;
         r.stringIndex.nutResistance = 0.0;
-        if (registerState.buffStop)  // GZ11 a, RG1 a: der Filz liegt am Sattel des hinteren 8'
+        if (registerState.buffStop)  // GZ11 a, RG1 a: the felt lies at the nut of the back 8'
         {
             if (nutFilterFor(basis.values, s.feltResistance, s.feltDistance).advance >= static_cast<std::size_t>(std::max(1, basis.filter.delayWhole)))
             {
@@ -457,7 +459,7 @@ std::optional<ChainPath> chainPath(const PluckPerformance& s, const ToneJob& job
     if (!s.perString() || job.notes.empty()) return std::nullopt;
     const ChainNote& head = job.notes.front();
     const std::size_t members = chainMembers(job);
-    // die Spuren gegen den Beginn der ersten Note: der Bend in Halbtoenen, das Vibrato als Tiefe in Cent
+    // the lanes relative to the start of the first note: the bend in semitones, the vibrato as a depth in cents
     const auto points = [&](std::string_view name, double factor) {
         std::vector<std::pair<std::int64_t, double>> p;
         if (const Lane* lane = findLane(job, name))
@@ -487,7 +489,7 @@ double heightAboveFret(const PluckPerformance& s, int openNote, double fret, dou
 {
     if (!s.perString() || s.stringAction.points.empty() || !(s.stringActionAt > 0.0)) return 0.0;
     const double reference = valueAtNote(s.stringAction, openNote, Scale::Linear);
-    const double xr = std::exp2(-s.stringActionAt / 12.0), xb = std::exp2(-fret / 12.0);  // Anteil der Mensur vom Steg
+    const double xr = std::exp2(-s.stringActionAt / 12.0), xb = std::exp2(-fret / 12.0);  // share of the scale length from the bridge
     const double bridge = s.stringActionNut + (reference - s.stringActionNut) / (1.0 - xr);
     if (from <= 0.0) return s.stringActionNut + (bridge - s.stringActionNut) * (1.0 - xb);
     return bridge * (1.0 - xb / std::exp2(-from / 12.0));
@@ -523,7 +525,7 @@ bool setPlacementRun(const PluckPerformance& s, PluckNote& n, int key, int strin
     {
         LoopString& sa = n.strings[i];
         const CourseString& cs = course.strings[i];
-        // die Tafel der Saite wie `saitenDesChors`
+        // the table of the string like `stringsOfCourse`
         auto e = std::find_if(s.roundTrip.begin(), s.roundTrip.end(),
                               [&](const RoundTripEntry& u) { return u.course == static_cast<int>(c) && u.string == static_cast<int>(i); });
         if (e == s.roundTrip.end())
@@ -545,7 +547,7 @@ bool setPlacementRun(const PluckPerformance& s, PluckNote& n, int key, int strin
             return false;
         }
         sa.filter = *startFilter;
-        // ZN1 a: der Daempfer am Ende der Kette, an der Lage, die der Weg dann erreicht
+        // ZN1 a: the damper at the end of the chain, at the placement the path reaches then
         const double f1 = roundtrip::fundamentalOfString(sa.values, run->lengthAt(run->placementAt((preRoll + std::max(0LL, hold)) * static_cast<long long>(kOversampling))));
         const double z0 = std::sqrt(sa.values.tension * sa.values.mass);
         sa.damperConductance = f1 > 0.0 ? conductanceForDecay(z0, f1, s.dampS) : 0.0;
@@ -561,7 +563,7 @@ PluckClip buildPluckClip(const PluckPerformance& s, const Bridge& bridge, const 
     a.bridge = &bridge;
     a.preRoll = kPreRoll;
     a.sympatheticToHz = s.sympatheticToHz;  // LS3-2-1 a
-    std::vector<std::vector<std::size_t>> stringsAt;  // je Stegpunkt seine Saiten
+    std::vector<std::vector<std::size_t>> stringsAt;  // per bridge point its strings
     const auto pointOf = [&](int key) -> std::optional<std::size_t> {
         const Bridge::Point* p = bridge.pointFor(key);
         if (p == nullptr) return std::nullopt;
@@ -614,7 +616,7 @@ PluckClip buildPluckClip(const PluckPerformance& s, const Bridge& bridge, const 
     const std::size_t plucked = a.points.size();
     for (const ClipNote& n : notes)
     {
-        // die Saiten einer Note vollstaendig, bevor ihr Punkt als belegt gilt (ein Chor hat mehrere)
+        // the strings of a note completely before their point counts as occupied (a course has several)
         const std::size_t previous = a.points.size();
         for (FreeString& f : freeStrings(s, n.note, n.stringIndex))
         {
@@ -633,4 +635,4 @@ LoopForce computePluckClip(const PluckClip& clip, std::size_t frames)
     return Loop(clip.job).advance(frames);
 }
 
-}  // namespace lumi::kern::zupf
+}  // namespace lumi::core_models::pluck

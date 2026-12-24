@@ -1,12 +1,12 @@
 /**
- * @file Kerne.hpp
- * @brief InstrumentModels: die eingebauten Kerne (Instrumente_IC_Konzept.md BK1 a, IK2-3 a)
+ * @file Cores.hpp
+ * @brief InstrumentModels: the built-in cores (Instrumente_IC_Konzept.md BK1 a, IK2-3 a)
  *
- * `InstrumentModels` traegt die Rechenkerne der Instrumentklassen ueber der Schnittstelle von `InstrumentCore`
- * (`Tonkern`, `Fabrik`, Tafel) — je Klasse ein Unterordner und Namensraum (`hammer/`, `lumi::kern::hammer`). Hier steht
- * die Fabrik, die sie alle kennt; die App und IC fragen sie beim Namen (`"core"` einer Schicht).
+ * `InstrumentModels` holds the cores of the instrument families on top of the interface of `InstrumentCore`
+ * (`ToneCore`, `Factory`, table) — one subfolder and namespace per family (`hammer/`, `lumi::core::hammer`). This file has
+ * the factory that knows them all; the app and IC ask it by name (`"core"` of a layer).
  *
- * Reines C++ ohne Qt.
+ * Pure C++ without Qt.
  */
 #pragma once
 
@@ -15,7 +15,7 @@
 namespace lumi::core_models
 {
 
-/// Die eingebauten Kerne in der Reihenfolge ihrer Stufe: `hammerString` (34d); die Klassen aus IC folgen ab 34g.
+/// The built-in cores in the order of their stage: `hammerString` (34d); the families from IC follow from 34g on.
 [[nodiscard]] const Factory& cores();
 
-}  // namespace lumi::kern
+}  // namespace lumi::core_models

@@ -1,11 +1,11 @@
 /**
- * @file Mitschwingen.cpp
- * @brief InstrumentModels, Kern `hammerString`: das Mitschwingen der ungedaempften Saiten (31e-2, MS1 a, MS2 a)
+ * @file SympatheticResonance.cpp
+ * @brief InstrumentModels, core `hammerString`: the sympathetic resonance of the undamped strings (31e-2, MS1 a, MS2 a)
  *
- * Die Rechnung folgt `Modell::rechne` des Prototyps (`proben/2026-12-21_S302_mitschwingen_probe.cpp`); anders als dort
- * wechseln die Daempfer auf den Takt genau (der Prototyp: im Raster von 128 Takten), der Koerper einer Taste rechnet nach
- * ihrer letzten Kraft `koerperS` statt fest 1 s, und eine ruhende Saite wird null — so haengt das Ergebnis nur an den
- * Strecken, nicht an der Lage der Bloecke, und Fenster summieren sich zum Ganzen.
+ * The calculation follows `Model::compute` of the prototype (`proben/2026-12-21_S302_mitschwingen_probe.cpp`); unlike there
+ * the dampers change exactly on the tick (the prototype: on a grid of 128 ticks), the body of a key computes for
+ * `bodyS` after its last force instead of a fixed 1 s, and a string at rest becomes zero — so the result depends only
+ * on the stretches, not on the placement of the blocks, and windows add up to the whole.
  */
 #include "InstrumentModels/hammer/SympatheticResonance.hpp"
 
@@ -27,14 +27,14 @@ namespace
 constexpr int kKeyCount = kKeyMax - kKeyMin + 1;  // 88
 constexpr int kBlock = 128;
 constexpr double kLn1000 = 6.907755278982137;
-/// Der Anteil eines Chor-Modes, ab dem er fuer die Verluste eines Teiltons zaehlt (wie der Prototyp).
+/// The share of a course mode from which it counts for the losses of a partial (like the prototype).
 constexpr double kShareCounts = 0.02;
 
-/// −120 dB als Faktor der Zeit bis −60 dB.
+/// −120 dB as a factor of the time until −60 dB.
 constexpr double kThresholdPer60 = kSympatheticThresholdDb / 60.0;
 
-/// Die Stufe des Daempfers der Saite zur Zeit `t` (0 = zu, `kDaempferStufen` = frei); `platz` laeuft mit (die Strecken sind
-/// geordnet, `t` steigt).
+/// The step of the string's damper at time `t` (0 = closed, `kDamperSteps` = free); `slot` runs along (the stretches are
+/// ordered, `t` increases).
 int levelAt(const std::vector<OpenStretch>& stretches, std::size_t& slot, std::int64_t t)
 {
     while (slot < stretches.size() && stretches[slot].to <= t) ++slot;
@@ -49,7 +49,7 @@ SympatheticResonance::SympatheticResonance(const HammerString& stringIndex, int 
 {
     const double pi = std::numbers::pi;
     const double dt = 1.0 / rate;
-    // der Stegpunkt je Taste
+    // the bridge point per key
     std::vector<int> point(kKeyCount, -1);
     for (std::size_t p = 0; p < body.bridgeKeys.size(); ++p)
     {
@@ -89,13 +89,13 @@ SympatheticResonance::SympatheticResonance(const HammerString& stringIndex, int 
         HammerStrike a;
         a.key = kKeyMin + j;
         a.hz = 440.0 * std::exp2((a.key - 69) / 12.0);
-        a.rate = 48000;  // die Teiltoene wie im Ton bei 48 kHz, hier nur bis zur Grenze
-        if (bridge != nullptr) a.braking = backReaction(stringIndex, a.key, *bridge);  // 31i-8: dieselben Moden wie im Ton
+        a.rate = 48000;  // the partials as in the tone at 48 kHz, here only up to the limit
+        if (bridge != nullptr) a.braking = backReaction(stringIndex, a.key, *bridge);  // 31i-8: the same modes as in the tone
         const double b = valueAtNote(stringIndex.inharmonicity, a.key, Scale::Logarithmic);
         const double length = valueAtNote(stringIndex.stringLengthM, a.key, Scale::Logarithmic);
         const double mu = valueAtNote(stringIndex.stringMassGm, a.key, Scale::Logarithmic) * 1e-3;
         const double f0 = a.hz / std::sqrt(1.0 + b);
-        const double t0 = 4.0 * length * length * f0 * f0 * mu;  // Zug aus Laenge, Masse und Grundton
+        const double t0 = 4.0 * length * length * f0 * f0 * mu;  // tension from length, mass and fundamental
         const double dampS = valueAtNote(stringIndex.damperS, a.key, Scale::Logarithmic);
         const double sigmaD = kLn1000 / dampS;
         m_damperS.push_back(dampS);
@@ -109,7 +109,7 @@ SympatheticResonance::SympatheticResonance(const HammerString& stringIndex, int 
             if (t.hz > limitHz) break;
             const double w = 2.0 * pi * t.hz;
             const double atBridge = t0 * t.partial * pi / length * std::cos(angle);
-            double c = course * atBridge * atBridge * 2.0 / (length * mu) / w;  // N je (m·s): Sinus-Antwort der Kraft
+            double c = course * atBridge * atBridge * 2.0 / (length * mu) / w;  // N per (m·s): sine response of the force
             double early = 0.0;
             for (const PlaneMode& e : t.modes)
                 if (std::abs(e.share) > kShareCounts)
@@ -117,7 +117,7 @@ SympatheticResonance::SympatheticResonance(const HammerString& stringIndex, int 
                     early = std::max(early, -e.lambda.real());
                     slow = std::min(slow, -e.lambda.real());
                 }
-            // der Verlust am Steg aus der Nachgiebigkeit des Koerpers (alle Moden der Datei), MS2 a
+            // the loss at the bridge from the compliance of the body (all modes of the file), MS2 a
             std::complex<double> h{0.0, 0.0};
             for (const SympatheticBody::Mode& k : body.modes)
             {
@@ -198,7 +198,7 @@ SympatheticReach SympatheticResonance::reach(const OpenStrings& open, std::int64
     for (int j = 0; j < kKeyCount; ++j)
     {
         const auto J = static_cast<std::size_t>(j);
-        if (m_ab[J + 1] == m_ab[J]) continue;  // kein Teilton bis zur Grenze: sie schwingt nicht mit
+        if (m_ab[J + 1] == m_ab[J]) continue;  // no partial up to the limit: it does not resonate
         const double ringSamples = m_ringS[J] * m_rate;
         if (kKeyMin + j >= m_undampedFrom)
         {
@@ -207,11 +207,11 @@ SympatheticReach SympatheticResonance::reach(const OpenStrings& open, std::int64
         }
         static const std::vector<OpenStretch> kNone;
         const std::vector<OpenStretch>& s = J < open.size() ? open[J] : kNone;
-        // offen, solange der Koerper Kraft traegt?
+        // open while the body carries force?
         const bool excited = std::any_of(s.begin(), s.end(), [&](const OpenStretch& x) { return x.from < excitationEnd && x.to > 0; });
         if (!excited) continue;
         r.keys.push_back(kKeyMin + j);
-        // ab dem Ende der Anregung: offen faellt der Pegel mit der eigenen Zeit, zu mit der schnelleren
+        // from the end of the excitation on: open, the level falls with its own time, closed, with the faster one
         const double openPerSample = 60.0 / std::max(ringSamples, 1.0);
         const double zuJe = std::max(openPerSample, 60.0 / std::max(m_damperS[J] * m_rate, 1.0));
         double level = 0.0;
@@ -222,7 +222,7 @@ SympatheticReach SympatheticResonance::reach(const OpenStrings& open, std::int64
             while (i < s.size() && s[i].to <= t) ++i;
             const bool isOpen = i < s.size() && s[i].from <= t;
             const std::int64_t next = isOpen ? s[i].to : i < s.size() ? s[i].from : std::numeric_limits<std::int64_t>::max();
-            // auf einer Stufe dazwischen der Anteil des Daempfers (S306); frei genau `offenJe`
+            // on a step in between the share of the damper (S306); free exactly `openPerSample`
             const double je = isOpen ? openPerSample + (zuJe - openPerSample) * damperShare(s[i].velocityLevel, false) : zuJe;
             const double untilSilent = (level + belowDb) / je;
             if (static_cast<double>(next - t) >= untilSilent)
@@ -251,7 +251,7 @@ std::vector<float> SympatheticResonance::compute(const std::vector<SympatheticSo
     if (maximum <= 0 || sources.empty()) return {};
     std::vector<Real> out(static_cast<std::size_t>(2 * maximum), 0.0f);
 
-    // die Wechsel der Daempfer: dort beginnt ein neuer Abschnitt
+    // the changes of the dampers: a new section starts there
     std::vector<std::int64_t> changes;
     for (std::size_t j = 0; j < open.size() && j < static_cast<std::size_t>(kKeyCount); ++j)
         for (const OpenStretch& s : open[j])
@@ -262,7 +262,7 @@ std::vector<float> SympatheticResonance::compute(const std::vector<SympatheticSo
     std::sort(changes.begin(), changes.end());
     changes.erase(std::unique(changes.begin(), changes.end()), changes.end());
 
-    // die Kraefte je Taste; bis wann rechnet ihr Koerper?
+    // the forces per key; until when does their body compute?
     std::vector<std::vector<const SympatheticSource*>> perKey(kKeyCount);
     std::vector<std::int64_t> bodyEnd(kKeyCount, -1);
     std::int64_t forceEnd = 0;
@@ -277,15 +277,15 @@ std::vector<float> SympatheticResonance::compute(const std::vector<SympatheticSo
         forceEnd = std::max(forceEnd, e);
     }
 
-    std::vector<std::vector<Real>> br(kKeyCount), bi(kKeyCount);  // der Koerper je Taste mit Kraft
+    std::vector<std::vector<Real>> br(kKeyCount), bi(kKeyCount);  // the body per key with force
     std::vector<Real> zr(m_sr.size(), 0.0f), zi(m_sr.size(), 0.0f);
     std::vector<Real> or_(M, 0.0f), oi(M, 0.0f);
     std::vector<std::int64_t> restsFrom(kKeyCount, -1);
     std::vector<std::size_t> slot(kKeyCount, 0);
-    std::vector<int> states(kKeyCount, 0);  // 0 ruht, 1 zu und klingt aus, 2 offen (auch halb, `stufe`)
-    std::vector<int> velocityLevel(kKeyCount, 0);  // die Stufe des Daempfers, solange sie offen ist
-    std::array<StepPoles, kDamperSteps> half;  // die Pole der Stufen dazwischen, beim ersten Gebrauch gerechnet
-    std::vector<char> excited(kKeyCount, 0);  // offen gewesen, solange der Koerper Kraft trug (seit sie zuletzt ruhte)
+    std::vector<int> states(kKeyCount, 0);  // 0 at rest, 1 closed and ringing out, 2 open (also half, `velocityLevel`)
+    std::vector<int> velocityLevel(kKeyCount, 0);  // the step of the damper while it is open
+    std::array<StepPoles, kDamperSteps> half;  // the poles of the steps in between, computed on first use
+    std::vector<char> excited(kKeyCount, 0);  // has been open while the body carried force (since it was last at rest)
     std::vector<Real> u(static_cast<std::size_t>(kBlock) * kKeyCount), f(static_cast<std::size_t>(kBlock) * kKeyCount);
     std::vector<Real> q(static_cast<std::size_t>(kBlock) * M), force(kBlock);
     std::vector<int> openList, soundingList;
@@ -294,7 +294,7 @@ std::vector<float> SympatheticResonance::compute(const std::vector<SympatheticSo
     std::size_t nextChange = 0;
     Real peak = 0.0f;
     const auto threshold = static_cast<Real>(std::pow(10.0, -silenceDb / 20.0));
-    std::int64_t lastLoud = 0;  // der letzte Takt ueber der Schwelle
+    std::int64_t lastLoud = 0;  // the last tick above the threshold
     const auto halfSecond = static_cast<std::int64_t>(m_rate / 2);
     std::int64_t t0 = 0;
     for (; t0 < maximum;)
@@ -304,10 +304,10 @@ std::vector<float> SympatheticResonance::compute(const std::vector<SympatheticSo
         if (nextChange < changes.size()) t1 = std::min(t1, changes[nextChange]);
         const int n = static_cast<int>(t1 - t0);
 
-        // traegt der Koerper in diesem Abschnitt Kraft aus den Quellen?
+        // does the body carry force from the sources in this section?
         const bool body = std::any_of(bodyEnd.begin(), bodyEnd.end(), [t0](std::int64_t b) { return b > t0; });
-        // der Stand der Saiten in diesem Abschnitt; gerechnet wird eine Saite nur, wenn sie angeregt wurde — eine, die nie offen
-        // war, solange der Koerper Kraft trug, bleibt genau null
+        // the state of the strings in this section; a string is computed only if it was excited — one that was never open
+        // while the body carried force stays exactly zero
         openList.clear();
         soundingList.clear();
         for (int j = 0; j < kKeyCount; ++j)
@@ -326,7 +326,7 @@ std::vector<float> SympatheticResonance::compute(const std::vector<SympatheticSo
                 states[J] = 1;
             else if (states[J] != 0)
             {
-                // sie ruht: ihr Zustand wird null (auf die Strecken bezogen, nicht auf das Signal)
+                // it is at rest: its state becomes zero (based on the stretches, not on the signal)
                 states[J] = 0;
                 excited[J] = 0;
                 std::fill(zr.begin() + m_ab[J], zr.begin() + m_ab[J + 1], 0.0f);
@@ -336,7 +336,7 @@ std::vector<float> SympatheticResonance::compute(const std::vector<SympatheticSo
             if (states[J] > 0 && excited[J] != 0 && m_ab[J + 1] > m_ab[J]) soundingList.push_back(j);
         }
 
-        // 1. die Kraefte je Taste in ihren eigenen Satz Moden; die eigene Saite bekommt ihren Anteil abgezogen
+        // 1. the forces per key into their own set of modes; the own string gets its share subtracted
         std::fill(q.begin(), q.begin() + static_cast<std::ptrdiff_t>(static_cast<std::size_t>(n) * M), 0.0f);
         std::fill(u.begin(), u.begin() + static_cast<std::ptrdiff_t>(n) * kKeyCount, 0.0f);
         for (int j = 0; j < kKeyCount; ++j)
@@ -376,13 +376,13 @@ std::vector<float> SympatheticResonance::compute(const std::vector<SympatheticSo
             }
             if (bodyEnd[J] <= t1)
             {
-                // nach −120 dB: der Koerper dieser Taste ist still
+                // after −120 dB: the body of this key is silent
                 std::fill(br[J].begin(), br[J].end(), 0.0f);
                 std::fill(bi[J].begin(), bi[J].end(), 0.0f);
             }
         }
 
-        // 2. die Auslenkung an den offenen Stegpunkten, 3. die Saiten
+        // 2. the displacement at the open bridge points, 3. the strings
         std::fill(f.begin(), f.begin() + static_cast<std::ptrdiff_t>(n) * kKeyCount, 0.0f);
         if (!soundingList.empty())
         {
@@ -430,7 +430,7 @@ std::vector<float> SympatheticResonance::compute(const std::vector<SympatheticSo
             }
         }
 
-        // 4. ihre Stegkraefte durch den Koerper zum Ohr
+        // 4. their bridge forces through the body to the ear
         const bool allSounding = 2 * soundingList.size() > static_cast<std::size_t>(kKeyCount);
         for (int i = 0; i < n; ++i)
         {
@@ -459,7 +459,7 @@ std::vector<float> SympatheticResonance::compute(const std::vector<SympatheticSo
             if (magnitude > peak * threshold) lastLoud = t0 + i;
         }
         t0 = t1;
-        // still: die Kraefte vorbei, der Koerper der Tasten still, der Druck seit einer halben Sekunde unter −120 dB
+        // silent: the forces over, the body of the keys silent, the pressure below −120 dB for half a second
         if (t0 >= forceEnd && !body && t0 - lastLoud > halfSecond) break;
     }
     out.resize(static_cast<std::size_t>(2 * std::min(t0, maximum)));
@@ -503,4 +503,4 @@ std::vector<float> SympatheticResonance::throughBody(const std::vector<Sympathet
     return out;
 }
 
-}  // namespace lumi::kern::hammer
+}  // namespace lumi::core_models::hammer

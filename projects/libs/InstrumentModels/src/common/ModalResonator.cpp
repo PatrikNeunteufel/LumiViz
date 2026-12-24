@@ -1,6 +1,6 @@
 /**
- * @file Modalresonator.cpp
- * @brief Gemeinsam: der modale Resonator (Herleitung im Kopf von `Modalresonator.hpp`)
+ * @file ModalResonator.cpp
+ * @brief Common: the modal resonator (derivation in the header of `ModalResonator.hpp`)
  */
 #include "InstrumentModels/common/ModalResonator.hpp"
 
@@ -18,11 +18,11 @@ namespace
 
 constexpr double kPi = std::numbers::pi;
 
-/// n × n komplex, Gauss mit Spaltenpivot (zeilenweise).
+/// n × n complex, Gauss with column pivoting (row by row).
 ///
-/// Unter MSVC nicht eingebettet (S270): eingebettet in `poleAusUebertragung` traegt die Matrix Eintraege mit festem
-/// Imaginaerteil 0 (Spalte (1, 0)); der Optimierer sieht dann in `<complex>` den Zweig „Divisor null“ erreichbar und
-/// warnt C4723. Zur Laufzeit ist das Pivot nie null (es ist die Zahl der Punkte, mindestens 7). Der Weg rechnet gleich.
+/// Not inlined under MSVC (S270): inlined into `polesFromTransfer` the matrix carries entries with a constant
+/// imaginary part 0 (column (1, 0)); the optimizer then sees the branch "divisor zero" in `<complex>` as reachable and
+/// warns C4723. At runtime the pivot is never zero (it is the number of points, at least 7). The path computes the same.
 #if defined(_MSC_VER) && !defined(__clang__)
 __declspec(noinline)
 #endif
@@ -54,7 +54,7 @@ std::vector<Complex> solveComplex(std::vector<Complex> a, std::vector<Complex> r
     return r;
 }
 
-/// n × n reell, Gauss mit Spaltenpivot (zeilenweise).
+/// n × n real, Gauss with column pivoting (row by row).
 std::vector<double> solveReal(std::vector<double> a, std::vector<double> r, std::size_t n)
 {
     for (std::size_t s = 0; s < n; ++s)
@@ -84,7 +84,7 @@ std::vector<double> solveReal(std::vector<double> a, std::vector<double> r, std:
     return r;
 }
 
-/// f(x_k) fuer alle k, auf Threads (jede Stelle rechnet fuer sich; das Ergebnis haengt nicht an der Zahl der Threads).
+/// f(x_k) for all k, on threads (each position computes on its own; the result does not depend on the number of threads).
 std::vector<Complex> valuesOn(const std::function<Complex(double)>& f, const std::vector<double>& x)
 {
     std::vector<Complex> y(x.size());
@@ -95,16 +95,16 @@ std::vector<Complex> valuesOn(const std::function<Complex(double)>& f, const std
     return y;
 }
 
-/// Die Normalgleichungen M·x = r (nur das obere Dreieck von M) ueber `punkte` Zeilen der Ausgleichsrechnung;
-/// `zeile(q, z)` fuellt die gewichtete Zeile des Punkts q und gibt die gewichtete rechte Seite. Auf Threads je Block von
-/// Zeilen von M: jedes Element summiert ein Thread ueber die Punkte in derselben Reihenfolge — Bit fuer Bit wie
-/// nacheinander, fuer jede Zahl der Threads.
+/// The normal equations M·x = r (only the upper triangle of M) over `points` rows of the least-squares calculation;
+/// `row(q, z)` fills the weighted row of point q and returns the weighted right-hand side. On threads per block of
+/// rows of M: each element is summed by one thread over the points in the same order — bit for bit as when run
+/// sequentially, for any number of threads.
 void normalEquations(std::size_t points, std::size_t u, const std::function<Complex(std::size_t, std::vector<Complex>&)>& row,
                        std::vector<double>& m, std::vector<double>& r)
 {
     m.assign(u * u, 0.0);
     r.assign(u, 0.0);
-    // Bloecke gleicher Arbeit im oberen Dreieck (Zeile i hat u − i Elemente)
+    // Blocks of equal work in the upper triangle (row i has u − i elements)
     constexpr std::size_t blocks = 24;
     std::vector<std::size_t> limit{0};
     const double total = 0.5 * static_cast<double>(u) * static_cast<double>(u + 1);
@@ -161,7 +161,7 @@ std::vector<TransferPole> polesFromTransfer(const Bore& b, double toHz, double g
         const double half = std::min(12.0, 0.35 * neighbor);
         const auto w = static_cast<std::size_t>(std::max(3.0, half / gridHz));
         const std::size_t a = i > w ? i - w : 0, e = std::min(h.size() - 1, i + w);
-        // H·s = p·H + q + c·s  (s auf die Kreisfrequenz der Spitze bezogen)
+        // H·s = p·H + q + c·s  (s relative to the angular frequency of the peak)
         const double w0 = 2.0 * kPi * f0;
         std::vector<Complex> m(9, Complex(0.0, 0.0)), r(3, Complex(0.0, 0.0));
         for (std::size_t j = a; j <= e; ++j)
@@ -219,8 +219,8 @@ ModeSum fitResiduals(const std::vector<TransferPole>& pole, const std::function<
                           {
                               const Complex x = 1.0 / (1.0 - ms.pol[i] * z) / static_cast<double>(rate);
                               const Complex y = 1.0 / (1.0 - std::conj(ms.pol[i]) * z) / static_cast<double>(rate);
-                              row[2 * i] = (x + y) * w;                          // Realteil des Gewichts
-                              row[2 * i + 1] = Complex(0.0, 1.0) * (x - y) * w;  // Imaginaerteil
+                              row[2 * i] = (x + y) * w;                          // Real part of the weight
+                              row[2 * i + 1] = Complex(0.0, 1.0) * (x - y) * w;  // Imaginary part
                           }
                           return t[q] * w;
                       },
@@ -250,7 +250,7 @@ ModeSum highPassAboveBand(double k, double fcHz, int rate)
     const double wc = 2.0 * kPi * fcHz;
     ModeSum h;
     h.rate = rate;
-    // K − K·ω_c/(s + ω_c): K ohne Gedaechtnis (Pol 0, Δt·2·Re g = K) und ein reeller Pol, impulsinvariant
+    // K − K·ω_c/(s + ω_c): K without memory (pole 0, Δt·2·Re g = K) and one real pole, impulse-invariant
     h.pol = {Complex(0.0, 0.0), Complex(std::exp(-wc / rate), 0.0)};
     h.weight = {Complex(0.5 * k * rate, 0.0), Complex(-0.5 * k * wc, 0.0)};
     return h;
@@ -268,7 +268,7 @@ ModeSum fitResidualsWithHighPass(const std::vector<TransferPole>& pole, const st
         m.pol.insert(m.pol.end(), h.pol.begin(), h.pol.end());
         m.weight.insert(m.weight.end(), h.weight.begin(), h.weight.end());
         if (i == 3) break;
-        // K so nachfuehren, dass Re Z_d ueber dem Band (200 Hz ueber dem letzten Pol bis 20 kHz) im Mittel `restOhm` ist
+        // adjust K so that Re Z_d above the band (200 Hz above the last pole up to 20 kHz) is `remainderOhm` on average
         k += remainderOhm - meanRealPart([&](double f) { return m.at(f); }, toHz + 200.0, 20000.0);
     }
     if (kOut) *kOut = k;
@@ -293,7 +293,7 @@ double smallestRealPart(const ModeSum& m, double fromHz, double toHz, double ste
 namespace
 {
 
-/// Das Gewicht der Bank im Resonator: Residuum mal Pol (der Druck aus der Vergangenheit ist Σ 2·Re(g·p·z)).
+/// The weight of the bank in the resonator: residue times pole (the pressure from the past is Σ 2·Re(g·p·z)).
 std::vector<Complex> weightTimesPole(const ModeSum& m)
 {
     std::vector<Complex> g(m.pol.size());
@@ -340,7 +340,7 @@ OutputFilter fitOutput(const std::vector<TransferPole>& pole, const std::functio
     OutputFilter a;
     a.bank.rate = rate;
     for (const TransferPole& p : pole) a.bank.pol.push_back(std::exp(p.s / static_cast<double>(rate)));
-    // Normalgleichungen (nur das obere Dreieck)
+    // Normal equations (only the upper triangle)
     std::vector<double> positions, weights;
     for (double f = 30.0; f < std::min(2000.0, toHz); f += 1.0)
     {
@@ -381,9 +381,9 @@ OutputFilter fitOutput(const std::vector<TransferPole>& pole, const std::functio
         for (std::size_t j = 0; j < i; ++j) m[i * u + j] = m[j * u + i];
     }
     for (std::size_t i = 0; i < u; ++i) m[i * u + i] += 1e-12 * lane / static_cast<double>(u);
-    // Cholesky (symmetrisch positiv), unteres Dreieck, links schauend: L[i][j] = (M[i][j] − Σ_{k<j} L[i][k]·L[j][k]) / L[j][j].
-    // Je Block von Spalten erst seine Zeilen nacheinander, dann die Zeilen darunter auf Threads — jedes Element mit
-    // derselben Formel und Reihenfolge, Bit fuer Bit wie nacheinander.
+    // Cholesky (symmetric positive), lower triangle, left-looking: L[i][j] = (M[i][j] − Σ_{k<j} L[i][k]·L[j][k]) / L[j][j].
+    // Per block of columns first its rows one after another, then the rows below on threads — each element with
+    // the same formula and order, bit for bit as when run sequentially.
     const auto element = [&](std::size_t i, std::size_t j) {
         double s = m[i * u + j];
         const double* li = m.data() + i * u;
@@ -441,4 +441,4 @@ double TubeOutput::step(double flow)
     return s + dotProduct(m_fir.data(), m_flow.data(), m_fir.size());
 }
 
-}  // namespace lumi::kern
+}  // namespace lumi::core_models

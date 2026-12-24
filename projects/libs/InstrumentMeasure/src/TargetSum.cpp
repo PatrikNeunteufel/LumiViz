@@ -1,8 +1,8 @@
 /**
- * @file   Zielsumme.cpp
- * @brief  Die Rechnung zu `InstrumentMeasure/Zielsumme.hpp` (Herleitung dort). Wortgleich aus dem Kopf der
- *         Unit-Tests gezogen (Instrumente_IC_Konzept.md, Teilplan 34e-1): in der .cpp, damit die Schalter nach
- *         E1 a (PRIVATE) gelten.
+ * @file   TargetSum.cpp
+ * @brief  The calculation for `InstrumentMeasure/TargetSum.hpp` (derivation there). Moved verbatim out of the
+ *         unit test header (Instrumente_IC_Konzept.md, subplan 34e-1): into the .cpp so that the switches of
+ *         E1 a (PRIVATE) apply.
  */
 #include "InstrumentMeasure/TargetSum.hpp"
 
@@ -133,4 +133,4 @@ std::string formatReport(const std::vector<KeySum>& keys, bool itemized)
     return s.str();
 }
 
-}  // namespace lumi::messung
+}  // namespace lumi::measure

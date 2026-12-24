@@ -1,34 +1,35 @@
 /**
- * @file BlechKern.hpp
- * @brief InstrumentModels, Kern `lipReed` (Klasse 7, Lippe und Rohr): Tafel, Werte ↔ Spiel, Adapter, die Vorlagen der
- *        Instrumente (Instrumente_IC_Konzept.md 34m-2, IK2-3 a, IK2-4 a, IK2-8 a, IK2-10 a, IK2-11 a)
+ * @file BrassCore.hpp
+ * @brief InstrumentModels, core `lipReed` (class 7, lip and tube): table, values ↔ performance, adapter, the presets of the
+ *        instruments (Instrumente_IC_Konzept.md 34m-2, IK2-3 a, IK2-4 a, IK2-8 a, IK2-10 a, IK2-11 a)
  *
- * **Rechenfassung 2** (34m-7b, LR28 a): ersetzt die Uebernahme aus IC (Rechenfassung 1, belegt mit S247).
+ * **Algorithm version 2** (34m-7b, LR28 a): replaces the port from IC (algorithm version 1, evidenced by S247).
  *
- * **Ein Kern, drei Instrumente** (KS1 a): die Tafel traegt den moeglichen Umfang MIDI 21–108, jedes Instrument seinen
- * eigenen in `noteMin`/`noteMax` und die spielbaren Tasten als Liste `keys` mit dem Naturton (Gruppe *Keys*). Die
- * Gruppen folgen den Abschnitten von `BlechSpiel`: *Bore* (Art des Rohrs `loop` / `modal`, Zylinder, Zug, Ventile als
- * Liste, die Abschnitte hinter dem Zylinder als Liste, Wandverluste, Pole des modalen Rohrs, Schmettern), *Mouthpiece*
- * (Mundstueck und Mundrohr als Liste — am modalen Rohr die ganze Bohrung — und die Laenge des Mundstuecks), *Lip* (mit
- * dem Gesetz des Ruhespalts, LR25 a), *Blowing* (Faktoren fuer pp und ff, Anblasen, Absetzen, Zugbewegung,
- * Vokaltrakt, Growl), *Mutes* (Liste), *Tunable*, *Output*. Der Abschluss ist immer der ohne Flansch nach Silva u. a.
- * (LR20 a). **Gestimmt** (IK2-11 a) sind die Lippe je Note bei pp, mf, ff (`lipRatioPp`, `lipRatio`, `lipRatioFf`:
- * f_L/Zielton), die Zusatzlaenge des Zylinders je Note (`slideExtension`: Zuglage bzw. Griff), die Schwelle je Note
- * (`blowingThreshold`) und das Ende der Kennlinie (`blowingEnd`) — der Stimmer `InstrumentMeasure/BlechStimmen` (neu in
- * 34m-7d). Den Bezug `outputReference` setzt `kern::normiereNachTafel` mit der Probe von LumiViz (Mitte des Umfangs,
- * 1 s).
+ * **One core, three instruments** (KS1 a): the table carries the possible key range MIDI 21–108, each instrument its
+ * own in `noteMin`/`noteMax` and the playable keys as the list `keys` with the natural tone (group *Keys*). The
+ * groups follow the sections of `BrassPerformance`: *Bore* (kind of tube `loop` / `modal`, cylinder, slide, valves as a
+ * list, the sections behind the cylinder as a list, wall losses, poles of the modal tube, brassiness), *Mouthpiece*
+ * (mouthpiece and leadpipe as a list — on the modal tube the whole bore — and the length of the mouthpiece), *Lip* (with
+ * the law of the rest gap, LR25 a), *Blowing* (factors for pp and ff, blowing onset, release, slide motion,
+ * vocal tract, growl), *Mutes* (list), *Tunable*, *Output*. The termination is always the unflanged one after Silva et al.
+ * (LR20 a). **Tuned** (IK2-11 a) are the lip per note at pp, mf, ff (`lipRatioPp`, `lipRatio`, `lipRatioFf`:
+ * f_L/target tone), the extra length of the cylinder per note (`slideExtension`: slide position or fingering), the
+ * threshold per note (`blowingThreshold`) and the end of the characteristic curve (`blowingEnd`) — the tuner
+ * `InstrumentMeasure/BlechStimmen` (new in 34m-7d). The reference `outputReference` is set by `core::normalizeByTable`
+ * with the probe of LumiViz (middle of the key range, 1 s).
  *
- * **Adapter** (in 34m-2 wie IC: feste Werte am Beginn der ersten Note): die Noten des Auftrags sind die Kette (T2 a: eine
- * Kette verbundener Noten ist ein Ton; Rechenweg Kette — die App bindet gebundene Noten zu einem Auftrag), je Note ab
- * ihrem Beginn, der Zielton aus der Taste (gleichstufig oder Naturton, LR10 a), nicht aus `hz`; eine Taste ausserhalb
- * der Liste klingt nicht; seit 34m-10h-1 Staerke und Rest je Note der Kette an ihrer Taste und ihrer Stufe
- * (`KettenNote::stufe`, ohne Angabe die des Auftrags; `BlechAnschlag::jeGlied`); gehalten bis zum Ende der letzten Note, danach setzt der
- * Druck in `releaseTime` ab. Die Expression (Spur `expression` am Beginn, ohne Spur 1 — SK4 a) waehlt den Druck nach
- * LR14 a (1,25 … 3,4 mal die Schwelle, hoechstens das Ende der Kennlinie), `pitch` (Cent) verstimmt Lippe und Zug,
- * `vibrato` (Cent) moduliert die Lippe mit 5 Hz. Die Stufe wirkt bis 34m-8 nicht; Daempfer, Wah-Wah, Fall, Doit und Growl erreicht nur der direkte Aufruf — der Weg der
- * App kommt mit 34m-8 (laufende Anregung, Spielweisen).
+ * **Adapter** (in 34m-2 as in IC: fixed values at the start of the first note): the notes of the job are the chain (T2 a: a
+ * chain of connected notes is one tone; chain path — the app combines slurred notes into one job), each note from
+ * its start, the target tone from the key (equal-tempered or natural tone, LR10 a), not from `hz`; a key outside
+ * the list does not sound; since 34m-10h-1 strength and rest per note of the chain at its key and its velocity level
+ * (`ChainNote::velocityLevel`, if not given that of the job; `BrassStroke::perLink`); held until the end of the last
+ * note, after which the pressure drops off within `releaseTime`. The expression (lane `expression` at the start, 1
+ * without a lane — SK4 a) selects the pressure according to LR14 a (1.25 … 3.4 times the threshold, at most the end of
+ * the characteristic curve), `pitch` (cents) detunes lip and slide, `vibrato` (cents) modulates the lip at 5 Hz. The
+ * velocity level has no effect until 34m-8; mutes, wah-wah, fall, doit and growl are reached only by the direct call —
+ * the path of the app comes with 34m-8 (running excitation, articulations).
  *
- * Reines C++ ohne Qt.
+ * Pure C++ without Qt.
  */
 #pragma once
 
@@ -43,86 +44,89 @@
 namespace lumi::core_models::brass
 {
 
-/// Der Name des Kerns in der Fabrik und in der `.lvinst` (`"core"`, IK2-8 a: nach dem Verfahren).
+/// The name of the core in the factory and in the `.lvinst` (`"core"`, IK2-8 a: after the method).
 inline constexpr std::string_view kCoreName = "lipReed";
 
-/// Die Namen der gestimmten Werte, in der Reihenfolge der Tafel.
+/// The names of the tuned values, in the order of the table.
 inline constexpr std::string_view kLip = "lipRatio";
 inline constexpr std::string_view kLipSoft = "lipRatioPp";
 inline constexpr std::string_view kLipLoud = "lipRatioFf";
 inline constexpr std::string_view kSlide = "slideExtension";
 inline constexpr std::string_view kThreshold = "blowingThreshold";
 inline constexpr std::string_view kEnd = "blowingEnd";
-/// LR16 a (neu, S271): die groesste Oeffnung der Lippe im Dauerzustand ueber dem Ruhespalt bei mf, pp, ff.
+/// LR16 a (new, S271): the largest opening of the lip in the steady state above the rest gap at mf, pp, ff.
 inline constexpr std::string_view kOpening = "lipOpening";
 inline constexpr std::string_view kOpeningSoft = "lipOpeningPp";
 inline constexpr std::string_view kOpeningLoud = "lipOpeningFf";
-/// BW4 a (S271): der Ausklang nach dem Ende des Haltens, im pp bis −60 dB gemessen (wie `releaseTime` der Zunge, ZV11 a).
+/// BW4 a (S271): the release tail after the end of the hold, measured at pp down to −60 dB (like `releaseTime` of the
+/// reed, ZV11 a).
 inline constexpr std::string_view kTail = "releaseTime";
-/// ST1-2 a (S282): der Anteil eines Versatzes der Lippe am gespielten Ton je Taste bei mf (gespielte Cent je Cent auf *lip*) —
-/// die Streuung je Vorkommen teilt ihre Standardabweichung durch ihn (`streuungAufLippe`); geht nicht in den Ton ein.
+/// ST1-2 a (S282): the share of a lip offset in the played tone per key at mf (played cents per cent on *lip*) —
+/// the spread per occurrence divides its standard deviation by it (`spreadOnLip`); does not enter the tone.
 inline constexpr std::string_view kLipShare = "lipPitchShare";
-/// Der Bezug des Ausgangs.
+/// The reference of the output.
 inline constexpr std::string_view kReference = "outputReference";
-/// Die innere Groesse: der Druck an der Lippe (im Mundstueck) je Frame, Pa.
+/// The internal quantity: the pressure at the lip (in the mouthpiece) per frame, Pa.
 inline constexpr std::string_view kInnerCup = "mouthpiecePressure";
-/// 34m-8 (BW3 a): die Schalter-Spuren des Kerns — der Daempfer (Ganzzahl, 0 = offen; am Beginn jeder Kette) und die Hand am
-/// Daempfer (1 = offen … 0 = zu, ueber die Zeit). Gleichnamig in der Tafel: die Werte ohne Spur und der Bereich der Spur.
+/// 34m-8 (BW3 a): the switch lanes of the core — the mute (integer, 0 = open; at the start of each chain) and the hand
+/// on the mute (1 = open … 0 = closed, over time). Same names in the table: the values without a lane and the range of
+/// the lane.
 inline constexpr std::string_view kLaneMute = "mute";
 inline constexpr std::string_view kLaneWah = "wah";
-/// 34m-10e (AT3 a, AT3-1 a): die Linie *Atem*, 0 … 1, Vorgabe 1 — malgenommen mit Stufe und Expression waehlt sie Blasdruck
-/// und gestimmte Lippe (AT3-2 a)
+/// 34m-10e (AT3 a, AT3-1 a): the line *Breath*, 0 … 1, default 1 — multiplied by velocity level and expression it
+/// selects blowing pressure and tuned lip (AT3-2 a)
 inline constexpr std::string_view kLaneBreath = "breath";
-/// SB1 a, SB1-1 a (S284): die Linie *Atem* reicht bis 2 — ueber 1 ein Schub auf der Stufe in dB (Stufe + 40 · lg (Expression ×
-/// Atem), hoechstens ff; `stufeMitFaktor`); seit XB1 a (S296) auch unter 1.
+/// SB1 a, SB1-1 a (S284): the line *Breath* goes up to 2 — above 1 a boost on the velocity level in dB (level + 40 · lg
+/// (expression × breath), at most ff; `levelWithFactor`); since XB1 a (S296) also below 1.
 inline constexpr double kBreathMax = kBreathFactorMax;
-/// 34m-10e (AT3 a): die Linie *Lippe*, die Abweichung der Lippenfrequenz von der gestimmten in Cent, Vorgabe 0; der Zug folgt
-/// ihr nicht
+/// 34m-10e (AT3 a): the line *Lip*, the deviation of the lip frequency from the tuned one in cents, default 0; the
+/// slide does not follow it
 inline constexpr std::string_view kLaneLip = "lip";
-/// Die Grenze der Linie *Lippe* in Cent (von Claude gesetzt, S280: eine Oktave je Richtung — weiter springt die Lippe ohnehin
-/// auf einen anderen Naturton)
+/// The limit of the line *Lip* in cents (set by Claude, S280: one octave per direction — beyond that the lip jumps to
+/// another natural tone anyway)
 inline constexpr double kLipCentMax = 1200.0;
-/// 34m-8 (Skizze S271): die Arten eines Daempfers (Feld `kind` der Liste `mutes`).
+/// 34m-8 (sketch S271): the kinds of a mute (field `kind` of the list `mutes`).
 inline constexpr std::array<std::string_view, 6> kMuteKinds = {"straight", "cup", "harmon", "plunger", "bucket", "practice"};
 
-/// Die Art des Kerns: Tafel, Auskunft und `erzeuge`.
+/// The kind of the core: table, info and `create`.
 [[nodiscard]] const CoreType& coreType();
 
-/// Die Werte eines Spiels in der Reihenfolge der Tafel (ohne Abdruecke).
+/// The values of a performance in the order of the table (without fingerprints).
 [[nodiscard]] Values valuesFrom(const BrassPerformance& performance);
-/// Das Spiel aus gerichteten Werten, vorbereitet (`bereite`); fehlt ein Wert, bleibt die Vorgabe von `BlechSpiel`.
+/// The performance from sanitized values, prepared (`prepare`); if a value is missing, the default of
+/// `BrassPerformance` stays.
 [[nodiscard]] BrassPerformance performanceFrom(const Values& values);
 
-/// Der Anschlag fuer die Noten eines Auftrags (siehe Kopf); der Zielton je Note aus dem Spiel (`zieltonHz`).
+/// The stroke for the notes of a job (see header); the target tone per note from the performance (`targetToneHz`).
 [[nodiscard]] BrassStroke strokeFrom(const ToneJob& job, const BrassPerformance& performance);
 
-/// Eine Vorlage: ein Instrument des Kerns — Name der Datei, Titel, die Werte ohne gestimmte Werte und Bezug (die setzt
-/// `InstrumentTuneTool`). Die Dateien kommen mit 34m-9 (IK2-8 a), soweit 34m-6 sie traegt.
+/// A preset: an instrument of the core — name of the file, title, the values without tuned values and reference (those
+/// are set by `InstrumentTuneTool`). The files come with 34m-9 (IK2-8 a), as far as 34m-6 supports them.
 struct Preset
 {
     std::string name;
     std::string title;
     BrassPerformance performance;
-    /// QM1 a: die Quellen der Werte ohne Kurve, die nicht die eigene Vorgabe (`lumiviz`) sind; die Tafel traegt die der
-    /// ersten Vorlage. In 34m-2 leer: die Quellen der Klasse kommen mit 34m-5 und 34m-7 ins Register
+    /// QM1 a: the sources of the values without a curve that are not our own default (`lumiviz`); the table carries
+    /// those of the first preset. Empty in 34m-2: the sources of the class enter the register with 34m-5 and 34m-7
     SourcesPerValue sources;
 };
-/// Die drei Vorlagen in der Reihenfolge der IC-Vorgaben (Posaune, Alphorn, Trompete).
+/// The three presets in the order of the IC defaults (trombone, alphorn, trumpet).
 [[nodiscard]] const std::vector<Preset>& presets();
-/// Die Werte einer Vorlage mit ihren Quellen (QM1 a): `werteAus(spiel)`, dazu je Wert ohne Kurve die Quellen der
-/// Vorlage, sonst `lumiviz`.
+/// The values of a preset with their sources (QM1 a): `valuesFrom(performance)`, plus for each value without a curve
+/// the sources of the preset, otherwise `lumiviz`.
 [[nodiscard]] Values valuesOf(const Preset& preset);
 
-/// Ein Blechblasinstrument hinter `Tonkern`.
+/// A brass instrument behind `ToneCore`.
 class BrassCore final : public ToneCore
 {
 public:
     explicit BrassCore(BrassPerformance performance);
 
-    /// BW4 a: der gestimmte Ausklang der letzten Note (`releaseTime`, im pp bis −60 dB, das Absetzen eingeschlossen); ohne
-    /// Stimmung 1 s.
+    /// BW4 a: the tuned release tail of the last note (`releaseTime`, at pp down to −60 dB, including the pressure
+    /// release); 1 s without tuning.
     [[nodiscard]] Frames tail(const ToneJob& job, Frames maximum) const override;
-    /// Die Kette (Rechenweg Kette) mit `auftrag.frames` Werten; ohne Note still. Innere Groesse `mouthpiecePressure`.
+    /// The chain (chain path) with `job.frames` values; silent without a note. Internal quantity `mouthpiecePressure`.
     void compute(const ToneJob& job, std::vector<float>& tone, InnerQuantities* innerQuantities = nullptr) const override;
 
     [[nodiscard]] const BrassPerformance& performance() const { return m_performance; }
@@ -131,4 +135,4 @@ private:
     BrassPerformance m_performance;
 };
 
-}  // namespace lumi::kern::blech
+}  // namespace lumi::core_models::brass

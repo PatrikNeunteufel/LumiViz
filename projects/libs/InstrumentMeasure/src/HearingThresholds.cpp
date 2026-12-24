@@ -1,8 +1,8 @@
 /**
- * @file   Hoerschwellen.cpp
- * @brief  Die Rechnung zu `InstrumentMeasure/Hoerschwellen.hpp` (Herleitung dort). Wortgleich aus dem Kopf der
- *         Unit-Tests gezogen (Instrumente_IC_Konzept.md, Teilplan 34e-1): in der .cpp, damit die Schalter nach
- *         E1 a (PRIVATE) gelten.
+ * @file   HearingThresholds.cpp
+ * @brief  The calculation for `InstrumentMeasure/HearingThresholds.hpp` (derivation there). Moved verbatim out of the
+ *         unit test header (Instrumente_IC_Konzept.md, subplan 34e-1): into the .cpp so that the switches of
+ *         E1 a (PRIVATE) apply.
  */
 #include "InstrumentMeasure/HearingThresholds.hpp"
 
@@ -119,4 +119,4 @@ bool audiblyHit(const HearingThresholds& thresholds, const Deviation& a)
     return !a.missing && (a.hit || audiblySame(thresholds, a.size, a.model, a.target));
 }
 
-}  // namespace lumi::messung
+}  // namespace lumi::measure

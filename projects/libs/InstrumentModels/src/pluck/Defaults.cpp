@@ -1,11 +1,12 @@
 /**
- * @file Vorgaben.cpp
- * @brief InstrumentModels, Kern `pluckedString` Rechenfassung 2: die Vorgaben der fuenf Instrumente (34k-7d-4 (c); die Saiten
- *        aus `zupf/Saiten`, der Zupf nach GZ6 a, GZ10 a, GZ13 a, KQ30 a, ZW1 a, ZD1 a, ZD1-1 a, ZD2 a, das Notenende nach ZN1 a)
+ * @file Defaults.cpp
+ * @brief InstrumentModels, core `pluckedString` algorithm version 2: the defaults of the five instruments (34k-7d-4
+ *        (c); the strings from `zupf/Saiten`, the pluck after GZ6 a, GZ10 a, GZ13 a, KQ30 a, ZW1 a, ZD1 a, ZD1-1 a, ZD2
+ *        a, the end of the note after ZN1 a)
  *
- * Dieselben Zahlen wie der Bezug `werte/zupf_pruefstand.txt` (`proben/2026-11-26_S222_bezug_zupf.py`, `eingaben`). Die
- * Fassung aus IC (Rechenfassung 1, Uebernahme-Journal J77) stand hier bis S224 (ZB1 a). Ungestimmt: die Tafel des
- * Umlauf-Filters und der Bezug kommen aus `InstrumentTuneTool` (ZK1 a, IK2-10 a).
+ * The same numbers as the reference `werte/zupf_pruefstand.txt` (`proben/2026-11-26_S222_bezug_zupf.py`, `inputs`). The
+ * version from IC (algorithm version 1, adoption journal J77) was here until S224 (ZB1 a). Untuned: the table of the
+ * round-trip filter and the reference come from `InstrumentTuneTool` (ZK1 a, IK2-10 a).
  */
 #include "InstrumentModels/pluck/Pluck.hpp"
 
@@ -19,21 +20,21 @@ namespace lumi::core_models::pluck
 namespace
 {
 
-/// Gitarre, Laute, Oud: der Umfang aus dem Satz (die tiefste leere Saite bis zum hoechsten Bund der hoechsten).
+/// Guitar, lute, oud: the key range from the set (the lowest open string up to the highest fret of the highest one).
 void keyRangeFromSet(PluckPerformance& s)
 {
     s.noteMin = s.stringSet.courses.front().openNote;
     s.noteMax = s.stringSet.courses.back().openNote + s.stringSet.frets;
 }
 
-/// ZG9 a: ohne Saitensatz keine Saitenlage (Harfe, Cembalo; jede Kurve der Tafel traegt Punkte).
+/// ZG9 a: no string action without a string set (harp, harpsichord; every curve of the table carries points).
 void withoutStringAction(PluckPerformance& s)
 {
     s.stringAction = constantCurve(0.0, EvidenceLevel::Open, "ohne Saitensatz keine Saitenlage (ZG9 a)", s.noteMin, s.noteMax);
     s.stringAction.sources = {"lumiviz"};
 }
 
-/// ZW1 a: 16 cm vom Steg, fuer alle Buende gleich.
+/// ZW1 a: 16 cm from the bridge, the same for all frets.
 void fixPluckPoint(PluckPerformance& s)
 {
     s.pluckPoint = constantCurve(0.16, EvidenceLevel::Source,
@@ -42,7 +43,7 @@ void fixPluckPoint(PluckPerformance& s)
     s.pluckPoint.sources = {"traube2004", "scherrer2013"};
 }
 
-/// QM1 a (S243): die Quellen der Saiten je Taste (alle Kurven, die `setzeSaitenJeTaste` setzt).
+/// QM1 a (S243): the sources of the strings per key (all curves that `setStringsPerKey` sets).
 void sourcesOfStrings(PluckPerformance& s, const std::vector<std::string>& sources)
 {
     for (Curve* k : {&s.length, &s.tension, &s.mass, &s.bendingStiffness, &s.lossBending, &s.lossInner, &s.lossAir, &s.diameter,
@@ -50,8 +51,9 @@ void sourcesOfStrings(PluckPerformance& s, const std::vector<std::string>& sourc
         k->sources = sources;
 }
 
-/// S243 (34k-9): eine Kurve, die das Instrument nicht liest, traegt die Werte des Cembalos als Platzhalter — dieselben
-/// Zahlen, die die Tafel sonst als Ersatz einsetzt (KS1 a), aber mit eigener Herkunft statt der des Cembalos.
+/// S243 (34k-9): a curve that the instrument does not read carries the values of the harpsichord as a placeholder — the
+/// same numbers that the table otherwise inserts as a fallback (KS1 a), but with its own origin instead of that of the
+/// harpsichord.
 void placeholder(Curve& k, const Curve& fromHarpsichord, const char* reason)
 {
     k = fromHarpsichord;
@@ -60,7 +62,8 @@ void placeholder(Curve& k, const Curve& fromHarpsichord, const char* reason)
     k.sources = {"lumiviz"};
 }
 
-/// S304 (RG1 a): ohne Register — die Kurven des 4' tragen einen Punkt als Platzhalter (jede Kurve der Tafel traegt Punkte).
+/// S304 (RG1 a): without registers — the curves of the 4' carry one point as a placeholder (every curve of the table
+/// carries points).
 void withoutRegisters(PluckPerformance& s)
 {
     const KeyString c = harpsichordFourFoot(60);
@@ -76,7 +79,7 @@ void withoutRegisters(PluckPerformance& s)
     }
 }
 
-/// S304 (GZ12 a, RG1 a bis RG3 a): zweites 8' und 4' des Cembalos.
+/// S304 (GZ12 a, RG1 a to RG3 a): second 8' and 4' of the harpsichord.
 void registersOfHarpsichord(PluckPerformance& s)
 {
     s.hasRegisters = true;
@@ -100,7 +103,7 @@ void registersOfHarpsichord(PluckPerformance& s)
     s.sympatheticResonance = SympatheticResonance::Register;  // GZ8 a
 }
 
-/// Gitarre, Laute, Oud: die Saiten je Taste liest das Instrument nicht, der Saitensatz geht vor (ZG2 a).
+/// Guitar, lute, oud: the instrument does not read the strings per key, the string set takes precedence (ZG2 a).
 void stringsAsPlaceholder(PluckPerformance& s)
 {
     const PluckPerformance c = buildDefaultHarpsichord();
@@ -117,7 +120,7 @@ void stringsAsPlaceholder(PluckPerformance& s)
     withoutRegisters(s);
 }
 
-/// Ohne `kraftGegeben` liest der Kern die Kraft je Taste nicht (Zupf nach Auslenkung).
+/// Without `forceGiven` the core does not read the force per key (pluck by displacement).
 void forceAsPlaceholder(PluckPerformance& s)
 {
     placeholder(s.force, buildDefaultHarpsichord().force, "plucked by displacement (pluckBy)");
@@ -142,15 +145,15 @@ PluckPerformance buildDefaultHarpsichord()
                     "1,07 N an C4 bei ff, −2,8 dB je Oktave (KQ30 a: Chadefaux u. a. 2013 Tab. 1/2 S. 158 an G4; Form GZ13 a angepasst an "
                     "fuenf VCSL-Cembali)",
                     {"chadefaux2013", "vcsl-zupf"}};
-    s.levelPerVelocityLevel = 1.0 / 18.0;  // GZ10 a: bis pp (Stufe −18) 1 dB weniger
+    s.levelPerVelocityLevel = 1.0 / 18.0;  // GZ10 a: down to pp (velocity level −18) 1 dB less
     s.tiltPerVelocityLevel = 0.0;
     s.angleDegrees = 20.0;
     s.width = 0.003;
     s.tempo = 0.0;
     s.dampS = 0.06;
-    s.impulseMomentum = 0.0038;        // GZ10 a, KQ30 a, KQ75 a: 3,8 mN s bei ff
+    s.impulseMomentum = 0.0038;        // GZ10 a, KQ30 a, KQ75 a: 3.8 mN s at ff
     s.impulseWidth = 0.0004;
-    s.impulsePerVelocityLevel = 10.0 / 9.0;   // ff, mf, pp = Stufe 0, −9, −18: je 10 dB
+    s.impulsePerVelocityLevel = 10.0 / 9.0;   // ff, mf, pp = velocity level 0, −9, −18: 10 dB each
     withoutStringAction(s);
     registersOfHarpsichord(s);
     return s;
@@ -160,7 +163,7 @@ PluckPerformance buildDefaultHarp()
 {
     PluckPerformance s;
     s.name = "concert_harp";
-    s.noteMin = 25;  // die Tasten mit Stegpunkt (KQ22 a)
+    s.noteMin = 25;  // the keys with a bridge point (KQ22 a)
     s.noteMax = 104;
     setStringsPerKey(s, [](int t) { return harpString(t); }, EvidenceLevel::Source,
                        "46 Saiten nach Bell 1988 Tab. 2.1 / 2.2 (Nylon, Darm, Metall; Kupfer als voller Ring Annahme), je Taste ueber die "
@@ -175,11 +178,12 @@ PluckPerformance buildDefaultHarp()
     s.tiltPerVelocityLevel = 0.0;
     s.angleDegrees = 25.0;
     s.width = 0.0075;
-    s.tempo = 2.0;  // m/s beim Abloesen, als verteilter Kraftstoss (S222)
+    s.tempo = 2.0;  // m/s at release, as a distributed force impulse (S222)
     s.dampS = 0.15;
     s.sympatheticResonance = SympatheticResonance::OctavesFifthsFourths;  // GZ8 a, PD2 a
-    s.sympatheticToHz = 2000.0;                          // LS3-2-1 a: Grenze aus dem Messfall LS3 (S254); nur die Harfe (LS3-2-3 a)
-    s.hasPedals = true;                                    // PD1 a, das Diagramm in C-Dur
+    s.sympatheticToHz = 2000.0;                          // LS3-2-1 a: limit from measurement case LS3 (S254); only the
+                                                         // harp (LS3-2-3 a)
+    s.hasPedals = true;                                    // PD1 a, the diagram in C major
     withoutStringAction(s);
     withoutRegisters(s);
     return s;
@@ -194,14 +198,14 @@ PluckPerformance buildDefaultGuitar()
     stringsAsPlaceholder(s);
     forceAsPlaceholder(s);
     fixPluckPoint(s);
-    s.displacement = 0.004;  // GZ6 a: Pavlidou 1997 nach Scherrer 2013 Tab. 2.1
+    s.displacement = 0.004;  // GZ6 a: Pavlidou 1997 after Scherrer 2013 tab. 2.1
     s.levelPerVelocityLevel = 1.0;
-    s.tiltPerVelocityLevel = 0.16;  // GZ6 a, angepasst an Iowa MIS
+    s.tiltPerVelocityLevel = 0.16;  // GZ6 a, fitted to Iowa MIS
     s.angleDegrees = 30.0;
     s.width = 0.0075;
     s.dampS = 0.08;
     s.sympatheticResonance = SympatheticResonance::OpenStrings;  // GZ3 a, GZ8 a
-    // ZG8 a, ZG9 a: Saitenlage am 12. Bund je Saite, Sattel 0,41 mm ueber der Bundebene
+    // ZG8 a, ZG9 a: string action at the 12th fret per string, nut 0.41 mm above the fret plane
     s.stringAction = curveFromPoints({{40, 0.0037}, {45, 0.0036}, {50, 0.0035}, {55, 0.0033}, {59, 0.0032}, {64, 0.0029}}, EvidenceLevel::Source,
                                    "am 12. Bund je Saite 6 … 1: 3,7 / 3,6 / 3,5 / 3,3 / 3,2 / 2,9 mm (Lee 2024 S. 3, „medium“; gemessen Median 2,8 mm an "
                                    "50 Gitarren, Mores 2021 S. 1) — ZG8 a, ZG9 a, Bericht 39");
@@ -217,8 +221,8 @@ PluckPerformance buildDefaultGuitar6D()
     s.name = "classical_guitar_6d";
     s.stringSet = guitar6DStringSet();
     keyRangeFromSet(s);
-    fixPluckPoint(s);  // der Umfang beginnt jetzt bei D2
-    // die Saitenlage gehoert zur Saite, nicht zu ihrer Stimmung: die sechste an ihrer leeren Taste D2
+    fixPluckPoint(s);  // the key range now starts at D2
+    // the string action belongs to the string, not to its tuning: the sixth one at its open key D2
     s.stringAction.points.front().note = s.stringSet.courses.front().openNote;
     return s;
 }
@@ -232,21 +236,21 @@ PluckPerformance buildDefaultLute()
     stringsAsPlaceholder(s);
     forceAsPlaceholder(s);
     fixPluckPoint(s);
-    // LI3 a (S239): von der Gitarre uebertragen (Pavlidou 1997); bis S238 2 mm ohne Quelle — die linke Hand (Saitenlage,
-    // Pull-off in mm) lag damit gegen den Zupf doppelt so hoch wie an der Gitarre
+    // LI3 a (S239): transferred from the guitar (Pavlidou 1997); until S238 2 mm without a source — the left hand
+    // (string action, pull-off in mm) was therefore twice as high relative to the pluck as on the guitar
     s.displacement = 0.004;
-    s.levelPerVelocityLevel = 1.0;  // ZD2 a: wie die Gitarre, uebertragen
+    s.levelPerVelocityLevel = 1.0;  // ZD2 a: like the guitar, transferred
     s.tiltPerVelocityLevel = 0.16;
     s.angleDegrees = 30.0;
     s.width = 0.0075;
     s.dampS = 0.08;
     s.sympatheticResonance = SympatheticResonance::OpenStrings;  // GZ3 a, GZ8 a
-    // ZG8 a, ZG9 a: am 9. Bund Bass 4,5 mm, Diskant 2,8 mm, dazwischen linear in der Taste der leeren Saite
+    // ZG8 a, ZG9 a: at the 9th fret bass 4.5 mm, treble 2.8 mm, linear in between in the key of the open string
     s.stringAction = curveFromPoints({{s.stringSet.courses.front().openNote, 0.0045}, {s.stringSet.courses.back().openNote, 0.0028}}, EvidenceLevel::Source,
                                    "am 9. Bund 4,5 mm im Bass, 2,8 mm im Diskant (Vorreiter, Werkstattregel), dazwischen linear in der Taste der "
                                    "leeren Saite (Annahme) — ZG8 a, ZG9 a, Bericht 39");
     s.stringAction.sources = {"vorreiter-lute", "lumiviz"};
-    s.stringActionNut = 0.00041;  // von der Gitarre uebertragen (Annahme)
+    s.stringActionNut = 0.00041;  // transferred from the guitar (assumption)
     s.stringActionAt = 9.0;
     return s;
 }
@@ -260,14 +264,15 @@ PluckPerformance buildDefaultOud()
     stringsAsPlaceholder(s);
     forceAsPlaceholder(s);
     fixPluckPoint(s);
-    s.displacement = 0.004;  // LI3 a (S239): von der Gitarre uebertragen, wie die Laute
+    s.displacement = 0.004;  // LI3 a (S239): transferred from the guitar, like the lute
     s.levelPerVelocityLevel = 1.0;  // ZD2 a
     s.tiltPerVelocityLevel = 0.16;
     s.angleDegrees = 30.0;
     s.width = 0.0075;
     s.dampS = 0.08;
     s.sympatheticResonance = SympatheticResonance::OpenStrings;  // GZ3 a, GZ8 a
-    // ZG8 a, ZG9 a: 1,0 mm am Sattel, 3,5 … 4,0 mm am Halsansatz (ueber dem Griffbrett), der Ansatz an der Quinte (Annahme)
+    // ZG8 a, ZG9 a: 1.0 mm at the nut, 3.5 … 4.0 mm at the neck joint (above the fretboard), the joint at the fifth
+    // (assumption)
     s.stringAction = curveFromPoints({{s.stringSet.courses.front().openNote, 0.0040}, {s.stringSet.courses.back().openNote, 0.0035}}, EvidenceLevel::Source,
                                    "am Halsansatz 3,5 – 4,0 mm ueber dem Griffbrett (Aydin-Tutak-Werkstatt), 4,0 im Bass und 3,5 im Diskant "
                                    "(Annahme); der Ansatz an der Quinte (Annahme: der Hals ein Drittel der Mensur) — ZG8 a, ZG9 a, Bericht 39");
@@ -277,4 +282,4 @@ PluckPerformance buildDefaultOud()
     return s;
 }
 
-}  // namespace lumi::kern::zupf
+}  // namespace lumi::core_models::pluck

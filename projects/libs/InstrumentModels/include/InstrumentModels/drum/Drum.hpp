@@ -1,30 +1,30 @@
 /**
- * @file Trommel.hpp
- * @brief InstrumentModels, Klasse 5 Membran: ein Schlag auf eine Trommel — Felle modal mit Luftlast und Kessel (`gemeinsam/Membran`),
- *        Schlaegel bzw. Stock mit Hertz-Kontakt (`stosse`), Tonhoehengleiten aus der Energie, Teppich der Snare als
- *        Mischform, Spielweisen am Schritt, Wirbel ueber die Dauer (`klassen/Klasse 5 - Membran/modell-entwurf.md`;
- *        Entscheide Patrik 2026-10-29: F-1 … F-8 a ueber FRAGEN_KONSOLIDIERT T6, T7, T8)
+ * @file Drum.hpp
+ * @brief InstrumentModels, class 5 membrane: a strike on a drum — modal membranes with air load and kettle
+ *        (`gemeinsam/Membran`), mallet or stick with Hertz contact (`applyImpulse`), pitch glide from the energy,
+ *        snares as a hybrid, articulations per step, roll over the duration (`klassen/Klasse 5 -
+ *        Membran/modell-entwurf.md`; decisions Patrik 2026-10-29: F-1 … F-8 a via FRAGEN_KONSOLIDIERT T6, T7, T8)
  *
- * **Schlag:** der Kopf (Masse, Kontakt K·δ^α — Bilbao et al.: 0,028 kg, K = 1,6·10⁸, α = 2,54, nur Bericht) trifft
- * das Schlagfell an der Schlagstelle mit der Auftreffgeschwindigkeit der Staerke (F-2 a: gestuft im Namen, der Rest
- * Pegel); Kontakt am Modell (Dahl 2011: „5–8 ms for a mezzoforte stroke“, nachgelesen PDF-S. 2).
+ * **Strike:** the head of the stick (mass, contact K·δ^α — Bilbao et al.: 0.028 kg, K = 1.6·10⁸, α = 2.54, report only)
+ * hits the batter head at the strike position with the impact velocity of the strength (F-2 a: stepped in the name, the
+ * rest level); contact on the model (Dahl 2011: "5–8 ms for a mezzoforte stroke", checked, PDF p. 2).
  *
- * **Tonhoehengleiten** (Marogna, Avanzini & Bank 2010 Gl. 20, nachgelesen): T_qs = E·h/(2πR²(1 − ν²)T₀)·E(t), die
- * Energie E(t) des Fells alle 32 Takte; jede Mode ×√(1 + T_qs/T₀).
+ * **Pitch glide** (Marogna, Avanzini & Bank 2010 Eq. 20, checked): T_qs = E·h/(2πR²(1 − ν²)T₀)·E(t), the
+ * energy E(t) of the membrane every 32 samples; every mode ×√(1 + T_qs/T₀).
  *
- * **Teppich** (F-6 a, Mischform — vereinfacht): ein Rauschen, getastet von der Bewegung des Resonanzfells in der Mitte
- * (die Draehte schlagen an, wenn das Fell sich entfernt), Band 2–8 kHz; **ohne** Drahtmoden (offen). **Hohe Frequenzen**
- * ueber `bisHz`: ein abklingendes Rauschen (statistischer Teil, KB1 a), Pegel mit der Kraft (offen).
+ * **Snares** (F-6 a, hybrid — simplified): a noise, gated by the motion of the resonant head in the middle
+ * (the wires strike when the head moves away), band 2–8 kHz; **without** wire modes (open). **High frequencies**
+ * above `toHz`: a decaying noise (statistical part, KB1 a), level with the force (open).
  *
- * **Ausgang:** der Schall unter 45°: je Mode Beschleunigung × Fernfeld-Staerke × (−i)^m.
+ * **Output:** the sound at 45°: per mode acceleration × far-field strength × (−i)^m.
  *
- * Uebernommen aus IC `rechnung/klassen/05_membran/` (`bb7e6d6`) wortgleich bis auf Namensraum, Kopf und Includes;
- * geaendert (Instrumente_IC_Konzept.md 34h-3, TM1 a, TM2 a; Uebernahme-Journal J44): `kennzeichen` entfaellt (IK2-9);
- * `TrommelAnschlag::tempo` setzt die Geschwindigkeit von aussen (der Adapter: tempoFf · 10^(stufe/20)); das Glissando
- * folgt der Spur `pitch` (ohne Punkte die IC-Rampe `glissandoCent`); der Belag eines Fells steht als Werte in
- * `TrommelSpiel::belaege` (`belagFunktion` baut daraus `Fell::belag`); neu `trommelNachklang`.
+ * Taken from IC `rechnung/klassen/05_membran/` (`bb7e6d6`) verbatim except for namespace, header and includes;
+ * changed (Instrumente_IC_Konzept.md 34h-3, TM1 a, TM2 a; port journal J44): `label` is dropped (IK2-9);
+ * `DrumStrike::tempo` sets the velocity from outside (the adapter: tempoFf · 10^(level/20)); the glissando
+ * follows the lane `pitch` (without points the IC ramp `glissandoCent`); the padding of a membrane is stored as values in
+ * `DrumPerformance::paddings` (`paddingFunction` builds `Fell::padding` from it); new is `drumTail`.
  *
- * Reines C++ ohne Qt.
+ * Pure C++ without Qt.
  */
 #pragma once
 
@@ -43,17 +43,17 @@ namespace lumi::core_models::drum
 
 enum class Strike
 {
-    Normal,     ///< an der Schlagstelle der Art
-    Center,      ///< in der Mitte (nur m = 0; an der Pauke ein tonloser Schlag — Packer, nur Inhalt)
-    Rim,       ///< nahe am Rand (r = 0,85·a)
-    Rimshot, ///< Rimshot: Fell und Reifen zugleich (Klick des Reifens offen)
-    Hoop,     ///< Cross-Stick: nur der Reifen (Klick), das Fell schwach
-    Damped,  ///< die Hand liegt auf: Daempfung ×6 (offen)
+    Normal,     ///< at the strike position of the kind
+    Center,      ///< in the middle (only m = 0; on the timpani a toneless strike — Packer, content only)
+    Rim,       ///< near the rim (r = 0.85·a)
+    Rimshot, ///< rimshot: membrane and hoop at the same time (click of the hoop open)
+    Hoop,     ///< cross-stick: only the hoop (click), the membrane weak
+    Damped,  ///< the hand rests on it: damping ×6 (open)
 };
 
-/// Der Belag eines Fells als Werte (IC: eine Funktion in `Fell::belag`, `Vorgaben.cpp` Tabla): die Dichte relativ zum
-/// Fell 1 + (σ² − 1)·½(1 − tanh((x − kante)/breite)) ueber x = r/a (Sathej & Adhikari 2008 — nur Bericht; die Deutung
-/// von σ² offen).
+/// The padding of a membrane as values (IC: a function in `Fell::padding`, `Defaults.cpp` tabla): the density relative
+/// to the membrane 1 + (σ² − 1)·½(1 − tanh((x − edge)/width)) over x = r/a (Sathej & Adhikari 2008 — report only; the
+/// interpretation of σ² open).
 struct Padding
 {
     bool an = false;
@@ -62,50 +62,52 @@ struct Padding
     double width = 0.1;
 };
 
-/// Die Dichte des Belags ueber r/a als Funktion fuer `Fell::belag` (leer, wenn er nicht an ist).
+/// The density of the padding over r/a as a function for `Fell::padding` (empty if it is not on).
 [[nodiscard]] std::function<double(double)> paddingFunction(const Padding& padding);
 
 struct DrumPerformance
 {
     std::string name;
-    int note = 36;                    ///< die Rolle im Kit (feste Note); Pauke: tiefste Note des Umfangs
-    int noteMax = 36;                 ///< Pauke: hoechste Note (Pedal); sonst = note
-    bool tunable = false;            ///< Pauke (F-5 a): die Note waehlt die Spannung, (1,1) auf der Note
-    std::vector<Fell> membranes;          ///< Schlagfell, (Resonanzfell)
-    std::vector<Padding> paddings;       ///< je Fell der Belag als Werte (kuerzer = ohne); `belag` der Felle folgt ihm
+    int note = 36;                    ///< the role in the kit (fixed note); timpani: lowest note of the key range
+    int noteMax = 36;                 ///< timpani: highest note (pedal); otherwise = note
+    bool tunable = false;            ///< timpani (F-5 a): the note selects the tension, (1,1) on the note
+    std::vector<Fell> membranes;          ///< batter head, (resonant head)
+    std::vector<Padding> paddings;       ///< per membrane the padding as values (shorter = without); `padding` of the
+                                         ///< membranes follows it
     Kettle kettle;
-    double strikePositionRel = 0.4;     ///< r/a (Pauke ¼ Radius vom Rand: 0,75 — nur Bericht)
+    double strikePositionRel = 0.4;     ///< r/a (timpani ¼ radius from the rim: 0.75 — report only)
     ImpulseExciter mallet;
-    double tempoPp = 1.0, tempoFf = 8.0;  ///< m/s (Dahl: Akzent ≈ doppelte Geschwindigkeit; Torin 5 m/s; offen)
+    double tempoPp = 1.0, tempoFf = 8.0;  ///< m/s (Dahl: accent ≈ double velocity; Torin 5 m/s; open)
     double toHz = 4000.0;
-    // --- Gleiten (Marogna et al. 2010): E·h, ν des Fells ---
-    double youngH = 3.5e9 * 0.2e-3;  ///< E·h in N/m (Avanzini & Marogna S. 898: 3,5 GPa, 0,2 mm — nur Bericht)
+    // --- glide (Marogna et al. 2010): E·h, ν of the membrane ---
+    double youngH = 3.5e9 * 0.2e-3;  ///< E·h in N/m (Avanzini & Marogna p. 898: 3.5 GPa, 0.2 mm — report only)
     double nu = 0.2;
-    // --- Teppich (Snare) ---
+    // --- snares (snare drum) ---
     bool snares = false;
-    // die Rauschanteile relativ zum normierten Ausgang (ein ff-Schlag hat die Spitze 0,5):
-    double snaresLevel = 0.0;       ///< je Schnelle des Resonanzfells / Auftreffgeschwindigkeit (offen)
-    double highLevel = 0.02;         ///< statistischer Teil ueber `bisHz`, je 100 N Kraft (offen)
-    double clickLevel = 0.3;         ///< Reifen (Rimshot, Cross-Stick) bei ff — halbphysikalisch (offen)
-    // --- Wirbel ---
-    double rollHz = 14.0;          ///< Schlaege je s (offen)
-    int bounces = 1;                 ///< Aufschlaege je Schlag (Snare-Buzz 4–9, Miura — nur Bericht)
+    // the noise shares relative to the normalized output (an ff strike has the peak 0.5):
+    double snaresLevel = 0.0;       ///< per particle velocity of the resonant head / impact velocity (open)
+    double highLevel = 0.02;         ///< statistical part above `toHz`, per 100 N of force (open)
+    double clickLevel = 0.3;         ///< hoop (rimshot, cross-stick) at ff — semi-physical (open)
+    // --- roll ---
+    double rollHz = 14.0;          ///< strikes per s (open)
+    int bounces = 1;                 ///< bounces per strike (snare buzz 4–9, Miura — report only)
     double outputReference = 1.0;
-    /// die gerechneten Moden (bei der Spannung der Vorgabe); geteilt, damit Kopien billig sind
+    /// the computed modes (at the tension of the default); shared so that copies are cheap
     std::shared_ptr<const std::vector<FellMode>> modes;
-    double referenceHz = 0.0;         ///< Pauke: (1,1) bei der Spannung der Vorgabe
+    double referenceHz = 0.0;         ///< timpani: (1,1) at the tension of the default
 };
 
 struct DrumStrike
 {
-    double strength = 0.5;     ///< 0 … 1 (Geschwindigkeit geometrisch zwischen pp und ff)
-    double tempo = 0.0;       ///< > 0: die Geschwindigkeit des Kopfes in m/s statt aus `staerke` (TM1 a, der Adapter)
+    double strength = 0.5;     ///< 0 … 1 (velocity geometric between pp and ff)
+    double tempo = 0.0;       ///< > 0: the velocity of the stick head in m/s instead of from `strength` (TM1 a, the
+                              ///< adapter)
     Strike strike = Strike::Normal;
-    int note = 0;             ///< Pauke: die Note; sonst egal
-    double glissandoCent = 0.0;  ///< Pauke: Pedal ueber die Dauer (F-5 a, Pitch-Spur)
-    Lane pitch;               ///< mit Punkten (Cent, Frames ab dem Schlag) statt `glissandoCent` (34h-3)
-    double rollS = 0.0;     ///< > 0: Wirbel ueber diese Dauer (F-4 a)
-    bool withoutSnares = false; ///< Snare: Teppich ab
+    int note = 0;             ///< timpani: the note; otherwise irrelevant
+    double glissandoCent = 0.0;  ///< timpani: pedal over the duration (F-5 a, pitch lane)
+    Lane pitch;               ///< with points (cents, frames from the strike) instead of `glissandoCent` (34h-3)
+    double rollS = 0.0;     ///< > 0: roll over this duration (F-4 a)
+    bool withoutSnares = false; ///< snare drum: snares off
     int rate = 48000;
 };
 
@@ -113,15 +115,15 @@ struct DrumMeasurement
 {
     double contactS = 0.0;
     double forcePeakN = 0.0;
-    double glideCent = 0.0;  ///< die Tonhoehe der tiefsten Mode 10 ms nach dem Schlag gegen 1 s danach
+    double glideCent = 0.0;  ///< the pitch of the lowest mode 10 ms after the strike against 1 s after it
 };
 
-/// Die Moden einmal rechnen (an der Spannung der Vorgabe).
+/// Compute the modes once (at the tension of the default).
 void prepare(DrumPerformance& s);
 void computeDrumTone(const DrumPerformance& s, const DrumStrike& a, std::vector<float>& mono, std::int64_t frames,
                       DrumMeasurement* measurement = nullptr);
-/// So viele Frames klingt der Ton ab dem Schlag, bis die langsamste Mode um 60 dB gefallen ist (nach den Schlaegen
-/// eines Wirbels), hoechstens `hoechstens` (34h-3; IC kennt keinen Nachklang).
+/// How many frames the tone sounds from the strike until the slowest mode has fallen by 60 dB (after the strikes
+/// of a roll), at most `maximum` (34h-3; IC knows no tail).
 [[nodiscard]] std::int64_t drumTail(const DrumPerformance& s, const DrumStrike& a, std::int64_t maximum);
 
 [[nodiscard]] DrumPerformance buildDefaultTom();
@@ -132,4 +134,4 @@ void computeDrumTone(const DrumPerformance& s, const DrumStrike& a, std::vector<
 [[nodiscard]] DrumPerformance buildDefaultConga();
 [[nodiscard]] DrumPerformance buildDefaultBongo();
 
-}  // namespace lumi::kern::trommel
+}  // namespace lumi::core_models::drum

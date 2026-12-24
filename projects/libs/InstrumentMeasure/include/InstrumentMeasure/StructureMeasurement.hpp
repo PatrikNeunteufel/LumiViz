@@ -1,20 +1,20 @@
 /**
  ****************************************************************************************
- * @file   Strukturmessung.hpp
- * @brief  7.5.8 (SM4 b): einen Teilton an der Struktur des Ziels messen — zwei Geraden mit dem Knick von
- *         *Salamander*, die Schwebung als Anteil bei der Frequenz von *Salamander*, ohne eigene Erkennung
- *         (docs/audio/Spielweisen_Konzept.md §4.1; Entscheide Patrik S156/S161: ZF2 a, ZF3 a, ZF4 a, SG1 a)
+ * @file   StructureMeasurement.hpp
+ * @brief  7.5.8 (SM4 b): measuring a partial at the structure of the target — two straight lines with the kink of
+ *         *Salamander*, the beating as a share at the frequency of *Salamander*, without detection of its own
+ *         (docs/audio/Spielweisen_Konzept.md §4.1; decisions Patrik S156/S161: ZF2 a, ZF3 a, ZF4 a, SG1 a)
  *
  * @details
- * Reines C++ ohne Qt. Die Struktur eines Teiltons (`TeiltonStruktur`: Bereich, Knick, Schwebungsfrequenz) kommt
- * einmal aus der Erkennung an *Salamander* (`strukturAus` je Ebene am Kanalmittel, `verdichteStruktur` ueber die
- * Ebenen v6–v16: Knick und Schwebung, wo mindestens die Haelfte der Ebenen sie erkennt). An dieser Struktur werden
- * dann *beide* Seiten gemessen (`misstAnStruktur`): die erste Stufe vorwaerts ab der eigenen Spitze (HU2 a), die
- * Tiefe des Knicks und die spaete Stufe (Gerade an der Kurve nach Schroeder ab dem Knick der Struktur) und die
- * Schwebung als Anteil des Rests bei der Frequenz der Struktur (Spitze zu Spitze) mit der Tiefe der Einbrueche je
- * Periode dieser Frequenz. Alle Groessen haengen glatt von der Huellkurve ab — keine Schwelle, keine Wahl des
- * besten Kandidaten (ZF3 a). `strukturGroessen` legt sie je Ebene fuer Ziel und Toleranz (`Fluegelmessung.hpp`:
- * `ziele`, `toleranzAus`) zurecht; `schreibeStruktur` / `liesStruktur` halten die Struktur in
+ * Pure C++ without Qt. The structure of a partial (`PartialStructure`: range, kink, beating frequency) comes
+ * once from the detection on *Salamander* (`structureFrom` per layer at the channel mean, `condenseStructure` over the
+ * layers v6–v16: kink and beating where at least half of the layers detect them). At this structure
+ * *both* sides are then measured (`measureAtStructure`): the first stage forward from its own peak (HU2 a), the
+ * depth of the kink and the late stage (straight line on the Schroeder curve from the structure's kink on) and the
+ * beating as a share of the residual at the structure's frequency (peak to peak), with the depth of the dips per
+ * period of this frequency. All quantities depend smoothly on the envelope — no threshold, no choice of the
+ * best candidate (ZF3 a). `structureQuantities` arranges them per layer for target and tolerance
+ * (`GrandPianoMeasurement.hpp`: `targets`, `toleranceFrom`); `writeStructure` / `readStructure` keep the structure in
  * `werte/salamander_struktur.txt`.
  ****************************************************************************************
  */
@@ -40,9 +40,9 @@
 namespace lumi::measure
 {
 
-/// Die Struktur eines Teiltons des Ziels (ZF3 a): der gemessene Bereich in Rahmen ab dem Einsatz, der Knick (wo zwei
-/// Stufen erkannt sind) und die Schwebungsfrequenz (wo eine erkannt ist). `ebenen`, `mitKnick`, `mitSchwebung`: so
-/// viele Ebenen trugen zur Verdichtung bei.
+/// The structure of a partial of the target (ZF3 a): the measured range in frames from the onset, the kink (where two
+/// stages were detected) and the beating frequency (where one was detected). `layers`, `withKink`, `withBeating`: the
+/// number of layers that contributed to the condensing.
 struct PartialStructure
 {
     bool da = false;
@@ -57,54 +57,57 @@ struct PartialStructure
     int withBeating = 0;
 };
 
-/// Die Struktur eines Tons, Teilton 1 bis `kKurvenTeiltoene` (Index k − 1).
+/// The structure of a tone, partials 1 to `kCurvePartials` (index k − 1).
 using ToneStructure = std::array<PartialStructure, kCurvePartials>;
 
-/// Bis zu welcher Frequenz `miss` die Schwebung an einem Ton dieser Nennfrequenz sucht (die halbe Fensterrate).
+/// Up to which frequency `miss` searches for the beating on a tone of this nominal frequency (half the window rate).
 double beatingToHz(double nominalFrequency, const Settings& settings = {});
 
-/// Die Struktur eines Teiltons an einer Ebene aus dem Kanalmittel, mit der Erkennung von `miss` (zwei Stufen nach
-/// Schroeder, Schwebung im Rest um die Stufen) — nur fuer das Ziel (ZF3 a).
+/// The structure of a partial at one layer from the channel mean, with the detection of `miss` (two stages after
+/// Schroeder, beating in the residual around the stages) — only for the target (ZF3 a).
 PartialStructure structureFrom(const Partial& m, double nominalFrequency, const Settings& settings = {});
 
-/// Die Struktur ueber die Ebenen: Bereich als Median; Knick und Schwebung, wo mindestens die Haelfte der Ebenen mit
-/// Bereich sie erkennt (Median ueber diese); sonst eine Gerade bzw. keine Schwebung (ZF3 a, ZF7 a).
+/// The structure over the layers: range as median; kink and beating where at least half of the layers with a
+/// range detect them (median over those); otherwise one straight line or no beating (ZF3 a, ZF7 a).
 PartialStructure condenseStructure(const std::vector<PartialStructure>& layers);
 
-/// Die Groessen eines Teiltons an fremder Struktur (ZF3 a).
+/// The quantities of a partial at a foreign structure (ZF3 a).
 struct StructureValues
 {
     bool measured = false;
-    /// Die erste Stufe ab der eigenen Spitze (HU2 a); `knickTiefeDb` am Knick der Struktur.
+    /// The first stage from its own peak (HU2 a); `kinkDepthDb` at the structure's kink.
     Forward forward;
-    /// Die spaete Stufe: Gerade an der Kurve nach Schroeder ab dem Knick der Struktur (ohne Knick: ueber den Bereich).
+    /// The late stage: straight line on the Schroeder curve from the structure's kink on (without a kink: over the range).
     bool late = false;
     double t60Late = 0.0;
-    /// Die Schwebung bei der Frequenz der Struktur: Anteil des Rests um die Geraden, Spitze zu Spitze in dB, und die
-    /// Tiefe der Einbrueche je Periode dieser Frequenz (Median), wie `findeSchwebung` — ohne Suche der Frequenz.
+    /// The beating at the structure's frequency: share of the residual around the straight lines, peak to peak in dB,
+    /// and the depth of the dips per period of this frequency (median), like `findBeating` — without searching for the
+    /// frequency.
     bool beating = false;
     double beatingDb = 0.0;
     double dipDb = 0.0;
 };
 
-/// Misst den Teilton `t` an der Struktur `s`: im Bereich der Struktur (gekuerzt auf die Huellkurve von `t`), zwei
-/// Geraden mit dem Knick der Struktur (wo sie einen hat), die Schwebung bei ihrer Frequenz. `randS` wie K6-1 a: die
-/// Gerade der spaeten Stufe endet so weit vor dem Ende, wo genug Rahmen bleiben.
+/// Measures the partial `t` at the structure `s`: within the structure's range (truncated to the envelope of `t`), two
+/// straight lines with the structure's kink (where it has one), the beating at its frequency. `marginS` as in K6-1 a: the
+/// straight line of the late stage ends this far before the end where enough frames remain.
 StructureValues measureAtStructure(const Partial& t, const PartialStructure& s, const Settings& settings = {}, double marginS = 1.0);
 
-/// Die Groessen an der Struktur je Ebene (ZF2 a mit HU2 a): je Teilton 1–3 `vorwaerts_t60[_k]` (Faktor),
-/// `knick_tiefe_db[_k]` (dB), `t60_spaet[_k]` (Faktor), `schwebung_db_k` (dB, Spitze zu Spitze bei der Frequenz der
-/// Struktur), `tiefe_db_k` (dB). `huellen[e]` sind die Huellen der Ebene e (ab `kKurvenEbeneAb`, aus `messeTon` mit
-/// `huellen`), `struktur` die des Ziels. Der ganze Ton (`huelle_*_s`) kommt nicht von hier (`erkennungsGroessen`).
+/// The quantities at the structure per layer (ZF2 a with HU2 a): for each partial 1–3 `vorwaerts_t60[_k]` (factor),
+/// `knick_tiefe_db[_k]` (dB), `t60_spaet[_k]` (factor), `schwebung_db_k` (dB, peak to peak at the structure's
+/// frequency), `tiefe_db_k` (dB). `envelopes[e]` are the envelopes of layer e (from `kCurvesFromLayer` on, from
+/// `measureTone` with `envelopes`), `structure` that of the target. The whole tone (`huelle_*_s`) does not come from
+/// here (`detectionQuantities`).
 std::vector<QuantityPerLayer> structureQuantities(const std::vector<ToneEnvelopes>& envelopes, const ToneStructure& structure,
                                                     const Settings& settings = {});
 
-/// Der ganze Ton bis −20/−30/−40 dB je Ebene (`huelle_20/30/40_s`, Faktor) aus den Kanalmessungen wie `erkennungsGroessen`.
+/// The whole tone down to −20/−30/−40 dB per layer (`huelle_20/30/40_s`, factor) from the channel measurements, like
+/// `detectionQuantities`.
 std::vector<QuantityPerLayer> envelopeQuantities(const std::vector<std::array<ChannelMeasurement, 2>>& measurements,
                                                    const std::vector<std::array<ChannelMeasurement, 2>>& single = {});
 
 // ---------------------------------------------------------------------------------------
-// Die Datei werte/salamander_struktur.txt
+// The file werte/salamander_struktur.txt
 // ---------------------------------------------------------------------------------------
 
 inline const char* const kStructureHeader =
@@ -124,4 +127,4 @@ bool writeStructure(const std::filesystem::path& filePath, const Structures& str
 
 std::optional<Structures> readStructure(const std::filesystem::path& filePath);
 
-}  // namespace lumi::messung
+}  // namespace lumi::measure

@@ -1,8 +1,8 @@
 /**
- * @file   Fluegelmessung.cpp
- * @brief  Die Rechnung zu `InstrumentMeasure/Fluegelmessung.hpp` (Herleitung dort). Wortgleich aus dem Kopf der
- *         Unit-Tests gezogen (Instrumente_IC_Konzept.md, Teilplan 34e-1): in der .cpp, damit die Schalter nach
- *         E1 a (PRIVATE) gelten.
+ * @file   GrandPianoMeasurement.cpp
+ * @brief  The calculation for `InstrumentMeasure/GrandPianoMeasurement.hpp` (derivation there). Moved verbatim out of the
+ *         unit test header (Instrumente_IC_Konzept.md, subplan 34e-1): into the .cpp so that the switches of
+ *         E1 a (PRIVATE) apply.
  */
 #include "InstrumentMeasure/GrandPianoMeasurement.hpp"
 
@@ -167,8 +167,8 @@ std::array<ChannelMeasurement, 2> measureTone(std::span<const float> stereo, int
         k.lengthS = lengthS;
     }
     if (curves != nullptr) *curves = curvesFrom(envelopesL, envelopesR, Settings{}.stepS);
-    // 7.5.7 (ZF4 a): jeder Kanal fuer sich, bevor die Huellkurve vorwaerts und der ganze Ton durch das Kanalmittel
-    // ersetzt werden — daran misst `toleranzen` den Abstand der beiden Kanaele.
+    // 7.5.7 (ZF4 a): each channel on its own, before the forward envelope and the whole tone are replaced by the channel
+    // mean — `tolerances` uses this to measure the distance between the two channels.
     if (perChannel != nullptr) *perChannel = tone;
     if (envelopes != nullptr)
     {
@@ -183,10 +183,10 @@ std::array<ChannelMeasurement, 2> measureTone(std::span<const float> stereo, int
             envelopes->mean.push_back(channelMean(l != nullptr ? *l : Partial{}, r != nullptr ? *r : Partial{}));
         }
     }
-    // HU2 a (S159): die Huellkurve vorwaerts und der ganze Ton aus dem Kanalmittel in der Energie (wie die Kurven, K1 a) —
-    // in beiden Kanaelen derselbe Wert. Grund: an Salamander laufen die Kanaele auseinander (C4, Teilton 1: links faellt
-    // der Grundton in den ersten 0,5 s mit 12 dB/s, rechts mit 23 dB/s — der linke Kanal ist dort 5 dB leiser und traegt
-    // frueh mehr Nachklang); der Median ueber beide Kanaele laege dazwischen und beschriebe keinen von beiden.
+    // HU2 a (S159): the forward envelope and the whole tone from the channel mean in energy (like the curves, K1 a) — the
+    // same value in both channels. Reason: on the Salamander the channels diverge (C4, partial 1: on the left the
+    // fundamental drops by 12 dB/s in the first 0.5 s, on the right by 23 dB/s — the left channel is 5 dB softer there
+    // and carries more tail early on); the median over both channels would lie in between and describe neither of them.
     const Settings settings;
     for (int k = 1; k <= kCurvePartials; ++k)
     {
@@ -237,10 +237,10 @@ KeyValues condense(int midi, const std::vector<std::array<ChannelMeasurement, 2>
     KeyValues w;
     w.midi = midi;
     std::vector<double> b, early, late, kink, two, leastSquares, highDamping, cent, depth, depthSoft, depthLoud, direct;
-    std::array<std::vector<double>, 2> earlyK, lateK, twoK;  // Teilton 2 und 3
-    std::vector<double> forward, kinkT;                           // HU2 a: Teilton 1
-    std::array<std::vector<double>, 2> forwardK, kinkK;           // Teilton 2 und 3
-    std::array<std::vector<double>, 3> envelope;                  // der ganze Ton
+    std::array<std::vector<double>, 2> earlyK, lateK, twoK;  // partials 2 and 3
+    std::vector<double> forward, kinkT;                           // HU2 a: partial 1
+    std::array<std::vector<double>, 2> forwardK, kinkK;           // partials 2 and 3
+    std::array<std::vector<double>, 3> envelope;                  // the whole tone
     for (std::size_t e = 0; e < measurements.size(); ++e)
         for (const ChannelMeasurement& m : measurements[e])
         {
@@ -335,7 +335,7 @@ KeyValues condense(int midi, const std::vector<std::array<ChannelMeasurement, 2>
     w.depthLoud = detail::medianValue(depthLoud);
     w.direct = detail::medianValue(direct);
 
-    // Helligkeit (V1 a): je Kanal die Steigung von (Teilton n − Teilton 1) ueber Teilton 1, dann Median
+    // Brightness (V1 a): per channel the slope of (partial n − partial 1) over partial 1, then the median
     for (int n = 2; n <= 8; ++n)
     {
         std::vector<double> slopes;
@@ -358,8 +358,8 @@ KeyValues condense(int midi, const std::vector<std::array<ChannelMeasurement, 2>
         w.brightness.push_back(detail::medianValue(slopes));
     }
 
-    // Pegelumfang: der Pegel des ganzen Tons zu Beginn, v16 gegen v1, Median der Kanaele (Teilton 1 ist im
-    // Diskant leise kaum messbar — Befund S152: am gerechneten C8 gab er 110 dB statt 51)
+    // Level range: the level of the whole tone at the start, v16 against v1, median of the channels (partial 1 is hardly
+    // measurable in the soft treble — finding S152: on the computed C8 it gave 110 dB instead of 51)
     if (measurements.size() == kLayers)
     {
         std::vector<double> extent;
@@ -861,4 +861,4 @@ FloorComparison compareFloor(const std::vector<int>& keys, const std::vector<std
     return v;
 }
 
-}  // namespace lumi::messung
+}  // namespace lumi::measure

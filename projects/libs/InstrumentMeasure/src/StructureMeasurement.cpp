@@ -1,8 +1,8 @@
 /**
- * @file   Strukturmessung.cpp
- * @brief  Die Rechnung zu `InstrumentMeasure/Strukturmessung.hpp` (Herleitung dort). Wortgleich aus dem Kopf der
- *         Unit-Tests gezogen (Instrumente_IC_Konzept.md, Teilplan 34e-1): in der .cpp, damit die Schalter nach
- *         E1 a (PRIVATE) gelten.
+ * @file   StructureMeasurement.cpp
+ * @brief  The calculation for `InstrumentMeasure/StructureMeasurement.hpp` (derivation there). Moved verbatim out of the
+ *         unit test header (Instrumente_IC_Konzept.md, subplan 34e-1): into the .cpp so that the switches of
+ *         E1 a (PRIVATE) apply.
  */
 #include "InstrumentMeasure/StructureMeasurement.hpp"
 
@@ -94,7 +94,7 @@ StructureValues measureAtStructure(const Partial& t, const PartialStructure& s, 
     const std::size_t to = std::min(s.to, t.levelDb.size());
     if (to <= from + 10) return w;
     w.measured = true;
-    // die Spitze wie `messeTon`: in den ersten 0,5 s
+    // the peak as in `measureTone`: within the first 0.5 s
     const std::size_t search = std::min(t.levelDb.size(), static_cast<std::size_t>(0.5 / step) + 1);
     const auto highest =
         static_cast<std::size_t>(std::max_element(t.levelDb.begin(), t.levelDb.begin() + static_cast<std::ptrdiff_t>(search)) - t.levelDb.begin());
@@ -108,7 +108,8 @@ StructureValues measureAtStructure(const Partial& t, const PartialStructure& s, 
     a.toS = static_cast<double>(to - 1) * step;
     w.forward = detail::envelopeForward(t.levelDb, step, highest, from, to, settings.forwardS, a);
 
-    // die spaete Stufe: die Kurve nach Schroeder ab dem Knick (ohne Knick ab `von`), eine Gerade bis `randS` vor dem Ende
+    // the late stage: the Schroeder curve from the kink on (without a kink from `from` on), one straight line up to
+    // `marginS` before the end
     const std::size_t start = kinkInside ? kinkIdx : from;
     {
         const std::size_t n = to - start;
@@ -133,7 +134,7 @@ StructureValues measureAtStructure(const Partial& t, const PartialStructure& s, 
         }
     }
 
-    // die Schwebung bei der Frequenz der Struktur
+    // the beating at the structure's frequency
     if (s.isBeating && s.beatingHz > 0.0)
     {
         const std::vector<double> rest = detail::residualAroundSteps(t.levelDb, step, from, to, a);
@@ -269,4 +270,4 @@ std::optional<Structures> readStructure(const std::filesystem::path& filePath)
     return all;
 }
 
-}  // namespace lumi::messung
+}  // namespace lumi::measure

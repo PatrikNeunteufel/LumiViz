@@ -1,6 +1,7 @@
 /**
- * @file Setzen.cpp
- * @brief Das Setz-Werkzeug (Herleitung im Kopf von `Setzen.hpp`; aus IC `rechnung/setzen/Setzen.cpp`, bb7e6d6, Journal J24)
+ * @file Fitting.cpp
+ * @brief The fitting tool (derivation in the header of `Fitting.hpp`; from IC `rechnung/setzen/Fitting.cpp`, bb7e6d6,
+ *        journal J24)
  */
 #include "InstrumentMeasure/Fitting.hpp"
 
@@ -34,21 +35,21 @@ double fromU(const Parameter& p, double u)
     return p.bottom + u * (p.top - p.bottom);
 }
 
-/// Der Zustand je Gruppe (L8).
+/// The state per group (L8).
 struct State
 {
     std::vector<double> u;
-    std::vector<bool> free;  ///< wird gesucht
+    std::vector<bool> free;  ///< is being searched
     double lambda = 1e-2;
     double rest = 0.0;
     std::vector<double> r;
     bool done = false;
-    int iterations = 0;  ///< so oft war die Gruppe aktiv (wie `LmBlockStand::iterationen`)
+    int iterations = 0;  ///< number of iterations in which the group was active (like `LmBlockStatus::iterations`)
     std::string end;
-    std::vector<std::size_t> withoutEffect;  ///< A3, aus der letzten Iteration
+    std::vector<std::size_t> withoutEffect;  ///< A3, from the last iteration
 };
 
-/// ME3 a: Schritt und Ende je Parameter (0 = aus der Einstellung).
+/// ME3 a: step and end per parameter (0 = from the settings).
 double stepOf(const Parameter& p, const Settings& e)
 {
     return p.step > 0.0 ? p.step : e.stepH;
@@ -59,7 +60,7 @@ double endOf(const Parameter& p, const Settings& e)
     return p.end > 0.0 ? p.end : e.end;
 }
 
-/// Im Protokoll stehen die Enden ohne Leerzeichen (gelesen mit `>>`).
+/// In the log the end reasons are written without spaces (read with `>>`).
 std::string withoutSpaces(std::string s)
 {
     std::replace(s.begin(), s.end(), ' ', '_');
@@ -79,8 +80,8 @@ std::vector<double> valuesFrom(const Group& g, const std::vector<double>& u)
     return w;
 }
 
-/// Je Messgroesse die Abweichung wie `messung::vergleiche`: r in der Skala der Groesse; fehlt der Wert (oder ist er bei
-/// Faktor nicht positiv), zaehlt sie mit `kFehltVerhaeltnis`.
+/// Per measured quantity the deviation as in `measurement::compare`: r in the scale of the quantity; if the value is
+/// missing (or, for a factor, not positive), it counts with `kMissingRatio`.
 std::vector<measure::Deviation> deviationFrom(const Group& g, const std::vector<double>& m)
 {
     std::vector<measure::Deviation> out;
@@ -125,7 +126,7 @@ int countAudible(const std::vector<measure::Deviation>& quantities, const measur
     return n;
 }
 
-/// Viele Auswertungen auf dem Pool (L8): je Aufgabe (Gruppe, u) der Rest-Vektor.
+/// Many evaluations on the pool (L8): per task (group, u) the residual vector.
 std::vector<std::vector<double>> evaluateAll(const std::vector<Group>& groups, const Model& model,
                                            const std::vector<std::pair<std::size_t, std::vector<double>>>& tasks, unsigned threads)
 {
@@ -169,7 +170,7 @@ void writeLog(const std::string& folder, int iteration, const std::vector<Group>
     }
 }
 
-/// Die letzte Iteration lesen (L7: Wiederaufnahme); 0, wenn keine.
+/// Read the last iteration (L7: resume); 0 if there is none.
 int readLog(const std::string& folder, const std::vector<Group>& groups, std::vector<State>& z)
 {
     if (folder.empty() || !std::filesystem::exists(folder)) return 0;
@@ -190,7 +191,7 @@ int readLog(const std::string& folder, const std::vector<Group>& groups, std::ve
         std::string name, end;
         int done = 0;
         s >> name >> z[g].lambda >> z[g].rest >> done >> end >> z[g].iterations;
-        // „Iterationen“ ist kein Ende: die Wiederaufnahme rechnet weiter, wenn mehr erlaubt sind
+        // "Iterationen" is not an end: resuming computes on if more are allowed
         end = end == "-" ? "" : withSpaces(end);
         z[g].done = done != 0 && end != "Iterationen";
         z[g].end = z[g].done ? end : "";
@@ -236,7 +237,7 @@ Report set(std::vector<Group>& groups, const Model& model, const Settings& e)
     else if (e.resume)
         start = readLog(e.logFolder, groups, z);
     report.firstIteration = start;
-    // der Anfang: Reste
+    // the start: residuals
     {
         std::vector<std::pair<std::size_t, std::vector<double>>> a;
         for (std::size_t g = 0; g < ng; ++g) a.push_back({g, z[g].u});
@@ -249,7 +250,7 @@ Report set(std::vector<Group>& groups, const Model& model, const Settings& e)
         }
     }
     const auto jacobi = [&](double factor, const std::vector<std::size_t>& which) {
-        // je Gruppe und freie Spalte eine Auswertung — alle in einem Pool-Aufruf (L8)
+        // one evaluation per group and free column — all in one pool call (L8)
         std::vector<std::pair<std::size_t, std::vector<double>>> a;
         std::vector<std::pair<std::size_t, std::size_t>> wo;
         for (const std::size_t g : which)
@@ -275,7 +276,7 @@ Report set(std::vector<Group>& groups, const Model& model, const Settings& e)
     };
     std::vector<std::size_t> all(ng);
     for (std::size_t g = 0; g < ng; ++g) all[g] = g;
-    // L9 und L11 vor dem Lauf (auch nach der Wiederaufnahme — billig): Wirkung je Parameter, verrauschte Spalten
+    // L9 and L11 before the run (also after resuming — cheap): effect per parameter, noisy columns
     {
         const auto j1 = jacobi(1.0, all);
         const auto j2 = jacobi(0.5, all);
@@ -308,14 +309,14 @@ Report set(std::vector<Group>& groups, const Model& model, const Settings& e)
                 if (std::sqrt(d / std::max(n, 1e-300)) > e.noiseLimit) report.groups[g].noisy.push_back(p.name);
             }
         }
-        // L12: wellige Groessen zuerst eindimensional (Raster, dann goldener Schnitt), je Gruppe (nicht nach der
-        // Wiederaufnahme: dort stehen sie schon)
+        // L12: wavy quantities first in one dimension (grid, then golden section), per group (not after
+        // resuming: they are already set then)
         for (std::size_t g = 0; g < ng && start == 0; ++g)
             for (std::size_t j = 0; j < z[g].u.size(); ++j)
             {
                 const Parameter& p = groups[g].parameter[j];
                 if (!p.wavy || p.fixed) continue;
-                // L16: teilt ein anderer freier Parameter die Wahrnehmung, wird nicht allein gestaffelt
+                // L16: if another free parameter shares the percept, no staggering alone
                 bool shared = false;
                 for (std::size_t k = 0; k < z[g].u.size() && !p.carries.empty(); ++k)
                     if (k != j && !groups[g].parameter[k].fixed && groups[g].parameter[k].carries == p.carries) shared = true;
@@ -367,9 +368,9 @@ Report set(std::vector<Group>& groups, const Model& model, const Settings& e)
                 z[g].rest = measure::sumOfSquares(z[g].r);
             }
     }
-    // LM je Gruppe mit eigenem λ (L8) — in LumiViz das LM je Block (7.5.12 A2/A3; ME3 a): x sind die u aller Gruppen
-    // hintereinander, ein Block die freien Parameter einer Gruppe, die Gruppe der finiten Differenz die k-te freie
-    // Spalte jeder Gruppe (je Block hoechstens ein Parameter)
+    // LM per group with its own λ (L8) — in LumiViz the LM per block (7.5.12 A2/A3; ME3 a): x holds the u of all groups
+    // one after the other, a block the free parameters of a group, the group of the finite difference the k-th free
+    // column of every group (at most one parameter per block)
     {
         std::vector<std::size_t> ab(ng + 1, 0);
         for (std::size_t g = 0; g < ng; ++g) ab[g + 1] = ab[g] + z[g].u.size();
@@ -401,7 +402,7 @@ Report set(std::vector<Group>& groups, const Model& model, const Settings& e)
         {
             lmStart.lambda.push_back(z[g].lambda);
             lmStart.iteration.push_back(z[g].iterations);
-            // eine Gruppe ohne freien Parameter hat nichts zu suchen
+            // a group without a free parameter has nothing to search
             lmStart.end.push_back(z[g].done ? z[g].end : (blocks[g].parameter.empty() ? std::string("keine freien Parameter") : std::string()));
         }
         const auto uOf = [&](const std::vector<double>& x, std::size_t g) {
@@ -473,7 +474,7 @@ Report set(std::vector<Group>& groups, const Model& model, const Settings& e)
             z[g].done = !z[g].end.empty() && z[g].end != "Iterationen";
         }
     }
-    // der Bericht (L7, L13, L14): Treffer und Rest, Diagonale, Grenzen, hoerbar
+    // the report (L7, L13, L14): matches and residual, diagonal, limits, audible
     const auto jEnd = jacobi(1.0, all);
     for (std::size_t g = 0; g < ng; ++g)
     {
@@ -654,13 +655,13 @@ Probe probe(const std::vector<Group>& defaultValue, const MultiStart& m, const M
     {
         const Group& best = m.best[g];
         ++p.groups;
-        // (2) Glaette am besten Punkt, alle nicht festen Parameter (wirkungslose stehen nach L9 als fest)
+        // (2) smoothness at the best point, all parameters that are not fixed (ineffective ones count as fixed by L9)
         bool smooth = true;
         for (std::size_t j = 0; j < best.parameter.size(); ++j)
             if (!best.parameter[j].fixed && !smoothness(best, g, j, model, smoothPoints).smooth()) smooth = false;
         p.smooth += smooth ? 1 : 0;
         if (!smooth) p.notSmooth.push_back(best.name);
-        // (3) eindeutig, ohne die nach ZF1 a nicht erreichbaren Gruppen
+        // (3) unique, without the groups not reachable by ZF1 a
         bool reachable = true;
         for (const std::string& rim : m.bestReport.groups[g].atLimit)
             for (const Parameter& par : best.parameter)
@@ -673,7 +674,7 @@ Probe probe(const std::vector<Group>& defaultValue, const MultiStart& m, const M
                 ++p.measurable;
                 p.unique += e ? 1 : 0;
             }
-        // besser als die Vorgabe
+        // better than the defaults
         std::vector<double> values;
         for (const Parameter& par : defaultValue[g].parameter) values.push_back(par.value);
         p.audibleDefault += countAudible(deviations(defaultValue[g], g, model, values), &thresholds);
@@ -704,4 +705,4 @@ std::string Probe::text() const
     return s.str();
 }
 
-}  // namespace lumi::messung::setzen
+}  // namespace lumi::measure::fitting

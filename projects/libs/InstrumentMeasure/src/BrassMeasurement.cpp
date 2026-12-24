@@ -1,6 +1,6 @@
 /**
- * @file BlechMessung.cpp
- * @brief Die Messkette am Kern `lipReed` (Herleitung im Kopf von `BlechMessung.hpp`)
+ * @file BrassMeasurement.cpp
+ * @brief The measurement chain at the `lipReed` core (derivation in the header of `BrassMeasurement.hpp`)
  */
 #include "InstrumentMeasure/BrassMeasurement.hpp"
 
@@ -24,7 +24,7 @@ constexpr int kRate = 48000;
 
 double cent(double a, double b) { return 1200.0 * std::log2(a / b); }
 
-/// Die komplexe Amplitude von x bei hz im Fenster [von, bis] s (Hann, ohne Mittelwert nicht bereinigt).
+/// The complex amplitude of x at hz in the window [from, to] s (Hann, not corrected for the mean).
 Complex amp(const std::vector<double>& x, double hz, double from, double to)
 {
     const auto a = static_cast<std::size_t>(std::max(0.0, from) * kRate), b = std::min(x.size(), static_cast<std::size_t>(to * kRate));
@@ -45,7 +45,7 @@ Complex amp(const std::vector<double>& x, double hz, double from, double to)
     return 2.0 * s / g;
 }
 
-/// A-Bewertung in dB.
+/// A-weighting in dB.
 double aDb(double f)
 {
     const double f2 = f * f;
@@ -53,7 +53,7 @@ double aDb(double f)
     return 20.0 * std::log10(std::max(1e-30, ra)) + 2.0;
 }
 
-/// K-Bewertung (ITU-R BS.1770, Beiwerte fuer 48 kHz) in dB.
+/// K-weighting (ITU-R BS.1770, coefficients for 48 kHz) in dB.
 double kDb(double f)
 {
     const Complex z = std::exp(Complex(0.0, -2.0 * kPi * f / 48000.0));
@@ -79,7 +79,7 @@ double pitchNear(const std::vector<double>& x, double target, double durationS)
         {
             s += h[i] * z;
             z *= step;
-            if ((i & 1023u) == 1023u) z /= std::abs(z);  // die Drehung bleibt auf dem Einheitskreis
+            if ((i & 1023u) == 1023u) z /= std::abs(z);  // the rotation stays on the unit circle
         }
         return std::abs(s);
     };
@@ -172,7 +172,7 @@ BrassSoundPressure brassSoundPressure(const std::vector<double>& p, double hz, d
 namespace
 {
 
-/// Spitze–Spitze von x in [von, bis] s.
+/// Peak-to-peak of x in [from, to] s.
 double stroke(const std::vector<double>& x, double from, double to, double* lo = nullptr)
 {
     const auto a = static_cast<std::size_t>(std::max(0.0, from) * kRate), b = std::min(x.size(), static_cast<std::size_t>(to * kRate));
@@ -186,7 +186,7 @@ double stroke(const std::vector<double>& x, double from, double to, double* lo =
     return b > a ? h - l : 0.0;
 }
 
-/// Zeit, ab der der Hub (Fenster von wenigstens zwei Perioden) dauerhaft ueber dem halben Endwert bleibt.
+/// Time from which the swing (window of at least two periods) stays permanently above half the final value.
 double halfTime(const std::vector<double>& x, double hz, double endStroke)
 {
     const double end = static_cast<double>(x.size()) / kRate;
@@ -243,8 +243,8 @@ CoreThreshold thresholdAtTone(const core_models::brass::BrassPerformance& s, dou
         if (k.size() < static_cast<std::size_t>(durationS * kRate) - 1) return false;
         for (const double w : k)
             if (!std::isfinite(w)) return false;
-        // ohne den Mittelwert des Fensters und mit Hann-Fenster: der Gleichdruck an der Lippe setzt sich langsam und
-        // taeuschte sonst ein Wachstum am Ton vor (S269)
+        // without the window's mean and with a Hann window: the static pressure at the lip settles slowly and would
+        // otherwise suggest a growth at the tone (S269)
         const auto amplitude = [&](double from, double to) {
             const auto i0 = static_cast<std::size_t>(from * kRate), i1 = static_cast<std::size_t>(to * kRate);
             double mean = 0.0;
@@ -260,8 +260,8 @@ CoreThreshold thresholdAtTone(const core_models::brass::BrassPerformance& s, dou
         };
         const double a1 = std::abs(amplitude(0.2 * durationS, 0.4 * durationS)), a2 = std::abs(amplitude(0.8 * durationS, durationS));
         hz = targetHz + std::arg(amplitude(0.9 * durationS, durationS) / amplitude(0.8 * durationS, 0.9 * durationS)) / (2.0 * kPi * 0.1 * durationS);
-        // der Grundton aus den steigenden Nulldurchgaengen um den Mittelwert im letzten Fenster: auf dem erwarteten Ton
-        // (sonst schwingt ein anderer Naturton, dessen Teilton hier liegt)
+        // the fundamental from the rising zero crossings around the mean in the last window: on the expected tone
+        // (otherwise another natural tone is oscillating whose partial lies here)
         const auto j0 = static_cast<std::size_t>(0.8 * durationS * kRate), j1 = static_cast<std::size_t>(durationS * kRate);
         double m = 0.0;
         for (std::size_t i = j0; i < j1; ++i) m += k[i];
@@ -310,4 +310,4 @@ CoreThreshold thresholdAtTone(const core_models::brass::BrassPerformance& s, dou
     return r;
 }
 
-}  // namespace lumi::messung
+}  // namespace lumi::measure

@@ -1,12 +1,12 @@
 /**
- * @file ModenSchritt.cpp
- * @brief InstrumentModels, Kern `pluckedString`: die Moden einen Takt weiter, skalar oder mit AVX (RK2 a, S232; siehe Kopf
- *        von `ModenSchritt.hpp`)
+ * @file ModeStep.cpp
+ * @brief InstrumentModels, core `pluckedString`: the modes one tick further, scalar or with AVX (RK2 a, S232; see header
+ *        of `ModeStep.hpp`)
  *
- * Der AVX-Weg steht als Intrinsics da, nicht als Schalter fuer die ganze Datei: so traegt nur dieser Code AVX-Befehle, keine
- * Inline-Funktion, die der Linker anderswo einsetzen koennte, und jede Rechnung steht in ihrer Reihenfolge (kein FMA). Unter
- * clang und gcc tragen die Funktionen `target("avx")`, MSVC erlaubt die Intrinsics ohne Schalter. Die Pruefung auf AVX und
- * `LUMI_AVX` stehen seit S270 in `gemeinsam/Avx` (geteilt mit `gemeinsam/Skalarprodukt`).
+ * The AVX path is written as intrinsics, not as a switch for the whole file: this way only this code carries AVX
+ * instructions, no inline function that the linker could use elsewhere, and every calculation stands in its order (no
+ * FMA). Under clang and gcc the functions carry `target("avx")`, MSVC allows the intrinsics without a switch. The check
+ * for AVX and `LUMI_AVX` have been in `gemeinsam/Avx` since S270 (shared with `gemeinsam/Skalarprodukt`).
  */
 #include "InstrumentModels/pluck/ModeStep.hpp"
 
@@ -24,13 +24,13 @@ namespace lumi::core_models::pluck
 namespace
 {
 
-/// LS3-2 a: die Laenge der Zeile d (N ohne Angabe; sonst ein Vielfaches von 4 bis N & ~3, oder N).
+/// LS3-2 a: the length of row d (N if not given; otherwise a multiple of 4 up to N & ~3, or N).
 inline std::size_t lengthOf(const ModeFields& f, std::size_t d)
 {
     return f.length != nullptr ? f.length[d] : f.N;
 }
 
-// --- skalar: wie die Schleife seit RK1 a -------------------------------------------------------------------------------
+// --- scalar: like the loop since RK1 a -------------------------------------------------------------------------------
 
 void forwardScalar(const ModeFields& f, double* uf)
 {
@@ -85,7 +85,7 @@ void backScalar(const ModeFields& f, const double* force)
 }
 
 #if defined(LUMI_X64)
-// --- AVX: vier Moden je Schritt, dieselben Rechnungen in derselben Reihenfolge -----------------------------------------
+// --- AVX: four modes per step, the same calculations in the same order -----------------------------------------
 
 LUMI_AVX void forwardAvx(const ModeFields& f, double* uf)
 {
@@ -97,7 +97,7 @@ LUMI_AVX void forwardAvx(const ModeFields& f, double* uf)
     {
         const __m256d r0 = _mm256_loadu_pd(zR + n), i0 = _mm256_loadu_pd(zI + n), e = _mm256_loadu_pd(f.ef + n);
         const __m256d pR = _mm256_loadu_pd(f.polR + n), pI = _mm256_loadu_pd(f.polI + n);
-        // r = zR pR − zI pI + b1R ef;  zI = zR pI + zI pR + b1I ef  (von links nach rechts wie skalar)
+        // r = zR pR − zI pI + b1R ef;  zI = zR pI + zI pR + b1I ef  (from left to right as in scalar)
         const __m256d r = _mm256_add_pd(_mm256_sub_pd(_mm256_mul_pd(r0, pR), _mm256_mul_pd(i0, pI)), _mm256_mul_pd(_mm256_loadu_pd(f.b1R + n), e));
         const __m256d i = _mm256_add_pd(_mm256_add_pd(_mm256_mul_pd(r0, pI), _mm256_mul_pd(i0, pR)), _mm256_mul_pd(_mm256_loadu_pd(f.b1I + n), e));
         _mm256_storeu_pd(zI + n, i);
@@ -125,8 +125,8 @@ LUMI_AVX void forwardAvx(const ModeFields& f, double* uf)
 
 LUMI_AVX void backAvx(const ModeFields& f, const double* force)
 {
-    // ef = ((0 + e₀ f₀) + e₁ f₁) + …  je Mode wie skalar; Zeile fuer Zeile (LS3-2 a: eine kurze Zeile endet frueher), je
-    // Mode in derselben Reihenfolge der Zeilen wie vorher Mode fuer Mode
+    // ef = ((0 + e₀ f₀) + e₁ f₁) + …  per mode as in scalar; row by row (LS3-2 a: a short row ends earlier), per
+    // mode in the same order of rows as before mode by mode
     const std::size_t N = f.N, D = f.D, N4 = N & ~std::size_t{3};
     std::size_t n = 0;
     for (; n < N4; n += 4) _mm256_storeu_pd(f.ef + n, _mm256_setzero_pd());
@@ -186,4 +186,4 @@ void setModePath(ModeSelection w)
     choice().store(w);
 }
 
-}  // namespace lumi::kern::zupf
+}  // namespace lumi::core_models::pluck

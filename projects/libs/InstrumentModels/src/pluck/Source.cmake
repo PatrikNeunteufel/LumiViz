@@ -2,8 +2,8 @@
 # Source.cmake for projects/libs/InstrumentModels/src/zupf/
 # CMake Architecture V2 - LumiViz
 # ==============================================================================
-# Der Kern `pluckedString` (Klasse 2, gezupfte Saite; Stufe 34k): Ton, Clip und
-# Pedale aus IC, die fuenf Vorgaben, Adapter mit Tafel. Namensraum lumi::kern::zupf.
+# The core `pluckedString` (family 2, plucked string; stage 34k): tone, clip and
+# pedals from IC, the five defaults, adapter with table. Namespace lumi::core::pluck.
 # ==============================================================================
 
 dbg(DBG_OFTEN

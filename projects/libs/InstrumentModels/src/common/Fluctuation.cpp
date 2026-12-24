@@ -1,7 +1,7 @@
 /**
- * @file Schwankung.cpp
- * @brief InstrumentModels, geteilter Baustein (34m-10d-1): Zufallsfolge, Schwankung, Strahlrauschen (Herleitung im Kopf von
- *        `Schwankung.hpp`)
+ * @file Fluctuation.cpp
+ * @brief InstrumentModels, shared building block (34m-10d-1): random sequence, fluctuation, jet noise (derivation in
+ *        the header of `Fluctuation.hpp`)
  */
 #include "InstrumentModels/common/Fluctuation.hpp"
 
@@ -16,9 +16,9 @@ namespace
 {
 
 constexpr double kPi = std::numbers::pi;
-/// die Strahlgeschwindigkeit wird ueber so viel geglaettet (wie die Probe S279)
+/// the jet velocity is smoothed over this much (like probe S279)
 constexpr double kSmoothS = 0.01;
-/// die Mitte des Bandpasses wird alle so viele Takte neu gesetzt (die Geschwindigkeit ist ueber 10 ms geglaettet)
+/// the center of the band-pass is set anew every so many ticks (the velocity is smoothed over 10 ms)
 constexpr int kCenterEvery = 16;
 
 std::uint64_t splitmix(std::uint64_t x)
@@ -33,7 +33,7 @@ std::uint64_t splitmix(std::uint64_t x)
 
 RandomSequence::RandomSequence(std::uint64_t seed) : m_state(splitmix(seed))
 {
-    if (m_state == 0) m_state = 0x9E3779B97F4A7C15ull;  // xorshift darf nicht bei 0 stehen
+    if (m_state == 0) m_state = 0x9E3779B97F4A7C15ull;  // xorshift must not be at 0
 }
 
 double RandomSequence::uniform()
@@ -42,7 +42,7 @@ double RandomSequence::uniform()
     m_state ^= m_state << 25;
     m_state ^= m_state >> 27;
     const std::uint64_t r = m_state * 0x2545F4914F6CDD1Dull;
-    // 53 Bit nach (0, 1): nie 0 (der Logarithmus in `normal`)
+    // 53 bits to (0, 1): never 0 (the logarithm in `normal`)
     return (static_cast<double>(r >> 11) + 0.5) / 9007199254740992.0;
 }
 
@@ -53,7 +53,8 @@ double RandomSequence::normal()
         m_hasSecond = false;
         return m_second;
     }
-    // RZ8 a: das polare Verfahren nach Marsaglia (ohne sin / cos; im Mittel 1,27 Paare gleichverteilter Werte je Paar)
+    // RZ8 a: the polar method after Marsaglia (without sin / cos; on average 1.27 pairs of uniformly distributed values
+    // per pair)
     double u = 0.0, v = 0.0, s = 0.0;
     do
     {
@@ -75,8 +76,8 @@ Fluctuation::Fluctuation(RandomSequence& sequence)
 
 void Fluctuation::step(RandomSequence& sequence, double dt, double cornerHz)
 {
-    // RZ8 a: alle `kSchwankungAlle` Takte ein exakter Schritt des Prozesses ueber die ganze Spanne, dazwischen linear —
-    // die Ecke liegt unter 20 Hz, die Spanne bei 48 kHz ist 1/3 ms
+    // RZ8 a: every `kFluctuationInterval` ticks one exact step of the process over the whole span, linear in between —
+    // the corner lies below 20 Hz, the span at 48 kHz is 1/3 ms
     if (m_counter == 0)
     {
         const double tau = 1.0 / (2.0 * kPi * std::max(1e-3, cornerHz));
@@ -108,13 +109,13 @@ void JetNoise::setCenter(double hz)
     m_b2 = -al / a0;
     m_a1 = -2.0 * std::cos(w) / a0;
     m_a2 = (1.0 - al) / a0;
-    // aequivalente Rauschbreite eines Resonators zweiter Ordnung: π/2 · f/Q
+    // equivalent noise bandwidth of a second-order resonator: π/2 · f/Q
     m_norm = std::sqrt(m_rate / (2.0 * 0.5 * kPi * f / m_q));
 }
 
 double JetNoise::step(RandomSequence& sequence)
 {
-    // die Mitte folgt der Geschwindigkeit; der Zaehler laeuft im Zustand der Filter mit (x1 ist der letzte Eingang)
+    // the center follows the velocity; the counter runs along in the state of the filters (x1 is the last input)
     if (++m_counter >= kCenterEvery)
     {
         m_counter = 0;
@@ -129,4 +130,4 @@ double JetNoise::step(RandomSequence& sequence)
     return y * m_norm;
 }
 
-}  // namespace lumi::kern
+}  // namespace lumi::core_models

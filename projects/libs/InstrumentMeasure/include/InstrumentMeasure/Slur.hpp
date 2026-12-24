@@ -1,19 +1,19 @@
 /**
- * @file Bindung.hpp
- * @brief Messen des Uebergangs zwischen zwei gebundenen Noten eines geblasenen Tons (34m-10h-1; uebernommen aus der Probe
- *        `docs/modellierung/lippe-rohr/proben/2026-12-20_S294_bindung_auswertung.py`, Herleitung
+ * @file Slur.hpp
+ * @brief Measuring the transition between two slurred notes of a blown tone (34m-10h-1; taken over from the probe
+ *        `docs/modellierung/lippe-rohr/proben/2026-12-20_S294_bindung_auswertung.py`, derivation
  *        `…/2026-12-20_S294_herleitung_bindung.md` §4)
  *
- * Gemessen wird an einem Ton aus zwei Noten mit dem Wechsel bei `wechselS`: der Pegel am abgestrahlten Schall, die Tonhoehe
- * am Druck im Kessel.
+ * Measured on a tone of two notes with the change at `changeS`: the level on the radiated sound, the pitch
+ * on the pressure in the cup.
  *
- * - **Pegel:** gleitender Effektivwert ueber zwei Perioden des tieferen Tons (wenigstens 10 ms), Schritt 1 ms; die Dauertoene
- *   aus 0,28 s vor dem Wechsel und 0,28 s am Ende.
- * - **Tonhoehe:** Autokorrelation ueber vier Perioden von 0,45 mal dem tieferen Ton, Schritt 2 ms; der erste Gipfel ueber 0,8
- *   des hoechsten, parabolisch; kein Gipfel ueber 0,5 = kein Ton. An der Oktave kippt sie waehrend des Uebergangs zwischen
- *   Grundton und Oktave — dort ist `anMs` unsicher (Herleitung §4).
+ * - **Level:** moving RMS over two periods of the lower tone (at least 10 ms), step 1 ms; the sustained tones
+ *   from 0.28 s before the change and 0.28 s at the end.
+ * - **Pitch:** autocorrelation over four periods of 0.45 times the lower tone, step 2 ms; the first peak above 0.8
+ *   of the highest, parabolic; no peak above 0.5 = no tone. At the octave it flips between fundamental and octave during
+ *   the transition — there `anMs` is uncertain (derivation §4).
  *
- * Ohne Qt, deterministisch.
+ * Without Qt, deterministic.
  */
 #pragma once
 
@@ -22,34 +22,39 @@
 namespace lumi::measure
 {
 
-/// Der Uebergang (siehe Kopf).
+/// The transition (see header).
 struct SlurMeasure
 {
-    double level1Db = 0.0, level2Db = 0.0;  ///< die Dauertoene vor dem Wechsel und am Ende (dB re 1)
-    double hz1 = 0.0, hz2 = 0.0;            ///< ihre Tonhoehen (Median; 0 = kein Ton)
-    double dipDb = 0.0;                   ///< tiefster Pegel ab 50 ms vor dem Wechsel gegen den leiseren Dauerton
-    double below10Ms = 0.0;                 ///< so lange mehr als 10 dB unter dem leiseren Dauerton …
-    double below20Ms = 0.0;                 ///< … mehr als 20 dB
-    double anMs = -1.0;                     ///< ab dem Wechsel, bis die zweite Tonhoehe bleibend auf ±25 Cent steht; −1 = nie
-    double settledMs = 0.0;                   ///< ab dem Wechsel, bis der Pegel in ±3 dB des zweiten Dauertons bleibt
-    double peakDb = 0.0;                  ///< groesster Betrag in den 60 ms nach dem Wechsel gegen den der Dauertoene
-    double jumpDb = 0.0;                  ///< groesster Schritt von Takt zu Takt um den Wechsel gegen den der Dauertoene (Knack)
+    double level1Db = 0.0, level2Db = 0.0;  ///< the sustained tones before the change and at the end (dB re 1)
+    double hz1 = 0.0, hz2 = 0.0;            ///< their pitches (median; 0 = no tone)
+    double dipDb = 0.0;                   ///< lowest level from 50 ms before the change on, against the softer
+                                          ///< sustained tone
+    double below10Ms = 0.0;                 ///< this long more than 10 dB below the softer sustained tone …
+    double below20Ms = 0.0;                 ///< … more than 20 dB
+    double anMs = -1.0;                     ///< from the change until the second pitch stays within ±25 cents; −1 = never
+    double settledMs = 0.0;                   ///< from the change until the level stays within ±3 dB of the second
+                                              ///< sustained tone
+    double peakDb = 0.0;                  ///< largest magnitude in the 60 ms after the change against that of the
+                                          ///< sustained tones
+    double jumpDb = 0.0;                  ///< largest step from sample to sample around the change against that of the
+                                          ///< sustained tones (click)
 
-    /// Reisst der Ton ab (laenger als 20 ms mehr als 20 dB unter dem leiseren Dauerton)?
+    /// Does the tone break off (longer than 20 ms more than 20 dB below the softer sustained tone)?
     [[nodiscard]] bool breaksOff() const { return below20Ms > 20.0; }
 };
 
-/// Misst einen Ton von `schall.size() / rate` Sekunden (`schall` abgestrahlt, `kessel` gleich lang) mit den Zieltoenen `f1`
-/// und `f2` beiderseits des Wechsels. Vor dem Wechsel und danach braucht es wenigstens 0,35 s; sonst bleibt alles auf der Vorgabe.
+/// Measures a tone of `soundPressure.size() / rate` seconds (`soundPressure` radiated, `cup` of equal length) with the
+/// target tones `f1` and `f2` on either side of the change. At least 0.35 s are needed before and after the change;
+/// otherwise everything stays at the defaults.
 [[nodiscard]] SlurMeasure measureSlur(const std::vector<double>& soundPressure, const std::vector<double>& cup, int rate, double changeS, double f1,
                                        double f2);
 
-/// Pegel (dB re 1) und Tonhoehe der letzten 0,28 s eines Tons mit denselben Verfahren — die Note allein als Vergleich. Die
-/// Tonhoehe sucht wie `messeBindung` mit den Zieltoenen `f1` und `f2`.
+/// Level (dB re 1) and pitch of the last 0.28 s of a tone with the same methods — the note alone as a comparison. The
+/// pitch search works as in `measureSlur` with the target tones `f1` and `f2`.
 struct EndTone
 {
     double levelDb = -300.0, hz = 0.0;
 };
 [[nodiscard]] EndTone measureEnd(const std::vector<double>& soundPressure, const std::vector<double>& cup, int rate, double f1, double f2);
 
-}  // namespace lumi::messung
+}  // namespace lumi::measure

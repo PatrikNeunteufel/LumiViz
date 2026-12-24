@@ -1,7 +1,7 @@
 /**
- * @file TrommelKern.cpp
- * @brief InstrumentModels, Kern `membrane`: Tafel, Werte ↔ Spiel, Adapter, Vorlagen (34h-3; Herleitung im Kopf von
- *        `TrommelKern.hpp`)
+ * @file DrumCore.cpp
+ * @brief InstrumentModels, core `membrane`: table, values ↔ performance, adapter, presets (34h-3; derivation in the
+ *        header of `DrumCore.hpp`)
  */
 #include "InstrumentModels/drum/DrumCore.hpp"
 
@@ -43,7 +43,7 @@ ParameterSpec spec(std::string_view name, std::string_view title, std::string_vi
     return a;
 }
 
-/// Ein Wert des Spiels (oder eines Fells) in der Tafel: Angabe, Lesen, Setzen.
+/// A value of the performance (or of a membrane) in the table: spec, reading, setting.
 template <typename S>
 struct Field
 {
@@ -98,14 +98,14 @@ Field<DrumPerformance> malletNumber(std::string_view name, std::string_view titl
                               }};
 }
 
-/// Ein Fell mit seinem Belag (ein Eintrag der Liste `heads`).
+/// A membrane with its padding (an entry of the list `heads`).
 struct MembraneWithPadding
 {
     Fell fell;
     Padding padding;
 };
 
-/// Die Felder eines Eintrags der Liste `heads`.
+/// The fields of an entry of the list `heads`.
 const std::vector<Field<MembraneWithPadding>>& membraneFields()
 {
     static const std::vector<Field<MembraneWithPadding>> f = [] {
@@ -147,7 +147,7 @@ const std::vector<Field<MembraneWithPadding>>& membraneFields()
     return f;
 }
 
-/// Die Felder des Spiels ausser der Liste der Felle, in der Reihenfolge der Tafel.
+/// The fields of the performance except the list of membranes, in the order of the table.
 const std::vector<Field<DrumPerformance>>& fields()
 {
     static const std::vector<Field<DrumPerformance>> f = [] {
@@ -187,8 +187,8 @@ const std::vector<Field<DrumPerformance>>& fields()
     return f;
 }
 
-/// Belegkraft und Herkunft der Vorgaben (tafelweit, der Text nennt alle Instrumente); die Quellen stehen je Vorlage
-/// (QM1 a, `quellenDer…` unten), die Tafel traegt die der ersten Vorlage.
+/// Evidence level and origin of the defaults (table-wide, the text names all instruments); the sources are given per preset
+/// (QM1 a, `quellenDer…` below), the table carries those of the first preset.
 void evidence(ParameterSpec& a)
 {
     const auto set = [&](EvidenceLevel b, std::string h) {
@@ -228,7 +228,7 @@ void evidence(ParameterSpec& a)
         set(EvidenceLevel::Open, "IC Vorgaben.cpp (switch or setting; open)");
 }
 
-/// QM1 a: die Quellen eines Werts ohne Kurve in einer Vorlage, sonst die eigene Vorgabe.
+/// QM1 a: the sources of a value without a curve in a preset, otherwise our own default.
 std::vector<std::string> sourcesIn(const Preset& v, std::string_view name)
 {
     for (const auto& [n, q] : v.sources)
@@ -236,14 +236,14 @@ std::vector<std::string> sourcesIn(const Preset& v, std::string_view name)
     return {"lumiviz"};
 }
 
-/// QM1 a (S180): die Quellen je Trommel nach `Vorgaben.cpp` und `Trommel.hpp`/`Membran.hpp` — nur, was die Werte dieses
-/// Instruments traegt (je Trommel 2–5 der 9 Quellen); alles andere ist die eigene Vorgabe.
-/// - Felle: d1, d3 und (ohne eigene Angabe) σ 0,27 nach Avanzini & Marogna bei allen; Pauke Packer, Snare Bilbao et al.,
-///   Tabla der Belag nach Sathej & Adhikari.
-/// - Gleiten (E·h, ν): Marogna et al. Gl. 20 mit den Zahlen von Avanzini & Marogna, bei allen (die Vorgabe der Struktur).
-/// - Stock (Tom, Snare): an die Kontaktzeit nach Dahl und Wagner gesetzt; der Paukenschlaegel nach Bilbao et al.
-/// - Geschwindigkeit ff: Stock 8 m/s nach Dahl (Tom, Snare), Pauke 5 m/s nach Torin et al.
-/// - Kessel: die Pauke nach Packer (L/a = 1,2).
+/// QM1 a (S180): the sources per drum after `Defaults.cpp` and `Drum.hpp`/`Membrane.hpp` — only what supports the
+/// values of this instrument (per drum 2–5 of the 9 sources); everything else is our own default.
+/// - Membranes: d1, d3 and (without a spec of their own) σ 0.27 after Avanzini & Marogna for all; timpani Packer, snare
+///   Bilbao et al., tabla the padding after Sathej & Adhikari.
+/// - Glide (E·h, ν): Marogna et al. eq. 20 with the numbers of Avanzini & Marogna, for all (the default of the structure).
+/// - Stick (tom, snare): set to the contact time after Dahl and Wagner; the timpani mallet after Bilbao et al.
+/// - Velocity ff: stick 8 m/s after Dahl (tom, snare), timpani 5 m/s after Torin et al.
+/// - Kettle: the timpani after Packer (L/a = 1.2).
 SourcesPerValue sourcesOfDrum(std::string_view name)
 {
     const std::vector<std::string> glide = {"marogna2010", "avanzini2010"};
@@ -274,7 +274,7 @@ SourcesPerValue sourcesOfDrum(std::string_view name)
     }
     else if (name == "tabla")
         add(kMembranes, {"sathej2008", "avanzini2010"});
-    else  // bass_drum, conga, bongo: Felle mit d1, d3 (Bassdrum auch σ) nach Avanzini & Marogna
+    else  // bass_drum, conga, bongo: membranes with d1, d3 (bass drum also σ) after Avanzini & Marogna
         add(kMembranes, {"avanzini2010"});
     return q;
 }
@@ -372,7 +372,7 @@ const CoreType& coreType()
         t.info.velocityLevelInName = true;
         t.info.lanes = {std::string(kLaneStrike), std::string(kLaneRoll), std::string(kLaneWithoutSnares), std::string(lane::kPitch)};
         t.info.innerQuantities = {"contact", "glide"};
-        t.info.preparationExpensive = true;  // die Moden je Instrument 0,05–0,3 s (S179)
+        t.info.preparationExpensive = true;  // the modes per instrument 0.05–0.3 s (S179)
         t.info.bodyOnLayer = false;
         t.create = [](const Values& w) -> std::shared_ptr<const ToneCore> { return std::make_shared<const DrumCore>(performanceFrom(w)); };
         return t;
@@ -438,7 +438,7 @@ DrumStrike strokeFrom(const DrumPerformance& performance, const ToneJob& job)
 {
     DrumStrike a;
     a.rate = static_cast<int>(job.rate);
-    // TM1 a: die Geschwindigkeit folgt der Stufe in dB (bei Stufe 0 genau tempoFf, wie IC mit staerke 1)
+    // TM1 a: the velocity follows the velocity level in dB (at level 0 exactly tempoFf, like IC with strength 1)
     a.tempo = performance.tempoFf * velocityFactor(job.velocityLevel);
     a.strength = 1.0;
     if (job.notes.empty()) return a;
@@ -484,4 +484,4 @@ void DrumCore::compute(const ToneJob& job, std::vector<float>& tone, InnerQuanti
     if (will("glide")) innerQuantities->result.push_back(InnerQuantity{"glide", "cent", {measurement.glideCent}});
 }
 
-}  // namespace lumi::kern::trommel
+}  // namespace lumi::core_models::drum

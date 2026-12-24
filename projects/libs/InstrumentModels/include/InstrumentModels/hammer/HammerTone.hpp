@@ -1,34 +1,34 @@
 /**
- * @file HammerTon.hpp
- * @brief InstrumentModels, Kern `hammerString`: ein Ton der Hammer-Saite — modale Saite, Filzhammer, Chor mit
- *        gekoppelten Moden, Daempfer (docs/audio/Spielweisen_Konzept.md §4.1, Stufe 31b; Entscheide Patrik
- *        S145/S146: HS1 a, HT1 a bis HT3 a; seit S175 hier, Instrumente_IC_Konzept.md 34d)
+ * @file HammerTone.hpp
+ * @brief InstrumentModels, core `hammerString`: a tone of the hammer string — modal string, felt hammer, course with
+ *        coupled modes, damper (docs/audio/Spielweisen_Konzept.md §4.1, stage 31b; decisions Patrik
+ *        S145/S146: HS1 a, HT1 a to HT3 a; here since S175, Instrumente_IC_Konzept.md 34d)
  *
- * Aufgerufen von der App nur ueber den Adapter `HammerKern` (Tonkern); Tests und Messungen rufen
- * `rechneHammerTon` auch direkt.
+ * Called by the app only through the adapter `HammerCore` (tone core); tests and measurements also call
+ * `computeHammerTone` directly.
  *
- * Nach Bank, Zambon & Fontana 2010: je Teilton k der Saite ein gedaempfter
- * Resonator, angestossen mit b0 = 2/(Lµ) an der Anschlagstelle, abgenommen als
- * Kraft am Steg (w_b,k = kπT0/L); der Hammer eine Masse mit dem Filz nach Stulov
- * (HU3-1 c, S159): F = F0·[Δy^p − (ε/τ)·∫Δy^p·e^(−(t−ξ)/τ)dξ], F0 = Q0/(1 − ε) — mit
- * ε = 0 die Feder F = Q0·Δy^p ohne Hysterese. Die Moden sind komplexe Pole nach der
- * Impulsinvarianz — eine Verzoegerung um einen Takt, keine verzoegerungsfreie
- * Schleife mit dem Hammer. Waehrend des Kontakts laeuft die Rechnung 32-fach
- * feiner (`kHammerUeberabtastung`).
+ * After Bank, Zambon & Fontana 2010: per partial k of the string a damped
+ * resonator, excited with b0 = 2/(Lµ) at the strike position, picked up as
+ * force at the bridge (w_b,k = kπT0/L); the hammer a mass with the felt after Stulov
+ * (HU3-1 c, S159): F = F0·[Δy^p − (ε/τ)·∫Δy^p·e^(−(t−ξ)/τ)dξ], F0 = Q0/(1 − ε) — with
+ * ε = 0 the spring F = Q0·Δy^p without hysteresis. The modes are complex poles by
+ * impulse invariance — a delay of one sample, no delay-free
+ * loop with the hammer. During the contact the calculation runs 32 times
+ * finer (`kHammerOversampling`).
  *
- * Der Chor (HT3 a): je Teilton N ≤ 3 Saiten, jede um ihre Verstimmung
- * versetzt, ueber einen gemeinsamen Steg gekoppelt — die Eigenwerte von
- * A = diag(iω_j − σ_s) − σ_b·J geben Schwebung und zweistufigen Ausklang.
- * Seit 31d-7 (P2 a) schwingt jede Saite in zwei Eigenrichtungen, um γ gegen die
- * Senkrechte gedreht und um δ verstimmt; der Steg nimmt senkrecht σ_V, waagrecht
- * σ_H (`ebenenModen`, zerlegt mit `zerlegeKlein`).
+ * The course (HT3 a): per partial N ≤ 3 strings, each offset by its
+ * detune, coupled through a common bridge — the eigenvalues of
+ * A = diag(iω_j − σ_s) − σ_b·J give beating and two-stage decay.
+ * Since 31d-7 (P2 a) every string oscillates in two principal directions, rotated by γ against the
+ * vertical and detuned by δ; the bridge takes σ_V vertically, σ_H
+ * horizontally (`planeModes`, decomposed with `decomposeSmall`).
  *
- * Derselbe Aufruf ergibt dieselben Werte. Reines C++ ohne Qt.
+ * The same call yields the same values. Pure C++ without Qt.
  */
 #pragma once
 
 #include "InstrumentModels/hammer/HammerString.hpp"
-#include "InstrumentCore/ToneCore.hpp"  // kDaempferStufen
+#include "InstrumentCore/ToneCore.hpp"  // kDamperSteps
 
 #include <complex>
 #include <cstdint>
@@ -37,24 +37,25 @@
 namespace lumi::core_models::hammer
 {
 
-/// So viel feiner rechnet der Kontakt mit dem Hammer. HS-3 a (S187): 32 — mit ε nahe 1 muss der feine Schritt unter
-/// τ0 ≈ 1,7 µs liegen; 8-fach (2,6 µs) lag an C8 um bis 15 dB daneben, 32-fach ist gegen 128-fach konvergiert.
+/// How much finer the contact with the hammer is computed. HS-3 a (S187): 32 — with ε close to 1 the fine step must lie
+/// below τ0 ≈ 1.7 µs; 8 times (2.6 µs) was off by up to 15 dB at C8, 32 times has converged against 128 times.
 inline constexpr int kHammerOversampling = 32;
-/// Teiltoene nur bis zu diesem Anteil der Abtastrate.
+/// Partials only up to this share of the sample rate.
 inline constexpr double kHammerPartialLimit = 0.45;
-/// Hoechstens so viele Teiltoene je Saite.
+/// At most this many partials per string.
 inline constexpr int kHammerPartialsMax = 400;
 
-// --- das halbe Pedal (S306; HP7-2 a, HP7-3 a; docs/modellierung/hammer-saite/2026-12-23_S305_herleitung_halbes_pedal.md) ---
-/// So viele Stufen hat der Daempfer: 0 liegt ganz an, `kDaempferStufen` ist frei; u = Stufe / `kDaempferStufen`.
+// --- the half pedal (S306; HP7-2 a, HP7-3 a;
+// docs/modellierung/hammer-saite/2026-12-23_S305_herleitung_halbes_pedal.md) ---
+/// How many steps the damper has: 0 rests fully on the string, `kDamperSteps` is free; u = step / `kDamperSteps`.
 using core_models::kDamperSteps;
-/// Im Nachklingen wirkt vom Verlust des Daempfers der Anteil (1 − u)^`kDaempferExponent`.
+/// While the tone rings on, the share (1 − u)^`kDamperExponent` of the damper loss acts.
 inline constexpr double kDamperExponent = 2.5;
-/// So lange (s) beruehrt der Daempfer die Saite, wenn er aus der freien Stellung kommt: dort wirkt der Anteil 1 − u
-/// (gemessen an G3, Lehtonen u. a. 2009; fuer alle Tasten uebernommen: Annahme).
+/// How long (s) the damper touches the string when it comes from the free position: there the share 1 − u acts
+/// (measured at G3, Lehtonen et al. 2009; adopted for all keys: assumption).
 inline constexpr double kTouchS = 0.16;
 
-/// Ab `abFrame` steht der Daempfer auf `stufe` (0 … `kDaempferStufen`).
+/// From `abFrame` on the damper is at `velocityLevel` (0 … `kDamperSteps`).
 struct DamperPoint
 {
     std::int64_t abFrame = 0;
@@ -63,56 +64,57 @@ struct DamperPoint
     [[nodiscard]] bool operator==(const DamperPoint&) const = default;
 };
 
-/// Der Anteil g am Verlust des Daempfers auf einer Stufe: σ + (max(σ, σ_D) − σ) · g; Stufe 0 gibt genau 1, frei genau 0.
+/// The share g of the damper loss at a step: σ + (max(σ, σ_D) − σ) · g; step 0 gives exactly 1, free exactly 0.
 [[nodiscard]] double damperShare(int velocityLevel, bool touch);
 
-/// Was ein Ton der Hammer-Saite braucht.
+/// What a tone of the hammer string needs.
 struct HammerStrike
 {
-    int key = 60;          ///< MIDI-Nummer — sie waehlt die Werte der Kurven
-    double hz = 261.63;      ///< die Tonhoehe des ersten Teiltons
-    int velocityLevel = 0;           ///< Anschlagstufe (HK2 a), ≤ 0
-    std::int64_t hold = 1; ///< so viele Abtastwerte bis zum Loslassen
-    bool damped = true;   ///< hat die Taste einen Daempfer (`undampedFrom`)?
+    int key = 60;          ///< MIDI number — it selects the values of the curves
+    double hz = 261.63;      ///< the pitch of the first partial
+    int velocityLevel = 0;           ///< velocity level (HK2 a), ≤ 0
+    std::int64_t hold = 1; ///< this many samples until the release
+    bool damped = true;   ///< does the key have a damper (`undampedFrom`)?
     int rate = 48000;
-    // --- aus IC (Klasse 1 Rest, IC Session 4; IK2-2 a): mit den Vorgaben rechnet der Ton Bit fuer Bit wie ohne ---
-    /// Pedal *Soft* getreten: die Hammergeschwindigkeit mal `softFactor` der Tafel (1 = wie ohne).
+    // --- from IC (class 1 rest, IC Session 4; IK2-2 a): with the defaults the tone computes bit for bit as without ---
+    /// Pedal *Soft* pressed: the hammer velocity times `softFactor` of the table (1 = as without).
     double tempoFactor = 1.0;
-    /// Pedal *Practice* getreten: der Filz des Moderators in Reihe, Q_m in N/mm^p_m (0 = ohne).
+    /// Pedal *Practice* pressed: the felt of the moderator in series, Q_m in N/mm^p_m (0 = without).
     double moderatorStiffness = 0.0;
     double moderatorExponent = 2.0;
-    /// Pedal *Una corda* getreten (31f, UF11 a): der Hammer trifft N − 1 Saiten des Chors, die erste bleibt frei und
-    /// schwingt ueber den Steg mit; eine Einzelsaite klingt unveraendert. Der Filz bleibt derselbe (kein Zahlenwert in
-    /// der Literatur, docs/modellierung/hammer-saite/recherche/2026-12-21_S302_halbpedal_unacorda.md).
+    /// Pedal *Una corda* pressed (31f, UF11 a): the hammer hits N − 1 strings of the course, the first stays free and
+    /// resonates through the bridge; a single string sounds unchanged. The felt stays the same (no numerical value in
+    /// the literature, docs/modellierung/hammer-saite/recherche/2026-12-21_S302_halbpedal_unacorda.md).
     bool unaCorda = false;
-    /// Halbes Pedal (S306, HP7-2 a): die Stellung des Daempfers ab dem Loslassen, aufsteigend nach `abFrame`, der erste
-    /// Punkt bei `halten` oder davor (sonst gilt seine Stufe schon ab `halten`). Leer = ab `halten` Stufe 0. Ohne Wirkung,
-    /// wenn die Taste keinen Daempfer hat (`gedaempft`).
+    /// Half pedal (S306, HP7-2 a): the position of the damper from the release on, ascending by `abFrame`, the first
+    /// point at `hold` or before (otherwise its step already applies from `hold`). Empty = step 0 from `hold` on. No effect
+    /// if the key has no damper (`damped`).
     std::vector<DamperPoint> dampers = {};
-    /// Die Bremsung durch den Koerper (31i-8, LT2 a; `rueckwirkung`): je Teilton 1, 2, … so viel mehr verliert er in Gleichlage am
-    /// Steg, in 1/s; negativ hoechstens bis auf den inneren Verlust der Saite. Leer = keine (der Ton Bit fuer Bit wie ohne).
+    /// The braking by the body (31i-8, LT2 a; `backReaction`): per partial 1, 2, … how much more it loses in phase at the
+    /// bridge, in 1/s; if negative, at most down to the internal loss of the string. Empty = none (the tone bit for bit
+    /// as without).
     std::vector<double> braking = {};
-    /// So viel feiner rechnet der Kontakt (nur fuer Messungen der Konvergenz, HS-1 S186; mit der Vorgabe Bit fuer Bit
-    /// wie mit `kHammerUeberabtastung`).
+    /// How much finer the contact is computed (only for convergence measurements, HS-1 S186; with the default bit for bit
+    /// as with `kHammerOversampling`).
     int oversampling = kHammerOversampling;
 };
 
-/// Eine Mode des Chors an einem Teilton (fuer Tests und Messungen): der Eigenwert
-/// λ = −α + iΩ in 1/s und ihr Anteil g an der Antwort am Steg (Σ g = 1).
+/// A mode of the course at a partial (for tests and measurements): the eigenvalue
+/// λ = −α + iΩ in 1/s and its share g in the response at the bridge (Σ g = 1).
 struct CourseMode
 {
     std::complex<double> lambda;
     std::complex<double> share;
 };
 
-/// Die Moden des Chors an einem Teilton (HT3 a): N Saiten mit den Kreisfrequenzen
-/// `omega`, dem Verlust jeder Saite `sigmaSaite` und dem Verlust am Steg
-/// `sigmaSteg`. Ohne Verstimmung bleibt nur die Gleichlage.
+/// The modes of the course at a partial (HT3 a): N strings with the angular frequencies
+/// `omega`, the loss of each string `sigmaString` and the loss at the bridge
+/// `sigmaBridge`. Without detune only the in-phase motion remains.
 [[nodiscard]] std::vector<CourseMode> courseModes(const std::vector<double>& omega, double sigmaString, double sigmaBridge);
 
-/// Eine Mode des Chors in zwei Ebenen (31d-7, P2 a): λ, ihr Anteil g = (c·v)(w·b)/N an der Antwort
-/// vom Hammer zum Steg (c = b: der senkrechte Anteil jeder Stelle) und `form` — je Stelle 2j + a
-/// (Saite j, Eigenrichtung a) die Auslenkung je Einheit des Zustands, der mit g angestossen wird:
+/// A mode of the course in two planes (31d-7, P2 a): λ, its share g = (c·v)(w·b)/N in the response
+/// from the hammer to the bridge (c = b: the vertical share of every position) and `form` — per position 2j + a
+/// (string j, principal direction a) the displacement per unit of the state that is excited with g:
 /// v_i / (c·v).
 struct PlaneMode
 {
@@ -121,52 +123,53 @@ struct PlaneMode
     std::vector<std::complex<double>> form;
 };
 
-/// Unter diesem Anteil (gegen den groessten des Teiltons) faellt eine Mode weg (P6 a) — mit γ = 0
-/// die waagrechten.
+/// Below this share (against the largest of the partial) a mode is dropped (P6 a) — with γ = 0
+/// the horizontal ones.
 inline constexpr double kPlaneShareMin = 1e-6;
 
-/// Die Moden eines Teiltons mit N Saiten in je zwei Eigenrichtungen (31d-7, P2 a): `omega` die
-/// Kreisfrequenzen der ersten, die zweite um `deltaCent` hoeher; die erste um `gamma` (rad) gegen
-/// die Senkrechte des Stegs gedreht; `sigmaSaite` der Verlust jeder Saite, `sigmaV` und `sigmaH`
-/// die Verluste senkrecht und waagrecht am Steg auf die Summe. Zerlegt mit `zerlegeKlein`; eine
-/// Saite mit γ = 0 rechnet Bit fuer Bit wie `chorModen`. `anregung` (leer = gleich) gewichtet den
-/// Stoss des Hammers je Saite, auf das Mittel 1 bezogen (US2 a, `stossJeSaite`).
+/// The modes of a partial with N strings in two principal directions each (31d-7, P2 a): `omega` the
+/// angular frequencies of the first, the second higher by `deltaCent`; the first rotated by `gamma` (rad) against
+/// the vertical of the bridge; `sigmaString` the loss of each string, `sigmaV` and `sigmaH`
+/// the vertical and horizontal losses at the bridge on the sum. Decomposed with `decomposeSmall`; one
+/// string with γ = 0 computes bit for bit like `courseModes`. `excitation` (empty = equal) weights the
+/// impulse of the hammer per string, relative to the mean 1 (US2 a, `impulsePerString`).
 [[nodiscard]] std::vector<PlaneMode> planeModes(const std::vector<double>& omega, double deltaCent, double gamma,
                                                   double sigmaString, double sigmaV, double sigmaH,
                                                   const std::vector<double>& excitation = {});
 
-/// Die Moden eines Teiltons, wie der Ton sie rechnet (SZ3 a: auch fuer das Setzen am Modell der Moden).
+/// The modes of a partial as the tone computes them (SZ3 a: also for setting on the model of the modes).
 struct PartialModes
 {
     int partial = 1;
-    double hz = 0.0;     ///< die Frequenz des Teiltons
-    double sinus = 0.0;  ///< sin(kπ·x_H): die Anschlagstelle
+    double hz = 0.0;     ///< the frequency of the partial
+    double sinus = 0.0;  ///< sin(kπ·x_H): the strike position
     std::vector<PlaneMode> modes;
 };
 
-/// Je Teilton unter der Grenze von `rechneHammerTon` die Moden des Chors in zwei Ebenen, aus den Kurven der Saite an
-/// Taste und Anschlagstufe von `anschlag` — dieselbe Rechnung wie im Ton.
+/// Per partial below the limit of `computeHammerTone` the modes of the course in two planes, from the curves of the
+/// string at the key and velocity level of `strike` — the same calculation as in the tone.
 [[nodiscard]] std::vector<PartialModes> hammerPartialModes(const HammerString& stringIndex, const HammerStrike& strike);
 
-/// Der Stoss je Saite eines Chors aus u (US2 a): bei drei Saiten 1 + u : 1 : 1 − u, bei zwei 1 + u : 1 − u;
-/// leer bei einer Saite oder u = 0 (gleicher Stoss).
+/// The impulse per string of a course from u (US2 a): with three strings 1 + u : 1 : 1 − u, with two 1 + u : 1 − u;
+/// empty with one string or u = 0 (equal impulse).
 [[nodiscard]] std::vector<double> impulsePerString(int course, double u);
 
-/// Der Stoss je Saite mit *Una corda* (31f, UF11 a): wie `stossJeSaite`, die erste Saite bekommt nichts; leer bei
-/// einer Einzelsaite. Welche Saite frei bleibt, traegt das Modell nicht (es kennt die Verstimmung, nicht den Platz) —
-/// die erste, die tiefste (von Claude gesetzt).
+/// The impulse per string with *Una corda* (31f, UF11 a): like `impulsePerString`, the first string gets nothing; empty for
+/// a single string. Which string stays free is not in the model (it knows the detune, not the slot) —
+/// the first, the lowest (set by Claude).
 [[nodiscard]] std::vector<double> impulseUnaCorda(int course, double u);
 
-/// So viel sind die Saiten eines Chors mit *Una corda* wenigstens verstimmt, in Cent: ohne Verstimmung truege eine
-/// Gegenlage nichts zum Steg und fiele weg, der Hammer saehe sie dann nicht. Weit unter jeder hoerbaren Schwebung.
+/// The minimum detune of the strings of a course with *Una corda*, in cents: without detune an
+/// antiphase motion would contribute nothing to the bridge and be dropped, and the hammer would not see it. Far below
+/// any audible beating.
 inline constexpr double kUnaCordaCentMin = 1e-3;
 
-/// Was der Hammer mit *Una corda* von einer Mode sieht: die mittlere senkrechte Auslenkung der getroffenen Saiten je
-/// Einheit des Zustands (`EbenenMode::form`, γ in rad, `chor` ≥ 2). Σ Anteil · diese Zahl = 1/(N − 1): er sieht die
-/// Masse von N − 1 Saiten.
+/// What the hammer sees of a mode with *Una corda*: the mean vertical displacement of the hit strings per
+/// unit of the state (`PlaneMode::form`, γ in rad, `course` ≥ 2). Σ share · this number = 1/(N − 1): it sees the
+/// mass of N − 1 strings.
 [[nodiscard]] std::complex<double> struckDisplacement(const PlaneMode& mode, int course, double gamma);
 
-/// Ein Stueck des freien Klingens mit einem festen Anteil g des Daempfers (`daempferAnteil`), ab `abFrame`.
+/// A piece of the free ringing with a fixed share g of the damper (`damperShare`), from `abFrame`.
 struct DamperPiece
 {
     std::int64_t abFrame = 0;
@@ -175,48 +178,48 @@ struct DamperPiece
     [[nodiscard]] bool operator==(const DamperPiece&) const = default;
 };
 
-/// Die Stuecke eines Anschlags: frei bis `halten`, dann nach `daempfer`. Eine Beruehrung (`kBeruehrungS`) beginnt, wo der
-/// Daempfer aus der freien Stellung kommt — beim Loslassen und wenn die Stufe von frei auf eine darunter faellt; ein Wechsel
-/// zwischen zwei Stufen unter frei beginnt keine. Gleiche Anteile hintereinander sind ein Stueck. Das erste beginnt bei 0.
+/// The pieces of a stroke: free until `hold`, then according to `dampers`. A touch (`kTouchS`) begins where the
+/// damper comes from the free position — at the release and when the step falls from free to one below; a change
+/// between two steps below free begins none. Equal shares in succession are one piece. The first begins at 0.
 [[nodiscard]] std::vector<DamperPiece> damperPieces(const HammerStrike& strike);
 
-/// So lange (s) klingt die Taste auf einer Stufe des Daempfers bis −60 dB (zweite Stufe des Grundtons, ohne Beruehrung) — das
-/// Mass, mit dem auch `hammerNachklang` rechnet. Die Planung liest damit, wie weit ein Verlauf noch zu hoeren ist.
+/// How long (s) the key sounds at a step of the damper until −60 dB (second stage of the fundamental, without touch) — the
+/// measure that `hammerTail` also uses. With it the planning reads how far a contour can still be heard.
 [[nodiscard]] double damperReleaseTailS(const HammerString& stringIndex, int key, int velocityLevel);
 
-/// So lang klingt der Ton nach dem Loslassen nach, in Abtastwerten: mit Daempfer
-/// bis −60 dB unter ihm, ohne bis −60 dB der zweiten Stufe des Grundtons —
-/// hoechstens `maxFrames`. Mit einem Verlauf des Daempfers fallen die 60 dB ueber seine Stuecke.
+/// How long the tone rings on after the release, in samples: with a damper
+/// until −60 dB under it, without one until −60 dB of the second stage of the fundamental —
+/// at most `maxFrames`. With a damper contour the 60 dB fall across its pieces.
 [[nodiscard]] std::int64_t hammerTail(const HammerString& stringIndex, const HammerStrike& strike, std::int64_t maxFrames);
 
-/// Was beim Anschlag geschieht (fuer Tests und Messungen gegen die Literatur).
+/// What happens at the strike (for tests and measurements against the literature).
 struct HammerMeasurement
 {
-    double contactS = 0.0;       ///< so lange lag der Hammer an (vom ersten bis zum letzten Druck)
-    double forcePeakN = 0.0;   ///< die groesste Kraft zwischen Hammer und Saite
-    /// Die groesste Auslenkung einer Saite in den ersten 30 ms, an neun Stellen
-    /// (L/10 … 9L/10) gesucht, in m.
+    double contactS = 0.0;       ///< how long the hammer was in contact (from the first to the last pressure)
+    double forcePeakN = 0.0;   ///< the largest force between hammer and string
+    /// The largest displacement of a string in the first 30 ms, searched at nine positions
+    /// (L/10 … 9L/10), in m.
     double displacementPeakM = 0.0;
-    /// Nur zum Messen (HS-2, S187): mit `true` wird die Kraft zwischen Hammer und Saite je feinem Schritt
-    /// (`1/(rate·ueberabtastung)`) in `kraftN` festgehalten, vom ersten Schritt bis zum Ende des Kontakts.
+    /// Only for measuring (HS-2, S187): with `true` the force between hammer and string is recorded in `forceN` per
+    /// fine step (`1/(rate·oversampling)`), from the first step to the end of the contact.
     bool withForceContour = false;
     std::vector<double> forceN;
 };
 
-/// Einen Ton rechnen: `frames` Abtastwerte in eine Seite (Mono), der Wert in
-/// Einheiten von `kHammerKraftBezug` Newton am Steg; endet bei null. Mit
-/// `messung` wird festgehalten, was beim Anschlag geschieht.
+/// Compute a tone: `frames` samples into one side (mono), the value in
+/// units of `kHammerForceReference` newtons at the bridge; ends at zero. With
+/// `measurement` it is recorded what happens at the strike.
 void computeHammerTone(const HammerString& stringIndex, const HammerStrike& strike, std::vector<float>& mono, std::int64_t frames,
                      HammerMeasurement* measurement = nullptr);
 
-/// Die Kraft am Steg, die als 1 ausgegeben wird (von Claude gesetzt; den Pegel
-/// des Instruments stimmt Stufe 31h).
+/// The force at the bridge that is output as 1 (set by Claude; the level
+/// of the instrument is tuned by stage 31h).
 inline constexpr double kHammerForceReference = 200.0;
 
-/// Der Schalldruck, der mit Resonanzboden als 1 ausgegeben wird, in Pa (PG1 a, gleich fuer alle
-/// Koerper). Gemessen im Messteil von 31c-7 (S150, `test_LoopKoerperKlang`): der lauteste Ton des
-/// Steinway D bei Anschlagstufe 0 (Taste 90, eine Sekunde gehalten) erreicht am Hoerort 48,8 Pa
-/// Spitze; so liegt er bei −6 dBFS.
+/// The sound pressure that is output as 1 with a soundboard, in Pa (PG1 a, the same for all
+/// bodies). Measured in the measuring part of 31c-7 (S150, `test_LoopKoerperKlang`): the loudest tone of the
+/// Steinway D at velocity level 0 (key 90, held for one second) reaches a peak of 48.8 Pa at the listening
+/// point; so it lies at −6 dBFS.
 inline constexpr double kSoundPressureReference = 97.3;
 
-}  // namespace lumi::kern::hammer
+}  // namespace lumi::core_models::hammer

@@ -1,6 +1,7 @@
 /**
- * @file UmlaufTafel.cpp
- * @brief InstrumentModels, Kern `pluckedString`: die Tafel des Umlauf-Filters als Liste (siehe Kopf von `UmlaufTafel.hpp`)
+ * @file RoundTripTable.cpp
+ * @brief InstrumentModels, core `pluckedString`: the table of the round-trip filter as a list (see header of
+ *        `RoundTripTable.hpp`)
  */
 #include "InstrumentModels/pluck/RoundTripTable.hpp"
 
@@ -39,7 +40,7 @@ ParameterSpec list(std::string_view name, std::string_view title, std::vector<Pa
     return a;
 }
 
-/// Eine Zahlenfolge: eine Liste von Eintraegen mit dem Feld `value`.
+/// A number sequence: a list of entries with the field `value`.
 ParameterSpec numbers(std::string_view name, std::string_view title)
 {
     return list(name, title, {spec("value", "Value", ValueKind::Number, 0.0, -1e12, 1e12)}, 256);
@@ -114,7 +115,7 @@ ParameterSpec roundTripTableSpec()
 
 List roundTripTableList(const std::vector<RoundTripEntry>& entries)
 {
-    // feste Reihenfolge (S244): Stimmer und Schreiber des Bezugs geben dieselbe Liste, gleich in welcher Folge sie entwerfen
+    // fixed order (S244): tuner and writer of the reference give the same list, no matter in which sequence they design
     std::vector<const RoundTripEntry*> sequence;
     sequence.reserve(entries.size());
     for (const RoundTripEntry& u : entries) sequence.push_back(&u);
@@ -193,7 +194,7 @@ std::vector<RoundTripEntry> roundTripTableEntries(const List& list)
         u.stringKey = whole(e, "stringKey", -1);
         u.course = whole(e, "course", -1);
         u.string = whole(e, "string", 0);
-        const double rate = whole(e, "rate", 48000);  // ohne das Feld: eine Tafel bis S225, bei 48 kHz entworfen
+        const double rate = whole(e, "rate", 48000);  // without the field: a table up to S225, designed at 48 kHz
         u.filter.rate = rate;
         u.table.rate = rate;
         if (u.key >= 0)
@@ -224,4 +225,4 @@ std::vector<RoundTripEntry> roundTripTableEntries(const List& list)
     return out;
 }
 
-}  // namespace lumi::kern::zupf
+}  // namespace lumi::core_models::pluck

@@ -1,14 +1,14 @@
 /**
- * @file ZupfStimmen.hpp
- * @brief Stimmen am Kern `pluckedString` (Klasse 2) Rechenfassung 2: die Tafel des Umlauf-Filters, entworfen aus den
- *        Saiten (Instrumente_IC_Konzept.md ZK1 a, IK2-11 a; 34k-7c, 34k-7d-3, 34k-7d-4)
+ * @file PluckTuning.hpp
+ * @brief Tuning at the `pluckedString` core (family 2), algorithm version 2: the table of the round-trip filter,
+ *        designed from the strings (Instrumente_IC_Konzept.md ZK1 a, IK2-11 a; 34k-7c, 34k-7d-3, 34k-7d-4)
  *
- * **Stimmer** (34k-7d-4): stimmt den gestimmten Wert `loopFilterTable` — Harfe und Cembalo je Taste
- * (`entwirfUmlaufJeTaste`), Gitarre, Laute und Oud je Saite des Satzes (`entwirfUmlaufJeSaite`); `InstrumentTuneTool`
- * schreibt sie in die `.lvinst`. Der Teil nach IC (der Faktor auf die Laufzeiten `delayFactor`, IC `stimme`, und die
- * Messung der Summe) ging mit Rechenfassung 1 (ZB1 a, S224).
+ * **Tuner** (34k-7d-4): tunes the tuned value `loopFilterTable` — harp and harpsichord per key
+ * (`designRoundTripPerKey`), guitar, lute and oud per string of the set (`designRoundTripPerString`); `InstrumentTuneTool`
+ * writes it into the `.lvinst`. The part after IC (the factor on the delays `delayFactor`, IC `tune`, and the
+ * measurement of the sum) went with algorithm version 1 (ZB1 a, S224).
  *
- * Ohne Qt.
+ * Without Qt.
  */
 #pragma once
 
@@ -29,34 +29,34 @@
 namespace lumi::measure
 {
 
-/// Der Stimmer des Kerns `pluckedString`: die Tafel des Umlauf-Filters (`loopFilterTable`) aus den Saiten der Werte —
-/// je Saite des Satzes oder je Taste (ZK1 a; alle fuenf Instrumente zusammen rund 2 h, mit `LUMIVIZ_POOL_THREADS`
-/// zu begrenzen).
+/// The tuner of the `pluckedString` core: the table of the round-trip filter (`loopFilterTable`) from the strings of the
+/// values — per string of the set or per key (ZK1 a; all five instruments together around 2 h, can be limited
+/// with `LUMIVIZ_POOL_THREADS`).
 [[nodiscard]] Tuner pluckTuner();
 
-// ---------------------------------------------------------------- Rechenfassung 2 (34k-7d-3, ZK1 a)
+// ---------------------------------------------------------------- Algorithm version 2 (34k-7d-3, ZK1 a)
 
-/// Die Tafel des Umlauf-Filters eines Instruments, entworfen (`umlauf::entwirfJeTaste` / `entwirfJeSaite`), mit der
-/// Bewertung je Stelle nach UL2 a.
+/// The table of the round-trip filter of an instrument, designed (`roundTrip::designPerKey` / `designPerString`), with the
+/// rating per position by UL2 a.
 struct RoundTripTableDesign
 {
     std::vector<core_models::pluck::RoundTripEntry> entries;
-    /// je Stelle ein Name (`T60`, `Chor 1.2 Buende` …) und ihre Bewertung; je Saite vier: an den Buenden, auf halbem Weg,
-    /// an Achteln, an fremden Stellen
+    /// per position a name (`T60`, `Course 1.2 Buende` …) and its rating; per string four: at the frets, halfway,
+    /// at eighths, at foreign positions
     std::vector<std::pair<std::string, roundtrip::Rating>> ratings;
-    std::vector<std::string> errorText;  ///< Stellen, fuer die der Entwurf nichts fand
+    std::vector<std::string> errorText;  ///< positions for which the design found nothing
     double seconds = 0.0;
 };
 
-/// Je Taste `von` … `bis` (Harfe, Cembalo); Tasten ohne Saite (`std::nullopt`) fehlen in der Tafel.
+/// Per key `from` … `to` (harp, harpsichord); keys without a string (`std::nullopt`) are missing from the table.
 [[nodiscard]] RoundTripTableDesign designRoundTripPerKey(int from, int to,
                                                      const std::function<std::optional<core_models::pluck::KeyString>(int)>& stringIndex);
-/// Die Saiten der Harfe in den Stellungen, die nicht die Saite ihrer Taste sind (PD4 a; `pedalstellungen`), nur die weissen
-/// Tasten `von` … `bis`.
+/// The strings of the harp in the settings that are not the string of their key (PD4 a; `pedalPositions`), only the white
+/// keys `from` … `to`.
 [[nodiscard]] RoundTripTableDesign designRoundTripPedals(const core_models::pluck::PluckPerformance& performance, int from, int to);
-/// Je Saite des Satzes (Gitarre, Laute, Oud); eine Saite im Einklang mit der ersten des Chors bekommt keine eigene Tafel
-/// (ihre Verstimmung ist eine Lage auf derselben). Nur die Choere `chorVon` … `chorBis` (Index im Satz von der tiefsten
-/// an; −1 = bis zum letzten) — ein langer Entwurf laesst sich so in Stuecke teilen.
+/// Per string of the set (guitar, lute, oud); a string in unison with the first of its course gets no table of its own
+/// (its detuning is a placement on the same one). Only the courses `courseFrom` … `courseTo` (index in the set from the
+/// lowest on; −1 = to the last) — this way a long design can be split into pieces.
 [[nodiscard]] RoundTripTableDesign designRoundTripPerString(const core_models::pluck::StringSet& set, int courseFrom = 0, int courseTo = -1);
 
-}  // namespace lumi::messung
+}  // namespace lumi::measure

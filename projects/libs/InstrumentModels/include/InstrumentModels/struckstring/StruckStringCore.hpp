@@ -1,23 +1,24 @@
 /**
- * @file SaiteKern.hpp
- * @brief InstrumentModels, Kern `struckString` (Klasse 1 Rest, angeschlagene Saite): Tafel, Werte ↔ Spiel, Adapter, die
- *        Vorlagen der Instrumente (Instrumente_IC_Konzept.md 34i-3, KL1 a, KL2 a, KL4 a, KL4-1 a)
+ * @file StruckStringCore.hpp
+ * @brief InstrumentModels, core `struckString` (class 1 rest, struck string): table, values ↔ performance, adapter, the
+ *        presets of the instruments (Instrumente_IC_Konzept.md 34i-3, KL1 a, KL2 a, KL4 a, KL4-1 a)
  *
- * **Ein Kern, drei Instrumente** (KL1 a): das Clavinet (Tangente: Stoss und Klemme, zwei Tonabnehmer, Verstaerker) wird
- * ausgeliefert; Hackbrett und Cimbalom (Schlaegel, Mittelsteg, Mitschwingen je Clip) ziehen als Vorlagen mit, ohne
- * Datei (Deluxe, wie die Steeldrum in KS4 a). Die Tafel traegt den moeglichen Umfang A0–C8, jedes Instrument seinen in
- * `noteMin`/`noteMax` (Gruppe *Keys*, KS1 a); die Kurven reichen ueber die ganze Tafel (KL4-1 a). Die Gruppen folgen
- * `SaitenSpiel`: *Keys*, *String*, *Decay*, *Course*, *Excitation*, *Tangent*, *Damper*, *Pickups*, *Amp*, *Output*.
- * Den Bezug `outputReference` setzt `kern::normiereNachTafel` (IK2-10 a, eine Runde: der Bezug teilt nur den Ausgang).
+ * **One core, three instruments** (KL1 a): the clavinet (tangent: impulse and clamp, two pickups, amplifier) is
+ * shipped; hackbrett and cimbalom (mallets, middle bridge, sympathetic resonance per clip) come along as presets, without a
+ * file (Deluxe, like the steel drum in KS4 a). The table carries the possible key range A0–C8, each instrument its own in
+ * `noteMin`/`noteMax` (group *Keys*, KS1 a); the curves span the whole table (KL4-1 a). The groups follow
+ * `StringPerformance`: *Keys*, *String*, *Decay*, *Course*, *Excitation*, *Tangent*, *Damper*, *Pickups*, *Amp*, *Output*.
+ * The reference `outputReference` is set by `core::normalizeByTable` (IK2-10 a, one round: the reference only divides
+ * the output).
  *
- * **Adapter** (Rechenweg Note): die erste Note des Auftrags; Stufe in dB und Tonhoehe von aussen; losgelassen am Ende der
- * Note (`ende − beginn`; Sustain steht in der Planung), der Daempfer wirkt, wo das Instrument einen hat. Spuren am Beginn
- * der Note (im Loop mit 31g): `damperSlider` (0 … 1, der Daempferschieber des Clavinets), `keyPressure` (Cent nach oben,
- * an der Grenze der Tafel gekappt — Grenze 0 bis zu einer Messung, IC F-4-1 a), `pickupSelection` (0 beide, 1 Steg,
- * 2 Mitte, 3 Gegenphase). Mitschwingen der anderen Choere gibt es nur je Clip (`rechneSaitenClip`; Rechenweg Clip mit
- * 31e/34k) — hier aus.
+ * **Adapter** (note path): the first note of the job; velocity level in dB and pitch from outside; released at the end
+ * of the note (`end − start`; sustain is in the planning), the damper acts where the instrument has one. Lanes at the start
+ * of the note (in the loop with 31g): `damperSlider` (0 … 1, the damper slider of the clavinet), `keyPressure` (cents
+ * upward, clipped at the limit of the table — limit 0 until there is a measurement, IC F-4-1 a), `pickupSelection` (0
+ * both, 1 bridge, 2 middle, 3 antiphase). Sympathetic resonance of the other courses exists only per clip
+ * (`computeStringClip`; clip path with 31e/34k) — off here.
  *
- * Reines C++ ohne Qt.
+ * Pure C++ without Qt.
  */
 #pragma once
 
@@ -31,57 +32,57 @@
 namespace lumi::core_models::struckstring
 {
 
-/// Der Name des Kerns in der Fabrik und in der `.lvinst` (`"core"`, KL1 a).
+/// The name of the core in the factory and in the `.lvinst` (`"core"`, KL1 a).
 inline constexpr std::string_view kCoreName = "struckString";
 
-/// Die Spuren, die der Kern liest (§6a: der Editor zeigt genau diese; im Loop mit 31g).
-inline constexpr std::string_view kLaneSlider = "damperSlider";    ///< 0 … 1 am Beginn der Note
-inline constexpr std::string_view kLaneKeyPressure = "keyPressure";  ///< Cent nach oben am Beginn der Note
-inline constexpr std::string_view kLanePickup = "pickupSelection"; ///< 0 … 3 (`AbnehmerWahl`) am Beginn der Note
+/// The lanes that the core reads (§6a: the editor shows exactly these; in the loop with 31g).
+inline constexpr std::string_view kLaneSlider = "damperSlider";    ///< 0 … 1 at the start of the note
+inline constexpr std::string_view kLaneKeyPressure = "keyPressure";  ///< cents upward at the start of the note
+inline constexpr std::string_view kLanePickup = "pickupSelection"; ///< 0 … 3 (`PickupSelection`) at the start of the note
 
-/// Der Bezug des Ausgangs.
+/// The reference of the output.
 inline constexpr std::string_view kReference = "outputReference";
 
-/// Die Art des Kerns: Tafel, Auskunft und `erzeuge`.
+/// The kind of the core: table, info and `create`.
 [[nodiscard]] const CoreType& coreType();
 
-/// Die Werte eines Spiels in der Reihenfolge der Tafel.
+/// The values of a performance in the order of the table.
 [[nodiscard]] Values valuesFrom(const StringPerformance& performance);
-/// Das Spiel aus gerichteten Werten; fehlt ein Wert, bleibt die Vorgabe von `SaitenSpiel`.
+/// The performance from sanitized values; if a value is missing, the default of `StringPerformance` stays.
 [[nodiscard]] StringPerformance performanceFrom(const Values& values);
 
-/// Die Wahl der Tonabnehmer aus dem Wert einer Spur `pickupSelection` (gerundet, auf 0 … 3).
+/// The choice of pickups from the value of a lane `pickupSelection` (rounded, to 0 … 3).
 [[nodiscard]] PickupSelection pickupSelectionFrom(double value);
-/// Der Anschlag fuer die erste Note eines Auftrags (siehe Kopf).
+/// The stroke for the first note of a job (see header).
 [[nodiscard]] StringStroke strokeFrom(const StringPerformance& performance, const ToneJob& job);
 
-/// Eine Vorlage: ein mitgeliefertes Instrument des Kerns — Name der Datei, Titel, die Werte ohne Bezug (den setzt
-/// `InstrumentTuneTool`), ob es ausgeliefert wird.
+/// A preset: a bundled instrument of the core — name of the file, title, the values without reference (that is set by
+/// `InstrumentTuneTool`), whether it is shipped.
 struct Preset
 {
     std::string name;
     std::string title;
     StringPerformance performance;
     bool shipped = true;
-    /// QM1 a: die Quellen der Werte ohne Kurve, die nicht die eigene Vorgabe (`lumiviz`) sind (die Kurven tragen ihre in
-    /// `spiel`); die Tafel traegt die der ersten Vorlage
+    /// QM1 a: the sources of the values without a curve that are not our own default (`lumiviz`) (the curves carry
+    /// theirs in `performance`); the table carries those of the first preset
     SourcesPerValue sources;
 };
-/// Die Vorlagen in der Reihenfolge von IC `test_hammer_rest.cpp`: Clavinet, Hackbrett, Cimbalom (nur das Clavinet
-/// ausgeliefert, KL1 a).
+/// The presets in the order of IC `test_hammer_rest.cpp`: clavinet, hackbrett, cimbalom (only the clavinet is
+/// shipped, KL1 a).
 [[nodiscard]] const std::vector<Preset>& templates();
-/// Die Werte einer Vorlage mit ihren Quellen (QM1 a).
+/// The values of a preset with their sources (QM1 a).
 [[nodiscard]] Values valuesOf(const Preset& templateValue);
 
-/// Eine angeschlagene Saite hinter `Tonkern`.
+/// A struck string behind `ToneCore`.
 class StringCore final : public ToneCore
 {
 public:
     explicit StringCore(StringPerformance performance);
 
     [[nodiscard]] Frames tail(const ToneJob& job, Frames maximum) const override;
-    /// Eine Note (Rechenweg Note) mit `auftrag.frames` Werten; ohne Note still. Innere Groessen `contact` (Kontaktzeit
-    /// in s, Kraftspitze in N) und `release` (Clavinet: der erste Teilton der ganzen Saite nach dem Loslassen, Hz).
+    /// One note (note path) with `job.frames` values; silent without a note. Internal quantities `contact` (contact time
+    /// in s, force peak in N) and `release` (clavinet: the first partial of the whole string after the release, Hz).
     void compute(const ToneJob& job, std::vector<float>& tone, InnerQuantities* innerQuantities = nullptr) const override;
 
     [[nodiscard]] const StringPerformance& performance() const { return m_performance; }
@@ -90,4 +91,4 @@ private:
     StringPerformance m_performance;
 };
 
-}  // namespace lumi::kern::saite
+}  // namespace lumi::core_models::struckstring

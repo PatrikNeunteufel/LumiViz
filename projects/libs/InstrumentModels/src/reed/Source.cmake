@@ -2,8 +2,8 @@
 # Source.cmake for projects/libs/InstrumentModels/src/zunge/
 # CMake Architecture V2 - LumiViz
 # ==============================================================================
-# Der Kern `freeReed` (Klasse 10, durchschlagende Zunge; Stufe 34j): Ton aus IC,
-# die vier Vorgaben, Adapter mit Tafel. Namensraum lumi::kern::zunge.
+# The core `freeReed` (family 10, free reed; stage 34j): tone from IC,
+# the four defaults, adapter with table. Namespace lumi::core::reed.
 # ==============================================================================
 
 dbg(DBG_OFTEN

@@ -1,6 +1,6 @@
 /**
  * @file Samples.cpp
- * @brief Messkette: Zugang zu lokalen Aufnahmen (Herleitung im Kopf von `Samples.hpp`)
+ * @brief Measurement chain: access to local recordings (derivation in the header of `Samples.hpp`)
  */
 #include "InstrumentMeasure/Samples.hpp"
 
@@ -75,4 +75,4 @@ bool checkFile(const std::filesystem::path& file, const std::string& sha256)
     return sha256File(file) == sha256;
 }
 
-}  // namespace lumi::messung
+}  // namespace lumi::measure

@@ -1,7 +1,7 @@
 /**
- * @file Skalarprodukt.cpp
- * @brief Gemeinsam: das Skalarprodukt, skalar oder mit AVX (siehe Kopf von `Skalarprodukt.hpp`; bis S270 stand ein
- *        skalarer Weg mit vier Teilsummen in `gemeinsam/Rohrschleife.cpp`)
+ * @file DotProduct.cpp
+ * @brief Common: the dot product, scalar or with AVX (see header of `DotProduct.hpp`; until S270 there was a
+ *        scalar path with four partial sums in `common/TubeLoop.cpp`)
  */
 #include "InstrumentModels/common/DotProduct.hpp"
 
@@ -15,7 +15,7 @@ namespace lumi::core_models
 namespace
 {
 
-/// Die 16 Teilsummen zusammen: je Lane k (s[k] + s[4+k]) + (s[8+k] + s[12+k]), dann (t0 + t1) + (t2 + t3).
+/// The 16 partial sums together: per lane k (s[k] + s[4+k]) + (s[8+k] + s[12+k]), then (t0 + t1) + (t2 + t3).
 double horizontalSum(const double* s)
 {
     double t[4];
@@ -34,7 +34,7 @@ double scalarProduct(const double* a, const double* b, std::size_t n)
 }
 
 #if defined(LUMI_X64)
-/// Vier Register zu vier Lanes = die 16 Teilsummen; je Glied erst das Produkt, dann die Summe (kein FMA), wie skalar.
+/// Four registers of four lanes = the 16 partial sums; per term first the product, then the sum (no FMA), as in scalar.
 LUMI_AVX double avx(const double* a, const double* b, std::size_t n)
 {
     __m256d s0 = _mm256_setzero_pd(), s1 = _mm256_setzero_pd(), s2 = _mm256_setzero_pd(), s3 = _mm256_setzero_pd();
@@ -97,4 +97,4 @@ double dotProduct(const double* a, const double* b, std::size_t n)
     return scalarProduct(a, b, n);
 }
 
-}  // namespace lumi::kern
+}  // namespace lumi::core_models

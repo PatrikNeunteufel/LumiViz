@@ -1,45 +1,51 @@
 /**
- * @file Zupf.hpp
- * @brief InstrumentModels, Kern `pluckedString` (Klasse 2, gezupfte Saite) Rechenfassung 2: das Spiel eines Instruments
- *        und die Note in der Saitenschleife (Instrumente_IC_Konzept.md GZ1-1 a, GZ5 a, GZ6 a, GZ10 a, GZ13 a, KQ30 a, ZK1 a,
- *        ZK2 a, ZB1 a, ZU1 a, ZW1 a, ZD1 a, ZD1-1 a, ZD2 a, ZN1 a; Herleitung `docs/modellierung/gezupfte-saite/
- *        2026-11-18_S205_herleitung.md`; Schnittfolge 34k-7d-4 (c))
+ * @file Pluck.hpp
+ * @brief InstrumentModels, core `pluckedString` (family 2, plucked string) algorithm version 2: the performance of an
+ *        instrument and the note in the string loop (Instrumente_IC_Konzept.md GZ1-1 a, GZ5 a, GZ6 a, GZ10 a, GZ13 a,
+ *        KQ30 a, ZK1 a, ZK2 a, ZB1 a, ZU1 a, ZW1 a, ZD1 a, ZD1-1 a, ZD2 a, ZN1 a; derivation
+ *        `docs/modellierung/gezupfte-saite/ 2026-11-18_S205_herleitung.md`; cut sequence 34k-7d-4 (c))
  *
- * Seit 34k-7d-4 ersetzt Rechenfassung 2 die Fassung aus IC (ZB1 a). Ein `ZupfSpiel` traegt, was die Tafel des Kerns traegt:
+ * Since 34k-7d-4 algorithm version 2 replaces the version from IC (ZB1 a). A `PluckPerformance` holds what the table of
+ * the core holds:
  *
- * - **Saiten** (GZ1-1 a): Harfe und Cembalo je Taste als Kurven (Laenge, Zug, Masse je Laenge, Biegesteife, Verluste;
- *   monofil mit Durchmesser und Dichte, sonst nach Valette) — an jeder Taste ein Stuetzpunkt, die Kurven treffen die
- *   Saiten der Vorgaben (`zupf/Saiten`) genau; Gitarre, Laute und Oud einen Saitensatz (`Saitensatz`: Mensur, Buende,
- *   Choere mit leerer Saite, Oktave und Laengenfaktor). Ein Satz mit Choeren geht vor den Kurven.
- * - **Zupf**: der Ort je Taste (m vom Steg; ZW1 a an Gitarre, Laute, Oud 16 cm fest), die Auslenkung (Gitarre 4 mm, Laute
- *   und Oud 4 mm uebertragen — LI3 a, in S242 nach Bericht 40 bestaetigt —, Harfe 4 mm) oder beim Cembalo die Kraft je Taste beim Abloesen (KQ30 a, GZ13 a), der Pegel je dB Stufe
- *   (Auslenkung bzw. Kraft · 10^(Pegel · Stufe / 20): Gitarre, Laute, Oud, Harfe 1 nach GZ6 a, ZD1 a, ZD2 a; Cembalo
- *   1/18 — pp 1 dB unter ff, GZ10 a), die Neigung je Stufe k (GZ6 a: Gitarre 0,16, Laute und Oud uebertragen, ZD2 a;
- *   Harfe 0, ZD1-1 a; Cembalo 0), Winkel, Fingerbreite und die Geschwindigkeit beim Abloesen (Harfe 2 m/s, mit der
- *   Auslenkung im selben Verhaeltnis, ZD1 a).
- * - **Notenende** (ZN1 a): ein Daempfer am Sattel, in `daempfenS` um 60 dB.
- * - **Mitschwingen** (34k-7d-5, GZ3 a, GZ8 a): welche ungespielten Saiten je Note am Koerper mitschwingen — keine
- *   (Cembalo), die uebrigen Saiten des Satzes leer (Gitarre, Laute, Oud) oder die Saiten, deren klingender Ton unter dem
- *   Diagramm der Pedale 0, 5 oder 7 Halbtoene modulo 12 von der Note liegt (Harfe; PD2 a, ersetzt die Stufe aus GZ8 a —
- *   in C-Dur an den weissen Tasten ausser F und H dieselben). Sie klingen nach dem Ende der Note frei weiter (NF1 a).
- * - **Pedale** (34k-7d-6; PD1 a, PD3 a, PD4 a; nur die Harfe): ein festes Diagramm. Es bestimmt, welche Saite die Note spielt
- *   (geben zwei den Ton: ♮ vor ♯ vor ♭; ist sie nicht spielbar, die Saite der Taste mit eigenem Pedal, KQ22 a), und stimmt
- *   die mitschwingenden. Je Saite und Stellung ein Eintrag der Tafel des Umlauf-Filters; der Stegpunkt einer Saite in einer
- *   Stellung, die nicht die Saite der Taste ist, ist der ihrer weissen Taste (dieselbe Oese).
- * - **Tastenstoss** (34k-7d-6; GZ10 a, KQ30 a, KQ75 a; nur das Cembalo): ein Kraftstoss senkrecht auf den Boden am Stegpunkt
- *   der Taste, Gauss 0,4 ms um das Loslassen, 3,8 mN s bei ff an jeder Taste, 10 dB weniger je Stufe ff, mf, pp (10/9 dB je
- *   dB). Ohne Koerper im Auftrag faellt er weg: es gibt keinen Boden, den er trifft.
- * - **Lautenzug** (34k-7d-6; GZ11 a; nur das Cembalo, aus): ein Daempfer am Sattel, 40 N s/m im Abstand 0,5 mm an jeder Taste.
- * - **Umlauf-Filter** (ZK1 a): die Tafel `loopFilterTable`, gestimmt (`zupf/UmlaufTafel`).
- * - **Bezug** des Ausgangs.
+ * - **Strings** (GZ1-1 a): harp and harpsichord per key as curves (length, tension, mass per length, bending stiffness,
+ *   losses; monofilament with diameter and density, otherwise after Valette) — a sample point at every key, the curves
+ *   hit the strings of the defaults (`zupf/Saiten`) exactly; guitar, lute and oud a string set (`StringSet`: scale
+ *   length, frets, courses with open string, octave and length factor). A set with courses takes precedence over the
+ *   curves.
+ * - **Pluck**: the place per key (m from the bridge; ZW1 a on guitar, lute, oud 16 cm fixed), the displacement (guitar
+ *   4 mm, lute and oud 4 mm transferred — LI3 a, confirmed in S242 after report 40 —, harp 4 mm) or for the harpsichord
+ *   the force per key at release (KQ30 a, GZ13 a), the level per dB of velocity level
+ *   (displacement or force · 10^(level · velocity level / 20): guitar, lute, oud, harp 1 after GZ6 a, ZD1 a, ZD2 a;
+ *   harpsichord 1/18 — pp 1 dB below ff, GZ10 a), the tilt per velocity level k (GZ6 a: guitar 0.16, lute and oud
+ *   transferred, ZD2 a; harp 0, ZD1-1 a; harpsichord 0), angle, finger width and the velocity at release (harp 2 m/s,
+ *   in the same ratio as the displacement, ZD1 a).
+ * - **End of the note** (ZN1 a): a damper at the nut, by 60 dB in `dampS`.
+ * - **Sympathetic resonance** (34k-7d-5, GZ3 a, GZ8 a): which unplayed strings resonate on the body per note — none
+ *   (harpsichord), the other strings of the set open (guitar, lute, oud), or the strings whose sounding tone under the
+ *   pedal diagram is 0, 5 or 7 semitones modulo 12 from the note (harp; PD2 a, replaces the step from GZ8 a —
+ *   in C major the same ones on the white keys except F and B). They keep ringing freely after the end of the note (NF1 a).
+ * - **Pedals** (34k-7d-6; PD1 a, PD3 a, PD4 a; harp only): a fixed diagram. It determines which string plays the note
+ *   (if two give the tone: ♮ before ♯ before ♭; if it is not playable, the string of the key with its own pedal, KQ22
+ *   a), and tunes the sympathetic ones. One entry of the round-trip filter table per string and position; the bridge
+ *   point of a string in a position that is not the string of the key is that of its white key (the same eyelet).
+ * - **Key impulse** (34k-7d-6; GZ10 a, KQ30 a, KQ75 a; harpsichord only): a force impulse normal to the soundboard at
+ *   the bridge point of the key, Gaussian 0.4 ms around the release, 3.8 mN s at ff on every key, 10 dB less per
+ *   velocity level ff, mf, pp (10/9 dB per dB). Without a body in the job it is dropped: there is no soundboard for it
+ *   to hit.
+ * - **Buff stop** (34k-7d-6; GZ11 a; harpsichord only, off): a damper at the nut, 40 N s/m at a distance of 0.5 mm on
+ *   every key.
+ * - **Round-trip filter** (ZK1 a): the table `loopFilterTable`, tuned (`zupf/UmlaufTafel`).
+ * - **Reference** of the output.
  *
- * Die Note in der Schleife (`schleifeFuer`): die Saite(n) der Taste bzw. des Chors (Saite und Bund aus `KettenNote`, ZK2 a;
- * ohne Angabe die hoechste Saite, deren leere Taste nicht ueber der Note liegt — wie der Pruefstand), das Umlauf-Filter
- * aus der Tafel (je Taste das Glied am Grundton gestimmt; je Saite `filterAn` an der Lage, ein im Einklang verstimmter Chor
- * um −12 lb(Faktor) Buende verschoben), der Zupf und der Tastenstoss nach der Stufe, der Daempfer ab dem Ende der Note.
+ * The note in the loop (`schleifeFuer`): the string(s) of the key or of the course (string and fret from `ChainNote`,
+ * ZK2 a; if not given, the highest string whose open key is not above the note — as on the test bench), the round-trip
+ * filter from the table (per key the term tuned to the fundamental; per string `filterAn` at the placement, a course
+ * detuned in unison shifted by −12 lb(factor) frets), the pluck and the key impulse according to the velocity level,
+ * the damper from the end of the note on.
  *
  *
- * Reines C++ ohne Qt.
+ * Pure C++ without Qt.
  */
 #pragma once
 
@@ -59,110 +65,117 @@
 namespace lumi::core_models::pluck
 {
 
-/// Der Vorlauf der Note in der Schleife: was vor dem Loslassen liegt (Vorschwinger des Tiefpasses der Fingerbreite und der
-/// Bandgrenze), faellt hierhin; so viel spaeter setzt der Ton ein (2 ms).
+/// The pre-roll of the note in the loop: whatever lies before the release (pre-ringing of the finger-width low-pass and
+/// of the band limit) falls in here; the tone sets in this much later (2 ms).
 inline constexpr double kPreRoll = 0.002;
 
-/// LS3-2-2 a: die Obergrenze des Werts *body modes up to* — so gesetzt koppeln die mitschwingenden Saiten an alle Moden.
+/// LS3-2-2 a: the upper limit of the value *body modes up to* — set to this, the sympathetic strings couple to all modes.
 inline constexpr double kSympatheticAllHz = 20000.0;
 
-/// Welche ungespielten Saiten je Note mitschwingen (GZ3 a, GZ8 a).
+/// Which unplayed strings resonate per note (GZ3 a, GZ8 a).
 enum class SympatheticResonance
 {
-    None,                  ///< Cembalo (Daempfer)
-    OpenStrings,            ///< die uebrigen Saiten des Satzes, leer (Gitarre, Laute, Oud)
-    OctavesFifthsFourths,  ///< Harfe: der klingende Ton 0, 5 oder 7 Halbtoene modulo 12 von der Note (PD2 a)
-    Register,               ///< Cembalo mit Registern: die Saiten der Taste, deren Springer sie hebt, ohne zu zupfen (GZ8 a, RG2 a)
+    None,                  ///< harpsichord (dampers)
+    OpenStrings,            ///< the other strings of the set, open (guitar, lute, oud)
+    OctavesFifthsFourths,  ///< harp: the sounding tone 0, 5 or 7 semitones modulo 12 from the note (PD2 a)
+    Register,               ///< harpsichord with registers: the strings of the key whose jacks it raises without
+                            ///< plucking (GZ8 a, RG2 a)
 };
 
-/// Das Spiel eines Instruments (siehe Kopf).
+/// The performance of an instrument (see header).
 struct PluckPerformance
 {
     std::string name;
     int noteMin = 40;
     int noteMax = 84;
-    // --- Saiten je Taste (Harfe, Cembalo); an jeder Taste ein Stuetzpunkt ---
+    // --- strings per key (harp, harpsichord); a sample point at every key ---
     Curve length, tension, mass, bendingStiffness, lossBending, lossInner, lossAir, diameter, density;
-    // --- oder ein Saitensatz (Gitarre, Laute, Oud) ---
+    // --- or a string set (guitar, lute, oud) ---
     StringSet stringSet;
     // --- Zupf ---
-    Curve pluckPoint;                 ///< m vom Steg, je Taste
-    bool forceGiven = false;     ///< Cembalo: die Kraft beim Abloesen statt der Auslenkung
-    double displacement = 0.004;     ///< m bei Stufe 0
-    Curve force;                   ///< N bei Stufe 0, je Taste (nur mit `kraftGegeben`)
-    double levelPerVelocityLevel = 1.0;     ///< dB der Auslenkung bzw. Kraft je dB Stufe
-    double tiltPerVelocityLevel = 0.0;   ///< k, dB je Oktave um 1 kHz je dB Stufe
+    Curve pluckPoint;                 ///< m from the bridge, per key
+    bool forceGiven = false;     ///< harpsichord: the force at release instead of the displacement
+    double displacement = 0.004;     ///< m at velocity level 0
+    Curve force;                   ///< N at velocity level 0, per key (only with `forceGiven`)
+    double levelPerVelocityLevel = 1.0;     ///< dB of the displacement or force per dB of velocity level
+    double tiltPerVelocityLevel = 0.0;   ///< k, dB per octave around 1 kHz per dB of velocity level
     double angleDegrees = 30.0;
     double width = 0.0075;        ///< m
-    double tempo = 0.0;            ///< m/s beim Abloesen bei Stufe 0
-    double dampS = 0.08;       ///< Notenende: in so vielen s um 60 dB (ZN1 a)
-    // --- linke Hand (34k-8c, ZG3 b; nur am Saitensatz) ---
+    double tempo = 0.0;            ///< m/s at release at velocity level 0
+    double dampS = 0.08;       ///< end of the note: by 60 dB in this many s (ZN1 a)
+    // --- left hand (34k-8c, ZG3 b; only with a string set) ---
     double glideMsPerSemitone = 20.0;  ///< *Slide time* (S-L10 a)
-    double slideLossDb = 2.0;     ///< 34k-8d-4: der Verlust je Slide, dB (ZG8 a: angepasst an E-Gitarren, S136; GW1 a)
-    double vibratoHz = 5.5;          ///< die Rate der Spur Vibrato (SK10 a)
-    double vibratoOnsetMs = 0.0;   ///< bis hier waechst ihre Tiefe linear
-    // --- Artikulationen (34k-8d; nur am Saitensatz) ---
-    double palmMute = 0.6;           ///< *Mute*: ρ im Ganzen = Mute² (ZG7 a; die Vorgabe der Saiten-Schicht)
-    double palmMuteFrom = 0.020;      ///< die Auflage der Hand, m vom Steg (ZG7 a, uebertragen von E-Gitarren)
+    double slideLossDb = 2.0;     ///< 34k-8d-4: the loss per slide, dB (ZG8 a: fitted to electric guitars, S136; GW1 a)
+    double vibratoHz = 5.5;          ///< the rate of the Vibrato lane (SK10 a)
+    double vibratoOnsetMs = 0.0;   ///< its depth grows linearly up to here
+    // --- articulations (34k-8d; only with a string set) ---
+    double palmMute = 0.6;           ///< *Mute*: ρ as a whole = Mute² (ZG7 a; the default of the strings layer)
+    double palmMuteFrom = 0.020;      ///< the contact position of the hand, m from the bridge (ZG7 a, transferred from
+                                      ///< electric guitars)
     double palmMuteTo = 0.060;
-    /// Flageolett: am Saitensatz und seit GS-5-4 (GS13 a) an der Harfe (`hatPedale`; Handballen oder Knoechel, Werte uebertragen)
-    double flageoletPressure = 0.3;    ///< *Touch*: der Finger am Knoten, ρ = R / z₀ (ZG5 a; S134 an E-Gitarren)
-    double flageoletFingertipWidth = 0.010;  ///< Breite der Fingerkuppe, m: Tiefpass der Bilder (ZG5 a (3), Annahme)
-    /// Saitenlage (ZG9 a): je leerer Saite (Taste) die Hoehe ueber der Bundebene an der Lage `saitenlageBei` (Halbtoene vom
-    /// Sattel), am Sattel `saitenlageSattel`; dazwischen und bis zum Steg eine Gerade in der Laenge
+    /// flageolet: with a string set and since GS-5-4 (GS13 a) on the harp (`hasPedals`; heel of the hand or knuckle, values
+    /// transferred)
+    double flageoletPressure = 0.3;    ///< *Touch*: the finger at the node, ρ = R / z₀ (ZG5 a; S134 on electric guitars)
+    double flageoletFingertipWidth = 0.010;  ///< width of the fingertip, m: low-pass of the images (ZG5 a (3), assumption)
+    /// String action (ZG9 a): per open string (key) the height above the fret plane at the placement `stringActionAt`
+    /// (semitones from the nut), at the nut `stringActionNut`; in between and up to the bridge a straight line in the
+    /// length
     Curve stringAction;
     double stringActionNut = 0.00041;
     double stringActionAt = 12.0;
-    /// *Legato level*: der Finger beim Hammer-on, m/s (ZG11 a, LI4 a: am Kern an der Stegkraft angepasst am Messfall S136 —
-    /// Median +3,36 dB gegen gemessen +3,3; bis S238 5,3 m/s, am geglaetteten Hoerort angepasst, wo das Tempo kaum wirkte)
+    /// *Legato level*: the finger at the hammer-on, m/s (ZG11 a, LI4 a: fitted on the core at the bridge force for
+    /// measurement case S136 — median +3.36 dB against the measured +3.3; until S238 5.3 m/s, fitted at the smoothed
+    /// listening point, where the velocity had hardly any effect)
     double legatoTempo = 2.6;
-    double tappingTempo = 2.6;       ///< *Tap level*: der Finger beim Tapping, m/s (ZG8 a, ZG11 a, LI4 a)
-    double pullOffDepth = 0.0017;    ///< Pull-off: die Auslenkung am alten Bund, m (ZG8 a, angepasst am Messfall S136)
-    double pullOffAngle = 60.0;     ///< Pull-off: gegen die Senkrechte der Decke, Grad (ZG8 a, Annahme)
-    /// 34k-8d-5 (ZG6 a, UD1 a): *Up level* — Up schlaegt um so viele dB leiser an als Down, wie eine leisere Stufe (Auslenkung,
-    /// Abloesetempo, Neigung); −40 … 0, Vorgabe 0. Den Winkel spiegelt Up immer.
+    double tappingTempo = 2.6;       ///< *Tap level*: the finger when tapping, m/s (ZG8 a, ZG11 a, LI4 a)
+    double pullOffDepth = 0.0017;    ///< pull-off: the displacement at the old fret, m (ZG8 a, fitted to measurement
+                                     ///< case S136)
+    double pullOffAngle = 60.0;     ///< pull-off: against the normal of the top plate, degrees (ZG8 a, assumption)
+    /// 34k-8d-5 (ZG6 a, UD1 a): *Up level* — Up plucks softer than Down by this many dB, like a softer velocity level
+    /// (displacement, release velocity, tilt); −40 … 0, default 0. Up always mirrors the angle.
     double toLevelDb = 0.0;
-    // --- Mitschwingen ---
+    // --- sympathetic resonance ---
     SympatheticResonance sympatheticResonance = SympatheticResonance::None;
-    /// LS3-2 a, LS3-2-1 a, LS3-2-2 a (S254): die mitschwingenden Saiten koppeln nur an die Moden des Koerpers bis hierher, Hz
-    /// (Kern-Wert *Sympathetic strings: body modes up to*); je Instrument die kleinste aus 2, 3, 4 kHz, die an allen gemessenen
-    /// Tasten Abstand ≤ −40 dB, Lautheit ≤ 0,02 LU, Nachklang ≤ 0,1 dB gegen alle Moden haelt (Messfall
-    /// `InstrumentModels LS3 Messfall`) und gemessen wenigstens 20 % der Schleife spart (LS3-2-3 a: nur die Harfe, 2 kHz);
-    /// 20 000 = alle (die Koerper tragen Moden bis 5 kHz)
+    /// LS3-2 a, LS3-2-1 a, LS3-2-2 a (S254): the sympathetic strings couple only to the modes of the body up to here, Hz
+    /// (core value *Sympathetic strings: body modes up to*); per instrument the smallest of 2, 3, 4 kHz that at all
+    /// measured keys holds distance ≤ −40 dB, loudness ≤ 0.02 LU, tail ≤ 0.1 dB against all modes (measurement case
+    /// `InstrumentModels LS3 Messfall`) and by measurement saves at least 20 % of the loop (LS3-2-3 a: only the harp, 2
+    /// kHz); 20 000 = all (the bodies have modes up to 5 kHz)
     double sympatheticToHz = kSympatheticAllHz;
-    // --- Pedale (PD1 a) ---
-    bool hasPedals = false;              ///< die Harfe
-    Pedals pedals{0, 0, 0, 0, 0, 0, 0};  ///< das Diagramm C D E F G A H
-    // --- Tastenstoss (GZ10 a) ---
-    double impulseMomentum = 0.0;            ///< N s bei Stufe 0 (0 = keiner)
-    double impulseWidth = 0.0004;         ///< s, Standardabweichung des Gauss
-    double impulsePerVelocityLevel = 10.0 / 9.0;    ///< dB je dB Stufe
-    // --- Lautenzug (GZ11 a) ---
+    // --- pedals (PD1 a) ---
+    bool hasPedals = false;              ///< the harp
+    Pedals pedals{0, 0, 0, 0, 0, 0, 0};  ///< the diagram C D E F G A B
+    // --- key impulse (GZ10 a) ---
+    double impulseMomentum = 0.0;            ///< N s at velocity level 0 (0 = none)
+    double impulseWidth = 0.0004;         ///< s, standard deviation of the Gaussian
+    double impulsePerVelocityLevel = 10.0 / 9.0;    ///< dB per dB of velocity level
+    // --- buff stop (GZ11 a) ---
     bool buffStop = false;
     double feltResistance = 40.0;        ///< N s/m
-    double feltDistance = 0.0005;         ///< m vom Sattel
-    // --- Register des Cembalos (S304; GZ12 a, RG1 a, RG2 a, RG3 a) ---
-    bool hasRegisters = false;            ///< zweites 8' und 4' an derselben Taste, zwei Manuale
-    Curve fourLength, fourTension, fourMass, fourBendingStiffness, fourLossBending, fourDiameter, fourDensity;  ///< die Saiten des 4'
-    Curve fourPluckPoint;                   ///< m vom 4'-Steg
-    double fourForceDb = -6.4;           ///< die Kraft des 4' gegen die des 8' derselben Taste (RG3 a)
-    double frontOffset = 0.029;          ///< m: so viel weiter vom Sattel zupft das vordere 8' (zwei Springerreihen, Annahme)
-    double frontCent = -2.0;              ///< das vordere 8' gegen das hintere, Cent (Annahme)
-    int eightBack = 1, eightFront = 0, fourFoot = 0;  ///< welche Register ohne Spur an sind
-    int coupler = 1;                      ///< das obere Manual zum unteren (RG2 a: von sich aus an)
-    std::vector<RoundTripEntry> fourRoundTrip;  ///< die Tafel des 4' (gestimmt)
-    // --- Umlauf-Filter (gestimmt) ---
+    double feltDistance = 0.0005;         ///< m from the nut
+    // --- registers of the harpsichord (S304; GZ12 a, RG1 a, RG2 a, RG3 a) ---
+    bool hasRegisters = false;            ///< second 8' and 4' on the same key, two manuals
+    Curve fourLength, fourTension, fourMass, fourBendingStiffness, fourLossBending, fourDiameter, fourDensity;  ///< the strings of the 4'
+    Curve fourPluckPoint;                   ///< m from the 4' bridge
+    double fourForceDb = -6.4;           ///< the force of the 4' relative to that of the 8' of the same key (RG3 a)
+    double frontOffset = 0.029;          ///< m: the front 8' plucks this much further from the nut (two rows of jacks,
+                                         ///< assumption)
+    double frontCent = -2.0;              ///< the front 8' against the back one, cents (assumption)
+    int eightBack = 1, eightFront = 0, fourFoot = 0;  ///< which registers are on without a lane
+    int coupler = 1;                      ///< the upper manual coupled to the lower one (RG2 a: on by itself)
+    std::vector<RoundTripEntry> fourRoundTrip;  ///< the table of the 4' (tuned)
+    // --- round-trip filter (tuned) ---
     std::vector<RoundTripEntry> roundTrip;
     double outputReference = 1.0;
 
-    /// je Saite des Satzes (Gitarre, Laute, Oud) statt je Taste
+    /// per string of the set (guitar, lute, oud) instead of per key
     [[nodiscard]] bool perString() const { return !stringSet.courses.empty(); }
 };
 
-/// Die Saite einer Taste aus den Kurven (Harfe, Cembalo); `std::nullopt` ausserhalb des Umfangs oder ohne Laenge.
+/// The string of a key from the curves (harp, harpsichord); `std::nullopt` outside the key range or without a length.
 [[nodiscard]] std::optional<KeyString> keyStringFrom(const PluckPerformance& performance, int key);
 
-/// Eine Saite der Harfe in einer Stellung: ihre weisse Taste und das Pedal (−1 ♭, 0 ♮, +1 ♯).
+/// A string of the harp in one position: its white key and the pedal (−1 ♭, 0 ♮, +1 ♯).
 struct HarpString
 {
     int naturalNote = 60;
@@ -172,101 +185,103 @@ struct HarpString
     [[nodiscard]] bool operator==(const HarpString&) const = default;
 };
 
-/// Ist die Saite in dieser Stellung die Saite ihrer Taste (KQ22 a: ♮; ♯ an einer schwarzen Taste; die tiefste Saite in ♭)?
-/// Dann traegt die Tafel sie als Taste.
+/// Is the string in this position the string of its key (KQ22 a: ♮; ♯ on a black key; the lowest string in ♭)?
+/// Then the table carries it as a key.
 [[nodiscard]] bool isStringOfKey(const PluckPerformance& performance, const HarpString& stringIndex);
-/// Die Saite der Taste (KQ22 a).
+/// The string of the key (KQ22 a).
 [[nodiscard]] HarpString harpStringOfKey(const PluckPerformance& performance, int key);
-/// Die Saite, die die Note unter dem Diagramm spielt (PD3 a).
+/// The string that plays the note under the diagram (PD3 a).
 [[nodiscard]] HarpString playedHarpString(const PluckPerformance& performance, int note);
-/// Dasselbe unter einem anderen Diagramm als dem der Tafel (GS-5-2, GS12 a: das Diagramm des Auftrags).
+/// The same under a diagram other than that of the table (GS-5-2, GS12 a: the diagram of the job).
 [[nodiscard]] HarpString playedHarpString(const PluckPerformance& performance, int note, const Pedals& diagram);
-/// GS-5-2 (GS12 a): das Diagramm eines Auftrags — die Spuren `pedalC` … `pedalB` am Frame 0 (gerundet, −1 … 1), wo sie fehlen
-/// die Stellung der Tafel. Ohne Pedale (`hatPedale` falsch) immer das der Tafel.
+/// GS-5-2 (GS12 a): the diagram of a job — the lanes `pedalC` … `pedalB` at frame 0 (rounded, −1 … 1), where they are
+/// missing the position from the table. Without pedals (`hasPedals` false) always that of the table.
 [[nodiscard]] Pedals diagramFrom(const PluckPerformance& performance, const ToneJob& job);
-/// Die Werte der Saite in ihrer Stellung: die Saite der Taste aus den Kurven, sonst aus den Kurven ihrer weissen Taste, die
-/// Laenge und der Zupfort um 2^(−Pedal / 12) (PD4 a), der Stegpunkt der weissen Taste.
+/// The values of the string in its position: the string of the key from the curves, otherwise from the curves of its
+/// white key, the length and the pluck point times 2^(−pedal / 12) (PD4 a), the bridge point of the white key.
 [[nodiscard]] std::optional<KeyString> keyStringFrom(const PluckPerformance& performance, const HarpString& stringIndex);
-/// Die Saiten und Stellungen, die nicht die Saite ihrer Taste sind (PD4 a: an der Harfe 58), von der tiefsten Saite an.
+/// The strings and positions that are not the string of their key (PD4 a: 58 on the harp), from the lowest string on.
 [[nodiscard]] std::vector<HarpString> pedalPositions(const PluckPerformance& performance);
 
-/// Die Kurven der Saiten je Taste aus einer Funktion der Saite (die Vorgaben bauen so ihre Kurven, Belegkraft und
-/// Herkunft wie angegeben); Tasten ohne Saite bekommen keinen Stuetzpunkt.
+/// The curves of the strings per key from a function of the string (this is how the defaults build their curves,
+/// evidence level and origin as given); keys without a string get no sample point.
 void setStringsPerKey(PluckPerformance& performance, const std::function<std::optional<KeyString>(int)>& stringIndex, EvidenceLevel evidenceLevel,
                         const std::string& origin);
 
-/// Was eine Note braucht, ausser dem Steg.
+/// What a note needs, apart from the bridge.
 struct PluckNote
 {
     std::vector<LoopString> strings;
     PluckSpec pluck;
-    double impulseMomentum = 0.0;  ///< der Tastenstoss bei dieser Stufe, N s
-    int bridgeKey = -1;   ///< der Stegpunkt der Saite(n) im Koerper
-    std::string errorText;   ///< leer = gut; sonst warum die Note still bleibt
+    double impulseMomentum = 0.0;  ///< the key impulse at this velocity level, N s
+    int bridgeKey = -1;   ///< the bridge point of the string(s) in the body
+    std::string errorText;   ///< empty = good; otherwise why the note stays silent
 };
 
-/// Die Note `note` bei Stufe `stufe` (dB): Saite und Bund aus der Note (−1 = ohne Angabe), gehalten `halten` Frames, dann
-/// gedaempft (siehe Kopf). Die Stufe darf zwischen ganzen dB liegen (34k-8d-5: Up mit *Up level*); ganzzahlig wie bisher.
+/// The note `note` at velocity level `velocityLevel` (dB): string and fret from the note (−1 = not given), held for
+/// `hold` frames, then damped (see header). The level may lie between whole dB (34k-8d-5: Up with *Up level*); with
+/// integers as before.
 [[nodiscard]] PluckNote pluckNote(const PluckPerformance& performance, int note, int stringIndex, double velocityLevel, long long hold, double rate);
-/// Dasselbe an der Harfe unter dem Diagramm `diagramm` statt dem der Tafel (GS-5-2).
+/// The same on the harp under the diagram `diagram` instead of that of the table (GS-5-2).
 [[nodiscard]] PluckNote pluckNote(const PluckPerformance& performance, int note, int stringIndex, double velocityLevel, long long hold, double rate,
                                 const Pedals& diagram);
 
-/// 34k-8c (ZG3 b): der Weg der Hand einer Kette — die erste Note des Auftrags und die gebundenen danach (bis zur ersten neu
-/// angeschlagenen; jede auf der Saite der ersten oder ohne Angabe), die Spuren `bend` (Cent) und `vibrato` (Tiefe in Cent) mit
-/// *Slide time* und Vibrato des Spiels; Zeit ab dem Beginn der ersten Note, im Takt des Auftrags. `glieder` sagt, wie viele Noten
-/// die Kette hat. `std::nullopt`, wenn sich nichts bewegt (eine Note, keine Spuren mit Punkten) oder das Spiel keinen Saitensatz
-/// hat; `fehler`, wenn eine gebundene Note auf einer anderen Saite liegt.
+/// 34k-8c (ZG3 b): the path of the hand for a chain — the first note of the job and the slurred ones after it (up to
+/// the first one with a new onset; each on the string of the first one or not given), the lanes `bend` (cents) and
+/// `vibrato` (depth in cents) with *Slide time* and the vibrato of the performance; time from the start of the first
+/// note, at the rate of the job. `members` says how many notes the chain has. `std::nullopt` if nothing moves (one
+/// note, no lanes with points) or the performance has no string set; `errorText` if a slurred note lies on another string.
 struct ChainPath
 {
     HandPath path;
     std::size_t members = 1;
 };
 [[nodiscard]] std::optional<ChainPath> chainPath(const PluckPerformance& performance, const ToneJob& job, std::string& errorText);
-/// Wie viele Noten die Kette am Anfang des Auftrags hat (die erste und die gebundenen danach).
+/// How many notes the chain at the start of the job has (the first one and the slurred ones after it).
 [[nodiscard]] std::size_t chainMembers(const ToneJob& job);
 
-/// 34k-8c: gibt den gezupften Saiten der Note (`note.saiten`, der Chor der Note an Gitarre, Laute, Oud) ihren `Lagelauf` auf
-/// dem Weg, das Filter am Anfang des Wegs und den Daempfer des Notenendes an der Lage, die der Weg am Ende `halten` erreicht.
-/// Falsch mit `note.fehler`, wenn eine Saite keinen gueltigen Lauf hat.
+/// 34k-8c: gives the plucked strings of the note (`note.strings`, the course of the note on guitar, lute, oud) their
+/// `PlacementRun` on the path, the filter at the start of the path and the damper of the note end at the placement the
+/// path reaches at the end `hold`. False with `note.errorText` if a string has no valid run.
 bool setPlacementRun(const PluckPerformance& performance, PluckNote& note, int key, int stringIndex, const HandPath& path, long long hold, double rate);
 
-/// 34k-8d (ZG7 a): die Punkte der Hand bei *Palm mute* an einer Saite — die Auflage `palmMuteVon` … `palmMuteBis` in drei
-/// gleiche Teile, je ein Punkt in der Mitte, auf ganze Takte der Schleife gerundet mit c₀ = √(T / m) (wenigstens 1), je ein
-/// Drittel von ρ = Mute²; fallen zwei auf denselben Takt, tragen sie zusammen.
+/// 34k-8d (ZG7 a): the points of the hand for *Palm mute* on one string — the contact `palmMuteFrom` … `palmMuteTo` in
+/// three equal parts, one point in the middle of each, rounded to whole loop ticks with c₀ = √(T / m) (at least 1),
+/// each with one third of ρ = Mute²; if two fall on the same tick, they act together.
 [[nodiscard]] std::vector<RingPoint> palmMutePoints(const PluckPerformance& performance, const roundtrip::StringValues& stringIndex);
 
-/// 34k-8d-3 (ZG8 a, ZG9 a): die Hoehe der Saite ueber dem Bund `bund` (Halbtoene vom Sattel) einer leeren Saite `leer`,
-/// gegriffen bei `von` (0 = leer): leer eine Gerade vom Sattel (`saitenlageSattel`) durch die Hoehe an `saitenlageBei` bis zum
-/// Steg; gegriffen die Gerade von der Bundebene am Bund `von` zur selben Hoehe am Steg (Pruefstand S234 `hoehe`). m; 0 ohne
-/// Saitensatz oder Saitenlage.
+/// 34k-8d-3 (ZG8 a, ZG9 a): the height of the string above the fret `fret` (semitones from the nut) of an open string
+/// `openNote`, fretted at `from` (0 = open): open, a straight line from the nut (`stringActionNut`) through the height
+/// at `stringActionAt` to the bridge; fretted, the straight line from the fret plane at fret `from` to the same height
+/// at the bridge (test bench S234 `height`). m; 0 without a string set or string action.
 [[nodiscard]] double heightAboveFret(const PluckPerformance& performance, int openNote, double fret, double from);
 
-/// Eine mitschwingende Saite: ohne Zupf und ohne Daempfer (NF1 a), an ihrem Stegpunkt.
+/// A sympathetic string: without pluck and without damper (NF1 a), at its bridge point.
 struct FreeString
 {
-    LoopString stringIndex;  ///< `gezupft` falsch, `punkt` setzt der Kern
+    LoopString stringIndex;  ///< `plucked` false, the core sets `point`
     int bridgeKey = -1;
 };
 
-/// Die mitschwingenden Saiten zur Note (siehe Kopf), von der tiefsten an; eine Saite ohne passenden Eintrag der Tafel
-/// faellt weg. Ohne `mitFilter` bleiben die Umlauf-Filter leer (fuer den Nachklang).
-/// `capo`: an Gitarre, Laute, Oud klingen die leeren Saiten so viele Buende hoeher (34k-7e; `capoAus`).
+/// The sympathetic strings for the note (see header), from the lowest on; a string without a matching table entry is
+/// dropped. Without `withFilter` the round-trip filters stay empty (for the tail).
+/// `capo`: on guitar, lute, oud the open strings sound this many frets higher (34k-7e; `capoFrom`).
 [[nodiscard]] std::vector<FreeString> freeStrings(const PluckPerformance& performance, int note, int stringIndex, bool withFilter = true, int capo = 0);
-/// Dasselbe an der Harfe unter dem Diagramm `diagramm` statt dem der Tafel (GS-5-2).
+/// The same on the harp under the diagram `diagram` instead of that of the table (GS-5-2).
 [[nodiscard]] std::vector<FreeString> freeStrings(const PluckPerformance& performance, int note, int stringIndex, bool withFilter, int capo,
                                                   const Pedals& diagram);
 
-/// Das Capo aus der Note: der Bund zaehlt ab dem Capo (`KettenNote::bund`, ZK2 a), die Lage ab dem Sattel — der Unterschied
-/// ist das Capo. 0 ohne Bund, ohne Saitensatz oder wenn es nicht passt.
+/// The capo from the note: the fret counts from the capo (`ChainNote::fret`, ZK2 a), the placement from the nut — the
+/// difference is the capo. 0 without a fret, without a string set or if it does not fit.
 [[nodiscard]] int capoFrom(const PluckPerformance& performance, const ChainNote& note);
 
-/// Wie lange eine frei schwingende Saite bis −60 dB klingt, s: ihr Verlust je Umlauf am Grundton mal dem Betrag der
-/// Reflexion am Steg (z₀ Y − 1) / (z₀ Y + 1) mit der Admittanz senkrecht an ihrem Punkt; 0 ohne Grundton.
+/// How long a freely vibrating string rings until −60 dB, s: its loss per round trip at the fundamental times the
+/// magnitude of the reflection at the bridge (z₀ Y − 1) / (z₀ Y + 1) with the vertical admittance at its point; 0
+/// without a fundamental.
 [[nodiscard]] double freeToSilence(const FreeString& stringIndex, const Bridge& bridge, const Bridge::Point& point);
 
-// --- mehrere Noten in einer Schleife (BZ1 a; Bezug der Tests fuer die Linearitaet, GZ3 a) ---
-/// Eine Note eines Clips.
+// --- several notes in one loop (BZ1 a; reference of the tests for linearity, GZ3 a) ---
+/// A note of a clip.
 struct ClipNote
 {
     int note = 60;
@@ -276,60 +291,60 @@ struct ClipNote
     long long end = 0;    ///< Frames
 };
 
-/// Der Auftrag an die Schleife zu einem Clip: jede Saite einmal — die gezupften (mit der Laenge ihrer Note; zwei Noten auf
-/// einer Saite muessen dieselbe Laenge haben) und die freien Saiten aller Noten, soweit sie nicht gezupft werden — und je Note
-/// ein Eintrag in `zupfe` je Saite ihres Chors, in der Reihenfolge der Noten (`noteVonZupf`). Saiten gelten als dieselbe, wenn
-/// sie am selben Stegpunkt haengen (Harfe: die weisse und ihre schwarze Taste sind dann zwei). Mit `daempfen` daempft ZN1 a jede
-/// gezupfte Saite nach ihrer letzten Note, sonst keine. Ohne Tastenstoss. `steg` muss den Auftrag ueberleben.
+/// The job for the loop for a clip: each string once — the plucked ones (with the length of their note; two notes on
+/// one string must have the same length) and the free strings of all notes, as far as they are not plucked — and per note
+/// one entry in `plucks` per string of its course, in the order of the notes (`noteOfPluck`). Strings count as the same if
+/// they are attached to the same bridge point (harp: the white key and its black key are then two). With `damp` ZN1 a
+/// damps each plucked string after its last note, otherwise none. Without key impulse. `bridge` must outlive the job.
 struct PluckClip
 {
     LoopJob job;
-    std::vector<int> keys;                ///< je Stegpunkt
-    std::vector<std::size_t> noteOfPluck;   ///< je Eintrag in `auftrag.zupfe`
+    std::vector<int> keys;                ///< per bridge point
+    std::vector<std::size_t> noteOfPluck;   ///< per entry in `job.plucks`
     std::string errorText;
 };
 [[nodiscard]] PluckClip buildPluckClip(const PluckPerformance& performance, const Bridge& bridge, const std::vector<ClipNote>& notes, bool damp);
-/// Der Clip gerechnet: die Kraft je Stegpunkt, `frames` Werte, ohne den Bezug des Ausgangs.
+/// The computed clip: the force per bridge point, `frames` values, without the reference of the output.
 [[nodiscard]] LoopForce computePluckClip(const PluckClip& clip, std::size_t frames);
 
-// --- Register des Cembalos (S304) ---
-/// Die Namen der Schalter-Spuren (RG1 a, RG2 a): die Register, die Koppel und der Lautenzug.
+// --- registers of the harpsichord (S304) ---
+/// The names of the switch lanes (RG1 a, RG2 a): the registers, the coupler and the buff stop.
 inline constexpr std::string_view kRegisterNames[] = {"eightBack", "eightFront", "fourFoot", "coupler", "buffStop"};
 
-/// Welche Register, ob gekoppelt ist und ob der Lautenzug liegt.
+/// Which registers, whether they are coupled and whether the buff stop is engaged.
 struct RegisterState
 {
     bool eightBack = true, eightFront = false, fourFoot = false, coupler = true, buffStop = false;
 
     [[nodiscard]] bool operator==(const RegisterState&) const = default;
 };
-/// Der Stand eines Auftrags: die Schalter-Spuren am Frame 0 (an ab 0,5), wo sie fehlen die Werte des Spiels.
+/// The state for a job: the switch lanes at frame 0 (on from 0.5), where they are missing the values of the performance.
 [[nodiscard]] RegisterState registersFrom(const PluckPerformance& performance, const ToneJob& job);
 
-/// Die Saite des 4' einer Taste aus den Kurven; `std::nullopt` ohne Register oder ausserhalb des Umfangs.
+/// The 4' string of a key from the curves; `std::nullopt` without registers or outside the key range.
 [[nodiscard]] std::optional<KeyString> fourFootFrom(const PluckPerformance& performance, int key);
 
-/// Eine Saite der Taste, deren Springer die Note hebt.
+/// A string of the key whose jack the note raises.
 struct RegisterString
 {
-    LoopString stringIndex;  ///< mit Daempfer; `punkt` setzt der Kern
-    PluckSpec pluck;       ///< nur mit `gezupft`
-    int bridge = 0;          ///< 0 der 8'-Steg, 1 der 4'-Steg
-    bool plucked = false;  ///< falsch: das Register ist aus, die Saite schwingt mit (GZ8 a)
+    LoopString stringIndex;  ///< with damper; the core sets `point`
+    PluckSpec pluck;       ///< only with `plucked`
+    int bridge = 0;          ///< 0 the 8' bridge, 1 the 4' bridge
+    bool plucked = false;  ///< false: the register is off, the string resonates sympathetically (GZ8 a)
 };
-/// Die Saiten zur Note (RG2 a): das untere Manual hebt *8' back* und *4'*, mit Koppel auch *8' front*; das obere nur *8' front*.
-/// `hinten` ist die Note von `zupfNote` (das hintere 8'). Leer mit `fehler`, wenn eine gezupfte Saite
-/// nicht geht.
+/// The strings for the note (RG2 a): the lower manual raises *8' back* and *4'*, with the coupler also *8' front*; the
+/// upper one only *8' front*. `back` is the note of `pluckNote` (the back 8'). Empty with `errorText` if a plucked string
+/// does not work.
 [[nodiscard]] std::vector<RegisterString> registerStrings(const PluckPerformance& performance, const PluckNote& back, int key,
                                                         const RegisterState& registerState, Manual manual, std::string& errorText);
 
-/// Die Vorgaben der fuenf Instrumente ohne gestimmte Tafel und Bezug (die setzt `InstrumentTuneTool`).
+/// The defaults of the five instruments without tuned table and reference (`InstrumentTuneTool` sets those).
 [[nodiscard]] PluckPerformance buildDefaultHarpsichord();
 [[nodiscard]] PluckPerformance buildDefaultHarp();
 [[nodiscard]] PluckPerformance buildDefaultGuitar();
-/// GS-4-1 a (S261): die Gitarre mit der sechsten Saite in D (`saitensatzGitarre6D`), sonst wie `baueVorgabeGitarre`
+/// GS-4-1 a (S261): the guitar with the sixth string in D (`guitar6DStringSet`), otherwise like `buildDefaultGuitar`
 [[nodiscard]] PluckPerformance buildDefaultGuitar6D();
 [[nodiscard]] PluckPerformance buildDefaultLute();
 [[nodiscard]] PluckPerformance buildDefaultOud();
 
-}  // namespace lumi::kern::zupf
+}  // namespace lumi::core_models::pluck

@@ -2,8 +2,8 @@
 # Source.cmake for projects/libs/InstrumentModels/src/saite/
 # CMake Architecture V2 - LumiViz
 # ==============================================================================
-# Der Kern `struckString` (Klasse 1 Rest, angeschlagene Saite; Stufe 34i):
-# Clavinet, Hackbrett, Cimbalom aus IC, Adapter mit Tafel. lumi::kern::saite.
+# The core `struckString` (family 1 rest, struck string; stage 34i):
+# clavinet, hammered dulcimer, cimbalom from IC, adapter with table. lumi::core::stringIndex.
 # ==============================================================================
 
 dbg(DBG_OFTEN

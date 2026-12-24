@@ -1,6 +1,6 @@
 /**
- * @file Reibung.cpp
- * @brief InstrumentModels, gemeinsam: Reibung Bogen–Schwinger (Herleitung und Herkunft im Kopf von `Reibung.hpp`)
+ * @file Friction.cpp
+ * @brief InstrumentModels, common: friction bow–oscillator (derivation and origin in the header of `Friction.hpp`)
  */
 #include "InstrumentModels/common/Friction.hpp"
 
@@ -22,17 +22,17 @@ double friction(double vh, double vb, double fb, double zEff, double muS, bool& 
         sticks = false;
         return 0.0;
     }
-    const double fStick = zEff * (vb - vh);  // die Kraft, die v = v_B haelt
+    const double fStick = zEff * (vb - vh);  // the force that holds v = v_B
     const bool stickPossible = std::abs(fStick) <= muS * fb;
-    if (sticks && stickPossible) return fStick;  // Hysterese: es haftet weiter, ohne Suche
+    if (sticks && stickPossible) return fStick;  // Hysteresis: it keeps sticking, without a search
     const double d = std::abs(vh - vb);
     const double k = fb / zEff;
-    // g(x) = x − d + k·μ(x): Gleiten mit |Δv| = x
+    // g(x) = x − d + k·μ(x): sliding with |Δv| = x
     const auto g = [&](double x) { return x - d + k * frictionCoefficientGalluzzo(x); };
-    // der aeusserste Schnittpunkt: von x = d abwaerts die erste Vorzeichenumkehr
+    // the outermost intersection: from x = d downward the first sign change
     double root = -1.0;
-    // zuerst Newton ab dem letzten Gleitpunkt (er wandert stetig): angenommen, wenn er konvergiert und auf dem
-    // steigenden Ast liegt (g' > 0 — das ist der aeusserste Schnittpunkt, weil g(d) > 0)
+    // first Newton from the last sliding point (it moves continuously): accepted if it converges and lies on the
+    // rising branch (g' > 0 — that is the outermost intersection because g(d) > 0)
     if (!sticks && last >= 0.0 && d > 0.0)
     {
         double x = std::min(last, d);
@@ -85,14 +85,14 @@ double friction(double vh, double vb, double fb, double zEff, double muS, bool& 
     }
     if (root < 0.0)
     {
-        // kein Gleitpunkt und kein Haften (nur bei Spruengen der Steuerung): Haftgrenze
+        // no sliding point and no sticking (only at jumps of the control): sticking limit
         sticks = false;
         return std::clamp(fStick, -muS * fb, muS * fb);
     }
     sticks = false;
     last = root;
-    const double s = vh > vb ? 1.0 : -1.0;  // Gleiten in Richtung v_h − v_B
+    const double s = vh > vb ? 1.0 : -1.0;  // sliding in the direction v_h − v_B
     return -s * fb * frictionCoefficientGalluzzo(root);
 }
 
-}  // namespace lumi::kern
+}  // namespace lumi::core_models

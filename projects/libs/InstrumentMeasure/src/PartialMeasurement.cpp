@@ -1,8 +1,8 @@
 /**
- * @file   Teiltonmessung.cpp
- * @brief  Die Rechnung zu `InstrumentMeasure/Teiltonmessung.hpp` (Herleitung dort). Wortgleich aus dem Kopf der
- *         Unit-Tests gezogen (Instrumente_IC_Konzept.md, Teilplan 34e-1): in der .cpp, damit die Schalter nach
- *         E1 a (PRIVATE) gelten.
+ * @file   PartialMeasurement.cpp
+ * @brief  The calculation for `InstrumentMeasure/PartialMeasurement.hpp` (derivation there). Moved verbatim out of the
+ *         unit test header (Instrumente_IC_Konzept.md, subplan 34e-1): into the .cpp so that the switches of
+ *         E1 a (PRIVATE) apply.
  */
 #include "InstrumentMeasure/PartialMeasurement.hpp"
 
@@ -169,7 +169,7 @@ Inharmonicity fitInharmonicityRobust(const std::vector<int>& k, const std::vecto
 namespace
 {
 
-/// Ein kleines lineares System A x = b (k x k, zeilenweise) mit Pivotsuche; false, wenn es singulaer ist.
+/// A small linear system A x = b (k x k, row-major) with pivoting; false if it is singular.
 bool solveTiny(std::vector<double> A, std::vector<double> b, std::size_t k, std::vector<double>& x)
 {
     for (std::size_t s = 0; s < k; ++s)
@@ -202,22 +202,22 @@ bool solveTiny(std::vector<double> A, std::vector<double> b, std::size_t k, std:
 
 struct TwoComponents
 {
-    double early = 0.0;   ///< Steigung der schnellen Komponente, dB/s
-    double late = 0.0;   ///< Steigung der langsamen, dB/s
-    double kinkS = 0.0;  ///< wo beide gleich laut sind, ab dem Anfang des Bereichs
+    double early = 0.0;   ///< slope of the fast component, dB/s
+    double late = 0.0;   ///< slope of the slow one, dB/s
+    double kinkS = 0.0;  ///< where both are equally loud, from the start of the range
 };
 
-/// KQ32 a (S203): zwei Stufen als Summe zweier abklingender Komponenten mit Boden,
+/// KQ32 a (S203): two stages as the sum of two decaying components with a floor,
 ///     e_j = A1 · 10^(s1 t_j / 10) + A2 · 10^(s2 t_j / 10) + B,
-/// an die Kurve nach Schroeder angepasst (Abweichung in dB ueber die ersten `m` Rahmen — der Aufrufer gibt den ganzen
-/// Bereich, den Boden traegt B —, Levenberg–Marquardt in
-/// ln A1, s1, ln A2, s2, ln B). Zwei Geraden mit Knick schaetzen die fruehe Stufe bei flachem Knick zu flach, weil die
-/// langsame Komponente schon vor dem Knick in der Summe steckt (Bericht 16 der Research-Werkbank, Fall D: 40 → 26 dB/s;
-/// an diesem Code vorher 40 → 33 dB/s bei einem Knick 20 dB unter der Spitze). Die Kurve nach Schroeder ist glatt —
-/// Ausloeschungen einer Schwebung ziehen die Anpassung nicht. Startwerte: die Steigungen der Geraden, die spaete
-/// Komponente aus dem Pegel hinter dem Knick (`knick`), die fruehe aus dem Rest am Anfang, der Boden aus dem Ende. Ohne
-/// plausibles Ergebnis (beide Steigungen negativ, die fruehe mindestens 1,3-mal so steil, der Knick im Bereich)
-/// std::nullopt — dann gelten die Geraden.
+/// fitted to the Schroeder curve (deviation in dB over the first `m` frames — the caller passes the whole
+/// range, the floor is carried by B —, Levenberg–Marquardt in
+/// ln A1, s1, ln A2, s2, ln B). Two straight lines with a kink estimate the early stage too flat when the kink is shallow,
+/// because the slow component is already part of the sum before the kink (report 16 of the research workbench, case D:
+/// 40 → 26 dB/s; on this code before 40 → 33 dB/s with a kink 20 dB below the peak). The Schroeder curve is smooth —
+/// cancellations of a beating do not pull the fit. Starting values: the slopes of the straight lines, the late
+/// component from the level behind the kink (`kink`), the early one from the residual at the start, the floor from the end.
+/// Without a plausible result (both slopes negative, the early one at least 1.3 times as steep, the kink within the range)
+/// std::nullopt — then the straight lines apply.
 std::optional<TwoComponents> twoComponents(const std::vector<double>& e, const std::vector<double>& E, std::size_t m,
                                                std::size_t kink, double stepS, double sEarly, double sLate)
 {
@@ -226,8 +226,8 @@ std::optional<TwoComponents> twoComponents(const std::vector<double>& e, const s
         return std::nullopt;
     const auto factor = [stepS](double s) { return std::pow(10.0, s * stepS / 10.0); };
 
-    // Startwerte: die spaete Komponente aus dem Pegel hinter dem Knick (Achse bei der Steigung der Geraden), die fruehe
-    // aus dem Rest am Anfang, der Boden aus dem Pegel am Ende des Bereichs
+    // Starting values: the late component from the level behind the kink (intercept at the slope of the straight line),
+    // the early one from the residual at the start, the floor from the level at the end of the range
     double intercept = 0.0;
     for (std::size_t j = kink; j < m; ++j)
         intercept += 10.0 * std::log10(std::max(e[j], 1e-300)) - sLate * static_cast<double>(j) * stepS;
@@ -250,7 +250,7 @@ std::optional<TwoComponents> twoComponents(const std::vector<double>& e, const s
         const double b = std::exp(q[4]);
         const double r1 = factor(q[1]);
         const double r2 = factor(q[3]);
-        // Energie je Rahmen vorwaerts, dann rueckwaerts summiert (Schroeder)
+        // energy per frame forward, then summed backward (Schroeder)
         double x1 = a1;
         double x2 = a2;
         for (std::size_t j = 0; j < n; ++j, x1 *= r1, x2 *= r2) model[j] = x1 + x2 + b;
@@ -321,7 +321,7 @@ std::optional<TwoComponents> twoComponents(const std::vector<double>& e, const s
     z.early = p[1];
     z.late = p[3];
     if (!(z.early < 0.0) || !(z.late < 0.0) || z.early >= 1.3 * z.late) return std::nullopt;
-    // gleich laut, wo 10 lg A1 + s1 t = 10 lg A2 + s2 t
+    // equally loud where 10 lg A1 + s1 t = 10 lg A2 + s2 t
     z.kinkS = 10.0 * (p[0] - p[2]) / std::log(10.0) / (z.late - z.early);
     if (!(z.kinkS > 0.0) || z.kinkS >= static_cast<double>(m) * stepS) return std::nullopt;
     return z;
@@ -337,7 +337,7 @@ Decay twoStage(std::span<const double> levelDb, double stepS, std::size_t from, 
     std::vector<double> e(n);
     for (std::size_t j = 0; j < n; ++j) e[j] = std::pow(10.0, levelDb[from + j] / 10.0);
     const std::size_t last = std::max<std::size_t>(1, n / 20);
-    // mindestens 10 dB Abfall des Teiltons: die Energie der ersten und der letzten 5 % des Bereichs
+    // at least 10 dB of decay of the partial: the energy of the first and the last 5 % of the range
     double startE = 0.0;
     double endE = 0.0;
     for (std::size_t j = 0; j < last; ++j)
@@ -350,7 +350,7 @@ Decay twoStage(std::span<const double> levelDb, double stepS, std::size_t from, 
                                                        levelDb.begin() + static_cast<std::ptrdiff_t>(to)));
     std::size_t m = n;
     while (m > 0 && levelDb[from + m - 1] < endLevel + 10.0) --m;
-    if (m < 20) m = n;  // ein flacher Abfall: ohne den Schnitt vor dem Ende, sonst bliebe zu wenig
+    if (m < 20) m = n;  // a shallow falloff: without the cut before the end, otherwise too little would remain
 
     const auto schroeder = [](const std::vector<double>& energy) {
         std::vector<double> sum(energy.size() + 1, 0.0);
@@ -374,9 +374,9 @@ Decay twoStage(std::span<const double> levelDb, double stepS, std::size_t from, 
     a.toS = static_cast<double>(to - 1) * stepS;
     a.t60Early = a.t60Late = -60.0 / singleLine.slope;
 
-    // die fruehe Stufe darf kurz sein (am Fluegel oft eine Sekunde von zwanzig, Befund S152 an
-    // Salamander), die spaete mindestens ein Fuenftel: sonst „erkennt“ der Uebergang in den Boden eine
-    // kurze zweite Stufe
+    // the early stage may be short (on the grand piano often one second out of twenty, finding S152 on
+    // Salamander), the late one at least a fifth: otherwise the transition into the floor "detects" a
+    // short second stage
     const std::size_t marginEarly = std::max<std::size_t>(10, m / 20);
     const std::size_t marginLate = std::max<std::size_t>(10, m / 5);
     if (marginEarly + marginLate > m) return a;
@@ -396,7 +396,7 @@ Decay twoStage(std::span<const double> levelDb, double stepS, std::size_t from, 
     }
     if (kink == 0 || bestResidual >= 0.5 * singleLine.rest || late.slope >= 0.0) return a;
 
-    // die fruehe Stufe: Energie der spaeten Geraden abziehen, den Rest neu integrieren
+    // the early stage: subtract the energy of the late straight line, integrate the remainder again
     const double frameFactor = 1.0 - std::pow(10.0, late.slope * stepS / 10.0);
     std::vector<double> rest(n);
     for (std::size_t j = 0; j < n; ++j)
@@ -419,8 +419,8 @@ Decay twoStage(std::span<const double> levelDb, double stepS, std::size_t from, 
     const StraightLines::StraightLine early = StraightLines(tf, lf).fitOver(0, tf.size());
     if (early.slope >= 0.0 || early.slope >= 1.3 * late.slope) return a;
 
-    // die spaete Stufe ebenso: Energie der fruehen Geraden abziehen, den Rest neu integrieren — sonst zieht der
-    // Auslaeufer der fruehen die spaete hinter dem Knick steiler
+    // the late stage likewise: subtract the energy of the early straight line, integrate the remainder again —
+    // otherwise the tail of the early one makes the late one steeper behind the kink
     const double earlyFactor = 1.0 - std::pow(10.0, early.slope * stepS / 10.0);
     std::vector<double> rest2(n);
     for (std::size_t j = 0; j < n; ++j)
@@ -442,10 +442,10 @@ Decay twoStage(std::span<const double> levelDb, double stepS, std::size_t from, 
     a.kinkS = t[kink];
     a.t60Early = -60.0 / early.slope;
     a.t60Late = -60.0 / lateSlope;
-    // KQ32 a: die Geraden sind der Startwert, die Abklingzeiten und der Knick kommen aus den zwei Komponenten
-    // ueber den ganzen Bereich (n Rahmen), nicht nur bis `m`: der Schnitt vor dem Ende haelt den Boden aus den Geraden,
-    // die Anpassung traegt ihn selbst (B) — mit dem Schnitt fehlte ihr, wo der Bereich noch in der spaeten Stufe endet,
-    // der groesste Teil dieser Stufe (Salamander D#4 v12: m = 235 von 645 Rahmen, Knick 0,14 statt 2,3 s; S203)
+    // KQ32 a: the straight lines are the starting value, the decay times and the kink come from the two components
+    // over the whole range (n frames), not only up to `m`: the cut before the end keeps the floor out of the straight
+    // lines, while the fit carries it itself (B) — with the cut, where the range ends while still in the late stage, it
+    // lacked most of this stage (Salamander D#4 v12: m = 235 of 645 frames, kink 0.14 instead of 2.3 s; S203)
     if (const std::optional<TwoComponents> z = twoComponents(e, E, n, kink, stepS, early.slope, lateSlope))
     {
         a.t60Early = -60.0 / z->early;
@@ -570,7 +570,7 @@ Beating findBeating(std::span<const double> rest, double stepS, double toHz)
     s.detected = s.depthDb >= 1.0 && power[best] >= 10.0 * median;
     if (!s.detected) return s;
 
-    // die Tiefe der Einbrueche (TB1 a): jede volle Periode enthaelt eine Spitze und einen Einbruch
+    // the depth of the dips (TB1 a): every full period contains one peak and one dip
     const double period = 1.0 / (s.frequency * stepS);
     std::vector<double> depths;
     for (std::size_t i = 0;; ++i)
@@ -608,7 +608,7 @@ Result miss(std::span<const double> tone, int rate, double nominalFrequency, con
     e.stepS = settings.stepS;
     if (tone.empty() || rate <= 0 || nominalFrequency <= 0.0) return e;
 
-    // 1. Einsatz
+    // 1. onset
     double peak = 0.0;
     for (const double x : tone) peak = std::max(peak, std::abs(x));
     if (peak <= 0.0) return e;
@@ -616,7 +616,7 @@ Result miss(std::span<const double> tone, int rate, double nominalFrequency, con
     while (onset < tone.size() && std::abs(tone[onset]) <= 0.01 * peak) ++onset;
     e.onsetS = static_cast<double>(onset) / rate;
 
-    // 2. Frequenzen und B aus dem langen Spektrum
+    // 2. frequencies and B from the long spectrum
     const auto longFrom = static_cast<std::ptrdiff_t>(onset + static_cast<std::size_t>(0.05 * rate));
     const std::size_t available = tone.size() > static_cast<std::size_t>(longFrom) ? tone.size() - static_cast<std::size_t>(longFrom) : 0;
     const auto longRequest = static_cast<std::size_t>(std::max(1.0, 40.0 / nominalFrequency) * rate);
@@ -664,7 +664,7 @@ Result miss(std::span<const double> tone, int rate, double nominalFrequency, con
             const detail::Inharmonicity fresh = detail::fitInharmonicityRobust(ks, fs, valid);
             if (!valid.back())
             {
-                // die Spitze passt nicht in die Reihe: eine fremde, kein Teilton
+                // the peak does not fit into the series: a foreign one, not a partial
                 ks.pop_back();
                 fs.pop_back();
                 ++missingCount;
@@ -676,7 +676,7 @@ Result miss(std::span<const double> tone, int rate, double nominalFrequency, con
             ih.f0 = fs.back() / k;
         missingCount = 0;
     }
-    // zum Schluss ohne die Ausreisser, die erst mit mehr Teiltoenen sichtbar wurden
+    // finally without the outliers that only became visible with more partials
     if (ks.size() >= 3)
     {
         std::vector<bool> valid;
@@ -699,7 +699,7 @@ Result miss(std::span<const double> tone, int rate, double nominalFrequency, con
     e.bError = end.bError;
     e.detected = true;
 
-    // 3. Huellkurven
+    // 3. envelopes
     const double windowS = std::clamp(settings.windowPeriods / e.f0, 0.02, 0.5);
     const auto windowL = static_cast<std::size_t>(windowS * rate);
     const std::size_t shortN = lumi::core_models::powerOfTwoFrom(windowL);
@@ -726,7 +726,7 @@ Result miss(std::span<const double> tone, int rate, double nominalFrequency, con
                                                      static_cast<std::size_t>(bin + 1.0));
             (void)position;
             e.partials[i].levelDb.push_back(level);
-            // der Boden auf beiden Seiten: Rauschen und das Leck der anderen Teiltoene
+            // the floor on both sides: noise and the leakage of the other partials
             const double bottom = i > 0 && ks[i - 1] == ks[i] - 1 ? fs[i - 1] : fs[i] - e.f0;
             const double top = i + 1 < ks.size() && ks[i + 1] == ks[i] + 1 ? fs[i + 1] : fs[i] + e.f0;
             double noiseFloor = -300.0;
@@ -740,7 +740,7 @@ Result miss(std::span<const double> tone, int rate, double nominalFrequency, con
         }
     }
 
-    // 4. bis 5. je Teilton
+    // 4. to 5. per partial
     const auto stroke = static_cast<std::size_t>(std::ceil(0.5 * windowS / settings.stepS));
     const auto startFrames = static_cast<std::size_t>(settings.startToS / settings.stepS);
     for (std::size_t i = 0; i < e.partials.size(); ++i)
@@ -756,11 +756,11 @@ Result miss(std::span<const double> tone, int rate, double nominalFrequency, con
         const auto highest = static_cast<std::size_t>(std::max_element(t.levelDb.begin(), t.levelDb.begin() + static_cast<std::ptrdiff_t>(search)) -
                                                         t.levelDb.begin());
         const std::size_t from = highest + stroke;
-        // der Bereich endet, wo der Teilton zuletzt `grenzeDb` ueber dem Boden lag — der Boden
-        // faellt mit, wenn er Leck der anderen ist; beide ueber ±5 Rahmen gemittelt, damit eine
-        // einzelne Spitze im Rauschen den Bereich nicht offen haelt
-        // in Energie gemittelt, nicht in dB: die Einbrueche einer Schwebung zoegen ein Mittel in dB tief hinunter und
-        // beendeten den Bereich zu frueh (Befund S152, N1 a)
+        // the range ends where the partial was last `limitDb` above the floor — the floor
+        // falls along if it is leakage of the others; both averaged over ±5 frames, so that a
+        // single peak in the noise does not keep the range open
+        // averaged in energy, not in dB: the dips of a beating would pull a mean in dB far down and
+        // end the range too early (finding S152, N1 a)
         const auto smooth = [](const std::vector<double>& v, std::size_t j) {
             const std::size_t a = j >= 5 ? j - 5 : 0;
             const std::size_t b = std::min(v.size(), j + 6);
@@ -770,13 +770,13 @@ Result miss(std::span<const double> tone, int rate, double nominalFrequency, con
         };
         std::size_t to = t.levelDb.size();
         while (to > from && smooth(t.levelDb, to - 1) <= smooth(r, to - 1) + settings.limitDb) --to;
-        // US6 a: hoechstens bis `untergrenzeDb` unter die Spitze — vom Ende her, damit ein tiefer Einbruch davor den
-        // Bereich nicht beendet
+        // US6 a: at most down to `lowerLimitDb` below the peak — from the end, so that a deep dip before it does not end
+        // the range
         while (to > from && smooth(t.levelDb, to - 1) < t.levelDb[highest] - settings.lowerLimitDb) --to;
-        // Die Mitte zwischen den Teiltoenen liegt in den Nullstellen des Fensters zu den Nachbarn
-        // und unterschaetzt den Boden am Teilton. Darum auch der eigene Boden (nach Lundeby): der
-        // Median der letzten 10 % ist es, wenn eine Gerade bis `grenzeDb` darueber am Ende der
-        // Aufnahme deutlich unter ihm ankaeme — sonst faellt der Teilton dort noch.
+        // The middle between the partials lies in the zeros of the window towards the neighbors
+        // and underestimates the floor at the partial. Hence also its own floor (after Lundeby): the
+        // median of the last 10 % is the floor if a straight line down to `limitDb` above it would arrive clearly
+        // below it at the end of the recording — otherwise the partial is still falling there.
         if (to > from)
         {
             const std::size_t tenths = std::max<std::size_t>(1, t.levelDb.size() / 10);
@@ -785,9 +785,9 @@ Result miss(std::span<const double> tone, int rate, double nominalFrequency, con
             while (ownStart > from && smooth(t.levelDb, ownStart - 1) <= own + settings.limitDb) --ownStart;
             if (ownStart > from + 10)
             {
-                // die Gerade ueber die letzten 30 % vor dem Kandidaten: faellt der spaete Teil noch? — ueber den ganzen
-                // Bereich machte eine steile fruehe Stufe sie zu steil, und das Ende eines noch fallenden Tons galt
-                // als Boden (Befund S152, N1 a)
+                // the straight line over the last 30 % before the candidate: is the late part still falling? — over the
+                // whole range a steep early stage would make it too steep, and the end of a tone still falling would be
+                // taken for the floor (finding S152, N1 a)
                 std::vector<double> times(t.levelDb.size());
                 for (std::size_t j = 0; j < times.size(); ++j) times[j] = static_cast<double>(j) * settings.stepS;
                 const std::size_t lateFrom = std::min(ownStart - 10, from + 7 * (ownStart - from) / 10);
@@ -805,18 +805,18 @@ Result miss(std::span<const double> tone, int rate, double nominalFrequency, con
             t.rangeFrom = from;
             t.rangeTo = to;
         }
-        // 7. die Huellkurve vorwaerts (HU2 a): die Gerade ab der Spitze ueber `vorwaertsS` — auch ohne Abklingzeit
+        // 7. the forward envelope (HU2 a): the straight line from the peak over `forwardS` — even without a decay time
         t.forward = detail::envelopeForward(t.levelDb, settings.stepS, highest, from, to, settings.forwardS, Decay{});
         if (to <= from || static_cast<double>(to - from) * settings.stepS < 0.3) continue;
         t.decay = detail::twoStage(t.levelDb, settings.stepS, from, to);
-        // mit zwei Stufen dazu die Tiefe des Knicks
+        // with two stages also the depth of the kink
         t.forward = detail::envelopeForward(t.levelDb, settings.stepS, highest, from, to, settings.forwardS, t.decay);
         if (!t.decay.detected) continue;
         const std::vector<double> rest = detail::residualAroundSteps(t.levelDb, settings.stepS, from, to, t.decay);
         t.beating = detail::findBeating(rest, settings.stepS, std::min(settings.beatingToHz, 0.5 / windowS));
     }
 
-    // 6. Abklingen ueber der Frequenz
+    // 6. decay over frequency
     std::vector<double> omega2;
     std::vector<double> sigma;
     for (const Partial& t : e.partials)
@@ -856,7 +856,7 @@ DecayCurve schroederCurve(const Partial& t, double stepS, std::size_t from, std:
     if (start >= end) return k;
     std::size_t n = end - start;
     std::vector<double> sum(n + 1, 0.0);
-    std::size_t lastEnergy = 0;  // hinter dem letzten Rahmen mit Energie ueber dem Boden ist die Kurve zu Ende
+    std::size_t lastEnergy = 0;  // behind the last frame with energy above the floor the curve is over
     for (std::size_t j = n; j-- > 0;)
     {
         double e = std::pow(10.0, t.levelDb[start + j] / 10.0);
@@ -865,14 +865,14 @@ DecayCurve schroederCurve(const Partial& t, double stepS, std::size_t from, std:
         sum[j] = sum[j + 1] + e;
     }
     if (sum[0] <= 0.0) return k;
-    // faellt der Teilton vor dem Ende unter den Boden (am Modell: Teilton 1 unter das Leck eines langsameren Nachbarn,
-    // Befund S155 an MIDI 48), endet die Kurve dort — sonst stuende sie danach flach, und ein Vergleich
-    // gekuerzter Kurven teilte dort null durch null
+    // if the partial falls below the floor before the end (on the model: partial 1 below the leakage of a slower neighbor,
+    // finding S155 on MIDI 48), the curve ends there — otherwise it would stay flat afterwards, and a comparison of
+    // truncated curves would divide zero by zero there
     n = lastEnergy;
     for (std::size_t j = 0; j < n; j += q) k.db.push_back(10.0 * std::log10(std::max(sum[j], 1e-300) / sum[0]));
 
-    // K6-1 a: beide Seiten sind bis zum selben Ende integriert und tragen dieselbe Abschneidung; nur die letzten
-    // Punkte mitteln ueber zu wenige Rahmen
+    // K6-1 a: both sides are integrated up to the same end and carry the same truncation; only the last
+    // points average over too few frames
     const auto rim = static_cast<std::size_t>(std::lround(marginS / stepS));
     const std::size_t validEnd = n > rim ? n - rim : 0;
     k.validCount = std::min(k.db.size(), (validEnd + q - 1) / q);
@@ -893,7 +893,8 @@ Autocovariance autocovariance(const Partial& t, double stepS, std::size_t from, 
     std::vector<double> rest(n);
     for (std::size_t j = 0; j < n; ++j)
     {
-        // das Mittel in dB, mittig und am Rand symmetrisch gekuerzt: ein Abfall gerade in dB bleibt ohne Rest
+        // the mean in dB, centered and shortened symmetrically at the edge: a decay that is straight in dB leaves no
+        // residual
         const std::size_t h = std::min({half, j, n - 1 - j});
         const double mean = (sum[j + h + 1] - sum[j - h]) / static_cast<double>(2 * h + 1);
         rest[j] = t.levelDb[from + j] - mean;
@@ -929,7 +930,7 @@ std::size_t endBeforeFade(std::span<const double> tone, int rate)
     }
     const detail::StraightLines straightLines(t, level);
     const detail::StraightLines::StraightLine g = straightLines.fitOver(4 * n / 10, 7 * n / 10);
-    // von hinten: die groesste Abweichung nach oben ab jeder Stelle
+    // from the back: the largest upward deviation from each position on
     double highest = -1e9;
     std::size_t fade = n;
     for (std::size_t r = n; r-- > 7 * n / 10;)
@@ -1035,4 +1036,4 @@ std::vector<Phantom> phantoms(std::span<const double> tone, int rate, const Resu
     return list;
 }
 
-}  // namespace lumi::messung
+}  // namespace lumi::measure

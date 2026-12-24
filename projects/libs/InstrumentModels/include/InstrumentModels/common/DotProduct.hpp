@@ -1,23 +1,24 @@
 /**
- * @file Skalarprodukt.hpp
- * @brief Gemeinsam: das Skalarprodukt der Filter fester Laenge (Klasse 7) — skalar oder mit AVX, zur Laufzeit gewaehlt
- *        (34m-7c, S270, wie RK2 a)
+ * @file DotProduct.hpp
+ * @brief Common: the dot product of the fixed-length filters (class 7) — scalar or with AVX, selected at runtime
+ *        (34m-7c, S270, like RK2 a)
  *
- * Die Schleife der Klasse 7 (`gemeinsam/Wellenschleife`) und der Ausgang des modalen Resonators (`gemeinsam/
- * Modalresonator`, `Rohrausgang`) rechnen je Takt FIR fester Laenge gegen eine Geschichte (`Verlauf`): Reflexion 2048,
- * Abstrahlung 512, das Eingangsglied viermal 512, der Ausgang des Alphorns 1024 Takte. Das traegt den groessten Teil der
- * Rechenzeit eines Tons. Zwei Wege fuer dieselbe Rechnung:
+ * The loop of class 7 (`gemeinsam/Wellenschleife`) and the output of the modal resonator (`gemeinsam/
+ * Modalresonator`, `TubeOutput`) compute fixed-length FIR against a history (`History`) for each sample: reflection 2048,
+ * radiation 512, the input term four times 512, the output of the alphorn 1024 samples. This makes up the largest part
+ * of the compute time of a tone. Two paths for the same calculation:
  *
- * - **skalar**: 16 Teilsummen fester Reihenfolge (E1 a), die Glieder 16m + k in Teilsumme k, der Rest (n mod 16) der
- *   Reihe nach in Teilsumme 0, am Ende je k ∈ 0…3 t_k = (s_k + s_{4+k}) + (s_{8+k} + s_{12+k}), dann (t0 + t1) + (t2 + t3);
- * - **AVX**: dieselben 16 Teilsummen als vier 256-Bit-Register zu vier Lanes — jede Multiplikation und Addition in
- *   derselben Reihenfolge, ohne FMA. Bit fuer Bit wie skalar (Test „34m-7c“).
+ * - **scalar**: 16 partial sums of fixed order (E1 a), the terms 16m + k in partial sum k, the remainder (n mod 16) in
+ *   sequence in partial sum 0, at the end per k ∈ 0…3 t_k = (s_k + s_{4+k}) + (s_{8+k} + s_{12+k}), then (t0 + t1) +
+ *   (t2 + t3);
+ * - **AVX**: the same 16 partial sums as four 256-bit registers of four lanes each — every multiplication and addition in
+ *   the same order, without FMA. Bit for bit like scalar (test "34m-7c").
  *
- * Bis S270 vier Teilsummen: mit einem Register haengt der AVX-Weg an der Latenz der Addition (eine Kette je Schritt) und
- * war nur 1,13-mal schneller als skalar; vier unabhaengige Ketten nehmen diese Grenze weg. Die Rundung aendert sich damit
- * gegen S269 auf der Ebene einzelner Bits (eine andere feste Reihenfolge, kein anderes Modell).
+ * Until S270 four partial sums: with one register the AVX path is bound by the latency of the addition (one chain per
+ * step) and was only 1.13 times faster than scalar; four independent chains remove this limit. This changes the rounding
+ * against S269 at the level of single bits (a different fixed order, not a different model).
  *
- * Gewaehlt wird ueber `taktMitAvx()` (`gemeinsam/Avx`); Tests erzwingen einen Weg mit `setzeTaktWeg`.
+ * Selected by `tickWithAvx()` (`gemeinsam/Avx`); tests force a path with `setTickPath`.
  */
 #pragma once
 
@@ -28,12 +29,12 @@
 namespace lumi::core_models
 {
 
-/// Ein Skalarprodukt in 16 Teilsummen fester Reihenfolge (E1 a: dieselbe Reihenfolge bei jedem Aufruf und auf jedem
-/// Weg, ohne fast-math parallel rechenbar).
+/// A dot product in 16 partial sums of fixed order (E1 a: the same order in every call and on every
+/// path, computable in parallel without fast-math).
 [[nodiscard]] double dotProduct(const double* a, const double* b, std::size_t n);
 
-/// Zwei Filter linear gemischt, je Glied aus_j = x_j + a·(y_j − x_j) (Zug und Hand der `Wellenschleife`, 34m-7c); skalar
-/// und AVX Bit fuer Bit gleich (jedes Glied fuer sich, ohne FMA). `aus` darf nicht `x` oder `y` sein.
+/// Two filters mixed linearly, per term out_j = x_j + a·(y_j − x_j) (slide and hand of the `WaveLoop`, 34m-7c); scalar
+/// and AVX equal bit for bit (each term on its own, without FMA). `out` must not be `x` or `y`.
 void mixLinear(const double* x, const double* y, double a, double* out, std::size_t n);
 
-}  // namespace lumi::kern
+}  // namespace lumi::core_models

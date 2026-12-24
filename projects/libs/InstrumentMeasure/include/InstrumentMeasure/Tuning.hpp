@@ -1,22 +1,24 @@
 /**
- * @file Stimmen.hpp
- * @brief Gestimmte Werte und der Bezug des Ausgangs als Werkzeug (Instrumente_IC_Konzept.md IK2-10 a, IK2-11 a;
- *        Stufe 34f-3, S177)
+ * @file Tuning.hpp
+ * @brief Tuned values and the output reference as a tool (Instrumente_IC_Konzept.md IK2-10 a, IK2-11 a;
+ *        stage 34f-3, S177)
  *
- * **Gestimmte Werte** sind Kurven oder Listen, die ein Werkzeug aus anderen Werten rechnet — etwa f0 und die Fenster des
- * Drucks je Note einer Zunge (IC `ic_stimme_zunge`), die Tafel des Umlauf-Filters der gezupften Saite (ZK1 a, eine Liste). Sie sind Daten in der `.lvinst` mit Belegkraft *Rechnung* und dem Abdruck der
- * Eingaben, aus denen sie gestimmt wurden (`kern::eingabenAbdruck`). Gestimmt wird hier, in der Messung, weil das
- * Stimmen am gerechneten Ton misst (YIN, B2); ein Kern liefert dazu seinen `Stimmer`. Die eingebauten (`stimmer()`)
- * kommen mit ihren Klassen (34g: Klasse 4, 34j: Klasse 10, 34k: Klasse 2).
+ * **Tuned values** are curves or lists that a tool computes from other values — e.g. f0 and the pressure
+ * windows per note of a reed (IC `ic_stimme_zunge`), the table of the plucked string's round-trip filter (ZK1 a, a list).
+ * They are data in the `.lvinst` with evidence level *calculation* and the fingerprint of the
+ * inputs from which they were tuned (`core::inputsFingerprint`). Tuning happens here, in the measurement, because
+ * tuning measures on the computed tone (YIN, B2); a core supplies its `Tuner` for this. The built-in ones (`tuners()`)
+ * come with their families (34g: family 4, 34j: family 10, 34k: family 2).
  *
- * **Der Bezug** (`Parametertafel::bezugWert`) ist eine Zahl der Tafel, die `kern::normiereNachTafel` neu rechnet: an
- * der mittleren Note bei Stufe 0 hat der Ton die Spitze 0,5. Er wird nach dem Stimmen gesetzt (er haengt an den
- * gestimmten Werten) und zaehlt deshalb nicht zu ihrem Abdruck.
+ * **The reference** (`ParameterTable::referenceValue`) is a number of the table that `core::normalizeByTable`
+ * recomputes: at the middle note at velocity level 0 the tone has the peak 0.5. It is set after tuning (it depends on the
+ * tuned values) and therefore does not count towards their fingerprint.
  *
- * **Anhalten** (Stufe 31g): mit einem Signal bricht `stimmeUndNormiere` am naechsten Schritt ab (`Abbruch.hpp`: je Ton einer
- * Messung, je Schritt des Optimierers) und laesst die Werte, wie sie waren.
+ * **Stopping** (stage 31g): with a signal, `tuneAndNormalize` stops at the next step (`Cancellation.hpp`: per tone of a
+ * measurement, per step of the optimizer) and leaves the values as they were.
  *
- * Ohne Qt; die Datei liest und schreibt der Aufrufer (`InstrumentTuneTool`, seit 31g der Knopf *Retune* im Creator, IK2-13).
+ * Without Qt; the caller reads and writes the file (`InstrumentTuneTool`, since 31g the button *Retune* in the Creator,
+ * IK2-13).
  */
 #pragma once
 
@@ -34,51 +36,51 @@
 namespace lumi::measure
 {
 
-/// Die gestimmten Werte, die ein Stimmer rechnet: je Name der neue Wert — eine Kurve oder (seit 0.6.0, ZK1 a) eine Liste.
+/// The tuned values a tuner computes: per name the new value — a curve or (since 0.6.0, ZK1 a) a list.
 using TunedValues = std::vector<std::pair<std::string, core_models::Value>>;
 
-/// Wie ein Kern seine gestimmten Werte rechnet: aus den Werten (nach der Tafel gerichtet) die gestimmten Werte mit den
-/// Namen `namen`, in der Reihenfolge der Tafel (KS2 a) — ein gestimmter Wert davor, der nicht in `namen` steht, gilt, wie
-/// er in `werte` steht; einer in `namen` wird zuerst neu gestimmt, und die spaeteren nehmen ihn.
+/// How a core computes its tuned values: from the values (sanitized by the table) the tuned values with the
+/// names `names`, in the order of the table (KS2 a) — an earlier tuned value that is not in `names` applies as
+/// it is in `values`; one in `names` is retuned first, and the later ones use it.
 struct Tuner
 {
     std::string core;
     std::function<TunedValues(const core_models::Factory& factory, const core_models::Values& values, const std::vector<std::string>& names)> tune;
 };
 
-/// Die eingebauten Stimmer (IK2-11 a: Klasse 4 `bar` seit 34g, `StabStimmen.hpp`; Klasse 10 in 34j, Klasse 2 in 34k).
+/// The built-in tuners (IK2-11 a: family 4 `bar` since 34g, `ToneBarTuning.hpp`; family 10 in 34j, family 2 in 34k).
 [[nodiscard]] const std::vector<Tuner>& tuners();
 
-/// Der Stimmer eines Kerns in `liste`, oder `nullptr`.
+/// The tuner of a core in `list`, or `nullptr`.
 [[nodiscard]] const Tuner* tunerFor(const std::vector<Tuner>& list, std::string_view core);
 
-/// Was `stimmeUndNormiere` getan hat.
+/// What `tuneAndNormalize` has done.
 struct TuningReport
 {
-    std::vector<std::string> tuned;  ///< die neu gestimmten Werte
-    bool withReference = false;              ///< der Kern traegt einen Bezug
+    std::vector<std::string> tuned;  ///< the retuned values
+    bool withReference = false;              ///< the core carries a reference
     double referenceBefore = 0.0, reference = 0.0;
     std::vector<std::string> errorText;
-    bool cancelled = false;  ///< das Signal stand: `werte` sind unveraendert, die uebrigen Felder leer
+    bool cancelled = false;  ///< the signal was set: `values` are unchanged, the other fields empty
     [[nodiscard]] bool changed() const { return !tuned.empty() || (withReference && reference != referenceBefore); }
 };
 
-/// Stimmt die gestimmten Werte von `werte` (die veralteten und die spaeteren, die von einem davon abhaengen — KS2 a;
-/// mit `alle` jeden), merkt ihre Abdruecke und setzt
-/// danach — mit `bezug` — den Bezug neu. Fehlt einem Kern mit gestimmten Werten sein Stimmer, steht das in `fehler`.
-/// Steht waehrenddessen `*abbruch` (nullptr = keines), hoert die Rechnung am naechsten Schritt auf: `abgebrochen`, `werte`
-/// wie vorher. Das Signal muss bis zur Rueckkehr leben; ohne es rechnet alles Bit fuer Bit gleich.
+/// Tunes the tuned values of `values` (the stale ones and the later ones that depend on one of them — KS2 a;
+/// with `all`, every one), remembers their fingerprints and
+/// then — with `reference` — recomputes the reference. If a core with tuned values lacks its tuner, `errorText` says so.
+/// If `*cancel` is set meanwhile (nullptr = none), the calculation stops at the next step: `cancelled`, `values`
+/// as before. The signal must live until the return; without it everything computes the same, bit for bit.
 [[nodiscard]] TuningReport tuneAndNormalize(const core_models::Factory& factory, const std::vector<Tuner>& list, std::string_view core,
                                              core_models::Values& values, bool all, bool reference,
                                              const std::atomic<bool>* cancel = nullptr);
 
-/// Was an `werte` veraltet ist, ohne zu rechnen: die gestimmten Werte mit fremdem Abdruck (IK2-11 a). Den Bezug prueft
-/// `bezugVeraltet` (er muss einen Ton rechnen).
+/// What is stale in `values`, without computing: the tuned values with a foreign fingerprint (IK2-11 a). The reference is
+/// checked by `referenceStale` (it has to compute a tone).
 [[nodiscard]] std::vector<std::string> staleValues(const core_models::Factory& factory, std::string_view core, const core_models::Values& values);
 
-/// Der Bezug in `werte` gegen den neu gerechneten: wahr, wenn er abweicht (relativ mehr als `toleranz`). Ein Kern ohne
-/// Bezug ist nie veraltet; `neu` (wenn gegeben) bekommt den gerechneten.
+/// The reference in `values` against the recomputed one: true if it deviates (relatively by more than `tolerance`). A core
+/// without a reference is never stale; `fresh` (if given) receives the computed one.
 [[nodiscard]] bool referenceStale(const core_models::Factory& factory, std::string_view core, const core_models::Values& values, double tolerance = 1e-12,
                                  double* fresh = nullptr);
 
-}  // namespace lumi::messung
+}  // namespace lumi::measure

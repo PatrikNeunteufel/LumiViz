@@ -2,8 +2,8 @@
 # Source.cmake for projects/libs/InstrumentModels/src/hammer/
 # CMake Architecture V2 - LumiViz
 # ==============================================================================
-# Der Kern `hammerString` (Klasse 1, Hammer-Saite; Stufe 34d): Spiel, Ton,
-# Adapter mit Tafel. Namensraum lumi::kern::hammer.
+# The core `hammerString` (family 1, hammer string; stage 34d): performance, tone,
+# adapter with table. Namespace lumi::core::hammer.
 # ==============================================================================
 
 dbg(DBG_OFTEN

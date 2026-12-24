@@ -1,21 +1,22 @@
 /**
- * @file Grundton.hpp
- * @brief Der Grundton aus den Teiltoenen — eine zweite, unabhaengige Tonhoehenmessung (Instrumente_IC_Konzept.md 34k-3)
+ * @file Fundamental.hpp
+ * @brief The fundamental from the partials — a second, independent pitch measurement (Instrumente_IC_Konzept.md 34k-3)
  *
- * **Wozu:** YIN (B2) springt bei schwachem Grundton auf Verhaeltnisse der Teiltoene (Befund S192 an der Vorlage der
- * Klasse 2), und die Messung des Stimmers (`ZupfStimmen`, IC) sucht nur die staerkste Spitze in ±60 Cent um die Note —
- * fehlt der Grundton, misst sie Rauschen. Diese Messung liest den Grundton aus den **Teiltoenen an der gemessenen
- * Tonhoehe** (ZV12 a / ZV14 a: nie an der Sollfrequenz): sie braucht ihn nicht im Signal.
+ * **What for:** with a weak fundamental YIN (B2) jumps to ratios of the partials (finding S192 on the original of
+ * family 2), and the tuner's measurement (`ZupfStimmen`, IC) only looks for the strongest peak within ±60 cents around the
+ * note — if the fundamental is missing, it measures noise. This measurement reads the fundamental from the **partials
+ * at the measured pitch** (ZV12 a / ZV14 a: never at the nominal frequency): it does not need the fundamental in the
+ * signal.
  *
- * **Verfahren:** ein Ausschnitt mit Hann-Fenster; je Teilton k = 1 … `hoechstens` die Spitze von |X(f)| nahe der
- * Vorhersage (erst k·Schaetzung in ±50 Cent auf einem Raster von 1 Cent, dann Goldener Schnitt auf 10⁻⁵ Cent), genommen
- * nur, wenn sie innen liegt (nicht am Rand des Suchbereichs) und hoechstens `untergrenzeDb` unter dem staerksten Teilton.
- * Aus den Spitzen f_k das Gesetz der steifen Saite f_k = k·f₀·√(1 + B·k²) als gewichtete Gerade (f_k/k)² = f₀² + f₀²B·k²
- * (Gewicht Amplitude²; mit einem Teilton B = 0); ein zweiter Durchgang sucht an der Vorhersage aus dem ersten in ±20 Cent.
- * Die Amplitude einer Sinusschwingung unter einer reellen Huellkurve ist um ihre Frequenz symmetrisch — die Spitze sitzt
- * auch bei abklingenden Teiltoenen auf der Frequenz.
+ * **Method:** an excerpt with a Hann window; for each partial k = 1 … `maximum` the peak of |X(f)| near the
+ * prediction (first k·estimate within ±50 cents on a grid of 1 cent, then golden-section search to 10⁻⁵ cent), taken
+ * only if it lies inside (not at the edge of the search range) and at most `lowerLimitDb` below the strongest partial.
+ * From the peaks f_k the law of the stiff string f_k = k·f₀·√(1 + B·k²) as a weighted straight line (f_k/k)² = f₀² +
+ * f₀²B·k² (weight amplitude²; with a single partial B = 0); a second pass searches around the prediction of the first
+ * within ±20 cents. The amplitude spectrum of a sine under a real envelope is symmetric around its frequency — so the
+ * peak sits on the frequency even with decaying partials.
  *
- * Ohne Qt.
+ * Without Qt.
  */
 #pragma once
 
@@ -24,18 +25,18 @@
 namespace lumi::measure
 {
 
-/// Was `grundtonAusTeiltoenen` fand.
+/// What `fundamentalFromPartials` found.
 struct Fundamental
 {
-    double hz = 0.0;     ///< f₀ der Geraden
-    double stiffness = 0.0; ///< B (0 = harmonisch)
-    int partials = 0;   ///< so viele Teiltoene trugen die Gerade
+    double hz = 0.0;     ///< f₀ of the straight line
+    double stiffness = 0.0; ///< B (0 = harmonic)
+    int partials = 0;   ///< number of partials that supported the line
     bool found = false;
 };
 
-/// Der Grundton eines Signals aus seinen Teiltoenen (siehe Kopf): `schaetzHz` die Vorhersage (die Note oder eine erste
-/// Messung, auf ±50 Cent genau), der Ausschnitt ab `abS` fuer `dauerS`.
+/// The fundamental of a signal from its partials (see header): `estimateHz` is the prediction (the note or a first
+/// measurement, accurate to ±50 cents), the excerpt starts at `abS` and lasts `durationS`.
 [[nodiscard]] Fundamental fundamentalFromPartials(std::span<const double> signal, int rate, double estimateHz, double abS = 0.1, double durationS = 0.4,
                                              int maximum = 12, double lowerLimitDb = -60.0);
 
-}  // namespace lumi::messung
+}  // namespace lumi::measure

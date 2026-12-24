@@ -1,8 +1,8 @@
 /**
- * @file   Kurvenabstand.cpp
- * @brief  Die Rechnung zu `InstrumentMeasure/Kurvenabstand.hpp` (Herleitung dort). Wortgleich aus dem Kopf der
- *         Unit-Tests gezogen (Instrumente_IC_Konzept.md, Teilplan 34e-1): in der .cpp, damit die Schalter nach
- *         E1 a (PRIVATE) gelten.
+ * @file   CurveDistance.cpp
+ * @brief  The calculation for `InstrumentMeasure/CurveDistance.hpp` (derivation there). Moved verbatim out of the
+ *         unit test header (Instrumente_IC_Konzept.md, subplan 34e-1): into the .cpp so that the switches of
+ *         E1 a (PRIVATE) apply.
  */
 #include "InstrumentMeasure/CurveDistance.hpp"
 
@@ -21,8 +21,8 @@ std::vector<double> rereferenced(const DecayCurve& k, std::size_t from, std::siz
     const double rest = energy(end);
     const double reference = energy(from) - rest;
     if (reference <= 0.0) return l;
-    // hoechstens 100 dB tief: unter der Messgrenze (90 dB, US6-1 a) ist nichts mehr gemessen, und tiefer teilt die
-    // Rechnung Reste an der Grenze der Genauigkeit (Befund S155 an MIDI 48, festgelegt im Bau)
+    // at most 100 dB down: nothing is measured below the measurement limit (90 dB, US6-1 a), and further down the
+    // calculation divides remainders at the limit of precision (finding S155 on MIDI 48, fixed during the build)
     for (std::size_t p = from; p < end; ++p) l.push_back(10.0 * std::log10(std::max((energy(p) - rest) / reference, 1e-10)));
     return l;
 }
@@ -34,10 +34,10 @@ CurveDistance curveDistance(const PartialCurves& m, const PartialCurves& s, doub
     if (!s.detected || s.curve.db.empty()) return a;
     const double grid = s.curve.gridS;
     const auto rim = static_cast<std::size_t>(std::lround(marginS / grid));
-    // Hat das Modell keine Kurve, endet sie, bevor ein Vergleich moeglich ist, oder traegt sie kein Restintegral, fehlt
-    // ihm dort Energie: die Kurve zaehlt als sofort bis zur Untergrenze gefallen — 0 dB am ersten Punkt, danach
-    // −100 dB wie in `neuBezogen`; die Autokovarianz gegen null (RV1 a, S156). So ist ein fehlender Teilton nie
-    // billiger als einer, der zu schnell faellt.
+    // If the model has no curve, if the curve ends before a comparison is possible, or if it carries no remaining
+    // integral, it lacks energy there: the curve counts as having fallen to the lower limit at once — 0 dB at the first
+    // point, then −100 dB as in `rereferenced`; the autocovariance against zero (RV1 a, S156). So a missing partial is
+    // never cheaper than one that falls too fast.
     const auto withoutModel = [&] {
         const std::size_t n = s.curve.validCount;
         if (n < 2) return a;
@@ -104,4 +104,4 @@ std::optional<double> keyDistance(const std::vector<CurveDistance>& curves)
     return std::sqrt(sum / weights);
 }
 
-}  // namespace lumi::messung
+}  // namespace lumi::measure

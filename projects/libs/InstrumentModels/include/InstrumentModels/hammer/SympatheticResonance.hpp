@@ -1,44 +1,45 @@
 /**
- * @file Mitschwingen.hpp
- * @brief InstrumentModels, Kern `hammerString`: das Mitschwingen der ungedaempften Saiten des Fluegels ueber den Koerper
- *        (Spielweisen_Konzept.md Stufe 31e-2; Entscheide UF8 a, UF9 a, MS1 a, MS2 a; Prototyp
- *        docs/modellierung/hammer-saite/proben/2026-12-21_S302_mitschwingen_probe.cpp, Messung `…_messung.md`)
+ * @file SympatheticResonance.hpp
+ * @brief InstrumentModels, core `hammerString`: the sympathetic resonance of the undamped strings of the grand piano
+ *        through the body (Spielweisen_Konzept.md stage 31e-2; decisions UF8 a, UF9 a, MS1 a, MS2 a; prototype
+ *        docs/modellierung/hammer-saite/proben/2026-12-21_S302_mitschwingen_probe.cpp, measurement `…_messung.md`)
  *
- * Einseitig nach Bank, Zambon & Fontana 2010, ohne Rueckwirkung auf die Saiten (UF8 a), mit dem Koerper je Stegpunkt:
+ * One-sided after Bank, Zambon & Fontana 2010, without back-reaction on the strings (UF8 a), with the body per bridge
+ * point:
  *
- * 1. Die Stegkraft einer Taste (die Toene des Stuecks, in N) regt die Moden des Koerpers an ihrem Stegpunkt an.
- * 2. Die Moden geben die Auslenkung an jedem Stegpunkt. Der Anteil der eigenen Kraft an der eigenen Saite faellt weg — der
- *    Ton traegt ihn schon.
- * 3. Jede offene Saite schwingt mit ihren eigenen Chor-Moden (`hammerTeiltonModen`), angeregt am bewegten Ende. **Falle**:
- *    am bewegten Ende zaehlt je Teilton ω² / (ω_k² − ω²), nicht ω_k² / (ω_k² − ω²) — der statische Teil faellt weg
- *    (`statisch`), sonst laege das Mitschwingen ueber 88 Saiten in gleicher Phase 18 dB ueber dem Stueck.
- * 4. Ihre Stegkraft geht durch dieselben Moden des Koerpers zu den zwei Hoerorten (Druck in Pa).
+ * 1. The bridge force of a key (the tones of the piece, in N) excites the modes of the body at its bridge point.
+ * 2. The modes give the displacement at every bridge point. The share of a key's own force on its own string is dropped
+ *    — the tone already carries it.
+ * 3. Every open string oscillates with its own course modes (`hammerPartialModes`), excited at the moving end. **Trap**:
+ *    at the moving end ω² / (ω_k² − ω²) counts per partial, not ω_k² / (ω_k² − ω²) — the static part is dropped
+ *    (`staticPart`), otherwise the sympathetic resonance over 88 strings in equal phase would lie 18 dB above the piece.
+ * 4. Its bridge force goes through the same modes of the body to the two listening points (pressure in Pa).
  *
- * **Kopplung** (MS2 a): je Teilton hoechstens so stark, dass der Verlust ueber den Steg (aus Im der Nachgiebigkeit des
- * Koerpers am Stegpunkt) den ganzen Verlust der ersten Stufe der Kurven nicht uebersteigt (`begrenzt`); vorbereitet fuer
- * die Erweiterung b von UF8 a: der Verlust je Teilton steht je Teilton bereit (`kopplung()`), statt fest aus `decay`.
+ * **Coupling** (MS2 a): per partial at most so strong that the loss through the bridge (from Im of the compliance of the
+ * body at the bridge point) does not exceed the whole loss of the first stage of the curves (`limited`); prepared for
+ * extension b of UF8 a: the loss is available per partial (`coupling()`) instead of fixed from `decay`.
  *
- * **Rate** (MS2 a): gerechnet wird bei `kMitschwingRate` bis `kMitschwingGrenzeHz` — die Moden des Koerpers und der Saiten
- * darueber fallen weg. Die Kraefte kommen bei dieser Rate herein, der Druck geht bei ihr hinaus; das Umsetzen macht der
- * Aufrufer.
+ * **Rate** (MS2 a): computed at `kSympatheticRate` up to `kSympatheticLimitHz` — the modes of the body and of the strings
+ * above are dropped. The forces come in at this rate, the pressure goes out at it; the resampling is done by the
+ * caller.
  *
- * **Offen** ist eine Saite in den Strecken, die `rechne` fuer ihre Taste bekommt, und ab `ungedaempftAb` immer; die
- * Wechsel gelten auf den Takt genau. Eine Saite, die `ruhe` lang (zweimal ihre Zeit unter dem Daempfer, −120 dB) zu ist,
- * ruht: ihr Zustand wird null.
+ * **Open** is a string in the stretches that `compute` receives for its key, and always from `undampedFrom` on; the
+ * changes apply sample-exactly. A string that has been closed for `rest` (twice its time under the damper, −120 dB)
+ * rests: its state becomes zero.
  *
- * **Exakt in Fenstern** (MS1 a): Das System ist linear und haengt nur ueber die Strecken an der Zeit, nicht am Signal. Die
- * Antworten auf die Kraefte zweier Zeitabschnitte, je fuer sich mit denselben Strecken gerechnet, ergeben zusammen die
- * Antwort auf beide — bis auf die Schwellen bei −120 dB: der Koerper einer Taste rechnet nach ihrer letzten Kraft noch
- * `koerperS` (−120 dB), eine Rechnung endet, wenn ihr Druck ueber 0,5 s unter −120 dB gegen ihre Spitze bleibt.
- * `reichweite` sagt vor dem Rechnen, wie weit eine Rechnung reicht und welche Saiten sie ueberhaupt anregen kann — nur
- * deren Strecken bestimmen ihr Ergebnis.
+ * **Exact in windows** (MS1 a): The system is linear and depends on time only through the stretches, not on the signal. The
+ * responses to the forces of two time sections, each computed on its own with the same stretches, together give the
+ * response to both — except for the thresholds at −120 dB: the body of a key computes for another
+ * `bodyS` (−120 dB) after its last force, a calculation ends when its pressure stays below −120 dB against its peak for
+ * 0.5 s. `reach` tells before computing how far a calculation reaches and which strings it can excite at all — only
+ * their stretches determine its result.
  *
- * Reines C++ ohne Qt.
+ * Pure C++ without Qt.
  */
 #pragma once
 
 #include "InstrumentModels/hammer/HammerString.hpp"
-#include "InstrumentModels/hammer/HammerTone.hpp"  // kDaempferStufen
+#include "InstrumentModels/hammer/HammerTone.hpp"  // kDamperSteps
 
 #include <array>
 #include <complex>
@@ -49,15 +50,16 @@
 namespace lumi::core_models::hammer
 {
 
-/// Die Rate der Rechnung (MS2 a): 6 kHz (48 kHz durch 8).
+/// The rate of the calculation (MS2 a): 6 kHz (48 kHz divided by 8).
 inline constexpr int kSympatheticRate = 6000;
-/// Die Obergrenze der Rechnung (MS2 a): 5 kHz kosten das 2,8-Fache bei gleichem Pegel (−9,3 gegen −9,4 dB).
+/// The upper limit of the calculation (MS2 a): 5 kHz cost 2.8 times as much at the same level (−9.3 against −9.4 dB).
 inline constexpr double kSympatheticLimitHz = 2000.0;
-/// Die Schwelle der Rechnung in dB unter dem Anfang (Koerper einer Taste, Ruhe einer Saite, Ende der Rechnung).
+/// The threshold of the calculation in dB below the start (body of a key, rest of a string, end of the calculation).
 inline constexpr double kSympatheticThresholdDb = 120.0;
 
-/// Der Koerper, wie das Mitschwingen ihn braucht: je Mode Frequenz, Verlustfaktor η, der Formwert senkrecht zur Decke an
-/// jedem Stegpunkt (Reihenfolge `stegTasten`, 1/√kg) und die Abstrahlung zu zwei Hoerorten (links, rechts; √kg/m²).
+/// The body as the sympathetic resonance needs it: per mode frequency, loss factor η, the shape value perpendicular to
+/// the top plate at every bridge point (order `bridgeKeys`, 1/√kg) and the radiation to two listening points (left,
+/// right; √kg/m²).
 struct SympatheticBody
 {
     struct Mode
@@ -67,11 +69,12 @@ struct SympatheticBody
         std::vector<double> form;
         std::array<std::complex<double>, 2> radiation{};
     };
-    std::vector<int> bridgeKeys;  ///< je Stegpunkt die Taste (MIDI)
-    std::vector<Mode> modes;      ///< alle Moden der Datei (die Kopplung zaehlt sie alle, gerechnet wird bis zur Grenze)
+    std::vector<int> bridgeKeys;  ///< the key per bridge point (MIDI)
+    std::vector<Mode> modes;      ///< all modes of the file (the coupling counts them all, the calculation goes up to
+                                  ///< the limit)
 };
 
-/// Die Kraft einer Taste am Steg: ab `start` (Takte der Rate der Rechnung) je Takt ein Wert in N.
+/// The force of a key at the bridge: from `start` (samples at the rate of the calculation) one value in N per sample.
 struct SympatheticSource
 {
     int key = 60;
@@ -79,67 +82,69 @@ struct SympatheticSource
     std::vector<float> force;
 };
 
-/// Eine Strecke [von, bis) in Takten, in der eine Saite frei ist — oder halb frei (S306, HP7-4 a): auf Stufe s des Daempfers
-/// klingt sie mit σ + (max(σ, σ_D) − σ) · (1 − s/16)^2,5 (`daempferAnteil`), ohne die Beruehrung des Tons (die mitschwingende
-/// Saite ist beim Kommen des Daempfers kaum ausgelenkt).
+/// A stretch [from, to) in samples in which a string is free — or half free (S306, HP7-4 a): at step s of the damper
+/// it sounds with σ + (max(σ, σ_D) − σ) · (1 − s/16)^2.5 (`damperShare`), without the touch of the tone (the
+/// sympathetically resonating string is hardly displaced when the damper comes).
 struct OpenStretch
 {
     std::int64_t from = 0;
     std::int64_t to = 0;
-    int velocityLevel = kDamperSteps;  ///< 1 … `kDaempferStufen` (frei)
+    int velocityLevel = kDamperSteps;  ///< 1 … `kDamperSteps` (free)
 
     [[nodiscard]] bool operator==(const OpenStretch&) const = default;
 };
 
-/// Je Taste (Index taste − `kTasteMin`, 88 Eintraege; fehlende = zu) die Strecken, geordnet und ohne Ueberlappung.
+/// Per key (index key − `kKeyMin`, 88 entries; missing = closed) the stretches, ordered and without overlap.
 using OpenStrings = std::vector<std::vector<OpenStretch>>;
 
-/// Die Kopplung eines Teiltons am Steg (fuer Berichte und die Erweiterung b von UF8 a), Verluste in 1/s.
+/// The coupling of a partial at the bridge (for reports and extension b of UF8 a), losses in 1/s.
 struct SympatheticCoupling
 {
     int key = 0;
     int partial = 0;
     double hz = 0.0;
-    double bridgeLoss = 0.0;   ///< aus Im der Nachgiebigkeit des Koerpers am Stegpunkt, ohne Grenze
-    double curveLoss = 0.0;  ///< der ganze Verlust der ersten Stufe (der schnellste Chor-Mode mit Anteil > 0,02)
-    double factor = 1.0;        ///< so viel der Kopplung bleibt nach MS2 a (1 = ohne Grenze)
+    double bridgeLoss = 0.0;   ///< from Im of the compliance of the body at the bridge point, without limit
+    double curveLoss = 0.0;  ///< the whole loss of the first stage (the fastest course mode with share > 0.02)
+    double factor = 1.0;        ///< how much of the coupling remains after MS2 a (1 = without limit)
 };
 
-/// Wie weit eine Rechnung reicht (MS1 a).
+/// How far a calculation reaches (MS1 a).
 struct SympatheticReach
 {
-    /// bis hierher (Takte) reicht sie: alle angeregten Saiten unter −120 dB, dazu der Ausklang des Koerpers — die Saiten ohne
-    /// Daempfer eingeschlossen (sie klingen nach ihren Kurven aus, ihre Strecken stehen fest)
+    /// it reaches up to here (samples): all excited strings below −120 dB, plus the release tail of the body —
+    /// including the strings without a damper (they decay according to their curves, their stretches are fixed)
     std::int64_t end = 0;
-    /// die Tasten mit Daempfer, deren Saiten sie anregen kann (offen, solange der Koerper Kraft traegt) — nur ihre Strecken
-    /// bestimmen das Ergebnis, und je Taste nur bis `bis`
+    /// the keys with a damper whose strings it can excite (open while the body carries force) — only their stretches
+    /// determine the result, and per key only up to `to`
     std::vector<int> keys;
-    /// je Eintrag in `tasten`: bis hierher (Takte) ist ihre Saite still (−120 dB) — danach regt nichts sie mehr an (nach dem
-    /// Ende der Kraefte und dem Ausklang des Koerpers traegt der Steg keine Bewegung aus dem Fenster)
+    /// per entry in `keys`: up to here (samples) its string is silent (−120 dB) — after that nothing excites it any
+    /// more (after the end of the forces and the release tail of the body the bridge carries no motion from the window)
     std::vector<std::int64_t> to;
 };
 
-/// Der Koerper und die 88 Saiten bei der Rate der Rechnung, bereit fuer beliebig viele Rechnungen (von jedem Thread aus).
+/// The body and the 88 strings at the rate of the calculation, ready for any number of calculations (from any thread).
 class SympatheticResonance
 {
 public:
-    /// `saite` die Kurven des Fluegels, `ungedaempftAb` die erste Taste ohne Daempfer, `koerper` mit 88 Stegpunkten oder
-    /// weniger (eine Taste ohne Stegpunkt koppelt nicht). `begrenzt` nach MS2 a (ohne: die Kopplung aus dem Koerper).
+    /// `stringIndex` the curves of the grand piano, `undampedFrom` the first key without a damper, `body` with 88
+    /// bridge points or fewer (a key without a bridge point does not couple). `limited` after MS2 a (without: the
+    /// coupling from the body).
     SympatheticResonance(const HammerString& stringIndex, int undampedFrom, const SympatheticBody& body, int rate = kSympatheticRate,
                  double limitHz = kSympatheticLimitHz, bool limited = true, const Bridge* bridge = nullptr);
 
-    /// Der Druck an den zwei Hoerorten (Pa, verschraenkt links/rechts) auf die Kraefte `quellen` mit den Strecken `offen`,
-    /// hoechstens `hoechstens` Takte; endet frueher, wenn die Kraefte vorbei sind und der Druck ueber 0,5 s um `stilleDb`
-    /// (Vorgabe 120 dB) unter seiner Spitze bleibt. Leer ohne Kraft.
+    /// The pressure at the two listening points (Pa, interleaved left/right) in response to the forces `sources` with
+    /// the stretches `open`, at most `maximum` samples; ends earlier when the forces are over and the pressure stays
+    /// `silenceDb` (default 120 dB) below its peak for 0.5 s. Empty without force.
     [[nodiscard]] std::vector<float> compute(const std::vector<SympatheticSource>& sources, const OpenStrings& open,
                                             std::int64_t maximum, double silenceDb = kSympatheticThresholdDb) const;
-    /// Gegenprobe: die Kraefte selbst durch die Moden des Koerpers bis zur Grenze zu den Hoerorten (ohne Saiten).
+    /// Cross-check: the forces themselves through the modes of the body up to the limit to the listening points
+    /// (without strings).
     [[nodiscard]] std::vector<float> throughBody(const std::vector<SympatheticSource>& sources, std::int64_t frames) const;
 
-    /// Wie weit eine Rechnung reicht, deren Kraefte bei `kraftEnde` (Takte) enden, mit den Strecken `offen` (siehe
-    /// `MitschwingReichweite`): je angeregter Saite ab dem Ende der Anregung ihr Pegel — offen faellt er mit ihrer Zeit
-    /// `klingS`, zu mit der schnelleren von `daempferS` und `klingS`, auf einer Stufe dazwischen — bis `unterDb` (Vorgabe −120 dB); das Spaeteste plus
-    /// `koerperS`.
+    /// How far a calculation reaches whose forces end at `forceEnd` (samples), with the stretches `open` (see
+    /// `SympatheticReach`): per excited string its level from the end of the excitation on — open it falls with its time
+    /// `ringS`, closed with the faster of `damperS` and `ringS`, at a step in between — down to `belowDb` (default −120
+    /// dB); the latest plus `bodyS`.
     [[nodiscard]] SympatheticReach reach(const OpenStrings& open, std::int64_t forceEnd,
                                                   double belowDb = kSympatheticThresholdDb) const;
 
@@ -147,17 +152,18 @@ public:
     [[nodiscard]] int undampedFrom() const { return m_undampedFrom; }
     [[nodiscard]] int bodyModes() const { return m_m; }
     [[nodiscard]] std::size_t stringModes() const { return m_sr.size(); }
-    /// Die Zeit bis −60 dB unter dem Daempfer (`daempferS` der Kurven), s.
+    /// The time until −60 dB under the damper (`damperS` of the curves), s.
     [[nodiscard]] double damperS(int key) const;
-    /// Die Zeit bis −60 dB der offenen Saite (ihr langsamster Chor-Mode mit Anteil > 0,02 bis zur Grenze), s; 0 = ohne Teilton.
+    /// The time until −60 dB of the open string (its slowest course mode with share > 0.02 up to the limit), s; 0 =
+    /// without a partial.
     [[nodiscard]] double ringS(int key) const;
-    /// Die Zeit bis −120 dB des langsamsten Koerpermodes bis zur Grenze, s.
+    /// The time until −120 dB of the slowest body mode up to the limit, s.
     [[nodiscard]] double bodyS() const { return m_bodyS; }
-    /// Je Teilton bis zur Grenze die Kopplung am Steg.
+    /// Per partial up to the limit the coupling at the bridge.
     [[nodiscard]] const std::vector<SympatheticCoupling>& coupling() const { return m_coupling; }
 
 private:
-    /// Die Pole und die Antwort auf eine stehende Auslenkung auf einer Stufe zwischen zu und frei (je Rechnung bei Bedarf).
+    /// The poles and the response to a static displacement at a step between closed and free (per calculation on demand).
     struct StepPoles
     {
         std::vector<float> re, im, staticPart;
@@ -166,19 +172,19 @@ private:
 
     int m_rate = kSympatheticRate;
     int m_undampedFrom = 89;
-    int m_m = 0;                       ///< Moden des Koerpers bis zur Grenze
-    std::vector<float> m_phi;          ///< [Mode][Taste − 21]
+    int m_m = 0;                       ///< Modes of the body up to the limit
+    std::vector<float> m_phi;          ///< [mode][key − 21]
     std::vector<float> m_pr, m_pi, m_in, m_w2;
     std::array<std::vector<float>, 2> m_gr, m_gi;
-    std::vector<int> m_ab;             ///< je Saite der Bereich ihrer Moden (89 Eintraege)
+    std::vector<int> m_ab;             ///< the range of its modes per string (89 entries)
     std::vector<float> m_sr, m_si, m_dr, m_di, m_cr, m_ci;
-    std::vector<std::complex<double>> m_lambda, m_input;  ///< je Mode λ und die Kopplung genau — fuer `poleBei`
-    std::vector<float> m_static;     ///< je Saite die Antwort auf eine stehende Auslenkung (wird abgezogen)
+    std::vector<std::complex<double>> m_lambda, m_input;  ///< λ per mode and the exact coupling — for `polesAt`
+    std::vector<float> m_static;     ///< per string the response to a static displacement (is subtracted)
     std::vector<double> m_damperS, m_ringS;
     double m_bodyS = 0.0;
-    std::int64_t m_bodyTicks = 0;   ///< `koerperS` in Takten
-    std::vector<std::int64_t> m_restTicks;  ///< je Saite: so lange zu, dann ruht sie (2 · `daempferS`)
+    std::int64_t m_bodyTicks = 0;   ///< `bodyS` in samples
+    std::vector<std::int64_t> m_restTicks;  ///< per string: closed for this long, then it rests (2 · `damperS`)
     std::vector<SympatheticCoupling> m_coupling;
 };
 
-}  // namespace lumi::kern::hammer
+}  // namespace lumi::core_models::hammer

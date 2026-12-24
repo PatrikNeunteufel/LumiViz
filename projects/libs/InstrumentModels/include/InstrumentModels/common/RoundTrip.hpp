@@ -1,30 +1,30 @@
 /**
- * @file Umlauf.hpp
- * @brief InstrumentModels, gemeinsam: der Umlauf der Saite im Takt — das Ziel (die Saite als Welle) und das Filter, das
- *        ihn nachbildet (Instrumente_IC_Konzept.md UL1 a–UL3-1 a, ZK1 a; Herleitung `docs/modellierung/gezupfte-saite/
- *        2026-11-18_S205_herleitung.md` §2, §9; Teilplan 34k-7c)
+ * @file RoundTrip.hpp
+ * @brief InstrumentModels, common: the round trip of the string per sample — the target (the string as a wave) and the
+ *        filter that reproduces it (Instrumente_IC_Konzept.md UL1 a–UL3-1 a, ZK1 a; derivation
+ *        `docs/modellierung/gezupfte-saite/ 2026-11-18_S205_herleitung.md` §2, §9; subplan 34k-7c)
  *
- * **Das Ziel.** Eine Welle laeuft vom Steg zum Sattel und zurueck: E(ω) = exp(−2 i k L) mit der Wellenzahl der steifen,
- * gedaempften Saite (Pruefstand S199 `saite_wellen`, `saiten_eta`):
+ * **The target.** A wave runs from the bridge to the nut and back: E(ω) = exp(−2 i k L) with the wavenumber of the stiff,
+ * damped string (test bench S199 `saite_wellen`, `saiten_eta`):
  *
  * - k² = (−T + √(T² + 4 EI m ω²)) / (2 EI), k ← k · (1 − i η / 2)
- * - η nach Valette (Woodhouse u. a. 2012 Gl. 4): T (η_F + η_A / ω) / (T + EI k²) + EI η_B k² / (T + EI k²);
- * - monofil (Durchmesser > 0): die Luft nach Stokes mit dem Zuschlag (d + 0,2 mm) und die Biegung (Woodhouse &
- *   Lynch-Aird 2019 Gl. 11, 12, 14, 15), die Frequenz der Luft mindestens 20 Hz.
+ * - η after Valette (Woodhouse et al. 2012 Eq. 4): T (η_F + η_A / ω) / (T + EI k²) + EI η_B k² / (T + EI k²);
+ * - monofilament (diameter > 0): the air after Stokes with the allowance (d + 0.2 mm) and the bending (Woodhouse &
+ *   Lynch-Aird 2019 Eq. 11, 12, 14, 15), the frequency of the air at least 20 Hz.
  *
- * Betrag |E| = exp(2 L Im k) (Im k < 0), Phase (positiv, waechst) 2 L Re k.
+ * Magnitude |E| = exp(2 L Im k) (Im k < 0), phase (positive, growing) 2 L Re k.
  *
- * **Das Filter** (UL3 a, UL3-1 a): H(z) = z^(−N) · Glied(D) · Kette(z) · Verlust(z) — ganzzahliger Verzug N, ein
- * Thiran-Allpass fuer den gebrochenen Verzug D (Ordnung 5, D in [4,5 ; 5,5)), eine Kette von Biquad-Allpaessen
+ * **The filter** (UL3 a, UL3-1 a): H(z) = z^(−N) · Term(D) · Chain(z) · Loss(z) — integer delay N, a
+ * Thiran all-pass for the fractional delay D (order 5, D in [4.5 ; 5.5)), a chain of biquad all-passes
  *
  *   A(z) = (r² − 2 r cos θ z⁻¹ + z⁻²) / (1 − 2 r cos θ z⁻¹ + r² z⁻²)
  *
- * und ein Verlust b(z) / a(z) (a₀ = 1, |H| ≤ 1). Der Thiran-Allpass: a_k = (−1)^k C(N,k) Π_{n=0..N} (D − N + n) /
- * (D − N + k + n), der Zaehler ist der Nenner gespiegelt.
+ * and a loss b(z) / a(z) (a₀ = 1, |H| ≤ 1). The Thiran all-pass: a_k = (−1)^k C(N,k) Π_{n=0..N} (D − N + n) /
+ * (D − N + k + n), the numerator is the mirrored denominator.
  *
- * Phase heisst hier ueberall der **Verzug** −arg H (positiv, laengs ω stetig); Frequenzen ω in rad je Takt.
+ * Phase here always means the **delay** −arg H (positive, continuous along ω); frequencies ω in rad per sample.
  *
- * Reines C++ ohne Qt.
+ * Pure C++ without Qt.
  */
 #pragma once
 
@@ -40,7 +40,7 @@
 namespace lumi::core_models::roundtrip
 {
 
-/// Die Werte einer Saite (SI). Durchmesser > 0: monofil (Luft nach Stokes), sonst Valette mit η_F und η_A.
+/// The values of a string (SI). Diameter > 0: monofilament (air after Stokes), otherwise Valette with η_F and η_A.
 struct StringValues
 {
     double tension = 0.0;             ///< T, N
@@ -55,80 +55,82 @@ struct StringValues
     [[nodiscard]] bool operator==(const StringValues&) const = default;
 };
 
-/// Die Wellenzahl k(ω) der Saite mit der schwingenden Laenge `laenge` bei der Kreisfrequenz ω (rad/s, > 0) — kausal
-/// (VL7 a, siehe `KausalerVerlust`): Re k = k′(ω) + Δk(ω), Im k wie `wellenzahlOhneDispersion`.
+/// The wavenumber k(ω) of the string with the vibrating length `length` at the angular frequency ω (rad/s, > 0) — causal
+/// (VL7 a, see `CausalLoss`): Re k = k′(ω) + Δk(ω), Im k as in `wavenumberWithoutDispersion`.
 [[nodiscard]] std::complex<double> wavenumber(const StringValues& string, double length, double omega);
 
-/// Die Wellenzahl bis S224: k = √k² (1 − i η / 2) — der Verlust ohne die Dispersion, die nach Kramers–Kronig zu ihm
-/// gehoert (akausal: an Laute und Oud lag der Zupf bis −68 dB vor dem Loslassen, `proben/2026-11-27_S224_*`).
+/// The wavenumber until S224: k = √k² (1 − i η / 2) — the loss without the dispersion that belongs to it by Kramers–Kronig
+/// (acausal: on lute and oud the pluck lay up to −68 dB before the release, `proben/2026-11-27_S224_*`).
 [[nodiscard]] std::complex<double> wavenumberWithoutDispersion(const StringValues& string, double omega);
 
-/// √k² der verlustfreien steifen Saite mit Zug `zug` und Biegesteife `steife` (ω auch komplex).
+/// √k² of the lossless stiff string with tension `tension` and bending stiffness `stiffness` (ω may also be complex).
 [[nodiscard]] std::complex<double> wavenumberLossless(double tension, double mass, double stiffness, std::complex<double> omega);
 
-/// VL7 a: der Verlust der Saite kausal. Der Betrag des Umlaufs bleibt e^(−α x) (α = −Im k ohne Dispersion), die Phase
-/// bekommt die Dispersion Δk, die nach Kramers–Kronig zu ihm gehoert (minimalphasig: das reelle Cepstrum von Im k auf
-/// kVerlustFein Werten der reellen Achse bei kVerlustRate, gefaltet; Δk = −Im FFT(gefaltet)) — je Satz Saitenwerte einmal.
-/// Damit die Teiltoene bleiben, wo die Quellen sie messen (E_B kommt aus den gemessenen Obertoenen: Lynch-Aird & Woodhouse
-/// 2017 Gl. 17, 18), werden Zug und Biegesteife der verlustfreien Wellenzahl k′ je Saite und Laenge neu angepasst
-/// (`kausalAngepasst`): die Teiltoene 2 L (Re k′(ω_n) + Δk(ω_n)) = 2π n gleich denen der Vorgabe, f_n = √((T q² + EI q⁴) / m)
-/// / 2π mit q = n π / L, n = 1 … 30 bis 20 kHz, in Cent (Gauss-Newton in (T′/T, EI′/EI), Differenzen 10⁻⁷, 30 Schritte;
-/// die Teiltoene des neuen Modells je n mit 60 Halbierungen in [0,9 ; 1,1] ω_n). Ueber die Laenge gemeinsam reichen zwei
-/// Werte nicht: an der Darmsaite der Laute 38 blieben 10,6 Cent (S224). Die Saitenwerte selbst bleiben.
+/// VL7 a: the loss of the string made causal. The magnitude of the round trip stays e^(−α x) (α = −Im k without
+/// dispersion), the phase gets the dispersion Δk that belongs to it by Kramers–Kronig (minimum-phase: the real cepstrum
+/// of Im k on kLossFine values of the real axis at kLossRate, folded; Δk = −Im FFT(folded)) — once per set of string
+/// values. So that the partials stay where the sources measure them (E_B comes from the measured overtones: Lynch-Aird
+/// & Woodhouse 2017 Eq. 17, 18), tension and bending stiffness of the lossless wavenumber k′ are refitted per string
+/// and length (`causallyFitted`): the partials 2 L (Re k′(ω_n) + Δk(ω_n)) = 2π n equal to the specified ones, f_n =
+/// √((T q² + EI q⁴) / m) / 2π with q = n π / L, n = 1 … 30 up to 20 kHz, in cents (Gauss-Newton in (T′/T, EI′/EI),
+/// differences 10⁻⁷, 30 steps; the partials of the new model per n with 60 bisections in [0.9 ; 1.1] ω_n). Shared over
+/// all lengths, two values are not enough: 10.6 cents remained on the gut string of lute 38 (S224). The string values
+/// themselves stay.
 struct CausalLoss
 {
-    double step = 0.0;       ///< Hz zwischen den Werten von `dk`
+    double step = 0.0;       ///< Hz between the values of `dk`
     std::vector<double> dk;     ///< Δk ab 0 Hz, 1/m
 
-    /// Δk bei ω (rad/s, Betrag), linear zwischen den Werten.
+    /// Δk at ω (rad/s, magnitude), linear between the values.
     [[nodiscard]] double at(double omega) const;
 };
-/// Der Takt, in dem der kausale Verlust gerechnet wird: sein Band (Kramers–Kronig ueber 0 … 24 kHz) ist Teil des Modells
-/// wie im Bezug (`kausal_verlust` mit FS 48 kHz) — er wandert nicht mit dem Takt der Schleife (SU1 a, S225).
+/// The sample rate in which the causal loss is computed: its band (Kramers–Kronig over 0 … 24 kHz) is part of the model
+/// as in the reference (`kausal_verlust` with FS 48 kHz) — it does not move with the sample rate of the loop (SU1 a, S225).
 inline constexpr double kLossRate = 48000.0;
-inline constexpr std::size_t kLossFine = std::size_t{1} << 20;  ///< das Raster des Cepstrums (21,8 s bei kVerlustRate)
-inline constexpr std::size_t kLossStoreStride = 16;                   ///< jeder 16. Wert wird gemerkt (0,73 Hz)
+inline constexpr std::size_t kLossFine = std::size_t{1} << 20;  ///< the grid of the cepstrum (21.8 s at kLossRate)
+inline constexpr std::size_t kLossStoreStride = 16;                   ///< every 16th value is remembered (0.73 Hz)
 
-/// Der kausale Verlust einer Saite; je Satz Saitenwerte einmal gerechnet und geteilt (von mehreren Threads benutzbar).
+/// The causal loss of a string; computed once per set of string values and shared (usable by several threads).
 [[nodiscard]] std::shared_ptr<const CausalLoss> causalLoss(const StringValues& string);
 
-/// Der kausale Verlust auf der Geraden ω − i s₀ (die Quelle und der Bezug rechnen dort): Δk + i Im k als eine analytische
-/// Funktion fortgesetzt. Das gefaltete Cepstrum c von Im k (siehe `KausalerVerlust`) ist kausal; G(ω) = FFT(c) traegt auf
-/// der reellen Achse Im k − i Δk, also Δk + i Im k = i G. Auf der Geraden ist G(ω − i s₀) = FFT(c · e^(−s₀ q / kVerlustRate)),
-/// genau. Bis S224 nahm die Quelle Δk an |Re ω| und fuegte es zur fortgesetzten Wellenzahl k′(ω − i s₀): auf der Geraden
-/// fehlte −i s₀ dΔk/dω gegen den Anteil des angepassten Zugs, im Bezug klang die Laute 38 (T′/T 1,041) so rund 10 %
-/// langsamer ab (`proben/2026-11-28_S224_laute38_kopplung.txt`). Auf der reellen Achse (s₀ = 0) Δk + i Im k mit Im k
-/// am Raster (ab 1 Hz), linear zwischen den Werten.
+/// The causal loss on the straight line ω − i s₀ (the source and the reference compute there): Δk + i Im k continued as an
+/// analytic function. The folded cepstrum c of Im k (see `CausalLoss`) is causal; G(ω) = FFT(c) carries on
+/// the real axis Im k − i Δk, hence Δk + i Im k = i G. On the line, G(ω − i s₀) = FFT(c · e^(−s₀ q / kLossRate)),
+/// exactly. Until S224 the source took Δk at |Re ω| and added it to the continued wavenumber k′(ω − i s₀): on the line
+/// −i s₀ dΔk/dω was missing against the share of the fitted tension, so in the reference lute 38 (T′/T 1.041) decayed
+/// about 10 % more slowly (`proben/2026-11-28_S224_laute38_kopplung.txt`). On the real axis (s₀ = 0) Δk + i Im k with Im k
+/// on the grid (from 1 Hz), linear between the values.
 struct CausalLossOnStraightLine
 {
     double s0 = 0.0;                         ///< 1/s
-    double step = 0.0;                    ///< Hz zwischen den Werten
-    std::vector<std::complex<double>> value;  ///< Δk + i Im k bei ω − i s₀ ab 0 Hz, 1/m
+    double step = 0.0;                    ///< Hz between the values
+    std::vector<std::complex<double>> value;  ///< Δk + i Im k at ω − i s₀ from 0 Hz, 1/m
 
-    /// Der Wert bei ω − i s₀ (ω in rad/s, Betrag), linear zwischen den Werten.
+    /// The value at ω − i s₀ (ω in rad/s, magnitude), linear between the values.
     [[nodiscard]] std::complex<double> at(double omega) const;
 };
-/// Je Satz Saitenwerte und s₀ einmal gerechnet und geteilt.
+/// Computed once per set of string values and s₀, and shared.
 [[nodiscard]] std::shared_ptr<const CausalLossOnStraightLine> causalLossOn(const StringValues& string, double s0);
 
-/// Zug und Biegesteife der verlustfreien Wellenzahl, je Saite und Laenge angepasst (siehe `KausalerVerlust`).
+/// Tension and bending stiffness of the lossless wavenumber, fitted per string and length (see `CausalLoss`).
 struct CausallyFitted
 {
     double tensionFactor = 1.0;     ///< T′ / T
     double stiffnessFactor = 1.0;  ///< EI′ / EI
-    double restCent = 0.0;      ///< der groesste Betrag der Teiltoene gegen die Vorgabe nach der Anpassung
+    double restCent = 0.0;      ///< the largest magnitude of the deviation of the partials from the specified ones
+                                ///< after the fit
 };
 [[nodiscard]] CausallyFitted causallyFitted(const StringValues& string, double length);
 
-/// Betrag und Verzug des Umlaufs exp(−2 i k L) bei `hz`.
+/// Magnitude and delay of the round trip exp(−2 i k L) at `hz`.
 struct RoundTripValue
 {
     double magnitude = 1.0;
-    double delay = 0.0;  ///< rad, positiv
+    double delay = 0.0;  ///< rad, positive
 };
 [[nodiscard]] RoundTripValue roundTripOfString(const StringValues& string, double length, double hz);
 
-/// Ein Biquad-Allpass mit Polradius r und Polwinkel θ.
+/// A biquad all-pass with pole radius r and pole angle θ.
 struct Biquad
 {
     double radius = 0.0;
@@ -137,14 +139,14 @@ struct Biquad
     [[nodiscard]] bool operator==(const Biquad&) const = default;
 };
 
-/// Der Verzug der Kette bei ω (stetig, positiv): Σ 2ω + 2 atan2(r sin(ω − θ), 1 − r cos(ω − θ)) + 2 atan2(r sin(ω + θ),
-/// 1 − r cos(ω + θ)).
+/// The delay of the chain at ω (continuous, positive): Σ 2ω + 2 atan2(r sin(ω − θ), 1 − r cos(ω − θ)) + 2 atan2(r sin(ω
+/// + θ), 1 − r cos(ω + θ)).
 [[nodiscard]] double chainDelay(const std::vector<Biquad>& chain, double omega);
 
-/// Die Antwort b(e^{iω}) / a(e^{iω}) = Σ b_k e^{−ikω} / Σ a_k e^{−ikω}.
+/// The response b(e^{iω}) / a(e^{iω}) = Σ b_k e^{−ikω} / Σ a_k e^{−ikω}.
 [[nodiscard]] std::complex<double> response(const std::vector<double>& b, const std::vector<double>& a, double omega);
 
-/// Ein Abschnitt des Verlusts: (1 + b1 z⁻¹ + b2 z⁻²) / (1 + a1 z⁻¹ + a2 z⁻²).
+/// A section of the loss: (1 + b1 z⁻¹ + b2 z⁻²) / (1 + a1 z⁻¹ + a2 z⁻²).
 struct LossSection
 {
     double b1 = 0.0, b2 = 0.0, a1 = 0.0, a2 = 0.0;
@@ -152,8 +154,8 @@ struct LossSection
     [[nodiscard]] bool operator==(const LossSection&) const = default;
 };
 
-/// Der Verlust je Umlauf (VF1 a, S225): eine Verstaerkung und Abschnitte zweiter Ordnung. Bis S225 stand er in Direktform
-/// 8. Ordnung — mit Polen um 0,997 bei 96 kHz hebt sich deren Nenner bei tiefen Frequenzen bis auf wenige Stellen weg.
+/// The loss per round trip (VF1 a, S225): a gain and second-order sections. Until S225 it was in direct form
+/// of 8th order — with poles around 0.997 at 96 kHz its denominator cancels at low frequencies down to a few digits.
 struct Loss
 {
     double gain = 1.0;
@@ -163,74 +165,77 @@ struct Loss
     [[nodiscard]] bool operator==(const Loss&) const = default;
 };
 
-/// Pole und Nullstellen eines Abschnitts aus zwei freien Werten: c2 = tanh q, c1 = (1 + c2) tanh p (das Stabilitaetsdreieck).
+/// Poles and zeros of a section from two free values: c2 = tanh q, c1 = (1 + c2) tanh p (the stability triangle).
 [[nodiscard]] inline std::pair<double, double> sectionFrom(double p, double q)
 {
     const double c2 = std::tanh(q);
     return {(1.0 + c2) * std::tanh(p), c2};
 }
 
-/// Der Nenner des Thiran-Allpasses der Ordnung `ordnung` fuer den Verzug `verzug` (a₀ = 1); der Zaehler ist er gespiegelt.
+/// The denominator of the Thiran all-pass of order `order` for the delay `delay` (a₀ = 1); the numerator is its mirror
+/// image.
 [[nodiscard]] std::vector<double> thiranDenominator(double delay, int order);
 
-/// Der Verzug des Thiran-Allpasses bei ω, stetig von ω → 0 an (wie die Vorlage: von 10⁻⁶ an abgewickelt).
+/// The delay of the Thiran all-pass at ω, continuous from ω → 0 on (like the original: unwrapped from 10⁻⁶ on).
 [[nodiscard]] double delayThiran(double delay, int order, double omega);
 
-/// Die untere Grenze des gebrochenen Verzugs: Thiran der Ordnung N nimmt D in [N − ½ ; N + ½).
+/// The lower limit of the fractional delay: Thiran of order N takes D in [N − ½ ; N + ½).
 [[nodiscard]] inline double delayLowerLimit(int order) { return order - 0.5; }
 
-/// Der Takt der Saitenschleife und die Vorgabe des Entwurfs (SU1 a, S225: 96 kHz — der Steg „genau fuer stueckweise
-/// lineare Kraft“ nahm bei 48 kHz ueber 8 kHz 0,5–1,2 dB zu wenig ab). Ein Filter und eine Tafel tragen ihren Takt
-/// (`rate`); der Entwurf rechnet in jedem (`EntwurfOptionen::rate`), die Proben S205 bei 48 kHz.
+/// The sample rate of the string loop and the default of the design (SU1 a, S225: 96 kHz — the bridge "exact for piecewise
+/// linear force" fell off 0.5–1.2 dB too little above 8 kHz at 48 kHz). A filter and a table carry their sample rate
+/// (`rate`); the design computes at any (`DesignOptions::rate`), the probes S205 at 48 kHz.
 inline constexpr double kRate = 96000.0;
 
-/// Das Umlauffilter einer Stelle (einer Taste, oder einer Lage auf einer Saite).
+/// The round-trip filter of one position (a key, or a placement on a string).
 struct RoundTripFilter
 {
-    double rate = kRate;        ///< der Takt, fuer den es entworfen ist, Hz
+    double rate = kRate;        ///< the sample rate it is designed for, Hz
     int delayWhole = 0;         ///< N
     int termOrder = 5;       ///< Thiran
     double termDelay = 4.5;   ///< D
     std::vector<Biquad> chain;
     Loss loss;
 
-    /// Die Antwort ohne z^(−N).
+    /// The response without z^(−N).
     [[nodiscard]] std::complex<double> response(double omega) const;
 
     [[nodiscard]] bool operator==(const RoundTripFilter&) const = default;
 };
 
-/// Stimmt das Glied: `sollVerzug` ist der Verzug, den Glied und ganzzahliger Verzug bei `omega1` (dem Grundton)
-/// zusammen tragen sollen (Ziel minus Verlust minus Kette). Setzt N = ⌊soll/ω₁ − (Ordnung − ½)⌋ und D mit acht
-/// Newton-Schritten an der genauen Phase des Glieds (wie die Vorlage). Falsch, wenn kein Platz bleibt
-/// (soll/ω₁ < Ordnung + ½) — dann bleibt das Filter unveraendert.
+/// Tunes the term: `targetDelay` is the delay that the term and the integer delay are to carry together at `omega1` (the
+/// fundamental) (target minus loss minus chain). Sets N = ⌊target/ω₁ − (order − ½)⌋ and D with eight
+/// Newton steps on the exact phase of the term (like the original). False if there is no room left
+/// (target/ω₁ < order + ½) — then the filter stays unchanged.
 bool tuneTerm(RoundTripFilter& filter, double omega1, double targetDelay);
 
-// ---------------------------------------------------------------- zur Laufzeit (seit 0.9.0, 34k-7d-3)
-// Was der Kern braucht, um ein Filter aus der gestimmten Tafel zu bilden: das Glied am Grundton stimmen und die gebundene
-// Tafel einer Saite an einer Lage lesen. Der Entwurf (`InstrumentMeasure/UmlaufEntwurf`) rechnet mit denselben Funktionen.
+// ---------------------------------------------------------------- at runtime (since 0.9.0, 34k-7d-3)
+// What the core needs to form a filter from the tuned table: tune the term at the fundamental and read the bound
+// table of a string at a placement. The design (`InstrumentMeasure/UmlaufEntwurf`) computes with the same functions.
 
-/// Das Raster des Entwurfs: 1 … 20 000 Hz in 0,5 Hz (in jedem Takt dasselbe).
+/// The grid of the design: 1 … 20 000 Hz in 0.5 Hz (the same at every sample rate).
 inline constexpr std::size_t kGrid = 39999;
-/// Die Frequenz der Stelle `i` des Rasters.
+/// The frequency of position `i` of the grid.
 [[nodiscard]] inline double gridHz(std::size_t i) { return 1.0 + 0.5 * static_cast<double>(i); }
-/// Hz in rad je Takt bei `rate`.
+/// Hz to rad per sample at `rate`.
 [[nodiscard]] inline double omegaOf(double hz, double rate) { return 2.0 * std::numbers::pi * hz / rate; }
 
-/// Der Verzug −unwrap(arg h) laengs einer Folge von Antworten (wie numpy; die Folge auf dem Raster).
+/// The delay −unwrap(arg h) along a sequence of responses (like numpy; the sequence on the grid).
 [[nodiscard]] std::vector<double> delayOf(const std::vector<std::complex<double>>& h);
 
-/// Der Grundton der Saite aus ihrem Umlauf: die Stelle, an der der Verzug 2π erreicht, auf dem Raster linear (wie der
-/// Entwurf, `np.interp`). 0, wenn der Verzug bis 20 kHz 2π nicht erreicht.
+/// The fundamental of the string from its round trip: the position at which the delay reaches 2π, linear on the grid
+/// (like the design, `np.interp`). 0 if the delay does not reach 2π up to 20 kHz.
 [[nodiscard]] double fundamentalOfString(const StringValues& string, double length);
 
-/// Stimmt das Glied eines Filters am Grundton der Saite, wie der Entwurf es nach jeder Anpassung tut: Soll ist der Verzug
-/// des Ziels minus der des Verlusts (abgewickelt auf dem Raster) minus der der Kette, je auf dem Raster bei f₁ linear.
-/// Falsch, wenn die Saite keinen Grundton bis 20 kHz hat oder das Glied nicht passt (`stimmeGlied`). Im Takt des Filters.
+/// Tunes the term of a filter at the fundamental of the string, as the design does after every fit: the target is the delay
+/// of the target curve minus that of the loss (unwrapped on the grid) minus that of the chain, each linear on the grid
+/// at f₁. False if the string has no fundamental up to 20 kHz or the term does not fit (`tuneTerm`). At the sample rate
+/// of the filter.
 bool tuneAtFundamental(RoundTripFilter& filter, const StringValues& string, double length);
 
-/// Was `stimmeAmGrundton` dem Glied vorgibt (seit 0.26.0, 34k-8c): der Grundton ω₁ (rad je Takt) und der Verzug, den Glied und
-/// ganzzahliger Verzug dort tragen sollen. `stimmeAmGrundton` ist `stimmeGlied(filter, omega, soll)` damit, Bit fuer Bit.
+/// What `tuneAtFundamental` specifies for the term (since 0.26.0, 34k-8c): the fundamental ω₁ (rad per sample) and the
+/// delay that the term and the integer delay are to carry there. `tuneAtFundamental` is `tuneTerm(filter, omega,
+/// target)` with it, bit for bit.
 struct TermTarget
 {
     double omega = 0.0;
@@ -238,21 +243,21 @@ struct TermTarget
 };
 [[nodiscard]] std::optional<TermTarget> termTargetAtFundamental(const RoundTripFilter& filter, const StringValues& string, double length);
 
-/// Die obere Grenze des Polradius der Kette.
+/// The upper limit of the pole radius of the chain.
 inline constexpr double kRadiusMax = 0.99;
-/// Jenseits dieser Grenze ist sigmoid konstant (die Logit-Parameter der Kette, TK2 a).
+/// Beyond this limit sigmoid is constant (the logit parameters of the chain, TK2 a).
 inline constexpr double kLogitLimit = 40.0;
 [[nodiscard]] double sigmoid(double x);
-/// Die Legendre-Polynome P₀ … P_grad bei t.
+/// The Legendre polynomials P₀ … P_degree at t.
 [[nodiscard]] std::vector<double> legendre(double t, int degree);
 
-/// Die Tafel einer Saite, gebunden ueber die Lage (Gitarre, Laute, Oud; UL3-1 a): je Biquad die Beiwerte von
-/// logit(r / kRadiusMax) und logit(θ / π) als Legendre-Reihe in 2 u / buende − 1, ebenso der Verlust (VF1 a): ln der
-/// Verstaerkung und je Abschnitt die vier freien Werte (`abschnittAus`). Das Glied stimmt der Kern an der Lage selbst
+/// The table of a string, bound over the placement (guitar, lute, oud; UL3-1 a): per biquad the coefficients of
+/// logit(r / kRadiusMax) and logit(θ / π) as a Legendre series in 2 u / frets − 1, likewise the loss (VF1 a): ln of the
+/// gain and per section the four free values (`sectionFrom`). The core tunes the term at the placement itself
 /// (`filterAn`).
 struct StringTable
 {
-    double rate = kRate;  ///< der Takt, fuer den sie entworfen ist, Hz (SU1 a)
+    double rate = kRate;  ///< the sample rate it is designed for, Hz (SU1 a)
     int frets = 0;
     double scaleLength = 0.0;
     int degree = 3;
@@ -263,22 +268,23 @@ struct StringTable
 
         [[nodiscard]] bool operator==(const LossSeries&) const = default;
     };
-    std::vector<double> lossLevel;  ///< ln der Verstaerkung, Legendre-Reihe
-    std::vector<LossSeries> loss;  ///< je Abschnitt
+    std::vector<double> lossLevel;  ///< ln of the gain, Legendre series
+    std::vector<LossSeries> loss;  ///< per section
 
-    /// Die Kette an der Lage `lage` (Buende, gebrochen).
+    /// The chain at the placement `placement` (frets, fractional).
     [[nodiscard]] std::vector<Biquad> chainAt(double placement) const;
-    /// Der Verlust an der Lage.
+    /// The loss at the placement.
     [[nodiscard]] Loss lossAt(double placement) const;
 
     [[nodiscard]] bool operator==(const StringTable&) const = default;
 };
 
-/// Das Filter einer Saite an der Lage `lage` (Buende, gebrochen; die Laenge ist mensur · 2^(−lage/12)): Kette und Verlust
-/// aus der Tafel, das Glied (Thiran 5) am Grundton gestimmt. `std::nullopt`, wenn es nicht passt.
+/// The filter of a string at the placement `placement` (frets, fractional; the length is scaleLength ·
+/// 2^(−placement/12)): chain and loss from the table, the term (Thiran 5) tuned at the fundamental. `std::nullopt` if
+/// it does not fit.
 [[nodiscard]] std::optional<RoundTripFilter> filterAn(const StringTable& table, const StringValues& string, double placement);
 
-/// Ein IIR in transponierter Direktform II (a₀ = 1), doppelt genau.
+/// An IIR in transposed direct form II (a₀ = 1), double precision.
 class Iir
 {
 public:
@@ -286,60 +292,61 @@ public:
     Iir(std::vector<double> b, std::vector<double> a);
     double step(double x);
     void clear();
-    /// Seit 0.26.0 (34k-8c): neue Beiwerte, der Zustand bleibt (gleiche Ordnung; sonst beginnt er leer).
+    /// Since 0.26.0 (34k-8c): new coefficients, the state stays (same order; otherwise it starts empty).
     void setCoefficients(std::vector<double> b, std::vector<double> a);
-    /// Dasselbe fuer einen Abschnitt zweiter Ordnung mit a₀ = 1, ohne neuen Speicher (nur, wenn er schon zweiter Ordnung ist).
+    /// The same for a second-order section with a₀ = 1, without new memory (only if it is already second-order).
     void setSecondOrder(double b0, double b1, double b2, double a1, double a2);
 
 private:
     std::vector<double> m_b, m_a, m_z;
 };
 
-/// Ein IIR in Direktform I (a₀ = 1), doppelt genau (seit 0.28.0, GW5 a): sein Zustand sind die eigenen letzten Ein- und
-/// Ausgaenge — Signale, keine mit den Beiwerten gewichteten Mischungen. Bekommt er neue Beiwerte, laeuft er an denselben
-/// Signalen weiter; die transponierte Direktform II (`Iir`) gibt dann je Umstimmen einen Stoss, der sich im Ring einer Saite
-/// mit wechselnder Lage aufsummiert (S237: Bend 200 Cent hin und zurueck +1,4 dB, Vibrato 30 Cent in 0,6 s +6,1 dB).
+/// An IIR in direct form I (a₀ = 1), double precision (since 0.28.0, GW5 a): its state is its own last inputs and
+/// outputs — signals, not mixtures weighted with the coefficients. If it gets new coefficients, it continues on the same
+/// signals; the transposed direct form II (`Iir`) then gives an impulse per retuning, which accumulates in the ring of
+/// a string with changing placement (S237: bend 200 cents there and back +1.4 dB, vibrato 30 cents in 0.6 s +6.1 dB).
 class IirSignal
 {
 public:
     IirSignal() = default;
     IirSignal(std::vector<double> b, std::vector<double> a);
     double step(double x);
-    /// Die Eingaenge liest er im Ring: x[t − k] = ring[lese − k] (rueckwaerts um den Ring). Springt `lese`, ruecken sie mit —
-    /// der eigene Zustand sind nur die letzten Ausgaenge. Der Ring muss `ordnung()` Takte hinter `lese` noch tragen.
+    /// It reads the inputs in the ring: x[t − k] = ring[readIndex − k] (backwards around the ring). If `readIndex`
+    /// jumps, they move along — its own state is only the last outputs. The ring must still hold `order()` samples
+    /// behind `readIndex`.
     double stepAtRing(const std::vector<double>& ring, std::size_t readIndex);
     void clear();
-    /// Neue Beiwerte, die Signale bleiben (gleiche Ordnung; sonst beginnt er leer).
+    /// New coefficients, the signals stay (same order; otherwise it starts empty).
     void setCoefficients(std::vector<double> b, std::vector<double> a);
-    /// Dasselbe fuer einen Abschnitt zweiter Ordnung mit a₀ = 1, ohne neuen Speicher (nur, wenn er schon zweiter Ordnung ist).
+    /// The same for a second-order section with a₀ = 1, without new memory (only if it is already second-order).
     void setSecondOrder(double b0, double b1, double b2, double a1, double a2);
     [[nodiscard]] std::size_t order() const { return m_b.empty() ? 0 : m_b.size() - 1; }
 
 private:
-    std::vector<double> m_b, m_a, m_x, m_y;  // m_x, m_y: juengster zuerst
+    std::vector<double> m_b, m_a, m_x, m_y;  // m_x, m_y: most recent first
 };
 
-/// Wie viele Takte hinter dem Lesezeiger der Ring einer Saite mit wechselnder Lage noch tragen muss (das Glied, Thiran 5,
-/// liest dort seine Eingaenge; GW5 a).
+/// How many samples behind the read pointer the ring of a string with changing placement must still hold (the term,
+/// Thiran 5, reads its inputs there; GW5 a).
 inline constexpr std::size_t kTermTapsAtRing = 5;
 
-/// Das Umlauffilter im Takt, ohne den ganzzahligen Verzug: Verlust, Kette, Glied hintereinander.
+/// The round-trip filter per sample, without the integer delay: loss, chain, term in series.
 class RoundTripRunner
 {
 public:
     RoundTripRunner() = default;
     explicit RoundTripRunner(const RoundTripFilter& filter);
-    /// Seit 0.28.0 (GW5 a): `amRing` — fuer eine Saite mit wechselnder Lage. Alle Teile in Direktform I (`IirSignal`), das
-    /// Glied vorn: es liest im Ring (`schrittAmRing`), dahinter Verlust und Kette. Dieselben Filter wie ohne `amRing`, im
-    /// eingeschwungenen Zustand derselbe Ausgang bis auf Rundung; `schritt` gilt dann nicht.
+    /// Since 0.28.0 (GW5 a): `amRing` — for a string with changing placement. All parts in direct form I (`IirSignal`), the
+    /// term first: it reads in the ring (`stepAtRing`), after it loss and chain. The same filters as without `amRing`,
+    /// in the steady state the same output except for rounding; `step` is then not valid.
     RoundTripRunner(const RoundTripFilter& filter, bool amRing);
     double step(double x);
-    /// Nur mit `amRing`: ein Takt, der Eingang ist ring[lese].
+    /// Only with `amRing`: one sample, the input is ring[readIndex].
     double stepAtRing(const std::vector<double>& ring, std::size_t readIndex);
     [[nodiscard]] bool amRing() const { return m_amRing; }
     void clear();
-    /// Seit 0.26.0 (34k-8c, eine Saite mit wechselnder Lage): die Beiwerte eines anderen Filters derselben Gestalt (Zahl der
-    /// Abschnitte, der Biquads und Ordnung des Glieds), der Zustand jedes Glieds bleibt.
+    /// Since 0.26.0 (34k-8c, a string with changing placement): the coefficients of another filter of the same layout
+    /// (number of sections, of biquads and order of the term), the state of every part stays.
     void set(const RoundTripFilter& filter);
 
 private:
@@ -353,4 +360,4 @@ private:
     IirSignal m_termS;
 };
 
-}  // namespace lumi::kern::umlauf
+}  // namespace lumi::core_models::roundtrip

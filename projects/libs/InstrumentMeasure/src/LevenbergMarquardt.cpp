@@ -1,8 +1,8 @@
 /**
  * @file   LevenbergMarquardt.cpp
- * @brief  Die Rechnung zu `InstrumentMeasure/LevenbergMarquardt.hpp` (Herleitung dort). Wortgleich aus dem Kopf der
- *         Unit-Tests gezogen (Instrumente_IC_Konzept.md, Teilplan 34e-1): in der .cpp, damit die Schalter nach
- *         E1 a (PRIVATE) gelten.
+ * @brief  The calculation for `InstrumentMeasure/LevenbergMarquardt.hpp` (derivation there). Moved verbatim out of the
+ *         unit test header (Instrumente_IC_Konzept.md, subplan 34e-1): into the .cpp so that the switches of
+ *         E1 a (PRIVATE) apply.
  */
 #include "InstrumentMeasure/LevenbergMarquardt.hpp"
 
@@ -116,7 +116,8 @@ LmResult levenbergMarquardt(const LmResiduals& residuals, const LmJacobi& jacobi
             double share = 0.0;
             for (std::size_t k = 0; k < xn.size(); ++k) share = std::max(share, std::abs(xn[k] - e.x[k]) / space.end[k]);
             it.stepShare = share;
-            // ME4 a (S177, wie IC setzen): auch der kleine Schritt wird ausgewertet — senkt er, wird er genommen; danach Ende
+            // ME4 a (S177, like IC fitting): the small step is evaluated too — if it lowers the residual, it is taken;
+            // then the end
             if (share < 1.0) tiny = true;
             std::vector<double> rn = residuals(xn);
             ++e.evaluations;
@@ -259,7 +260,7 @@ LmResultBlocks levenbergMarquardtJeBlock(const LmResidualsBlocks& residuals, con
             ++st.iterations;
         }
 
-        // (1) die Jacobi-Matrix je aktivem Block: eine Auswertung je Gruppe, alle Gruppen in einem Aufruf
+        // (1) the Jacobian per active block: one evaluation per group, all groups in one call
         const std::vector<double> h = differenceSteps(space, e.x, difference);
         std::vector<std::vector<double>> points;
         std::vector<std::size_t> groupOf;
@@ -294,7 +295,7 @@ LmResultBlocks levenbergMarquardtJeBlock(const LmResidualsBlocks& residuals, con
                 }
         }
 
-        // A3: Parameter ohne Wirkung bekommen keinen Schritt
+        // A3: parameters without effect get no step
         std::vector<std::vector<bool>> free(nb);
         for (const std::size_t b : active)
         {
@@ -312,7 +313,7 @@ LmResultBlocks levenbergMarquardtJeBlock(const LmResidualsBlocks& residuals, con
             }
         }
 
-        // (2) die Versuche: jeder noch nicht entschiedene Block mit seinem λ, alle in einem gemeinsamen Punkt
+        // (2) the attempts: every block still undecided with its own λ, all in one common point
         std::vector<bool> decided(nb, false);
         std::vector<bool> tiny(nb, false);
         while (true)
@@ -338,7 +339,8 @@ LmResultBlocks levenbergMarquardtJeBlock(const LmResidualsBlocks& residuals, con
                     share = std::max(share, std::abs(xv[j] - e.x[j]) / space.end[j]);
                 }
                 s.stepShare = share;
-                // ME4 a (S177, wie IC setzen): auch der kleine Schritt wird ausgewertet — senkt er, wird er genommen; danach Ende
+                // ME4 a (S177, like IC fitting): the small step is evaluated too — if it lowers the residual, it is
+                // taken; then the end
                 if (share < 1.0) tiny[b] = true;
                 attempt.push_back(b);
             }
@@ -373,7 +375,7 @@ LmResultBlocks levenbergMarquardtJeBlock(const LmResidualsBlocks& residuals, con
             }
         }
 
-        // (3) das Ende je Block
+        // (3) the end per block
         for (const std::size_t b : active)
         {
             LmBlockStatus& st = e.blocks[b];
@@ -395,4 +397,4 @@ LmResultBlocks levenbergMarquardtJeBlock(const LmResidualsBlocks& residuals, con
     return e;
 }
 
-}  // namespace lumi::messung
+}  // namespace lumi::measure

@@ -1,8 +1,8 @@
 /**
- * @file Saiten.cpp
- * @brief InstrumentModels, Kern `pluckedString` Rechenfassung 2: die Saiten der fuenf Instrumente (siehe Kopf von
- *        `Saiten.hpp`; die Zahlen wie `proben/2026-11-15_S199_pruefstand_zupf.py`, bis 34k-7d im Test von 34k-7c; ab S231
- *        ueber den Zug gestimmt, EK1 a)
+ * @file Strings.cpp
+ * @brief InstrumentModels, core `pluckedString` algorithm version 2: the strings of the five instruments (see header of
+ *        `Strings.hpp`; the numbers as in `proben/2026-11-15_S199_pruefstand_zupf.py`, until 34k-7d in the test of
+ *        34k-7c; since S231 tuned via the tension, EK1 a)
  */
 #include "InstrumentModels/pluck/Strings.hpp"
 
@@ -19,7 +19,7 @@ constexpr double kPi = std::numbers::pi;
 
 double hzOf(int key) { return 440.0 * std::exp2((key - 69) / 12.0); }
 
-// Bell 1988 Tab. 2.1 (Nylon 00–8, Darm 9–33): Hz, Durchmesser mm, Laenge m
+// Bell 1988 tab. 2.1 (nylon 00–8, gut 9–33): Hz, diameter mm, length m
 const double kHarpMono[35][3] = {
     {2960, 0.52, 0.071}, {2637, 0.52, 0.082}, {2489, 0.56, 0.088}, {2218, 0.56, 0.095}, {1976, 0.61, 0.105}, {1864, 0.62, 0.113},
     {1661, 0.65, 0.123}, {1480, 0.69, 0.132}, {1318, 0.70, 0.143}, {1244, 0.69, 0.154}, {1109, 0.70, 0.164}, {988, 0.73, 0.177},
@@ -27,31 +27,32 @@ const double kHarpMono[35][3] = {
     {494, 1.06, 0.327},  {466, 1.12, 0.354},  {415, 1.18, 0.385},  {370, 1.24, 0.421},  {330, 1.30, 0.455},  {311, 1.36, 0.498},
     {277, 1.44, 0.542},  {247, 1.52, 0.591},  {233, 1.60, 0.644},  {207, 1.68, 0.699},  {185, 1.76, 0.753},  {165, 1.84, 0.813},
     {155, 1.92, 0.880},  {139, 2.00, 0.945},  {123, 2.10, 0.999},  {116, 2.20, 1.053},  {104, 2.35, 1.103}};
-// Bell 1988 Tab. 2.2 (Metall 34–44): Hz, Kern mm, gesamt mm, Laenge m (am Bild gelesen, S198)
+// Bell 1988 tab. 2.2 (metal 34–44): Hz, core mm, total mm, length m (read from the image, S198)
 const double kHarpMetal[11][4] = {{92, 0.80, 1.45, 1.150}, {82, 0.80, 1.55, 1.180}, {77, 0.80, 1.65, 1.222}, {69, 0.85, 1.75, 1.257},
                                     {61, 0.90, 1.92, 1.299}, {58, 0.95, 2.05, 1.330}, {52, 1.00, 2.15, 1.359}, {46, 1.10, 2.30, 1.397},
                                     {41, 1.10, 2.45, 1.421}, {39, 1.25, 2.60, 1.445}, {35, 1.30, 2.75, 1.475}};
 
-// Taskin 1769 (Edinburgh 96075): Taste, Laenge mm, Zupfpunkt mm ab Sattel (F3: 151 statt des gedruckten 51, Schreibfehler —
-// wie der Pruefstand S199)
+// Taskin 1769 (Edinburgh 96075): key, length mm, pluck point mm from the nut (F3: 151 instead of the printed 51, misprint —
+// like the test bench S199)
 const double kTaskin[11][3] = {{29, 1765, 208}, {36, 1681, 191}, {41, 1443, 179}, {48, 1178, 162}, {53, 982, 151}, {60, 711, 137},
                                {65, 535, 127},  {72, 357, 115},  {77, 268, 107},  {84, 186, 96},   {89, 148, 91}};
-// Di Veroli Tab. 7, 8: bis Taste, Durchmesser mm, Dichte kg/m³, E GPa (Dichte und E Annahme)
+// Di Veroli tab. 7, 8: up to key, diameter mm, density kg/m³, E GPa (density and E assumption)
 const double kTaskinWire[13][4] = {{31, 0.620, 8700, 115}, {33, 0.572, 8700, 115}, {36, 0.518, 8700, 115}, {38, 0.463, 8700, 115},
                                     {40, 0.463, 8500, 110}, {43, 0.410, 8500, 110}, {45, 0.377, 8500, 110}, {47, 0.339, 8500, 110},
                                     {51, 0.339, 7800, 170}, {56, 0.300, 7800, 170}, {64, 0.269, 7800, 170}, {75, 0.244, 7800, 170},
                                     {89, 0.213, 7800, 170}};
 
-// Der 4' des Cembalos (S304): Taste, Laenge mm (Hubbard / Di Veroli)
+// The 4' of the harpsichord (S304): key, length mm (Hubbard / Di Veroli)
 const double kFourFootScaleLength[6][2] = {{29, 1073}, {41, 773}, {53, 486}, {65, 255}, {77, 124}, {89, 74}};
-// Di Veroli Tab. 7, 8, Taskin 1769, 4': bis Taste, Durchmesser mm, Dichte kg/m³, E GPa (Dichte und E wie beim 8', Annahme)
+// Di Veroli tab. 7, 8, Taskin 1769, 4': up to key, diameter mm, density kg/m³, E GPa (density and E as for the 8',
+// assumption)
 const double kFourFootWire[11][4] = {{31, 0.463, 8700, 115}, {35, 0.410, 8700, 115}, {38, 0.377, 8700, 115}, {40, 0.377, 8500, 110},
                                   {42, 0.339, 8500, 110}, {45, 0.300, 8500, 110}, {49, 0.300, 7800, 170}, {55, 0.269, 7800, 170},
                                   {72, 0.244, 7800, 170}, {79, 0.213, 7800, 170}, {89, 0.188, 7800, 170}};
-// Fletcher & Beebe 2010 Abb. 8.4 (abgelesen): Taste, Anteil des Zupfpunkts 4', 8'
+// Fletcher & Beebe 2010 fig. 8.4 (read off): key, share of the pluck point 4', 8'
 const double kFourFootShare[5][3] = {{36, 0.09, 0.10}, {48, 0.11, 0.12}, {60, 0.15, 0.15}, {72, 0.28, 0.25}, {84, 0.48, 0.35}};
 
-// Woodhouse u. a. 2012 Tab. I, Satz (a) Nylon; Saite 6 … 1: Taste, T, m, EI, η_F, η_B, η_A
+// Woodhouse et al. 2012 tab. I, set (a) nylon; string 6 … 1: key, T, m, EI, η_F, η_B, η_A
 const double kGuitar[6][7] = {{40, 71.6, 6.24e-3, 57e-6, 2e-5, 2.0e-2, 1.2},  {45, 73.9, 3.61e-3, 40e-6, 7e-5, 2.5e-2, 0.9},
                                {50, 71.2, 1.95e-3, 51e-6, 5e-5, 2.0e-2, 1.2},  {55, 58.3, 0.90e-3, 310e-6, 14e-5, 2.0e-2, 1.7},
                                {59, 53.4, 0.52e-3, 160e-6, 40e-5, 2.0e-2, 1.2}, {64, 70.3, 0.38e-3, 130e-6, 40e-5, 2.4e-2, 1.5}};
@@ -62,7 +63,7 @@ struct LuteStringTension
     char material;
     int octave;
 };
-// Woodhouse & Lynch-Aird 2019 Tab. II: je Chor die leere Taste und die Saiten
+// Woodhouse & Lynch-Aird 2019 tab. II: per course the open key and the strings
 const std::vector<std::pair<int, std::vector<LuteStringTension>>>& lute()
 {
     static const std::vector<std::pair<int, std::vector<LuteStringTension>>> l = {
@@ -71,7 +72,7 @@ const std::vector<std::pair<int, std::vector<LuteStringTension>>>& lute()
         {62, {{0.52, 'N', 0}, {0.52, 'N', 0}}},   {67, {{0.475, 'N', 0}}}};
     return l;
 }
-// D'Addario EJ95A: 'u' umsponnen (Zug kg), 'n' Nylon (Durchmesser mm)
+// D'Addario EJ95A: 'u' wound (tension kg), 'n' nylon (diameter mm)
 const std::vector<std::pair<int, std::vector<std::pair<char, double>>>>& oud()
 {
     static const std::vector<std::pair<int, std::vector<std::pair<char, double>>>> o = {
@@ -80,7 +81,7 @@ const std::vector<std::pair<int, std::vector<std::pair<char, double>>>>& oud()
     return o;
 }
 
-/// Im Einklang zwei Saiten: die erste um die halbe Verstimmung kuerzer, die zweite laenger (Pruefstand `chor_instrument`).
+/// Two strings in unison: the first one shorter by half the detune, the second one longer (test bench `chor_instrument`).
 void detune(StringCourse& c, double cent)
 {
     if (c.strings.size() != 2 || c.strings[0].octave != c.strings[1].octave || !(c.strings[0].values == c.strings[1].values)) return;
@@ -152,14 +153,14 @@ std::optional<KeyString> harpString(int key)
             t.values.tension = 4 * L * L * hz * hz * m;
             t.values.mass = m;
             t.values.bendingStiffness = 200e9 * kPi * std::pow(core, 4) / 64;
-            // HM2 a (S229): angepasst an VCSL- und TU-Harfe unter der Grenze aus Le Carrou u. a. 2009 Tab. II
+            // HM2 a (S229): fitted to the VCSL and TU harps below the limit from Le Carrou et al. 2009 tab. II
             t.values.lossInner = 2.5e-5;
             t.values.lossBending = 1.2e-2;
             t.values.lossAir = 0.2;
         }
-        t.values = tunedByTension(t.values, L, hzOf(open[i]));  // EK1 a: Bells ganze Hertz sind gerundet
+        t.values = tunedByTension(t.values, L, hzOf(open[i]));  // EK1 a: Bell's whole hertz values are rounded
         t.length = L * std::exp2(-offset / 12.0);
-        t.pluckPoint = 0.36 * t.length;  // Chadefaux u. a. 2012 (wie der Pruefstand)
+        t.pluckPoint = 0.36 * t.length;  // Chadefaux et al. 2012 (like the test bench)
         t.bridgeKey = key;
         return t;
     }
@@ -172,7 +173,7 @@ KeyString harpsichordString(int key)
     while (j + 2 < 11 && kTaskin[j + 1][0] <= key) ++j;
     const double t = (key - kTaskin[j][0]) / (kTaskin[j + 1][0] - kTaskin[j][0]);
     const double L = std::exp((1 - t) * std::log(kTaskin[j][1]) + t * std::log(kTaskin[j + 1][1])) / 1000.0;
-    const double pluck = std::exp((1 - t) * std::log(kTaskin[j][2]) + t * std::log(kTaskin[j + 1][2])) / 1000.0;  // ab Sattel
+    const double pluck = std::exp((1 - t) * std::log(kTaskin[j][2]) + t * std::log(kTaskin[j + 1][2])) / 1000.0;  // from the nut
     std::size_t k = 0;
     while (k + 1 < 13 && key > kTaskinWire[k][0]) ++k;
     const double d = kTaskinWire[k][1] / 1000.0, rho = kTaskinWire[k][2], e = kTaskinWire[k][3];
@@ -234,7 +235,7 @@ StringSet guitarStringSet()
         cs.values.lossInner = g[4];
         cs.values.lossBending = g[5];
         cs.values.lossAir = g[6];
-        cs.values = tunedByTension(cs.values, s.scaleLength, hzOf(c.openNote));  // EK1 a: T und m der Quelle sind gerundet
+        cs.values = tunedByTension(cs.values, s.scaleLength, hzOf(c.openNote));  // EK1 a: T and m of the source are rounded
         c.strings.push_back(cs);
         c.bridgeKey = c.openNote;
         s.courses.push_back(c);
@@ -246,7 +247,7 @@ StringSet guitar6DStringSet()
 {
     StringSet s = guitarStringSet();
     StringCourse& sixth = s.courses.front();
-    sixth.openNote = 38;  // D2 statt E2; der Stegpunkt bleibt der der E-Saite (GS-4-2 a)
+    sixth.openNote = 38;  // D2 instead of E2; the bridge point stays that of the E string (GS-4-2 a)
     for (CourseString& cs : sixth.strings) cs.values = tunedByTension(cs.values, s.scaleLength, hzOf(sixth.openNote));  // EK1 a: 71,6 → 56,8 N
     return s;
 }
@@ -276,10 +277,10 @@ StringSet oudStringSet()
 {
     StringSet s;
     s.scaleLength = 0.60;
-    // GS7-3-1 a (S260): bis an die Rosette, die Grenze der Virtuosen (Shaheen; Rosette 16,4 Halbtoene nach Downing,
-    // gerechnet; Bericht 49) — vorher 12 ohne Quelle
+    // GS7-3-1 a (S260): up to the rosette, the limit of the virtuosos (Shaheen; rosette 16.4 semitones after Downing,
+    // computed; report 49) — previously 12 without a source
     s.frets = 16;
-    s.fretless = true;  // GZ1-1 a: die Oud ist bundlos
+    s.fretless = true;  // GZ1-1 a: the oud is fretless
     for (const auto& [empty, tensions] : oud())
     {
         StringCourse c;
@@ -295,4 +296,4 @@ StringSet oudStringSet()
     return s;
 }
 
-}  // namespace lumi::kern::zupf
+}  // namespace lumi::core_models::pluck

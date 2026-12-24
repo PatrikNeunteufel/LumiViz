@@ -1,24 +1,24 @@
 /**
- * @file Membran.hpp
- * @brief InstrumentModels, gemeinsam: die Moden kreisrunder Felle mit Luftlast und Kessel — vorab gerechnet (Klasse 5,
- *        IC `klassen/Klasse 5 - Membran/modell-entwurf.md` §2 Punkte 1–2)
+ * @file Membrane.hpp
+ * @brief InstrumentModels, common: the modes of circular membranes with air load and kettle — computed in advance (class 5,
+ *        IC `klassen/Klasse 5 - Membran/modell-entwurf.md` §2 items 1–2)
  *
- * Uebernommen aus IC `rechnung/gemeinsam/Membran.hpp`/`.cpp` (`bb7e6d6`) wortgleich bis auf Namensraum und Kopf; den
- * symmetrischen Eigenloeser `zerlegeSymmetrisch` nimmt die Membran aus dem Core (`InstrumentCore/Eigenzerlegung.hpp`,
- * ME2 a) statt aus dem Balken (Instrumente_IC_Konzept.md 34h-1, Uebernahme-Journal).
+ * Taken from IC `rechnung/gemeinsam/Membrane.hpp`/`.cpp` (`bb7e6d6`) verbatim except for namespace and header; the membrane
+ * takes the symmetric eigensolver `decomposeSymmetric` from the core (`InstrumentCore/EigenDecomposition.hpp`,
+ * ME2 a) instead of from the beam (Instrumente_IC_Konzept.md 34h-1, port journal).
  *
- * **Verfahren** (Galerkin, eigene Herleitung): je Ordnung m (Knotendurchmesser) die idealen Moden J_m(j_mn·r/a) als
- * Basis; die Steife T·∫∇φ·∇φ, die Masse ∫σ(r)·φφ (auch ungleich, Tabla); dazu die **Luftlast** einer Seite als
- * Rayleigh-Integral im Wellenzahlraum (das Fell in einer Schallwand — Naeherung): M_luft[n,n′] = A_m·∫ ρ/√(κ² − k₀²)·
- * W_n(κ)·W_n′(κ)·κ dκ fuer κ > k₀ und der Widerstand der Abstrahlung R[n,n′] = A_m·∫ ρω/√(k₀² − κ²)·W_n·W_n′·κ dκ fuer
- * κ < k₀, mit W_n die Hankel-Transformierte der Basis, A_m = 2π (m = 0) bzw. π; frequenzabhaengig, je Mode bis zur
- * Ruhe iteriert (wie Christian et al. 1984 und Packer 1993 Gl. 4.36 — nur Bericht). Der **Kessel** als Luftfeder auf
- * den Moden m = 0: K = ρc²/V·g_i·g_j mit g = ∫φ dA; zwei Felle (Tom, Snare) ueber dasselbe Volumen gekoppelt. Die
- * innere Luftmasse ist nicht gebaut (offen).
+ * **Method** (Galerkin, own derivation): per order m (nodal diameters) the ideal modes J_m(j_mn·r/a) as
+ * basis; the stiffness T·∫∇φ·∇φ, the mass ∫σ(r)·φφ (also non-uniform, tabla); plus the **air load** of one side as a
+ * Rayleigh integral in wavenumber space (the membrane in a baffle — approximation): M_air[n,n′] = A_m·∫ ρ/√(κ² − k₀²)·
+ * W_n(κ)·W_n′(κ)·κ dκ for κ > k₀ and the radiation resistance R[n,n′] = A_m·∫ ρω/√(k₀² − κ²)·W_n·W_n′·κ dκ for
+ * κ < k₀, with W_n the Hankel transform of the basis, A_m = 2π (m = 0) or π; frequency-dependent, iterated per mode
+ * until it settles (like Christian et al. 1984 and Packer 1993 Eq. 4.36 — report only). The **kettle** as an air spring on
+ * the modes m = 0: K = ρc²/V·g_i·g_j with g = ∫φ dA; two membranes (tom, snare) coupled through the same volume. The
+ * inner air mass is not built (open).
  *
- * **Daempfung** je Mode: σ = (d₁ + d₃·k²)/(2σ_F) (Avanzini & Marogna 2010 — nur Bericht) plus die Abstrahlung R/(2M).
+ * **Damping** per mode: σ = (d₁ + d₃·k²)/(2σ_F) (Avanzini & Marogna 2010 — report only) plus the radiation R/(2M).
  *
- * Reines C++ ohne Qt.
+ * Pure C++ without Qt.
  */
 #pragma once
 
@@ -28,52 +28,52 @@
 namespace lumi::core_models
 {
 
-/// Ein Fell.
+/// A membrane.
 struct Fell
 {
     double radiusM = 0.32;
     double tensionNm = 5360.0;   ///< T in N/m
-    double densityKgM2 = 0.262;    ///< σ der Flaeche (ohne Belag)
-    /// Belag (Tabla: syahi): Dichte relativ zum Fell ueber r/a; leer = gleichmaessig
+    double densityKgM2 = 0.262;    ///< σ of the area (without padding)
+    /// Padding (tabla: syahi): density relative to the membrane over r/a; empty = uniform
     std::function<double(double)> padding;
-    double d1 = 1.25;             ///< kg/(m²·s) (Avanzini & Marogna, nur Bericht)
+    double d1 = 1.25;             ///< kg/(m²·s) (Avanzini & Marogna, report only)
     double d3 = 5e-4;             ///< kg/s (dto.)
-    bool radiation = true;      ///< eine Seite strahlt in den Raum (Luftlast); falsch: ohne Luft
-    /// Anteil der Luftmasse auf der Innenseite (Kessel, Trommel) gegen die eines Halbraums: 0 = ohne, 1 = wie aussen
-    /// (Naeherung — der Kessel ist kein Halbraum; offen)
+    bool radiation = true;      ///< one side radiates into the room (air load); false: without air
+    /// Share of the air mass on the inner side (kettle, drum) relative to that of a half-space: 0 = without, 1 = as outside
+    /// (approximation — the kettle is not a half-space; open)
     double innerAir = 0.0;
 };
 
-/// Eine gerechnete Mode eines Fells (bzw. eines gekoppelten Paars, dann `fell` = 0/1 des groessten Anteils).
+/// A computed mode of a membrane (or of a coupled pair, then `fell` = 0/1 of the largest share).
 struct FellMode
 {
-    int m = 0;            ///< Knotendurchmesser
-    int n = 1;            ///< Ordnung in r (1 = keine Knotenkreise)
+    int m = 0;            ///< Nodal diameters
+    int n = 1;            ///< Order in r (1 = no nodal circles)
     double hz = 0.0;
     double t60S = 1.0;
-    double massKg = 1.0; ///< modale Masse (Form an der Stelle des groessten Betrags auf 1 — siehe `form`)
-    /// Die Form ueber r/a je Fell: Koeffizienten in der Basis J_m(j_mk·r/a) (Fell 0, dann Fell 1)
+    double massKg = 1.0; ///< modal mass (shape at the position of the largest magnitude set to 1 — see `form`)
+    /// The shape over r/a per membrane: coefficients in the basis J_m(j_mk·r/a) (membrane 0, then membrane 1)
     std::vector<double> coefficients;
-    std::vector<double> zeros;  ///< j_mk der Basis (fuer `formAn`)
+    std::vector<double> zeros;  ///< j_mk of the basis (for `formAn`)
     int membranes = 1;
-    /// Die Fernfeld-Staerke unter 45° (Hankel-Transformierte bei k₀·sin 45°, mal (−i)^m — als Betrag mit Vorzeichen)
+    /// The far-field strength at 45° (Hankel transform at k₀·sin 45°, times (−i)^m — as a signed magnitude)
     double radiation = 0.0;
 };
 
 struct Kettle
 {
-    double volumeM3 = 0.0;  ///< 0 = ohne (offen oder ohne Kessel)
+    double volumeM3 = 0.0;  ///< 0 = without (open or without kettle)
 };
 
-/// Die Moden bis `bisHz` (die Luftlast bis `luftBisHz`, darueber ohne Luftmasse); je m so viele Funktionen in r, wie
-/// ideale Moden unter 1,3·`bisHz` liegen, + 2, hoechstens `basis`. Ein Fell oder zwei ueber den Kessel gekoppelte.
+/// The modes up to `toHz` (the air load up to `airToHz`, above without air mass); per m as many functions in r as
+/// ideal modes lie below 1.3·`toHz`, + 2, at most `basis`. One membrane, or two coupled through the kettle.
 [[nodiscard]] std::vector<FellMode> membraneModes(const std::vector<Fell>& membranes, const Kettle& kettle, double toHz, double airToHz = 1000.0,
                                               int basis = 30);
 
-/// Die Auslenkung der Mode an r/a (Winkel 0) auf Fell `fell`.
+/// The displacement of the mode at r/a (angle 0) on membrane `fell`.
 [[nodiscard]] double formAn(const FellMode& mode, double rRel, int fell = 0);
 
-/// Die k-te Nullstelle (k ≥ 1) von J_m.
+/// The k-th zero (k ≥ 1) of J_m.
 [[nodiscard]] double besselNull(int m, int k);
 
-}  // namespace lumi::kern
+}  // namespace lumi::core_models

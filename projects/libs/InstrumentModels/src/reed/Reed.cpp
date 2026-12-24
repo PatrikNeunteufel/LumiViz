@@ -1,7 +1,7 @@
 /**
- * @file Zunge.cpp
- * @brief InstrumentModels, Klasse 10: der Ton einer durchschlagenden Zunge (Herleitung und Herkunft im Kopf von
- *        `Zunge.hpp`)
+ * @file Reed.cpp
+ * @brief InstrumentModels, family 10: the tone of a free reed (derivation and origin in the header of
+ *        `Reed.hpp`)
  */
 #include "InstrumentModels/reed/Reed.hpp"
 
@@ -29,7 +29,7 @@ double an(const Curve& k, int note)
     return valueAtNote(k, note, Scale::Logarithmic);
 }
 
-/// Eine Spur vorwaerts lesen, Frame fuer Frame — dieselben Werte wie `spurWert`, ohne jedes Mal zu suchen.
+/// Read a lane forward, frame by frame — the same values as `laneValue`, without searching every time.
 class LaneReader
 {
 public:
@@ -58,7 +58,7 @@ ReedAtKey reedAt(const ReedPerformance& s, int reedNote)
     ReedAtKey z;
     z.length = an(s.lengthM, reedNote);
     z.width = an(s.widthM, reedNote);
-    // die Masse aus der Masse je wirksamer Flaeche (die Reihenfolge wie im Pruefstand S190)
+    // the mass from the mass per effective area (the order as on the test bench S190)
     z.mass = an(s.arealMass, reedNote) * 0.5 * z.length * z.width;
     z.zeta = an(s.zeta, reedNote);
     z.rest = an(s.restM, reedNote);
@@ -113,7 +113,7 @@ double openingFor(const KeyBend& b, double cent)
     if (!b.isBending || cent >= 0.0) return 1.0;
     const double target = std::max(cent, b.cent.back());
     if (target >= 0.0) return 1.0;
-    // vom offenen Ventil zur Grenze: das erste Stueck, das den Bend erreicht
+    // from the open valve to the limit: the first piece that reaches the bend
     double fPrevious = b.opening.front(), cPrevious = b.cent.front();
     for (std::size_t k = 1; k < b.opening.size(); ++k)
     {
@@ -161,10 +161,10 @@ void computeOneReed(const ReedPerformance& s, double f0, int reedNote, const Ree
     const double length = z.length, mass = z.mass;
     const double w0 = 2.0 * kPi * f0;
     const double stiffness = mass * w0 * w0, damping = 2.0 * z.zeta * mass * w0;
-    const double sr = 0.5 * length * z.width;  // wirksame Flaeche fuer die Kraft (offen)
+    const double sr = 0.5 * length * z.width;  // effective area for the force (open)
     double p0 = a.pressurePa > 0.0 ? a.pressurePa : windAt(s, a.expression);
-    // das Ventil: der Bend schliesst es (Adachi: kleinere Oeffnung → tiefer); was die Physik nicht hergibt, faellt weg
-    // (F-2 a: das Modell kappt)
+    // the valve: the bend closes it (Adachi: smaller opening → lower); whatever the physics does not yield is dropped
+    // (F-2 a: the model truncates)
     double valve = z.valve * (a.valveFactor > 0.0 ? std::min(1.0, a.valveFactor) : 1.0);
     const double inertia = kRho * z.channelLength / z.channelArea;
     const double kChamber = kRho * kC * kC / z.reedChamber;
@@ -173,7 +173,7 @@ void computeOneReed(const ReedPerformance& s, double f0, int reedNote, const Ree
     double yMax = 0.0;
     std::vector<double> sum(static_cast<std::size_t>(frames), 0.0);
     std::vector<double>* lane = measurement != nullptr ? measurement->displacement : nullptr;
-    // 34j-7 (ZV3 a): die Verlaeufe, je Ausgangswert gelesen (die vier Schritte dazwischen halten ihn)
+    // 34j-7 (ZV3 a): the contours, read per output value (the four steps in between hold it)
     const bool expressionRunning = a.pressurePa <= 0.0 && !a.expressionContour.points.empty();
     const bool pitchRunning = a.valveFactor <= 0.0 && !a.pitchContour.points.empty();
     const bool vibratoRunning = !a.vibratoContour.points.empty();
@@ -199,7 +199,7 @@ void computeOneReed(const ReedPerformance& s, double f0, int reedNote, const Ree
                     laneChangeS = t;
                 }
         }
-        // der Wind: Anstieg 20 ms, Absetzen 30 ms (offen), Vibrato, Balgwechsel (Einbruch 60 ms, offen)
+        // the wind: rise 20 ms, release 30 ms (open), vibrato, bellows change (dip 60 ms, open)
         double env = std::min(1.0, t / 0.02);
         if (n >= hold) env *= std::max(0.0, 1.0 - (t - a.holdS) / 0.03);
         if (a.bellowsChangeS >= 0.0 && t >= a.bellowsChangeS && t < a.bellowsChangeS + 0.06)
@@ -207,22 +207,23 @@ void computeOneReed(const ReedPerformance& s, double f0, int reedNote, const Ree
         if (laneChangeS >= 0.0 && t < laneChangeS + 0.06) env *= 0.2 + 0.8 * std::abs(std::cos(kPi * (t - laneChangeS) / 0.06));
         phaseV += 2.0 * kPi * a.vibratoHz * dt;
         const double p = p0 * env * (1.0 + 0.002 * vibratoCent * std::sin(phaseV));
-        // das Ventil (Bernoulli): Fluss aus dem Balg in die Kanzelle
+        // the valve (Bernoulli): flow from the bellows into the reed chamber
         const double dpv = p - p1;
         const double uIn = valve * std::sqrt(2.0 * std::abs(dpv) / kRho) * (dpv >= 0.0 ? 1.0 : -1.0);
-        // der Schlitz: Durchflussflaeche und traege Stroemung
+        // the slot: flow area and inertial flow
         const double su = z.width * std::sqrt((y + z.rest) * (y + z.rest) + z.gap * z.gap);
-        // der Druck an der Zunge (hinter dem traegen Kanal): der Strahl durch den Schlitz, p₂ = ½ρ(U/S_u)²; U geschlossen
-        // geloest (implizit): T·(U′ − U)/Δt = p₁ − c·U′|U′| mit c = ½ρ/S_u² — sonst wurde es bei kleiner Traegheit instabil
+        // the pressure at the reed (behind the inertial channel): the jet through the slot, p₂ = ½ρ(U/S_u)²; U solved
+        // in closed
+        // form (implicit): T·(U′ − U)/Δt = p₁ − c·U′|U′| with c = ½ρ/S_u² — otherwise it became unstable with small inertance
         const double c = 0.5 * kRho / (su * su);
         const double rhs = u + dt * p1 / inertia, g = dt * c / inertia;
         u = rhs >= 0.0 ? (-1.0 + std::sqrt(1.0 + 4.0 * g * rhs)) / (2.0 * g) : (1.0 - std::sqrt(1.0 - 4.0 * g * rhs)) / (2.0 * g);
         const double p2 = c * u * std::abs(u);
-        // die Kanzelle: Masse erhalten; schlaegt die Zunge nach aussen durch (v < 0), waechst das Volumen der Kanzelle
-        // um S_r·|v| und ihr Druck faellt (mit dem anderen Vorzeichen stieg die Tonhoehe beim Schliessen des Ventils —
-        // Befund IC Session 4; Adachi: die wirksame Steife sinkt)
+        // the reed chamber: mass conserved; when the reed swings through outward (v < 0), the volume of the chamber grows
+        // by S_r·|v| and its pressure falls (with the other sign the pitch rose when the valve closed —
+        // finding IC session 4; Adachi: the effective stiffness drops)
         p1 += dt * kChamber * (uIn - u + sr * v);
-        // die Zunge (symplektisch): y zum Schlitz hin negativ — p₂ drueckt sie hinein
+        // the reed (symplectic): y negative towards the slot — p₂ pushes it in
         const double force = -sr * p2 - stiffness * y - damping * v;
         v += dt * force / mass;
         y += dt * v;
@@ -243,7 +244,7 @@ ReedOfCourse reedOfCourse(const ReedPerformance& s, const Course& c, int note)
 {
     const double n = std::clamp(note + c.semitones, s.noteMin - 24, s.noteMax + 24);
     const double target = hzOf(n) + c.beatingA4Hz * std::sqrt(hzOf(n) / 440.0);
-    // f₀ aus der Stimmung der Note, um die Schwebung verschoben (offen: f₀ ∝ Spielfrequenz in der Naehe)
+    // f₀ from the tuning of the note, shifted by the beating (open: f₀ ∝ playing frequency nearby)
     const int n0 = std::clamp(static_cast<int>(n), s.noteMin, s.noteMax);
     const double ratio = s.naturalFrequencyPerNote.points.empty() ? 1.02 : valueAtNote(s.naturalFrequencyPerNote, n0, Scale::Logarithmic) / hzOf(n0);
     return ReedOfCourse{target * ratio, target, n0};
@@ -256,7 +257,7 @@ void computeReedTone(const ReedPerformance& s, const ReedStroke& a, std::vector<
     const bool bass = s.bassAb > 0 && a.note < s.bassAb;
     const std::vector<Course>& courses = bass ? s.bassCourses : s.courses;
     std::vector<double> sum(static_cast<std::size_t>(frames), 0.0), tone;
-    // das Ventil der Taste oeffnet fuer alle ihre Zungen gleich: der Bend aus der Kurve der gespielten Note (ZV9 a)
+    // the valve of the key opens equally for all its reeds: the bend from the curve of the played note (ZV9 a)
     ReedStroke b = a;
     if (b.valveFactor <= 0.0 && a.pitchContour.points.empty()) b.valveFactor = valveForCent(s, a.note, a.pitchCent);
     bool first = true;
@@ -267,7 +268,7 @@ void computeReedTone(const ReedPerformance& s, const ReedStroke& a, std::vector<
         first = false;
         for (std::size_t i = 0; i < sum.size(); ++i) sum[i] += c.level * tone[i];
     }
-    // Gehaeuse (Harmonium, Cassotto): ein Tiefpass erster Ordnung (offen — DAFx23: 10 Biquads, Werte nicht da)
+    // casing (harmonium, cassotto): a first-order low-pass (open — DAFx23: 10 biquads, values not available)
     if (s.housingLowPassHz > 0.0)
     {
         const double k = 1.0 - std::exp(-2.0 * kPi * s.housingLowPassHz / a.rate);
@@ -278,7 +279,7 @@ void computeReedTone(const ReedPerformance& s, const ReedStroke& a, std::vector<
     LaneReader levelReader(a.levelContour);
     for (std::int64_t i = 0; i < frames; ++i)
     {
-        // BD3 a: 1 ausser unter der Dynamik; XB1 a (S296): mit laufender Expression ueber die Zeit
+        // BD3 a: 1 except below the dynamics; XB1 a (S296): over time with a running expression
         const double level = a.levelContour.points.empty() ? a.level : levelReader.at(i);
         double w = sum[static_cast<std::size_t>(i)] / s.outputReference * level;
         const std::int64_t rest = frames - 1 - i;
@@ -287,4 +288,4 @@ void computeReedTone(const ReedPerformance& s, const ReedStroke& a, std::vector<
     }
 }
 
-}  // namespace lumi::kern::zunge
+}  // namespace lumi::core_models::reed

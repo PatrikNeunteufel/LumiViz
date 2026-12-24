@@ -1,37 +1,37 @@
 /**
- * @file Rohr.hpp
- * @brief Gemeinsam: der Rohr-Kern fuer die Klassen 7, 8, 9 und den Resonator der Klasse 4 — Eingangsimpedanz aus
- *        einer Bohrung (Uebertragungsmatrizen mit Wandverlusten, Abstrahlung am offenen Ende), Moden der
- *        Eingangsimpedanz je Griff, Kopplung an einen Anreger im Zeitbereich (FRAGEN_KONSOLIDIERT T5 a, Entscheid
+ * @file Tube.hpp
+ * @brief Common: the tube core for classes 7, 8, 9 and the resonator of class 4 — input impedance from
+ *        a bore (transfer matrices with wall losses, radiation at the open end), modes of the
+ *        input impedance per fingering, coupling to an exciter in the time domain (FRAGEN_KONSOLIDIERT T5 a, decision
  *        Patrik 2026-10-29; `gemeinsam/rohr.md` §3)
  *
- * **Bohrung → Impedanz** (`gemeinsam/rohr.md` §3 Punkt 1): je Abschnitt ein Kegelstumpf (Zylinder als Sonderfall);
- * die Matrix eines Kegels in Kugelwellen nach Benade/Fletcher & Rossing (Lehrbuch, Gl. aus dem Gedaechtnis —
- * **offen**: nicht an einer Quelle im Repo nachgelesen; geprueft an den geschlossenen Faellen Zylinder offen/geschlossen
- * und Kegel), die Wandverluste als komplexe Wellenzahl
- * Γ = (iω/c)·[1 + (1 − i)/(√2·r_v)·(1 + (γ − 1)/√Pr)], r_v = a·√(ωρ/η) (Naeherung erster Ordnung fuer grosse r_v,
- * Keefe 1984 / Chaigne & Kergomard 2016 — **nur aus dem Gedaechtnis, offen**), beim Kegel mit dem mittleren Radius;
- * am offenen Ende die Abstrahlung ohne Flansch nach Levine–Schwinger in der Naeherung kleiner ka:
- * Z_r = Z_c·[(ka)²/4 + i·0,6133·ka] (offen wie oben; gueltig ka < 1 — darueber steht der Wert in `gueltigBisHz`).
+ * **Bore → impedance** (`gemeinsam/rohr.md` §3 item 1): per section a truncated cone (cylinder as a special case);
+ * the matrix of a cone in spherical waves after Benade/Fletcher & Rossing (textbook, equation from memory —
+ * **open**: not checked against a source in the repo; verified on the closed cases cylinder open/closed
+ * and cone), the wall losses as a complex wavenumber
+ * Γ = (iω/c)·[1 + (1 − i)/(√2·r_v)·(1 + (γ − 1)/√Pr)], r_v = a·√(ωρ/η) (first-order approximation for large r_v,
+ * Keefe 1984 / Chaigne & Kergomard 2016 — **from memory only, open**), for the cone with the mean radius;
+ * at the open end the unflanged radiation after Levine–Schwinger in the small-ka approximation:
+ * Z_r = Z_c·[(ka)²/4 + i·0.6133·ka] (open as above; valid for ka < 1 — `gueltigBisHz` holds that limit).
  *
- * **Impedanz → Moden** (F-R1 a: „Moden der Eingangsimpedanz je Griff“): je Spitze von |Z| (Rohrblatt, Lippe:
- * geschlossener Eingang) bzw. von |Y| (Strahl: offener Eingang) eine Resonanz zweiter Ordnung
- * Z_n(s) = C_n·s / (s² + (ω_n/Q_n)·s + ω_n²), ω_n und Q_n aus der Spitze und ihrer Halbwertsbreite, C_n = Z_n,max·ω_n/Q_n.
+ * **Impedance → modes** (F-R1 a: "modes of the input impedance per fingering"): per peak of |Z| (reed, lip:
+ * closed input) or of |Y| (jet: open input) a second-order resonance
+ * Z_n(s) = C_n·s / (s² + (ω_n/Q_n)·s + ω_n²), ω_n and Q_n from the peak and its half-power width, C_n = Z_n,max·ω_n/Q_n.
  *
- * **Kopplung im Zeitbereich** (F-R6 a: „Kopplung über Wanderwellen an den Anreger … wie bei Maestre 2018“):
- * je Mode ein komplexer Zustand mit Impulsinvarianz; der Druck am Eingang ist p[n] = p_vorher[n] + D·u[n] — der Teil
- * aus der Vergangenheit und der Durchgriff D = ½·Σ C_n·Δt des laufenden Flusses (die Impulsantwort springt bei t = 0
- * auf Σ C_n; der Sprung zaehlt abgetastet zur Haelfte, sonst liegt der Kern zwischen den Spitzen rund 10 % zu hoch). Der Anreger loest damit seine
- * Gleichung u = F(p) im selben Takt (ohne Verzoegerung um einen Takt), danach traegt `nachher(u)` den Fluss ein.
- * **Abweichung vom Entwurf (begruendet):** Maestre 2018 koppelt ueber die Reflexion (Wanderwellen) statt ueber die
- * Impedanz; beides beschreibt dasselbe lineare Rohr, und die Form mit Durchgriff loest die verzoegerungsfreie
- * Schleife genauso (der Anreger sieht p⁻ bzw. p_vorher als bekannt). Die Waveguide-Stuecke (Zug, Schmettern,
- * Vokaltrakt, Strahl) haengen in den Klassen 7–9 an diesem Kern (`schritt` mit veraenderlicher Verzoegerung).
+ * **Coupling in the time domain** (F-R6 a: "coupling to the exciter via traveling waves … as in Maestre 2018"):
+ * per mode one complex state with impulse invariance; the pressure at the input is p[n] = p_before[n] + D·u[n] — the part
+ * from the past and the pass-through D = ½·Σ C_n·Δt of the current flow (the impulse response jumps at t = 0
+ * to Σ C_n; the sampled jump counts half, otherwise the core lies about 10 % too high between the peaks). The exciter
+ * thus solves its equation u = F(p) within the same sample (without a delay of one sample), then `after(u)` enters the
+ * flow. **Deviation from the design (with reason):** Maestre 2018 couples via the reflection (traveling waves) instead
+ * of via the impedance; both describe the same linear tube, and the form with pass-through solves the delay-free
+ * loop just as well (the exciter sees p⁻ or p_before as known). The waveguide pieces (slide, brassiness,
+ * vocal tract, jet) attach to this core in classes 7–9 (`step` with variable delay).
  *
- * Uebernommen aus IC `rechnung/gemeinsam/` (Vorlage unter `harvest/`), die Rechnung wortgleich; geaendert
- * (Instrumente_IC_Konzept.md 34m-2, Uebernahme-Journal J92): Namensraum und Includes.
+ * Taken from IC `rechnung/gemeinsam/` (original under `harvest/`), the calculation verbatim; changed
+ * (Instrumente_IC_Konzept.md 34m-2, port journal J92): namespace and includes.
  *
- * Reines C++ ohne Qt, deterministisch.
+ * Pure C++ without Qt, deterministic.
  */
 #pragma once
 
@@ -44,8 +44,8 @@
 namespace lumi::core_models
 {
 
-/// Die Luft (20 °C, Meereshoehe) — Lehrbuchwerte, Belegkraft „Rechnung“: ρ = 1,2041 kg/m³, c = 343,2 m/s,
-/// η = 1,8205·10⁻⁵ Pa·s, γ = 1,4, Pr = 0,71 (offen: aus dem Gedaechtnis).
+/// The air (20 °C, sea level) — textbook values, evidence level "calculation": ρ = 1.2041 kg/m³, c = 343.2 m/s,
+/// η = 1.8205·10⁻⁵ Pa·s, γ = 1.4, Pr = 0.71 (open: from memory).
 struct Air
 {
     double density = 1.2041;
@@ -55,13 +55,13 @@ struct Air
     double prandtl = 0.71;
 };
 
-/// Trockene Luft bei `celsius` nach Benade / Keefe (Harrison-Harsley 2018 Tab. 2.4; mit ΔT = T − 26,85 °C:
-/// c = 347,23·(1 + 0,00166·ΔT) m/s, ρ = 1,1769·(1 − 0,00335·ΔT) kg/m³, η = 1,846·10⁻⁵·(1 + 0,0025·ΔT) Pa·s,
-/// √Pr = 0,8410·(1 − 0,0002·ΔT), γ = 1,4017·(1 − 0,00002·ΔT); gueltig um ±10 K). 34m-10g-2a (LF1 a, S287): die Luft in
-/// der gespielten Bohrung ist `luftBei(26.85)`; die Vorgabe `Luft{}` (20 °C, Lehrbuchwerte) bleibt, wie sie ist.
+/// Dry air at `celsius` after Benade / Keefe (Harrison-Harsley 2018 Tab. 2.4; with ΔT = T − 26.85 °C:
+/// c = 347.23·(1 + 0.00166·ΔT) m/s, ρ = 1.1769·(1 − 0.00335·ΔT) kg/m³, η = 1.846·10⁻⁵·(1 + 0.0025·ΔT) Pa·s,
+/// √Pr = 0.8410·(1 − 0.0002·ΔT), γ = 1.4017·(1 − 0.00002·ΔT); valid within ±10 K). 34m-10g-2a (LF1 a, S287): the air in
+/// the played bore is `airAt(26.85)`; the default `Air{}` (20 °C, textbook values) stays as it is.
 [[nodiscard]] Air airAt(double celsius);
 
-/// Ein Abschnitt der Bohrung: Laenge und Radius am Anfang und am Ende (Kegelstumpf; gleich = Zylinder).
+/// A section of the bore: length and radius at the start and at the end (truncated cone; equal = cylinder).
 struct Section
 {
     double lengthM = 0.1;
@@ -71,100 +71,101 @@ struct Section
 
 enum class Termination
 {
-    Open,        ///< Abstrahlung ohne Flansch, Naeherung kleiner ka (Levine–Schwinger, siehe Kopf)
-    Closed,  ///< starr (Resonator der Stabspiele am Boden)
-    Ideal,        ///< Druck 0 (ohne Abstrahlung, fuer analytische Tests)
-    /// Abstrahlung ohne Flansch ueber den ganzen Bereich (34m-7a, LR20 a): R = −|R|·e^(−2ik·l) mit den rationalen
-    /// Naeherungen von |R| und l/a nach Silva, Guillemain, Kergomard, Mallaroni & Norris 2009 (J. Sound Vib. 322,
-    /// Tab. 1; an der Quelle nachgelesen S253), x = (ka)²:
-    /// |R| = (1 + 0,800·x) / (1 + 1,300·x + 0,266·x² + 0,0263·x³),
-    /// l/a = 0,6133·(1 + 0,0599·x) / (1 + 0,238·x − 0,0153·x² + 0,00150·x³); Z_L = Z_c·(1 + R)/(1 − R).
-    /// Fuer kleine ka gleich `Offen`, fuer grosse geht Z_L gegen Z_c (Herleitung S250 §9.7 Punkt 3).
+    Open,        ///< Unflanged radiation, small-ka approximation (Levine–Schwinger, see header)
+    Closed,  ///< rigid (resonator of the bar percussion instruments at the bottom)
+    Ideal,        ///< Pressure 0 (without radiation, for analytical tests)
+    /// Unflanged radiation over the whole range (34m-7a, LR20 a): R = −|R|·e^(−2ik·l) with the rational
+    /// approximations of |R| and l/a after Silva, Guillemain, Kergomard, Mallaroni & Norris 2009 (J. Sound Vib. 322,
+    /// Tab. 1; checked against the source in S253), x = (ka)²:
+    /// |R| = (1 + 0.800·x) / (1 + 1.300·x + 0.266·x² + 0.0263·x³),
+    /// l/a = 0.6133·(1 + 0.0599·x) / (1 + 0.238·x − 0.0153·x² + 0.00150·x³); Z_L = Z_c·(1 + R)/(1 − R).
+    /// Equal to `Open` for small ka, for large ka Z_L approaches Z_c (derivation S250 §9.7 item 3).
     Unflanged,
 };
 
-/// Eine Bohrung vom Eingang (Mundstueck) zum Ende.
+/// A bore from the input (mouthpiece) to the end.
 struct Bore
 {
     std::vector<Section> sections;
     Termination end = Termination::Open;
     bool losses = true;
-    /// Ein Daempfer am offenen Ende (Klasse 7, T3b a): ein Helmholtz-Resonator parallel zur Abstrahlung der
-    /// Restflaeche — Z_D = Z_c·(1/Q + i(ω/ω_D − ω_D/ω)); 0 Hz = ohne.
+    /// A mute at the open end (class 7, T3b a): a Helmholtz resonator parallel to the radiation of the
+    /// remaining area — Z_D = Z_c·(1/Q + i(ω/ω_D − ω_D/ω)); 0 Hz = without.
     double muteHz = 0.0;
     double muteQ = 5.0;
     double muteRemainder = 1.0;
-    /// Die Grenzfrequenz eines Gitters offener Tonloecher hinter dem Ende (Benade; Klasse 8 mit der wirksamen Laenge
-    /// je Griff): darunter reflektiert das Ende wie offen, darueber laeuft die Welle weiter — Z_L → Z_c mit dem
-    /// Gewicht x⁸/(1 + x⁸), x = f/f_c (die Form des Uebergangs ist offen; mit x⁴ daempfte der Widerstand schon die tiefen Moden); 0 Hz = ohne.
+    /// The cutoff frequency of a lattice of open tone holes behind the end (Benade; class 8 with the effective length
+    /// per fingering): below it the end reflects like an open one, above it the wave travels on — Z_L → Z_c with the
+    /// weight x⁸/(1 + x⁸), x = f/f_c (the shape of the transition is open; with x⁴ the resistance already damped the
+    /// low modes); 0 Hz = without.
     double latticeLimitHz = 0.0;
     std::string origin;
 };
 
-/// Die Gesamtlaenge.
+/// The total length.
 [[nodiscard]] double length(const Bore& b);
 
-/// Die Kettenmatrix [p_ein; U_ein] = [[a, b], [c, d]]·[p_aus; U_aus] der Abschnitte (ohne Abschluss) bei f.
+/// The chain matrix [p_in; U_in] = [[a, b], [c, d]]·[p_out; U_out] of the sections (without termination) at f.
 struct ChainMatrix
 {
     Complex a{1.0, 0.0}, b{0.0, 0.0}, c{0.0, 0.0}, d{1.0, 0.0};
 };
 [[nodiscard]] ChainMatrix chainMatrix(const Bore& b, double hz, const Air& air = {});
 
-/// Die Abschlussimpedanz am Ende (offen: Levine–Schwinger genaehert; unbeflanscht: Silva u. a. 2009; geschlossen:
-/// unendlich → 1e300; ideal: 0).
+/// The termination impedance at the end (open: Levine–Schwinger approximated; unflanged: Silva et al. 2009; closed:
+/// infinite → 1e300; ideal: 0).
 [[nodiscard]] Complex terminationImpedance(const Bore& b, double hz, const Air& air = {});
 
-/// Die Wellenzahl Γ eines Zylinders mit Radius r bei f (mit Wandverlusten, wenn `verluste`).
+/// The wavenumber Γ of a cylinder with radius r at f (with wall losses if `losses`).
 [[nodiscard]] Complex wavenumber(double radiusM, double hz, const Air& air = {}, bool losses = true);
 
-/// Die Eingangsimpedanz Z = p/U [Pa·s/m³] bei f.
+/// The input impedance Z = p/U [Pa·s/m³] at f.
 [[nodiscard]] Complex inputImpedance(const Bore& b, double hz, const Air& air = {});
 
-/// Die Wellenimpedanz ρc/S am Eingang.
+/// The wave impedance ρc/S at the input.
 [[nodiscard]] double waveImpedance(const Bore& b, const Air& air = {});
 
-/// Eine Mode der Impedanz.
+/// A mode of the impedance.
 struct ImpedanceMode
 {
     double hz = 0.0;
     double q = 10.0;
-    double peak = 0.0;  ///< |Z| bzw. |Y| an der Spitze
+    double peak = 0.0;  ///< |Z| or |Y| at the peak
 };
 
-/// Die Spitzen der Eingangsimpedanz (`admittanz` = falsch) bzw. -admittanz (wahr) bis `bisHz`, aus einem Raster
-/// mit `schrittHz` und Nachschaerfen (Goldener Schnitt auf 10⁻⁶ Hz), Q aus der Halbwertsbreite (−3 dB).
+/// The peaks of the input impedance (`admittance` = false) or input admittance (true) up to `toHz`, from a grid
+/// with `stepHz` and refinement (golden section to 10⁻⁶ Hz), Q from the half-power width (−3 dB).
 [[nodiscard]] std::vector<ImpedanceMode> impedanceModes(const Bore& b, double toHz, bool admittance = false,
                                                       double stepHz = 0.5, const Air& air = {});
 
-/// Der Durchgriff D = ½·Σ C_n / rate.
+/// The pass-through D = ½·Σ C_n / rate.
 [[nodiscard]] double passThroughFrom(const std::vector<ImpedanceMode>& modes, double rate);
 
-/// Dasselbe fuer eine beliebige Betragskurve (etwa die Impedanz mit einem Mundstueck parallel) von `vonHz` bis `bisHz`.
-/// `hoechstens` > 0: die Suche endet nach so vielen Moden.
+/// The same for an arbitrary magnitude curve (such as the impedance with a mouthpiece in parallel) from `fromHz` to `toHz`.
+/// `maximum` > 0: the search ends after that many modes.
 [[nodiscard]] std::vector<ImpedanceMode> modesFromMagnitude(const std::function<double(double)>& magnitude, double fromHz, double toHz,
                                                        double stepHz = 0.5, std::size_t maximum = 0);
 
-/// Der Rohr-Kern im Zeitbereich: Moden der Impedanz, p = p_vorher + D·u.
+/// The tube core in the time domain: modes of the impedance, p = p_before + D·u.
 class TubeCore
 {
 public:
     TubeCore() = default;
     TubeCore(const std::vector<ImpedanceMode>& modes, double rate);
 
-    /// Der Druck aus der Vergangenheit (ohne den Fluss dieses Takts).
+    /// The pressure from the past (without the flow of this sample).
     [[nodiscard]] double previous() const;
-    /// Der Durchgriff: so viel Druck je m³/s Fluss in diesem Takt.
+    /// The pass-through: this much pressure per m³/s of flow in this sample.
     [[nodiscard]] double passThrough() const { return m_passThrough; }
-    /// Den Fluss dieses Takts eintragen und einen Takt weiter.
+    /// Enter the flow of this sample and advance by one sample.
     void after(double flow);
-    /// Die Moden.
+    /// The modes.
     [[nodiscard]] std::size_t count() const { return m_pol.size(); }
-    /// Ein Ausgang aus den Moden mit komplexen Gewichten je Mode: Σ 2·Re(g_n·z_n) (etwa der abgestrahlte Druck, wenn
-    /// g_n das Verhaeltnis p_Abstrahlung/p_Eingang an der Mode ist).
+    /// An output from the modes with complex weights per mode: Σ 2·Re(g_n·z_n) (such as the radiated pressure, if
+    /// g_n is the ratio p_radiation/p_input at the mode).
     [[nodiscard]] double output(const std::vector<Complex>& weights) const;
-    /// Die Moden ueberblenden (Griffwechsel, Maestre 2018): die Zustaende bleiben, Pol und Gewicht gehen in
-    /// `schritte` Takten linear auf die neuen ueber. Gleiche Zahl der Moden noetig, sonst sofort.
+    /// Crossfade the modes (fingering change, Maestre 2018): the states stay, pole and weight move linearly to the new ones
+    /// in `steps` samples. Requires an equal number of modes, otherwise immediate.
     void fadeTo(const std::vector<ImpedanceMode>& modes, int steps);
 
 private:
@@ -172,7 +173,7 @@ private:
     double m_rate = 48000.0;
     std::vector<Complex> m_state;
     std::vector<Complex> m_pol;
-    std::vector<Complex> m_weight;  // C·r: so viel bringt u·Δt
+    std::vector<Complex> m_weight;  // C·r: what u·Δt contributes
     std::vector<Complex> m_targetPole;
     std::vector<Complex> m_targetWeight;
     std::vector<Complex> m_polStart;
@@ -182,8 +183,8 @@ private:
     double m_passThrough = 0.0;
 };
 
-/// Die geschlossenen Faelle (fuer Tests): ein verlustfreier Zylinder der Laenge L, am Ende ideal offen (p = 0),
-/// hat bei geschlossenem Eingang Spitzen von Z bei f_n = (2n − 1)·c/(4L); am Ende geschlossen bei f_n = n·c/(2L).
+/// The closed cases (for tests): a lossless cylinder of length L, ideally open at the end (p = 0),
+/// has, with a closed input, peaks of Z at f_n = (2n − 1)·c/(4L); closed at the end at f_n = n·c/(2L).
 [[nodiscard]] double cylinderPeakHz(double lengthM, int n, bool openEnd, const Air& air = {});
 
-}  // namespace lumi::kern
+}  // namespace lumi::core_models

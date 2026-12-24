@@ -1,10 +1,10 @@
 /**
- * @file Rohr.cpp
- * @brief Gemeinsam: Eingangsimpedanz einer Bohrung, ihre Moden, der Rohr-Kern im Zeitbereich
+ * @file Tube.cpp
+ * @brief Common: input impedance of a bore, its modes, the tube core in the time domain
  *
- * Kegelstuempfe werden als Treppe kurzer Zylinder gerechnet (Stufen hoechstens 1 mm, Radius in der Stufenmitte) —
- * das vermeidet die Kegelformel aus dem Gedaechtnis; die Stufe ist so fein, dass die Spitzen sich bei halber Stufe
- * um weniger als 10⁻³ verschieben (Test).
+ * Truncated cones are computed as a staircase of short cylinders (steps of at most 1 mm, radius at the middle of the
+ * step) — this avoids the cone formula from memory; the step is so fine that the peaks shift by less than 10⁻³
+ * when the step is halved (test).
  */
 #include "InstrumentModels/common/Tube.hpp"
 
@@ -25,7 +25,7 @@ struct Chain
     Complex a{1.0, 0.0}, b{0.0, 0.0}, c{0.0, 0.0}, d{1.0, 0.0};
 };
 
-/// Die Matrix eines Zylinders (Radius r, Laenge l) bei ω.
+/// The matrix of a cylinder (radius r, length l) at ω.
 Chain cylinder(double r, double l, double omega, const Air& air, bool losses)
 {
     const double area = std::numbers::pi * r * r;
@@ -52,8 +52,8 @@ Chain times(const Chain& x, const Chain& y)
 
 double passThroughFrom(const std::vector<ImpedanceMode>& modes, double rate)
 {
-    // die Impulsantwort springt bei t = 0 auf Σ C_n; abgetastet zaehlt der Sprung zur Haelfte (wie die Trapezregel)
-    // — sonst traefe der Kern Z(ω) zwischen den Spitzen um rund 10 % zu hoch (Test)
+    // the impulse response jumps to Σ C_n at t = 0; when sampled, half of the jump counts (as in the trapezoidal rule)
+    // — otherwise the core would come out about 10 % too high for Z(ω) between the peaks (test)
     double d = 0.0;
     for (const ImpedanceMode& m : modes) d += m.peak * 2.0 * std::numbers::pi * m.hz / m.q;
     return 0.5 * d / rate;
@@ -125,7 +125,7 @@ Complex terminationImpedance(const Bore& b, double hz, const Air& air)
     Complex rad = zc * Complex(ka * ka / 4.0, 0.6133 * ka);
     if (b.end == Termination::Unflanged)
     {
-        // Silva u. a. 2009 Tab. 1 (Kopf von Rohr.hpp)
+        // Silva et al. 2009 tab. 1 (header of Tube.hpp)
         const double x = ka * ka;
         const double magnitude = (1.0 + 0.800 * x) / (1.0 + 1.300 * x + 0.266 * x * x + 0.0263 * x * x * x);
         const double la = 0.6133 * (1.0 + 0.0599 * x) / (1.0 + 0.238 * x - 0.0153 * x * x + 0.00150 * x * x * x);
@@ -139,7 +139,7 @@ Complex terminationImpedance(const Bore& b, double hz, const Air& air)
         rad = (1.0 - w) * rad + w * zc;
     }
     if (b.muteHz <= 0.0) return rad;
-    // der Daempfer: die Abstrahlung der Restflaeche parallel zum Helmholtz-Zweig
+    // the mute: the radiation of the remaining area in parallel with the Helmholtz branch
     const Complex zr = rad / std::max(1e-6, b.muteRemainder);
     const double w0 = 2.0 * std::numbers::pi * b.muteHz;
     const Complex zd = zc * Complex(1.0 / b.muteQ, omega / w0 - w0 / std::max(omega, 1e-9));
@@ -150,7 +150,7 @@ Complex inputImpedance(const Bore& b, double hz, const Air& air)
 {
     if (b.sections.empty()) return Complex(0.0, 0.0);
     const ChainMatrix k = chainMatrix(b, hz, air);
-    // der Abschluss
+    // the termination
     if (b.end == Termination::Closed) return k.a / k.c;  // U = 0 am Ende
     if (b.end == Termination::Ideal) return k.b / k.d;        // p = 0 am Ende
     const Complex zl = terminationImpedance(b, hz, air);
@@ -178,7 +178,7 @@ std::vector<ImpedanceMode> modesFromMagnitude(const std::function<double(double)
         const double y2 = magnitude(f2);
         if (y1 > y0 && y1 >= y2)
         {
-            // Goldener Schnitt auf [f0, f2]
+            // Golden section on [f0, f2]
             double a = f0, c = f2;
             const double g = 0.5 * (std::sqrt(5.0) - 1.0);
             double x1 = c - g * (c - a), x2 = a + g * (c - a);
@@ -204,7 +204,7 @@ std::vector<ImpedanceMode> modesFromMagnitude(const std::function<double(double)
             }
             const double fm = 0.5 * (a + c);
             const double ym = magnitude(fm);
-            // die Halbwertsbreite: |Z| = Spitze/√2 links und rechts (halbiert)
+            // the half-power width: |Z| = peak/√2 left and right (bisected)
             const auto boundary = [&](double direction) {
                 double inner = fm, outer = fm;
                 double step = fm * 1e-3;
@@ -316,4 +316,4 @@ double cylinderPeakHz(double lengthM, int n, bool openEnd, const Air& air)
     return openEnd ? (2.0 * n - 1.0) * air.speedOfSound / (4.0 * lengthM) : n * air.speedOfSound / (2.0 * lengthM);
 }
 
-}  // namespace lumi::kern
+}  // namespace lumi::core_models

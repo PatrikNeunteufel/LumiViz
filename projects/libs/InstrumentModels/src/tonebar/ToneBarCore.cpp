@@ -1,7 +1,7 @@
 /**
- * @file StabKern.cpp
- * @brief InstrumentModels, Kern `bar`: Tafel, Werte ↔ Spiel, Adapter, Vorlagen (34g-3; Herleitung im Kopf von
- *        `StabKern.hpp`)
+ * @file ToneBarCore.cpp
+ * @brief InstrumentModels, core `bar`: table, values ↔ performance, adapter, presets (34g-3; derivation in the header of
+ *        `ToneBarCore.hpp`)
  */
 #include "InstrumentModels/tonebar/ToneBarCore.hpp"
 
@@ -28,7 +28,7 @@ constexpr std::string_view kBowFrom = "bowedFrom";
 constexpr std::string_view kFixedRatios = "fixedRatios";
 constexpr std::string_view kRatio = "ratio";
 
-/// Eine Kurve des Spiels in der Tafel.
+/// A curve of the performance in the table.
 struct CurveField
 {
     std::string_view name, title, group, unit;
@@ -37,8 +37,9 @@ struct CurveField
     Curve ToneBarPerformance::* field;
 };
 
-/// Die Kurven in der Reihenfolge der Tafel, die Grenzen aus IC `richteStabSpiel` (`modell.md`); der Pegel des Partners
-/// mit 1e-6 statt 0 unten (logarithmisch; ein Instrument ohne akustischen Partner traegt 1, ohne Wirkung).
+/// The curves in the order of the table, the limits from IC `sanitizeToneBarPerformance` (`modell.md`); the level of
+/// the partner with 1e-6 instead of 0 at the bottom (logarithmic; an instrument without an acoustic partner carries 1,
+/// without effect).
 const std::vector<CurveField>& curveFields()
 {
     static const std::vector<CurveField> f = {
@@ -62,7 +63,7 @@ const std::vector<CurveField>& curveFields()
     return f;
 }
 
-/// Eine Zahl, Ganzzahl, ein Schalter oder eine Wahl des Spiels in der Tafel.
+/// A number, integer, switch or selection of the performance in the table.
 struct Field
 {
     ParameterSpec spec;
@@ -140,7 +141,7 @@ Field choice(std::string_view name, std::string_view title, std::string_view gro
                 }};
 }
 
-/// Die Felder ausser den Kurven, je mit ihrer Gruppe — die Tafel ordnet sie mit den Kurven nach Gruppen.
+/// The fields except the curves, each with its group — the table arranges them by group together with the curves.
 const std::vector<Field>& fields()
 {
     static const std::vector<Field> f = [] {
@@ -179,7 +180,7 @@ const std::vector<Field>& fields()
                                   {{"acoustic", PickupPoint::Acoustic},
                                    {"magnetic", PickupPoint::Magnetic},
                                    {"electrostatic", PickupPoint::Electrostatic},
-                                   {"slot", PickupPoint::Slot},    // WU1 a (S183): der Wurlitzer
+                                   {"slot", PickupPoint::Slot},    // WU1 a (S183): the Wurlitzer
                                    {"bridge", PickupPoint::Bridge}},    // KA1 a (S183): die Kalimba
                                   &ToneBarPerformance::pickupPoint));
         v.push_back(number("pickupDistance", "Pickup distance", "Pickup", "m", 1e-5, 0.1, &ToneBarPerformance::pickupDistanceM));
@@ -207,8 +208,9 @@ ParameterSpec tunedSpec(std::string_view name, std::string_view title, std::stri
     return a;
 }
 
-/// Belegkraft und Herkunft der Zahlen (der Vorgabe der Tafel, der Marimba; der Text nennt die anderen Instrumente mit);
-/// die Quellen stehen je Vorlage (QM1 a, `quellenDesStabs` unten), die Tafel traegt die der ersten Vorlage.
+/// Evidence level and origin of the numbers (of the default of the table, the marimba; the text also names the other
+/// instruments); the sources are given per preset (QM1 a, `sourcesOfToneBar` below), the table carries those of the
+/// first preset.
 void evidence(ParameterSpec& a)
 {
     const auto set = [&](EvidenceLevel b, std::string h) {
@@ -243,7 +245,7 @@ void evidence(ParameterSpec& a)
         set(EvidenceLevel::Open, "IC Vorgaben.cpp for each instrument (switch, choice or setting; open)");
 }
 
-/// QM1 a: die Quellen eines Werts ohne Kurve in einer Vorlage, sonst die eigene Vorgabe.
+/// QM1 a: the sources of a value without a curve in a preset, otherwise our own default.
 std::vector<std::string> sourcesIn(const Preset& v, std::string_view name)
 {
     for (const auto& [n, q] : v.sources)
@@ -251,16 +253,17 @@ std::vector<std::string> sourcesIn(const Preset& v, std::string_view name)
     return {"lumiviz"};
 }
 
-/// QM1 a (S180): die Quellen der Werte ohne Kurve je Stabspiel nach `Vorgaben.cpp` (die Kurven setzt `mitQuellen` dort).
-/// - Schlaegel: Rucz & Ulveczki (Masse, Steife, Exponent nach Hertz) an den Staeben mit `ruczSchlaegel`; Celesta der
-///   Filzhammer nach Stulov & Kartofelev 2009 Gl. 9 (Masse, Steife, Exponent, Hysterese, Relaxation); Tine electric piano
-///   Hunt–Crossley nach Sønderbo 2024 Tab. 3.2 (Masse, Steife, Exponent, Schalter, Daempfung) und v bis 4 m/s; Reed electric
-///   piano seit S183 (WU2 a) ein kleiner harter Hammer als Einschaetzung (`lumiviz`); die Kalimba wird gezupft (Kraft
-///   `pluckForce`, KA1 a, `lumiviz`).
-/// - Ziel des Partners: „by as much as 15 dB“ (Rucz) mit Rohr (Marimba, Xylophon, Vibraphon) und am Kasten der Celesta
-///   (uebertragen); die Taste F4 wie Rucz an den Rohren, C6 der Celesta ist IC.
-/// - Tonabnehmer des Tine electric piano: 1 mm Abstand nach Falaize & Hélie 2015.
-/// - Feste Verhaeltnisse der Steelpan: Thomas, Monteil & Touzé 2014.
+/// QM1 a (S180): the sources of the values without a curve per mallet instrument after `Defaults.cpp` (the curves are
+/// set by `withSources` there).
+/// - Mallets: Rucz & Ulveczki (mass, stiffness, exponent after Hertz) on the bars with `ruczMallet`; celesta the
+///   felt hammer after Stulov & Kartofelev 2009 eq. 9 (mass, stiffness, exponent, hysteresis, relaxation); tine
+///   electric piano Hunt–Crossley after Sønderbo 2024 tab. 3.2 (mass, stiffness, exponent, switch, damping) and v up to
+///   4 m/s; reed electric piano since S183 (WU2 a) a small hard hammer as an estimate (`lumiviz`); the kalimba is
+///   plucked (force `pluckForce`, KA1 a, `lumiviz`).
+/// - Target of the partner: "by as much as 15 dB" (Rucz) with a tube (marimba, xylophone, vibraphone) and on the box of
+///   the celesta (transferred); the key F4 as in Rucz on the tubes, C6 of the celesta is IC.
+/// - Pickup of the tine electric piano: 1 mm distance after Falaize & Hélie 2015.
+/// - Fixed ratios of the steelpan: Thomas, Monteil & Touzé 2014.
 SourcesPerValue sourcesOfToneBar(std::string_view name)
 {
     SourcesPerValue q;
@@ -284,8 +287,9 @@ SourcesPerValue sourcesOfToneBar(std::string_view name)
     }
     if (name == "reed_electric_piano")
     {
-        // WU2 a (S183): der Hammer ist eine Einschaetzung zum Bauteil (Manual: Ahorn mit Filz), nicht mehr Stulov — `lumiviz`
-        // WU1 a (S183): der Schlitz nach Pfeifle 2017 Fig. 2, der Arbeitspunkt nach dem Service Manual (Plattenende aufbiegen)
+        // WU2 a (S183): the hammer is an estimate for the component (manual: maple with felt), no longer Stulov — `lumiviz`
+        // WU1 a (S183): the slot after Pfeifle 2017 Fig. 2, the working point after the service manual (bending the
+        // plate end open)
         add("pickupDistance", {"pfeifle2017", "wurlitzer-manual-200"});
         add("pickupOffset", {"wurlitzer-manual-200"});
     }
@@ -304,7 +308,8 @@ ParameterTable buildTable(const Preset& templateValue)
     ParameterTable t;
     t.core = std::string(kCoreName);
     t.title = "Bar and plate";
-    t.algorithmVersion = 2;  // S183 (LP2 b): Zupfen mit Kraft, Abnahmen Schlitz und Steg — die Eingaben-Abdruecke aendern sich
+    t.algorithmVersion = 2;  // S183 (LP2 b): plucking with force, pickup points slot and bridge — the input
+                             // fingerprints change
     t.noteMin = kKeyRangeMin;
     t.noteMax = kKeyRangeMax;
     t.groups = {"Keys", "Bar", "Partner", "Mallet", "Damper", "Motor", "Pickup", "Bow", "Output"};
@@ -348,7 +353,7 @@ ParameterTable buildTable(const Preset& templateValue)
         }
         if (group == "Partner")
         {
-            // KS2 a: der Pegel des Partners, gestimmt durch das Modell auf das Ziel
+            // KS2 a: the level of the partner, tuned through the model to the target
             ParameterSpec g = tunedSpec(kPartnerLevel, "Partner gain", "Partner", "", 1e-6, 1e6);
             g.origin = "tuned through the model: the partner raises the level by the target at its key";
             g.sources = {"rucz2021"};
@@ -356,7 +361,8 @@ ParameterTable buildTable(const Preset& templateValue)
         }
         if (group == "Bow")
         {
-            // KS3 a: die Fenster der Bogenkraft je Stufe, nach dem Pegel des Partners gestimmt (sie haengen an ihm)
+            // KS3 a: the windows of the bow force per velocity level, tuned after the level of the partner (they depend
+            // on it)
             static constexpr std::string_view kVelocityLevel[3] = {"pp", "mf", "ff"};
             for (int i = 0; i < 3; ++i)
             {
@@ -476,7 +482,7 @@ ToneBarPerformance performanceFrom(const Values& values)
     }
     if (const Value* w = values.find(kReference))
         if (const auto* d = std::get_if<double>(w)) s.outputReference = *d;
-    // L11: die Entartung der Kopplung meiden (die Tafel richtet die Grenzen, diese Regel nicht)
+    // L11: avoid the degeneracy of the coupling (the table sanitizes the limits, not this rule)
     sanitizeToneBarPerformance(s, s);
     return s;
 }
@@ -515,11 +521,11 @@ Frames ToneBarCore::tail(const ToneJob& job, Frames maximum) const
     const ToneBarStroke a = strokeFrom(m_performance, job);
     const ChainNote& n = job.notes.front();
     const Frames hold = n.end - n.start;
-    // vom Anschlag an gerechnet (ohne Daempfer); nach dem Ende der Note der Rest
+    // counted from the strike (without damper); after the end of the note the rest
     Frames rest = std::max<Frames>(1, toneBarTail(m_performance, a, maximum + hold) - hold);
     if (m_performance.damper != DamperKind::None && a.contactPressure > 0.0)
     {
-        // unter dem Daempfer klingt jede Mode hoechstens mit seiner Abklingzeit (er verkuerzt, nie verlaengert er)
+        // under the damper each mode rings at most with its decay time (it shortens, it never lengthens)
         const int note = std::clamp(a.note, m_performance.noteMin, m_performance.noteMax);
         const double sigma = sigmaFromT60(valueAtNote(m_performance.damperT60S, note, Scale::Logarithmic)) * a.contactPressure;
         if (sigma > 0.0) rest = std::min<Frames>(rest, static_cast<Frames>(std::ceil(kLn1000 / sigma * job.rate)));
@@ -540,4 +546,4 @@ void ToneBarCore::compute(const ToneJob& job, std::vector<float>& tone, InnerQua
     if (measure) innerQuantities->result.push_back(InnerQuantity{"contact", "s, N", {measurement.contactS, measurement.forcePeakN}});
 }
 
-}  // namespace lumi::kern::stab
+}  // namespace lumi::core_models::tonebar

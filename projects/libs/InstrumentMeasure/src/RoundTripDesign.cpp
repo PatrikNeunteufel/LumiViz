@@ -1,6 +1,6 @@
 /**
- * @file UmlaufEntwurf.cpp
- * @brief Der Entwurf des Umlauf-Filters (UL3 a, UL3-1 a, ZK1 a; 34k-7c) — siehe Kopf
+ * @file RoundTripDesign.cpp
+ * @brief The design of the round-trip filter (UL3 a, UL3-1 a, ZK1 a; 34k-7c) — see header
  */
 #include "InstrumentMeasure/RoundTripDesign.hpp"
 
@@ -31,12 +31,13 @@ using Vec = std::vector<double>;
 constexpr double kPi = std::numbers::pi;
 constexpr double kKf = 1200.0 / std::numbers::ln2;
 constexpr std::size_t kGrid = 39999;     // 1 … 20 000 Hz in 0,5 Hz
-// Cepstrum der Vorgabe (bank_voll.py NFFT 2^16 bei 48 kHz) — in jedem Takt dieselbe Aufloesung in Hz (SU1 a)
+// cepstrum of the target response (bank_voll.py NFFT 2^16 at 48 kHz) — the same resolution in Hz at every sample rate
+// (SU1 a)
 std::size_t nfftFor(double rate) { return (std::size_t{1} << 16) * static_cast<std::size_t>(std::llround(rate / 48000.0)); }
 constexpr std::size_t kConstraints = 4097;  // weg2.py WG
 constexpr std::size_t kCheckGrid = (1u << 16) + 1;  // bank_voll.py WD
 
-// ------------------------------------------------------------------ Raster
+// ------------------------------------------------------------------ grid
 const Vec& gridF()
 {
     static const Vec f = [] {
@@ -47,13 +48,13 @@ const Vec& gridF()
     return f;
 }
 
-// seit 0.7.0 in `InstrumentModels/gemeinsam/Umlauf` (der Kern rechnet zur Laufzeit damit)
+// since 0.7.0 in `InstrumentModels/gemeinsam/Umlauf` (the core uses it at runtime)
 using ku::omegaOf;
 using ku::sigmoid;
 using ku::delayOf;
 using ku::kLogitLimit;
 
-// np.interp: xp aufsteigend (nicht fallend), ausserhalb der Randwert
+// np.interp: xp ascending (non-decreasing), outside the range the edge value
 double interp(double x, const Vec& xp, const Vec& fp)
 {
     if (x <= xp.front()) return fp.front();
@@ -64,7 +65,7 @@ double interp(double x, const Vec& xp, const Vec& fp)
     return d == 0.0 ? fp[j + 1] : fp[j] + (x - xp[j]) * (fp[j + 1] - fp[j]) / d;
 }
 
-// auf dem gleichmaessigen Raster F (schneller als die Suche)
+// on the uniform grid F (faster than searching)
 double interpF(double hz, const Vec& fp)
 {
     const double t = (hz - 1.0) / 0.5;
@@ -75,7 +76,7 @@ double interpF(double hz, const Vec& fp)
     return fp[j] + u * (fp[j + 1] - fp[j]);
 }
 
-// np.gradient bei gleichem Abstand h
+// np.gradient with equal spacing h
 Vec gradient(const Vec& y, double h)
 {
     const std::size_t n = y.size();
@@ -87,8 +88,8 @@ Vec gradient(const Vec& y, double h)
     return g;
 }
 
-// `verzugVon` (−unwrap(angle(h))), `sigmoid` mit der Grenze ±40 (wie np.clip der Vorlage; die Logit-Parameter der Kette
-// werden in der Anpassung darauf gehalten, TK2 a) stehen in `InstrumentModels/gemeinsam/Umlauf`.
+// `delayOf` (−unwrap(angle(h))) and `sigmoid` with the limit ±40 (like np.clip in the original; the logit parameters of the
+// chain are held at it during the fit, TK2 a) are in `InstrumentModels/gemeinsam/Umlauf`.
 
 // ------------------------------------------------------------------ pchip (scipy PchipInterpolator)
 struct Pchip
@@ -137,13 +138,14 @@ struct Pchip
     }
 };
 
-// ------------------------------------------------------------------ Lineare Algebra (klein)
-// seit InstrumentMeasure 0.8.0 in `InstrumentCore/Ausgleich` 0.10.0 (Householder-QR, kleinste Quadrate, NNLS; der Kern rechnet zur Laufzeit damit)
+// ------------------------------------------------------------------ linear algebra (small)
+// since InstrumentMeasure 0.8.0 in `InstrumentCore/Ausgleich` 0.10.0 (Householder QR, least squares, NNLS; the core
+// uses it at runtime)
 using core_models::Qr;
 using core_models::leastSquares;
 using core_models::nnls;
 
-// die Wurzeln eines Polynoms, c[0] zur hoechsten Potenz (np.roots; fuehrende Nullen gestrichen)
+// the roots of a polynomial, c[0] for the highest power (np.roots; leading zeros removed)
 std::vector<cplx> roots(Vec c)
 {
     while (!c.empty() && c.front() == 0.0) c.erase(c.begin());
@@ -165,7 +167,7 @@ std::vector<cplx> roots(Vec c)
     return w;
 }
 
-// np.poly: Beiwerte aus den Wurzeln (fuehrend 1), reell genommen
+// np.poly: coefficients from the roots (leading 1), taken as real
 Vec polyFrom(const std::vector<cplx>& w)
 {
     std::vector<cplx> p{1.0};
@@ -184,7 +186,7 @@ Vec polyFrom(const std::vector<cplx>& w)
     return out;
 }
 
-// ------------------------------------------------------------------ Ziel und Teiltoene
+// ------------------------------------------------------------------ target and partials
 struct Target
 {
     Vec magnitude, delay;
@@ -223,7 +225,7 @@ Partials partialsOf(const Vec& magnitude, const Vec& delay)
     return t;
 }
 
-// ------------------------------------------------------------------ Verlust (UL3 a)
+// ------------------------------------------------------------------ loss (UL3 a)
 struct Specification
 {
     double rate = 0.0;
@@ -243,11 +245,11 @@ Specification specificationOf(const Vec& magnitude, const Partials& tt, double r
     for (double f : v.fk)
     {
         double g = std::min(interp(f, F, magnitude), 1.0 - 1e-12);
-        const double tau = -1.0 / (f0 * std::log(g));  // ohne Glaettung: g bleibt (bis auf Rundung)
+        const double tau = -1.0 / (f0 * std::log(g));  // without smoothing: g stays (up to rounding)
         g = std::exp(-1.0 / (f0 * tau));
         v.g.push_back(g);
     }
-    // Betrag auf 0 … fs/2 (NFFT/2 + 1 Stellen), Mindestphase ueber das Cepstrum
+    // magnitude on 0 … fs/2 (NFFT/2 + 1 positions), minimum phase through the cepstrum
     const std::size_t nh = kNfft / 2 + 1;
     std::vector<cplx> spek(nh);
     Vec gu(nh);
@@ -266,7 +268,7 @@ Specification specificationOf(const Vec& magnitude, const Partials& tt, double r
     for (std::size_t i = 1; i < kNfft / 2; ++i) c[i] *= 2.0;
     for (std::size_t i = kNfft / 2 + 1; i < kNfft; ++i) c[i] = 0.0;
     fft.forward(c, spek);
-    // Phase: unwrap(angle(exp(X))) = Im X, abgewickelt
+    // phase: unwrap(angle(exp(X))) = Im X, unwrapped
     std::vector<cplx> e(nh);
     for (std::size_t i = 0; i < nh; ++i) e[i] = std::exp(spek[i]);
     Vec ph = delayOf(e);
@@ -336,7 +338,7 @@ void denominator(const Specification& v, int N, Vec& b, Vec& a)
     }
 }
 
-// LSI → LDP → NNLS (weg2.py lsi): min ||E x − f|| mit G x ≥ h
+// LSI → LDP → NNLS (weg2.py lsi): min ||E x − f|| with G x ≥ h
 Vec lsi(const Matrix& E, const Vec& f, const Matrix& G, const Vec& h)
 {
     const std::size_t n = E.columns;
@@ -344,7 +346,7 @@ Vec lsi(const Matrix& E, const Vec& f, const Matrix& G, const Vec& h)
     Vec f1 = f;
     qr.qtTimes(f1);
     f1.resize(n);
-    // Ri = R⁻¹ spaltenweise
+    // Ri = R⁻¹ column by column
     Matrix Ri(n, n);
     for (std::size_t j = 0; j < n; ++j)
     {
@@ -367,9 +369,9 @@ Vec lsi(const Matrix& E, const Vec& f, const Matrix& G, const Vec& h)
         }
         Em(n, r) = h[r] - gf;
     }
-    // jede Spalte (eine Nebenbedingung) auf Laenge 1: der NNLS hat dieselbe Loesung bis auf den Faktor je Spalte, aber die
-    // Schranke und die Wahl der naechsten Spalte messen dann alle Nebenbedingungen gleich (S220: geteilt durch |A|² lagen
-    // die Spalten an Harfe T104 um Groessenordnungen auseinander, die Loesung verletzte die Nebenbedingung mit −234)
+    // every column (one constraint) scaled to length 1: the NNLS has the same solution up to the factor per column, but the
+    // bound and the choice of the next column then measure all constraints equally (S220: divided by |A|² the columns on harp
+    // T104 were orders of magnitude apart, and the solution violated the constraint by −234)
     Vec length(m, 1.0);
     for (std::size_t r = 0; r < m; ++r)
     {
@@ -409,9 +411,9 @@ Vec spectralFactor(const Vec& r)
     for (std::size_t k = N + 1; k-- > 0;) c.push_back(r[k]);
     for (std::size_t k = 1; k <= N; ++k) c.push_back(r[k]);
     std::vector<cplx> w = roots(c);
-    // Wurzeln am Einheitskreis: eine doppelte Nullstelle von R (R beruehrt 0) zerfaellt beim Rechnen in zwei Wurzeln auf
-    // dem Kreis mit wenig verschiedenem Winkel; je Paar eine Wurzel mit dem mittleren Winkel (S220). Die uebrigen wie
-    // weg2.py: die N kleinsten Betraege.
+    // Roots on the unit circle: a double zero of R (R touches 0) splits in the computation into two roots on
+    // the circle with slightly different angles; per pair one root with the mean angle (S220). The others as in
+    // weg2.py: the N smallest magnitudes.
     constexpr double kCircle = 1e-5;
     std::vector<cplx> inner, circle;
     for (const cplx& x : w)
@@ -421,7 +423,7 @@ Vec spectralFactor(const Vec& r)
     }
     if (!circle.empty() && circle.size() % 2 == 0 && inner.size() + circle.size() / 2 == N)
     {
-        // je Wurzel die naechste noch freie (Sehne, also auch ueber ±π hinweg); die Mitte auf den Kreis gelegt
+        // per root the nearest one still free (chord, hence also across ±π); the center placed on the circle
         w = inner;
         std::vector<bool> free(circle.size(), true);
         for (std::size_t i = 0; i < circle.size(); ++i)
@@ -488,9 +490,10 @@ Vec numeratorPassive(const Specification& v, const Vec& a, int N)
         for (std::size_t j = 0; j < n; ++j) E(k, j) = (j == 0 ? 1.0 : 2.0) * std::cos(x * static_cast<double>(j)) / ak2 * sw;
         f[k] = v.g[k] * v.g[k] * sw;
     }
-    // Stellen der Nebenbedingung: das Raster von weg2.py, dazu im Austausch jede Stelle, an der die Loesung sie zwischen
-    // den Rasterpunkten verletzt (S220, Harfe T104: ein Pol mit Radius 0,998 bei 2,80 rad — R wurde zwischen zwei
-    // Rasterpunkten negativ, der Spektralfaktor hing dann an Rundungen: |H| 1,00001 / 1,024 aus demselben R in Python,
+    // Positions of the constraint: the grid of weg2.py, plus, in the exchange, every position where the solution
+    // violates it between the grid points (S220, harp T104: a pole with radius 0.998 at 2.80 rad — R became negative
+    // between two
+    // grid points, and the spectral factor then depended on rounding: |H| 1.00001 / 1.024 from the same R in Python,
     // 17 in C++)
     Vec positions(kConstraints);
     for (std::size_t i = 0; i < kConstraints; ++i) positions[i] = kPi * static_cast<double>(i) / static_cast<double>(kConstraints - 1);
@@ -508,9 +511,9 @@ Vec numeratorPassive(const Specification& v, const Vec& a, int N)
         Vec h(2 * m);
         for (std::size_t i = 0; i < m; ++i)
         {
-            // δ |A|² ≤ R ≤ (1 − ε) |A|², jede Zeile durch |A|² geteilt (dieselbe zulaessige Menge wie weg2.py): die LSI
-            // misst die Verletzung dann im Verhaeltnis |H|², nicht absolut — an einem Pol nahe z = 1 (|A(1)|² um 10⁻⁹,
-            // Laute Chor 1.1 Bund 12) gaben 7·10⁻¹² absolut sonst |H| = 1,0028 (S220)
+            // δ |A|² ≤ R ≤ (1 − ε) |A|², every row divided by |A|² (the same feasible set as weg2.py): the LSI
+            // then measures the violation in the ratio |H|², not absolutely — at a pole near z = 1 (|A(1)|² around 10⁻⁹,
+            // lute course 1.1 fret 12) an absolute 7·10⁻¹² otherwise gave |H| = 1.0028 (S220)
             const double ag2 = magnitudeA2(positions[i]);
             for (std::size_t j = 0; j < n; ++j)
             {
@@ -522,7 +525,7 @@ Vec numeratorPassive(const Specification& v, const Vec& a, int N)
             h[m + i] = -(1.0 - eps);
         }
         r = lsi(E, f, G, h);
-        // Austausch: auf dem Pruefraster die oertlichen Verletzungen suchen (Verhaeltnis R / |A|² ueber 1 − ε/2 oder unter δ/2)
+        // Exchange: search the check grid for the local violations (ratio R / |A|² above 1 − ε/2 or below δ/2)
         const double step = kPi / static_cast<double>(kCheckGrid - 1);
         Vec q(kCheckGrid);
         for (std::size_t i = 0; i < kCheckGrid; ++i)
@@ -547,22 +550,22 @@ Vec numeratorPassive(const Specification& v, const Vec& a, int N)
     return spectralFactor(r);
 }
 
-// der Verlust einer Stelle (VF1 a) — steht hinter `trf`
+// the loss of one position (VF1 a) — located after `trf`
 bool lossDesign(const Vec& magnitude, const Partials& tt, double rate, ku::Loss& v);
 
-// ------------------------------------------------------------------ eine Stelle
+// ------------------------------------------------------------------ one position
 struct Position
 {
-    double rate = core_models::roundtrip::kRate;  // der Takt des Entwurfs
-    double placement = 0.0;  // Buende
-    double x = 0.0;     // lage / buende
-    StringValues string;  // fuer das Glied am Grundton (`ku::stimmeAmGrundton`)
+    double rate = core_models::roundtrip::kRate;  // the sample rate of the design
+    double placement = 0.0;  // frets
+    double x = 0.0;     // placement / frets
+    StringValues string;  // for the term at the fundamental (`ku::tuneAtFundamental`)
     double length = 0.0;
     Target target;
     Partials tt;
     Vec fz, wn, n, restN;
     ku::Loss loss;
-    Vec lossMagnitude, lossDelay, rest;  // auf F
+    Vec lossMagnitude, lossDelay, rest;  // on F
     bool good = false;
 };
 
@@ -580,7 +583,7 @@ void setLoss(Position& s)
     for (double f : s.fz) s.restN.push_back(interpF(f, s.rest));
 }
 
-// `verlustVon`: nullptr = entwerfen; sonst der Verlust aus der gebundenen Tafel
+// `lossSource`: nullptr = design it; otherwise the loss from the tied table
 Position positionOf(const StringValues& sa, double scaleLength, double u, int frets, const StringTable* lossSource, double rate)
 {
     Position s;
@@ -614,7 +617,7 @@ Position positionOf(const StringValues& sa, double scaleLength, double u, int fr
     return s;
 }
 
-// ------------------------------------------------------------------ Abel & Smith an der Restphase (umlauf_umfang.py)
+// ------------------------------------------------------------------ Abel & Smith on the residual phase (umlauf_umfang.py)
 void abelSmith(const Vec& rest, double fd, double rate, Vec& alpha, Vec& cc, double beta = 0.85)
 {
     checkCancel();
@@ -681,7 +684,7 @@ void startFrom(const Vec& rest, double fd, double rate, int M, Vec& r, Vec& th)
     }
 }
 
-// ------------------------------------------------------------------ Bewertung an einer Stelle (gs.werte)
+// ------------------------------------------------------------------ rating at one position (gs.werte)
 struct Values
 {
     Rating rating;
@@ -698,10 +701,10 @@ std::optional<Values> valuesAt(const Position& s, const std::vector<Biquad>& cha
     w.filter.termOrder = order;
     w.filter.chain = chain;
     w.filter.loss = s.loss;
-    // das Glied am Grundton, wie der Kern es zur Laufzeit stimmt (0.7.0: eine Rechnung fuer beide; dieselben Zahlen wie
-    // vorher interpF(f1, rest) − interpF(f1, kv) mit f1 dem ersten Teilton des Ziels)
+    // the term at the fundamental, as the core tunes it at runtime (0.7.0: one calculation for both; the same numbers as
+    // before interpF(f1, rest) − interpF(f1, kv) with f1 the first partial of the target)
     if (!ku::tuneAtFundamental(w.filter, s.string, s.length)) return std::nullopt;
-    // Verzug des Modells auf F: Verlust + Kette + Glied + N ω
+    // delay of the model on F: loss + chain + term + N ω
     const Vec an = ku::thiranDenominator(w.filter.termDelay, order);
     const Vec bn(an.rbegin(), an.rend());
     std::vector<cplx> hf(kGrid);
@@ -733,7 +736,7 @@ std::optional<Values> valuesAt(const Position& s, const std::vector<Biquad>& cha
     return w;
 }
 
-// ------------------------------------------------------------------ Zufall (eigener Generator, nicht numpy)
+// ------------------------------------------------------------------ random numbers (own generator, not numpy)
 struct Random
 {
     std::uint64_t z;
@@ -754,11 +757,11 @@ struct Random
     }
 };
 
-// ------------------------------------------------------------------ trf wie scipy `least_squares` (S220)
-// Die Proben rechnen mit `least_squares(method="trf", x_scale="jac")`; ein eigenes LM fand aus denselben Starts andere
-// oertliche Minima (Cembalo T89, M 8: vier Biquads am Rand θ = 0, 9,4 Cent statt 0,004). Deshalb hier derselbe Weg:
-// Vertrauensbereich ueber die SVD (`solve_lsq_trust_region`), ohne Grenzen `trf_no_bounds`, mit Grenzen `trf_bounds`
-// (Skalierung nach Coleman & Li, Schritt am Rand gespiegelt). ftol = xtol = gtol = 10⁻⁸.
+// ------------------------------------------------------------------ trf like scipy `least_squares` (S220)
+// The probes compute with `least_squares(method="trf", x_scale="jac")`; an LM of our own found other local minima from the
+// same starts (harpsichord T89, M 8: four biquads at the edge θ = 0, 9.4 cents instead of 0.004). Hence the same path here:
+// trust region through the SVD (`solve_lsq_trust_region`), without limits `trf_no_bounds`, with limits `trf_bounds`
+// (scaling after Coleman & Li, step reflected at the bound). ftol = xtol = gtol = 10⁻⁸.
 
 double point(const Vec& a, const Vec& b)
 {
@@ -768,7 +771,7 @@ double point(const Vec& a, const Vec& b)
 }
 double norm2(const Vec& a) { return std::sqrt(point(a, a)); }
 
-// einseitiges Jacobi-Verfahren (Hestenes): die Spalten `c` orthogonalisieren, die Drehungen in `w` (Spalten) gesammelt
+// one-sided Jacobi method (Hestenes): orthogonalize the columns `c`, the rotations collected in `w` (columns)
 void jacobiColumns(std::vector<Vec>& c, std::vector<Vec>& w)
 {
     const std::size_t q = c.size();
@@ -804,7 +807,7 @@ void jacobiColumns(std::vector<Vec>& c, std::vector<Vec>& w)
     }
 }
 
-// duenne SVD von A (m × n): Singulaerwerte absteigend, V als Spalten (Laenge n), dazu uf = Uᵀ f
+// thin SVD of A (m × n): singular values descending, V as columns (length n), plus uf = Uᵀ f
 struct Svd
 {
     Vec s, uf;
@@ -859,7 +862,7 @@ Svd svdWith(const Matrix& A, const Vec& f)
     return out;
 }
 
-// Was ein Lauf der Anpassung mitbekommt: der Schalter fuer den Rangverlust und die Zaehler (RZ2 a).
+// What a run of the fit is given: the switch for rank loss and the counters (RZ2 a).
 struct Run
 {
     RankLoss rankLoss = RankLoss::SmallestNorm;
@@ -869,7 +872,7 @@ struct Run
 using Clock = std::chrono::steady_clock;
 double secondsSince(Clock::time_point t0) { return std::chrono::duration<double>(Clock::now() - t0).count(); }
 
-// scipy `solve_lsq_trust_region` (Moré 1977): Schritt im Vertrauensbereich Δ aus der SVD
+// scipy `solve_lsq_trust_region` (Moré 1977): step in the trust region Δ from the SVD
 Vec stepInRegion(std::size_t n, std::size_t m, const Svd& d, double Delta, double& alpha, RankLoss rankLoss)
 {
     const std::size_t k = d.s.size();
@@ -908,9 +911,10 @@ Vec stepInRegion(std::size_t n, std::size_t m, const Svd& d, double Delta, doubl
     };
     if (!fullRank && rankLoss == RankLoss::SmallestNorm)
     {
-        // TK2 a, abweichend von scipy: bei Rangverlust (eine Spalte von J exakt null — ein Logit-Parameter an seiner
-        // Grenze) liegt die Wurzel von phi unter 0, wenn der Schritt kleinster Norm schon im Bereich liegt; scipy rechnet
-        // dann mit alpha < 0 einen Schritt, der das Modell vergroessert (S220 Cembalo T73). Hier: dieser Schritt, alpha 0.
+        // TK2 a, deviating from scipy: on rank loss (a column of J exactly zero — a logit parameter at its
+        // limit) the root of phi lies below 0 if the step of smallest norm is already within the region; scipy then
+        // computes with alpha < 0 a step that enlarges the model (S220 harpsichord T73). Here: that smallest-norm step,
+        // alpha 0.
         Vec kf(k, 0.0);
         for (std::size_t i = 0; i < k; ++i)
             if (d.s[i] > eps * static_cast<double>(std::max(m, n)) * d.s[0]) kf[i] = -d.uf[i] / d.s[i];
@@ -1011,7 +1015,7 @@ bool doneAfter(double dF, double F, double dxNorm, double xNorm, double ratio)
     return ftol || xtol;
 }
 
-// scipy `step_size_to_bound`: kleinster Schritt t ≥ 0 bis zu einer Grenze; `treffer` je Koordinate das Vorzeichen
+// scipy `step_size_to_bound`: smallest step t ≥ 0 to a limit; `matches` holds the sign per coordinate
 double stepToLimit(const Vec& x, const Vec& s, const Vec& lb, const Vec& ub, std::vector<int>* matches)
 {
     const std::size_t n = x.size();
@@ -1050,17 +1054,17 @@ std::pair<double, double> minQuad1(double a, double b, double lo, double hi, dou
     return {bt, by};
 }
 
-// scipy `least_squares(method="trf", x_scale="jac")`. `logits`: so viele fuehrende Parameter gehen durch sigmoid und
-// werden nach jedem angenommenen Schritt auf ±kLogitGrenze gehalten (TK2 a, abweichend von scipy) — jenseits davon aendern
-// sie keinen Wert, liessen aber die Norm von x wachsen und damit den Abbruch nach xtol greifen (S220 Cembalo T73: 10¹²).
-// Mit `Rangverlust::WieScipy` beides wie scipy (RZ2 a, nur fuer die Gegenprobe).
+// scipy `least_squares(method="trf", x_scale="jac")`. `logits`: this many leading parameters pass through sigmoid and
+// are held at ±kLogitLimit after every accepted step (TK2 a, deviating from scipy) — beyond that they change no
+// value, but would let the norm of x grow and thus trigger the xtol termination (S220 harpsichord T73: 10¹²).
+// With `RankLoss::LikeScipy` both as in scipy (RZ2 a, only for the cross-check).
 Vec trf(const std::function<Vec(const Vec&)>& resRaw, const std::function<Matrix(const Vec&)>& jacRaw, Vec x, const Vec& lb,
         const Vec& ub, int maxNfev, std::size_t logits, const Run& run)
 {
     ComputeEffort empty;
     ComputeEffort& aw = run.effort != nullptr ? *run.effort : empty;
     ++aw.fits;
-    // die Zeit auch, wenn eine Auswertung wirft (gebunden faengt das je Start)
+    // the time also when an evaluation throws (the tied design catches this per start)
     struct Stopwatch
     {
         double& target;
@@ -1186,7 +1190,7 @@ Vec trf(const std::function<Vec(const Vec&)>& resRaw, const std::function<Matrix
         else
             sv = decompose(Jh, f);
         {
-            // gleiche Regel wie in schrittImBereich
+            // same rule as in stepInRegion
             const std::size_t k = sv.s.size();
             if (!(m >= n && k > 0 && sv.s[k - 1] > std::numeric_limits<double>::epsilon() * static_cast<double>(m) * sv.s[0]))
                 ++aw.rankLosses;
@@ -1387,25 +1391,25 @@ Vec trf(const std::function<Vec(const Vec&)>& resRaw, const std::function<Matrix
     return x;
 }
 
-// ------------------------------------------------------------------ Verlust direkt an ln|H| / ln|E| (VF1 a, S225)
-// Parameter einer Stelle: ln Verstaerkung, je Abschnitt p der Zaehler, q der Zaehler, p der Nenner, q der Nenner
-// (`ku::abschnittAus`), n = 1 + 4 S. Residuen: je Teilton ln|H| / ln|E| − 1 (σ ≤ 150 1/s mit Gewicht 1, darueber 0,3; durch
-// √K), dazu 300 · max(ln|H| + 1e−6, 0) auf einem Raster bis zur halben Rate. Die Nullstellen liegen im Einheitskreis.
+// ------------------------------------------------------------------ loss directly on ln|H| / ln|E| (VF1 a, S225)
+// Parameters of one position: ln gain, per section p of the numerator, q of the numerator, p of the denominator, q of the
+// denominator (`ku::sectionFrom`), n = 1 + 4 S. Residuals: per partial ln|H| / ln|E| − 1 (σ ≤ 150 1/s with weight 1, above
+// that 0.3; divided by √K), plus 300 · max(ln|H| + 1e−6, 0) on a grid up to half the rate. The zeros lie inside the unit circle.
 constexpr double kLossRest = 0.3;
 constexpr double kLossFull = 150.0;
 constexpr double kLossPenalty = 300.0;
 constexpr double kLossMargin = 1e-6;
-// so viele Stellen hat die Anpassung mindestens: |E| ist auch zwischen den Teiltoenen bekannt. An wenigen Teiltoenen allein
-// versteckte sie scharfe Paare aus Pol und Nullstelle dazwischen (Cembalo T89, 14 Teiltoene: 0,02 % Fehler, 242 Takte
-// Gruppenlaufzeit)
+// minimum number of positions in the fit: |E| is also known between the partials. With only a few partials the fit hid
+// sharp pole-zero pairs between them (harpsichord T89, 14 partials: 0.02 % error, 242 samples of
+// group delay)
 constexpr std::size_t kLossPoints = 64;
 
 struct LossPosition
 {
-    Vec f, lg, weight;        // die Teiltoene, bei weniger als kVerlustPunkte dazu gleichmaessig Zwischenstellen
+    Vec f, lg, weight;        // the partials, and with fewer than kLossPoints also evenly spaced intermediate positions
     std::size_t partials = 0;
-    std::vector<cplx> z;       // e^{−iω} je Teilton
-    std::vector<cplx> zg;      // je Stelle des Rasters
+    std::vector<cplx> z;       // e^{−iω} per partial
+    std::vector<cplx> zg;      // per position of the grid
     Vec magnitude;
     Partials tt;
     double rate = 0.0;
@@ -1441,7 +1445,7 @@ LossPosition lossPositionOf(const Vec& magnitude, const Partials& tt, double rat
     return s;
 }
 
-// ln|H| und nach Wunsch die Ableitung nach den n Parametern
+// ln|H| and on request the derivative with respect to the n parameters
 double lnMagnitude(const double* q, std::size_t S, cplx z, double* ab)
 {
     double s = q[0];
@@ -1471,7 +1475,7 @@ double lnMagnitude(const double* q, std::size_t S, cplx z, double* ab)
 
 std::size_t rowsOf(const LossPosition& s) { return s.f.size() + s.zg.size(); }
 
-// Residuen einer Stelle ab `aus`, nach Wunsch die Ableitung je Zeile ueber `setze(zeile, n Ableitungen)`
+// residuals of one position from `out` on, on request the derivative per row through `set(row, n derivatives)`
 template <typename Setter>
 void lossResiduals(const LossPosition& s, const double* q, std::size_t S, double* out, const Setter* set)
 {
@@ -1502,7 +1506,7 @@ using SetRow = std::function<void(std::size_t, const Vec&)>;
 
 double costOf(const Vec& r) { return 0.5 * point(r, r); }
 
-// eine Stelle allein; mit `nachbar` haelt 1e−3 (q − nachbar) die Loesung beim Nachbarn
+// one position alone; with `neighbor`, 1e−3 (q − neighbor) keeps the solution close to the neighbor
 Vec lossAlone(const LossPosition& s, std::size_t S, const Vec& start, int nfev, const Vec* neighbor, double* cost)
 {
     const std::size_t n = 1 + 4 * S, rows = rowsOf(s), all = rows + (neighbor != nullptr ? n : 0);
@@ -1530,7 +1534,7 @@ Vec lossAlone(const LossPosition& s, std::size_t S, const Vec& start, int nfev, 
     return q;
 }
 
-// Abschnitte aus den Beiwerten eines Polynoms (gerader Grad): komplexe Paare, reelle Wurzeln der Groesse nach paarweise
+// sections from the coefficients of a polynomial (even degree): complex pairs, real roots paired by size
 bool sectionsFrom(const Vec& c, std::size_t S, double* p, double* q)
 {
     const std::vector<cplx> w = roots(c);
@@ -1554,8 +1558,8 @@ bool sectionsFrom(const Vec& c, std::size_t S, double* p, double* q)
     return true;
 }
 
-// die Starts: reelle Pole und Nullstellen logarithmisch verschraenkt (vier Lagen, dazu je eine gestoerte), der Entwurf nach
-// Bank & Vaelimaeki (Gleichungsfehler, bis S225 der Verlust selbst)
+// the starts: real poles and zeros interleaved logarithmically (four placements, plus one perturbed version of each), the
+// design after Bank & Vaelimaeki (equation error, the loss itself until S225)
 std::vector<Vec> lossStarts(const LossPosition& s, std::size_t S)
 {
     const std::size_t N = 2 * S, n = 1 + 4 * S;
@@ -1614,7 +1618,7 @@ struct LossSolution
     Vec q;
 };
 
-// alle Starts an einer Stelle, der Guete nach
+// all starts at one position, by quality
 std::vector<LossSolution> lossSolutions(const LossPosition& s, std::size_t S)
 {
     const std::vector<Vec> starts = lossStarts(s, S);
@@ -1648,7 +1652,7 @@ ku::Loss lossFrom(const double* q, std::size_t S)
     return v;
 }
 
-// der groesste Betrag auf dem Pruefraster
+// the largest magnitude on the check grid
 double maxMagnitude(const ku::Loss& v)
 {
     double best = 0.0;
@@ -1656,10 +1660,10 @@ double maxMagnitude(const ku::Loss& v)
     return best;
 }
 
-// vier Abschnitte (Ordnung 8), unter 17 Teiltoenen zwei (an Harfe und Cembalo ≤ 0,3 %); 0 unter drei Teiltoenen
+// four sections (order 8), two below 17 partials (≤ 0.3 % on harp and harpsichord); 0 below three partials
 std::size_t sectionsFor(std::size_t K) { return K >= 17 ? 4 : K >= 3 ? 2 : 0; }
 
-// die groesste Gruppenlaufzeit bis 20 kHz in Takten (Betrag), auf einem Raster und an den Winkeln der Pole und Nullstellen
+// the largest group delay up to 20 kHz in samples (magnitude), on a grid and at the angles of the poles and zeros
 double largestTravelTime(const ku::Loss& v, double rate)
 {
     constexpr int kGridTravelTime = 2000;
@@ -1682,8 +1686,8 @@ double largestTravelTime(const ku::Loss& v, double rate)
     return best;
 }
 
-// so viel Laufzeit, gemessen am Umlauf, darf der Verlust haben: ein scharfes Paar aus Pol und Nullstelle neben den Teiltoenen
-// (Harfe T90: 787 Takte bei 51 Hz, Umlauf 65) sieht die Anpassung nicht, die Kette der Allpaesse muesste es tragen
+// the delay, relative to the round trip, that the loss may have: the fit does not see a sharp pole-zero pair next to the
+// partials (harp T90: 787 samples at 51 Hz, round trip 65), and the chain of allpasses would have to carry it
 constexpr double kLossTravelTime = 0.25;
 
 bool lossDesign(const Vec& magnitude, const Partials& tt, double rate, ku::Loss& v)
@@ -1693,7 +1697,7 @@ bool lossDesign(const Vec& magnitude, const Partials& tt, double rate, ku::Loss&
     if (S == 0) return false;
     const std::vector<LossSolution> l = lossSolutions(s, S);
     if (l.empty()) return false;
-    // die beste Loesung ohne verstecktes Paar, sonst die beste ueberhaupt
+    // the best solution without a hidden pair, otherwise the best of all
     const double limit = kLossTravelTime * rate / tt.hz.front();
     const auto choice = std::find_if(l.begin(), l.end(), [&](const LossSolution& x) { return largestTravelTime(lossFrom(x.q.data(), S), rate) <= limit; });
     v = lossFrom((choice != l.end() ? choice : l.begin())->q.data(), S);
@@ -1702,9 +1706,9 @@ bool lossDesign(const Vec& magnitude, const Partials& tt, double rate, ku::Loss&
     return true;
 }
 
-// gebunden ueber die Lage: je Parameter eine Legendre-Reihe vom Grad t.grad. Starts: an drei Buenden (erster, mittlerer,
-// letzter) die vier besten Einzelloesungen, von dort Bund fuer Bund weitergefuehrt, die Reihe durch diese Kette (kleinste
-// Quadrate) und die Einzelloesung als feste Reihe; die drei besten nach einer kurzen Anpassung zu Ende angepasst
+// tied over the placement: per parameter a Legendre series of degree t.grad. Starts: at three frets (first, middle,
+// last) the four best single solutions, continued from there fret by fret, the series through this chain (least
+// squares), and the single solution as a constant series; the three best after a short fit are fitted to the end
 bool lossConstrained(const StringValues& sa, double scaleLength, int nb, double rate, StringTable& t)
 {
     const std::size_t nB = static_cast<std::size_t>(nb) + 1, P1 = static_cast<std::size_t>(t.degree) + 1;
@@ -1765,7 +1769,7 @@ bool lossConstrained(const StringValues& sa, double scaleLength, int nb, double 
     };
     const Vec bottom(npar, -std::numeric_limits<double>::infinity()), top(npar, std::numeric_limits<double>::infinity());
 
-    std::vector<std::pair<std::size_t, Vec>> rootSolutions;  // (Bund, Einzelloesung)
+    std::vector<std::pair<std::size_t, Vec>> rootSolutions;  // (fret, single solution)
     for (std::size_t m : {std::size_t{0}, nB / 2, nB - 1})
     {
         const std::vector<LossSolution> l = lossSolutions(st[m], S);
@@ -1837,7 +1841,7 @@ bool lossConstrained(const StringValues& sa, double scaleLength, int nb, double 
     t.lossLevel = series(0);
     t.loss.clear();
     for (std::size_t k = 0; k < S; ++k) t.loss.push_back({series(1 + k), series(1 + S + k), series(1 + 2 * S + k), series(1 + 3 * S + k)});
-    // |H| ≤ 1 an jedem Sechzehntelbund
+    // |H| ≤ 1 at every sixteenth of a fret
     std::vector<double> mx(static_cast<std::size_t>(16 * nb) + 1);
     parallelCancellable(mx.size(), [&](std::size_t i) { mx[i] = maxMagnitude(t.lossAt(static_cast<double>(i) / 16.0)); });
     const double m = *std::max_element(mx.begin(), mx.end());
@@ -1845,7 +1849,7 @@ bool lossConstrained(const StringValues& sa, double scaleLength, int nb, double 
     return true;
 }
 
-// ------------------------------------------------------------------ gebundene Anpassung (gs.gebunden)
+// ------------------------------------------------------------------ tied fit (gs.gebunden)
 struct Series
 {
     int M = 0, P = 0;
@@ -1971,7 +1975,7 @@ Series bound(const std::vector<const Position*>& st, int M, int P, const Vec& r0
     const auto jac = [&](const Vec& q) { return jacobi(q, Vec{}); };
     p = trf(residuals, jac, p, bottom, top, 600, 2 * nk, run);
 
-    cleaned = false;  // zweite Stufe: das Glied mit seiner genauen Phase
+    cleaned = false;  // second stage: the term with its exact phase
     for (std::size_t k = 0; k < K; ++k)
     {
         Nint[k] = std::floor(p[2 * nk + k] - lo);
@@ -2012,7 +2016,7 @@ bool better(const Values& fresh, const std::optional<Values>& old)
 
 }  // namespace
 
-// ================================================================== oeffentlich
+// ================================================================== public
 Rating rate(const StringValues& string, double length, RoundTripFilter& filter)
 {
     Position s;
@@ -2050,13 +2054,13 @@ std::optional<TableKey> designPerKey(const StringValues& string, double length, 
     Random random(205);
     std::optional<Values> best;
     const std::vector<const Position*> st{&s};
-    // CE1 a: bis kCentZiel weitersuchen, mit Ketten ueber kKetteZiel genuegt UL2 a
+    // CE1 a: search on to kCentTarget; with chains above kChainTarget UL2 a is enough
     const auto enough = [](const Values& w, int M) { return w.rating.holds() && (w.rating.centLargest <= kCentTarget || M > kChainTarget); };
     for (int order : {5, 3, 1})
     {
         for (int M : ladder)
         {
-            // CE1 a: laengere Ketten nur, solange UL2 a nicht haelt
+            // CE1 a: longer chains only as long as UL2 a does not hold
             if (M > kChainTarget && best && best->rating.holds()) break;
             std::vector<std::pair<Vec, Vec>> starts;
             for (double fak : {1.02, 1.3})
@@ -2106,11 +2110,11 @@ std::optional<TableKey> designPerKey(const StringValues& string, double length, 
     return t;
 }
 
-// `TafelSaite::ketteAn` und `verlustAn` erbt die Tafel seit 0.7.0 von `kern::umlauf::Saitentafel`.
+// Since 0.7.0 the table inherits `TableString::chainAt` and `lossAt` from `core::roundTrip::StringTable`.
 
 namespace
 {
-// der groesste Fehler ueber Stellen (gs.zeile); nicht auswertbar, wenn eine Stelle nicht auswertbar ist
+// the largest error over positions (gs.zeile); not evaluable if one position is not evaluable
 Rating row(const std::vector<Position>& positions, const Series& series, int order)
 {
     std::vector<std::optional<Values>> w(positions.size());
@@ -2232,4 +2236,4 @@ std::optional<RoundTripFilter> filterAn(const TableString& table, const StringVa
     return f;
 }
 
-}  // namespace lumi::messung::umlauf
+}  // namespace lumi::measure::roundtrip

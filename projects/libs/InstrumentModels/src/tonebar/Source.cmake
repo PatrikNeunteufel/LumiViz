@@ -2,8 +2,8 @@
 # Source.cmake for projects/libs/InstrumentModels/src/stab/
 # CMake Architecture V2 - LumiViz
 # ==============================================================================
-# Der Kern `bar` (Klasse 4, Platte und Stab; Stufe 34g): Spiel und Ton aus IC,
-# die zehn Vorgaben, Adapter mit Tafel. Namensraum lumi::kern::stab.
+# The core `bar` (family 4, plate and bar; stage 34g): performance and tone from IC,
+# the ten defaults, adapter with table. Namespace lumi::core::toneBar.
 # ==============================================================================
 
 dbg(DBG_OFTEN

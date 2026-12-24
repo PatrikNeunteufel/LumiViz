@@ -1,6 +1,6 @@
 /**
- * @file Anblasschwelle.cpp
- * @brief Pruefstand Anblasschwelle am Kern `lipReed` (Herleitung im Kopf von `Anblasschwelle.hpp`)
+ * @file BlowingThreshold.cpp
+ * @brief Test bench for the blowing threshold at the `lipReed` core (derivation in the header of `BlowingThreshold.hpp`)
  */
 #include "InstrumentMeasure/BlowingThreshold.hpp"
 
@@ -30,15 +30,15 @@ namespace
 
 constexpr double kPi = std::numbers::pi;
 
-// Kern im Zeitbereich: Anstieg, zwei Fenster, Dauer (s). Am Alphorn waechst die Schwingung knapp ueber der Schwelle nur
-// mit σ ≈ 1–3 1/s (Posaune 10–14): die Fenster liegen 0,9 s auseinander
+// Core in the time domain: rise, two windows, duration (s). On the alphorn the oscillation just above the threshold grows
+// only with σ ≈ 1–3 1/s (trombone 10–14): the windows are 0.9 s apart
 constexpr double kRiseS = 0.1;
 constexpr double kWindow1From = 0.30, kWindow1To = 0.60;
 constexpr double kWindow2From = 1.20, kWindow2To = 1.50;
 constexpr int kRate = 48000;
 
-/// Effektivwert und Spitze–Spitze um die Ausgleichsgerade (der Gleichdruck setzt sich langsam), Mittelwert, Ton aus den
-/// steigenden Nulldurchgaengen um die Gerade.
+/// RMS and peak-to-peak around the least-squares line (the static pressure settles slowly), mean, and the tone from the
+/// rising zero crossings around that line.
 struct Window
 {
     double rms = 0.0, peakToPeak = 0.0, mean = 0.0, hz = 0.0;
@@ -49,7 +49,7 @@ Window miss(const std::vector<double>& x, double fromS, double toS)
     Window f;
     const auto from = static_cast<std::size_t>(fromS * kRate), to = std::min(x.size(), static_cast<std::size_t>(toS * kRate));
     if (to <= from + 2) return f;
-    // die Ausgleichsgerade ueber dem Index relativ zur Mitte
+    // the least-squares line over the index relative to the center
     const double count = static_cast<double>(to - from), center = 0.5 * (count - 1.0);
     double sum = 0.0, sumTx = 0.0, sumTt = 0.0;
     for (std::size_t i = from; i < to; ++i)
@@ -89,14 +89,14 @@ Window miss(const std::vector<double>& x, double fromS, double toS)
     return f;
 }
 
-/// Ein Lauf des Kerns mit fester Lippe und festem Druck; der Druck im Kessel je Frame.
+/// One run of the core with a fixed lip and fixed pressure; the pressure in the cup per frame.
 bool computeCup(const BrassPerformance& s, double lipHz, double extraM, double pressurePa, double anblasS, double durationS,
                   std::vector<double>& cup, BrassInner* outer = nullptr)
 {
     BrassPerformance t = s;
     if (anblasS > 0.0) t.anblasS = anblasS;
     BrassStroke a;
-    // eine spielbare Taste; die Lippe steht mit dem Verhaeltnis 1 auf `lippeHz`
+    // one playable key; the lip sits at `lipHz` with ratio 1
     a.chain = {{0.0, s.keys.empty() ? s.noteMin : s.keys.front().note, lipHz}};
     a.expression = 0.0;
     a.holdS = outer != nullptr ? durationS : durationS + 1.0;
@@ -179,15 +179,15 @@ Threshold thresholdAt(const AdmittanceGrid& r, const LipLinear& l, double lipHz)
 {
     const core_models::Air& air = l.air;
     const double wl = 2.0 * kPi * lipHz;
-    // 34m-10g-2b: die Masse als Gesetz ueber der Lippenfrequenz (ohne Gesetz der feste Wert, Bit fuer Bit)
+    // 34m-10g-2b: the mass as a law over the lip frequency (without a law the fixed value, bit for bit)
     const double mu = l.massAtHz > 0.0 && l.massExponent != 0.0 ? l.massPerArea * std::pow(lipHz / l.massAtHz, l.massExponent)
                                                                   : l.massPerArea;
     const double hRest = l.gapTimesHz <= 0.0         ? l.gapM
                          : l.gapExponent == 1.0 ? l.gapTimesHz / lipHz
                                                   : l.gapTimesHz * std::pow(lipHz, -l.gapExponent);
-    // 34m-10g: die zweite Schwingung schliesst mit dem Druck ueber der Lippe (statisch −a2 · Δp / (µ w2²))
+    // 34m-10g: the second oscillation closes with the pressure across the lip (statically −a2 · Δp / (µ w2²))
     const bool transverse = l.transverseStrength > 0.0;
-    // 34m-10g-2e (LQ1 a): a2 als Gesetz ueber der Lippenfrequenz (ohne Gesetz der feste Wert)
+    // 34m-10g-2e (LQ1 a): a2 as a law over the lip frequency (without a law the fixed value)
     const double a2 = l.transverseAtHz > 0.0
                           ? core_models::brass::transverseLaw(l.transverseStrength, l.transverseAtHz, l.transverseExponent, l.transverseMax, l.transverseRounding, lipHz)
                           : l.transverseStrength;
@@ -218,7 +218,7 @@ Threshold thresholdAt(const AdmittanceGrid& r, const LipLinear& l, double lipHz)
             imG -= a2 * (-(om * w2 / l.transverseQFactor) / d2 / mu);
             reG -= a2 * ((w2 * w2 - om * om) / d2 / mu);
         }
-        // A = −Im(Y) / Im(K) muss positiv sein: mit einer Schwingung nur bei nachgiebiger Last (Im Y > 0)
+        // A = −Im(Y) / Im(K) must be positive: with one oscillation only with a compliant load (Im Y > 0)
         if (transverse ? (imG == 0.0 || -y.imag() / imG <= 0.0) : y.imag() <= 0.0)
         {
             hasPrevious = false;
@@ -279,7 +279,7 @@ Complex LoopImpedance::at(double hz) const
 
 LoopImpedance loopImpedance(const BrassPerformance& s, double extraM, int rate)
 {
-    // die Filter bzw. Pole sind fuer 48 kHz vorbereitet (`bereite`)
+    // the filters and poles are prepared for 48 kHz (`prepare`)
     (void)rate;
     BrassPerformance t = s;
     const core_models::Air air = t.air();
@@ -305,7 +305,7 @@ LoopImpedance loopImpedance(const BrassPerformance& s, double extraM, int rate)
     double total = 0.0, late = 0.0;
     for (std::size_t n = 0; n < kMeasureLength; ++n)
     {
-        // der Druck an der Lippe auf einen Fluss-Impuls von 1 m³/s in einem Takt (linear)
+        // the pressure at the lip in response to a flow impulse of 1 m³/s in one sample (linear)
         const double u = n == 0 ? 1.0 : 0.0;
         if (modal)
         {
@@ -345,7 +345,7 @@ CoreRun coreRun(const BrassPerformance& s, double lipHz, double extraM, double p
     l.isFinite = computeCup(s, lipHz, extraM, pressurePa, kRiseS, kWindow2To, cup);
     if (!l.isFinite) return l;
     const Window a = miss(cup, kWindow1From, kWindow1To), b = miss(cup, kWindow2From, kWindow2To);
-    // unter 1e-9 des Blasdrucks steht nur noch Rundungsrauschen: das Fenster gilt als abgeklungen
+    // below 1e-9 of the blowing pressure only rounding noise is left: the window counts as decayed
     const double noiseFloor = 1e-9 * std::max(1.0, pressurePa);
     if (b.rms <= noiseFloor)
         l.growth = -1e3;
@@ -360,9 +360,9 @@ CoreRun coreRun(const BrassPerformance& s, double lipHz, double extraM, double p
 namespace
 {
 
-/// Der kleinste Druck zwischen `vonPa` und `bisPa`, bei dem `ueber` gilt: zuerst ein Raster in ln P (ueber der Schwelle
-/// kann das Schwingen bei hohem Druck wieder verloeschen — die Lippe steht dann weit offen), dann Halbierung zwischen dem
-/// letzten Punkt darunter und dem ersten darueber. `ueber` gibt den Ton zurueck (0, wo er nicht gemessen wird).
+/// The smallest pressure between `fromPa` and `toPa` at which `onProgress` holds: first a grid in ln P (above the threshold
+/// the oscillation can die out again at high pressure, because the lip is then wide open), then bisection between the last
+/// point below and the first above. `onProgress` returns the tone (0 where it is not measured).
 template <typename OnProgress>
 CoreThreshold searchThreshold(double fromPa, double toPa, int grid, int steps, OnProgress onProgress)
 {
@@ -423,4 +423,4 @@ CoreThreshold tunerThreshold(const BrassPerformance& s, double lipHz, double ext
     });
 }
 
-}  // namespace lumi::messung
+}  // namespace lumi::measure

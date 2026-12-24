@@ -1,22 +1,22 @@
 /**
- * @file ModenSchritt.hpp
- * @brief InstrumentModels, Kern `pluckedString`: die Moden des Stegs einen Takt weiter — skalar oder mit AVX, zur Laufzeit
- *        gewaehlt (RK2 a, S232)
+ * @file ModeStep.hpp
+ * @brief InstrumentModels, core `pluckedString`: the modes of the bridge one sample further — scalar or with AVX, selected
+ *        at runtime (RK2 a, S232)
  *
- * Die Schleife (`zupf/Schleife`) rechnet je Takt alle Moden der Koerperdatei: Rekursion, Projektion auf die Richtungen an
- * den Stegpunkten, nach der Kraft der Rueckweg auf die Moden. Das traegt fast die ganze Rechenzeit einer Saite auf dem
- * Koerper (RK1, Bericht S230 §5). Hier zwei Wege fuer dieselbe Rechnung:
+ * For each sample the loop (`zupf/Schleife`) computes all modes of the body file: recursion, projection onto the
+ * directions at the bridge points, and after the force the way back to the modes. This makes up almost the whole
+ * compute time of a string on the body (RK1, report S230 §5). Here are two paths for the same calculation:
  *
- * - **skalar**: Schleifen ueber Zeiger ohne Ueberlappung, die der Compiler fuer SSE2 vektorisiert (RK1 a);
- * - **AVX**: dieselbe Rechnung mit 256-Bit-Intrinsics, vier Moden je Schritt — jede Rechnung in derselben Reihenfolge, ohne
- *   FMA; die vier festen Bahnen der Projektion sind die vier Lanes. Bit fuer Bit wie skalar (Test „RK2 a“).
+ * - **scalar**: loops over non-overlapping pointers, which the compiler vectorizes for SSE2 (RK1 a);
+ * - **AVX**: the same calculation with 256-bit intrinsics, four modes per step — every calculation in the same order,
+ *   without FMA; the four fixed tracks of the projection are the four lanes. Bit for bit like scalar (test "RK2 a").
  *
- * LS3-2 a (S254): eine Zeile kann kuerzer sein (`ModenFelder::laenge`, die mitschwingenden Saiten koppeln nur an die Moden
- * bis zu einer Grenze); beide Wege rechnen dann nur ihren vorderen Teil — in derselben Reihenfolge je Mode, Bit fuer Bit
- * gleich, und mit voller Laenge Bit fuer Bit wie vorher.
+ * LS3-2 a (S254): a row can be shorter (`ModeFields::length`, the sympathetic strings couple only to the modes
+ * up to a limit); both paths then compute only its front part — in the same order per mode, equal bit for
+ * bit, and with full length bit for bit as before.
  *
- * Gewaehlt wird einmal: AVX, wenn der Prozessor es kann und das Betriebssystem die Register sichert (CPUID, XGETBV); sonst
- * skalar. Tests erzwingen einen Weg mit `setzeModenWeg`.
+ * The selection is made once: AVX if the processor supports it and the operating system saves the registers (CPUID,
+ * XGETBV); otherwise scalar. Tests force a path with `setModePath`.
  */
 #pragma once
 
@@ -27,12 +27,12 @@
 namespace lumi::core_models::pluck
 {
 
-/// Die Felder der Moden (je Feld N Werte; `e` D Zeilen zu N, Zeile d die Formwerte der Richtung d).
+/// The arrays of the modes (N values per array; `e` D rows of N, row d the shape values of direction d).
 struct ModeFields
 {
     double* zR = nullptr;
     double* zI = nullptr;
-    double* ef = nullptr;  ///< die Kraft je Mode aus dem letzten Takt
+    double* ef = nullptr;  ///< the force per mode from the last sample
     const double* polR = nullptr;
     const double* polI = nullptr;
     const double* b0R = nullptr;
@@ -41,13 +41,13 @@ struct ModeFields
     const double* b1I = nullptr;
     const double* e = nullptr;
     std::size_t N = 0, D = 0;
-    /// LS3-2 a (S254): je Zeile so viele Moden vorne (ein Vielfaches von 4 bis N & ~3, oder N); dahinter sind die Formwerte
-    /// der Zeile null und werden uebersprungen. `nullptr` = jede Zeile N (Bit fuer Bit wie vorher).
+    /// LS3-2 a (S254): this many modes at the front per row (a multiple of 4 up to N & ~3, or N); behind them the shape
+    /// values of the row are zero and are skipped. `nullptr` = every row N (bit for bit as before).
     const std::size_t* length = nullptr;
 };
 
-/// Ein Weg: `vor` — die Moden einen Takt weiter, die Bewegung je Richtung nach `uf` (D Werte, in vier festen Bahnen summiert);
-/// `zurueck` — die Kraft je Richtung (D Werte) auf die Moden (`ef`) und in die Zustaende.
+/// A path: `before` — the modes one sample further, the motion per direction to `uf` (D values, summed in four fixed
+/// tracks); `back` — the force per direction (D values) to the modes (`ef`) and into the states.
 struct ModePath
 {
     void (*before)(const ModeFields&, double* uf) = nullptr;
@@ -55,14 +55,14 @@ struct ModePath
     const char* name = "";
 };
 
-/// Die Wahl des Wegs (seit S270 die gemeinsame Wahl aus `gemeinsam/Avx`).
+/// The selection of the path (since S270 the shared selection from `gemeinsam/Avx`).
 using ModeSelection = SimdSelection;
 
-/// Der Weg nach der Wahl (Vorgabe: automatisch).
+/// The path according to the selection (default: automatic).
 [[nodiscard]] const ModePath& modePath();
-/// Kann dieser Rechner den AVX-Weg rechnen?
+/// Can this machine compute the AVX path?
 [[nodiscard]] bool modesAvxPossible();
-/// Fuer Tests: einen Weg erzwingen (gilt ab dem naechsten Aufruf von `Schleife::weiter`).
+/// For tests: force a path (applies from the next call of `Loop::advance`).
 void setModePath(ModeSelection choice);
 
-}  // namespace lumi::kern::zupf
+}  // namespace lumi::core_models::pluck

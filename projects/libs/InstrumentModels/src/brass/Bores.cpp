@@ -1,6 +1,6 @@
 /**
- * @file Bohrungen.cpp
- * @brief Klasse 7: die vermessenen Bohrungen (Quellen im Kopf von `Bohrungen.hpp`; die Zahlen wie in den Proben
+ * @file Bores.cpp
+ * @brief Family 7: the surveyed bores (sources in the header of `Bores.hpp`; the numbers as in the probes
  *        `…_S250_eingangsglied.cpp`, `…_S252_trompete_sw2.cpp`, `…_S250_alphorn.cpp`)
  */
 #include "InstrumentModels/brass/Bores.hpp"
@@ -15,7 +15,7 @@ namespace lumi::core_models::brass
 namespace
 {
 
-/// Ein Bessel-Horn r(x) = b·(−x)^(−γ) aus Laenge, Anfangs- und Endradius (Braden 2006 Gl. 5.4), in `stuecke` Kegeln.
+/// A Bessel horn r(x) = b·(−x)^(−γ) from length, start radius and end radius (Braden 2006 eq. 5.4), in `pieces` cones.
 std::vector<Section> besselHorn(double lengthM, double r0, double r1, double eps, int pieces = 40)
 {
     const double d1 = lengthM / (std::pow(r1 / r0, 1.0 / eps) - 1.0);
@@ -29,7 +29,7 @@ std::vector<Section> besselHorn(double lengthM, double r0, double r1, double eps
     return a;
 }
 
-// Braden 2006 Abb. 5.3: Glied 1 (Mundstueck und Mundrohr), x und r in cm (Herleitung §1.1)
+// Braden 2006 fig. 5.3: section 1 (mouthpiece and leadpipe), x and r in cm (derivation §1.1)
 constexpr double kBradenTerm1[][2] = {
     {0.000, 1.2868},  {0.897, 1.2288},  {1.408, 1.1124},  {1.708, 1.0071},  {1.878, 0.9090},  {2.049, 0.8252},  {2.175, 0.7454},
     {2.261, 0.6763},  {2.390, 0.6108},  {2.516, 0.5527},  {2.602, 0.5019},  {2.731, 0.4546},  {2.857, 0.4108},  {3.157, 0.3710},
@@ -37,7 +37,7 @@ constexpr double kBradenTerm1[][2] = {
     {11.056, 0.6000}, {11.823, 0.6072}, {13.275, 0.6145}, {14.215, 0.6218}, {15.026, 0.6290}, {17.075, 0.6325}, {18.823, 0.6398},
     {20.105, 0.6470}, {21.985, 0.6543}, {24.204, 0.6580}, {26.126, 0.6653}};
 
-// Harrison-Harsley 2018 Abb. 4.15: x in m, Radius in mm (Herleitung §10.1)
+// Harrison-Harsley 2018 fig. 4.15: x in m, radius in mm (derivation §10.1)
 constexpr double kSmithWatkins[][2] = {
     {0.00000, 8.669}, {0.00100, 8.150}, {0.00199, 7.640}, {0.00299, 6.899}, {0.00399, 6.149}, {0.00500, 4.794}, {0.00600, 3.691}, {0.00700, 2.766},
     {0.00800, 2.476}, {0.00899, 2.230}, {0.00999, 2.081}, {0.01200, 2.040}, {0.01599, 2.040}, {0.05230, 2.900}, {0.05730, 3.101}, {0.06230, 3.249},
@@ -47,10 +47,10 @@ constexpr double kSmithWatkins[][2] = {
     {1.13130, 9.149}, {1.14131, 9.401}, {1.18131, 10.249}, {1.24231, 12.250}, {1.28831, 15.002}, {1.30380, 16.549}, {1.31730, 18.301},
     {1.32731, 20.202}, {1.33531, 22.351}, {1.34330, 24.699}, {1.34831, 27.299}, {1.35431, 30.152}, {1.35881, 33.350}, {1.36381, 36.902},
     {1.36780, 40.700}, {1.37130, 45.002}, {1.37580, 49.751}, {1.37830, 54.901}, {1.38131, 63.502}};
-constexpr std::size_t kSwCylFrom = 31, kSwCylTo = 34;  // der Zylinder 0,31830–0,84130 m (r 5,876–5,900 mm)
+constexpr std::size_t kSwCylFrom = 31, kSwCylTo = 34;  // the cylinder 0.31830–0.84130 m (r 5.876–5.900 mm)
 constexpr double kSwZylRadiusM = 0.005888;
 
-// Marcinnò u. a. 2026 Abb. 3b (S249 §4): Bogenlaenge mm, Radius mm
+// Marcinnò et al. 2026 fig. 3b (S249 §4): arc length mm, radius mm
 constexpr double kAlphornBell[][2] = {{0, 51.5},   {100, 51.5}, {200, 51.7}, {276, 51.6}, {303, 52.1}, {330, 53.8}, {358, 56.5},
                                         {389, 59.2}, {424, 62.0}, {465, 66.7}, {508, 74.0}, {560, 85.2}, {590, 89.5}};
 
@@ -105,7 +105,7 @@ Bore alphorn(double cone1M)
     Bore b;
     b.origin = "Alphorn: Mundstueck Schneider 1995 mit Kessel als Napf, Kegel Marcinno u. a. 2026 Tab. 3 Horn 3, Becher Abb. 3b, "
                  "Verlaengerung auf Fis in Kegel 1 (LR11-2 a, 3,400 m nach LF2 a)";
-    // Kessel als Napf (LR11-2 a): Paraboloid r = 2,4 mm + 6,6 mm · √(1 − x / 23 mm), in Scheiben zu 1 mm
+    // Cup as a bowl (LR11-2 a): paraboloid r = 2.4 mm + 6.6 mm · √(1 − x / 23 mm), in slices of 1 mm
     const auto napf = [](double x) { return 0.0024 + 0.0066 * std::sqrt(std::max(0.0, 1.0 - x / 0.023)); };
     for (int i = 0; i < 23; ++i) b.sections.push_back({0.001, napf(0.001 * i), napf(0.001 * (i + 1))});
     b.sections.push_back({0.015, 0.0024, 0.0024});
@@ -121,4 +121,4 @@ Bore alphorn(double cone1M)
     return b;
 }
 
-}  // namespace lumi::kern::blech
+}  // namespace lumi::core_models::brass

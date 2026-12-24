@@ -1,26 +1,26 @@
 /**
  ****************************************************************************************
- * @file   Fluegelmessung.hpp
- * @brief  Stufe 31d-3: einen Fluegelton messen und je Taste verdichten — fuer *Salamander*
- *         und fuer die gerechneten Toene gleich (docs/audio/Spielweisen_Konzept.md §4.1;
- *         Entscheide Patrik S151/S152: UF1 a, UF3 a, UF4 a, UF6 a, D1 a, V1 a, IK1)
+ * @file   GrandPianoMeasurement.hpp
+ * @brief  Stage 31d-3: measuring a grand piano tone and condensing it per key — the same way for *Salamander*
+ *         and for the computed tones (docs/audio/Spielweisen_Konzept.md §4.1;
+ *         decisions Patrik S151/S152: UF1 a, UF3 a, UF4 a, UF6 a, D1 a, V1 a, IK1)
  *
  * @details
- * Reines C++ ohne Qt (IK1). Ein Ton wird je Kanal mit `Teiltonmessung.hpp` gemessen und auf
- * das verdichtet, was 31d braucht (`KanalMessung`, ohne die Huellkurven); `verdichte` macht
- * daraus je Taste die Zeilen der Tabelle A (`TastenWerte`). `schreibeWerte` / `liesWerte`
- * halten sie in `werte/salamander_c5.txt` (UF3 a: nur Zahlen, mit Quelle und Lizenz).
- * Dazu fuer das Setzen an den Kurven (31d-7 B, 7.5.2): `messeTon` mit `TonKurven` legt je Teilton 1–3 die
- * Kurve nach Schroeder und die Autokovarianz ab (Kanaele in der Energie gemittelt, `kanalMittel`);
- * `schreibeKurven` / `liesKurven` halten sie je Taste und Ebene v6–v16 in `werte/salamander_kurven.txt`.
- * 7.5.7 (ZF4 a): `toleranzAus` misst je Groesse die Streuung der Aufnahme selbst — benachbarte Ebenen am Kanalmittel
- * und die beiden Kanaele derselben Ebene (`messeTon` mit `einzeln`), die groessere ist die Toleranz; `ziele` legt
- * Ziel (Median ueber die Ebenen) und Toleranz je Groesse zusammen, `schreibeZiele` / `liesZiele` halten sie in
- * `werte/salamander_ziel.txt`. Die Groessen an der Struktur des Ziels (7.5.8) liefert `Strukturmessung.hpp`
- * (`messeTon` mit `huellen`).
+ * Pure C++ without Qt (IK1). A tone is measured per channel with `PartialMeasurement.hpp` and condensed to
+ * what 31d needs (`ChannelMeasurement`, without the envelopes); `condense` turns this into the rows
+ * of table A per key (`KeyValues`). `writeValues` / `readValues`
+ * keep them in `werte/salamander_c5.txt` (UF3 a: numbers only, with source and licence).
+ * In addition, for setting on the curves (31d-7 B, 7.5.2): `measureTone` with `ToneCurves` stores for each partial 1–3 the
+ * Schroeder curve and the autocovariance (channels averaged in energy, `channelMean`);
+ * `writeCurves` / `readCurves` keep them per key and layer v6–v16 in `werte/salamander_kurven.txt`.
+ * 7.5.7 (ZF4 a): `toleranceFrom` measures for each quantity the spread of the recording itself — neighboring layers at the
+ * channel mean and the two channels of the same layer (`measureTone` with `perChannel`), the larger one is the tolerance;
+ * `targets` combines target (median over the layers) and tolerance per quantity, `writeTargets` / `readTargets` keep
+ * them in `werte/salamander_ziel.txt`. The quantities at the structure of the target (7.5.8) come from
+ * `StructureMeasurement.hpp` (`measureTone` with `envelopes`).
  *
- * Die Tasten von *Salamander*: 30 in kleinen Terzen von A0 bis C8, je 16 Ebenen `v1`–`v16`
- * (Befund S152). `undampedFrom` steht nicht hier — es kommt aus der SFZ (D1 a).
+ * The keys of *Salamander*: 30 in minor thirds from A0 to C8, 16 layers `v1`–`v16` each
+ * (finding S152). `undampedFrom` is not here — it comes from the SFZ (D1 a).
  ****************************************************************************************
  */
 
@@ -52,20 +52,20 @@ inline constexpr int kLayers = 16;
 struct SalamanderKey
 {
     int midi = 0;
-    std::string name;  ///< wie im Dateinamen, etwa `D#1`
+    std::string name;  ///< as in the file name, e.g. `D#1`
 };
 
-/// Die 30 Tasten von *Salamander*: A0, C1, D#1, F#1, A1, … C8.
+/// The 30 keys of *Salamander*: A0, C1, D#1, F#1, A1, … C8.
 std::vector<SalamanderKey> salamanderKeys();
 
-/// Die WAV-Datei einer Taste und Ebene; `ordner` ist der Ordner mit den WAVs oder der darueber
-/// (`…\SalamanderGrandPianoV3_48khz24bit`, dann `48khz24bit` darin).
+/// The WAV file of a key and layer; `folder` is the folder with the WAVs or the one above it
+/// (`…\SalamanderGrandPianoV3_48khz24bit`, with `48khz24bit` inside).
 std::filesystem::path salamanderFile(const std::filesystem::path& folder, const SalamanderKey& key, int layer);
 
-/// Die Tonhoehe einer Taste in gleichstufiger Stimmung, A4 = 440 Hz.
+/// The pitch of a key in equal temperament, A4 = 440 Hz.
 double keyFrequency(int midi);
 
-/// Ein Teilton, verdichtet.
+/// One partial, condensed.
 struct PartialBrief
 {
     int k = 0;
@@ -73,18 +73,18 @@ struct PartialBrief
     double startDb = 0.0;
     Decay decay;
     Beating beating;
-    /// HU2 a: erste Stufe aus der Huellkurve vorwaerts, Tiefe des Knicks — aus `messeTon` das Kanalmittel in der
-    /// Energie (in beiden Kanaelen gleich), aus `messeKanal` allein der eine Kanal.
+    /// HU2 a: first stage from the forward envelope, depth of the kink — from `measureTone` the channel mean in
+    /// energy (the same in both channels), from `measureChannel` only the one channel.
     Forward forward;
 };
 
-/// Ein Kanal eines Tons, verdichtet: was 31d je Ton braucht.
+/// One channel of a tone, condensed: what 31d needs per tone.
 struct ChannelMeasurement
 {
     bool detected = false;
     double onsetS = 0.0;
-    double endS = 0.0;    ///< gemessen bis hier (vor einer Blende am Ende, `messeTon`)
-    double lengthS = 0.0;  ///< die Laenge des ganzen Tons
+    double endS = 0.0;    ///< measured up to here (before a fade at the end, `measureTone`)
+    double lengthS = 0.0;  ///< the length of the whole tone
     double f0 = 0.0;
     double b = 0.0;
     double bError = 0.0;
@@ -97,8 +97,9 @@ struct ChannelMeasurement
     double directDb = 0.0;
     std::vector<double> thirdOctaveDb;
     std::vector<Phantom> phantoms;
-    /// Der ganze Ton ab seiner Spitze bis −20, −30, −40 dB, in s (HU2 a, `huellkurveZeiten`); 0 = so weit faellt er nicht.
-    /// Aus `messeTon` das Kanalmittel in der Energie (in beiden Kanaelen gleich), aus `messeKanal` allein der eine Kanal.
+    /// The whole tone from its peak down to −20, −30, −40 dB, in s (HU2 a, `envelopeTimes`); 0 = it does not fall that far.
+    /// From `measureTone` the channel mean in energy (the same in both channels), from `measureChannel` only the one
+    /// channel.
     std::array<double, 3> envelopeS{};
 
     [[nodiscard]] const PartialBrief* partial(int k) const
@@ -109,52 +110,52 @@ struct ChannelMeasurement
     }
 };
 
-/// Die Teiltoene, deren Kurven gesetzt werden (SM4 a: Teilton 1–3).
+/// The partials whose curves are set (SM4 a: partials 1–3).
 inline constexpr int kCurvePartials = 3;
 
-/// Der ganze Ton ab seiner Spitze (HU2 a, S159): die Huellkurve als Energie ueber 50 ms gemittelt, in dB; zurueck die
-/// Zeit von der Spitze bis −20, −30 und −40 dB darunter, in s — 0, wo der Ton so weit nicht faellt. Die Pruefgroesse
-/// aus HU1 a: sie zeigt, was man als Laenge hoert, gleich wie sich die Stufen auf die Teiltoene verteilen.
+/// The whole tone from its peak (HU2 a, S159): the envelope as energy averaged over 50 ms, in dB; returns the
+/// time from the peak to −20, −30 and −40 dB below it, in s — 0 where the tone does not fall that far. The check quantity
+/// from HU1 a: it shows what is heard as length, no matter how the stages are distributed over the partials.
 std::array<double, 3> envelopeTimes(std::span<const double> tone, int rate);
 
-/// Einen Kanal messen. `mitPhantomen` nur, wo sie gebraucht werden (Bass, laut — es kostet ein
-/// langes Spektrum). `huellen` (wenn gegeben) bekommt Teilton 1 bis `kKurvenTeiltoene` mit Huellkurve und Boden.
+/// Measure one channel. `withPhantoms` only where they are needed (bass, loud — it costs a
+/// long spectrum). `envelopes` (if given) receives partials 1 to `kCurvePartials` with envelope and floor.
 ChannelMeasurement measureChannel(std::span<const double> tone, int rate, double nominalFrequency, const lumi::core_models::Fft& fft,
                                bool withPhantoms, std::vector<Partial>* envelopes = nullptr);
 
-/// Ein Ton in Stereo (links und rechts im Wechsel) als zwei Kanaele.
+/// A stereo tone (left and right interleaved) as two channels.
 std::pair<std::vector<double>, std::vector<double>> separate(std::span<const float> stereo);
 
-/// Phantomteiltoene werden bis zu dieser Taste gemessen (Messplan Tabelle A: im Bass).
+/// Phantom partials are measured up to this key (measurement plan table A: in the bass).
 inline constexpr int kPhantomTo = 45;
 
-/// Die Kurven eines Teiltons fuer das Setzen (SM4 a, 7.5.2): beide Kanaele in der Energie gemittelt (K1 a).
+/// The curves of a partial for setting (SM4 a, 7.5.2): both channels averaged in energy (K1 a).
 struct PartialCurves
 {
     bool detected = false;
-    std::size_t rangeFrom = 0;  ///< in Rahmen ab dem Einsatz (`Einstellungen::schrittS`)
+    std::size_t rangeFrom = 0;  ///< in frames from the onset on (`Settings::stepS`)
     std::size_t rangeTo = 0;
-    DecayCurve curve;          ///< nach Schroeder bis `bereichBis` (K5 a, K6 a)
-    Autocovariance covariance;     ///< des Rests (K3 a)
+    DecayCurve curve;          ///< Schroeder curve up to `rangeTo` (K5 a, K6 a)
+    Autocovariance covariance;     ///< of the residual (K3 a)
 };
 
-/// Die Kurven eines Tons, Teilton 1 bis `kKurvenTeiltoene` (Index k − 1).
+/// The curves of a tone, partials 1 to `kCurvePartials` (index k − 1).
 using ToneCurves = std::array<PartialCurves, kCurvePartials>;
 
-/// Zwei Kanaele eines Teiltons in einen: Huellkurve und Boden je Rahmen in der Energie gemittelt (K1 a), der Bereich
-/// vom spaeteren Anfang bis zum spaeteren Ende. Die Rahmen beider Kanaele zaehlen je ab ihrem Einsatz — bei
-/// *Salamander* liegen die Einsaetze der Kanaele innerhalb weniger Millisekunden.
+/// Two channels of a partial into one: envelope and floor averaged in energy per frame (K1 a), the range
+/// from the later start to the later end. The frames of both channels each count from their own onset — in
+/// *Salamander* the onsets of the channels lie within a few milliseconds.
 Partial channelMean(const Partial& a, const Partial& b);
 
-/// Die Kurven aus den Huellen beider Kanaele (`messeKanal`): je Teilton gemittelt, die Kurve nach Schroeder bis zum
-/// Ende des Bereichs und die Autokovarianz ueber ihn.
+/// The curves from the envelopes of both channels (`measureChannel`): averaged per partial, the Schroeder curve up to the
+/// end of the range and the autocovariance over it.
 ToneCurves curvesFrom(const std::vector<Partial>& left, const std::vector<Partial>& right, double stepS);
 
-/// Ein Ton in Stereo: die Blende am Ende einmal an der Summe beider Kanaele bestimmt und an beiden
-/// gleich abgeschnitten (`endeVorBlende`), dann jeder Kanal gemessen. `kurven` (wenn gegeben) bekommt die
-/// Kurven fuer das Setzen (7.5.2) — aus derselben Messung, die Werte aendern sich nicht.
-/// Die Huellen eines Tons fuer die Messung an der Struktur (7.5.8, ZF3 a): je Teilton 1–3 das Kanalmittel (K1 a) und
-/// jeder Kanal fuer sich, mit `pegelDb`, `bodenDb` und Bereich (`Teilton`).
+/// A stereo tone: the fade at the end is determined once on the sum of both channels and cut off the same way
+/// on both (`endBeforeFade`), then each channel is measured. `curves` (if given) receives the
+/// curves for setting (7.5.2) — from the same measurement, the values do not change.
+/// The envelopes of a tone for the measurement at the structure (7.5.8, ZF3 a): for each partial 1–3 the channel mean
+/// (K1 a) and each channel on its own, with `levelDb`, `floorDb` and range (`Partial`).
 struct ToneEnvelopes
 {
     std::vector<Partial> mean;
@@ -162,7 +163,7 @@ struct ToneEnvelopes
     std::vector<Partial> right;
 };
 
-/// Der Teilton k einer Liste, `nullptr` ohne ihn.
+/// Partial k of a list, `nullptr` if it is missing.
 const Partial* partialK(const std::vector<Partial>& v, int k);
 
 std::array<ChannelMeasurement, 2> measureTone(std::span<const float> stereo, int rate, double nominalFrequency,
@@ -170,11 +171,11 @@ std::array<ChannelMeasurement, 2> measureTone(std::span<const float> stereo, int
                                             std::array<ChannelMeasurement, 2>* perChannel = nullptr, ToneEnvelopes* envelopes = nullptr);
 
 // ---------------------------------------------------------------------------------------
-// Verdichten je Taste
+// Condensing per key
 // ---------------------------------------------------------------------------------------
 
-/// Die Zeilen der Tabelle A fuer eine Taste (beide Kanaele zusammen, wo nicht anders gesagt).
-/// Jeder Wert traegt die Zahl der Messungen, aus denen er stammt (0 = nicht gemessen).
+/// The rows of table A for one key (both channels together unless stated otherwise).
+/// Every value carries the number of measurements it comes from (0 = not measured).
 struct Value
 {
     double value = 0.0;
@@ -184,35 +185,37 @@ struct Value
 struct KeyValues
 {
     int midi = 0;
-    Value b;                ///< Median ueber Ebenen und Kanaele mit mindestens fuenf Teiltoenen
-    Value t60Early;         ///< Teilton 1, erste Stufe; Median ueber v6–v16
-    Value t60Late;         ///< Teilton 1, zweite Stufe, nur wo zwei Stufen erkannt
+    Value b;                ///< median over layers and channels with at least five partials
+    Value t60Early;         ///< partial 1, first stage; median over v6–v16
+    Value t60Late;         ///< partial 1, second stage, only where two stages were detected
     Value kinkS;
-    Value twoStageShare; ///< Anteil der Messungen von Teilton 1 mit zwei Stufen
-    /// Teilton 2 und 3 wie Teilton 1 (SM3 a): erste Stufe, zweite Stufe (nur wo zwei erkannt), Anteil mit zwei Stufen
+    Value twoStageShare; ///< share of the measurements of partial 1 with two stages
+    /// partials 2 and 3 like partial 1 (SM3 a): first stage, second stage (only where two were detected), share with
+    /// two stages
     std::array<Value, 2> t60EarlyK;
     std::array<Value, 2> t60LateK;
     std::array<Value, 2> twoStageShareK;
-    Value t60LeastSquares;     ///< T60 bei f1 aus σ = b1 + b3·ω² (auch wo Teilton 1 schwach ist)
+    Value t60LeastSquares;     ///< T60 at f1 from σ = b1 + b3·ω² (also where partial 1 is weak)
     Value highDecay;
-    Value beatingCent;    ///< Teiltoene 1–3, 1200·log2(1 + f_Schwebung / f_k)
-    Value depthDb;          ///< Tiefe der Einbrueche, Teiltoene 1–3 mit Schwebung, Median ueber v6–v16 (P4 a, TB1 a)
-    Value depthSoft;       ///< dieselbe ueber v6–v10 (US2 a: das Ziel von `stossLeise`)
-    Value depthLoud;        ///< dieselbe ueber v12–v16 (US2 a: das Ziel von `stossLaut`)
-    // HU2 a (S159): die Huellkurve vorwaerts als Mess- und Setzgroesse, Median ueber v6–v16 und beide Kanaele
-    Value forwardT60;                   ///< Teilton 1: T60 aus der Geraden der ersten 0,5 s nach der Spitze
-    std::array<Value, 2> forwardT60K;   ///< Teilton 2 und 3
-    Value kinkDepth;                     ///< Teilton 1: Pegel am Knick unter der Spitze, dB (nur wo zwei Stufen)
-    std::array<Value, 2> kinkDepthK;     ///< Teilton 2 und 3
-    std::array<Value, 3> envelope;          ///< der ganze Ton ab seiner Spitze bis −20 / −30 / −40 dB, s
-    std::vector<Value> brightness;  ///< Teilton n = 2 … 8: Steigung dB Helligkeit je dB Pegel (V1 a)
-    Value levelRange;      ///< Pegel des Tons zu Beginn (0,3 s), v16 gegen v1
-    Value levelL;           ///< Pegel zu Beginn gegen das Mittel der Tastatur, je Kanal (UF6 a)
+    Value beatingCent;    ///< partials 1–3, 1200·log2(1 + f_beating / f_k)
+    Value depthDb;          ///< depth of the dips, partials 1–3 with beating, median over v6–v16 (P4 a, TB1 a)
+    Value depthSoft;       ///< the same over v6–v10 (US2 a: the target of `impulseSoft`)
+    Value depthLoud;        ///< the same over v12–v16 (US2 a: the target of `impulseLoud`)
+    // HU2 a (S159): the forward envelope as a quantity for measuring and setting, median over v6–v16 and both channels
+    Value forwardT60;                   ///< partial 1: T60 from the straight line of the first 0.5 s after the peak
+    std::array<Value, 2> forwardT60K;   ///< partials 2 and 3
+    Value kinkDepth;                     ///< partial 1: level at the kink below the peak, dB (only where there are two
+                                         ///< stages)
+    std::array<Value, 2> kinkDepthK;     ///< partials 2 and 3
+    std::array<Value, 3> envelope;          ///< the whole tone from its peak to −20 / −30 / −40 dB, s
+    std::vector<Value> brightness;  ///< partial n = 2 … 8: slope of dB brightness per dB level (V1 a)
+    Value levelRange;      ///< level of the tone at the start (0.3 s), v16 against v1
+    Value levelL;           ///< level at the start against the mean of the keyboard, per channel (UF6 a)
     Value levelR;
-    Value direct;           ///< Direktschall, v16
-    std::vector<double> thirdOctaveL;  ///< Terzpegel v12, je Kanal
+    Value direct;           ///< direct sound, v16
+    std::vector<double> thirdOctaveL;  ///< third-octave levels v12, per channel
     std::vector<double> thirdOctaveR;
-    std::vector<std::pair<int, double>> phantoms;  ///< n, Abstand in dB (v16, Mittel der Kanaele)
+    std::vector<std::pair<int, double>> phantoms;  ///< n, distance in dB (v16, mean of the channels)
 };
 
 namespace detail
@@ -222,20 +225,20 @@ Value medianValue(std::vector<double> values);
 
 }  // namespace detail
 
-/// Je Taste: `messungen[e][k]` ist Ebene e + 1 (v1 … v16), Kanal k (0 links, 1 rechts). Die Pegel
-/// gegen das Mittel der Tastatur setzt `setzeRelativePegel` danach ueber alle Tasten.
+/// Per key: `measurements[e][k]` is layer e + 1 (v1 … v16), channel k (0 left, 1 right). The levels
+/// against the mean of the keyboard are set afterwards by `setRelativeLevels` over all keys.
 KeyValues condense(int midi, const std::vector<std::array<ChannelMeasurement, 2>>& measurements);
 
-/// Die Pegel zu Beginn je Taste und Kanal gegen das Mittel der Tastatur (UF6 a): je Ebene der
-/// Abstand zum Mittel ueber die Tasten, dann der Median ueber die Ebenen.
+/// The levels at the start per key and channel against the mean of the keyboard (UF6 a): per layer the
+/// distance to the mean over the keys, then the median over the layers.
 void setRelativeLevels(std::vector<KeyValues>& values,
                                const std::vector<std::vector<std::array<ChannelMeasurement, 2>>>& measurements);
 
 // ---------------------------------------------------------------------------------------
-// Die Datei werte/salamander_c5.txt
+// The file werte/salamander_c5.txt
 // ---------------------------------------------------------------------------------------
 
-/// Kopf der Datei: Herkunft und Lizenz (UF3 a, CC BY 3.0 verlangt die Nennung).
+/// Header of the file: origin and licence (UF3 a, CC BY 3.0 requires the attribution).
 inline const char* const kSalamanderHeader =
     "# Gemessen an Salamander Grand Piano V3 (Yamaha C5), Alexander Holm 2011, CC BY 3.0\n"
     "# (http://creativecommons.org/licenses/by/3.0/), Fassung 48 kHz/24 bit von archive.org, SHA-256 des Archivs\n"
@@ -247,8 +250,8 @@ inline const char* const kSalamanderHeader =
 
 void writeLine(std::ostream& out, int midi, const char* size, const Value& w);
 
-/// Kopf fuer dieselbe Messung am Modell (31d-3 Teil 2): die Stufen −30 … 0 dB in Schritten von 2 stehen
-/// an der Stelle der Ebenen v1 … v16 (V1 a).
+/// Header for the same measurement on the model (31d-3 part 2): the velocity levels −30 … 0 dB in steps of 2 take
+/// the place of the layers v1 … v16 (V1 a).
 inline const char* const kModelHeader =
     "# Gemessen am gerechneten Steinway D: Hammer-Saite mit Boden (lib:steinway_d, Hoerorte left/right), wie im\n"
     "# Programm (rendereTon, 48 kHz); Anschlagstufen -30 ... 0 dB in Schritten von 2 an der Stelle der Ebenen\n"
@@ -257,22 +260,22 @@ inline const char* const kModelHeader =
 
 bool writeValues(const std::filesystem::path& filePath, const std::vector<KeyValues>& values, const char* header = kSalamanderHeader);
 
-/// Gelesen: je Taste je Groesse die Zahlen der Zeile (bei Einzelwerten Wert und Anzahl).
+/// As read: per key and quantity the numbers of the row (for single values, value and count).
 using SalamanderValues = std::map<int, std::map<std::string, std::vector<std::string>>>;
 
 std::optional<SalamanderValues> readValues(const std::filesystem::path& filePath);
 
-/// Die gelesene Datei zurueck in `TastenWerte` (fuer den Vergleich mit dem Modell und fuer 31d-4).
+/// The file as read, back into `KeyValues` (for the comparison with the model and for 31d-4).
 std::vector<KeyValues> keyValuesFrom(const SalamanderValues& loaded);
 
 // ---------------------------------------------------------------------------------------
-// Die Kurven je Taste und Ebene (7.5.2; K1 a, K2 a, K5 a)
+// The curves per key and layer (7.5.2; K1 a, K2 a, K5 a)
 // ---------------------------------------------------------------------------------------
 
-/// Die Ebenen, deren Kurven eingehen (K2 a): v6–v16.
+/// The layers whose curves are included (K2 a): v6–v16.
 inline constexpr int kCurvesFromLayer = 6;
 
-/// Der Schluessel einer Kurve: Taste, Ebene (1 … 16), Teilton (1 … `kKurvenTeiltoene`).
+/// The key of a curve: piano key, layer (1 … 16), partial (1 … `kCurvePartials`).
 struct CurveKey
 {
     int midi = 0;
@@ -296,16 +299,16 @@ inline const char* const kCurvesHeader =
 
 bool writeCurves(const std::filesystem::path& filePath, const CurveReference& reference);
 
-/// Gelesen wie geschrieben; Raster nach K5 a (0,05 s und 0,02 s).
+/// Read as written; grid after K5 a (0.05 s and 0.02 s).
 std::optional<CurveReference> readCurves(const std::filesystem::path& filePath);
 
 // ---------------------------------------------------------------------------------------
-// Die Toleranzen je Taste und Groesse (7.5.7; ZF1 a, ZF2 a, ZF4 a, ZF5 a)
+// The tolerances per key and quantity (7.5.7; ZF1 a, ZF2 a, ZF4 a, ZF5 a)
 // ---------------------------------------------------------------------------------------
 
-/// Die Skala, in der eine Groesse verglichen wird — Abweichung und Toleranz in derselben (ZF5 a): Zeiten als Faktor
-/// (Betrag des natuerlichen Logarithmus des Verhaeltnisses, wie die Zeiten unter den Parametern in SP2 a), Pegel und
-/// Tiefen in dB, die Schwebung in Cent.
+/// The scale in which a quantity is compared — deviation and tolerance in the same one (ZF5 a): times as a factor
+/// (absolute value of the natural logarithm of the ratio, like the times among the parameters in SP2 a), levels and
+/// depths in dB, the beating in cents.
 enum class Scale
 {
     Factor,
@@ -317,15 +320,15 @@ const char* scaleName(Scale s);
 
 std::optional<Scale> scaleFrom(const std::string& name);
 
-/// Der Abstand zweier Werte in der Skala der Groesse (Faktor: beide Werte muessen positiv sein).
+/// The distance between two values in the scale of the quantity (factor: both values must be positive).
 double distanceIn(Scale s, double a, double b);
 
-/// Das Mittel zweier Werte in der Skala der Groesse (Faktor: geometrisch — das Mittel der Logarithmen).
+/// The mean of two values in the scale of the quantity (factor: geometric — the mean of the logarithms).
 double meanIn(Scale s, double a, double b);
 
-/// Die Toleranz einer Groesse an einer Taste (ZF4 a): die groessere von zwei gemessenen Streuungen bei *Salamander* —
-/// der Median des Abstands benachbarter Ebenen (v6–v16, am Kanalmittel) und der Median des Abstands der beiden Kanaele
-/// derselben Ebene. Beide in der Skala der Groesse.
+/// The tolerance of a quantity at one key (ZF4 a): the larger of two spreads measured on *Salamander* —
+/// the median of the distance between neighboring layers (v6–v16, at the channel mean) and the median of the distance
+/// between the two channels of the same layer. Both in the scale of the quantity.
 struct Tolerance
 {
     Scale scale = Scale::Decibel;
@@ -338,20 +341,20 @@ struct Tolerance
     [[nodiscard]] bool isMeasured() const { return layerPairs + channelPairs > 0; }
 };
 
-/// Je Taste die Toleranz je Groesse. Die Namen wie in `salamander_c5.txt` (`vorwaerts_t60[_k]`, `knick_tiefe_db[_k]`,
-/// `t60_spaet[_k]`, `huelle_20/30/40_s`); Schwebung und Tiefe je Teilton (ZF2 a) heissen `schwebung_cent_k` und
-/// `tiefe_db_k` mit k = 1 … 3 — die Zeilen `schwebung_cent` und `tiefe_db` der Wertedatei fassen die Teiltoene zusammen.
+/// Per key the tolerance of each quantity. The names as in `salamander_c5.txt` (`vorwaerts_t60[_k]`, `knick_tiefe_db[_k]`,
+/// `t60_spaet[_k]`, `huelle_20/30/40_s`); beating and depth per partial (ZF2 a) are called `schwebung_cent_k` and
+/// `tiefe_db_k` with k = 1 … 3 — the rows `schwebung_cent` and `tiefe_db` of the value file combine the partials.
 using KeyTolerances = std::map<std::string, Tolerance>;
 using Tolerances = std::map<int, KeyTolerances>;
 
-/// Eine Groesse, die gesetzt wird (ZF2 a mit HU2 a): Name, Skala, und wie sie aus einer Kanalmessung kommt
-/// (`std::nullopt`, wo sie dort nicht erkannt ist).
+/// A quantity that is set (ZF2 a with HU2 a): name, scale, and how it is obtained from a channel measurement
+/// (`std::nullopt` where it was not detected there).
 struct FitQuantity
 {
     std::string name;
     Scale scale = Scale::Decibel;
     std::optional<double> (*value)(const ChannelMeasurement&, int k) = nullptr;
-    int k = 0;  ///< Teilton (0: der ganze Ton — `k` zaehlt dann die Grenze −20/−30/−40 dB als 0 … 2)
+    int k = 0;  ///< partial (0: the whole tone — `k` then counts the limit −20/−30/−40 dB as 0 … 2)
 };
 
 namespace detail
@@ -366,18 +369,18 @@ std::optional<double> envelopeOf(const ChannelMeasurement& m, int g);
 
 }  // namespace detail
 
-/// Die Groessen, die gesetzt werden (ZF2 a mit HU2 a): je Teilton 1–3 die erste Stufe vorwaerts, die Tiefe des Knicks,
-/// die spaete Stufe, die Schwebung und die Tiefe der Einbrueche; dazu der ganze Ton bis −20/−30/−40 dB.
+/// The quantities that are set (ZF2 a with HU2 a): for each partial 1–3 the first stage forward, the depth of the kink,
+/// the late stage, the beating and the depth of the dips; plus the whole tone down to −20/−30/−40 dB.
 std::vector<FitQuantity> fitQuantities();
 
-/// Die Werte einer Groesse an einer Ebene: am Kanalmittel und je Kanal (`std::nullopt`, wo sie nicht gemessen ist).
+/// The values of a quantity at one layer: at the channel mean and per channel (`std::nullopt` where it was not measured).
 struct LayerValues
 {
     std::optional<double> mean;
     std::array<std::optional<double>, 2> channels;
 };
 
-/// Eine Groesse mit ihren Werten je Ebene (ab `kKurvenEbeneAb`, in der Reihenfolge der Ebenen).
+/// A quantity with its values per layer (from `kCurvesFromLayer` on, in the order of the layers).
 struct QuantityPerLayer
 {
     std::string name;
@@ -385,28 +388,31 @@ struct QuantityPerLayer
     std::vector<LayerValues> layers;
 };
 
-/// Die Toleranz aus den Werten je Ebene (ZF4 a): der Median des Abstands benachbarter Ebenen am Kanalmittel (wo beide
-/// gemessen sind) und der Median des Abstands der beiden Kanaele derselben Ebene (wo beide gemessen sind).
+/// The tolerance from the values per layer (ZF4 a): the median of the distance between neighboring layers at the
+/// channel mean (where both were measured) and the median of the distance between the two channels of the same layer
+/// (where both were measured).
 Tolerance toleranceFrom(Scale scale, const std::vector<LayerValues>& layers);
 
-/// Das Ziel einer Groesse: der Median der Werte am Kanalmittel ueber die Ebenen (ZF3 a: einmal gemessen, als Ziel).
+/// The target of a quantity: the median of the values at the channel mean over the layers (ZF3 a: measured once, as the
+/// target).
 Value targetFrom(const std::vector<LayerValues>& layers);
 
-/// Die Groessen aus der Erkennung je Ebene (ZF2 a mit HU2 a, `setzGroessen`): `messungen[e]` ist Ebene e + 1 wie in
-/// `verdichte` (aus `messeTon`: Huellkurve vorwaerts und ganzer Ton als Kanalmittel), `einzeln[e]` dieselbe Ebene mit
-/// jedem Kanal fuer sich (`messeTon` mit `einzeln`; leer erlaubt — dann ohne Kanalabstand fuer die Groessen des
-/// Kanalmittels). Das Kanalmittel einer Groesse je Kanal: beide erkannt, ihr Mittel in der Skala; einer, der eine.
+/// The quantities from the detection per layer (ZF2 a with HU2 a, `fitQuantities`): `measurements[e]` is layer e + 1 as in
+/// `condense` (from `measureTone`: forward envelope and whole tone as the channel mean), `perChannel[e]` the same layer
+/// with each channel on its own (`measureTone` with `perChannel`; may be empty — then without a channel distance for
+/// the quantities of the channel mean). The channel mean of a per-channel quantity: if both were detected, their mean
+/// in the scale; if one, that one.
 std::vector<QuantityPerLayer> detectionQuantities(const std::vector<std::array<ChannelMeasurement, 2>>& measurements,
                                                       const std::vector<std::array<ChannelMeasurement, 2>>& perChannel = {});
 
-/// Die Toleranzen einer Taste aus den Groessen je Ebene (ZF4 a); nur Groessen mit wenigstens einem Paar.
+/// The tolerances of a key from the quantities per layer (ZF4 a); only quantities with at least one pair.
 KeyTolerances tolerances(const std::vector<QuantityPerLayer>& quantities);
 
-/// Wie `toleranzen(erkennungsGroessen(messungen, einzeln))`.
+/// Like `tolerances(detectionQuantities(measurements, perChannel))`.
 KeyTolerances tolerances(const std::vector<std::array<ChannelMeasurement, 2>>& measurements,
                                    const std::vector<std::array<ChannelMeasurement, 2>>& perChannel = {});
 
-/// Ziel und Toleranz einer Groesse an einer Taste (7.5.9 liest sie; UG1 a: die Untergrenze kommt beim Teilen, nicht hier).
+/// Target and tolerance of a quantity at one key (read by 7.5.9; UG1 a: the lower limit is applied on division, not here).
 struct TargetQuantity
 {
     Scale scale = Scale::Decibel;
@@ -416,7 +422,7 @@ struct TargetQuantity
 using KeyTargets = std::map<std::string, TargetQuantity>;
 using Targets = std::map<int, KeyTargets>;
 
-/// Ziel und Toleranz je Groesse aus den Groessen je Ebene; nur Groessen mit einem Ziel und wenigstens einem Paar.
+/// Target and tolerance per quantity from the quantities per layer; only quantities with a target and at least one pair.
 KeyTargets targets(const std::vector<QuantityPerLayer>& quantities);
 
 inline const char* const kTargetHeader =
@@ -436,21 +442,21 @@ bool writeTargets(const std::filesystem::path& filePath, const Targets& targets)
 std::optional<Targets> readTargets(const std::filesystem::path& filePath);
 
 // ---------------------------------------------------------------------------------------
-// Der Boden im Vergleich (UF6 a)
+// The soundboard in comparison (UF6 a)
 // ---------------------------------------------------------------------------------------
 
-/// Das Verhaeltnis zweier Toene je Taste in Terzbaendern (a gegen b, in dB), das Mittel ueber die
-/// Tastatur je Band (Raum, Mikrofon, Unterschied der Fluegel — nur berichtet) und je Taste die
-/// Abweichung von diesem Mittel als Effektivwert ueber die Baender. Gezaehlt werden Baender ab 0,8·f
-/// der Taste, die in beiden Toenen hoechstens `umfangDb` unter deren lautestem Band liegen — ein Band
-/// fast ohne Schall gibt ein zufaelliges Verhaeltnis (Befund S152: die hohen Baender des Modells).
+/// The ratio of two tones per key in third-octave bands (a against b, in dB), the mean over the
+/// keyboard per band (room, microphone, difference between the grand pianos — only reported) and per key the
+/// deviation from this mean as RMS over the bands. Bands count from 0.8·f
+/// of the key on if in both tones they lie at most `rangeDb` below the loudest band — a band
+/// with almost no sound gives a random ratio (finding S152: the high bands of the model).
 struct FloorComparison
 {
-    std::vector<double> meanDb;      ///< je Band; −300 = kein Beitrag
-    std::vector<double> deviationDb;  ///< je Taste, Effektivwert ueber die Baender
+    std::vector<double> meanDb;      ///< per band; −300 = no contribution
+    std::vector<double> deviationDb;  ///< per key, RMS over the bands
 };
 
 FloorComparison compareFloor(const std::vector<int>& keys, const std::vector<std::vector<double>>& a,
                                       const std::vector<std::vector<double>>& b, double rangeDb = 60.0);
 
-}  // namespace lumi::messung
+}  // namespace lumi::measure

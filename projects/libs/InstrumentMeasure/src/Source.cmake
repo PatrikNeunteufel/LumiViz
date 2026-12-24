@@ -2,11 +2,11 @@
 # Source.cmake for projects/libs/InstrumentMeasure/src/
 # CMake Architecture V2 - LumiViz
 # ==============================================================================
-# InstrumentMeasure (Instrumente_IC_Konzept.md KN1 a, IK2-2 a, Stufe 34e): die
-# Qt-freie Messkette und das Setzen ueber InstrumentCore. STATIC, Schalter nach
-# E1 a in Solution.json (compile_options, PRIVATE) — deshalb wird in den
-# .cpp-Dateien hier gerechnet, nicht in den Koepfen. Private Koepfe gehoeren
-# unter _local_headers, sonst fehlen sie im Quellpaket
+# InstrumentMeasure (Instrumente_IC_Konzept.md KN1 a, IK2-2 a, stage 34e): the
+# Qt-free measurement chain and the fitting on top of InstrumentCore. STATIC,
+# switches of E1 a in Solution.json (compile_options, PRIVATE) — that is why the
+# calculation happens in the .cpp files here, not in the headers. Private headers
+# belong under _local_headers, otherwise they are missing from the source package
 # (package_instrumentmeasure).
 # ==============================================================================
 

@@ -1,25 +1,25 @@
 /**
- * @file Balken.hpp
- * @brief InstrumentModels, gemeinsam: Moden eines Balkens mit veraenderlichem Querschnitt (Stab, Zunge, Kragbalken)
- *        aus finiten Elementen (Klassen 4 und 10)
+ * @file Beam.hpp
+ * @brief InstrumentModels, common: modes of a beam with variable cross-section (tone bar, reed, cantilever)
+ *        from finite elements (classes 4 and 10)
  *
- * Uebernommen aus IC `rechnung/gemeinsam/Balken.hpp`/`.cpp` (`bb7e6d6`) wortgleich bis auf Namensraum und Kopf; der
- * symmetrische Eigenloeser `zerlegeSymmetrisch` steht seit 34e im Core (`InstrumentCore/Eigenzerlegung.hpp`, ME2 a),
- * der Balken nutzt ihn von dort (Instrumente_IC_Konzept.md 34g-1, Uebernahme-Journal).
+ * Taken from IC `rechnung/gemeinsam/Beam.hpp`/`.cpp` (`bb7e6d6`) verbatim except for namespace and header; the
+ * symmetric eigensolver `decomposeSymmetric` has been in the core since 34e (`InstrumentCore/EigenDecomposition.hpp`,
+ * ME2 a), the beam uses it from there (Instrumente_IC_Konzept.md 34g-1, port journal).
  *
- * Euler–Bernoulli-Balken, je Element zwei Knoten mit Auslenkung und Neigung (Hermite-Polynome dritter Ordnung), die
- * Steife EI und die Masse ρA je Element aus dem Querschnitt in der Elementmitte (Rechteck b × h: I = b·h³/12); dazu
- * auf Wunsch die Drehtraegheit nach Rayleigh (ρI, die konsistente Matrix der Neigung). Lager je Ende: frei, gelenkig,
- * eingespannt. Das verallgemeinerte Problem K·φ = ω²·M·φ wird mit Cholesky (M = L·Lᵀ) auf ein symmetrisches gebracht
- * und mit Jacobi-Drehungen geloest (zyklisch, bis die Nebendiagonale unter 10⁻¹⁴ der Diagonale liegt — langsam, aber
- * genau und deterministisch; bis rund 300 Freiheitsgrade).
+ * Euler–Bernoulli beam, two nodes per element with displacement and slope (third-order Hermite polynomials), the
+ * stiffness EI and the mass ρA per element from the cross-section at the element center (rectangle b × h: I = b·h³/12);
+ * plus, on request, the rotary inertia after Rayleigh (ρI, the consistent matrix of the slope). Support per end: free,
+ * hinged, clamped. The generalized problem K·φ = ω²·M·φ is brought to a symmetric one with Cholesky (M = L·Lᵀ)
+ * and solved with Jacobi rotations (cyclic, until the off-diagonal lies below 10⁻¹⁴ of the diagonal — slow, but
+ * exact and deterministic; up to about 300 degrees of freedom).
  *
- * **Nicht enthalten (offen):** der Schub (Timoshenko) — er senkt bei dicken Staeben die oberen Moden um einige Prozent
- * (Einschaetzung); fuer die Vorgaben der Klasse 4 stehen die Verhaeltnisse der Moden ohnehin als Kurven aus der
- * Literatur, der Balken dient den Formen der Moden, dem analytischen Test (frei–frei 1 : 2,757 : 5,404) und dem
- * Bauplan-Weg. Torsion (Rucz & Ulveczki 2021, S. 7) steht in der Klasse 4 als Modenliste mit eigener Kurve, nicht hier.
+ * **Not included (open):** shear (Timoshenko) — in thick bars it lowers the upper modes by a few percent
+ * (estimate); for the defaults of class 4 the ratios of the modes are given as curves from the
+ * literature anyway, the beam serves the mode shapes, the analytical test (free–free 1 : 2.757 : 5.404) and the
+ * build-plan path. Torsion (Rucz & Ulveczki 2021, p. 7) is in class 4 as a mode list with its own curve, not here.
  *
- * Reines C++ ohne Qt.
+ * Pure C++ without Qt.
  */
 #pragma once
 
@@ -29,7 +29,7 @@
 namespace lumi::core_models
 {
 
-/// Wie ein Ende gelagert ist.
+/// How an end is supported.
 enum class Support
 {
     Free,
@@ -37,13 +37,13 @@ enum class Support
     Clamped,
 };
 
-/// Vorgabe der Breite in m, gleichfoermig ueber x. Benannte Funktionen statt Lambdas in der Feldvorgabe: MSVC
-/// nummeriert solche Lambdas je Uebersetzungseinheit, der Linker verwechselte Breite und Hoehe (S306).
+/// Default width in m, uniform over x. Named functions instead of lambdas in the member default: MSVC
+/// numbers such lambdas per translation unit, and the linker confused width and height (S306).
 [[nodiscard]] inline double defaultBeamWidth(double) { return 0.05; }
-/// Vorgabe der Hoehe in m, gleichfoermig ueber x.
+/// Default height in m, uniform over x.
 [[nodiscard]] inline double defaultBeamHeight(double) { return 0.02; }
 
-/// Ein Balken: Laenge, Material, Querschnitt ueber x (0 … laenge).
+/// A beam: length, material, cross-section over x (0 … length).
 struct Beam
 {
     double lengthM = 0.5;
@@ -54,29 +54,29 @@ struct Beam
     Support left = Support::Free;
     Support right = Support::Free;
     int elements = 60;
-    bool rotaryInertia = false;  ///< Rayleigh: ρI in der Massenmatrix
+    bool rotaryInertia = false;  ///< Rayleigh: ρI in the mass matrix
 };
 
-/// Eine Mode des Balkens: Kreisfrequenz und die Form an den Knoten (Auslenkung je Knoten), M-normiert
-/// (Σ φᵀMφ = 1 kg, also modale Masse 1 kg in diesen Einheiten).
+/// A mode of the beam: angular frequency and the shape at the nodes (displacement per node), M-normalized
+/// (Σ φᵀMφ = 1 kg, so the modal mass is also 1 kg in these units).
 struct BeamMode
 {
     double hz = 0.0;
-    std::vector<double> displacement;  ///< je Knoten (elemente + 1), x_i = i·L/elemente
+    std::vector<double> displacement;  ///< per node (elements + 1), x_i = i·L/elements
 };
 
-/// Die tiefsten `anzahl` Biegemoden (Starrkoerpermoden eines freien Balkens fallen weg: Frequenz unter 10⁻³ der
-/// ersten elastischen).
+/// The lowest `count` bending modes (rigid-body modes of a free beam are dropped: frequency below 10⁻³ of the
+/// first elastic one).
 [[nodiscard]] std::vector<BeamMode> bendingModes(const Beam& beam, int count);
 
-/// Die Form einer Mode an der Stelle x (linear zwischen den Knoten).
+/// The shape of a mode at position x (linear between the nodes).
 [[nodiscard]] double formAn(const BeamMode& mode, const Beam& beam, double x);
 
-/// Die frei–freien Verhaeltnisse f_n/f_1 eines gleichfoermigen Euler–Bernoulli-Balkens aus (β_n L)²: 4,7300;
-/// 7,8532; 10,9956; 14,1372; dann (2n + 1)π/2 (Lehrbuch: cos βL · cosh βL = 1).
+/// The free–free ratios f_n/f_1 of a uniform Euler–Bernoulli beam from (β_n L)²: 4.7300;
+/// 7.8532; 10.9956; 14.1372; then (2n + 1)π/2 (textbook: cos βL · cosh βL = 1).
 [[nodiscard]] std::vector<double> freeFreeRatios(int count);
 
-/// β_n L eines Kragbalkens (eingespannt–frei): cos βL · cosh βL = −1 → 1,8751; 4,6941; 7,8548; 10,9955; …
+/// β_n L of a cantilever (clamped–free): cos βL · cosh βL = −1 → 1.8751; 4.6941; 7.8548; 10.9955; …
 [[nodiscard]] std::vector<double> cantileverBetaL(int count);
 
-}  // namespace lumi::kern
+}  // namespace lumi::core_models

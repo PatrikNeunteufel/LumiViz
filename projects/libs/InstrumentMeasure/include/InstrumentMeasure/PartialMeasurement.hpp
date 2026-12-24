@@ -1,61 +1,61 @@
 /**
  ****************************************************************************************
- * @file   Teiltonmessung.hpp
- * @brief  Teiltoene eines Tons ueber der Zeit messen: Frequenzen und B, zwei Abklingstufen,
- *         Schwebung, Helligkeit zu Beginn, Abklingen ueber der Frequenz (Stufe 31d-2;
- *         docs/audio/Spielweisen_Konzept.md §4.1, Entscheide Patrik S151: UF3 a, IK1)
+ * @file   PartialMeasurement.hpp
+ * @brief  Measuring the partials of a tone over time: frequencies and B, two decay stages,
+ *         beating, brightness at the start, decay over frequency (stage 31d-2;
+ *         docs/audio/Spielweisen_Konzept.md §4.1, decisions Patrik S151: UF3 a, IK1)
  *
  * @details
- * Ein Code fuer *Salamander* und fuer die gerechneten Toene (UF3 a). Reines C++ ohne Qt,
- * nur gegen die Schnittstelle `lumi::kern::Fft` (IK1). Jede Ausgleichsrechnung ist linear
- * (Kipppunkt von UF3 a: nichtlinear mit mehreren Parametern).
+ * One code for *Salamander* and for the computed tones (UF3 a). Pure C++ without Qt,
+ * only against the interface `lumi::core::Fft` (IK1). Every least-squares fit is linear
+ * (tipping point of UF3 a: nonlinear with several parameters).
  *
- * Ablauf von `miss`:
- * 1. *Einsatz:* die erste Probe ueber 1 % der Spitze.
- * 2. *Frequenzen:* ein langes Spektrum ab 50 ms nach dem Einsatz (Blackman-Harris, viermal
- *    aufgefuellt, Spitze parabolisch auf dB); Teilton k wird um k·f0·√(1 + B·k²) gesucht, B
- *    und f0 nach jedem gefundenen Teilton neu ausgeglichen: (f_k / k)² = f0² + f0²·B·k²
- *    (Gerade in k², kleinste Quadrate) ohne Ausreisser (eine fremde Spitze im Suchfenster, mehr als
- *    max(5 Cent, 4·MAD) neben der Reihe, zaehlt nicht). Gesucht wird nur im Band, das die Tonhoehe
- *    der Taste fuer Teilton k zulaesst (`stimmungCent`, `bHoechstens`) — eine Mode des Bodens neben
- *    einem schwachen Teilton 1 setzte sonst die ganze Reihe falsch. Fuenf Teiltoene in Folge ohne
- *    Spitze beenden die Suche.
- * 3. *Huellkurven:* je Teilton der Pegel ueber der Zeit aus einer Kurzzeit-FFT (Fenster
- *    `fensterPerioden` Perioden von f0 — der Nachbar liegt am Rand der Hauptkeule; Schritt
- *    `schrittS`), dazu je Rahmen der Boden in der Mitte zu beiden Nachbarn (Rauschen und das
- *    Leck der anderen Teiltoene — langsame tiefe Teiltoene legen einen fallenden Boden unter
- *    schnelle hohe).
- * 4. *Zwei Stufen* (seit N1 a auf der rueckwaerts integrierten Energie nach Schroeder, `zweiStufen`): ab dem
- *    Ende des Anschlags bis zuletzt `grenzeDb`
- *    ueber dem Boden — dem aus 3. oder, wenn der Teilton vor dem Ende darin ankommt, dem eigenen
- *    (Median der letzten 10 %, Gedanke nach Lundeby fuer Nachhall im Rauschen) —, eine Gerade
- *    und zwei Geraden mit dem besten Knick (die fruehe mindestens ein Zwanzigstel des Bereichs,
- *    die spaete ein Fuenftel; mindestens 10 dB Abfall ueber den Bereich, sonst keine Abklingzeit); zwei
- *    Stufen, wenn sie
- *    den Rest mindestens halbieren und die fruehe um das 1,3-fache steiler faellt. T60 = 60 dB
- *    durch die Steigung (wie `decay` und `lateDecay`). Seit KQ32 a (S203) sind die Geraden nur der Startwert: die
- *    Abklingzeiten und der Knick kommen aus zwei abklingenden Komponenten mit Boden, an die Kurve nach Schroeder
- *    angepasst (Levenberg–Marquardt) — die Geraden schaetzten die fruehe Stufe bei flachem Knick zu flach (Knick 20 dB
- *    unter der Spitze: +20 % auf T60). Ohne plausibles Ergebnis gelten die Geraden.
- * 5. *Schwebung:* die staerkste Periodizitaet im Rest um die Geraden, mindestens zwei Perioden
- *    im Bereich, hoechstens die halbe Fensterrate; erkannt ab 1 dB Tiefe (Spitze zu Spitze) und
- *    dem Zehnfachen des Medians im Periodogramm.
- * 6. *Abklingen ueber der Frequenz:* σ = b1 + b3·ω² aus den fruehen Stufen (Bank 2010, Gl. 7);
- *    `highDecay` = σ(f1) / σ(10·f1) wie im Modell (`modell.md` §3).
- * 7. *Huellkurve vorwaerts* (HU2 a, S159; `Vorwaerts`): je Teilton die Gerade ueber die ersten `vorwaertsS` nach der
- *    Spitze als T60 — die erste Stufe, so wie man sie hoert; die Zwei-Geraden-Suche aus 4. war an *Salamander* je
- *    Kanal unstet (Befund HU1 a: C4, Teilton 1 1,2–3,7 s statt 2,5 s) — und, wo 4. zwei Stufen fand, der Pegel am
- *    Knick unter der Spitze (die Tiefe des Knicks). Der ganze Ton ab seiner Spitze steht in `Fluegelmessung.hpp`
- *    (`huellkurveZeiten`).
+ * Procedure of `miss`:
+ * 1. *Onset:* the first sample above 1 % of the peak.
+ * 2. *Frequencies:* a long spectrum from 50 ms after the onset (Blackman-Harris, padded to
+ *    four times the length, peak parabolic on dB); partial k is searched around k·f0·√(1 + B·k²), B
+ *    and f0 are refitted after each partial found: (f_k / k)² = f0² + f0²·B·k²
+ *    (straight line in k², least squares) without outliers (a foreign peak in the search window, more than
+ *    max(5 cents, 4·MAD) off the series, does not count). The search covers only the band that the pitch
+ *    of the key allows for partial k (`tuningCent`, `bMax`) — otherwise a soundboard mode next to
+ *    a weak partial 1 would put the whole series wrong. Five partials in a row without a
+ *    peak end the search.
+ * 3. *Envelopes:* per partial the level over time from a short-time FFT (window of
+ *    `windowPeriods` periods of f0 — the neighbor lies at the edge of the main lobe; step
+ *    `stepS`), plus per frame the floor midway to both neighbors (noise and the
+ *    leakage of the other partials — slow low partials put a falling floor under
+ *    fast high ones).
+ * 4. *Two stages* (since N1 a on the backward-integrated energy after Schroeder, `twoStage`): from the
+ *    end of the attack to the last point `limitDb`
+ *    above the floor — the one from 3 or, if the partial reaches its own before the end, that one
+ *    (median of the last 10 %, idea after Lundeby for reverberation in noise) —, one straight line
+ *    and two straight lines with the best kink (the early one at least a twentieth of the range,
+ *    the late one a fifth; at least 10 dB of decay over the range, otherwise no decay time); two
+ *    stages if they
+ *    at least halve the residual and the early one falls 1.3 times more steeply. T60 = 60 dB
+ *    divided by the slope (like `decay` and `lateDecay`). Since KQ32 a (S203) the straight lines are only the starting
+ *    value: the decay times and the kink come from two decaying components with a floor, fitted to the Schroeder curve
+ *    (Levenberg–Marquardt) — with a shallow kink the straight lines estimated the early stage too flat (kink 20 dB
+ *    below the peak: +20 % on T60). Without a plausible result the straight lines apply.
+ * 5. *Beating:* the strongest periodicity in the residual around the straight lines, at least two periods
+ *    within the range, at most half the window rate; detected from 1 dB depth (peak to peak) and
+ *    ten times the median in the periodogram.
+ * 6. *Decay over frequency:* σ = b1 + b3·ω² from the early stages (Bank 2010, eq. 7);
+ *    `highDecay` = σ(f1) / σ(10·f1) as in the model (`modell.md` §3).
+ * 7. *Forward envelope* (HU2 a, S159; `Forward`): per partial the straight line over the first `forwardS` after the
+ *    peak as T60 — the first stage as it is heard; on *Salamander* the search for two straight lines from 4 was
+ *    erratic per channel (finding HU1 a: C4, partial 1 1.2–3.7 s instead of 2.5 s) — and, where 4 found two stages, the
+ *    level at the kink below the peak (the depth of the kink). The whole tone from its peak is in
+ *    `GrandPianoMeasurement.hpp` (`envelopeTimes`).
  *
- * Fuer das Setzen an den Kurven (31d-7 B, SM4 a, Teilplan 7.5.1, S155): je Teilton der Boden je Rahmen
- * (`bodenDb`) und der gemessene Bereich (`bereichVon`, `bereichBis`); daraus `schroederKurve` (die Kurve
- * nach Schroeder auf festem Raster, bis zu einem waehlbaren Ende, ohne die Energie des eigenen Bodens —
- * K5 a, K6 a) und `autokovarianz` (der Rest der Huellkurve um ihr gleitendes Mittel, K3 a). Beide
- * aendern an den Werten von `miss` nichts.
+ * For setting on the curves (31d-7 B, SM4 a, subplan 7.5.1, S155): per partial the floor per frame
+ * (`floorDb`) and the measured range (`rangeFrom`, `rangeTo`); from these `schroederCurve` (the Schroeder
+ * curve on a fixed grid, up to a selectable end, without the energy of its own floor —
+ * K5 a, K6 a) and `autocovariance` (the residual of the envelope around its moving mean, K3 a). Neither
+ * changes the values of `miss`.
  *
- * Dazu fuer den ganzen Ton (31d-3): `endeVorBlende` (eine Blende am Ende der Datei abschneiden),
- * `pegelZuBeginn`, `direktschallDb` (SB1 a), `terzPegel` (UF6 a) und `phantome` (`bridgeAngle`).
+ * In addition, for the whole tone (31d-3): `endBeforeFade` (cutting off a fade at the end of the file),
+ * `levelAtStart`, `directSoundDb` (SB1 a), `thirdOctaveLevels` (UF6 a) and `phantoms` (`bridgeAngle`).
  ****************************************************************************************
  */
 
@@ -78,42 +78,43 @@ namespace lumi::measure
 struct Settings
 {
     int highestPartial = 60;
-    /// Schritt der Huellkurven.
+    /// Step of the envelopes.
     double stepS = 0.01;
-    /// Laenge des Fensters der Huellkurven in Perioden von f0 (zwischen 20 ms und 0,5 s).
+    /// Length of the envelope window in periods of f0 (between 20 ms and 0.5 s).
     double windowPeriods = 8.0;
-    /// Die Huellkurve zaehlt bis so weit ueber dem Rauschen.
+    /// The envelope counts down to this far above the noise.
     double limitDb = 10.0;
-    /// … und hoechstens bis so weit unter ihre Spitze (US6 a, US6-1 a, S154): ein Ton ohne Rauschen (das Modell) faellt
-    /// sonst bis zu Resten der Rechnung, und dort zaehlt die Messung Einbrueche, die keine sind; 60 dB schnitten an
-    /// Salamander spaete Stufen ab, 90 dB liegen unter dem Rauschen jeder Aufnahme dort.
+    /// … and at most down to this far below its peak (US6 a, US6-1 a, S154): a tone without noise (the model) otherwise
+    /// falls to the remainders of the calculation, where the measurement counts dips that are none; 60 dB cut off
+    /// late stages on Salamander, 90 dB lie below the noise of every recording there.
     double lowerLimitDb = 90.0;
-    /// Die Helligkeit: die Spitze jeder Huellkurve in so viel Zeit nach dem Einsatz.
+    /// The brightness: the peak of each envelope within this much time after the onset.
     double startToS = 0.1;
-    /// Eine Spitze im langen Spektrum zaehlt so weit ueber dessen Median.
+    /// A peak in the long spectrum counts from this far above its median.
     double peakAboveMedianDb = 20.0;
-    /// Die Schwebung wird bis hoechstens hier gesucht.
+    /// The beating is searched up to here at most.
     double beatingToHz = 8.0;
-    /// Teilton k liegt zwischen k·f_Taste·2^(−stimmungCent/1200) und
-    /// k·f_Taste·√((1 + bHoechstens·k²)/(1 + bHoechstens))·2^(stimmungCent/1200) — eine staerkere fremde
-    /// Spitze ausserhalb (eine Mode des Bodens) ist kein Teilton (Befund S152, gerechnetes C2).
+    /// Partial k lies between k·f_key·2^(−tuningCent/1200) and
+    /// k·f_key·√((1 + bMax·k²)/(1 + bMax))·2^(tuningCent/1200) — a stronger foreign
+    /// peak outside (a soundboard mode) is not a partial (finding S152, computed C2).
     double tuningCent = 60.0;
     double bMax = 0.02;
-    /// Die Huellkurve vorwaerts: so lange nach der Spitze liegt die Gerade der ersten Stufe (HU2 a).
+    /// The forward envelope: the straight line of the first stage covers this long after the peak (HU2 a).
     double forwardS = 0.5;
 };
 
-/// Die Huellkurve vorwaerts eines Teiltons (HU2 a, S159): die Steigung der ersten `vorwaertsS` nach der Spitze als
-/// T60 — die erste Stufe, robust gegen das, was die Zwei-Geraden-Suche nach Schroeder an *Salamander* je Kanal
-/// verbog — und der Pegel am Knick unter der Spitze.
+/// The forward envelope of a partial (HU2 a, S159): the slope of the first `forwardS` after the peak as
+/// T60 — the first stage, robust against what bent the Schroeder search for two straight lines per channel on
+/// *Salamander* — and the level at the kink below the peak.
 struct Forward
 {
     bool detected = false;
-    double t60 = 0.0;           ///< s, aus der Geraden ab der Spitze ueber `vorwaertsS` (oder bis zum Ende des Bereichs)
-    double toS = 0.0;          ///< so lang war die Gerade
-    bool kinkDetected = false;  ///< nur mit zwei Stufen (`Abklingen::zweiStufen`)
-    /// Die Tiefe des Knicks: die Energie ab dem Knick gegen die Energie ab dem Anfang des Bereichs, in dB (negativ) —
-    /// die Kurve nach Schroeder am Knick; so viel vom Ton liegt in der zweiten Stufe.
+    double t60 = 0.0;           ///< s, from the straight line starting at the peak over `forwardS` (or to the end of
+                                ///< the range)
+    double toS = 0.0;          ///< length of the straight line
+    bool kinkDetected = false;  ///< only with two stages (`Decay::twoStage`)
+    /// The depth of the kink: the energy from the kink on against the energy from the start of the range, in dB
+    /// (negative) — the Schroeder curve at the kink; this much of the tone lies in the second stage.
     double kinkDepthDb = 0.0;
 };
 
@@ -121,10 +122,10 @@ struct Decay
 {
     bool detected = false;
     bool twoStage = false;
-    double t60Early = 0.0;  ///< s; ohne zweite Stufe gleich `t60Spaet`
+    double t60Early = 0.0;  ///< s; without a second stage equal to `t60Late`
     double t60Late = 0.0;  ///< s
-    double kinkS = 0.0;    ///< Zeit des Knicks nach dem Einsatz
-    double fromS = 0.0;      ///< gemessener Bereich nach dem Einsatz
+    double kinkS = 0.0;    ///< time of the kink after the onset
+    double fromS = 0.0;      ///< measured range after the onset
     double toS = 0.0;
 };
 
@@ -132,27 +133,27 @@ struct Beating
 {
     bool detected = false;
     double frequency = 0.0;  ///< Hz
-    double depthDb = 0.0;   ///< Spitze zu Spitze der gefundenen Periodizitaet
-    /// Tiefe der Einbrueche (TB1 a, S154): je volle Periode Maximum minus Minimum des Rests, Median ueber die
-    /// Perioden — `tiefeDb` saettigt als Grundschwingung bei rund 17 dB, diese Groesse nicht.
+    double depthDb = 0.0;   ///< peak to peak of the periodicity found
+    /// Depth of the dips (TB1 a, S154): per full period the maximum minus the minimum of the residual, median over the
+    /// periods — `depthDb`, as a fundamental, saturates at around 17 dB, this quantity does not.
     double dipDb = 0.0;
 };
 
 struct Partial
 {
     int k = 0;
-    double frequency = 0.0;  ///< Hz, aus dem langen Spektrum
-    std::vector<double> levelDb;  ///< Huellkurve, Amplitude in dB, ab dem Einsatz im Schritt `schrittS`
-    /// Der Boden je Rahmen wie `pegelDb`: die Mitte zu beiden Nachbarn (Schritt 3) — Rauschen und Leck der anderen
-    /// Teiltoene; `schroederKurve` zieht seine Energie ab (K6 a).
+    double frequency = 0.0;  ///< Hz, from the long spectrum
+    std::vector<double> levelDb;  ///< envelope, amplitude in dB, from the onset in steps of `stepS`
+    /// The floor per frame like `levelDb`: midway to both neighbors (step 3) — noise and leakage of the other
+    /// partials; `schroederCurve` subtracts its energy (K6 a).
     std::vector<double> floorDb;
-    /// Der gemessene Bereich in Rahmen [von, bis): vom Ende des Anschlags bis `grenzeDb` ueber dem Boden bzw.
-    /// `untergrenzeDb` unter der Spitze — auch, wenn der Teilton keine Abklingzeit bekommt; leer (0, 0), wenn
-    /// es keinen gibt.
+    /// The measured range in frames [from, to): from the end of the attack to `limitDb` above the floor or
+    /// `lowerLimitDb` below the peak — even if the partial gets no decay time; empty (0, 0) if
+    /// there is none.
     std::size_t rangeFrom = 0;
     std::size_t rangeTo = 0;
     double whiteNoiseDb = 0.0;
-    double startDb = 0.0;  ///< Spitze in `anfangBisS` nach dem Einsatz
+    double startDb = 0.0;  ///< peak within `startToS` after the onset
     Decay decay;
     Beating beating;
     Forward forward;
@@ -163,12 +164,12 @@ struct Result
     bool detected = false;
     int rate = 0;
     double onsetS = 0.0;
-    double f0 = 0.0;  ///< aus dem Ausgleich; der erste Teilton liegt bei f0·√(1 + B)
+    double f0 = 0.0;  ///< from the fit; the first partial lies at f0·√(1 + B)
     double b = 0.0;
-    double bError = 0.0;  ///< Standardfehler von B (genaehert: nur die Steigung)
+    double bError = 0.0;  ///< standard error of B (approximate: slope only)
     double stepS = 0.0;
     std::vector<Partial> partials;
-    /// σ = b1 + b3·ω² ueber die fruehen Stufen; `highDecay` wie im Modell.
+    /// σ = b1 + b3·ω² over the early stages; `highDecay` as in the model.
     bool highDetected = false;
     double sigmaB1 = 0.0;
     double sigmaB3 = 0.0;
@@ -189,8 +190,8 @@ std::vector<double> blackmanHarris(std::size_t n);
 
 double db(double amplitude);
 
-/// Ein gefenstertes Stueck ab `von` (ausserhalb des Tons null), aufgefuellt auf `n`, als Pegel in dB
-/// je Bin; 0 dB = ein Sinus der Amplitude 1.
+/// A windowed segment starting at `from` (zero outside the tone), padded to `n`, as level in dB
+/// per bin; 0 dB = a sine of amplitude 1.
 class Spectrum
 {
 public:
@@ -201,8 +202,8 @@ public:
     [[nodiscard]] std::size_t bins() const { return m_db.size(); }
     [[nodiscard]] double binDb(std::size_t i) const { return m_db[std::min(i, m_db.size() - 1)]; }
 
-    /// Die groesste Spitze zwischen den Bins `von` und `bis` (beide eingeschlossen), parabolisch
-    /// auf dB: Stelle in Bins und Pegel.
+    /// The largest peak between the bins `from` and `to` (both inclusive), parabolic
+    /// on dB: position in bins and level.
     [[nodiscard]] std::pair<double, double> peak(std::size_t from, std::size_t to) const;
 
 private:
@@ -214,7 +215,7 @@ private:
     double m_normalization = 1.0;
 };
 
-/// Kleinste Quadrate einer Geraden y = a + s·x ueber Praefixsummen: jeder Bereich in O(1).
+/// Least squares of a straight line y = a + s·x via prefix sums: each range in O(1).
 class StraightLines
 {
 public:
@@ -224,17 +225,17 @@ public:
     {
         double intercept = 0.0;
         double slope = 0.0;
-        double rest = 0.0;  ///< Summe der Quadrate der Abweichungen
+        double rest = 0.0;  ///< sum of the squared deviations
     };
 
-    /// Die Gerade ueber [von, bis).
+    /// The straight line over [from, to).
     [[nodiscard]] StraightLine fitOver(std::size_t from, std::size_t to) const;
 
 private:
     std::vector<double> m_sx, m_sy, m_sxx, m_sxy, m_syy;
 };
 
-/// f0 und B aus (f_k / k)² = f0² + f0²·B·k²; `bFehler` aus dem Standardfehler der Steigung.
+/// f0 and B from (f_k / k)² = f0² + f0²·B·k²; `bError` from the standard error of the slope.
 struct Inharmonicity
 {
     bool detected = false;
@@ -247,32 +248,32 @@ Inharmonicity fitInharmonicity(const std::vector<int>& k, const std::vector<doub
 
 double median(std::vector<double> values);
 
-/// Wie `gleicheAus`, aber ohne Ausreisser (Befund S152: am gerechneten C2 liegt neben dem schwachen
-/// Teilton 2 eine staerkere fremde Spitze, 166 Cent daneben, und kippte B um das Dreihundertfache):
-/// ausgleichen, die Abweichung jedes Teiltons in Cent, wer mehr als max(5 Cent, 4·1,4826·MAD) daneben
-/// liegt, faellt heraus, bis sich nichts mehr aendert. `gilt` sagt je Punkt, ob er zaehlt.
+/// Like `fitInharmonicity`, but without outliers (finding S152: on the computed C2 a stronger foreign peak lies next to
+/// the weak partial 2, 166 cents off, and changed B by a factor of three hundred):
+/// fit, take the deviation of each partial in cents, drop those more than max(5 cents, 4·1.4826·MAD)
+/// off, until nothing changes any more. `valid` says for each point whether it counts.
 Inharmonicity fitInharmonicityRobust(const std::vector<int>& k, const std::vector<double>& f, std::vector<bool>& valid);
 
-/// Die Abklingzeiten aus der rueckwaerts integrierten Energie nach Schroeder (N1 a, S152): Einbrueche einer
-/// Schwebung — am Modell fast vollstaendige Ausloeschungen — verbiegen Geraden in dB, die integrierte Energie
-/// glaettet sie. Die Kurve L(t) = 10·lg(∫_t^Ende e / ∫_von^Ende e) faellt wie der Pegel in dB.
-/// - Ausgewertet bis dorthin, wo der Pegel zuletzt 10 dB ueber dem Ende des Bereichs lag: die Abschneidung biegt
-///   die Kurve am Ende, 10 dB davor ist der Fehler unter 0,5 dB.
-/// - Mindestens 10 dB Abfall des Teiltons (Energie der ersten gegen die letzten 5 %), sonst keine Abklingzeit
-///   (ein Teilton im Rauschen).
-/// - Zwei Stufen: dieselbe Geradensuche mit Knick auf L (die fruehe darf kurz sein, die spaete mindestens ein
-///   Fuenftel); die spaete Steigung ist die der Kurve. Fuer die fruehe wird die Energie der spaeten Geraden
-///   abgezogen und der Rest neu integriert — sonst druckt die Energie der langen spaeten Stufe die fruehe flach.
+/// The decay times from the backward-integrated energy after Schroeder (N1 a, S152): dips of a
+/// beating — almost complete cancellations on the model — bend straight lines in dB, the integrated energy
+/// smooths them. The curve L(t) = 10·lg(∫_t^end e / ∫_from^end e) falls like the level in dB.
+/// - Evaluated up to where the level was last 10 dB above the end of the range: the truncation bends
+///   the curve at the end, 10 dB before it the error is below 0.5 dB.
+/// - At least 10 dB of decay of the partial (energy of the first against the last 5 %), otherwise no decay time
+///   (a partial in the noise).
+/// - Two stages: the same search for straight lines with a kink on L (the early one may be short, the late one at least a
+///   fifth); the late slope is that of the curve. For the early one the energy of the late straight line is
+///   subtracted and the remainder integrated again — otherwise the energy of the long late stage flattens the early one.
 Decay twoStage(std::span<const double> levelDb, double stepS, std::size_t from, std::size_t to);
 
-/// Der Wert der gemessenen Stufen zur Zeit t (die Geraden aus `zweiStufen`, an `pegelDb` angelegt).
+/// The value of the measured stages at time t (the straight lines from `twoStage`, placed against `levelDb`).
 std::vector<double> residualAroundSteps(std::span<const double> levelDb, double stepS, std::size_t from, std::size_t to,
                                         const Decay& a);
 
-/// Die Huellkurve vorwaerts (HU2 a, S159): die Gerade ueber `pegelDb` ab der Spitze `hoechster` ueber `vorwaertsS`
-/// (hoechstens bis `bis`, mindestens zehn Rahmen) als T60; mit zwei Stufen (`a`) die Tiefe des Knicks als die Energie
-/// ab dem Knick gegen die Energie ab `von` (die Kurve nach Schroeder am Knick) — so bleibt sie auch am Modell mit
-/// seinen vollstaendigen Ausloeschungen stetig, wo der Pegel am Knick selbst in einem Einbruch liegen kann.
+/// The forward envelope (HU2 a, S159): the straight line over `levelDb` from the peak `highest` over `forwardS`
+/// (at most up to `to`, at least ten frames) as T60; with two stages (`a`) the depth of the kink as the energy
+/// from the kink on against the energy from `from` on (the Schroeder curve at the kink) — so it stays continuous even
+/// on the model with its complete cancellations, where the level at the kink itself can lie in a dip.
 Forward envelopeForward(std::span<const double> levelDb, double stepS, std::size_t highest, std::size_t from,
                                      std::size_t to, double forwardS, const Decay& a);
 
@@ -282,90 +283,90 @@ double median(std::vector<double> values);
 
 }  // namespace detail
 
-/// Einen Ton messen. `nennFrequenz` ist die Tonhoehe der Taste (der erste Teilton liegt nahe).
+/// Measure a tone. `nominalFrequency` is the pitch of the key (the first partial lies close to it).
 Result miss(std::span<const double> tone, int rate, double nominalFrequency, const lumi::core_models::Fft& fft,
                      const Settings& settings = {});
 
-/// Die Abklingkurve eines Teiltons nach Schroeder auf festem Raster (SM4 a, K5 a, K6 a; S155).
+/// The decay curve of a partial after Schroeder on a fixed grid (SM4 a, K5 a, K6 a; S155).
 struct DecayCurve
 {
     double gridS = 0.0;
-    /// Punkt j liegt bei (ersterPunkt + j)·rasterS nach dem Einsatz — zwei Kurven mit demselben Raster
-    /// liegen so Punkt fuer Punkt uebereinander.
+    /// Point j lies at (firstPoint + j)·gridS after the onset — so two curves with the same grid
+    /// coincide point by point.
     std::size_t firstPoint = 0;
-    /// L = 10·lg(∫_t^Ende e / ∫_t0^Ende e) in dB, am ersten Punkt 0.
+    /// L = 10·lg(∫_t^end e / ∫_t0^end e) in dB, 0 at the first point.
     std::vector<double> db;
-    /// So viele Punkte vom Anfang bis `randS` vor dem Ende (K6-1 a) — dahinter mittelt ein Punkt ueber zu wenige
-    /// Rahmen.
+    /// Number of points from the start to `marginS` before the end (K6-1 a) — beyond that a point averages over too few
+    /// frames.
     std::size_t validCount = 0;
 };
 
-/// Die Kurve nach Schroeder von Teilton `t` ueber die Rahmen [von, ende), abgetastet auf dem Raster `rasterS`
-/// (der erste Punkt ist der erste Rasterpunkt ab `von`). Mit `bodenAbziehen` wird je Rahmen die Energie von
-/// `bodenDb` abgezogen, unter 0 gilt 0 (K6 a). `ende` darf hinter `bereichBis` liegen (das gemeinsame Ende zweier
-/// Kurven, K6 a), nicht hinter `pegelDb`; die Kurve endet frueher, wo nach dem Abzug keine Energie mehr kommt.
-/// Gueltig bis `randS` vor dem Ende (K6-1 a). Leer, wenn der Bereich keinen Rasterpunkt oder keine Energie hat.
+/// The Schroeder curve of partial `t` over the frames [from, end), sampled on the grid `gridS`
+/// (the first point is the first grid point from `from` on). With `subtractFloor` the energy of
+/// `floorDb` is subtracted per frame, below 0 counts as 0 (K6 a). `end` may lie beyond `rangeTo` (the common end of two
+/// curves, K6 a), not beyond `levelDb`; the curve ends earlier where no energy is left after the subtraction.
+/// Valid up to `marginS` before the end (K6-1 a). Empty if the range has no grid point or no energy.
 DecayCurve schroederCurve(const Partial& t, double stepS, std::size_t from, std::size_t end, double gridS = 0.05,
                                    bool subtractFloor = true, double marginS = 1.0);
 
-/// Die Autokovarianz des Rests der Huellkurve um ihren glatten Verlauf (K3 a, Anteil Schwebung; S155).
+/// The autocovariance of the residual of the envelope around its smooth contour (K3 a, beating part; S155).
 struct Autocovariance
 {
     double gridS = 0.0;
-    /// C(τ) in dB² fuer τ = 0, rasterS, 2·rasterS, …
+    /// C(τ) in dB² for τ = 0, gridS, 2·gridS, …
     std::vector<double> db2;
 };
 
-/// Der Rest von `pegelDb` ueber [von, bis) um sein gleitendes Mittel in dB ueber `glattS` (mittig, am Rand
-/// symmetrisch gekuerzt), um den eigenen Mittelwert, davon C(τ) = Mittel von rest(t)·rest(t + τ) fuer τ bis `bisS`,
-/// hoechstens die Haelfte des Bereichs,
-/// auf dem Raster `rasterS`. Eine Schwebung mit Tiefe D (Spitze zu Spitze, sinusfoermig in dB) und Frequenz f gibt
-/// C(τ) ≈ (D²/8)·cos(2π·f·τ); eine Schwebung langsamer als 1/`glattS` folgt teils dem glatten Verlauf.
+/// The residual of `levelDb` over [from, to) around its moving mean in dB over `smoothS` (centered, shortened symmetrically
+/// at the edge), around its own mean, and from this C(τ) = mean of residual(t)·residual(t + τ) for τ up to `toS`,
+/// at most half of the range,
+/// on the grid `gridS`. A beating with depth D (peak to peak, sinusoidal in dB) and frequency f gives
+/// C(τ) ≈ (D²/8)·cos(2π·f·τ); a beating slower than 1/`smoothS` is partly followed by the smooth contour.
 Autocovariance autocovariance(const Partial& t, double stepS, std::size_t from, std::size_t to, double toS = 2.0,
                                    double gridS = 0.02, double smoothS = 2.0);
 
-/// Wie viele Abtastwerte vor einer Blende am Ende liegen (Befund S152: jede Datei von *Salamander*
-/// ist am Ende ausgeblendet; alle Teiltoene fallen dort gemeinsam steil). Gemessen am breitbandigen
-/// Pegel in Rahmen von 50 ms: eine Gerade durch 40–70 % der Datei; die Blende beginnt, wo der Pegel
-/// danach bis zum Ende mehr als 3 dB unter ihr bleibt — zwei Stufen oder ein Boden liegen darueber.
-/// Zurueck eine Sekunde vor diese Stelle, nicht vor 70 %; ohne Blende die ganze Laenge.
+/// How many samples lie before a fade at the end (finding S152: every file of *Salamander*
+/// is faded out at the end; all partials fall steeply together there). Measured on the broadband
+/// level in frames of 50 ms: a straight line through 40–70 % of the file; the fade starts where the level
+/// stays more than 3 dB below it from then on to the end — two stages or a floor lie above it.
+/// Returns one second before this position, not before 70 %; without a fade the whole length.
 std::size_t endBeforeFade(std::span<const double> tone, int rate);
 
 // ---------------------------------------------------------------------------------------
-// Groessen des ganzen Tons (31d-3): Pegel, Direktschall, Terzbaender, Phantomteiltoene.
-// Alle messen ab dem Einsatz aus `miss`; gleich fuer Aufnahme und Modell (UF3 a).
+// Quantities of the whole tone (31d-3): level, direct sound, third-octave bands, phantom partials.
+// All measure from the onset given by `miss`; the same for recording and model (UF3 a).
 // ---------------------------------------------------------------------------------------
 
-/// Der Pegel des Tons in den ersten `dauerS` nach dem Einsatz (Effektivwert in dB, 0 dB = ein
-/// Sinus der Amplitude 1).
+/// The level of the tone in the first `durationS` after the onset (RMS in dB, 0 dB = a
+/// sine of amplitude 1).
 double levelAtStart(std::span<const double> tone, int rate, double onsetS, double durationS = 0.3);
 
-/// Der Direktschall als Befund (SB1 a): die Energie der ersten `kurzS` nach dem Einsatz gegen die
-/// der folgenden bis `langS`, je Zeit, in dB — ein Schlag vor dem Einschwingen der Teiltoene hebt sie.
+/// The direct sound as a finding (SB1 a): the energy of the first `shortS` after the onset against that
+/// of the following part up to `longS`, per time, in dB — a knock before the partials build up raises it.
 double directSoundDb(std::span<const double> tone, int rate, double onsetS, double shortS = 0.005, double longS = 0.05);
 
-/// Die Mitten der Terzbaender von 31,5 Hz bis 10 kHz (1000·2^(i/3), i = −15 … 10).
+/// The centers of the third-octave bands from 31.5 Hz to 10 kHz (1000·2^(i/3), i = −15 … 10).
 std::vector<double> thirdOctaveCenters();
 
-/// Der Pegel je Terzband (`terzMitten`) ueber `dauerS` ab dem Einsatz: die Leistung des Spektrums
-/// (Hann) im Band, in dB — fuer die geglaettete Klangfarbe des Bodens (UF6 a). Nur Verhaeltnisse
-/// zaehlen; gleich gerechnet fuer Aufnahme und Modell.
+/// The level per third-octave band (`thirdOctaveCenters`) over `durationS` from the onset: the power of the spectrum
+/// (Hann) in the band, in dB — for the smoothed timbre of the soundboard (UF6 a). Only ratios
+/// count; computed the same way for recording and model.
 std::vector<double> thirdOctaveLevels(std::span<const double> tone, int rate, double onsetS, const lumi::core_models::Fft& fft,
                                      double durationS = 1.0);
 
-/// Ein Phantomteilton: die Summe f_(n/2) + f_(n/2) der Laengsschwingung neben dem Querteilton n.
+/// A phantom partial: the sum f_(n/2) + f_(n/2) of the longitudinal oscillation next to the transverse partial n.
 struct Phantom
 {
     int n = 0;
     double frequency = 0.0;
-    double distanceDb = 0.0;  ///< Pegel gegen den Querteilton n
+    double distanceDb = 0.0;  ///< level against the transverse partial n
 };
 
-/// Die Phantomteiltoene bei 2·f_(n/2) fuer gerade n bis `bisN`, je gegen den Querteilton n, aus einem
-/// Spektrum ueber bis zu `dauerS` ab 50 ms nach dem Einsatz (Blackman-Harris, zweimal aufgefuellt).
-/// Gezaehlt nur, wo beide Spitzen mindestens vier Bins des Fensters auseinander liegen und die
-/// Phantomspitze 10 dB ueber dem Median des Spektrums steht (`bridgeAngle`, Messplan Tabelle A).
+/// The phantom partials at 2·f_(n/2) for even n up to `toN`, each against the transverse partial n, from a
+/// spectrum over up to `durationS` from 50 ms after the onset (Blackman-Harris, padded to twice the length).
+/// Counted only where the two peaks are at least four bins of the window apart and the
+/// phantom peak is 10 dB above the median of the spectrum (`bridgeAngle`, measurement plan table A).
 std::vector<Phantom> phantoms(std::span<const double> tone, int rate, const Result& e, const lumi::core_models::Fft& fft,
                                      int toN = 20, double durationS = 4.0);
 
-}  // namespace lumi::messung
+}  // namespace lumi::measure

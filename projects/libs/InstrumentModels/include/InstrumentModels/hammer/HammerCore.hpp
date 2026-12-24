@@ -1,19 +1,19 @@
 /**
- * @file HammerKern.hpp
- * @brief InstrumentModels, Kern `hammerString`: der Fluegel als erster Kern hinter `Tonkern` — Tafel, Werte ↔ Spiel,
- *        Adapter (Instrumente_IC_Konzept.md 34d, IK2-3 a, IK2-4 a, FU1 a, FU2 a)
+ * @file HammerCore.hpp
+ * @brief InstrumentModels, core `hammerString`: the grand piano as the first core behind `ToneCore` — table, values ↔
+ *        performance, adapter (Instrumente_IC_Konzept.md 34d, IK2-3 a, IK2-4 a, FU1 a, FU2 a)
  *
- * Die Tafel traegt den Umfang je Instrument (Gruppe *Keys*, `noteMin`/`noteMax`, KL4 a — die Kurven reichen ueber die
- * ganze Tafel A0–C8, KL4-1 a), die 22 Kurven aus `kurvenAngaben()` (Gruppen *String*, *Choir*, *Decay*, *Hammer*, *Damper*) und
- * die Gruppe *Pedals* (FU2 a): `undampedFrom`, `softFactor`, `moderatorStiffness`, `moderatorExponent`. Der
- * Resonanzboden steht nicht in der Tafel, sondern an der Schicht (FU1 a) — die App faltet ihn.
+ * The table carries the key range per instrument (group *Keys*, `noteMin`/`noteMax`, KL4 a — the curves span the
+ * whole table A0–C8, KL4-1 a), the 22 curves from `curveSpecs()` (groups *String*, *Choir*, *Decay*, *Hammer*,
+ * *Damper*) and the group *Pedals* (FU2 a): `undampedFrom`, `softFactor`, `moderatorStiffness`, `moderatorExponent`. The
+ * soundboard is not in the table but on the layer (FU1 a) — the app convolves it.
  *
- * Der Adapter haelt das Spiel (`HammerSaite`, `Pedalwerte`) und rechnet je Auftrag eine Note mit `rechneHammerTon`.
- * Getreten werden *Soft*, *Practice* und *Una corda* ueber die Spuren `soft`, `practice` und `unaCorda` (Wert ≥ 0,5 am
- * Beginn der Note);
- * Sustain und Sostenuto stehen in der Planung (`halten`); ein halb getretenes Sustain kommt als Spur `damper` (S306).
+ * The adapter holds the performance (`HammerString`, `PedalValues`) and computes one note per job with `computeHammerTone`.
+ * *Soft*, *Practice* and *Una corda* are pressed through the lanes `soft`, `practice` and `unaCorda` (value ≥ 0.5 at the
+ * start of the note);
+ * sustain and sostenuto are in the planning (`hold`); a half-pressed sustain comes as the lane `damper` (S306).
  *
- * Reines C++ ohne Qt.
+ * Pure C++ without Qt.
  */
 #pragma once
 
@@ -33,91 +33,93 @@
 namespace lumi::core_models::hammer
 {
 
-/// Der Name des Kerns in der Fabrik und in der `.lvinst` (`"core"`).
+/// The name of the core in the factory and in the `.lvinst` (`"core"`).
 inline constexpr std::string_view kCoreName = "hammerString";
 
-/// Die Spuren, die der Kern liest (FU2 a): Pedal *Soft* und *Practice* getreten (0/1).
+/// The lanes that the core reads (FU2 a): pedal *Soft* and *Practice* pressed (0/1).
 inline constexpr std::string_view kLaneSoft = "soft";
 inline constexpr std::string_view kLanePractice = "practice";
-/// Seit 31f (UF11 a): *Una corda* getreten (0/1) — der Hammer trifft N − 1 Saiten des Chors.
+/// Since 31f (UF11 a): *Una corda* pressed (0/1) — the hammer hits N − 1 strings of the course.
 inline constexpr std::string_view kLaneUnaCorda = "unaCorda";
-/// Seit S306 (HP7-3 a): die Stellung des Daempfers ueber der Saite, 0 (liegt an) … 1 (frei), auf `kDaempferStufen` Stufen
-/// gerundet. Eine Treppe: jeder Punkt gilt bis zum naechsten. Der erste Punkt ist das Loslassen der Taste (spaetestens das
-/// Ende der Note); ohne die Spur liegt der Daempfer ab dem Ende der Note an. Die Planung bildet sie aus *Sustain*.
+/// Since S306 (HP7-3 a): the position of the damper above the string, 0 (resting on it) … 1 (free), rounded to
+/// `kDamperSteps` steps. A staircase: every point holds until the next. The first point is the release of the key (at
+/// the latest the end of the note); without the lane the damper rests on the string from the end of the note. The
+/// planning forms it from *Sustain*.
 inline constexpr std::string_view kLaneMute = "damper";
 
-/// Die erste Taste ohne Daempfer in der Vorgabe: F6 — die obersten 20 Tasten (SFZ von *Salamander*: *Notes without
-/// dampers* ab `lokey=89`; D1 a, S152).
+/// The first key without a damper in the default: F6 — the top 20 keys (SFZ of *Salamander*: *Notes without
+/// dampers* from `lokey=89`; D1 a, S152).
 inline constexpr int kDefaultUndampedFrom = 89;
 
-/// Die Werte der Gruppe *Pedals* (FU2 a; aus IC `Tastatur`, Klasse 1 Rest).
+/// The values of the group *Pedals* (FU2 a; from IC `Keyboard`, class 1 rest).
 struct PedalValues
 {
-    /// die erste Taste ohne Daempfer; `kTasteMax` + 1 = jede hat einen
+    /// the first key without a damper; `kKeyMax` + 1 = every key has one
     int undampedFrom = kDefaultUndampedFrom;
-    /// *Soft*: so viel langsamer trifft der Hammer (1 = wie ohne; offen, IC K1 F-4-1 a)
+    /// *Soft*: the hammer hits this much slower (1 = as without; open, IC K1 F-4-1 a)
     double softFactor = 1.0;
-    /// *Practice*: der Filz des Moderators in Reihe, F = Q_m·δ_m^p_m (offen, IC Entwurf §2.1)
+    /// *Practice*: the felt of the moderator in series, F = Q_m·δ_m^p_m (open, IC design §2.1)
     double moderatorStiffness = 2.0;
     double moderatorExponent = 2.0;
 
     [[nodiscard]] bool operator==(const PedalValues&) const = default;
 };
 
-/// Die Art des Kerns: Tafel, Auskunft und `erzeuge`.
+/// The kind of the core: table, info and `create`.
 [[nodiscard]] const CoreType& coreType();
 
-/// Die Werte einer Hammer-Saite (der Umfang `noteMin`/`noteMax` nach KL4 a, alle Kurven, dazu die Pedalwerte) in der
-/// Reihenfolge der Tafel.
+/// The values of a hammer string (the key range `noteMin`/`noteMax` after KL4 a, all curves, plus the pedal values) in the
+/// order of the table.
 [[nodiscard]] Values valuesFrom(const HammerString& stringIndex, const PedalValues& pedals = {},
                              std::pair<int, int> keyRange = {kKeyMin, kKeyMax});
-/// Die Hammer-Saite aus gerichteten Werten (`richteWerte` ohne Fehler); fehlt eine Kurve, bleibt sie leer.
+/// The hammer string from sanitized values (`sanitizeValues` without errors); if a curve is missing, it stays empty.
 [[nodiscard]] HammerString stringFrom(const Values& values);
-/// Die Pedalwerte aus gerichteten Werten; fehlt einer, gilt die Vorgabe.
+/// The pedal values from sanitized values; if one is missing, the default applies.
 [[nodiscard]] PedalValues pedalValuesFrom(const Values& values);
 
-/// Eine Vorlage: ein mitgeliefertes Instrument des Kerns neben dem Fluegel (34i, KL2 a) — Name der Datei, Titel, Saite
-/// und Pedalwerte, ob es ausgeliefert wird. Der Fluegel selbst ist die Tafel (`hammerSaiteVorgabe`), keine Vorlage.
+/// A preset: a bundled instrument of the core besides the grand piano (34i, KL2 a) — name of the file, title, string
+/// and pedal values, whether it is shipped. The grand piano itself is the table (`defaultHammerString`), not a preset.
 struct Preset
 {
     std::string name;
     std::string title;
     HammerString stringIndex;
     PedalValues pedals;
-    /// der Tastenumfang des Instruments (KL4 a), tiefste und hoechste Taste
+    /// the key range of the instrument (KL4 a), lowest and highest key
     std::pair<int, int> keyRange{kKeyMin, kKeyMax};
     bool shipped = true;
-    /// QM1 a: die Quellen der Werte ohne Kurve, die nicht die eigene Vorgabe (`lumiviz`) sind (die Kurven tragen ihre
-    /// in `saite`)
+    /// QM1 a: the sources of the values without a curve that are not our own default (`lumiviz`) (the curves carry theirs
+    /// in `stringIndex`)
     SourcesPerValue sources;
 };
-/// Die Vorlagen aus IC `VorgabenRest.cpp` in dessen Reihenfolge: Upright, Honky-tonk, CP-70 (34i-1).
+/// The presets from IC `VorgabenRest.cpp` in its order: Upright, Honky-tonk, CP-70 (34i-1).
 [[nodiscard]] const std::vector<Preset>& templates();
-/// Die Werte einer Vorlage mit ihren Quellen (QM1 a): `werteAus(saite, pedale)`, dazu je Wert ohne Kurve die Quellen
-/// der Vorlage, sonst `lumiviz`.
+/// The values of a preset with their sources (QM1 a): `valuesFrom(stringIndex, pedals)`, plus for each value without a
+/// curve the sources of the preset, otherwise `lumiviz`.
 [[nodiscard]] Values valuesOf(const Preset& templateValue);
 
-/// Der Anschlag fuer die erste Note eines Auftrags: Taste, Tonhoehe, Stufe, Haltezeit (Ende − Beginn), Daempfer nach
-/// `ungedaempftAb`, Rate; Soft, Practice und Una corda aus den Spuren am Beginn der Note.
+/// The stroke for the first note of a job: key, pitch, velocity level, hold time (end − start), damper according to
+/// `undampedFrom`, rate; Soft, Practice and Una corda from the lanes at the start of the note.
 [[nodiscard]] HammerStrike strokeFrom(const ToneJob& job, const PedalValues& pedals);
 
-/// Der Fluegel hinter `Tonkern`.
+/// The grand piano behind `ToneCore`.
 class HammerCore final : public ToneCore
 {
 public:
     HammerCore(HammerString stringIndex, PedalValues pedals);
 
     [[nodiscard]] Frames tail(const ToneJob& job, Frames maximum) const override;
-    /// Eine Note (Rechenweg Note): der Ton von `rechneHammerTon` mit `auftrag.frames` Werten, in Einheiten von
-    /// `kHammerKraftBezug` Newton am Steg. Ohne Note bleibt er still. Innere Groesse `contact`: Kontaktzeit in s und
-    /// Kraftspitze in N. Mit einem Koerper im Auftrag (`Tonauftrag::steg`) bremst er die Saite (31i-8, `rueckwirkung`).
+    /// One note (note path): the tone from `computeHammerTone` with `job.frames` values, in units of
+    /// `kHammerForceReference` newtons at the bridge. Without a note it stays silent. Internal quantity `contact`:
+    /// contact time in s and force peak in N. With a body in the job (`ToneJob::bridge`) the body brakes the string
+    /// (31i-8, `backReaction`).
     void compute(const ToneJob& job, std::vector<float>& tone, InnerQuantities* innerQuantities = nullptr) const override;
 
     [[nodiscard]] const HammerString& stringIndex() const { return m_string; }
     [[nodiscard]] const PedalValues& pedals() const { return m_pedals; }
 
 private:
-    /// Die Bremsung einer Taste durch diesen Koerper, je Koerper und Taste einmal gerechnet und gemerkt.
+    /// The braking of a key by this body, computed and remembered once per body and key.
     [[nodiscard]] std::vector<double> brakingFor(const std::shared_ptr<const Bridge>& bridge, int key) const;
 
     HammerString m_string;
@@ -126,4 +128,4 @@ private:
     mutable std::map<std::pair<std::shared_ptr<const Bridge>, int>, std::vector<double>> m_braking;
 };
 
-}  // namespace lumi::kern::hammer
+}  // namespace lumi::core_models::hammer

@@ -1,6 +1,6 @@
 /**
- * @file StabStimmen.cpp
- * @brief Der Stimmer des Kerns `bar` (Herleitung und Herkunft im Kopf von `StabStimmen.hpp`)
+ * @file ToneBarTuning.cpp
+ * @brief The tuner of the `bar` core (derivation and origin in the header of `ToneBarTuning.hpp`)
  */
 #include "InstrumentMeasure/ToneBarTuning.hpp"
 
@@ -63,7 +63,7 @@ Curve toneBarPartnerLevel(const ToneBarPerformance& performance)
 {
     if (performance.partner == PartnerArt::None || (performance.pickupPoint != PickupPoint::Acoustic && performance.pickupPoint != PickupPoint::Bridge))
         return constant(1.0, "without effect: no acoustic partner", {"lumiviz"}, performance);
-    // IC setzePartnerAbstrahl (vor normiere: Bezug 1)
+    // IC setzePartnerAbstrahl (before normiere: reference 1)
     ToneBarPerformance s = performance;
     s.outputReference = 1.0;
     char target[96];
@@ -79,7 +79,7 @@ Curve toneBarPartnerLevel(const ToneBarPerformance& performance)
     std::vector<float> tone;
     computeToneBarTone(without, a, tone, frames);
     const double reference = rms(tone);
-    double bottom = -6.0, top = 6.0;  // log10 des Gewichts
+    double bottom = -6.0, top = 6.0;  // log10 of the weight
     for (int i = 0; i < 40; ++i)
     {
         checkCancel();
@@ -118,7 +118,7 @@ BowWindow toneBarBowWindow(const ToneBarPerformance& s)
         }
         return out;
     }
-    // IC stimmeBogen (Herleitung im Kopf)
+    // IC stimmeBogen (derivation in the header)
     std::vector<double> grid;
     for (double f = 1e-2; f <= 200.0; f *= std::pow(2.0, 0.125)) grid.push_back(f);
     std::vector<int> notes;
@@ -203,7 +203,7 @@ Tuner toneBarTuner()
     return Tuner{std::string(kCoreName), [](const core_models::Factory& factory, const core_models::Values& values, const std::vector<std::string>& names) {
                        ToneBarPerformance s = performanceFrom(values);
                        TunedValues out;
-                       // KS2 a: zuerst der Pegel des Partners, die Fenster nehmen ihn
+                       // KS2 a: first the level of the partner, the windows use it
                        if (contains(names, kPartnerLevel))
                        {
                            s.partnerRadiation = toneBarPartnerLevel(s);
@@ -212,13 +212,13 @@ Tuner toneBarTuner()
                        bool windowRenewed = false;
                        for (int i = 0; i < 3; ++i) windowRenewed = windowRenewed || contains(names, kBowLow[i]) || contains(names, kBowHigh[i]);
                        if (!windowRenewed) return out;
-                       // IC: die Fenster nach normiere — mit dem Bezug des Spiels, der zu diesem Pegel gehoert
+                       // IC: the windows after normiere — with the performance's reference that belongs to this level
                        if (s.bow)
                        {
                            core_models::Values w = values;
                            w.set(std::string(kPartnerLevel), s.partnerRadiation);
-                           // die Probe des Bezugs ist angeschlagen: die Fenster wirken dort nicht — fehlen sie (beim
-                           // ersten Stimmen), steht ein Platzhalter, damit die Tafel die Werte annimmt
+                           // the reference's test tone is struck: the windows have no effect there — if they are
+                           // missing (on first tuning), a placeholder stands in so that the table accepts the values
                            for (int i = 0; i < 3; ++i)
                                for (const std::string_view n : {kBowLow[i], kBowHigh[i]})
                                    if (const core_models::Value* old = w.find(n); old == nullptr || !std::holds_alternative<Curve>(*old) ||
@@ -237,4 +237,4 @@ Tuner toneBarTuner()
                    }};
 }
 
-}  // namespace lumi::messung
+}  // namespace lumi::measure

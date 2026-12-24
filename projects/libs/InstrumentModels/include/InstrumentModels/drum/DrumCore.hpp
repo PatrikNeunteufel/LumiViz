@@ -1,22 +1,22 @@
 /**
- * @file TrommelKern.hpp
- * @brief InstrumentModels, Kern `membrane` (Klasse 5, Membran): Tafel, Werte ↔ Spiel, Adapter, die Vorlagen der
- *        Instrumente (Instrumente_IC_Konzept.md 34h-3, IK2-3 a, IK2-4 a, TM1 a, TM2 a, TM4 a)
+ * @file DrumCore.hpp
+ * @brief InstrumentModels, core `membrane` (class 5, membrane): table, values ↔ performance, adapter, the presets of the
+ *        instruments (Instrumente_IC_Konzept.md 34h-3, IK2-3 a, IK2-4 a, TM1 a, TM2 a, TM4 a)
  *
- * **Ein Kern, sieben Trommeln:** die Tafel traegt den moeglichen Umfang MIDI 21–108, jedes Instrument seinen eigenen in
- * `noteMin`/`noteMax` (Gruppe *Keys*, KS1 a); eine feste Trommel hat eine Note (die Rolle im Kit), die Pauke einen Umfang
- * und `tunable`. Die Gruppen folgen den Abschnitten von `TrommelSpiel` (Keys, Heads, Shell, Stroke, Glide, Snares, Noise,
- * Roll, Output); die Felle sind eine Liste (ein oder zwei, je mit Belag als Werte). Gestimmte Werte gibt es keine; den
- * Bezug `outputReference` setzt `kern::normiereNachTafel` in zwei Runden (die Rauschanteile haengen am Bezug, IK2-10 a).
- * Ein Ton fuer das ganze Instrument: keine Kurven.
+ * **One core, seven drums:** the table carries the possible key range MIDI 21–108, each instrument its own in
+ * `noteMin`/`noteMax` (group *Keys*, KS1 a); a fixed drum has one note (the role in the kit), the timpani a key range
+ * and `tunable`. The groups follow the sections of `DrumPerformance` (Keys, Heads, Shell, Stroke, Glide, Snares, Noise,
+ * Roll, Output); the membranes are a list (one or two, each with padding as values). There are no tuned values; the
+ * reference `outputReference` is set by `core::normalizeByTable` in two rounds (the noise shares depend on the
+ * reference, IK2-10 a). One tone for the whole instrument: no curves.
  *
- * **Adapter** (Rechenweg Note): die erste Note des Auftrags. Die Geschwindigkeit des Kopfes folgt der Stufe in dB wie bei
- * Hammer und Stab (TM1 a): tempoFf · 10^(stufe/20) — `tempoPp` aus IC steht nicht in der Tafel. Die Spielweisen sind
- * Spuren am Beginn der Note (TM2 a): `stroke` (0 normal, 1 Mitte, 2 Rand, 3 Randschlag, 4 Reifen/Cross-Stick,
- * 5 gedaempft), `roll` (≥ 0,5: Wirbel ueber die Laenge der Note), `snaresOff` (≥ 0,5: der Teppich ab); `pitch` (Cent)
- * ist das Pedal der Pauke ueber den Ton. Der Ton klingt nach dem Ende der Note aus, kein Daempfer.
+ * **Adapter** (note path): the first note of the job. The velocity of the stick head follows the velocity level in dB
+ * as for hammer and tone bar (TM1 a): tempoFf · 10^(level/20) — `tempoPp` from IC is not in the table. The
+ * articulations are lanes at the start of the note (TM2 a): `stroke` (0 normal, 1 middle, 2 rim, 3 rimshot, 4
+ * hoop/cross-stick, 5 damped), `roll` (≥ 0.5: roll over the length of the note), `snaresOff` (≥ 0.5: the snares off);
+ * `pitch` (cents) is the pedal of the timpani over the tone. The tone rings out after the end of the note, no damper.
  *
- * Reines C++ ohne Qt.
+ * Pure C++ without Qt.
  */
 #pragma once
 
@@ -30,56 +30,57 @@
 namespace lumi::core_models::drum
 {
 
-/// Der Name des Kerns in der Fabrik und in der `.lvinst` (`"core"`, TM4 a).
+/// The name of the core in the factory and in the `.lvinst` (`"core"`, TM4 a).
 inline constexpr std::string_view kCoreName = "membrane";
 
-/// Die Spuren, die der Kern liest (TM2 a; feste Werte je Kit-Rolle und Drum-Spur, je Schritt mit 31g).
-inline constexpr std::string_view kLaneStrike = "stroke";          ///< 0 … 5 (`Schlag`), am Beginn der Note
-inline constexpr std::string_view kLaneRoll = "roll";            ///< 0/1 am Beginn der Note
-inline constexpr std::string_view kLaneWithoutSnares = "snaresOff";  ///< 0/1 am Beginn der Note
+/// The lanes that the core reads (TM2 a; fixed values per kit role and drum track, per step with 31g).
+inline constexpr std::string_view kLaneStrike = "stroke";          ///< 0 … 5 (`Strike`), at the start of the note
+inline constexpr std::string_view kLaneRoll = "roll";            ///< 0/1 at the start of the note
+inline constexpr std::string_view kLaneWithoutSnares = "snaresOff";  ///< 0/1 at the start of the note
 
-/// Der Bezug des Ausgangs.
+/// The reference of the output.
 inline constexpr std::string_view kReference = "outputReference";
 
-/// Die Art des Kerns: Tafel, Auskunft und `erzeuge`.
+/// The kind of the core: table, info and `create`.
 [[nodiscard]] const CoreType& coreType();
 
-/// Die Werte eines Spiels in der Reihenfolge der Tafel (ohne Abdruecke).
+/// The values of a performance in the order of the table (without fingerprints).
 [[nodiscard]] Values valuesFrom(const DrumPerformance& performance);
-/// Das Spiel aus gerichteten Werten (ohne `bereite`); fehlt ein Wert, bleibt die Vorgabe von `TrommelSpiel`.
+/// The performance from sanitized values (without `prepare`); if a value is missing, the default of `DrumPerformance`
+/// stays.
 [[nodiscard]] DrumPerformance performanceFrom(const Values& values);
 
-/// Der Schlag einer Spur `stroke` (gerundet, auf 0 … 5).
+/// The strike of a lane `stroke` (rounded, to 0 … 5).
 [[nodiscard]] Strike strikeFrom(double value);
-/// Der Anschlag fuer die erste Note eines Auftrags (siehe Kopf).
+/// The stroke for the first note of a job (see header).
 [[nodiscard]] DrumStrike strokeFrom(const DrumPerformance& performance, const ToneJob& job);
 
-/// Eine Vorlage: ein mitgeliefertes Instrument des Kerns (TM4 a) — Name der Datei, Titel, die Werte ohne Bezug (den
-/// setzt `InstrumentTuneTool --reference`).
+/// A preset: a bundled instrument of the core (TM4 a) — name of the file, title, the values without reference (that is
+/// set by `InstrumentTuneTool --reference`).
 struct Preset
 {
     std::string name;
     std::string title;
     DrumPerformance performance;
-    /// QM1 a: die Quellen der Werte ohne Kurve, die nicht die eigene Vorgabe (`lumiviz`) sind; die Tafel traegt die der
-    /// ersten Vorlage
+    /// QM1 a: the sources of the values without a curve that are not our own default (`lumiviz`); the table carries
+    /// those of the first preset
     SourcesPerValue sources;
 };
-/// Die sieben Vorlagen in der Reihenfolge der IC-Vorgaben (Tom, Pauke, Bassdrum, Snare, Tabla, Conga, Bongo).
+/// The seven presets in the order of the IC defaults (tom, timpani, bass drum, snare, tabla, conga, bongo).
 [[nodiscard]] const std::vector<Preset>& templates();
-/// Die Werte einer Vorlage mit ihren Quellen (QM1 a): `werteAus(spiel)`, dazu je Wert ohne Kurve die Quellen der
-/// Vorlage, sonst `lumiviz`.
+/// The values of a preset with their sources (QM1 a): `valuesFrom(performance)`, plus for each value without a curve
+/// the sources of the preset, otherwise `lumiviz`.
 [[nodiscard]] Values valuesOf(const Preset& templateValue);
 
-/// Eine Trommel hinter `Tonkern` (bereitet ihre Moden beim Bau, `bereite`).
+/// A drum behind `ToneCore` (prepares its modes on construction, `prepare`).
 class DrumCore final : public ToneCore
 {
 public:
     explicit DrumCore(DrumPerformance performance);
 
     [[nodiscard]] Frames tail(const ToneJob& job, Frames maximum) const override;
-    /// Eine Note (Rechenweg Note) mit `auftrag.frames` Werten; ohne Note still. Innere Groessen `contact` (Kontaktzeit in
-    /// s, Kraftspitze in N) und `glide` (das Gleiten der tiefsten Mode in Cent).
+    /// One note (note path) with `job.frames` values; silent without a note. Internal quantities `contact` (contact time in
+    /// s, force peak in N) and `glide` (the glide of the lowest mode in cents).
     void compute(const ToneJob& job, std::vector<float>& tone, InnerQuantities* innerQuantities = nullptr) const override;
 
     [[nodiscard]] const DrumPerformance& performance() const { return m_performance; }
@@ -88,4 +89,4 @@ private:
     DrumPerformance m_performance;
 };
 
-}  // namespace lumi::kern::trommel
+}  // namespace lumi::core_models::drum

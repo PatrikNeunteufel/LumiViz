@@ -1,6 +1,6 @@
 /**
- * @file Bausteine.cpp
- * @brief Messkette: die Bausteine B1–B8 (Herleitung im Kopf von `Bausteine.hpp`)
+ * @file BuildingBlocks.cpp
+ * @brief Measurement chain: the building blocks B1–B8 (derivation in the header of `BuildingBlocks.hpp`)
  */
 #include "InstrumentMeasure/BuildingBlocks.hpp"
 
@@ -14,7 +14,7 @@
 namespace lumi::measure
 {
 
-// die Bausteine aus IC rechnen gegen dieselben Namen wie dort, jetzt in lumi::kern (34c, ME2 a)
+// the building blocks from IC compute against the same names as there, now in lumi::core (34c, ME2 a)
 using core_models::EigenDecomposition;
 using core_models::Fft;
 using core_models::SmallMatrix;
@@ -28,7 +28,7 @@ namespace
 
 constexpr double kPi = std::numbers::pi;
 
-/// Loest A·x = b (n × n, zeilenweise) mit Pivotsuche; false, wenn singulaer.
+/// Solves A·x = b (n × n, row-major) with pivoting; false if singular.
 bool solve(std::vector<double> a, std::vector<double>& b, int n)
 {
     for (int k = 0; k < n; ++k)
@@ -65,7 +65,7 @@ std::vector<double> hann(std::size_t n)
     return w;
 }
 
-/// Die Spitzen eines Rahmens: Frequenz und Amplitude (linear) parabolisch auf dB.
+/// The peaks of a frame: frequency and amplitude (linear), parabolic on dB.
 struct Peak
 {
     double hz;
@@ -112,7 +112,7 @@ std::vector<ModalfitMode> modalfit(std::span<const double> signal, int rate, std
     if (large <= 0.0) return modes;
     for (double& v : x) v /= large;
     const std::size_t l = length - static_cast<std::size_t>(m) + 1;
-    // die Kovarianz der Hankel-Matrix
+    // the covariance of the Hankel matrix
     std::vector<double> r(static_cast<std::size_t>(m) * m, 0.0);
     for (int i = 0; i < m; ++i)
         for (int j = i; j < m; ++j)
@@ -122,7 +122,7 @@ std::vector<ModalfitMode> modalfit(std::span<const double> signal, int rate, std
             r[static_cast<std::size_t>(i * m + j)] = r[static_cast<std::size_t>(j * m + i)] = s;
         }
     const SymmetricDecomposition z = decomposeSymmetric(m, r);
-    // der Signalraum: die p groessten (aufsteigend sortiert → die letzten)
+    // the signal space: the p largest (sorted ascending → the last ones)
     std::vector<double> u(static_cast<std::size_t>(m) * p);
     for (int i = 0; i < m; ++i)
         for (int j = 0; j < p; ++j) u[static_cast<std::size_t>(i * p + j)] = z.vectors[static_cast<std::size_t>(i * m + (m - p + j))];
@@ -154,7 +154,7 @@ std::vector<ModalfitMode> modalfit(std::span<const double> signal, int rate, std
         if (w.imag() > 1e-9 && std::abs(w) > 0.0) pole.push_back(w);
     const int k = static_cast<int>(pole.size());
     if (k == 0) return modes;
-    // die Amplituden: x[n] = Σ 2·Re(c_j·z_j^n), kleinste Quadrate in Re c, Im c
+    // the amplitudes: x[n] = Σ 2·Re(c_j·z_j^n), least squares in Re c, Im c
     const int n2 = 2 * k;
     std::vector<double> nn(static_cast<std::size_t>(n2) * n2, 0.0), right(static_cast<std::size_t>(n2), 0.0);
     std::vector<std::complex<double>> zn(static_cast<std::size_t>(k), 1.0);
@@ -209,7 +209,7 @@ Tracking trackPartials(std::span<const double> signal, int rate, const Fft& fft,
         std::vector<Peak> p = peaks(signal, ab, n, nfft, w, wSum, rate, fft, thresholdDb);
         std::vector<bool> taken(p.size(), false);
         std::vector<std::size_t> advance;
-        // die staerksten Spuren zuerst
+        // the strongest tracks first
         std::stable_sort(active.begin(), active.end(), [&](std::size_t x, std::size_t y) { return all[x].levelDb.back() > all[y].levelDb.back(); });
         for (const std::size_t s : active)
         {
@@ -260,7 +260,7 @@ Pitch pitch(std::span<const double> signal, int rate, double minHz, double maxHz
     std::vector<double> d(tauMax + 2);
     for (std::size_t ab = 0; ab + w + tauMax + 1 < signal.size(); ab += step)
     {
-        // Differenzfunktion und kumulierte mittlere normierte Differenz (YIN, Schritt 2 und 3)
+        // difference function and cumulative mean normalized difference (YIN, steps 2 and 3)
         double sum = 0.0;
         d[0] = 1.0;
         for (std::size_t tau = 1; tau <= tauMax + 1; ++tau)
@@ -274,7 +274,7 @@ Pitch pitch(std::span<const double> signal, int rate, double minHz, double maxHz
             sum += s;
             d[tau] = sum > 0.0 ? s * tau / sum : 1.0;
         }
-        // Schritt 4: die erste Senke unter der Schwelle, sonst das globale Minimum
+        // step 4: the first dip below the threshold, otherwise the global minimum
         std::size_t best = 0;
         for (std::size_t tau = std::max<std::size_t>(2, tauMin); tau <= tauMax; ++tau)
             if (d[tau] < threshold)
@@ -294,7 +294,7 @@ Pitch pitch(std::span<const double> signal, int rate, double minHz, double maxHz
             continue;
         }
         qFactor = d[best];
-        // Schritt 5: parabolisch
+        // step 5: parabolic
         const double a = d[best - 1], b = d[best], c = d[best + 1];
         const double den = a - 2.0 * b + c;
         const double tauExact = best + (std::abs(den) > 0.0 ? 0.5 * (a - c) / den : 0.0);
@@ -362,8 +362,8 @@ Vibrato vibrato(const std::vector<double>& f0Hz, const std::vector<double>& enve
 Rest rest(std::span<const double> signal, int rate, const Tracking& v, const Fft& /*fft*/)
 {
     Rest r;
-    // je Rahmen die Sinus der aktiven Spuren als kleinste Quadrate (a·cos + b·sin) im Hann-Fenster: Energie der
-    // Anpassung und des Rests, ueber die Rahmen summiert
+    // per frame the sines of the active tracks as least squares (a·cos + b·sin) in the Hann window: energy of the
+    // fit and of the remainder, summed over the frames
     const auto n = static_cast<std::size_t>(std::llround(v.windowS * rate));
     const auto step = std::max<std::size_t>(1, static_cast<std::size_t>(std::llround(v.stepS * rate)));
     const std::vector<double> w = hann(n);
@@ -475,7 +475,7 @@ Bands bandsOverTime(std::span<const double> signal, int rate, const Fft& fft, do
 
 std::vector<double> glide(const Tracking& v, double toS)
 {
-    // die Spur mit der groessten Spitze, die in den ersten drei Rahmen beginnt
+    // the track with the largest peak that starts within the first three frames
     const Track* best = nullptr;
     double peak = -1e300;
     for (const Track& s : v.lanes)
@@ -518,4 +518,4 @@ std::vector<double> amplitudesAt(std::span<const double> signal, int rate, doubl
     return db;
 }
 
-}  // namespace lumi::messung
+}  // namespace lumi::measure

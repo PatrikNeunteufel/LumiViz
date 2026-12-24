@@ -1,6 +1,6 @@
 /**
- * @file ZungeStimmen.cpp
- * @brief Messen am Kern `freeReed` (Herleitung im Kopf von `ZungeStimmen.hpp`)
+ * @file ReedTuning.cpp
+ * @brief Measuring at the `freeReed` core (derivation in the header of `ReedTuning.hpp`)
  */
 #include "InstrumentMeasure/ReedTuning.hpp"
 
@@ -30,7 +30,7 @@ namespace
 
 constexpr int kRate = 48000;
 constexpr double kHoldS = 1.0;
-constexpr std::int64_t kFrames = 57600;  // 1,2 s: Halten und Absetzen
+constexpr std::int64_t kFrames = 57600;  // 1.2 s: hold and stop
 
 double hzOf(double note)
 {
@@ -46,7 +46,7 @@ bool contains(const std::vector<std::string>& names, std::string_view name)
 
 ReedTone measureReedTone(std::span<const double> tone, double holdS, int rate, double amplitudeRel)
 {
-    // IC Zunge.cpp:101–122 (die Zeitpunkte wie dort: `halten` in Frames, gerundet)
+    // IC Reed.cpp:101–122 (the time points as there: `hold` in frames, rounded)
     ReedTone m;
     m.amplitudeRel = amplitudeRel;
     const auto frames = static_cast<std::int64_t>(tone.size());
@@ -93,7 +93,7 @@ ReedTone measureFirstReed(const ReedPerformance& performance, const ReedStroke& 
 ReedKey measureReedKey(const ReedPerformance& performance, double f0, int reedNote, double pressurePa, double valveFactor)
 {
     checkCancel();
-    // die Messkette des Pruefstands S190 (`messe`), die Lautheit mit AudioCore
+    // the measurement chain of the test bench S190 (`measure`), the loudness with AudioCore
     ReedStroke a;
     a.note = reedNote;
     a.pressurePa = pressurePa;
@@ -125,7 +125,7 @@ ReedKey measureReedKey(const ReedPerformance& performance, double f0, int reedNo
     m.ampPerRest = amp / z.rest;
     m.isGrowing = amp > 1.1 * ampBefore;
     m.speaks = amp >= 0.25 * z.rest && !m.isGrowing;
-    // Tonhoehe: aufsteigende Nulldurchgaenge um die Mitte
+    // pitch: rising zero crossings around the center
     double first = -1.0, last = -1.0;
     int number = 0;
     for (std::size_t i = endFrame - quarter + 1; i < endFrame; ++i)
@@ -140,7 +140,7 @@ ReedKey measureReedKey(const ReedPerformance& performance, double f0, int reedNo
         }
     }
     if (number >= 3) m.hz = (number - 1) / (last - first);
-    // Lautheit: Momentary (0,4 s) ueber das Ende des Haltens, mono als linker Kanal
+    // loudness: momentary (0.4 s) over the end of the hold, mono as the left channel
     {
         const std::size_t window = kRate * 2 / 5;
         std::vector<float> stereo(2 * window, 0.0f);
@@ -149,7 +149,7 @@ ReedKey measureReedKey(const ReedPerformance& performance, double f0, int reedNo
         l.feed(stereo.data(), window);
         m.lufs = l.result().momentaryMaxLufs;
     }
-    // Einschwingen am Schall: Spitze je 5 ms
+    // attack transient on the sound: peak per 5 ms
     {
         const std::size_t block = kRate / 200;
         std::vector<double> h;
@@ -204,7 +204,7 @@ ReedBend measureBend(const ReedPerformance& performance, double f0, int reedNote
         b.centPerStep.assign(core_models::reed::kBendSteps, 0.0);
         return b;
     }
-    // das Raster bis zur ersten Oeffnung, die nicht mehr anspricht (unter dem Raster weiter in Vierteln, hoechstens 2^(−4))
+    // the grid up to the first opening that no longer speaks (below the grid on in quarters, at most 2^(−4))
     double goodF = 1.0, goodC = 0.0, first = 0.0;
     std::vector<double> grid;
     for (int k = 0; k < 16; ++k)
@@ -249,7 +249,7 @@ double toneLoudness(const ReedPerformance& s, int note, double strength)
     a.rate = kRate;
     std::vector<float> t;
     core_models::reed::computeReedTone(s, a, t, kFrames);
-    // Momentary (0,4 s) ueber das Ende des Haltens, auf beiden Kanaelen
+    // momentary (0.4 s) over the end of the hold, on both channels
     const std::size_t window = kRate * 2 / 5, endFrame = static_cast<std::size_t>(kHoldS * kRate);
     std::vector<float> stereo(2 * window, 0.0f);
     for (std::size_t i = 0; i < window; ++i) stereo[2 * i] = stereo[2 * i + 1] = t[endFrame - window + i];
@@ -287,7 +287,7 @@ double measureTail(const ReedPerformance& s, int note, double holdS, double stre
     {
         checkCancel();
         core_models::reed::computeReedTone(s, a, t, static_cast<std::int64_t>(endFrame) + static_cast<std::int64_t>(afterS * kRate));
-        // die Bloecke ab dem Beginn des Tons; der lauteste ueber die ganze Note, auch nach dem Wind (ZV13 a)
+        // the blocks from the start of the tone; the loudest over the whole note, also after the wind (ZV13 a)
         blocks.clear();
         for (std::size_t k = 0; k + block <= t.size(); k += block)
         {
@@ -299,7 +299,7 @@ double measureTail(const ReedPerformance& s, int note, double holdS, double stre
         std::size_t last = endFrame;
         for (std::size_t b = endFrame / block; b < blocks.size(); ++b)
             if (blocks[b] > ref * 1e-6) last = (b + 1) * block;
-        // ausgeklungen, wenn die letzte Viertelsekunde der Rechnung still ist (die Blende am Ende zaehlt nicht)
+        // died away if the last quarter second of the calculation is silent (the fade at the end does not count)
         if (last + kRate / 4 <= t.size() || afterS >= 32.0) return static_cast<double>(last - endFrame) / kRate;
         afterS *= 2.0;
     }
@@ -345,14 +345,14 @@ ReedTuning reedTuning(const ReedPerformance& s)
         st.bendLimitCent.points.push_back({note, bend[i].limitCent});
         if (ok[i] == 0) st.muted.push_back(note);
     }
-    // die zweite Runde am ganzen Ton (ZV10 a, ZV11 a): mit der gestimmten f₀ aller Noten — die Fusslagen einer Taste
-    // spielen auf anderen Noten
+    // the second round on the whole tone (ZV10 a, ZV11 a): with the tuned f₀ of all notes — the footages of a key
+    // play on other notes
     ReedPerformance withF0 = s;
     withF0.naturalFrequencyPerNote = st.naturalFrequency;
     withF0.bendCentPerStep = st.bendCentPerStep;
     withF0.bendLimitOpening = st.bendLimitOpening;
     withF0.bendLimitCent = st.bendLimitCent;
-    // je Taste die Dynamik und die 18 Ausklaenge (ZV13 a) als eigene Auftraege auf dem Pool
+    // per key the dynamics and the 18 release tails (ZV13 a) as separate jobs on the pool
     constexpr std::size_t kH = std::size(kTailHold), kS = std::size(kTailStrengths), kJe = 1 + kH * kS;
     std::vector<Dynamics> dynamics(count);
     std::vector<double> releaseTail(count * kH * kS, 0.0);
@@ -409,7 +409,7 @@ Tuner reedTuner()
                        TunedValues out;
                        const std::vector<std::string> all = tunedNames();
                        if (std::none_of(all.begin(), all.end(), [&](const std::string& n) { return contains(names, n); })) return out;
-                       // alle entstehen zusammen (der Bend an der gestimmten f₀)
+                       // all are produced together (the bend at the tuned f₀)
                        const ReedTuning st = reedTuning(performanceFrom(values));
                        const auto give = [&](const std::string& name, const core_models::Curve& k) {
                            if (contains(names, name)) out.emplace_back(name, k);
@@ -425,4 +425,4 @@ Tuner reedTuner()
                    }};
 }
 
-}  // namespace lumi::messung
+}  // namespace lumi::measure

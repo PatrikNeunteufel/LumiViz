@@ -1,6 +1,6 @@
 /**
- * @file Kerne.cpp
- * @brief InstrumentModels: die Fabrik der eingebauten Kerne (BK1 a)
+ * @file Cores.cpp
+ * @brief InstrumentModels: the factory of the built-in cores (BK1 a)
  */
 #include "InstrumentModels/Cores.hpp"
 
@@ -25,21 +25,21 @@ const Factory& cores()
         Factory f;
         [[maybe_unused]] const std::vector<std::string> errorText = f.registerType(hammer::coreType());
         assert(errorText.empty());
-        [[maybe_unused]] const std::vector<std::string> errorsToneBar = f.registerType(tonebar::coreType());  // 34g: Klasse 4
+        [[maybe_unused]] const std::vector<std::string> errorsToneBar = f.registerType(tonebar::coreType());  // 34g: family 4
         assert(errorsToneBar.empty());
-        [[maybe_unused]] const std::vector<std::string> errorsDrum = f.registerType(drum::coreType());  // 34h: Klasse 5
+        [[maybe_unused]] const std::vector<std::string> errorsDrum = f.registerType(drum::coreType());  // 34h: family 5
         assert(errorsDrum.empty());
-        [[maybe_unused]] const std::vector<std::string> errorsString = f.registerType(struckstring::coreType());  // 34i: Klasse 1 Rest
+        [[maybe_unused]] const std::vector<std::string> errorsString = f.registerType(struckstring::coreType());  // 34i: family 1 rest
         assert(errorsString.empty());
-        [[maybe_unused]] const std::vector<std::string> errorsReed = f.registerType(reed::coreType());  // 34j: Klasse 10
+        [[maybe_unused]] const std::vector<std::string> errorsReed = f.registerType(reed::coreType());  // 34j: family 10
         assert(errorsReed.empty());
-        [[maybe_unused]] const std::vector<std::string> errorsPluck = f.registerType(pluck::coreType());  // 34k: Klasse 2
+        [[maybe_unused]] const std::vector<std::string> errorsPluck = f.registerType(pluck::coreType());  // 34k: family 2
         assert(errorsPluck.empty());
-        [[maybe_unused]] const std::vector<std::string> errorsBrass = f.registerType(brass::coreType());  // 34m: Klasse 7
+        [[maybe_unused]] const std::vector<std::string> errorsBrass = f.registerType(brass::coreType());  // 34m: family 7
         assert(errorsBrass.empty());
         return f;
     }();
     return builtIn;
 }
 
-}  // namespace lumi::kern
+}  // namespace lumi::core_models

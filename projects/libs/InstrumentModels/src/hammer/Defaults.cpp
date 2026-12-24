@@ -1,18 +1,18 @@
 /**
- * @file Vorgaben.cpp
- * @brief InstrumentModels, Kern `hammerString`: Upright, Honky-tonk und CP-70 als Vorgaben auf der Hammer-Saite
+ * @file Defaults.cpp
+ * @brief InstrumentModels, core `hammerString`: upright, honky-tonk and CP-70 as defaults on the hammer string
  *        (Instrumente_IC_Konzept.md 34i-1, KL2 a)
  *
- * Uebernommen aus IC `rechnung/klassen/01_hammer_saite/VorgabenRest.cpp` (`bb7e6d6`), die Werte und Rechnungen
- * wortgleich (`Tastenkurve` → `Kurve`, `KurvenSkala` → `Skala`, `ic::` → `lumi::kern`). Geaendert: die Tastatur
- * (`tastaturUpright`, `tastaturCp70`) steht nicht hier — die Plaetze der Pedale und `bassSustainBelow` traegt der Block
- * `keyboard` der Datei, die Pedalwerte die Tafel (FU2 a), den Umfang die Tafel (KL4 a); neu die Quellen je Kurve
- * (WZ1 a): eine vom Fluegel uebernommene Kurve behaelt seine Quellen (ihre Zahlen stammen daher), eine neu gerechnete
- * nennt, woraus sie gerechnet ist.
+ * Taken over from IC `rechnung/klassen/01_hammer_saite/VorgabenRest.cpp` (`bb7e6d6`), values and calculations
+ * verbatim (`Tastenkurve` → `Curve`, `KurvenSkala` → `Scale`, `ic::` → `lumi::core`). Changed: the keyboard
+ * (`tastaturUpright`, `tastaturCp70`) is not here — the slots of the pedals and `bassSustainBelow` are in the block
+ * `keyboard` of the file, the pedal values in the table (FU2 a), the key range in the table (KL4 a); new are the
+ * sources per curve (WZ1 a): a curve taken over from the grand piano keeps its sources (its numbers come from there), a
+ * newly computed one names what it is computed from.
  *
- * Alle drei sind **ungemessen** (K18 und VCSL liegen lokal; CP-70 ohne freie Aufnahme, IC F-6 b: aus Literatur und
- * Modell bauen, nachsetzen, wenn Daten kommen). Was der Fluegel aus *Salamander* hat (Abklingen, Verstimmung, Winkel),
- * bleibt als Vorgabe stehen und traegt in `herkunft` „vom Fluegel uebernommen“ — gesetzt wird an K18 (IC M1–M6).
+ * All three are **unmeasured** (K18 and VCSL are available locally; CP-70 without a free recording, IC F-6 b: build from
+ * literature and model, readjust when data arrives). What the grand piano has from *Salamander* (decay, detune, angle)
+ * stays as the default and carries "vom Fluegel uebernommen" in `origin` — it gets set from K18 (IC M1–M6).
  */
 #include "InstrumentModels/hammer/HammerString.hpp"
 
@@ -27,8 +27,8 @@ namespace lumi::core_models::hammer
 namespace
 {
 
-/// Yamaha U1: die laengste Basssaite 46,8″ = 1,189 m (IC-Bericht `recherche/…_upright_honkytonk_cimbalom.md`, nur
-/// Bericht).
+/// Yamaha U1: the longest bass string 46.8″ = 1.189 m (IC report `recherche/…_upright_honkytonk_cimbalom.md`, report
+/// only).
 constexpr double kUprightBassM = 46.8 * 0.0254;
 
 void mark(Curve& k, EvidenceLevel b, const std::string& h)
@@ -49,7 +49,7 @@ void fromGrandPiano(HammerString& s)
         mark(*k, EvidenceLevel::Open, h);
 }
 
-/// Eine Kurve neu an jeder Taste aus einer Formel (alle Tasten als Stuetzpunkte, damit die Interpolation exakt ist).
+/// A curve anew at every key from a formula (all keys as sample points so that the interpolation is exact).
 template <class F>
 Curve atEveryKey(F formula)
 {
@@ -58,7 +58,7 @@ Curve atEveryKey(F formula)
     return k;
 }
 
-/// Die Quellen einer Kurve, die aus anderen gerechnet ist: deren Quellen und die neuen, ohne doppelte.
+/// The sources of a curve that is computed from others: their sources and the new ones, without duplicates.
 std::vector<std::string> merged(std::vector<std::string> a, std::initializer_list<const char*> added)
 {
     for (const char* q : added)
@@ -73,7 +73,7 @@ HammerString buildDefaultUpright()
     HammerString s = defaultHammerString();
     fromGrandPiano(s);
     const HammerString& f = defaultHammerString();
-    // die Laenge: gekappt auf die Basssaite des U1; bei gleicher Spannung T = 4L²f0²µ wird µ ∝ 1/L², B ∝ 1/L²
+    // the length: truncated to the bass string of the U1; at equal tension T = 4L²f0²µ, µ becomes ∝ 1/L², B ∝ 1/L²
     const auto length = [&](int t) { return std::min(valueAtNote(f.stringLengthM, t, Scale::Logarithmic), kUprightBassM); };
     const auto factor = [&](int t) {
         const double lf = valueAtNote(f.stringLengthM, t, Scale::Logarithmic);
@@ -91,9 +91,9 @@ HammerString buildDefaultUpright()
     mark(s.inharmonicity, EvidenceLevel::Open,
              "B des Fluegels mal (L_F/L_U)² (Bericht: „bei 0,6-facher Laenge … etwa das 2,8-fache“, Einschaetzung); M1 an K18");
     s.inharmonicity.sources = merged(f.inharmonicity.sources, {"yamaha-u1"});
-    // die Anschlagstelle 1/7 … 1/9 der Laenge (Patent, nur Bericht) — die Mitte 1/8
+    // the strike point 1/7 … 1/9 of the length (patent, report only) — the middle 1/8
     s.strikePosition = constantCurve(0.125, EvidenceLevel::Open, "1/8 (Patent: 1/7 … 1/9, nur Bericht); M4", kKeyMin, kKeyMax);
-    s.strikePosition.sources = {"lumiviz"};  // das Patent ist im Bericht nicht genannt — eigene Vorgabe in der Spanne
+    s.strikePosition.sources = {"lumiviz"};  // the patent is not named in the report — our own default within the span
     return s;
 }
 
@@ -101,8 +101,9 @@ HammerString buildDefaultHonkytonk()
 {
     HammerString s = buildDefaultUpright();
     const HammerString& f = defaultHammerString();
-    // ±1 Hz bei A4 zwischen den aeusseren Saiten 2 Hz: 1200·log2(441/439) = 7,87 Cent; nur die blanken Saiten (ab dem
-    // Bassteg MIDI 41, wo die Laenge des Fluegels springt — RT-0425); fest in Cent ueber den Umfang (offen)
+    // ±1 Hz at A4, 2 Hz between the outer strings: 1200·log2(441/439) = 7.87 cents; only the plain strings (from the
+    // bass bridge MIDI 41 on, where the length of the grand piano jumps — RT-0425); constant in cents over the key
+    // range (open)
     const double cent = 1200.0 * std::log2(441.0 / 439.0);
     s.detuneCent = atEveryKey([&](int t) { return t >= 41 ? cent : valueAtNote(f.detuneCent, t, Scale::Linear); });
     mark(s.detuneCent, EvidenceLevel::Open,
@@ -122,4 +123,4 @@ HammerString buildDefaultCp70()
     return s;
 }
 
-}  // namespace lumi::kern::hammer
+}  // namespace lumi::core_models::hammer

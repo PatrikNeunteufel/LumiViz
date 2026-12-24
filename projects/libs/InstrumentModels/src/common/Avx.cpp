@@ -1,6 +1,6 @@
 /**
  * @file Avx.cpp
- * @brief Gemeinsam: die Pruefung auf AVX (siehe Kopf von `Avx.hpp`; bis S270 in `zupf/ModenSchritt.cpp`)
+ * @brief Common: the check for AVX (see header of `Avx.hpp`; until S270 in `pluck/ModeStep.cpp`)
  */
 #include "InstrumentModels/common/Avx.hpp"
 
@@ -40,7 +40,7 @@ LUMI_XSAVE bool avxDa()
 #endif
     const bool osxsave = (r[2] & (1 << 27)) != 0, avx = (r[2] & (1 << 28)) != 0;
     if (!osxsave || !avx) return false;
-    return (_xgetbv(0) & 0x6) == 0x6;  // XMM und YMM sichert das Betriebssystem
+    return (_xgetbv(0) & 0x6) == 0x6;  // the operating system saves XMM and YMM
 }
 #endif
 
@@ -77,4 +77,4 @@ void setTickPath(SimdSelection w)
     choice().store(w);
 }
 
-}  // namespace lumi::kern
+}  // namespace lumi::core_models

@@ -1,7 +1,7 @@
 /**
- * @file Membran.cpp
- * @brief InstrumentModels, gemeinsam: Moden kreisrunder Felle mit Luftlast und Kessel; Herleitung und Herkunft im Kopf
- *        von `Membran.hpp`
+ * @file Membrane.cpp
+ * @brief InstrumentModels, common: modes of circular membranes with air load and kettle; derivation and origin in the
+ *        header of `Membrane.hpp`
  */
 #include "InstrumentModels/common/Membrane.hpp"
 
@@ -26,16 +26,16 @@ double jm(int m, double x)
     return std::cyl_bessel_j(static_cast<double>(m), x);
 }
 
-/// W_n(κ) = ∫₀^a J_m(α r)·J_m(κ r)·r dr mit α = j/a, J_m(j) = 0 (Lommel).
+/// W_n(κ) = ∫₀^a J_m(α r)·J_m(κ r)·r dr with α = j/a, J_m(j) = 0 (Lommel).
 double hankel(int m, double j, double a, double kappa)
 {
     const double alpha = j / a;
-    const double jPrime = -jm(m + 1, j);  // J_m′(j) an der Nullstelle
+    const double jPrime = -jm(m + 1, j);  // J_m′(j) at the zero
     if (std::abs(alpha - kappa) < 1e-7 * alpha) return 0.5 * a * a * jPrime * jPrime;
     return -a * alpha * jPrime * jm(m, kappa * a) / (alpha * alpha - kappa * kappa);
 }
 
-/// Cholesky A = L·Lᵀ (n × n, zeilenweise), L unten; falsch, wenn nicht positiv.
+/// Cholesky A = L·Lᵀ (n × n, row by row), L lower; false if not positive.
 bool cholesky(int n, const std::vector<double>& a, std::vector<double>& l)
 {
     l.assign(static_cast<std::size_t>(n * n), 0.0);
@@ -55,7 +55,7 @@ bool cholesky(int n, const std::vector<double>& a, std::vector<double>& l)
     return true;
 }
 
-/// K·x = λ·M·x (symmetrisch, M positiv): Werte aufsteigend, Vektoren in Spalten (zeilenweise n × n).
+/// K·x = λ·M·x (symmetric, M positive): values ascending, vectors in columns (row by row n × n).
 SymmetricDecomposition generalized(int n, const std::vector<double>& k, const std::vector<double>& mm)
 {
     std::vector<double> l;
@@ -97,7 +97,7 @@ SymmetricDecomposition generalized(int n, const std::vector<double>& k, const st
     return z;
 }
 
-/// Die Luft einer Seite bei ω fuer die Basis einer Ordnung m: Masse und Widerstand (N × N).
+/// The air of one side at ω for the basis of an order m: mass and resistance (N × N).
 void air(int m, const std::vector<double>& zeros, double a, double omega, std::vector<double>& mass, std::vector<double>& resistance)
 {
     const int n = static_cast<int>(zeros.size());
@@ -111,7 +111,7 @@ void air(int m, const std::vector<double>& zeros, double a, double omega, std::v
         jPrime[static_cast<std::size_t>(i)] = -jm(m + 1, zeros[static_cast<std::size_t>(i)]);
         alpha[static_cast<std::size_t>(i)] = zeros[static_cast<std::size_t>(i)] / a;
     }
-    // W_n(κ) mit einer Bessel-Auswertung je Stuetzstelle
+    // W_n(κ) with one Bessel evaluation per sample point
     const auto fill = [&](double kappa) {
         const double jk = jm(m, kappa * a);
         for (int i = 0; i < n; ++i)
@@ -128,7 +128,7 @@ void air(int m, const std::vector<double>& zeros, double a, double omega, std::v
             for (int j = 0; j < n; ++j) target[static_cast<std::size_t>(i * n + j)] += wi * w[static_cast<std::size_t>(j)];
         }
     };
-    // κ < k₀: κ = k₀·sin θ (der Widerstand, ohne Singularitaet)
+    // κ < k₀: κ = k₀·sin θ (the resistance, without a singularity)
     constexpr int kTheta = 120;
     const double dTheta = 0.5 * kPi / kTheta;
     for (int t = 0; t < kTheta; ++t)
@@ -137,7 +137,7 @@ void air(int m, const std::vector<double>& zeros, double a, double omega, std::v
         fill(kappa);
         add(resistance, am * kRho * omega * kappa * dTheta);
     }
-    // κ > k₀: κ = k₀·cosh u (die Masse, ohne Singularitaet)
+    // κ > k₀: κ = k₀·cosh u (the mass, without a singularity)
     const double kMax = std::max(6.0 * zeros.back() / a, 4.0 * k0);
     const double uMax = std::acosh(kMax / k0);
     constexpr int kU = 1500;
@@ -184,13 +184,13 @@ double besselNull(int m, int k)
 namespace
 {
 
-/// Die Matrizen einer Ordnung m mit `nb` Funktionen je Fell.
+/// The matrices of an order m with `nb` functions per membrane.
 struct Order
 {
     int m = 0, fz = 1, nb = 0, n = 0;
     std::vector<std::vector<double>> zeros;
     std::vector<double> kk, mm, cc;
-    std::vector<double> table;  ///< J_m(j_i·r/200), r = 0 … 200, zeilenweise (201 × nb)
+    std::vector<double> table;  ///< J_m(j_i·r/200), r = 0 … 200, row by row (201 × nb)
 };
 
 Order buildOrder(const std::vector<Fell>& membranes, const Kettle& kettle, int m, int nb)
@@ -244,7 +244,7 @@ Order buildOrder(const std::vector<Fell>& membranes, const Kettle& kettle, int m
             }
         }
     }
-    // der Kessel (m = 0): die Luftfeder ueber dasselbe Volumen
+    // the kettle (m = 0): the air spring via the same volume
     if (m == 0 && kettle.volumeM3 > 0.0)
         for (int i = 0; i < n; ++i)
             for (int j = 0; j < n; ++j)
@@ -252,7 +252,7 @@ Order buildOrder(const std::vector<Fell>& membranes, const Kettle& kettle, int m
     return o;
 }
 
-/// Die Mode `idx` der Ordnung `o` bei ω (mit Luft, wenn `mitLuft`): fertig ausgewertet.
+/// The mode `idx` of order `o` at ω (with air if `withAir`): fully evaluated.
 FellMode valuesFrom(const std::vector<Fell>& membranes, const Order& o, int idx, bool withAir, double omegaStart, const SymmetricDecomposition& withoutAir)
 {
     const int n = o.n, nb = o.nb, fz = o.fz, m = o.m;
@@ -294,7 +294,7 @@ FellMode valuesFrom(const std::vector<Fell>& membranes, const Order& o, int idx,
     fm.zeros = o.zeros.front();
     fm.coefficients.resize(static_cast<std::size_t>(n));
     for (int i = 0; i < n; ++i) fm.coefficients[static_cast<std::size_t>(i)] = z.vectors[static_cast<std::size_t>(i * n + idx)];
-    // Normierung: der groesste Betrag der Form auf 1 (positiv)
+    // Normalization: the largest magnitude of the shape to 1 (positive)
     const auto form = [&](int r, int f) {
         double w = 0.0;
         for (int i = 0; i < nb; ++i) w += fm.coefficients[static_cast<std::size_t>(f * nb + i)] * o.table[static_cast<std::size_t>(r * nb + i)];
@@ -312,7 +312,7 @@ FellMode valuesFrom(const std::vector<Fell>& membranes, const Order& o, int idx,
             }
         }
     for (double& x : fm.coefficients) x *= sign / std::max(largest, 1e-300);
-    // die Ordnung n: Vorzeichenwechsel in r auf dem staerkeren Fell, + 1
+    // the order n: sign changes in r on the stronger membrane, + 1
     int stronger = 0;
     double best = 0.0;
     for (int f = 0; f < fz; ++f)
@@ -346,7 +346,7 @@ FellMode valuesFrom(const std::vector<Fell>& membranes, const Order& o, int idx,
     fm.massKg = quad(mges);
     const double sigma = (quad(o.cc) + quad(rges)) / (2.0 * fm.massKg);
     fm.t60S = std::log(1000.0) / std::max(sigma, 1e-6);
-    // die Fernfeld-Staerke unter 45°: Σ Koeffizient·W(k₀·sin 45°) ueber beide Felle (beide strahlen nach aussen)
+    // the far-field strength at 45°: Σ coefficient·W(k₀·sin 45°) over both membranes (both radiate outward)
     double s45 = 0.0;
     for (int f = 0; f < fz; ++f)
         for (int i = 0; i < nb; ++i)
@@ -379,7 +379,7 @@ std::vector<FellMode> membraneModes(const std::vector<Fell>& membranes, const Ke
     {
         const int nbLarge = basisUpTo(membranes, m, 1.3 * toHz, basis);
         if (nbLarge == 0) break;
-        // unten (ohne Luft unter `luftBisHz`): kleine Basis mit Luft, je Mode iteriert
+        // lower range (without air below `airToHz`): small basis with air, iterated per mode
         const int nbSmall = std::min(basis, std::max(4, basisUpTo(membranes, m, 1.3 * airToHz, basis) + 3));
         const Order smaller = buildOrder(membranes, kettle, m, nbSmall);
         const SymmetricDecomposition z0 = generalized(smaller.n, smaller.kk, smaller.mm);
@@ -390,7 +390,7 @@ std::vector<FellMode> membraneModes(const std::vector<Fell>& membranes, const Ke
             FellMode fm = valuesFrom(membranes, smaller, idx, true, omega, z0);
             if (fm.hz > 0.0 && fm.hz <= toHz) out.push_back(fm);
         }
-        // oben: grosse Basis ohne Luftmasse (Abstrahlung nur aus der Form, Daempfung innen)
+        // upper range: large basis without air mass (radiation only from the shape, internal damping)
         if (airToHz < toHz)
         {
             const Order large = buildOrder(membranes, kettle, m, std::max(nbLarge + 2, 4));
@@ -418,4 +418,4 @@ double formAn(const FellMode& mode, double rRel, int fell)
     return w;
 }
 
-}  // namespace lumi::kern
+}  // namespace lumi::core_models

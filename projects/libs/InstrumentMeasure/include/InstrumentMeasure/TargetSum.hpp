@@ -1,18 +1,20 @@
 /**
  ****************************************************************************************
- * @file   Zielsumme.hpp
- * @brief  7.5.9 (SM4 b): das Modell gegen Ziel und Toleranz von *Salamander* — je Taste und Groesse das Verhaeltnis
- *         der Abweichung zur Toleranz, die Summe der Quadrate als Ziel der Suche (docs/audio/Spielweisen_Konzept.md
- *         §4.1; Entscheide Patrik S156/S161: ZF1 a, ZF2 a, ZF4 a, ZF5 a, ZF7 a, SG1 a, UG1 a)
+ * @file   TargetSum.hpp
+ * @brief  7.5.9 (SM4 b): the model against target and tolerance of *Salamander* — per key and quantity the ratio
+ *         of the deviation to the tolerance, the sum of squares as the target of the search
+ *         (docs/audio/Spielweisen_Konzept.md §4.1; decisions Patrik S156/S161: ZF1 a, ZF2 a, ZF4 a, ZF5 a, ZF7 a, SG1
+ *         a, UG1 a)
  *
  * @details
- * Reines C++ ohne Qt. Je Taste und Groesse aus `werte/salamander_ziel.txt` (`liesZiele`): Ziel z, Toleranz τ, Skala.
- * Der Modellwert m ist der Median ueber die Ebenen des Modells am Kanalmittel (`zielAus`, wie das Ziel selbst). Die
- * Abweichung d in der Skala der Groesse (`abstandIn`: Faktor |ln m/z|, dB und Cent |m − z|), geteilt durch die
- * Toleranz, nie kleiner als die Messgenauigkeit (UG1 a, `untergrenze`): r = d / max(τ, τ_min). Getroffen bei r ≤ 1
- * (ZF1 a); das Ziel der Suche ist Σ r² ueber alle Groessen aller Tasten (ZF5 a). Eine Groesse mit Ziel, die das
- * Modell nicht hergibt (etwa ein Teilton, der vor dem Bereich der Struktur verklingt), zaehlt mit r = 10
- * (`kFehltVerhaeltnis`, Lesart Claude S161 wie RV1 a); Groessen ohne Ziel zaehlen nicht (ZF7 a).
+ * Pure C++ without Qt. Per key and quantity from `werte/salamander_ziel.txt` (`readTargets`): target z, tolerance τ, scale.
+ * The model value m is the median over the layers of the model at the channel mean (`targetFrom`, like the target
+ * itself). The
+ * deviation d in the scale of the quantity (`distanceIn`: factor |ln m/z|, dB and cents |m − z|) divided by the
+ * tolerance, which is never smaller than the measuring accuracy (UG1 a, `lowerLimit`): r = d / max(τ, τ_min). Matched
+ * for r ≤ 1 (ZF1 a); the target of the search is Σ r² over all quantities of all keys (ZF5 a). A quantity with a target
+ * that the model does not yield (e.g. a partial that dies away before the range of the structure) counts with r = 10
+ * (`kMissingRatio`, Claude's reading S161 as in RV1 a); quantities without a target do not count (ZF7 a).
  ****************************************************************************************
  */
 
@@ -35,19 +37,19 @@
 namespace lumi::measure
 {
 
-/// Die Untergrenze der Toleranz (UG1 a): die Messgenauigkeit an synthetischen Signalen (Spielweisen_Konzept 31d-1:
-/// Abklingzeiten auf 3 %, Pegel auf 0,5 dB, Schwebung auf 2 %).
+/// The lower limit of the tolerance (UG1 a): the measuring accuracy on synthetic signals (Spielweisen_Konzept 31d-1:
+/// decay times to 3 %, levels to 0.5 dB, beating to 2 %).
 inline const double kLowerLimitFactor = std::log(1.03);
 inline constexpr double kLowerLimitDb = 0.5;
 inline constexpr double kLowerLimitCentShare = 0.02;
 
-/// Das Verhaeltnis einer Groesse mit Ziel, die das Modell nicht hergibt (Lesart Claude S161).
+/// The ratio of a quantity with a target that the model does not yield (Claude's reading S161).
 inline constexpr double kMissingRatio = 10.0;
 
-/// Die kleinste Toleranz in der Skala einer Groesse (UG1 a); bei Cent ein Anteil am Ziel.
+/// The smallest tolerance in the scale of a quantity (UG1 a); for cents a share of the target.
 double lowerLimit(Scale scale, double target);
 
-/// Eine Groesse an einer Taste: Modellwert, Ziel, wirksame Toleranz (mit Untergrenze) und ihr Verhaeltnis.
+/// A quantity at one key: model value, target, effective tolerance (with lower limit) and their ratio.
 struct Deviation
 {
     std::string size;
@@ -56,14 +58,14 @@ struct Deviation
     double target = 0.0;
     double tolerance = 0.0;
     double ratio = 0.0;
-    /// Das Verhaeltnis mit Vorzeichen (7.5.10): (m − z) / τ, bei Faktor ln(m/z) / τ — das Residuum der Suche; |residuum|
-    /// = verhaeltnis. Fehlt der Modellwert, `kFehltVerhaeltnis`.
+    /// The ratio with its sign (7.5.10): (m − z) / τ, for a factor ln(m/z) / τ — the residual of the search; |residual|
+    /// = ratio. If the model value is missing, `kMissingRatio`.
     double residual = 0.0;
     bool hit = false;
     bool missing = false;
 };
 
-/// Eine Taste: ihre Groessen (in der Reihenfolge des Ziels), Σ r², wie viele getroffen und wie viele fehlen.
+/// One key: its quantities (in the order of the target), Σ r², how many are matched and how many are missing.
 struct KeySum
 {
     int midi = 0;
@@ -74,22 +76,22 @@ struct KeySum
     bool done = false;
 };
 
-/// Vergleicht die Groessen des Modells an einer Taste (`modell`: je Groesse die Werte je Ebene) mit ihrem Ziel.
+/// Compares the quantities of the model at one key (`model`: per quantity the values per layer) with their target.
 KeySum compare(int midi, const KeyTargets& target, const std::vector<QuantityPerLayer>& model);
 
-/// Die Groessen des Modells an einer Taste (ZF2 a mit HU2 a): an der Struktur des Ziels je Teilton 1–3
-/// (`strukturGroessen`) und der ganze Ton bis −20/−30/−40 dB. `ebenen[e]` und `messungen[e]` sind dieselbe Ebene
-/// des Modells (aus `messeTon` mit `huellen`); der ganze Ton steht dort in beiden Kanaelen gleich (Kanalmittel).
-/// Anders als `huellenGroessen` zaehlt jede uebergebene Ebene — das Modell rechnet nur die Ebenen der Suche (SG1 a).
+/// The quantities of the model at one key (ZF2 a with HU2 a): at the structure of the target for each partial 1–3
+/// (`structureQuantities`), and the whole tone down to −20/−30/−40 dB. `layers[e]` and `measurements[e]` are the same layer
+/// of the model (from `measureTone` with `envelopes`); the whole tone is the same in both channels there (channel mean).
+/// Unlike in `envelopeQuantities`, every layer passed in counts — the model only computes the layers of the search (SG1 a).
 std::vector<QuantityPerLayer> modelQuantities(const std::vector<ToneEnvelopes>& layers,
                                                   const std::vector<std::array<ChannelMeasurement, 2>>& measurements, const ToneStructure& structure);
 
-/// Die Residuen aller Tasten hintereinander, je Taste in der Reihenfolge ihrer Groessen (die des Ziels) — der Vektor,
-/// dessen Quadratsumme Levenberg–Marquardt senkt (7.5.10). Die Zeilen einer Taste liegen beisammen.
+/// The residuals of all keys one after the other, per key in the order of its quantities (that of the target) — the vector
+/// whose sum of squares Levenberg–Marquardt lowers (7.5.10). The rows of one key lie together.
 std::vector<double> residuals(const std::vector<KeySum>& keys);
 
-/// Ueber alle Tasten: Σ r², getroffene und alle Groessen, fehlende, fertige Tasten und die Ausreisser (eine Taste ueber
-/// dem Dreifachen des Mittels der Tastensummen, SP2 a).
+/// Over all keys: Σ r², matched and all quantities, missing ones, finished keys and the outliers (a key above
+/// three times the mean of the key sums, SP2 a).
 struct Total
 {
     double sum = 0.0;
@@ -103,8 +105,8 @@ struct Total
 
 Total total(const std::vector<KeySum>& keys);
 
-/// Der Bericht: je Taste eine Zeile (Σ r², getroffen / alle, fehlend, die drei groessten r mit Groesse), dann die
-/// Gesamtzeile; mit `einzeln` dazu je Taste jede Groesse (Modell, Ziel, Toleranz, r).
+/// The report: one line per key (Σ r², matched / all, missing, the three largest r with their quantity), then the
+/// total line; with `itemized` also every quantity per key (model, target, tolerance, r).
 std::string formatReport(const std::vector<KeySum>& keys, bool itemized = false);
 
-}  // namespace lumi::messung
+}  // namespace lumi::measure

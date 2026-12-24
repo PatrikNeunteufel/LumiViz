@@ -1,6 +1,6 @@
 /**
- * @file BlechStimmen.cpp
- * @brief Messen und Stimmen am Kern `lipReed` (Herleitung im Kopf von `BlechStimmen.hpp`)
+ * @file BrassTuning.cpp
+ * @brief Measuring and tuning at the `lipReed` core (derivation in the header of `BrassTuning.hpp`)
  */
 #include "InstrumentMeasure/BrassTuning.hpp"
 
@@ -37,13 +37,13 @@ using core_models::brass::BrassController;
 
 BrassTone measureBrassTone(const BrassInner& inner, const BrassStroke& a, std::int64_t frames)
 {
-    // IC Blech.cpp:204–225 (die Zeitpunkte wie dort: `halten` in Frames, gerundet)
+    // IC Brass.cpp:204–225 (the time points as there: `hold` in frames, rounded)
     BrassTone m;
     if (frames <= 0 || a.rate <= 0 || a.chain.empty() || inner.sum.size() < static_cast<std::size_t>(frames)) return m;
     const double fs = a.rate;
     const auto hold = static_cast<std::int64_t>(std::llround(a.holdS * fs));
     m.cupFluctuation = inner.cupMax > inner.cupMin ? (inner.cupMax - inner.cupMin) / std::max(1.0, inner.pressureMax) : 0.0;
-    // die Tonhoehe im gehaltenen Teil der letzten Note
+    // the pitch in the held part of the last note
     const double ab = std::max(a.chain.back().abS + 0.1, 0.5 * a.holdS);
     const auto from = static_cast<std::size_t>(std::clamp(ab, 0.0, a.holdS) * fs);
     const auto to = static_cast<std::size_t>(std::min<std::int64_t>(frames, hold));
@@ -89,9 +89,10 @@ namespace
 {
 
 constexpr int kRate = 48000;
-/// BW4 a: so lange nach dem Ende des Haltens wird der Ausklang hoechstens gerechnet (am Kern gemessen bis 1,65 s, S271).
+/// BW4 a: the release tail is computed for at most this long after the end of the hold (measured at the core up to 1.65
+/// s, S271).
 constexpr double kReleaseTailEndS = 6.0;
-/// Der hoechste Blasdruck, den das Ende der Kennlinie prueft (wie die Proben S252).
+/// The highest blowing pressure checked for the end of the characteristic curve (as in the probes of S252).
 constexpr double kMaxPa = 32000.0;
 
 bool contains(const std::vector<std::string>& names, std::string_view name)
@@ -101,10 +102,10 @@ bool contains(const std::vector<std::string>& names, std::string_view name)
 
 double cent(double a, double b) { return 1200.0 * std::log2(a / b); }
 
-// --- Analyse an der Impedanz, die die Lippe im Kern sieht -----------------------------------------------------------
+// --- Analysis on the impedance the lip sees in the core -------------------------------------------------------------
 
-/// Ein Ort der Analyse: bei Lippenfrequenz `fl` spricht die Spitze `n` (Index in den Spitzen, ab 0) zuerst an — mit einer
-/// Schwingung oder mit Zug die unter dem Ton, mit zwei an fester Bohrung die naechste.
+/// One place of the analysis: at lip frequency `fl` peak `n` (index into the peaks, from 0) speaks first — with one
+/// oscillation or with a slide the one below the tone, with two on a fixed bore the nearest one.
 struct Place
 {
     double fl = 0.0, pm = 0.0, hz = 0.0;
@@ -115,7 +116,7 @@ struct Analyse
 {
     AdmittanceGrid grid;
     std::vector<ImpedancePeak> peaks;
-    std::vector<Place> places;  ///< nach steigender Lippenfrequenz
+    std::vector<Place> places;  ///< by rising lip frequency
 };
 
 Analyse analyse(const BrassPerformance& s, double extra, double flFrom, double flTo, double toHz)
@@ -123,7 +124,7 @@ Analyse analyse(const BrassPerformance& s, double extra, double flFrom, double f
     Analyse a;
     a.grid = gridFrom(
         [&](double f) {
-            checkCancel();  // je Frequenz: das Raster einer Zuglage rechnet Sekunden
+            checkCancel();  // per frequency: the grid of one slide position takes seconds to compute
             return core_models::brass::impedanceInCore(s, extra, f);
         },
         15.0, toHz, 0.1, core_models::brass::impedanceInCore(s, extra, 0.0).real());
@@ -137,8 +138,9 @@ Analyse analyse(const BrassPerformance& s, double extra, double flFrom, double f
         while (n + 1 < a.peaks.size() && a.peaks[n + 1].hz < w.hz) ++n;
         if (s.lipTransverseStrength > 0.0 && s.slideMaxM <= 0.0)
         {
-            // 34m-10g-2d (S292): mit zwei Schwingungen liegt der Ton an der festen Bohrung auch unter seiner Spitze — das Register
-            // ist die naechste. Mit Zug nicht: dort waehlt der Stimmer die Lage, und das Tal unter der Spitze ist leise
+            // 34m-10g-2d (S292): with two oscillations the tone on a fixed bore also lies below its peak — the register
+            // is the nearest one. Not with a slide: there the tuner chooses the position, and the valley below the peak
+            // is soft
             if (n + 1 < a.peaks.size() && cent(a.peaks[n + 1].hz, w.hz) < cent(w.hz, a.peaks[n].hz)) ++n;
         }
         else if (a.peaks[n].hz > w.hz)
@@ -148,7 +150,7 @@ Analyse analyse(const BrassPerformance& s, double extra, double flFrom, double f
     return a;
 }
 
-/// Das Tal der Spitze n: die kleinste Schwelle, an der sie zuerst anspricht.
+/// The valley of peak n: the smallest threshold at which it speaks first.
 Place valleyOf(const Analyse& a, std::size_t n)
 {
     Place t;
@@ -157,7 +159,7 @@ Place valleyOf(const Analyse& a, std::size_t n)
     return t;
 }
 
-/// Der Ort mit der kleinsten Schwelle, an dem der Ton der Spitze n an der Schwelle auf `hz` liegt (zwischen Nachbarn).
+/// The place with the smallest threshold where the tone of peak n lies on `hz` at the threshold (between neighbors).
 Place onTone(const Analyse& a, std::size_t n, double hz)
 {
     Place best;
@@ -172,7 +174,7 @@ Place onTone(const Analyse& a, std::size_t n, double hz)
     return best;
 }
 
-/// Die Spitze, deren Tal der Taste am naechsten liegt.
+/// The peak whose valley is nearest to the key.
 std::size_t nearestValley(const Analyse& a, double target)
 {
     std::size_t choice = 0;
@@ -191,17 +193,17 @@ std::size_t nearestValley(const Analyse& a, double target)
     return choice;
 }
 
-// --- Messen am Lauf: `BlechMessung::messeLauf` --------------------------------------------------------------------------
+// --- Measuring on the run: `BlechMessung::measureRun` --------------------------------------------------------------------
 
-/// Ein Punkt im Kennfeld: ein Lauf des Kerns mit fester Lippe und festem Blasdruck, gemessen.
+/// One point in the map: one run of the core with a fixed lip and fixed blowing pressure, measured.
 struct Measured
 {
     bool isFinite = false, isSteady = false, correct = false;
     double fl = 0.0, pressure = 0.0, hz = 0.0, cent = 0.0, strokeRel = 0.0, la = -200.0, half = -1.0;
-    double lipMax = 0.0;  ///< groesste Auslenkung der Lippe im letzten Fuenftel, m (LR16 a)
+    double lipMax = 0.0;  ///< largest lip displacement in the last fifth, m (LR16 a)
 };
 
-/// Was je Taste fest steht, waehrend die Lippe gesucht wird.
+/// What is fixed per key while the lip is being searched for.
 struct Key
 {
     const BrassPerformance* performance = nullptr;
@@ -239,10 +241,9 @@ Measured miss(const Key& t, double fl, double pressure, double lipStart = 0.0)
     return m;
 }
 
-/// Das Kennfeld der Lippenfrequenz in Schritten von 0,5 % mit dem Blasdruck `druckBei(fl)` (fest oder je Lippe; 0 = die
-/// Stelle faellt aus); die beste Stelle (stehender Ton des richtigen Registers, der Taste am naechsten), dann innerhalb
-/// des Paars um sie nachgeschaerft (zwei Schritte linear in Cent, nur zwischen Nachbarn mit stehendem Ton und
-/// Vorzeichenwechsel).
+/// The map of the lip frequency in steps of 0.5 % with the blowing pressure `pressureAt(fl)` (fixed or per lip; 0 = the
+/// point is left out); the best point (steady tone of the right register, nearest to the key), then refined within the
+/// pair around it (two steps linear in cents, only between neighbors with a steady tone and a change of sign).
 BrassStrengthReport field(const Key& t, double flFrom, double flTo, const std::function<double(double)>& pressureAt, double* flBest)
 {
     BrassStrengthReport b;
@@ -267,7 +268,7 @@ BrassStrengthReport field(const Key& t, double flFrom, double flTo, const std::f
     }
     if (ib < 0) return b;
     Measured best = points[static_cast<std::size_t>(ib)];
-    // das Paar um die beste Stelle mit Vorzeichenwechsel
+    // the pair around the best point with a change of sign
     Measured u, v;
     bool pair = false;
     for (const std::ptrdiff_t j : {ib - 1, ib + 1})
@@ -296,14 +297,15 @@ BrassStrengthReport field(const Key& t, double flFrom, double flTo, const std::f
         else
             v = m;
     }
-    // LR16 a (neu): die groesste Oeffnung im Dauerzustand ueber dem Ruhespalt dieser Lippe — dort beginnt sie im Ton
+    // LR16 a (new): the largest opening in the steady state above this lip's rest gap — that is where it starts in the tone
     const auto openingOf = [&](const Measured& m) {
         const double h0 = core_models::brass::restGap(*t.performance, m.fl);
         return h0 > 0.0 ? std::max(0.0, m.lipMax) / h0 : 0.0;
     };
-    // BS3 a (Patrik S274): die gewaehlte Stelle so pruefen, wie die App sie spielt — mit dem Tonbeginn nach LR16 a (die Lippe
-    // beginnt auf ihrer Oeffnung), dieselbe Dauer; haelt sie dort nicht auf ±10 Cent, die naechste stehende Stelle nach Naehe
-    // zur Taste. Findet sich keine, bleibt die beste Stelle (der Waechter meldet die Taste; der Fehler liegt dann im Modell).
+    // BS3 a (Patrik S274): check the chosen point the way the app plays it — with the tone start of LR16 a (the lip starts
+    // at its opening) and the same duration; if it does not hold within ±10 cents there, take the next steady point by
+    // closeness to the key. If there is none, the best point stays (the guard reports the key; the fault is then in the
+    // model).
     const auto holdsLikeApp = [&](const Measured& m) {
         const Measured x = miss(t, m.fl, m.pressure, openingOf(m));
         ++b.runs;
@@ -337,7 +339,7 @@ BrassStrengthReport field(const Key& t, double flFrom, double flTo, const std::f
 
 BrassTuning brassTuning(const BrassPerformance& performance, const std::vector<int>& onlyKeys, std::vector<BrassKeyReport>* report)
 {
-    // aus dem ungestimmten Spiel (die gestimmten Kurven wirken beim Stimmen nicht)
+    // from the untuned performance (the tuned curves have no effect during tuning)
     BrassPerformance s = performance;
     s.lipPerNote = s.lipPerNoteSoft = s.lipPerNoteLoud = s.slidePerNote = s.thresholdPerNote = s.endPerNote = core_models::Curve{};
     s.openingPerNote = s.openingPerNoteSoft = s.openingPerNoteLoud = s.tailPerNote = s.dynamicsDb = core_models::Curve{};
@@ -354,7 +356,7 @@ BrassTuning brassTuning(const BrassPerformance& performance, const std::vector<i
     const double louderFactor = s.ffFactor / s.ppFactor;
     const std::array<double, 3> times = {s.ppFactor, s.ppFactor * std::sqrt(louderFactor), s.ffFactor};  // pp, mf, ff (LR14 a)
 
-    // Posaune: der Ton im Tal je Spitze ueber ein Gitter von Zuglagen (der Zug stimmt; Herleitung §9.2)
+    // Trombone: the tone in the valley per peak over a grid of slide positions (the slide tunes; derivation §9.2)
     constexpr int kGridSize = 22;
     std::vector<std::vector<double>> valleyHz;
     if (s.slideMaxM > 0.0)
@@ -374,14 +376,14 @@ BrassTuning brassTuning(const BrassPerformance& performance, const std::vector<i
         r.targetHz = core_models::brass::targetToneHz(s, r.note);
         const double target = r.targetHz;
         const double flFrom = target / 3.0, flTo = 1.2 * target;
-        // 1. Zug bzw. Griff und Register
+        // 1. slide or fingering, and register
         double extra = 0.0;
         bool inValley = true;
         std::size_t peak = 0;
         bool peakFixed = false;
         if (s.slideMaxM > 0.0)
         {
-            // je Spitze die Zuglage, bei der ihr Tal auf der Taste liegt; die kuerzeste gewinnt
+            // per peak the slide position at which its valley lies on the key; the shortest wins
             double zChoice = 1e300;
             for (std::size_t n = 0; n < valleyHz[0].size(); ++n)
                 for (int i = 0; i + 1 < kGridSize; ++i)
@@ -401,7 +403,7 @@ BrassTuning brassTuning(const BrassPerformance& performance, const std::vector<i
                 }
             if (zChoice > 1e299)
             {
-                // kein Tal traegt die Taste: der Zug am Anschlag, die Spitze, deren Tal dort am naechsten liegt
+                // no valley carries the key: the slide at its stop, the peak whose valley is nearest there
                 inValley = false;
                 double nearest = 1e300;
                 for (const int i : {0, kGridSize - 1})
@@ -433,7 +435,7 @@ BrassTuning brassTuning(const BrassPerformance& performance, const std::vector<i
         if (!peakFixed) peak = nearestValley(a, target);
         if (s.slideMaxM > 0.0 && inValley)
         {
-            // einmal nachgestellt: der Ton ~ 1 / (wirksame Laenge), die Laenge aus dem Tal (Probe S252)
+            // readjusted once: the tone ~ 1 / (effective length), the length from the valley (probe S252)
             const Place t = valleyOf(a, peak);
             if (t.pm > 0.0)
             {
@@ -441,10 +443,11 @@ BrassTuning brassTuning(const BrassPerformance& performance, const std::vector<i
                 extra = std::clamp(extra + whole * (t.hz / target - 1.0), 0.0, s.slideMaxM);
                 a = analyse(s, extra, flFrom, flTo, toHz);
             }
-            // 34m-10g-2d (S292): um das Tal ist die Schwelle mit zwei Schwingungen fast flach, der Pegel nicht — der Zug laenger,
-            // solange die Schwelle auf der Taste hoechstens um `zugZugabe` steigt, hoechstens bis `zugLageCent` ueber die Spitze
-            // (die Analyse dabei nur bis zum 3-fachen Ton: `schwelleBei` sucht bis 2,5 · f_L, f_L bis 1,2 · Ton)
-            // Liegt der Ton im Tal knapp neben der Taste (kein Ort), zaehlt die Schwelle des Tals
+            // 34m-10g-2d (S292): around the valley the threshold is almost flat with two oscillations, but the level is
+            // not — the slide gets longer as long as the threshold on the key rises by at most `slideExtra`, up to at
+            // most `slidePositionCent` above the peak (the analysis here only up to 3 times the tone: `thresholdAt`
+            // searches up to 2.5 · f_L, f_L up to 1.2 · tone) If the tone in the valley lies just beside the key (no
+            // place), the threshold of the valley counts
             const bool withRule = s.slideExtra > 0.0 && s.lipTransverseStrength > 0.0;
             const Place startPlace = withRule ? onTone(a, peak, target) : Place{};
             const double s0 = !withRule ? 0.0 : (startPlace.pm > 0.0 ? startPlace.pm : valleyOf(a, peak).pm);
@@ -469,8 +472,9 @@ BrassTuning brassTuning(const BrassPerformance& performance, const std::vector<i
         if (!r.placeOnTone)
         {
             place = valley;
-            // 34m-10g-2d: mit zwei Schwingungen springt der Ton an der Schwelle ueber die Taste hinweg (vom Ast unter der Spitze auf
-            // den darueber) — dann die Stelle des Registers, deren Ton der Taste am naechsten liegt; das Feld reicht von ihr bis zum Tal
+            // 34m-10g-2d: with two oscillations the tone at the threshold jumps across the key (from the branch below
+            // the peak to the one above) — then the point of the register whose tone is nearest to the key; the map
+            // extends from it to the valley
             if (s.lipTransverseStrength > 0.0)
                 for (const Place& o : a.places)
                     if (o.n == peak && std::abs(cent(o.hz, target)) < std::abs(cent(place.hz, target))) place = o;
@@ -483,7 +487,8 @@ BrassTuning brassTuning(const BrassPerformance& performance, const std::vector<i
             r.seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
             return;
         }
-        // 2. das Kennfeld vom Ort bis zum Tal, je 4 % darueber hinaus (ohne Ort auf der Taste 12 % unter das Tal)
+        // 2. the map from the place to the valley, 4 % beyond on each side (without a place on the key, 12 % below the
+        //    valley)
         const double valleyFl = valley.pm > 0.0 ? valley.fl : place.fl;
         const double fieldFrom = std::min(place.fl, valleyFl) * std::exp(r.placeOnTone ? -0.04 : -0.12);
         const double fieldTo = std::max(place.fl, valleyFl) * std::exp(0.04);
@@ -491,23 +496,23 @@ BrassTuning brassTuning(const BrassPerformance& performance, const std::vector<i
         std::array<double, 3> fl = {place.fl, place.fl, place.fl};
         const double cap = s.pressureMaxPa > 0.0 ? s.pressureMaxPa : 1e300;  // BF2 a
         const auto fixed = [cap](double p) { return [p = std::min(p, cap)](double) { return p; }; };
-        // BS2 a: das mf mit der Schwelle an jeder Lippe (wie die Probe trompete_sw2); S der Taste ist die Schwelle an der
-        // gestimmten mf-Lippe, pp und ff mit diesem S fest (der Kern kennt eine Schwelle je Taste)
+        // BS2 a: the mf with the threshold at each lip (like the probe trompete_sw2); S of the key is the threshold at the
+        // tuned mf lip, pp and ff with this S fixed (the core knows one threshold per key)
         double sKey = place.pm;
         const LipLinear lip = lipFrom(s);
         r.strength[1] = field(t, fieldFrom, fieldTo, [&](double x) { return std::min(cap, times[1] * thresholdAt(a.grid, lip, x).pressurePa); }, &fl[1]);
         if (r.strength[1].isSteady) sKey = r.strength[1].pressurePa < cap ? r.strength[1].pressurePa / times[1] : thresholdAt(a.grid, lip, fl[1]).pressurePa;
         r.thresholdPa = sKey;
         for (const std::size_t k : {std::size_t{0}, std::size_t{2}}) r.strength[k] = field(t, fieldFrom, fieldTo, fixed(times[k] * sKey), &fl[k]);
-        // 3. das Ende der Kennlinie: der erste Abfall ueber dem mf (Ton haelt nicht oder der Pegel faellt um mehr als 3 dB),
-        //    die Lippe wie im Ton zwischen den gestimmten Staerken
+        // 3. the end of the characteristic curve: the first falloff above the mf (tone does not hold or the level drops
+        //    by more than 3 dB), the lip as in the tone between the tuned strengths
         const auto lipAt = [&](double m) {
             const double e = std::clamp(std::log(m / times[0]) / std::log(times[2] / times[0]), 0.0, 1.0);
             const auto x = [&](std::size_t k) { return r.strength[k].isSteady ? fl[k] : fl[1]; };
             return e < 0.5 ? x(0) + (x(1) - x(0)) * e / 0.5 : x(1) + (x(2) - x(1)) * (e - 0.5) / 0.5;
         };
-        // LR16 a (neu, S271): das Ende mit dem Beginn des Tons — die Lippe beim Loesen auf ihrer groessten Oeffnung, wie im Kern
-        // zwischen den gestimmten Staerken (Herleitung Tonbeginn §10)
+        // LR16 a (new, S271): the end with the start of the tone — the lip at its largest opening on release, as in the
+        // core between the tuned strengths (derivation of the tone start §10)
         const auto openingAt = [&](double m) {
             const double e = std::clamp(std::log(m / times[0]) / std::log(times[2] / times[0]), 0.0, 1.0);
             const auto x = [&](std::size_t k) { return r.strength[k].isSteady ? r.strength[k].opening : r.strength[1].opening; };
@@ -524,7 +529,7 @@ BrassTuning brassTuning(const BrassPerformance& performance, const std::vector<i
         {
             if (gridValue <= times[1]) continue;
             if (atCap || (gridValue * sKey > highest && s.pressureMaxPa <= 0.0)) break;
-            // BF2 a: der letzte Punkt liegt am Deckel
+            // BF2 a: the last point is at the cap
             atCap = gridValue * sKey >= highest;
             const double m = atCap ? highest / sKey : gridValue;
             const Measured x = miss(t, lipAt(m), m * sKey, openingAt(m));
@@ -541,11 +546,11 @@ BrassTuning brassTuning(const BrassPerformance& performance, const std::vector<i
         }
         r.endPa = lastGood;
         if (!hasFallen) r.endFactor = lastGood / sKey;
-        // liegt das Ende unter ff, wird ff dort gestimmt (LR14 a, LR17 a: ff endet am ersten Abfall)
+        // if the end is below ff, ff is tuned there (LR14 a, LR17 a: ff ends at the first falloff)
         if (hasFallen && r.endPa < std::min(cap, times[2] * sKey)) r.strength[2] = field(t, fieldFrom, fieldTo, fixed(r.endPa), &fl[2]);
-        // 4. BW4 a: der Ausklang im pp (dort klingt die Taste am laengsten; ohne pp im mf) — gehalten wie im Kennfeld, nach
-        //    dem Ende bis 6 s gerechnet; Bezug die Spitze des Drucks in 1 m in den letzten 0,2 s des Haltens, das Ende dort, wo
-        //    der Betrag dauerhaft 60 dB darunter bleibt (das Absetzen eingeschlossen)
+        // 4. BW4 a: the release tail in pp (where the key rings longest; without pp, in mf) — held as in the map,
+        //    computed up to 6 s after the end; the reference is the peak of the pressure at 1 m in the last 0.2 s of
+        //    the hold, the end is where the magnitude stays permanently 60 dB below it (including the stop of the blowing)
         checkCancel();
         const std::size_t k = r.strength[0].isSteady ? 0 : 1;
         if (r.strength[k].isSteady)
@@ -577,7 +582,7 @@ BrassTuning brassTuning(const BrassPerformance& performance, const std::vector<i
                            &st.openingLoud, &st.tail})
     {
         k->evidenceLevel = core_models::EvidenceLevel::Calculation;
-        k->sources = {"lumiviz"};  // 34m-9 (WZ1 a, wie die Zunge): gestimmt von LumiViz
+        k->sources = {"lumiviz"};  // 34m-9 (WZ1 a, like the reed): tuned by LumiViz
         k->origin = "tuned through the model (34m-7d, 34m-8): register and slide or fingering from the threshold analysis at the impedance "
                       "the lip sees in the core, the threshold where the note at threshold lies on the key (LR14 a), the lip per strength in a "
                       "map of the lip resonance at the steady state, its largest opening there (LR16 a), the end of the characteristic as its "
@@ -601,8 +606,8 @@ BrassTuning brassTuning(const BrassPerformance& performance, const std::vector<i
         st.openingLoud.points.push_back({r.note, opening(2)});
         st.tail.points.push_back({r.note, r.tailS > 0.0 ? r.tailS : 1.0});
     }
-    // BD1 a, BD2 a, BD3 a (S272): die zweite Runde mit allen gestimmten Kurven — je Taste Stufe → Staerke und Dynamik am
-    // Dauerton (wie ZV10 a an der Zunge)
+    // BD1 a, BD2 a, BD3 a (S272): the second round with all tuned curves — per key velocity level → strength and
+    // dynamics at the sustained tone (as ZV10 a for the reed)
     core_models::brass::BrassPerformance included = s;
     included.lipPerNote = st.lip;
     included.lipPerNoteSoft = st.lipSoft;
@@ -642,7 +647,7 @@ BrassTuning brassTuning(const BrassPerformance& performance, const std::vector<i
         for (std::size_t k = 0; k < st.strengthPerLevel.size(); ++k)
             st.strengthPerLevel[k].points.push_back({tuned[i], dyn[i].strengthPerLevel[k]});
     }
-    // ST1-2 a (S282): die dritte Runde — der Anteil der Lippe am gespielten Ton, mit allen gestimmten Kurven
+    // ST1-2 a (S282): the third round — the lip's share in the played tone, with all tuned curves
     included.dynamicsDb = st.dynamics;
     included.strengthPerLevel = st.strengthPerLevel;
     st.lipShare = lipShareCurve(included, notes);
@@ -685,7 +690,7 @@ double lipShare(const core_models::brass::BrassPerformance& s, int note)
         return pitchNear(inner.sum, target, 1.0);
     };
     const double high = tone(kLipShareMeasurementCent), low = tone(-kLipShareMeasurementCent);
-    if (high <= 0.0 || low <= 0.0) return 1.0;  // kein Ton: wie ohne Stimmung
+    if (high <= 0.0 || low <= 0.0) return 1.0;  // no tone: as without tuning
     return cent(high, low) / (2.0 * kLipShareMeasurementCent);
 }
 
@@ -718,11 +723,12 @@ Tuner brassTuner()
                        for (int k = 0; k < core_models::dynamics::kLevels; ++k) velocityLevel = velocityLevel || contains(names, core_models::dynamics::levelName(k));
                        if (!velocityLevel && std::none_of(std::begin(all), std::end(all), [&](std::string_view n) { return contains(names, n); }))
                        {
-                           // ST1-2 a: allein der Anteil der Lippe — er steht zuletzt und misst mit den gestimmten Kurven der Werte
+                           // ST1-2 a: only the lip's share — it comes last and measures with the tuned curves of the values
                            if (contains(names, kLipShare)) out.emplace_back(std::string(kLipShare), lipShareCurve(performanceFrom(values)));
                            return out;
                        }
-                       // alle sechs entstehen zusammen (die Lippe an Zuglage bzw. Griff, Schwelle und Ende der Taste)
+                       // all six are produced together (the lip at the slide position or fingering, threshold and end
+                       // of the key)
                        const BrassTuning st = brassTuning(performanceFrom(values));
                        const auto give = [&](std::string_view name, const core_models::Curve& k) {
                            if (contains(names, name)) out.emplace_back(std::string(name), k);
@@ -745,4 +751,4 @@ Tuner brassTuner()
                    }};
 }
 
-}  // namespace lumi::messung
+}  // namespace lumi::measure

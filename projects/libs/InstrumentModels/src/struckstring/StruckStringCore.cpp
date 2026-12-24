@@ -1,7 +1,7 @@
 /**
- * @file SaiteKern.cpp
- * @brief InstrumentModels, Kern `struckString`: Tafel, Werte ↔ Spiel, Adapter, Vorlagen (34i-3; Herleitung im Kopf von
- *        `SaiteKern.hpp`)
+ * @file StruckStringCore.cpp
+ * @brief InstrumentModels, core `struckString`: table, values ↔ performance, adapter, presets (34i-3; derivation in the
+ *        header of `StruckStringCore.hpp`)
  */
 #include "InstrumentModels/struckstring/StruckStringCore.hpp"
 
@@ -39,7 +39,7 @@ ParameterSpec spec(std::string_view name, std::string_view title, std::string_vi
     return a;
 }
 
-/// Ein Wert des Spiels in der Tafel (auch eine Kurve oder die Liste der Tonabnehmer): Angabe, Lesen, Setzen.
+/// A value of the performance in the table (also a curve or the list of pickups): spec, reading, setting.
 struct Field
 {
     ParameterSpec spec;
@@ -93,7 +93,7 @@ Field choice(std::string_view name, std::string_view title, std::string_view gro
                 }};
 }
 
-/// Eine Kurve, die Grenzen aus `richteSaitenSpiel`.
+/// A curve, the limits from `sanitizeStringPerformance`.
 Field curve(std::string_view name, std::string_view title, std::string_view group, std::string_view unit, Scale scale, double from,
            double to, Curve StringPerformance::* field)
 {
@@ -114,7 +114,7 @@ Field malletNumber(std::string_view name, std::string_view title, std::string_vi
                 }};
 }
 
-/// Alle Werte der Tafel ausser dem Bezug, in ihrer Reihenfolge (Gruppen wie `SaitenSpiel`).
+/// All values of the table except the reference, in their order (groups like `StringPerformance`).
 const std::vector<Field>& fields()
 {
     using L = Scale;
@@ -196,8 +196,8 @@ const std::vector<Field>& fields()
     return f;
 }
 
-/// Belegkraft und Herkunft der Werte ohne Kurve (tafelweit; die Kurven tragen ihre aus der ersten Vorlage); die Quellen
-/// stehen je Vorlage (QM1 a, `quellenDerSaite` unten).
+/// Evidence level and origin of the values without a curve (table-wide; the curves carry theirs from the first preset); the
+/// sources are given per preset (QM1 a, `sourcesOfString` below).
 void evidence(ParameterSpec& a)
 {
     const auto set = [&](EvidenceLevel b, std::string h) {
@@ -226,7 +226,7 @@ void evidence(ParameterSpec& a)
         set(EvidenceLevel::Open, "IC SaitenVorgaben.cpp for each instrument (switch, choice or setting; open)");
 }
 
-/// QM1 a: die Quellen eines Werts ohne Kurve in einer Vorlage, sonst die eigene Vorgabe.
+/// QM1 a: the sources of a value without a curve in a preset, otherwise our own default.
 std::vector<std::string> sourcesIn(const Preset& v, std::string_view name)
 {
     for (const auto& [n, q] : v.sources)
@@ -234,11 +234,13 @@ std::vector<std::string> sourcesIn(const Preset& v, std::string_view name)
     return {"lumiviz"};
 }
 
-/// QM1 a: die Quellen der Werte ohne Kurve je Instrument nach `Vorgaben.cpp` (die Kurven setzt `mitQuellen` dort).
-/// - Clavinet: Tastengeschwindigkeit, drei Halbtoene nach dem Loslassen und Verstaerker nach Gabrielli et al. 2013; die
-///   Lagen der Tonabnehmer nach Remaggi et al. 2012 (nur Bericht).
-/// - Hackbrett: Masse des Schlaegels nach Peterson 2005, Steife und Exponent vom Orff-Schlaegel nach Rucz & Ulveczki 2021.
-/// - Cimbalom: der Filz nach Stulov & Kartofelev 2009 (an MIDI 40 uebertragen), die Masse nach Peterson 2005.
+/// QM1 a: the sources of the values without a curve per instrument after `Defaults.cpp` (the curves are set by
+/// `withSources` there).
+/// - Clavinet: key velocity, three semitones after the release and amplifier after Gabrielli et al. 2013; the
+///   placements of the pickups after Remaggi et al. 2012 (report only).
+/// - Hammered dulcimer: mass of the mallet after Peterson 2005, stiffness and exponent from the Orff mallet after Rucz
+///   & Ulveczki 2021.
+/// - Cimbalom: the felt after Stulov & Kartofelev 2009 (transferred at MIDI 40), the mass after Peterson 2005.
 SourcesPerValue sourcesOfString(std::string_view name)
 {
     SourcesPerValue q;
@@ -269,7 +271,7 @@ ParameterTable buildTable(const Preset& templateValue)
     ParameterTable t;
     t.core = std::string(kCoreName);
     t.title = "Struck string";
-    t.algorithmVersion = 2;  // S183 (CL1 a): Durchmesser statt Masse, der magnetische Tonabnehmer mit d² gewichtet
+    t.algorithmVersion = 2;  // S183 (CL1 a): diameter instead of mass, the magnetic pickup weighted with d²
     t.noteMin = kStringKeyRangeMin;
     t.noteMax = kStringKeyRangeMax;
     t.groups = {"Keys", "String", "Decay", "Course", "Excitation", "Tangent", "Damper", "Pickups", "Amp", "Output"};
@@ -317,8 +319,9 @@ const std::vector<Preset>& templates()
 {
     static const std::vector<Preset> v = [] {
         std::vector<Preset> l = {
-            {"clavinet_modal", "Clavinet modal", buildDefaultClavinet(), true, {}},  // KL2 a: bis zu den Hoerproben neben `clavinet`
-            {"hammered_dulcimer", "Hammered dulcimer", buildDefaultDulcimer(), false, {}},  // nicht `dulcimer` (das LumiViz-Instrument)
+            {"clavinet_modal", "Clavinet modal", buildDefaultClavinet(), true, {}},  // KL2 a: next to `clavinet` until the
+                                                                                     // listening tests
+            {"hammered_dulcimer", "Hammered dulcimer", buildDefaultDulcimer(), false, {}},  // not `dulcimer` (the LumiViz instrument)
             {"cimbalom", "Cimbalom", buildDefaultCimbalom(), false, {}},
         };
         for (Preset& x : l) x.sources = sourcesOfString(x.name);
@@ -367,7 +370,7 @@ StringPerformance performanceFrom(const Values& values)
         if (const Value* w = values.find(f.spec.name)) f.set(s, *w);
     if (const Value* w = values.find(kReference))
         if (const auto* d = std::get_if<double>(w)) s.outputReference = *d;
-    // die Regel L11 und die Grenzen der Zahlen, die die Tafel nicht kennt (wie IC)
+    // the rule L11 and the limits of the numbers that the table does not know (like IC)
     sanitizeStringPerformance(s, s);
     return s;
 }
@@ -390,11 +393,11 @@ StringStroke strokeFrom(const StringPerformance& performance, const ToneJob& job
     a.note = n.note;
     a.hz = n.hz;
     a.hold = n.end - n.start;
-    a.damped = true;  // Sustain steht in der Planung (die Note haelt laenger)
+    a.damped = true;  // sustain is part of the planning (the note holds longer)
     a.slider = laneAtStart(job, kLaneSlider, n.start, 0.0);
     a.keyPressureCent = laneAtStart(job, kLaneKeyPressure, n.start, 0.0);
     a.pickupSelection = pickupSelectionFrom(laneAtStart(job, kLanePickup, n.start, 0.0));
-    a.sympatheticResonance = false;  // nur je Clip (Rechenweg Clip, 31e/34k)
+    a.sympatheticResonance = false;  // only per clip (calculation path clip, 31e/34k)
     return a;
 }
 
@@ -424,4 +427,4 @@ void StringCore::compute(const ToneJob& job, std::vector<float>& tone, InnerQuan
     if (will("release")) innerQuantities->result.push_back(InnerQuantity{"release", "Hz", {measurement.hzAfterRelease}});
 }
 
-}  // namespace lumi::kern::saite
+}  // namespace lumi::core_models::struckstring

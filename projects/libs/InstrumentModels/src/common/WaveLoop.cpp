@@ -1,6 +1,6 @@
 /**
- * @file Wellenschleife.cpp
- * @brief Gemeinsam: die Schleife der Rechenfassung 2 (Herleitung im Kopf von `Wellenschleife.hpp`)
+ * @file WaveLoop.cpp
+ * @brief Common: the loop of algorithm version 2 (derivation in the header of `WaveLoop.hpp`)
  */
 #include "InstrumentModels/common/WaveLoop.hpp"
 
@@ -14,13 +14,13 @@ namespace
 {
 
 constexpr double kPi = std::numbers::pi;
-constexpr std::size_t kRing = 1 << 15;  // 0,68 s bei 48 kHz: laenger als jede Verzoegerung
-constexpr std::size_t kOutputRing = 1024;      // Ring der Ausgabe der Laufstrecke: laenger als Vorgriff und Halbbreite
-constexpr int kKinkLookahead = 8;       // Takte ueber die Halbbreite hinaus, bis zu denen Kanten abgearbeitet werden
+constexpr std::size_t kRing = 1 << 15;  // 0.68 s at 48 kHz: longer than any delay
+constexpr std::size_t kOutputRing = 1024;      // output ring of the running stretch: longer than look-ahead and half-width
+constexpr int kKinkLookahead = 8;       // ticks beyond the half-width up to which edges are processed
 
-/// Rechenfassung 3 (SS1 a): r(x) = bandbegrenzte Stufe − Stufe und r2(x) = bandbegrenzte Rampe − Rampe, x in Takten,
-/// |x| ≤ 16; Kaiser-Sinc mit Grenze 0,4325 · Rate (Durchlass bis 0,365 · Rate, 70 dB, β = 6,76), 512 Stellen je Takt —
-/// wie die Probe `proben/2026-12-14_S275_k1_schleife.hpp` (`BlepTafel`).
+/// Algorithm version 3 (SS1 a): r(x) = band-limited step − step and r2(x) = band-limited ramp − ramp, x in ticks,
+/// |x| ≤ 16; Kaiser sinc with limit 0.4325 · rate (passband up to 0.365 · rate, 70 dB, β = 6.76), 512 positions per tick —
+/// like the probe `proben/2026-12-14_S275_k1_schleife.hpp` (`BlepTable`).
 class BlepTable
 {
 public:
@@ -67,7 +67,7 @@ public:
             m_ramp[static_cast<std::size_t>(i)] = area;
         }
     }
-    /// r(x) = bandbegrenzte Stufe − Stufe.
+    /// r(x) = band-limited step − step.
     [[nodiscard]] double velocityLevel(double x) const
     {
         const double pos = (x + kHalf) * kJe;
@@ -76,7 +76,7 @@ public:
         const double f = pos - static_cast<double>(i);
         return m_step[i] + (m_step[i + 1] - m_step[i]) * f - (x >= 0.0 ? 1.0 : 0.0);
     }
-    /// r2(x) = bandbegrenzte Rampe − max(0, x).
+    /// r2(x) = band-limited ramp − max(0, x).
     [[nodiscard]] double ramp(double x) const
     {
         const double pos = (x + kHalf) * kJe;
@@ -186,7 +186,7 @@ void WaveLoop::setSecondSet(LoopFilter second)
 {
     m_b = std::move(second);
     m_withB = true;
-    m_slideFor = -1.0;  // die gemischten Saetze neu
+    m_slideFor = -1.0;  // the mixed sets anew
     updateEndQuantity();
 }
 
@@ -195,7 +195,7 @@ void WaveLoop::setHandSets(LoopFilter zuA, LoopFilter zuB)
     m_c = std::move(zuA);
     m_d = std::move(zuB);
     m_withHand = true;
-    m_slideFor = -1.0;  // die gemischten Saetze neu
+    m_slideFor = -1.0;  // the mixed sets anew
     updateEndQuantity();
 }
 
@@ -224,7 +224,7 @@ void WaveLoop::reflectionAndRadiation(const double* h, double& refl, double& rad
     m_lastHand = hand;
     if (!slideSteady)
     {
-        // der Zug in Bewegung (je Takt neu): die Ausgaenge der Saetze gemischt, (1 − h)·[(1 − w)·A + w·B] + h·[…]
+        // the slide in motion (anew per tick): the outputs of the sets mixed, (1 − h)·[(1 − w)·A + w·B] + h·[…]
         const auto mixed = [&](bool reflection) {
             const auto interpolated = [&](const LoopFilter& a, const LoopFilter& b) {
                 if (w == 0.0) return out(a, reflection);
@@ -241,7 +241,7 @@ void WaveLoop::reflectionAndRadiation(const double* h, double& refl, double& rad
         radiated = mixed(false);
         return;
     }
-    // der Zug in Ruhe: die Saetze einmal nach dem Zug gemischt (Hand offen, Hand zu)
+    // the slide at rest: the sets mixed once by slide (hand open, hand closed)
     afterSlide(w);
     if (hand == 0.0 || hand == 1.0)
     {
@@ -252,7 +252,7 @@ void WaveLoop::reflectionAndRadiation(const double* h, double& refl, double& rad
     }
     if (!handSteady)
     {
-        // nur die Hand in Bewegung: zwei Skalarprodukte je Art, die Ausgaenge gemischt
+        // only the hand in motion: two dot products per kind, the outputs mixed
         const auto mixed = [&](bool reflection) {
             const double open = out(m_open, reflection);
             return open + hand * (out(m_zu, reflection) - open);
@@ -261,7 +261,7 @@ void WaveLoop::reflectionAndRadiation(const double* h, double& refl, double& rad
         radiated = mixed(false);
         return;
     }
-    // alles in Ruhe: die Filter auch nach der Hand einmal gemischt, ein Skalarprodukt je Art
+    // everything at rest: the filters mixed once by hand as well, one dot product per kind
     if (hand != m_handFor)
     {
         mixSet(m_open, m_zu, hand, m_mixed);
@@ -274,14 +274,14 @@ void WaveLoop::reflectionAndRadiation(const double* h, double& refl, double& rad
 namespace
 {
 
-/// Linear je Glied der Impulsantwort: x + a·(y − x); gleich lange Filter (eine Laenge je Art, §2.2).
+/// Linear per term of the impulse response: x + a·(y − x); filters of equal length (one length per kind, §2.2).
 void mix(const std::vector<double>& x, const std::vector<double>& y, double a, std::vector<double>& out)
 {
     if (a == 0.0)
         out = x;
     else if (a == 1.0)
         out = y;
-    else if (x.size() != y.size())  // nicht vorgesehen: ungleich lange Saetze, mit Nullen aufgefuellt
+    else if (x.size() != y.size())  // not intended: sets of unequal length, padded with zeros
     {
         out.assign(std::max(x.size(), y.size()), 0.0);
         for (std::size_t j = 0; j < out.size(); ++j)
@@ -351,13 +351,13 @@ void WaveLoop::addNode(double t, double v, std::int64_t n)
         const double duration = t - m_tS;
         if (duration < 1e-9)
         {
-            // senkrecht: ein Sprung
+            // vertical: a jump
             blep(t, v - m_vS, n);
             m_vS = v;
             return;
         }
         const double slope = (v - m_vS) / duration;
-        // Weg C: ein Knick nur dort bandbegrenzt, wo ein Stueck kuerzer als ein halber Takt ist (eine steile Front)
+        // Way C: a kink is band-limited only where a piece is shorter than half a tick (a steep front)
         if (std::min(duration, m_previousDuration) < 0.5) blamp(m_tS, slope - m_previousSlope, n);
         m_previousSlope = slope;
         m_previousDuration = duration;
@@ -376,11 +376,11 @@ void WaveLoop::addNode(double t, double v, std::int64_t n)
 
 double WaveLoop::atEndTo(std::int64_t n)
 {
-    // Kanten bis zum Vorgriff: ihre Ankunft liegt sicher hinter jeder noch kommenden (kleinste Laufzeit > Vorgriff).
-    // Eine Kante zwischen Nachbarn ist eine Welle (Zeit = −Steigung, Wert = Mittel der beiden), eine Kante ueber eine
-    // Luecke ein Stoss (Zeit = −Steigung, Sprung = Differenz der Enden) — die zur diskreten Huelle passende Darstellung
-    // (S277: der Linienzug durch die Charakteristiken der Eckpunkte setzte den Stoss an den Fuss der Front zurueck, wo eine
-    // Charakteristik ausserhalb ihres Intervalls liegt — 39 Faelle ueber −40 dB am Waechter 34m-K1).
+    // Edges up to the look-ahead: their arrival lies safely behind every one still to come (smallest travel time >
+    // look-ahead). An edge between neighbors is a wave (time = −slope, value = mean of the two), an edge across a
+    // gap is a shock (time = −slope, jump = difference of the ends) — the representation that matches the discrete envelope
+    // (S277: the polyline through the characteristics of the corner points set the shock back to the foot of the front,
+    // where a characteristic lies outside its interval — 39 cases above −40 dB at the guard 34m-K1).
     const double limit = static_cast<double>(n + BlepTable::kHalf + kKinkLookahead);
     while (m_envelope.size() >= 2)
     {
@@ -389,10 +389,10 @@ double WaveLoop::atEndTo(std::int64_t n)
         const double t = -slope(a, b);
         if (t > limit) break;
         if (b.j == a.j + 1)
-            addNode(t, 0.5 * (a.p + b.p), n);  // eine Welle
+            addNode(t, 0.5 * (a.p + b.p), n);  // a wave
         else
         {
-            // ein Stoss: bis zu ihm der Wert davor, dort der Sprung (bandbegrenzt)
+            // a shock: up to it the value before it, there the jump (band-limited)
             addNode(t, a.p, n);
             ++m_shocks;
             blep(t, b.p - a.p, n);
@@ -406,7 +406,7 @@ double WaveLoop::atEndTo(std::int64_t n)
     m_out[i] = 0.0;
     if (m_hasNode && m_fillIndex <= n)
     {
-        // noch nicht gefuellt (die naechste Kante liegt hinter dem Vorgriff): zur naechsten Kante hin linear
+        // not filled yet (the next edge lies behind the look-ahead): linear towards the next edge
         double v = m_vS;
         if (m_envelope.size() >= 2)
         {
@@ -424,21 +424,21 @@ double WaveLoop::atEndTo(std::int64_t n)
 
 void WaveLoop::prepare()
 {
-    // 1. p⁺ am Ende jetzt: die Laufstrecke (Rechenfassung 3)
+    // 1. p⁺ at the end now: the running stretch (algorithm version 3)
     const double atEnd = atEndTo(static_cast<std::int64_t>(m_time));
-    // 2. Reflexion und Abstrahlung am Ende
+    // 2. reflection and radiation at the end
     m_atEnd.push(atEnd);
     const double* h = m_atEnd.data();
     double refl = 0.0;
     reflectionAndRadiation(h, refl, m_radiated);
-    // 3. zurueck: p⁻ kommt nach L/c am Eingang an (gebrochen gelesen)
+    // 3. back: p⁻ arrives at the input after L/c (read at a fractional position)
     m_returnRing[m_pos] = refl;
     const double readPosition = static_cast<double>(m_pos) - m_length / m_air.speedOfSound * m_rate + kRing;
     const auto i0 = static_cast<std::size_t>(std::floor(readPosition));
     const double frac = readPosition - std::floor(readPosition);
     const double pMinus = (1.0 - frac) * m_returnRing[i0 % kRing] + frac * m_returnRing[(i0 + 1) % kRing];
     m_returnAtInput.push(pMinus);
-    // 4. der Druck an der Lippe aus der Vergangenheit
+    // 4. the pressure at the lip from the past
     const std::size_t lzz = m_term.zz.size();
     m_before = (lzz > 1 ? dotProduct(m_term.zz.data() + 1, m_flow.data(), lzz - 1) : 0.0) +
                dotProduct(m_term.zr.data(), m_returnAtInput.data(), m_term.zr.size());
@@ -449,11 +449,11 @@ double WaveLoop::after(double flow)
     m_flow.push(flow);
     const double pPlus = dotProduct(m_term.tu.data(), m_flow.data(), m_term.tu.size()) +
                          dotProduct(m_term.rr.data(), m_returnAtInput.data(), m_term.rr.size());
-    // in den Zylinder; die Laufzeit mit der Geschwindigkeit c + β·(p⁺ − p⁺₀)/(ρc) (LR12 a)
+    // into the cylinder; the travel time with the velocity c + β·(p⁺ − p⁺₀)/(ρc) (LR12 a)
     const double c = m_air.speedOfSound + m_beta * (pPlus - m_dc) / (m_air.density * m_air.speedOfSound);
     m_dc = m_dcPole * m_dc + (1.0 - m_dcPole) * pPlus;
-    // Rechenfassung 3: der Punkt (j, Φ_j − j²/2) hinten an die konkave Huelle, s_j = −Laufzeit in Takten (Ankunft
-    // j − s_j); Φ als Trapez ueber s, Punkte unter der Huelle fallen weg
+    // Algorithm version 3: the point (j, Φ_j − j²/2) at the back of the concave envelope, s_j = −travel time in ticks
+    // (arrival j − s_j); Φ as a trapezoid over s, points below the envelope are dropped
     const double s = -m_length / std::max(0.5 * m_air.speedOfSound, c) * m_rate;
     if (m_hasLast) m_endPhi += 0.5 * (m_lastS + s);
     m_lastS = s;
@@ -470,4 +470,4 @@ double WaveLoop::after(double flow)
     return rad;
 }
 
-}  // namespace lumi::kern
+}  // namespace lumi::core_models

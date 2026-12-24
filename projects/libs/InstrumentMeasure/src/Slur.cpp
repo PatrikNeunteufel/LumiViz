@@ -1,6 +1,6 @@
 /**
- * @file Bindung.cpp
- * @brief Der Uebergang zwischen zwei gebundenen Noten (siehe `Bindung.hpp`)
+ * @file Slur.cpp
+ * @brief The transition between two slurred notes (see `Slur.hpp`)
  */
 #include "InstrumentMeasure/Slur.hpp"
 
@@ -17,7 +17,7 @@ namespace lumi::measure
 namespace
 {
 
-/// Die Dauertoene: von 0,3 s bis 0,02 s vor einer Stelle (Pegel); fuer die Tonhoehe bis 0,03 s davor.
+/// The sustained tones: from 0.3 s to 0.02 s before a position (level); for the pitch up to 0.03 s before it.
 constexpr double kSustainedToneS = 0.3, kMarginLevelS = 0.02, kMarginToneS = 0.03;
 constexpr double kAnCent = 25.0;
 
@@ -31,7 +31,7 @@ double median(std::vector<double> v)
     return v.size() % 2 == 1 ? v[m] : 0.5 * (v[m - 1] + v[m]);
 }
 
-/// Eine Reihe ueber der Zeit.
+/// A series over time.
 struct Series
 {
     std::vector<double> t, value;
@@ -47,7 +47,7 @@ double levelDb(const std::vector<double>& x, int rate, double fromS, double toS)
     return 10.0 * std::log10(e / static_cast<double>(std::max<std::size_t>(1, b - a)) + 1e-30);
 }
 
-/// Gleitender Effektivwert (dB) ueber `fensterS`, Schritt 1 ms.
+/// Moving RMS (dB) over `windowS`, step 1 ms.
 Series envelope(const std::vector<double>& x, int rate, double windowS)
 {
     const std::size_t half = std::max<std::size_t>(8, static_cast<std::size_t>(windowS * rate)) / 2;
@@ -63,7 +63,7 @@ Series envelope(const std::vector<double>& x, int rate, double windowS)
     return r;
 }
 
-/// Die Tonhoehe ab `abS` (siehe Kopf), 0 = kein Ton.
+/// The pitch from `abS` on (see header), 0 = no tone.
 Series pitchShort(const std::vector<double>& x, int rate, double fmin, double fmax, double abS)
 {
     const auto w = static_cast<std::size_t>(4.0 * rate / fmin);
@@ -95,7 +95,7 @@ Series pitchShort(const std::vector<double>& x, int rate, double fmin, double fm
         core_models::fft().forward(s, f);
         for (std::complex<double>& z : f) z = std::norm(z);
         core_models::fft().backward(f, s);
-        // auf die Ueberlappung normiert
+        // normalized to the overlap
         const double r0 = s[0];
         for (std::size_t k = 0; k < c.size(); ++k) c[k] = s[k] / std::max(r0 * static_cast<double>(w - k) / static_cast<double>(w), 1e-30);
         const auto isPeak = [&](std::size_t k) { return c[k] > c[k - 1] && c[k] >= c[k + 1]; };
@@ -120,7 +120,7 @@ Series pitchTo(const std::vector<double>& cup, int rate, double f1, double f2, d
     return pitchShort(cup, rate, 0.45 * std::min(f1, f2), 2.6 * std::max(f1, f2), abS);
 }
 
-/// Der Median der Tonhoehe in [vonS, bisS]; 0, wenn weniger als die Haelfte der Rahmen einen Ton hat.
+/// The median of the pitch in [fromS, toS]; 0 if less than half of the frames have a tone.
 double toneIn(const Series& h, double fromS, double toS)
 {
     std::vector<double> v;
@@ -173,7 +173,7 @@ SlurMeasure measureSlur(const std::vector<double>& soundPressure, const std::vec
         }
         if (h.t[i] >= ab && std::abs(h.value[i] - r.level2Db) > 3.0) r.settledMs = (h.t[i] - ab) * 1e3;
     }
-    const double quiet = kSustainedToneS - 0.06;  // die Dauertoene ohne die 60 ms vor dem Wechsel
+    const double quiet = kSustainedToneS - 0.06;  // the sustained tones without the 60 ms before the change
     r.peakDb = 20.0 * std::log10(largestMagnitude(soundPressure, rate, ab, ab + 0.06) /
                                    std::max(largestMagnitude(soundPressure, rate, ab - kSustainedToneS, ab - kMarginLevelS),
                                             largestMagnitude(soundPressure, rate, duration - kSustainedToneS, duration - kMarginLevelS)));
@@ -202,4 +202,4 @@ EndTone measureEnd(const std::vector<double>& soundPressure, const std::vector<d
     return r;
 }
 
-}  // namespace lumi::messung
+}  // namespace lumi::measure

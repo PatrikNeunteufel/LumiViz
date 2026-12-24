@@ -1,6 +1,6 @@
 /**
- * @file Trommel.cpp
- * @brief InstrumentModels, Klasse 5: der Schlag auf eine Trommel (Herleitung und Herkunft im Kopf von `Trommel.hpp`)
+ * @file Drum.cpp
+ * @brief InstrumentModels, family 5: the strike on a drum (derivation and origin in the header of `Drum.hpp`)
  */
 #include "InstrumentModels/drum/Drum.hpp"
 
@@ -15,7 +15,7 @@ namespace
 {
 
 constexpr double kPi = std::numbers::pi;
-constexpr int kBlock = 32;  // die Energie fuer das Gleiten alle 32 Takte (Marogna et al.: ×32 unterabgetastet)
+constexpr int kBlock = 32;  // the energy for the glide every 32 ticks (Marogna et al.: ×32 subsampled)
 
 struct Random
 {
@@ -29,7 +29,7 @@ struct Random
     }
 };
 
-/// Ein Bandpass zweiter Ordnung (RBJ, Guete q).
+/// A second-order band-pass (RBJ, Q factor q).
 struct Band
 {
     double b0 = 0, b2 = 0, a1 = 0, a2 = 0, x1 = 0, x2 = 0, y1 = 0, y2 = 0;
@@ -79,7 +79,7 @@ void computeDrumTone(const DrumPerformance& s, const DrumStrike& a, std::vector<
     const double fs = a.rate;
     const double e = std::clamp(a.strength, 0.0, 1.0);
     const double tempo = a.tempo > 0.0 ? a.tempo : s.tempoPp * std::pow(s.tempoFf / s.tempoPp, e);
-    // die Pauke: alle Moden mit dem Verhaeltnis der Note zur (1,1) der Vorgabe (die Luftlast nicht neu geloest — offen)
+    // the timpani: all modes with the ratio of the note to the (1,1) of the default (the air load not solved anew — open)
     double factor = 1.0;
     if (s.tunable && s.referenceHz > 0.0 && a.note > 0)
         factor = 440.0 * std::exp2((std::clamp(a.note, s.note, s.noteMax) - 69) / 12.0) / s.referenceHz;
@@ -93,7 +93,7 @@ void computeDrumTone(const DrumPerformance& s, const DrumStrike& a, std::vector<
     {
         const double phi = formAn(fm, rel, 0);
         Mode m = modeFrom(fm.hz * factor, fm.t60S / damping, fm.massKg, phi, phi, fm.radiation, Output::Acceleration);
-        // (−i)^m: die Phase des Fernfelds je Knotendurchmesser
+        // (−i)^m: the phase of the far field per nodal diameter
         const Complex rotation = std::pow(Complex(0.0, -1.0), fm.m);
         m.out *= rotation;
         modes.push_back(m);
@@ -103,7 +103,7 @@ void computeDrumTone(const DrumPerformance& s, const DrumStrike& a, std::vector<
     }
     ModalBank bank(modes, fs);
     std::vector<double> sum(static_cast<std::size_t>(frames), 0.0);
-    // die Schlaege: einer, oder ein Wirbel (abwechselnde Haende ±10 %, offen), je Schlag `prellen` Aufschlaege
+    // the strikes: one, or a roll (alternating hands ±10 %, open), `bounces` impacts per strike
     struct Hit
     {
         std::int64_t ab;
@@ -122,7 +122,7 @@ void computeDrumTone(const DrumPerformance& s, const DrumStrike& a, std::vector<
     else
         for (int p = 0; p < std::max(1, s.bounces); ++p)
             hits.push_back({static_cast<std::int64_t>(std::llround(p * 0.012 * fs)), tempo * std::pow(0.7, p)});
-    // die Energie des Fells fuer das Gleiten: Σ ½·M·ω²·|z|²
+    // the energy of the membrane for the glide: Σ ½·M·ω²·|z|²
     const double r = s.membranes.front().radiusM, t0 = s.membranes.front().tensionNm * factor * factor;
     const double kGlide = s.youngH / (2.0 * kPi * r * r * (1.0 - s.nu * s.nu) * t0);
     Random z;
@@ -144,7 +144,7 @@ void computeDrumTone(const DrumPerformance& s, const DrumStrike& a, std::vector<
                 sm = applyImpulse(bank, s.mallet, hits[next].tempo, impulse, 8, 0.03, 0.001);
             else
             {
-                // Cross-Stick: das Fell nur schwach (der Stock liegt auf, offen)
+                // cross-stick: the membrane only weakly (the stick rests on it, open)
                 sm = applyImpulse(bank, s.mallet, 0.15 * hits[next].tempo, impulse, 8, 0.03, 0.001);
             }
             for (std::size_t i = 0; i < impulse.size() && n + static_cast<std::int64_t>(i) < frames; ++i) sum[static_cast<std::size_t>(n) + i] += impulse[i];
@@ -153,7 +153,7 @@ void computeDrumTone(const DrumPerformance& s, const DrumStrike& a, std::vector<
                 measurement->contactS = sm.contactS;
                 measurement->forcePeakN = sm.forcePeakN;
             }
-            // die Pegel der Rauschanteile relativ zum normierten Ausgang (`ausgangBezug`): ff-Schlag = 1
+            // the levels of the noise shares relative to the normalized output (`outputReference`): ff strike = 1
             highEnvelope += s.highLevel * s.outputReference * sm.forcePeakN / 100.0;
             if (a.strike == Strike::Rimshot || a.strike == Strike::Hoop)
                 clickEnvelope += s.clickLevel * s.outputReference * hits[next].tempo / s.tempoFf;
@@ -162,7 +162,7 @@ void computeDrumTone(const DrumPerformance& s, const DrumStrike& a, std::vector<
             continue;
         }
         const std::int64_t end = std::min<std::int64_t>(frames, std::min<std::int64_t>(n + kBlock, next < hits.size() ? hits[next].ab : frames));
-        // das Gleiten: die Energie jetzt, die Pole fuer den Block
+        // the glide: the energy now, the poles for the block
         double energy = 0.0;
         auto& bm = bank.modes();
         for (std::size_t i = 0; i < bm.size(); ++i) energy += 0.5 * mass[i] * omega0[i] * omega0[i] * std::norm(bm[i].state);
@@ -181,8 +181,8 @@ void computeDrumTone(const DrumPerformance& s, const DrumStrike& a, std::vector<
         for (; n < end; ++n)
         {
             double y = 0.0, reso = 0.0;
-            // ausgeschrieben in reellen Zahlen (clang ruft fuer Komplex·Komplex ohne fast-math die NaN-sichere
-            // Bibliothek — viermal langsamer; fuer endliche Werte dieselbe Formel)
+            // written out in real numbers (for complex·complex without fast-math, clang calls the NaN-safe
+            // library — four times slower; for finite values the same formula)
             for (std::size_t i = 0; i < bm.size(); ++i)
             {
                 const double zr = bm[i].state.real(), zi = bm[i].state.imag();
@@ -192,7 +192,7 @@ void computeDrumTone(const DrumPerformance& s, const DrumStrike& a, std::vector<
                 y += bm[i].out.real() * ni + bm[i].out.imag() * nr;
                 reso += resoCenter[i] * ni;
             }
-            // der Teppich: das Resonanzfell entfernt sich von den Draehten → sie schlagen an (Rauschen, offen)
+            // the snares: the resonant membrane moves away from the wires → they strike it (white noise, open)
             if (s.snares && !a.withoutSnares)
             {
                 const double v = (reso - resoPrevious) * fs;
@@ -203,12 +203,12 @@ void computeDrumTone(const DrumPerformance& s, const DrumStrike& a, std::vector<
             if (highEnvelope > 0.0)
             {
                 y += highEnvelope * highBand.step(z.next());
-                highEnvelope *= std::exp(-1.0 / (0.03 * fs));  // 30 ms (offen)
+                highEnvelope *= std::exp(-1.0 / (0.03 * fs));  // 30 ms (open)
             }
             if (clickEnvelope > 0.0)
             {
                 y += clickEnvelope * clickBand.step(z.next());
-                clickEnvelope *= std::exp(-1.0 / (0.004 * fs));  // 4 ms (offen)
+                clickEnvelope *= std::exp(-1.0 / (0.004 * fs));  // 4 ms (open)
             }
             sum[static_cast<std::size_t>(n)] += y;
         }
@@ -230,11 +230,11 @@ std::int64_t drumTail(const DrumPerformance& s, const DrumStrike& a, std::int64_
     const double damping = a.strike == Strike::Damped ? 6.0 : 1.0;
     double t60 = 0.0;
     for (const FellMode& m : *s.modes) t60 = std::max(t60, m.t60S / damping);
-    // die Schlaege: der letzte eines Wirbels, je Schlag `prellen` Aufschlaege im Abstand 12 ms bzw. im Wirbel
+    // the strikes: the last one of a roll, `bounces` impacts per strike at a distance of 12 ms or that of the roll
     const double strikeSpan = (a.rollS > 0.0 ? a.rollS : 0.0) + std::max(1, s.bounces) * 0.012;
-    // dazu der Kontakt (hoechstens 30 ms je Schlag) und die Huellen des Rauschens (30 ms)
+    // plus the contact (at most 30 ms per strike) and the envelopes of the noise (30 ms)
     const double seconds = strikeSpan + 0.03 + std::max(t60, 0.03);
     return std::min<std::int64_t>(maximum, static_cast<std::int64_t>(std::ceil(seconds * a.rate)));
 }
 
-}  // namespace lumi::kern::trommel
+}  // namespace lumi::core_models::drum

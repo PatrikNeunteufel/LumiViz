@@ -1,6 +1,6 @@
 /**
- * @file Flageolett.cpp
- * @brief Der Rest eines Flageoletts am Stegpunkt (34k-8d-2, ZG5 a) — siehe Kopf
+ * @file Flageolet.cpp
+ * @brief The remainder of a flageolet at the bridge point (34k-8d-2, ZG5 a) — see header
  */
 #include "InstrumentModels/pluck/Flageolet.hpp"
 
@@ -21,7 +21,7 @@ using cplx = std::complex<double>;
 constexpr double kPi = std::numbers::pi;
 constexpr cplx kI{0.0, 1.0};
 
-/// Die Kette vom Steg bis zum Ende (siehe Kopf): (E, g) fuer Punkte (Ort, Impedanz) und Kraefte (Ort, Kraft).
+/// The chain from the bridge to the end (see header): (E, g) for points (place, impedance) and forces (place, force).
 std::pair<cplx, cplx> chain(cplx k, cplx z, double L, const std::vector<std::pair<double, cplx>>& points,
                             const std::vector<std::pair<double, cplx>>& forces)
 {
@@ -75,8 +75,8 @@ std::vector<double> flageoletResidual(const roundtrip::StringValues& stringIndex
     const double xFinger = L - L / pluck.partial;
     const std::vector<std::pair<double, double>> images = flageoletImages(xp, L, pluck.partial);
 
-    // das Quellfilter (Neigung je Stufe und Bandgrenze, kausal) auf dieser Geraden: seine Antwort liegt bei der Rate der
-    // Schleife vor, dieselbe Dauer mit kUeberabtastung-mal so vielen Werten gibt dasselbe Raster
+    // the source filter (tilt per velocity level and band limit, causal) on this line: its response is available at the
+    // rate of the loop, the same duration with kOversampling times as many values gives the same grid
     std::vector<cplx> filter(n / 2 + 1);
     {
         const std::shared_ptr<const std::vector<double>> h = causalSourceFilter(pluck.tilt * pluck.tiltPerLevel);
@@ -87,8 +87,8 @@ std::vector<double> flageoletResidual(const roundtrip::StringValues& stringIndex
         fft().forward(damped, fine);
         std::copy(fine.begin(), fine.begin() + static_cast<std::ptrdiff_t>(filter.size()), filter.begin());
     }
-    // die Moden am Punkt je Richtung und der Daempfer (nur senkrecht, mit sp = pp = 0), als Felder: Y = i ω Σ e e / D mit
-    // D = ω_n² − ω² + i η ω_n ω — der Zaehler ist allen gemein, je Mode bleibt 1 / D, reell gerechnet
+    // the modes at the point per direction and the damper (only vertical, with sp = pp = 0), as arrays: Y = i ω Σ e e /
+    // D with D = ω_n² − ω² + i η ω_n ω — the numerator is common to all, per mode 1 / D remains, computed in real numbers
     std::vector<double> wn2, etaWn, ss, sp, pp;
     const auto mode = [&](double hz, double eta, double s, double p, double q) {
         const double w = 2.0 * kPi * hz;
@@ -117,7 +117,7 @@ std::vector<double> flageoletResidual(const roundtrip::StringValues& stringIndex
     const roundtrip::CausallyFitted fitted = roundtrip::causallyFitted(stringIndex, L);
     const double angle = pluck.angleDegrees * kPi / 180.0;
     std::vector<cplx> spectrum(n / 2 + 1, cplx{0.0});
-    for (std::size_t q = 0; q < spectrum.size(); ++q)  // auch q = 0: auf der Geraden ist ω = −i s₀, nicht null
+    for (std::size_t q = 0; q < spectrum.size(); ++q)  // also q = 0: on the line ω = −i s₀, not zero
     {
         const cplx w(2.0 * kPi * static_cast<double>(q) * rate / static_cast<double>(n), -s0);
         const Wave wl = waveAt(stringIndex, w, *loss, fitted);
@@ -125,13 +125,14 @@ std::vector<double> flageoletResidual(const roundtrip::StringValues& stringIndex
         const cplx zChain = wl.z0 * (1.0 + x);
         const cplx zr = wl.z0 * (1.0 + x) * (1.0 + x) / (1.0 + 2.0 * x);                       // ZI1 a, `stegimpedanz`
         const cplx zs = zr + kI * wl.z0 * std::pow(x, 1.5) * std::sqrt(1.0 + x) / (1.0 + 2.0 * x);
-        // die Zupfkraft am Zupfpunkt wie die Quelle (Kraftstufe, Fingerbreite, Quellfilter), weniger ihrer Bilder
+        // the pluck force at the pluck point like the source (force step, finger width, source filter), minus its images
         const cplx arg = w * pluck.width / std::sqrt(T / m);
         const cplx f = -(T * d * L / (xp * (L - xp))) / (kI * w) * std::exp(-(arg * arg)) * filter[q];
         forces[0] = {xp, f};
         for (std::size_t b = 0; b < images.size(); ++b) forces[b + 1] = {images[b].first, -images[b].second * f};
         const auto [E, g] = chain(wl.k, zChain, L, {{xFinger, touch * zLongWave}}, forces);
-        // Y am Punkt (2 × 2: senkrecht, parallel); mit ω = a − i s₀: −ω² = s₀² − a² + 2 i a s₀, i η ω_n ω = η ω_n s₀ + i η ω_n a
+        // Y at the point (2 × 2: vertical, parallel); with ω = a − i s₀: −ω² = s₀² − a² + 2 i a s₀, i η ω_n ω = η ω_n
+        // s₀ + i η ω_n a
         const double wa = w.real(), ws = -w.imag();
         double sr = 0.0, si = 0.0, pr = 0.0, pi = 0.0, qr = 0.0, qi = 0.0;
         for (std::size_t j = 0; j < M; ++j)
@@ -155,7 +156,7 @@ std::vector<double> flageoletResidual(const roundtrip::StringValues& stringIndex
         const cplx ds = s00 * s11 - s01 * s10;
         const cplx g0 = g * std::cos(angle), g1 = g * std::sin(angle);
         const cplx v0 = (s11 * g0 - s01 * g1) / ds, v1 = (s00 * g1 - s10 * g0) / ds;
-        const cplx F = 2.0 * zr * v0 - zs * (m00 * v0 + m01 * v1);  // senkrecht
+        const cplx F = 2.0 * zr * v0 - zs * (m00 * v0 + m01 * v1);  // vertical
         const cplx hp = (kI * w) * (kI * w) / ((kI * w + wc) * (kI * w + wc));
         spectrum[q] = F * hp * std::exp(-kI * w * preRoll);
     }
@@ -164,11 +165,12 @@ std::vector<double> flageoletResidual(const roundtrip::StringValues& stringIndex
     const auto frames = std::min(n, static_cast<std::size_t>(std::llround(kResidualDuration * kCoreRate)));
     std::vector<double> rest(frames, 0.0);
     for (std::size_t t = 0; t < frames; ++t) rest[t] = time[t] * rate * std::exp(s0 * static_cast<double>(t) / rate);
-    // das Ende ohne Sprung: die letzten `kRestAusblenden` Sekunden mit einem halben Kosinus (der Rest liegt dort ≤ −54 dB, S235)
+    // the end without a jump: the last `kResidualFadeOut` seconds with a half cosine (the remainder there is ≤ −54 dB,
+    // S235)
     const auto fade = std::min(frames, static_cast<std::size_t>(std::llround(kResidualFadeOut * kCoreRate)));
     for (std::size_t i = 0; i < fade; ++i)
         rest[frames - fade + i] *= 0.5 * (1.0 + std::cos(kPi * static_cast<double>(i + 1) / static_cast<double>(fade)));
     return rest;
 }
 
-}  // namespace lumi::kern::zupf
+}  // namespace lumi::core_models::pluck

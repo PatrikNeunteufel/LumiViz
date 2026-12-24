@@ -1,7 +1,8 @@
 /**
- * @file ZupfKern.cpp
- * @brief InstrumentModels, Kern `pluckedString` Rechenfassung 2: Tafel, Werte ↔ Spiel, Adapter, Vorlagen (34k-7d-4 (c);
- *        Herleitung im Kopf von `ZupfKern.hpp`). Die Fassung aus IC (Rechenfassung 1) stand hier bis S224 (ZB1 a).
+ * @file PluckCore.cpp
+ * @brief InstrumentModels, core `pluckedString` algorithm version 2: table, values ↔ performance, adapter, presets
+ *        (34k-7d-4 (c); derivation in the header of `PluckCore.hpp`). The version from IC (algorithm version 1) was
+ *        here until S224 (ZB1 a).
  */
 #include "InstrumentModels/pluck/PluckCore.hpp"
 
@@ -30,8 +31,8 @@ constexpr std::string_view kNameNoteMin = "noteMin";
 constexpr std::string_view kNameNoteMax = "noteMax";
 constexpr std::string_view kStringSet = "stringSet";
 constexpr std::string_view kFretless = "fretless";
-/// GS-4-2 a (S261): je Chor der Stegpunkt des Koerpers; nicht in den Abhaengigkeiten der Umlauf-Tafel (der Ort am Steg aendert
-/// die Saite nicht — die Tafel rechnet am starren Steg)
+/// GS-4-2 a (S261): per course the bridge point of the body; not in the dependencies of the round-trip table (the place
+/// at the bridge does not change the string — the table computes with a rigid bridge)
 constexpr std::string_view kBridgePoints = "bridgeKeys";
 constexpr std::string_view kForceChoice = "pluckBy";
 constexpr std::string_view kChoiceDisplacement = "displacement";
@@ -42,16 +43,16 @@ constexpr std::string_view kChoiceOn = "on";
 constexpr std::string_view kMechanism = "pedalMechanism";
 constexpr std::string_view kChoiceNone = "none";
 constexpr std::string_view kChoiceHarp = "harp";
-/// Die sieben Pedale in der Reihenfolge von `Pedale`.
+/// The seven pedals in the order of `Pedals`.
 constexpr std::string_view kPedalNames[] = {"pedalC", "pedalD", "pedalE", "pedalF", "pedalG", "pedalA", "pedalB"};
-/// S304 (RG1 a): traegt das Instrument Register?
+/// S304 (RG1 a): does the instrument have registers?
 constexpr std::string_view kRegisterChoice = "registers";
 constexpr std::string_view kChoiceHarpsichord = "harpsichord";
 constexpr std::string_view kSympatheticResonance = "sympatheticStrings";
-/// Die Wahlen in der Reihenfolge von `Mitschwingen`.
+/// The choices in the order of `SympatheticResonance`.
 constexpr std::string_view kSympatheticResonanceChoices[] = {"none", "openStrings", "octavesFifthsFourths", "registers"};
 
-/// Die Gruppen der Tafel in ihrer Reihenfolge (`werteAus` schreibt in derselben).
+/// The groups of the table in their order (`valuesFrom` writes in the same one).
 constexpr std::string_view kGroups[] = {"Keys", "Strings", "Pluck", "Left hand", "Articulation", "Sympathetic strings", "Pedals", "Key knock", "Registers", "Buff stop", "Tunable", "Output"};
 
 ParameterSpec spec(std::string_view name, std::string_view title, std::string_view group, ValueKind art, std::string_view unit = {},
@@ -71,7 +72,7 @@ ParameterSpec spec(std::string_view name, std::string_view title, std::string_vi
     return a;
 }
 
-/// Ein Wert eines Spiels (oder eines Eintrags einer Liste) in der Tafel: Angabe, Lesen, Setzen.
+/// A value of a performance (or of a list entry) in the table: spec, reading, setting.
 template <typename S>
 struct Field
 {
@@ -112,7 +113,7 @@ Field<PluckPerformance> curve(std::string_view name, std::string_view title, std
     return f;
 }
 
-/// Eine Saite des Satzes als Eintrag der Liste `stringSet`.
+/// A string of the set as an entry of the list `stringSet`.
 struct SetString
 {
     int course = 0;
@@ -158,8 +159,8 @@ List setAsList(const StringSet& stringSet)
     return l;
 }
 
-/// Die Choere aus der Liste (nach `course`, je Chor die Saiten in der Reihenfolge der Liste); Mensur und Buende setzt der
-/// Rufer.
+/// The courses from the list (by `course`, per course the strings in the order of the list); the caller sets scale
+/// length and frets.
 std::vector<StringCourse> coursesFrom(const List& l)
 {
     std::map<int, StringCourse> courses;
@@ -170,7 +171,7 @@ std::vector<StringCourse> coursesFrom(const List& l)
             if (const Value* w = e.find(f.spec.name)) f.set(x, *w);
         StringCourse& c = courses[x.course];
         c.openNote = x.openNote;
-        c.bridgeKey = x.openNote;  // GS-4-2 a: bis `bridgeKeys` (steht in der Tafel danach) anderes sagt
+        c.bridgeKey = x.openNote;  // GS-4-2 a: until `bridgeKeys` (comes later in the table) says otherwise
         CourseString cs;
         cs.values = {x.tension, x.mass, x.bendingStiffness, x.lossBending, x.lossInner, x.lossAir, x.diameter, x.density};
         cs.octave = x.octave;
@@ -182,7 +183,7 @@ std::vector<StringCourse> coursesFrom(const List& l)
     return v;
 }
 
-/// GS-4-2 a: ein Eintrag der Liste `bridgeKeys` — der Chor und die Taste seines Stegpunkts am Koerper.
+/// GS-4-2 a: an entry of the list `bridgeKeys` — the course and the key of its bridge point on the body.
 struct BridgePoint
 {
     int course = 0;
@@ -211,7 +212,8 @@ List bridgePointsAsList(const StringSet& stringSet)
     return l;
 }
 
-/// Setzt die Stegpunkte der genannten Choere; ein Chor ohne Eintrag haengt an seiner leeren Saite (aus `stringSet`).
+/// Sets the bridge points of the named courses; a course without an entry is attached at its open string (from
+/// `stringSet`).
 void bridgePointsFrom(const List& l, StringSet& stringSet)
 {
     for (const Values& e : l.entries)
@@ -223,7 +225,7 @@ void bridgePointsFrom(const List& l, StringSet& stringSet)
     }
 }
 
-/// Alle Werte des Spiels in der Reihenfolge der Tafel (Gruppe fuer Gruppe), ausser dem Bezug.
+/// All values of the performance in the order of the table (group by group), except the reference.
 const std::vector<Field<PluckPerformance>>& fields()
 {
     static const std::vector<Field<PluckPerformance>> f = [] {
@@ -255,8 +257,8 @@ const std::vector<Field<PluckPerformance>>& fields()
         stringSet.spec.entriesMin = 0;
         stringSet.spec.entriesMax = 64;
         v.push_back(std::move(stringSet));
-        // GS-4-2 a (S261): nach `stringSet` (das die Stegpunkte auf die leeren Saiten setzt), nicht in den Abhaengigkeiten der
-        // Umlauf-Tafel
+        // GS-4-2 a (S261): after `stringSet` (which sets the bridge points to the open strings), not in the
+        // dependencies of the round-trip table
         Field<PluckPerformance> bridge{spec(kBridgePoints, "Bridge point per course", "Strings", ValueKind::List),
                              [](const PluckPerformance& s) { return Value{bridgePointsAsList(s.stringSet)}; },
                              [](PluckPerformance& s, const Value& w) {
@@ -281,8 +283,8 @@ const std::vector<Field<PluckPerformance>>& fields()
                                     [](PluckPerformance& s, const Value& w) {
                                         if (const auto* g = std::get_if<std::int64_t>(&w)) s.stringSet.frets = static_cast<int>(*g);
                                     }});
-        // 34k-8b (ZG2 a): ohne Buende — fuer die Planung der App (Saitensatz), nicht fuer die Umlauf-Tafel (`kBundlos` steht nicht
-        // in deren Abhaengigkeiten)
+        // 34k-8b (ZG2 a): without frets — for the planning of the app (string set), not for the round-trip table
+        // (`kFretless` is not in its dependencies)
         v.push_back(Field<PluckPerformance>{spec(kFretless, "Fretless", "Strings", ValueKind::Switch),
                                     [](const PluckPerformance& s) { return Value{s.stringSet.fretless}; },
                                     [](PluckPerformance& s, const Value& w) {
@@ -311,12 +313,13 @@ const std::vector<Field<PluckPerformance>>& fields()
         v.push_back(number<PluckPerformance>("fingerWidth", "Width of finger or plectrum", "Pluck", "m", 0.0, 0.05, &PluckPerformance::width));
         v.push_back(number<PluckPerformance>("releaseSpeed", "Speed at release (level 0)", "Pluck", "m/s", 0.0, 20.0, &PluckPerformance::tempo));
         v.push_back(number<PluckPerformance>("dampingTime", "Damping at the end of the note (−60 dB)", "Pluck", "s", 1e-3, 10.0, &PluckPerformance::dampS));
-        // 34k-8c (ZG3 b): die linke Hand — Slide und Vibrato am Saitensatz (Harfe und Cembalo lesen sie nicht)
+        // 34k-8c (ZG3 b): the left hand — slide and vibrato with a string set (harp and harpsichord do not read them)
         v.push_back(number<PluckPerformance>("slideTime", "Slide time per semitone", "Left hand", "ms", kGlideMsMin, kGlideMsMax, &PluckPerformance::glideMsPerSemitone));
         v.push_back(number<PluckPerformance>("slideLoss", "Slide: loss at the end of the string per slide", "Left hand", "dB", 0.0, 20.0, &PluckPerformance::slideLossDb));
         v.push_back(number<PluckPerformance>("vibratoRate", "Vibrato rate", "Left hand", "Hz", 0.1, 20.0, &PluckPerformance::vibratoHz));
         v.push_back(number<PluckPerformance>("vibratoOnset", "Vibrato onset", "Left hand", "ms", 0.0, 1000.0, &PluckPerformance::vibratoOnsetMs));
-        // 34k-8d: die Artikulationen am Saitensatz (Harfe und Cembalo lesen sie nicht); nicht in den Abhaengigkeiten der Umlauf-Tafel
+        // 34k-8d: the articulations with a string set (harp and harpsichord do not read them); not in the dependencies
+        // of the round-trip table
         v.push_back(number<PluckPerformance>("upLevel", "Up level: offset of the pluck level against down", "Articulation", "dB", -40.0, 0.0, &PluckPerformance::toLevelDb));
         v.push_back(number<PluckPerformance>("palmMute", "Palm mute (rho = Mute²)", "Articulation", "", 0.0, 3.0, &PluckPerformance::palmMute));
         v.push_back(number<PluckPerformance>("palmMuteFrom", "Palm mute: hand from (from the bridge)", "Articulation", "m", 0.0, 0.2, &PluckPerformance::palmMuteFrom));
@@ -340,7 +343,7 @@ const std::vector<Field<PluckPerformance>>& fields()
                             }};
         for (const std::string_view w : kSympatheticResonanceChoices) sympathetic.spec.choices.emplace_back(w);
         v.push_back(std::move(sympathetic));
-        // LS3-2-2 a (S254): die Grenze der Kopplung der mitschwingenden Saiten an den Koerper
+        // LS3-2-2 a (S254): the limit of the coupling of the sympathetic strings to the body
         v.push_back(number<PluckPerformance>("sympatheticModesUpTo", "Sympathetic strings: body modes up to (20000 = all)", "Sympathetic strings", "Hz", 500.0,
                                     kSympatheticAllHz, &PluckPerformance::sympatheticToHz));
         static constexpr std::string_view kPedalTitles[] = {"C", "D", "E", "F", "G", "A", "B"};
@@ -353,7 +356,7 @@ const std::vector<Field<PluckPerformance>>& fields()
         v.push_back(number<PluckPerformance>("knockImpulse", "Impulse on the soundboard (level 0; 0 = none)", "Key knock", "N s", 0.0, 1.0, &PluckPerformance::impulseMomentum));
         v.push_back(number<PluckPerformance>("knockWidth", "Width (standard deviation)", "Key knock", "s", 1e-4, 0.01, &PluckPerformance::impulseWidth));
         v.push_back(number<PluckPerformance>("knockPerStep", "Impulse per level", "Key knock", "dB/dB", 0.0, 4.0, &PluckPerformance::impulsePerVelocityLevel));
-        // S304 (GZ12 a, RG1 a bis RG3 a): die Register des Cembalos; die Schalter tragen die Namen ihrer Spuren
+        // S304 (GZ12 a, RG1 a to RG3 a): the registers of the harpsichord; the switches carry the names of their lanes
         Field<PluckPerformance> reg{spec(kRegisterChoice, "Registers and manuals", "Registers", ValueKind::Choice),
                             [](const PluckPerformance& s) { return Value{std::string(s.hasRegisters ? kChoiceHarpsichord : kChoiceNone)}; },
                             [](PluckPerformance& s, const Value& w) {
@@ -408,7 +411,7 @@ const std::vector<Field<PluckPerformance>>& fields()
     return f;
 }
 
-/// Belegkraft und Herkunft der Vorgaben, die keine Kurve sind (tafelweit, der Text nennt die fuenf Instrumente).
+/// Evidence level and origin of the defaults that are not curves (table-wide, the text names the five instruments).
 void evidence(ParameterSpec& a)
 {
     const auto set = [&](EvidenceLevel b, std::string h) {
@@ -535,7 +538,7 @@ void evidence(ParameterSpec& a)
         set(EvidenceLevel::Open, "open");
 }
 
-/// QM1 a: die Quellen eines Werts ohne Kurve in einer Vorlage, sonst die eigene Vorgabe.
+/// QM1 a: the sources of a value without a curve in a preset, otherwise our own default.
 std::vector<std::string> sourcesIn(const Preset& v, std::string_view name)
 {
     for (const auto& [n, q] : v.sources)
@@ -555,8 +558,8 @@ ParameterTable buildTable(const Preset& templateValue)
     for (const std::string_view g : kGroups) t.groups.emplace_back(g);
     t.keyRangeFrom = std::string(kNameNoteMin);
     t.keyRangeTo = std::string(kNameNoteMax);
-    std::vector<std::string> stringNames;  // woraus die Tafel des Umlauf-Filters gestimmt wird: die Saiten
-    std::vector<std::string> fourFootNames;    // und die des 4' (S304)
+    std::vector<std::string> stringNames;  // what the table of the round-trip filter is tuned from: the strings
+    std::vector<std::string> fourFootNames;    // and those of the 4' (S304)
     for (const std::string& group : t.groups)
         for (const Field<PluckPerformance>& f : fields())
             if (f.spec.group == group)
@@ -584,7 +587,8 @@ ParameterTable buildTable(const Preset& templateValue)
                     }
                     a.sources = sourcesIn(templateValue, a.name);
                     a.definesSound = a.name != kNameNoteMin && a.name != kNameNoteMax;
-                    // 34k-8b: bundlos stimmt nichts; GS-4-2 a: der Stegpunkt auch nicht (die Tafel rechnet am starren Steg)
+                    // 34k-8b: fretless tunes nothing; GS-4-2 a: neither does the bridge point (the table computes with
+                    // a rigid bridge)
                     if (a.group == "Strings" && a.name != kFretless && a.name != kBridgePoints) stringNames.push_back(a.name);
                     if (a.name == kNameNoteMin || a.name == kNameNoteMax || a.name == kRegisterChoice ||
                         (a.group == "Registers" && a.art == ValueKind::Curve && a.name != "fourPluckPoint"))
@@ -603,7 +607,7 @@ ParameterTable buildTable(const Preset& templateValue)
     return t;
 }
 
-/// Ein starrer Steg mit einem Stegpunkt (ohne Koerper im Auftrag).
+/// A rigid bridge with one bridge point (without a body in the job).
 const Bridge& rigidBridge(int key, Bridge& store)
 {
     store = Bridge{};
@@ -616,8 +620,9 @@ const Bridge& rigidBridge(int key, Bridge& store)
 namespace
 {
 
-/// QM1 a (S243, 34k-9): die Quellen der Werte ohne Kurve je Instrument — die Schluessel zu den Texten in `belege`; was hier
-/// fehlt, nennt die eigene Vorgabe (`lumiviz`). Werte aus Aufnahmen sind Kennzahlen, die LumiViz gemessen hat (QL1 a).
+/// QM1 a (S243, 34k-9): the sources of the values without a curve per instrument — the keys to the texts in `evidence`;
+/// whatever is missing here names our own default (`lumiviz`). Values from recordings are figures that LumiViz has
+/// measured (QL1 a).
 using Q = std::vector<std::string>;
 
 SourcesPerValue sourcesHarpsichord()
@@ -638,7 +643,7 @@ SourcesPerValue sourcesHarp()
             {"fingerWidth", Q{"woodhouse2012"}},          {"releaseSpeed", Q{"chadefaux2012"}}};
 }
 
-/// Gitarre, Laute, Oud teilen Zupf und linke Hand (uebertragen, ZD2 a, LI3 a); der Satz und die Saitenlage je Instrument.
+/// Guitar, lute, oud share pluck and left hand (transferred, ZD2 a, LI3 a); the set and the string action per instrument.
 SourcesPerValue sourcesWithSet(const Q& stringSet, const Q& placement)
 {
     return {{std::string(kNameNoteMin), stringSet},
@@ -663,7 +668,7 @@ SourcesPerValue sourcesWithSet(const Q& stringSet, const Q& placement)
             {"pullOffAngle", Q{"mitsou2023", "lumiviz"}}};
 }
 
-/// Die Oud: der Satz nach D'Addario EJ95A, der Umfang nach oben bis an die Rosette (GS7-3-1 a, Bericht 49).
+/// The oud: the set after D'Addario EJ95A, the key range upward to the rosette (GS7-3-1 a, report 49).
 SourcesPerValue sourcesOud()
 {
     SourcesPerValue q = sourcesWithSet(Q{"daddario-ej95a", "lumiviz"}, Q{"aydin-tutak-oud", "lumiviz"});
@@ -683,7 +688,7 @@ const std::vector<Preset>& templates()
         {"harpsichord", "Harpsichord", buildDefaultHarpsichord(), sourcesHarpsichord(), true},
         {"concert_harp", "Concert harp", buildDefaultHarp(), sourcesHarp(), true},
         {"classical_guitar", "Classical guitar", buildDefaultGuitar(), sourcesWithSet(Q{"woodhouse2012"}, Q{"lee2024"}), true},
-        // GS-4-1 a (S261): die sechste Saite in D (Tárrega, *Capricho árabe*), gestimmt am Zug (EK1 a)
+        // GS-4-1 a (S261): the sixth string in D (Tárrega, *Capricho árabe*), tuned via the tension (EK1 a)
         {"classical_guitar_6d", "Classical guitar (6th in D)", buildDefaultGuitar6D(), sourcesWithSet(Q{"woodhouse2012", "lumiviz"}, Q{"lee2024"}),
          true, "classical_guitar"},
         {"lute", "Lute", buildDefaultLute(), sourcesWithSet(Q{"woodhouse-lynchaird2019", "lumiviz"}, Q{"vorreiter-lute", "lumiviz"}), true},
@@ -705,20 +710,23 @@ const CoreType& coreType()
     static const CoreType type = [] {
         CoreType t;
         t.table = buildTable(templates().front());
-        t.info.computePath = ComputePath::Chain;  // 34k-8c (ZG3 b): ein Ton ueber die gebundenen Noten
+        t.info.computePath = ComputePath::Chain;  // 34k-8c (ZG3 b): one tone across the slurred notes
         t.info.velocityLevelInName = true;
         t.info.lanes = {std::string(lane::kBend), std::string(lane::kVibrato)};
-        // GS-5-2 (GS12 a): das Diagramm der Harfe ueber der Zeit — je Pedal eine Spur, gelesen am Beginn des Tons (`diagrammAus`)
+        // GS-5-2 (GS12 a): the diagram of the harp over time — one lane per pedal, read at the start of the tone
+        // (`diagramFrom`)
         for (const std::string_view name : kPedalNames) t.info.lanes.emplace_back(name);
-        // S304 (RG1 a, RG2 a): die Register des Cembalos, gelesen am Beginn des Tons (`registerAus`); nur, wo es welche gibt
+        // S304 (RG1 a, RG2 a): the registers of the harpsichord, read at the start of the tone (`registersFrom`); only
+        // where there are any
         for (const std::string_view name : kRegisterNames) t.info.lanes.emplace_back(name);
-        // S304 (Skizze gebilligt, Patrik): ein Register, die Koppel, der Lautenzug heissen in ihrer Spur off und on
+        // S304 (sketch approved, Patrik): a register, the coupler, the buff stop are called off and on in their lane
         t.stepNames = [](const Values&, std::string_view lane) {
             if (std::find(std::begin(kRegisterNames), std::end(kRegisterNames), lane) == std::end(kRegisterNames)) return std::vector<std::string>{};
             return std::vector<std::string>{"off", "on"};
         };
         t.readsLane = [](const Values& w, std::string_view lane) {
-            // S304: die Pedale nur mit Pedalmechanik — sonst bot die App sie an Cembalo, Gitarre, Laute und Oud ohne Wirkung an
+            // S304: the pedals only with a pedal mechanism — otherwise the app offered them on harpsichord, guitar,
+            // lute and oud without effect
             if (std::find(std::begin(kPedalNames), std::end(kPedalNames), lane) != std::end(kPedalNames))
             {
                 const Value* mechanism = w.find(kMechanism);
@@ -736,7 +744,7 @@ const CoreType& coreType()
         t.info.bridgeInJob = true;  // GZ5 a, GZ7 a
         t.info.fixedRate = kCoreRate;  // RU1 a
         t.create = [](const Values& w) -> std::shared_ptr<const ToneCore> { return std::make_shared<const PluckCore>(performanceFrom(w)); };
-        t.info.stringSet = true;  // 34k-8b (GZ1-1 a, ZG2 a): Gitarre, Laute, Oud; Harfe und Cembalo ohne
+        t.info.stringSet = true;  // 34k-8b (GZ1-1 a, ZG2 a): guitar, lute, oud; harp and harpsichord without
         t.stringSetFrom = [](const Values& w) { return stringSetOf(performanceFrom(w)); };
         return t;
     }();
@@ -776,13 +784,13 @@ CoreStringSet stringSetOf(const PluckPerformance& performance)
 
 namespace
 {
-/// Der Teilton einer Note: ein Flageolett (ZG5 a) am Saitensatz und, seit GS-5-4 (GS13 a), an der Harfe; sonst 1.
+/// The partial of a note: a flageolet (ZG5 a) with a string set and, since GS-5-4 (GS13 a), on the harp; otherwise 1.
 int partialOf(const PluckPerformance& performance, const ChainNote& n)
 {
     return performance.perString() || performance.hasPedals ? std::clamp(n.partial, 1, kFlageoletPartialMax) : 1;
 }
 
-/// Die Note der gezupften Saite: beim Flageolett um den Teilton unter der klingenden Hoehe (ZG5 a, GS13 a).
+/// The note of the plucked string: for a flageolet below the sounding pitch by the partial (ZG5 a, GS13 a).
 int pluckedNote(const PluckPerformance& performance, const ChainNote& n)
 {
     return n.note - static_cast<int>(std::lround(12.0 * std::log2(static_cast<double>(partialOf(performance, n)))));
@@ -794,12 +802,12 @@ PluckCore::PluckCore(PluckPerformance performance) : m_performance(std::move(per
 Frames PluckCore::tail(const ToneJob& job, Frames maximum) const
 {
     if (job.notes.empty()) return std::min<Frames>(maximum, 1);
-    double modes = 0.0;  // die langsamste Mode des Stegs bis −60 dB
+    double modes = 0.0;  // the slowest mode of the bridge until −60 dB
     if (job.bridge)
         for (const Bridge::Mode& m : job.bridge->modes)
             if (m.hz > 0.0 && m.loss > 0.0) modes = std::max(modes, std::log(1000.0) / (std::numbers::pi * m.hz * m.loss));
     double s = kPreRoll + m_performance.dampS + modes + 0.02;
-    if (job.bridge)  // NF1 a: die mitschwingenden Saiten klingen frei aus (GS-5-2: unter dem Diagramm des Auftrags)
+    if (job.bridge)  // NF1 a: the sympathetic strings ring out freely (GS-5-2: under the diagram of the job)
         for (const FreeString& f : freeStrings(m_performance, pluckedNote(m_performance, job.notes.front()), job.notes.front().stringIndex, false,
                                                capoFrom(m_performance, job.notes.front()), diagramFrom(m_performance, job)))
             if (const Bridge::Point* p = job.bridge->pointFor(f.bridgeKey)) s = std::max(s, kPreRoll + freeToSilence(f, *job.bridge, *p));
@@ -808,28 +816,29 @@ Frames PluckCore::tail(const ToneJob& job, Frames maximum) const
 
 namespace
 {
-/// Der Auftrag an die Schleife zu einer Note: die gezupften Saiten, die mitschwingenden, die Stegpunkte und ihre Tasten.
+/// The job for the loop for a note: the plucked strings, the sympathetic ones, the bridge points and their keys.
 struct NoteAtBridge
 {
     LoopJob job;
     std::vector<int> keys;
-    std::vector<int> bridges;  ///< je Stegpunkt der Steg (S304: 1 = der 4'-Steg); kuerzer = 0
+    std::vector<int> bridges;  ///< per bridge point the bridge (S304: 1 = the 4' bridge); shorter = 0
     Frames start = 0;
-    bool still = true;  ///< keine Note oder eine, die nicht geht
-    std::vector<double> rest;  ///< 34k-8d-2: der Rest des Flageoletts am Stegpunkt der Note (Index 0), je Frame ab dem Beginn
-    Bridge starr;         ///< ohne Koerper im Auftrag; `auftrag.steg` zeigt dann hierher
+    bool still = true;  ///< no note, or one that does not work
+    std::vector<double> rest;  ///< 34k-8d-2: the remainder of the flageolet at the bridge point of the note (index 0),
+                               ///< per frame from the start
+    Bridge starr;         ///< without a body in the job; `job.bridge` then points here
     std::shared_ptr<const Bridge> body;
 
     NoteAtBridge() = default;
-    NoteAtBridge(const NoteAtBridge&) = delete;  // `auftrag` zeigt in `starr`
+    NoteAtBridge(const NoteAtBridge&) = delete;  // `job` points into `starr`
     NoteAtBridge& operator=(const NoteAtBridge&) = delete;
 };
 
-/// 34k-8d-3 (ZG8 a): die Quellen der linken Hand an den gezupften Saiten der Note (die ersten in `note.saiten`) — getippt am
-/// Anschlag die Schnelle des Saitenendes statt des Zupfs (h ueber dem Bund der leeren Saite, *Tap level*), in der Kette je
-/// gebundener Legato-Note zu ihrer Zeit auf der neuen Laenge: kuerzer ein Hammer-on (h zwischen altem und neuem Bund,
-/// *Legato level*, getippt *Tap level*), laenger ein Pull-off (ein Zupf am alten Bund). Leer, wenn nichts davon vorkommt (dann
-/// gilt `zupf` wie bisher).
+/// 34k-8d-3 (ZG8 a): the sources of the left hand on the plucked strings of the note (the first ones in `note.strings`)
+/// — tapped, at the onset the velocity of the string end instead of the pluck (h above the fret of the open string,
+/// *Tap level*); in the chain, per slurred legato note at its time on the new length: shorter, a hammer-on (h between
+/// old and new fret, *Legato level*, tapped *Tap level*), longer, a pull-off (a pluck at the old fret). Empty if none
+/// of this occurs (then `pluck` applies as before).
 std::vector<PluckEvent> leftHand(const PluckPerformance& performance, const ToneJob& job, const PluckNote& note)
 {
     const ChainNote& header = job.notes.front();
@@ -889,16 +898,16 @@ void buildNote(const PluckPerformance& performance, const ToneJob& job, NoteAtBr
 {
     out.keys = {-1};
     if (job.notes.empty()) return;
-    // 34k-8d-2 (ZG5 a): beim Flageolett ist `note` die klingende Hoehe, gegriffen ist die Saite um den Teilton tiefer
+    // 34k-8d-2 (ZG5 a): for a flageolet `note` is the sounding pitch, the string is fretted lower by the partial
     ChainNote n = job.notes.front();
     const int partial = partialOf(performance, n);
     n.note = pluckedNote(performance, n);
-    // 34k-8c (ZG3 b): eine Kette haelt bis zum Ende ihrer letzten gebundenen Note; die Hand bewegt die gezupften Saiten
-    const Frames end = performance.perString() ? job.notes[chainMembers(job) - 1].end : n.end;  // ohne Satz keine Kette
-    // 34k-8d-5 (ZG6 a, UD1 a): Up — die Stufe um *Up level* versetzt, der Winkel gespiegelt (nur am Saitensatz)
+    // 34k-8c (ZG3 b): a chain holds until the end of its last slurred note; the hand moves the plucked strings
+    const Frames end = performance.perString() ? job.notes[chainMembers(job) - 1].end : n.end;  // no chain without a set
+    // 34k-8d-5 (ZG6 a, UD1 a): Up — the velocity level offset by *Up level*, the angle mirrored (only with a string set)
     const bool isOpen = n.direction == StrokeDirection::Up && performance.perString();
     const double velocityLevel = static_cast<double>(job.velocityLevel) + (isOpen ? performance.toLevelDb : 0.0);
-    // GS-5-2 (GS12 a): an der Harfe das Diagramm des Auftrags (die Pedal-Spuren am Beginn), sonst das der Tafel
+    // GS-5-2 (GS12 a): on the harp the diagram of the job (the pedal lanes at the start), otherwise that of the table
     const Pedals diagram = diagramFrom(performance, job);
     PluckNote note = pluckNote(performance, n.note, n.stringIndex, velocityLevel, end - n.start, job.rate, diagram);
     out.keys = {note.bridgeKey};
@@ -912,7 +921,8 @@ void buildNote(const PluckPerformance& performance, const ToneJob& job, NoteAtBr
     }
     else if (!errorText.empty())
         return;
-    // 34k-8d (ZG7 a, ZG10 a): Palm mute — die Hand liegt nahe am Steg auf allen Saiten des Satzes (nur am Saitensatz)
+    // 34k-8d (ZG7 a, ZG10 a): palm mute — the hand lies close to the bridge on all strings of the set (only with a
+    // string set)
     const bool hand = n.damped && performance.perString();
     if (hand)
         for (LoopString& s : note.strings) s.points = palmMutePoints(performance, s.values);
@@ -948,7 +958,8 @@ void buildNote(const PluckPerformance& performance, const ToneJob& job, NoteAtBr
             a.strings.push_back(std::move(f.stringIndex));
         }
     }
-    // S304 (RG1 a, RG2 a): die Register der Taste — jede gezupfte Saite mit ihrem Zupf, die gehobenen stummen schwingen mit
+    // S304 (RG1 a, RG2 a): the registers of the key — each plucked string with its pluck, the raised silent ones
+    // resonate sympathetically
     if (performance.hasRegisters)
     {
         std::string reason;
@@ -957,10 +968,12 @@ void buildNote(const PluckPerformance& performance, const ToneJob& job, NoteAtBr
         const Bridge::Point* fourth = point != nullptr ? bridge->pointFor(note.bridgeKey, 1) : nullptr;
         for (const RegisterString& r : strings)
         {
-            if (!r.plucked && (point == nullptr || (r.bridge == 1 && fourth == nullptr))) continue;  // am starren Steg schwingt nichts mit
+            if (!r.plucked && (point == nullptr || (r.bridge == 1 && fourth == nullptr))) continue;  // with a rigid bridge nothing resonates
+                                                                                                     // sympathetically
             LoopString sa = r.stringIndex;
             sa.point = 0;
-            if (r.bridge == 1 && fourth != nullptr)  // ein Koerper ohne 4'-Steg: der 4' haengt am Punkt des 8'
+            if (r.bridge == 1 && fourth != nullptr)  // a body without a 4' bridge: the 4' is attached at the point of
+                                                     // the 8'
             {
                 sa.point = a.points.size();
                 a.points.push_back(fourth);
@@ -970,14 +983,15 @@ void buildNote(const PluckPerformance& performance, const ToneJob& job, NoteAtBr
             if (r.plucked) a.plucks.push_back({a.strings.size(), r.pluck, 0, 0.0});
             a.strings.push_back(std::move(sa));
         }
-        if (a.plucks.empty())  // kein Register an (RG1 a) oder eine Saite, die nicht geht: stumm
+        if (a.plucks.empty())  // no register on (RG1 a) or a string that does not work: silent
         {
             out.still = true;
             return;
         }
         note.pluck = a.plucks.front().pluck;
     }
-    // 34k-8d-2 (ZG5 a): die Quelle sind die n Bilder des Zupfs; der Rest laeuft an der Saite mit Finger und kommt in den Ausgang
+    // 34k-8d-2 (ZG5 a): the source is the n images of the pluck; the remainder runs on the string with the finger and
+    // goes to the output
     if (partial >= 2)
     {
         note.pluck.partial = partial;
@@ -996,7 +1010,7 @@ void buildNote(const PluckPerformance& performance, const ToneJob& job, NoteAtBr
     a.preRoll = kPreRoll;
 }
 
-/// NK1 a: die Note in Stuecken.
+/// NK1 a: the note in pieces.
 class PluckCalculation final : public BridgeCalculation
 {
 public:
@@ -1016,7 +1030,7 @@ public:
             forces[p].bridge = p < m_note.bridges.size() ? m_note.bridges[p] : 0;
             forces[p].force.assign(length, 0.0f);
         }
-        // vor dem Beginn der Note ist es still, die Schleife laeuft ab dort
+        // before the start of the note it is silent, the loop runs from there
         const Frames ab = std::clamp<Frames>(m_note.start - m_position, 0, static_cast<Frames>(length));
         m_position += static_cast<Frames>(length);
         if (!m_loop || ab == static_cast<Frames>(length)) return;
@@ -1039,13 +1053,13 @@ private:
     std::optional<Loop> m_loop;
     double m_factor;
     Frames m_position = 0;
-    std::size_t m_elapsed = 0;  ///< so viele Frames hat die Schleife gerechnet
+    std::size_t m_elapsed = 0;  ///< the loop has computed this many frames
 };
 }  // namespace
 
 void PluckCore::computeAtBridge(const ToneJob& job, std::vector<BridgeForce>& forces, InnerQuantities* innerQuantities) const
 {
-    (void)innerQuantities;  // der Kern gibt keine inneren Groessen ab
+    (void)innerQuantities;  // the core outputs no internal quantities
     PluckCalculation(m_performance, job).advance(job.frames, forces);
 }
 
@@ -1063,4 +1077,4 @@ void PluckCore::compute(const ToneJob& job, std::vector<float>& tone, InnerQuant
         for (std::size_t i = 0; i < tone.size(); ++i) tone[i] += k[p].force[i];
 }
 
-}  // namespace lumi::kern::zupf
+}  // namespace lumi::core_models::pluck

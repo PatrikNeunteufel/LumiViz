@@ -1,6 +1,7 @@
 /**
- * @file Rohrschleife.cpp
- * @brief Gemeinsam: Reflexion und Abstrahlung des Rests als FIR fester Laenge (Herleitung im Kopf von `Rohrschleife.hpp`)
+ * @file TubeLoop.cpp
+ * @brief Common: reflection and radiation of the remainder as an FIR of fixed length (derivation in the header of
+ *        `TubeLoop.hpp`)
  */
 #include "InstrumentModels/common/TubeLoop.hpp"
 
@@ -19,12 +20,13 @@ namespace
 
 constexpr double kPi = std::numbers::pi;
 
-/// Je Frequenz der Rest einmal: die Reflexion am Ende des Zylinders, der Monopol je p⁺ und die Wellenzahl der Verluste.
+/// Per frequency the remainder once: the reflection at the end of the cylinder, the monopole per p⁺ and the wavenumber
+/// of the losses.
 struct Raw
 {
     Complex reflection;
-    Complex monopole;   ///< iωρ/(4π)·U_Ende je p⁺, ohne die Verluste des Zylinders
-    Complex loss;   ///< Γ − ik des Zylinders
+    Complex monopole;   ///< iωρ/(4π)·U_end per p⁺, without the losses of the cylinder
+    Complex loss;   ///< Γ − ik of the cylinder
 };
 
 std::vector<Raw> rawOfRemainder(const Bore& rest, double cylinderRadiusM, int rate, const Air& air, std::size_t n)
@@ -40,12 +42,12 @@ std::vector<Raw> rawOfRemainder(const Bore& rest, double cylinderRadiusM, int ra
             const Complex zl = terminationImpedance(rest, hz, air);
             const Complex z = rest.end == Termination::Closed ? km.a / km.c : (km.a * zl + km.b) / (km.c * zl + km.d);
             const Complex refl = (z - zc) / (z + zc);
-            // die Abstrahlung: p1 = (1 + R)·p⁺, U1 = (1 − R)·p⁺/Z_c am Anfang des Rests; [p2; U2] = K⁻¹·[p1; U1]
+            // the radiation: p1 = (1 + R)·p⁺, U1 = (1 − R)·p⁺/Z_c at the start of the remainder; [p2; U2] = K⁻¹·[p1; U1]
             const Complex p1 = 1.0 + refl;
             const Complex u1 = (1.0 - refl) / zc;
             const Complex p2 = km.d * p1 - km.b * u1;
             Complex u2 = -km.c * p1 + km.a * u1;
-            // mit Daempfer strahlt nur der Fluss durch die Restflaeche ab
+            // with a mute only the flow through the remaining area radiates
             if (rest.muteHz > 0.0 && (rest.end == Termination::Open || rest.end == Termination::Unflanged))
             {
                 Bore without = rest;
@@ -68,7 +70,7 @@ std::vector<double> fixedFir(const std::vector<Complex>& spectrum, std::size_t n
     std::vector<double> h(n);
     fft().backward(spectrum, h);
     h.resize(std::min(length, n));
-    // das letzte Fuenftel weich auslaufen lassen
+    // let the last fifth taper off smoothly
     const std::size_t m = h.size();
     const std::size_t fade = std::max<std::size_t>(1, m / 5);
     for (std::size_t i = 0; i < fade; ++i) h[m - 1 - i] *= 0.5 - 0.5 * std::cos(kPi * static_cast<double>(i) / fade);
@@ -79,11 +81,11 @@ std::vector<Complex> radiationFactor(const Bore& b, int rate, std::size_t n, con
 {
     std::vector<Complex> m(n / 2 + 1, Complex(1.0, 0.0));
     if (b.sections.empty() || (b.end != Termination::Open && b.end != Termination::Unflanged)) return m;
-    // die abstrahlende Oeffnung: mit Daempfer die Restflaeche (Radius mal √Rest), ohne den Helmholtz-Zweig
+    // the radiating opening: with a mute the remaining area (radius times √remainder), without the Helmholtz branch
     Bore opening = b;
     opening.muteHz = 0.0;
     if (b.muteHz > 0.0) opening.sections.back().radiusOutM *= std::sqrt(std::max(1e-6, b.muteRemainder));
-    // ln des Betrags √(4πc·Re Z_L/(ρω²)) auf den Bins; bei 0 Hz der Grenzwert 1 (kleine ka: Monopol)
+    // ln of the magnitude √(4πc·Re Z_L/(ρω²)) on the bins; at 0 Hz the limit 1 (small ka: monopole)
     std::vector<Complex> logMagnitude(n / 2 + 1, Complex(0.0, 0.0));
     for (std::size_t k = 1; k <= n / 2; ++k)
     {
@@ -91,7 +93,7 @@ std::vector<Complex> radiationFactor(const Bore& b, int rate, std::size_t n, con
         const double v = 4.0 * kPi * air.speedOfSound * terminationImpedance(opening, hz, air).real() / (air.density * w * w);
         logMagnitude[k] = 0.5 * std::log(std::max(1e-24, v));
     }
-    // reelles Cepstrum, gefaltet (kausal), zurueck: minimalphasig mit demselben Betrag
+    // real cepstrum, folded (causal), back: minimum-phase with the same magnitude
     std::vector<double> c(n);
     fft().backward(logMagnitude, c);
     for (std::size_t k = 1; k < n / 2; ++k) c[k] *= 2.0;
@@ -106,7 +108,7 @@ std::vector<LoopFilter> fixedLoopFiltersPerLength(const Bore& rest, double cylin
 {
     const std::size_t n = kFixedFft;
     const std::vector<Raw> raw = rawOfRemainder(rest, cylinderRadiusM, rate, air, n);
-    // LR26 a: der Druck in 1 m aus der Leistung ueber alle Richtungen (Monopol mal minimalphasigem Faktor)
+    // LR26 a: the pressure at 1 m from the power over all directions (monopole times minimum-phase factor)
     const std::vector<Complex> factor = radiationFactor(rest, rate, n, air);
     std::vector<LoopFilter> filter;
     for (const double length : lengths)
@@ -114,12 +116,12 @@ std::vector<LoopFilter> fixedLoopFiltersPerLength(const Bore& rest, double cylin
         std::vector<Complex> r(n / 2 + 1), a(n / 2 + 1);
         for (std::size_t k = 0; k <= n / 2; ++k)
         {
-            // die Verluste des Zylinders ohne seine Laufzeit: e^(−(Γ − ik)·L) je Weg
+            // the losses of the cylinder without its travel time: e^(−(Γ − ik)·L) per way
             const Complex path = std::exp(-raw[k].loss * length);
             r[k] = raw[k].reflection * path * path;
             a[k] = raw[k].monopole * path * factor[k];
         }
-        // Gleichanteil und Nyquist reell
+        // DC component and Nyquist real
         r[0] = r[0].real();
         r[n / 2] = r[n / 2].real();
         a[0] = 0.0;
@@ -139,4 +141,4 @@ LoopFilter fixedLoopFilter(const Bore& rest, double cylinderRadiusM, double cyli
     return fixedLoopFiltersPerLength(rest, cylinderRadiusM, {cylinderLengthM}, rate, reflectionTaps, radiationTaps, air).front();
 }
 
-}  // namespace lumi::kern
+}  // namespace lumi::core_models

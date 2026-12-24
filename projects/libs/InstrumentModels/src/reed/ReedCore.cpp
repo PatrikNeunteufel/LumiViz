@@ -1,7 +1,7 @@
 /**
- * @file ZungeKern.cpp
- * @brief InstrumentModels, Kern `freeReed`: Tafel, Werte ↔ Spiel, Adapter, Vorlagen (34j-2, Rechenfassung 2 seit 34j-6;
- *        Herleitung im Kopf von `ZungeKern.hpp`)
+ * @file ReedCore.cpp
+ * @brief InstrumentModels, core `freeReed`: table, values ↔ performance, adapter, presets (34j-2, algorithm version 2
+ *        since 34j-6; derivation in the header of `ReedCore.hpp`)
  */
 #include "InstrumentModels/reed/ReedCore.hpp"
 
@@ -33,7 +33,7 @@ constexpr std::string_view kWindMin = "windMin";
 constexpr std::string_view kWindMax = "windMax";
 constexpr std::string_view kBendValve = "palletBend";
 
-/// Die Gruppen der Tafel in ihrer Reihenfolge (`werteAus` schreibt in derselben).
+/// The groups of the table in their order (`valuesFrom` writes in the same one).
 constexpr std::string_view kGroups[] = {"Keys", "Reed", "Chamber", "Wind", "Ranks", "Bass ranks", "Case", "Tunable", "Output"};
 
 ParameterSpec spec(std::string_view name, std::string_view title, std::string_view group, ValueKind art, std::string_view unit = {},
@@ -53,7 +53,7 @@ ParameterSpec spec(std::string_view name, std::string_view title, std::string_vi
     return a;
 }
 
-/// Ein Wert des Spiels (oder eines Chors) in der Tafel: Angabe, Lesen, Setzen.
+/// A value of the performance (or of a rank) in the table: spec, reading, setting.
 template <typename S>
 struct Field
 {
@@ -92,7 +92,7 @@ Field<S> switchControl(std::string_view name, std::string_view title, std::strin
                    }};
 }
 
-/// Die Felder eines Chors (ein Eintrag der Listen `ranks` und `bassRanks`).
+/// The fields of a rank (an entry of the lists `ranks` and `bassRanks`).
 const std::vector<Field<Course>>& rankFields()
 {
     static const std::vector<Field<Course>> f = {
@@ -103,7 +103,7 @@ const std::vector<Field<Course>>& rankFields()
     return f;
 }
 
-/// Die Werte des Spiels ohne Kurve, ausser den Listen der Choere, in der Reihenfolge der Tafel.
+/// The values of the performance without a curve, except the lists of the ranks, in the order of the table.
 const std::vector<Field<ReedPerformance>>& fields()
 {
     static const std::vector<Field<ReedPerformance>> f = {
@@ -118,8 +118,8 @@ const std::vector<Field<ReedPerformance>>& fields()
     return f;
 }
 
-/// Eine Kurve je Taste des Spiels in der Tafel (34j-6): ueber die Tonhoehe der Zunge, logarithmisch; Belegkraft,
-/// Herkunft und Quellen traegt die Kurve der Vorlage.
+/// A curve per key of the performance in the table (34j-6): over the pitch of the reed, logarithmic; evidence level,
+/// origin and sources are carried by the curve of the preset.
 struct CurveField
 {
     std::string_view name, title, group, unit;
@@ -144,7 +144,7 @@ const std::vector<CurveField>& curveFields()
     return f;
 }
 
-/// Eine gestimmte Kurve des Spiels in der Tafel (IK2-11 a), in der Reihenfolge des Stimmers.
+/// A tuned curve of the performance in the table (IK2-11 a), in the order of the tuner.
 struct TunedField
 {
     std::string name, title, unit, origin;
@@ -214,11 +214,11 @@ Curve& curveIn(ReedPerformance& s, const TunedField& g)
 
 const Curve& curveIn(const ReedPerformance& s, const TunedField& g)
 {
-    return g.zu(const_cast<ReedPerformance&>(s));  // nur lesend
+    return g.zu(const_cast<ReedPerformance&>(s));  // read only
 }
 
-/// Belegkraft und Herkunft der Werte ohne Kurve (tafelweit, der Text nennt alle vier Instrumente); die Kurven tragen
-/// ihre eigene (`Vorgaben.cpp`).
+/// Evidence level and origin of the values without a curve (table-wide, the text names all four instruments); the
+/// curves carry their own (`Defaults.cpp`).
 void evidence(ParameterSpec& a)
 {
     const auto set = [&](EvidenceLevel b, std::string h) {
@@ -252,7 +252,7 @@ void evidence(ParameterSpec& a)
         set(EvidenceLevel::Open, "IC Vorgaben.cpp (open)");
 }
 
-/// QM1 a: die Quellen eines Werts ohne Kurve in einer Vorlage, sonst die eigene Vorgabe.
+/// QM1 a: the sources of a value without a curve in a preset, otherwise our own default.
 std::vector<std::string> sourcesIn(const Preset& v, std::string_view name)
 {
     for (const auto& [n, q] : v.sources)
@@ -281,7 +281,7 @@ ParameterTable buildTable(const Preset& templateValue)
     ParameterTable t;
     t.core = std::string(kCoreName);
     t.title = "Free reed";
-    t.algorithmVersion = 2;  // S191 (34j-6): Groessen je Taste als Kurven, ein Wind, f₀ am mittleren Druck
+    t.algorithmVersion = 2;  // S191 (34j-6): quantities per key as curves, one wind, f₀ at the mean pressure
     t.noteMin = kKeyRangeMin;
     t.noteMax = kKeyRangeMax;
     for (const std::string_view g : kGroups) t.groups.emplace_back(g);
@@ -369,7 +369,7 @@ std::vector<Course> ranksFrom(const Value& w)
     return v;
 }
 
-/// QM1 a: die Quellen der Werte ohne Kurve je Vorlage (die Kurven tragen ihre eigenen).
+/// QM1 a: the sources of the values without a curve per preset (the curves carry their own).
 SourcesPerValue sourcesOfReed(const ReedPerformance& s)
 {
     SourcesPerValue q;
@@ -438,7 +438,7 @@ const CoreType& coreType()
         t.info.computePath = ComputePath::Note;
         t.info.velocityLevelInName = true;
         t.info.lanes = {std::string(lane::kExpression), std::string(lane::kPitch), std::string(lane::kVibrato), std::string(kLaneBellows)};
-        t.info.continuousExcitation = true;  // 34j-7 (ZV3 a, SK4 a): die Expression ist der Wind, kein Pegel
+        t.info.continuousExcitation = true;  // 34j-7 (ZV3 a, SK4 a): the expression is the wind, not a level
         t.info.innerQuantities = {std::string(kInnerTip)};
         t.info.preparationExpensive = false;
         t.info.bodyOnLayer = false;
@@ -488,21 +488,23 @@ ReedStroke strokeFrom(const ReedPerformance& performance, const ToneJob& job)
 {
     ReedStroke a;
     a.rate = static_cast<int>(job.rate);
-    a.expression = 1.0;  // SK4 a: ohne Spur „wie die Note gespielt ist“
+    a.expression = 1.0;  // SK4 a: without a lane "as the note is played"
     if (job.notes.empty()) return a;
     const ChainNote& n = job.notes.front();
     a.note = n.note;
     a.holdS = static_cast<double>(n.end - n.start) / job.rate;
-    // ZV10 a: die Staerke der Stufe an der gespielten Taste, mal der Expression (SK4 a); bei Stufe 0 genau 1; unter der
-    // Dynamik der Taste Staerke 0 und der Rest als Pegel (BD3 a)
+    // ZV10 a: the strength of the velocity level at the played key, times the expression (SK4 a); at velocity level 0
+    // exactly 1; below the dynamics of the key strength 0 and the remainder as a level (BD3 a)
     const dynamics::AtLevel velocityLevel = levelAt(performance, n.note, job.velocityLevel);
     a.expression = velocityLevel.strength;
     a.level = velocityLevel.level;
-    // der Wert am Beginn der Note; laeuft die Spur (mehr als ein Punkt), liest der Kern sie ueber die Zeit (34j-7, ZV3 a)
+    // the value at the start of the note; if the lane runs (more than one point), the core reads it over time (34j-7,
+    // ZV3 a)
     const auto run = [](const Lane* s) { return s != nullptr && s->points.size() > 1; };
     if (const Lane* e = findLane(job, lane::kExpression))
     {
-        // XB1 a (S296): auf der Stufe in dB, unter der Dynamik der Taste der Rest als Pegel; ueberall 1 aendert kein Bit
+        // XB1 a (S296): on the velocity level in dB, below the dynamics of the key the remainder as a level; 1
+        // everywhere changes no bit
         if (std::any_of(e->points.begin(), e->points.end(), [](const LanePoint& p) { return p.value != 1.0; }))
         {
             Lane ea = *e;
@@ -530,7 +532,8 @@ ReedStroke strokeFrom(const ReedPerformance& performance, const ToneJob& job)
     if (const Lane* b = findLane(job, kLaneBellows); b != nullptr && !b->points.empty())
     {
         a.bellowsContour = *b;
-        // BW5 a (S271): eine Schalter-Spur gilt ab ihrem ersten Punkt; davor die Richtung ohne Spur (0), dort der Sprung
+        // BW5 a (S271): a switch lane applies from its first point on; before it the direction without a lane (0),
+        // there the jump
         if (const Frames first = b->points.front().frame; first > n.start)
             a.bellowsContour.points.insert(a.bellowsContour.points.begin(), {LanePoint{n.start, 0.0}, LanePoint{first, 0.0}});
     }
@@ -542,7 +545,7 @@ ReedCore::ReedCore(ReedPerformance performance) : m_performance(std::move(perfor
 Frames ReedCore::tail(const ToneJob& job, Frames maximum) const
 {
     if (job.notes.empty()) return std::min<Frames>(maximum, 1);
-    // ZV11 a: der gestimmte Ausklang der gespielten Taste (bei `windMin` gemessen, dort klingt sie am laengsten)
+    // ZV11 a: the tuned release tail of the played key (measured at `windMin`, where it rings longest)
     const auto f = static_cast<Frames>(std::ceil(tailAt(m_performance, job.notes.front().note) * job.rate));
     return std::clamp<Frames>(f, 1, std::max<Frames>(1, maximum));
 }
@@ -560,4 +563,4 @@ void ReedCore::compute(const ToneJob& job, std::vector<float>& tone, InnerQuanti
     if (measure) innerQuantities->result.push_back(InnerQuantity{std::string(kInnerTip), "1/L", {m.amplitudeRel}});
 }
 
-}  // namespace lumi::kern::zunge
+}  // namespace lumi::core_models::reed

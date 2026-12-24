@@ -2,8 +2,8 @@
 # Source.cmake for projects/libs/InstrumentModels/src/blech/
 # CMake Architecture V2 - LumiViz
 # ==============================================================================
-# Der Kern `lipReed` (Klasse 7, Lippe und Rohr; Stufe 34m): Ton aus IC,
-# die drei Vorgaben, Adapter mit Tafel. Namensraum lumi::kern::blech.
+# The core `lipReed` (family 7, lip and tube; stage 34m): tone from IC,
+# the three defaults, adapter with table. Namespace lumi::core::brass.
 # ==============================================================================
 
 dbg(DBG_OFTEN

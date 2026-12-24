@@ -1,7 +1,8 @@
 /**
- * @file Stab.cpp
- * @brief InstrumentModels, Klasse 4: der Ton eines Stabspiels (Herleitung und Herkunft im Kopf von `Stab.hpp`;
- *        uebernommen aus IC `rechnung/klassen/04_platte_stab/Stab.cpp`, `bb7e6d6`, die Rechnung wortgleich)
+ * @file ToneBar.cpp
+ * @brief InstrumentModels, family 4: the tone of a mallet percussion instrument (derivation and origin in the header of
+ *        `ToneBar.hpp`; taken over from IC `rechnung/klassen/04_platte_stab/ToneBar.cpp`, `bb7e6d6`, the calculation
+ *        verbatim)
  */
 #include "InstrumentModels/tonebar/ToneBar.hpp"
 
@@ -20,13 +21,13 @@ namespace
 {
 
 constexpr double kPi = std::numbers::pi;
-/// Am Ende blendet der Ton so lange aus (wie der Fluegel).
+/// At its end the tone fades out for this long (like the grand piano).
 constexpr double kFadeOutS = 0.005;
-/// Hoechstens so viele Torsionsmoden.
+/// At most this many torsional modes.
 constexpr int kTorsionMax = 6;
 
-/// Die Formen des gleichfoermigen Balkens (frei–frei oder eingespannt–frei), einmal gerechnet, je Knoten auf die
-/// modale Masse 1 (Gesamtmasse 1 kg) normiert.
+/// The shapes of the uniform beam (free–free or clamped–free), computed once, normalized per node to the
+/// modal mass 1 (total mass 1 kg).
 struct Shapes
 {
     Beam beam;
@@ -65,13 +66,13 @@ double logw(const Curve& k, int n)
     return valueAtNote(k, n, Scale::Logarithmic);
 }
 
-/// Die Oeffnung der Klappe beim Winkel θ: zwei Perioden je Umdrehung, Restoeffnung r.
+/// The opening of the flap at angle θ: two periods per revolution, residual opening r.
 double opening(double theta, double r)
 {
     return r + (1.0 - r) * 0.5 * (1.0 + std::cos(2.0 * theta));
 }
 
-/// Die Drehzahl des Motors zur Zeit t (U/s): die Spur mit Hoch- und Auslauf (linear in `hochlauf`).
+/// The speed of the motor at time t (rev/s): the lane with run-up and run-down (linear in `runUp`).
 class Motor
 {
 public:
@@ -82,7 +83,8 @@ public:
 
     [[nodiscard]] double rotationSpeed(double t) const
     {
-        // vor der ersten Stelle steht der Motor; an jeder Stelle laeuft er linear vom Wert, den er hatte, zum neuen
+        // before the first position the motor stands still; at each position it runs linearly from the value it had to
+        // the new one
         double value = 0.0;
         double ab = -1e9;
         double from = 0.0;
@@ -137,7 +139,7 @@ ToneBarModes toneBarModes(const ToneBarPerformance& s, const ToneBarStroke& a)
             r = r2;
         else if (k >= 2)
         {
-            // ueber der dritten Mode der Abstand des gleichfoermigen Balkens (offen.md)
+            // above the third mode the distance of the uniform beam (offen.md)
             r = r3 * f.modes[static_cast<std::size_t>(k)].hz / f.modes[2].hz;
         }
         const double hz = f1 * r;
@@ -151,10 +153,10 @@ ToneBarModes toneBarModes(const ToneBarPerformance& s, const ToneBarStroke& a)
         m.radiation = std::pow(static_cast<double>(k + 1), gExp);
         result.toneBar.push_back(m);
     }
-    // Torsion: nur ausserhalb der Laengsachse angeregt
+    // Torsion: excited only off the longitudinal axis
     const double offset = lin(s.transverseOffset, n);
     const double rt = lin(s.torsionRatio, n);
-    // ohne Versatz bekommt die Torsion nichts — dann wird sie nicht gerechnet (die Wirkung ist exakt null)
+    // without an offset the torsion gets nothing — then it is not computed (the effect is exactly zero)
     if (rt > 0.0 && offset != 0.0)
         for (int k = 1; k <= kTorsionMax; ++k)
         {
@@ -184,7 +186,7 @@ ToneBarModes toneBarModes(const ToneBarPerformance& s, const ToneBarStroke& a)
             p.hz = hz;
             p.t60S = kLn1000 / (xiP * 2.0 * kPi * hz);
             p.radiation = gP;
-            // die naechste Biegemode im Fenster
+            // the nearest bending mode in the window
             int best = -1;
             double distance = kPairWindow;
             for (std::size_t i = 0; i < result.toneBar.size(); ++i)
@@ -220,7 +222,7 @@ std::int64_t toneBarTail(const ToneBarPerformance& s, const ToneBarStroke& a, st
         double sig = sigmaFromT60(sm.t60S);
         if (sm.partner >= 0)
         {
-            // gekoppelt: der langsamere der beiden Eigenwerte des Paars
+            // coupled: the slower of the two eigenvalues of the pair
             const PartnerMode& p = m.partner[static_cast<std::size_t>(sm.partner)];
             const Complex ls(-sig, 0.0), lp(-sigmaFromT60(p.t60S), 0.0);
             const Complex d = std::sqrt(0.25 * (ls - lp) * (ls - lp) - p.coupling * p.coupling);
@@ -241,7 +243,7 @@ void computeToneBarTone(const ToneBarPerformance& s, const ToneBarStroke& a, std
     const double dt = 1.0 / fs;
     const ToneBarModes sm = toneBarModes(s, a);
     const double mass = logw(s.massKg, note);
-    // Steg (KA1 a): dieselbe Summe der Beschleunigungen, am Ende mal der Masse — die Kraft an der Einspannung
+    // Bridge (KA1 a): the same sum of the accelerations, at the end times the mass — the force at the clamping
     const bool acoustic = s.pickupPoint == PickupPoint::Acoustic || s.pickupPoint == PickupPoint::Bridge;
 
     std::vector<Mode> modes;
@@ -257,7 +259,7 @@ void computeToneBarTone(const ToneBarPerformance& s, const ToneBarStroke& a, std
     const bool bowed = s.bow && a.bowed;
     if (bowed)
     {
-        // gestrichen: kein Anschlag — der Bogen wirkt im freien Lauf unten
+        // bowed: no strike — the bow acts in the free run below
     }
     else if (s.excitation == Excitation::Impulse)
     {
@@ -265,8 +267,8 @@ void computeToneBarTone(const ToneBarPerformance& s, const ToneBarStroke& a, std
         std::vector<double> impulse;
         const ImpulseMeasurement st = applyImpulse(bank, s.mallet, tempo, impulse, s.oversampling);
         n = std::min<std::int64_t>(frames, st.frames);
-        // waehrend des Kontakts nur die Ausgabe der Stabmoden (die Partner sind in 1 ms kaum beteiligt: κ·t ≪ 1);
-        // beim Tonabnehmer ist sie die Auslenkung am Abnehmer
+        // during the contact only the output of the bar modes (the partners are hardly involved within 1 ms: κ·t ≪ 1);
+        // with a pickup it is the displacement at the pickup
         for (std::int64_t i = 0; i < n; ++i) sum[static_cast<std::size_t>(i)] = impulse[static_cast<std::size_t>(i)];
         if (measurement != nullptr)
         {
@@ -277,10 +279,11 @@ void computeToneBarTone(const ToneBarPerformance& s, const ToneBarStroke& a, std
     }
     else
     {
-        // Zupfen (KA1 a, S183): die Zunge statisch mit der Kraft F = `zupfKraftN` bei Stufe 0 an der Stelle ausgelenkt, dann
-        // frei: q_n(0) = F·φ_n/(m·ω_n²), q̇_n(0) = 0 → z = i·q(0) (Im(i·q·e^(λt)) = q·e^(−σt)·cos ωt). Der Weg δ = F/k folgt
-        // aus der Steife der Zunge (bis S182 war δ = 1 mm an jeder Zunge fest — dann wuchs der Ausgang mit ω², 37 LU ueber
-        // drei Oktaven; die Kraft am Steg ist bei fester Kraft ueber den Umfang eben)
+        // Plucking (KA1 a, S183): the tongue statically displaced at the position by the force F = `pluckForceN` at
+        // velocity level 0, then free: q_n(0) = F·φ_n/(m·ω_n²), q̇_n(0) = 0 → z = i·q(0) (Im(i·q·e^(λt)) =
+        // q·e^(−σt)·cos ωt). The travel δ = F/k follows from the stiffness of the tongue (until S182 δ = 1 mm was fixed
+        // on every tongue — the output then grew with ω², 37 LU over three octaves; with a fixed force the force at the
+        // bridge is even over the key range)
         const double force = s.pluckForceN * std::pow(10.0, std::clamp(a.velocityLevel, -40, 0) / 20.0);
         double delta = 0.0;
         for (Mode& m : bank.modes())
@@ -296,7 +299,7 @@ void computeToneBarTone(const ToneBarPerformance& s, const ToneBarStroke& a, std
         }
     }
 
-    // --- frei: Takt fuer Takt (Partner, Motor, Daempfer, Tonabnehmer) ---
+    // --- free: tick by tick (partner, motor, damper, pickup) ---
     const Motor motor(a.motor, s.runUpS);
     const bool withMotor = s.motor && !a.motor.empty();
     double theta = a.motorPhaseStart;
@@ -311,7 +314,7 @@ void computeToneBarTone(const ToneBarPerformance& s, const ToneBarStroke& a, std
         pol[i] = std::exp(bm[i].lambda * dt);
         polD[i] = std::exp(Complex(std::min(bm[i].lambda.real(), -sigmaD), bm[i].lambda.imag()) * dt);
     }
-    // feste Paare ohne Motor: die Matrix einmal (mit und ohne Daempfer)
+    // fixed pairs without a motor: the matrix once (with and without damper)
     std::vector<std::array<Complex, 4>> pair(bm.size()), pairD(bm.size());
     for (std::size_t i = 0; i < bm.size(); ++i)
     {
@@ -326,8 +329,8 @@ void computeToneBarTone(const ToneBarPerformance& s, const ToneBarStroke& a, std
     const auto pickup = [&](double y) {
         if (s.pickupPoint == PickupPoint::Magnetic) return 1.0 / std::sqrt((y - y0) * (y - y0) + d * d);
         if (s.pickupPoint == PickupPoint::Electrostatic) return 1.0 / (d - std::min(y, 0.9 * d));
-        // Schlitz (WU1 a): die Kapazitaet zwischen Zungen- und Schlitzkante als Glocke ueber der Plattenebene, Breite T = d,
-        // Arbeitspunkt y0 — ohne Grenze: ein grosser Weg laeuft aus der Glocke heraus (Saettigung), er klemmt nicht
+        // Slot (WU1 a): the capacitance between the edges of reed and slot as a bell over the plate plane, width T = d,
+        // working point y0 — without a limit: a large travel runs out of the bell (saturation), it does not clip
         if (s.pickupPoint == PickupPoint::Slot) return 1.0 / (1.0 + ((y - y0) / d) * ((y - y0) / d));
         return 0.0;
     };
@@ -340,7 +343,7 @@ void computeToneBarTone(const ToneBarPerformance& s, const ToneBarStroke& a, std
             sum[static_cast<std::size_t>(i)] = (phi - previous) * fs;
             previous = phi;
         }
-    // die Paare der quadratischen Kopplung (f_j ≈ 2·f_i, auf 3 %)
+    // the pairs of the quadratic coupling (f_j ≈ 2·f_i, within 3 %)
     struct Square
     {
         std::size_t i, j;
@@ -353,9 +356,9 @@ void computeToneBarTone(const ToneBarPerformance& s, const ToneBarStroke& a, std
                 if (!sm.toneBar[i].torsion && !sm.toneBar[j].torsion && std::abs(sm.toneBar[j].hz / sm.toneBar[i].hz - 2.0) < 0.06)
                     squares.push_back({i, j, s.quadraticCoupling * mass * std::pow(2.0 * kPi * sm.toneBar[j].hz, 2.0) / 1e-3});
     std::vector<double> modalForce(bm.size(), 0.0);
-    // --- Bogen: die Formen am Bogenpunkt (Ende, auf der Achse — die Torsion bleibt still), v_B und F_B aus dem Weg ---
+    // --- bow: the shapes at the bow point (end, on the axis — the torsion stays silent), v_B and F_B from the path ---
     std::vector<double> phiB(bm.size(), 0.0);
-    double passThrough = 0.0;  // Δv am Bogenpunkt je N Kraft im Takt: Δt·Σφ²/m
+    double passThrough = 0.0;  // Δv at the bow point per N of force in the tick: Δt·Σφ²/m
     double vb = 0.0, fbFull = 0.0;
     const auto hold = static_cast<std::int64_t>(std::llround(std::max(0.0, a.holdS) * fs));
     const double bowAttack = std::max(1e-3, s.bowAttackS);
@@ -381,7 +384,7 @@ void computeToneBarTone(const ToneBarPerformance& s, const ToneBarStroke& a, std
             fbFull = a.bowForceN;
         else
         {
-            // die Mitten der Fenster bei pp, mf, ff (fehlt eins, das naechste), stueckweise geometrisch
+            // the centers of the windows at pp, mf, ff (if one is missing, the nearest), piecewise geometric
             std::array<double, 3> center = {0.0, 0.0, 0.0};
             for (std::size_t k = 0; k < 3; ++k)
                 if (!s.bowForceLow[k].points.empty() && !s.bowForceHigh[k].points.empty())
@@ -454,7 +457,7 @@ void computeToneBarTone(const ToneBarPerformance& s, const ToneBarStroke& a, std
             const PartnerMode& pm = sm.partner[static_cast<std::size_t>(p)];
             if (acoustic)
             {
-                // der Partner strahlt mit seiner Beschleunigung; Gewicht gegen den Stab
+                // the partner radiates with its acceleration; weight relative to the bar
                 const Complex lp = lambdaP[static_cast<std::size_t>(p)];
                 out += (pm.radiation * w * lp * lp * zp).imag();
             }
@@ -470,7 +473,7 @@ void computeToneBarTone(const ToneBarPerformance& s, const ToneBarStroke& a, std
             m.state = e[0] * zs + e[1] * zp;
             zp = e[2] * zs + e[3] * zp;
         }
-        // nicht gekoppelte Partnermoden klingen mit (vom Stab nicht angeregt, bleiben null)
+        // uncoupled partner modes sound along (not excited by the bar, they stay zero)
         if (!acoustic)
         {
             if (measurement != nullptr) measurement->displacementPeakM = std::max(measurement->displacementPeakM, std::abs(y));
@@ -480,8 +483,8 @@ void computeToneBarTone(const ToneBarPerformance& s, const ToneBarStroke& a, std
         }
         sum[static_cast<std::size_t>(i)] += out;
     }
-    // Steg (KA1 a): die Kraft an der Einspannung — die Formen sind auf die modale Masse m normiert, die Summe der
-    // Beschleunigungen mal m ist die Traegheitskraft, die das Brett treibt
+    // Bridge (KA1 a): the force at the clamping — the shapes are normalized to the modal mass m, the sum of the
+    // accelerations times m is the inertial force that drives the board
     if (s.pickupPoint == PickupPoint::Bridge)
         for (double& x : sum) x *= mass;
     if (bowed && measurement != nullptr)
@@ -489,7 +492,7 @@ void computeToneBarTone(const ToneBarPerformance& s, const ToneBarStroke& a, std
         measurement->stickShare = measureCount > 0 ? static_cast<double>(stickCount) / static_cast<double>(measureCount) : 0.0;
         const auto holdF = static_cast<std::size_t>(std::min<std::int64_t>(frames, hold));
         const auto ab = static_cast<std::size_t>(0.5 * a.holdS * fs);
-        // der gehaltene Teil fuer die Tonhoehe — gemessen wird im Stimmer (IK2-2 a; IC mass hier mit YIN)
+        // the sustained part for the pitch — measuring happens in the tuner (IK2-2 a; IC measured here with YIN)
         if (holdF > ab + 4800)
             measurement->held.assign(sum.begin() + static_cast<std::ptrdiff_t>(ab), sum.begin() + static_cast<std::ptrdiff_t>(holdF));
     }
@@ -503,4 +506,4 @@ void computeToneBarTone(const ToneBarPerformance& s, const ToneBarStroke& a, std
     }
 }
 
-}  // namespace lumi::kern::stab
+}  // namespace lumi::core_models::tonebar

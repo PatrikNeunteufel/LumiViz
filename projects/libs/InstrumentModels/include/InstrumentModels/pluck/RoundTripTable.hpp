@@ -1,28 +1,28 @@
 /**
- * @file UmlaufTafel.hpp
- * @brief InstrumentModels, Kern `pluckedString` Rechenfassung 2: die Tafel des Umlauf-Filters als Liste der Parametertafel
- *        (Instrumente_IC_Konzept.md ZK1 a — ein gestimmter Wert; UL3 a, UL3-1 a; Teilplan 34k-7d-3)
+ * @file RoundTripTable.hpp
+ * @brief InstrumentModels, core `pluckedString` algorithm version 2: the table of the round-trip filter as a list of the
+ *        parameter table (Instrumente_IC_Konzept.md ZK1 a — a tuned value; UL3 a, UL3-1 a; partial plan 34k-7d-3)
  *
- * Der Stimmer (`InstrumentMeasure/ZupfStimmen`) entwirft die Tafel aus den Saiten, `InstrumentTuneTool` schreibt sie in
- * die `.lvinst`, der Kern liest sie. Eine Liste, ein Eintrag je Stelle des Entwurfs:
+ * The tuner (`InstrumentMeasure/ZupfStimmen`) designs the table from the strings, `InstrumentTuneTool` writes it to
+ * the `.lvinst`, the core reads it. One list, one entry per position of the design:
  *
- * - **je Taste** (Harfe, Cembalo; `taste` ≥ 0): die Kette als Biquads (r, θ), der Verlust (eine Stelle, b und a) und die
- *   Ordnung des Thiran-Glieds (5, 3 oder 1 — die erste, die UL2 a hielt).
- * - **je Saite und Pedal** (Harfe, PD4 a; dazu `saitenTaste` ≥ 0): die Saite einer weissen Taste in einer Stellung, die nicht
- *   die Saite der Taste ist — C♭ ist `taste` 59, `saitenTaste` 60 (das Pedal ist `taste` − `saitenTaste`). Ein Eintrag ohne
- *   `saitenTaste` ist die Saite der Taste (KQ22 a: die weisse Taste in ♮, die schwarze die Saite darunter in ♯).
- * - **je Saite** (Gitarre, Laute, Oud; `chor` ≥ 0, `saite` im Chor): je Biquad die Legendre-Reihen von logit(r / 0,99) und
- *   logit(θ / π), der Verlust an den Buenden und auf halbem Weg (Lage und b, a). Thiran 5.
+ * - **per key** (harp, harpsichord; `key` ≥ 0): the chain as biquads (r, θ), the loss (one position, b and a) and the
+ *   order of the Thiran term (5, 3 or 1 — the first one that met UL2 a).
+ * - **per string and pedal** (harp, PD4 a; additionally `stringKey` ≥ 0): the string of a white key in a position that
+ *   is not the string of the key — C♭ is `key` 59, `stringKey` 60 (the pedal is `key` − `stringKey`). An entry without
+ *   `stringKey` is the string of the key (KQ22 a: the white key in ♮, the black one the string below it in ♯).
+ * - **per string** (guitar, lute, oud; `course` ≥ 0, `string` within the course): per biquad the Legendre series of
+ *   logit(r / 0.99) and logit(θ / π), the loss at the frets and halfway between them (placement and b, a). Thiran 5.
  *
- * Jeder Eintrag traegt den Takt, fuer den er entworfen ist (`rate`, SU1 a: `Umlauffilter::rate` bzw. `Saitentafel::rate`;
- * immer geschrieben, ohne das Feld 48 000 — so entstanden die Tafeln bis S225); der Kern nimmt nur Eintraege seines Takts
- * (`kSchleifenRate`).
+ * Each entry carries the rate it was designed for (`rate`, SU1 a: `RoundTripFilter::rate` or `StringTable::rate`;
+ * always written, without the field 48 000 — that is how the tables up to S225 were made); the core only takes entries
+ * of its own rate (`kLoopRate`).
  *
- * N und D des Glieds stehen nicht darin: der Kern stimmt sie zur Laufzeit am Grundton (`umlauf::stimmeAmGrundton`,
- * Bit fuer Bit wie der Entwurf). Buende und Mensur kommen aus dem Saitensatz, nicht aus der Tafel. Zahlenfolgen stehen als
- * Listen von Eintraegen mit dem Feld `value`.
+ * N and D of the term are not included: the core tunes them to the fundamental at runtime (`roundTrip::tuneAtFundamental`,
+ * bit for bit like the design). Frets and scale length come from the string set, not from the table. Number sequences are
+ * stored as lists of entries with the field `value`.
  *
- * Reines C++ ohne Qt.
+ * Pure C++ without Qt.
  */
 #pragma once
 
@@ -35,37 +35,37 @@
 namespace lumi::core_models::pluck
 {
 
-/// Der Name des gestimmten Werts in der Tafel des Kerns.
+/// The name of the tuned value in the table of the core.
 inline constexpr std::string_view kRoundTripTable = "loopFilterTable";
 
-/// Dieselbe Tafel fuer die Saiten des 4' am Cembalo (S304), je Taste; leer an Instrumenten ohne Register. Ein eigener gestimmter
-/// Wert: sie haengt nur an den Kurven des 4', die Tafel der uebrigen Saiten bleibt gueltig.
+/// The same table for the strings of the 4' on the harpsichord (S304), per key; empty on instruments without registers.
+/// A tuned value of its own: it depends only on the curves of the 4', the table of the other strings stays valid.
 inline constexpr std::string_view kFourFootTable = "fourFootFilterTable";
 
-/// Ein Eintrag der Tafel.
+/// An entry of the table.
 struct RoundTripEntry
 {
-    int key = -1;  ///< je Taste: die Taste; sonst −1
-    int stringKey = -1;  ///< Harfe: die weisse Taste der Saite, wenn es nicht die Saite der Taste ist (PD4 a); sonst −1
-    int course = -1;   ///< je Saite: der Chor (Saite des Satzes, wie die App sie zaehlt); sonst −1
-    int string = 0;   ///< je Saite: die Saite im Chor (Laute: 1 die Oktavsaite)
-    /// je Taste: Takt, Kette, Verlust und Ordnung des Glieds; N und D bleiben 0 / 4,5 (der Kern stimmt sie)
+    int key = -1;  ///< per key: the key; otherwise −1
+    int stringKey = -1;  ///< harp: the white key of the string if it is not the string of the key (PD4 a); otherwise −1
+    int course = -1;   ///< per string: the course (string of the set, as the app counts it); otherwise −1
+    int string = 0;   ///< per string: the string within the course (lute: 1 is the octave string)
+    /// per key: rate, chain, loss and order of the term; N and D stay 0 / 4.5 (the core tunes them)
     roundtrip::RoundTripFilter filter;
-    /// je Saite: Takt, Grad, Reihen und Verlust; Buende und Mensur bleiben 0 (der Kern setzt sie aus dem Saitensatz)
+    /// per string: rate, degree, series and loss; frets and scale length stay 0 (the core sets them from the string set)
 
-    /// Der Takt des Eintrags (je Taste der des Filters, je Saite der der Tafel).
+    /// The rate of the entry (per key that of the filter, per string that of the table).
     [[nodiscard]] double rate() const { return key >= 0 ? filter.rate : table.rate; }
     roundtrip::StringTable table;
 
     [[nodiscard]] bool operator==(const RoundTripEntry&) const = default;
 };
 
-/// Die Angabe der Liste (ohne `gestimmt`, das setzt die Tafel des Kerns).
+/// The spec of the list (without `tuned`, which the table of the core sets).
 [[nodiscard]] ParameterSpec roundTripTableSpec();
 
-/// Die Eintraege als Liste der Parametertafel und zurueck (verlustfrei). Die Liste steht immer nach Taste, Saitentaste,
-/// Chor, Saite geordnet (S244) — der Kern sucht je Eintrag, die Ordnung macht die geschriebene Tafel eindeutig.
+/// The entries as a list of the parameter table and back (lossless). The list is always ordered by key, string key,
+/// course, string (S244) — the core searches per entry, the order makes the written table unique.
 [[nodiscard]] List roundTripTableList(const std::vector<RoundTripEntry>& entries);
 [[nodiscard]] std::vector<RoundTripEntry> roundTripTableEntries(const List& list);
 
-}  // namespace lumi::kern::zupf
+}  // namespace lumi::core_models::pluck

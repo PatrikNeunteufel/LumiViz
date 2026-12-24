@@ -1,17 +1,17 @@
 /**
- * @file Abbruch.hpp
- * @brief InstrumentMeasure: eine lange Rechnung anhalten — das Signal des Aufrufers in jeder Aufgabe (Stufe 31g)
+ * @file Cancellation.hpp
+ * @brief InstrumentMeasure: stopping a long calculation — the caller's signal in every task (stage 31g)
  *
- * Ein Stimmer rechnet Sekunden (Stab) bis ueber eine Stunde (Umlauf-Filter der gezupften Saite). Wer ihn auf einem eigenen
- * Faden laufen laesst, muss ihn anhalten koennen: ein Fenster wartet beim Schliessen auf seinen Faden
- * (`Bootstrap_Integration.md` §6). Der Aufrufer oeffnet einen `AbbruchBereich` mit seinem Signal; bis er endet, gilt es auf
- * diesem Thread und — ueber `parallelAbbrechbar` — in jeder Aufgabe des Pools, auch in verschachtelten. Die Rechnung ruft an
- * ihren Schritten `pruefeAbbruch()`; steht das Signal, wirft es `Abgebrochen` bis zum Aufrufer.
+ * A tuner computes for seconds (tone bar) up to more than an hour (round-trip filter of the plucked string). Whoever
+ * runs it on a thread of its own must be able to stop it: on closing, a window waits for its thread
+ * (`Bootstrap_Integration.md` §6). The caller opens a `CancelScope` with its signal; until the scope ends, the signal
+ * applies on this thread and — through `parallelCancellable` — in every task of the pool, nested ones included. The
+ * calculation calls `checkCancel()` at its steps; if the signal is set, it throws `Cancelled` up to the caller.
  *
- * Ohne Bereich (oder ohne Signal) aendert nichts davon etwas: `pruefeAbbruch` liest einen Zeiger, `parallelAbbrechbar` ist
- * `kern::parallelJe`.
+ * Without a scope (or without a signal) none of this changes anything: `checkCancel` reads one pointer,
+ * `parallelCancellable` is `core::parallelJe`.
  *
- * Reines C++ ohne Qt.
+ * Pure C++ without Qt.
  */
 #pragma once
 
@@ -22,13 +22,13 @@
 namespace lumi::measure
 {
 
-/// Geworfen von `pruefeAbbruch`. Mit Absicht **keine** `std::exception`: der Entwurf des Umlauf-Filters faengt diese je
-/// Start ab (ein Start, der nicht auswertbar ist, zaehlt nicht) und liefe sonst nach dem Abbruch weiter.
+/// Thrown by `checkCancel`. Deliberately **not** a `std::exception`: the design of the round-trip filter catches those per
+/// start (a start that cannot be evaluated does not count) and would otherwise carry on after the cancellation.
 struct Cancelled
 {
 };
 
-/// Solange er lebt, gilt `signal` auf diesem Thread (nullptr = keines); danach das vorige.
+/// While it lives, `signal` applies on this thread (nullptr = none); afterwards the previous one.
 class CancelScope
 {
 public:
@@ -41,14 +41,14 @@ private:
     const std::atomic<bool>* m_before;
 };
 
-/// Das Signal dieses Threads, nullptr = keines.
+/// The signal of this thread, nullptr = none.
 [[nodiscard]] const std::atomic<bool>* cancelSignal();
 
-/// Steht das Signal dieses Threads, `Abgebrochen` werfen.
+/// Throw `Cancelled` if the signal of this thread is set.
 void checkCancel();
 
-/// Wie `kern::parallelJe`, das Signal des rufenden Threads gilt in jeder Aufgabe; steht es, beginnt keine weitere, und
-/// `Abgebrochen` kommt nach dem Ende aller Threads beim Aufrufer an.
+/// Like `core::parallelJe`, but the calling thread's signal applies in every task; once it is set, no further task
+/// starts and `Cancelled` reaches the caller after all threads have ended.
 void parallelCancellable(std::size_t count, const std::function<void(std::size_t)>& task, unsigned threads = 0);
 
-}  // namespace lumi::messung
+}  // namespace lumi::measure

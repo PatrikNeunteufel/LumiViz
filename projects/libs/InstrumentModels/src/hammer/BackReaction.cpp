@@ -1,6 +1,6 @@
 /**
- * @file Rueckwirkung.cpp
- * @brief InstrumentModels, Kern `hammerString`: der Boden bremst die Saite (31i-8, LT2 a)
+ * @file BackReaction.cpp
+ * @brief InstrumentModels, core `hammerString`: the soundboard brakes the string (31i-8, LT2 a)
  */
 #include "InstrumentModels/hammer/BackReaction.hpp"
 
@@ -16,12 +16,12 @@ namespace lumi::core_models::hammer
 namespace
 {
 
-/// Nur bis zu diesem Anteil der hoechsten Mode: darueber fehlen dem Realteil die Moden oberhalb.
+/// Only up to this share of the highest mode: above it the real part lacks the modes further up.
 constexpr double kUpToShare = 0.9;
 
 double keyHz(int key) { return 440.0 * std::exp2((key - 69) / 12.0); }
 
-/// Je Mode der Beitrag zu Re Y ohne den Formwert: ω·ηω_nω / ((ω_n² − ω²)² + (ηω_nω)²).
+/// Per mode the contribution to Re Y without the shape value: ω·ηω_nω / ((ω_n² − ω²)² + (ηω_nω)²).
 void contributions(const Bridge& bridge, double hz, std::vector<double>& out)
 {
     const double w = 2.0 * std::numbers::pi * hz;
@@ -114,4 +114,4 @@ std::vector<double> backReaction(const HammerString& stringIndex, int key, const
     return out;
 }
 
-}  // namespace lumi::kern::hammer
+}  // namespace lumi::core_models::hammer

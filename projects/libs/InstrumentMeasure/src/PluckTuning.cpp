@@ -1,6 +1,6 @@
 /**
- * @file ZupfStimmen.cpp
- * @brief Stimmen am Kern `pluckedString` (Herleitung im Kopf von `ZupfStimmen.hpp`)
+ * @file PluckTuning.cpp
+ * @brief Tuning at the `pluckedString` core (derivation in the header of `PluckTuning.hpp`)
  */
 #include "InstrumentMeasure/PluckTuning.hpp"
 
@@ -32,14 +32,14 @@ Tuner pluckTuner()
                                for (RoundTripEntry& u : designRoundTripPedals(s, s.noteMin, s.noteMax).entries) e.entries.push_back(std::move(u));
                            out.emplace_back(std::string(kRoundTripTable), roundTripTableList(e.entries));
                        }
-                       if (asked(kFourFootTable))  // S304 (RG1 a): die Saiten des 4', leer ohne Register
+                       if (asked(kFourFootTable))  // S304 (RG1 a): the strings of the 4', empty without the register
                            out.emplace_back(std::string(kFourFootTable),
                                             roundTripTableList(designRoundTripPerKey(s.noteMin, s.noteMax, [&](int t) { return fourFootFrom(s, t); }).entries));
                        return out;
                    }};
 }
 
-// ---------------------------------------------------------------- Rechenfassung 2 (34k-7d-3, ZK1 a)
+// ---------------------------------------------------------------- Algorithm version 2 (34k-7d-3, ZK1 a)
 
 namespace
 {
@@ -48,7 +48,7 @@ double secondsSince(std::chrono::steady_clock::time_point t0)
     return std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
 }
 
-/// Entwirft eine Saite und haengt den Eintrag an.
+/// Designs a string and appends the entry.
 void designString(RoundTripTableDesign& e, const std::string& name, const core_models::pluck::KeyString& s, int key, int stringKey)
 {
     checkCancel();
@@ -61,7 +61,7 @@ void designString(RoundTripTableDesign& e, const std::string& name, const core_m
     core_models::pluck::RoundTripEntry u;
     u.key = key;
     u.stringKey = stringKey;
-    u.filter.rate = t->filter.rate;  // SU1 a: der Takt des Entwurfs
+    u.filter.rate = t->filter.rate;  // SU1 a: the sample rate of the design
     u.filter.termOrder = t->filter.termOrder;
     u.filter.chain = t->filter.chain;
     u.filter.loss = t->filter.loss;
@@ -108,7 +108,7 @@ RoundTripTableDesign designRoundTripPerString(const core_models::pluck::StringSe
         {
             const core_models::pluck::CourseString& z = set.courses[c].strings[j];
             const core_models::pluck::CourseString& first = set.courses[c].strings.front();
-            if (j > 0 && z.octave == first.octave && z.values == first.values) continue;  // im Einklang: die Tafel der ersten
+            if (j > 0 && z.octave == first.octave && z.values == first.values) continue;  // in unison: the table of the first
             checkCancel();
             const std::string name = "Chor " + std::to_string(c + 1) + "." + std::to_string(j + 1);
             const std::optional<roundtrip::TableString> t = roundtrip::designPerString(z.values, set.scaleLength, set.frets);
@@ -121,7 +121,7 @@ RoundTripTableDesign designRoundTripPerString(const core_models::pluck::StringSe
             u.course = static_cast<int>(c);
             u.string = static_cast<int>(j);
             u.table = static_cast<const core_models::roundtrip::StringTable&>(*t);
-            u.table.frets = 0;  // kommen aus dem Saitensatz
+            u.table.frets = 0;  // come from the string set
             u.table.scaleLength = 0.0;
             e.entries.push_back(std::move(u));
             e.ratings.emplace_back(name + " Buende", t->fretsRating);
@@ -133,4 +133,4 @@ RoundTripTableDesign designRoundTripPerString(const core_models::pluck::StringSe
     return e;
 }
 
-}  // namespace lumi::messung
+}  // namespace lumi::measure

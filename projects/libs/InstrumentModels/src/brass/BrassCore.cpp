@@ -1,7 +1,7 @@
 /**
- * @file BlechKern.cpp
- * @brief InstrumentModels, Kern `lipReed`: Tafel, Werte ↔ Spiel, Adapter, Vorlagen (Rechenfassung 4, 34m-10g-3; Herleitung im
- *        Kopf von `BlechKern.hpp` und `Blech.hpp`)
+ * @file BrassCore.cpp
+ * @brief InstrumentModels, core `lipReed`: table, values ↔ performance, adapter, presets (algorithm version 4, 34m-10g-3;
+ *        derivation in the header of `BrassCore.hpp` and `Brass.hpp`)
  */
 #include "InstrumentModels/brass/BrassCore.hpp"
 
@@ -30,36 +30,38 @@ constexpr std::string_view kValves = "valves";
 constexpr std::string_view kSections = "boreSections";
 constexpr std::string_view kMutes = "mutes";
 constexpr std::string_view kLosses = "boreLosses";
-/// 34m-10f-1: das Flussgesetz (Liste von `FlussPunkt`)
+/// 34m-10f-1: the flow law (list of `FlowPoint`)
 constexpr std::string_view kFlow = "airFlow";
-/// 34m-10f-3 (FS1 a): die gespielte Dynamik je Taste (Liste von `DynamikPunkt`)
+/// 34m-10f-3 (FS1 a): the played dynamics per key (list of `DynamicsPoint`)
 constexpr std::string_view kDynamicsTable = "dynamicLevels";
-/// 34m-10f-5 (ST1-1 a): der Grundton des offenen Rohrs und die Streuung der Intonation je Teilton (Liste von `StreuPunkt`)
+/// 34m-10f-5 (ST1-1 a): the fundamental of the open tube and the spread of the intonation per partial (list of
+/// `SpreadPoint`)
 constexpr std::string_view kTubeFundamental = "openPipeFundamental";
 constexpr std::string_view kSpread = "intonationSpread";
-/// 34m-10g-3 (S293): Werte, mit denen nur der Stimmer rechnet (BF2 a, NG2 a) — sie klingen nicht selbst, lassen aber Gestimmtes
-/// veralten
+/// 34m-10g-3 (S293): values that only the tuner computes with (BF2 a, NG2 a) — they make no sound themselves but make tuned
+/// values stale
 constexpr std::string_view kChainOnly[] = {"valveTime",       "slideAcceleration", "softTongueDepth",
-                                         "softTongueWidth", "slideLegatoTongue", "glissandoTime"};  ///< 34m-10h: wirken nur am Wechsel einer Kette
+                                         "softTongueWidth", "slideLegatoTongue", "glissandoTime"};  ///< 34m-10h: act only at the change within a
+                                                                                                    ///< chain
 constexpr std::string_view kTunerOnly[] = {"pressureMost", "slideAllowance", "slideAboveResonance"};
 
-/// Die Gruppen der Tafel in ihrer Reihenfolge (`werteAus` schreibt in derselben).
+/// The groups of the table in their order (`valuesFrom` writes in the same one).
 constexpr std::string_view kSlurredNotes = "Bound notes";  ///< 34m-10h-4 (XB2 a): im Creator stellbar
 constexpr std::string_view kGroups[] = {"Keys",   "Bore",  "Mouthpiece", "Lip",    "Blowing", kSlurredNotes,
                                          "Breath", "Mutes", "Tunable",    "Output"};
 
-/// 34m-10d-1 (AT1-1 a, AT2-1 a, SA1 a): die Werte des Zufalls — sie wirken nur mit einer Saat und gehen nicht in den Abdruck
-/// gestimmter Werte ein (der Stimmer stimmt ohne Zufall)
+/// 34m-10d-1 (AT1-1 a, AT2-1 a, SA1 a): the values of the randomness — they act only with a seed and do not enter the
+/// fingerprint of tuned values (the tuner tunes without randomness)
 constexpr std::string_view kRandomValues[] = {"lipSpreadPp",      "lipSpreadMf",      "lipSpreadFf",      "pressureSpreadPp",
                                               "pressureSpreadMf", "pressureSpreadFf", "spreadCornerPp",   "spreadCornerMf",
                                               "spreadCornerFf",   "jetNoisePp",       "jetNoiseMf",       "jetNoiseFf",
                                               "jetNoiseQ",        "jetNoisePerVelocity"};
-/// … davon die, die Zufall einschalten (ueber 0)
+/// … of these, the ones that switch randomness on (above 0)
 constexpr std::string_view kRandomOn[] = {"lipSpreadPp",      "lipSpreadMf",      "lipSpreadFf", "pressureSpreadPp",
                                           "pressureSpreadMf", "pressureSpreadFf", "jetNoisePp",  "jetNoiseMf",
                                           "jetNoiseFf"};
 
-/// Das Spiel aus gerichteten Werten ohne `bereite` (billig: keine Filter, keine Pole) — `spielAus` und die Auskunft.
+/// The performance from sanitized values without `prepare` (cheap: no filters, no poles) — `performanceFrom` and the info.
 BrassPerformance performanceUnprepared(const Values& values);
 
 bool isRandomValue(std::string_view name)
@@ -84,7 +86,7 @@ ParameterSpec spec(std::string_view name, std::string_view title, std::string_vi
     return a;
 }
 
-/// Ein Wert des Spiels (oder eines Eintrags einer Liste) in der Tafel: Angabe, Lesen, Setzen.
+/// A value of the performance (or of a list entry) in the table: spec, reading, setting.
 template <typename S>
 struct Field
 {
@@ -93,7 +95,7 @@ struct Field
     std::function<void(S&, const Value&)> set;
 };
 
-/// Eine Zahl, die nicht unmittelbar ein Feld von S ist (etwa in der Bohrung): Lesen und Setzen als Funktionen.
+/// A number that is not directly a field of S (for example in the bore): reading and setting as functions.
 template <typename S>
 Field<S> numberVia(std::string_view name, std::string_view title, std::string_view group, std::string_view unit, double from, double to,
                   std::function<double(const S&)> read, std::function<void(S&, double)> set)
@@ -125,7 +127,7 @@ Field<S> integer(std::string_view name, std::string_view title, std::string_view
                    }};
 }
 
-/// Ein Eintrag der Liste `valves`: die Zusatzlaenge eines Ventils.
+/// An entry of the list `valves`: the extra length of a valve.
 struct Valve
 {
     double lengthM = 0.0;
@@ -196,7 +198,7 @@ const std::vector<Field<Mute>>& muteFields()
         number<Mute>("openArea", "Radiating share of the bell", "", "", 0.0, 1.0, &Mute::remainingArea),
         number<Mute>("closedArea", "Share with the hand closed (wah-wah)", "", "", 0.0, 1.0, &Mute::restZu),
         [] {
-            // 34m-8 (Skizze S271): die Art des Daempfers, ihr Name steht in der Spur `mute`
+            // 34m-8 (sketch S271): the kind of the mute, its name appears in the lane `mute`
             ParameterSpec a = spec("kind", "Kind", "", ValueKind::Choice);
             a.choices = {kMuteKinds.begin(), kMuteKinds.end()};
             return Field<Mute>{std::move(a), [](const Mute& d) { return Value{d.art}; },
@@ -208,7 +210,7 @@ const std::vector<Field<Mute>>& muteFields()
     return f;
 }
 
-/// Die Felder des Spiels ausser den Listen und den gestimmten Werten, in der Reihenfolge der Tafel.
+/// The fields of the performance except the lists and the tuned values, in the order of the table.
 const std::vector<Field<BrassPerformance>>& fields()
 {
     static const std::vector<Field<BrassPerformance>> f = [] {
@@ -237,7 +239,7 @@ const std::vector<Field<BrassPerformance>>& fields()
                                      "cent", 0.0, 200.0, &BrassPerformance::slidePositionCent));
         v.push_back(number<BrassPerformance>("airTemperature", "Temperature of the (dry) air in the played bore", "Bore", "°C", 0.0, 45.0,
                                      &BrassPerformance::airC));
-        // 34m-10f-5 (ST1-1 a): der Grundton des offenen Rohrs — mit der gestimmten Zusatzlaenge der Teilton je Taste
+        // 34m-10f-5 (ST1-1 a): the fundamental of the open tube — with the tuned extra length the partial per key
         v.push_back(number<BrassPerformance>(kTubeFundamental, "Fundamental of the open pipe (0 = natural tones only)", "Bore", "Hz", 0.0, 1000.0,
                                      &BrassPerformance::tubeFundamentalHz));
         v.push_back(Field<BrassPerformance>{spec(kLosses, "Wall losses", "Bore", ValueKind::Switch),
@@ -263,7 +265,7 @@ const std::vector<Field<BrassPerformance>>& fields()
                                      &BrassPerformance::lipGapAtHz));
         v.push_back(number<BrassPerformance>("lipGapExponent", "Exponent of the rest opening over the lip frequency", "Lip", "", -3.0, 3.0,
                                      &BrassPerformance::lipGapExponent));
-        // LB1-1 a, LW1 a, NG1 a: die zweite Schwingung, nach innen schlagend
+        // LB1-1 a, LW1 a, NG1 a: the second oscillation, inward-striking
         v.push_back(number<BrassPerformance>("lipSecondStrength", "Second lip mode (inward): strength against the first (0 = none)", "Lip", "", 0.0,
                                      5.0, &BrassPerformance::lipTransverseStrength));
         v.push_back(number<BrassPerformance>("lipSecondRatio", "Second lip mode: frequency over the first", "Lip", "", 1.01, 3.0,
@@ -285,7 +287,8 @@ const std::vector<Field<BrassPerformance>>& fields()
         v.push_back(number<BrassPerformance>("attackTime", "Rise of the pressure", "Blowing", "s", 1e-4, 1.0, &BrassPerformance::anblasS));
         v.push_back(number<BrassPerformance>("pressureRelease", "Release of the pressure", "Blowing", "s", 1e-4, 2.0, &BrassPerformance::detachS));
         v.push_back(number<BrassPerformance>("slideTime", "Slide movement", "Blowing", "s", 1e-3, 2.0, &BrassPerformance::slideMotionS));
-        // 34m-10h-1, 34m-10h-2 (BH1 a, BH3 a): am Wechsel zweier gebundener Noten; seit 34m-10h-4 im Creator stellbar (XB2 a)
+        // 34m-10h-1, 34m-10h-2 (BH1 a, BH3 a): at the change between two slurred notes; adjustable in the Creator since
+        // 34m-10h-4 (XB2 a)
         const auto slurred = [&v](Field<BrassPerformance> f, Scale scale) {
             f.spec.scale = scale;
             f.spec.adjustable = true;
@@ -311,7 +314,8 @@ const std::vector<Field<BrassPerformance>>& fields()
                                      &BrassPerformance::growlInterval));
         v.push_back(number<BrassPerformance>("endDepth", "Fall / doit: depth", "Blowing", "semitones", 0.0, 24.0, &BrassPerformance::endDepth));
         v.push_back(number<BrassPerformance>("endLength", "Fall / doit: length", "Blowing", "s", 0.01, 2.0, &BrassPerformance::endLengthS));
-        // 34m-10d-1 (AT1-1 a, AT1-2 a, AT2-3 a): Schwankung im Dauerton und Turbulenz im Kessel, nur mit einer Saat
+        // 34m-10d-1 (AT1-1 a, AT1-2 a, AT2-3 a): fluctuation in the sustained tone and turbulence in the cup, only with
+        // a seed
         v.push_back(number<BrassPerformance>("lipSpreadPp", "Lip resonance: natural spread, pp", "Breath", "", 0.0, 0.05, &BrassPerformance::lipSpreadPp));
         v.push_back(number<BrassPerformance>("lipSpreadMf", "Lip resonance: natural spread, mf", "Breath", "", 0.0, 0.05, &BrassPerformance::lipSpreadMf));
         v.push_back(number<BrassPerformance>("lipSpreadFf", "Lip resonance: natural spread, ff", "Breath", "", 0.0, 0.05, &BrassPerformance::lipSpreadFf));
@@ -324,7 +328,7 @@ const std::vector<Field<BrassPerformance>>& fields()
         v.push_back(number<BrassPerformance>("spreadCornerPp", "Natural spread: corner frequency, pp", "Breath", "Hz", 0.05, 20.0, &BrassPerformance::spreadCornerPp));
         v.push_back(number<BrassPerformance>("spreadCornerMf", "Natural spread: corner frequency, mf", "Breath", "Hz", 0.05, 20.0, &BrassPerformance::spreadCornerMf));
         v.push_back(number<BrassPerformance>("spreadCornerFf", "Natural spread: corner frequency, ff", "Breath", "Hz", 0.05, 20.0, &BrassPerformance::spreadCornerFf));
-        // AT2-3 a: Turbulenz im Kessel als Drucksprung ε · ½ρU² · ξ, ε je Staerke
+        // AT2-3 a: turbulence in the cup as a pressure jump ε · ½ρU² · ξ, ε per strength
         v.push_back(number<BrassPerformance>("jetNoisePp", "Breath noise: turbulence in the cup, pp", "Breath", "", 0.0, 1.0, &BrassPerformance::jetNoisePp));
         v.push_back(number<BrassPerformance>("jetNoiseMf", "Breath noise: turbulence in the cup, mf", "Breath", "", 0.0, 1.0, &BrassPerformance::jetNoiseMf));
         v.push_back(number<BrassPerformance>("jetNoiseFf", "Breath noise: turbulence in the cup, ff", "Breath", "", 0.0, 1.0, &BrassPerformance::jetNoiseFf));
@@ -339,13 +343,14 @@ const std::vector<Field<BrassPerformance>>& fields()
     return f;
 }
 
-/// Eine gestimmte Kurve des Spiels in der Tafel (IK2-11 a), in der Reihenfolge des Stimmers.
+/// A tuned curve of the performance in the table (IK2-11 a), in the order of the tuner.
 struct TunedField
 {
     std::string name, title, unit, origin;
     double from, to;
     Scale scale;
-    std::function<Curve&(BrassPerformance&)> zu;  ///< seit S272 (BD1 a) ein Zugriff: die Stufen liegen in einer Liste
+    std::function<Curve&(BrassPerformance&)> zu;  ///< an accessor since S272 (BD1 a): the velocity levels are kept in a
+                                                  ///< list
 };
 
 const std::vector<TunedField>& tunedFields()
@@ -379,7 +384,7 @@ const std::vector<TunedField>& tunedFields()
          "tuned through the model: after the end of the note until the sound stays 60 dB below the held note, at pp (BW4 a, like ZV11 a)",
          0.001, 20.0, Scale::Logarithmic, &BrassPerformance::tailPerNote},
         };
-        // BD1 a, BD2 a (S272): Stufe → Staerke je Taste am Dauerton, wie ZV10 a an der Zunge
+        // BD1 a, BD2 a (S272): velocity level → strength per key on the sustained tone, like ZV10 a on the reed
         for (int k = 0; k < dynamics::kLevels; ++k)
         {
             const std::string title = "Strength at " + std::to_string(dynamics::velocityLevelDb(k)) + " dB";
@@ -395,8 +400,8 @@ const std::vector<TunedField>& tunedFields()
                      "tuned through the model (BD3 a): how much quieter the steady tone of the key sounds at expression 0 than at "
                      "1; below it a level plays expression 0 and lowers the output by the rest",
                      0.0, 120.0, Scale::Linear, [](BrassPerformance& s) -> Curve& { return s.dynamicsDb; }});
-        // ST1-2 a (S282): der Anteil eines Versatzes der Lippe am gespielten Ton — fuer die Streuung je Vorkommen; geht nicht in
-        // den Ton ein
+        // ST1-2 a (S282): the share of a lip offset in the played tone — for the spread per occurrence; does not enter
+        // the tone
         v.push_back({std::string(kLipShare), "Played pitch per cent of lip offset, mf", "",
                      "tuned through the model (ST1-2 a, S282): the steady tone of the key at mf with the lane lip at +10 and -10 "
                      "cent, the change of the played pitch over 20 cent (tonhoeheNahe); the spread of the intonation divides "
@@ -408,7 +413,8 @@ const std::vector<TunedField>& tunedFields()
     return f;
 }
 
-/// Belegkraft und Herkunft der Vorgaben (tafelweit, der Text nennt alle drei Instrumente; Herleitung lippe-rohr S250).
+/// Evidence level and origin of the defaults (table-wide, the text names all three instruments; derivation lippe-rohr
+/// S250).
 void addSources(ParameterSpec& a)
 {
     const auto set = [&](EvidenceLevel b, std::string h) {
@@ -548,7 +554,7 @@ void addSources(ParameterSpec& a)
         set(EvidenceLevel::Open, "IC Vorgaben.cpp (open)");
 }
 
-/// QM1 a: die Quellen eines Werts ohne Kurve in einer Vorlage, sonst die eigene Vorgabe.
+/// QM1 a: the sources of a value without a curve in a preset, otherwise our own default.
 std::vector<std::string> sourcesIn(const Preset& v, std::string_view name)
 {
     for (const auto& [n, q] : v.sources)
@@ -608,7 +614,7 @@ std::vector<Valve> valvesOf(const BrassPerformance& s)
     return v;
 }
 
-/// Die Listen einer Gruppe in ihrer Reihenfolge, mit Wert und Angabe.
+/// The lists of a group in their order, with value and spec.
 void listsOfGroup(std::string_view group, const BrassPerformance& s, const std::function<void(std::string_view, Value, ParameterSpec)>& doIt)
 {
     if (group == "Keys")
@@ -649,8 +655,8 @@ ParameterTable buildTable(const Preset& preset)
     ParameterTable t;
     t.core = std::string(kCoreName);
     t.title = "Lip reed";
-    // 3 (S277, 34m-10c, SS1 a): die Laufstrecke im Zylinder als konkave Huelle, bandbegrenzt
-    // 4 (S293, 34m-10g-3): die Lippe mit zwei Schwingungen, die Luft der gespielten Bohrung
+    // 3 (S277, 34m-10c, SS1 a): the running stretch in the cylinder as a concave envelope, band-limited
+    // 4 (S293, 34m-10g-3): the lip with two oscillations, the air of the played bore
     t.algorithmVersion = 4;
     t.noteMin = kKeyRangeMin;
     t.noteMax = kKeyRangeMax;
@@ -666,11 +672,13 @@ ParameterTable buildTable(const Preset& preset)
                 a.defaultValue = f.read(defaultValue);
                 addSources(a);
                 a.sources = sourcesIn(preset, a.name);
-                // 34m-10f-5: der Grundton des offenen Rohrs nennt nur den Teilton fuer die Streuung — er geht nicht in den Ton ein
+                // 34m-10f-5: the fundamental of the open tube only names the partial for the spread — it does not enter
+                // the tone
                 a.definesSound = a.name != kNameNoteMin && a.name != kNameNoteMax && a.name != kTubeFundamental &&
                                     std::find(std::begin(kTunerOnly), std::end(kTunerOnly), a.name) == std::end(kTunerOnly);
-                a.inFingerprint = !isRandomValue(a.name) && a.name != kTubeFundamental &&  // 34m-10d-1: der Stimmer stimmt ohne Zufall
-                              std::find(std::begin(kChainOnly), std::end(kChainOnly), a.name) == std::end(kChainOnly);  // … und ohne Kette
+                a.inFingerprint = !isRandomValue(a.name) && a.name != kTubeFundamental &&  // 34m-10d-1: the tuner tunes without
+                                                                                           // randomness
+                              std::find(std::begin(kChainOnly), std::end(kChainOnly), a.name) == std::end(kChainOnly);  // … and without a chain
                 t.values.push_back(std::move(a));
             }
         listsOfGroup(group, defaultValue, [&](std::string_view, Value, ParameterSpec l) {
@@ -678,7 +686,7 @@ ParameterTable buildTable(const Preset& preset)
             l.sources = sourcesIn(preset, l.name);
             if (l.name == kFlow || l.name == kDynamicsTable || l.name == kSpread)
             {
-                // 34m-10f-1: der Fluss geht nicht in den Ton ein — er laesst nichts Gestimmtes veralten
+                // 34m-10f-1: the flow does not enter the tone — it makes no tuned values stale
                 l.definesSound = false;
                 l.inFingerprint = false;
             }
@@ -706,8 +714,8 @@ ParameterTable buildTable(const Preset& preset)
     return t;
 }
 
-/// QM1 a: die Quellen der Werte ohne Kurve je Vorlage (34m-7b).
-/// Die Lippe, die Luft und die Werte des Stimmers sind seit 34m-10g-3 fuer alle drei gleich (LW1 a, NG1 a, LF1 a).
+/// QM1 a: the sources of the values without a curve per preset (34m-7b).
+/// The lip, the air and the values of the tuner are the same for all three since 34m-10g-3 (LW1 a, NG1 a, LF1 a).
 SourcesPerValue sourcesOfBore(std::vector<std::string> bore)
 {
     SourcesPerValue q;
@@ -726,7 +734,7 @@ SourcesPerValue sourcesOfBore(std::vector<std::string> bore)
     for (const std::string_view n : {"slideAllowance", "slideAboveResonance"})
         q.emplace_back(std::string(n), std::vector<std::string>{"lumiviz", "boutin2013", "boutin2020"});
     q.emplace_back("brassiness", std::vector<std::string>{"logie2012"});
-    // 34m-10h-1: die Bewegung am Wechsel zweier gebundener Noten
+    // 34m-10h-1: the motion at the change between two slurred notes
     q.emplace_back("valveTime", std::vector<std::string>{"iwkvienna"});
     q.emplace_back("slideAcceleration", std::vector<std::string>{"ekdahl2001", "kemp2015"});
     return q;
@@ -736,8 +744,9 @@ SourcesPerValue sourcesOfBore(std::vector<std::string> bore)
 
 const std::vector<Preset>& presets()
 {
-    // 34m-10f-1: die Quellen des Flussgesetzes (das Alphorn mit dem der Posaune, FG1 a)
-    // 34m-10f-5 (ST1-1 a): dazu die Streuung der Intonation nach Bertsch 1998 (an allen dreien, an Posaune und Alphorn als Annahme)
+    // 34m-10f-1: the sources of the flow law (the alphorn with that of the trombone, FG1 a)
+    // 34m-10f-5 (ST1-1 a): plus the spread of the intonation after Bertsch 1998 (on all three, on trombone and alphorn
+    // as an assumption)
     const auto includingFlow = [](SourcesPerValue q, std::string source) {
         q.emplace_back(std::string(kFlow), std::vector<std::string>{std::move(source)});
         q.emplace_back(std::string(kSpread), std::vector<std::string>{"bertsch1998"});
@@ -765,22 +774,24 @@ const CoreType& coreType()
     static const CoreType type = [] {
         CoreType t;
         t.table = buildTable(presets().front());
-        t.info.computePath = ComputePath::Chain;  // T2 a: eine Kette verbundener Noten ist ein Ton
+        t.info.computePath = ComputePath::Chain;  // T2 a: a chain of connected notes is one tone
         t.info.velocityLevelInName = true;
         t.info.lanes = {std::string(lane::kExpression), std::string(lane::kPitch), std::string(lane::kVibrato),
                              std::string(kLaneMute), std::string(kLaneWah), std::string(kLaneBreath), std::string(kLaneLip)};
-        // 34m-10e (AT3-1 a): *Atem* und *Lippe* sind Linien, keine Schalter
-        t.info.lines = {CoreLine{std::string(kLaneBreath), 0.0, kBreathMax, 1.0, ""},  // SB1 a: bis 2
+        // 34m-10e (AT3-1 a): *Breath* and *Lip* are lines, not switches
+        t.info.lines = {CoreLine{std::string(kLaneBreath), 0.0, kBreathMax, 1.0, ""},  // SB1 a: up to 2
                              CoreLine{std::string(kLaneLip), -kLipCentMax, kLipCentMax, 0.0, "cent"}};
-        t.info.breathLine = std::string(kLaneBreath);  // 34m-10f-3: der Faktor des Flussgesetzes ist Expression × Atem
-        t.info.spreadLine = std::string(kLaneLip);  // 34m-10f-5 (ST1 a): der Versatz je Vorkommen liegt auf der Lippe
-        t.info.continuousExcitation = true;  // 34m-8 (SK4 a, wie ZV3 a): die Expression ist der Blasdruck, kein Pegel
-        t.info.blownArticulation = true;  // 34m-8 (BW1 a, BW2 a): Fall, Doit, Growl an der Note
+        t.info.breathLine = std::string(kLaneBreath);  // 34m-10f-3: the factor of the flow law is expression × breath
+        t.info.spreadLine = std::string(kLaneLip);  // 34m-10f-5 (ST1 a): the offset per occurrence lies on the lip
+        t.info.continuousExcitation = true;  // 34m-8 (SK4 a, like ZV3 a): the expression is the blowing pressure, not a
+                                             // level
+        t.info.blownArticulation = true;  // 34m-8 (BW1 a, BW2 a): fall, doit, growl on the note
         t.info.innerQuantities = {std::string(kInnerCup)};
-        t.info.preparationExpensive = true;  // Filter bzw. Pole aus der Bohrung (bis rund 1,2 s am Alphorn auf Threads)
+        t.info.preparationExpensive = true;  // Filters or poles from the bore (up to about 1.2 s for the alphorn on
+                                             // threads)
         t.info.bodyOnLayer = false;
         t.create = [](const Values& w) -> std::shared_ptr<const ToneCore> { return std::make_shared<const BrassCore>(performanceFrom(w)); };
-        // 34m-8 (Skizze S271): die Stufen der Spur mute — offen, dann die Art je Daempfer der Liste
+        // 34m-8 (sketch S271): the steps of the lane mute — open, then the kind for each mute of the list
         t.stepNames = [](const Values& w, std::string_view lane) {
             std::vector<std::string> names;
             if (lane != kLaneMute) return names;
@@ -789,15 +800,16 @@ const CoreType& coreType()
                 for (const Mute& d : entriesFrom(*list, muteFields())) names.push_back(d.art);
             return names;
         };
-        // 34m-9 (NT1 a): die spielbaren Tasten mit dem Naturton (LR4 a, LR17 a, LR19 a, LR22 a); leer = der ganze Umfang
+        // 34m-9 (NT1 a): the playable keys with the natural tone (LR4 a, LR17 a, LR19 a, LR22 a); empty = the whole key
+        // range
         t.playableKeysFrom = [](const Values& w) {
             std::vector<PlayableKey> keys;
             if (const Value* list = w.find(kKeys))
                 for (const Key& key : entriesFrom(*list, keyFields())) keys.push_back({key.note, key.naturalTone});
             return keys;
         };
-        // 34m-10d-1 (SA1 a): Zufall, sobald eine Streuung oder das Strahlrauschen ueber 0 liegt (ohne `spielAus`: das
-        // bereitet die Bohrung vor)
+        // 34m-10d-1 (SA1 a): randomness as soon as a spread or the jet noise is above 0 (without `performanceFrom`: that
+        // prepares the bore)
         t.randomPerOccurrenceFrom = [](const Values& w) {
             return std::any_of(std::begin(kRandomOn), std::end(kRandomOn), [&](std::string_view name) {
                 const Value* x = w.find(name);
@@ -805,22 +817,22 @@ const CoreType& coreType()
                 return d != nullptr && *d > 0.0;
             });
         };
-        // 34m-10f-1, 34m-10f-3 (FS1 a, FS1-1 a): das Flussgesetz — der Pegel des Tons (Stufe und Faktor der Spuren ueber die
-        // gestimmten Kurven) durch den Massstab des Musters gegen die gespielte Dynamik der Taste; ohne Tafel die Staerke des
-        // Kerns (Stufe × Faktor, AT3-2 a). Ohne `bereite`
+        // 34m-10f-1, 34m-10f-3 (FS1 a, FS1-1 a): the flow law — the level of the tone (velocity level and factor of the
+        // lanes via the tuned curves) through the scale of the pattern against the played dynamics of the key; without
+        // a table the strength of the core (velocity level × factor, AT3-2 a). Without `prepare`
         t.flowLawFrom = [](const Values& w) -> FlowLaw {
             auto s = std::make_shared<const BrassPerformance>(performanceUnprepared(w));
             if (!withFlow(*s)) return {};
             return [s](int note, double velocityLevelDb, double factor, double scaleFactor) {
                 if (!playable(*s, note)) return 0.0;
-                const double f = std::clamp(factor, 0.0, kBreathMax);  // SB1-1 a: ueber 1 ein Schub auf der Stufe
+                const double f = std::clamp(factor, 0.0, kBreathMax);  // SB1-1 a: above 1 a thrust on the velocity level
                 if (s->dynamicsTable.empty())
-                    return flowLs(*s, note, levelWithFactor(*s, note, velocityLevelDb, f).strength);  // XB1 a: auch unter 1 auf der Stufe
+                    return flowLs(*s, note, levelWithFactor(*s, note, velocityLevelDb, f).strength);  // XB1 a: below 1 too on the velocity level
                 const double level = levelDbAt(*s, note, velocityLevelDb, f) / (scaleFactor > 0.0 ? scaleFactor : 1.0);
                 return flowLs(*s, note, flowStrengthAtLevel(*s, note, level));
             };
         };
-        // 34m-10h-4 (XB2 a): was an diesem Instrument nichts bewirkt, zeigt der Creator grau
+        // 34m-10h-4 (XB2 a): the Creator shows in gray whatever has no effect on this instrument
         t.withoutEffect = [](const Values& w, std::string_view name) -> std::string {
             if (name == "valveTime")
             {
@@ -836,11 +848,12 @@ const CoreType& coreType()
             }
             return {};
         };
-        // 34m-10f-5 (ST1 a, ST1-1 a): die Streuung der Intonation nach dem Teilton der Taste; ohne Tafel keine. Ohne `bereite`
+        // 34m-10f-5 (ST1 a, ST1-1 a): the spread of the intonation by the partial of the key; none without a table.
+        // Without `prepare`
         t.spreadLawFrom = [](const Values& w) -> SpreadLaw {
             auto s = std::make_shared<const BrassPerformance>(performanceUnprepared(w));
             if (s->spread.empty()) return {};
-            return [s](int note) { return spreadOnLip(*s, note); };  // ST1-2 a: die SD auf der Linie lip
+            return [s](int note) { return spreadOnLip(*s, note); };  // ST1-2 a: the SD on the line lip
         };
         return t;
     }();
@@ -856,7 +869,7 @@ Values valuesFrom(const BrassPerformance& performance)
             if (f.spec.group == group) w.fields.emplace_back(f.spec.name, f.read(performance));
         listsOfGroup(group, performance, [&](std::string_view name, Value value, ParameterSpec) { w.fields.emplace_back(std::string(name), std::move(value)); });
         if (group == "Tunable")
-            for (const TunedField& g : tunedFields()) w.fields.emplace_back(g.name, g.zu(const_cast<BrassPerformance&>(performance)));  // nur lesend
+            for (const TunedField& g : tunedFields()) w.fields.emplace_back(g.name, g.zu(const_cast<BrassPerformance&>(performance)));  // read only
     }
     w.fields.emplace_back(std::string(kReference), performance.outputReference);
     return w;
@@ -904,23 +917,23 @@ BrassStroke strokeFrom(const ToneJob& job, const BrassPerformance& performance)
 {
     BrassStroke a;
     a.rate = static_cast<int>(job.rate);
-    a.seed = job.seed;  // 34m-10d-1 (SA1 a): je Vorkommen von der App
-    a.expression = 1.0;  // SK4 a: ohne Spur „wie die Note gespielt ist“
+    a.seed = job.seed;  // 34m-10d-1 (SA1 a): per occurrence from the app
+    a.expression = 1.0;  // SK4 a: without a lane "as the note is played"
     if (job.notes.empty()) return a;
     const ChainNote& first = job.notes.front();
     a.chain.clear();
     for (const ChainNote& n : job.notes)
         a.chain.push_back(ChainLink{static_cast<double>(n.start - first.start) / job.rate, n.note, targetToneHz(performance, n.note), n.growl, n.slur});
     a.holdS = static_cast<double>(job.notes.back().end - first.start) / job.rate;
-    // BW1 a: Fall und Doit an der Note, die die Kette beendet
+    // BW1 a: fall and doit on the note that ends the chain
     switch (job.notes.back().endGesture)
     {
     case EndGesture::Fall: a.end = EndKind::Fall; break;
     case EndGesture::Doit: a.end = EndKind::Doit; break;
     case EndGesture::None: break;
     }
-    // der Wert am Beginn der Kette; laeuft die Spur (mehr als ein Punkt), liest der Kern sie ueber die Zeit (34m-8 wie ZV3 a),
-    // in Frames ab dem Beginn der ersten Note
+    // the value at the start of the chain; if the lane runs (more than one point), the core reads it over time (34m-8
+    // like ZV3 a), in frames from the start of the first note
     const auto isMoving = [](const Lane* s) { return s != nullptr && s->points.size() > 1; };
     const auto fromStart = [&](const Lane& s, double from, double to) {
         Lane v = s;
@@ -932,10 +945,10 @@ BrassStroke strokeFrom(const ToneJob& job, const BrassPerformance& performance)
         return v;
     };
     constexpr double kUnlimited = 1e300;
-    // BD1 a, BD3 a (S272): die Stufe setzt die Staerke an der Kurve der Taste, mal der Expression (SK4 a); unter der
-    // Dynamik der Taste Expression 0 und der Rest als Pegel; bei Stufe 0 genau 1
-    // 34m-10h-1: je Glied der Kette mit seiner Taste und Stufe; die Verlaeufe eines Glieds nur im Fenster [von, bis], in dem es
-    // klingt oder in das Nachbarglied uebergeht
+    // BD1 a, BD3 a (S272): the velocity level sets the strength on the curve of the key, times the expression (SK4 a);
+    // below the dynamics of the key expression 0 and the remainder as a level; at velocity level 0 exactly 1
+    // 34m-10h-1: per link of the chain with its key and velocity level; the contours of a link only in the window
+    // [from, to] in which it sounds or passes over into the neighboring link
     const Lane* e = findLane(job, lane::kExpression);
     const Lane* breathLane = findLane(job, kLaneBreath);
     const auto strengthOf = [&](const ChainNote& note, Frames from, Frames to) {
@@ -953,8 +966,9 @@ BrassStroke strokeFrom(const ToneJob& job, const BrassPerformance& performance)
         const dynamics::AtLevel velocityLevel = levelAt(performance, note.note, velocityLevelDb);
         g.expression = velocityLevel.strength;
         g.level = velocityLevel.level;
-        // XB1 a (S296): Expression × Atem wirkt auf der Stufe in dB (`stufeMitFaktor`), ueber 1 ein Schub (SB1-1 a), unter der
-        // Dynamik der Taste der Rest als Pegel; laeuft eine der beiden, je Millisekunde. Spuren, die ueberall 1 sind, aendern kein Bit
+        // XB1 a (S296): expression × breath acts on the velocity level in dB (`levelWithFactor`), above 1 a thrust
+        // (SB1-1 a), below the dynamics of the key the remainder as a level; if one of the two runs, per millisecond.
+        // Lanes that are 1 everywhere change no bit
         const auto isEffective = [](const Lane* s) {
             return s != nullptr && std::any_of(s->points.begin(), s->points.end(), [](const LanePoint& p) { return p.value != 1.0; });
         };
@@ -992,7 +1006,7 @@ BrassStroke strokeFrom(const ToneJob& job, const BrassPerformance& performance)
         a.expression = a.perLink.front().expression;
         a.level = a.perLink.front().level;
     }
-    // 34m-10e (AT3 a): die Linie *Lippe* in Cent
+    // 34m-10e (AT3 a): the *Lip* line in cents
     if (const Lane* l = findLane(job, kLaneLip); l != nullptr && !l->points.empty())
     {
         a.lipCent = std::clamp(laneValue(*l, first.start, 0.0), -kLipCentMax, kLipCentMax);
@@ -1008,8 +1022,9 @@ BrassStroke strokeFrom(const ToneJob& job, const BrassPerformance& performance)
         a.vibratoCent = laneValue(*v, first.start, 0.0);
         if (isMoving(v)) a.vibratoContour = fromStart(*v, -kUnlimited, kUnlimited);
     }
-    // BW3 a: der Daempfer am Beginn der Kette (0 = offen, k = der k-te der Liste), die Hand am Daempfer ueber die Zeit
-    // BW5 a: eine Schalter-Spur gilt ab ihrem ersten Punkt; davor die Vorgabe des Instruments (wie `schalterAmAnschlag`)
+    // BW3 a: the mute at the start of the chain (0 = open, k = the k-th of the list), the hand on the mute over time
+    // BW5 a: a switch lane applies from its first point on; before that the default of the instrument (like
+    // `switchesAtOnset`)
     double damper = performance.defaultMute;
     if (const Lane* d = findLane(job, kLaneMute); d != nullptr && !d->points.empty() && d->points.front().frame <= first.start)
         damper = laneValue(*d, first.start, damper);
@@ -1036,7 +1051,7 @@ BrassCore::BrassCore(BrassPerformance performance) : m_performance(std::move(per
 Frames BrassCore::tail(const ToneJob& job, Frames maximum) const
 {
     if (job.notes.empty()) return std::min<Frames>(maximum, 1);
-    // BW4 a: der gestimmte Ausklang an der Taste der letzten Note (im pp gemessen, dort klingt sie am laengsten)
+    // BW4 a: the tuned release tail at the key of the last note (measured at pp, where it rings longest)
     const int note = std::clamp(job.notes.back().note, m_performance.noteMin, m_performance.noteMax);
     const double s = m_performance.tailPerNote.points.empty() ? 1.0 : std::max(0.0, valueAtNote(m_performance.tailPerNote, note, Scale::Logarithmic));
     const auto f = static_cast<Frames>(std::ceil(s * job.rate));
@@ -1057,4 +1072,4 @@ void BrassCore::compute(const ToneJob& job, std::vector<float>& tone, InnerQuant
     if (cup) innerQuantities->result.push_back(InnerQuantity{std::string(kInnerCup), "Pa", std::move(i.cup)});
 }
 
-}  // namespace lumi::kern::blech
+}  // namespace lumi::core_models::brass

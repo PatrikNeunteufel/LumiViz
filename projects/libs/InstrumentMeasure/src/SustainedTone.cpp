@@ -1,6 +1,6 @@
 /**
- * @file Dauerton.cpp
- * @brief Messen eines gehaltenen Tons (34m-10d), Rechnung wie die Probe S279 `2026-12-16_S279_at1_messung.cpp`
+ * @file SustainedTone.cpp
+ * @brief Measuring a held tone (34m-10d), calculation as in the probe S279 `2026-12-16_S279_at1_messung.cpp`
  */
 #include "InstrumentMeasure/SustainedTone.hpp"
 
@@ -32,7 +32,7 @@ std::vector<double> blackmanHarris(std::size_t n)
     return w;
 }
 
-/// Leistung je Bin (einseitig, Parseval) eines Rahmens der Laenge L, aufgefuellt auf M.
+/// Power per bin (one-sided, Parseval) of a frame of length L, padded to M.
 std::vector<double> binPower(std::span<const double> x, const std::vector<double>& w, std::size_t M)
 {
     std::vector<double> z(M, 0.0);
@@ -88,7 +88,7 @@ std::vector<double> effectivePerBand(const std::vector<double>& r, double stepS,
     for (std::size_t k = 1; k < X.size(); ++k)
     {
         const double f = static_cast<double>(k) * df;
-        const double weight = (k == n - k) ? 1.0 : 2.0;  // einseitig
+        const double weight = (k == n - k) ? 1.0 : 2.0;  // one-sided
         const double p = weight * std::norm(X[k]) / (static_cast<double>(n) * static_cast<double>(n));
         for (std::size_t b = 0; b + 1 < limits.size(); ++b)
             if (f >= limits[b] && f < limits[b + 1]) out[b] += p;
@@ -112,7 +112,7 @@ NoiseInComb noiseInComb(const std::vector<double>& x, int rate, const Pitch& th,
         const double f = (j < th.hz.size() && th.hz[j] > 0.0) ? th.hz[j] : f0;
         const auto c = binPower(std::span<const double>(x).subspan(a, L), w, M);
         const double binHz = static_cast<double>(rate) / static_cast<double>(M);
-        const double half = 8.0 * static_cast<double>(M) / (2.0 * static_cast<double>(L));  // Hauptkeule BH: ±4 Bins bei M = L
+        const double half = 8.0 * static_cast<double>(M) / (2.0 * static_cast<double>(L));  // BH main lobe: ±4 bins at M = L
         std::vector<double> rb(nb, 0.0), rn(nb, 0.0), tb(nb, 0.0), bb(nb, 0.0);
         for (std::size_t q = 1; q < c.size(); ++q)
         {
@@ -193,7 +193,7 @@ std::optional<HeldWindow> heldWindow(const std::vector<double>& mean, int rate)
     }
     if (rd.size() < 10) return std::nullopt;
     HeldWindow g;
-    // Boden: die leiseste Strecke von fuenf Rahmen (0,25 s) irgendwo im Signal, Leistung gemittelt
+    // Floor: the softest stretch of five frames (0.25 s) anywhere in the signal, power averaged
     double noiseFloor = 1e300;
     for (std::size_t q = 0; q + 5 <= rd.size(); ++q)
     {
@@ -240,7 +240,7 @@ SustainedTone measureSustainedTone(const std::vector<double>& channel, const std
     e.windowS = static_cast<double>(b - a) / rate;
     std::vector<double> piece(channel.begin() + static_cast<std::ptrdiff_t>(a), channel.begin() + static_cast<std::ptrdiff_t>(b));
 
-    // Tonhoehe: B2 mit Vorgaben, Standardabweichung in Cent gegen den Median
+    // Pitch: B2 with defaults, standard deviation in cents against the median
     const Pitch th = pitch(piece, rate, 0.5 * expectedHz, 2.0 * expectedHz);
     std::vector<double> hz;
     for (double f : th.hz)
@@ -254,7 +254,7 @@ SustainedTone measureSustainedTone(const std::vector<double>& channel, const std
     double s1 = 0.0, s2 = 0.0;
     for (double f : th.hz)
     {
-        // Luecken (nicht stimmhaft) mit dem Median fuellen, damit die Reihe gleichmaessig bleibt
+        // fill gaps (unvoiced) with the median so that the series stays evenly spaced
         const double v = f > 0.0 ? 1200.0 * std::log2(f / e.f0) : 0.0;
         c.push_back(v);
         if (f > 0.0)
@@ -267,7 +267,7 @@ SustainedTone measureSustainedTone(const std::vector<double>& channel, const std
     e.sdCent = std::sqrt(std::max(0.0, s2 / k - (s1 / k) * (s1 / k)));
     e.centBand = effectivePerBand(c, th.stepS, kTimeBands);
 
-    // Pegel: Rahmen 50 ms, Standardabweichung der dB; einmal ueber alle Kanaele, einmal am Kanal
+    // Level: frames of 50 ms, standard deviation of the dB; once over all channels, once per channel
     auto sdFrames = [&](auto&& power) {
         const auto r = static_cast<std::size_t>(0.05 * rate);
         double t1 = 0.0, t2 = 0.0, n = 0.0;
@@ -285,7 +285,7 @@ SustainedTone measureSustainedTone(const std::vector<double>& channel, const std
     e.sdDbMean = sdFrames([&](std::size_t j) { return meanPower[j]; });
     e.sdDbChannel = sdFrames([&](std::size_t j) { return channel[j] * channel[j]; });
 
-    // Huelle fuer die Baender: Rahmen drei Perioden (mindestens 20 ms), Schritt 5 ms, Mittel ueber alle Kanaele
+    // Envelope for the bands: frame of three periods (at least 20 ms), step 5 ms, mean over all channels
     {
         const std::size_t r = std::max<std::size_t>(static_cast<std::size_t>(0.02 * rate), static_cast<std::size_t>(3.0 * rate / e.f0));
         const auto h = static_cast<std::size_t>(0.005 * rate);
@@ -299,7 +299,7 @@ SustainedTone measureSustainedTone(const std::vector<double>& channel, const std
         e.dbBand = effectivePerBand(d, 0.005, kTimeBands);
     }
 
-    // Geraeusch gegen Ton als Kamm (B4 `rest` passt Rauschspitzen als Spuren an, Messbericht §1)
+    // Noise against tone as a comb (B4 `rest` fits noise peaks as tracks, measurement report §1)
     e.comb = noiseInComb(piece, rate, th, e.f0, sustainedToneCombBands());
     e.octaves = noiseInComb(piece, rate, th, e.f0, sustainedToneOctaves());
     if (noiseFloor != nullptr)
@@ -307,7 +307,7 @@ SustainedTone measureSustainedTone(const std::vector<double>& channel, const std
         const auto oversampling = [&](const NoiseInComb& g, const std::vector<double>& band, std::vector<double>& out) {
             const auto bo = floorPerBin(channel, noiseFloor->from, noiseFloor->to, rate, g.length, band);
             for (std::size_t s = 0; s < bo.size(); ++s)
-                out.push_back(bo[s] > 1e-18 ? db(g.noiseBinMean[s]) - db(bo[s]) : std::numeric_limits<double>::quiet_NaN());  // digitale Stille
+                out.push_back(bo[s] > 1e-18 ? db(g.noiseBinMean[s]) - db(bo[s]) : std::numeric_limits<double>::quiet_NaN());  // digital silence
         };
         oversampling(e.comb, sustainedToneCombBands(), e.aboveFloorDb);
         oversampling(e.octaves, sustainedToneOctaves(), e.octavesAboveFloorDb);
@@ -319,4 +319,4 @@ SustainedTone measureSustainedTone(const std::vector<double>& channel, const std
     return e;
 }
 
-}  // namespace lumi::messung
+}  // namespace lumi::measure

@@ -1,29 +1,29 @@
 /**
  ****************************************************************************************
  * @file   LevenbergMarquardt.hpp
- * @brief  7.5.10 (SM4 b): Levenberg–Marquardt mit Grenzen fuer das Setzen der Hammer-Saite an den Stuetzpunkten
- *         (docs/audio/Spielweisen_Konzept.md §4.1; Entscheide Patrik S156/S157: ZF6 a, SP2 a)
+ * @brief  7.5.10 (SM4 b): Levenberg–Marquardt with limits for setting the hammer string at the control points
+ *         (docs/audio/Spielweisen_Konzept.md §4.1; decisions Patrik S156/S157: ZF6 a, SP2 a)
  *
  * @details
- * Reines C++ ohne Qt und ohne Eigen — die Normalgleichungen sind klein (rund 200 Parameter). Je Iteration wird die
- * Jacobi-Matrix J am Punkt x einmal gebildet; der Schritt loest (JᵀJ + λ·diag(JᵀJ))·δ = −Jᵀr (Marquardt-Skalierung,
- * Gauss mit Spaltenpivot). Ein Schritt mit kleinerem Rest Σr² wird genommen und λ durch `lambdaFaktor` geteilt, ein
- * schlechterer verworfen und λ mit ihm malgenommen (bis `versucheHoechstens` Versuche je Iteration). Die Grenzen
- * wirken durch Abschneiden nach dem Schritt. Ende, wenn jeder Schritt unter `LmRaum::ende` liegt — seit ME4 a (S177, wie
- * IC `setzen`) wird auch dieser letzte kleine Schritt ausgewertet und genommen, wenn er den Rest senkt (der Auftrag 7.5.10:
- * 1 % der Groesse — log 0,01, linear 1 % des Bereichs), wenn kein Versuch den Rest senkt, oder nach
- * `iterationenHoechstens`. Die Jacobi-Matrix je Gruppe (`jacobiJeGruppe`) lenkt alle Parameter einer Gruppe zugleich
- * aus — gueltig, wenn jeder Parameter der Gruppe nur auf seine eigenen Zeilen wirkt (Lesart Claude S161: ein
- * Stuetzpunkt wirkt nur auf den Ton seiner Taste).
+ * Pure C++ without Qt and without Eigen — the normal equations are small (around 200 parameters). In each iteration the
+ * Jacobian J is formed once at the point x; the step solves (JᵀJ + λ·diag(JᵀJ))·δ = −Jᵀr (Marquardt scaling,
+ * Gauss with column pivoting). A step with a smaller residual Σr² is taken and λ divided by `lambdaFactor`, a
+ * worse one is discarded and λ multiplied by it (up to `maxAttempts` attempts per iteration). The limits
+ * act by clipping after the step. It ends when every step is below `LmSpace::end` — since ME4 a (S177, like
+ * IC `fitting`) this last small step is evaluated as well and taken if it lowers the residual (job 7.5.10:
+ * 1 % of the quantity — log 0.01, linear 1 % of the range) — when no attempt lowers the residual, or after
+ * `maxIterations`. The Jacobian per group (`jacobiPerGroup`) displaces all parameters of a group at the same
+ * time — valid if each parameter of the group only affects its own rows (Claude's reading S161: a
+ * control point only affects the tone of its key).
  *
- * 7.5.12 (V2 a, A2 und A3): `levenbergMarquardtJeBlock` fuehrt dieselbe Suche je Block (je Taste) mit eigenem λ,
- * eigener Annahme und eigenem Ende; die Bloecke sind disjunkt und haben eigene Residuen. Alle aktiven Bloecke werden
- * zusammen ausgewertet: der Rueckruf `LmResiduenBloecke(punkte, bloecke)` gibt eine flache Liste zurueck, Eintrag
- * `p · bloecke.size() + k` sind die Residuen des Blocks `bloecke[k]` am Punkt `punkte[p]`. Die Jacobi-Matrix entsteht
- * aus einer Auswertung je Gruppe (alle Parameter der Gruppe in allen aktiven Bloecken ausgelenkt), die Versuchsschritte
- * aller noch nicht entschiedenen Bloecke liegen in einem gemeinsamen Punkt. Ein beendeter Block wird nicht mehr
- * ausgewertet. A3: ein Parameter, dessen Wirkung √diag(JᵀJ) · Bereich am aktuellen Punkt unter `wirkungMindestens`
- * Toleranzen liegt, bekommt keinen Schritt (`lmSchritt` mit Maske) — die Entscheidung faellt je Iteration neu.
+ * 7.5.12 (V2 a, A2 and A3): `levenbergMarquardtJeBlock` runs the same search per block (per key) with its own λ,
+ * its own acceptance and its own end; the blocks are disjoint and have their own residuals. All active blocks are
+ * evaluated together: the callback `LmResidualsBlocks(points, blocks)` returns a flat list, entry
+ * `p · blocks.size() + k` holds the residuals of block `blocks[k]` at point `points[p]`. The Jacobian comes
+ * from one evaluation per group (all parameters of the group displaced in all active blocks), the trial steps
+ * of all blocks still undecided lie in one common point. A finished block is no longer
+ * evaluated. A3: a parameter whose effect √diag(JᵀJ) · range at the current point is below `minEffect`
+ * tolerances gets no step (`lmStep` with a mask) — this is decided anew in each iteration.
  ****************************************************************************************
  */
 
@@ -43,30 +43,30 @@
 namespace lumi::measure
 {
 
-/// Eine dichte Matrix, zeilenweise; und a·x = b nach Gauss mit Spaltenpivot (eine Spalte ohne Pivot bekommt x = 0) —
-/// seit 0.8.0 in `InstrumentCore/Ausgleich` (Core 0.10.0; der Kern `pluckedString` rechnet zur Laufzeit damit, 34k-7d-4).
+/// A dense matrix, row-major; and a·x = b by Gauss with column pivoting (a column without a pivot gets x = 0) —
+/// since 0.8.0 in `InstrumentCore/Ausgleich` (Core 0.10.0; the `pluckedString` core uses it at runtime, 34k-7d-4).
 using core_models::Matrix;
 using core_models::solve;
 
 double sumOfSquares(const std::vector<double>& r);
 
-/// Die Diagonale von JᵀJ — je Parameter, wie stark die Residuen auf ihn antworten.
+/// The diagonal of JᵀJ — per parameter, how strongly the residuals respond to it.
 std::vector<double> diagonalJtJ(const Matrix& j);
 
-/// Der Schritt δ aus (JᵀJ + λ·diag(JᵀJ))·δ = −Jᵀr; eine Diagonale von null wird fuer die Daempfung auf ein Billionstel
-/// der groessten gehoben (sonst bliebe die Matrix bei einem Parameter ohne Wirkung singulaer).
+/// The step δ from (JᵀJ + λ·diag(JᵀJ))·δ = −Jᵀr; for the damping, a diagonal entry of zero is raised to one trillionth
+/// of the largest (otherwise the matrix would stay singular with a parameter that has no effect).
 std::vector<double> lmStep(const Matrix& j, const std::vector<double>& r, double lambda);
 
-/// Der Schritt nur fuer die Parameter mit `frei[p]` (A3): die uebrigen fallen aus dem Gleichungssystem (Spalte
-/// gestrichen) und bekommen 0. Sind alle frei, bitgleich `lmSchritt(j, r, lambda)`.
+/// The step only for the parameters with `free[p]` (A3): the others drop out of the system of equations (column
+/// removed) and get 0. If all are free, bit-identical to `lmStep(j, r, lambda)`.
 std::vector<double> lmStep(const Matrix& j, const std::vector<double>& r, double lambda, const std::vector<bool>& free);
 
-/// Grenzen und Ende je Parameter (in der Koordinate der Suche).
+/// Limits and end per parameter (in the coordinate of the search).
 struct LmSpace
 {
     std::vector<double> bottom;
     std::vector<double> top;
-    /// Ein Schritt darunter gilt als klein; sind alle klein, endet die Suche.
+    /// A step below this counts as small; if all are small, the search ends.
     std::vector<double> end;
 };
 
@@ -76,29 +76,29 @@ struct LmSettings
     double lambdaFactor = 10.0;
     int maxIterations = 20;
     int maxAttempts = 10;
-    /// A3 (nur `levenbergMarquardtJeBlock`): ein Parameter mit weniger Wirkung √diag(JᵀJ) · Bereich (in Toleranzen)
-    /// bekommt keinen Schritt (SP3 a, Lesart Claude S162; Wert aus 7.5.10 `kNichtAufgeloest`).
+    /// A3 (only `levenbergMarquardtJeBlock`): a parameter with less effect √diag(JᵀJ) · range (in tolerances)
+    /// gets no step (SP3 a, Claude's reading S162; value from 7.5.10 `kUnresolved`).
     double minEffect = 0.1;
 };
 
-/// Was eine Iteration getan hat (fuer Bericht und Dateien).
+/// What an iteration has done (for report and files).
 struct LmIteration
 {
     int index = 0;
-    std::vector<double> x;    ///< nach der Iteration
+    std::vector<double> x;    ///< after the iteration
     std::vector<double> r;
     double rest = 0.0;
     double residualBefore = 0.0;
     double lambdaBefore = 0.0;
-    double lambda = 0.0;      ///< nach der Iteration
-    int attempts = 0;         ///< ausgewertete Schritte
+    double lambda = 0.0;      ///< after the iteration
+    int attempts = 0;         ///< evaluated steps
     int discarded = 0;
     bool accepted = false;
-    double stepShare = 0.0;  ///< groesster |Schritt| / ende ueber die Parameter (< 1: klein)
-    std::vector<double> diagonal;  ///< von JᵀJ am Punkt vor dem Schritt
+    double stepShare = 0.0;  ///< largest |step| / end over the parameters (< 1: small)
+    std::vector<double> diagonal;  ///< of JᵀJ at the point before the step
     std::vector<std::size_t> atLimit;
     int residualEvaluations = 0;
-    std::string end;  ///< leer, solange die Suche weiterlaeuft
+    std::string end;  ///< empty as long as the search goes on
 };
 
 struct LmResult
@@ -108,13 +108,13 @@ struct LmResult
     double rest = 0.0;
     double lambda = 0.0;
     int iterations = 0;
-    int evaluations = 0;  ///< Auswertungen der Residuen (ohne die der Jacobi-Matrix)
+    int evaluations = 0;  ///< evaluations of the residuals (without those of the Jacobian)
     std::vector<std::size_t> atLimit;
     std::string end;
 };
 
-/// Wo die Suche beginnt: am Punkt `x` mit `lambda`, nach `iteration` schon gelaufenen Iterationen; `r` (wenn nicht leer)
-/// sind die Residuen dort — dann wird x nicht neu ausgewertet (Wiederaufnahme).
+/// Where the search starts: at the point `x` with `lambda`, after `iteration` iterations already done; `r` (if not empty)
+/// holds the residuals there — x is then not evaluated again (resume).
 struct LmStart
 {
     LmStart() = default;
@@ -137,43 +137,43 @@ std::vector<double> clampInto(const LmSpace& space, std::vector<double> x);
 
 std::vector<std::size_t> atLimitIn(const LmSpace& space, const std::vector<double>& x);
 
-/// Levenberg–Marquardt mit Grenzen (s. Dateikopf).
+/// Levenberg–Marquardt with limits (see file header).
 LmResult levenbergMarquardt(const LmResiduals& residuals, const LmJacobi& jacobi, const LmStart& start, const LmSpace& space,
                                      const LmSettings& settings = {}, const LmObserver& observer = {});
 
-/// Viele Punkte auf einmal ausgewertet (die Toene eines Aufrufs teilen sich einen Pool).
+/// Many points evaluated at once (the tones of one call share a pool).
 using LmResidualsMany = std::function<std::vector<std::vector<double>>(const std::vector<std::vector<double>>&)>;
 
-/// Der Schritt der finiten Differenz je Parameter: `mass[j]`, nach unten gerichtet, wo der Schritt nach oben die Grenze
-/// ueberschritte.
+/// The finite-difference step per parameter: `mass[j]`, directed downwards where the upward step would exceed
+/// the limit.
 std::vector<double> differenceSteps(const LmSpace& space, const std::vector<double>& x, const std::vector<double>& mass);
 
-/// Die Jacobi-Matrix je Gruppe: je Gruppe eine Auswertung mit allen ihren Parametern um h ausgelenkt; die Spalte eines
-/// Parameters traegt nur seine Zeilen (`zeilen[j]`), sonst null. Alle Gruppen in einem Aufruf von `viele`.
+/// The Jacobian per group: one evaluation per group with all its parameters displaced by h; the column of a
+/// parameter only carries its own rows (`rows[j]`), otherwise zero. All groups in one call of `many`.
 Matrix jacobiPerGroup(const LmResidualsMany& many, const std::vector<double>& x, const std::vector<double>& r,
                              const std::vector<std::vector<std::size_t>>& groups, const std::vector<double>& h,
                              const std::vector<std::vector<std::size_t>>& rows);
 
-/// Die Jacobi-Matrix einzeln: je Parameter eine Auswertung, alle Zeilen (zum Vergleich mit `jacobiJeGruppe`).
+/// The Jacobian one by one: one evaluation per parameter, all rows (for comparison with `jacobiPerGroup`).
 Matrix jacobiSingly(const LmResidualsMany& many, const std::vector<double>& x, const std::vector<double>& r, const std::vector<double>& h);
 
 // ---- 7.5.12 (A2, A3): je Block ----------------------------------------------------------------------------------
 
-/// Ein Block: die Parameter einer Taste (Indizes in x, in der Reihenfolge der Spalten seiner Jacobi-Matrix).
+/// A block: the parameters of one key (indices into x, in the order of the columns of its Jacobian).
 struct LmBlock
 {
     std::vector<std::size_t> parameter;
 };
 
-/// Die Residuen der Bloecke `bloecke` an jedem der `punkte`, flach: Eintrag p · bloecke.size() + k gehoert zu
-/// `punkte[p]` und `bloecke[k]`.
+/// The residuals of the blocks `blocks` at each of the `points`, flat: entry p · bloecke.size() + k belongs to
+/// `points[p]` and `blocks[k]`.
 using LmResidualsBlocks =
     std::function<std::vector<std::vector<double>>(const std::vector<std::vector<double>>& points, const std::vector<std::size_t>& blocks)>;
 
-/// Was ein Block in einer Iteration getan hat.
+/// What a block has done in one iteration.
 struct LmBlockStep
 {
-    bool active = false;  ///< in dieser Iteration gerechnet
+    bool active = false;  ///< computed in this iteration
     double residualBefore = 0.0;
     double rest = 0.0;
     double lambdaBefore = 0.0;
@@ -182,50 +182,50 @@ struct LmBlockStep
     int discarded = 0;
     bool accepted = false;
     double stepShare = 0.0;
-    std::vector<double> diagonal;         ///< von JᵀJ des Blocks, je Parameter des Blocks
-    std::vector<std::size_t> withoutEffect;  ///< Parameter (Indizes in x) ohne Schritt nach A3
-    std::string end;                      ///< leer, solange der Block weiterlaeuft
+    std::vector<double> diagonal;         ///< of the block's JᵀJ, per parameter of the block
+    std::vector<std::size_t> withoutEffect;  ///< parameters (indices into x) without a step by A3
+    std::string end;                      ///< empty as long as the block goes on
 };
 
-/// Was eine Iteration ueber alle Bloecke getan hat.
+/// What an iteration has done over all blocks.
 struct LmIterationBlocks
 {
     int index = 0;
-    std::vector<double> x;  ///< nach der Iteration
+    std::vector<double> x;  ///< after the iteration
     std::vector<LmBlockStep> blocks;
-    int evaluations = 0;  ///< Punkte × Bloecke dieser Iteration, mit denen der Jacobi-Matrix
+    int evaluations = 0;  ///< points × blocks of this iteration, including those of the Jacobian
 };
 
-/// Der Stand eines Blocks.
+/// The state of a block.
 struct LmBlockStatus
 {
     std::vector<double> r;
     double rest = 0.0;
     double lambda = 0.0;
     int iterations = 0;
-    int evaluations = 0;  ///< wie `LmErgebnis::auswertungen`: Residuen dieses Blocks ohne die der Jacobi-Matrix
+    int evaluations = 0;  ///< like `LmResult::evaluations`: residuals of this block without those of the Jacobian
     std::string end;
-    std::vector<double> diagonal;         ///< aus der letzten Iteration
-    std::vector<std::size_t> withoutEffect;  ///< aus der letzten Iteration
+    std::vector<double> diagonal;         ///< from the last iteration
+    std::vector<std::size_t> withoutEffect;  ///< from the last iteration
 };
 
 struct LmResultBlocks
 {
     std::vector<double> x;
     std::vector<LmBlockStatus> blocks;
-    int iterations = 0;   ///< gemeinsame Iterationen (die Nummer der Dateien)
-    int evaluations = 0;  ///< Punkte × Bloecke, mit denen der Jacobi-Matrix
+    int iterations = 0;   ///< common iterations (the number of the files)
+    int evaluations = 0;  ///< points × blocks, including those of the Jacobian
     std::vector<std::size_t> atLimit;
 };
 
-/// Wo die Suche je Block beginnt (Wiederaufnahme): leere Listen heissen `lambdaStart`, 0 Iterationen, aktiv.
+/// Where the search per block starts (resume): empty lists mean `lambdaStart`, 0 iterations, active.
 struct LmStartBlocks
 {
     LmStartBlocks() = default;
     LmStartBlocks(std::vector<double> x_) : x(std::move(x_)) {}
 
     std::vector<double> x;
-    int index = 0;  ///< gemeinsame Iterationen schon gelaufen
+    int index = 0;  ///< common iterations already done
     std::vector<double> lambda;
     std::vector<int> iteration;
     std::vector<std::string> end;
@@ -233,11 +233,11 @@ struct LmStartBlocks
 
 using LmObserverBlocks = std::function<void(const LmIterationBlocks&)>;
 
-/// Levenberg–Marquardt je Block (s. Dateikopf): `gruppen` sind die Gruppen der finiten Differenz (in jedem Block
-/// hoechstens ein Parameter je Gruppe), `differenz` der Schritt je Parameter (`differenzSchritte`).
+/// Levenberg–Marquardt per block (see file header): `groups` are the groups of the finite difference (in each block
+/// at most one parameter per group), `difference` the step per parameter (`differenceSteps`).
 LmResultBlocks levenbergMarquardtJeBlock(const LmResidualsBlocks& residuals, const std::vector<LmBlock>& blocks,
                                                    const std::vector<std::vector<std::size_t>>& groups, const std::vector<double>& difference,
                                                    const LmStartBlocks& start, const LmSpace& space, const LmSettings& settings = {},
                                                    const LmObserverBlocks& observer = {});
 
-}  // namespace lumi::messung
+}  // namespace lumi::measure

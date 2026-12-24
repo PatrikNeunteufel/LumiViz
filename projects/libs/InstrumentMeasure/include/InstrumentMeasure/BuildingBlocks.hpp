@@ -1,27 +1,29 @@
 /**
- * @file Bausteine.hpp
- * @note Uebernommen aus IC `rechnung/messung/Bausteine.hpp` (bb7e6d6, IC Session 5; Instrumente_IC_Konzept.md
- *       34e-3, Journal J21): nur Namensraum (lumi::messung), Fft-Typ (lumi::kern::Fft) und Includes geaendert.
- * @brief Messkette: die neuen Bausteine fuer die Klassen ausser dem Fluegel (`gemeinsam/messkette.md` §3, B1–B8) —
- *        reines C++ gegen `gemeinsam/Fft`, geprueft an synthetischen Signalen mit bekannten Werten (AUFTRAG_BAU §5;
- *        Genauigkeit wie 31d-1: Zeiten 3 %, Pegel 0,5 dB, Schwebung 2 % — je Baustein im Test belegt)
+ * @file BuildingBlocks.hpp
+ * @note Taken over from IC `rechnung/messung/BuildingBlocks.hpp` (bb7e6d6, IC session 5; Instrumente_IC_Konzept.md
+ *       34e-3, journal J21): only the namespace (lumi::measurement), the Fft type (lumi::core::Fft) and the includes
+ *       changed.
+ * @brief Measurement chain: the new building blocks for the families other than the grand piano
+ *        (`gemeinsam/messkette.md` §3, B1–B8) — pure C++ against `gemeinsam/Fft`, checked on synthetic signals with
+ *        known values (AUFTRAG_BAU §5; accuracy as in 31d-1: times 3 %, levels 0.5 dB, beating 2 % — shown in the test
+ *        for each building block)
  *
- * | Baustein | misst | Verfahren (hier gebaut) |
+ * | Block | measures | Method (as built here) |
  * |---|---|---|
- * | B1 `verfolgeTeiltoene` | Frequenz und Amplitude je Teilton je Rahmen | Spitzen der Kurzzeit-FFT (Hann, parabolisch auf dB), Verfolgung nach McAulay & Quatieri (Fortsetzung zur naechsten Spitze im Fenster, sonst Tod) |
- * | B2 `tonhoehe` | f0(t), stimmhaft ja/nein | YIN (de Cheveigné & Kawahara 2002: kumulierte mittlere normierte Differenz, absolute Schwelle, parabolisch) |
- * | B3 `vibrato` | Rate (Hz), Tiefe (Cent), AM je Teilton und ihre Lage zur FM | Spektrum der Abweichung von f0(t) bzw. der Huelle im Suchbereich 3–10 Hz (Essentia: 4–8 Hz) |
- * | B4 `rest` | Pegel des Rests gegen das Periodische, in Baendern | Rest = Signal minus Resynthese aus B1 (SMS, Serra & Smith 1990) |
- * | B5 `einschwingen` | Dauer bis zum regelmaessigen Ton | Zeit vom Einsatz, bis der Effektivwert je Rahmen 3 dB unter dem gehaltenen Teil erreicht und f0 stimmhaft ist |
- * | B6 `modalfit` | Frequenz, Daempfung, Amplitude und Phase je Mode ohne Reihe | ESPRIT (reell, Kovarianz der Hankel-Matrix, Jacobi) nach Ege, Boutillon & David 2009 — ohne die Zerlegung in Baender und ohne ESTER (Ordnung fest; offen) |
- * | B7 `baenderUeberZeit` | Energie je Terzband je Rahmen, Schwerpunkt | Kurzzeit-FFT, Summe je Band |
- * | B8 `gleiten` | Frequenz der staerksten Mode ueber die ersten 100–300 ms | B1 auf der staerksten Spur |
+ * | B1 `trackPartials` | frequency and amplitude per partial per frame | peaks of the short-time FFT (Hann, parabolic on dB), tracking after McAulay & Quatieri (continuation to the nearest peak in the window, otherwise death) |
+ * | B2 `pitch` | f0(t), voiced yes/no | YIN (de Cheveigné & Kawahara 2002: cumulative mean normalized difference, absolute threshold, parabolic) |
+ * | B3 `vibrato` | rate (Hz), depth (cents), AM per partial and its phase relative to the FM | spectrum of the deviation of f0(t) or of the envelope in the search range 3–10 Hz (Essentia: 4–8 Hz) |
+ * | B4 `rest` | level of the residual against the periodic part, in bands | residual = signal minus resynthesis from B1 (SMS, Serra & Smith 1990) |
+ * | B5 `attackTransient` | duration until the tone is regular | time from the onset until the RMS per frame reaches 3 dB below the held part and f0 is voiced |
+ * | B6 `modalfit` | frequency, damping, amplitude and phase per mode without a series | ESPRIT (real, covariance of the Hankel matrix, Jacobi) after Ege, Boutillon & David 2009 — without the split into bands and without ESTER (order fixed; open) |
+ * | B7 `bandsOverTime` | energy per third-octave band per frame, centroid | short-time FFT, sum per band |
+ * | B8 `glide` | frequency of the strongest mode over the first 100–300 ms | B1 on the strongest track |
  *
- * **Erkennung nur am Bezug** (L4, `gemeinsam/messkette.md` §3a): `amplitudenBei` misst ein Signal bei vorgegebenen
- * Frequenzen und Zeiten (der Struktur des Bezugs) ohne eigene Erkennung — so wird das Modell gemessen.
+ * **Detection only on the reference** (L4, `gemeinsam/messkette.md` §3a): `amplitudesAt` measures a signal at given
+ * frequencies and times (of the reference's structure) without detection of its own — this is how the model is measured.
  *
- * Belegkraft der Verfahren: die Quellen stehen in `gemeinsam/messkette.md` als „nur Bericht“; gebaut wurde aus der
- * Beschreibung dort und aus dem Lehrbuch, geprueft wird an synthetischen Signalen.
+ * Evidence level of the methods: the sources are listed in `gemeinsam/messkette.md` as "report only"; they were built from
+ * the description there and from the textbook, and are checked on synthetic signals.
  */
 #pragma once
 
@@ -34,27 +36,27 @@
 namespace lumi::measure
 {
 
-// --- B6 Modalfit ohne Reihe --------------------------------------------------------------------------------
+// --- B6 modal fit without a series -------------------------------------------------------------------------
 
 struct ModalfitMode
 {
     double hz = 0.0;
     double sigma = 0.0;      ///< 1/s (T60 = ln1000/σ)
-    double amplitude = 0.0;  ///< zur Zeit `ab` (dem Anfang des Ausschnitts)
+    double amplitude = 0.0;  ///< at the time `ab` (the start of the excerpt)
     double phase = 0.0;
 };
 
-/// Die Moden eines abklingenden Signals im Ausschnitt [ab, ab + laenge): `ordnung` reelle Moden (2·ordnung komplexe
-/// Pole, hoechstens 16), Hankel-Zeilen `zeilen`. Nach Frequenz sortiert; Moden mit σ < 0 (wachsend) fallen weg.
+/// The modes of a decaying signal in the excerpt [from, from + length): `order` real modes (2·order complex
+/// poles, at most 16), Hankel rows `rows`. Sorted by frequency; modes with σ < 0 (growing) are dropped.
 [[nodiscard]] std::vector<ModalfitMode> modalfit(std::span<const double> signal, int rate, std::size_t ab, std::size_t length,
                                                  int order, int rows = 96);
 
-// --- B1 Teiltonverfolgung ----------------------------------------------------------------------------------
+// --- B1 partial tracking -----------------------------------------------------------------------------------
 
 struct Track
 {
-    std::size_t start = 0;            ///< erster Rahmen
-    std::vector<double> hz;           ///< je Rahmen ab `start`
+    std::size_t start = 0;            ///< first frame
+    std::vector<double> hz;           ///< per frame from `start` on
     std::vector<double> levelDb;
 };
 
@@ -65,20 +67,20 @@ struct Tracking
     std::vector<Track> lanes;
 };
 
-/// Spitzen ueber `schwelleDb` (gegen die groesste des Rahmens), je Rahmen; eine Spur setzt sich fort, wenn eine Spitze
-/// innerhalb `sprungCent` liegt, sonst endet sie; neue Spitzen beginnen eine Spur. Spuren unter `mindestRahmen` fallen
-/// weg.
+/// Peaks above `thresholdDb` (against the largest of the frame), per frame; a track continues if a peak lies
+/// within `jumpCent`, otherwise it ends; new peaks start a track. Tracks shorter than `minimumFrames` are
+/// dropped.
 [[nodiscard]] Tracking trackPartials(std::span<const double> signal, int rate, const lumi::core_models::Fft& fft, double windowS = 0.046,
                                            double stepS = 0.01, double thresholdDb = -60.0, double jumpCent = 50.0,
                                            std::size_t minimumFrames = 5);
 
-// --- B2 Tonhoehe (YIN) -------------------------------------------------------------------------------------
+// --- B2 pitch (YIN) ----------------------------------------------------------------------------------------
 
 struct Pitch
 {
     double stepS = 0.0;
-    std::vector<double> hz;       ///< 0 = nicht stimmhaft
-    std::vector<double> qFactor;    ///< das Minimum der normierten Differenz (0 = periodisch)
+    std::vector<double> hz;       ///< 0 = unvoiced
+    std::vector<double> qFactor;    ///< the minimum of the normalized difference (0 = periodic)
 };
 
 [[nodiscard]] Pitch pitch(std::span<const double> signal, int rate, double minHz, double maxHz, double windowS = 0.04,
@@ -90,14 +92,14 @@ struct Vibrato
 {
     bool detected = false;
     double rateHz = 0.0;
-    double depthCent = 0.0;       ///< halbe Spitze-Spitze-Abweichung
-    double amDepthDb = 0.0;       ///< halbe Spitze-Spitze-Schwankung der Huelle
-    double amPhaseDegrees = 0.0;     ///< Lage der AM gegen die FM (0 = gleichphasig)
+    double depthCent = 0.0;       ///< half the peak-to-peak deviation
+    double amDepthDb = 0.0;       ///< half the peak-to-peak fluctuation of the envelope
+    double amPhaseDegrees = 0.0;     ///< phase of the AM relative to the FM (0 = in phase)
 };
 
-/// Aus f0(t) (B2) und der Huelle in dB je Rahmen (gleicher Schritt): die staerkste Periodizitaet in [vonHz, bisHz].
-/// `fensterS`: das Fenster, ueber das f0 und Huelle gemittelt sind — die Tiefe wird um dessen Daempfung
-/// sinc(π·Rate·Fenster) berichtigt (ein Fenster von 40 ms nimmt einem Vibrato von 5,5 Hz 8 % der Tiefe).
+/// From f0(t) (B2) and the envelope in dB per frame (same step): the strongest periodicity in [fromHz, toHz].
+/// `windowS`: the window over which f0 and envelope are averaged — the depth is corrected for its attenuation
+/// sinc(π·rate·window) (a window of 40 ms takes 8 % of the depth from a vibrato of 5.5 Hz).
 [[nodiscard]] Vibrato vibrato(const std::vector<double>& f0Hz, const std::vector<double>& envelopeDb, double stepS, double fromHz = 3.0,
                               double toHz = 10.0, double windowS = 0.0);
 
@@ -105,45 +107,45 @@ struct Vibrato
 
 struct Rest
 {
-    double periodicDb = 0.0;  ///< Effektivwert der Resynthese
-    double restDb = 0.0;        ///< Effektivwert des Rests
-    double distanceDb = 0.0;     ///< periodisch − Rest (wie HNR)
+    double periodicDb = 0.0;  ///< RMS of the resynthesis
+    double restDb = 0.0;        ///< RMS of the residual
+    double distanceDb = 0.0;     ///< periodic − residual (like HNR)
     std::vector<double> restSignal;
 };
 
-/// Der Rest nach Abzug der Resynthese aus der Verfolgung (Phasen durch Integration der Frequenz, Amplituden linear
-/// zwischen den Rahmen; die Phase je Spur so gewaehlt, dass sie im ersten Rahmen zum Signal passt).
+/// The residual after subtracting the resynthesis from the tracking (phases by integrating the frequency, amplitudes linear
+/// between the frames; the phase of each track chosen so that it matches the signal in the first frame).
 [[nodiscard]] Rest rest(std::span<const double> signal, int rate, const Tracking& v, const lumi::core_models::Fft& fft);
 
-// --- B5 Einschwingen ---------------------------------------------------------------------------------------
+// --- B5 attack transient -----------------------------------------------------------------------------------
 
-/// Die Zeit vom Einsatz (1 % der Spitze) bis der Effektivwert je 10 ms auf 3 dB an den Median der zweiten Haelfte
-/// heranreicht — fuer gehaltene Toene. In s.
+/// The time from the onset (1 % of the peak) until the RMS per 10 ms comes within 3 dB of the median of the second half
+/// — for held tones. In s.
 [[nodiscard]] double attackTransient(std::span<const double> signal, int rate);
 
-// --- B7 Baender ueber der Zeit -----------------------------------------------------------------------------
+// --- B7 bands over time ------------------------------------------------------------------------------------
 
 struct Bands
 {
     double stepS = 0.0;
-    std::vector<double> centers;               ///< Terzmitten (Hz)
-    std::vector<std::vector<double>> levelDb; ///< je Rahmen je Band
-    std::vector<double> centroidHz;        ///< je Rahmen
+    std::vector<double> centers;               ///< third-octave centers (Hz)
+    std::vector<std::vector<double>> levelDb; ///< per frame per band
+    std::vector<double> centroidHz;        ///< per frame
 };
 
 [[nodiscard]] Bands bandsOverTime(std::span<const double> signal, int rate, const lumi::core_models::Fft& fft, double windowS = 0.02,
                                        double stepS = 0.01);
 
-// --- B8 Gleiten --------------------------------------------------------------------------------------------
+// --- B8 glide ----------------------------------------------------------------------------------------------
 
-/// Die Frequenz der staerksten Spur ueber die ersten `bisS` Sekunden (je Rahmen von B1).
+/// The frequency of the strongest track over the first `toS` seconds (per frame of B1).
 [[nodiscard]] std::vector<double> glide(const Tracking& v, double toS = 0.3);
 
-// --- Messung an der Struktur des Bezugs (L4) ----------------------------------------------------------------
+// --- Measurement on the structure of the reference (L4) -----------------------------------------------------
 
-/// Die Amplitude (dB) des Signals bei `hz` in Fenstern der Laenge `fensterS` um die Zeiten `zeitenS` (Hann, DFT bei
-/// genau dieser Frequenz) — ohne eigene Erkennung; stetig in den Parametern des Modells.
+/// The amplitude (dB) of the signal at `hz` in windows of length `windowS` around the times `timesS` (Hann, DFT at
+/// exactly this frequency) — without detection of its own; continuous in the parameters of the model.
 [[nodiscard]] std::vector<double> amplitudesAt(std::span<const double> signal, int rate, double hz, const std::vector<double>& timesS,
                                                 double windowS);
 
-}  // namespace lumi::messung
+}  // namespace lumi::measure

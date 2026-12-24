@@ -2,11 +2,11 @@
 # Source.cmake for projects/libs/InstrumentModels/src/gemeinsam/
 # CMake Architecture V2 - LumiViz
 # ==============================================================================
-# Bausteine, die mehrere Kerne teilen (Stufe 34g-1): der Balken aus finiten
-# Elementen (Klassen 4, 10) und die Reibung Bogen–Schwinger (Klassen 4, 3);
-# seit 34h-1 die Moden kreisrunder Felle (Klasse 5); seit 34m-2 Rohr und
-# Rohrschleife (Klasse 7, spaeter 8, 9); seit 34m-10d-1 Schwankung und Strahlrauschen.
-# Namensraum lumi::kern.
+# Building blocks shared by several cores (stage 34g-1): the beam from finite
+# elements (families 4, 10) and the friction bow–oscillator (families 4, 3);
+# since 34h-1 the modes of circular membranes (family 5); since 34m-2 tube and
+# tube loop (family 7, later 8, 9); since 34m-10d-1 fluctuation and jet noise.
+# Namespace lumi::core.
 # ==============================================================================
 
 dbg(DBG_OFTEN

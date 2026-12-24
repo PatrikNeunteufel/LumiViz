@@ -1,6 +1,6 @@
 /**
- * @file HammerKern.cpp
- * @brief InstrumentModels, Kern `hammerString`: Tafel, Werte ↔ Spiel, Adapter (34d)
+ * @file HammerCore.cpp
+ * @brief InstrumentModels, core `hammerString`: table, values ↔ performance, adapter (34d)
  */
 #include "InstrumentModels/hammer/HammerCore.hpp"
 
@@ -41,7 +41,7 @@ ParameterSpec number(std::string_view name, std::string_view title, std::string_
     a.defaultValue = defaultValue;
     a.evidenceLevel = evidenceLevel;
     a.origin = std::string(origin);
-    a.sources = {"lumiviz"};  // WZ1 a: die drei Pedalwerte sind offen wie in IC — eigene Vorgabe
+    a.sources = {"lumiviz"};  // WZ1 a: the three pedal values are open as in IC — our own default
     return a;
 }
 
@@ -49,12 +49,12 @@ ParameterTable buildTable()
 {
     ParameterTable t;
     t.core = std::string(kCoreName);
-    t.title = "Hammer string";  // TT1 a (S181): das Verfahren, nicht ein Instrument (Upright, Honky-tonk, CP-70 auf demselben Kern)
-    t.algorithmVersion = 2;  // S187 (HS-3 a): der Kontakt 32-fach statt 8-fach
+    t.title = "Hammer string";  // TT1 a (S181): the method, not an instrument (upright, honky-tonk, CP-70 on the same core)
+    t.algorithmVersion = 2;  // S187 (HS-3 a): the contact 32-fold instead of 8-fold
     t.noteMin = kKeyMin;
     t.noteMax = kKeyMax;
     t.groups = {"Keys", "String", "Choir", "Decay", "Hammer", "Damper", "Pedals"};
-    // KL4 a (S181): der Umfang je Instrument als zwei Ganzzahlen wie beim Kern `bar` (KS1 a) — der CP-70 hat 73 Tasten
+    // KL4 a (S181): the key range per instrument as two integers as in the core `bar` (KS1 a) — the CP-70 has 73 keys
     t.keyRangeFrom = std::string(kNameNoteMin);
     t.keyRangeTo = std::string(kNameNoteMax);
     for (const auto& [name, title, defaultValue] : {std::tuple{kNameNoteMin, "Lowest key", kKeyMin}, std::tuple{kNameNoteMax, "Highest key", kKeyMax}})
@@ -69,7 +69,8 @@ ParameterTable buildTable()
         a.from = kKeyMin;
         a.to = kKeyMax;
         a.defaultValue = std::int64_t{defaultValue};
-        // tafelweit (der Text nennt alle Instrumente); die Quellen je Instrument am Wert (QM1 a): der Fluegel Salamander
+        // table-wide (the text names all instruments); the sources per instrument at the value (QM1 a): the grand piano
+        // Salamander
         a.evidenceLevel = EvidenceLevel::Open;
         a.origin = "grand piano 88 keys A0-C8 (Salamander: Yamaha C5, sampled A0 to C8); upright and honky-tonk A0-C8 (open); "
                      "CP-70 73 keys E1-E7 (IC, open)";
@@ -137,8 +138,8 @@ const CoreType& coreType()
         t.info.lanes = {std::string(kLaneSoft), std::string(kLanePractice), std::string(kLaneUnaCorda)};
         t.info.innerQuantities = {"contact"};
         t.info.preparationExpensive = false;
-        t.info.bodyOnLayer = true;  // FU1 a: der Resonanzboden an der Schicht, die App faltet ihn
-        t.info.damperLane = std::string(kLaneMute);  // S306 (HP7-3 a): halbes Pedal
+        t.info.bodyOnLayer = true;  // FU1 a: the soundboard on the layer, the app convolves it
+        t.info.damperLane = std::string(kLaneMute);  // S306 (HP7-3 a): half pedal
         t.damperLawFrom = [](const Values& w) -> DamperLaw {
             return [stringIndex = stringFrom(w), ab = pedalValuesFrom(w).undampedFrom](int note, int velocityLevel) {
                 return note < ab ? damperReleaseTailS(stringIndex, note, velocityLevel) : 0.0;
@@ -158,10 +159,11 @@ const CoreType& coreType()
 
 const std::vector<Preset>& templates()
 {
-    // die Pedalwerte wie IC `Tastatur` (Vorgabe fuer alle drei); `undampedFrom` vom Fluegel uebernommen (Salamander)
+    // the pedal values as in IC `Keyboard` (default for all three); `undampedFrom` taken over from the grand piano
+    // (Salamander)
     static const std::vector<Preset> v = [] {
-        // der Umfang: Upright und Honky-tonk wie IC `tastaturUpright` (Vorgabe A0–C8, eigene Annahme), der CP-70 nach IC
-        // `tastaturCp70` 73 Tasten E1–E7 (offen, ohne genannte Quelle)
+        // the key range: upright and honky-tonk as in IC `tastaturUpright` (default A0–C8, our own assumption), the
+        // CP-70 after IC `tastaturCp70` 73 keys E1–E7 (open, without a named source)
         const SourcesPerValue fromGrandPiano = {{std::string(kUndamped), {"salamander"}}};
         return std::vector<Preset>{
             {"upright_piano", "Upright piano", buildDefaultUpright(), PedalValues{}, {kKeyMin, kKeyMax}, true, fromGrandPiano},
@@ -235,7 +237,7 @@ HammerStrike strokeFrom(const ToneJob& job, const PedalValues& pedals)
     a.damped = n.note < pedals.undampedFrom;
     if (const Lane* damper = findLane(job, kLaneMute); damper != nullptr && !damper->points.empty())
     {
-        // S306 (HP7-3 a): der erste Punkt ist das Loslassen der Taste
+        // S306 (HP7-3 a): the first point is the release of the key
         for (const LanePoint& p : damper->points)
             a.dampers.push_back({p.frame - n.start, static_cast<int>(std::lround(std::clamp(p.value, 0.0, 1.0) * kDamperSteps))});
         a.hold = std::clamp<std::int64_t>(a.dampers.front().abFrame, 1, std::max<std::int64_t>(1, a.hold));
@@ -256,7 +258,7 @@ Frames HammerCore::tail(const ToneJob& job, Frames maximum) const
 {
     const HammerStrike a = strokeFrom(job, m_pedals);
     if (a.dampers.empty()) return hammerTail(m_string, a, maximum);
-    // nach dem Ende der Note, nicht nach dem Loslassen: mit Verlauf kann die Taste vorher los sein
+    // after the end of the note, not after the release: with a contour the key can be released earlier
     const Frames note = job.notes.front().end - job.notes.front().start;
     const Frames farEnd = maximum + std::max<Frames>(0, note - a.hold);
     return std::clamp<Frames>(a.hold + hammerTail(m_string, a, farEnd) - note, 1, std::max<Frames>(1, maximum));
@@ -269,7 +271,7 @@ std::vector<double> HammerCore::brakingFor(const std::shared_ptr<const Bridge>& 
         const std::lock_guard<std::mutex> lock(m_mutex);
         if (const auto da = m_braking.find(place); da != m_braking.end()) return da->second;
     }
-    // ohne Sperre gerechnet: verlangen zwei Threads dieselbe Taste zugleich, rechnen beide dasselbe
+    // computed without a lock: if two threads request the same key at the same time, both compute the same
     std::vector<double> fresh = backReaction(m_string, key, *bridge);
     const std::lock_guard<std::mutex> lock(m_mutex);
     return m_braking.emplace(place, std::move(fresh)).first->second;
@@ -291,4 +293,4 @@ void HammerCore::compute(const ToneJob& job, std::vector<float>& tone, InnerQuan
     if (measure) innerQuantities->result.push_back(InnerQuantity{"contact", "s, N", {measurement.contactS, measurement.forcePeakN}});
 }
 
-}  // namespace lumi::kern::hammer
+}  // namespace lumi::core_models::hammer

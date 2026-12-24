@@ -1,7 +1,7 @@
 /**
- * @file Pedale.cpp
- * @brief InstrumentModels, Klasse 2: die Pedale der Harfe (K2 F-6 a) — Diagramm, Saiten, Vorschlag aus den Noten, Spur, Glissando,
- *        Bisbigliando (Herleitung im Kopf von `Pedale.hpp`)
+ * @file Pedals.cpp
+ * @brief InstrumentModels, family 2: the pedals of the harp (K2 F-6 a) — diagram, strings, suggestion from the notes,
+ *        lane, glissando, bisbigliando (derivation in the header of `Pedals.hpp`)
  */
 #include "InstrumentModels/pluck/Pedals.hpp"
 
@@ -13,7 +13,7 @@ namespace lumi::core_models::pluck
 namespace
 {
 
-/// Die Tonklasse der Stammtoene C D E F G A H.
+/// The pitch class of the natural notes C D E F G A B.
 constexpr std::array<int, 7> kNaturalNotes = {0, 2, 4, 5, 7, 9, 11};
 
 int naturalIndex(int note)
@@ -69,7 +69,7 @@ int playedNaturalNote(int note, const Pedals& p, int noteMin, int noteMax)
         const int naturalNote = note - pedal;
         if (naturalNote >= noteMin && naturalNote <= noteMax && isNaturalNote(naturalNote) && pedalOf(naturalNote, p) == pedal) return naturalNote;
     }
-    if (isNaturalNote(note)) return note;  // KQ22 a: die Saite der Taste
+    if (isNaturalNote(note)) return note;  // KQ22 a: the string of the key
     return note <= noteMin ? note + 1 : note - 1;
 }
 
@@ -87,7 +87,7 @@ std::vector<int> glissandoNotes(int noteMin, int noteMax, int from, int to, cons
 
 Pedals suggestedPedals(const std::vector<int>& notes, bool* ok)
 {
-    // alle 3^7 Diagramme (Reihenfolge je Pedal ♮, ♯, ♭): die meisten spielbaren Noten, dann die wenigsten Pedale ausser ♮
+    // all 3^7 diagrams (order per pedal ♮, ♯, ♭): the most playable notes, then the fewest pedals other than ♮
     std::vector<int> pitchClasses;
     for (const int n : notes) pitchClasses.push_back(((n % 12) + 12) % 12);
     std::sort(pitchClasses.begin(), pitchClasses.end());
@@ -128,8 +128,8 @@ std::vector<PedalPoint> suggestedPedalLane(const std::vector<PedalNote>& notes)
     bool ok = false;
     std::vector<PedalPoint> lane{{0.0, suggestedPedals(all, &ok)}};
     if (ok) return lane;
-    // sonst der Reihe nach: das Diagramm der ersten Noten, solange es traegt; an einer Note, die es nicht traegt, wechselt
-    // das Pedal, dessen Saite seit der letzten Umschaltstelle nicht gebraucht wurde
+    // otherwise in sequence: the diagram of the first notes as long as it carries; at a note it does not carry, the pedal
+    // changes whose string has not been needed since the last switching position
     std::vector<int> since;
     lane.clear();
     for (std::size_t i = 0; i < sequence.size(); ++i)
@@ -171,7 +171,7 @@ std::vector<PedalPoint> suggestedPedalLane(const std::vector<PedalNote>& notes)
                         break;
                     }
                 }
-            if (choice < 0)  // jede Saite fuer diese Tonklasse ist belegt: die erste passende
+            if (choice < 0)  // every string for this pitch class is occupied: the first one that fits
                 for (int s = 0; s < 7 && choice < 0; ++s)
                     for (const int v : {0, 1, -1})
                         if ((kNaturalNotes[static_cast<std::size_t>(s)] + v + 12) % 12 == k)
@@ -190,4 +190,4 @@ std::vector<PedalPoint> suggestedPedalLane(const std::vector<PedalNote>& notes)
 }
 
 
-}  // namespace lumi::kern::zupf
+}  // namespace lumi::core_models::pluck

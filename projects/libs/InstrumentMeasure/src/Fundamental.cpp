@@ -1,6 +1,6 @@
 /**
- * @file Grundton.cpp
- * @brief Der Grundton aus den Teiltoenen (Herleitung im Kopf von `Grundton.hpp`)
+ * @file Fundamental.cpp
+ * @brief The fundamental from the partials (derivation in the header of `Fundamental.hpp`)
  */
 #include "InstrumentMeasure/Fundamental.hpp"
 
@@ -18,7 +18,7 @@ namespace
 
 constexpr double kPi = std::numbers::pi;
 
-/// |X(f)| des gefensterten Ausschnitts.
+/// |X(f)| of the windowed excerpt.
 class Excerpt
 {
 public:
@@ -34,7 +34,7 @@ public:
         {
             z += m_x[i] * w;
             w *= rotation;
-            if ((i & 1023u) == 1023u) w /= std::abs(w);  // die Drehung bleibt auf dem Einheitskreis
+            if ((i & 1023u) == 1023u) w /= std::abs(w);  // the rotation stays on the unit circle
         }
         return std::abs(z);
     }
@@ -51,7 +51,7 @@ struct Peak
     bool inner = false;
 };
 
-/// Die Spitze nahe `mitteHz` in ±`breiteCent`: Raster 1 Cent, dann Goldener Schnitt.
+/// The peak near `centerHz` within ±`widthCent`: grid of 1 cent, then golden-section search.
 Peak peakAt(const Excerpt& a, int k, double centerHz, double widthCent)
 {
     Peak s;
@@ -97,7 +97,7 @@ Peak peakAt(const Excerpt& a, int k, double centerHz, double widthCent)
     return s;
 }
 
-/// Die gewichtete Gerade (f_k/k)² = a + b·k² → f₀ = √a, B = b/a; mit einem Teilton B = 0.
+/// The weighted straight line (f_k/k)² = a + b·k² → f₀ = √a, B = b/a; with a single partial B = 0.
 Fundamental fitLine(const std::vector<Peak>& sp)
 {
     Fundamental g;
@@ -162,4 +162,4 @@ Fundamental fundamentalFromPartials(std::span<const double> signal, int rate, do
     return second.found ? second : first;
 }
 
-}  // namespace lumi::messung
+}  // namespace lumi::measure

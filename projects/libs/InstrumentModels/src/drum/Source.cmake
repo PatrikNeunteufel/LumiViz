@@ -2,8 +2,8 @@
 # Source.cmake for projects/libs/InstrumentModels/src/trommel/
 # CMake Architecture V2 - LumiViz
 # ==============================================================================
-# Der Kern `membrane` (Klasse 5, Membran; Stufe 34h): Spiel und Ton aus IC,
-# die sieben Vorgaben, Adapter mit Tafel. Namensraum lumi::kern::trommel.
+# The core `membrane` (family 5, membrane; stage 34h): performance and tone from IC,
+# the seven defaults, adapter with table. Namespace lumi::core::drum.
 # ==============================================================================
 
 dbg(DBG_OFTEN

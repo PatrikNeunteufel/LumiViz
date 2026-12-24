@@ -1,6 +1,6 @@
 /**
- * @file Umlauf.cpp
- * @brief InstrumentModels, gemeinsam: der Umlauf der Saite und sein Filter (UL3 a, UL3-1 a; 34k-7c)
+ * @file RoundTrip.cpp
+ * @brief InstrumentModels, common: the round trip of the string and its filter (UL3 a, UL3-1 a; 34k-7c)
  */
 #include "InstrumentModels/common/RoundTrip.hpp"
 
@@ -45,7 +45,7 @@ double CausalLoss::at(double omega) const
 
 namespace
 {
-/// Im k ohne Dispersion auf der reellen Achse (ω mindestens 2π · 1 Hz), sein reelles Cepstrum gefaltet (kausal).
+/// Im k without dispersion on the real axis (ω at least 2π · 1 Hz), its real cepstrum folded (causal).
 std::vector<double> foldedCepstrum(const StringValues& s)
 {
     const std::size_t N = kLossFine;
@@ -60,7 +60,7 @@ std::vector<double> foldedCepstrum(const StringValues& s)
     return c;
 }
 
-/// Rechnet den kausalen Verlust (siehe Kopf; `kausal_verlust` des Bezugs Schritt fuer Schritt).
+/// Computes the causal loss (see header; `kausal_verlust` of the reference step by step).
 CausalLoss computeCausal(const StringValues& s)
 {
     const std::size_t N = kLossFine;
@@ -75,7 +75,7 @@ CausalLoss computeCausal(const StringValues& s)
     return v;
 }
 
-/// Der kausale Verlust auf der Geraden ω − i s₀ (siehe Kopf; `kausal_verlust_auf` des Bezugs Schritt fuer Schritt).
+/// The causal loss on the line ω − i s₀ (see header; `kausal_verlust_auf` of the reference step by step).
 CausalLossOnStraightLine computeOnLine(const StringValues& s, double s0)
 {
     const std::size_t N = kLossFine;
@@ -103,7 +103,7 @@ Key keyOf(const StringValues& s, double length)
     return {{s.tension, s.mass, s.bendingStiffness, s.lossBending, s.lossInner, s.lossAir, s.diameter, s.density, length}};
 }
 
-/// Die Teiltoene ω_n des neuen Modells (2 L (Re k′ + Δk) = 2π n) mit 60 Halbierungen in [0,9 ; 1,1] ω_alt.
+/// The partials ω_n of the new model (2 L (Re k′ + Δk) = 2π n) with 60 bisections in [0.9 ; 1.1] ω_old.
 void renewPartials(const StringValues& s, double L, const CausalLoss& v, double pT, double pE, const std::vector<double>& old,
                   std::vector<double>& out)
 {
@@ -122,7 +122,7 @@ void renewPartials(const StringValues& s, double L, const CausalLoss& v, double 
     }
 }
 
-/// Zug und Biegesteife je Saite und Laenge (siehe Kopf; `kausal_angepasst` des Bezugs Schritt fuer Schritt).
+/// Tension and bending stiffness per string and length (see header; `kausal_angepasst` of the reference step by step).
 CausallyFitted computeFitted(const StringValues& s, double L)
 {
     const std::shared_ptr<const CausalLoss> v = causalLoss(s);
@@ -251,7 +251,7 @@ std::complex<double> wavenumberWithoutDispersion(const StringValues& s, double o
     double eta = 0.0;
     if (s.diameter > 0.0)
     {
-        // Woodhouse & Lynch-Aird 2019 Gl. 11, 12, 14, 15; der Zuschlag (d + 0,2 mm) auf die Luft (Pruefstand S199)
+        // Woodhouse & Lynch-Aird 2019 eqs. 11, 12, 14, 15; the addition (d + 0.2 mm) to the air (test bench S199)
         const double f = std::max(std::abs(omega) / (2.0 * kPi), 20.0);
         const double M = s.diameter / 4.0 * std::sqrt(2.0 * kPi * f / 1.5e-5);
         eta = (s.diameter * 1000.0 + 0.2) * 1.2 / s.density * (2.0 * std::sqrt(2.0) * M + 1.0) / (M * M) + bend;
@@ -298,7 +298,7 @@ std::complex<double> Loss::response(double w) const
 std::vector<double> thiranDenominator(double D, int N)
 {
     std::vector<double> a(static_cast<std::size_t>(N) + 1);
-    a[0] = 1.0;  // das Produkt kuerzt sich zu 1 (bei D = N stuende 0/0 da)
+    a[0] = 1.0;  // the product cancels to 1 (with D = N it would read 0/0)
     for (int k = 1; k <= N; ++k)
     {
         double p = 1.0;
@@ -310,9 +310,9 @@ std::vector<double> thiranDenominator(double D, int N)
 
 double delayThiran(double D, int N, double w)
 {
-    // H = z^(−N) Ā / A mit A(e^{iω}) = Σ a_k e^{−ikω}: arg H = −N ω − 2 arg A, also Verzug N ω + 2 arg A — stetig, weil
-    // der Verzug des Glieds nahe D ω liegt und arg A ≈ (D − N) ω / 2 klein bleibt. (S220: die Abwicklung in einem
-    // Schritt von 10⁻⁶ bis ω lag ueber rund 4,8 kHz um 2π daneben; die Vorlage wickelt ueber alle Teiltoene ab.)
+    // H = z^(−N) Ā / A with A(e^{iω}) = Σ a_k e^{−ikω}: arg H = −N ω − 2 arg A, so delay N ω + 2 arg A — continuous because
+    // the delay of the term lies near D ω and arg A ≈ (D − N) ω / 2 stays small. (S220: unwrapping in one
+    // step from 10⁻⁶ to ω was off by 2π above about 4.8 kHz; the template unwraps over all partials.)
     const std::vector<double> a = thiranDenominator(D, N);
     std::complex<double> s = 0.0;
     for (std::size_t k = 0; k < a.size(); ++k) s += a[k] * std::polar(1.0, -static_cast<double>(k) * w);
@@ -351,9 +351,9 @@ bool tuneTerm(RoundTripFilter& f, double w1, double target)
     return true;
 }
 
-// ---------------------------------------------------------------- zur Laufzeit (34k-7d-3)
-// Rechnet Schritt fuer Schritt wie der Entwurf (`InstrumentMeasure/UmlaufEntwurf.cpp`: `teiltoeneVon`, `setzeVerlust`,
-// `werteAn`), nur an den Stellen des Rasters, die er braucht — dieselben Zahlen Bit fuer Bit.
+// ---------------------------------------------------------------- at runtime (34k-7d-3)
+// Computes step by step like the design (`InstrumentMeasure/RoundTripDesign.cpp`: `partialsOf`, `setLoss`,
+// `valuesAt`), only at the grid points it needs — the same numbers bit for bit.
 
 std::vector<double> delayOf(const std::vector<std::complex<double>>& h)
 {
@@ -377,16 +377,17 @@ std::vector<double> delayOf(const std::vector<std::complex<double>>& h)
 
 double fundamentalOfString(const StringValues& string, double length)
 {
-    // np.interp(2π, verzug, F): der Verzug waechst laengs des Rasters; ausserhalb der Randwert. Die erste Stelle mit Verzug > 2π
-    // halbiert gesucht (S238: der Reihe nach kostete es an 261 Hz rund 520 Auswertungen, `Lagelauf::umlaufBei` ruft es je
-    // 0,25 ms) — bei wachsendem Verzug dieselbe Stelle wie der Reihe nach
+    // np.interp(2π, delay, F): the delay grows along the grid; outside, the edge value. The first position with delay >
+    // 2π is searched by bisection (S238: one after another it cost about 520 evaluations at 261 Hz,
+    // `PlacementRun::roundTripAt` calls it every 0.25 ms) — with a growing delay the same position as one after another
     const double x = 2.0 * kPi;
     const auto delay = [&](std::size_t i) { return roundTripOfString(string, length, gridHz(i)).delay; };
     const double first = delay(0);
     if (x <= first) return gridHz(0);
     const double last = delay(kGrid - 1);
-    if (!(last > x)) return last >= x ? gridHz(kGrid - 1) : 0.0;  // genau am Rand, sonst kein Grundton bis 20 kHz
-    std::size_t bottom = 0, top = kGrid - 1;  // Verzug(unten) ≤ x < Verzug(oben)
+    if (!(last > x)) return last >= x ? gridHz(kGrid - 1) : 0.0;  // exactly at the edge, otherwise no fundamental up to
+                                                                  // 20 kHz
+    std::size_t bottom = 0, top = kGrid - 1;  // delay(lower) ≤ x < delay(upper)
     double before = first, v = last;
     while (top - bottom > 1)
     {
@@ -417,7 +418,7 @@ std::optional<TermTarget> termTargetAtFundamental(const RoundTripFilter& filter,
 {
     const double f1 = fundamentalOfString(string, length);
     if (!(f1 > 0.0)) return std::nullopt;
-    // interpF(f1, ·) auf dem Raster: die Stellen j, j + 1 und der Bruchteil u (am Rand der Randwert)
+    // interpF(f1, ·) on the grid: the positions j, j + 1 and the fraction u (at the edge the edge value)
     const double t = (f1 - 1.0) / 0.5;
     std::size_t j = 0, k = 0;
     double u = 0.0;
@@ -431,7 +432,7 @@ std::optional<TermTarget> termTargetAtFundamental(const RoundTripFilter& filter,
         k = j + 1;
         u = t - static_cast<double>(j);
     }
-    // der Verzug des Verlusts, abgewickelt vom Anfang des Rasters bis k
+    // the delay of the loss, unwrapped from the start of the grid up to k
     std::vector<std::complex<double>> hl(k + 1);
     for (std::size_t i = 0; i <= k; ++i) hl[i] = filter.loss.response(omegaOf(gridHz(i), filter.rate));
     const std::vector<double> vv = delayOf(hl);
@@ -625,7 +626,7 @@ RoundTripRunner::RoundTripRunner(const RoundTripFilter& f, bool amRing) : m_gain
 
 double RoundTripRunner::stepAtRing(const std::vector<double>& ring, std::size_t readIndex)
 {
-    // GW5 a: das Glied vorn am Ring, dann Verlust und Kette — jedes an seinen eigenen Signalen
+    // GW5 a: the term first at the ring, then loss and chain — each on its own signals
     double y = m_gain * m_termS.stepAtRing(ring, readIndex);
     for (IirSignal& q : m_lossS) y = q.step(y);
     for (IirSignal& q : m_chainS) y = q.step(y);
@@ -652,7 +653,7 @@ void RoundTripRunner::set(const RoundTripFilter& f)
     {
         if (m_lossS.size() != f.loss.sections.size() || m_chainS.size() != f.chain.size())
         {
-            *this = RoundTripRunner(f, true);  // andere Gestalt: neu, leer
+            *this = RoundTripRunner(f, true);  // different layout: new, empty
             return;
         }
         for (std::size_t i = 0; i < m_lossS.size(); ++i)
@@ -672,7 +673,7 @@ void RoundTripRunner::set(const RoundTripFilter& f)
     }
     if (m_loss.size() != f.loss.sections.size() || m_chain.size() != f.chain.size())
     {
-        *this = RoundTripRunner(f);  // andere Gestalt: neu, leer
+        *this = RoundTripRunner(f);  // different layout: new, empty
         return;
     }
     for (std::size_t i = 0; i < m_loss.size(); ++i)
@@ -708,4 +709,4 @@ void RoundTripRunner::clear()
     m_termS.clear();
 }
 
-}  // namespace lumi::kern::umlauf
+}  // namespace lumi::core_models::roundtrip
