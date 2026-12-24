@@ -7,7 +7,8 @@
 
 ## 1. Stand
 
-Fertig: B0 bis B2. B3 liegt mit `[ci: all]` auf dem Branch, der Lauf steht aus; danach B4. Letzter Lauf: `f6cb1d52` (B2), Exit 0.
+Fertig: B0 bis B3. B4 bis B11 laufen gleichzeitig auf Prüfzweigen (Entscheid 12); jede Welle kommt hierher, wenn ihr Lauf und alle davor grün sind.
+Letzter Lauf: `79a15cb0` (B3), Exit 0.
 
 ## 2. Offen für Patrik
 
@@ -21,7 +22,7 @@ Nichts.
 | B0 Grundlage | erledigt | `a69374c2` bis `8dc8689a` | `980907cd` grün: 2252 Fälle, 9 rot wie in der Referenz; Schnappschuss, 1240 Bilder und 71 Schreiber ohne Unterschied |
 | B1 AudioCore, InstrumentCore, InstrumentBody | erledigt | `02dd838f`, `0877c43e`, `665690f3`, `a5407343` | `eed9d223` grün, alles ohne Unterschied |
 | B2 InstrumentModels, InstrumentMeasure | erledigt | `61b7d9b1`, `7aba2a50`, `659de2c0` | `f6cb1d52` grün, alles ohne Unterschied |
-| B3 Bibliotheken, projects/exec, tools | Lauf steht aus | `9de66216`, `777af8ee`, `2e472711` | — |
+| B3 Bibliotheken, projects/exec, tools | erledigt | `9de66216`, `777af8ee`, `2e472711` | `79a15cb0` grün, alles ohne Unterschied |
 
 ## 4. Entscheide der Sitzung
 
@@ -44,7 +45,16 @@ Nichts.
     erste Lauf zu B1 wurde deshalb durch `a5407343` ersetzt; seither läuft `writers.py` vor jedem Push auch hier.
 11. **Abschnitte nur für Windows** (`_WIN32`, Sichttest): Der erste Lauf zu B2 (`b8938ba5`) brach beim Bau ab. In `Anbindung.cpp` hieß `Ergebnis`
     schon `Result`, der eigene Typ wechselt aber erst in B4. Berichtigt; seither sucht ein Skript vor jedem Push in den 18 Dateien mit solchen
-    Abschnitten nach Namen, die zu früh oder zu spät wechseln. B3 war genauso betroffen, B1 und der Endstand nicht.
+    Abschnitten nach Namen, die zu früh oder zu spät wechseln. B3 war genauso betroffen, B1 nicht.
+12. **Prüfzweige** (Patrik, 2026-12-24): Jede Welle ab B4 bekommt einen Zweig `english/pruef-…` mit eigenem vollem Lauf, damit die Läufe
+    gleichzeitig arbeiten. Auf `english/codebase` kommt derselbe Stand. Die Prüfzweige und ihre Ergebniszweige werden danach gelöscht.
+13. **Windows-Abschnitte vor dem Push übersetzen:** Die erste Runde der Prüfzweige scheiterte beim Bau. In `Connection.cpp` traf `root(…)` die
+    gleichnamige Methode statt der freien Funktion; sie heißt jetzt `projectRoot`. Seither liest Clang die 18 Dateien mit Windows-Abschnitten
+    hier mit MinGW-Headern und nachgebildeter Sichttest-Schnittstelle. Die Gegenprobe mit dem alten Stand findet den Fehler.
+14. **K2 vergleicht alle Ziele eines Namens.** `new Fenster(…)` steht für Klasse und Konstruktor; welcher Ort zählte, hing vom Dateinamen ab und
+    ergab in B5 671 falsche Befunde. Der berichtigte Vergleich liegt ab B11 im Repo, der Bezug ist damit neu aufgenommen und gleich dem alten.
+15. **Deutsche Wörter, die englisch aussehen** (`was`, `form`, `miss`, `hole`, `male`, `still`, `um` …), kennt der Wörter-Prüfer nicht. Sie sind am Ende
+    von B9 nach ihrer Bedeutung umbenannt, rund 2 400 Stellen.
 
 ## 5. Befunde am Bestand
 

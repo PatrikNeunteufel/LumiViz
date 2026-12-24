@@ -3,7 +3,7 @@
 > **Version:** 0.9.0  
 > **Datum:** 2026-12-24 (Session 308)  
 > **Typ:** Plan  
-> **Status:** EN1 bis EN6 entschieden (§9), A1 und A2 erledigt 2026-12-23, A3 bis A6 und B0 bis B2 erledigt 2026-12-24, B3 im Lauf; Einzelheiten im [Journal](Englische_Codebasis_Journal.md)  
+> **Status:** EN1 bis EN6 entschieden (§9), A1 und A2 erledigt 2026-12-23, A3 bis A6 und B0 bis B3 erledigt 2026-12-24, B4 bis B11 im Lauf auf Prüfzweigen; Einzelheiten im [Journal](Englische_Codebasis_Journal.md)  
 > **Sprache:** Deutsch
 
 **Ziel:** (1) Bezeichner, Dateinamen, Kommentare und Testnamen im Code sind englisch. (2) Die Oberfläche ist umschaltbar, Deutsch als
@@ -228,15 +228,15 @@ Reihenfolge entlang der Abhängigkeiten. Je Bereich drei Commits: **(1)** Dateie
 | **B0** — erledigt | Referenz bestätigen; vollständige Namenstabelle aus Glossar und Syntaxbaum erzeugen, auf Zusammenstöße prüfen |
 | **B1** — erledigt | `AudioCore`, `InstrumentCore`, `InstrumentBody` |
 | **B2** — erledigt | `InstrumentModels`, `InstrumentMeasure`, je Klasse |
-| **B3** — im Lauf | `EelTranspiler`, `HlslTranspiler`, `AvsParser`, `MilkParser`, `projects/exec`, `tools/` |
-| **B4** | App: `core`, `services`, `scripting`, `audio`, `paket`, `shape`, `sichttest` |
-| **B5** | App: `loop` |
-| **B6** | App: `composer`, `UI` |
-| **B7** | App: `visualizers` |
-| **B8** | Tests: Hilfen, Testdateien, Testnamen, Meldungen; Zuordnung alt → neu als Tabelle im Repo |
-| **B9** | Python und Skripte |
-| **B10** | Umgebungsvariablen und deutsche Kennungen nach EN4, eigener Schritt mit eigener Liste gewollter Änderungen |
-| **B11** | Namen in der lebenden Doku nachführen; R1 ohne Befund; voller Vergleich |
+| **B3** — erledigt | `EelTranspiler`, `HlslTranspiler`, `AvsParser`, `MilkParser`, `projects/exec`, `tools/` |
+| **B4** — im Lauf | App: `core`, `services`, `scripting`, `audio`, `paket`, `shape`, `sichttest` |
+| **B5** — im Lauf | App: `loop` |
+| **B6** — im Lauf | App: `composer`, `UI` |
+| **B7** — im Lauf | App: `visualizers` |
+| **B8** — im Lauf | Tests: Hilfen, Testdateien, Testnamen, Meldungen; Zuordnung alt → neu als Tabelle im Repo |
+| **B9** — im Lauf | Python und Skripte |
+| **B10** — im Lauf | Umgebungsvariablen und deutsche Kennungen nach EN4, eigener Schritt mit eigener Liste gewollter Änderungen |
+| **B11** — im Lauf | Namen in der lebenden Doku nachführen; R1 ohne Befund; voller Vergleich |
 
 Ein Bezeichner wird im selben Commit überall umbenannt, auch in Tests; jeder Commit baut. Der Wechsel von B nach C ist ein eigener
 Commit mit der Marke `[part-B-complete]` in der Message (EN6 a), das Ende von C trägt `[part-C-complete]`. Echte Git-Tags kann die Cloud
