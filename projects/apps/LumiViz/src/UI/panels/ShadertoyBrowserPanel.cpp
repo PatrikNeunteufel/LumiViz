@@ -1,7 +1,7 @@
 /**
  ****************************************************************************************
  * @file   ShadertoyBrowserPanel.cpp
- * @brief  ShadertoyBrowserPanel implementation (Strang S3, Browser-Ausbau)
+ * @brief  ShadertoyBrowserPanel implementation (strand S3, browser extension)
  *
  * @author LumiPulse Team
  * @date   August 2026
@@ -41,10 +41,10 @@
 
 namespace {
 
-/// Ergebnis-Item: Shader-ID im UserRole
+/// Result item: shader ID in the UserRole
 constexpr int kIdRole = Qt::UserRole;
 
-/// Sortier-Combo-Index → API-Sortierschlüssel
+/// Sort combo index → API sort key
 const char* sortKeyForIndex(int index)
 {
     switch (index)
@@ -154,7 +154,7 @@ QString ShadertoyBrowserPanel::apiKey() const
 }
 
 // =============================================================================
-// Suche + Thumbnails
+// Search + thumbnails
 // =============================================================================
 
 void ShadertoyBrowserPanel::onSearchClicked()
@@ -182,7 +182,7 @@ void ShadertoyBrowserPanel::onSearchClicked()
     QNetworkReply* reply = m_net->get(QNetworkRequest(url));
     connect(reply, &QNetworkReply::finished, this, [this, reply, generation]() {
         reply->deleteLater();
-        if (generation != m_generation) return;  // längst eine neuere Suche
+        if (generation != m_generation) return;  // a newer search has long been running
         if (reply->error() != QNetworkReply::NoError)
         {
             setStatus(tr("⚠ Network error: %1").arg(reply->errorString()));
@@ -219,7 +219,7 @@ void ShadertoyBrowserPanel::fetchThumbnail(const QString& id, int generation,
         m_net->get(QNetworkRequest(lumi::shadertoy::thumbnailUrl(id)));
     connect(reply, &QNetworkReply::finished, this, [this, reply, generation, item]() {
         reply->deleteLater();
-        // Nach clear() (neue Suche) wäre `item` ein toter Zeiger — Generation prüfen
+        // After clear() (new search) `item` would be a dangling pointer — check the generation
         if (generation != m_generation) return;
         if (reply->error() != QNetworkReply::NoError) return;
         QPixmap pix;
@@ -232,7 +232,7 @@ void ShadertoyBrowserPanel::fetchThumbnail(const QString& id, int generation,
 }
 
 // =============================================================================
-// Import: Shader → Ein-Node-Chain (.lvfx, AppData) → LoadEffectChainEvent
+// Import: shader → one-node chain (.lvfx, AppData) → LoadEffectChainEvent
 // =============================================================================
 
 void ShadertoyBrowserPanel::onItemDoubleClicked(QListWidgetItem* item)
@@ -263,7 +263,7 @@ void ShadertoyBrowserPanel::importShader(const QString& id)
             return;
         }
 
-        // Ein-Node-Chain bauen und LOKAL ablegen (Lizenz-Vorbehalt Plan §S3)
+        // Build a one-node chain and store it LOCALLY (license reservation, plan §S3)
         lumi::multieffect::ChainNode root;
         root.params = lumi::multieffect::ListParams{};
         lumi::multieffect::ChainNode node;

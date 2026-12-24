@@ -1,21 +1,21 @@
 /**
  ****************************************************************************************
- * @file   AudioDateien.hpp
- * @brief  Audiodateien in der Oberflaeche: Endungen, Icons, „abspielen" (S84)
+ * @file   AudioFiles.hpp
+ * @brief  Audio files in the interface: extensions, icons, "play" (S84)
  *
  * @details
- * Gemeinsamer Kern fuer Audio Browser, Playlist, Player-Panel und
- * Visualisierung — eine Wahrheit fuer drei Fragen:
+ * Shared core for Audio Browser, playlist, player panel and
+ * visualization — one truth for three questions:
  *
- * - **Was ist abspielbar?** Die Endungen der Engine (`IAudioEngine::
- *   supportedExtensions`, bei BASS inkl. geladener Plugins); ohne Engine eine
- *   kleine Vorgabe.
- * - **Wie sieht es aus?** Ein Icon je Formatfamilie
+ * - **What is playable?** The extensions of the engine (`IAudioEngine::
+ *   supportedExtensions`, with BASS including loaded plugins); without an engine a
+ *   small default.
+ * - **What does it look like?** One icon per format family
  *   (`asset/img/logo/icons/audio_*.svg`).
- * - **Was heisst „abspielen"?** Steht die Datei schon in der Playlist, wird zu
- *   diesem Eintrag gesprungen; sonst wird sie angehaengt und gespielt. Ein
- *   Drag aus der Playlist traegt seine Zeilen mit (`kPlaylistZeilenMime`) —
- *   dann gilt genau diese Zeile, auch bei Doppeln.
+ * - **What does "play" mean?** If the file is already in the playlist, jump to
+ *   this entry; otherwise it is appended and played. A drag
+ *   from the playlist carries its rows along (`kPlaylistRowsMime`) —
+ *   then exactly this row applies, even with duplicates.
  ****************************************************************************************
  */
 
@@ -40,7 +40,7 @@
 namespace lumi::ui
 {
 
-/// Abspielbare Endungen (klein, ohne Punkt): von der Engine, sonst die Vorgabe.
+/// Playable extensions (lower case, without dot): from the engine, otherwise the default.
 [[nodiscard]] inline QStringList audioExtensions(ServiceContainer& services)
 {
     if (auto* engine = services.tryResolve<IAudioEngine>())
@@ -52,13 +52,13 @@ namespace lumi::ui
             QStringLiteral("aiff"), QStringLiteral("flac"), QStringLiteral("m4a")};
 }
 
-/// Lokale Audiodateien eines Drags, in gezogener Reihenfolge.
+/// Local audio files of a drag, in the order dragged.
 [[nodiscard]] inline QStringList audioFiles(const QMimeData* data, ServiceContainer& services)
 {
     return filesWithExtension(data, audioExtensions(services));
 }
 
-/// Formatfamilie einer Endung = Name des Icons ohne „audio_" (leer = allgemein).
+/// Format family of an extension = name of the icon without "audio_" (empty = general).
 [[nodiscard]] inline QString audioFamily(const QString& suffix)
 {
     static const QHash<QString, QString> kFamily = {
@@ -83,7 +83,7 @@ namespace lumi::ui
     return kFamily.value(suffix.toLower());
 }
 
-/// Icon je Formatfamilie (Null-Icon, wenn das Icon-Verzeichnis fehlt).
+/// Icon per format family (null icon if the icon directory is missing).
 [[nodiscard]] inline QIcon audioTypeIcon(const QString& suffix)
 {
     static QHash<QString, QIcon> cache;
@@ -100,10 +100,10 @@ namespace lumi::ui
 }
 
 /**
- * @brief Dateien abspielen: vorhandene Eintraege anspringen, fehlende anhaengen
- * @return true = der erste Titel laeuft
+ * @brief Play files: jump to existing entries, append missing ones
+ * @return true = the first title is playing
  *
- * Gespielt wird die ERSTE Datei; die uebrigen landen nur in der Playlist.
+ * The FIRST file is played; the others only end up in the playlist.
  */
 inline bool playFiles(ServiceContainer& services, const QStringList& files)
 {
@@ -120,14 +120,14 @@ inline bool playFiles(ServiceContainer& services, const QStringList& files)
     return first >= 0 && player->playIndex(first);
 }
 
-/// Traegt der Drag etwas Abspielbares (Playlist-Zeilen oder Audiodateien)?
+/// Does the drag carry anything playable (playlist rows or audio files)?
 [[nodiscard]] inline bool hasPlayable(const QMimeData* data, ServiceContainer& services)
 {
     return !playlistRows(data).isEmpty() || !audioFiles(data, services).isEmpty();
 }
 
-/// Drop auf Player/Visualisierung: Playlist-Zeile anspringen, sonst Dateien
-/// abspielen (s. spieleDateien). true = etwas wurde gestartet.
+/// Drop on player/visualization: jump to the playlist row, otherwise play the
+/// files (see playFiles). true = something was started.
 inline bool playDrop(const QMimeData* data, ServiceContainer& services)
 {
     const QList<int> rows = playlistRows(data);
@@ -139,9 +139,9 @@ inline bool playDrop(const QMimeData* data, ServiceContainer& services)
     return playFiles(services, audioFiles(data, services));
 }
 
-/// dragEnter/dragMove eines Abspiel-Ziels (Player, Visualisierung): annehmen,
-/// wenn etwas Abspielbares kommt — immer als KOPIE, damit ein gezogener
-/// Playlist-Eintrag beim Loslassen nicht verschwindet.
+/// dragEnter/dragMove of a playback target (player, visualization): accept
+/// if something playable arrives — always as a COPY, so that a dragged
+/// playlist entry does not disappear on release.
 inline void acceptPlayable(QDragMoveEvent* event, ServiceContainer& services)
 {
     if (hasPlayable(event->mimeData(), services) &&
@@ -156,7 +156,7 @@ inline void acceptPlayable(QDragMoveEvent* event, ServiceContainer& services)
     }
 }
 
-/// dropEvent eines Abspiel-Ziels: abspielen bzw. zum Eintrag springen.
+/// dropEvent of a playback target: play or jump to the entry.
 inline void dropPlayable(QDropEvent* event, ServiceContainer& services)
 {
     if (!playDrop(event->mimeData(), services))

@@ -8,37 +8,37 @@
  * @version 2.0.0
  *
  * @details
- * Diese Datei definiert die **LumiViz-spezifischen Widgets**.
- * Sie wird automatisch von WidgetRegistry::instance() beim ersten Zugriff aufgerufen.
+ * This file defines the **LumiViz-specific widgets**.
+ * It is called automatically by WidgetRegistry::instance() on first access.
  *
- * ## Widget-Liste
+ * ## Widget list
  *
- * | ID | Name | Kategorie | Multiple | Beschreibung |
+ * | ID | Name | Category | Multiple | Description |
  * |----|------|-----------|----------|--------------|
  * | visualizer | Visualizer | Visualizers | true | OpenGL visualization widget |
  *
- * ## allowMultiple Flag
+ * ## allowMultiple flag
  *
- * Widgets mit `allowMultiple = true` können mehrfach instanziiert werden,
- * ähnlich wie Dokumente in Word. Widgets mit `allowMultiple = false` sind
- * Singletons (z.B. Volume Control, Settings Panel).
+ * Widgets with `allowMultiple = true` can be instantiated several times,
+ * similar to documents in Word. Widgets with `allowMultiple = false` are
+ * singletons (e.g. Volume Control, Settings Panel).
  *
- * ## Trennung Framework vs. App
+ * ## Separation of framework and app
  *
- * - **WidgetRegistry.hpp/cpp** = Wiederverwendbares Framework
- * - **WidgetAutoReg.cpp** = LumiViz-spezifische Widgets (diese Datei)
+ * - **WidgetRegistry.hpp/cpp** = reusable framework
+ * - **WidgetAutoReg.cpp** = LumiViz-specific widgets (this file)
  *
- * ## Linker-Garantie
+ * ## Linker guarantee
  *
- * WidgetRegistry.cpp deklariert `extern void initWidgetDefaults(WidgetRegistry&)`.
- * Diese Referenz erzwingt, dass der Linker WidgetAutoReg.cpp einbindet,
- * auch bei statischen Libraries.
+ * WidgetRegistry.cpp declares `extern void initWidgetDefaults(WidgetRegistry&)`.
+ * This reference forces the linker to include WidgetAutoReg.cpp,
+ * even with static libraries.
  *
- * ## Neue Widgets hinzufügen
+ * ## Adding new widgets
  *
- * 1. Widget-Klasse erstellen (von WidgetBase oder QWidget ableiten)
- * 2. Header hier inkludieren
- * 3. Registrierung in initWidgetDefaults() hinzufügen
+ * 1. Create the widget class (derive from WidgetBase or QWidget)
+ * 2. Include the header here
+ * 3. Add the registration in initWidgetDefaults()
  ****************************************************************************************
  */
 
@@ -46,7 +46,7 @@
 
 // Widget Headers
 #include "UI/widgets/VisualizerWidget.hpp"
-// TODO: Zukünftige Widgets hier inkludieren:
+// TODO: include future widgets here:
 // #include "UI/widgets/VolumeWidget.hpp"
 // #include "UI/widgets/WaveformWidget.hpp"
 // #include "UI/widgets/SpectrumWidget.hpp"

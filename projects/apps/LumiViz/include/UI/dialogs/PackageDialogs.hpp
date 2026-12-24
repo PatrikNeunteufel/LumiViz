@@ -1,27 +1,27 @@
 /**
  ****************************************************************************************
- * @file   PaketDialoge.hpp
- * @brief  Publish, Stufe P-A: die Dialoge **Publish <art>** und **Import package**
- *         (docs/core-services/Publish_Konzept.md §4b, §4c, §4d; Entscheide P7 a,
+ * @file   PackageDialogs.hpp
+ * @brief  Publish, stage P-A: the dialogs **Publish <kind>** and **Import package**
+ *         (docs/core-services/Publish_Konzept.md §4b, §4c, §4d; decisions P7 a,
  *         P8 a, P6 a, Patrik S125)
  *
  * @details
- *  - `PublishDialog`: der Paketname, ein Baum des Inhalts (das Hauptding, die
- *    Zugehoerigen nach Art mit Herkunft und kuenftigem Namen, grau und
- *    eingeklappt das Mitgelieferte, in der Hinweisfarbe was fehlt), der Haken
- *    Include media files (bis Stufe P-B aus und grau), Save to, die Summe.
- *  - `ImportPaketDialog`: Kopf, Contents (wohin jede Datei kommt), Same names
- *    (je gleichem Namen eine Zeile mit Vergleich und der Wahl Keep both /
- *    Replace mine / Use mine, dazu All:), Notes, Save to (nur fuer einen
- *    Loop), der Haken Open after import.
+ *  - `PublishDialog`: the package name, a tree of the content (the main item, the
+ *    related ones by kind with origin and future name, gray and
+ *    collapsed what is bundled, in the hint color what is missing), the checkbox
+ *    Include media files (off and gray until stage P-B), Save to, the total.
+ *  - `ImportPackageDialog`: header, Contents (where each file goes), Same names
+ *    (one row per same name with comparison and the choice Keep both /
+ *    Replace mine / Use mine, plus All:), Notes, Save to (only for a
+ *    loop), the checkbox Open after import.
  *
- * Seit Stufe 30i (FP2 a, FP3 a) die Wellenformen eingefrorener Clips: im Publish-Dialog
- * die Gruppe *Frozen clips* mit einer Zeile je Clip und der Haken *Include frozen clips*;
- * fehlende rechnen ab dem Oeffnen, **Publish** wartet darauf. Im Import-Dialog eine Zeile
- * in Contents, ein Hinweis und die Zahl in der Meldung.
+ * Since stage 30i (FP2 a, FP3 a) the waveforms of frozen clips: in the Publish dialog
+ * the group *Frozen clips* with one row per clip and the checkbox *Include frozen clips*;
+ * missing ones are computed from opening on, **Publish** waits for them. In the import dialog a row
+ * in Contents, a hint and the number in the message.
  *
- * Die Regeln stehen in `paket/`; hier ist nur die Oberflaeche. Jeder Dialog
- * laesst sich ohne gezeigtes Fenster bedienen (`fuehreAus`).
+ * The rules are in `paket/`; only the UI is here. Every dialog
+ * can be operated without a shown window (`execute`).
  ****************************************************************************************
  */
 
@@ -63,18 +63,18 @@ class FreezeJob;
 namespace lumi::ui
 {
 
-/// „loop", „instrument", „kit", „shape", „sample" — wie die Art in Titeln steht.
+/// "loop", "instrument", "kit", "shape", "sample" — how the kind appears in titles.
 [[nodiscard]] QString packageKindWord(lumi::package::Art art);
 
-/// Was Publish und Import fuer eingefrorene Clips brauchen (Stufe 30i): die Ausgaberate,
-/// mit der Abdruecke gerechnet werden, und fuer Publish den Weg zum Dekodieren, wenn eine
-/// Wellenform erst zu rechnen ist (FP1 a). `rate` 0 = ohne Wellenformen.
+/// What Publish and Import need for frozen clips (stage 30i): the output rate
+/// with which fingerprints are computed, and for Publish the path for decoding when a
+/// waveform still has to be computed (FP1 a). `rate` 0 = without waveforms.
 struct FreezeAudio
 {
     int rate = 0;
     lumi::loop::Decoder decoder;
 };
-/// Wie das Loop-Panel: die Rate der Engine (ohne eine: 44100), dekodiert ueber sie.
+/// Like the Loop panel: the rate of the engine (without one: 44100), decoded via it.
 [[nodiscard]] FreezeAudio freezeAudioOf(IAudioEngine* engine);
 
 class PublishDialog : public QDialog
@@ -82,8 +82,8 @@ class PublishDialog : public QDialog
     Q_OBJECT
 
 public:
-    /// `fund` muss `ok` sein. `einstellungen` = nullptr: die der App. Mit `ton.rate` zeigt
-    /// ein Loop seine eingefrorenen Clips und rechnet fehlende Wellenformen (FP1 a, FP2 a).
+    /// `foundItem` must be `ok`. `settings` = nullptr: those of the app. With `tone.rate`
+    /// a loop shows its frozen clips and computes missing waveforms (FP1 a, FP2 a).
     explicit PublishDialog(lumi::package::FoundItem foundItem, QWidget* parent = nullptr, QSettings* settings = nullptr,
                            FreezeAudio tone = {});
     ~PublishDialog() override;
@@ -93,26 +93,26 @@ public:
     void setPackageName(const QString& fileName);
     void setTargetFolder(const QString& folder);
     [[nodiscard]] QString targetFolder() const;
-    /// Der ganze Pfad des Pakets; endet immer auf `.lvdata`.
+    /// The whole path of the package; always ends in `.lvdata`.
     [[nodiscard]] QString packageFile() const;
-    /// Die Zeile unten links („8 files, 1.2 KB").
+    /// The line at the bottom left ("8 files, 1.2 KB").
     [[nodiscard]] QString sum() const;
 
-    /// Die Gruppe *Frozen clips* im Baum; nullptr = der Loop hat keine eingefrorenen Clips.
+    /// The group *Frozen clips* in the tree; nullptr = the loop has no frozen clips.
     [[nodiscard]] QTreeWidgetItem* frozenGroup() const { return m_frozenGroup; }
-    /// Der Haken *Include frozen clips*; nullptr = keine eingefrorenen Clips.
+    /// The checkbox *Include frozen clips*; nullptr = no frozen clips.
     [[nodiscard]] QCheckBox* frozenCheckBox() const { return m_frozenCheckBox; }
     [[nodiscard]] const std::vector<lumi::package::FrozenPart>& frozenParts() const { return m_parts; }
-    /// Rechnet noch eine Wellenform (bis die Uhr das Ende sieht)?
+    /// Is a waveform still being computed (until the clock sees the end)?
     [[nodiscard]] bool isComputing() const { return m_freeze != nullptr; }
-    /// Hat **Publish** auf das Rechnen zu warten begonnen?
+    /// Has **Publish** started waiting for the computation?
     [[nodiscard]] bool isWaiting() const { return m_isWaiting; }
-    /// Fuer Tests: bis das Rechnen fertig ist, dann wie die Uhr (Zeilen, Summe, ein wartendes Publish).
+    /// For tests: until the computation is done, then like the clock (rows, total, a waiting Publish).
     void waitForFreeze();
 
-    /// Packen, ohne Rueckfrage und ohne Meldung, mit den Wellenformen, die vorliegen.
-    /// Der Knopf **Publish** wartet erst auf das Rechnen, fragt, ob eine vorhandene Datei
-    /// ersetzt werden soll, und meldet danach (ueber `fuehreDialogAus`).
+    /// Pack, without confirmation and without a message, with the waveforms that exist.
+    /// The **Publish** button first waits for the computation, asks whether an existing file
+    /// should be replaced, and reports afterwards (via `executeDialog`).
     lumi::package::PackResult execute();
 
 private:
@@ -133,14 +133,14 @@ private:
     QLabel* m_sum = nullptr;
     QPushButton* m_publish = nullptr;
 
-    // Stufe 30i (FP2 a)
-    std::optional<lumi::loop::Loop> m_loop;  ///< der gespeicherte, gerichtet — nur mit eingefrorenen Clips
+    // Stage 30i (FP2 a)
+    std::optional<lumi::loop::Loop> m_loop;  ///< the saved one, sanitized — only with frozen clips
     std::vector<lumi::package::FrozenPart> m_parts;
-    std::vector<QString> m_computeTime;  ///< je Teil „3.2 s" oder leer
+    std::vector<QString> m_computeTime;  ///< per part "3.2 s" or empty
     QTreeWidgetItem* m_frozenGroup = nullptr;
     QCheckBox* m_frozenCheckBox = nullptr;
     std::unique_ptr<lumi::loop::FreezeJob> m_freeze;
-    std::vector<lumi::loop::ClipPlace> m_freezePlaces;  ///< was der Auftrag rechnet
+    std::vector<lumi::loop::ClipPlace> m_freezePlaces;  ///< what the job computes
     QTimer* m_clock = nullptr;
     bool m_isWaiting = false;
 };
@@ -150,28 +150,28 @@ class ImportPackageDialog : public QDialog
     Q_OBJECT
 
 public:
-    /// Oeffnet `datei` und haelt sie gegen den Benutzerordner. Laesst sie sich
-    /// nicht lesen, ist `inhalt().ok` false und **Import** aus. `rate`: die Ausgaberate,
-    /// mit der der Import Wellenformen prueft (FP3 a); 0 = keine ablegen.
+    /// Opens `file` and compares it with the user folder. If it cannot
+    /// be read, `content().ok` is false and **Import** is off. `rate`: the output rate
+    /// with which the import checks waveforms (FP3 a); 0 = store none.
     explicit ImportPackageDialog(const QString& file, QWidget* parent = nullptr, QSettings* settings = nullptr,
                                int rate = 0);
 
-    /// Die Zeile der Meldung nach dem Import zu eingefrorenen Clips („Frozen clips: 2 of 3
-    /// ready to play — 1 will be computed here"); leer = der Loop hat keine.
+    /// The line of the message after the import about frozen clips ("Frozen clips: 2 of 3
+    /// ready to play — 1 will be computed here"); empty = the loop has none.
     [[nodiscard]] static QString frozenMessage(const lumi::package::PackageResult& result);
 
     [[nodiscard]] const lumi::package::PackageContent& content() const { return m_content; }
     [[nodiscard]] QTreeWidget* contentList() const { return m_contentList; }
     [[nodiscard]] QTreeWidget* sameNames() const { return m_sameNames; }
-    /// Die Zeilen unter Notes, als Text.
+    /// The lines under Notes, as text.
     [[nodiscard]] QStringList hints() const;
 
-    /// Die Wahl einer Zeile unter Same names (`pfad` wie in `PaketDatei`).
+    /// The choice of a row under Same names (`filePath` as in `PackageFile`).
     void setChoice(const QString& filePath, lumi::core::databackup::Choice choice);
     [[nodiscard]] lumi::core::databackup::Choice choice(const QString& filePath) const;
-    /// Das Menue **All:**.
+    /// The **All:** menu.
     void setAll(lumi::core::databackup::Choice choice);
-    /// Die Zeile unter Same names („Keep both renames 2 files; …").
+    /// The line under Same names ("Keep both renames 2 files; …").
     [[nodiscard]] QString sum() const;
 
     void setTarget(const QString& filePath);
@@ -179,15 +179,15 @@ public:
     void setOpenAfterImport(bool an);
     [[nodiscard]] bool openAfterImport() const;
 
-    /// Importieren, ohne Meldung. Der Knopf **Import** ruft das, meldet und
-    /// sendet danach `oeffnenVerlangt`, wenn der Haken sitzt.
+    /// Import, without a message. The **Import** button calls this, reports and
+    /// then emits `openRequested` if the checkbox is checked.
     lumi::package::PackageResult execute();
 
 signals:
-    /// ▶ in Same names: die Datei anspielen — die eigene oder eine Kopie der
-    /// aus dem Paket in einem Wegwerf-Ordner. `art` ist `paket::Art`.
+    /// ▶ in Same names: audition the file — the user's own or a copy of the
+    /// one from the package in a throwaway folder. `art` is `package::Art`.
     void auditionRequested(int art, const QString& file);
-    /// Nach dem Import, wenn **Open … after import** sitzt: das Hauptding oeffnen.
+    /// After the import, if **Open … after import** is checked: open the main item.
     void openRequested(int art, const QString& file);
 
 private:
@@ -203,31 +203,31 @@ private:
     lumi::package::PackageContent m_content;
     QTreeWidget* m_contentList = nullptr;
     QTreeWidget* m_sameNames = nullptr;
-    std::map<QString, QComboBox*> m_selection;  ///< je Pfad im Paket
+    std::map<QString, QComboBox*> m_selection;  ///< per path in the package
     QComboBox* m_all = nullptr;
     QLabel* m_sum = nullptr;
     QStringList m_hints;
     QLineEdit* m_target = nullptr;
     QCheckBox* m_openAfterImport = nullptr;
     QPushButton* m_import = nullptr;
-    std::unique_ptr<QTemporaryDir> m_preview;  ///< Kopien aus dem Paket zum Anspielen
+    std::unique_ptr<QTemporaryDir> m_preview;  ///< copies from the package for auditioning
 };
 
-/// Die Knoepfe **Publish...**: den Dialog fuer `datei` zeigen (nach einem
-/// Fehler eine Meldung). `ton`: fuer die Wellenformen eingefrorener Clips (Stufe 30i).
+/// The **Publish...** buttons: show the dialog for `file` (after an
+/// error a message). `tone`: for the waveforms of frozen clips (stage 30i).
 void showPublish(QWidget* parent, const QString& file, const FreezeAudio& tone = {});
-/// File → **Publish a file...**: nach einer Datei der Loop-Familie fragen, dann `zeigePublish`.
+/// File → **Publish a file...**: ask for a file of the loop family, then `showPublish`.
 void showPublishFile(QWidget* parent, const FreezeAudio& tone = {});
-/// **Publish...** in einem Fenster (Publish_Konzept.md §5e, von Claude gesetzt):
-/// ohne eigene Datei (mitgeliefert, neu) eine Meldung; mit ungespeicherten
-/// Aenderungen die Frage, ob die gespeicherte Fassung gehen soll — gibt es
-/// `speichere`, bietet sie Speichern an. Dann `zeigePublish`.
+/// **Publish...** in a window (Publish_Konzept.md §5e, set by Claude):
+/// without an own file (bundled, new) a message; with unsaved
+/// changes the question whether the saved version should go — if there is
+/// `save`, it offers saving. Then `showPublish`.
 void publishFromWindow(QWidget* parent, lumi::package::Art art, const QString& file, bool unsaved,
                                const std::function<QString()>& save = {}, const FreezeAudio& tone = {});
-/// Eine `.lvdata` importieren: ein Paket im Dialog Import package, eine
-/// Datensicherung im Dialog Import data (P2 a, P8 a). `datei` leer = erst fragen.
-/// Mit `bus` spielen ▶ und das Oeffnen nach dem Import ueber das Panel Loop
-/// (`PreviewSoundFileEvent`, `LoadLoopEvent`). `rate` wie bei `ImportPaketDialog`.
+/// Import a `.lvdata`: a package in the Import package dialog, a
+/// data backup in the Import data dialog (P2 a, P8 a). `file` empty = ask first.
+/// With `bus`, ▶ and opening after the import play via the Loop panel
+/// (`PreviewSoundFileEvent`, `LoadLoopEvent`). `rate` as for `ImportPackageDialog`.
 void showImportPackage(QWidget* parent, const QString& file = {}, IEventBus* bus = nullptr, int rate = 0);
 
 }  // namespace lumi::ui

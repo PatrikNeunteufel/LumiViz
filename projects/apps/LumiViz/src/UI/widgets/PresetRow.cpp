@@ -1,6 +1,6 @@
 /**
- * @file PresetZeile.cpp
- * @brief Preset-Zeile der Panels „Effect Chain" und „Karaoke" (S89)
+ * @file PresetRow.cpp
+ * @brief Preset row of the "Effect Chain" and "Karaoke" panels (S89)
  */
 
 #include "UI/widgets/PresetRow.hpp"
@@ -23,7 +23,7 @@ namespace lumi::ui
 
 namespace
 {
-/// Ueberschrift im Dropdown: nicht waehlbar.
+/// Heading in the dropdown: not selectable.
 void headerLine(QComboBox* combo, const QString& text)
 {
     combo->addItem(text);
@@ -37,7 +37,7 @@ void headerLine(QComboBox* combo, const QString& text)
         }
 }
 
-/// Merkmal des Eintrags „neu anfangen" (er traegt keinen Pfad).
+/// Mark of the entry "start afresh" (it carries no path).
 constexpr int kNewRole = Qt::UserRole + 1;
 }  // namespace
 
@@ -46,9 +46,9 @@ PresetRow::PresetRow(PresetArt art, QWidget* parent)
     , m_art(art)
     , m_noName(art == PresetArt::Chain ? tr("(new effect chain)") : tr("(karaoke layer)"))
 {
-    // Zwei Reihen: oben Dropdown und ★, darunter die Knoepfe — in einer Reihe
-    // waere die Zeile breiter als ein schmal gestelltes Panel (S78-Vertrag:
-    // das Panel scrollt dann seitlich, „Save As…" laege ausserhalb).
+    // Two rows: dropdown and ★ at the top, the buttons below — in one row
+    // it would be wider than a panel set narrow (S78 contract:
+    // the panel then scrolls sideways, "Save As…" would be outside).
     auto* outer = new QVBoxLayout(this);
     outer->setContentsMargins(0, 0, 0, 0);
     outer->setSpacing(4);
@@ -64,7 +64,7 @@ PresetRow::PresetRow(PresetArt art, QWidget* parent)
     m_combo->setMinimumContentsLength(14);
     m_combo->setToolTip(tr("The running preset, your favorites and the ten presets used last. "
                            "Choosing one loads it at once."));
-    // das Mausrad darf nichts laden (Entscheid 1a)
+    // the mouse wheel must not load anything (decision 1a)
     m_combo->setFocusPolicy(Qt::StrongFocus);
     m_combo->installEventFilter(this);
     top->addWidget(m_combo, 1);
@@ -91,27 +91,27 @@ PresetRow::PresetRow(PresetArt art, QWidget* parent)
         const QString filePath = m_combo->itemData(index).toString();
         if (m_combo->itemData(index, kNewRole).toBool())
         {
-            // erst zurueck auf das Laufende: wird die Rueckfrage zu
-            // ungespeicherten Aenderungen verneint, steht es weiter da
+            // first back to the running one: if the confirmation about
+            // unsaved changes is declined, it is still shown
             buildList();
             emit fresh();
             return;
         }
         if (index == 0 || filePath.isEmpty())
         {
-            buildList();  // Kopfzeile oder das laufende Preset: nichts zu tun
+            buildList();  // header row or the running preset: nothing to do
             return;
         }
         if (!QFileInfo::exists(filePath))
         {
-            // die Datei gibt es nicht mehr: aus beiden Listen
+            // the file no longer exists: out of both lists
             PresetLists::forget(m_art, filePath);
             buildList();
             emit listsChanged();
             return;
         }
         emit loadFile(filePath);
-        // wurde das Laden abgebrochen, steht hier wieder das laufende Preset
+        // if loading was cancelled, the running preset is shown here again
         buildList();
     });
     connect(m_star, &QToolButton::toggled, this, [this](bool an) {
@@ -132,7 +132,7 @@ bool PresetRow::eventFilter(QObject* watched, QEvent* event)
     if (watched == m_combo && event->type() == QEvent::Wheel)
     {
         event->ignore();
-        return true;  // geschluckt: kein Laden durch Blaettern
+        return true;  // swallowed: no loading by scrolling through
     }
     return QWidget::eventFilter(watched, event);
 }
@@ -147,7 +147,7 @@ void PresetRow::setChanged(bool changed)
 {
     if (m_changed == changed) return;
     m_changed = changed;
-    // nur die erste Zeile aendert sich — nicht die offene Liste neu bauen
+    // only the first row changes — do not rebuild the open list
     m_combo->setItemText(0, (m_running.isEmpty() ? m_noName
                                                  : QFileInfo(m_running).completeBaseName()) +
                                 (m_changed ? QStringLiteral(" *") : QString()));
@@ -161,13 +161,13 @@ void PresetRow::refresh()
 void PresetRow::setOperable(bool an)
 {
     for (QWidget* w : findChildren<QWidget*>()) w->setEnabled(an);
-    if (an) m_star->setEnabled(!m_running.isEmpty());  // ohne laufendes Preset kein Favorit
+    if (an) m_star->setEnabled(!m_running.isEmpty());  // no favorite without a running preset
 }
 
 void PresetRow::appendButton(QWidget* button)
 {
     button->setParent(this);
-    m_layout->insertWidget(m_layout->count() - 1, button);  // vor dem Abstandhalter
+    m_layout->insertWidget(m_layout->count() - 1, button);  // before the spacer
 }
 
 void PresetRow::setNoNameText(const QString& text)
@@ -188,13 +188,13 @@ void PresetRow::buildList()
     const QSignalBlocker quietStar(m_star);
     m_combo->clear();
 
-    // Zeile 0: das laufende Preset
+    // Row 0: the running preset
     const QString name =
         m_running.isEmpty() ? m_noName : QFileInfo(m_running).completeBaseName();
     m_combo->addItem(name + (m_changed ? QStringLiteral(" *") : QString()), m_running);
     m_combo->setItemData(0, m_running.isEmpty() ? QString() : m_running, Qt::ToolTipRole);
 
-    // Zeile 1 (S93): neu anfangen — immer da, vor Favoriten und Zuletzt
+    // Row 1 (S93): start afresh — always there, before favorites and recent ones
     if (!m_newEntry.isEmpty())
     {
         m_combo->addItem(m_newEntry);
@@ -215,7 +215,7 @@ void PresetRow::buildList()
                 m_combo->addItem(fi.completeBaseName(), filePath);
             const int i = m_combo->count() - 1;
             m_combo->setItemData(i, filePath, Qt::ToolTipRole);
-            if (!fi.exists())  // fehlt: grau, faellt beim Anklicken aus der Liste
+            if (!fi.exists())  // missing: gray, drops out of the list when clicked
                 m_combo->setItemData(i, QColor(Qt::gray), Qt::ForegroundRole);
         }
     };

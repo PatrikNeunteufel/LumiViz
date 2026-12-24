@@ -1,23 +1,23 @@
 /**
- * @file Sitzung.hpp
- * @brief Composer: die geladene Komposition eines Fensters und ihr Transport
- *        (docs/ui/Composer_Konzept.md §7, §8, Stufe C2b)
+ * @file Session.hpp
+ * @brief Composer: the loaded composition of a window and its transport
+ *        (docs/ui/Composer_Konzept.md §7, §8, stage C2b)
  *
- * **Geladen ist nicht an** (Patrik S95): die Sitzung haelt die Komposition,
- * auch wenn der Composer aus ist — dann liefert die Effektkette das Bild, und
- * im Panel laesst sich vorbereiten. **Composer on** setzt die Bildquelle
- * (Naht R3), aus nimmt sie weg; Komposition und Stelle bleiben.
+ * **Loaded is not on** (Patrik S95): the session holds the composition even when
+ * the Composer is off — then the effect chain supplies the image, and things can
+ * be prepared in the panel. **Composer on** sets the image source (seam R3), off
+ * removes it; composition and position stay.
  *
- * Die Sitzung ist die eine Stelle, ueber die Menue, Panel und Start den
- * Composer bedienen: Laden, Composer on, Play / Pause / Stopp / Sprung, Loop,
- * das Ende (einstellbar) und der Stand ueber den Neustart (Resume).
+ * The session is the one place through which menu, panel and startup operate the
+ * Composer: loading, Composer on, Play / Pause / Stop / jump, Loop, the end
+ * (configurable) and the state across a restart (Resume).
  *
- * Threads: lebt im GUI-Thread, als Kind des `VisualizerWidget`. Die Uhr liegt
- * in der Bildquelle und wird nur unter dem Render-Mutex angefasst; fuer die
- * Anzeige liest die Sitzung den Stand, den die Bildquelle je Bild spiegelt —
- * ohne zu warten.
+ * Threads: lives in the GUI thread, as a child of the `VisualizerWidget`. The
+ * clock is in the image source and is touched only under the render mutex; for
+ * the display the session reads the state the image source mirrors per frame —
+ * without waiting.
  *
- * Rueckbau (Konzept §12): Teil von `include/composer` / `src/composer`.
+ * Removal (concept §12): part of `include/composer` / `src/composer`.
  */
 #pragma once
 
@@ -43,13 +43,13 @@ namespace lumi::composer
 
 class ImageSource;
 
-/// Was am Ende der Komposition geschieht, wenn Loop aus ist (Entscheid Patrik
-/// S95: alle drei waehlbar, Vorgabe Halten).
+/// What happens at the end of the composition when Loop is off (decision Patrik
+/// S95: all three selectable, default Hold).
 enum class AtEnd : int
 {
-    Hold = 0,       ///< die Uhr steht am Ende: schwarz, Karaoke laeuft, Composer bleibt an
-    ToStart = 1,  ///< an den Anfang springen und halten, wie Stopp
-    ComposerOff = 2,  ///< der Composer schaltet sich aus — die Effektkette liefert das Bild
+    Hold = 0,       ///< the clock is at the end: black, karaoke is running, Composer stays on
+    ToStart = 1,  ///< jump to the start and hold, like Stop
+    ComposerOff = 2,  ///< the Composer switches itself off — the effect chain supplies the image
 };
 
 class Session : public QObject
@@ -59,249 +59,246 @@ class Session : public QObject
 public:
     ~Session() override;
 
-    /// Die Sitzung dieses Fensters; beim ersten Aufruf angelegt.
+    /// The session of this window; created on the first call.
     [[nodiscard]] static Session& forWidget(VisualizerWidget& widget);
-    /// Die Sitzung dieses Fensters, wenn es schon eine gibt.
+    /// The session of this window, if there is one already.
     [[nodiscard]] static Session* find(const VisualizerWidget& widget);
 
-    // --- Die Komposition im Panel -------------------------------------------
+    // --- The composition in the panel ---------------------------------------
 
-    /// Eine `.lvcomp` laden. Der Composer geht dabei aus, die Stelle an den
-    /// Anfang. false = keine Komposition; es bleibt alles, wie es war.
+    /// Load a `.lvcomp`. The Composer is switched off by this, the position goes to
+    /// the start. false = not a composition; everything stays as it was.
     bool load(const QString& filePath, QStringList* report = nullptr);
-    /// Oeffnen von Hand (Menue): laden, Composer an und — ausser die
-    /// Einstellung „haelt am Anfang" ist gesetzt — sofort abspielen.
+    /// Opening by hand (menu): load, Composer on and — unless the setting
+    /// "holds at the start" is set — play immediately.
     bool openFile(const QString& filePath, QStringList* report = nullptr);
-    /// Eine neue, leere Komposition (ein Kanal) ins Panel — noch ohne Datei:
-    /// `datei()` ist leer, bis sie mit `speichereNach` einen Namen bekommt.
-    /// Der Composer geht dabei aus.
+    /// A new, empty composition (one channel) into the panel — without a file yet:
+    /// `file()` is empty until it gets a name with `saveTo`.
+    /// The Composer is switched off by this.
     void fresh();
-    /// Composer aus und die Komposition weg.
+    /// Composer off and the composition gone.
     void unload();
 
     [[nodiscard]] bool loaded() const { return m_loaded; }
     [[nodiscard]] const Composition& composition() const { return m_composition; }
     [[nodiscard]] const QString& file() const { return m_file; }
 
-    // --- Bearbeiten und Speichern (C3a) ---------------------------------------
+    // --- Editing and saving (C3a) ---------------------------------------------
 
-    /// Die geladene Komposition durch eine geaenderte Fassung ersetzen. Datei,
-    /// Composer on, Stelle und Lauf bleiben; laeuft sie gerade, sieht man die
-    /// Aenderung sofort (die Renderer der Clips legen sich dafuer neu an).
+    /// Replace the loaded composition with a changed version. File, Composer on,
+    /// position and run state stay; if it is currently running, the change is
+    /// visible immediately (the renderers of the clips are recreated for this).
     void applyComposition(Composition fresh);
-    /// Weicht die Komposition von dem ab, was in der Datei steht?
+    /// Does the composition deviate from what is in the file?
     [[nodiscard]] bool unsaved() const;
-    /// In die geladene Datei schreiben. false = nichts geladen oder Schreibfehler.
+    /// Write to the loaded file. false = nothing loaded or write error.
     bool save();
-    /// In eine andere Datei schreiben; sie ist danach die geladene.
+    /// Write to a different file; it is the loaded one afterwards.
     bool saveTo(const QString& filePath);
-    /// Zaehlt Laden und Entladen — ein Undo-Schritt einer frueheren Ladung
-    /// gilt nicht mehr.
+    /// Counts loading and unloading — an undo step of an earlier load no longer
+    /// applies.
     [[nodiscard]] int loadCount() const { return m_loadCount; }
 
     // --- Composer on ----------------------------------------------------------
 
-    /// An: die Komposition liefert das Bild, an der gemerkten Stelle,
-    /// angehalten. Aus: die Effektkette liefert es wieder. Ohne geladene
-    /// Komposition bleibt der Composer aus.
+    /// On: the composition supplies the image, at the remembered position, stopped.
+    /// Off: the effect chain supplies it again. Without a loaded composition the
+    /// Composer stays off.
     void setAn(bool an);
     [[nodiscard]] bool an() const { return source() != nullptr; }
 
     // --- Transport ------------------------------------------------------------
 
-    /// Abspielen; schaltet den Composer ein, wenn er aus ist. Am Ende
-    /// stehend: von vorn.
+    /// Play; switches the Composer on if it is off. When at the end: from the
+    /// beginning.
     void play();
     void pause();
-    /// Anhalten und an den Anfang.
+    /// Stop and go to the start.
     void stop();
-    /// An eine Stelle springen; ob die Uhr laeuft, bleibt. Geht auch bei
-    /// ausgeschaltetem Composer — die Stelle gilt dann beim Einschalten.
+    /// Jump to a position; whether the clock is running stays unchanged. Also works
+    /// with the Composer off — the position then applies when it is switched on.
     void jumpTo(std::int64_t positionMs);
 
     [[nodiscard]] bool running() const;
-    /// Play wartet auf die Toene der Loop-Clips (Stufe 29e, H2 a, TV7 a A): die Uhr
-    /// steht noch, sie laeuft an, sobald alles da ist. `pausiere` und `stoppe` brechen ab.
+    /// Play waits for the tones of the loop clips (stage 29e, H2 a, TV7 a A): the
+    /// clock still stands, it starts as soon as everything is there. `pause` and `stop` cancel.
     [[nodiscard]] bool isWaitingForTones() const { return m_isWaitingForTones; }
-    /// Wie weit die Toene aller Loop-Clips vorbereitet sind: fertige und alle; 0 und 0 =
-    /// nichts offen.
+    /// How far the tones of all loop clips are prepared: finished ones and all; 0 and 0 =
+    /// nothing pending.
     [[nodiscard]] int tonesPrepared() const { return m_tones != nullptr ? m_tones->doneCount() : 0; }
     [[nodiscard]] int tonesToPrepare() const { return m_tones != nullptr ? m_tones->total() : 0; }
-    /// Was die Tonfuehrung waehrend des Spielens rechnet (TV7 a C und D).
+    /// What the audio routing computes while playing (TV7 a C and D).
     [[nodiscard]] AudioRouting::Preparation audioPreparation() const { return m_audio.preparation(); }
-    /// Warten, bis die Toene der Loop-Clips vorbereitet sind — blockiert. Fuer Tests.
+    /// Wait until the tones of the loop clips are prepared — blocks. For tests.
     void waitForTones();
     [[nodiscard]] std::int64_t positionMs() const;
-    /// Die Stelle im hinteren Fenster, die in der Schleife mit Ueberlappung
-    /// zugleich laeuft (S99); -1 = keine, auch bei ausgeschaltetem Composer.
+    /// The position in the rear window that runs at the same time in the loop with
+    /// overlap (S99); -1 = none, also with the Composer off.
     [[nodiscard]] std::int64_t secondPositionMs() const;
     [[nodiscard]] std::int64_t lengthMs() const { return m_loaded ? m_composition.length() : 0; }
 
-    /// Loop ueber die ganze Komposition; bleibt ueber den Neustart
+    /// Loop over the whole composition; persists across a restart
     /// (`composer/loop`).
     void setLoop(bool an);
     [[nodiscard]] bool loop() const { return m_loop; }
 
     // --- Sync on Effect Chain (C3c) -------------------------------------------
     //
-    // Solange eine Komposition das Bild liefert, haengt Effect Chain (und
-    // Visualizer Config) entweder am Renderer des angeklickten Clips — Sync
-    // an — oder ruht. Gemeldet wird das ueber `VisualizerChangedEvent`, dem
-    // beide Panels ohnehin folgen: keine Naht. Ist der Composer aus, haengen
-    // sie wieder an der Kette der App.
+    // While a composition supplies the image, Effect Chain (and Visualizer Config)
+    // is either attached to the renderer of the clicked clip — Sync on — or rests.
+    // This is announced through `VisualizerChangedEvent`, which both panels follow
+    // anyway: no seam. If the Composer is off, they are attached to the chain of
+    // the app again.
 
-    /// Der EventBus der App — einmal gesetzt (vom Composer-Panel). Ohne ihn
-    /// bleibt Effect Chain an der Kette der App, wie vor C3c.
+    /// The EventBus of the app — set once (by the Composer panel). Without it Effect
+    /// Chain stays attached to the chain of the app, as before C3c.
     static void setBus(IEventBus* bus);
-    /// Schalter „Sync on Effect Chain"; bleibt ueber den Neustart
+    /// Switch "Sync on Effect Chain"; persists across a restart
     /// (`composer/syncEffectChain`).
     void setSync(bool an);
     [[nodiscard]] bool sync() const { return m_sync; }
-    /// Der im Composer angeklickte Clip, (-1, -1) = keiner.
+    /// The clip clicked in the Composer, (-1, -1) = none.
     void selectClip(int channel, int clip);
 
-    /// Woran Effect Chain gerade haengt.
+    /// What Effect Chain is currently attached to.
     enum class Slur
     {
-        Chain,  ///< an der Kette der App (Composer aus — oder kein Bus)
-        Idle,   ///< an nichts
-        Clip,   ///< am Renderer des angeklickten Clips
+        Chain,  ///< to the chain of the app (Composer off — or no bus)
+        Idle,   ///< to nothing
+        Clip,   ///< to the renderer of the clicked clip
     };
     [[nodiscard]] Slur slur() const { return m_binding; }
-    /// Der Renderer, an dem Effect Chain haengt (nur bei `Bindung::Clip`).
+    /// The renderer Effect Chain is attached to (only with `Slur::Clip`).
     [[nodiscard]] MultiEffectVisualizer* boundRenderer() const { return m_bound; }
-    /// Verschickt gerade eine Sitzung ihr `VisualizerChangedEvent` (Naht N16,
-    /// S101)? Die Editoren der Karaoke-Ebene uebergehen solche Meldungen.
+    /// Is a session currently sending its `VisualizerChangedEvent` (seam N16,
+    /// S101)? The editors of the karaoke layer ignore such notifications.
     [[nodiscard]] static bool isReportingBinding();
 
-    // --- Die Kette eines Clips speichern (C3c Schritt 2, Entscheid Patrik S95) --
+    // --- Saving the chain of a clip (C3c step 2, decision Patrik S95) ---------
     //
-    // Immer als Speichern unter: das Original bleibt unberuehrt, der Clip
-    // zeigt danach auf die neue Datei.
+    // Always as Save As: the original stays untouched, the clip points to the new
+    // file afterwards.
 
-    /// Die Preset-Datei des Clips, an dem Effect Chain haengt (leer = keiner).
+    /// The preset file of the clip Effect Chain is attached to (empty = none).
     [[nodiscard]] QString boundFile() const;
-    /// Hat die Kette dieses Clips eine Host-Gruppe? (bestimmt die Endung)
+    /// Does the chain of this clip have a host group? (determines the extension)
     [[nodiscard]] bool boundChainHasHostGroup() const;
-    /// Die anderen Clips der Komposition, die dieselbe Datei benutzen wie der
-    /// gebundene — als (Kanal, Clip).
+    /// The other clips of the composition that use the same file as the bound
+    /// one — as (channel, clip).
     [[nodiscard]] std::vector<std::pair<int, int>> otherClipsWithFile() const;
-    /// Die Kette des gebundenen Clips nach `pfad` schreiben; er und die Clips
-    /// in `auchDiese` zeigen danach auf diese Datei. false = kein Clip
-    /// gebunden, `pfad` ist das Original, oder Schreibfehler — dann aendert
-    /// sich nichts.
+    /// Write the chain of the bound clip to `filePath`; it and the clips in `alsoThese`
+    /// point to this file afterwards. false = no clip bound, `filePath` is the original,
+    /// or write error — then nothing changes.
     bool saveClipChain(const QString& filePath,
                             const std::vector<std::pair<int, int>>& alsoThese = {});
 
-    // --- Einstellungen (QSettings unter `composer/…`) -------------------------
+    // --- Settings (QSettings under `composer/…`) ------------------------------
 
-    /// Resume after restart (Vorgabe aus).
+    /// Resume after restart (off by default).
     [[nodiscard]] static bool resumeAn();
     static void setResume(bool an);
-    /// Open Composition haelt am Anfang, statt sofort zu spielen (Vorgabe aus).
+    /// Open Composition holds at the start instead of playing immediately (off by default).
     [[nodiscard]] static bool openHolds();
     static void setOpenHolds(bool holds);
     [[nodiscard]] static AtEnd atEnd();
     static void setAtEnd(AtEnd art);
-    /// Wechsel zwischen Player und Composer (Wunsch Patrik S98, Vorgabe beide
-    /// an): spielte der Player, als der Composer den Ton uebernahm, spielt er
-    /// nach dem Freigeben weiter (`composer/playerResumes`); lief die
-    /// Komposition, als der Composer ausgeschaltet wurde, laeuft sie beim
-    /// Einschalten weiter (`composer/resumesWhenSwitchedOn`).
+    /// Switching between player and Composer (request Patrik S98, both on by
+    /// default): if the player was playing when the Composer took over the audio, it
+    /// continues after the release (`composer/playerResumes`); if the composition
+    /// was running when the Composer was switched off, it continues when switched
+    /// on (`composer/resumesWhenSwitchedOn`).
     [[nodiscard]] static bool playerResumesPlaying();
     static void setPlayerResumesPlaying(bool an);
     [[nodiscard]] static bool resumesWhenSwitchedOn();
     static void setResumesWhenSwitchedOn(bool an);
-    /// Laenge eines hineingezogenen Bild-Clips (Wunsch Patrik S98), in
-    /// Sekunden einstellbar (`composer/newClipSeconds`, Vorgabe 20, 1 bis 600).
+    /// Length of an image clip dragged in (request Patrik S98), configurable in
+    /// seconds (`composer/newClipSeconds`, default 20, 1 to 600).
     [[nodiscard]] static std::int64_t newClipMs();
     static void setNewClipSeconds(int seconds);
-    /// Mitlaufen der Zeitachse mit der Abspielmarke (S102, Entscheid Patrik
-    /// ZO6): der Schalter „Scroll with playhead" des Panels
-    /// (`composer/scrollWithPlayheadOn`, Vorgabe an) und die Art
-    /// (`composer/scrollWithPlayhead`: 0 = stetig, die Vorgabe — die Marke
-    /// bleibt in der Mitte; 1 = seitenweise).
+    /// The timeline following the playhead (S102, decision Patrik ZO6): the switch
+    /// "Scroll with playhead" of the panel (`composer/scrollWithPlayheadOn`, on by
+    /// default) and the kind (`composer/scrollWithPlayhead`: 0 = continuous, the
+    /// default — the marker stays in the middle; 1 = page by page).
     [[nodiscard]] static bool followPlayheadOn();
     static void setFollowPlayheadOn(bool an);
     [[nodiscard]] static bool followPlayheadPageWise();
     static void setFollowPlayheadPageWise(bool pageWise);
-    /// Sichttest-Steuerung (S105, Entscheid Patrik L1: a mit Einstellung): die
-    /// Aktion `komposition_laden` haelt am Anfang, Composer aus — die Vorgabe.
-    /// An: sie schaltet den Composer ein und spielt ab
+    /// Sichttest control (S105, decision Patrik L1: a with a setting): the action
+    /// `komposition_laden` holds at the start, Composer off — the default. On: it
+    /// switches the Composer on and plays
     /// (`composer/sichttestPlaysAfterLoad`).
     [[nodiscard]] static bool sichttestPlaysAfterLoad();
     static void setSichttestPlaysAfterLoad(bool an);
 
-    // --- Ueber den Neustart (Konzept §8 „Der Start") --------------------------
+    // --- Across a restart (concept §8 "Der Start") ----------------------------
 
-    /// Datei, „Composer an", Stelle und „lief gerade" festhalten — immer, auch
-    /// ohne Komposition, damit kein frueherer Stand stehen bleibt.
+    /// Record file, "Composer on", position and "was running" — always, even
+    /// without a composition, so that no earlier state is left behind.
     void saveState() const;
-    /// Beim Start: die zuletzt geladene Komposition wieder ins Panel; mit
-    /// Resume auch ihr Stand. false = es gab keine (oder die Datei fehlt).
+    /// On startup: put the most recently loaded composition back into the panel;
+    /// with Resume its state too. false = there was none (or the file is missing).
     bool redo(QStringList* report = nullptr);
 
-    /// Die Messung der laufenden Komposition samt Anlauf je Clip ins Log.
+    /// The measurement of the running composition including the start-up per clip to the log.
     void logMeasurement();
 
-    // --- Die Audio-Kanaele (C5, C5b) -------------------------------------------
+    // --- The audio channels (C5, C5b) ------------------------------------------
     //
-    // Ist der Composer an und hat die Komposition einen eingeschalteten
-    // Audio-Kanal, fuehrt die Sitzung den Ton (`Tonfuehrung`): die Songs der
-    // Ton-Clips laufen in einem Mixer der Audio-Engine und ueberlagern sich,
-    // die Uhr fuehrt, der Player schweigt und die Playlist ruht. Den laufenden
-    // Song meldet die Sitzung wie der Player (`TrackChangedEvent`, Stelle und
-    // „laeuft" an den Renderer). Engine, Player und Bus holt sie sich aus den
-    // Diensten des Fensters (Naht N7b) — fehlt Engine oder Player, oder hat
-    // die Engine keinen Mixer, bleibt alles, wie es war.
+    // If the Composer is on and the composition has an enabled audio channel, the
+    // session controls the audio (`AudioRouting`): the songs of the audio clips run
+    // in a mixer of the audio engine and overlay each other, the clock leads, the
+    // player is silent and the playlist rests. The session reports the running song
+    // like the player does (`TrackChangedEvent`, position and "running" to the
+    // renderer). It gets engine, player and bus from the services of the window
+    // (seam N7b) — if engine or player is missing, or the engine has no mixer,
+    // everything stays as it was.
 
-    /// Fuehrt diese Sitzung gerade den Ton?
+    /// Does this session currently control the audio?
     [[nodiscard]] bool leadsAudio() const { return m_audio.isLeading(); }
-    /// Der Mixer, in dem die Songs der Komposition laufen — Spektrum und
-    /// Wellenform der Summe. 0 = die Sitzung fuehrt keinen Ton.
+    /// The mixer in which the songs of the composition run — spectrum and waveform of
+    /// the sum. 0 = the session does not control the audio.
     [[nodiscard]] std::uint32_t audioMixer() const { return m_audio.mixer(); }
-    /// Die Stellen im Durchlauf des Loops `datei`, wie der Composer ihn gerade
-    /// spielt (ms; S127, W1 a) — der lauteste Clip zuerst, dann die leiseren
-    /// (S130, W8 a); leer = er spielt ihn nicht, oder er fuehrt keinen Ton.
+    /// The positions in the pass of the loop `file` as the Composer is currently
+    /// playing it (ms; S127, W1 a) — the loudest clip first, then the softer ones
+    /// (S130, W8 a); empty = it is not playing it, or it does not control the audio.
     [[nodiscard]] std::vector<double> loopPositionsMs(const QString& file) const
     {
         return m_audio.isLeading() ? m_audio.loopPositionsMs(file) : std::vector<double>{};
     }
-    /// Die Sitzung, die den Ton fuehrt — es gibt nur einen Player, also
-    /// hoechstens eine. nullptr = keine.
+    /// The session that controls the audio — there is only one player, so at most
+    /// one. nullptr = none.
     [[nodiscard]] static Session* leadingSession();
-    /// Der zuletzt gemeldete laufende Song und seine Stelle — was das
-    /// Player-Panel zeigt, wenn es erst jetzt sichtbar wird. `hatSong` false =
-    /// es gab noch keinen.
+    /// The most recently reported running song and its position — what the Player
+    /// panel shows when it only becomes visible now. `hasSong` false = there has not
+    /// been one yet.
     struct AudioState
     {
         bool hasSong = false;
         TrackInfo song;
         int positionMs = 0;
-        /// an der Stelle liegt nur ein ausgeschalteter Clip (S130, C1 c) — er
-        /// ersetzt den laufenden Song nicht, das Player-Panel zeigt ihn daneben
+        /// only a disabled clip is at the position (S130, C1 c) — it does not replace
+        /// the running song, the Player panel shows it alongside
         bool hasDisabled = false;
         TrackInfo out;
         int disabledPositionMs = 0;
     };
     [[nodiscard]] AudioState audioState() const { return m_audioState; }
-    /// Im laufenden Song an den `anteil` (0…1) seiner Laenge springen — die
-    /// Stelle der Komposition wird daraus gerechnet (Klick in den Balken des
-    /// Player-Panels). false = es gibt keinen laufenden Song.
+    /// Jump to the `share` (0…1) of the running song's length — the position of the
+    /// composition is computed from it (click into the bar of the Player panel).
+    /// false = there is no running song.
     bool seekInSong(double share);
-    /// Zum Anfang des naechsten (`vor`) bzw. vorigen Songs der Komposition
-    /// springen. false = es gibt keinen.
+    /// Jump to the start of the next (`before`) or previous song of the composition.
+    /// false = there is none.
     bool jumpToSong(bool before);
 
 Q_SIGNALS:
-    /// Eine andere Komposition ist geladen — oder keine mehr.
+    /// A different composition is loaded — or none any more.
     void compositionChanged();
-    /// Die geladene Komposition wurde bearbeitet (auch: Undo, Redo).
+    /// The loaded composition was edited (also: undo, redo).
     void compositionEdited();
-    /// Komposition, Composer on, Loop, Transport oder der Stand „gespeichert"
-    /// haben sich geaendert.
+    /// Composition, Composer on, Loop, transport or the "saved" state have changed.
     void changed();
-    /// Solange der Composer an ist: etwa 30-mal je Sekunde — die Stelle neu lesen.
+    /// While the Composer is on: about 30 times per second — read the position again.
     void bar();
 
 private:
@@ -309,51 +306,51 @@ private:
 
     [[nodiscard]] ImageSource* source() const;
     void onTick();
-    /// Effect Chain dorthin haengen, wohin sie nach Composer on, Sync und
-    /// Auswahl gehoert. Was noch nicht geht (der Render-Thread hat den Wunsch
-    /// noch nicht verarbeitet), holt der Takt nach.
+    /// Attach Effect Chain to where it belongs according to Composer on, Sync and
+    /// selection. What is not possible yet (the render thread has not processed the
+    /// request yet) is caught up on by the timer tick.
     void bindChain();
-    /// Effect Chain zurueck an die Kette der App — vor allem, was die
-    /// Bildquelle wegnimmt.
+    /// Effect Chain back to the chain of the app — before anything that removes the
+    /// image source.
     void detachChain();
     void reportChain();
     void reportNothing();
-    /// Die Karaoke-Ebene (S101): hat sie sich am Renderer der App geaendert —
-    /// oder ist es ein anderer Renderer —, bekommt die Bildquelle eine Kopie
-    /// fuer ihren Karaoke-Traeger. Unter dem Render-Mutex rufen.
+    /// The karaoke layer (S101): if it has changed on the renderer of the app — or
+    /// if it is a different renderer — the image source gets a copy for its karaoke
+    /// carrier. Call under the render mutex.
     void syncKaraoke(ImageSource& q);
-    /// Je Takt: den Ton uebernehmen oder freigeben, die Fuehrung takten und
-    /// den laufenden Song melden.
+    /// Per timer tick: take over or release the audio, drive the routing and report
+    /// the running song.
     void routeAudio(ImageSource& q);
-    /// Den Ton freigeben — die Playlist haengt wieder. `melden`: der Titel
-    /// des Players gilt wieder als laufender Song (nicht beim Beenden).
+    /// Release the audio — the playlist is attached again. `notifyBus`: the player's
+    /// track counts as the running song again (not when quitting).
     void releaseAudio(bool notifyBus = true);
-    /// Die Toene aller Loop-Clips der Komposition vorab rechnen (Stufe 29e, H1 a) —
-    /// neu nur, wenn sich ihre Namen, die Rate oder ein Instrument geaendert haben.
-    /// Liest dafuer jede Loop-Datei (die offene Fassung des Loop-Panels zuerst).
+    /// Compute the tones of all loop clips of the composition ahead (stage 29e, H1 a) —
+    /// again only if their names, the rate or an instrument have changed. Reads every
+    /// loop file for this (the open version of the loop panel first).
     void prepareTones();
-    /// Ohne neu zu lesen: ist der Auftrag fertig? true = alle Toene da.
+    /// Without reading again: is the job done? true = all tones are there.
     bool tonesPresent();
-    /// Die Uhr anwerfen (was `spiele` tut, sobald die Toene da sind).
+    /// Start the clock (what `play` does as soon as the tones are there).
     void startClock();
     void discardTones();
 
     AudioRouting m_audio;
-    /// Rechnet die Toene aller Loop-Clips (Stufe 29e); nullptr = nichts offen.
+    /// Computes the tones of all loop clips (stage 29e); nullptr = nothing pending.
     std::unique_ptr<lumi::loop::ToneJob> m_tones;
-    QStringList m_toneNames;          ///< wozu `m_toene` (oder der fertige Stand) gehoert
+    QStringList m_toneNames;          ///< what `m_tones` (or the finished state) belongs to
     int m_tonesRate = 0;
     std::uint64_t m_tonesVersion = 0;
-    bool m_tonesChecked = false;      ///< `m_toeneNamen` ist einmal ermittelt
+    bool m_tonesChecked = false;      ///< `m_toneNames` has been determined once
     bool m_isWaitingForTones = false;
-    /// Abgebrochene Auftraege, die auslaufen; sie enden spaetestens mit der Sitzung.
+    /// Cancelled jobs that are running out; they end with the session at the latest.
     std::vector<std::unique_ptr<lumi::loop::ToneJob>> m_tonesDiscarded;
-    bool m_audioFailed = false;  ///< die Engine hat keinen Mixer: nicht je Takt neu versuchen
-    bool m_ranBeforeOff = false;  ///< die Komposition lief, als der Composer ausgeschaltet wurde
-    bool m_songWasRunning = false;    ///< zuletzt an den Renderer gemeldet
-    int m_reportedRunning = -1;  ///< „die Komposition laeuft", zuletzt an den Bus gemeldet; -1 = noch nie
-    int m_positionTicks = 0;      ///< Takte seit der letzten Stelle an den Bus
-    int m_disabledTicks = 0;         ///< dasselbe fuer den ausgeschalteten Clip (S130)
+    bool m_audioFailed = false;  ///< the engine has no mixer: do not try again on every timer tick
+    bool m_ranBeforeOff = false;  ///< the composition was running when the Composer was switched off
+    bool m_songWasRunning = false;    ///< last reported to the renderer
+    int m_reportedRunning = -1;  ///< "the composition is running", last reported to the bus; -1 = never yet
+    int m_positionTicks = 0;      ///< timer ticks since the last position to the bus
+    int m_disabledTicks = 0;         ///< the same for the disabled clip (S130)
     AudioState m_audioState;
 
     bool m_sync = false;
@@ -361,19 +358,19 @@ private:
     int m_selectedClip = -1;
     Slur m_binding = Slur::Chain;
     MultiEffectVisualizer* m_bound = nullptr;
-    bool m_bindingPending = false;  ///< der Takt soll es noch einmal versuchen
+    bool m_bindingPending = false;  ///< the timer tick should try once more
     int m_pinRevision = -1;
-    const void* m_karaokeSource = nullptr;  ///< wessen Ebene die Bildquelle hat — nur zum Vergleichen
-    std::uint64_t m_karaokeVersion = 0;  ///< und in welcher Fassung
+    const void* m_karaokeSource = nullptr;  ///< whose layer the image source has — only for comparison
+    std::uint64_t m_karaokeVersion = 0;  ///< and in which version
 
     VisualizerWidget& m_widget;
     Composition m_composition;
-    Composition m_saved;  ///< was in der Datei steht
+    Composition m_saved;  ///< what is in the file
     QString m_file;
     int m_loadCount = 0;
     bool m_loaded = false;
     bool m_loop = false;
-    std::int64_t m_positionMs = 0;  ///< die Stelle, solange der Composer aus ist
+    std::int64_t m_positionMs = 0;  ///< the position while the Composer is off
     QTimer* m_tickTimer = nullptr;
 };
 

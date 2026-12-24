@@ -1,6 +1,6 @@
 /**
- * @file Mischer.cpp
- * @brief Composer: Leinwand und Mischer (Stufe C1a)
+ * @file Mixer.cpp
+ * @brief Composer: canvas and mixer (stage C1a)
  */
 
 #include "composer/Mixer.hpp"
@@ -33,9 +33,9 @@ void main()
 }
 )";
 
-// Mischart-Nummern == enum Mischart. Die Formeln entsprechen denen des
-// Listen-Mischpasses der Kette (Additive, Subtractive, Maximum, Minimum,
-// Multiply, XOR) — hier aber nimmt JEDE Art den Pegel.
+// Blend mode numbers == enum BlendMode. The formulas match those of the list
+// mix pass of the chain (Additive, Subtractive, Maximum, Minimum, Multiply,
+// XOR) — but here EVERY kind takes the level.
 const char* kFragment = R"(
 #version 330 core
 in vec2 vTex;
@@ -80,7 +80,7 @@ std::unique_ptr<QOpenGLFramebufferObject> newImage(QSize size)
     if (!fbo->isValid()) return nullptr;
     if (QOpenGLFunctions* f = gl())
     {
-        // 1:1 gelesen — kein Filtern, kein Wiederholen am Rand
+        // read 1:1 — no filtering, no repeating at the border
         f->glBindTexture(GL_TEXTURE_2D, fbo->texture());
         f->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
         f->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -109,7 +109,7 @@ const char* mixModeName(MixMode art)
 }
 
 // =============================================================================
-// Leinwand
+// Canvas
 // =============================================================================
 
 Canvas::Canvas() = default;
@@ -122,8 +122,8 @@ void Canvas::render(MultiEffectVisualizer& renderer, float deltaSeconds, QSize s
     if (m_fbo == nullptr || m_fbo->size() != size) m_fbo = newImage(size);
     if (m_fbo == nullptr) return;
 
-    // Der Renderer liest die Fenstergroesse aus dem Viewport und legt sein
-    // fertiges Bild ins Present-Ziel (Composer-Naht R1).
+    // The renderer reads the window size from the viewport and places its finished
+    // image into the present target (Composer seam R1).
     f->glViewport(0, 0, size.width(), size.height());
     renderer.setPresentZiel(m_fbo->handle());
     renderer.render(deltaSeconds);
@@ -151,7 +151,7 @@ QImage Canvas::image() const
 }
 
 // =============================================================================
-// Mischer
+// Mixer
 // =============================================================================
 
 Mixer::Mixer() = default;
@@ -270,7 +270,7 @@ void Mixer::drawInto(unsigned int framebuffer, QSize size)
     QOpenGLFunctions* f = gl();
     f->glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
     f->glViewport(0, 0, size.width(), size.height());
-    // Normal mit Pegel 1 = das Obere allein
+    // Normal with level 1 = the upper one alone
     drawPass(m_image[m_current]->texture(), m_image[m_current]->texture(), 1.0,
               static_cast<int>(MixMode::Normal));
 }

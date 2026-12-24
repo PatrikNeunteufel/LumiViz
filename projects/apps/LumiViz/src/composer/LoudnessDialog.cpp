@@ -1,6 +1,6 @@
 /**
- * @file LautheitsDialog.cpp
- * @brief Composer: der Dialog Match loudness (§9g, G5)
+ * @file LoudnessDialog.cpp
+ * @brief Composer: the Match loudness dialog (§9g, G5)
  */
 
 #include "composer/LoudnessDialog.hpp"
@@ -47,7 +47,7 @@ enum Column : int
     kColumnCount
 };
 
-/// Ein Wert in dB mit Vorzeichen, wie die Marke im Clip („+6.0 dB").
+/// A value in dB with sign, like the marker in the clip ("+6.0 dB").
 QString dbText(double db)
 {
     const double rounded = std::round(db * 10.0) / 10.0;
@@ -85,7 +85,7 @@ LoudnessDialog::LoudnessDialog(Session& session, IAudioEngine* engine, Edit edit
 
     auto* root = new QVBoxLayout(this);
 
-    // --- oben: Target und Measure again
+    // --- top: Target and Measure again
     auto* top = new QHBoxLayout();
     top->addWidget(new QLabel(tr("Target:"), this));
     m_target = new QComboBox(this);
@@ -108,14 +108,14 @@ LoudnessDialog::LoudnessDialog(Session& session, IAudioEngine* engine, Edit edit
     top->addWidget(m_remeasure);
     root->addLayout(top);
 
-    // --- die Zeilen
+    // --- the rows
     m_table = new QTableWidget(this);
     m_table->setObjectName(QStringLiteral("matchTable"));
     m_table->setColumnCount(kColumnCount);
     m_table->setHorizontalHeaderLabels(
         {tr("Channel"), tr("Clip"), tr("Loudness"), tr("Peak"), tr("Gain"), tr("Suggested"), QString()});
     m_table->verticalHeader()->hide();
-    // die markierte Zeile ist fett (eine Auswahl zeichnet sich ueber den Schiebern unsauber)
+    // the marked row is bold (a selection does not draw cleanly over the sliders)
     m_table->setSelectionMode(QAbstractItemView::NoSelection);
     m_table->setFocusPolicy(Qt::NoFocus);
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -138,7 +138,7 @@ LoudnessDialog::LoudnessDialog(Session& session, IAudioEngine* engine, Edit edit
     m_warning->hide();
     root->addWidget(m_warning);
 
-    // --- unten
+    // --- bottom
     auto* bottom = new QHBoxLayout();
     m_suggestions = new QPushButton(tr("Use suggestions"), this);
     m_suggestions->setObjectName(QStringLiteral("matchUseSuggestions"));
@@ -180,7 +180,7 @@ LoudnessDialog::LoudnessDialog(Session& session, IAudioEngine* engine, Edit edit
     connect(&session, &Session::compositionEdited, this, &LoudnessDialog::whenCompositionEdited);
     connect(&session, &Session::compositionChanged, this, &LoudnessDialog::whenCompositionChanged);
 
-    // Fortschritt der laufenden Messung, zehnmal je Sekunde
+    // progress of the running measurement, ten times per second
     auto* clock = new QTimer(this);
     clock->setInterval(100);
     connect(clock, &QTimer::timeout, this, [this] {
@@ -191,7 +191,7 @@ LoudnessDialog::LoudnessDialog(Session& session, IAudioEngine* engine, Edit edit
     });
     clock->start();
 
-    // die letzte Wahl (L3 a): Fixed level mit Wert — sonst der lauteste Clip
+    // the last choice (L3 a): Fixed level with value — otherwise the loudest clip
     const QSettings settings;
     const bool fixed = settings.value(QLatin1String(kSettingFixed), false).toBool();
     m_matching.setFixedLufs(settings.value(QLatin1String(kSettingLufs), kMatchingFixedLufs).toDouble());
@@ -201,7 +201,7 @@ LoudnessDialog::LoudnessDialog(Session& session, IAudioEngine* engine, Edit edit
     buildTable();
     resize(760, std::min(560, 170 + 30 * static_cast<int>(m_matching.rows().size())));
 
-    // messen: alles, was noch keinen Wert hat
+    // measure: everything that has no value yet
     for (const MatchingRow& z : m_matching.rows())
         if (std::none_of(m_waiting.begin(), m_waiting.end(), [&](const MatchingRow& w) { return w.isSameClip(z); }))
             m_waiting.push_back(z);
@@ -211,12 +211,12 @@ LoudnessDialog::LoudnessDialog(Session& session, IAudioEngine* engine, Edit edit
 LoudnessDialog::~LoudnessDialog()
 {
     haltMeasurement();
-    if (!m_done) redo();  // geschlossen, ohne OK und ohne Cancel
+    if (!m_done) redo();  // closed, without OK and without Cancel
     (void)m_remembered.write();
 }
 
 // =============================================================================
-// Oberflaeche
+// User interface
 // =============================================================================
 
 void LoudnessDialog::buildTable()
@@ -236,7 +236,7 @@ void LoudnessDialog::buildTable()
         m_table->setItem(i, kColumnPeak, new QTableWidgetItem);
         m_table->setItem(i, kColumnSuggestion, new QTableWidgetItem);
 
-        // Gain: Schieber in Zehnteln, daneben der Wert
+        // Gain: slider in tenths, next to it the value
         auto* field = new QWidget(m_table);
         auto* series = new QHBoxLayout(field);
         series->setContentsMargins(4, 0, 4, 0);
@@ -307,7 +307,7 @@ void LoudnessDialog::showRow(int i)
     m_table->item(i, kColumnLoudness)->setText(loudness);
     m_table->item(i, kColumnPeak)->setText(peak);
 
-    // der Vorschlag; gelb mit Warnzeichen, wenn die Spitze ueber 0 dB kaeme (L4 a)
+    // the suggestion; yellow with a warning sign if the peak would exceed 0 dB (L4 a)
     QTableWidgetItem* suggestion = m_table->item(i, kColumnSuggestion);
     const std::optional<double> v = m_matching.suggestion(i);
     const std::optional<double> peakAfter = m_matching.peakWithSuggestion(i);
@@ -318,14 +318,14 @@ void LoudnessDialog::showRow(int i)
     suggestion->setText(text);
     suggestion->setForeground(warns ? QBrush(QColor(0xd8, 0xb4, 0x00)) : QBrush());
 
-    // grau: Kanal oder Clip aus — gemessen wird trotzdem
+    // gray: channel or clip off — it is measured anyway
     const QBrush textBrush = z.isPlaying ? QBrush() : QBrush(palette().color(QPalette::Disabled, QPalette::Text));
     for (int s : {kColumnChannel, kColumnClip, kColumnLoudness, kColumnPeak})
     {
         QTableWidgetItem* cell = m_table->item(i, s);
         cell->setForeground(textBrush);
         QFont f = m_table->font();
-        f.setBold(i == m_marked);  // der Clip, neben dessen Gain der Dialog geoeffnet wurde
+        f.setBold(i == m_marked);  // the clip next to whose gain the dialog was opened
         cell->setFont(f);
     }
     m_table->item(i, kColumnClip)->setToolTip(QFileInfo(z.file).absoluteFilePath() +
@@ -341,7 +341,7 @@ void LoudnessDialog::showRow(int i)
         m_filling = wasFilling;
         value->setText(dbText(z.gainDb));
         QFont f = value->font();
-        f.setBold(z.gainDb != z.gainBeforeDb);  // geaendert im Dialog
+        f.setBold(z.gainDb != z.gainBeforeDb);  // changed in the dialog
         value->setFont(f);
         value->setToolTip(z.gainDb != z.gainBeforeDb ? tr("Before: %1").arg(dbText(z.gainBeforeDb)) : QString());
     }
@@ -377,7 +377,7 @@ QString LoudnessDialog::warnText() const
 }
 
 // =============================================================================
-// Bedienen
+// Operation
 // =============================================================================
 
 void LoudnessDialog::setTargetClip(int channel, int clip)
@@ -470,13 +470,13 @@ void LoudnessDialog::rememberTargetChoice() const
 }
 
 // =============================================================================
-// Vorhoeren, OK, Cancel
+// Preview, OK, Cancel
 // =============================================================================
 
 void LoudnessDialog::set(const Composition& fresh)
 {
-    // die Sitzung meldet „bearbeitet" noch waehrend des Aufrufs — das ist
-    // dann der Dialog selbst, keine Aenderung von aussen
+    // the session reports "edited" while the call is still running — that is
+    // then the dialog itself, not a change from outside
     m_settingItself = true;
     m_session->applyComposition(fresh);
     m_settingItself = false;
@@ -498,7 +498,7 @@ void LoudnessDialog::redo()
 void LoudnessDialog::whenCompositionEdited()
 {
     if (m_settingItself || m_done || m_session == nullptr || same(m_session->composition(), m_applied)) return;
-    // von aussen (etwa Ctrl+Z): die Liste neu lesen (G5-2 a)
+    // from outside (e.g. Ctrl+Z): read the list again (G5-2 a)
     const std::vector<int> fresh = m_matching.reread(m_session->composition());
     for (int i : fresh)
     {
@@ -517,7 +517,7 @@ void LoudnessDialog::whenCompositionEdited()
 
 void LoudnessDialog::whenCompositionChanged()
 {
-    // eine andere Komposition (oder keine): diese gibt es nicht mehr
+    // a different composition (or none): this one no longer exists
     m_done = true;
     haltMeasurement();
     QDialog::reject();
@@ -530,7 +530,7 @@ void LoudnessDialog::accept()
     rememberTargetChoice();
     if (m_session != nullptr && m_session->loaded())
     {
-        // erst still zurueck auf vorher — dann EIN Schritt mit allen Gains
+        // first silently back to before — then ONE step with all gains
         redo();
         m_done = true;
         if (m_matching.changed() && m_edit)
@@ -557,7 +557,7 @@ void LoudnessDialog::reject()
 }
 
 // =============================================================================
-// Messen (G5-3 a)
+// Measuring (G5-3 a)
 // =============================================================================
 
 void LoudnessDialog::measureNext()
@@ -567,7 +567,7 @@ void LoudnessDialog::measureNext()
     {
         const MatchingRow was = m_waiting.front();
         m_waiting.erase(m_waiting.begin());
-        // ein Song, den LumiViz schon kennt
+        // a song LumiViz already knows
         if (!was.loop)
             if (const std::optional<audio::Loudness> da = m_remembered.hole(was.file, was.onsetMs, was.durationMs, m_rate))
             {
@@ -579,7 +579,7 @@ void LoudnessDialog::measureNext()
             takeResult(was, std::nullopt);
             continue;
         }
-        // ein Loop: im Thread der Oberflaeche vorbereiten, im eigenen Thread rechnen
+        // a loop: prepare in the user interface thread, compute in a thread of its own
         std::shared_ptr<const loop::Program> program;
         if (was.loop)
         {
@@ -611,7 +611,7 @@ void LoudnessDialog::measureNext()
             QMetaObject::invokeMethod(
                 this,
                 [this, nr, was, result] {
-                    // abgebrochen und schon eine neue Messung unterwegs: gilt nicht
+                    // cancelled and a new measurement already under way: does not count
                     if (nr != m_runId || !m_running) return;
                     if (m_thread.joinable()) m_thread.join();
                     m_running = false;
@@ -637,7 +637,7 @@ void LoudnessDialog::takeResult(const MatchingRow& was, std::optional<audio::Lou
         z.measurement = result;
         z.measurementFailed = !result.has_value();
     }
-    // solange niemand ein Ziel gewaehlt hat, ist es der lauteste (L3 a)
+    // as long as nobody has selected a target, it is the loudest (L3 a)
     if (!m_targetByHand)
     {
         const int loudness = m_matching.loudest();
@@ -651,7 +651,7 @@ void LoudnessDialog::haltMeasurement()
     if (m_cancel != nullptr) m_cancel->store(true);
     if (m_thread.joinable()) m_thread.join();
     m_running = false;
-    ++m_runId;  // ein schon geschicktes Ergebnis gilt nicht mehr
+    ++m_runId;  // a result that has already been sent no longer counts
 }
 
 }  // namespace lumi::composer

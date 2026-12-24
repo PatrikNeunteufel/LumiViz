@@ -1,15 +1,15 @@
 /**
- * @file Komposition.hpp
- * @brief Composer: das Datenmodell einer Komposition und die Datei `.lvcomp`
- *        (docs/ui/Composer_Konzept.md §6, Stufe C1b)
+ * @file Composition.hpp
+ * @brief Composer: the data model of a composition and the file `.lvcomp`
+ *        (docs/ui/Composer_Konzept.md §6, stage C1b)
  *
- * Eine Komposition ist eine Zeitachse in Millisekunden mit Kanaelen; in den
- * Kanaelen liegen Clips. Ein Clip im Visual-Kanal verweist auf eine
- * Preset-Datei (`.avs`, `.milk`, `.lvfx`, `.lvfx2`), einer im Audio-Kanal auf
- * einen Song (C5) — eingebettet wird nichts (Entscheid Patrik S60). Kein
- * Qt-Widget, kein GL, keine Audio-Engine: reines Modell.
+ * A composition is a timeline in milliseconds with channels; the channels hold
+ * clips. A clip in a visual channel links to a preset file (`.avs`, `.milk`,
+ * `.lvfx`, `.lvfx2`), one in an audio channel to a song (C5) — nothing is
+ * embedded (decision Patrik S60). No Qt widget, no GL, no audio engine: a pure
+ * model.
  *
- * Rueckbau (Konzept §12): Teil von `include/composer` / `src/composer`.
+ * Removal (concept §12): part of `include/composer` / `src/composer`.
  */
 #pragma once
 
@@ -29,25 +29,25 @@
 namespace lumi::composer
 {
 
-/// Eine Blende am Clip: die eingestellte Dauer und die Form. Die Seite
-/// (Anfang oder Ende) bestimmt die Richtung.
+/// A fade on the clip: the configured duration and the shape. The side (start
+/// or end) determines the direction.
 struct ClipFade
 {
-    std::int64_t durationMs = 0;  ///< eingestellt; 0 = keine Blende an dieser Seite
+    std::int64_t durationMs = 0;  ///< configured; 0 = no fade on this side
     LevelShape form = simpleFade();
 };
 
-/// Ein Stueck mitten im Clip: Lage und Weite wie eingestellt, dazu die Form.
+/// A segment in the middle of the clip: placement and extent as configured, plus the shape.
 struct ClipSegment
 {
-    double placement = 0.5;         ///< Mitte des Stuecks als Anteil der Clip-Laenge, ab Clip-Anfang
-    std::int64_t extentMs = 0;  ///< eingestellt
-    bool flipped = false;      ///< an der x-Achse gespiegelt: oben und unten getauscht
+    double placement = 0.5;         ///< center of the segment as a share of the clip length, from the start of the clip
+    std::int64_t extentMs = 0;  ///< configured
+    bool flipped = false;      ///< mirrored at the x axis: top and bottom swapped
     LevelShape form = dip();
 };
 
-/// Ein Punkt der Pegelkurve, wie `.lvcomp` sie bis S95 trug (Feld `levels`):
-/// Zeit im Clip, Pegel, Form des Abschnitts bis zum naechsten Punkt.
+/// A point of the level curve as `.lvcomp` carried it until S95 (field `levels`):
+/// time in the clip, level, shape of the section up to the next point.
 struct OldPoint
 {
     std::int64_t timeMs = 0;
@@ -56,82 +56,80 @@ struct OldPoint
     BezierHandles bezier = kDefaultBezier;
 };
 
-/// Grenzen des Gains eines Ton-Clips in dB (Composer_Konzept §9g, L1 a).
+/// Limits of the gain of an audio clip in dB (Composer_Konzept §9g, L1 a).
 inline constexpr double kGainMinDb = -24.0;
 inline constexpr double kGainMaxDb = 24.0;
 
-/// Ein Clip auf der Zeitachse — EIN Typ fuer Bild und Ton (Entscheid Patrik
-/// S96, C5): beide haben Start und Ende, beide dieselbe Pegelkurve mit
-/// denselben Presets. Was er ist, sagt der Kanal, in dem er liegt
-/// (`Kanal::art`): im Visual-Kanal eine Preset-Datei, deren Bild mit
-/// `mischart` gemischt wird; im Audio-Kanal ein Song, der ab `einsatzMs`
-/// spielt und dessen Pegel die Lautstaerke ist.
+/// A clip on the timeline — ONE type for image and audio (decision Patrik S96,
+/// C5): both have a start and an end, both the same level curve with the same
+/// presets. What it is, is determined by the channel it lies in
+/// (`Channel::art`): in a visual channel a preset file whose image is mixed with
+/// `mixMode`; in an audio channel a song that plays from `onsetMs` and whose
+/// level is the volume.
 struct Clip
 {
-    QString file;  ///< Preset bzw. Song, absolut (in der Datei relativ zur `.lvcomp`, wo moeglich)
+    QString file;  ///< preset or song, absolute (in the file relative to the `.lvcomp` where possible)
     std::int64_t startMs = 0;
-    std::int64_t endMs = 0;  ///< ausschliesslich: der Clip laeuft in [start, ende)
-    MixMode mixMode = MixMode::Normal;  ///< nur Bild
-    /// Aus (Entscheid Patrik S126, D1 c): der Clip bleibt in der Zeitachse und
-    /// laesst sich bearbeiten, spielt aber nicht — kein Ton, kein Bild, kein
-    /// laufender Song, kein Ziel fuer Next / Previous; wie ein ausgeschalteter Kanal.
+    std::int64_t endMs = 0;  ///< exclusive: the clip runs in [start, end)
+    MixMode mixMode = MixMode::Normal;  ///< image only
+    /// Off (decision Patrik S126, D1 c): the clip stays in the timeline and can be
+    /// edited, but does not play — no audio, no image, no running song, no target
+    /// for Next / Previous; like a disabled channel.
     bool an = true;
 
-    // --- nur Ton ---------------------------------------------------------------
-    /// Ab dieser Stelle im Song beginnt der Clip. Wird die linke Kante
-    /// gezogen, wandert der Einsatz mit — der Rest bleibt, wo er zu hoeren war.
+    // --- audio only ------------------------------------------------------------
+    /// The clip starts from this position in the song. When the left edge is
+    /// dragged, the onset moves along — the rest stays where it was heard.
     std::int64_t onsetMs = 0;
-    /// Laenge des Songs; 0 = unbekannt. Ueber sie hinaus laesst sich der Clip
-    /// nicht ziehen.
+    /// Length of the song; 0 = unknown. The clip cannot be dragged beyond it.
     std::int64_t quellMs = 0;
-    /// Verstaerkung des Tons in dB, `kGainMinDb`…`kGainMaxDb` (Entscheid
-    /// Patrik S126, L1 a): getrennt von der Pegelkurve, die 0…1 bleibt. Zu
-    /// hoeren ist Datei × Gain × Pegelkurve; 0 = so laut wie die Datei.
+    /// Gain of the audio in dB, `kGainMinDb`…`kGainMaxDb` (decision Patrik S126,
+    /// L1 a): separate from the level curve, which stays 0…1. What is heard is
+    /// file × gain × level curve; 0 = as loud as the file.
     double gainDb = 0.0;
-    /// `gainDb` als Faktor auf die Amplitude (0 dB = 1).
+    /// `gainDb` as a factor on the amplitude (0 dB = 1).
     [[nodiscard]] double gainFactor() const;
 
-    // --- Pegelkurve (Entscheide Patrik S96): alle Teile sind freiwillig ------
-    /// Der Pegel zwischen den Teilen, 0…1. Die Blenden laufen von null bis
-    /// hierher; eine Delle senkt von hier in Richtung null, ein Buckel hebt
-    /// von hier in Richtung voll.
+    // --- Level curve (decisions Patrik S96): all parts are optional ----------
+    /// The level between the parts, 0…1. The fades run from zero up to here; a
+    /// dip lowers from here toward zero, a bump raises from here toward full.
     double baseLevel = 1.0;
     ClipFade in;
     ClipFade out;
     std::vector<ClipSegment> pieces;
 
     [[nodiscard]] std::int64_t durationMs() const { return endMs - startMs; }
-    /// Wo die Teile bei der jetzigen Clip-Laenge liegen — gestaucht, wo sie
-    /// sich ueberdecken. Die eingestellten Werte bleiben, wie sie sind.
+    /// Where the parts lie at the current clip length — compressed where they
+    /// overlap. The configured values stay as they are.
     [[nodiscard]] Distribution distribution() const;
-    /// Pegel an der Stelle `zeitImClipMs` (0 = Clip-Start).
+    /// Level at the position `timeInClipMs` (0 = clip start).
     [[nodiscard]] double levelAt(std::int64_t timeInClipMs) const;
-    /// Ein- und Ausblenden mit einer einfachen Form setzen: von 0 auf den
-    /// Grundpegel in `einMs`, zurueck auf 0 in den letzten `ausMs`. 0 = kein
-    /// Blenden an diesem Ende. Die Stuecke bleiben.
+    /// Set fade-in and fade-out with a simple shape: from 0 to the base level in
+    /// `fadeInMs`, back to 0 in the last `fadeOutMs`. 0 = no fade at this end.
+    /// The segments stay.
     void setFades(std::int64_t fadeInMs, std::int64_t fadeOutMs,
                       CurveShape form = CurveShape::Linear);
-    /// Laeuft der Clip durchweg auf vollem Pegel — keine Blende, kein Stueck,
-    /// Grundpegel 1?
+    /// Does the clip run at full level throughout — no fade, no segment, base
+    /// level 1?
     [[nodiscard]] bool isFullLevel() const;
-    /// Die Stelle im Song, die an `zeitImClipMs` zu hoeren ist (nur Ton).
+    /// The position in the song that is heard at `timeInClipMs` (audio only).
     [[nodiscard]] std::int64_t songPosition(std::int64_t timeInClipMs) const { return onsetMs + timeInClipMs; }
 };
 
-/// Ist die Datei ein Loop (`.lvloop`, docs/audio/Loop_Konzept.md §4e)? Ein
-/// Loop liegt als Clip im Audio-Kanal wie ein Song — aber er hat kein Ende:
-/// er wiederholt sich, bis sein Clip endet. Seine `quellMs` ist deshalb immer
-/// 0, und `einsatzMs` ist die Stelle in seinem ersten Durchlauf.
+/// Is the file a loop (`.lvloop`, docs/audio/Loop_Konzept.md §4e)? A loop lies
+/// as a clip in the audio channel like a song — but it has no end: it repeats
+/// until its clip ends. Its `quellMs` is therefore always 0, and `onsetMs` is
+/// the position in its first pass.
 [[nodiscard]] bool isLoop(const QString& file);
 
-/// Die Namen aus der Zeit, als Bild und Ton zwei Typen waren.
+/// The names from the time when image and audio were two types.
 using VisualClip = Clip;
 using AudioClip = Clip;
 
-/// Eine alte Punktkurve in die Teile des Clips uebersetzen (ersetzt Blenden,
-/// Stuecke und Grundpegel). Das Muster einer einfachen Ein- / Ausblendung wird
-/// zu Blenden; jede andere Kurve zu EINEM Stueck ueber die ganze Clip-Laenge —
-/// der Pegelverlauf bleibt derselbe.
+/// Translate an old point curve into the parts of the clip (replaces fades,
+/// segments and base level). The pattern of a simple fade-in / fade-out becomes
+/// fades; any other curve becomes ONE segment across the whole clip length —
+/// the level contour stays the same.
 void fromOldPoints(Clip& clip, std::vector<OldPoint> points);
 
 enum class ChannelKind : int
@@ -140,12 +138,12 @@ enum class ChannelKind : int
     Audio = 1,
 };
 
-/// Die Farbreihen der Kanaele (Entscheid Patrik S100, K1 b): Bild-Kanaele
-/// bekommen kuehle Toene, Audio-Kanaele warme — die Art bleibt an der Farbe
-/// erkennbar. `nr` zaehlt in der Reihe und laeuft um. Der Wert ist 0xRRGGBB.
-/// Die Farben selbst stehen seit S128 in `UI/widgets/Farbreihen` (N1 b).
+/// The color series of the channels (decision Patrik S100, K1 b): image channels
+/// get cool hues, audio channels warm ones — the kind stays recognizable by the
+/// color. `nr` counts within the series and wraps around. The value is 0xRRGGBB.
+/// Since S128 the colors themselves are in `UI/widgets/Farbreihen` (N1 b).
 [[nodiscard]] std::int32_t seriesColor(ChannelKind art, int nr);
-/// So viele Farben hat eine Reihe.
+/// A series has this many colors.
 inline constexpr int kSeriesColors = ui::kSeriesColors;
 
 struct Channel
@@ -153,30 +151,30 @@ struct Channel
     ChannelKind art = ChannelKind::Visual;
     QString name;
     bool an = true;
-    /// Die Farbe der Clips, 0xRRGGBB — sie gehoert dem Kanal und steht in der
-    /// Datei (S100): er behaelt sie, wenn er verschoben oder ein anderer
-    /// geloescht wird. -1 = noch keine vergeben (`Komposition::vergibFarben`).
+    /// The color of the clips, 0xRRGGBB — it belongs to the channel and is in the
+    /// file (S100): the channel keeps it when it is moved or another one is
+    /// deleted. -1 = none assigned yet (`Composition::assignColors`).
     std::int32_t color = -1;
-    /// Bild- oder Ton-Clips, je nach `art`; nach Start sortiert, ueberlappungsfrei.
+    /// Image or audio clips, depending on `art`; sorted by start, without overlaps.
     std::vector<Clip> clips;
 };
 
-/// Ein Stueck der Pegelkurve der GANZEN Komposition (Entscheid Patrik S100,
-/// F7 c). Wie `ClipStueck`, aber an einer festen Stelle der Zeitachse (F7-1 a):
-/// aendert sich die Laenge der Komposition, bleibt es dort. Liegt seine Mitte
-/// hinter dem Ende, wirkt es nicht — und bleibt gespeichert.
+/// A segment of the level curve of the WHOLE composition (decision Patrik S100,
+/// F7 c). Like `ClipSegment`, but at a fixed position of the timeline (F7-1 a):
+/// if the length of the composition changes, it stays there. If its center lies
+/// beyond the end, it has no effect — and stays saved.
 struct TotalSegment
 {
-    std::int64_t centerMs = 0;  ///< Mitte des Stuecks, ab Anfang der Komposition
-    std::int64_t extentMs = 0;  ///< eingestellt
+    std::int64_t centerMs = 0;  ///< center of the segment, from the start of the composition
+    std::int64_t extentMs = 0;  ///< configured
     bool flipped = false;
     LevelShape form = dip();
 };
 
-/// Die Kurven ueber die ganze Komposition (S101, Entscheid Patrik AM1: a):
-/// die der Komposition selbst wirkt auf Bild UND Ton (Zeile MASTER), dazu je
-/// eine nur fuer das Bild (VISUAL) und nur fuer den Ton (AUDIO).
-/// Dazu eine fuer die Karaoke-Ebene (KARAOKE, Entscheid Patrik KS1: a).
+/// The curves across the whole composition (S101, decision Patrik AM1: a): that
+/// of the composition itself acts on image AND audio (row MASTER), plus one only
+/// for the image (VISUAL) and one only for the audio (AUDIO).
+/// Plus one for the karaoke layer (KARAOKE, decision Patrik KS1: a).
 enum class MasterArt
 {
     Total,
@@ -185,8 +183,8 @@ enum class MasterArt
     Karaoke
 };
 
-/// Eine Kurve ueber die ganze Komposition: Blenden mit Form, Grundpegel und
-/// Stuecke an fester Zeit — dieselben Teile wie die Kurve der Komposition.
+/// A curve across the whole composition: fades with shape, base level and
+/// segments at a fixed time — the same parts as the curve of the composition.
 struct MasterCurve
 {
     std::int64_t fadeInMs = 0;
@@ -196,167 +194,165 @@ struct MasterCurve
     double baseLevel = 1.0;
     std::vector<TotalSegment> pieces;
 
-    /// Wirkt sie ueberhaupt — eine Blende, ein Stueck, ein Grundpegel unter voll?
+    /// Does it have any effect at all — a fade, a segment, a base level below full?
     [[nodiscard]] bool isEffective() const
     {
         return fadeInMs > 0 || fadeOutMs > 0 || baseLevel < 1.0 || !pieces.empty();
     }
 };
 
-/// Liefert die Laenge eines Songs in Millisekunden, 0 = unbekannt. Das Modell
-/// kennt keine Audio-Engine — wer laedt, reicht die Auskunft herein.
+/// Returns the length of a song in milliseconds, 0 = unknown. The model knows no
+/// audio engine — whoever loads passes the info in.
 using SongLength = std::function<std::int64_t(const QString& file)>;
 
 struct Composition
 {
-    /// Reihenfolge = Stapelreihenfolge der Visual-Kanaele, unten zuerst.
+    /// Order = stacking order of the visual channels, bottom first.
     std::vector<Channel> channels;
-    /// 0 = das Ende folgt dem letzten Clip (Vorgabe); groesser = festes Ende —
-    /// die Komposition laeuft bis dorthin, auch wenn kein Clip mehr liegt.
+    /// 0 = the end follows the last clip (default); greater = fixed end — the
+    /// composition runs up to there, even if there is no clip any more.
     std::int64_t lengthMs = 0;
-    double gridSeconds = 1.0;  ///< Einrasten beim Ziehen (Bedienung)
+    double gridSeconds = 1.0;  ///< snapping while dragging (operation)
 
-    // --- Schleife und Blende der ganzen Komposition (Entscheide Patrik S99,
-    //     Konzept §4) — alle Werte gehoeren zur Komposition, Vorgabe „nichts" ---
-    /// Eingestellt: in der Schleife beginnt der Anfang um diese Zeit vor dem
-    /// Ende; im Fenster laufen die letzten und die ersten Millisekunden
-    /// zugleich. Was davon wirkt, sagt `ueberlappung()`.
+    // --- Loop and fade of the whole composition (decisions Patrik S99,
+    //     concept §4) — all values belong to the composition, default "nothing" ---
+    /// Configured: in the loop the start begins this much time before the end; in
+    /// the window the last and the first milliseconds run at the same time. How
+    /// much of it takes effect is given by `overlap()`.
     std::int64_t overlapMs = 0;
-    /// Ein Song, der im vorderen UND im hinteren Fenster liegt, bekommt im
-    /// Fenster eine zweite Quelle: sein Ende klingt aus, waehrend sein Anfang spielt.
+    /// A song that lies in the front AND in the rear window gets a second source
+    /// in the window: its end fades out while its start plays.
     bool songsOverlap = true;
-    /// Dasselbe fuer einen Bild-Clip: ein zweites, frisch gestartetes Exemplar.
-    /// Aus = er laeuft einmal durch, im Fenster gilt der hoehere der zwei Pegel.
+    /// The same for an image clip: a second, freshly started instance. Off = it
+    /// runs through once, and in the window the higher of the two levels applies.
     bool visualsOverlap = false;
-    /// Der Limiter am Mixer, solange der Composer den Ton fuehrt (Entscheid
-    /// Patrik G4b a, S127): faengt Spitzen ueber 0 dB ab, die das Gain der
-    /// Ton-Clips erzeugen kann. Vorgabe an.
+    /// The limiter on the mixer while the Composer controls the audio (decision
+    /// Patrik G4b a, S127): catches peaks above 0 dB that the gain of the audio
+    /// clips can create. On by default.
     bool limiter = true;
-    /// Ein- und Ausblenden der GANZEN Komposition, Bild und Ton; 0 = keins.
-    /// Gilt immer — auch beim ersten Start und am Ende ohne Schleife.
+    /// Fade-in and fade-out of the WHOLE composition, image and audio; 0 = none.
+    /// Always applies — also at the first start and at the end without a loop.
     std::int64_t fadeInMs = 0;
     std::int64_t fadeOutMs = 0;
-    // --- die Pegelkurve der ganzen Komposition, wie am Clip (Entscheide Patrik
-    //     S100: F7 c, F7-1 a; Konzept §4) -------------------------------------
-    /// Die Formen der zwei Blenden; Vorgabe linear.
+    // --- the level curve of the whole composition, as on the clip (decisions
+    //     Patrik S100: F7 c, F7-1 a; concept §4) ------------------------------
+    /// The shapes of the two fades; linear by default.
     LevelShape fadeInShape = simpleFade();
     LevelShape fadeOutShape = simpleFade();
-    /// Der Pegel zwischen den Teilen, 0…1 — Bild und Ton.
+    /// The level between the parts, 0…1 — image and audio.
     double baseLevel = 1.0;
-    /// Stuecke an festen Stellen der Zeitachse.
+    /// Segments at fixed positions of the timeline.
     std::vector<TotalSegment> totalSegments;
 
-    /// Die Kurve als Clip ueber [0, Laenge): Grundpegel, Blenden und die
-    /// Stuecke, deren Mitte vor dem Ende liegt, mit der Lage als Anteil. Damit
-    /// rechnen `blendeBei`, die Zeitachse und der Curve Editor wie an einem
-    /// Clip. `herkunft` (wenn gegeben): je Stueck des Clips der Index in
-    /// `gesamtStuecke`.
-    /// `art`: welche der drei Kurven (Vorgabe: die der Komposition, MASTER).
+    /// The curve as a clip over [0, length): base level, fades and the segments
+    /// whose center lies before the end, with the placement as a share. With it
+    /// `fadeAt`, the timeline and the Curve Editor compute as on a clip.
+    /// `origin` (if given): per segment of the clip its index in `totalSegments`.
+    /// `art`: which of the three curves (default: that of the composition, MASTER).
     [[nodiscard]] Clip curveAsClip(std::vector<int>* origin = nullptr,
                                     MasterArt art = MasterArt::Total) const;
-    /// Die Kurve aus einem solchen Clip zuruecknehmen (nach dem Bearbeiten):
-    /// Grundpegel, Blenden und Stuecke — die Lage wird zur festen Zeit. Stuecke
-    /// hinter dem Ende, die der Clip nicht trug, bleiben.
+    /// Take the curve back from such a clip (after editing): base level, fades and
+    /// segments — the placement becomes a fixed time. Segments beyond the end that
+    /// the clip did not carry stay.
     void setCurveFromClip(const Clip& clip, MasterArt art = MasterArt::Total);
-    /// Hat die Komposition ueberhaupt eine Kurve — eine Blende, ein Stueck
-    /// oder einen Grundpegel unter voll?
+    /// Does the composition have a curve at all — a fade, a segment or a base
+    /// level below full?
     [[nodiscard]] bool hasCurve(MasterArt art = MasterArt::Total) const;
 
-    // --- Visual-Master und Audio-Master (S101, Entscheid Patrik AM1: a) -------
-    /// Je eine weitere Kurve nur fuer das Bild und nur fuer den Ton, mit allem,
-    /// was die Kurve der Komposition hat. Vorgabe: wirkt nicht.
+    // --- Visual master and audio master (S101, decision Patrik AM1: a) --------
+    /// One further curve each only for the image and only for the audio, with
+    /// everything the curve of the composition has. Default: no effect.
     MasterCurve visualCurve;
     MasterCurve audioCurve;
-    /// Die Kurve der Karaoke-Ebene (S101, Entscheid Patrik KS1: a): wie stark
-    /// der Songtext ueber dem Gemischten liegt. Sie steht fuer sich — MASTER
-    /// und VISUAL blenden die Ebene nicht mit (wie seit S99).
+    /// The curve of the karaoke layer (S101, decision Patrik KS1: a): how strongly
+    /// the lyrics lie on top of the mixed image. It stands on its own — MASTER and
+    /// VISUAL do not fade the layer along (as since S99).
     MasterCurve karaokeCurve;
     [[nodiscard]] double karaokeLevelAt(std::int64_t positionMs) const
     {
         return masterAt(MasterArt::Karaoke, positionMs);
     }
-    /// Die Kurve einer Art als Wert; fuer `Gesamt` aus den Feldern oben.
+    /// The curve of a kind as a value; for `Total` from the fields above.
     [[nodiscard]] MasterCurve masterCurve(MasterArt art) const;
     void setMasterCurve(MasterArt art, MasterCurve curve);
-    /// Pegel einer der drei Kurven allein an der Stelle, 0…1.
+    /// Level of one of the three curves alone at the position, 0…1.
     [[nodiscard]] double masterAt(MasterArt art, std::int64_t positionMs) const;
-    /// Was auf das Bild bzw. den Ton wirkt: die Kurve der Komposition MAL die
-    /// des Bilds bzw. des Tons — so, wie ein Clip seinen Pegel mit der Kurve
-    /// der Komposition malnimmt.
+    /// What acts on the image or the audio: the curve of the composition TIMES that
+    /// of the image or the audio — just as a clip multiplies its level by the curve
+    /// of the composition.
     [[nodiscard]] double visualLevelAt(std::int64_t positionMs) const;
     [[nodiscard]] double audioLevelAt(std::int64_t positionMs) const;
 
-    /// Die Ueberlappung, die wirkt: hoechstens die halbe Laenge — die zwei
-    /// Fenster beruehren sich dann, sie kreuzen sich nie.
+    /// The overlap that takes effect: at most half the length — the two windows
+    /// then touch, they never cross.
     [[nodiscard]] std::int64_t overlap() const;
-    /// Die Dauer eines Umlaufs in der Schleife: Laenge weniger Ueberlappung.
+    /// The duration of one round of the loop: length minus overlap.
     [[nodiscard]] std::int64_t roundTripMs() const;
-    /// Zu einer Stelle im vorderen Fenster die Stelle im hinteren, die in der
-    /// Schleife zugleich laeuft; -1 = `stelleMs` liegt nicht im vorderen Fenster.
+    /// For a position in the front window the position in the rear one that runs at
+    /// the same time in the loop; -1 = `positionMs` is not in the front window.
     [[nodiscard]] std::int64_t endPositionFor(std::int64_t positionMs) const;
-    /// Pegel der Kurve der ganzen Komposition an der Stelle, 0…1 — gerechnet
-    /// wie die Pegelkurve eines Clips ueber [0, Laenge): ueberdecken sich
-    /// Teile, werden sie gestaucht (bis S99: linear, der kleinere Wert galt).
+    /// Level of the curve of the whole composition at the position, 0…1 — computed
+    /// like the level curve of a clip over [0, length): if parts overlap, they are
+    /// compressed (until S99: linear, the smaller value applied).
     [[nodiscard]] double fadeAt(std::int64_t positionMs) const;
 
-    // --- Kanalfarben (S100, Entscheid Patrik K1 b) ----------------------------
-    /// Die erste Farbe der Reihe dieser Art, die noch kein Kanal der Art
-    /// traegt; sind alle vergeben, zaehlt die Reihe von vorn weiter.
+    // --- Channel colors (S100, decision Patrik K1 b) --------------------------
+    /// The first color in the series of this kind that no channel of the kind
+    /// carries yet; if all are taken, the series keeps counting from the start.
     [[nodiscard]] std::int32_t freeColor(ChannelKind art) const;
-    /// Jedem Kanal ohne Farbe eine geben, in der Reihenfolge der Kanaele.
-    /// Kanaele mit Farbe bleiben, wie sie sind.
+    /// Give every channel without a color one, in the order of the channels.
+    /// Channels with a color stay as they are.
     void assignColors();
-    /// Die Farbe, in der die Clips des Kanals gezeichnet werden: seine eigene
-    /// — oder, solange er keine hat, die der Reihe nach seinem Platz unter
-    /// den Kanaelen seiner Art.
+    /// The color in which the clips of the channel are drawn: its own — or, as long
+    /// as it has none, the one of the series according to its place among the
+    /// channels of its kind.
     [[nodiscard]] std::int32_t colorOf(int channel) const;
 
-    /// Die gesetzte Laenge, sonst das Ende des letzten Clips — Bild oder Ton.
+    /// The length that was set, otherwise the end of the last clip — image or audio.
     [[nodiscard]] std::int64_t length() const;
-    /// Das Ende des letzten Clips, gleich ob eine Laenge gesetzt ist.
+    /// The end of the last clip, no matter whether a length is set.
     [[nodiscard]] std::int64_t clipEnd() const;
-    /// Der erste eingeschaltete Audio-Kanal; -1 = keiner — dann fuehrt die
-    /// Komposition keinen Ton.
+    /// The first enabled audio channel; -1 = none — then the composition does not
+    /// control the audio.
     [[nodiscard]] int audioChannel() const;
-    /// Die Ton-Clips, die an der Stelle `stelleMs` spielen — ALLE
-    /// eingeschalteten Audio-Kanaele zaehlen, die Songs ueberlagern sich (C5b).
-    /// Reihenfolge: der oberste Kanal zuerst. Mit `vorlaufMs` auch die Clips,
-    /// die innerhalb dieser Zeit beginnen. Leer = dort ist Stille.
+    /// The audio clips that play at the position `positionMs` — ALL enabled audio
+    /// channels count, the songs overlay each other (C5b). Order: the top channel
+    /// first. With `preRollMs` also the clips that start within this time. Empty =
+    /// there is silence there.
     [[nodiscard]] std::vector<const Clip*> audioClipsAt(std::int64_t positionMs, std::int64_t preRollMs = 0) const;
-    /// Fuer Ton-Clips ohne bekannte Song-Laenge die Laenge erfragen; ein Clip,
-    /// der laenger ist als sein Song ab dem Einsatz, wird auf ihn gekuerzt.
+    /// For audio clips without a known song length, query the length; a clip that is
+    /// longer than its song from the onset on is shortened to it.
     void completeAudio(const SongLength& lengthOf);
-    /// Clips je Kanal nach Start sortieren, Unsinn richten (Ende vor Start,
-    /// Ueberlappung im selben Kanal: der spaetere Clip beginnt, wo der
-    /// fruehere endet), Blenden und Stuecke klemmen. Meldet, was gerichtet
-    /// wurde.
+    /// Sort the clips of each channel by start, fix nonsense (end before start,
+    /// overlap within the same channel: the later clip starts where the earlier one
+    /// ends), clamp fades and segments. Reports what was fixed.
     void sanitize(QStringList* report = nullptr);
 };
 
-/// Ueberlappung in der Schleife (S99): was Bild (`Wiedergabe::rendere`) und Ton
-/// (`Tonfuehrung::takt`) ausser der Stelle der Uhr ueber die Schleife wissen
-/// muessen. Im Fenster laufen die Clips der vorderen UND der hinteren Stelle;
-/// vor dem Umschlag werden die ersten Clips der naechsten Runde vorbereitet.
-/// (Eine eigene Struktur im Namensraum: als eingeschachtelte mit
-/// Mitglieds-Vorgaben taugt sie nicht zum Vorgabewert eines Parameters ihrer
-/// Klasse — clang lehnt das ab.)
+/// Overlap in the loop (S99): what image (`Playback::render`) and audio
+/// (`AudioRouting::bar`) need to know about the loop besides the position of the
+/// clock. In the window the clips of the front AND the rear position run; before
+/// the wrap-around the first clips of the next round are prepared.
+/// (A structure of its own in the namespace: nested with default member
+/// initializers it cannot serve as the default value of a parameter of its
+/// class — clang rejects that.)
 struct LoopPlacement
 {
-    /// Die Stelle im hinteren Fenster, die zugleich laeuft; -1 = keine.
+    /// The position in the rear window that runs at the same time; -1 = none.
     std::int64_t secondMs = -1;
-    /// So lange dauert es, bis die Schleife umschlaegt und der Anfang
-    /// wieder beginnt; -1 = sie schlaegt nicht um (keine Schleife).
+    /// The time until the loop wraps around and the start begins again;
+    /// -1 = it does not wrap around (no loop).
     std::int64_t wrapInMs = -1;
 };
 
-/// Die Komposition als JSON. `basisOrdner` nicht leer: Dateien darunter
-/// werden relativ geschrieben.
+/// The composition as JSON. `baseFolder` not empty: files below it are written
+/// as relative.
 [[nodiscard]] QJsonObject alsJson(const Composition& composition, const QString& baseFolder = {});
-/// JSON lesen; relative Dateien werden gegen `basisOrdner` aufgeloest.
-/// false = kein Composer-Dokument. Der Bericht nennt, was gerichtet wurde
-/// und welche Dateien fehlen (die Clips bleiben trotzdem erhalten).
-/// `laengeVon` (optional): die Laenge der Songs — ein Ton-Clip ohne Ende in
-/// der Datei (bis S95) reicht dann bis zum Schluss seines Songs.
+/// Read JSON; relative files are resolved against `baseFolder`. false = not a
+/// Composer document. The report names what was fixed and which files are missing
+/// (the clips are kept nevertheless).
+/// `lengthOf` (optional): the length of the songs — an audio clip without an end
+/// in the file (until S95) then reaches to the end of its song.
 bool fromJson(const QJsonObject& root, Composition& composition, const QString& baseFolder = {},
              QStringList* report = nullptr, const SongLength& lengthOf = {});
 

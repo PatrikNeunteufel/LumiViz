@@ -1,18 +1,18 @@
 /**
- * @file MuteKnopf.hpp
- * @brief Composer: der Mute-Knopf und der Dialog der Mute-Profile
- *        (Vorgabe Patrik S101, Entscheid AM2: c; Konzept §4)
+ * @file MuteButton.hpp
+ * @brief Composer: the mute button and the dialog of the mute profiles
+ *        (specified by Patrik S101, decision AM2: c; concept §4)
  *
- * **Der Knopf** schaltet den einen Mute der App (`MuteSchalter`) nach dem
- * gewaehlten Mute-Profil. Es gibt ihn zweimal — im Panel Player (Naht N18)
- * und im Panel Composer; beide zeigen denselben Zustand. Rechtsklick: das
- * Profil waehlen, den Dialog oeffnen.
+ * **The button** toggles the one mute of the app (`MuteSwitch`) according to the
+ * selected mute profile. It exists twice — in the Player panel (seam N18) and
+ * in the Composer panel; both show the same state. Right-click: select the
+ * profile, open the dialog.
  *
- * **Der Dialog** stellt ein Profil ein — Zielpegel, Dauer und Kurvenform des
- * Aus- und des Einblendens, „Visuals follow" — und speichert es unter einem
- * Namen. Die Kurvenformen sind die Blenden-Presets (`FormPresets`).
+ * **The dialog** configures a profile — target level, duration and curve shape of
+ * the fade-out and the fade-in, "Visuals follow" — and saves it under a name.
+ * The curve shapes are the fade presets (`FormPresets`).
  *
- * Rueckbau (Konzept §12): Teil von `include/composer` / `src/composer`.
+ * Removal (concept §12): part of `include/composer` / `src/composer`.
  */
 #pragma once
 
@@ -34,13 +34,13 @@ class MuteButton : public QPushButton
     Q_OBJECT
 
 public:
-    /// `dienste`: daraus holt sich der Knopf beim Schalten den Player.
+    /// `services`: this is where the button gets the player from when toggling.
     explicit MuteButton(ServiceContainer& services, QWidget* parent = nullptr);
 
-    /// Ein Profil waehlen (der Weg des Rechtsklicks); leer = die Vorgabe ohne
-    /// Datei. Gilt ab dem naechsten Umschalten, fuer beide Knoepfe.
+    /// Select a profile (the right-click path); empty = the default without a
+    /// file. Applies from the next toggle on, for both buttons.
     static void selectProfile(const QString& name);
-    /// Der Dialog der Profile (der Weg des Rechtsklicks).
+    /// The dialog of the profiles (the right-click path).
     void openProfiles();
 
 protected:
@@ -60,12 +60,12 @@ class MuteProfileDialog : public QDialog
 public:
     explicit MuteProfileDialog(QWidget* parent = nullptr);
 
-    /// Was die Felder gerade zeigen.
+    /// What the fields currently show.
     [[nodiscard]] MuteProfile profile() const;
-    /// Die Felder auf dieses Profil stellen.
+    /// Set the fields to this profile.
     void showState(const MuteProfile& profile);
-    /// Die Felder als eigenes Profil speichern und waehlen (der Weg von
-    /// „Save As..."). false = ungueltiger Name oder Schreibfehler.
+    /// Save the fields as a user profile and select it (the "Save As..." path).
+    /// false = invalid name or write error.
     bool saveAs(const QString& name);
 
 private:
@@ -82,7 +82,7 @@ private:
     QComboBox* m_fadeInShape = nullptr;
     QCheckBox* m_visuals = nullptr;
     QPushButton* m_delete = nullptr;
-    MuteProfile m_loaded;  ///< traegt die Formen, die kein Preset der Liste sind
+    MuteProfile m_loaded;  ///< carries the shapes that are not a preset in the list
 };
 
 }  // namespace lumi::composer

@@ -1,16 +1,16 @@
 /**
  ****************************************************************************************
- * @file   DateiListe.hpp
- * @brief  Liste eines Datei-Browsers als Drag-Quelle (S84)
+ * @file   FileList.hpp
+ * @brief  List of a file browser as a drag source (S84)
  *
  * @details
- * Gemeinsame Liste von Effect Browser und Audio Browser: gezogene Eintraege
- * reisen als Datei-URLs (`DateiDrag.hpp`). Welcher Eintrag welche Datei ist,
- * sagt `pfadZumZiehen` (leer = nicht ziehbar, etwa Ordner und ".."; solche
- * Eintraege sollten zusaetzlich ohne `Qt::ItemIsDragEnabled` angelegt werden).
+ * Shared list of Effect Browser and Audio Browser: dragged entries
+ * travel as file URLs (`FileDrag.hpp`). Which entry is which file is
+ * told by `pathToDrag` (empty = not draggable, such as folders and ".."; such
+ * entries should additionally be created without `Qt::ItemIsDragEnabled`).
  *
- * Nur KOPIEREN: ein Zug in den Explorer darf die Datei nie verschieben. Die
- * Liste selbst nimmt nichts an.
+ * COPY only: a drag into Explorer must never move the file. The
+ * list itself accepts nothing.
  ****************************************************************************************
  */
 
@@ -38,7 +38,7 @@ public:
         setDefaultDropAction(Qt::CopyAction);
     }
 
-    /// Datei eines Eintrags, leer = nicht ziehbar.
+    /// File of an entry, empty = not draggable.
     std::function<QString(const QListWidgetItem*)> pathToDrag;
 
 protected:

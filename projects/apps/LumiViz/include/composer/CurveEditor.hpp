@@ -1,23 +1,23 @@
 /**
- * @file KurvenEditor.hpp
- * @brief Composer: das Fenster Curve Editor — die Form einer Blende oder eines
- *        Stuecks zeichnen, aus Presets laden, als Preset speichern
- *        (docs/ui/Composer_Konzept.md §9, Stufe C4 Teil 2)
+ * @file CurveEditor.hpp
+ * @brief Composer: the Curve Editor window — draw the shape of a fade or a
+ *        segment, load it from presets, save it as a preset
+ *        (docs/ui/Composer_Konzept.md §9, stage C4 part 2)
  *
- * **Formflaeche:** die Form in Anteilen (x 0…1 ueber die Weite, y = Pegel).
- * Punkte ziehen, Doppelklick setzt einen neuen Punkt oder nimmt einen weg,
- * Rechtsklick waehlt die Form des Abschnitts; ein Bézier-Abschnitt zeigt zwei
- * Anfasser. Die Flaeche kennt keine Zeit.
+ * **Shape canvas:** the shape in shares (x 0…1 across the extent, y = level).
+ * Drag points, a double-click sets a new point or removes one, a right-click
+ * selects the shape of the section; a Bézier section shows two handles. The
+ * canvas knows no time.
  *
- * **KurvenFenster:** ein eigenes, nicht modales Fenster (Entscheid Patrik S96,
- * Rueckfrage 2: a). Oben die Preset-Zeile, in der Mitte die Formflaeche, unten
- * die Parameter des Teils am Clip — Dauer bzw. Lage, Weite und „Flipped" —
- * und der Grundpegel des Clips. Das Fenster aendert nichts selbst: es meldet
- * den geaenderten Clip, das Composer-Panel fuehrt ihn ueber Undo aus und zeigt
- * dem Fenster danach den neuen Stand.
+ * **CurveWindow:** a non-modal window of its own (decision Patrik S96, follow-up
+ * question 2: a). At the top the preset row, in the middle the shape canvas, at
+ * the bottom the parameters of the part on the clip — duration, or placement,
+ * extent and "Flipped" — and the base level of the clip. The window changes
+ * nothing itself: it reports the changed clip, the Composer panel executes it
+ * through undo and then shows the window the new state.
  *
- * Rueckbau (Konzept §12): Teil von `include/composer` / `src/composer`. Keine
- * Naht — das Fenster gehoert dem Composer-Panel.
+ * Removal (concept §12): part of `include/composer` / `src/composer`. Not a
+ * seam — the window belongs to the Composer panel.
  */
 #pragma once
 
@@ -45,40 +45,40 @@ class ShapeCanvas : public QWidget
 public:
     explicit ShapeCanvas(QWidget* parent = nullptr);
 
-    /// Die Form, die gezeigt wird; eine laufende Bewegung der Maus endet.
+    /// The shape that is shown; a mouse movement in progress ends.
     void setForm(const LevelShape& form);
     [[nodiscard]] const LevelShape& form() const { return m_form; }
-    /// Die Flaeche zeigt die Wirkung am Clip (Entscheid Patrik S96): `rueckwaerts`
-    /// = als Ausblendung, an der y-Achse gespiegelt; `gekippt` = oben und unten
-    /// getauscht. Die Form selbst bleibt, wie sie ist — nur die Ansicht wechselt.
+    /// The canvas shows the effect on the clip (decision Patrik S96): `backward` =
+    /// as a fade-out, mirrored at the y axis; `flipped` = top and bottom swapped.
+    /// The shape itself stays as it is — only the view changes.
     void setView(bool backward, bool flipped);
     [[nodiscard]] bool backward() const { return m_backward; }
     [[nodiscard]] bool flipped() const { return m_flipped; }
-    /// Aus: nur ansehen.
+    /// Off: view only.
     void setEditable(bool an);
     [[nodiscard]] bool editable() const { return m_editable; }
 
-    // --- Schritte (auch fuer Tests); jeder meldet `geaendert` ----------------
-    /// Einen Punkt setzen; er uebernimmt die Form des Abschnitts, in den er faellt.
+    // --- Steps (also for tests); each one emits `changed` ------------------
+    /// Set a point; it takes over the shape of the section it falls into.
     void insertPoint(double x, double y);
-    /// Einen Punkt wegnehmen — nicht den ersten, nicht den letzten.
+    /// Remove a point — not the first, not the last.
     void deletePoint(int point);
-    /// Die Form des Abschnitts, der bei `punkt` beginnt.
+    /// The shape of the section that starts at `point`.
     void setSectionShape(int point, CurveShape form);
 
-    // --- Geometrie (auch fuer Tests) ----------------------------------------
-    /// Wo der Punkt (x, y) DER FORM auf der Flaeche liegt — in der Ansicht.
+    // --- Geometry (also for tests) ------------------------------------------
+    /// Where the point (x, y) OF THE SHAPE lies on the canvas — in the view.
     [[nodiscard]] QPoint placeOf(double x, double y) const;
     [[nodiscard]] QPoint pointPlace(int point) const;
-    /// Einer der zwei Bézier-Anfasser (`nr` 0 oder 1) des Abschnitts, der bei
-    /// `punkt` beginnt; (-1,-1) = der Abschnitt ist keine Bézier-Kurve.
+    /// One of the two Bézier handles (`nr` 0 or 1) of the section that starts at
+    /// `point`; (-1,-1) = the section is not a Bézier curve.
     [[nodiscard]] QPoint handlePlace(int point, int nr) const;
-    /// Der Punkt unter `ort`, -1 = keiner.
+    /// The point under `place`, -1 = none.
     [[nodiscard]] int pointAt(QPoint place) const;
     [[nodiscard]] int selectedPoint() const { return m_selected; }
 
 Q_SIGNALS:
-    /// Ein Schritt ist fertig (Maus losgelassen, Punkt gesetzt, Form gewaehlt).
+    /// A step is done (mouse released, point set, shape selected).
     void changed(const lumi::composer::LevelShape& form, const QString& was);
 
 protected:
@@ -96,9 +96,9 @@ private:
     [[nodiscard]] QRect field() const;
     [[nodiscard]] double xOf(int px) const;
     [[nodiscard]] double yOf(int py) const;
-    /// Der Abschnitt, in den `x` faellt: der Punkt, bei dem er beginnt.
+    /// The section `x` falls into: the point at which it starts.
     [[nodiscard]] int sectionAt(double x) const;
-    /// Darf der Punkt in dieser Richtung bewegt werden?
+    /// May the point be moved in this direction?
     [[nodiscard]] bool isFixedX(int point) const;
     [[nodiscard]] bool isFixedY(int point) const;
 
@@ -116,7 +116,7 @@ private:
     };
     Drag m_drag = Drag::None;
     int m_dragPoint = -1;
-    int m_dragHandleIndex = 0;       ///< welcher Anfasser
+    int m_dragHandleIndex = 0;       ///< which handle
     bool m_moved = false;
     LevelShape m_beforeDrag;
 };
@@ -128,35 +128,35 @@ class CurveWindow : public QWidget
 public:
     explicit CurveWindow(QWidget* parent = nullptr);
 
-    /// Das Teil eines Clips zeigen. `clip` nullptr oder ein Teil, das der Clip
-    /// nicht hat: das Fenster ist leer und sagt, wie man eine Kurve oeffnet.
+    /// Show the part of a clip. `clip` nullptr or a part the clip does not have:
+    /// the window is empty and says how to open a curve.
     void showState(const VisualClip* clip, Part part, const QString& name, bool editable);
     [[nodiscard]] Part part() const { return m_part; }
     [[nodiscard]] bool hasCurve() const { return m_hasValue; }
     [[nodiscard]] ShapeCanvas* area() const { return m_canvas; }
 
-    // --- Presets (auch fuer Tests) -------------------------------------------
-    /// Die Form eines Presets dieser Art laden. false = gibt es nicht.
+    // --- Presets (also for tests) --------------------------------------------
+    /// Load the shape of a preset of this kind. false = does not exist.
     bool loadPreset(const QString& name);
-    /// Die gezeigte Form als eigenes Preset speichern.
+    /// Save the shown shape as a user preset.
     bool savePreset(const QString& name);
-    /// Das eigene Preset loeschen. false = mitgeliefert oder gibt es nicht.
+    /// Delete the user preset. false = bundled or does not exist.
     bool deletePreset(const QString& name);
 
 Q_SIGNALS:
-    /// Der Clip mit der Aenderung — das Panel fuehrt sie aus.
+    /// The clip with the change — the panel executes it.
     void clipChanged(const lumi::composer::VisualClip& clip, const QString& was);
 
 private:
     void setupUI();
-    /// Die Liste der Presets neu lesen und das waehlen, das der Form gleicht.
+    /// Read the list of presets again and select the one that matches the shape.
     void showPresets();
-    /// Die Felder unten aus `m_clip`.
+    /// The fields at the bottom from `m_clip`.
     void showValues();
     [[nodiscard]] LevelShape* form();
     [[nodiscard]] FormArt art() const;
-    /// Eine Aenderung an Dauer, Weite oder Lage: erst den sichtbaren Stand
-    /// festschreiben (Entscheid Patrik S96), dann `tu`, dann melden.
+    /// A change of duration, extent or placement: first make the visible state
+    /// permanent (decision Patrik S96), then `tu`, then report.
     template <typename Tu>
     void changeValue(const QString& was, Tu tu);
 
@@ -171,10 +171,10 @@ private:
     QPushButton* m_delete = nullptr;
     ShapeCanvas* m_canvas = nullptr;
     QLabel* m_hint = nullptr;
-    QLabel* m_view = nullptr;        ///< sagt, wenn die Flaeche gespiegelt zeigt
+    QLabel* m_view = nullptr;        ///< says when the canvas shows a mirrored view
     QLabel* m_durationTitle = nullptr;
-    QDoubleSpinBox* m_duration = nullptr;  ///< Dauer der Blende bzw. Weite des Stuecks
-    QLabel* m_now = nullptr;          ///< „now 2.1 s", wenn das Teil gestaucht ist
+    QDoubleSpinBox* m_duration = nullptr;  ///< duration of the fade or extent of the segment
+    QLabel* m_now = nullptr;          ///< "now 2.1 s" when the part is compressed
     QLabel* m_placementTitle = nullptr;
     QDoubleSpinBox* m_placement = nullptr;
     QCheckBox* m_flipped = nullptr;

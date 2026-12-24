@@ -1,14 +1,14 @@
 /**
- * @file Uhr.hpp
- * @brief Composer: die Uhr mit eigenem Transport (Konzept §4, Entscheid C2 a)
+ * @file Clock.hpp
+ * @brief Composer: the clock with a transport of its own (concept §4, decision C2 a)
  *
- * Ohne Audiokanal laeuft die Zeit des Composers nach der Wanduhr: Start,
- * Stopp, an den Anfang, Sprung. Die Stelle auf der Zeitachse bestimmt das
- * Bild — nicht die verstrichene Zeit. Am Ende der Komposition haelt die Uhr;
- * in der Schleife (Loop, C2b) beginnt sie dort von vorn.
+ * Without an audio channel the time of the Composer runs by the wall clock:
+ * start, stop, to the start, jump. The position on the timeline determines the
+ * image — not the elapsed time. At the end of the composition the clock holds;
+ * in the loop (Loop, C2b) it starts over there.
  *
- * Die Zeitquelle ist austauschbar (Test); Vorgabe ist eine stetige Uhr.
- * Kein Qt-Objekt, kein Thread: wer zeichnet, fragt `stelleMs()`.
+ * The time source is replaceable (test); the default is a steady clock.
+ * No Qt object, no thread: whoever draws asks for `positionMs()`.
  */
 #pragma once
 
@@ -23,12 +23,12 @@ namespace lumi::composer
 class Clock
 {
 public:
-    using TimeSource = std::function<std::int64_t()>;  ///< Millisekunden, stetig steigend
+    using TimeSource = std::function<std::int64_t()>;  ///< milliseconds, steadily increasing
 
     Clock() : m_source(&Clock::wallClockMs) {}
     explicit Clock(TimeSource source) : m_source(std::move(source)) {}
 
-    /// Laenge der Komposition; 0 = kein Ende. Eine Stelle dahinter wird geklemmt.
+    /// Length of the composition; 0 = no end. A position beyond it is clamped.
     void setLengthMs(std::int64_t lengthMs)
     {
         const std::int64_t position = returnMs();
@@ -37,11 +37,10 @@ public:
     }
     [[nodiscard]] std::int64_t lengthMs() const { return m_lengthMs; }
 
-    /// Ueberlappung in der Schleife (Entscheide Patrik S99, Konzept §4): der
-    /// Anfang beginnt um diese Zeit vor dem Ende — ein Umlauf dauert die
-    /// Laenge weniger die Ueberlappung, und im Fenster laufen zwei Stellen
-    /// zugleich (`stelleMs` vorn, `zweiteStelleMs` hinten). Ohne Schleife
-    /// wirkt sie nicht.
+    /// Overlap in the loop (decisions Patrik S99, concept §4): the start begins this
+    /// much time before the end — one round takes the length minus the overlap, and
+    /// in the window two positions run at the same time (`positionMs` in front,
+    /// `secondPositionMs` in the rear). Without the loop it has no effect.
     void setOverlapMs(std::int64_t overlapMs)
     {
         const std::int64_t position = returnMs();
@@ -50,16 +49,16 @@ public:
         m_running = wasRunning;
         setPosition(position);
     }
-    /// Die Ueberlappung, die wirkt: hoechstens die halbe Laenge.
+    /// The overlap that takes effect: at most half the length.
     [[nodiscard]] std::int64_t overlapMs() const { return std::min(m_overlapMs, m_lengthMs / 2); }
-    /// Die Dauer eines Umlaufs in der Schleife.
+    /// The duration of one round of the loop.
     [[nodiscard]] std::int64_t roundTripMs() const { return m_lengthMs - overlapMs(); }
 
     void start()
     {
         if (running()) return;
         std::int64_t position = returnMs();
-        // am Ende angekommen: von vorn
+        // arrived at the end: from the beginning
         if (m_lengthMs > 0 && position >= m_lengthMs) position = 0;
         m_positionMs = position;
         m_anchorMs = m_source();
@@ -67,22 +66,22 @@ public:
     }
     void stop()
     {
-        // im Fenster die hintere Stelle merken: nach dem Halt laufen wieder beide
+        // in the window remember the rear position: after the hold both run again
         m_positionMs = returnMs();
         m_running = false;
     }
     void toStart() { jumpTo(0); }
-    /// An eine Stelle springen; ob die Uhr laeuft, bleibt.
+    /// Jump to a position; whether the clock is running stays unchanged.
     void jumpTo(std::int64_t position) { setPosition(position); }
 
-    /// Schleife (C2b, Knopf Loop): am Ende beginnt die Uhr von vorn, statt zu
-    /// halten. Ohne Laenge gibt es kein Ende, also auch keine Schleife.
+    /// Loop (C2b, Loop button): at the end the clock starts over instead of
+    /// holding. Without a length there is no end, and so no loop either.
     void setLoop(bool an)
     {
         if (an == m_loop) return;
-        // die Stelle festhalten: ohne Schleife zaehlt die rohe Zeit wieder ganz
-        // — und ob sie laeuft: eine am Ende stehende Uhr laeuft nicht los
-        // — im Fenster die hintere: ohne Schleife spielt die Komposition ihr Ende aus
+        // record the position: without the loop the raw time counts in full again
+        // — and whether it is running: a clock standing at the end does not start running
+        // — in the window the rear one: without the loop the composition plays out its end
         const std::int64_t position = returnMs();
         const bool wasRunning = running();
         m_loop = an;
@@ -91,13 +90,13 @@ public:
     }
     [[nodiscard]] bool loop() const { return m_loop; }
 
-    /// Laeuft die Uhr? Am Ende der Komposition haelt sie von selbst — ausser
-    /// in der Schleife.
+    /// Is the clock running? At the end of the composition it holds by itself —
+    /// except in the loop.
     [[nodiscard]] bool running() const
     {
         return m_running && (loops() || !(m_lengthMs > 0 && raw() >= m_lengthMs));
     }
-    /// Gestartet und am Ende von selbst zum Stehen gekommen (nicht angehalten).
+    /// Started and come to a stop at the end by itself (not stopped by a call).
     [[nodiscard]] bool atEnd() const { return m_running && !running(); }
     [[nodiscard]] std::int64_t positionMs() const
     {
@@ -106,15 +105,14 @@ public:
         if (!loops()) return std::min(s, m_lengthMs);
         const std::int64_t roundTrip = roundTripMs();
         if (m_running) return s % roundTrip;
-        // steht: die Stelle bleibt, wo sie ist — im hinteren Fenster zeigt sie nach vorn
+        // stopped: the position stays where it is — in the rear window it shows the front one
         const std::int64_t position = std::min(s, m_lengthMs);
         return overlapMs() > 0 && position >= roundTrip ? position - roundTrip : position;
     }
-    /// Die Stelle im hinteren Fenster, die in der Schleife zugleich mit
-    /// `stelleMs` laeuft; -1 = keine. Es gibt sie nur, wenn schon ein Ende
-    /// da ist, das hineinspielt: nicht in der ersten Runde und nicht nach
-    /// einem Sprung ins vordere Fenster. Ein Sprung ins hintere Fenster
-    /// dagegen zeigt beide.
+    /// The position in the rear window that runs in the loop at the same time as
+    /// `positionMs`; -1 = none. It exists only if there already is an end that plays
+    /// into it: not in the first round and not after a jump into the front window. A
+    /// jump into the rear window, on the other hand, shows both.
     [[nodiscard]] std::int64_t secondPositionMs() const
     {
         if (!loops() || overlapMs() <= 0) return -1;
@@ -124,15 +122,15 @@ public:
         const std::int64_t front = m_running ? s % roundTrip : std::min(s, m_lengthMs) - roundTrip;
         return front < overlapMs() ? front + roundTrip : -1;
     }
-    /// Die Stelle, an die ein `springe` den jetzigen Stand wiederherstellt:
-    /// im Fenster die hintere (dann laufen wieder beide), sonst `stelleMs`.
+    /// The position to which a `jumpTo` restores the current state: in the window
+    /// the rear one (then both run again), otherwise `positionMs`.
     [[nodiscard]] std::int64_t returnMs() const
     {
         const std::int64_t second = secondPositionMs();
         return second >= 0 ? second : positionMs();
     }
-    /// Hat die Schleife schon einmal umgeschlagen (oder steht die Uhr hinter
-    /// dem Umlauf)? Dann spielt im vorderen Fenster das Ende hinein.
+    /// Has the loop already wrapped around once (or is the clock beyond the round)?
+    /// Then in the front window the end plays into it.
     [[nodiscard]] bool wrapped() const { return loops() && raw() >= roundTripMs(); }
 
 private:
@@ -155,10 +153,10 @@ private:
     }
 
     TimeSource m_source;
-    std::int64_t m_positionMs = 0;  ///< Stelle beim letzten Start / Stopp / Sprung
-    std::int64_t m_anchorMs = 0;   ///< Zeit der Quelle bei diesem Ereignis
+    std::int64_t m_positionMs = 0;  ///< position at the last start / stop / jump
+    std::int64_t m_anchorMs = 0;   ///< time of the source at this event
     std::int64_t m_lengthMs = 0;
-    std::int64_t m_overlapMs = 0;  ///< eingestellt; was wirkt, sagt `ueberlappungMs()`
+    std::int64_t m_overlapMs = 0;  ///< configured; what takes effect is given by `overlapMs()`
     bool m_running = false;
     bool m_loop = false;
 };

@@ -1,14 +1,14 @@
 /**
- * @file LautheitsDialog.hpp
- * @brief Composer: der Dialog Match loudness (Composer_Konzept §9g,
- *        Entscheide Patrik L3 a, L4 a, G5-1 a bis G5-4 a)
+ * @file LoudnessDialog.hpp
+ * @brief Composer: the Match loudness dialog (Composer_Konzept §9g,
+ *        decisions Patrik L3 a, L4 a, G5-1 a to G5-4 a)
  *
- * Nicht modal: der Composer spielt weiter, was im Dialog steht, hoert man
- * sofort (G5-1 a) — ueber die Komposition der Sitzung, ohne Undo-Schritt.
- * *OK* schreibt EINEN Schritt „Match loudness" (G5-2 a), *Cancel* und das
- * Schliessen stellen die Gains von vorher wieder her. Gemessen wird beim
- * Oeffnen, Clip fuer Clip in einem eigenen Thread (G5-3 a); Songs merkt
- * `SongLautheiten`, Loops werden immer neu gemessen.
+ * Not modal: the Composer keeps playing, what is set in the dialog is heard
+ * immediately (G5-1 a) — through the session's composition, without an undo
+ * step. *OK* writes ONE step "Match loudness" (G5-2 a), *Cancel* and closing
+ * restore the gains from before. Measuring happens on opening, clip by clip in
+ * a thread of its own (G5-3 a); songs are remembered by `SongLoudnesses`, loops
+ * are always measured again.
  */
 #pragma once
 
@@ -40,45 +40,45 @@ class LoudnessDialog : public QDialog
     Q_OBJECT
 
 public:
-    /// Wie das Panel einen Undo-Schritt ausfuehrt (`ComposerPanel::bearbeite`).
+    /// How the panel executes an undo step (`ComposerPanel::edit`).
     using Edit = std::function<void(const Composition& fresh, const QString& was)>;
 
-    /// `engine` darf fehlen — dann misst der Dialog nichts (alle Zeilen „not readable").
+    /// `engine` may be missing — then the dialog measures nothing (all rows "not readable").
     LoudnessDialog(Session& session, IAudioEngine* engine, Edit edit, QWidget* parent = nullptr);
     ~LoudnessDialog() override;
 
-    /// Rechtsklick „Match loudness to this clip..." (G5-4 a): dieser Clip ist das Ziel.
+    /// Right-click "Match loudness to this clip..." (G5-4 a): this clip is the target.
     void setTargetClip(int channel, int clip);
-    /// Knopf neben Gain (G5-4 a): die Zeile dieses Clips markieren, das Ziel bleibt.
+    /// Button next to Gain (G5-4 a): mark the row of this clip, the target stays.
     void mark(int channel, int clip);
 
-    // --- fuer Tests und die Knoepfe -------------------------------------------
+    // --- for tests and the buttons --------------------------------------------
     [[nodiscard]] const Matching& matching() const { return m_matching; }
-    /// Laeuft noch eine Messung oder wartet eine?
+    /// Is a measurement still running or waiting?
     [[nodiscard]] bool isMeasuring() const;
-    /// Die markierte Zeile, -1 = keine.
+    /// The marked row, -1 = none.
     [[nodiscard]] int marked() const { return m_marked; }
-    /// Das Gain einer Zeile im Dialog setzen (wie der Schieber).
+    /// Set the gain of a row in the dialog (like the slider).
     void setGain(int row, double db);
     /// Use suggestions.
     void takeSuggestions();
-    /// Listen A/B: `vorher` = die Gains von vor dem Dialog hoeren (A).
+    /// Listen A/B: `previous` = hear the gains from before the dialog (A).
     void listenBefore(bool previous);
     [[nodiscard]] bool isListeningBefore() const { return m_before; }
-    /// ▶ einer Zeile: die Mitte des gespielten Ausschnitts, Composer spielt.
+    /// ▶ of a row: the middle of the played excerpt, the Composer plays.
     void playRow(int row);
     /// Measure again.
     void remeasure();
-    /// Der Text der Warnungen unter der Tabelle (leer = keine).
+    /// The text of the warnings below the table (empty = none).
     [[nodiscard]] QString warnText() const;
 
-    /// Die letzte Wahl des Ziels (L3 a) steht in den Einstellungen unter
-    /// `composer/matchLoudness/…`: Fixed level mit seinem Wert, sonst der lauteste Clip.
+    /// The last choice of the target (L3 a) is in the settings under
+    /// `composer/matchLoudness/…`: Fixed level with its value, otherwise the loudest clip.
     static constexpr const char* kSettingFixed = "composer/matchLoudness/fixedLevel";
     static constexpr const char* kSettingLufs = "composer/matchLoudness/fixedLufs";
 
 Q_SIGNALS:
-    /// Alle Zeilen sind gemessen (oder nicht lesbar).
+    /// All rows are measured (or not readable).
     void measurementDone();
 
 public Q_SLOTS:
@@ -91,12 +91,12 @@ private:
     void showAll();
     void fillTarget();
     void showPreview();
-    /// Eine Fassung in die Sitzung geben, als Dialog (nicht „von aussen").
+    /// Pass a version to the session, as the dialog (not "from outside").
     void set(const Composition& fresh);
     void whenCompositionEdited();
     void whenCompositionChanged();
     void redo();
-    /// Die naechste wartende Zeile messen (aus dem Speicher, sonst im Thread).
+    /// Measure the next waiting row (from the cache, otherwise in the thread).
     void measureNext();
     void takeResult(const MatchingRow& was, std::optional<audio::Loudness> result);
     void haltMeasurement();
@@ -107,24 +107,24 @@ private:
     Edit m_edit;
     Matching m_matching;
     SongLoudnesses m_remembered;
-    Composition m_applied;          ///< was der Dialog zuletzt in die Sitzung gab
-    bool m_settingItself = false;     ///< der Dialog gibt gerade selbst eine Fassung in die Sitzung
-    bool m_before = false;          ///< Listen A/B: A (vorher)
-    bool m_targetByHand = false;     ///< der Benutzer hat ein Ziel gewaehlt — nicht mehr „der lauteste"
-    bool m_done = false;          ///< OK oder Cancel ist durch
+    Composition m_applied;          ///< what the dialog last passed to the session
+    bool m_settingItself = false;     ///< the dialog itself is currently passing a version to the session
+    bool m_before = false;          ///< Listen A/B: A (before)
+    bool m_targetByHand = false;     ///< the user has selected a target — no longer "the loudest"
+    bool m_done = false;          ///< OK or Cancel is through
     int m_marked = -1;
     int m_rate = 44100;
 
-    // --- Messen ---------------------------------------------------------------
-    std::vector<MatchingRow> m_waiting;  ///< was noch gemessen wird (als Clip, nicht als Zeile)
+    // --- Measuring ------------------------------------------------------------
+    std::vector<MatchingRow> m_waiting;  ///< what is still being measured (as a clip, not as a row)
     bool m_running = false;
-    int m_runId = 0;  ///< zaehlt die Messungen — ein Ergebnis einer abgebrochenen gilt nicht
+    int m_runId = 0;  ///< counts the measurements — a result of a cancelled one does not count
     std::thread m_thread;
     std::shared_ptr<std::atomic<bool>> m_cancel;
-    std::shared_ptr<std::atomic<int>> m_percent;  ///< Fortschritt der laufenden Messung
+    std::shared_ptr<std::atomic<int>> m_percent;  ///< progress of the running measurement
     MatchingRow m_inProgress;
 
-    // --- Oberflaeche ----------------------------------------------------------
+    // --- User interface -------------------------------------------------------
     QComboBox* m_target = nullptr;
     QDoubleSpinBox* m_fixedLufs = nullptr;
     QPushButton* m_remeasure = nullptr;
@@ -133,7 +133,7 @@ private:
     QPushButton* m_suggestions = nullptr;
     QPushButton* m_ab = nullptr;
     QPushButton* m_ok = nullptr;
-    bool m_filling = false;  ///< die Oberflaeche wird gerade gefuellt — keine Rueckmeldung
+    bool m_filling = false;  ///< the user interface is currently being filled — no feedback
 };
 
 }  // namespace lumi::composer

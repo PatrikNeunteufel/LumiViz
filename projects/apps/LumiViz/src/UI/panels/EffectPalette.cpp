@@ -1,15 +1,15 @@
 /**
  ****************************************************************************************
  * @file   EffectPalette.cpp
- * @brief  Die Tabelle der Effekt-Palette (s. EffectPalette.hpp)
+ * @brief  The table of the effect palette (see EffectPalette.hpp)
  *
  * @author Patrik Neunteufel
  * @date   September 2026
  *
  * @details
- * Aus `MultiEffectPanel.cpp` herausgeloest (S79) und um Rolle, Kurzbeschreibung
- * und Originalnamen ergaenzt. Die Fabriken und ihre Begruendungen sind
- * unveraendert uebernommen.
+ * Extracted from `MultiEffectPanel.cpp` (S79) and extended by role, short description
+ * and original names. The factories and their rationales were
+ * taken over unchanged.
  ****************************************************************************************
  */
 
@@ -32,7 +32,7 @@ using namespace lumi::multieffect;
 
 namespace {
 
-/// Fabrik fuer Knoten, die mit ihren Struct-Vorgaben starten.
+/// Factory for nodes that start with their struct defaults.
 template <class T>
 EffectParams makeDefault()
 {
@@ -41,21 +41,21 @@ EffectParams makeDefault()
 
 EffectParams makeMilkdrop()
 {
-    // Blanker Start (Entscheid Patrik S76): die MilkDrop-Defaults (warp=1,
-    // decay=0.98, Basis-Wave an) waren als Einstieg undurchschaubar — eine
-    // frische Pipeline waberte, ohne dass irgendwo Code oder Shader stand.
-    // .milk-Importe und gespeicherte Ketten behalten die MilkDrop-Defaults
-    // (SSOT: PresetState-Initialisierer + Serializer-Fallbacks).
+    // Blank start (decision Patrik S76): the MilkDrop defaults (warp=1,
+    // decay=0.98, base wave on) were inscrutable as an entry point — a
+    // fresh pipeline wobbled without any code or shader in sight.
+    // .milk imports and saved chains keep the MilkDrop defaults
+    // (SSOT: PresetState initializers + serializer fallbacks).
     MilkdropNodeParams p;
     p.preset.warp = 0.0;
     p.preset.decay = 1.0;
     p.preset.basicWaveEnabled = false;
-    p.preset.mvA = 0.0;              // 12x9-Raster weisser MV-Striche
-    p.preset.kaltstartSaat = false;  // schwarzer Start statt Rauschen
+    p.preset.mvA = 0.0;              // 12x9 grid of white MV dashes
+    p.preset.kaltstartSaat = false;  // black start instead of noise
     return EffectParams{p};
 }
 
-// Strang S (S65): modernes Regelwerk, Code-Einfuegen; URL-Import = S3
+// Strand S (S65): modern ruleset, code pasting; URL import = S3
 EffectParams makeShadertoy()
 {
     ShadertoyParams p;
@@ -63,7 +63,7 @@ EffectParams makeShadertoy()
     return EffectParams{p};
 }
 
-// Strang G (S69): GPU-Vertex-Arbeit, modernes Regelwerk
+// Strand G (S69): GPU vertex work, modern ruleset
 EffectParams makeMeshWarp()
 {
     MeshWarpParams p;
@@ -78,8 +78,8 @@ EffectParams makeGpuParticles()
     return EffectParams{p};
 }
 
-// Stilfilter-Strang (S70): skriptbarer Pixel-Filter, Werks-Looks (Take-On-Me-
-// Comic & Co.) liegen als Voreinstellungen bei.
+// Style filter strand (S70): scriptable pixel filter, factory looks (Take-On-Me
+// comic & co.) are included as presets.
 EffectParams makePixelFilter()
 {
     PixelFilterParams p;
@@ -87,9 +87,9 @@ EffectParams makePixelFilter()
     return EffectParams{p};
 }
 
-// ISF-Filter (S72): fuehrt Interactive-Shader-Format-Dateien unveraendert aus —
-// mit BEIDEN Shader-Stufen. Ein frisch eingefuegter Knoten hat eine Bildquelle
-// und ist damit ein Filter.
+// ISF filter (S72): executes Interactive Shader Format files unchanged —
+// with BOTH shader stages. A freshly inserted node has an image source
+// and is thus a filter.
 EffectParams makeIsfFilter()
 {
     IsfFilterParams p;
@@ -98,8 +98,8 @@ EffectParams makeIsfFilter()
     return EffectParams{p};
 }
 
-// Text (S86): ein frisch eingefuegter Knoten zeigt gleich etwas — mit leerem
-// Text zeichnet er nichts.
+// Text (S86): a freshly inserted node shows something right away — with empty
+// text it draws nothing.
 EffectParams makeText()
 {
     TextParams p;
@@ -121,7 +121,7 @@ constexpr Origin Lumi = Origin::Native;
 
 const std::vector<EffectType>& effectPalette()
 {
-    // Spalten: Name · Fabrik · Rolle · Herkunft · Kurzbeschreibung · Originalname
+    // Columns: name · factory · role · origin · short description · original name
     static const std::vector<EffectType> kPalette = {
         {"— Structure & Control —"},
         {"Effect List", &makeDefault<ListParams>, K, Avs,
@@ -199,7 +199,7 @@ const std::vector<EffectType>& effectPalette()
          "Scripted scope: draws dots or lines from per-point code.", "Render / SuperScope"},
         {"Simple (Scope)", &makeDefault<SimpleScopeParams>, R, Avs,
          "The classic oscilloscope / spectrum analyser.", "Render / Simple"},
-        // S121: links gegen rechts, in voller Genauigkeit
+        // S121: left against right, in full precision
         {"XY Scope", &makeDefault<XyScopeParams>, R, Lumi,
          "Left channel against right: the stereo picture of the sound, as lines or dots."},
         {"Oscilliscope Star", &makeDefault<OscStarParams>, R, Avs,
@@ -253,7 +253,7 @@ const std::vector<EffectType>& effectPalette()
          "Render / Picture"},
         {"Picture II", &makeDefault<PictureIIParams>, R, Ape,
          "Draws an embedded image stretched to fill the frame.", "Picture II"},
-        // S86: Text, AVI und Comment fehlten in der Palette (nur per Import erreichbar)
+        // S86: Text, AVI and Comment were missing in the palette (reachable only via import)
         {"Text", &makeText, R, Avs,
          "Draws words one after another, timed by frames or beats.", "Render / Text"},
         {"AVI", &makeDefault<AviParams>, R, Avs,
@@ -262,7 +262,7 @@ const std::vector<EffectType>& effectPalette()
          "Shows the lyrics of the playing track, in time with the music."},
         {"Lyrics Trail", &makeDefault<LyricsTrailParams>, R, Lumi,
          "Draws the lyrics line that just ended once more, for the effects after it to fade."},
-        // S121: Klang aus einer Form — die Kontur aus ihrer Fourier-Reihe
+        // S121: sound from a shape — the contour from its Fourier series
         {"Shape", &makeDefault<ShapeParams>, R, Lumi,
          "Draws the contours of a shape file, rebuilt from any number of harmonics."},
         {"Texer", &makeDefault<TexerParams>, R, Ape,
@@ -339,12 +339,12 @@ const std::vector<EffectType>& effectPalette()
         {"Add Borders", &makeDefault<AddBordersParams>, C, Ape,
          "Draws a border around the frame.", "Add Borders"},
 
-        // Lights-Etappe 1 (S48): native Post-Process-Module (kein AVS-Pendant)
+        // Lights stage 1 (S48): native post-process modules (no AVS counterpart)
         {"— Post —"},
         {"Bloom", &makeDefault<BloomParams>, C, Lumi,
          "Additive glow of the bright areas, optional vignette."},
 
-        // Lights-Etappe 1+2 (S48): 3D-Module (Kamera-Zustand + Szene)
+        // Lights stage 1+2 (S48): 3D modules (camera state + scene)
         {"— 3D —"},
         {"3D Camera", &makeDefault<Camera3DParams>, K, Lumi,
          "Sets the camera for the 3D modules that follow."},
@@ -353,8 +353,8 @@ const std::vector<EffectType>& effectPalette()
         {"Terrain 3D", &makeDefault<Terrain3DParams>, R, Lumi, "Audio-driven heightfield terrain."},
         {"Glow Orbs", &makeDefault<GlowOrbsParams>, R, Lumi, "Glowing orbs in 3D space."},
 
-        // Milkdrop-Node-Inhalte (N3.1/N3.3): keine Chain-Effekte — sie landen im
-        // PresetState des gewaehlten Milkdrop-Nodes.
+        // Milkdrop node contents (N3.1/N3.3): not chain effects — they end up in the
+        // PresetState of the selected Milkdrop node.
         {"— Milkdrop Node Content —"},
         {"Custom Wave", nullptr, R, Milk,
          "Adds a custom wave to the selected Milkdrop node.", "", MilkElement::Wave},
@@ -369,7 +369,7 @@ const std::vector<EffectType>& effectPalette()
 QString paletteCategoryTitle(const EffectType& header)
 {
     QString t = QString::fromUtf8(header.name);
-    t.remove(QChar(0x2014));  // Gedankenstrich
+    t.remove(QChar(0x2014));  // em dash
     return t.trimmed();
 }
 
@@ -379,7 +379,7 @@ Origin originForParams(const EffectParams& params)
         std::vector<Origin> byIndex(std::variant_size_v<EffectParams>, Origin::Avs);
         for (const EffectType& t : effectPalette())
         {
-            if (t.make == nullptr) continue;  // Koepfe + Milkdrop-Elemente
+            if (t.make == nullptr) continue;  // Headers + Milkdrop elements
             byIndex[t.make().index()] = t.origin;
         }
         return byIndex;
@@ -387,9 +387,9 @@ Origin originForParams(const EffectParams& params)
     return params.index() < kByIndex.size() ? kByIndex[params.index()] : Origin::Avs;
 }
 
-// Icon-Aufloesung + Format-Icons: geteilt mit dem Import-Browser
-// (UI/widgets/PresetTypeIcons.hpp) — hier nur das Origin-Mapping. APEs tragen
-// das AVS-Icon: sie sind AVS-Plugins.
+// Icon resolution + format icons: shared with the import browser
+// (UI/widgets/PresetTypeIcons.hpp) — only the origin mapping here. APEs carry
+// the AVS icon: they are AVS plugins.
 const QIcon& originIcon(Origin origin)
 {
     switch (origin)

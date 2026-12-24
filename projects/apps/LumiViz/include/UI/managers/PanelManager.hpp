@@ -10,23 +10,23 @@
  * @details
  * ## Qt6 Tutorial: PanelManager
  *
- * Der PanelManager:
- *   - Instantiiert alle registrierten Panels aus PanelRegistry
- *   - Erstellt DockWidgets für Qt-ADS
- *   - Verwaltet Panel-Sichtbarkeit
- *   - Persistiert Panel-Layout
+ * The PanelManager:
+ *   - Instantiates all registered panels from PanelRegistry
+ *   - Creates dock widgets for Qt-ADS
+ *   - Manages panel visibility
+ *   - Persists the panel layout
  *
- * ### Verwendung
+ * ### Usage
  *
  * ```cpp
  * // In Application::init()
  * m_panelManager = std::make_unique<PanelManager>(m_services, dockManager);
  * m_panelManager->createAllPanels();
  *
- * // Panel togglen
+ * // Toggle a panel
  * m_panelManager->togglePanel("playlist");
  *
- * // Panel-Sichtbarkeit prüfen
+ * // Check panel visibility
  * bool visible = m_panelManager->isPanelVisible("player");
  * ```
  ****************************************************************************************

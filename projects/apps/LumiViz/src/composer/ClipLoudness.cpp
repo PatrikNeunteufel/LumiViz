@@ -1,13 +1,13 @@
 /**
- * @file ClipLautheit.cpp
- * @brief Composer: Lautheit eines Ton-Clips messen, Songs merken (§9g, G5-3 a)
+ * @file ClipLoudness.cpp
+ * @brief Composer: measure the loudness of an audio clip, remember songs (§9g, G5-3 a)
  */
 
 #include "composer/ClipLoudness.hpp"
 
 #include "audio/IAudioEngine.hpp"
-#include "loop/Freeze.hpp"      // eingefrorenVon, frozenFehlt (Stufe 30f)
-#include "loop/Instrument.hpp"  // instrumentAuskunft (Stufe 23b)
+#include "loop/Freeze.hpp"      // frozenOf, frozenMissing (stage 30f)
+#include "loop/Instrument.hpp"  // instrumentInfo (stage 23b)
 #include "loop/Kit.hpp"
 #include "loop/SoundGenerator.hpp"
 #include "loop/Loop.hpp"
@@ -30,7 +30,7 @@ namespace lumi::composer
 {
 
 // =============================================================================
-// Messen
+// Measuring
 // =============================================================================
 
 std::optional<audio::Loudness> measureSong(IAudioEngine& engine, const QString& file, std::int64_t onsetMs,
@@ -54,14 +54,14 @@ std::optional<audio::Loudness> measureSong(IAudioEngine& engine, const QString& 
 std::shared_ptr<const loop::Program> prepareLoop(const QString& file, IAudioEngine& engine, int rate)
 {
     if (rate <= 0) return nullptr;
-    // wie die Tonfuehrung: was das Loop-Panel offen hat, auch ungespeichert
+    // like the audio routing: what the loop panel has open, even unsaved
     loop::Loop loaded;
     if (!loop::getOpenLoop(file, loaded) && !loop::loadLoop(file, loaded)) return nullptr;
     loaded.sanitize();
-    // die Saiten der Instrumente (Stufe 23b): dieselbe Auskunft fuer Namen und Programm
+    // the strings of the instruments (stage 23b): the same info for names and program
     const loop::InstrumentLookup strings = loop::instrumentInfo();
-    // eingefrorene Clips (Stufe 30f) wie in der Tonfuehrung; liess sich eine Wellenform nicht
-    // laden, nennt `eingefrorenVon` ihren Clip danach nicht mehr — einmal neu, er klingt live
+    // frozen clips (stage 30f) as in the audio routing; if a waveform could not be
+    // loaded, `frozenOf` no longer names its clip afterwards — once more, it plays live
     loop::Frozen frozen = loop::frozenOf(loaded, rate, strings);
     QStringList names = loaded.soundNames(strings, frozen);
     loop::Sounds loadedSounds = loop::loadSounds(names, engine, rate);
@@ -81,8 +81,8 @@ std::optional<audio::Loudness> measureLoop(const std::shared_ptr<const loop::Pro
                                   const MeasurementProgress& progress)
 {
     if (program == nullptr || rate <= 0 || program->procedure.passFrames <= 0) return std::nullopt;
-    // ein eigener Klangerzeuger; das Programm hat `bereiteLoopVor` eigens
-    // gebaut — sein Gedaechtnis der Effekte teilt es mit keiner Wiedergabe
+    // a sound generator of its own; `prepareLoop` built the program specially —
+    // it shares its effect memory with no playback
     loop::SoundGenerator generator;
     generator.setProgram(program);
     generator.setPosition(0);
@@ -95,7 +95,7 @@ std::optional<audio::Loudness> measureLoop(const std::shared_ptr<const loop::Pro
     {
         const int frames = static_cast<int>(std::min<std::int64_t>(kBlock, 2 * pass - position));
         generator.render(block.data(), frames);
-        // der erste Durchlauf klingt nur vor (L3b a); gemessen wird ab dem zweiten
+        // the first pass only sounds as a lead-in (L3b a); measuring starts with the second
         const std::int64_t fromHere = std::max<std::int64_t>(0, pass - position);
         if (fromHere < frames)
             measurement.feed(block.data() + 2 * fromHere, static_cast<std::size_t>(frames - fromHere));
@@ -106,7 +106,7 @@ std::optional<audio::Loudness> measureLoop(const std::shared_ptr<const loop::Pro
 }
 
 // =============================================================================
-// Gemerkte Songs
+// Remembered songs
 // =============================================================================
 
 namespace
@@ -140,7 +140,7 @@ SongLoudnesses::SongLoudnesses(QString file) : m_file(std::move(file))
     QFile f(m_file);
     if (m_file.isEmpty() || !f.open(QIODevice::ReadOnly)) return;
     const QJsonObject root = QJsonDocument::fromJson(f.readAll()).object();
-    if (root.value(QStringLiteral("version")).toInt() != kVersion) return;  // eine fremde Fassung: neu messen
+    if (root.value(QStringLiteral("version")).toInt() != kVersion) return;  // a foreign version: measure again
     for (const QJsonValue& v : root.value(QStringLiteral("songs")).toArray())
     {
         const QJsonObject o = v.toObject();
@@ -156,7 +156,7 @@ QString SongLoudnesses::key(const QString& song, std::int64_t onsetMs, std::int6
 {
     const QFileInfo info(song);
     if (!info.exists()) return {};
-    // Groesse und Aenderungszeit: eine ersetzte Datei wird neu gemessen
+    // size and modification time: a replaced file is measured again
     return QStringLiteral("%1|%2|%3|%4|%5|%6")
         .arg(QDir::cleanPath(info.absoluteFilePath()))
         .arg(info.size())

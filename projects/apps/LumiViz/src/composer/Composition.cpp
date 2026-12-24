@@ -1,6 +1,6 @@
 /**
- * @file Komposition.cpp
- * @brief Composer: Datenmodell und Datei `.lvcomp` (Stufe C1b)
+ * @file Composition.cpp
+ * @brief Composer: data model and file `.lvcomp` (stage C1b)
  */
 
 #include "composer/Composition.hpp"
@@ -22,9 +22,9 @@ namespace
 {
 
 const QString kFormat = QStringLiteral("lumiviz-composition");
-constexpr int kVersion = 2;  // 2 (S96): Blenden und Stuecke statt der Punktliste `levels`
+constexpr int kVersion = 2;  // 2 (S96): fades and segments instead of the point list `levels`
 
-/// Datei fuer die Ablage: relativ zum Ordner der `.lvcomp`, wenn sie darunter liegt.
+/// File for storage: relative to the folder of the `.lvcomp` if it is below it.
 QString forFile(const QString& file, const QString& baseFolder)
 {
     if (file.isEmpty() || baseFolder.isEmpty()) return QDir::fromNativeSeparators(file);
@@ -42,30 +42,30 @@ QString fromFile(const QString& entry, const QString& baseFolder)
     return QDir::cleanPath(QDir(baseFolder).absoluteFilePath(entry));
 }
 
-/// Die Form einer Ausblendung aus einer alten Datei. Dort fiel der Pegel mit
-/// der Kurvenform von 1 auf 0 (1 − f(t)); heute laeuft eine Blende als
-/// Ausblendung rueckwaerts (g(1 − t)). Derselbe Verlauf braucht also
-/// g(u) = 1 − f(1 − u): die Form am Mittelpunkt gespiegelt.
+/// The shape of a fade-out from an old file. There the level fell from 1 to 0
+/// with the curve shape (1 − f(t)); today a fade runs backward as a fade-out
+/// (g(1 − t)). The same contour therefore needs g(u) = 1 − f(1 − u): the shape
+/// mirrored at the midpoint.
 LevelShape oldFadeOut(CurveShape form, const BezierHandles& grips)
 {
     switch (form)
     {
         case CurveShape::EaseIn: return simpleFade(CurveShape::EaseOut);
         case CurveShape::EaseOut: return simpleFade(CurveShape::EaseIn);
-        case CurveShape::Exponential:  // 1 − (1 − u)^3, als Bézier genau
+        case CurveShape::Exponential:  // 1 − (1 − u)^3, exact as a Bézier
             return simpleFade(CurveShape::Bezier, {1.0 / 3.0, 1.0, 2.0 / 3.0, 1.0});
         case CurveShape::Bezier:
             return simpleFade(CurveShape::Bezier,
                                   {1.0 - grips[2], 1.0 - grips[3], 1.0 - grips[0], 1.0 - grips[1]});
         case CurveShape::Hold:
         {
-            // voll bis zum Schluss: rueckwaerts gelesen ein Sprung am Anfang
+            // full until the very end: read backward, a jump at the start
             LevelShape jump;
             jump.points = {ShapePoint{0.0, 0.0}, ShapePoint{0.0, 1.0}, ShapePoint{1.0, 1.0}};
             return jump;
         }
         case CurveShape::Linear:
-        case CurveShape::SCurve: break;  // in sich symmetrisch
+        case CurveShape::SCurve: break;  // symmetric in itself
     }
     return simpleFade(form);
 }
@@ -86,7 +86,7 @@ double VisualClip::levelAt(std::int64_t timeInClipMs) const
     if (in.durationMs <= 0 && out.durationMs <= 0 && pieces.empty()) return reason;
 
     const Distribution v = distribution();
-    // Anteil 0…1 im Bereich
+    // share 0…1 within the range
     const auto share = [timeInClipMs](const Area& b) {
         return std::clamp(static_cast<double>(timeInClipMs - b.fromMs) / static_cast<double>(b.extentMs()),
                           0.0, 1.0);
@@ -98,10 +98,10 @@ double VisualClip::levelAt(std::int64_t timeInClipMs) const
     for (std::size_t i = 0; i < pieces.size(); ++i)
     {
         const Area& b = v.pieces[i];
-        // ein Stueck, das bis ans Clip-Ende reicht, gilt auch genau dort
+        // a segment that reaches the end of the clip also applies exactly there
         const bool behind = timeInClipMs >= b.toMs && b.toMs < durationMs();
         if (b.extentMs() <= 0 || timeInClipMs < b.fromMs || behind) continue;
-        // die Form: 1 = der Grundpegel bleibt, 0 = ganz ausgelenkt
+        // the shape: 1 = the base level stays, 0 = fully deflected
         const double w = pieces[i].form.value(share(b));
         return pieces[i].flipped ? reason + (1.0 - reason) * (1.0 - w) : reason * w;
     }
@@ -141,8 +141,8 @@ void fromOldPoints(VisualClip& clip, std::vector<OldPoint> points)
         p.level = std::clamp(p.level, 0.0, 1.0);
     }
 
-    // Das Muster, das die Blenden-Griffe bis S95 schrieben: zwei Punkte = eine
-    // Seite; drei = beide, in der Mitte vereint; vier = beide.
+    // The pattern the fade handles wrote until S95: two points = one side;
+    // three = both, joined in the middle; four = both.
     const auto null = [](double level) { return level < 0.001; };
     const auto full = [](double level) { return level > 0.999; };
     const std::size_t n = points.size();
@@ -162,18 +162,18 @@ void fromOldPoints(VisualClip& clip, std::vector<OldPoint> points)
         }
     }
 
-    // Jede andere Kurve: ein Stueck ueber den ganzen Clip, Punkt fuer Punkt.
+    // Any other curve: one segment across the whole clip, point by point.
     ClipSegment piece;
     piece.placement = 0.5;
     piece.extentMs = duration;
     piece.form.art = FormArt::Piece;
     piece.form.points.clear();
-    if (points.front().timeMs > 0)  // vor dem ersten Punkt galt dessen Pegel
+    if (points.front().timeMs > 0)  // before the first point its level applied
         piece.form.points.push_back(ShapePoint{0.0, points.front().level});
     for (const OldPoint& p : points)
         piece.form.points.push_back(ShapePoint{static_cast<double>(p.timeMs) / static_cast<double>(duration),
                                                p.level, p.form, p.bezier});
-    if (points.back().timeMs < duration)  // nach dem letzten der letzte
+    if (points.back().timeMs < duration)  // after the last one, the last
     {
         piece.form.points.back().form = CurveShape::Linear;
         piece.form.points.push_back(ShapePoint{1.0, points.back().level});
@@ -278,7 +278,7 @@ Clip Composition::curveAsClip(std::vector<int>* origin, MasterArt art) const
     for (std::size_t i = 0; i < curve.pieces.size(); ++i)
     {
         const TotalSegment& s = curve.pieces[i];
-        // hinter dem Ende wirkt ein Stueck nicht (Entscheid Patrik S100, F7-1 a)
+        // beyond the end a segment has no effect (decision Patrik S100, F7-1 a)
         if (c.endMs <= 0 || s.centerMs >= c.endMs) continue;
         ClipSegment t;
         t.placement = static_cast<double>(s.centerMs) / static_cast<double>(c.endMs);
@@ -300,7 +300,7 @@ void Composition::setCurveFromClip(const Clip& clip, MasterArt art)
     curve.fadeInShape = clip.in.form;
     curve.fadeOutMs = std::max<std::int64_t>(0, clip.out.durationMs);
     curve.fadeOutShape = clip.out.form;
-    // was hinter dem Ende liegt, trug der Clip nicht — es bleibt
+    // what lies beyond the end was not carried by the clip — it stays
     std::vector<TotalSegment> fresh;
     for (const TotalSegment& s : curve.pieces)
         if (end <= 0 || s.centerMs >= end) fresh.push_back(s);
@@ -309,7 +309,7 @@ void Composition::setCurveFromClip(const Clip& clip, MasterArt art)
         for (const ClipSegment& t : clip.pieces)
         {
             TotalSegment s;
-            // die Mitte bleibt vor dem Ende — sonst waere das Stueck gleich wieder weg
+            // the center stays before the end — otherwise the segment would be gone again right away
             s.centerMs = std::clamp<std::int64_t>(
                 std::llround(std::clamp(t.placement, 0.0, 1.0) * static_cast<double>(end)), 0, end - 1);
             s.extentMs = std::max<std::int64_t>(0, t.extentMs);
@@ -324,7 +324,7 @@ void Composition::setCurveFromClip(const Clip& clip, MasterArt art)
 
 std::int32_t seriesColor(ChannelKind art, int nr)
 {
-    // Bild: kuehl, Ton: warm (die Farben in UI/widgets/Farbreihen, S128 N1 b)
+    // image: cool, audio: warm (the colors in UI/widgets/Farbreihen, S128 N1 b)
     return ui::seriesColor(art == ChannelKind::Audio ? ui::ColorSeries::Warm : ui::ColorSeries::Cool, nr);
 }
 
@@ -341,7 +341,7 @@ std::int32_t Composition::freeColor(ChannelKind art) const
         });
         if (!taken) return color;
     }
-    return seriesColor(art, sameKindCount);  // mehr Kanaele als Farben: die Reihe laeuft um
+    return seriesColor(art, sameKindCount);  // more channels than colors: the series wraps around
 }
 
 void Composition::assignColors()
@@ -380,10 +380,10 @@ void Composition::sanitize(QStringList* report)
         for (Clip& c : channel.clips)
         {
             c.startMs = std::max<std::int64_t>(0, c.startMs);
-            // Einsatz und Song-Laenge gibt es nur am Ton
+            // onset and song length exist only on audio
             c.onsetMs = tone ? std::max<std::int64_t>(0, c.onsetMs) : 0;
             c.quellMs = tone ? std::max<std::int64_t>(0, c.quellMs) : 0;
-            // Gain gibt es nur am Ton (S126, L1 a)
+            // gain exists only on audio (S126, L1 a)
             c.gainDb = tone && std::isfinite(c.gainDb) ? std::clamp(c.gainDb, kGainMinDb, kGainMaxDb) : 0.0;
             if (c.endMs <= c.startMs)
             {
@@ -391,8 +391,8 @@ void Composition::sanitize(QStringList* report)
                           .arg(channel.name, QFileInfo(c.file).fileName()));
                 c.endMs = c.startMs + 1000;
             }
-            // Blenden und Stuecke: Unsinn klemmen. Weiten ueber die Clip-Laenge
-            // hinaus bleiben — sie sind eingestellt, gestaucht wird beim Rechnen.
+            // Fades and segments: clamp nonsense. Extents beyond the clip length stay —
+            // they are configured values, compression happens when computing.
             c.baseLevel = std::clamp(c.baseLevel, 0.0, 1.0);
             for (ClipFade* b : {&c.in, &c.out})
             {
@@ -424,8 +424,8 @@ void Composition::sanitize(QStringList* report)
     }
     lengthMs = std::max<std::int64_t>(0, lengthMs);
     if (gridSeconds <= 0.0) gridSeconds = 1.0;
-    // Eingestellte Werte bleiben, auch ueber die Laenge hinaus — geklemmt wird
-    // beim Rechnen (`ueberlappung`, `blendeBei`); nur Unsinn geht weg.
+    // Configured values stay, even beyond the length — clamping happens when
+    // computing (`overlap`, `fadeAt`); only nonsense is removed.
     overlapMs = std::max<std::int64_t>(0, overlapMs);
     fadeInMs = std::max<std::int64_t>(0, fadeInMs);
     fadeOutMs = std::max<std::int64_t>(0, fadeOutMs);
@@ -442,7 +442,7 @@ void Composition::sanitize(QStringList* report)
         s.form.art = FormArt::Piece;
         s.form.sanitize();
     }
-    // Visual-Master und Audio-Master (S101): dieselben Regeln
+    // Visual master and audio master (S101): the same rules
     for (MasterCurve* curve : {&visualCurve, &audioCurve, &karaokeCurve})
     {
         curve->fadeInMs = std::max<std::int64_t>(0, curve->fadeInMs);
@@ -473,9 +473,9 @@ int Composition::audioChannel() const
 
 std::vector<const Clip*> Composition::audioClipsAt(std::int64_t positionMs, std::int64_t preRollMs) const
 {
-    // Alle eingeschalteten Audio-Kanaele zaehlen (Befund Patrik S96: ein leerer
-    // Kanal oben machte die darunter stumm) — und alle Clips an der Stelle
-    // spielen zugleich (C5b, Entscheid Patrik S97).
+    // All enabled audio channels count (finding Patrik S96: an empty channel at the
+    // top muted those below) — and all clips at the position play at the same time
+    // (C5b, decision Patrik S97).
     std::vector<const Clip*> tones;
     for (const Channel& channel : channels)
     {
@@ -500,12 +500,12 @@ void Composition::completeAudio(const SongLength& lengthOf)
         {
             if (isLoop(c.file))
             {
-                c.quellMs = 0;  // ein Loop hat kein Ende: er wiederholt sich, bis sein Clip endet
+                c.quellMs = 0;  // a loop has no end: it repeats until its clip ends
                 continue;
             }
             if (c.quellMs <= 0 && lengthOf) c.quellMs = std::max<std::int64_t>(0, lengthOf(c.file));
-            if (c.quellMs <= 0) continue;  // unbekannt: der Clip bleibt, wie er ist
-            // der Einsatz liegt im Song, und der Clip hoert spaetestens mit ihm auf
+            if (c.quellMs <= 0) continue;  // unknown: the clip stays as it is
+            // the onset lies within the song, and the clip ends with it at the latest
             c.onsetMs = std::clamp<std::int64_t>(c.onsetMs, 0, c.quellMs);
             const std::int64_t rest = c.quellMs - c.onsetMs;
             if (c.durationMs() > rest) c.endMs = c.startMs + std::max<std::int64_t>(1, rest);
@@ -523,7 +523,7 @@ QJsonObject alsJson(const Composition& composition, const QString& baseFolder)
                  channel.art == ChannelKind::Audio ? QStringLiteral("audio") : QStringLiteral("visual"));
         k.insert(QStringLiteral("name"), channel.name);
         k.insert(QStringLiteral("enabled"), channel.an);
-        // die Farbe des Kanals (S100), wenn er eine hat: "#rrggbb"
+        // the color of the channel (S100), if it has one: "#rrggbb"
         if (channel.color >= 0)
             k.insert(QStringLiteral("color"),
                      QStringLiteral("#%1").arg(channel.color & 0xFFFFFF, 6, 16, QLatin1Char('0')));
@@ -536,7 +536,7 @@ QJsonObject alsJson(const Composition& composition, const QString& baseFolder)
                 o.insert(QStringLiteral("file"), forFile(c.file, baseFolder));
                 o.insert(QStringLiteral("start"), static_cast<double>(c.startMs));
                 o.insert(QStringLiteral("end"), static_cast<double>(c.endMs));
-                if (!c.an) o.insert(QStringLiteral("enabled"), false);  // nur, wenn aus (S126, D1 c)
+                if (!c.an) o.insert(QStringLiteral("enabled"), false);  // only when off (S126, D1 c)
                 if (tone)
                 {
                     o.insert(QStringLiteral("offset"), static_cast<double>(c.onsetMs));
@@ -545,7 +545,7 @@ QJsonObject alsJson(const Composition& composition, const QString& baseFolder)
                 }
                 else
                     o.insert(QStringLiteral("blend"), static_cast<int>(c.mixMode));
-                // Pegelkurve: nur, was der Clip hat — alle Teile sind freiwillig
+                // Level curve: only what the clip has — all parts are optional
                 if (c.baseLevel < 1.0) o.insert(QStringLiteral("base"), c.baseLevel);
                 const auto fade = [](const ClipFade& b) {
                     QJsonObject bo;
@@ -580,8 +580,8 @@ QJsonObject alsJson(const Composition& composition, const QString& baseFolder)
     root.insert(QStringLiteral("version"), kVersion);
     root.insert(QStringLiteral("length"), static_cast<double>(composition.lengthMs));
     root.insert(QStringLiteral("gridSeconds"), composition.gridSeconds);
-    // Schleife und Blende (S99): nur, was von der Vorgabe abweicht — eine
-    // Komposition ohne sie sieht in der Datei aus wie bisher
+    // Loop and fade (S99): only what deviates from the default — a composition
+    // without them looks the same in the file as before
     if (composition.overlapMs > 0 || !composition.songsOverlap || composition.visualsOverlap)
     {
         QJsonObject loop;
@@ -590,22 +590,22 @@ QJsonObject alsJson(const Composition& composition, const QString& baseFolder)
         loop.insert(QStringLiteral("visualsTwice"), composition.visualsOverlap);
         root.insert(QStringLiteral("loop"), loop);
     }
-    // der Limiter (S127): nur, wenn er aus ist — die Vorgabe ist an
+    // the limiter (S127): only when it is off — the default is on
     if (!composition.limiter) root.insert(QStringLiteral("limiter"), false);
     if (composition.fadeInMs > 0 || composition.fadeOutMs > 0)
     {
         QJsonObject fade;
         fade.insert(QStringLiteral("in"), static_cast<double>(composition.fadeInMs));
         fade.insert(QStringLiteral("out"), static_cast<double>(composition.fadeOutMs));
-        // die Formen (S100) nur, wenn sie von der linearen Vorgabe abweichen
+        // the shapes (S100) only when they deviate from the linear default
         if (composition.fadeInMs > 0 && !same(composition.fadeInShape, simpleFade()))
             fade.insert(QStringLiteral("inShape"), formAlsJson(composition.fadeInShape));
         if (composition.fadeOutMs > 0 && !same(composition.fadeOutShape, simpleFade()))
             fade.insert(QStringLiteral("outShape"), formAlsJson(composition.fadeOutShape));
         root.insert(QStringLiteral("fade"), fade);
     }
-    // Grundpegel und Stuecke der ganzen Komposition (S100): die Lage als feste
-    // Zeit (`at`), nicht als Anteil wie am Clip (`pos`)
+    // Base level and segments of the whole composition (S100): the placement as a
+    // fixed time (`at`), not as a share as on the clip (`pos`)
     if (composition.baseLevel < 1.0 || !composition.totalSegments.empty())
     {
         QJsonObject level;
@@ -623,8 +623,8 @@ QJsonObject alsJson(const Composition& composition, const QString& baseFolder)
         if (!pieces.isEmpty()) level.insert(QStringLiteral("shapes"), pieces);
         root.insert(QStringLiteral("level"), level);
     }
-    // Visual-Master und Audio-Master (S101): je ein Objekt, nur wenn die Kurve
-    // wirkt — eine Komposition ohne sie sieht in der Datei aus wie bisher
+    // Visual master and audio master (S101): one object each, only when the curve
+    // has an effect — a composition without them looks the same in the file as before
     const auto master = [&root](const QString& key, const MasterCurve& curve) {
         if (!curve.isEffective()) return;
         QJsonObject o;
@@ -676,7 +676,7 @@ bool fromJson(const QJsonObject& root, Composition& composition, const QString& 
     const QJsonObject fade = root.value(QStringLiteral("fade")).toObject();
     fresh.fadeInMs = static_cast<std::int64_t>(fade.value(QStringLiteral("in")).toDouble());
     fresh.fadeOutMs = static_cast<std::int64_t>(fade.value(QStringLiteral("out")).toDouble());
-    // ohne Form (Dateien bis S99) bleibt die lineare Vorgabe
+    // without a shape (files up to S99) the linear default stays
     if (!shapeFromJson(fade.value(QStringLiteral("inShape")).toObject(), fresh.fadeInShape))
         fresh.fadeInShape = simpleFade();
     if (!shapeFromJson(fade.value(QStringLiteral("outShape")).toObject(), fresh.fadeOutShape))
@@ -693,8 +693,8 @@ bool fromJson(const QJsonObject& root, Composition& composition, const QString& 
         if (!shapeFromJson(so.value(QStringLiteral("shape")).toObject(), s.form)) s.form = dip();
         fresh.totalSegments.push_back(std::move(s));
     }
-    // Visual-Master und Audio-Master (S101); ohne Objekt (Dateien bis S100)
-    // bleibt die Vorgabe: wirkt nicht
+    // Visual master and audio master (S101); without an object (files up to S100)
+    // the default stays: no effect
     const auto master = [&root](const QString& key, MasterCurve& curve) {
         const QJsonObject o = root.value(key).toObject();
         curve.fadeInMs = static_cast<std::int64_t>(o.value(QStringLiteral("in")).toDouble());
@@ -728,7 +728,7 @@ bool fromJson(const QJsonObject& root, Composition& composition, const QString& 
                         : ChannelKind::Visual;
         channel.name = k.value(QStringLiteral("name")).toString();
         channel.an = k.value(QStringLiteral("enabled")).toBool(true);
-        // ohne lesbare Farbe (Dateien bis S99) bleibt -1: wer laedt, vergibt sie
+        // without a readable color (files up to S99) it stays -1: whoever loads assigns it
         if (const QString color = k.value(QStringLiteral("color")).toString();
             color.size() == 7 && color.startsWith(QLatin1Char('#')))
         {
@@ -755,21 +755,21 @@ bool fromJson(const QJsonObject& root, Composition& composition, const QString& 
                 {
                     c.onsetMs = static_cast<std::int64_t>(o.value(QStringLiteral("offset")).toDouble());
                     c.quellMs = static_cast<std::int64_t>(o.value(QStringLiteral("sourceLength")).toDouble());
-                    c.gainDb = o.value(QStringLiteral("gain")).toDouble(0.0);  // fehlt bis S126: 0 dB
+                    c.gainDb = o.value(QStringLiteral("gain")).toDouble(0.0);  // missing up to S126: 0 dB
                     if (isLoop(file))
-                        c.quellMs = 0;  // ein Loop hat kein Ende (siehe `istLoop`)
+                        c.quellMs = 0;  // a loop has no end (see `isLoop`)
                     else if (c.quellMs <= 0 && lengthOf)
                         c.quellMs = lengthOf(file);
-                    // Bis S95 hatte ein Ton-Clip kein Ende: er reicht bis zum
-                    // Schluss seines Songs (ohne bekannte Laenge gibt `richte`
-                    // ihm eine Sekunde und meldet es).
+                    // Until S95 an audio clip had no end: it reaches to the end of its
+                    // song (without a known length `sanitize` gives it one second and
+                    // reports it).
                     if (!o.contains(QStringLiteral("end")))
                         c.endMs = std::max<std::int64_t>(0, c.startMs) +
                                    std::max<std::int64_t>(0, c.quellMs - std::max<std::int64_t>(0, c.onsetMs));
                 }
-                // Bis S95: die Pegelkurve als Punkte in Millisekunden (`levels`).
-                // Sie wird in Blenden oder ein Stueck uebersetzt; geschrieben
-                // wird nur noch die neue Fassung.
+                // Until S95: the level curve as points in milliseconds (`levels`).
+                // It is translated into fades or a segment; only the new version is
+                // written.
                 const QJsonArray points = o.value(QStringLiteral("levels")).toArray();
                 if (!points.isEmpty())
                 {
@@ -789,7 +789,7 @@ bool fromJson(const QJsonObject& root, Composition& composition, const QString& 
                                     std::clamp(grips.at(i).toDouble(), 0.0, 1.0);
                         old.push_back(p);
                     }
-                    // die Laenge, die `richte` dem Clip gleich gibt
+                    // the length `sanitize` is about to give the clip
                     VisualClip mass = c;
                     mass.startMs = std::max<std::int64_t>(0, mass.startMs);
                     if (mass.endMs <= mass.startMs) mass.endMs = mass.startMs + 1000;
@@ -827,10 +827,10 @@ bool fromJson(const QJsonObject& root, Composition& composition, const QString& 
     }
     fresh.sanitize(report);
     fresh.completeAudio(lengthOf);
-    // Eine Laenge, die genau das Ende des letzten Clips ist, sagt nichts
-    // Eigenes: dann folgt das Ende dem letzten Clip (Befund Patrik S95 — wird
-    // ein Clip kuerzer, soll die Komposition nicht leer weiterlaufen). Fest
-    // bleibt nur, was davon abweicht.
+    // A length that is exactly the end of the last clip says nothing of its own:
+    // then the end follows the last clip (finding Patrik S95 — if a clip gets
+    // shorter, the composition should not run on empty). Only what deviates from
+    // that stays fixed.
     if (fresh.lengthMs == fresh.clipEnd()) fresh.lengthMs = 0;
     composition = std::move(fresh);
     return true;

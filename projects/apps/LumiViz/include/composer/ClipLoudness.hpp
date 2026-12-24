@@ -1,14 +1,14 @@
 /**
- * @file ClipLautheit.hpp
- * @brief Composer: die Lautheit eines Ton-Clips messen und gemessene Songs
- *        merken (Composer_Konzept §9g, Entscheide Patrik L3b a, G5-3 a)
+ * @file ClipLoudness.hpp
+ * @brief Composer: measure the loudness of an audio clip and remember measured
+ *        songs (Composer_Konzept §9g, decisions Patrik L3b a, G5-3 a)
  *
- * Gemessen wird, was der Clip spielt, ohne Pegelkurve (L3b a): bei einem Song
- * der Ausschnitt ab `einsatzMs`, stueckweise dekodiert; bei einem Loop ein
- * Durchlauf, nachdem einer vorgerechnet und verworfen ist (damit Echo und Hall
- * des vorigen mitklingen). Das Messen selbst darf in einem eigenen Thread
- * laufen; das Vorbereiten eines Loops nicht (es laedt Klaenge ueber die Engine
- * und liest, was das Loop-Panel offen hat).
+ * What is measured is what the clip plays, without the level curve (L3b a): for a
+ * song the excerpt from `onsetMs`, decoded piece by piece; for a loop one pass,
+ * after one has been precomputed and discarded (so that echo and reverb of the
+ * previous one ring along). The measuring itself may run in a thread of its own;
+ * preparing a loop may not (it loads sounds through the engine and reads what the
+ * loop panel has open).
  */
 #pragma once
 
@@ -32,36 +32,36 @@ struct Program;
 namespace lumi::composer
 {
 
-/// Meldet den Fortschritt einer Messung, 0…1; false = abbrechen.
+/// Reports the progress of a measurement, 0…1; false = cancel.
 using MeasurementProgress = std::function<bool(double share)>;
 
-/// Einen Song messen: `dauerMs` ab `einsatzMs` (0 = bis zum Ende), in `rate`.
-/// nullopt = nicht lesbar oder abgebrochen. Darf in einem eigenen Thread laufen.
+/// Measure a song: `durationMs` from `onsetMs` (0 = to the end), at `rate`.
+/// nullopt = not readable or cancelled. May run in a thread of its own.
 [[nodiscard]] std::optional<audio::Loudness> measureSong(IAudioEngine& engine, const QString& file, std::int64_t onsetMs,
                                                 std::int64_t durationMs, int rate, const MeasurementProgress& progress);
 
-/// Einen Loop zum Messen vorbereiten: die Fassung, die das Loop-Panel offen
-/// hat, sonst die Datei; mit seinen Klaengen in `rate`. nullptr = kein Loop
-/// oder nichts zu spielen. **Nur im Thread der Oberflaeche.**
+/// Prepare a loop for measuring: the version the loop panel has open, otherwise
+/// the file; with its sounds at `rate`. nullptr = not a loop or nothing to
+/// play. **Only in the user interface thread.**
 [[nodiscard]] std::shared_ptr<const loop::Program> prepareLoop(const QString& file, IAudioEngine& engine,
                                                                    int rate);
 
-/// Einen vorbereiteten Loop messen: zwei Durchlaeufe, gemessen der zweite.
-/// Ohne Engine; darf in einem eigenen Thread laufen. Ein Programm aus
-/// `bereiteLoopVor` misst **einmal** — das Gedaechtnis seiner Effekte gehoert
-/// dieser Messung; fuer eine neue Messung neu vorbereiten.
+/// Measure a prepared loop: two passes, the second is measured. Without the
+/// engine; may run in a thread of its own. A program from `prepareLoop`
+/// measures **once** — the memory of its effects belongs to this measurement;
+/// prepare again for a new measurement.
 [[nodiscard]] std::optional<audio::Loudness> measureLoop(const std::shared_ptr<const loop::Program>& program, int rate,
                                                 const MeasurementProgress& progress);
 
-/// Gemessene Songs, gemerkt in einer Datei (G5-3 a) — auch ueber einen
-/// Neustart. Ein Eintrag gilt, solange Groesse und Aenderungszeit der Datei
-/// gleich sind; Loops werden nie gemerkt. Nur im Thread der Oberflaeche.
+/// Measured songs, remembered in a file (G5-3 a) — also across a restart.
+/// An entry is valid as long as size and modification time of the file are
+/// the same; loops are never remembered. Only in the user interface thread.
 class SongLoudnesses
 {
 public:
-    /// Die Datei im Cache-Ordner des Benutzers.
+    /// The file in the user's cache folder.
     [[nodiscard]] static QString defaultFile();
-    /// Fuer Tests eine andere Datei; leer = wieder die Vorgabe.
+    /// A different file for tests; empty = back to the default.
     static void setFileForTests(const QString& file);
 
     SongLoudnesses();
@@ -70,9 +70,9 @@ public:
     [[nodiscard]] std::optional<audio::Loudness> hole(const QString& song, std::int64_t onsetMs, std::int64_t durationMs,
                                                int rate) const;
     void remember(const QString& song, std::int64_t onsetMs, std::int64_t durationMs, int rate, const audio::Loudness& value);
-    /// Die Eintraege zu diesem Song vergessen (Measure again).
+    /// Forget the entries for this song (Measure again).
     void forget(const QString& song);
-    /// Schreiben, wenn sich etwas geaendert hat. false = nicht zu schreiben.
+    /// Write if something has changed. false = cannot be written.
     bool write();
     [[nodiscard]] int count() const { return static_cast<int>(m_values.size()); }
 

@@ -1,15 +1,15 @@
 /**
- * @file PresetListen.hpp
- * @brief Favoriten und „zuletzt benutzt" fuer Preset-Dateien (S89)
+ * @file PresetLists.hpp
+ * @brief Favorites and "recently used" for preset files (S89)
  *
- * Auftrag Patrik S89: die Preset-Zeile im Effect-Chain-Panel und im
- * Karaoke-Panel zeigt nicht alle Dateien eines Ordners, sondern **Favoriten**
- * und die **zehn zuletzt benutzten** — je eine Liste fuer die Effektkette
- * (`.avs`, `.milk`, `.lvfx`, `.lvfx2`) und fuer Karaoke-Presets (`.lvkar`).
+ * Task Patrik S89: the preset row in the effect chain panel and in the
+ * karaoke panel does not show all files of a folder, but **favorites**
+ * and the **ten most recently used** — one list each for the effect chain
+ * (`.avs`, `.milk`, `.lvfx`, `.lvfx2`) and for karaoke presets (`.lvkar`).
  *
- * Abgelegt in den QSettings (`presets/<art>/favorites|recent`) als absolute
- * Pfade. Verglichen wird ohne Gross/Klein (Windows). Header-only, ohne
- * Oberflaeche — wer eine Liste aendert, meldet `PresetListsChangedEvent`.
+ * Stored in the QSettings (`presets/<art>/favorites|recent`) as absolute
+ * paths. Compared case-insensitively (Windows). Header-only, without
+ * UI — whoever changes a list publishes `PresetListsChangedEvent`.
  */
 
 #pragma once
@@ -25,15 +25,15 @@ namespace lumi::ui
 
 enum class PresetArt
 {
-    Chain,   ///< alles, was als Visual geladen wird
+    Chain,   ///< everything that is loaded as a visual
     Karaoke  ///< Karaoke-Presets (.lvkar)
 };
 
-/// Welcher Ladeweg zu einer Preset-Datei gehoert (S91) — die Endung
-/// entscheidet, Gross-/Kleinschreibung egal; alles Unbekannte ist eine Kette.
+/// Which load path belongs to a preset file (S91) — the extension
+/// decides, case-insensitively; anything unknown is a chain.
 enum class PresetFileKind
 {
-    Chain,  ///< .lvfx / .lvfx2 (und alles Unbekannte) -> LoadEffectChainEvent
+    Chain,  ///< .lvfx / .lvfx2 (and anything unknown) -> LoadEffectChainEvent
     Avs,    ///< .avs  -> ImportAvsPresetEvent
     Milk    ///< .milk -> ImportMilkPresetEvent
 };
@@ -51,13 +51,13 @@ class PresetLists
 public:
     static constexpr int kMostRecentMax = 10;
 
-    /// Favoriten in der Reihenfolge, in der sie gesetzt wurden.
+    /// Favorites in the order in which they were set.
     [[nodiscard]] static QStringList favorites(PresetArt art)
     {
         return QSettings().value(key(art, "favorites")).toStringList();
     }
 
-    /// Zuletzt benutzt, juengstes zuerst (hoechstens kZuletztMax).
+    /// Recently used, latest first (at most kMostRecentMax).
     [[nodiscard]] static QStringList mostRecent(PresetArt art)
     {
         return QSettings().value(key(art, "recent")).toStringList();
@@ -68,7 +68,7 @@ public:
         return position(favorites(art), filePath) >= 0;
     }
 
-    /// Favorit setzen oder nehmen. Leerer Pfad = nichts.
+    /// Set or unset a favorite. Empty path = nothing.
     static void setFavorite(PresetArt art, const QString& filePath, bool an)
     {
         if (filePath.isEmpty()) return;
@@ -79,7 +79,7 @@ public:
         QSettings().setValue(key(art, "favorites"), list);
     }
 
-    /// Geladen oder gespeichert: an die Spitze von „zuletzt".
+    /// Loaded or saved: to the top of "recent".
     static void rememberUsed(PresetArt art, const QString& filePath)
     {
         if (filePath.isEmpty()) return;
@@ -90,7 +90,7 @@ public:
         QSettings().setValue(key(art, "recent"), list);
     }
 
-    /// Aus beiden Listen nehmen (die Datei gibt es nicht mehr).
+    /// Remove from both lists (the file no longer exists).
     static void forget(PresetArt art, const QString& filePath)
     {
         setFavorite(art, filePath, false);
@@ -102,16 +102,16 @@ public:
         }
     }
 
-    /// Das laufende Preset der Kette, wie das Fenster es zuletzt gemeldet hat
-    /// (leer = neue Kette). Nur im Speicher und nur vom Oberflaechen-Thread:
-    /// ein Panel, das spaeter geoeffnet wird, kennt so den Stand, ohne das
-    /// CurrentPresetChangedEvent gesehen zu haben.
+    /// The running preset of the chain as last reported by the window
+    /// (empty = new chain). In memory only and only from the UI thread:
+    /// this way a panel opened later knows the state without
+    /// having seen the CurrentPresetChangedEvent.
     [[nodiscard]] static QString runningChainPreset() { return runningStorage(); }
     static void setRunningChainPreset(const QString& filePath) { runningStorage() = filePath; }
 
-    /// Das zuletzt unter einem Namen geladene/gespeicherte Karaoke-Preset
-    /// (leer = keins, z. B. nach „Default"). Ueberlebt den Neustart — die
-    /// Ebene selbst tut es auch (`current.lvkar`).
+    /// The karaoke preset most recently loaded/saved under a name
+    /// (empty = none, e.g. after "Default"). Survives the restart — so does the
+    /// layer itself (`current.lvkar`).
     [[nodiscard]] static QString runningKaraokePreset()
     {
         return QSettings().value(QStringLiteral("karaoke/currentPreset")).toString();
@@ -122,13 +122,13 @@ public:
                              filePath.isEmpty() ? QString() : normal(filePath));
     }
 
-    /// Einheitliche Schreibweise eines Pfads in den Listen.
+    /// Uniform notation of a path in the lists.
     [[nodiscard]] static QString normal(const QString& filePath)
     {
         return QDir::cleanPath(QFileInfo(filePath).absoluteFilePath());
     }
 
-    /// Stelle von `pfad` in `liste` (ohne Gross/Klein), -1 = fehlt.
+    /// Position of `filePath` in `list` (case-insensitive), -1 = missing.
     [[nodiscard]] static int position(const QStringList& list, const QString& filePath)
     {
         const QString p = normal(filePath);

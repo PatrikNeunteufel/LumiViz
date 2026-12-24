@@ -1,7 +1,7 @@
 /**
  ****************************************************************************************
  * @file   EffectPaletteWindow.cpp
- * @brief  Nicht-modales Effekt-Palettenfenster (s. EffectPaletteWindow.hpp)
+ * @brief  Non-modal effect palette window (see EffectPaletteWindow.hpp)
  *
  * @author Patrik Neunteufel
  * @date   September 2026
@@ -34,7 +34,7 @@ namespace lumi::ui {
 namespace {
 
 constexpr int kRecentMax = 8;
-constexpr int kIndexRole = Qt::UserRole;  ///< Paletten-Index; -1 = Kopf
+constexpr int kIndexRole = Qt::UserRole;  ///< palette index; -1 = header
 
 const QString kKeyGeometry = QStringLiteral("effectPalette/geometry");
 const QString kKeyFavorites = QStringLiteral("effectPalette/favorites");
@@ -43,7 +43,7 @@ const QString kKeyRecent = QStringLiteral("effectPalette/recent");
 constexpr Origin kOrigins[] = {Origin::Avs, Origin::Ape, Origin::MilkDrop, Origin::Native};
 constexpr Role kRoles[] = {Role::Render, Role::Transform, Role::Color, Role::Control};
 
-/// Namen (stabil ueber Palettenumbauten) -> Indizes (nur, was es noch gibt).
+/// Names (stable across palette rebuilds) -> indices (only what still exists).
 QList<int> indicesForNames(const QStringList& names)
 {
     const auto& palette = effectPalette();
@@ -65,7 +65,7 @@ QStringList namesForIndices(const QList<int>& indices)
     return out;
 }
 
-/// Kategorie (Kopf-Titel) eines Eintrags.
+/// Category (header title) of an entry.
 QString categoryOf(int paletteIndex)
 {
     const auto& palette = effectPalette();
@@ -114,18 +114,18 @@ EffectPaletteWindow::EffectPaletteWindow(QWidget* parent)
     : QWidget(parent, Qt::Tool | Qt::WindowTitleHint | Qt::WindowCloseButtonHint)
 {
     setWindowTitle(tr("Effect Palette"));
-    setAttribute(Qt::WA_DeleteOnClose, false);  // Schliessen = verstecken
+    setAttribute(Qt::WA_DeleteOnClose, false);  // closing = hiding
 
     auto* root = new QVBoxLayout(this);
 
     m_search = new QLineEdit(this);
     m_search->setPlaceholderText(tr("Search name, original name, description…"));
     m_search->setClearButtonEnabled(true);
-    m_search->installEventFilter(this);  // Pfeil runter -> Baum, Enter -> Add
+    m_search->installEventFilter(this);  // arrow down -> tree, Enter -> Add
     root->addWidget(m_search);
 
-    // Filter-Chips: innerhalb einer Gruppe ODER, zwischen den Gruppen UND;
-    // keine Chip einer Gruppe gedrueckt = diese Gruppe filtert nicht.
+    // Filter chips: OR within a group, AND between the groups;
+    // no chip of a group pressed = this group does not filter.
     auto* originRow = new QHBoxLayout();
     for (Origin o : kOrigins)
     {
@@ -241,7 +241,7 @@ void EffectPaletteWindow::buildTree()
         auto* item = new QTreeWidgetItem(m_tree);
         item->setText(0, title);
         item->setData(0, kIndexRole, -1);
-        item->setData(0, Qt::UserRole + 1, title);  // Titel ohne Zaehler
+        item->setData(0, Qt::UserRole + 1, title);  // title without a counter
         item->setFlags(Qt::ItemIsEnabled);
         QFont f = item->font(0);
         f.setBold(true);
@@ -265,8 +265,8 @@ void EffectPaletteWindow::buildTree()
     }
 
     m_tree->expandAll();
-    // Auswahl wiederherstellen (erster Treffer ausserhalb der Kopf-Abschnitte
-    // genuegt: derselbe Index steht hoechstens in Favoriten/Zuletzt doppelt).
+    // Restore the selection (the first match outside the header sections
+    // is enough: the same index is at most duplicated in Favorites/Recent).
     if (keep >= 0)
     {
         for (QTreeWidgetItemIterator it(m_tree); *it != nullptr; ++it)
@@ -283,7 +283,7 @@ void EffectPaletteWindow::setParentFilter(bool (*allowed)(const EffectType&),
 {
     m_allowed = allowed;
     if (!title.isEmpty()) setWindowTitle(title);
-    // Rollen-Chips ohne erlaubten Eintrag ausblenden
+    // Hide role chips without an allowed entry
     const auto& palette = effectPalette();
     for (size_t r = 0; r < std::size(kRoles) && r < m_roleChips.size(); ++r)
     {
@@ -318,7 +318,7 @@ bool EffectPaletteWindow::matches(int paletteIndex) const
     const QString hay = QString::fromUtf8(t.name) + ' ' + QString::fromUtf8(t.originalName) +
                         ' ' + QString::fromUtf8(t.summary) + ' ' + categoryOf(paletteIndex) +
                         ' ' + originText(t.origin) + ' ' + roleText(t.role);
-    // Jedes Wort muss vorkommen (in beliebiger Reihenfolge).
+    // Every word must occur (in any order).
     for (const QString& word : query.split(' ', Qt::SkipEmptyParts))
         if (!hay.contains(word, Qt::CaseInsensitive)) return false;
     return true;
@@ -349,7 +349,7 @@ void EffectPaletteWindow::applyFilter()
                                 .arg(section->data(0, Qt::UserRole + 1).toString())
                                 .arg(visible));
     }
-    // Beim Tippen den ersten Treffer markieren: Enter fuegt ihn ein.
+    // Mark the first match while typing: Enter inserts it.
     QTreeWidgetItem* cur = m_tree->currentItem();
     if (!m_search->text().trimmed().isEmpty() &&
         (cur == nullptr || cur->isHidden() || cur->data(0, kIndexRole).toInt() < 0))
@@ -379,7 +379,7 @@ void EffectPaletteWindow::updateDetail()
     m_favButton->setChecked(m_favorites.contains(index));
 
     const EffectType& t = effectPalette()[static_cast<size_t>(index)];
-    QString formulaText;  // nicht `slots` — das ist in Qt ein Makro
+    QString formulaText;  // not `slots` — that is a macro in Qt
     if (t.milkElement != MilkElement::None)
         formulaText = tr("MilkDrop element code");
     else if (const auto* table = lumi::multieffect::scriptVariables(t.make()))

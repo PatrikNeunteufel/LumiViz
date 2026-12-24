@@ -1,16 +1,16 @@
 /**
  ****************************************************************************************
- * @file   DateiDrag.hpp
- * @brief  Dateien ziehen: Preset-Endungen und Datei-URLs im Drag (S84)
+ * @file   FileDrag.hpp
+ * @brief  Dragging files: preset extensions and file URLs in the drag (S84)
  *
  * @details
- * Gezogene Dateien reisen als **Datei-URLs** (`text/uri-list`) — dieselbe Form,
- * die der Windows-Explorer und andere Programme liefern. Darum nimmt der
- * Kettenbaum ein Preset aus dem Effect Browser genauso an wie eines aus dem
- * Explorer, und ein kuenftiges Ziel (Timeline) braucht kein eigenes Format.
+ * Dragged files travel as **file URLs** (`text/uri-list`) — the same form that
+ * Windows Explorer and other programs supply. That is why the chain tree
+ * accepts a preset from the Effect Browser just like one from
+ * Explorer, and a future target (timeline) needs no format of its own.
  *
- * SSOT fuer die Endungen, die als Preset gelten (Kettenbaum). Audio-Endungen
- * kommen von der Engine (`AudioDateien.hpp`).
+ * SSOT for the extensions that count as a preset (chain tree). Audio extensions
+ * come from the engine (`AudioFiles.hpp`).
  ****************************************************************************************
  */
 
@@ -26,7 +26,7 @@
 namespace lumi::ui
 {
 
-/// Drag-Daten fuer lokale Dateien (Aufrufer uebernimmt den Besitz). Leer = nullptr.
+/// Drag data for local files (the caller takes ownership). Empty = nullptr.
 [[nodiscard]] inline QMimeData* fileMime(const QStringList& paths)
 {
     if (paths.isEmpty()) return nullptr;
@@ -38,9 +38,9 @@ namespace lumi::ui
     return data;
 }
 
-/// Lokale Dateien eines Drags mit einer der `endungen` (klein, ohne Punkt), in
-/// gezogener Reihenfolge. Anderes (Ordner, fremde Endungen, entfernte URLs)
-/// wird uebergangen.
+/// Local files of a drag with one of the `extensions` (lower case, without dot), in
+/// the order dragged. Anything else (folders, foreign extensions, remote URLs)
+/// is skipped.
 [[nodiscard]] inline QStringList filesWithExtension(const QMimeData* data,
                                                   const QStringList& extensions)
 {
@@ -56,19 +56,19 @@ namespace lumi::ui
     return paths;
 }
 
-/// Lokale Preset-Dateien eines Drags, in gezogener Reihenfolge (leer = keine).
+/// Local preset files of a drag, in the order dragged (empty = none).
 [[nodiscard]] inline QStringList presetFiles(const QMimeData* data)
 {
     return filesWithExtension(data, {QStringLiteral("avs"), QStringLiteral("milk"),
                                    QStringLiteral("lvfx"), QStringLiteral("lvfx2")});
 }
 
-/// Zusatzformat eines Drags aus der Playlist (S84): die gezogenen Zeilen als
-/// „1,4,7". Neben den Datei-URLs, damit Doppel in der Playlist eindeutig
-/// bleiben — `indexOf(pfad)` faende immer nur den ersten.
+/// Additional format of a drag from the playlist (S84): the dragged rows as
+/// "1,4,7". Alongside the file URLs, so that duplicates in the playlist stay
+/// unique — `indexOf(filePath)` would always find only the first one.
 inline constexpr const char* kPlaylistRowsMime = "application/x-lumiviz-playlist-rows";
 
-/// Playlist-Zeilen eines Drags (leer = kein Playlist-Drag).
+/// Playlist rows of a drag (empty = not a playlist drag).
 [[nodiscard]] inline QList<int> playlistRows(const QMimeData* data)
 {
     QList<int> rows;

@@ -1,6 +1,6 @@
 /**
- * @file AppAnbindung.cpp
- * @brief Composer: eine Komposition in der App ein- und ausschalten (Stufe C2a)
+ * @file AppConnection.cpp
+ * @brief Composer: switch a composition on and off in the app (stage C2a)
  */
 
 #include "composer/AppConnection.hpp"
@@ -48,8 +48,8 @@ bool isCompositionRunning(const VisualizerWidget& widget)
     return dynamic_cast<const ImageSource*>(widget.imageSource()) != nullptr;
 }
 
-// Seit C2b fuehrt die Sitzung des Fensters die Komposition (geladen ist nicht
-// an); die Funktionen hier sind der Weg des Menues und des Starts dorthin.
+// Since C2b the session of the window manages the composition (loaded does not mean
+// on); the functions here are the way of the menu and of the startup to it.
 
 bool startComposition(VisualizerWidget& widget, const QString& filePath, QStringList* report)
 {
@@ -127,7 +127,7 @@ bool saveClipChain(VisualizerWidget& widget, QWidget* parent)
         return false;
     }
 
-    // --- der neue Name: nie das Original (Entscheid Patrik S95)
+    // --- the new name: never the original (Patrik's decision, S95)
     const QString extension = lumi::ui::chainExtension(session->boundChainHasHostGroup());
     const QFileInfo original(old);
     QString filePath = original.absolutePath() + QLatin1Char('/') + original.completeBaseName() +
@@ -150,7 +150,7 @@ bool saveClipChain(VisualizerWidget& widget, QWidget* parent)
                 .arg(original.fileName()));
     }
 
-    // --- benutzen weitere Clips das alte Preset? Welche wechseln mit?
+    // --- do further clips use the old preset? Which ones change along?
     std::vector<std::pair<int, int>> alsoThese;
     const std::vector<std::pair<int, int>> other = session->otherClipsWithFile();
     if (!other.empty())
@@ -182,7 +182,7 @@ bool saveClipChain(VisualizerWidget& widget, QWidget* parent)
         QObject::connect(buttons, &QDialogButtonBox::accepted, &prompt, &QDialog::accept);
         QObject::connect(buttons, &QDialogButtonBox::rejected, &prompt, &QDialog::reject);
         boxLayout->addWidget(buttons);
-        if (prompt.exec() != QDialog::Accepted) return false;  // nichts geschrieben
+        if (prompt.exec() != QDialog::Accepted) return false;  // nothing written
         for (int i = 0; i < list->count(); ++i)
             if (list->item(i)->checkState() == Qt::Checked)
                 alsoThese.push_back(other[static_cast<std::size_t>(i)]);
@@ -209,7 +209,7 @@ bool restoreComposition(VisualizerWidget& widget)
 bool transport(TransportCommandEvent::Action action)
 {
     Session* session = Session::leadingSession();
-    if (session == nullptr) return false;  // kein Audiokanal fuehrt: der Player wie immer
+    if (session == nullptr) return false;  // no audio channel leads: the player as always
     using Action = TransportCommandEvent::Action;
     switch (action)
     {
@@ -223,7 +223,7 @@ bool transport(TransportCommandEvent::Action action)
             session->stop();
             return true;
         case Action::Next:
-            (void)session->jumpToSong(true);  // nach dem letzten Song bleibt alles, wo es ist
+            (void)session->jumpToSong(true);  // after the last song everything stays where it is
             return true;
         case Action::Previous:
             (void)session->jumpToSong(false);
@@ -231,7 +231,7 @@ bool transport(TransportCommandEvent::Action action)
         case Action::VolumeUp:
         case Action::VolumeDown:
         case Action::ToggleMute:
-            break;  // Lautstaerke und Mute bleiben beim Player
+            break;  // Volume and mute stay with the player
     }
     return false;
 }
@@ -302,7 +302,7 @@ bool seekInSong(double share)
 {
     Session* session = Session::leadingSession();
     if (session == nullptr) return false;
-    (void)session->seekInSong(share);  // ohne laufenden Song bleibt alles, wo es ist
+    (void)session->seekInSong(share);  // without a running song everything stays where it is
     return true;
 }
 

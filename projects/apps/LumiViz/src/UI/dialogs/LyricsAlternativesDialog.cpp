@@ -1,7 +1,7 @@
 /**
  ****************************************************************************************
  * @file   LyricsAlternativesDialog.cpp
- * @brief  Andere Fassungen eines Songtexts suchen, vergleichen und uebernehmen (S87)
+ * @brief  Search for, compare and apply other versions of lyrics (S87)
  ****************************************************************************************
  */
 
@@ -55,7 +55,7 @@ QString durationText(int seconds)
     return QStringLiteral("%1:%2").arg(seconds / 60).arg(seconds % 60, 2, 10, QLatin1Char('0'));
 }
 
-/// Zeitmarke wie in der Datei: `[mm:ss.xx]`.
+/// Time marker as in the file: `[mm:ss.xx]`.
 QString markerText(std::int64_t ms)
 {
     return QStringLiteral("[%1:%2.%3]")
@@ -64,8 +64,8 @@ QString markerText(std::int64_t ms)
         .arg((ms % 1000) / 10, 2, 10, QLatin1Char('0'));
 }
 
-/// Der Text, wie er in der Datei stuende — eine Zeile je Textzeile, synchron
-/// mit Zeitmarke davor (Block-Nummer = Zeilen-Index).
+/// The text as it would be in the file — one line per text line, when synced
+/// with a time marker in front (block number = line index).
 QString lrcText(const ly::Songtext& s)
 {
     QString out;
@@ -77,8 +77,8 @@ QString lrcText(const ly::Songtext& s)
     return out;
 }
 
-/// Zeitmarken gedaempft, damit der Text lesbar bleibt und die Zeiten doch
-/// zu sehen sind.
+/// Time markers dimmed, so that the text stays readable and the times can still
+/// be seen.
 class LrcHighlighter : public QSyntaxHighlighter
 {
 public:
@@ -126,7 +126,7 @@ LyricsAlternativesDialog::LyricsAlternativesDialog(const TrackInfo& track, qint6
     resize(980, 680);
     auto* vl = new QVBoxLayout(this);
 
-    // --- Kopf: fuer welchen Titel, wie lang er ist, wo er gerade spielt
+    // --- Header: for which track, how long it is, where it is playing right now
     m_headPitch = new QLabel(this);
     m_headPitch->setObjectName(QStringLiteral("lyricsAltHeader"));
     m_headPitch->setWordWrap(true);
@@ -135,7 +135,7 @@ LyricsAlternativesDialog::LyricsAlternativesDialog(const TrackInfo& track, qint6
     m_headPitch->setFont(headerFont);
     vl->addWidget(m_headPitch);
 
-    // --- Songwechsel: nie stillschweigend umschalten, sondern anbieten
+    // --- Song change: never switch silently, but offer it
     m_change = new QWidget(this);
     m_change->setObjectName(QStringLiteral("lyricsAltSwitch"));
     auto* wl = new QHBoxLayout(m_change);
@@ -152,7 +152,7 @@ LyricsAlternativesDialog::LyricsAlternativesDialog(const TrackInfo& track, qint6
     vl->addWidget(m_change);
     connect(switchButton, &QPushButton::clicked, this, &LyricsAlternativesDialog::takeRunningTitle);
 
-    // --- Suchbegriffe: aus den Tags vorbelegt, frei aenderbar
+    // --- Search terms: prefilled from the tags, freely editable
     auto* form = new QFormLayout();
     m_title = new QLineEdit(track.title, this);
     m_title->setObjectName(QStringLiteral("lyricsAltTitle"));
@@ -181,7 +181,7 @@ LyricsAlternativesDialog::LyricsAlternativesDialog(const TrackInfo& track, qint6
     searchRow->addWidget(m_follow);
     vl->addLayout(searchRow);
 
-    // --- Kandidaten oben, Texte unten; der Griff dazwischen teilt die Hoehe
+    // --- Candidates at the top, texts at the bottom; the handle between them divides the height
     auto* splitter = new QSplitter(Qt::Vertical, this);
     splitter->setObjectName(QStringLiteral("lyricsAltSplitter"));
     splitter->setChildrenCollapsible(false);
@@ -210,7 +210,7 @@ LyricsAlternativesDialog::LyricsAlternativesDialog(const TrackInfo& track, qint6
         sp.header->setObjectName(QStringLiteral("lyricsAltHead%1").arg(i));
         sp.header->setWordWrap(true);
         sp.useButton = new QPushButton(tr("Use these lyrics"), sp.frame);
-        // die erste Spalte behaelt die Namen aus der einspaltigen Fassung
+        // the first column keeps the names from the single-column version
         sp.useButton->setObjectName(i == 0 ? QStringLiteral("lyricsAltUse")
                                         : QStringLiteral("lyricsAltUse%1").arg(i));
         sp.useButton->setToolTip(tr("Replaces the saved lyrics of this track. The previous "
@@ -245,7 +245,7 @@ LyricsAlternativesDialog::LyricsAlternativesDialog(const TrackInfo& track, qint6
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     m_timer.setSingleShot(true);
     connect(&m_timer, &QTimer::timeout, this, &LyricsAlternativesDialog::send);
-    // Kopfzeile, Balken und Titelwechsel laufen mit dem Player
+    // Header line, bar and track change follow the player
     m_marker.setInterval(200);
     connect(&m_marker, &QTimer::timeout, this, &LyricsAlternativesDialog::refresh);
     m_marker.start();
@@ -262,7 +262,7 @@ void LyricsAlternativesDialog::refresh()
         return t.artist.isEmpty() ? t.title : QStringLiteral("%1 — %2").arg(t.artist, t.title);
     };
 
-    // Kopf: Titel · Laenge · Spielzeit (nur solange dieser Titel laeuft)
+    // Header: title · length · playing time (only while this track is running)
     QString header = name(m_track);
     const int target = (m_track.durationMs + 500) / 1000;
     if (target > 0) header += QStringLiteral("  ·  ") + tr("length %1").arg(durationText(target));
@@ -274,7 +274,7 @@ void LyricsAlternativesDialog::refresh()
     }
     if (m_headPitch->text() != header) m_headPitch->setText(header);
 
-    // ein anderer Titel laeuft: sagen und den Wechsel anbieten
+    // a different track is running: say so and offer the change
     const bool foreign = !thisOne && !running.filePath.isEmpty();
     if (foreign)
     {
@@ -298,7 +298,7 @@ void LyricsAlternativesDialog::takeRunningTitle()
     setWindowTitle(tr("Lyrics Alternatives — %1").arg(m_track.title));
     m_title->setText(m_track.title);
     m_interpret->setText(m_track.artist);
-    showCandidates({});  // die Liste gehoerte zum vorigen Titel
+    showCandidates({});  // the list belonged to the previous track
     m_status->clear();
     refresh();
     if (searchOnOpen() && !m_track.title.trimmed().isEmpty()) search();
@@ -328,7 +328,7 @@ void LyricsAlternativesDialog::send()
     if (url.isEmpty()) return;
     if (m_net == nullptr) m_net = new QNetworkAccessManager(this);
     QNetworkRequest req(url);
-    // verlangt: Programmname, Version und Projektseite (lrclib.net/docs)
+    // required: program name, version and project page (lrclib.net/docs)
     req.setRawHeader("User-Agent",
                      QStringLiteral("LumiViz v%1 (https://github.com/PatrikNeunteufel/LumiViz)")
                          .arg(QCoreApplication::applicationVersion())
@@ -344,10 +344,10 @@ void LyricsAlternativesDialog::send()
 void LyricsAlternativesDialog::showReply(QNetworkReply* reply)
 {
     reply->deleteLater();
-    if (reply != m_running) return;  // ueberholt von einer neueren Suche
+    if (reply != m_running) return;  // superseded by a newer search
     m_running = nullptr;
     const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    if (status == 429 || status == 503)  // wie der selbsttaetige Abruf: von selbst wieder
+    if (status == 429 || status == 503)  // like the automatic fetch: again by itself
     {
         const int retry =
             reply->hasRawHeader("Retry-After") ? reply->rawHeader("Retry-After").toInt() : -1;
@@ -367,9 +367,9 @@ void LyricsAlternativesDialog::showReply(QNetworkReply* reply)
         return;
     }
     auto candidates = lumi::audio::candidatesFromLrclib(reply->readAll());
-    // Nichts zum vollen Titel (S87, Befund Patrik: „Try (Video Version)"):
-    // einmal von selbst ohne die Zusaetze in Klammern und ohne Gaeste suchen.
-    // Die Felder zeigen, womit gesucht wurde, und bleiben aenderbar.
+    // Nothing for the full title (S87, finding Patrik: "Try (Video Version)"):
+    // search once automatically without the additions in brackets and without guests.
+    // The fields show what was searched for and stay editable.
     if (candidates.empty())
     {
         const QString title = lumi::audio::lyricsTitleWithoutExtra(m_title->text());
@@ -389,15 +389,15 @@ void LyricsAlternativesDialog::showReply(QNetworkReply* reply)
 bool LyricsAlternativesDialog::isCurrent(const LyricsCandidate& k) const
 {
     if (m_currentId > 0) return k.id == m_currentId;
-    // ohne Kennung (aeltere Datei ohne Vermerk): am Wortlaut erkennen
+    // without an id (older file without a remark): recognize it by the wording
     const ly::Songtext now = MultiEffectVisualizer::songtext();
     return !now.leer() && now.zeilen == k.text.zeilen;
 }
 
 void LyricsAlternativesDialog::showCandidates(std::vector<LyricsCandidate> candidates)
 {
-    // die Fassung, deren Dauer der Datei am naechsten kommt, zuerst — bei zwei
-    // Versionen eines Songs ist das meist die richtige
+    // the version whose duration is closest to the file first — with two
+    // versions of a song that is usually the right one
     const int target = (m_track.durationMs + 500) / 1000;
     std::stable_sort(candidates.begin(), candidates.end(),
                      [target](const LyricsCandidate& a, const LyricsCandidate& b) {
@@ -457,7 +457,7 @@ void LyricsAlternativesDialog::addRemarks()
             if (cell == nullptr) continue;
             if (s == kRemark) cell->setText(remark.join(QStringLiteral(", ")));
             QFont f = cell->font();
-            f.setBold(current);  // die gezeigte Fassung faellt als ganze Zeile auf
+            f.setBold(current);  // the shown version stands out as a whole row
             cell->setFont(f);
         }
     }
@@ -465,7 +465,7 @@ void LyricsAlternativesDialog::addRemarks()
 
 void LyricsAlternativesDialog::selectionChanged()
 {
-    // markierte Reihen, in Tabellen-Reihenfolge; die ersten drei werden gezeigt
+    // marked rows, in table order; the first three are shown
     std::vector<int> rows;
     for (const QModelIndex& i : m_table->selectionModel()->selectedRows())
         if (i.row() >= 0 && i.row() < static_cast<int>(m_candidates.size()))
@@ -539,18 +539,18 @@ void LyricsAlternativesDialog::applySelected(int column)
     if (k.text.leer()) return;
 
     const QString filePath = folder();
-    // wer einen gesperrten Eintrag ausdruecklich waehlt, will ihn wieder haben
+    // whoever explicitly selects a blocked entry wants it back
     lumi::audio::unblockLyrics(k.id, filePath);
     const auto text = lumi::audio::applyLyrics(m_track, k.text, filePath);
     BasicLogger::logInfo("Lyrics: alternative chosen (LRCLIB id " + std::to_string(k.id) +
                          ") — " + m_track.title.toStdString());
-    // nur anzeigen, wenn der Titel noch laeuft; gespeichert ist der Text so oder so
+    // only display it if the track is still running; the text is saved either way
     if (lumi::audio::runningTitle().filePath == m_track.filePath)
     {
         MultiEffectVisualizer::setSongtext(text);
         MultiEffectVisualizer::setSongtextAbruf(lumi::audio::LyricsFetch::Gefunden);
     }
-    // offen bleiben: weiter vergleichen, waehrend der Titel laeuft
+    // stay open: keep comparing while the track is running
     m_currentId = k.id;
     addRemarks();
     m_status->setText(tr("Saved: %1").arg(QFileInfo(QString::fromStdString(text.datei)).fileName()));

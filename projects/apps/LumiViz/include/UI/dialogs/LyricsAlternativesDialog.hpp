@@ -1,33 +1,33 @@
 /**
  ****************************************************************************************
  * @file   LyricsAlternativesDialog.hpp
- * @brief  Andere Fassungen eines Songtexts suchen, vergleichen und uebernehmen (S87)
+ * @brief  Search for, compare and apply other versions of lyrics (S87)
  *
  * @details
- * Wunsch Patrik S87: der automatische Abruf erwischt mitunter die falsche
- * Fassung (zwei Versionen eines Songs, Titel mit Zusaetzen). Der Dialog fragt
- * `/api/search` von lrclib.net mit **frei waehlbarem** Titel und Interpreten
- * und zeigt die Eintraege mit Album, Dauer (und Abweichung zur Datei),
- * Zeilenzahl und Vermerk. Die gerade gezeigte Fassung steht fett.
+ * Request Patrik S87: the automatic fetch sometimes gets the wrong
+ * version (two versions of a song, titles with additions). The dialog queries
+ * `/api/search` of lrclib.net with **freely selectable** title and artist
+ * and shows the entries with album, duration (and deviation from the file),
+ * number of lines and remark. The version currently shown is in bold.
  *
- * **Vergleichen:** bis zu drei markierte Eintraege stehen nebeneinander, als
- * LRC-Text MIT Zeitmarken (hervorgehoben). Laeuft der Titel, zeigt ein Balken
- * in jeder Spalte, wo der Song gerade ist — so sieht man, welche Fassung zum
- * Gesang passt. Tabelle und Texte teilen sich die Hoehe ueber einen Griff.
+ * **Comparing:** up to three marked entries stand side by side, as
+ * LRC text WITH time markers (highlighted). While the track is running, a bar
+ * in each column shows where the song is right now — so one sees which version
+ * matches the vocals. Table and texts share the height via a handle.
  *
- * **Uebernehmen** ersetzt die gespeicherte Fassung, sperrt die bisherige aber
- * nicht, und laesst den Dialog offen (weiter vergleichen). Wer einen
- * gesperrten Eintrag uebernimmt, hebt die Sperre auf.
+ * **Applying** replaces the saved version, but does not block the previous
+ * one, and leaves the dialog open (keep comparing). Applying a
+ * blocked entry lifts the block.
  *
- * **Kopfzeile:** Titel, Laenge der Datei und laufende Spielzeit — die Laenge
- * ist der Massstab fuer die Spalte Duration. **Songwechsel:** laeuft ein
- * anderer Titel als der, fuer den der Dialog offen ist, sagt er das und bietet
- * an, auf den laufenden zu wechseln (wie Lyrics Sync: nie stillschweigend).
+ * **Header line:** title, length of the file and current playing time — the length
+ * is the yardstick for the Duration column. **Song change:** if a track other
+ * than the one the dialog is open for is running, it says so and offers
+ * to change to the running one (like Lyrics Sync: never silently).
  *
- * Die Suche ist eine ausdrueckliche Handlung: sie sendet die beiden
- * Suchbegriffe an den Dienst, auch wenn die selbsttaetige Online-Suche in den
- * Einstellungen aus ist. Der Dialog sagt das. Er ist nicht modal — der Player
- * bleibt bedienbar.
+ * The search is an explicit action: it sends the two
+ * search terms to the service even if the automatic online search is off in the
+ * settings. The dialog says so. It is not modal — the player
+ * stays usable.
  ****************************************************************************************
  */
 
@@ -55,36 +55,36 @@ class LyricsAlternativesDialog : public QDialog
     Q_OBJECT
 
 public:
-    static constexpr int kColumnCount = 3;  ///< so viele Fassungen stehen nebeneinander
+    static constexpr int kColumnCount = 3;  ///< how many versions stand side by side
 
-    /// `aktuelleId` = Kennung des gerade gezeigten Texts (0 = keine/unbekannt;
-    /// dann wird die gezeigte Fassung am Wortlaut erkannt).
+    /// `currentId` = id of the text currently shown (0 = none/unknown;
+    /// then the shown version is recognized by the wording).
     LyricsAlternativesDialog(const TrackInfo& track, qint64 currentId,
                              QWidget* parent = nullptr);
 
-    /// Kandidaten anzeigen — von der Netzantwort gerufen; oeffentlich fuer
-    /// Tests ohne Netz. Sortiert nach der Naehe der Dauer zur Datei.
+    /// Show candidates — called by the network reply; public for
+    /// tests without a network. Sorted by how close the duration is to the file.
     void showCandidates(std::vector<lumi::audio::LyricsCandidate> candidates);
 
-    /// Die Fassung in Vergleichsspalte `spalte` uebernehmen (ihr Knopf „Use").
+    /// Apply the version in comparison column `column` (its "Use" button).
     void applySelected(int column = 0);
 
-    /// Balken auf die Zeile bei `posMs` setzen (vom Zeitgeber gerufen;
-    /// oeffentlich fuer Tests).
+    /// Set the bar to the line at `posMs` (called by the timer;
+    /// public for tests).
     void showPosition(std::int64_t posMs);
 
-    /// Kopfzeile (Titel, Laenge, Spielzeit), Balken und Titelwechsel nachfuehren
-    /// — vom Zeitgeber gerufen; oeffentlich fuer Tests.
+    /// Update header line (title, length, playing time), bar and track change
+    /// — called by the timer; public for tests.
     void refresh();
 
-    /// Auf den Titel wechseln, der jetzt laeuft (Knopf im Hinweis nach einem
-    /// Songwechsel): Suchbegriffe, Liste und Suche beginnen neu.
+    /// Change to the track that is running now (button in the hint after a
+    /// song change): search terms, list and search start anew.
     void takeRunningTitle();
 
-    /// Benutzerordner ersetzen (Tests — der echte bleibt unberuehrt).
+    /// Replace the user folder (tests — the real one stays untouched).
     void setUserFolder(const QString& folder) { m_folder = folder; }
 
-    /// Keine Suche beim Oeffnen (Tests).
+    /// No search on opening (tests).
     static void setSearchOnOpen(bool an);
 
 private:
@@ -94,8 +94,8 @@ private:
         QLabel* header = nullptr;
         QPushButton* useButton = nullptr;
         QPlainTextEdit* text = nullptr;
-        int candidate = -1;   ///< Index in m_kandidaten, -1 = leer
-        int row = -1;      ///< zuletzt markierte Zeile
+        int candidate = -1;   ///< index into m_candidates, -1 = empty
+        int row = -1;      ///< most recently marked line
     };
 
     void search();
@@ -111,8 +111,8 @@ private:
     QString m_folder;
     std::vector<lumi::audio::LyricsCandidate> m_candidates;
 
-    QLabel* m_headPitch = nullptr;         ///< Titel, Laenge und Spielzeit
-    QWidget* m_change = nullptr;     ///< Hinweis „ein anderer Titel laeuft" + Knopf
+    QLabel* m_headPitch = nullptr;         ///< title, length and playing time
+    QWidget* m_change = nullptr;     ///< hint "a different track is running" + button
     QLabel* m_changeText = nullptr;
     QLineEdit* m_title = nullptr;
     QLineEdit* m_interpret = nullptr;
@@ -124,10 +124,10 @@ private:
 
     QNetworkAccessManager* m_net = nullptr;
     QNetworkReply* m_running = nullptr;
-    QTimer m_timer;   ///< Wiederholung der Suche nach 429/503
-    QTimer m_marker;   ///< Abspielposition in den Texten
+    QTimer m_timer;   ///< repeat of the search after 429/503
+    QTimer m_marker;   ///< playback position in the texts
     int m_attempt = 0;
 };
 
-/// Sperrliste zeigen und Eintraege wieder freigeben (Settings → Audio).
+/// Show the block list and release entries again (Settings → Audio).
 void showLyricsBlockList(QWidget* parent, const QString& userFolder = QString());

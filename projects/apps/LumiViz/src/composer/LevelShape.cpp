@@ -1,7 +1,7 @@
 /**
- * @file Pegelform.cpp
- * @brief Composer: Form einer Blende oder eines Mittelstuecks, Platz der Teile
- *        im Clip (Stufe C4 Teil 2)
+ * @file LevelShape.cpp
+ * @brief Composer: shape of a fade or a middle segment, space of the parts in
+ *        the clip (stage C4 part 2)
  */
 
 #include "composer/LevelShape.hpp"
@@ -18,13 +18,13 @@ namespace lumi::composer
 namespace
 {
 
-/// Ein Teil beim Verteilen: sein Wunsch und, nach dem Rechnen, sein Platz.
+/// A part during distribution: its request and, after computing, its slot.
 struct Part
 {
     std::int64_t from = 0;
     std::int64_t to = 0;
     std::int64_t request = 0;
-    double order = 0.0;  ///< Reihenfolge in einer Gruppe
+    double order = 0.0;  ///< order within a group
     int group = -1;
     Area* target = nullptr;
 };
@@ -41,7 +41,7 @@ double curveValue(CurveShape form, double t)
         case CurveShape::EaseOut: return 1.0 - (1.0 - t) * (1.0 - t);
         case CurveShape::Exponential: return t * t * t;
         case CurveShape::Hold: return t >= 1.0 ? 1.0 : 0.0;
-        case CurveShape::Bezier: break;  // ohne Anfasser: linear
+        case CurveShape::Bezier: break;  // without handles: linear
         case CurveShape::Linear: break;
     }
     return t;
@@ -54,8 +54,8 @@ double bezierValue(const BezierHandles& grips, double t)
     const double y1 = std::clamp(grips[1], 0.0, 1.0);
     const double x2 = std::clamp(grips[2], 0.0, 1.0);
     const double y2 = std::clamp(grips[3], 0.0, 1.0);
-    // Die Kurve ist (x(s), y(s)); gesucht ist y an der Stelle x = t. Mit
-    // Anfassern in 0…1 steigt x(s) stetig — Halbieren genuegt.
+    // The curve is (x(s), y(s)); wanted is y at the position x = t. With handles
+    // in 0…1, x(s) rises steadily — bisection is sufficient.
     const auto axis = [](double a, double b, double s) {
         const double u = 1.0 - s;
         return 3.0 * u * u * s * a + 3.0 * u * s * s * b + s * s * s;
@@ -114,7 +114,7 @@ void LevelShape::sanitize()
     const bool fade = art == FormArt::Fade;
     if (points.empty() || points.front().x > 0.0)
         points.insert(points.begin(), ShapePoint{0.0, fade ? 0.0 : 1.0});
-    // der letzte Punkt bei x = 1 — ein einzelner Punkt bei 0 zaehlt nicht als Ende
+    // the last point at x = 1 — a single point at 0 does not count as the end
     if (points.size() < 2 || points.back().x < 1.0) points.push_back(ShapePoint{1.0, 1.0});
     if (fade)
     {
@@ -212,7 +212,7 @@ Distribution distribute(std::int64_t durationMs, std::int64_t fadeInMs, std::int
     v.pieces.resize(pieces.size());
     v.out.fromMs = v.out.toMs = duration;
 
-    // Die Wuensche: jedes Teil dort, wo es ohne die anderen laege.
+    // The requests: each part where it would lie without the others.
     std::vector<Part> parts;
     parts.reserve(pieces.size() + 2);
     if (fadeInMs > 0) parts.push_back({0, fadeInMs, fadeInMs, -1.0, -1, &v.in});
@@ -221,7 +221,7 @@ Distribution distribute(std::int64_t durationMs, std::int64_t fadeInMs, std::int
         const double placement = std::clamp(pieces[i].placement, 0.0, 1.0);
         const auto center = static_cast<std::int64_t>(std::llround(placement * static_cast<double>(duration)));
         const std::int64_t extent = std::max<std::int64_t>(0, pieces[i].extentMs);
-        // ragt es ueber eine Kante, rueckt es hinein
+        // if it extends beyond an edge, it moves inside
         const std::int64_t from =
             extent >= duration ? 0 : std::clamp<std::int64_t>(center - extent / 2, 0, duration - extent);
         v.pieces[i].fromMs = v.pieces[i].toMs = from;
@@ -229,7 +229,7 @@ Distribution distribute(std::int64_t durationMs, std::int64_t fadeInMs, std::int
     }
     if (fadeOutMs > 0) parts.push_back({duration - fadeOutMs, duration, fadeOutMs, 2.0, -1, &v.out});
 
-    // Gruppen: was sich ueberdeckt, gehoert zusammen (blosses Beruehren nicht).
+    // Groups: what overlaps belongs together (mere touching does not).
     const int n = static_cast<int>(parts.size());
     std::vector<int> group(static_cast<std::size_t>(n));
     std::iota(group.begin(), group.end(), 0);
@@ -246,7 +246,7 @@ Distribution distribute(std::int64_t durationMs, std::int64_t fadeInMs, std::int
         }
     for (int i = 0; i < n; ++i) parts[static_cast<std::size_t>(i)].group = root(i);
 
-    // Je Gruppe: der Platz, den sie zusammen belegt, im Verhaeltnis der Wuensche.
+    // Per group: the space it occupies together, in the ratio of the requests.
     std::stable_sort(parts.begin(), parts.end(), [](const Part& a, const Part& b) {
         return a.group != b.group ? a.group < b.group : a.order < b.order;
     });
@@ -270,7 +270,7 @@ Distribution distribute(std::int64_t durationMs, std::int64_t fadeInMs, std::int
         for (std::size_t i = start; i < end; ++i)
         {
             soFar += parts[i].request;
-            // das letzte Teil der Gruppe schliesst buendig ab
+            // the last part of the group ends flush
             const std::int64_t next =
                 i + 1 == end ? to
                               : from + static_cast<std::int64_t>(std::llround(

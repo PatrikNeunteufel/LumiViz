@@ -84,7 +84,7 @@ public:
 
     /**
      * @brief Add a small widget to the right side of the header row
-     *        (e.g. the preview eye toggle, Phase 4 Schritt 6)
+     *        (e.g. the preview eye toggle, Phase 4 step 6)
      */
     void addHeaderWidget(QWidget* widget);
 

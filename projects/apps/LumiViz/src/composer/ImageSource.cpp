@@ -1,6 +1,6 @@
 /**
- * @file Bildquelle.cpp
- * @brief Composer: die Komposition als Bildquelle der App (Stufe C2a)
+ * @file ImageSource.cpp
+ * @brief Composer: the composition as an image source of the app (stage C2a)
  */
 
 #include "composer/ImageSource.hpp"
@@ -27,14 +27,14 @@ constexpr GLenum kMemoryFreeNvx = 0x9049;    // GPU_MEMORY_INFO_CURRENT_AVAILABL
 // GL_ATI_meminfo (AMD)
 constexpr GLenum kTextureFreeAti = 0x87FC;  // TEXTURE_FREE_MEMORY_ATI
 
-/// Freier Grafikspeicher in kB; negativ = der Treiber nennt ihn nicht.
+/// Free graphics memory in kB; negative = the driver does not state it.
 int freeMemoryKb(QOpenGLContext& context, int* totalKb)
 {
     QOpenGLFunctions* f = context.functions();
     if (context.hasExtension(QByteArrayLiteral("GL_ATI_meminfo")))
     {
-        // AMD: vier Werte, der erste ist der freie Texturspeicher in kB; eine
-        // Gesamtgroesse nennt die Erweiterung nicht
+        // AMD: four values, the first is the free texture memory in kB; the
+        // extension does not state a total size
         GLint values[4] = {-1, -1, -1, -1};
         f->glGetIntegerv(kTextureFreeAti, values);
         if (totalKb != nullptr) *totalKb = -1;
@@ -104,7 +104,7 @@ ImageSource::ImageSource(Clock clock) : m_clock(std::move(clock)) {}
 ImageSource::~ImageSource() = default;
 
 // =============================================================================
-// Steuerung
+// Control
 // =============================================================================
 
 void ImageSource::setComposition(Composition composition)
@@ -118,11 +118,11 @@ void ImageSource::setComposition(Composition composition)
     m_pending = std::move(composition);
     m_newComposition = true;
     m_replaceOnly = false;
-    ++m_requestNumber;  // erst mit dem naechsten Bild gilt wieder, was `festerRenderer` sagt
+    ++m_requestNumber;  // only from the next frame on does what `pinnedRenderer` says apply again
 }
 
 // =============================================================================
-// Ein Clip fuer Effect Chain festhalten (C3c)
+// Pinning a clip for Effect Chain (C3c)
 // =============================================================================
 
 void ImageSource::pinClip(int channel, int clip)
@@ -141,7 +141,7 @@ const MultiEffectVisualizer* ImageSource::pinnedRendererViewOnly() const
         const auto fixed = m_playback->fixed();
         renderer = m_playback->rendererOf(fixed.first, fixed.second);
     }
-    // Zwischen Aufraeumen und Anlegen (der GL-Kontext war weg) wartet er geparkt.
+    // Between cleaning up and creating (the GL context was gone) it waits parked.
     if (renderer == nullptr && m_park.adoptable) renderer = m_park.parked.get();
     return renderer;
 }
@@ -151,7 +151,7 @@ MultiEffectVisualizer* ImageSource::pinnedRenderer()
     auto* renderer = const_cast<MultiEffectVisualizer*>(pinnedRendererViewOnly());
     if (renderer == nullptr) return nullptr;
     m_park.protectedRenderer = renderer;
-    // Ein frueher herausgegebener, inzwischen geparkter Renderer ist damit frei.
+    // A renderer handed out earlier and parked in the meantime is thus free.
     if (m_park.parked != nullptr && m_park.parked.get() != renderer && !m_park.adoptable)
         m_clearParking = true;
     return renderer;
@@ -165,22 +165,22 @@ void ImageSource::renamePinnedClip(const QString& file)
 void ImageSource::releaseHold()
 {
     m_park.protectedRenderer = nullptr;
-    // Ein geparkter Renderer, den kein Clip wiederbekommt, kann jetzt gehen —
-    // geloescht wird auf dem Render-Thread (er hat den GL-Kontext).
+    // A parked renderer that no clip gets back can go now —
+    // it is deleted on the render thread (which has the GL context).
     if (m_park.parked != nullptr && !m_park.adoptable) m_clearParking = true;
 }
 
 void ImageSource::replaceComposition(Composition composition)
 {
     const bool wasRunning = m_clock.running();
-    // im Fenster der Schleife die hintere Stelle: danach laufen wieder beide
+    // within the window of the loop the later position: afterwards both run again
     const std::int64_t position = m_clock.returnMs();
-    // Wartet schon eine ganz neue Komposition, bleibt es dabei: dann ist das
-    // hier deren geaenderte Fassung, und alte Renderer gehoeren ihr nicht.
+    // If an entirely new composition is already waiting, it stays that way: then this
+    // is its changed version, and old renderers do not belong to it.
     const bool entirelyNew = m_newComposition && !m_replaceOnly;
     setComposition(std::move(composition));
     m_replaceOnly = !entirelyNew;
-    m_clock.jumpTo(position);  // geklemmt, falls die Komposition kuerzer wurde
+    m_clock.jumpTo(position);  // clamped in case the composition became shorter
     if (wasRunning && (m_clock.lengthMs() <= 0 || m_clock.positionMs() < m_clock.lengthMs())) m_clock.start();
 }
 
@@ -225,8 +225,8 @@ QStringList ImageSource::startUpText() const
                  .arg(m_measurement.longFramesTotal)
                  .arg(parts.join(QStringLiteral(", ")));
     }
-    // Nach dem Aufraeumen (App beendet, Fenster abgedockt) gibt es die
-    // Wiedergabe nicht mehr — dann gilt, was sie zuletzt wusste.
+    // After cleaning up (app quit, window undocked) the playback no longer
+    // exists — then what it last knew applies.
     if (m_playback == nullptr) return z + m_lastStartUp;
     for (const StartUp& a : m_playback->startUps())
     {
@@ -261,12 +261,12 @@ void ImageSource::initialize()
 {
     m_playback = std::make_unique<Playback>();
     m_playback->setParkingSlot(&m_park);
-    m_karaokeLayerNew = m_karaokeLayer.has_value();  // die neue Wiedergabe kennt sie noch nicht
+    m_karaokeLayerNew = m_karaokeLayer.has_value();  // the new playback does not know it yet
     m_supplied.clear();
     m_frameValid = false;
     m_lastPosition = -1;
-    // Eine vor dem Anlegen gesetzte Komposition wartet in m_wartend; eine vor
-    // einem cleanup schon uebernommene wird wieder vorgelegt.
+    // A composition set before creation waits in m_pending; one already taken
+    // over before a cleanup is presented again.
     m_newComposition = true;
     m_created = true;
 }
@@ -280,19 +280,19 @@ void ImageSource::cleanup()
 {
     if (m_playback != nullptr)
     {
-        // Der Anlauf je Clip fuer die Zusammenfassung beim Beenden der App:
-        // nur die Zeilen der Clips, ohne die Zeile der langen Bilder davor
+        // The start-up per clip for the summary when quitting the app:
+        // only the lines of the clips, without the line of the long frames before them
         m_lastStartUp = startUpText();
         if (m_measurement.longFramesTotal > 0 && !m_lastStartUp.isEmpty()) m_lastStartUp.removeFirst();
-        // Die Komposition ueberlebt das Aufraeumen — ausser es wartet schon
-        // eine neuere.
+        // The composition survives the cleanup — unless a newer one is
+        // already waiting.
         if (!m_newComposition)
         {
             m_pending = m_playback->composition();
-            m_sameAfterCreation = true;  // der festgehaltene Clip ist noch derselbe
+            m_sameAfterCreation = true;  // the pinned clip is still the same
         }
-        // entlaedt alle Renderer (braucht den GL-Kontext); einen, an dem die
-        // Oberflaeche haengt, parkt sie stattdessen in m_park
+        // unloads all renderers (needs the GL context); one to which the
+        // interface is attached is parked in m_park instead
         m_playback.reset();
     }
     m_supplied.clear();
@@ -302,11 +302,11 @@ void ImageSource::cleanup()
 
 void ImageSource::render(float deltaTime)
 {
-    mirrorState();  // fuer die Anzeige im Panel, auch wenn nichts gerechnet wird
+    mirrorState();  // for the display in the panel, even if nothing is computed
     QOpenGLContext* context = QOpenGLContext::currentContext();
     if (!m_created || m_playback == nullptr || context == nullptr || m_size.isEmpty()) return;
 
-    // Ein freigegebener, geparkter Renderer geht hier — mit dem GL-Kontext.
+    // A released, parked renderer goes here — with the GL context.
     if (m_clearParking)
     {
         if (m_park.parked != nullptr && m_park.parked.get() != m_park.protectedRenderer &&
@@ -315,25 +315,25 @@ void ImageSource::render(float deltaTime)
         m_clearParking = false;
     }
 
-    // Die Karaoke-Ebene der App (S101) geht an die Wiedergabe weiter.
+    // The karaoke layer of the app (S101) is passed on to the playback.
     if (m_karaokeLayerNew && m_karaokeLayer.has_value())
     {
         m_playback->setKaraokeLayer(*m_karaokeLayer);
         m_karaokeLayerNew = false;
     }
 
-    const int requestNumber = m_requestNumber.load();  // was dieses Bild verarbeitet
+    const int requestNumber = m_requestNumber.load();  // what this frame processes
     bool fresh = false;
     if (m_newComposition)
     {
         if (m_replaceOnly)
         {
-            // Eine bearbeitete Fassung behaelt die Renderer ihrer Clips (C3c):
-            // das Visual laeuft weiter, statt von vorn zu beginnen. Das
-            // Festhalten folgt dabei seinem Renderer an den neuen Platz —
-            // und mit ihm der Wunsch, wenn die GUI inzwischen nichts anderes
-            // verlangt hat (sie nennt denselben Clip sonst gleich selbst
-            // unter seiner neuen Nummer).
+            // An edited version keeps the renderers of its clips (C3c):
+            // the visual continues instead of starting from the beginning. The
+            // pinning follows its renderer to the new slot —
+            // and with it the request, if the GUI has not requested anything else
+            // in the meantime (otherwise it will shortly name the same clip itself
+            // under its new number).
             const std::pair<int, int> previous = m_playback->fixed();
             m_playback->replaceComposition(std::move(m_pending));
             if (std::pair<int, int>{m_pinnedChannel, m_pinnedClip} == previous)
@@ -345,8 +345,8 @@ void ImageSource::render(float deltaTime)
         }
         else
         {
-            // Dieselbe Komposition nach dem Verlust des GL-Kontexts: der
-            // festgehaltene Clip bekommt seinen geparkten Renderer wieder.
+            // The same composition after the loss of the GL context: the
+            // pinned clip gets its parked renderer back.
             const bool sameComposition = m_sameAfterCreation;
             const bool adoptable = m_park.adoptable;
             m_playback->setComposition(std::move(m_pending));
@@ -363,22 +363,22 @@ void ImageSource::render(float deltaTime)
         m_supplied.clear();
         fresh = true;
     }
-    // Der Wunsch der GUI: einen (anderen) Clip festhalten
+    // The request of the GUI: pin a (different) clip
     if (m_playback->fixed() != std::pair<int, int>{m_pinnedChannel, m_pinnedClip})
         m_playback->setPinned(m_pinnedChannel, m_pinnedClip, true);
-    // Ein neuer Wunsch rechnet einmal — auch bei stehender Uhr —, damit der
-    // festgehaltene Clip seinen Renderer bekommt.
+    // A new request computes once — even with the clock stopped —, so that the
+    // pinned clip gets its renderer.
     if (requestNumber != m_appliedNumber.load()) fresh = true;
-    // Haengt Effect Chain an einem Clip, wird auch bei stehender Uhr jedes
-    // Bild gerechnet (mit Zeitschritt null): eine Aenderung an seiner Kette
-    // soll sofort zu sehen sein, nicht erst nach Play.
+    // If Effect Chain is attached to a clip, every frame is computed even with
+    // the clock stopped (with time step zero): a change to its chain
+    // should be visible immediately, not only after Play.
     if (m_park.protectedRenderer != nullptr) fresh = true;
 
     const bool running = m_clock.running();
     const std::int64_t position = m_clock.positionMs();
-    // Steht die Uhr, stehen die Clips — die Karaoke-Ebene aber laeuft weiter
-    // (Befund Patrik S94): solange sie an ist (und ein Bild danach, damit sie
-    // auch wieder verschwindet), wird neu gemischt, ohne die Clips zu rechnen.
+    // If the clock is stopped, the clips are stopped — but the karaoke layer continues
+    // (finding by Patrik, S94): as long as it is on (and one frame afterwards, so that it
+    // also disappears again), mixing is redone without computing the clips.
     const bool karaoke = MultiEffectVisualizer::karaokeEbene();
     const bool clipsStopped = !running && !fresh && m_frameValid && position == m_lastPosition &&
                              m_size == m_lastSize;
@@ -395,9 +395,9 @@ void ImageSource::render(float deltaTime)
         }
         QElapsedTimer clock;
         clock.start();
-        // Steht die Uhr, laeuft auch die Zeit der Visuals nicht weiter.
-        // Ueberlappung in der Schleife (S99): im Fenster die zweite Stelle, und
-        // wie lange es bis zum Umschlag dauert (zum Vorwaermen der ersten Clips)
+        // If the clock is stopped, the time of the visuals does not advance either.
+        // Overlap in the loop (S99): within the window the second position, and
+        // how long it takes until the wrap (for warming up the first clips)
         Playback::LoopPlacement loop;
         loop.secondMs = m_clock.secondPositionMs();
         if (running && m_clock.loop() && m_clock.lengthMs() > 0)
@@ -410,8 +410,8 @@ void ImageSource::render(float deltaTime)
         ++m_computed;
         supplyNew();
 
-        // Der festgehaltene Clip (C3c): hat er einen anderen Renderer als im
-        // Bild davor, merkt es die GUI am Zaehler; der Wunsch ist verarbeitet.
+        // The pinned clip (C3c): if it has a different renderer than in the
+        // frame before, the GUI notices it by the counter; the request has been processed.
         {
             const auto fixed = m_playback->fixed();
             MultiEffectVisualizer* const now = m_playback->rendererOf(fixed.first, fixed.second);
@@ -423,7 +423,7 @@ void ImageSource::render(float deltaTime)
             m_appliedNumber.store(requestNumber);
         }
 
-        // --- Messung (C2a)
+        // --- Measurement (C2a)
         if (m_measurement.images == 0)
         {
             m_measurement.firstFrameMs = ms;
@@ -482,7 +482,7 @@ void ImageSource::render(float deltaTime)
 }
 
 // =============================================================================
-// Audiodaten
+// Audio data
 // =============================================================================
 
 void ImageSource::updateSpectrum(const float* spectrum, int count)

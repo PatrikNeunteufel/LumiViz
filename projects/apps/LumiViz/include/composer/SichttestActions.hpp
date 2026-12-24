@@ -1,17 +1,17 @@
 /**
- * @file SichttestAktionen.hpp
- * @brief Composer: die Aktionen, die der Tester `Sichttest.exe` im Composer
- *        ausloest (docs/ui/Composer_Konzept.md §12.2 Naht N21)
+ * @file SichttestActions.hpp
+ * @brief Composer: the actions the tester `Sichttest.exe` triggers in the
+ *        Composer (docs/ui/Composer_Konzept.md §12.2 seam N21)
  *
- * Die Sichttest-Listen beginnen jeden Abschnitt mit „Vorbereiten": Load...
- * einer Vorlage, Composer on, Edit, Fit. Diese Handgriffe gibt es hier als
- * Aktionen — jede eine Funktion, die sich auch ohne Tester rufen laesst (so
- * prueft sie `test_ComposerSichttestStart.cpp`).
+ * The Sichttest lists begin each section with "Prepare": Load... of a template,
+ * Composer on, Edit, Fit. These manual steps exist here as actions — each one a
+ * function that can also be called without the tester (this is how
+ * `test_ComposerSichttestStart.cpp` checks them).
  *
- * Threads: GUI-Thread. Keine Aktion oeffnet einen Dialog.
+ * Threads: GUI thread. No action opens a dialog.
  *
- * Rueckbau (Konzept §12): Teil von `include/composer` / `src/composer`; der
- * Aufruf im Hauptfenster ist Naht N21.
+ * Removal (concept §12): part of `include/composer` / `src/composer`; the call
+ * in the main window is seam N21.
  */
 #pragma once
 
@@ -30,53 +30,52 @@ class ComposerPanel;
 namespace sichttestaction
 {
 
-/// `komposition_laden datei=<pfad>` — eine `.lvcomp` ohne Dialog laden; eine
-/// relative Datei gilt ab `root`. Danach ist der Composer aus, die Stelle
-/// steht am Anfang, nichts laeuft (Entscheid Patrik L1: a) — ausser die
-/// Einstellung `Sitzung::sichttestSpieltNachLaden` ist an: dann Composer on
-/// und Abspielen. Ungespeichertes geht ohne Rueckfrage verloren (der Tester
-/// fragt vorher, Schalter `FragtNach`). Bemerkungen des Ladens (ein fehlendes
-/// Preset) kommen als Text der Antwort.
+/// `komposition_laden file=<filePath>` — load a `.lvcomp` without a dialog; a
+/// relative file is taken from `root`. Afterwards the Composer is off, the
+/// position is at the start, nothing is running (decision Patrik L1: a) — unless
+/// the setting `Session::sichttestPlaysAfterLoad` is on: then Composer on and
+/// play. Unsaved changes are lost without confirmation (the tester asks
+/// beforehand, switch `AsksFirst`). Remarks from loading (a missing preset) come
+/// as the text of the reply.
 [[nodiscard]] lumi::sichttest::Result loadCompositionAction(VisualizerWidget& window,
                                                          const QString& root,
                                                          const QJsonObject& arguments);
-/// `composer an|aus` — der Schalter Composer on. Ohne geladene Komposition
-/// laesst er sich nicht einschalten.
+/// `composer an|aus` — the switch Composer on. Without a loaded composition it
+/// cannot be switched on.
 [[nodiscard]] lumi::sichttest::Result composer(VisualizerWidget& window,
                                                  const QJsonObject& arguments);
-/// `edit an|aus` — der Schalter Edit des Panels Composer.
+/// `edit an|aus` — the Edit switch of the Composer panel.
 [[nodiscard]] lumi::sichttest::Result edit(VisualizerWidget& window, const QJsonObject& arguments);
-/// `fit` — wie der Knopf Fit: die ganze Laenge auf der Breite, die Zeilen in Normalhoehe.
+/// `fit` — like the Fit button: the whole length across the width, the rows at normal height.
 [[nodiscard]] lumi::sichttest::Result fit(VisualizerWidget& window);
 
-/// `komposition_schliessen` — Composer aus und die Komposition aus dem Panel,
-/// ohne Rueckfrage (Schalter `FragtNach` und `NurErstlauf`). Ist nichts
-/// geladen, ist das erledigt.
+/// `komposition_schliessen` — Composer off and the composition out of the panel,
+/// without confirmation (switches `AsksFirst` and `FirstRunOnly`). If nothing is
+/// loaded, that is already done.
 [[nodiscard]] lumi::sichttest::Result closeCompositionAction(VisualizerWidget& window);
-/// `abspielmarke zeit=<m:ss>` — an eine Stelle springen (auf die Laenge
-/// begrenzt); ob die Komposition laeuft, bleibt.
+/// `playheadAction time=<m:ss>` — jump to a position (clamped to the length);
+/// whether the composition is running stays unchanged.
 [[nodiscard]] lumi::sichttest::Result playheadAction(VisualizerWidget& window,
                                                      const QJsonObject& arguments);
-/// `wiedergabe start|pause|stopp` — der Transport des Composers. `start`
-/// schaltet den Composer ein, wenn er aus ist; `stopp` haelt an und springt
-/// an den Anfang.
+/// `playback start|pause|stop` — the transport of the Composer. `start`
+/// switches the Composer on if it is off; `stop` stops and jumps to the start.
 [[nodiscard]] lumi::sichttest::Result playback(VisualizerWidget& window,
                                                    const QJsonObject& arguments);
-/// `schleife an|aus` — Loop des Composers (bleibt ueber den Neustart).
+/// `loop an|aus` — loop of the Composer (persists across a restart).
 [[nodiscard]] lumi::sichttest::Result loop(VisualizerWidget& window,
                                                  const QJsonObject& arguments);
-/// `sync_kette an|aus` — Sync on Effect Chain (bleibt ueber den Neustart).
+/// `sync_kette an|aus` — Sync on Effect Chain (persists across a restart).
 [[nodiscard]] lumi::sichttest::Result syncChain(VisualizerWidget& window,
                                                   const QJsonObject& arguments);
 
-/// Das Panel Composer zu diesem Fenster — im selben Fenster oder abgedockt.
-/// nullptr = es gibt keines.
+/// The Composer panel for this window — in the same window or floating.
+/// nullptr = there is none.
 [[nodiscard]] ComposerPanel* panelFor(VisualizerWidget& window);
 
-}  // namespace sichttestaktion
+}  // namespace sichttestaction
 
-/// Die Aktionen des Composers bei der Sichttest-Steuerung anmelden. Vor
-/// `Anbindung::verbinde()` rufen.
+/// Register the actions of the Composer with the Sichttest control. Call before
+/// `Connector::connect()`.
 void registerSichttestActions(lumi::sichttest::Connector& connector, VisualizerWidget& window);
 
 }  // namespace lumi::composer

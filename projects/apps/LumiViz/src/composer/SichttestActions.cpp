@@ -1,6 +1,6 @@
 /**
- * @file SichttestAktionen.cpp
- * @brief Composer: die Aktionen der Sichttest-Steuerung (Konzept §12.2 Naht N21)
+ * @file SichttestActions.cpp
+ * @brief Composer: the actions of the Sichttest control (concept §12.2 seam N21)
  */
 
 #include "composer/SichttestActions.hpp"
@@ -32,7 +32,7 @@ ComposerPanel* panelFor(VisualizerWidget& host)
     if (QWidget* top = host.window()) panel = top->findChild<ComposerPanel*>();
     if (panel == nullptr)
     {
-        // abgedockt ist das Panel sein eigenes Fenster
+        // when floating, the panel is its own window
         const QWidgetList all = QApplication::topLevelWidgets();
         for (QWidget* w : all)
         {
@@ -41,7 +41,7 @@ ComposerPanel* panelFor(VisualizerWidget& host)
             if (panel != nullptr) break;
         }
     }
-    // ein Panel, das noch nie gezeigt wurde, kennt sein Fenster noch nicht
+    // a panel that has never been shown does not know its window yet
     if (panel != nullptr) panel->setVisualizerWindow(&host);
     return panel;
 }
@@ -56,13 +56,13 @@ Result loadCompositionAction(VisualizerWidget& host, const QString& root, const 
         return invalid(QStringLiteral("File not found: %1 (relative paths start at %2)")
                              .arg(QDir::toNativeSeparators(spec), QDir::toNativeSeparators(root)));
 
-    (void)panelFor(host);  // das Panel folgt der Sitzung, auch wenn es noch nie gezeigt wurde
+    (void)panelFor(host);  // the panel follows the session even if it has never been shown
     Session& session = Session::forWidget(host);
     QStringList report;
     if (!session.load(file, &report))
         return errorText(QStringLiteral("Could not load the composition: %1")
                           .arg(QDir::toNativeSeparators(file)));
-    if (Session::sichttestPlaysAfterLoad()) session.play();  // schaltet den Composer ein
+    if (Session::sichttestPlaysAfterLoad()) session.play();  // switches the Composer on
     return ok(report.isEmpty()
                   ? QString()
                   : QStringLiteral("Loaded with remarks: %1").arg(report.join(QStringLiteral(" | "))));
@@ -161,7 +161,7 @@ Result syncChain(VisualizerWidget& host, const QJsonObject& arguments)
     return ok();
 }
 
-}  // namespace sichttestaktion
+}  // namespace sichttestaction
 
 void registerSichttestActions(lumi::sichttest::Connector& connector, VisualizerWidget& host)
 {
@@ -199,7 +199,7 @@ void registerSichttestActions(lumi::sichttest::Connector& connector, VisualizerW
                          return target != nullptr ? sichttestaction::fit(*target) : withoutWindow();
                      });
 
-    // --- die weiteren Schalter und der Transport (S105)
+    // --- the other switches and the transport (S105)
     using WithSession = Result (*)(VisualizerWidget&, const QJsonObject&);
     const auto notify = [&connector, target, withoutWindow](const char* name, const char* description,
                                                         const char* parameter, WithSession action) {

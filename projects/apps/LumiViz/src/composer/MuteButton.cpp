@@ -1,6 +1,6 @@
 /**
- * @file MuteKnopf.cpp
- * @brief Composer: der Mute-Knopf und der Dialog der Mute-Profile (S101)
+ * @file MuteButton.cpp
+ * @brief Composer: the mute button and the dialog of the mute profiles (S101)
  */
 
 #include "composer/MuteButton.hpp"
@@ -28,7 +28,7 @@ namespace lumi::composer
 {
 
 // =============================================================================
-// Der Knopf
+// The button
 // =============================================================================
 
 MuteButton::MuteButton(ServiceContainer& services, QWidget* parent)
@@ -36,7 +36,7 @@ MuteButton::MuteButton(ServiceContainer& services, QWidget* parent)
 {
     setObjectName(QStringLiteral("muteKnopf"));
     setCheckable(true);
-    // gedrueckt = abgesenkt: deutlich zu sehen, auch aus dem Augenwinkel
+    // pressed = lowered: clearly visible, even out of the corner of the eye
     setStyleSheet(QStringLiteral("QPushButton:checked { background-color: #b0461f; color: white; }"));
     MuteSwitch& switchControl = MuteSwitch::instance();
     connect(this, &QPushButton::clicked, this, [this](bool muted) { toggleMute(muted); });
@@ -113,12 +113,12 @@ void MuteButton::contextMenuEvent(QContextMenuEvent* event)
 }
 
 // =============================================================================
-// Der Dialog der Profile
+// The dialog of the profiles
 // =============================================================================
 
 namespace
 {
-/// Eintrag der Formen-Liste fuer eine Form, die kein Preset ist.
+/// Entry of the shape list for a shape that is not a preset.
 const QString kOwnShape = QStringLiteral("<custom>");
 }  // namespace
 
@@ -242,7 +242,7 @@ void MuteProfileDialog::loadSelected()
 
 void MuteProfileDialog::showShape(QComboBox* choice, const LevelShape& form)
 {
-    // ein frueherer Eintrag „(custom)" geht
+    // an earlier "(custom)" entry goes away
     if (const int old = choice->findData(kOwnShape); old >= 0) choice->removeItem(old);
     for (int i = 0; i < choice->count(); ++i)
     {
@@ -254,7 +254,7 @@ void MuteProfileDialog::showShape(QComboBox* choice, const LevelShape& form)
             return;
         }
     }
-    // keine der Listen-Formen: sie bleibt erhalten und heisst „(custom)"
+    // none of the shapes in the list: it is kept and is called "(custom)"
     choice->addItem(tr("(custom)"), kOwnShape);
     choice->setCurrentIndex(choice->count() - 1);
 }

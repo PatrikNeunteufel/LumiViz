@@ -1,6 +1,6 @@
 /**
- * @file Achse.cpp
- * @brief Die gemeinsame Basis der Achsen mit Lineal, Zeilen und Abspielmarke (S109)
+ * @file Axis.cpp
+ * @brief The shared base of the axes with ruler, rows and playhead (S109)
  */
 
 #include "UI/widgets/Axis.hpp"
@@ -27,7 +27,7 @@ namespace lumi::ui
 {
 
 // =============================================================================
-// Achse
+// Axis
 // =============================================================================
 
 Axis::Axis(int headerRows, double finestPerPixel, QWidget* parent)
@@ -63,9 +63,9 @@ void Axis::followMarker()
 
 int Axis::scrollForMarker(FollowPlayhead art, int inContent, int width, int currentScroll)
 {
-    // die Marke in der Mitte — am Anfang und am Ende laeuft sie selbst (der Aufrufer klemmt)
+    // the marker in the middle — at the start and at the end it moves itself (the caller clamps)
     if (art == FollowPlayhead::Continuous) return inContent - width / 2;
-    // seitenweise: erst wenn die Marke den Ausschnitt verlaesst, dann steht sie links
+    // page-wise: only when the marker leaves the visible section, then it is at the left
     const int inWindow = inContent - currentScroll;
     if (art == FollowPlayhead::PageWise && (inWindow < 0 || inWindow >= width)) return inContent;
     return currentScroll;
@@ -74,8 +74,8 @@ int Axis::scrollForMarker(FollowPlayhead art, int inContent, int width, int curr
 void Axis::beginNew()
 {
     m_position = 0;
-    m_rollY = 0;  // ein anderer Inhalt beginnt oben —
-    m_rollX = 0;  // und mit der ganzen Laenge auf der Breite (Entscheid Patrik ZO9: a)
+    m_rollY = 0;  // different content starts at the top —
+    m_rollX = 0;  // and with the whole length across the width (Patrik's decision ZO9: a)
     m_unitsPerPixel = 0.0;
 }
 
@@ -90,7 +90,7 @@ int Axis::xOf(std::int64_t position) const
     if (showsWholeTime())
         return headerWidth() + static_cast<int>(static_cast<double>(position) / static_cast<double>(m_length) *
                                                   timeWidth() + 0.5);
-    // hineingezoomt (S102): der feste Massstab, um `rollX` nach links versetzt
+    // zoomed in (S102): the fixed scale, shifted left by `rollX`
     return headerWidth() + static_cast<int>(std::floor(static_cast<double>(position) / unitsPerPixel() + 0.5)) -
            m_rollX;
 }
@@ -140,14 +140,14 @@ void Axis::zoomTime(double factor, int fixedX)
     if (!isLoaded() || m_length <= 0 || factor <= 0.0) return;
     const double whole = unitsPerPixelWhole();
     const double old = unitsPerPixel();
-    // der Festpunkt: die Zeit unter `xFest` — ueber der Spalte der Namen die
-    // an deren rechter Kante
+    // the fixed point: the time under `fixedX` — over the column of names the
+    // one at its right edge
     const int x = std::max(fixedX, headerWidth());
     const double time = static_cast<double>(x - headerWidth() + m_rollX) * old;
     const double fresh = std::max(m_finestPerPixel, old / factor);
     if (fresh >= whole * 0.999)
     {
-        // weiter heraus als die ganze Laenge geht es nicht
+        // it cannot zoom out further than the whole length
         m_unitsPerPixel = 0.0;
         m_rollX = 0;
     }
@@ -180,11 +180,11 @@ void Axis::fillZoomMenu(QMenu& menu)
 {
     QMenu* zoom = menu.addMenu(tr("Zoom"));
     QAction* fit = zoom->addAction(tr("Fit"), this, [this] { resetZoom(); });
-    fit->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_0));  // nur als Anzeige — das Kuerzel fuehrt das Panel
+    fit->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_0));  // display only — the shortcut is handled by the panel
     fit->setShortcutVisibleInContextMenu(true);
     fit->setEnabled(zoomChanged());
     zoom->addSeparator();
-    // die Gesten zum Nachlesen (Entscheid Patrik ZO8: a) — grau, nichts zum Anklicken
+    // the gestures to look up (Patrik's decision ZO8: a) — gray, nothing to click
     for (const QString& gesture : zoomGestures()) zoom->addAction(gesture)->setEnabled(false);
 }
 
@@ -209,7 +209,7 @@ QSize Axis::sizeHint() const
 
 QSize Axis::minimumSizeHint() const
 {
-    // das Lineal und zwei Zeilen: was nicht hineinpasst, rollt (S102)
+    // the ruler and two rows: what does not fit scrolls (S102)
     return {headerWidth() + 160, kRulerHeight + 2 * kRowHeight};
 }
 
@@ -230,19 +230,19 @@ int Axis::rowAt(int y) const
 
 bool Axis::nameFits(int high) const
 {
-    return high >= fontMetrics().ascent();  // die Unterlaengen duerfen ueberstehen
+    return high >= fontMetrics().ascent();  // the descenders may protrude
 }
 
 void Axis::setRowPercent(int percent, int fixedY)
 {
     percent = std::clamp(percent, kHeightMin, kHeightMax);
     if (percent == m_rowPercent) return;
-    // der Festpunkt: welche Zeile unter `yFest` liegt, und wie weit in ihr
+    // the fixed point: which row lies under `fixedY`, and how far into it
     const int y = std::max(fixedY, kRulerHeight);
     const int row = rowAt(y);
     const double share = static_cast<double>(y - rowTop(row)) / rowHeight(row);
     m_rowPercent = percent;
-    m_rollY = 0;  // `zeileOben` zaehlt jetzt vom Anfang des Inhalts
+    m_rollY = 0;  // `rowTop` now counts from the start of the content
     m_rollY = std::clamp(rowTop(row) + static_cast<int>(share * rowHeight(row) + 0.5) - y, 0,
                          rollYMax());
     updateGeometry();
@@ -268,8 +268,8 @@ void Axis::setRollY(int y)
 void Axis::adjustScrolling()
 {
     m_rollY = std::clamp(m_rollY, 0, rollYMax());
-    // passt die ganze Laenge beim festen Massstab wieder auf die Breite (das
-    // Fenster ist breiter, der Inhalt kuerzer geworden), ist sie „ganz"
+    // if the whole length fits the width again at the fixed scale (the window
+    // has become wider, the content shorter), it is "whole"
     if (m_unitsPerPixel > 0.0 && m_unitsPerPixel >= unitsPerPixelWhole() * 0.999) m_unitsPerPixel = 0.0;
     m_rollX = std::clamp(m_rollX, 0, rollXMax());
     Q_EMIT scrollingChanged();
@@ -283,10 +283,10 @@ void Axis::resizeEvent(QResizeEvent* event)
 
 void Axis::detachAltFromMenu(const QWheelEvent& event)
 {
-    // Alt allein losgelassen schaltet unter Windows die Menueleiste auf
-    // die Tastatur. Qt laesst das, sobald sich zwischen Druck und
-    // Loslassen die Maus bewegt hat — das Rad zaehlt dabei nicht. Eine
-    // Mausbewegung an ein Objekt ohne Wirkung holt es nach.
+    // Releasing Alt on its own switches the menu bar to the keyboard on Windows.
+    // Qt refrains from this as soon as the mouse has moved between press and
+    // release — the wheel does not count for that. A mouse move sent to an
+    // object without effect makes up for it.
     QObject nobody;
     QMouseEvent motion(QEvent::MouseMove, event.position(), event.globalPosition(), Qt::NoButton, event.buttons(),
                          event.modifiers());
@@ -295,13 +295,13 @@ void Axis::detachAltFromMenu(const QWheelEvent& event)
 
 void Axis::wheelEvent(QWheelEvent* event)
 {
-    // Entscheid Patrik ZO1: a (S102) — ohne Taste senkrecht rollen, Shift+Rad
-    // waagrecht, Ctrl+Rad die Zeit zoomen, Alt+Rad die Zeilenhoehe,
-    // Ctrl+Alt+Rad beides.
+    // Patrik's decision ZO1: a (S102) — without a key scroll vertically, Shift+wheel
+    // horizontally, Ctrl+wheel zooms the time, Alt+wheel the row height,
+    // Ctrl+Alt+wheel both.
     const QPoint degree = event->angleDelta();
     const Qt::KeyboardModifiers keys =
         event->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier | Qt::AltModifier);
-    // mit einer Taste kann das System das Rad als waagrecht melden: es zaehlt die Achse, die sich bewegt
+    // with a key held, the system may report the wheel as horizontal: the axis that moves counts
     const int rad = degree.y() != 0 ? degree.y() : degree.x();
 
     const bool time = keys == Qt::ControlModifier || keys == (Qt::ControlModifier | Qt::AltModifier);
@@ -316,7 +316,7 @@ void Axis::wheelEvent(QWheelEvent* event)
         if (time) zoomTime(std::pow(kZoomStep, rad / 120.0), static_cast<int>(event->position().x()));
         if (height)
         {
-            // die Hoehe geht in ganzen Schritten: ein feines Rad sammelt, bis es eine Raste ist
+            // the height moves in whole steps: a fine wheel accumulates until it makes one notch
             m_radRest += rad;
             const int notches = m_radRest / 120;
             m_radRest -= notches * 120;
@@ -325,10 +325,10 @@ void Axis::wheelEvent(QWheelEvent* event)
                                  static_cast<int>(event->position().y()));
             detachAltFromMenu(*event);
         }
-        event->accept();  // auch am Anschlag: das Rad soll dann nichts anderes rollen
+        event->accept();  // also at the limit: the wheel must not scroll anything else then
         return;
     }
-    // 60 Pixel je Raste — etwa so weit wie die rollende Flaeche, in der die Achse bis S101 lag
+    // 60 pixels per notch — about as far as the scroll area the axis was in until S101
     const bool transverse = keys == Qt::ShiftModifier ||
                       (keys == Qt::NoModifier && std::abs(degree.x()) > std::abs(degree.y()));
     if (transverse)
@@ -359,7 +359,7 @@ void Axis::beginPanning(QPoint place)
 
 void Axis::panTo(QPoint place)
 {
-    // der Inhalt folgt der Maus: nach rechts gezogen rollt er zurueck
+    // the content follows the mouse: dragged to the right it scrolls back
     setRollX(m_panScroll.x() - (place.x() - m_panStart.x()));
     setRollY(m_panScroll.y() - (place.y() - m_panStart.y()));
 }
@@ -386,7 +386,7 @@ void Axis::drawRulerTicks(QPainter& p, std::int64_t step, int bottom,
     const QColor text = palette().color(QPalette::Text);
     QColor line = text;
     line.setAlpha(50);
-    // die Striche nur im sichtbaren Stueck Zeit: hineingezoomt waeren es sonst Tausende
+    // the ticks only in the visible stretch of time: zoomed in there would otherwise be thousands
     const std::int64_t from = positionOf(headerWidth()) / step * step;
     const std::int64_t to = std::min(m_length, positionOf(width()) + step);
     QFont tiny = font();
@@ -399,7 +399,7 @@ void Axis::drawRulerTicks(QPainter& p, std::int64_t step, int bottom,
         p.drawLine(x, kRulerHeight - 6, x, bottom);
         p.setPen(text);
         const QString marker = label(position);
-        // am rechten Rand steht die Beschriftung links vom Strich, sonst waere sie abgeschnitten
+        // at the right edge the label is to the left of the tick, otherwise it would be cut off
         if (x + 6 + p.fontMetrics().horizontalAdvance(marker) > width())
             p.drawText(QRect(x - 83, 0, 80, kRulerHeight - 4), Qt::AlignRight | Qt::AlignVCenter, marker);
         else
@@ -409,7 +409,7 @@ void Axis::drawRulerTicks(QPainter& p, std::int64_t step, int bottom,
 }
 
 // =============================================================================
-// AchsenRahmen
+// AxisFrame
 // =============================================================================
 
 AxisFrame::AxisFrame(Axis* axis, QWidget* parent) : QWidget(parent), m_axis(axis)
@@ -429,7 +429,7 @@ AxisFrame::AxisFrame(Axis* axis, QWidget* parent) : QWidget(parent), m_axis(axis
     connect(axis, &Axis::scrollingChanged, this, &AxisFrame::syncScrollBars);
     connect(m_vertical, &QScrollBar::valueChanged, axis, &Axis::setRollY);
     connect(m_horizontal, &QScrollBar::valueChanged, axis, &Axis::setRollX);
-    // ein gezogener Balken haelt das Mitlaufen an — sonst zoege die Abspielmarke ihn zurueck
+    // a dragged bar pauses the following — otherwise the playhead would pull it back
     for (QScrollBar* beam : {m_vertical, m_horizontal})
     {
         connect(beam, &QScrollBar::sliderPressed, axis, [axis] { axis->holdFollowPlayhead(true); });
@@ -444,21 +444,21 @@ void AxisFrame::syncScrollBars()
     {
         const QSignalBlocker rest(m_vertical);
         m_vertical->setRange(0, max);
-        // eine Seite: was unter dem Lineal zu sehen ist
+        // one page: what is visible below the ruler
         m_vertical->setPageStep(std::max(1, m_axis->height() - Axis::kRulerHeight));
         m_vertical->setValue(m_axis->rollY());
     }
-    m_vertical->setVisible(max > 0);  // nur, wenn nicht alle Zeilen ins Fenster passen
+    m_vertical->setVisible(max > 0);  // only if not all rows fit into the window
 
     const int maxX = m_axis->rollXMax();
     {
         const QSignalBlocker rest(m_horizontal);
         m_horizontal->setRange(0, maxX);
-        // eine Seite: die Zeit, die rechts der Namensspalte zu sehen ist
+        // one page: the time visible to the right of the name column
         m_horizontal->setPageStep(std::max(1, m_axis->width() - m_axis->headerWidth()));
         m_horizontal->setValue(m_axis->rollX());
     }
-    m_horizontal->setVisible(maxX > 0);  // nur, wenn in die Zeit hineingezoomt ist
+    m_horizontal->setVisible(maxX > 0);  // only if the time is zoomed in
 }
 
 }  // namespace lumi::ui

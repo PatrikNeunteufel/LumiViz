@@ -1,7 +1,7 @@
 /**
  ****************************************************************************************
- * @file   PaketDialoge.cpp
- * @brief  Publish, Stufe P-A: die Dialoge Publish und Import package
+ * @file   PackageDialogs.cpp
+ * @brief  Publish, stage P-A: the dialogs Publish and Import package
  *         (docs/core-services/Publish_Konzept.md §4b–§4d)
  ****************************************************************************************
  */
@@ -56,10 +56,10 @@ namespace lp = lumi::loop;
 namespace
 {
 
-const char* const kLastPublishFolder = "data/lastPublishDir";  // ein Pfad: geht nie in einen Export
+const char* const kLastPublishFolder = "data/lastPublishDir";  // a path: never goes into an export
 const char* const kLastImportFolder = "data/lastPackageDir";
 const char* const kLastSourceFolder = "data/lastPublishSourceDir";
-const char* const kIncludeFrozen = "data/publishFrozen";  // der Haken Include frozen clips (FP2 a)
+const char* const kIncludeFrozen = "data/publishFrozen";  // the checkbox Include frozen clips (FP2 a)
 
 QString startFolder(QSettings& settings, const char* key)
 {
@@ -74,7 +74,7 @@ QString capitalized(const QString& word)
     return word.isEmpty() ? word : word.left(1).toUpper() + word.mid(1);
 }
 
-/// „1 file", „2 files" — `tr()` mit `%n` setzt ohne Uebersetzung keine Mehrzahl ein.
+/// "1 file", "2 files" — `tr()` with `%n` does not insert a plural without a translation.
 QString countWord(int number, const QString& one, const QString& more)
 {
     return QStringLiteral("%1 %2").arg(number).arg(number == 1 ? one : more);
@@ -104,7 +104,7 @@ QString extensionOf(pk::Art art, const QString& file)
 
 QColor hintColor(const QWidget* w)
 {
-    return lp::SignalPath::deviationColor(w->palette());  // das Bernstein der Hinweise, wie im Drum-Editor (K11 a)
+    return lp::SignalPath::deviationColor(w->palette());  // the amber of the hints, as in the drum editor (K11 a)
 }
 
 QColor gray(const QWidget* w)
@@ -112,7 +112,7 @@ QColor gray(const QWidget* w)
     return w->palette().color(QPalette::Disabled, QPalette::Text);
 }
 
-/// Ein kleines Bild einer Zeichnung: ihre Konturen, auf `kante` Pixel eingepasst.
+/// A small image of a drawing: its contours, fitted to `edge` pixels.
 QPixmap shapeImage(const lumi::shape::Drawing& drawing, int edge, const QColor& color)
 {
     QPixmap image(edge, edge);
@@ -132,7 +132,7 @@ QPixmap shapeImage(const lumi::shape::Drawing& drawing, int edge, const QColor& 
     return image;
 }
 
-/// Wie viele Dinge beim Empfaenger eine eigene Datei nennen — fuer „used by".
+/// How many things at the receiver refer to an own file — for "used by".
 int userCount(pk::Art art, const QString& name)
 {
     const QString soundRef = QStringLiteral("user:") + name;
@@ -157,8 +157,8 @@ int userCount(pk::Art art, const QString& name)
             }
             return number;
         }
-        case pk::Art::Chord:  // ein Akkord setzt nur Noten — niemand nennt ihn (S-T1 a)
-        case pk::Art::Pattern:  // Muster, Clips und Spuren werden eingesetzt, nicht genannt (Stufe 33)
+        case pk::Art::Chord:  // a chord only inserts notes — nobody refers to it (S-T1 a)
+        case pk::Art::Pattern:  // patterns, clips and lanes are inserted, not referred to (stage 33)
         case pk::Art::Clip:
         case pk::Art::Lane:
         case pk::Art::Loop: break;
@@ -189,7 +189,7 @@ FreezeAudio freezeAudioOf(IAudioEngine* engine)
 {
     FreezeAudio tone;
     tone.rate = engine != nullptr && engine->getSampleRate() > 0 ? engine->getSampleRate() : 44100;
-    // dekodiert wird ueber die Engine (TV3 a); ohne Engine bleiben Samples still
+    // decoding goes via the engine (TV3 a); without an engine samples stay silent
     tone.decoder = [engine](const QString& file, int rate, double maxSeconds) {
         return engine != nullptr ? engine->decodeStereo(file, rate, maxSeconds) : std::vector<float>{};
     };
@@ -207,7 +207,7 @@ PublishDialog::PublishDialog(pk::FoundItem foundItem, QWidget* parent, QSettings
     setWindowTitle(tr("Publish %1").arg(packageKindWord(m_foundItem.art)));
     auto* outer = new QVBoxLayout(this);
 
-    // eingefrorene Clips eines Loops (Stufe 30i, FP1 a): der gespeicherte Stand, der jetzige Abdruck
+    // frozen clips of a loop (stage 30i, FP1 a): the saved state, the current fingerprint
     if (m_foundItem.art == pk::Art::Loop && m_audio.rate > 0)
     {
         lp::Loop loop;
@@ -240,14 +240,14 @@ PublishDialog::PublishDialog(pk::FoundItem foundItem, QWidget* parent, QSettings
     m_tree->setRootIsDecorated(true);
     m_tree->header()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
     m_tree->header()->setStretchLastSection(true);
-    m_tree->setTextElideMode(Qt::ElideMiddle);  // ein langer Pfad: Anfang und Dateiname bleiben
+    m_tree->setTextElideMode(Qt::ElideMiddle);  // a long path: start and file name stay
     outer->addWidget(m_tree, 1);
     buildTree();
 
     auto* mediaRow = new QHBoxLayout;
     m_media = new QCheckBox(tr("Include media files"), this);
     m_media->setObjectName(QStringLiteral("publishMedia"));
-    m_media->setEnabled(false);  // Songs und Videos kommen mit Komposition und Effect chain (Stufe P-B)
+    m_media->setEnabled(false);  // songs and videos come with composition and Effect chain (stage P-B)
     mediaRow->addWidget(m_media);
     auto* none = new QLabel(tr("— none in this %1").arg(packageKindWord(m_foundItem.art)), this);
     none->setEnabled(false);
@@ -308,8 +308,8 @@ PublishDialog::PublishDialog(pk::FoundItem foundItem, QWidget* parent, QSettings
     updateSum();
     resize(600, 580);
 
-    // fehlende Wellenformen rechnen ab dem Oeffnen (FP2 a); Cancel bricht ab (der Auftrag
-    // wartet im Destruktor), Gerechnetes bleibt im Ordner `frozen`
+    // missing waveforms are computed from opening on (FP2 a); Cancel aborts (the job
+    // waits in the destructor), what is computed stays in the folder `frozen`
     if (m_loop)
     {
         for (const pk::FrozenPart& part : m_parts)
@@ -364,7 +364,7 @@ void PublishDialog::updateSum()
 {
     if (m_isWaiting && m_freeze != nullptr)
     {
-        // Publish wartet: im Fuss statt der Summe der Stand (FP2 a)
+        // Publish is waiting: in the footer the status instead of the total (FP2 a)
         const lp::FreezeStatus status = m_freeze->status();
         m_sum->setText(tr("Freezing clip %1 of %2 … %3 %")
                              .arg(std::min(status.clip + 1, std::max(status.clips, 1)))
@@ -395,7 +395,7 @@ void PublishDialog::checkFreeze()
     }
     m_freeze.reset();
     if (m_clock != nullptr) m_clock->stop();
-    // jetzt liegen die Dateien: neu nachsehen (was misslang, rechnet der Empfaenger)
+    // now the files exist: look again (what failed is computed by the receiver)
     m_parts = pk::frozenParts(*m_loop, m_audio.rate, lp::instrumentInfo());
     fillFrozenRows();
     updateSum();
@@ -446,7 +446,7 @@ void PublishDialog::buildTree()
         }
         group->setExpanded(true);
     }
-    // eingefrorene Clips (FP2 a): je Clip eine Zeile, den Stand fuellt `fuelleFrozenZeilen`
+    // frozen clips (FP2 a): one row per clip, `fillFrozenRows` fills in the status
     if (!m_parts.empty())
     {
         m_frozenGroup = new QTreeWidgetItem(mainEntry, {tr("Frozen clips (%1)").arg(m_parts.size())});
@@ -534,7 +534,7 @@ pk::PackResult PublishDialog::execute()
 
 void PublishDialog::publish()
 {
-    // rechnet noch eine Wellenform, die mitgehen soll, wartet Publish darauf (FP2 a)
+    // if a waveform that is to go along is still being computed, Publish waits for it (FP2 a)
     if (includeFrozen() && m_freeze != nullptr)
     {
         m_isWaiting = true;
@@ -542,7 +542,7 @@ void PublishDialog::publish()
         updateSum();
         return;
     }
-    // die Meldungen ueber `fuehreDialogAus`: ein Test kann sie beantworten
+    // the messages via `executeDialog`: a test can answer them
     const QString file = packageFile();
     if (QFileInfo::exists(file))
     {
@@ -616,7 +616,7 @@ ImportPackageDialog::ImportPackageDialog(const QString& file, QWidget* parent, Q
         }
         if (m_content.frozen > 0)
         {
-            // die Wellenformen eingefrorener Clips (FP3 a): der Import prueft sie
+            // the waveforms of frozen clips (FP3 a): the import checks them
             auto* row = new QTreeWidgetItem(m_contentList, {tr("Frozen clips (%1)").arg(m_content.frozen),
                                                               tr("→ frozen clips, %1").arg(sizeAsText(m_content.frozenSize))});
             row->setIcon(0, fileIconForExtension(QStringLiteral("wav")));
@@ -704,7 +704,7 @@ ImportPackageDialog::ImportPackageDialog(const QString& file, QWidget* parent, Q
             outer->addLayout(targetRow);
         }
 
-        // nur ein Loop wird geoeffnet; Instrumente, Kits, Formen und Samples stehen danach in ihren Listen
+        // only a loop is opened; instruments, kits, shapes and samples are in their lists afterwards
         if (m_content.needsTarget())
         {
             m_openAfterImport = new QCheckBox(tr("Open the %1 after import").arg(packageKindWord(m_content.art)), this);
@@ -1069,7 +1069,7 @@ void showImportPackage(QWidget* parent, const QString& selected, IEventBus* bus,
     }
     if (!pk::isPackage(file))
     {
-        // eine Datensicherung: der Dialog Import data (P8 a)
+        // a data backup: the Import data dialog (P8 a)
         const QString folder = ds::userFolder();
         DataImportDialog dialog(file, folder, parent);
         if (!dialog.content().ok)
@@ -1092,8 +1092,8 @@ void showImportPackage(QWidget* parent, const QString& selected, IEventBus* bus,
             if (static_cast<pk::Art>(art) == pk::Art::Loop) bus->publish(LoadLoopEvent(filePath.toStdString()));
         });
     }
-    // danach lesen offene Listen neu, Zwischenspeicher fallen weg (S125); ein Loop, den
-    // oeffnenVerlangt schon geladen hat, las die neuen Dateien ohnehin
+    // afterwards open lists reload, caches are dropped (S125); a loop that
+    // openRequested has already loaded read the new files anyway
     if (dialog.exec() == QDialog::Accepted && bus != nullptr) bus->publish(UserDataImportedEvent{});
 }
 

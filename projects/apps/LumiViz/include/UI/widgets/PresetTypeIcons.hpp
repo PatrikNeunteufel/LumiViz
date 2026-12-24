@@ -1,18 +1,18 @@
 /**
  ****************************************************************************************
  * @file   PresetTypeIcons.hpp
- * @brief  Gemeinsame Format-Icons fuer Presets (AVS / MilkDrop / LumiViz)
+ * @brief  Shared format icons for presets (AVS / MilkDrop / LumiViz)
  *
  * @author LumiPulse Team
  * @date   July 2026
  * @version 1.0.0
  *
  * @details
- * Loest das Icon-Verzeichnis `asset/img/logo/icons` zur Laufzeit auf
- * (Aufwaertssuche vom Anwendungsverzeichnis — die Exe laeuft aus out/build/…)
- * und liefert die Format-Icons fuer Effect-Chain-Panel UND Import-Browser aus
- * einer Quelle (SSOT). Leeres Verzeichnis => Null-Icons; Aufrufer pruefen
- * `presetIconDir().isEmpty()` und fallen auf Text bzw. Standard-Icons zurueck.
+ * Resolves the icon directory `asset/img/logo/icons` at runtime
+ * (upward search from the application directory — the exe runs from out/build/…)
+ * and supplies the format icons for the Effect Chain panel AND the Import Browser from
+ * one source (SSOT). Empty directory => null icons; callers check
+ * `presetIconDir().isEmpty()` and fall back to text or standard icons.
  ****************************************************************************************
  */
 
@@ -29,44 +29,44 @@
 namespace lumi::ui
 {
 
-/// Preset-Format fuer die Icon-Wahl (bewusst UI-lokal, kein Chain-Typ).
+/// Preset format for the icon choice (deliberately local to the UI, not a chain type).
 enum class PresetIconKind
 {
     Avs,
     MilkDrop,
     Native,
-    /// S88 (Entscheid Patrik): `.lvfx2` = Preset-Stapel (Kette mit Host-Gruppe)
-    /// — eigenes Icon „Stapel" (`lumiviz_lvfx2.ico`), sonst wie Native.
+    /// S88 (Patrik's decision): `.lvfx2` = preset stack (chain with a host group)
+    /// — an icon of its own, "stack" (`lumiviz_lvfx2.ico`), otherwise like Native.
     NativeStack,
-    /// S89: `.lvkar` = Karaoke-Preset (Stand der Karaoke-Ebene) — die Marke
-    /// mit Mikrofon im Kreis (`lumiviz_karaoke.ico`), sonst wie Native.
+    /// S89: `.lvkar` = karaoke preset (state of the karaoke layer) — the logo
+    /// with a microphone in the circle (`lumiviz_karaoke.ico`), otherwise like Native.
     Karaoke,
-    /// S92: `.lvtrail` = Trail-Preset der Karaoke-Ebene — die Marke mit
-    /// Schweif im Kreis (`lumiviz_trail.ico`), sonst wie Native. Im Kettenbaum
-    /// traegt es jede Effect List, die einen Lyrics Trail enthaelt.
+    /// S92: `.lvtrail` = trail preset of the karaoke layer — the logo with a
+    /// tail in the circle (`lumiviz_trail.ico`), otherwise like Native. In the chain tree
+    /// every Effect List that contains a Lyrics Trail carries it.
     Trail,
-    /// Composer-Naht N8 (docs/ui/Composer_Konzept.md §12.2; S100, Entscheide
-    /// Patrik): `.lvcomp` = Komposition des Composers — der Faecher mit
-    /// Zeitstrahl und Abspielmarke (`lumiviz_lvcomp.ico`), sonst wie Native.
+    /// Composer seam N8 (docs/ui/Composer_Konzept.md §12.2; S100, Patrik's
+    /// decisions): `.lvcomp` = composition of the Composer — the fan with
+    /// timeline and playhead (`lumiviz_lvcomp.ico`), otherwise like Native.
     Composition
 };
 
-/// Icon-Verzeichnis (asset/img/logo/icons) — leer, wenn nicht gefunden.
+/// Icon directory (asset/img/logo/icons) — empty if not found.
 inline QString presetIconDir()
 {
-    // neben der Exe oder im Projektordner (core/Mitgeliefert.hpp, S114)
+    // next to the exe or in the project folder (core/Bundled.hpp, S114)
     static const QString kDir = lumi::core::bundled::folder(
         QStringLiteral("img/logo/icons"), QStringLiteral("lumiviz.ico"));
     return kDir;
 }
 
-/// Format-Icon (Null-Icon, wenn kein Icon-Verzeichnis gefunden wurde).
+/// Format icon (null icon if no icon directory was found).
 inline const QIcon& presetTypeIcon(PresetIconKind kind)
 {
     static const QIcon kAvs(presetIconDir() + QStringLiteral("/avs.ico"));
     static const QIcon kMilkDrop(presetIconDir() + QStringLiteral("/milkdrop.ico"));
     static const QIcon kNative(presetIconDir() + QStringLiteral("/lumiviz.ico"));
-    // fehlt die Stapel-Datei (aelterer Asset-Stand), gilt das Icon der Familie
+    // if the stack file is missing (older asset revision), the icon of the family applies
     static const QIcon kStack(
         QFileInfo::exists(presetIconDir() + QStringLiteral("/lumiviz_lvfx2.ico"))
             ? presetIconDir() + QStringLiteral("/lumiviz_lvfx2.ico")
@@ -95,8 +95,8 @@ inline const QIcon& presetTypeIcon(PresetIconKind kind)
     }
 }
 
-/// Dateiendung -> Format-Icon (.milk / .lvfx / .lvfx2 / sonst = AVS —
-/// gleiche Zuordnung wie der Import-Dispatch des Import-Browsers).
+/// File extension -> format icon (.milk / .lvfx / .lvfx2 / otherwise = AVS —
+/// the same mapping as the import dispatch of the Import Browser).
 inline const QIcon& presetTypeIconForSuffix(const QString& suffix)
 {
     if (suffix.compare(QStringLiteral("milk"), Qt::CaseInsensitive) == 0)
@@ -107,19 +107,19 @@ inline const QIcon& presetTypeIconForSuffix(const QString& suffix)
         return presetTypeIcon(PresetIconKind::Karaoke);
     if (suffix.compare(QStringLiteral("lvtrail"), Qt::CaseInsensitive) == 0)
         return presetTypeIcon(PresetIconKind::Trail);
-    if (suffix.compare(QStringLiteral("lvcomp"), Qt::CaseInsensitive) == 0)  // Composer-Naht N8
+    if (suffix.compare(QStringLiteral("lvcomp"), Qt::CaseInsensitive) == 0)  // Composer seam N8
         return presetTypeIcon(PresetIconKind::Composition);
     if (suffix.compare(QStringLiteral("lvfx"), Qt::CaseInsensitive) == 0)
         return presetTypeIcon(PresetIconKind::Native);
     return presetTypeIcon(PresetIconKind::Avs);
 }
 
-/// Das Datei-Icon einer Dateiart, die kein Preset-Format ist (S120, Entscheid
-/// Patrik I1 a): die Marke mit einem Zeichen im Kreis, `lumiviz_<endung>.ico`
-/// — fuer `lvloop`, `lvinst`, `lvcontour`, `lvfade`, `lvshape`, `lvmute`,
-/// `lvdata`, `grad`. `endung` ohne Punkt, Gross und Klein gleich. Null-Icon,
-/// wenn es die Datei nicht gibt (aelterer Asset-Stand, unbekannte Endung) —
-/// der Aufrufer nimmt dann, was er bisher zeigte.
+/// The file icon of a file kind that is not a preset format (S120, Patrik's
+/// decision I1 a): the logo with a symbol in the circle, `lumiviz_<extension>.ico`
+/// — for `lvloop`, `lvinst`, `lvcontour`, `lvfade`, `lvshape`, `lvmute`,
+/// `lvdata`, `degree`. `extension` without dot, case-insensitive. Null icon
+/// if the file does not exist (older asset revision, unknown extension) —
+/// the caller then uses what it showed before.
 inline QIcon fileKindIcon(const QString& extension)
 {
     if (presetIconDir().isEmpty() || extension.isEmpty()) return {};
@@ -127,9 +127,9 @@ inline QIcon fileKindIcon(const QString& extension)
     return QFileInfo::exists(filePath) ? QIcon(filePath) : QIcon();
 }
 
-/// Das Icon zu einer Dateiendung, wenn LumiViz eines hat: die Preset-Formate
-/// und die Dateiarten aus `dateiArtIcon`. Null-Icon fuer alles andere — fuer
-/// Listen, in denen Dateien verschiedener Art stehen (S120, Entscheid A2 a).
+/// The icon for a file extension, if LumiViz has one: the preset formats
+/// and the file kinds from `fileKindIcon`. Null icon for everything else — for
+/// lists containing files of different kinds (S120, decision A2 a).
 inline QIcon fileIconForExtension(const QString& extension)
 {
     const QString e = extension.toLower();

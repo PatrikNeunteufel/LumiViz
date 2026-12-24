@@ -1,7 +1,7 @@
 /**
  ****************************************************************************************
  * @file   TagViewPanel.cpp
- * @brief  Tags und Cover des laufenden Titels (nur Anzeige)
+ * @brief  Tags and cover of the running title (display only)
  ****************************************************************************************
  */
 
@@ -9,10 +9,10 @@
 
 #include "audio/AlbumCover.hpp"
 #include "audio/IAudioPlayer.hpp"
-#include "composer/AppConnection.hpp"  // Composer-Naht N15: der laufende Song beim Einblenden
+#include "composer/AppConnection.hpp"  // Composer seam N15: the running song when the panel is shown
 #include "services/IEventBus.hpp"
 #include "services/ServiceContainer.hpp"
-#include "visualizers/MultiEffectVisualizer.hpp"  // Songtext des laufenden Titels (S88)
+#include "visualizers/MultiEffectVisualizer.hpp"  // Lyrics of the running title (S88)
 
 #include <QDir>
 #include <QFileInfo>
@@ -41,7 +41,7 @@ QLabel* TagViewPanel::row(const char* name, const QString& label)
     auto* value = new QLabel(this);
     value->setObjectName(QLatin1String(name));
     value->setWordWrap(true);
-    // markier- und kopierbar: wer einen Tag pruefen will, will ihn auch greifen
+    // selectable and copyable: whoever wants to check a tag also wants to grab it
     value->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
     m_form->addRow(label, value);
     return value;
@@ -68,7 +68,7 @@ void TagViewPanel::setupUI()
     m_file = row("tagFile", tr("File"));
     m_format = row("tagFormat", tr("Format"));
 
-    // S88: der Songtext des laufenden Titels, wie ihn der Lyrics-Knoten fuehrt
+    // S88: the lyrics of the running title as the lyrics node carries them
     m_lyricsSource = row("tagLyricsSource", tr("Lyrics"));
     m_lyrics = new QPlainTextEdit(this);
     m_lyrics->setObjectName(QStringLiteral("tagLyrics"));
@@ -97,14 +97,14 @@ void TagViewPanel::showLyrics()
         for (const auto& z : s.zeilen) rows << QString::fromStdString(z.text);
         text = rows.join(QLatin1Char('\n'));
     }
-    // nur bei Aenderung setzen — sonst springt die Rollstellung zweimal je Sekunde
+    // set only on change — otherwise the scroll position jumps twice per second
     if (m_lyricsSource->text() != source) m_lyricsSource->setText(source);
     if (m_lyrics->toPlainText() != text) m_lyrics->setPlainText(text);
 }
 
 void TagViewPanel::showState(const TrackInfo& track)
 {
-    // „—" statt leer: ein fehlender Tag soll als fehlend zu sehen sein
+    // "—" instead of empty: a missing tag should be visible as missing
     const auto orDash = [](const QString& s) { return s.isEmpty() ? QStringLiteral("—") : s; };
     const bool loaded = !track.filePath.isEmpty();
 
@@ -128,7 +128,7 @@ void TagViewPanel::showState(const TrackInfo& track)
     if (track.bitrate > 0) format << tr("%1 kbps").arg(track.bitrate);
     m_format->setText(orDash(format.join(QStringLiteral(" · "))));
 
-    // Cover: eingebettet, sonst das Ordnerbild (wie im Audio Browser)
+    // Cover: embedded, otherwise the folder image (as in the Audio Browser)
     const QImage image = loaded ? lumi::audio::coverPreview(track.filePath, kCoverEdge)
                                 : QImage();
     if (image.isNull())
@@ -150,12 +150,12 @@ void TagViewPanel::onActivate()
         m_eventSubscriptions.push_back(bus->subscribeScoped<TrackChangedEvent>(
             [this](const TrackChangedEvent& e) { showState(e.track); }));
     }
-    // beim Einblenden den laufenden Titel nachholen
+    // catch up on the running title when shown
     if (auto* player = services().tryResolve<IAudioPlayer>())
         showState(player->hasTrack() ? player->currentTrack() : TrackInfo{});
-    // Composer-Naht N15 (docs/ui/Composer_Konzept.md §12.2): fuehrt der
-    // Composer den Ton, ist der laufende Titel der laufende Song der
-    // Komposition — nicht der des (angehaltenen) Players.
+    // Composer seam N15 (docs/ui/Composer_Konzept.md §12.2): if the
+    // Composer leads the audio, the running title is the running song of the
+    // composition — not that of the (paused) player.
     if (const lumi::composer::AudioState status = lumi::composer::audioState(); status.isLeading && status.hasSong)
         showState(status.song);
     showLyrics();

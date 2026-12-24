@@ -19,12 +19,12 @@
  * 1. **Audio** - Device, buffer size, sample rate
  * 2. **Performance** - Frame mode, target FPS, VSync
  * 3. **Panels** - panel housekeeping (reset Import Browser start folder)
- * 4. **Editor** - Beautify-Format der Skript-Editoren (QSettings-Block
- *    "editor/...", gelesen von EelScriptEditing::formatOptionsFromSettings, S69)
- * 5. **Kamera** - Testaufnahmen (S70): kurze Kamera-Clips benutzerlokal
- *    aufnehmen — deterministische Kamera-Stellvertreter des videoSource-
- *    Knotens; die Aufnahme ist zugleich die Kamera-Freigabe des App-Laufs
- * 6. **Hotkeys** - Hotkey-Editor
+ * 4. **Editor** - Beautify format of the script editors (QSettings block
+ *    "editor/...", read by EelScriptEditing::formatOptionsFromSettings, S69)
+ * 5. **Camera** - Test recordings (S70): record short camera clips in the
+ *    user's local folder — deterministic camera stand-ins of the videoSource
+ *    node; the recording is at the same time the camera approval of the app run
+ * 6. **Hotkeys** - Hotkey editor
  ****************************************************************************************
  */
 
@@ -67,21 +67,21 @@ protected:
 private Q_SLOTS:
     void onAudioDeviceChanged(int index);
     void onFrameModeChanged(int index);
-    /// Schreibt die Windows-GPU-Praeferenz (core/GpuPreference) und startet die
-    /// App SOFORT neu — der Eintrag greift erst beim naechsten Prozessstart.
+    /// Writes the Windows GPU preference (core/GpuPreference) and restarts the
+    /// app IMMEDIATELY — the entry only takes effect at the next process start.
     void onGpuPreferenceChanged(int index);
     void onTargetFpsChanged(int value);
     void onVSyncChanged(bool checked);
     void onResetImportBrowserDir();
-    /// Oeffnet den Benutzerdaten-Ordner (AppDataLocation) im Dateimanager.
+    /// Opens the user data folder (AppDataLocation) in the file manager.
     void onOpenAppDataDir();
-    /// Die Suchordner fuer Bilder und Texturen importierter Presets
-    /// (`import/searchDirs`, core/Suchordner.hpp; bis S116 ein einzelner
-    /// Ordner): einen hinzufuegen, den gewaehlten entfernen oder verschieben.
+    /// The search folders for images and textures of imported presets
+    /// (`import/searchDirs`, core/SearchFolders.hpp; a single folder until
+    /// S116): add one, remove or move the selected one.
     void onAddSearchDir();
     void onRemoveSearchDir();
     void onMoveSearchDir(int direction);
-    /// Die Liste aus den Einstellungen zeigen; `waehle` ist danach gewaehlt.
+    /// Show the list from the settings; `select` is selected afterwards.
     void fillSearchFolders(int select = -1);
 
 private:
@@ -94,34 +94,34 @@ private:
     QWidget* createAudioTab();
     QWidget* createPerformanceTab();
     QWidget* createPanelsTab();
-    /// Beautify-Format der Skript-Editoren (Offene_Punkte §7, S69):
-    /// Einzugsbreite, Operator-Abstaende, Leerzeilen-Klemme ("editor/*").
+    /// Beautify format of the script editors (Offene_Punkte §7, S69):
+    /// indent width, operator spacing, blank line clamp ("editor/*").
     QWidget* createEditorTab();
-    /// Kamera-Testaufnahmen (S70): Geraetewahl + Aufnahme in den
-    /// benutzerlokalen Ordner (LiveVideoFeed::testaufnahmenOrdner) + Liste.
+    /// Camera test recordings (S70): device selection + recording into the
+    /// user-local folder (LiveVideoFeed::testRecordingsFolder) + list.
     QWidget* createCameraTab();
-    /// Fuellt die Kamera-Geraeteliste neu (das Aufzaehlen oeffnet KEINE Kamera).
+    /// Refills the camera device list (enumerating does NOT open any camera).
     void updateCamDevices();
-    /// Fuellt die Liste der vorhandenen Testaufnahmen neu.
+    /// Refills the list of existing test recordings.
     void updateTestRecordingList();
-    /// Startet die Testaufnahme — DIE ausdrueckliche Nutzeraktion, die auch
-    /// die Kamera-Freigabe dieses App-Laufs erteilt (LiveVideoFeed).
+    /// Starts the test recording — THE explicit user action that also
+    /// grants the camera approval of this app run (LiveVideoFeed).
     void startTestRecording();
     /**
-     * @brief Beendet die Aufnahme, raeumt die Kamera-Objekte ab, frischt die Liste
-     * @param synchron Objekte SOFORT zerstoeren statt per deleteLater
+     * @brief Finishes the recording, cleans up the camera objects, refreshes the list
+     * @param synced destroy objects IMMEDIATELY instead of via deleteLater
      *
-     * Der Normalweg (`synchron = false`) muss deleteLater nutzen: der Aufruf
-     * kommt aus einem Signal des Recorders, ein direktes delete waere ein
-     * delete des Senders mitten in der Emission. Beim Herunterfahren gibt es
-     * aber keine Event-Loop mehr, die deleteLater ausfuehrt — die Objekte
-     * stuerben sonst erst in der Event-Queue-Entsorgung des ~QApplication
-     * bzw. per Parent-Destruktor mitten im Fenster-Abbau (Zombie-Klasse,
-     * Befund S71). Der aboutToQuit-Haken raeumt deshalb `synchron = true`.
+     * The normal path (`synced = false`) must use deleteLater: the call comes
+     * from a signal of the recorder, a direct delete would delete the sender in
+     * the middle of the emission. On shutdown, however, there is no event loop
+     * left to execute deleteLater — the objects would otherwise only die when
+     * ~QApplication disposes of the event queue, or via the parent destructor in
+     * the middle of the window teardown (zombie class, finding S71). That is why
+     * the aboutToQuit hook cleans up with `synced = true`.
      */
     void finishTestRecording(bool synced = false);
-    /// Hotkey-Editor (docs/ui/Hotkey_Konzept.md §6): Tabelle je Kategorie mit
-    /// Aufnahmefeld, Kollisions-/Reservierungspruefung und Zuruecksetzen.
+    /// Hotkey editor (docs/ui/Hotkey_Konzept.md §6): table per category with
+    /// recording field, collision/reservation check and reset.
     QWidget* createHotkeyTab();
 
     // UI Elements
@@ -136,31 +136,31 @@ private:
     QComboBox* m_pFrameModeCombo = nullptr;
     QSpinBox* m_pTargetFpsSpinBox = nullptr;
     QCheckBox* m_pVSyncCheckBox = nullptr;
-    /// GPU-Praeferenz (Automatisch/Energiesparen/Hohe Leistung) — Wert lebt in
-    /// der Windows-Registrierung (SSOT), Aenderung loest den Neustart aus.
+    /// GPU preference (automatic/power saving/high performance) — the value lives in
+    /// the Windows registry (SSOT), a change triggers the restart.
     QComboBox* m_pGpuPreferenceCombo = nullptr;
     QLabel* m_pActiveGpuLabel = nullptr;
 
     // Panels Tab
     QPushButton* m_pResetImportDirButton = nullptr;
     QPushButton* m_pOpenAppDataButton = nullptr;
-    /// Export und Import der eigenen Daten (UI/dialogs/DatensicherungDialoge.hpp, S114)
+    /// Export and import of the user's own data (UI/dialogs/BackupDialogs.hpp, S114)
     QPushButton* m_pExportDataButton = nullptr;
     QPushButton* m_pImportDataButton = nullptr;
-    /// Mitgeliefertes aus dem Projektordner zuerst (core/Mitgeliefert.hpp,
-    /// S114) — nullptr ausserhalb des Entwicklungsbaums: die Zeile fehlt dann.
+    /// Bundled data from the project folder first (core/Bundled.hpp,
+    /// S114) — nullptr outside the development tree: the row is then missing.
     QCheckBox* m_pBundledFromProjectCheckBox = nullptr;
-    QListWidget* m_pSearchDirList = nullptr;      ///< die Suchordner, in der Reihenfolge der Suche
+    QListWidget* m_pSearchDirList = nullptr;      ///< the search folders, in the order of the search
     QPushButton* m_pSearchDirAddButton = nullptr;
     QPushButton* m_pSearchDirRemoveButton = nullptr;
     QPushButton* m_pSearchDirUpButton = nullptr;
     QPushButton* m_pSearchDirDownButton = nullptr;
-    /// AVS-Import: Render-Scale-Divisor des automatisch eingefuegten Knotens
+    /// AVS import: render scale divisor of the automatically inserted node
     /// (QSettings "import/avsRenderScaleDivisor", 1 = neutral — S47)
     QSpinBox* m_pAvsRenderScaleSpinBox = nullptr;
-    /// MilkDrop: App-Default fuer den Puffer-Wechsel beim Preset-Tausch (S66;
+    /// MilkDrop: app default for the buffer change on a preset swap (S66;
     /// QSettings "milkdrop/pufferWechsel" + "milkdrop/pufferFadingProzent" —
-    /// gilt fuer Nodes mit Einstellung "App-Einstellung")
+    /// applies to nodes with the setting "App setting")
     QComboBox* m_pMilkBufferChangeCombo = nullptr;
     QSpinBox* m_pMilkBufferFadingSpinBox = nullptr;
     QDoubleSpinBox* m_pMilkBufferFadeOutSpinBox = nullptr;
@@ -171,14 +171,14 @@ private:
     QCheckBox* m_pEditorOpSpacesCheckBox = nullptr;
     QSpinBox* m_pEditorMaxBlankSpinBox = nullptr;
 
-    // Kamera Tab (Testaufnahmen, S70)
+    // Camera tab (test recordings, S70)
     QComboBox* m_pCamDeviceCombo = nullptr;
-    QSpinBox* m_pCamDurationSpin = nullptr;      ///< Aufnahmedauer in Sekunden
+    QSpinBox* m_pCamDurationSpin = nullptr;      ///< Recording duration in seconds
     QPushButton* m_pCamRecordingButton = nullptr;
     QLabel* m_pCamStatusLabel = nullptr;
-    QListWidget* m_pCamList = nullptr;       ///< vorhandene Testaufnahmen
-    /// Aufnahme-Objekte — nur waehrend einer laufenden Aufnahme belegt
-    /// (QObject-Kinder des Panels; deleteLater beim Beenden).
+    QListWidget* m_pCamList = nullptr;       ///< existing test recordings
+    /// Recording objects — only set while a recording is running
+    /// (QObject children of the panel; deleteLater when finishing).
     QCamera* m_pCamera = nullptr;
     QMediaCaptureSession* m_pCamSession = nullptr;
     QMediaRecorder* m_pCamRecorder = nullptr;

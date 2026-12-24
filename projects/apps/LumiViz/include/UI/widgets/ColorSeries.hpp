@@ -1,12 +1,12 @@
 /**
- * @file Farbreihen.hpp
- * @brief Die Farbreihen der Zeilen in den Achsen: eine kühle, eine warme (S100, S128)
+ * @file ColorSeries.hpp
+ * @brief The color series of the rows in the axes: one cool, one warm (S100, S128)
  *
- * Entstanden im Composer (Entscheid Patrik S100, K1 b): Bild-Kanäle bekommen
- * kühle Töne, Audio-Kanäle warme — die Art bleibt an der Farbe erkennbar. Die
- * Taktachse des Loop-Panels nimmt dieselben Farben für ihre Muster. Seit S128
- * (Entscheid Patrik N1 b) liegen sie hier, neben der gemeinsamen `Achse`, und
- * der Loop hängt dafür nicht mehr am Composer.
+ * Created in the Composer (Patrik's decision, S100, K1 b): image channels get
+ * cool shades, audio channels warm ones — the kind stays recognizable by the color. The
+ * bar ruler of the Loop panel takes the same colors for its patterns. Since S128
+ * (Patrik's decision N1 b) they are located here, next to the shared `Axis`, and
+ * the loop no longer depends on the Composer for them.
  */
 #pragma once
 
@@ -17,14 +17,14 @@ namespace lumi::ui
 
 enum class ColorSeries : int
 {
-    Cool = 0,  ///< Blau, Violett, Grün, Türkis, Magenta, Indigo
-    Warm = 1,   ///< Orange, Rot, Gelb, Rosa, Rotorange, Ocker
+    Cool = 0,  ///< blue, violet, green, turquoise, magenta, indigo
+    Warm = 1,   ///< orange, red, yellow, pink, red-orange, ocher
 };
 
-/// So viele Farben hat eine Reihe.
+/// A series has this many colors.
 inline constexpr int kSeriesColors = 6;
 
-/// Die Farbe `nr` der Reihe als 0xRRGGBB; `nr` läuft um (auch negativ).
+/// The color `nr` of the series as 0xRRGGBB; `nr` wraps around (also negative).
 [[nodiscard]] std::int32_t seriesColor(ColorSeries series, int nr);
 
 }  // namespace lumi::ui

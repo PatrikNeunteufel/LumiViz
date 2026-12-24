@@ -1,6 +1,6 @@
 /**
- * @file Wiedergabe.cpp
- * @brief Composer: Wiedergabe einer Komposition (Stufe C1b)
+ * @file Playback.cpp
+ * @brief Composer: playback of a composition (stage C1b)
  */
 
 #include "composer/Playback.hpp"
@@ -21,7 +21,7 @@ namespace lumi::composer
 namespace
 {
 
-/// Preset ueber den Ladeweg seiner Endung.
+/// Preset through the loading path of its extension.
 bool loadPreset(MultiEffectVisualizer& renderer, const QString& file)
 {
     const QString extension = QFileInfo(file).suffix().toLower();
@@ -42,7 +42,7 @@ Playback::~Playback()
 void Playback::setPinned(int channel, int clip, bool otherClip)
 {
     const Key fresh{channel, clip};
-    // Ein geparkter Renderer gehoert dem Clip, der festgehalten WAR.
+    // A parked renderer belongs to the clip that WAS pinned.
     if (otherClip && fresh != m_pinned && m_park != nullptr) m_park->adoptable = false;
     m_pinned = fresh;
 }
@@ -58,7 +58,7 @@ void Playback::renamePinnedClip(const QString& file)
 void Playback::setComposition(Composition composition)
 {
     unloadAll();
-    // eine andere Komposition: das Festhalten galt der alten
+    // a different composition: the pin applied to the old one
     m_pinned = {-1, -1};
     if (m_park != nullptr) m_park->adoptable = false;
     m_report.clear();
@@ -77,19 +77,19 @@ void Playback::replaceComposition(Composition composition)
         return &clips[static_cast<size_t>(s.second)];
     };
 
-    // Zweite Exemplare (Schleife, S99) ueberstehen das Bearbeiten nicht: ihr
-    // Clip kann an anderem Platz liegen — im Fenster entsteht ein neues.
+    // Second instances (loop, S99) do not survive editing: their clip may lie in a
+    // different slot — in the window a new one is created.
     for (auto& [key, run] : m_freshRuns) throwAway(run, false);
     m_freshRuns.clear();
 
     const MultiEffectVisualizer* const pinnedBefore = rendererOf(m_pinned.first, m_pinned.second);
     std::map<Key, Run> old = std::move(m_runs);
     m_runs.clear();
-    // Welcher alte Renderer gehoert zu welchem neuen Clip? Ein Platz
-    // (Kanal, Nummer) sagt es nicht — verschwindet ein Nachbar, ruecken die
-    // Nummern nach. Darum: alle Paare „alter Clip — neuer Clip mit derselben
-    // Datei", das mit dem kleinsten Abstand der Startzeiten zuerst (bei
-    // Gleichstand der gleiche Platz), jeder Renderer und jeder Clip nur einmal.
+    // Which old renderer belongs to which new clip? A slot (channel, number) does
+    // not tell — if a neighbor disappears, the numbers move up. Therefore: all
+    // pairs "old clip — new clip with the same file", the one with the smallest
+    // distance of the start times first (on a tie the same slot), each renderer
+    // and each clip only once.
     struct Pair
     {
         std::int64_t distance;
@@ -121,17 +121,17 @@ void Playback::replaceComposition(Composition composition)
     {
         const auto source = old.find(p.from);
         if (source == old.end() || m_runs.count(p.to) != 0) continue;
-        // den Knoten umhaengen statt den Lauf zu verschieben (die Leinwand laesst sich nicht bewegen)
+        // relink the node instead of moving the run (the canvas cannot be moved)
         auto nodes = old.extract(source);
         nodes.key() = p.to;
         m_runs.insert(std::move(nodes));
     }
-    // ohne Clip: entladen. Auch der festgehaltene bekommt seinen nicht wieder —
-    // seinen Clip gibt es nicht mehr.
+    // without a clip: unload. The pinned one does not get its renderer back either —
+    // its clip no longer exists.
     for (auto& [key, run] : old) throwAway(run, false);
     m_composition = std::move(composition);
 
-    // Das Festhalten folgt seinem Renderer an den neuen Platz.
+    // The pin follows its renderer to the new slot.
     if (pinnedBefore != nullptr)
     {
         m_pinned = {-1, -1};
@@ -145,7 +145,7 @@ void Playback::throwAway(Run& run, bool wasPinned)
 {
     if (run.renderer == nullptr) return;
     run.renderer->cleanup();
-    // An diesem Renderer haengt die Oberflaeche: parken statt loeschen (C3c).
+    // The user interface is attached to this renderer: park instead of deleting (C3c).
     if (m_park != nullptr && run.renderer.get() == m_park->protectedRenderer)
     {
         m_park->parked = std::move(run.renderer);
@@ -176,8 +176,8 @@ Playback::Run& Playback::ensureRun(const Key& s, const VisualClip& clip, QSize s
     QElapsedTimer clock;
     clock.start();
     std::unique_ptr<MultiEffectVisualizer> renderer;
-    // Der festgehaltene Clip bekommt seinen geparkten Renderer wieder — samt
-    // der Kette, wie sie zuletzt war (auch ungespeicherte Aenderungen).
+    // The pinned clip gets its parked renderer back — including the chain as it
+    // last was (unsaved changes too).
     const bool adopted = !fresh && s == m_pinned && m_park != nullptr && m_park->parked != nullptr &&
                            m_park->adoptable;
     if (adopted)
@@ -197,13 +197,13 @@ Playback::Run& Playback::ensureRun(const Key& s, const VisualClip& clip, QSize s
     }
     const double loadMs = static_cast<double>(clock.nsecsElapsed()) / 1.0e6;
     clock.restart();
-    // Die Ebene legt der Mischer einmal ueber alles (Composer-Naht R2)
+    // The mixer places the layer once on top of everything (Composer seam R2)
     renderer->setKaraokeAuslassen(true);
     renderer->initialize();
     renderer->resize(size);
     run.renderer = std::move(renderer);
 
-    // --- Messung (C2a): was der Anlauf kostet
+    // --- Measurement (C2a): what the start-up costs
     StartUp a;
     a.channel = s.first;
     a.clip = s.second;
@@ -241,15 +241,15 @@ bool Playback::render(std::int64_t positionMs, float deltaSeconds, QSize size,
     m_karaokeOverlaid = false;
     if (size.isEmpty()) return false;
 
-    // --- 1. Wer laeuft, wer wird vorgewaermt, wer geht?
+    // --- 1. Who is running, who gets pre-warmed, who goes?
     struct Due
     {
         Key key;
         const VisualClip* clip;
         bool running;
-        double level;  ///< nur fuer laufende
-        bool fresh = false;            ///< das zweite Exemplar des Clips (`m_frische`)
-        std::int64_t imClipMs = -1;     ///< die Stelle im Clip, an der er gemischt wird
+        double level;  ///< only for running ones
+        bool fresh = false;            ///< the second instance of the clip (`m_freshRuns`)
+        std::int64_t imClipMs = -1;     ///< the position in the clip at which it is mixed
     };
     std::vector<Due> due;
     const std::int64_t secondMs = loop.secondMs;
@@ -257,37 +257,37 @@ bool Playback::render(std::int64_t positionMs, float deltaSeconds, QSize size,
     {
         const Channel& channel = m_composition.channels[static_cast<size_t>(k)];
         if (channel.art != ChannelKind::Visual || !channel.an) continue;
-        // Im Fenster der Schleife liegen in einem Kanal zwei Clips zugleich:
-        // der des Endes zuerst, der des Anfangs darueber — der Neue kommt
-        // obenauf, wie ein hoeherer Kanal. Ausserhalb gibt es nur einen Durchgang.
+        // In the window of the loop two clips lie in one channel at the same time:
+        // that of the end first, that of the start above it — the new one goes on
+        // top, like a higher channel. Outside there is only one pass.
         for (const bool backOnly : {true, false})
         {
             if (backOnly && secondMs < 0) continue;
             for (int c = 0; c < static_cast<int>(channel.clips.size()); ++c)
             {
                 const VisualClip& clip = channel.clips[static_cast<size_t>(c)];
-                if (!clip.an) continue;  // ausgeschaltet (S126, D1 c): wie in einem ausgeschalteten Kanal
+                if (!clip.an) continue;  // switched off (S126, D1 c): as in a disabled channel
                 const bool front = positionMs >= clip.startMs && positionMs < clip.endMs;
                 const bool back = secondMs >= clip.startMs && secondMs < clip.endMs;
                 if (backOnly != (back && !front)) continue;
                 if (front || back)
                 {
-                    // Ein Clip in beiden Fenstern laeuft einmal durch; es gilt
-                    // der hoehere der zwei Pegel (Entscheid Patrik S99).
-                    // Dazu die Blende der GANZEN Komposition an der jeweiligen
-                    // Stelle: am Anfang herauf, am Ende herunter — im Fenster
-                    // ergibt das eine Ueberblendung.
+                    // A clip in both windows runs through once; the higher of
+                    // the two levels applies (decision Patrik S99).
+                    // Plus the fade of the WHOLE composition at the respective
+                    // position: up at the start, down at the end — in the
+                    // window this results in a crossfade.
                     const std::int64_t frontInClip = positionMs - clip.startMs;
                     const std::int64_t backInClip = secondMs - clip.startMs;
                     const double levelFront =
                         front ? clip.levelAt(frontInClip) * m_composition.visualLevelAt(positionMs) : 0.0;
                     const double levelBack =
                         back ? clip.levelAt(backInClip) * m_composition.visualLevelAt(secondMs) : 0.0;
-                    // Visuals overlap themselves (Haken der Komposition): im
-                    // Fenster zwei Exemplare — das alte spielt das Ende, ein
-                    // frisches darueber den Anfang, jedes mit seinem Pegel.
-                    // Der festgehaltene Clip (Effect Chain haengt an ihm)
-                    // laeuft immer nur einmal.
+                    // Visuals overlap themselves (check box of the composition):
+                    // in the window two instances — the old one plays the end, a
+                    // fresh one above it the start, each with its own level.
+                    // The pinned clip (Effect Chain is attached to it) always
+                    // runs only once.
                     const bool mayOverlap = m_composition.visualsOverlap && Key{k, c} != m_pinned;
                     if (front && back && mayOverlap)
                     {
@@ -297,9 +297,9 @@ bool Playback::render(std::int64_t positionMs, float deltaSeconds, QSize size,
                     }
                     due.push_back({{k, c}, &clip, true, std::max(levelFront, levelBack), false,
                                     back ? backInClip : frontInClip});
-                    // ... und kurz vor dem Umschlag wird das frische Exemplar
-                    // vorgewaermt: der Clip laeuft ueber den Umschlag hinweg
-                    // und beginnt in der naechsten Runde innerhalb des Vorlaufs
+                    // ... and shortly before the wrap-around the fresh instance
+                    // is pre-warmed: the clip runs across the wrap-around and
+                    // starts in the next round within the pre-roll
                     if (front && !back && mayOverlap && m_preRollMs > 0 && m_composition.overlap() > 0 &&
                         loop.wrapInMs >= 0 && loop.wrapInMs + clip.startMs <= m_preRollMs &&
                         clip.endMs > positionMs + loop.wrapInMs)
@@ -308,16 +308,16 @@ bool Playback::render(std::int64_t positionMs, float deltaSeconds, QSize size,
                 }
                 bool soon = m_preRollMs > 0 && positionMs < clip.startMs &&
                             positionMs >= clip.startMs - m_preRollMs;
-                // ueber den Umschlag der Schleife hinweg: der Clip beginnt in
-                // der naechsten Runde innerhalb des Vorlaufs
+                // across the wrap-around of the loop: the clip starts in the next
+                // round within the pre-roll
                 if (!soon && m_preRollMs > 0 && loop.wrapInMs >= 0)
                     soon = loop.wrapInMs + clip.startMs <= m_preRollMs;
                 if (soon) due.push_back({{k, c}, &clip, false, 0.0});
             }
         }
     }
-    // Der festgehaltene Clip (C3c) ist immer dran — wie ein vorgewaermter,
-    // auch weit weg von seiner Zeit und in einem ausgeschalteten Kanal.
+    // The pinned clip (C3c) always has its turn — like a pre-warmed one, even far
+    // away from its time and in a disabled channel.
     if (m_pinned.first >= 0 && m_pinned.first < static_cast<int>(m_composition.channels.size()))
     {
         const Channel& channel = m_composition.channels[static_cast<size_t>(m_pinned.first)];
@@ -327,10 +327,10 @@ bool Playback::render(std::int64_t positionMs, float deltaSeconds, QSize size,
             m_pinned.second < static_cast<int>(channel.clips.size()))
             due.push_back({m_pinned, &channel.clips[static_cast<size_t>(m_pinned.second)], false, 0.0});
     }
-    // Zweite Exemplare, die niemand mehr braucht. Hinter dem Fenster laeuft
-    // EINES weiter: das, dessen letzte Stelle im Clip der jetzigen am
-    // naechsten liegt — nach einer Runde das frische (es rueckt nach
-    // `m_laeufe`), nach „Loop aus" im Fenster das alte.
+    // Second instances nobody needs any more. Beyond the window ONE continues:
+    // the one whose last position in the clip is closest to the current one —
+    // after a round the fresh one (it moves to `m_runs`), after "loop off" in the
+    // window the old one.
     for (auto it = m_freshRuns.begin(); it != m_freshRuns.end();)
     {
         const Key s = it->first;
@@ -360,7 +360,7 @@ bool Playback::render(std::int64_t positionMs, float deltaSeconds, QSize size,
                 throwAway(old->second, false);
                 m_runs.erase(old);
             }
-            // den Knoten umhaengen (die Leinwand laesst sich nicht bewegen)
+            // relink the node (the canvas cannot be moved)
             auto nodes = m_freshRuns.extract(it++);
             m_runs.insert(std::move(nodes));
         }
@@ -370,7 +370,7 @@ bool Playback::render(std::int64_t positionMs, float deltaSeconds, QSize size,
             it = m_freshRuns.erase(it);
         }
     }
-    // Entladen: was weder laeuft noch bald dran ist
+    // Unload: what is neither running nor has its turn soon
     for (auto it = m_runs.begin(); it != m_runs.end();)
     {
         const bool stays = std::any_of(due.begin(), due.end(), [&](const Due& d) {
@@ -385,22 +385,22 @@ bool Playback::render(std::int64_t positionMs, float deltaSeconds, QSize size,
         it = m_runs.erase(it);
     }
 
-    // --- 2. Vorwaermen: anlegen und EIN Bild rechnen (kompiliert das Preset).
-    //     Mit Delta 0, damit die Zeit des Visuals nicht vorlaeuft; ganz frisch
-    //     ist der Clip an seinem Start dann nicht mehr — er hat ein Bild hinter sich.
+    // --- 2. Pre-warming: create and compute ONE frame (compiles the preset).
+    //     With delta 0, so that the time of the visual does not run ahead; the clip is
+    //     then no longer entirely fresh at its start — it has one frame behind it.
     for (const Due& d : due)
     {
         if (d.running) continue;
         const bool fresh = (d.fresh ? m_freshRuns : m_runs).count(d.key) == 0;
         Run& run = ensureRun(d.key, *d.clip, size, positionMs, true, d.fresh);
-        // Baut der Renderer noch an einer Movement-Tabelle (Scheiben-Betrieb),
-        // rechnet er weiter Bilder, bis sie steht — sonst kaeme der Rest des
-        // Baus erst, wenn der Clip schon zu sehen ist.
+        // If the renderer is still building a Movement table (slice mode), it keeps
+        // computing frames until the table is ready — otherwise the rest of the build
+        // would only come when the clip is already visible.
         if (run.renderer != nullptr && (fresh || run.renderer->movementTabelleImBau()))
             compute(run, 0.0f, size);
     }
 
-    // --- 3. Laufende Clips rechnen und mischen (dran ist in Kanalreihenfolge)
+    // --- 3. Compute and mix the running clips (those due are in channel order)
     if (!m_mixer.begin(size)) return false;
     for (const Due& d : due)
     {
@@ -408,16 +408,16 @@ bool Playback::render(std::int64_t positionMs, float deltaSeconds, QSize size,
         Run& run = ensureRun(d.key, *d.clip, size, positionMs, false, d.fresh);
         if (run.renderer == nullptr) continue;
         run.imClipMs = d.imClipMs;
-        // Auch bei Pegel 0 weiterrechnen: das Visual lebt, nur sieht man es nicht.
-        // Steht die Uhr, bleibt sein letztes Bild stehen — ausser es hat noch
-        // keins oder die Groesse hat sich geaendert.
+        // Keep computing even at level 0: the visual lives, it just cannot be seen.
+        // If the clock is stopped, its last frame stays — unless it has none yet or
+        // the size has changed.
         if (!clipsStopped || run.images == 0 || run.canvas.size() != size)
             compute(run, clipsStopped ? 0.0f : deltaSeconds, size);
         m_mixer.blend(run.canvas, d.level, d.clip->mixMode);
         ++m_mixed;
     }
 
-    // --- 4. Karaoke-Ebene einmal ueber das Gemischte
+    // --- 4. Karaoke layer once on top of the mixed image
     if (MultiEffectVisualizer::karaokeEbene())
     {
         if (m_karaokeHolder == nullptr)
@@ -425,20 +425,20 @@ bool Playback::render(std::int64_t positionMs, float deltaSeconds, QSize size,
             m_karaokeHolder = std::make_unique<MultiEffectVisualizer>();
             m_karaokeHolder->initialize();
             m_karaokeHolder->resize(size);
-            m_karaokeLayerNew = m_karaokeLayer.has_value();  // statt des Stands der Ablage
+            m_karaokeLayerNew = m_karaokeLayer.has_value();  // instead of the state of the store
         }
-        // Die Ebene der App (S101): was im Panel Karaoke geladen oder
-        // eingestellt wurde, gilt auch hier.
+        // The layer of the app (S101): what was loaded or configured in the Karaoke
+        // panel applies here too.
         if (m_karaokeLayerNew && m_karaokeLayer.has_value())
         {
             m_karaokeHolder->karaokeKette() = *m_karaokeLayer;
             (void)m_karaokeHolder->recompileKaraoke();
             m_karaokeLayerNew = false;
         }
-        // Der Traeger rechnet nur die Ebene; sein eigenes Bild wird verworfen.
+        // The carrier computes only the layer; its own image is discarded.
         m_karaokeCanvas.render(*m_karaokeHolder, deltaSeconds, size);
-        // Die Zeile KARAOKE (S101, Entscheid Patrik KS1: a): der Pegel ihrer
-        // Kurve an der laufenden Stelle; bei null liegt nichts auf.
+        // The KARAOKE row (S101, decision Patrik KS1: a): the level of its curve at
+        // the running position; at zero nothing is applied.
         const auto level = static_cast<float>(m_composition.karaokeLevelAt(positionMs));
         if (m_karaokeHolder->debugKaraokeGezeichnet() && level > 0.0f)
         {

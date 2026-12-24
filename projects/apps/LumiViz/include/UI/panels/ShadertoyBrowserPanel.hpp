@@ -1,25 +1,25 @@
 /**
  ****************************************************************************************
  * @file   ShadertoyBrowserPanel.hpp
- * @brief  Shadertoy-Browser: API-Suche mit Vorschaubildern, Doppelklick = laden
+ * @brief  Shadertoy browser: API search with preview images, double-click = load
  *
  * @author LumiPulse Team
  * @date   August 2026
  * @version 1.0.0
  *
  * @details
- * Dock-Panel im ImportBrowserPanel-Muster (Strang S3, Browser-Ausbau):
- * - Suchfeld + Sortierung (Beliebt/Neu/Hot/Geliebt) fragen die offizielle
- *   Query-API ab (`api/v1/shaders/query`, NUR auf Knopfdruck) — sichtbar ist
- *   nur, was Autoren als „public+api" freigegeben haben.
- * - Ergebnisse als Thumbnail-Grid (offizielle Vorschaubilder
- *   `media/shaders/<id>.jpg`, ohne Key abrufbar, rein zur Laufzeit geladen).
- * - Doppelklick: Shader per API holen (ShadertoyImport), als Ein-Node-Chain
- *   unter AppData/shadertoy/<id>.lvfx speichern (Inhalte bleiben LOKAL —
- *   Lizenz-Vorbehalt CC BY-NC-SA, Plan §S3) und via LoadEffectChainEvent als
- *   aktives Visual laden — dieselbe Orchestrierung wie der Import Browser.
- * - API-Key: geteilter QSettings-Schlüssel `shadertoy/apiKey` (identisch mit
- *   dem Feld im Node-Editor; nie im Preset/Repo).
+ * Dock panel in the ImportBrowserPanel pattern (strand S3, browser extension):
+ * - Search field + sorting (Popular/New/Hot/Love) query the official
+ *   query API (`api/v1/shaders/query`, ONLY at the push of a button) — visible is
+ *   only what authors have released as "public+api".
+ * - Results as a thumbnail grid (official preview images
+ *   `media/shaders/<id>.jpg`, retrievable without a key, loaded purely at runtime).
+ * - Double-click: fetch the shader via the API (ShadertoyImport), save it as a one-node
+ *   chain under AppData/shadertoy/<id>.lvfx (contents stay LOCAL —
+ *   license reservation CC BY-NC-SA, plan §S3) and load it as the active visual via
+ *   LoadEffectChainEvent — the same orchestration as the Import Browser.
+ * - API key: shared QSettings key `shadertoy/apiKey` (identical to
+ *   the field in the node editor; never in the preset/repo).
  ****************************************************************************************
  */
 
@@ -40,7 +40,7 @@ class QToolButton;
 
 /**
  * @class ShadertoyBrowserPanel
- * @brief Shadertoy-API-Suche mit Thumbnail-Grid; Doppelklick lädt den Shader
+ * @brief Shadertoy API search with a thumbnail grid; double-click loads the shader
  */
 class ShadertoyBrowserPanel : public PanelBase
 {
@@ -59,9 +59,9 @@ private Q_SLOTS:
 private:
     void setupUI();
     void setStatus(const QString& text);
-    /// Vorschaubild eines Ergebnis-Items nachladen (Laufzeit, kein Cache im Repo)
+    /// Load the preview image of a result item afterwards (runtime, no cache in the repo)
     void fetchThumbnail(const QString& id, int generation, QListWidgetItem* item);
-    /// Shader holen, als .lvfx (AppData/shadertoy) speichern, laden lassen
+    /// Fetch a shader, save it as .lvfx (AppData/shadertoy), have it loaded
     void importShader(const QString& id);
     [[nodiscard]] QString apiKey() const;
 
@@ -73,8 +73,8 @@ private:
     QListWidget* m_results = nullptr;
     QLabel* m_status = nullptr;
 
-    QNetworkAccessManager* m_net = nullptr;  ///< lazy; GETs nur auf Nutzeraktion
-    /// Suchlauf-Zähler: Thumbnail-Antworten älterer Läufe werden verworfen
-    /// (die Items existieren nach clear() nicht mehr)
+    QNetworkAccessManager* m_net = nullptr;  ///< lazy; GETs only on user action
+    /// Search run counter: thumbnail responses of older runs are discarded
+    /// (the items no longer exist after clear())
     int m_generation = 0;
 };

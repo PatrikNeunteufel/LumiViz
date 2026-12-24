@@ -25,10 +25,10 @@
 
 namespace {
 
-/// Name der Fehlerdatei im Ordner des Laufs (eine je Lauf, wird angehaengt).
+/// Name of the error file in the folder of the run (one per run, appended to).
 constexpr auto kErrorLog = "fehler.log";
 
-/// Wie weit die Aufwaerts-Suche nach dem Projekt-Assetordner geht.
+/// How far the upward search for the project asset folder goes.
 constexpr int kMaxParentLevels = 12;
 
 }  // namespace
@@ -43,14 +43,14 @@ ScreenshotManager::ScreenshotManager(const QDateTime& startedAt, QObject* parent
 {}
 
 // =============================================================================
-// Reine Regeln
+// Pure rules
 // =============================================================================
 
 QString ScreenshotManager::sessionFolderName(const QDateTime& startedAt)
 {
-    // Doppelpunkte sind unter Windows in Dateinamen verboten — deshalb
-    // Bindestriche in der Uhrzeit. Reihenfolge gross->klein, damit die
-    // Ordner alphabetisch zugleich chronologisch stehen.
+    // Colons are forbidden in file names on Windows — hence
+    // hyphens in the time. Order large->small, so that the
+    // alphabetical order of the folders is also chronological.
     return startedAt.toString(QStringLiteral("yyyy-MM-dd_HH-mm-ss"));
 }
 
@@ -61,9 +61,9 @@ QString ScreenshotManager::shotBaseName(const QString& presetPath)
     QString name = QFileInfo(presetPath).fileName();
     if (name.isEmpty()) return QStringLiteral("visual");
 
-    // Endung als Namensteil behalten (S45) und alles ersetzen, was in einem
-    // Dateinamen nichts zu suchen hat — Presetnamen enthalten regelmaessig
-    // Zeichen wie ':' oder '?'.
+    // Keep the extension as part of the name (S45) and replace everything that does
+    // not belong in a file name — preset names regularly contain
+    // characters such as ':' or '?'.
     name.replace(QLatin1Char('.'), QLatin1Char('_'));
     static const QString kForbidden = QStringLiteral("<>:\"/\\|?*");
     for (QChar& c : name)
@@ -82,11 +82,11 @@ QString ScreenshotManager::uniqueBaseName(
         const QString candidate = base + QStringLiteral("_%1").arg(i);
         if (!exists(candidate)) return candidate;
     }
-    return base;  // praktisch unerreichbar
+    return base;  // practically unreachable
 }
 
 // =============================================================================
-// Ablage
+// Store
 // =============================================================================
 
 QString ScreenshotManager::resolveBaseDir()
@@ -95,8 +95,8 @@ QString ScreenshotManager::resolveBaseDir()
         QSettings().value(QStringLiteral("screenshot/baseDir")).toString();
     if (!configured.isEmpty()) return configured;
 
-    // Ohne Einstellung: den Assetordner des Projekts suchen (dieselbe
-    // Aufwaerts-Suche wie bei den Preset-Icons — die Exe liegt tief in out/).
+    // Without a setting: look for the asset folder of the project (the same
+    // upward search as for the preset icons — the exe is deep inside out/).
     QDir dir(QCoreApplication::applicationDirPath());
     for (int i = 0; i < kMaxParentLevels; ++i)
     {
@@ -108,7 +108,7 @@ QString ScreenshotManager::resolveBaseDir()
         if (!dir.cdUp()) break;
     }
 
-    // Ausserhalb des Projektbaums (installierte App): unter "Bilder".
+    // Outside the project tree (installed app): under "Pictures".
     const QString pictures =
         QStandardPaths::writableLocation(QStandardPaths::PicturesLocation);
     return (pictures.isEmpty() ? QDir::homePath() : pictures) +
@@ -133,7 +133,7 @@ QString ScreenshotManager::sessionDir()
 }
 
 // =============================================================================
-// Betrieb
+// Operation
 // =============================================================================
 
 void ScreenshotManager::attach(VisualizerWidget* widget)
@@ -160,8 +160,8 @@ void ScreenshotManager::requestShot()
         Q_EMIT shotFailed(tr("No visualizer to capture"));
         return;
     }
-    // Den Preset-Stand JETZT festhalten: bis das Bild kommt, kann der naechste
-    // Tastendruck laengst ein anderes Preset geladen haben.
+    // Record the preset status NOW: by the time the image arrives, the next
+    // key press may long have loaded another preset.
     m_pending.enqueue(Pending{m_presetPath});
     m_widget->requestScreenshot();
 }
@@ -195,13 +195,13 @@ void ScreenshotManager::reportProblem(const QString& context,
 
     BasicLogger::logWarning("Problem (" + context.toStdString() + "): " +
                             problems.join(QStringLiteral(" | ")).toStdString());
-    // Bild dazu, damit hinterher sichtbar ist, wie es dabei aussah.
+    // An image along with it, so that it can be seen afterwards what it looked like.
     requestShot();
 }
 
 void ScreenshotManager::onFrameCaptured(const QImage& image)
 {
-    if (m_pending.isEmpty()) return;  // nicht von uns angefordert
+    if (m_pending.isEmpty()) return;  // not requested by us
     const Pending pending = m_pending.dequeue();
 
     if (image.isNull())
@@ -229,9 +229,9 @@ void ScreenshotManager::onFrameCaptured(const QImage& image)
         return;
     }
 
-    // Begleitzettel: der absolute Pfad des Presets. Bewusst eine eigene Datei
-    // und nicht nur der Dateiname im Bildnamen — beim Kalibrieren liegen
-    // gleichnamige Presets in verschiedenen Sammlungen.
+    // Accompanying note: the absolute path of the preset. Deliberately a file of its own
+    // and not just the file name in the image name — when calibrating,
+    // presets of the same name exist in different collections.
     QFile note(dir + QLatin1Char('/') + base + QStringLiteral(".txt"));
     if (note.open(QIODevice::WriteOnly | QIODevice::Text))
     {

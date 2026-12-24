@@ -1,20 +1,20 @@
 /**
- * @file Achse.hpp
- * @brief Die gemeinsame Basis der Achsen mit Lineal, Zeilen und Abspielmarke:
- *        Massstab, Zoom, Rollen, Mausrad, Schwenken, Mitlaufen (S109)
+ * @file Axis.hpp
+ * @brief The shared base of the axes with ruler, rows and playhead:
+ *        scale, zoom, scrolling, mouse wheel, panning, following (S109)
  *
- * Herausgezogen aus der `Zeitachse` des Composers (dort gebaut in S102,
- * Entscheide Patrik ZO1 bis ZO9), damit das Loop-Panel dieselbe Bedienung
- * bekommt (Entscheid Patrik S109, W1 b). Die Basis rechnet in einer
- * **neutralen ganzzahligen Einheit** — im Composer die Millisekunde — und kennt
- * weder Komposition noch Loop: was in den Zeilen liegt, zeichnet und bedient
- * die abgeleitete Achse.
+ * Extracted from the `Timeline` of the Composer (built there in S102,
+ * Patrik's decisions ZO1 to ZO9), so that the Loop panel gets the same operation
+ * (Patrik's decision, S109, W1 b). The base works in a
+ * **neutral integer unit** — in the Composer the millisecond — and knows
+ * neither composition nor loop: what lies in the rows is drawn and operated by
+ * the derived axis.
  *
- * Aufbau des Fensters: oben das Lineal (bleibt beim Rollen stehen), links die
- * Spalte der Zeilennamen (bleibt beim waagrechten Rollen stehen). Unter dem
- * Lineal koennen **Kopfzeilen** liegen (im Composer die vier Master-Zeilen),
- * niedriger als eine Zeile; sie tragen negative Zeilennummern. Darunter die
- * Zeilen ab 0.
+ * Structure of the window: at the top the ruler (stays put when scrolling), at the left the
+ * column of row names (stays put when scrolling horizontally). Below the
+ * ruler there can be **header rows** (in the Composer the four master rows),
+ * lower than a row; they carry negative row numbers. Below them the
+ * rows from 0 on.
  */
 #pragma once
 
@@ -41,36 +41,36 @@ class Axis : public QWidget
     Q_OBJECT
 
 public:
-    /// `kopfZeilen`: so viele Kopfzeilen liegen unter dem Lineal.
-    /// `feinsteJePixel`: der feinste Massstab, in Einheiten je Pixel.
+    /// `headerRows`: this many header rows lie below the ruler.
+    /// `finestPerPixel`: the finest scale, in units per pixel.
     explicit Axis(int headerRows, double finestPerPixel, QWidget* parent = nullptr);
 
-    /// Die Abspielmarke setzen; mit Mitlaufen folgt ihr der Ausschnitt.
+    /// Set the playhead; with following on, the visible section follows it.
     void setPosition(std::int64_t position);
-    /// Die Stelle, an der die Abspielmarke gerade gezeichnet ist.
+    /// The position at which the playhead is currently drawn.
     [[nodiscard]] std::int64_t position() const { return m_position; }
 
-    // --- Geometrie (auch fuer Tests) ----------------------------------------
+    // --- Geometry (also for tests) ----------------------------------------
     [[nodiscard]] int xOf(std::int64_t position) const;
     [[nodiscard]] std::int64_t positionOf(int x) const;
-    /// Mitte der Zeile (0 = die oberste Zeile unter den Kopfzeilen).
+    /// Center of the row (0 = the topmost row below the header rows).
     [[nodiscard]] int yOfRow(int row) const;
 
-    static constexpr int kHeaderWidth = 96;   ///< Spalte mit den Zeilennamen — die Vorgabe von `kopfBreite()`
-    static constexpr int kBorder = 10;         ///< frei rechts neben dem Ende
+    static constexpr int kHeaderWidth = 96;   ///< Column with the row names — the default of `headerWidth()`
+    static constexpr int kBorder = 10;         ///< free space to the right of the end
     static constexpr int kRulerHeight = 24;
     static constexpr int kRowHeight = 36;
 
-    /// Die Breite der Spalte mit den Zeilennamen. Eine Ableitung kann sie breiter
-    /// machen (das Loop-Panel traegt dort den Fader, Stufe 27e-2); der Composer bleibt bei `kKopfBreite`.
+    /// The width of the column with the row names. A derived class can make it wider (the Loop
+    /// panel carries the fader there, stage 27e-2); the Composer stays at `kHeaderWidth`.
     [[nodiscard]] virtual int headerWidth() const { return kHeaderWidth; }
 
     [[nodiscard]] int headerRows() const { return m_headerRows; }
-    /// Oberkante und Hoehe einer Zeile; negativ = eine Kopfzeile unter dem
-    /// Lineal (die oberste traegt `-kopfZeilen()`). Im Fenster, also um `rollY`
-    /// nach oben versetzt: eine Zeile kann unter dem Lineal oder unter dem
-    /// Rand liegen. Die Konstanten oben gelten fuer die nicht gerollte Achse
-    /// in Normalhoehe (100 %).
+    /// Top edge and height of a row; negative = a header row below the
+    /// ruler (the topmost carries `-kopfZeilen()`). In the window, i.e. shifted up
+    /// by `rollY`: a row can lie under the ruler or below the edge.
+    /// The constants above apply to the unscrolled axis
+    /// at normal height (100 %).
     [[nodiscard]] int rowTop(int row) const
     {
         return (row < 0 ? kRulerHeight + (row + m_headerRows) * headerRowHeight()
@@ -79,52 +79,52 @@ public:
     }
     [[nodiscard]] int rowHeight(int row) const { return row < 0 ? headerRowHeight() : channelHeight(); }
 
-    // --- Hoehen-Zoom (S102, Entscheide Patrik ZO1: a, ZO2: a, ZO3: a, ZO9: a) --
+    // --- Height zoom (S102, Patrik's decisions ZO1: a, ZO2: a, ZO3: a, ZO9: a) --
     //
-    // Die Hoehe der Zeilen in Prozent der Normalhoehe, 50 bis 300. Die
-    // Kopfzeilen sind immer 60 % so hoch wie eine Zeile (Urteil Patrik,
-    // Sichttest S100 M17). Ein Name, der nicht mehr in seine Zeile passt, wird
-    // nicht gezeichnet.
+    // The height of the rows in percent of the normal height, 50 to 300. The
+    // header rows are always 60 % as high as a row (Patrik's verdict,
+    // visual test S100 M17). A name that no longer fits into its row is
+    // not drawn.
     static constexpr int kHeightMin = 50;
     static constexpr int kHeightMax = 300;
-    static constexpr int kHeightStep = 10;  ///< je Raste des Mausrads
+    static constexpr int kHeightStep = 10;  ///< per notch of the mouse wheel
     [[nodiscard]] int rowPercent() const { return m_rowPercent; }
-    /// Die Hoehe setzen (auf 50…300 begrenzt). Die Stelle des Inhalts unter
-    /// `yFest` bleibt im Fenster stehen (ZO5: der Mauszeiger); -1 = die
-    /// Oberkante unter dem Lineal.
+    /// Set the height (limited to 50…300). The position of the content under
+    /// `fixedY` stays put in the window (ZO5: the mouse cursor); -1 = the
+    /// top edge below the ruler.
     void setRowPercent(int percent, int fixedY = -1);
-    /// Die Hoehe einer Zeile und einer Kopfzeile in Pixeln.
+    /// The height of a row and of a header row in pixels.
     [[nodiscard]] int channelHeight() const { return kRowHeight * m_rowPercent / 100; }
     [[nodiscard]] int headerRowHeight() const { return channelHeight() * m_headerShare / 100; }
-    /// Die Hoehe einer Kopfzeile in Prozent einer Zeile (Vorgabe 60, der Composer). Das
-    /// Loop-Panel traegt dort die Tempo-Zeile und braucht sie hoeher (SPT-5, TP1-3 a).
+    /// The height of a header row in percent of a row (default 60, the Composer). The
+    /// Loop panel carries the tempo row there and needs it higher (SPT-5, TP1-3 a).
     static constexpr int kDefaultHeaderShare = 60;
     void setHeaderShare(int percent);
     [[nodiscard]] int headerShare() const { return m_headerShare; }
 
-    // --- Zuruecksetzen und Schwenken (S102, Entscheide Patrik ZO7: a, ZO8: a) --
+    // --- Resetting and panning (S102, Patrik's decisions ZO7: a, ZO8: a) --
     //
-    // Mit gedrueckter mittlerer Maustaste laesst sich der Ausschnitt in beide
-    // Richtungen verschieben. „Fit" setzt den Zoom zurueck.
+    // With the middle mouse button held, the visible section can be moved in both
+    // directions. "Fit" resets the zoom.
 
-    /// Die ganze Laenge auf der Breite, die Zeilen in Normalhoehe.
+    /// The whole length across the width, the rows at normal height.
     void resetZoom();
-    /// Ist der Zoom irgendwo verstellt?
+    /// Has the zoom been changed anywhere?
     [[nodiscard]] bool zoomChanged() const { return !showsWholeTime() || m_rowPercent != 100; }
-    /// Die Gesten der Achse, eine je Zeile — fuer den Tooltip von „Fit".
+    /// The gestures of the axis, one per line — for the tooltip of "Fit".
     [[nodiscard]] static QStringList zoomGestures();
-    /// Nach Alt+Rad: verhindert, dass das Loslassen von Alt unter Windows die
-    /// Menueleiste auf die Tastatur schaltet (auch fuer die Editoren des Loops, E-Z1 a).
+    /// After Alt+wheel: prevents the release of Alt from switching the menu bar
+    /// to the keyboard on Windows (also for the editors of the loop, E-Z1 a).
     static void detachAltFromMenu(const QWheelEvent& event);
 
-    // --- Mitlaufen mit der Abspielmarke (S102, Entscheid Patrik ZO6) ----------
+    // --- Following the playhead (S102, Patrik's decision ZO6) ----------
     //
-    // Hineingezoomt zeigt die Achse nur einen Ausschnitt; laeuft die
-    // Wiedergabe, wandert die Abspielmarke hinaus. Mit Mitlaufen folgt der
-    // Ausschnitt ihr: stetig (die Marke bleibt in der Mitte) oder seitenweise
-    // (verlaesst die Marke den Ausschnitt, steht sie danach an seinem linken
-    // Rand). Solange eine Maustaste in der Achse oder an einem ihrer
-    // Rollbalken gedrueckt ist, steht der Ausschnitt.
+    // Zoomed in, the axis shows only a section; while playback is running,
+    // the playhead moves out of it. With following on, the visible section follows it:
+    // continuously (the marker stays in the middle) or page-wise (when the marker
+    // leaves the section, it is at its left edge afterwards). As long as a
+    // mouse button is pressed in the axis or on one of its scroll bars,
+    // the section stands still.
     enum class FollowPlayhead
     {
         Off,
@@ -133,118 +133,118 @@ public:
     };
     void setFollowPlayhead(FollowPlayhead art) { m_followPlayhead = art; }
     [[nodiscard]] FollowPlayhead followPlayhead() const { return m_followPlayhead; }
-    /// Ein Rollbalken wird gezogen (oder losgelassen): so lange laeuft nichts mit.
+    /// A scroll bar is being dragged (or released): nothing follows for that long.
     void holdFollowPlayhead(bool hold) { m_scrollBarHeld = hold; }
-    /// Die Regel des Mitlaufens fuer jede rollende Ansicht (S127, auch die
-    /// Editoren des Loops): die Marke liegt bei `imInhalt` Pixeln vom Anfang des
-    /// Inhalts, sichtbar sind `breite` Pixel ab `rollJetzt`. Liefert, wohin
-    /// gerollt werden soll (ungeklemmt; `rollJetzt` = bleiben).
+    /// The rule of following for every scrolling view (S127, also the
+    /// editors of the loop): the marker lies `inContent` pixels from the start of the
+    /// content, visible are `width` pixels from `currentScroll` on. Returns where
+    /// to scroll to (unclamped; `currentScroll` = stay).
     [[nodiscard]] static int scrollForMarker(FollowPlayhead art, int inContent, int width, int currentScroll);
 
-    /// Die Zeile unter `y`: negativ = eine Kopfzeile, ab 0 eine Zeile — auch
-    /// eine Zahl hinter der letzten (die freie Flaeche darunter).
-    /// `kKeineZeile` = das Lineal; es bleibt beim Rollen stehen und deckt die
-    /// Zeilen, die darunter geraten.
+    /// The row under `y`: negative = a header row, from 0 on a row — also
+    /// a number beyond the last one (the free area below it).
+    /// `kNoRow` = the ruler; it stays put when scrolling and covers the
+    /// rows that get under it.
     static constexpr int kNoRow = -1000;
     [[nodiscard]] int rowAt(int y) const;
 
-    // --- Rollen (S102, Entscheid Patrik ZO4: a) ------------------------------
+    // --- Scrolling (S102, Patrik's decision ZO4: a) ------------------------------
     //
-    // Die Achse fuehrt ihr Rollen selbst: das Lineal bleibt oben stehen, die
-    // Zeilen rollen darunter. Den Rollbalken stellt der `AchsenRahmen`; ohne
-    // ihn rollt das Mausrad trotzdem.
+    // The axis manages its scrolling itself: the ruler stays at the top, the
+    // rows scroll below it. The scroll bar is provided by the `AxisFrame`; without
+    // it the mouse wheel scrolls all the same.
 
-    /// So viele Pixel ist der Inhalt nach oben gerollt (0 = ganz oben).
+    /// The content is scrolled up by this many pixels (0 = at the very top).
     [[nodiscard]] int rollY() const { return m_rollY; }
-    /// Der groesste Wert fuer `rollY`: so viel Inhalt passt nicht ins Fenster.
+    /// The largest value for `rollY`: this much content does not fit into the window.
     [[nodiscard]] int rollYMax() const;
-    /// Rollen; der Wert wird auf 0…`rollYMax` begrenzt.
+    /// Scroll; the value is limited to 0…`rollYMax`.
     void setRollY(int y);
-    /// Lineal, Kopfzeilen und alle Zeilen, nicht gerollt.
+    /// Ruler, header rows and all rows, not scrolled.
     [[nodiscard]] int contentHeight() const;
 
-    // --- Zeit-Zoom (S102, Entscheide Patrik ZO1: a, ZO5: a, ZO9: a) -----------
+    // --- Time zoom (S102, Patrik's decisions ZO1: a, ZO5: a, ZO9: a) -----------
     //
-    // Ohne Zoom zeigt die Achse die ganze Laenge auf ihrer Breite („ganz") —
-    // weiter heraus geht es nicht. Hineingezoomt steht der Massstab fest
-    // (Einheiten je Pixel), auch wenn der Inhalt waechst oder das Fenster
-    // breiter wird; passt dann wieder alles hinein, ist sie wieder „ganz".
+    // Without zoom the axis shows the whole length across its width ("whole") —
+    // it cannot zoom out further. Zoomed in, the scale is fixed
+    // (units per pixel), even if the content grows or the window
+    // becomes wider; if everything then fits again, it is "whole" again.
 
-    /// Ein Schritt des Mausrads: Faktor 1,25.
+    /// One step of the mouse wheel: factor 1.25.
     static constexpr double kZoomStep = 1.25;
-    /// Der Massstab, der gerade gilt.
+    /// The scale that currently applies.
     [[nodiscard]] double unitsPerPixel() const;
-    /// Zeigt die Achse die ganze Laenge auf ihrer Breite?
+    /// Does the axis show the whole length across its width?
     [[nodiscard]] bool showsWholeTime() const { return m_unitsPerPixel <= 0.0; }
-    /// Die Zeit zoomen: `faktor` ueber 1 = hinein. Die Zeit unter `xFest`
-    /// bleibt an ihrer Stelle im Fenster (ZO5: der Mauszeiger).
+    /// Zoom the time: `factor` above 1 = in. The time under `fixedX`
+    /// stays at its position in the window (ZO5: the mouse cursor).
     void zoomTime(double factor, int fixedX);
-    /// Zurueck auf die ganze Laenge.
+    /// Back to the whole length.
     void showWholeTime();
-    /// So viele Pixel ist die Zeit nach links gerollt (0 = der Anfang steht links).
+    /// The time is scrolled left by this many pixels (0 = the start is at the left).
     [[nodiscard]] int rollX() const { return m_rollX; }
     [[nodiscard]] int rollXMax() const;
     void setRollX(int x);
 
 Q_SIGNALS:
-    /// `rollX`, `rollY` oder ihre Grenzen haben sich geaendert (fuer die Rollbalken).
+    /// `rollX`, `rollY` or their limits have changed (for the scroll bars).
     void scrollingChanged();
-    /// Die Hoehe der Zeilen ist anders (das Panel merkt sie sich).
+    /// The height of the rows is different (the panel remembers it).
     void rowPercentChanged(int percent);
 
 protected:
-    /// Zeigt die Achse etwas? Sonst zoomt das Mausrad nicht.
+    /// Does the axis show anything? Otherwise the mouse wheel does not zoom.
     [[nodiscard]] virtual bool isLoaded() const = 0;
-    /// So viele Zeilen liegen unter den Kopfzeilen (fuer `inhaltHoehe`).
+    /// This many rows lie below the header rows (for `contentHeight`).
     [[nodiscard]] virtual int rowCount() const = 0;
 
-    /// Die Laenge, die die Achse zeigt, in Einheiten. Die abgeleitete Achse
-    /// setzt sie selbst — und laesst sie waehrend eines Zugs stehen: aenderte
-    /// sich der Massstab unter der Maus, liefe der Clip ihr davon.
+    /// The length shown by the axis, in units. The derived axis sets it
+    /// itself — and leaves it as it is during a drag: if the scale changed
+    /// under the mouse, the clip would run away from it.
     [[nodiscard]] std::int64_t length() const { return m_length; }
     void setLength(std::int64_t length) { m_length = length; }
-    /// Die Abspielmarke setzen, ohne dass der Ausschnitt folgt und ohne neu zu zeichnen.
+    /// Set the playhead without the visible section following and without redrawing.
     void setPositionSilently(std::int64_t position) { m_position = position; }
-    /// Ein anderer Inhalt: die Marke am Anfang, nichts gerollt, die ganze
-    /// Laenge auf der Breite. Die Hoehe der Zeilen bleibt.
+    /// Different content: the marker at the start, nothing scrolled, the whole
+    /// length across the width. The height of the rows stays.
     void beginNew();
-    /// Nach einer Aenderung von Inhalt oder Groesse: das Rollen in seine
-    /// Grenzen holen und `rollenGeaendert` melden.
+    /// After a change of content or size: bring the scrolling back within its
+    /// limits and report `scrollingChanged`.
     void adjustScrolling();
 
-    /// Die Breite, auf der die Zeit liegt: ohne Namensspalte und Rand.
+    /// The width on which the time lies: without name column and margin.
     [[nodiscard]] int timeWidth() const;
-    /// Passt eine Zeile Schrift in diese Hoehe? Sonst bleibt der Name weg.
+    /// Does a line of text fit into this height? Otherwise the name is omitted.
     [[nodiscard]] bool nameFits(int high) const;
-    /// Das Untermenue „Zoom" an `menu` haengen.
+    /// Attach the submenu "Zoom" to `menu`.
     void fillZoomMenu(QMenu& menu);
 
-    // --- Maus: was die abgeleitete Achse aus ihren Ereignissen meldet --------
-    /// Ist irgendeine Maustaste in der Achse gedrueckt? So lange laeuft der
-    /// Ausschnitt nicht mit (ZO6).
+    // --- Mouse: what the derived axis reports from its events --------
+    /// Is any mouse button pressed in the axis? For that long the visible
+    /// section does not follow (ZO6).
     void rememberButton(bool bottom) { m_buttonDown = bottom; }
-    /// Schwenken mit der mittleren Maustaste: beginnen, der Maus folgen, enden.
+    /// Panning with the middle mouse button: begin, follow the mouse, end.
     void beginPanning(QPoint place);
     [[nodiscard]] bool isPanning() const { return m_isPanning; }
     void panTo(QPoint place);
     void finishPanning();
 
-    // --- Zeichnen -------------------------------------------------------------
+    // --- Drawing -------------------------------------------------------------
     //
-    // Das Lineal bleibt beim Rollen stehen, die Zeilen rollen darunter; die
-    // Namensspalte bleibt beim waagrechten Rollen stehen. Gezeichnet wird
-    // deshalb mit Ausschnitten: was an einer Zeit haengt, nur rechts der
-    // Namensspalte (ab ihrer Trennlinie — dort steht die Abspielmarke bei null).
+    // The ruler stays put when scrolling, the rows scroll below it; the
+    // name column stays put when scrolling horizontally. Drawing therefore
+    // uses clip regions: whatever is attached to a time, only to the right of the
+    // name column (from its separator line on — the playhead is there at zero).
     struct Areas
     {
-        QRect ruler;      ///< das Lineal, ganze Breite
-        QRect rows;      ///< alles unter dem Lineal, ganze Breite
-        QRect rulerTime;  ///< das Lineal rechts der Namensspalte
-        QRect rowsTime;  ///< die Zeilen rechts der Namensspalte
+        QRect ruler;      ///< the ruler, whole width
+        QRect rows;      ///< everything below the ruler, whole width
+        QRect rulerTime;  ///< the ruler to the right of the name column
+        QRect rowsTime;  ///< the rows to the right of the name column
     };
     [[nodiscard]] Areas areas() const;
-    /// Die Striche des Lineals mit ihrer Beschriftung, im Abstand `schritt` —
-    /// nur im sichtbaren Stueck Zeit. Jeder Strich reicht bis `unten`.
+    /// The ticks of the ruler with their labels, at distance `step` —
+    /// only in the visible stretch of time. Each tick reaches down to `bottom`.
     void drawRulerTicks(QPainter& p, std::int64_t step, int bottom,
                               const std::function<QString(std::int64_t)>& label) const;
 
@@ -254,9 +254,9 @@ protected:
     [[nodiscard]] QSize minimumSizeHint() const override;
 
 private:
-    /// Der Massstab, bei dem die ganze Laenge auf die Breite passt.
+    /// The scale at which the whole length fits the width.
     [[nodiscard]] double unitsPerPixelWhole() const;
-    /// Den Ausschnitt der Abspielmarke nachfuehren, wenn Mitlaufen es verlangt.
+    /// Let the visible section follow the playhead when following requires it.
     void followMarker();
 
     int m_headerRows = 0;
@@ -267,21 +267,21 @@ private:
     int m_rollY = 0;
     int m_rollX = 0;
     int m_rowPercent = 100;
-    double m_unitsPerPixel = 0.0;  ///< der feste Massstab; 0 = die ganze Laenge auf der Breite
-    int m_radRest = 0;  ///< was vom Mausrad noch keine ganze Raste ergab (Hoehen-Zoom)
+    double m_unitsPerPixel = 0.0;  ///< the fixed scale; 0 = the whole length across the width
+    int m_radRest = 0;  ///< what did not yet make a whole notch of the mouse wheel (height zoom)
     FollowPlayhead m_followPlayhead = FollowPlayhead::Off;
-    bool m_buttonDown = false;      ///< irgendeine Maustaste ist in der Achse gedrueckt
-    bool m_scrollBarHeld = false;  ///< ein Rollbalken wird gezogen
-    bool m_isPanning = false;        ///< die mittlere Maustaste ist gedrueckt
-    QPoint m_panStart;          ///< die Maus beim Druck
-    QPoint m_panScroll;           ///< `rollX` / `rollY` beim Druck
+    bool m_buttonDown = false;      ///< any mouse button is pressed in the axis
+    bool m_scrollBarHeld = false;  ///< a scroll bar is being dragged
+    bool m_isPanning = false;        ///< the middle mouse button is pressed
+    QPoint m_panStart;          ///< the mouse at the time of the press
+    QPoint m_panScroll;           ///< `rollX` / `rollY` at the time of the press
 };
 
-/// Eine Achse mit ihren Rollbalken (S102, Entscheid Patrik ZO4: a): der
-/// senkrechte steht rechts neben der Achse und erscheint nur, wenn nicht alle
-/// Zeilen ins Fenster passen; der waagrechte liegt darunter und erscheint nur,
-/// wenn in die Zeit hineingezoomt ist. Balken und Achse halten einander im
-/// Gleichstand.
+/// An axis with its scroll bars (S102, Patrik's decision ZO4: a): the
+/// vertical one is to the right of the axis and only appears if not all
+/// rows fit into the window; the horizontal one is below it and only appears
+/// if the time is zoomed in. Bars and axis keep each other
+/// in sync.
 class AxisFrame : public QWidget
 {
     Q_OBJECT

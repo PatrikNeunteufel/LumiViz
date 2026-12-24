@@ -1,6 +1,6 @@
 /**
  * @file KaraokePanel.cpp
- * @brief Panel der Karaoke-Ebene (S89, KE2)
+ * @brief Panel of the karaoke layer (S89, KE2)
  */
 
 #include "UI/panels/KaraokePanel.hpp"
@@ -40,8 +40,8 @@ using lumi::ui::PresetLists;
 
 namespace
 {
-/// Ordner, in dem die Dateidialoge beginnen: der zuletzt benutzte, sonst der
-/// Ordner der Ablage (`<Benutzerdaten>/karaoke`).
+/// Folder in which the file dialogs start: the most recently used one, otherwise the
+/// folder of the store (`<Benutzerdaten>/karaoke`).
 QString startFolder()
 {
     const QString remembered = QSettings().value(QStringLiteral("karaoke/lastDir")).toString();
@@ -55,7 +55,7 @@ void rememberFolder(const QString& file)
     QSettings().setValue(QStringLiteral("karaoke/lastDir"), QFileInfo(file).absolutePath());
 }
 
-/// Ist `pfad` die Ablage der laufenden Ebene selbst? Sie ist kein Preset.
+/// Is `filePath` the store of the running layer itself? It is not a preset.
 bool isStore(const QString& filePath)
 {
     const QString store = MultiEffectVisualizer::karaokeAblage();
@@ -63,7 +63,7 @@ bool isStore(const QString& filePath)
            PresetLists::normal(filePath).compare(PresetLists::normal(store), Qt::CaseInsensitive) == 0;
 }
 
-/// Die laufende Ebene in ihre Ablage schreiben (ausserhalb des Render-Mutex).
+/// Write the running layer to its store (outside the render mutex).
 void writeStore(const lumi::multieffect::ChainNode& layer)
 {
     const QString store = MultiEffectVisualizer::karaokeAblage();
@@ -89,7 +89,7 @@ void KaraokePanel::setupUI()
     auto* root = new QVBoxLayout(this);
     root->setContentsMargins(6, 6, 6, 6);
 
-    // --- Hauptschalter (bis S88 unter Settings → Audio)
+    // --- Main switch (until S88 under Settings → Audio)
     m_switch = new QCheckBox(tr("Karaoke on"), this);
     m_switch->setObjectName(QStringLiteral("karaokeSchalter"));
     m_switch->setChecked(QSettings().value(QStringLiteral("karaoke/enabled"), false).toBool());
@@ -113,7 +113,7 @@ void KaraokePanel::setupUI()
     connect(bar, &QTimer::timeout, this, [this] { updateState(); });
     bar->start();
 
-    // --- Preset-Zeile: wie im Panel „Effect Chain" (Auftrag Patrik S89)
+    // --- Preset row: as in the "Effect Chain" panel (task Patrik S89)
     m_presetRow = new lumi::ui::PresetRow(PresetArt::Karaoke, this);
     m_presetRow->setRunning(PresetLists::runningKaraokePreset());
     auto* defaultValue = new QPushButton(tr("Default"), this);
@@ -123,7 +123,7 @@ void KaraokePanel::setupUI()
     root->addWidget(m_presetRow);
 
     connect(m_presetRow, &lumi::ui::PresetRow::loadFile, this, [this](const QString& filePath) {
-        // Cancel in der Rueckfrage ist kein Ladefehler
+        // Cancel in the confirmation is not a load error
         if (!mayReplaceKaraoke(target(), tr("Load Karaoke Preset"))) return;
         QStringList report;
         if (!loadKaraokeFile(target(), filePath, &report))
@@ -151,8 +151,8 @@ void KaraokePanel::setupUI()
     });
     connect(defaultValue, &QPushButton::clicked, this, [this] { applyDefaults(); });
 
-    // --- Reiter: 1 Lyrics, 2 Lyrics Trail — beides das Ketten-Panel im
-    //     eingeschraenkten Modus (K2 a)
+    // --- Tabs: 1 Lyrics, 2 Lyrics Trail — both the chain panel in
+    //     restricted mode (K2 a)
     m_tabs = new QTabWidget(this);
     m_editor = new MultiEffectPanel(services(), MultiEffectPanel::KaraokeLyrics{}, m_tabs);
     m_tabs->addTab(m_editor, tr("Lyrics"));
@@ -167,12 +167,12 @@ void KaraokePanel::setupUI()
            "works on the trail image only; the Lyrics Trail at its end is fixed."));
     trailLayout->addWidget(m_trailSwitch);
 
-    // --- Trail-Presets (S92): nur die Trail-Liste, nach Namen
+    // --- Trail presets (S92): only the trail list, by name
     auto* presetRow = new QHBoxLayout();
     presetRow->addWidget(new QLabel(tr("Trail preset:"), trailPage));
     m_trailPresets = new QComboBox(trailPage);
     m_trailPresets->setObjectName(QStringLiteral("karaokeTrailPreset"));
-    m_trailPresets->setFocusPolicy(Qt::StrongFocus);  // das Mausrad wechselt nichts
+    m_trailPresets->setFocusPolicy(Qt::StrongFocus);  // the mouse wheel does not change anything
     m_trailPresets->installEventFilter(this);
     m_trailPresets->setToolTip(
         tr("Trail presets: the list below as a whole, including the Lyrics Trail at its end. "
@@ -192,8 +192,8 @@ void KaraokePanel::setupUI()
 
     connect(m_trailPresets, &QComboBox::activated, this, [this](int index) {
         const QString name = m_trailPresets->itemData(index).toString();
-        if (name.isEmpty()) return;  // die Kopfzeile „(unsaved) …" / „(custom)"
-        // eine Liste, die zu keinem Preset passt, ginge mit der Auswahl verloren
+        if (name.isEmpty()) return;  // the header line "(unsaved) …" / "(custom)"
+        // a list that matches no preset would be lost with the selection
         if (!trailFitsPreset() &&
             QMessageBox::question(this, tr("Trail preset"),
                                   tr("The current trail is not saved as a trail preset. "
@@ -201,7 +201,7 @@ void KaraokePanel::setupUI()
                                       .arg(name)) != QMessageBox::Yes)
         {
             m_trailStatus.clear();
-            fillTrailPresets();  // die Auswahl zurueckstellen
+            fillTrailPresets();  // set the selection back
             return;
         }
         if (!loadTrailPreset(name))
@@ -258,22 +258,22 @@ void KaraokePanel::setupUI()
 
     if (IEventBus* bus = eventBus())
     {
-        // Menue oder Tastenkuerzel haben geschaltet: der Haken zieht nach
+        // Menu or shortcut has toggled it: the checkbox follows
         m_eventSubscriptions.push_back(bus->subscribeScoped<KaraokeEnabledChangedEvent>(
             [this](const KaraokeEnabledChangedEvent& e) {
                 const QSignalBlocker rest(m_switch);
                 m_switch->setChecked(e.enabled);
                 updateState();
             }));
-        // Die Ebene wurde ersetzt (Laden im Panel, Doppelklick auf ein .lvkar
-        // im Effect Browser): beide Reiter neu lesen
+        // The layer was replaced (loading in the panel, double-click on a .lvkar
+        // in the Effect Browser): read both tabs anew
         m_eventSubscriptions.push_back(bus->subscribeScoped<KaraokeLayerChangedEvent>(
             [this](const KaraokeLayerChangedEvent&) {
                 m_editor->rereadTree();
                 m_trail->rereadTree();
                 syncTrailSwitch();
-                // das Karaoke-Preset bringt seinen eigenen Trail mit: von
-                // welchem Trail-Preset er stammt, wird neu gesucht
+                // the karaoke preset brings its own trail: which trail
+                // preset it comes from is looked up anew
                 QSettings().remove(QStringLiteral("karaoke/currentTrailPreset"));
                 m_trailStatus.clear();
                 fillTrailPresets();
@@ -283,8 +283,8 @@ void KaraokePanel::setupUI()
         m_eventSubscriptions.push_back(bus->subscribeScoped<PresetListsChangedEvent>(
             [this](const PresetListsChangedEvent&) {
                 m_presetRow->setRunning(PresetLists::runningKaraokePreset());
-                // S141: nach dem Speichern gilt die Ebene als ungeaendert — der Stern geht gleich,
-                // nicht erst mit dem naechsten Takt (sonst stand „Abend *" bis zu 500 ms zu lange)
+                // S141: after saving, the layer counts as unchanged — the star goes at once,
+                // not only with the next tick (otherwise "Abend *" stayed up to 500 ms too long)
                 updateState();
             }));
     }
@@ -307,10 +307,10 @@ bool KaraokePanel::loadKaraokeFile(const Target& target, const QString& filePath
     lumi::multieffect::ChainNode layer;
     {
         QMutexLocker lock(target.mutex);
-        if (!target.host->ladeKaraokeDatei(filePath, report)) return false;  // merkt den Stand selbst
+        if (!target.host->ladeKaraokeDatei(filePath, report)) return false;  // remembers the state itself
         layer = target.host->karaokeKette();
     }
-    writeStore(layer);  // das geladene Preset ist jetzt die laufende Ebene
+    writeStore(layer);  // the loaded preset is now the running layer
     PresetLists::setRunningKaraokePreset(filePath);
     PresetLists::rememberUsed(PresetArt::Karaoke, filePath);
     if (target.bus != nullptr)
@@ -332,7 +332,7 @@ bool KaraokePanel::loadAndShowKaraokeFile(const Target& target, const QString& f
 bool KaraokePanel::saveKaraokeTo(const Target& target, const QString& filePath)
 {
     if (target.host == nullptr || target.mutex == nullptr || filePath.isEmpty()) return false;
-    if (isStore(filePath)) return false;  // die laufende Ebene ist kein Preset
+    if (isStore(filePath)) return false;  // the running layer is not a preset
     lumi::multieffect::ChainNode layer;
     {
         QMutexLocker lock(target.mutex);
@@ -342,7 +342,7 @@ bool KaraokePanel::saveKaraokeTo(const Target& target, const QString& filePath)
     if (!lumi::multieffect::saveChainToFile(layer, filePath)) return false;
     {
         QMutexLocker lock(target.mutex);
-        target.host->merkeKaraokeStand();  // ab jetzt gilt die Ebene als gespeichert
+        target.host->merkeKaraokeStand();  // from now on the layer counts as saved
     }
     PresetLists::setRunningKaraokePreset(filePath);
     PresetLists::rememberUsed(PresetArt::Karaoke, filePath);
@@ -357,7 +357,7 @@ bool KaraokePanel::saveKaraoke(const Target& target, bool saveAs)
     QString filePath;
     if (!saveAs && !running.isEmpty() && QFileInfo::exists(running))
     {
-        filePath = running;  // „Save": das laufende Karaoke-Preset, ohne Dialog
+        filePath = running;  // "Save": the running karaoke preset, without a dialog
     }
     else
     {
@@ -410,7 +410,7 @@ bool KaraokePanel::mayReplaceKaraoke(const Target& target, const QString& title)
     prompt.setDefaultButton(QMessageBox::Save);
     switch (prompt.exec())
     {
-        case QMessageBox::Save: return saveKaraoke(target, false);  // abgebrochen = zurueck
+        case QMessageBox::Save: return saveKaraoke(target, false);  // cancelled = go back
         case QMessageBox::Discard: return true;
         default: return false;
     }
@@ -425,7 +425,7 @@ bool KaraokePanel::loadFile(const QString& filePath)
 void KaraokePanel::applyDefaults()
 {
     if (!mayReplaceKaraoke(target(), tr("Default Karaoke Layer"))) return;
-    m_editor->karaokeDefaults();  // setzt, liest neu, schreibt die Ablage
+    m_editor->karaokeDefaults();  // sets, reads anew, writes the store
     m_trail->rereadTree();
     syncTrailSwitch();
     QSettings().remove(QStringLiteral("karaoke/currentTrailPreset"));
@@ -437,12 +437,12 @@ void KaraokePanel::applyDefaults()
 }
 
 // =============================================================================
-// Zustand
+// State
 // =============================================================================
 
 void KaraokePanel::updateState()
 {
-    if (!isVisible()) return;  // die Abfragen nehmen den Render-Mutex — nur wenn man es sieht
+    if (!isVisible()) return;  // the queries take the render mutex — only when it is visible
     const bool back = MultiEffectVisualizer::karaokeEbene() && m_editor->chainShowsLyrics();
     m_state->setText(back ? tr("Preset shows its own lyrics") : QString());
     const Target z = target();
@@ -455,7 +455,7 @@ void KaraokePanel::updateState()
         }
         m_presetRow->setChanged(changed);
     }
-    // die Trail-Zeile: „(unsaved) – Name", sobald die Liste vom Preset abweicht
+    // the trail row: "(unsaved) – Name" as soon as the list deviates from the preset
     if (!m_trailPresets->view()->isVisible()) fillTrailPresets();
 }
 
@@ -467,7 +467,7 @@ namespace
 {
 const QString kTrailPresetKey = QStringLiteral("karaoke/currentTrailPreset");
 
-/// Die Trail-Liste der Ebene (Kind 1) als Kopie; false = keine Ebene.
+/// The trail list of the layer (child 1) as a copy; false = no layer.
 bool trailListOf(const KaraokePanel::Target& target, lumi::multieffect::ChainNode& out)
 {
     if (target.host == nullptr || target.mutex == nullptr) return false;
@@ -534,8 +534,8 @@ bool KaraokePanel::deleteTrailPreset(const QString& name)
 {
     namespace tp = lumi::multieffect::trailpresets;
     if (!tp::remove(tp::finde(name))) return false;
-    // die Liste der Ebene bleibt, wie sie ist — sie gehoert nur zu keinem
-    // Preset mehr (ausser, ein mitgeliefertes gleichen Namens kommt zum Vorschein)
+    // the list of the layer stays as it is — it just no longer belongs to any
+    // preset (unless a bundled one of the same name comes to light)
     if (QString::compare(trailPresetName(), name, Qt::CaseInsensitive) == 0 &&
         tp::finde(name).path.isEmpty())
         QSettings().remove(kTrailPresetKey);
@@ -552,10 +552,10 @@ void KaraokePanel::fillTrailPresets()
     const bool da = trailListOf(target(), now);
     QString name = trailPresetName();
     bool fits = da && trailFitsPreset();
-    // noch kein Name gemerkt (erste Benutzung, nach Default oder einem
-    // Karaoke-Preset): passt die Liste zu einem Preset, traegt sie dessen Namen.
-    // Nur ohne Namen — sonst laese jeder Takt alle Dateien, solange die Liste
-    // von ihrem Preset abweicht.
+    // no name remembered yet (first use, after Default or a
+    // karaoke preset): if the list matches a preset, it gets that one's name.
+    // Only without a name — otherwise every tick would read all files as long as the list
+    // deviates from its preset.
     if (da && !fits && name.isEmpty())
         for (const tp::Entry& e : all)
         {
@@ -599,7 +599,7 @@ void KaraokePanel::fillTrailPresets()
 
 bool KaraokePanel::eventFilter(QObject* watched, QEvent* event)
 {
-    // wie die Preset-Zeile: das Mausrad ueber dem Dropdown wechselt kein Preset
+    // like the preset row: the mouse wheel over the dropdown does not change the preset
     if (watched == m_trailPresets && event->type() == QEvent::Wheel)
     {
         event->ignore();

@@ -1,6 +1,6 @@
 /**
  * @file FormPresets.cpp
- * @brief Composer: Kurvenformen als Presets (Stufe C4 Teil 2)
+ * @brief Composer: curve shapes as presets (stage C4 part 2)
  */
 
 #include "composer/FormPresets.hpp"
@@ -28,7 +28,7 @@ namespace
 const QString kFormat = QStringLiteral("lumiviz-curve");
 constexpr int kVersion = 1;
 
-/// Test-Wurzel (leer = normales Verhalten). Nur ueber setzeWurzelFuerTests gesetzt.
+/// Test root (empty = normal behavior). Set only through setRootForTests.
 QString& testRoot()
 {
     static QString root;
@@ -40,7 +40,7 @@ QString subfolder(FormArt art)
     return art == FormArt::Piece ? QStringLiteral("composer/shapes") : QStringLiteral("composer/fades");
 }
 
-/// Alle Presets eines Verzeichnisses als Eintraege, nach Namen sortiert.
+/// All presets of a directory as entries, sorted by name.
 void collect(const QString& folder, FormArt art, bool bundled, std::vector<Entry>& out)
 {
     if (folder.isEmpty()) return;
@@ -52,7 +52,7 @@ void collect(const QString& folder, FormArt art, bool bundled, std::vector<Entry
         out.push_back({QFileInfo(file).completeBaseName(), dir.filePath(file), bundled});
 }
 
-/// Neben der Exe oder im Projektordner (core/Mitgeliefert.hpp, S114).
+/// Next to the exe or in the project folder (core/Bundled.hpp, S114).
 QString findAsset(const QString& below)
 {
     return lumi::core::bundled::folder(below);
@@ -69,7 +69,7 @@ QString assetFolder(FormArt art)
 {
     if (!testRoot().isEmpty())
         return QDir(testRoot()).filePath(QStringLiteral("asset/") + subfolder(art));
-    // einmal aufgeloest und gemerkt
+    // resolved once and remembered
     static const QString kFades = findAsset(subfolder(FormArt::Fade));
     static const QString kPieces = findAsset(subfolder(FormArt::Piece));
     return art == FormArt::Piece ? kPieces : kFades;
@@ -90,7 +90,7 @@ std::vector<Entry> list(FormArt art)
     collect(userFolder(art), art, false, own);
     std::vector<Entry> out;
     collect(assetFolder(art), art, true, out);
-    // ein eigenes mit dem Namen eines mitgelieferten verdraengt es
+    // one of the user's own with the name of a bundled one displaces it
     out.erase(std::remove_if(out.begin(), out.end(),
                              [&own](const Entry& e) {
                                  return std::any_of(own.cbegin(), own.cend(), [&e](const Entry& o) {
@@ -149,7 +149,7 @@ bool save(const QString& name, const LevelShape& form, QString* filePath)
 bool deleteEntry(FormArt art, const Entry& entry)
 {
     if (entry.bundled || entry.filePath.isEmpty()) return false;
-    // nur, was wirklich im Benutzerordner liegt
+    // only what really is in the user folder
     const QString folder = QDir::cleanPath(userFolder(art));
     if (folder.isEmpty() || QDir::cleanPath(QFileInfo(entry.filePath).absolutePath())
                                     .compare(folder, Qt::CaseInsensitive) != 0)

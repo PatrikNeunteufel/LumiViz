@@ -64,24 +64,24 @@ public:
     [[nodiscard]] int preferredArea() const override;
 
     /**
-     * @brief Reihenfolge nach dem Verschieben von `zeilen` vor die Zeile `ziel`
-     *        (S84; `ziel` = anzahl heisst ans Ende)
-     * @return alte Indizes in neuer Reihenfolge; die gezogenen bleiben
-     *         untereinander in ihrer Reihenfolge. Frei von Widgets, pruefbar.
+     * @brief Order after moving `rows` before the row `target`
+     *        (S84; `target` = count means to the end)
+     * @return old indices in the new order; the dragged ones keep
+     *         their order among themselves. Free of widgets, testable.
      */
     [[nodiscard]] static std::vector<int> newOrder(int count, const QList<int>& rows,
                                                           int target);
 
-    /// Gezogene Zeilen vor `ziel` stellen — im DIENST (moveTrack); die Liste
-    /// folgt ueber das PlaylistChangedEvent (S84). Vorher sortierte Qt nur die
-    /// Anzeige um, und ein Doppelklick spielte danach den falschen Titel.
+    /// Put the dragged rows before `target` — in the SERVICE (moveTrack); the list
+    /// follows via the PlaylistChangedEvent (S84). Previously Qt only reordered the
+    /// display, and a double-click then played the wrong title.
     static void moveRows(IPlaylist& playlist, const QList<int>& rows, int target);
 
-    /// Rolle der Listeneintraege, unter der die Dauer in ms liegt (S87);
-    /// 0 / ungesetzt = noch nicht gelesen oder nicht lesbar.
+    /// Role of the list entries under which the duration in ms is stored (S87);
+    /// 0 / not set = not read yet or not readable.
     static constexpr int kDurationRole = 0x0101;  // Qt::UserRole + 1
 
-    /// `3:07` bzw. `1:02:03` — die Anzeige der Dauer rechts in der Zeile.
+    /// `3:07` or `1:02:03` — the display of the duration on the right in the row.
     [[nodiscard]] static QString durationText(int ms);
 
 protected:
@@ -130,8 +130,8 @@ private:
     QPushButton* m_pShuffleButton = nullptr;
     QPushButton* m_pLoopButton = nullptr;
     
-    // S87: Dauer je Titel — nach und nach gelesen, damit eine lange Liste
-    // die Oberflaeche nicht anhaelt (Pfad -> ms, 0 = nicht lesbar)
+    // S87: duration per title — read bit by bit, so that a long list does not
+    // stall the interface (path -> ms, 0 = not readable)
     void fillDurations();
     QTimer* m_durationTimer = nullptr;
     QHash<QString, int> m_durations;

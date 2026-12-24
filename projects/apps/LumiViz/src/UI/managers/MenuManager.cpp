@@ -25,9 +25,9 @@
 namespace
 {
 
-/// Menuetext eines Eintrags. Traegt er eine Hotkey-Aktion (§9.5, S129), steht
-/// deren aktuelle Taste hinter einem Tabulator — Qt zeigt sie dort wie ein
-/// Kuerzel an, ohne sie zu belegen; ausgeloest wird sie vom ShortcutManager.
+/// Menu text of an entry. If it carries a hotkey action (§9.5, S129),
+/// its current key follows after a tab — Qt shows it there like a
+/// shortcut without assigning it; it is triggered by the ShortcutManager.
 QString menuText(const MenuItemDesc& desc, const ShortcutManager* hotkeys)
 {
     QString text = QString::fromStdString(desc.title);
@@ -49,7 +49,7 @@ MenuManager::MenuManager(ServiceContainer& services, QObject* parent)
     : QObject(parent)
     , m_services(services)
 {
-    // Eine umbelegte Taste erscheint sofort im Menue (§9.5)
+    // A reassigned key appears in the menu immediately (§9.5)
     if (auto* hotkeys = m_services.tryResolve<ShortcutManager>())
         connect(hotkeys, &ShortcutManager::sequenceChanged, this,
                 &MenuManager::updateHotkeyTexts);
@@ -350,8 +350,8 @@ QAction* MenuManager::createAction(const QString& actionId, QWidget* parent)
     auto* action = new QAction(menuText(*desc, m_services.tryResolve<ShortcutManager>()), parent);
     action->setObjectName(actionId);
 
-    // Shortcut — nur eine Taste, die allein das Menue kennt; eine Hotkey-
-    // Aktion steht schon im Text (menuText) und loest ueber den Filter aus
+    // Shortcut — only a key known to the menu alone; a hotkey
+    // action is already in the text (menuText) and triggers via the filter
     if (!desc->shortcut.empty())
     {
         action->setShortcut(QKeySequence(QString::fromStdString(desc->shortcut)));

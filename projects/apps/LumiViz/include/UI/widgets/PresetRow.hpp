@@ -1,22 +1,22 @@
 /**
- * @file PresetZeile.hpp
- * @brief Preset-Zeile der Panels „Effect Chain" und „Karaoke" (S89)
+ * @file PresetRow.hpp
+ * @brief Preset row of the "Effect Chain" and "Karaoke" panels (S89)
  *
- * Auftrag Patrik S89: Presets sind nicht nur ueber das Menue File und den
- * Effect Browser lad- und speicherbar, sondern auch im Panel selbst — in
- * beiden Panels gleich:
+ * Task from Patrik, S89: presets can be loaded and saved not only via the File menu and the
+ * Effect Browser, but also in the panel itself — the same way in
+ * both panels:
  *
  *   Preset: [ Name * ▾ ]  ★  Load…  Save  Save As…
  *
- * Das Dropdown zeigt oben das laufende Preset (mit Stern, solange es
- * ungespeicherte Aenderungen traegt), darunter die **Favoriten** und die
- * **zehn zuletzt benutzten** (UI/PresetListen.hpp) — nicht alle Dateien eines
- * Ordners. Eine Auswahl **laedt sofort** (Entscheid 1a); das Mausrad wechselt
- * nichts. ★ macht das laufende Preset zum Favoriten. Einen Loeschknopf gibt
- * es nicht (Entscheid 2a): was fehlt, faellt beim Anklicken aus der Liste.
+ * The dropdown shows the running preset at the top (with an asterisk as long as it
+ * carries unsaved changes), below it the **favorites** and the
+ * **ten most recently used** (UI/PresetLists.hpp) — not all files of a
+ * folder. A selection **loads immediately** (decision 1a); the mouse wheel changes
+ * nothing. ★ makes the running preset a favorite. There is no delete
+ * button (decision 2a): what is missing drops out of the list when clicked.
  *
- * Die Zeile selbst laedt und speichert nichts — sie meldet nur; die Panels
- * haengen die Wege daran.
+ * The row itself loads and saves nothing — it only reports; the panels
+ * attach the paths to it.
  */
 
 #pragma once
@@ -40,32 +40,32 @@ class PresetRow : public QWidget
 public:
     explicit PresetRow(PresetArt art, QWidget* parent = nullptr);
 
-    /// Das laufende Preset (leer = keins / neu). Baut das Dropdown neu.
+    /// The running preset (empty = none / new). Rebuilds the dropdown.
     void setRunning(const QString& filePath);
     [[nodiscard]] QString running() const { return m_running; }
-    /// Ungespeicherte Aenderungen? Zeigt den Stern hinter dem Namen.
+    /// Unsaved changes? Shows the asterisk behind the name.
     void setChanged(bool changed);
-    /// Listen neu lesen (nach PresetListsChangedEvent).
+    /// Reread the lists (after PresetListsChangedEvent).
     void refresh();
-    /// Bedienbar? (ohne Multi-Effect-Visualizer nicht)
+    /// Operable? (not without a multi-effect visualizer)
     void setOperable(bool an);
-    /// Weitere Knoepfe hinter „Save As…" (z. B. „Default" im Karaoke-Panel).
+    /// Further buttons behind "Save As…" (e.g. "Default" in the karaoke panel).
     void appendButton(QWidget* button);
 
-    /// Text der ersten Zeile, wenn kein Preset laeuft.
+    /// Text of the first row when no preset is running.
     void setNoNameText(const QString& text);
 
-    /// Fester Eintrag „neu anfangen" direkt unter dem laufenden Preset (S93,
-    /// Wunsch Patrik) — immer da, auch wenn schon eine neue Kette laeuft.
-    /// Ihn zu waehlen meldet `neu()`; leer = kein solcher Eintrag.
+    /// Fixed entry "start afresh" directly below the running preset (S93,
+    /// Patrik's request) — always there, even if a new chain is already running.
+    /// Selecting it reports `fresh()`; empty = no such entry.
     void setNewEntry(const QString& text);
 
 signals:
-    void fresh();                           ///< der Eintrag „neu anfangen"
-    void loadFile(const QString& filePath);  ///< Auswahl im Dropdown
+    void fresh();                           ///< the entry "start afresh"
+    void loadFile(const QString& filePath);  ///< Selection in the dropdown
     void loadDialog();                   ///< „Load…"
     void savePreset(bool saveAs);          ///< „Save" / „Save As…"
-    void listsChanged();               ///< ★ geschaltet oder ein fehlender Eintrag entfernt
+    void listsChanged();               ///< ★ toggled or a missing entry removed
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
@@ -76,7 +76,7 @@ private:
     PresetArt m_art;
     QString m_running;
     QString m_noName;
-    QString m_newEntry;  ///< leer = kein Eintrag „neu anfangen"
+    QString m_newEntry;  ///< empty = no entry "start afresh"
     bool m_changed = false;
     QComboBox* m_combo = nullptr;
     QToolButton* m_star = nullptr;

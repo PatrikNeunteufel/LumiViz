@@ -1,30 +1,30 @@
 /**
  * @file Mute.hpp
- * @brief Composer: Mute fuer spontane Durchsagen — Mute-Profile und der
- *        Verlauf des Pegels (Vorgabe Patrik S101; Konzept §4)
+ * @brief Composer: mute for spontaneous announcements — mute profiles and the
+ *        contour of the level (specified by Patrik S101; concept §4)
  *
- * Ein Knopf senkt den Ton ab und holt ihn wieder. **Wie**, bestimmt das
- * Mute-Profil:
+ * One button lowers the audio and brings it back. **How** is determined by the
+ * mute profile:
  *
- *  - die Kurve des Ausblendens (Dauer und Form),
- *  - die Kurve des Einblendens (Dauer und Form),
- *  - der Pegel, auf den abgesenkt wird — 0 bis 100 %, also auch „nur leiser".
+ *  - the curve of the fade-out (duration and shape),
+ *  - the curve of the fade-in (duration and shape),
+ *  - the level to which it is lowered — 0 to 100 %, so also "just softer".
  *
- * Profile sind Dateien (`.lvmute`), mitgelieferte und eigene, abgelegt wie die
- * Kurven-Presets (`FormPresets.hpp`):
+ * Profiles are files (`.lvmute`), bundled ones and the user's own, stored like
+ * the curve presets (`FormPresets.hpp`):
  *
- * | mitgeliefert | eigene |
+ * | bundled | user's own |
  * |---|---|
  * | `asset/composer/mutes/` | `<AppData>/composer/mutes/` |
  *
- * `MuteVerlauf` rechnet den Faktor ueber der Zeit: wird mitten in einer Blende
- * umgeschaltet, geht es von dem Pegel weiter, der gerade gilt — ohne Sprung.
+ * `MuteContour` computes the factor over time: if toggled in the middle of a
+ * fade, it continues from the level currently in effect — without a jump.
  *
- * Kein Widget, kein Ton: wer den Faktor anwendet (Player, Mixer), holt ihn
- * hier ab.
+ * No widget, no audio: whoever applies the factor (player, mixer) fetches it
+ * here.
  *
- * Rueckbau (Konzept §12): Teil von `include/composer` / `src/composer`; dazu
- * der Ordner `asset/composer/mutes`.
+ * Removal (concept §12): part of `include/composer` / `src/composer`; plus the
+ * folder `asset/composer/mutes`.
  */
 #pragma once
 
@@ -48,97 +48,96 @@ namespace lumi::composer
 
 struct MuteProfile
 {
-    std::int64_t fadeOutMs = 400;  ///< vom vollen Pegel bis zum Zielpegel
+    std::int64_t fadeOutMs = 400;  ///< from full level to the target level
     LevelShape fadeOutShape = simpleFade();
-    std::int64_t fadeInMs = 800;  ///< vom Zielpegel zurueck auf voll
+    std::int64_t fadeInMs = 800;  ///< from the target level back to full
     LevelShape fadeInShape = simpleFade();
-    double targetLevel = 0.0;  ///< 0…1 — worauf abgesenkt wird
-    /// Sehen die Visuals die Absenkung (Entscheid Patrik S101, AM3: c)? Vorgabe
-    /// nein: das Bild reagiert weiter auf die volle Musik.
+    double targetLevel = 0.0;  ///< 0…1 — the level it is lowered to
+    /// Do the visuals see the lowered level (decision Patrik S101, AM3: c)? No by
+    /// default: the image keeps reacting to the full music.
     bool visualsFollow = false;
 
-    /// Dauern nicht negativ, Zielpegel 0…1, Formen als Blenden gerichtet.
+    /// Durations not negative, target level 0…1, shapes sanitized as fades.
     void sanitize();
 };
 
 [[nodiscard]] bool same(const MuteProfile& a, const MuteProfile& b);
 [[nodiscard]] QJsonObject profileToJson(const MuteProfile& profile);
-/// false = kein Mute-Profil; `profil` bleibt dann, wie es war.
+/// false = not a mute profile; `profile` then stays as it was.
 bool profileFromJson(const QJsonObject& object, MuteProfile& profile);
 
-/// Der Verlauf des Pegels. Die Zeit kommt vom Aufrufer (Millisekunden einer
-/// stetigen Uhr) — so laesst er sich ohne Warten pruefen.
+/// The contour of the level. The time comes from the caller (milliseconds of a
+/// steady clock) — so it can be tested without waiting.
 class MuteContour
 {
 public:
-    /// Gilt ab dem naechsten Umschalten; eine laufende Blende laeuft zu Ende.
+    /// Applies from the next toggle on; a running fade runs to its end.
     void setProfile(const MuteProfile& profile);
     [[nodiscard]] const MuteProfile& profile() const { return m_profile; }
 
-    /// Umschalten: stumm = zum Zielpegel hin, sonst zurueck auf voll — vom
-    /// Pegel aus, der bei `jetztMs` gilt. Mitten in einer Blende dauert der
-    /// Rest entsprechend kuerzer.
+    /// Toggle: muted = toward the target level, otherwise back to full — from the
+    /// level in effect at `nowMs`. In the middle of a fade the rest takes
+    /// correspondingly less time.
     void toggle(bool muted, std::int64_t nowMs);
     [[nodiscard]] bool muted() const { return m_muted; }
 
-    /// Der Faktor am Ton bei `jetztMs`: 1 = voll, Zielpegel = ganz abgesenkt.
+    /// The factor on the audio at `nowMs`: 1 = full, target level = fully lowered.
     [[nodiscard]] double factorAt(std::int64_t nowMs) const;
-    /// Laeuft bei `jetztMs` noch eine Blende?
+    /// Is a fade still running at `nowMs`?
     [[nodiscard]] bool isFading(std::int64_t nowMs) const;
 
 private:
     MuteProfile m_profile;
-    MuteProfile m_running;  ///< das Profil der Blende, die gerade laeuft
+    MuteProfile m_running;  ///< the profile of the fade currently running
     bool m_muted = false;
     std::int64_t m_startMs = 0;
-    std::int64_t m_durationMs = 0;  ///< 0 = keine Blende, es gilt `m_ziel`
+    std::int64_t m_durationMs = 0;  ///< 0 = no fade, `m_target` applies
     double m_from = 1.0;
     double m_target = 1.0;
 };
 
 /**
- * Der EINE Mute der App (Entscheid Patrik S101, AM2: c): er gehoert dem
- * Player und gilt immer — ob die Playlist spielt oder der Composer den Ton
- * fuehrt. Jeder Knopf (Panel Player, Panel Composer) schaltet diesen Zustand.
+ * The ONE mute of the app (decision Patrik S101, AM2: c): it belongs to the
+ * player and always applies — whether the playlist plays or the Composer controls
+ * the audio. Every button (Player panel, Composer panel) toggles this state.
  *
- * Der Schalter setzt den Faktor am Player (`IAudioPlayer::setPegel`, Naht
- * N17) — waehrend einer Blende in einem eigenen Takt. Der Composer liest ihn
- * dort je Takt mit der Lautstaerke. Lebt als Kind der QApplication.
+ * The switch sets the factor on the player (`IAudioPlayer::setLevel`, seam
+ * N17) — during a fade on a timer of its own. The Composer reads it there on
+ * each timer tick together with the volume. Lives as a child of the QApplication.
  */
 class MuteSwitch : public QObject
 {
     Q_OBJECT
 
 public:
-    /// Der Schalter der App; beim ersten Aufruf angelegt (braucht eine
+    /// The switch of the app; created on the first call (needs a
     /// QCoreApplication).
     [[nodiscard]] static MuteSwitch& instance();
-    /// Gibt es ihn schon? Wer nur lesen will, legt ihn nicht an.
+    /// Does it exist already? Whoever only wants to read does not create it.
     [[nodiscard]] static MuteSwitch* present();
 
-    /// Wessen Ton geschaltet wird — einmal gesetzt (nullptr = keiner).
+    /// Whose audio is switched — set once (nullptr = none).
     void setPlayer(IAudioPlayer* player);
 
-    /// Umschalten nach dem gewaehlten Profil (`muteprofile::gewaehltesProfil`).
+    /// Toggle according to the selected profile (`muteprofile::selectedProfile`).
     void toggle(bool muted);
     [[nodiscard]] bool muted() const { return m_course.muted(); }
-    /// Das Profil wurde gewechselt oder geaendert: es gilt ab dem naechsten
-    /// Umschalten.
+    /// The profile was switched or changed: it applies from the next toggle on.
     void loadProfile();
 
-    /// Der Faktor am Ton jetzt.
+    /// The factor on the audio now.
     [[nodiscard]] double factor() const;
-    /// Der Faktor fuer Spektrum und Wellenform der Visuals jetzt: 1, solange
-    /// das Profil der laufenden Absenkung „Visuals follow" nicht traegt.
+    /// The factor for the visuals' spectrum and waveform now: 1 as long as the
+    /// profile of the current ducking does not carry "Visuals follow".
     [[nodiscard]] double factorForVisuals() const;
 
-    /// Test-Haken: die Zeit von aussen (Millisekunden); nullptr = die Uhr.
+    /// Test hook: the time from outside (milliseconds); nullptr = the clock.
     void setClockForTests(std::function<std::int64_t()> clock);
-    /// Den Takt einmal von Hand ausloesen (Test).
+    /// Trigger the timer tick once by hand (test).
     void bar();
 
 Q_SIGNALS:
-    /// Der Zustand „stumm" hat gewechselt.
+    /// The "muted" state has changed.
     void toggled(bool muted);
 
 private:
@@ -146,42 +145,42 @@ private:
     [[nodiscard]] std::int64_t now() const;
 
     MuteContour m_course;
-    bool m_visualsFollow = false;  ///< aus dem Profil der laufenden Absenkung
+    bool m_visualsFollow = false;  ///< from the profile of the current ducking
     IAudioPlayer* m_player = nullptr;
     QTimer* m_tickTimer = nullptr;
     QElapsedTimer m_clock;
     std::function<std::int64_t()> m_testClock;
 };
 
-/// Mute-Profile als Dateien — derselbe Zuschnitt wie `formpresets`.
+/// Mute profiles as files — the same layout as `formpresets`.
 namespace muteprofile
 {
 
 using Entry = formpresets::Entry;
 
 [[nodiscard]] const char* extension();  ///< `.lvmute`
-/// Erst die mitgelieferten, dann die eigenen, je nach Namen sortiert; ein
-/// eigenes mit dem Namen eines mitgelieferten verdraengt es.
+/// First the bundled ones, then the user's own, each sorted by name; one of the
+/// user's own with the name of a bundled one displaces it.
 [[nodiscard]] std::vector<Entry> list();
 [[nodiscard]] Entry find(const QString& name);
 [[nodiscard]] bool load(const QString& filePath, MuteProfile& profile);
-/// Als eigenes Profil speichern (Name bereinigt, gleichnamiges eigenes
-/// ueberschrieben). false = ungueltiger Name oder Schreibfehler.
+/// Save as a user profile (name cleaned up, a user profile of the same name is
+/// overwritten). false = invalid name or write error.
 [[nodiscard]] bool save(const QString& name, const MuteProfile& profile, QString* filePath = nullptr);
-/// Ein eigenes Profil loeschen. Mitgelieferte werden NICHT geloescht.
+/// Delete a user profile. Bundled ones are NOT deleted.
 [[nodiscard]] bool deleteKit(const Entry& entry);
 
-[[nodiscard]] QString userFolder();  ///< wird nicht angelegt
-[[nodiscard]] QString assetFolder();     ///< leer, wenn nicht gefunden
+[[nodiscard]] QString userFolder();  ///< is not created
+[[nodiscard]] QString assetFolder();     ///< empty if not found
 
-/// Das gewaehlte Profil ueber den Neustart (`composer/muteProfile`, der Name).
-/// Fehlt es oder gibt es die Datei nicht mehr, gilt die Vorgabe von `MuteProfil`.
+/// The selected profile across a restart (`composer/muteProfile`, the name).
+/// If it is missing or the file no longer exists, the default of `MuteProfile` applies.
 [[nodiscard]] QString selected();
 void setSelected(const QString& name);
 [[nodiscard]] MuteProfile selectedProfile();
 
-/// Test-Haken: Unterordner `user/` und `asset/` unter `wurzel`; leer =
-/// normales Verhalten.
+/// Test hook: subfolders `user/` and `asset/` under `root`; empty = normal
+/// behavior.
 void setRootForTests(const QString& root);
 
 }  // namespace muteprofile

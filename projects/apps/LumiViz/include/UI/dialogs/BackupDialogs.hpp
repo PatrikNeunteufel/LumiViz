@@ -1,26 +1,26 @@
 /**
  ****************************************************************************************
- * @file   DatensicherungDialoge.hpp
- * @brief  Die eigenen Daten exportieren und importieren — die drei Dialoge
- *         (docs/core-services/Datenablage_Konzept.md §4a, Stufe A4b; Skizzen
- *         gebilligt, Patrik S114)
+ * @file   BackupDialogs.hpp
+ * @brief  Exporting and importing the user's own data — the three dialogs
+ *         (docs/core-services/Datenablage_Konzept.md §4a, stage A4b; sketches
+ *         approved, Patrik S114)
  *
  * @details
- * Settings → Panels → **User data**: **Export...** und **Import...**.
+ * Settings → Panels → **User data**: **Export...** and **Import...**.
  *
- *  - `DatenExportDialog` („Export your data"): die Bereiche des Benutzerordners
- *    mit Haken und Zahl, abgesetzt darunter Settings und Downloaded lyrics
- *    (anfangs aus), der Zielpfad, eine Zeile mit der Summe.
- *  - `DatenImportDialog` („Import data"): nur die Bereiche, die in der Datei
- *    stecken, je mit Zahl und „n exist"; darunter die Regel fuer gleiche
- *    Namen (D7 a).
- *  - `DatenJeDateiDialog`: die Liste, die „Let me decide for each file"
- *    oeffnet — je gleichem Namen die eigene und die importierte Datei mit
- *    Haken, Datum und Groesse.
+ *  - `DataExportDialog` ("Export your data"): the areas of the user folder
+ *    with checkbox and count, set apart below them Settings and Downloaded lyrics
+ *    (off initially), the target path, a line with the total.
+ *  - `DataImportDialog` ("Import data"): only the areas contained in the
+ *    file, each with count and "n exist"; below them the rule for same
+ *    names (D7 a).
+ *  - `DataPerFileDialog`: the list opened by "Let me decide for each file"
+ *    — for each same name the user's own and the imported file with
+ *    checkbox, date and size.
  *
- * Die Regeln selbst stehen in `core/Datensicherung`; hier ist nur die
- * Oberflaeche. Jeder Dialog laesst sich ohne gezeigtes Fenster bedienen
- * (`fuehreAus`) — der Knopf ruft dasselbe und zeigt danach die Meldung.
+ * The rules themselves are in `core/Datensicherung`; only the UI is
+ * here. Every dialog can be operated without a shown window
+ * (`execute`) — the button calls the same and then shows the message.
  ****************************************************************************************
  */
 
@@ -46,7 +46,7 @@ class QTreeWidgetItem;
 namespace lumi::ui
 {
 
-/// Groesse fuer die Anzeige: „812 B", „3 KB", „1.4 MB".
+/// Size for the display: "812 B", "3 KB", "1.4 MB".
 [[nodiscard]] QString sizeAsText(qint64 bytes);
 
 class DataExportDialog : public QDialog
@@ -54,19 +54,19 @@ class DataExportDialog : public QDialog
     Q_OBJECT
 
 public:
-    /// `einstellungen` = nullptr: die der App.
+    /// `settings` = nullptr: those of the app.
     explicit DataExportDialog(const QString& userFolder, QWidget* parent = nullptr,
                                QSettings* settings = nullptr);
 
-    /// Den Haken eines Bereichs setzen (`settings` = die Einstellungen).
+    /// Set the checkbox of an area (`settings` = the settings).
     void setOn(const QString& id, bool an);
     [[nodiscard]] bool isOn(const QString& id) const;
     void setTarget(const QString& filePath);
     [[nodiscard]] QString target() const;
-    /// Was der Dialog gerade exportieren wuerde.
+    /// What the dialog would export right now.
     [[nodiscard]] lumi::core::databackup::ExportSelection choice() const;
 
-    /// Exportieren, ohne Meldung. Der Knopf **Export** ruft das und zeigt das Ergebnis.
+    /// Export, without a message. The **Export** button calls this and shows the result.
     lumi::core::databackup::ExportResult execute();
 
 private:
@@ -76,8 +76,8 @@ private:
 
     QString m_folder;
     QSettings* m_storedSettings = nullptr;
-    std::map<QString, QCheckBox*> m_checkBoxes;  ///< je Bereich
-    std::map<QString, int> m_count;          ///< Dateien je Bereich
+    std::map<QString, QCheckBox*> m_checkBoxes;  ///< per area
+    std::map<QString, int> m_count;          ///< files per area
     QCheckBox* m_settings = nullptr;
     QLineEdit* m_target = nullptr;
     QLabel* m_sum = nullptr;
@@ -89,18 +89,18 @@ class DataPerFileDialog : public QDialog
     Q_OBJECT
 
 public:
-    /// `bereiche`: nur Dateien mit `Zustand::NameVergeben` erscheinen.
+    /// `areas`: only files with `State::NameTaken` appear.
     explicit DataPerFileDialog(const std::vector<lumi::core::databackup::ImportArea>& areas,
                                 QWidget* parent = nullptr);
 
-    /// Die Haken einer Zeile setzen (`rel` wie in `ImportDatei`).
+    /// Set the checkboxes of a row (`rel` as in `ImportFile`).
     void set(const QString& rel, bool mine, bool imported);
-    /// Alle Zeilen: nur die eigene / nur die importierte.
+    /// All rows: only the user's own / only the imported one.
     void setAll(bool mine, bool imported);
     [[nodiscard]] int rows() const;
-    /// Je Datei, was die Haken sagen. Beide aus = die eigene bleibt.
+    /// Per file, what the checkboxes say. Both off = the user's own stays.
     [[nodiscard]] std::map<QString, lumi::core::databackup::Choice> choice() const;
-    /// Die Zeile unter der Liste („Keeps 5 of yours, …").
+    /// The line below the list ("Keeps 5 of yours, …").
     [[nodiscard]] QString sum() const;
 
 private:
@@ -116,9 +116,9 @@ class DataImportDialog : public QDialog
     Q_OBJECT
 
 public:
-    /// Oeffnet `datei` und haelt sie gegen `benutzerOrdner`. Laesst sie sich
-    /// nicht lesen: `inhalt().ok` ist false, der Dialog zeigt die Meldung und
-    /// **Import** ist aus. `einstellungen` = nullptr: die der App.
+    /// Opens `file` and compares it with `userFolder`. If it cannot
+    /// be read: `content().ok` is false, the dialog shows the message and
+    /// **Import** is off. `settings` = nullptr: those of the app.
     DataImportDialog(const QString& file, const QString& userFolder, QWidget* parent = nullptr,
                       QSettings* settings = nullptr);
 
@@ -127,16 +127,16 @@ public:
     [[nodiscard]] bool isOn(const QString& id) const;
     void setRule(lumi::core::databackup::Rule rule);
     [[nodiscard]] lumi::core::databackup::Rule rule() const;
-    /// Nur fuer `Regel::JeDatei`: die Wahl, die sonst die Liste liefert.
+    /// Only for `Rule::PerFile`: the choice otherwise provided by the list.
     void setPerFile(std::map<QString, lumi::core::databackup::Choice> choice) { m_perFile = std::move(choice); }
-    /// So viele Namen gibt es schon — in den angehakten Bereichen.
+    /// How many names already exist — in the checked areas.
     [[nodiscard]] int takenCount() const;
 
-    /// Importieren, ohne Liste und ohne Meldung; setzt auch die Einstellungen,
-    /// wenn ihr Haken sitzt. Der Knopf **Import** oeffnet bei „Let me decide"
-    /// vorher die Liste und zeigt danach das Ergebnis.
+    /// Import, without a list and without a message; also applies the settings
+    /// if their checkbox is checked. With "Let me decide" the **Import** button
+    /// opens the list first and shows the result afterwards.
     lumi::core::databackup::ImportResult execute();
-    /// So viele Einstellungen hat der letzte `fuehreAus` gesetzt.
+    /// How many settings the last `execute` set.
     [[nodiscard]] int settingsApplied() const { return m_settingsApplied; }
 
 private:
@@ -156,9 +156,9 @@ private:
     int m_settingsApplied = 0;
 };
 
-/// Settings → User data → **Import...**: nach der Datei fragen, den Dialog zeigen
-/// — ein Paket aus Publish im Dialog Import package (mit `bus`: ▶ und Oeffnen; `rate`:
-/// die Ausgaberate, mit der es Wellenformen eingefrorener Clips prueft, Stufe 30i).
+/// Settings → User data → **Import...**: ask for the file, show the dialog
+/// — a package from Publish in the Import package dialog (with `bus`: ▶ and open; `rate`:
+/// the output rate with which it checks waveforms of frozen clips, stage 30i).
 void showDataImport(QWidget* parent, IEventBus* bus = nullptr, int rate = 0);
 /// Settings → User data → **Export...**.
 void showDataExport(QWidget* parent);

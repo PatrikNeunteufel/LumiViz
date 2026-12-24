@@ -16,17 +16,17 @@
  * MultiEffectPanel and, from M6 on, the MilkdropPanel — header-only so panels
  * just include it (EelHighlighter has no Q_OBJECT: no moc needed).
  *
- * 1.1.0 (S69, Offene_Punkte §7): der Groß-Editor bekommt optionale Hooks —
- * Apply (übernehmen + recompilen ohne Schließen, Fehlertext IM Dialog, mit
- * Nach-Polling für asynchrone GL-Compiles) und Beautify (ScriptFormatter,
- * Optionen aus den QSettings, Block "editor/...").
+ * 1.1.0 (S69, Offene_Punkte §7): the large editor gets optional hooks —
+ * Apply (apply + recompile without closing, error text IN the dialog, with
+ * follow-up polling for asynchronous GL compiles) and Beautify (ScriptFormatter,
+ * options from the QSettings, block "editor/...").
  ****************************************************************************************
  */
 
 #pragma once
 
 #include "scripting/ScriptFormatter.hpp"
-#include "visualizers/multieffect/NodePresetStore.hpp"  // sanitize (Vorlagen-Dateiname)
+#include "visualizers/multieffect/NodePresetStore.hpp"  // sanitize (template file name)
 #include "visualizers/multieffect/ShaderVorlagen.hpp"
 
 #include <QColor>
@@ -85,17 +85,17 @@ enum class SymCat
 [[nodiscard]] inline SymCat symbolCategory(const QString& n)
 {
     static const QSet<QString> kReadOnly = {"w", "h", "dt"};
-    // Nur was die Lua-Praeambel wirklich vorbelegt (LuaScriptEngine: pi, pi2).
-    // `phi`/`e` standen hier zu Unrecht: es gibt sie ausschliesslich als
-    // EEL-Konstanten `$PHI`/`$E`, die der Transpiler zur Uebersetzungszeit
-    // durch ihre Zahl ersetzt — als blosser Bezeichner sind beide ganz
-    // gewoehnliche Variablen. Im Korpus ist `e` in 128 Presets genau das (S54).
+    // Only what the Lua preamble really predefines (LuaScriptEngine: pi, pi2).
+    // `phi`/`e` were wrongly listed here: they exist solely as
+    // EEL constants `$PHI`/`$E`, which the transpiler replaces with their number
+    // at translation time — as bare identifiers both are quite
+    // ordinary variables. In the corpus `e` is exactly that in 128 presets (S54).
     static const QSet<QString> kConstant = {"pi", "pi2"};
-    // MilkDrop-Namen (M2-Skript-Vertrag): read-only Frame-Infos + Point-Inputs
-    // `b` steht NICHT hier, obwohl es im AVS-Superscope der Beat ist: im
-    // MilkDrop-Wave-/Shape-Code ist es Blau (i/o, neben r/g) und muss dort
-    // wie seine Geschwister aussehen (Befund S80). Die Tabelle kennt je Name
-    // nur EINE Kategorie — kontextabhaengig faerben ist Stoff fuer Block F.
+    // MilkDrop names (M2 script contract): read-only frame infos + point inputs
+    // `b` is NOT here although it is the beat in the AVS Superscope: in
+    // MilkDrop wave/shape code it is blue (i/o, next to r/g) and must look
+    // like its siblings there (finding S80). The table knows only ONE
+    // category per name — context-dependent coloring is material for block F.
     static const QSet<QString> kInput = {
         "i",    "v",        "bass",     "mid",      "treb",
         "treble", "vol",    "beat",     "time",
@@ -112,7 +112,7 @@ enum class SymCat
         "d",     "r",       "amin",   "amax",  "bmin",  "bmax",  "alpha","dist",
         "yaw",   "pitch",   "fold",   "zoomspeed", "rotspeed", "rotation",
         "enabled", "clear", "alphain", "alphaout",
-        // MilkDrop per_frame/per_pixel (M2): Warp-Parameter + Post/Deko-Regler
+        // MilkDrop per_frame/per_pixel (M2): warp parameters + post/decoration controls
         "zoomexp", "dx", "dy", "sx", "sy", "decay", "gamma", "monitor",
         "wave_a", "wave_r", "wave_g", "wave_b", "wave_x", "wave_y",
         "wave_mystery", "wave_mode", "wave_usedots", "wave_thick",
@@ -123,10 +123,10 @@ enum class SymCat
         "mv_x", "mv_y", "mv_dx", "mv_dy", "mv_l", "mv_r", "mv_g", "mv_b", "mv_a",
         "blur1_min", "blur2_min", "blur3_min", "blur1_max", "blur2_max",
         "blur3_max", "blur1_edge_darken",
-        // LumiViz-Gestaltung im Milkdrop-per_frame (S80; Bogenmass)
+        // LumiViz styling in the Milkdrop per_frame (S80; radians)
         "drift_lin", "drift_dir", "drift_rad", "drift_ang", "drift_cx", "drift_cy", "weich",
-        // MilkDrop Wave-/Shape-Code (M2): g steht dort fuer Gruen (i/o);
-        // t1-t8 sind wave-/shape-LOKALE Snapshot-Akkus (nicht preset-global)
+        // MilkDrop wave/shape code (M2): g stands for green there (i/o);
+        // t1-t8 are wave-/shape-LOCAL snapshot accumulators (not preset-global)
         "g", "b", "samples", "rad", "ang", "r2", "g2", "b2", "a2",
         "border_r", "border_g", "border_b", "border_a",
         "sides", "textured", "tex_ang", "tex_zoom", "additive", "thick",
@@ -152,10 +152,10 @@ enum class SymCat
 class EelHighlighter : public QSyntaxHighlighter
 {
 public:
-    /// `modul` (Block F, F5, S84): Kategorien der Variablen DIESES Moduls aus
-    /// seiner Referenz (`scriptVariables`) — sie gehen der globalen Tabelle
-    /// vor. So erscheinen alle skriptbaren Felder eines Knotens gefaerbt, und
-    /// ein Name wie `b` ist im Parameter-Skript der Beat, im Wave-Code Blau.
+    /// `module` (block F, F5, S84): categories of the variables of THIS module from
+    /// its reference (`scriptVariables`) — they take precedence over the global
+    /// table. This way all scriptable fields of a node appear colored, and
+    /// a name like `b` is the beat in the parameter script, blue in the wave code.
     explicit EelHighlighter(QTextDocument* doc, QSet<QString> conflicts = {},
                             QHash<QString, SymCat> module = {})
         : QSyntaxHighlighter(doc), m_conflicts(std::move(conflicts)), m_module(std::move(module))
@@ -225,12 +225,12 @@ protected:
             const QRegularExpressionMatch m = as.next();
             const QString name = m.captured(1);
             const SymCat cat = category(name);
-            // Eine Konstante zu ueberschreiben ist KEIN Fehler: `$PI` kam in
-            // AVS erst spaeter, aeltere Presets setzen `pi` selbst — im Korpus
-            // 629 Stueck, mehr als die 469 mit `$PI` (Befund Patrik, S54). Die
-            // Sandbox laesst es zu (test_ParamScript), und sie muss es: die
-            // Autoren meinten `3.14159`, nicht die volle Kreiszahl, und
-            // zwanzig Presets meinen mit `pi` ueberhaupt keine (`pi=2`).
+            // Overwriting a constant is NOT an error: `$PI` was only added to
+            // AVS later, older presets set `pi` themselves — in the corpus
+            // 629 of them, more than the 469 with `$PI` (finding Patrik, S54). The
+            // sandbox allows it (test_ParamScript), and it has to: the
+            // authors meant `3.14159`, not the full circle constant, and
+            // twenty presets do not mean the circle constant by `pi` at all (`pi=2`).
             if (cat == SymCat::ReadOnly || m_conflicts.contains(name))
                 setFormat(static_cast<int>(m.capturedStart(1)),
                           static_cast<int>(m.capturedLength(1)), m_error);
@@ -240,7 +240,7 @@ protected:
     }
 
 private:
-    /// Modul-Kategorie vor der globalen (F5).
+    /// Module category before the global one (F5).
     [[nodiscard]] SymCat category(const QString& name) const
     {
         const auto it = m_module.constFind(name);
@@ -251,7 +251,7 @@ private:
     std::array<QTextCharFormat, 7> m_cat;  // indexed by SymCat
     QSet<QString> m_funcNames;
     QSet<QString> m_conflicts;  // globals double-declared elsewhere (init slot)
-    QHash<QString, SymCat> m_module;  // Kategorien dieses Moduls (F5)
+    QHash<QString, SymCat> m_module;  // Categories of this module (F5)
     QRegularExpression m_funcRe, m_numRe, m_identRe, m_assignRe, m_commentRe;
 };
 
@@ -389,12 +389,12 @@ private:
 // =============================================================================
 
 /// Read-only reference popup (resizable window).
-/// Wann und wie oft ein Skript-Slot laeuft (Wunsch Patrik S85) — der Kopf der
-/// ⓘ-Seite, die aus DIESEM Slot geoeffnet wird. `field` ist der JSON-Name des
-/// Slots, `label` die Beschriftung (Milkdrop-Wave/Shape teilen sich ein Feld).
+/// When and how often a script slot runs (request Patrik S85) — the header of the
+/// ⓘ page opened from THIS slot. `field` is the JSON name of the
+/// slot, `label` its label (Milkdrop wave/shape share one field).
 [[nodiscard]] inline QString slotScopeHtml(const QString& typeKey, const QString& field, const QString& label)
 {
-    // Einheit des Point-Slots je Modul (Texte wie die Feld-Tooltips)
+    // Unit of the point slot per module (texts like the field tooltips)
     static const QHash<QString, QString> kDot = {
         {QStringLiteral("superScope"), QStringLiteral("once per <b>point</b> (<code>n</code> points; <code>i</code> runs 0..1)")},
         {QStringLiteral("superScope3d"), QStringLiteral("once per <b>point</b> (<code>n</code> points; <code>i</code> runs 0..1)")},
@@ -424,7 +424,7 @@ private:
     }
     else if (field == QLatin1String("lineCode") && typeKey == QLatin1String("lyricsTrail"))
     {
-        // S91: am Lyrics Trail meint `line` die Zeile, die eben ging
+        // S91: at the Lyrics Trail, `line` means the line that has just gone
         whenText = QStringLiteral("<b>once per line that has just ended</b> (when the Lyrics node "
                               "it follows moves on), before the Frame slot of that frame");
         rest = QStringLiteral("Reads <code>line</code> (number of the line that has just ended "
@@ -455,7 +455,7 @@ private:
     }
     else if (field == QLatin1String("frameCode") || field == QLatin1String("perFrame") ||
              (milk && (label.endsWith(QLatin1String("Frame")) ||
-                       // S93: das Frame-Feld der Shape heisst „… · Frame (per instance)"
+                       // S93: the frame field of the shape is called "… · Frame (per instance)"
                        label.endsWith(QLatin1String("Frame (per instance)")))))
     {
         whenText = milk && label.startsWith(QLatin1String("Shape"))
@@ -520,8 +520,8 @@ inline void showScriptReference(QWidget* parent, const QString& html)
     dlg.exec();
 }
 
-/// Format-Optionen der Beautify-Kerne aus den QSettings (gemeinsamer Block
-/// "Editor" im Settings-Dialog, S69). Defaults = FormatOptions-Defaults.
+/// Format options of the Beautify cores from the QSettings (shared block
+/// "Editor" in the settings dialog, S69). Defaults = FormatOptions defaults.
 [[nodiscard]] inline lumi::scripting::FormatOptions formatOptionsFromSettings()
 {
     QSettings s;
@@ -537,83 +537,83 @@ inline void showScriptReference(QWidget* parent, const QString& html)
 }
 
 /**
- * @brief Optionale Hooks des Groß-Editors (S69, Offene_Punkte §7).
+ * @brief Optional hooks of the large editor (S69, Offene_Punkte §7).
  *
- * Ohne Hooks verhält sich der Dialog wie bisher (nur OK/Cancel). Alle
- * Callbacks werden aus dem GUI-Thread gerufen, solange der modale Dialog
- * offen ist — Aufrufer dürfen `this`/Widgets capturen.
+ * Without hooks the dialog behaves as before (only OK/Cancel). All
+ * callbacks are called from the GUI thread while the modal dialog
+ * is open — callers may capture `this`/widgets.
  */
 struct ScriptEditorHooks
 {
-    /// Apply-Knopf: Text übernehmen + recompilen, Dialog bleibt offen
-    /// (Live-Tuning gegen den Viewport). Rückgabe = SOFORT bekannter
-    /// Fehlertext ("" = fehlerfrei/unbekannt) — z. B. eine synchrone
-    /// Transpiler-Probe. Kein Hook = kein Apply-Knopf.
+    /// Apply button: apply the text + recompile, the dialog stays open
+    /// (live tuning against the viewport). Return value = error text known
+    /// IMMEDIATELY ("" = error-free/unknown) — e.g. a synchronous
+    /// transpiler probe. No hook = no Apply button.
     std::function<QString(const QString&)> apply;
-    /// Verzögerte Fehlerabfrage für Compiles, die erst im Render-Thread
-    /// laufen (Shadertoy-GL): wird nach einem fehlerfreien Apply mehrfach
-    /// gepollt und aktualisiert die Fehlerzeile im Dialog.
+    /// Delayed error query for compiles that only run in the render thread
+    /// (Shadertoy GL): polled several times after an error-free Apply,
+    /// updating the error line in the dialog.
     std::function<QString()> pollError;
-    /// Beautify-Knopf: Text -> verschönerter Text (ScriptFormatter).
-    /// Kein Hook = kein Beautify-Knopf.
+    /// Beautify button: text -> beautified text (ScriptFormatter).
+    /// No hook = no Beautify button.
     std::function<QString(const QString&)> beautify;
-    /// Dateinamens-Vorschlag für den Shader-Export, Muster
-    /// `<preset>[.<slot>].<vertrag>.<endung>` (S69, Schema S71). Nicht leer =
-    /// der Dialog zeigt Import…/Export…-Knöpfe (Datei ↔ Editor-Text, UTF-8).
+    /// Suggested file name for the shader export, pattern
+    /// `<preset>[.<slot>].<contract>.<extension>` (S69, scheme S71). Not empty =
+    /// the dialog shows Import…/Export… buttons (file ↔ editor text, UTF-8).
     QString exportFileName;
-    /// Fertiger Herkunfts-Kopf (s. `herkunftKopf`), den der Export dem Code
-    /// VORANSTELLT — sonst verliert eine exportierte Datei Autor und Lizenz
-    /// ihres Originals (Befund S71, Lizenz-Pflicht S72). Leer = kein Kopf.
+    /// Finished origin header (see `originHeader`) that the export PREPENDS
+    /// to the code — otherwise an exported file loses the author and license
+    /// of its original (finding S71, license obligation S72). Empty = no header.
     QString originHeader;
-    /// Vertrag dieses Feldes (`ShaderVertrag::key`, z. B. "pixelfilter").
-    /// Steuert den Import-Dateifilter, das Ordner-Gedächtnis
-    /// (`editor/shaderFileDir/<vertrag>`) und die Vertragsprüfung beim
-    /// Import. Leer = keine Prüfung, gemeinsamer Ordner.
+    /// Contract of this field (`ShaderContract::key`, e.g. "pixelfilter").
+    /// Controls the import file filter, the folder memory
+    /// (`editor/shaderFileDir/<contract>`) and the contract check on
+    /// import. Empty = no check, shared folder.
     QString contractKey;
-    /// Schluessel der Shader-Vorlagen (S83, s. `ShaderVorlagen.hpp`), z. B.
-    /// "pixelfilter" oder "milkdrop/warp". Nicht leer = der Dialog zeigt oben
-    /// die Zeile „Template:" mit „Empty", den Vorlagen und „Save as
-    /// template…". Die Auswahl gibt es NUR hier, nicht im Panel.
+    /// Key of the shader templates (S83, see `ShaderTemplates.hpp`), e.g.
+    /// "pixelfilter" or "milkdrop/warp". Not empty = the dialog shows the row
+    /// "Template:" at the top with "Empty", the templates and "Save as
+    /// template…". The selection exists ONLY here, not in the panel.
     QString templateKey;
-    /// Kategorien der Variablen des Moduls (F5, S84) fuer den Highlighter im
-    /// Groß-Editor — dieselben wie im Inline-Feld. Leer = nur global.
+    /// Categories of the variables of the module (F5, S84) for the highlighter in the
+    /// large editor — the same as in the inline field. Empty = global only.
     QHash<QString, SymCat> moduleCategories;
 };
 
 /**
- * @brief Ein bekannter Shader-Vertrag: welcher Knoten erwartet welchen Einstieg
+ * @brief A known shader contract: which node expects which entry point
  *
- * SSOT fuer drei Dinge, die sonst auseinanderlaufen (S71): den Export-Namen,
- * den Import-Dateifilter und die Vertragspruefung beim Import. Die Vertraege
- * sind paarweise UNVEREINBAR — ein Shadertoy-Shader in einem pixelFilter
- * ergibt nur einen kryptischen Compilerfehler tief aus dem Wrapper.
+ * SSOT for three things that would otherwise diverge (S71): the export name,
+ * the import file filter and the contract check on import. The contracts
+ * are pairwise INCOMPATIBLE — a Shadertoy shader in a pixelFilter
+ * only yields a cryptic compiler error from deep inside the wrapper.
  */
 struct ShaderContract
 {
-    QString key;       ///< Namensbestandteil/Ordner, z. B. "shadertoy"
-    QString display;   ///< Klartext fuer Meldungen, z. B. "Shadertoy"
-    QString function;  ///< Einstiegspunkt, z. B. "mainImage"
-    QString signature;  ///< vollstaendige Signatur fuer die Meldung
-    QString extension;    ///< "glsl" oder "hlsl" — was die Datei wirklich ist
-    /// Weitere Muster, die im Dateidialog ZUERST auftauchen sollen, weil der
-    /// Knoten sie direkt annimmt (S72: der Stilfilter uebersetzt ISF-`.fs`
-    /// automatisch). Ohne diesen Eintrag zeigte die Vorauswahl nur
-    /// `*.pixelfilter.glsl` — eine frisch heruntergeladene ISF-Datei war im
-    /// Dialog schlicht unsichtbar.
+    QString key;       ///< name component/folder, e.g. "shadertoy"
+    QString display;   ///< plain text for messages, e.g. "Shadertoy"
+    QString function;  ///< entry point, e.g. "mainImage"
+    QString signature;  ///< complete signature for the message
+    QString extension;    ///< "glsl" or "hlsl" — what the file really is
+    /// Further patterns that should appear FIRST in the file dialog because the
+    /// node accepts them directly (S72: the style filter translates ISF `.fs`
+    /// automatically). Without this entry the preselection only showed
+    /// `*.pixelfilter.glsl` — a freshly downloaded ISF file was
+    /// simply invisible in the dialog.
     QString importExtra;
 };
 
-/// Alle bekannten Vertraege (SSOT). Reihenfolge egal; `key` ist eindeutig.
+/// All known contracts (SSOT). The order does not matter; `key` is unique.
 [[nodiscard]] inline const QList<ShaderContract>& shaderContracts()
 {
     static const QList<ShaderContract> kContracts = {
         {QStringLiteral("pixelfilter"), QStringLiteral("Pixel Filter"),
          QStringLiteral("farbe"), QStringLiteral("vec4 farbe(vec2 uv, vec4 src)"),
          QStringLiteral("glsl")},
-        // ISF-Filter (S72, Entscheid Patrik): eigener Knoten mit BEIDEN
-        // Shader-Stufen. `main()` ist hier der Einstieg — ISF-Dateien werden
-        // NICHT auf einen eigenen Vertrag umgeschrieben, sie laufen wie sie
-        // sind. `*.fs` gehoert darum in die Vorauswahl des Dateidialogs.
+        // ISF filter (S72, decision Patrik): a node of its own with BOTH
+        // shader stages. `main()` is the entry point here — ISF files are
+        // NOT rewritten to a contract of our own, they run as they
+        // are. `*.fs` therefore belongs in the preselection of the file dialog.
         {QStringLiteral("isffilter"), QStringLiteral("ISF Filter"),
          QStringLiteral("main"), QStringLiteral("void main()"),
          QStringLiteral("fs"), QStringLiteral("*.fs")},
@@ -628,8 +628,8 @@ struct ShaderContract
          QStringLiteral("kraft"),
          QStringLiteral("vec2 kraft(vec2 pos, vec2 vel, float alter)"),
          QStringLiteral("glsl")},
-        // Milkdrop-Felder sind HLSL — die Endung sagt das jetzt auch, damit
-        // externe Editoren richtig einfaerben (Entscheid Patrik S71).
+        // Milkdrop fields are HLSL — the extension now says so too, so that
+        // external editors color correctly (decision Patrik S71).
         {QStringLiteral("milkdrop"), QStringLiteral("MilkDrop"),
          QStringLiteral("shader_body"), QStringLiteral("shader_body { … }"),
          QStringLiteral("hlsl")},
@@ -637,7 +637,7 @@ struct ShaderContract
     return kContracts;
 }
 
-/// Vertrag zu einem Schluessel (nullptr = unbekannt).
+/// Contract for a key (nullptr = unknown).
 [[nodiscard]] inline const ShaderContract* shaderContract(const QString& key)
 {
     for (const auto& v : shaderContracts())
@@ -645,7 +645,7 @@ struct ShaderContract
     return nullptr;
 }
 
-/// Kommt `funktion` im Text als AUFRUF/Definition vor (Wortgrenze + Klammer)?
+/// Does `function` occur in the text as a CALL/definition (word boundary + parenthesis)?
 [[nodiscard]] inline bool namesFunction(const QString& text, const QString& function)
 {
     const QRegularExpression re(QStringLiteral("\\b") +
@@ -654,9 +654,9 @@ struct ShaderContract
     return re.match(text).hasMatch();
 }
 
-/// Traegt der Text einen eingebetteten ISF-JSON-Kopf (`/*{ … }*/` am Anfang)?
-/// Bei ISF steckt die Parameter-Deklaration IM Shader, nicht in einer
-/// Nachbardatei — eine `.fs` ist also fuer sich vollstaendig.
+/// Does the text carry an embedded ISF JSON header (`/*{ … }* /` at the start)?
+/// With ISF the parameter declaration is INSIDE the shader, not in a
+/// neighboring file — so a `.fs` is complete by itself.
 [[nodiscard]] inline bool isIsfFile(const QString& text)
 {
     const QString header = text.left(400).trimmed();
@@ -668,18 +668,18 @@ struct ShaderContract
 }
 
 /**
- * @brief Passt `text` zum erwarteten Vertrag? Sonst: was steckt drin?
- * @param text       eingelesener Dateiinhalt
- * @param eigenerKey Vertrag des Feldes, in das geladen werden soll
- * @return leerer String = passt (oder nichts Bekanntes erkannt, dann nicht
- *         meckern); sonst ein fertiger Warntext samt Handlungsempfehlung.
+ * @brief Does `text` match the expected contract? If not: what is in it?
+ * @param text       file content that was read
+ * @param ownKey contract of the field to be loaded into
+ * @return empty string = matches (or nothing known detected, then do not
+ *         complain); otherwise a finished warning text including a recommended action.
  */
 [[nodiscard]] inline QString checkShaderContract(const QString& text,
                                                  const QString& ownKey)
 {
     const ShaderContract* own = shaderContract(ownKey);
     if (own == nullptr) return {};
-    // Erwarteter Einstieg vorhanden => passt, keine Warnung.
+    // Expected entry point present => matches, no warning.
     if (namesFunction(text, own->function)) return {};
     if (isIsfFile(text))
     {
@@ -693,10 +693,10 @@ struct ShaderContract
     for (const auto& foreign : shaderContracts())
     {
         if (foreign.key == ownKey) continue;
-        // `main` identifiziert KEIN Format — es steht in fast jedem Shader.
-        // Der ISF-Knoten hat es als Einstieg; wuerde er hier mitlaufen, waere
-        // jede gewoehnliche `void main()`-Datei angeblich ein ISF-Filter.
-        // ISF wird stattdessen an seinem JSON-Kopf erkannt (Zweig oben).
+        // `main` identifies NO format — it is in almost every shader.
+        // The ISF node has it as its entry point; if it were included here,
+        // every ordinary `void main()` file would supposedly be an ISF filter.
+        // Instead, ISF is recognized by its JSON header (branch above).
         if (foreign.function == QLatin1String("main")) continue;
         if (!namesFunction(text, foreign.function)) continue;
         return QObject::tr(
@@ -705,23 +705,23 @@ struct ShaderContract
             "The <b>%1</b> node is responsible for it. Load anyway?")
             .arg(foreign.display, foreign.function, own->signature);
     }
-    return {};  // nichts Bekanntes erkannt — Fragment/Hilfsfunktionen erlauben
+    return {};  // nothing known detected — allow fragments/helper functions
 }
 
 /**
- * @brief Freien Dateinamen im Ordner finden: `name.ext` → `name(2).ext`, …
+ * @brief Find a free file name in the folder: `name.ext` → `name(2).ext`, …
  *
- * Der Zaehler sitzt VOR den Endungen, damit `.vertrag.endung` intakt bleibt
- * (`preset(2).image.shadertoy.glsl`, nicht `preset.image.shadertoy(2).glsl`).
- * Qt fragt beim Speichern zwar ohnehin nach dem Ueberschreiben — ein freier
- * Vorschlag verhindert aber, dass man in die Lage ueberhaupt kommt.
+ * The counter sits BEFORE the extensions so that `.contract.extension` stays intact
+ * (`preset(2).image.shadertoy.glsl`, not `preset.image.shadertoy(2).glsl`).
+ * Qt asks about overwriting when saving anyway — but a free
+ * suggestion prevents getting into that situation in the first place.
  */
 [[nodiscard]] inline QString freeFileName(const QString& folder,
                                              const QString& suggestion)
 {
     if (folder.isEmpty() || !QFileInfo::exists(folder + QLatin1Char('/') + suggestion))
         return suggestion;
-    // Stamm = alles vor der ERSTEN Endung, Rest = alle Endungen zusammen.
+    // Stem = everything before the FIRST extension, rest = all extensions together.
     const int point = suggestion.indexOf(QLatin1Char('.'));
     const QString naturalNote = point < 0 ? suggestion : suggestion.left(point);
     const QString extensions = point < 0 ? QString() : suggestion.mid(point);
@@ -735,11 +735,11 @@ struct ShaderContract
 }
 
 /**
- * @brief Export-Namensvorschlag `<preset>[.<slot>].<vertrag>.<endung>`
+ * @brief Suggested export name `<preset>[.<slot>].<contract>.<extension>`
  *
- * Klassifikation von RECHTS nach LINKS immer spezifischer (Entscheid Patrik
- * S71, Muster der Dateiendungen selbst): Dateityp · Vertrag · Slot · Name.
- * @param slot optionaler Feld-Anteil (z. B. "image", "bufferA", "warp")
+ * Classification from RIGHT to LEFT, ever more specific (decision Patrik
+ * S71, the pattern of file extensions themselves): file type · contract · slot · name.
+ * @param slot optional field part (e.g. "image", "bufferA", "warp")
  */
 [[nodiscard]] inline QString shaderExportName(QString presetName,
                                               const QString& contractKey,
@@ -759,16 +759,16 @@ struct ShaderContract
 }
 
 /**
- * @brief Herkunfts-Kopf für den Shader-Export (Lizenz-Pflicht, S72)
+ * @brief Origin header for the shader export (license obligation, S72)
  *
- * BEFUND S71: der Export schrieb nur den Code — Autor und Lizenz eines
- * importierten Shaders gingen dabei verloren. Wer die Datei weitergab, gab sie
- * ohne jeden Hinweis auf ihre Herkunft weiter. Der Kopf schließt das.
+ * FINDING S71: the export only wrote the code — the author and license of an
+ * imported shader were lost in the process. Whoever passed the file on did so
+ * without any hint of its origin. The header closes this gap.
  *
- * Der Block beginnt bewusst mit `/* LumiViz` und NICHT mit `/*{` — letzteres
- * ist der ISF-JSON-Kopf, und ein Export darf nie versehentlich wie eine
- * ISF-Datei aussehen (ein Wächter-Test hält das fest). Alle vier Felder leer
- * ⇒ leerer Rückgabewert, dann wird gar nichts vorangestellt.
+ * The block deliberately starts with `/* LumiViz` and NOT with `/*{` — the latter
+ * is the ISF JSON header, and an export must never accidentally look like an
+ * ISF file (a guard test pins this down). All four fields empty
+ * ⇒ empty return value, then nothing at all is prepended.
  */
 [[nodiscard]] inline QString originHeader(const QString& name, const QString& autor,
                                           const QString& url, const QString& license)
@@ -792,18 +792,18 @@ struct ShaderContract
 }
 
 /**
- * @brief Zeile „Template:" des Groß-Editors (S83, Zustand S84)
+ * @brief "Template:" row of the large editor (S83, state S84)
  *
- * Die Wahl ERSETZT den Text ueber den Cursor, damit Strg+Z sie zuruecknimmt.
- * Die Combo zeigt danach den Zustand wie die Preset-Zeile im Panel (Wunsch
- * Patrik S84 — vorher sprang sie auf „— choose a template —" zurueck):
- * der Name, solange der Text der Vorlage gleicht; „(unsaved) – Name", sobald
- * er davon abweicht; „(none)", wenn der Text von keiner Vorlage stammt. Beim
- * Oeffnen wird ein Text, der einer Vorlage gleicht, als diese erkannt; kehrt
- * der Text (Strg+Z) zum Ausgangsstand zurueck, gilt wieder dessen Zustand.
+ * The selection REPLACES the text via the cursor, so that Ctrl+Z takes it back.
+ * Afterwards the combo shows the state like the preset row in the panel (request
+ * Patrik S84 — previously it jumped back to "— choose a template —"):
+ * the name as long as the text equals the template; "(unsaved) – Name" as soon
+ * as it deviates from it; "(none)" if the text does not come from any template. On
+ * opening, a text that equals a template is recognized as that one; if
+ * the text returns to the initial state (Ctrl+Z), its state applies again.
  *
- * Ausgelagert, damit der UI-Test die Zeile ohne modalen Dialog pruefen kann.
- * Widgets haengen an `parent`; Combo `shaderVorlage`, Knopf `shaderVorlageSpeichern`.
+ * Extracted so that the UI test can check the row without a modal dialog.
+ * Widgets are attached to `parent`; combo `shaderVorlage`, button `shaderVorlageSpeichern`.
  */
 [[nodiscard]] inline QHBoxLayout* templateRow(QWidget* parent, QPlainTextEdit* editor,
                                                 const QString& key)
@@ -826,7 +826,7 @@ struct ShaderContract
     saveButton->setToolTip(QObject::tr("Store the editor content as your own template."));
     row->addWidget(saveButton);
 
-    // Marke = Name der Vorlage, von der der Text stammt (leer = keine).
+    // Marker = name of the template the text comes from (empty = none).
     auto marker = std::make_shared<QString>();
     const QString initialText = editor->toPlainText();
     auto initialMarker = std::make_shared<QString>();
@@ -834,15 +834,15 @@ struct ShaderContract
     const auto fill = [templates, key]() {
         const QSignalBlocker blocker(templates);
         templates->clear();
-        templates->addItem(QString());  // Zustand: „(none)" / „(unsaved) – Name"
+        templates->addItem(QString());  // State: "(none)" / "(unsaved) – Name"
         for (const sv::Eintrag& e : sv::liste(key))
         {
             templates->addItem(e.builtin ? e.name : e.name + QStringLiteral(" *"), e.text);
             templates->setItemData(templates->count() - 1, e.name, kNameRole);
         }
     };
-    // Combo an den Text angleichen. Die Vorlage der Marke hat Vorrang vor
-    // anderen mit gleichem Text (eigene Kopie einer mitgelieferten).
+    // Align the combo with the text. The template of the marker takes precedence over
+    // others with the same text (own copy of a bundled one).
     const auto syncTemplates = [templates, editor, marker, initialText, initialMarker]() {
         const QString text = editor->toPlainText();
         if (text == initialText) *marker = *initialMarker;
@@ -867,14 +867,14 @@ struct ShaderContract
                      [editor, templates, marker, syncTemplates](int idx) {
                          if (idx <= 0)
                          {
-                             syncTemplates();  // Zustandszeile ist keine Wahl
+                             syncTemplates();  // a state row is not a selection
                              return;
                          }
                          *marker = templates->itemData(idx, kNameRole).toString();
                          QTextCursor c(editor->document());
                          c.select(QTextCursor::Document);
                          c.insertText(templates->itemData(idx, kTextRole).toString());
-                         syncTemplates();  // gleicher Text loest kein textChanged aus
+                         syncTemplates();  // the same text does not trigger textChanged
                      });
     QObject::connect(
         saveButton, &QPushButton::clicked, parent,
@@ -884,7 +884,7 @@ struct ShaderContract
                 parent, QObject::tr("Save as template"), QObject::tr("Template name:"),
                 QLineEdit::Normal, QString(), &ok).trimmed();
             if (!ok || name.isEmpty()) return;
-            // Derselbe Dateiname, den speichere() schreibt (bereinigt).
+            // The same file name that save() writes (sanitized).
             const QString target = sv::userDir(key) + QLatin1Char('/') +
                                  lumi::multieffect::nodepresets::sanitize(name) +
                                  QLatin1Char('.') + sv::endung(key);
@@ -902,7 +902,7 @@ struct ShaderContract
                                          .arg(name));
                 return;
             }
-            // Marke = der GESCHRIEBENE (bereinigte) Name, nicht der eingetippte.
+            // Marker = the WRITTEN (sanitized) name, not the typed one.
             const QString file = QFileInfo(filePath).fileName();
             *marker = file.left(file.size() - sv::endung(key).size() - 1);
             if (editor->toPlainText() == initialText) *initialMarker = *marker;
@@ -913,10 +913,10 @@ struct ShaderContract
 }
 
 /// Full, resizable editor: big code pane + the module's reference side-by-side.
-/// Returns true and fills `out` when accepted. `eelHighlight = false` lässt den
-/// EEL-Highlighter weg — für Fremdsprachen-Felder (HLSL/GLSL, Strang S/S42),
-/// deren Bezeichner die EEL-Kategorien nur falsch einfärben würden.
-/// `hooks` (S69): Apply-/Beautify-Knöpfe + Fehlerzeile im Dialog.
+/// Returns true and fills `out` when accepted. `eelHighlight = false` omits the
+/// EEL highlighter — for foreign-language fields (HLSL/GLSL, strand S/S42),
+/// whose identifiers the EEL categories would only color wrongly.
+/// `hooks` (S69): Apply/Beautify buttons + error line in the dialog.
 [[nodiscard]] inline bool openScriptEditor(QWidget* parent, const QString& label,
                                            const QString& text, const QString& refHtml,
                                            QString& out,
@@ -944,12 +944,12 @@ struct ShaderContract
     split->setStretchFactor(1, 2);
     lay->addWidget(split, 1);
 
-    // Vorlagen (S83, Entscheid Patrik E4a): nur im Groß-Editor.
+    // Templates (S83, decision Patrik E4a): only in the large editor.
     if (!hooks.templateKey.isEmpty())
         lay->insertLayout(0, templateRow(&dlg, editor, hooks.templateKey));
 
-    // Status-/Fehlerzeile (S69): zeigt das Apply-Ergebnis IM Dialog — nicht
-    // nur im Panel dahinter (Offene_Punkte §7 Punkt 1).
+    // Status/error line (S69): shows the Apply result IN the dialog — not
+    // only in the panel behind it (Offene_Punkte §7 item 1).
     auto* status = new QLabel(&dlg);
     status->setWordWrap(true);
     status->setTextInteractionFlags(Qt::TextSelectableByMouse);
@@ -975,15 +975,15 @@ struct ShaderContract
     auto* bb = new QDialogButtonBox(buttons, &dlg);
     if (!hooks.exportFileName.isEmpty())
     {
-        // Shader-Datei ↔ Editor-Text (Wunsch Patrik, S69; Vertrags-Trennung
-        // S71). Der Ordner wird JE VERTRAG gemerkt — ein gemeinsames
-        // Gedaechtnis fuehrte sonst direkt in die Verwechslung, weil die
-        // Vertraege unvereinbar sind.
+        // Shader file ↔ editor text (request Patrik, S69; contract separation
+        // S71). The folder is remembered PER CONTRACT — a shared
+        // memory would otherwise lead straight into mix-ups, because the
+        // contracts are incompatible.
         const ShaderContract* contract = shaderContract(hooks.contractKey);
         const QString ownExtension =
             contract != nullptr ? contract->extension : QStringLiteral("glsl");
-        // Der eigene Vertrag steht zuerst; ISF (.fs/.vs) ist mit aufgefuehrt,
-        // weil das die Konvention der groessten Filter-Fundgrube ist.
+        // The own contract comes first; ISF (.fs/.vs) is listed too,
+        // because that is the convention of the largest treasure trove of filters.
         QString fitting = QStringLiteral("*.%1.%2").arg(
             hooks.contractKey.isEmpty() ? QStringLiteral("*") : hooks.contractKey,
             ownExtension);
@@ -993,8 +993,8 @@ struct ShaderContract
             QObject::tr(";;Shader (*.glsl *.hlsl *.frag *.vert *.fs *.vs *.txt)"
                         ";;All Files (*)");
         const QString filter = QObject::tr("Matching Shaders (%1)").arg(fitting) + kRest;
-        // Beim EXPORT ohne den Import-Zusatz: wir schreiben nie ISF, `*.fs`
-        // waere dort ein falsches Versprechen.
+        // For the EXPORT without the import addition: we never write ISF, `*.fs`
+        // would be a false promise there.
         const QString exportFilter =
             QObject::tr("Matching Shaders (*.%1.%2)")
                 .arg(hooks.contractKey.isEmpty() ? QStringLiteral("*")
@@ -1008,7 +1008,7 @@ struct ShaderContract
         const auto rememberedDir = [dirKey]() {
             QSettings s;
             QString d = s.value(dirKey, QString()).toString();
-            // Ausweich auf das alte gemeinsame Gedaechtnis (Bestand vor S71)
+            // Fallback to the old shared memory (data from before S71)
             if (d.isEmpty())
                 d = s.value(QStringLiteral("editor/shaderFileDir"), QString())
                         .toString();
@@ -1039,12 +1039,12 @@ struct ShaderContract
                     return;
                 }
                 const QString content = QString::fromUtf8(f.readAll());
-                // VERTRAGSPRUEFUNG (S71): Ordner und Filter helfen nur beim
-                // gewohnten Weg — aus dem Download-Ordner greift keiner von
-                // beiden. Deshalb hier in den Inhalt schauen und WARNEN, statt
-                // den Nutzer in einen kryptischen Shader-Compilerfehler
-                // laufen zu lassen. Bewusst kein Verbot: Fragmente und
-                // Hilfsfunktionen zu laden bleibt erlaubt.
+                // CONTRACT CHECK (S71): folder and filter only help on the
+                // usual path — from the download folder neither of them
+                // applies. Therefore look into the content here and WARN instead
+                // of letting the user run into a cryptic shader compiler
+                // error. Deliberately not a ban: loading fragments and
+                // helper functions stays allowed.
                 const QString warning = checkShaderContract(content, contractKey);
                 if (!warning.isEmpty())
                 {
@@ -1075,8 +1075,8 @@ struct ShaderContract
             [editor, exportFilter, exportName, header, rememberedDir, rememberDir,
              &dlg]() {
                 const QString dir = rememberedDir();
-                // Freien Namen vorschlagen, statt auf die Ueberschreib-Frage
-                // zu warten (Wunsch Patrik S71).
+                // Suggest a free name instead of waiting for the overwrite
+                // question (request Patrik S71).
                 const QString name = freeFileName(dir, exportName);
                 QString start =
                     dir.isEmpty() ? name : dir + QLatin1Char('/') + name;
@@ -1092,8 +1092,8 @@ struct ShaderContract
                         QObject::tr("File not writable: %1").arg(path));
                     return;
                 }
-                // Herkunft VORANSTELLEN (S72) — nur, wenn der Code sie nicht
-                // ohnehin schon traegt (Export einer zuvor exportierten Datei).
+                // PREPEND the origin (S72) — only if the code does not
+                // already carry it (export of a previously exported file).
                 QString content = editor->toPlainText();
                 if (!header.isEmpty() &&
                     !content.contains(QStringLiteral("LumiViz export")) &&
@@ -1115,7 +1115,7 @@ struct ShaderContract
         const auto beautifyFn = hooks.beautify;
         QObject::connect(beautifyBtn, &QPushButton::clicked, &dlg,
                          [editor, beautifyFn]() {
-                             // Cursor-Zeile grob erhalten (Text wird ersetzt).
+                             // Roughly keep the cursor line (the text is replaced).
                              const int scroll = editor->verticalScrollBar() != nullptr
                                                     ? editor->verticalScrollBar()->value()
                                                     : 0;
@@ -1137,9 +1137,9 @@ struct ShaderContract
             [editor, applyFn, pollFn, setStatus, &dlg]() {
                 const QString err = applyFn(editor->toPlainText());
                 setStatus(err);
-                // GL-Compiles laufen erst im Render-Thread: kurz nachpollen,
-                // damit der Treiber-Fehler (oder das Verschwinden eines alten)
-                // noch im offenen Dialog ankommt.
+                // GL compiles only run in the render thread: poll briefly afterwards,
+                // so that the driver error (or the disappearance of an old one)
+                // still arrives in the open dialog.
                 if (err.isEmpty() && pollFn)
                     for (const int delayMs : {300, 900, 1800})
                         QTimer::singleShot(delayMs, &dlg, [pollFn, setStatus]() {

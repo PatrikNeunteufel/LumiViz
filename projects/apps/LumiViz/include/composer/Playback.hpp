@@ -1,24 +1,24 @@
 /**
- * @file Wiedergabe.hpp
- * @brief Composer: eine Komposition an einer Stelle der Zeitachse zum Bild
- *        machen (docs/ui/Composer_Konzept.md §5, Stufe C1b)
+ * @file Playback.hpp
+ * @brief Composer: turn a composition at a position of the timeline into an
+ *        image (docs/ui/Composer_Konzept.md §5, stage C1b)
  *
- * Je laufendem Clip ein eigener Renderer; der Mischer fuehrt ihre Bilder
- * zusammen, von unten nach oben in Kanalreihenfolge, jeder Clip mit dem Pegel
- * aus seiner Kurve und seiner Mischart. Der Grund ist Schwarz.
+ * One renderer per running clip; the mixer combines their images from bottom to
+ * top in channel order, each clip with the level from its curve and its blend
+ * mode. The background is black.
  *
- *  - **Vorwaermen:** kurz vor seinem Start wird der Renderer eines Clips
- *    angelegt und rechnet ein Bild — das Kompilieren faellt nicht in den
- *    ersten sichtbaren Moment.
- *  - **Entladen:** endet ein Clip (oder springt die Stelle weg), wird sein
- *    Renderer weggeworfen. Betritt man ihn wieder, beginnt er frisch.
- *  - **Karaoke-Ebene:** die Renderer der Clips lassen sie aus; ein eigener
- *    Renderer rechnet sie, und sie wird einmal ueber das Gemischte gelegt.
+ *  - **Pre-warming:** shortly before its start the renderer of a clip is
+ *    created and computes one frame — the compiling does not fall into the
+ *    first visible moment.
+ *  - **Unloading:** when a clip ends (or the position jumps away), its renderer
+ *    is thrown away. When it is entered again, it starts fresh.
+ *  - **Karaoke layer:** the renderers of the clips omit it; a renderer of its own
+ *    computes it, and it is placed once on top of the mixed image.
  *
- * Kein Panel, keine Uhr: wer zeichnet, nennt die Stelle. Braucht einen
- * aktuellen GL-Kontext — auch beim Zerstoeren.
+ * No panel, no clock: whoever draws states the position. Needs a current GL
+ * context — also on destruction.
  *
- * Rueckbau (Konzept §12): Teil von `include/composer` / `src/composer`.
+ * Removal (concept §12): part of `include/composer` / `src/composer`.
  */
 #pragma once
 
@@ -42,33 +42,33 @@ class MultiEffectVisualizer;
 namespace lumi::composer
 {
 
-/// Was das Anlegen eines Renderers gekostet hat (C2a, Messung). CPU-seitig:
-/// wie lange die Aufrufe dauern — das Uebersetzen der Shader steckt je nach
-/// Treiber im Anlegen oder im ersten Bild.
+/// What creating a renderer cost (C2a, measurement). On the CPU side: how long
+/// the calls take — depending on the driver, compiling the shaders happens
+/// during creation or in the first frame.
 struct StartUp
 {
     int channel = 0;
     int clip = 0;
     QString file;
-    std::int64_t positionMs = 0;  ///< Stelle der Zeitachse beim Anlegen
-    bool prewarmed = false;   ///< vor dem Start angelegt (sonst beim Betreten)
-    double loadMs = 0.0;       ///< Datei lesen, Kette bauen, Skripte uebersetzen (ohne GL)
+    std::int64_t positionMs = 0;  ///< position of the timeline at creation
+    bool prewarmed = false;   ///< created before the start (otherwise on entering)
+    double loadMs = 0.0;       ///< read the file, build the chain, compile the scripts (without GL)
     double creationMs = 0.0;     ///< initialize + resize (GL)
     double firstFrameMs = 0.0;
-    double secondFrameMs = 0.0;  ///< 0 = noch nicht gerechnet
+    double secondFrameMs = 0.0;  ///< 0 = not computed yet
 
     [[nodiscard]] double sumMs() const { return loadMs + creationMs + firstFrameMs; }
 };
 
-/// Ein Renderer, an dem die Oberflaeche haengt (C3c), darf nicht verschwinden,
-/// solange sie ihn hat: was die Wiedergabe fallen laesst, wird hier geparkt —
-/// GL aufgeraeumt, das Objekt samt seiner Kette lebt. Geloescht wird erst,
-/// wenn die Oberflaeche ihn freigegeben hat.
+/// A renderer the user interface is attached to (C3c) must not disappear while
+/// the user interface has it: what the playback drops is parked here — GL cleaned
+/// up, the object with its chain alive. It is deleted only when the user
+/// interface has released it.
 struct ParkingSlot
 {
-    MultiEffectVisualizer* protectedRenderer = nullptr;      ///< den hat die Oberflaeche
-    std::unique_ptr<MultiEffectVisualizer> parked;   ///< aufgeraeumt, aber am Leben
-    bool adoptable = false;  ///< der geparkte gehoert dem festgehaltenen Clip: er bekommt ihn wieder
+    MultiEffectVisualizer* protectedRenderer = nullptr;      ///< the user interface has this one
+    std::unique_ptr<MultiEffectVisualizer> parked;   ///< cleaned up but alive
+    bool adoptable = false;  ///< the parked one belongs to the pinned clip: the clip gets it back
 };
 
 class Playback
@@ -79,103 +79,101 @@ public:
     Playback(const Playback&) = delete;
     Playback& operator=(const Playback&) = delete;
 
-    /// Neue Komposition: alle Renderer werden entladen.
+    /// New composition: all renderers are unloaded.
     void setComposition(Composition composition);
-    /// Bearbeiten (C3c): dieselbe Komposition in geaenderter Fassung. Ein
-    /// Renderer bleibt, wenn es seinen Clip — dieselbe Datei — noch gibt, auch
-    /// an anderem Platz; das Visual laeuft dann ohne Neubeginn weiter. Nur wer
-    /// keinen Clip mehr hat, wird entladen.
+    /// Editing (C3c): the same composition in a changed version. A renderer stays if
+    /// its clip — the same file — still exists, even in a different slot; the visual
+    /// then continues without restarting. Only one that has no clip any more is
+    /// unloaded.
     void replaceComposition(Composition composition);
     [[nodiscard]] const Composition& composition() const { return m_composition; }
 
-    /// So lange vor seinem Start wird ein Clip vorgewaermt (Vorgabe 2 s; 0 = nie).
+    /// A clip is pre-warmed this long before its start (default 2 s; 0 = never).
     void setPreRollMs(std::int64_t ms) { m_preRollMs = ms < 0 ? 0 : ms; }
     [[nodiscard]] std::int64_t preRollMs() const { return m_preRollMs; }
 
-    /// Das Bild der Stelle `stelleMs` rechnen. `deltaSekunden` ist die Zeit
-    /// seit dem letzten Bild (fuer die Bewegung in den Visuals; die PEGEL
-    /// kommen allein aus der Stelle). false = der Mischer liess sich nicht
-    /// anlegen. Das Ergebnis haelt `mischer()`.
+    /// Compute the image of the position `positionMs`. `deltaSeconds` is the time
+    /// since the last frame (for the motion in the visuals; the LEVELS come from the
+    /// position alone). false = the mixer could not be created. The result is held
+    /// by `mixer()`.
     ///
-    /// `clipsStehen` (die Uhr steht): die Clips werden nicht neu gerechnet —
-    /// ihr letztes Bild wird noch einmal gemischt —, die Karaoke-Ebene aber
-    /// laeuft mit `deltaSekunden` weiter (Befund Patrik S94: der Songtext darf
-    /// nicht stehen bleiben, wenn die Komposition haelt oder zu Ende ist).
+    /// `clipsStopped` (the clock is stopped): the clips are not computed again —
+    /// their last frame is mixed once more —, but the karaoke layer continues with
+    /// `deltaSeconds` (finding Patrik S94: the lyrics must not freeze when the
+    /// composition holds or is over).
     ///
-    /// `schleife` (Ueberlappung in der Schleife, S99): siehe `Schleifenlage`.
+    /// `loop` (overlap in the loop, S99): see `LoopPlacement`.
     using LoopPlacement = lumi::composer::LoopPlacement;
     bool render(std::int64_t positionMs, float deltaSeconds, QSize size,
                  bool clipsStopped = false, LoopPlacement loop = {});
     [[nodiscard]] Mixer& mixer() { return m_mixer; }
 
-    /// Alle Renderer wegwerfen (etwa bevor der GL-Kontext geht).
+    /// Throw away all renderers (e.g. before the GL context goes away).
     void unloadAll();
 
-    // --- Auskunft (Panel, Tests) -------------------------------------------
+    // --- Info (panel, tests) -----------------------------------------------
     [[nodiscard]] int rendererCount() const
     {
         return static_cast<int>(m_runs.size() + m_freshRuns.size());
     }
-    /// Das zweite, frisch gestartete Exemplar eines Clips, der in beiden
-    /// Fenstern der Schleife liegt (`Komposition::bilderDoppelt`, S99);
-    /// nullptr = er hat keins.
+    /// The second, freshly started instance of a clip that lies in both windows of
+    /// the loop (`Composition::visualsOverlap`, S99); nullptr = it has none.
     [[nodiscard]] MultiEffectVisualizer* secondRendererOf(int channel, int clip) const
     {
         const auto place = m_freshRuns.find({channel, clip});
         return place != m_freshRuns.end() ? place->second.renderer.get() : nullptr;
     }
-    /// Clips, die im letzten Bild gemischt wurden.
+    /// Clips that were mixed in the last frame.
     [[nodiscard]] int mixedClips() const { return m_mixed; }
-    /// Hat der Clip gerade einen Renderer (laufend oder vorgewaermt)?
+    /// Does the clip currently have a renderer (running or pre-warmed)?
     [[nodiscard]] bool hasRenderer(int channel, int clip) const
     {
         return m_runs.count({channel, clip}) != 0;
     }
-    /// Der Renderer des Clips, nullptr = er hat gerade keinen.
+    /// The renderer of the clip, nullptr = it currently has none.
     [[nodiscard]] MultiEffectVisualizer* rendererOf(int channel, int clip) const
     {
         const auto place = m_runs.find({channel, clip});
         return place != m_runs.end() ? place->second.renderer.get() : nullptr;
     }
-    // --- Ein Clip, der festgehalten wird (C3c: Effect Chain haengt an ihm) -----
+    // --- A clip that is pinned (C3c: Effect Chain is attached to it) -----------
 
-    /// Den Clip festhalten: er hat immer einen Renderer, auch wenn er gerade
-    /// nicht laeuft, und der wird nicht entladen. (-1, -1) = keinen. Beim
-    /// Bearbeiten (`ersetzeKomposition`) folgt das Festhalten seinem Renderer.
-    /// `andererClip` false: derselbe Clip wie zuvor (eine neue Wiedergabe nach
-    /// dem Verlust des GL-Kontexts) — ein geparkter Renderer bleibt seiner.
+    /// Pin the clip: it always has a renderer, even when it is not currently running,
+    /// and that one is not unloaded. (-1, -1) = none. When editing
+    /// (`replaceComposition`) the pin follows its renderer.
+    /// `otherClip` false: the same clip as before (a new playback after the loss of
+    /// the GL context) — a parked renderer remains its own.
     void setPinned(int channel, int clip, bool otherClip = true);
     [[nodiscard]] std::pair<int, int> fixed() const { return m_pinned; }
-    /// Die Kette des festgehaltenen Clips wurde unter diesem Namen gespeichert:
-    /// sein Renderer gehoert ab jetzt zu dieser Datei. So behaelt er ihn, wenn
-    /// gleich die Fassung der Komposition mit dem neuen Verweis kommt.
+    /// The chain of the pinned clip was saved under this name: from now on its
+    /// renderer belongs to this file. This way the clip keeps it when the version of
+    /// the composition with the new link arrives right after.
     void renamePinnedClip(const QString& file);
-    /// Wo ein geschuetzter Renderer bleibt, wenn die Wiedergabe ihn fallen
-    /// laesst (der Besitzer ist die Bildquelle).
+    /// Where a protected renderer stays when the playback drops it (the owner is the
+    /// image source).
     void setParkingSlot(ParkingSlot* parkingSlot) { m_park = parkingSlot; }
 
-    /// Lag die Karaoke-Ebene im letzten Bild ueber dem Gemischten?
+    /// Was the karaoke layer on top of the mixed image in the last frame?
     [[nodiscard]] bool karaokeOverlaid() const { return m_karaokeOverlaid; }
-    /// Die Karaoke-Ebene der App (S101): der Traeger bekommt sie mit dem
-    /// naechsten Bild eingesetzt — und wieder, wenn er neu angelegt wird. Die
-    /// Knoten behalten ihre Ids, damit das Bild des Trails eine Einstellung
-    /// uebersteht. Ohne Aufruf zeigt der Traeger, was beim Anlegen in der
-    /// Ablage stand.
+    /// The karaoke layer of the app (S101): the carrier gets it inserted with the
+    /// next frame — and again when it is recreated. The nodes keep their ids, so
+    /// that the image of the trail survives a setting change. Without this call the
+    /// carrier shows what was in the store at creation.
     void setKaraokeLayer(lumi::multieffect::ChainNode layer)
     {
         m_karaokeLayer = std::move(layer);
         m_karaokeLayerNew = true;
     }
-    /// Der Renderer, der die Karaoke-Ebene rechnet — nur zum Ansehen (Tests);
-    /// nullptr, solange die Ebene aus ist.
+    /// The renderer that computes the karaoke layer — for viewing only (tests);
+    /// nullptr as long as the layer is off.
     [[nodiscard]] const MultiEffectVisualizer* karaokeHolder() const { return m_karaokeHolder.get(); }
-    /// Was beim Anlegen der Renderer schiefging (fehlende / unlesbare Dateien).
+    /// What went wrong while creating the renderers (missing / unreadable files).
     [[nodiscard]] const QStringList& report() const { return m_report; }
-    /// Jeder angelegte Renderer dieser Komposition, in der Reihenfolge des
-    /// Anlegens — auch die schon wieder entladenen.
+    /// Every renderer created for this composition, in the order of creation — also
+    /// those already unloaded again.
     [[nodiscard]] const std::vector<StartUp>& startUps() const { return m_startUps; }
 
-    /// Jeden vorhandenen Renderer besuchen — etwa um Audiodaten zu reichen.
+    /// Visit every existing renderer — e.g. to pass audio data.
     void forEachRenderer(const std::function<void(MultiEffectVisualizer&)>& tu);
 
 private:
@@ -183,24 +181,24 @@ private:
     {
         std::unique_ptr<MultiEffectVisualizer> renderer;
         Canvas canvas;
-        bool defective = false;  ///< Datei liess sich nicht laden — nicht jedes Bild neu versuchen
-        int startUp = -1;      ///< Platz in m_anlaeufe
-        int images = 0;       ///< gerechnete Bilder (fuer die Messung der ersten zwei)
-        /// Die Stelle im Clip, an der dieser Lauf zuletzt gemischt wurde; -1 =
-        /// noch nie. Daran entscheidet sich nach dem Fenster der Schleife,
-        /// welches von zwei Exemplaren weiterlaeuft (S99).
+        bool defective = false;  ///< file could not be loaded — do not try again every frame
+        int startUp = -1;      ///< slot in m_startUps
+        int images = 0;       ///< computed frames (for the measurement of the first two)
+        /// The position in the clip at which this run was last mixed; -1 = never yet.
+        /// After the window of the loop this decides which of two instances continues
+        /// (S99).
         std::int64_t imClipMs = -1;
     };
-    using Key = std::pair<int, int>;  ///< (Kanal, Clip)
+    using Key = std::pair<int, int>;  ///< (channel, clip)
 
-    /// `frisch`: das zweite Exemplar des Clips (`m_frische`) statt des ersten.
+    /// `fresh`: the second instance of the clip (`m_freshRuns`) instead of the first.
     Run& ensureRun(const Key& s, const VisualClip& clip, QSize size,
                   std::int64_t positionMs, bool prewarmed, bool fresh = false);
-    /// Ein Bild des Laufs rechnen; die ersten zwei werden gemessen.
+    /// Compute one frame of the run; the first two are measured.
     void compute(Run& run, float deltaSeconds, QSize size);
-    /// Den Renderer des Laufs aufgeben. Ein geschuetzter wird nur aufgeraeumt
-    /// und geparkt, nicht geloescht; `warFest` = er gehoerte dem festgehaltenen
-    /// Clip, der ihn wiederbekommt.
+    /// Give up the renderer of the run. A protected one is only cleaned up and
+    /// parked, not deleted; `wasPinned` = it belonged to the pinned clip, which gets
+    /// it back.
     void throwAway(Run& run, bool wasPinned);
 
     Key m_pinned{-1, -1};
@@ -208,15 +206,15 @@ private:
     Composition m_composition;
     Mixer m_mixer;
     std::map<Key, Run> m_runs;
-    /// Zweite Exemplare (Visuals overlap themselves, S99): ein Clip, der im
-    /// vorderen UND im hinteren Fenster der Schleife liegt, laeuft im Fenster
-    /// zweimal — das alte Exemplar (`m_laeufe`) spielt das Ende, das frische
-    /// hier den Anfang. Hinter dem Fenster rueckt das frische nach `m_laeufe`.
+    /// Second instances (Visuals overlap themselves, S99): a clip that lies in the
+    /// front AND in the rear window of the loop runs twice in the window — the old
+    /// instance (`m_runs`) plays the end, the fresh one here the start. Beyond the
+    /// window the fresh one moves to `m_runs`.
     std::map<Key, Run> m_freshRuns;
     std::unique_ptr<MultiEffectVisualizer> m_karaokeHolder;
     Canvas m_karaokeCanvas;
-    std::optional<lumi::multieffect::ChainNode> m_karaokeLayer;  ///< die Ebene der App (S101)
-    bool m_karaokeLayerNew = false;  ///< der Traeger hat sie noch nicht
+    std::optional<lumi::multieffect::ChainNode> m_karaokeLayer;  ///< the layer of the app (S101)
+    bool m_karaokeLayerNew = false;  ///< the carrier does not have it yet
     std::int64_t m_preRollMs = 2000;
     int m_mixed = 0;
     bool m_karaokeOverlaid = false;

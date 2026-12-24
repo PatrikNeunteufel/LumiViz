@@ -11,29 +11,29 @@
 
 #include "UI/panels/SettingsPanel.hpp"
 #include "UI/dialogs/BackupDialogs.hpp"
-#include "UI/dialogs/PackageDialogs.hpp"  // freezeTonVon (Stufe 30i)
+#include "UI/dialogs/PackageDialogs.hpp"  // freezeAudioOf (stage 30i)
 #include "UI/managers/ShortcutManager.hpp"
 #include "scripting/ScriptFormatter.hpp"  // FormatOptions-Defaults (Editor-Tab, S69)
 #include "core/GpuInfo.hpp"
 #include "core/GpuPreference.hpp"
 #include "core/Bundled.hpp"
 #include "core/SearchFolders.hpp"
-#include "loop/Sample.hpp"  // „Chosen Sample Files": kopieren oder am Ort lassen (S115)
-#include "loop/ToneCache.hpp"  // „Loop Sound Memory": Grenze, Stand, Clear (29f)
-#include "loop/Freeze.hpp"      // „Frozen Clips": Grenze, Stand, Clear frozen clips (30e)
-#include "UI/widgets/OperationHelp.hpp"  // die Rueckfrage von Clear frozen clips: in Tests abfragbar
+#include "loop/Sample.hpp"  // "Chosen Sample Files": copy or leave in place (S115)
+#include "loop/ToneCache.hpp"  // "Loop Sound Memory": limit, status, Clear (29f)
+#include "loop/Freeze.hpp"      // "Frozen Clips": limit, status, Clear frozen clips (30e)
+#include "UI/widgets/OperationHelp.hpp"  // the confirmation of Clear frozen clips: can be queried in tests
 #include "services/ServiceContainer.hpp"
 #include "services/IEventBus.hpp"
-#include "services/LiveVideoFeed.hpp"  // Kamera-Tab: Freigabe + Testaufnahmen-Ordner (S70)
+#include "services/LiveVideoFeed.hpp"  // Camera tab: approval + test recordings folder (S70)
 #include "services/ShortcutRegistry.hpp"
 #include "services/events/UIEvents.hpp"
 #include "audio/IAudioEngine.hpp"
-#include "audio/LyricsSource.hpp"  // Benutzerordner der Songtexte (S86)
+#include "audio/LyricsSource.hpp"  // User folder of the lyrics (S86)
 #include "audio/Resume.hpp"  // Resume playback (S88)
-#include "UI/dialogs/LyricsAlternativesDialog.hpp"  // Sperrliste der Songtexte (S87)
-#include "visualizers/MultiEffectVisualizer.hpp"    // Schalter der Karaoke-Ebene (S88)
-#include "composer/Session.hpp"                     // Composer-Naht N9
-#include "sichttest/Connection.hpp"                  // der Haken zum Sichttest nur mit Steuerung
+#include "UI/dialogs/LyricsAlternativesDialog.hpp"  // Block list of the lyrics (S87)
+#include "visualizers/MultiEffectVisualizer.hpp"    // Switch of the karaoke layer (S88)
+#include "composer/Session.hpp"                     // Composer seam N9
+#include "sichttest/Connection.hpp"                  // the check box for the visual test only with the controller
 
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -63,7 +63,7 @@
 #include <QTimer>
 #include <QToolTip>
 #include <QUrl>
-#include <QCamera>                 // Kamera-Tab (S70)
+#include <QCamera>                 // Camera tab (S70)
 #include <QCameraDevice>
 #include <QDateTime>
 #include <QFile>
@@ -80,21 +80,21 @@
 #include <BasicLogger.h>
 
 // =============================================================================
-// GPU-Praeferenz-Helfer
+// GPU preference helpers
 // =============================================================================
 
 namespace
 {
 
-/// Exe-Pfad, wie ihn die Windows-Grafikeinstellung als Wertnamen erwartet.
+/// Exe path as the Windows graphics setting expects it as a value name.
 std::wstring nativeExePath()
 {
     return QDir::toNativeSeparators(QCoreApplication::applicationFilePath())
         .toStdWString();
 }
 
-/// GL_RENDERER eines frischen Kontexts — dieselbe Karte, auf der auch die
-/// Visualizer-Kontexte landen. Einmalige Abfrage beim Panel-Aufbau.
+/// GL_RENDERER of a fresh context — the same card on which the visualizer
+/// contexts end up. Queried once when the panel is built.
 QString activeOpenGlRenderer()
 {
     QOffscreenSurface surface;
@@ -240,7 +240,7 @@ void SettingsPanel::onGpuPreferenceChanged(int index)
     const auto mode = static_cast<GpuPreference::Mode>(
         m_pGpuPreferenceCombo->itemData(index).toInt());
 
-    // Unveraendert (z. B. programmatisches Zuruecksetzen) — kein Neustart.
+    // Unchanged (e.g. programmatic reset) — no restart.
     const auto stored = GpuPreference::readForExecutable(nativeExePath());
     if (stored.value_or(GpuPreference::Mode::Automatic) == mode)
     {
@@ -264,21 +264,21 @@ void SettingsPanel::onGpuPreferenceChanged(int index)
                          GpuPreference::modeToString(mode) +
                          ", restarting now");
 
-    // SOFORT-Neustart (Entscheid S61): neue Instanz starten, diese beenden.
-    // Verzoegert ueber den Event-Loop, damit der Combo-Signal-Pfad sauber
-    // zurueckkehrt, bevor Fenster und Render-Threads abgebaut werden.
+    // IMMEDIATE restart (decision S61): start a new instance, quit this one.
+    // Deferred via the event loop, so that the combo signal path returns
+    // cleanly before windows and render threads are torn down.
     QTimer::singleShot(0, qApp, []() {
         const QString exe = QCoreApplication::applicationFilePath();
         QStringList args = QCoreApplication::arguments();
         if (!args.isEmpty())
         {
-            args.removeFirst();  // argv[0] ist die Exe selbst
+            args.removeFirst();  // argv[0] is the exe itself
         }
         if (!QProcess::startDetached(exe, args, QDir::currentPath()))
         {
             BasicLogger::logError("SettingsPanel: restart failed to launch (" +
                                   exe.toStdString() + ")");
-            return;  // lieber weiterlaufen als kommentarlos enden
+            return;  // better to keep running than to end without a comment
         }
         QCoreApplication::quit();
     });
@@ -338,7 +338,7 @@ void SettingsPanel::fillSearchFolders(int select)
         for (const QString& single : folder)
         {
             auto* entry = new QListWidgetItem(QDir::toNativeSeparators(single), m_pSearchDirList);
-            // ein Ordner, den es gerade nicht gibt (ein Laufwerk fehlt), bleibt stehen — und sagt es
+            // a folder that does not exist right now (a drive is missing) stays — and says so
             if (!QFileInfo(single).isDir())
             {
                 entry->setText(tr("%1  (not found)").arg(QDir::toNativeSeparators(single)));
@@ -359,7 +359,7 @@ void SettingsPanel::onAddSearchDir()
     QStringList folder = lumi::core::searchfolders::list();
     const QString start = folder.isEmpty() ? QDir::homePath() : folder.last();
     const QString dir = QFileDialog::getExistingDirectory(this, tr("Add search folder"), start);
-    if (dir.isEmpty()) return;  // abgebrochen — die Liste bleibt
+    if (dir.isEmpty()) return;  // cancelled — the list stays
     folder << dir;
     lumi::core::searchfolders::setList(folder);
     const QStringList fresh = lumi::core::searchfolders::list();
@@ -400,8 +400,8 @@ void SettingsPanel::onOpenAppDataDir()
                              tr("Qt reports no writable data location."));
         return;
     }
-    // Anlegen, bevor geoeffnet wird: beim ersten Start existiert der Ordner
-    // noch nicht, und der Dateimanager oeffnet dann stillschweigend nichts.
+    // Create before opening: on the first start the folder does not exist
+    // yet, and the file manager then silently opens nothing.
     QDir().mkpath(path);
     if (!QDesktopServices::openUrl(QUrl::fromLocalFile(path)))
     {
@@ -462,8 +462,8 @@ QWidget* SettingsPanel::createAudioTab()
     m_pSampleRateSpinBox->setToolTip(tr("Audio sample rate"));
     layout->addRow(tr("Sample Rate:"), m_pSampleRateSpinBox);
 
-    // S88 (Wunsch Patrik): „Resume playback" — derselbe Schalter steht im
-    // Player-Panel; beide lesen und schreiben `player/resumePlayback`.
+    // S88 (Patrik's request): "Resume playback" — the same switch is in the
+    // player panel; both read and write `player/resumePlayback`.
     {
         auto* resume = new QCheckBox(tr("Enable"), widget);
         resume->setObjectName(QStringLiteral("resumePlayback"));
@@ -474,7 +474,7 @@ QWidget* SettingsPanel::createAudioTab()
                "silent."));
         connect(resume, &QCheckBox::toggled, this,
                 [](bool an) { lumi::audio::setResume(an); });
-        // der Schalter im Player-Panel kann den Wert geaendert haben
+        // the switch in the player panel may have changed the value
         auto* clock = new QTimer(resume);
         clock->setInterval(1000);
         connect(clock, &QTimer::timeout, resume, [resume]() {
@@ -489,9 +489,9 @@ QWidget* SettingsPanel::createAudioTab()
         layout->addRow(tr("Resume playback:"), resume);
     }
 
-    // Songtexte (S86, Entscheide Patrik 3a/4a): Online-Suche als Opt-in und
-    // der Speicherort eines Funds. Beide wirken sofort (QSettings), gelesen
-    // werden sie beim naechsten Titelwechsel (audio/SongtextOnline).
+    // Lyrics (S86, Patrik's decisions 3a/4a): online search as opt-in and
+    // the storage location of a find. Both take effect immediately (QSettings), they
+    // are read at the next title change (audio/SongtextOnline).
     {
         auto* online = new QCheckBox(tr("Enable"), widget);
         online->setObjectName(QStringLiteral("lyricsOnlineSearch"));
@@ -522,8 +522,8 @@ QWidget* SettingsPanel::createAudioTab()
                 });
         layout->addRow(tr("Save fetched lyrics:"), store);
 
-        // S87: Eintraege, die mit „Wrong lyrics" verworfen wurden — einsehen
-        // und wieder freigeben
+        // S87: entries discarded with "Wrong lyrics" — view them
+        // and release them again
         auto* blockListButton = new QPushButton(tr("Show…"), widget);
         blockListButton->setObjectName(QStringLiteral("lyricsBlockedShow"));
         blockListButton->setToolTip(
@@ -533,8 +533,8 @@ QWidget* SettingsPanel::createAudioTab()
                 [this]() { showLyricsBlockList(this); });
         layout->addRow(tr("Blocked lyrics:"), blockListButton);
 
-        // S88: Titel, zu denen der Dienst nichts hatte, werden eine Weile nicht
-        // wieder gefragt — hier laesst sich das zuruecksetzen
+        // S88: titles for which the service had nothing are not requested again for a
+        // while — this can be reset here
         auto* forgetButton = new QPushButton(tr("Ask again"), widget);
         forgetButton->setObjectName(QStringLiteral("lyricsNotFoundForget"));
         forgetButton->setToolTip(
@@ -549,7 +549,7 @@ QWidget* SettingsPanel::createAudioTab()
         });
         layout->addRow(tr("Lyrics not found:"), forgetButton);
 
-        /* Karaoke-Ebene: Schalter, Mischart und Staerke stehen seit S89 im Karaoke-Panel. */
+        /* Karaoke layer: switch, blend mode and strength have been in the karaoke panel since S89. */
     }
 
     layout->addItem(new QSpacerItem(0, 0, QSizePolicy::Minimum, QSizePolicy::Expanding));
@@ -586,11 +586,11 @@ QWidget* SettingsPanel::createPerformanceTab()
     m_pVSyncCheckBox->setToolTip(tr("Synchronize with monitor refresh rate"));
     layout->addRow(tr("VSync:"), m_pVSyncCheckBox);
 
-    // GPU-Praeferenz: der Windows-Eintrag pro Anwendung ist die einzige
-    // Steuerung (core/GpuPreference) und greift erst beim Prozessstart —
-    // deshalb loest eine Aenderung SOFORT den Neustart aus (Entscheid S61).
-    // Die Combo traegt den Registry-Zahlenwert als itemData, damit die
-    // Reihenfolge der Eintraege frei bleibt.
+    // GPU preference: the Windows entry per application is the only control
+    // (core/GpuPreference) and only takes effect at process start — that is why
+    // a change triggers the restart IMMEDIATELY (decision S61).
+    // The combo carries the numeric registry value as itemData, so that the
+    // order of the entries stays free.
     m_pGpuPreferenceCombo = new QComboBox(widget);
     m_pGpuPreferenceCombo->addItem(
         tr("Automatic (Windows decides)"),
@@ -613,8 +613,8 @@ QWidget* SettingsPanel::createPerformanceTab()
     }
     layout->addRow(tr("Graphics Card:"), m_pGpuPreferenceCombo);
 
-    // Tatsaechlich genutzte GPU (GL_RENDERER) — die Wahrheit nach dem Start,
-    // nicht die Einstellung. Tooltip listet alle erkannten Karten.
+    // GPU actually used (GL_RENDERER) — the truth after the start,
+    // not the setting. The tooltip lists all detected cards.
     m_pActiveGpuLabel = new QLabel(activeOpenGlRenderer(), widget);
     m_pActiveGpuLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
     {
@@ -642,7 +642,7 @@ QWidget* SettingsPanel::createPanelsTab()
     auto* layout = new QFormLayout(widget);
     layout->setSpacing(8);
 
-    // Effect Browser (bis S82 „Import Browser"): forget the persisted start
+    // Effect Browser ("Import Browser" until S82): forget the persisted start
     // folder (back to the exe dir, where the bundled presets/ folder lives — S73)
     m_pResetImportDirButton = new QPushButton(tr("Reset Start Folder"), widget);
     m_pResetImportDirButton->setToolTip(
@@ -651,9 +651,9 @@ QWidget* SettingsPanel::createPanelsTab()
            "folder lives"));
     layout->addRow(tr("Effect Browser:"), m_pResetImportDirButton);
 
-    // AVS-Import: Divisor des automatisch eingefuegten Render-Scale-Knotens.
-    // Wirkt NUR im Moment des Imports — danach ist der Knoten im Preset die
-    // einzige Wahrheit (SSOT der Kette, Entscheid S47).
+    // AVS import: divisor of the automatically inserted Render Scale node.
+    // Takes effect ONLY at the moment of import — afterwards the node in the preset
+    // is the only truth (SSOT of the chain, decision S47).
     m_pAvsRenderScaleSpinBox = new QSpinBox(widget);
     m_pAvsRenderScaleSpinBox->setRange(1, 8);
     m_pAvsRenderScaleSpinBox->setPrefix(tr("window / "));
@@ -668,10 +668,10 @@ QWidget* SettingsPanel::createPanelsTab()
     }
     layout->addRow(tr("AVS Import Render Scale:"), m_pAvsRenderScaleSpinBox);
 
-    // Movement-Tabelle (S94): Vorgabe der App ist der Bau ueber mehrere Bilder
-    // verteilt (kein Stillstand); „in einem Stueck" ist das Verhalten des
-    // Originals und das der Vergleichslaeufe. Wirkt sofort auf jede Tabelle,
-    // die ab jetzt entsteht.
+    // Movement table (S94): the app's default is building it spread over several
+    // frames (no stall); "in one piece" is the behavior of the original and that of
+    // the comparison runs. Takes effect immediately on every table created
+    // from now on.
     {
         auto* table = new QComboBox(widget);
         table->addItem(tr("Spread over frames (no freeze)"));
@@ -698,9 +698,9 @@ QWidget* SettingsPanel::createPanelsTab()
         layout->addRow(tr("Movement Table:"), table);
     }
 
-    // Composer-Naht N9 (docs/ui/Composer_Konzept.md §12.2): was Open
-    // Composition tut und was am Ende einer Komposition geschieht (S95).
-    // Beides liest die Sitzung des Composers, wenn es so weit ist.
+    // Composer seam N9 (docs/ui/Composer_Konzept.md §12.2): what Open
+    // Composition does and what happens at the end of a composition (S95).
+    // Both are read by the Composer's session when the time comes.
     {
         using lumi::composer::AtEnd;
         using lumi::composer::Session;
@@ -735,7 +735,7 @@ QWidget* SettingsPanel::createPanelsTab()
                 [](int index) { Session::setAtEnd(static_cast<AtEnd>(index)); });
         layout->addRow(tr("End of a Composition:"), end);
 
-        // Wechsel zwischen Player und Composer (Wunsch Patrik S98)
+        // Change between player and Composer (Patrik's request, S98)
         auto* playerResumes = new QCheckBox(tr("Player resumes when the Composer hands the audio back"), widget);
         playerResumes->setObjectName(QStringLiteral("composerPlayerResumes"));
         playerResumes->setChecked(Session::playerResumesPlaying());
@@ -760,7 +760,7 @@ QWidget* SettingsPanel::createPanelsTab()
                 [](bool an) { Session::setResumesWhenSwitchedOn(an); });
         layout->addRow(tr("Composer on:"), continueAfterOn);
 
-        // Laenge eines hineingezogenen Bild-Clips (Wunsch Patrik S98)
+        // Length of an image clip dragged in (Patrik's request, S98)
         auto* clipLength = new QSpinBox(widget);
         clipLength->setObjectName(QStringLiteral("composerNewClipSeconds"));
         clipLength->setRange(1, 600);
@@ -773,7 +773,7 @@ QWidget* SettingsPanel::createPanelsTab()
                 [](int seconds) { Session::setNewClipSeconds(seconds); });
         layout->addRow(tr("New clip length:"), clipLength);
 
-        // Mitlaufen der Zeitachse mit der Abspielmarke (S102, Entscheid Patrik ZO6)
+        // Timeline following the playhead (S102, Patrik's decision ZO6)
         auto* followPlayhead = new QComboBox(widget);
         followPlayhead->setObjectName(QStringLiteral("composerScrollWithPlayheadMode"));
         followPlayhead->addItem(tr("Smooth"));
@@ -788,9 +788,9 @@ QWidget* SettingsPanel::createPanelsTab()
                 [](int index) { Session::setFollowPlayheadPageWise(index == 1); });
         layout->addRow(tr("Scroll with playhead:"), followPlayhead);
 
-        // Sichttest-Steuerung (S105, Entscheid Patrik L1: a mit Einstellung, Vorgabe aus).
-        // Nur, wenn die Steuerung neben der Exe liegt: im Release-Paket fehlt der
-        // Tester, der Haken haette dort keine Wirkung (Entscheid Patrik S105).
+        // Visual test controller (S105, Patrik's decision L1: a with setting, default off).
+        // Only if the controller lies next to the exe: the release package lacks the
+        // tester, so the check box would have no effect there (Patrik's decision, S105).
         if (lumi::sichttest::present())
         {
             auto* sichttestPlays = new QCheckBox(tr("A loaded template starts playing"), widget);
@@ -808,9 +808,9 @@ QWidget* SettingsPanel::createPanelsTab()
         }
     }
 
-    // MilkDrop-Puffer-Wechsel (S66): App-Default fuer Milkdrop-Nodes, deren
-    // eigener Schalter auf "App-Einstellung" steht. Behalten = Original-
-    // Semantik (jedes Preset erbt das Bild des Vorgaengers).
+    // MilkDrop buffer change (S66): app default for Milkdrop nodes whose
+    // own switch is set to "App setting". Keep = original semantics
+    // (each preset inherits the image of its predecessor).
     m_pMilkBufferChangeCombo = new QComboBox(widget);
     m_pMilkBufferChangeCombo->addItem(tr("Keep image (original)"),
                                        QStringLiteral("behalten"));
@@ -873,8 +873,8 @@ QWidget* SettingsPanel::createPanelsTab()
         QLatin1String("ausblenden"));
     layout->addRow(tr("MilkDrop Fade-out Time:"), m_pMilkBufferFadeOutSpinBox);
 
-    // Sicht-Blende (S67): versteckt die Rausch-Saat (Kaltstart/Clear) hinter
-    // einer kurzen Schwarz-Einblendung — rein kosmetisch, Dynamik unberuehrt.
+    // View fade (S67): hides the noise seed (cold start/clear) behind a
+    // short fade-in from black — purely cosmetic, dynamics untouched.
     m_pMilkViewFadeCheckBox = new QCheckBox(tr("Enable"), widget);
     m_pMilkViewFadeCheckBox->setToolTip(
         tr("Briefly fades in from black (~0.5 s) whenever a MilkDrop buffer "
@@ -889,12 +889,12 @@ QWidget* SettingsPanel::createPanelsTab()
     }
     layout->addRow(tr("MilkDrop Start Fade-in:"), m_pMilkViewFadeCheckBox);
 
-    // Bilder-Suchordner (Vorgabe S50, umgesetzt S53): AVS legt seine Bilder im
-    // AVS-Wurzelverzeichnis ab, die Presets aber in Unterordnern. Der Import
-    // sucht bereits drei Ebenen aufwaerts — dieser Ordner ist die letzte
-    // Zuflucht, wenn die Bilder ganz woanders liegen.
-    // Seit S116 (Wunsch Patrik) eine Liste, und sie gilt auch fuer MilkDrop:
-    // Texturen und Sprites, die beim Preset nicht liegen (core/Suchordner.hpp).
+    // Image search folders (requirement S50, implemented S53): AVS stores its images in
+    // the AVS root directory, but the presets in subfolders. The import already searches
+    // three levels upward — this folder is the last resort if the images are somewhere
+    // else entirely.
+    // Since S116 (Patrik's request) a list, and it also applies to MilkDrop:
+    // textures and sprites that do not lie next to the preset (core/SearchFolders.hpp).
     {
         auto* field = new QWidget(widget);
         auto* column = new QVBoxLayout(field);
@@ -932,15 +932,15 @@ QWidget* SettingsPanel::createPanelsTab()
         layout->addRow(tr("Image and Texture Search Folders:"), field);
     }
 
-    // Benutzerdaten-Ordner im Dateimanager oeffnen. Dort landen die eigenen
-    // Knoten-Voreinstellungen (`nodepresets/<typkey>/`, S53) — ohne diesen Knopf
-    // muesste man den Pfad raten.
+    // Open the user data folder in the file manager. The user's own node presets
+    // end up there (`nodepresets/<typkey>/`, S53) — without this button
+    // one would have to guess the path.
     m_pOpenAppDataButton = new QPushButton(tr("Open Folder"), widget);
     m_pOpenAppDataButton->setToolTip(
         tr("Open the folder holding your own data (node presets, …) in the file "
            "manager. It is created if it does not exist yet."));
-    // Export und Import der eigenen Daten (Datenablage_Konzept.md §4a, S114):
-    // die drei Knoepfe stehen in einer Zeile.
+    // Export and import of the user's own data (Datenablage_Konzept.md §4a, S114):
+    // the three buttons are in one row.
     m_pExportDataButton = new QPushButton(tr("Export..."), widget);
     m_pExportDataButton->setObjectName(QStringLiteral("userDataExport"));
     m_pExportDataButton->setToolTip(
@@ -959,10 +959,9 @@ QWidget* SettingsPanel::createPanelsTab()
     userDataLayout->addStretch(1);
     layout->addRow(tr("User Data:"), userDataRow);
 
-    // Loop, Stufe 11a (Entscheid S2 a, Patrik S115): was mit einer Tondatei
-    // geschieht, die im Instrument-Creator ueber „File..." gewaehlt wird. Der
-    // Dialog dort merkt die Wahl mit „Don't ask again" — hier laesst sie sich
-    // aendern und zuruecknehmen.
+    // Loop, stage 11a (decision S2 a, Patrik S115): what happens to a sound file
+    // selected in the Instrument Creator via "File...". The dialog there remembers
+    // the choice with "Don't ask again" — here it can be changed and taken back.
     {
         auto* choice = new QComboBox(widget);
         choice->setObjectName(QStringLiteral("sampleCopyChoice"));
@@ -980,9 +979,9 @@ QWidget* SettingsPanel::createPanelsTab()
         layout->addRow(tr("Chosen Sample Files:"), choice);
     }
 
-    // Loop, Stufe 29f (H3 a, TS1 a): die Grenze des Tonspeichers, was er gerade haelt,
-    // und Clear. Eine kleinere Grenze gilt sofort; getippt wird erst mit Enter oder
-    // beim Verlassen uebernommen, sonst verwuerfe eine halb getippte Zahl Toene.
+    // Loop, stage 29f (H3 a, TS1 a): the limit of the tone cache, what it currently holds,
+    // and Clear. A smaller limit applies immediately; typed input is only applied with Enter or
+    // on leaving the field, otherwise a half-typed number would discard tones.
     {
         auto* row = new QWidget(widget);
         auto* rowLayout = new QHBoxLayout(row);
@@ -1038,8 +1037,8 @@ QWidget* SettingsPanel::createPanelsTab()
         layout->addRow(tr("Loop Sound Memory:"), row);
     }
 
-    // Loop, Stufe 30e (F5 a, FZ3 a): die eingefrorenen Clips auf der Platte — gebaut wie die
-    // Zeile darueber; Clear fragt nach, weil die Dateien von der Platte gehen
+    // Loop, stage 30e (F5 a, FZ3 a): the frozen clips on disk — built like the row
+    // above; Clear asks for confirmation because the files are removed from the disk
     {
         auto* row = new QWidget(widget);
         auto* rowLayout = new QHBoxLayout(row);
@@ -1102,8 +1101,8 @@ QWidget* SettingsPanel::createPanelsTab()
         layout->addRow(tr("Frozen Clips:"), row);
     }
 
-    // Loop, Stufe 30h (F4 a, FZ5 a D, FZ7 a): ab welcher Rechenzeit ein Clip die Sanduhr traegt —
-    // und ob sie die Arbeit oder die Wartezeit zeigt; die Schwelle gilt fuer die gewaehlte Zahl
+    // Loop, stage 30h (F4 a, FZ5 a D, FZ7 a): from which compute time on a clip carries the hourglass —
+    // and whether it shows the work or the waiting time; the threshold applies to the selected number
     {
         auto* row = new QWidget(widget);
         auto* rowLayout = new QHBoxLayout(row);
@@ -1142,10 +1141,10 @@ QWidget* SettingsPanel::createPanelsTab()
         layout->addRow(tr("Freeze hint:"), row);
     }
 
-    // Mitgeliefertes aus dem Projektordner statt aus der Kopie neben der Exe
-    // (Datenablage_Konzept.md, D9 a mit Schalter; Patrik S114). Die Zeile gibt
-    // es nur im Entwicklungsbaum: neben einer weitergegebenen Exe liegt kein
-    // Projekt, beide Reihenfolgen laesen dasselbe.
+    // Bundled data from the project folder instead of from the copy next to the exe
+    // (Datenablage_Konzept.md, D9 a with switch; Patrik S114). The row exists only
+    // in the development tree: next to an exe that was passed on there is no
+    // project, both orders would read the same.
     if (lumi::core::bundled::projectPresent())
     {
         m_pBundledFromProjectCheckBox = new QCheckBox(tr("Read from the project folder first"), widget);
@@ -1180,8 +1179,8 @@ QWidget* SettingsPanel::createHotkeyTab()
     m_pHotkeyStatusLabel = new QLabel(widget);
     m_pHotkeyStatusLabel->setWordWrap(true);
 
-    // Je Kategorie eine Gruppe — die Reihenfolge folgt der Registry, damit
-    // Doku und UI dieselbe Ordnung zeigen (docs/ui/Hotkey_Konzept.md §4).
+    // One group per category — the order follows the registry, so that
+    // docs and UI show the same order (docs/ui/Hotkey_Konzept.md §4).
     auto* grid = new QGridLayout();
     grid->setColumnStretch(0, 1);
     int row = 0;
@@ -1217,8 +1216,8 @@ QWidget* SettingsPanel::createHotkeyTab()
                                   QKeySequence::NativeText)));
         grid->addWidget(reset, row, 2);
 
-        // Uebernehmen erst, wenn die Aufnahme fertig ist — sonst wuerde jede
-        // Zwischenstufe geprueft und abgelehnt.
+        // Apply only once the recording is finished — otherwise every
+        // intermediate step would be checked and rejected.
         connect(edit, &QKeySequenceEdit::editingFinished, this,
                 [this, manager, id, edit]() {
                     const QString error = manager->setSequence(id, edit->keySequence());
@@ -1227,8 +1226,8 @@ QWidget* SettingsPanel::createHotkeyTab()
                         m_pHotkeyStatusLabel->setText(tr("Saved."));
                         return;
                     }
-                    // Abgelehnt: die alte Belegung zurueckschreiben, damit das
-                    // Feld nie etwas zeigt, was nicht gilt.
+                    // Rejected: write back the old assignment, so that the
+                    // field never shows something that does not apply.
                     edit->setKeySequence(manager->sequenceFor(id));
                     m_pHotkeyStatusLabel->setText(tr("Not assigned: %1").arg(error));
                 });
@@ -1244,7 +1243,7 @@ QWidget* SettingsPanel::createHotkeyTab()
     auto* resetAll = new QPushButton(tr("All to defaults"), widget);
     connect(resetAll, &QPushButton::clicked, this, [this, manager, widget]() {
         manager->resetAllToDefaults();
-        // Alle Aufnahmefelder nachziehen (Reihenfolge = Registry-Reihenfolge).
+        // Update all recording fields (order = registry order).
         const auto edits = widget->findChildren<QKeySequenceEdit*>();
         int i = 0;
         for (const lumi::services::ShortcutAction& a : lumi::services::shortcutActions())
@@ -1264,10 +1263,10 @@ QWidget* SettingsPanel::createHotkeyTab()
 
 QWidget* SettingsPanel::createEditorTab()
 {
-    // Beautify-Format der Skript-Editoren (Offene_Punkte §7, S69): gemeinsamer
-    // Block fuer ALLE Skript-Typen (AVS-/Milkdrop-EEL, LumiViz, GLSL/HLSL).
-    // SSOT der Defaults ist FormatOptions — gelesen wird der Block von
-    // EelScriptEditing::formatOptionsFromSettings() beim Beautify-Klick.
+    // Beautify format of the script editors (Offene_Punkte §7, S69): common
+    // block for ALL script types (AVS/Milkdrop EEL, LumiViz, GLSL/HLSL).
+    // SSOT of the defaults is FormatOptions — the block is read by
+    // EelScriptEditing::formatOptionsFromSettings() on the Beautify click.
     auto* widget = new QWidget();
     auto* layout = new QFormLayout(widget);
 
@@ -1322,12 +1321,11 @@ QWidget* SettingsPanel::createEditorTab()
 
 QWidget* SettingsPanel::createCameraTab()
 {
-    // Kamera-Testaufnahmen (S70, Idee Patrik): kurze Clips benutzerlokal
-    // aufnehmen. Dreifacher Nutzen (Offene_Punkte §7): der Windows-
-    // Berechtigungsdialog kommt beim bewussten Klick · die Aufnahme laeuft als
-    // Datei ueber den VideoFrameCache im Frame-Schritt (deterministisch,
-    // sondentauglich) · der videoSource-Knoten bekommt mit "Testaufnahme"
-    // eine dritte Betriebsart samt Fallback ohne Geraet.
+    // Camera test recordings (S70, Patrik's idea): record short clips in the user's local folder.
+    // Threefold benefit (Offene_Punkte §7): the Windows permission dialog appears on a deliberate click ·
+    // the recording runs as a file via the VideoFrameCache in the frame step (deterministic, suitable for
+    // probes) · with "Test recording" the videoSource node gets a third operating mode including a
+    // fallback without a device.
     auto* widget = new QWidget();
     auto* layout = new QFormLayout(widget);
 
@@ -1441,7 +1439,7 @@ void SettingsPanel::updateTestRecordingList()
 
 void SettingsPanel::startTestRecording()
 {
-    if (m_pCamRecorder != nullptr) return;  // eine Aufnahme laeuft schon
+    if (m_pCamRecorder != nullptr) return;  // a recording is already running
     const QString id = m_pCamDeviceCombo->currentData().toString();
     if (id.isEmpty())
     {
@@ -1465,20 +1463,20 @@ void SettingsPanel::startTestRecording()
         return;
     }
 
-    // DIE ausdrueckliche Nutzeraktion (Vertrag Offene_Punkte §7): ab jetzt
-    // duerfen auch die videoSource-Knoten die Kamera dieses App-Laufs starten.
+    // THE explicit user action (contract Offene_Punkte §7): from now on
+    // the videoSource nodes may also start the camera in this app run.
     auto& feeds = lumi::services::LiveVideoFeed::instance();
     feeds.allowCamera();
-    // Diese Aufnahme ist eine EIGENE Qt-Multimedia-Pipeline neben dem Dienst
-    // — sie muss sich melden, sonst greift der Notausgang in
-    // Application::shutdown nach einer Testaufnahme nicht (Befund S71).
+    // This recording is a Qt Multimedia pipeline OF ITS OWN next to the service
+    // — it must report itself, otherwise the emergency exit in
+    // Application::shutdown does not work after a test recording (finding S71).
     feeds.rememberForeignFeed();
 
     const int seconds = m_pCamDurationSpin->value();
     QSettings().setValue(QStringLiteral("kamera/aufnahmeDauer"), seconds);
-    // Dateiname englisch seit S84 (Entscheid 2a); vorhandene `testaufnahme_*`
-    // bleiben gueltig — der Knoten merkt sich den Dateinamen, und der Ordner
-    // (`testaufnahmen`) bleibt derselbe.
+    // File name in English since S84 (decision 2a); existing `testaufnahme_*`
+    // remain valid — the node remembers the file name, and the folder
+    // (`testaufnahmen`) stays the same.
     const QString file =
         lumi::services::LiveVideoFeed::testRecordingsFolder() +
         QStringLiteral("/camera_clip_") +
@@ -1516,13 +1514,13 @@ void SettingsPanel::startTestRecording()
 
 void SettingsPanel::finishTestRecording(bool synced)
 {
-    if (m_pCamRecorder == nullptr) return;  // schon abgeraeumt (Fehler-Pfad)
-    m_pCamRecorder->disconnect(this);  // gegen Reentry aus recorderStateChanged
+    if (m_pCamRecorder == nullptr) return;  // already cleaned up (error path)
+    m_pCamRecorder->disconnect(this);  // against reentry from recorderStateChanged
     if (m_pCamRecorder->recorderState() != QMediaRecorder::StoppedState)
         m_pCamRecorder->stop();
     if (m_pCamera != nullptr) m_pCamera->stop();
-    // Die Session zuerst von ihren Teilnehmern loesen, damit die Zerstoerung
-    // in keiner Reihenfolge auf ein halb abgebautes Gespann trifft.
+    // First detach the session from its participants, so that the destruction
+    // does not meet a half dismantled assembly in any order.
     if (m_pCamSession != nullptr)
     {
         m_pCamSession->setRecorder(nullptr);
@@ -1530,7 +1528,7 @@ void SettingsPanel::finishTestRecording(bool synced)
     }
     if (synced)
     {
-        // Herunterfahren: keine Event-Loop mehr fuer deleteLater (s. Header)
+        // Shutdown: no event loop left for deleteLater (see header)
         delete m_pCamRecorder;
         delete m_pCamSession;
         delete m_pCamera;
@@ -1544,7 +1542,7 @@ void SettingsPanel::finishTestRecording(bool synced)
     m_pCamRecorder = nullptr;
     m_pCamSession = nullptr;
     m_pCamera = nullptr;
-    if (synced) return;  // beim Beenden keine UI mehr anfassen
+    if (synced) return;  // do not touch the UI any more when quitting
     m_pCamRecordingButton->setEnabled(true);
     if (!m_pCamStatusLabel->text().startsWith(QStringLiteral("⚠")))
         m_pCamStatusLabel->setText(tr("✓ Camera clip saved."));
@@ -1553,10 +1551,10 @@ void SettingsPanel::finishTestRecording(bool synced)
 
 void SettingsPanel::setupConnections()
 {
-    // Eine laufende Testaufnahme wird VOR dem Fenster-/GL-Abbau geordnet
-    // beendet: sonst sterben Kamera/Session/Recorder als QObject-Kinder
-    // mitten im ~MainWindow — die Konstellation, die den Teardown vergiftet
-    // (Befund S71). Synchron, weil es hier keine Event-Loop mehr gibt.
+    // A running test recording is finished in an orderly way BEFORE the window/GL
+    // teardown: otherwise camera/session/recorder die as QObject children in the
+    // middle of ~MainWindow — the constellation that poisons the teardown
+    // (finding S71). Synchronous, because there is no event loop here any more.
     if (auto* app = QCoreApplication::instance())
     {
         connect(app, &QCoreApplication::aboutToQuit, this,
@@ -1580,8 +1578,8 @@ void SettingsPanel::setupConnections()
     connect(m_pSearchDirRemoveButton, &QPushButton::clicked, this, &SettingsPanel::onRemoveSearchDir);
     connect(m_pSearchDirUpButton, &QPushButton::clicked, this, [this] { onMoveSearchDir(-1); });
     connect(m_pSearchDirDownButton, &QPushButton::clicked, this, [this] { onMoveSearchDir(1); });
-    // eine andere Zeile gewaehlt: nur die Knoepfe nachziehen (die Liste nicht neu fuellen —
-    // sie meldet gerade selbst)
+    // a different row selected: only update the buttons (do not refill the list —
+    // it is reporting itself right now)
     connect(m_pSearchDirList, &QListWidget::currentRowChanged, this, [this](int row) {
         m_pSearchDirRemoveButton->setEnabled(row >= 0);
         m_pSearchDirUpButton->setEnabled(row > 0);
@@ -1635,8 +1633,8 @@ void SettingsPanel::setupConnections()
                 settings.setValue(QStringLiteral("milkdrop/sichtBlende"), checked);
             });
 
-    // Editor-Tab (Beautify-Format, S69) — Werte greifen beim naechsten
-    // Beautify-Klick (formatOptionsFromSettings liest je Aufruf frisch).
+    // Editor tab (Beautify format, S69) — values take effect on the next
+    // Beautify click (formatOptionsFromSettings reads afresh on each call).
     connect(m_pEditorIndentSpinBox, QOverload<int>::of(&QSpinBox::valueChanged),
             this, [](int value) {
                 QSettings settings;

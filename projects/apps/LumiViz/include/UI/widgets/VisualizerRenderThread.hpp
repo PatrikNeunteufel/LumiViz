@@ -5,7 +5,7 @@
  *
  * @author Patrik Neunteufel
  * @date   July 2026
- * @version 1.0.0 - Render-Thread-Entkopplung (Render_Thread_Entwurf.md)
+ * @version 1.0.0 - Render thread decoupling (Render_Thread_Entwurf.md)
  *
  * @details
  * ## Architecture (see docs/visuals/Render_Thread_Entwurf.md)
@@ -147,18 +147,18 @@ public:
     void setVisualizer(IVisualizer* next, std::unique_ptr<IVisualizer> retire);
 
     /**
-     * @brief Composer-Naht R3 (docs/ui/Composer_Konzept.md §12.2): eine
-     *        Bildquelle neben dem einen Visualizer.
+     * @brief Composer seam R3 (docs/ui/Composer_Konzept.md §12.2): one
+     *        image source next to the one visualizer.
      *
-     * Ist der Platz besetzt, gehen Audiodaten und `render` an die Bildquelle;
-     * der Visualizer bleibt angelegt, bekommt weiter Groesse und Audiodaten,
-     * wird aber nicht gerechnet. Vorgabe: Platz leer — der eine Visualizer wie
-     * immer.
+     * If the slot is occupied, audio data and `render` go to the image source;
+     * the visualizer stays created, still gets size and audio data,
+     * but is not computed. Default: slot empty — the one visualizer as
+     * always.
      *
-     * @param quelle Bildquelle (gehoert der Fassade; GL-Anlegen auf dem
-     *               Render-Thread vor ihrem ersten Bild); nullptr = Platz leer
-     * @param retire vorige Bildquelle; wird auf dem Render-Thread aufgeraeumt
-     *               und GELOESCHT
+     * @param source image source (belongs to the facade; GL creation on the
+     *               render thread before its first frame); nullptr = slot empty
+     * @param retire previous image source; is cleaned up and DELETED on the
+     *               render thread
      */
     void setImageSource(IVisualizer* source, std::unique_ptr<IVisualizer> retire);
 
@@ -176,7 +176,7 @@ public:
 
     /**
      * @brief SurfaceAboutToBeDestroyed: blocks until the thread released the
-     *        surface via doneCurrent() (undock/reparent — Entwurf §4).
+     *        surface via doneCurrent() (undock/reparent — design §4).
      */
     void releaseSurfaceBlocking();
 
@@ -189,13 +189,13 @@ public:
     void stopAndWait();
 
     /**
-     * @brief Naechstes fertig gerendertes Bild aufnehmen (Screenshot).
+     * @brief Capture the next fully rendered image (screenshot).
      *
-     * Die Aufnahme MUSS auf dem Render-Thread passieren: `glReadPixels` braucht
-     * den aktuellen Kontext, den nur dieser Thread haelt. Der Aufruf setzt
-     * lediglich eine Marke; das Bild kommt als `frameCaptured` zurueck (queued
-     * in den GUI-Thread). Mehrfaches Anfordern vor dem naechsten Frame ergibt
-     * EIN Bild — der Anwender drueckt schneller als 60 Hz nicht.
+     * The capture MUST happen on the render thread: `glReadPixels` needs
+     * the current context, which only this thread holds. The call merely
+     * sets a flag; the image comes back as `frameCaptured` (queued
+     * into the GUI thread). Requesting several times before the next frame yields
+     * ONE image — the user does not press faster than 60 Hz.
      */
     void requestCapture();
 
@@ -203,7 +203,7 @@ Q_SIGNALS:
     /// FPS measured on the render thread (~1 s interval, queued to GUI)
     void fpsMeasured(double fps);
 
-    /// Aufgenommenes Bild, bereits aufrecht und ohne Alpha (siehe run()).
+    /// Captured image, already upright and without alpha (see run()).
     void frameCaptured(const QImage& image);
 
 protected:
@@ -216,7 +216,7 @@ private:
     QOpenGLContext& m_context;
     QMutex& m_renderMutex;
 
-    /// Diagnose (S84): Runden, in denen makeCurrent scheiterte (nur Render-Thread).
+    /// Diagnostics (S84): rounds in which makeCurrent failed (render thread only).
     int m_waitingFrames = 0;
 
     // Loop state (m_mutex)
@@ -235,7 +235,7 @@ private:
     IVisualizer* m_pendingAdopt = nullptr;
     std::unique_ptr<IVisualizer> m_pendingRetire;
 
-    // Composer-Naht R3: Bildquellen-Kommando (m_mutex)
+    // Composer seam R3: image source command (m_mutex)
     bool m_hasSource = false;
     IVisualizer* m_pendingSource = nullptr;
     std::vector<std::unique_ptr<IVisualizer>> m_pendingSourceRetire;
@@ -255,10 +255,10 @@ private:
     int m_stereoBins = 0, m_stereoFrames = 0, m_stereoChannels = 1;
     bool m_stereoDirty = false;
 
-    /// Aufnahme-Anforderung (GUI-Thread setzt, Render-Thread loescht)
+    /// Capture request (set by the GUI thread, cleared by the render thread)
     QAtomicInt m_captureRequested{0};
 
     // Render-thread-only state
     IVisualizer* m_current = nullptr;  ///< non-owning (facade owns)
-    IVisualizer* m_source = nullptr;   ///< Composer-Naht R3; non-owning (facade owns)
+    IVisualizer* m_source = nullptr;   ///< Composer seam R3; non-owning (facade owns)
 };

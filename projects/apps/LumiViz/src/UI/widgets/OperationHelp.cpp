@@ -1,6 +1,6 @@
 /**
- * @file Bedienhilfe.cpp
- * @brief Menues und kleine Dialoge zeigen, in Tests abfragbar (S125)
+ * @file OperationHelp.cpp
+ * @brief Show menus and small dialogs, can be queried in tests (S125)
  */
 #include "UI/widgets/OperationHelp.hpp"
 
@@ -33,7 +33,7 @@ QAction* showMenu(QMenu& menu, const QPoint& global)
 {
     if (!menuObserver()) return menu.exec(global);
     QAction* selected = menuObserver()(menu);
-    // wie exec: eine graue oder fremde Aktion loest nichts aus
+    // like exec: a grayed-out or foreign action triggers nothing
     if (selected != nullptr && selected->isEnabled()) selected->trigger();
     return selected;
 }

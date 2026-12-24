@@ -2,9 +2,9 @@
 # Source.cmake for src/composer/
 # CMake Architecture V2 - App-Container Template
 # ==============================================================================
-# Composer (docs/ui/Composer_Konzept.md): eigener Code, rueckbaubar — dieses
-# Verzeichnis und include/composer loeschen, die include()-Zeile in
-# src/Source.cmake nehmen.
+# Composer (docs/ui/Composer_Konzept.md): code of its own, removable — delete
+# this directory and include/composer, take out the include() line in
+# src/Source.cmake.
 # ==============================================================================
 
 dbg(DBG_OFTEN

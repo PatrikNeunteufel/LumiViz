@@ -67,7 +67,7 @@ namespace
 
 /// Display title + icon per pipeline stage — the UI follows the data flow.
 /// Single source of truth for stage naming/ordering in the panel; used as
-/// soon as a visualizer declares ModuleParamDesc::stage (Schritt 5 migration).
+/// soon as a visualizer declares ModuleParamDesc::stage (step 5 migration).
 struct StageInfo
 {
     QString icon;
@@ -236,7 +236,7 @@ ConfigPanel::ConfigPanel(ServiceContainer& services, QWidget* parent)
     m_contentLayout->addWidget(placeholder);
     m_contentLayout->addStretch();
 
-    // Shared preview timer (Schritt 6): 20 Hz, runs ONLY while a preview
+    // Shared preview timer (step 6): 20 Hz, runs ONLY while a preview
     // is visible (started/stopped in updatePreviewTimer, N7)
     m_previewTimer = new QTimer(this);
     m_previewTimer->setInterval(50);
@@ -341,7 +341,7 @@ void ConfigPanel::rebuildUI()
 
     buildUIFromParams(params);
 
-    // Stage previews (Schritt 6): tap points + gradient strips per stage group
+    // Stage previews (step 6): tap points + gradient strips per stage group
     buildStagePreviews();
 
     // Refresh preset list for this visualizer
@@ -1405,7 +1405,7 @@ void ConfigPanel::updateVisibility()
         it.value()->setVisible(groupHasVisible.value(it.key(), true));
     }
 
-    // Color strips follow their handle's parameter visibility (Schritt 6) —
+    // Color strips follow their handle's parameter visibility (step 6) —
     // e.g. hiding a channel via channelMode hides its strip too
     updatePreviewVisibility();
 }
@@ -1901,7 +1901,7 @@ void ConfigPanel::refreshModulePresetDropdown(const std::string& paramId,
 }
 
 // =============================================================================
-// Stage Previews (Phase 4 Schritt 6)
+// Stage Previews (Phase 4 Step 6)
 // =============================================================================
 
 void ConfigPanel::buildStagePreviews()
@@ -2081,7 +2081,7 @@ void ConfigPanel::updatePreviewTimer()
         }
     }
 
-    // Tap nur bei Abonnent aktiv (N7): no visible preview -> no timer
+    // Tap only active with a subscriber (N7): no visible preview -> no timer
     if (anyVisible && isVisible())
     {
         m_previewTimer->start();

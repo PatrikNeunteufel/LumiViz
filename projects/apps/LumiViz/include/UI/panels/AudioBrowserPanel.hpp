@@ -1,27 +1,27 @@
 /**
  ****************************************************************************************
  * @file   AudioBrowserPanel.hpp
- * @brief  Ordner-Browser fuer Audiodateien („Audio Browser", S84)
+ * @brief  Folder browser for audio files ("Audio Browser", S84)
  *
  * @details
  * ## AudioBrowserPanel
  *
- * Das Gegenstueck zum Effect Browser fuer Musik (Plan S84, Entscheide 1a/2a/3a):
- * - zeigt einen Ordner: Unterordner, dann die abspielbaren Dateien — welche
- *   Endungen das sind, weiss die Engine (`IAudioEngine::supportedExtensions`,
- *   bei BASS samt geladenen Plugins);
- * - als Icon das **Albumcover** (eingebettet, sonst `cover.jpg` u. ä. im
- *   Ordner; `audio/AlbumCover.hpp`), sonst ein Icon je Formatfamilie
+ * The counterpart of the Effect Browser for music (plan S84, decisions 1a/2a/3a):
+ * - shows a folder: subfolders, then the playable files — which
+ *   extensions those are is known to the engine (`IAudioEngine::supportedExtensions`,
+ *   with BASS including loaded plugins);
+ * - as icon the **album cover** (embedded, otherwise `cover.jpg` or similar in the
+ *   folder; `audio/AlbumCover.hpp`), otherwise one icon per format family
  *   (`asset/img/logo/icons/audio_*.svg`);
- * - **Doppelklick** = an die Playlist haengen und abspielen (steht die Datei
- *   schon drin: zu diesem Eintrag springen);
- * - **Ziehen** = Datei-URL: in die Playlist (an die Stelle), auf Player oder
- *   Visualisierung (abspielen), spaeter in die Timeline;
- * - dazu die **Loops** des Ordners (`.lvloop`, S109, Wunsch Patrik): der
- *   Doppelklick laedt einen ins Loop-Panel (`LoadLoopEvent`) — in die Playlist
- *   kommt er nicht, er ist kein Song.
+ * - **double-click** = append to the playlist and play (if the file is already
+ *   in there: jump to that entry);
+ * - **dragging** = file URL: into the playlist (at the position), onto the player or
+ *   the visualization (play), later into the timeline;
+ * - plus the **loops** of the folder (`.lvloop`, S109, request Patrik): the
+ *   double-click loads one into the Loop panel (`LoadLoopEvent`) — it does not
+ *   go into the playlist, it is not a song.
  *
- * Der Ordner wird bei jedem Wechsel gemerkt (nicht erst in saveState).
+ * The folder is remembered on every change (not only in saveState).
  ****************************************************************************************
  */
 
@@ -59,29 +59,29 @@ public:
     explicit AudioBrowserPanel(ServiceContainer& services, QWidget* parent = nullptr);
     ~AudioBrowserPanel() override;
 
-    /// Kantenlaenge der Listen-Icons (Cover brauchen mehr als 16 px).
+    /// Edge length of the list icons (covers need more than 16 px).
     static constexpr int kIconEdge = 32;
 
     [[nodiscard]] int preferredArea() const override;
 
-    /// Was ein Eintrag ist (Qt::UserRole+1); der Pfad steht in Qt::UserRole.
+    /// What an entry is (Qt::UserRole+1); the path is in Qt::UserRole.
     enum EntryType
     {
         Type_Up = 0,
         Type_Dir = 1,
         Type_Audio = 2,
-        Type_Loop = 3  ///< eine `.lvloop` (S109)
+        Type_Loop = 3  ///< a `.lvloop` (S109)
     };
-    /// Die Endung der Loop-Dateien (klein, ohne Punkt).
+    /// The extension of the loop files (lowercase, without the dot).
     static constexpr const char* kLoopExtension = "lvloop";
 
-    /// Der laufende Titel, wie der Player ihn gemeldet hat (leer = keiner).
+    /// The running track as reported by the player (empty = none).
     [[nodiscard]] const QString& currentTitle() const { return m_current; }
-    /// Ordner, den der Browser gerade zeigt.
+    /// Folder the browser is currently showing.
     [[nodiscard]] QString folder() const { return m_dir.absolutePath(); }
-    /// In den Ordner des laufenden Titels wechseln und ihn markieren (S93,
-    /// Knopf ◎ — wie im Effect Browser). Loest dafuer einen Suchtext, der ihn
-    /// verdeckt. false = kein Titel / Datei fehlt.
+    /// Change to the folder of the running track and mark it (S93,
+    /// button ◎ — as in the Effect Browser). Clears a search text that hides
+    /// it. false = no track / file missing.
     bool jumpToCurrentTitle();
 
 protected:
@@ -99,20 +99,20 @@ private:
     void navigateTo(const QString& dirPath);
     void refresh();
     void setStatus(const QString& text);
-    /// Den laufenden Titel uebernehmen (S93, wie der Effect Browser das
-    /// laufende Preset): merken und, wenn die Liste ihn zeigt, markieren. Der
-    /// Ordner des Browsers bleibt, wo er ist.
+    /// Adopt the running track (S93, like the Effect Browser does with the
+    /// running preset): remember it and, if the list shows it, mark it. The
+    /// folder of the browser stays where it is.
     void rememberCurrentTitle(const QString& filePath);
-    /// Den laufenden Titel in der Liste markieren, ohne ihn zu spielen.
+    /// Mark the running track in the list without playing it.
     void markCurrentTitle();
     void updateJumpButton();
 
-    QString m_current;  ///< laufender Titel (leer = keiner)
-    /// Permanent: der Titel wird auch gemerkt, wenn das Panel nie sichtbar war.
+    QString m_current;  ///< running track (empty = none)
+    /// Permanent: the track is remembered even if the panel was never visible.
     IEventBus::SubscriberHandle m_titleSubscription;
 
     QLineEdit* m_pPathEdit = nullptr;
-    QPushButton* m_pJumpButton = nullptr;  ///< ◎ zum laufenden Titel (S93)
+    QPushButton* m_pJumpButton = nullptr;  ///< ◎ to the running track (S93)
     QPushButton* m_pUpButton = nullptr;
     QPushButton* m_pBrowseButton = nullptr;
     QLineEdit* m_pSearchEdit = nullptr;
@@ -121,9 +121,9 @@ private:
 
     QDir m_dir;
 
-    /// Cover als Icon (S84): eingebettet → Ordnerbild → Typ-Icon. Geladen im
-    /// Hintergrund; das Typ-Icon steht, bis (und falls) ein Cover kommt.
+    /// Cover as icon (S84): embedded → folder image → type icon. Loaded in the
+    /// background; the type icon stays until (and unless) a cover arrives.
     std::unique_ptr<lumi::audio::CoverLoader> m_coverLoader;
     int m_coverJob = 0;
-    QHash<QString, QListWidgetItem*> m_entryByPath;  ///< fuer eintreffende Cover
+    QHash<QString, QListWidgetItem*> m_entryByPath;  ///< for arriving covers
 };

@@ -278,17 +278,17 @@ ads::CDockWidget* PanelManager::createDockWidget(const QString& panelId,
     // Use Qt-ADS 4.4.x Factory API
     auto* dockWidget = m_dockManager->createDockWidget(title);
     dockWidget->setObjectName(panelId);
-    // Panels mit eigenen Scrollareas ohne die automatische ADS-Scrollarea
-    // einhaengen — keine doppelte Verschachtelung, und die Mindestbreite des
-    // Panels gilt direkt fuers Dock (S78).
+    // Insert panels with scroll areas of their own without the automatic ADS
+    // scroll area — no double nesting, and the minimum width of the
+    // panel applies directly to the dock (S78).
     const auto* panel = qobject_cast<PanelBase*>(content);
     const bool ownScrollAreas = panel != nullptr && panel->scrollsItself();
     dockWidget->setWidget(content, ownScrollAreas
                                        ? ads::CDockWidget::ForceNoScrollArea
                                        : ads::CDockWidget::AutoScrollArea);
-    // Qt-ADS meldet sonst fest 60x40 als Minimum, gleich was das Panel
-    // verlangt — die Mindestbreite des Panels (setMinimumWidth) gilt dann
-    // nicht fuers Dock (Sichttest S78: Effektkette schmaler als 120 px).
+    // Otherwise Qt-ADS always reports 60x40 as the minimum, no matter what the
+    // panel requires — the minimum width of the panel (setMinimumWidth) then does
+    // not apply to the dock (Sichttest S78: effect chain narrower than 120 px).
     if (ownScrollAreas)
         dockWidget->setMinimumSizeHintMode(
             ads::CDockWidget::MinimumSizeHintFromContentMinimumSize);

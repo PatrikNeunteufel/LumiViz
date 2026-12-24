@@ -8,14 +8,14 @@
  * @version 1.0.0
  *
  * @details
- * ## Qt6 Tutorial: Dialog-Basisklasse
+ * ## Qt6 Tutorial: Dialog base class
  *
- * DialogBase bietet:
- *   - Zugriff auf ServiceContainer
- *   - Konsistente Dialog-Einstellungen
- *   - Event-Bus-Integration
+ * DialogBase provides:
+ *   - Access to ServiceContainer
+ *   - Consistent dialog settings
+ *   - Event bus integration
  *
- * ### Verwendung
+ * ### Usage
  *
  * ```cpp
  * class AboutDialog : public DialogBase {

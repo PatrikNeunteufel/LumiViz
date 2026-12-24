@@ -1,8 +1,8 @@
 /**
  ****************************************************************************************
- * @file   DatensicherungDialoge.cpp
- * @brief  Die eigenen Daten exportieren und importieren — die drei Dialoge
- *         (docs/core-services/Datenablage_Konzept.md §4a, Stufe A4b)
+ * @file   BackupDialogs.cpp
+ * @brief  Exporting and importing the user's own data — the three dialogs
+ *         (docs/core-services/Datenablage_Konzept.md §4a, stage A4b)
  ****************************************************************************************
  */
 
@@ -43,7 +43,7 @@ namespace ds = lumi::core::databackup;
 namespace
 {
 
-const char* const kLastFolder = "data/lastExportDir";  // ein Pfad: geht selbst nie in einen Export
+const char* const kLastFolder = "data/lastExportDir";  // a path: never goes into an export itself
 const QString kSettingsId = QStringLiteral("settings");
 
 QFrame* tick(QWidget* parent)
@@ -59,7 +59,7 @@ QString dateAndSize(const QDateTime& time, qint64 bytes)
     return QStringLiteral("%1 · %2").arg(time.toString(QStringLiteral("yyyy-MM-dd")), sizeAsText(bytes));
 }
 
-/// „Visualizer presets · equalizer": der Bereich und der Unterordner darin.
+/// "Visualizer presets · equalizer": the area and the subfolder in it.
 QString groupTitle(const ds::Area& range, const QString& rel)
 {
     const QString folder = rel.left(rel.lastIndexOf(QLatin1Char('/')));
@@ -110,12 +110,12 @@ DataExportDialog::DataExportDialog(const QString& userFolder, QWidget* parent, Q
     header->addStretch(1);
     outer->addLayout(header);
 
-    // --- die Bereiche: oben das Eigene mit Namen, abgesetzt Settings und die Songtexte
+    // --- the areas: at the top the user's own by name, set apart Settings and the lyrics
     auto* top = new QGridLayout;
     auto* bottom = new QGridLayout;
     top->setColumnStretch(0, 1);
     bottom->setColumnStretch(0, 1);
-    // Settings steht in der Skizze vor den Songtexten: Zeile 0 des unteren Blocks
+    // Settings comes before the lyrics in the sketch: row 0 of the lower block
     m_settings = new QCheckBox(tr("Settings (favorites, recent lists, options)"), this);
     m_settings->setObjectName(QStringLiteral("dataExport_settings"));
     m_settings->setToolTip(tr("Shortcuts, favorites and options. Window layout, remembered folders and the "
@@ -132,7 +132,7 @@ DataExportDialog::DataExportDialog(const QString& userFolder, QWidget* parent, Q
         checkBox->setObjectName(QStringLiteral("dataExport_") + range.id);
         checkBox->setChecked(range.initiallyOn);
         auto* count = new QLabel(QString::number(number), this);
-        count->setEnabled(false);  // grau: eine Auskunft
+        count->setEnabled(false);  // gray: an info
         QGridLayout* gridLayout = range.initiallyOn ? top : bottom;
         int& series = range.initiallyOn ? rowTop : rowBottom;
         gridLayout->addWidget(checkBox, series, 0);
@@ -147,7 +147,7 @@ DataExportDialog::DataExportDialog(const QString& userFolder, QWidget* parent, Q
     outer->addLayout(bottom);
     outer->addWidget(tick(this));
 
-    // --- wohin
+    // --- where to
     QSettings own;
     QSettings& s = m_storedSettings != nullptr ? *m_storedSettings : own;
     m_target = new QLineEdit(this);
@@ -315,8 +315,8 @@ DataPerFileDialog::DataPerFileDialog(const std::vector<ds::ImportArea>& areas, Q
     set->setEnabled(false);
     outer->addWidget(set);
 
-    // ganze Spalten setzen — in der Skizze Haken im Kopf der Tabelle; ein Kopf
-    // traegt in Qt keine Haken, deshalb zwei Knoepfe darueber
+    // set whole columns — in the sketch checkboxes in the table header; a header
+    // cannot hold checkboxes in Qt, hence two buttons above it
     auto* allMine = new QPushButton(tr("Keep all mine"), this);
     allMine->setObjectName(QStringLiteral("dataDecideAllMine"));
     auto* allImported = new QPushButton(tr("Take all imported"), this);
@@ -365,12 +365,12 @@ DataPerFileDialog::DataPerFileDialog(const std::vector<ds::ImportArea>& areas, Q
             const bool ownIsNewer = file.ownChanged > file.changed;
             auto* row = new QTreeWidgetItem(header);
             row->setText(kColumnName, QFileInfo(file.rel).completeBaseName());
-            // das Icon der Dateiart, wo es eines gibt (S120, Entscheid Patrik
-            // A2 a): hier stehen Dateien verschiedener Art untereinander. Ein
-            // Verlauf ist eine `.json` — er traegt das Icon seines Bereichs.
+            // the icon of the file kind, where there is one (S120, decision Patrik
+            // A2 a): files of different kinds are listed below each other here. A
+            // gradient is a `.json` — it carries the icon of its area.
             QIcon art = fileIconForExtension(QFileInfo(file.rel).suffix());
             if (art.isNull() && range->id == QLatin1String("gradients")) art = fileKindIcon(QStringLiteral("grad"));
-            // ohne Icon ein leeres von gleicher Groesse: die Namen stehen untereinander
+            // without an icon an empty one of the same size: the names line up
             if (art.isNull())
             {
                 QPixmap empty(m_list->iconSize().isValid() ? m_list->iconSize() : QSize(16, 16));
@@ -448,7 +448,7 @@ std::map<QString, ds::Choice> DataPerFileDialog::choice() const
     {
         const bool mine = row->checkState(kColumnMine) == Qt::Checked;
         const bool imported = row->checkState(kColumnImported) == Qt::Checked;
-        // beide aus: es wird nichts geloescht — die eigene bleibt
+        // both off: nothing is deleted — the user's own stays
         choice[row->data(kColumnName, kRoleRel).toString()] =
             imported ? (mine ? ds::Choice::Both : ds::Choice::Imported) : ds::Choice::Mine;
     }
@@ -462,7 +462,7 @@ QString DataPerFileDialog::sum() const
 
 void DataPerFileDialog::updateSum()
 {
-    if (m_sum == nullptr) return;  // waehrend des Aufbaus
+    if (m_sum == nullptr) return;  // during the build-up
     int keeps = 0;
     int replaced = 0;
     int both = 0;
@@ -496,14 +496,14 @@ DataImportDialog::DataImportDialog(const QString& file, const QString& userFolde
     header->setObjectName(QStringLiteral("dataImportHead"));
     header->setEnabled(false);
     header->setWordWrap(true);
-    // das Datei-Icon des Exports vor dem Namen (S120, Entscheid Patrik A2 a)
+    // the file icon of the export before the name (S120, decision Patrik A2 a)
     auto* headerRow = new QHBoxLayout;
     if (const QIcon marker = fileKindIcon(QStringLiteral("lvdata")); !marker.isNull())
     {
         auto* icon = new QLabel(this);
         icon->setObjectName(QStringLiteral("dataImportHeadIcon"));
         icon->setPixmap(marker.pixmap(18, 18));
-        headerRow->addWidget(icon);  // mittig wie der Text daneben
+        headerRow->addWidget(icon);  // centered like the text beside it
     }
     headerRow->addWidget(header, 1);
     outer->addLayout(headerRow);
@@ -531,7 +531,7 @@ DataImportDialog::DataImportDialog(const QString& file, const QString& userFolde
             text += tr("\n%1 entr(ies) do not belong to any group and are left out.").arg(m_content.omitted);
         header->setText(text);
 
-        // --- nur die Bereiche, die in der Datei stecken
+        // --- only the areas contained in the file
         auto* gridLayout = new QGridLayout;
         gridLayout->setColumnStretch(0, 1);
         int series = 0;
@@ -568,7 +568,7 @@ DataImportDialog::DataImportDialog(const QString& file, const QString& userFolde
         outer->addLayout(gridLayout);
         outer->addWidget(tick(this));
 
-        // --- die Regel fuer gleiche Namen (D7 a)
+        // --- the rule for same names (D7 a)
         auto* prompt = new QLabel(tr("If a name already exists"), this);
         outer->addWidget(prompt);
         auto* group = new QButtonGroup(this);
@@ -642,7 +642,7 @@ void DataImportDialog::refresh()
     }
     const int number = takenCount();
     m_hint->setText(number > 0 ? tr("%1 name(s) already exist").arg(number) : tr("No name exists yet"));
-    // ohne gleichen Namen gibt es nichts zu regeln
+    // without a same name there is nothing to settle
     for (const auto& [rule, button] : m_rules) button->setEnabled(number > 0);
     bool anything = isOn(kSettingsId);
     for (const auto& [id, checkBox] : m_checkBoxes) anything = anything || checkBox->isChecked();
@@ -675,7 +675,7 @@ void DataImportDialog::importData()
         for (const ds::ImportArea& range : m_content.areas)
             if (isOn(range.id)) selected.push_back(range);
         DataPerFileDialog list(selected, this);
-        if (list.exec() != QDialog::Accepted) return;  // Back: hier weiter
+        if (list.exec() != QDialog::Accepted) return;  // Back: continue here
         m_perFile = list.choice();
     }
     const ds::ImportResult result = execute();
@@ -700,7 +700,7 @@ void DataImportDialog::importData()
 }
 
 // =============================================================================
-// Aus dem Settings-Panel
+// From the settings panel
 // =============================================================================
 
 void showDataExport(QWidget* parent)
@@ -731,7 +731,7 @@ void showDataImport(QWidget* parent, IEventBus* bus, int rate)
     settings.setValue(QLatin1String(kLastFolder), QFileInfo(file).absolutePath());
     if (lumi::package::isPackage(file))
     {
-        // ein Paket aus Publish: der Dialog Import package (Publish_Konzept.md P2 a, P8 a)
+        // a package from Publish: the Import package dialog (Publish_Konzept.md P2 a, P8 a)
         showImportPackage(parent, file, bus, rate);
         return;
     }
@@ -743,7 +743,7 @@ void showDataImport(QWidget* parent, IEventBus* bus, int rate)
                                  .arg(QDir::toNativeSeparators(file), dialog.content().errorText));
         return;
     }
-    // offene Listen lesen neu, Zwischenspeicher fallen weg (S125)
+    // open lists reload, caches are dropped (S125)
     if (dialog.exec() == QDialog::Accepted && bus != nullptr) bus->publish(UserDataImportedEvent{});
 }
 

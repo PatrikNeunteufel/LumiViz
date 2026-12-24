@@ -48,7 +48,7 @@ VisualizerWidget::VisualizerWidget(ServiceContainer& services, QWidget* parent)
     BasicLogger::logDebug("VisualizerWidget constructor (render thread facade)");
 
     // -------------------------------------------------------------------------
-    // GL window + context + render thread (Entwurf §1)
+    // GL window + context + render thread (design §1)
     // -------------------------------------------------------------------------
 
     m_glWindow = new VisualizerGLWindow();
@@ -80,7 +80,7 @@ VisualizerWidget::VisualizerWidget(ServiceContainer& services, QWidget* parent)
     layout->setContentsMargins(0, 0, 0, 0);
     layout->addWidget(container);
 
-    // Audiodatei / Playlist-Eintrag aufs Bild ziehen = abspielen (S84)
+    // Drag an audio file / playlist entry onto the image = play (S84)
     setAcceptDrops(true);
 
     // -------------------------------------------------------------------------
@@ -236,7 +236,7 @@ bool VisualizerWidget::setVisualizer(const QString& id)
     return true;
 }
 
-// Composer-Naht R3
+// Composer seam R3
 void VisualizerWidget::setImageSource(std::unique_ptr<IVisualizer> source)
 {
     if (m_thread == nullptr)
@@ -323,7 +323,7 @@ void VisualizerWidget::keyPressEvent(QKeyEvent* event)
 }
 
 // =============================================================================
-// Drop = abspielen (S84) — gleiche Regeln wie im Player-Panel
+// Drop = play (S84) — same rules as in the player panel
 // =============================================================================
 
 void VisualizerWidget::dragEnterEvent(QDragEnterEvent* event)

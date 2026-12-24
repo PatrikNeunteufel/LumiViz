@@ -1,6 +1,6 @@
 /**
- * @file Sitzung.cpp
- * @brief Composer: die geladene Komposition eines Fensters und ihr Transport (Stufe C2b)
+ * @file Session.cpp
+ * @brief Composer: the loaded composition of a window and its transport (stage C2b)
  */
 
 #include "composer/Session.hpp"
@@ -9,11 +9,11 @@
 #include "audio/AudioEvents.hpp"
 #include "audio/IAudioEngine.hpp"
 #include "audio/IAudioPlayer.hpp"
-#include "composer/AppConnection.hpp"  // AusgeschalteterClipEvent (S130)
+#include "composer/AppConnection.hpp"  // DisabledClipEvent (S130)
 #include "composer/Editing.hpp"
 #include "composer/ImageSource.hpp"
-#include "loop/Freeze.hpp"      // eingefrorenVon (Stufe 30f)
-#include "loop/Instrument.hpp"  // instrumentAuskunft, instrumentFassung (Stufe 29e)
+#include "loop/Freeze.hpp"      // frozenOf (stage 30f)
+#include "loop/Instrument.hpp"  // instrumentInfo, instrumentRevision (stage 29e)
 #include "loop/Loop.hpp"
 #include "loop/OpenLoops.hpp"
 #include "services/IEventBus.hpp"
@@ -52,7 +52,7 @@ const QLatin1String kFollowPlayheadOn("composer/scrollWithPlayheadOn");
 const QLatin1String kFollowPlayheadKind("composer/scrollWithPlayhead");
 const QLatin1String kSync("composer/syncEffectChain");
 const QLatin1String kSichttestPlays("composer/sichttestPlaysAfterLoad");
-// der Stand ueber den Neustart
+// the state across a restart
 const QLatin1String kStateFile("composer/session/file");
 const QLatin1String kStateOn("composer/session/on");
 const QLatin1String kStatePosition("composer/session/positionMs");
@@ -62,7 +62,7 @@ constexpr int kIntervalMs = 33;
 }  // namespace
 
 // =============================================================================
-// Anlegen
+// Creation
 // =============================================================================
 
 Session::Session(VisualizerWidget& widget) : QObject(&widget), m_widget(widget)
@@ -73,14 +73,14 @@ Session::Session(VisualizerWidget& widget) : QObject(&widget), m_widget(widget)
     m_tickTimer->setInterval(kIntervalMs);
     connect(m_tickTimer, &QTimer::timeout, this, &Session::onTick);
 
-    // Beim geordneten Beenden: den Stand fuer den naechsten Start festhalten
-    // und die Messung einer noch laufenden Komposition ins Log schreiben
-    // (Befund S94 — sonst kaeme sie nie dorthin). Der Render-Thread ist dann
-    // schon angehalten, die Bildquelle lebt noch.
+    // On an orderly quit: record the state for the next start and write the
+    // measurement of a composition still running to the log (finding S94 —
+    // otherwise it would never get there). The render thread is already stopped
+    // then, the image source is still alive.
     connect(qApp, &QCoreApplication::aboutToQuit, this, [this]() {
         saveState();
-        releaseAudio(false);  // solange Player und Engine noch leben: die Playlist haengt wieder
-        detachChain();  // die Panels nicht an einem Clip haengen lassen, wenn alles abgebaut wird
+        releaseAudio(false);  // while player and engine are still alive: the playlist is attached again
+        detachChain();  // do not leave the panels attached to a clip while everything is being torn down
         logMeasurement();
     });
     m_sync = QSettings().value(kSync, false).toBool();
@@ -89,7 +89,7 @@ Session::Session(VisualizerWidget& widget) : QObject(&widget), m_widget(widget)
 Session& Session::forWidget(VisualizerWidget& widget)
 {
     if (Session* da = find(widget)) return *da;
-    return *new Session(widget);  // Kind des Fensters
+    return *new Session(widget);  // child of the window
 }
 
 Session* Session::find(const VisualizerWidget& widget)
@@ -103,24 +103,24 @@ ImageSource* Session::source() const
 }
 
 // =============================================================================
-// Die Komposition
+// The composition
 // =============================================================================
 
 bool Session::load(const QString& filePath, QStringList* report)
 {
     Composition fresh;
-    // C5: die Laenge der Songs kennt die Audio-Engine — ein Ton-Clip reicht nie
-    // ueber seinen Song hinaus, einer aus einer alten Datei bis zu dessen Schluss
+    // C5: the audio engine knows the length of the songs — an audio clip never extends
+    // beyond its song, one from an old file reaches to its end
     SongLength length;
     if (IAudioEngine* engine = m_widget.serviceContainer().tryResolve<IAudioEngine>())
         length = [engine](const QString& file) {
             return static_cast<std::int64_t>(engine->probeDurationMs(file));
         };
     if (!loadComposition(filePath, fresh, report, length)) return false;
-    fresh.sanitize();  // was das Panel zeigt, ist was laeuft
-    // S100: eine Datei ohne Kanalfarben bekommt sie hier, nach der Reihenfolge
-    // der Kanaele — sie gilt damit nicht als geaendert, die Farben stehen beim
-    // naechsten Speichern in der Datei
+    fresh.sanitize();  // what the panel shows is what is running
+    // S100: a file without channel colors gets them here, in the order of the
+    // channels — it does not count as changed by this, the colors are in the file
+    // the next time it is saved
     fresh.assignColors();
 
     setAn(false);
@@ -130,8 +130,8 @@ bool Session::load(const QString& filePath, QStringList* report)
     m_loaded = true;
     ++m_loadCount;
     m_positionMs = 0;
-    m_ranBeforeOff = false;  // eine andere Komposition laeuft nicht „weiter"
-    prepareTones();     // H1 a: die Toene der Loop-Clips schon jetzt, im Hintergrund
+    m_ranBeforeOff = false;  // a different composition does not "continue"
+    prepareTones();     // H1 a: the tones of the loop clips right now, in the background
     Q_EMIT compositionChanged();
     Q_EMIT changed();
     return true;
@@ -156,7 +156,7 @@ void Session::fresh()
     m_loaded = true;
     ++m_loadCount;
     m_positionMs = 0;
-    m_ranBeforeOff = false;  // eine andere Komposition laeuft nicht „weiter"
+    m_ranBeforeOff = false;  // a different composition does not "continue"
     BasicLogger::logInfo("Composer: new composition");
     Q_EMIT compositionChanged();
     Q_EMIT changed();
@@ -172,21 +172,21 @@ void Session::unload()
     m_loaded = false;
     ++m_loadCount;
     m_positionMs = 0;
-    m_ranBeforeOff = false;  // eine andere Komposition laeuft nicht „weiter"
+    m_ranBeforeOff = false;  // a different composition does not "continue"
     BasicLogger::logInfo("Composer: composition closed");
     Q_EMIT compositionChanged();
     Q_EMIT changed();
 }
 
 // =============================================================================
-// Bearbeiten und Speichern
+// Editing and saving
 // =============================================================================
 
 void Session::applyComposition(Composition fresh)
 {
     if (!m_loaded) return;
     fresh.sanitize();
-    fresh.assignColors();  // in der Sitzung hat jeder Kanal seine Farbe (S100), wie nach dem Laden
+    fresh.assignColors();  // in the session every channel has its color (S100), as after loading
     if (same(fresh, m_composition)) return;
     m_composition = std::move(fresh);
     if (ImageSource* q = source())
@@ -196,7 +196,7 @@ void Session::applyComposition(Composition fresh)
         q->mirrorState();
     }
     m_positionMs = std::clamp<std::int64_t>(m_positionMs, 0, lengthMs());
-    prepareTones();  // ein neuer Loop-Clip bringt neue Toene (Stufe 29e)
+    prepareTones();  // a new loop clip brings new tones (stage 29e)
     Q_EMIT compositionEdited();
     Q_EMIT changed();
 }
@@ -233,17 +233,17 @@ void Session::setAn(bool an)
     if (an)
     {
         if (!m_loaded) return;
-        // Gesetzt wird vor der Uebergabe an den Render-Thread — danach nur
-        // noch unter dem Render-Mutex.
+        // Set before the handover to the render thread — after that only under the
+        // render mutex.
         auto fresh = std::make_unique<ImageSource>();
         fresh->setComposition(m_composition);
         fresh->clock().setLoop(m_loop);
         fresh->clock().jumpTo(m_positionMs);
-        // Einstellung (Wunsch Patrik S98): lief die Komposition, als der Composer
-        // ausgeschaltet wurde, laeuft sie beim Einschalten weiter
+        // Setting (request Patrik S98): if the composition was running when the Composer
+        // was switched off, it continues when switched on
         if (m_ranBeforeOff && resumesWhenSwitchedOn())
         {
-            // H2 a: erst, wenn die Toene der Loop-Clips da sind — sonst wartet sie (Stufe 29e)
+            // H2 a: only when the tones of the loop clips are there — otherwise it waits (stage 29e)
             prepareTones();
             if (tonesPresent())
                 fresh->clock().start();
@@ -253,28 +253,28 @@ void Session::setAn(bool an)
         m_ranBeforeOff = false;
         fresh->mirrorState();
         {
-            // die Karaoke-Ebene der App schon fuer das erste Bild (S101)
+            // the karaoke layer of the app already for the first frame (S101)
             QMutexLocker support(&m_widget.renderMutex());
             m_karaokeSource = nullptr;
             syncKaraoke(*fresh);
         }
         m_widget.setImageSource(std::move(fresh));
-        if (!this->an()) return;  // das Fenster hat keinen Render-Thread
+        if (!this->an()) return;  // the window has no render thread
         m_tickTimer->start();
         m_pinRevision = -1;
-        bindChain();  // Effect Chain: an den angeklickten Clip oder zur Ruhe
+        bindChain();  // Effect Chain: to the clicked clip or to rest
         BasicLogger::logInfo("Composer: on");
     }
     else
     {
         m_ranBeforeOff = running() || m_isWaitingForTones;
         m_isWaitingForTones = false;
-        detachChain();  // Effect Chain zurueck an die Kette, BEVOR die Renderer der Clips gehen
-        releaseAudio();  // der Player gehoert wieder der Playlist
+        detachChain();  // Effect Chain back to the chain BEFORE the renderers of the clips go
+        releaseAudio();  // the player belongs to the playlist again
         logMeasurement();
         {
             QMutexLocker support(&m_widget.renderMutex());
-            m_positionMs = source()->clock().returnMs();  // im Fenster der Schleife die hintere Stelle
+            m_positionMs = source()->clock().returnMs();  // in the window of the loop, the rear position
         }
         m_tickTimer->stop();
         m_widget.setImageSource(nullptr);
@@ -311,17 +311,17 @@ void Session::selectClip(int channel, int clip)
     if (channel == m_selectedChannel && clip == m_selectedClip) return;
     m_selectedChannel = channel;
     m_selectedClip = clip;
-    // Nicht sofort: mitten in einem Bearbeitungsschritt nennt die Auswahl den
-    // Clip schon unter seiner neuen Nummer, die Bildquelle kennt die neue
-    // Fassung aber noch nicht. Der naechste Takt sieht beides zusammen.
+    // Not immediately: in the middle of an editing step the selection already names
+    // the clip by its new number, but the image source does not know the new
+    // version yet. The next timer tick sees both together.
     m_bindingPending = true;
 }
 
 namespace
 {
-int g_reportingDepth = 0;  ///< > 0: eine Sitzung verschickt gerade ihre Bindung (Naht N16)
+int g_reportingDepth = 0;  ///< > 0: a session is currently sending its binding (seam N16)
 
-/// Fuer die Dauer einer Meldung der Bindung — der Bus stellt sofort zu.
+/// For the duration of a binding notification — the bus delivers immediately.
 struct ReportingBinding
 {
     ReportingBinding() { ++g_reportingDepth; }
@@ -357,9 +357,9 @@ void Session::reportNothing()
 
 void Session::syncKaraoke(ImageSource& q)
 {
-    // Die Ebene gehoert dem Renderer der App: an ihm haengt das Panel Karaoke,
-    // auch waehrend eine Komposition das Bild liefert. Ist es kein Multi
-    // Effect, gibt es keine Ebene zu reichen — der Traeger behaelt, was er hat.
+    // The layer belongs to the renderer of the app: the Karaoke panel is attached to
+    // it, even while a composition supplies the image. If it is not a Multi Effect,
+    // there is no layer to pass on — the carrier keeps what it has.
     const auto* app = dynamic_cast<const MultiEffectVisualizer*>(m_widget.visualizer());
     if (app == nullptr)
     {
@@ -385,18 +385,18 @@ void Session::bindChain()
 {
     if (g_bus == nullptr) return;
     ImageSource* q = source();
-    if (q == nullptr)  // Composer aus: die Kette der App
+    if (q == nullptr)  // Composer off: the chain of the app
     {
         detachChain();
         return;
     }
 
-    if (!m_sync || m_selectedChannel < 0)  // ruht
+    if (!m_sync || m_selectedChannel < 0)  // rests
     {
         if (m_binding != Slur::Idle)
         {
-            // Erst an die Kette: Visualizer Config uebergeht „nichts" und
-            // hinge sonst weiter an einem Clip. Dann Effect Chain an nichts.
+            // First to the chain: Visualizer Config ignores "nothing" and would
+            // otherwise stay attached to a clip. Then Effect Chain to nothing.
             reportChain();
             reportNothing();
         }
@@ -411,23 +411,23 @@ void Session::bindChain()
         return;
     }
 
-    // Der angeklickte Clip: festhalten, und sobald der Render-Thread so weit
-    // ist, an seinen Renderer.
+    // The clicked clip: pin it, and as soon as the render thread is ready, attach
+    // to its renderer.
     const MultiEffectVisualizer* target = nullptr;
     {
         QMutexLocker support(&m_widget.renderMutex());
         q->pinClip(m_selectedChannel, m_selectedClip);
         if (!q->pinApplied())
         {
-            m_bindingPending = true;  // bis dahin bleibt, was ist — es ist geschuetzt
+            m_bindingPending = true;  // until then things stay as they are — it is protected
             return;
         }
         target = q->pinnedRendererViewOnly();
     }
-    m_bindingPending = target == nullptr;  // (noch) kein Renderer: der Takt versucht es wieder
+    m_bindingPending = target == nullptr;  // no renderer (yet): the timer tick tries again
     if (m_binding == Slur::Clip && target == m_bound) return;
 
-    // Weg vom bisherigen, bevor er freigegeben wird.
+    // Away from the previous one before it is released.
     reportChain();
     if (target == nullptr)
     {
@@ -441,7 +441,7 @@ void Session::bindChain()
     MultiEffectVisualizer* renderer = nullptr;
     {
         QMutexLocker support(&m_widget.renderMutex());
-        renderer = q->pinnedRenderer();  // ab hier geschuetzt
+        renderer = q->pinnedRenderer();  // protected from here on
     }
     if (renderer == nullptr)
     {
@@ -461,13 +461,13 @@ void Session::bindChain()
 }
 
 // -----------------------------------------------------------------------------
-// Die Kette eines Clips speichern (C3c Schritt 2)
+// Saving the chain of a clip (C3c step 2)
 // -----------------------------------------------------------------------------
 
 QString Session::boundFile() const
 {
-    // Ist die Bindung gerade im Umbruch (eine neue Auswahl, noch nicht
-    // verarbeitet), nennt die Auswahl womoeglich schon einen anderen Clip.
+    // If the binding is currently changing (a new selection, not processed yet), the
+    // selection may already name a different clip.
     if (m_binding != Slur::Clip || m_bindingPending) return {};
     if (m_selectedChannel < 0 || m_selectedChannel >= static_cast<int>(m_composition.channels.size())) return {};
     const auto& clips = m_composition.channels[static_cast<std::size_t>(m_selectedChannel)].clips;
@@ -505,14 +505,14 @@ bool Session::saveClipChain(const QString& filePath, const std::vector<std::pair
     const QString old = boundFile();
     ImageSource* q = source();
     if (old.isEmpty() || q == nullptr || m_bound == nullptr || filePath.isEmpty()) return false;
-    // nur Speichern unter: das Original bleibt, wie es ist
+    // Save As only: the original stays as it is
     if (QFileInfo(filePath) == QFileInfo(old)) return false;
     const QString fresh = QFileInfo(filePath).absoluteFilePath();
     {
         QMutexLocker support(&m_widget.renderMutex());
         if (!m_bound->saveChainFile(fresh)) return false;
-        m_bound->merkeKettenStand();  // ab jetzt gilt die Kette als gespeichert
-        q->renamePinnedClip(fresh);   // sein Renderer gehoert jetzt zur neuen Datei
+        m_bound->merkeKettenStand();  // from now on the chain counts as saved
+        q->renamePinnedClip(fresh);   // its renderer now belongs to the new file
     }
     Composition version = m_composition;
     version.channels[static_cast<std::size_t>(m_selectedChannel)]
@@ -540,7 +540,7 @@ void Session::play()
     if (!m_loaded) return;
     setAn(true);
     if (source() == nullptr) return;
-    // H2 a (Stufe 29e): erst, wenn die Toene aller Loop-Clips da sind — bis dahin steht die Uhr
+    // H2 a (stage 29e): only when the tones of all loop clips are there — until then the clock stands still
     prepareTones();
     if (!tonesPresent())
     {
@@ -585,7 +585,7 @@ bool Session::tonesPresent()
 {
     if (m_tones == nullptr) return true;
     if (!m_tones->done()) return false;
-    discardTones();  // fertig: die Toene liegen im Speicher, seine Threads laufen aus
+    discardTones();  // done: the tones are in memory, its threads run out
     return true;
 }
 
@@ -593,8 +593,8 @@ void Session::prepareTones()
 {
     std::erase_if(m_tonesDiscarded, [](const std::unique_ptr<lumi::loop::ToneJob>& a) { return a->isResting(); });
     IAudioEngine* engine = m_widget.serviceContainer().tryResolve<IAudioEngine>();
-    if (engine == nullptr || !m_loaded) return;  // ohne Engine kein Ton: nichts zu warten
-    // die Toene aller Loop-Clips der eingeschalteten Audio-Kanaele, je Loop-Datei einmal gelesen
+    if (engine == nullptr || !m_loaded) return;  // without the engine no audio: nothing to wait for
+    // the tones of all loop clips of the enabled audio channels, each loop file read once
     const lumi::loop::InstrumentLookup strings = lumi::loop::instrumentInfo();
     const int rate = engine->getSampleRate();
     QStringList names;
@@ -609,7 +609,7 @@ void Session::prepareTones()
             lumi::loop::Loop loop;
             if (!lumi::loop::getOpenLoop(clip.file, loop) && !lumi::loop::loadLoop(clip.file, loop)) continue;
             loop.sanitize();
-            // eingefrorene Clips (Stufe 30f): ihre Wellenform statt ihrer Toene
+            // frozen clips (stage 30f): their waveform instead of their tones
             names << loop.soundNames(strings, lumi::loop::frozenOf(loop, rate, strings));
         }
     }
@@ -623,7 +623,7 @@ void Session::prepareTones()
     if (names.isEmpty()) return;
     auto job = std::make_unique<lumi::loop::ToneJob>(
         names, rate, [engine](const QString& file, int r, double maxSeconds) { return engine->decodeStereo(file, r, maxSeconds); });
-    if (job->fromCache()) return;  // alles im Speicher: nichts zu warten
+    if (job->fromCache()) return;  // everything in memory: nothing to wait for
     job->start();
     m_tones = std::move(job);
 }
@@ -709,16 +709,16 @@ void Session::onTick()
         m_tickTimer->stop();
         return;
     }
-    // Rechnet der Render-Thread gerade nicht (Fenster verdeckt), spiegelt
-    // niemand den Stand — dann hier, aber ohne auf ihn zu warten.
+    // If the render thread is not computing right now (window covered), nobody
+    // mirrors the state — then do it here, but without waiting for it.
     if (m_widget.renderMutex().tryLock())
     {
         q->mirrorState();
-        syncKaraoke(*q);  // S101: was im Panel Karaoke geschah, gilt auch hier
+        syncKaraoke(*q);  // S101: what happened in the Karaoke panel applies here too
         m_widget.renderMutex().unlock();
     }
-    // Effect Chain (C3c): nachholen, was noch offen ist — und folgen, wenn der
-    // festgehaltene Clip einen anderen Renderer hat (oder keinen mehr).
+    // Effect Chain (C3c): catch up on what is still open — and follow if the
+    // pinned clip has a different renderer (or none any more).
     if (m_bindingPending || q->pinRevision() != m_pinRevision)
     {
         m_pinRevision = q->pinRevision();
@@ -726,13 +726,13 @@ void Session::onTick()
         q = source();
         if (q == nullptr) return;
     }
-    // H2 a (Stufe 29e): Play wartete auf die Toene der Loop-Clips — jetzt sind sie da
+    // H2 a (stage 29e): Play was waiting for the tones of the loop clips — now they are there
     if (m_isWaitingForTones && tonesPresent())
     {
         m_isWaitingForTones = false;
         startClock();
     }
-    routeAudio(*q);  // C5: der Audiokanal fuehrt den Player
+    routeAudio(*q);  // C5: the audio channel controls the player
     if (q->stateAtEnd())
     {
         switch (atEnd())
@@ -753,12 +753,12 @@ void Session::onTick()
 }
 
 // =============================================================================
-// Der Audiokanal (C5)
+// The audio channel (C5)
 // =============================================================================
 
 namespace
 {
-Session* g_leadingSession = nullptr;  ///< wer den Player fuehrt — es gibt nur einen Player
+Session* g_leadingSession = nullptr;  ///< who controls the player — there is only one player
 }  // namespace
 
 Session::~Session()
@@ -777,12 +777,12 @@ void Session::routeAudio(ImageSource& q)
     IAudioEngine* engine = m_widget.serviceContainer().tryResolve<IAudioEngine>();
     if (player == nullptr || engine == nullptr || m_composition.audioChannel() < 0)
     {
-        releaseAudio();  // kein Player, keine Engine oder kein eingeschalteter Audio-Kanal
+        releaseAudio();  // no player, no engine or no enabled audio channel
         return;
     }
     if (!m_audio.isLeading())
     {
-        if (g_leadingSession != nullptr && g_leadingSession != this) return;  // eine andere Sitzung hat ihn
+        if (g_leadingSession != nullptr && g_leadingSession != this) return;  // a different session has it
         if (m_audioFailed) return;
         if (!m_audio.apply(*engine, *player))
         {
@@ -798,19 +798,19 @@ void Session::routeAudio(ImageSource& q)
         BasicLogger::logInfo("Composer: the audio channels play through the mixer");
         Q_EMIT changed();
     }
-    // Die Uhr fuehrt: die Stelle aus dem gespiegelten Stand, auf JETZT
-    // hochgerechnet — ohne auf den Render-Thread zu warten, und ohne dass ein
-    // langes Bild dort die Stelle veralten laesst.
+    // The clock leads: the position from the mirrored state, extrapolated to NOW —
+    // without waiting for the render thread, and without a long frame there making
+    // the position stale.
     const bool running = q.stateRunning();
-    // In der Schleife mit Ueberlappung (S99) kommen die zweite Stelle und die
-    // Zeit bis zum Umschlag dazu.
+    // In the loop with overlap (S99) the second position and the time until the
+    // wrap-around are added.
     const ImageSource::Positions positions = q.statePositionsNow();
     AudioRouting::Result result = m_audio.bar(m_composition, positions.positionMs, running,
                                                 LoopPlacement{positions.secondMs, positions.wrapInMs});
     IEventBus* bus = m_widget.serviceContainer().tryResolve<IEventBus>();
-    // Der Player hat dazwischengefunkt (etwa ein Doppelklick im Audio Browser)
-    // und ist wieder angehalten: seine Meldungen gelten nicht — den laufenden
-    // Song und „laeuft" noch einmal melden.
+    // The player interfered (e.g. a double-click in the Audio Browser) and has been
+    // stopped again: its notifications do not count — report the running song and
+    // "running" once more.
     if (result.playerHalted)
     {
         m_reportedRunning = -1;
@@ -821,8 +821,8 @@ void Session::routeAudio(ImageSource& q)
         }
     }
 
-    // Der ausgeschaltete Clip ist vorbei (S130, C1 c): das zuerst melden — ein
-    // Songwechsel im selben Takt kommt danach und gilt.
+    // The disabled clip is over (S130, C1 c): report that first — a song change on
+    // the same timer tick comes after it and applies.
     if (!result.hasDisabled && m_audioState.hasDisabled)
     {
         m_audioState.hasDisabled = false;
@@ -830,9 +830,9 @@ void Session::routeAudio(ImageSource& q)
         if (bus != nullptr) bus->publish(DisabledClipEvent{});
     }
 
-    // Der laufende Song geht dieselben Wege wie ein Titel des Players — ueber
-    // den Bus: der Songwechsel (Tags, Songtext, Tag View, Audio Browser,
-    // Player-Panel), die Stelle im Song und „laeuft" (Player-Panel, Renderer).
+    // The running song goes the same ways as a track of the player — through the
+    // bus: the song change (tags, lyrics, Tag View, Audio Browser, Player panel),
+    // the position in the song and "running" (Player panel, renderer).
     if (result.songChanged)
     {
         m_audioState.hasSong = true;
@@ -846,9 +846,9 @@ void Session::routeAudio(ImageSource& q)
         BasicLogger::logInfo("Composer: current song: " +
                              QFileInfo(result.song.filePath).fileName().toStdString());
     }
-    // „laeuft" am Bus heisst: die KOMPOSITION laeuft (Entscheid Patrik S98: der
-    // Play-Knopf des Player-Panels zeigt, was ein Druck auf ihn tut — auch in
-    // einer Luecke).
+    // "Running" on the bus means: the COMPOSITION is running (decision Patrik S98:
+    // the Play button of the Player panel shows what pressing it does — even in a
+    // gap).
     if (bus != nullptr && m_reportedRunning != (running ? 1 : 0))
     {
         PlaybackStateEvent state;
@@ -856,11 +856,11 @@ void Session::routeAudio(ImageSource& q)
         state.previousState = m_reportedRunning == 1 ? PlaybackState::Playing : PlaybackState::Paused;
         m_reportedRunning = running ? 1 : 0;
         bus->publish(state);
-        m_songWasRunning = !result.songRunning;  // der Renderer hoert am Bus mit: gleich richtigstellen
+        m_songWasRunning = !result.songRunning;  // the renderer listens on the bus too: set it right immediately
     }
-    // Die Stelle im Song: an den Renderer in jedem Takt, an den Bus etwa
-    // zehnmal je Sekunde — und sofort nach einem Songwechsel oder Sprung. In
-    // einer Luecke kommt keine: der Balken des Player-Panels haelt.
+    // The position in the song: to the renderer on every timer tick, to the bus
+    // about ten times per second — and immediately after a song change or jump. In
+    // a gap none is sent: the bar of the Player panel holds.
     if (result.hasSong)
     {
         const int position = static_cast<int>(result.songPositionMs);
@@ -884,9 +884,9 @@ void Session::routeAudio(ImageSource& q)
         }
         MultiEffectVisualizer::notifyPlayPosition(result.songPositionMs);
     }
-    // Nur ein ausgeschalteter Clip an der Stelle (S130, C1 c): an das
-    // Player-Panel allein, mit seiner Stelle etwa zehnmal je Sekunde — nicht an
-    // den Renderer und nicht als Songwechsel.
+    // Only a disabled clip at the position (S130, C1 c): to the Player panel alone,
+    // with its position about ten times per second — not to the renderer and not as
+    // a song change.
     if (result.hasDisabled)
     {
         const bool fresh = result.disabledChanged || !m_audioState.hasDisabled || result.playerHalted;
@@ -911,8 +911,8 @@ void Session::routeAudio(ImageSource& q)
             }
         }
     }
-    // Dem Renderer gilt „laeuft" fuer den SONG: in einer Luecke und nach dem
-    // Ende eines Songs zaehlen Karaoke und Lyrics nicht weiter.
+    // For the renderer "running" refers to the SONG: in a gap and after the end of a
+    // song, karaoke and lyrics do not keep counting.
     if (result.songRunning != m_songWasRunning || result.songChanged)
     {
         m_songWasRunning = result.songRunning;
@@ -922,7 +922,7 @@ void Session::routeAudio(ImageSource& q)
 
 bool Session::seekInSong(double share)
 {
-    // zeigt das Player-Panel einen ausgeschalteten Clip (S130, C1 c), gilt der Klick ihm
+    // if the Player panel shows a disabled clip (S130, C1 c), the click applies to it
     const std::int64_t target = m_audioState.hasDisabled ? m_audio.positionInDisabled(m_composition, share)
                                                 : m_audio.positionInRunning(m_composition, share);
     if (target < 0) return false;
@@ -935,14 +935,14 @@ void Session::releaseAudio(bool notifyBus)
     m_audioFailed = false;
     if (!m_audio.isLeading()) return;
     const int repositionCount = m_audio.repositionCount();
-    // Einstellung (Wunsch Patrik S98): spielte der Player, als der Composer den
-    // Ton uebernahm, spielt er jetzt weiter — nicht beim Beenden der App
+    // Setting (request Patrik S98): if the player was playing when the Composer took
+    // over the audio, it now continues — not when quitting the app
     m_audio.releaseHold(notifyBus && playerResumesPlaying());
     if (g_leadingSession == this) g_leadingSession = nullptr;
     BasicLogger::logInfo("Composer: the player is back with the playlist (audio sources realigned " +
                          std::to_string(repositionCount) + " times)");
-    // Der Titel des Players gilt wieder als laufender Song — sonst zeigten
-    // Karaoke und Tag View weiter den letzten Song der Komposition.
+    // The player's track counts as the running song again — otherwise Karaoke and
+    // Tag View would keep showing the last song of the composition.
     if (notifyBus)
     {
         IAudioPlayer* player = m_widget.serviceContainer().tryResolve<IAudioPlayer>();
@@ -964,16 +964,16 @@ void Session::releaseAudio(bool notifyBus)
             }
             MultiEffectVisualizer::notifyPlayPosition(player->positionMs());
         }
-        // Der Player hat keinen Titel (Entscheid Patrik S99: a): ein leerer
-        // Songwechsel — sonst zeigten Player-Panel, Tag View, Karaoke und Audio
-        // Browser weiter den letzten Song der Komposition. Nur, wenn ueberhaupt
-        // einer gemeldet war.
+        // The player has no track (decision Patrik S99: a): an empty song change —
+        // otherwise Player panel, Tag View, Karaoke and Audio Browser would keep
+        // showing the last song of the composition. Only if one had been reported at
+        // all.
         else if (bus != nullptr && (m_audioState.hasSong || m_audioState.hasDisabled))
         {
             bus->publish(TrackChangedEvent{});
         }
-        // auch ohne Titel im Player: das Player-Panel erfaehrt, dass der
-        // Composer den Ton nicht mehr fuehrt (Play-Knopf, Loop-Knopf)
+        // even without a track in the player: the Player panel learns that the
+        // Composer no longer controls the audio (Play button, Loop button)
         if (bus != nullptr)
         {
             PlaybackStateEvent state;
@@ -998,7 +998,7 @@ bool Session::jumpToSong(bool before)
 }
 
 // =============================================================================
-// Einstellungen
+// Settings
 // =============================================================================
 
 bool Session::resumeAn()
@@ -1094,7 +1094,7 @@ void Session::setAtEnd(AtEnd art)
 }
 
 // =============================================================================
-// Ueber den Neustart
+// Across a restart
 // =============================================================================
 
 void Session::saveState() const
@@ -1104,7 +1104,7 @@ void Session::saveState() const
     if (ImageSource* q = source())
     {
         QMutexLocker support(&m_widget.renderMutex());
-        position = q->clock().returnMs();  // im Fenster der Schleife die hintere Stelle
+        position = q->clock().returnMs();  // in the window of the loop, the rear position
         wasRunning = q->clock().running();
     }
     QSettings s;
@@ -1122,7 +1122,7 @@ bool Session::redo(QStringList* report)
     if (!load(file, report)) return false;
     BasicLogger::logInfo("Composer: restored composition: " +
                          QDir::toNativeSeparators(file).toStdString());
-    if (!resumeAn()) return true;  // im Panel, Composer aus — die Effektkette laeuft
+    if (!resumeAn()) return true;  // in the panel, Composer off — the effect chain is running
 
     jumpTo(s.value(kStatePosition, 0).toLongLong());
     if (s.value(kStateOn, false).toBool())

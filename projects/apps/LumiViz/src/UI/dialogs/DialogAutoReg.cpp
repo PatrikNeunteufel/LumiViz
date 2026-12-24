@@ -8,31 +8,31 @@
  * @version 2.0.0
  *
  * @details
- * Diese Datei definiert die **LumiViz-spezifischen Dialoge**.
- * Sie wird automatisch von DialogRegistry::instance() beim ersten Zugriff aufgerufen.
+ * This file defines the **LumiViz-specific dialogs**.
+ * It is called automatically by DialogRegistry::instance() on first access.
  *
- * ## Dialog-Liste
+ * ## Dialog list
  *
- * | ID | Titel | Menü-Pfad | Shortcut |
+ * | ID | Title | Menu path | Shortcut |
  * |----|-------|-----------|----------|
  * | about | About LumiViz | Help | F1 |
  *
- * ## Trennung Framework vs. App
+ * ## Separation of framework and app
  *
- * - **DialogRegistry.hpp/cpp** = Wiederverwendbares Framework
- * - **DialogAutoReg.cpp** = LumiViz-spezifische Dialoge (diese Datei)
+ * - **DialogRegistry.hpp/cpp** = reusable framework
+ * - **DialogAutoReg.cpp** = LumiViz-specific dialogs (this file)
  *
- * ## Linker-Garantie
+ * ## Linker guarantee
  *
- * DialogRegistry.cpp deklariert `extern void initDialogDefaults(DialogRegistry&)`.
- * Diese Referenz erzwingt, dass der Linker DialogAutoReg.cpp einbindet,
- * auch bei statischen Libraries.
+ * DialogRegistry.cpp declares `extern void initDialogDefaults(DialogRegistry&)`.
+ * This reference forces the linker to include DialogAutoReg.cpp,
+ * even with static libraries.
  *
- * ## Neue Dialoge hinzufügen
+ * ## Adding new dialogs
  *
- * 1. Dialog-Klasse erstellen (von QDialog ableiten)
- * 2. Header hier inkludieren
- * 3. Registrierung in initDialogDefaults() hinzufügen
+ * 1. Create the dialog class (derive from QDialog)
+ * 2. Include the header here
+ * 3. Add the registration in initDialogDefaults()
  ****************************************************************************************
  */
 

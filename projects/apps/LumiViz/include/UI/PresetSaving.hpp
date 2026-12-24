@@ -1,15 +1,15 @@
 /**
- * @file PresetSpeichern.hpp
- * @brief Regeln fuer „Save" gegen „Save As" einer Effektkette (S89)
+ * @file PresetSaving.hpp
+ * @brief Rules for "Save" versus "Save As" of an effect chain (S89)
  *
- * Entscheid Patrik S89 (3a): **Save** ueberschreibt ohne Dialog nur eine
- * EIGENE `.lvfx`/`.lvfx2`. In allen anderen Faellen verhaelt es sich wie
- * **Save As**: neue Kette, importiertes `.avs`/`.milk`, ein mitgeliefertes
- * Preset aus dem Programm- oder Asset-Ordner, und wenn sich die Endung
- * aendern muesste (die Kette hat eine Host-Gruppe bekommen oder verloren —
- * Ketten mit Host-Gruppe sind `.lvfx2`, flache `.lvfx`).
+ * Decision Patrik S89 (3a): **Save** overwrites without a dialog only one of the
+ * user's OWN `.lvfx`/`.lvfx2`. In all other cases it behaves like
+ * **Save As**: new chain, imported `.avs`/`.milk`, a bundled
+ * preset from the program or asset folder, and when the extension
+ * would have to change (the chain gained or lost a host group —
+ * chains with a host group are `.lvfx2`, flat ones `.lvfx`).
  *
- * Header-only und ohne Fenster, damit die Regel im Unit-Test laeuft.
+ * Header-only and without a window, so that the rule runs in the unit test.
  */
 
 #pragma once
@@ -23,13 +23,13 @@
 namespace lumi::ui
 {
 
-/// Endung, die eine Kette beim Speichern traegt (mit Punkt).
+/// Extension a chain gets when saved (with the dot).
 [[nodiscard]] inline QString chainExtension(bool hasHostGroup)
 {
     return hasHostGroup ? QStringLiteral(".lvfx2") : QStringLiteral(".lvfx");
 }
 
-/// Liegt `pfad` in (oder unter) einem der Ordner? Ohne Gross/Klein (Windows).
+/// Is `filePath` in (or below) one of the folders? Case-insensitive (Windows).
 [[nodiscard]] inline bool liesIn(const QString& filePath, const QStringList& folder)
 {
     const QString p = QDir::cleanPath(QFileInfo(filePath).absoluteFilePath());
@@ -43,9 +43,9 @@ namespace lumi::ui
 }
 
 /**
- * Ordner mit mitgelieferten Presets: der Programmordner und — im Arbeitsbaum —
- * der Ordner `asset` (Aufwaertssuche wie bei den Format-Icons). Was dort
- * liegt, ueberschreibt „Save" nie still.
+ * Folders with bundled presets: the program folder and — in the working tree —
+ * the `asset` folder (upward search as for the format icons). "Save" never
+ * silently overwrites what is there.
  */
 [[nodiscard]] inline QStringList bundledFolders()
 {
@@ -64,20 +64,20 @@ namespace lumi::ui
 }
 
 /**
- * Darf „Save" die Kette ohne Dialog nach `laufendesPreset` schreiben?
+ * May "Save" write the chain to `runningPreset` without a dialog?
  *
- * @param laufendesPreset zuletzt geladene/gespeicherte Datei (leer = neue Kette)
- * @param hatHostGruppe   traegt die Kette JETZT eine Host-Gruppe
- * @param geschuetzt      Ordner, in denen nie still ueberschrieben wird
+ * @param runningPreset most recently loaded/saved file (empty = new chain)
+ * @param hasHostGroup   the chain NOW contains a host group
+ * @param protectedFolders      folders in which nothing is ever silently overwritten
  */
 [[nodiscard]] inline bool silentlySavable(const QString& runningPreset, bool hasHostGroup,
                                            const QStringList& protectedFolders)
 {
     if (runningPreset.isEmpty()) return false;
     const QFileInfo fi(runningPreset);
-    // nur eigene Ketten — und nur, wenn die Endung zur Kette passt
+    // only the user's own chains — and only if the extension matches the chain
     if (QLatin1Char('.') + fi.suffix().toLower() != chainExtension(hasHostGroup)) return false;
-    if (!fi.exists()) return false;  // weg oder verschoben: lieber fragen
+    if (!fi.exists()) return false;  // gone or moved: better ask
     return !liesIn(runningPreset, protectedFolders);
 }
 

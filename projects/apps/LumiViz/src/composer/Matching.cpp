@@ -1,6 +1,6 @@
 /**
- * @file Abgleich.cpp
- * @brief Composer: Modell des Dialogs Match loudness (§9g, G5)
+ * @file Matching.cpp
+ * @brief Composer: model of the Match loudness dialog (§9g, G5)
  */
 
 #include "composer/Matching.hpp"
@@ -33,7 +33,7 @@ std::vector<MatchingRow> Matching::read(const Composition& composition)
             z.clip = static_cast<int>(c);
             z.file = clip.file;
             z.loop = isLoop(clip.file);
-            // ein Loop: ein Durchlauf, gleich wo der Clip beginnt (L3b a)
+            // a loop: one pass, no matter where the clip starts (L3b a)
             z.onsetMs = z.loop ? 0 : clip.onsetMs;
             z.durationMs = z.loop ? 0 : clip.durationMs();
             z.channelName = channel.name;
@@ -81,13 +81,13 @@ std::optional<double> Matching::suggestion(int row) const
     double reference = m_fixedLufs;
     if (m_target >= 0)
     {
-        if (row == m_target) return 0.0;  // der Bezugsclip bekommt 0 dB
+        if (row == m_target) return 0.0;  // the reference clip gets 0 dB
         const auto& z = m_rows[static_cast<std::size_t>(m_target)].measurement;
         if (!z.has_value() || z->silence) return std::nullopt;
         reference = z->lufs;
     }
     const double raw = reference - own->lufs;
-    // auf ein Zehntel, wie das Feld Gain
+    // to one tenth, like the Gain field
     return std::clamp(std::round(raw * 10.0) / 10.0, kGainMinDb, kGainMaxDb);
 }
 
@@ -140,7 +140,7 @@ std::vector<int> Matching::reread(const Composition& fresh)
     for (std::size_t i = 0; i < newOnes.size(); ++i)
     {
         MatchingRow& n = newOnes[i];
-        // derselbe Clip: zuerst am selben Platz, sonst der erste freie
+        // the same clip: first in the same slot, otherwise the first free one
         int matches = -1;
         for (std::size_t j = 0; j < m_rows.size(); ++j)
         {
@@ -154,8 +154,8 @@ std::vector<int> Matching::reread(const Composition& fresh)
         }
         taken[static_cast<std::size_t>(matches)] = true;
         const MatchingRow& old = m_rows[static_cast<std::size_t>(matches)];
-        // „vorher" ist, was die Komposition jetzt sagt (etwa nach Ctrl+Z); was
-        // im Dialog geaendert war, bleibt im Dialog
+        // "before" is what the composition says now (e.g. after Ctrl+Z); what
+        // was changed in the dialog stays in the dialog
         if (old.gainDb != old.gainBeforeDb) n.gainDb = old.gainDb;
         n.measurement = old.measurement;
         n.measurementFailed = old.measurementFailed;

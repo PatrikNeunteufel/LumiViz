@@ -1,15 +1,15 @@
 /**
- * @file StartDatei.hpp
- * @brief Eine Datei als Argument: `LumiViz.exe <datei>` (S101)
+ * @file StartupFile.hpp
+ * @brief A file as argument: `LumiViz.exe <file>` (S101)
  *
- * Der Explorer startet ein Programm mit dem Pfad der angeklickten Datei als
- * Argument. Hier steht, welche Angabe als Datei gilt, von welcher Art sie ist
- * und ueber welchen Ladeweg sie geht — derselbe wie beim Doppelklick im
- * Effect Browser. Eine Datei als Argument geht dem zuletzt aktiven Preset
- * (`UI/StartPreset.hpp`) vor.
+ * Explorer starts a program with the path of the clicked file as
+ * argument. This file defines which argument counts as a file, of which kind it is
+ * and which load path it takes — the same as for the double-click in the
+ * Effect Browser. A file as argument takes precedence over the most recently active
+ * preset (`UI/StartPreset.hpp`).
  *
- * Kompositionen (`.lvcomp`) erkennt diese Datei nur an der Endung; geoeffnet
- * werden sie vom Hauptfenster (Composer-Naht N8).
+ * This file recognizes compositions (`.lvcomp`) by the extension only; they are
+ * opened by the main window (Composer seam N8).
  */
 #pragma once
 
@@ -26,10 +26,10 @@ namespace lumi::ui::startupfile
 
 enum class Art
 {
-    None,       ///< keine Datei, oder eine, die LumiViz nicht oeffnet
-    Preset,      ///< .avs, .milk, .lvfx, .lvfx2 — in die Effektkette
-    Karaoke,     ///< .lvkar — in die Karaoke-Ebene, die Kette bleibt
-    Composition  ///< .lvcomp — in den Composer
+    None,       ///< no file, or one that LumiViz does not open
+    Preset,      ///< .avs, .milk, .lvfx, .lvfx2 — into the effect chain
+    Karaoke,     ///< .lvkar — into the karaoke layer, the chain stays
+    Composition  ///< .lvcomp — into the Composer
 };
 
 [[nodiscard]] inline Art art(const QString& filePath)
@@ -43,10 +43,10 @@ enum class Art
     return Art::None;
 }
 
-/// Die Datei unter den Argumenten des Programms: die erste Angabe hinter dem
-/// Programmnamen, die kein Schalter ist (`-…`), eine vorhandene Datei benennt
-/// und von einer Art ist, die LumiViz oeffnet. Als absoluter Pfad — eine
-/// relative Angabe gilt ab dem Arbeitsverzeichnis. Leer = keine.
+/// The file among the arguments of the program: the first argument after the
+/// program name that is not a switch (`-…`), names an existing file
+/// and is of a kind that LumiViz opens. As an absolute path — a
+/// relative one is resolved from the working directory. Empty = none.
 [[nodiscard]] inline QString fromArguments(const QStringList& arguments)
 {
     for (qsizetype i = 1; i < arguments.size(); ++i)
@@ -59,11 +59,11 @@ enum class Art
     return {};
 }
 
-/// Ein Preset oder Karaoke-Preset ueber den Ladeweg seiner Endung oeffnen.
-/// `beimStart`: ohne Rueckfrage zur Kette — es gibt noch nichts
-/// Ungespeichertes. Sonst fragt der Empfaenger wie beim Doppelklick im Effect
-/// Browser. false = nichts gemeldet (keine Datei dieser Arten; eine
-/// Komposition oeffnet der Aufrufer).
+/// Open a preset or karaoke preset via the load path of its extension.
+/// `atStartup`: without a confirmation about the chain — there is nothing
+/// unsaved yet. Otherwise the receiver asks as for the double-click in the Effect
+/// Browser. false = nothing published (not a file of these kinds; a
+/// composition is opened by the caller).
 inline bool openFile(IEventBus& bus, const QString& filePath, bool atStartup)
 {
     switch (art(filePath))
@@ -97,4 +97,4 @@ inline bool openFile(IEventBus& bus, const QString& filePath, bool atStartup)
     return false;
 }
 
-}  // namespace lumi::ui::startdatei
+}  // namespace lumi::ui::startupfile

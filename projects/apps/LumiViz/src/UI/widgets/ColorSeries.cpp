@@ -1,6 +1,6 @@
 /**
- * @file Farbreihen.cpp
- * @brief Die Farbreihen der Zeilen in den Achsen (S100, S128)
+ * @file ColorSeries.cpp
+ * @brief The color series of the rows in the axes (S100, S128)
  */
 
 #include "UI/widgets/ColorSeries.hpp"
@@ -13,9 +13,9 @@ namespace lumi::ui
 
 std::int32_t seriesColor(ColorSeries series, int nr)
 {
-    // kühl — Blau (die Farbe, die CH1 schon immer hatte), Violett, Grün,
-    // Türkis, Magenta, Indigo; warm — Orange (der Ton aller Audio-Clips bis
-    // S99), Rot, Gelb, Rosa, Rotorange, Ocker.
+    // cool — blue (the color CH1 has always had), violet, green,
+    // turquoise, magenta, indigo; warm — orange (the shade of all audio clips until
+    // S99), red, yellow, pink, red-orange, ocher.
     static constexpr std::array<std::int32_t, kSeriesColors> cool = {0x5785A5, 0x8157A5, 0x57A57E,
                                                                      0x57A5A5, 0xA557A5, 0x5757A5};
     static constexpr std::array<std::int32_t, kSeriesColors> warm = {0x967855, 0x965555, 0x968D55,

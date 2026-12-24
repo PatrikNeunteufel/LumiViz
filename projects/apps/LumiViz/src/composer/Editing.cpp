@@ -1,6 +1,6 @@
 /**
- * @file Bearbeiten.cpp
- * @brief Composer: Clips verschieben, an den Kanten ziehen, loeschen (Stufe C3a)
+ * @file Editing.cpp
+ * @brief Composer: move clips, drag them at the edges, delete them (stage C3a)
  */
 
 #include "composer/Editing.hpp"
@@ -17,7 +17,7 @@ namespace
 {
 using Clips = std::vector<VisualClip>;
 
-/// Der Kanal und sein Clip — nullptr, wenn es einen davon nicht gibt.
+/// The channel and its clip — nullptr if one of them does not exist.
 Clips* clipsOf(Composition& composition, int channel, int clip)
 {
     if (channel < 0 || channel >= static_cast<int>(composition.channels.size())) return nullptr;
@@ -32,8 +32,8 @@ void moveBy(VisualClip& clip, std::int64_t delta)
     clip.endMs += delta;
 }
 
-/// Anhalten: der Start, der `wunsch` am naechsten liegt und an dem ein Clip
-/// der Laenge `dauer` zwischen die anderen passt. Hinter dem letzten ist immer Platz.
+/// Hold: the start that is nearest to `request` and at which a clip
+/// of length `duration` fits between the others. Behind the last one there is always room.
 std::int64_t nearestSlot(const Clips& other, std::int64_t request, std::int64_t duration)
 {
     std::int64_t best = -1;
@@ -59,8 +59,8 @@ std::int64_t nearestSlot(const Clips& other, std::int64_t request, std::int64_t 
     return best;
 }
 
-/// Kuerzen: alles, was in [von, bis) liegt, weicht. Von einem Clip, der den
-/// Bereich ganz umschliesst, bleibt der vordere Teil.
+/// Shorten: everything within [from, to) gives way. Of a clip that encloses
+/// the range entirely, the front part remains.
 void shorten(Clips& other, std::int64_t from, std::int64_t to)
 {
     for (VisualClip& o : other)
@@ -71,16 +71,16 @@ void shorten(Clips& other, std::int64_t from, std::int64_t to)
         else if (o.endMs > to)
             setLimits(o, to, o.endMs);
         else
-            o.endMs = o.startMs;  // ganz ueberdeckt
+            o.endMs = o.startMs;  // completely covered
     }
     other.erase(std::remove_if(other.begin(), other.end(),
                                 [](const VisualClip& o) { return o.durationMs() < kMinClipMs; }),
                  other.end());
 }
 
-/// Schieben nach links: die ersten `n` Clips liegen links der Kante `grenze`
-/// und weichen ihr aus. Liefert, um wie viel die Kante nach rechts ruecken
-/// muss, weil am Anfang der Zeitachse kein Platz mehr war.
+/// Pushing to the left: the first `n` clips lie to the left of the edge `limit`
+/// and give way to it. Returns by how much the edge has to move to the right
+/// because there was no more room at the start of the timeline.
 std::int64_t pushLeft(Clips& other, int n, std::int64_t limit)
 {
     int pushed = 0;
@@ -99,7 +99,7 @@ std::int64_t pushLeft(Clips& other, int n, std::int64_t limit)
     return -front;
 }
 
-/// Schieben nach rechts: die Clips ab Platz `n` weichen der Kante `grenze` aus.
+/// Pushing to the right: the clips from slot `n` on give way to the edge `limit`.
 void pushRight(Clips& other, int n, std::int64_t limit)
 {
     for (int i = n; i < static_cast<int>(other.size()); ++i)
@@ -111,7 +111,7 @@ void pushRight(Clips& other, int n, std::int64_t limit)
     }
 }
 
-/// Den bearbeiteten Clip wieder einsortieren; liefert seinen Platz.
+/// Sort the edited clip back in; returns its slot.
 int insertInto(Clips& other, VisualClip self)
 {
     const auto place = std::find_if(other.begin(), other.end(), [&self](const VisualClip& o) {
@@ -122,9 +122,9 @@ int insertInto(Clips& other, VisualClip self)
     return slot;
 }
 
-/// Den Clip `ich` (nicht in `andere`) an `start` legen, nach der Regel
-/// `stoss`. `links` = wie viele der anderen fuer das Schieben links von ihm
-/// liegen; -1 = aus der Lage bestimmen (die, deren Mitte vor seiner liegt).
+/// Place the clip `self` (not in `other`) at `start`, according to the rule
+/// `impulse`. `left` = how many of the others lie to its left for pushing;
+/// -1 = determine from the position (those whose center lies before its own).
 int placeClip(Clips& other, VisualClip self, std::int64_t start, Collision impulse, int left)
 {
     const std::int64_t duration = self.durationMs();
@@ -152,7 +152,7 @@ int placeClip(Clips& other, VisualClip self, std::int64_t start, Collision impul
     return insertInto(other, std::move(self));
 }
 
-/// Eine gesetzte Laenge waechst mit, wenn ein Clip ueber sie hinausragt.
+/// A length that has been set grows along when a clip extends beyond it.
 void adjustLength(Composition& composition)
 {
     if (composition.lengthMs <= 0) return;
@@ -164,12 +164,12 @@ void adjustLength(Composition& composition)
 
 void setLimits(VisualClip& clip, std::int64_t startMs, std::int64_t endMs)
 {
-    // Die Blenden haengen an ihren Kanten, die Stuecke an ihrem Anteil — und
-    // alle behalten ihre eingestellte Weite (Entscheid Patrik S96). Was nicht
-    // mehr Platz hat, staucht `VisualClip::verteilung` beim Rechnen.
-    // Ton: wird vorn etwas weggenommen, beginnt der Song entsprechend spaeter —
-    // was bleibt, ist an derselben Stelle zu hoeren. (Am Bild zaehlt der
-    // Einsatz nicht; `richte` und die Datei kennen ihn dort nicht.)
+    // The fades are attached to their edges, the segments to their share — and
+    // all keep their set extent (Patrik's decision, S96). What no longer
+    // has room is compressed by `VisualClip::distribution` when computing.
+    // Audio: if something is taken away at the front, the song starts correspondingly later —
+    // what remains is heard at the same position. (For the image the onset
+    // does not count; `sanitize` and the file do not know it there.)
     clip.onsetMs = std::max<std::int64_t>(0, clip.onsetMs + (startMs - clip.startMs));
     clip.startMs = startMs;
     clip.endMs = startMs + std::max<std::int64_t>(0, endMs - startMs);
@@ -186,7 +186,7 @@ int shiftClip(Composition& composition, int fromChannel, int clip, int toChannel
 {
     Clips* source = clipsOf(composition, fromChannel, clip);
     if (source == nullptr) return -1;
-    // ein Clip wechselt nur in einen Kanal seiner Art: Bild zu Bild, Ton zu Ton
+    // a clip only changes into a channel of its kind: image to image, audio to audio
     if (toChannel < 0 || toChannel >= static_cast<int>(composition.channels.size()) ||
         composition.channels[static_cast<std::size_t>(toChannel)].art !=
             composition.channels[static_cast<std::size_t>(fromChannel)].art)
@@ -195,7 +195,7 @@ int shiftClip(Composition& composition, int fromChannel, int clip, int toChannel
     source->erase(source->begin() + clip);
     Clips* clips = &composition.channels[static_cast<std::size_t>(toChannel)].clips;
 
-    // Im eigenen Kanal liegen links die bisherigen Vorgaenger.
+    // In its own channel the previous predecessors are to the left.
     const int slot = placeClip(*clips, std::move(self), std::max<std::int64_t>(0, newStartMs),
                                 impulse, toChannel == fromChannel ? clip : -1);
     adjustLength(composition);
@@ -209,8 +209,8 @@ int dragEdge(Composition& composition, int channel, int clip, bool left, std::in
     if (clips == nullptr) return -1;
     VisualClip self = (*clips)[static_cast<std::size_t>(clip)];
     clips->erase(clips->begin() + clip);
-    // Ton: der Clip zeigt nie mehr, als der Song hat — nach vorn nicht vor den
-    // Anfang des Songs, nach hinten nicht hinter seinen Schluss
+    // Audio: the clip never shows more than the song has — not before the start
+    // of the song at the front, not beyond its end at the back
     const bool tone = composition.channels[static_cast<std::size_t>(channel)].art == ChannelKind::Audio;
     if (tone)
     {
@@ -271,8 +271,8 @@ bool deleteClip(Composition& composition, int channel, int clip)
 
 namespace
 {
-/// Einen neuen Clip in einen Kanal der Art `art` legen — der gemeinsame Weg
-/// fuer Presets und Songs.
+/// Put a new clip into a channel of the kind `art` — the shared way
+/// for presets and songs.
 int insert(Composition& composition, int channel, ChannelKind art, const QString& file,
              std::int64_t startMs, std::int64_t durationMs, std::int64_t quellMs, Collision impulse);
 }  // namespace
@@ -286,9 +286,9 @@ int insertClip(Composition& composition, int channel, const QString& file, std::
 int insertSong(Composition& composition, int channel, const QString& file, std::int64_t startMs,
                  std::int64_t songMs, Collision impulse)
 {
-    // ohne bekannte Laenge: so lang wie ein neuer Bild-Clip. Ein Loop ist zu
-    // Beginn einen Durchlauf lang (`songMs`) und laesst sich beliebig laenger
-    // ziehen: er traegt keine Song-Laenge.
+    // without a known length: as long as a new image clip. A loop is one pass long
+    // at first (`songMs`) and can be dragged to any greater
+    // length: it carries no song length.
     return insert(composition, channel, ChannelKind::Audio, file, startMs, songMs > 0 ? songMs : kNewClipMs,
                     isLoop(file) ? 0 : std::max<std::int64_t>(0, songMs), impulse);
 }
@@ -306,7 +306,7 @@ int insert(Composition& composition, int channel, ChannelKind art, const QString
     std::int64_t duration = std::max(durationMs, kMinClipMs);
     if (impulse == Collision::Hold)
     {
-        // Faellt der Clip in freie Flaeche, reicht er hoechstens bis zum naechsten Clip.
+        // If the clip falls into a free area, it reaches at most to the next clip.
         bool free = true;
         std::int64_t next = std::numeric_limits<std::int64_t>::max();
         for (const VisualClip& o : k.clips)
@@ -333,8 +333,8 @@ int insertCopy(Composition& composition, int channel, ChannelKind art, const Cli
     if (channel < 0 || channel >= static_cast<int>(composition.channels.size())) return -1;
     Channel& k = composition.channels[static_cast<std::size_t>(channel)];
     if (k.art != art) return -1;
-    // Blenden haengen an den Kanten, Stuecke an ihrem Anteil, der Einsatz am
-    // Song: alles zieht mit dem Clip um, wenn nur Start und Ende wandern.
+    // Fades are attached to the edges, segments to their share, the onset to the
+    // song: everything moves with the clip if only start and end shift.
     Clip fresh = templateValue;
     const std::int64_t duration = std::max(templateValue.durationMs(), kMinClipMs);
     const std::int64_t start = std::max<std::int64_t>(0, startMs);
@@ -352,7 +352,7 @@ int insertChannel(Composition& composition, const QString& name, ChannelKind art
     fresh.name = name;
     if (fresh.name.isEmpty())
     {
-        // Bild-Kanaele heissen CH1, CH2 ...; Ton-Kanaele A1, A2 ...
+        // Image channels are named CH1, CH2 ...; audio channels A1, A2 ...
         const QString pattern = art == ChannelKind::Audio ? QStringLiteral("A%1") : QStringLiteral("CH%1");
         for (int n = 1; fresh.name.isEmpty(); ++n)
         {
@@ -363,7 +363,7 @@ int insertChannel(Composition& composition, const QString& name, ChannelKind art
             if (!assign) fresh.name = candidate;
         }
     }
-    // S100 (Entscheid Patrik K1 b): die naechste freie Farbe der Reihe seiner Art
+    // S100 (Patrik's decision K1 b): the next free color of the series of its kind
     fresh.color = composition.freeColor(art);
     composition.channels.push_back(std::move(fresh));
     return static_cast<int>(composition.channels.size()) - 1;
@@ -397,7 +397,7 @@ bool isSortedByKind(const Composition& composition, bool visualFirst)
         if (k.art != first)
             secondSeen = true;
         else if (secondSeen)
-            return false;  // ein Kanal der ersten Art hinter einem der zweiten
+            return false;  // a channel of the first kind behind one of the second
     }
     return true;
 }
@@ -407,7 +407,7 @@ std::vector<int> sortByKind(Composition& composition, bool visualFirst)
     if (isSortedByKind(composition, visualFirst)) return {};
     const ChannelKind first = visualFirst ? ChannelKind::Visual : ChannelKind::Audio;
     const int count = static_cast<int>(composition.channels.size());
-    // die alten Plaetze in der neuen Reihenfolge — stabil: innerhalb der Art bleibt alles
+    // the old slots in the new order — stable: within a kind everything stays
     std::vector<int> order(static_cast<std::size_t>(count));
     for (int i = 0; i < count; ++i) order[static_cast<std::size_t>(i)] = i;
     std::stable_partition(order.begin(), order.end(), [&](int old) {
@@ -445,7 +445,7 @@ Composition newComposition()
 bool readFades(const VisualClip& clip, Fades& fades)
 {
     fades = Fades{};
-    // eine Form mit eigenen Punkten zeigt sich nicht als Kurvenform mit Anfassern
+    // a shape with points of its own does not present itself as a curve shape with handles
     if ((clip.in.durationMs > 0 && !simple(clip.in.form)) ||
         (clip.out.durationMs > 0 && !simple(clip.out.form)))
         return false;
@@ -512,7 +512,7 @@ Area rangeOf(const VisualClip& clip, Part part)
 
 Part partAt(const VisualClip& clip, std::int64_t timeInClipMs)
 {
-    // dieselbe Reihenfolge wie `VisualClip::pegelBei`
+    // the same order as `VisualClip::levelAt`
     const Distribution v = clip.distribution();
     if (v.in.extentMs() > 0 && timeInClipMs < v.in.toMs) return {PartKind::In, -1};
     if (v.out.extentMs() > 0 && timeInClipMs >= v.out.fromMs) return {PartKind::Off, -1};
@@ -548,7 +548,7 @@ Area clearanceOf(const VisualClip& clip, int piece)
     if (piece < 0 || piece >= static_cast<int>(clip.pieces.size())) return space;
     const Distribution v = clip.distribution();
     const Area& self = v.pieces[static_cast<std::size_t>(piece)];
-    const std::int64_t center = self.fromMs + self.toMs;  // doppelt — zum Vergleichen genuegt es
+    const std::int64_t center = self.fromMs + self.toMs;  // duplicate — good enough for comparing
     if (v.in.extentMs() > 0) space.fromMs = std::max(space.fromMs, v.in.toMs);
     if (v.out.extentMs() > 0) space.toMs = std::min(space.toMs, v.out.fromMs);
     for (int j = 0; j < static_cast<int>(v.pieces.size()); ++j)
@@ -557,7 +557,7 @@ Area clearanceOf(const VisualClip& clip, int piece)
         const Area& b = v.pieces[static_cast<std::size_t>(j)];
         if (b.extentMs() <= 0) continue;
         const std::int64_t otherCenterTwice = b.fromMs + b.toMs;
-        // bei gleicher Mitte entscheidet der Platz in der Liste — wie beim Verteilen
+        // with equal centers the slot in the list decides — as when distributing
         if (otherCenterTwice < center || (otherCenterTwice == center && j < piece))
             space.fromMs = std::max(space.fromMs, b.toMs);
         else
@@ -575,7 +575,7 @@ bool moveSegment(VisualClip& clip, int piece, std::int64_t centerMs)
     if (duration <= 0) return true;
     ClipSegment& s = clip.pieces[static_cast<std::size_t>(piece)];
     const Area space = clearanceOf(clip, piece);
-    const std::int64_t front = s.extentMs / 2;  // wie `verteile` die Mitte teilt
+    const std::int64_t front = s.extentMs / 2;  // the way `distribute` divides the center
     const std::int64_t back = s.extentMs - front;
     const std::int64_t center = space.extentMs() >= s.extentMs
                                    ? std::clamp(centerMs, space.fromMs + front, space.toMs - back)
@@ -591,11 +591,11 @@ bool setSegmentExtent(VisualClip& clip, int piece, std::int64_t extentMs)
     const Area self = clip.distribution().pieces[static_cast<std::size_t>(piece)];
     const Area space = clearanceOf(clip, piece);
     const std::int64_t center = (self.fromMs + self.toMs) / 2;
-    // die Mitte bleibt: nach beiden Seiten gleich weit, bis an den naeheren Nachbarn
+    // the center stays: equally far to both sides, up to the nearer neighbor
     const std::int64_t maximum = 2 * std::min(center - space.fromMs, space.toMs - center);
     ClipSegment& s = clip.pieces[static_cast<std::size_t>(piece)];
     s.extentMs = std::clamp(extentMs, kMinSegmentMs, std::max(kMinSegmentMs, maximum));
-    // die Mitte, wie sie zu sehen ist (ein Stueck an der Kante war hineingerueckt)
+    // the center as it is visible (a segment at the edge had been moved inward)
     if (clip.durationMs() > 0)
         s.placement = std::clamp(static_cast<double>(center) / static_cast<double>(clip.durationMs()), 0.0, 1.0);
     return true;

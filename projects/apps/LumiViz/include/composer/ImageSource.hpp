@@ -1,25 +1,25 @@
 /**
- * @file Bildquelle.hpp
- * @brief Composer: die Komposition als Bildquelle der App
- *        (docs/ui/Composer_Konzept.md §5, §12.2 Naht R3, Stufe C2a)
+ * @file ImageSource.hpp
+ * @brief Composer: the composition as an image source of the app
+ *        (docs/ui/Composer_Konzept.md §5, §12.2 seam R3, stage C2a)
  *
- * Die Bildquelle setzt sich ueber die Composer-Naht R3 an die Stelle des einen
- * Renderers: der Render-Thread ruft sie je Bild, sie fragt ihre Uhr nach der
- * Stelle, laesst die Wiedergabe das Bild dieser Stelle rechnen und zeichnet
- * das Gemischte ins Fenster. Audiodaten reicht sie an die Renderer der Clips
- * weiter.
+ * The image source puts itself in the place of the one renderer via the Composer
+ * seam R3: the render thread calls it for each frame, it asks its clock for the
+ * position, lets the playback compute the image of this position and draws
+ * the mix into the window. It passes audio data on to the renderers of the
+ * clips.
  *
- * **Steht die Uhr, stehen die Clips:** gerechnet werden sie nur, wenn die Uhr
- * laeuft oder sich Stelle, Groesse oder Komposition geaendert haben. Sonst
- * wird das letzte Gemischte noch einmal gezeigt. **Die Karaoke-Ebene laeuft
- * dabei weiter** — auch in einer Luecke und nach dem Ende der Komposition.
+ * **If the clock is stopped, the clips are stopped:** they are only computed if the clock
+ * is running or position, size or composition have changed. Otherwise
+ * the last mix is shown once more. **The karaoke layer keeps
+ * running meanwhile** — also in a gap and after the end of the composition.
  *
- * Threads: `initialize` / `render` / `resize` / `cleanup` und die
- * Audio-Aufrufe kommen vom Render-Thread. Die Steuerung (`setKomposition`,
- * `uhr()`, Auskunft) ruft der GUI-Thread — **unter dem Render-Mutex** der
- * Fassade, wie jeder Zugriff auf einen laufenden Visualizer.
+ * Threads: `initialize` / `render` / `resize` / `cleanup` and the
+ * audio calls come from the render thread. The control (`setComposition`,
+ * `clock()`, info) is called by the GUI thread — **under the render mutex** of the
+ * facade, like every access to a running visualizer.
  *
- * Rueckbau (Konzept §12): Teil von `include/composer` / `src/composer`.
+ * Removal (concept §12): part of `include/composer` / `src/composer`.
  */
 #pragma once
 
@@ -44,50 +44,50 @@ namespace lumi::composer
 
 class Playback;
 
-/// Was die Bildquelle ueber ihre Laufzeit mitfuehrt (C2a, Messung). Die Zeiten
-/// sind CPU-seitig — wie lange die GL-Aufrufe dauern, nicht wie lange die GPU
-/// rechnet; die GPU-Last zeigt die Bildrate bei Frame Mode Unlimited.
+/// What the image source records over its runtime (C2a, measurement). The times
+/// are on the CPU side — how long the GL calls take, not how long the GPU
+/// computes; the GPU load is shown by the frame rate with Frame Mode Unlimited.
 struct Measurement
 {
-    int images = 0;               ///< wirklich gerechnete Bilder
-    double durationSeconds = 0.0;   ///< vom ersten bis zum letzten gerechneten Bild
-    double computeSumMs = 0.0;  ///< Wiedergabe: Clips rechnen und mischen
+    int images = 0;               ///< frames actually computed
+    double durationSeconds = 0.0;   ///< from the first to the last computed frame
+    double computeSumMs = 0.0;  ///< Playback: compute and mix clips
     double computeMaxMs = 0.0;
-    std::int64_t computeMaxPositionMs = 0;  ///< Stelle des laengsten Bilds
-    double firstFrameMs = 0.0;            ///< enthaelt das Anlegen der ersten Renderer
-    double laterMaxMs = 0.0;            ///< laengstes Bild NACH dem ersten (Ruck beim Vorwaermen)
+    std::int64_t computeMaxPositionMs = 0;  ///< Position of the longest frame
+    double firstFrameMs = 0.0;            ///< includes the creation of the first renderers
+    double laterMaxMs = 0.0;            ///< longest frame AFTER the first (jerk when warming up)
     std::int64_t laterMaxPositionMs = 0;
-    double drawSumMs = 0.0;         ///< das Gemischte ins Ziel
+    double drawSumMs = 0.0;         ///< the mix into the target
     double drawMaxMs = 0.0;
     int drawn = 0;
-    int rendererMax = 0;  ///< hoechste Zahl gleichzeitiger Renderer (samt Karaoke-Traeger)
-    /// Freier Grafikspeicher laut Treiber (GL_NVX_gpu_memory_info), in kB;
-    /// negativ = der Treiber nennt ihn nicht. Der Wert gilt fuer das ganze
-    /// System — andere Programme zaehlen mit.
+    int rendererMax = 0;  ///< highest number of simultaneous renderers (including the karaoke carrier)
+    /// Free graphics memory according to the driver (GL_NVX_gpu_memory_info), in kB;
+    /// negative = the driver does not report it. The value covers the whole
+    /// system — other programs count too.
     int memoryFreeBeforeKb = -1;
     int memoryFreeLowestKb = -1;
     int memoryTotalKb = -1;
-    /// Jedes Bild nach dem ersten, das laenger als `kLangMs` brauchte: Stelle
-    /// und Dauer (hoechstens `kLangeMax` Eintraege, danach wird nur gezaehlt).
+    /// Every frame after the first that took longer than `kLongMs`: position
+    /// and duration (at most `kLongFramesMax` entries, after that they are only counted).
     static constexpr double kLongMs = 50.0;
     static constexpr int kLongFramesMax = 40;
     struct LongFrame
     {
         std::int64_t positionMs = 0;
         double ms = 0.0;
-        int renderer = 0;  ///< Renderer nach diesem Bild
+        int renderer = 0;  ///< renderers after this frame
     };
     std::vector<LongFrame> longFrames;
     int longFramesTotal = 0;
-    QString gpu;      ///< GL_RENDERER — auf welcher GPU gemessen wurde
-    QSize size;    ///< Bildgroesse des letzten gerechneten Bilds
+    QString gpu;      ///< GL_RENDERER — the GPU the measurement ran on
+    QSize size;    ///< image size of the last computed frame
 
     [[nodiscard]] double computeMeanMs() const { return images > 0 ? computeSumMs / images : 0.0; }
     [[nodiscard]] double drawMeanMs() const
     {
         return drawn > 0 ? drawSumMs / drawn : 0.0;
     }
-    /// Die Zusammenfassung als Zeilen fuer das Log.
+    /// The summary as lines for the log.
     [[nodiscard]] QStringList alsText() const;
 };
 
@@ -95,31 +95,31 @@ class ImageSource : public IVisualizer
 {
 public:
     ImageSource();
-    /// Mit eigener Uhr (Test: austauschbare Zeitquelle).
+    /// With its own clock (test: replaceable time source).
     explicit ImageSource(Clock clock);
     ~ImageSource() override;
     ImageSource(const ImageSource&) = delete;
     ImageSource& operator=(const ImageSource&) = delete;
 
-    // --- Steuerung (GUI-Thread, unter dem Render-Mutex) --------------------
+    // --- Control (GUI thread, under the render mutex) ----------------------
 
-    /// Neue Komposition: die Uhr haelt am Anfang, ihre Laenge ist die der
-    /// Komposition. Die Renderer der alten werden mit dem naechsten Bild
-    /// entladen (das braucht den GL-Kontext).
+    /// New composition: the clock stops at the start, its length is that of the
+    /// composition. The renderers of the old one are unloaded with the next frame
+    /// (that needs the GL context).
     void setComposition(Composition composition);
-    /// Bearbeiten (C3a): dieselbe Komposition in geaenderter Fassung — die
-    /// Uhr behaelt Stelle und Lauf, die Clips behalten ihre Renderer (C3c).
+    /// Editing (C3a): the same composition in a changed version — the clock
+    /// keeps its position and run state, the clips keep their renderers (C3c).
     void replaceComposition(Composition composition);
     [[nodiscard]] Clock& clock() { return m_clock; }
     [[nodiscard]] const Clock& clock() const { return m_clock; }
 
-    /// Wohin das Gemischte gezeichnet wird. Vorgabe (negativ): der
-    /// Standard-Framebuffer des Kontexts, also das Fenster.
+    /// Where the mixed image is drawn. Default (negative): the default
+    /// framebuffer of the context, i.e. the window.
     void setTarget(int framebuffer) { m_target = framebuffer; }
 
-    // --- Stand der Uhr fuer die Anzeige (C2b) — OHNE Mutex lesbar -----------
-    /// Den Stand der Uhr festhalten. Ruft der Render-Thread je Bild und die
-    /// GUI-Seite nach jedem Eingriff in die Uhr (unter dem Render-Mutex).
+    // --- State of the clock for the display (C2b) — readable WITHOUT mutex --
+    /// Records the state of the clock. Called by the render thread per frame and by
+    /// the GUI side after every intervention in the clock (under the render mutex).
     void mirrorState()
     {
         m_stateStamp.store(wallClockMs());
@@ -133,18 +133,18 @@ public:
         m_stateWrapped.store(m_clock.wrapped());
     }
     [[nodiscard]] std::int64_t statePositionMs() const { return m_statePosition.load(); }
-    /// Die Stelle im hinteren Fenster, die in der Schleife zugleich laeuft
-    /// (Ueberlappung, S99); -1 = keine.
+    /// The position in the rear window that runs at the same time in the loop
+    /// (overlap, S99); -1 = none.
     [[nodiscard]] std::int64_t stateSecondPositionMs() const { return m_stateSecond.load(); }
-    /// Laenge und wirksame Ueberlappung, wie die Uhr sie hat — fuer die Anzeige.
+    /// Length and effective overlap as the clock has them — for the display.
     [[nodiscard]] std::int64_t stateLengthMs() const { return m_stateLength.load(); }
     [[nodiscard]] std::int64_t stateOverlapMs() const { return m_stateOverlap.load(); }
-    /// Beide Stellen JETZT, aus dem gespiegelten Stand hochgerechnet.
+    /// Both positions NOW, extrapolated from the mirrored state.
     struct Positions
     {
         std::int64_t positionMs = 0;
         std::int64_t secondMs = -1;
-        std::int64_t wrapInMs = -1;  ///< bis die Schleife umschlaegt; -1 = sie tut es nicht
+        std::int64_t wrapInMs = -1;  ///< until the loop wraps around; -1 = it does not
     };
     [[nodiscard]] Positions statePositionsNow() const
     {
@@ -157,74 +157,73 @@ public:
         const std::int64_t window = m_stateOverlap.load();
         const std::int64_t roundTrip = length - window;
         now.positionMs = raw % roundTrip;
-        // schlug die Schleife seit dem letzten Bild um, ist das Ende jetzt da
+        // if the loop has wrapped since the last frame, the end is here now
         const bool endReached = m_stateWrapped.load() || raw >= roundTrip;
         now.secondMs = window > 0 && endReached && now.positionMs < window ? now.positionMs + roundTrip : -1;
         now.wrapInMs = roundTrip - now.positionMs;
         return now;
     }
-    /// Die Stelle der Uhr JETZT, aus dem gespiegelten Stand hochgerechnet —
-    /// fuer den Ton (C5b). Der gespiegelte Stand ist so alt wie das letzte
-    /// Bild; rechnet der Render-Thread ein langes (ein Preset laedt), laege
-    /// die Stelle um dessen Dauer zurueck, und der Ton wuerde an eine
-    /// veraltete Stelle gesetzt (Befund im Hoertest S98, im Log neben
-    /// „RenderThread: render 139 ms"). Gilt fuer die Wanduhr der Vorgabe.
+    /// The position of the clock NOW, extrapolated from the mirrored state —
+    /// for the audio (C5b). The mirrored state is as old as the last frame;
+    /// if the render thread is computing a long one (a preset loads), the
+    /// position would lag by its duration, and the audio would be set to a
+    /// stale position (finding in the listening test S98, in the log next to
+    /// "RenderThread: render 139 ms"). Applies to the default wall clock.
     [[nodiscard]] std::int64_t statePositionNowMs() const { return statePositionsNow().positionMs; }
     [[nodiscard]] bool stateRunning() const { return m_stateRunning.load(); }
-    /// Die Uhr ist am Ende von selbst zum Stehen gekommen.
+    /// The clock has come to a stop at the end by itself.
     [[nodiscard]] bool stateAtEnd() const { return m_stateAtEnd.load(); }
 
-    // --- Ein Clip fuer Effect Chain festhalten (C3c) — GUI unter dem Mutex ---
+    // --- Pinning a clip for Effect Chain (C3c) — GUI under the mutex ---
     //
-    // Ablauf der GUI-Seite: `haltFest` (Wunsch) → warten, bis `festAngewandt`
-    // → `festerRenderer` (ab da ist er geschuetzt) → die Oberflaeche daran
-    // binden. Loesen: erst die Oberflaeche woanders binden, dann `gibFrei`.
+    // Procedure on the GUI side: `pinClip` (request) → wait until `pinApplied`
+    // → `pinnedRenderer` (protected from then on) → bind the user interface
+    // to it. To detach: first bind the user interface elsewhere, then `releaseHold`.
 
-    /// Diesen Clip festhalten: er behaelt einen Renderer, auch wenn er nicht
-    /// laeuft. (-1, -1) = keinen. Wirkt mit dem naechsten Bild.
+    /// Pin this clip: it keeps a renderer even when it is not running.
+    /// (-1, -1) = none. Takes effect with the next frame.
     void pinClip(int channel, int clip);
-    /// Hat der Render-Thread den letzten Wunsch (und eine wartende Fassung
-    /// der Komposition) schon verarbeitet? OHNE Mutex lesbar.
+    /// Has the render thread already processed the last request (and a waiting
+    /// version of the composition)? Readable WITHOUT mutex.
     [[nodiscard]] bool pinApplied() const { return m_appliedNumber.load() == m_requestNumber.load(); }
-    /// Der Renderer des festgehaltenen Clips, nullptr = (noch) keiner. Was
-    /// hier herausgegeben wird, loescht die Bildquelle nicht, bis `gibFrei`
-    /// gerufen ist — auch nicht, wenn sein Clip verschwindet oder der
-    /// GL-Kontext geht.
+    /// The renderer of the pinned clip, nullptr = none (yet). What is handed out
+    /// here is not deleted by the image source until `releaseHold` has been
+    /// called — not even when its clip disappears or the GL context goes away.
     [[nodiscard]] MultiEffectVisualizer* pinnedRenderer();
-    /// Derselbe Zeiger, nur zum Vergleichen: nichts wird dadurch geschuetzt.
+    /// The same pointer, for comparison only: nothing is protected by it.
     [[nodiscard]] const MultiEffectVisualizer* pinnedRendererViewOnly() const;
-    /// Die Oberflaeche haengt nicht mehr am herausgegebenen Renderer.
+    /// The user interface is no longer attached to the renderer handed out.
     void releaseHold();
-    /// Die Kette des festgehaltenen Clips wurde unter diesem Namen gespeichert
-    /// (C3c Schritt 2) — VOR `ersetzeKomposition` mit dem neuen Verweis rufen,
-    /// dann behaelt der Clip seinen Renderer.
+    /// The chain of the pinned clip was saved under this name (C3c step 2) —
+    /// call BEFORE `replaceComposition` with the new link, then the clip keeps
+    /// its renderer.
     void renamePinnedClip(const QString& file);
-    /// Zaehlt jedes Mal, wenn der festgehaltene Clip einen anderen Renderer
-    /// hat als im Bild davor (auch: keinen mehr). OHNE Mutex lesbar.
+    /// Counts every time the pinned clip has a different renderer than in the
+    /// frame before (also: none any more). Readable WITHOUT mutex.
     [[nodiscard]] int pinRevision() const { return m_pinRevision.load(); }
 
-    // --- Auskunft (Stand des letzten Bilds) --------------------------------
+    // --- Info (state of the last frame) ------------------------------------
     [[nodiscard]] std::int64_t lastPositionMs() const { return m_lastPosition; }
     [[nodiscard]] int rendererCount() const;
     [[nodiscard]] int mixedClips() const;
-    /// Lag die Karaoke-Ebene im letzten Bild ueber dem Gemischten?
+    /// Was the karaoke layer on top of the mixed image in the last frame?
     [[nodiscard]] bool karaokeOverlaid() const;
-    /// Die Karaoke-Ebene der App (S101) — GUI unter dem Mutex. Der Traeger
-    /// der Wiedergabe bekommt sie mit dem naechsten Bild, auch nach einem
-    /// Verlust des GL-Kontexts wieder.
+    /// The karaoke layer of the app (S101) — GUI under the mutex. The carrier
+    /// of the playback receives it with the next frame, also again after a
+    /// loss of the GL context.
     void setKaraokeLayer(lumi::multieffect::ChainNode layer);
-    /// Der Renderer, der die Karaoke-Ebene rechnet — nur zum Ansehen (Tests).
+    /// The renderer that computes the karaoke layer — for viewing only (tests).
     [[nodiscard]] const MultiEffectVisualizer* karaokeHolderViewOnly() const;
-    /// Was beim Richten und beim Anlegen der Renderer auffiel.
+    /// What was noticed while sanitizing and while creating the renderers.
     [[nodiscard]] QStringList report() const;
-    /// Wie viele Bilder wirklich gerechnet wurden (nicht nur noch einmal gezeigt).
+    /// How many frames were really computed (not just shown once more).
     [[nodiscard]] int computedFrames() const { return m_computed; }
-    /// Zeiten, Renderer und Grafikspeicher seit dem Anlegen dieser Bildquelle.
+    /// Times, renderers and graphics memory since this image source was created.
     [[nodiscard]] const Measurement& measurement() const { return m_measurement; }
-    /// Der Anlauf je Clip als Zeilen fuer das Log: Laden, Anlegen, erstes und
-    /// zweites Bild — eine Zeile je angelegtem Renderer der laufenden Komposition.
+    /// The start-up per clip as lines for the log: loading, creating, first and
+    /// second frame — one line per created renderer of the running composition.
     [[nodiscard]] QStringList startUpText() const;
-    /// Wie oft Audiodaten an einen Renderer gereicht wurden (Test).
+    /// How often audio data was passed to a renderer (test).
     [[nodiscard]] int debugAudioPassed() const { return m_audioPassed; }
 
     // --- IVisualizer -------------------------------------------------------
@@ -247,8 +246,8 @@ public:
                            const float* waveInterleaved, int frames, int channels) override;
 
 private:
-    /// Renderer, die seit dem letzten Bild dazukamen, bekommen die zuletzt
-    /// gereichten Audiodaten — sonst warten sie bis zum naechsten Snapshot.
+    /// Renderers added since the last frame receive the most recently passed
+    /// audio data — otherwise they wait until the next snapshot.
     void supplyNew();
     void passAll(MultiEffectVisualizer& renderer);
 
@@ -267,39 +266,39 @@ private:
     std::atomic<bool> m_stateWrapped{false};
     std::atomic<bool> m_stateRunning{false};
     std::atomic<bool> m_stateAtEnd{false};
-    std::unique_ptr<Playback> m_playback;  ///< lebt zwischen initialize und cleanup
-    Composition m_pending;                     ///< gesetzt, aber noch nicht uebernommen
+    std::unique_ptr<Playback> m_playback;  ///< lives between initialize and cleanup
+    Composition m_pending;                     ///< set, but not yet adopted
     bool m_newComposition = false;
-    bool m_replaceOnly = false;  ///< die wartende ist die bearbeitete Fassung der laufenden
+    bool m_replaceOnly = false;  ///< the waiting one is the edited version of the running one
 
-    // der festgehaltene Clip (C3c)
-    int m_pinnedChannel = -1;  ///< der Wunsch der GUI
+    // the pinned clip (C3c)
+    int m_pinnedChannel = -1;  ///< the request of the GUI
     int m_pinnedClip = -1;
     ParkingSlot m_park;
-    bool m_clearParking = false;  ///< der geparkte Renderer ist frei: mit dem naechsten Bild loeschen
-    bool m_sameAfterCreation = false;  ///< nach cleanup wartet dieselbe Komposition wieder
-    std::atomic<int> m_requestNumber{0};     ///< zaehlt Wuensche und neue Fassungen (GUI)
-    std::atomic<int> m_appliedNumber{0};  ///< was der Render-Thread davon verarbeitet hat
+    bool m_clearParking = false;  ///< the parked renderer is free: delete it with the next frame
+    bool m_sameAfterCreation = false;  ///< after cleanup the same composition waits again
+    std::atomic<int> m_requestNumber{0};     ///< counts requests and new versions (GUI)
+    std::atomic<int> m_appliedNumber{0};  ///< what the render thread has processed of them
     std::atomic<int> m_pinRevision{0};
-    MultiEffectVisualizer* m_lastPinned = nullptr;  ///< nur zum Vergleichen, nie benutzen
+    MultiEffectVisualizer* m_lastPinned = nullptr;  ///< only for comparison, never use it
     QStringList m_sanitizeReport;
-    QStringList m_lastStartUp;  ///< Anlauf-Zeilen der Clips beim letzten cleanup
+    QStringList m_lastStartUp;  ///< start-up lines of the clips at the last cleanup
 
     QSize m_size;
     QSize m_lastSize;
     std::int64_t m_lastPosition = -1;
-    bool m_frameValid = false;  ///< der Mischer haelt ein gueltiges Bild
-    bool m_lastKaraoke = false;  ///< lag die Karaoke-Ebene im letzten gerechneten Bild an?
-    std::optional<lumi::multieffect::ChainNode> m_karaokeLayer;  ///< die Ebene der App (S101)
-    bool m_karaokeLayerNew = false;  ///< die Wiedergabe hat sie noch nicht
+    bool m_frameValid = false;  ///< the mixer holds a valid image
+    bool m_lastKaraoke = false;  ///< was the karaoke layer present in the last computed frame?
+    std::optional<lumi::multieffect::ChainNode> m_karaokeLayer;  ///< the layer of the app (S101)
+    bool m_karaokeLayerNew = false;  ///< the playback does not have it yet
     bool m_created = false;
     int m_target = -1;
     int m_computed = 0;
     int m_audioPassed = 0;
     Measurement m_measurement;
-    QElapsedTimer m_runtime;  ///< ab dem ersten gerechneten Bild
+    QElapsedTimer m_runtime;  ///< from the first computed frame on
 
-    // zuletzt gereichte Audiodaten
+    // most recently passed audio data
     std::vector<float> m_spectrum;
     std::vector<float> m_waveform;
     std::vector<float> m_spectrumStereo;
@@ -307,7 +306,7 @@ private:
     int m_stereoBins = 0;
     int m_stereoFrames = 0;
     int m_stereoChannels = 0;
-    std::vector<MultiEffectVisualizer*> m_supplied;  ///< Renderer des letzten Bilds
+    std::vector<MultiEffectVisualizer*> m_supplied;  ///< renderers of the last frame
 };
 
 }  // namespace lumi::composer

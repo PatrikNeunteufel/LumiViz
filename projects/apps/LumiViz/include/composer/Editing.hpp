@@ -1,14 +1,14 @@
 /**
- * @file Bearbeiten.hpp
- * @brief Composer: Clips einer Komposition verschieben, an den Kanten ziehen,
- *        loeschen (docs/ui/Composer_Konzept.md §6, Stufe C3a)
+ * @file Editing.hpp
+ * @brief Composer: move clips of a composition, drag them at the edges,
+ *        delete them (docs/ui/Composer_Konzept.md §6, stage C3a)
  *
- * Reine Operationen auf dem Modell — kein Widget, kein GL. Jede haelt die
- * Regel „Clips eines Kanals ueberlappen nicht" ein; was geschieht, wenn der
- * gezogene Clip auf einen Nachbarn trifft, bestimmt `Stoss` (Entscheid Patrik
- * S95): anhalten, den Nachbarn kuerzen oder die Nachbarn schieben.
+ * Pure operations on the model — no widget, no GL. Each one observes the
+ * rule "clips of a channel do not overlap"; what happens when the
+ * dragged clip meets a neighbor is determined by `Collision` (Patrik's decision,
+ * S95): hold, shorten the neighbor or push the neighbors.
  *
- * Rueckbau (Konzept §12): Teil von `include/composer` / `src/composer`.
+ * Removal (concept §12): part of `include/composer` / `src/composer`.
  */
 #pragma once
 
@@ -19,112 +19,112 @@
 namespace lumi::composer
 {
 
-/// Was geschieht, wenn der gezogene Clip auf einen Nachbarn im selben Kanal trifft.
+/// What happens when the dragged clip meets a neighbor in the same channel.
 enum class Collision : int
 {
-    Hold = 0,    ///< der gezogene Clip haelt am Nachbarn an (ohne Taste)
-    Shorten = 1,   ///< der gezogene Clip gewinnt, der Nachbar wird gekuerzt (Ctrl)
-    Move = 2,  ///< die Nachbarn ruecken mit, ihre Laenge bleibt (Ctrl+Shift)
+    Hold = 0,    ///< the dragged clip stops at the neighbor (without a key)
+    Shorten = 1,   ///< the dragged clip wins, the neighbor is shortened (Ctrl)
+    Move = 2,  ///< the neighbors move along, their length stays (Ctrl+Shift)
 };
 
-/// Kuerzer wird kein Clip gezogen; ein Nachbar, der beim Kuerzen darunter
-/// fiele, verschwindet.
+/// No clip is dragged shorter than this; a neighbor that would fall below it
+/// when shortened disappears.
 inline constexpr std::int64_t kMinClipMs = 100;
 
-/// Den Clip auf `neuerStartMs` verschieben; seine Laenge und Kurve bleiben.
-/// Liefert den Platz des Clips im Kanal danach (er kann sich aendern), -1 =
-/// es gibt den Clip nicht.
+/// Move the clip to `newStartMs`; its length and curve stay.
+/// Returns the slot of the clip in the channel afterwards (it can change), -1 =
+/// the clip does not exist.
 int moveClip(Composition& composition, int channel, int clip, std::int64_t newStartMs,
                    Collision impulse = Collision::Hold);
 
-/// Wie `verschiebeClip`, und der Clip wechselt dabei in den Kanal `nachKanal`
-/// — nur in einen seiner Art (Bild zu Bild, Ton zu Ton). Liefert seinen Platz
-/// im Zielkanal, -1 = Clip oder Zielkanal gibt es nicht oder er ist von der
-/// anderen Art — dann bleibt alles, wie es war.
+/// Like `moveClip`, and the clip changes into the channel `toChannel` in the process
+/// — only into one of its kind (image to image, audio to audio). Returns its slot
+/// in the target channel, -1 = clip or target channel does not exist or it is of the
+/// other kind — then everything stays as it was.
 int shiftClip(Composition& composition, int fromChannel, int clip, int toChannel,
                  std::int64_t newStartMs, Collision impulse = Collision::Hold);
 
-/// Die linke (`links` = true) oder rechte Kante des Clips auf `zeitMs` ziehen.
-/// Die Blenden bleiben an ihren Kanten, die Stuecke an ihrem Anteil; alle
-/// behalten ihre eingestellte Weite. Ton-Clip: die linke Kante aendert den
-/// Einsatz im Song (was bleibt, ist an derselben Stelle zu hoeren), und der
-/// Clip reicht nie ueber Anfang oder Schluss des Songs hinaus. Liefert den
-/// Platz des Clips danach, -1 = gibt es nicht.
+/// Drag the left (`left` = true) or right edge of the clip to `timeMs`.
+/// The fades stay at their edges, the segments at their share; all
+/// keep their set extent. Audio clip: the left edge changes the
+/// onset in the song (what remains is heard at the same position), and the
+/// clip never extends beyond the start or end of the song. Returns the
+/// slot of the clip afterwards, -1 = does not exist.
 int dragEdge(Composition& composition, int channel, int clip, bool left, std::int64_t timeMs,
                Collision impulse = Collision::Hold);
 
-/// Den Clip entfernen. false = es gibt ihn nicht.
+/// Remove the clip. false = it does not exist.
 bool deleteClip(Composition& composition, int channel, int clip);
 
-// --- Neues hinein (C3b) -------------------------------------------------------
+// --- Adding new things (C3b) -------------------------------------------------------
 
-/// Laenge eines hineingezogenen Clips, wenn nichts im Weg ist.
+/// Length of a clip dragged in, if nothing is in the way.
 inline constexpr std::int64_t kNewClipMs = 20000;
 
-/// Einen neuen Clip mit vollem Pegel in den Kanal legen. Mit `Stoss::Halten`
-/// passt er sich der Luecke an, in die er faellt: er reicht hoechstens bis zum
-/// naechsten Clip; faellt er auf einen Clip, landet er in der naechsten Luecke.
-/// Kuerzen und Schieben wie beim Verschieben. Liefert seinen Platz, -1 = den
-/// Kanal gibt es nicht (oder er ist kein Visual-Kanal).
+/// Put a new clip with full level into the channel. With `Collision::Hold`
+/// it adapts to the gap it falls into: it reaches at most to the
+/// next clip; if it falls onto a clip, it ends up in the next gap.
+/// Shortening and pushing as when moving. Returns its slot, -1 = the
+/// channel does not exist (or it is not a visual channel).
 int insertClip(Composition& composition, int channel, const QString& file, std::int64_t startMs,
                  std::int64_t durationMs = kNewClipMs, Collision impulse = Collision::Hold);
 
-/// Einen Song als Ton-Clip in einen Audio-Kanal legen (C5): so lang wie der
-/// Song (`songMs`; 0 = unbekannt, dann `kNeuerClipMs`), Einsatz am Anfang des
-/// Songs, voller Pegel. Am Nachbarn wie `fuegeClipEin`. Liefert seinen Platz,
-/// -1 = den Kanal gibt es nicht (oder er ist kein Audio-Kanal).
+/// Put a song into an audio channel as an audio clip (C5): as long as the
+/// song (`songMs`; 0 = unknown, then `kNewClipMs`), onset at the start of the
+/// song, full level. At the neighbor like `insertClip`. Returns its slot,
+/// -1 = the channel does not exist (or it is not an audio channel).
 int insertSong(Composition& composition, int channel, const QString& file, std::int64_t startMs,
                  std::int64_t songMs, Collision impulse = Collision::Hold);
 
-/// Die Kopie eines Clips in den Kanal legen (Kopieren / Einfuegen, S98): mit
-/// allem, was er traegt — Laenge, Pegelkurve, Mischart, Einsatz im Song —, sein
-/// **Anfang** bei `startMs`. Anders als ein neuer Clip passt er sich keiner
-/// Luecke an: mit `Stoss::Halten` landet er in der naechsten Luecke, in die er
-/// ganz passt. `art` ist die Art des Clips (Bild oder Ton); er geht nur in
-/// einen Kanal dieser Art. Liefert seinen Platz, -1 = den Kanal gibt es nicht
-/// oder er ist von der anderen Art.
+/// Put the copy of a clip into the channel (copy / paste, S98): with
+/// everything it carries — length, level curve, blend mode, onset in the song —, its
+/// **start** at `startMs`. Unlike a new clip it does not adapt to any
+/// gap: with `Collision::Hold` it ends up in the next gap into which it
+/// fits completely. `art` is the kind of the clip (image or audio); it only goes into
+/// a channel of this kind. Returns its slot, -1 = the channel does not exist
+/// or it is of the other kind.
 int insertCopy(Composition& composition, int channel, ChannelKind art, const Clip& templateValue,
                   std::int64_t startMs, Collision impulse = Collision::Hold);
 
-/// Einen leeren Kanal anhaengen; ohne Namen heisst ein Visual-Kanal „CH<n>",
-/// ein Audio-Kanal „A<n>", je mit der kleinsten freien Nummer. Liefert seinen
-/// Platz.
+/// Append an empty channel; without a name a visual channel is called "CH<n>",
+/// an audio channel "A<n>", each with the smallest free number. Returns its
+/// slot.
 int insertChannel(Composition& composition, const QString& name = {}, ChannelKind art = ChannelKind::Visual);
 
-/// Den Kanal samt seinen Clips entfernen. false = es gibt ihn nicht.
+/// Remove the channel together with its clips. false = it does not exist.
 bool deleteChannel(Composition& composition, int channel);
 
-/// Den Kanal `von` an den Platz `nach` legen; die Kanaele dazwischen ruecken
-/// um einen Platz (S100, Entscheid Patrik V1 a). Die Reihenfolge ist die
-/// Mischreihenfolge der Bild-Kanaele (unten zuerst) — das Verschieben eines
-/// Bild-Kanals aendert also das Bild. false = einen der Plaetze gibt es nicht,
-/// oder es ist derselbe.
+/// Move the channel `from` to the slot `to`; the channels in between move
+/// by one slot (S100, Patrik's decision V1 a). The order is the
+/// blending order of the image channels (bottom first) — so moving an
+/// image channel changes the image. false = one of the slots does not exist,
+/// or they are the same.
 bool moveChannel(Composition& composition, int from, int to);
-/// Wo der Kanal `kanal` nach `verschiebeKanal(von, nach)` liegt.
+/// Where the channel `channel` lies after `moveChannel(from, to)`.
 [[nodiscard]] int slotAfterMove(int channel, int from, int to);
 
-/// Die Kanaele nach ihrer Art ordnen (S100, Entscheid Patrik S1 a): erst alle
-/// Bild-Kanaele, dann alle Audio-Kanaele (`bildZuerst`) oder umgekehrt.
-/// Innerhalb jeder Art bleibt die Reihenfolge — der Stapel der Bild-Kanaele
-/// und damit das Bild aendern sich nicht. Liefert je altem Platz den neuen;
-/// leer = die Kanaele lagen schon so.
+/// Arrange the channels by kind (S100, Patrik's decision S1 a): first all
+/// image channels, then all audio channels (`visualFirst`), or the other way round.
+/// Within each kind the order stays — the stack of the image channels
+/// and thus the image do not change. Returns the new slot for each old one;
+/// empty = the channels were already in this order.
 std::vector<int> sortByKind(Composition& composition, bool visualFirst);
-/// Liegen die Kanaele schon so?
+/// Are the channels already in this order?
 [[nodiscard]] bool isSortedByKind(const Composition& composition, bool visualFirst);
 
-/// Eine neue, leere Komposition: ein Kanal „CH1", das Ende folgt den Clips.
+/// A new, empty composition: one channel "CH1", the end follows the clips.
 [[nodiscard]] Composition newComposition();
 
-/// Start und Ende eines Clips aendern. Blenden und Stuecke behalten ihre
-/// eingestellten Werte.
+/// Change start and end of a clip. Fades and segments keep their
+/// set values.
 void setLimits(VisualClip& clip, std::int64_t startMs, std::int64_t endMs);
 
-// --- Ein- und Ausblenden (C4) -------------------------------------------------
+// --- Fading in and out (C4) -------------------------------------------------
 
-/// Ein- und Ausblendung eines Clips: Laenge, Form und — bei Bézier — Anfasser.
+/// Fade-in and fade-out of a clip: length, shape and — for Bézier — handles.
 struct Fades
 {
-    std::int64_t fadeInMs = 0;  ///< 0 = keine Einblendung
+    std::int64_t fadeInMs = 0;  ///< 0 = no fade-in
     std::int64_t fadeOutMs = 0;
     CurveShape fadeInShape = CurveShape::Linear;
     CurveShape fadeOutShape = CurveShape::Linear;
@@ -132,83 +132,83 @@ struct Fades
     BezierHandles fadeOutBezier = kDefaultBezier;
 };
 
-/// Die Blenden des Clips lesen — die eingestellten Dauern, nicht die
-/// gestauchten. false = eine Blende traegt eine Form mit eigenen Punkten (aus
-/// dem Curve Editor oder einem Preset) — dann bietet die Zeitachse keine
-/// Griffe fuer Form und Anfasser an.
+/// Read the fades of the clip — the set durations, not the
+/// compressed ones. false = a fade carries a shape with points of its own (from
+/// the Curve Editor or a preset) — then the timeline offers no
+/// handles for shape and control points.
 [[nodiscard]] bool readFades(const VisualClip& clip, Fades& fades);
 
-/// Beide Blenden des Clips setzen, je mit einer einfachen Form. Die Dauern
-/// gelten wie eingestellt, auch wenn sie zusammen laenger sind als der Clip
-/// (gestaucht wird beim Rechnen). Stuecke und Grundpegel bleiben.
+/// Set both fades of the clip, each with a simple shape. The durations
+/// apply as set, even if together they are longer than the clip
+/// (compression happens when computing). Segments and base level stay.
 void setFades(VisualClip& clip, const Fades& fades);
 
-/// Den sichtbaren Stand festschreiben (Entscheid Patrik S96): jedes
-/// gestauchte Teil bekommt als eingestellten Wert, was es gerade einnimmt —
-/// Dauer bzw. Weite, ein Stueck auch seine Lage. Teile, die nicht gestaucht
-/// sind, bleiben. Gedacht fuer den Augenblick, bevor ein gestauchtes Teil von
-/// Hand geaendert wird: danach bewegt sich nur, was angefasst wird.
+/// Commit the visible state (Patrik's decision, S96): every
+/// compressed part gets as its set value what it currently occupies —
+/// duration or extent, a segment also its position. Parts that are not compressed
+/// stay. Intended for the moment before a compressed part is changed by
+/// hand: afterwards only what is touched moves.
 void bakeLength(VisualClip& clip);
 
-// --- Teile der Pegelkurve (C4 Teil 2) -----------------------------------------
+// --- Parts of the level curve (C4 part 2) -----------------------------------------
 
 enum class PartKind : int
 {
     None = 0,
-    In = 1,     ///< die Einblendung
-    Off = 2,     ///< die Ausblendung
-    Segment = 3,  ///< ein Stueck mitten im Clip
+    In = 1,     ///< the fade-in
+    Off = 2,     ///< the fade-out
+    Segment = 3,  ///< a segment in the middle of the clip
 };
 
-/// Ein Teil der Pegelkurve eines Clips — das, woran der Curve Editor haengt.
+/// A part of the level curve of a clip — what the Curve Editor is attached to.
 struct Part
 {
     PartKind art = PartKind::None;
-    int piece = -1;  ///< nur bei `Stueck`: sein Platz in `VisualClip::stuecke`
+    int piece = -1;  ///< only for `Segment`: its slot in `VisualClip::pieces`
 
     [[nodiscard]] bool operator==(const Part& o) const { return art == o.art && piece == o.piece; }
 };
 
-/// Gibt es das Teil am Clip — eine Blende mit Dauer bzw. das Stueck?
+/// Does the part exist on the clip — a fade with a duration, or the segment?
 [[nodiscard]] bool hasPart(const VisualClip& clip, Part part);
-/// Das Teil, das an der Stelle `zeitImClipMs` liegt (nach der jetzigen
-/// Verteilung); `Keins` = dort gilt nur der Grundpegel.
+/// The part that lies at the position `timeInClipMs` (according to the current
+/// distribution); `None` = only the base level applies there.
 [[nodiscard]] Part partAt(const VisualClip& clip, std::int64_t timeInClipMs);
-/// Wo das Teil gerade liegt; ein leerer Bereich, wenn es das Teil nicht gibt.
+/// Where the part currently lies; an empty range if the part does not exist.
 [[nodiscard]] Area rangeOf(const VisualClip& clip, Part part);
 
-/// Weite eines neuen Stuecks, wenn der Clip lang genug ist.
+/// Extent of a new segment if the clip is long enough.
 inline constexpr std::int64_t kNewSegmentMs = 2000;
 
-/// Ein Stueck (eine weiche Delle) mit der Mitte bei `mitteMs` in den Clip
-/// legen; seine Weite ist `kNeuesStueckMs`, hoechstens ein Viertel des Clips.
-/// Liefert seinen Platz in `stuecke`.
+/// Put a segment (a soft dip) with its center at `centerMs` into the
+/// clip; its extent is `kNewSegmentMs`, at most a quarter of the clip.
+/// Returns its slot in `pieces`.
 int insertSegment(VisualClip& clip, std::int64_t centerMs);
-/// Das Stueck entfernen. false = es gibt es nicht.
+/// Remove the segment. false = it does not exist.
 bool deleteSegment(VisualClip& clip, int piece);
 
-/// Schmaler wird kein Stueck gezogen.
+/// No segment is dragged narrower than this.
 inline constexpr std::int64_t kMinSegmentMs = 100;
 
-/// Der Platz, den ein Stueck einnehmen darf, ohne ein anderes Teil zu
-/// beruehren: vom Ende des Teils davor bis zum Anfang des Teils dahinter (nach
-/// der jetzigen Verteilung; ohne Nachbarn die Kanten des Clips).
+/// The room a segment may occupy without touching another
+/// part: from the end of the part before it to the start of the part behind it (according to
+/// the current distribution; without neighbors the edges of the clip).
 [[nodiscard]] Area clearanceOf(const VisualClip& clip, int piece);
 
-/// Das Stueck mit seiner Mitte auf `mitteMs` schieben (Griff auf der
-/// Zeitachse). Zuerst wird der sichtbare Stand festgeschrieben; dann haelt das
-/// Stueck an seinen Nachbarn an — wie ein Clip am Nachbarn —, es wird also nie
-/// durch das Schieben gestaucht. false = es gibt es nicht.
+/// Move the segment with its center to `centerMs` (handle on the
+/// timeline). First the visible state is committed; then the
+/// segment stops at its neighbors — like a clip at its neighbor —, so it is never
+/// compressed by moving. false = it does not exist.
 bool moveSegment(VisualClip& clip, int piece, std::int64_t centerMs);
 
-/// Die Weite des Stuecks setzen, seine Mitte bleibt. Zuerst wird der sichtbare
-/// Stand festgeschrieben; breiter als bis an die Nachbarn wird es nicht.
+/// Set the extent of the segment, its center stays. First the visible
+/// state is committed; it does not get wider than up to its neighbors.
 bool setSegmentExtent(VisualClip& clip, int piece, std::int64_t extentMs);
 
-/// Name der Kurvenform fuer die Oberflaeche (englisch, wie die App).
+/// Name of the curve shape for the interface (English, like the app).
 [[nodiscard]] const char* curveShapeName(CurveShape form);
 
-/// Sind zwei Kompositionen gleich (Kanaele, Clips, Kurven, Laenge, Raster)?
+/// Are two compositions equal (channels, clips, curves, length, grid)?
 [[nodiscard]] bool same(const Composition& a, const Composition& b);
 
 }  // namespace lumi::composer

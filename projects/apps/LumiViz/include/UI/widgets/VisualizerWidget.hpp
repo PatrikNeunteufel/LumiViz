@@ -152,23 +152,23 @@ public:
     [[nodiscard]] QMutex& renderMutex() { return m_renderMutex; }
 
     /**
-     * @brief Der Dienste-Behaelter dieses Fensters (Composer-Naht N7b,
-     *        docs/ui/Composer_Konzept.md §12.2) — reiner Lesezugriff auf das,
-     *        was der Konstruktor bekam: der Composer holt sich darueber Player
-     *        und Audio-Engine, auch wenn sein Panel nie offen war.
+     * @brief The service container of this window (Composer seam N7b,
+     *        docs/ui/Composer_Konzept.md §12.2) — pure read access to what
+     *        the constructor received: the Composer uses it to get the player
+     *        and the audio engine, even if its panel was never open.
      */
     [[nodiscard]] ServiceContainer& serviceContainer() { return services(); }
 
     /**
-     * @brief Composer-Naht R3 (docs/ui/Composer_Konzept.md §12.2): eine
-     *        Bildquelle an die Stelle des Visualizers setzen.
+     * @brief Composer seam R3 (docs/ui/Composer_Konzept.md §12.2): put an
+     *        image source in the place of the visualizer.
      *
-     * Solange eine Bildquelle gesetzt ist, liefert sie das Bild; visualizer()
-     * bleibt angelegt und fuer die Panels erreichbar, wird aber nicht
-     * gerechnet. nullptr nimmt sie wieder weg — der Visualizer laeuft weiter
-     * wie zuvor. Die vorige Bildquelle raeumt und loescht der Render-Thread.
+     * As long as an image source is set, it supplies the image; visualizer()
+     * stays created and reachable for the panels, but is not
+     * computed. nullptr takes it away again — the visualizer continues
+     * as before. The previous image source is cleaned up and deleted by the render thread.
      *
-     * @warning Zugriffe auf bildquelle() nur unter renderMutex().
+     * @warning Access to imageSource() only under renderMutex().
      */
     void setImageSource(std::unique_ptr<IVisualizer> source);
     [[nodiscard]] IVisualizer* imageSource() const { return m_imageSource.get(); }
@@ -223,10 +223,10 @@ public:
                            const float* waveInterleaved, int frames, int channels);
 
     /**
-     * @brief Naechstes gerendertes Bild aufnehmen; kommt als `frameCaptured`.
+     * @brief Capture the next rendered image; arrives as `frameCaptured`.
      *
-     * Asynchron mit Absicht: aufnehmen kann nur der Render-Thread (er haelt den
-     * GL-Kontext). Ohne laufenden Thread passiert nichts.
+     * Asynchronous on purpose: only the render thread can capture (it holds the
+     * GL context). Without a running thread nothing happens.
      */
     void requestScreenshot();
 
@@ -249,7 +249,7 @@ Q_SIGNALS:
      */
     void fpsMeasured(double fps);
 
-    /// Aufgenommenes Bild (Antwort auf requestScreenshot(), im GUI-Thread).
+    /// Captured image (answer to requestScreenshot(), in the GUI thread).
     void frameCaptured(const QImage& image);
 
 protected:
@@ -276,9 +276,9 @@ protected:
      */
     void keyPressEvent(QKeyEvent* event) override;
 
-    /// Audiodatei oder Playlist-Eintrag auf das Bild fallen lassen = abspielen
-    /// bzw. zu diesem Eintrag springen (S84). Das eingebettete GL-Fenster nimmt
-    /// selbst nichts an; Qt reicht den Drop vom Container hierher weiter.
+    /// Drop an audio file or playlist entry onto the image = play it or
+    /// jump to this entry (S84). The embedded GL window itself accepts
+    /// nothing; Qt passes the drop on from the container to here.
     void dragEnterEvent(QDragEnterEvent* event) override;
     void dragMoveEvent(QDragMoveEvent* event) override;
     void dropEvent(QDropEvent* event) override;
@@ -297,7 +297,7 @@ private:
     // Private Members
     // =========================================================================
 
-    // Render infrastructure (Entwurf §1)
+    // Render infrastructure (design §1)
     VisualizerGLWindow* m_glWindow = nullptr;  ///< owned by the container widget
     std::unique_ptr<QOpenGLContext> m_context;
     std::unique_ptr<VisualizerRenderThread> m_thread;
@@ -307,7 +307,7 @@ private:
     std::unique_ptr<IVisualizer> m_visualizer;
     QString m_currentVisualizerId;
 
-    /// Composer-Naht R3: Bildquelle (hier im Besitz; GL-Lebenszyklus auf dem
-    /// Render-Thread). Leer = der Visualizer liefert das Bild.
+    /// Composer seam R3: image source (owned here; GL lifecycle on the
+    /// render thread). Empty = the visualizer supplies the image.
     std::unique_ptr<IVisualizer> m_imageSource;
 };

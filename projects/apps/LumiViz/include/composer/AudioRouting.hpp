@@ -1,42 +1,41 @@
 /**
- * @file Tonfuehrung.hpp
- * @brief Composer: die Audio-Kanaele im Mixer (docs/ui/Composer_Konzept.md
- *        §4 und §8, Stufe C5b)
+ * @file AudioRouting.hpp
+ * @brief Composer: the audio channels in the mixer (docs/ui/Composer_Konzept.md
+ *        §4 and §8, stage C5b)
  *
- * Die Songs aller eingeschalteten Audio-Kanaele laufen als Quellen in EINEM
- * Mixer der Audio-Engine und ueberlagern sich, jeder mit seiner Pegelkurve
- * (Entscheide Patrik S97):
+ * The songs of all enabled audio channels run as sources in ONE mixer of the
+ * audio engine and overlay each other, each with its level curve (decisions
+ * Patrik S97):
  *
- * - **Die Uhr fuehrt — immer.** Je Takt nennt die Sitzung die Stelle der Uhr;
- *   die Fuehrung haelt die Quellen daran: an die Stelle gesetzt wird eine
- *   Quelle beim Einstieg in ihren Clip, nach einem Sprung der Uhr und wenn sie
- *   der Uhr davongelaufen ist. Haelt die Uhr, haelt der Mixer.
- * - **Der Pegel** eines Clips ist die Lautstaerke seiner Quelle im Mix, je Takt.
- *   Lautstaerke und Mute des Players gelten fuer den ganzen Mixer.
- * - **Der laufende Song** ist der Clip mit dem hoechsten Wert der Pegelkurve
- *   an der Stelle; bei Gleichstand bleibt der bisherige, sonst gilt der
- *   oberste Kanal. Die Fuehrung nennt ihn im Ergebnis des Takts — wer taktet,
- *   meldet ihn weiter (Karaoke, Tags, Tag View …).
+ * - **The clock leads — always.** Per timer tick the session states the position
+ *   of the clock; the routing keeps the sources to it: a source is positioned
+ *   when its clip is entered, after a jump of the clock and when it has run away
+ *   from the clock. If the clock holds, the mixer holds.
+ * - **The level** of a clip is the volume of its source in the mix, per timer
+ *   tick. Volume and mute of the player apply to the whole mixer.
+ * - **The running song** is the clip with the highest value of the level curve at
+ *   the position; on a tie the previous one stays, otherwise the top channel
+ *   applies. The routing names it in the result of the timer tick — whoever
+ *   drives the ticks reports it onward (Karaoke, tags, Tag View …).
  *
- * **Loops** (`.lvloop`, S109, docs/audio/Loop_Konzept.md §4e): ein Loop liegt
- * als Clip im Audio-Kanal wie ein Song. Seine Quelle ist keine Datei, sondern
- * ein eigener Klangerzeuger im Mixer; er wiederholt sich, bis der Clip endet.
- * An der Uhr bleibt er nach derselben Regel wie ein Song (Entscheid Patrik
- * S109, T1 a) — verglichen und gesetzt wird die Stelle des Klangerzeugers
- * selbst. Hat das Loop-Panel dieselbe Datei offen, spielt der Clip dessen
- * Fassung, auch die ungespeicherte, und folgt jeder Aenderung (L7 a). Ein
- * Loop zaehlt als laufender Song wie jeder andere (Entscheid Patrik S109):
- * Titel und die uebrigen Tags stehen in der `.lvloop` (`LoopTags`), seine
- * Laenge ist ein Durchlauf.
+ * **Loops** (`.lvloop`, S109, docs/audio/Loop_Konzept.md §4e): a loop lies as a
+ * clip in the audio channel like a song. Its source is not a file but a sound
+ * generator of its own in the mixer; it repeats until the clip ends. It stays on
+ * the clock by the same rule as a song (decision Patrik S109, T1 a) — what is
+ * compared and set is the position of the sound generator itself. If the loop
+ * panel has the same file open, the clip plays that version, even the unsaved
+ * one, and follows every change (L7 a). A loop counts as a running song like any
+ * other (decision Patrik S109): title and the other tags are in the `.lvloop`
+ * (`LoopTags`), its length is one pass.
  *
- * Solange die Fuehrung den Ton hat, schweigt der Player und die Playlist
- * ruht: sie wird am Player ausgehaengt (`setPlaylist(nullptr)`) und beim
- * Freigeben wieder eingehaengt.
+ * While the routing has the audio, the player is silent and the playlist rests:
+ * it is detached from the player (`setPlaylist(nullptr)`) and attached again on
+ * release.
  *
- * Kein Qt-Objekt, kein Thread, keine Uhr, kein Ereignis-Bus. Laeuft gegen
- * `IAudioEngine` und `IAudioPlayer` — im Test gegen beide aus Pappe.
+ * No Qt object, no thread, no clock, no event bus. Runs against `IAudioEngine`
+ * and `IAudioPlayer` — in the test against fakes of both.
  *
- * Rueckbau (Konzept §12): Teil von `include/composer` / `src/composer`.
+ * Removal (concept §12): part of `include/composer` / `src/composer`.
  */
 #pragma once
 
@@ -60,21 +59,20 @@ namespace lumi::composer
 class AudioRouting
 {
 public:
-    /// So weit darf eine Quelle von ihrem Grundabstand zur Uhr abweichen, bevor
-    /// sie nachgesetzt wird. Der Grundabstand ist die Latenz der Ausgabe: er
-    /// wird nach jedem Setzen einmal gemessen (nach der Schonfrist) und gilt
-    /// dann als „richtig". Von mir gesetzt (S98), nicht entschieden: jedes
-    /// Nachsetzen ist zu hoeren.
+    /// How far a source may deviate from its base distance to the clock before it is
+    /// repositioned. The base distance is the latency of the output: it is measured
+    /// once after each positioning (after the grace period) and then counts as
+    /// "correct". My own choice (S98), not decided: every repositioning is audible.
     static constexpr std::int64_t kToleranceMs = 80;
-    /// Nach einem Setzen wird die Quelle so lange nicht geprueft; danach wird
-    /// zuerst ihr Grundabstand gemessen.
+    /// After a positioning the source is not checked for this long; after that its
+    /// base distance is measured first.
     static constexpr std::int64_t kGracePeriodMs = 500;
-    /// Ein Schritt der Uhr zwischen zwei Takten, der groesser ist, gilt als Sprung.
+    /// A step of the clock between two timer ticks that is larger counts as a jump.
     static constexpr std::int64_t kJumpMs = 1500;
-    /// So lange vor seinem Anfang wird ein Song geoeffnet (angehalten), damit
-    /// das Oeffnen der Datei den Einsatz nicht verzoegert. Von mir gesetzt (S98).
+    /// A song is opened (stopped) this long before its start, so that opening the
+    /// file does not delay the onset. My own choice (S98).
     static constexpr std::int64_t kPreRollMs = 2000;
-    /// „Previous" innerhalb der ersten Sekunden eines Songs geht zum Song davor.
+    /// "Previous" within the first seconds of a song goes to the song before it.
     static constexpr std::int64_t kBackMs = 3000;
 
     AudioRouting() = default;
@@ -82,66 +80,65 @@ public:
     AudioRouting(const AudioRouting&) = delete;
     AudioRouting& operator=(const AudioRouting&) = delete;
 
-    /// Den Ton uebernehmen: ein Mixer entsteht, der Player wird angehalten,
-    /// die Playlist ruht. false = die Engine hat keinen Mixer — dann bleibt
-    /// alles, wie es war. Ein zweiter Aufruf bei laufender Fuehrung tut nichts.
+    /// Take over the audio: a mixer is created, the player is stopped, the playlist
+    /// rests. false = the engine has no mixer — then everything stays as it was. A
+    /// second call while the routing is running does nothing.
     bool apply(IAudioEngine& engine, IAudioPlayer& player);
-    /// Den Ton freigeben: Quellen und Mixer gehen, die Playlist haengt wieder.
-    /// Mit `playerWeiter` spielt der Player weiter, wenn er beim Uebernehmen
-    /// spielte; sonst bleibt er angehalten.
+    /// Release the audio: sources and mixer go, the playlist is attached again. With
+    /// `playerResumes` the player continues if it was playing when the audio was
+    /// taken over; otherwise it stays stopped.
     void releaseHold(bool playerResumes = false);
     [[nodiscard]] bool isLeading() const { return m_engine != nullptr; }
-    /// Der Mixer — Spektrum und Wellenform der Summe (Naht N13). INVALID_STREAM = keiner.
+    /// The mixer — spectrum and waveform of the sum (seam N13). INVALID_STREAM = none.
     [[nodiscard]] AudioStreamHandle mixer() const { return m_mixer; }
 
     struct Result
     {
-        bool hasSong = false;          ///< an der Stelle laeuft ein Song
-        bool songChanged = false;   ///< ein anderer als im letzten Takt — `song` ist neu
-        TrackInfo song;                ///< der laufende Song (nur bei `songGewechselt` gefuellt)
-        std::int64_t songPositionMs = 0; ///< die Stelle im laufenden Song
-        int songDurationMs = 0;           ///< seine Laenge
-        bool songRunning = false;       ///< die Uhr laeuft und der Song ist nicht zu Ende
-        /// An der Stelle ist kein Song zu hoeren, aber ein ausgeschalteter
-        /// Ton-Clip liegt dort (S130, Entscheid Patrik C1 c) — das Player-Panel
-        /// nennt ihn mit „(off)". Er ist kein laufender Song: `hatSong` bleibt false.
+        bool hasSong = false;          ///< a song is running at the position
+        bool songChanged = false;   ///< a different one than on the last timer tick — `song` is new
+        TrackInfo song;                ///< the running song (filled only with `songChanged`)
+        std::int64_t songPositionMs = 0; ///< the position in the running song
+        int songDurationMs = 0;           ///< its length
+        bool songRunning = false;       ///< the clock is running and the song is not over
+        /// No song is heard at the position, but a disabled audio clip lies there
+        /// (S130, decision Patrik C1 c) — the Player panel names it with "(off)". It is
+        /// not a running song: `hasSong` stays false.
         bool hasDisabled = false;
-        bool disabledChanged = false;    ///< ein anderer (oder neu) seit dem letzten Takt — `aus` ist neu
-        TrackInfo out;                 ///< der ausgeschaltete Clip (nur bei `ausGewechselt` gefuellt)
-        std::int64_t disabledPositionMs = 0;  ///< die Stelle in ihm
-        int disabledDurationMs = 0;            ///< seine Laenge
-        /// Der Player spielte doch (jemand hat ihn gestartet) und wurde in
-        /// diesem Takt angehalten — seine Meldungen haben die des laufenden
-        /// Songs ueberschrieben, wer taktet, meldet ihn noch einmal.
+        bool disabledChanged = false;    ///< a different one (or new) since the last timer tick — `out` is new
+        TrackInfo out;                 ///< the disabled clip (filled only with `disabledChanged`)
+        std::int64_t disabledPositionMs = 0;  ///< the position in it
+        int disabledDurationMs = 0;            ///< its length
+        /// The player was playing after all (somebody started it) and was stopped on
+        /// this timer tick — its notifications have overwritten those of the running
+        /// song, whoever drives the ticks reports it once more.
         bool playerHalted = false;
     };
-    /// Ein Takt: `stelleMs` ist die Stelle der Uhr, `laeuft`, ob sie laeuft.
+    /// One timer tick: `positionMs` is the position of the clock, `running` whether it is running.
     ///
-    /// `schleife` (Ueberlappung in der Schleife, S99): im Fenster spielen die
-    /// Songs der vorderen und der hinteren Stelle zugleich. Ein Song, der in
-    /// beiden liegt, bekommt eine zweite Quelle (`Komposition::songsDoppelt`)
-    /// — sonst spielt er sein Ende aus und springt danach. Vor dem Umschlag
-    /// werden die ersten Songs der naechsten Runde geoeffnet. Der Umschlag
-    /// selbst ist kein Sprung: eine Quelle, deren Song weiterlaeuft, wird
-    /// nicht neu gesetzt.
+    /// `loop` (overlap in the loop, S99): in the window the songs of the front and
+    /// the rear position play at the same time. A song that lies in both gets a
+    /// second source (`Composition::songsOverlap`) — otherwise it plays out its end
+    /// and jumps afterwards. Before the wrap-around the first songs of the next
+    /// round are opened. The wrap-around itself is not a jump: a source whose song
+    /// continues is not repositioned.
     Result bar(const Composition& composition, std::int64_t positionMs, bool running,
                   LoopPlacement loop = {});
 
-    /// Die Stelle der Komposition, an der im zuletzt gemeldeten laufenden Song
-    /// der `anteil` (0…1) seiner Laenge zu hoeren ist — fuer den Klick in den
-    /// Balken des Player-Panels. Bleibt im Clip des Songs (geklemmt). -1 = es
-    /// gab noch keinen laufenden Song, oder sein Clip ist nicht mehr da.
+    /// The position of the composition at which the `share` (0…1) of the length of
+    /// the most recently reported running song is heard — for the click into the
+    /// bar of the Player panel. Stays within the clip of the song (clamped). -1 =
+    /// there has been no running song yet, or its clip is no longer there.
     [[nodiscard]] std::int64_t positionInRunning(const Composition& composition, double share) const;
-    /// Dasselbe im ausgeschalteten Clip, den der letzte Takt gemeldet hat
-    /// (`Ergebnis::hatAus`, S130). -1 = der letzte Takt meldete keinen.
+    /// The same in the disabled clip the last timer tick reported
+    /// (`Result::hasDisabled`, S130). -1 = the last timer tick reported none.
     [[nodiscard]] std::int64_t positionInDisabled(const Composition& composition, double share) const;
 
-    /// Wie oft eine Quelle nachgesetzt wurde, weil sie der Uhr davonlief —
-    /// seit dem Uebernehmen.
+    /// How often a source was repositioned because it ran away from the clock —
+    /// since the audio was taken over.
     [[nodiscard]] int repositionCount() const { return m_repositionCount; }
-    /// Was die Loop-Clips im Hintergrund rechnen (Stufe 29e, TV7 a): fertige und alle
-    /// Klaenge ihrer Auftraege; `luecken` = mindestens einer spielt ohne die fehlenden
-    /// Noten (D), sonst klingt das bisherige Programm (C). 0 und 0 = nichts zu rechnen.
+    /// What the loop clips are computing in the background (stage 29e, TV7 a): finished ones
+    /// and all sounds of their jobs; `gaps` = at least one plays without the missing notes
+    /// (D), otherwise the previous program sounds (C). 0 and 0 = nothing to compute.
     struct Preparation
     {
         int doneCount = 0;
@@ -149,33 +146,33 @@ public:
         bool gaps = false;
     };
     [[nodiscard]] Preparation preparation() const;
-    /// Warten, bis die Auftraege der Loop-Clips fertig sind, und umschalten — blockiert.
-    /// Fuer Tests.
+    /// Wait until the jobs of the loop clips are done, and switch over — blocks.
+    /// For tests.
     void waitForTones();
-    /// Wie viele Quellen der Mixer gerade hat (auch die im Vorlauf).
+    /// How many sources the mixer currently has (including those in the pre-roll).
     [[nodiscard]] int sources() const;
-    /// Wie viele davon Loops sind.
+    /// How many of them are loops.
     [[nodiscard]] int loops() const;
-    /// Die Stelle in einem Durchlauf des Loops `datei` (ms), wie sie im
-    /// letzten Takt zu hoeren war — fuer die Marke im Panel Loop und in den
-    /// Editoren (S127, Entscheide Patrik W1 a, W2 a). Spielen mehrere Clips
-    /// dieses Loops zugleich, die des lautesten (Pegelkurve, ohne Gain); -1 =
-    /// kein Clip dieses Loops liegt an der Stelle.
+    /// The position in one pass of the loop `file` (ms) as it was heard on the last
+    /// timer tick — for the marker in the Loop panel and in the editors (S127,
+    /// decisions Patrik W1 a, W2 a). If several clips of this loop play at the same
+    /// time, that of the loudest (level curve, without gain); -1 = no clip of this
+    /// loop lies at the position.
     [[nodiscard]] double loopPositionMs(const QString& file) const;
-    /// Alle Stellen, an denen der letzte Takt den Loop `datei` spielte (S130,
-    /// Entscheid Patrik W8 a): zuerst die des lautesten Clips (wie
-    /// `loopStelleMs`), dann die leiseren nach ihrem Pegel. Leer = keiner.
+    /// All positions at which the last timer tick played the loop `file` (S130,
+    /// decision Patrik W8 a): first that of the loudest clip (like
+    /// `loopPositionMs`), then the softer ones by their level. Empty = none.
     [[nodiscard]] std::vector<double> loopPositionsMs(const QString& file) const;
 
-    /// Der Anfang des naechsten (`vor`) bzw. vorigen Songs der Komposition,
-    /// von `stelleMs` aus — fuer Next / Previous. Zurueck: mitten in einem
-    /// Song zuerst an dessen Anfang, in seinen ersten Sekunden zum Song davor.
-    /// -1 = es gibt keinen.
+    /// The start of the next (`before`) or previous song of the composition, from
+    /// `positionMs` — for Next / Previous. Backward: in the middle of a song first
+    /// to its start, in its first seconds to the song before it. -1 = there is
+    /// none.
     [[nodiscard]] static std::int64_t songStart(const Composition& composition, std::int64_t positionMs,
                                                  bool before);
 
 private:
-    /// Woran ein Ton-Clip wiedererkannt wird; leer = keiner.
+    /// How an audio clip is recognized again; empty = none.
     struct Key
     {
         QString file;
@@ -186,51 +183,52 @@ private:
             return file == o.file && startMs == o.startMs && onsetMs == o.onsetMs;
         }
     };
-    /// Was ein Loop-Clip ausser dem Handle braucht: sein Klangerzeuger, sein
-    /// Loop und dessen Klaenge (in der .cpp).
+    /// What a loop clip needs besides the handle: its sound generator, its loop and
+    /// the sounds of that loop (in the .cpp).
     struct LoopSource;
-    /// Ein Ton-Clip im Mixer.
+    /// An audio clip in the mixer.
     struct Source
     {
         Key key;
-        AudioStreamHandle handle = INVALID_STREAM;  ///< INVALID_STREAM = liess sich nicht oeffnen
-        std::shared_ptr<LoopSource> loop;           ///< nur bei einem Loop-Clip
+        AudioStreamHandle handle = INVALID_STREAM;  ///< INVALID_STREAM = could not be opened
+        std::shared_ptr<LoopSource> loop;           ///< only for a loop clip
         int durationMs = 0;
-        bool imClip = false;             ///< die Uhr stand im letzten Takt in seinem Clip
-        float level = -1.0f;             ///< zuletzt gesetzt
-        /// Die Stelle im Song, an der die Quelle im letzten Takt sein sollte —
-        /// daran wird sie im naechsten wiedererkannt (zwei Quellen desselben
-        /// Songs im Fenster der Schleife) und ein Sprung bemerkt.
+        bool imClip = false;             ///< the clock was within its clip on the last timer tick
+        float level = -1.0f;             ///< last set
+        /// The position in the song at which the source should have been on the last
+        /// timer tick — by it the source is recognized on the next one (two sources of
+        /// the same song in the window of the loop) and a jump is noticed.
         std::int64_t targetMs = 0;
-        std::int64_t setAtMs = 0;   ///< Stelle ihrer Stimme auf der Zeitachse beim letzten Setzen
-        bool hasBaseOffset = false;           ///< der Grundabstand ist seit dem letzten Setzen gemessen
-        std::int64_t baseOffsetMs = 0;        ///< Stelle der Quelle minus Uhr, wie sie die Ausgabe-Latenz ergibt
-        bool taken = false;           ///< in diesem Takt einer Stimme zugeordnet
+        std::int64_t setAtMs = 0;   ///< position of its voice on the timeline at the last positioning
+        bool hasBaseOffset = false;           ///< the base distance has been measured since the last positioning
+        std::int64_t baseOffsetMs = 0;        ///< position of the source minus clock, as resulting from the output latency
+        bool taken = false;           ///< assigned to a voice on this timer tick
     };
 
     IAudioEngine* m_engine = nullptr;
     IAudioPlayer* m_player = nullptr;
-    IPlaylist* m_playlist = nullptr;  ///< die ausgehaengte Playlist
-    bool m_playerWasPlaying = false;     ///< er spielte, als die Fuehrung ihn anhielt
+    IPlaylist* m_playlist = nullptr;  ///< the detached playlist
+    bool m_playerWasPlaying = false;     ///< it was playing when the routing stopped it
     AudioStreamHandle m_mixer = INVALID_STREAM;
     std::vector<Source> m_sources;
-    /// Loops, deren Quelle eben aus dem Mixer genommen wurde: ihr Klangerzeuger
-    /// lebt noch ein paar Takte — ein Rueckruf des Ton-Threads, der beim
-    /// Entfernen schon lief, soll ihn nicht ohne Boden finden.
+    /// Loops whose source has just been removed from the mixer: their sound
+    /// generator lives on for a few timer ticks — a callback of the audio thread
+    /// that was already running during the removal should not have the ground pulled
+    /// from under it.
     struct Replaced
     {
         std::shared_ptr<LoopSource> loop;
         int bars = 0;
     };
     std::vector<Replaced> m_replaced;
-    /// Auftraege der Loops, die abgebrochen sind und auslaufen (Stufe 29e); sie
-    /// enden spaetestens mit der Fuehrung — vor der Engine (Bootstrap_Integration §6.7).
+    /// Jobs of the loops that are cancelled and running out (stage 29e); they end with
+    /// the routing at the latest — before the engine (Bootstrap_Integration §6.7).
     std::vector<std::unique_ptr<lumi::loop::ToneJob>> m_discarded;
-    /// Den Auftrag eines Loops abbrechen und auslaufen lassen.
+    /// Cancel the job of a loop and let it run out.
     void discardJob(LoopSource& loop);
-    float m_loudness = -1.0f;             ///< zuletzt am Mixer gesetzt
-    int m_limiter = -1;               ///< Limiter zuletzt am Mixer: 1 an, 0 aus, −1 noch nicht gesetzt
-    /// Je Loop-Datei des letzten Takts: Stelle im Durchlauf und Pegel ihres lautesten Clips.
+    float m_loudness = -1.0f;             ///< last set on the mixer
+    int m_limiter = -1;               ///< limiter last set on the mixer: 1 on, 0 off, −1 not set yet
+    /// Per loop file of the last timer tick: position in the pass and level of its loudest clip.
     struct LoopPosition
     {
         QString file;
@@ -239,12 +237,12 @@ private:
     };
     std::vector<LoopPosition> m_loopPositions;
 
-    Key m_running;             ///< der laufende Song des letzten Takts
-    int m_runningDurationMs = 0;         ///< seine Laenge
-    Key m_off;                 ///< der ausgeschaltete Clip des letzten Takts (S130); leer = keiner
-    int m_disabledDurationMs = 0;             ///< seine Laenge
-    bool m_disabledIsLoop = false;           ///< er ist ein Loop: die Stelle laeuft im Durchlauf um
-    bool m_ranLast = false;       ///< die Uhr lief im letzten Takt
+    Key m_running;             ///< the running song of the last timer tick
+    int m_runningDurationMs = 0;         ///< its length
+    Key m_off;                 ///< the disabled clip of the last timer tick (S130); empty = none
+    int m_disabledDurationMs = 0;             ///< its length
+    bool m_disabledIsLoop = false;           ///< it is a loop: the position wraps around within the pass
+    bool m_ranLast = false;       ///< the clock was running on the last timer tick
     int m_repositionCount = 0;
 };
 

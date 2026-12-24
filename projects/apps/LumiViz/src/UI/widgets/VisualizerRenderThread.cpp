@@ -5,7 +5,7 @@
  *
  * @author Patrik Neunteufel
  * @date   July 2026
- * @version 1.0.0 - Render-Thread-Entkopplung (Render_Thread_Entwurf.md)
+ * @version 1.0.0 - Render thread decoupling (Render_Thread_Entwurf.md)
  ****************************************************************************************
  */
 
@@ -92,7 +92,7 @@ bool VisualizerGLWindow::event(QEvent* event)
             m_thread != nullptr)
         {
             // Undock/reparent/destroy: the render thread MUST release the
-            // surface before Qt destroys it (Entwurf §4). GL resources
+            // surface before Qt destroys it (design §4). GL resources
             // survive — the context is ours and keeps living.
             BasicLogger::logDebug("VisualizerGLWindow: SurfaceAboutToBeDestroyed"
                                   " -> releasing surface");
@@ -203,14 +203,14 @@ void VisualizerRenderThread::setVisualizer(IVisualizer* next,
     m_cond.wakeAll();
 }
 
-// Composer-Naht R3
+// Composer seam R3
 void VisualizerRenderThread::setImageSource(IVisualizer* source,
                                            std::unique_ptr<IVisualizer> retire)
 {
     QMutexLocker lock(&m_mutex);
 
-    // Anders als beim Visualizer-Tausch kann eine wartende alte Bildquelle
-    // schon GL-Objekte halten — keine wird still verworfen, alle warten.
+    // Unlike when swapping the visualizer, a waiting old image source may
+    // already hold GL objects — none is silently discarded, all of them wait.
     if (retire != nullptr)
     {
         m_pendingSourceRetire.push_back(std::move(retire));
@@ -234,7 +234,7 @@ void VisualizerRenderThread::requestCapture()
 {
     m_captureRequested.storeRelease(1);
     QMutexLocker lock(&m_mutex);
-    m_cond.wakeAll();  // im VSync-Leerlauf sonst erst beim naechsten Frame
+    m_cond.wakeAll();  // in VSync idle otherwise only at the next frame
 }
 
 // -----------------------------------------------------------------------------
@@ -328,7 +328,7 @@ void VisualizerRenderThread::run()
         IVisualizer* adopt = nullptr;
         std::unique_ptr<IVisualizer> retire;
         bool pacingDirty = false;
-        // Composer-Naht R3
+        // Composer seam R3
         bool doSource = false;
         IVisualizer* newSource = nullptr;
         std::vector<std::unique_ptr<IVisualizer>> sourceRetire;
@@ -370,7 +370,7 @@ void VisualizerRenderThread::run()
             m_hasAdopt = false;
             retire = std::move(m_pendingRetire);
 
-            // Composer-Naht R3
+            // Composer seam R3
             doSource = m_hasSource;
             newSource = m_pendingSource;
             m_hasSource = false;
@@ -386,8 +386,8 @@ void VisualizerRenderThread::run()
         // ---------------------------------------------------------------------
         // Frame
         // ---------------------------------------------------------------------
-        // Diagnose (S84, Befund „Freeze beim Vollbild-Wechsel"): Schritte, die
-        // laenger als kLangMs dauern, landen im Log — sonst nichts.
+        // Diagnostics (S84, finding "freeze when changing to full screen"): steps that
+        // take longer than kLongMs end up in the log — otherwise nothing.
         constexpr qint64 kLongMs = 50;
         QElapsedTimer step;
         step.start();
@@ -410,7 +410,7 @@ void VisualizerRenderThread::run()
             {
                 m_pacingDirty = true;
             }
-            // Composer-Naht R3: auch das Bildquellen-Kommando zuruecklegen
+            // Composer seam R3: also put back the image source command
             if (doSource && !m_hasSource)
             {
                 m_pendingSource = newSource;
@@ -485,8 +485,8 @@ void VisualizerRenderThread::run()
                                  std::to_string(step.elapsed()) + " ms");
         }
 
-        // Composer-Naht R3: alte Bildquellen aufraeumen und loeschen, die neue
-        // anlegen, Groesse nachfuehren — alles auf DIESEM Thread.
+        // Composer seam R3: clean up and delete old image sources, create the new
+        // one, update the size — all on THIS thread.
         if (!sourceRetire.empty() || doSource)
         {
             QMutexLocker render(&m_renderMutex);
@@ -530,8 +530,8 @@ void VisualizerRenderThread::run()
             // Audio snapshot + render under the render mutex (UI accessors
             // hold the same mutex for setParam/getParam/gradients/taps)
             QMutexLocker render(&m_renderMutex);
-            // Composer-Naht R3: ist der Platz besetzt, bekommt die Bildquelle
-            // dieselben Audiodaten und rechnet das Bild. Leer = wie immer.
+            // Composer seam R3: if the slot is occupied, the image source gets
+            // the same audio data and computes the image. Empty = as always.
             IVisualizer* const source =
                 (m_source != nullptr && m_source->isInitialized()) ? m_source : nullptr;
             {
@@ -605,11 +605,11 @@ void VisualizerRenderThread::run()
             }
         }
 
-        // Screenshot VOR dem Swap: der Standard-Framebuffer traegt hier genau
-        // das eben gerenderte Bild. Rezeptur wie im AvsStandalone (S44/S45):
-        // PHYSISCHE Pixel (sonst liest man bei DPI-Skalierung nur den linken
-        // unteren Ausschnitt), Zeile 0 kommt von UNTEN, und Alpha ist kein
-        // Bildinhalt — Alpha-0-Pixel erscheinen im Betrachter sonst weiss.
+        // Screenshot BEFORE the swap: here the default framebuffer carries exactly
+        // the image just rendered. Recipe as in AvsStandalone (S44/S45):
+        // PHYSICAL pixels (otherwise only the lower left part is read with DPI
+        // scaling), row 0 comes from the BOTTOM, and alpha is not
+        // image content — alpha 0 pixels otherwise appear white in the viewer.
         if (m_captureRequested.fetchAndStoreOrdered(0) != 0)
         {
             const qreal dpr = m_window.devicePixelRatio();
@@ -625,14 +625,14 @@ void VisualizerRenderThread::run()
                     QImage(rgba.data(), w, h, w * 4, QImage::Format_RGBA8888)
                         .flipped(Qt::Vertical)
                         .convertToFormat(QImage::Format_RGB888);
-                // copy() loest das Bild vom lokalen Puffer — es reist per
-                // queued signal in den GUI-Thread.
+                // copy() detaches the image from the local buffer — it travels to the
+                // GUI thread via a queued signal.
                 Q_EMIT frameCaptured(shot.copy());
             }
         }
 
         // swapBuffers OUTSIDE the render mutex: the VSync wait must never
-        // block UI accessors (Entwurf §2.1)
+        // block UI accessors (design §2.1)
         step.restart();
         m_context.swapBuffers(&m_window);
         if (step.elapsed() > kLongMs)
@@ -692,8 +692,8 @@ void VisualizerRenderThread::run()
         m_pendingRetire.reset();
     }
 
-    // Composer-Naht R3: wartende alte Bildquellen loeschen, die laufende nur
-    // aufraeumen (sie gehoert der Fassade).
+    // Composer seam R3: delete waiting old image sources, only clean up the
+    // running one (it belongs to the facade).
     for (auto& old : m_pendingSourceRetire)
     {
         if (m_source == old.get())

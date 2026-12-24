@@ -8,12 +8,12 @@
  * @version 2.1.0
  *
  * @details
- * Diese Datei definiert die **LumiViz-spezifischen Panels**.
- * Sie wird automatisch von PanelRegistry::instance() beim ersten Zugriff aufgerufen.
+ * This file defines the **LumiViz-specific panels**.
+ * It is called automatically by PanelRegistry::instance() on first access.
  *
- * ## Panel-Liste
+ * ## Panel list
  *
- * | ID | Titel | Default Visible | Beschreibung |
+ * | ID | Title | Default Visible | Description |
  * |----|-------|-----------------|--------------|
  * | player | Player | true | Audio Player Controls |
  * | playlist | Playlist | true | Playlist Management |
@@ -21,22 +21,22 @@
  * | settings | Settings | false | Audio & Performance Settings |
  * | visual_select | Visualizers | true | Visualizer Selection |
  *
- * ## Trennung Framework vs. App
+ * ## Separation of framework and app
  *
- * - **PanelRegistry.hpp/cpp** = Wiederverwendbares Framework
- * - **PanelAutoReg.cpp** = LumiViz-spezifische Panels (diese Datei)
+ * - **PanelRegistry.hpp/cpp** = reusable framework
+ * - **PanelAutoReg.cpp** = LumiViz-specific panels (this file)
  *
- * ## Linker-Garantie
+ * ## Linker guarantee
  *
- * PanelRegistry.cpp deklariert `extern void initPanelDefaults(PanelRegistry&)`.
- * Diese Referenz erzwingt, dass der Linker PanelAutoReg.cpp einbindet,
- * auch bei statischen Libraries.
+ * PanelRegistry.cpp declares `extern void initPanelDefaults(PanelRegistry&)`.
+ * This reference forces the linker to include PanelAutoReg.cpp,
+ * even with static libraries.
  *
- * ## Neue Panels hinzufügen
+ * ## Adding new panels
  *
- * 1. Panel-Klasse erstellen (von PanelBase ableiten)
- * 2. Header hier inkludieren
- * 3. Registrierung in initPanelDefaults() hinzufügen
+ * 1. Create the panel class (derive from PanelBase)
+ * 2. Include the header here
+ * 3. Add the registration in initPanelDefaults()
  ****************************************************************************************
  */
 
@@ -55,7 +55,7 @@
 #include "UI/panels/MultiEffectPanel.hpp"
 #include "UI/panels/SettingsPanel.hpp"
 #include "UI/panels/VisualSelectPanel.hpp"
-#include "composer/ComposerPanel.hpp"  // Composer-Naht N8
+#include "composer/ComposerPanel.hpp"  // Composer seam N8
 #include "loop/LoopPanel.hpp"
 
 // =============================================================================
@@ -111,13 +111,13 @@ void initPanelDefaults(PanelRegistry& registry)
     // =========================================================================
     // EFFECT BROWSER PANEL (.avs/.milk/.lvfx preset folder browser)
     // =========================================================================
-    // Browse a folder of presets; double-click loads into the host. Titel seit
-    // S82 „Effect Browser" (laedt auch eigene .lvfx) — die id bleibt
-    // "import_browser": an ihr haengen Dock-Layout und gespeicherter Ordner.
+    // Browse a folder of presets; double-click loads into the host. Title since
+    // S82 "Effect Browser" (also loads the user's own .lvfx) — the id stays
+    // "import_browser": the dock layout and the saved folder depend on it.
 
     registry.registerPanel(
         PanelDescriptor{
-            "import_browser",   // id (bewusst unveraendert, s. o.)
+            "import_browser",   // id (deliberately unchanged, see above)
             "Effect Browser",   // title
             250,                // order
             false,              // defaultVisible (hidden by default)
@@ -129,15 +129,15 @@ void initPanelDefaults(PanelRegistry& registry)
         false);
 
     // =========================================================================
-    // AUDIO BROWSER PANEL (S84) — Ordner mit Musik, Gegenstueck zum Effect
-    // Browser: Doppelklick spielt, Ziehen in Playlist/Player/Visualisierung.
+    // AUDIO BROWSER PANEL (S84) — folder of music, counterpart to the Effect
+    // Browser: double-click plays, dragging into playlist/player/visualization.
     // =========================================================================
 
     registry.registerPanel(
         PanelDescriptor{
             "audio_browser",    // id
             "Audio Browser",    // title
-            240,                // order (vor dem Effect Browser)
+            240,                // order (before the Effect Browser)
             false,              // defaultVisible (hidden by default)
             "View/Panels"       // menuPath
         },
@@ -147,14 +147,14 @@ void initPanelDefaults(PanelRegistry& registry)
         false);
 
     // =========================================================================
-    // TAG VIEW PANEL (S86) — Tags und Cover des laufenden Titels, nur Anzeige
+    // TAG VIEW PANEL (S86) — tags and cover of the running title, display only
     // =========================================================================
 
     registry.registerPanel(
         PanelDescriptor{
             "tag_view",         // id
             "Tag View",         // title
-            245,                // order (nach dem Audio Browser)
+            245,                // order (after the Audio Browser)
             false,              // defaultVisible (hidden by default)
             "View/Panels"       // menuPath
         },
@@ -164,14 +164,14 @@ void initPanelDefaults(PanelRegistry& registry)
         false);
 
     // =========================================================================
-    // LYRICS SYNC PANEL (S87) — Songtext nachsynchronisieren (Zeiten je Zeile)
+    // LYRICS SYNC PANEL (S87) — resynchronize lyrics (times per line)
     // =========================================================================
 
     registry.registerPanel(
         PanelDescriptor{
             "lyrics_sync",      // id
             "Lyrics Sync",      // title
-            246,                // order (nach Tag View)
+            246,                // order (after Tag View)
             false,              // defaultVisible (hidden by default)
             "View/Panels"       // menuPath
         },
@@ -181,15 +181,15 @@ void initPanelDefaults(PanelRegistry& registry)
         false);
 
     // =========================================================================
-    // KARAOKE PANEL (S89, KE2) — Songtext ueber jedem Preset: Schalter,
-    // Karaoke-Presets, Aussehen der Zeile
+    // KARAOKE PANEL (S89, KE2) — lyrics on top of every preset: switches,
+    // karaoke presets, appearance of the line
     // =========================================================================
 
     registry.registerPanel(
         PanelDescriptor{
             "karaoke",          // id
             "Karaoke",          // title
-            247,                // order (nach Lyrics Sync)
+            247,                // order (after Lyrics Sync)
             false,              // defaultVisible (hidden by default)
             "View/Panels"       // menuPath
         },
@@ -199,10 +199,10 @@ void initPanelDefaults(PanelRegistry& registry)
         false);
 
     // =========================================================================
-    // SHADERTOY BROWSER PANEL (Strang S3)
+    // SHADERTOY BROWSER PANEL (strand S3)
     // =========================================================================
-    // Shadertoy-API-Suche mit Vorschaubildern; Doppelklick laedt den Shader
-    // als Ein-Node-Chain (AppData/shadertoy, LoadEffectChainEvent).
+    // Shadertoy API search with preview images; double-click loads the shader
+    // as a one-node chain (AppData/shadertoy, LoadEffectChainEvent).
 
     registry.registerPanel(
         PanelDescriptor{
@@ -254,15 +254,15 @@ void initPanelDefaults(PanelRegistry& registry)
         false);
 
     // =========================================================================
-    // COMPOSER PANEL — Composer-Naht N8 (docs/ui/Composer_Konzept.md §12.2)
+    // COMPOSER PANEL — Composer seam N8 (docs/ui/Composer_Konzept.md §12.2)
     // =========================================================================
-    // Visuals ueber der Zeit: Transport, Zeitachse, Kanaele und Clips
+    // Visuals over time: transport, timeline, channels and clips
 
     registry.registerPanel(
         PanelDescriptor{
             "composer",         // id
             "Composer",         // title
-            330,                // order (nach Effect Chain)
+            330,                // order (after Effect Chain)
             false,              // defaultVisible (hidden by default)
             "View/Panels"       // menuPath
         },
@@ -272,15 +272,15 @@ void initPanelDefaults(PanelRegistry& registry)
         false);
 
     // =========================================================================
-    // LOOP PANEL (docs/audio/Loop_Konzept.md) — ein Loop aus einer `.lvloop`:
-    // laden und abspielen; das Raster folgt
+    // LOOP PANEL (docs/audio/Loop_Konzept.md) — a loop from a `.lvloop`:
+    // load and play; the grid follows
     // =========================================================================
 
     registry.registerPanel(
         PanelDescriptor{
             "loop",             // id
             "Loop",             // title
-            335,                // order (nach dem Composer)
+            335,                // order (after the Composer)
             false,              // defaultVisible (hidden by default)
             "View/Panels"       // menuPath
         },

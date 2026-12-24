@@ -1,6 +1,6 @@
 /**
  * @file Mute.cpp
- * @brief Composer: Mute-Profile und der Verlauf des Pegels (S101)
+ * @brief Composer: mute profiles and the contour of the level (S101)
  */
 
 #include "composer/Mute.hpp"
@@ -35,7 +35,7 @@ const QString kSubfolder = QStringLiteral("composer/mutes");
 }  // namespace
 
 // =============================================================================
-// Das Profil
+// The profile
 // =============================================================================
 
 void MuteProfile::sanitize()
@@ -74,7 +74,7 @@ bool profileFromJson(const QJsonObject& object, MuteProfile& profile)
     p.fadeOutMs = static_cast<std::int64_t>(object.value(QStringLiteral("out")).toDouble(0.0));
     p.fadeInMs = static_cast<std::int64_t>(object.value(QStringLiteral("in")).toDouble(0.0));
     p.visualsFollow = object.value(QStringLiteral("visualsFollow")).toBool(false);
-    // ohne Form: linear
+    // without a shape: linear
     if (!shapeFromJson(object.value(QStringLiteral("outShape")).toObject(), p.fadeOutShape))
         p.fadeOutShape = simpleFade();
     if (!shapeFromJson(object.value(QStringLiteral("inShape")).toObject(), p.fadeInShape))
@@ -90,7 +90,7 @@ bool same(const MuteProfile& a, const MuteProfile& b)
 }
 
 // =============================================================================
-// Der Verlauf
+// The contour
 // =============================================================================
 
 void MuteContour::setProfile(const MuteProfile& profile)
@@ -108,8 +108,8 @@ void MuteContour::toggle(bool muted, std::int64_t nowMs)
     m_from = now;
     m_target = muted ? m_running.targetLevel : 1.0;
     m_startMs = nowMs;
-    // Der ganze Weg (voll <-> Zielpegel) dauert die Zeit des Profils; ein
-    // Teilweg — mitten in einer Blende umgeschaltet — anteilig kuerzer.
+    // The whole way (full <-> target level) takes the time of the profile; a
+    // partial way — toggled in the middle of a fade — is proportionally shorter.
     const double whole = 1.0 - m_running.targetLevel;
     const double share = whole > 0.0 ? std::clamp(std::abs(m_target - m_from) / whole, 0.0, 1.0) : 0.0;
     const std::int64_t full = muted ? m_running.fadeOutMs : m_running.fadeInMs;
@@ -121,7 +121,7 @@ double MuteContour::factorAt(std::int64_t nowMs) const
     if (m_durationMs <= 0 || nowMs >= m_startMs + m_durationMs) return m_target;
     if (nowMs <= m_startMs) return m_from;
     const double x = static_cast<double>(nowMs - m_startMs) / static_cast<double>(m_durationMs);
-    // die Ausblendung liest ihre Form rueckwaerts (1 -> 0), wie am Clip
+    // the fade-out reads its shape backward (1 -> 0), as on the clip
     const double path = m_muted ? 1.0 - fadeLevel(m_running.fadeOutShape, x, true)
                                : fadeLevel(m_running.fadeInShape, x, false);
     return m_from + (m_target - m_from) * std::clamp(path, 0.0, 1.0);
@@ -133,14 +133,14 @@ bool MuteContour::isFading(std::int64_t nowMs) const
 }
 
 // =============================================================================
-// Der Schalter der App
+// The switch of the app
 // =============================================================================
 
 namespace
 {
 QPointer<MuteSwitch>& muteSwitch()
 {
-    static QPointer<MuteSwitch> switchControl;  // wird null, wenn die QApplication ihn loescht
+    static QPointer<MuteSwitch> switchControl;  // becomes null when the QApplication deletes it
     return switchControl;
 }
 constexpr int kIntervalMs = 16;
@@ -152,7 +152,7 @@ MuteSwitch::MuteSwitch(QObject* parent) : QObject(parent)
     m_tickTimer = new QTimer(this);
     m_tickTimer->setInterval(kIntervalMs);
     connect(m_tickTimer, &QTimer::timeout, this, &MuteSwitch::bar);
-    // Beim Beenden: kein Takt mehr auf einen Player, den es gleich nicht mehr gibt
+    // On quitting: no more timer ticks to a player that is about to be gone
     if (QCoreApplication* app = QCoreApplication::instance())
         connect(app, &QCoreApplication::aboutToQuit, this, [this] {
             m_tickTimer->stop();
@@ -196,8 +196,8 @@ void MuteSwitch::loadProfile()
 void MuteSwitch::toggle(bool muted)
 {
     if (muted == m_course.muted()) return;
-    // „Visuals follow" gilt fuer die ganze Absenkung, auch fuer ihr Einblenden:
-    // was beim Stummschalten galt, gilt bis der Ton wieder voll ist.
+    // "Visuals follow" applies to the whole ducking, including its fade-in: what
+    // applied when muting applies until the audio is back at full level.
     if (muted) m_visualsFollow = m_course.profile().visualsFollow;
     m_course.toggle(muted, now());
     bar();
@@ -223,7 +223,7 @@ void MuteSwitch::bar()
 }
 
 // =============================================================================
-// Profile als Dateien
+// Profiles as files
 // =============================================================================
 
 namespace muteprofile
@@ -249,7 +249,7 @@ void collect(const QString& folder, bool bundled, std::vector<Entry>& out)
         out.push_back({QFileInfo(file).completeBaseName(), dir.filePath(file), bundled});
 }
 
-/// Neben der Exe oder im Projektordner (core/Mitgeliefert.hpp, S114).
+/// Next to the exe or in the project folder (core/Bundled.hpp, S114).
 QString findAsset()
 {
     return lumi::core::bundled::folder(kSubfolder);
@@ -265,7 +265,7 @@ const char* extension()
 QString assetFolder()
 {
     if (!testRoot().isEmpty()) return QDir(testRoot()).filePath(QStringLiteral("asset/") + kSubfolder);
-    static const QString kFolder = findAsset();  // einmal aufgeloest und gemerkt
+    static const QString kFolder = findAsset();  // resolved once and remembered
     return kFolder;
 }
 
@@ -283,7 +283,7 @@ std::vector<Entry> list()
     collect(userFolder(), false, own);
     std::vector<Entry> out;
     collect(assetFolder(), true, out);
-    // ein eigenes mit dem Namen eines mitgelieferten verdraengt es
+    // one of the user's own with the name of a bundled one displaces it
     out.erase(std::remove_if(out.begin(), out.end(),
                              [&own](const Entry& e) {
                                  return std::any_of(own.cbegin(), own.cend(), [&e](const Entry& o) {
@@ -331,7 +331,7 @@ bool save(const QString& name, const MuteProfile& profile, QString* filePath)
 bool deleteKit(const Entry& entry)
 {
     if (entry.bundled || entry.filePath.isEmpty()) return false;
-    // nur, was wirklich im Benutzerordner liegt
+    // only what really is in the user folder
     const QString folder = QDir::cleanPath(userFolder());
     if (folder.isEmpty() ||
         QDir::cleanPath(QFileInfo(entry.filePath).absolutePath()).compare(folder, Qt::CaseInsensitive) != 0)

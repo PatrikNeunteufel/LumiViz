@@ -15,7 +15,7 @@
 #include "audio/IPlaylist.hpp"
 #include "audio/IAudioPlayer.hpp"
 #include "audio/AudioEvents.hpp"
-#include "audio/IAudioEngine.hpp"  // Dauer je Titel (S87)
+#include "audio/IAudioEngine.hpp"  // Duration per title (S87)
 #include "UI/widgets/AudioFiles.hpp"
 
 #include <QApplication>
@@ -47,18 +47,18 @@ namespace
 {
 
 /**
- * Zeichnet die Zeile wie gewohnt und setzt die Dauer des Titels rechts daneben
- * (S87). Der Text des Eintrags bleibt der Dateiname — Suche, Drag und Tests
- * sehen keine Aenderung; die Dauer liegt unter `PlaylistPanel::kDauerRolle`.
+ * Draws the row as usual and puts the duration of the title to the right of it
+ * (S87). The text of the entry stays the file name — search, drag and tests
+ * see no change; the duration is stored under `PlaylistPanel::kDurationRole`.
  */
 class DurationDelegate : public QStyledItemDelegate
 {
 public:
     using QStyledItemDelegate::QStyledItemDelegate;
 
-    /// Die Zeile ist so breit wie die Liste, nicht wie ihr laengster Name —
-    /// sonst stuende die Dauer rechts ausserhalb des Sichtbaren (Befund
-    /// Patrik S87). Der Name wird gekuerzt, die Dauer bleibt am rechten Rand.
+    /// The row is as wide as the list, not as its longest name — otherwise
+    /// the duration would be on the right outside the visible area (finding by
+    /// Patrik, S87). The name is shortened, the duration stays at the right edge.
     [[nodiscard]] QSize sizeHint(const QStyleOptionViewItem& option,
                                  const QModelIndex& index) const override
     {
@@ -78,7 +78,7 @@ public:
             style->drawControl(QStyle::CE_ItemViewItem, &opt, painter, opt.widget);
             return;
         }
-        // Hintergrund ueber die ganze Zeile, der Name davor in der verkuerzten
+        // Background across the whole row, the name in front of it in the shortened one
         const int width = opt.fontMetrics.horizontalAdvance(duration) + 14;
         QStyleOptionViewItem reason = opt;
         reason.text.clear();
@@ -87,7 +87,7 @@ public:
         name.rect.adjust(0, 0, -width, 0);
         name.backgroundBrush = Qt::NoBrush;
         painter->save();
-        painter->setFont(opt.font);  // der laufende Titel steht fett
+        painter->setFont(opt.font);  // the running title is bold
         style->drawItemText(painter,
                             name.rect.adjusted(4, 0, 0, 0),
                             Qt::AlignLeft | Qt::AlignVCenter, opt.palette, true,
@@ -98,7 +98,7 @@ public:
         QColor color = opt.palette.color((opt.state & QStyle::State_Selected) != 0
                                              ? QPalette::HighlightedText
                                              : QPalette::Text);
-        color.setAlpha(170);  // zurueckgenommen: der Name ist die Hauptsache
+        color.setAlpha(170);  // toned down: the name is the main thing
         painter->setPen(color);
         painter->drawText(opt.rect.adjusted(0, 0, -6, 0), Qt::AlignRight | Qt::AlignVCenter, duration);
         painter->restore();
@@ -106,22 +106,22 @@ public:
 };
 
 /**
- * Liste der Playlist mit eigener Drag-&-Drop-Behandlung (S84).
+ * List of the playlist with its own drag-and-drop handling (S84).
  *
- * Vorher `InternalMove`: Qt sortierte nur die ANZEIGE um, der Playlist-Dienst
- * erfuhr davon nichts — danach spielte ein Doppelklick den Titel, der im Dienst
- * an dieser Zeile stand, also einen anderen. Jetzt gilt wie im Kettenbaum: der
- * Dienst ordnet, die Liste wird aus ihm neu aufgebaut (PlaylistChangedEvent).
+ * Previously `InternalMove`: Qt only reordered the DISPLAY, the playlist service
+ * learned nothing of it — afterwards a double-click played the title that was at
+ * this row in the service, i.e. a different one. Now it works as in the chain tree:
+ * the service orders, the list is rebuilt from it (PlaylistChangedEvent).
  *
- * Gezogen wird als Datei-URL + Zeilennummern (`kPlaylistZeilenMime`), die
- * Form, die Player, Visualisierung und spaeter die Timeline annehmen.
+ * Drags carry a file URL + row numbers (`kPlaylistRowsMime`), the form
+ * accepted by the player, the visualization and later the timeline.
  */
 class PlaylistListWidget : public QListWidget
 {
 public:
     using QListWidget::QListWidget;
 
-    std::function<QStringList(const QMimeData*)> audioFrom;  ///< Audiodateien eines Drags
+    std::function<QStringList(const QMimeData*)> audioFrom;  ///< Audio files of a drag
     std::function<void(const QList<int>& rows, int target)> onRowsDrop;
     std::function<void(const QStringList& files, int target)> onFileDrop;
 
@@ -165,7 +165,7 @@ protected:
     void dragMoveEvent(QDragMoveEvent* event) override
     {
         if (!accepts(event)) { event->ignore(); return; }
-        QListWidget::dragMoveEvent(event);  // setzt den Einfuege-Indikator
+        QListWidget::dragMoveEvent(event);  // sets the insertion indicator
         if (event->isAccepted())
             event->setDropAction(event->source() == this ? Qt::MoveAction : Qt::CopyAction);
     }
@@ -184,8 +184,8 @@ protected:
             const QStringList files = audioFrom(event->mimeData());
             if (!files.isEmpty()) onFileDrop(files, target);
         }
-        // Wie im Kettenbaum: nie selbst verschieben (die Liste entsteht aus dem
-        // Dienst neu), und IgnoreAction, damit startDrag keine Zeilen loescht.
+        // As in the chain tree: never move by itself (the list is recreated from the
+        // service), and IgnoreAction, so that startDrag does not delete any rows.
         event->setDropAction(Qt::IgnoreAction);
         event->accept();
     }
@@ -197,7 +197,7 @@ private:
         return audioFrom && !audioFrom(event->mimeData()).isEmpty();
     }
 
-    /// Einfuegestelle = Zeile, VOR der eingefuegt wird (count() = ans Ende).
+    /// Insertion position = row BEFORE which to insert (count() = at the end).
     [[nodiscard]] int targetRow(QPoint pos) const
     {
         const QListWidgetItem* item = itemAt(pos);
@@ -215,7 +215,7 @@ std::vector<int> PlaylistPanel::newOrder(int count, const QList<int>& rows, int 
     std::vector<int> dragged;
     for (int i = 0; i < count; ++i)
         (rows.contains(i) ? dragged : rest).push_back(i);
-    // Einfuegestelle in der Liste OHNE die gezogenen Zeilen
+    // Insertion position in the list WITHOUT the dragged rows
     int position = 0;
     for (int i = 0; i < std::min(target, count); ++i)
         if (!rows.contains(i)) ++position;
@@ -428,8 +428,8 @@ void PlaylistPanel::onItemDoubleClicked(QListWidgetItem* item)
 void PlaylistPanel::moveRows(IPlaylist& playlist, const QList<int>& rows, int target)
 {
     const std::vector<int> expectedOrder = newOrder(playlist.count(), rows, target);
-    // Stelle fuer Stelle herstellen: vorne ist nach Schritt i alles fertig,
-    // der gesuchte Titel liegt also immer HINTER i.
+    // Establish it position by position: after step i everything at the front is done,
+    // so the title being looked for is always BEHIND i.
     std::vector<int> actual(expectedOrder.size());
     std::iota(actual.begin(), actual.end(), 0);
     for (int i = 0; i < static_cast<int>(expectedOrder.size()); ++i)
@@ -698,14 +698,14 @@ void PlaylistPanel::refreshPlaylist()
         auto* item = new QListWidgetItem(fi.fileName(), m_pListWidget);
         item->setData(Qt::UserRole, filePath);
         item->setToolTip(filePath);
-        // schon gelesene Dauer gleich wieder zeigen; der Rest kommt nach
+        // show a duration already read again right away; the rest follows later
         if (const auto it = m_durations.constFind(filePath); it != m_durations.constEnd())
             item->setData(kDurationRole, it.value());
     }
     if (m_durationTimer != nullptr) m_durationTimer->start();
-    // Der Suchbegriff steht noch im Feld — die neu gebaute Liste muss ihm
-    // folgen (Befund Patrik S87: nach Aus- und Einblenden war der Filter weg,
-    // der Begriff aber noch da; dasselbe nach jeder Aenderung der Playlist).
+    // The search term is still in the field — the newly built list must follow it
+    // (finding by Patrik, S87: after hiding and showing, the filter was gone but the
+    // term was still there; the same after every change of the playlist).
     if (m_pSearchEdit != nullptr && !m_pSearchEdit->text().isEmpty())
         onSearchChanged(m_pSearchEdit->text());
 
@@ -728,8 +728,8 @@ QString PlaylistPanel::durationText(int ms)
 
 void PlaylistPanel::fillDurations()
 {
-    // je Takt nur ein paar Dateien: das Oeffnen kostet, die Liste soll
-    // waehrenddessen bedienbar bleiben
+    // only a few files per tick: opening them costs time, and the list should
+    // stay operable meanwhile
     auto* engine = services().tryResolve<IAudioEngine>();
     int loaded = 0;
     bool open = false;
@@ -746,7 +746,7 @@ void PlaylistPanel::fillDurations()
         const int ms = engine->probeDurationMs(filePath);
         m_durations.insert(filePath, ms);
         ++loaded;
-        // derselbe Titel kann mehrfach in der Liste stehen
+        // the same title can be in the list several times
         for (int k = i; k < m_pListWidget->count(); ++k)
             if (m_pListWidget->item(k)->data(Qt::UserRole).toString() == filePath)
                 m_pListWidget->item(k)->setData(kDurationRole, ms);
@@ -814,17 +814,17 @@ void PlaylistPanel::setupUI()
     };
     m_pListWidget = list;
     m_pListWidget->setAlternatingRowColors(true);
-    // S87 (Wunsch Patrik): die Laenge je Titel, rechts in der Zeile
+    // S87 (Patrik's request): the length per title, on the right in the row
     m_pListWidget->setItemDelegate(new DurationDelegate(m_pListWidget));
-    // kein waagrechtes Rollen: die Zeile folgt der Breite des Panels, der
-    // volle Pfad steht im Tooltip
+    // no horizontal scrolling: the row follows the width of the panel, the
+    // full path is in the tooltip
     m_pListWidget->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_pListWidget->setResizeMode(QListView::Adjust);
     m_durationTimer = new QTimer(this);
     m_durationTimer->setInterval(30);
     connect(m_durationTimer, &QTimer::timeout, this, &PlaylistPanel::fillDurations);
-    // Umsortieren, Hineinziehen (Audio Browser, Explorer) und Hinausziehen
-    // (Player, Visualisierung) — s. PlaylistListe (S84).
+    // Reordering, dragging in (Audio Browser, Explorer) and dragging out
+    // (player, visualization) — see PlaylistListWidget (S84).
     m_pListWidget->setDragDropMode(QAbstractItemView::DragDrop);
     m_pListWidget->setDefaultDropAction(Qt::MoveAction);
     m_pListWidget->setDropIndicatorShown(true);
