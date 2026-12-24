@@ -258,7 +258,7 @@ Klang rechneWave(const WaveKlang& k, const std::vector<float>& datei, int rate, 
     if (rate <= 0) return klang;
     const auto dateiFrames = static_cast<std::int64_t>(datei.size() / 2);
     const std::int64_t n = std::max<std::int64_t>(0, static_cast<std::int64_t>(std::ceil(k.laengeMs * rate / 1000.0 - 1e-9)));
-    const std::int64_t ende = k.endeS > 0.0 ? std::min(dateiFrames, std::llround(k.endeS * rate)) : dateiFrames;
+    const std::int64_t ende = k.endeS > 0.0 ? std::min<std::int64_t>(dateiFrames, std::llround(k.endeS * rate)) : dateiFrames;
     // Stufe 15j: mit *Follow tempo* liegt Abtastwert k des Musters bei start + (k − v) · r in der
     // Datei (v = die Lage in Abtastwerten, r = `tempo`); ohne genau wie seit 15c
     const bool gedehnt = k.gedehnt();
@@ -289,7 +289,7 @@ Klang rechneWave(const WaveKlang& k, const std::vector<float>& datei, int rate, 
         const double anfang = k.startS * rate;
         a = std::max<std::int64_t>(0, std::llround(v));
         const double sEnde = sv + (static_cast<double>(ende) - anfang) / bezugFrames;
-        b = std::min(n, std::llround(achse.msBei(sEnde) * rate / 1000.0));
+        b = std::min<std::int64_t>(n, std::llround(achse.msBei(sEnde) * rate / 1000.0));
         von = std::clamp<std::int64_t>(std::llround(dateiBei(static_cast<double>(a))), 0, dateiFrames);
         bis = std::clamp<std::int64_t>(std::llround(dateiBei(static_cast<double>(b))), von, dateiFrames);
     }
@@ -297,7 +297,7 @@ Klang rechneWave(const WaveKlang& k, const std::vector<float>& datei, int rate, 
     {
         const double anfang = k.startS * rate;
         a = std::max<std::int64_t>(0, std::llround(v));
-        b = std::min(n, std::llround(v + (static_cast<double>(ende) - anfang) / k.tempo));
+        b = std::min<std::int64_t>(n, std::llround(v + (static_cast<double>(ende) - anfang) / k.tempo));
         von = std::clamp<std::int64_t>(std::llround(anfang + (static_cast<double>(a) - v) * k.tempo), 0, dateiFrames);
         bis = std::clamp<std::int64_t>(std::llround(anfang + (static_cast<double>(b) - v) * k.tempo), von, dateiFrames);
     }

@@ -276,7 +276,7 @@ std::vector<PsolaMarke> psolaMarken(const std::vector<double>& mono, int rate, c
         {
             // um die erwartete Stelle: eine Periode nach der vorigen Marke
             const double erwartet = marken.back().stelle + periode;
-            von = std::max(static_cast<std::int64_t>(std::floor(marken.back().stelle)) + 1,
+            von = std::max<std::int64_t>(static_cast<std::int64_t>(std::floor(marken.back().stelle)) + 1,
                            std::llround(erwartet - kSuchAnteil * periode));
             bis = std::llround(erwartet + kSuchAnteil * periode);
         }

@@ -31,7 +31,7 @@ Handweg::Handweg(double rate, int kopfTon, const std::vector<HandWechsel>& wechs
         if (w.gleitet)
         {
             const auto dauer = std::llround(std::abs(ton - vorher) * jeHalbton * rate / 1000.0);
-            ab.start = std::max(vorigerWechsel, ab.ankunft - dauer);
+            ab.start = std::max<std::int64_t>(vorigerWechsel, ab.ankunft - dauer);
         }
         m_abschnitte.push_back(ab);
         vorher = ton;
